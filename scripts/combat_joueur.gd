@@ -95,7 +95,8 @@ const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
 const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
-## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros.
+## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
+## si c'est un sort de survie (« survie » dans capacites.json).
 const CASE_DE_SURVIE := 4
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
@@ -295,7 +296,8 @@ func lancer(id: String) -> bool:
 
 
 func _part_meme_etourdi(id: String) -> bool:
-	return Catalogue.systeme_actif("touche_5_etourdi") and _barre().find(id) == CASE_DE_SURVIE
+	return Catalogue.systeme_actif("touche_5_etourdi") and _barre().find(id) == CASE_DE_SURVIE \
+		and Catalogue.obtenir_capacite(id).get("survie", false)
 
 
 # Le joueur l'a demandé, il ne part pas : le journal de combat dit pourquoi.
@@ -370,15 +372,19 @@ func _baisser_le_bouclier() -> void:
 		_bouclier_montre.free()
 	if is_instance_valid(_bouclier_au_dos):
 		_bouclier_au_dos.show()
-	var id: String = _blocage["id"]
-	_recharges[id] = 0.0 if sans_recharge else _blocage["delai_recharge"]
-	_signaler_recharge(id)
+	# Avec les styles, la parade et le lever de bouclier n'ont qu'une recharge à eux deux.
+	for id: String in ([_blocage["id"]] if pouvoirs == null else Styles.meme_recharge(_blocage["id"])):
+		_recharges[id] = 0.0 if sans_recharge else _blocage["delai_recharge"]
+		_signaler_recharge(id)
 	_joueur.reprendre_animation()
 
 
 # Sans bouclier équipé (perdu à la mort), un bouclier simple le temps de la garde.
 # Avec les styles, celui qu'une arme à deux mains a mis dans le dos passe devant.
+# Une parade n'a pas de « modele » : rien à montrer, l'arme suffit.
 func _montrer_bouclier(capacite: Dictionary) -> void:
+	if not capacite.has("modele"):
+		return
 	var equipe: String = get_node("/root/Joueur").personnage.equipement.obtenir("bouclier")
 	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
 	if squelettes.is_empty():

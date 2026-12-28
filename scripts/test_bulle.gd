@@ -22,7 +22,7 @@ const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const PLAINE := Vector3(-110.0, 0.2, 60.0)
 ## Tenue, arme, main gauche, sort de la touche 5.
 const SURVIES := [["cuirasse", "epee", "ecu", "blocage"], ["cape_elfe", "arc", "anneau_elfique", "esquive"],
-	["robe_magicien", "baton", "livre_magicien", "bouclier_magique"]]
+	["robe_magicien", "baton", "livre_magicien", "bouclier_magique"], ["cuirasse", "hache", "", "parade"]]
 
 ## Ce qui touche aux points de vie, à la place ou à l'état du héros sans passer par
 ## CombatJoueur ou StatsVitales, et pourquoi la bulle n'a pas à l'arrêter.
@@ -535,8 +535,11 @@ func _s_habiller(survie: Array) -> void:
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	_donnees.personnage.definir_niveau(10)
 	await _porter(survie[0], survie[1])
-	_donnees.inventaire.ajouter(survie[2])
-	_donnees.equiper("bouclier", survie[2])
+	if survie[2] == "":
+		_donnees.desequiper("bouclier")
+	else:
+		_donnees.inventaire.ajouter(survie[2])
+		_donnees.equiper("bouclier", survie[2])
 	await _neuf()
 	_combat.interrompre()
 	_combat._recharges.clear()

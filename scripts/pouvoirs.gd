@@ -13,7 +13,8 @@ extends Node
 ##
 ## On vise en se tournant, jamais avec un curseur : tout part là où regarde la
 ## caméra (direction_de_coup), sauf ce qui déplace le héros, qui suit sa course.
-## Changer de tenue arrête le coup ultime et vide la jauge.
+## Changer de tenue arrête le coup ultime et vide la jauge. Changer d'arme aussi, si la
+## nouvelle a un autre coup ultime.
 
 ## La jauge de coup ultime a bougé (0 à 1).
 signal jauge_change(part: float)
@@ -55,6 +56,8 @@ var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
 var _style := ""
+var _ultime := ""             # le coup ultime de ce qu'il porte
+var _style_de_jauge := ""     # comment elle se remplit
 var _charge := {}             # la capacité « charge » en cours
 var _charge_direction := Vector3.ZERO
 var _charge_ici := Vector3.ZERO  # où il était à l'image d'avant
@@ -82,6 +85,8 @@ func _ready() -> void:
 	_joueur = _combat.get_parent()
 	_donnees = get_node("/root/Joueur")
 	_style = Styles.style_de(_donnees.personnage.equipement)
+	_ultime = Styles.ultime_de(_donnees.personnage.equipement)
+	_style_de_jauge = Styles.style_de_la_jauge(_donnees.personnage.equipement)
 	_donnees.style_change.connect(_sur_style_change)
 	ultimes = Ultimes.new()
 	ultimes.name = "Ultimes"
@@ -303,7 +308,7 @@ func _frapper_en_eventail(capacite: Dictionary) -> void:
 	elif not touches.is_empty():
 		if capacite["id"] == "coup_simple":  # la dague ne charge pas le coup brutal
 			_combat._charges += 1
-		if _style == "guerrier":
+		if _style_de_jauge == "guerrier":
 			_remplir(float(Styles.reglages()["jauge"]["par_coup"]) * touches.size())
 
 
@@ -815,7 +820,7 @@ func noter_le_depart(capacite: Dictionary) -> void:
 # --- La jauge -----------------------------------------------------------------
 
 func _remplir(part: float) -> void:
-	if _style == "" or ultimes.en_cours() != "" or part <= 0.0 or jauge >= 1.0:
+	if ultimes.en_cours() != "" or part <= 0.0 or jauge >= 1.0:
 		return
 	jauge = minf(jauge + part / _valeur("temps_ultime", 1.0), 1.0)
 	jauge_change.emit(jauge)
@@ -833,7 +838,7 @@ func _vider_la_jauge() -> void:
 
 # Le chevalier : la foule autour de lui la fait monter, plus vite si elle est dense.
 func _monter_dans_la_foule(delta: float) -> void:
-	if _style != "guerrier" or jauge >= 1.0 or not _combat.est_vivant():
+	if _style_de_jauge != "guerrier" or jauge >= 1.0 or not _combat.est_vivant():
 		return
 	var reglages: Dictionary = Styles.reglages()["jauge"]
 	var proches := ennemis_atteignables().filter(func(e: Node3D) -> bool:
@@ -882,7 +887,7 @@ func _sur_pv_ennemi(pv: int, pv_max: int, id: int, famille: String) -> void:
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:
 		regeneration.signaler_combat()
-	if not _style in ["elfe", "mage"]:
+	if not _style_de_jauge in ["elfe", "mage"]:
 		return
 	var reglages: Dictionary = Styles.reglages()["jauge"]
 	var poids := float(reglages["par_vie"].get(famille, reglages["par_vie_defaut"]))
@@ -919,6 +924,12 @@ func _sur_style_change() -> void:
 	elif not Styles.set_complet(_donnees):
 		encaisse.finir()
 		_fleches = 0
+	var ultime := Styles.ultime_de(_donnees.personnage.equipement)
+	if ultime != _ultime:
+		_ultime = ultime
+		ultimes.arreter()
+		_vider_la_jauge()
+	_style_de_jauge = Styles.style_de_la_jauge(_donnees.personnage.equipement)
 	ranger_la_dague()  # l'arme a pu être refaite en plein geste
 	# Sans sa cuirasse, son bouclier ou son niveau, il ne tient plus la garde. La
 	# recharge part, comme à la fin d'une garde.

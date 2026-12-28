@@ -207,7 +207,7 @@ func _une_vague(numero: int) -> void:
 	await _secondes(1.6)
 	var premier: int = _vagues.ennemis_vivants().size()
 	_verifier(premier == _vagues._paquets[0]["taille"], "le premier paquet part entier (%d)" % premier)
-	var vie_attendue := roundi(roundi(75 * 1.4 * (1.0 + 0.1 * (_joueur.personnage.obtenir_niveau() - 1))) * Assaut.vie_de(numero))
+	var vie_attendue := roundi(roundi(75 * 1.4 * (1.0 + 0.248 * (_joueur.personnage.obtenir_niveau() - 1))) * Assaut.vie_de(numero))
 	var guerrier: Node = _vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.id_pnj == "squelette_guerrier")[0]
 	_verifier(absi(guerrier.pv_max - vie_attendue) <= 2, "un guerrier a %d points de vie" % guerrier.pv_max)
 	var experience: int = _joueur.personnage.obtenir_experience() if _joueur.personnage.has_method("obtenir_experience") else 0
@@ -456,7 +456,7 @@ func _mourir_dans_la_foule() -> void:
 	await _secondes(1.0)
 	var du_monde: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.get("id_pnj") == "squelette_guerrier" and e.est_vivant() and e.marche == null)
-	_verifier(not du_monde.is_empty() and du_monde.all(func(e: Node) -> bool: return e.pv_max == 105 and e.degats == 50),
+	_verifier(not du_monde.is_empty() and du_monde.all(func(e: Node) -> bool: return e.pv_max == 105 and e.degats == 75),
 		"les squelettes de la carte ont repris leur force du niveau 1 (%d vus)" % du_monde.size())
 	_increvable = true
 	# Une moins bonne partie ne change pas le record, une partie d'essai non plus.

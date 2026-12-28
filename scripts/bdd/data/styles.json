@@ -14,23 +14,27 @@
 		"elfe": "Elfe",
 		"mage": "Magicien"
 	},
-	"_sorts": "D'où vient chaque sort : l'arme donne ceux des niveaux 1, 2 et 6, la tenue ceux des niveaux 4, 8 et 10. cases : la touche de chacun, à partir de 0. Une arme qui a sa propre liste passe avant sa famille. sources : avec quoi une carte se réveille.",
+	"_sorts": "D'où vient chaque sort : l'arme donne ceux des niveaux 1, 2 et 10 (le coup ultime), la tenue ceux des niveaux 4, 6 et 8. Trois et trois : toute arme avec toute tenue fait six sorts. cases : la touche de chacun, à partir de 0. Une arme qui a sa propre liste passe avant sa famille. sources : avec quoi une carte se réveille.",
 	"sorts": {
 		"arme": {
-			"niveaux": [1, 2, 6],
-			"cases": [0, 1, 3],
-			"melee": ["coup_simple", "coup_brutal", "lancer_hache"],
-			"arc": ["tir_puissant", "tir_multiple", "coup_dague"],
-			"arbalete": ["tir_rapide", "tir_multiple", "coup_dague"],
-			"magie": ["boule_de_feu", "baiser_dragon", "tourbillon"]
+			"niveaux": [1, 2, 10],
+			"cases": [0, 1, 5],
+			"melee": ["coup_simple", "coup_brutal", "geant"],
+			"arc": ["tir_puissant", "tir_multiple", "pluie_fleches"],
+			"arbalete": ["tir_rapide", "tir_multiple", "pluie_fleches"],
+			"magie": ["boule_de_feu", "baiser_dragon", "pluie_meteores"]
 		},
 		"tenue": {
-			"niveaux": [4, 8, 10],
-			"cases": [2, 4, 5],
-			"guerrier": ["charge", "blocage", "geant"],
-			"elfe": ["bond", "esquive", "pluie_fleches"],
-			"mage": ["teleportation", "bouclier_magique", "pluie_meteores"]
+			"niveaux": [4, 6, 8],
+			"cases": [2, 3, 4],
+			"guerrier": ["charge", "lancer_hache", "blocage"],
+			"elfe": ["bond", "coup_dague", "esquive"],
+			"mage": ["teleportation", "tourbillon", "bouclier_magique"]
 		}
+	},
+	"_sans_bouclier": "Sans vrai bouclier en main gauche, un sort devient celui-ci : même touche, même niveau, et une seule recharge pour les deux.",
+	"sans_bouclier": {
+		"blocage": "parade"
 	},
 	"sources": {
 		"melee": "épée, hache, dague",
@@ -175,13 +179,13 @@
 			"repit_s": 1.5
 		}
 	},
-	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus contre les dragons du set de cette tenue, {niveau} : celui du lever de bouclier.",
+	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus contre les dragons du set de cette tenue, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier.",
 	"precisions": {
 		"cuirasse": "Avec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)\n+{contre} % de dégâts contre les dragons et les gardiens",
 		"cape_elfe": "Avec un arc ou une arbalète : +{contre} % de dégâts contre les dragons",
 		"robe_magicien": "Avec un bâton : +{contre} % de dégâts contre les dragons",
-		"bouclier_rond": "Chevalier, niveau {niveau} : touche 5",
-		"ecu": "Chevalier, niveau {niveau} : touche 5"
+		"bouclier_rond": "Chevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s",
+		"ecu": "Chevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s"
 	},
 	"_suites": "Ce que {suite} devient dans l'explication d'un sort, selon la tenue portée.",
 	"suites": {
@@ -228,12 +232,14 @@
 	},
 	"_hauteur_des_zones": "Au-dessus de cette hauteur, comptée depuis le sol sous le héros, le piqué du dragon vert, ses flaques de feu et les météorites de Cethiel ne touchent plus : un double saut les évite.",
 	"hauteur_des_zones_m": 2.5,
-	"_ennemis": "Force des ennemis par famille, fixée à leur apparition : vie et degats multiplient au niveau 1 du héros, puis la part par_niveau s'ajoute à chaque niveau.",
+	"_ennemis": "Force des ennemis par famille, fixée à leur apparition : vie et degats multiplient au niveau 1 du héros, puis la part par_niveau s'ajoute à chaque niveau. La vie ne dépasse jamais vie_au_plus, qu'elle rejoint vers le niveau 22.",
 	"ennemis": {
 		"squelette": {
 			"vie": 1.4,
-			"vie_par_niveau": 0.1,
-			"degats": 1.25,
+			"vie_par_niveau": 0.248,
+			"vie_au_plus": 2.8,
+			"vie_au_plus_par_niveau": 0.1,
+			"degats": 1.875,
 			"degats_par_niveau": 0.08
 		}
 	},

@@ -221,7 +221,9 @@ static func force_des_ennemis(joueur: Node, famille: String) -> Vector2:
 	if force.is_empty():
 		return Vector2.ONE
 	var niveaux: int = joueur.personnage.obtenir_niveau() - 1
-	return Vector2(float(force["vie"]) * (1.0 + float(force["vie_par_niveau"]) * niveaux),
+	var vie := float(force["vie"]) * (1.0 + float(force["vie_par_niveau"]) * niveaux)
+	var au_plus := float(force["vie_au_plus"]) * (1.0 + float(force["vie_au_plus_par_niveau"]) * niveaux)
+	return Vector2(minf(vie, au_plus),
 		float(force["degats"]) * (1.0 + float(force["degats_par_niveau"]) * niveaux))
 
 
@@ -263,7 +265,9 @@ static func precision(objet: Dictionary) -> String:
 	var id := str(objet.get("id", ""))
 	return str(reglages()["precisions"].get(sans_rarete(id), "")).format({
 		"contre": nombre(float(reglages()["contre"].get(style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
-		"niveau": niveau_du_sort("blocage")})
+		"niveau": niveau_du_sort("blocage"),
+		"avec": nombre(Catalogue.obtenir_capacite("blocage")["duree_blocage"]),
+		"sans": nombre(Catalogue.obtenir_capacite(reglages()["sans_bouclier"]["blocage"])["duree_blocage"])})
 
 
 ## Vrai pour le premier sort d'une arme, celui qu'elle a dès le niveau 1.
@@ -306,6 +310,7 @@ static func sorts_de(cle_arme: String, style: String, niveau: int) -> Array:
 
 ## Le niveau où ce sort arrive, 0 s'il ne vient d'aucune arme ni tenue.
 static func niveau_du_sort(id: String) -> int:
+	id = meme_recharge(id)[0]
 	for table: Dictionary in reglages()["sorts"].values():
 		for source in _sources(table, id):
 			return int(table["niveaux"][table[source].find(id)])
@@ -315,6 +320,24 @@ static func niveau_du_sort(id: String) -> int:
 # Les listes de cette table où se trouve ce sort.
 static func _sources(table: Dictionary, id: String) -> Array:
 	return table.keys().filter(func(cle: String) -> bool: return not cle in ["niveaux", "cases"] and id in table[cle])
+
+
+## Le coup ultime de ce qu'il porte, même pas encore appris, "" s'il n'en a pas.
+static func ultime_de(equipement: Equipement) -> String:
+	for id: String in sorts_de(equipement.obtenir("arme"), style_de(equipement), Catalogue.niveau_max()):
+		if Catalogue.obtenir_capacite(id).get("ultime", false):
+			return id
+	return ""
+
+
+## Le style qui dit comment sa jauge se remplit : celui de sa tenue, sinon de son arme.
+static func style_de_la_jauge(equipement: Equipement) -> String:
+	var style := style_de(equipement)
+	var armes: Dictionary = reglages()["arme_du_style"]
+	for possible: String in armes:
+		if style == "" and famille(armes[possible]) == famille(equipement.obtenir("arme")):
+			return possible
+	return style
 
 
 ## Vrai si l'arme ou la tenue portée apporte ce sort, à n'importe quel niveau.
@@ -349,7 +372,10 @@ static func ses_sorts(objet: Dictionary) -> String:
 	var lignes: PackedStringArray = []
 	for i in sorts.size():
 		if sorts[i] != "":
-			lignes.append("Niveau %d : %s." % [table["niveaux"][i], Catalogue.obtenir_capacite(sorts[i])["nom"]])
+			var nom: String = Catalogue.obtenir_capacite(sorts[i])["nom"]
+			if reglages()["sans_bouclier"].has(sorts[i]):
+				nom += " (%s sans bouclier)" % Catalogue.obtenir_capacite(reglages()["sans_bouclier"][sorts[i]])["nom"]
+			lignes.append("Niveau %d : %s." % [table["niveaux"][i], nom])
 	return " ".join(lignes)
 
 
@@ -358,10 +384,20 @@ static func _a_un_bouclier(equipement: Equipement) -> bool:
 	return Catalogue.obtenir_objet(equipement.obtenir("bouclier")).get("type", "") == "armure"
 
 
+## Les sorts qui n'ont qu'une recharge pour eux tous, [param id] compris : le lever de
+## bouclier, puis la parade. [id] pour tous les autres.
+static func meme_recharge(id: String) -> Array:
+	var remplaces: Dictionary = reglages()["sans_bouclier"]
+	for avec: String in remplaces:
+		if id in [avec, remplaces[avec]]:
+			return [avec, remplaces[avec]]
+	return [id]
+
+
 ## La barre d'action : six cases, "" pour une case vide.
 static func barre(joueur: Node) -> Array:
 	var equipement: Equipement = joueur.personnage.equipement
 	var cases := sorts_de(equipement.obtenir("arme"), style_de(equipement), joueur.personnage.obtenir_niveau())
 	if not _a_un_bouclier(equipement):
-		cases = cases.map(func(id: String) -> String: return "" if id == "blocage" else id)
+		cases = cases.map(func(id: String) -> String: return reglages()["sans_bouclier"].get(id, id))
 	return cases

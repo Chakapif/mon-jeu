@@ -53,16 +53,11 @@ func _process(delta: float) -> void:
 	if _reste > 0.0:
 		return
 	# Un sort perdu entre-temps (arme changée, mort) ne s'annonce plus.
-	while not _file.is_empty() and not _file[0] in _appris():
+	while not _file.is_empty() and not _file[0] in _joueur.personnage.sorts.obtenir_barre():
 		_file.pop_front()
 	_panneau.visible = not _file.is_empty()
 	if _panneau.visible:
 		_annoncer(_file.pop_front())
-
-
-func _appris() -> Array:
-	var personnage: Personnage = _joueur.personnage
-	return Styles.sorts_de(personnage.equipement.obtenir("arme"), Styles.style_de(personnage.equipement), personnage.obtenir_niveau())
 
 
 func _annoncer(id: String) -> void:
@@ -71,14 +66,13 @@ func _annoncer(id: String) -> void:
 	_reste = DUREE_S
 	_icone.texture = load(capacite["icone"])
 	_titre.text = "Nouveau sort : %s" % capacite["nom"]
-	_touche.text = "Touche %d" % (case + 1) if case >= 0 else "Porte un bouclier pour l'avoir"
+	_touche.text = "Touche %d" % (case + 1)
 	_phrase.text = Styles.explication(capacite, Styles.style_de(_joueur.personnage.equipement))
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("nouveau_sort")
-	if case >= 0:
-		_lueurs[id] = [DUREE_LUEUR_S, case]
-		_hud.faire_briller(case, true, "nouveau")
+	_lueurs[id] = [DUREE_LUEUR_S, case]
+	_hud.faire_briller(case, true, "nouveau")
 
 
 func _eteindre(id: String) -> void:

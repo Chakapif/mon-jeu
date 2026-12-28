@@ -4,8 +4,8 @@ extends VBoxContainer
 ## =============================================================================
 ## Créée par main.gd avec le système « styles », dans l'interface. Une barre dorée
 ## qui se remplit, puis dit quelle touche presser ; pendant le coup ultime, le temps
-## qui reste. Pour le chevalier, les points du coup brutal. Cachée sans tenue, et
-## quand un panneau ouvert (groupe « panneaux ») passerait dessous.
+## qui reste. Avec une arme de mêlée, les points du coup brutal. Cachée tant qu'il n'a
+## ni l'un ni l'autre, et quand un panneau ouvert (groupe « panneaux ») passerait dessous.
 
 const LARGEUR := 300.0
 const OR := Color(1.0, 0.78, 0.2)
