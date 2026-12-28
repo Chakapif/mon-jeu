@@ -15,9 +15,9 @@ func _lancer() -> void:
 	print("\n-- Une carte qui hérite de la carte d'essai : ils restent dehors --")
 	CarteHeritiere.preparer()
 	await _ouvrir("essai")
-	_verifier(not Catalogue.systeme_actif(SYSTEME) and get_nodes_in_group("batiments_ouverts").size() == 6
-		and get_nodes_in_group("batiments_ouverts").all(func(b: Node) -> bool: return not b.ennemis_entrent),
-		"six bâtiments ouverts, aucun où ils entrent")
+	var ouverts := get_nodes_in_group("batiments_ouverts")
+	_verifier(not Catalogue.systeme_actif(SYSTEME) and ouverts.size() == 6 and ouverts.all(func(b: Node) -> bool: return not b.ennemis_entrent),
+		"six bâtiments ouverts, aucun où ils entrent %s" % [ouverts.map(func(b: Node) -> String: return "%s : %s" % [b.get_parent().name, b.ennemis_entrent])])
 	await _tester_chemins_vers([_au(200, 4.0, SOL_TOUR), _au(30, 4.1, SOMMET)])
 	CarteHeritiere.ranger()
 	print("\n-- Carte de jeu --")
@@ -271,5 +271,9 @@ func _tester_les_vagues(lieux: Dictionary) -> void:
 		_poser(lieux[nom]["buts"].values()[-1])
 		var trouves: Array = range(40).map(func(_i: int) -> Variant: return vagues._lieu_libre(false)).filter(func(ou: Variant) -> bool: return ou != null)
 		var noeud: Node3D = lieux[nom]["noeud"]
-		_verifier(trouves.size() > 5 and trouves.all(func(ou: Vector3) -> bool: return noeud.to_local(ou).z > 0.0 and noeud.to_local(ou).y < 3.0),
-			"%s, héros sur le toit : %d places sur 40 essais, toutes devant la porte" % [nom, trouves.size()])
+		var devant: Vector3 = noeud.get_children().filter(func(n: Node) -> bool: return n.has_method("devant"))[0].devant()
+		var loin := 0.0
+		for ou: Vector3 in trouves:
+			loin = maxf(loin, ou.distance_to(devant))
+		_verifier(trouves.size() > 5 and loin < 16.0 and trouves.all(func(ou: Vector3) -> bool: return noeud.to_local(ou).y < 3.0 and _navigation.mene_a(ou, lieux[nom]["buts"]["la salle"])),
+			"%s, héros sur le toit : %d places sur 40 essais, au sol, à %.0f m de la porte au plus, et de là on entre" % [nom, trouves.size(), loin])
