@@ -167,6 +167,11 @@ func numero_de_manche() -> int:
 	return memoire.manche
 
 
+## Vrai depuis la victoire sur le dragon volant, jusqu'à la prochaine mort.
+func victoire() -> bool:
+	return _victoire or memoire != null and memoire.etat.get("cycle_fini", false)
+
+
 ## La manche ne finit pas tant que l'évènement n'est pas gagné.
 func _retenir(oui: bool) -> void:
 	var source := get_tree().get_first_node_in_group("vagues")

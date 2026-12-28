@@ -135,17 +135,20 @@ static func _est_un_outil(cle: String) -> bool:
 
 
 ## La force (butin.gd) qu'un objet de cette sorte doit dépasser pour lui servir :
-## celle du meilleur qu'il a, porté ou dans le sac. Avec deux emplacements (les
-## anneaux), celle du deuxième. 0 s'il lui en manque un.
+## celle du meilleur qu'il a, porté, dans le sac ou au coffre personnel. Avec deux
+## emplacements (les anneaux), celle du deuxième. 0 s'il lui en manque un.
 func meilleure_force(sorte: String) -> int:
 	var places := Equipement.emplacements_pour(sorte)
 	var forces: Array = places.map(func(place: String) -> int:
 		return Butin.force(personnage.equipement.obtenir(place)))
-	var sac := inventaire.vers_dictionnaire()
-	for cle: String in sac:
-		if Catalogue.obtenir_objet(cle).get("emplacement", "") == sorte:
-			for i in mini(sac[cle], places.size()):
-				forces.append(Butin.force(cle))
+	var ranges := [inventaire.vers_dictionnaire()]
+	if is_inside_tree() and has_node("/root/Sauvegarde"):
+		ranges.append(get_node("/root/Sauvegarde").coffre.vers_dictionnaire())
+	for contenu: Dictionary in ranges:
+		for cle: String in contenu:
+			if Catalogue.obtenir_objet(cle).get("emplacement", "") == sorte:
+				for i in mini(contenu[cle], places.size()):
+					forces.append(Butin.force(cle))
 	forces.sort()
 	return 0 if places.is_empty() else forces[-places.size()]
 
@@ -260,6 +263,7 @@ func vers_dictionnaire() -> Dictionary:
 
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
+	personnage.immortel = false  # jamais d'un personnage à l'autre
 	var donnees_personnage = donnees.get("personnage", {})
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
 		personnage.charger_dictionnaire(donnees_personnage)

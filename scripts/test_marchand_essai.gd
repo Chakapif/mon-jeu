@@ -46,9 +46,12 @@ func _lancer() -> void:
 
 # --- Outils -------------------------------------------------------------------
 
+## Tout ce qui se vend : ni outil (la longue-vue), ni objet d'un système éteint.
 func _equipements() -> Array:
 	return Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
-		return str(o["emplacement"]) != "").map(func(o: Dictionary) -> String: return o["id"])
+		return str(o["emplacement"]) != "" and o["type"] != "outil" \
+			and (o["systeme"] == "" or Catalogue.systeme_actif(o["systeme"]))
+		).map(func(o: Dictionary) -> String: return o["id"])
 
 
 ## Les clés de [param stock] qui s'équipent.

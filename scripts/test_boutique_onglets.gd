@@ -234,6 +234,8 @@ func _tester_rien_de_trop(scene: Node) -> void:
 	_boutique.fermer()
 	var coffre: CanvasLayer = scene.get_node("Essais/CoffrePersonnel").fenetre
 	var dedans: Inventaire = root.get_node("Sauvegarde").coffre
+	# Loin du coffre, il se refermerait aussitôt.
+	scene.get_node("Essais/CoffrePersonnel").global_position = scene.get_node("Player").global_position + Vector3(0.0, 0.0, 1.5)
 	coffre.ouvrir()
 	await _images()
 	var cases := func() -> Array: return coffre.grille_sac.get_children() + coffre.grille_coffre.get_children()
@@ -242,7 +244,7 @@ func _tester_rien_de_trop(scene: Node) -> void:
 	coffre._envoyer(place, _sac, dedans)
 	await _images()
 	var refaites: int = cases.call().filter(func(c: Node) -> bool: return not c in montrees).size()
-	_verifier(refaites == 2 and not _sac.possede("buche") and coffre.grille_coffre.get_child(0).cle == "buche",
+	_verifier(coffre.est_ouverte() and refaites == 2 and not _sac.possede("buche") and coffre.grille_coffre.get_child(0).cle == "buche",
 		"du sac au coffre : deux cases refaites sur %d (%d)" % [montrees.size(), refaites])
 	coffre.fermer()
 
