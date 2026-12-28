@@ -17,6 +17,10 @@ extends Node3D
 ## de vie ; sans élément, on meurt. Le compte est dans regles_combat.gd, les nombres
 ## dans ossature.json. La plateforme et le fantôme d'un module sont chargés dès que
 ## leur scène existe.
+##
+## On n'entre qu'au niveau 60 (« portail.niveau_min »), et quitter le jeu avant la fin
+## compte comme une mort (« quitter_tue » dans sauvegarde.gd). Un essai par commande,
+## « Invincible » (F1) et /immortel n'y risquent rien.
 
 signal etape_changee(etape: Etape)
 signal element_pose(element: String)
@@ -76,6 +80,7 @@ var _tour := 0           # change à chaque étape : une attente dépassée ne f
 var _surveille := 0.0
 var _rappel := 0.0
 var _deja_gagne := false # le portail reste fermé jusqu'à la prochaine victoire
+var _panneau := ""       # ce que le portail dit au joueur tout proche
 var _armes: Array = []
 
 
@@ -132,6 +137,70 @@ func _surveiller_le_portail() -> void:
 	elif not voulu and portail != null and not en_cours():
 		portail.queue_free()
 		portail = null
+	if portail != null and not en_cours():
+		portail.verrouille = not _assez_fort()
+		_prevenir_au_portail()
+
+
+func _assez_fort() -> bool:
+	return get_node("/root/Joueur").personnage.obtenir_niveau() >= int(_reglages["portail"]["niveau_min"]) \
+		or _invincible()
+
+
+# Dit avant d'entrer, à qui s'approche : trop faible, ou ce que coûte la fuite.
+func _prevenir_au_portail() -> void:
+	var fiche: Dictionary = _reglages["portail"]
+	var proches := get_tree().get_nodes_in_group("joueur").filter(func(joueur: Node3D) -> bool:
+		return OutilsJoueur.vivant(joueur) \
+			and joueur.global_position.distance_to(portail.global_position) < float(fiche["prevenir_a_m"]))
+	var texte := ""
+	if portail.verrouille:
+		texte = str(fiche["texte_ferme"]) % int(fiche["niveau_min"])
+	elif not _sans_risque():
+		texte = fiche["texte_risque"]
+	if proches.is_empty() or texte == "":
+		_panneau = ""
+		return
+	for joueur in proches:
+		joueur.get_node("Ciblage").message(texte, float(fiche["message_s"]))
+	if texte != _panneau:
+		Punitions.noter("au portail : " + texte)
+	_panneau = texte
+
+
+# --- Quitter, c'est mourir ------------------------------------------------------
+
+# La sauvegarde porte la marque tant qu'on peut perdre. Une fois le Sorcier vaincu, on
+# ne risque plus rien.
+func _tenir_la_marque() -> void:
+	var sauvegarde := get_node("/root/Sauvegarde")
+	var risque := en_cours() and etape != Etape.FIN and not essai.en_essai and not _sans_risque()
+	if sauvegarde.quitter_tue == risque:
+		return
+	sauvegarde.quitter_tue = risque
+	sauvegarde.demander_sauvegarde()
+	Punitions.noter("quitter le jeu %s" % ("compte maintenant comme une mort" if risque else "ne coûte plus rien"))
+
+
+# /immortel (immortel.gd) n'est pas sur toutes les versions du jeu.
+func _sans_risque() -> bool:
+	return _invincible() or get_node("/root/Joueur").personnage.get("immortel") == true
+
+
+# La case « Invincible » de F1.
+func _invincible() -> bool:
+	return get_tree().get_nodes_in_group("joueur").any(func(joueur: Node) -> bool:
+		return joueur.has_node("StatsVitales") and joueur.get_node("StatsVitales").invincible)
+
+
+# Le jeu avait été quitté en plein combat : on le dit dès que la carte se voit.
+func _dire_la_mort_en_quittant() -> void:
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if not sauvegarde.mort_en_quittant or get_tree().get_first_node_in_group("prechauffage") != null:
+		return
+	sauvegarde.mort_en_quittant = false
+	for joueur in get_tree().get_nodes_in_group("joueur"):
+		joueur.get_node("Ciblage").message(_reglages["portail"]["texte_quitte"], float(_reglages["portail"]["message_s"]))
 
 
 # --- Entrer, sortir -------------------------------------------------------------
@@ -443,7 +512,7 @@ func _finir() -> void:
 	sorcier.sans_perte = false
 	sorcier.plancher = 0
 	sorcier.touchable = true
-	sorcier.subir_degats(sorcier.personnage.obtenir_pv())  # sa mort rapporte comme une autre
+	sorcier.subir_degats(sorcier.personnage.obtenir_pv())  # sa mort compte comme une autre
 	sorcier.visible = false
 	bonus.tout_retirer()
 	_presenter_les_armes()
@@ -595,6 +664,8 @@ func _physics_process(delta: float) -> void:
 	if _surveille <= 0.0:
 		_surveille = 0.5
 		_surveiller_le_portail()
+		_tenir_la_marque()
+		_dire_la_mort_en_quittant()
 	if not en_cours():
 		return
 	match etape:
@@ -635,6 +706,7 @@ func _passer_a(nouvelle: Etape) -> void:
 	etape = nouvelle
 	Punitions.noter("étape %s, posés : %s%s" % [Etape.keys()[etape], ", ".join(regles.poses),
 		" (essai)" if essai.en_essai else ""])
+	_tenir_la_marque()
 	etape_changee.emit(etape)
 
 

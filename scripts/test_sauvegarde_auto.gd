@@ -37,6 +37,7 @@ func _lancer() -> void:
 	_tester_version_refusee()
 	_tester_valeurs_abimees()
 	await _tester_zero_pv()
+	_tester_quittee_en_combat()
 	_tester_compte_et_capacites()
 	await _tester_quete()
 	await _tester_alerte_en_jeu()
@@ -353,6 +354,39 @@ func _tester_zero_pv() -> void:
 		"debout au départ, tous les PV"
 	)
 	scene.free()
+	auto.actif = false
+
+
+# Le combat final, sur une carte où la mort ne fait pas tout perdre. Quand elle fait
+# tout perdre : test_boss_final_ossature.gd.
+func _tester_quittee_en_combat() -> void:
+	print("\n-- Partie quittée en plein combat final --")
+	var auto: Node = root.get_node("Sauvegarde")
+	var joueur: Node = root.get_node("Joueur")
+	var parti := Joueur.new()
+	parti.personnage.gagner_niveaux(7)
+	parti.personnage.modifier_pv(-50)
+	parti.inventaire.ajouter("potion_vie", 3)
+	auto.sauvegarder(ICI, parti)
+	_verifier(not _lire().has("quitter_tue"), "sans combat, aucune marque")
+	for niveaux_perdus in [false, true]:
+		Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", niveaux_perdus)
+		auto.quitter_tue = true
+		auto.sauvegarder(ICI, parti)
+		_verifier(_lire().get("quitter_tue") == true, "la marque est écrite")
+		auto.demarrer()
+		_verifier(joueur.personnage.obtenir_niveau() == (1 if niveaux_perdus else 8)
+			and int(joueur.inventaire.vers_dictionnaire().get("potion_vie", 0)) >= 3,
+			"elle coûte ce que coûte la mort sur cette carte : niveau %d, sac gardé" % joueur.personnage.obtenir_niveau())
+		_verifier(auto.mort_en_quittant and auto._position_relue == null
+			and joueur.personnage.obtenir_pv() == joueur.personnage.obtenir_pv_max(), "retour au départ, tous les PV")
+	Catalogue.forcer_systeme("niveaux_perdus_a_la_mort", false)
+	var abimee := _relire_tout()
+	abimee["partie"]["quitter_tue"] = "oui"
+	_ecrire(abimee)
+	auto.demarrer()
+	_verifier(not auto.mort_en_quittant and joueur.personnage.obtenir_niveau() == 8, "une marque abîmée ne coûte rien")
+	parti.free()
 	auto.actif = false
 
 

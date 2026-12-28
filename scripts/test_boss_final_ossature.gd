@@ -9,6 +9,7 @@ const FantomeSimple := preload("res://scripts/boss_final/ossature/fantome_simple
 const Regles := preload("res://scripts/boss_final/ossature/regles_combat.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Accueil := preload("res://scripts/accueil.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Etape := CombatFinal.Etape
 const TOUS := ["air", "eau", "feu", "terre", "foudre"]
@@ -75,6 +76,17 @@ func _fin_d_ecoute() -> Array:
 		func(ligne: String) -> String: return ligne.trim_prefix(debut))
 	_journal.free()
 	return phrases
+
+
+# La partie écrite, ou {} s'il ne reste que le coffre.
+func _partie_ecrite() -> Dictionary:
+	var lu = JSON.parse_string(FileAccess.get_file_as_string(SAUVEGARDE))
+	return lu.get("partie", {}) if lu is Dictionary else {}
+
+
+func _au_portail() -> String:
+	var etiquette: Label = _joueur.get_node("Ciblage")._cadre.etiquette_message
+	return etiquette.text if etiquette.visible else ""
 
 
 func _part() -> float:
@@ -237,6 +249,10 @@ func _tout_le_combat() -> void:
 	_verifier(_boss.etape == Etape.DUEL and _joueur.global_position.y > 800.0 and _joueur.is_on_floor(),
 		"on arrive sur la dalle du Néant, debout (hauteur %.1f)" % _joueur.global_position.y)
 	_verifier(_presque(_boss.sorcier.taille, 2.0), "le Sorcier fait 2 m")
+	_verifier(_boss.sorcier.donnees["nom"] == ReglagesBossFinal.lire("ossature")["sorcier"]["nom"],
+		"son nom vient des données (%s)" % _boss.sorcier.donnees["nom"])
+	var sauvegarde := root.get_node("Sauvegarde")
+	_verifier(sauvegarde.quitter_tue, "dès l'entrée, quitter le jeu compte comme une mort")
 	_verifier(_se_vise() == [true, true], "dans le Néant, Tab et les sorts visent le Sorcier")
 	_joueur.get_node("Ciblage").choisir(_boss.sorcier)
 	var camera: Camera3D = _joueur.camera_rig.spring_arm.get_node("Camera3D")
@@ -303,6 +319,7 @@ func _tout_le_combat() -> void:
 	await _secondes(3.0)
 	_verifier(_boss.examen.ouvert() and _boss.examen.avance() > 0.55, "10 s de plus, les coups déjà donnés comptent")
 	var niveau := _personnage.obtenir_niveau()
+	_verifier(sauvegarde.quitter_tue, "jusqu'au bout du dernier duel, quitter tue")
 	_ecouter_le_journal()
 	_boss.sorcier.subir_degats(roundi(_boss.examen.seuil * 0.6))
 	_verifier(await _attendre(Etape.FIN, 1.0), "seuil passé : il tombe aussitôt")
@@ -311,7 +328,8 @@ func _tout_le_combat() -> void:
 	_verifier(appels == ["foudre/appel_1", "terre/appel_1", "feu/appel_1", "eau/appel_1", "air/appel_1"],
 		"l'appel de chaque esprit à son miniboss est noté au journal : %s" % [appels])
 	_verifier(not _boss.sorcier.est_vivant() and _boss.fantomes.elements().is_empty(), "ses fantômes l'ont emporté")
-	_verifier(_personnage.obtenir_niveau() > niveau, "sa mort rapporte des niveaux")
+	_verifier(_personnage.obtenir_niveau() == niveau, "sa mort ne rapporte aucun niveau")
+	_verifier(not sauvegarde.quitter_tue, "vaincu : quitter le jeu ne coûte plus rien")
 	_verifier(_boss.bonus.donnes().is_empty(), "les bonus s'arrêtent")
 	_verifier(_boss._armes.size() == 6, "six armes au choix")
 	_verifier(vie == _boss.sorcier.personnage.obtenir_pv_max(), "sa vie totale n'a pas bougé")
@@ -362,6 +380,7 @@ func _echecs_du_chrono() -> void:
 	_verifier(_boss.plateforme == null and _joueur.global_position.y > 800.0 and _boss.dalle.is_visible_in_tree(),
 		"on est revenu dans le Néant, et il se voit")
 	_verifier(_boss.chrono > 175.0 and _boss.regles.suivant() == "air", "nouveau chrono, et l'air à refaire")
+	_verifier(not root.get_node("Sauvegarde").quitter_tue, "un essai ne met jamais la marque")
 	_verifier(_boss.bonus.donnes() == ["eau"] and _boss.fantomes.elements() == ["eau"] and _boss.dalle.poses() == ["eau"]
 		and _boss.punitions.acquis == ["eau"], "bonus, fantôme, esprit et décor de l'air sont perdus")
 	_verifier(_presque(_joueur.vitesse, Catalogue.reglage("vitesse_joueur"), 0.001), "la vitesse est redevenue normale")
@@ -603,19 +622,63 @@ func _carte_d_essai() -> void:
 	var degagement: float = CombatFinal.Place._degagement(iles, sommet, lieu)
 	_verifier(degagement >= 2.0, "rien ne pousse dessus (%.1f m)" % degagement)
 	_verifier(_boss.portail.find_children("Colonne*", "MeshInstance3D", true, false).size() == 2, "une colonne noire bordée de violet")
-	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, _boss.portail.global_position + Vector3.UP * 0.3))
+
+	print("\n-- Réservé au niveau 60 --")
+	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["portail"]
+	var minimum := int(fiche["niveau_min"])
+	_verifier(minimum == 60 and minimum <= Catalogue.niveau_max(), "le niveau demandé existe (%d)" % minimum)
+	_verifier(_au_portail() == "", "de loin, aucun message")
+	var dedans := Transform3D(Basis.IDENTITY, _boss.portail.global_position + Vector3.UP * 0.3)
+	_personnage.gagner_niveaux(minimum - 1 - _personnage.obtenir_niveau())
+	OutilsJoueur.poser(_joueur, dedans)
+	_verifier(not await _attendre(Etape.DUEL, 1.5), "au niveau %d, on n'entre pas" % _personnage.obtenir_niveau())
+	_verifier(_boss.portail.is_visible_in_tree() and _boss.portail.verrouille and not _boss.portail._portail._lumiere.visible,
+		"le portail reste là, éteint")
+	_verifier(_au_portail() == str(fiche["texte_ferme"]) % minimum, "et le dit : « %s »" % _au_portail())
+	_joueur.get_node("StatsVitales").invincible = true
+	_verifier(await _attendre(Etape.DUEL, 1.5), "« Invincible » (F1) : un essai, la condition ne compte pas")
+	await _secondes(0.6)
+	_verifier(not auto.quitter_tue and not _partie_ecrite().has("quitter_tue"), "et quitter ne coûte rien")
+	_boss.arreter()
+	_joueur.get_node("StatsVitales").invincible = false
+	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, _boss.sortie.origin + Vector3.UP * 0.2))
+	_personnage.gagner_niveaux(1)
+	await _secondes(1.2)
+	_verifier(not _boss.portail.verrouille and _boss.portail._portail._lumiere.visible, "au niveau 60, il s'allume")
+	_verifier(_au_portail() == fiche["texte_risque"], "devant, on est prévenu : « %s »" % _au_portail())
+	OutilsJoueur.poser(_joueur, dedans)
 	_verifier(await _attendre(Etape.DUEL, 2.0), "marcher dedans mène au Néant")
+
+	print("\n-- Quitter, c'est mourir : la marque --")
+	await _secondes(0.2)
+	_verifier(_partie_ecrite().get("quitter_tue") == true, "la marque est écrite dès l'entrée")
+	if "immortel" in _personnage:
+		_personnage.set("immortel", true)
+		await _secondes(0.7)
+		_verifier(not _partie_ecrite().has("quitter_tue"), "/immortel : la marque s'en va")
+		_personnage.set("immortel", false)
+		await _secondes(0.7)
+		_verifier(_partie_ecrite().get("quitter_tue") == true, "éteint : elle revient")
+	else:
+		print("  (/immortel n'est pas dans cette version)")
+	Commandes.executer("/phase 2")
+	_verifier(not _partie_ecrite().has("quitter_tue") and int(_partie_ecrite()["joueur"]["personnage"]["niveau"]) == 60,
+		"un essai lancé en plein combat : la marque s'en va, la partie est gardée")
+	Commandes.executer("/phase 0")
+	await _secondes(0.3)
+	_boss.entrer()
+	await _secondes(0.2)
+	_verifier(_partie_ecrite().get("quitter_tue") == true, "un nouveau vrai combat la remet")
 
 	print("\n-- Les commandes et la sauvegarde --")
 	_boss.arreter()
 	await _secondes(0.3)
+	_verifier(not auto.quitter_tue and not _partie_ecrite().has("quitter_tue"), "combat arrêté : plus de marque")
 	var retour: Vector3 = iles.to_local(_joueur.global_position)
 	_verifier(iles.porte(_joueur.global_position) and _joueur.global_position.distance_to(_boss.portail.global_position) < 4.0,
 		"arrêté, on revient sur l'île, devant le portail (%s, portail %s)" % [retour, lieu])
 	_verifier(not auto.position_valide(_joueur, _boss.sortie.origin + Vector3.UP * 850.0),
 		"le jeu fermé dans le Néant : la partie reprendra au point de départ")
-	# Par les vrais gains : un niveau posé seul laisserait la vie du niveau 1.
-	_personnage.gagner_niveaux(30 - _personnage.obtenir_niveau())
 	_personnage.definir_pv(_personnage.obtenir_pv_max() - 700)
 	await _secondes(0.2)
 	var place := _joueur.global_position
@@ -623,7 +686,7 @@ func _carte_d_essai() -> void:
 	print("  ", Commandes.executer("/plateforme feu"))
 	# L'essai commence par une vraie sauvegarde ; ensuite, plus rien.
 	var fichier := FileAccess.get_file_as_string(SAUVEGARDE)
-	_verifier(int(JSON.parse_string(fichier)["partie"]["joueur"]["personnage"]["niveau"]) == 30, "la partie est sauvegardée juste avant l'essai")
+	_verifier(int(JSON.parse_string(fichier)["partie"]["joueur"]["personnage"]["niveau"]) == 60, "la partie est sauvegardée juste avant l'essai")
 	await _secondes(0.3)
 	_verifier(_boss.etape == Etape.PLATEFORME and _boss.plateforme.element == "feu" and _boss.regles.poses == ["air", "eau"],
 		"/plateforme feu : on y est, air et eau posés")
@@ -672,6 +735,45 @@ func _carte_d_essai() -> void:
 	_verifier(lu is Dictionary and int(lu["partie"]["joueur"]["pieces"]) == int(donnees["pieces"])
 		and float(lu["partie"]["position"]["y"]) < 200.0, "carte quittée en plein essai : la vraie partie est gardée")
 
+	print("\n-- Quitter en plein combat, puis une coupure --")
+	for coupure in [false, true]:
+		await _ouvrir_la_carte()
+		auto.coffre.ajouter("potion_vie", 3)
+		_personnage.gagner_niveaux(59)
+		root.get_node("Joueur").inventaire.gagner_pieces(5000)
+		_boss.entrer()
+		await _secondes(0.2)
+		var pendant := FileAccess.get_file_as_string(SAUVEGARDE)
+		auto.conclure()
+		change_scene_to_file("res://scenes/accueil.tscn")
+		await _secondes(0.5)
+		if coupure:  # le jeu s'est arrêté net : le fichier est resté comme pendant le combat
+			var fichier_coupe := FileAccess.open(SAUVEGARDE, FileAccess.WRITE)
+			fichier_coupe.store_string(pendant)
+			fichier_coupe.close()
+		var nom := "coupure" if coupure else "jeu quitté"
+		_verifier(_partie_ecrite().get("quitter_tue") == true and Accueil.etat_sauvegarde(SAUVEGARDE).contains("mort"),
+			"%s : la marque reste, l'accueil le dit (« %s »)" % [nom, Accueil.etat_sauvegarde(SAUVEGARDE)])
+		var manche: int = auto._carnet().get_value("manches", "essai", 1)
+		await _ouvrir_la_carte(false)
+		var perdu: Node = root.get_node("Joueur")
+		_verifier(_personnage.obtenir_niveau() == 1 and perdu.inventaire.pieces < 5000 and _personnage.est_vivant()
+			and _joueur.global_position.y < 200.0, "%s : au retour, tout est perdu, on est au départ" % nom)
+		_verifier(auto.coffre.vers_dictionnaire().has("potion_vie"), "sauf le coffre personnel")
+		_verifier(_au_portail() == fiche["texte_quitte"], "et le jeu le dit : « %s »" % _au_portail())
+		_verifier(int(auto._carnet().get_value("manches", "essai", 1)) == manche + 1, "une manche de plus")
+		_verifier(not auto.quitter_tue and not FileAccess.get_file_as_string(SAUVEGARDE).contains("quitter_tue")
+			and not FileAccess.get_file_as_string(SAUVEGARDE + ".precedent").contains("quitter_tue"),
+			"la marque est effacée, même dans le secours")
+		_personnage.gagner_niveaux(4)
+		await _secondes(0.2)
+		auto.conclure()
+		await _ouvrir_la_carte(false)
+		_verifier(_personnage.obtenir_niveau() == 5 and not auto.mort_en_quittant, "quitté hors du combat : rien n'est perdu")
+		change_scene_to_file("res://scenes/accueil.tscn")
+		await _secondes(0.5)
+		DirAccess.remove_absolute(SAUVEGARDE)
+
 	print("\n-- Mourir pour de vrai, dans le Néant --")
 	await _ouvrir_la_carte()
 	auto.coffre.ajouter("potion_vie", 3)
@@ -689,6 +791,7 @@ func _carte_d_essai() -> void:
 	_verifier(int(lu["partie"]["joueur"]["personnage"]["niveau"]) == 1 and int(lu["partie"]["joueur"]["pieces"]) < 5000
 		and float(lu["partie"]["position"]["y"]) < 200.0, "partie neuve aussitôt écrite, au point de départ")
 	_verifier(str(lu["compte"]).contains("potion_vie"), "le coffre personnel est gardé")
+	_verifier(not lu["partie"].has("quitter_tue"), "mort : pas de marque, on ne paie pas deux fois")
 	for i in 1800:
 		if current_scene != null and current_scene != carte and current_scene.is_node_ready():
 			break
@@ -700,13 +803,16 @@ func _carte_d_essai() -> void:
 		and root.get_node("Joueur").personnage.est_vivant(), "la carte est neuve : ni Néant ni portail, on est au départ")
 
 
-func _ouvrir_la_carte() -> void:
+# [param neuf] : faux, le Joueur garde ce qu'il vient de lire.
+func _ouvrir_la_carte(neuf := true) -> void:
 	var auto := root.get_node("Sauvegarde")
 	# Les réglages d'abord : l'accueil en change, et en changer éteint ce qu'on force.
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("boss_final", true)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
-	root.get_node("Joueur").reinitialiser()
+	if neuf:
+		root.get_node("Joueur").reinitialiser()
+	auto.actif = false  # la partie se relit plus bas, pas à l'ouverture
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 900:
 		await process_frame

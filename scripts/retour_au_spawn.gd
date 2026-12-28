@@ -117,16 +117,22 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 
 # Ce que coûte la mort quand la partie n'est pas perdue tout entière.
 func _perdre_a_la_mort() -> void:
-	var niveaux := Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
-	var equipement := Catalogue.systeme_actif("equipement_perdu_a_la_mort")
-	if has_node("EcranFin") or not (niveaux or equipement):
+	if has_node("EcranFin") or not faire_payer(get_node("/root/Joueur")):
 		return
-	if equipement:
-		get_node("/root/Joueur").perdre_l_equipement()
-	if niveaux:
-		_personnage.perdre_les_niveaux()
 	_personnage.restaurer_tout()
 	get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+## Retire à [param joueur] ce que la mort coûte sur cette carte. Vrai s'il a perdu
+## quelque chose. Sert aussi à sauvegarde.gd, au lancement.
+static func faire_payer(joueur: Node) -> bool:
+	var niveaux := Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
+	var equipement := Catalogue.systeme_actif("equipement_perdu_a_la_mort")
+	if equipement:
+		joueur.perdre_l_equipement()
+	if niveaux:
+		joueur.personnage.perdre_les_niveaux()
+	return niveaux or equipement
 
 
 func _revenir_sans_scene() -> void:
