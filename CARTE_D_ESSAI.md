@@ -56,6 +56,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Chat et terminal de test | jouable |
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
+| Tours du dôme ouvertes, on monte au cristal | jouable |
 | Tout perdu à la mort | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
@@ -885,6 +886,21 @@ La tour ronde de la cour a une vraie porte : F ou un clic droit l'ouvre et la re
 |---|---|---|---|
 | Ouverture de la porte (degrés) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
 | Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
+
+## Tours du dôme ouvertes, on monte au cristal
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
+
+- **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis n'entrent pas.
+- **Pour le mettre dans le jeu** : Avec le dôme (fiche « Dôme magique »), mettre aussi "tours_du_dome": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
+| Rayon du cristal, au plus large (m) | voir le fichier | voir le fichier | `scripts/tour_du_dome.gd` |
 
 ## Tout perdu à la mort
 
