@@ -445,11 +445,11 @@ func rang_de(point: Vector3) -> int:
 # Son dos penche : ce qui n'est pas du côté haut glisse vers le bas. Et il remue trop
 # pour qu'on y reste planté : sans bouger, on part vers le bord le plus proche.
 func _glisser(joueur: CharacterBody3D, delta: float) -> void:
-	if not joueur.is_on_floor() or plateforme.punitions.protege(joueur):
+	if plateforme.punitions.protege(joueur):
 		return
 	var ecart := ecart_de(joueur.global_position)
-	var allure: float = rodeo.glissade(ecart)
-	if allure == 0.0 and not a_la_tete and _entree <= 0.0 \
+	var allure: float = rodeo.glissade(ecart)  # même en l'air : sauter n'y change rien
+	if allure == 0.0 and joueur.is_on_floor() and not a_la_tete and _entree <= 0.0 \
 			and gestes().immobile_depuis(joueur) > float(reglages["immobile_s"]):
 		allure = float(reglages["immobile_allure"]) * (1.0 if ecart >= 0.0 else -1.0)
 	if allure != 0.0:
@@ -457,7 +457,11 @@ func _glisser(joueur: CharacterBody3D, delta: float) -> void:
 		joueur.move_and_collide(travers * allure * delta)
 
 
+# Un dash passe au travers des racines : une ruade peut l'exiger juste devant elles. Elles
+# restent alors debout, et le Ver n'y perd rien.
 func _heurter(joueur: Node3D, anneau: Dictionary) -> void:
+	if gestes().esquive(joueur):
+		return
 	var ici: Vector3 = anneau["corps"].to_local(joueur.global_position)
 	var au_dessus := ici.y - (Formes.dos_a(ici.x, RAYON_CORPS) - _haut())
 	for noeud: Dictionary in anneau["noeuds"]:

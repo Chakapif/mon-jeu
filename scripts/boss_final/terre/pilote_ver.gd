@@ -21,6 +21,7 @@ const APPUI_S := 0.04
 const COTE_HAUT_M := 2.3     # jusqu'où il monte quand le Ver penche
 const SAUT_AVANT_S := 0.3    # il saute, ou dashe, si peu avant que la ruade passe
 const DASH_AVANT_S := 0.12
+const DROIT_S := 0.25       # et se remet d'abord dans l'axe du dos : le dash part devant lui
 const PAS_DE_COTE_M := 2.0  # pour s'écarter d'un petit ver
 const DERRIERE_M := 4.0    # derrière la colonne où il attire la ligne
 const DANS_L_AXE_M := 1.3  # la ligne passera à moins que ça de son pied
@@ -389,7 +390,13 @@ func jouer_le_dos() -> void:
 	var rang: int = dos.rang_de(_heros.global_position)
 	if rang < 0:
 		return
-	var ecart := _eviter_les_crocs(dos, ici, _repondre_a_la_ruade(dos.rodeo))
+	var ecart := _repondre_a_la_ruade(dos.rodeo)
+	if dos.rodeo.ruade == "fouette" and dos.rodeo.reste() < DROIT_S:
+		courir_vers(dos.place_a(ici + 4.0, clampf(dos.ecart_de(_heros.global_position), -COTE_HAUT_M, COTE_HAUT_M)))
+		if _racines_a(dos, ici) < 4.0:
+			s_arreter()  # le dash passera au travers, pas la course
+		return
+	ecart = _eviter_les_crocs(dos, ici, ecart)
 	# Un geste d'attaque bloque le dash : rien à frapper juste avant un coup de queue.
 	var libre: bool = dos.rodeo.ruade != "fouette" or dos.rodeo.reste() > GESTE_S
 	# Les racines d'abord, de loin si l'arme porte ; jamais au travers.
@@ -414,6 +421,16 @@ func jouer_le_dos() -> void:
 	else:
 		s_arreter()
 		attente += 1.0 / Engine.physics_ticks_per_second  # il n'y a pas encore d'anneau devant lui
+
+
+# À combien de mètres devant lui sont les prochaines racines debout.
+func _racines_a(dos: Node3D, ici: float) -> float:
+	for r in range(dos.rang_a(ici), mini(dos.rang_a(ici) + 2, dos.anneaux.size())):
+		for noeud in dos.anneaux[r]["noeuds"]:
+			var reste: float = (r + 0.5) * 12.0 + noeud["z"] - ici
+			if is_instance_valid(noeud["noeud"]) and noeud["noeud"].est_vivant() and reste > 0.0:
+				return reste
+	return INF
 
 
 # Rend l'écart au milieu qu'il doit tenir. Il ne répond qu'après « reaction », et

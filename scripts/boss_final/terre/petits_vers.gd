@@ -106,6 +106,8 @@ func avancer(delta: float, actif: bool) -> void:
 	for ver in vers:
 		ver.voler(delta)
 	_secouer()
+	if _dos.a_la_tete:
+		_rentrer()
 	for ver in vivants():
 		ver.recharge = maxf(ver.recharge - delta, 0.0)
 		var proie := _proie(ver)
@@ -127,6 +129,14 @@ func avancer(delta: float, actif: bool) -> void:
 			if ver.pose == Pose.DRESSE:
 				pret = minf(ver.depuis / float(_reglages["dresse_s"]), 1.0)
 		ver.placer(_dos.repere_du_dos(ver.distance, ver.ecart), devant, pret, delta)
+
+
+# À la tête, l'examen demande tous nos coups : ils restent sous la peau. S'il est raté,
+# ils ressortent avec la course.
+func _rentrer() -> void:
+	for ver in vivants():
+		if ver.pose != Pose.PLONGE:
+			ver.passer(Pose.PLONGE)
 
 
 func _mesurer(delta: float) -> void:
@@ -188,7 +198,7 @@ func _sera_la(ver: Node3D, proie: Node3D, la: float, cote: float) -> bool:
 
 # Sous la peau, il va plus vite que nous et ressort devant.
 func _ressortir(ver: Node3D, proie: Node3D) -> void:
-	if ver.depuis < float(_reglages["plonge_s"]):
+	if ver.depuis < float(_reglages["plonge_s"]) or _dos.a_la_tete:
 		return
 	ver.distance = minf(_dos.distance_de(proie.global_position) + float(_reglages["ressort_m"]), _dos.longueur_totale() - 2.0)
 	ver.ecart = clampf(_dos.ecart_de(proie.global_position) + tirage.randf_range(-1.5, 1.5), -BORD, BORD)
