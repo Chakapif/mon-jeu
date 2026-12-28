@@ -233,6 +233,14 @@ Licence : CC0. 5 modèles, dont 5 utilisés.
 
 - Utilisé dans le jeu (gltf) : `Corner_Exterior_Wood`
 
+### `assets/quaternius/maitre_d_armes`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Personnages (2)
+
+- Utilisé dans le jeu (glb) : `maitre_d_armes`, `mannequin_de_bois`
+
 ### `assets/quaternius/marchands`
 
 Licence : CC0. 20 modèles, dont 20 utilisés.

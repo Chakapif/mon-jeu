@@ -99,7 +99,7 @@ def type_modele(chemin, nom):
     nom = nom.lower()
     if "/skeletons/characters/" in chemin.lower():
         return "Créatures"
-    if re.search(r"/(characters|animations)/|/marchande?_", chemin, re.I):
+    if re.search(r"/(characters|animations)/|/(marchande?|maitre)_", chemin, re.I):
         return "Personnages"
     if "/tiles/" in chemin or "/forest/" in chemin:
         return "Nature"
