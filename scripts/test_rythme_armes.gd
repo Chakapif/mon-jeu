@@ -10,6 +10,7 @@ extends SceneTree
 const Regle := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Butin := preload("res://scripts/butin.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const ARMES := ["dague", "epee", "hache"]
 const SYSTEME := "rythme_des_armes"
 ## Devant le héros : la cible, puis ses voisins (degrés), à DISTANCE.
@@ -45,7 +46,12 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("")
 	var coup := Catalogue.obtenir_capacite("coup_puissant")
 	_verifier(Catalogue.capacite_selon_arme("coup_puissant", "hache") == coup, "carte de jeu : rien ne change")
-	Catalogue.choisir_reglages("essai")
+	CarteHeritiere.ouvrir()
+	var frappes := Regle.attaques().filter(func(a) -> bool: return a["effet"] == "frappe")
+	_verifier(not frappes.is_empty() and frappes.all(func(a) -> bool:
+		return ARMES.all(func(arme) -> bool: return Catalogue.au_rythme_de_l_arme(a, arme) == a)),
+		"une carte qui reprend les réglages d'essai (Jeanzantest) : rien ne change non plus")
+	CarteHeritiere.fermer()
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_donnees()
 	_scene = load("res://scenes/essai.tscn").instantiate()

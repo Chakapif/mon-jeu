@@ -93,7 +93,7 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
   Sans `tient_s`, c'est `points_de_vie`. Une vague plus forte change `renfort_vie`
   puis appelle `accorder_sa_vie()`.
 
-**Rythme des armes** (système `rythme_des_armes`, champs `rythme` et `balayage` de
+**Rythme des armes** (système `rythme_des_armes`, réservé à la carte d'essai, champs `rythme` et `balayage` de
 `objets.json`, calcul dans `Catalogue.au_rythme_de_l_arme()`). `rythme` multiplie les
 dégâts, la recharge, la mana et le recul des coups au contact : dague 0,6, épée 1,
 hache 1,5.
