@@ -29,7 +29,10 @@ func _sur_debut() -> void:
 	_ennemi.add_child(_cercle, true)
 	_cercle.global_position = _coup.centre
 	var zone: MeshInstance3D = EffetsDanger.disque(_cercle, fiche["rayon_m"], Color(couleur, 0.2))
-	zone.create_tween().tween_property(zone.material_override, "albedo_color:a", 0.75, fiche["annonce_s"])
+	if EffetsHeros.actifs():
+		EffetsHeros.annoncer(zone, _coup.centre, fiche["rayon_m"], fiche["annonce_s"], fiche["parable"])
+	else:
+		zone.create_tween().tween_property(zone.material_override, "albedo_color:a", 0.75, fiche["annonce_s"])
 	# L'arme retombe à l'instant de l'impact.
 	_ennemi._jouer(_ennemi.anim_attaque, true)
 	var frappes: Dictionary = _ennemi.reglages_animation().get("frappes", {})

@@ -11,11 +11,11 @@ const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const CLES := {
 	"eclat": ["duree_s", "taille_m", "allonge", "force", "couleur"],
 	"etincelles": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "couleur_fin",
-		"vers_haut", "rebours", "autour_m", "retard_s", "pose_s", "frein", "gravite", "force"],
+		"vers_haut", "rebours", "autour_m", "a_plat", "retard_s", "pose_s", "frein", "gravite", "force"],
 	"debris": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "vers_haut",
-		"rebours", "autour_m", "retard_s", "frein", "gravite"],
+		"rebours", "autour_m", "a_plat", "retard_s", "frein", "gravite"],
 	"poussiere": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "opacite", "image",
-		"vers_haut", "rebours", "au_ras_du_sol", "autour_m", "retard_s", "frein", "montee"],
+		"vers_haut", "rebours", "au_ras_du_sol", "autour_m", "a_plat", "retard_s", "frein", "montee"],
 }
 
 
@@ -63,6 +63,7 @@ func _lancer() -> void:
 	await _tir("arbalete", "carreau")
 	await _dash()
 	await _parade()
+	await _annonce()
 	await _boss()
 	await _traces()
 	DirAccess.remove_absolute(_journal._chemin_fichier)
@@ -252,6 +253,30 @@ func _parade() -> void:
 
 
 # Le héros prévient par son propre signal : rien à brancher du côté d'un boss.
+func _annonce() -> void:
+	print("-- Un gros coup annoncé --")
+	for parable: bool in [true, false]:
+		await _banc.vider()
+		var coup: Node = _banc.poser(Vector3(0.0, 0.0, 3.0), "squelette_hache", true).get_node("CoupAnnonce")
+		coup.fiche = coup.fiche.merged({"parable": parable}, true)
+		if not await _attendre(func() -> bool: return coup.annonce > 0.0, 8.0):
+			_verifier(false, "le squelette à la hache annonce un gros coup")
+			return
+		await _banc.images(2)
+		var zones := get_nodes_in_group("annonce_sol")
+		var matiere: ShaderMaterial = zones[0].material_override as ShaderMaterial if zones.size() == 1 else null
+		var voulue := Color(str(EffetsHeros.reglages()["annonce"]["parer" if parable else "esquiver"]["couleur"]))
+		_verifier(matiere != null and matiere.get_shader_parameter("couleur") == voulue,
+			"%s : le sol cède, un liseré (%s), aucune zone de couleur vive" % ["à parer" if parable else "à esquiver", voulue.to_html(false)])
+		await _attendre(func() -> bool: return coup.annonce < 0.05, 1.5)
+		var avance: float = matiere.get_shader_parameter("avance") if matiere != null else 0.0
+		_verifier(avance > 0.85 and _effets("annonce_sol").size() == 1, "presque au bout quand le coup tombe (%.2f), et la terre tremble" % avance)
+		await _attendre(func() -> bool: return coup.annonce <= 0.0, 0.5)
+		await _banc.images(2)
+		_verifier(get_nodes_in_group("annonce_sol").is_empty() and _effets("annonce_sol").is_empty() and _effets("choc_sol").size() == 1,
+			"le coup tombé, il ne reste que la terre soulevée")
+
+
 func _boss() -> void:
 	print("-- Un gros corps qui n'est pas un ennemi ordinaire --")
 	await _banc.vider()

@@ -47,7 +47,7 @@ func etincelles(fiche: Dictionary, sens: Vector3, sol: float) -> void:
 	m.set_shader_parameter("couleur", Color(str(fiche["couleur"])))
 	m.set_shader_parameter("fin", Color(str(fiche["couleur_fin"])))
 	m.set_shader_parameter("sol", sol)
-	_poser(_nuee(_feuille(), fiche, sens), m, fiche["vie_s"][1])
+	_poser(_nuee(_feuille(), fiche, sens), m, float(fiche["vie_s"][1]) + float(fiche.get("retard_s", 0.0)))
 
 
 func debris(fiche: Dictionary, sens: Vector3, sol: float) -> void:
@@ -58,7 +58,7 @@ func debris(fiche: Dictionary, sens: Vector3, sol: float) -> void:
 	var m := _matiere(DEBRIS, fiche, ["gravite", "frein"])
 	m.set_shader_parameter("couleur", Color(str(fiche["couleur"])))
 	m.set_shader_parameter("sol", sol)
-	_poser(_nuee(_morceau, fiche, sens), m, fiche["vie_s"][1])
+	_poser(_nuee(_morceau, fiche, sens), m, float(fiche["vie_s"][1]) + float(fiche.get("retard_s", 0.0)))
 
 
 func poussiere(fiche: Dictionary, sens: Vector3, bruit: Texture2D) -> void:
@@ -66,7 +66,7 @@ func poussiere(fiche: Dictionary, sens: Vector3, bruit: Texture2D) -> void:
 	m.set_shader_parameter("image", load(fiche["image"]))
 	m.set_shader_parameter("bruit", bruit)
 	m.set_shader_parameter("couleur", Color(str(fiche["couleur"])))
-	_poser(_nuee(_feuille(), fiche, sens), m, fiche["vie_s"][1])
+	_poser(_nuee(_feuille(), fiche, sens), m, float(fiche["vie_s"][1]) + float(fiche.get("retard_s", 0.0)))
 
 
 func _feuille() -> QuadMesh:
@@ -109,6 +109,8 @@ func _nuee(forme: Mesh, fiche: Dictionary, sens: Vector3) -> MultiMeshInstance3D
 		if fiche.get("au_ras_du_sol", false):
 			vitesse.y = absf(vitesse.y) * 0.25
 			ou.y = absf(ou.y)
+		if fiche.get("a_plat", false):
+			ou.y = 0.0
 		grains.set_instance_transform(i, Transform3D(Basis(vitesse, Vector3.ZERO, Vector3.ZERO), ou))
 		grains.set_instance_custom_data(i, Color(_entre(fiche["vie_s"]), _entre(fiche["taille_m"]),
 			randf(), randf() * retard))

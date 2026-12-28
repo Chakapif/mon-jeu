@@ -601,7 +601,7 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
 - **Petit recul** (`petit_recul_m`) : jamais refusé, il ne compte pas comme un
   contrôle.
 - **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
-  `scripts/coup_annonce.gd`). `parable` : cercle jaune, le bouclier l'arrête ;
+  `scripts/coup_annonce.gd`). `parable` : cercle jaune (liseré doré avec `effets_heros`), le bouclier l'arrête ;
   sinon rouge, il faut s'écarter.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
@@ -641,6 +641,9 @@ Rien n'y touche au jeu.
 - **Matière touchée** : `matieres` relie le début d'un identifiant de `pnjs.json` à
   `impact_os`, `impact_decor`... Sinon `impact_corps`. Un boss frappé de près le montre
   aussi, par le signal `coup_donne` : il n'a rien à brancher.
+- **Gros coup annoncé** (`annonce`, `annonce_sol`) : la terre noircit et se fend, sans zone
+  de couleur vive. Un mince liseré au bord exact de ce qui touche dit quoi faire : or,
+  parer ; braise, s'écarter.
 - **Traînée d'un tir** : selon le geste de l'arme (`tirs.par_geste`), « `_fort` » pour le
   tir puissant. Feu et foudre gardent leur propre dessin.
 - **Coût** : chaque morceau est un seul dessin, animé par la carte graphique
