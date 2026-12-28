@@ -25,6 +25,7 @@
 	"eclats_os": false,
 	"barre_objets": false,
 	"ranger_sac": false,
+	"traverser_personnages": false,
 	"animations_vivantes": false,
 	"impact": false,
 	"curseur": false,

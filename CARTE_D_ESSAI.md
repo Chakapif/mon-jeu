@@ -60,6 +60,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tout perdu à la mort | jouable |
+| Traverser les personnages | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
@@ -946,6 +947,20 @@ La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'o
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Monter d'un niveau, ramasser de l'or, puis se laisser battre.
 - **Pour le mettre dans le jeu** : Mettre "tout_perdu_a_la_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Traverser les personnages
+
+**État** : jouable (suivi : [#146](https://github.com/Chakapif/mon-jeu/issues/146))
+
+Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maëlle ne se bloquent plus, comme dans WoW. Les coups, les tirs et les clics touchent toujours. Cethiel garde son corps.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Se laisser entourer par une vague (/vague 10), puis sortir du groupe en marchant.
+- **Pour le mettre dans le jeu** : Mettre "traverser_personnages": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Recul d'un ennemi collé au héros (m) | 0.9 | 0.9 | `scripts/bdd/data/reglages.json` |
 
 ## Une seule fenêtre à la fois
 
