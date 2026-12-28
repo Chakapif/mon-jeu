@@ -20,6 +20,7 @@
 	"outils_qualite": false,
 	"construction": false,
 	"trois_marchands": false,
+	"tout_vendre": false,
 	"boutique_a_onglets": false,
 	"boutons_cadres": false,
 	"chiffres_degats": false,
