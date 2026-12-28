@@ -15,7 +15,7 @@ const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/air/fantome.tscn"
 const PARTIES := ["postures", "modele", "trajets", "tours", "pique", "rafale", "serres", "nid", "une_seule", "degats",
-	"esprit", "mi_vie", "inactif", "fin", "fantome", "combats",
+	"esprit", "mi_vie", "acceleration", "inactif", "fin", "fantome", "combats",
 	"niveau_60", "branchee"]
 const PAS := 1.0 / 60.0
 const HAUT := Vector3(0.0, 600.0, 0.0)
@@ -351,11 +351,12 @@ func _pique() -> void:
 	await _neuf()
 	var esquive := func() -> void: _dasher(Vector3.RIGHT)
 	var vu := await _essayer_un_pique("roc", esquive)
-	_verifier(absf(vu["impact_a"] - 5.0) < 0.1, "piqué : impact 5 s après l'annonce (%.2f)" % vu["impact_a"])
+	var pique: Dictionary = _arene.reglages["pique"]
+	_verifier(absf(vu["impact_a"] - float(pique["annonce_s"])) < 0.1, "piqué : impact %.0f s après l'annonce (%.2f)" % [pique["annonce_s"], vu["impact_a"]])
 	_verifier(vu["coince"] == true and vu["erreurs"].is_empty(), "sur le Roc, dash : esquivé, bec coincé")
 	_verifier(_griffon.cible.facteur == 2.0, "bec planté : dégâts doublés")
 	var plante := 0.1 + await _jusqu_a(func() -> bool: return _griffon.etat != _griffon.Etat.PLANTE, 8.0)
-	_verifier(absf(plante - 5.0) < 0.1, "ouverture de 5 s : %.2f" % plante)
+	_verifier(absf(plante - float(pique["plante_s"])) < 0.1, "ouverture de %.1f s : %.2f" % [pique["plante_s"], plante])
 
 	await _neuf()
 	vu = await _essayer_un_pique("roc", func() -> void: pass)
@@ -707,7 +708,8 @@ func _nid() -> void:
 		if essai[2]:
 			_verifier(_griffon.cible.facteur == 1.5, "par terre : ses dégâts reçus x 1,5")
 			var sonne := 0.05 + await _jusqu_a(func() -> bool: return _griffon.etat != _griffon.Etat.SONNE, 8.0)
-			_verifier(absf(sonne - 4.0) < 0.15, "4 s pour frapper : %.2f" % sonne)
+			var prevu := float(_arene.reglages["nid"]["sonne_s"])
+			_verifier(absf(sonne - prevu) < 0.15, "%.0f s pour frapper : %.2f" % [prevu, sonne])
 
 
 # --- Une seule attaque à la fois --------------------------------------------------------
@@ -731,7 +733,7 @@ func _une_seule() -> void:
 		zones += _menaces()
 		compte = maxf(compte, _arene.serres.attente(_heros))
 		await physics_frame
-	_verifier(zones == 0, "bec planté, héros immobile : aucune zone au sol pendant 5 s")
+	_verifier(zones == 0, "bec planté, héros immobile : aucune zone au sol")
 	_verifier(compte == 0.0, "et l'attente des serres reste à zéro")
 	var libre := await _jusqu_a(func() -> bool: return _zones().any(func(z: Node) -> bool: return z.griffes), 2.4)
 	_verifier(libre >= 2.39, "dégagé : pas de coup de serres avant 2,5 s")
@@ -766,12 +768,12 @@ func _une_seule() -> void:
 	await _jusqu_a(func() -> bool: return _griffon.etat != _griffon.Etat.SERRES, 4.0)
 	_griffon._attente = 0.0
 	await _attendre(0.1)
-	_verifier(_griffon.etat == _griffon.Etat.AILES and _griffon._temps < 0.2, "puis il recommence la rafale, avec ses 5 s entières")
+	_verifier(_griffon.etat == _griffon.Etat.AILES and _griffon._temps < 0.2, "puis il recommence la rafale, avec son annonce entière")
 	await _neuf_serres("ruines")
 	_attaquer("rafale")
 	await _attendre(0.1)
 	_heros.global_position = _arene.onde.place_abritee(_heros.global_position) + Vector3.UP * 0.05
-	await _attendre(4.6)
+	await _attendre(float(_arene.reglages["rafale"]["annonce_s"]) - 0.4)
 	_verifier(_griffon.etat == _griffon.Etat.AILES, "attendre derrière un mur n'attire pas les serres")
 	# Longtemps, partout : héros immobile, puis qui court au hasard ; un, puis deux.
 	var pire := 0
@@ -877,7 +879,7 @@ func _esprit() -> void:
 	await _poser("nid", Vector3(0.0, 0.0, 4.0))
 	_arene._remonte_depuis[_heros] = 0.0
 	_griffon._annoncer("rafale")
-	_griffon._temps = 2.0
+	_griffon._temps = float(_arene.reglages["rafale"]["annonce_s"]) - 3.0
 	await _attendre(4.5)
 	_verifier(_part_de_vie() == 1.0, "remonté 3 s avant la rafale : épargné")
 	# Il attend celui que l'Esprit tient.
@@ -919,6 +921,64 @@ func _mi_vie() -> void:
 	_verifier(_heros.is_on_floor(), "il reste debout")
 	var vu := await _essayer_un_pique("roc", func() -> void: _dasher(Vector3.RIGHT))
 	_verifier(vu["coince"] == true and vu["erreurs"].is_empty(), "en tournant, le piqué s'esquive et se coince pareil")
+
+
+# --- Sous 30 % de sa vie : il accélère --------------------------------------------------
+
+## Il lui reste [param part] de sa vie.
+func _entamer(part: float) -> void:
+	_griffon.cible.facteur = 1.0
+	_griffon.cible.subir_degats(roundi(_griffon.cible.personnage.obtenir_pv() - _griffon.cible.personnage.obtenir_pv_max() * part))
+
+
+func _acceleration() -> void:
+	await _neuf()
+	var vite := float(_arene.reglages["griffon"]["acceleration"]["annonce_s"])
+	var fois := [0]
+	_griffon.accelere.connect(func() -> void: fois[0] += 1)
+	_entamer(0.35)
+	_verifier(fois[0] == 0 and _griffon.duree_annonce("pique") == float(_arene.reglages["pique"]["annonce_s"]),
+		"à 35 %% de sa vie, encore %.0f s d'annonce" % _griffon.duree_annonce("pique"))
+	_entamer(0.29)
+	_entamer(0.2)
+	_verifier(fois[0] == 1 and _griffon.duree_annonce("pique") == vite and _griffon.duree_annonce("rafale") == vite,
+		"sous 30 %%, plus que %.0f s, une fois pour toutes" % vite)
+	var vu := await _essayer_un_pique("roc", func() -> void: _dasher(Vector3.RIGHT))
+	_verifier(absf(vu["impact_a"] - vite) < 0.1 and vu["coince"] == true and vu["erreurs"].is_empty(),
+		"piqué : impact %.2f s après l'annonce, esquivé d'un dash" % vu["impact_a"])
+	# Dur, mais jamais perdu d'avance : partir 0,4 s après son cri suffit, même du bord.
+	for de: String in ["roc", "nid"]:
+		for k in 9:
+			var angle := TAU * k / 8.0
+			await _neuf()
+			_griffon.mi_vie.emit()
+			_entamer(0.2)
+			await _attendre(3.0)
+			await _poser(de, Vector3.ZERO if k == 8 else Vector3(cos(angle), 0.0, sin(angle)) * (_arene.ilots[de].rayon - 0.7))
+			_attaquer("rafale")
+			await _attendre(0.4)
+			var pilote := Pilote.new(_heros, _arene)
+			await _jusqu_a(func() -> bool:
+				pilote.aller_a_l_abri()
+				return _griffon.etat == _griffon.Etat.VOL, 8.0)
+			Pilote.tout_relacher()
+			_verifier(_part_de_vie() == 1.0, "rafale, du %s (%s) : à l'abri à temps" % [de, "milieu" if k == 8 else "bord %d" % (k + 1)])
+	for de: String in ["ruines", "nid"]:
+		await _neuf()
+		_entamer(0.2)
+		await _poser(de)
+		var coince := [null]
+		_griffon.impact.connect(func(_p: Vector3, _i: Node3D, pris: bool) -> void: coince[0] = pris)
+		_attaquer("pique")
+		await _attendre(0.4)
+		var pilote := Pilote.new(_heros, _arene)
+		await _jusqu_a(func() -> bool:
+			pilote.aller_sur("roc")
+			return _arene.ilots["roc"].contient(_heros.global_position) and not _arene.en_courant(_heros), 4.0)
+		print("     piqué, du milieu %s : sur le Roc %.2f s après le cri" % [de, _griffon._temps])
+		await _jusqu_a(func() -> bool: return coince[0] != null, 4.0)
+		Pilote.tout_relacher()
+		_verifier(coince[0] == true, "piqué, du milieu (%s) : parti à temps, son bec se coince encore" % de)
 
 
 # --- Jamais 2,5 s sans rien ------------------------------------------------------------
@@ -1157,15 +1217,42 @@ func _niveau_60() -> void:
 			refus.append(id)
 	_verifier(_personnage().obtenir_niveau() == 60 and refus.is_empty(),
 		"niveau 60, %d de vie, équipé de la tête aux pieds %s" % [_personnage().obtenir_pv_max(), refus])
+	await _maladroit()
 	for style: String in ["arc", "epee"]:
 		if style == "epee":
 			var lame: String = Butin.cle("epee", rarete, 60)
 			joueur.inventaire.ajouter(lame, 1)
 			_verifier(joueur.equiper(Catalogue.obtenir_objet("epee").get("emplacement", ""), lame), "l'épée en main")
 		var durees := [await _un_combat(style, 0), await _un_combat(style, 1)]
-		_verifier(_moyenne(durees) >= 90.0 and _moyenne(durees) <= 135.0,
+		_verifier(_moyenne(durees) >= 110.0 and _moyenne(durees) <= 130.0,
 			"niveau 60 en violet, %s : %.0f s en moyenne, autel compris (viser 2 minutes)" % [style, _moyenne(durees)])
 	joueur.reinitialiser()
+
+
+## Le repère de difficulté : il réagit en 0,4 s et rate une attaque sur cinq. Il perd s'il
+## n'a plus de vie, rendue ici à mesure pour finir le combat, ou plus de temps.
+func _maladroit() -> void:
+	var perdus := 0
+	const ESSAIS := 5
+	for graine in ESSAIS:
+		await _neuf(false)
+		_griffon.tirage.seed = 31 + graine
+		var pilote := Pilote.new(_heros, _arene, "arc")
+		pilote.reaction = 0.4
+		pilote.rate = 0.2
+		pilote.hasard.seed = graine
+		var perdu := [0.0]
+		var fini := [false]
+		_arene.autel_touche.connect(func(_e: String) -> void: fini[0] = true)
+		var duree := await _jusqu_a(func() -> bool:
+			pilote.jouer(PAS)
+			perdu[0] += 1.0 - _part_de_vie()
+			_personnage().restaurer_tout()
+			return fini[0], 240.0)
+		Pilote.tout_relacher()
+		perdus += int(perdu[0] >= 1.0 or duree > 180.0)
+		print("     maladroit %d : %.0f %% de vie perdue, %.0f s" % [graine + 1, perdu[0] * 100.0, duree])
+	_verifier(perdus * 2 > ESSAIS, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
 
 
 # Ce qui fait la force de ses coups.
