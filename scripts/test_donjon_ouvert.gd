@@ -17,6 +17,7 @@ var _echecs := 0
 var _joueur: CharacterBody3D
 var _donjon: Node3D
 var _bras: SpringArm3D
+var _journal: Node
 
 
 func _initialize() -> void:
@@ -42,6 +43,20 @@ func _ouvrir(carte: String, batiment := "Donjon") -> void:
 	root.get_node("Joueur").personnage.invulnerable = true
 	for i in 10:
 		await physics_frame
+
+
+## Branche le vrai journal de partie : ses lignes se relisent avec _lignes().
+func _ouvrir_le_journal() -> void:
+	_journal = load("res://scripts/debug_log.gd").new()
+	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	_journal.verbosite = "minimal"
+	root.add_child(_journal)
+	root.get_node("Debug")._modules["log"] = _journal
+
+
+func _lignes(categorie: String) -> Array:
+	return Array(FileAccess.get_file_as_string(_journal._chemin_fichier).split("\n", false)).filter(
+		func(ligne: String) -> bool: return ligne.contains("[%s] " % categorie))
 
 
 func _lancer() -> void:

@@ -107,7 +107,8 @@ func _lancer() -> void:
 		else:
 			var restes: Dictionary = garde[1].duplicate()
 			for id_objet: String in restes.keys():
-				if str(Catalogue.obtenir_objet(id_objet).get("emplacement", "")) != "":
+				var fiche := Catalogue.obtenir_objet(id_objet)
+				if str(fiche.get("emplacement", "")) != "" and fiche["type"] != "outil":
 					restes.erase(id_objet)
 			_verifier(apres[0] == garde[0] and apres[3] == garde[3] and apres[1] == restes,
 				"or, potions et quêtes gardés, sac vidé de l'équipement %s" % [apres[1]])

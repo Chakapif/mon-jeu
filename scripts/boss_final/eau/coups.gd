@@ -141,6 +141,10 @@ func _dessiner(coup: Coup) -> Node3D:
 	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
 	matiere.albedo_color = Color(teinte, 0.85 if jaune else 0.22)
 	matiere.disable_fog = true
+	if not jaune:  # de tout près, le rouge s'efface : traversé au dash, il ne remplit pas l'écran
+		matiere.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		matiere.distance_fade_min_distance = 5.0
+		matiere.distance_fade_max_distance = 16.0
 	var forme: PrimitiveMesh
 	if jaune:
 		var tore := TorusMesh.new()

@@ -13,7 +13,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
 static var _saut_fait := false
 
-var chemin_choix := "user://accueil.cfg"
+## La dernière carte choisie. Rien sans fenêtre, sauf si un test le dit (#269).
+var chemin_choix := "" if DisplayServer.get_name() == "headless" else "user://accueil.cfg"
 
 @onready var menu: Control = $Centre
 @onready var chargement: Label = $Chargement
@@ -74,6 +75,8 @@ static func etat_sauvegarde(chemin: String) -> String:
 	if lu is Dictionary and lu.has("compte") and not lu.has("partie"):
 		return "Nouvelle partie"  # partie perdue : il ne reste que le coffre
 	var partie = lu.get("partie", lu) if lu is Dictionary else null
+	if partie is Dictionary and partie.get("quitter_tue") is bool and partie["quitter_tue"]:
+		return "Combat final quitté : tu es mort"
 	var joueur = partie.get("joueur") if partie is Dictionary else null
 	var personnage = joueur.get("personnage") if joueur is Dictionary else null
 	if not personnage is Dictionary:
@@ -87,10 +90,11 @@ static func etat_sauvegarde(chemin: String) -> String:
 func choisir(carte: String) -> void:
 	if chargement.visible:
 		return
-	var fichier := ConfigFile.new()
-	fichier.load(chemin_choix)
-	fichier.set_value("accueil", "carte", carte)
-	fichier.save(chemin_choix)
+	if chemin_choix != "":
+		var fichier := ConfigFile.new()
+		fichier.load(chemin_choix)
+		fichier.set_value("accueil", "carte", carte)
+		fichier.save(chemin_choix)
 	menu.visible = false
 	chargement.visible = true
 	# Le texte doit s'afficher avant le long chargement de la carte.

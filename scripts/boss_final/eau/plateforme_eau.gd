@@ -312,6 +312,9 @@ func _physics_process(delta: float) -> void:
 	var premier := _premier()
 	if premier != null:
 		kraken.regarder(premier.joueur.global_position)
+		# Une seule barre à la fois : celle du cadre de cible, dès qu'on le vise.
+		_barre.visible = etat != Etat.VAINCU \
+			and premier.joueur.get_node("Ciblage").cible_actuelle() != kraken.cible
 
 
 func _premier() -> Node3D:
@@ -381,7 +384,7 @@ func _regler_la_conduite() -> void:
 	var silence: Dictionary = fiche["silence"]
 	for conduite in _suivis:
 		conduite.reglages["vitesse_courant"] = float(reglage["vitesse_courant"]) * plus
-		for nom in ["vitesse_nage", "freinage"]:
+		for nom in ["vitesse_nage", "freinage", "recul_camera_m", "camera_haut_m"]:
 			conduite.reglages[nom] = silence[nom] if etat != Etat.CONDUITE else geste["conduite"][nom]
 
 

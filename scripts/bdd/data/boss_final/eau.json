@@ -23,7 +23,7 @@
 		"part_du_joueur": 0.1,
 		"oursins_par_phase": 3
 	},
-	"silence": {"duree_s": 11, "a_frapper_s": 8, "vitesse_nage": 14, "freinage": 40, "crispation_toutes_les_s": 2.6, "crispation_m": 4},
+	"silence": {"duree_s": 11, "a_frapper_s": 8, "recul_camera_m": 7, "camera_haut_m": 3, "vitesse_nage": 14, "freinage": 40, "crispation_toutes_les_s": 2.6, "crispation_m": 4},
 	"gueule": {"fermee_s": 1.5, "yeux_s": 2.5, "ouverte_s": 5},
 	"phases": [
 		{"nom": "tentacules", "rouge_toutes_les_s": 8, "jaune_toutes_les_s": 11, "un_carrefour_sur": 3, "vitesse_courant": 25,

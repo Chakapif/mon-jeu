@@ -307,6 +307,11 @@ func _silence() -> void:
 		_donner_un_oursin()
 	_verifier(_p.etat == _p.Etat.SILENCE and absf(_part() - 0.7) < 0.001, "trois oursins : silence, 70 % de vie")
 	_verifier(_p.kraken.cible.touchable, "on peut le frapper")
+	_verifier(_p._barre.visible, "sa barre de vie se voit")
+	_joueur.get_node("Ciblage").choisir(_p.kraken.cible)
+	await _images(2)
+	_verifier(not _p._barre.visible, "et s'efface quand le cadre de cible la montre déjà")
+	_joueur.get_node("Ciblage").choisir(null)
 	Input.action_press("avancer")
 	_joueur.cap = atan2(-_joueur.global_position.x, -_joueur.global_position.z)
 	var t := await _jusqu_a(func() -> bool:
@@ -438,8 +443,10 @@ func _fin() -> void:
 func _combats() -> void:
 	print("\n-- Des combats entiers, au pilote --")
 	var personnage: Personnage = root.get_node("Joueur").personnage
-	personnage.equipement.equiper_objet("arme", Butin.cle("arc",
-		ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), personnage.obtenir_niveau()))
+	personnage.gagner_niveaux(60 - personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
+	var arc := Butin.cle("arc", ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), personnage.obtenir_niveau())
+	personnage.equipement.equiper_objet("arme", arc)
+	var force := personnage.bonus_de_degats()
 	var durees := []
 	for graine in [11, 12, 13]:
 		seed(graine)
@@ -450,12 +457,20 @@ func _combats() -> void:
 		_p.oursins.hasard.seed = graine
 		var silences := [0]
 		_p.silence_ouvert.connect(func() -> void: silences[0] += 1)
+		# La mort relève le héros et peut lui prendre ses affaires : une victoire ne compte que sans elle.
+		var au_plus_bas := [1.0]
+		var suivre := func(pv: int, pv_max: int) -> void: au_plus_bas[0] = minf(au_plus_bas[0], float(pv) / pv_max)
+		personnage.pv_change.connect(suivre)
 		var pilote := Pilote.new(_joueur, _p)
 		var duree := await _jusqu_a(func() -> bool:
 			pilote.jouer(1.0 / 60.0)
 			return not _autels.is_empty() or not _joueur.get_node("CombatJoueur").est_vivant(), 300.0)
 		Pilote.tout_relacher()
+		personnage.pv_change.disconnect(suivre)
 		durees.append(duree)
+		_verifier(au_plus_bas[0] > 0.0 and personnage.equipement.obtenir("arme") == arc
+			and personnage.bonus_de_degats() == force,
+			"combat %d : jamais mort, même arme, mêmes dégâts (vie au plus bas : %d %%)" % [graine, 100 * au_plus_bas[0]])
 		_verifier(_autels == ["eau"], "combat %d : gagné en %.0f s, %d silences, vie %d %%, erreurs %s" % [graine, duree,
 			silences[0], 100 * personnage.obtenir_pv() / personnage.obtenir_pv_max(),
 			_punitions.map(func(e: Array) -> String: return e[1])])
@@ -480,13 +495,20 @@ func _rend_tout() -> void:
 	var rig := _joueur.get_node("CameraPivot")
 	var camera: Camera3D = rig.get_node("PitchPivot/SpringArm3D/Camera3D")
 	var lire := func() -> Array: return [rig.vitesse_pivot_clavier, rig.vitesse_retour, camera.fov,
-		camera.environment, _joueur.is_physics_processing(),
-		rig.get_node("PitchPivot/SpringArm3D").spring_length]
+		camera.environment, _joueur.is_physics_processing(), rig.get_node("PitchPivot").position.y,
+		rig.recul_ajoute, rig.get_node("PitchPivot/SpringArm3D").spring_length]
 	var avant: Array = lire.call()
 	await _ouvrir(false)
 	await _images(60 * 3)
 	_p.renvoyer()
 	_verifier(_pareil(lire.call(), avant), "renvoyer() rend la marche et la caméra %s" % [[avant, lire.call()]])
+	await _ouvrir(false)
+	await _images(60 * 3)
+	rig._zoomer(-1.0)
+	_p.renvoyer()
+	_verifier(absf(rig.get_node("PitchPivot/SpringArm3D").spring_length - (avant[-1] - 1.0)) < 0.001,
+		"un cran de molette en conduisant reste un cran après")
+	rig._zoomer(1.0)
 	await _ouvrir(false, 1)
 	await _images(60 * 3)
 	_p.free()  # supprimée d'un coup
