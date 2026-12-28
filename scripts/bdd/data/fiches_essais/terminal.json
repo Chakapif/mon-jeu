@@ -1,11 +1,17 @@
 {
 	"id": "terminal",
-	"nom": "Terminal de test",
-	"description": "Une ligne de saisie dans le jeu : commandes et messages, gardés sur la machine du joueur.",
+	"nom": "Chat et terminal de test",
+	"description": "Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : commandes, messages et captures pour l'assistant. Les autres : des notes privées. Tout est gardé sur la machine du joueur.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Entrée, puis /aide pour la liste des commandes.",
-	"reglages": [],
+	"comment": "Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. F3 : capture d'écran, avec un commentaire si on veut.",
+	"reglages": [
+		{
+			"nom": "Portée de /kill sans cible (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "kill_rayon_m"
+		}
+	],
 	"etat": "jouable",
 	"issue": 130,
 	"passer_au_jeu": "Mettre \"terminal\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",

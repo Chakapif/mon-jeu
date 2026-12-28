@@ -30,6 +30,7 @@ class Poste:
 	var vivant := true
 	var retour_dans := -1.0    # secondes avant de revivre (-1 : jamais)
 	var cadavre_dans := 0.0
+	var id_partie := ""        # fichier de partie : le même au retour dans la bulle
 
 
 var _postes: Array[Poste] = []
@@ -171,6 +172,7 @@ func _attendre_le_retour(poste: Poste, delta: float, ici: Vector3) -> void:
 			and Bulle.distance_a_plat(poste.transforme.origin, ici) >= DISTANCE_RETOUR:
 		poste.vivant = true
 		poste.pv = -1
+		poste.id_partie = ""   # un nouvel ennemi, un nouveau numéro
 
 
 func _creer(poste: Poste) -> void:
@@ -178,6 +180,9 @@ func _creer(poste: Poste) -> void:
 	noeud.id_pnj = poste.id_pnj
 	noeud.name = poste.nom
 	noeud.transform = poste.transforme
+	if poste.id_partie != "":
+		noeud.set_meta("id_partie", poste.id_partie)
+		noeud.set_meta("apparu", true)
 	poste.noeud = noeud
 	poste.parent.add_child(noeud)
 	_suivre(poste)
@@ -205,6 +210,8 @@ func _retirer(poste: Poste) -> void:
 	if poste.pv == poste.noeud.pv_max:
 		poste.pv = -1
 	poste.pv_max = poste.noeud.pv_max
+	if poste.noeud.has_meta("apparu"):  # déjà dans le fichier de partie
+		poste.id_partie = get_node("/root/Debug").id_de(poste.noeud)
 	poste.noeud.free()
 	poste.noeud = null
 

@@ -20,7 +20,9 @@
 		"delai_enchainement": 2.0,
 		"duree_apres_geste": 0.3,
 		"fondu_entree": 0.1,
-		"fondu_sortie": 0.2
+		"fondu_sortie": 0.2,
+		"duree_visee": 3.0,
+		"fondu_visee": 0.3
 	},
 	"squelettes": {
 		"actif": true,

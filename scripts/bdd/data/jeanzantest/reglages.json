@@ -1,5 +1,12 @@
 {
+	"_": "0 : pas d'entraide entre ennemis, pas d'attente dans le noir.",
 	"niveaux_par_choix": 5,
 	"auto_attaque_intervalle_distance_s": 1.0,
-	"vie_par_seconde": 30.0
+	"vie_par_seconde": 30.0,
+	"alerte_rayon_m": 0.0,
+	"mort_au_sol_s": 1.2,
+	"mort_chute_max_s": 5.0,
+	"mort_fondu_s": 0.4,
+	"mort_noir_s": 0.0,
+	"mort_ouverture_s": 0.4
 }

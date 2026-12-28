@@ -93,6 +93,8 @@ func _ready() -> void:
 
 # Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.
 func _actualiser_vitesse() -> void:
+	if not is_inside_tree():  # la carte vient d'être quittée
+		return
 	vitesse = Styles.valeur(get_node("/root/Joueur"), "vitesse", Catalogue.reglage("vitesse_joueur"))
 
 func _sauter() -> void:

@@ -36,6 +36,7 @@ func _lancer() -> void:
 	_ev.allure = 0.05
 	_ev.reprise_imposee = true
 	root.add_child(_scene)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	current_scene = _scene
 	await _images(30)
 	_joueur = get_first_node_in_group("joueur")

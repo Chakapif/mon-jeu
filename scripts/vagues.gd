@@ -135,13 +135,20 @@ func _demarrer_la_vague() -> void:
 	var rapides := 0
 	if numero >= int(reglages["vague_des_rapides"]):
 		rapides = roundi(nombre * float(reglages["part_rapides"]))
+	var tireurs := 0
+	if numero >= int(reglages["vague_des_tireurs"]):
+		tireurs = roundi(nombre * float(reglages["part_tireurs"]))
 	var marques: Array[bool] = []
 	for i in nombre:
 		var rapide := i % 3 == 1 and rapides > 0
 		if rapide:
 			rapides -= 1
 		marques.append(rapide)
-		composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
+		if i % 3 == 2 and tireurs > 0:
+			tireurs -= 1
+			composition.append(reglages["ennemi_tireur"])
+		else:
+			composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
 	var prevue := composition.duplicate()
 	vague_preparee.emit(numero, composition)
 	_rapides.clear()
@@ -184,6 +191,7 @@ func _physics_process(delta: float) -> void:
 	if _a_creer.is_empty() and _vivants.is_empty() and _retenues.is_empty():
 		var finie := numero
 		get_node("/root/Joueur").personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
+		get_node("/root/Debug").noter("vagues", "vague %d finie" % finie)
 		vague_finie.emit(finie)
 		if numero != finie:  # un abonné a arrêté ou relancé
 			return
@@ -204,6 +212,7 @@ func _creer_le_suivant() -> void:
 	var rapide: bool = _rapides.pop_front()
 	ennemi.position = lieu
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
+	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
@@ -258,6 +267,9 @@ func _ramener_les_perdus() -> void:
 	# Joueur perché : ils rentrent d'eux-mêmes, on ne les ramène pas sous lui.
 	if degagement > 0.0 and iles != null and iles.porte(_joueur.global_position):
 		return
+	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
+		if batiment.porte(_joueur.global_position):
+			return
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:

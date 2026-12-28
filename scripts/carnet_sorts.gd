@@ -82,6 +82,19 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 	return true
 
 
+## Pose [param id_sort], déjà dans la barre, dans la case [param emplacement].
+## Les deux cases s'échangent leur contenu : rien ne se perd. Renvoie true si la
+## barre a changé.
+func deplacer_dans_barre(emplacement: int, id_sort: String) -> bool:
+	var depuis := _barre.find(id_sort) if id_sort != "" else -1
+	if depuis < 0 or depuis == emplacement or emplacement < 0 or emplacement >= _barre.size():
+		return false
+	_barre[depuis] = _barre[emplacement]
+	_barre[emplacement] = id_sort
+	change.emit()
+	return true
+
+
 ## Ne garde que les capacités de [param cases] ("" : case vide), rangées telles
 ## quelles. Ne signale rien si la barre est déjà celle-là.
 func remplacer(cases: Array) -> void:

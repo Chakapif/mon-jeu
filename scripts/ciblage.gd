@@ -234,8 +234,9 @@ func perdre() -> void:
 	cible_perdue.emit()
 
 
-func message(texte: String) -> void:
-	_cadre.message(texte, reglages["duree_message"])
+## [param duree] : secondes à l'écran ; 0 : celle des réglages.
+func message(texte: String, duree := 0.0) -> void:
+	_cadre.message(texte, duree if duree > 0.0 else float(reglages["duree_message"]))
 
 
 ## L'ennemi vivant sous ce point de l'écran, avec de la marge autour de son

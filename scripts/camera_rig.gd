@@ -28,7 +28,14 @@ extends Node3D
 ##   - ensuite tout est lu dans _input, AVANT l'interface : le curseur caché est
 ##     au centre de la fenêtre, un panneau y avalerait le relâchement
 ##   - _process vérifie à chaque image que les boutons sont vraiment tenus
-##   - perte de focus, pause et scène quittée lâchent tout
+##   - perte de focus, pause, scène quittée ou fenêtre qui montre le curseur
+##     lâchent tout
+##
+## Un clic ne déplace pas le curseur : la rotation ne commence qu'après
+## "souris_seuil_rotation_px" pixels de mouvement (data/reglages.json). En
+## dessous, la souris n'est pas capturée ; c'est aussi la limite d'un clic bref
+## pour dialogue.gd. Une vraie rotation cache le curseur, puis le rend toujours à
+## l'endroit de l'appui.
 ##
 ## Le corps Player ne tourne JAMAIS : ce nœud tourne autour de lui, et le cap du
 ## héros est une valeur de player.gd.
@@ -55,13 +62,18 @@ var clic_droit := false
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
 var position_curseur := Vector2.ZERO
+## La souris du système. Un test met la sienne : sans fenêtre, il n'y en a pas.
+var souris: Object = Input
 ## Ce que le Géant ajoute au bras (ultimes.gd) : la molette règle le zoom choisi,
 ## sans compter ce recul.
 var recul_ajoute := 0.0
 
+var _chemin := 0.0       # pixels parcourus par la souris depuis l'appui
+var _capturee := false   # le système a bien capturé la souris (pas sans fenêtre)
+
 func _ready() -> void:
 	# Au démarrage, la souris est visible et non capturée.
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	souris.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	# Exclut le Player (capsule de collision) du rayon du SpringArm3D :
 	# sinon le bras s'arrêterait sur le joueur lui-même.
@@ -86,6 +98,9 @@ func _process(delta: float) -> void:
 		_relacher(MOUSE_BUTTON_LEFT)
 	if clic_droit and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_relacher(MOUSE_BUTTON_RIGHT)
+	# Une fenêtre vient de montrer le curseur (F1, terminal...) : il est à elle.
+	if _capturee and souris.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_tout_lacher()
 
 	# A/D tournent le héros. Avec le clic droit, ce sont des pas de côté.
 	var pivot := Input.get_axis("pivoter_gauche", "pivoter_droite")
@@ -109,8 +124,7 @@ func _input(event: InputEvent) -> void:
 	if not en_rotation():
 		return
 	if event is InputEventMouseMotion:
-		_cacher_curseur()
-		tourner(-event.relative.x * sensibilite, -event.relative.y * sensibilite, clic_droit)
+		_suivre(event.relative)
 	elif event is InputEventMouseButton:
 		if event.pressed:
 			_appuyer(event)
@@ -121,6 +135,18 @@ func _input(event: InputEvent) -> void:
 ## Vrai tant qu'un bouton de la souris tient la caméra.
 func en_rotation() -> bool:
 	return clic_gauche or clic_droit
+
+# Seul ce qui dépasse le seuil tourne la vue : elle part de zéro, sans saut.
+func _suivre(mouvement: Vector2) -> void:
+	var seuil := Catalogue.reglage("souris_seuil_rotation_px")
+	var avant := _chemin
+	_chemin += mouvement.length()
+	if _chemin <= seuil:
+		return
+	if avant < seuil:
+		mouvement *= (_chemin - seuil) / mouvement.length()
+	_cacher_curseur()
+	tourner(-mouvement.x * sensibilite, -mouvement.y * sensibilite, clic_droit)
 
 ## Tourne la caméra (radians). [param avec_le_heros] : le cap tourne d'autant.
 func tourner(yaw: float, pitch: float, avec_le_heros: bool) -> void:
@@ -141,6 +167,7 @@ func _appuyer(clic: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
 			if not en_rotation():
 				position_curseur = clic.position
+				_chemin = 0.0
 			if clic.button_index == MOUSE_BUTTON_LEFT:
 				clic_gauche = true
 			else:
@@ -156,26 +183,31 @@ func _relacher(bouton: MouseButton) -> void:
 		clic_gauche = false
 	elif bouton == MOUSE_BUTTON_RIGHT:
 		clic_droit = false
-	if curseur_cache and not en_rotation():
+	if not en_rotation():
 		_rendre_curseur()
-		# Une fois visible seulement : capturé, Windows le garde au centre.
-		get_viewport().warp_mouse(position_curseur)
 
-## Lâche tout sans déplacer le curseur, qui est peut-être déjà dans une autre fenêtre.
 func _tout_lacher() -> void:
 	clic_gauche = false
 	clic_droit = false
 	_rendre_curseur()
 
-# Au premier mouvement et non à l'appui : un clic court ne fait pas clignoter le curseur.
 func _cacher_curseur() -> void:
 	if not curseur_cache:
 		curseur_cache = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		souris.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_capturee = souris.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
+# Le curseur caché est au centre de la fenêtre. S'il ne l'a pas été, on n'y
+# touche pas : il est peut-être déjà dans une autre fenêtre.
 func _rendre_curseur() -> void:
+	souris.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if not curseur_cache:
+		return
 	curseur_cache = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_capturee = false
+	# Une fois visible seulement : capturé, Windows le garde au centre. Arrondi :
+	# Godot coupe les décimales, et la fenêtre agrandie étire le jeu.
+	souris.warp_mouse((get_viewport().get_final_transform() * position_curseur).round())
 
 ## Molette vers le haut = rapproche la caméra, vers le bas = l'éloigne.
 func _zoomer(pas: float) -> void:

@@ -22,11 +22,11 @@ const Cible := preload("res://scripts/dragon_cible.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Butin := preload("res://scripts/butin.gd")
-const JournalObjets := preload("res://scripts/journal_objets.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
@@ -84,7 +84,11 @@ var _volait := false
 var _depart_chute := Transform3D.IDENTITY
 ## Tenu par un évènement : ni soin, ni retour après sa mort.
 var sans_soin := false
+## Faux : pour lui, le vol en cours n'en est pas un. Il n'y vient pas, sa vie
+## s'arrête au palier du sol, et ce vol n'est pas compté.
+var vol_compte := true
 var _sol_chute := Vector3.ZERO
+var _fin_du_corps := 0.0   ## en secondes depuis la mort ; INF : une fois fouillé
 
 
 func _ready() -> void:
@@ -119,6 +123,7 @@ func _ready() -> void:
 
 func _creer_la_cible() -> void:
 	cible = Cible.new(reglages)
+	cible.set_meta("origine", "en vol")  # fichier de partie
 	cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
 	cible.mort.connect(_mourir)
 	cible.coup_dans_le_vide.connect(_dire_qu_il_faut_voler)
@@ -145,7 +150,7 @@ func _vol() -> Node:
 ## jusqu'à ce qu'il touche le sol.
 func en_vol_de_combat() -> bool:
 	var vol := _vol()
-	if vol == null:
+	if vol == null or not vol_compte:
 		return false
 	if vol.has_method("attaques_permises"):
 		return vol.attaques_permises()
@@ -189,7 +194,7 @@ func _combattre(delta: float) -> void:
 	_palier_note = au_palier
 	var vol := _vol()
 	# Il vient dès le décollage, avant qu'on puisse le frapper.
-	_affronter(en_vol or vol != null and vol.has_method("en_l_air_pour_combattre")
+	_affronter(en_vol or vol_compte and vol != null and vol.has_method("en_l_air_pour_combattre")
 			and vol.en_l_air_pour_combattre(), delta)
 	_attaquer(delta)
 	_suivre_le_corps()
@@ -536,7 +541,7 @@ func _regler_la_vie() -> void:
 
 # Une ligne « [combat] » : avec sa vie et où est le joueur.
 func _noter(quoi: String) -> void:
-	_attaques._journal("dragon vert %s ; vie %d/%d, joueur %s" % [quoi,
+	_attaques._journal("%s %s ; vie %d/%d, joueur %s" % [get_node("/root/Debug").id_de(cible), quoi,
 			cible.personnage.obtenir_pv(), cible.personnage.obtenir_pv_max(),
 			"en vol" if en_vol_de_combat() else "au sol"])
 
@@ -613,6 +618,12 @@ func _chuter(delta: float) -> void:
 		_s_ecraser()
 
 
+## On retire le dragon pendant sa chute : le voilà au sol, avec son butin.
+func finir_la_chute() -> void:
+	if situation == Situation.CHUTE:
+		_chuter(float(reglages["chute_s"]))
+
+
 func _s_ecraser() -> void:
 	situation = Situation.CADAVRE
 	_temps = 0.0
@@ -623,28 +634,31 @@ func _s_ecraser() -> void:
 	_attaques._jouer_son("dragon_impact", _sol_chute)
 	cible.global_position = _sol_chute
 	var gains: Dictionary = reglages["butin"]
+	cible.apparence = _dragon.corps()
 	cible.laisser(Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate()))
-	var argent: Array = gains["argent"]
-	var montant := tirage.randi_range(int(argent[0]), int(argent[1]))
-	get_node("/root/Joueur").inventaire.gagner_pieces(montant)
-	JournalObjets.noter({Butin.MONNAIE: montant}, "victoire contre " + cible.personnage.obtenir_nom())
-	var messages := get_tree().root.find_child("ButinJoueur", true, false)
-	if messages != null:
-		messages.message("%s est vaincu ! + %s" % [cible.personnage.obtenir_nom(),
-				Butin.texte_monnaie(montant)], Color(1.0, 0.85, 0.3))
-	var sauvegarde := get_node_or_null("/root/Sauvegarde")
-	if sauvegarde != null:
-		sauvegarde.demander_sauvegarde()
+	cible.duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre_s"])
+	_fin_du_corps = cible.duree_cadavre
+	cible.butin_pris.connect(_sur_fouille)
+	if cible.butin.is_empty():
+		_sur_fouille()
+	CorpsBoss.recompenser(cible, cible.personnage.obtenir_nom(), gains["argent"], tirage)
+
+
+# Vide, il part sans tarder.
+func _sur_fouille() -> void:
+	_fin_du_corps = minf(_fin_du_corps,
+			_temps + float(Catalogue.reglages_butin()["duree_cadavre_fouille"]))
 
 
 func _attendre(delta: float) -> void:
 	_temps += delta
-	if situation == Situation.CADAVRE and _temps >= reglages["duree_cadavre_s"]:
+	if situation == Situation.CADAVRE and _temps >= _fin_du_corps:
 		situation = Situation.DISPARU
 		_dragon.visible = false
 		cible.queue_free()
 		cible = null
-	if _temps >= reglages["retour_apres_s"] and not sans_soin:
+	if _temps >= reglages["retour_apres_s"] and not sans_soin \
+			and not (situation == Situation.CADAVRE and is_inf(_fin_du_corps)):
 		_revenir()
 
 

@@ -242,7 +242,7 @@ func _frapper_en_eventail(capacite: Dictionary) -> void:
 	var touches := ennemis_devant(direction, capacite["portee"], capacite["demi_angle"], capacite["hauteur_max"])
 	var force := degats(int(capacite["degats"]), capacite)
 	for ennemi: Node3D in touches:
-		_toucher(ennemi, force, _depuis_le_heros(ennemi, direction), capacite["recul"], capacite.get("etourdit_s", 0.0))
+		_toucher(ennemi, capacite, force, _depuis_le_heros(ennemi, direction))
 	if brutal:
 		EffetsDanger.poussiere_ronde(_joueur, 0.8, float(capacite["portee"]), 1.2)
 	elif not touches.is_empty():
@@ -257,11 +257,12 @@ func _depuis_le_heros(ennemi: Node3D, sinon: Vector3) -> Vector3:
 	return vers.normalized() if vers.length() > 0.2 else sinon
 
 
-func _toucher(ennemi: Node3D, force: int, direction: Vector3, recul: float, sonne: float) -> void:
+func _toucher(ennemi: Node3D, capacite: Dictionary, force: int, direction: Vector3) -> void:
+	get_node("/root/Debug").annoncer_coup(capacite["id"])
 	ennemi.subir_degats(force)
 	if ennemi.has_method("repousser") and ennemi.est_vivant():
-		ennemi.repousser(direction, recul)
-		ennemi.etourdir(sonne)
+		ennemi.repousser(direction, capacite["recul"])
+		ennemi.etourdir(capacite.get("etourdit_s", 0.0))
 
 
 func _lancer_la_hache(capacite: Dictionary) -> void:
@@ -273,6 +274,7 @@ func _lancer_la_hache(capacite: Dictionary) -> void:
 	hache.vitesse = capacite["vitesse_projectile"]
 	hache.rayon = capacite["rayon"]
 	hache.degats = degats(int(capacite["degats"]), capacite)
+	hache.sort = capacite["id"]
 	hache.chemin_modele = capacite["modele"]
 	hache.heros = _joueur
 	hache.ennemis = ennemis_atteignables
@@ -310,7 +312,7 @@ func _avancer_la_charge(delta: float) -> void:
 			continue
 		_charge_touches[ennemi.get_instance_id()] = true
 		var ecarte := (_depuis_le_heros(ennemi, _charge_direction) + _charge_direction).normalized()
-		_toucher(ennemi, force, ecarte, _charge["recul"], _charge["etourdit_s"])
+		_toucher(ennemi, _charge, force, ecarte)
 		if not (ennemi.has_method("repoussable") and ennemi.repoussable()):
 			_combat._dash_restant = 0.0
 			arretee = true

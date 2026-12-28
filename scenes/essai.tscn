@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/boss_dragon.tscn" id="essai_boss_dragon"]
 [ext_resource type="Script" path="res://scripts/evenement_manche.gd" id="evenement_manche"]
 [ext_resource type="PackedScene" path="res://scenes/essais/mannequins.tscn" id="essai_mannequins"]
+[ext_resource type="PackedScene" path="res://scenes/coffre_personnel.tscn" id="coffre_personnel"]
+[ext_resource type="PackedScene" path="res://scenes/objets_au_sol.tscn" id="objets_au_sol"]
 [ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="essai_outils"]
 
 [node name="Main" instance=ExtResource("1_main")]
@@ -32,5 +34,10 @@ soleil = NodePath("../../Sun")
 acteurs = {"boss": NodePath("../BossDragon"), "dragon_volant": NodePath("../DragonVolant"), "iles": NodePath("../IlesVolantes")}
 
 [node name="Mannequins" parent="Essais" instance=ExtResource("essai_mannequins")]
+
+[node name="CoffrePersonnel" parent="Essais" instance=ExtResource("coffre_personnel")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 109.7, 0.97, 0)
+
+[node name="ObjetsAuSol" parent="Essais" instance=ExtResource("objets_au_sol")]
 
 [node name="PanneauF1" parent="Essais" instance=ExtResource("essai_outils")]

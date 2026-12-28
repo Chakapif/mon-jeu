@@ -8,6 +8,7 @@ extends "res://scripts/ennemi.gd"
 ## touche, et aucune ne pousse le joueur. Réglages : data/gardiens_iles.json.
 
 const Effets := preload("res://scripts/effets_danger.gd")
+const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const BOULE := "res://scenes/effets/feu.tscn"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
 const HAUTEUR_TOUCHEE := 3.0
@@ -17,12 +18,16 @@ var centre_ile: Vector3
 var rayon_ile := 8.0
 var marge_bord := 1.2
 var reglage: Dictionary
+var gains: Dictionary   ## son butin (data/gardiens_iles.json)
+var duree_corps := 0.0  ## 0 : jusqu'à la fouille
 var actif := false     ## faux pendant son arrivée : il n'attaque ni n'encaisse
 var zones: Array = []  ## l'attaque annoncée : {centre, rayon, devant, demi_angle, noeud}
 var annonce := 0.0     ## temps restant avant l'impact
 
 var _attente := 0.5  # la première attaque vient vite : le combat est court
 var _depart_du_bond := Vector3.ZERO
+var _frappe := false  # le geste de l'attaque annoncée est parti
+var _flammes: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -43,6 +48,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	vitesse_voulue = Vector3.ZERO
 	if etat == Etat.MORT or not actif:
 		return
 	if _joueur == null or not is_instance_valid(_joueur):
@@ -68,6 +74,7 @@ func _physics_process(delta: float) -> void:
 	elif distance > maxf(voulue, float(reglage["portee_m"]) * 0.7):
 		allure = vitesse
 	velocity = vers.normalized() * allure
+	vitesse_voulue = velocity
 	if allure != 0.0:
 		move_and_slide()
 		_jouer(anim_poursuite)
@@ -108,7 +115,8 @@ func attaquer() -> bool:
 	annonce = float(reglage["annonce_s"])
 	_depart_du_bond = global_position
 	_regarder(devant)
-	_jouer(anim_attaque, true)
+	_frappe = false
+	_jouer(anim_repos)
 	return true
 
 
@@ -187,6 +195,10 @@ func _dessiner(zone: Dictionary) -> void:
 
 func _preparer_l_impact(delta: float) -> void:
 	annonce -= delta
+	# Le geste finit avec l'annonce : le coup se voit quand il touche.
+	if not _frappe and annonce <= _duree_du_geste(anim_attaque):
+		_frappe = true
+		_jouer(anim_attaque, true)
 	if reglage["attaque"] == "saut" and annonce < BOND:
 		var centre: Vector3 = zones[0]["centre"]
 		var arrivee := _ramener(centre + (_depart_du_bond - centre).limit_length(1.2))
@@ -210,7 +222,7 @@ func _preparer_l_impact(delta: float) -> void:
 	coup_donne.emit()
 	if atteint:
 		var combat := _joueur.get_node("CombatJoueur")
-		var maximum: int = get_node("/root/Joueur").personnage.obtenir_pv_max()
+		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		combat.recevoir_degats(roundi(maximum * float(reglage["degats_part"])))
 
 
@@ -242,9 +254,40 @@ func oublier_joueur() -> void:
 	_annuler()
 
 
+func _duree_du_geste(nom: String) -> float:
+	var clip := bibliotheque_animations + "/" + nom
+	return lecteur.get_animation(clip).length if lecteur.has_animation(clip) else 0.0
+
+
 func _mourir() -> void:
 	_annuler()
 	super()
+	if reglage.has("mort_s"):
+		lecteur.speed_scale = _duree_du_geste(anim_mort) / float(reglage["mort_s"])
+	for flamme in _flammes:
+		(flamme.get_node("Particules") as CPUParticles3D).emitting = false
+		var fin := flamme.create_tween()
+		fin.tween_property(flamme, "scale", Vector3.ONE * 0.01, 0.4)
+		fin.tween_callback(flamme.queue_free)
+
+
+# Toujours un équipement, comme les autres boss, en plus modeste. Avec les styles :
+# ce que laisse un ennemi ordinaire, tenue comprise.
+func _laisser_butin() -> void:
+	if Styles.actif():
+		super()
+		return
+	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)
+	butin = Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate())
+	if butin.is_empty():
+		return
+	duree_cadavre = CorpsBoss.duree(duree_corps)
+	_marquer_butin(0.9)
+
+
+func prendre_butin() -> void:
+	super()
+	get_tree().create_timer(duree_cadavre, false).timeout.connect(queue_free)
 
 
 func _mettre_a_la_taille(taille: float) -> void:
@@ -272,3 +315,4 @@ func _enflammer(teinte: Color, taille: float) -> void:
 		add_child(flamme)
 		flamme.position = Vector3(0.7, taille * (0.35 + 0.25 * i), 0.0).rotated(Vector3.UP, i * TAU / 3.0)
 		flamme.scale = Vector3.ONE * 1.5
+		_flammes.append(flamme)

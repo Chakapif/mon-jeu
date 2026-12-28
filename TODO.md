@@ -15,14 +15,18 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
 - [ ] Carte d'essai : remontée de la mana, trop ou pas assez ? (#7)
 - [ ] Carte d'essai : hache et récolte de bois, chute de l'arbre, fumée et sons
+- [ ] Carte d'essai : coup de hache de côté et pas de placement du bûcheron, hache de combat le tranchant en bas, squelette arbalétrier qui tient son arme pointée devant lui
+- [ ] Carte d'essai : arbalète et arc tenus bas sans combat, en joue avec un tir, baissés 3 s après
 - [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité
 - [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
 - [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux
-- [ ] Carte d'essai : Cethiel (griffes, étourdissement, reste-t-il au sol sans se coincer ?)
+- [ ] Carte d'essai : Cethiel (griffes, étourdissement) ; il contourne le lac et l'escalier des îles : naturel à l'écran ?
+- [ ] Carte d'essai : corps des boss (Cethiel, dragon volant, gardiens) : le signe du butin se repère-t-il de loin ?
 - [ ] Profil (`C`) : la qualité et les effets de chaque objet, la ligne du total (dégâts, armure) : lisible ? Pareil pour la qualité dans le sac
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
+- [ ] Souris, sur les deux cartes : fouiller ou cibler ne déplace plus le curseur ; après une rotation, il revient où il était (aussi en plein écran, avec Alt+Tab ou une fenêtre ouverte pendant l'appui)
 - [ ] Squelettes en groupe : allure quand ils se traversent (#146)
 - [ ] Sons : niveau de la musique face aux bruitages, rythme des pas, points de boucle
 - [ ] Interface : place, taille et couleurs des barres, boutons, panneaux et cartes
@@ -33,21 +37,36 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 ### Arrivés ensuite
 
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
-- [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ?
+- [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
+- [ ] Carte d'essai : tremplin du sommet éteint tant que Cethiel est en vie : se voit-il éteint, et la phrase se lit-elle à temps ?
 - [ ] Carte d'essai : deux barres de boss l'une sous l'autre, avec une annonce de vague : lisible ?
 - [ ] Carte d'essai : `2` lève le bouclier : durée, coût et recharge agréables ?
+- [ ] Carte d'essai : glisser les sorts d'une case à l'autre : le geste est-il agréable, sans lancer par erreur ?
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats
 - [ ] Carte d'essai : clic gauche pour choisir, clic droit pour attaquer, tir automatique toutes les 2 s : naturel ? (#157, #213)
-- [ ] Carte d'essai : mort : retour au niveau 1 sans équipement, trop dur ?
-- [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ?
+- [ ] Carte d'essai : mort : chute, écran noir, partie neuve et carte rechargée : assez court ?
+- [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
+- [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
+- [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
 - [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
+- [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#244)
+- [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand, coffres
+- [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
+- [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)
+- [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure, est-ce trop ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : vent en vol : à écouter
+- [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
+- [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
+- [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
+- [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ?
+- [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
+- [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte à la touche F, vue du sommet (#263)
 
 ## Carte de jeu (Chakapif)
 
@@ -80,7 +99,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ## Limites connues
 
-- Cethiel ne rejoint pas le joueur passé de l'autre côté du lac (#224).
+- Joueur perché sur l'escalier ou les îles : aucune attaque de Cethiel ne l'atteint, il attend au sol (#224).
 - La durée de 2 minutes contre Cethiel est un calcul, pas une mesure.
 
 ## Technique

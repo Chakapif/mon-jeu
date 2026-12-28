@@ -52,6 +52,7 @@ const CHARGEMENT_MAX_MS := 250
 const CHEMIN_OBJETS := "res://scripts/bdd/data/objets.json"
 ## 500 objets générés, pour les tests et les mesures : jamais lus par le jeu.
 const CHEMIN_OBJETS_ESSAI := "res://scripts/bdd/data/objets_essai.json"
+const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
@@ -74,6 +75,8 @@ const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 
 static var _objets: Dictionary = {}
+static var _emplacements: Array = []  # tous, dans l'ordre du fichier
+static var _emplacements_actifs: Array = []  # ceux de cette carte
 static var _sorts: Dictionary = {}
 static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
@@ -116,6 +119,7 @@ static func _assurer_chargement() -> void:
 	_ids = {}
 	_a_verifier = []
 	_objets = _charger_objets()
+	_emplacements = _lire_json(CHEMIN_EMPLACEMENTS)
 	_sorts = _charger_sorts()
 	_pnjs = _charger_pnjs()
 	_dialogues = _charger_dialogues()
@@ -133,6 +137,8 @@ static func _assurer_chargement() -> void:
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_systemes.merge(_forces, true)
+	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
+		return not e.has("systeme") or _systemes.get(e["systeme"], false))
 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
@@ -341,7 +347,8 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 	if typeof(differences) == TYPE_ARRAY:
 		for difference in differences:
 			if typeof(difference) == TYPE_DICTIONARY and difference.has("id"):
-				par_id[difference["id"]] = difference
+				# Deux lignes pour le même objet s'ajoutent.
+				par_id.get_or_add(difference["id"], {}).merge(difference, true)
 	var resultat: Array = []
 	for entree in entrees:
 		if typeof(entree) == TYPE_DICTIONARY and par_id.has(entree.get("id")):
@@ -359,21 +366,53 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 # ---------------------------------------------------------------------------
 
 ## [param id] : un identifiant ("epee") ou la clé d'un objet possédé
-## ("epee:rare", voir butin.gd), qui donne ses dégâts, son armure et son prix.
+## ("epee:rare", "epee:rare:25", voir butin.gd), qui donne ses dégâts, son armure
+## et son prix, et ce qu'il ajoute aux maximums. Le niveau de l'objet augmente tout
+## sauf le prix.
 static func obtenir_objet(id: String) -> Dictionary:
 	_assurer_chargement()
 	if _objets.has(id):
 		return _objets[id]
 	var morceaux := id.split(":")
-	if morceaux.size() != 2 or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+	if morceaux.size() not in [2, 3] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+		return {}
+	var niveau := morceaux[2].to_int() if morceaux.size() == 3 else 1
+	if morceaux.size() == 3 and (niveau < 2 or morceaux[2] != str(niveau)):
 		return {}
 	var objet: Dictionary = _objets[morceaux[0]].duplicate()
 	var facteur := float(_raretes[morceaux[1]]["multiplicateur"])
 	objet["id"] = id
 	objet["rarete"] = morceaux[1]
-	for champ in ["degats", "armure", "valeur"]:
-		objet[champ] = roundi(objet[champ] * facteur)
+	objet["niveau"] = niveau
+	objet["valeur"] = roundi(objet["valeur"] * facteur)
+	for champ in ["degats", "armure", "pv_max", "mana_max"]:
+		objet[champ] = roundi(objet[champ] * facteur * facteur_de_niveau(niveau))
 	return objet
+
+
+## Ce que chaque niveau ajoute à un équipement (0,1 : 10 % du niveau 1).
+static func gain_par_niveau_objet() -> float:
+	return float(reglages_butin().get("gain_par_niveau_objet", 0.0))
+
+
+## Par combien le niveau multiplie les dégâts ou l'armure d'un objet.
+static func facteur_de_niveau(niveau: int) -> float:
+	return 1.0 + gain_par_niveau_objet() * (niveau - 1)
+
+
+## Les emplacements d'équipement de cette carte, dans l'ordre du profil
+## (data/emplacements.json) : {id, nom, accepte, colonne}, et au besoin
+## "pieces_du_modele" (parties du chevalier à montrer quand il est occupé).
+static func lister_emplacements() -> Array:
+	_assurer_chargement()
+	return _emplacements_actifs
+
+
+## Vrai aussi pour un emplacement éteint sur cette carte. Table abîmée : tout est
+## gardé, une faute de données ne coûte pas son équipement au joueur.
+static func emplacement_connu(id: String) -> bool:
+	return table_abimee("emplacements") \
+		or _emplacements.any(func(e: Dictionary) -> bool: return e["id"] == id)
 
 
 ## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
@@ -543,6 +582,9 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"duree_cadavre": float(p.get("duree_cadavre", 8.0)),
 		"butin_table": p.get("butin_table", []),
 		"dialogue_id": p.get("dialogue_id", ""),
+		# Un PNJ amical qui rejoint le joueur pour sa quête (accompagnement.gd) ;
+		# absent ou null : il reste à sa place.
+		"rejoint": p["rejoint"] if p.get("rejoint") != null else {},
 	}
 
 
@@ -786,6 +828,8 @@ static func _charger_objets() -> Dictionary:
 			"rarete": o.rarete,
 			"degats": int(o.degats),
 			"armure": int(o.armure),
+			"pv_max": int(o.get("pv_max", 0)),      # s'ajoutent aux maximums
+			"mana_max": int(o.get("mana_max", 0)),  # de qui porte l'objet
 			"description": o.description,
 			"tags": o.tags,
 			"icone": o.get("icone", ""),
@@ -794,6 +838,9 @@ static func _charger_objets() -> Dictionary:
 			"pile_max": int(o.get("pile_max", 1)),
 			"rend_pv": int(o.get("rend_pv", 0)),
 			"rend_mana": int(o.get("rend_mana", 0)),
+			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.
+			"rend_pv_part": float(o.get("rend_pv_part", 0.0)),
+			"rend_mana_part": float(o.get("rend_mana_part", 0.0)),
 			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
 			"main": o.get("main", "handslot.r"),  # os qui tient une arme
 			"systeme": o.get("systeme", ""),  # n'existe que si ce système est actif
@@ -885,6 +932,17 @@ static func _charger_quetes() -> Dictionary:
 	for q in _lire_json(CHEMIN_QUETES):
 		if q.get("systeme", "") != "" and not _systemes.get(q["systeme"], false):
 			continue
+		var recompense := {
+			"niveaux": int(q.recompense.get("niveaux", 0)),
+			"experience": int(q.recompense.get("experience", 0)),
+		}
+		# Un objet à choisir au moment de rendre (facultatif) :
+		# {"phrase", "rarete", "objets"}.
+		if q.recompense.has("choix"):
+			recompense["choix"] = q.recompense.choix
+		# Une arme au hasard, puis une surprise à choisir (recompense_quete.gd).
+		if q.recompense.get("surprise", false):
+			recompense["surprise"] = true
 		dict[q.id] = {
 			"id": q.id,
 			"titre": q.titre,
@@ -897,12 +955,7 @@ static func _charger_quetes() -> Dictionary:
 				"quantite": int(q.objectif.quantite),
 				"libelle": q.objectif.libelle,
 			},
-			"recompense": {
-				"niveaux": int(q.recompense.get("niveaux", 0)),
-				"experience": int(q.recompense.get("experience", 0)),
-				# Une arme, et une récompense à choisir (recompense_quete.gd).
-				"choix": bool(q.recompense.get("choix", false)),
-			},
+			"recompense": recompense,
 			"textes": q.textes,
 		}
 	return dict

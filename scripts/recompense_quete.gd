@@ -3,7 +3,7 @@ extends Node
 ## recompense_quete.gd — Ce que donne Maëlle au retour d'une quête (#62, #239)
 ## =============================================================================
 ## Créé par main.gd avec le système « styles ». Pour une quête dont la récompense a
-## "choix" : toujours une arme au hasard, puis une question (ecran_choix.gd) : de
+## "surprise" : toujours une arme au hasard, puis une question (ecran_choix.gd) : de
 ## l'or, une amélioration, ou un bisou. Chiffres dans styles.json (« maelle »).
 ## La question reste due (joueur.gd, sauvegardé) jusqu'à la réponse : le jeu fermé
 ## entre-temps, elle revient à l'ouverture de la carte. L'arme, elle, est déjà donnée.
@@ -33,7 +33,7 @@ func _reposer_les_questions() -> void:
 
 
 func _sur_quete_rendue(id_quete: String, _nombre: int) -> void:
-	if not Catalogue.obtenir_quete(id_quete).get("recompense", {}).get("choix", false):
+	if not Catalogue.obtenir_quete(id_quete).get("recompense", {}).get("surprise", false):
 		return
 	_joueur.recompenses_dues += 1
 	proposer(donner_une_arme())

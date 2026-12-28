@@ -18,6 +18,8 @@ var rayon := 1.5
 var degats := 0
 var recul := 1.0
 var chemin_modele := ""
+## La capacité qui la lance, pour le fichier de partie.
+var sort := ""
 var heros: Node3D
 ## Qui peut être touché : donné par pouvoirs.gd, qui connaît les règles.
 var ennemis: Callable
@@ -67,6 +69,7 @@ func _physics_process(delta: float) -> void:
 		if _deja.has(ennemi.get_instance_id()) or Explosion.distance_au_corps(global_position, ennemi) > rayon:
 			continue
 		_deja[ennemi.get_instance_id()] = true
+		get_node("/root/Debug").annoncer_coup(sort)
 		ennemi.subir_degats(degats)
 		if is_instance_valid(ennemi) and ennemi.has_method("repousser"):
 			ennemi.repousser(direction if not _revient else -direction, recul)

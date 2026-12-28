@@ -10,6 +10,7 @@
   "rachats_max": {"type": "integer"},
   "legendaires": {"type": "array", "items": {"type": "string"}},
   "niveau_des_tenues": {"type": "integer"},
+  "toujours": {"type": "object"},
   "stock": {
    "type": "array",
    "items": {

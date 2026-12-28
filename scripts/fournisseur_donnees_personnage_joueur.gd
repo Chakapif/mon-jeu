@@ -5,6 +5,8 @@ extends FournisseurDonneesPersonnage
 ## Remplace le bouchon (données factices) : les panneaux Profil, Sac et
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
+const Butin := preload("res://scripts/butin.gd")
+
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
 
@@ -14,6 +16,7 @@ func _init(joueur: Node) -> void:
 	var profil := _signaler_profil
 	p.nom_change.connect(profil.unbind(1))
 	p.niveau_change.connect(profil.unbind(1))
+	p.niveau_change.connect(_signaler_barre.unbind(1))  # ce que rend une potion
 	p.pv_change.connect(profil.unbind(2))
 	p.mana_change.connect(profil.unbind(2))
 	p.sorts.change.connect(_signaler_sorts)
@@ -80,18 +83,30 @@ func obtenir_totaux() -> Dictionary:
 	}
 
 func obtenir_inventaire() -> Array[Dictionary]:
+	return montrer_cases(_joueur.inventaire)
+
+## Le sac lui-même, pour le ranger à la souris (grille_sac.gd).
+func obtenir_sac() -> Inventaire:
+	return _joueur.inventaire
+
+## Une entrée par case de [param inventaire] (sac ou coffre), {} pour un trou.
+## [param consigne] : ce que fait le clic droit, si ce n'est équiper ou boire.
+func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 	var objets: Array[Dictionary] = []
-	var contenu: Dictionary = _joueur.inventaire.vers_dictionnaire()
-	for id_objet in contenu:
-		var objet := Catalogue.obtenir_objet(id_objet)
-		var pile := maxi(int(objet.get("pile_max", 1)), 1)
-		var restant: int = contenu[id_objet]
-		while restant > 0:  # une entrée par case du sac
-			var case := _apparence(id_objet)
-			case.merge({"quantite": mini(restant, pile), "cle": id_objet, "detail": _detail(objet)})
-			objets.append(case)
-			restant -= pile
+	for pile in inventaire.cases():
+		if pile.is_empty():
+			objets.append({})
+			continue
+		var objet := Catalogue.obtenir_objet(pile["cle"])
+		var case := _apparence(pile["cle"])
+		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
+			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
+		objets.append(case)
 	return objets
+
+## Nom, icône, couleur et rareté d'un objet, comme dans le sac.
+func montrer_objet(cle: String) -> Dictionary:
+	return _apparence(cle)
 
 func obtenir_equipement() -> Dictionary:
 	var noms: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
@@ -100,11 +115,12 @@ func obtenir_equipement() -> Dictionary:
 	return noms
 
 ## Comme obtenir_equipement(), avec de quoi montrer chaque objet : emplacement
-## -> {nom, icone, couleur, rarete, detail}.
+## -> {nom, icone, couleur, rarete, detail, cle}.
 func obtenir_equipement_detaille() -> Dictionary:
 	var objets: Dictionary = _joueur.personnage.equipement.vers_dictionnaire()
 	for emplacement in objets:
 		var objet := _apparence(objets[emplacement])
+		objet["cle"] = objets[emplacement]
 		objet["detail"] = "\n".join(_effets(Catalogue.obtenir_objet(objets[emplacement])))
 		objets[emplacement] = objet
 	return objets
@@ -113,10 +129,16 @@ func obtenir_equipement_detaille() -> Dictionary:
 func _apparence(cle: String) -> Dictionary:
 	var objet := Catalogue.obtenir_objet(cle)
 	var rarete := Catalogue.obtenir_rarete(str(objet.get("rarete", "")))
-	return {
+	var apparence := {
 		"nom": _nom_objet(cle), "icone": objet.get("icone", ""),
 		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
 	}
+	if _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
+		apparence["recharge"] = _attente_des_potions
+	return apparence
+
+func _attente_des_potions() -> Vector2:
+	return Vector2(_joueur.attente_potion, float(Catalogue.reglages_butin().get("attente_potion_s", 0.0)))
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -130,12 +152,18 @@ func obtenir_sorts() -> Array[Dictionary]:
 			var lancee := Catalogue.capacite_selon_arme(id_sort, arme)
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
+				"id": id_sort,
 				"nom": lancee["nom"] if change else sort.nom, "cout_mana": sort.cout_mana,
 				"temps_recharge": sort.delai_recharge, "temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
 				"detail": _detail_du_sort.bind(lancee.get("id", id_sort)),
 			})
 	return emplacements
+
+## Pose un sort de la barre dans une autre case ; les deux s'échangent. Renvoie
+## true si la barre a changé.
+func deplacer_sort(case: int, id_sort: String) -> bool:
+	return _joueur.personnage.sorts.deplacer_dans_barre(case, id_sort)
 
 # Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
 func _detail_du_sort(id: String) -> String:
@@ -163,18 +191,28 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append(objet["description"])
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
-	if int(objet.get("rend_pv", 0)) > 0:
-		lignes.append("Rend %d PV" % objet["rend_pv"])
-	if int(objet.get("rend_mana", 0)) > 0:
-		lignes.append("Rend %d de mana" % objet["rend_mana"])
+	if int(objet.get("pv_max", 0)) > 0:
+		lignes.append("PV maximum +%d" % objet["pv_max"])
+	if int(objet.get("mana_max", 0)) > 0:
+		lignes.append("Mana maximum +%d" % objet["mana_max"])
+	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
+	if rendu.x > 0:
+		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
+	if rendu.y > 0:
+		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
 	return lignes
+
+# " (30 % du maximum)", ou rien pour un nombre fixe.
+func _part_du_maximum(objet: Dictionary, champ: String) -> String:
+	var part := float(objet.get(champ, 0.0))
+	return " (%d %% du maximum)" % roundi(part * 100.0) if part > 0.0 else ""
 
 # La deuxième ligne de l'info-bulle : ce que fait l'objet et comment s'en servir.
 func _detail(objet: Dictionary) -> String:
 	var lignes := _effets(objet)
 	if str(objet.get("emplacement", "")) != "":
 		lignes.append("Clic droit : équiper")
-	elif int(objet.get("rend_pv", 0)) + int(objet.get("rend_mana", 0)) > 0:
+	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
 		lignes.append("Clic droit : boire")
 	return "\n".join(lignes)
 
@@ -187,7 +225,7 @@ func obtenir_bourse() -> int:
 ## Le sac et l'équipement gardent des identifiants. Un identifiant absent du
 ## catalogue est affiché tel quel, pour ne pas faire disparaître l'objet.
 func _nom_objet(id_objet: String) -> String:
-	return Catalogue.obtenir_objet(id_objet).get("nom", id_objet)
+	return Butin.nom(id_objet)
 
 ## Les quêtes acceptées. Chaque entrée : "titre", "etat" ("en cours",
 ## "à rendre" ou "terminée") et les lignes à afficher "description", "donneur",
@@ -223,6 +261,6 @@ func _texte_recompense(recompense: Dictionary) -> String:
 		parties.append("%d niveau%s" % [niveaux, "x" if niveaux > 1 else ""])
 	if recompense["experience"] > 0:
 		parties.append("%d points d'expérience" % recompense["experience"])
-	if recompense.get("choix", false):
+	if recompense.get("surprise", false):
 		parties.append("une arme au hasard, et une surprise au choix")
 	return ", ".join(parties)

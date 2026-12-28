@@ -7,6 +7,8 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Butin := preload("res://scripts/butin.gd")
+const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const SORTES := ["objet", "objet jeté", "objet rangé", "équipement perdu"]
 const FIN := ", niveau %d, position \\(-?\\d+, -?\\d+, -?\\d+\\)$"
 
 
@@ -14,7 +16,7 @@ class Oreille extends Logger:
 	var lignes: PackedStringArray = []
 
 	func _log_message(message: String, _erreur: bool) -> void:
-		if message.begins_with("[partie]") and (message.contains(" objet : ") or message.contains(" équipement perdu : ")):
+		if message.begins_with("[partie]") and SORTES.any(func(s: String) -> bool: return message.contains(" %s : " % s)):
 			lignes.append(message.strip_edges())
 
 
@@ -128,12 +130,13 @@ func _lancer() -> void:
 	current_scene.get_node("Essais/PanneauF1").pieces()
 	_attendre_lignes(["objet : Pièces, 1 or, panneau d'essai F1"], "F1")
 	var boss := get_first_node_in_group("boss")
-	boss._recompenser()
+	CorpsBoss.recompenser(boss, boss.personnage.obtenir_nom(), boss.reglages["butin"]["argent"], boss.tirage)
 	_verifier(_oreille.lignes.size() == 1 and _oreille.lignes[0].contains(", victoire contre %s, niveau" % boss.personnage.obtenir_nom()),
 		"la bourse d'un boss : %s" % [_oreille.lignes])
 	_oreille.lignes.clear()
 
 	await _sur_jeanzantest()
+	await _jeter_et_ranger()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -211,3 +214,34 @@ func _sur_jeanzantest() -> void:
 	_verifier(perdu.size() == 2 and perdu[0].contains(", mort, niveau 4, position (-110, ") and perdu[0].ends_with(", 60)"),
 		"avec le niveau et l'endroit de la mort, pas ceux du retour")
 	_verifier(perdu.size() == 2 and perdu[1].contains("objet : Dague rouillée (commun), 1, arme de départ, niveau 1"), "puis l'arme rendue")
+
+
+# Ce qui sort du sac et y revient : rien ne disparaît sans une ligne.
+func _jeter_et_ranger() -> void:
+	print("\n-- Jeter, ranger au coffre, reprendre --")
+	_joueur.inventaire.ajouter("epee:rare")
+	_corps.global_position = Vector3(-110.0, 0.5, 60.0)
+	_corps.velocity = Vector3.ZERO
+	await _images(30)
+	_oreille.lignes.clear()
+	var sol: Node = current_scene.get_node("Essais/ObjetsAuSol")
+	var rang: int = _joueur.inventaire.cases().find_custom(func(c: Dictionary) -> bool: return c.get("cle") == "epee:rare")
+	_verifier(sol.jeter(rang, "epee:rare"), "une épée jetée")
+	_attendre_lignes(["objet jeté : Épée (rare), 1, au sol"], "jetée")
+	await _images(90)
+	for objet in sol._corps_marques():
+		sol.fouiller(objet)
+	_attendre_lignes(["objet : Épée (rare), 1, repris au sol"], "reprise")
+
+	var coffre: Node3D = current_scene.get_node("Essais/CoffrePersonnel")
+	_corps.global_position = coffre.global_transform * Vector3(0.0, 0.2, 3.0)
+	await _images(10)
+	coffre.fenetre.ouvrir()
+	var sac: Inventaire = _joueur.inventaire
+	var rangement: Inventaire = root.get_node("Sauvegarde").coffre
+	rang = sac.cases().find_custom(func(c: Dictionary) -> bool: return c.get("cle") == "epee:rare")
+	sac.envoyer(rang, rangement)
+	_attendre_lignes(["objet rangé : Épée (rare), 1, coffre personnel"], "au coffre")
+	rangement.envoyer(0, sac)
+	_attendre_lignes(["objet : Épée (rare), 1, repris au coffre personnel"], "reprise du coffre")
+	coffre.fenetre.fermer()

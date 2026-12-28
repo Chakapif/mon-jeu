@@ -1,6 +1,37 @@
 {
-	"fournis": {},
+	"_note": "armes : seulement pour le corps des boss, l'épée et la hache comme avant.",
+	"fournis": {"bois": ["hache_bucheron"]},
+	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.8,
+	"attente_potion_s": 0,
+	"categories": [
+		{
+			"categorie": "sienne",
+			"poids": 30
+		},
+		{
+			"categorie": "armure",
+			"poids": 20
+		},
+		{
+			"categorie": "potion",
+			"poids": 25
+		},
+		{
+			"categorie": "pieces",
+			"poids": 25
+		}
+	],
+	"armes": [
+		{
+			"objet": "epee",
+			"poids": 1
+		},
+		{
+			"objet": "hache",
+			"poids": 1
+		}
+	],
 	"armures": [
 		{
 			"objet": "casque",

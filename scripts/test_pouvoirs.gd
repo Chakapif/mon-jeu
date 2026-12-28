@@ -28,6 +28,7 @@ var _joueur: CharacterBody3D
 var _combat: Node
 var _pouvoirs: Node
 var _ennemis: Array = []
+var _coups := {}  # ce qui a blessé, d'après le fichier de partie (debug.gd)
 
 
 func _initialize() -> void:
@@ -88,8 +89,15 @@ func _poser(ecart: Vector3, pv := 5000, mou := true) -> CharacterBody3D:
 		ennemi.vitesse = 0.0
 		ennemi.portee_attaque = 0.0
 	_ennemis.append(ennemi)
+	ennemi.personnage.pv_change.connect(_noter_le_coup.bind([pv]))
 	await physics_frame
 	return ennemi
+
+
+func _noter_le_coup(pv: int, _pv_max: int, avant: Array) -> void:
+	if pv < avant[0]:
+		_coups[root.get_node("Debug").coup_en_cours()] = true
+	avant[0] = pv
 
 
 func _perdu(ennemi: Node) -> int:
@@ -134,6 +142,10 @@ func _lancer() -> void:
 	await _les_vrais_postes()
 	await _contre_le_dragon_en_vol()
 	await _tout_s_arrete()
+	print("\n-- Le fichier de partie sait ce qui a tué --")
+	var tus := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "pluie_fleches", "pluie_meteores"].filter(
+		func(id: String) -> bool: return not _coups.has(id))
+	_verifier(tus.is_empty(), "chaque coup des styles s'annonce ; muets : %s" % [tus])
 
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)

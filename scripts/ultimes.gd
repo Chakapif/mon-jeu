@@ -278,9 +278,11 @@ func _lacher(but: Vector3) -> void:
 	monde.add_child(meteore)
 	var rayon := _valeur("rayon_magie", _capacite["rayon_explosion"])
 	var force: int = _pouvoirs.degats(int(_capacite["degats"]), _capacite)
+	var sort: String = _capacite["id"]
 	var chute := meteore.create_tween()
 	chute.tween_property(meteore, "position", but, DUREE_CHUTE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	chute.tween_callback(func() -> void:
+		meteore.get_node("/root/Debug").annoncer_coup(sort)
 		Explosion.declencher(monde, but + Vector3.UP * 0.8, rayon, force, "ennemis", null, effet)
 		var sons := meteore.get_node_or_null("/root/Sons")
 		if sons != null:

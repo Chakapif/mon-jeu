@@ -8,6 +8,7 @@ extends Node3D
 ## et s'en va ; la mort du monstre ferme le portail et ouvre le pont. L'île du
 ## sommet, sans pont qui en parte, reste libre.
 ## Tout se referme à la mort du joueur et quand il se repose après un vol.
+## veiller(false) : c'est fini, les ponts restent ouverts et plus rien ne vient.
 ## Rien n'est sauvegardé. Réglages : data/gardiens_iles.json.
 
 const Barriere := preload("res://scripts/barriere_foudre.gd")
@@ -27,6 +28,7 @@ var gagnees := {}          ## île -> vrai
 var ile := -1              ## l'île du combat en cours
 var gardien: Node3D
 var dernier := ""          ## le monstre tiré la dernière fois
+var en_garde := true       ## faux : plus de monstre, plus de barrière
 
 var _iles: Node3D
 var _portail: Portail
@@ -79,7 +81,32 @@ func _barrer(depart: int, trajet: Array) -> void:
 	barrieres[depart].append(barriere)
 
 
+## Vrai : les îles sont gardées. Faux : le sorcier s'en va, son monstre meurt
+## avec son départ (ni butin ni expérience), et les ponts s'ouvrent.
+func veiller(oui: bool) -> void:
+	if oui == en_garde:
+		return
+	en_garde = oui
+	if oui:
+		reinitialiser()
+		return
+	_a_vole = false
+	if is_instance_valid(_sorcier):
+		_sorcier.queue_free()
+	_sorcier = null
+	if is_instance_valid(gardien):
+		gardien.retenir_mort = true
+		gardien._mourir()  # _gagner() ferme le portail et retire le corps
+	_fermer_le_portail()
+	ile = -1
+	for liste: Array in barrieres.values():
+		for barriere: Barriere in liste:
+			barriere.ouvrir(true)
+
+
 func _physics_process(delta: float) -> void:
+	if not en_garde:
+		return
 	var joueur := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
 	if joueur == null or not joueur.get_node("CombatJoueur").est_vivant():
 		return
@@ -164,7 +191,10 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.centre_ile = _iles.to_global(_iles.centre(ile))
 	noeud.rayon_ile = _iles.positions[ile].w
 	noeud.marge_bord = reglages["marge_bord_m"]
+	noeud.gains = reglages["butin"]
+	noeud.duree_corps = reglages["duree_cadavre_s"]
 	noeud.position = to_local(lieu)
+	noeud.set_meta("origine", "île %d" % ile)  # fichier de partie
 	add_child(noeud)
 	# La vie suit ce que le joueur peut faire : un combat dure toujours autant.
 	if Catalogue.systeme_actif("vie_selon_niveau"):
@@ -183,7 +213,8 @@ func _gagner() -> void:
 		barriere.ouvrir()
 	_fermer_le_portail()
 	var corps := gardien
-	get_tree().create_timer(corps.duree_cadavre, false).timeout.connect(corps.queue_free)
+	if is_finite(corps.duree_cadavre):  # sinon il part une fois fouillé (gardien.gd)
+		get_tree().create_timer(corps.duree_cadavre, false).timeout.connect(corps.queue_free)
 	gardien = null
 	ile = -1
 
@@ -197,6 +228,8 @@ func _fermer_le_portail() -> void:
 
 ## Nouvelle montée : tout se referme, chaque île redemande un monstre.
 func reinitialiser() -> void:
+	if not en_garde:
+		return
 	_a_vole = false
 	for noeud in [gardien, _sorcier]:
 		if is_instance_valid(noeud):

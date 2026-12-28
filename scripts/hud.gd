@@ -24,7 +24,8 @@ extends CanvasLayer
 ##   M                       -> demande la carte (signal carte_demandee)
 ##   actions "objet_1" à "objet_6" (Alt + 1 à 6) -> barre d'objets
 ##   1 à 6                   -> déclenchent les emplacements de la barre de sorts
-##                              (autant que la classe a de cases)
+##                              (autant que la classe a de cases) ; un sort se
+##                              glisse d'une case à l'autre, la touche reste à la case
 ## J, M et 1 à 6 n'ont pas d'action dans la table d'entrées (project.godot).
 
 ## Émis quand un emplacement de la barre de sorts est déclenché (clic ou
@@ -39,12 +40,16 @@ signal carte_demandee
 ## Émis au clic droit sur un objet du sac (clé d'objet, voir butin.gd).
 signal objet_utilise(cle: String)
 
+## Émis au clic droit sur un objet porté, dans le profil à 16 emplacements.
+signal objet_retire(emplacement: String)
+
 ## Émis quand un panneau (journal, sac, profil) s'ouvre : la carte peut se fermer.
 signal panneau_ouvert_change
 
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const BarreObjets := preload("res://scripts/barre_objets.gd")
+const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
 
@@ -52,6 +57,8 @@ const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bo
 const MARGE_BARRE_SORTS := 12.0
 ## Entre la barre d'objets et celle des sorts.
 const ECART_BARRE_OBJETS := 6.0
+## Du profil à 16 emplacements ; sa hauteur est celle de la scène.
+const LARGEUR_PROFIL_16 := 720.0
 
 const NOMS_EMPLACEMENTS_EQUIPEMENT := ["arme", "bouclier", "casque", "torse"]
 const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
@@ -102,7 +109,10 @@ var fournisseur_donnees: FournisseurDonneesPersonnage
 
 var _bourse: Control  # en bas à gauche du sac
 var _barre_objets: HBoxContainer
-var _equipement_montre := {}  # celui des lignes du profil
+var _equipement_montre = null  # celui des lignes du profil, null : pas encore faites
+
+## Les 16 emplacements du profil, ou null sur une carte qui n'en a que quatre.
+var panneau_equipement: HBoxContainer = null
 
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
@@ -126,7 +136,7 @@ func _ready() -> void:
 	bouton_carte.pressed.connect(_demander_carte)
 
 	for emplacement in emplacements_sorts:
-		emplacement.sort_declenche.connect(_sur_sort_declenche)
+		_relier_case(emplacement)
 
 	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
 	# cases et les boutons : elle se décale alors vers la gauche.
@@ -137,6 +147,8 @@ func _ready() -> void:
 	_rendre_journal_defilable()
 	_ajouter_bourse()
 	_ajouter_barre_objets()
+	if Catalogue.systeme_actif("equipement_16"):
+		_passer_a_16_emplacements()
 	_fermer_tous_les_panneaux()
 	_peupler_barre_sorts()
 
@@ -174,6 +186,7 @@ func definir_fournisseur_donnees(nouveau: FournisseurDonneesPersonnage) -> void:
 	nouveau.profil_change.connect(_prevoir.bind(_relire_panneau.bind(panneau_profil)))
 	nouveau.sorts_change.connect(_prevoir.bind(_peupler_barre_sorts))
 	nouveau.barre_change.connect(_prevoir.bind(_peupler_barre_objets))
+	grille_objets.relier(nouveau.obtenir_sac() if nouveau.has_method("obtenir_sac") else null)
 	_peupler_barre_objets()
 	_peupler_barre_sorts()
 	if panneau_ouvert != null:
@@ -324,7 +337,8 @@ func _peupler_sac() -> void:
 	var cases := int(Catalogue.reglages_butin().get("cases_sac", 0))
 	grille_objets.afficher(objets, cases)
 	_bourse.afficher(fournisseur_donnees.obtenir_bourse() if fournisseur_donnees.has_method("obtenir_bourse") else 0)
-	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [objets.size(), cases]
+	var pris := objets.filter(func(o: Dictionary) -> bool: return not o.is_empty()).size()
+	$Racine/PanneauSac/Marge/Contenu/Titre.text = "Sac — %d / %d" % [pris, cases]
 
 
 ## Vue "personnage" : identité + stats vitales + équipement, rassemblées
@@ -339,20 +353,24 @@ func _peupler_profil() -> void:
 
 	# Instantané de lecture ; les barres en haut à gauche restent, elles,
 	# branchées en direct sur stats_vitales (voir le haut de ce fichier).
+	var ecart := "    " if panneau_equipement == null else "\n"
 	var stats := fournisseur_donnees.obtenir_stats_vitales()
-	etiquette_stats_profil.text = "PV : %d / %d    Mana : %d / %d" % [
-		int(stats.get("pv_courants", 0)), int(stats.get("pv_max", 0)),
+	etiquette_stats_profil.text = "PV : %d / %d%sMana : %d / %d" % [
+		int(stats.get("pv_courants", 0)), int(stats.get("pv_max", 0)), ecart,
 		int(stats.get("mana_courante", 0)), int(stats.get("mana_max", 0)),
 	]
 	if fournisseur_donnees.has_method("obtenir_totaux"):
-		etiquette_stats_profil.text += "\n" + _texte_totaux(fournisseur_donnees.obtenir_totaux())
+		etiquette_stats_profil.text += "\n" + _texte_totaux(fournisseur_donnees.obtenir_totaux(), ecart)
 
 	# Refaites seulement si l'équipement change : les PV remontent plusieurs fois
 	# par seconde, et recréer l'icône sous la souris annule son info-bulle.
 	var equipement := _equipement_a_montrer()
-	if liste_equipement_profil.get_child_count() > 0 and equipement == _equipement_montre:
+	if _equipement_montre == equipement:
 		return
 	_equipement_montre = equipement
+	if panneau_equipement != null:
+		panneau_equipement.afficher(equipement)
+		return
 	for enfant in liste_equipement_profil.get_children():
 		enfant.queue_free()
 	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
@@ -362,7 +380,7 @@ func _peupler_profil() -> void:
 
 # "Dégâts : ×2,6 +11    Armure : 24 (−48 % de dégâts reçus)". Le "×" n'est écrit
 # que si le niveau multiplie les dégâts.
-func _texte_totaux(totaux: Dictionary) -> String:
+func _texte_totaux(totaux: Dictionary, ecart: String) -> String:
 	var facteur := String.num(totaux["facteur_degats"], 2).trim_suffix(".0")
 	var degats := "Dégâts : ×%s" % facteur.replace(".", ",")
 	if totaux.has("bonus_degats"):
@@ -371,7 +389,22 @@ func _texte_totaux(totaux: Dictionary) -> String:
 	var armure := "Armure : %d" % totaux["armure"]
 	if totaux["armure"] > 0:
 		armure += " (−%d %% de dégâts reçus)" % roundi(totaux["reduction"] * 100.0)
-	return degats + "    " + armure
+	return degats + ecart + armure
+
+
+# Le profil s'élargit : les emplacements en deux colonnes, les textes au milieu.
+func _passer_a_16_emplacements() -> void:
+	panneau_equipement = PanneauEquipement.new()
+	panneau_equipement.retire.connect(objet_retire.emit)
+	liste_equipement_profil.get_parent().add_child(panneau_equipement)
+	for etiquette: Label in [etiquette_identite_profil, etiquette_stats_profil]:
+		etiquette.reparent(panneau_equipement.textes)
+		etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		etiquette.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	liste_equipement_profil.hide()
+	liste_equipement_profil.get_node("../LabelEquipementTitre").hide()
+	panneau_profil.offset_left = -LARGEUR_PROFIL_16 / 2.0
+	panneau_profil.offset_right = LARGEUR_PROFIL_16 / 2.0
 
 
 # Emplacement -> objet ; un fournisseur simple n'en donne que le nom.
@@ -431,10 +464,15 @@ func _ajuster_nombre_cases(nombre: int) -> void:
 		var emplacement := emplacements_sorts[0].duplicate() as EmplacementSort
 		emplacement.index_emplacement = emplacements_sorts.size()
 		emplacement.name = "EmplacementSort%d" % (emplacements_sorts.size() + 1)
-		emplacement.sort_declenche.connect(_sur_sort_declenche)
+		_relier_case(emplacement)
 		barre_sorts.add_child(emplacement)
 		emplacements_sorts.append(emplacement)
 	_placer_barre_sorts.call_deferred()
+
+
+func _relier_case(emplacement: EmplacementSort) -> void:
+	emplacement.sort_declenche.connect(_sur_sort_declenche)
+	emplacement.sort_pose.connect(_sur_sort_pose)
 
 
 func _ajouter_barre_objets() -> void:
@@ -485,6 +523,13 @@ func faire_briller(index: int, oui: bool) -> void:
 
 func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 	sort_demande.emit(emplacement.index_emplacement)
+
+
+# L'affichage suit tout seul : la barre a changé (sorts_change).
+func _sur_sort_pose(id_sort: String, emplacement: EmplacementSort) -> void:
+	if fournisseur_donnees.has_method("deplacer_sort") \
+			and fournisseur_donnees.deplacer_sort(emplacement.index_emplacement, id_sort):
+		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
 func _declencher_emplacement_sort(index: int) -> void:

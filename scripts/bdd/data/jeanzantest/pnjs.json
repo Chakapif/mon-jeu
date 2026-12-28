@@ -1,5 +1,9 @@
 [
 	{
+		"id": "pnj_villageoise",
+		"rejoint": null
+	},
+	{
 		"id": "squelette_guerrier",
 		"degats": 40,
 		"niveaux_donnes": 0,
@@ -27,18 +31,48 @@
 		"id": "squelette_arbaletrier",
 		"degats": 35,
 		"niveaux_donnes": 0,
-		"experience_donnee": 100
+		"experience_donnee": 100,
+		"portee_attaque": 12.0,
+		"distance_min": 6.0,
+		"distance_detection": 15.0,
+		"attaque": {
+			"effet": "projectile",
+			"vitesse_projectile": 16.0,
+			"portee": 15.0,
+			"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf",
+			"effet_visuel": ""
+		}
 	},
 	{
 		"id": "squelette_mage_feu",
 		"degats": 35,
 		"niveaux_donnes": 0,
-		"experience_donnee": 100
+		"experience_donnee": 100,
+		"portee_attaque": 12.0,
+		"distance_min": 6.0,
+		"distance_detection": 15.0,
+		"attaque": {
+			"effet": "projectile",
+			"vitesse_projectile": 12.0,
+			"portee": 15.0,
+			"modele": "",
+			"effet_visuel": "res://scenes/effets/feu.tscn"
+		}
 	},
 	{
 		"id": "squelette_mage_foudre",
 		"degats": 35,
 		"niveaux_donnes": 0,
-		"experience_donnee": 100
+		"experience_donnee": 100,
+		"portee_attaque": 12.0,
+		"distance_min": 6.0,
+		"distance_detection": 15.0,
+		"attaque": {
+			"effet": "projectile",
+			"vitesse_projectile": 18.0,
+			"portee": 15.0,
+			"modele": "",
+			"effet_visuel": "res://scenes/effets/foudre.tscn"
+		}
 	}
 ]

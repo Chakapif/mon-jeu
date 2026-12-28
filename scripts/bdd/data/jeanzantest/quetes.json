@@ -1,11 +1,10 @@
 [
 	{
 		"id": "quete_squelettes",
-		"description": "Les squelettes rôdent à l'ouest, à l'opposé du château. Abats-en dix.",
 		"recompense": {
 			"niveaux": 0,
 			"experience": 400,
-			"choix": true
+			"surprise": true
 		},
 		"textes": {
 			"proposition": "Les squelettes rôdent à l'ouest, à l'opposé du château. Peux-tu en abattre dix ?",

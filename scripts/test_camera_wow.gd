@@ -146,9 +146,14 @@ func _bouger(pixels: Vector2, position := MONDE, nombre := 10) -> void:
 		await process_frame
 
 
-## Déplacement horizontal de souris qui tourne la caméra de [param degres].
+## Déplacement horizontal de souris, depuis l'appui, qui tourne la caméra de
+## [param degres] : les premiers pixels, jusqu'au seuil, ne la tournent pas.
 func _pixels(degres: float) -> Vector2:
-	return Vector2(deg_to_rad(degres) / _rig.sensibilite, 0.0)
+	return Vector2(deg_to_rad(degres) / _rig.sensibilite + signf(degres) * _seuil(), 0.0)
+
+
+func _seuil() -> float:
+	return Catalogue.reglage("souris_seuil_rotation_px")
 
 
 func _touche(code: Key, appuyee: bool) -> void:
@@ -494,8 +499,8 @@ func _tester_parler_au_pnj() -> void:
 				pnj.global_position + Vector3(0.0, 1.2, 0.0))
 			await _clic_bref(DROIT, sur_lui, glisse)
 			var tourne := _ecart(vue, _regard_camera())
-			var attendu := rad_to_deg(glisse * _rig.sensibilite)
-			_verifier(fenetre.est_ouvert() == (glisse < 6.0) and absf(tourne - attendu) < 0.1
+			var attendu := rad_to_deg(maxf(glisse - _seuil(), 0.0) * _rig.sensibilite)
+			_verifier(fenetre.est_ouvert() == (glisse <= _seuil()) and absf(tourne - attendu) < 0.1
 				and not _rig.en_rotation() and not _rig.curseur_cache,
 				"clic droit sur %s, souris déplacée de %.0f pixels : %s ouvert=%s, caméra tournée de %.1f°, curseur rendu" % [
 				cas[0], glisse, cas[1], fenetre.est_ouvert(), tourne])
@@ -514,8 +519,8 @@ func _tester_designer_un_ennemi() -> void:
 			_ennemi.global_position + Vector3(0.0, 1.2, 0.0))
 		await _clic_bref(DROIT, sur_lui, glisse)
 		var tourne := _ecart(vue, _regard_camera())
-		_verifier((ciblage.cible_actuelle() == _ennemi) == (glisse < 6.0)
-			and absf(tourne - rad_to_deg(glisse * _rig.sensibilite)) < 0.1
+		_verifier((ciblage.cible_actuelle() == _ennemi) == (glisse <= _seuil())
+			and absf(tourne - rad_to_deg(maxf(glisse - _seuil(), 0.0) * _rig.sensibilite)) < 0.1
 			and _ecart(_cap(), _regard_camera()) < 0.1
 			and not _rig.en_rotation() and not _rig.curseur_cache,
 			"clic droit sur un ennemi, souris déplacée de %.0f pixels : cible=%s, caméra tournée de %.1f°, curseur rendu" % [
@@ -557,7 +562,7 @@ func _tester_fouiller_un_corps() -> void:
 			await _clic_bref(DROIT, sur_lui, 20.0)
 		var pris := inventaire.compter("epee:rare") - avant
 		_verifier(pris == (0 if maintenu else 1) and _ennemi.butin.is_empty() == (pris == 1)
-			and _ecart(vue, _regard_camera()) > 3.0 and not _rig.curseur_cache,
+			and _ecart(vue, _regard_camera()) > 2.0 and not _rig.curseur_cache,
 			"clic droit %s sur un corps : %d objet pris, curseur rendu" % [
 			"maintenu" if maintenu else "bref", pris])
 

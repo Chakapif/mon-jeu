@@ -88,9 +88,8 @@ static func valeur(joueur: Node, nom: String, base: float) -> float:
 	if not actif():
 		return joueur.ameliorations.valeur(nom, base)
 	var resultat := base
-	var equipement: Equipement = joueur.personnage.equipement
-	for emplacement in Equipement.EMPLACEMENTS:
-		var bonus: Dictionary = reglages()["bonus"].get(sans_rarete(equipement.obtenir(emplacement)), {})
+	for porte in joueur.personnage.equipement.objets_actifs():
+		var bonus: Dictionary = reglages()["bonus"].get(sans_rarete(porte), {})
 		if bonus.has(nom):
 			resultat = resultat * float(bonus[nom][0]) + float(bonus[nom][1])
 	return joueur.ameliorations.valeur(nom, resultat)

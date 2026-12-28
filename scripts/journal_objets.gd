@@ -13,6 +13,8 @@ extends RefCounted
 const Butin := preload("res://scripts/butin.gd")
 const OBTENU := "objet"
 const PERDU := "équipement perdu"
+const JETE := "objet jeté"
+const RANGE := "objet rangé"
 
 
 ## [param contenu] : clé d'objet -> quantité (en cuivre pour les pièces et les

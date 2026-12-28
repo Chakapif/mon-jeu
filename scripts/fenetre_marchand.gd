@@ -13,6 +13,7 @@ const GrilleSac := preload("res://scripts/grille_sac.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 
 const PORTEE_FERMETURE := 4.5  # m
+const ECHANGES := {"acheté": "achat", "vendu": "vente", "racheté": "rachat"}
 const TAILLE_ICONE := 28
 
 var panneau: PanelContainer
@@ -84,13 +85,13 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 
 
 func _acheter(cle: String) -> void:
-	_conclure(_joueur().marchand.acheter(cle, _joueur().inventaire), "Acheté : %s" % _nom(cle),
-		{cle: 1}, "achat", Marchand.prix_achat(cle))
+	if _conclure(_joueur().marchand.acheter(cle, _joueur().inventaire), "Acheté : %s" % _nom(cle)):
+		_noter("acheté", cle, 1, Marchand.prix_achat(cle))
 
 
 func _vendre(cle: String) -> void:
-	_conclure(_joueur().marchand.vendre(cle, _joueur().inventaire), "Vendu : %s" % _nom(cle),
-		{cle: 1}, "vente", Marchand.prix_rachat(cle))
+	if _conclure(_joueur().marchand.vendre(cle, _joueur().inventaire), "Vendu : %s" % _nom(cle)):
+		_noter("vendu", cle, 1, Marchand.prix_rachat(cle))
 
 
 # Le second clic d'un double clic tomberait sur la vente qui a pris la place.
@@ -98,16 +99,24 @@ func _reprendre(cle: String, rang: int) -> void:
 	if liste_rachat.get_child(rang).get_meta("double", false):
 		return
 	var vente: Dictionary = _joueur().marchand.rachats[rang]
-	_conclure(_joueur().marchand.reprendre(rang, _joueur().inventaire), "Racheté : %s" % _nom(cle),
-		{cle: vente["quantite"]}, "rachat", vente["prix"])
+	if _conclure(_joueur().marchand.reprendre(rang, _joueur().inventaire), "Racheté : %s" % _nom(cle)):
+		_noter("racheté", vente["cle"], vente["quantite"], vente["prix"])
 
 
-func _conclure(refus: String, reussite: String, contenu: Dictionary, echange: String, prix: int) -> void:
+# Les deux journaux : rien à l'écran.
+func _noter(quoi: String, cle: String, quantite: int, prix: int) -> void:
+	get_node("/root/Debug").noter_objet(quoi, cle, quantite,
+		"chez %s, pour %s" % [get_node("/root/Debug").id_de(_pnj), Butin.texte_monnaie(prix)], "marchand")
+	JournalObjets.noter({cle: quantite}, "%s à %s pour %s" % [ECHANGES[quoi], titre.text, Butin.texte_monnaie(prix)])
+
+
+# Renvoie vrai si l'échange a eu lieu.
+func _conclure(refus: String, reussite: String) -> bool:
 	message.text = refus if refus != "" else reussite
 	if refus == "":
-		JournalObjets.noter(contenu, "%s à %s pour %s" % [echange, titre.text, Butin.texte_monnaie(prix)])
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 	_rafraichir()
+	return refus == ""
 
 
 func _rafraichir() -> void:
@@ -164,7 +173,9 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	var objet := Catalogue.obtenir_objet(cle)
 	var bouton := Button.new()
 	bouton.set_meta("cle", cle)
-	bouton.text = "%s ×%d — %s" % [_nom(cle), quantite, Butin.texte_monnaie(prix)]
+	# Avec son niveau, un nom prend toute la largeur : le prix passe dessous.
+	var suite := "\n" if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else " "
+	bouton.text = "%s%s×%d — %s" % [_nom(cle), suite, quantite, Butin.texte_monnaie(prix)]
 	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	bouton.focus_mode = Control.FOCUS_NONE
 	bouton.disabled = quantite <= 0
@@ -183,13 +194,12 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 	return bouton
 
 
-## "Épée (Rare)" ; la rareté commune ne se dit pas.
+## "Épée (Rare)", "Épée, niveau 25 (Rare)" ; la rareté commune ne se dit pas.
 func _nom(cle: String) -> String:
-	var objet := Catalogue.obtenir_objet(cle)
-	var rarete: String = objet.get("rarete", "commun")
+	var rarete: String = Catalogue.obtenir_objet(cle).get("rarete", "commun")
 	if rarete == "commun":
-		return objet.get("nom", cle)
-	return "%s (%s)" % [objet.get("nom", cle), Catalogue.obtenir_rarete(rarete).get("nom", rarete)]
+		return Butin.nom(cle)
+	return "%s (%s)" % [Butin.nom(cle), Catalogue.obtenir_rarete(rarete).get("nom", rarete)]
 
 
 func _vider(liste: VBoxContainer) -> void:

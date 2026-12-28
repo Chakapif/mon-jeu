@@ -20,7 +20,9 @@
 class_name GestionnaireQuetes
 extends RefCounted
 
-## Émis quand une quête est acceptée, avance, est rendue ou est rechargée.
+const Butin := preload("res://scripts/butin.gd")
+
+## Émis quand une quête est acceptée, refusée, avance, est rendue ou rechargée.
 signal change
 ## Émis à chaque récompense donnée. [param nombre] : fois rendue en tout.
 signal quete_rendue(id_quete: String, nombre: int)
@@ -57,6 +59,27 @@ func situation(id_quete: String) -> String:
 func progres(id_quete: String) -> int:
 	var quete := obtenir_quete(id_quete)
 	return 0 if quete == null else quete.etape_actuelle
+
+
+## Ce que le joueur a à faire en ce moment, pour suivi_quetes.gd (la forme y est
+## décrite) : les quêtes acceptées et pas encore rendues.
+func suivis() -> Array[Dictionary]:
+	var liste: Array[Dictionary] = []
+	for id_quete: String in _quetes:
+		var definition := Catalogue.obtenir_quete(id_quete)
+		var ou_en_est := situation(id_quete)
+		if definition.is_empty() or not ou_en_est in ["en_cours", "a_rendre"]:
+			continue
+		var suite := ""
+		if ou_en_est == "a_rendre":
+			var donneur := Catalogue.obtenir_pnj(definition["donneur"])
+			suite = ("%s arrive : parle-lui" if not donneur["rejoint"].is_empty() else "Va voir %s") % donneur["nom"]
+		var objectif: Dictionary = definition["objectif"]
+		liste.append({
+			"id": id_quete, "titre": definition["titre"], "suite": suite,
+			"objectifs": [{"texte": objectif["libelle"], "fait": progres(id_quete), "total": objectif["quantite"]}],
+		})
+	return liste
 
 
 ## Combien de fois [param id_quete] a été rendue.
@@ -99,6 +122,25 @@ func accepter(id_quete: String) -> bool:
 	return true
 
 
+## Le joueur ne veut pas (encore) de la quête : elle reste proposée.
+func refuser(id_quete: String) -> void:
+	var quete := obtenir_quete(id_quete)
+	if quete != null and quete.attend_reponse:
+		quete.attend_reponse = false
+		change.emit()
+
+
+## Vrai si [param id_pnj] attend le joueur : une quête à rendre, ou qu'on vient de
+## lui rendre et qu'il propose de refaire.
+func donneur_attend(id_pnj: String) -> bool:
+	for definition in Catalogue.lister_quetes():
+		if definition["donneur"] == id_pnj:
+			var quete := obtenir_quete(definition["id"])
+			if quete != null and (quete.attend_reponse or situation(definition["id"]) == "a_rendre"):
+				return true
+	return false
+
+
 ## À appeler à chaque mort, avec la famille de la victime ("squelette"). Seules
 ## les quêtes déjà acceptées comptent : les ennemis réapparaissent.
 func noter_mort(famille: String) -> void:
@@ -113,13 +155,36 @@ func noter_mort(famille: String) -> void:
 		change.emit()
 
 
-## Rend la quête et donne sa récompense à [param personnage]. Renvoie false,
-## sans rien donner, si elle n'est pas "a_rendre".
-func rendre(id_quete: String, personnage: Personnage) -> bool:
+## Les objets (clés de butin.gd) entre lesquels choisir en rendant la quête ; vide
+## si sa récompense n'est pas au choix. Seul endroit qui fabrique ces objets : la
+## fenêtre les montre et rendre() les donne.
+func objets_au_choix(id_quete: String) -> Array[String]:
+	var choix: Dictionary = Catalogue.obtenir_quete(id_quete).get("recompense", {}).get("choix", {})
+	var cles: Array[String] = []
+	for id in choix.get("objets", []):
+		if Butin._existe({"objet": id}):  # pas ceux d'un système éteint
+			cles.append(Butin.cle(id, choix.get("rarete", Butin.RARETE_COMMUNE)))
+	return cles
+
+
+## Rend la quête et donne sa récompense à [param personnage]. Si elle est au choix,
+## [param choisi] (un de objets_au_choix, au niveau voulu) va dans [param inventaire].
+## Renvoie false, sans rien donner, si la quête n'est pas "a_rendre", s'il manque un
+## choix valable, s'il n'y a pas de place ou si le joueur est mort.
+func rendre(id_quete: String, personnage: Personnage, inventaire: Inventaire = null, choisi := "") -> bool:
 	var definition := Catalogue.obtenir_quete(id_quete)
 	var quete := obtenir_quete(id_quete)
-	if definition.is_empty() or quete == null or not quete.donner_recompense():
+	if definition.is_empty() or quete == null:
 		return false
+	var au_choix := objets_au_choix(id_quete)
+	var voulu := Butin.objet_possede(choisi)
+	if not au_choix.is_empty() and (not Butin.cle(voulu["id"], voulu["rarete"]) in au_choix
+			or inventaire == null or not inventaire.peut_recevoir(choisi) or not personnage.est_vivant()):
+		return false
+	if not quete.donner_recompense():
+		return false
+	if not au_choix.is_empty():
+		inventaire.ramasser(choisi)
 	quete.fois_rendue += 1
 	var nombre := quete.fois_rendue
 	if definition["repetable"]:

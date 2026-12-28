@@ -1,0 +1,29 @@
+{
+	"reduction_par_point_armure": 0.002,
+	"attente_potion_s": 10,
+	"categories": [
+		{"categorie": "arme", "poids": 20},
+		{"categorie": "armure", "poids": 30},
+		{"categorie": "potion", "poids": 25},
+		{"categorie": "pieces", "poids": 25}
+	],
+	"armures": [
+		{"objet": "casque", "poids": 2},
+		{"objet": "collier", "poids": 1},
+		{"objet": "pendentif", "poids": 1},
+		{"objet": "epaulieres", "poids": 2},
+		{"objet": "cape", "poids": 2},
+		{"objet": "cuirasse", "poids": 2},
+		{"objet": "brassards", "poids": 2},
+		{"objet": "gantelets", "poids": 2},
+		{"objet": "ceinturon", "poids": 2},
+		{"objet": "jambieres", "poids": 2},
+		{"objet": "bottes", "poids": 2},
+		{"objet": "anneau_vie", "poids": 2},
+		{"objet": "anneau_esprit", "poids": 2},
+		{"objet": "gemme", "poids": 2},
+		{"objet": "grimoire", "poids": 2},
+		{"objet": "bouclier_rond", "poids": 1},
+		{"objet": "ecu", "poids": 1}
+	]
+}

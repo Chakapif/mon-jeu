@@ -33,6 +33,12 @@
    "armure": {
     "type": "integer"
    },
+   "pv_max": {
+    "type": "integer"
+   },
+   "mana_max": {
+    "type": "integer"
+   },
    "description": {
     "type": "string"
    },
@@ -53,6 +59,12 @@
    },
    "rend_pv": {
     "type": "integer"
+   },
+   "rend_pv_part": {
+    "type": "number"
+   },
+   "rend_mana_part": {
+    "type": "number"
    },
    "rend_mana": {
     "type": "integer"

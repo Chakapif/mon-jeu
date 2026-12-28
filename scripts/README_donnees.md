@@ -86,6 +86,12 @@ Une quête est une **entrée de données** dans `scripts/bdd/data/quetes.json` :
 les quatre `textes` (`proposition`, `en_cours`, `a_rendre`, `terminee`). Une
 quête de plus du même genre ne demande aucune ligne de code.
 
+`recompense` peut avoir un bloc `choix` : `phrase` (dite par le donneur),
+`rarete` et `objets` (identifiants). « Rendre la quête » montre alors ces objets,
+et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
+qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
+choix et la place dans le sac, puis donne tout d'un coup.
+
 - Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
   (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation
   comptent. L'avancement est dans les quêtes déjà sauvegardées.
@@ -93,9 +99,16 @@ quête de plus du même genre ne demande aucune ligne de code.
   repart de zéro (texte `proposition_suivante` s'il existe).
   `nombre_rendues(id)` et le signal `quete_rendue(id, nombre)` servent à ce qui
   dépendra des quêtes rendues (réputation, plus tard).
+- Suivi à gauche de l'écran (`suivi_quetes.gd`, système `suivi_quetes`) : il
+  montre ce que renvoie `Joueur.quetes.suivis()`. Une autre source (les primes)
+  s'ajoute avec `ajouter_source(objet)` ; la forme attendue est en tête du script.
 - PNJ à qui parler : `scenes/pnj_amical.tscn` + son `id_pnj` (`attitude`
   `"amical"`). Groupe `pnj_amicaux`, `etat_quete()` renvoie `"a_donner"`,
   `"a_rendre"` ou `""` (« ! » et « ? » au-dessus de sa tête).
+- Un PNJ amical dont l'entrée a un bloc `rejoint` (vitesse et distances, voir
+  `accompagnement.gd`) court vers le joueur dès que `donneur_attend(id_pnj)` est
+  vrai : une quête à rendre, ou juste rendue. Il rentre quand on accepte ou refuse
+  la suivante. Sans ce bloc, il reste à sa place.
 - `scenes/dialogue.tscn` : **clic droit bref** sur le PNJ, à moins de 4 m
   (maintenu ou avec mouvement, le clic droit reste celui de la caméra).
 
@@ -137,12 +150,32 @@ catalogue (`obj_0001`), jamais des noms : le nom se demande à
 - `vers_dictionnaire() -> Dictionary` / `charger_dictionnaire(donnees) -> void`
   — pour la sauvegarde.
 
+Il retient aussi dans quelle case est chaque pile. Les quantités font toujours
+foi : les cases s'accordent sur elles.
+
+- `cases() -> Array` — une pile par case, `{"cle", "quantite"}`, `{}` pour un trou.
+- `deplacer(de, autre, vers_case) -> String` — vers une case de cet inventaire ou
+  d'un autre : pose, complète la pile du même objet ou échange. `""`, ou la raison
+  du refus.
+- `vider_case(rang) -> void` — retire la pile de cette case précise (objet jeté).
+- `envoyer(de, autre) -> String` — là où il y a de la place ; le reste ne bouge pas.
+- `ramasser(cle, quantite) -> bool`, `peut_recevoir(cle, quantite) -> bool` —
+  refusent quand le sac est plein (`ajouter` ne refuse jamais : ce qui dépasse
+  rentre dès qu'une case se libère).
+- Sans le système `ranger_sac` (carte de jeu), le sac se range tout seul, sans trou.
+
+`Inventaire.new("nom_du_reglage")` donne un coffre : son nombre de cases est ce
+réglage de `reglages.json`. Le coffre personnel est `Sauvegarde.coffre`. Un objet de
+type `quete` n'y entre pas ; un objet absent du catalogue y reste sans se perdre.
+
 ### `equipement.gd` → classe globale `Equipement` (`extends RefCounted`)
 
 Mémorise ce qui est équipé dans chaque emplacement. **Ne connaît aucun
 inventaire** (un PNJ n'en a pas forcément) : c'est du pur rangement.
 
-- `const EMPLACEMENTS := ["arme", "bouclier", "casque", "torse"]`
+- `Equipement.emplacements()` — ceux de la carte (`data/emplacements.json`) :
+  arme, bouclier, casque et torse, ou seize avec `equipement_16`.
+- `Equipement.emplacements_pour(sorte)` — ceux qui acceptent cette sorte d'objet.
 - `equiper_objet(emplacement: String, id_objet: String) -> bool` — écrase
   l'ancien contenu de l'emplacement s'il y en avait un (il est perdu si on
   ne l'a pas récupéré avant avec `retirer_objet`).
@@ -173,6 +206,8 @@ Sorts connus + barre d'emplacements (4 par défaut ; la classe `mj` en a 6).
   si l'emplacement est hors de la barre, si le sort n'est pas connu, ou
   **si ce sort occupe déjà un autre emplacement** (jamais deux fois dans
   la barre).
+- `deplacer_dans_barre(emplacement: int, id_sort: String) -> bool` — un sort déjà
+  dans la barre change de case ; il échange sa place avec celui qui s'y trouve.
 - `retirer_de_la_barre(emplacement: int) -> void`
 - `obtenir_barre() -> Array` — une entrée par case, `""` = case vide.
 - `vers_dictionnaire()` / `charger_dictionnaire(donnees)` — seuls les
@@ -183,7 +218,8 @@ Sorts connus + barre d'emplacements (4 par défaut ; la classe `mj` en a 6).
 
 L'avancement d'UNE quête : `id`, `nombre_etapes`, `etape_actuelle`,
 `statut` (`EtatQuete.Statut.NON_COMMENCEE / EN_COURS / TERMINEE`) et
-**`recompense_donnee: bool`**, un champ séparé exprès.
+**`recompense_donnee: bool`**, un champ séparé exprès. `attend_reponse` : rendue,
+et le donneur attend qu'on accepte ou refuse le cycle suivant.
 
 - `commencer() -> void`, `avancer_etape() -> void` (passe automatiquement
   à `TERMINEE` sur la dernière étape), `est_terminee() -> bool`.
@@ -264,7 +300,8 @@ Le jeu l'appelle tout seul (voir l'en-tête du script).
 - `charger(joueur: Joueur) -> Dictionary` — remplit `joueur` et renvoie
   `{"existe": bool, "reussite": bool, "raison": String, "position": Vector3}`.
   `raison` vaut `"aucune_sauvegarde"`, `"fichier_illisible"`,
-  `"json_invalide"`, `"version_incompatible"` ou `"structure_invalide"`
+  `"aucune_partie"` (perdue : il ne reste que le compte), `"json_invalide"`,
+  `"version_incompatible"` ou `"structure_invalide"`
   quand `reussite` est faux — jamais de plantage, quel que soit l'état du
   fichier.
 - `const VERSION_SAUVEGARDE := 5` (la 5 sépare la partie en cours, `partie`, de ce qui restera d'une partie à l'autre, `compte` ; les versions 1 à 4 se relisent encore et sont converties au chargement ; avant la 3, niveau gardé, expérience à 0 ; avant la 4, les noms d'objets deviennent des identifiants, un nom introuvable est retiré et écrit dans les journaux), `const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"`. En jeu, chaque carte a son fichier (`scripts/cartes.gd`) : `ouvrir_carte()` le relit, `fermer_carte()` remet le `Joueur` à neuf avant d'en ouvrir une autre.
@@ -282,13 +319,26 @@ sauvegarde finale corrompue.
 ```json
 {
 	"version": 5,
-	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { } },
-	"compte": { }
+	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { }, "places_sac": [ ], "au_sol": [ ] },
+	"compte": { "coffre": [ { "cle": "epee:rare", "quantite": 1 }, { } ] }
 }
 ```
 
-`joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. Un fichier refusé ou en
-partie abîmé est toujours gardé en copie `*.abime-*`.
+`joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. `places_sac` et `coffre`
+ont la forme de `Inventaire.cases()`. `au_sol` liste les objets jetés :
+`{"cle", "quantite", "position": [x, y, z]}`. Les trois manquent quand ils ne servent pas.
+
+**Effacer la partie** passe par `perdre_la_partie()` : elle retire `partie` du fichier
+et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fichier, d'un
+seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
+
+**Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
+bûcheron) sont donnés une seule fois par partie. `joueur.cadeaux` note ceux qui l'ont
+été : rangés, jetés ou vendus, ils ne reviennent pas. Une partie neuve a une note vide,
+donc les redonne une fois. Une sauvegarde sans cette note n'en reçoit que ce qu'elle n'a
+nulle part : sac, équipement, sol ou coffre.
+
+Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 
 ## Enregistrement en autoload (fait)
 
@@ -355,6 +405,12 @@ sans interface graphique.
 
 Dans `pnjs.json`, un ennemi peut porter des objets (`equipement`) et tirer
 (`attaque`, mêmes clés qu'une capacité « projectile », plus `distance_min`).
+Une arme portée qui a un `"objet"` (sa fiche dans `objets.json`) se tient comme
+dans les mains du héros : `arme_en_main.gd` lit la `rotation_degres` et la
+`tenue` de cette fiche, pour le héros, le bûcheron et les PNJ. Le sabre des
+squelettes suit ainsi l'épée, que la rotation ne change pas : elle est
+symétrique. Une nouvelle arme : lancer `test_sens_des_armes.gd`, qui dit si son
+tranchant ou son avant est du bon côté.
 Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
@@ -378,10 +434,11 @@ Un objet `"combat": "distance"` (`objets.json`) fait que la capacité de mêlée
 d'une case est remplacée par celle qui la « remplace » (`tir_rapide`,
 `tir_puissant`) ; sur la carte d'essai, `1` donne le tir puissant et l'attaque
 automatique devient le tir simple (rythme : `auto_attaque_intervalle_distance_s`
-dans `reglages.json`). Sa `tenue`
-(clips au repos, haut du corps, tir ; deux mains) passe par
-`changer_de_tenue` de `animation_chevalier.gd`, seul endroit qui choisit
-l'animation selon l'arme. Avec `deux_mains`, le bouclier équipé garde ses
+dans `reglages.json`). Sa `tenue` passe par `changer_de_tenue` de
+`animation_chevalier.gd`, seul endroit qui choisit l'animation selon l'arme.
+`repos` et `haut` sont la pose basse, sans combat ; `visee` la remplace pendant
+un `tir` et `duree_visee` secondes après (`animations.json`). Un PNJ, lui, reste
+toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
 effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
 
@@ -390,14 +447,77 @@ effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
 communes aux marchands et écrites avec la sauvegarde. `reprendre` rend l'objet
 au prix reçu. Ce qui s'empile et se vend d'affilée reste une seule ligne. La
-liste survit à une partie perdue. Allumé sur la seule carte d'essai.
+liste repart de zéro avec la partie, à la mort. Allumé sur la seule carte d'essai.
+
+## La mort (systèmes `mort_animee` et `tout_perdu_a_la_mort`)
+
+`retour_au_spawn.gd` joue la scène : chute, noir, « Tu es mort », retour au
+départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
+`Sauvegarde.perdre_la_partie(depart)` écrit une partie neuve dès la mort, puis
+`recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
+jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
+restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
+mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
+plus doux, sont éteints partout.
+
+## Niveau du butin (système `butin_a_niveau`)
+
+Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rare:25`
+(niveau 25 ; absent : niveau 1). Dégâts et armure = base × rareté ×
+(1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
+
+Pour donner un équipement au joueur, une seule fonction :
+
+```gdscript
+var cle := Butin.creer_objet(joueur, "epee", "legendaire")  # joueur : l'autoload
+joueur.inventaire.ramasser(cle)  # false si le sac est plein
+```
+
+Le niveau est celui du joueur, monté juste assez pour dépasser ce qu'il a de mieux
+au même emplacement, porté ou dans le sac. Système éteint : la clé simple, sans niveau.
+L'appeler au moment de donner l'objet, pas avant : le joueur a pu s'améliorer.
+
+Une arme au hasard : `Butin.tirer(Catalogue.reglages_butin()["armes"], rng)` donne son
+`id` et sa `rarete`. Ce que porte le joueur ne change jamais le type d'objet trouvé.
+
+Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
+même liste : les six armes, autant de chaque, sans la recopier.
+
+`toujours` (`marchand.json`) : ce que Gaspard a en stock à chaque visite, si le système
+nommé est allumé. C'est là qu'on retrouve une hache de bûcheron perdue.
+
+## Seize emplacements d'équipement (système `equipement_16`)
+
+Les emplacements sont dans `data/emplacements.json` : nom, sorte d'objet acceptée
+(`accepte`), colonne du profil, et au besoin `systeme` (les douze nouveaux n'existent
+que si `equipement_16` est allumé) et `pieces_du_modele` (parties du chevalier
+montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"emplacement":
+"anneau"`) ; deux emplacements l'acceptent, `anneau_1` et `anneau_2`.
+
+- `Joueur.equiper("anneau", cle)` remplit l'emplacement libre, sinon remplace le moins
+  bon. `Joueur.equiper("anneau_2", cle)` vise celui-là.
+- `pv_max` et `mana_max` (`objets.json`) s'ajoutent aux maximums, avec la rareté et le
+  niveau de l'objet. Ils ne sont pas sauvegardés : `personnage.gd` les recompte. En
+  mettant ou en enlevant un objet, la vie et la mana gardent leur part du maximum.
+- Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
+  bijou de vie ne protégerait de rien.
+- Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.
+- Avant `Butin.creer_objet`, la fouille passe par `Butin.piece_pour(joueur, id, rng)` :
+  tant qu'un emplacement est vide, la protection trouvée est pour lui.
+- Système éteint, ce qui est porté aux emplacements en plus reste dans la sauvegarde,
+  sans effet.
+
+Sur la carte d'essai, un point d'armure vaut 0,2 % et non 2 % : l'armure des trois
+pièces d'avant (36 % en commun) est répartie entre dix.
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
 nombre de coups, bûches selon la hauteur, chute, fumée et repousse se règlent
-dans `data/bois.json` ; le prix de la bûche (en cuivre) est sa `valeur` dans
-`objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
+dans `data/bois.json`, comme le geste : `delai_impact`, `distance_au_tronc` et
+`profil_degres` vont avec son `animation`, à revoir ensemble
+(`test_armes_en_main.gd` vérifie que la lame entre dans le tronc). Le prix de la
+bûche (en cuivre) est sa `valeur` dans `objets.json`. Tout accès aux arbres passe par `arbres.gd`. Les arbres coupés
 ne sont pas sauvegardés (le bois, si). Valeurs provisoires. Système `bois` :
 allumé sur la seule carte d’essai (`data/essai/systemes.json`).
 

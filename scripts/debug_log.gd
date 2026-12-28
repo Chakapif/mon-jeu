@@ -88,6 +88,7 @@ const BOUTONS_MOLETTE := [
 # --- État du fichier de log --------------------------------------------------
 var _fichier_log: FileAccess = null
 var _chemin_fichier: String = ""
+var _premier_fichier := ""  # celui du début de la partie, avant toute bascule
 var _octets_fichier_courant: int = 0
 
 # --- Verbosité / catégories, résolues une fois au démarrage -------------------
@@ -300,6 +301,8 @@ func _preparer_fichier_log() -> void:
 		nom_fichier = "%s_%d.log" % [base, suffixe]
 		suffixe += 1
 	_chemin_fichier = DOSSIER_LOGS + "/" + nom_fichier
+	if _premier_fichier == "":
+		_premier_fichier = _chemin_fichier
 
 	_fichier_log = FileAccess.open(_chemin_fichier, FileAccess.WRITE)
 	_octets_fichier_courant = 0
@@ -314,9 +317,12 @@ func _preparer_fichier_log() -> void:
 ## récents, pour que le nouveau fichier qu'on s'apprête à créer complète le
 ## total à nb_logs_a_conserver.
 func _appliquer_rotation() -> void:
-	if nb_logs_a_conserver <= 0:
-		return
+	if nb_logs_a_conserver > 0:
+		purger("partie_", ".log", nb_logs_a_conserver - 1)
 
+
+## Ne garde que les [param a_conserver] fichiers les plus récents de cette sorte.
+func purger(debut: String, fin: String, a_conserver: int) -> void:
 	var dossier := DirAccess.open(DOSSIER_LOGS)
 	if dossier == null:
 		return
@@ -325,7 +331,7 @@ func _appliquer_rotation() -> void:
 	dossier.list_dir_begin()
 	var nom := dossier.get_next()
 	while nom != "":
-		if not dossier.current_is_dir() and nom.begins_with("partie_") and nom.ends_with(".log"):
+		if not dossier.current_is_dir() and nom.begins_with(debut) and nom.ends_with(fin):
 			fichiers.append(nom)
 		nom = dossier.get_next()
 	dossier.list_dir_end()
@@ -334,10 +340,19 @@ func _appliquer_rotation() -> void:
 	# (les suffixes de bascule "_2", "_3", ... restent groupés juste après).
 	fichiers.sort()
 
-	var a_conserver := nb_logs_a_conserver - 1
 	while fichiers.size() > a_conserver:
 		var plus_ancien: String = fichiers.pop_front()
 		DirAccess.remove_absolute(DOSSIER_LOGS + "/" + plus_ancien)
+
+
+## Un autre fichier de la même partie, à côté du premier et du même nom.
+func chemin_a_cote(debut: String, fin: String) -> String:
+	return _premier_fichier.replace("partie_", debut).get_basename() + fin
+
+
+## Secondes depuis le début, comme en tête de chaque ligne.
+func temps() -> float:
+	return _temps_ecoule
 
 
 ## Écrit une ligne déjà formatée à la fois sur stdout et dans le fichier,
@@ -624,6 +639,8 @@ func _journaliser_collisions() -> void:
 		var contact := _joueur.get_slide_collision(i)
 		var collisionneur: Object = contact.get_collider()
 		var nom_collisionneur: String = str(collisionneur.name) if collisionneur is Node else str(collisionneur)
+		if collisionneur is Node and collisionneur.is_in_group("ennemis"):
+			nom_collisionneur = get_node("/root/Debug").id_de(collisionneur)
 		journal("DEBUG", "COLLISIONS", "contact avec %s normale=%s position=%s" % [
 			nom_collisionneur, contact.get_normal(), contact.get_position()
 		])
@@ -641,6 +658,9 @@ func _capturer_entree(event: InputEvent) -> void:
 		var touche := event as InputEventKey
 		if touche.echo:
 			return  # ignore la répétition auto du système, pas une vraie transition
+		var chat := get_tree().get_first_node_in_group("terminal")
+		if chat != null and chat.est_ouvert():
+			return  # ce qu'on écrit dans le chat ne regarde pas le journal
 		var code := touche.physical_keycode if touche.physical_keycode != 0 else touche.keycode
 		journal("DEBUG", "ENTREES", "touche %s %s" % [
 			OS.get_keycode_string(code), "enfoncée" if touche.pressed else "relâchée"

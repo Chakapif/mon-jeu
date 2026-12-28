@@ -4,16 +4,24 @@
 		"degats": 16
 	},
 	{
-		"id": "baton",
-		"degats": 10
-	},
-	{
-		"id": "arc",
-		"degats": 10
+		"id": "dague",
+		"degats": 6
 	},
 	{
 		"id": "arbalete",
 		"degats": 14
+	},
+	{
+		"id": "bouclier_rond",
+		"armure": 4
+	},
+	{
+		"id": "ecu",
+		"armure": 7
+	},
+	{
+		"id": "casque",
+		"armure": 3
 	},
 	{
 		"id": "cuirasse",
@@ -25,6 +33,13 @@
 	{
 		"id": "potion_vie",
 		"rend_pv": 400,
+		"rend_pv_part": 0,
 		"description": "Rend 400 points de vie."
+	},
+	{
+		"id": "potion_mana",
+		"rend_mana": 600,
+		"rend_mana_part": 0,
+		"description": "Rend 600 points de mana."
 	}
 ]

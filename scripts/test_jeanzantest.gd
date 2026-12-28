@@ -51,12 +51,12 @@ func _porter(emplacement: String, cle: String) -> void:
 func _lancer() -> void:
 	_joueur = root.get_node("Joueur")
 	print("\n-- Les couches de réglages --")
-	var commun := {"dash": Catalogue.obtenir_capacite("dash")["duree"], "hache": Catalogue.obtenir_objet("hache")["degats"]}
+	var commun := {"dash": Catalogue.obtenir_capacite("dash")["duree"]}
 	_verifier(Catalogue.obtenir_quete("quete_premiers_os").is_empty(), "données communes : la quête de Jeanzantest n'existe pas")
 	Catalogue.choisir_reglages("essai")
 	var essai := {"dash": Catalogue.obtenir_capacite("dash")["duree"], "vitesse": Catalogue.reglage("vitesse_joueur")}
 	_verifier(not Styles.actif() and not Catalogue.systeme_actif("ameliorations")
-		and Catalogue.obtenir_objet("hache")["degats"] == commun["hache"], "la carte d'essai ne change pas")
+		and Catalogue.obtenir_objet("hache")["degats"] != 16, "la carte d'essai n'a ni ses styles ni sa hache")
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	_verifier(Catalogue.obtenir_capacite("dash")["duree"] == essai["dash"] and essai["dash"] != commun["dash"]
 		and Catalogue.reglage("vitesse_joueur") == essai["vitesse"] and Catalogue.systeme_actif("vagues"),
@@ -64,6 +64,7 @@ func _lancer() -> void:
 	_verifier(Styles.actif() and Catalogue.obtenir_objet("hache")["degats"] == 16
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
+	_controler_ses_regles()
 	Catalogue.choisir_reglages("")
 
 	print("\n-- La carte --")
@@ -75,6 +76,11 @@ func _lancer() -> void:
 	_verifier(evenement._est_manche(10) and not evenement._est_manche(9), "l'évènement du dragon est à la vague 10")
 	_verifier(carte.has_node("Hud/Racine/JaugeUltime") and carte.has_node("EcranChoix")
 		and carte.has_node("Player/Apparence") and carte.has_node("Player/CombatJoueur/Pouvoirs"), "les styles sont branchés")
+	_verifier(carte.has_node("Essais/CoffrePersonnel") and get_nodes_in_group("batiments_ouverts").size() == 2,
+		"le donjon et la tour sont ouverts, avec le coffre personnel (test_coffre_jeanzantest.gd)")
+	_verifier(_joueur.inventaire.possede("hache_bucheron"), "la hache de bûcheron est dans le sac")
+	var cartes: Control = carte.get_node("Hud/Racine/BarreAmeliorations")
+	_verifier(carte.get_node("SuiviQuetes").panneau.position.y >= cartes.position.y + cartes.COTE, "le suivi de quête reste sous les cartes")
 
 	await _controler_le_depart(carte)
 	await _controler_les_tenues(carte)
@@ -94,6 +100,41 @@ func _lancer() -> void:
 
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# Ce que la carte d'essai change et que Jeanzantest garde comme avant.
+func _controler_ses_regles() -> void:
+	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
+	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts"].filter(
+		func(s: String) -> bool: return Catalogue.systeme_actif(s))
+	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
+		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ni butin à niveau, ni seize emplacements, ni partie effacée à la mort %s" % [allumes])
+	var butin := Catalogue.reglages_butin()
+	_verifier(is_equal_approx(butin["reduction_par_point_armure"], 0.02) and butin["attente_potion_s"] == 0.0
+		and butin["categories"].map(func(c: Dictionary) -> String: return "%s %d" % [c["categorie"], c["poids"]])
+			== ["sienne 30", "armure 20", "potion 25", "pieces 25"], "armure, potions et sortes de butin")
+	var objets := {}
+	for id in ["dague", "epee", "hache", "baton", "arc", "arbalete"]:
+		objets[id] = Catalogue.obtenir_objet(id)["degats"]
+	for id in ["bouclier_rond", "ecu", "casque", "cuirasse"]:
+		objets[id] = Catalogue.obtenir_objet(id)["armure"]
+	_verifier(objets == {"dague": 6, "epee": 10, "hache": 16, "baton": 10, "arc": 10, "arbalete": 14,
+		"bouclier_rond": 4, "ecu": 7, "casque": 3, "cuirasse": 25}, "armes et protections %s" % [objets])
+	_verifier(_joueur.personnage.effet_de_potion(Catalogue.obtenir_objet("potion_vie")) == Vector2i(400, 0)
+		and _joueur.personnage.effet_de_potion(Catalogue.obtenir_objet("potion_mana")) == Vector2i(0, 600), "potions : 400 PV, 600 de mana")
+	var tireur := Catalogue.obtenir_pnj("squelette_arbaletrier")
+	_verifier(tireur["portee_attaque"] == 12.0 and tireur["distance_detection"] == 15.0
+		and Catalogue.reglages_vagues()["part_tireurs"] == 0.0 and Catalogue.reglage("alerte_rayon_m") == 0.0,
+		"tireurs à 12 m, pas dans les vagues, et pas d'entraide")
+	_verifier(Catalogue.obtenir_pnj("pnj_villageoise")["rejoint"].is_empty(), "Maëlle reste à sa place")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var armes := {}
+	for i in 300:
+		var trouve := Butin.tirer(Catalogue.obtenir_pnj("dragon_boss")["boss"]["butin"]["objets"], rng)
+		if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "arme":
+			armes[trouve["id"]] = true
+	_verifier(armes.size() == 2 and armes.has("epee") and armes.has("hache"), "sur le corps de Cethiel : épée ou hache %s" % [armes.keys()])
 
 
 func _barre() -> Array:
