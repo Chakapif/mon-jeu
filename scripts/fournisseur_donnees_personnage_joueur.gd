@@ -6,8 +6,12 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const LancerObjets := preload("res://scripts/lancer_objets.gd")
+const EffetObjet := preload("res://scripts/effet_objet.gd")
 const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const EffetsPotions := preload("res://scripts/effets_potions.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -77,11 +81,57 @@ func obtenir_stats_vitales() -> Dictionary:
 func obtenir_totaux() -> Dictionary:
 	var p: Personnage = _joueur.personnage
 	var regle := RegleDegats.active()
-	return {
+	var totaux := {
 		"facteur_degats": RegleDegats.facteur(p.facteur_de_degats(), p.bonus_de_degats()) if regle else p.facteur_de_degats(),
 		"bonus_degats": 0 if regle else p.bonus_de_degats(),
 		"armure": p.armure_portee(), "reduction": p.reduction_armure(),
 	}
+	if Caracteristiques.actif():
+		totaux["caracteristiques"] = _lignes_de_caracteristiques(p)
+	return totaux
+
+# Les six, puis l'armure. Info-bulle : « Force 9108 : 6900 du niveau, 2208 des objets. »
+func _lignes_de_caracteristiques(p: Personnage) -> Array:
+	var lignes: Array = []
+	var origines := p.caracteristiques.origines_de(p, p.objets_de_combat())
+	for fiche: Dictionary in Caracteristiques.reglage("liste"):
+		var id: String = fiche["id"]
+		var valeur := _en_texte(fiche, p.caracteristique(id))
+		var parts: Array = []
+		for origine: String in origines[id]:
+			if absf(origines[id][origine]) >= 0.0005:
+				parts.append("%s %s" % [_en_texte(fiche, origines[id][origine]),
+					"du niveau" if origine == "niveau" else "des " + origine])
+		var detail := "%s %s%s.\n%s" % [fiche["nom"], valeur, "" if parts.is_empty() else " : " + ", ".join(parts), fiche["effet"]]
+		if fiche.has("maximum"):
+			detail += " Au plus %s." % _en_texte(fiche, fiche["maximum"])
+		lignes.append({"nom": fiche["nom"], "valeur": valeur, "detail": detail})
+	lignes.append({"nom": "Armure", "valeur": "−%d %%" % roundi(p.reduction_armure() * 100.0),
+		"detail": "%d d'armure : %d %% de dégâts reçus en moins." % [p.armure_portee(), roundi(p.reduction_armure() * 100.0)]})
+	return lignes
+
+# "6900", ou "9,6 %" pour ce qui se compte en part.
+static func _en_texte(fiche: Dictionary, valeur: float) -> String:
+	return _pour_cent(valeur) if fiche.has("maximum") else str(roundi(valeur))
+
+static func _pour_cent(part: float) -> String:
+	return ("%.1f %%" % (part * 100.0)).replace(".", ",")
+
+## Ce que l'objet changerait, en texte : « épée +1,0 %, sorts +0,7 %, armure +61 ».
+## "" s'il n'y a rien à comparer.
+func comparaison(cle: String) -> String:
+	return _comparaison_en_texte(_joueur.comparer(cle))
+
+func _comparaison_en_texte(compare: Dictionary) -> String:
+	if compare.is_empty():
+		return ""
+	var morceaux: Array = []
+	for quoi: String in compare["ecarts"]:
+		var ecart: float = compare["ecarts"][quoi]
+		var signe := "+" if ecart > 0.0 else "−"
+		morceaux.append("%s %s%s" % [compare["arme"].to_lower() if quoi == "arme" else quoi, signe,
+			str(roundi(absf(ecart))) if quoi == "armure" else _pour_cent(absf(ecart))])
+	return "Par rapport à ce que tu portes :\n%s" % ("rien ne change" if morceaux.is_empty() else ", ".join(morceaux))
 
 func obtenir_inventaire() -> Array[Dictionary]:
 	return montrer_cases(_joueur.inventaire)
@@ -103,6 +153,11 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
 			"protege": _joueur.inventaire.est_protege(pile["cle"]),
 			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
+		if Caracteristiques.actif():
+			var compare: Dictionary = _joueur.comparer(pile["cle"])
+			if not compare.is_empty():
+				case["avis"] = Caracteristiques.avis(compare["ecarts"])
+				case["detail"] += "\n" + _comparaison_en_texte(compare)
 		objets.append(case)
 	return objets
 
@@ -141,10 +196,21 @@ func _apparence(cle: String) -> Dictionary:
 	}
 	if _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
 		apparence["recharge"] = _attente_des_potions
+	elif EffetsPotions.duree(cle) > 0.0:
+		apparence["recharge"] = _reste_de_l_effet.bind(cle)
+	elif not LancerObjets.fiche(cle).is_empty():
+		apparence["recharge"] = _attente_des_objets
 	return apparence
+
+# Une potion à effet se reboit quand il est fini.
+func _reste_de_l_effet(cle: String) -> Vector2:
+	return Vector2(_joueur.personnage.effets.restant(cle), EffetsPotions.duree(cle))
 
 func _attente_des_potions() -> Vector2:
 	return Vector2(_joueur.attente_potion, float(Catalogue.reglages_butin().get("attente_potion_s", 0.0)))
+
+func _attente_des_objets() -> Vector2:
+	return Vector2(_joueur.attente_objet, float(LancerObjets.reglages()["recharge_s"]))
 
 func obtenir_sorts() -> Array[Dictionary]:
 	var carnet: CarnetSorts = _joueur.personnage.sorts
@@ -155,7 +221,7 @@ func obtenir_sorts() -> Array[Dictionary]:
 			emplacements.append({})
 		else:
 			var arme: String = _joueur.personnage.equipement.obtenir("arme")
-			var lancee: Dictionary = _joueur.capacite(id_sort)
+			var lancee: Dictionary = _joueur.personnage.presser(_joueur.capacite(id_sort))
 			var change: bool = lancee.get("id") != id_sort  # une arme à distance
 			emplacements.append({
 				"id": id_sort,
@@ -181,8 +247,9 @@ func _detail_du_sort(id: String) -> String:
 	var lignes: Array = []
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]):
-			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_de(
-				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats())])
+			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_portes(
+				int(capacite[champ[0]]), _joueur.personnage.bonus_de_degats(),
+				_joueur.personnage.caracteristique_de(capacite))])
 	return "\n".join(lignes)
 
 
@@ -196,13 +263,29 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("PV maximum +%d" % objet["pv_max"])
 	if int(objet.get("mana_max", 0)) > 0:
 		lignes.append("Mana maximum +%d" % objet["mana_max"])
+	var siennes: Dictionary = objet.get("caracteristiques", {})
+	for fiche: Dictionary in Caracteristiques.reglage("liste") if not siennes.is_empty() else []:
+		if siennes.has(fiche["id"]):
+			var points: float = siennes[fiche["id"]]
+			lignes.append("%s +%s" % [fiche["nom"], _en_texte(fiche, points if not fiche.has("maximum") \
+				else Caracteristiques.en_part(points, _joueur.personnage.obtenir_niveau()))])
 	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
 	if rendu.x > 0:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
+	if not LancerObjets.fiche(str(objet.get("id", ""))).is_empty():
+		var degats := EffetObjet.degats(_joueur.personnage, objet["lancer"])
+		if degats > 0:
+			lignes.append("Dégâts %d à chaque ennemi" % degats)
+		lignes.append(objet["description"])
+		lignes.append("Appui bref : vers la cible. Touche gardée : viser à la souris")
 	if Outils.effet(str(objet.get("id", ""))) != "":
 		lignes.append(Outils.effet(objet["id"]))
+	if not objet.get("effet", {}).is_empty():
+		# Entre parenthèses, comme la part du maximum : la boutique, trop étroite, l'enlève.
+		var duree := " (pendant %d s)" % roundi(EffetsPotions.duree(objet["id"]))
+		lignes.append_array(EffetsPotions.lignes(objet["id"]).map(func(ligne: String) -> String: return ligne + duree))
 	return lignes
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.
@@ -215,7 +298,7 @@ func _detail(objet: Dictionary) -> String:
 	var lignes := _effets(objet)
 	if str(objet.get("emplacement", "")) != "":
 		lignes.append("Clic droit : équiper")
-	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
+	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO or not objet.get("effet", {}).is_empty():
 		lignes.append("Clic droit : boire")
 	return "\n".join(lignes)
 

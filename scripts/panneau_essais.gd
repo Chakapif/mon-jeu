@@ -1,87 +1,221 @@
 extends CanvasLayer
 ## =============================================================================
-## panneau_essais.gd — F2 : la liste des essais et « Y aller »
+## panneau_essais.gd — F2 : la liste à cocher, à droite sous la minimap
 ## =============================================================================
-## Posé sur la carte d'essai (scenes/essais/panneau.tscn). Tout vient des fiches
-## (fiches_essais.gd) : une fiche avec un "lieu" donne un bouton. Aucun nom de
-## lieu n'est écrit dans le décor.
+## Posé sur la carte d'essai (scenes/essais/panneau.tscn). Il montre liste_a_tester.gd :
+## ce qu'il y a à tester avec --terminal, les fiches d'essai jouables sans lui. Une
+## ligne se coche seule quand l'essai est fait, ou d'un clic sur sa case. F2 et le
+## bouton sous la minimap la montrent ou la cachent ; vide, elle disparaît. Quand un
+## combat cache la minimap, la liste se cache avec elle.
+## Même allure que le suivi des quêtes, en face (suivi_quetes.gd). Elle passe sous les
+## fenêtres et ne prend la souris que sur ses cases et ses boutons « Y aller ».
 
-const Fiches := preload("res://scripts/fiches_essais.gd")
+const ListeATester := preload("res://scripts/liste_a_tester.gd")
+const Suivi := preload("res://scripts/suivi_quetes.gd")
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
 
-var _fenetre: CenterContainer
-var _liste: VBoxContainer
+const LARGEUR := Suivi.LARGEUR
+const MARGE := 16.0           # du bord droit, comme la minimap
+const ECART := 8.0            # sous la minimap et ses boutons
+const PLACE_DU_BAS := 80.0    # les boutons Journal, Sac, Profil et Carte
+const LARGEUR_AIDE := 480.0
+const TAILLE_AIDE := 13
+const COULEUR_COCHEE := Color(0.7, 0.73, 0.76, 0.85)
+## Les cases de Godot sont sombres : vides, elles ne se voient pas sur ce fond.
+const DESSIN := "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'>" \
+	+ "<rect x='1.5' y='1.5' width='13' height='13' rx='2.5' fill='#000' fill-opacity='.4' stroke='#d5dae0'/>%s</svg>"
+const COCHE := "<path d='M4.4 8.3l2.5 2.6 4.8-5.4' stroke='#7dff8a' stroke-width='2'/>"
+
+static var _cachee := false  # le choix tient quand la carte se recharge (mort, réglage)
+
+var liste: ListeATester
+var _bouton: Button
+var _cadre: PanelContainer
+var _titre: Label
+var _defilement: ScrollContainer
+var _contenu: VBoxContainer
+var _zone: Control  # la minimap et ce qui est écrit dessous
+var _voulue := false
+var _cochees := {}  # déjà montrées cochées
+
+
+## La case d'une ligne ; son info-bulle dit comment faire l'essai.
+class Case extends CheckBox:
+	static var _vide := DPITexture.create_from_string(DESSIN % "")
+	static var _faite := DPITexture.create_from_string(DESSIN % COCHE)
+
+	func _init() -> void:
+		add_theme_icon_override("unchecked", _vide)
+		add_theme_icon_override("checked", _faite)
+		for etat in ["normal", "hover", "pressed", "hover_pressed"]:
+			add_theme_stylebox_override(etat, StyleBoxEmpty.new())
+
+	func _make_custom_tooltip(texte: String) -> Object:
+		var aide := Label.new()
+		aide.text = texte
+		aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		aide.add_theme_font_size_override("font_size", TAILLE_AIDE)
+		aide.add_theme_constant_override("line_spacing", 0)
+		# Godot la place avant de replier le texte : sans sa hauteur, elle sort de l'écran.
+		aide.custom_minimum_size = get_theme_font("font", "Label").get_multiline_string_size(
+			texte, HORIZONTAL_ALIGNMENT_LEFT, LARGEUR_AIDE, TAILLE_AIDE).max(Vector2(LARGEUR_AIDE, 0))
+		return aide
 
 
 func _ready() -> void:
-	layer = 40
-	var bouton := Button.new()
-	bouton.name = "BoutonEssais"
-	bouton.text = "Essais (F2)"
-	bouton.focus_mode = Control.FOCUS_NONE
-	bouton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	bouton.pressed.connect(basculer)
-	var zone := get_tree().get_first_node_in_group("zone_minimap")
-	(zone if zone != null else self).add_child(bouton)
+	layer = 0  # sous le HUD et toutes les fenêtres
+	process_mode = PROCESS_MODE_ALWAYS  # à jour pendant la pause du chat
+	liste = ListeATester.new()
+	add_child(liste)
+	_creer_cadre()
+	_bouton = Button.new()
+	_bouton.name = "BoutonEssais"
+	_bouton.text = "Essais (F2)"
+	_bouton.focus_mode = Control.FOCUS_NONE
+	_bouton.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_bouton.pressed.connect(basculer)
+	_zone = get_tree().get_first_node_in_group("zone_minimap") as Control
+	(_zone if _zone != null else self).add_child(_bouton)
+	if _zone != null:
+		_zone.item_rect_changed.connect(_placer)
+		_zone.visibility_changed.connect(_montrer)
+	get_viewport().size_changed.connect(_placer)
+	_contenu.minimum_size_changed.connect(_placer)
 
-	_fenetre = CenterContainer.new()
-	_fenetre.name = "PanneauEssais"
-	_fenetre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fenetre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fenetre.visible = false
-	add_child(_fenetre)
-	var cadre := PanelContainer.new()
-	_fenetre.add_child(cadre)
-	var defilement := ScrollContainer.new()
-	defilement.custom_minimum_size = Vector2(620, 480)
-	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cadre.add_child(defilement)
-	_liste = VBoxContainer.new()
-	_liste.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_liste.add_theme_constant_override("separation", 6)
-	defilement.add_child(_liste)
-
-	for fiche in Fiches.lire():
-		_ajouter(fiche)
+	# Une liste à tester est là d'office ; le catalogue des fiches, sur demande.
+	_voulue = ListeATester.par_le_fichier and not _cachee
+	for ligne in liste.lignes:
+		_cochees[ligne["id"]] = liste.est_cochee(ligne["id"])
+	_actualiser()
+	# Différé : une case cliquée ne disparaît pas pendant son propre clic.
+	liste.change.connect(_actualiser, CONNECT_DEFERRED)
 
 
-func _ajouter(fiche: Dictionary) -> void:
-	_texte("%s — %s" % [fiche["nom"], fiche["etat"]], 18)
-	_texte(fiche["description"])
-	_texte("%s %s" % [fiche["ou"], fiche["comment"]])
-	var lieu = fiche["lieu"]
+func _creer_cadre() -> void:
+	_cadre = PanelContainer.new()
+	_cadre.name = "Liste"
+	_cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cadre.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_cadre.offset_left = -MARGE - LARGEUR
+	_cadre.offset_right = -MARGE
+	_cadre.add_theme_stylebox_override("panel", Suivi.fond())
+	add_child(_cadre)
+	var colonne := VBoxContainer.new()
+	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	colonne.add_theme_constant_override("separation", 2)
+	_cadre.add_child(colonne)
+	_titre = Suivi.etiquette("", Suivi.TAILLE_TITRE, Suivi.COULEUR_TITRE)
+	colonne.add_child(_titre)
+	_defilement = ScrollContainer.new()
+	_defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	colonne.add_child(_defilement)
+	_contenu = VBoxContainer.new()
+	_contenu.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_contenu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_contenu.add_theme_constant_override("separation", 3)
+	_defilement.add_child(_contenu)
+
+
+func _actualiser() -> void:
+	for ancienne in _contenu.get_children():
+		_contenu.remove_child(ancienne)
+		ancienne.queue_free()
+	var faites := 0
+	for ligne in liste.lignes:
+		var cochee: bool = liste.est_cochee(ligne["id"])
+		var rangee := _rangee(ligne, cochee)
+		_contenu.add_child(rangee)
+		if cochee:
+			faites += 1
+			if not _cochees.get(ligne["id"], false):
+				Suivi.eclat(rangee.get_node("Texte"))
+		_cochees[ligne["id"]] = cochee
+	var tout := faites == liste.lignes.size()
+	_titre.text = "%s  %d/%d" % ["À tester" if ListeATester.par_le_fichier else "Essais jouables",
+		faites, liste.lignes.size()]
+	_titre.add_theme_color_override("font_color", Suivi.COULEUR_ATTEINT if tout else Suivi.COULEUR_TITRE)
+	_bouton.visible = not liste.lignes.is_empty()
+	_montrer()
+
+
+func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
+	var fiche: Dictionary = liste.fiche_de(ligne)
+	var rangee := HBoxContainer.new()
+	rangee.name = ligne["id"]
+	rangee.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rangee.add_theme_constant_override("separation", 4)
+	var case := Case.new()
+	case.name = "Case"
+	case.button_pressed = cochee
+	case.focus_mode = Control.FOCUS_NONE
+	case.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	if not fiche.is_empty():
+		case.tooltip_text = "%s\n\n%s %s" % [fiche["description"], fiche["ou"], fiche["comment"]]
+	case.pressed.connect(liste.cliquer.bind(ligne["id"]))
+	rangee.add_child(case)
+	var texte := Suivi.etiquette(ligne["texte"], Suivi.TAILLE_LIGNE, COULEUR_COCHEE if cochee else Color.WHITE)
+	texte.name = "Texte"
+	texte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rangee.add_child(texte)
+	var lieu = fiche.get("lieu")
 	if lieu is Array and lieu.size() == 3:
-		var point := Vector3(lieu[0], lieu[1], lieu[2])
 		var aller := Button.new()
-		aller.name = "Aller_" + fiche["id"]
+		aller.name = "Aller"
 		aller.text = "Y aller"
 		aller.focus_mode = Control.FOCUS_NONE
-		aller.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		aller.pressed.connect(y_aller.bind(point))
-		_liste.add_child(aller)
-	_liste.add_child(HSeparator.new())
+		aller.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		aller.add_theme_font_size_override("font_size", 12)
+		aller.pressed.connect(y_aller.bind(Vector3(lieu[0], lieu[1], lieu[2])))
+		rangee.add_child(aller)
+	return rangee
 
 
-func _texte(texte: String, taille := 0) -> void:
-	var label := Label.new()
-	label.text = texte
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if taille > 0:
-		label.add_theme_font_size_override("font_size", taille)
-	_liste.add_child(label)
+# Entre la minimap et les boutons du bas. Trop longue, elle défile.
+func _placer() -> void:
+	if not is_inside_tree():
+		return
+	var haut := MARGE
+	if _zone != null:
+		haut = _zone.get_global_rect().end.y + ECART
+	_cadre.offset_top = haut
+	_cadre.offset_bottom = haut  # sa hauteur : celle de son contenu
+	var place := get_viewport().get_visible_rect().size.y - haut - PLACE_DU_BAS \
+		- _cadre.get_theme_stylebox("panel").get_minimum_size().y - _titre.get_combined_minimum_size().y
+	var contenu := _contenu.get_combined_minimum_size().y
+	_defilement.custom_minimum_size.y = clampf(contenu, 0.0, maxf(place, 0.0))
+	# Il ne prend la molette que s'il y a de quoi défiler ; les clics passent toujours.
+	_defilement.mouse_filter = Control.MOUSE_FILTER_PASS if contenu > place else Control.MOUSE_FILTER_IGNORE
 
 
 func est_ouvert() -> bool:
-	return _fenetre.visible
+	return _cadre.visible
+
+
+func _sans_minimap() -> bool:
+	return _zone != null and not _zone.is_visible_in_tree()
 
 
 func basculer() -> void:
-	_fenetre.visible = not _fenetre.visible
-	if _fenetre.visible:
+	if _sans_minimap():
+		return
+	if liste.lignes.is_empty():
+		var chat := get_tree().get_first_node_in_group("terminal")
+		if chat != null:
+			chat.noter("Rien à tester pour l'instant")
+		return
+	_voulue = not _voulue
+	_cachee = not _voulue
+	_montrer()
+
+
+func _montrer() -> void:
+	_cadre.visible = _voulue and not liste.lignes.is_empty() and not _sans_minimap()
+	_placer()
+	# Le catalogue des fiches se ferme avec Échap ; la liste à tester reste en jeu.
+	if _cadre.visible and not ListeATester.par_le_fichier:
 		add_to_group(GROUPE)
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	else:
+	elif is_in_group(GROUPE):
 		remove_from_group(GROUPE)
 
 
@@ -92,13 +226,12 @@ func y_aller(point: Vector3) -> void:
 		return
 	joueur.global_position = point
 	joueur.velocity = Vector3.ZERO
-	if est_ouvert():
-		basculer()
+	get_node("/root/Debug").noter("essai", "y aller : %s" % get_node("/root/Debug").lieu(point))
 
 
 func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
 	var f2 := touche != null and touche.pressed and not touche.echo and touche.physical_keycode == KEY_F2
-	if f2 or (est_ouvert() and evenement.is_action_pressed("pause")):
+	if f2 or (is_in_group(GROUPE) and evenement.is_action_pressed("pause")):
 		basculer()
 		get_viewport().set_input_as_handled()

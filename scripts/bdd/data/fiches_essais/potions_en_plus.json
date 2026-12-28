@@ -1,0 +1,22 @@
+{
+	"id": "potions_en_plus",
+	"nom": "Six potions de plus chez Gaspard",
+	"description": "Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. On peut en avoir plusieurs à la fois, mais la même ne se reboit qu'une fois finie. La mort les arrête.",
+	"ou": "Chez Gaspard, dans la cour du château, près de la porte.",
+	"lieu": [63, 0.5, -10],
+	"comment": "Clic droit sur Gaspard, acheter une potion, puis clic droit dessus dans le sac (B). On peut aussi la glisser dans la barre d'objets et la boire avec Alt + 1 à 6.",
+	"trace": "\\[potion\\] effet commencé : ",
+	"reglages": [
+		{"nom": "Potion de vitesse : durée (s) et vitesse (1,3 : +30 %)", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_vitesse.effet"},
+		{"nom": "Potion de résistance : durée (s) et dégâts reçus (0,7 : -30 %)", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_resistance.effet"},
+		{"nom": "Potion de force : durée (s) et dégâts (1,25 : +25 %)", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_force.effet"},
+		{"nom": "Potion de régénération : durée (s) et part de la vie par seconde", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_regeneration.effet"},
+		{"nom": "Part de la vie que rend la grande potion de vie", "fichier": "scripts/bdd/data/objets.json", "cle": "grande_potion_vie.rend_pv_part"},
+		{"nom": "Ce que vend Gaspard, et combien", "fichier": "scripts/bdd/data/marchand.json", "cle": "stock"}
+	],
+	"etat": "jouable",
+	"issue": 10,
+	"passer_au_jeu": "Mettre \"potions_en_plus\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Ajouter les six lignes à \"stock\" dans scripts/bdd/data/marchand.json.",
+	"noeud": "",
+	"systeme": "potions_en_plus"
+}

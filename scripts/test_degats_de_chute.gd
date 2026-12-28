@@ -13,6 +13,9 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const DALLE := Vector3(0.0, 100.0, 0.0)
+## La règle voulue pour Jeanzantest (issue 347), écrite seulement dans les données :
+## 8 % de la vie par mètre au-delà de 10 m.
+const REGLE_JEANZANTEST := {"chute_degats_par_m": 0.0, "chute_pv_part_par_m": 0.08, "chute_sans_danger_m": 10.0, "chute_sans_danger_comptee": 0.0}
 
 
 ## Le journal de partie, gardé en mémoire.
@@ -83,6 +86,7 @@ func _lancer() -> void:
 	await _dans_l_eau()
 	await _pentes()
 	await _deplace()
+	await _toits_du_chateau()
 
 	print("-- Voler --")
 	await _se_poser_en_planant()
@@ -244,14 +248,18 @@ func _sauts() -> void:
 	_verifier(perdu == 0, "cinq sauts en courant : rien")
 
 
-# La règle voulue pour Jeanzantest (issue 347), écrite seulement dans les données :
-# 8 % de la vie par mètre au-delà de 10 m, la moitié avec la cuirasse.
-func _regle_d_une_autre_carte() -> void:
-	var regle := {"chute_degats_par_m": 0.0, "chute_pv_part_par_m": 0.08, "chute_sans_danger_m": 10.0, "chute_sans_danger_comptee": 0.0}
+# Renvoie les réglages d'avant, à remettre de la même façon.
+func _mettre_les_reglages(regle: Dictionary) -> Dictionary:
 	var avant := {}
 	for cle: String in regle:
 		avant[cle] = Catalogue.reglage(cle)
 		Catalogue._reglages[cle] = regle[cle]
+	return avant
+
+
+# Celle de Jeanzantest, et la moitié avec la cuirasse.
+func _regle_d_une_autre_carte() -> void:
+	var avant := _mettre_les_reglages(REGLE_JEANZANTEST)
 	var pv_max := _perso.obtenir_pv_max()
 	_verifier(await _perte(func() -> void: await _lacher(9.8)) == 0, "autre règle, 9,8 m : rien")
 	var perdu := await _perte(func() -> void: await _lacher(15.0))
@@ -281,8 +289,68 @@ func _regle_d_une_autre_carte() -> void:
 	_verifier(repris[0] and perdu == 0, "rattrapé à 9 m du sol après 20 m de chute : rien")
 	_verifier(DegatsDeChute.degats(22.5, pv_max) == pv_max and DegatsDeChute.degats(22.5, pv_max, 0.5) == roundi(pv_max / 2.0),
 		"22,5 m : toute la vie, la moitié avec la cuirasse")
-	for cle: String in avant:
-		Catalogue._reglages[cle] = avant[cle]
+	_mettre_les_reglages(avant)
+
+
+# Le vrai décor : le héros marche vers le bord, grimpe le parapet qui l'arrête et tombe
+# dans la cour. Hauteurs mesurées le 28 décembre 2026. L'issue 347 donne ces nombres au
+# game designer : si le décor ou un réglage les change, le lui dire aussi.
+func _toits_du_chateau() -> void:
+	var donjon: Node3D = _scene.get_node("Chateau/Donjon")
+	var tour: Node3D = _scene.get_node("Chateau/Tour_Guet")
+	for niveau: int in [1, 60]:
+		_perso.perdre_les_niveaux()
+		_perso.gagner_niveaux(niveau - 1)
+		var pv_max := _perso.obtenir_pv_max()
+		_verifier(_perso.obtenir_niveau() == niveau and pv_max == 1000 + 100 * (niveau - 1), "héros de niveau %d, %d points de vie" % [niveau, pv_max])
+		for cas: Array in [
+				["toit du donjon", donjon, Vector3(0.0, 13.5, 5.0), Vector3.BACK, false, 14.3, 14, 34],
+				["toit du donjon, en sautant du parapet", donjon, Vector3(0.0, 13.5, 5.0), Vector3.BACK, true, 15.8, 16, 47],
+				["sommet de la tour de guet", tour, Vector3(0.0, 18.8, -6.0), Vector3.FORWARD, false, 20.3, 20, 82]]:
+			var chute := await _sauter_d_un_toit(cas[1], cas[2], cas[3], cas[4])
+			_verifier(absf(chute[0] - cas[5]) < 0.2, "%s : %.2f m jusqu'à la cour (attendu : %.1f)" % [cas[0], chute[0], cas[5]])
+			_verifier(absi(chute[1] - cas[6]) <= 1, "carte d'essai : %d points de vie sur %d (attendu : %d)" % [chute[1], pv_max, cas[6]])
+			var avant := _mettre_les_reglages(REGLE_JEANZANTEST)
+			chute = await _sauter_d_un_toit(cas[1], cas[2], cas[3], cas[4])
+			_mettre_les_reglages(avant)
+			var part: float = 100.0 * chute[1] / pv_max
+			_verifier(absf(part - cas[7]) <= 2.0, "règle de Jeanzantest : %.1f %% de la vie (attendu : %d)" % [part, cas[7]])
+	_perso.perdre_les_niveaux()
+
+
+# [param depuis] et [param vers] : dans le repère du bâtiment. [param resaute] : il saute
+# encore, debout sur le parapet. Renvoie [mètres tombés, points de vie perdus].
+func _sauter_d_un_toit(batiment: Node3D, depuis: Vector3, vers: Vector3, resaute: bool) -> Array:
+	_poser(batiment.global_transform * depuis)
+	var cap := batiment.global_basis * vers
+	_corps.cap = atan2(cap.x, cap.z)
+	await _images(30)
+	var toit := _corps.global_position.y
+	var haut := [toit]
+	var encore := [resaute]
+	var perdu := await _perte(func() -> void:
+		var avant := _corps.global_position
+		var immobile := 0
+		Input.action_press("avancer")
+		for i in 600:
+			await physics_frame
+			Input.action_release("sauter")
+			var ici := _corps.global_position
+			haut[0] = maxf(haut[0], ici.y)
+			immobile = immobile + 1 if Vector2(ici.x - avant.x, ici.z - avant.z).length() < 0.02 else 0
+			avant = ici
+			if ici.y < toit - 3.0:
+				Input.action_release("avancer")
+				if _corps.is_on_floor():
+					break
+			elif _corps.is_on_floor() and (immobile > 3 or encore[0] and ici.y > toit + 0.8):
+				Input.action_press("sauter")
+				encore[0] = encore[0] and ici.y <= toit + 0.8
+				immobile = 0
+		Input.action_release("avancer")
+		Input.action_release("sauter")
+		await _images(3))
+	return [haut[0] - _corps.global_position.y, perdu]
 
 
 # Esquive au bord d'un bloc de 10 m : elle emmène au-delà, la chute compte.

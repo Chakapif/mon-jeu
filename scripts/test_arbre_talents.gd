@@ -61,6 +61,7 @@ func _lancer() -> void:
 	_tester_boss()
 	await _tester_sauvegarde()
 	await _tester_annonce()
+	_tester_partie_d_avant()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--plan="):
 			await _dessiner_le_plan(argument.trim_prefix("--plan="))
@@ -157,8 +158,10 @@ func _tester_bouton() -> void:
 func _tester_fenetre() -> void:
 	print("-- La fenêtre, comme les autres --")
 	var menu: Node = _scene.find_child("MenuPause", true, false)
+	var annonces := [0]
+	_hud.panneau_ouvert_change.connect(func() -> void: annonces[0] += 1)
 	await _touche(KEY_N)
-	_verifier(_hud.panneau_ouvert == _hud.panneau_talents, "N l'ouvre")
+	_verifier(_hud.panneau_ouvert == _hud.panneau_talents and annonces[0] == 1, "N l'ouvre, et les autres fenêtres le savent")
 	await _touche(KEY_ESCAPE)
 	_verifier(_hud.panneau_ouvert == null and not paused, "Échap la ferme, sans ouvrir le menu pause (%s)" % menu)
 	await _touche(KEY_N)
@@ -311,10 +314,13 @@ func _tester_rangees() -> void:
 ## Tient la place du module de journal (debug_log.gd) et garde ses lignes.
 class FauxJournal extends Node:
 	var lignes: Array = []
+	var fenetres: Array = []
 
 	func info(categorie: String, message: String) -> void:
 		if categorie == "talents":
 			lignes.append(message)
+		elif categorie == "fenetre":
+			fenetres.append(message)
 
 
 func _tester_journal() -> void:
@@ -327,8 +333,10 @@ func _tester_journal() -> void:
 	_perso.gagner_niveaux(1)
 	if _hud.panneau_talents.visible:
 		await _touche(KEY_N)
+	faux.fenetres.clear()
 	await _touche(KEY_N)
 	_verifier_ligne(faux, "fenêtre ouverte : 0 point mis, 2 à placer")
+	_verifier(faux.fenetres == ["ouverte : talents"], "[fenetre] %s" % " | ".join(faux.fenetres))
 	await _clic(_centre(_case("vigueur")))
 	_verifier_ligne(faux, "point mis : vigueur (Vigueur) 1/4, reste 1")
 	await _clic(_centre(_case("pied_leger")))
@@ -571,11 +579,11 @@ func _tester_boss() -> void:
 	_perso.gagner_niveaux(59)
 	_fournir()
 	_joueur.equiper("torse", "robe_magicien")
-	var cethiel := VieSelonNiveau.vie_pour(_corps, 120.0)
-	var dragon := VieSelonNiveau.vie_dragon(_corps)
+	var cethiel := VieSelonNiveau.vie_pour(_corps, 120.0, "rare")
+	var dragon := VieSelonNiveau.vie_dragon(_corps, "rare")
 	_remplir("tous")
 	_remplir("mage")
-	_verifier(VieSelonNiveau.vie_pour(_corps, 120.0) == cethiel and VieSelonNiveau.vie_dragon(_corps) == dragon,
+	_verifier(VieSelonNiveau.vie_pour(_corps, 120.0, "rare") == cethiel and VieSelonNiveau.vie_dragon(_corps, "rare") == dragon,
 		"arbre vide ou plein : Cethiel %d PV, dragon %d PV" % [cethiel, dragon])
 	_joueur.reinitialiser()
 
@@ -727,6 +735,46 @@ func _verifier_sa_place() -> void:
 		if place.intersects(autre.get_global_rect()):
 			soucis.append("couvre " + autre.name)
 	_verifier(soucis.is_empty() and _annonce().mouse_filter == Control.MOUSE_FILTER_IGNORE, "sa place : %s %s" % [place, soucis])
+
+
+# Une vraie partie d'avant l'arbre, écrite sur le disque, au niveau 23 puis 60 : la
+# barre d'alors, sans "talents" ni tenue.
+func _tester_partie_d_avant() -> void:
+	print("-- Une partie d'avant l'arbre --")
+	var sauvegarde: Node = root.get_node("Sauvegarde")
+	var ancien: Array = [sauvegarde.chemin, sauvegarde.actif]
+	sauvegarde.chemin = CHEMIN
+	for niveau: int in [23, 60]:
+		_joueur.reinitialiser()
+		_perso.gagner_niveaux(niveau - 1)
+		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
+		var contenu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+		var avant: Dictionary = contenu["partie"]["joueur"]
+		avant.erase("talents")
+		avant["cadeaux"] = ["arbalete", "arc", "hache_bucheron", "pioche", "longue_vue"]
+		var sorts := ["coup_puissant", "blocage", "dash", "lancer_poignards", "boule_de_feu", "foudre"]
+		avant["personnage"]["sorts"] = {"connus": sorts, "barre": sorts}
+		var fichier := FileAccess.open(CHEMIN, FileAccess.WRITE)
+		fichier.store_string(JSON.stringify(contenu))
+		fichier.close()
+		_joueur.reinitialiser()
+		sauvegarde.demarrer()
+		_verifier(_perso.obtenir_niveau() == niveau and _talents.points_restants() == niveau and _talents.points_mis() == 0,
+			"niveau %d : %d points à placer" % [_perso.obtenir_niveau(), _talents.points_restants()])
+		_verifier(_barre() == DEPART and _talents.perdus == ["lancer_poignards", "foudre"],
+			"la barre perd les poignards et la foudre, à reprendre ; le reste ne bouge pas %s" % [_barre()])
+		_verifier(_talents.mettre("lancer_poignards") and "lancer_poignards" in _barre(), "un point : les poignards reviennent")
+		_verifier(not _talents.mettre("foudre"), "la foudre demande la robe")
+		_scene.get_children().filter(func(n: Node) -> bool: return n.has_method("_fournir"))[0]._fournir()
+		_verifier(_joueur.inventaire.possede("robe_magicien"), "la robe est donnée à l'ouverture")
+		_joueur.equiper("torse", "robe_magicien")
+		_verifier(_talents.mettre("foudre") and "foudre" in _barre(), "robe mise, un point : la foudre revient %s" % [_barre()])
+	sauvegarde._minuterie.stop()
+	sauvegarde.chemin = ancien[0]
+	sauvegarde.actif = ancien[1]
+	for fichier in [CHEMIN, CHEMIN + ".precedent"]:
+		DirAccess.remove_absolute(fichier)
+	_joueur.reinitialiser()
 
 
 func _tester_mort() -> void:

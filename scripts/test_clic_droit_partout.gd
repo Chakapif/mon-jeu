@@ -221,6 +221,10 @@ func _avec_texte(corps: Array) -> Array:
 func _tester_objet_au_sol() -> void:
 	print("\n-- Objet au sol --")
 	_joueur.inventaire.vider()
+	# Un corps ou un coffre fouillé plus haut a pu laisser un outil par terre (au hasard).
+	for reste: Node in _scene.get_node("Essais/ObjetsAuSol")._objets():
+		reste.free()
+	_auto.au_sol.clear()
 	await _aller(COUR)
 	await _jeter_une_dague()
 	var objet: Node3D = _scene.get_node("Essais/ObjetsAuSol")._objets()[0]

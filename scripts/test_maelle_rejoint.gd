@@ -165,12 +165,13 @@ func _en_combat() -> void:
 
 func _trop_loin() -> void:
 	print("-- Trop loin --")
-	await _poser(CHAMP + Vector3(70.0, 0.0, 60.0))
 	var vue := false
-	var avant := _maelle.global_position
+	var avant := _maelle.global_position  # avant : le héros accroché au sol, elle vient aussitôt
 	var saut := 0.0
+	await _poser(CHAMP + Vector3(70.0, 0.0, 60.0))
 	for i in 60 * 6:
-		await physics_frame
+		if i > 0:
+			await physics_frame
 		var pas := _ecart(avant, _maelle.global_position)
 		if pas > 5.0:
 			saut = pas

@@ -1,0 +1,36 @@
+{
+	"id": "camera_dos_au_mur",
+	"nom": "Caméra : dos à un mur, elle passe au-dessus",
+	"description": "Quand le héros a un mur dans le dos, la caméra n'entre plus dans sa tête : elle monte au-dessus de lui, peu à peu, et regarde un peu plus bas. Dès qu'il y a de la place, elle revient derrière lui. Sous un plafond bas, elle reste dessous. Elle ne tourne jamais toute seule à gauche ou à droite pour ça.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Coller le dos du héros à un mur du château, puis avancer.",
+	"trace": "\\[camera\\] dos au mur : ",
+	"reglages": [
+		{
+			"nom": "Elle monte s'il y a moins de place que ça derrière (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "camera_bras_court_m"
+		},
+		{
+			"nom": "De combien elle monte (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "camera_montee_m"
+		},
+		{
+			"nom": "Elle regarde au moins aussi bas (degrés)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "camera_regard_bas_deg"
+		},
+		{
+			"nom": "Le temps de monter (s)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "camera_montee_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 95,
+	"passer_au_jeu": "Enlever \"camera_dos_au_mur\" de scripts/bdd/data/systemes_reserves.json (ou y ajouter le nom de l'autre carte), puis le mettre à true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "camera_dos_au_mur"
+}

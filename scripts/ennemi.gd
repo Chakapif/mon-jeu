@@ -43,6 +43,8 @@ signal butin_pris
 
 ## Émis quand un coup s'abat ou qu'un tir part, qu'il touche ou non.
 signal coup_donne
+## Lu par debug_historique.gd.
+signal etat_change(ancien: Etat, nouveau: Etat)
 
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
@@ -83,6 +85,8 @@ var renfort_vie := 1.0          # hausse d'une vague : voir renforcer()
 var degats: int                 # PV retirés au joueur par coup (voir _degats_du_coup)
 ## Multiplie les dégâts comptés en part de la vie du joueur (boss, gardiens).
 var force := 1.0
+var part_du_coup := 1.0        # moins de 1 : une vague, où ils frappent à plusieurs
+var gain_en_plus := 0.0        # part d'expérience et de butin en plus (vagues.gd)
 var cadence_attaque: float      # secondes entre deux coups
 var delai_impact: float         # secondes avant que le coup parti touche
 var portee_attaque: float       # mètres, de centre à centre
@@ -109,6 +113,7 @@ var _recul_a_l_envers := false
 var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
+var second_butin := {}  # trouvé après le premier, dans la même fouille
 ## Ce qui peut le tenir à la place de son comportement : contrôles subis
 ## (controles_ennemi.gd), gros coup (coup_annonce.gd). Vide le plus souvent.
 var gestes: Array[Node] = []
@@ -124,12 +129,18 @@ var _traverse := false          # le héros est dans son corps
 ## La vitesse voulue à cette image, avant les chocs ; nulle s'il s'arrête exprès.
 ## Lue par debug_deplacements.gd.
 var vitesse_voulue := Vector3.ZERO
-var etat: Etat = Etat.REPOS
+var etat: Etat = Etat.REPOS:
+	set(nouveau):
+		var ancien := etat
+		etat = nouveau
+		if nouveau != ancien:
+			etat_change.emit(ancien, nouveau)
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var _patiente := false # à sa place, il attend debout (route_ennemi.gd)
 var _renonce := false  # RETOUR parce que le joueur était inaccessible
 var poste: Vector3       # là où il a été posé (position dans le monde)
 var _acharne := 0.0      # secondes sans abandon, après un tir reçu
+var _perdu_de_vue := 0.0 # secondes sans savoir où est le joueur (fumigène)
 
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
@@ -202,12 +213,22 @@ func _ready() -> void:
 func accorder_sa_vie() -> void:
 	if not personnage.est_vivant():
 		return  # sa mort fait monter le héros : ne pas l'annoncer deux fois
+	if not is_inside_tree():
+		return  # la carte se ferme : le héros retrouve son niveau après (essai_mj.gd)
 	var vie := float(donnees["points_de_vie"])
 	if _tient() > 0.0:
-		vie = RegleDegats.vie(_tient(), get_node("/root/Joueur").personnage.facteur_de_degats())
+		var heros: Personnage = get_node("/root/Joueur").personnage
+		var rarete := rarete_de_reference()
+		vie = RegleDegats.vie(_tient(), heros.obtenir_niveau(), rarete) if rarete != "" \
+				else RegleDegats.vie_sans_reference(_tient(), heros.facteur_de_degats())
 	pv_max = roundi(vie * renfort_vie)
 	get_node("/root/Debug").annoncer_soin(personnage, "niveau du joueur")
 	personnage.etirer_pv_max(pv_max)
+
+
+## L'équipement pour lequel il est réglé (regle_degats.json), "" s'il n'y en a pas.
+func rarete_de_reference() -> String:
+	return RegleDegats.rarete_de_reference(id_pnj, donnees["famille"])
 
 
 func _tient() -> float:
@@ -336,13 +357,16 @@ func _physics_process(delta: float) -> void:
 	_trouver_le_joueur()
 
 	# La distance seule décide, jamais ce que voit la caméra.
-	var endormi := etat == Etat.REPOS and is_on_floor() and _joueur != null \
+	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
 		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
 	lecteur.active = not endormi
 	if endormi:
 		return
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
+	if _perdu_de_vue > 0.0:
+		_chercher_dans_la_fumee(delta, du_poste)
+		return
 	if _acharne <= 0.0 and distance_abandon > 0.0 and du_poste > distance_abandon:
 		_abandon = true
 		_changer_etat(Etat.RETOUR)
@@ -402,6 +426,17 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, _joueur.global_position)
 	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
+
+
+# Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
+func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
+	_perdu_de_vue -= delta
+	move_and_slide()
+	if _perdu_de_vue > 0.0 or du_poste <= RAYON_REPRISE:
+		return
+	if donnees["attitude"] != "hostile" or _joueur == null \
+			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
+		_changer_etat(Etat.RETOUR)
 
 
 func _trouver_le_joueur() -> void:
@@ -615,7 +650,10 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 
 
 func _degats_du_coup() -> int:
-	return get_node("/root/Joueur").personnage.degats_subis(degats)
+	var heros: Personnage = get_node("/root/Joueur").personnage
+	var vie := heros.pv_max_sans_equipement()
+	return roundi(vie * part_du_coup
+		* RegleDegats.avant_armure(float(heros.degats_subis(degats)) / vie, rarete_de_reference()))
 
 
 func _voit_joueur() -> bool:
@@ -662,6 +700,7 @@ func renforcer(vie: float, force_voulue: float) -> void:
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
 		return
+	_perdu_de_vue = 0.0
 	personnage.modifier_pv(-montant)
 	# Différé : après la réaction ou la mort, que l'arrêt sur image doit figer.
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
@@ -744,12 +783,23 @@ func _se_fait_entendre(point: Vector3) -> bool:
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
 ## Vrai s'il vient.
 func rejoindre(duree: float) -> bool:
-	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0:
+	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0 \
+			or _perdu_de_vue > 0.0:
 		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
 	return true
+
+
+## Bombe fumigène : pendant [param secondes], il ne sait plus où est le joueur et
+## lâche ce qu'il faisait. Un coup reçu le réveille.
+func perdre_de_vue(secondes: float) -> void:
+	if etat == Etat.MORT:
+		return
+	_perdu_de_vue = maxf(_perdu_de_vue, secondes)
+	_acharne = 0.0
+	_changer_etat(Etat.REPOS)
 
 
 ## Appelé à la mort du joueur : retour au poste.
@@ -822,6 +872,8 @@ func _laisser_butin() -> void:
 	butin = Butin.butin_de(donnees, tirage)
 	if butin.is_empty():
 		return
+	if gain_en_plus > 0.0 and tirage.randf() < gain_en_plus:
+		second_butin = Butin.butin_de(donnees, tirage)
 	var reglages := Catalogue.reglages_butin()
 	duree_cadavre = float(reglages["duree_cadavre_butin"])
 	_marquer_butin(0.9)
@@ -837,13 +889,17 @@ func signaler_butin(a_portee: bool) -> void:
 	SigneButin.montrer_portee(self, a_portee)
 
 
-## Vide le corps : il disparaît ensuite sans tarder.
+## Prend l'objet montré. Vide, le corps disparaît ensuite sans tarder.
 func prendre_butin() -> void:
 	if butin.is_empty():
 		return
-	butin = {}
-	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
 	SigneButin.retirer(self)
+	butin = second_butin
+	second_butin = {}
+	if not butin.is_empty():
+		_marquer_butin(0.9)
+		return
+	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
 	butin_pris.emit()
 
 
