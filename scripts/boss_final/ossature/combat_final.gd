@@ -501,6 +501,8 @@ func _finir() -> void:
 		await _attendre(pas)
 		if tour != _tour:
 			return
+	for joueur in _vivants():
+		joueur.get_node("Ciblage").perdre()  # sa barre de vie part avec lui
 	var emporte := float(_reglages["combat"]["emporte_s"])
 	var envol := sorcier.create_tween().set_parallel()
 	envol.tween_property(sorcier, "global_position:y", sorcier.global_position.y + 60.0, emporte).set_ease(Tween.EASE_IN)

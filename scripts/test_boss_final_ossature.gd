@@ -338,9 +338,15 @@ func _tout_le_combat() -> void:
 	var niveau := _personnage.obtenir_niveau()
 	_verifier(sauvegarde.quitter_tue, "jusqu'au bout du dernier duel, quitter tue")
 	_ecouter_le_journal()
+	var ciblage := _joueur.get_node("Ciblage")
+	ciblage.choisir(_boss.sorcier)
 	_boss.sorcier.subir_degats(roundi(_boss.examen.seuil * 0.6))
 	_verifier(await _attendre(Etape.FIN, 1.0), "seuil passé : il tombe aussitôt")
-	await _secondes(1.3 * 5 + 4.5)
+	var designe: bool = ciblage.cible_actuelle() == _boss.sorcier
+	var appelles := 5.0 * float(ReglagesBossFinal.lire("ossature")["combat"]["depart_fantome_s"])
+	await _secondes(appelles + 0.5)
+	_verifier(designe and ciblage.cible_actuelle() == null and not ciblage._cadre.cadre.visible, "sa barre de vie part avec lui")
+	await _secondes(1.3 * 5 + 4.0 - appelles)
 	var appels := _fin_d_ecoute()
 	_verifier(appels == ["foudre/appel_1", "terre/appel_1", "feu/appel_1", "eau/appel_1", "air/appel_1"],
 		"l'appel de chaque esprit à son miniboss est noté au journal : %s" % [appels])
