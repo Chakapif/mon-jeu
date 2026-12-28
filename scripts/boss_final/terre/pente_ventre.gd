@@ -1,0 +1,262 @@
+extends Node3D
+## =============================================================================
+## pente_ventre.gd — Le ventre du Ver : une pente lisse autour de sa colonne
+## =============================================================================
+## Une place y est comptée comme sur une route : « avance », en mètres depuis le bas
+## au milieu de la pente, et « ecart », en mètres vers la peau (+) ou vers la colonne
+## (-). En haut, la salle du cœur : un sol plein, dont la trappe se referme quand les
+## héros sont entrés. Réglages : terre.json, « ventre ».
+
+const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const PhaseVer := preload("res://scripts/boss_final/terre/phase_ver.gd")
+const Calques := preload("res://scripts/calques.gd")
+## La pente commence plus bas que l'acide : on ne la voit jamais finir dans le vide.
+const DESSOUS := 50.0
+const FOND := -9.0
+const EPAISSEUR := 0.5
+const CORPS := 0.35  # rayon d'un héros
+## Longueur de pente laissée ouverte sous la salle, pour arriver sans se cogner.
+const TRAPPE := 40.0
+
+var rayon_milieu := 0.0
+var demi_largeur := 0.0
+var longueur := 0.0
+## Mètres montés par mètre de pente, au milieu.
+var raideur := 0.0
+var peau: StandardMaterial3D
+
+var _interieur := 0.0
+var _exterieur := 0.0
+var _plafond := 0.0
+var _solides: Array = []
+var _trappe: StaticBody3D
+
+
+func construire(reglages: Dictionary) -> void:
+	_interieur = float(reglages["rayon_colonne"])
+	_exterieur = float(reglages["rayon"])
+	_plafond = float(reglages["salle_hauteur"])
+	rayon_milieu = (_interieur + _exterieur) / 2.0
+	demi_largeur = (_exterieur - _interieur) / 2.0
+	longueur = float(reglages["longueur"])
+	raideur = tan(deg_to_rad(float(reglages["pente_degres"])))
+	_creer_la_pente()
+	_creer_la_salle()
+	_creer_les_parois()
+	rendre_solide(false)
+
+
+func rendre_solide(solide: bool) -> void:
+	for corps: StaticBody3D in _solides:
+		corps.collision_layer = Calques.DECOR if solide else 0
+	fermer_la_trappe(false)
+
+
+# --- Se repérer -----------------------------------------------------------------------
+
+func hauteur_a(avance: float) -> float:
+	return minf(avance, longueur) * raideur
+
+
+## La hauteur du sol de la salle.
+func haut() -> float:
+	return longueur * raideur
+
+
+func un_tour() -> float:
+	return TAU * rayon_milieu
+
+
+## Le sol à cet endroit : +X vers le haut de la pente, +Z vers la peau. Dans le
+## repère du ventre.
+func repere_a(avance: float, ecart := 0.0) -> Transform3D:
+	var tourne := Basis(Vector3.UP, avance / rayon_milieu)
+	return Transform3D(tourne, tourne * Vector3(0.0, 0.0, rayon_milieu + ecart) + Vector3.UP * hauteur_a(avance))
+
+
+func place(avance: float, ecart := 0.0) -> Vector3:
+	return to_global(repere_a(avance, ecart).origin + Vector3.UP * 0.05)
+
+
+## Mètres depuis le bas ; dans la salle, la longueur de la pente.
+func avance_de(point: Vector3) -> float:
+	var ici := to_local(point)
+	if ici.y >= haut() - 0.05:
+		return longueur
+	var avance := atan2(ici.x, ici.z) * rayon_milieu
+	while avance > -DESSOUS:
+		avance -= un_tour()
+	avance += un_tour()
+	while avance + un_tour() < longueur and hauteur_a(avance + un_tour()) <= ici.y + 1.0:
+		avance += un_tour()
+	return avance
+
+
+func ecart_de(point: Vector3) -> float:
+	var ici := to_local(point)
+	return Vector2(ici.x, ici.z).length() - rayon_milieu
+
+
+func dans_la_salle(point: Vector3) -> bool:
+	return to_local(point).y >= haut() - 0.05
+
+
+## Un héros glisse le long de la peau et de la colonne sans les traverser. De vrais murs
+## ronds ne conviennent pas : move_and_slide() s'arrête net dès qu'il en touche deux
+## faces à la fois. Les leurs sont donc un peu derrière ce qu'on voit.
+func retenir(joueur: Node3D) -> void:
+	var ici := to_local(joueur.global_position)
+	var loin := Vector2(ici.x, ici.z).length()
+	var pres := 0.0 if ici.y > haut() - 0.05 else _interieur + CORPS
+	var ecart := loin - clampf(loin, pres, _exterieur - CORPS)
+	if ecart != 0.0:
+		joueur.global_position -= global_basis * Vector3(ici.x, 0.0, ici.z).normalized() * ecart
+
+
+## Mètres de vide au-dessus de la pente, à cet endroit.
+func plafond_a(avance: float) -> float:
+	if avance > longueur - TRAPPE:
+		return haut() + _plafond - hauteur_a(avance)
+	return minf(un_tour() * raideur, haut() - hauteur_a(avance)) - EPAISSEUR
+
+
+# --- Construire -------------------------------------------------------------------------
+
+func _creer_la_pente() -> void:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	outil.set_smooth_group(-1)
+	var pas := 1.0
+	var nombre := int((longueur + DESSOUS) / pas)
+	var os := Color("d8c9a6")
+	for i in nombre:
+		var a := -DESSOUS + i * pas
+		# Ses côtes, sous la chair : des bandes, pour sentir qu'on avance.
+		outil.set_color(os.darkened(0.45) if posmod(i, 5) == 0 else os)
+		_tranche(outil, a, minf(a + pas, longueur))
+	outil.generate_normals()
+	_ajouter(outil.commit(), true)
+
+
+# Un bout de sol entre deux avances : dessus, dessous, et ses bords.
+func _tranche(outil: SurfaceTool, a: float, b: float) -> void:
+	var dedans := _interieur - 0.2 - rayon_milieu
+	var dehors := _exterieur + 0.6 - rayon_milieu
+	var bas := Vector3.DOWN * EPAISSEUR
+	var coins: Array[Vector3] = [repere_a(a, dedans).origin, repere_a(b, dedans).origin,
+		repere_a(b, dehors).origin, repere_a(a, dehors).origin]
+	_carre(outil, coins[0], coins[1], coins[2], coins[3])
+	_carre(outil, coins[3] + bas, coins[2] + bas, coins[1] + bas, coins[0] + bas)
+	_carre(outil, coins[1], coins[1] + bas, coins[2] + bas, coins[2])
+	_carre(outil, coins[0] + bas, coins[0], coins[3], coins[3] + bas)
+
+
+static func _carre(outil: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for sommet in [a, b, c, a, c, d]:
+		outil.add_vertex(sommet)
+
+
+# Le sol de la salle, et la trappe au-dessus du dernier bout de pente.
+func _creer_la_salle() -> void:
+	var trappe := TRAPPE / rayon_milieu
+	var bout := longueur / rayon_milieu
+	_ajouter(_plancher(bout, bout + TAU - trappe), true)
+	_trappe = _ajouter(_plancher(bout - trappe, bout), false)
+
+
+func _plancher(de: float, jusqu_a: float) -> ArrayMesh:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	outil.set_smooth_group(-1)
+	var nombre := ceili((jusqu_a - de) / 0.1)
+	var bas := Vector3.DOWN * EPAISSEUR
+	for i in nombre:
+		outil.set_color(Color("a5523f") if posmod(i, 4) != 0 else Color("8a4334"))
+		var coins: Array[Vector3] = []
+		for coin: Array in [[i, _interieur - 0.2], [i + 1, _interieur - 0.2], [i + 1, _exterieur + 0.6], [i, _exterieur + 0.6]]:
+			var angle := lerpf(de, jusqu_a, float(coin[0]) / nombre)
+			coins.append(Vector3(sin(angle), 0.0, cos(angle)) * float(coin[1]) + Vector3.UP * haut())
+		_carre(outil, coins[0], coins[1], coins[2], coins[3])
+		_carre(outil, coins[3] + bas, coins[2] + bas, coins[1] + bas, coins[0] + bas)
+		if i == 0:
+			_carre(outil, coins[0] + bas, coins[0], coins[3], coins[3] + bas)
+		if i == nombre - 1:
+			_carre(outil, coins[1], coins[1] + bas, coins[2] + bas, coins[2])
+	outil.generate_normals()
+	return outil.commit()
+
+
+func _creer_les_parois() -> void:
+	var sommet := haut() + _plafond
+	var total := sommet - FOND
+	# Sa colonne, au milieu : personne ne tombe par là. Le cœur bat dessus.
+	var fut := CylinderShape3D.new()
+	fut.radius = _interieur - 0.4
+	fut.height = haut() - FOND
+	var collision := CollisionShape3D.new()
+	collision.shape = fut
+	var colonne := StaticBody3D.new()
+	colonne.collision_mask = 0
+	colonne.add_child(collision)
+	colonne.position.y = (haut() + FOND) / 2.0
+	var tronc := CylinderMesh.new()
+	tronc.top_radius = _interieur
+	tronc.bottom_radius = _interieur
+	tronc.height = fut.height
+	tronc.radial_segments = 32
+	colonne.add_child(Formes.maille(tronc, sombre(Color("7a3b34"))))
+	_solides.append(colonne)
+	add_child(colonne)
+	# Pour les flèches et la caméra ; les héros sont tenus par retenir().
+	var pans := 36
+	for i in pans:
+		var angle := i * TAU / pans
+		var mur := PhaseVer.boite(Vector3(TAU * _exterieur / pans + 0.9, total, 1.0))
+		mur.position = Vector3(sin(angle), 0.0, cos(angle)) * (_exterieur + 0.9) + Vector3.UP * (FOND + total / 2.0)
+		mur.rotation.y = angle
+		_solides.append(mur)
+		add_child(mur)
+	var boyau := CylinderMesh.new()
+	boyau.top_radius = _exterieur + 0.2
+	boyau.bottom_radius = _exterieur + 0.2
+	boyau.height = total
+	boyau.radial_segments = 40
+	peau = sombre(Color("6b2a26"))
+	peau.emission_enabled = true
+	peau.emission = Color("3a1512")
+	peau.emission_energy_multiplier = 0.2
+	var paroi := Formes.maille(boyau, peau)
+	paroi.position.y = FOND + total / 2.0
+	paroi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED  # noir dedans
+	add_child(paroi)
+
+
+func _ajouter(forme: ArrayMesh, ferme: bool) -> StaticBody3D:
+	var solide := forme.create_trimesh_shape()
+	solide.backface_collision = true
+	var collision := CollisionShape3D.new()
+	collision.shape = solide
+	var corps := StaticBody3D.new()
+	corps.collision_mask = 0
+	corps.add_child(collision)
+	var matiere := sombre(Color.WHITE)
+	matiere.vertex_color_use_as_albedo = true
+	corps.add_child(Formes.maille(forme, matiere))
+	add_child(corps)
+	if ferme:
+		_solides.append(corps)
+	return corps
+
+
+## Entrés, les héros ont toute la salle : plus rien où retomber.
+func fermer_la_trappe(fermee: bool) -> void:
+	_trappe.collision_layer = Calques.DECOR if fermee else 0
+	_trappe.visible = fermee
+
+
+## Dans le ventre, seule la flamme des héros éclaire.
+static func sombre(teinte: Color) -> StandardMaterial3D:
+	var matiere: StandardMaterial3D = Formes.matiere(teinte).duplicate()
+	matiere.disable_ambient_light = true
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return matiere

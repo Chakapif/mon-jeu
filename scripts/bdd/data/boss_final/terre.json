@@ -10,7 +10,8 @@
 		"modele_tete": "",
 		"modele_anneau": ""
 	},
-	"couleurs": { "esquiver": "#ff1408", "parer": "#ffc814", "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#9be02a", "autel": "#c98a3c" },
+	"couleurs": { "esquiver": "#ff1408", "parer": "#ffc814", "sable": "#b98a4a", "racines": "#4c2f14", "pierre": "#6f6a62", "acide": "#9be02a",
+		"eboulis": "#fff3d6", "autel": "#c98a3c" },
 	"gestes": {
 		"_": "Ce qui s'entend : aller plus vite que « bruit_allure » (sauter compte). « esquive_marge_s » : le dash protège encore ce temps après sa fin.",
 		"bruit_allure": 0.6,
@@ -21,8 +22,8 @@
 		"lancer_vitesse": 18.0,
 		"colonne_montee_s": 1.2,
 		"reglages": {
-			"eau": { "sable": { "etourdi_s": 2.0 }, "onde": { "etourdi_s": 2.0 } },
-			"feu": { "racines": { "etourdi_s": 2.0 }, "onde": { "etourdi_s": 2.0 } }
+			"eau": { "sable": { "etourdi_s": 2.0 } },
+			"feu": { "racines": { "etourdi_s": 2.0 } }
 		}
 	},
 	"sol": {
@@ -123,20 +124,41 @@
 	},
 	"ventre": {
 		"profondeur": 100.0,
-		"rayon": 9.0,
-		"rayon_colonne": 3.0,
+		"_pente": "Une pente lisse autour de sa colonne, large de « rayon » moins « rayon_colonne ». « pente_degres » et « longueur » se comptent au milieu.",
+		"rayon": 19.0,
+		"rayon_colonne": 7.0,
+		"pente_degres": 7.0,
+		"longueur": 300.0,
 		"entree_s": 1.5,
-		"cotes": 52,
-		"cotes_par_tour": 8,
-		"cote_hauteur": 1.2,
-		"palier_cotes": 4,
-		"_acide": "Il monte à « acide_allure », sauf quand quelqu'un paie une punition. « acide_retard » : sous la première côte au départ.",
-		"acide_allure": 1.35,
+		"_acide": "Il monte à « acide_allure » (en hauteur), sauf quand quelqu'un paie une punition. « acide_retard » : sous le bas de la pente au départ.",
+		"acide_allure": 0.5,
 		"acide_retard": 5.0,
 		"acide_marge": 3.0,
-		"_coeur": "Un battement toutes les « battement_s » : une onde rouge (dash), une onde jaune (parer), à tour de rôle.",
-		"battement_s": 2.5,
-		"ondes_apres_echec": 2,
+		"chutes": {
+			"_": "Une chose à éviter toutes les « toutes_les_s », dans cet « ordre » qui recommence : pierre, goutte, les_deux. « part » : part de la vie enlevée.",
+			"toutes_les_s": 2.5,
+			"ordre": ["pierre", "goutte", "les_deux", "pierre", "les_deux", "goutte"],
+			"pierre": {
+				"_": "Elle part « distance » mètres devant le premier héros et dévale à « allure », « ecart » mètres à gauche ou à droite du milieu. « corps_m » : ce que prend le corps du héros en plus.",
+				"rayon": 2.4,
+				"allure": 8.0,
+				"distance": 45.0,
+				"ecart": 2.7,
+				"corps_m": 0.5,
+				"oubli_m": 25.0,
+				"part": 0.15
+			},
+			"goutte": {
+				"_": "« devance_s » : posée là où sera, dans ce temps, un héros qui court ; sous lui s'il est arrêté.",
+				"annonce_s": 2.5,
+				"chute_s": 0.6,
+				"devance_s": 2.5,
+				"rayon": 3.0,
+				"part": 0.15
+			}
+		},
+		"salle_hauteur": 12.0,
+		"repos_s": 3.0,
 		"lumiere_portee": 14.0
 	},
 	"fin": { "recrache_vitesse": 16.0, "autel_apres_s": 2.0 },

@@ -209,7 +209,7 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
    - **des petits vers** barrent la route. Un coup ou deux les tuent. Ceux qu'on laisse vivants nous poursuivent jusqu'à la tête et mordent (5 % de vie, six au plus) ;
    - **il se tord** : son dos penche à gauche, puis à droite. On court du côté le plus haut, sinon on glisse et on tombe ;
    - **une vague d'épines** remonte derrière nous (15 % de vie). En courant, on garde un peu d'avance ; un dash la rend après une erreur.
-3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte. On grimpe de côte en côte jusqu'à son cœur, qui bat une onde rouge, puis une jaune, à tour de rôle.
+3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur. Des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond dans un rond rouge (15 % de vie, sans étourdir). Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
 
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
 - **Punition majeure, la terre** : tomber dans un trou ou de son dos, ou être pris par l'acide. L'Esprit de la terre fait monter une colonne sous nos pieds et rebouche le trou.

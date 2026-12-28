@@ -13,8 +13,9 @@ extends PlateformeElement
 ## examen, sons. Réglages : bdd/data/boss_final/terre.json.
 ##
 ## Erreurs annoncées aux esprits (voix) : terre.trou, terre.dos, terre.acide ;
-## air.jaillissement, air.queue, air.epines ; eau.sable, eau.onde ; feu.racines,
-## feu.onde. Sans punition : terre.colonne (longtemps sans l'assommer), terre.examen.
+## air.jaillissement, air.queue, air.epines ; eau.sable ; feu.racines. Sans punition :
+## terre.colonne (longtemps sans l'assommer), terre.examen. Les autres coups ne font que
+## du mal : blesser().
 
 ## Une phase commence : 0 le sol, 1 le dos, 2 le ventre.
 signal phase_commencee(rang: int)

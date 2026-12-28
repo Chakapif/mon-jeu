@@ -3,7 +3,7 @@ extends RefCounted
 ## pilote_ver.gd — Un joueur appliqué, pour les tests et les films du Ver géant
 ## =============================================================================
 ## Il joue avec les vraies touches et les vraies capacités, et ne sait que ce qu'un
-## joueur voit : le grondement, les ronds, le côté haut, les couleurs du ventre.
+## joueur voit : le grondement, les ronds, les pierres, les zones rouges.
 ##   var pilote := Pilote.new(heros, plateforme)
 ##   pilote.jouer(delta)       à chaque image physique, jusqu'à l'autel compris
 ##   Pilote.tout_relacher()    à la fin
@@ -16,10 +16,15 @@ const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter", "d
 ## Un appui de saut ne compte qu'à l'image suivante : la touche reste enfoncée.
 const APPUI_S := 0.04
 const COTE_HAUT_M := 1.2     # jusqu'où il monte quand le Ver se tord
+const PAS_S := 0.1          # il regarde devant lui par dixièmes de seconde
+const DETOUR_M := 2.2       # au-delà, il aime mieux attendre
 const TOURNE_RAD_S := 2.2   # la vue, pas plus vite qu'une main
 const SORTS := ["foudre", "boule_de_feu", "lancer_poignards"]
 const ARME_SEULE := 30.0    # dégâts par seconde du coup automatique, à peu près
 const PREVOIT := 5          # attaques d'avance, pour choisir la première
+
+## Comment il monte dans le ventre.
+enum Montee {DEVANT, BIENTOT_ARRET, ARRET, RECUL, DETOUR}
 
 ## Ne frappe jamais avec l'arme : seulement ses sorts, de loin.
 var sorts_seuls := false
@@ -69,10 +74,12 @@ func decider() -> void:
 		_toucher_l_autel()
 	elif _p.rang == 0:
 		jouer_le_sol()
-	elif _p.examen.ouvert():
+	elif _p.rang == 1 and _p.examen.ouvert():
 		approcher_et_attaquer(_p.ver)
 	elif _p.rang == 1:
 		jouer_le_dos()
+	elif _p.phase.pente.dans_la_salle(_heros.global_position):
+		approcher_et_attaquer(_p.ver)
 	else:
 		monter()
 
@@ -364,30 +371,69 @@ func _tenir_le_cote_haut() -> void:
 
 # --- Dans son ventre ---------------------------------------------------------------------------------
 
-## De côte en côte jusqu'au palier.
-func grimper() -> void:
-	var ventre: Node3D = _p.phase
-	var cote: int = ventre.cote_de(_heros)
-	if cote < 0 or _p.occupe(_heros) or cote >= ventre.sommet():
+## Se décaler devant les pierres, contourner l'acide ou l'attendre : courir s'il existe
+## un chemin sûr, sinon s'arrêter bientôt, tout de suite, ou reculer. En dernier, un
+## grand détour.
+func monter() -> void:
+	var pente: Node3D = _p.phase.pente
+	if _p.occupe(_heros):
 		s_arreter()
 		return
-	var ici: Vector3 = ventre.to_local(_heros.global_position)
-	var angle := atan2(ici.x, ici.z) + 0.45  # un peu plus loin sur l'escalier
-	courir_vers(ventre.to_global(Vector3(sin(angle), 0.0, cos(angle)) * 6.0))
-	sauter()
-
-
-## Rouge : le dash. Jaune : le bouclier.
-func monter(avancer := true) -> void:
-	var ventre: Node3D = _p.phase
-	if avancer:
-		grimper()
-	else:
+	var ici: float = pente.avance_de(_heros.global_position)
+	var ecart: float = pente.ecart_de(_heros.global_position)
+	# Le milieu d'abord : de là, les deux côtés sont proches.
+	var couloirs := range(-6, 7).map(func(i: int) -> float: return i * 0.9)
+	couloirs.sort_custom(func(a: float, b: float) -> bool:
+		return absf(a - ecart) + 0.3 * absf(a) < absf(b - ecart) + 0.3 * absf(b))
+	var meilleur := [-1.0, Montee.DEVANT, 0.0]
+	for allure: Montee in Montee.values():
+		for couloir: float in couloirs:
+			if allure == Montee.DEVANT and absf(couloir - ecart) > DETOUR_M:
+				continue
+			var sur: float = _temps_sur(ici, ecart, allure, couloir)
+			if sur > meilleur[0]:
+				meilleur = [sur, allure, couloir]
+			if sur == INF:
+				break
+		if meilleur[0] == INF:
+			break
+	var devant: float = {Montee.ARRET: 0.0, Montee.RECUL: -4.0}.get(meilleur[1], 4.0)
+	var lateral := clampf(meilleur[2] - ecart, -4.0, 4.0)
+	if devant == 0.0 and absf(lateral) < 0.3:
 		s_arreter()
-	if ventre.onde == "rouge" and ventre._depuis_battement > 2.35:
-		_combat.lancer("dash")
-	elif ventre.onde == "jaune" and ventre._depuis_battement > 1.5:
-		_combat.lancer("blocage")
+	else:
+		courir_vers(pente.place(ici + devant, ecart + lateral))
+
+
+# Secondes avant d'être touché en montant ainsi ; INF : pas d'ici la fin de ce qu'il
+# voit venir.
+func _temps_sur(avance: float, ecart: float, allure: Montee, couloir: float) -> float:
+	var ventre: Node3D = _p.phase
+	var pierre: Dictionary = ventre.reglages["chutes"]["pierre"]
+	var rayon_goutte := float(ventre.reglages["chutes"]["goutte"]["rayon"]) + 0.4
+	var t := 0.0
+	while t < 2.6:
+		t += PAS_S
+		var sens: float = {Montee.BIENTOT_ARRET: 1.0 if t < 0.45 else 0.0, Montee.ARRET: 0.0, Montee.RECUL: -1.0}.get(allure, 1.0)
+		var travers := clampf(couloir - ecart, -4.0, 4.0)
+		if sens != 0.0 or absf(travers) >= 0.3:
+			var pas: Vector2 = Vector2(sens * 4.0, travers).normalized() * _heros.vitesse * PAS_S
+			avance += pas.x * ventre.pente.rayon_milieu / (ventre.pente.rayon_milieu + ecart)
+			ecart += pas.y
+		for p: Dictionary in ventre.chutes.pierres:
+			if _a_plat_dans_la_pente(avance, ecart, p["avance"] - float(pierre["allure"]) * t, ventre.chutes.ecart_de_la_pierre(p)) \
+					< ventre.chutes.portee_pierre() + 0.25:
+				return t
+		for g: Dictionary in ventre.chutes.gouttes:
+			if absf(g["reste"] - t) <= PAS_S and _a_plat_dans_la_pente(avance, ecart, g["avance"], g["ecart"]) < rayon_goutte:
+				return t
+	return INF
+
+
+func _a_plat_dans_la_pente(avance: float, ecart: float, autre_avance: float, autre_ecart: float) -> float:
+	var milieu: float = _p.phase.pente.rayon_milieu
+	return (Vector2.from_angle(avance / milieu) * (milieu + ecart)).distance_to(
+		Vector2.from_angle(autre_avance / milieu) * (milieu + autre_ecart))
 
 
 # --- L'autel --------------------------------------------------------------------------------------------------
