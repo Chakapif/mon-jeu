@@ -87,6 +87,7 @@ const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
@@ -166,6 +167,10 @@ func _ready() -> void:
 		var automatique := CoupAutomatique.new()
 		automatique.name = "CoupAutomatique"
 		add_child(automatique)
+	if CoupEvite.voulu():
+		var evite := CoupEvite.new()
+		evite.name = CoupEvite.NOM
+		add_child(evite)
 	if Styles.actif():
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
