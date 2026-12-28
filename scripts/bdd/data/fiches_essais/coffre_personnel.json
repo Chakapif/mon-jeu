@@ -5,6 +5,7 @@
 	"ou": "Dans le donjon du château, au fond de la salle, face à la porte.",
 	"lieu": [105.5, 1.1, 0],
 	"comment": "S'approcher, puis clic droit sur le coffre. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap ou s'éloigner le ferme.",
+	"trace": "\\[butin\\] .*coffre personnel",
 	"reglages": [
 		{
 			"nom": "Nombre de cases",

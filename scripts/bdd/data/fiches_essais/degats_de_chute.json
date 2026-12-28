@@ -1,0 +1,36 @@
+{
+	"id": "degats_de_chute",
+	"nom": "Dégâts de chute",
+	"description": "Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chute jusqu'au sol, sans armure. Un saut normal ne blesse pas. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Sauter du toit du donjon ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».",
+	"trace": "\\[chute\\] chute de",
+	"reglages": [
+		{
+			"nom": "Points de vie par mètre",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "chute_degats_par_m"
+		},
+		{
+			"nom": "Part de la vie maximale par mètre (0,08 : 8 %)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "chute_pv_part_par_m"
+		},
+		{
+			"nom": "Hauteur sans danger (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "chute_sans_danger_m"
+		},
+		{
+			"nom": "Compter toute la chute (1) ou ce qui dépasse la hauteur sans danger (0)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "chute_sans_danger_comptee"
+		}
+	],
+	"etat": "jouable",
+	"issue": 347,
+	"passer_au_jeu": "Mettre \"degats_de_chute\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "degats_de_chute"
+}
