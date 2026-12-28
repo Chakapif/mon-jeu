@@ -22,11 +22,26 @@ func _sur_chute(joueur: Node3D) -> void:
 - Un esprit porte le nom de son élément : `air`, `eau`, `feu`, `terre`, `foudre` (pas « vent »).
 - `Punitions` tue le joueur qui n'a plus de quoi payer (15 % de vie, ou 25 %) : l'esprit ne sauve pas. Après `appliquer()`, vérifier qu'il est vivant avant de le reposer.
 - `Punitions` ne déplace personne. `appliquer()` renvoie faux si le joueur est mort, déjà puni ou protégé : rien n'est perdu, mais un joueur tombé doit quand même être reposé.
-- `Punitions` fait parler l'esprit toute seule. Les fichiers se rangent ainsi : `assets/voix/boss_final/air/chute_1.ogg`, `_2`, `_3`.
+- `Punitions` fait parler l'esprit toute seule. Voir « Les voix », plus bas.
 - **Journal de combat** : une punition y laisse son nom toute seule (`air/chute`). Pour dire qui frappe : `appliquer(joueur, "air", "chute", griffon)`. Un coup qui n'est pas une punition s'annonce juste avant de blesser : `Punitions.annoncer(self, "brulure")`. Ne pas appeler `Debug.annoncer_attaque` soi-même.
 - **Journal de partie** : `Punitions.noter("examen raté")` écrit une ligne `[boss final]`. Jamais à chaque image.
 - **Équipement de référence** : rare contre un miniboss, épique contre le Sorcier, au niveau du héros. `ExamenDegats.vie_pour(self, 60.0)` donne la vie d'un miniboss qui doit tenir 60 s face à un joueur moyen ; `examen.ouvrir(cible, 8.0)` et `ExamenDegats.seuil_pour(self, 8.0)`, le seuil des 80 %. Rien à préciser pour un miniboss ; pour le Sorcier, ajouter `ReglagesBossFinal.SORCIER`. N'écrire de rareté nulle part ailleurs. Ne pas appeler `VieSelonNiveau.vie_pour()` : elle suit l'arme portée.
 - `ExamenDegats` : la cible a `personnage` (comme `ennemi.gd`) ou le signal `blesse(degats)`. `fini` arrive à la fin du temps ; `seuil_atteint` dès que le seuil est passé, et `fermer()` conclut tout de suite.
 - `Fantome` : écrire `_annoncer()`, `_frapper()` et `_effacer()`. Le cri, l'attente de 2,5 s et le signal `finie` sont déjà faits.
+
+## Les voix : un emplacement vide, des noms fixes
+L'utilisateur fournira les sons. Jusque-là, silence : chaque phrase laisse seulement son nom au journal de partie, `[boss final] voix prévue : air/chute_1`. Ni voix de synthèse, ni texte à l'écran à la place.
+
+Un fichier par phrase : `assets/voix/boss_final/<esprit>/<nom>_<n>.ogg` (ou `.wav`, `.mp3`). Il suffit de le déposer là. `<n>` va de 1 à 3, du premier indice au plus clair ; s'il manque un indice, le précédent est rejoué.
+
+- **Après une erreur** : `<nom>` est l'erreur passée à `appliquer()`, ou à `punitions.voix.dire("air", "hors_du_roc", fois)` quand elle ne coûte pas de vie. Les noms sont ceux de `docs/conception/2026-12-27-phrases-esprits.md`.
+- **Sans erreur** : une seule phrase, `_1`.
+
+| Nom | Esprits | Moment | Qui l'appelle |
+|---|---|---|---|
+| `vaincu` | les cinq | son miniboss est vaincu | la plateforme : `punitions.voix.dire(element, "vaincu", 1)` |
+| `circuit` | air, eau, feu, terre | son morceau du circuit commence | la plateforme de la foudre |
+| `detruit` | les cinq | son élément est détruit, la phrase est coupée net | l'ossature |
+| `appel` | les cinq | à la fin, il appelle son miniboss | l'ossature |
 
 Essai sans tout le combat : `Punitions.pour(self)` en crée si aucun combat n'est en cours.

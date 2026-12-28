@@ -165,13 +165,16 @@ func _preparer() -> void:
 	bonus.suivre(joueurs)
 	fantomes = Fantomes.new()
 	fantomes.joueurs = joueurs
+	fantomes.mannequins = mannequins
 	dalle.add_child(fantomes)
 	examen = ExamenDegats.new()
 	examen.fini.connect(_sur_examen)
 	examen.seuil_atteint.connect(examen.fermer)
 	dalle.add_child(examen)
-	sorcier = (load(SCENE_SORCIER) as PackedScene).instantiate() if ResourceLoader.exists(SCENE_SORCIER) \
-		else SorcierSimple.new()
+	if not mannequins and ResourceLoader.exists(SCENE_SORCIER):
+		sorcier = (load(SCENE_SORCIER) as PackedScene).instantiate()
+	else:
+		sorcier = SorcierSimple.new()
 	dalle.add_child(sorcier)
 	sorcier.preparer(joueurs, maxi(roundi(ExamenDegats.vie_pour(self, float(_reglages["sorcier"]["morceau_s"]),
 		ReglagesBossFinal.SORCIER) / _part_par_phase()), 10), punitions)
@@ -361,6 +364,7 @@ func _chrono_fini() -> void:
 			Punitions.annoncer(sorcier, "chrono fini")
 			OutilsJoueur.combat(joueur).tuer(true)
 		return
+	punitions.voix.dire(perdu, "detruit", 1)  # sa dernière phrase, coupée net
 	dalle.retirer(perdu)
 	bonus.retirer(perdu)
 	fantomes.retirer(perdu)
@@ -403,7 +407,8 @@ func _sur_examen(reussi: bool) -> void:
 	examen.infliges = deja
 
 
-# Ses fantômes le quittent un par un, il rapetisse, puis ils l'emportent.
+# Chaque esprit appelle son miniboss : les fantômes quittent le Sorcier un par un, il
+# rapetisse, puis ils l'emportent.
 func _finir() -> void:
 	_passer_a(Etape.FIN)
 	var tour := _tour
@@ -414,6 +419,7 @@ func _finir() -> void:
 	punitions.tout_lever()
 	var pas := float(_reglages["combat"]["depart_fantome_s"])
 	for i in range(regles.poses.size() - 1, -1, -1):
+		punitions.voix.dire(regles.poses[i], "appel", 1)
 		var fantome := fantomes.de(regles.poses[i])
 		fantome.visible = true
 		var vol := fantome.create_tween()
@@ -504,7 +510,7 @@ func _surveiller_les_chutes() -> void:
 		elif dalle.tombe(joueur.global_position):
 			if "air" in regles.poses:
 				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
-				punitions.appliquer(joueur, "air", "chute", "neant")
+				punitions.appliquer(joueur, "air", "bord", "neant")
 			else:
 				Punitions.annoncer("neant", "chute mortelle")
 				OutilsJoueur.combat(joueur).tuer(true)
