@@ -460,12 +460,12 @@ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 	var capacite := obtenir_capacite(id)
 	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
 			or not systeme_actif("armes_a_distance"):
-		return capacite
+		return au_rythme_de_l_arme(capacite, cle_arme)
 	for autre in lister_capacites():
 		if autre.get("remplace", "") == id:
 			var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
 			return autre if geste == "" else autre.merged({"animation": geste}, true)
-	return au_rythme_de_l_arme(capacite, cle_arme)
+	return capacite
 
 
 ## Un coup au contact, au rythme de l'arme en main (objets.json, système
