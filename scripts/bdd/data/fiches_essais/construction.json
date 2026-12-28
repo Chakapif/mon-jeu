@@ -5,6 +5,7 @@
 	"ou": "Partout sur la terre ferme, sauf au départ, au château, sur la future voie du train et près des ennemis.",
 	"lieu": null,
 	"comment": "H ouvre le mode construction. 1 : sol, 2 : mur, 3 : porte, 4 : toit. Montrer un endroit avec la souris, clic gauche bref pour poser, clic droit bref pour reprendre (tout est rendu), R pour retourner un mur ou une porte, H ou Échap pour finir. Commencer par un sol. Pour essayer tout de suite, F1 donne des bûches et des pierres, et peut reprendre toute la maison. La porte s'ouvre et se ferme d'un clic droit, une fois le mode fini.",
+	"trace": "\\[butin\\] construit \\(",
 	"reglages": [
 		{"nom": "Jusqu'où l'on pose (m)", "fichier": "construction.json", "cle": "portee"},
 		{"nom": "Nombre de pièces au maximum", "fichier": "construction.json", "cle": "pieces_max"},
