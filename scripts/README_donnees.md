@@ -510,6 +510,34 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 Sur la carte d'essai, un point d'armure vaut 0,2 % et non 2 % : l'armure des trois
 pièces d'avant (36 % en commun) est répartie entre dix.
 
+## Le corps du héros (`heros_visible.gd`, `heros.json`)
+
+`heros` dans `reglages.json` choisit le corps que l'on voit : `chevalier` sur la
+carte de jeu, `rodeur` sur la carte d'essai (et `F1` pour en changer). Une entrée
+de `heros.json` = un corps ; un de plus ne demande aucune ligne de code si ses os
+portent les noms de KayKit (`hips`, `spine`, `hand.r`...).
+
+Le chevalier (`Knight`) reste le pilote : il joue tous les clips et porte les
+points d'accroche, sans être dessiné. `RetargetModifier3D` (Godot) recopie ses
+poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
+`handslot.r`, `chest` et `head` dessus. Donc :
+
+- une nouvelle animation, ou un `SkeletonModifier3D` de plus sur le chevalier, est
+  suivie sans rien faire ;
+- une arme s'accroche comme avant, avec un `BoneAttachment3D` sur le chevalier ;
+- pour lire où est une main ou la tête : `HerosVisible.pose(squelette, os)`.
+
+| Clé de `heros.json` | Effet |
+|---|---|
+| `modele` | le fichier du corps ; vide : le chevalier |
+| `echelle` | taille du corps (1,19 : 2,15 m de haut) |
+| `echelle_objets` | taille de ce qu'il porte, par rapport au chevalier |
+| `echelle_tete` | rapproche les étoiles de l'étourdissement de la tête |
+| `portee_outils` | il se place plus près du tronc que le chevalier (part de `distance_au_tronc`) |
+| `paume` | place du manche : vers les doigts, puis vers le creux de la main |
+| `doigts_degres` | pli des doigts, main pleine ou vide |
+| `appuis` | par os, distance jusqu'au bord du corps : il ne flotte ni ne s'enfonce |
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,

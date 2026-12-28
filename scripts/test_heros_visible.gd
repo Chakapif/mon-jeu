@@ -1,0 +1,371 @@
+extends SceneTree
+## =============================================================================
+## test_heros_visible.gd — Le rôdeur à la place du chevalier (carte d'essai)
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_heros_visible.gd
+## Le rôdeur suit tous les clips du chevalier, tient toutes les armes, et la
+## carte de jeu garde son chevalier au nœud près.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const KNIGHT := "res://assets/kaykit/adventurers/Characters/gltf/Knight.glb"
+## Des segments du corps, comparés entre le chevalier et le rôdeur.
+const SEGMENTS := [["upperarm.l", "lowerarm.l"], ["upperarm.r", "lowerarm.r"],
+	["lowerarm.l", "hand.l"], ["lowerarm.r", "hand.r"],
+	["upperleg.l", "lowerleg.l"], ["upperleg.r", "lowerleg.r"],
+	["lowerleg.l", "foot.l"], ["lowerleg.r", "foot.r"], ["hips", "head"]]
+
+var _nb := 0
+var _echecs := 0
+var _scene: Node
+var _joueur: CharacterBody3D
+var _donnees: Node
+var _pilote: Skeleton3D
+var _corps: Skeleton3D
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	root.get_node("Sauvegarde").actif = false
+	_donnees = root.get_node("Joueur")
+	await _ouvrir("essai")
+	_tester_le_corps()
+	_tester_ce_qui_ne_change_pas()
+	await _tester_les_clips()
+	await _tester_les_armes()
+	await _tester_casque_et_cape()
+	await _tester_la_hache_du_bucheron()
+	await _tester_un_ajout_au_pilote()
+	await _tester_le_vol()
+	await _tester_la_mort()
+	await _tester_f1()
+	await _tester_corps_introuvable()
+	await _ouvrir("jeu")
+	_tester_la_carte_de_jeu()
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb += 1
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+	await process_frame
+	await process_frame
+
+
+func _ouvrir(carte: String) -> void:
+	var chemin: String = Cartes.CARTES[carte]["scene"]
+	change_scene_to_file(chemin)
+	for i in 600:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == chemin:
+			break
+	await _retrouver()
+
+
+func _retrouver() -> void:
+	await _images(10)
+	_scene = current_scene
+	_joueur = _scene.get_node("Player")
+	_joueur.get_node("StatsVitales").invincible = true
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	_pilote = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
+	_corps = _pilote.get_node_or_null("CopieDesPoses/Corps")
+
+
+static func _ne_se_voit_pas(m: MeshInstance3D) -> bool:
+	return m.layers == 0 and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _dessins(noeud: Node) -> Array:
+	return noeud.find_children("*", "MeshInstance3D", true, false)
+
+
+func _tester_le_corps() -> void:
+	print("\n-- Le corps --")
+	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
+	_verifier(Catalogue.reglage_texte("heros") == "rodeur" and _corps != null, "la carte d'essai montre le rôdeur")
+	var vus := _dessins(_corps)
+	_verifier(vus.size() == 4 and vus.all(func(m) -> bool: return m.is_visible_in_tree() and m.layers == 1),
+		"ses 4 morceaux se voient")
+	var caches := _dessins(_joueur.get_node("Knight")).filter(func(m) -> bool: return m.name.begins_with("Knight_"))
+	_verifier(caches.size() == 9 and caches.all(_ne_se_voit_pas),
+		"les 9 du chevalier ne se dessinent plus, ni leur ombre")
+	_verifier(_joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0] == _pilote,
+		"le premier squelette trouvé reste celui du chevalier")
+
+
+static func _mesures(j: Node) -> Array:
+	var c: CollisionShape3D = j.get_node("Collision")
+	return [c.shape.radius, c.shape.height, c.position, j.get_node("CameraPivot").position,
+		j.get_node("CameraPivot/PitchPivot/SpringArm3D").shape.radius, j.force_saut, j.gravite]
+
+
+# Le corps change, pas le jeu.
+func _tester_ce_qui_ne_change_pas() -> void:
+	# Relue du disque : les formes d'une scène déjà chargée sont partagées.
+	var neuf: Node = ResourceLoader.load("res://scenes/player.tscn", "",
+		ResourceLoader.CACHE_MODE_IGNORE).instantiate()
+	var formes := [_mesures(_joueur), _mesures(neuf)]
+	_verifier(formes[0] == formes[1], "boîte de collision, caméra, saut : inchangés %s" % [formes[0]])
+	_verifier(_joueur.vitesse == Catalogue.reglage("vitesse_joueur"), "vitesse inchangée (%.0f m/s)" % _joueur.vitesse)
+	neuf.free()
+
+
+# Le lecteur seul conduit la pose.
+func _figer(fige: bool) -> void:
+	var arbre: AnimationTree = _joueur.get_node("ArbreAnimation")
+	arbre.set_process(not fige)
+	if fige:
+		arbre.active = false
+	_joueur.set_physics_process(not fige)
+	if not fige:
+		_joueur.get_node("AnimationPlayer").stop()
+		_joueur.reprendre_animation()
+
+
+func _poser(clip: String, t: float) -> void:
+	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
+	lecteur.play(clip, 0.0)
+	lecteur.seek(t, true)
+	lecteur.pause()
+	await process_frame
+	await process_frame
+
+
+func _sens(squelette: Skeleton3D, segment: Array) -> Vector3:
+	return (squelette.get_bone_global_pose(squelette.find_bone(segment[1])).origin
+		- squelette.get_bone_global_pose(squelette.find_bone(segment[0])).origin).normalized()
+
+
+# Tous les clips du lecteur, sans liste : ceux d'un autre chantier y passeront.
+func _tester_les_clips() -> void:
+	print("\n-- Les mouvements --")
+	_figer(true)
+	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
+	var pire := 0.0
+	var pire_clip := ""
+	var glisse := 0.0
+	var glisse_clip := ""
+	var vus := {}
+	for clip in lecteur.get_animation_list():
+		if vus.has(clip.get_file()):
+			continue
+		vus[clip.get_file()] = true
+		for part in [0.0, 0.3, 0.6, 0.95]:
+			await _poser(clip, lecteur.get_animation(clip).length * part)
+			for segment in SEGMENTS:
+				var ecart := rad_to_deg(_sens(_pilote, segment).angle_to(_sens(_corps, segment)))
+				if ecart > pire:
+					pire = ecart
+					pire_clip = clip
+			var pieds := absf(_plus_bas(_pilote) - _plus_bas(_corps) * _corps.scale.y)
+			if pieds > glisse:
+				glisse = pieds
+				glisse_clip = clip
+	_verifier(vus.size() > 20 and pire < 15.0,
+		"%d clips : bras, jambes et dos suivent à %.1f° près (%s)" % [vus.size(), pire, pire_clip])
+	_verifier(glisse < 0.2, "les pieds restent à la hauteur de ceux du chevalier, à %.2f m près (%s)" % [glisse, glisse_clip])
+	_figer(false)
+
+
+static func _plus_bas(squelette: Skeleton3D) -> float:
+	var bas := INF
+	for i in squelette.get_bone_count():
+		bas = minf(bas, squelette.get_bone_global_pose(i).origin.y)
+	return bas
+
+
+func _attache(place: String) -> BoneAttachment3D:
+	return _pilote.get_node_or_null("Equipement_" + place)
+
+
+# L'arme est dans la paume, réduite, et pointe comme celle du chevalier.
+func _tester_les_armes() -> void:
+	print("\n-- Les armes --")
+	var fiche: Dictionary = HerosVisible.lire_fiches()["rodeur"]
+	for objet: Dictionary in Catalogue.lister_objets():
+		var place: String = objet.get("emplacement", "")
+		if not place in ["arme", "bouclier"] or objet.get("modele", "") == "":
+			continue
+		_donnees.inventaire.ajouter(objet["id"])
+		_donnees.equiper(place, objet["id"])
+		await _images(20)
+		var attache := _attache(place)
+		var cote := attache.bone_name.right(1)
+		var loin := attache.global_position.distance_to(
+			_place("hand." + cote).lerp(_place("middle_01_" + cote), 0.8))
+		_verifier(loin < 0.08, "%s : dans la paume (%.0f mm)" % [objet["id"], loin * 1000.0])
+		_verifier(is_equal_approx(snappedf(attache.global_basis.get_scale().y, 0.001), fiche["echelle_objets"]),
+			"%s : à sa taille" % objet["id"])
+		var chevalier := _pilote.global_basis * _pilote.get_bone_global_pose(_pilote.find_bone(attache.bone_name)).basis
+		var ecart := rad_to_deg(chevalier.get_rotation_quaternion().angle_to(attache.global_basis.orthonormalized().get_rotation_quaternion()))
+		_verifier(ecart < 10.0, "%s : pointe comme celle du chevalier, à %.1f° près" % [objet["id"], ecart])
+		var os := _corps.find_bone("middle_02_" + cote)
+		_verifier(_corps.get_bone_pose_rotation(os).angle_to(_corps.get_bone_rest(os).basis.get_rotation_quaternion()) > 0.8,
+			"%s : les doigts serrent" % objet["id"])
+		_donnees.desequiper(place)
+	await _images(3)
+	var libre := _corps.find_bone("middle_02_r")
+	_verifier(_corps.get_bone_pose_rotation(libre).angle_to(_corps.get_bone_rest(libre).basis.get_rotation_quaternion()) < 0.8,
+		"sans arme, la main se rouvre")
+
+
+# La capuche fait partie de la tenue : rien d'autre ne se met sur sa tête.
+func _tester_casque_et_cape() -> void:
+	for piece in [["casque", "casque"], ["cape", "cape"]]:
+		_donnees.inventaire.ajouter(piece[1])
+		_donnees.equiper(piece[0], piece[1])
+	await _images(3)
+	var visibles := 0
+	for nom in ["Knight_Helmet", "Knight_HelmetVisor", "Knight_Cape"]:
+		visibles += _joueur.get_node("Knight").find_child(nom, true, false).layers
+	_verifier(visibles == 0, "casque et cape du chevalier portés : ils ne flottent pas autour du rôdeur")
+	for piece in ["casque", "cape"]:
+		_donnees.desequiper(piece)
+
+
+# Au bout du coup, le fer touche l'écorce : ni devant, ni derrière le tronc.
+func _tester_la_hache_du_bucheron() -> void:
+	const Arbres := preload("res://scripts/arbres.gd")
+	var bucheron: Node = _scene.get_node("Bucheron")
+	var arbre: StaticBody3D = _scene.get_node("DecorsForest/Tree_01")
+	if not _donnees.inventaire.possede("hache_bucheron"):
+		_donnees.inventaire.ajouter("hache_bucheron")
+	var avant := _joueur.global_position
+	_joueur.global_position = arbre.global_position + Vector3(Arbres.rayon_tronc(arbre) + 0.9, 0.3, 0.0)
+	_joueur.velocity = Vector3.ZERO
+	await _images(40)
+	bucheron.couper(arbre)
+	var pres := INF
+	for i in 60:
+		await physics_frame
+		await process_frame
+		if bucheron._hache == null:
+			break
+		var fer: Vector3 = (bucheron._hache.get_child(0) as Node3D).global_transform * Vector3(0.0, 0.65, 0.0)
+		pres = minf(pres, Vector2(fer.x - arbre.global_position.x, fer.z - arbre.global_position.z).length() - Arbres.rayon_tronc(arbre))
+	_verifier(pres > 0.0 and pres < 0.22, "hache de bûcheron : le fer s'arrête dans l'écorce (son milieu à %.2f m)" % pres)
+	bucheron.interrompre()
+	_joueur.global_position = avant
+	_joueur.velocity = Vector3.ZERO
+	await _images(40)
+
+
+# Un script qui retouche la pose du chevalier plus tard : le rôdeur le suit.
+func _tester_un_ajout_au_pilote() -> void:
+	var ajout := SkeletonModifier3D.new()
+	_pilote.add_child(ajout)
+	await _images(2)
+	_verifier(ajout.get_index() < _pilote.get_node("CopieDesPoses").get_index()
+		and _pilote.get_node("CopieDesPoses").get_index() < _pilote.get_node("HerosVisible").get_index(),
+		"une retouche ajoutée au chevalier passe avant la copie")
+	ajout.free()
+
+
+func _tester_le_vol() -> void:
+	print("\n-- Le vol, la mort --")
+	var vol: Node = _joueur.get_node("VolPlane")
+	vol.decoller()
+	for i in 600:
+		await physics_frame
+		if vol.etat == vol.Etat.PLANE:
+			break
+	await _images(40)
+	var tete := _place("head")
+	_verifier(vol._voile.visible and tete.y + 0.2 < vol._voile.global_position.y,
+		"en vol : la voile est au-dessus de sa tête (%.2f m)" % (vol._voile.global_position.y - tete.y))
+	_verifier((tete - _place("foot.l")).normalized().y < 0.95, "en vol : il est penché")
+	vol.arreter()
+	for i in 600:
+		await physics_frame
+		if _joueur.is_on_floor():
+			break
+	await _images(20)
+
+
+func _hauteur(os: String) -> float:
+	return _place(os).y - _joueur.global_position.y
+
+
+func _place(os: String) -> Vector3:
+	return _corps.global_transform * _corps.get_bone_global_pose(_corps.find_bone(os)).origin
+
+
+func _tester_la_mort() -> void:
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	_joueur.get_node("StatsVitales").invincible = false
+	_donnees.personnage.subir_degats(100000)
+	await _images(80)
+	var hauteurs := [_hauteur("head"), _hauteur("hips"), _hauteur("foot.l")]
+	_verifier(hauteurs.min() > -0.05 and hauteurs.max() < 0.45, "mort : couché sur le sol %s" % [hauteurs])
+	for i in 600:
+		await physics_frame
+		if _donnees.personnage.est_vivant():
+			break
+	await _images(60)
+	var debout := _hauteur("head")
+	_verifier(debout > 1.6, "revenu : debout (%.2f m)" % debout)
+
+
+func _tester_f1() -> void:
+	print("\n-- F1 --")
+	for id in ["chevalier", "rodeur"]:
+		var ancienne := current_scene.get_instance_id()
+		var bouton := current_scene.get_node("Essais/PanneauF1").find_child("Heros_" + id, true, false) as Button
+		bouton.pressed.emit()
+		for i in 1200:
+			await physics_frame
+			if current_scene != null and current_scene.get_instance_id() != ancienne and current_scene.is_node_ready():
+				break
+		await _retrouver()
+		_verifier((_corps != null) == (id == "rodeur") and Catalogue.reglage_texte("heros") == id, "F1 montre le %s" % id)
+	_verifier(current_scene.get_node("Essais/PanneauF1").find_child("Reglage_heros", true, false) == null,
+		"un seul endroit pour le choisir")
+
+
+func _tester_corps_introuvable() -> void:
+	Catalogue.forcer_reglage("heros", "personne")
+	var chevalier: Node3D = load(KNIGHT).instantiate()
+	root.add_child(chevalier)
+	_verifier(HerosVisible.habiller(chevalier) == null and _dessins(chevalier).all(func(m) -> bool: return m.layers == 1),
+		"corps introuvable : le chevalier reste, visible")
+	chevalier.free()
+	Catalogue.revenir_aux_differences()
+
+
+# Le chevalier de la carte de jeu, comparé nœud par nœud à son fichier.
+func _tester_la_carte_de_jeu() -> void:
+	print("\n-- Carte de jeu --")
+	_verifier(Catalogue.reglage_texte("heros") == "chevalier" and _corps == null, "elle garde le chevalier")
+	var neuf: Node = load(KNIGHT).instantiate()
+	root.add_child(neuf)
+	var attendu := _decrire(neuf)
+	var vu := _decrire(_joueur.get_node("Knight"))
+	_verifier(vu == attendu, "ses %d nœuds sont ceux de Knight.glb, sans rien de plus" % attendu.size())
+	neuf.free()
+
+
+# Les armes accrochées ne comptent pas : elles étaient déjà là avant.
+func _decrire(modele: Node) -> Array:
+	var liste := []
+	for noeud in modele.find_children("*", "", true, false):
+		if noeud is BoneAttachment3D or noeud.get_parent() is BoneAttachment3D or noeud.find_parent("Equipement_*") != null:
+			continue
+		var ligne := [str(modele.get_path_to(noeud)), noeud.get_class()]
+		if noeud is MeshInstance3D:
+			ligne.append_array([noeud.mesh, noeud.visible, noeud.layers, noeud.cast_shadow, noeud.transform])
+		if noeud is Skeleton3D:
+			ligne.append_array([noeud.transform, noeud.get_bone_count()])
+		liste.append(ligne)
+	return liste

@@ -159,6 +159,9 @@ func _afficher() -> void:
 # Un Node simple ne transmet pas la position : on la recopie.
 func _placer_les_etoiles() -> void:
 	var point := (get_parent() as Node3D).global_position + Vector3(0.0, 1.5, 0.0)
+	var hauteur := HAUTEUR_ETOILES
 	if _tete >= 0:
-		point = (_squelette.global_transform * _squelette.get_bone_global_pose(_tete)).origin
-	_etoiles.global_position = point + Vector3(0.0, HAUTEUR_ETOILES, 0.0)
+		var tete := HerosVisible.pose(_squelette, "head")
+		point = (_squelette.global_transform * tete).origin
+		hauteur *= tete.basis.get_scale().y  # une petite tête les a plus près d'elle
+	_etoiles.global_position = point + Vector3(0.0, hauteur, 0.0)

@@ -30,6 +30,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Gardiens des îles | jouable |
+| Le héros est un rôdeur encapuchonné | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Mana : remontée rapide | jouable |
@@ -388,7 +389,7 @@ Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, m�
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier.
+Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier (F1, « Héros »), pas sur le rôdeur.
 
 - **Où** : Partout sur la carte d'essai ; les seize cases sont dans le profil.
 - **Comment l'essayer** : Fouiller des corps et des coffres (F), clic droit dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.
@@ -419,6 +420,22 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+
+## Le héros est un rôdeur encapuchonné
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+À la place du chevalier, un corps moins cartoon, avec une capuche et de vraies mains. Il fait les mêmes gestes que lui : course, saut, coups, tir, vol, mort. Collision, vitesse et portée ne changent pas. L'arme et le bouclier équipés se voient ; pas le casque ni la cape, sa capuche reste toujours là.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Rien à faire pour le voir. Pour comparer avec le chevalier : F1, « Héros ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Mettre "heros": "rodeur" dans scripts/bdd/data/reglages.json et l'enlever de scripts/bdd/data/essai/reglages.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Héros de la carte (rodeur ou chevalier) | chevalier | rodeur | `scripts/bdd/data/reglages.json` |
+| Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
+| Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
 
 ## Îles volantes
 

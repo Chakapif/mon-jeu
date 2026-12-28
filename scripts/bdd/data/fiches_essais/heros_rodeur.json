@@ -1,0 +1,18 @@
+{
+	"id": "heros_rodeur",
+	"nom": "Le héros est un rôdeur encapuchonné",
+	"description": "À la place du chevalier, un corps moins cartoon, avec une capuche et de vraies mains. Il fait les mêmes gestes que lui : course, saut, coups, tir, vol, mort. Collision, vitesse et portée ne changent pas. L'arme et le bouclier équipés se voient ; pas le casque ni la cape, sa capuche reste toujours là.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Rien à faire pour le voir. Pour comparer avec le chevalier : F1, « Héros ». La carte se recharge, la partie est gardée.",
+	"reglages": [
+		{"nom": "Héros de la carte (rodeur ou chevalier)", "fichier": "scripts/bdd/data/reglages.json", "cle": "heros"},
+		{"nom": "Taille du rôdeur (1,19 : 2,15 m)", "fichier": "scripts/bdd/data/heros.json", "cle": "rodeur.echelle"},
+		{"nom": "Taille de ses armes, par rapport à celles du chevalier", "fichier": "scripts/bdd/data/heros.json", "cle": "rodeur.echelle_objets"}
+	],
+	"etat": "jouable",
+	"issue": 323,
+	"passer_au_jeu": "Mettre \"heros\": \"rodeur\" dans scripts/bdd/data/reglages.json et l'enlever de scripts/bdd/data/essai/reglages.json.",
+	"noeud": "",
+	"systeme": ""
+}
