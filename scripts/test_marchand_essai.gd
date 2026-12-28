@@ -253,7 +253,7 @@ func _tester_en_jeu() -> void:
 	donnees.personnage.definir_niveau(NIVEAU)
 	donnees.marchand.charger_dictionnaire({"cycle": donnees.quetes.total_rendues(), "stock": ANCIEN})
 	# Le stock est partagé entre les trois marchands (test_trois_marchands.gd).
-	var bulles_de := {}
+	var textes := {}
 	for id_pnj: String in ["pnj_marchand", "pnj_marchand_armures", "pnj_marchande_armes"]:
 		var pnj: Node3D = get_nodes_in_group("pnj_amicaux").filter(
 			func(n: Node) -> bool: return n.id_pnj == id_pnj)[0]
@@ -262,32 +262,24 @@ func _tester_en_jeu() -> void:
 		await _images(10)
 		boutique.ouvrir(pnj)
 		await _images(3)
-		var lignes: Array = boutique.liste_stock.get_children()
-		print("        ", lignes.slice(0, 3).map(func(l: Button) -> String: return l.text.replace("\n", " / ")))
+		var lignes: Array = boutique.rayon.boutons
+		print("        ", lignes.slice(0, 3).map(func(l: Button) -> String: return l.text))
 		_verifier(not lignes.is_empty() and root.get_visible_rect().encloses(boutique.panneau.get_global_rect()),
 			"%s : la fenêtre tient dans l'écran" % id_pnj)
 		for ligne: Button in lignes:
-			bulles_de[ligne.get_meta("cle")] = ligne.tooltip_text
-	_verifier(bulles_de.keys().filter(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")).size() == _equipements().size()
-		and "potion_vie" in bulles_de, "à eux trois : %d pièces légendaires, et les potions" % _equipements().size())
+			textes[ligne.get_meta("cle")] = ligne.text
+	_verifier(textes.keys().filter(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")).size() == _equipements().size()
+		and "potion_vie" in textes, "à eux trois : %d pièces légendaires, et les potions" % _equipements().size())
 
 	var fautes := []
 	var mots := {"degats": "Dégâts +%d", "armure": "Armure %d", "pv_max": "PV maximum +%d", "mana_max": "Mana maximum +%d"}
-	var bulles := {}
-	for cle: String in bulles_de:
+	for cle: String in textes:
 		var objet := Catalogue.obtenir_objet(cle)
-		bulles[objet["id"].get_slice(":", 0)] = bulles_de[cle]
 		for champ in mots:
 			var valeur := int(objet.get(champ, 0))
-			if bulles_de[cle].contains(mots[champ] % valeur) != (valeur > 0):
+			if textes[cle].contains(mots[champ] % valeur) != (valeur > 0):
 				fautes.append("%s, %s" % [cle, champ])
-	_verifier(fautes.is_empty(), "l'info-bulle dit ce que chaque pièce apporte, et rien d'autre : %s" % [fautes])
-	print("        ", bulles["collier"].replace("\n", " / "))
-	_verifier(bulles["potion_vie"].contains("Rend "), "potion : « %s »" % bulles["potion_vie"].replace("\n", " / "))
-	# Sans les seize emplacements (carte de jeu), le texte d'avant.
-	Catalogue.forcer_systeme(Butin.SYSTEME_16, false)
-	donnees.marchand.stock = {"epee": 1}
-	boutique._rafraichir()
-	_verifier(boutique.liste_stock.get_child(0).tooltip_text.contains("Dégâts 10, armure 0"),
-		"système éteint : l'info-bulle ne change pas")
+	_verifier(fautes.is_empty(), "chaque ligne dit ce que la pièce apporte, et rien d'autre : %s" % [fautes])
+	var potion: String = textes["potion_vie"]
+	_verifier(potion.contains("Rend "), "potion : « %s »" % potion)
 	scene.free()

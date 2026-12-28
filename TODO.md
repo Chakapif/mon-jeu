@@ -9,7 +9,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
 - [ ] Arc et arbalète (`1` et tir automatique, 40 m), carte d'essai : tenue des armes, visée, portée (issue #157)
-- [ ] Rachat chez les marchands (carte d'essai) : largeur de la fenêtre, lisibilité
+- [ ] Boutique à deux onglets (carte d'essai) : lisibilité, bord vert et prix en rouge assez visibles ? (#10)
+- [ ] Carte d'essai : l'argent de Maëlle à la place d'un objet : la bonne somme ? (#10)
 - [ ] Butin, sac et marchand : lisibilité, prix, gains
 - [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?

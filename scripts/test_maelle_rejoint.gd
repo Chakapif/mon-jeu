@@ -190,8 +190,9 @@ func _choisir_un_objet() -> void:
 	_verifier(_dialogue.est_ouvert() and _dialogue.bouton_rendre.visible, "« %s »" % _dialogue.texte.text)
 	await _cliquer(_dialogue.bouton_rendre)
 	var boutons: Array = _dialogue.choix.boutons
-	_verifier(boutons.size() == Catalogue.lister_equipements().size() and _dialogue.choix.is_visible_in_tree()
-		and _dialogue.bouton_prendre.disabled, "%d objets, « Prendre » attend un choix" % boutons.size())
+	# Une ligne de plus : l'argent à la place d'un objet.
+	_verifier(boutons.size() == Catalogue.lister_equipements().size() + 1 and _dialogue.choix.is_visible_in_tree()
+		and _dialogue.bouton_prendre.disabled, "%d objets, « Prendre » attend un choix" % (boutons.size() - 1))
 	_verifier(_donnees.quetes.situation(QUETE) == "a_rendre", "rien n'est encore rendu")
 	for taille in [Vector2i(1152, 648), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = taille
@@ -206,7 +207,9 @@ func _choisir_un_objet() -> void:
 	await _cliquer(_dialogue.bouton_rendre)
 	_donnees.inventaire.ajouter("dague", 24)
 	await _cliquer(_bouton("dague"))
-	_verifier(_dialogue.bouton_prendre.disabled and _dialogue.bouton_prendre.text == "Sac plein", "sac plein : c'est dit")
+	await _cliquer(_dialogue.bouton_prendre)
+	_verifier(_dialogue.texte.text == _dialogue.SAC_PLEIN and _donnees.quetes.situation(QUETE) == "a_rendre" and recus.is_empty(),
+		"sac plein : « %s », et la récompense attend" % _dialogue.texte.text)
 	_donnees.inventaire.retirer("dague", 24)
 	await _cliquer(_bouton("hache"))
 	_verifier(not _dialogue.bouton_prendre.disabled and _dialogue.choix.choisi() == _bouton("hache").get_meta("cle"),

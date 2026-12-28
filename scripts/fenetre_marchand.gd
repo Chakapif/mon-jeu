@@ -6,6 +6,8 @@ extends CanvasLayer
 ## case du sac en vend un. Ce qui est épuisé garde sa place (ligne grisée, case
 ## vide) : un double clic ne tombe jamais sur l'article voisin.
 ## Échap, l'éloignement ou l'ouverture d'un autre panneau ferment la fenêtre.
+## Sur la carte d'essai, boutique_onglets.gd en hérite : même commerce, autre
+## présentation.
 
 const Butin := preload("res://scripts/butin.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
@@ -22,10 +24,11 @@ var place: Label
 var message: Label
 var liste_stock: VBoxContainer
 var grille_sac: GridContainer  # grille_sac.gd
-var liste_rachat: VBoxContainer
+var liste_rachat: Container
 var bouton_fermer: Button
 
 var _donnees: FournisseurJoueur
+var _relecture_prevue := false
 var _pnj: Node3D
 var _ordre_sac: Array = []  # clés montrées côté joueur, dans l'ordre
 var _cases := {}  # clé -> nombre de cases qu'elle a occupées depuis l'ouverture
@@ -38,7 +41,7 @@ func _ready() -> void:
 	_donnees = FournisseurJoueur.new(_joueur())
 	_construire()
 	panneau.visible = false
-	_joueur().inventaire.change.connect(_rafraichir)
+	_joueur().inventaire.change.connect(_sur_changement)
 
 
 func est_ouvert() -> bool:
@@ -54,6 +57,12 @@ func ouvrir(pnj: Node3D) -> void:
 	message.text = ""
 	_ordre_sac.clear()
 	_cases.clear()
+	_mettre_en_page()
+	panneau.visible = true
+	_rafraichir()
+
+
+func _mettre_en_page() -> void:
 	# La colonne « Rachat » demande une fenêtre plus large.
 	var rachat := Catalogue.systeme_actif("rachat_marchand")
 	liste_rachat.get_parent().get_parent().visible = rachat
@@ -61,8 +70,6 @@ func ouvrir(pnj: Node3D) -> void:
 	panneau.offset_right = -panneau.offset_left
 	# Un nom d'objet long élargit une colonne : la fenêtre reste au milieu.
 	panneau.grow_horizontal = Control.GROW_DIRECTION_BOTH if rachat else Control.GROW_DIRECTION_END
-	panneau.visible = true
-	_rafraichir()
 
 
 func fermer() -> void:
@@ -115,8 +122,23 @@ func _conclure(refus: String, reussite: String) -> bool:
 	message.text = refus if refus != "" else reussite
 	if refus == "":
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+	_relecture_prevue = false
 	_rafraichir()
 	return refus == ""
+
+
+# Une vente retire l'objet, puis ajoute l'argent : une seule relecture, et aucune si
+# _conclure() l'a déjà faite.
+func _sur_changement() -> void:
+	if est_ouvert() and not _relecture_prevue:
+		_relecture_prevue = true
+		_relire.call_deferred()
+
+
+func _relire() -> void:
+	if _relecture_prevue:
+		_relecture_prevue = false
+		_rafraichir()
 
 
 func _rafraichir() -> void:
@@ -204,7 +226,7 @@ func _nom(cle: String) -> String:
 	return "%s (%s)" % [Butin.nom(cle), Catalogue.obtenir_rarete(rarete).get("nom", rarete)]
 
 
-func _vider(liste: VBoxContainer) -> void:
+func _vider(liste: Container) -> void:
 	for enfant in liste.get_children():
 		liste.remove_child(enfant)
 		enfant.queue_free()

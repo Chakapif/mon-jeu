@@ -115,7 +115,10 @@ quête de plus du même genre ne demande aucune ligne de code.
 s'équipe). « Rendre la quête » montre alors ces objets, par emplacement
 (`choix_recompense.gd`), et rien n'est rendu avant « Prendre ». `objets_au_choix(id)` est le seul endroit
 qui fabrique ces objets ; `rendre(id, personnage, inventaire, choisi)` vérifie le
-choix et la place dans le sac, puis donne tout d'un coup.
+choix et la place dans le sac, puis donne tout d'un coup. `argent` (absent ou 0 :
+pas d'argent) propose aussi une somme à la place d'un objet : ce qu'un marchand
+paierait le plus cher de la liste, fois ce nombre (`argent_au_choix(id)`). Elle se
+choisit avec `Butin.MONNAIE` et se prend même sac plein.
 
 - Situations : `a_donner` → `en_cours` → `a_rendre` → `terminee`
   (`Joueur.quetes.situation(id)`). Seules les morts **après** acceptation
@@ -553,6 +556,19 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron perdue.
+
+## La fenêtre du marchand (système `boutique_a_onglets`)
+
+`fenetre_marchand.gd` fait le commerce : acheter, vendre, racheter, noter au journal.
+C'est la fenêtre de la carte de jeu. Sur la carte d'essai, `main.gd` donne au même nœud
+`boutique_onglets.gd`, qui en hérite et ne change que la présentation. La liste « Acheter »
+(`rayon_marchand.gd`) et les récompenses de Maëlle (`choix_recompense.gd`) héritent toutes
+deux de `liste_par_emplacement.gd` : colonnes, pièce portée en face, lignes, fond plein. Un
+changement là vaut pour les deux fenêtres.
+
+Après une vente ou un achat, seules les lignes et les cases qui changent sont refaites
+(`montrer()`, `_montrer_rachats()`, `afficher()` de `grille_sac.gd`). Tout recréer figeait
+le jeu près d'une demi-seconde. `test_boutique_onglets.gd` le vérifie, coffre compris.
 
 ## Seize emplacements d'équipement (système `equipement_16`)
 
