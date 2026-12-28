@@ -191,7 +191,7 @@ func nacelle() -> Transform3D:
 
 ## Vrai tant qu'il en veut au héros : ses archers tirent.
 func se_bat() -> bool:
-	return charge != Charge.AUCUNE or etat in [Etat.POURSUITE, Etat.ATTAQUE, Etat.TOUCHE]
+	return charge != Charge.AUCUNE or etat not in [Etat.REPOS, Etat.RETOUR, Etat.MORT]
 
 
 func _a_bord() -> Array[CharacterBody3D]:
