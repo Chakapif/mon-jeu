@@ -25,9 +25,9 @@ signal fini(reussi: bool)
 ## Le seuil vient d'être passé : pour qui veut conclure sans attendre (fermer()).
 signal seuil_atteint
 
+const Resistances := preload("res://scripts/resistances.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Butin := preload("res://scripts/butin.gd")
-const Resistances := preload("res://scripts/resistances.gd")
 const FISSURES := preload("res://scripts/boss_final/commun/fissures.gdshader")
 
 var cible: Node3D
@@ -132,8 +132,7 @@ static func _enchainement(personnage: Object, style: Dictionary, duree_s: float,
 	var fiches: Array = []
 	for id: String in style["attaques"]:
 		var fiche := Catalogue.obtenir_capacite(id).duplicate()
-		fiche["degats"] = Resistances.appliquer(resistances, _coup(personnage, int(fiche["degats"]), arme),
-			fiche.get("element", ""))
+		fiche["degats"] = _coup(personnage, int(fiche["degats"]), arme)
 		fiches.append(fiche)
 	var auto := 0
 	var intervalle := 0.0
@@ -143,6 +142,8 @@ static func _enchainement(personnage: Object, style: Dictionary, duree_s: float,
 		auto = _coup(personnage, int(Catalogue.reglage("auto_attaque_degats" + propre)), arme)
 		intervalle = Catalogue.reglage("auto_attaque_intervalle%s_s" % style["automatique"])
 	var compte := {}
+	for fiche: Dictionary in fiches:
+		fiche["degats"] = Resistances.appliquer(resistances, fiche["degats"], fiche.get("element", ""))
 	var barre := VieSelonNiveau.enchainer(fiches, duree_s, compte, contact * auto / intervalle if auto > 0 else 0.0)
 	return Vector2(barre, VieSelonNiveau.auto_attaques(auto, intervalle, duree_s - compte.get("incantation_s", 0.0)))
 
