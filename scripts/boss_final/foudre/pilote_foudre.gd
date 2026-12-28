@@ -669,7 +669,7 @@ func _sauter_les_cordes(phase: Node3D) -> void:
 	elif _joueur.is_on_floor() and danger(ici) > plus_tot + 0.3:
 		tenir("avancer", false)
 	var ensemble: float = arrivees.filter(func(dans: float) -> bool: return dans < plus_tot + 0.35).max() if not arrivees.is_empty() else INF
-	if (plus_tot + ensemble) / 2.0 < 0.42 and not _rate([phase, "corde", phase.cordes.size(), arrivees.size()]):
+	if (plus_tot + ensemble) / 2.0 < 0.42 and not _rate([phase, "corde", phase.salves, arrivees.size()]):
 		_sauter()
 
 
