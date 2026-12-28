@@ -6,6 +6,7 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const Butin := preload("res://scripts/butin.gd")
+const Outils := preload("res://scripts/outils.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -185,6 +186,8 @@ func _effets(objet: Dictionary) -> Array:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
+	if Outils.effet(str(objet.get("id", ""))) != "":
+		lignes.append(Outils.effet(objet["id"]))
 	return lignes
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.
