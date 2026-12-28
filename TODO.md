@@ -55,7 +55,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#244)
 - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand
-- [ ] Carte d'essai : Gaspard : rareté à chaque palier, prix des légendaires, liste un peu longue ? (#10)
+- [ ] Carte d'essai : les trois marchands : places, étals, personnages, qui vend quoi (#10)
+- [ ] Carte d'essai : marchands : rareté à chaque palier, prix des légendaires (#10)
 - [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
 - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)

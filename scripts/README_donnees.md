@@ -532,7 +532,7 @@ Liste vide : l'objet tiré, sans changer. Gaspard, Maëlle et les boutons de `F1
 Dans une table de butin (boss, gardiens), `{"liste": "armes", "poids": 4}` renvoie à cette
 même liste : les six armes, autant de chaque, sans la recopier. `{"liste":
 "equipements"}` : tout ce qui s'équipe sur la carte (`Catalogue.lister_equipements()`).
-Une pièce ajoutée à `objets.json` y entre toute seule : chez Gaspard, chez Maëlle et
+Une pièce ajoutée à `objets.json` y entre toute seule : chez son marchand, chez Maëlle et
 dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 
 ## Ce que vend le marchand (`marchand.json`)
@@ -546,6 +546,11 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
 - Avec `butin_a_niveau`, ce qui s'équipe est au niveau du joueur à chaque visite.
 - Le stock change à chaque quête rendue. Augmenter `edition` le refait aussi dans les
   parties déjà commencées.
+- `rayons` (système `trois_marchands`, carte d'essai) : qui vend quoi. Le stock reste un
+  seul, tiré d'un coup ; `marchand.articles_de(id_pnj)` en donne la part d'un personnage.
+  Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
+  qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
+  vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron perdue.
 
