@@ -1,0 +1,14 @@
+{
+	"_lisez_moi": "Une seule règle pour les dégâts (système « regle_degats », carte d'essai). HÉROS : dégâts de base, par cible = budget_par_seconde × (incantation + recharge) × coefficients (contact, incantation, zone, automatique). L'arme ajoute ses dégâts au budget. ENNEMIS, en part de la vie du héros : coup régulier = ennemi_part_par_seconde × secondes entre deux coups ; coup annoncé au sol = ennemi_part_par_seconde_d_annonce × annonce × zone ; mort en un coup : annoncée au moins mortel_annonce_min_s. VIE d'un ennemi = « tient_s » (pnjs.json) × ennemi_vie_par_seconde × niveau du héros ; ces 80 sont deux budgets avec une arme commune à niveau (la touche 1 et le coup automatique). test_regle_degats.gd échoue si une attaque s'en écarte de plus de « marge ». « /degats » affiche le tableau. « exceptions » : les seuls systèmes qui ont le droit d'en sortir ; attaque_1_zone est un outil de test (touche 1 en zone, sans le coefficient zone). Valeurs provisoires : le game designer tranche.",
+	"budget_par_seconde": 30.0,
+	"contact": 1.33,
+	"incantation": 1.5,
+	"zone": 0.667,
+	"automatique": 0.83,
+	"ennemi_part_par_seconde": 0.01,
+	"ennemi_part_par_seconde_d_annonce": 0.4,
+	"ennemi_vie_par_seconde": 80.0,
+	"mortel_annonce_min_s": 2.0,
+	"marge": 0.05,
+	"exceptions": ["attaque_1_zone"]
+}
