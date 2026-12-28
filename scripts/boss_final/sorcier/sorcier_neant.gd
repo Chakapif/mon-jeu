@@ -83,6 +83,7 @@ func preparer(les_joueurs: Array, vie: int, les_punitions: Punitions) -> void:
 	get_parent().add_child(terrain)
 	terrain.installer(get_parent())
 	terrain.retournees.connect(_apres_la_bascule)
+	terrain.tombe.connect(_punir_la_chute)
 	magies["neant"].ecouter(joueurs)
 	var combat := get_tree().get_first_node_in_group("boss_final")
 	if combat != null and combat.has_signal("etape_changee"):
@@ -183,6 +184,13 @@ func cause_de_chute(joueur: Node3D) -> String:
 		return _sol_parti
 	var ici := (joueur.global_position - terrain.global_position) * Vector3(1, 0, 1)
 	return "sol_efface" if ici.length() < float(terrain.reglages["rayon_dalle_m"]) else "bord"
+
+
+# Un peu avant le combat final, qui le repose au bord : l'Esprit du vent dit ainsi
+# pourquoi il est tombé. Sans l'air, tomber tue : c'est le combat final qui s'en charge.
+func _punir_la_chute(joueur: Node3D) -> void:
+	if "air" in elements:
+		punitions.appliquer(joueur, "air", cause_de_chute(joueur), self)
 
 
 ## Du sol vient de disparaître. Si un joueur était dessus : voir cause_de_chute().

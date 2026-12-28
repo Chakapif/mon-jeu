@@ -6,8 +6,13 @@ extends "res://scripts/gestes/deux_dalles.gd"
 ## et les chutes. Ce que le rayon efface ne revient jamais : ce nœud vit aussi
 ## longtemps que le combat, pendant les passages aussi.
 
+## Ce joueur vient de passer sous le sol.
+signal tombe(joueur: Node3D)
+
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const SAUT_M := 5.0       # au-delà, en une image, c'est qu'on a été posé là
+const SOUS_LE_SOL_M := 1.5  # avant que le combat final ne le rattrape
+const LOIN_M := 100.0       # au-delà, il est sur une plateforme, pas dans le Néant
 const PART_SOMBRE := 0.55 # le milieu de la dalle n'est à aucun élément
 
 ## Ceux qui se battent, et les éléments posés (la liste du combat, tenue à jour).
@@ -17,6 +22,7 @@ var elements: Array = []
 var _neant: Node3D
 var _peints := []         # les éléments déjà peints
 var _places := {}         # joueur -> où il était à l'image d'avant
+var _dessous := {}        # joueur -> vrai tant qu'il est sous le sol
 
 
 func installer(neant: Node3D) -> void:
@@ -34,6 +40,18 @@ func _physics_process(delta: float) -> void:
 	if _peints != elements and not en_retournement:
 		_repeindre()
 	_decaler_ceux_qu_on_pose()
+	_guetter_les_chutes()
+
+
+func _guetter_les_chutes() -> void:
+	for joueur in joueurs:
+		if en_retournement or not OutilsJoueur.vivant(joueur):
+			continue
+		var ici: Vector3 = joueur.global_position - global_position
+		var dessous := ici.y < -SOUS_LE_SOL_M and ici.length() < LOIN_M
+		if dessous and not _dessous.get(joueur, false):
+			tombe.emit(joueur)
+		_dessous[joueur] = dessous
 
 
 # Le combat pose un joueur à un endroit fixe (arrivée, bord) : s'il n'y a plus de sol
