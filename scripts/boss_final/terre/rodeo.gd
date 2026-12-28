@@ -108,10 +108,14 @@ func reste() -> float:
 	return _duree - _temps if etape == Etape.ANNONCE else INF
 
 
-## Vrai pendant la demi-seconde où il faut sauter ou dasher : rien d'autre n'attaque.
-func demande_un_geste() -> bool:
-	return ruade in ["cabre", "fouette"] and (reste() < float(_reglages["geste_s"]) \
-		or etape == Etape.COUP and _temps < 0.1)
+## Vrai pendant la demi-seconde où il faut sauter ou dasher, et quand il se couche alors que
+## [param joueur] n'est pas encore du côté haut : une morsure l'étourdirait, et l'éjection
+## suivrait sans qu'il puisse rien faire. Une faute, une seule punition.
+func demande_un_geste(joueur: Node3D) -> bool:
+	if ruade == "penche":
+		return (reste() < float(_reglages["geste_penche_s"]) or etape == Etape.COUP) \
+			and _dos.ecart_de(joueur.global_position) * cote < float(_reglages["penche"]["a_l_abri_m"])
+	return ruade != "" and (reste() < float(_reglages["geste_s"]) or etape == Etape.COUP and _temps < 0.1)
 
 
 ## Vrai si la bosse a déjà atteint cet endroit, à [param distance] mètres de la queue.

@@ -928,8 +928,9 @@ func _tester_les_petits_vers() -> void:
 	_verifier(ver.pose == ver.Pose.PLONGE and not ver.touchable, "loin derrière, il plonge dans la peau")
 	await _attendre(func() -> bool: return ver.pose == ver.Pose.RAMPE, 2.0)
 	_verifier(ver.distance > ici + 4.0 and ver.touchable, "et ressort %.1f m devant" % (ver.distance - ici))
-	# Aucune morsure quand il faut sauter ou dasher, même s'il est déjà dressé.
-	for ruade: String in ["cabre", "fouette"]:
+	# Aucune morsure quand il faut sauter, dasher ou gagner le côté haut, même s'il est
+	# déjà dressé.
+	for ruade: String in ["penche", "cabre", "fouette"]:
 		dos = await _avec_des_petits_vers()
 		for petit in dos.petits_vers.vivants():
 			petit.recharge = 60.0
@@ -943,7 +944,9 @@ func _tester_les_petits_vers() -> void:
 		_combat._recharges.clear()
 		await _attendre(func() -> bool: return dos.rodeo.etape == dos.rodeo.Etape.COUP, 1.5, func() -> void:
 			_pilote.passer(IMAGE)
-			if ruade == "cabre" and dos.rodeo.reste() < _pilote.SAUT_AVANT_S:
+			if ruade == "penche" and dos.rodeo.reste() < 0.15:
+				_pilote.courir_vers(dos.place_a(dos.distance_de(_joueur.global_position) + 1.0, dos.rodeo.cote * _pilote.COTE_HAUT_M))
+			elif ruade == "cabre" and dos.rodeo.reste() < _pilote.SAUT_AVANT_S:
 				_pilote.sauter()
 			elif ruade == "fouette" and dos.rodeo.reste() < _pilote.DASH_AVANT_S:
 				_combat.lancer("dash"))

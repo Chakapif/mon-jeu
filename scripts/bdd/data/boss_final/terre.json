@@ -104,8 +104,9 @@
 			"repit_s": [0.3, 0.0],
 			"apres_chute_s": 1.5,
 			"calme_s": 0.3,
-			"_geste": "Tant avant qu'il faille sauter ou dasher, les petits vers ne mordent plus.",
+			"_geste": "Tant avant qu'il faille sauter ou dasher, les petits vers ne mordent plus. « geste_penche_s » : avant qu'il se couche, celui qui n'est pas encore du côté haut ; étourdi, il serait éjecté à coup sûr.",
 			"geste_s": 0.5,
+			"geste_penche_s": 0.9,
 			"penche": {
 				"_": "Il s'incline à « annonce_part » de son angle, puis se couche en « tombe_s », tient « tient_s » et se redresse en « revient_s ». Passé la part « glisse_des » de l'angle, on glisse, sauf à « a_l_abri_m » du milieu, du côté haut.",
 				"angle": 28.0,

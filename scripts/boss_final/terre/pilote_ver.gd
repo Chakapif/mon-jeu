@@ -411,7 +411,8 @@ func jouer_le_dos() -> void:
 			continue
 		for noeud in dos.anneaux[r]["noeuds"]:
 			var reste: float = (r + 0.5) * 12.0 + noeud["z"] - ici
-			if not is_instance_valid(noeud["noeud"]) or not noeud["noeud"].est_vivant() or reste <= 0.0:
+			if not is_instance_valid(noeud["noeud"]) or not noeud["noeud"].est_vivant() or reste <= 0.0 \
+					or _rate("racines %d" % noeud["noeud"].get_instance_id()):
 				continue
 			if libre and (reste < 3.0 or not _deja_vise(noeud["noeud"])):
 				_frapper_en_courant(noeud["noeud"])

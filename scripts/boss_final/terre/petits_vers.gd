@@ -209,7 +209,7 @@ func _ressortir(ver: Node3D, proie: Node3D) -> void:
 
 # Dressé, il ne bouge plus. La ruade demande un geste : il attend qu'elle soit passée.
 func _guetter(ver: Node3D, proie: Node3D) -> void:
-	if ver.depuis < float(_reglages["dresse_s"]) or _dos.rodeo.demande_un_geste():
+	if ver.depuis < float(_reglages["dresse_s"]) or _dos.rodeo.demande_un_geste(proie):
 		return
 	ver.passer(Pose.MORD)
 	ver.recharge = float(_reglages["morsure_s"])
