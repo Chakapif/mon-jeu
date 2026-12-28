@@ -56,6 +56,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
+| Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Jeter un objet | jouable |
@@ -903,6 +904,25 @@ Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelle
 | Météorites | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
 | Rayon d'une zone (m) | 3 | 3 | `scripts/bdd/data/boss_meteores.json` |
 | Temps pour s'écarter (s) | 5 | 5 | `scripts/bdd/data/boss_meteores.json` |
+
+## Météorites
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes avant : le choc blesse et repousse ceux qui y sont restés. Il laisse un cratère qui fume, puis disparaît.
+
+- **Où** : Loin du départ et du château, une toutes les 90 secondes environ. Jamais pendant une vague ou un combat de boss.
+- **Comment l'essayer** : Se promener, ou écrire /meteorite dans le terminal (Entrée) pour en faire tomber une à quelques pas, /meteorite ici pour l'avoir sur la tête. Sortir de la zone rouge, ou se mettre derrière un mur : le bouclier n'y peut rien.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "meteorites" dans scripts/bdd/data/systemes_reserves.json, mettre "meteorites": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/meteorites.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Une météorite toutes les (s), 0 = jamais | 0 | 90 | `scripts/bdd/data/meteorites.json` |
+| Temps pour s'écarter (s) | 2.5 | 2.5 | `scripts/bdd/data/meteorites.json` |
+| Rayon de la zone (m) | 4 | 4 | `scripts/bdd/data/meteorites.json` |
+| Part de la vie perdue | 0.25 | 0.25 | `scripts/bdd/data/meteorites.json` |
+| Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
+| Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
 
 ## 1000 points de vie et de mana
 

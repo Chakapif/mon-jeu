@@ -55,6 +55,7 @@ const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
+const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
@@ -89,6 +90,7 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
+static var _meteorites: Dictionary = {}
 static var _controles: Dictionary = {}
 static var _talents: Dictionary = {}
 static var _marchand: Dictionary = {}
@@ -137,6 +139,7 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
+	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
@@ -486,6 +489,11 @@ static func reglages_butin() -> Dictionary:
 static func reglages_vagues() -> Dictionary:
 	_assurer_chargement()
 	return _vagues
+
+
+static func reglages_meteorites() -> Dictionary:
+	_assurer_chargement()
+	return _meteorites
 
 
 static func reglages_controles() -> Dictionary:

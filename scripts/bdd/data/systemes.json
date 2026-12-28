@@ -57,5 +57,6 @@
 	"boss_final": false,
 	"attaque_1_zone": false,
 	"construction": false,
-	"heros_rodeur": false
+	"heros_rodeur": false,
+	"meteorites": false
 }
