@@ -36,6 +36,7 @@ func _lancer() -> void:
 		await _tester_gros_ennemi()
 		await _tester_carte_jeu()
 	await _mesurer_endurance()
+	await _enchainer_les_dashs()
 	await _mesurer_melee()
 	await _mesurer_tirs(not mesure_seule)
 	print("=== %d échec(s) ===" % _echecs)
@@ -506,7 +507,7 @@ func _tester_incantation(case: int, id: String, duree: float) -> void:
 func _tester_recharges() -> void:
 	print("-- Recharges --")
 	await _charger(ESSAI)
-	var voulues := [2.0, 0.0, 3.0, 1.0, 3.0, 3.0]
+	var voulues := [2.0, 0.0, 2.0, 1.0, 3.0, 3.0]
 	var cases: Array = _scene.get_node("Hud").emplacements_sorts
 	for case in [0, 2, 3, 4, 5]:
 		await _viser_de_pres()
@@ -549,6 +550,28 @@ func _mesurer_endurance() -> void:
 	print("MESURE endurance : %s après %.0f s (mana %d -> %d), lancers 1 à 6 : %s" % [
 		"à court de mana" if manque[0] else "encore de la mana", images / 60.0,
 		depart, _combat.stats.mana_courante, lancers])
+
+
+## Un dash dès qu'il est prêt, pendant une minute, au niveau 1 : la mana suit, avec
+## la seule remontée du combat.
+func _enchainer_les_dashs() -> void:
+	print("-- Dashs enchaînés --")
+	await _charger(ESSAI)
+	var stats: Node = _combat.stats
+	var regeneration: Node = _joueur.get_node("Regeneration")
+	root.get_node("Joueur").personnage.modifier_mana(-500)
+	var depart: int = stats.mana_courante
+	var dashs := 0
+	var fin := Engine.get_physics_frames() + 60 * Engine.physics_ticks_per_second
+	while Engine.get_physics_frames() < fin:  # replacer le héros prend aussi du temps
+		regeneration._temps_calme = 0.0  # toujours en combat
+		if _combat.recharge_restante("dash") <= 0.0 and _combat.lancer("dash"):
+			dashs += 1
+			await _placer_joueur(PLAINE)
+		await physics_frame
+	var bilan: float = (stats.mana_courante - depart) / 60.0
+	_verifier(dashs >= 28 and bilan >= 0.0, "%d dashs en une minute : mana %d -> %d sur %d (%+.1f par seconde)" % [
+		dashs, depart, stats.mana_courante, stats.mana_max, bilan])
 
 
 ## Pente du sol en [param lieu], en degrés.
