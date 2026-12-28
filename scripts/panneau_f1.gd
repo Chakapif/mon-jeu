@@ -12,11 +12,12 @@ const LIEUX := "res://scripts/bdd/data/lieux.json"
 const ENNEMI := "res://scenes/ennemi.tscn"
 const GROUPE := &"fenetres_ouvertes"
 const PIECES := 10000
+const MATERIAUX := 40
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
 const DUREE_ANNONCE := 6.0
-const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
+const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son. H : construire."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
 # Les deux cases ci-dessous tiennent quand la carte se recharge (mort, réglage).
@@ -66,6 +67,10 @@ func _ready() -> void:
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
+	if Catalogue.systeme_actif("construction"):
+		var maison := _rangee("Construire (H)")
+		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
+		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
 	var squelettes := _rangee("Appeler un squelette")
 	for pnj in Catalogue.filtrer_pnjs(func(p: Dictionary) -> bool:
 			return p["famille"] == "squelette" and not p["essai"]):
@@ -228,6 +233,19 @@ func objet(rarete: String) -> void:
 		var cle := Butin.creer_objet(_joueur, choix.pick_random()["id"], rarete)
 		_joueur.inventaire.ajouter(cle)
 		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
+
+
+## De quoi construire, sans couper d'arbre ni casser de rocher.
+func materiaux() -> void:
+	for id: String in ["buche", "pierre"]:
+		_joueur.inventaire.ajouter(id, MATERIAUX)
+		get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+
+
+func reprendre_la_maison() -> void:
+	var construction := get_tree().current_scene.get_node_or_null("Construction")
+	if construction != null:
+		construction.tout_reprendre()
 
 
 # Carte quittée pour de bon : la suivante commence sans ces deux aides.

@@ -539,6 +539,23 @@ train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
 décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
 minés ne sont pas sauvegardés (les pierres, si).
 
+## Construire une maison (`construction.gd`, `plan_maison.gd`, `maison.gd`, `construction.json`)
+
+- `couts` : ce que prend chaque pièce, `{"objet": nombre}`. Reprendre une pièce rend tout.
+- `zones_interdites` : des rectangles du sol, `x` et `z` de début et de fin. `nom` finit
+  la phrase « Trop près … ».
+- `portee`, `pieces_max`, `marche` (hauteur du plancher), `denivele_max` (pente sous une
+  case), `loin_des_ennemis`, `loin_des_pnj` : en mètres, sauf le nombre de pièces.
+
+Le monde est quadrillé en cases de 2,67 m, toujours les mêmes. Un sol ou un toit remplit
+une case, un mur ou une porte est sur un bord. Pour une nouvelle pièce : l'ajouter à
+`PIECES` et à `refus()` dans `plan_maison.gd`, à `MODELES`, `_ready()` et `_boites()` dans `maison.gd`,
+à `NOMS` dans `bandeau_construction.gd`, et lui donner un coût.
+
+La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
+après la mort, et quand le système est éteint. Système `construction`, sur la seule carte
+d'essai.
+
 Une carte peut poser certains ennemis ailleurs : `deplacements_ennemis.json`
 (vide) et sa différence dans `essai/`. Sur la carte d'essai, cela dégage la porte
 et les murs du château. Les deux fichiers sont écrits par
