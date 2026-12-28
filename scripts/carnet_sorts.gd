@@ -46,6 +46,27 @@ func oublier_sort(id_sort: String) -> void:
 	var i := _barre.find(id_sort)
 	if i >= 0:
 		_barre[i] = ""
+	change.emit()
+
+
+## Ne connaît plus que [param ids] (arbre de talents). [param barre], si elle est
+## donnée, remet chaque sort à sa case ; un sort sans case prend la première vide.
+func connaitre_seulement(ids: Array, barre: Array = []) -> void:
+	for id_sort: String in _sorts_connus.keys():
+		if id_sort not in ids:
+			oublier_sort(id_sort)
+	for id_sort: String in ids:
+		var capacite := Catalogue.obtenir_capacite(id_sort)
+		if not connait(id_sort) and not capacite.is_empty():
+			apprendre_sort(Sort.depuis_dictionnaire(capacite))
+	if not barre.is_empty():
+		_barre.fill("")
+		for i in mini(barre.size(), _barre.size()):
+			placer_dans_barre(i, barre[i])
+	for id_sort: String in ids:
+		var case_vide := _barre.find("")
+		if case_vide >= 0 and connait(id_sort) and id_sort not in _barre:
+			placer_dans_barre(case_vide, id_sort)
 
 
 func connait(id_sort: String) -> bool:

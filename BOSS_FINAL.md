@@ -145,28 +145,32 @@ Chaque plateforme apprend un geste nouveau, et un seul : **sauter**, **conduire*
 
 | Îlot | À quoi il sert |
 |---|---|
-| Les **Ruines** | leurs murs sont le seul abri contre la rafale |
+| Les **Ruines** | leurs murs sont le seul abri contre la rafale : il faut être derrière |
 | Le **Roc** | son sol est assez dur pour coincer le bec du Griffon |
-| Le **Nid** | il rend de la mana, mais le Griffon le défend aussitôt |
+| Le **Nid** | il rend de la mana, mais le Griffon y revient, et il faut l'en déloger |
 
-**Lire son corps.** Il annonce son attaque 5 secondes avant, le temps de choisir :
+**Lire son corps.** Il annonce ce qu'il va faire 5 secondes avant, le temps de choisir. Chaque tour contient les trois actions, dans un ordre mélangé : on passe toujours par les trois îlots.
 - il monte en flèche : c'est le **piqué** (rouge). On va sur le Roc, on esquive, et son bec reste planté 5 s. C'est l'ouverture ;
-- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines ;
-- il griffe (jaune) celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid.
+- il ouvre grand les ailes : c'est la **rafale**. On file aux Ruines, derrière un mur. Une onde de choc part de lui et avance ; elle s'arrête sur les murs et frappe en passant ;
+- il se pose au Nid et **referme ses ailes** : rien ne le blesse, et il finit par reprendre de la vie, jusqu'à ce qu'on vienne. Il se défend d'un coup de serres (jaune) ; paré, il reste par terre 4 s. C'est la deuxième ouverture.
 
-**Se tromper.** Rafale hors des Ruines : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
+Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui s'attarde au Nid. Mais **une seule attaque à la fois** : tant que son bec est planté, rien d'autre ne menace.
+
+**Se tromper.** Rafale sans mur devant soi : projeté dans le vide. Piqué hors du Roc : pas d'ouverture, et l'îlot se fissure ; à la deuxième fissure, il s'effondre 20 s, puis se reforme.
 
 **À mi-vie**, rien de nouveau à apprendre, mais les îlots se mettent à tourner : il faut retrouver le bon.
 
 **Punition majeure, le vent** : on tombe, l'Esprit du vent nous rattrape et nous remonte.
 
-**Rythme** : une boucle d'environ 17 s, à finir en 1 min 30.
+**Rythme** : un tour d'environ 30 s, trois ou quatre tours, environ 2 minutes en tout.
 
 ### 2. Le Kraken (eau)
 
 **Le geste : conduire.** Le combat se passe dans une immense boule d'eau suspendue dans le ciel, 150 m de large, avec la carte visible à travers. Grâce à la bulle, on se laisse porter par des **courants** visibles et très rapides, comme au volant : on en change quand on veut, et un carrefour arrive toutes les 2,5 s. Quand une tentacule frappe un courant, elle le dévie.
 
-**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** On pousse les oursins vers sa gueule, au dash. Chacun lui enlève **10 % de vie**. Au troisième, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %.
+**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** On pousse les oursins vers sa gueule, au dash. Chacun lui enlève **10 % de vie**. Au troisième, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %. Il dure 11 s : le temps de nager jusqu'à lui, puis de frapper. Si l'on était en train de tomber, il attend qu'on soit remonté.
+
+Cinq oursins roulent dans la boucle du milieu, sept dans l'entonnoir : il en faut trois. La gueule s'ouvre 5 s toutes les 9 s, et les yeux s'allument 2,5 s avant. Passer à côté ne suffit pas pour être avalé : il faut foncer dedans, ou se laisser glisser au fond de l'entonnoir (10 s).
 
 Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
 
@@ -177,7 +181,7 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 - **Punition mineure, le vent** : touché, la bulle éclate, l'Esprit du vent en refait une ; 2 s étourdi, puis juste le temps d'un dash.
 - **Punition majeure, l'eau** : un mauvais courant éjecte de la boule, on tombe vers la carte, et l'Esprit de l'eau nous ramène. Pareil si on est avalé.
 
-**Rythme** : environ 2 min 10.
+**Rythme** : environ 1 min 45, mesuré avec le pilote qui joue le combat pendant les tests ; plus long pour un joueur.
 
 - 💡 Attirer soi-même la tentacule sur un courant, pour qu'il le dévie vers sa propre gueule.
 - 💡 En fuyant dans le noir, le Kraken laisse aussi une traînée bleue, qui s'efface vite : c'est le fil à suivre.
@@ -208,13 +212,19 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 **Le geste : se figer.** Ici, le terrain, c'est lui. Trois endroits, trois examens des 80 %. La flamme du Phénix passe dans l'arme qu'on porte, quelle qu'elle soit : chaque coup brûle les racines qui lui servent d'armure.
 
 1. **Sous nos pieds**, comme à « un, deux, trois, soleil ». Il est aveugle et chasse au bruit. Tant que le sol gronde, on court. Le grondement s'arrête : il écoute 2 s, on ne bouge plus. Incanter ne fait pas de bruit, c'est donc le bon moment. Il jaillit (rouge), balaie avec sa queue (jaune), crache du sable qui englue. **Le piège** : faire du bruit en courant vers une colonne de pierre, puis s'écarter. Il fonce dessus et s'assomme.
-2. **Sur son dos.** Il nous emporte. L'anneau sous nos pieds s'enfonce toutes les 2,5 s : on court vers la tête, on saute les épines, on frappe les nœuds de racines.
-3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte. On grimpe de côte en côte jusqu'à son cœur, qui bat une onde rouge, puis une jaune, à tour de rôle.
+2. **Sur son dos.** Il nous emporte. L'anneau de queue s'enfonce toutes les 2,5 s ; devant, les anneaux sortent assez tôt pour ne jamais attendre. On court vers la tête, on saute les épines, on frappe les nœuds de racines. En chemin :
+   - **des petits vers** barrent la route. Un coup ou deux les tuent. Ceux qu'on laisse vivants nous poursuivent jusqu'à la tête et mordent (5 % de vie, six au plus) ;
+   - **il se tord** : son dos penche à gauche, puis à droite. On court du côté le plus haut, sinon on glisse et on tombe ;
+   - **une vague d'épines** remonte derrière nous (15 % de vie), des pointes rouges devant elle. En courant, on garde un peu d'avance ; un dash la rend après une erreur.
+3. **Dans son ventre.** Il nous avale. Il fait noir, la flamme éclaire, l'acide monte derrière nous. On court sur une longue pente, large et douce, jusqu'à son cœur.
+   - **Pendant la montée**, des pierres dévalent à gauche ou à droite, et de l'acide goutte du plafond dans un rond rouge. Quand les deux tombent ensemble, courir tout droit ne passe plus : il faut attendre ou reculer d'un pas.
+   - **Devant le cœur**, une salle ronde assez grande pour dasher, et une attaque toutes les 2 s, dans un ordre qui change. Le cœur enfle, puis un mur de lumière **jaune** en part : on le pare. Une **griffe** sort de la paroi et fait le tour de la salle : on la saute. Le cœur verdit, une **bande rouge** nous vise, s'allume en se fixant, puis un jet d'acide la remplit : on dashe sur le côté. Jamais une onde sans bouclier prêt, ni un jet sans dash prêt.
+   - Chacun de ces coups enlève 15 % de vie, sans étourdir. Pour vider le cœur, on a 24 s au lieu de 8, puisqu'il faut aussi se défendre.
 
 - **Punitions mineures** : le vent (lancé en l'air quand il jaillit), l'eau (englué par le sable), le feu (agrippé par les racines).
 - **Punition majeure, la terre** : tomber dans un trou ou de son dos, ou être pris par l'acide. L'Esprit de la terre fait monter une colonne sous nos pieds et rebouche le trou.
 
-**Rythme** : environ 2 min 15.
+**Rythme** : environ 2 min 10, autel compris.
 
 ### 5. L'Élémentaire de foudre (foudre)
 
@@ -316,8 +326,8 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | 2. L'ossature | tout le combat du début à la fin, avec des mannequins à la place des minibosses | `chantier-boss-ossature` |
 | 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | à venir |
 | 4. Le Griffon | | `chantier-boss-air` |
-| 5. Le Kraken | | à venir |
-| 6. Le Phénix | | à venir |
+| 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
+| 6. Le Phénix | la lave, la boucle, les trois vies, l'œuf et son fantôme | `chantier-boss-feu` |
 | 7. Le Ver géant | | `chantier-boss-terre` |
 | 8. L'Élémentaire | l'aimant, les pylônes, les deux moitiés, le circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)) |
 | 9. L'habillage | les voix, le gong, les modèles, la fin, l'arme du Néant | à venir |
@@ -337,5 +347,6 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 |---|---|
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
 | Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
-| Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
-| Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
+| Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
+| Ver, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
+| Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |

@@ -101,6 +101,7 @@ var _perche_en := Vector3.INF        # où était le joueur quand il l'a choisi
 var _repere := Vector3.INF           # sa dernière place où il avançait
 var _depuis_repere := 0.0
 var _sans_choc := 0.0     # secondes restantes à passer outre
+var _passe_outre := false # vrai s'il l'a fait à cette image
 ## Pendant un évènement : il poursuit le joueur où qu'il soit, sans abandonner.
 var traque := false
 
@@ -256,6 +257,20 @@ func _rester_au_sol(depart: Vector3) -> void:
 	else:
 		global_position.y -= haut
 	velocity.y = 0.0
+	if _dans_les_iles():
+		_sans_choc = SANS_CHOC_S
+
+
+# La rampe de l'escalier occupe la place : le moteur physique l'en repousserait
+# vers le haut, et il attaquerait perché. Il en sort donc à plat, sans choc.
+func _dans_les_iles() -> bool:
+	var corps := PhysicsShapeQueryParameters3D.new()
+	corps.shape = collision.shape
+	corps.transform = collision.global_transform
+	corps.collision_mask = collision_mask
+	corps.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(corps).any(
+		func(touche: Dictionary) -> bool: return PlaceDeCombat._est_une_ile(touche["collider"]))
 
 
 func _terrain_sous(point: Vector3) -> float:
@@ -266,6 +281,7 @@ func _terrain_sous(point: Vector3) -> float:
 # --- Le chemin ------------------------------------------------------------------
 
 func _poursuivre(delta: float) -> void:
+	_passe_outre = false
 	_tracer(delta, _ou_aller)
 	if (not _perche and distance_bord(_joueur.global_position) <= CONTACT) or _au_bout():
 		_repere = Vector3.INF
@@ -289,7 +305,7 @@ func _ou_aller() -> Vector3:
 	var joueur := _joueur.global_position
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
 	var sol := _terrain_sous(joueur)
-	# "porte" compte depuis le niveau de l'eau : sous une île, la berge est plus haute.
+	# Sur les premières marches de l'escalier, il reste à sa portée.
 	_perche = iles != null and joueur.y - sol > HAUTEUR_PIEDS and iles.porte(joueur)
 	if not _perche:
 		_poste_de_tir = null
@@ -345,7 +361,8 @@ func _suivre_la_route(delta: float) -> void:
 	_tourner_vers(direction, delta)
 	# Il ralentit le temps de se tourner : pas de marche en crabe.
 	var pas := direction * vitesse * clampf(avant().dot(direction), 0.2, 1.0)
-	if not _est_coince(delta):
+	_passe_outre = _est_coince(delta)
+	if not _passe_outre:
 		_glisser(delta, pas, false)  # sa carte évite déjà l'eau
 		return
 	# Son long corps accroche un décor : il passe outre. Son chemin, lui, est libre.
@@ -357,7 +374,11 @@ func _suivre_la_route(delta: float) -> void:
 
 
 func _est_coince(delta: float) -> bool:
-	_sans_choc = maxf(_sans_choc - delta, 0.0)
+	if _sans_choc > 0.0:
+		_sans_choc -= delta
+		if _sans_choc <= 0.0:
+			# Encore dans la rampe, il continue : elle le soulèverait de nouveau.
+			_sans_choc = delta if _dans_les_iles() else 0.0
 	_depuis_repere += delta
 	if not _repere.is_finite() or Bulle.distance_a_plat(global_position, _repere) > 0.75:
 		_repere = global_position
@@ -732,7 +753,8 @@ func _combattre(delta: float, distance: float) -> void:
 	match phase:
 		Phase.PAUSE:
 			_poursuivre(delta)
-			if temps <= 0.0:
+			# Il finit de sortir de la rampe avant d'attaquer.
+			if temps <= 0.0 and not (_passe_outre and _dans_les_iles()):
 				_choisir_attaque(distance)
 		Phase.PIED:
 			if temps <= 0.0:
@@ -794,6 +816,7 @@ func _frapper_le_sol() -> void:
 	var touche := dans_le_coup_de_pied(_joueur.global_position)
 	_noter_attaque("coup de pied", touche)
 	if touche:
+		get_node("/root/Debug").noter_touche(self, "pied")
 		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
 		_journal("joueur étourdi %.1f s" % float(reglages["pied"]["duree_etourdi"]))
 	# La direction du souffle est celle qu'il a à cet instant : il ne tourne plus.
@@ -1007,6 +1030,7 @@ func _journal(message: String) -> void:
 	if debug != null and debug.module("log") != null:
 		debug.module("log").info("combat", "Boss %s : %s, en %s" % [
 			debug.id_de(self), message, debug.lieu(global_position)])
+		debug.raconter(self, message)
 
 
 func _noter_attaque(type: String, touche: bool) -> void:

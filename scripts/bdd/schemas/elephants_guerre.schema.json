@@ -1,0 +1,33 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "elephants_guerre",
+ "type": "object",
+ "properties": {
+  "postes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "number"
+     },
+     "z": {
+      "type": "number"
+     },
+     "cap_degres": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "x",
+     "z"
+    ]
+   }
+  }
+ },
+ "additionalProperties": false,
+ "required": [
+  "postes"
+ ]
+}

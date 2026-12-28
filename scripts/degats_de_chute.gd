@@ -1,6 +1,6 @@
 extends Node
 ## =============================================================================
-## degats_de_chute.gd — Tomber de haut blesse le héros
+## degats_de_chute.gd — Tomber de haut blesse le héros, et les ennemis si on veut
 ## =============================================================================
 ## Comptés du point le plus haut de la chute jusqu'au sol, sans armure. La règle est
 ## dans data/reglages.json, et chaque carte peut avoir la sienne :
@@ -23,9 +23,16 @@ extends Node
 ## Un geste qui rattrape une chute (double saut, charge) fait repartir le compte :
 ##   get_tree().call_group("degats_de_chute", "se_rattraper", joueur)
 ##
+## Les ennemis : « chute_ennemis » (data/reglages.json, une valeur par carte) est la
+## part de cette règle qui leur est appliquée. 0, partout par défaut : ils tombent
+## sans mal. 1 : comme le héros. Tué ainsi, un ennemi compte comme tué par le joueur
+## et laisse son butin là où il s'écrase. Jamais un boss.
+##
 ## La vie passe par Personnage.modifier_pv() : bruit, geste et /immortel suivent.
 ## Système « degats_de_chute » (data/systemes.json). Posé par main.gd.
 
+const Coulisses := preload("res://scripts/coulisses.gd")
+const Ennemi := preload("res://scripts/ennemi.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 
 ## En une image, personne ne tombe d'autant (m) : il a été déplacé.
@@ -34,7 +41,7 @@ const SAUT_DE_POSITION := 3.0
 const VIDE := 2.0
 
 
-## Où en est la chute d'un héros.
+## Où en est la chute d'un corps.
 class Suivi:
 	var haut := 0.0      # le point le plus haut depuis le dernier appui
 	var avant := Vector3.ZERO
@@ -73,26 +80,51 @@ func _physics_process(_delta: float) -> void:
 			_suivis[joueur] = Suivi.new()
 			joueur.get_node("VolPlane").vol_change.connect(_sur_vol.bind(joueur))
 		_suivre(joueur, _suivis[joueur])
+	if Catalogue.reglage("chute_ennemis") > 0.0:
+		_suivre_les_ennemis()
 
 
 func _suivre(joueur: CharacterBody3D, suivi: Suivi) -> void:
-	var ici := joueur.global_position
 	var vol: Node3D = joueur.get_node("VolPlane")
-	if suivi.avant.distance_to(ici) > SAUT_DE_POSITION:
+	if vol.actif() or VolMJ.en_vol(joueur):
+		_recommencer(suivi, joueur.global_position)
+		suivi.avant = joueur.global_position
+		suivi.en_vol = true
+		return
+	var hauteur := _compter(joueur, suivi, vol._dans_l_eau())
+	if hauteur > 0.0:
+		_blesser(joueur, hauteur)
+
+
+# La hauteur tombée, à l'image où il touche le sol ; 0 sinon.
+func _compter(corps: CharacterBody3D, suivi: Suivi, dans_l_eau: bool) -> float:
+	var ici := corps.global_position
+	if suivi.avant.distance_to(ici) > SAUT_DE_POSITION or dans_l_eau:
 		_recommencer(suivi, ici)
 	suivi.avant = ici
-	if vol.actif() or VolMJ.en_vol(joueur):
+	if dans_l_eau:
+		return 0.0
+	if corps.is_on_floor():
+		var hauteur := suivi.haut - ici.y if suivi.vide and not suivi.en_vol else 0.0
 		_recommencer(suivi, ici)
-		suivi.en_vol = true
-	elif vol._dans_l_eau():
-		_recommencer(suivi, ici)
-	elif joueur.is_on_floor():
-		if suivi.vide and not suivi.en_vol:
-			_blesser(joueur, suivi.haut - ici.y)
-		_recommencer(suivi, ici)
-	else:
-		suivi.haut = maxf(suivi.haut, ici.y)
-		suivi.vide = suivi.vide or _vide_sous(joueur)
+		return hauteur
+	suivi.haut = maxf(suivi.haut, ici.y)
+	suivi.vide = suivi.vide or _vide_sous(corps)
+	return 0.0
+
+
+# Leur suivi est gardé sur eux : il disparaît avec eux.
+func _suivre_les_ennemis() -> void:
+	var joueur := get_tree().get_first_node_in_group("joueur")
+	var eau: float = joueur.get_node("VolPlane")._niveau_de_l_eau() if joueur != null else -INF
+	for ennemi in get_tree().get_nodes_in_group("ennemis"):
+		if not ennemi is Ennemi or ennemi.is_in_group("boss") or not ennemi.est_vivant() or Coulisses.y_est(ennemi):
+			continue
+		if not ennemi.has_meta("chute"):
+			ennemi.set_meta("chute", Suivi.new())
+		var hauteur := _compter(ennemi, ennemi.get_meta("chute"), ennemi.global_position.y <= eau)
+		if hauteur > 0.0:
+			_blesser_l_ennemi(ennemi, hauteur)
 
 
 func _recommencer(suivi: Suivi, ici: Vector3) -> void:
@@ -107,12 +139,12 @@ func _sur_vol(en_vol: bool, joueur: CharacterBody3D) -> void:
 		_recommencer(_suivis[joueur], joueur.global_position)
 
 
-func _vide_sous(joueur: CharacterBody3D) -> bool:
-	var pieds := joueur.global_position + Vector3.UP * 0.1
+func _vide_sous(corps: CharacterBody3D) -> bool:
+	var pieds := corps.global_position + Vector3.UP * 0.1
 	var requete := PhysicsRayQueryParameters3D.create(pieds,
 		pieds + Vector3.DOWN * (minf(VIDE, Catalogue.reglage("chute_sans_danger_m")) + 0.1),
-		joueur.collision_mask, [joueur.get_rid()])
-	return joueur.get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
+		corps.collision_mask, [corps.get_rid()])
+	return corps.get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
 
 
 func _blesser(joueur: CharacterBody3D, hauteur: float) -> void:
@@ -129,3 +161,16 @@ func _blesser(joueur: CharacterBody3D, hauteur: float) -> void:
 	stats.blesser(perte)
 	debug.noter("chute", "chute de %d m, %d points de vie, reste %d" % [
 		roundi(hauteur), avant - stats.pv_courants, stats.pv_courants])
+
+
+func _blesser_l_ennemi(ennemi: CharacterBody3D, hauteur: float) -> void:
+	var perte := roundi(degats(hauteur, ennemi.personnage.obtenir_pv_max()) * Catalogue.reglage("chute_ennemis"))
+	if perte <= 0:
+		return
+	var debug := get_node("/root/Debug")
+	debug.annoncer_coup("chute")  # le journal de combat : tué par le joueur, d'une chute
+	var avant: int = ennemi.personnage.obtenir_pv()
+	ennemi.subir_degats(perte)
+	var reste: int = ennemi.personnage.obtenir_pv()
+	debug.noter("chute", "chute d'un ennemi : %s de %d m, %d points de vie, reste %d" % [
+		debug.id_et_lieu(ennemi), roundi(hauteur), avant - reste, reste])
