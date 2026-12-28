@@ -96,6 +96,11 @@ func _ouvrir(chemin: String) -> void:
 			noeud.process_mode = Node.PROCESS_MODE_DISABLED
 
 
+func _bouton(id: String) -> Button:
+	return _dialogue.choix.boutons.filter(func(b: Button) -> bool:
+		return Butin.objet_possede(b.get_meta("cle"))["id"] == id)[0]
+
+
 func _tuer_dix() -> void:
 	_donnees.quetes.accepter(QUETE)
 	for i in 10:
@@ -184,9 +189,9 @@ func _choisir_un_objet() -> void:
 	await _parler()
 	_verifier(_dialogue.est_ouvert() and _dialogue.bouton_rendre.visible, "« %s »" % _dialogue.texte.text)
 	await _cliquer(_dialogue.bouton_rendre)
-	var boutons: Array = _dialogue.grille_choix.get_children()
-	_verifier(boutons.size() == 10 and _dialogue.grille_choix.is_visible_in_tree()
-		and _dialogue.bouton_prendre.disabled, "10 objets, « Prendre » attend un choix")
+	var boutons: Array = _dialogue.choix.boutons
+	_verifier(boutons.size() == Catalogue.lister_equipements().size() and _dialogue.choix.is_visible_in_tree()
+		and _dialogue.bouton_prendre.disabled, "%d objets, « Prendre » attend un choix" % boutons.size())
 	_verifier(_donnees.quetes.situation(QUETE) == "a_rendre", "rien n'est encore rendu")
 	for taille in [Vector2i(1152, 648), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = taille
@@ -200,23 +205,23 @@ func _choisir_un_objet() -> void:
 	await _parler()
 	await _cliquer(_dialogue.bouton_rendre)
 	_donnees.inventaire.ajouter("dague", 24)
-	await _cliquer(_dialogue.grille_choix.get_child(2))
+	await _cliquer(_bouton("dague"))
 	_verifier(_dialogue.bouton_prendre.disabled and _dialogue.bouton_prendre.text == "Sac plein", "sac plein : c'est dit")
 	_donnees.inventaire.retirer("dague", 24)
-	await _cliquer(_dialogue.grille_choix.get_child(1))
-	_verifier(not _dialogue.bouton_prendre.disabled and _dialogue._objet_choisi() == _dialogue.grille_choix.get_child(1),
+	await _cliquer(_bouton("hache"))
+	_verifier(not _dialogue.bouton_prendre.disabled and _dialogue.choix.choisi() == _bouton("hache").get_meta("cle"),
 		"un seul choisi, le dernier cliqué")
 	var niveau: int = _donnees.personnage.obtenir_niveau()
-	var hache: String = Butin.creer_objet(_donnees, "hache", "legendaire")
+	var hache: String = Butin.au_niveau(_donnees, "hache", "legendaire")
 	_verifier(hache == "hache:legendaire:12"
-		and _dialogue._objet_choisi().text.begins_with(Butin.nom(hache) + " — "),
-		"au niveau du joueur (%d) : « %s »" % [niveau, _dialogue._objet_choisi().text])
+		and _dialogue.choix.choisi() == hache and _bouton("hache").text.begins_with(Butin.nom(hache) + " — "),
+		"au niveau du joueur (%d) : « %s »" % [niveau, _bouton("hache").text])
 	await _cliquer(_dialogue.bouton_prendre)
 	_verifier(recus == [hache] and _donnees.inventaire.compter(hache) == 1
 		and _donnees.personnage.obtenir_niveau() == niveau + 1, "reçu : %s, et 1 niveau" % [recus])
 	var messages: Array = _scene.get_node("ButinJoueur")._messages.get_children().map(func(l: Label) -> String: return l.text)
 	_verifier("Reçu : Hache, niveau 12 (Légendaire)" in messages, "écrit à l'écran : %s" % [messages])
-	_verifier(_dialogue.bouton_accepter.visible and not _dialogue.grille_choix.visible,
+	_verifier(_dialogue.bouton_accepter.visible and not _dialogue.choix.visible,
 		"elle propose la suite : « %s »" % _dialogue.texte.text)
 
 
@@ -351,7 +356,7 @@ func _carte_de_jeu() -> void:
 	await _poser(_place + Vector3(0.0, 0.0, 2.5))
 	await _parler()
 	await _cliquer(_dialogue.bouton_rendre)
-	_verifier(_donnees.quetes.nombre_rendues(QUETE) == 1 and not _dialogue.grille_choix.visible,
+	_verifier(_donnees.quetes.nombre_rendues(QUETE) == 1 and not _dialogue.choix.visible,
 		"rendue en un clic, sans objet au choix")
 
 

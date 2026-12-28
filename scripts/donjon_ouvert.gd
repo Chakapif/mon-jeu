@@ -21,6 +21,7 @@ func _amenager() -> void:
 		_percer(volee, _boites(poteaux), false)
 	# Le battant du modèle de porte laisse la place à porte_battante.tscn.
 	$Salle/Murs/Porte.find_child("wall_doorway_door", true, false).visible = false
+	$Haut/Tremplin.reglages_propres = {"hauteur_saut": Catalogue.reglage("tremplin_donjon_hauteur_m")}
 
 
 func porte(point: Vector3) -> bool:

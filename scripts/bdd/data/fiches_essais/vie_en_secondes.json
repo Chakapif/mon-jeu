@@ -1,0 +1,55 @@
+{
+	"id": "vie_en_secondes",
+	"nom": "Des squelettes qui tiennent 2 à 5 secondes",
+	"description": "La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, et un blessé garde la même part de vie.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Attaquer un bretteur (2 s) puis un porteur de hache (5 s), au niveau 1 puis plus haut.",
+	"reglages": [
+		{
+			"nom": "Ennemi : vie par seconde voulue",
+			"fichier": "scripts/bdd/data/regle_degats.json",
+			"cle": "ennemi_vie_par_seconde"
+		},
+		{
+			"nom": "Squelette guerrier : tient (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_guerrier.tient_s"
+		},
+		{
+			"nom": "Squelette à la hache : tient (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache.tient_s"
+		},
+		{
+			"nom": "Squelette bretteur : tient (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_bretteur.tient_s"
+		},
+		{
+			"nom": "Squelette briseur : tient (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_hache_bouclier.tient_s"
+		},
+		{
+			"nom": "Squelette arbalétrier : tient (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_arbaletrier.tient_s"
+		},
+		{
+			"nom": "Squelette mage de feu : tient (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_feu.tient_s"
+		},
+		{
+			"nom": "Squelette mage de foudre : tient (s)",
+			"fichier": "scripts/bdd/data/pnjs.json",
+			"cle": "squelette_mage_foudre.tient_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 213,
+	"passer_au_jeu": "Mettre \"vie_en_secondes\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les « tient_s » de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json.",
+	"noeud": "",
+	"systeme": "vie_en_secondes"
+}
