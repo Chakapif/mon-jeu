@@ -384,6 +384,16 @@ func _essayer_les_fiches() -> void:
 		"F2 l'ouvre avec les %d fiches jouables" % jouables.size())
 	_verifier(_panneau.liste.fiche_de(_panneau.liste.lignes[0])["comment"] in _case(jouables[0]).tooltip_text,
 		"la case dit comment faire l'essai")
+	var trop_hautes := []
+	for id in jouables:
+		var aide: Label = _case(id)._make_custom_tooltip(_case(id).tooltip_text)
+		var prevue := aide.custom_minimum_size.y
+		root.add_child(aide)
+		await process_frame
+		if prevue > 600.0 or absf(aide.get_line_count() * aide.get_line_height() - prevue) > 2.0:
+			trop_hautes.append("%s (%d prévus, %d lignes)" % [id, prevue, aide.get_line_count()])
+		aide.free()
+	_verifier(trop_hautes.is_empty(), "chaque explication tient dans l'écran %s" % [trop_hautes])
 	await _cliquer(_case(jouables[0]))
 	_verifier(_case(jouables[0]).button_pressed, "elle se coche aussi")
 	var liste: Node = get_first_node_in_group("liste_a_tester")

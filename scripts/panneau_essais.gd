@@ -18,8 +18,13 @@ const LARGEUR := Suivi.LARGEUR
 const MARGE := 16.0           # du bord droit, comme la minimap
 const ECART := 8.0            # sous la minimap et ses boutons
 const PLACE_DU_BAS := 80.0    # les boutons Journal, Sac, Profil et Carte
-const LARGEUR_AIDE := 340.0
-const COULEUR_COCHEE := Color(0.62, 0.65, 0.68, 0.75)
+const LARGEUR_AIDE := 480.0
+const TAILLE_AIDE := 13
+const COULEUR_COCHEE := Color(0.7, 0.73, 0.76, 0.85)
+## Les cases de Godot sont sombres : vides, elles ne se voient pas sur ce fond.
+const DESSIN := "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'>" \
+	+ "<rect x='1.5' y='1.5' width='13' height='13' rx='2.5' fill='#000' fill-opacity='.4' stroke='#d5dae0'/>%s</svg>"
+const COCHE := "<path d='M4.4 8.3l2.5 2.6 4.8-5.4' stroke='#7dff8a' stroke-width='2'/>"
 
 static var _cachee := false  # le choix tient quand la carte se recharge (mort, réglage)
 
@@ -35,11 +40,24 @@ var _cochees := {}  # déjà montrées cochées
 
 ## La case d'une ligne ; son info-bulle dit comment faire l'essai.
 class Case extends CheckBox:
+	static var _vide := DPITexture.create_from_string(DESSIN % "")
+	static var _faite := DPITexture.create_from_string(DESSIN % COCHE)
+
+	func _init() -> void:
+		add_theme_icon_override("unchecked", _vide)
+		add_theme_icon_override("checked", _faite)
+		for etat in ["normal", "hover", "pressed", "hover_pressed"]:
+			add_theme_stylebox_override(etat, StyleBoxEmpty.new())
+
 	func _make_custom_tooltip(texte: String) -> Object:
 		var aide := Label.new()
 		aide.text = texte
 		aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		aide.custom_minimum_size.x = LARGEUR_AIDE
+		aide.add_theme_font_size_override("font_size", TAILLE_AIDE)
+		aide.add_theme_constant_override("line_spacing", 0)
+		# Godot la place avant de replier le texte : sans sa hauteur, elle sort de l'écran.
+		aide.custom_minimum_size = get_theme_font("font", "Label").get_multiline_string_size(
+			texte, HORIZONTAL_ALIGNMENT_LEFT, LARGEUR_AIDE, TAILLE_AIDE).max(Vector2(LARGEUR_AIDE, 0))
 		return aide
 
 
@@ -129,8 +147,6 @@ func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
 	case.button_pressed = cochee
 	case.focus_mode = Control.FOCUS_NONE
 	case.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	for etat in ["normal", "hover", "pressed", "hover_pressed"]:
-		case.add_theme_stylebox_override(etat, StyleBoxEmpty.new())
 	if not fiche.is_empty():
 		case.tooltip_text = "%s\n\n%s %s" % [fiche["description"], fiche["ou"], fiche["comment"]]
 	case.pressed.connect(liste.cliquer.bind(ligne["id"]))
