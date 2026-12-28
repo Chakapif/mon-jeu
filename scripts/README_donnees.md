@@ -464,6 +464,26 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 
+## Contrôles des ennemis (système `controles`)
+
+Repousser, étourdir, ralentir, interrompre : `scripts/controles_ennemi.gd`, un
+composant créé sur l'ennemi à la première demande ; ce qu'on voit et entend est
+dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
+- **Depuis un script** : `ennemi.repousser(direction, metres)`,
+  `ennemi.etourdir(secondes)` ; le reste par `ControlesEnnemi.de(ennemi)`
+  (`null` : pas concerné). `repoussable()` à faux : il résiste à tout.
+- **Depuis un sort** : `recul` (m), `etourdit_s` et `interrompt` dans
+  `capacites.json`, sans code.
+- **Petit recul** (`petit_recul_m`) : jamais refusé, il ne compte pas comme un
+  contrôle.
+- **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
+  `scripts/coup_annonce.gd`). `parable` : cercle jaune, le bouclier l'arrête ;
+  sinon rouge, il faut s'écarter.
+- **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
+  et jamais coup sur coup (`heros` dans `controles.json`).
+
+Allumé sur la carte d'essai (et Jeanzantest, qui en hérite).
+
 ## Arc et arbalète (système `armes_a_distance`)
 
 Un objet `"combat": "distance"` (`objets.json`) fait que la capacité de mêlée

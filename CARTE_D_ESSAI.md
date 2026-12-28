@@ -25,6 +25,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Ça cogne : repousser, étourdir, arrêter un coup | jouable |
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
 | Dôme magique | jouable |
@@ -35,6 +36,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Gardiens des îles | jouable |
+| Le gros coup du porteur de hache | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Longue-vue : voler et viser | jouable |
@@ -374,6 +376,36 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
 
+## Ça cogne : repousser, étourdir, arrêter un coup
+
+**État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
+
+Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de 2 m, la foudre étourdit 1,5 s. Projeté contre un autre ennemi, un mur, un arbre ou un rocher, un ennemi est étourdi, l'autre aussi. Répété, un contrôle dure moitié moins, puis « Résiste » ; un recul de 2 m au plus n'est jamais refusé. Boss et gardiens résistent.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.
+- **Pour le mettre dans le jeu** : Mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Coup puissant : repousse de (m) | — | 5 | `scripts/bdd/data/capacites.json` |
+| Coup puissant : touche après (s) | 0.8 | 0.3 | `scripts/bdd/data/capacites.json` |
+| Coup puissant : durée du geste (s) | 0.8 | 0.5 | `scripts/bdd/data/capacites.json` |
+| Coup puissant : arrête un coup | — | true | `scripts/bdd/data/capacites.json` |
+| Tir puissant : repousse de (m) | — | 2 | `scripts/bdd/data/capacites.json` |
+| Tir puissant : arrête un coup | — | true | `scripts/bdd/data/capacites.json` |
+| Foudre : étourdit (s) | — | 1.5 | `scripts/bdd/data/capacites.json` |
+| Foudre : arrête un coup | — | true | `scripts/bdd/data/capacites.json` |
+| Ce qui reste d'un contrôle répété | [1.0, 0.5] | [1.0, 0.5] | `scripts/bdd/data/controles.json` |
+| Oublié après (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
+| Petit recul, jamais refusé, jusqu'à (m) | 2 | 2 | `scripts/bdd/data/controles.json` |
+| Durée du recul (s) | 0.35 | 0.35 | `scripts/bdd/data/controles.json` |
+| Aide à viser un autre ennemi (degrés, 0 = aucune) | 20 | 20 | `scripts/bdd/data/controles.json` |
+| Choc à partir d'un recul de (m) | 2 | 2 | `scripts/bdd/data/controles.json` |
+| Choc entre ennemis à (m) | 1.2 | 1.2 | `scripts/bdd/data/controles.json` |
+| Étourdi par un choc (s) | 1.5 | 1.5 | `scripts/bdd/data/controles.json` |
+| L'ennemi heurté recule de (m) | 1 | 1 | `scripts/bdd/data/controles.json` |
+
 ## Pointeur de la souris
 
 **État** : jouable (suivi : [#241](https://github.com/Chakapif/mon-jeu/issues/241))
@@ -519,6 +551,28 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+
+## Le gros coup du porteur de hache
+
+**État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
+
+Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Jaune : le bouclier l'arrête. Rouge : il faudra s'écarter (aucun ennemi ordinaire pour l'instant).
+
+- **Où** : Tous les squelettes à la hache de la carte d'essai, et les vagues.
+- **Comment l'essayer** : Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».
+- **Pour le mettre dans le jeu** : Avec le système « controles » : reporter « geste_annonce » de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Annoncé avant (s) | — | 0.9 | `scripts/bdd/data/pnjs.json` |
+| Rayon (m) | — | 2.5 | `scripts/bdd/data/pnjs.json` |
+| Part de vie retirée | — | 0.24 | `scripts/bdd/data/pnjs.json` |
+| Étourdit (s) | — | 0.8 | `scripts/bdd/data/pnjs.json` |
+| Entre deux gros coups (s) | — | 6 | `scripts/bdd/data/pnjs.json` |
+| Le bouclier l'arrête | — | true | `scripts/bdd/data/pnjs.json` |
+| Gros coups à la fois | 2 | 2 | `scripts/bdd/data/controles.json` |
+| Héros étourdi, au plus (s) | 0.8 | 0.8 | `scripts/bdd/data/controles.json` |
+| Puis à l'abri pendant (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
 
 ## Îles volantes
 
@@ -1100,6 +1154,7 @@ Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plu
 | Vitesse du joueur (m/s) | 5 | 10 | `scripts/bdd/data/reglages.json` |
 | Longueur du dash (m) | 4 | 6 | `scripts/bdd/data/capacites.json` |
 | Durée du dash (s) | 0.4 | 0.3 | `scripts/bdd/data/capacites.json` |
+| Recharge du dash (s) | 3 | 2 | `scripts/bdd/data/capacites.json` |
 | Vitesse du squelette guerrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette à hache (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette bretteur (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |

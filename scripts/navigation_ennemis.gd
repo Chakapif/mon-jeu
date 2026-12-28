@@ -235,6 +235,12 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	return NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
 
 
+## Le point du sol praticable le plus proche ; [param point] lui-même tant que la
+## carte n'est pas prête.
+func point_praticable(point: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point(_carte, point) if est_prete() else point
+
+
 ## Vrai si un chemin va jusqu'à ce point, à un pas près (sinon il s'arrête avant).
 func mene_a(depart: Vector3, arrivee: Vector3) -> bool:
 	var route := chemin(depart, arrivee)

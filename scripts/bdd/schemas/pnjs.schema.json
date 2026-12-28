@@ -217,6 +217,46 @@
     },
     "additionalProperties": false
    },
+   "geste_annonce": {
+    "type": "object",
+    "properties": {
+     "annonce_s": {
+      "type": "number"
+     },
+     "rayon_m": {
+      "type": "number"
+     },
+     "devant_m": {
+      "type": "number"
+     },
+     "degats_part": {
+      "type": "number"
+     },
+     "etourdi_s": {
+      "type": "number"
+     },
+     "repos_s": {
+      "type": "number"
+     },
+     "recharge_s": {
+      "type": "number"
+     },
+     "parable": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "annonce_s",
+     "rayon_m",
+     "devant_m",
+     "degats_part",
+     "etourdi_s",
+     "repos_s",
+     "recharge_s",
+     "parable"
+    ]
+   },
    "rang": {
     "type": "string",
     "enum": [

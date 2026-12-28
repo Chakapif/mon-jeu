@@ -58,6 +58,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : barre d'objets, rachat chez le marchand
 - [ ] Carte d'essai : Gaspard : rareté à chaque palier, prix des légendaires, liste un peu longue ? (#10)
 - [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
+- [ ] Carte d'essai : coups qui repoussent et étourdissent : force des reculs, étoiles, sons, chiffres (#291)
+- [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)
+- [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#188)
 - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape qui apparaissent sur le chevalier, tête nue sans casque (#9)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Que donner quand tout est légendaire ? Assez de légendaires dans les coffres (5 %) ? (#9)

@@ -25,6 +25,7 @@
 	"traverser_personnages": true,
 	"animations_vivantes": true,
 	"impact": true,
+	"controles": true,
 	"curseur": true,
 	"donjon_ouvert": true,
 	"regle_degats": true,
