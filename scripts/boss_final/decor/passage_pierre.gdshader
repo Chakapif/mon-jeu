@@ -23,6 +23,9 @@ uniform float brule = 0.0;
 uniform sampler2D emblemes : filter_linear_mipmap, repeat_disable;
 uniform float signe = -1.0;      // sa place dans emblemes.png ; -1 : aucun
 
+// Une lueur à elle, froide, et son contour : éteinte et à contre-jour, on la voit encore.
+uniform vec3 veille : source_color = vec3(0.0);
+
 const float CLEF = 6.67;         // la place de la clef sur la bande, en mètres
 
 varying vec3 ici;
@@ -89,4 +92,5 @@ void fragment() {
 		force = smoothstep(0.0, 0.04, tour) * (max(force, 0.25) + 1.6 * exp(-max(tour, 0.0) * 9.0));
 	}
 	EMISSION = teinte * trace.g * eveil * force;
+	EMISSION += veille * (couleur + 0.12 * pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0));
 }
