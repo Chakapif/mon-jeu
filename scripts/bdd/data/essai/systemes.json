@@ -22,6 +22,7 @@
 	"eclats_os": true,
 	"barre_objets": true,
 	"ranger_sac": true,
+	"traverser_personnages": true,
 	"animations_vivantes": true,
 	"impact": true,
 	"curseur": true,
@@ -37,5 +38,6 @@
 	"boutique_a_onglets": true,
 	"pique": true,
 	"longue_vue": true,
-	"textes_clic_droit": true
+	"textes_clic_droit": true,
+	"attaque_1_zone": true
 }
