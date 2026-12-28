@@ -139,13 +139,33 @@ func _tester_coffres_des_tours(touche: InputEventKey) -> void:
 	var moi: Node3D = current_scene.get_node("Player")
 	var butin: Node = current_scene.get_node("ButinJoueur")
 	var coffre: Node3D = coffres[0]
-	coffre.butin = {"id": "dague", "rarete": "legendaire", "quantite": 1}
-	for lieu: Array in [["dans la salle, dessous", -32.4, false], ["dans l'escalier, un étage plus bas", -5.0, false], ["sur le toit", 0.0, true]]:
+	for lieu: Array in [["dans la salle, dessous", -32.4], ["dans l'escalier, un étage plus bas", -5.0]]:
 		moi.global_position = coffre.to_global(Vector3(0, 0.1 + lieu[1], 1.6))
+		for i in 3:
+			await physics_frame
+			await process_frame
+		var invite: bool = coffre.get_node("SigneButin/Invite").visible
+		_clic_droit(butin, coffre)
 		butin._unhandled_input(touche)
-		_verifier(coffre.butin.is_empty() == lieu[2],
-			"F %s : %s" % [lieu[0], "il s'ouvre" if lieu[2] else "rien"])
+		_verifier(not coffre.butin.is_empty() and not invite, "%s : ni texte, ni clic droit, ni F" % lieu[0])
+	for c: Node3D in coffres:
+		moi.global_position = c.to_global(Vector3(0, 0.1, 1.6))
+		for i in 3:
+			await physics_frame
+			await process_frame
+		var invite: Label3D = c.get_node("SigneButin/Invite")
+		var texte := invite.text if invite.visible else ""
+		_clic_droit(butin, c)
+		_verifier(texte == "Clic droit : ouvrir" and c.butin.is_empty(), "%s, sur le toit : « %s », et il s'ouvre" % [c.get_node("../../..").name, texte])
 	_verifier(root.get_node("Debug").id_de(coffre).begins_with("coffre_tour#"), "fichier de partie : « %s »" % root.get_node("Debug").id_de(coffre))
+
+
+# Au milieu du coffre, vu de tout près : seule la place du héros compte.
+func _clic_droit(butin: Node, coffre: Node3D) -> void:
+	var camera := root.get_camera_3d()
+	camera.global_position = coffre.to_global(Vector3(0.0, 2.0, 4.0))
+	camera.look_at(coffre.global_position)
+	butin._sur_clic(camera.unproject_position(coffre.global_position + Vector3(0.0, 0.4, 0.0)))
 
 
 func _tester_carte_heritiere() -> void:
@@ -228,7 +248,7 @@ func _lancer() -> void:
 	_verifier(joueur.inventaire.pieces == avant + 400 and coffre.butin.is_empty(), "clic droit : il s'ouvre")
 	_verifier(float(Catalogue.reglages_coffres()["remplissage_s"]) == 30.0, "il se remplit à nouveau après 30 s")
 	_verifier(joueur.inventaire.places_prises({"potion_vie": 21}) == 2, "potions par piles de 20")
-	_tester_coffres_des_tours(touche)
+	await _tester_coffres_des_tours(touche)
 	await _tester_carte_heritiere()
 
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
