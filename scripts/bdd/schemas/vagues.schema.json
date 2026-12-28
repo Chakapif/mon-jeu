@@ -27,6 +27,8 @@
 		"degats_par_vague_ensuite",
 		"part_du_coup",
 		"gain_en_plus_max",
+		"renforts_vague",
+		"solides",
 		"maximum_vivants"
 	],
 	"properties": {
@@ -135,6 +137,102 @@
 			"type": "number",
 			"minimum": 0,
 			"maximum": 1
+		},
+		"_renforts_vague": {
+			"type": "string"
+		},
+		"renforts_vague": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"vague",
+					"ennemi"
+				],
+				"properties": {
+					"vague": {
+						"type": "number",
+						"minimum": 1
+					},
+					"toutes_les": {
+						"type": "number",
+						"minimum": 1
+					},
+					"jusqu_a": {
+						"type": "number",
+						"minimum": 1
+					},
+					"nombre": {
+						"type": "number",
+						"minimum": 1
+					},
+					"ennemi": {
+						"type": "string"
+					},
+					"systeme": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"_solides": {
+			"type": "string"
+		},
+		"solides": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": [
+				"ennemis_max",
+				"petits",
+				"tours_s",
+				"vague_de_tous_les_tours",
+				"entre_gros_coups_s",
+				"entre_parades_s",
+				"part_du_coup",
+				"part_du_gros_coup"
+			],
+			"properties": {
+				"ennemis_max": {
+					"type": "number",
+					"minimum": 1
+				},
+				"petits": {
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "string"
+					}
+				},
+				"tours_s": {
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "number",
+						"minimum": 0
+					}
+				},
+				"vague_de_tous_les_tours": {
+					"type": "number",
+					"minimum": 1
+				},
+				"part_du_coup": {
+					"type": "number",
+					"minimum": 0
+				},
+				"entre_parades_s": {
+					"type": "number",
+					"minimum": 0
+				},
+				"entre_gros_coups_s": {
+					"type": "number",
+					"minimum": 0
+				},
+				"part_du_gros_coup": {
+					"type": "number",
+					"minimum": 0
+				}
+			}
 		},
 		"maximum_vivants": {
 			"type": "number",

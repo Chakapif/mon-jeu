@@ -34,7 +34,7 @@ static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int
 		var pieds: Vector3 = cible.global_position
 		if ecart <= rayon and (voit(monde, centre, pieds + HAUTEUR_CORPS, cible)
 				or voit(monde, centre, pieds + HAUTEUR_TETE, cible)):
-			blesses.append([cible, ecart, blesser(cible, force_contre(cible, degats, contre))])
+			blesses.append([cible, ecart, blesser(cible, force_contre(cible, degats, contre), true, "", true)])
 	return blesses
 
 
@@ -78,9 +78,10 @@ static func obstacle(monde: Node3D, depuis: Vector3, vers: Vector3, cible: Node 
 ## Renvoie la force du coup : plus que [param degats] s'il est critique.
 ## [param critiquable] : faux quand le coup ne vient pas du héros (une météorite).
 ## [param cause] : ce que dira l'écran de fin si le héros en meurt.
-static func blesser(cible: Node, degats: int, critiquable := true, cause := "") -> int:
+## [param en_zone] : voir CoupDonne.porter().
+static func blesser(cible: Node, degats: int, critiquable := true, cause := "", en_zone := false) -> int:
 	if cible.has_method("subir_degats"):
-		return CoupDonne.porter(cible, degats, critiquable)
+		return CoupDonne.porter(cible, degats, critiquable, en_zone)
 	if cible.is_in_group("joueur"):
 		var combat := cible.get_node_or_null("CombatJoueur")
 		if combat != null:
