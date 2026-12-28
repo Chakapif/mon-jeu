@@ -1,0 +1,83 @@
+extends RefCounted
+## =============================================================================
+## sol.gd — Le maillage posé sur le relief pour une zone de sort
+## =============================================================================
+## Godot a les Decal pour cela, mais gl_compatibility ne les affiche pas.
+## Le bord du maillage est le bord de la zone de dégâts, avec les règles de
+## explosion.gd : même rayon, et rien derrière un mur.
+
+const Explosion := preload("res://scripts/explosion.gd")
+const Calques := preload("res://scripts/calques.gd")
+
+const TRANCHES := 32
+const ANNEAUX := 3
+## On ne cherche le sol qu'à cette distance au-dessus et au-dessous du centre.
+const MONTEE := 1.5
+const DESCENTE := 4.0
+
+
+## Rayon, au sol, d'une explosion de [param rayon] dont le centre est à
+## [param hauteur] du sol. Un corps debout est touché jusqu'à cette distance.
+static func rayon_au_sol(rayon: float, hauteur: float) -> float:
+	var vide := maxf(hauteur - Explosion.TAILLE_CORPS, 0.0)
+	return sqrt(maxf(rayon * rayon - vide * vide, 0.0))
+
+
+## Point du sol sous [param point] ({} s'il n'y en a pas assez près).
+static func sous(monde: Node3D, point: Vector3, descente := DESCENTE) -> Dictionary:
+	return _rayon(monde, point + Vector3.UP * 0.3, point + Vector3.DOWN * descente)
+
+
+## Maillage rond autour de [param centre] (repère du monde, centré sur
+## l'origine : poser le nœud en [param centre]). null sans sol dessous.
+## [param coupee] : faux pour une simple marque, qui n'a pas de zone.
+static func maille(monde: Node3D, centre: Vector3, rayon: float, coupee := true) -> ArrayMesh:
+	var pied := sous(monde, centre, maxf(DESCENTE, rayon))
+	if pied.is_empty() or rayon <= 0.0:
+		return null
+	var points := PackedVector3Array([pied.position - centre + Vector3.UP * 0.05])
+	var places := PackedVector2Array([Vector2.ZERO])
+	var couleurs := PackedColorArray([Color.WHITE])
+	var tranches := TRANCHES if coupee else 12
+	var anneaux := ANNEAUX if coupee else 2
+	for i in tranches:
+		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / tranches)
+		var libre := true  # rien ne coupe encore cette direction
+		for k in range(1, anneaux + 1):
+			var a_plat := direction * rayon * k / anneaux
+			var haut := Vector3(centre.x, pied.position.y, centre.z) + a_plat
+			var sol := _rayon(monde, haut + Vector3.UP * MONTEE, haut + Vector3.DOWN * DESCENTE)
+			var visible_ici := not sol.is_empty()
+			var point: Vector3 = sol.position if visible_ici else haut
+			if coupee and visible_ici and libre:
+				libre = Explosion.voit(monde, centre, point + Explosion.HAUTEUR_CORPS) \
+						or Explosion.voit(monde, centre, point + Explosion.HAUTEUR_TETE)
+			points.append(point - centre + Vector3.UP * 0.05)
+			places.append(Vector2(a_plat.x, a_plat.z))
+			couleurs.append(Color(1, 1, 1, 1.0 if visible_ici and libre else 0.0))
+	var indices := PackedInt32Array()
+	for i in tranches:
+		var ici := 1 + i * anneaux
+		var suivant := 1 + (i + 1) % tranches * anneaux
+		indices.append_array([0, ici, suivant])
+		for k in anneaux - 1:
+			indices.append_array([ici + k, ici + k + 1, suivant + k,
+				suivant + k, ici + k + 1, suivant + k + 1])
+	var donnees := []
+	donnees.resize(Mesh.ARRAY_MAX)
+	donnees[Mesh.ARRAY_VERTEX] = points
+	donnees[Mesh.ARRAY_TEX_UV] = places
+	donnees[Mesh.ARRAY_COLOR] = couleurs
+	donnees[Mesh.ARRAY_INDEX] = indices
+	var forme := ArrayMesh.new()
+	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, donnees)
+	return forme
+
+
+static func _rayon(monde: Node3D, depuis: Vector3, vers: Vector3) -> Dictionary:
+	# Les joueurs sont sur le calque du décor : ils ne sont pas du sol.
+	var exclus: Array[RID] = []
+	for joueur in monde.get_tree().get_nodes_in_group("joueur"):
+		exclus.append(joueur.get_rid())
+	return monde.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(depuis, vers, Calques.DECOR, exclus))
