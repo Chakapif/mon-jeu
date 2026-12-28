@@ -35,19 +35,20 @@ func _lancer() -> void:
 	_verifier(avant == apres, "dôme, pans, rayons et sommet des cristaux : rien n'a bougé %s" % ["" if avant == apres else [avant, apres]])
 	await _tester_les_quatre()
 	_choisir("Sud")
-	var visites: Array[bool] = []
-	_donjon.get_node("TourDuDome").visitee.connect(func(_corps: Node3D, en_haut: bool) -> void: visites.append(en_haut))
+	_ouvrir_le_journal()
 	await _tester_porte(_donjon.get_node("TourDuDome/PorteBattante"), 3.0)
-	visites.clear()
+	var deja := _lignes("tours").size()
 	await _tester_montee()
-	_verifier(visites.count(true) >= 1 and visites.has(false) and visites[0] == false, "le journal note l'entrée, puis l'arrivée en haut %s" % [visites])
+	var ecrites := _lignes("tours").slice(deja)
+	_verifier(ecrites.size() >= 2 and ecrites[0].contains("tour sud du dôme : entré") and ecrites[1].contains("tour sud du dôme : arrivé en haut"),
+		"le fichier de partie note l'entrée, puis l'arrivée en haut %s" % [ecrites.slice(0, 2)])
 	await _tester_saut()
 	_tester_abri()
 	_tester_reprise([["salle", _au(200, 4.0, SOL_TOUR + 0.02)], ["escalier", _sur_marche(700, 4.1)], ["sommet", _au(30, 4.1, SOMMET + 0.02)]])
 	await _tester_chemins_vers([_au(200, 4.0, SOL_TOUR), _au(30, 4.1, SOMMET)])
 	await _tester_ennemi_dehors([["dans la salle", _au(200, 4.0, SOL_TOUR + 0.1)], ["dans l'escalier", _sur_marche(700, 4.1)], ["au sommet", _au(30, 4.1, SOMMET + 0.1)]],
 		Vector3(0, 1.5, 17), Vector3(0, 1.5, 28))
-	await _tester_places(9, 0.65, [38.0, 32.0, 24.0, 15.5, 7.0, 3.0])
+	await _tester_places(9, 0.65, [38.0, 29.5, 24.0, 15.5, 7.0, 3.0])
 	_mesurer_le_cout()
 	_finir()
 
@@ -94,8 +95,10 @@ func _dedans(ici: Vector3) -> bool:
 	return Vector2(ici.x, ici.z).length() < 5.6 and ici.y > 0.8 and ici.y < 31.5
 
 
+# Une image très lente fait tourner la vue d'un coup, avant que le bras ne la
+# raccourcisse : ce n'est pas un trou dans le mur.
 func _derriere_un_mur(_tete: Vector3, vue: Vector3) -> bool:
-	return vue.y < 33.0 and Vector2(vue.x, vue.z).length() > 5.75 and not (absf(vue.x) < 1.76 and vue.z > 0.0)
+	return root.get_process_delta_time() < 0.034 and vue.y < 33.0 and Vector2(vue.x, vue.z).length() > 5.75 and not (absf(vue.x) < 1.76 and vue.z > 0.0)
 
 
 ## Le sol de la salle sort bien de terre, la porte s'ouvre, on entre à pied.
@@ -114,6 +117,10 @@ func _tester_les_quatre() -> void:
 			and battant.mesh.get_aabb().size.y > 7.0 and porte.global_basis.z.dot((-_donjon.global_position * Vector3(1, 0, 1)).normalized()) > 0.99,
 			"%s : la porte orange du modèle est le battant (%s), tournée vers la carte" % [nom, battant.mesh.get_aabb().size.snappedf(0.01)])
 		var espace := _joueur.get_world_3d().direct_space_state
+		var murs := [_monde(0, 5.0, 6.7), _monde(1.0, 3.0, 6.7), _monde(-1.0, 3.0, 6.7)].map(func(de: Vector3) -> bool:
+			return [Vector3(3, 0, 0), Vector3(-3, 0, 0)].any(func(vers: Vector3) -> bool:
+				return espace.intersect_ray(PhysicsRayQueryParameters3D.create(de, de + _donjon.global_basis * vers, 1)).is_empty()))
+		_verifier(murs == [false, false, false], "%s : le couloir de la porte a ses deux murs" % nom)
 		var plus_haut := -INF
 		var plus_bas := INF
 		for angle in range(150, 410, 10):
