@@ -52,6 +52,7 @@ func _lancer() -> void:
 	_verifier(avant == apres, "dégâts, mana et recharge identiques : %s = %s" % [avant, apres])
 	await _tester_charge()
 	await _tester_boule()
+	await _tester_barres()
 	await _tester_zone_exacte()
 	await _tester_mur()
 	await _tester_foudre()
@@ -204,6 +205,27 @@ func _tester_boule() -> void:
 
 ## Le bord dessiné au sol est le bord des dégâts : un ennemi placé juste dedans
 ## est blessé, juste dehors ne l'est pas.
+# Une barre passe devant le feu le temps de l'explosion, sans perdre sa valeur.
+func _tester_barres() -> void:
+	await _pret()
+	var pres := _placer(0, 0.0, -7.0).get_node("BarreVie") as BarreVieEnnemi
+	var loin := _placer(1, 0.0, -40.0).get_node("BarreVie") as BarreVieEnnemi
+	var devant := func(barre: BarreVieEnnemi) -> bool:
+		var matiere := barre.material_override as ShaderMaterial
+		return matiere.render_priority == 1 and matiere.shader.code.contains("ALPHA")
+	_beaux.exploser(_scene, _joueur.global_position + Vector3(0, 1, -7), 5.0)
+	_verifier(devant.call(pres) and not devant.call(loin), "explosion : la barre proche passe devant le feu, la lointaine ne change pas")
+	pres.get_parent().personnage.modifier_pv(-1000)
+	_verifier(pres.obtenir_ratio() < 0.9, "elle continue de suivre la vie (%.2f)" % pres.obtenir_ratio())
+	await _attendre(1.0)
+	_beaux.exploser(_scene, _joueur.global_position + Vector3(0, 1, -7), 5.0)
+	await _attendre(1.0)
+	_verifier(devant.call(pres), "une deuxième explosion la garde devant")
+	await _attendre(1.0)
+	_verifier(not devant.call(pres) and (pres.material_override as ShaderMaterial).shader == BarreVieEnnemi.SHADER
+		and pres.obtenir_ratio() < 0.9, "puis elle redevient comme avant")
+
+
 func _tester_zone_exacte() -> void:
 	for rayon in [2.5, 5.0]:
 		await _pret()
