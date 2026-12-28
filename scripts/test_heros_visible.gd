@@ -237,8 +237,8 @@ func _tester_les_armes() -> void:
 		_verifier(_corps.get_bone_pose_rotation(os).angle_to(_corps.get_bone_rest(os).basis.get_rotation_quaternion()) > 0.8,
 			"%s : les doigts serrent" % objet["id"])
 		if place == "bouclier":
-			for os in ["hand.", "lowerarm."]:  # au dos du bouclier, son +Z est la face
-				var devant := (attache.global_transform.affine_inverse() * _place(os + cote)).z
+			for bout in ["hand.", "lowerarm."]:  # au dos du bouclier, son +Z est la face
+				var devant := (attache.global_transform.affine_inverse() * _place(bout + cote)).z
 				_verifier(devant < -0.08, "%s : le bras reste derrière lui (%.2f)" % [objet["id"], devant])
 		_donnees.desequiper(place)
 	await _images(3)
