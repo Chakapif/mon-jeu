@@ -175,29 +175,32 @@ func _tester_la_sortie() -> void:
 # --- Dix squelettes autour de lui ----------------------------------------------
 
 ## Dix squelettes qui arrivent du même côté : comment ils se placent, combien
-## frappent, si l'on voit leurs gestes. [param au_milieu] : une fois entouré, le
-## héros avance jusqu'au milieu du groupe et s'y tient.
-func _observer(au_milieu: bool) -> Dictionary:
+## frappent, si l'on voit leurs gestes. [param dans_un_corps] : une fois entouré,
+## le héros entre dans l'un d'eux et s'y arrête.
+func _observer(dans_un_corps: bool) -> Dictionary:
 	_poser()
 	seed(12)
 	for i in 10:
 		var angle := -0.6 + 1.2 * i / 9.0
 		_faire_venir(CORPS_A_CORPS[i % 4], Vector3(0, 0, 8.0 + (i % 3) * 1.5).rotated(Vector3.UP, angle))
 	await _images(240)
-	if au_milieu:
-		var milieu := Vector3.ZERO
-		for ennemi in _ennemis:
-			milieu += ennemi.global_position / _ennemis.size()
-		_joueur.cap = atan2(milieu.x - _joueur.global_position.x, milieu.z - _joueur.global_position.z)
+	var entree := INF
+	var degage := 0
+	if dans_un_corps:
+		var but := _ennemis[0].global_position
+		_joueur.cap = atan2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z)
 		_joueur.get_node("CameraPivot").rotation.y = _joueur.cap + PI
-		for i in 60:
-			if _a_plat(milieu, _joueur.global_position) < 0.2:
-				break
-			_tenir(["avancer"])
+		_tenir(["avancer"])
+		for i in 30:
 			await _images(1)
+			entree = minf(entree, _le_plus_proche())
+			if _a_plat(but, _joueur.global_position) < 0.2:
+				break
 		_tenir([])
-		await _images(90)
-	var vu := {"pres": INF, "voisins": INF, "regard": 0.0, "demi_tour": 0.0, "au_combat": INF,
+		while _le_plus_proche() < 0.7 and degage < 120:
+			await _images(1)
+			degage += 1
+	var vu := {"entree": entree, "degage": degage / 60.0, "pres": INF, "voisins": INF, "regard": 0.0, "demi_tour": 0.0, "au_combat": INF,
 		"coups": 0, "part": 0.0, "ensemble": 0, "sans_geste": 0, "frappeurs": {}, "trou": 0.0}
 	var dates: Array[int] = []
 	var maintenant := [0]
@@ -240,10 +243,18 @@ func _observer(au_milieu: bool) -> Dictionary:
 	return vu
 
 
+func _le_plus_proche() -> float:
+	return _ennemis.map(func(e: Node3D) -> float:
+		return _a_plat(e.global_position, _joueur.global_position)).min()
+
+
 func _tester_les_dix_autour() -> void:
-	for au_milieu: bool in [false, true]:
-		var vu := await _observer(au_milieu)
-		var ou := "héros au milieu d'eux" if au_milieu else "héros immobile"
+	for dans_un_corps: bool in [false, true]:
+		var vu := await _observer(dans_un_corps)
+		var ou := "héros arrêté dans l'un d'eux" if dans_un_corps else "héros immobile"
+		if dans_un_corps:
+			_verifier(vu["entree"] < 0.4 and vu["degage"] <= 0.5,
+				"entré dans un squelette (%.2f m), il le revoit devant lui en %.2f s" % [vu["entree"], vu["degage"]])
 		print("       %s : le plus proche à %.2f m, deux voisins à %.2f m, plus grand trou %.0f°" % [
 			ou, vu["pres"], vu["voisins"], vu["trou"]])
 		print("       %s : %d sur 10 frappent, au moins %d en même temps au combat ; %.1f coups par seconde, jusqu'à %d en un quart de seconde ; %.0f %% de la vie par seconde, sans armure" % [
