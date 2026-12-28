@@ -22,6 +22,7 @@ var active := false
 
 var _dos: Node3D
 var _reglages: Dictionary
+var _hauteur := 0.0
 var _pause := 0.0
 var _rangees: Array = []
 var _pousses: Array = []
@@ -30,12 +31,13 @@ var _pousses: Array = []
 func preparer(dos: Node3D) -> void:
 	_dos = dos
 	_reglages = dos.reglages["vague"]
+	_hauteur = float(dos.reglages["epines_hauteur"]) * 1.4
 	for i in RANGEES:
-		var rangee := Formes.epines(float(dos.reglages["epines_hauteur"]) * 1.4, dos.RAYON_CORPS)
+		var rangee := Formes.epines(_hauteur, dos.RAYON_CORPS)
 		add_child(rangee)
 		_rangees.append(rangee)
 	for i in POUSSES:
-		var pousse := Formes.epines(float(dos.reglages["epines_hauteur"]) * 1.4, dos.RAYON_CORPS)
+		var pousse := Formes.epines(_hauteur, dos.RAYON_CORPS)
 		pousse.material_override = Formes.matiere(Formes.couleur("esquiver"), 1.0)
 		add_child(pousse)
 		_pousses.append(pousse)
@@ -86,10 +88,12 @@ func _montrer() -> void:
 		if not rangee.visible:
 			continue
 		var part := (front - place) / ((RANGEES - 1) * ECART)
-		rangee.transform = _dos.repere_du_dos(place)
-		rangee.scale.y = maxf(sin(clampf(part, 0.02, 0.98) * PI) ** 0.5, 0.05)
+		_percer(rangee, place, sin(clampf(part, 0.02, 0.98) * PI) ** 0.5)
 	for i in _pousses.size():
-		var place := (premiere + 1 + i) * ECART
 		_pousses[i].visible = true
-		_pousses[i].transform = _dos.repere_du_dos(place)
-		_pousses[i].scale.y = lerpf(0.4, 0.12, float(i) / POUSSES)
+		_percer(_pousses[i], (premiere + 1 + i) * ECART, lerpf(0.5, 0.25, float(i) / POUSSES))
+
+
+# Enfoncée, pas aplatie : la rangée garde l'arrondi du dos, aucune pointe ne flotte.
+func _percer(rangee: Node3D, place: float, sortie: float) -> void:
+	rangee.transform = _dos.repere_du_dos(place).translated_local(Vector3.DOWN * _hauteur * (1.0 - sortie))
