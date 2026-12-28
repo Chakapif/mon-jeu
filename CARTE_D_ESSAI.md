@@ -1442,7 +1442,7 @@ Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : comm
 
 **État** : jouable (suivi : [#64](https://github.com/Chakapif/mon-jeu/issues/64))
 
-À portée d'une chose qui s'ouvre, se fouille ou se ramasse, le texte parle du clic droit : ton coffre, les portes, le canon, les corps, les coffres à butin, les objets au sol. La touche F marche toujours, sans viser.
+À portée d'une chose qui s'ouvre, se fouille ou se ramasse, le texte parle du clic droit : ton coffre, les portes, le canon, les corps, les coffres à butin, les objets au sol. Plusieurs corps côte à côte : un seul texte, sur celui que le clic ouvrirait. La touche F marche toujours, sans viser.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : S'approcher d'une porte, du canon ou d'un corps, lire le texte, puis clic droit dessus.

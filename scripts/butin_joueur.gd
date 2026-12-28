@@ -10,6 +10,7 @@ const Butin := preload("res://scripts/butin.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
+const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## Place du bouclier rangé dans le dos (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
@@ -65,8 +66,23 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 func _process(_delta: float) -> void:
 	if _joueur == null:
 		return
-	for corps in _corps_marques():
-		corps.signaler_butin(a_portee(corps))
+	var corps := _corps_marques()
+	for c in corps:
+		c.signaler_butin(a_portee(c))
+	_garder_un_texte(corps.filter(a_portee))
+
+
+# Un clic droit n'ouvre qu'un corps : lui seul le dit. Curseur loin de tous : le plus
+# proche du héros. Quand les textes parlent de F, qui les vide tous, chacun garde le sien.
+func _garder_un_texte(proches: Array) -> void:
+	if proches.size() < 2 or not Catalogue.systeme_actif(ToucheFouiller.SYSTEME_TEXTES):
+		return
+	var choisi := corps_sous(get_viewport().get_mouse_position())
+	if choisi == null or not choisi in proches:
+		choisi = proches.reduce(func(a: Node3D, b: Node3D) -> Node3D: return b if _distance(b) < _distance(a) else a)
+	for c in proches:
+		if c != choisi:
+			SigneButin.taire(c)
 
 
 ## Une ligne par nouvelle : plusieurs objets ramassés d'un coup restent lisibles.
