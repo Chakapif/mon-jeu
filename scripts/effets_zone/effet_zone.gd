@@ -745,6 +745,12 @@ static func _centre(morceaux: Array) -> Vector3:
 	return cadre.get_center() * Vector3(1, 0, 1)
 
 
+## La couleur qui dit quoi faire (« gestes »), pour ce qui n'est pas une zone : le bord d'un
+## corps qui va frapper, une vague. [param laquelle] : « lisere », ou « vif » pour le cœur.
+static func couleur_du_geste(quel_geste: String, laquelle := "lisere") -> Color:
+	return Color(_lire("gestes")[quel_geste][laquelle])
+
+
 static func _lire(nom: String) -> Dictionary:
 	if _fiches.is_empty():
 		_fiches = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
