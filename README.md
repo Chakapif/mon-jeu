@@ -19,8 +19,8 @@ La partie est **sauvegardée toute seule** : chaque minute, à la mort, à chaqu
 
 ## Ce qu'on peut faire
 
-- Explorer un terrain de 500 × 500 m avec un lac, une rivière, des forêts et un château.
-- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes, contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
+- Explorer un terrain de 500 × 500 m avec un lac, une rivière, des forêts et un château. Tombé hors de la carte, on revient au départ sans rien perdre.
+- Accepter la quête de **Maëlle**, à quelques pas du départ (un « ! » au-dessus de sa tête) : abattre dix squelettes (trois sur la carte d'essai), contre un niveau. Elle peut être refaite, et chaque quête rendue fait monter la réputation (de 0 à 10).
 - Combattre **80 squelettes** répartis sur la carte : au corps à corps, arbalétriers, mages de feu et de foudre. Leurs tirs s'esquivent en bougeant.
 - Utiliser six capacités : coup rapide, coup puissant, dash, lancer de poignards, boule de feu, foudre.
 - Monter de niveau (60 au maximum). Sur la carte de jeu, les niveaux ne donnent pas encore de bonus.
@@ -36,10 +36,11 @@ La liste complète est dans [`CARTE_D_ESSAI.md`](./CARTE_D_ESSAI.md), et en jeu 
 - **Le décor** : un ciel de l'espace, un dôme violet porté par quatre tours, des îles volantes et leurs cascades. On entre dans le donjon et dans la tour de guet, jusqu'en haut.
 - **Voler** : des tremplins, un canon au sommet de la tour de guet, et un vol plané où l'on pique pour prendre de la vitesse.
 - **Les ennemis** : des gardiens sur les îles, un dragon dans le ciel, le boss Cethiel au bord du lac, et des vagues de squelettes de plus en plus fortes (`/vague`). À la manche 10 (`/vague 10`), un sorcier ouvre un évènement au bord du lac.
-- **Le combat** : arc et arbalète, bouclier à lever, sorts à incanter, arme qui frappe seule, dégâts écrits au-dessus des ennemis. Chaque niveau rend plus fort.
-- **L'équipement** : seize emplacements, un butin à ton niveau, jusqu'au légendaire. À la mort, tout est perdu, sauf ce qui est dans le coffre personnel du donjon.
+- **Le combat** : arc et arbalète, bouclier à lever, sorts à incanter, arme qui frappe seule. Les coups forts repoussent ou étourdissent, et un squelette à la hache annonce son gros coup par un cercle jaune. Les dégâts s'écrivent au-dessus des ennemis, et la vie perdue reste grise un instant sur la barre du héros. Chaque niveau rend plus fort.
+- **L'équipement** : seize emplacements, un butin à ton niveau, jusqu'au légendaire. À la mort, tout est perdu, sauf la maison et ce qui est dans le coffre personnel du donjon.
 - **Les marchands** : trois, dans la cour du château (armes, armures, potions et outils). La boutique a deux onglets, un bouton « Tout vendre » et un cadenas pour protéger un objet de la vente.
-- **Et aussi** : couper du bois, ouvrir des coffres, et une longue-vue pour voler partout et envoyer une remarque.
+- **Bois, pierre et maison** : couper les arbres, miner de gros rochers qui servent aussi d'abris, avec des outils de cinq qualités, puis bâtir une maison (`H`).
+- **Et aussi** : des coffres à ouvrir, des chutes qui blessent un peu, et une longue-vue pour voler partout et envoyer une remarque.
 
 Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
@@ -72,6 +73,8 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | Clic droit bref sur un corps ou un coffre à butin (tout près) | le fouiller, l'ouvrir |
 | Clic droit bref sur ton coffre, une porte, le canon ou un objet au sol | l'ouvrir ; ouvrir ou refermer ; entrer ; le ramasser (carte d'essai) |
 | Clic droit bref sur un marchand | commercer |
+| Clic droit bref sur un arbre ou un gros rocher (tout près) | le couper ou le miner, l'outil vient seul en main (carte d'essai) |
+| H | construire : `1` à `4` choisissent la pièce, clic gauche bref pour la poser, clic droit bref pour la reprendre, `R` pour la tourner, `H` pour finir (carte d'essai) |
 | F | comme le clic droit, sans viser : fouille tout ce qui est à portée, ouvre ce qui est devant toi |
 | Clic droit dans le sac | équiper ou boire ; chez un marchand : vendre, ou protéger de la vente (le cadenas : carte d'essai) |
 | Glisser un objet dans le sac | le changer de case, l'échanger ou compléter une pile (carte d'essai) |
@@ -90,7 +93,7 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 
 La caméra et la souris marchent comme dans WoW : le clic gauche n'attaque pas.
 
-Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît), et ne part pas sans cible ; pour tester plus vite, il touche aussi les ennemis à 5 m d'elle ; `2` lève le bouclier (2 s sans dégâts, sauf le mur de feu ; 5 s de recharge). La boule de feu (40 m, 135 dégâts à la cible et à chaque ennemi à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 225 dégâts sur un seul) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 3 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée. Tous les dégâts suivent une seule règle ([détail](./scripts/README_donnees.md)) ; Entrée puis `/degats` les affiche.
+Sur la carte d'essai : le coup puissant passe sur `1` (le coup rapide disparaît), et ne part pas sans cible ; pour tester plus vite, il touche aussi les ennemis à 5 m d'elle ; `2` lève le bouclier (2 s sans dégâts, sauf le mur de feu ; 5 s de recharge). La boule de feu (40 m, 135 dégâts à la cible et à chaque ennemi à 5 m) demande 1,5 s d'incantation, la foudre (40 m, 225 dégâts sur un seul) 2 s ; un déplacement, un saut ou une esquive l'annule, sans rien coûter. Les poignards portent à 20 m, comme la visée sans cible. Recharges : `1` 2 s, `3` 2 s, `4` 1 s, `5` et `6` 3 s. Avec une cible, poignards et boule de feu la suivent et la foudre tombe sur elle. Un mur ou un arbre arrête le tir. Si la cible est trop loin ou cachée, rien ne part et la mana est gardée. Tous les dégâts suivent une seule règle ([détail](./scripts/README_donnees.md)) ; Entrée puis `/degats` les affiche.
 
 ## Pour contribuer
 
