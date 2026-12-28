@@ -413,16 +413,21 @@ journal de partie le dit : `[sauvegarde] quantité absurde : dague ×… (sac), 
 {
 	"version": 5,
 	"partie": { "position": { "x": 12.5, "y": 0.0, "z": -8.25 }, "joueur": { }, "places_sac": [ ], "au_sol": [ ] },
-	"compte": { "coffre": [ { "cle": "epee:rare", "quantite": 1 }, { } ] }
+	"compte": {
+		"coffre": [ { "cle": "epee:rare", "quantite": 1 }, { } ],
+		"talents": { "utilise": 0, "arbres": [ ["vigueur", "vigueur"], [], [] ] }
+	}
 }
 ```
 
 `joueur` est ce que renvoie `Joueur.vers_dictionnaire()`. `places_sac` et `coffre`
 ont la forme de `Inventaire.cases()`. `au_sol` liste les objets jetés :
-`{"cle", "quantite", "position": [x, y, z]}`. Les trois manquent quand ils ne servent pas.
+`{"cle", "quantite", "position": [x, y, z]}`. `talents` : les arbres enregistrés, un
+identifiant par point dans l'ordre où ils ont été mis, et le numéro de l'arbre utilisé
+(0 : le premier). Tous manquent quand ils ne servent pas.
 
 **Effacer la partie** passe par `perdre_la_partie()` : elle retire `partie` du fichier
-et garde `compte`, donc le coffre. Sac et coffre sont écrits dans le même fichier, d'un
+et garde `compte`, donc le coffre et les arbres de talents. Sac et coffre sont écrits dans le même fichier, d'un
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
 **Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de

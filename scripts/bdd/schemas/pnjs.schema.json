@@ -28,6 +28,9 @@
    "icone_carte": {
     "type": "string"
    },
+   "maitre_d_armes": {
+    "type": "boolean"
+   },
    "niveau": {
     "type": "integer"
    },

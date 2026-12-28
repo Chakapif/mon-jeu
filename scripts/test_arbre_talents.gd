@@ -45,6 +45,9 @@ func _lancer() -> void:
 	_joueur.reinitialiser()  # comme au lancement : un héros neuf, qui sait tous ses sorts
 	await _ouvrir("essai")
 	_verifier(_talents.perdus.is_empty() and not _annonce().visible, "carte ouverte sans partie à lire : aucun sort à reprendre")
+	# Sans les arbres enregistrés, qui ont leur test (test_maitre_d_armes.gd).
+	Catalogue.forcer_systeme("maitre_d_armes", false)
+	_hud._ajouter_les_talents(_talents)
 	_joueur.reinitialiser()
 	_tester_donnees()
 	await _tester_bouton()

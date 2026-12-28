@@ -58,6 +58,7 @@ var cadeaux = []
 func _init() -> void:
 	personnage = Personnage.depuis_classe("Héros", Personnage.CLASSE_PAR_DEFAUT)
 	talents = Talents.new(personnage)
+	talents.points_remis.connect(_noter_talents_remis)
 	inventaire = Inventaire.new()
 	quetes = GestionnaireQuetes.new()
 	marchand = Marchand.new()
@@ -248,6 +249,12 @@ func perdre_l_equipement() -> void:
 func _noter(quoi: String, cle: String, quantite := 1, suite := "") -> void:
 	if cle != "" and is_inside_tree():
 		get_node("/root/Debug").noter_objet(quoi, cle, quantite, suite)
+
+
+func _noter_talents_remis(nombre: int) -> void:
+	if is_inside_tree():
+		get_node("/root/Debug").noter("talents", "arbre %d remis : %d de plus, %d en attente"
+			% [talents.utilise + 1, nombre, talents.points_en_attente()])
 
 
 ## Écrit dans le fichier de partie tout ce qu'il a, juste avant qu'il le perde.

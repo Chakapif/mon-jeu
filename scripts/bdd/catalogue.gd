@@ -636,6 +636,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"attitude": attitude,
 		"essai": bool(p.get("essai", false)),
 		"marchand": bool(p.get("marchand", false)),
+		"maitre_d_armes": bool(p.get("maitre_d_armes", false)),
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
