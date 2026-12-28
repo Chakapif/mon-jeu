@@ -12,6 +12,7 @@ extends Node3D
 const Plan := preload("res://scripts/plan_maison.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Piece := preload("res://scripts/piece_de_maison.gd")
 const PORTE := preload("res://scenes/porte_battante.tscn")
 const SOL := "res://assets/quaternius/maison-modulaire/Floor_WoodDark.gltf"
 const MUR := "res://assets/quaternius/maison-modulaire/Wall_UnevenBrick_Straight.gltf"
@@ -41,6 +42,8 @@ const EVASEMENT := 1.43        # 35°
 const ATTENTE_CHEMINS := 1.0   # s sans changement avant de refaire les chemins
 
 var plan := Plan.new()
+## maison_attaquee.gd ; null : rien ne se casse, une pièce close est un abri.
+var attaque: Node3D
 
 static var _maillages := {}
 
@@ -71,7 +74,7 @@ func _ready() -> void:
 	for texture: String in TUILES:
 		tuiles.set(texture, load(TUILES[texture]))
 	_toit = _surface([tuiles, _matiere("MI_WoodTrim")])
-	_soubassement = _surface([_matiere("MI_UnevenBrick")])
+	_soubassement = _surface([pierre()])
 	redessiner()
 
 
@@ -90,6 +93,8 @@ func redessiner() -> void:
 	_dessiner_le_toit()
 	_poser_les_corps()
 	_attente = ATTENTE_CHEMINS
+	if attaque != null:
+		attaque.actualiser()
 
 
 ## Vrai si ce point est à l'abri : dans une pièce close, ou sur le toit. Les
@@ -100,6 +105,34 @@ func porte(point: Vector3) -> bool:
 		return false
 	var hauteur: float = point.y - plan.niveau(Plan.sol(case))
 	return (_fermees.has(case) and hauteur > -1.0) or (plan.a_un_toit(case) and hauteur > 3.0)
+
+
+## Vrai si les ennemis cassent pour entrer là, au lieu de renoncer : dans une pièce close,
+## sous le toit.
+func se_force(point: Vector3) -> bool:
+	var case := Plan.case_de(point)
+	if attaque == null or not _fermees.has(case):
+		return false
+	var hauteur: float = point.y - plan.niveau(Plan.sol(case))
+	return hauteur > -1.0 and hauteur < 3.0
+
+
+func borde_une_piece_close(ou: Vector3i) -> bool:
+	return Plan.cases_de(ou).any(func(case: Vector2i) -> bool: return _fermees.has(case))
+
+
+## Au sol, au milieu de l'épaisseur de ce mur ou de cette porte ; x le long.
+func repere_du_bord(ou: Vector3i) -> Transform3D:
+	return _repere_du_mur(ou, plan.pieces[ou]["tour"], plan.niveau(ou)) \
+		* Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -EPAISSEUR_MUR / 2.0))
+
+
+func porte_ouverte(ou: Vector3i) -> bool:
+	return _corps.has(ou) and _corps[ou].has_node("Battant") and _corps[ou].get_node("Battant").ouverte
+
+
+static func pierre() -> Material:
+	return _matiere("MI_UnevenBrick")
 
 
 ## La hauteur du soubassement sous ce point, ou null à côté. [param case] et ses
@@ -380,7 +413,10 @@ func _poser_les_corps() -> void:
 		if _corps.has(ou):
 			continue
 		var piece: Dictionary = plan.pieces[ou]
-		var corps := StaticBody3D.new()
+		var corps: StaticBody3D = StaticBody3D.new()
+		if attaque != null:
+			corps = Piece.new()
+			corps.attaque = attaque
 		corps.collision_layer = Calques.DECOR
 		corps.collision_mask = 0
 		corps.set_meta("place", ou)
@@ -406,7 +442,10 @@ func _poser_les_corps() -> void:
 				battant.ouverture = PASSAGE
 				battant.position.z = -EPAISSEUR_MUR / 2.0
 				battant.set_meta("place", ou)
+				battant.name = "Battant"
 				corps.add_child(battant)
+				if attaque != null:
+					battant.bascule.connect(attaque.ouvrir_les_chemins)
 		add_child(corps)
 
 

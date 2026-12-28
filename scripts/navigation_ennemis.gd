@@ -89,7 +89,7 @@ static func nom_d_un_gros(rayon: float, hauteur: float) -> String:
 
 
 static func _des_murs_se_cassent() -> bool:
-	return Catalogue.systeme_actif("murs_cassables") or Catalogue.systeme_actif("chateau_cassable")
+	return ["murs_cassables", "chateau_cassable", "maison_attaquee"].any(Catalogue.systeme_actif)
 
 
 static func _obtenir(noeud: Node, nom: String, gabarit: Dictionary) -> Node:

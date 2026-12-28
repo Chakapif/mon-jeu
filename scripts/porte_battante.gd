@@ -10,6 +10,9 @@ extends StaticBody3D
 ## Si « a_forcer » est vrai (batiment_ouvert.gd), un ennemi qui poursuit le héros la
 ## force : la refermer ne donne qu'un court répit.
 
+## Ouverte ou refermée.
+signal bascule
+
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -148,6 +151,7 @@ func basculer() -> bool:
 	for battant in _battants:
 		_mouvement.tween_property(battant, "rotation:y", _angle(battant), duree)
 	_mouvement.chain().tween_callback(_finir)
+	bascule.emit()
 	return true
 
 
@@ -173,7 +177,14 @@ func _finir() -> void:
 		ouverte = true
 		for battant in _battants:
 			battant.rotation.y = _angle(battant)
+		bascule.emit()
 	_forme.disabled = ouverte
+
+
+## Fermée, elle arrête un ennemi. Dans une maison qui se casse, il s'en prend à la pièce
+## qui la porte (piece_de_maison.gd) ; ailleurs, il ne peut rien.
+func forcer(delta: float, ennemi: Node3D) -> bool:
+	return get_parent().has_method("forcer") and get_parent().forcer(delta, ennemi)
 
 
 func _sur_le_seuil() -> bool:

@@ -1,0 +1,20 @@
+{
+	"id": "maison_attaquee",
+	"nom": "La maison attaquée",
+	"description": "Une pièce fermée n'est plus un abri : les ennemis qui te poursuivent cassent la porte, ou un mur s'il n'y a pas de porte. La pièce se fend deux fois, puis tombe, avec le toit qu'elle portait. Ses matériaux sont perdus. Un éléphant la casse d'une seule charge. Une pièce seulement abîmée se remet toute seule. Sans toi, ils ne touchent à rien.",
+	"ou": "Dans la maison que tu construis (touche H), partout où l'on peut bâtir.",
+	"lieu": null,
+	"comment": "Bâtir une petite maison avec une porte (H, puis 1 à 4 ; F1 donne les matériaux). Attirer un squelette, entrer et fermer la porte d'un clic droit. Il frappe la porte. Seul, il met environ 10 secondes ; un mur tient le double.",
+	"trace": "\\[maison\\] (la porte|un mur) (se fend|tombe)",
+	"reglages": [
+		{"nom": "temps qu'un ennemi seul met à casser une porte (s)", "fichier": "construction.json", "cle": "attaque.tient_s.porte"},
+		{"nom": "le même temps, pour un mur (s)", "fichier": "construction.json", "cle": "attaque.tient_s.mur"},
+		{"nom": "une pièce abîmée se remet seule après (s)", "fichier": "construction.json", "cle": "attaque.se_refait_s"},
+		{"nom": "distance du héros sous laquelle une charge casse la maison (m)", "fichier": "construction.json", "cle": "attaque.charge_heros_m"}
+	],
+	"etat": "en préparation",
+	"issue": 319,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « maison_attaquee » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction ».",
+	"noeud": "",
+	"systeme": "maison_attaquee"
+}
