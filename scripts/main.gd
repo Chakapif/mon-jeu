@@ -71,6 +71,7 @@ func _ready() -> void:
 		add_child(curseur)
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
+	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))
 	if Catalogue.systeme_actif("vagues"):
 		var vagues := Vagues.new()
 		vagues.name = "Vagues"
@@ -89,6 +90,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if not get_node("/root/Sauvegarde").rechargement:
 		get_node("/root/Debug").regler_terminal(false)
+		get_node("/root/Debug").regler_porte(false)
 
 
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.
