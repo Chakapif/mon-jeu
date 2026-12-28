@@ -1,7 +1,7 @@
 {
 	"id": "boss_final",
 	"nom": "Boss final : le Sorcier dans le Néant",
-	"description": "Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.",
+	"description": "Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.",
 	"ou": "Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.",
 	"lieu": null,
 	"comment": "L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.",
@@ -26,6 +26,16 @@
 			"nom": "Durée d'un cinquième de sa vie, joueur moyen (s)",
 			"fichier": "scripts/bdd/data/boss_final/ossature.json",
 			"cle": "sorcier.morceau_s"
+		},
+		{
+			"nom": "Le Sorcier annonce chaque attaque (s)",
+			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
+			"cle": "rythme.annonce_s"
+		},
+		{
+			"nom": "Le haut et le bas s'inversent toutes les (s)",
+			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
+			"cle": "bascule.toutes_les_s"
 		},
 		{
 			"nom": "Dernier duel (s)",
