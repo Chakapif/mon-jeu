@@ -8,6 +8,7 @@ extends FournisseurDonneesPersonnage
 const Butin := preload("res://scripts/butin.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
+const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
@@ -207,6 +208,8 @@ func _effets(objet: Dictionary) -> Array:
 			lignes.append("Dégâts %d à chaque ennemi" % degats)
 		lignes.append(objet["description"])
 		lignes.append("Appui bref : vers la cible. Touche gardée : viser à la souris")
+	if Outils.effet(str(objet.get("id", ""))) != "":
+		lignes.append(Outils.effet(objet["id"]))
 	return lignes
 
 # " (30 % du maximum)", ou rien pour un nombre fixe.

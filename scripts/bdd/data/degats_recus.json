@@ -1,0 +1,8 @@
+{
+	"_": "Les dégâts que reçoit le héros, sur sa barre de vie (scripts/degats_recus.gd). « gris_s » : temps où la partie perdue reste grise après le dernier coup ; un autre coup pendant ce temps s'additionne. « vidage_s » : temps qu'elle met ensuite à se vider.",
+	"gris_s": 0.8,
+	"vidage_s": 0.35,
+	"couleur": "#a6a6a6",
+	"taille_nombre": 15,
+	"couleur_nombre": "#ffffff"
+}

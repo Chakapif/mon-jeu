@@ -8,6 +8,7 @@ extends CanvasLayer
 ## pause tant qu'il est là.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 
 var _carte: String
 var _fond: ColorRect
@@ -122,5 +123,6 @@ func _bouton(parent: Control, texte: String, action: Callable) -> Button:
 	bouton.text = texte
 	bouton.custom_minimum_size.y = 40
 	bouton.pressed.connect(action)
+	BoutonCadre.habiller([bouton])
 	parent.add_child(bouton)
 	return bouton

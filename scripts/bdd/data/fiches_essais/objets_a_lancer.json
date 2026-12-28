@@ -18,7 +18,8 @@
 	],
 	"etat": "jouable",
 	"issue": 285,
-	"passer_au_jeu": "Mettre \"objets_a_lancer\", \"barre_objets\" et \"controles\" à true dans scripts/bdd/data/systemes.json et les enlever de scripts/bdd/data/essai/systemes.json, puis reporter la sorte « a_lancer » de essai/butin.json et essai/coffres.json.",
+	"passer_au_jeu": "Mettre \"objets_a_lancer\", \"barre_objets\" et \"controles\" à true dans scripts/bdd/data/systemes.json et les enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json, puis reporter la sorte « a_lancer » de essai/butin.json et essai/coffres.json.",
 	"noeud": "",
-	"systeme": "objets_a_lancer"
+	"systeme": "objets_a_lancer",
+	"trace": "\\[combat\\] sort (bombe_|fiole_givre|aimant)"
 }
