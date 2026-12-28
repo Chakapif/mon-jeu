@@ -36,7 +36,7 @@
 	"impact": false,
 	"chemins_ennemis": false,
 	"controles": false,
-	"chiffres_degats": false,
+	"chiffres_degats": true,
 	"curseur": false,
 	"degats_recus": false,
 	"donjon_ouvert": false,
