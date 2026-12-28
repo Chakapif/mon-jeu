@@ -168,7 +168,9 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 **Le geste : conduire.** Le combat se passe dans une immense boule d'eau suspendue dans le ciel, 150 m de large, avec la carte visible à travers. Grâce à la bulle, on se laisse porter par des **courants** visibles et très rapides, comme au volant : on en change quand on veut, et un carrefour arrive toutes les 2,5 s. Quand une tentacule frappe un courant, elle le dévie.
 
-**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** On pousse les oursins vers sa gueule, au dash. Chacun lui enlève **10 % de vie**. Au troisième, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %.
+**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** On pousse les oursins vers sa gueule, au dash. Chacun lui enlève **10 % de vie**. Au troisième, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %. Il dure 11 s : le temps de nager jusqu'à lui, puis de frapper. Si l'on était en train de tomber, il attend qu'on soit remonté.
+
+Cinq oursins roulent dans la boucle du milieu, sept dans l'entonnoir : il en faut trois. La gueule s'ouvre 5 s toutes les 9 s, et les yeux s'allument 2,5 s avant. Passer à côté ne suffit pas pour être avalé : il faut foncer dedans, ou se laisser glisser au fond de l'entonnoir (10 s).
 
 Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
 
@@ -179,7 +181,7 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 - **Punition mineure, le vent** : touché, la bulle éclate, l'Esprit du vent en refait une ; 2 s étourdi, puis juste le temps d'un dash.
 - **Punition majeure, l'eau** : un mauvais courant éjecte de la boule, on tombe vers la carte, et l'Esprit de l'eau nous ramène. Pareil si on est avalé.
 
-**Rythme** : environ 2 min 10.
+**Rythme** : environ 1 min 45, mesuré avec le pilote qui joue le combat pendant les tests ; plus long pour un joueur.
 
 - 💡 Attirer soi-même la tentacule sur un courant, pour qu'il le dévie vers sa propre gueule.
 - 💡 En fuyant dans le noir, le Kraken laisse aussi une traînée bleue, qui s'efface vite : c'est le fil à suivre.
@@ -324,7 +326,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | 2. L'ossature | tout le combat du début à la fin, avec des mannequins à la place des minibosses | `chantier-boss-ossature` |
 | 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | à venir |
 | 4. Le Griffon | | `chantier-boss-air` |
-| 5. Le Kraken | | à venir |
+| 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
 | 6. Le Phénix | | à venir |
 | 7. Le Ver géant | | `chantier-boss-terre` |
 | 8. L'Élémentaire | l'aimant, les pylônes, les deux moitiés, le circuit et son fantôme | `chantier-boss-foudre` ([#301](https://github.com/Chakapif/mon-jeu/pull/301)) |
@@ -346,4 +348,5 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Sorcier | déjà dans le jeu : `assets/quaternius/sorcier/sorcier.glb` |
 | Élémentaire | en place : `assets/quaternius/creatures/hywirl.glb`, avec un effet d'énergie bleu et violet ; ses gardiens : `goleling.glb` |
 | Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
-| Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
+| Kraken | en place : une tête de pieuvre, huit tentacules et une gueule à crocs, dans `assets/boss_final/kraken/` |
+| Ver, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
