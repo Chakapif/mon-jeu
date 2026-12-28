@@ -635,6 +635,25 @@ train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
 décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
 minés ne sont pas sauvegardés (les pierres, si).
 
+## Qualités des outils (`outils.gd`, `qualites_outils.json`)
+
+Système `outils_qualite`, sur la seule carte d'essai. La pioche et la hache de
+bûcheron ont cinq qualités : pierre, cuivre, fer, or, cristal. Ce ne sont pas des
+raretés d'équipement : autres noms, autres couleurs, pas de niveau, et
+`Catalogue.lister_raretes()` ne les donne pas.
+
+- Clé : `pioche` (pierre, la première), `pioche:cuivre`… Une partie d'avant garde
+  donc ses outils. `Catalogue.obtenir_objet` et `obtenir_rarete` les connaissent.
+- `vitesse` divise le temps entre le clic et le dernier coup : moins de coups, et un
+  geste presque à la même vitesse (`_regler_le_rythme` dans `bucheron.gd`).
+- Le meilleur du sac sert tout seul (`Outils.meilleur`).
+- Gaspard : `marchand_par_reputation`, une ligne par palier. Il ne reprend un outil
+  que s'il en reste un aussi bon dans le sac.
+- Trouvés : `chance_sur_un_corps` et `chance_dans_un_coffre`, tirées à part du butin.
+  L'outil tombe par terre, en plus, et il est toujours meilleur que ceux du sac.
+- Un outil de plus : une ligne dans `outils` (son système, puis son identifiant), avec
+  `"type": "outil"` dans `objets.json`.
+
 ## Longue-vue de MJ (`longue_vue.gd`, `vol_mj.gd`, `longue_vue.json`, système `longue_vue`)
 
 Un objet de type `outil` à l'emplacement `arme`, donné une fois par partie

@@ -50,6 +50,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Mort du héros | jouable |
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Pioches et haches de bûcheron de cinq qualités | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
 | Porte du château dégagée | jouable |
@@ -675,7 +676,7 @@ Les marchands du château ont toujours des potions et un exemplaire de chaque pi
 | Ce qui est en vente | [{ "objet": "epee", "poids": 2.0 }, { "objet": "hache", "poids": 2.0 }, { "objet": "dague", "poids": 2.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 2.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 1.0 }, { "objet": "potion_vie", "poids": 4.0, "quantite": [2.0, 5.0] }, { "objet": "potion_mana", "poids": 2.0, "quantite": [2.0, 5.0] }] | [{ "objet": "potion_vie", "toujours": true, "quantite": [5.0, 10.0] }, { "objet": "potion_mana", "toujours": true, "quantite": [5.0, 10.0] }, { "liste": "equipements", "toujours": true }] | `scripts/bdd/data/marchand.json` |
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
-| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 1 | `scripts/bdd/data/marchand.json` |
+| Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 2 | `scripts/bdd/data/marchand.json` |
 
 ## Matières sobres
 
@@ -775,6 +776,24 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Pioches et haches de bûcheron de cinq qualités
+
+**État** : jouable (suivi : [#281](https://github.com/Chakapif/mon-jeu/issues/281))
+
+La pioche et la hache de bûcheron existent en pierre, en cuivre, en fer, en or et en cristal. Plus la qualité est haute, moins il faut de coups : le temps est divisé par 1, 1,25, 1,5, 2 puis 3. Leurs couleurs ne servent qu'à elles : gris pierre, rouge cuivre, gris-bleu, jaune et turquoise. Le meilleur outil du sac sert tout seul. Ils n'ont pas de niveau.
+
+- **Où** : Dans le sac, chez Gaspard, et parfois par terre à côté d'un corps ou d'un coffre qu'on vient de fouiller.
+- **Comment l'essayer** : Le plus rapide : F1, « Une pioche et une hache de bûcheron », choisir une qualité, puis clic droit bref sur un arbre ou un gros rocher tout proche. Gaspard en vend de meilleures à mesure que la réputation monte ; son stock change après chaque quête rendue. Un outil ne se vend que s'il en reste un aussi bon dans le sac.
+- **Pour le mettre dans le jeu** : Mettre "outils_qualite": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi les systèmes « bois » ou « pierre », et scenes/objets_au_sol.tscn dans la carte pour en trouver par terre.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Qualités : nom, vitesse, prix en cuivre et couleur | [{ "id": "pierre", "nom": "Pierre", "vitesse": 1.0, "prix": 1.0, "couleur": "#8f8a80" }, { "id": "cuivre", "nom": "Cuivre", "vitesse": 1.25, "prix": 300.0, "couleur": "#d4685a" }, { "id": "fer", "nom": "Fer", "vitesse": 1.5, "prix": 900.0, "couleur": "#a9b8c4" }, { "id": "or", "nom": "Or", "vitesse": 2.0, "prix": 2500.0, "couleur": "#ffe34d" }, { "id": "cristal", "nom": "Cristal", "vitesse": 3.0, "prix": 6000.0, "couleur": "#5ff2e6" }] | [{ "id": "pierre", "nom": "Pierre", "vitesse": 1.0, "prix": 1.0, "couleur": "#8f8a80" }, { "id": "cuivre", "nom": "Cuivre", "vitesse": 1.25, "prix": 300.0, "couleur": "#d4685a" }, { "id": "fer", "nom": "Fer", "vitesse": 1.5, "prix": 900.0, "couleur": "#a9b8c4" }, { "id": "or", "nom": "Or", "vitesse": 2.0, "prix": 2500.0, "couleur": "#ffe34d" }, { "id": "cristal", "nom": "Cristal", "vitesse": 3.0, "prix": 6000.0, "couleur": "#5ff2e6" }] | `scripts/bdd/data/qualites_outils.json` |
+| Ce que vend Gaspard, de la réputation 0 à 10 | [{ "pierre": 100.0 }, { "pierre": 60.0, "cuivre": 40.0 }, { "pierre": 30.0, "cuivre": 70.0 }, { "cuivre": 80.0, "fer": 20.0 }, { "cuivre": 50.0, "fer": 50.0 }, { "fer": 80.0, "or": 20.0 }, { "fer": 60.0, "or": 40.0 }, { "fer": 30.0, "or": 70.0 }, { "or": 90.0, "cristal": 10.0 }, { "or": 60.0, "cristal": 40.0 }, { "cristal": 100.0 }] | [{ "pierre": 100.0 }, { "pierre": 60.0, "cuivre": 40.0 }, { "pierre": 30.0, "cuivre": 70.0 }, { "cuivre": 80.0, "fer": 20.0 }, { "cuivre": 50.0, "fer": 50.0 }, { "fer": 80.0, "or": 20.0 }, { "fer": 60.0, "or": 40.0 }, { "fer": 30.0, "or": 70.0 }, { "or": 90.0, "cristal": 10.0 }, { "or": 60.0, "cristal": 40.0 }, { "cristal": 100.0 }] | `scripts/bdd/data/qualites_outils.json` |
+| Chance d'en trouver un en plus sur un corps (0,04 : 4 %) | 0.04 | 0.04 | `scripts/bdd/data/qualites_outils.json` |
+| Chance d'en trouver un en plus dans un coffre | 0.15 | 0.15 | `scripts/bdd/data/qualites_outils.json` |
+| Part de chaque qualité dans ce qu'on trouve | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | `scripts/bdd/data/qualites_outils.json` |
 
 ## Miner les gros rochers à la pioche
 
