@@ -41,6 +41,8 @@ var _cadavres := {}  # nœud -> secondes avant de le retirer
 var _retenues := {}
 var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
 var _placement := 0.0
+var _duree := 0.0  # secondes de jeu depuis le début de la vague
+var _nombre := 0   # squelettes de la vague
 var _echecs := 0
 ## Aucun squelette n'arrive à moins de cette distance de l'escalier des îles.
 var degagement := 0.0
@@ -97,6 +99,7 @@ func ennemis_vivants() -> Array:
 
 ## Lance la série à la vague [param depart] ; remplace une série en cours.
 func lancer(depart := 1) -> void:
+	_noter_l_abandon()
 	_retirer_les_ennemis()
 	numero = maxi(depart, 1)
 	_noter(numero)
@@ -108,11 +111,23 @@ func arreter() -> void:
 	if not en_cours():
 		return
 	var dernier := numero
+	_noter_l_abandon()
 	_retirer_les_ennemis()
 	numero = 0
 	_suite_dans = -1.0
 	_noter(0)
 	serie_arretee.emit(dernier)
+
+
+# Carte quittée, ou partie fermée, au milieu d'une vague.
+func _exit_tree() -> void:
+	_noter_l_abandon()
+
+
+func _noter_l_abandon() -> void:
+	if en_cours() and _suite_dans <= 0.0:
+		get_node("/root/Debug").noter("vagues", "vague %d abandonnée après %d s : reste %d ennemis sur %d" % [
+			numero, roundi(_duree), restants(), _nombre])
 
 
 func retenir_fin(cle: StringName) -> void:
@@ -188,6 +203,9 @@ func _demarrer_la_vague() -> void:
 		# Un remplaçant garde la vitesse de sa fiche.
 		_rapides.append(i < prevue.size() and composition[i] == prevue[i] and marques[i])
 		_precharger(_a_creer[i])
+	_duree = 0.0
+	_nombre = _a_creer.size()
+	get_node("/root/Debug").noter("vagues", "vague %d lancée : %d ennemis" % [numero, _nombre])
 	_annoncer("VAGUE %d" % numero)
 	var gain := gain_en_plus(numero)
 	if gain > 0.0:
@@ -215,6 +233,7 @@ func _physics_process(delta: float) -> void:
 		if _suite_dans <= 0.0:
 			_demarrer_la_vague()
 		return
+	_duree += delta
 	_vivants = _vivants.filter(func(e): return is_instance_valid(e) and e.est_vivant())
 	var reglages := Catalogue.reglages_vagues()
 	# Un par image : pas d'à-coup. Au-delà du maximum, les suivants attendent.
@@ -229,7 +248,7 @@ func _physics_process(delta: float) -> void:
 		var personnage: Personnage = get_node("/root/Joueur").personnage
 		get_node("/root/Debug").annoncer_soin(personnage, "soin_entre_vagues")
 		personnage.modifier_pv(int(reglages["soin_entre_vagues"]))
-		get_node("/root/Debug").noter("vagues", "vague %d finie" % finie)
+		get_node("/root/Debug").noter("vagues", "vague %d finie en %d s : %d ennemis" % [finie, roundi(_duree), _nombre])
 		vague_finie.emit(finie)
 		if numero != finie:  # un abonné a arrêté ou relancé
 			return
