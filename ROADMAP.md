@@ -8,7 +8,7 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 |---|---|
 | Monde (1.1 à 1.8, 1.9.4) | terrain 500 × 500 m, lac et rivière, forêts, château, rochers et buissons, murs invisibles aux bords |
 | PNJ, dialogue, quête (2.2 à 2.4) | Maëlle, et la quête « Trop de squelettes » (dix à abattre, un niveau, répétable), avec journal |
-| Combat (2.5) | six capacités, cible au clic droit, 80 squelettes dont des tireurs, mort et retour au départ |
+| Combat (2.5) | six capacités, cible au clic droit, 80 squelettes dont des tireurs, chiffres de dégâts, mort et retour au départ |
 | Inventaire et butin (2.1) | corps à fouiller, sac de 24 cases, rareté, équipement visible |
 | Sauvegarde (2.6) | automatique |
 | Marchand | Gaspard, au château ; réputation (trois marchands sur la carte d'essai) |
@@ -23,11 +23,11 @@ Trois listes : ce qui est dans le jeu (branche `main`), ce qui est en cours (une
 Rien de cette liste n'est encore dans le jeu. Presque tout est pour la carte d'essai.
 
 - **Jeanzantest** : chevalier, elfe et magicien.
-- **Carte de jeu** : chiffres de dégâts ; brouillon du combat et des améliorations.
-- **Héros et objets** : héros en rôdeur, six caractéristiques, arbre de talents, armes rapides ou lentes, objets à lancer, déplacements plus fins.
-- **Ennemis** : force réglée sur l'équipement, vagues, chemins, éléphant de guerre, murs qui se cassent, météorites.
-- **Boss final** : en construction et éteint ; les autres plateformes et le Sorcier.
-- **Décor** : tours du dôme où l'on entre, brouillard au loin, découpage en cases.
+- **Carte de jeu** : brouillon du combat et des améliorations.
+- **Héros et objets** : six caractéristiques, armes rapides ou lentes, objets à lancer, nouvelles potions, déplacements plus fins, sorts de feu et de foudre plus réalistes.
+- **Ennemis** : force réglée sur l'équipement, vagues, infernal qui sort d'une météorite, archers sur l'éléphant de guerre et murs qui se cassent.
+- **Boss final** : en construction, voir [`BOSS_FINAL.md`](./BOSS_FINAL.md).
+- **Décor** : tours du dôme où l'on entre, caméra dos à un mur, brouillard au loin, découpage en cases.
 - **Outils et interface** : liste d'essais à cocher, assistant dans la partie, journaux plus complets, thèmes.
 
 Le détail et l'avancement de chaque sujet sont dans les [pull requests](https://github.com/Chakapif/mon-jeu/pulls).
@@ -62,7 +62,7 @@ Décisions prises pour la carte de jeu, pas toutes dans le jeu :
 | Monde | réputation gardée ; Gaspard au château, un marchand itinérant plus tard (#10) |
 | Vitesse | joueur 5 m/s, squelettes 3,5 m/s (#2) |
 | Combat | le joueur frappe lui-même, aucune attaque automatique ; règles définitives après un second essai (#90) |
-| Chiffres de dégâts | oui (#316) |
+| Chiffres de dégâts | allumés (#316) |
 | Boss | un dragon qui dort, facultatif ; le battre ne termine pas la partie (#131) |
 | Hache et bois | pas sur la carte de jeu (#121) |
 
