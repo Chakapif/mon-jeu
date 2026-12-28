@@ -326,6 +326,8 @@ dernières parties sont gardées.
 - Pour un même personnage, `vie` vaut toujours la précédente, moins `pris`, ou plus
   `change`. La vie se lit à un seul endroit (`Personnage.pv_change`) : un coup que personne
   n'annonce est noté quand même, avec `origine inconnue`.
+- Avec le système `vie_en_secondes`, la vie des ennemis suit le niveau du héros : à chaque niveau
+  gagné, une ligne `vie` par ennemi présent, `par` = `niveau du joueur`.
 - En combat : du premier coup donné ou reçu jusqu'à `combat_fini_apres_s` secondes après le
   dernier (`data/reglages.json`).
 
