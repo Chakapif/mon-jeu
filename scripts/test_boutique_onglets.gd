@@ -72,6 +72,7 @@ func _lancer() -> void:
 	_tester_acheter()
 	await _tester_achat()
 	await _tester_vendre()
+	await _tester_rien_de_trop(scene)
 	_boutique.fermer()
 	await _images()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -177,6 +178,73 @@ func _tester_vendre() -> void:
 	await _cliquer(rachats[1])
 	_verifier(_sac.possede("epee:rare:20") and _sac.pieces == pieces - Marchand.prix_rachat("epee:rare:20"),
 		"racheté au prix de vente : « %s »" % _boutique.message.text)
+
+
+# Recréer tous les boutons figeait le jeu presque une demi-seconde à chaque vente.
+func _tester_rien_de_trop(scene: Node) -> void:
+	print("\n-- Seules les lignes qui changent sont refaites --")
+	var rayon: Control = _boutique.rayon
+	var sac: GridContainer = _boutique.grille_sac
+	var rachats: Container = _boutique.liste_rachat
+	# Ce qui n'était pas là avant, dans [boutons à acheter, cases du sac, rachats].
+	var tous := func() -> Array: return [rayon.boutons.duplicate(), sac.get_children(), rachats.get_children()]
+	var nouveaux := func(avant: Array) -> Array:
+		var apres: Array = tous.call()
+		return range(3).map(func(i: int) -> int:
+			return apres[i].filter(func(n: Node) -> bool: return not n in avant[i]).size())
+	var avant: Array = tous.call()
+	_boutique._vendre("casque:epique:35")
+	await _images()
+	var faits: Array = nouveaux.call(avant)
+	_verifier(faits == [0, 1, 1] and rachats.get_child(0).text.begins_with("Casque") and rachats.get_child(1) == avant[2][0],
+		"une vente : une case vidée, une ligne à racheter, rien d'autre : %s" % [faits])
+	avant = tous.call()
+	_boutique._reprendre("casque:epique:35", 0)
+	await _images()
+	faits = nouveaux.call(avant)
+	_verifier(faits == [0, 1, 0] and rachats.get_children() == avant[2].slice(1), "un rachat : une case : %s" % [faits])
+	_joueur.marchand.stock["potion_mana"] = 3
+	_boutique._rafraichir()
+	avant = tous.call()
+	_sac.gagner_pieces(Marchand.prix_achat("potion_mana"))
+	_boutique._acheter("potion_mana")
+	await _images()
+	faits = nouveaux.call(avant)
+	_verifier(faits == [1, 1, 0] and _bouton("potion_mana").text.contains("×2"), "un achat : sa ligne et une case : %s" % [faits])
+
+	var en_rouge := func(b: Button) -> bool:
+		return b.get_meta("trop_cher") and b.get_node("Prix").modulate == rayon.TROP_CHER and b.tooltip_text.contains("il manque")
+	var en_vente := func() -> Array: return rayon.boutons.filter(func(b: Button) -> bool: return not b.disabled)
+	_sac.pieces = 0
+	_sac.change.emit()
+	await _images()
+	_verifier(en_vente.call().all(en_rouge), "bourse vide : tout passe en rouge")
+	avant = tous.call()
+	_sac.gagner_pieces(1000000)
+	await _images()
+	var en_blanc := func(b: Button) -> bool:
+		return b.get_node("Prix").modulate == Color.WHITE and not b.tooltip_text.contains("il manque")
+	_verifier(nouveaux.call(avant) == [0, 0, 0] and en_vente.call().all(en_blanc),
+		"bourse pleine : plus rien en rouge, avec les mêmes lignes")
+	_boutique.onglets.current_tab = _boutique.ACHETER
+	_boutique.onglets.current_tab = _boutique.VENDRE
+	await _images()
+	_verifier(nouveaux.call(avant)[0] == 0 and nouveaux.call(avant)[2] == 0, "changer d'onglet ne refait pas les lignes")
+
+	_boutique.fermer()
+	var coffre: CanvasLayer = scene.get_node("Essais/CoffrePersonnel").fenetre
+	var dedans: Inventaire = root.get_node("Sauvegarde").coffre
+	coffre.ouvrir()
+	await _images()
+	var cases := func() -> Array: return coffre.grille_sac.get_children() + coffre.grille_coffre.get_children()
+	var place: int = range(24).filter(func(i: int) -> bool: return coffre.grille_sac.get_child(i).cle == "buche")[0]
+	var montrees: Array = cases.call()
+	coffre._envoyer(place, _sac, dedans)
+	await _images()
+	var refaites: int = cases.call().filter(func(c: Node) -> bool: return not c in montrees).size()
+	_verifier(refaites == 2 and not _sac.possede("buche") and coffre.grille_coffre.get_child(0).cle == "buche",
+		"du sac au coffre : deux cases refaites sur %d (%d)" % [montrees.size(), refaites])
+	coffre.fermer()
 
 
 func _photo(nom: String) -> void:

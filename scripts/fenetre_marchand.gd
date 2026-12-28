@@ -28,6 +28,7 @@ var liste_rachat: Container
 var bouton_fermer: Button
 
 var _donnees: FournisseurJoueur
+var _relecture_prevue := false
 var _pnj: Node3D
 var _ordre_sac: Array = []  # clés montrées côté joueur, dans l'ordre
 var _cases := {}  # clé -> nombre de cases qu'elle a occupées depuis l'ouverture
@@ -40,7 +41,7 @@ func _ready() -> void:
 	_donnees = FournisseurJoueur.new(_joueur())
 	_construire()
 	panneau.visible = false
-	_joueur().inventaire.change.connect(_rafraichir)
+	_joueur().inventaire.change.connect(_sur_changement)
 
 
 func est_ouvert() -> bool:
@@ -121,8 +122,23 @@ func _conclure(refus: String, reussite: String) -> bool:
 	message.text = refus if refus != "" else reussite
 	if refus == "":
 		get_node("/root/Sauvegarde").demander_sauvegarde()
+	_relecture_prevue = false
 	_rafraichir()
 	return refus == ""
+
+
+# Une vente retire l'objet, puis ajoute l'argent : une seule relecture, et aucune si
+# _conclure() l'a déjà faite.
+func _sur_changement() -> void:
+	if est_ouvert() and not _relecture_prevue:
+		_relecture_prevue = true
+		_relire.call_deferred()
+
+
+func _relire() -> void:
+	if _relecture_prevue:
+		_relecture_prevue = false
+		_rafraichir()
 
 
 func _rafraichir() -> void:

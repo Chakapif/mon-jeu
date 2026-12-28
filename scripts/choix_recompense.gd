@@ -21,6 +21,7 @@ func proposer(cles: Array[String], argent: int) -> void:
 	_groupe = ButtonGroup.new()
 	_argent = argent
 	titre_autres = "Ou de l'argent"
+	_montres.clear()  # la même liste revient sans rien de choisi
 	montrer(cles + [Butin.MONNAIE] if argent > 0 else cles)
 	scroll_vertical = 0
 

@@ -6,6 +6,7 @@ extends GridContainer
 ##     var grille = preload("res://scripts/grille_sac.gd").new()
 ##     grille.afficher(fournisseur.obtenir_inventaire(), 24)
 ##     grille.utilise.connect(...)  # clic droit sur un objet, avec sa clé
+## Appelée de nouveau, elle ne refait que les cases qui changent.
 ## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail, recharge}
 ## (les cinq derniers facultatifs), {} pour une case vide.
 ##
@@ -29,6 +30,7 @@ var taille := TAILLE_CASE
 var vers_barre := true
 
 var _inventaire: Inventaire  # null : la grille ne fait que montrer
+var _montres: Array = []     # ce que montre chaque case
 
 
 func _init() -> void:
@@ -39,18 +41,30 @@ func _init() -> void:
 
 
 func afficher(objets: Array, cases: int) -> void:
-	for enfant in get_children():
-		remove_child(enfant)
-		enfant.queue_free()
-	for objet in objets:
-		add_child(_case(objet))
-	while get_child_count() < cases:
-		add_child(_case({}))
-	for rang in get_child_count():
-		var case := get_child(rang) as CaseObjet
+	var voulus := objets.duplicate()
+	while voulus.size() < cases:
+		voulus.append({})
+	for rang in voulus.size():
+		if rang < _montres.size():
+			if _montres[rang] == voulus[rang]:
+				continue
+			_enlever(rang)
+		var nouvelle := _case(voulus[rang])
+		add_child(nouvelle)
+		move_child(nouvelle, rang)
+		var case := nouvelle as CaseObjet
 		if case != null:
 			case.grille = self
 			case.rang = rang
+	while get_child_count() > voulus.size():
+		_enlever(get_child_count() - 1)
+	_montres = voulus
+
+
+func _enlever(rang: int) -> void:
+	var case := get_child(rang)
+	remove_child(case)
+	case.queue_free()
 
 
 ## [param inventaire] : celui que la grille montre, ou null.

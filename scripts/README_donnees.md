@@ -545,6 +545,10 @@ C'est la fenêtre de la carte de jeu. Sur la carte d'essai, `main.gd` donne au m
 deux de `liste_par_emplacement.gd` : colonnes, pièce portée en face, lignes, fond plein. Un
 changement là vaut pour les deux fenêtres.
 
+Après une vente ou un achat, seules les lignes et les cases qui changent sont refaites
+(`montrer()`, `_montrer_rachats()`, `afficher()` de `grille_sac.gd`). Tout recréer figeait
+le jeu près d'une demi-seconde. `test_boutique_onglets.gd` le vérifie, coffre compris.
+
 ## Seize emplacements d'équipement (système `equipement_16`)
 
 Les emplacements sont dans `data/emplacements.json` : nom, sorte d'objet acceptée

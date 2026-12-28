@@ -9,6 +9,7 @@ extends ScrollContainer
 ## pas a sa rubrique, dans la colonne la moins remplie. Trop d'objets pour
 ## l'écran : la liste défile.
 ## Une liste qui en hérite change _texte() et _adapter().
+## Les mêmes objets montrés deux fois : les lignes restent, rien n'est recréé.
 
 const Butin := preload("res://scripts/butin.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
@@ -31,6 +32,7 @@ var boutons: Array[Button] = []
 var _donnees: FournisseurJoueur
 var _equipement := {}  # emplacement -> ce que le joueur y porte
 var _colonnes := HBoxContainer.new()
+var _montres := []  # les objets de la liste, et ce qui était porté
 
 
 func _ready() -> void:
@@ -51,13 +53,17 @@ static func fond() -> StyleBoxFlat:
 	return style
 
 
-## [param cles] : les objets à montrer (clés de butin.gd).
-func montrer(cles: Array) -> void:
+## [param cles] : les objets à montrer (clés de butin.gd). Renvoie false si la liste
+## les montrait déjà.
+func montrer(cles: Array) -> bool:
+	_equipement = _donnees.obtenir_equipement_detaille()
+	if not _montres.is_empty() and _montres == [cles, _equipement]:
+		return false
+	_montres = [cles, _equipement]
 	for ancienne in _colonnes.get_children():
 		_colonnes.remove_child(ancienne)
 		ancienne.queue_free()
 	boutons.clear()
-	_equipement = _donnees.obtenir_equipement_detaille()
 	var par_sorte := {}
 	for cle: String in cles:
 		par_sorte.get_or_add(str(Catalogue.obtenir_objet(cle).get("emplacement", "")), []).append(cle)
@@ -79,6 +85,19 @@ func montrer(cles: Array) -> void:
 			colonne.free()
 	var besoin := _colonnes.get_combined_minimum_size()
 	custom_minimum_size = Vector2(besoin.x + 12.0, minf(besoin.y, hauteur_max))
+	return true
+
+
+## Refait une seule ligne, à la même place.
+func refaire(rang: int) -> void:
+	var ancien := boutons[rang]
+	var cle: String = ancien.get_meta("cle")
+	var bouton := ligne(cle, _texte(cle))
+	ancien.add_sibling(bouton)
+	ancien.get_parent().remove_child(ancien)
+	ancien.queue_free()
+	boutons[rang] = bouton
+	_adapter(bouton, cle)
 
 
 func _la_moins_remplie() -> Node:
@@ -136,12 +155,16 @@ func ligne(cle: String, texte: String) -> Button:
 	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	bouton.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	bouton.add_theme_font_size_override("font_size", TAILLE_OBJET)
-	for etat: String in COULEURS_DU_TEXTE:
-		bouton.add_theme_color_override(etat, Color(apparence["couleur"]))
+	teinter(bouton, Color(apparence["couleur"]))
 	if apparence["icone"] != "" and ResourceLoader.exists(apparence["icone"]):
 		bouton.icon = load(apparence["icone"])
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
 	return bouton
+
+
+static func teinter(bouton: Button, couleur: Color) -> void:
+	for etat: String in COULEURS_DU_TEXTE:
+		bouton.add_theme_color_override(etat, couleur)
 
 
 # « Épée, niveau 60 — Dégâts +125 »
