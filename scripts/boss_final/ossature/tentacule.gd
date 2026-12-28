@@ -352,7 +352,9 @@ func _s_enrouler(ici: Vector3, sans: Vector3, part: float, quand: float) -> Vect
 	var boucle := Vector3.ZERO
 	if part < ENTREE:  # du corps jusqu'à l'entrée de la boucle
 		var entree := _vise + (x * cos(angle) + z * sin(angle)) * rayon
-		boucle = ici.bezier_interpolate(ici.lerp(entree, 0.4) + haut * rayon, entree + (x + haut) * rayon,
+		# Elle arrive en arc, par-dessus : tendue tout droit, elle aurait l'air d'une perche.
+		var arc := haut * maxf(rayon, ici.distance_to(entree) * 0.28)
+		boucle = ici.bezier_interpolate(ici.lerp(entree, 0.3) + arc, ici.lerp(entree, 0.8) + arc,
 			entree, part / ENTREE)
 	else:
 		var tour := (part - ENTREE) / (1.0 - ENTREE)
