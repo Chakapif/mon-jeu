@@ -115,7 +115,8 @@ func _tester_degats() -> void:
 			perso.perdre_les_niveaux()  # au dernier tour : comme après la mort
 		else:
 			perso.gagner_niveaux(niveau - perso.obtenir_niveau())
-		var facteur: float = 1.0 + 0.1 * (niveau - 1)
+		# L'arme ajoute ses dégâts au budget de 30 par seconde (regle_degats.gd).
+		var facteur: float = 1.0 + 0.1 * (niveau - 1) + int(combat.bonus_degats) / 30.0
 		var fautes := []
 		var vus := 0
 		for id in Catalogue.obtenir_classe(Personnage.CLASSE_PAR_DEFAUT)["capacites"]:
@@ -123,7 +124,7 @@ func _tester_degats() -> void:
 			if not capacite.has("degats"):
 				continue
 			vus += 1
-			var attendu := roundi(int(capacite["degats"]) * facteur) + int(combat.bonus_degats)
+			var attendu := roundi(int(capacite["degats"]) * facteur)
 			combat._en_cours = capacite
 			combat._cible = cible
 			combat._cible_designee = true
@@ -135,7 +136,7 @@ func _tester_degats() -> void:
 			if not tirs.is_empty():
 				inflige = tirs[0].degats
 				if capacite.has("degats_explosion") and tirs[0].degats_explosion \
-						!= roundi(int(capacite["degats_explosion"]) * facteur) + int(combat.bonus_degats):
+						!= roundi(int(capacite["degats_explosion"]) * facteur):
 					fautes.append([id, "explosion", tirs[0].degats_explosion])
 			if inflige != attendu:
 				fautes.append([id, inflige, attendu])
