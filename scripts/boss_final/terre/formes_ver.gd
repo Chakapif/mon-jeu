@@ -39,6 +39,25 @@ static func matiere(teinte: Color, lueur := 0.0) -> StandardMaterial3D:
 	return _matieres[cle]
 
 
+## La peau des modèles, pour les formes simples : [param fois], combien de fois l'image
+## fait le tour et la hauteur. Éclaircie (« peau_eclat ») jusqu'à la teinte moyenne de
+## « couleur » : racines, épines et bandes rouges y tranchent autant.
+static func peau(fois: Vector2) -> StandardMaterial3D:
+	var fiche: Dictionary = reglages()["ver"]
+	if str(fiche["peau"]) == "":
+		return matiere(Color(str(fiche["couleur"])))
+	var cle := "peau %v" % fois
+	if not _matieres.has(cle):
+		var neuve := StandardMaterial3D.new()
+		var eclat := float(fiche["peau_eclat"])
+		neuve.albedo_color = Color(eclat, eclat, eclat)
+		neuve.albedo_texture = load(str(fiche["peau"]))
+		neuve.uv1_scale = Vector3(fois.x, fois.y, 1.0)
+		neuve.roughness = 0.95
+		_matieres[cle] = neuve
+	return _matieres[cle]
+
+
 static func maille(forme: Mesh, teinte: Material) -> MeshInstance3D:
 	var noeud := MeshInstance3D.new()
 	noeud.mesh = forme
@@ -59,18 +78,18 @@ static func _modele(chemin: String, taille: Vector3) -> Node3D:
 ## où l'on court) ; moins, il se resserre vers l'avant.
 static func anneau(rayon: float, longueur: float, effile := 0.88) -> Node3D:
 	var fiche: Dictionary = reglages()["ver"]
-	# Son dos garde la forme simple : c'est un sol, plat là où l'on court (dos_a).
+	# Son dos garde la forme simple, avec la même peau : c'est un sol, plat là où l'on
+	# court (dos_a).
 	if str(fiche["modele_anneau"]) != "" and effile < 1.0:
 		return _modele(fiche["modele_anneau"], Vector3(rayon, rayon, longueur))
 	var racine := Node3D.new()
-	var peau := matiere(Color(str(fiche["couleur"])))
 	var tonneau := CylinderMesh.new()
 	tonneau.top_radius = rayon * effile
 	tonneau.bottom_radius = rayon
 	tonneau.height = longueur
 	tonneau.radial_segments = COTES
 	tonneau.rings = 1
-	var corps := maille(tonneau, peau)
+	var corps := maille(tonneau, peau(Vector2(2.0, 2.0)))  # le côté prend la moitié d'une image
 	corps.basis = Basis(Vector3.BACK, PI / COTES) * Basis(Vector3.RIGHT, PI / 2.0)  # un côté plat en haut
 	racine.add_child(corps)
 	var bague := TorusMesh.new()
@@ -97,7 +116,7 @@ static func tete(rayon: float, modele := true) -> Node3D:
 	boule.height = rayon * 2.4
 	boule.radial_segments = 14
 	boule.rings = 8
-	racine.add_child(maille(boule, matiere(Color(str(fiche["couleur"])))))
+	racine.add_child(maille(boule, peau(Vector2(2.0, 1.0))))
 	var gueule := CylinderMesh.new()
 	gueule.top_radius = rayon * 0.85
 	gueule.bottom_radius = rayon * 0.5

@@ -329,7 +329,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
-| `assets/boss_final/ver` | images | 0 | 2 | voir `assets/boss_final/ver/License.txt` |
+| `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
