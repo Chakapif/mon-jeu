@@ -283,11 +283,12 @@ func _tester_les_soins() -> void:
 		"dix points de repos, une seule ligne")
 	_heros.gagner_niveaux(1)
 	var lignes := _nouvelles()
-	_verifier(lignes.any(func(l: Dictionary) -> bool: return l["a"] == "joueur")
-		and lignes.all(func(l: Dictionary) -> bool: return l["quoi"] == "vie"
-			and l["par"] == ("niveau" if l["a"] == "joueur" else "niveau du joueur")),
-		"un niveau : la vie du joueur, et celle des ennemis qui la suit (%d lignes)%s" % [lignes.size(),
-		"" if lignes.is_empty() else " " + str(lignes[0])])
+	var joueur := lignes.filter(func(l: Dictionary) -> bool: return l["a"] == "joueur" and l.get("par") == "niveau")
+	var ennemis := lignes.filter(func(l: Dictionary) -> bool: return l["a"] != "joueur" and l.get("par") == "niveau du joueur")
+	_verifier(joueur.size() == 1 and joueur.size() + ennemis.size() == lignes.size(),
+		"un niveau : la vie du joueur, et celle de %d ennemis qui la suit" % ennemis.size())
+	if joueur.size() + ennemis.size() != lignes.size():
+		print("        ", lignes)
 
 
 # Ce que la fiche de chaque essai fait chercher (outils/lire_partie.py essais).
