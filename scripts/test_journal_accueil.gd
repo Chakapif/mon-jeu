@@ -27,6 +27,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	print("=== Journal de débogage et changement de carte ===")
 	_journal = load("res://scripts/debug_log.gd").new()
+	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
 	_journal.intervalle_instantane = 0.1
 	root.add_child(_journal)
 	await _ouvrir(Cartes.CARTES["jeu"]["scene"])
@@ -41,6 +42,10 @@ func _lancer() -> void:
 		erreurs.vues.size(), erreurs.vues.slice(0, 1)])
 	_verifier_suivi("nouvelle carte")
 
+	var fichiers := [_journal._premier_fichier, _journal._chemin_fichier]
+	_journal.free()
+	for fichier: String in fichiers:
+		DirAccess.remove_absolute(fichier)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 

@@ -17,6 +17,7 @@ const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
@@ -36,6 +37,7 @@ func _ready() -> void:
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	$Hud/Racine/ZoneVitales/BarreVitesse.vol = $Player/VolPlane
 	# Les cases reviennent pour le vol de combat et la descente.
 	$Player/VolPlane.vol_combat_commence.connect(func(_duree: float) -> void:
 		$Hud.bloquer_sorts(false))
@@ -55,6 +57,8 @@ func _ready() -> void:
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.systeme_actif("tour_ouverte"):
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
+	if Catalogue.systeme_actif("boss_final"):
+		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	var butin := ButinJoueur.new()
@@ -69,6 +73,8 @@ func _ready() -> void:
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
 	if Catalogue.systeme_actif("chiffres_degats"):
 		add_child(ChiffresDegats.new())
+	if Catalogue.systeme_actif("longue_vue"):
+		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):
 		var curseur := Curseur.new()
 		curseur.name = "Curseur"
