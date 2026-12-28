@@ -35,6 +35,7 @@
 	"impact": false,
 	"chiffres_degats": false,
 	"curseur": false,
+	"degats_recus": false,
 	"donjon_ouvert": false,
 	"regle_degats": false,
 	"vie_en_secondes": false,
