@@ -231,9 +231,9 @@
 	"_ennemis": "Force des ennemis par famille, fixée à leur apparition : vie et degats multiplient au niveau 1 du héros, puis la part par_niveau s'ajoute à chaque niveau.",
 	"ennemis": {
 		"squelette": {
-			"vie": 1.4,
+			"vie": 2.8,
 			"vie_par_niveau": 0.1,
-			"degats": 1.25,
+			"degats": 1.875,
 			"degats_par_niveau": 0.08
 		}
 	},

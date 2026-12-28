@@ -47,7 +47,7 @@ func _retire(brut: float, reduction: float, vie: int, special := false) -> float
 
 func _la_force_des_coups() -> void:
 	print("\n-- Encerclé, immobile, sans défense --")
-	for cas in [[7, 7.5], [8, 5.6], [9, 4.7]]:
+	for cas in [[7, 5.0], [8, 3.73], [9, 3.13]]:
 		var n: int = cas[0]
 		var vie := roundi(_vie(n))
 		var coup := Danger.coup(n, NIVEAUX[n - 1], 40)
@@ -57,7 +57,7 @@ func _la_force_des_coups() -> void:
 		var violet := vie / (_retire(coup, 0.6, vie) * par_seconde)
 		_verifier(absf(sans - cas[1]) <= cas[1] * 0.03 and absf(bleu - sans / 0.45) < 0.3 and violet > bleu,
 			"vague %d : %.1f s sans armure, %.1f s au chevalier en bleu, %.1f s en violet" % [n, sans, bleu, violet])
-	for cas in [[1, 1.1], [7, 2.7], [9, 4.3]]:
+	for cas in [[1, 1.6], [7, 4.0], [9, 6.4]]:
 		var part: float = 100.0 * Danger.coup(cas[0], NIVEAUX[cas[0] - 1], 40) / _vie(cas[0])
 		_verifier(absf(part - cas[1]) <= 0.1, "vague %d : un coup prend %.1f %% de la vie" % [cas[0], part])
 	var montent := true
@@ -128,7 +128,7 @@ func _encercle() -> void:
 		OS.delay_msec(10)  # calculée en tâche de fond, en temps réel
 	var choix: Node = current_scene.get_node("EcranChoix")
 	# Du moment où ils l'entourent jusqu'à sa mort, moyenne de trois essais.
-	for cas in [[3, 16.0], [7, 8.0], [8, 6.0], [9, 5.0]]:
+	for cas in [[3, 10.7], [7, 5.4], [8, 4.1], [9, 3.4]]:
 		var durees := []
 		for essai in 3:
 			durees.append(await _mourir_encercle(cas[0], joueur, corps, vagues, choix))
@@ -182,7 +182,7 @@ func _mourir_encercle(numero: int, joueur: Node, corps: CharacterBody3D, vagues:
 	for c in coups:
 		ensemble = maxi(ensemble, coups.filter(func(autre: Array) -> bool: return autre[0] >= c[0] and autre[0] < c[0] + 1.5).size())
 	_verifier(ensemble <= Danger.attaquants(numero) + 1, "vague %d : %d coups au plus en 1,5 s" % [numero, ensemble])
-	_verifier(plus_gros < 11.0, "vague %d : deux coups au plus au même instant, %.1f %% de la vie" % [numero, plus_gros])
+	_verifier(plus_gros < 16.5, "vague %d : deux coups au plus au même instant, %.1f %% de la vie" % [numero, plus_gros])
 	for i in 1500:
 		await physics_frame
 		if vagues._ecran != null:
