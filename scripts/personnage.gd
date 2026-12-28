@@ -65,6 +65,9 @@ var _mana_de_classe := 0  # mana de la classe au niveau 1
 var _pv_en_plus := 0
 var _part_pv := 1.0
 var _part_mana := 1.0
+# Ce que vaut un point d'expérience gagné, et la fraction de point pas encore donnée.
+var _part_experience := 1.0
+var _reste_experience := 0.0
 # (points de vie, mana) à rendre dès que les maximums seront complets.
 var _a_rendre := RIEN_A_RENDRE
 
@@ -231,11 +234,25 @@ func obtenir_experience_requise() -> int:
 	return Catalogue.experience_requise(_niveau)
 
 
+## Multiplie toute l'expérience gagnée à partir de maintenant (le livre du magicien).
+func definir_part_experience(part: float) -> void:
+	_part_experience = part
+
+
+## Ce que [param montant] points d'expérience donnés rapportent vraiment.
+func experience_rapportee(montant: int) -> int:
+	return floori(montant * _part_experience + _reste_experience + 0.0001)
+
+
 ## Ajoute de l'expérience. Un gros gain fait monter de plusieurs niveaux et le
 ## reste est conservé. Au niveau maximum, plus rien n'est compté.
 func ajouter_experience(montant: int) -> void:
 	if montant <= 0 or _niveau >= Catalogue.niveau_max():
 		return
+	var rapporte := experience_rapportee(montant)
+	# Rien ne se perd à l'arrondi : la fraction compte au gain suivant.
+	_reste_experience += montant * _part_experience - rapporte
+	montant = rapporte
 	_experience += montant
 	experience_gagnee.emit(montant)
 	while _niveau < Catalogue.niveau_max() and _experience >= obtenir_experience_requise():
@@ -555,6 +572,8 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	_pv_en_plus = 0
 	_part_pv = 1.0
 	_part_mana = 1.0
+	_part_experience = 1.0
+	_reste_experience = 0.0
 	definir_nom(String(donnees.get("nom", _nom)))
 	definir_niveau(int(donnees.get("niveau", _niveau)))
 	_definir_experience(int(donnees.get("experience", 0)))

@@ -301,7 +301,7 @@ func _exploser(i: int) -> bool:
 	var touche := joueur != null and dans_la_zone(i, joueur.global_position) \
 			and not Styles.saute_par_dessus(joueur)
 	_boss._noter_attaque("météorite", touche)
-	return touche and _boss._tuer_le_joueur()
+	return touche and _boss._tuer_le_joueur("météorite")
 
 
 func _boule(depart: Vector3, taille: float) -> Node3D:

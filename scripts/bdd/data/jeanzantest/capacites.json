@@ -3,12 +3,21 @@
 		"id": "boule_de_feu",
 		"degats": 120,
 		"degats_explosion": 120,
+		"delai_recharge": 2.0,
 		"cout_mana": 20
 	},
 	{
 		"id": "foudre",
-		"degats": 220,
+		"degats": 330,
+		"delai_recharge": 2.0,
 		"cout_mana": 25
+	},
+	{
+		"_recharge": "elle part quand le bouclier se baisse : 4 + 36 = 40 s entre deux levées",
+		"id": "blocage",
+		"duree_blocage": 4.0,
+		"delai_recharge": 36.0,
+		"niveau_requis": 8
 	},
 	{
 		"id": "tir_rapide",

@@ -435,7 +435,7 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
-	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0))))
+	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, float(fiche.get("degats_part", -1.0)), genre + " du dragon vert"))
 
 
 func _arreter_les_attaques() -> void:

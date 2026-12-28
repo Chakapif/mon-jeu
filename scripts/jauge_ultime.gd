@@ -4,7 +4,8 @@ extends VBoxContainer
 ## =============================================================================
 ## Créée par main.gd avec le système « styles », dans l'interface. Une barre dorée
 ## qui se remplit, puis dit quelle touche presser ; pendant le coup ultime, le temps
-## qui reste. Pour le chevalier, les points du coup brutal. Cachée sans tenue.
+## qui reste. Pour le chevalier, les points du coup brutal. Cachée sans tenue, et
+## quand un panneau ouvert (groupe « panneaux ») passerait dessous.
 
 const LARGEUR := 300.0
 const OR := Color(1.0, 0.78, 0.2)
@@ -69,7 +70,7 @@ func _etiquette(taille: int) -> Label:
 func _process(delta: float) -> void:
 	var pouvoirs: Node = _combat.pouvoirs
 	var barre: Array = _joueur.personnage.sorts.obtenir_barre()
-	visible = pouvoirs != null and barre.size() >= TOUCHE and barre[TOUCHE - 1] != ""
+	visible = pouvoirs != null and barre.size() >= TOUCHE and barre[TOUCHE - 1] != "" and not _un_panneau_est_ouvert()
 	if not visible:
 		return
 	_temps += delta
@@ -89,6 +90,10 @@ func _process(delta: float) -> void:
 		_remplissage.bg_color = OR.darkened(0.25)
 		_texte.text = "%s  %d %%" % [nom, floori(pouvoirs.jauge * 100.0)]
 	_montrer_le_coup_brutal(barre)
+
+
+func _un_panneau_est_ouvert() -> bool:
+	return get_tree().get_nodes_in_group("panneaux").any(func(p: Control) -> bool: return p.is_visible_in_tree())
 
 
 func _montrer_le_coup_brutal(barre: Array) -> void:

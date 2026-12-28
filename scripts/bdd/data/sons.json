@@ -18,6 +18,7 @@
 		"auto_attaque": {"fichiers": ["res://assets/sons/sifflements/swish-1.wav", "res://assets/sons/sifflements/swish-3.wav"], "volume_db": -10, "hauteur": 0.1},
 		"coup_puissant": {"fichiers": ["res://assets/sons/sifflements/swish-7.wav", "res://assets/sons/sifflements/swish-8.wav"], "volume_db": -4, "hauteur": 0.05},
 		"blocage": {"fichiers": ["res://assets/sons/rpg/metal_01.ogg", "res://assets/sons/rpg/metal_02.ogg", "res://assets/sons/rpg/metal_03.ogg"], "volume_db": -4, "hauteur": 0.08},
+		"encaisse": {"fichiers": ["res://assets/sons/rpg/metal_01.ogg", "res://assets/sons/rpg/metal_02.ogg", "res://assets/sons/rpg/metal_03.ogg"], "volume_db": 6, "hauteur": 0.03, "ton": 0.5},
 		"blocage_leve": {"fichiers": ["res://assets/sons/kenney_rpg/cloth1.ogg"], "volume_db": -6, "hauteur": 0.05},
 		"coup_simple": {"fichiers": ["res://assets/sons/sifflements/swish-1.wav", "res://assets/sons/sifflements/swish-2.wav", "res://assets/sons/sifflements/swish-3.wav"], "volume_db": -6, "hauteur": 0.1},
 		"coup_brutal": {"fichiers": ["res://assets/sons/sifflements/swish-7.wav", "res://assets/sons/sifflements/swish-8.wav"], "volume_db": 0, "hauteur": 0.05, "ton": 0.8},

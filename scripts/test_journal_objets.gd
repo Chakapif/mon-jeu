@@ -192,7 +192,7 @@ func _sur_jeanzantest() -> void:
 		preload("res://scripts/commandes_terminal.gd").executer("/style " + mots)
 	style.call("guerrier rare")
 	_attendre_lignes(["objet : Cuirasse de chevalier (rare), 1, commande d'essai /style", "objet : Casque (rare), 1, commande d'essai /style",
-		"objet : Épée (rare), 1, commande d'essai /style"], "/style")
+		"objet : Épée (rare), 1, commande d'essai /style", "objet : Écu (rare), 1, commande d'essai /style"], "/style")
 	style.call("guerrier rare")
 	_attendre_lignes([], "/style une seconde fois : rien de neuf")
 

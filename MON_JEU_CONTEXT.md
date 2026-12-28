@@ -82,7 +82,11 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 
 - Ce qu'elle garde à elle, éteint ou remis à ses valeurs dans `jeanzantest/` : butin sans niveau, quatre emplacements d'équipement, sac rangé tout seul, mort qui laisse l'or, les potions et les quêtes, potions à nombre fixe sans attente, tireurs à 12 m, pas d'entraide, pas d'arbalétriers dans les vagues, Maëlle reste à sa place. Les corps de boss ne laissent qu'épée et hache comme armes ; les gardiens, le butin d'un ennemi ordinaire (`gardien.gd`). Un nouveau réglage de l'essai s'y applique tant qu'elle ne dit pas autre chose.
 - Elle a le donjon et la tour ouverts, et le coffre personnel : ce qu'on y range survit à la mort, qui prend le reste de l'équipement (`test_coffre_jeanzantest.gd`).
-- `styles.gd` : la tenue du torse fait le style, l'arme fait les coups. Tout se déduit de ce qu'on porte ; `valeur()` donne un chiffre avec tenue et cartes, `barre()` les six touches.
+- `styles.gd` : la tenue du torse fait le style, l'arme fait les coups. Tout se déduit de ce qu'on porte ; `valeur()` donne un chiffre avec tenue et cartes, `barre()` les six touches, `recharge()` l'attente d'un sort.
+- Bonus de set (`set_complet()` : la tenue et une arme du même style). Le chevalier fait +50 % aux dragons et aux gardiens (`contre`), et survit à une attaque mortelle de dragon (`encaisse`, `encaisse.gd`) : elle prend la moitié de sa vie maximale, puis les suivantes ne touchent plus pendant 1,5 s. Le mur de feu tue toujours. À moitié de sa vie ou moins, il meurt. À l'écran : bord rouge, héros qui clignote en doré, texte qui dit de se soigner, sous les barres de boss.
+- Lever de bouclier (touche 5) : chevalier seulement, avec un vrai bouclier, à partir du niveau 8 ; 4 s levé, 40 s entre deux levées (`blocage` dans `jeanzantest/capacites.json`, la recharge part quand il se baisse).
+- Main gauche (emplacement interne `bouclier`) : un bouclier, le livre du magicien (plus d'expérience) ou l'anneau elfique (coup ultime chargé en moins de temps). Un seul à la fois. De commun à légendaire : 15, 17, 19, 22 ou 25 %, et 5 points de plus avec la robe pour le livre, avec la cape pour l'anneau. Le taux suit la tenue du moment (`accessoires` dans `styles.json`).
+- Couronne et chapeau : 5, 6, 8, 11 ou 15 % selon la couleur (`bonus_selon_rarete`). Toutes les coiffes se voient avec toutes les tenues ; le chapeau est agrandi sur une autre tête que celle du magicien.
 - `pouvoirs.gd`, `ultimes.gd`, `hache_volante.gd` : coups en éventail, charge, téléportation, bouclier magique, jauge et coups ultimes. Posés sous `CombatJoueur` seulement si `styles` est allumé.
 - La charge fait 14 m en 0,5 s, montées comprises, et passe devant un coup en cours ; `elan_charge.gd` en donne l'allure (corps penché, poussière, image qui s'ouvre).
 - La bulle du magicien (touche 4) rend invincible à tout pendant 3 s, attaques imparables comprises, et laisse traverser le mur de feu ; elle clignote pendant la dernière seconde. Protection en un seul endroit : `protege` dans `personnage.gd`.
@@ -92,6 +96,11 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 - `tenues.gd`, `recompense_quete.gd` : trouver sa tenue, récompense de Maëlle.
 - `apparence_heros.gd` : le héros prend l'allure de sa tenue ; le squelette et les animations restent ceux de `Knight.glb`.
 - Seul l'arc tire sans appuyer (`armes_automatiques`). La vie du dragon ne suit plus l'arme : bien s'équiper raccourcit le combat.
+- Potions : un squelette sur quinze (`categories` de `jeanzantest/butin.json`) ; les coffres, 30 %.
+- Info-bulle d'un sort : une phrase (`explication` dans `capacites.json`), les dégâts, le coût et la recharge du moment. Fond presque opaque pour toutes celles du jeu (`theme_des_infobulles()`, `grille_sac.gd`). Seulement avec les styles.
+- La jauge du coup ultime se cache quand un panneau du groupe `panneaux` est ouvert (journal, sac, profil, boutique, coffre).
+- Dégâts par seconde mesurés sur un mannequin (niveau 10, armes communes, sans carte ni coup ultime) : épée 287, arc 193, arbalète 324, bâton 228.
+- Chaque combat contre Cethiel laisse une ligne `[partie]` : gagné ou perdu, style, arme, niveau, durée, part du temps à portée d'épée, cartes, et l'attaque qui a tué (`evenement_manche.gd`).
 - Pour essayer, dans le terminal : `/style guerrier`, `/style elfe legendaire`, `/style mage`, `/ulti`, `/vague 10`.
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)

@@ -165,17 +165,33 @@ func obtenir_sorts() -> Array[Dictionary]:
 func deplacer_sort(case: int, id_sort: String) -> bool:
 	return _joueur.personnage.sorts.deplacer_dans_barre(case, id_sort)
 
-# Dégâts réels au niveau actuel, lus au moment où l'info-bulle s'ouvre.
+# Ce que fait le sort, lu au moment où l'info-bulle s'ouvre : dégâts et recharge
+# suivent le niveau, l'arme, la tenue et les cartes. Sans les styles, les dégâts seuls.
 func _detail_du_sort(id: String) -> String:
 	var capacite := Catalogue.obtenir_capacite(id)
 	var lignes: Array = []
+	if Styles.actif():
+		lignes.append(Styles.explication(capacite))
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]) and Styles.actif():
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite))])
 		elif capacite.has(champ[0]):
 			lignes.append("%s : %d" % [champ[1], _joueur.personnage.degats_au_niveau(
 				int(capacite[champ[0]])) + _joueur.personnage.bonus_de_degats()])
+	if Styles.actif():
+		lignes.append_array(_prix_du_sort(capacite))
 	return "\n".join(lignes)
+
+
+func _prix_du_sort(capacite: Dictionary) -> Array:
+	if capacite.get("ultime", false):
+		return ["Prêt quand la jauge est pleine"]
+	if int(capacite.get("charges_requises", 0)) > 0:
+		return ["Prêt après %d coups simples qui touchent" % capacite["charges_requises"]]
+	var cout: int = capacite["cout_mana"]
+	# La recharge du bouclier part quand il se baisse.
+	var attente := Styles.recharge(_joueur, capacite) + float(capacite.get("duree_blocage", 0.0))
+	return ["Coût : %s" % ("%d mana" % cout if cout > 0 else "gratuit"), "Recharge : %s s" % Styles.nombre(attente)]
 
 
 func _effets(objet: Dictionary) -> Array:
@@ -188,9 +204,11 @@ func _effets(objet: Dictionary) -> Array:
 	elif int(objet.get("degats", 0)) > 0:
 		lignes.append("Dégâts +%d" % objet["degats"])
 	if objet.get("systeme", "") == Styles.SYSTEME and int(objet.get("degats", 0)) == 0:
-		lignes.append(objet["description"])
+		lignes.append(Styles.description(objet, Styles.style_de(_joueur.personnage.equipement)))
 	if int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
+	if Styles.precision(objet) != "":
+		lignes.append(Styles.precision(objet))
 	if int(objet.get("pv_max", 0)) > 0:
 		lignes.append("PV maximum +%d" % objet["pv_max"])
 	if int(objet.get("mana_max", 0)) > 0:

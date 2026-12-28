@@ -39,6 +39,7 @@ func _lancer() -> void:
 		await _tester_ancienne_sauvegarde()
 		await _tester_la_souris()
 		await _tester_jeter()
+		await _tester_les_accessoires()
 		await _tester_la_mort()
 		await _tester_la_fermeture()
 		await _tester_quitter_mort()
@@ -205,6 +206,21 @@ func _tester_jeter() -> void:
 		sol.fouiller(objet)
 	await _images()
 	_verifier(_auto.au_sol.is_empty() and _joueur.inventaire.compter("dague:rare") == 1 and _compter("dague:rare") == 1, "reprise, une seule fois")
+
+
+func _tester_les_accessoires() -> void:
+	print("\n-- Le livre du magicien et l'anneau elfique, au coffre --")
+	for cle in ["livre_magicien:epique", "anneau_elfique"]:
+		_joueur.inventaire.ajouter(cle)
+		_joueur.equiper("bouclier", cle)
+		_joueur.desequiper("bouclier")
+		await _ouvrir_le_coffre()
+		await _clic_droit(_case(_fenetre.grille_sac, cle))
+		_verifier(_auto.coffre.compter(cle) == 1 and _compter(cle) == 1 and _compter_ecrit(cle) == 1, "%s : rangé, une seule fois" % cle)
+		await _clic_droit(_case(_fenetre.grille_coffre, cle))
+		_verifier(_joueur.inventaire.compter(cle) == 1 and _auto.coffre.compter(cle) == 0 and _compter(cle) == 1, "%s : repris" % cle)
+		_joueur.inventaire.retirer(cle)
+	await _touche(KEY_ESCAPE)
 
 
 # --- Mourir --------------------------------------------------------------------

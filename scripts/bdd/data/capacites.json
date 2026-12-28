@@ -67,6 +67,7 @@
 		"id": "boule_de_feu",
 		"guide": true,
 		"nom": "Boule de feu",
+		"explication": "Explose et touche aussi les ennemis autour.",
 		"type": "magique",
 		"cout_mana": 30,
 		"delai_recharge": 5.0,
@@ -87,6 +88,7 @@
 		"_provisoire": "dégâts, coût, recharge et portée à régler en jouant",
 		"id": "foudre",
 		"nom": "Foudre",
+		"explication": "Un éclair très puissant sur un seul ennemi.",
 		"type": "magique",
 		"cout_mana": 35,
 		"delai_recharge": 6.0,
@@ -106,6 +108,7 @@
 		"charge": true,
 		"remplace": "coup_rapide",
 		"nom": "Tir rapide",
+		"explication": "Une flèche simple, ton attaque de base.",
 		"type": "physique",
 		"cout_mana": 10,
 		"delai_recharge": 0.8,
@@ -130,6 +133,7 @@
 		"charges_requises": 0,
 		"remplace": "coup_puissant",
 		"nom": "Tir puissant",
+		"explication": "Une flèche plus forte, pour les ennemis solides.",
 		"type": "physique",
 		"cout_mana": 25,
 		"delai_recharge": 4.0,
@@ -151,6 +155,7 @@
 		"_provisoire": "durée, coût et recharge à régler en jouant ; dans la seule barre de la carte d'essai",
 		"id": "blocage",
 		"nom": "Lever de bouclier",
+		"explication": "Lève ton bouclier : aucun dégât pendant {duree_blocage} s.",
 		"icone": "res://assets/icones/objets/bouclier.svg",
 		"type": "physique",
 		"son": "blocage_leve",
@@ -165,6 +170,7 @@
 		"_provisoire": "styles (#239) : tous les chiffres sont à régler en jouant",
 		"id": "coup_simple",
 		"nom": "Coup simple",
+		"explication": "Frappe tous les ennemis devant toi.",
 		"icone": "res://assets/icones/capacites/coup_rapide.svg",
 		"type": "physique",
 		"cout_mana": 0,
@@ -183,6 +189,7 @@
 	{
 		"id": "coup_brutal",
 		"nom": "Coup brutal",
+		"explication": "Un coup énorme qui repousse et étourdit.",
 		"icone": "res://assets/icones/capacites/coup_puissant.svg",
 		"type": "physique",
 		"cout_mana": 0,
@@ -204,6 +211,7 @@
 	{
 		"id": "charge",
 		"nom": "Charge",
+		"explication": "Fonce sur {distance} m et bouscule tout sur ton passage.",
 		"icone": "res://assets/icones/ameliorations/esquive.svg",
 		"type": "physique",
 		"cout_mana": 15,
@@ -227,6 +235,7 @@
 	{
 		"id": "lancer_hache",
 		"nom": "Lancer de hache",
+		"explication": "Ta hache traverse les ennemis, puis revient les frapper.",
 		"icone": "res://assets/icones/objets/hache.svg",
 		"type": "physique",
 		"cout_mana": 15,
@@ -245,6 +254,7 @@
 	{
 		"id": "teleportation",
 		"nom": "Téléportation",
+		"explication": "Te fait apparaître {distance} m plus loin.",
 		"icone": "res://assets/icones/ameliorations/double_saut.svg",
 		"type": "magique",
 		"cout_mana": 20,
@@ -260,6 +270,7 @@
 	{
 		"id": "bouclier_magique",
 		"nom": "Bouclier magique",
+		"explication": "Une bulle qui arrête tout pendant {duree} s.",
 		"icone": "res://assets/icones/ameliorations/blocage.svg",
 		"type": "magique",
 		"cout_mana": 30,
@@ -274,6 +285,7 @@
 	{
 		"id": "geant",
 		"nom": "Géant",
+		"explication": "Tu deviens un géant : tu frappes plus fort et tu résistes mieux.",
 		"icone": "res://assets/icones/ameliorations/duree_ulti.svg",
 		"type": "physique",
 		"cout_mana": 0,
@@ -292,6 +304,7 @@
 	{
 		"id": "pluie_fleches",
 		"nom": "Pluie de flèches",
+		"explication": "Une pluie de flèches sur les ennemis devant toi.",
 		"icone": "res://assets/icones/objets/arc.svg",
 		"type": "physique",
 		"cout_mana": 0,
@@ -316,6 +329,7 @@
 	{
 		"id": "pluie_meteores",
 		"nom": "Pluie de météores",
+		"explication": "Des météores tombent devant toi.",
 		"icone": "res://assets/icones/capacites/boule_de_feu.svg",
 		"type": "magique",
 		"cout_mana": 0,

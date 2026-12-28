@@ -124,6 +124,7 @@ var _relectures := {}
 
 func _ready() -> void:
 	fournisseur_donnees = BouchonDonnees.new()
+	$Racine.theme = GrilleSac.theme_des_infobulles()
 
 	stats_vitales.pv_change.connect(_sur_pv_change)
 	stats_vitales.mana_change.connect(_sur_mana_change)
@@ -137,6 +138,8 @@ func _ready() -> void:
 
 	for emplacement in emplacements_sorts:
 		_relier_case(emplacement)
+	for panneau: Panel in [panneau_journal, panneau_sac, panneau_profil]:
+		panneau.add_to_group("panneaux")
 
 	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
 	# cases et les boutons : elle se décale alors vers la gauche.
@@ -373,9 +376,11 @@ func _peupler_profil() -> void:
 		return
 	for enfant in liste_equipement_profil.get_children():
 		enfant.queue_free()
+	# Avec les styles, la main gauche porte aussi un livre ou un anneau.
+	var autres_noms: Dictionary = Styles.reglages()["noms_des_emplacements"] if Styles.actif() else {}
 	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
 		liste_equipement_profil.add_child(_ligne_equipement(
-			LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle], equipement.get(cle, {})))
+			autres_noms.get(cle, LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle]), equipement.get(cle, {})))
 
 
 # "Dégâts : ×2,6 +11    Armure : 24 (−48 % de dégâts reçus)". Le "×" n'est écrit
@@ -440,6 +445,12 @@ func _ligne_equipement(libelle: String, objet: Dictionary) -> HBoxContainer:
 		# Lisible sur n'importe quel thème.
 		etiquette.add_theme_constant_override("outline_size", 4)
 		etiquette.add_theme_color_override("font_outline_color", Color.BLACK)
+	if Styles.actif():  # leurs textes sont longs : ils vont à la ligne dans le panneau
+		etiquette.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		etiquette.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		etiquette.add_theme_font_size_override("font_size", 13)
+		etiquette.add_theme_constant_override("line_spacing", -3)
+		icone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ligne.add_child(etiquette)
 	return ligne
 

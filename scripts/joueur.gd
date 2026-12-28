@@ -100,6 +100,7 @@ func actualiser_le_style() -> void:
 	personnage.definir_maximums_en_plus(roundi(Styles.valeur(self, "vie_max", 0.0)),
 		pow(1.0 + float(Styles.reglages()["bisou_part_de_vie"]), bisous),
 		Styles.valeur(self, "mana_max", 1.0), _equipement_change)
+	personnage.definir_part_experience(Styles.valeur(self, "experience", 1.0))
 	_equipement_change = false
 	style_change.emit()
 

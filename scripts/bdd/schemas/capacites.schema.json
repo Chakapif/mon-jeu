@@ -108,6 +108,7 @@
    "portee_auto": {
     "type": "number"
    },
+   "explication": {"type": "string"},
    "demi_angle": {"type": "number"},
    "recul": {"type": "number"},
    "etourdit_s": {"type": "number"},

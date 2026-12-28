@@ -113,6 +113,23 @@ static func infobulle(titre: String, objet: Dictionary) -> String:
 	return "\n".join(lignes)
 
 
+## À poser sur ce qui contient des info-bulles : un fond presque opaque. Avec les
+## styles, elles passent par-dessus la jauge et les cartes et ne se lisaient plus.
+## null ailleurs : le fond de Godot.
+static func theme_des_infobulles() -> Theme:
+	if not Styles.actif():
+		return null
+	var fond := StyleBoxFlat.new()
+	fond.bg_color = Color(0.06, 0.06, 0.09, 0.95)
+	fond.border_color = Color(0.45, 0.38, 0.2)
+	fond.set_border_width_all(1)
+	fond.set_corner_radius_all(4)
+	fond.set_content_margin_all(10)
+	var theme := Theme.new()
+	theme.set_stylebox("panel", "TooltipPanel", fond)
+	return theme
+
+
 # L'icône de l'objet, quantité en surimpression et nom en info-bulle ; sans
 # icône utilisable, le nom en texte.
 func _case(objet: Dictionary) -> Control:

@@ -53,6 +53,14 @@
 			"poids": 1
 		},
 		{
+			"objet": "livre_magicien",
+			"poids": 1
+		},
+		{
+			"objet": "anneau_elfique",
+			"poids": 1
+		},
+		{
 			"objet": "potion_vie",
 			"poids": 4,
 			"quantite": [

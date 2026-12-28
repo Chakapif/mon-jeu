@@ -11,6 +11,9 @@ const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN := "user://test_jeanzantest.json"
+## Une partie écrite par le code du 28/12/2026 (a467a3cf), avant le lever de bouclier
+## réservé au chevalier : un elfe de niveau 12 l'avait encore en case 5.
+const ANCIENNE_PARTIE := '{"compte": {}, "partie": {"joueur": {"ameliorations": {"acquises": {"cadence_arc": 1, "degats_arc": 1, "double_saut": 1, "duree_fleches": 1, "vie": 1}, "offerts": 0, "paliers_choisis": 2}, "barre_objets": ["", "", "", "", "", ""], "cadeaux": [], "inventaire": {"dague_rouillee": 1, "potion_vie": 7}, "marchand": {"cycle": -1, "rachats": [], "stock": {}, "tenue_proposee": false}, "personnage": {"classe": "mj", "equipement": {"arme": "arbalete:rare", "bouclier": "ecu:peu_commun", "casque": "couronne_elfe:rare", "torse": "cape_elfe"}, "experience": 345, "gains_de_classe": true, "mana": 2100, "mana_de_classe": 1000, "mana_max": 2100, "niveau": 12, "nom": "Héros", "points_de_vie": 2645, "points_de_vie_max": 2645, "sorts": {"barre": ["tir_rapide", "tir_puissant", "", "", "blocage", "pluie_fleches"], "connus": ["tir_rapide", "tir_puissant", "blocage", "pluie_fleches"]}}, "pieces": 4321, "quetes": {}, "style": {"barre": true, "bisous": 1, "depart_donne": true, "recompenses_dues": 0, "tenue_trouvee": true}, "vague": 0}, "position": {"x": 1.0, "y": 0.0, "z": 2.0}}, "version": 5}'
 
 var _echecs := 0
 var _joueur: Node
@@ -57,6 +60,7 @@ func _lancer() -> void:
 	var essai := {"dash": Catalogue.obtenir_capacite("dash")["duree"], "vitesse": Catalogue.reglage("vitesse_joueur")}
 	_verifier(not Styles.actif() and not Catalogue.systeme_actif("ameliorations")
 		and Catalogue.obtenir_objet("hache")["degats"] != 16, "la carte d'essai n'a ni ses styles ni sa hache")
+	var sorts_de_l_essai := _degats_et_recharge(["boule_de_feu", "foudre"])
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	_verifier(Catalogue.obtenir_capacite("dash")["duree"] == essai["dash"] and essai["dash"] != commun["dash"]
 		and Catalogue.reglage("vitesse_joueur") == essai["vitesse"] and Catalogue.systeme_actif("vagues"),
@@ -64,6 +68,9 @@ func _lancer() -> void:
 	_verifier(Styles.actif() and Catalogue.obtenir_objet("hache")["degats"] == 16
 		and Catalogue.obtenir_classe("mj")["capacites"].is_empty(), "et met les siens par-dessus")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "aucune faute dans les données %s" % [Catalogue.lister_erreurs()])
+	_verifier(sorts_de_l_essai == {"boule_de_feu": [50, 3.0], "foudre": [150, 3.0]}
+		and _degats_et_recharge(["boule_de_feu", "foudre"]) == {"boule_de_feu": [120, 2.0], "foudre": [330, 2.0]},
+		"le magicien : foudre 330, les deux sorts en 2 s ; l'essai garde %s" % [sorts_de_l_essai])
 	_controler_ses_regles()
 	Catalogue.choisir_reglages("")
 
@@ -86,11 +93,18 @@ func _lancer() -> void:
 	await _controler_les_tenues(carte)
 	_controler_les_coffres()
 	_controler_la_chance()
+	_controler_les_potions()
 	await _controler_les_cartes(carte)
+	await _controler_le_bouclier(carte)
+	await _controler_les_raretes()
+	await _controler_les_coiffes(carte)
+	await _controler_les_infobulles(carte)
+	await _controler_les_accessoires(carte)
 	await _controler_l_anti_clic(carte)
 	await _controler_maelle(carte)
 	_controler_gaspard()
 	await _controler_la_sauvegarde()
+	await _controler_une_ancienne_partie()
 	await _controler_les_barres()
 	await _controler_la_mort()
 	await _controler_les_autres_cartes()
@@ -112,7 +126,7 @@ func _controler_ses_regles() -> void:
 	var butin := Catalogue.reglages_butin()
 	_verifier(is_equal_approx(butin["reduction_par_point_armure"], 0.02) and butin["attente_potion_s"] == 0.0
 		and butin["categories"].map(func(c: Dictionary) -> String: return "%s %d" % [c["categorie"], c["poids"]])
-			== ["sienne 30", "armure 20", "potion 25", "pieces 25"], "armure, potions et sortes de butin")
+			== ["sienne 39", "armure 26", "potion 7", "pieces 33"], "armure, potions et sortes de butin")
 	var objets := {}
 	for id in ["dague", "epee", "hache", "baton", "arc", "arbalete"]:
 		objets[id] = Catalogue.obtenir_objet(id)["degats"]
@@ -139,6 +153,29 @@ func _controler_ses_regles() -> void:
 
 func _barre() -> Array:
 	return _joueur.personnage.sorts.obtenir_barre()
+
+
+func _degats_et_recharge(ids: Array) -> Dictionary:
+	var lus := {}
+	for id in ids:
+		lus[id] = [Catalogue.obtenir_capacite(id)["degats"], Catalogue.obtenir_capacite(id)["delai_recharge"]]
+	return lus
+
+
+# À ce niveau, sans que l'écran des cartes s'ouvre et mette le jeu en pause.
+func _au_niveau(niveau: int) -> void:
+	_joueur.ameliorations.charger_dictionnaire({"paliers_choisis": niveau / 5})
+	_joueur.personnage.definir_niveau(niveau)
+	await _images(2)
+
+
+# [param cle] portée, "" : rien à cet emplacement.
+func _mettre(emplacement: String, cle: String) -> void:
+	if cle == "":
+		_joueur.desequiper(emplacement)
+		await _images(2)
+	else:
+		await _porter(emplacement, cle)
 
 
 func _controler_le_depart(carte: Node) -> void:
@@ -183,9 +220,6 @@ func _controler_les_tenues(carte: Node) -> void:
 		and is_equal_approx(totaux["reduction"], 1.0 - 0.5 * 0.88) and not totaux.has("bonus_degats"),
 		"le profil annonce les vrais dégâts et la vraie protection %s" % [totaux])
 	_joueur.ameliorations.reinitialiser()
-	await _porter("bouclier", "ecu")
-	_verifier(_barre()[4] == "blocage", "un bouclier porté se lève (5)")
-	_joueur.desequiper("bouclier")
 
 	await _porter("torse", "cape_elfe")
 	await _porter("arme", "arc")
@@ -344,6 +378,302 @@ func _controler_les_cartes(carte: Node) -> void:
 	ameliorations.reinitialiser()
 	personnage.definir_niveau(1)
 	await _images(2)
+
+
+func _controler_le_bouclier(carte: Node) -> void:
+	print("\n-- Le lever de bouclier : le chevalier seulement, au niveau 8 --")
+	var combat: Node = carte.get_node("Player/CombatJoueur")
+	var blocage := Catalogue.obtenir_capacite("blocage")
+	_verifier(blocage["duree_blocage"] == 4.0 and blocage["delai_recharge"] == 36.0, "4 s levé, 40 s entre deux levées")
+	await _porter("arme", "epee")
+	await _porter("bouclier", "ecu")
+	var cases := {}
+	for cas in [["cuirasse", 7], ["cuirasse", 8], ["cape_elfe", 8], ["robe_magicien", 8], ["", 8]]:
+		await _au_niveau(cas[1])
+		await _mettre("torse", cas[0])
+		cases["%s %d" % cas] = _barre()[4]
+	_verifier(cases == {"cuirasse 7": "", "cuirasse 8": "blocage", "cape_elfe 8": "", "robe_magicien 8": "", " 8": ""}, "touche 5 %s" % [cases])
+	await _porter("torse", "cuirasse")
+	_verifier(combat.lancer_case(4) and combat.bouclier_leve(), "il le lève")
+	await _porter("torse", "cape_elfe")
+	_verifier(not combat.bouclier_leve() and combat.recharge_restante("blocage") > 30.0,
+		"la cuirasse ôtée, il se baisse et la recharge court (%.0f s)" % combat.recharge_restante("blocage"))
+	await _porter("torse", "cuirasse")
+	_verifier(not combat.lancer_case(4), "la remettre ne le rend pas prêt")
+	combat._recharges.clear()
+	_verifier(combat.lancer_case(4), "prêt de nouveau")
+	await _mettre("bouclier", "")
+	_verifier(not combat.bouclier_leve(), "le bouclier ôté en pleine garde : elle finit")
+	combat._recharges.clear()
+	# Une arme à deux mains l'envoie dans le dos : il passe devant le temps de la garde.
+	await _porter("arme", "arbalete")
+	await _porter("bouclier", "ecu")
+	var squelette: Skeleton3D = carte.get_node("Player/Knight").find_children("*", "Skeleton3D", true, false)[0]
+	var au_dos := squelette.get_node("Equipement_bouclier") as BoneAttachment3D
+	combat.lancer_case(4)
+	var garde := squelette.get_node_or_null("BouclierDeGarde") as BoneAttachment3D
+	var devant: String = "" if garde == null else garde.bone_name + " " + garde.get_child(0).scene_file_path.get_file()
+	_verifier(au_dos.bone_name == "chest" and not au_dos.visible and devant == "handslot.l shield_badge.gltf", "à l'arbalète, l'écu quitte le dos pour la main (%s)" % devant)
+	combat._baisser_le_bouclier()
+	await _images(1)
+	_verifier(au_dos.visible and not squelette.has_node("BouclierDeGarde"), "la garde finie, il retourne dans le dos")
+	combat._recharges.clear()
+	await _tout_ranger()
+
+
+# Comme en arrivant : niveau 1, sans carte, en robe avec un bâton.
+func _tout_ranger() -> void:
+	_joueur.personnage.definir_niveau(1)
+	_joueur.ameliorations.reinitialiser()
+	for emplacement in ["bouclier", "casque"]:
+		_joueur.desequiper(emplacement)
+	await _porter("torse", "robe_magicien")
+	await _porter("arme", "baton")
+
+
+# Un squelette sur quinze (7 / 105) ; les coffres ont leur propre contrôle.
+func _controler_les_potions() -> void:
+	print("\n-- Les potions --")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var potions := 0
+	for i in 30000:
+		var trouve := Butin.butin_de(Catalogue.obtenir_pnj("squelette_arbaletrier"), rng)
+		potions += 1 if trouve["id"] in ["potion_vie", "potion_mana"] else 0
+	_verifier(potions > 1860 and potions < 2160, "une potion pour 15 squelettes (%.1f %%)" % (potions / 300.0))
+
+
+func _controler_les_raretes() -> void:
+	print("\n-- La couleur de la couronne et du chapeau --")
+	for cas in [["cape_elfe", "arc", "couronne_elfe", "tir_puissant"], ["robe_magicien", "baton", "chapeau_magicien", "foudre"]]:
+		await _porter("torse", cas[0])
+		await _porter("arme", cas[1])
+		await _mettre("casque", "")
+		var capacite := Catalogue.obtenir_capacite(cas[3])
+		var nu := Styles.degats(_joueur, 1000, capacite)
+		var facteurs: Array = []
+		for rarete in Catalogue.lister_raretes():
+			await _porter("casque", Butin.cle(cas[2], rarete["id"]))
+			facteurs.append("%.4f" % (Styles.degats(_joueur, 1000, capacite) / nu))
+		_verifier(facteurs == ["1.0500", "1.0600", "1.0800", "1.1100", "1.1500"], "%s, de commun à légendaire : %s" % [cas[2], facteurs])
+		_verifier(Styles.description(Catalogue.obtenir_objet(cas[2] + ":rare")).begins_with("+8 % ")
+			and Styles.description(Catalogue.obtenir_objet(cas[2])).begins_with("+5 % "), "« %s »" % Styles.description(Catalogue.obtenir_objet(cas[2] + ":rare")))
+	var bonus: Dictionary = Styles.reglages()["bonus"]
+	_verifier(Styles.bonus_de("cape_elfe:rare") == bonus["cape_elfe"] and Styles.bonus_de("robe_magicien:legendaire") == bonus["robe_magicien"],
+		"la cape et la robe gardent leurs bonus à toutes les couleurs")
+	_verifier(Styles.nombre(4.0) == "4" and Styles.nombre(2.5) == "2,5" and Styles.nombre(2.175) == "2,2", "les nombres s'écrivent 4 et 2,5")
+	await _tout_ranger()
+
+
+func _controler_les_coiffes(carte: Node) -> void:
+	print("\n-- Le casque et le chapeau se voient avec toutes les tenues --")
+	var squelette: Skeleton3D = carte.get_node("Player/Knight").find_children("*", "Skeleton3D", true, false)[0]
+	var morceaux := {"casque": ["Knight_Helmet", "Knight_HelmetVisor"], "chapeau_magicien": ["Mage_Hat"], "couronne_elfe": ["Couronne"], "": []}
+	for tenue in ["", "cuirasse", "cape_elfe", "robe_magicien"]:
+		await _mettre("torse", tenue)
+		var fautes := []
+		for coiffe in ["casque", "casque:rare", "chapeau_magicien", "couronne_elfe", ""]:
+			await _mettre("casque", coiffe)
+			var vus := ["Knight_Helmet", "Knight_HelmetVisor", "Mage_Hat", "Couronne"].filter(
+				func(nom: String) -> bool: return squelette.get_node(nom).visible)
+			if vus != morceaux[Styles.sans_rarete(coiffe)]:
+				fautes.append("%s : %s" % [coiffe, vus])
+			if squelette.get_node("Oreilles").visible != (tenue == "cape_elfe" and not coiffe.begins_with("casque")):
+				fautes.append("%s : oreilles" % coiffe)
+		_verifier(fautes.is_empty(), "%s : chaque coiffe, et elle seule %s" % [tenue if tenue != "" else "sans tenue", fautes])
+	await _tout_ranger()
+
+
+# Le texte de la vraie case, tel que la souris l'ouvre.
+func _infobulle(carte: Node, id: String) -> String:
+	return carte.get_node("Hud").emplacements_sorts[_barre().find(id)]._get_tooltip(Vector2.ZERO)
+
+
+func _controler_les_infobulles(carte: Node) -> void:
+	print("\n-- Ce que dit chaque sort au survol --")
+	var pouvoirs: Node = carte.get_node("Player/CombatJoueur").pouvoirs
+	var sorts := ["coup_simple", "coup_brutal", "charge", "lancer_hache", "boule_de_feu", "foudre", "teleportation", "bouclier_magique",
+		"blocage", "tir_rapide", "tir_puissant", "geant", "pluie_fleches", "pluie_meteores"]
+	await _au_niveau(10)
+	_joueur.ameliorations.charger_dictionnaire({"acquises": {"bouclier_magique": 1}, "paliers_choisis": 2})
+	await _porter("bouclier", "ecu")
+	var lus := {}
+	var ecarts := []
+	for cas in [["", "arbalete"], ["cuirasse", "hache"], ["cape_elfe", "arc"], ["robe_magicien", "baton"]]:
+		await _mettre("torse", cas[0])
+		await _porter("arme", cas[1])
+		for id in _barre():
+			if id != "" and not lus.has(id):
+				lus[id] = _infobulle(carte, id).split("\n")
+		for id in sorts:
+			var capacite := Catalogue.obtenir_capacite(id)
+			if not is_equal_approx(Styles.recharge(_joueur, capacite), pouvoirs.adapter(capacite)["delai_recharge"]):
+				ecarts.append("%s, %s" % [id, cas])
+	_verifier(ecarts.is_empty(), "la recharge écrite est la vraie, pour les 14 sorts et les 4 tenues %s" % [ecarts])
+	var muets := sorts.filter(func(id: String) -> bool:
+		return not lus.has(id) or lus[id][0] != Catalogue.obtenir_capacite(id)["nom"] or not lus[id][1].ends_with(".") or "{" in "".join(lus[id]))
+	_verifier(muets.is_empty(), "un nom, puis une phrase pour chacun ; muets : %s" % [muets])
+	var tir: PackedStringArray = lus["tir_puissant"]
+	_verifier(tir[1] == "Une flèche plus forte, pour les ennemis solides." and tir[2].begins_with("Dégâts : ")
+		and tir[3] == "Coût : 10 mana" and tir[4] == "Recharge : 2,5 s", "tir puissant à l'arbalète, sans cape : %s" % [tir])
+	_verifier("Coût : gratuit" in lus["tir_rapide"] and lus["tir_rapide"][1] != tir[1], "tir rapide : %s" % [lus["tir_rapide"]])
+	_verifier("Recharge : 40 s" in lus["blocage"] and "4 s" in lus["blocage"][1], "bouclier : %s" % [lus["blocage"]])
+	_verifier("14 m" in lus["charge"][1] and "15 m" in lus["teleportation"][1], "les distances sont dites")
+	var opacites: Array = [carte.get_node("Hud/Racine"), carte.get_node("Boutique").panneau, carte.get_node("Essais/CoffrePersonnel").fenetre.panneau].map(
+		func(c: Control) -> float: return c.get_theme_stylebox("panel", "TooltipPanel").bg_color.a)
+	_verifier(opacites.min() >= 0.9, "les info-bulles ont un fond presque opaque : touches, sac, boutique et coffre %s" % [opacites])
+	var bulle: Control = carte.get_node("Hud").emplacements_sorts[0]._make_custom_tooltip("Boule de feu\nExplose.\nRecharge : 2 s")
+	var morceaux: Array = [] if bulle == null else bulle.get_children()
+	_verifier(morceaux.size() == 2 and morceaux[0].text == "Boule de feu" and morceaux[1].text == "Explose.\nRecharge : 2 s"
+		and morceaux[0].get_theme_font_size("font_size") > morceaux[1].get_theme_font_size("font_size"), "le nom du sort en grand, le reste dessous")
+	if bulle != null:
+		bulle.free()
+	for id in ["geant", "pluie_fleches", "pluie_meteores", "coup_brutal"]:
+		var texte := "\n".join(lus[id])
+		var pret: String = lus[id][-1]
+		_verifier(pret == ("Prêt après 4 coups simples qui touchent" if id == "coup_brutal" else "Prêt quand la jauge est pleine")
+			and not "Coût" in texte and not "Recharge" in texte, "%s : %s" % [id, pret])
+
+	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
+	var cuirasse: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")))
+	_verifier("Armure 25" in cuirasse and "plus de la moitié de ta vie" in cuirasse and "sauf le mur de feu" in cuirasse and "+50 %" in cuirasse, "cuirasse : %s" % cuirasse)
+	for id in ["ecu", "bouclier_rond:rare"]:
+		_verifier("Chevalier, niveau 8 : touche 5" in fournisseur._effets(Catalogue.obtenir_objet(id)), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
+	await _tout_ranger()
+
+
+# Le livre du magicien et l'anneau elfique, à la place du bouclier.
+func _controler_les_accessoires(carte: Node) -> void:
+	print("\n-- Le livre du magicien et l'anneau elfique --")
+	var personnage: Personnage = _joueur.personnage
+	var pouvoirs: Node = carte.get_node("Player/CombatJoueur").pouvoirs
+	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
+	await _au_niveau(8)
+	var gagnee := [0]
+	personnage.experience_gagnee.connect(func(montant: int) -> void: gagnee[0] += montant)
+	var fautes := []
+	for cas in [["", "epee", 115, 0.85], ["cuirasse", "epee", 115, 0.85], ["cape_elfe", "arc", 115, 0.8], ["robe_magicien", "baton", 120, 0.85]]:
+		await _mettre("torse", cas[0])
+		await _porter("arme", cas[1])
+		await _porter("bouclier", "livre_magicien")
+		gagnee[0] = 0
+		personnage.ajouter_experience(100)
+		var gros: int = gagnee[0]
+		for i in 20:
+			personnage.ajouter_experience(5)
+		var livre: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("livre_magicien")))
+		if gros != cas[2] or absi(gagnee[0] - 2 * cas[2]) > 1 or not livre.begins_with("+%d %% d'expérience" % (cas[2] - 100)):
+			fautes.append("%s, livre : %d puis %d, « %s »" % [cas[0], gros, gagnee[0], livre])
+		var avec_livre: Array = _barre()
+		await _porter("bouclier", "anneau_elfique")
+		var anneau: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("anneau_elfique")))
+		gagnee[0] = 0
+		personnage.ajouter_experience(100)
+		pouvoirs._vider_la_jauge()
+		pouvoirs._remplir(0.4)
+		var jauge: float = pouvoirs.jauge
+		if gagnee[0] != 100 or cas[0] != "" and not is_equal_approx(jauge, 0.4 / cas[3]) or not "en %d %%" % roundi(100 - 100 * cas[3]) in anneau:
+			fautes.append("%s, anneau : %d, jauge %.3f, « %s »" % [cas[0], gagnee[0], jauge, anneau])
+		if avec_livre[4] != "" or _barre()[4] != "":
+			fautes.append("%s : la touche 5 ne lève pas un livre ni un anneau" % cas[0])
+		if not _joueur.inventaire.possede("livre_magicien") or personnage.equipement.obtenir("bouclier") != "anneau_elfique":
+			fautes.append("%s : l'anneau prend la place du livre" % cas[0])
+		_joueur.desequiper("bouclier")
+		personnage.definir_niveau(8)
+	_verifier(fautes.is_empty(), "le bon taux pour chaque tenue, sans tenue, et sur les petits gains %s" % [fautes])
+
+	await _porter("torse", "robe_magicien")
+	await _porter("bouclier", "livre_magicien")
+	await _porter("torse", "cuirasse")
+	_verifier(personnage.experience_rapportee(100) == 115, "la robe ôtée, le livre redescend à 15 %")
+	await _porter("torse", "robe_magicien")
+	_verifier(personnage.experience_rapportee(100) == 120, "remise, il remonte à 20 %")
+	var taux := {}
+	for cas in [["livre_magicien", "cuirasse"], ["livre_magicien", "robe_magicien"], ["anneau_elfique", "cuirasse"], ["anneau_elfique", "cape_elfe"]]:
+		await _porter("torse", cas[1])
+		var lus := []
+		for rarete in Catalogue.lister_raretes():
+			var cle := Butin.cle(cas[0], rarete["id"])
+			await _porter("bouclier", cle)
+			pouvoirs._vider_la_jauge()
+			pouvoirs._remplir(0.1)
+			var donne := roundi(personnage.experience_rapportee(1000) / 10.0 - 100.0) if cas[0] == "livre_magicien" else roundi(100.0 - 10.0 / pouvoirs.jauge)
+			lus.append(donne if "%d %% d" % donne in fournisseur._effets(Catalogue.obtenir_objet(cle))[0] else -1)
+		taux["%s, %s" % cas] = lus
+	_verifier(taux.values() == [[15, 17, 19, 22, 25], [20, 22, 24, 27, 30], [15, 17, 19, 22, 25], [20, 22, 24, 27, 30]],
+		"du blanc à l'orange, et l'info-bulle dit pareil %s" % [taux])
+	await _porter("torse", "robe_magicien")
+	await _porter("bouclier", "livre_magicien")
+	var progression: Node = carte.get_node("Player/Progression")
+	for cas in [["squelette_guerrier", 120], ["gardien_ogre", 144]]:
+		gagnee[0] = 0
+		var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+		ennemi.id_pnj = cas[0]
+		ennemi.position = Vector3(-110.0, 0.5, 60.0)
+		carte.add_child(ennemi)
+		await _images(2)
+		progression._observer(ennemi)
+		ennemi.personnage.modifier_pv(-999999)
+		await _images(1)
+		_verifier(gagnee[0] == cas[1], "%s abattu avec le livre et la robe : %d" % [cas[0], gagnee[0]])
+		ennemi.queue_free()
+	gagnee[0] = 0
+	var quetes := GestionnaireQuetes.new()
+	quetes.accepter("quete_squelettes")
+	for i in 10:
+		quetes.noter_mort("squelette")
+	quetes.rendre("quete_squelettes", personnage)
+	_verifier(gagnee[0] == 480, "une quête aussi (%d)" % gagnee[0])
+	await _au_niveau(8)
+
+	var squelette: Skeleton3D = carte.get_node("Player/Knight").find_children("*", "Skeleton3D", true, false)[0]
+	var places := []
+	for cas in [["livre_magicien", "baton"], ["livre_magicien", "arc"], ["anneau_elfique", "baton"]]:
+		await _porter("arme", cas[1])
+		await _porter("bouclier", cas[0])
+		var attache := squelette.get_node_or_null("Equipement_bouclier") as BoneAttachment3D
+		places.append("" if attache == null else attache.bone_name)
+	_verifier(places == ["handslot.l", "chest", ""], "livre en main gauche, au dos avec un arc ; l'anneau ne se voit pas %s" % [places])
+	var icones := {}
+	for objet in Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return Butin._existe({"objet": o["id"]})):
+		if objet["icone"].get_file() in ["grimoire.svg", "anneau.svg"]:
+			icones[objet["id"]] = ResourceLoader.exists(objet["icone"])
+	_verifier(icones == {"livre_magicien": true, "anneau_elfique": true}, "chacun son image %s" % [icones])
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	var trouves := {}
+	for i in 6000:
+		for trouve in [Butin.butin_de(Catalogue.obtenir_pnj("squelette_guerrier"), rng), Butin.tirer(Catalogue.reglages_marchand()["stock"], rng)]:
+			if trouve["id"] in ["livre_magicien", "anneau_elfique"]:
+				trouves[trouve["rarete"]] = int(trouves.get(trouve["rarete"], 0)) + 1
+	var tires: float = trouves.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+	_verifier(Catalogue.lister_raretes().all(func(r: Dictionary) -> bool:
+		return absf(100.0 * int(trouves.get(r["id"], 0)) / maxf(tires, 1.0) - r["chance"]) < 4.0 and (r["chance"] == 0 or trouves.has(r["id"]))),
+		"on les trouve, avec les chances habituelles %s" % [trouves])
+	var commandes: Node = carte.find_child("CommandesStyles", true, false)
+	var portes := {}
+	for style in ["guerrier", "elfe", "mage"]:
+		commandes.style(PackedStringArray([style, "rare"]))
+		await _images(2)
+		portes[style] = personnage.equipement.obtenir("bouclier")
+	_verifier(portes == {"guerrier": "ecu:rare", "elfe": "anneau_elfique:rare", "mage": "livre_magicien:rare"}, "/style les donne %s" % [portes])
+	carte.get_node("Hud")._peupler_profil()
+	await _images(2)
+	var lignes: Array = carte.get_node("Hud").liste_equipement_profil.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	_verifier(lignes.any(func(t: String) -> bool: return t.begins_with("Main gauche : Livre du magicien")), "le profil dit « Main gauche » %s" % [lignes])
+	var jauge_vue := carte.get_node("Hud/Racine/JaugeUltime") as Control
+	var hud: Node = carte.get_node("Hud")
+	var vues := [jauge_vue.visible]
+	for panneau: Control in [hud.panneau_profil, hud.panneau_sac, hud.panneau_journal, carte.get_node("Boutique").panneau, carte.get_node("Essais/CoffrePersonnel").fenetre.panneau]:
+		panneau.visible = true
+		await _images(1)
+		vues.append(jauge_vue.visible)
+		panneau.visible = false
+	await _images(1)
+	vues.append(jauge_vue.visible)
+	_verifier(vues == [true, false, false, false, false, false, true], "la jauge du coup ultime se cache derrière un panneau ouvert %s" % [vues])
+	await _tout_ranger()
 
 
 func _secondes(duree: float) -> void:
@@ -507,6 +837,7 @@ func _controler_la_sauvegarde() -> void:
 	personnage.definir_niveau(6)
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"vie": 1}, "paliers_choisis": 1})
 	await _porter("torse", "cape_elfe")
+	await _porter("bouclier", "livre_magicien:epique")
 	await _images(2)
 	var pv_max := personnage.obtenir_pv_max()
 	var sauvegarde: Node = root.get_node("Sauvegarde")
@@ -521,8 +852,36 @@ func _controler_la_sauvegarde() -> void:
 	_verifier(personnage.obtenir_pv_max() == pv_max and _joueur.bisous == 1 and _joueur.ameliorations.nombre("vie") == 1,
 		"bisou et cartes comptés une seule fois après trois reprises (%d, attendu %d)" % [personnage.obtenir_pv_max(), pv_max])
 	_verifier(Styles.style_de(personnage.equipement) == "elfe" and _barre()[5] == "pluie_fleches", "la tenue et la barre reviennent")
+	_verifier(personnage.equipement.obtenir("bouclier") == "livre_magicien:epique" and personnage.experience_rapportee(100) == 122,
+		"le livre aussi, compté une seule fois (+%d %%)" % (personnage.experience_rapportee(100) - 100))
 	_effacer_les_fichiers()
 	sauvegarde.chemin = chemin
+
+
+func _controler_une_ancienne_partie() -> void:
+	print("\n-- Reprendre une partie d'avant le 28/12 --")
+	var avant: Dictionary = _joueur.vers_dictionnaire()
+	var personnage: Personnage = _joueur.personnage
+	var sauvegarde: Node = root.get_node("Sauvegarde")
+	var chemin: String = sauvegarde.chemin
+	sauvegarde.chemin = CHEMIN
+	FileAccess.open(CHEMIN, FileAccess.WRITE).store_string(ANCIENNE_PARTIE)
+	for tour in 2:  # relue, puis écrite par le code d'aujourd'hui et relue encore
+		_verifier(sauvegarde.charger(_joueur)["reussite"], "relue")
+		await _images(3)
+		_verifier([personnage.obtenir_niveau(), personnage.obtenir_experience(), personnage.obtenir_pv(), personnage.obtenir_pv_max(),
+			personnage.obtenir_mana(), _joueur.inventaire.pieces, _joueur.bisous] == [12, 345, 2645, 2645, 2100, 4321, 1],
+			"niveau, expérience, vie, mana, or et bisou")
+		_verifier(personnage.equipement.vers_dictionnaire() == {"arme": "arbalete:rare", "bouclier": "ecu:peu_commun", "casque": "couronne_elfe:rare", "torse": "cape_elfe"}
+			and _joueur.inventaire.vers_dictionnaire() == {"dague_rouillee": 1, "potion_vie": 7}, "tout l'équipement et le sac")
+		_verifier(["vie", "degats_arc", "cadence_arc", "double_saut", "duree_fleches"].all(func(id: String) -> bool: return _joueur.ameliorations.nombre(id) == 1)
+			and _joueur.ameliorations.acquises().size() == 5 and _joueur.ameliorations.choix_dus() == 0, "les 5 cartes, sans choix en plus")
+		_verifier(_barre() == ["tir_rapide", "tir_puissant", "", "", "", "pluie_fleches"], "la case 5 est vide : l'écu ne se lève plus %s" % [_barre()])
+		sauvegarde.sauvegarder(Vector3.ZERO, _joueur)
+	_effacer_les_fichiers()
+	sauvegarde.chemin = chemin
+	_joueur.charger_dictionnaire(avant)
+	await _images(3)
 
 
 func _controler_la_mort() -> void:
@@ -540,6 +899,7 @@ func _controler_la_mort() -> void:
 		"cartes, bisou et tenue perdus")
 	_verifier(personnage.obtenir_pv_max() == 1000 and personnage.obtenir_pv() == 1000, "vie normale et pleine (%d / %d)" % [personnage.obtenir_pv(), personnage.obtenir_pv_max()])
 	_verifier(_barre() == ["coup_simple", "", "", "", "", ""], "barre du départ")
+	_verifier(personnage.experience_rapportee(100) == 100, "le livre perdu ne compte plus")
 
 
 func _controler_les_barres() -> void:
@@ -608,9 +968,25 @@ func _controler_les_autres_cartes() -> void:
 		await _images(3)
 		await _changer_de_carte(cas[0])
 		var personnage: Personnage = _joueur.personnage
+		if cas[0] == "essai":
+			_controler_l_essai_au_survol()
 		_verifier([personnage.obtenir_pv(), personnage.obtenir_pv_max(), personnage.obtenir_mana(), personnage.obtenir_mana_max()]
 			== [cas[1], cas[1], 1000, 1000], "%s : vie et mana normales et pleines (%d / %d, %d / %d)" % [cas[0], personnage.obtenir_pv(),
 			personnage.obtenir_pv_max(), personnage.obtenir_mana(), personnage.obtenir_mana_max()])
+
+
+# Sur la carte d'essai, les info-bulles restent mot pour mot celles d'avant.
+func _controler_l_essai_au_survol() -> void:
+	var lues: Array = _barre().filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String: return _infobulle(current_scene, id))
+	var bonus: int = _joueur.personnage.bonus_de_degats()
+	var attendues := ["Coup puissant\nDégâts : %d" % (100 + bonus), "Lever de bouclier", "Dash", "Lancer de poignards\nDégâts : %d" % (30 + bonus),
+		"Boule de feu\nDégâts : %d\nExplosion : %d" % [50 + bonus, 50 + bonus], "Foudre\nDégâts : %d" % (150 + bonus)]
+	_verifier(lues == attendues, "essai : les info-bulles des sorts n'ont pas changé %s" % [lues])
+	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
+	_verifier(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")) == ["Armure 30"] and fournisseur._effets(Catalogue.obtenir_objet("ecu")) == ["Armure 38"],
+		"ni celles de la cuirasse et du bouclier")
+	_verifier(current_scene.get_node("Hud/Racine").theme == null and current_scene.get_node("Hud").emplacements_sorts[0]._make_custom_tooltip("Dash") == null,
+		"ni leur allure")
 
 
 # Par l'accueil, comme le joueur.

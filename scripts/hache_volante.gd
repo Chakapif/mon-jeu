@@ -70,6 +70,6 @@ func _physics_process(delta: float) -> void:
 			continue
 		_deja[ennemi.get_instance_id()] = true
 		get_node("/root/Debug").annoncer_coup(sort)
-		ennemi.subir_degats(degats)
+		ennemi.subir_degats(roundi(degats * Styles.facteur_contre(get_node("/root/Joueur"), ennemi)))
 		if is_instance_valid(ennemi) and ennemi.has_method("repousser"):
 			ennemi.repousser(direction if not _revient else -direction, recul)

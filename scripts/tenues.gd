@@ -42,7 +42,7 @@ static func _premiere_due(joueur: Node, experience: int) -> bool:
 	var personnage: Personnage = joueur.personnage
 	var palier := int(Styles.reglages()["trouver"]["garantie_niveau"])
 	return personnage.obtenir_niveau() >= palier or (personnage.obtenir_niveau() == palier - 1 \
-		and personnage.obtenir_experience() + experience >= personnage.obtenir_experience_requise())
+		and personnage.obtenir_experience() + personnage.experience_rapportee(experience) >= personnage.obtenir_experience_requise())
 
 
 static func _au_hasard(joueur: Node, rng: RandomNumberGenerator, facteur: float) -> Dictionary:

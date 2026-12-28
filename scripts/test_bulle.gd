@@ -1,12 +1,15 @@
 extends SceneTree
 ## =============================================================================
-## test_bulle.gd — La bulle du magicien rend invincible à absolument tout
+## test_bulle.gd — La bulle du magicien arrête tout ; le chevalier encaisse
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_bulle.gd
 ## Règle du game designer (#239). La protection est en un seul endroit,
 ## Personnage.modifier_pv : une attaque ajoutée plus tard est arrêtée aussi. Le
 ## dernier contrôle relit le code et refuse une façon d'atteindre le héros qui
 ## passerait à côté.
+##
+## Aussi, avec les mêmes attaques : le chevalier survit à une attaque mortelle de
+## dragon (encaisse.gd), et la ligne de journal de chaque combat contre Cethiel.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -59,21 +62,25 @@ func _temps(secondes: float) -> void:
 		await physics_frame
 
 
-# La carte, un magicien qui a sa bulle, et les deux dragons en place.
-func _ouvrir() -> void:
+func _ouvrir_la_carte(carte: String) -> void:
 	change_scene_to_file(Cartes.ACCUEIL)
 	await _temps(0.2)
-	var scene: String = Cartes.CARTES["jeanzantest"]["scene"]
+	var scene: String = Cartes.CARTES[carte]["scene"]
 	change_scene_to_file(scene)
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene.scene_file_path == scene:
 			break
 	await _temps(0.5)
-	current_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_pouvoirs = _combat.pouvoirs
+
+
+# La carte, un magicien qui a sa bulle, et les deux dragons en place.
+func _ouvrir() -> void:
+	await _ouvrir_la_carte("jeanzantest")
+	current_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
 	var evenement := get_first_node_in_group("evenement_manche")
 	await evenement._presenter("dragon_volant", true)
 	_attaques = evenement._acteur("dragon_volant").get_node("Attaques")
@@ -112,6 +119,10 @@ func _lancer() -> void:
 	await _a_l_ecran()
 	await _le_mur_de_feu()
 	await _changer_de_carte()
+	await _le_chevalier_encaisse()
+	await _les_autres_meurent()
+	await _le_journal_du_combat()
+	await _sur_les_autres_cartes()
 	_relire_le_code()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -122,8 +133,9 @@ func _pique() -> void:
 	_attaques._impact()
 
 
+# À un mètre du héros : au centre exact, le ruban de feu n'a pas de largeur.
 func _flaque() -> void:
-	_attaques.zone_centre = _sol
+	_attaques.zone_centre = _sol + Vector3(0.0, 0.0, -1.0)
 	_attaques._allumer_la_flaque()
 	_attaques._horloge += 1.5
 	_attaques._faire_vivre_le_feu(0.0, _joueur.global_position, _joueur.global_position)
@@ -300,6 +312,197 @@ func _changer_de_carte() -> void:
 	change_scene_to_file(Cartes.ACCUEIL)
 	await _temps(0.3)
 	_verifier(protege and not _donnees.personnage.protege, "la protection ne suit pas le héros ailleurs")
+
+
+# --- Le chevalier encaisse (encaisse.gd) -----------------------------------------
+
+func _porter(tenue: String, arme: String) -> void:
+	if tenue == "":
+		_donnees.desequiper("torse")
+	else:
+		_donnees.inventaire.ajouter(tenue)
+		_donnees.equiper("torse", tenue)
+	_donnees.inventaire.ajouter(arme)
+	_donnees.equiper("arme", arme)
+	await _temps(0.1)
+
+
+# Un chevalier de niveau 10, 1900 points de vie, devant les deux dragons.
+func _ouvrir_en_chevalier() -> void:
+	await _ouvrir()
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+	_donnees.personnage.definir_niveau(10)
+	await _porter("cuirasse", "epee")
+	await get_first_node_in_group("evenement_manche")._presenter("boss", true)
+	_boss.get_node("Griffes").set_physics_process(false)
+	_boss._joueur = null  # il le trouve tout seul, et ne se cogne pas à lui
+	await _temps(0.1)
+	await _neuf()
+
+
+# En pleine forme, sans répit, Cethiel calme à dix mètres devant lui.
+func _neuf() -> void:
+	_boss.set_physics_process(false)
+	_boss.oublier_joueur()
+	_pouvoirs.tout_arreter()
+	_donnees.personnage.restaurer_tout()
+	await _placer(_sol)
+	_boss.global_position = _sol + Vector3(0.0, 0.0, -10.0)
+	_boss._tourner_vers(Vector3.BACK)
+
+
+func _attaque_de_cethiel(depart: Callable) -> void:
+	_boss.etat = _boss.Etat.ATTAQUE
+	_boss.traque = true
+	depart.call()
+	_boss.set_physics_process(true)
+	await _temps(3.0)
+	_boss.set_physics_process(false)
+
+
+func _charge_de_cethiel() -> void:
+	_boss._longueur = 18.0
+	_boss._charger()
+
+
+func _pv() -> int:
+	return _donnees.personnage.obtenir_pv()
+
+
+func _le_chevalier_encaisse() -> void:
+	print("\n-- Le chevalier encaisse une attaque mortelle de dragon --")
+	await _ouvrir_en_chevalier()
+	var reste := {}
+	for cas in [["souffle, trois secondes dedans", _attaque_de_cethiel.bind(func() -> void: _boss._cracher())],
+			["charge", _attaque_de_cethiel.bind(_charge_de_cethiel)],
+			["météorite", _meteorite], ["piqué", _pique], ["flaque", _flaque]]:
+		await _neuf()
+		await cas[1].call()
+		reste[cas[0]] = _pv()
+	_verifier(reste.values() == [950, 950, 950, 950, 950], "1900 points de vie, il en reste la moitié %s" % [reste])
+
+	await _neuf()
+	var chevalier := _joueur.get_node("Knight")
+	var encaisse: Node = _pouvoirs.encaisse
+	_verifier(not encaisse._bord.visible and not encaisse._texte.visible, "rien à l'écran avant le coup")
+	_combat.tuer()
+	_combat.tuer()
+	_pique()
+	_verifier(_pv() == 950 and encaisse.en_repit(), "pendant le répit, les autres coups mortels ne touchent pas")
+	var textes: Array = encaisse._texte.get_children().map(func(l: Label) -> String: return l.text)
+	_verifier(encaisse._texte.is_visible_in_tree() and encaisse._bord.is_visible_in_tree() and "encaissé" in textes[0] and "te tue" in textes[1],
+		"l'écran le dit %s" % [textes])
+	_verifier(root.get_node("Sons").evenements.has("encaisse"), "avec son propre son")
+	var opacites := {}
+	for i in 60:
+		await process_frame
+		opacites[snappedf(encaisse._dorure.albedo_color.a, 0.01)] = true
+	var habits := chevalier.find_children("*_Body", "MeshInstance3D", true, false)
+	_verifier(opacites.size() == 2 and habits.all(func(m: MeshInstance3D) -> bool: return m.material_overlay == encaisse._dorure), "il clignote %s" % [opacites.keys()])
+	_combat.recevoir_degats(100)
+	_verifier(_pv() < 950, "les coups ordinaires, eux, comptent toujours (%d)" % _pv())
+	await _temps(0.7)
+	_verifier(not encaisse.en_repit() and not encaisse._bord.visible and encaisse._texte.visible
+		and habits.all(func(m: MeshInstance3D) -> bool: return m.material_overlay == null), "après 1,5 s, plus rien ne brille : il est de nouveau vulnérable")
+	var morts := _morts
+	_combat.tuer()
+	_verifier(_morts == morts + 1 and not encaisse._texte.visible, "le second coup tue, et le conseil s'efface")
+
+	await _ouvrir_en_chevalier()
+	_combat.tuer()
+	morts = _morts
+	_attaques._tuer(true)
+	_verifier(_morts == morts + 1, "le mur de feu tue, même pendant le répit")
+	_verifier(not _pouvoirs.encaisse._bord.visible and not _pouvoirs.encaisse._texte.visible, "mort, plus rien ne clignote, plus de conseil")
+
+	await _ouvrir_en_chevalier()
+	_donnees.recevoir_un_bisou()
+	await _neuf()
+	_combat.tuer()
+	_verifier(_donnees.personnage.obtenir_pv_max() == 2185 and _pv() == 1092, "vie maximale impaire : la perte est arrondie au-dessus (%d)" % _pv())
+	await _temps(1.6)
+	morts = _morts
+	_combat.tuer()
+	_verifier(_morts == morts + 1, "deux coups le tuent, jamais trois")
+	await _ouvrir_en_chevalier()
+	_combat.tuer()
+	await _porter("cuirasse", "arc")
+	morts = _morts
+	_verifier(not _pouvoirs.encaisse.en_repit(), "l'épée rangée, le répit finit")
+	_combat.tuer()
+	_verifier(_morts == morts + 1, "et le coup suivant tue")
+
+
+# Sans le set complet, une attaque de dragon tue d'un coup, comme avant.
+func _les_autres_meurent() -> void:
+	print("\n-- Les autres meurent d'un coup --")
+	for cas in [["cape_elfe", "arc"], ["robe_magicien", "baton"], ["", "epee"], ["cape_elfe", "epee"],
+			["cuirasse", "arc"], ["cuirasse", "arbalete"], ["cuirasse", "baton"]]:
+		await _temps(1.0)
+		for i in 1800:
+			await process_frame
+			if _donnees.personnage.est_vivant() and not _joueur.get_node("RetourAuSpawn").en_cours():
+				break
+		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+		_donnees.personnage.definir_niveau(10)
+		await _porter(cas[0], cas[1])
+		_donnees.personnage.restaurer_tout()
+		var pleine := _pv()
+		var morts := _morts
+		_combat.tuer()
+		_verifier(pleine == 1900 and _morts == morts + 1, "%s, %s" % [cas[0] if cas[0] != "" else "sans tenue", cas[1]])
+
+
+func _lignes_de_combat() -> Array:
+	return current_scene.get_node("Essais/EvenementManche").journal.filter(func(l: String) -> bool: return l.begins_with("combat contre"))
+
+
+func _le_journal_du_combat() -> void:
+	print("\n-- Chaque combat contre Cethiel laisse une ligne au journal --")
+	await _ouvrir_en_chevalier()
+	_donnees.ameliorations.charger_dictionnaire({"acquises": {"degats_melee": 2}, "paliers_choisis": 2})
+	await _neuf()
+	_boss.etat = _boss.Etat.ATTAQUE
+	_boss.global_position = _sol + Vector3(0.0, 0.0, -20.0)
+	await _temps(3.0)
+	_boss.global_position = _sol + Vector3(0.0, 0.0, -6.0)
+	await _temps(1.0)
+	_verifier(_lignes_de_combat().is_empty(), "rien pendant le combat")
+	_boss._tuer_le_joueur("charge")
+	await _temps(1.6)
+	_boss._tuer_le_joueur("souffle")
+	await _temps(0.1)
+	var lignes := _lignes_de_combat()
+	var ligne: String = "" if lignes.is_empty() else lignes[0]
+	_verifier(lignes.size() == 1 and ["Cethiel perdu", "Chevalier", "Épée (commun)", "niveau 10", "degats_melee x2", "tué par : souffle de Cethiel"].all(
+		func(m: String) -> bool: return m in ligne), "perdu : « %s »" % ligne)
+	var part := RegEx.create_from_string(", (\\d+) s, (\\d+) %").search(ligne)
+	_verifier(part != null and absi(part.get_string(1).to_int() - 6) <= 1 and absi(part.get_string(2).to_int() - 46) <= 8, "sa durée et le temps à portée d'épée")
+	await _ouvrir_en_chevalier()
+	_boss.subir_degats(1)
+	await _temps(0.5)
+	_boss.subir_degats(9999999)
+	await _temps(0.2)
+	lignes = _lignes_de_combat()
+	_verifier(lignes.size() == 1 and "gagné" in lignes[0] and "niveau 10" in lignes[0] and not "tué par" in lignes[0], "gagné : %s" % [lignes])
+
+
+func _sur_les_autres_cartes() -> void:
+	print("\n-- Rien de tout cela sur les deux autres cartes --")
+	for carte in ["essai", "jeu"]:
+		await _ouvrir_la_carte(carte)
+		await _porter("cuirasse", "epee")
+		_donnees.personnage.restaurer_tout()
+		var cethiel: Node3D = get_first_node_in_group("boss")
+		if carte == "essai":
+			cethiel.subir_degats(1)
+			await _temps(0.2)
+		var morts := _morts
+		_combat.tuer()
+		_verifier(_morts == morts + 1 and not Styles.set_complet(_donnees), "%s : cuirasse et épée, mort d'un coup" % carte)
+		if carte == "essai":
+			await _temps(0.1)
+			_verifier(_lignes_de_combat().is_empty(), "et pas de ligne de combat")
 
 
 # Une nouvelle façon d'atteindre le héros doit être rangée dans CONNUS, avec sa raison.

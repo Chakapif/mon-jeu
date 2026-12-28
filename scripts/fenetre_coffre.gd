@@ -144,6 +144,8 @@ func _envoyer(rang: int, depuis: Inventaire, vers: Inventaire) -> void:
 
 func _construire() -> void:
 	panneau = PanelContainer.new()
+	panneau.theme = GrilleSac.theme_des_infobulles()
+	panneau.add_to_group("panneaux")
 	add_child(panneau)
 	# La molette reste ici : elle ne zoome pas la caméra derrière.
 	panneau.mouse_force_pass_scroll_events = false

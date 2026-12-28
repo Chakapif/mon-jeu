@@ -37,8 +37,9 @@ func style(arguments: PackedStringArray) -> String:
 	if Catalogue.obtenir_rarete(rarete).is_empty():
 		return "Rareté inconnue : commun, peu_commun, rare, epique ou legendaire"
 	var tenue: String = reglages["tenues"].find_key(voulu)
-	for piece in [["torse", tenue], ["casque", reglages["tete_du_style"][voulu]], ["arme", reglages["arme_du_style"][voulu]]]:
-		var cle := Butin.cle(piece[1], rarete)
+	for piece in [["torse", tenue], ["casque", reglages["tete_du_style"][voulu]], ["arme", reglages["arme_du_style"][voulu]],
+			["bouclier", reglages["accessoire_du_style"][voulu]]]:
+		var cle := Butin.creer_objet(_joueur, piece[1], rarete)
 		if not _joueur.inventaire.possede(cle) and _joueur.personnage.equipement.obtenir(piece[0]) != cle:
 			_joueur.inventaire.ajouter(cle)
 			JournalObjets.noter({cle: 1}, "commande d'essai /style")

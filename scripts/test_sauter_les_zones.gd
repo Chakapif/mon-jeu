@@ -143,9 +143,10 @@ func _sauter() -> void:
 
 func _de_vrais_sauts() -> void:
 	for cas in [["cuirasse", 1], ["cape_elfe", 2]]:
-		await _placer(0.0)
 		_donnees.inventaire.ajouter(cas[0])
 		_donnees.equiper("torse", cas[0])
+		await _images(2)
+		await _placer(0.0)
 		await _images(20)
 		_joueur.global_position = _sol + Vector3(0.0, 0.1, 1.0)
 		await _images(20)

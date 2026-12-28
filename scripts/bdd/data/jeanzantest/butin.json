@@ -1,5 +1,5 @@
 {
-	"_note": "armes : seulement pour le corps des boss, l'épée et la hache comme avant.",
+	"_note": "armes : seulement pour le corps des boss, l'épée et la hache comme avant. categories : une potion pour 15 squelettes (7 / 105), le reste dans les mêmes proportions qu'avant (30, 20 et 25).",
 	"fournis": {"bois": ["hache_bucheron"]},
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.8,
@@ -7,19 +7,19 @@
 	"categories": [
 		{
 			"categorie": "sienne",
-			"poids": 30
+			"poids": 39
 		},
 		{
 			"categorie": "armure",
-			"poids": 20
+			"poids": 26
 		},
 		{
 			"categorie": "potion",
-			"poids": 25
+			"poids": 7
 		},
 		{
 			"categorie": "pieces",
-			"poids": 25
+			"poids": 33
 		}
 	],
 	"armes": [
@@ -35,14 +35,22 @@
 	"armures": [
 		{
 			"objet": "casque",
-			"poids": 2
+			"poids": 3
 		},
 		{
 			"objet": "chapeau_magicien",
-			"poids": 1
+			"poids": 1.5
 		},
 		{
 			"objet": "couronne_elfe",
+			"poids": 1.5
+		},
+		{
+			"objet": "livre_magicien",
+			"poids": 1
+		},
+		{
+			"objet": "anneau_elfique",
 			"poids": 1
 		}
 	]

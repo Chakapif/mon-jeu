@@ -84,6 +84,7 @@ func _poser(ecart: Vector3, pv := 5000, mou := true) -> CharacterBody3D:
 	ennemi.pv_max = pv
 	ennemi.personnage.definir_pv_max(pv)
 	ennemi.personnage.definir_pv(pv)
+	ennemi.reapparition = 0.0  # mort, il ne revient pas dans les jambes du contrôle suivant
 	if mou:  # il ne bouge pas de lui-même et ne frappe pas
 		ennemi.distance_detection = 0.0
 		ennemi.vitesse = 0.0
@@ -130,9 +131,11 @@ func _lancer() -> void:
 	await _charge_en_jeu()
 	await _elan_de_la_charge()
 	await _hache()
+	await _contre_les_boss()
 	await _elfe()
 	await _magicien()
 	await _jauge()
+	await _anneau()
 	await _geant()
 	await _camera_du_geant()
 	await _pluie_de_fleches()
@@ -403,6 +406,38 @@ func _hache() -> void:
 	_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "elle est revenue")
 
 
+# +50 % aux dragons et aux gardiens, avec la cuirasse et une arme de mêlée.
+func _contre_les_boss() -> void:
+	print("\n-- Le chevalier contre les dragons et les gardiens --")
+	for cas in [["coup_simple", "epee", 60], ["coup_brutal", "epee", 240], ["charge", "epee", 90], ["lancer_hache", "hache", 256]]:
+		await _style("cuirasse", cas[1])
+		var pertes := {}
+		for famille in ["squelette", "dragon", "gardien"]:
+			await _preparer()
+			var ennemi := await _poser(Vector3(0.0, 0.0, 2.5), 50000)
+			ennemi.donnees = ennemi.donnees.merged({"famille": famille}, true)
+			_combat._charges = 4
+			_combat.lancer(cas[0])
+			await _temps(2.5 if cas[1] == "hache" else 0.9)
+			pertes[famille] = _perdu(ennemi)
+		_verifier(pertes == {"squelette": cas[2], "dragon": roundi(cas[2] * 1.5), "gardien": roundi(cas[2] * 1.5)}, "%s : %s" % [cas[0], pertes])
+	var boss: Node3D = get_first_node_in_group("boss")
+	var facteurs := {}
+	for cas in [["cuirasse", "epee"], ["cuirasse", "arc"], ["cuirasse", "arbalete"], ["cuirasse", "baton"], ["cape_elfe", "arc"], ["cape_elfe", "epee"],
+			["robe_magicien", "baton"], ["robe_magicien", "epee"], ["", "epee"]]:
+		if cas[0] == "":
+			_donnees.desequiper("torse")
+		else:
+			await _porter("torse", cas[0])
+		await _porter("arme", cas[1])
+		facteurs[" ".join(cas)] = Styles.facteur_contre(_donnees, boss)
+	_verifier(facteurs.values() == [1.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "contre Cethiel, il faut la cuirasse et une arme de mêlée %s" % [facteurs])
+	_donnees.equiper("torse", "cuirasse")
+	_donnees.desequiper("arme")
+	_verifier(not Styles.set_complet(_donnees), "à mains nues, pas de bonus de set")
+	await _style("cuirasse", "epee")
+
+
 func _elfe() -> void:
 	print("\n-- L'elfe --")
 	await _preparer()
@@ -508,6 +543,27 @@ func _jauge() -> void:
 	_verifier(_pouvoirs.jauge > avant + 0.25, "le dragon la remplit aussi (%.2f)" % _pouvoirs.jauge)
 	boss.personnage.definir_pv(boss.personnage.obtenir_pv_max())
 	_verifier(not _combat.lancer("pluie_fleches"), "pas de coup ultime avant qu'elle soit pleine")
+
+
+# L'anneau elfique : 15 % de temps en moins, 20 % pour l'elfe, dans les trois styles.
+func _anneau() -> void:
+	print("\n-- L'anneau elfique et la jauge --")
+	var jauges := {}
+	for anneau in [false, true]:
+		for cas in [["cuirasse", "epee"], ["cape_elfe", "arc"], ["robe_magicien", "baton"]]:
+			await _style(cas[0], cas[1])
+			if anneau:
+				await _porter("bouclier", "anneau_elfique")
+			await _preparer()
+			var cible := await _poser(Vector3(0.0, 0.0, 2.0))
+			if cas[0] == "cuirasse":
+				_combat.lancer("coup_simple")
+				await _temps(0.5)
+			else:
+				cible.subir_degats(2500)
+			jauges[cas[0]] = snappedf(float(jauges[cas[0]]) / _pouvoirs.jauge, 0.001) if anneau else _pouvoirs.jauge
+	_verifier(jauges == {"cuirasse": 0.85, "cape_elfe": 0.8, "robe_magicien": 0.85}, "part du temps qu'il faut encore %s" % [jauges])
+	_donnees.desequiper("bouclier")
 
 
 func _geant() -> void:
@@ -753,6 +809,12 @@ func _contre_le_dragon_en_vol() -> void:
 	var perdu: int = pv - cible.personnage.obtenir_pv()
 	_verifier(perdu > 3 * _pouvoirs.degats(130, Catalogue.obtenir_capacite("pluie_meteores")),
 		"les météores touchent le dragon à %.0f m du sol (%d dégâts)" % [_joueur.global_position.y, perdu])
+	await _style("cuirasse", "epee")
+	cible.touchable = true
+	cible.plancher = 0
+	pv = cible.personnage.obtenir_pv()
+	_pouvoirs._toucher(cible, Catalogue.obtenir_capacite("coup_simple"), 100, Vector3.BACK)
+	_verifier(pv - cible.personnage.obtenir_pv() == 150, "le chevalier lui fait aussi +50 %% (%d pour 100)" % (pv - cible.personnage.obtenir_pv()))
 	_joueur.get_node("VolPlane").arreter()
 	_donnees.personnage.invulnerable = false
 	await _temps(3.0)

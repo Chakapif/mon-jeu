@@ -5,7 +5,8 @@ extends Node
 ## Posé sous Player par main.gd avec le système « styles ». Les personnages KayKit
 ## ont tous les mêmes os : on garde le squelette du chevalier (animations, armes en
 ## main) et on change seulement ce qui l'habille. Modèles dans styles.json
-## (« modeles »). Casque, chapeau et couronne ne se voient que si on les porte.
+## (« modeles »). Casque, chapeau et couronne se voient dès qu'on les porte, avec
+## toutes les tenues.
 
 const DOSSIER := "res://assets/kaykit/adventurers/Characters/gltf/%s.glb"
 const COURONNE := "res://assets/quaternius/objets/couronne.glb"
@@ -20,6 +21,9 @@ var _squelette: Skeleton3D
 var _habits := {}  # style -> [MeshInstance3D]
 var _couronne: BoneAttachment3D
 var _oreilles: BoneAttachment3D
+var _chapeau: MeshInstance3D
+var _sa_taille: Skin         # le chapeau, à la tête du magicien
+var _grande_taille: Skin     # le même, pour les autres têtes
 
 @onready var _joueur: Node = get_node("/root/Joueur")
 
@@ -37,6 +41,7 @@ func _ready() -> void:
 		_habits[style] = siens if modeles[style] == "Knight" else _emprunter(modeles[style])
 	_poser_la_couronne()
 	_poser_les_oreilles()
+	_preparer_le_chapeau()
 	_joueur.style_change.connect(_habiller)
 	_habiller()
 
@@ -95,6 +100,19 @@ func _poser_les_oreilles() -> void:
 		_oreilles.add_child(oreille)
 
 
+# Il est taillé pour la tête du magicien : les cheveux des autres le traverseraient.
+# On l'agrandit depuis l'os de la tête, il la suit donc dans tous ses gestes.
+func _preparer_le_chapeau() -> void:
+	_chapeau = _squelette.get_node_or_null("Mage_Hat")
+	if _chapeau == null or _chapeau.skin == null:
+		return
+	_sa_taille = _chapeau.skin
+	_grande_taille = _sa_taille.duplicate()
+	var taille := Transform3D(Basis.from_scale(Vector3.ONE * float(Styles.reglages()["chapeau_sur_une_autre_tete"])), Vector3.ZERO)
+	for i in _grande_taille.get_bind_count():
+		_grande_taille.set_bind_pose(i, taille * _grande_taille.get_bind_pose(i))
+
+
 func _habiller() -> void:
 	if _squelette == null:
 		return
@@ -104,8 +122,9 @@ func _habiller() -> void:
 	for autre in _habits:
 		for maillage: MeshInstance3D in _habits[autre]:
 			var nom := String(maillage.name)
-			maillage.visible = autre == style and nom not in JAMAIS \
-				and (not COIFFES.has(nom) or COIFFES[nom] == tete)
-	_oreilles.visible = style == "elfe"
+			maillage.visible = COIFFES[nom] == tete if COIFFES.has(nom) else autre == style and nom not in JAMAIS
+	if _grande_taille != null:
+		_chapeau.skin = _sa_taille if style == "mage" else _grande_taille
+	_oreilles.visible = style == "elfe" and tete != "casque"
 	if _couronne != null:
 		_couronne.visible = tete == "couronne_elfe"

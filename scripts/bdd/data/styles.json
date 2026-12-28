@@ -20,6 +20,11 @@
 		"elfe": "couronne_elfe",
 		"mage": "chapeau_magicien"
 	},
+	"accessoire_du_style": {
+		"guerrier": "ecu",
+		"elfe": "anneau_elfique",
+		"mage": "livre_magicien"
+	},
 	"arme_de_depart": "dague_rouillee",
 	"_armes": "Une arme vaut ses dégâts divisés par force_de_reference : 10 = x1. rythme : multiplie l'attente entre deux coups.",
 	"force_de_reference": 10,
@@ -74,6 +79,56 @@
 				0
 			]
 		}
+	},
+	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. sens : 1 ajoute, -1 retire.",
+	"accessoires": {
+		"pour_cent": {
+			"commun": 15,
+			"peu_commun": 17,
+			"rare": 19,
+			"epique": 22,
+			"legendaire": 25
+		},
+		"de_plus_avec_sa_tenue": 5,
+		"donne": {
+			"livre_magicien": {
+				"style": "mage",
+				"bonus": "experience",
+				"sens": 1
+			},
+			"anneau_elfique": {
+				"style": "elfe",
+				"bonus": "temps_ultime",
+				"sens": -1
+			}
+		}
+	},
+	"_bonus_selon_rarete": "Ceux-là donnent plus quand ils sont rares : leur pour cent est multiplié comme dans raretes.json, puis arrondi.",
+	"bonus_selon_rarete": [
+		"couronne_elfe",
+		"chapeau_magicien"
+	],
+	"_set": "Le bonus de set demande la tenue et une arme du même style. contre : ce qui multiplie les dégâts, selon la famille de l'ennemi. encaisse : une attaque mortelle de dragon ne prend que part_de_vie de la vie maximale, puis les suivantes ne touchent plus pendant repit_s (sauf le mur de feu).",
+	"contre": {
+		"guerrier": {
+			"dragon": 1.5,
+			"gardien": 1.5
+		}
+	},
+	"encaisse": {
+		"guerrier": {
+			"part_de_vie": 0.5,
+			"repit_s": 1.5
+		}
+	},
+	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus du chevalier contre les dragons, {niveau} : celui du lever de bouclier.",
+	"precisions": {
+		"cuirasse": "Avec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)\n+{contre} % de dégâts contre les dragons et les gardiens",
+		"bouclier_rond": "Chevalier, niveau {niveau} : touche 5",
+		"ecu": "Chevalier, niveau {niveau} : touche 5"
+	},
+	"noms_des_emplacements": {
+		"bouclier": "Main gauche"
 	},
 	"boule_instantanee_s": 10.0,
 	"bisou_part_de_vie": 0.15,
@@ -132,6 +187,8 @@
 			"legendaire": 2
 		}
 	},
+	"_chapeau": "Agrandit le chapeau de magicien sur une tête qui n'est pas celle du magicien, pour que les cheveux ne le traversent pas.",
+	"chapeau_sur_une_autre_tete": 1.12,
 	"modeles": {
 		"": "Rogue",
 		"guerrier": "Knight",

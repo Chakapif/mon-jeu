@@ -179,7 +179,7 @@ func _tester_vrais_objets() -> void:
 		if o.emplacement != "":
 			# Une tenue de style agit autrement que par des dégâts ou de l'armure.
 			complet = complet and sortes.has(o.emplacement) \
-				and (o.degats + o.armure + o.pv_max + o.mana_max > 0 or Styles.reglages()["bonus"].has(o.id))
+				and (o.degats + o.armure + o.pv_max + o.mana_max > 0 or not Styles.bonus_de(o.id).is_empty())
 		if not complet:
 			defauts.append(o.id)
 	_verifier("chaque vrai objet a icône, modèle, emplacement, effet et prix %s" % [defauts], defauts.is_empty())

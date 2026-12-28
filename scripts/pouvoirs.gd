@@ -9,6 +9,7 @@ extends Node
 ##     coup brutal), "hache_lancee", "charge", "teleportation", "bulle", et les
 ##     coups ultimes (ultimes.gd) ;
 ##   - la jauge de coup ultime se remplit.
+## Le chevalier encaisse une attaque mortelle de dragon : voir encaisse.gd.
 ##
 ## On vise en se tournant, jamais avec un curseur : tout part là où regarde la
 ## caméra (direction_de_coup), sauf ce qui déplace le héros, qui suit sa course.
@@ -24,6 +25,7 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const ElanCharge := preload("res://scripts/elan_charge.gd")
+const Encaisse := preload("res://scripts/encaisse.gd")
 const HacheVolante := preload("res://scripts/hache_volante.gd")
 const Ultimes := preload("res://scripts/ultimes.gd")
 const BOULE := "boule_de_feu"
@@ -40,6 +42,7 @@ const CLIGNOTEMENT_S := 0.2
 
 var jauge := 0.0
 var ultimes: Node
+var encaisse: Node
 
 var _combat: Node
 var _joueur: CharacterBody3D
@@ -68,6 +71,8 @@ func _ready() -> void:
 	ultimes.name = "Ultimes"
 	add_child(ultimes)
 	add_child(ElanCharge.new())
+	encaisse = Encaisse.new()
+	add_child(encaisse)
 	get_tree().node_added.connect(_sur_noeud_ajoute)
 	_observer_les_ennemis.call_deferred()
 
@@ -78,23 +83,17 @@ func _ready() -> void:
 func adapter(capacite: Dictionary) -> Dictionary:
 	var c := capacite.duplicate()
 	var arme: String = _donnees.personnage.equipement.obtenir("arme")
-	var recharge := float(c.get("delai_recharge", 0.0))
+	c["delai_recharge"] = Styles.recharge(_donnees, capacite)
 	match c.get("effet", ""):
 		"eventail", "hache_lancee":
 			var rythme := Styles.rythme(arme) * _valeur("recharge_melee", 1.0)
-			c["delai_recharge"] = recharge * rythme
 			if rythme < 1.0:  # une arme lourde recharge plus lentement, son geste reste vif
 				c["delai_impact"] = float(c["delai_impact"]) * rythme
 				c["duree_action"] = float(c["duree_action"]) * rythme
 			if c.has("portee"):
 				c["portee"] = _valeur("portee_melee", c["portee"]) * ultimes.portee()
-		"charge":
-			c["delai_recharge"] = _valeur("recharge_charge", recharge)
-		"teleportation":
-			c["delai_recharge"] = _valeur("recharge_teleportation", recharge)
 		"projectile", "eclair":
 			if Styles.famille_de_capacite(c) == "arc":
-				c["delai_recharge"] = _valeur("cadence_arc", recharge)
 				# Chaque arme a son geste de tir.
 				var geste: String = Catalogue.obtenir_objet(arme).get("tenue", {}).get("tir", "")
 				if geste != "":
@@ -181,6 +180,7 @@ func ultime_en_cours() -> String:
 func tout_arreter() -> void:
 	finir_la_charge()
 	_baisser_la_bulle()
+	encaisse.finir()
 	ultimes.arreter()
 	_vider_la_jauge()
 
@@ -259,7 +259,7 @@ func _depuis_le_heros(ennemi: Node3D, sinon: Vector3) -> Vector3:
 
 func _toucher(ennemi: Node3D, capacite: Dictionary, force: int, direction: Vector3) -> void:
 	get_node("/root/Debug").annoncer_coup(capacite["id"])
-	ennemi.subir_degats(force)
+	ennemi.subir_degats(roundi(force * Styles.facteur_contre(_donnees, ennemi)))
 	if ennemi.has_method("repousser") and ennemi.est_vivant():
 		ennemi.repousser(direction, capacite["recul"])
 		ennemi.etourdir(capacite.get("etourdit_s", 0.0))
@@ -482,7 +482,7 @@ func noter_le_depart(capacite: Dictionary) -> void:
 func _remplir(part: float) -> void:
 	if _style == "" or ultimes.en_cours() != "" or part <= 0.0 or jauge >= 1.0:
 		return
-	jauge = minf(jauge + part, 1.0)
+	jauge = minf(jauge + part / _valeur("temps_ultime", 1.0), 1.0)
 	jauge_change.emit(jauge)
 
 
@@ -573,6 +573,12 @@ func _sur_style_change() -> void:
 	if nouveau != _style:
 		_style = nouveau
 		tout_arreter()
+	elif not Styles.set_complet(_donnees):
+		encaisse.finir()
+	# Sans sa cuirasse, son bouclier ou son niveau, il ne tient plus la garde. La
+	# recharge part, comme à la fin d'une garde.
+	if _combat.bouclier_leve() and not _combat._blocage["id"] in _donnees.personnage.sorts.obtenir_barre():
+		_combat._baisser_le_bouclier()
 	instantanee_change.emit(instantanee_prete() and BOULE in _donnees.personnage.sorts.obtenir_barre())
 
 

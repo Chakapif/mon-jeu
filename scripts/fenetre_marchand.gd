@@ -188,7 +188,10 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 		bouton.icon = load(icone)
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
 	bouton.tooltip_text = "%s\nDégâts %d, armure %d\n%s" % [rarete.get("nom", ""),
-		objet.get("degats", 0), objet.get("armure", 0), objet.get("description", "")]
+		objet.get("degats", 0), objet.get("armure", 0),
+		Styles.description(objet, Styles.style_de(_joueur().personnage.equipement))]
+	if Styles.precision(objet) != "":
+		bouton.tooltip_text += "\n" + Styles.precision(objet)
 	bouton.pressed.connect(action.bind(cle))
 	liste.add_child(bouton)
 	return bouton
@@ -217,6 +220,8 @@ func _joueur() -> Node:
 
 func _construire() -> void:
 	panneau = PanelContainer.new()
+	panneau.theme = GrilleSac.theme_des_infobulles()
+	panneau.add_to_group("panneaux")
 	add_child(panneau)
 	# La molette reste dans la boutique : elle ne zoome pas la caméra derrière.
 	panneau.mouse_force_pass_scroll_events = false

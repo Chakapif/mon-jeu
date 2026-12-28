@@ -498,7 +498,7 @@ func _impact() -> void:
 	_journal("piqué du dragon volant en %s : joueur %s" % [_lieu(zone_centre),
 			"touché" if touche else "non touché"])
 	if touche:
-		_tuer()
+		_tuer(false, "piqué")
 
 
 ## Vrai quand le dragon est descendu : pendant le plongeon et posé au sol.
@@ -718,7 +718,7 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 		if arc.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
 				fiche["delai_mortel_s"], fiche["hauteur_feu_m"]):
 			_journal("arc de feu : joueur touché en %s" % _lieu(ici))
-			_tuer(true)  # le bouclier n'ouvre pas le mur
+			_tuer(true, "mur de feu")  # le bouclier n'ouvre pas le mur
 			return
 	if Styles.saute_par_dessus(_joueur):
 		return
@@ -727,7 +727,7 @@ func _faire_vivre_le_feu(delta: float, avant: Vector3, ici: Vector3) -> void:
 		if flaque.touche(avant, ici, _horloge, fiche["marge_mortelle_m"],
 				pique["flaque"]["delai_mortel_s"], fiche["hauteur_feu_m"]):
 			_journal("flammes du piqué : joueur touché en %s" % _lieu(ici))
-			_tuer()
+			_tuer(false, "flammes du piqué")
 			return
 
 
@@ -909,12 +909,12 @@ func but_du_mur(point: Vector3) -> Vector3:
 
 # --- Outils -------------------------------------------------------------------
 
-func _tuer(imparable := false) -> void:
+func _tuer(imparable := false, attaque := "attaque") -> void:
 	var stats := _joueur.get_node("StatsVitales")
 	if stats.pv_courants > 0:
-		_joueur.get_node("CombatJoueur").tuer(imparable)
+		_joueur.get_node("CombatJoueur").tuer(imparable, "%s du dragon vert" % attaque)
 		if stats.pv_courants > 0:
-			return  # arrêté par le bouclier
+			return  # arrêté par le bouclier, ou encaissé par le chevalier
 		_journal("mort du joueur en %s (dragon volant)" % _lieu(_joueur.global_position))
 
 

@@ -116,6 +116,9 @@ var _barre_incantation: CanvasLayer
 var _bouclier := 0.0       # temps de bouclier levé restant
 var _blocage := {}         # la capacité qui l'a levé
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
+var _bouclier_au_dos: BoneAttachment3D  # le sien, caché tant qu'il est devant
+## Ce qui a porté le dernier coup, "" si ce n'est pas dit (journal de la partie).
+var derniere_attaque := ""
 ## Les pouvoirs des styles, ou null si le système est éteint.
 var pouvoirs: Node
 var _derniere_etincelle := -100
@@ -303,6 +306,8 @@ func _baisser_le_bouclier() -> void:
 	_bouclier = 0.0
 	if is_instance_valid(_bouclier_montre):
 		_bouclier_montre.free()
+	if is_instance_valid(_bouclier_au_dos):
+		_bouclier_au_dos.show()
 	var id: String = _blocage["id"]
 	_recharges[id] = 0.0 if sans_recharge else _blocage["delai_recharge"]
 	_signaler_recharge(id)
@@ -310,17 +315,24 @@ func _baisser_le_bouclier() -> void:
 
 
 # Sans bouclier équipé (perdu à la mort), un bouclier simple le temps de la garde.
+# Avec les styles, celui qu'une arme à deux mains a mis dans le dos passe devant.
 func _montrer_bouclier(capacite: Dictionary) -> void:
-	if get_node("/root/Joueur").personnage.equipement.obtenir("bouclier") != "":
-		return
+	var equipe: String = get_node("/root/Joueur").personnage.equipement.obtenir("bouclier")
 	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
 	if squelettes.is_empty():
 		return
+	var modele: String = capacite["modele"]
+	if equipe != "":
+		_bouclier_au_dos = squelettes[0].get_node_or_null("Equipement_bouclier") as BoneAttachment3D
+		if pouvoirs == null or _bouclier_au_dos == null or _bouclier_au_dos.bone_name != "chest":
+			return
+		_bouclier_au_dos.hide()
+		modele = Catalogue.obtenir_objet(equipe)["modele"]
 	_bouclier_montre = BoneAttachment3D.new()
 	_bouclier_montre.name = "BouclierDeGarde"
 	_bouclier_montre.bone_name = "handslot.l"
 	squelettes[0].add_child(_bouclier_montre)
-	_bouclier_montre.add_child((load(capacite["modele"]) as PackedScene).instantiate())
+	_bouclier_montre.add_child((load(modele) as PackedScene).instantiate())
 
 
 func _signaler_case(id: String, restant: float) -> void:
@@ -445,9 +457,12 @@ func interrompre() -> void:
 
 
 ## Mort immédiate, quels que soient le niveau et l'armure. [param imparable] :
-## le bouclier n'y peut rien.
-func tuer(imparable := false) -> void:
+## le bouclier et la cuirasse du chevalier (encaisse.gd) n'y peuvent rien.
+func tuer(imparable := false, attaque := "") -> void:
 	if _en_mort() or not imparable and (pouvoirs != null and pouvoirs.en_charge() or bloque_le_coup()):
+		return
+	derniere_attaque = attaque
+	if not imparable and pouvoirs != null and pouvoirs.encaisse.encaisser():
 		return
 	stats.blesser(stats.pv_courants)
 
@@ -659,10 +674,11 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	get_tree().call_group("ennemis", "oublier_joueur")
 
 
-func recevoir_degats(montant: int) -> void:
+func recevoir_degats(montant: int, attaque := "") -> void:
 	if _en_mort() or montant > 0 and bloque_le_coup():
 		return
 	if montant > 0:
+		derniere_attaque = attaque
 		var passe := 1.0 - reduction_armure()
 		if pouvoirs != null:
 			passe *= pouvoirs.part_recue()

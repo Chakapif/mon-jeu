@@ -520,7 +520,7 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		if _impact_dans < 0.0 and a_portee:
 			var combat := _joueur.get_node_or_null("CombatJoueur")
 			if combat != null:
-				combat.recevoir_degats(degats)
+				combat.recevoir_degats(degats, personnage.obtenir_nom())
 	elif not a_portee:
 		_changer_etat(Etat.POURSUITE)
 	elif _recharge <= 0.0:

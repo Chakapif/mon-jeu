@@ -442,6 +442,10 @@ toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
 effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
 
+`explication` (`capacites.json`) : la phrase de l'info-bulle, montrée avec le système
+`styles` seulement. `{distance}`, `{duree}` ou un autre champ y est remplacé par la
+valeur de la capacité.
+
 ## Rachat chez les marchands (système `rachat_marchand`)
 
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),

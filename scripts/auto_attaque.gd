@@ -27,10 +27,10 @@ static func part() -> float:
 	return float(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["degats_part"])
 
 
-## [param joueur] : le corps du joueur (il porte CombatJoueur). Renvoie les
-## dégâts envoyés, avant armure.
-static func frapper(joueur: Node, sa_part := -1.0) -> int:
+## [param joueur] : le corps du joueur (il porte CombatJoueur). [param attaque] : son
+## nom, pour le journal. Renvoie les dégâts envoyés, avant armure.
+static func frapper(joueur: Node, sa_part := -1.0, attaque := "") -> int:
 	var personnage = joueur.get_node("/root/Joueur").personnage
 	var degats := maxi(roundi(personnage.pv_max_sans_equipement() * (sa_part if sa_part >= 0.0 else part())), 1)
-	joueur.get_node("CombatJoueur").recevoir_degats(degats)
+	joueur.get_node("CombatJoueur").recevoir_degats(degats, attaque)
 	return degats

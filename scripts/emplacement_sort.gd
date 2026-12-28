@@ -151,6 +151,25 @@ func _notification(quoi: int) -> void:
 		modulate.a = 1.0
 
 
+# Avec les styles, l'info-bulle a plusieurs lignes : le nom du sort en grand et en
+# doré, le reste dessous. null : celle de Godot.
+func _make_custom_tooltip(texte: String) -> Object:
+	if not Styles.actif():
+		return null
+	var bulle := VBoxContainer.new()
+	var nom := Label.new()
+	nom.text = texte.get_slice("\n", 0)
+	nom.add_theme_font_size_override("font_size", 20)
+	nom.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+	bulle.add_child(nom)
+	if texte.contains("\n"):
+		var suite := Label.new()
+		suite.text = texte.substr(texte.find("\n") + 1)
+		suite.add_theme_font_size_override("font_size", 16)
+		bulle.add_child(suite)
+	return bulle
+
+
 func _get_tooltip(_position: Vector2) -> String:
 	var detail: Callable = sort_actuel.get("detail", Callable())
 	var lignes: String = detail.call() if detail.is_valid() else ""

@@ -24,7 +24,7 @@ Licence : voir `assets/dragons/na3ee1/License.txt`. 1 modèles, dont 1 utilisés
 
 ### `assets/kaykit/adventurers`
 
-Licence : CC0. 39 modèles, dont 14 utilisés.
+Licence : CC0. 39 modèles, dont 16 utilisés.
 
 #### Personnages (8)
 
@@ -33,12 +33,13 @@ Licence : CC0. 39 modèles, dont 14 utilisés.
 
 #### Armes (26)
 
-- Utilisé dans le jeu (fbx, gltf) : `axe_1handed`, `bow_withString`, `crossbow_1handed`, `dagger`, `shield_badge`, `shield_round`, `shield_square`, `staff`, `sword_1handed`
-- En réserve (fbx, gltf) : `arrow_bow`, `arrow_bow_bundle`, `arrow_crossbow`, `arrow_crossbow_bundle`, `axe_2handed`, `bow`, `crossbow_2handed`, `quiver`, `shield_badge_color`, `shield_round_barbarian`, `shield_round_color`, `shield_spikes`, `shield_spikes_color`, `shield_square_color`, `sword_2handed`, `sword_2handed_color`, `wand`
+- Utilisé dans le jeu (fbx, gltf) : `arrow_bow`, `axe_1handed`, `bow_withString`, `crossbow_1handed`, `dagger`, `shield_badge`, `shield_round`, `shield_square`, `staff`, `sword_1handed`
+- En réserve (fbx, gltf) : `arrow_bow_bundle`, `arrow_crossbow`, `arrow_crossbow_bundle`, `axe_2handed`, `bow`, `crossbow_2handed`, `quiver`, `shield_badge_color`, `shield_round_barbarian`, `shield_round_color`, `shield_spikes`, `shield_spikes_color`, `shield_square_color`, `sword_2handed`, `sword_2handed_color`, `wand`
 
 #### Objets (5)
 
-- En réserve (fbx, gltf) : `mug_empty`, `mug_full`, `smokebomb`, `spellbook_closed`, `spellbook_open`
+- Utilisé dans le jeu (fbx, gltf) : `spellbook_closed`
+- En réserve (fbx, gltf) : `mug_empty`, `mug_full`, `smokebomb`, `spellbook_open`
 
 ### `assets/kaykit/character-animations`
 
@@ -196,6 +197,14 @@ Licence : CC0. 12 modèles, dont 4 utilisés.
 - Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `yeti`
 - En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
 
+### `assets/quaternius/objets`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `couronne`
+
 ### `assets/quaternius/sorcier`
 
 Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utilisés.
@@ -312,9 +321,10 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/particules` | images | 3 | 77 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
+| `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 4 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 32 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 33 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
@@ -342,7 +352,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/kenney_rpg` | sons | 27 | 24 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
-| `assets/sons/rpg` | sons | 16 | 64 | CC0 |
+| `assets/sons/rpg` | sons | 17 | 63 | CC0 |
 | `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |

@@ -37,6 +37,8 @@ func _tester_les_armes_du_heros() -> void:
 		var place: String = objet.get("emplacement", "")
 		if not place in ["arme", "bouclier"] or objet.get("modele", "") == "":
 			continue
+		if place == "bouclier" and objet["type"] != "armure":
+			continue  # le livre du magicien ne se lève pas
 		var id: String = objet["id"]
 		var pareilles := true
 		for rarete: Dictionary in Catalogue.lister_raretes():
