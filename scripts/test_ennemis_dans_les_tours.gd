@@ -42,7 +42,7 @@ func _lancer() -> void:
 	_tester_heros_qui_court(lieux["TourSud"])
 	await _tester_en_groupe(lieux["TourSud"])
 	await _tester_tireur(lieux["TourSud"])
-	_tester_les_coups(lieux["TourSud"])
+	await _tester_les_coups(lieux["TourSud"])
 	_tester_les_vagues(lieux)
 	_finir()
 
@@ -241,6 +241,25 @@ func _tester_les_coups(lieu: Dictionary) -> void:
 	_poser(lieu["buts"]["la salle"])
 	_verifier(gros._hors_d_atteinte() and CoupDonne._depuis_un_abri(gros), "héros dans la salle : il rentre chez lui, et les coups ne le blessent pas")
 	gros.free()
+	print("\n-- Perché sur le plus haut créneau --")
+	var haut := Vector3(0, SOMMET, 0)
+	for angle in range(0, 360, 5):
+		for rayon: float in [5.4, 5.7, 6.0, 6.3]:
+			var dessus := _au(angle, rayon, SOMMET + 6.0)
+			var sol := _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(dessus, dessus + Vector3.DOWN * 6.5, 1))
+			if not sol.is_empty() and lieu["noeud"].to_local(sol.position).y > haut.y + 0.01:
+				haut = lieu["noeud"].to_local(sol.position)
+	var e := _creer()
+	_poser(lieu["noeud"].to_global(haut + Vector3.UP * 0.05))
+	_lancer_vers(e, lieu["buts"]["le sommet"])
+	var frappe := false
+	for i in 6 * 60:
+		await physics_frame
+		frappe = frappe or e.etat == e.Etat.ATTAQUE
+	var perche: Vector3 = lieu["noeud"].to_local(_joueur.global_position)
+	_verifier(frappe or CoupDonne._depuis_un_abri(e), "héros à %.1f m au-dessus du toit : %s" % [perche.y - SOMMET,
+		"il se fait frapper" if frappe else "l'ennemi renonce, et les coups du héros ne le blessent pas"])
+	e.free()
 
 
 ## Le héros en haut d'une tour, une vague arrive quand même, devant la porte.
