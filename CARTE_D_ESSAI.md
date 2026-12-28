@@ -36,6 +36,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Pointeur de la souris | jouable |
 | Dégâts de chute | jouable |
 | Dégâts reçus, sur la barre de vie | jouable |
+| Déplacements fins | jouable |
 | Ranger sa barre de sorts | jouable |
 | Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
@@ -587,6 +588,25 @@ La vie que le héros vient de perdre reste grise un court instant sur sa barre, 
 | Temps où la partie perdue reste grise (s) | 0.8 | 0.8 | `scripts/bdd/data/degats_recus.json` |
 | Temps qu'elle met à se vider (s) | 0.35 | 0.35 | `scripts/bdd/data/degats_recus.json` |
 | Taille du nombre (pixels) | 15 | 15 | `scripts/bdd/data/degats_recus.json` |
+
+## Déplacements fins
+
+**État** : jouable (suivi : [#283](https://github.com/Chakapif/mon-jeu/issues/283))
+
+Les jambes vont dans le sens de la marche, même en diagonale, de côté et à reculons, et le regard reste devant. Les armes pointent devant en courant. Le héros se tourne plus vite, s'arrête sans que ses pieds continuent, garde les pieds au sol en descente et ne se fige plus contre un mur.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Clic droit tenu, courir en diagonale, de côté puis à reculons. Lâcher les touches d'un coup. Descendre une colline en sautant. Courir presque face à un mur du château. Tirer à l'arbalète en courant de côté.
+- **Pour le mettre dans le jeu** : Mettre "deplacements_fins": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Pour les jambes, faire de même avec "animations_vivantes".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Rotation avec A et D (radians par seconde) | 3.14 | 3.14 | `scripts/bdd/data/reglages.json` |
+| Rapidité du héros à se tourner (plus grand, plus rapide) | 30 | 30 | `scripts/bdd/data/reglages.json` |
+| Accroche au sol en descente (m) | 0.3 | 0.3 | `scripts/bdd/data/reglages.json` |
+| Angle sous lequel un mur fige le héros (degrés) | 0 | 0 | `scripts/bdd/data/reglages.json` |
+| Part du virage des jambes que le buste suit (0 à 1) | 0.35 | 0.35 | `scripts/bdd/data/animations.json` |
+| Fondu des jambes à l'arrêt (s) | 0.12 | 0.12 | `scripts/bdd/data/animations.json` |
 
 ## Ranger sa barre de sorts
 
@@ -1383,7 +1403,7 @@ Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maë
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Se laisser entourer par une vague (/vague 10), puis sortir du groupe en marchant.
-- **Pour le mettre dans le jeu** : Mettre "traverser_personnages": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "traverser_personnages" dans scripts/bdd/data/systemes_reserves.json, mettre "traverser_personnages": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|

@@ -22,6 +22,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : pioches et haches de bûcheron de cinq qualités (F1 en donne) : couleurs faciles à distinguer, vitesse agréable ?
 - [ ] Carte d'essai : construire une maison (`H`, matériaux dans F1) : aperçu, bandeau, forme du toit, murs aux coins, porte ; la caméra à l'intérieur est-elle gênante ?
 - [ ] Carte d'essai : arbalète et arc tenus bas sans combat, en joue avec un tir, baissés 3 s après
+- [ ] Carte d'essai : déplacements fins (jambes en diagonale, de côté et à reculons, arrêt net, murs, descentes) : aussi précis que dans WoW ? (#283)
 - [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité ; la hausse se sent-elle d'une vague à l'autre, et `/vague 999` ou `/vague 1000` ?
 - [ ] Carte d'essai : coups au corps à corps, portées, incantations et recharges : agréable à jouer ?
 - [ ] Carte d'essai : mort du héros et squelettes qui volent en morceaux

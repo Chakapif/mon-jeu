@@ -30,6 +30,7 @@
 	"ranger_sac": true,
 	"traverser_personnages": true,
 	"animations_vivantes": true,
+	"deplacements_fins": true,
 	"impact": true,
 	"chemins_ennemis": true,
 	"controles": true,

@@ -88,6 +88,13 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+	if Catalogue.systeme_actif("deplacements_fins"):
+		vitesse_rotation = Catalogue.reglage("fins_rotation_heros")
+		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")
+		# En descente rapide, les pieds restent au sol (Godot : 0,1 m).
+		floor_snap_length = Catalogue.reglage("fins_accroche_sol")
+		# Presque face à un mur, Godot fige le corps sous 15° : ici il glisse encore.
+		wall_min_slide_angle = deg_to_rad(Catalogue.reglage("fins_mur_bloquant_deg"))
 	HerosVisible.habiller(knight)
 
 func _lire_la_vitesse() -> void:

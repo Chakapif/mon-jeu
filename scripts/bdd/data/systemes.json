@@ -34,6 +34,7 @@
 	"ranger_sac": false,
 	"traverser_personnages": false,
 	"animations_vivantes": false,
+	"deplacements_fins": false,
 	"impact": false,
 	"chemins_ennemis": false,
 	"controles": false,

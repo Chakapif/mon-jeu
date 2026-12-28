@@ -561,6 +561,20 @@ python3 outils/lire_partie.py objets <sauvegarde_objets.json ou dossier> [--sort
 
 Test : `scripts/test_exemplaires.gd`.
 
+## Déplacements fins (système `deplacements_fins`)
+
+`player.gd` prend les réglages `fins_…` de `reglages.json` : rotation du héros et
+du clavier, accroche au sol en descente, glissade contre un mur. Pour les jambes,
+`animation_chevalier.gd` joue une seule foulée, à l'envers pour reculer, et
+`bassin_course.gd` tourne le bassin vers la marche (`chevalier.deplacements_fins`
+de `animations.json` ; il faut aussi `animations_vivantes`). Aucun fondu ne touche
+la vitesse : seule la pose en a. `test_deplacements_fins.gd` le vérifie, et
+`-- avant` le lance sans le système. Allumé sur la seule carte d'essai
+(`systemes_reserves.json`) : une carte qui reprend ses réglages ne l'a pas d'office.
+
+Tenir un arc ou viser est une pose où le bassin est de côté : `bassin_course.gd` tient
+le dos comme dans cette pose, sauf pendant un saut, un dash ou un coup reçu.
+
 ## Rachat chez les marchands (système `rachat_marchand`)
 
 `marchand.gd` garde les dernières ventes (`rachats_max` dans `marchand.json`),
