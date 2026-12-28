@@ -17,6 +17,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const GestesBoss := preload("res://scripts/gestes_boss.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
@@ -36,6 +37,7 @@ func _ready() -> void:
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
 	$Player/CombatJoueur.recharge_change.connect($Hud.definir_recharge)
 	$Player/VolPlane.vol_change.connect($Hud.bloquer_sorts)
+	$Hud/Racine/ZoneVitales/BarreVitesse.vol = $Player/VolPlane
 	# Les cases reviennent pour le vol de combat et la descente.
 	$Player/VolPlane.vol_combat_commence.connect(func(_duree: float) -> void:
 		$Hud.bloquer_sorts(false))
@@ -69,6 +71,8 @@ func _ready() -> void:
 	var bucheron := Bucheron.new()
 	add_child(bucheron)
 	bucheron.configurer($Player, get_node_or_null("Dialogue"), butin)
+	if Catalogue.systeme_actif("longue_vue"):
+		LongueVue.poser(self)
 	if Catalogue.systeme_actif("curseur"):
 		var curseur := Curseur.new()
 		curseur.name = "Curseur"
