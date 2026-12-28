@@ -8,6 +8,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 |---|---|
 | Animations | jouable |
 | Arc et arbalète | jouable |
+| Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
 | Couper du bois à la hache | jouable |
@@ -97,6 +98,20 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Poses avec l'arbalète (noms des clips) | { "repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true } | { "repos": "2H_Melee_Idle", "haut": "2H_Melee_Idle", "visee": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Poses avec l'arc (noms des clips) | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | { "repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true } | `scripts/bdd/data/objets.json` |
 | Temps en joue après un tir (s) | 3 | 3 | `scripts/bdd/data/animations.json` |
+
+## Attaque 1 en zone (test)
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Un outil pour essayer plus vite : l'attaque de la touche 1, avec toutes les armes, touche aussi les ennemis à 5 m de sa cible, avec les mêmes dégâts pour chacun. Une boule orange montre la zone. L'arme qui frappe seule ne change pas. Un sort qui a déjà une zone plus grande la garde.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Cibler un squelette au milieu d'un groupe, puis 1, à l'arc ou à l'épée : ses voisins perdent autant de vie que lui. Pour l'éteindre : F1, « Attaque 1 en zone (test) ».
+- **Pour le mettre dans le jeu** : Ne pas le passer : c'est un outil de test, en dehors de la règle des dégâts.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Rayon autour de la cible (m) | 5 | 5 | `scripts/bdd/data/reglages.json` |
 
 ## L'arme frappe seule
 
