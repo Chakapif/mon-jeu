@@ -15,7 +15,6 @@
 	],
 	"sortes": {
 		"tour": {
-			"remplissage_s": 300,
 			"contenu": [
 				{"categorie": "legendaire", "poids": 10},
 				{"categorie": "equipement", "poids": 90}
