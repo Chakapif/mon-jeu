@@ -71,6 +71,7 @@
 	"elephants_guerre": false,
 	"camera_dos_au_mur": false,
 	"potions_en_plus": false,
+	"une_potion_a_la_fois": false,
 	"deux_qualites": false,
 	"caracteristiques": false,
 	"murs_cassables": false,
