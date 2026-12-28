@@ -51,14 +51,21 @@ func _lancer() -> void:
 	await _tester_les_traces()
 	_tester_le_signal()
 	await _tester_les_boss()
+	await _tester_le_feu()
 	await _tester_les_contacts()
 	await _mesurer_un_combat()
 	_tester_le_compte()
 	_mesurer_une_explosion()
+	await _remettre_debout()
+	await _bruler(10, "ogre#9", "acide", 1)
+	var deja := _lues
 	var fichiers: Array = [_journal._chemin_fichier, _module.chemin]
 	for nom in ["ennemis", "combat", "log"]:
 		_debug._modules[nom].free()
 		_debug._modules.erase(nom)
+	var restes := Array(FileAccess.get_file_as_string(fichiers[1]).split("\n", false)).slice(deja).map(
+		func(l: String) -> Dictionary: return JSON.parse_string(l))
+	_verifier(_coups(restes) == 10, "le jeu se ferme dans le feu : les dix coups y sont %s" % [restes])
 	for fichier: String in fichiers:
 		DirAccess.remove_absolute(fichier)
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -449,6 +456,94 @@ func _tester_les_boss() -> void:
 	_combat._frapper(dragon.cible)
 	_une_ligne({"a": _debug.id_de(dragon.cible), "avec": "foudre", "pris": 0.0, "evite": "hors d'atteinte"},
 		"le dragon hors d'atteinte")
+
+
+# Rester dans le feu touche à chaque image : une ligne par seconde, sans rien perdre.
+func _tester_le_feu() -> void:
+	print("\n-- Rester dans le feu --")
+	var dragon: Node = get_first_node_in_group("dragon_combat")
+	await _remettre_debout()
+	var pv := _heros.obtenir_pv()
+	_heros.immortel = true
+	for i in 180:
+		dragon._attaques._tuer()
+		await physics_frame
+	await _attendre(0.5)
+	_heros.immortel = false
+	var lignes := _nouvelles()
+	_verifier(lignes.size() >= 4 and lignes.size() <= 6, "3 s dans le feu du dragon avec /immortel : %d lignes" % lignes.size())
+	_verifier(_coups(lignes) == 180 and _somme(lignes, "pris") == pv - 1 and _somme(lignes, "brut") == pv + 179,
+		"les 180 coups y sont, avec toute la vie perdue : %d coups, %d pris sur %d, %d de brut" % [
+		_coups(lignes), _somme(lignes, "pris"), pv, _somme(lignes, "brut")])
+	_verifier(lignes[0]["pris"] == float(pv - 1) and lignes.slice(1).all(func(l: Dictionary) -> bool:
+		return l["evite"] == "immortel" and l["avec"] == "pique" and l["de"] == _debug.id_de(dragon.cible)),
+		"le premier coup tout de suite, puis « immortel » : %s" % [lignes.slice(-1)])
+
+	# Deux sources à la fois, sans /immortel, et une potion au milieu.
+	await _remettre_debout()
+	pv = _heros.obtenir_pv()
+	for i in 120:
+		_blesser("ogre#9", "acide", 1)
+		_blesser("mage#8", "poison", 2)
+		if i == 90:
+			_debug.annoncer_soin(_heros, "potion_vie")
+			_heros.modifier_pv(50)
+		await physics_frame
+	await _attendre(0.5)
+	lignes = _nouvelles()
+	_verifier(lignes.size() <= 12 and _coups(lignes) == 240, "2 s, deux sources et une potion : %d coups en %d lignes" % [
+		_coups(lignes), lignes.size()])
+	_verifier(_somme(lignes, "change") == 50 and pv - _somme(lignes, "pris") + 50 == _heros.obtenir_pv(),
+		"toute la vie perdue y est : %d, et la potion" % _somme(lignes, "pris"))
+	var vie := pv
+	var suit := true
+	for l: Dictionary in lignes:
+		vie += int(l.get("change", 0)) - int(l.get("pris", 0))
+		suit = suit and vie == int(l["vie"])
+	_verifier(suit, "chaque ligne suit la précédente")
+
+	# Des coups espacés, même de la même source : chacun sa ligne, comme avant.
+	for i in 3:
+		_blesser("ogre#9", "massue", 5)
+		await _attendre(0.5)
+	lignes = _nouvelles()
+	_verifier(lignes.size() == 3 and lignes.all(func(l: Dictionary) -> bool: return not l.has("coups") and not l.has("depuis")),
+		"trois coups espacés d'une demi-seconde : trois lignes simples")
+
+	# La carte change : ce qui attendait passe avant.
+	await _bruler(10, "ogre#9", "acide", 1)
+	_module.noter({"quoi": "carte", "nom": "essai"})
+	lignes = _nouvelles()
+	_verifier(lignes[-1]["quoi"] == "carte" and _coups(lignes) == 10, "la carte change dans le feu : les dix coups sont avant")
+
+	# La mort n'attend pas, et ce qui attendait passe avant elle.
+	await _bruler(10, "ogre#9", "acide", 1)
+	_debug.annoncer_attaque("ogre#9", "acide")
+	_combat.tuer(true)
+	lignes = _nouvelles()
+	_verifier(lignes[-1].get("mortel") == true and not lignes[-1].has("coups") and _coups(lignes) == 11,
+		"mort dans le feu : une ligne à part, la dernière %s" % [lignes])
+	await _remettre_debout()
+
+
+func _blesser(qui: String, avec: String, combien: int) -> void:
+	_debug.annoncer_attaque(qui, avec)
+	_combat.recevoir_degats(combien)
+
+
+func _bruler(images: int, qui: String, avec: String, combien: int) -> void:
+	for i in images:
+		_blesser(qui, avec, combien)
+		await physics_frame
+
+
+func _coups(lignes: Array) -> int:
+	return lignes.reduce(func(n: int, l: Dictionary) -> int:
+		return n + (int(l.get("coups", 1)) if l["quoi"] == "coup" else 0), 0)
+
+
+func _somme(lignes: Array, champ: String) -> int:
+	return lignes.reduce(func(n: int, l: Dictionary) -> int: return n + int(l.get(champ, 0)), 0)
 
 
 func _remettre_debout() -> void:

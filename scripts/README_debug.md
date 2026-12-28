@@ -328,6 +328,10 @@ dernières parties sont gardées.
   Sorcier du dernier duel, `mannequin` qui ne perd jamais de vie).
 - Un coup peut en entraîner d'autres, chacun a sa ligne : les voisins de la touche 1 en zone (même
   nom de sort), la brûlure `bonus_feu` et la vie rendue `bonus_eau` des autels, `ombre_neant`.
+- Rester dans le feu touche à chaque image. Le premier coup a sa ligne tout de suite ; les
+  suivants, de la même source à moins de 0,2 s, tiennent en une ligne par seconde : `coups`
+  est leur nombre, `depuis` l'heure du premier, `brut` et `pris` leurs totaux. Ce qui attend
+  s'écrit avant tout autre changement de vie du joueur, à la mort et à la fermeture du jeu.
 - `vie` : tout ce qui n'est pas un coup (potion, repos, niveau, équipement, retour après la
   mort...). Le repos tient en une ligne toutes les 5 s, `depuis` dit son début.
 - Pour un même personnage, `vie` vaut toujours la précédente, moins `pris`, ou plus
