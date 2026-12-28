@@ -28,6 +28,7 @@ func _tout_tester() -> void:
 	print("-- Carte de jeu : rien ne change --")
 	await _ouvrir("jeu")
 	_verifier(get_nodes_in_group(MurCassable.GROUPE).is_empty(), "système éteint : aucun mur cassable")
+	_verifier(Navigation.pour(_joueur)._maillage.edge_max_length == 0.0, "et la même carte des chemins qu'avant")
 
 	print("-- Carte d'essai --")
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
