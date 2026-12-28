@@ -9,6 +9,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const PorteMCP := preload("res://scripts/porte_mcp.gd")
 const PassageFichiers := preload("res://scripts/passage_fichiers.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Butin := preload("res://scripts/butin.gd")
 const DOSSIER := "user://test_porte"
 const PARTIE := "user://test_porte/partie.json"
 const TROP_FORT := 203
@@ -244,6 +245,8 @@ func _lancer() -> void:
 	reponse = await _demander("objet_retirer", {"cle": "ecu:epique:9"})
 	_verifier(reponse["ok"] and sac.compter("ecu:epique:9") == 0, reponse["texte"])
 	_verifier(not (await _demander("objet_retirer", {"cle": "ecu:epique:9"}))["ok"], "retirer ce qu'on n'a pas : refusé")
+	reponse = await _demander("objet_donner", {"objet": "cape", "rarete": "rare"})
+	_verifier(reponse["donnees"].get("cle") == Butin.au_niveau(_joueur, "cape", "rare"), "sans niveau : celui du héros, « %s »" % reponse["texte"])
 	reponse = await _demander("objet_donner", {"objet": "epee", "niveau": 3, "quantite": 200})
 	_verifier(not reponse["ok"] and sac.compter("epee:commun:3") == 0, "sac trop petit : « %s »" % reponse["texte"])
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_marchand_essai.gd — Gaspard sur la carte d'essai : tout, selon la réputation
+## test_marchand_essai.gd — Les marchands de la carte d'essai : tout, selon la réputation
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_marchand_essai.gd
 
@@ -46,9 +46,12 @@ func _lancer() -> void:
 
 # --- Outils -------------------------------------------------------------------
 
+## Tout ce qui se vend : ni outil (la longue-vue), ni objet d'un système éteint.
 func _equipements() -> Array:
 	return Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
-		return str(o["emplacement"]) != "").map(func(o: Dictionary) -> String: return o["id"])
+		return str(o["emplacement"]) != "" and o["type"] != "outil" \
+			and (o["systeme"] == "" or Catalogue.systeme_actif(o["systeme"]))
+		).map(func(o: Dictionary) -> String: return o["id"])
 
 
 ## Les clés de [param stock] qui s'équipent.
@@ -208,7 +211,7 @@ func _tester_prix() -> void:
 	_verifier(Marchand.prix_achat("epee") == Butin.prix("epee"), "au niveau 1, le prix d'avant")
 
 
-## Une pièce de plus dans objets.json : ni la liste de Gaspard ni celle de Maëlle
+## Une pièce de plus dans objets.json : ni la liste des marchands ni celle de Maëlle
 ## ne sont à changer.
 func _tester_piece_ajoutee() -> void:
 	print("-- Une pièce ajoutée plus tard --")
@@ -220,7 +223,7 @@ func _tester_piece_ajoutee() -> void:
 	Catalogue.chemin_objets = chemin
 	Catalogue.recharger()
 	var joueur := Joueur.new()
-	_verifier("diademe" in _ids(_visiter(joueur).keys()), "Gaspard la vend")
+	_verifier("diademe" in _ids(_visiter(joueur).keys()), "un marchand la vend")
 	_verifier("diademe:legendaire" in joueur.quetes.objets_au_choix(QUETE), "Maëlle la propose")
 	var dans_un_coffre := false
 	for i in 1000:
@@ -246,39 +249,37 @@ func _tester_en_jeu() -> void:
 	await _images(20)
 	var donnees := root.get_node("Joueur")
 	var boutique: CanvasLayer = scene.get_node("Boutique")
-	var pnj: Node3D = scene.get_node("Pnjs/Gaspard")
-	scene.get_node("Player").global_position = pnj.global_position + Vector3(-2.5, 0.5, 0.0)
-	await _images(10)
 	_rendre(donnees, 15)
 	donnees.personnage.definir_niveau(NIVEAU)
 	donnees.marchand.charger_dictionnaire({"cycle": donnees.quetes.total_rendues(), "stock": ANCIEN})
-	boutique.ouvrir(pnj)
-	await _images(3)
-	var lignes: Array = boutique.liste_stock.get_children()
-	var cles: Array = lignes.map(func(l: Button) -> String: return l.get_meta("cle"))
-	_verifier(cles.filter(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")).size() == _equipements().size()
-		and "potion_vie" in cles, "la boutique montre %d pièces légendaires et les potions" % (lignes.size() - 2))
-	print("        ", lignes.slice(0, 5).map(func(l: Button) -> String: return l.text.replace("\n", " / ")))
-	_verifier(root.get_visible_rect().encloses(boutique.panneau.get_global_rect()), "la fenêtre tient dans l'écran")
+	# Le stock est partagé entre les trois marchands (test_trois_marchands.gd).
+	var textes := {}
+	for id_pnj: String in ["pnj_marchand", "pnj_marchand_armures", "pnj_marchande_armes"]:
+		var pnj: Node3D = get_nodes_in_group("pnj_amicaux").filter(
+			func(n: Node) -> bool: return n.id_pnj == id_pnj)[0]
+		scene.get_node("Player").global_position = pnj.global_position + (
+			Vector3(-2.5, 0.5, 0.0) if id_pnj == "pnj_marchand" else Vector3(0.0, 0.5, 2.6))
+		await _images(10)
+		boutique.ouvrir(pnj)
+		await _images(3)
+		var lignes: Array = boutique.rayon.boutons
+		print("        ", lignes.slice(0, 3).map(func(l: Button) -> String: return l.text))
+		_verifier(not lignes.is_empty() and root.get_visible_rect().encloses(boutique.panneau.get_global_rect()),
+			"%s : la fenêtre tient dans l'écran" % id_pnj)
+		for ligne: Button in lignes:
+			textes[ligne.get_meta("cle")] = ligne.text
+	_verifier(textes.keys().filter(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")).size() == _equipements().size()
+		and "potion_vie" in textes, "à eux trois : %d pièces légendaires, et les potions" % _equipements().size())
 
 	var fautes := []
 	var mots := {"degats": "Dégâts +%d", "armure": "Armure %d", "pv_max": "PV maximum +%d", "mana_max": "Mana maximum +%d"}
-	var bulles := {}
-	for ligne in lignes:
-		var cle: String = ligne.get_meta("cle")
+	for cle: String in textes:
 		var objet := Catalogue.obtenir_objet(cle)
-		bulles[objet["id"].get_slice(":", 0)] = ligne.tooltip_text
 		for champ in mots:
 			var valeur := int(objet.get(champ, 0))
-			if ligne.tooltip_text.contains(mots[champ] % valeur) != (valeur > 0):
+			if textes[cle].contains(mots[champ] % valeur) != (valeur > 0):
 				fautes.append("%s, %s" % [cle, champ])
-	_verifier(fautes.is_empty(), "l'info-bulle dit ce que chaque pièce apporte, et rien d'autre : %s" % [fautes])
-	print("        ", bulles["collier"].replace("\n", " / "))
-	_verifier(bulles["potion_vie"].contains("Rend "), "potion : « %s »" % bulles["potion_vie"].replace("\n", " / "))
-	# Sans les seize emplacements (carte de jeu), le texte d'avant.
-	Catalogue.forcer_systeme(Butin.SYSTEME_16, false)
-	donnees.marchand.stock = {"epee": 1}
-	boutique._rafraichir()
-	_verifier(boutique.liste_stock.get_child(0).tooltip_text.contains("Dégâts 10, armure 0"),
-		"système éteint : l'info-bulle ne change pas")
+	_verifier(fautes.is_empty(), "chaque ligne dit ce que la pièce apporte, et rien d'autre : %s" % [fautes])
+	var potion: String = textes["potion_vie"]
+	_verifier(potion.contains("Rend "), "potion : « %s »" % potion)
 	scene.free()

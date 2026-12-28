@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Du client MCP au vrai jeu, sans fenêtre : le cas des objets de niveau 203.
+"""Du client MCP au vrai jeu, sans fenêtre : ramener des objets trop forts.
 GODOT=<godot> <venv>/bin/python outils/porte_mcp/test_bout_en_bout.py
 
 Une partie écrite à l'avance contient des objets trop forts partout où le jeu en range.
-Le jeu tourne, un client MCP les ramène au niveau 60, puis on relit la sauvegarde."""
+Le jeu tourne, un client MCP les ramène au niveau 40, puis on relit la sauvegarde."""
 import json
 import os
 import pathlib
@@ -21,7 +21,7 @@ ICI = pathlib.Path(__file__).resolve().parent
 RACINE = ICI.parents[1]
 GODOT = os.environ.get("GODOT", "godot")
 OUVERTURE_MAX = float(os.environ.get("OUVERTURE_MAX", 180))  # s, chargement de la carte compris
-EPEE, CASQUE, ARC = "epee:rare:203", "casque:epique:203", "arc:legendaire:203"
+EPEE, CASQUE, ARC = "epee:rare:60", "casque:epique:60", "arc:legendaire:60"
 PARTIE = {"version": 5, "compte": {"coffre": [{"cle": EPEE, "quantite": 1}, {}, {"cle": ARC, "quantite": 1}]}, "partie": {
     "position": {"x": 0.0, "y": 1.0, "z": 0.0},
     "joueur": {
@@ -74,13 +74,13 @@ async def essai(dossier, partie):
                 outils = [outil.name for outil in (await client.list_tools()).tools]
             verifier("objets_plafonner" in outils, f"le jeu s'ouvre, {len(outils)} outils : {', '.join(outils)}")
             _, avant = await appeler(client, "etat")
-            verifier(avant["equipement"]["arme"]["cle"] == EPEE, "les objets de niveau 203 sont bien là")
-            ok, _ = await appeler(client, "objets_plafonner", {"niveau": 60})
+            verifier(avant["equipement"]["arme"]["cle"] == EPEE, "les objets de niveau 60 sont bien là")
+            ok, _ = await appeler(client, "objets_plafonner", {"niveau": 40})
             verifier(ok, "le jeu dit que c'est fait")
             _, apres = await appeler(client, "etat")
 
             def attendu(objet):
-                return {**objet, "cle": objet["cle"].replace(":203", ":60"), "force": None, "nom": None}
+                return {**objet, "cle": objet["cle"].replace(":60", ":40"), "force": None, "nom": None}
 
             def sans_force(objet):
                 return {**objet, "force": None, "nom": None}
@@ -89,22 +89,22 @@ async def essai(dossier, partie):
                          f"{ou} : {len(apres[ou])} objets, mêmes cases, aucun perdu")
             verifier({e: attendu(o) for e, o in avant["equipement"].items()}
                      == {e: sans_force(o) for e, o in apres["equipement"].items()}, "équipement : toujours porté")
-            verifier(apres["barre_objets"][:2] == [ARC.replace("203", "60"), "potion_vie"], "barre d'objets")
+            verifier(apres["barre_objets"][:2] == [ARC.replace("60", "40"), "potion_vie"], "barre d'objets")
             verifier(apres["heros"]["pieces"] == 77, "pièces intactes")
             await appeler(client, "message", {"texte": "C'est fait."})
             await appeler(client, "heros", {"pieces": 78})
             await anyio.sleep(2)  # la partie s'écrit
         jeu.send_signal(signal.SIGTERM)
         ecrite = lire(partie)
-        verifier(":203" not in json.dumps(ecrite) and ecrite["partie"]["joueur"]["pieces"] == 78,
+        verifier(":60" not in json.dumps(ecrite) and ecrite["partie"]["joueur"]["pieces"] == 78,
                  "la partie est écrite aussitôt, sans objet trop fort")
-        verifier([objet["cle"] for objet in ecrite["partie"]["au_sol"]] == [CASQUE.replace("203", "60")],
+        verifier([objet["cle"] for objet in ecrite["partie"]["au_sol"]] == [CASQUE.replace("60", "40")],
                  "l'objet au sol y est toujours")
         copies = list(dossier.glob("partie.json.avant-assistant-*"))
-        verifier(len(copies) == 1 and json.dumps(lire(copies[0])).count(":203") >= 8,
+        verifier(len(copies) == 1 and json.dumps(lire(copies[0])).count(":60") >= 8,
                  "la copie de la partie, prise avant, garde les objets d'origine")
         chat = (messages / "porte_reponses.jsonl").read_text(encoding="utf-8")
-        verifier("ramenés au niveau 60" in chat, "les réponses sont dans le fichier du passage")
+        verifier("ramenés au niveau 40" in chat, "les réponses sont dans le fichier du passage")
     finally:
         jeu.terminate()
         jeu.wait(30)

@@ -170,8 +170,17 @@ func objets_au_choix(id_quete: String) -> Array[String]:
 	return cles
 
 
+## La somme (en cuivre) proposée à la place d'un de ces objets, 0 s'il n'y en a pas :
+## ce qu'un marchand paierait le plus cher d'entre eux, fois "argent" (quetes.json).
+func argent_au_choix(id_quete: String) -> int:
+	var choix: Dictionary = Catalogue.obtenir_quete(id_quete).get("recompense", {}).get("choix", {})
+	var prix: Array = objets_au_choix(id_quete).map(Marchand.prix_rachat)
+	return 0 if prix.is_empty() else roundi(prix.max() * float(choix.get("argent", 0.0)))
+
+
 ## Rend la quête et donne sa récompense à [param personnage]. Si elle est au choix,
-## [param choisi] (un de objets_au_choix, au niveau voulu) va dans [param inventaire].
+## [param choisi] (un de objets_au_choix, au niveau voulu, ou Butin.MONNAIE pour
+## argent_au_choix) va dans [param inventaire].
 ## Renvoie false, sans rien donner, si la quête n'est pas "a_rendre", s'il manque un
 ## choix valable, s'il n'y a pas de place ou si le joueur est mort.
 func rendre(id_quete: String, personnage: Personnage, inventaire: Inventaire = null, choisi := "") -> bool:
@@ -180,13 +189,19 @@ func rendre(id_quete: String, personnage: Personnage, inventaire: Inventaire = n
 	if definition.is_empty() or quete == null:
 		return false
 	var au_choix := objets_au_choix(id_quete)
-	var voulu := Butin.objet_possede(choisi)
-	if not au_choix.is_empty() and (not Butin.cle(voulu["id"], voulu["rarete"]) in au_choix
-			or inventaire == null or not inventaire.peut_recevoir(choisi) or not personnage.est_vivant()):
-		return false
+	var argent := argent_au_choix(id_quete) if choisi == Butin.MONNAIE else 0
+	if not au_choix.is_empty():
+		var voulu := Butin.objet_possede(choisi)
+		if inventaire == null or not personnage.est_vivant():
+			return false
+		if argent == 0 and (not Butin.cle(voulu["id"], voulu["rarete"]) in au_choix
+				or not inventaire.peut_recevoir(choisi)):
+			return false
 	if not quete.donner_recompense():
 		return false
-	if not au_choix.is_empty():
+	if argent > 0:
+		inventaire.gagner_pieces(argent)
+	elif not au_choix.is_empty():
 		inventaire.ramasser(choisi)
 	quete.fois_rendue += 1
 	var nombre := quete.fois_rendue

@@ -19,7 +19,6 @@ const PRES := 60.0        # m : les ennemis que donne « etat »
 const MONTRES := 12       # au plus
 const ECART := 2.0        # m entre deux ennemis appelés ensemble
 const BORD := 245.0       # m du centre de la carte
-const NIVEAU_OBJET_MAX := 999
 const LECTURE := {"lecture": true}  # voir commandes_terminal.gd
 const HORS_PARTIE := {"hors_partie": true}
 
@@ -38,16 +37,16 @@ static func declarer(arbre: SceneTree) -> void:
 		"objet": texte.call("identifiant dans objets.json, par exemple epee ou potion_vie"),
 		"quantite": entier.call("combien", 1, 200, 1),
 		"rarete": texte.call("commun, peu_commun, rare, epique ou legendaire", Butin.RARETE_COMMUNE),
-		"niveau": entier.call("niveau d'un équipement ; 0 : celui d'une trouvaille", 0, NIVEAU_OBJET_MAX, 0)})
+		"niveau": entier.call("niveau d'un équipement ; 0 : celui du héros", 0, Catalogue.niveau_max(), 0)})
 	_ajouter(arbre, "objet_retirer", "enlève un objet du sac, pour de bon", _objet_retirer, {
 		"cle": texte.call("la clé de l'objet, telle que « etat » la donne (epee:rare:12)"),
 		"quantite": entier.call("combien", 1, 200, 1)})
 	_ajouter(arbre, "objet_changer", "change le niveau ou la rareté d'un objet, là où il est rangé", _objet_changer, {
 		"cle": texte.call("la clé de l'objet, telle que « etat » la donne"),
-		"niveau": entier.call("le nouveau niveau ; 0 : inchangé", 0, NIVEAU_OBJET_MAX, 0),
+		"niveau": entier.call("le nouveau niveau ; 0 : inchangé", 0, Catalogue.niveau_max(), 0),
 		"rarete": texte.call("la nouvelle rareté ; vide : inchangée", "")})
 	_ajouter(arbre, "objets_plafonner", "ramène à ce niveau tous les objets qui le dépassent, où qu'ils soient",
-		_objets_plafonner, {"niveau": entier.call("le niveau à ne pas dépasser", 1, NIVEAU_OBJET_MAX)})
+		_objets_plafonner, {"niveau": entier.call("le niveau à ne pas dépasser", 1, Catalogue.niveau_max())})
 	_ajouter(arbre, "heros", "règle le niveau, la vie, la mana, les pièces ou la réputation du héros", _heros, {
 		"niveau": entier.call("le nouveau niveau ; -1 : inchangé", -1, Catalogue.niveau_max(), -1),
 		"vie": entier.call("points de vie, au moins 1 ; -1 : inchangée", -1, 1000000, -1),
@@ -227,7 +226,7 @@ static func _objet_donner(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var cle: String = recus["objet"]
 	if str(objet.get("emplacement", "")) != "":
 		cle = Butin.cle(cle, recus["rarete"], recus["niveau"]) if recus["niveau"] > 0 \
-			else Butin.creer_objet(joueur, cle, recus["rarete"])
+			else Butin.au_niveau(joueur, cle, recus["rarete"])
 	elif recus["niveau"] > 0 or recus["rarete"] != Butin.RARETE_COMMUNE:
 		return _non("%s ne s'équipe pas : ni niveau, ni rareté" % objet["nom"])
 	if not joueur.inventaire.ramasser(cle, recus["quantite"]):

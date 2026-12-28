@@ -15,7 +15,11 @@ const PIECES := 10000
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
+const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
+## Un nom plus clair que celui du système, dans la liste des cases.
+const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -64,6 +68,11 @@ func _ready() -> void:
 	_case(perso, "Invincible", "Invincible", invincible, _invincible)
 	_case(perso, "SansAttente", "Sorts sans attente", sans_attente, _sans_attente)
 	_remettre_les_aides.call_deferred()
+	if Catalogue.systeme_actif("chiffres_degats"):
+		var chiffres := _rangee("Taille des chiffres de dégâts (tout de suite)")
+		for nom: String in TAILLES_DES_CHIFFRES:
+			_bouton(chiffres, "Chiffres_%d" % roundi(TAILLES_DES_CHIFFRES[nom] * 100.0), nom,
+				taille_des_chiffres.bind(TAILLES_DES_CHIFFRES[nom]))
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
@@ -124,7 +133,7 @@ func _remplir_reglages() -> void:
 		enfant.queue_free()
 	var systemes := _rangee("Systèmes (la carte se recharge, ta partie est gardée)", _reglages)
 	for nom in Catalogue.lister_systemes():
-		_case(systemes, "Systeme_" + nom, "système « %s »" % nom,
+		_case(systemes, "Systeme_" + nom, NOMS.get(nom, "système « %s »" % nom),
 			func(actif: bool) -> void: regler_systeme(nom, actif), Catalogue.systeme_actif(nom))
 	var rangee := _rangee("Réglages : coché = valeur de la carte d'essai (la carte se recharge aussi)", _reglages)
 	for difference in Catalogue.lister_differences():
@@ -158,6 +167,7 @@ func commande_systeme(arguments: PackedStringArray) -> String:
 
 # Recharge la carte pour que le choix vaille partout, et le dit.
 func _appliquer(dit: String) -> String:
+	get_node("/root/Debug").noter("reglage", dit)
 	_joueur.relire_donnees()
 	_annonce = dit + " : carte rechargée, ta partie est gardée."
 	if not get_node("/root/Sauvegarde").recharger_carte():
@@ -207,12 +217,18 @@ func niveaux(nombre: int) -> void:
 
 
 func pleins() -> void:
+	get_node("/root/Debug").annoncer_soin(_joueur.personnage, "panneau F1")
 	_joueur.personnage.restaurer_tout()
 
 
 func pieces() -> void:
 	_joueur.inventaire.gagner_pieces(PIECES)
 	get_node("/root/Debug").noter("butin", "reçu : %s, panneau F1" % Butin.texte_monnaie(PIECES))
+
+
+func taille_des_chiffres(taille: float) -> void:
+	ChiffresDegats.taille_choisie = taille
+	get_node("/root/Debug").noter("chiffres", "taille : %.1f, panneau F1" % taille)
 
 
 func reputation() -> void:
@@ -224,7 +240,8 @@ func reputation() -> void:
 
 
 func objet(rarete: String) -> void:
-	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
+	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool:
+		return o["emplacement"] != "" and o["type"] != "outil")
 	if not choix.is_empty():
 		var cle := Butin.au_niveau(_joueur, choix.pick_random()["id"], rarete)
 		_joueur.inventaire.ajouter(cle)
