@@ -294,7 +294,7 @@ func _montrer_le_choix() -> void:
 	for cle: String in joueur.quetes.objets_au_choix(_quete):
 		# Au niveau du joueur, comme tout ce qu'il trouve : il voit ce qu'il aura.
 		var objet := Butin.objet_possede(cle)
-		cles.append(Butin.creer_objet(joueur, objet["id"], objet["rarete"]))
+		cles.append(Butin.au_niveau(joueur, objet["id"], objet["rarete"]))
 	choix.montrer(cles)
 	texte.text = Catalogue.obtenir_quete(_quete)["recompense"]["choix"]["phrase"]
 	choix.visible = true

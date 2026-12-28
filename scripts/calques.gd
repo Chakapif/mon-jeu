@@ -9,6 +9,7 @@ const DECOR := 1          # terrain, murs, rochers, buissons ; le joueur aussi
 const PERSONNAGES := 2    # corps des ennemis et des PNJ
 const ARBRES := 4         # la caméra les traverse
 const FEU := 16            # feu qui barre le passage : n'arrête que le joueur
+const DOME := 32          # la limite du dôme magique : n'arrête que le joueur
 const CLIC_PNJ := 128     # zones de clic des PNJ amicaux
 
 ## Ce qui arrête un tir, une vue ou un personnage. La caméra, elle, ne regarde

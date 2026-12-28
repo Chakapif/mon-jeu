@@ -10,7 +10,9 @@ extends RefCounted
 ## "niveau" au-dessus de 1.
 ## Réglages : scripts/bdd/data/butin.json et raretes.json.
 ##
-## Donner un équipement au joueur (corps, coffre, récompense) : creer_objet().
+## Donner un équipement au joueur : creer_objet() s'il le trouve, au_niveau() s'il
+## lui est promis (récompense au choix). cle() fabrique toutes les clés : aucun
+## objet ne dépasse le niveau maximum.
 ##
 ##     const Butin := preload("res://scripts/butin.gd")
 
@@ -29,9 +31,19 @@ const EQUIPEMENTS := "equipements"
 static func cle(id: String, rarete: String = RARETE_COMMUNE, niveau: int = 1) -> String:
 	if rarete == "":
 		rarete = RARETE_COMMUNE
+	if Catalogue.niveau_max() > 0:  # 0 : table des niveaux abîmée
+		niveau = mini(niveau, Catalogue.niveau_max())
 	if niveau > 1:
 		return SEPARATEUR.join([id, rarete, str(niveau)])
 	return id if rarete == RARETE_COMMUNE else id + SEPARATEUR + rarete
+
+
+## [param cle_objet], ramenée au niveau maximum. Tout autre texte passe sans changer.
+static func cle_permise(cle_objet: String) -> String:
+	if cle_objet.count(SEPARATEUR) != 2 or Catalogue.obtenir_objet(cle_objet).is_empty():
+		return cle_objet
+	var objet := objet_possede(cle_objet)
+	return cle(objet["id"], objet["rarete"], objet["niveau"])
 
 
 static func objet_possede(cle_objet: String, quantite: int = 1) -> Dictionary:
@@ -69,31 +81,44 @@ static func force(cle_objet: String) -> int:
 		else objet["armure"] + objet["pv_max"] + objet["mana_max"]
 
 
-## LA fonction qui crée un équipement trouvé ou reçu par [param joueur]
-## (l'autoload Joueur). Renvoie sa clé, à donner à inventaire.ramasser().
-## La rareté est gardée ; le niveau est celui du joueur, monté juste assez pour
-## battre ce qu'il a de mieux, porté ou dans le sac, au même emplacement.
-## Système "butin_a_niveau" éteint, ou objet qui ne s'équipe pas : sans niveau.
-static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE) -> String:
+## LA fonction qui crée un équipement trouvé par [param joueur] (l'autoload
+## Joueur). Renvoie sa clé, à donner à inventaire.ramasser(). Il est au niveau du
+## joueur ; sa rareté monte juste assez pour battre ce que le joueur a de mieux,
+## porté ou dans le sac, au même emplacement.
+static func creer_objet(joueur: Node, id: String, rarete: String = RARETE_COMMUNE,
+		rng: RandomNumberGenerator = null) -> String:
+	var promis := au_niveau(joueur, id, rarete)
 	var emplacement := str(Catalogue.obtenir_objet(id).get("emplacement", ""))
 	if emplacement == "" or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+		return promis
+	return cle(id, rarete_pour_battre(promis, joueur.meilleure_force(emplacement), rng),
+		joueur.personnage.obtenir_niveau())
+
+
+## Un équipement au niveau de [param joueur], avec la rareté annoncée. Système
+## "butin_a_niveau" éteint, ou objet qui ne s'équipe pas : sans niveau.
+static func au_niveau(joueur: Node, id: String, rarete: String = RARETE_COMMUNE) -> String:
+	if str(Catalogue.obtenir_objet(id).get("emplacement", "")) == "" or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
 		return cle(id, rarete)
-	return cle(id, rarete, niveau_pour_battre(id, rarete,
-		joueur.meilleure_force(emplacement), joueur.personnage.obtenir_niveau()))
+	return cle(id, rarete, joueur.personnage.obtenir_niveau())
 
 
-## Le plus petit niveau, à partir de [param depart], où l'objet dépasse
-## [param force_a_battre].
-static func niveau_pour_battre(id: String, rarete: String, force_a_battre: int, depart: int) -> int:
-	var au_niveau_1: float = force(id) * float(Catalogue.obtenir_rarete(rarete).get("multiplicateur", 1.0))
-	var gain := Catalogue.gain_par_niveau_objet()
-	if au_niveau_1 <= 0.0 or gain <= 0.0:
-		return depart
-	# Saute près du but, puis finit pas à pas : l'arrondi fait foi.
-	var niveau := maxi(depart, floori((force_a_battre / au_niveau_1 - 1.0) / gain))
-	while force(cle(id, rarete, niveau)) <= force_a_battre:
-		niveau += 1
-	return niveau
+## La première rareté, à partir de celle de [param cle_objet], où il dépasse
+## [param force_a_battre] sans changer de niveau. Aucune n'y arrive : la sienne.
+## Le légendaire reste exceptionnel : il faut en plus la chance
+## "chance_de_monter_en_legendaire" (butin.json).
+static func rarete_pour_battre(cle_objet: String, force_a_battre: int, rng: RandomNumberGenerator = null) -> String:
+	var objet := objet_possede(cle_objet)
+	var raretes: Array = Catalogue.lister_raretes().map(func(r: Dictionary) -> String: return r["id"])
+	for rarete: String in raretes.slice(maxi(raretes.find(objet["rarete"]), 0)):
+		if force(cle(objet["id"], rarete, objet.get("niveau", 1))) <= force_a_battre:
+			continue
+		if rarete == LEGENDAIRE and objet["rarete"] != LEGENDAIRE:
+			var tirage := randf() if rng == null else rng.randf()
+			if tirage >= float(Catalogue.reglages_butin().get("chance_de_monter_en_legendaire", 0.0)):
+				break
+		return rarete
+	return objet["rarete"]
 
 
 ## La protection ou le bijou à donner à la place de [param id] : tant qu'il reste

@@ -14,15 +14,18 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Boss : le dragon Cethiel | jouable |
 | Bouclier sur la touche 2 | jouable |
 | Butin à ton niveau | jouable |
+| Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
+| Ciel spatial | jouable |
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
+| Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
@@ -32,8 +35,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
+| Lumière spatiale | jouable |
 | Mana : remontée rapide | jouable |
 | Le marchand vend de tout, selon la réputation | jouable |
+| Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
@@ -45,6 +50,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Rachat chez les marchands | jouable |
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
+| Une seule règle pour les dégâts | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -54,6 +60,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
+| Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
@@ -83,7 +90,7 @@ Avec un arc ou une arbalète en main, l'arme tire seule toutes les 2 secondes et
 | Portée du tir rapide (m) | 40 | 40 | `scripts/bdd/data/capacites.json` |
 | Portée du tir puissant (m) | 40 | 40 | `scripts/bdd/data/capacites.json` |
 | Dégâts du tir rapide | 25 | 25 | `scripts/bdd/data/capacites.json` |
-| Dégâts du tir puissant | 50 | 100 | `scripts/bdd/data/capacites.json` |
+| Dégâts du tir puissant | 50 | 60 | `scripts/bdd/data/capacites.json` |
 | Tirs au but avant le tir puissant (0 = éteint) | 0 | 0 | `scripts/bdd/data/capacites.json` |
 | Recharge du tir puissant (s) | 4 | 2 | `scripts/bdd/data/capacites.json` |
 | Arbalète redressée (rotation en degrés) | — | [0.0, 90.0, 0.0] | `scripts/bdd/data/objets.json` |
@@ -103,7 +110,8 @@ Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Dégâts du coup au niveau 1 | 50 | 50 | `scripts/bdd/data/reglages.json` |
+| Dégâts du coup au niveau 1, au corps à corps | 50 | 33 | `scripts/bdd/data/reglages.json` |
+| Dégâts du tir au niveau 1, à l'arc ou à l'arbalète | 50 | 50 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux coups, au corps à corps | 1 | 1 | `scripts/bdd/data/reglages.json` |
 | Secondes entre deux tirs, à l'arc ou à l'arbalète | 2 | 2 | `scripts/bdd/data/reglages.json` |
 
@@ -188,7 +196,7 @@ Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pour battre ce que tu as de mieux, porté ou dans le sac. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté ou dans le sac ; un légendaire n'arrive ainsi qu'une fois sur dix. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
 - **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
 - **Comment l'essayer** : Fouiller un corps ou un coffre avec F, puis comparer dans le sac : le niveau est écrit après le nom.
@@ -197,6 +205,7 @@ Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pou
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
+| Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
 | Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
@@ -206,6 +215,22 @@ Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pou
 | Ce que laisse un squelette (poids de chaque sorte) | [{ "categorie": "sienne", "poids": 30.0 }, { "categorie": "armure", "poids": 20.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | [{ "categorie": "arme", "poids": 20.0 }, { "categorie": "armure", "poids": 30.0 }, { "categorie": "potion", "poids": 25.0 }, { "categorie": "pieces", "poids": 25.0 }] | `scripts/bdd/data/butin.json` |
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+
+## Canon de la tour de guet
+
+**État** : jouable (suivi : [#274](https://github.com/Chakapif/mon-jeu/issues/274))
+
+Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.
+
+- **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
+- **Comment l'essayer** : Monter le colimaçon, F près du canon, viser à la souris, clic gauche pour partir. F ou Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.
+- **Pour le mettre dans le jeu** : Poser scenes/canon.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre aussi "tour_ouverte": true dans scripts/bdd/data/systemes.json, sinon on ne peut pas monter.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Puissance (m/s) | 45 | 45 | `scripts/bdd/data/canon.json` |
+| Angle le plus bas (degrés) | 5 | 5 | `scripts/bdd/data/canon.json` |
+| Angle le plus haut (degrés) | 65 | 65 | `scripts/bdd/data/canon.json` |
 
 ## Cascades
 
@@ -245,6 +270,21 @@ La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon ve
 |---|---|---|---|
 | Portée de Tab (m) | 0 | 60 | `scripts/bdd/data/reglages.json` |
 
+## Ciel spatial
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géante à anneaux et deux lunes. Visible aussi vers le bas, au-delà des bords.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lever les yeux ; la géante est derrière le château. F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "ciel_spatial": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
+| Force de la nébuleuse | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+
 ## Cibler au clic gauche
 
 **État** : jouable (suivi : [#95](https://github.com/Chakapif/mon-jeu/issues/95))
@@ -262,7 +302,7 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
 
 - **Où** : Dans le donjon du château, au fond de la salle, face à la porte.
-- **Comment l'essayer** : S'approcher, puis F. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
+- **Comment l'essayer** : S'approcher, puis F, ou clic droit sur le coffre. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap, F ou s'éloigner le ferme.
 - **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -321,11 +361,30 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 - **Comment l'essayer** : Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.
 - **Pour le mettre dans le jeu** : Mettre "deplacer_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Dôme magique
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. Elle est en quatre pans, un par tour. Elle n'arrête que le héros en vol, très haut.
+
+- **Où** : Une tour au milieu de chaque côté de la carte ; « Y aller » mène devant celle de l'est, derrière le château.
+- **Comment l'essayer** : Regarder le cristal en haut de la tour et son rayon.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "dome_magique": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place de la tour nord (x, z) | [0.0, -172.0] | [0.0, -172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour est (x, z) | [172.0, 0.0] | [172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour sud (x, z) | [0.0, 172.0] | [0.0, 172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour ouest (x, z) | [-172.0, 0.0] | [-172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Force de la barrière | 1.6 | 1.6 | `scripts/bdd/data/ambiance.json` |
+| Hauteur où elle arrête le héros (m, 0 = jamais) | 90 | 90 | `scripts/bdd/data/ambiance.json` |
+
 ## Donjon ouvert, on monte sur le toit
 
 **État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
 
-La grande tour du château a une vraie porte (F l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané.
+La grande tour du château a une vraie porte (F ou un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m.
 
 - **Où** : Dans la cour du château, en face de la porte.
 - **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
@@ -334,6 +393,7 @@ La grande tour du château a une vraie porte (F l'ouvre et la referme), tournée
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Orientation du donjon (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
+| Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
 
 ## Dragon vert toujours ciblable
 
@@ -453,6 +513,22 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
+## Lumière spatiale
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Un soleil froid, des ombres moins noires, un léger halo sur ce qui brille et des couleurs moins vives.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "lumiere_spatiale": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Lumière dans les ombres | 0.95 | 0.95 | `scripts/bdd/data/ambiance.json` |
+| Force du halo (0 = aucun) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
+| Vivacité des couleurs | 0.85 | 0.85 | `scripts/bdd/data/ambiance.json` |
+
 ## Mana : remontée rapide
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -486,6 +562,23 @@ Gaspard a toujours des potions et un exemplaire de chaque pièce d'équipement, 
 | Tirages au sort en plus | 8 | 0 | `scripts/bdd/data/marchand.json` |
 | Prix : part en plus à chaque niveau de l'objet (0,02 : 2 %) | 0 | 0.02 | `scripts/bdd/data/marchand.json` |
 | Édition de la liste (l'augmenter refait le stock des parties en cours) | 0 | 1 | `scripts/bdd/data/marchand.json` |
+
+## Matières sobres
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+De l'herbe, de la terre et de la roche au sol, de la pierre sur le château, des arbres et une eau plus sombres. Les modèles ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Regarder le sol et les murs du château. F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "matieres_sobres": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Teinte de l'herbe | [0.34, 0.45, 0.33] | [0.34, 0.45, 0.33] | `scripts/bdd/data/ambiance.json` |
+| Clarté des arbres | 0.8 | 0.8 | `scripts/bdd/data/ambiance.json` |
+| Vivacité des arbres | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+| Teinte de la pierre du château | [1.12, 1.14, 1.2] | [1.12, 1.14, 1.2] | `scripts/bdd/data/ambiance.json` |
 
 ## Météorites de Cethiel
 
@@ -601,7 +694,7 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Cible obligatoire : coup puissant | — | true | `scripts/bdd/data/capacites.json` |
 | Marge à l'impact (m) : coup puissant | — | 4 | `scripts/bdd/data/capacites.json` |
 | Hauteur maximale (m) : coup puissant | — | 4 | `scripts/bdd/data/capacites.json` |
-| Dégâts : coup puissant | 50 | 100 | `scripts/bdd/data/capacites.json` |
+| Dégâts : coup puissant | 50 | 80 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : coup puissant | 4 | 2 | `scripts/bdd/data/capacites.json` |
 | Portée (m) : poignards | 12 | 20 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : poignards | — | 20 | `scripts/bdd/data/capacites.json` |
@@ -609,9 +702,9 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Recharge (s) : poignards | 2 | 1 | `scripts/bdd/data/capacites.json` |
 | Portée (m) : boule de feu | 14 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : boule de feu | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : boule de feu | 30 | 50 | `scripts/bdd/data/capacites.json` |
+| Dégâts : boule de feu | 30 | 135 | `scripts/bdd/data/capacites.json` |
 | Rayon d'explosion (m) : boule de feu | 2.5 | 5 | `scripts/bdd/data/capacites.json` |
-| Dégâts d'explosion : boule de feu | 20 | 50 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'explosion : boule de feu | 20 | 135 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : boule de feu | 5 | 3 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : boule de feu | — | 1.5 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : boule de feu | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
@@ -619,7 +712,7 @@ Portées plus longues, incantations pour la boule de feu et la foudre, coups qui
 | Annulée en bougeant : boule de feu | — | true | `scripts/bdd/data/capacites.json` |
 | Portée (m) : foudre | 10 | 40 | `scripts/bdd/data/capacites.json` |
 | Visée sans cible (m) : foudre | — | 20 | `scripts/bdd/data/capacites.json` |
-| Dégâts : foudre | 40 | 150 | `scripts/bdd/data/capacites.json` |
+| Dégâts : foudre | 40 | 225 | `scripts/bdd/data/capacites.json` |
 | Recharge (s) : foudre | 6 | 3 | `scripts/bdd/data/capacites.json` |
 | Incantation (s) : foudre | — | 2 | `scripts/bdd/data/capacites.json` |
 | Délai avant l'impact (s) : foudre | 0.5 | 0 | `scripts/bdd/data/capacites.json` |
@@ -685,6 +778,35 @@ Le dixième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant l
 | Récompense : phrase, rareté et objets au choix | { "niveaux": 1.0 } | { "niveaux": 1.0, "choix": { "phrase": "Choisis une pièce de mon trésor : elle est à toi.", "rarete": "legendaire", "liste": "equipements" } } | `scripts/bdd/data/quetes.json` |
 | Maëlle, quête à rendre | Tu as réussi ! Voilà de quoi devenir plus fort. | Tu as réussi ! J'ai de quoi te remercier. | `scripts/bdd/data/quetes.json` |
 | Comment Maëlle rejoint le joueur (vitesse, distances) | — | { "vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0 } | `scripts/bdd/data/pnjs.json` |
+
+## Une seule règle pour les dégâts
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
+- **Pour le mettre dans le jeu** : Mettre "regle_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les valeurs de scripts/bdd/data/essai/ (capacites.json, pnjs.json, reglages.json) dans les fichiers communs.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dégâts par seconde, niveau 1 sans arme | 30 | 30 | `scripts/bdd/data/regle_degats.json` |
+| Au contact (×) | 1.33 | 1.33 | `scripts/bdd/data/regle_degats.json` |
+| Incantation menée au bout (×) | 1.5 | 1.5 | `scripts/bdd/data/regle_degats.json` |
+| Zone, par cible (×) | 0.667 | 0.667 | `scripts/bdd/data/regle_degats.json` |
+| Coup automatique (×) | 0.83 | 0.83 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : part de vie retirée par seconde | 0.01 | 0.01 | `scripts/bdd/data/regle_degats.json` |
+| Ennemi : part de vie par seconde d'annonce | 0.4 | 0.4 | `scripts/bdd/data/regle_degats.json` |
+| Mort en un coup : annonce d'au moins (s) | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
+| Dégâts : coup rapide | 25 | 32 | `scripts/bdd/data/capacites.json` |
+| Squelette guerrier : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
+| Squelette à la hache : dégâts pour 1000 de vie | 7 | 18 | `scripts/bdd/data/pnjs.json` |
+| Squelette bretteur : dégâts pour 1000 de vie | 6 | 16 | `scripts/bdd/data/pnjs.json` |
+| Squelette briseur : dégâts pour 1000 de vie | 6 | 18 | `scripts/bdd/data/pnjs.json` |
+| Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 
 ## Squelettes et joueur perché
 
@@ -753,10 +875,10 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 **État** : jouable (suivi : [#263](https://github.com/Chakapif/mon-jeu/issues/263))
 
-La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part en vol plané.
+La tour ronde de la cour a une vraie porte : F ou un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
 - **Où** : Au sud-ouest de la cour du château, la tour ronde.
-- **Comment l'essayer** : F devant la porte, entrer, prendre l'escalier par la droite. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : F ou clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.
 - **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -788,7 +910,7 @@ Parler à quelqu'un ferme le profil, le sac, le journal, la carte, la boutique e
 
 **État** : jouable (suivi : [#90](https://github.com/Chakapif/mon-jeu/issues/90))
 
-Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
+Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dès la troisième, un squelette sur cinq est un arbalétrier : il laisse parfois son arme.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.
@@ -798,6 +920,9 @@ Des vagues de plus en plus grosses, à la demande. Dès la troisième, un squele
 |---|---|---|---|
 | Squelettes de la première vague | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Squelettes en plus à chaque vague | 1 | 1 | `scripts/bdd/data/vagues.json` |
+| Vie en plus à chaque vague (0.1 = +10 %) | 0.1 | 0.1 | `scripts/bdd/data/vagues.json` |
+| Dégâts en plus à chaque vague (0.05 = +5 %) | 0.05 | 0.05 | `scripts/bdd/data/vagues.json` |
+| Vague où la hausse ralentit | 20 | 20 | `scripts/bdd/data/vagues.json` |
 | Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
 | Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
@@ -816,6 +941,27 @@ Le bruit du vent accompagne le vol plané.
 |---|---|---|---|
 | Volume (dB) | -6 | -6 | `scripts/bdd/data/sons.json` |
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Des squelettes qui tiennent 2 à 5 secondes
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+La vie d'un squelette se règle en secondes de combat : elle suit le niveau du héros, et un blessé garde la même part de vie.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Attaquer un bretteur (2 s) puis un porteur de hache (5 s), au niveau 1 puis plus haut.
+- **Pour le mettre dans le jeu** : Mettre "vie_en_secondes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les « tient_s » de scripts/bdd/data/essai/pnjs.json dans scripts/bdd/data/pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ennemi : vie par seconde voulue | 80 | 80 | `scripts/bdd/data/regle_degats.json` |
+| Squelette guerrier : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
+| Squelette à la hache : tient (s) | — | 5 | `scripts/bdd/data/pnjs.json` |
+| Squelette bretteur : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
+| Squelette briseur : tient (s) | — | 4 | `scripts/bdd/data/pnjs.json` |
+| Squelette arbalétrier : tient (s) | — | 2 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de feu : tient (s) | — | 3 | `scripts/bdd/data/pnjs.json` |
+| Squelette mage de foudre : tient (s) | — | 3 | `scripts/bdd/data/pnjs.json` |
 
 ## Vie des boss selon le niveau
 

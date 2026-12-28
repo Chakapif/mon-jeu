@@ -3,7 +3,8 @@ extends SceneTree
 ## test_butin_niveau.gd — Le niveau des objets trouvés, sur la carte d'essai
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_butin_niveau.gd
-## Un objet trouvé est toujours meilleur que ce qu'on a ; autant de chaque arme ;
+## Un objet trouvé est au niveau du joueur, et meilleur que ce qu'on a tant que c'est
+## possible (le reste : test_niveau_objets.gd) ; autant de chaque arme ;
 ## les potions rendent une part du maximum et se font attendre ; la carte de jeu
 ## ne change pas. Affiche aussi les chances réelles de chaque source, sur 10 000 tirages.
 
@@ -86,8 +87,8 @@ func _tester_formule() -> void:
 	_verifier(degats.call("epee:rare") == 16 and degats.call("epee:commun:11") == 20 and degats.call("epee:epique:10") == 42,
 		"épée rare 16 ; commune niveau 11 : 20 ; épique niveau 10 : 42")
 	_verifier(degats.call("epee:peu_commun:11") == 25
-		and Butin.niveau_pour_battre("epee", "peu_commun", 42, 11) == 25 and degats.call("epee:peu_commun:25") == 43,
-		"verte contre épique niveau 10 (42) : 25 au niveau 11, il lui faut le niveau 25 (43)")
+		and Butin.rarete_pour_battre("epee:peu_commun:11", 31) == "rare" and degats.call("epee:rare:11") == 32,
+		"verte de niveau 11 (25) contre 31 : il lui faut être rare (32)")
 	_verifier(Butin.prix("epee:rare:40") == Butin.prix("epee:rare"), "le niveau ne change pas le prix")
 	_verifier(["epee:rare:1", "epee:rare:03", "epee:rare:x", "epee:rare:-2", "epee:rare:", "epee:rare:4:5", "epee:bidon:4"].all(
 		func(cle): return Catalogue.obtenir_objet(cle).is_empty()), "une clé mal écrite est refusée")
@@ -98,7 +99,8 @@ func _tester_formule() -> void:
 		and Butin.nom("potion_vie") == "Potion de vie", "noms : « %s »" % Butin.nom("epee:rare:25"))
 
 
-# Des objets au hasard, sans jamais les équiper tous : chacun bat les précédents.
+# Des objets au hasard, sans jamais les équiper tous : chacun bat les précédents,
+# sauf quand seul un légendaire le ferait.
 func _tester_toujours_mieux() -> void:
 	print("\n-- Toujours mieux --")
 	var rng := RandomNumberGenerator.new()
@@ -108,7 +110,7 @@ func _tester_toujours_mieux() -> void:
 	var eus := {}  # ce qu'il a déjà, par sorte
 	var fautes := []
 	var trop_haut := []
-	var plus_haut := 0
+	var trop_rare := []
 	for i in 600:
 		joueur.personnage.definir_niveau(1 + i / 6)  # bloqué à 60 ensuite
 		var objet: Dictionary = equipement[rng.randi_range(0, equipement.size() - 1)]
@@ -119,21 +121,23 @@ func _tester_toujours_mieux() -> void:
 		var places := Equipement.emplacements_pour(ou).size()
 		var forces: Array = eus.get_or_add(ou, [])
 		var a_battre: int = forces[-places] if forces.size() >= places else 0
-		if Butin.force(cle) <= a_battre or Catalogue.obtenir_objet(cle)["rarete"] != rarete:
-			fautes.append(cle)
-		var niveau := int(Butin.objet_possede(cle).get("niveau", 1))
-		plus_haut = maxi(plus_haut, niveau)
-		if niveau > joueur.personnage.obtenir_niveau() \
-				and Butin.force(Butin.cle(objet["id"], rarete, niveau - 1)) > a_battre:
+		var niveau: int = joueur.personnage.obtenir_niveau()
+		if int(Butin.objet_possede(cle).get("niveau", 1)) != niveau:
 			trop_haut.append(cle)
+		var recue: String = Butin.objet_possede(cle)["rarete"]
+		if Butin.force(cle) <= a_battre and (recue != rarete
+				or Butin.force(Butin.cle(objet["id"], "epique", niveau)) > a_battre):
+			fautes.append(cle)
+		if recue != rarete and Butin.force(Butin.cle(objet["id"], rarete, niveau)) > a_battre:
+			trop_rare.append(cle)
 		forces.append(Butin.force(cle))
 		forces.sort()
 		joueur.inventaire.ajouter(cle)
 		if i % 3 == 0:
 			joueur.equiper(ou, cle)
-	_verifier(fautes.is_empty(), "600 objets d'affilée : chacun bat ce qui est porté et dans le sac, rareté gardée %s" % [fautes.slice(0, 5)])
-	_verifier(trop_haut.is_empty(), "jamais un niveau de trop %s" % [trop_haut.slice(0, 5)])
-	_verifier(joueur.personnage.obtenir_niveau() == 60 and plus_haut > 60, "au niveau 60 aussi (objet le plus haut : niveau %d)" % plus_haut)
+	_verifier(fautes.is_empty(), "600 objets d'affilée : chacun bat ce qui est porté et dans le sac, sauf si seul un légendaire le peut %s" % [fautes.slice(0, 5)])
+	_verifier(trop_rare.is_empty(), "la rareté ne monte que si elle le doit %s" % [trop_rare.slice(0, 5)])
+	_verifier(joueur.personnage.obtenir_niveau() == 60 and trop_haut.is_empty(), "toujours au niveau du joueur, jusqu'à 60 %s" % [trop_haut.slice(0, 5)])
 	_verifier(Butin.creer_objet(joueur, "hache_bucheron") == "hache_bucheron" and Butin.creer_objet(joueur, "buche") == "buche"
 		and Butin.creer_objet(joueur, "potion_vie") == "potion_vie", "outil, bûche et potion : pas de niveau")
 	joueur.free()
@@ -191,11 +195,11 @@ func _tester_armure() -> void:
 func _tester_sauvegarde() -> void:
 	print("\n-- Sauvegarde --")
 	var joueur := Joueur.new()
-	for cle in ["epee:rare:25", "ecu", "hache:peu_commun", "casque:commun:113"]:
+	for cle in ["epee:rare:25", "ecu", "hache:peu_commun", "casque:commun:47"]:
 		joueur.inventaire.ajouter(cle)
 	joueur.equiper("arme", "epee:rare:25")
 	joueur.equiper("bouclier", "ecu")
-	joueur.poser_dans_barre(0, "casque:commun:113")
+	joueur.poser_dans_barre(0, "casque:commun:47")
 	joueur.inventaire.ajouter("dague:epique:9")
 	joueur.marchand.vendre("dague:epique:9", joueur.inventaire)
 	var sauvegarde := Sauvegarde.new()
@@ -205,7 +209,7 @@ func _tester_sauvegarde() -> void:
 	_verifier(sauvegarde.charger(relu)["reussite"] and relu.vers_dictionnaire() == joueur.vers_dictionnaire(),
 		"objets avec et sans niveau : sac, équipement, barre et rachat relus à l'identique")
 	_verifier(Catalogue.obtenir_objet(relu.personnage.equipement.obtenir("bouclier"))["armure"] == 38
-		and relu.meilleure_force("casque") == Butin.force("casque:commun:113"), "un objet d'avant vaut un niveau 1")
+		and relu.meilleure_force("casque") == Butin.force("casque:commun:47"), "un objet d'avant vaut un niveau 1")
 	for fichier in [sauvegarde.chemin, sauvegarde.chemin + ".precedent"]:
 		DirAccess.remove_absolute(fichier)
 	sauvegarde.free()
@@ -352,9 +356,9 @@ func _tester_en_jeu() -> void:
 		ennemi.butin = {"id": "epee", "rarete": "commun", "quantite": 1}
 	fouille.fouiller_autour()
 	var sac: Array = joueur.inventaire.vers_dictionnaire().keys()
-	_verifier(sac == ["epee:commun:4", "epee:commun:5", "epee:commun:6"], "trois épées communes d'un seul F : %s" % [sac])
+	_verifier(sac == ["epee:commun:4", "epee:peu_commun:4", "epee:rare:4"], "trois épées d'un seul F, de mieux en mieux : %s" % [sac])
 	var textes: Array = fouille._messages.get_children().map(func(l): return l.text)
-	_verifier("Trouvé : Épée, niveau 5 (commun)" in textes, "message : %s" % [textes.slice(-1)])
+	_verifier("Trouvé : Épée, niveau 4 (peu commun)" in textes, "message : %s" % [textes.slice(-1)])
 
 	# L'arc porté ne change pas ce qu'on trouve ; un sac plein ne perd rien.
 	joueur.inventaire.vider()
@@ -384,14 +388,14 @@ func _tester_en_jeu() -> void:
 	await _tester_attente(joueur, fouille, hud)
 
 	# Le plus long à écrire tient dans le profil et chez le marchand.
-	for objet in [["arme", "arbalete:legendaire:113"], ["bouclier", "bouclier_rond:legendaire:113"],
-			["casque", "casque:peu_commun:113"], ["torse", "cuirasse:peu_commun:113"]]:
+	for objet in [["arme", "arbalete:legendaire:60"], ["bouclier", "bouclier_rond:legendaire:60"],
+			["casque", "casque:peu_commun:60"], ["torse", "cuirasse:peu_commun:60"]]:
 		p.equipement.equiper_objet(objet[0], objet[1])
 	hud._ouvrir_panneau(hud.panneau_profil)
 	await _images(3)
 	var ligne: Node = hud.panneau_equipement.find_child("arme", true, false)
-	_verifier(ligne.get_child(1).text == "Arbalète, niveau 113"
-		and ligne.get_child(0).tooltip_text.begins_with("Arme : Arbalète, niveau 113\nLégendaire\nDégâts +366"),
+	_verifier(ligne.get_child(1).text == "Arbalète, niveau 60"
+		and ligne.get_child(0).tooltip_text.begins_with("Arme : Arbalète, niveau 60\nLégendaire\nDégâts +207"),
 		"profil : « %s »" % ligne.get_child(0).tooltip_text.replace("\n", " / "))
 	var cadre: Rect2 = hud.panneau_profil.get_global_rect()
 	_verifier(hud.panneau_equipement.find_children("*", "Label", true, false).all(func(l): return cadre.encloses(l.get_global_rect())),
@@ -399,13 +403,13 @@ func _tester_en_jeu() -> void:
 	var boutique: CanvasLayer = current_scene.get_node("Boutique")
 	var gaspard: Node3D = current_scene.get_node("Pnjs/Gaspard")
 	moi.global_position = gaspard.global_position + Vector3(-2.5, 0.5, 0.0)
-	joueur.inventaire.ajouter("bouclier_rond:legendaire:113")
-	joueur.marchand.vendre("bouclier_rond:legendaire:113", joueur.inventaire)
+	joueur.inventaire.ajouter("bouclier_rond:legendaire:60")
+	joueur.marchand.vendre("bouclier_rond:legendaire:60", joueur.inventaire)
 	boutique.ouvrir(gaspard)
 	joueur.marchand.stock = {"bouclier_rond:peu_commun": 1, "arbalete:peu_commun": 1, "potion_mana": 5}
 	joueur.inventaire.change.emit()
 	await _images(5)
-	_verifier(boutique.liste_rachat.get_child(0).text.begins_with("Bouclier rond, niveau 113 (Légendaire)")
+	_verifier(boutique.liste_rachat.get_child(0).text.begins_with("Bouclier rond, niveau 60 (Légendaire)")
 		and root.get_visible_rect().encloses(boutique.panneau.get_global_rect()),
 		"marchand : « %s », la fenêtre tient dans l'écran" % boutique.liste_rachat.get_child(0).text.replace("\n", " / "))
 	_verifier(boutique.liste_stock.get_children().any(func(l): return l.icon.resource_path.ends_with("/potion_mana.svg")),
