@@ -284,6 +284,7 @@ func _aller_a_la_plateforme() -> void:
 	for joueur in _vivants():
 		OutilsJoueur.poser(joueur, plateforme.arrivee())
 	plateforme.demarrer(joueurs, regles.poses.duplicate())
+	dalle.visible = false  # de loin, sa nuit est un grand disque noir dans le ciel
 
 
 func _sur_autel(_element: String) -> void:
@@ -658,6 +659,7 @@ func _retirer_la_plateforme() -> void:
 
 
 func _poser_sur_la_dalle() -> void:
+	dalle.visible = true
 	for joueur in _vivants():
 		OutilsJoueur.poser(joueur, dalle.arrivee())
 		(joueur.camera_rig.spring_arm.get_node("Camera3D") as Camera3D).environment = dalle.ciel()

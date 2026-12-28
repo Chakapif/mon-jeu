@@ -207,6 +207,7 @@ func _vers_la_barriere() -> void:
 func _prendre_le_passage() -> void:
 	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, _boss.passage.global_position + Vector3.UP * 0.1))
 	await _attendre(Etape.PLATEFORME, 1.0)
+	_verifier(not _boss.dalle.is_visible_in_tree(), "sur la plateforme, rien du Néant ne se voit")
 
 
 func _finir_la_plateforme() -> void:
@@ -215,6 +216,7 @@ func _finir_la_plateforme() -> void:
 	OutilsJoueur.poser(_joueur, _boss.plateforme.autel.global_transform.translated(Vector3(0, 0, 2)))
 	_boss.plateforme.autel.toucher(_joueur)
 	await _attendre(Etape.RETOUR, 1.0)
+	_verifier(_boss.dalle.is_visible_in_tree(), "au retour, le Néant est là")
 
 
 func _tout_le_combat() -> void:
@@ -342,7 +344,8 @@ func _echecs_du_chrono() -> void:
 	_verifier(voix == ["air/detruit_1"], "la dernière phrase de son esprit est notée au journal : %s" % [voix])
 	_verifier(perdus == ["air"] and _boss.etape == Etape.BARRIERE, "l'air est détruit, il remet sa barrière aussitôt")
 	_verifier(_presque(_part(), 0.6) and _presque(_boss.sorcier.taille, 3.0, 0.05), "20 % de vie en plus (60 %), un cran plus petit (3 m)")
-	_verifier(_boss.plateforme == null and _joueur.global_position.y > 800.0, "on est revenu dans le Néant")
+	_verifier(_boss.plateforme == null and _joueur.global_position.y > 800.0 and _boss.dalle.is_visible_in_tree(),
+		"on est revenu dans le Néant, et il se voit")
 	_verifier(_boss.chrono > 175.0 and _boss.regles.suivant() == "air", "nouveau chrono, et l'air à refaire")
 	_verifier(_boss.bonus.donnes() == ["eau"] and _boss.fantomes.elements() == ["eau"] and _boss.dalle.poses() == ["eau"]
 		and _boss.punitions.acquis == ["eau"], "bonus, fantôme, esprit et décor de l'air sont perdus")
