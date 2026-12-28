@@ -395,7 +395,7 @@ func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 	var sur := Geometry3D.get_closest_point_to_segment(point, a, b)
 	var ecart := point - sur
 	return sur != a and sur != b and Vector2(ecart.x, ecart.z).length() <= _maillage.cell_size \
-		and absf(ecart.y) <= 1.0
+		and absf(ecart.y) <= PRISE_LIEN
 
 
 ## Le point du sol praticable le plus proche ; [param point] lui-même tant que la
