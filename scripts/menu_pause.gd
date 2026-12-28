@@ -99,17 +99,21 @@ func _input(evenement: InputEvent) -> void:
 
 # Vrai si Échap n'a rien à fermer ailleurs.
 func _libre() -> bool:
+	var ciblage := get_parent().get_node_or_null("Player/Ciblage")
+	return not fenetre_ouverte() and (ciblage == null or ciblage.cible_actuelle() == null)
+
+
+## Vrai si une fenêtre du jeu est ouverte (ce menu à part).
+func fenetre_ouverte() -> bool:
 	var monde := get_parent()
 	var hud := monde.get_node_or_null("Hud")
 	var dialogue := monde.get_node_or_null("Dialogue")
 	var grande_carte := monde.get_node_or_null("Carte")
 	var boutique := monde.get_node_or_null("Boutique")
-	var ciblage := monde.get_node_or_null("Player/Ciblage")
-	return not ((hud != null and hud.panneau_ouvert != null)
+	return ((hud != null and hud.panneau_ouvert != null)
 		or (dialogue != null and dialogue.est_ouvert())
 		or (grande_carte != null and grande_carte.est_ouverte())
 		or (boutique != null and boutique.est_ouvert())
-		or (ciblage != null and ciblage.cible_actuelle() != null)
 		or not get_tree().get_nodes_in_group("fenetres_ouvertes").is_empty())
 
 

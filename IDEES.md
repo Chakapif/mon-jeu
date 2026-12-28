@@ -96,8 +96,8 @@ Ce qui est prévu est ailleurs : la [feuille de route](./ROADMAP.md) et la [list
 - **Modèles** : aucun à ajouter.
 - **Sons** : le vent (`banque/opengameart/vent/vent_boucle.ogg`).
 - **On réutilise** : le vol plané (sur la carte d'essai).
-- **À construire** : la façon de s'élancer sans tremplin, les commandes pour monter et piquer.
-- **État** : idée
+- **À construire** : la façon de s'élancer sans tremplin.
+- **État** : piquer et remonter sont en essai ([#123](https://github.com/Chakapif/mon-jeu/issues/123)) ; s'élancer sans tremplin reste une idée
 - **Issue** : [#123](https://github.com/Chakapif/mon-jeu/issues/123)
 
 ## Fiches 7 à 14 : rendre le château intéressant
