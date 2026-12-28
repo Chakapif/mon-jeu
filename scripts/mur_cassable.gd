@@ -65,11 +65,11 @@ static func de(corps: Node) -> Node:
 	return corps.get_node_or_null(NOM) if corps != null else null
 
 
-## Le mur encore debout entre [param qui] et [param vers], à [param portee] mètres au
-## plus : {"mur", "point"}, vide s'il n'y en a pas ou si autre chose est devant.
-static func en_travers(qui: Node3D, vers: Vector3, portee: float, hauteur := 2.0) -> Dictionary:
-	var depart := qui.global_position + Vector3.UP * hauteur
-	var direction := vers - qui.global_position
+## Le mur encore debout entre [param depuis] et [param vers], à [param portee] mètres
+## au plus : {"mur", "point"}, vide s'il n'y en a pas ou si autre chose est devant.
+static func en_travers(qui: Node3D, depuis: Vector3, vers: Vector3, portee: float, hauteur := 2.0) -> Dictionary:
+	var depart := depuis + Vector3.UP * hauteur
+	var direction := vers - depuis
 	direction.y = 0.0
 	var requete := PhysicsRayQueryParameters3D.create(depart,
 		depart + direction.limit_length(portee), Calques.DECOR)
@@ -77,7 +77,7 @@ static func en_travers(qui: Node3D, vers: Vector3, portee: float, hauteur := 2.0
 		requete.exclude += [joueur.get_rid()]
 	var touche := qui.get_world_3d().direct_space_state.intersect_ray(requete)
 	var mur := de(touche.get("collider"))
-	return {"mur": mur, "point": touche["position"]} if mur != null else {}
+	return {"mur": mur, "point": touche["position"]} if mur != null and not mur.est_perce() else {}
 
 
 func est_perce() -> bool:

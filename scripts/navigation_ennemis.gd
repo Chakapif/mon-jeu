@@ -320,7 +320,9 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	if not _liens.is_empty():
 		for i in range(1, mini(route.size() - 1, 4)):
 			if _entre(depart, route[i], route[i + 1]):
-				return route.slice(i)
+				route = route.slice(i)
+				route[0] = depart
+				break
 	return route
 
 

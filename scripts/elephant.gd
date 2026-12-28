@@ -172,15 +172,14 @@ func _avancer(delta: float, cible: Vector3) -> void:
 # Un mur cassable, encore debout, le sépare du héros : il s'arrête en face et charge
 # dedans, sans chercher d'autre chemin. Entre deux charges, il recule pour reprendre
 # de l'élan : parti faire le tour, il verrait le héros avant d'avoir percé. Le héros
-# passé d'un autre côté, ou loin alors qu'un chemin mène à lui : il contourne. Le mur
-# déjà percé : il passe par la brèche.
+# passé d'un autre côté, ou loin alors qu'un chemin mène à lui : il contourne.
 func _assieger(cible: Vector3) -> bool:
 	var fiche: Dictionary = reglages["charge"]
 	if Bulle.distance_a_plat(global_position, cible) > float(fiche["siege_heros_m"]) \
 			and (_chemin.is_empty() or Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE):
 		return false
-	var obstacle := MurCassable.en_travers(self, cible, float(fiche["siege_m"]), HAUTEUR_REGARD)
-	if obstacle.is_empty() or obstacle["mur"].est_perce():
+	var obstacle := MurCassable.en_travers(self, global_position, cible, float(fiche["siege_m"]), HAUTEUR_REGARD)
+	if obstacle.is_empty():
 		return false
 	var vers: Vector3 = obstacle["point"] - global_position
 	var distance := Vector2(vers.x, vers.z).length()
@@ -195,6 +194,16 @@ func _assieger(cible: Vector3) -> bool:
 	if _recharge <= 0.0 and absf(angle_difference(_cap, atan2(vers.x, vers.z))) <= ALIGNE:
 		charger(avant(), distance)
 	return true
+
+
+# Enfermé derrière un mur cassable, le héros n'est pas hors d'atteinte : l'éléphant va
+# au plus près, et l'ouvre.
+func _hors_d_atteinte(delta := 0.0) -> bool:
+	if not super(delta):
+		return false
+	var au_plus_pres := global_position if _chemin.is_empty() else _chemin[-1]
+	return MurCassable.en_travers(self, au_plus_pres, _joueur.global_position,
+		float(reglages["charge"]["siege_m"]), HAUTEUR_REGARD).is_empty()
 
 
 # Ses voisins s'écartent de lui, pas l'inverse (corps_long.gd).
