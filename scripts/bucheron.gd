@@ -107,6 +107,13 @@ func coupe_en_cours() -> bool:
 	return _arbre != null
 
 
+## Vrai si un arbre coupé doit revenir dans ce rectangle du sol (x, z).
+func revient_dans(zone: Rect2) -> bool:
+	return _coupes.keys().any(func(arbre: StaticBody3D) -> bool:
+		return zone.grow(Arbres.rayon_tronc(arbre)).has_point(
+			Vector2(arbre.global_position.x, arbre.global_position.z)))
+
+
 ## Nombre de bûches que donne cet arbre debout, selon sa taille.
 func buches_de(arbre: StaticBody3D) -> int:
 	return clampi(roundi(Arbres.hauteur(arbre) * float(reglages[ressource + "s_par_metre"])),

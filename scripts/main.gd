@@ -65,6 +65,10 @@ func _ready() -> void:
 	for metier: Node in [Bucheron.new(), Mineur.new()]:
 		add_child(metier)
 		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
+	if Catalogue.systeme_actif("construction"):
+		var construction: Node = load("res://scripts/construction.gd").new()
+		construction.configurer($Player, get_node_or_null("Dialogue"), butin)
+		add_child(construction)
 	if Catalogue.systeme_actif("curseur"):
 		var curseur := Curseur.new()
 		curseur.name = "Curseur"

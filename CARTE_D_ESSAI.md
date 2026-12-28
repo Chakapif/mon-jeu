@@ -21,6 +21,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
+| Construire une maison | jouable |
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
@@ -294,6 +295,25 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Où** : À quelques pas du départ, pour les mannequins.
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
+
+## Construire une maison
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+Avec le bois des arbres et la pierre des rochers, on pose des pièces sur une grille : sols, murs, portes et toits. L'aperçu est vert quand la pièce tient, rouge sinon, et le bandeau dit pourquoi. Le toit prend tout seul la forme de la maison. Elle reste après la mort. Les ennemis la contournent ; dans une pièce fermée, on est à l'abri.
+
+- **Où** : Partout sur la terre ferme, sauf au départ, au château, sur la future voie du train et près des ennemis.
+- **Comment l'essayer** : H ouvre le mode construction. 1 : sol, 2 : mur, 3 : porte, 4 : toit. Montrer un endroit avec la souris, clic gauche bref pour poser, clic droit bref pour reprendre (tout est rendu), R pour retourner un mur ou une porte, H ou Échap pour finir. Commencer par un sol. Pour essayer tout de suite, F1 donne des bûches et des pierres, et peut reprendre toute la maison. La porte s'ouvre comme celle du donjon.
+- **Pour le mettre dans le jeu** : Mettre "construction": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi "bois" et "pierre", sinon rien ne donne les matériaux. Les coûts (couts) et les endroits interdits (zones_interdites) sont dans construction.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Jusqu'où l'on pose (m) | 12 | 12 | `scripts/bdd/data/construction.json` |
+| Nombre de pièces au maximum | 100 | 100 | `scripts/bdd/data/construction.json` |
+| Hauteur du plancher au-dessus du terrain (m) | 0.3 | 0.3 | `scripts/bdd/data/construction.json` |
+| Pente permise sous une case (m) | 1.5 | 1.5 | `scripts/bdd/data/construction.json` |
+| Distance des endroits où des ennemis se tiennent (m) | 10 | 10 | `scripts/bdd/data/construction.json` |
+| Distance des personnages et de l'escalier des îles (m) | 4 | 4 | `scripts/bdd/data/construction.json` |
 
 ## Pointeur de la souris
 

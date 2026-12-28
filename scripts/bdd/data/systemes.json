@@ -30,5 +30,6 @@
 	"impact": false,
 	"curseur": false,
 	"donjon_ouvert": false,
-	"tour_ouverte": false
+	"tour_ouverte": false,
+	"construction": false
 }

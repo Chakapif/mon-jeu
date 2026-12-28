@@ -1,0 +1,21 @@
+{
+	"id": "construction",
+	"nom": "Construire une maison",
+	"description": "Avec le bois des arbres et la pierre des rochers, on pose des pièces sur une grille : sols, murs, portes et toits. L'aperçu est vert quand la pièce tient, rouge sinon, et le bandeau dit pourquoi. Le toit prend tout seul la forme de la maison. Elle reste après la mort. Les ennemis la contournent ; dans une pièce fermée, on est à l'abri.",
+	"ou": "Partout sur la terre ferme, sauf au départ, au château, sur la future voie du train et près des ennemis.",
+	"lieu": null,
+	"comment": "H ouvre le mode construction. 1 : sol, 2 : mur, 3 : porte, 4 : toit. Montrer un endroit avec la souris, clic gauche bref pour poser, clic droit bref pour reprendre (tout est rendu), R pour retourner un mur ou une porte, H ou Échap pour finir. Commencer par un sol. Pour essayer tout de suite, F1 donne des bûches et des pierres, et peut reprendre toute la maison. La porte s'ouvre comme celle du donjon.",
+	"reglages": [
+		{"nom": "Jusqu'où l'on pose (m)", "fichier": "construction.json", "cle": "portee"},
+		{"nom": "Nombre de pièces au maximum", "fichier": "construction.json", "cle": "pieces_max"},
+		{"nom": "Hauteur du plancher au-dessus du terrain (m)", "fichier": "construction.json", "cle": "marche"},
+		{"nom": "Pente permise sous une case (m)", "fichier": "construction.json", "cle": "denivele_max"},
+		{"nom": "Distance des endroits où des ennemis se tiennent (m)", "fichier": "construction.json", "cle": "loin_des_ennemis"},
+		{"nom": "Distance des personnages et de l'escalier des îles (m)", "fichier": "construction.json", "cle": "loin_des_pnj"}
+	],
+	"etat": "jouable",
+	"issue": 319,
+	"passer_au_jeu": "Mettre \"construction\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi \"bois\" et \"pierre\", sinon rien ne donne les matériaux. Les coûts (couts) et les endroits interdits (zones_interdites) sont dans construction.json.",
+	"noeud": "",
+	"systeme": "construction"
+}
