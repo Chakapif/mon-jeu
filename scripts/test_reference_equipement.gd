@@ -215,7 +215,9 @@ func _un_coup(ennemi: CharacterBody3D) -> float:
 func _un_gros_coup(ennemi: CharacterBody3D) -> float:
 	_perso.restaurer_tout()
 	var geste := ennemi.get_node("CoupAnnonce")
+	geste._annoncer()
 	geste.centre = _joueur.global_position
+	geste.annonce = 0.0
 	geste._abattre()
 	return float(_perso.obtenir_pv_max() - _perso.obtenir_pv())
 
