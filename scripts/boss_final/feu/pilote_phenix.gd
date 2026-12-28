@@ -318,7 +318,7 @@ func _enfermer() -> void:
 		if _coup_d_aile() or not _p.attaques.murs.is_empty():
 			# Pendant une traversée, il ne sait pas encore d'où l'oiseau reviendra.
 			_se_placer(Vector2.INF if _p.attaques.en_cours.any(func(a: Object) -> bool:
-				return a.sorte in ["traversee", "faux"]) else lui)
+				return a.sorte in ["traversee", "faux"]) else _d_ou_il_viendra(lui))
 		else:
 			_tourner_autour(Vector2.ZERO, RONDE_M)
 		return
@@ -348,6 +348,14 @@ func _enfermer() -> void:
 func _coup_d_aile() -> bool:
 	return _p.attaques.en_cours.any(func(a: Object) -> bool:
 		return a.sorte == "aile" and a.joueur == _heros and _vue(a))
+
+
+# Il tourne autour de lui avant de frapper : il prévoit où il s'arrêtera.
+func _d_ou_il_viendra(lui: Vector2) -> Vector2:
+	for a in _p.attaques.en_cours:
+		if a.sorte == "aile" and a.joueur == _heros and _vue(a) and a.restant > a.verrou:
+			return _ici() + _p.attaques.place_dans(a, a.restant - a.verrou)
+	return lui
 
 
 # Mètres sans mur de feu ni bord autour de ce point.

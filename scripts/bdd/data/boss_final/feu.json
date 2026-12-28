@@ -2,7 +2,7 @@
 	"_": "Le Phénix (boss final, troisième passage). La lave, les pierres et la boucle se règlent dans data/gestes/lave.json, le geste d'essai : ici, seulement ce qui change pendant le combat. Mètres, secondes, mètres par seconde ; une « part » est une part de 1.",
 	"camera": {"recul_m": 5, "plongee_deg": -34},
 	"phenix": {
-		"_": "« repit_s » : avant sa première attaque. « entre_deux_s » : entre la fin d'une attaque et l'annonce de la suivante. « jaune_entre_s » : au moins autant entre deux attaques à parer (le bouclier dure 2 s et revient en 5). « desequilibre_s » : le temps pour l'enfermer, une fois paré.",
+		"_": "« repit_s » : avant sa première attaque. « entre_deux_s » : entre la fin d'une attaque et l'annonce de la suivante. « jaune_entre_s » : au moins autant entre deux attaques à parer (le bouclier dure 2 s et revient en 5). « desequilibre_s » : le temps pour l'enfermer, une fois paré. « retour_m_s » : il file vers sa place après une attaque ou une parade ; « monte_m_s » : il monte et plonge ; « vire_deg_s » : ses virages. Dans chaque vie, « vitesse » en vol, « vitesse_sonne » quand il tangue et qu'on en fait le tour.",
 		"nom": "Phénix",
 		"rayon_m": 2.2,
 		"envergure_m": 9,
@@ -15,6 +15,9 @@
 		"entre_deux_s": 0.0,
 		"jaune_entre_s": 7,
 		"desequilibre_s": 5,
+		"retour_m_s": 24,
+		"monte_m_s": 20,
+		"vire_deg_s": 170,
 		"recul_pare_m": 8
 	},
 	"piege": {"duree_s": 8, "premiere_aile_s": 0.5},
@@ -25,7 +28,7 @@
 	"vies": [
 		{
 			"_": "Chaque vie a son moment fort : ici trois murs de feu qui brûlent encore quand il tombe, puis les jaillissements, puis les trois oiseaux. « aile_toutes_les_s » : à terre.",
-			"nom": "orange", "couleur": "ffa83a", "couleur_bord": "e02a08", "vitesse": 1.6, "mirages": 0, "sous_la_lave": false,
+			"nom": "orange", "couleur": "ffa83a", "couleur_bord": "e02a08", "vitesse": 9, "vitesse_sonne": 1.6, "mirages": 0, "sous_la_lave": false,
 			"ouverture": ["plumes", "vague_rase", "plumes", "traversee", "traversee"],
 			"enchainement": ["traversee", "vague_rase", "aile"],
 			"mur_s": 12, "aile_toutes_les_s": 4,
@@ -33,7 +36,7 @@
 			"oeufs": [[0, -24]], "oeuf_derive": 0
 		},
 		{
-			"nom": "bleu", "couleur": "4fb4ff", "couleur_bord": "1c3fd0", "vitesse": 2.4, "mirages": 0, "sous_la_lave": true,
+			"nom": "bleu", "couleur": "4fb4ff", "couleur_bord": "1c3fd0", "vitesse": 11, "vitesse_sonne": 2.4, "mirages": 0, "sous_la_lave": true,
 			"ouverture": ["vague", "jaillit", "jaillit", "jaillit", "jaillit"],
 			"enchainement": ["vague_rase", "traversee", "aile"],
 			"mur_s": 5, "aile_toutes_les_s": 4,
@@ -41,7 +44,7 @@
 			"oeufs": [[14, -14]], "oeuf_derive": 3
 		},
 		{
-			"nom": "blanc", "couleur": "f4f8ff", "couleur_bord": "6f7ff0", "vitesse": 1.8, "mirages": 2, "sous_la_lave": false,
+			"nom": "blanc", "couleur": "f4f8ff", "couleur_bord": "6f7ff0", "vitesse": 10, "vitesse_sonne": 1.8, "mirages": 2, "sous_la_lave": false,
 			"ouverture": ["plumes", "faux", "vague_rase", "faux", "plumes", "faux"],
 			"enchainement": ["vague_rase", "oiseaux"],
 			"mur_s": 5, "aile_toutes_les_s": 2.5,
@@ -57,14 +60,14 @@
 		"couleur_rouge": "ff2618",
 		"couleur_jaune": "ffd21a",
 		"couleur_rase": "fff0c0",
-		"traversee": {"annonce_s": 2.0, "largeur_m": 5, "vitesse": 90},
-		"faux": {"annonce_s": 2.0, "largeur_m": 5, "vitesse": 90},
+		"traversee": {"annonce_s": 2.0, "largeur_m": 5, "vitesse": 110},
+		"faux": {"annonce_s": 2.0, "largeur_m": 5, "vitesse": 110},
 		"mur": {"_": "Sa durée est dans chaque vie (mur_s). S'il en brûle déjà, le suivant les croise à « croise_deg » : il reste toujours de la place pour une boucle.", "croise_deg": 60, "epaisseur_m": 1.2, "hauteur_m": 2.5},
-		"aile": {"projette": 17},
+		"aile": {"_": "Avant de frapper, il tourne autour du joueur : « ronde_m_s », entre ces deux distances. Il repartira de là où il s'arrête.", "projette": 17, "ronde_m_s": 12, "ronde_m": [9, 15]},
 		"plumes": {"nombre": 6, "cercle_m": 2, "rayon_m": 2.2},
-		"jaillit": {"_": "Une annonce par jaillissement : de plus en plus vite.", "annonces_s": [2.5, 2.2, 2.0, 2.0], "vitesse": 16, "rayon_m": 3.5, "saut_m": 6, "retombe_s": 0.9},
+		"jaillit": {"_": "Une annonce par jaillissement : de plus en plus vite.", "annonces_s": [2.5, 2.2, 2.0, 2.0], "vitesse": 24, "rayon_m": 3.5, "saut_m": 6, "retombe_s": 0.7},
 		"vague": {"vitesse": 13, "passage_m": 8, "epaisseur_m": 1.4, "hauteur_m": 2.5},
-		"vague_rase": {"annonce_s": 1.6, "vitesse": 18, "epaisseur_m": 1.2, "hauteur_m": 0.8, "part_a_m": 10, "approche": 24},
+		"vague_rase": {"annonce_s": 1.6, "vitesse": 18, "epaisseur_m": 1.2, "hauteur_m": 0.8, "part_a_m": 10, "approche": 36},
 		"aile_rase": {"annonce_s": 1.1, "tour_s": 1.0, "longueur_m": 8, "hauteur_m": 0.8, "epaisseur_m": 1.0}
 	},
 	"feu": {"part_par_s": 0.05, "duree_s": 5, "recrache": 20},

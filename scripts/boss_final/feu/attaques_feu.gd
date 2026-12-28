@@ -216,7 +216,9 @@ func _annoncer(a: Attaque) -> void:
 			a.visuel.global_position = a.joueur.global_position + Vector3.UP * 0.9
 			a.visuel.scale = Vector3.ONE * lerpf(6.0, 1.6, part)
 			a.visuel.rotation = Vector3(part * 3.0, part * 5.0, 0.0)
-			if a.restant <= a.verrou:
+			if a.restant > a.verrou:
+				_tourner_autour(a)
+			else:
 				if not a.fixee:
 					a.fixee = true
 					a.depart = a.oiseau.position
@@ -247,6 +249,23 @@ func _annoncer(a: Attaque) -> void:
 			return
 	if a.matiere != null:
 		a.matiere.albedo_color.a = lerpf(0.15, 0.5, part) + (0.25 if a.restant <= a.verrou else 0.0)
+
+
+# Avant le coup d'aile, il tourne autour du joueur : il faut suivre des yeux d'où il
+# viendra, c'est là qu'il retombera une fois paré.
+func _tourner_autour(a: Attaque) -> void:
+	var centre := _a_plat(a.joueur)
+	var ici := centre + place_dans(a, get_physics_process_delta_time())
+	_voler(a.oiseau, Vector3(ici.x, a.oiseau.position.y, ici.y))
+
+
+## Où sera l'oiseau, vu du joueur, dans [param dans] secondes de sa ronde.
+func place_dans(a: Attaque, dans: float) -> Vector2:
+	var reglage: Dictionary = fiche["aile"]
+	var ecart := _a_plat(a.oiseau) - _a_plat(a.joueur)
+	var pas := float(reglage["ronde_m_s"]) * dans
+	var loin := move_toward(ecart.length(), clampf(ecart.length(), float(reglage["ronde_m"][0]), float(reglage["ronde_m"][1])), pas)
+	return Vector2.from_angle(ecart.angle() + a.sens * pas / maxf(loin, 1.0)) * loin
 
 
 # Avant la vague rase, il vient planer à quelques mètres du joueur et descend au ras

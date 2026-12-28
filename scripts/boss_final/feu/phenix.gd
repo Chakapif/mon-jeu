@@ -7,6 +7,8 @@ extends Node3D
 ## décide rien : plateforme_feu.gd et attaques_feu.gd le déplacent.
 ##
 ## « reflet » : seul le vrai en a un, posé à plat sur la lave.
+## Ses ailes, son inclinaison et sa traînée de feu viennent de sa vraie vitesse : on n'a
+## rien à lui dire de plus que sa place.
 
 ## SONNE : paré, il a perdu l'équilibre et tangue au ras de la lave.
 enum Pose { PLANE, FLECHE, A_TERRE, SONNE }
@@ -33,6 +35,11 @@ var _reflet: Node3D
 var _lueur: MeshInstance3D
 var _matieres: Array[StandardMaterial3D] = []
 var _temps := 0.0
+var _trainee: GPUParticles3D
+var _avant := Vector3.INF
+var _allure := Vector3.ZERO  # m/s, lissée
+var _penche := 0.0           # rad, dans les virages
+var _bat := 0.0              # où en sont ses battements d'ailes
 
 
 ## [param bord] : la couleur de ses longues plumes ; sans elle, on ne voit qu'une tache.
@@ -63,7 +70,61 @@ func preparer(envergure: float, couleur: Color, bord: Color, opacite := 1.0) -> 
 	_lueur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_lueur)
 	_colorer(couleur, bord, opacite)
+	_trainee = _faire_la_trainee(couleur, bord, envergure)
+	add_child(_trainee)
 	_placer_au_sol()
+
+
+# De la braise qui reste derrière lui, d'autant plus longue qu'il va vite.
+func _faire_la_trainee(couleur: Color, bord: Color, envergure: float) -> GPUParticles3D:
+	var fondu := Gradient.new()
+	fondu.set_color(0, Color(couleur.lightened(0.4), 0.9))
+	fondu.set_color(1, Color(bord, 0.0))
+	var degrade := GradientTexture1D.new()
+	degrade.gradient = fondu
+	var retrecit := Curve.new()
+	retrecit.add_point(Vector2(0.0, 1.0))
+	retrecit.add_point(Vector2(1.0, 0.15))
+	var tailles := CurveTexture.new()
+	tailles.curve = retrecit
+	var regles := ParticleProcessMaterial.new()
+	regles.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	regles.emission_box_extents = Vector3(envergure * 0.22, 0.2, 0.4)
+	regles.gravity = Vector3(0.0, 1.5, 0.0)
+	regles.spread = 180.0
+	regles.initial_velocity_min = 0.2
+	regles.initial_velocity_max = 1.4
+	regles.scale_min = 0.5
+	regles.scale_max = 1.3
+	regles.scale_curve = tailles
+	regles.color_ramp = degrade
+	var langue := QuadMesh.new()
+	langue.size = Vector2.ONE * envergure * 0.12
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.vertex_color_use_as_albedo = true
+	var rond := GradientTexture2D.new()
+	rond.fill = GradientTexture2D.FILL_RADIAL
+	rond.fill_from = Vector2(0.5, 0.5)
+	rond.fill_to = Vector2(0.5, 0.0)
+	rond.gradient = Gradient.new()
+	rond.gradient.set_color(0, Color.WHITE)
+	rond.gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	matiere.albedo_texture = rond
+	langue.material = matiere
+	var feu := GPUParticles3D.new()
+	feu.process_material = regles
+	feu.draw_pass_1 = langue
+	feu.amount = 90
+	feu.lifetime = 0.55
+	feu.local_coords = false
+	feu.position.z = envergure * 0.25  # derrière lui
+	feu.visibility_aabb = AABB(Vector3.ONE * -60.0, Vector3.ONE * 120.0)
+	feu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return feu
 
 
 func _colorer(couleur: Color, bord: Color, opacite: float) -> void:
@@ -81,15 +142,26 @@ func _process(delta: float) -> void:
 	if _corps == null:
 		return
 	_temps += delta
-	var battement := sin(_temps * 5.0) * 0.45
+	var vite := clampf(_allure.length() / 24.0, 0.0, 1.0)
+	_bat += delta * lerpf(5.0, 15.0, vite)
+	var battement := sin(_bat) * lerpf(0.45, 0.8, vite)
 	if pose == Pose.FLECHE:
 		battement = -0.9
 	elif pose == Pose.A_TERRE:
 		battement = -0.35 + sin(_temps * 11.0) * 0.06
 	elif pose == Pose.SONNE:
 		battement = 0.5 + sin(_temps * 13.0) * 0.25
-	_corps.rotation.z = lerp_angle(_corps.rotation.z,
-		sin(_temps * 4.5) * 0.45 if pose == Pose.SONNE else 0.0, clampf(8.0 * delta, 0.0, 1.0))
+	var roule := 0.0
+	var pique := 0.0
+	if pose == Pose.SONNE:
+		roule = sin(_temps * 4.5) * 0.45
+	elif pose != Pose.A_TERRE:
+		roule = _penche
+		pique = clampf(_allure.y * 0.05, -0.7, 0.7)
+	_corps.rotation.z = lerp_angle(_corps.rotation.z, roule, clampf(8.0 * delta, 0.0, 1.0))
+	_corps.rotation.x = lerp_angle(_corps.rotation.x, pique, clampf(8.0 * delta, 0.0, 1.0))
+	_trainee.emitting = not sous_la_lave and pose != Pose.A_TERRE and _allure.length() > 3.0
+	_trainee.amount_ratio = lerpf(0.25, 1.0, vite)
 	for i in _ailes.size():
 		_ailes[i].rotation.z = lerp_angle(_ailes[i].rotation.z,
 			battement if i == 0 else -battement, clampf(12.0 * delta, 0.0, 1.0))
@@ -97,6 +169,21 @@ func _process(delta: float) -> void:
 	_lueur.visible = sous_la_lave and visible
 	_reflet.visible = a_un_reflet and not sous_la_lave and pose != Pose.A_TERRE and visible
 	_placer_au_sol()
+
+
+# Sa vitesse et ses virages, mesurés sur ce qu'il fait vraiment. Reposé ailleurs d'un
+# coup, il n'a pas « volé » jusque-là.
+func _physics_process(delta: float) -> void:
+	var ici := global_position
+	var fait := (ici - _avant) / delta if _avant != Vector3.INF else Vector3.ZERO
+	_avant = ici
+	if fait.length() > 200.0:
+		fait = Vector3.ZERO
+	var a_plat := Vector2(fait.x, fait.z)
+	var mene := Vector2(_allure.x, _allure.z)
+	var virage := mene.angle_to(a_plat) if a_plat.length() > 2.0 and mene.length() > 2.0 else 0.0
+	_penche = lerpf(_penche, clampf(-virage * 9.0, -1.0, 1.0), clampf(6.0 * delta, 0.0, 1.0))
+	_allure = _allure.lerp(fait, clampf(10.0 * delta, 0.0, 1.0))
 
 
 func _placer_au_sol() -> void:

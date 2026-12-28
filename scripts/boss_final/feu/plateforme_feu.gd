@@ -381,16 +381,29 @@ func _voler(delta: float) -> void:
 	_attaquer()
 
 
-# Vite s'il revient d'une attaque ou s'il vient d'être paré, sinon il plane.
+# Paré, il file d'où il venait, puis tangue presque sur place. Sinon il vole : jamais
+# arrêté, il prend ses virages en se penchant (phenix.gd) et change de but en route.
 func _planer(o: Oiseau, delta: float) -> void:
+	var reglages: Dictionary = fiche["phenix"]
 	var ici := _a_plat(o.corps)
-	if ici.distance_to(o.but) < 0.5:
-		o.but = _place_au_hasard()
-		o.presse = false
-	var loin := ici.length() > rayon() - float(fiche["phenix"]["loin_du_bord_m"]) + 1.0
-	var suite := ici.move_toward(o.but, (14.0 if loin or o.presse else float(reglage()["vitesse"])) * delta)
+	var suite := ici
+	if o.corps.pose == Phenix.Pose.SONNE:
+		if ici.distance_to(o.but) < 0.5:
+			o.but = _place_au_hasard()
+			o.presse = false
+		suite = ici.move_toward(o.but, delta * float(reglages["retour_m_s"] if o.presse else reglage()["vitesse_sonne"]))
+	else:
+		var loin := ici.length() > rayon() - float(reglages["loin_du_bord_m"]) + 1.0
+		var allure := float(reglages["retour_m_s"] if loin else reglage()["vitesse"])
+		var vire := deg_to_rad(float(reglages["vire_deg_s"]))
+		if ici.distance_to(o.but) < 1.5 * allure / vire:
+			o.but = _place_au_hasard()
+		var devant := -o.corps.global_basis.z
+		var cap := rotate_toward(Vector2(devant.x, devant.z).angle(), (o.but - ici).angle(), vire * delta)
+		suite = ici + Vector2.from_angle(cap) * allure * delta
 	o.corps.se_tourner(Vector3(suite.x - ici.x, 0.0, suite.y - ici.y))
-	o.corps.position = Vector3(suite.x, move_toward(o.corps.position.y, _hauteur(o), 14.0 * delta), suite.y)
+	o.corps.position = Vector3(suite.x,
+		move_toward(o.corps.position.y, _hauteur(o), float(reglages["monte_m_s"]) * delta), suite.y)
 	o.corps.sous_la_lave = _sous_la_lave() and o.corps.position.y < 0.5
 
 
