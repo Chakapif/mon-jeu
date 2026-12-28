@@ -303,7 +303,7 @@ func _se_taire() -> void:
 	_grains.emitting = false
 	plateforme.son_continu("grondement", false)
 	if Gestes.vivant(_vise):
-		# Tout près, sans toucher : l'épée porte sans faire un pas.
+		# Assez loin pour que la ligne ait du chemin à faire : c'est là qu'on la guide.
 		var vers := _vise.global_position - _sous_terre
 		vers.y = 0.0
 		var cote := vers.normalized() if vers.length() > 0.5 else Vector3.BACK
