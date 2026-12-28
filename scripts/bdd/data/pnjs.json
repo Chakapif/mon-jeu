@@ -166,6 +166,94 @@
 		]
 	},
 	{
+		"id": "squelette_chevalier",
+		"nom": "Chevalier mort",
+		"famille": "squelette",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Grand, en armure. Il résiste aux sorts de zone et prévient son gros coup. Modèle provisoire.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb",
+		"orientation": 0.0,
+		"taille_m": 2.5,
+		"animations": {
+			"repos": "Idle",
+			"poursuite": "Running_A",
+			"attaque": "1H_Melee_Attack_Chop",
+			"touche": "Hit_B",
+			"mort": "Death_A"
+		},
+		"points_de_vie": 150,
+		"degats": 8,
+		"cadence_attaque": 2.0,
+		"delai_impact": 0.6,
+		"portee_attaque": 2.0,
+		"distance_detection": 15.0,
+		"distance_abandon": 50.0,
+		"vitesse": 3.0,
+		"duree_reaction": 0.0,
+		"niveaux_donnes": 3,
+		"experience_donnee": 0,
+		"reapparition": 60.0,
+		"duree_cadavre": 8.0,
+		"poids_vague": 2,
+		"tirages_butin": 3,
+		"resiste_zone": 0.5,
+		"butin_table": [],
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Blade.gltf",
+				"os": "handslot.r"
+			},
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Shield_Large_A.gltf",
+				"os": "handslot.l"
+			}
+		]
+	},
+	{
+		"id": "squelette_golem",
+		"nom": "Golem d'os",
+		"famille": "squelette",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Énorme et lent. Il résiste beaucoup aux sorts de zone ; son gros coup ne se pare pas. Modèle provisoire.",
+		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Minion.glb",
+		"orientation": 0.0,
+		"taille_m": 3.4,
+		"animations": {
+			"repos": "Idle",
+			"poursuite": "Running_A",
+			"attaque": "1H_Melee_Attack_Chop",
+			"touche": "Hit_B",
+			"mort": "Death_A"
+		},
+		"points_de_vie": 240,
+		"degats": 10,
+		"cadence_attaque": 2.4,
+		"delai_impact": 0.6,
+		"portee_attaque": 2.4,
+		"distance_detection": 15.0,
+		"distance_abandon": 50.0,
+		"vitesse": 2.5,
+		"duree_reaction": 0.0,
+		"niveaux_donnes": 4,
+		"experience_donnee": 0,
+		"reapparition": 60.0,
+		"duree_cadavre": 8.0,
+		"poids_vague": 4,
+		"tirages_butin": 4,
+		"resiste_zone": 0.6,
+		"butin_table": [],
+		"dialogue_id": "",
+		"equipement": [
+			{
+				"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Axe.gltf",
+				"os": "handslot.r"
+			}
+		]
+	},
+	{
 		"id": "squelette_arbaletrier",
 		"nom": "Squelette arbalétrier",
 		"famille": "squelette",

@@ -26,5 +26,27 @@
 	"part_du_coup": 1.0,
 	"_gain_en_plus": "Système « recompenses_des_vagues » : expérience et butin en plus quand la vague est plus dure. La part suit la hausse de vie : 0 à la première vague, gain_en_plus_max à « vague_ralentie » et après (0.5 = +50 %). Expérience : cette part d'un niveau en plus par squelette. Butin : la chance qu'il laisse un second objet. Les boss de vague ne sont pas concernés.",
 	"gain_en_plus_max": 0.5,
+	"_renforts_vague": "Ennemis ajoutés à une vague ; les règles s'additionnent. À partir de « vague », toutes les « toutes_les » vagues (1 = chacune), jusqu'à « jusqu_a » (sans fin si absent) : « nombre » (1) de « ennemi ». Chacun prend la place de « poids_vague » petits squelettes (pnjs.json). « systeme » : la règle ne vaut que s'il est allumé (vagues_solides si absent).",
+	"renforts_vague": [
+		{ "vague": 5, "ennemi": "squelette_chevalier" },
+		{ "vague": 7, "jusqu_a": 8, "ennemi": "squelette_chevalier" },
+		{ "vague": 11, "ennemi": "squelette_chevalier" },
+		{ "vague": 13, "ennemi": "squelette_chevalier" },
+		{ "vague": 15, "ennemi": "squelette_chevalier" },
+		{ "vague": 8, "ennemi": "squelette_arbaletrier" },
+		{ "vague": 9, "toutes_les": 3, "ennemi": "squelette_golem" },
+		{ "vague": 21, "toutes_les": 3, "ennemi": "squelette_golem" }
+	],
+	"_solides": "Système « vagues_solides » : peu d'ennemis, plus solides, qui frappent chacun leur tour, pour garder l'esquive et la parade. ennemis_max : jamais plus dans une vague. petits : ceux qui remplacent « ennemis ». tours_s : un tour par attaquant permis à la fois, et les secondes avant qu'il serve à nouveau ; le premier est seul avant « vague_de_tous_les_tours ». entre_gros_coups_s : au moins ce temps entre deux coups annoncés au sol, tous ennemis réunis. entre_parades_s : entre deux coups jaunes, ceux qui se parent ; à garder au moins égal au temps levé du bouclier plus sa recharge. part_du_coup : comme plus haut, pour ces vagues ; plus grande, parce qu'ils frappent bien moins souvent. part_du_gros_coup : la même chose pour les coups annoncés au sol.",
+	"solides": {
+		"ennemis_max": 7,
+		"petits": ["squelette_guerrier", "squelette_hache_bouclier"],
+		"tours_s": [3.5, 5.0],
+		"vague_de_tous_les_tours": 3,
+		"entre_gros_coups_s": 4.0,
+		"entre_parades_s": 7.0,
+		"part_du_coup": 1.8,
+		"part_du_gros_coup": 0.3
+	},
 	"maximum_vivants": 20
 }

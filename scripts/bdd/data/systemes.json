@@ -19,6 +19,7 @@
 	"terminal": false,
 	"actions_essai": false,
 	"vagues": false,
+	"vagues_solides": false,
 	"armes_a_distance": false,
 	"ciblage_tab": false,
 	"mort_animee": false,
