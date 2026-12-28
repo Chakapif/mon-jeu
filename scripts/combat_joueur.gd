@@ -70,6 +70,7 @@ signal capacite_refusee(capacite: Dictionary)
 signal mana_insuffisant(capacite: Dictionary)
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -496,7 +497,7 @@ func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-	cible.subir_degats(degats)
+	CoupDonne.porter(cible, degats)
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, [[cible, degats, ecart]])
 
 
@@ -566,7 +567,7 @@ func _foudroyer() -> void:
 		var degats := _degats("degats")
 		touches.append([touche, degats, _joueur.global_position.distance_to(touche.global_position)])
 		get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
-		touche.subir_degats(degats)
+		CoupDonne.porter(touche, degats)
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), _cible, touches)
 
 

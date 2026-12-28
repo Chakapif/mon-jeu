@@ -7,6 +7,8 @@ extends "res://scripts/ennemi.gd"
 
 const DUREE_CHIFFRE := 1.0
 
+var ne_perd_jamais_de_vie := true  # lu par coup_donne.gd
+
 
 func subir_degats(montant: int) -> void:
 	if montant <= 0:
