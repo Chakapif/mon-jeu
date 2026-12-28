@@ -32,6 +32,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Éléphant de guerre | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Gardiens des îles | jouable |
@@ -468,6 +469,28 @@ Les os volent quand un squelette meurt.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Éléphant de guerre
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper.
+
+- **Où** : Un seul, derrière le château, au sud-est.
+- **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| temps pour sortir du couloir (s) | 1.5 | 1.5 | `scripts/bdd/data/pnjs.json` |
+| dégâts, en part de la vie | 0.4 | 0.4 | `scripts/bdd/data/pnjs.json` |
+| vitesse de marche (m/s) | 3 | 4.5 | `scripts/bdd/data/pnjs.json` |
+| vitesse de la charge, en fois sa marche | 3.4 | 3.4 | `scripts/bdd/data/pnjs.json` |
+| vitesse pour tourner (degrés par s) | 55 | 55 | `scripts/bdd/data/pnjs.json` |
+| héros projeté à (m) | 7 | 7 | `scripts/bdd/data/pnjs.json` |
+| sonné après avoir manqué (s) | 2.5 | 2.5 | `scripts/bdd/data/pnjs.json` |
+| sonné contre un mur (s) | 4 | 4 | `scripts/bdd/data/pnjs.json` |
+| secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
 
 ## Ennemis qui s'entraident
 
