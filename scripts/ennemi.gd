@@ -53,6 +53,7 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
@@ -745,7 +746,7 @@ func _laisser_butin() -> void:
 
 # Le signe au-dessus d'un corps qui porte quelque chose (boss.gd choisit sa hauteur).
 func _marquer_butin(hauteur: float) -> void:
-	SigneButin.poser(self, butin["rarete"], "F : fouiller", hauteur)
+	SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("fouiller"), hauteur)
 
 
 ## Le signe grossit et dit quoi faire quand le joueur est à portée.

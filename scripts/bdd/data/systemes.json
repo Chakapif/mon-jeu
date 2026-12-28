@@ -38,5 +38,6 @@
 	"tour_ouverte": false,
 	"une_seule_fenetre": false,
 	"pique": false,
-	"longue_vue": false
+	"longue_vue": false,
+	"textes_clic_droit": false
 }
