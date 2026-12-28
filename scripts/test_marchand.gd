@@ -141,6 +141,10 @@ func _tester_en_jeu() -> void:
 		"la fenêtre tient dans l'écran")
 	var article: Button = boutique.liste_stock.get_child(0)
 	var cle: String = article.get_meta("cle")
+	_verifier(boutique.get_script().resource_path.ends_with("/fenetre_marchand.gd")
+		and article.tooltip_text.contains("Dégâts %d, armure %d" % [
+			Catalogue.obtenir_objet(cle)["degats"], Catalogue.obtenir_objet(cle)["armure"]]),
+		"carte de jeu : la fenêtre et l'info-bulle d'avant")
 	var pieces: int = donnees.inventaire.pieces
 	await _clic(article.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
 	_verifier(donnees.inventaire.compter(cle) == 1
