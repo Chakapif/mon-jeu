@@ -22,6 +22,7 @@ const Butin := preload("res://scripts/butin.gd")
 
 const ETAPES_MAX := 200
 const PREMIERES := 20  # toujours gardées ; ensuite, seulement les dernières
+const SUITE_S := 0.2   # la même attaque, reprise plus tôt : le feu, qui frappe à chaque image
 
 
 class Fiche:
@@ -221,14 +222,21 @@ func _sur_etat(ancien: int, nouveau: int, ennemi: Node3D) -> void:
 # --- Ses attaques ------------------------------------------------------------------
 
 ## Voir Debug.annoncer_attaque(). Manquée, sauf si le joueur perd de la vie ou la
-## pare dans la foulée.
+## pare dans la foulée. Rester dans les flammes : une seule étape, avec le nombre de
+## "coups" et tous leurs dégâts.
 func annoncer_attaque(qui, nom: String) -> void:
 	var fiche := _fiche(qui)
 	if fiche == null:
 		return
 	_attaquant = fiche.donnees["id"]
 	_image_de_l_attaque = Engine.get_physics_frames()
-	raconter(qui, "attaque", {"nom": nom, "joueur": "manqué"})
+	var avant := _derniere_etape(fiche)
+	if avant.get("quoi") == "attaque" and avant["nom"] == nom \
+			and _image_de_l_attaque - fiche.image < SUITE_S * Engine.physics_ticks_per_second:
+		avant["coups"] = avant.get("coups", 1) + 1
+		fiche.image = _image_de_l_attaque
+	else:
+		raconter(qui, "attaque", {"nom": nom, "joueur": "manqué"})
 	var joueur: Personnage = get_node("/root/Joueur").personnage
 	_pv_du_joueur = joueur.obtenir_pv()
 	if not joueur.pv_change.is_connected(_sur_pv_du_joueur):
@@ -237,13 +245,17 @@ func annoncer_attaque(qui, nom: String) -> void:
 
 ## Voir Debug.noter_parade().
 func noter_parade() -> void:
-	if _image_de_l_attaque == Engine.get_physics_frames():
+	var fiche := _fiche(_attaquant)
+	if fiche != null and _image_de_l_attaque == Engine.get_physics_frames() \
+			and _derniere_etape(fiche).get("joueur") != "touché":
 		_completer(_attaquant, "attaque", {"joueur": "paré"})
 
 
 func _sur_pv_du_joueur(pv: int, _pv_max: int) -> void:
-	if pv < _pv_du_joueur and _image_de_l_attaque == Engine.get_physics_frames():
-		_completer(_attaquant, "attaque", {"joueur": "touché", "degats": _pv_du_joueur - pv})
+	var fiche := _fiche(_attaquant)
+	if fiche != null and pv < _pv_du_joueur and _image_de_l_attaque == Engine.get_physics_frames():
+		_completer(_attaquant, "attaque", {"joueur": "touché",
+			"degats": _derniere_etape(fiche).get("degats", 0) + _pv_du_joueur - pv})
 	_pv_du_joueur = pv
 
 
@@ -253,14 +265,20 @@ func _completer(qui, quoi: String, plus: Dictionary, sinon := "") -> void:
 	var fiche := _fiche(qui)
 	if fiche == null:
 		return
-	var liste: Array = fiche.donnees["histoire"] if fiche.dernieres.is_empty() else fiche.dernieres
-	if fiche.image == Engine.get_physics_frames() and not liste.is_empty() and liste[-1]["quoi"] == quoi:
-		liste[-1].merge(plus, true)
+	var etape := _derniere_etape(fiche)
+	if fiche.image == Engine.get_physics_frames() and etape.get("quoi") == quoi:
+		etape.merge(plus, true)
 	elif sinon != "":
 		raconter(qui, sinon)
 
 
 # --- Outils --------------------------------------------------------------------------
+
+# {} : son histoire n'a pas commencé.
+func _derniere_etape(fiche: Fiche) -> Dictionary:
+	var liste: Array = fiche.donnees["histoire"] if fiche.dernieres.is_empty() else fiche.dernieres
+	return {} if liste.is_empty() else liste[-1]
+
 
 # [param qui] : le nœud, ou son identifiant. null s'il n'a pas de fiche.
 func _fiche(qui) -> Fiche:

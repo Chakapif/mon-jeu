@@ -269,6 +269,29 @@ func _tester_un_tir() -> void:
 	ennemi.free()
 
 
+# Le feu frappe à chaque image : une étape, pas trente.
+func _tester_les_flammes(dragon: Node) -> void:
+	var personnage: Personnage = root.get_node("Joueur").personnage
+	personnage.restaurer_tout()
+	var etapes := func() -> int:
+		var fiche = _fiches._fiche(dragon.cible)
+		return fiche.donnees["histoire"].size() + fiche.dernieres.size()
+	var avant: int = etapes.call()
+	for i in 30:
+		dragon.annoncer_attaque("flammes")
+		if i % 2 == 0:
+			personnage.definir_pv(personnage.obtenir_pv() - 1)
+		else:
+			_debug.noter_parade()
+		await physics_frame
+	var feu := _derniere(dragon.cible)
+	_verifier(etapes.call() == avant + 1 and feu.get("coups") == 30 and feu.get("degats") == 15
+		and feu["joueur"] == "touché", "trente images dans les flammes, une étape : %s" % [feu])
+	await _attendre(0.5)
+	dragon.annoncer_attaque("flammes")
+	_verifier(etapes.call() == avant + 2 and not _derniere(dragon.cible).has("coups"), "une demi-seconde après : une autre attaque")
+
+
 func _tester_les_boss() -> void:
 	# Ils attendent en coulisses : leur fiche s'ouvre quand ils entrent.
 	var boss: Node3D = get_first_node_in_group("boss")
@@ -281,6 +304,7 @@ func _tester_les_boss() -> void:
 	dragon._raconter_l_annonce("pique")
 	_verifier(_derniere(dragon.cible).get("quoi") == "annonce : pique", "%s : %s" % [
 		_debug.id_de(dragon.cible), _derniere(dragon.cible)])
+	await _tester_les_flammes(dragon)
 	var iles: Node3D = load("res://scenes/essais/iles_volantes.tscn").instantiate()
 	iles.au_chargement = true
 	current_scene.add_child(iles)
