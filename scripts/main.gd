@@ -85,6 +85,8 @@ func _ready() -> void:
 		$Chateau/Tour_Guet.add_child(load("res://scenes/tour_ouverte.tscn").instantiate())
 	if Catalogue.systeme_actif("boss_final"):
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
+	if Catalogue.systeme_actif("murs_cassables"):
+		add_child(load("res://scripts/murs_cassables.gd").new())
 	if Catalogue.systeme_actif("elephants_guerre"):
 		add_child(load("res://scripts/elephants_guerre.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
@@ -169,13 +171,19 @@ func _exit_tree() -> void:
 	get_node("/root/Exemplaires").fermer()  # après Player, qui vient d'écrire la partie
 
 
-## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.
+## La boutique et les talents du maître d'armes s'ouvrent depuis le dialogue ; un
+## seul panneau à la fois.
 func _raccorder_boutique() -> void:
 	$Dialogue.commerce_demande.connect(func(pnj: Node3D) -> void:
 		_noter_les_fermees($Boutique)
 		$Hud._fermer_tous_les_panneaux()
 		$Carte.fermer()
 		$Boutique.ouvrir(pnj))
+	$Dialogue.maitre_demande.connect(func(pnj: Node3D) -> void:
+		_noter_les_fermees(null)
+		$Boutique.fermer()
+		$Carte.fermer()
+		$Hud.ouvrir_talents_chez(pnj))
 	$Hud.panneau_ouvert_change.connect(func() -> void:
 		if $Hud.panneau_ouvert != null:
 			$Boutique.fermer())

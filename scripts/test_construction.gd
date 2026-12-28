@@ -245,6 +245,12 @@ func _tester_le_mode() -> void:
 	_verifier(not _chantier.actif() and not bandeau.visible, "fermé au départ")
 	await _touche(KEY_H)
 	_verifier(_chantier.actif() and bandeau.visible, "H l'ouvre, le bandeau est là")
+	await _images(2)
+	var cadre: Rect2 = bandeau.get_child(0).get_global_rect()
+	var dessous: Array = [_scene.get_node("Hud").barre_sorts, _scene.get_node("Hud")._barre_objets].filter(
+		func(barre: Control) -> bool: return barre.is_visible_in_tree())
+	_verifier(dessous.size() == 2 and dessous.all(func(barre: Control) -> bool: return not cadre.intersects(barre.get_global_rect())),
+		"il laisse voir les sorts et la barre d'objets : %s, %s" % [cadre, dessous.map(func(b: Control) -> Rect2: return b.get_global_rect())])
 	await _touche(KEY_2)
 	_verifier(_chantier.piece == "mur" and _sorts == 0, "2 choisit le mur, sans lancer de sort")
 	await _touche(KEY_ESCAPE)

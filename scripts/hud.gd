@@ -51,6 +51,7 @@ const GrilleSac := preload("res://scripts/grille_sac.gd")
 const BarreObjets := preload("res://scripts/barre_objets.gd")
 const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
+const ListeCaracteristiques := preload("res://scripts/liste_caracteristiques.gd")
 const PanneauTalents := preload("res://scripts/panneau_talents.gd")
 const BoutonTalents := preload("res://scripts/bouton_talents.gd")
 const AnnonceTalents := preload("res://scripts/annonce_talents.gd")
@@ -122,6 +123,7 @@ var _equipement_montre = null  # celui des lignes du profil, null : pas encore f
 
 ## Les 16 emplacements du profil, ou null sur une carte qui n'en a que quatre.
 var panneau_equipement: HBoxContainer = null
+var _caracteristiques: ListeCaracteristiques = null
 
 ## Panneau actuellement ouvert, ou null si aucun.
 var panneau_ouvert: Panel = null
@@ -290,6 +292,7 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 		bouton_talents.free()
 	panneau_talents = PanneauTalents.new(talents)
 	panneau_talents.modifie.connect(func() -> void: get_node("/root/Sauvegarde").demander_sauvegarde())
+	panneau_talents.trop_loin.connect(_fermer_tous_les_panneaux)
 	$Racine.add_child(panneau_talents)
 	bouton_talents = BoutonTalents.new(talents, bouton_carte)
 	bouton_talents.pressed.connect(_basculer_panneau.bind(panneau_talents))
@@ -297,6 +300,16 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 	annonce_talents = AnnonceTalents.new(talents, panneau_talents)
 	$Racine.add_child(annonce_talents)
 	$Racine.move_child(annonce_talents, 0)  # derrière les fenêtres
+
+
+## La fenêtre des talents, ouverte par le maître d'armes [param pnj] : on peut y
+## reprendre des points.
+func ouvrir_talents_chez(pnj: Node3D) -> void:
+	if panneau_talents == null:
+		return
+	_fermer_tous_les_panneaux()
+	panneau_talents.aller_chez(pnj)
+	_ouvrir_panneau(panneau_talents)
 
 
 ## À appeler quand une quête change (voir main.gd) : un journal ouvert se met
@@ -400,7 +413,11 @@ func _peupler_profil() -> void:
 		int(stats.get("mana_courante", 0)), int(stats.get("mana_max", 0)),
 	]
 	if fournisseur_donnees.has_method("obtenir_totaux"):
-		etiquette_stats_profil.text += "\n" + _texte_totaux(fournisseur_donnees.obtenir_totaux(), ecart)
+		var totaux: Dictionary = fournisseur_donnees.obtenir_totaux()
+		if totaux.has("caracteristiques"):
+			_montrer_les_caracteristiques(totaux["caracteristiques"])
+		else:
+			etiquette_stats_profil.text += "\n" + _texte_totaux(totaux, ecart)
 
 	# Refaites seulement si l'équipement change : les PV remontent plusieurs fois
 	# par seconde, et recréer l'icône sous la souris annule son info-bulle.
@@ -418,6 +435,14 @@ func _peupler_profil() -> void:
 	for cle in NOMS_EMPLACEMENTS_EQUIPEMENT:
 		liste_equipement_profil.add_child(_ligne_equipement(
 			autres_noms.get(cle, LIBELLES_EMPLACEMENTS_EQUIPEMENT[cle]), equipement.get(cle, {})))
+
+
+# Sous la vie et la mana, une ligne chacune.
+func _montrer_les_caracteristiques(lignes: Array) -> void:
+	if _caracteristiques == null:
+		_caracteristiques = ListeCaracteristiques.new()
+		etiquette_stats_profil.add_sibling(_caracteristiques)
+	_caracteristiques.afficher(lignes)
 
 
 # "Dégâts : ×2,6 +11    Armure : 24 (−48 % de dégâts reçus)". Le "×" n'est écrit

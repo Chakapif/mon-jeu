@@ -86,7 +86,7 @@ func _frapper(attaque: String) -> bool:
 		"explosion":
 			Explosion.blesser(_joueur, 20)
 		"griffes de Cethiel":
-			AutoAttaque.frapper(_joueur)
+			AutoAttaque.frapper(_joueur, "rare")
 		"mort en un coup (boss)":
 			_combat.tuer()
 		"piqué du dragon vert":

@@ -35,6 +35,9 @@
 		"duel_s": 10.0,
 		"duel_repit_s": 3.0,
 		"depart_fantome_s": 1.2,
+		"_cercle": "À la fin, les fantômes se placent en cercle autour du Sorcier pour l'emporter. « cercle_m » : son rayon. « cercle_penche_deg » : le fond est plus haut, pour qu'aucun n'en cache un autre (0 : à plat).",
+		"cercle_m": 5.0,
+		"cercle_penche_deg": 55.0,
 		"emporte_s": 4.0
 	},
 	"sorcier": {

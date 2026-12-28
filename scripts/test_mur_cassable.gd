@@ -1,0 +1,271 @@
+extends "res://scripts/test_elephant.gd"
+## =============================================================================
+## test_mur_cassable.gd — Un mur se fissure, se perce, laisse passer, se répare
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_mur_cassable.gd
+## Code 1 si échec.
+
+const MurCassable := preload("res://scripts/mur_cassable.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const FICHE := "res://scripts/bdd/data/fiches_essais/murs_cassables.json"
+const COTE := 6.3  # m, du contrefort au milieu de la brèche
+
+## Une carte des chemins où tout chemin s'arrête sur place : le héros est enfermé.
+class Impasse extends Node:
+	func chemin(de: Vector3, _a: Vector3) -> PackedVector3Array:
+		return PackedVector3Array([de, de])
+	func est_prete() -> bool:
+		return true
+
+var _mur: Node3D
+var _impasse := Impasse.new()
+
+
+func _tout_tester() -> void:
+	root.get_node("Sauvegarde").actif = false
+	_personnage = root.get_node("Joueur").personnage
+	print("-- Carte de jeu : rien ne change --")
+	await _ouvrir("jeu")
+	_verifier(get_nodes_in_group(MurCassable.GROUPE).is_empty(), "système éteint : aucun mur cassable")
+	_verifier(Navigation.pour(_joueur)._maillage.edge_max_length == 0.0, "et la même carte des chemins qu'avant")
+
+	print("-- Carte d'essai --")
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	await _ouvrir("essai")
+	var murs := get_nodes_in_group(MurCassable.GROUPE)
+	_verifier(murs.size() == 1 and murs[0].pan.name == "MurIsole", "un seul mur cassable, à part")
+	_mur = murs[0]
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	await _tester_les_etats()
+	await _tester_les_chemins()
+	await _tester_le_passage()
+	await _tester_reparer()
+	await _tester_la_charge()
+	await _tester_contourner()
+	await _tester_un_pan_du_chateau()
+
+
+# Un point du mur : x le long du pan, y en hauteur, z devant (+) ou derrière (-).
+func _pres(x: float, y: float, z: float) -> Vector3:
+	return _mur.pan.to_global(Vector3(x, y, z))
+
+
+# Au sol, à la même place.
+func _sol(x: float, z: float) -> Vector3:
+	var ici := _pres(x, 0, z)
+	return Vector3(ici.x, float(PlaceDeCombat.terrain(_mur, ici + Vector3.UP * 5.0)) + 0.1, ici.z)
+
+
+func _libre(x: float, y: float) -> bool:
+	return _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		_pres(x, y, 4), _pres(x, y, -4), Calques.DECOR)).is_empty()
+
+
+# Le modèle a-t-il encore de la pierre à cet endroit ?
+func _plein(x: float, y: float) -> bool:
+	var maille: MeshInstance3D = _mur._maille
+	var vers := maille.global_transform.affine_inverse()
+	var tri := maille.mesh.generate_triangle_mesh()
+	return not tri.intersect_ray(vers * _pres(x, y, 4), (vers.basis * (_pres(0, 0, -1) - _pres(0, 0, 0))).normalized()).is_empty()
+
+
+func _tester_les_etats() -> void:
+	print("-- Fissuré, puis percé --")
+	var signaux := []
+	_mur.fissure.connect(func(reste: int) -> void: signaux.append(reste))
+	_mur.perce.connect(func() -> void: signaux.append("percé"))
+	var lignes := []
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: lignes.append(ligne))
+	var coups: int = _mur.reglages["coups"]
+	_verifier(_plein(COTE, 1.0) and _plein(COTE, 5.0) and not _libre(COTE, 1.5), "entier : plein du sol au sommet")
+	for i in coups - 1:
+		_mur.encaisser(1, _pres(COTE, 2, 1), -_mur.pan.global_basis.z)
+		await _images(3)
+	_verifier(not _plein(COTE, 5.0) and _plein(COTE, 0.5) and _mur.has_node("Fissures"),
+		"après %d coups : entaillé en haut, fissuré, encore debout" % (coups - 1))
+	_verifier(not _libre(COTE, 1.5), "fissuré, il arrête toujours")
+	_mur.encaisser(1, _pres(COTE, 2, 1), -_mur.pan.global_basis.z)
+	await _images(3)
+	_verifier(not _plein(COTE, 0.5) and not _plein(COTE, 5.0) and _mur.est_perce(), "au dernier coup, percé jusqu'au sol")
+	_verifier(_libre(COTE, 1.0) and _libre(COTE - 2.5, 1.0) and _libre(COTE + 2.5, 1.0), "on y passe sur 5 m au moins")
+	_verifier(_plein(0.0, 3.0) and not _libre(0.0, 1.0) and _plein(-COTE, 3.0) and not _libre(-COTE, 1.0),
+		"le contrefort et l'autre moitié tiennent")
+	_tester_la_pierre()
+	_verifier(signaux == range(coups - 1, 0, -1) + ["percé"], "annoncés un par un : %s" % [signaux])
+	var trace := RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(FICHE))["trace"])
+	lignes = lignes.filter(func(ligne: String) -> bool: return trace.search(ligne) != null)
+	_verifier(lignes.size() == coups, "la trace de sa fiche les retrouve tous dans le journal : %s" % [lignes])
+	_verifier(not _mur.encaisser(1, _pres(COTE, 2, 1), Vector3.FORWARD), "percé, il n'encaisse plus")
+
+
+# La carte d'essai habille ses murs d'une image de pierre : sans elle, l'intérieur
+# et les débris sortent tout blancs.
+func _tester_la_pierre() -> void:
+	var mur: BaseMaterial3D = _mur._entier.surface_get_material(0)
+	var eclats: CPUParticles3D = _mur.find_children("*", "CPUParticles3D", true, false)[-1]
+	var pieces := {"intérieur": _mur.get_node("Tranche").material_override,
+		"gravats": _mur.get_node("Gravats").material_override, "éclats": eclats.mesh.material}
+	_verifier(mur.albedo_texture != null, "le mur a son image de pierre")
+	for nom: String in pieces:
+		var matiere: BaseMaterial3D = pieces[nom]
+		_verifier(matiere.albedo_texture == mur.albedo_texture and matiere.uv1_triplanar == mur.uv1_triplanar
+			and matiere.normal_texture == mur.normal_texture and matiere.uv1_scale == mur.uv1_scale,
+			"%s : la même pierre que le mur" % nom)
+		_verifier(matiere != mur and matiere.albedo_color.r > mur.albedo_color.r, "%s : un peu plus clair que lui" % nom)
+
+
+func _longueur(route: PackedVector3Array) -> float:
+	var total := 0.0
+	for i in range(1, route.size()):
+		total += route[i].distance_to(route[i - 1])
+	return total
+
+
+func _tester_les_chemins() -> void:
+	print("-- Les ennemis en tiennent compte --")
+	for gros in [false, true]:
+		var navigation: Node = Navigation.pour_un_gros(_mur, 1.35, 4.6, -0.5) if gros else Navigation.pour(_mur)
+		var debut := Time.get_ticks_msec()
+		while not navigation.est_prete() and Time.get_ticks_msec() - debut < 120000:
+			await process_frame
+		await _images(5)
+		var a := _pres(COTE, 0, 9)
+		var b := _pres(COTE, 0, -9)
+		var ouvert := _longueur(navigation.chemin(a, b))
+		_mur.reparer()
+		await _images(5)
+		var ferme := _longueur(navigation.chemin(a, b))
+		for i in int(_mur.reglages["coups"]):
+			_mur.encaisser(1, _pres(COTE, 2, 1), -_mur.pan.global_basis.z)
+		await _images(5)
+		var nom := "un gros" if gros else "un ennemi ordinaire"
+		_verifier(navigation.est_prete() and ouvert > 15.0 and ouvert < 21.0 and ferme > ouvert + 1.0,
+			"%s : %.1f m par la brèche, %.1f m quand le mur est entier" % [nom, ouvert, ferme])
+		for sens: int in [1, -1]:
+			var suite: Vector3 = _mur.pan.to_local(navigation.chemin(_pres(COTE, 0, sens), a if sens < 0 else b)[1])
+			_verifier(suite.z * sens < 0.0, "%s engagé dans la brèche continue : prochain point à %.1f m" % [nom, suite.z])
+
+
+func _tester_le_passage() -> void:
+	print("-- Un squelette passe par la brèche --")
+	_joueur.global_position = _sol(COTE, -9)
+	var squelette := Apparition.creer("squelette_guerrier")
+	squelette.position = _sol(COTE, 9)
+	squelette.set_meta("poste_bulle", true)
+	current_scene.add_child(squelette)
+	squelette.rejoindre(8.0)  # le héros est plus loin que sa détection
+	var temps := await _attendre(func() -> bool: return _mur.pan.to_local(squelette.global_position).z < -2.0, 8.0)
+	_verifier(temps >= 0.0, "de l'autre côté en %.1f s" % temps)
+	squelette.free()
+	_personnage.restaurer_tout()
+
+
+func _tester_reparer() -> void:
+	print("-- Réparé --")
+	_mur.reparer()
+	await _images(3)
+	_verifier(_plein(COTE, 0.5) and _plein(COTE, 5.0) and not _libre(COTE, 1.0) and not _mur.est_perce()
+		and _mur.get_child_count() == 0, "entier de nouveau, sans gravats ni fissures")
+	var murs := get_first_node_in_group("systeme_murs_cassables")
+	_joueur.global_position = _sol(-COTE, 4)
+	_verifier("fissuré" in murs.commande(PackedStringArray()) and _mur._coups == {-1: 1, 1: 0},
+		"/mur frappe le côté le plus proche")
+	_verifier("réparés" in murs.commande(PackedStringArray(["reparer"])) and _mur._coups == {-1: 0, 1: 0}, "/mur reparer")
+
+
+func _tester_la_charge() -> void:
+	print("-- L'éléphant contre le mur --")
+	_joueur.global_position = _sol(COTE, -7)
+	_joueur.reset_physics_interpolation()
+	_personnage.restaurer_tout()
+	_elephant = Apparition.creer(ID)
+	_elephant.position = _sol(COTE, 14)
+	_elephant.set_meta("poste_bulle", true)
+	current_scene.add_child(_elephant)
+	_fins.clear()
+	_elephant.charge_finie.connect(func(resultat: String, contre: Node) -> void: _fins.append([resultat, contre]))
+	_elephant._changer_etat(_elephant.Etat.POURSUITE)
+	var pv := _personnage.obtenir_pv()
+	var temps := await _attendre(func() -> bool: return _mur.est_perce(), 60.0)
+	_verifier(temps >= 0.0 and _fins.all(func(f: Array) -> bool: return f == ["mur", _mur.pan]),
+		"héros caché derrière : il frappe le mur sans s'en éloigner, percé en %.0f s et %d charges : %s" % [
+			temps, _fins.size(), _fins.map(func(f: Array) -> String: return f[0])])
+	_verifier(_personnage.obtenir_pv() == pv, "derrière le mur, le héros n'a rien")
+	var passe := await _attendre(func() -> bool: return _mur.pan.to_local(_elephant.global_position).z < 0.0, 10.0)
+	_verifier(passe >= 0.0, "puis il passe par la brèche, en %.1f s" % passe)
+	_elephant.free()
+	_mur.reparer()
+	_personnage.restaurer_tout()
+
+
+# Un éléphant en chasse devant le mur, à [param z] mètres, héros à la place voulue.
+func _assiegeant(z: float, place_heros: Vector3) -> void:
+	_mur.reparer()
+	_personnage.restaurer_tout()
+	_joueur.global_position = place_heros
+	_joueur.reset_physics_interpolation()
+	_elephant = Apparition.creer(ID)
+	_elephant.position = _sol(COTE, z)
+	_elephant.set_meta("poste_bulle", true)
+	current_scene.add_child(_elephant)
+	_elephant._changer_etat(_elephant.Etat.POURSUITE)
+	await _images(5)
+
+
+func _ecart_au_heros() -> float:
+	return Vector2(_elephant.global_position.x - _joueur.global_position.x,
+		_elephant.global_position.z - _joueur.global_position.z).length()
+
+
+func _tester_contourner() -> void:
+	print("-- Il ne reste pas planté devant --")
+	await _assiegeant(14.0, _sol(COTE, -7))
+	await _attendre(func() -> bool: return _mur._coups[1] == 1, 15.0)
+	await _attendre(_phase(_elephant.Charge.AUCUNE), 6.0)
+	await _images(100)
+	var defenses: float = _mur.pan.to_local(_elephant.global_position + _elephant.avant() * _elephant._museau()).z
+	_verifier(defenses > 1.0 and _mur._coups[1] == 1, "entre deux charges, il recule : défenses à %.1f m du mur" % defenses)
+	_joueur.global_position = _sol(-COTE - 14.0, 8)
+	var loin := _ecart_au_heros()
+	var temps := await _attendre(func() -> bool: return _ecart_au_heros() < loin - 6.0, 15.0)
+	_verifier(temps >= 0.0 and _mur._coups == {-1: 0, 1: 1},
+		"héros passé d'un autre côté : il laisse le mur et le suit en %.1f s" % temps)
+	_elephant.free()
+
+	await _assiegeant(10.0, _sol(COTE, -26))
+	_verifier(_joueur.global_position.y > PlaceDeCombat.NIVEAU_EAU, "héros au sec, à %.0f m" % _ecart_au_heros())
+	temps = await _attendre(func() -> bool: return _mur.pan.to_local(_elephant.global_position).z < 0.0, 30.0)
+	_verifier(temps >= 0.0 and _mur._coups == {-1: 0, 1: 0}, "héros loin derrière : il contourne le mur en %.1f s" % temps)
+	_elephant.free()
+
+	await _assiegeant(10.0, _sol(COTE, -26))
+	_elephant._navigation = _impasse
+	temps = await _attendre(func() -> bool: return _mur._coups[1] > 0, 15.0)
+	_verifier(temps >= 0.0, "loin aussi, mais aucun chemin n'y mène : il frappe le mur, en %.1f s" % temps)
+	_elephant.free()
+	_mur.reparer()
+	_personnage.restaurer_tout()
+
+
+# Ce que fera une carte qui nomme des pans du château.
+func _tester_un_pan_du_chateau() -> void:
+	print("-- Un pan du château --")
+	for nom: String in ["Mur_Nord_1", "Mur_Est_2", "Mur_Ouest"]:
+		var pan: StaticBody3D = current_scene.get_node("Chateau/" + nom)
+		var avant := pan.global_transform
+		_mur = MurCassable.rendre_cassable(pan, Catalogue.reglages_murs())
+		_mur.encaisser(99, _pres(-COTE, 2, 1), -pan.global_basis.z)
+		await _images(3)
+		_verifier(_libre(-COTE, 1.0) and not _plein(-COTE, 1.0) and pan.global_transform == avant,
+			"%s : percé, sans changer de place" % nom)
+	_verifier(MurCassable.rendre_cassable(current_scene.get_node("Chateau/Corner_NW"), Catalogue.reglages_murs()) == null,
+		"un coin n'est pas un pan droit : refusé")
+	# Le pan qui sert de modèle au mur à part peut se casser lui aussi.
+	Catalogue.reglages_murs()["murs"] = ["Mur_Sud_1"]
+	var murs: Node3D = load("res://scripts/murs_cassables.gd").new()
+	current_scene.add_child(murs)
+	_verifier([murs.get_child(0), current_scene.get_node("Chateau/Mur_Sud_1")].all(func(pan: Node) -> bool:
+		return MurCassable.de(pan) != null and MurCassable.de(pan).pan == pan), "Mur_Sud_1 et sa copie à part : chacun son mur")

@@ -8,6 +8,7 @@ extends SceneTree
 const Butin := preload("res://scripts/butin.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Marchand := preload("res://scripts/marchand.gd")
 
 const PLACES := ["casque", "cou", "epaules", "cape", "torse", "poignets", "mains", "ceinture",
@@ -472,8 +473,8 @@ func _verifier_les_pv(scene: Node, hud: CanvasLayer, joueur: Node) -> void:
 
 	# Le petit coup des gros monstres : une part de la vie, sans celle des bijoux.
 	p.restaurer_tout()
-	var coup := AutoAttaque.frapper(scene.get_node("Player"), 0.1)
-	_verifier(coup == roundi(p.pv_max_sans_equipement() * 0.1) and p.pv_max_sans_equipement() == 1000,
+	var coup := AutoAttaque.frapper(scene.get_node("Player"), "rare", 0.1)
+	_verifier(coup == roundi(p.pv_max_sans_equipement() * RegleDegats.avant_armure(0.1, "rare")) and p.pv_max_sans_equipement() == 1000,
 		"coup de 10 %% : %d dégâts pour %d PV, le bonus fait tenir plus longtemps" % [coup, plein])
 
 

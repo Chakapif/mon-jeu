@@ -11,7 +11,7 @@ extends Control
 ##
 ## Groupes lus : "ennemis" (est_vivant()) et "pnj_amicaux" (etat_quete(), qui
 ## renvoie "a_donner", "a_rendre" ou ""). Les deux méthodes sont facultatives.
-## Un marchand peut avoir son icône (icone_carte(), un chemin d'image).
+## Un personnage peut avoir son icône (icone_carte(), un chemin d'image).
 ## Sur la grande carte, les squelettes non chargés viennent en plus du nœud du
 ## groupe "postes_ennemis" : obtenir_postes() -> [{position, vivant, charge}].
 
@@ -27,7 +27,7 @@ const COULEUR_BOSS_NEUTRE := Color(0.95, 0.90, 0.70)
 const COULEUR_SOMBRE := Color(0.05, 0.05, 0.06)
 const COULEUR_HORS_MONDE := Color(0.08, 0.10, 0.12)
 const SYMBOLES_QUETE := {"a_donner": "!", "a_rendre": "?"}
-## Côté de l'icône d'un marchand, en pixels ; son rond déborde un peu.
+## Côté de l'icône d'un personnage, en pixels ; son rond déborde un peu.
 const COTE_ICONE := 15.0
 const RAYON_ICONE := 10.0
 
@@ -103,7 +103,7 @@ func direction_joueur() -> Vector2:
 ## --- Repères ---------------------------------------------------------------
 
 ## Les repères qui tombent dans la zone montrée, dans l'ordre de dessin.
-## Chacun : {genre, monde, ecran, symbole}, et "icone" pour un marchand qui en a une.
+## Chacun : {genre, monde, ecran, symbole}, et "icone" pour un personnage qui en a une.
 func reperes() -> Array[Dictionary]:
 	var liste: Array[Dictionary] = []
 	var zone := _zone_visible()
@@ -178,6 +178,8 @@ func _draw() -> void:
 	for repere in reperes():
 		var p: Vector2 = repere["ecran"]
 		match repere["genre"]:
+			_ when repere.has("icone"):
+				_dessiner_icone(p, repere["icone"])
 			"depart":
 				_dessiner_depart(p)
 				_ecrire_nom(p, "Départ")
@@ -197,8 +199,6 @@ func _draw() -> void:
 				_dessiner_point(p, COULEUR_PNJ)
 				if repere["symbole"] != "":
 					_ecrire(p - Vector2(0.0, rayon_point + 4.0), repere["symbole"], 20, COULEUR_QUETE)
-			"marchand" when repere.has("icone"):
-				_dessiner_icone(p, repere["icone"])
 			"marchand":
 				_dessiner_point(p, COULEUR_PNJ)
 				_ecrire(p - Vector2(0.0, rayon_point + 4.0), "$", 20, COULEUR_QUETE)
@@ -231,7 +231,7 @@ func _dessiner_point(p: Vector2, couleur: Color) -> void:
 	draw_texture_rect(_points[couleur], Rect2(p - demi, demi * 2.0), false)
 
 
-## L'icône dit déjà ce qu'il vend : pas de nom, trois noms voisins se couvriraient.
+## L'icône dit déjà ce qu'il fait : pas de nom, trois noms voisins se couvriraient.
 func _dessiner_icone(p: Vector2, chemin: String) -> void:
 	if not _icones.has(chemin):
 		_icones[chemin] = load(chemin)

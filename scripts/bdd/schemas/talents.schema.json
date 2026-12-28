@@ -12,6 +12,10 @@
   "reprise": {
    "type": "boolean"
   },
+  "arbres_enregistres": {
+   "type": "integer",
+   "minimum": 1
+  },
   "depart": {
    "type": "array",
    "items": {
@@ -107,6 +111,7 @@
   "points_au_niveau_1",
   "points_par_niveau",
   "reprise",
+  "arbres_enregistres",
   "depart",
   "paliers",
   "branches",

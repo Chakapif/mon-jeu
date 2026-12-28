@@ -225,7 +225,7 @@ static func _objet_donner(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		return _inconnu("Rareté", recus["rarete"], Catalogue.lister_raretes().map(func(r): return r["id"]))
 	var cle: String = recus["objet"]
 	if str(objet.get("emplacement", "")) != "":
-		cle = Butin.cle(cle, recus["rarete"], recus["niveau"]) if recus["niveau"] > 0 \
+		cle = Butin.cle(cle, recus["rarete"], recus["niveau"], Butin.tendance_utile(joueur, cle)) if recus["niveau"] > 0 \
 			else Butin.au_niveau(joueur, cle, recus["rarete"])
 	elif recus["niveau"] > 0 or recus["rarete"] != Butin.RARETE_COMMUNE:
 		return _non("%s ne s'équipe pas : ni niveau, ni rareté" % objet["nom"])
@@ -250,7 +250,7 @@ static func _objet_changer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	if recus["rarete"] != "" and Catalogue.obtenir_rarete(recus["rarete"]).is_empty():
 		return _inconnu("Rareté", recus["rarete"], Catalogue.lister_raretes().map(func(r): return r["id"]))
 	var apres := Butin.cle(recus["cle"].get_slice(":", 0), recus["rarete"] if recus["rarete"] != "" else avant["rarete"],
-		recus["niveau"] if recus["niveau"] > 0 else int(avant.get("niveau", 1)))
+		recus["niveau"] if recus["niveau"] > 0 else int(avant.get("niveau", 1)), avant.get("tendance", ""))
 	var changes := _remplacer(arbre, func(cle: String) -> String: return apres if cle == recus["cle"] else cle)
 	if changes == 0:
 		return _non("Personne n'a cet objet : %s" % recus["cle"])
@@ -263,7 +263,7 @@ static func _objets_plafonner(arbre: SceneTree, recus: Dictionary) -> Dictionary
 		var objet := Catalogue.obtenir_objet(cle)
 		if str(objet.get("emplacement", "")) == "" or int(objet.get("niveau", 1)) <= niveau:
 			return cle
-		return Butin.cle(cle.get_slice(":", 0), objet["rarete"], niveau))
+		return Butin.cle(cle.get_slice(":", 0), objet["rarete"], niveau, objet.get("tendance", "")))
 	if changes == 0:
 		return _oui("Aucun objet au-dessus du niveau %d" % niveau, {"changes": 0})
 	return _oui("%d objet%s ramené%s au niveau %d" % [changes, "s" if changes > 1 else "", "s" if changes > 1 else "",

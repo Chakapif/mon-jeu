@@ -38,7 +38,8 @@ func _texte(cle: String) -> String:
 	return super(cle)
 
 
-func _adapter(bouton: Button, _cle: String) -> void:
+func _adapter(bouton: Button, cle: String) -> void:
+	bouton.tooltip_text = "\n".join([bouton.tooltip_text, _donnees.comparaison(cle)]).strip_edges()
 	bouton.toggle_mode = true
 	bouton.button_group = _groupe
 	# Le fond d'un bouton enfoncé est presque noir : il ne se voit pas sur la fenêtre.

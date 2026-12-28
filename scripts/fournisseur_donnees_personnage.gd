@@ -61,7 +61,9 @@ extends RefCounted
 ##
 ## Facultatif : obtenir_totaux() -> Dictionary, une ligne de plus dans le Profil
 ##      { "facteur_degats": float, "bonus_degats": int,
-##        "armure": int, "reduction": float (0 à 1) }
+##        "armure": int, "reduction": float (0 à 1),
+##        "caracteristiques": [{"nom", "valeur", "detail"}] (facultatif : à la
+##        place de la ligne des dégâts et de l'armure) }
 ##
 ## Les implémentations ci-dessous ne font qu'affirmer le contrat : elles
 ## signalent une erreur si on les appelle telles quelles (pour repérer vite

@@ -6,6 +6,7 @@ extends SceneTree
 ##
 ## Le vol de combat est simulé par un faux nœud du groupe "vol_plane".
 
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const PAS := 1.0 / 30.0
 
 var _nb_tests := 0
@@ -219,7 +220,7 @@ func _attaques_en_vol() -> void:
 		if essai[2]:
 			_verifier(coups.is_empty(), "%s : jamais touché (%d)" % [quoi, coups.size()])
 		else:
-			var part := float(load("res://scripts/auto_attaque.gd").part())
+			var part: float = RegleDegats.avant_armure(load("res://scripts/auto_attaque.gd").part(), "rare")
 			_verifier(coups.size() >= lances.size() - 1 and not coups.is_empty()
 					and coups[0][1] == roundi(personnage.obtenir_pv_max() * part),
 					"%s : %d touchés sur %d, %d PV par coup" % [quoi, coups.size(), lances.size(),

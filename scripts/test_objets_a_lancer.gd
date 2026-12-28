@@ -647,5 +647,14 @@ func _a_l_ecran() -> void:
 			grains += nuee.amount
 	_verifier(visibles.size() == maximum, "%d effets demandés, %d à l'écran" % [maximum * 3, visibles.size()])
 	_verifier(grains <= 200, "%d particules" % grains)
+	# Une image au fond noir se voit en grands carrés noirs : ses coins doivent être vides.
+	var coins := {}
+	for effet in visibles:
+		for forme: GeometryInstance3D in effet.find_children("*", "GeometryInstance3D", true, false):
+			var matiere := forme.material_override as BaseMaterial3D
+			if matiere != null and matiere.albedo_texture != null:
+				var image := matiere.albedo_texture.get_image()
+				coins[matiere.albedo_texture.resource_path.get_file()] = image.get_pixel(0, 0).a
+	_verifier(not coins.is_empty() and coins.values().max() < 0.1, "la fumée n'a pas de fond : %s" % coins)
 	await _secondes(6.0)
 	_verifier(get_nodes_in_group(EffetsObjets.GROUPE).is_empty(), "tout s'efface")

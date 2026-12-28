@@ -112,7 +112,8 @@ func _poser_les_ilots() -> void:
 	var fiches: Dictionary = reglages["arene"]["ilots"]
 	for usage: String in fiches:
 		var ilot := Ilot.new()
-		ilot.installer(usage, float(fiches[usage]["rayon_m"]), reglages["fissures"])
+		ilot.installer(usage, float(fiches[usage]["rayon_m"]), reglages["fissures"],
+			Color(reglages["arene"]["teinte_ilots"]))
 		var angle := deg_to_rad(float(fiches[usage]["angle_deg"]))
 		ilot.position = Vector3(cos(angle), 0.0, sin(angle)) * float(reglages["arene"]["ecart_m"])
 		ilots[usage] = ilot

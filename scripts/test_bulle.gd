@@ -200,7 +200,7 @@ func _chaque_attaque() -> void:
 		"dégâts directs au personnage": func() -> void: _donnees.personnage.modifier_pv(-999999),
 		"explosion": func() -> void: Explosion.blesser(_joueur, 999999),
 		"griffes, souffle et charge de Cethiel": func() -> void: _boss._tuer_le_joueur(),
-		"morsure et crachat du dragon vert": func() -> void: AutoAttaque.frapper(_joueur, 5.0),
+		"morsure et crachat du dragon vert": func() -> void: AutoAttaque.frapper(_joueur, "", 5.0),
 		"mur de feu": func() -> void: _attaques._tuer(true),
 		"piqué": _pique, "flaque de feu": _flaque, "météorite": _meteorite,
 		"coup de squelette": _squelette, "zone d'un gardien": _gardien,

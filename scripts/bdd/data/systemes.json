@@ -30,6 +30,7 @@
 	"cible_libre": false,
 	"deplacer_sorts": false,
 	"arbre_talents": false,
+	"maitre_d_armes": false,
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
 	"barre_objets": false,
@@ -47,6 +48,8 @@
 	"donjon_ouvert": false,
 	"regle_degats": false,
 	"vie_en_secondes": false,
+	"equipement_de_reference": false,
+	"recompenses_des_vagues": false,
 	"ciel_spatial": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
@@ -69,6 +72,8 @@
 	"camera_dos_au_mur": false,
 	"potions_en_plus": false,
 	"deux_qualites": false,
+	"caracteristiques": false,
+	"murs_cassables": false,
 	"styles": false,
 	"ameliorations": false
 }

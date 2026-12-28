@@ -19,6 +19,7 @@ const GROUPE := "coups_annonces"  # ceux qui lèvent leur arme en ce moment
 const HAUTEUR_TOUCHEE := 2.0
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 var fiche: Dictionary       ## « geste_annonce » de pnjs.json
 var annonce := 0.0          ## secondes avant que le coup s'abatte
@@ -120,12 +121,16 @@ func _abattre() -> void:
 	_ennemi._recharge = _ennemi.cadence_attaque
 	_ennemi.coup_donne.emit()
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+	var rarete: String = _ennemi.rarete_de_reference()
 	var suites := PackedStringArray()
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
 			continue
-		var degats := roundi(maximum * float(fiche["degats_part"]))
+		# La part écrite est celle que perd le héros de référence, son armure comptée ;
+		# elle suit la force de la vague. Sans référence sur cette carte : la part écrite.
+		var degats := roundi(maximum * float(fiche["degats_part"])) if rarete == "" \
+			else roundi(maximum * _ennemi.force * RegleDegats.avant_armure(fiche["degats_part"], rarete))
 		suites.append("paré" if fiche["parable"] and combat.bouclier_leve() else "touché")
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
 		combat.recevoir_degats(degats, not fiche["parable"])

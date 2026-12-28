@@ -22,5 +22,9 @@
 	"vague_ralentie": 20,
 	"vie_par_vague_ensuite": 0.02,
 	"degats_par_vague_ensuite": 0.01,
+	"_part_du_coup": "Ce qui reste du coup d'un squelette de vague (1 = comme hors des vagues) : ils frappent à plusieurs. Les boss de vague ne sont pas concernés. Compte seulement avec le système « equipement_de_reference ».",
+	"part_du_coup": 1.0,
+	"_gain_en_plus": "Système « recompenses_des_vagues » : expérience et butin en plus quand la vague est plus dure. La part suit la hausse de vie : 0 à la première vague, gain_en_plus_max à « vague_ralentie » et après (0.5 = +50 %). Expérience : cette part d'un niveau en plus par squelette. Butin : la chance qu'il laisse un second objet. Les boss de vague ne sont pas concernés.",
+	"gain_en_plus_max": 0.5,
 	"maximum_vivants": 20
 }

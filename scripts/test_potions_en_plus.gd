@@ -250,14 +250,14 @@ func _tester_resistance() -> void:
 func _tester_force() -> void:
 	print("-- Force --")
 	var combat: Node = _joueur.get_node("CombatJoueur")
-	var duree_reglee := VieSelonNiveau._degats(_heros, combat, 40)
+	var vie_reglee := VieSelonNiveau.vie_pour(_joueur, 10.0, "")  # "" : selon le héros lui-même
 	combat._en_cours = {"degats": 40}
 	var sans: int = combat._degats("degats")
 	_boire("potion_force")
 	var avec: int = combat._degats("degats")
 	combat._en_cours = {}
 	_verifier(sans > 0 and avec == roundi(sans * 1.25), "un coup de %d en fait %d" % [sans, avec])
-	_verifier(VieSelonNiveau._degats(_heros, combat, 40) == duree_reglee, "les ennemis ne deviennent pas plus solides pour autant")
+	_verifier(VieSelonNiveau.vie_pour(_joueur, 10.0, "") == vie_reglee, "les ennemis ne deviennent pas plus solides pour autant")
 	_heros.effets.vider()
 
 

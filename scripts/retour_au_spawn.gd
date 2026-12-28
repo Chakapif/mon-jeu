@@ -129,7 +129,7 @@ func _perdre_a_la_mort() -> void:
 		get_node("/root/Joueur").perdre_l_equipement()
 	if niveaux:
 		_personnage.perdre_les_niveaux()
-		get_node("/root/Joueur").talents.vider()
+		get_node("/root/Joueur").talents.perdre_les_points()
 	get_node("/root/Joueur").perdre_le_style()
 	get_node("/root/Debug").annoncer_soin(_personnage, "retour après la mort")
 	_personnage.restaurer_tout()

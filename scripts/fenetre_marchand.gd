@@ -54,7 +54,7 @@ func est_ouvert() -> bool:
 func ouvrir(pnj: Node3D) -> void:
 	_pnj = pnj
 	_joueur().marchand.renouveler_si_besoin(_joueur().quetes, _rng,
-		_joueur().personnage.obtenir_niveau())
+		_joueur().personnage.obtenir_niveau(), _joueur().personnage.arme_de_combat())
 	_joueur().marchand.proposer_une_tenue(_joueur(), _rng)
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	titre.text = Catalogue.obtenir_pnj(pnj.id_pnj).get("nom", "Marchand")
@@ -218,7 +218,7 @@ func _ligne(liste: VBoxContainer, cle: String, quantite: int, prix: int, action:
 		bouton.add_theme_constant_override("icon_max_width", TAILLE_ICONE)
 	var apports := "Dégâts %d, armure %d" % [objet.get("degats", 0), objet.get("armure", 0)]
 	if Catalogue.systeme_actif(Butin.SYSTEME_16):  # colliers, anneaux, bijoux : vie et mana
-		apports = "\n".join(_donnees.effets_de(cle))
+		apports = "\n".join(_donnees.effets_de(cle) + [_donnees.comparaison(cle)]).strip_edges()
 	if Outils.effet(cle) != "":
 		apports = Outils.effet(cle)
 	bouton.tooltip_text = "%s\n%s\n%s" % [rarete.get("nom", ""), apports,

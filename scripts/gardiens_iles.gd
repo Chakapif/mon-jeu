@@ -202,10 +202,11 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.position = to_local(lieu)
 	noeud.set_meta("origine", "île %d" % ile)  # fichier de partie
 	add_child(noeud)
-	# La vie suit ce que le joueur peut faire : un combat dure toujours autant.
+	# La vie suit le niveau du joueur : un combat dure « combat_s » pour le héros de
+	# référence.
 	if Catalogue.systeme_actif("vie_selon_niveau"):
 		var joueur := get_tree().get_first_node_in_group("joueur")
-		var vie := VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]))
+		var vie := VieSelonNiveau.vie_pour(joueur, float(reglages["combat_s"]), noeud.rarete_de_reference())
 		noeud.pv_max = vie
 		noeud.personnage.definir_pv_max(vie)
 		noeud.personnage.definir_pv(vie)

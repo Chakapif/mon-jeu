@@ -13,7 +13,9 @@ extends RefCounted
 ## un gros coup lent que pour dix petits.
 ##
 ## La vie des ennemis en secondes (« tient_s ») a son propre système,
-## « vie_en_secondes » : une carte peut garder l'un et éteindre l'autre.
+## « vie_en_secondes » : une carte peut garder l'un et éteindre l'autre. Le héros
+## de référence aussi, « equipement_de_reference », et il est réservé aux cartes
+## citées dans data/systemes_reserves.json.
 ##
 ## Une attaque de plus : lancer « /degats » (ou test_regle_degats.gd), qui donne le
 ## nombre attendu à côté de celui des données.
@@ -21,9 +23,12 @@ extends RefCounted
 const CHEMIN := "res://scripts/bdd/data/regle_degats.json"
 const SYSTEME := "regle_degats"
 const SYSTEME_VIE := "vie_en_secondes"
+const SYSTEME_REFERENCE := "equipement_de_reference"
 ## Outil de test, et seule exception à la règle : voir touche_1().
 const TOUCHE_1 := "attaque_1_zone"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const Butin := preload("res://scripts/butin.gd")
 
 static var _reglages := {}
 
@@ -34,6 +39,10 @@ static func active() -> bool:
 
 static func vie_active() -> bool:
 	return Catalogue.systeme_actif(SYSTEME_VIE)
+
+
+static func reference_active() -> bool:
+	return Catalogue.systeme_actif(SYSTEME_REFERENCE)
 
 
 static func reglage(nom: String) -> float:
@@ -119,6 +128,81 @@ static func dans_la_regle(attaque: Dictionary) -> bool:
 		and (exceptee(attaque) or not en_zone(attaque) or attaque["degats"] == attaque.get("degats_explosion"))
 
 
+# --- Le héros de référence ----------------------------------------------------
+# Du niveau du joueur, avec un équipement complet d'une rareté fixée par ennemi
+# (« equipement_de_reference »). Les ennemis sont réglés pour lui, jamais pour ce
+# que porte le joueur : mieux équipé, il gagne plus vite et encaisse mieux.
+# Système éteint : rareté "", et les ennemis gardent leur vie et leurs coups d'avant.
+
+## La rareté pour laquelle [param id] est réglé : la sienne, sinon celle de sa
+## [param famille], sinon « defaut ». "" : pas de référence sur cette carte.
+static func rarete_de_reference(id: String, famille := "") -> String:
+	if not reference_active():
+		return ""
+	var table: Dictionary = _nombres()["equipement_de_reference"]
+	return table.get(id, table.get(famille, table["defaut"]))
+
+
+## Dégâts de son arme (les six sortes sont à égalité), sans arrondi. Avec les
+## caractéristiques, tout son équipement y est compté, comme si l'arme faisait tout :
+## facteur_du_niveau() et ce nombre donnent encore ses dégâts, critiques et hâte compris.
+static func arme_de_reference(rarete: String, niveau: int) -> float:
+	if Caracteristiques.actif():
+		return (bilan_de_reference(rarete, niveau)["arme"] - facteur_du_niveau(niveau)) * reglage("budget_par_seconde")
+	return int(Catalogue.obtenir_objet("epee")["degats"]) * _multiplicateur(rarete) \
+		* Catalogue.facteur_de_niveau(niveau)
+
+
+## Ce qu'il vaut (Caracteristiques.bilan) avec [param arme] et une pièce de cette rareté
+## à chaque emplacement, toutes de la tendance de son arme. Avec les caractéristiques.
+static func bilan_de_reference(rarete: String, niveau: int, arme := "epee") -> Dictionary:
+	var heros := Personnage.depuis_classe("Référence", Personnage.CLASSE_PAR_DEFAUT, niveau)
+	var portes: Array = []
+	for emplacement in Catalogue.lister_emplacements():
+		var id := arme
+		if emplacement["accepte"] != "arme":
+			id = Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] == emplacement["accepte"])[0]["id"]
+		portes.append(Butin.cle(id, rarete, niveau, Caracteristiques.de_l_arme(arme)))
+	return heros.caracteristiques.bilan(heros, portes)
+
+
+## Un coup de ce héros, de base [param base] : [param attaque] est dans capacites.json,
+## {} pour le coup automatique. [param heros] donne le niveau. Critiques et hâte y sont
+## comptés en moyenne : personne ne rate un examen par malchance.
+static func coup_de_reference(heros: Personnage, base: int, rarete: String, attaque := {}, arme := "epee") -> int:
+	var niveau := heros.obtenir_niveau()
+	if not Caracteristiques.actif():
+		return heros.degats_de(base, roundi(arme_de_reference(rarete, niveau)))
+	var de_l_arme := Caracteristiques.de_l_attaque(attaque, arme) == Caracteristiques.de_l_arme(arme)
+	return roundi(base * bilan_de_reference(rarete, niveau, arme)["arme" if de_l_arme else "sorts"])
+
+
+## Part des dégâts que son armure arrête : une protection à chaque emplacement.
+static func armure_de_reference(rarete: String) -> float:
+	var reglages := Catalogue.reglages_butin()
+	var total := 0.0
+	for emplacement in Catalogue.lister_emplacements():
+		var mieux := 0
+		for objet in Catalogue.lister_objets():
+			if objet["emplacement"] == emplacement["accepte"]:
+				mieux = maxi(mieux, int(objet["armure"]))
+		total += mieux * _multiplicateur(rarete)
+	return minf(total * float(reglages["reduction_par_point_armure"]), float(reglages["reduction_armure_max"]))
+
+
+static func _multiplicateur(rarete: String) -> float:
+	return float(Catalogue.obtenir_rarete(rarete)["multiplicateur"])
+
+
+## Part de la vie à envoyer pour qu'il en perde [param part] une fois son armure
+## comptée. Un héros sans armure n'en perd jamais plus de « coup_max_sans_armure »,
+## sauf si la part écrite dépasse déjà ce plafond. Sans rareté : la part écrite.
+static func avant_armure(part: float, rarete: String) -> float:
+	if rarete == "" or not active():
+		return part
+	return minf(part / (1.0 - armure_de_reference(rarete)), maxf(part, reglage("coup_max_sans_armure")))
+
+
 # --- Les ennemis --------------------------------------------------------------
 
 ## Part de la vie du héros que retire un coup régulier.
@@ -131,10 +215,17 @@ static func part_annoncee(annonce_s: float) -> float:
 	return reglage("ennemi_part_par_seconde_d_annonce") * annonce_s * reglage("zone")
 
 
-## Vie d'un ennemi qui doit tenir [param tient_s] secondes. La référence est fixe,
-## au niveau du héros : ni son arme ni sa barre de sorts n'y changent rien.
-static func vie(tient_s: float, niveau: float) -> float:
-	return tient_s * reglage("ennemi_vie_par_seconde") * niveau
+## Vie d'un ennemi qui doit tenir [param tient_s] secondes face au héros de
+## référence du niveau [param niveau].
+static func vie(tient_s: float, niveau: int, rarete: String) -> float:
+	return tient_s * reglage("ennemi_budgets") \
+		* (reglage("budget_par_seconde") * facteur_du_niveau(niveau) + arme_de_reference(rarete, niveau))
+
+
+## La même, sur une carte sans héros de référence : [param facteur], ce que le
+## niveau du héros ajoute à ses dégâts (Personnage.facteur_de_degats).
+static func vie_sans_reference(tient_s: float, facteur: float) -> float:
+	return tient_s * reglage("ennemi_vie_par_seconde") * facteur
 
 
 # --- Le tableau, dans le terminal du jeu ---------------------------------------
@@ -156,6 +247,8 @@ static func _commande(arguments: PackedStringArray) -> String:
 		arme = arme_du_niveau(niveau)
 	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
 	for attaque in attaques():
+		if arguments.is_empty():
+			niveau_de_degats = heros.facteur_de_degats(heros.caracteristique_de(attaque))
 		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme))
 		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
 			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),
@@ -168,6 +261,6 @@ static func facteur_du_niveau(niveau: int) -> float:
 		"gain_degats_par_niveau", 0.0)) * (niveau - 1)
 
 
-## Dégâts d'une arme commune de ce niveau : les six sortes sont à égalité.
+## Dégâts d'une arme commune de ce niveau.
 static func arme_du_niveau(niveau: int) -> int:
-	return roundi(int(Catalogue.obtenir_objet("epee")["degats"]) * Catalogue.facteur_de_niveau(niveau))
+	return roundi(arme_de_reference("commun", niveau))

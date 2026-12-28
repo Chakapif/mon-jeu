@@ -1260,7 +1260,7 @@ func _regler_la_vie(corps: Node3D) -> void:
 	if joueur == null:
 		return
 	corps.force = _renfort("degats_par_vague")
-	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s")) \
+	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
 	corps.set_meta("vie_reglee", true)
@@ -1270,7 +1270,9 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var barre = corps.get("_barre")
 	if barre != null:
 		barre.definir(corps.personnage.obtenir_nom(), pv)
-	_noter("vie de %s : %d" % [get_node("/root/Debug").id_de(corps), pv])
+	var rarete: String = corps.rarete_de_reference()
+	_noter("vie de %s : %d%s" % [get_node("/root/Debug").id_de(corps), pv,
+		"" if rarete == "" else ", réglée pour un équipement " + rarete])
 
 
 # Avec les styles : ce que dure le combat contre le boss, et la part de ce temps où
