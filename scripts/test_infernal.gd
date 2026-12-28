@@ -59,6 +59,8 @@ func _lancer() -> void:
 	await _les_deux_a_la_fois()
 	await _chaleur()
 	await _mort()
+	await _devant_la_camera("infernal", 2.6)
+	await _devant_la_camera("elephant_guerre", 3.0)
 	await _commande()
 	await _vague()
 
@@ -244,6 +246,57 @@ func _mort() -> void:
 			"mort : son coup s'arrête")
 	_verifier(not infernal.get_node("Vue").get_child(0).get_node("Etincelles").emitting, "et il s'éteint")
 	infernal.free()
+
+
+# Un géant entre la caméra et le héros : on voit au travers, et seulement là.
+func _devant_la_camera(id: String, ecart: float) -> void:
+	await _poser(Vector3.ZERO)
+	var rig: Node3D = _joueur.camera_rig
+	rig.spring_arm.spring_length = 6.0
+	rig.pitch_pivot.rotation.x = deg_to_rad(-12.0)
+	var geant := Apparition.creer(id)
+	geant.position = ARENE + Vector3(0.0, 0.0, 30.0)
+	geant.set_meta("poste_bulle", true)
+	_scene.add_child(geant)
+	geant.set_physics_process(false)
+	await _images(20)
+	var vers_la_camera: Vector3 = _joueur.global_position.direction_to(root.get_camera_3d().global_position)
+	vers_la_camera = Vector3(vers_la_camera.x, 0.0, vers_la_camera.z).normalized()
+	var voulue := Catalogue.reglage("geant_transparence")
+	for cas: Array in [["devant le héros", vers_la_camera * ecart, voulue], ["derrière lui", -vers_la_camera * ecart, 0.0],
+			["à côté", vers_la_camera.cross(Vector3.UP) * (ecart + 1.5), 0.0]]:
+		geant.global_position = ARENE + cas[1]
+		geant.reset_physics_interpolation()
+		await _images(20)
+		var mailles: Array = geant.modele_racine.find_children("*", "MeshInstance3D", true, false)
+		_verifier(not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool:
+			return is_equal_approx(m.transparency, cas[2])), "%s %s : transparent à %d %%" % [
+			id, cas[0], roundi(mailles[0].transparency * 100.0)])
+	_verifier("[camera] %s cache le héros" % root.get_node("Debug").id_de(geant) in _journal(), "et le journal le dit")
+	# Son attaque part pendant qu'il est transparent : l'annonce, elle, reste pleine.
+	geant.global_position = ARENE + vers_la_camera * ecart
+	geant.reset_physics_interpolation()
+	await _images(20)
+	if id == "infernal":
+		geant.get_node("Vue")._montrer_la_zone({"centre": ARENE, "rayon": 3.0})
+	else:
+		geant.charger(-vers_la_camera, ecart)
+	await _images(20)
+	var signes: Array = get_nodes_in_group("annonce_sol").filter(func(z: Node) -> bool: return geant.is_ancestor_of(z))
+	var dessins: Array = []
+	for signe: Node in signes:
+		dessins.append_array([signe] + signe.find_children("*", "GeometryInstance3D", true, false))
+	dessins = dessins.filter(func(d: Node) -> bool: return d is GeometryInstance3D)
+	var corps: Array = geant.modele_racine.find_children("*", "MeshInstance3D", true, false)
+	_verifier(corps.all(func(m: MeshInstance3D) -> bool: return is_equal_approx(m.transparency, voulue))
+		and not dessins.is_empty() and dessins.all(func(d: GeometryInstance3D) -> bool: return d.transparency == 0.0),
+		"%s attaque, transparent : son annonce au sol reste bien visible" % id)
+	geant.global_position = ARENE + vers_la_camera * ecart
+	geant.reset_physics_interpolation()
+	geant.subir_degats(geant.personnage.obtenir_pv())
+	await _images(30)
+	_verifier(geant.modele_racine.find_children("*", "MeshInstance3D", true, false)[0].transparency == 0.0, "mort : son corps redevient plein")
+	geant.free()
 
 
 func _commande() -> void:
