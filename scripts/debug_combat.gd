@@ -12,13 +12,17 @@ extends Node
 ##
 ## La vie vient d'un seul endroit, le signal pv_change de Personnage : aucun point
 ## ne se perd, même si le coup ne s'est pas annoncé (« origine inconnue »).
-## Écrit une fois par image, jamais coupé en plusieurs fichiers.
+## Écrit une fois par image, jamais coupé en plusieurs fichiers. Rester dans le feu
+## touche le joueur à chaque image : ces coups se réunissent (Serie), une ligne par
+## seconde avec leur nombre et leur total.
 
 const INCONNUE := "origine inconnue"
 const REPOS := "repos"
 const REPOS_S := 5.0        # il rend 5 points par seconde : une ligne pour tous
 const REPOS_COUPE_S := 1.0  # sans nouveau point : le repos est fini
 const VIDAGE_S := 1.0       # ce qu'un arrêt brutal peut faire perdre
+const SERIE_S := 1.0        # des coups sans arrêt : une ligne pour tous
+const SERIE_COUPE_S := 0.2  # sans nouveau coup : ce n'est plus sans arrêt
 
 const Mannequin := preload("res://scripts/mannequin.gd")
 
@@ -31,6 +35,13 @@ class Suivi:
 	var maximum := 0
 	var niveau := 0
 	var neuf := -1  # image où il est arrivé : qui le crée règle encore sa vie
+
+
+## Des coups sans arrêt de la même source sur le joueur. Le premier est déjà écrit.
+class Serie:
+	var ligne := {}     # les suivants, réunis ; vide : rien n'attend
+	var ouverte := 0.0  # secondes de jeu depuis sa dernière ligne écrite
+	var muette := 0.0   # et depuis son dernier coup
 
 
 var chemin := ""
@@ -48,6 +59,8 @@ var _soin := {}     # annoncé : {personnage, par, image}
 var _repos := {}    # ligne ouverte, tant que le joueur se repose
 var _repos_ouvert := 0.0  # secondes de jeu depuis son premier point
 var _repos_muet := 0.0    # et depuis le dernier
+var _series := {}        # [de, avec, evite] -> Serie
+var _vie_des_series := 0  # la vie après le dernier coup réuni
 var _blesses := {}  # [ennemi, sort] -> sa ligne, pour y écrire ce que le sort voulait retirer
 
 @onready var _debug: Node = get_node("/root/Debug")
@@ -69,6 +82,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_finir_le_repos()
 	_ecrire()
+	_ecrire_les_series()
 	_fichier = null
 
 
@@ -86,7 +100,11 @@ func _process(delta: float) -> void:
 			_finir_le_repos()
 	_coup = {}
 	_blesses.clear()
+	for serie: Serie in _series.values():
+		serie.ouverte += delta
+		serie.muette += delta
 	_ecrire()
+	_finir_les_series()
 	_depuis_le_vidage += delta
 	if _a_vider and _depuis_le_vidage >= VIDAGE_S:
 		_depuis_le_vidage = 0.0
@@ -291,19 +309,83 @@ func _ecrire() -> void:
 	for ligne in _attente:
 		if ligne["quoi"] == "coup" and ligne["pris"] == 0 and not ligne.has("evite"):
 			ligne["evite"] = "immortel" if _joueur.personnage.immortel else "invincible"
-		for champ: String in ligne:
-			if ligne[champ] is float:
-				ligne[champ] = snappedf(ligne[champ], 0.001)
-		_fichier.store_line(JSON.stringify(ligne, "", false))
-		if ligne["quoi"] == "coup":
-			_debug.ligne_notee.emit(_en_clair(ligne))
+		if ligne.get("a", "joueur") == "joueur":  # sans « a » : la carte change
+			if _reunir(ligne):
+				continue
+			_ecrire_les_series()  # avant ce qui suit : la vie se lit dans l'ordre
+		_ecrire_la_ligne(ligne)
 	_attente.clear()
+
+
+func _ecrire_la_ligne(ligne: Dictionary) -> void:
+	for champ: String in ligne:
+		if ligne[champ] is float:
+			ligne[champ] = snappedf(ligne[champ], 0.001)
+	_fichier.store_line(JSON.stringify(ligne, "", false))
+	if ligne["quoi"] == "coup":
+		_debug.ligne_notee.emit(_en_clair(ligne))
 	_a_vider = true
+
+
+# Vrai si ce coup attend avec ceux de sa série. Le premier d'une série et le coup
+# mortel s'écrivent tout de suite ; une source inconnue n'est jamais « la même ».
+func _reunir(coup: Dictionary) -> bool:
+	if coup["quoi"] != "coup" or coup["de"] == "?" or coup.has("mortel"):
+		return false
+	var source := [coup["de"], coup["avec"], coup.get("evite", "")]
+	if not _series.has(source):
+		_series[source] = Serie.new()
+		return false
+	var serie: Serie = _series[source]
+	serie.muette = 0.0
+	_vie_des_series = coup["vie"]
+	if serie.ligne.is_empty():
+		serie.ligne = coup
+		coup["depuis"] = coup["t"]
+		coup["coups"] = 1
+		return true
+	for champ: String in ["brut", "pris"]:
+		serie.ligne[champ] += coup[champ]
+	for champ: String in ["t", "vie", "max"]:
+		serie.ligne[champ] = coup[champ]
+	serie.ligne["coups"] += 1
+	return true
+
+
+func _finir_les_series() -> void:
+	if _series.values().any(func(s: Serie) -> bool:
+			return not s.ligne.is_empty() and (s.ouverte >= SERIE_S or s.muette > SERIE_COUPE_S)):
+		_ecrire_les_series()
+	for source: Array in _series.keys():
+		if _series[source].muette > SERIE_COUPE_S:
+			_series.erase(source)
+
+
+# Toutes à la fois : leurs coups sont mêlés. La vie de chaque ligne se recompte, pour
+# que chacune suive la précédente et que la dernière donne la vraie.
+func _ecrire_les_series() -> void:
+	if _fichier == null:
+		return
+	var vie := _vie_des_series
+	for serie: Serie in _series.values():
+		vie += serie.ligne.get("pris", 0)
+	for serie: Serie in _series.values():
+		if serie.ligne.is_empty():
+			continue
+		vie -= serie.ligne["pris"]
+		serie.ligne["vie"] = vie
+		if serie.ligne["coups"] == 1:
+			serie.ligne.erase("coups")
+			serie.ligne.erase("depuis")
+		_ecrire_la_ligne(serie.ligne)
+		serie.ligne = {}
+		serie.ouverte = 0.0
 
 
 # Le même texte que en_clair() dans outils/lire_partie.py : le champ « trace » d'une
 # fiche d'essai se cherche dans l'un et dans l'autre.
 func _en_clair(coup: Dictionary) -> String:
-	return "[DEGATS] %s -> %s : %s %d, pris %d%s, vie %d/%d%s" % [coup["de"], coup["a"], coup["avec"],
+	return "[DEGATS] %s -> %s : %s %d, pris %d%s, vie %d/%d%s%s" % [coup["de"], coup["a"], coup["avec"],
 		coup["brut"], coup["pris"], " (%s)" % coup["evite"] if coup.has("evite") else "",
-		coup["vie"], coup["max"], ", MORT" if coup.has("mortel") else ""]
+		coup["vie"], coup["max"], ", en %d coups" % coup["coups"] if coup.has("coups") else "",
+		", MORT" if coup.has("mortel") else ""]
