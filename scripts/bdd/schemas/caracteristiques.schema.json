@@ -38,6 +38,9 @@
   "critique_multiplie": {
    "type": "number"
   },
+  "tendance_selon_l_arme": {
+   "type": "number"
+  },
   "incantation_min_s": {
    "type": "number"
   },
@@ -68,6 +71,7 @@
   "liste",
   "pour_cent_points",
   "critique_multiplie",
+  "tendance_selon_l_arme",
   "incantation_min_s",
   "sans_hate",
   "points",

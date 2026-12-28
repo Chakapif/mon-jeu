@@ -63,6 +63,15 @@ static func en_part(points: float, niveau: int) -> float:
 	return points / 100.0 * float(reglage("pour_cent_points")) / Catalogue.facteur_de_niveau(niveau)
 
 
+## "6900", ou "9,6 %" pour le Critique et la Hâte. [param fiche] : une ligne de « liste ».
+static func en_texte(fiche: Dictionary, valeur: float) -> String:
+	return pour_cent(valeur) if fiche.has("maximum") else str(roundi(valeur))
+
+
+static func pour_cent(part: float) -> String:
+	return ("%.1f %%" % (part * 100.0)).replace(".", ",")
+
+
 func ajouter(source: String, points: Dictionary, parts := {}) -> void:
 	if points.is_empty() and parts.is_empty():
 		_ajouts.erase(source)

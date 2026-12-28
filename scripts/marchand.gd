@@ -11,6 +11,7 @@ extends RefCounted
 ## Les méthodes d'échange renvoient "" ou la raison du refus, sans rien changer.
 
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 ## clé d'objet -> quantité restante. Un article épuisé reste à 0.
 var stock: Dictionary = {}
@@ -24,9 +25,10 @@ var rachats: Array = []
 
 
 ## [param niveau] : celui du joueur, donné à ce qui s'équipe (système
-## "butin_a_niveau").
-func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, niveau := 1) -> void:
-	_tirer_le_stock(quetes, rng)
+## "butin_a_niveau"). [param arme] : celle qu'il tient, pour les tendances des
+## articles (Butin.tirer_tendance).
+func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, niveau := 1, arme := "") -> void:
+	_tirer_le_stock(quetes, rng, arme)
 	if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU):
 		_mettre_au_niveau(niveau)
 	# Ce qu'il a toujours : un outil perdu ne doit pas bloquer son système.
@@ -37,7 +39,7 @@ func renouveler_si_besoin(quetes: GestionnaireQuetes, rng: RandomNumberGenerator
 				stock[id] = maxi(int(stock.get(id, 0)), 1)
 
 
-func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> void:
+func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator, arme: String) -> void:
 	var reglages := Catalogue.reglages_marchand()
 	var edition_en_vente := int(reglages.get("edition", 0))
 	if quetes.total_rendues() == cycle and edition == edition_en_vente:
@@ -49,14 +51,18 @@ func _tirer_le_stock(quetes: GestionnaireQuetes, rng: RandomNumberGenerator) -> 
 	for ligne: Dictionary in reglages.get("stock", []):
 		if ligne.get("toujours", false):
 			for article: Dictionary in Butin.lignes(ligne["liste"]) if ligne.has("liste") else [ligne]:
-				_ajouter(Butin.tirer([article.merged({"poids": 1}, true)], rng, parts.duplicate()))
+				_ajouter(Butin.tirer([article.merged({"poids": 1}, true)], rng, parts.duplicate()), arme, rng)
 	for i in int(reglages.get("taille_stock", 0)):
-		_ajouter(Butin.tirer(reglages.get("stock", []), rng, parts.duplicate()))
+		_ajouter(Butin.tirer(reglages.get("stock", []), rng, parts.duplicate()), arme, rng)
 
 
-func _ajouter(tire: Dictionary) -> void:
+func _ajouter(tire: Dictionary, arme: String, rng: RandomNumberGenerator) -> void:
 	if not tire.is_empty():
 		var cle := Butin.cle(tire["id"], tire["rarete"])
+		if Caracteristiques.actif() and Butin.a_un_niveau(cle):
+			var en_vente: String = Catalogue.obtenir_objet(cle)["emplacement"]
+			var utile := Caracteristiques.de_l_arme(cle if en_vente == "arme" else arme)
+			cle = Butin.cle(tire["id"], tire["rarete"], 1, Butin.tirer_tendance(cle, utile, rng))
 		stock[cle] = int(stock.get(cle, 0)) + int(tire["quantite"])
 
 
@@ -67,7 +73,7 @@ func _mettre_au_niveau(niveau: int) -> void:
 		var objet := Butin.objet_possede(cle)
 		var voulue := cle
 		if str(Catalogue.obtenir_objet(cle).get("emplacement", "")) != "":
-			voulue = Butin.cle(objet["id"], objet["rarete"], niveau)
+			voulue = Butin.cle(objet["id"], objet["rarete"], niveau, objet.get("tendance", ""))
 		au_niveau[voulue] = int(au_niveau.get(voulue, 0)) + int(stock[cle])
 	stock = au_niveau
 
