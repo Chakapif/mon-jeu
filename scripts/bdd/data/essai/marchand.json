@@ -1,5 +1,10 @@
 {
 	"edition": 1,
+	"rayons": {
+		"pnj_marchande_armes": ["arme", "bouclier"],
+		"pnj_marchand_armures": ["equipement"],
+		"pnj_marchand": ["tout"]
+	},
 	"taille_stock": 0,
 	"stock": [
 		{"objet": "potion_vie", "toujours": true, "quantite": [5, 10]},

@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Ramasser, équiper, jeter, vendre, puis lire la fiche hors du jeu : python3 outils/lire_partie.py objets (voir scripts/README_debug.md).",
+	"trace": "\\[(butin|marchand)\\] (ramassé|équipé|jeté|vendu) : [^ ]+#[0-9]",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 130,

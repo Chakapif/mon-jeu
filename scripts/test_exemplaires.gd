@@ -252,8 +252,17 @@ func _tester_les_mouvements() -> void:
 	_d_accord("vendue")
 	boutique._reprendre(cle, 0)
 	_verifier(_ou(n) == "sac" and _sac.compter(cle) == 1, "rachetée")
+	var cle_ancienne: String = _registre.fiche(ancienne)["cle"]
+	boutique._proteger(cle_ancienne, true)
+	boutique._vendre_tout()
+	_verifier(_ou(n) == "marchand" and _ou(ancienne) == "sac", "tout vendu, sauf l'ancienne, protégée")
+	_verifier(not _etapes(ancienne).has("protégé de la vente"), "protéger ne la déplace pas : %s" % [_etapes(ancienne)])
+	_d_accord("tout vendu")
+	boutique._reprendre(cle, 0)
+	boutique._proteger(cle_ancienne, false)
 	boutique.fermer()
-	var attendues := ["ramassé", "équipé", "retiré", "jeté", "ramassé", "rangé", "repris", "vendu", "racheté"]
+	var attendues := ["ramassé", "équipé", "retiré", "jeté", "ramassé", "rangé", "repris", "vendu", "racheté",
+		"vendu", "racheté"]
 	_verifier(_etapes(n) == attendues, "son histoire : %s" % [_etapes(n)])
 
 	_joueur.equiper("arme", cle)
@@ -330,6 +339,7 @@ func _tester_ce_qui_n_est_pas_note() -> void:
 	await _enregistrer()
 	var n: int = _registre.numeros("casque")[0]
 	_verifier(_etapes(n) == ["déjà là"], "rattrapé à la sauvegarde : #%d" % n)
+	root.get_node("Debug").noter_objet("protégé de la vente", "casque")  # n'est pas la raison du déplacement
 	_sac.envoyer(_case(_sac, "casque"), _coffre)
 	await _enregistrer()
 	_verifier(_ou(n) == "coffre" and _etapes(n) == ["déjà là", "déplacé"], "déplacé sans un mot : suivi quand même")

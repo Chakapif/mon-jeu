@@ -8,6 +8,7 @@ extends Node
 ## ossature.json, « bonus ».
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 
 ## Les joueurs qui en profitent.
 var joueurs: Array = []
@@ -74,7 +75,7 @@ func _sur_coup(cible: Node3D, degats: int) -> void:
 	if "feu" in _donnes and cible.est_vivant():
 		var brulure := roundi(degats * float(_reglages["feu"]["brulure"]))
 		get_node("/root/Debug").annoncer_coup("bonus_feu")
-		cible.subir_degats(brulure)
+		CoupDonne.porter(cible, brulure)
 		total += brulure
 	if "eau" in _donnes:
 		var personnage: Personnage = get_node("/root/Joueur").personnage

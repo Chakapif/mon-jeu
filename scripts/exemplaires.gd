@@ -44,7 +44,7 @@ var _carte := ""
 var _dernier := 0
 var _fiches := {}            # clé d'objet -> ses fiches, de la plus ancienne à la plus récente
 var _finies: Array = []      # sorties du jeu, à archiver à la prochaine écriture
-var _annonces := {}          # clé -> [quoi, suite] : noté juste avant de se faire
+var _annonces := {}          # clé -> ["perdu", suite] : noté juste avant de se faire
 var _seuls := {}             # identifiant d'objet -> vrai s'il ne s'empile pas
 var _a_ecrire := false
 var _sur_disque := false     # faux : la partie ne s'enregistre pas, le registre non plus
@@ -90,13 +90,14 @@ func fiche(numero: int) -> Dictionary:
 
 
 ## Un mouvement vient de se faire : [param quoi] ("ramassé", "vendu"...) de cette
-## clé. Renvoie les numéros concernés. Rien n'a encore bougé (« perdu », dit juste
-## avant) : ce sera la raison du prochain changement.
+## clé. Renvoie les numéros concernés. « perdu » se dit juste avant de se faire : ce
+## sera la raison du prochain changement. Les autres (« protégé de la vente ») ne
+## déplacent rien, il n'y a rien à retenir.
 func noter(quoi: String, cle: String, detail := "") -> Array:
 	if not _actif or not _a_un_numero(cle):
 		return []
 	var concernes := _accorder(cle, _places().get(cle, {}), quoi, detail)
-	if concernes.is_empty():
+	if concernes.is_empty() and quoi == "perdu":
 		_annonces[cle] = [quoi, detail]
 	return concernes
 
