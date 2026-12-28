@@ -35,6 +35,7 @@ const VERSION := 1
 const PORTE := "porté/"            ## suivi de l'emplacement : "porté/anneau_1"
 const ETAPES_MAX := 40
 const PREMIERES := 5               # toujours gardées ; ensuite, les dernières
+const FINIES_MAX := 1000           # en mémoire, si la partie ne s'enregistre pas
 const FINIS_MAX_OCTETS := 4 << 20  # au-delà, l'archive repart à zéro, l'ancienne à côté
 ## Une sauvegarde abîmée peut annoncer un milliard d'épées.
 const PAREILS_MAX := 200
@@ -55,8 +56,7 @@ var _sur_disque := false     # faux : la partie ne s'enregistre pas, le registre
 
 func _ready() -> void:
 	_sauvegarde.partie_ecrite.connect(_sur_partie_ecrite)
-	# Différé : le Joueur est alors redevenu neuf, et la carte pas encore rechargée.
-	_sauvegarde.manche_commencee.connect(_sur_partie_perdue, CONNECT_DEFERRED)
+	_sauvegarde.partie_perdue.connect(_sur_partie_perdue)
 
 
 # --- Pour le reste du jeu ----------------------------------------------------------
@@ -117,7 +117,7 @@ func ouvrir(carte: String) -> void:
 	if not _actif:
 		return
 	if _sur_disque:
-		_lire()
+		_lire(_fichier())
 	_tout_accorder("à l'ouverture de la carte")
 
 
@@ -135,19 +135,19 @@ func _sur_partie_ecrite() -> void:
 		_ecrire()
 
 
-# Tout est perdu, sauf ce qui est au coffre ou à racheter. L'épée du départ de la
-# partie suivante est une autre épée.
-func _sur_partie_perdue(_manche: int) -> void:
+# Tout est perdu, sauf ce qui est au coffre. Le Joueur a encore ses objets jusqu'à la
+# carte suivante : d'ici là, plus rien ne se suit. L'épée du départ sera une autre épée.
+func _sur_partie_perdue() -> void:
 	if not _actif:
 		return
 	for fiches: Array in _fiches.values():
 		for une: Dictionary in fiches.duplicate():
-			if une["lieu"] not in ["coffre", "marchand"]:
+			if une["lieu"] != "coffre":
 				_terminer(une, "perdu", "partie perdue")
 	_annonces.clear()
-	_tout_accorder("au départ")
 	if _sur_disque:
 		_ecrire()
+	_actif = false
 
 
 func _vider() -> void:
@@ -239,6 +239,8 @@ func _terminer(une: Dictionary, quoi: String, detail: String) -> void:
 	if _fiches[une["cle"]].is_empty():
 		_fiches.erase(une["cle"])
 	_finies.append(une)
+	if _finies.size() > FINIES_MAX:
+		_finies.pop_front()
 	_a_ecrire = true
 
 
@@ -259,44 +261,21 @@ func _ajouter_etape(une: Dictionary, quoi: String, lieu: String, detail: String)
 
 # --- Les fichiers --------------------------------------------------------------------
 
-# Pendant l'essai « tout perdre » (sauvegarde.gd), la vraie partie est à l'abri :
-# son registre aussi, l'essai a le sien.
-func _base(essai: bool) -> String:
-	return _sauvegarde.chemin.get_basename() + ("_objets_essai" if essai else "_objets")
+func _fichier() -> String:
+	return _sauvegarde.chemin.get_basename() + "_objets.json"
 
 
-func _a_l_essai() -> bool:
-	return FileAccess.file_exists(_sauvegarde.chemin + _sauvegarde.SUFFIXE_ABRI)
+func _archive() -> String:
+	return _sauvegarde.chemin.get_basename() + "_objets_finis.jsonl"
 
 
-func _archive(essai: bool) -> String:
-	return _base(essai) + "_finis.jsonl"
-
-
-# Celles de la vraie partie qui existent, la plus récente d'abord.
+# Celles qui existent, la plus récente d'abord.
 func _archives() -> Array:
-	return [_archive(false), _archive(false) + ".ancien"].filter(FileAccess.file_exists)
-
-
-func _lire() -> void:
-	var essai := _a_l_essai()
-	if essai and FileAccess.file_exists(_base(true) + ".json"):
-		_lire_fichier(_base(true) + ".json")
-		return
-	_lire_fichier(_base(false) + ".json")
-	if essai:
-		return
-	# L'essai est fini : ses objets n'ont jamais existé, ses numéros ont servi.
-	if FileAccess.file_exists(_base(true) + ".json"):
-		_dernier = maxi(_dernier, _dernier_de(_base(true) + ".json"))
-		_a_ecrire = true
-		DirAccess.remove_absolute(_base(true) + ".json")
-	if FileAccess.file_exists(_archive(true)):
-		DirAccess.remove_absolute(_archive(true))
+	return [_archive(), _archive() + ".ancien"].filter(FileAccess.file_exists)
 
 
 # Une fiche abîmée est ignorée : son objet recevra un nouveau numéro.
-func _lire_fichier(fichier: String) -> void:
+func _lire(fichier: String) -> void:
 	var lu = _json(fichier)
 	if lu == null or not lu.get("objets") is Array:
 		if FileAccess.file_exists(fichier):
@@ -332,9 +311,8 @@ func _lire_fichier(fichier: String) -> void:
 func _ecrire() -> void:
 	if _sauvegarde._partie_reelle_interdite():
 		return
-	var essai := _a_l_essai()
 	if not _finies.is_empty():
-		var archive := _archive(essai)
+		var archive := _archive()
 		var suite := FileAccess.open(archive, FileAccess.READ_WRITE if FileAccess.file_exists(archive) else FileAccess.WRITE)
 		if suite == null:
 			push_warning("exemplaires.gd : %s non écrit" % archive)
@@ -351,7 +329,7 @@ func _ecrire() -> void:
 	for fiches: Array in _fiches.values():
 		objets.append_array(fiches)
 	# D'abord à côté : un arrêt en pleine écriture laisse l'ancien entier.
-	var fichier := _base(essai) + ".json"
+	var fichier := _fichier()
 	var sortie := FileAccess.open(fichier + ".tmp", FileAccess.WRITE)
 	if sortie != null:
 		sortie.store_string(JSON.stringify({"version": VERSION, "dernier": _dernier, "objets": objets}, "", false))
@@ -366,18 +344,13 @@ func _ecrire() -> void:
 func _chercher_dans_l_archive(numero: int) -> Dictionary:
 	if not _sur_disque:
 		return {}
-	for fichier: String in [_archive(true)].filter(FileAccess.file_exists) + _archives():
+	for fichier: String in _archives():
 		for ligne in FileAccess.get_file_as_string(fichier).split("\n", false):
 			var une = JSON.parse_string(ligne) if ligne.contains("\"numero\":%d," % numero) else null
 			if une is Dictionary and _entier(une.get("numero")) == numero:
 				une["numero"] = numero
 				return une
 	return {}
-
-
-func _dernier_de(fichier: String) -> int:
-	var lu = _json(fichier)
-	return 0 if lu == null else _entier(lu.get("dernier"))
 
 
 func _dernier_de_l_archive() -> int:

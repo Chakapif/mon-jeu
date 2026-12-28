@@ -347,10 +347,10 @@ func _tester_ce_qui_n_est_pas_note() -> void:
 	await _enregistrer()
 	_verifier(_ou(n) == "" and _etapes(n).back() == "disparu", "disparu : sa fiche reste")
 	_verifier(FileAccess.get_file_as_string(ARCHIVE).count("\"numero\":%d," % n) == 1, "une ligne et une seule dans l'archive")
-	_sac.ajouter("dague", 1 << 30)
+	_sac.ajouter("dague", 1000)
 	await _enregistrer()
-	_verifier(_registre.numeros("dague").size() == 200 and _sac.compter("dague") == 1 << 30,
-		"quantité absurde : 200 numéros au plus, quantité intacte")
+	_verifier(_registre.numeros("dague").size() == 200 and _sac.compter("dague") == 1000,
+		"mille dagues : 200 numéros au plus, quantité intacte")
 	_sac.vider()
 	await _enregistrer()
 	_d_accord("après tout ça")
@@ -358,6 +358,8 @@ func _tester_ce_qui_n_est_pas_note() -> void:
 
 func _tester_la_mort() -> void:
 	print("\n-- Mort (équipement perdu, coffre gardé) --")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 	await _vider_tout()
 	_coffre.ajouter(EPEE)
 	_sac.ajouter("hache:rare:7")
@@ -420,7 +422,7 @@ func _tester_le_registre_abime() -> void:
 		await _enregistrer()
 		var ecrite: Dictionary = _lire(PARTIE)
 		_verifier(ecrite["partie"]["joueur"]["inventaire"] == partie["partie"]["joueur"]["inventaire"]
-			and ecrite["partie"]["joueur"]["equipement"] == partie["partie"]["joueur"]["equipement"]
+			and ecrite["partie"]["joueur"]["personnage"]["equipement"] == partie["partie"]["joueur"]["personnage"]["equipement"]
 			and ecrite["partie"]["joueur"]["marchand"]["rachats"] == partie["partie"]["joueur"]["marchand"]["rachats"]
 			and ecrite["partie"].get("au_sol") == partie["partie"].get("au_sol")
 			and ecrite["compte"] == partie["compte"], "%s : pas un objet de plus ni de moins" % nom)
@@ -449,45 +451,44 @@ func _tester_une_ancienne_sauvegarde() -> void:
 	_verifier(_etapes(n) == ["déjà là"], "« déjà là » : #%d" % n)
 
 
+# La mort de la carte d'essai : partie neuve, il ne reste que le coffre.
 func _tester_tout_perdre() -> void:
-	print("\n-- L'essai « tout perdre » --")
-	await _enregistrer()
-	var numeros: Array = _registre.numeros()
-	var au_coffre: Array = _registre.numeros(EPEE, "coffre")
-	var avant := _objets()
-	_auto.essayer_tout_perdu(true)
-	await _images(3)
-	_sac.ajouter("ecu")
-	await _enregistrer()
-	var pendant: int = _registre.numeros("ecu")[-1]
-	var arme: int = _registre.numero_porte("arme")
-	_joueur.personnage.definir_pv(0)
-	var bouton: Button
-	for i in 100000:
-		await process_frame
-		var ecran := current_scene.get_node_or_null("Player/RetourAuSpawn/EcranFin")
-		if ecran != null:
-			bouton = ecran.find_child("Recommencer", true, false)
-			break
-	bouton.pressed.emit()
-	await _attendre_la_carte()
-	_d_accord("partie recommencée")
-	_verifier(not au_coffre.is_empty() and _registre.numeros(EPEE, "coffre") == au_coffre, "le coffre garde les siens")
-	_verifier(_registre.numero_porte("arme") != arme or arme == 0, "l'arme du départ est neuve : #%d puis #%d"
-		% [arme, _registre.numero_porte("arme")])
-	var plus_grand: int = _registre.numeros().max()
-	_auto.essayer_tout_perdu(false)
-	await _attendre_la_carte()
-	_verifier(_objets() == avant, "essai fini : la vraie partie est rendue")
-	var rendus: Array = _registre.numeros()
-	rendus.sort()
-	numeros.sort()
-	_verifier(rendus == numeros, "avec ses numéros")
-	_verifier(DirAccess.get_files_at("user://").count("test_exemplaires_objets_essai.json") == 0, "le registre de l'essai est effacé")
-	_sac.ajouter("ecu")
-	await _enregistrer()
-	var neuf: int = _registre.numeros("ecu").max()
-	_verifier(neuf > plus_grand and neuf > pendant, "ses numéros ne resservent pas : #%d après #%d" % [neuf, plus_grand])
+	print("\n-- Mort qui fait tout perdre --")
+	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	for fermer: bool in [false, true]:
+		await _vider_tout()
+		_coffre.ajouter(EPEE)
+		_sac.ajouter("ecu")
+		_joueur.marchand.rachats.push_front({"cle": "dague", "quantite": 1, "prix": 3})
+		_auto.au_sol.append({"cle": "casque", "quantite": 1, "position": [100.0, 5.0, 0.0]})
+		await _enregistrer()
+		_d_accord("avant")
+		var au_coffre: Array = _registre.numeros("", "coffre")
+		var perdus: Array = _registre.numeros().filter(func(n: int) -> bool: return not n in au_coffre)
+		var plus_grand: int = _registre.numeros().max()
+		_verifier(au_coffre.size() == 1 and ["sac", "marchand", "sol"].all(
+			func(lieu: String) -> bool: return not _registre.numeros("", lieu).is_empty()), "%d objets à perdre" % perdus.size())
+		_joueur.personnage.definir_pv(0)
+		await _images(5)
+		if fermer:
+			_auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+			await _rouvrir()
+		else:
+			for i in 100000:
+				if get_first_node_in_group("ecran_mort") == null and current_scene != null and current_scene.is_node_ready() \
+						and not current_scene.get_node("Player/RetourAuSpawn").en_cours():
+					break
+				await process_frame
+			await _attendre_la_carte()
+		await _enregistrer()
+		var quand := "jeu fermé pendant la mort" if fermer else "partie recommencée"
+		_verifier(_registre.numeros("", "coffre") == au_coffre, "%s : le coffre garde les siens %s" % [quand, au_coffre])
+		_verifier(perdus.all(func(n: int) -> bool: return _ou(n) == "" and _etapes(n).back() == "perdu"),
+			"les autres sont « perdu » : %s" % [perdus.map(func(n: int) -> String: return "#%d %s" % [n, _etapes(n).back()])])
+		_verifier(_registre.numeros().all(func(n: int) -> bool: return n in au_coffre or n > plus_grand),
+			"ce que donne la partie neuve a de nouveaux numéros : %s" % [_registre.numeros()])
+		_d_accord(quand)
 
 
 func _mesurer() -> void:

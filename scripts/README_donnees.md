@@ -502,8 +502,8 @@ changer ceux qui les appellent.
 Deux objets de même clé sont pareils pour le jeu : si l'un part, c'est le plus
 ancien. À côté de la partie, et écrits avec elle : `sauvegarde_objets.json` (ceux
 du joueur) et `sauvegarde_objets_finis.jsonl` (les autres). Les effacer ne coûte
-aucun objet : ils reçoivent de nouveaux numéros, à partir du millier suivant.
-Pendant l'essai « tout perdre », l'essai a son propre registre, effacé avec lui.
+aucun objet : ils reçoivent de nouveaux numéros, à partir du millier suivant. Une mort
+qui fait tout perdre clôt les fiches (« perdu »), sauf celles du coffre.
 
 ```
 python3 outils/lire_partie.py objet 104 <sauvegarde_objets.json ou dossier>

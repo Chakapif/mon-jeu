@@ -99,8 +99,12 @@ const SAUVEGARDE_MAX_MS := 100
 ## Vrai si la partie se lit et s'écrit toute seule.
 var actif := false
 
-## Émis quand la partie vient d'être écrite (exemplaires.gd s'écrit avec elle).
+## Émis quand la partie en cours vient d'être écrite (exemplaires.gd s'écrit avec elle).
 signal partie_ecrite
+
+## Émis à la mort qui fait tout perdre, la partie neuve déjà écrite. Le Joueur garde
+## encore ses valeurs.
+signal partie_perdue
 
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
@@ -209,6 +213,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 			DirAccess.remove_absolute(chemin + SUFFIXE_SECOURS)
 		actif = false
 		_minuterie.stop()
+	partie_perdue.emit()
 	return true
 
 
@@ -374,7 +379,9 @@ func _sauvegarder_partie() -> bool:
 			var vol := _corps.get_node_or_null(nom)
 			if vol != null and vol.actif():
 				position = vol.point_de_depart
-		return sauvegarder(position, get_node("/root/Joueur"))
+		if sauvegarder(position, get_node("/root/Joueur")):
+			partie_ecrite.emit()
+			return true
 	return false
 
 
@@ -430,10 +437,7 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
 		partie["au_sol"] = au_sol
-	if not _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire(), "partie": partie}):
-		return false
-	partie_ecrite.emit()
-	return true
+	return _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire(), "partie": partie})
 
 
 func _compte_a_ecrire() -> Dictionary:
