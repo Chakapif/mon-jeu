@@ -57,6 +57,7 @@ func _lancer() -> void:
 	await _tester_le_sceau()
 	await _tester_le_regard()
 	await _tester_la_coupure()
+	await _tester_la_vue()
 	await _tester_le_rythme()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -396,6 +397,21 @@ func _tester_la_coupure() -> void:
 	_sorcier.cesser()
 	await _images(2)
 	_verifier(not _sorcier.terrain.en_retournement and _sorcier.terrain.bas.global_basis.y.y > 0.999, "une bascule en cours se finit d'un coup, d'aplomb")
+
+
+func _tester_la_vue() -> void:
+	print("\n-- La vue recule quand il grandit --")
+	await _dresser(4)
+	var vue: Node3D = _joueur.camera_rig
+	var avant: float = vue.spring_arm.spring_length
+	_sorcier.grandir(15.0)
+	await _secondes(3.0)
+	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant + 10.0), "à 15 m de haut, la vue est 10 m plus loin")
+	vue._zoomer(-vue.zoom_pas)
+	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant + 10.0 - vue.zoom_pas), "la molette marche toujours")
+	_neant.free()
+	_neant = null
+	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant - vue.zoom_pas) and is_zero_approx(vue.recul_ajoute), "combat fini : la vue du joueur est rendue")
 
 
 ## Il joue seul une minute à chaque phase. On note chaque attaque et chaque bascule.

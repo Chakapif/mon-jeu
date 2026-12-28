@@ -61,6 +61,7 @@ var _conseils := {}          # erreur sans prix -> combien de fois
 var _sol_parti := ""
 var _depuis_sol_parti := JAMAIS
 var _pose: Tween
+var _reculs := {}            # joueur -> mètres ajoutés à sa caméra
 
 
 func _ready() -> void:
@@ -215,7 +216,32 @@ func tenir_le_geste() -> void:
 func _physics_process(delta: float) -> void:
 	if terrain != null:
 		terrain.elements = elements  # aussi pendant un passage, quand un élément se pose
+		_reculer_les_vues(delta)
 	super(delta)
+
+
+func _exit_tree() -> void:
+	for joueur: Node3D in _reculs.keys():
+		if is_instance_valid(joueur):
+			_poser_le_recul(joueur, 0.0)
+
+
+# Seulement pour qui est ici : sur une plateforme, la vue reprend sa place.
+func _reculer_les_vues(delta: float) -> void:
+	var fiche: Dictionary = reglages["camera"]
+	for joueur: Node3D in joueurs:
+		var ici := joueur.global_position.distance_to(terrain.global_position) < Terrain.LOIN_M
+		var voulu := maxf(0.0, taille - float(fiche["des_m"])) * float(fiche["recul_par_metre"]) if ici else 0.0
+		var avant: float = _reculs.get(joueur, 0.0)
+		if avant != voulu:
+			_poser_le_recul(joueur, move_toward(avant, voulu, float(fiche["vitesse"]) * delta))
+
+
+func _poser_le_recul(joueur: Node3D, recul: float) -> void:
+	var de_plus: float = recul - _reculs.get(joueur, 0.0)
+	joueur.camera_rig.spring_arm.spring_length += de_plus
+	joueur.camera_rig.recul_ajoute += de_plus
+	_reculs[joueur] = recul
 
 
 func _attaquer(delta: float) -> void:
