@@ -244,7 +244,7 @@ func _tester_ancien_stock() -> void:
 	joueur.personnage.definir_niveau(NIVEAU)
 	var nouveau: Dictionary = _visiter(joueur).duplicate()
 	_verifier(_pieces(nouveau).size() == _lignes_voulues() and _en_une_qualite(_pieces(nouveau)).all(func(cle: String) -> bool:
-		return cle.ends_with(":legendaire:%d" % NIVEAU)), "réputation 10 / 10, niveau 60 : tout est refait, légendaire et au niveau 60")
+		return cle.contains(":legendaire:%d:" % NIVEAU)), "réputation 10 / 10, niveau 60 : tout est refait, légendaire et au niveau 60")
 	joueur.marchand.stock[_pieces(nouveau)[0]] = 0  # acheté
 	nouveau = joueur.marchand.stock.duplicate()
 	_verifier(_visiter(joueur) == nouveau, "une seule fois : la visite d'après garde le stock, ce qui est acheté reste épuisé")
@@ -269,7 +269,7 @@ func _tester_niveau() -> void:
 	joueur.personnage.definir_niveau(20)
 	var apres: Array = _pieces(_visiter(joueur))
 	_verifier(avant.all(func(cle: String) -> bool: return Catalogue.obtenir_objet(cle)["niveau"] == 12)
-		and apres == avant.map(func(cle: String) -> String: return cle.trim_suffix(":12") + ":20"),
+		and apres == avant.map(func(cle: String) -> String: return cle.replace(":12", ":20")),
 		"niveau 12 puis 20 sans rendre de quête : les mêmes pièces, à son niveau")
 	joueur.free()
 
@@ -347,7 +347,7 @@ func _tester_en_jeu() -> void:
 			"%s : la fenêtre tient dans l'écran" % id_pnj)
 		for ligne: Button in lignes:
 			textes[ligne.get_meta("cle")] = ligne.text
-	_verifier(textes.keys().filter(func(cle: String) -> bool: return cle.ends_with(":legendaire:60")).size() == _equipements().size()
+	_verifier(textes.keys().filter(func(cle: String) -> bool: return cle.contains(":legendaire:60:")).size() == _equipements().size()
 		and "potion_vie" in textes, "à eux trois : %d pièces légendaires, et les potions" % _equipements().size())
 
 	var fautes := []

@@ -116,9 +116,9 @@ si une attaque s'en écarte de plus de 5 %.
 
 ### Les six caractéristiques (système `caracteristiques`)
 
-**Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :
-une carte qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande
-aussi `regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
+**Allumé sur la carte d'essai**, et réservé à elle (`systemes_reserves.json`) : une carte
+qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande aussi
+`regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
 `caracteristiques.gd`. Il dit ce que valent le héros et ses objets ; la force des ennemis
 reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
 
@@ -825,9 +825,11 @@ s'il peut être meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour 
 retard : un emplacement vide, puis celui où ce qu'il a de mieux est le plus loin du
 légendaire de son niveau. À moins de 3 % d'écart, c'est le hasard. Un légendaire n'est
 visé que si plus rien d'autre n'améliore. Une arme donnée ainsi est du style de l'arme en
-main : arc ou arbalète, sinon épée, hache, dague ou bâton. Quand plus rien
-ne peut être amélioré, le joueur reçoit à la place une ligne de `tout_au_maximum`
-(`butin.json`, même format que `pieces`) : de l'or ou une potion sur la carte d'essai.
+main : arc ou arbalète, sinon épée, hache, dague ou bâton. Un équipement qui ne servirait
+à rien n'est pas donné : à la place, une ligne de `tout_au_maximum` (`butin.json`, même
+format que `pieces`), de l'argent ou une potion sur la carte d'essai. C'est le cas quand
+tout est au maximum, et neuf fois sur dix quand seul un légendaire serait meilleur
+(`chance_de_monter_en_legendaire`). Un progrès, même petit, reste un objet.
 Liste vide : l'objet tiré, sans changer. Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
 Dans `categories` (`butin.json`) et `contenu` (`coffres.json`), une sorte peut avoir aussi un

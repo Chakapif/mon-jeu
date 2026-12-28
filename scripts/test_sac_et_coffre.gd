@@ -449,7 +449,7 @@ func _tester_quantites_absurdes() -> void:
 	var borne := Inventaire.QUANTITE_MAX
 	_auto.chemin = CHEMIN
 	_joueur.reinitialiser()
-	_joueur.inventaire.ajouter("epee:rare")
+	_joueur.inventaire.ajouter("epee:rare:1:force")
 	_auto.coffre.vider()
 	_auto.sauvegarder(Vector3.ZERO, _joueur)
 	var saine := _lire()
@@ -468,7 +468,7 @@ func _tester_quantites_absurdes() -> void:
 		var titre := "%s ×%s" % [cas[0], String.num_scientific(cas[1])]
 		_verifier(_auto.charger(_joueur)["reussite"] and _joueur.inventaire.compter(cas[0]) == borne
 			and _auto.coffre.compter(cas[0]) == borne and _auto.au_sol[0]["quantite"] == borne
-			and _joueur.inventaire.compter("epee:rare") == 1 and _auto.coffre.compter("casque") == 1,
+			and _joueur.inventaire.compter("epee:rare:1:force") == 1 and _auto.coffre.compter("casque") == 1,
 			"%s : ramené à %d dans le sac, au coffre et au sol, le reste intact" % [titre, borne])
 		_verifier(lignes.filter(func(l: String) -> bool: return l.begins_with("[sauvegarde] quantité absurde : %s" % cas[0])).size() == 3,
 			"une ligne chacun : %s" % [lignes.map(func(l: String) -> String: return l.left(90))])
@@ -730,11 +730,11 @@ func _tester_mort_en_jeu() -> void:
 	_auto._automatique = true  # la carte relit et écrit sa partie seule, comme en jeu
 	_auto._autre_chemin = CHEMIN
 	_auto.coffre.vider()
-	_auto.coffre.ajouter("epee:rare")
+	_auto.coffre.ajouter("epee:rare:1:force")
 	_auto.coffre.ajouter(POTION, 7)
 	_auto.coffre.deplacer(0, _auto.coffre, 64)
 	var attendu := _voir(_auto.coffre)
-	_joueur.inventaire.ajouter("casque:rare")
+	_joueur.inventaire.ajouter("casque:rare:1:force")
 	await _aller(_coffre.global_transform * Vector3(0, 0.2, 3.0))
 	await _touche(KEY_F)
 	_verifier(_fenetre.est_ouverte(), "le coffre est ouvert")
@@ -743,14 +743,14 @@ func _tester_mort_en_jeu() -> void:
 	await _images()
 	_verifier(not _fenetre.est_ouverte(), "mort : il se ferme")
 	await _revenir_de_la_mort()
-	_verifier(not _joueur.inventaire.possede("casque:rare") and _voir(_auto.coffre) == attendu,
+	_verifier(not _joueur.inventaire.possede("casque:rare:1:force") and _voir(_auto.coffre) == attendu,
 		"carte rechargée : le sac est reparti de zéro, le coffre est intact")
 	_verifier(_rien_au_sol(), "l'objet jeté a disparu avec la partie")
 
 	for moment in ["la chute", "le noir", "le noir, carte rechargée"]:
-		_joueur.inventaire.ajouter("casque:rare")
+		_joueur.inventaire.ajouter("casque:rare:1:force")
 		await _jeter_une_dague()
-		_verifier(_lire()["partie"]["joueur"]["inventaire"].has("casque:rare"), "la partie en cours est écrite")
+		_verifier(_lire()["partie"]["joueur"]["inventaire"].has("casque:rare:1:force"), "la partie en cours est écrite")
 		_joueur.personnage.definir_pv(0)
 		await _images()
 		var retour: Node = _scene.get_node("Player/RetourAuSpawn")
@@ -762,7 +762,7 @@ func _tester_mort_en_jeu() -> void:
 			await process_frame
 		_auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 		var lu := _lire()
-		_verifier(not lu["partie"]["joueur"]["inventaire"].has("casque:rare") and lu["compte"]["coffre"].size() == 65
+		_verifier(not lu["partie"]["joueur"]["inventaire"].has("casque:rare:1:force") and lu["compte"]["coffre"].size() == 65
 			and not lu["partie"].has("au_sol"), "jeu fermé pendant %s : le coffre est dans le fichier, pas l'objet jeté" % moment)
 		await _images()
 		change_scene_to_file(Cartes.ACCUEIL)
@@ -771,7 +771,7 @@ func _tester_mort_en_jeu() -> void:
 		_verifier(_auto.coffre.cases().is_empty(), "sur l'accueil, le coffre n'est plus en mémoire")
 		change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 		await _attendre_la_carte(false)
-		_verifier(not _joueur.inventaire.possede("casque:rare") and _voir(_auto.coffre) == attendu,
+		_verifier(not _joueur.inventaire.possede("casque:rare:1:force") and _voir(_auto.coffre) == attendu,
 			"rouvert : sac neuf, coffre intact")
 		_verifier(_rien_au_sol(), "rouvert : rien au sol")
 	_auto._automatique = false
