@@ -12,7 +12,6 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const DALLE := Vector3(0.0, 100.0, 0.0)
-const CHATEAU := Rect2(45.0, -45.0, 90.0, 90.0)
 
 
 ## Le journal de partie, gardé en mémoire.
@@ -291,19 +290,26 @@ func _pentes() -> void:
 	var pentes: Array = []
 	for x in range(-220, 220, 8):
 		for z in range(-220, 220, 8):
-			var y: Variant = PlaceDeCombat.terrain(_scene, Vector3(x, 60.0, z))
+			var y: Variant = _terrain_nu(Vector3(x, 60.0, z))
 			for sens: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
 				var bas := Vector3(x, 0.0, z) + sens * 12.0
-				var y2: Variant = PlaceDeCombat.terrain(_scene, bas + Vector3.UP * 60.0)
-				# Pas le château : du haut d'un toit, c'est une vraie chute.
-				if y != null and y2 != null and y2 > 0.0 and not CHATEAU.has_point(Vector2(x, z)):
+				var y2: Variant = _terrain_nu(bas + Vector3.UP * 60.0)
+				if y != null and y2 != null and y2 > 0.0:
 					pentes.append([y - y2, Vector3(x, y, z), Vector3(bas.x, y2, bas.z)])
+	_verifier(pentes.size() > 1000, "%d pentes de terrain nu mesurées" % pentes.size())
 	pentes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for pente: Array in pentes.slice(0, 6):
 		_poser(pente[1] + Vector3.UP * 0.2)
 		await _images(10)
 		perdu = await _perte(func() -> void: await _courir_vers(pente[2], 120))
 		_verifier(perdu == 0, "pente de %.1f m sur 12, descendue en courant depuis %s : %d" % [pente[0], pente[1].snappedf(0.1), perdu])
+
+
+# La hauteur du terrain, ou null sous un bâtiment : du haut d'un toit ou d'une
+# tour du dôme, c'est une vraie chute.
+func _terrain_nu(point: Vector3) -> Variant:
+	var touche := PlaceDeCombat._rayon(_scene, point, point + Vector3.DOWN * 80.0)
+	return touche["position"].y if touche.get("collider") == _scene.get_node("Terrain/Sol") else null
 
 
 func _courir_vers(but: Vector3, images: int) -> void:
