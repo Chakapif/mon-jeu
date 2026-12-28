@@ -598,6 +598,38 @@ n'est écrite dans le code : pour un autre château, seules les données changen
 Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
 `Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
 
+## Viser autre chose que le héros (`mission.gd`)
+
+`Mission.donner(ennemi, cible)` envoie un ennemi frapper une cible : un coffre, un allié,
+une porte. La cible est n'importe quel objet qui porte une vie, posée par
+`CibleDeMission.poser(objet, nom, vie, rayon)` ; elle émet `touchee` et `detruite`.
+
+- Il y va par la carte des chemins et enfonce la porte fermée qui l'arrête.
+- Le héros à moins de `repere_m`, ou un coup reçu pendant `rancune_s`, le détourne ; au-delà
+  de `lache_m`, il retourne à sa cible (`missions.json`, ou le troisième argument pour un
+  seul ennemi).
+- Cible détruite : `suivante` donne la prochaine ; sans elle, il s'en prend au héros.
+
+## Le siège du château (`siege.gd`)
+
+Système `siege`, réservé à la carte d'essai ; il a besoin de `chateau_cassable`. Réglé dans
+`siege.json`.
+
+- **`vagues`** : une ligne par vague. `debout_max` : ennemis debout à la fois. `groupes` :
+  par quelle entrée (`par`), qui et combien (`ennemis`) ; `avec` : en même temps que le
+  groupe d'avant ; `tombe` : arrive du ciel.
+- **`entrees`** : d'où ils partent, et la porte de `chateau_cassable.json` où ils vont.
+- **`roles`** : `vise` le coffre ou le héros ; `porte_x` : il enfonce les portes tant de fois
+  plus vite. Le reste passe à sa mission.
+- **`brute`, `chef`** : un ennemi de `pnjs.json` (`base` ou `pnj`), plus gros et plus fort.
+  `sinon` : qui le remplace s'il n'existe pas.
+- **`defaite`** : dans quels cas une défaite vide le coffre personnel.
+- **Récompense** : aucune (`recompense` de `chateau_cassable.json` est vide), le game
+  designer décide.
+- **Sauvegarde** : `Sauvegarde.chateau["siege"]`, tant qu'il n'est pas fini. Relu ainsi, il
+  est perdu : le jeu a été quitté.
+- **Pour un autre système** : signaux `commence`, `vague_commencee(numero)`, `fini(gagne)`.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le

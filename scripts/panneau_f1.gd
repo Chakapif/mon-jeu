@@ -25,6 +25,7 @@ const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"murs_cassables": "Murs qui se cassent", "chateau_cassable": "Château qui se casse et se répare",
+	"siege": "Siège du château (avec le château qui se casse)",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
