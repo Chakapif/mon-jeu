@@ -316,7 +316,8 @@ la même. On y trouve :
 - `id`, `sorte`, `partie`, `carte`, `origine` (« vague 3 », « poste Poste012 »),
   `apparu` (heure, position), `vie`, `arme` ;
 - `histoire` : repère le joueur, le perd, rentré, attaque (`manqué`, `touché` ou
-  `paré`), touché (par quoi, dégâts, vie restante, étourdi), soigné, coincé,
+  `paré` ; `coups` : combien de fois de suite, dans les flammes), touché (par quoi,
+  dégâts, vie restante, étourdi), soigné, coincé,
   dégagé, fouillé ; un boss et le dragon y ajoutent leurs attaques. Chaque étape
   a son heure et sa position. 200 au plus : les 20 premières et les dernières
   (`etapes_coupees` dit combien manquent) ;
