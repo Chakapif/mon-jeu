@@ -95,6 +95,8 @@ Lumière et ciel, `SpawnPoint` (0, 1, 0), `Player`, le terrain, le château, les
 
 `main.gd` relie l'interface au joueur et lance l'écran « Chargement… » (`prechauffage.gd`), qui fait un tour de caméra pour éviter un gel en jeu.
 
+Sorti de la carte (`hors_carte.gd`, système `hors_carte`, allumé sur toutes les cartes) : sous -30 m, le héros revient au départ sans rien perdre, un ennemi à son poste. Seule la hauteur compte : tout nouveau lieu sous le terrain doit rester au-dessus de `hors_carte_y`. Une carte qui préfère le dernier sol touché met `hors_carte_dernier_sol` à 1 dans ses réglages.
+
 ### Joueur
 
 `player.gd` (saut 7,5, gravité 18 ; vitesses par carte : joueur 5 m/s et squelettes 3,5 m/s sur la carte de jeu, 10 et 7 sur la carte d'essai ; 2,5 m/s avec Maj, recul à 65 %). Le héros a un **cap** (`cap`, `devant()`, `tourner()`), indépendant de la caméra. Seul le nœud `Knight` tourne : il suit le cap, sauf pendant une attaque, où il regarde l'ennemi. `camera_rig.gd` : caméra et souris comme dans WoW, zoom de 2 à 8 m, retour derrière le héros quand il se déplace. L'appui est lu dans `_unhandled_input` (un clic sur l'interface ne tourne pas la caméra), le mouvement et le relâchement dans `_input`, pour que la souris ne reste jamais capturée. Sous `souris_seuil_rotation_px` pixels (`reglages.json`), c'est un clic : le curseur ne bouge pas. Au-delà, la vue tourne et le curseur revient à l'endroit de l'appui. L'interpolation physique est activée : un nœud déplacé hors de la physique doit la couper, et toute téléportation appelle `reset_physics_interpolation()`.

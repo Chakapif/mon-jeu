@@ -37,6 +37,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Gardiens des îles | jouable |
+| Sorti de la carte : on revient | pris dans le jeu |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Longue-vue : voler et viser | jouable |
@@ -560,6 +561,21 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
 
+## Sorti de la carte : on revient
+
+**État** : pris dans le jeu (suivi : [#339](https://github.com/Chakapif/mon-jeu/issues/339))
+
+Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est ramené au point de départ, sans rien perdre. Une carte peut choisir le dernier sol touché ; s'il retombe aussitôt au même endroit, c'est quand même le départ. Un ennemi revient à son poste ; à la troisième chute il meurt, pour qu'une vague puisse finir. Chaque chute laisse une ligne dans le journal de partie, avec le dernier sol touché.
+
+- **Où** : Partout, sur toutes les cartes.
+- **Comment l'essayer** : Rien à faire exprès : si on tombe à travers le sol ou par-dessus un bord, on revient en 2 s environ. Dans le journal de partie, chercher « hors de la carte ».
+- **Pour le mettre dans le jeu** : C'est fait : accord du game designer (issue 339). Pour l'éteindre partout : "hors_carte": false dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Hauteur sous laquelle on est hors de la carte (m) | -30 | -30 | `scripts/bdd/data/reglages.json` |
+| Retour du héros : départ (0) ou dernier sol touché (1) | 0 | 0 | `scripts/bdd/data/reglages.json` |
+
 ## Îles volantes
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -961,7 +977,6 @@ Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : comm
 |---|---|---|---|
 | Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
 | /immortel permis (1) ou éteint (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
-| Hauteur sous laquelle /immortel ramène au départ (m) | -30 | -30 | `scripts/bdd/data/reglages.json` |
 
 ## Les textes parlent du clic droit, plus de F
 

@@ -214,6 +214,9 @@ get_node("/root/Debug").noter("vagues", "vague 3 finie")   # sans objet
 La première donne `[INFO] [butin] jeté : epee:rare (Épée) ×1`. Sans `--debug`,
 ces appels ne font rien.
 
+Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque image :
+`if get_node("/root/Debug").une_par_seconde("flammes du piqué"):` avant la ligne.
+
 | Catégorie | Lignes |
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
@@ -230,6 +233,7 @@ ces appels ne font rien.
 | `[porte]` | ouverte, refermée |
 | `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |
+| `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient |
 
 ### Un seul identifiant pour suivre un ennemi
 
@@ -394,11 +398,12 @@ scène du sorcier ni en se relevant.
 `/immortel` sert à essayer un boss sans mourir ; la même commande l'éteint. Les
 coups comptent (vie, bruit, geste, étourdissement) mais la vie s'arrête à 1 : rien
 n'est perdu. « Immortel » s'affiche à droite de la barre de vie, et « coup mortel
-évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ.
+évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ,
+même si le système `hors_carte` est éteint.
 Éteint au lancement, quand la carte se recharge et quand le personnage est
 remplacé ; jamais enregistré. La protection est dans `Personnage.modifier_pv()`, par
-où passe toute perte de vie ; le reste dans `immortel.gd`. Réglages :
-`immortel_permis` (0 sur la carte de jeu) et `immortel_chute_y`. La case
+où passe toute perte de vie ; le reste dans `immortel.gd`. Réglage :
+`immortel_permis` (0 sur la carte de jeu). La case
 « Invincible » de `F1` est autre chose : les coups n'y font rien du tout.
 
 ### Les onglets
