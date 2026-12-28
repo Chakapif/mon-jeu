@@ -263,8 +263,7 @@ func _tester_une_trouvaille() -> void:
 		reglages["chance_sur_un_corps"] = 1.0 if toujours else 0.0
 		reglages["trouvailles"] = {"cuivre": 1}
 		var ennemi: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-			return e.has_method("prendre_butin") and e.has_method("est_vivant") and e.est_vivant() and e.get("butin") is Dictionary
-				and not e.is_in_group("boss"))[0]
+			return "donnees" in e and e.donnees.get("famille", "") == "squelette" and e.est_vivant())[0]
 		ennemi.process_mode = Node.PROCESS_MODE_INHERIT
 		ennemi.global_position = _joueur.global_position + Vector3(1.5, 0.0, 0.0)
 		ennemi.subir_degats(1000000)
