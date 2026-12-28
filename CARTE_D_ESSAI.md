@@ -1379,14 +1379,15 @@ Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; 
 | Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | `scripts/bdd/data/vagues.json` |
 | Ennemis au plus dans une vague | 7 | 7 | `scripts/bdd/data/vagues.json` |
 | Tours d'attaque : un par attaquant, et leur durée (s) | [3.5, 5.0] | [3.5, 5.0] | `scripts/bdd/data/vagues.json` |
-| Au moins ce temps entre deux gros coups annoncés (s) | 5 | 5 | `scripts/bdd/data/vagues.json` |
+| Au moins ce temps entre deux gros coups annoncés (s) | 4 | 4 | `scripts/bdd/data/vagues.json` |
+| Au moins ce temps entre deux gros coups jaunes, à parer (s) | 7 | 7 | `scripts/bdd/data/vagues.json` |
 | Ce qui reste d'un petit coup (1 = comme hors des vagues) | 1.8 | 1.8 | `scripts/bdd/data/vagues.json` |
 | Ce qui reste d'un gros coup annoncé | 0.3 | 0.3 | `scripts/bdd/data/vagues.json` |
 | Chevalier mort : secondes qu'il tient | 5 | 5 | `scripts/bdd/data/essai/pnjs.json` |
 | Chevalier mort : vitesse (m/s) | 6 | 6 | `scripts/bdd/data/essai/pnjs.json` |
 | Chevalier mort : dégâts de son petit coup | 20 | 20 | `scripts/bdd/data/essai/pnjs.json` |
 | Golem d'os : secondes qu'il tient | 8 | 8 | `scripts/bdd/data/essai/pnjs.json` |
-| Golem d'os : vitesse (m/s) | 5 | 5 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : vitesse (m/s) | 6 | 6 | `scripts/bdd/data/essai/pnjs.json` |
 | Golem d'os : dégâts de son petit coup | 24 | 24 | `scripts/bdd/data/essai/pnjs.json` |
 | Chevalier mort : force du gros coup (0.24 = 24 % de la vie) | 0.24 | 0.24 | `scripts/bdd/data/essai/pnjs.json` |
 | Chevalier mort : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
