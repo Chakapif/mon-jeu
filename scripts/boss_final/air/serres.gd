@@ -94,8 +94,10 @@ func _surveiller_la_proie() -> void:
 		retirees.emit(_proie)
 
 
+# Le répit de celui qu'on vient de remonter ne compte pas ici : entre l'attente et
+# l'annonce, le coup tombe 5 s plus tard au plus tôt, bien après la fin du répit.
 func _intouchable(joueur: Node3D) -> bool:
-	return not joueur in arene.disponibles() or arene.epargne(joueur) or arene.en_courant(joueur)
+	return not joueur in arene.disponibles() or arene.en_courant(joueur)
 
 
 func _sur_coup(frappe: Node3D, touches: Array) -> void:

@@ -30,7 +30,7 @@
 		"modele": "",
 		"animations": {},
 		"echelle": 1.0,
-		"vie_s": 94.0,
+		"vie_s": 90.0,
 		"part_mi_vie": 0.5,
 		"rayon_corps_m": 2.2,
 		"altitude_m": 8.0,
