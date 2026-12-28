@@ -1534,7 +1534,7 @@ Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plu
 
 **État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
 
-Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Celui du départ monte trois fois plus haut que celui du sommet des îles. Pas d'attaque ni de sort en vol.
+Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'altitude. Celui du départ monte trois fois plus haut que celui du sommet des îles. Pas d'attaque ni de sort en vol. Après un vol de combat, qui insiste plus de 5 s pour se poser sur une île ou sur l'eau est ramené au sol.
 
 - **Où** : Près du départ : l'anneau bleu.
 - **Comment l'essayer** : Marcher dans l'anneau ; touches de course ou caméra pour tourner ; Espace pour lâcher.
@@ -1546,3 +1546,5 @@ Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'alti
 | Hauteur du saut des autres tremplins (m) | 12 | 12 | `scripts/bdd/data/vol.json` |
 | Vitesse en vol (m/s) | 20 | 20 | `scripts/bdd/data/vol.json` |
 | Descente (m par seconde) | 4 | 4 | `scripts/bdd/data/vol.json` |
+| Après un vol de combat, secondes sans pouvoir se poser avant le retour au sol (0 : jamais) | 5 | 5 | `scripts/bdd/data/vol.json` |
+| Durée du message « Impossible de se poser ici » (s ; 0 : aucun, comme sur la carte d'essai) | 0 | 0 | `scripts/bdd/data/essai/reglages.json` |

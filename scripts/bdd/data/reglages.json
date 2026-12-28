@@ -25,6 +25,7 @@
 	"vie_par_seconde": 5.0,
 	"mana_par_seconde": 5.0,
 	"vent_vol": 0.0,
+	"retenu_message_s": 3.0,
 	"tremplin_donjon_hauteur_m": 12.0,
 	"mana_par_seconde_en_combat": 0.0,
 	"mana_barre_pleine_s": 0.0,

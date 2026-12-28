@@ -14,6 +14,13 @@ extends Node3D
 ## dévié vers la terre la plus proche et ne descend pas sous « garde_aide »
 ## mètres au-dessus de ce qu'il survole.
 ##
+## Dans cette descente, on ne peut donc pas se poser partout. À qui insiste, l'aide et
+## ses touches se contredisent, et il reste en l'air. Après « retenu_max_s » secondes en
+## tout (0 : sans limite), le retour automatique prend la main jusqu'au sol. Un message
+## le dit sur la carte de jeu, pas sur la carte d'essai (« retenu_message_s » de
+## reglages.json). Les attaques restent permises, et le vol de combat n'est jamais
+## raccourci.
+##
 ## Point de chute (definir_point_de_chute, par exemple le boss) : sans touche de
 ## course, le joueur revient en douceur à « distance_chute_boss » mètres de ce
 ## point. Dès qu'il tient une direction, c'est lui qui décide ; le retour ne
@@ -62,6 +69,8 @@ const DUREE_BLOCAGE := 0.6
 const DEPLACEMENT_MINIMAL := 0.5
 ## Descente sans fin (joueur coincé sous quelque chose) : il retombe.
 const DUREE_MAXIMALE_DESCENTE := 90.0
+## Descendre moins vite que cela (m/s), c'est être retenu en l'air.
+const DESCENTE_MINIMALE := 1.0
 ## Du centre du joueur à ce que son corps peut toucher, avec un peu de marge.
 const LARGEUR_CORPS := 0.6
 ## Devant un obstacle pendant l'aide, secondes passées à monter.
@@ -81,6 +90,8 @@ var _retour = null           # Vector3 : point de chute vers lequel il revient
 var _sans_touche := 0.0      # secondes sans touche de course pendant la descente
 var _temps_descente := 0.0
 var _contournement := 0.0
+var _retenu := 0.0           # secondes où cette descente ne descend pas
+var _ramene := false         # trop longtemps : le retour automatique, jusqu'au sol
 var _restant := 0.0       # secondes de vol de combat
 var _pitch_max := 0.0
 var _compte: Label
@@ -451,6 +462,8 @@ func _commencer_descente() -> void:
 	_sans_touche = float(reglages["reprise_aide_s"])
 	_temps_descente = 0.0
 	_contournement = 0.0
+	_retenu = 0.0
+	_ramene = false
 	_voile.visible = true
 	_vent.emitting = true
 
@@ -464,7 +477,7 @@ func _piloter_la_descente(delta: float) -> void:
 	var allure := float(reglages["vitesse_descente"])
 	var chute := float(reglages["chute_descente"])
 	var montee_max := float(reglages["vitesse_verticale_combat"])
-	var touches := _direction_des_touches()
+	var touches := Vector3.ZERO if _ramene else _direction_des_touches()
 	var voulue := touches * allure
 	_sans_touche = 0.0 if touches != Vector3.ZERO else _sans_touche + delta
 	if touches != Vector3.ZERO or _sans_touche < float(reglages["reprise_aide_s"]):
@@ -477,7 +490,7 @@ func _piloter_la_descente(delta: float) -> void:
 	# Posé là où l'on ne peut pas arriver (bord d'île, pont) : on redécolle.
 	if _joueur.is_on_floor() and not surface["terre"]:
 		_contournement = 1.0
-	var menace: bool = _contournement > 0.0 or hauteur < float(reglages["hauteur_aide"]) \
+	var menace: bool = _ramene or _contournement > 0.0 or hauteur < float(reglages["hauteur_aide"]) \
 		and not _surface_sous(ici + voulue * maxf(hauteur, 0.0) / chute, ici.y)["terre"]
 	if not menace or _retour != null:
 		_terre = null
@@ -506,6 +519,24 @@ func _piloter_la_descente(delta: float) -> void:
 	if _contournement > 0.0:
 		verticale = montee_max
 	_joueur.velocity = Vector3(voulue.x, verticale, voulue.z)
+	# Déjà en train de revenir, il n'est pas retenu : rien à compter.
+	if _retour == null and not _ramene and verticale > -DESCENTE_MINIMALE:
+		_retenu += delta
+		if _retenu >= float(reglages["retenu_max_s"]) and float(reglages["retenu_max_s"]) > 0.0:
+			_ramener_au_sol()
+
+
+# Retenu trop longtemps : les touches ne dirigent plus, il revient au point de chute,
+# ou sinon vers la terre la plus proche.
+func _ramener_au_sol() -> void:
+	_ramene = true
+	_sans_touche = float(reglages["reprise_aide_s"])
+	var ciblage := _joueur.get_node_or_null("Ciblage")
+	var duree := Catalogue.reglage("retenu_message_s")  # 0 : aucun message (carte d'essai)
+	if ciblage != null and duree > 0.0:
+		ciblage.message(reglages["retenu_message"], duree)
+	_noter("retenu %.1f s en l'air après le vol de combat, en %s : retour automatique au sol" % [
+		_retenu, _lieu(_joueur.global_position)])
 
 
 # Ce qu'il y a sous [param point] : sa hauteur « y » (l'eau comprise), et
