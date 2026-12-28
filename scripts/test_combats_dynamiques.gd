@@ -8,6 +8,7 @@ extends SceneTree
 
 const BancCombat := preload("res://scripts/banc_combat.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -29,7 +30,7 @@ func _lancer() -> void:
 	_ouvrir_le_journal()
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _carte_de_jeu], ["heritiere", _carte_heritiere], ["touche", _touche_retenue],
-			["dash", _dash], ["coups", _coups_simples], ["gestes", _gestes], ["arret", _arret],
+			["dash", _dash], ["hate", _hate], ["coups", _coups_simples], ["gestes", _gestes], ["arret", _arret],
 			["reaction", _reaction], ["secousse", _secousse], ["boss", _boss], ["traces", _traces]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
@@ -215,6 +216,15 @@ func _dash() -> void:
 	_banc.appuyer("coup_puissant")
 	await _banc.images(6)
 	_verifier(not _banc.appuyer("dash") and combat.en_action(), "dash pas prêt : le coup continue")
+
+
+func _hate() -> void:
+	print("-- Avec la Hâte --")
+	var fiche := {"id": "lancer_poignards", "delai_impact": 0.5, "duree_action": 0.7}
+	var seul := CombatsDynamiques.presser(fiche)
+	var avec := CombatsDynamiques.presser({"id": "lancer_poignards", "delai_impact": 0.4, "duree_action": 0.56, "allure": 1.25})
+	_verifier(["delai_impact", "duree_action"].all(func(cle: String) -> bool: return is_equal_approx(avec[cle], seul[cle] / 1.25))
+		and is_equal_approx(avec["cadence_geste"], seul["cadence_geste"] * 1.25), "25 %% de Hâte pressent encore le geste %s" % [avec])
 
 
 func _coups_simples() -> void:

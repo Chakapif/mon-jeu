@@ -35,16 +35,18 @@ static func part(degats: int, combien: float) -> int:
 	return degats if combien == 1.0 else maxi(roundi(degats * combien), 1)
 
 
-## [param capacite] avec un geste qui frappe plus tôt et retient moins longtemps.
+## [param capacite] avec un geste qui frappe plus tôt et retient moins longtemps. La Hâte
+## (personnage.gd) l'a peut-être déjà pressée : « allure ».
 static func presser(capacite: Dictionary) -> Dictionary:
 	if not actifs() or capacite.get("effet", "") == "dash":
 		return capacite
 	var fiche: Dictionary = reglages()["sorts"]
+	var allure := float(capacite.get("allure", 1.0))
 	var prevu := float(capacite.get("delai_impact", 0.0))
-	var delai := minf(prevu, float(fiche["delai_impact_s"].get(capacite["id"], INF)))
+	var delai := minf(prevu, float(fiche["delai_impact_s"].get(capacite["id"], INF)) / allure)
 	return capacite.merged({"delai_impact": delai,
-		"duree_action": minf(float(capacite.get("duree_action", 0.0)), delai + float(fiche["recuperation_s"])),
-		"cadence_geste": prevu / delai if delai > 0.0 else 1.0}, true)
+		"duree_action": minf(float(capacite.get("duree_action", 0.0)), delai + float(fiche["recuperation_s"]) / allure),
+		"cadence_geste": allure * (prevu / delai if delai > 0.0 else 1.0)}, true)
 
 
 ## Vrai si [param sort] frappe de près, avec l'arme que le héros tient.
