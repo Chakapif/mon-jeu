@@ -216,6 +216,7 @@ func niveaux(nombre: int) -> void:
 
 
 func pleins() -> void:
+	get_node("/root/Debug").annoncer_soin(_joueur.personnage, "panneau F1")
 	_joueur.personnage.restaurer_tout()
 
 
