@@ -83,6 +83,7 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
@@ -373,7 +374,11 @@ func bloque_le_coup() -> bool:
 			return true
 		_derniere_etincelle = Engine.get_physics_frames()
 	var point := _joueur.global_position + HAUTEUR_TIR + _devant() * 0.5
-	Effets.etincelle(_joueur.get_parent(), point)
+	if EffetsHeros.actifs():
+		EffetsHeros.jouer(_joueur.get_parent(), "parade", point + Vector3.UP * 0.3,  # sur le bouclier
+			_devant(), _joueur.global_position.y)
+	else:
+		Effets.etincelle(_joueur.get_parent(), point)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("blocage", point)
