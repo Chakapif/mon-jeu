@@ -37,6 +37,9 @@ func _lancer() -> void:
 	print("MESURE lecture des bâtiments au chargement : %d ms, puis calcul en tâche de fond : %d ms (la grande carte : %d ms et %d ms)" % [
 		_navigation.duree_dedans_ms, _navigation.duree_calcul_dedans_ms, _navigation.duree_lecture_ms, _navigation.duree_calcul_ms])
 	var lieux := _lieux()
+	debut = Time.get_ticks_msec()
+	while not lieux.values().all(func(l: Dictionary) -> bool: return _interieur_en_place(l["noeud"])) and Time.get_ticks_msec() - debut < 10000:
+		await physics_frame
 	for nom: String in lieux:
 		await _tester_batiment(nom, lieux[nom])
 	await _tester_sous_les_coups(lieux["TourSud"])
@@ -101,13 +104,16 @@ func _mettre_la_porte(noeud: Node3D, ouverte: bool) -> void:
 			await physics_frame
 
 
+func _interieur_en_place(noeud: Node3D) -> bool:
+	var derriere := NavigationServer3D.link_get_end_position(_navigation._liens[noeud])
+	return NavigationServer3D.map_get_closest_point_owner(_navigation._carte, derriere) in _navigation.regions_dedans()
+
+
 func _tester_batiment(nom: String, lieu: Dictionary) -> void:
 	print("\n-- %s --" % nom)
 	var noeud: Node3D = lieu["noeud"]
 	await _mettre_la_porte(noeud, true)
-	var derriere := NavigationServer3D.link_get_end_position(_navigation._liens[noeud])
-	_verifier(NavigationServer3D.map_get_closest_point_owner(_navigation._carte, derriere) in _navigation.regions_dedans(),
-		"derrière la porte, la carte des chemins est celle de l'intérieur")
+	_verifier(_interieur_en_place(noeud), "derrière la porte, la carte des chemins est celle de l'intérieur")
 	var e := _creer()
 	for but: String in lieu["buts"]:
 		var la: Vector3 = lieu["buts"][but]
