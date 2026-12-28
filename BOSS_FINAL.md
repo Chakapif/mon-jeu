@@ -1,14 +1,14 @@
 # Boss final : le Sorcier et le Néant
 
-Ce document raconte le dernier combat du jeu, tel qu'il est prévu pour la **carte d'essai**. Il est écrit pour le game designer, qui a le dernier mot.
-Rien n'est encore jouable. Rien ne change sur la carte de jeu. On en parle dans l'issue [#297](https://github.com/Chakapif/mon-jeu/issues/297).
+Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, pour la carte d'essai.**
+Rien n'est encore jouable. Rien ne change sur la carte de jeu.
 
 **Comment lire ce document**
-- Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé** par l'utilisateur, pour la carte d'essai. Comme tous nos choix de game design, c'est provisoire : ta décision le remplace.
-- Ce qui porte la marque 💡 est une **proposition** : personne ne l'a encore validée.
+- Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé**.
+- Ce qui porte la marque 💡 est une **proposition**, pas encore validée.
 - Les durées, les tailles et les distances sont des points de départ, à régler en jouant.
 
-**Aller à** : [l'idée](#lidée) · [le déroulement](#le-déroulement) · [les règles](#les-règles-générales) · [les esprits et les punitions](#les-esprits-et-les-punitions) · [les combats](#les-cinq-minibosses) · [le Sorcier](#le-sorcier) · [la fin et la récompense](#la-fin-et-la-récompense) · [la réalisation](#la-réalisation) · [à trancher](#à-trancher)
+**Aller à** : [l'idée](#lidée) · [le déroulement](#le-déroulement) · [les règles](#les-règles-générales) · [les esprits et les punitions](#les-esprits-et-les-punitions) · [les combats](#les-cinq-minibosses) · [le Sorcier](#le-sorcier) · [la fin et la récompense](#la-fin-et-la-récompense) · [la réalisation](#la-réalisation)
 
 ---
 
@@ -110,6 +110,8 @@ Un esprit rattrape le joueur après une erreur. Ce n'est pas un garde-fou, il y 
 Plus on avance, plus on a d'esprits avec soi : un seul chez le Kraken, quatre chez l'Élémentaire.
 
 **Jamais deux punitions à la suite sans pouvoir réagir** : après chacune, on repart avec 2,5 s de répit, sur une pierre neuve chez le Phénix par exemple.
+
+💡 Avec moins de 25 % de vie, l'esprit ne peut plus nous sauver : l'erreur tue, et il prévient avant.
 
 ### Ils parlent, et c'est le seul guide
 Après chaque erreur, l'esprit explique ce qui n'allait pas, à sa façon, **à voix haute et jamais par écrit**. C'est ainsi qu'on apprend le combat.
@@ -322,18 +324,3 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Élémentaire | en réserve : `banque/quaternius/monstres/hywirl_zjr7CmWGER.glb`, avec un effet d'énergie |
 | Phénix | 💡 un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
 | Ver, Kraken, Griffon | 💡 modèles libres (CC-BY) trouvés sur Sketchfab, qui demande un compte gratuit pour télécharger. Formes simples en attendant |
-
-## À trancher
-
-Les réponses et les choix faits en route se notent dans l'issue [#297](https://github.com/Chakapif/mon-jeu/issues/297).
-
-1. Un combat d'environ 23 minutes a-t-il sa place dans ta vision du jeu ([#68](https://github.com/Chakapif/mon-jeu/issues/68)) ? Sur la carte de jeu, ou seulement sur la carte d'essai ?
-2. Mourir après 20 minutes de combat et tout perdre, sauf le coffre : on garde ?
-3. 3 minutes par passage, un élément détruit et 20 % rendus au Sorcier : trop dur, trop doux ?
-4. L'examen des 80 % avec une arme épique : trop exigeant ?
-5. Avec moins de 25 % de vie, un esprit peut-il encore nous sauver ? 💡 Non : l'erreur tue, et il prévient avant.
-6. Le bonus de l'eau : de la vie rendue en frappant, ou de meilleurs soins ?
-7. Comment s'appelle le Sorcier ? Et l'histoire des gardiens et des esprits te convient-elle ?
-8. Comment fabriquer les voix des esprits : une voix de synthèse libre, ou des volontaires ?
-9. Les indices et le gong passent seulement par le son. Faut-il une option pour ceux qui n'entendent pas, ou qui jouent sans le son ?
-10. La règle des 2,5 secondes doit-elle valoir aussi pour les autres boss ?

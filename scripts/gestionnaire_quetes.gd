@@ -161,7 +161,10 @@ func noter_mort(famille: String) -> void:
 func objets_au_choix(id_quete: String) -> Array[String]:
 	var choix: Dictionary = Catalogue.obtenir_quete(id_quete).get("recompense", {}).get("choix", {})
 	var cles: Array[String] = []
-	for id in choix.get("objets", []):
+	var ids: Array = choix.get("objets", [])
+	if choix.has("liste"):  # voir Butin.lignes()
+		ids = Butin.lignes(choix["liste"]).map(func(ligne: Dictionary) -> String: return ligne["objet"])
+	for id in ids:
 		if Butin._existe({"objet": id}):  # pas ceux d'un système éteint
 			cles.append(Butin.cle(id, choix.get("rarete", Butin.RARETE_COMMUNE)))
 	return cles

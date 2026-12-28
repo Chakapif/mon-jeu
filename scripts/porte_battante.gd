@@ -1,6 +1,6 @@
 extends StaticBody3D
 ## =============================================================================
-## porte_battante.gd — Une porte en bois : F l'ouvre, F la referme
+## porte_battante.gd — Une porte en bois : F ou clic droit l'ouvre et la referme
 ## =============================================================================
 ## À poser au milieu du seuil (scenes/porte_battante.tscn), la rue vers +Z ; les
 ## battants s'ouvrent vers l'intérieur. Le battant est celui du modèle de porte
@@ -9,6 +9,7 @@ extends StaticBody3D
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Calques := preload("res://scripts/calques.gd")
 const MODELE := preload("res://assets/kaykit/dungeon/Assets/gltf/wall_doorway.glb")
 
 ## Largeur et hauteur de l'ouverture (m).
@@ -30,6 +31,7 @@ var _mouvement: Tween
 
 
 func _ready() -> void:
+	add_to_group(ToucheFouiller.GROUPE)
 	var boite := BoxShape3D.new()
 	boite.size = Vector3(ouverture.x, ouverture.y, 0.2)
 	_forme.shape = boite
@@ -65,8 +67,24 @@ func _construire() -> void:
 		vue.scale = Vector3(ouverture.x / taille.size.x, ouverture.y / taille.size.y, epaisseur)
 		vue.position = Vector3(-milieu * vue.scale.x - gond.position.x, -taille.position.y * vue.scale.y, 0.0)
 		gond.add_child(vue)
+		gond.add_child(_zone_de_clic(vue))
 		add_child(gond)
 		_battants.append(gond)
+
+
+# Le battant se clique là où il se voit : ouverte, la porte n'a plus de forme.
+func _zone_de_clic(vue: MeshInstance3D) -> Area3D:
+	var boite := BoxShape3D.new()
+	boite.size = vue.get_aabb().size * vue.scale
+	var forme := CollisionShape3D.new()
+	forme.shape = boite
+	var zone := Area3D.new()
+	zone.collision_layer = Calques.CLIC_PNJ
+	zone.collision_mask = 0
+	zone.monitoring = false
+	zone.position = vue.transform * vue.get_aabb().get_center()
+	zone.add_child(forme)
+	return zone
 
 
 func _angle(battant: Node3D) -> float:
@@ -94,6 +112,10 @@ func _shortcut_input(evenement: InputEvent) -> void:
 func _unhandled_key_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("fouiller") and a_portee():
 		ToucheFouiller.absorber(self)
+
+
+func clic_droit() -> bool:
+	return basculer()
 
 
 ## Ouvre ou referme. Faux si elle bouge encore, ou si le héros est sur le seuil.
