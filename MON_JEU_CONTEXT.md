@@ -72,6 +72,7 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 - Tour de guet ouverte (système `tour_ouverte`, `tour_ouverte.gd`, `scenes/tour_ouverte.tscn`) : salle ronde, escalier en colimaçon calculé par `escalier_colimacon.gd`, sommet plat. Mêmes règles que le donjon pour les ennemis.
 - Portes qui s'ouvrent (`porte_battante.gd`, `scenes/porte_battante.tscn`) : `F` ouvre et referme, au donjon et à la tour. `F` y suit l'ordre commun de `touche_fouiller.gd`.
 - Sorti de la carte (système `hors_carte`, `hors_carte.gd`) : sous -30 m, le héros revient au départ sans rien perdre, un ennemi à son poste. Seule la hauteur compte : tout nouveau lieu sous le terrain doit rester au-dessus de `hors_carte_y`.
+- Dégâts de chute (système `degats_de_chute`, `degats_de_chute.gd`) : 1 point de vie par mètre au-delà d'un saut, héros seulement. Le vol ne blesse jamais (`VolPlane.actif()`), même s'il s'arrête contre un mur ; une voile fermée par le joueur, si. Tout nouveau moyen de voler passe par `VolPlane`.
 - Terminal de test : `Entrée`, puis `/aide`, `/vague 5`, `/kill`, `/immortel` (la vie s'arrête à 1) ou `/print` (`/p`) ; `F3` : capture commentée ; le jeu est en pause pendant la saisie ; onglets privés avec « + », seul le premier va à l'assistant ([détail](./scripts/README_debug.md)). `F1` ou `/systeme` allume et éteint chaque système.
 
 Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.

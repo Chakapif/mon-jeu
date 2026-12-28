@@ -65,6 +65,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
 - [ ] Carte d'essai : `/immortel` : le signe à droite de la barre de vie est-il assez visible, sans gêner ?
 - [ ] Carte d'essai : sorti de la carte : si ça arrive, le retour au départ est-il clair ? Noter où (journal : « hors de la carte »)
+- [ ] Carte d'essai : dégâts de chute, 1 point de vie par mètre : se sent-il assez ? Fermer sa voile trop haut doit-il blesser ?
 - [ ] Carte d'essai : suivi des objectifs de quête, à gauche : lisible, bien placé ?
 - [ ] Carte d'essai : Maëlle qui rejoint le joueur, et l'objet légendaire au choix (#62) : trop généreux ?
 - [ ] Carte d'essai : donjon ouvert : caméra dans l'escalier, lumière des torches, vue du toit, envol (#245)
