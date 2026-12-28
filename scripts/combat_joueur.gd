@@ -626,7 +626,7 @@ func _foudroyer() -> void:
 
 # Dégâts de la capacité en cours au niveau du héros, arme comprise.
 func _degats(champ: String) -> int:
-	return get_node("/root/Joueur").personnage.degats_de(int(_en_cours[champ]), bonus_degats)
+	return get_node("/root/Joueur").personnage.degats_portes(int(_en_cours[champ]), bonus_degats)
 
 
 # Évènement sonore du sort, au moment où il part. Avec la table de sons complète
@@ -662,8 +662,10 @@ func recevoir_degats(montant: int, imparable := false) -> void:
 	if _en_mort() or montant > 0 and not imparable and bloque_le_coup():
 		return
 	if montant > 0:
-		montant = maxi(roundi(get_node("/root/Joueur").talents.valeur("degats_recus",
-			montant * (1.0 - reduction_armure()) * (1.0 - protection))), 1)
+		var joueur := get_node("/root/Joueur")
+		montant = maxi(roundi(joueur.talents.valeur("degats_recus",
+			montant * (1.0 - reduction_armure()) * (1.0 - protection)
+				* joueur.personnage.effets.facteur("degats_recus"))), 1)
 	stats.blesser(montant)
 
 

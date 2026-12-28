@@ -25,6 +25,10 @@ const LARGEUR_COLONNE := 400.0
 const TAILLE_LEGENDE := 12
 ## Au-delà, un bouton montre la suite : douze grandes ventes font près de 300 lignes.
 const LIGNES_RACHAT := 40
+## La pointe de la souris est à 6 pixels du bord du menu, et le texte commence après
+## l'image du pointeur (« taille » dans curseurs.json : 36).
+const POINTE_DANS_LE_MENU := 6.0
+const TEXTE_APRES_LE_POINTEUR := 44
 
 var onglets: TabContainer
 var rayon: RayonMarchand
@@ -162,9 +166,13 @@ func _ouvrir_menu(cle: String) -> void:
 	menu.set_item_disabled(MENU_VENDRE, protege)
 	menu.add_item("Ne plus protéger" if protege else "Protéger de la vente", MENU_PROTEGER)
 	menu.reset_size()
-	# La souris tombe au milieu de la première des deux lignes.
-	var coin := get_viewport().get_mouse_position() - Vector2(16.0, menu.size.y / 4.0)
-	menu.popup(Rect2i(Vector2i(coin), menu.size))
+	menu.popup(Rect2i(_coin_du_menu(get_viewport().get_mouse_position()), menu.size))
+
+
+# La souris tombe au milieu de la première des deux lignes. Le menu reste dans l'écran.
+func _coin_du_menu(souris: Vector2) -> Vector2i:
+	var coin := souris - Vector2(POINTE_DANS_LE_MENU, menu.size.y / 4.0)
+	return Vector2i(coin.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - Vector2(menu.size)))
 
 
 func _sur_choix(choix: int) -> void:
@@ -199,6 +207,7 @@ func _construire() -> void:
 	# La molette reste dans la boutique : elle ne zoome pas la caméra derrière.
 	panneau.mouse_force_pass_scroll_events = false
 	panneau.add_theme_stylebox_override("panel", RayonMarchand.fond())
+	panneau.theme = _info_bulles_opaques()
 	panneau.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	panneau.offset_left = -TAILLE.x / 2.0
 	panneau.offset_right = TAILLE.x / 2.0
@@ -226,8 +235,19 @@ func _construire() -> void:
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	contenu.add_child(message)
 	menu = PopupMenu.new()
+	menu.add_theme_constant_override("item_start_padding", TEXTE_APRES_LE_POINTEUR)
 	menu.id_pressed.connect(_sur_choix)
 	add_child(menu)
+
+
+# Celles de Godot laissent lire les prix au travers. Ici seulement : le thème commun
+# vaudrait aussi pour la carte de jeu.
+func _info_bulles_opaques() -> Theme:
+	var style := RayonMarchand.fond()
+	style.set_content_margin_all(8)
+	var theme := Theme.new()
+	theme.set_stylebox("panel", "TooltipPanel", style)
+	return theme
 
 
 func _entete() -> HBoxContainer:

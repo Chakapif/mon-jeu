@@ -667,6 +667,8 @@ dans les coffres de la carte d'essai, il n'y a aucune liste à compléter.
   Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
+- `qualites_par_piece` : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
+  qui se suivent, sans dépasser ce que la réputation permet. Rien d'écrit pour un emplacement : une seule.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron ou une pioche perdue.
 
@@ -696,6 +698,9 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
 - `pv_max` et `mana_max` (`objets.json`) s'ajoutent aux maximums, avec la rareté et le
   niveau de l'objet. Ils ne sont pas sauvegardés : `personnage.gd` les recompte. En
   mettant ou en enlevant un objet, la vie et la mana gardent leur part du maximum.
+- `effet` (`objets.json`) fait d'un consommable une potion à effet : `duree_s`, `nom` (sous l'icône), puis
+  `vitesse`, `degats`, `degats_recus` (des multiplicateurs) ou `pv_part_par_s`. Aucun code à changer pour une
+  potion de plus. Les effets ne sont pas sauvegardés, et la mort les arrête (`effets_potions.gd`).
 - Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
   bijou de vie ne protégerait de rien.
 - Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.

@@ -58,5 +58,6 @@
 	"heros_rodeur": true,
 	"meteorites": true,
 	"elephants_guerre": true,
-	"camera_dos_au_mur": true
+	"camera_dos_au_mur": true,
+	"potions_en_plus": true
 }

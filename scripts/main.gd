@@ -24,6 +24,7 @@ const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
+const BarreEffets := preload("res://scripts/barre_effets.gd")
 
 ## "jeu" ou "essai" (scripts/cartes.gd). essai.tscn le change.
 @export var carte := "jeu"
@@ -57,6 +58,8 @@ func _ready() -> void:
 		var suivi := SuiviQuetes.new()
 		add_child(suivi)
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
+	if Catalogue.systeme_actif("potions_en_plus"):
+		add_child(BarreEffets.new(get_node("/root/Joueur").personnage.effets))
 	_raccorder_cartes()
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("une_seule_fenetre"):
