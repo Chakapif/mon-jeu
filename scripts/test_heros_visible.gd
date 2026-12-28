@@ -23,6 +23,23 @@ var _donnees: Node
 var _pilote: Skeleton3D
 var _corps: Skeleton3D
 var _journal: Node
+var _erreurs := Erreurs.new()
+
+
+## Les erreurs de Godot qui passent par heros_visible.gd.
+class Erreurs extends Logger:
+	var nb := 0
+	var premiere := ""
+
+	func _log_error(_fonction: String, _fichier: String, _ligne: int, code: String, raison: String,
+			_editeur: bool, _sorte: int, piles: Array[ScriptBacktrace]) -> void:
+		for pile in piles:
+			for i in pile.get_frame_count():
+				if pile.get_frame_file(i).ends_with("/heros_visible.gd"):
+					nb += 1
+					if premiere == "":
+						premiere = raison if raison != "" else code
+					return
 
 
 func _initialize() -> void:
@@ -31,6 +48,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
+	OS.add_logger(_erreurs)
 	_donnees = root.get_node("Joueur")
 	_ouvrir_un_journal()
 	await _ouvrir("essai")
@@ -41,10 +59,13 @@ func _lancer() -> void:
 	await _tester_les_armes()
 	await _tester_casque_et_cape()
 	await _tester_la_hache_du_bucheron()
+	await _tester_un_long_travail()
 	await _tester_un_ajout_au_pilote()
 	await _tester_le_vol()
 	await _tester_la_mort()
 	await _tester_f1()
+	_verifier(_erreurs.nb == 0, "du début à la fin, aucune erreur de Godot dans heros_visible.gd (%d)" % _erreurs.nb)
+	OS.remove_logger(_erreurs)  # la suite provoque exprès un avertissement
 	await _tester_corps_introuvable()
 	print("\n-- Carte de jeu --")
 	await _ouvrir("jeu")
@@ -294,6 +315,38 @@ func _tester_la_hache_du_bucheron() -> void:
 		pres = minf(pres, Vector2(fer.x - arbre.global_position.x, fer.z - arbre.global_position.z).length() - Arbres.rayon_tronc(arbre))
 	_verifier(pres > 0.0 and pres < 0.22, "hache de bûcheron : le fer s'arrête dans l'écorce (son milieu à %.2f m)" % pres)
 	bucheron.interrompre()
+	_joueur.global_position = avant
+	_joueur.velocity = Vector3.ZERO
+	await _images(40)
+
+
+# À deux mains, ses bras sont repris à chaque image, à partir de la précédente : le
+# moindre écart grandirait jusqu'à casser le bras. Il travaille donc très longtemps.
+func _tester_un_long_travail() -> void:
+	const Arbres := preload("res://scripts/arbres.gd")
+	_donnees.inventaire.ajouter("pioche")
+	var avant := _joueur.global_position
+	for cas: Array in [["Mineur", _scene.get_node("Essais/Rochers").get_child(0)], ["Bucheron", _scene.get_node("DecorsForest/Tree_01")]]:
+		var metier: Node = _scene.get_node(cas[0])
+		var cible: StaticBody3D = cas[1]
+		var loin := cible.global_position + Vector3(Arbres.rayon_tronc(cible) + 1.5, 0.8, 0.0)
+		var face := _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			loin, cible.global_position + Vector3.UP * 0.8, 5, [_joueur.get_rid()]))  # décor et arbres
+		_verifier(face.get("collider") == cible, "%s : rien entre lui et %s" % [cas[0], cible.name])
+		_joueur.global_position = face["position"] + Vector3(1.2, -0.5, 0.0)
+		_joueur.velocity = Vector3.ZERO
+		await _images(40)
+		_verifier(metier.couper(cible), "%s : au travail, à deux mains" % cas[0])
+		metier._coups_prevus = 1000
+		var pire := 0.0
+		for i in 1500:
+			await process_frame
+			for os in _corps.get_bone_count():
+				var ecart := (_corps.get_bone_pose_scale(os) - _corps.get_bone_rest(os).basis.get_scale()).length()
+				pire = maxf(pire, ecart if is_finite(ecart) else INF)
+		_verifier(metier.coupe_en_cours() and pire < 0.00001, "%s : après 1500 images, ses os ont gardé leur taille (écart %f)" % [cas[0], pire])
+		metier.interrompre()
+	_verifier(_erreurs.nb == 0, "aucune erreur de Godot dans heros_visible.gd (%d) %s" % [_erreurs.nb, _erreurs.premiere])
 	_joueur.global_position = avant
 	_joueur.velocity = Vector3.ZERO
 	await _images(40)
