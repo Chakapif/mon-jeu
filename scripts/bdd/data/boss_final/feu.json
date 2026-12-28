@@ -14,11 +14,11 @@
 		"repit_s": 1.5,
 		"entre_deux_s": 0.0,
 		"jaune_entre_s": 7,
-		"desequilibre_s": 5,
+		"desequilibre_s": 4,
 		"retour_m_s": 24,
 		"monte_m_s": 20,
 		"vire_deg_s": 170,
-		"recul_pare_m": 8
+		"recul_pare_m": 10
 	},
 	"piege": {"duree_s": 8, "premiere_aile_s": 0.5},
 	"oeuf": {
@@ -39,7 +39,7 @@
 			"nom": "bleu", "couleur": "4fb4ff", "couleur_bord": "1c3fd0", "vitesse": 11, "vitesse_sonne": 2.4, "mirages": 0, "sous_la_lave": true,
 			"ouverture": ["vague", "jaillit", "jaillit", "jaillit", "jaillit"],
 			"enchainement": ["vague_rase", "traversee", "aile"],
-			"mur_s": 5, "aile_toutes_les_s": 4,
+			"mur_s": 8, "aile_toutes_les_s": 4,
 			"dalles": [[-17, -4, 2.5], [13, 9, 2.5]],
 			"oeufs": [[14, -14]], "oeuf_derive": 3
 		},
@@ -47,7 +47,7 @@
 			"nom": "blanc", "couleur": "f4f8ff", "couleur_bord": "6f7ff0", "vitesse": 10, "vitesse_sonne": 1.8, "mirages": 2, "sous_la_lave": false,
 			"ouverture": ["plumes", "faux", "vague_rase", "faux", "plumes", "faux"],
 			"enchainement": ["vague_rase", "oiseaux"],
-			"mur_s": 5, "aile_toutes_les_s": 2.5,
+			"mur_s": 8, "aile_toutes_les_s": 2.5,
 			"dalles": [],
 			"oeufs": [[0, -13], [11, 7], [-11, 7]], "oeuf_derive": 0
 		}
@@ -60,13 +60,13 @@
 		"couleur_rouge": "ff2618",
 		"couleur_jaune": "ffd21a",
 		"couleur_rase": "fff0c0",
-		"traversee": {"annonce_s": 2.0, "largeur_m": 5, "vitesse": 110},
-		"faux": {"annonce_s": 2.0, "largeur_m": 5, "vitesse": 110},
+		"traversee": {"annonce_s": 2.0, "largeur_m": 12, "vitesse": 110},
+		"faux": {"annonce_s": 2.0, "largeur_m": 12, "vitesse": 110},
 		"mur": {"_": "Sa durée est dans chaque vie (mur_s). S'il en brûle déjà, le suivant les croise à « croise_deg » : il reste toujours de la place pour une boucle.", "croise_deg": 60, "epaisseur_m": 1.2, "hauteur_m": 2.5},
 		"aile": {"_": "Avant de frapper, il tourne autour du joueur : « ronde_m_s », entre ces deux distances. Il repartira de là où il s'arrête.", "projette": 17, "ronde_m_s": 12, "ronde_m": [9, 15]},
-		"plumes": {"nombre": 6, "cercle_m": 2, "rayon_m": 2.2},
-		"jaillit": {"_": "Une annonce par jaillissement : de plus en plus vite.", "annonces_s": [2.5, 2.2, 2.0, 2.0], "vitesse": 24, "rayon_m": 3.5, "saut_m": 6, "retombe_s": 0.7},
-		"vague": {"vitesse": 13, "passage_m": 8, "epaisseur_m": 1.4, "hauteur_m": 2.5},
+		"plumes": {"nombre": 6, "cercle_m": 3, "rayon_m": 3},
+		"jaillit": {"_": "Une annonce par jaillissement : de plus en plus vite.", "annonces_s": [2.5, 2.2, 2.0, 2.0], "vitesse": 24, "rayon_m": 7.5, "saut_m": 6, "retombe_s": 0.7},
+		"vague": {"vitesse": 13, "passage_m": 6, "epaisseur_m": 1.4, "hauteur_m": 2.5},
 		"vague_rase": {"annonce_s": 1.6, "vitesse": 18, "epaisseur_m": 1.2, "hauteur_m": 0.8, "part_a_m": 10, "approche": 36},
 		"aile_rase": {"annonce_s": 1.1, "tour_s": 1.0, "longueur_m": 8, "hauteur_m": 0.8, "epaisseur_m": 1.0}
 	},

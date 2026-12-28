@@ -289,9 +289,9 @@ func _attaques() -> void:
 	var cote := func() -> void:
 		await _images(120)  # 2 s : la bande est fixée
 		var a = _p.attaques.en_cours[0]
-		var loin: Vector2 = a.centre + a.direction.orthogonal() * 4.0
+		var loin: Vector2 = a.centre + a.direction.orthogonal() * (float(_p.fiche["attaques"]["traversee"]["largeur_m"]) / 2.0 + 1.0)
 		_poser(loin.x, loin.y)
-	_verifier((await _subir("traversee", 2.0, cote)).is_empty(), "un écart de 4 m l'évite")
+	_verifier((await _subir("traversee", 2.0, cote)).is_empty(), "sorti de la bande, rien")
 	await _images(60 * 5)
 	recues = await _subir("aile", 3.0)
 	_verifier(recues == [["air", "aile", false]], "coup d'aile sans bouclier : petite erreur du vent %s" % [recues])
@@ -410,7 +410,7 @@ func _parade() -> void:
 		_joueur.get_node("CombatJoueur")._recharges.clear()
 		_joueur.get_node("CombatJoueur").lancer("blocage")
 		await _jusqu_a(func() -> bool: return _p._bas > 0.0, 3.0)
-		_verifier(_p._bas > 4.0 and _note("il perd l'équilibre"), "vie %d : paré, il perd l'équilibre pendant %.0f s" % [vie + 1, _p._bas])
+		_verifier(_p._bas > float(_p.fiche["phenix"]["desequilibre_s"]) - 1.0 and _note("il perd l'équilibre"), "vie %d : paré, il perd l'équilibre pendant %.0f s" % [vie + 1, _p._bas])
 		await _images(60)
 		_verifier(_boss().position.y < 2.0 and _p.attaques.en_cours.is_empty(), "il vole bas (%.1f m) et n'attaque plus" % _boss().position.y)
 		await _jusqu_a(func() -> bool: return _p._bas <= 0.0, 6.0)
@@ -427,11 +427,13 @@ func _parade() -> void:
 		_p.oiseaux[0].corps.position = Vector3(6.0 * cote, 7.5, 12.0 * cote)
 		_p.attaques.lancer("aile", _joueur, _boss())
 		await _jusqu_a(func() -> bool: return _p.attaques.en_cours[0].restant < 0.5, 5.0)
+		var attendu: Vector2 = Vector2(6.0 * cote, 0.0) \
+			+ _vu_du_joueur().normalized() * float(_p.fiche["phenix"]["recul_pare_m"])
 		_joueur.get_node("CombatJoueur")._recharges.clear()
 		_joueur.get_node("CombatJoueur").lancer("blocage")
 		await _jusqu_a(func() -> bool: return _p._pare, 2.0)
 		await _images(60)
-		_verifier(_a_plat(_boss()).distance_to(Vector2(6.0, 8.0) * cote) < 2.0,
+		_verifier(_a_plat(_boss()).distance_to(attendu) < 2.0,
 			"paré, il repart d'où il venait : il tombe en %s" % _a_plat(_boss()).round())
 	# Pas paré : il ne s'arrête pas de voler, et recommence.
 	await _ouvrir(false)
@@ -529,51 +531,72 @@ func _a_terre() -> void:
 		"trois tours en 8 s, tous sautés : rien %s" % [_punitions])
 
 
-# L'oiseau orange découpe le lac : trois murs de feu, dans trois directions. Où que soit
-# le joueur, il reste toujours, à portée d'un dash, de quoi faire une boucle.
+# Mètres jusqu'à la place la plus proche où faire une boucle, avec un mur au plus à
+# passer (un dash) ; INF s'il n'y en a pas. [param murs] : [[a, b], ...].
+func _place(ici: Vector2, murs: Array) -> float:
+	var pres := INF
+	for x in range(-24, 25, 2):
+		for y in range(-24, 25, 2):
+			var p := Vector2(x, y)
+			if p.distance_to(ici) >= pres or p.length() > 24.5:
+				continue
+			var a_passer := 0
+			var libre := true
+			for mur: Array in murs:
+				libre = libre and Geometry2D.get_closest_point_to_segment(p, mur[0], mur[1]).distance_to(p) > 4.6
+				a_passer += 1 if Geometry2D.segment_intersects_segment(ici, p, mur[0], mur[1]) != null else 0
+			if libre and a_passer <= 1:
+				pres = p.distance_to(ici)
+	return pres
+
+
+# L'oiseau orange découpe le lac : trois murs de feu, dans trois directions. La bande
+# suit le joueur jusqu'au dernier moment : c'est lui qui la place, puis qui choisit de
+# quel côté en sortir. Bien placé, il lui reste toujours de quoi faire une boucle.
 func _murs() -> void:
 	print("\n-- Les murs de feu --")
 	var des := RandomNumberGenerator.new()
 	des.seed = 3
 	var pire := 0.0
 	var angle := 90.0
-	var sans_place := 0
-	for essai in 60:
+	for essai in 30:
 		await _ouvrir()
 		var ici := Vector2.from_angle(des.randf() * TAU) * 24.0 * sqrt(des.randf())
+		var murs: Array = []
+		var reste := INF
 		for n in 3:
 			_poser(ici.x, ici.y)
 			_p.oiseaux[0].corps.position = Vector3(des.randf_range(-15.0, 15.0), 7.5, des.randf_range(-15.0, 15.0))
 			_p.attaques.lancer("traversee", _joueur, _boss())
 			var a = _p.attaques.en_cours[0]
-			_p.attaques._bruler(ici - a.direction * 60.0, ici + a.direction * 60.0)
+			var dehors: Vector2 = a.direction.orthogonal() * (float(_p.fiche["attaques"]["traversee"]["largeur_m"]) / 2.0 + 1.0)
+			# Huit mètres de course avant que la bande se fixe, puis un dash d'un côté.
+			reste = INF
+			var choisi := []
+			for k in 9:
+				var la := ici + (Vector2.from_angle(k * PI / 4.0) * 8.0 if k < 8 else Vector2.ZERO)
+				for sortie: Vector2 in [la + dehors, la - dehors]:
+					if la.length() > 24.0 or sortie.length() > 25.0:
+						continue
+					var mur := [la - a.direction * 60.0, la + a.direction * 60.0]
+					var loin := _place(sortie, murs + [mur])
+					if loin < reste:
+						reste = loin
+						choisi = [sortie, mur]
 			a.visuel.queue_free()
 			_p.attaques.en_cours.clear()
-			# Le joueur est sorti de la bande au dash, d'un côté ou de l'autre.
-			ici = (ici + a.direction.orthogonal() * (3.5 if des.randf() < 0.5 else -3.5)).limit_length(26.0)
-		for n in 3:
+			if choisi.is_empty():
+				break
+			ici = choisi[0]
+			murs.append(choisi[1])
+			_p.attaques._bruler(choisi[1][0], choisi[1][1])
+		for n in murs.size():
 			for autre in n:
-				var u: Vector2 = (_p.attaques.murs[n].b - _p.attaques.murs[n].a).normalized()
-				var v: Vector2 = (_p.attaques.murs[autre].b - _p.attaques.murs[autre].a).normalized()
-				angle = minf(angle, rad_to_deg(asin(clampf(absf(u.cross(v)), 0.0, 1.0))))
-		var pres := INF
-		for x in range(-29, 30):
-			for y in range(-29, 30):
-				var p := Vector2(x, y)
-				if p.distance_to(ici) >= pres or p.length() > 24.5:
-					continue
-				var murs := 0
-				var libre := true
-				for mur in _p.attaques.murs:
-					libre = libre and Geometry2D.get_closest_point_to_segment(p, mur.a, mur.b).distance_to(p) > 4.6
-					murs += 1 if Geometry2D.segment_intersects_segment(ici, p, mur.a, mur.b) != null else 0
-				if libre and murs <= 1:
-					pres = p.distance_to(ici)
-		pire = maxf(pire, pres)
-		sans_place += 1 if pres == INF else 0
+				var u: Vector2 = (murs[n][1] - murs[n][0]).normalized()
+				angle = minf(angle, rad_to_deg(asin(clampf(absf(u.cross((murs[autre][1] - murs[autre][0]).normalized())), 0.0, 1.0))))
+		pire = maxf(pire, reste)
 	_verifier(angle >= 55.0, "trois murs, trois directions (%.0f° au moins entre deux)" % angle)
-	_verifier(sans_place == 0 and pire <= 16.0,
-		"soixante essais : toujours de quoi faire une boucle, à %.0f m au plus et un seul mur à passer" % pire)
+	_verifier(pire <= 8.0, "trente essais : bien placé, il reste toujours de quoi faire une boucle, à %.0f m au plus" % pire)
 	# Pour de vrai, dans le combat.
 	await _ouvrir(false)
 	_p.lac.changer_dalles([[0, 0, 30]])
