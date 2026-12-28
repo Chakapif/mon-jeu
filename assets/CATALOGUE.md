@@ -196,6 +196,14 @@ Licence : CC0. 12 modèles, dont 4 utilisés.
 - Utilisé dans le jeu (glb) : `demon`, `geant`, `orc`, `yeti`
 - En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`
 
+### `assets/quaternius/rodeur`
+
+Licence : CC0. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `rodeur`
+
 ### `assets/quaternius/sorcier`
 
 Licence : voir `assets/quaternius/sorcier/License.txt`. 1 modèles, dont 1 utilisés.
@@ -336,6 +344,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 2 | CC0 |
+| `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/kenney_interface` | sons | 4 | 96 | CC0 |
