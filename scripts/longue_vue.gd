@@ -142,6 +142,8 @@ func _exit_tree() -> void:
 
 # La longue-vue vient d'être prise ou quittée, dans le sac ou par la barre d'objets.
 func _suivre_la_main() -> void:
+	if not is_inside_tree():  # la carte se ferme
+		return
 	_tenue = get_node("/root/Joueur").personnage.equipement.obtenir("arme") == OBJET
 	if _tenue:
 		get_parent().get_node("Boutique").fermer()  # l'arme rangée dans le sac s'y vendrait
