@@ -14,7 +14,6 @@ extends Node3D
 const Mercenaire := preload("res://scripts/mercenaire.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
-const EffetsOs := preload("res://scripts/effets_os.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Butin := preload("res://scripts/butin.gd")
@@ -23,8 +22,6 @@ const SCENE_PNJ := preload("res://scenes/pnj.tscn")
 const DONNEES := "res://scripts/bdd/data/mercenaires.json"
 const CONFIRMER_S := 8.0
 const SAUT_S := 0.45        # le temps de se jeter devant le héros
-const ECLATS := 14
-const ROCHE := Color(0.16, 0.14, 0.13)
 
 var siege: Node3D
 var reglages: Dictionary
@@ -223,15 +220,9 @@ func _noter_un_mort(homme: Mercenaire) -> void:
 	homme.get_tree().create_timer(6.0, false).timeout.connect(homme.hide)
 
 
-## Le chef vient de mourir : il éclate en rochers ([param mort] : "roche") ou son armure se
-## vide et ses os tombent ("armure"), et ceux qui restent se jettent devant le héros.
-func mourir_avec_le_chef(chef: Node3D, mort: String) -> void:
+## Le chef vient de mourir : ceux qui restent se jettent entre lui et le héros, et tombent.
+func mourir_avec_le_chef(chef: Node3D) -> void:
 	var ou := chef.global_position
-	if mort == "armure":
-		EffetsOs.pour(chef).exploser(chef, Vector3.ZERO)
-	else:
-		_eclater(ou)
-	chef.modele_racine.visible = false
 	var restent := debout()
 	if restent.is_empty():
 		return
@@ -256,30 +247,6 @@ func mourir_avec_le_chef(chef: Node3D, mort: String) -> void:
 func mourir_avec_le_coffre() -> void:
 	for homme: Mercenaire in debout():
 		homme.mourir()
-
-
-func _eclater(ou: Vector3) -> void:
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = ROCHE
-	matiere.roughness = 1.0
-	for i in ECLATS:
-		var eclat := MeshInstance3D.new()
-		var bloc := BoxMesh.new()
-		bloc.size = Vector3(randf_range(0.2, 0.7), randf_range(0.2, 0.6), randf_range(0.2, 0.7))
-		bloc.material = matiere
-		eclat.mesh = bloc
-		add_child(eclat)
-		eclat.global_position = ou + Vector3.UP * 1.5
-		var angle := TAU * i / ECLATS
-		var loin := ou + Vector3(cos(angle), 0.0, sin(angle)) * randf_range(3.0, 7.0)
-		var haut := randf_range(2.0, 4.5)
-		var vol := eclat.create_tween()
-		vol.tween_method(func(t: float) -> void:
-			eclat.global_position = (ou + Vector3.UP * 1.5).lerp(loin, t) + Vector3.UP * sin(t * PI) * haut
-			eclat.rotation = Vector3(t * 7.0, t * 5.0, 0.0), 0.0, 1.0, randf_range(0.6, 0.9))
-		vol.tween_interval(6.0)
-		vol.tween_property(eclat, "scale", Vector3.ONE * 0.01, 1.0)
-		vol.tween_callback(eclat.queue_free)
 
 
 # Son arme plantée en terre, sa coiffe dessus.
