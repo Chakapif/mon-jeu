@@ -6,6 +6,10 @@ extends "res://scripts/test_retour_au_sol.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_coince_en_vol.gd
 ## Vraie carte d'essai, vraie manche 10, vrai tremplin du sommet : les outils sont ceux
 ## de test_retour_au_sol.gd. Code de sortie 1 si un test échoue.
+##
+## En deux fichiers, pour tenir dans la limite de temps : ici les vols, les réglages, la
+## carte de jeu, et les descentes du lac, de la plaine et de la première île ;
+## test_coince_en_vol_iles.gd joue celles des îles hautes.
 
 const TOUCHES := ["avancer", "pas_droite", "reculer", "pas_gauche"]
 ## En vol de combat, une touche change toutes les 0,4 s : il tourne en rond sur 4 m.
@@ -15,8 +19,6 @@ const IMAGES_PAR_CORRECTION := 12
 ## Images entre deux mesures de ce qu'il avance dans le sens de sa touche.
 const IMAGES_PAR_MESURE := 15
 const SANS_FIN_S := 20.0  # retenu autant : cette descente ne finirait pas d'elle-même
-## D'où partent les descentes ordinaires. Les trois autres îles n'ont rien montré.
-const ILES_ESSAYEES := [0, 1, 3, 6]
 
 var _journal: Node
 var _vol: Node3D
@@ -32,19 +34,10 @@ func _verifier(vrai: bool, quoi: String) -> void:
 
 
 func _tout() -> void:
-	DirAccess.remove_absolute(FICHIER)
-	Sorcier.chemin_modele = "res://assets/quaternius/sorcier/sorcier.glb"
-	_journal = load("res://scripts/debug_log.gd").new()
-	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
-	_journal.verbosite = "minimal"
-	root.add_child(_journal)
-	root.get_node("Debug")._modules["log"] = _journal
-	await _ouvrir_la_carte()
+	await _preparer()
 
 	print("\n-- Premier vol : le dragon est vivant --")
 	await _jusqu_au_combat("premier vol")
-	_vol = _joueur().get_node("VolPlane")
-	_iles = _carte.get_node("Essais/IlesVolantes")
 	await _tuer_et_decoller("premier vol")
 	await _tester_vol_de_combat()
 	await _tester_insistance("premier vol", true)
@@ -54,15 +47,14 @@ func _tout() -> void:
 
 	print("\n-- Dernier vol : le dragon meurt en l'air --")
 	await _tuer_et_decoller("dernier vol")
-	_combat_dragon()._vols = 2  # comme après deux vols
-	await _attendre(func(): return false, 240)
-	_combat_dragon().cible.subir_degats(100000)
-	_verifier(await _attendre(func(): return "dragon_volant" in _ev.memoire.etat.get("morts", [])), "le dragon meurt en vol")
+	await _tuer_le_dragon()
 	await _tester_insistance("dernier vol", false)
-	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 600), "la victoire est comptée")
+	await _attendre_la_victoire()
 
 	print("\n-- Descentes ordinaires --")
-	await _tester_descentes_ordinaires()
+	await _tester_descentes_ordinaires({"le lac": Vector3(100.0, 16.0, -105.0),
+		"le ras du lac": Vector3(100.0, 4.0, -105.0), "la plaine": Vector3(30.0, 16.0, -30.0)}
+		.merged(_au_dessus_des_iles([0])))
 
 	print("\n-- Réglages --")
 	_vol.definir_point_de_chute(null)
@@ -74,13 +66,30 @@ func _tout() -> void:
 	_verifier(sans["ramene_a"] > 1.9 and sans["ramene_a"] < 2.1 and sans["terre"],
 		"« retenu_max_s » à 2, sans boss où revenir : ramené après %.1f s, sur la terre la plus proche" % sans["ramene_a"])
 
-	_verifier(_lignes("foudroyé").is_empty(), "la foudre des îles n'est tombée à aucun moment")
+	_verifier_sans_foudre()
 
 	print("\n-- Carte de jeu --")
 	await _ouvrir_la_carte_de_jeu()
 	var jeu := await _insister_au_dessus(3, {})
 	_verifier(jeu["terre"] and jeu["ramene_a"] > 4.9 and jeu["message"] == "Impossible de se poser ici",
 		"ramené après %.1f s, et le message s'affiche : « %s »" % [jeu["ramene_a"], jeu["message"]])
+	_finir()
+
+
+func _preparer() -> void:
+	DirAccess.remove_absolute(FICHIER)
+	Sorcier.chemin_modele = "res://assets/quaternius/sorcier/sorcier.glb"
+	_journal = load("res://scripts/debug_log.gd").new()
+	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	_journal.verbosite = "minimal"
+	root.add_child(_journal)
+	root.get_node("Debug")._modules["log"] = _journal
+	await _ouvrir_la_carte()
+	_vol = _joueur().get_node("VolPlane")
+	_iles = _carte.get_node("Essais/IlesVolantes")
+
+
+func _finir() -> void:
 	print("\n%d réussis, %d échecs" % [_reussis, _echecs])
 	var fichier: String = _journal._chemin_fichier
 	root.get_node("Debug")._modules.clear()
@@ -88,6 +97,21 @@ func _tout() -> void:
 	DirAccess.remove_absolute(fichier)
 	DirAccess.remove_absolute(FICHIER)
 	quit(1 if _echecs > 0 else 0)
+
+
+func _tuer_le_dragon() -> void:
+	_combat_dragon()._vols = 2  # comme après deux vols
+	await _attendre(func(): return false, 240)
+	_combat_dragon().cible.subir_degats(100000)
+	_verifier(await _attendre(func(): return "dragon_volant" in _ev.memoire.etat.get("morts", [])), "le dragon meurt en vol")
+
+
+func _attendre_la_victoire() -> void:
+	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 600), "la victoire est comptée")
+
+
+func _verifier_sans_foudre() -> void:
+	_verifier(_lignes("foudroyé").is_empty(), "la foudre des îles n'est tombée à aucun moment")
 
 
 ## Dix secondes au ras de l'île du sommet, à tourner en rond : le vol de combat les donne
@@ -180,14 +204,10 @@ func _insister_au_dessus(ile: int, propres: Dictionary, limite_s := 95.0) -> Dic
 	return await _insister(ile, limite_s)
 
 
-## Des descentes depuis les îles, le lac et la plaine, sans toucher puis en tenant chaque
+## Des descentes depuis chacun de ces départs, sans toucher puis en tenant chaque
 ## direction. Sans limite, pour voir qui serait ramené, et pourquoi. Jamais à tort :
 ## jamais sans toucher, ni qui avançait dans le sens de sa touche et se serait posé seul.
-func _tester_descentes_ordinaires() -> void:
-	var departs := {"le lac": Vector3(100.0, 16.0, -105.0), "le ras du lac": Vector3(100.0, 4.0, -105.0),
-		"la plaine": Vector3(30.0, 16.0, -30.0)}
-	for i: int in ILES_ESSAYEES:
-		departs["l'île %d" % (i + 1)] = _iles.to_global(_iles.centre(i)) + Vector3.UP * 16.0
+func _tester_descentes_ordinaires(departs: Dictionary) -> void:
 	var limite := float(_vol.reglages["retenu_max_s"])
 	var total := 0
 	for nom in departs:
@@ -208,6 +228,14 @@ func _tester_descentes_ordinaires() -> void:
 		_verifier(mal.is_empty(), "depuis %s : six descentes, ramenées après %.0f s : %s%s" % [nom, limite,
 			", ".join(ramenees) if not ramenees.is_empty() else "aucune", "" if mal.is_empty() else ", À TORT : %s" % [mal]])
 	print("MESURE descentes ramenées : %d sur %d" % [total, departs.size() * 6])
+
+
+# Un départ 16 m au-dessus de chacune de ces îles (rangs), une fois qu'elles sont montées.
+func _au_dessus_des_iles(rangs: Array) -> Dictionary:
+	var departs := {}
+	for i: int in rangs:
+		departs["l'île %d" % (i + 1)] = _iles.to_global(_iles.centre(i)) + Vector3.UP * 16.0
+	return departs
 
 
 ## Cette touche tenue jusqu'au sol, ou jusqu'à être retenu sans fin. « bloque » :
