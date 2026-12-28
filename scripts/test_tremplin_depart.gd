@@ -93,12 +93,17 @@ func _viser_les_iles() -> void:
 	evenement._fermer_le_chemin()
 	for i in 10:
 		await physics_frame
-	var posees: Array = []
-	for i in _iles.positions.size():
-		await _planer_vers(_iles.to_global(_iles.centre(i)))
-		if _joueur.global_position.y > _iles.positions[i].z - 1.0:
-			posees.append(i + 1)
-	_verifier(posees.is_empty(), "aucune des %d îles n'est à portée de vol %s" % [_iles.positions.size(), posees])
+	# Aussi en jouant avec la vitesse : [jauge où l'on redresse, regard ensuite].
+	for facon: Array in [[0.0, -20.0], [0.2, 8.7], [0.5, 8.7], [0.5, 20.0], [1.0, 8.7], [1.0, 20.0]]:
+		var posees: Array = []
+		for i in _iles.positions.size():
+			await _planer_vers(_iles.to_global(_iles.centre(i)), facon)
+			if _joueur.global_position.y > _iles.positions[i].z - 1.0:
+				posees.append(i + 1)
+		_verifier(posees.is_empty(), "%s : aucune des %d îles n'est à portée de vol %s" % [
+			"sans piquer" if facon[0] == 0.0 else "piqués jusqu'à %.0f %% de jauge, puis regard à %.0f°" % [facon[0] * 100.0, facon[1]],
+			_iles.positions.size(), posees])
+	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(-20.0)
 	var escalier: Array = _iles.trajets[0]
 	for hauteur in [2.0, 5.0, 8.0, 11.0]:
 		var part: float = (hauteur - escalier[0].y) / (escalier[2].y - escalier[0].y)
@@ -117,16 +122,20 @@ func _viser_les_iles() -> void:
 				hauteur, pose, _joueur.global_position.y])
 
 
-# Le meilleur vol possible : tout droit vers le but, « avancer » tenu dès la montée.
-func _planer_vers(but: Vector3) -> void:
+# Tout droit vers le but, « avancer » tenu dès la montée ; [param facon] : voir
+# _viser_les_iles().
+func _planer_vers(but: Vector3, facon := [0.0, -20.0]) -> void:
 	await _poser()
 	Input.action_press("avancer")
 	var images := 0
+	var releve := false
 	while _vol.actif() and images < 1500:
 		var vers := but - _joueur.global_position
 		_joueur.cap = atan2(vers.x, vers.z)
 		if Vector2(vers.x, vers.z).length() < 1.0:
 			break
+		releve = _vol.jauge() > 0.0 if releve else _vol.jauge() >= facon[0]
+		_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(facon[1] if releve else -55.0)
 		await physics_frame
 		images += 1
 	Input.action_release("avancer")

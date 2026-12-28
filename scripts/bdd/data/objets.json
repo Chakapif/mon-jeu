@@ -452,6 +452,22 @@
   "pile_max": 20
  },
  {
+  "id": "longue_vue",
+  "nom": "Longue-vue",
+  "type": "outil",
+  "emplacement": "arme",
+  "valeur": 1,
+  "poids": 0.0,
+  "rarete": "commun",
+  "degats": 0,
+  "armure": 0,
+  "description": "Outil de MJ, à prendre en main comme une arme : elle permet de voler et de viser un point de la carte. Elle n'attaque pas.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/longue_vue.svg",
+  "modele": "",
+  "systeme": "longue_vue"
+ },
+ {
   "id": "epee_neant",
   "nom": "Épée du Néant",
   "type": "arme",
