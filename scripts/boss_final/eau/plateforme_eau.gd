@@ -504,6 +504,10 @@ func _sur_oursin_pousse(rang: int) -> void:
 # Le courant de l'étage du dessus qui commence le plus près de ce joueur.
 func _cran_au_dessus(conduite: Node3D) -> int:
 	var ici: Vector3 = reseau.to_local(conduite.joueur.global_position)
+	# Au milieu d'une descente, le début de ce courant-là n'est pas l'étage du dessus.
+	var niveau := ici.y
+	if conduite.branche >= 0:
+		niveau = maxf(niveau, reseau.point(conduite.branche, 0.0).y)
 	var meilleur := -1
 	var note := INF
 	for i in reseau.branches.size():
@@ -511,7 +515,7 @@ func _cran_au_dessus(conduite: Node3D) -> int:
 		if reseau.branches[i].sorte != "descend":
 			continue
 		# D'abord l'étage : le plus bas de ceux qui sont au-dessus, sinon le plus haut.
-		var monte := depart.y - ici.y
+		var monte := depart.y - niveau
 		var ici_note := (monte if monte > 2.0 else 1000.0 - depart.y) * 100.0 \
 			+ Vector2(depart.x - ici.x, depart.z - ici.z).length()
 		if ici_note < note:

@@ -166,8 +166,7 @@ func _oursins() -> void:
 	await _images(60)
 	_verifier(absf(_part() - 0.9) < 0.001 and _p.avales == 1, "gueule ouverte : 10 %% de vie (%.1f %%)" % (_part() * 100.0))
 	_verifier(_p.oursins.presents() == 2, "un oursin avalé ne revient pas")
-	# Pour de vrai : le joueur en heurte un au dash, en arrivant du grand anneau,
-	# là où la route de la gueule est tout droit.
+	# Pour de vrai : le joueur en heurte un au dash, en tournant vers la gueule.
 	var but := _but()
 	var avant := -1
 	for i in _p.reseau.branches.size():
@@ -176,9 +175,15 @@ func _oursins() -> void:
 	var fin: float = _p.reseau.longueur(avant)
 	_p._gueule = float(_p.fiche["gueule"]["fermee_s"]) + float(_p.fiche["gueule"]["yeux_s"])
 	_p.oursins.poser(1, avant, fin - 6.0)
-	_c().placer(avant, fin - 18.0)
+	_c().placer(avant, fin - 11.0)
+	var route: Vector3 = _p.reseau.tangente(avant, fin)
+	var gueule: Vector3 = _p.reseau.point(but, 18.0) - _p.reseau.point(but, 0.0)
+	var cote := "pivoter_gauche" if route.cross(gueule).y > 0.0 else "pivoter_droite"
+	Input.action_press(cote)
 	_joueur.get_node("CombatJoueur")._recharges.clear()
 	_verifier(_joueur.get_node("CombatJoueur").lancer("dash"), "le dash part")
+	await _images(20)
+	Input.action_release(cote)
 	await _jusqu_a(func() -> bool: return _p.avales == 2, 3.0)
 	_verifier(_p.avales == 2, "poussé au dash au carrefour, il part dans la gueule (courant %d, gueule %d, venu de %d)" % [
 		_p.oursins.liste[1].branche, but, avant])
@@ -332,6 +337,9 @@ func _tourbillon() -> void:
 	print("\n-- Le tourbillon --")
 	await _ouvrir(true, 2)
 	await _images(100)
+	# Bousculé par un oursin, on peut changer de courant : ici, l'eau seule.
+	for rang in _p.oursins.liste.size():
+		_p.oursins.retirer(rang)
 	var haut: float = _joueur.global_position.y
 	var t := await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 30.0)
 	_verifier(_punitions == [["eau", "avale", true]], "sans rien faire on glisse jusqu'à la gueule : avalé (%.1f s)" % t)
