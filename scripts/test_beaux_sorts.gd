@@ -97,6 +97,12 @@ func _tester_carte_de_jeu() -> void:
 	Effets.explosion(_scene, _joueur.global_position + Vector3.UP, 5.0, FEU)
 	_verifier(_compter("Explosion") == 1 and _compter("BelleExplosion") == 0,
 		"carte de jeu : ancienne explosion")
+	# Réservé à la carte d'essai : même forcé, il reste éteint ici et sur une carte qui en hérite.
+	for reglages in ["", "essai+heritiere"]:
+		Catalogue.choisir_reglages(reglages)
+		Catalogue.forcer_systeme("beaux_sorts", true)
+		_verifier(not Catalogue.systeme_actif("beaux_sorts") and not Catalogue.lister_systemes().has("beaux_sorts"),
+			"« %s » : réservé à la carte d'essai, F1 ne le montre pas" % (reglages if reglages != "" else "jeu"))
 
 
 # [PV perdus par la cible, mana dépensée, recharge] pour chacun des deux sorts.
