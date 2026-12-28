@@ -180,7 +180,8 @@ func _oursins() -> void:
 	_joueur.get_node("CombatJoueur")._recharges.clear()
 	_verifier(_joueur.get_node("CombatJoueur").lancer("dash"), "le dash part")
 	await _jusqu_a(func() -> bool: return _p.avales == 2, 3.0)
-	_verifier(_p.avales == 2, "poussé au dash au carrefour, il part dans la gueule")
+	_verifier(_p.avales == 2, "poussé au dash au carrefour, il part dans la gueule (courant %d, gueule %d, venu de %d)" % [
+		_p.oursins.liste[1].branche, but, avant])
 
 
 func _erreurs() -> void:
