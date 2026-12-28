@@ -9,6 +9,7 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const FOND_S := 0.25  # il se vide
+const BORD_M := 0.35
 
 var salle: Node3D
 var reglages: Dictionary
@@ -29,11 +30,12 @@ var _jet: Node3D
 func commencer() -> void:
 	proie = salle.exposes().pick_random()
 	var long: float = salle.rayon
-	_bande = _plat(float(reglages["demi_largeur"]) * 2.0, long)
-	_bord = _plat(float(reglages["demi_largeur"]) * 2.0 + 0.6, long)
-	_bord.position.y = 0.08
-	_bande.position.y = 0.12
-	_teindre(0.4)
+	_bande = _plat(0.0, float(reglages["demi_largeur"]), long)
+	_bord = _plat(float(reglages["demi_largeur"]) - BORD_M, float(reglages["demi_largeur"]), long)
+	_bande.position.y = 0.08
+	_bord.position.y = 0.12
+	# Il vise : un contour, à peine rempli.
+	_teindre(0.2, 0.3)
 	_jet = Formes.torrent(float(reglages["demi_largeur"]), long)
 	add_child(_jet)
 	_jet.visible = false
@@ -56,7 +58,7 @@ func avancer(delta: float) -> bool:
 	if _temps < part:
 		if not fixe:
 			fixe = true
-			_teindre(0.8)
+			_teindre(0.7, 1.1)  # il ne bougera plus : toute la bande s'allume
 			_dedans = salle.exposes().filter(func(j: Node3D) -> bool: return _dans_la_bande(j))
 		# Il se ramasse avant de cracher.
 		salle.battre(0.25 - 0.5 * (_temps - vise) / (part - vise), acide, 2.5)
@@ -113,24 +115,32 @@ func _dans_la_bande(joueur: Node3D) -> bool:
 	return Vector2(ici.x, minf(ici.z, 0.0)).length() < float(reglages["demi_largeur"])
 
 
-func _plat(large: float, long: float) -> MeshInstance3D:
+# Le tour de la bande : du mur au cœur, le demi-rond, puis de nouveau le mur. Rempli
+# jusqu'à [param dedans] mètres de son milieu.
+func _plat(dedans: float, dehors: float, long: float) -> MeshInstance3D:
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	outil.set_normal(Vector3.UP)
-	# Du mur jusqu'au cœur, puis le demi-rond, par tranches.
-	var bouts: Array[Vector2] = [Vector2(large / 2.0, long)]
-	for i in 13:
-		var angle := i * PI / 24.0
-		bouts.append(Vector2(cos(angle), -sin(angle)) * large / 2.0)
-	for bout in bouts:
-		outil.add_vertex(Vector3(bout.x, 0.0, bout.y))
-		outil.add_vertex(Vector3(-bout.x, 0.0, bout.y))
+	var tour: Array[Vector3] = [Vector3(1.0, 0.0, 0.0)]
+	for i in 25:
+		tour.append(Vector3(cos(i * PI / 24.0), 0.0, -sin(i * PI / 24.0)))
+	tour.append(Vector3(-1.0, 0.0, 0.0))
+	for i in tour.size():
+		var au_mur := Vector3.BACK * long if i == 0 or i == tour.size() - 1 else Vector3.ZERO
+		outil.add_vertex(tour[i] * dehors + au_mur)
+		outil.add_vertex(tour[i] * dedans + au_mur)
 	var plat := Formes.maille(outil.commit(), null)
 	plat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(plat)
 	return plat
 
 
-func _teindre(opacite: float) -> void:
-	_bande.material_override = Formes.matiere(Formes.couleur("esquiver", opacite), 1.0)
-	_bord.material_override = Formes.matiere(Formes.couleur("esquiver", minf(opacite + 0.2, 1.0)), 2.0)
+func _teindre(opacite: float, lueur: float) -> void:
+	_bande.material_override = _rouge(opacite, lueur)
+	_bord.material_override = _rouge(0.9, 1.4)
+
+
+static func _rouge(opacite: float, lueur: float) -> StandardMaterial3D:
+	var matiere: StandardMaterial3D = Formes.matiere(Formes.couleur("esquiver", opacite), lueur).duplicate()
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return matiere

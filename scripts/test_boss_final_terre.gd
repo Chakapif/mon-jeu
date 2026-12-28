@@ -863,6 +863,24 @@ func _tester_les_bords() -> void:
 		var fait: float = (ventre.pente.avance_de(_joueur.global_position) - parti) * (ventre.pente.rayon_milieu + bord) / ventre.pente.rayon_milieu
 		_verifier(fait > 28.0 and en_l_air < 5, "le long du bord %s : %.0f m en 4 s, sans accrocher ni sauter (%d images en l'air)" % [
 			"de la peau" if bord > 0.0 else "de la colonne", fait, en_l_air])
+	# Collé à un mur, à l'arrêt, il regarde tout autour : la caméra n'entre jamais dedans.
+	for ou: String in ["la colonne", "la peau", "la peau, dans la salle"]:
+		var ventre: Node3D = await _sur_la_pente(66.0, -5.6 if ou == "la colonne" else 5.6)
+		if "salle" in ou:
+			ventre.pente.fermer_la_trappe(true)
+			_plateforme.poser(_joueur, ventre.to_global(Vector3(0.0, ventre.pente.haut() + 0.05, float(ventre.reglages["rayon"]) - 0.4)))
+		await _images(20)
+		var vue: Node3D = _joueur.camera_rig
+		var bras: SpringArm3D = vue.spring_arm
+		var dedans := []
+		var court := INF
+		for i in 48:
+			vue.rotation.y = i * TAU / 48.0
+			await _images(2)
+			court = minf(court, bras.get_hit_length())
+			if not ventre.pente.se_voit(bras.global_position + bras.global_basis.z * bras.get_hit_length()):
+				dedans.append(roundi(i * 7.5))
+		_verifier(dedans.is_empty(), "collé contre %s, il regarde tout autour : la caméra reste du bon côté (au plus près de lui : %.1f m ; dans le mur : %s)" % [ou, court, dedans])
 
 
 # --- Devant le cœur -------------------------------------------------------------------------------
@@ -932,7 +950,21 @@ func _tester_les_reponses() -> void:
 	await _attendre(func() -> bool: return not _coups.is_empty(), 5.0)
 	_verifier(absf(onde.front - onde.distance_de(_joueur)) < 0.3 and onde._murs[0].visible,
 		"l'onde touche quand le mur est sur lui, pas avant (à %.1f m du cœur, mur à %.1f m)" % [onde.distance_de(_joueur), onde.front])
+	# Jaune veut dire parer : le cœur ne l'est qu'avant l'onde, jamais avant le jet.
+	for quoi: String in ["onde", "jet"]:
+		salle = await _seul_au_coeur(10.0)
+		var attaque: Node3D = salle.lancer(quoi)
+		await _attendre(func() -> bool: return attaque._temps >= float(attaque.reglages["annonce_s"]) - 0.05, 3.0)
+		var vue := _teinte_vue(salle.coeur.material_override)
+		_verifier(vue.g > 0.7 and (vue.r > 0.9 if quoi == "onde" else vue.r < 0.6), "avant %s, le cœur est %s (rouge %.1f, vert %.1f)" % [
+			"l'onde" if quoi == "onde" else "le jet", "jaune" if quoi == "onde" else "vert acide", vue.r, vue.g])
 	await _tester_le_jet()
+
+
+# Ce que l'œil voit d'une matière qui brille : trop forte, elle tourne au jaune ou au blanc.
+func _teinte_vue(matiere: StandardMaterial3D) -> Color:
+	var vue := matiere.emission.srgb_to_linear() * matiere.emission_energy_multiplier
+	return vue.clamp().linear_to_srgb()
 
 
 # Courir ne suffit pas, un dash suffit, d'un côté comme de l'autre.

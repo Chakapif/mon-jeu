@@ -115,10 +115,15 @@ func _lancer_une_pierre(cote: int) -> void:
 	var boule := Node3D.new()
 	boule.position.y = rayon
 	noeud.add_child(boule)
-	var modele: Node3D = (load(PIERRE) as PackedScene).instantiate()
-	modele.scale = Vector3.ONE * 2.0 * rayon / MODELE_DIAMETRE
-	modele.position.y = -rayon
-	boule.add_child(modele)
+	# Deux fois le même rocher, l'un tourné dans l'autre : seul, il a l'air d'un cube.
+	for tour: float in [0.0, PI / 3.0]:
+		var moitie := Node3D.new()
+		moitie.basis = Basis(Vector3.ONE.normalized(), tour)
+		boule.add_child(moitie)
+		var modele: Node3D = (load(PIERRE) as PackedScene).instantiate()
+		modele.scale = Vector3.ONE * 2.0 * rayon / MODELE_DIAMETRE
+		modele.position.y = -rayon
+		moitie.add_child(modele)
 	var marque := _marque(cote)
 	noeud.add_child(marque)
 	var pierre := {"avance": avance, "cote": cote, "noeud": noeud, "boule": boule, "marque": marque, "touches": []}
