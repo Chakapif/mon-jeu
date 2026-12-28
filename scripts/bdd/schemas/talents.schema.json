@@ -1,0 +1,116 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "talents",
+ "type": "object",
+ "properties": {
+  "points_au_niveau_1": {
+   "type": "integer"
+  },
+  "points_par_niveau": {
+   "type": "integer"
+  },
+  "reprise": {
+   "type": "boolean"
+  },
+  "depart": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "paliers": {
+   "type": "array",
+   "items": {
+    "type": "integer"
+   }
+  },
+  "branches": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "tenue": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "nom"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "talents": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "branche": {
+      "type": "string"
+     },
+     "palier": {
+      "type": "integer"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "effet": {
+      "type": "string"
+     },
+     "icone": {
+      "type": "string"
+     },
+     "rangs": {
+      "type": "integer"
+     },
+     "debloque": {
+      "type": "string"
+     },
+     "agit_sur": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "multiplie": {
+      "type": "number"
+     },
+     "ajoute": {
+      "type": "number"
+     },
+     "pret": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "branche",
+     "palier",
+     "nom",
+     "effet",
+     "icone"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "points_au_niveau_1",
+  "points_par_niveau",
+  "reprise",
+  "depart",
+  "paliers",
+  "branches",
+  "talents"
+ ],
+ "additionalProperties": false
+}

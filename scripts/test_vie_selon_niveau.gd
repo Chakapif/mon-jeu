@@ -100,8 +100,26 @@ func _tester_auto_comptee() -> void:
 		var duree := _combattre(joueur, pv)
 		_verifier(duree >= 110.0 and duree <= 130.0,
 				"niveau %d : combat simulé, Cethiel (%d PV) tombe en %.0f s" % [niveau, pv, duree])
+	_tester_barre_sans_effet(joueur, perso)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Ranger ou vider sa barre avant un boss ne doit pas l'affaiblir.
+func _tester_barre_sans_effet(joueur: Node, perso: Personnage) -> void:
+	var cethiel := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
+	var dragon := VieSelonNiveau.vie_dragon(joueur, "rare")
+	var barre := perso.sorts.obtenir_barre()
+	perso.sorts.deplacer_dans_barre(0, barre[5])
+	var rangee := VieSelonNiveau.vie_pour(joueur, 120.0, "rare")
+	for i in barre.size():
+		perso.sorts.retirer_de_la_barre(i)
+	_verifier(rangee == cethiel and VieSelonNiveau.vie_pour(joueur, 120.0, "rare") == cethiel
+			and VieSelonNiveau.vie_dragon(joueur, "rare") == dragon,
+			"barre rangée ou vide : Cethiel garde %d PV (%d, %d), le dragon %d (%d)" % [cethiel, rangee,
+			VieSelonNiveau.vie_pour(joueur, 120.0, "rare"), dragon, VieSelonNiveau.vie_dragon(joueur, "rare")])
+	for i in barre.size():
+		perso.sorts.placer_dans_barre(i, barre[i])
 
 
 # Secondes pour retirer « pv », pas à pas : la barre enchaînée (la capacité
@@ -126,7 +144,7 @@ func _combattre(joueur: Node, pv: int) -> float:
 		if temps >= geste - 0.001:
 			var choix := {}
 			var meilleur := 0.0
-			for id in perso.sorts.obtenir_barre():
+			for id in _lire(VieSelonNiveau.CHEMIN)["barre_de_reference"]:
 				var fiche := Catalogue.obtenir_capacite(id)
 				if not fiche.has("degats") or pret.get(id, 0.0) > temps + 0.001:
 					continue

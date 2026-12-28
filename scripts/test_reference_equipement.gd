@@ -244,7 +244,7 @@ func _survie(guerrier: CharacterBody3D) -> float:
 
 func _ailleurs() -> void:
 	print("\n-- Une carte qui reprend les réglages de la carte d'essai : rien ne change --")
-	CarteHeritiere.ouvrir()
+	CarteHeritiere.preparer()
 	_verifier(Regle.active() and Regle.vie_active() and not Regle.reference_active()
 		and Regle.rarete_de_reference("dragon_boss", "dragon") == "", "elle a la règle des dégâts, pas l'équipement de référence")
 	for niveau: int in NIVEAUX:
@@ -268,7 +268,8 @@ func _ailleurs() -> void:
 		_verifier(ennemi.pv_max == int(fiche["points_de_vie"]) and ennemi._degats_du_coup() == int(fiche["degats"]),
 			"%s : %d PV, un coup de %d, comme sa fiche" % [fiche["nom"], ennemi.pv_max, ennemi._degats_du_coup()])
 		ennemi.free()
-	CarteHeritiere.fermer()
+	CarteHeritiere.ranger()
+	Catalogue.choisir_reglages("essai")
 
 
 # Les formules d'avant l'équipement de référence, écrites ici une seconde fois : la

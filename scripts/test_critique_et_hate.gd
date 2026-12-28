@@ -116,7 +116,27 @@ func _tester_les_tirages() -> void:
 	_verifier(journal.lignes.size() == renvoyes.count(200) and journal.lignes[0].begins_with("[combat] critique : essai, 200 sur "),
 		"au journal : « %s »" % journal.lignes[0])
 	journal.free()
+	_tester_le_journal_de_combat()
 	_verifier(range(200).all(func(_i: int) -> bool: return CoupDonne.porter(_cible, 100, false) == 100), "une brûlure n'est jamais critique")
+
+
+# Le vrai module, sans fichier : il garde ses lignes.
+func _tester_le_journal_de_combat() -> void:
+	var module: Node = load("res://scripts/debug_combat.gd").new()
+	root.add_child(module)
+	module._suivre_le_joueur()
+	module._brancher(_cible, _cible.personnage)
+	_recus.clear()
+	for i in 60:
+		CoupDonne.porter(_cible, 100)
+	var lignes: Array = module._attente
+	var critiques := lignes.filter(func(l: Dictionary) -> bool: return l.get("critique", false))
+	_verifier(lignes.size() == 60 and not critiques.is_empty() and critiques.size() < 60 and range(60).all(func(i: int) -> bool:
+		return lignes[i]["brut"] == _recus[i][1] and lignes[i].has("critique") == _recus[i][3]),
+		"journal de combat : %d critiques sur 60 lignes" % critiques.size())
+	_verifier(critiques.all(func(l: Dictionary) -> bool: return " 200 critique, pris 200, vie " in module._en_clair(l)),
+		"en clair : « %s »" % (module._en_clair(critiques[0]) if not critiques.is_empty() else ""))
+	module.free()
 
 
 func _tester_les_durees() -> void:

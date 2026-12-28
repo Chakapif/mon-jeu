@@ -12,8 +12,8 @@ const Emergence := preload("res://scripts/emergence.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
-const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "dome_magique", "mana",
-	"obstacles_visibles", "porte_chateau", "squelette_perche", "vitesses"]
+const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "curseur", "dome_magique",
+	"heros_rodeur", "mana", "obstacles_visibles", "porte_chateau", "squelette_perche", "vitesses"]
 
 var _traces := {}      # fiche -> RegEx
 var _prouvees := {}
