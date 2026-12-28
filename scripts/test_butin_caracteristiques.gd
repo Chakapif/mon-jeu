@@ -193,7 +193,7 @@ func _tester_la_boutique() -> void:
 	var comptes := {}
 	var sans := 0
 	var tire: Dictionary = {}
-	for i in 1000:  # environ 900 objets : le hasard seul ne s'écarte pas de 4 points
+	for i in 4000:  # environ 3500 objets : le hasard seul ne s'écarte pas de 2,5 points
 		var etal := Marchand.new()
 		etal.renouveler_si_besoin(quetes, _rng, 20, "arc:rare:20:agilite")
 		tire = etal.stock.duplicate()
@@ -208,7 +208,7 @@ func _tester_la_boutique() -> void:
 			_verifier(etal.stock.keys() == tire.keys().map(func(cle: String) -> String: return cle.replace(":20", ":21")),
 				"un niveau de plus, une autre arme : les mêmes articles, à son niveau")
 	var total: int = comptes.values().reduce(func(a: int, b: int) -> int: return a + b)
-	_verifier(sans == 0 and comptes.size() == 6 and absf(float(comptes["agilite"]) / total - 0.79) < 0.045,
+	_verifier(sans == 0 and comptes.size() == 6 and absf(float(comptes["agilite"]) / total - 0.792) < 0.025,
 		"arc en main : l'étal penche vers l'agilité (%.1f %%), les autres y sont aussi %s" % [100.0 * comptes["agilite"] / total, comptes])
 	_verifier(Marchand.prix_achat("casque:rare:20:hate") == Marchand.prix_achat("casque:rare:20"), "la tendance ne change pas le prix")
 
@@ -258,7 +258,7 @@ func _tester_la_reference(avant: Dictionary) -> void:
 			rarete["id"], ecarts.map(func(e: float) -> String: return "%+.1f %%" % (e * 100.0))])
 	var cethiel := _boss()
 	var examen := _examen()
-	_verifier(absf(float(cethiel) / avant["cethiel"] - 1.0) < 0.15, "Cethiel au niveau 60 : %d de vie, %d avant" % [cethiel, avant["cethiel"]])
+	_verifier(cethiel > 10000 and absf(float(cethiel) / avant["cethiel"] - 1.0) < 0.15, "Cethiel au niveau 60 : %d de vie, %d avant" % [cethiel, avant["cethiel"]])
 	_verifier(absf(examen / avant["examen"] - 1.0) < 0.15, "l'examen du dernier combat : %d en 10 s, %d avant" % [examen, avant["examen"]])
 	var debut := Time.get_ticks_usec()
 	for i in 100:
