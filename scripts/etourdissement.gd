@@ -7,6 +7,8 @@ extends Node
 ##     Etourdissement.appliquer(joueur, 3.0)
 ##     Etourdissement.est_etourdi(joueur)
 ## Lu par player.gd (déplacement, saut) et combat_joueur.gd (sorts, dash).
+## Avec le système « touche_5_etourdi », le sort de la touche 5 part quand même et le
+## relève aussitôt : combat_joueur.gd appelle lever().
 ## Le chevalier tombe à la renverse, reste au sol puis se relève : il est debout
 ## quand il peut bouger. Trop court pour cela, il vacille debout. Des étoiles
 ## tournent au-dessus de sa tête et le temps restant s'affiche.
@@ -67,6 +69,14 @@ static func sonner(joueur: Node, duree: float) -> bool:
 static func est_etourdi(joueur: Node) -> bool:
 	var etat := joueur.get_node_or_null(NOM)
 	return etat != null and etat.restant > 0.0
+
+
+## Fin de l'étourdissement, s'il l'est : debout, sans étoiles ni temps affiché.
+static func lever(joueur: Node) -> void:
+	var etat := joueur.get_node_or_null(NOM)
+	if etat != null and etat.restant > 0.0:
+		etat.restant = 0.0
+		etat._finir()
 
 
 ## Trois étoiles en rond, à faire tourner au-dessus d'une tête (héros, ennemis).

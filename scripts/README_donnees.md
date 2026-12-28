@@ -577,7 +577,9 @@ contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1,
   le pose (vide : il reste sur place). `scenes/essais/boss_dragon.tscn` le pose
   autour du lac ; elle est écrite par `outils/tracer_circuit_boss.gd`.
 - **Étourdissement** : `Etourdissement.appliquer(joueur, secondes)`
-  (`scripts/etourdissement.gd`), pour toute attaque ou sort.
+  (`scripts/etourdissement.gd`), pour toute attaque ou sort. Avec le système
+  `touche_5_etourdi` (la seule Jeanzantest), le sort de la touche 5 part quand même,
+  à son coût et à sa recharge ordinaires, et met fin à l'étourdissement (`lever()`).
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 

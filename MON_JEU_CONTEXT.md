@@ -132,6 +132,7 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 | 10 | 6 | Géant | Pluie de flèches | Pluie de météores |
 
 - Aucun appui perdu (`URGENTS`, `combat_joueur.gd`) : charge, bond, esquive, téléportation, bulle, tourbillon et Baiser de dragon coupent une préparation, passent pendant la fin d'un geste, et attendent qu'un coup déjà payé ait porté. Le bouclier se lève tout de suite, et le coup payé porte quand même.
+- Étourdi, seule la touche 5 part (esquive, lever de bouclier ou bouclier magique), si elle est prête et payée, et elle relève aussitôt : système `touche_5_etourdi`, allumé ici seulement. Tapées moins de 0,8 s après le coup de patte de Cethiel, l'esquive et la bulle finissent avant le feu : il faut sortir de la zone rouge. Le lever de bouclier couvre tout (`test_bulle.gd`).
 - L'arbalète est lente et lourde : 150 de base toutes les 2 s. L'arc est l'arme rapide.
 - Un sort appris s'annonce une seule fois, sauf le coup de base d'une arme : bandeau de 5 s et case qui brille (`annonce_sort.gd`). Les sorts déjà annoncés sont dans la partie enregistrée (`sorts_vus`).
 - Tir multiple : une flèche sur la cible et sur chaque ennemi à 15 m d'elle, 30 au plus. Bond de géant : 10 m de haut, descente lente, attaques permises. Coup de dague : plus fort avec la meilleure dague portée ou rangée dans le sac. Esquive : 3 s intouchable, à travers la foule.

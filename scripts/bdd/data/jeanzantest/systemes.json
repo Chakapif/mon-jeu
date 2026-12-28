@@ -31,5 +31,6 @@
 	"tours_du_dome": false,
 	"styles": true,
 	"ameliorations": true,
-	"assauts": true
+	"assauts": true,
+	"touche_5_etourdi": true
 }

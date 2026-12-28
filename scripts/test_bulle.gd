@@ -10,12 +10,19 @@ extends SceneTree
 ##
 ## Aussi, avec les mêmes attaques : le chevalier survit à une attaque mortelle de
 ## dragon (encaisse.gd), et la ligne de journal de chaque combat contre Cethiel.
+##
+## Et la touche 5 de chaque classe, qui part même étourdi et qui relève (système
+## « touche_5_etourdi », Jeanzantest seulement) : avec la vraie touche, contre le vrai
+## coup de patte de Cethiel et le souffle qui le suit.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const PLAINE := Vector3(-110.0, 0.2, 60.0)
+## Tenue, arme, main gauche, sort de la touche 5.
+const SURVIES := [["cuirasse", "epee", "ecu", "blocage"], ["cape_elfe", "arc", "anneau_elfique", "esquive"],
+	["robe_magicien", "baton", "livre_magicien", "bouclier_magique"]]
 
 ## Ce qui touche aux points de vie, à la place ou à l'état du héros sans passer par
 ## CombatJoueur ou StatsVitales, et pourquoi la bulle n'a pas à l'arrêter.
@@ -41,6 +48,7 @@ const CONNUS := {
 
 var _echecs := 0
 var _morts := 0
+var _lances := []  # les sorts partis sur cette carte
 var _donnees: Node
 var _joueur: CharacterBody3D
 var _combat: Node
@@ -79,6 +87,8 @@ func _ouvrir_la_carte(carte: String) -> void:
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_pouvoirs = _combat.pouvoirs
+	_lances = []
+	_combat.capacite_lancee.connect(func(capacite: Dictionary) -> void: _lances.append(capacite["id"]))
 
 
 # La carte, un magicien qui a sa bulle, et les deux dragons en place.
@@ -132,6 +142,8 @@ func _lancer() -> void:
 	await _le_chevalier_encaisse()
 	await _les_autres_meurent()
 	await _le_journal_du_combat()
+	await _la_touche_5_releve()
+	await _etourdi_et_presse()
 	await _sur_les_autres_cartes()
 	_relire_le_code()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -443,19 +455,24 @@ func _le_chevalier_encaisse() -> void:
 	_verifier(_morts == morts + 1, "et le coup suivant tue")
 
 
+# Après une mort, le héros est de retour et peut jouer.
+func _revenir() -> void:
+	await _temps(1.0)
+	for i in 1800:
+		await process_frame
+		var fin = current_scene.get_node("Vagues")._ecran  # l'écran de fin attend « Recommencer »
+		if fin != null and fin.est_ouvert():
+			fin._fermer()
+		if _donnees.personnage.est_vivant() and not _joueur.get_node("RetourAuSpawn").en_cours():
+			return
+
+
 # Sans le set complet, une attaque de dragon tue d'un coup, comme avant.
 func _les_autres_meurent() -> void:
 	print("\n-- Les autres meurent d'un coup --")
 	for cas in [["cape_elfe", "arc"], ["robe_magicien", "baton"], ["", "epee"], ["cape_elfe", "epee"],
 			["cuirasse", "arc"], ["cuirasse", "arbalete"], ["cuirasse", "baton"]]:
-		await _temps(1.0)
-		for i in 1800:
-			await process_frame
-			var fin = current_scene.get_node("Vagues")._ecran  # l'écran de fin attend « Recommencer »
-			if fin != null and fin.est_ouvert():
-				fin._fermer()
-			if _donnees.personnage.est_vivant() and not _joueur.get_node("RetourAuSpawn").en_cours():
-				break
+		await _revenir()
 		_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 		_donnees.personnage.definir_niveau(10)
 		await _porter(cas[0], cas[1])
@@ -500,12 +517,157 @@ func _le_journal_du_combat() -> void:
 	_verifier(lignes.size() == 1 and "gagné" in lignes[0] and "niveau 10" in lignes[0] and not "tué par" in lignes[0], "gagné : %s" % [lignes])
 
 
+# --- Étourdi, la touche 5 part quand même -------------------------------------------
+
+func _taper(touche: Key) -> void:
+	for appui in [true, false]:
+		var evenement := InputEventKey.new()
+		evenement.physical_keycode = touche
+		evenement.pressed = appui
+		Input.parse_input_event(evenement)
+	Input.flush_buffered_events()
+
+
+# Au niveau 10, habillé, en pleine forme, tous ses sorts prêts.
+func _s_habiller(survie: Array) -> void:
+	if not _donnees.personnage.est_vivant():
+		await _ouvrir_en_chevalier()  # la mort refait Cethiel
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+	_donnees.personnage.definir_niveau(10)
+	await _porter(survie[0], survie[1])
+	_donnees.inventaire.ajouter(survie[2])
+	_donnees.equiper("bouclier", survie[2])
+	await _neuf()
+	_combat.interrompre()
+	_combat._recharges.clear()
+	_lances.clear()
+
+
+# Cethiel, de face et à portée de patte, frappe le sol. Son souffle suit, trois secondes après.
+func _coup_de_patte() -> void:
+	_boss.global_position = _sol + Vector3(0.0, 0.0, -6.0)
+	_boss.etat = _boss.Etat.ATTAQUE
+	_boss.traque = true
+	_boss.preparer_coup_de_pied()
+	_boss.set_physics_process(true)
+	for i in 120:
+		await physics_frame
+		if _boss.phase == _boss.Phase.RECUL:
+			return
+
+
+func _fin_du_souffle() -> void:
+	for i in 300:
+		if not _boss.phase in [_boss.Phase.RECUL, _boss.Phase.SOUFFLE]:
+			break
+		await physics_frame
+	_boss.set_physics_process(false)
+
+
+# Debout, sans étoiles ni temps affiché, et l'animation ordinaire a repris la main.
+func _bien_releve() -> Array:
+	var etat := _joueur.get_node(Etourdissement.NOM)
+	var tete: float = (etat._squelette.global_transform * etat._squelette.get_bone_global_pose(etat._tete)).origin.y \
+		- _joueur.global_position.y
+	var clip := String(_joueur.get_node("AnimationPlayer").current_animation)
+	return [not etat._etoiles.visible and not etat._calque.visible and tete > 1.0 and not clip.begins_with("etourdi/")
+		and _joueur.get_node("ArbreAnimation").active, "tête à %.2f m, clip « %s »" % [tete, clip]]
+
+
+func _la_touche_5_releve() -> void:
+	print("\n-- Étourdi par Cethiel, la touche 5 sauve du souffle --")
+	await _ouvrir_en_chevalier()
+	for survie: Array in SURVIES:
+		# Tapée tout de suite, il faut sortir de la zone rouge ; tapée tard, elle couvre le feu.
+		for cas in [["tout de suite, puis il court", 0.1, true], ["au dernier moment, sans bouger", 2.5, false]]:
+			await _s_habiller(survie)
+			var morts := _morts
+			var pv := _pv()
+			await _coup_de_patte()
+			var etourdi := Etourdissement.est_etourdi(_joueur)
+			if cas[2]:
+				Input.action_press("avancer")
+			await _temps(cas[1])
+			var cloue := _joueur.global_position.distance_to(_sol) < 0.2 and Etourdissement.est_etourdi(_joueur)
+			_taper(KEY_5)
+			var parti: bool = _lances == [survie[3]] and not Etourdissement.est_etourdi(_joueur) \
+				and (_combat.bouclier_leve() or _pouvoirs.protege())
+			await _temps(0.3)
+			var releve := _bien_releve()
+			await _fin_du_souffle()
+			Input.action_release("avancer")
+			_verifier(etourdi and cloue and parti and releve[0] and _morts == morts and _pv() == pv,
+				"%s, %s : vivant, %d PV sur %d (étourdi %s, cloué %s, parti %s, %s)" % [survie[3], cas[0], _pv(), pv, etourdi, cloue, parti, releve[1]])
+	await _s_habiller(SURVIES[2])
+	var avant := _morts
+	await _coup_de_patte()
+	await _fin_du_souffle()
+	_verifier(_morts == avant + 1, "sans la touche 5, il meurt")
+
+
+func _etourdi_et_presse() -> void:
+	print("\n-- Étourdi : ce qui reste bloqué, et la touche 5 martelée --")
+	await _ouvrir_en_chevalier()
+	for survie: Array in SURVIES:
+		var sort: String = survie[3]
+		await _s_habiller(survie)
+		_pouvoirs.remplir_la_jauge()
+		var place := _joueur.global_position
+		Etourdissement.appliquer(_joueur, 2.0)
+		Input.action_press("avancer")
+		for touche: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_6]:
+			_taper(touche)
+			await _temps(0.1)
+		Input.action_press("sauter")
+		await _temps(0.2)
+		Input.action_release("sauter")
+		Input.action_release("avancer")
+		_verifier(_lances.is_empty() and Etourdissement.est_etourdi(_joueur) and _joueur.global_position.distance_to(place) < 0.05,
+			"%s : les autres touches, la marche et le saut restent bloqués %s" % [survie[0], _lances])
+
+		var reste: float = _joueur.get_node(Etourdissement.NOM).restant
+		_combat._recharges[sort] = 10.0
+		_taper(KEY_5)
+		_combat._recharges.clear()
+		var mana: int = _combat.stats.mana_courante
+		_combat.stats.consommer_mana(mana)
+		_taper(KEY_5)
+		_verifier(_lances.is_empty() and _joueur.get_node(Etourdissement.NOM).restant == reste and reste > 0.0
+			and not _combat.bouclier_leve() and not _pouvoirs.protege(), "%s : en recharge ou sans mana, elle ne part pas et il reste étourdi" % sort)
+
+		await _s_habiller(survie)
+		Etourdissement.appliquer(_joueur, 2.0)
+		await _temps(0.3)
+		mana = _combat.stats.mana_courante
+		for i in 3:
+			_taper(KEY_5)
+		var depense: int = mana - _combat.stats.mana_courante
+		var recharges := 0
+		var avant := 0.0
+		for i in 300:
+			_taper(KEY_5)
+			await physics_frame
+			recharges += int(_combat.recharge_restante(sort) > avant)
+			avant = _combat.recharge_restante(sort)
+		_verifier(_lances.count(sort) == 1 and recharges == 1 and depense == int(Catalogue.obtenir_capacite(sort)["cout_mana"]),
+			"%s : martelée, une seule activation, une seule recharge, un seul coût (%d, %d, %d mana)" % [sort, _lances.count(sort), recharges, depense])
+
+
 func _sur_les_autres_cartes() -> void:
 	print("\n-- Rien de tout cela sur les deux autres cartes --")
 	for carte in ["essai", "jeu"]:
 		await _ouvrir_la_carte(carte)
 		await _porter("cuirasse", "epee")
 		_donnees.personnage.restaurer_tout()
+		Etourdissement.appliquer(_joueur, 1.0)
+		_lances.clear()
+		for touche: Key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]:
+			_taper(touche)
+			await _temps(0.05)
+		var refuse: bool = _lances.is_empty() and not _combat.lancer("blocage") and Etourdissement.est_etourdi(_joueur)
+		await _temps(1.0)
+		_verifier(refuse and _combat.lancer("blocage"), "%s : étourdi, aucune touche ne part, la 5 non plus %s" % [carte, _lances])
+		_combat.interrompre()
 		var cethiel: Node3D = get_first_node_in_group("boss")
 		if carte == "essai":
 			cethiel.subir_degats(1)

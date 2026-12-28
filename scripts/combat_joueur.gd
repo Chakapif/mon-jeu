@@ -95,6 +95,8 @@ const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
 const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
+## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros.
+const CASE_DE_SURVIE := 4
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
@@ -216,7 +218,7 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, "mort")
 	if _vol_interdit(capacite):
 		return _refuser(capacite, "longue-vue en main" if longue_vue_en_main else "vol")
-	if Etourdissement.est_etourdi(_joueur):
+	if Etourdissement.est_etourdi(_joueur) and not _part_meme_etourdi(id):
 		return _refuser(capacite, "étourdi")
 	if pouvoirs != null:
 		capacite = pouvoirs.adapter(capacite)
@@ -285,10 +287,15 @@ func lancer(id: String) -> bool:
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
+	Etourdissement.lever(_joueur)
 	_viser(capacite, designee)
 	_jouer(capacite.get("animation", ""), 0.0, capacite.get("allure", 1.0))
 	_partir(capacite, id)
 	return true
+
+
+func _part_meme_etourdi(id: String) -> bool:
+	return Catalogue.systeme_actif("touche_5_etourdi") and _barre().find(id) == CASE_DE_SURVIE
 
 
 # Le joueur l'a demandé, il ne part pas : le journal de combat dit pourquoi.
@@ -308,6 +315,7 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
 	_annuler_incantation("bouclier")
+	Etourdissement.lever(_joueur)
 	# Avec les styles, le coup déjà payé (charges, mana) porte quand même, derrière lui.
 	var coup_paye := _effet_dans if pouvoirs != null else -1.0
 	interrompre()
