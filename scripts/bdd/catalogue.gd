@@ -55,6 +55,7 @@ const CHEMIN_EMPLACEMENTS := "res://scripts/bdd/data/emplacements.json"
 const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
+const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
@@ -86,6 +87,7 @@ static var _charge: bool = false
 static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
+static var _meteorites: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _reputation: Array = []
 static var _systemes: Dictionary = {}
@@ -130,6 +132,7 @@ static func _assurer_chargement() -> void:
 	_butin = _lire_reglages(CHEMIN_BUTIN, "butin")
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
+	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
@@ -453,6 +456,11 @@ static func reglages_butin() -> Dictionary:
 static func reglages_vagues() -> Dictionary:
 	_assurer_chargement()
 	return _vagues
+
+
+static func reglages_meteorites() -> Dictionary:
+	_assurer_chargement()
+	return _meteorites
 
 
 static func lister_objets() -> Array:
