@@ -23,18 +23,23 @@ const BAS := 140.0
 const TAILLE_CASE := Vector2(60, 60)
 const LARGEUR_COLONNE := 400.0
 const TAILLE_LEGENDE := 12
+## Au-delà, un bouton montre la suite : douze grandes ventes font près de 300 lignes.
+const LIGNES_RACHAT := 40
 
 var onglets: TabContainer
 var rayon: RayonMarchand
 var niveau: Label
 var bouton_tout_vendre: Button
+var bouton_plus: Button
 var menu: PopupMenu
 
 var _cle_du_menu := ""
+var _toutes_les_ventes := false
 
 
 func _mettre_en_page() -> void:
 	onglets.current_tab = ACHETER
+	_toutes_les_ventes = false
 
 
 func fermer() -> void:
@@ -53,7 +58,11 @@ func _rafraichir() -> void:
 	niveau.text = "équipement de niveau %d" % joueur.personnage.obtenir_niveau() \
 		if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else ""
 	rayon.montrer_stock(_articles(), sac.pieces, joueur.personnage.obtenir_niveau())
-	_montrer_rachats(joueur.marchand.rachats, sac.pieces)
+	var rachats: Array = joueur.marchand.rachats
+	var montrees := rachats.size() if _toutes_les_ventes else mini(rachats.size(), LIGNES_RACHAT)
+	_montrer_rachats(rachats.slice(0, montrees), sac.pieces)
+	bouton_plus.visible = montrees < rachats.size()
+	bouton_plus.text = "Voir les %d lignes plus anciennes" % (rachats.size() - montrees)
 	grille_sac.afficher(_objets_du_sac(sac.vers_dictionnaire()), cases)
 	var ventes := Marchand.a_vendre(sac)
 	bouton_tout_vendre.text = "Tout vendre" if ventes.is_empty() else "Tout vendre : %s" % _bilan(ventes)
@@ -268,8 +277,7 @@ func _onglet_vendre() -> Control:
 	grille_sac.utilise.connect(_ouvrir_menu)
 	var a_vendre := _rubrique(page, "Votre sac : clic droit sur une case pour vendre", grille_sac)
 	a_vendre.size_flags_horizontal = Control.SIZE_FILL
-	bouton_tout_vendre = Button.new()
-	bouton_tout_vendre.focus_mode = Control.FOCUS_NONE
+	bouton_tout_vendre = _bouton_borde()
 	bouton_tout_vendre.tooltip_text = "Restent dans le sac : potions, outils et objets protégés."
 	bouton_tout_vendre.pressed.connect(_vendre_tout)
 	bouton_tout_vendre.visible = Catalogue.systeme_actif(SYSTEME_TOUT_VENDRE)
@@ -277,8 +285,24 @@ func _onglet_vendre() -> Control:
 	var liste := GridContainer.new()
 	liste.columns = 2
 	liste_rachat = liste
-	_rubrique(page, "Racheter, au prix de vente", liste).visible = Catalogue.systeme_actif("rachat_marchand")
+	var a_racheter := _rubrique(page, "Racheter, au prix de vente", liste)
+	a_racheter.visible = Catalogue.systeme_actif("rachat_marchand")
+	bouton_plus = _bouton_borde()
+	bouton_plus.pressed.connect(func() -> void:
+		_toutes_les_ventes = true
+		_rafraichir())
+	a_racheter.add_child(bouton_plus)
 	return page
+
+
+# Le fond d'un bouton ordinaire se confond avec celui de la fenêtre.
+func _bouton_borde() -> Button:
+	var bouton := Button.new()
+	bouton.focus_mode = Control.FOCUS_NONE
+	var style := RayonMarchand.fond()
+	style.set_content_margin_all(6)
+	bouton.add_theme_stylebox_override("normal", style)
+	return bouton
 
 
 # Un titre, et dessous [param liste], qui défile si elle est longue.
