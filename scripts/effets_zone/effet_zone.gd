@@ -5,7 +5,7 @@ extends Node3D
 ## Purement visuel : l'attaque décide de la zone, du moment et des dégâts. Rien n'est
 ## dessiné ni rempli : le sol lui-même prévient. Il se fend, se soulève, se tord ou noircit,
 ## dans la matière du boss, et un liseré suit le bord exact : braise sombre et déchirée, il
-## faut sortir ; or brûlant, avec ses flammes et sa lumière, il faut parer. Une scène par
+## faut sortir ; une lumière or pâle qui monte du sol, il faut parer. Une scène par
 ## coup dans scenes/effets_zone/ : ombre, vide, neant, griffe (Sauron), et annonce, sans
 ## rien après le coup, pour tous les autres. Réglages : bdd/data/effets_zone.json.
 ##
@@ -35,6 +35,7 @@ const GRAVATS := preload("res://scripts/effets_zone/annonces/gravats.gdshader")
 const VOLUTES := preload("res://scripts/effets_zone/annonces/volutes.gdshader")
 const LUEUR := preload("res://scripts/effets_zone/annonces/lueur.gdshader")
 const FLAMMES := preload("res://scripts/effets_zone/annonces/flammes.gdshader")
+const RAIS := preload("res://scripts/effets_zone/annonces/rais.gdshader")
 const COLONNES := preload("res://scripts/effets_zone/annonces/colonnes.gdshader")
 const GRAINS := preload("res://scripts/effets_zone/annonces/grains.gdshader")
 const RESTE := preload("res://scripts/effets_zone/reste.gdshader")
@@ -372,14 +373,20 @@ func _peinture(shader: Shader) -> ShaderMaterial:
 	peinture.set_shader_parameter("geste", GESTES.find(geste))
 	peinture.set_shader_parameter("lisere", Color(couleurs["lisere"]))
 	peinture.set_shader_parameter("lisere_vif", Color(couleurs["vif"]))
-	for nom in ["epais_m", "eclaire_m", "flammes_m"]:
-		peinture.set_shader_parameter(nom, couleurs[nom])
+	for nom in ["epais_m", "eclaire_m", "flammes_m", "rais_m", "rais_couvre", "brise", "veines_or"]:
+		peinture.set_shader_parameter(nom, couleurs.get(nom, 0.0))
 	peinture.set_shader_parameter("pierre", _couleur_du_sol())
 	var sienne := matiere_de(boss)
 	for nom in ["fond", "poudre", "lueur"]:
 		peinture.set_shader_parameter(nom, Color(sienne[nom]))
 	peinture.set_shader_parameter("autour", Color(sienne.get("autour", sienne["lueur"])))
 	peinture.set_shader_parameter("rayonne", sienne.get("rayonne", 0.0))
+	var en_or := float(couleurs.get("veines_or", 0.0))
+	if en_or > 0.0 and shader in [PLAQUES, PLAQUES_SIMPLES, LUEUR]:
+		# Ce qui se lève au-dessus des fentes en reçoit l'or ; le sol, lui, fait le partage (sol.gdshader).
+		peinture.set_shader_parameter("lueur", Color(couleurs["vif"]))
+		peinture.set_shader_parameter("autour", Color(couleurs["lisere"]).darkened(0.4))
+		peinture.set_shader_parameter("rayonne", maxf(sienne.get("rayonne", 0.0), en_or))
 	for couche in ["depot", "fil"]:
 		var r: Array = sienne[couche]
 		peinture.set_shader_parameter(couche + "_motif", MOTIFS.find(r[0]))
@@ -455,18 +462,19 @@ func _son_volume(surface: float) -> Array[GeometryInstance3D]:
 	return volume
 
 
-# Ce qui monte du bord : à parer, des flammes de lumière, leurs étincelles et leur lampe.
+# Ce qui monte du bord : à parer, des flammes ou des rayons, leurs étincelles et leur lampe.
 func _finir_le_bord() -> void:
 	var g: Dictionary = _lire("gestes")[geste]
-	if float(g["flammes_m"]) > 0.0:
-		var flammes := image(SolBrise.maillage(SolBrise.rideaux([], _zones, false)), _peinture(FLAMMES))
-		flammes.material_override.render_priority = 2
-		_annonce.append(flammes)
+	for sorte: Array in [["flammes_m", FLAMMES], ["rais_m", RAIS]]:
+		if float(g.get(sorte[0], 0.0)) > 0.0:
+			var montent := image(SolBrise.maillage(SolBrise.rideaux([], _zones, false)), _peinture(sorte[1]))
+			montent.material_override.render_priority = 2
+			_annonce.append(montent)
 	if int(g["etincelles"]) > 0:
-		var montent := _semer(carre_nu(), GRAINS, g["etincelles"], true, _le_long_du_bord(int(g["etincelles"])))
+		var grains := _semer(carre_nu(), GRAINS, g["etincelles"], true, _le_long_du_bord(int(g["etincelles"])))
 		for nom in ["teinte", "brille", "monte_m", "file_m", "taille_m", "etire"]:
-			montent.material_override.set_shader_parameter(nom, Color(g["lisere"]) if nom == "teinte" else g["grain"][nom])
-		_annonce.append(montent)
+			grains.material_override.set_shader_parameter(nom, Color(g["lisere"]) if nom == "teinte" else g["grain"][nom])
+		_annonce.append(grains)
 	if float(g["lampe"]) > 0.0:
 		_lampe = lampe(Color(g["lisere"]), portee * 1.5 + float(g["lampe_m"]))
 		_lampe.position = _centre([_coins()]) + Vector3.UP * float(g["lampe_haut_m"])

@@ -1,6 +1,6 @@
 extends "res://scripts/effets_zone/effet_zone.gd"
-## griffe.gd — De grandes griffes de roche noire sortent du bord de la zone, bordées d'or,
-## se penchent sur le héros et claquent : à parer.
+## griffe.gd — De grandes griffes de roche noire sortent du bord de la zone, devant la
+## lumière qui en monte, se penchent sur le héros et claquent : à parer.
 ## L'attaque déplace ce nœud (global_position) pour qu'il suive le héros.
 
 const GRIFFE := preload("res://scripts/effets_zone/griffe.gdshader")
@@ -72,6 +72,8 @@ func _dorer(habit: ShaderMaterial) -> void:
 	var or_vif: Dictionary = _lire("gestes")[geste]
 	habit.set_shader_parameter("lisere", Color(or_vif["lisere"]))
 	habit.set_shader_parameter("lisere_vif", Color(or_vif["vif"]))
+	for nom in ["fil_or", "veines_or", "contour_or", "brise"]:
+		habit.set_shader_parameter(nom, or_vif.get(nom, 0.0))
 
 
 # À plat, dans le repère de la zone.

@@ -1,7 +1,7 @@
 // La seule touche de couleur, au bord exact de la zone. La forme dit la même chose que la
 // teinte. Esquiver : une braise sombre, déchirée, qui ronge. Parer : une lumière sacrée, or
-// blanc au cœur, qui déborde sur la pierre et bat vers le milieu. Ses flammes sont à part
-// (flammes.gdshader). Se range après annonce.gdshaderinc.
+// blanc au cœur, qui déborde sur la pierre et bat vers le milieu. Ses flammes et ses rayons
+// sont à part (flammes.gdshader, rais.gdshader). Se range après annonce.gdshaderinc.
 
 const int PARER = 1;
 const int AUCUN = 2;
@@ -11,6 +11,8 @@ uniform vec3 lisere : source_color = vec3(0.45, 0.06, 0.01);
 uniform vec3 lisere_vif : source_color = vec3(0.75, 0.22, 0.07);
 uniform float epais_m = 0.12;    // au plus large
 uniform float eclaire_m = 0.9;   // parer : jusqu'où il éclaire la pierre, vers le dedans
+uniform float brise = 0.0;       // parer : 0, un trait d'un seul tenant ; 1, des éclats de trait
+uniform float veines_or = 0.0;   // parer : la lumière est dans les fentes du sol (sol.gdshader)
 uniform float fixe = 0.0;  // 1 : la zone ne suit plus le joueur, le bord s'avive
 
 void poser_le_lisere(float dedans, float le_long, float pixel, inout vec3 lumiere, inout float voile) {
@@ -20,17 +22,21 @@ void poser_le_lisere(float dedans, float le_long, float pixel, inout vec3 lumier
 		float d = max(dedans, 0.0);
 		if (geste == PARER) {
 			// La couleur du boss se tait près du bord : l'or brûle sur du noir.
-			float nuit = 0.9 * exp(-d / (eclaire_m * 0.55)) * la;
+			float nuit = 0.9 * exp(-d / (eclaire_m * 0.55)) * la * (1.0 - 0.85 * veines_or);
 			lumiere *= 1.0 - nuit;
 			voile = max(voile, nuit);
 			// La pierre éclairée, plus loin à chaque battement qui part vers le milieu.
 			float rugueux = textureLod(bruit, vec2(le_long * 0.31, dedans * 0.6), max(log2(pixel * 200.0), 0.0)).r;
 			float onde = pow(0.5 + 0.5 * sin(d * 5.0 - TIME * 5.5), 3.0);
 			float halo = exp(-d / (eclaire_m * 0.42)) * (0.5 + 0.5 * bientot) + 0.4 * onde * exp(-d / eclaire_m);
-			lumiere += lisere * halo * (0.2 + 1.0 * rugueux) * la;
+			// Jamais au-delà de sa propre couleur : ajouté sans frein, l'or virerait au jaune plat.
+			lumiere += lisere * halo * (0.2 + 1.0 * rugueux) * la * (1.0 - clamp(lumiere, 0.0, 1.0)) * (1.0 - 0.6 * veines_or);
 			// Le trait : doré, et presque blanc au cœur. Il ondule à peine, comme une flamme droite.
 			float large = max(epais_m, pixel * 2.4) * (0.85 + 0.3 * textureLod(bruit, vec2(le_long * 0.2, TIME * 0.25), 1.0).b);
-			float trait = 1.0 - smoothstep(large * 0.7, large + pixel, dedans);
+			// Brisé : il s'amincit et pâlit par endroits, sans jamais disparaître.
+			float plein = mix(1.0, smoothstep(0.32, 0.6, textureLod(bruit, vec2(le_long * 0.19, 0.4), 0.5).b), brise);
+			large = max(large * mix(0.3, 1.15, plein), pixel * 1.3);
+			float trait = (1.0 - smoothstep(large * 0.7, large + pixel, dedans)) * mix(0.4, 1.0, plein);
 			float coeur = smoothstep(0.62, 0.15, abs(dedans / large - 0.42));
 			lumiere = mix(lumiere, mix(lisere, lisere_vif, coeur * (0.75 + 0.25 * sin(TIME * 5.5 + le_long * 0.6))), trait * la);
 			voile = mix(voile, 1.0, trait * la);

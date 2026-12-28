@@ -59,15 +59,20 @@ float travail_a(float loin) {
 	return (0.3 * smoothstep(0.0, 0.05, part) + 0.7 * gagne * gagne) * tient() * dans;
 }
 
-// Sa lumière est là dès la première image : c'est elle qui montre la zone au premier regard.
-float eclaire_a(float loin) {
+// La lumière est là dès la première image : c'est elle qui montre la zone au premier regard.
+float allume_a(float loin) {
 	float dans = step(mix(depart_m, portee, loin), bout_m);
 	float bat = 0.88 + 0.12 * sin(TIME * 7.0 - loin * 14.0);
-	return rayonne * smoothstep(0.0, 0.04, part) * (0.6 + 0.4 * part) * bat * tient() * dans;
+	return smoothstep(0.0, 0.04, part) * (0.6 + 0.4 * part) * bat * tient() * dans;
 }
 
+float allume(vec2 p) {
+	return allume_a(clamp((length(p - origine) - depart_m) / max(portee - depart_m, 0.01), 0.0, 1.0));
+}
+
+// Celle du boss : certains n'en ont pas.
 float eclaire(vec2 p) {
-	return eclaire_a(clamp((length(p - origine) - depart_m) / max(portee - depart_m, 0.01), 0.0, 1.0));
+	return rayonne * allume(p);
 }
 
 float travail(vec2 p) {
