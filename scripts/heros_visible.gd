@@ -29,6 +29,12 @@ const MEMBRES := [["upperleg.l", "lowerleg.l", "foot.l", "toes.l"], ["upperleg.r
 ## Le dos est couché en dessous de cette pente (hauteur du buste pour 1 m), debout au-dessus.
 const DOS_COUCHE := 0.35
 const DOS_DEBOUT := 0.7
+## La main du chevalier, sur le corps, quand l'outil frappe et quand il est levé (m).
+const OUTIL_BAS := 0.8
+const OUTIL_LEVE := 1.3
+## Écart entre les mains du chevalier : sur le même manche, puis chacune de son côté (m).
+const MAINS_JOINTES := 0.15
+const MAINS_ECARTEES := 0.35
 
 ## Seuls les tests le changent.
 static var chemin_fiches := "res://scripts/bdd/data/heros.json"
@@ -167,10 +173,18 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if absf(pilote.get_bone_global_pose(_bassins.x).basis.determinant()) < 0.001:
 		return
 	_poser_au_sol(pilote)
+	var droite := pilote.get_bone_global_pose(_mains["r"]["prise"])
+	var gauche := pilote.get_bone_global_pose(_mains["l"]["prise"])
+	var outil := _tenu(pilote, "handslot.r")
+	var a_deux_mains: bool = outil != null and String(outil.name) in _fiche["outils_a_deux_mains"]
+	if a_deux_mains:
+		_se_pencher(droite.origin.y / _echelle)
 	_placer(pilote, "chest", _corps.find_bone("chest"), _fiche["echelle_objets"])
 	_placer(pilote, "head", _corps.find_bone("head"), _fiche["echelle_tete"])
-	for cote: String in COTES:
-		_placer_la_main(pilote, cote)
+	_placer_la_main(pilote, "r")
+	if a_deux_mains:
+		_tenir_a_deux_mains(pilote, droite.origin.distance_to(gauche.origin))
+	_placer_la_main(pilote, "l")
 
 
 # Debout, accroupi, en roulade, couché ou en l'air : le point le plus bas des deux
@@ -264,7 +278,7 @@ func _preparer_la_main(pilote: Skeleton3D, cote: String) -> void:
 
 
 # L'arme suit les mouvements de la prise du chevalier, mais dans cette paume-ci.
-func _placer_la_main(pilote: Skeleton3D, cote: String) -> void:
+func _dans_la_paume(pilote: Skeleton3D, cote: String) -> Transform3D:
 	var fiche: Dictionary = _mains[cote]
 	var taille: float = _fiche["echelle_objets"]
 	# La main du chevalier n'a pas bougé : seuls son dos et sa tête l'ont fait.
@@ -272,15 +286,65 @@ func _placer_la_main(pilote: Skeleton3D, cote: String) -> void:
 	var main := _corps.get_bone_global_pose(fiche["corps"])
 	main.basis = (main.basis * fiche["ecart"]).orthonormalized()
 	var creux: Vector3 = fiche["paume"] * _echelle + (prise.origin - fiche["repos"]) * taille
-	var objet := _tenu(pilote, "handslot." + cote)
-	var place := Transform3D((main.basis * prise.basis.orthonormalized()).scaled(Vector3.ONE * taille),
+	return Transform3D((main.basis * prise.basis.orthonormalized()).scaled(Vector3.ONE * taille),
 		main.origin * _echelle + main.basis * creux)
+
+
+func _placer_la_main(pilote: Skeleton3D, cote: String) -> void:
+	var objet := _tenu(pilote, "handslot." + cote)
+	var place := _dans_la_paume(pilote, cote)
 	if objet != null and String(objet.name).containsn("bouclier"):
 		# Le bras derrière lui, au lieu de le traverser.
 		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
 	_poser_os(pilote, "handslot." + cote, place)
 	if (objet != null) != _serrees.get(cote, false):
 		_plier_les_doigts(cote, objet != null)
+
+
+# Ses épaules sont plus hautes que celles du chevalier : sans se pencher, il
+# frapperait trop haut. Seulement quand l'outil descend, à [param hauteur] du sol.
+func _se_pencher(hauteur: float) -> void:
+	var main := _corps.get_bone_global_pose(_mains["r"]["corps"]).origin
+	var part := 1.0 - smoothstep(OUTIL_BAS, OUTIL_LEVE, hauteur)
+	if part > 0.0 and main.y > hauteur:
+		_lever(_corps.find_bone("spine"), main, -minf(main.y - hauteur, float(_fiche["penche_max"])), part)
+
+
+# La main gauche va sur le manche, devant la droite, quand celles du chevalier se
+# rejoignent ([param ecart] entre elles, en mètres).
+func _tenir_a_deux_mains(pilote: Skeleton3D, ecart: float) -> void:
+	var droite: Transform3D = _places["handslot.r"]
+	var sur_le_manche := droite.origin + droite.basis.y.normalized() * float(_fiche["entre_les_mains"])
+	_tendre_la_main(pilote, "l", _dans_la_paume(pilote, "l").origin.lerp(sur_le_manche,
+		1.0 - smoothstep(MAINS_JOINTES, MAINS_ECARTEES, ecart)))
+
+
+# Plie le bras pour que le creux de la main arrive en [param vise]. TwoBoneIK3D
+# (Godot) ferait ce calcul trop tard, une fois les objets déjà placés.
+func _tendre_la_main(pilote: Skeleton3D, cote: String, vise: Vector3) -> void:
+	var bras := _corps.find_bone("upperarm." + cote)
+	var avant_bras := _corps.find_bone("lowerarm." + cote)
+	var main: int = _mains[cote]["corps"]
+	var epaule := _corps.get_bone_global_pose(bras).origin
+	var coude := _corps.get_bone_global_pose(avant_bras).origin
+	var depart := _corps.get_bone_global_pose(main)
+	var but := depart.origin + (vise - _dans_la_paume(pilote, cote).origin) / _echelle
+	var haut := epaule.distance_to(coude)
+	var bas := coude.distance_to(depart.origin)
+	var loin := clampf(epaule.distance_to(but), absf(haut - bas) + 0.01, haut + bas - 0.01)
+	var vers := epaule.direction_to(but)
+	var avance := (haut * haut + loin * loin - bas * bas) / (2.0 * loin)
+	var pli := (coude - epaule).slide(vers).normalized() * sqrt(maxf(haut * haut - avance * avance, 0.0))
+	var nouveau_coude := epaule + vers * avance + pli
+	_orienter(bras, coude - epaule, nouveau_coude - epaule)
+	_orienter(avant_bras, _corps.get_bone_global_pose(main).origin - nouveau_coude, epaule + vers * loin - nouveau_coude)
+	_corps.set_bone_global_pose(main, Transform3D(depart.basis, _corps.get_bone_global_pose(main).origin))
+
+
+func _orienter(os: int, de: Vector3, vers: Vector3) -> void:
+	var place := _corps.get_bone_global_pose(os)
+	place.basis = Basis(Quaternion(de.normalized(), vers.normalized())) * place.basis
+	_corps.set_bone_global_pose(os, place)
 
 
 # Ce qui est accroché à [param os] et se voit, ou null.

@@ -680,6 +680,9 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `echelle_objets` | taille de ce qu'il porte, par rapport au chevalier |
 | `echelle_tete` | rapproche les étoiles de l'étourdissement de la tête |
 | `portee_outils` | il se place plus près du tronc que le chevalier (part de `distance_au_tronc`) |
+| `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
+| `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
+| `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
 | `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |
 | `paume` | place du manche : vers les doigts, puis vers le creux de la main |
 | `doigts_degres` | pli des doigts, main pleine ou vide |

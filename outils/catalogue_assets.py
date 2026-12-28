@@ -80,7 +80,7 @@ def licence(nom_pack):
         return "CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`)"
     if nom_pack == "assets/carte":
         return "fabriquée par le projet (`outils/generer_carte.gd`)"
-    for fichier in ("License.txt", "LICENSE", "LICENSE.txt"):
+    for fichier in ("License.txt", "License_Standard.txt", "LICENSE", "LICENSE.txt"):
         chemin = f"{nom_pack}/{fichier}"
         if chemin in fichiers:
             with open(chemin, encoding="utf-8", errors="replace") as f:

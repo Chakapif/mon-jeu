@@ -33,6 +33,8 @@ const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 func _enter_tree() -> void:
 	if Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"]):
 		get_node("/root/Joueur").relire_donnees()
+		# Ce héros-là date d'avant la partie, lue juste après : il n'a perdu aucun sort.
+		get_node("/root/Joueur").talents.perdus = []
 	get_node("/root/Sauvegarde").ouvrir_carte(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready

@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai ; le plus net : la porte ouest du château.",
 	"lieu": [52.0, 0.5, -10.0],
 	"comment": "Attirer des squelettes, entrer dans la cour et se mettre derrière un mur : ils font le tour par la porte. Puis courir en travers devant eux, ou monter sur une tour.",
+	"trace": "\\[ennemi\\] renonce, joueur inaccessible",
 	"reglages": [
 		{
 			"nom": "Il vise là où tu seras (s, 0 = là où tu es)",

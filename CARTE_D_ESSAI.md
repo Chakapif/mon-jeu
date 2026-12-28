@@ -22,7 +22,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
-| Chiffres de dégâts | jouable |
+| Chiffres de dégâts | pris dans le jeu |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -48,6 +48,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
 | Le gros coup du porteur de hache | jouable |
+| Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
@@ -108,7 +109,12 @@ Un point par niveau, à dépenser dans trois branches et une partie commune. La 
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
 - **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
-- **Pour le mettre dans le jeu** : Mettre "arbre_talents": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Tous les talents sont dans scripts/bdd/data/talents.json.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : l'arbre reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Tous les talents sont dans scripts/bdd/data/talents.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Armure de la cape d'elfe | 8 | 30 | `scripts/bdd/data/objets.json` |
+| Armure de la robe de magicien | 8 | 30 | `scripts/bdd/data/objets.json` |
 
 ## Arc et arbalète
 
@@ -360,13 +366,13 @@ Ils passent la porte du château sans se coincer, coupent devant toi quand tu co
 
 ## Chiffres de dégâts
 
-**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+**État** : pris dans le jeu (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
 
 Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.
 
-- **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
-- **Pour le mettre dans le jeu** : Mettre "chiffres_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Où** : Partout, sur toutes les cartes.
+- **Comment l'essayer** : Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. Sur la carte d'essai, F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].
+- **Pour le mettre dans le jeu** : C'est fait. Pour les éteindre partout : "chiffres_degats": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -494,7 +500,7 @@ Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.
-- **Pour le mettre dans le jeu** : Mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "controles" dans scripts/bdd/data/systemes_reserves.json, mettre "controles": true dans scripts/bdd/data/systemes.json, et reporter « recul », « etourdit_s » et « interrompt » de scripts/bdd/data/essai/capacites.json dans scripts/bdd/data/capacites.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -686,7 +692,7 @@ Un ennemi blessé ou tué appelle ceux qui sont près de lui : ils attaquent, m�
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier.
+Tête, cou, épaules, cape, torse, poignets, mains, ceinture, jambes, pieds, deux anneaux, deux bijoux, arme et bouclier. L'armure d'avant est répartie entre dix pièces ; cou, anneaux et bijoux ajoutent des points de vie ou de la mana au maximum. Tant qu'un emplacement est vide, une protection trouvée est pour lui. Le casque et la cape portés se voient sur le chevalier (F1, « Héros »), pas sur le rôdeur.
 
 - **Où** : Partout sur la carte d'essai ; les seize cases sont dans le profil.
 - **Comment l'essayer** : Fouiller des corps et des coffres d'un clic droit, un autre dans le sac pour équiper, C pour le profil, clic droit sur une case du profil pour enlever.
@@ -779,6 +785,21 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
 | Gros coups à la fois | 2 | 2 | `scripts/bdd/data/controles.json` |
 | Héros étourdi, au plus (s) | 0.8 | 0.8 | `scripts/bdd/data/controles.json` |
 | Puis à l'abri pendant (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
+
+## Le héros est un rôdeur encapuchonné
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+À la place du chevalier, un corps moins cartoon, avec une capuche et de vraies mains. Il fait les mêmes gestes que lui : course, saut, coups, tir, vol, mort. Collision, vitesse et portée ne changent pas. L'arme et le bouclier équipés se voient ; pas le casque ni la cape, sa capuche reste toujours là.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Rien à faire pour le voir. Pour comparer avec le chevalier : F1, décocher « Héros rôdeur ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "heros_rodeur" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
+| Taille de ses armes, par rapport à celles du chevalier | 0.7 | 0.7 | `scripts/bdd/data/heros.json` |
 
 ## Sorti de la carte : on revient
 

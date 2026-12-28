@@ -497,9 +497,10 @@ func _charger() -> void:
 
 func _squelettes() -> Array:
 	return get_nodes_in_group("ennemis").filter(func(e):
-		# Les mannequins du coin d'essai ne meurent pas : pas pour ces essais.
+		# Les mannequins du coin d'essai ne meurent pas, et l'éléphant de guerre
+		# encaisse plus d'un coup : pas pour ces essais.
 		return not e.is_in_group("boss") and not e.is_in_group("dragons_volants") \
-			and e.get("id_pnj") != "mannequin")
+			and not e.get("id_pnj") in ["mannequin", "elephant_guerre"])
 
 
 ## Place l'ennemi [param index] par rapport au joueur (-Z = devant).
