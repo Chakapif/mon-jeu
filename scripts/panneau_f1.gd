@@ -15,6 +15,7 @@ const PIECES := 10000
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Outils := preload("res://scripts/outils.gd")
 const DUREE_ANNONCE := 6.0
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
@@ -66,6 +67,10 @@ func _ready() -> void:
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
+	if Catalogue.systeme_actif(Outils.SYSTEME):
+		var outils := _rangee("Une pioche et une hache de bûcheron")
+		for qualite in Catalogue.reglages_outils()["qualites"]:
+			_bouton(outils, "Outils_" + qualite["id"], qualite["nom"], donner_outils.bind(qualite["id"]))
 	var squelettes := _rangee("Appeler un squelette")
 	for pnj in Catalogue.filtrer_pnjs(func(p: Dictionary) -> bool:
 			return p["famille"] == "squelette" and not p["essai"]):
@@ -226,6 +231,13 @@ func objet(rarete: String) -> void:
 	var choix := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "")
 	if not choix.is_empty():
 		var cle := Butin.creer_objet(_joueur, choix.pick_random()["id"], rarete)
+		_joueur.inventaire.ajouter(cle)
+		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
+
+
+func donner_outils(qualite: String) -> void:
+	for id: String in Catalogue.reglages_outils()["outils"].values():
+		var cle := Outils.cle(id, qualite)
 		_joueur.inventaire.ajouter(cle)
 		get_node("/root/Debug").noter_objet("reçu", cle, 1, "panneau F1")
 
