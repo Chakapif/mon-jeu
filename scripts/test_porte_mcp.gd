@@ -18,6 +18,7 @@ const CODE := ["porte_mcp", "actions_essai", "commandes_terminal", "lignes_ajout
 const JAMAIS := ["OS.execute", "OS.create_", "OS.shell_open", "OS.kill", "Expression", "GDScript", "source_code",
 	"str_to_var", "Server", "Socket", "StreamPeer", "PacketPeer", "HTTP", "ENet", "JavaScript"]
 const ECRIRE := ["FileAccess.WRITE", "READ_WRITE", "DirAccess", "ResourceSaver", "ConfigFile", "save_"]
+const FICHE := "res://scripts/bdd/data/fiches_essais/actions_essai.json"
 const DUREE_MAX := 400.0  # s
 
 
@@ -188,6 +189,9 @@ func _lancer() -> void:
 	var neuve := PorteMCP.new()
 	_verifier(neuve.passage._dossier == "user://messages", "le passage écrit dans le dossier du jeu")
 	neuve.free()
+
+	var journal: Array[String] = []
+	debug.ligne_notee.connect(func(ligne: String) -> void: journal.append(ligne))
 
 	print("\n-- L'annonce --")
 	var porte := _nouvelle_porte()
@@ -365,6 +369,14 @@ func _lancer() -> void:
 	await _demander("essai_retirer", {"id": "porte"})
 	_verifier(liste.lignes.is_empty(), "retirer")
 	liste.free()
+
+	print("\n-- La trace de sa fiche d'essai --")
+	var trace := RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(FICHE))["trace"])
+	var tracees := journal.filter(func(ligne: String) -> bool: return trace.search(ligne) != null)
+	for debut in ["[porte] objets_plafonner", "[terminal] /heros niveau=12"]:
+		_verifier(tracees.any(func(ligne: String) -> bool: return ligne.begins_with(debut)), "au journal : « %s »" % debut)
+	_verifier(not tracees.any(func(ligne: String) -> bool: return "ouverte" in ligne or "refusé" in ligne or "] etat" in ligne),
+		"ouvrir la porte, lire ou être refusé ne compte pas comme un essai")
 
 	print("\n-- Les réglages --")
 	reponse = await _demander("reglages")

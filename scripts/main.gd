@@ -129,6 +129,7 @@ func _exit_tree() -> void:
 ## La boutique s'ouvre depuis le dialogue ; un seul panneau à la fois.
 func _raccorder_boutique() -> void:
 	$Dialogue.commerce_demande.connect(func(pnj: Node3D) -> void:
+		_noter_les_fermees($Boutique)
 		$Hud._fermer_tous_les_panneaux()
 		$Carte.fermer()
 		$Boutique.ouvrir(pnj))
@@ -150,6 +151,7 @@ func _une_seule_fenetre() -> void:
 
 
 func _fermer_les_autres(ouverte: Node) -> void:
+	_noter_les_fermees(ouverte)
 	for fenetre in [$Dialogue, $Boutique, $Carte]:
 		if fenetre != ouverte:
 			fenetre.fermer()
@@ -160,6 +162,19 @@ func _fermer_les_autres(ouverte: Node) -> void:
 			fenetre.fermer()
 		elif ouverte in [$Dialogue, $Boutique]:  # F1 et F2 : au même endroit de l'écran
 			fenetre.basculer()
+
+
+# Pour le fichier de partie, juste avant de les fermer.
+func _noter_les_fermees(ouverte: Node) -> void:
+	var noms: Array[String] = []
+	if ouverte != $Hud and $Hud.panneau_ouvert != null:
+		noms.append($Hud._nom_du_panneau($Hud.panneau_ouvert))
+	var autres := {$Dialogue: "conversation", $Boutique: "marchand", $Carte: "carte"}
+	for fenetre: Node in autres:
+		if fenetre != ouverte and fenetre.panneau.visible:
+			noms.append(autres[fenetre])
+	if not noms.is_empty():
+		get_node("/root/Debug").noter("fenetre", "fermée par une autre : " + ", ".join(noms))
 
 
 ## Minimap et grande carte.

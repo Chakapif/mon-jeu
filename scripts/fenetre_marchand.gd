@@ -60,6 +60,7 @@ func ouvrir(pnj: Node3D) -> void:
 	_cases.clear()
 	_mettre_en_page()
 	panneau.visible = true
+	get_node("/root/Debug").noter("fenetre", "ouverte : marchand, %s" % titre.text)
 	_rafraichir()
 
 

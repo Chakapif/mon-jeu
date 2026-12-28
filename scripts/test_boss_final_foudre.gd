@@ -19,7 +19,7 @@ const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd"
 const SCENE := "res://scenes/boss_final/foudre/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/foudre/fantome.tscn"
 const PARTIES := ["donnees", "cases", "aimant", "boule", "socle", "grand_eclair", "ciel", "pylones", "plongeon", "moities",
-	"gardiens", "circuit", "examens", "mort", "fantome", "arret", "combat", "branchement"]
+	"gardiens", "circuit", "examens", "mort", "fantome", "arret", "combat", "autre_arme", "branchement"]
 const TOUS := ["air", "eau", "feu", "terre"]
 const ALLURE := 4
 const PAS_S := 1.0 / 60.0
@@ -670,15 +670,16 @@ func _tester_gardiens() -> void:
 
 
 ## L'arme attendue contre un miniboss, celle qui sert à calculer l'examen.
-func _armer() -> void:
-	var arme := Butin.cle(_arme, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), 1)
+func _armer(avec := _arme) -> void:
+	var arme := Butin.cle(avec, ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), 1)
 	root.get_node("Joueur").inventaire.ajouter(arme, 1)
 	root.get_node("Joueur").equiper("arme", arme)
 
 
-func _tester_circuit() -> void:
+## Le circuit entier, à cette arme. Un gardien doit tenir 5 s, à l'épée comme à l'arc.
+func _verifier_le_circuit(avec: String) -> void:
 	await _preparer()
-	_armer()
+	_armer(avec)
 	_eteindre_tout()
 	_p.commencer_phase(3)
 	_ouvrir_le_ciel()
@@ -693,10 +694,13 @@ func _tester_circuit() -> void:
 	_verifier(_p.rang == 3 and _p.elementaire.touchable, "circuit fermé en %.1f s : l'examen s'ouvre" % duree)
 	_verifier(_punitions.is_empty(), "sans une punition : %s" % [_punitions])
 	var garde: float = (_gardes[0] + _gardes[1] + _gardes[2] + _gardes[3]) / 4.0
-	var vise := 6.0 if _arme == "epee" else 4.0  # 5 en moyenne entre les deux armes
-	_verifier(absf(garde - vise) < 1.2, "un gardien tient %.1f s en moyenne (visé : %.0f) : %s" % [garde, vise,
+	_verifier(absf(garde - 5.0) < 1.2, "arme %s : un gardien tient %.1f s en moyenne (visé : 5) : %s" % [avec, garde,
 		_gardes.map(func(s: float) -> float: return snappedf(s, 0.1))])
 	print("       durée par morceau : ", _durees, ", éclairs [tombés, reçus] : ", _eclairs)
+
+
+func _tester_circuit() -> void:
+	await _verifier_le_circuit(_arme)
 
 	# Rattrapé : la majeure, et le morceau est à refaire.
 	await _preparer()
@@ -1013,6 +1017,11 @@ func _tester_combat() -> void:
 	_lacher_tout()
 	_verifier(touche[0], "puis il va toucher l'autel")
 	print("       punitions : ", _punitions, " ; mana la plus basse : ", mana_min, " / ", personnage.obtenir_mana_max())
+
+
+## Le même circuit avec l'autre arme.
+func _tester_autre_arme() -> void:
+	await _verifier_le_circuit("arc" if _arme == "epee" else "epee")
 
 
 # --- Dans le vrai combat final ------------------------------------------------------
