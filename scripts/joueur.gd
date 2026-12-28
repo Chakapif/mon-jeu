@@ -145,8 +145,10 @@ func _annoncer_les_sorts() -> void:
 		sorts_vus = appris
 		return
 	var nouveaux := appris.filter(func(id: String) -> bool: return not id in sorts_vus)
+	sorts_vus.append_array(nouveaux)
+	# Le coup de base d'une autre arme n'est pas une nouveauté.
+	nouveaux = nouveaux.filter(func(id: String) -> bool: return not Styles.est_un_coup_de_base(id))
 	if not nouveaux.is_empty():
-		sorts_vus.append_array(nouveaux)
 		sorts_nouveaux.emit(nouveaux)
 
 

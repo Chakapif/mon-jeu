@@ -114,7 +114,10 @@ func _actualiser_vitesse() -> void:
 	vitesse = Styles.valeur(joueur, "vitesse", joueur.talents.valeur("vitesse", Catalogue.reglage("vitesse_joueur")))
 
 func _sauter() -> void:
-	velocity.y = force_saut * sqrt(Styles.valeur(get_node("/root/Joueur"), "hauteur_saut", 1.0))
+	velocity.y = _vitesse_de_saut()
+
+func _vitesse_de_saut() -> float:
+	return force_saut * sqrt(Styles.valeur(get_node("/root/Joueur"), "hauteur_saut", 1.0))
 
 ## Part vers le haut à la prochaine image, même les pieds au sol.
 func s_elancer(vitesse_verticale: float) -> void:
@@ -170,7 +173,9 @@ func _physics_process(delta: float) -> void:
 			_sauter()
 		else:
 			velocity.y = 0.0
-	elif _sauts_en_air > 0 and not etourdi and Input.is_action_just_pressed("sauter"):
+	# Un saut plus lent que sa montée (bond de géant) la casserait : il est gardé pour après.
+	elif _sauts_en_air > 0 and not etourdi and Input.is_action_just_pressed("sauter") \
+			and velocity.y <= _vitesse_de_saut():
 		_sauts_en_air -= 1
 		_sauter()
 		# L'animation de saut est déjà en cours : on la relance.

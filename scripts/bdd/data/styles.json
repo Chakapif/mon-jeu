@@ -69,6 +69,10 @@
 	"familles": {
 		"baton": "magie"
 	},
+	"_sons_des_tirs": "Le bruit du tir d'une arme, à la place de celui de la capacité.",
+	"sons_des_tirs": {
+		"arbalete": "tir_lourd"
+	},
 	"armes_automatiques": [
 		"arc"
 	],

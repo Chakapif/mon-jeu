@@ -32,6 +32,12 @@ func _lancer() -> void:
 	await _tourbillon()
 	await _tourbillon_et_suite()
 	await _trop_de_sons()
+	await _aucun_appui_perdu()
+	await _appui_garde_oublie()
+	await _espace_pendant_le_bond()
+	await _arbalete_lourde()
+	await _meteores_dans_la_foule()
+	await _bandeau_et_panneaux()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -101,8 +107,10 @@ func _les_cartes_eveillees() -> void:
 
 func _la_charge_attend_son_tour() -> void:
 	print("\n-- La charge ne gâche plus un coup déjà payé --")
+	await _au_niveau(6)
 	await _style("cuirasse", "hache")
-	for cas in [["coup_brutal", roundi(240 * 1.6)], ["lancer_hache", roundi(80 * 1.6)]]:
+	for cas in [["coup_brutal", 240], ["lancer_hache", 80]]:
+		cas[1] = _pouvoirs.degats(cas[1], Catalogue.obtenir_capacite(cas[0]))
 		_coups.clear()
 		await _preparer()
 		var cible := await _poser(Vector3(0.0, 0.0, 2.5), 50000)
@@ -117,7 +125,7 @@ func _la_charge_attend_son_tour() -> void:
 				partie = i / 60.0
 		await _temps(1.5)
 		_coups.erase("")
-		_verifier(gardee and _perdu(cible) >= cas[1] + roundi(90 * 1.6) and _coups.has(cas[0]) and _coups.has("charge") and partie > 0.0 and partie < 0.5,
+		_verifier(gardee and _perdu(cible) >= cas[1] + _pouvoirs.degats(90, Catalogue.obtenir_capacite("charge")) and _coups.has(cas[0]) and _coups.has("charge") and partie > 0.0 and partie < 0.5,
 			"%s porte, puis elle part (%.2f s après) et porte aussi (%d)" % [cas[0], partie, _perdu(cible)])
 	await _preparer()
 	_combat.lancer("coup_simple")
@@ -238,10 +246,11 @@ func _les_annonces() -> void:
 	_verifier(not annonce._panneau.visible, "cinq secondes, puis le bandeau s'en va")
 	recus.clear()
 	await _porter("arme", "arc")
-	_verifier(recus == [["tir_puissant", "tir_multiple"]], "l'arc apporte les siens %s" % [recus])
+	_verifier(recus == [["tir_multiple"]], "l'arc apporte le tir multiple ; son tir de base ne s'annonce pas %s" % [recus])
+	await _porter("arme", "arbalete")
 	await _porter("arme", "epee")
 	await _porter("arme", "arc")
-	_verifier(recus.size() == 1, "reprendre une arme ne les annonce pas deux fois")
+	_verifier(recus.size() == 1, "ni une première arbalète, ni une arme reprise ne dérangent")
 
 	print("  du niveau 7 au niveau 10 d'un coup")
 	await _temps(11.0)
@@ -395,7 +404,8 @@ func _fleche_doree() -> void:
 			await _temps(0.8)
 	var tirs := fleches.filter(func(f: Array) -> bool: return f[0] == "tir_rapide")
 	var multiples := fleches.filter(func(f: Array) -> bool: return f[0] == "tir_multiple")
-	var simple: int = _pouvoirs.degats(90, Catalogue.obtenir_capacite("tir_rapide"))
+	var tir := Catalogue.obtenir_capacite("tir_rapide")
+	var simple: int = _pouvoirs.degats(int(tir["degats"]), tir)
 	_verifier(tirs.map(func(f: Array) -> bool: return f[2]) == [false, false, false, false, true, false, false, false, false, true]
 		and tirs[4][1] == 2 * simple and tirs[3][1] == simple, "la cinquième, le double de dégâts, d'une cible à l'autre %s" % [tirs.map(func(f: Array) -> int: return f[1])])
 	_verifier(multiples.size() == 2 and not multiples.any(func(f: Array) -> bool: return f[2]), "le tir multiple ne compte pas")
@@ -591,17 +601,16 @@ func _bond_et_lieux() -> void:
 	var centre: Vector3 = iles.centre(0)
 	var suivante: Vector3 = iles.centre(1)
 	var dessous := _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(centre + Vector3.DOWN * 9.0, centre + Vector3.DOWN * 80.0, 1, [_joueur.get_rid()]))
-	for cas in [["sous une île", dessous.get("position", Vector3.ZERO)], ["sur le toit du donjon", _sol(Vector3(105.0, 0.0, 0.0))]]:
+	for cas in [["sous une île", dessous.get("position", Vector3.ZERO)], ["sur le toit du donjon", _sol(Vector3(102.0, 0.0, 0.0))]]:
 		await _placer(cas[1] + Vector3.UP * 0.2, 0.0)
 		_joueur.global_position = cas[1] + Vector3.UP * 0.2
 		await _temps(0.3)
 		var bond := await _mesurer_le_bond()
-		_verifier(bond.y < 6.0 and root.get_node("Sauvegarde").position_valide(_joueur, _joueur.global_position), "%s : %.1f m, puis le sol à une place valable %s" % [cas[0], bond.x, _joueur.global_position])
+		_verifier((bond.x > 9.5 if cas[0] != "sous une île" else bond.x > 3.0) and bond.y < 6.0 and root.get_node("Sauvegarde").position_valide(_joueur, _joueur.global_position), "%s : %.1f m, puis le sol à une place valable %s" % [cas[0], bond.x, _joueur.global_position])
 	var vers := suivante - centre
 	var d_une_ile := await _bondir_en_courant(centre + Vector3.UP * 0.5, atan2(vers.x, vers.z))
 	_verifier(d_une_ile[2], "d'une île à l'autre : il finit au sol, à une place valable %s (île de %.0f m)" % [d_une_ile[1], ile.w])
-	var tremplin := get_first_node_in_group("tremplin")
-	_verifier(tremplin == null or tremplin.get("eteint") != false or not evenement.est_la_manche(), "le tremplin du sommet reste éteint tant que Cethiel vit")
+	await _tremplin_du_sommet(iles)
 
 
 func _coup_de_dague() -> void:
@@ -897,3 +906,226 @@ func _laisser_revenir() -> void:
 	await _temps(2.0)
 	_passer_l_ecran_de_fin()
 	await _temps(4.0)
+
+
+# Une pression, un sort. Rend [secondes avant le départ du second (-1 : perdu), le
+# premier a-t-il fait son effet, le mana du premier].
+func _enchainer(premier: String, second: String, apres: float, coupure := Callable()) -> Array:
+	await _preparer()
+	_pouvoirs._instantanee_dans = 99.0
+	_combat._charges = 99
+	_pouvoirs.remplir_la_jauge()
+	var cible := await _poser(Vector3(0.0, 0.0, 2.4), 90000)
+	_joueur.get_node("Ciblage").choisir(cible)
+	await _temps(0.05)
+	var partis := {}
+	var appliques := {}
+	var noter := func(c: Dictionary) -> void: partis[c["id"]] = Engine.get_physics_frames()
+	var noter_effet := func(c: Dictionary) -> void: appliques[c["id"]] = true
+	_combat.capacite_lancee.connect(noter)
+	_combat.capacite_appliquee.connect(noter_effet)
+	_combat.lancer(premier)
+	await _temps(apres)
+	var presse := Engine.get_physics_frames()
+	partis.erase(second)
+	_combat.lancer(second)
+	if coupure.is_valid():
+		await coupure.call()
+	await _temps(1.0)
+	_combat.capacite_lancee.disconnect(noter)
+	_combat.capacite_appliquee.disconnect(noter_effet)
+	return [(partis[second] - presse) / 60.0 if partis.has(second) else -1.0, appliques.has(premier), cible]
+
+
+func _aucun_appui_perdu() -> void:
+	print("\n-- Aucun appui perdu : bouger ou se défendre pendant un autre sort --")
+	const URGENTS := ["charge", "blocage", "bond", "esquive", "teleportation", "bouclier_magique", "tourbillon"]
+	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
+	await _au_niveau(10)
+	await _porter("bouclier", "ecu")
+	var perdus := []
+	var gaches := []
+	var lents := []
+	var essais := 0
+	for paire in [["cape_elfe", "arc"], ["cape_elfe", "arbalete"], ["robe_magicien", "baton"], ["cuirasse", "epee"], ["cuirasse", "hache"]]:
+		await _style(paire[0], paire[1])
+		var barre := _barre()
+		for premier: String in barre:
+			var prepare: bool = Catalogue.obtenir_capacite(premier).get("incantation_s", 0.0) > 0.0
+			for second: String in barre.filter(func(id: String) -> bool: return id in URGENTS and id != premier):
+				if premier == "blocage":  # une garde, pas un geste : elle a ses règles
+					continue
+				for apres in [0.05, 0.3]:
+					essais += 1
+					var fait := await _enchainer(premier, second, apres)
+					var nom := "%s, %s puis %s à %.2f s" % [paire[1], premier, second, apres]
+					if fait[0] < 0.0:
+						perdus.append(nom)
+					elif fait[0] > 0.45:
+						lents.append("%s : %.2f s" % [nom, fait[0]])
+					var coupe: bool = premier == "coup_simple" and second == "charge"
+					if not fait[1] and not prepare and not coupe:
+						gaches.append(nom)
+	_verifier(perdus.is_empty(), "%d enchaînements, aucun appui perdu %s" % [essais, perdus])
+	_verifier(lents.is_empty(), "le second part en moins d'une demi-seconde %s" % [lents])
+	_verifier(gaches.is_empty(), "le premier, déjà payé, porte toujours %s" % [gaches])
+	await _porter("bouclier", "")
+	await _style("robe_magicien", "baton")
+	await _preparer()
+	_pouvoirs._instantanee_dans = 99.0
+	_joueur.get_node("Ciblage").choisir(await _poser(Vector3(0.0, 0.0, 8.0), 90000))
+	_combat.lancer("foudre")
+	await _temps(0.2)
+	_donnees.personnage.definir_mana(5)
+	_combat.lancer("tourbillon")
+	_verifier(_combat.incante(), "sans assez de mana, la préparation continue")
+
+
+func _appui_garde_oublie() -> void:
+	print("  un appui gardé ne survit ni à la mort, ni à un étourdissement, ni à une autre tenue, ni au tremplin")
+	var fautes := []
+	for cas in [["cape_elfe", "arc", "tir_puissant", "esquive"], ["cape_elfe", "arc", "tir_puissant", "bond"], ["cuirasse", "epee", "coup_brutal", "charge"]]:
+		for coupure in [["mort", func() -> void: _donnees.personnage.definir_pv(0)], ["étourdi", func() -> void: Etourdissement.appliquer(_joueur, 0.5)],
+				["tenue", func() -> void: await _porter("torse", "robe_magicien")], ["tremplin", func() -> void: _joueur.get_node("VolPlane").decoller()]]:
+			await _au_niveau(10)
+			await _style(cas[0], cas[1])
+			var fait := await _enchainer(cas[2], cas[3], 0.05, coupure[1])
+			if fait[0] >= 0.0 or _combat._appui_garde != "" or _pouvoirs.en_bond() or _pouvoirs.en_esquive() or _pouvoirs.en_charge():
+				fautes.append("%s puis %s, %s" % [cas[2], cas[3], coupure[0]])
+			_joueur.get_node("VolPlane").arreter()
+			if coupure[0] == "mort":
+				await _laisser_revenir()
+			else:
+				await _temps(0.5)
+	_verifier(fautes.is_empty(), "rien ne part %s" % [fautes])
+
+
+func _espace_pendant_le_bond() -> void:
+	print("\n-- Espace pendant le bond --")
+	await _au_niveau(10)
+	await _style("cape_elfe", "arc")
+	var hauteurs := {}
+	for quand in [0.05, 0.2, 0.4, 0.8]:
+		await _preparer()
+		var sol := _joueur.global_position.y
+		var haut := 0.0
+		_combat.lancer("bond")
+		for i in 90:
+			if i == roundi(quand * 60):
+				Input.action_press("sauter")
+			await physics_frame
+			if i == roundi(quand * 60) + 2:
+				Input.action_release("sauter")
+			haut = maxf(haut, _joueur.global_position.y - sol)
+		hauteurs[quand] = snappedf(haut, 0.1)
+	_verifier(hauteurs.values().all(func(h: float) -> bool: return h >= 10.0 and h < 12.0), "jamais moins haut que sans y toucher %s" % [hauteurs])
+	await _preparer()
+	_combat.lancer("bond")
+	await _temps(0.2)
+	Input.action_press("sauter")
+	await _temps(0.05)
+	Input.action_release("sauter")
+	await _temps(1.2)
+	var avant := _joueur.velocity.y
+	Input.action_press("sauter")
+	await _temps(0.05)
+	Input.action_release("sauter")
+	_verifier(avant < 0.0 and _joueur.velocity.y > 5.0, "le double saut reste pour la descente")
+	await _temps(4.0)
+
+
+func _arbalete_lourde() -> void:
+	print("\n-- L'arbalète : lente, et lourde --")
+	await _au_niveau(10)
+	await _style("cape_elfe", "arbalete")
+	var tir: Dictionary = _pouvoirs.adapter(Catalogue.obtenir_capacite("tir_rapide"))
+	_verifier(tir["nom"] == "Tir lourd" and is_equal_approx(tir["delai_recharge"], 2.0) and _pouvoirs.degats(int(tir["degats"]), tir) == 399, "un carreau de %d toutes les %.1f s" % [_pouvoirs.degats(int(tir["degats"]), tir), tir["delai_recharge"]])
+	var multiple := Catalogue.obtenir_capacite("tir_multiple")
+	_verifier(_pouvoirs.degats(int(multiple["degats"]), multiple) == 133 and is_equal_approx(_pouvoirs.adapter(multiple)["delai_recharge"], 8.0), "le tir multiple n'a pas changé")
+	var sons := {}
+	for arme in ["arbalete", "arc"]:
+		await _style("cape_elfe", arme)
+		await _preparer()
+		_joueur.get_node("Ciblage").choisir(null if arme == "arbalete" else await _poser(Vector3(0.0, 0.0, 9.0), 90000))
+		var entendu := []
+		var noter := func(n: Node) -> void:
+			if n.is_in_group("projectiles_joueur") and "son" in n:
+				entendu.append(n.son)
+		node_added.connect(noter)
+		if arme == "arbalete":
+			_combat.lancer("tir_rapide")
+		await _temps(2.5)
+		node_added.disconnect(noter)
+		sons[arme] = entendu.slice(0, 1)
+	_verifier(sons == {"arbalete": ["tir_lourd"], "arc": ["arbalete"]}, "un son plus grave, pour elle seule : l'arc garde le sien %s" % [sons])
+	Catalogue.choisir_reglages("essai")
+	var ailleurs := Catalogue.obtenir_capacite("tir_rapide")
+	_verifier(ailleurs["nom"] == "Tir rapide" and ailleurs["delai_recharge"] == 0.8 and ailleurs["degats"] == 25, "la carte d'essai garde le sien")
+	Catalogue.choisir_reglages("essai+jeanzantest")
+
+
+func _meteores_dans_la_foule() -> void:
+	print("\n-- Le bruit des météores dans la foule --")
+	await _au_niveau(10)
+	await _style("robe_magicien", "baton")
+	await _preparer()
+	for i in 12:
+		await _poser(Vector3(-2.0 + i % 4 * 1.3, 0.0, 10.5 + i / 4 * 1.3), 90000)
+	var sons: Node = root.get_node("Sons")
+	var impacts: Array = sons.evenements["boule_de_feu_impact"]["fichiers"]
+	var nombre := int(Catalogue.obtenir_capacite("pluie_meteores")["nombre"])
+	for lecteur: AudioStreamPlayer3D in sons._lecteurs_3d:
+		lecteur.stop()
+	var entendus := 0
+	_pouvoirs.remplir_la_jauge()
+	_combat.lancer("pluie_meteores")
+	for i in 400:
+		await physics_frame
+		for lecteur: AudioStreamPlayer3D in sons._lecteurs_3d:
+			if lecteur.playing and lecteur.stream != null and lecteur.stream.resource_path in impacts:
+				entendus += 1
+				lecteur.stop()  # le même ne compte qu'une fois
+	# Tous les lecteurs pris, un autre bruit de la même image vole parfois le sien.
+	_verifier(entendus >= nombre - 2, "les explosions s'entendent au milieu de 12 squelettes : %d sur %d" % [entendus, nombre])
+
+
+func _bandeau_et_panneaux() -> void:
+	print("\n-- Le bandeau attend qu'on ferme le profil --")
+	var annonce: Node = current_scene.get_node("AnnonceSort")
+	var hud: Node = current_scene.get_node("Hud")
+	annonce._file.clear()
+	annonce._reste = 0.0
+	await _temps(0.1)
+	annonce._file.append("teleportation")
+	await _temps(0.1)
+	var ouvert: bool = annonce._panneau.visible
+	var reste: float = annonce._reste
+	hud._basculer_panneau(hud.panneau_profil)
+	await _temps(1.0)
+	_verifier(ouvert and not annonce._panneau.visible and is_equal_approx(annonce._reste, reste), "caché pendant qu'on lit, et son temps s'arrête")
+	hud._basculer_panneau(hud.panneau_profil)
+	await _temps(0.1)
+	_verifier(annonce._panneau.visible, "refermé, il revient")
+
+
+# Il ne s'allume qu'une fois Cethiel mort : un bond qui y retombe ne l'emporte pas avant.
+func _tremplin_du_sommet(iles: Node3D) -> void:
+	var evenement := get_first_node_in_group("evenement_manche")
+	var tremplins := iles.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.get("eteint") != null)
+	var emportes := []
+	for combat in [true, false]:
+		evenement._preparer_le_tremplin(combat)
+		await _temps(0.2)
+		var eteint: bool = tremplins[0].eteint
+		await _placer(tremplins[0].global_position + Vector3(0.0, 0.3, 0.0), 0.0)
+		_joueur.global_position = tremplins[0].global_position + Vector3(0.0, 0.3, 0.0)
+		var emporte := false
+		_combat._recharges.clear()
+		_combat.lancer("bond")
+		for i in 270:
+			await physics_frame
+			emporte = emporte or _joueur.get_node("VolPlane").actif()
+		emportes.append([eteint, emporte])
+		_joueur.get_node("VolPlane").arreter()
+		await _temps(0.5)
+	_verifier(emportes == [[true, false], [false, true]], "le tremplin du sommet : éteint tant que Cethiel vit, allumé ensuite %s" % [emportes])

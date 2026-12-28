@@ -44,6 +44,11 @@ func _process(delta: float) -> void:
 		_lueurs[id][0] -= delta
 		if _lueurs[id][0] <= 0.0 or _joueur.personnage.sorts.obtenir_barre()[_lueurs[id][1]] != id:
 			_eteindre(id)
+	# Derrière un panneau ouvert, il ne se lirait pas : le bandeau attend.
+	if _hud.un_panneau_est_ouvert():
+		_panneau.visible = false
+		return
+	_panneau.visible = _reste > 0.0
 	_reste -= delta
 	if _reste > 0.0:
 		return

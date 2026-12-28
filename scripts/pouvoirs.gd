@@ -114,6 +114,8 @@ func adapter(capacite: Dictionary) -> Dictionary:
 				var geste: String = Catalogue.obtenir_objet(arme).get("tenue", {}).get("tir", "")
 				if geste != "":
 					c["animation"] = geste
+				if c["effet"] == "projectile":
+					c["son"] = Styles.reglages()["sons_des_tirs"].get(Styles.sans_rarete(arme), c.get("son", ""))
 			else:
 				if c.has("incantation_s"):
 					c["incantation_s"] = _valeur("incantation", c["incantation_s"])

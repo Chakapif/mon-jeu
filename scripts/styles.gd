@@ -240,6 +240,12 @@ static func precision(objet: Dictionary) -> String:
 		"niveau": niveau_du_sort("blocage")})
 
 
+## Vrai pour le premier sort d'une arme, celui qu'elle a dès le niveau 1.
+static func est_un_coup_de_base(id: String) -> bool:
+	var armes: Dictionary = reglages()["sorts"]["arme"]
+	return armes.keys().any(func(cle: String) -> bool: return cle not in ["niveaux", "cases"] and armes[cle][0] == id)
+
+
 ## Ce que fait une capacité, en une phrase : {champ} est remplacé par sa valeur.
 static func explication(capacite: Dictionary, style := "") -> String:
 	var texte := str(capacite.get("explication", "")).replace("{suite}", reglages()["suites"].get(style, ""))

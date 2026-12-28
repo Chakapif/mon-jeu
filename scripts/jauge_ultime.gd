@@ -72,7 +72,7 @@ func _process(delta: float) -> void:
 	var barre: Array = _joueur.personnage.sorts.obtenir_barre()
 	# Les points du coup brutal arrivent bien avant le coup ultime.
 	var ultime: bool = barre.size() >= TOUCHE and barre[TOUCHE - 1] != ""
-	visible = pouvoirs != null and (ultime or "coup_brutal" in barre) and not _un_panneau_est_ouvert()
+	visible = pouvoirs != null and (ultime or "coup_brutal" in barre) and not _hud.un_panneau_est_ouvert()
 	if not visible:
 		return
 	_temps += delta
@@ -96,9 +96,6 @@ func _process(delta: float) -> void:
 		_remplissage.bg_color = OR.darkened(0.25)
 		_texte.text = "%s  %d %%" % [nom, floori(pouvoirs.jauge * 100.0)]
 
-
-func _un_panneau_est_ouvert() -> bool:
-	return get_tree().get_nodes_in_group("panneaux").any(func(p: Control) -> bool: return p.is_visible_in_tree())
 
 
 func _montrer_le_coup_brutal(barre: Array) -> void:

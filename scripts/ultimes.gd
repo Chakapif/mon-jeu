@@ -266,10 +266,11 @@ func _lacher(but: Vector3) -> void:
 	chute.tween_property(meteore, "position", but, DUREE_CHUTE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	chute.tween_callback(func() -> void:
 		meteore.get_node("/root/Debug").annoncer_coup(sort)
-		Explosion.declencher(monde, but + Vector3.UP * 0.8, rayon, force, "ennemis", null, effet)
+		# Avant les blessures : leurs bruits prendraient toute la place (« sons_par_image »).
 		var sons := meteore.get_node_or_null("/root/Sons")
 		if sons != null:
 			sons.jouer("boule_de_feu_impact", but)
+		Explosion.declencher(monde, but + Vector3.UP * 0.8, rayon, force, "ennemis", null, effet)
 		meteore.queue_free())
 
 

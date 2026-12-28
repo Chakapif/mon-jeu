@@ -124,14 +124,16 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus deux systèmes 
 
 | Niveau | Touche | Chevalier | Elfe | Magicien |
 |---|---|---|---|---|
-| 1 | 1 | Coup simple | Tir puissant (arc), Tir rapide (arbalète) | Boule de feu |
+| 1 | 1 | Coup simple | Tir puissant (arc), Tir lourd (arbalète, `tir_rapide`) | Boule de feu |
 | 2 | 2 | Coup brutal | Tir multiple | Foudre |
 | 4 | 3 | Charge | Bond de géant | Téléportation |
 | 6 | 4 | Lancer de hache | Coup de dague | Tourbillon |
 | 8 | 5 | Lever de bouclier | Esquive | Bouclier magique |
 | 10 | 6 | Géant | Pluie de flèches | Pluie de météores |
 
-- Un sort appris s'annonce une seule fois : bandeau de 5 s et case qui brille (`annonce_sort.gd`). Les sorts déjà annoncés sont dans la partie enregistrée (`sorts_vus`).
+- Aucun appui perdu (`URGENTS`, `combat_joueur.gd`) : charge, bond, esquive, téléportation, bulle et tourbillon coupent une préparation, passent pendant la fin d'un geste, et attendent qu'un coup déjà payé ait porté. Le bouclier se lève tout de suite, et le coup payé porte quand même.
+- L'arbalète est lente et lourde : 150 de base toutes les 2 s. L'arc est l'arme rapide.
+- Un sort appris s'annonce une seule fois, sauf le coup de base d'une arme : bandeau de 5 s et case qui brille (`annonce_sort.gd`). Les sorts déjà annoncés sont dans la partie enregistrée (`sorts_vus`).
 - Tir multiple : une flèche sur la cible et sur chaque ennemi à 15 m d'elle, 30 au plus. Bond de géant : 10 m de haut, descente lente, attaques permises. Coup de dague : plus fort avec la meilleure dague portée ou rangée dans le sac. Esquive : 3 s intouchable, à travers la foule.
 - Tourbillon (`tourbillon.gd`) : attire et sonne les squelettes à 10 m, reste où il s'est ouvert, sans effet sur les dragons et les gardiens.
 - Flèche dorée : avec la cape et un arc ou une arbalète, une flèche sur cinq fait le double de dégâts (`fleche_doree`). Le tir multiple et la pluie de flèches ne comptent pas.

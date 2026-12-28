@@ -92,6 +92,9 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
+## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
+## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
+const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon"]
 ## Hauteur, au-dessus des pieds, d'où part un projectile et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
@@ -119,7 +122,7 @@ var _cible: Node3D:
 var _cible_designee := false  # _cible vient de ciblage.gd
 var _cible_retenue := false   # la capacité est partie sur un ennemi, même libéré depuis
 var _charges := 0  # tirs qui ont touché, pour une capacité à "charges_requises"
-var _charge_gardee := false  # l'appui attend que le coup en cours ait porté
+var _appui_garde := ""  # sort urgent qui attend que le coup en cours ait porté
 var _dash_restant := 0.0
 var _dash_vitesse := Vector3.ZERO
 var sans_recharge := false  # panneau d'essai
@@ -219,17 +222,21 @@ func lancer(id: String) -> bool:
 	if capacite.get("effet", "") == "blocage":
 		return _lever_le_bouclier(capacite)
 	var deplace: bool = capacite.get("effet", "") in DEPLACEMENTS
+	var urgent: bool = pouvoirs != null and capacite.get("effet", "") in URGENTS
 	if bouclier_leve() and not deplace:
 		return _refuser(capacite, "bouclier levé")  # on se déplace, on n'attaque pas
-	if incante() and deplace and recharge_restante(id) == 0.0:
-		_annuler_incantation("dash")  # l'esquive passe avant
+	if urgent and en_action() and recharge_restante(id) == 0.0 and stats.mana_courante < capacite["cout_mana"]:
+		mana_insuffisant.emit(capacite)  # la préparation en cours continue
+		return _refuser(capacite, "mana")
+	if incante() and (deplace or urgent) and recharge_restante(id) == 0.0:
+		_annuler_incantation(id if urgent else "dash")  # l'esquive passe avant
 	# La charge du chevalier coupe le coup simple : en martelant 1, un appui sur deux
-	# serait perdu. Un autre coup, déjà payé, porte d'abord : elle part juste après.
-	var passe_devant: bool = pouvoirs != null and capacite.get("effet", "") == "charge"
-	if passe_devant and recharge_restante(id) == 0.0 and _effet_dans >= 0.0 and _en_cours.get("id", "") != "coup_simple":
-		_charge_gardee = true
+	# serait perdu. Un autre coup, déjà payé, porte d'abord : le sort part juste après.
+	if urgent and recharge_restante(id) == 0.0 and _effet_dans >= 0.0 \
+			and not (capacite["effet"] == "charge" and _en_cours.get("id", "") == "coup_simple"):
+		_appui_garde = id
 		return true
-	if en_action() and not passe_devant or recharge_restante(id) > 0.0:
+	if en_action() and not urgent or recharge_restante(id) > 0.0:
 		if recharge_restante(id) > 0.0:
 			capacite_refusee.emit(capacite)
 			return _refuser(capacite, "recharge", recharge_restante(id))
@@ -300,7 +307,10 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
 	_annuler_incantation("bouclier")
+	# Avec les styles, le coup déjà payé (charges, mana) porte quand même, derrière lui.
+	var coup_paye := _effet_dans if pouvoirs != null else -1.0
 	interrompre()
+	_effet_dans = coup_paye
 	_blocage = capacite
 	_bouclier = capacite["duree_blocage"]
 	_montrer_bouclier(capacite)
@@ -497,7 +507,7 @@ func interrompre() -> void:
 	_effet_dans = -1.0
 	_occupe = 0.0
 	_dash_restant = 0.0
-	_charge_gardee = false
+	_appui_garde = ""
 	if pouvoirs != null:
 		pouvoirs.finir_la_charge()
 		pouvoirs.ranger_la_dague()
@@ -610,9 +620,15 @@ func _physics_process(delta: float) -> void:
 	_effet_dans -= delta
 	if _effet_dans < 0.0:
 		_appliquer_effet()
-		if _charge_gardee:
-			_charge_gardee = false
-			lancer("charge")
+		_lancer_l_appui_garde()
+
+
+# Plus dans la barre (tenue changée entre-temps), il ne part pas.
+func _lancer_l_appui_garde() -> void:
+	var id := _appui_garde
+	_appui_garde = ""
+	if id != "" and id in _barre():
+		lancer(id)
 
 
 func _appliquer_effet() -> void:
@@ -764,7 +780,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	_effet_dans = -1.0
 	_occupe = 0.0
 	_dash_restant = 0.0
-	_charge_gardee = false
+	_appui_garde = ""
 	_cible = null
 	if pouvoirs != null:
 		pouvoirs.tout_arreter()

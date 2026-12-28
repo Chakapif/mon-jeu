@@ -240,6 +240,11 @@ func _sur_mana_change(mana_courante: int, mana_max: int) -> void:
 
 ## --- Panneaux : ouverture/fermeture, un seul à la fois --------------------
 
+## Journal, sac, profil, boutique ou coffre : ce qui passerait par-dessus doit attendre.
+func un_panneau_est_ouvert() -> bool:
+	return get_tree().get_nodes_in_group("panneaux").any(func(panneau: Control) -> bool: return panneau.is_visible_in_tree())
+
+
 func _basculer_panneau(panneau: Panel) -> void:
 	var etait_ouvert := panneau.visible
 	_fermer_tous_les_panneaux()
