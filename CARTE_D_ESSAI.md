@@ -15,15 +15,18 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Boss final : le Sorcier dans le Néant | en préparation |
 | Bouclier sur la touche 2 | jouable |
 | Butin à ton niveau | jouable |
+| Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
+| Ciel spatial | jouable |
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
 | Coin d'essai | jouable |
 | Pointeur de la souris | jouable |
 | Ranger sa barre de sorts | jouable |
+| Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
@@ -33,7 +36,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
+| Lumière spatiale | jouable |
 | Mana : remontée rapide | jouable |
+| Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
@@ -226,6 +231,22 @@ Chaque arme ou protection trouvée a un niveau : le tien, monté juste assez pou
 | Armes trouvées (poids de chacune) | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Armures et boucliers trouvés (poids de chacun) | [{ "objet": "casque", "poids": 1.0 }, { "objet": "cuirasse", "poids": 1.0 }] | [{ "objet": "casque", "poids": 2.0 }, { "objet": "collier", "poids": 1.0 }, { "objet": "pendentif", "poids": 1.0 }, { "objet": "epaulieres", "poids": 2.0 }, { "objet": "cape", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }, { "objet": "brassards", "poids": 2.0 }, { "objet": "gantelets", "poids": 2.0 }, { "objet": "ceinturon", "poids": 2.0 }, { "objet": "jambieres", "poids": 2.0 }, { "objet": "bottes", "poids": 2.0 }, { "objet": "anneau_vie", "poids": 2.0 }, { "objet": "anneau_esprit", "poids": 2.0 }, { "objet": "gemme", "poids": 2.0 }, { "objet": "grimoire", "poids": 2.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 
+## Canon de la tour de guet
+
+**État** : jouable (suivi : [#274](https://github.com/Chakapif/mon-jeu/issues/274))
+
+Un canon au sommet de la tour de guet lance le héros à travers la carte. On vise à la souris, une courbe et un anneau montrent l'arrivée ; en haut de la courbe, la voile s'ouvre et le vol plané commence. Aucun dégât à l'arrivée.
+
+- **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
+- **Comment l'essayer** : Monter le colimaçon, F près du canon, viser à la souris, clic gauche pour partir. F ou Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.
+- **Pour le mettre dans le jeu** : Poser scenes/canon.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre aussi "tour_ouverte": true dans scripts/bdd/data/systemes.json, sinon on ne peut pas monter.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Puissance (m/s) | 45 | 45 | `scripts/bdd/data/canon.json` |
+| Angle le plus bas (degrés) | 5 | 5 | `scripts/bdd/data/canon.json` |
+| Angle le plus haut (degrés) | 65 | 65 | `scripts/bdd/data/canon.json` |
+
 ## Cascades
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -263,6 +284,21 @@ La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon ve
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Portée de Tab (m) | 0 | 60 | `scripts/bdd/data/reglages.json` |
+
+## Ciel spatial
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géante à anneaux et deux lunes. Visible aussi vers le bas, au-delà des bords.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Lever les yeux ; la géante est derrière le château. F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "ciel_spatial": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
+| Force de la nébuleuse | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
 
 ## Cibler au clic gauche
 
@@ -338,6 +374,25 @@ Un sort se glisse d'une case à l'autre de la barre du bas ; si la case est pris
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Garder le clic gauche sur un sort, le lâcher sur une autre case. Un clic simple le lance toujours ; lâché à côté, il reste à sa place.
 - **Pour le mettre dans le jeu** : Mettre "deplacer_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Dôme magique
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. Elle est en quatre pans, un par tour. Elle n'arrête que le héros en vol, très haut.
+
+- **Où** : Une tour au milieu de chaque côté de la carte ; « Y aller » mène devant celle de l'est, derrière le château.
+- **Comment l'essayer** : Regarder le cristal en haut de la tour et son rayon.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "dome_magique": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place de la tour nord (x, z) | [0.0, -172.0] | [0.0, -172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour est (x, z) | [172.0, 0.0] | [172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour sud (x, z) | [0.0, 172.0] | [0.0, 172.0] | `scripts/bdd/data/ambiance.json` |
+| Place de la tour ouest (x, z) | [-172.0, 0.0] | [-172.0, 0.0] | `scripts/bdd/data/ambiance.json` |
+| Force de la barrière | 1.6 | 1.6 | `scripts/bdd/data/ambiance.json` |
+| Hauteur où elle arrête le héros (m, 0 = jamais) | 90 | 90 | `scripts/bdd/data/ambiance.json` |
 
 ## Donjon ouvert, on monte sur le toit
 
@@ -471,6 +526,22 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
+## Lumière spatiale
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Un soleil froid, des ombres moins noires, un léger halo sur ce qui brille et des couleurs moins vives.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "lumiere_spatiale": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Lumière dans les ombres | 0.95 | 0.95 | `scripts/bdd/data/ambiance.json` |
+| Force du halo (0 = aucun) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
+| Vivacité des couleurs | 0.85 | 0.85 | `scripts/bdd/data/ambiance.json` |
+
 ## Mana : remontée rapide
 
 **État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
@@ -486,6 +557,23 @@ Le mana remonte bien plus vite, même en combat.
 | Mana au maximum | 1000 | 1000 | `scripts/bdd/data/classes.json` |
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
+
+## Matières sobres
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+De l'herbe, de la terre et de la roche au sol, de la pierre sur le château, des arbres et une eau plus sombres. Les modèles ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Regarder le sol et les murs du château. F1 pour l'éteindre et comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre "matieres_sobres": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Teinte de l'herbe | [0.34, 0.45, 0.33] | [0.34, 0.45, 0.33] | `scripts/bdd/data/ambiance.json` |
+| Clarté des arbres | 0.8 | 0.8 | `scripts/bdd/data/ambiance.json` |
+| Vivacité des arbres | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+| Teinte de la pierre du château | [1.12, 1.14, 1.2] | [1.12, 1.14, 1.2] | `scripts/bdd/data/ambiance.json` |
 
 ## Météorites de Cethiel
 
@@ -782,10 +870,10 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 
 **État** : jouable (suivi : [#263](https://github.com/Chakapif/mon-jeu/issues/263))
 
-La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part en vol plané.
+La tour ronde de la cour a une vraie porte : F l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
 - **Où** : Au sud-ouest de la cour du château, la tour ronde.
-- **Comment l'essayer** : F devant la porte, entrer, prendre l'escalier par la droite. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : F devant la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.
 - **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

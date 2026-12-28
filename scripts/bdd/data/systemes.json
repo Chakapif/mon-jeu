@@ -31,6 +31,10 @@
 	"donjon_ouvert": false,
 	"regle_degats": false,
 	"vie_en_secondes": false,
+	"ciel_spatial": false,
+	"lumiere_spatiale": false,
+	"matieres_sobres": false,
+	"dome_magique": false,
 	"tour_ouverte": false,
 	"boss_final": false
 }

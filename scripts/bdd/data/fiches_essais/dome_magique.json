@@ -1,0 +1,49 @@
+{
+	"id": "dome_magique",
+	"nom": "Dôme magique",
+	"description": "Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. Elle est en quatre pans, un par tour. Elle n'arrête que le héros en vol, très haut.",
+	"ou": "Une tour au milieu de chaque côté de la carte ; « Y aller » mène devant celle de l'est, derrière le château.",
+	"lieu": [
+		150,
+		0.5,
+		0
+	],
+	"comment": "Regarder le cristal en haut de la tour et son rayon.",
+	"reglages": [
+		{
+			"nom": "Place de la tour nord (x, z)",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "dome.tours.Nord"
+		},
+		{
+			"nom": "Place de la tour est (x, z)",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "dome.tours.Est"
+		},
+		{
+			"nom": "Place de la tour sud (x, z)",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "dome.tours.Sud"
+		},
+		{
+			"nom": "Place de la tour ouest (x, z)",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "dome.tours.Ouest"
+		},
+		{
+			"nom": "Force de la barrière",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "dome.force"
+		},
+		{
+			"nom": "Hauteur où elle arrête le héros (m, 0 = jamais)",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "dome.arret_du_joueur_m"
+		}
+	],
+	"etat": "jouable",
+	"issue": 252,
+	"passer_au_jeu": "Poser le nœud Ambiance de scenes/essai.tscn dans scenes/main.tscn (une seule fois pour les quatre parties), puis mettre \"dome_magique\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"noeud": "",
+	"systeme": "dome_magique"
+}
