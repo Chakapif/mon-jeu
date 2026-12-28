@@ -228,6 +228,8 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if not inventaire.proteges.is_empty():
+		donnees["proteges"] = inventaire.proteges.duplicate()
 	return donnees
 
 
@@ -235,6 +237,13 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_personnage = donnees.get("personnage", {})
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:
 		personnage.charger_dictionnaire(donnees_personnage)
+
+	# Deux clés ont pu devenir la même (niveau ramené au maximum, sauvegarde.gd).
+	inventaire.proteges = []
+	var proteges = donnees.get("proteges")
+	for cle in proteges if proteges is Array else []:
+		if cle is String and cle != "" and not cle in inventaire.proteges:
+			inventaire.proteges.append(cle)
 
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:

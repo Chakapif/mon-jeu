@@ -217,7 +217,7 @@ ces appels ne font rien.
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
 | `[ennemi]` | apparu (vie, arme, position, d'où il vient), coincé, dégagé, mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), bu, équipé, retiré, jeté (où), rangé et repris (coffre personnel), perdu |
-| `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total |
+| `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
 | `[quete]` | prise, rendue |
 | `[progression]` | expérience, niveau atteint |
 | `[combat]` | mort du joueur (et le détail des combats) |

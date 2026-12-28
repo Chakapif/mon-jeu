@@ -9,6 +9,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
 - [ ] Arc et arbalète (`1` et tir automatique, 40 m), carte d'essai : tenue des armes, visée, portée (issue #157)
+- [ ] Carte d'essai : « Tout vendre » et le cadenas : le menu du clic droit ralentit-il la vente d'un seul objet ? (#184)
 - [ ] Boutique à deux onglets (carte d'essai) : lisibilité, bord vert et prix en rouge assez visibles ? (#10)
 - [ ] Carte d'essai : l'argent de Maëlle à la place d'un objet : la bonne somme ? (#10)
 - [ ] Butin, sac et marchand : lisibilité, prix, gains

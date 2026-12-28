@@ -8,6 +8,7 @@
 	"prix_par_niveau": 0.0,
 	"multiplicateur_rachat": 0.4,
 	"rachats_max": 12,
+	"tout_vendre_garde": ["consommable", "outil", "quete"],
 	"toujours": {"bois": ["hache_bucheron"]},
 	"stock": [
 		{"objet": "epee", "poids": 2},

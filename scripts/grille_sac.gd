@@ -6,8 +6,9 @@ extends GridContainer
 ##     var grille = preload("res://scripts/grille_sac.gd").new()
 ##     grille.afficher(fournisseur.obtenir_inventaire(), 24)
 ##     grille.utilise.connect(...)  # clic droit sur un objet, avec sa clé
-## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail, recharge}
-## (les cinq derniers facultatifs), {} pour une case vide.
+## Chaque objet : {nom, quantite, icone, cle, couleur, rarete, detail, recharge,
+## protege} (les six derniers facultatifs), {} pour une case vide. "protege" : un
+## cadenas dit qu'il ne se vend pas.
 ##
 ## RANGER À LA SOURIS : donner l'Inventaire montré à relier(), et afficher ses
 ## cases() dans l'ordre. Une case se glisse alors sur une autre, de cette grille
@@ -22,6 +23,8 @@ signal refuse(raison: String)
 
 const CaseObjet := preload("res://scripts/case_objet.gd")
 const TAILLE_CASE := Vector2(48, 48)
+const CADENAS := preload("res://assets/icones/interface/cadenas.svg")
+const TAILLE_CADENAS := 14
 
 var taille := TAILLE_CASE
 ## Vrai si les objets d'ici peuvent aller dans la barre d'objets, qui se sert
@@ -148,7 +151,30 @@ func _case(objet: Dictionary) -> Control:
 	if texture == null:
 		etiquette.text = nom
 		etiquette.clip_text = true
+	if objet.get("protege", false):
+		icone.add_child(_cadenas())
+		icone.tooltip_text += "\nProtégé de la vente"
 	return icone
+
+
+# En haut à gauche, sur fond sombre : lisible sur toutes les couleurs de rareté.
+static func _cadenas() -> Control:
+	var fond := PanelContainer.new()
+	fond.name = "Cadenas"
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.0, 0.0, 0.0, 0.8)
+	style.set_corner_radius_all(3)
+	style.set_content_margin_all(2)
+	fond.add_theme_stylebox_override("panel", style)
+	var dessin := TextureRect.new()
+	dessin.texture = CADENAS
+	dessin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dessin.custom_minimum_size = Vector2.ONE * TAILLE_CADENAS
+	dessin.self_modulate = Color("#ffd54a")
+	dessin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fond.add_child(dessin)
+	return fond
 
 
 func _sur_clic_droit(cle: String, case: CaseObjet) -> void:
