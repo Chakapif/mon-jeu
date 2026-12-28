@@ -32,6 +32,7 @@ extends RefCounted
 ##   Catalogue.recharger() -> force un rechargement depuis le disque (tests, hot-reload).
 ##   Catalogue.systeme_actif(nom) -> un système activable (data/systemes.json).
 ##   Catalogue.reglage(nom) -> un nombre de data/reglages.json.
+##   Catalogue.reglage_texte(nom) -> un de ses réglages en lettres (REGLAGES_TEXTE).
 ##
 ## Réglages par carte : data/ vaut pour la carte de jeu. choisir_reglages("x")
 ## applique par-dessus data/x/, qui ne contient que les différences (par "id"
@@ -68,6 +69,8 @@ const CHEMIN_REPUTATION := "res://scripts/bdd/data/reputation.json"
 const CHEMIN_MARCHAND := "res://scripts/bdd/data/marchand.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
+## Les seuls réglages de reglages.json qui ne sont pas des nombres.
+const REGLAGES_TEXTE := ["heros"]
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 
 static var _objets: Dictionary = {}
@@ -93,6 +96,7 @@ static var _surcouche := ""  # sous-dossier de différences, "" : aucun
 # Choix du panneau d'essai, oubliés quand on change de réglages.
 static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
 static var _forces := {}   # système -> allumé ou non
+static var _reglages_forces := {}  # réglage -> valeur
 static var _erreurs: Array = []
 static var _abimees: Dictionary = {}  # table -> true
 static var _ids: Dictionary = {}      # table -> {id: true}
@@ -133,7 +137,8 @@ static func _assurer_chargement() -> void:
 	_systemes.merge(_forces, true)
 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
-	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
+	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT], REGLAGES_TEXTE)
+	_reglages.merge(_reglages_forces, true)
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
 	_verifier_references()
 	_charge = true
@@ -172,6 +177,7 @@ static func choisir_reglages(nom: String) -> bool:
 	_surcouche = nom
 	_ecartes = {}
 	_forces = {}
+	_reglages_forces = {}
 	_charge = false
 	return true
 
@@ -224,9 +230,15 @@ static func forcer_systeme(nom: String, actif: bool) -> void:
 	recharger()
 
 
+static func forcer_reglage(nom: String, valeur: Variant) -> void:
+	_reglages_forces[nom] = valeur
+	recharger()
+
+
 ## Tout comme sur les données communes, systèmes compris.
 static func comme_les_donnees_communes() -> void:
 	_forces = {}
+	_reglages_forces = {}
 	_ecartes = {}
 	var surcouche := _surcouche
 	_surcouche = ""
@@ -241,6 +253,7 @@ static func comme_les_donnees_communes() -> void:
 
 static func revenir_aux_differences() -> void:
 	_forces = {}
+	_reglages_forces = {}
 	_ecartes = {}
 	recharger()
 
@@ -259,6 +272,13 @@ static func reglage(nom: String) -> float:
 	return float(_reglages.get(nom, 0.0))
 
 
+static func reglage_texte(nom: String) -> String:
+	_assurer_chargement()
+	if not _reglages.has(nom):
+		push_warning("Catalogue : réglage inconnu « %s »" % nom)
+	return str(_reglages.get(nom, ""))
+
+
 ## Les ennemis posés ailleurs que sur la carte commune : nom du poste ->
 ## [x, y, z]. Une liste vide : il reste à sa place (bulle_ennemis.gd).
 static func deplacements_ennemis() -> Dictionary:
@@ -266,13 +286,14 @@ static func deplacements_ennemis() -> Dictionary:
 	return _deplacements
 
 
-# Un fichier { "nom": valeur } dont toutes les valeurs sont d'un des [param types].
-static func _lire_valeurs(chemin: String, table: String, types: Array) -> Dictionary:
+# Un fichier { "nom": valeur } dont toutes les valeurs sont d'un des [param types],
+# sauf les noms de [param textes], écrits en lettres.
+static func _lire_valeurs(chemin: String, table: String, types: Array, textes: Array = []) -> Dictionary:
 	var valeurs := _lire_reglages(chemin, table)
 	for nom in valeurs.keys():
 		if String(nom).begins_with("_"):
 			valeurs.erase(nom)
-		elif typeof(valeurs[nom]) not in types:
+		elif typeof(valeurs[nom]) not in ([TYPE_STRING] if nom in textes else types):
 			_noter(table, "%s : valeur refusée pour « %s »" % [chemin.get_file(), nom], true)
 			valeurs.erase(nom)
 	return valeurs
