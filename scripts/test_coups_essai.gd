@@ -562,7 +562,8 @@ func _enchainer_les_dashs() -> void:
 	root.get_node("Joueur").personnage.modifier_mana(-500)
 	var depart: int = stats.mana_courante
 	var dashs := 0
-	for i in 60 * 60:
+	var fin := Engine.get_physics_frames() + 60 * Engine.physics_ticks_per_second
+	while Engine.get_physics_frames() < fin:  # replacer le héros prend aussi du temps
 		regeneration._temps_calme = 0.0  # toujours en combat
 		if _combat.recharge_restante("dash") <= 0.0 and _combat.lancer("dash"):
 			dashs += 1
