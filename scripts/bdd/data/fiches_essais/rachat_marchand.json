@@ -9,7 +9,7 @@
 		{"nom": "Objets gardés", "fichier": "scripts/bdd/data/marchand.json", "cle": "rachats_max"}
 	],
 	"etat": "jouable",
-	"issue": 184,
+	"issue": 12,
 	"passer_au_jeu": "Mettre \"rachat_marchand\": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json.",
 	"noeud": "",
 	"systeme": "rachat_marchand"
