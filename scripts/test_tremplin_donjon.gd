@@ -146,7 +146,7 @@ func _tester_iles_fermees() -> void:
 	_evenement._fermer_le_chemin()
 	await _images(10)
 	_ouvrir_le_journal()
-	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # il meurt plusieurs fois
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # mourir ici n'efface pas la partie
 	var personnage: Object = root.get_node("Joueur").personnage
 
 	# Protégé, comme par /immortel : la foudre tombe, il vit.
@@ -168,16 +168,6 @@ func _tester_iles_fermees() -> void:
 	var ile: Vector3 = _iles.to_global(_iles.centre(atteintes[-1] - 1))
 
 	personnage.invulnerable = false
-	_vider_le_message()
-	await _viser(ile)
-	await _images(5)
-	_verifier(not personnage.est_vivant() and _retour().en_cours(), "sans protection : il meurt, la scène de la mort commence, comme pour une autre mort")
-	_verifier(_message() == "", "aucun texte ne l'explique (« %s »)" % _message())
-	_verifier(_foudres()[-1].contains("[vol] mort : foudroyé, posé en volant sur les îles fermées"), "le fichier de partie, si : « %s »" % _foudres()[-1])
-	await _images(120)
-	_verifier(_message() == "", "et toujours aucun texte deux secondes plus tard")
-	await _revenir_a_la_vie()
-
 	await _vivant("il vole ailleurs, îles fermées", func() -> void:
 		await _sauter(PI, true)
 		await _planer(func() -> float: return PI))
@@ -217,7 +207,20 @@ func _tester_iles_fermees() -> void:
 	_evenement._ouvrir_le_chemin(true)
 	await _vivant("Cethiel vaincue, la foudre s'ouvre", func() -> void: await _viser(ile))
 	_verifier(_iles.pose_dessus(_joueur.global_position), "il est bien sur l'île")
-	personnage.invulnerable = true
+
+	# En dernier : la mort recharge la carte, plus aucun nœud d'ici ne sert ensuite.
+	_evenement._fermer_le_chemin()
+	await _images(10)
+	personnage.restaurer_tout()
+	_vider_le_message()
+	await _viser(ile)
+	await _images(5)
+	_verifier(not personnage.est_vivant() and _retour().en_cours(), "sans protection : il meurt, la scène de la mort commence, comme pour une autre mort")
+	_verifier(_message() == "", "aucun texte ne l'explique (« %s »)" % _message())
+	_verifier(_foudres()[-1].contains("[vol] mort : foudroyé, posé en volant sur les îles fermées"), "le fichier de partie, si : « %s »" % _foudres()[-1])
+	await _images(120)
+	_verifier(_message() == "", "et toujours aucun texte deux secondes plus tard")
+	await _revenir_a_la_vie()
 
 
 # Pendant [param quoi], ni mort ni foudre.
@@ -228,8 +231,6 @@ func _vivant(texte: String, quoi: Callable) -> void:
 	await quoi.call()
 	await _images(10)
 	_verifier(personnage.est_vivant() and _foudres().size() == avant, "%s : il vit" % texte)
-	if not personnage.est_vivant():
-		await _revenir_a_la_vie()
 
 
 func _foudres() -> Array:
@@ -243,9 +244,10 @@ func _retour() -> Node:
 func _revenir_a_la_vie() -> void:
 	for i in 6000:
 		await physics_frame
-		if root.get_node("Joueur").personnage.est_vivant() and not _retour().en_cours():
+		var retour := _retour()  # absent pendant que la carte se recharge
+		if retour != null and not retour.en_cours() and root.get_node("Joueur").personnage.est_vivant():
 			break
-	_verifier(root.get_node("Joueur").personnage.est_vivant(), "il revient à la vie au départ (en %s)" % _joueur.global_position.snappedf(0.1))
+	_verifier(root.get_node("Joueur").personnage.est_vivant(), "il revient à la vie, la partie continue")
 
 
 func _message() -> String:
