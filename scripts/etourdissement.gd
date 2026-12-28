@@ -9,10 +9,15 @@ extends Node
 ## Lu par player.gd (déplacement, saut) et combat_joueur.gd (sorts, dash).
 ## Le chevalier tombe à la renverse, reste au sol puis se relève : il est debout
 ## quand il peut bouger. Des étoiles tournent au-dessus de sa tête et le temps
-## restant s'affiche.
+## restant s'affiche. Pendant le combat final, rien n'est écrit : les étoiles, plus
+## grandes, tournent autour de la tête.
 
 const NOM := "Etourdissement"
 const HAUTEUR_ETOILES := 0.9  # au-dessus de l'os de la tête
+## Tant qu'un nœud de ce groupe existe, rien n'est écrit (punitions.gd du boss final).
+const SANS_TEXTE := &"etourdi_sans_texte"
+const TAILLE_SANS_TEXTE := 1.8
+const HAUTEUR_SANS_TEXTE := 0.4
 const BIBLIOTHEQUE := "etourdi"
 const CHUTE := "Death_A"
 const RELEVE := "Lie_StandUp"
@@ -153,7 +158,11 @@ func _afficher() -> void:
 	if _texte == null:
 		return
 	_texte.text = "Étourdi : %.1f s" % restant
-	_calque.visible = restant > 0.0
+	_calque.visible = restant > 0.0 and not _sans_texte()
+
+
+func _sans_texte() -> bool:
+	return get_tree().get_first_node_in_group(SANS_TEXTE) != null
 
 
 # Un Node simple ne transmet pas la position : on la recopie.
@@ -161,4 +170,6 @@ func _placer_les_etoiles() -> void:
 	var point := (get_parent() as Node3D).global_position + Vector3(0.0, 1.5, 0.0)
 	if _tete >= 0:
 		point = (_squelette.global_transform * _squelette.get_bone_global_pose(_tete)).origin
-	_etoiles.global_position = point + Vector3(0.0, HAUTEUR_ETOILES, 0.0)
+	var sans_texte := _sans_texte()
+	_etoiles.scale = Vector3.ONE * (TAILLE_SANS_TEXTE if sans_texte else 1.0)
+	_etoiles.global_position = point + Vector3(0.0, HAUTEUR_SANS_TEXTE if sans_texte else HAUTEUR_ETOILES, 0.0)
