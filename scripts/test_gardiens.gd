@@ -54,6 +54,8 @@ func _lancer() -> void:
 		_verifier(part < 1.0, "%s : ne tue pas en un coup (%.0f %% de la vie)" % [id, part * 100])
 
 	await _barriere_infranchissable()
+	# Les gardiens sont réglés pour ce héros-là ; moins bien équipé, il met plus longtemps.
+	_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", _perso.obtenir_niveau()))
 	await _monter("première montée")
 	await _sommet()
 	await _apres_un_vol()
@@ -267,8 +269,10 @@ func _duree_par_niveau() -> void:
 				_combat._recharges[c] = 0.0
 			await _poser_sur(3)
 			await _arrivee()
+			var vie: int = _gardiens.gardien.pv_max
 			var duree := await _combattre()
-			_verifier(duree >= 8.0 and duree <= 13.0, "niveau %d, %s : mort en %.1f s" % [niveau, id, duree])
+			_verifier(duree >= 8.0 and duree <= 13.0, "niveau %d, %s (%d PV, arme +%d) : mort en %.1f s" % [
+				niveau, id, vie, _perso.bonus_de_degats(), duree])
 	_gardiens.reglages["monstres"] = tous
 
 

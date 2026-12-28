@@ -271,7 +271,9 @@ func _la_vie_suit(scene: Node, p: Personnage) -> void:
 	var depart: int = ennemi.pv_max
 	ennemi.subir_degats(roundi(depart / 4.0))
 	p.gagner_niveaux(9)
-	_verifier(depart == 340 and ennemi.pv_max == 646 and absi(ennemi.personnage.obtenir_pv() - 484) <= 1,
+	# À 1 % près : les niveaux passent un par un, et la vie est arrondie à chacun.
+	var reste: float = float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max
+	_verifier(depart == 340 and ennemi.pv_max == 646 and absf(reste - 0.75) <= 0.01,
 		"niveau 1 puis 10 : %d puis %d PV, il en reste toujours les trois quarts (%d)" % [
 			depart, ennemi.pv_max, ennemi.personnage.obtenir_pv()])
 	ennemi.renfort_vie = 1.5
