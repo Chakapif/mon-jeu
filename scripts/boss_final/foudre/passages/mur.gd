@@ -8,6 +8,8 @@ extends "res://scripts/boss_final/foudre/passages/passage.gd"
 ## l'attendre au pied du mur, et partir au dernier moment.
 ## Réglages : « mur » dans foudre.json.
 
+const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
+
 ## Rang dans la liste -> mur encore debout ({"devant", "corps"}).
 var murs: Array[Dictionary] = []
 ## Le cercle, dans le monde, et les secondes avant l'impact ; -1 : il remonte.
@@ -21,7 +23,6 @@ var _fige := float(_r["fige_s"])
 var _attente := 0.0
 var _proie: CharacterBody3D
 var _ombre: Node3D
-var _disque: MeshInstance3D
 
 
 func commencer() -> void:
@@ -55,9 +56,8 @@ func _jouer(delta: float) -> void:
 		cercle = _proie.global_position
 		cercle.y = global_position.y
 		p.elementaire.regarder(cercle)
-	_ombre.global_position = cercle + Vector3.UP * 0.1
-	var part := 1.0 - reste / float(_r["annonce_s"])
-	_disque.scale = Vector3(maxf(part, 0.05), 1.0, maxf(part, 0.05))
+	_ombre.global_position = cercle
+	_ombre.avancer(1.0 - reste / float(_r["annonce_s"]))
 	p.elementaire.global_position = cercle + Vector3.UP * float(_r["hauteur_m"]) * clampf(reste / _fige, 0.0, 1.0)
 	if reste <= 0.0:
 		_s_ecraser()
@@ -70,12 +70,8 @@ func _viser() -> void:
 		return
 	reste = float(_r["annonce_s"])
 	Formes.son(self, "plongeon", _proie.global_position)
-	_ombre = Node3D.new()
-	_ombre.top_level = true
+	_ombre = Annonce.new(_rayon)
 	add_child(_ombre)
-	_ombre.add_child(Formes.anneau(_rayon, 0.2, Formes.lumineuse(Formes.couleur("rouge"))))
-	_disque = Formes.cylindre(_rayon, _rayon, 0.03, Formes.lumineuse(Formes.couleur("rouge", 0.4)))
-	_ombre.add_child(_disque)
 
 
 func _s_ecraser() -> void:

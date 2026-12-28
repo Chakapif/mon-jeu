@@ -13,8 +13,8 @@ signal tombe(point: Vector3, touches: int)
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
+const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
 const HAUTEUR_DU_CIEL := 40.0
-const AU_DESSUS_DU_SOL := 0.08
 
 var joueurs: Array = []
 ## Rend vrai pour un joueur qui ne peut pas bouger : rien ne le touche.
@@ -27,7 +27,7 @@ var recus := 0
 var _r: Dictionary = Formes.reglages()["eclairs_du_ciel"]
 var _avant_le_prochain := float(_r["chaque_s"])
 var _rang := 0
-# {"reste": secondes, "point": Vector3, "rayon": mètres, "dessin": Node3D, "disque": Node3D}
+# {"reste": secondes, "point": Vector3, "rayon": mètres, "dessin": annonce.gd}
 var _annonces: Array[Dictionary] = []
 
 
@@ -57,20 +57,10 @@ func menace(point: Vector3) -> float:
 
 
 func annoncer(point: Vector3, rayon := float(_r["rayon_m"])) -> void:
-	var dessin := Node3D.new()
-	dessin.top_level = true
+	var dessin := Annonce.new(rayon)
 	add_child(dessin)
-	dessin.global_position = point + Vector3.UP * AU_DESSUS_DU_SOL
-	dessin.add_child(Formes.anneau(rayon, 0.18, Formes.lumineuse(Formes.couleur("rouge"))))
-	var rond := CylinderMesh.new()
-	rond.top_radius = rayon
-	rond.bottom_radius = rayon
-	rond.height = 0.03
-	var disque := Formes.maille(rond, Formes.lumineuse(Formes.couleur("rouge", 0.45)))
-	dessin.add_child(disque)
-	_annonces.append({"reste": float(_r["annonce_s"]), "point": point, "rayon": rayon,
-		"dessin": dessin, "disque": disque})
-	_remplir(_annonces[-1])
+	dessin.global_position = point
+	_annonces.append({"reste": float(_r["annonce_s"]), "point": point, "rayon": rayon, "dessin": dessin})
 
 
 func _physics_process(delta: float) -> void:
@@ -80,7 +70,7 @@ func _physics_process(delta: float) -> void:
 			_annonces.erase(annonce)
 			_tomber(annonce)
 		else:
-			_remplir(annonce)
+			annonce["dessin"].avancer(1.0 - float(annonce["reste"]) / float(_r["annonce_s"]))
 	_avant_le_prochain -= delta
 	if _avant_le_prochain > 0.0 or not viser.is_valid():
 		return
@@ -93,12 +83,6 @@ func _physics_process(delta: float) -> void:
 	_rang += 1
 	_avant_le_prochain = float(_r["chaque_s"])
 	annoncer(place["point"])
-
-
-# Le disque grandit jusqu'au cercle : plein, l'éclair tombe. Rien ne clignote.
-func _remplir(annonce: Dictionary) -> void:
-	var part := 1.0 - float(annonce["reste"]) / float(_r["annonce_s"])
-	annonce["disque"].scale = Vector3(maxf(part, 0.05), 1.0, maxf(part, 0.05))
 
 
 func _dans(annonce: Dictionary, point: Vector3) -> bool:
