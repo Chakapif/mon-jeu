@@ -242,18 +242,20 @@ func porte(point: Vector3) -> bool:
 
 
 ## Vrai si on tient sur le dessus d'une île ou d'un pont : ni dessous, ni sur
-## l'escalier. Plus strict que porte().
-func pose_dessus(point: Vector3) -> bool:
+## l'escalier. Plus strict que porte(). [param marge] élargit ce dessus, et
+## [param hauteur] le limite : pour savoir si un vol le frôle.
+func pose_dessus(point: Vector3, marge := 0.0, hauteur := INF) -> bool:
 	if not presentes or not is_visible_in_tree():
 		return false
 	var p := to_local(point)
 	for i in positions.size():
 		var ile := centre(i)
-		if p.y > ile.y - 1.0 and Vector2(p.x - ile.x, p.z - ile.z).length() <= positions[i].w:
+		if p.y > ile.y - 1.0 - marge and p.y < ile.y + hauteur \
+				and Vector2(p.x - ile.x, p.z - ile.z).length() <= positions[i].w + marge:
 			return true
 	for t: Array in trajets.slice(1 if ile_escalier >= 0 else 0):
 		var pres := Geometry3D.get_closest_point_to_segment(p, t[0], t[3])
-		if absf(p.y - pres.y) < 2.0 and Vector2(p.x - pres.x, p.z - pres.z).length() <= LARGEUR * 0.5 + 0.5:
+		if absf(p.y - pres.y) < 2.0 + marge and Vector2(p.x - pres.x, p.z - pres.z).length() <= LARGEUR * 0.5 + 0.5 + marge:
 			return true
 	return false
 

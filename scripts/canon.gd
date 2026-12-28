@@ -209,7 +209,7 @@ func _prevoir() -> void:
 	var exclus: Array[RID] = [_joueur.get_rid()]
 	var mur := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.0, depart + direction() * 1.0, 1, exclus)
 	permis = courbe.size() > 1 and get_world_3d().direct_space_state.intersect_ray(mur).is_empty() \
-		and not vol.interdit(courbe[-1])
+		and not vol.trop_pres_des_iles(courbe)
 	var nombre := mini(courbe.size() - 1, _points.multimesh.instance_count)
 	_points.global_transform = Transform3D.IDENTITY
 	_points.multimesh.visible_instance_count = nombre

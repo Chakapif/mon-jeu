@@ -69,6 +69,10 @@ const DUREE_MAXIMALE_DESCENTE := 90.0
 const LARGEUR_CORPS := 0.6
 ## Devant un obstacle pendant l'aide, secondes passées à monter.
 const DUREE_CONTOURNEMENT := 0.5
+## Un tir de canon passe à cette distance du bord des îles fermées, et à cette
+## hauteur au-dessus de leur sol (les arbres) : le corps est plus large que la courbe.
+const MARGE_DES_ILES := 2.0
+const HAUTEUR_DES_ARBRES := 8.0
 
 var reglages: Dictionary   # ceux du vol en cours
 var etat := Etat.SOL
@@ -238,6 +242,16 @@ func prevoir(depart: Vector3, vitesse: Vector3) -> PackedVector3Array:
 func interdit(point: Vector3) -> bool:
 	return _iles_fermees() and get_tree().get_nodes_in_group("iles_volantes").any(
 		func(iles: Node) -> bool: return iles.porte(point))
+
+
+## Vrai si ce trajet (prevoir()) finit sur les îles fermées par la foudre, ou les
+## frôle : sans toucher à rien, il pourrait s'y poser, et en mourir.
+func trop_pres_des_iles(courbe: PackedVector3Array) -> bool:
+	if not _iles_fermees():
+		return false
+	return interdit(courbe[-1]) or get_tree().get_nodes_in_group("iles_volantes").any(
+		func(iles: Node) -> bool: return Array(courbe).any(
+			func(point: Vector3) -> bool: return iles.pose_dessus(point, MARGE_DES_ILES, HAUTEUR_DES_ARBRES)))
 
 
 func _iles_fermees() -> bool:

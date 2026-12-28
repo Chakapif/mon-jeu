@@ -233,6 +233,7 @@ func _tester_iles() -> void:
 	_canon.sortir()
 	# Les tirs permis qui passent au plus près des îles : sans toucher à rien, il vit.
 	_ouvrir_le_journal()
+	root.get_node("Joueur").personnage.invulnerable = true  # la foudre se compte, sans recharger la carte
 	var tirs: Array[Vector2] = []
 	await _entrer()
 	for ile in iles.positions.size():
@@ -262,7 +263,7 @@ func _tester_iles() -> void:
 		await _voler()
 		if _foudres() > deja:
 			foudroyes.append(tir)
-	_verifier(tirs.size() >= 2 and foudroyes.is_empty(), "%d tirs permis, au ras de ceux qui sont refusés : la foudre ne tombe sur aucun %s" % [tirs.size(), foudroyes])
+	_verifier(tirs.size() >= 2 and foudroyes.is_empty(), "%d tirs permis, au ras de ceux qui sont refusés : la foudre ne tombe sur aucun (cap et angle : %s)" % [tirs.size(), foudroyes])
 	# Tiré vers une île malgré le refus : la même foudre que depuis un tremplin.
 	await _entrer()
 	_canon.lacet = vers.x
