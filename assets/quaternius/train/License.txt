@@ -1,0 +1,17 @@
+Le train de la gare et son chauffeur, par Quaternius (https://quaternius.com)
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Ce fichier a ete redige pour ce depot : les modeles viennent de notre banque
+(banque/quaternius/, voir ses SOURCES.md), telecharges un par un sur
+https://poly.pizza. Chaque page indique l'auteur et la licence CC0 1.0.
+Credit non obligatoire.
+
+Modifications : fichiers renommes. Le toit du wagon est enleve dans le jeu
+(train.gd), pas dans le fichier.
+
+fichier : page d'origine
+locomotive.glb : https://poly.pizza/m/WY84FHug9s
+wagon.glb : https://poly.pizza/m/JCwr52pnuO
+rail.glb : https://poly.pizza/m/huCpr8nhu0
+chauffeur.glb : https://poly.pizza/m/7pn3R6hPvE
