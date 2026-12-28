@@ -271,10 +271,12 @@ func _tester_le_modele() -> void:
 	var tete := _boite(Formes.tete(2.0))
 	_verifier(tete.size.x > 3.6 and tete.size.x < 6.0, "une tête de 2 m de rayon (%v)" % tete.size)
 	_verifier(tete.end.z > -tete.position.z, "la gueule vers +Z")
-	var dos := Formes.anneau(2.0, 3.0, 1.0)
-	_verifier(dos.find_children("*", "MeshInstance3D", true, false).all(
-		func(m: MeshInstance3D) -> bool: return m.mesh is PrimitiveMesh), "son dos, où l'on court, garde la forme simple")
-	dos.free()
+	# Le dos où l'on court et la tête qu'on y voit par l'arrière restent en formes simples.
+	for simple: Node3D in [Formes.anneau(2.0, 3.0, 1.0), Formes.tete(2.0, false)]:
+		var mailles := simple.find_children("*", "MeshInstance3D", true, false)
+		_verifier(not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool: return m.mesh is PrimitiveMesh),
+			"sur son dos, forme simple (%d morceaux)" % mailles.size())
+		simple.free()
 
 
 # L'encombrement de [param piece], qui est libérée.

@@ -86,9 +86,10 @@ static func anneau(rayon: float, longueur: float, effile := 0.88) -> Node3D:
 
 
 ## La tête : pas d'yeux, une gueule ronde pleine de dents.
-static func tete(rayon: float) -> Node3D:
+## [param modele] : non au bout du dos, où l'on voit l'arrière, ouvert sur le modèle.
+static func tete(rayon: float, modele := true) -> Node3D:
 	var fiche: Dictionary = reglages()["ver"]
-	if str(fiche["modele_tete"]) != "":
+	if modele and str(fiche["modele_tete"]) != "":
 		return _modele(fiche["modele_tete"], Vector3.ONE * rayon)
 	var racine := Node3D.new()
 	var boule := SphereMesh.new()
