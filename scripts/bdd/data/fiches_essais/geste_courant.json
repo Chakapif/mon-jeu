@@ -5,6 +5,7 @@
 	"ou": "Au-dessus de la carte ; on y est transporté, puis ramené.",
 	"lieu": null,
 	"comment": "Entrée, puis /geste courant ; /geste stop pour arrêter. Gauche et droite tournent, Espace et X montent et descendent. Quitter un courant quand une corne rouge se dresse au-dessus : il part hors de la boule.",
+	"trace": "\\[gestes\\] courant :",
 	"reglages": [
 		{
 			"nom": "Vitesse dans un courant (m/s)",

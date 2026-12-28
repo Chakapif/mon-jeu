@@ -401,11 +401,11 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/quaternius/objets` | images | 0 | 1 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | voir `assets/quaternius/sorcier/License.txt` |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
-| `assets/sons/kenney_interface` | sons | 4 | 96 | CC0 |
-| `assets/sons/kenney_rpg` | sons | 27 | 24 | CC0 |
+| `assets/sons/kenney_interface` | sons | 6 | 94 | CC0 |
+| `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
-| `assets/sons/rpg` | sons | 20 | 60 | CC0 |
+| `assets/sons/rpg` | sons | 23 | 57 | CC0 |
 | `assets/sons/sifflements` | sons | 10 | 3 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |

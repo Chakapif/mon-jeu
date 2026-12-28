@@ -33,6 +33,7 @@
 	"traverser_personnages": false,
 	"animations_vivantes": false,
 	"impact": false,
+	"controles": false,
 	"chiffres_degats": false,
 	"curseur": false,
 	"degats_recus": false,

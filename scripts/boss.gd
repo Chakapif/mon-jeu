@@ -586,6 +586,10 @@ func distance_bord(point: Vector3) -> float:
 
 # --- Colère et retour au calme ------------------------------------------------
 
+func repoussable() -> bool:
+	return false
+
+
 ## Appelé par les attaques du joueur. Jamais interrompu, jamais repoussé.
 func subir_degats(montant: int) -> void:
 	# En train de se relever, il n'encaisse rien.

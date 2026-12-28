@@ -29,6 +29,7 @@
 	"traverser_personnages": true,
 	"animations_vivantes": true,
 	"impact": true,
+	"controles": true,
 	"chiffres_degats": true,
 	"curseur": true,
 	"degats_recus": true,

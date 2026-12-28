@@ -10,6 +10,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const ID := "elephant_guerre"
+const Controles := preload("res://scripts/controles_ennemi.gd")
+const COUP_PUISSANT := {"recul": 5.0, "etourdit_s": 2.0, "interrompt": true}
 const DALLE := Vector3(0, 300, 0)
 const DEMI_DALLE := 60.0
 
@@ -17,6 +19,8 @@ const DEMI_DALLE := 60.0
 class SansChemin extends Node:
 	func chemin(_de: Vector3, _a: Vector3) -> PackedVector3Array:
 		return PackedVector3Array()
+	func est_prete() -> bool:
+		return false
 
 var _joueur: CharacterBody3D
 var _personnage: Personnage
@@ -279,6 +283,7 @@ func _tester_ennemis_bouscules() -> void:
 		squelette.set_meta("poste_bulle", true)
 		current_scene.add_child(squelette)
 		squelette.distance_detection = 0.0
+		squelette._navigation = _sans_chemin  # dans le ciel, rien n'est « praticable »
 		gardes.append(squelette)
 	await _attendre(_phase(_elephant.Charge.ANNONCE), 5.0)
 	_joueur.global_position += Vector3(12, 0, 0)
@@ -323,6 +328,16 @@ func _tester_coups() -> void:
 	_verifier(_elephant.charge == _elephant.Charge.ANNONCE and _elephant.personnage.obtenir_pv() == _elephant.pv_max - 10,
 		"un coup le blesse sans arrêter son annonce")
 	_verifier(not _elephant.repoussable(), "rien ne le repousse")
+	var ici := _elephant.global_position
+	Controles.appliquer(_elephant, COUP_PUISSANT, Vector3.BACK)
+	await _images(30)
+	_verifier(_elephant.charge == _elephant.Charge.ANNONCE and ici.distance_to(_elephant.global_position) < 0.1,
+		"un coup qui repousse, étourdit et interrompt : l'annonce continue, il ne recule pas")
+	await _attendre(_phase(_elephant.Charge.COURSE), 4.0)
+	Controles.appliquer(_elephant, COUP_PUISSANT, Vector3.BACK)
+	_elephant.subir_degats(10)
+	await _images(2)
+	_verifier(_elephant.charge == _elephant.Charge.COURSE, "même coup en pleine course : il ne s'arrête pas")
 	var attendu := roundi(Catalogue.obtenir_pnj(ID)["tient_s"] * 80.0 * _personnage.facteur_de_degats())
 	_verifier(_elephant.pv_max == attendu, "sa vie suit le niveau du héros : %d" % _elephant.pv_max)
 	_elephant.renforcer(2.0, 1.5)

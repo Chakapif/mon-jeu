@@ -137,7 +137,7 @@ transform = Transform3D(0.3126, 0.0, -1.7727, 0.0, 1.8, 0.0, 1.7727, 0.0, 0.3126
 shape = SubResource("Forme_Rock_3_O")
 
 [node name="RocherAbri14" type="StaticBody3D" parent="."]
-transform = Transform3D(1.5588, 0.0, -0.9, 0.0, 1.8, 0.0, 0.9, 0.0, 1.5588, 183.7, -0.01, -16.7)
+transform = Transform3D(1.5588, 0.0, -0.9, 0.0, 1.8, 0.0, 0.9, 0.0, 1.5588, 189.2, -0.01, -24.6)
 
 [node name="Mesh" parent="RocherAbri14" instance=ExtResource("Rock_3_N")]
 
