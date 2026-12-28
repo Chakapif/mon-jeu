@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Se laisser entourer par une vague (/vague 10), puis sortir du groupe en marchant.",
+	"trace": "\\[passage\\] le héros traverse",
 	"reglages": [
 		{
 			"nom": "Recul d'un ennemi collé au héros (m)",

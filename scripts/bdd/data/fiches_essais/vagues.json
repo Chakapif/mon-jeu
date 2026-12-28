@@ -5,7 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Entrée, puis /vague (ou /vague 5) ; /vague stop pour arrêter.",
-	"trace": "\\[vagues\\]",
+	"trace": "\\[vagues\\] vague \\d+ lancée",
 	"reglages": [
 		{
 			"nom": "Squelettes de la première vague",

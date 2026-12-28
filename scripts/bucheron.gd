@@ -8,10 +8,15 @@ extends Node
 ## Créé par main.gd. Un clic droit bref (reconnu par dialogue.gd) sur un tronc,
 ## sans ennemi ni corps sous la souris, lance la coupe. Les arbres ne sont
 ## touchés qu'à travers arbres.gd. Réglages : scripts/bdd/data/bois.json.
+##
+## mineur.gd en hérite pour les rochers : il ne change que les variables de
+## « Le métier » et les fonctions de « Ce qui change d'un métier à l'autre ».
+## Le meilleur outil du sac sert tout seul, et va plus vite (outils.gd).
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const Outils := preload("res://scripts/outils.gd")
 const HACHE := "hache_bucheron"
 const BUCHE := "buche"
 ## Hauteur du fer sur le manche du modèle, en mètres.
@@ -24,8 +29,30 @@ const FUMEES := [
 	preload("res://assets/effets/particules/smoke_07.png"),
 ]
 
-var reglages: Dictionary = JSON.parse_string(
-	FileAccess.get_file_as_string("res://scripts/bdd/data/bois.json"))
+## Tous les métiers : un héros n'en fait qu'un à la fois.
+const GROUPE := "metiers"
+
+# --- Le métier ---
+var systeme := "bois"  # dans systemes.json ; nomme aussi la bibliothèque d'animations
+var outil := HACHE
+var ressource := BUCHE
+var debut_du_nom := Arbres.ARBRE  # ce qu'il sait travailler
+var nom_en_main := "HacheBucheron"
+var recolte := "bûche(s)"
+var verbe := "coupé"  # dans le fichier de partie
+var bruits := {"coup": "coupe_bois", "fin": "arbre_tombe"}
+var refus := {
+	"outil": "Il faut une hache pour couper un arbre",
+	"loin": "Trop loin de l'arbre",
+	"sac": "Sac plein : pas de place pour le bois",
+}
+var couleurs := {
+	"eclats": Color(0.75, 0.56, 0.32),
+	"message": Color(0.85, 0.65, 0.4),
+	"fumee": [Color(0.42, 0.28, 0.16, 0.95), Color(0.55, 0.42, 0.28, 0.0)],
+}
+var fichiers_animations := AnimationsKayKit.FICHIERS_ANIMATIONS
+var reglages := lire_reglages("bois")
 
 var _joueur: CharacterBody3D
 var _donnees: Node  # l'autoload Joueur
@@ -41,8 +68,12 @@ var _caches: Array = []
 var _hache: Node3D  # la hache montrée dans la main
 var _depart := Vector3.ZERO
 var _pv := 0
-var _temps := 0.0
+var _temps := 0.0  # dans le coup en cours, au rythme de l'outil
 var _coups := 0
+var _outil := ""  # la clé de celui qui sert
+var _coups_prevus := 0
+var _rythme := 1.0  # vitesse des gestes
+var _duree := 0.0  # depuis le début, en secondes
 var _profil := 0.0  # de combien il se tourne pour frapper de côté
 var _cap := 0.0  # son cap de profil
 var _frappe_faite := false
@@ -50,23 +81,31 @@ var _coupes := {}  # arbre -> {reste, souche, pivot, caches}
 var _en_attente := 0  # bûches qui n'entraient pas dans le sac
 
 
-func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void:
+func _init() -> void:
 	name = "Bucheron"
+
+
+static func lire_reglages(fichier: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/%s.json" % fichier))
+
+
+func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void:
 	_joueur = joueur
 	_messages = messages
 	_donnees = get_node("/root/Joueur")
-	if not Catalogue.systeme_actif("bois"):
-		# Une partie qui a déjà la hache : elle est donnée, rien n'est perdu. Le
-		# système rallumé, butin_joueur.gd la redonnera.
-		if _donnees.inventaire.possede(HACHE):
-			_donnees.inventaire.retirer(HACHE, _donnees.inventaire.compter(HACHE))
+	if not Catalogue.systeme_actif(systeme):
+		# Une partie qui a déjà l'outil : il est donné, rien n'est perdu. Le
+		# système rallumé, butin_joueur.gd le redonnera.
+		if _donnees.inventaire.possede(outil):
+			_donnees.inventaire.retirer(outil, _donnees.inventaire.compter(outil))
 			if _donnees.cadeaux != null:
-				_donnees.cadeaux.erase(HACHE)
+				_donnees.cadeaux.erase(outil)
 		queue_free()
 		return
 	_ciblage = joueur.get_node_or_null("Ciblage")
 	if dialogue != null:
 		dialogue.clic_dans_le_vide.connect(_sur_clic)
+	add_to_group(GROUPE)
 
 
 ## Vrai pendant qu'on frappe un arbre.
@@ -74,10 +113,17 @@ func coupe_en_cours() -> bool:
 	return _arbre != null
 
 
+## Vrai si un arbre coupé doit revenir dans ce rectangle du sol (x, z).
+func revient_dans(zone: Rect2) -> bool:
+	return _coupes.keys().any(func(arbre: StaticBody3D) -> bool:
+		return zone.grow(Arbres.rayon_tronc(arbre)).has_point(
+			Vector2(arbre.global_position.x, arbre.global_position.z)))
+
+
 ## Nombre de bûches que donne cet arbre debout, selon sa taille.
 func buches_de(arbre: StaticBody3D) -> int:
-	return clampi(roundi(Arbres.hauteur(arbre) * float(reglages["buches_par_metre"])),
-		int(reglages["buches_min"]), int(reglages["buches_max"]))
+	return clampi(roundi(Arbres.hauteur(arbre) * float(reglages[ressource + "s_par_metre"])),
+		int(reglages[ressource + "s_min"]), int(reglages[ressource + "s_max"]))
 
 
 # Un ennemi vivant, puis un corps à fouiller, passent avant l'arbre.
@@ -89,7 +135,7 @@ func _sur_clic(point: Vector2) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	var arbre := Arbres.sous(camera, point, [_joueur.get_rid()])
+	var arbre := Arbres.sous(camera, point, [_joueur.get_rid()], debut_du_nom)
 	if arbre != null:
 		couper(arbre)
 
@@ -100,23 +146,29 @@ func couper(arbre: StaticBody3D) -> bool:
 			or not _donnees.personnage.est_vivant():
 		return false
 	var ecart := arbre.global_position - _joueur.global_position
-	var refus := ""
-	if not _donnees.inventaire.possede(HACHE):
-		refus = "Il faut une hache pour couper un arbre"
-	elif Vector2(ecart.x, ecart.z).length() - Arbres.rayon_tronc(arbre) > float(reglages["portee"]):
-		refus = "Trop loin de l'arbre"
-	elif not _donnees.inventaire.peut_recevoir(BUCHE, buches_de(arbre)):
-		refus = "Sac plein : pas de place pour le bois"
-	if refus != "":
-		_messages.message(refus, Color(1.0, 0.5, 0.4))
+	var raison := ""
+	var meilleur := Outils.meilleur(_donnees.inventaire, outil)
+	if meilleur == "":
+		raison = "outil"
+	elif Vector2(ecart.x, ecart.z).length() - _rayon(arbre) > float(reglages["portee"]):
+		raison = "loin"
+	elif not _donnees.inventaire.peut_recevoir(ressource, buches_de(arbre)):
+		raison = "sac"
+	if raison != "":
+		_messages.message(refus[raison], Color(1.0, 0.5, 0.4))
 		return false
-	interrompre()
+	for metier in get_tree().get_nodes_in_group(GROUPE):
+		if metier._joueur == _joueur:
+			metier.interrompre()
 	_arbre = arbre
 	_taille = Arbres.hauteur(arbre)
 	_buches = buches_de(arbre)
 	_depart = _joueur.global_position
 	_pv = _donnees.personnage.obtenir_pv()
 	_coups = 0
+	_duree = 0.0
+	_outil = meilleur
+	_regler_le_rythme(Outils.vitesse(_outil))
 	var chevalier := _joueur.get_node("Knight") as Node3D
 	# De profil, le tronc sur sa droite : la lame arrive de côté et s'y arrête.
 	_profil = deg_to_rad(float(reglages["profil_degres"]))
@@ -146,7 +198,7 @@ func _finir() -> void:
 	if is_equal_approx(_joueur.cap, _cap):  # sinon le joueur s'est tourné : il garde son cap
 		_joueur.cap -= _profil  # de nouveau face à l'arbre
 	_ranger_hache()
-	if _lecteur != null and String(_lecteur.current_animation).begins_with("bois/"):
+	if _lecteur != null and String(_lecteur.current_animation).begins_with(systeme + "/"):
 		_lecteur.stop()
 	_joueur.reprendre_animation()
 
@@ -158,6 +210,8 @@ func _physics_process(delta: float) -> void:
 	if _interrompu():
 		interrompre()
 		return
+	_duree += delta
+	delta *= _rythme
 	_se_placer(delta)
 	_temps += delta
 	if not _frappe_faite and _temps >= float(reglages["delai_impact"]):
@@ -185,7 +239,7 @@ func _se_placer(delta: float) -> void:
 	if _coups > 0 or reste <= 0.0:
 		return
 	var vers := (_arbre.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
-	var ecart := vers.length() - Arbres.rayon_tronc(_arbre) \
+	var ecart := vers.length() - _rayon(_arbre) \
 		- float(reglages["distance_au_tronc"]) * HerosVisible.portee_outils(_joueur)
 	var avant := _joueur.global_position
 	var choc := _joueur.move_and_collide(vers.normalized() * ecart * minf(delta / reste, 1.0))
@@ -194,15 +248,30 @@ func _se_placer(delta: float) -> void:
 	_depart += _joueur.global_position - avant  # ce pas-là n'interrompt pas la coupe
 
 
+# Un meilleur outil demande moins de coups. Le geste change à peine de vitesse, juste
+# assez pour que le temps jusqu'au dernier coup soit divisé par [param vitesse].
+func _regler_le_rythme(vitesse: float) -> void:
+	var coups := int(reglages["coups"])
+	_coups_prevus = maxi(ceili(coups / vitesse - 0.001), 1)
+	_rythme = vitesse * _temps_pour(_coups_prevus) / _temps_pour(coups)
+
+
+func _temps_pour(coups: int) -> float:
+	return (coups - 1) * float(reglages["duree_coup"]) + float(reglages["delai_impact"])
+
+
 func _commencer_coup() -> void:
 	_temps = 0.0
 	_frappe_faite = false
-	var geste := "bois/" + str(reglages["animation"])
+	var geste := systeme + "/" + str(reglages["animation"])
 	if _lecteur == null or not _lecteur.has_animation(geste):
 		return
 	if _coups > 0:
 		_lecteur.stop()
-	_lecteur.play(geste, 0.15 if _coups == 0 else 0.0)
+	_lecteur.play(geste, 0.15 if _coups == 0 else 0.0,
+		float(reglages.get("vitesse_geste", 1.0)) * _rythme)
+	if reglages.has("debut_du_geste"):
+		_lecteur.seek(float(reglages["debut_du_geste"]))
 
 
 func _frapper() -> void:
@@ -213,10 +282,22 @@ func _frapper() -> void:
 	var vers := (_arbre.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
 	vers = vers.normalized()
 	_copeaux(_entaille(vers))
-	_son("coupe_bois", _arbre.global_position)
-	if _coups >= int(reglages["coups"]):
+	_son(bruits["coup"], _arbre.global_position)
+	if _coups >= _coups_prevus:
 		_abattre(vers)
-		return
+	else:
+		_ebranler(vers)
+
+
+# --- Ce qui change d'un métier à l'autre --------------------------------------
+
+## Du centre à l'écorce, du côté du héros.
+func _rayon(arbre: StaticBody3D) -> float:
+	return Arbres.rayon_tronc(arbre)
+
+
+# Ce que montre un coup qui n'est pas le dernier.
+func _ebranler(vers: Vector3) -> void:
 	var axe := Vector3.UP.cross(vers).normalized()
 	var secousse := _pivot.create_tween()
 	for angle: float in [0.04, -0.025, 0.012, 0.0]:
@@ -233,21 +314,9 @@ func _entaille(vers: Vector3) -> Vector3:
 	return Vector3(pied.x, fer.y, pied.z) + cote * Arbres.rayon_tronc(_arbre)
 
 
-# Dernier coup : l'arbre ne bloque plus, la souche apparaît, il se couche à
-# l'opposé du joueur, donne son bois au sol, puis s'en va dans la fumée.
-func _abattre(vers: Vector3) -> void:
-	var arbre := _arbre
-	var pivot := _pivot
-	var buches := _buches
-	var rayon := Arbres.rayon_tronc(arbre)
-	var taille := _taille
-	Arbres.activer_collision(arbre, false)
-	_coupes[arbre] = {"reste": float(reglages["repousse"]), "pivot": pivot,
-		"caches": _caches, "souche": _souche(arbre)}
-	_finir()
-	_ouvrir_chemin.call_deferred(arbre, rayon)
-	_son("arbre_tombe", arbre.global_position)
-
+# L'arbre se couche à l'opposé du joueur, donne son bois au sol, puis s'en va dans
+# la fumée. [param pivot] est son dessin, à retirer à la fin.
+func _tomber(arbre: StaticBody3D, pivot: Node3D, vers: Vector3, taille: float, buches: int) -> void:
 	# Couché sur le sol, même en pente : on vise le terrain sous sa cime.
 	var cime := arbre.global_position + vers * taille * 0.7
 	var rayon_sol := PhysicsRayQueryParameters3D.create(cime + Vector3.UP * 20.0,
@@ -271,23 +340,44 @@ func _abattre(vers: Vector3) -> void:
 		pivot.queue_free())
 
 
+# --- Commun -------------------------------------------------------------------
+
+# Dernier coup : l'arbre ne bloque plus, la souche apparaît, il tombe.
+func _abattre(vers: Vector3) -> void:
+	var arbre := _arbre
+	var pivot := _pivot
+	var buches := _buches
+	var rayon := Arbres.rayon_tronc(arbre)
+	var taille := _taille
+	get_node("/root/Debug").noter("metier", "%s %s : %s (%s), %d coups en %.1f s" % [verbe,
+		get_node("/root/Debug").id_et_lieu(arbre), _outil,
+		Catalogue.obtenir_rarete(Catalogue.obtenir_objet(_outil)["rarete"])["nom"], _coups, _duree])
+	Arbres.activer_collision(arbre, false)
+	_coupes[arbre] = {"reste": float(reglages["repousse"]), "pivot": pivot,
+		"caches": _caches, "souche": _souche(arbre)}
+	_finir()
+	_ouvrir_chemin.call_deferred(arbre, rayon)
+	_son(bruits["fin"], arbre.global_position)
+	_tomber(arbre, pivot, vers, taille, buches)
+
+
 func _au_sol(arbre: StaticBody3D, buches: int) -> void:
-	_son("coupe_bois", arbre.global_position)
+	_son(bruits["coup"], arbre.global_position)
 	_donner(buches)
 
 
 # Ce qui n'entre pas (sac rempli pendant la coupe) attend qu'une place se libère.
 func _donner(buches: int) -> void:
 	var pris := 0
-	while pris < buches and _donnees.inventaire.ramasser(BUCHE):
+	while pris < buches and _donnees.inventaire.ramasser(ressource):
 		pris += 1
 	_en_attente += buches - pris
 	if pris < buches:
-		_messages.message("Sac plein : %d bûche(s) t'attendent" % _en_attente, Color(1.0, 0.5, 0.4))
+		_messages.message("Sac plein : %d %s t'attendent" % [_en_attente, recolte], Color(1.0, 0.5, 0.4))
 	else:
-		_messages.message("+%d bûche(s)" % pris, Color(0.85, 0.65, 0.4))
+		_messages.message("+%d %s" % [pris, recolte], couleurs["message"])
 	if pris > 0:
-		get_node("/root/Debug").noter_objet("coupé", BUCHE, pris)
+		get_node("/root/Debug").noter_objet(verbe, ressource, pris)
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
@@ -299,7 +389,7 @@ func _ouvrir_chemin(arbre: StaticBody3D, rayon: float) -> void:
 
 
 func _repousser(delta: float) -> void:
-	if _en_attente > 0 and _donnees.inventaire.peut_recevoir(BUCHE):
+	if _en_attente > 0 and _donnees.inventaire.peut_recevoir(ressource):
 		var buches := _en_attente
 		_en_attente = 0
 		_donner(buches)
@@ -317,7 +407,7 @@ func _repousser(delta: float) -> void:
 ## Vrai si un personnage (joueur, ennemi, PNJ) se tient là où l'arbre repousse.
 func _occupe(arbre: StaticBody3D) -> bool:
 	var marge := Arbres.rayon_tronc(arbre) + 1.0
-	var presents: Array = [_joueur]
+	var presents := get_tree().get_nodes_in_group("joueur")
 	presents.append_array(get_tree().get_nodes_in_group("ennemis"))
 	presents.append_array(get_tree().get_nodes_in_group("pnj_amicaux"))
 	for personnage: Node3D in presents:
@@ -349,16 +439,17 @@ func _montrer_hache(chevalier: Node3D) -> void:
 	if _lecteur == null:
 		_lecteur = _joueur.get_node_or_null("AnimationPlayer")
 		if _lecteur != null:
-			AnimationsKayKit.charger(_lecteur, chevalier, "bois", [str(reglages["animation"])], [])
+			AnimationsKayKit.charger(_lecteur, chevalier, systeme, [str(reglages["animation"])], [],
+				fichiers_animations)
 	var squelettes := chevalier.find_children("*", "Skeleton3D", true, false)
 	if squelettes.is_empty():
 		return
 	_montrer_equipement(squelettes[0], false)
 	var attache := BoneAttachment3D.new()
-	attache.name = "HacheBucheron"
+	attache.name = nom_en_main
 	attache.bone_name = "handslot.r"
 	squelettes[0].add_child(attache)
-	var modele := ArmeEnMain.modele(Catalogue.obtenir_objet(HACHE))
+	var modele := ArmeEnMain.modele(Catalogue.obtenir_objet(outil))
 	modele.position.y = float(reglages["prise"])  # la place de l'autre main
 	attache.add_child(modele)
 	_hache = attache
@@ -408,7 +499,7 @@ func _souche(arbre: StaticBody3D) -> Node3D:
 
 func _copeaux(position: Vector3) -> void:
 	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = Color(0.75, 0.56, 0.32)
+	matiere.albedo_color = couleurs["eclats"]
 	var eclat := BoxMesh.new()
 	eclat.size = Vector3(0.14, 0.05, 0.09)
 	eclat.material = matiere
@@ -422,7 +513,7 @@ func _copeaux(position: Vector3) -> void:
 	effet.emitting = true
 
 
-# Un nuage brun le long du tronc couché, qui cache sa disparition.
+# Un nuage le long du tronc couché, qui cache sa disparition.
 func _fumee(position: Vector3, vers: Vector3, taille: float) -> void:
 	for texture: Texture2D in FUMEES:
 		var matiere := StandardMaterial3D.new()
@@ -445,8 +536,8 @@ func _fumee(position: Vector3, vers: Vector3, taille: float) -> void:
 		effet.initial_velocity_max = 1.0
 		effet.gravity = Vector3(0.0, 0.4, 0.0)
 		var teinte := Gradient.new()
-		teinte.set_color(0, Color(0.42, 0.28, 0.16, 0.95))
-		teinte.set_color(1, Color(0.55, 0.42, 0.28, 0.0))
+		teinte.set_color(0, couleurs["fumee"][0])
+		teinte.set_color(1, couleurs["fumee"][1])
 		effet.color_ramp = teinte
 		effet.emitting = true
 

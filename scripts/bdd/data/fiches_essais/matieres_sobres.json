@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Regarder le sol et les murs du château. F1 pour l'éteindre et comparer.",
+	"trace": "\\[reglage\\] Système « matieres_sobres »",
 	"reglages": [
 		{
 			"nom": "Teinte de l'herbe",
