@@ -154,6 +154,9 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if bref and is_instance_valid(_vise):
 		personnage_clique.emit(_vise)
 		if _vise.is_in_group("pnj_amicaux"):
+			var debug := get_node("/root/Debug")
+			debug.noter("clic_droit", "%s : %s" % [debug.id_et_lieu(_vise),
+				"utilisé" if _a_portee(_vise) else "trop loin"])
 			if _a_portee(_vise):
 				_ouvrir(_vise)
 			else:
