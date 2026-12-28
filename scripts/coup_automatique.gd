@@ -4,8 +4,9 @@ extends Node
 ## =============================================================================
 ## Posé par combat_joueur.gd quand le système "auto_attaque_joueur" est allumé.
 ## Attaque engagée, cible à portée d'épée et devant : un coup toutes les
-## "auto_attaque_intervalle_s" secondes, sans touche ni mana. Il ne bloque aucune
-## capacité ; dû pendant le geste de l'une d'elles, il part juste après.
+## "auto_attaque_intervalle_s" secondes (× le rythme de l'arme), sans touche ni
+## mana. Il ne bloque aucune capacité ; dû pendant le geste de l'une d'elles, il
+## part juste après.
 ## Avec un arc ou une arbalète, c'est le tir simple : une flèche à la portée de
 ## l'arme (celle des tirs), de "auto_attaque_degats_distance", toutes les
 ## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
@@ -51,6 +52,7 @@ var _attente := 0.0   # secondes avant le prochain coup
 var _impact := -1.0   # secondes avant que le coup parti porte
 var _part := 1.0      # celle du coup parti (combats_dynamiques.gd)
 var _cible: Node3D
+var _arme_notee := ""
 
 
 func _ready() -> void:
@@ -96,10 +98,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_cible = _combat._cible_du_clic()
 	var tir := _tir()
-	var geste := "frappe_auto" if tir.is_empty() else "tir_auto"
-	var rythme := {"delai_recharge": _talents().valeur(geste + ".intervalle",
-		Catalogue.reglage("auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s"))}
 	var joueur := get_node("/root/Joueur")
+	var rythme := {"delai_recharge": _coup()["delai_recharge"] if tir.is_empty()
+		else _talents().valeur("tir_auto.intervalle", Catalogue.reglage("auto_attaque_intervalle_distance_s"))}
 	rythme = joueur.personnage.presser(rythme)
 	if _combat.sans_recharge:
 		_attente = INTERVALLE_SANS_ATTENTE
@@ -113,7 +114,7 @@ func _physics_process(delta: float) -> void:
 		_part = CombatsDynamiques.reglages()["coup_simple"]["part_epee" if tir.is_empty() else "part_distance"]
 		_attente *= _part
 		duree = _attente
-	_impact = DELAI_IMPACT
+	_impact = minf(DELAI_IMPACT, _attente * 0.8)  # une dague pressée porte avant le coup suivant
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""), duree)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
@@ -126,6 +127,16 @@ func _voulue() -> bool:
 		return engagee
 	var cible: Node3D = _combat._cible_du_clic()
 	return cible != null and not (cible.has_method("est_neutre") and cible.est_neutre())
+
+
+# Le coup simple de l'arme de mêlée en main : les talents, puis le rythme de l'arme.
+func _coup() -> Dictionary:
+	var melee := Catalogue.obtenir_capacite(PORTEE_DE)
+	return Catalogue.au_rythme_de_l_arme({"id": "auto_attaque", "effet": "frappe",
+		"degats": roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
+		"delai_recharge": _talents().valeur("frappe_auto.intervalle", Catalogue.reglage("auto_attaque_intervalle_s")),
+		"portee": melee["portee"], "hauteur_max": melee.get("hauteur_max", _combat.HAUTEUR_MELEE)},
+		get_node("/root/Joueur").personnage.equipement.obtenir("arme"))
 
 
 # Ce que tire l'arme à distance en main ; vide avec une arme de mêlée.
@@ -193,15 +204,29 @@ func _porter() -> void:
 		_combat._cible_designee = designee
 		return
 	var heros: Personnage = get_node("/root/Joueur").personnage
-	var degats := CombatsDynamiques.part(heros.degats_portes(
-		roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
-		_combat.bonus_degats, heros.caracteristique_de({})), _part)
+	var coup := _coup()
+	_noter_le_rythme(coup)
+	var degats := CombatsDynamiques.part(heros.degats_portes(coup["degats"], _combat.bonus_degats,
+		heros.caracteristique_de({})), _part)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
-	degats = CoupDonne.porter(_cible, degats)
-	Projectile.journaliser(get_tree(), "auto_attaque", _cible, [[_cible, degats, ecart]])
+	var donnes := CoupDonne.porter(_cible, degats)
+	var touches: Array = [[_cible, donnes, ecart]] + _combat.balayer(_cible, coup, degats)
+	Projectile.journaliser(get_tree(), "auto_attaque", _cible, touches)
 	var regeneration := _joueur.get_node_or_null("Regeneration")
 	if regeneration != null:
 		regeneration.signaler_combat()
-	frappe.emit(_cible, degats)
-	_combat.coup_porte.emit(_cible, degats)
+	frappe.emit(_cible, donnes)
+	for t: Array in touches:
+		_combat.coup_porte.emit(t[0], t[1])
+
+
+# Au journal de partie, au premier coup de chaque arme prise en main : son rythme
+# explique les nombres qui suivent.
+func _noter_le_rythme(coup: Dictionary) -> void:
+	var arme: String = get_node("/root/Joueur").personnage.equipement.obtenir("arme")
+	if not coup.has("balayage") or arme == _arme_notee:
+		return
+	_arme_notee = arme
+	get_node("/root/Debug").noter("combat", "rythme de l'arme : %s, un coup toutes les %.1f s, balayage %d %%" % [
+		arme, coup["delai_recharge"] * _part, roundi(coup["balayage"] * 100.0)])

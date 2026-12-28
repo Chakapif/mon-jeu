@@ -55,6 +55,7 @@
 	"degats_recus": true,
 	"donjon_ouvert": false,
 	"regle_degats": false,
+	"rythme_des_armes": false,
 	"vie_en_secondes": false,
 	"equipement_de_reference": false,
 	"recompenses_des_vagues": false,
