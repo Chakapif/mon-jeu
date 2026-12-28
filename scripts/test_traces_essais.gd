@@ -340,9 +340,11 @@ func _tester_objets() -> void:
 	var corps := _faire_venir("squelette_bretteur", "")
 	corps.subir_degats(1000000)
 	corps.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
-	var epee := Butin.creer_objet(_joueur, "epee", "rare")
 	fouille.fouiller(corps)
-	fouille.utiliser(epee)
+	# Le hasard et « plus utile » peuvent changer l'objet : on équipe celui qu'il a reçu.
+	var ramasse := _lignes("[butin] ramassé : ")
+	_verifier(ramasse.size() == 1, "un corps, un objet : %s" % [ramasse])
+	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0))
 	_prouver(["butin_a_niveau", "equipement_16", "eclats_os", "vie_en_secondes"])
 	_recues.clear()
 	var coffre: Node3D = load("res://scripts/coffre.gd").new()
