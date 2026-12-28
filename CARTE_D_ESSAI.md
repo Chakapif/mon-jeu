@@ -59,6 +59,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Dague rapide, épée moyenne, hache lente | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -974,6 +975,24 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+
+## Dague rapide, épée moyenne, hache lente
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+La dague frappe vite et peu, la hache lentement et fort, l'épée entre les deux. Sur un seul ennemi, elles se valent. La hache touche aussi les ennemis voisins, pour une part du coup seulement ; l'épée un peu, la dague jamais. Une arme lente attend plus longtemps entre deux coups, mais ne ralentit ni le héros ni ses gestes.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Équiper une dague puis une hache, et frapper un mannequin du coin d'essai ; puis un groupe de squelettes. L'info-bulle de l'arme dit son rythme.
+- **Pour le mettre dans le jeu** : Mettre "rythme_des_armes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter « rythme » et « balayage » de scripts/bdd/data/essai/objets.json dans scripts/bdd/data/objets.json. Demande « regle_degats » pour que les trois armes se valent.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dague : rythme (×) | — | 0.6 | `scripts/bdd/data/objets.json` |
+| Épée : rythme (×) | — | 1 | `scripts/bdd/data/objets.json` |
+| Hache : rythme (×) | — | 1.5 | `scripts/bdd/data/objets.json` |
+| Épée : part du coup aux voisins | — | 0.15 | `scripts/bdd/data/objets.json` |
+| Hache : part du coup aux voisins | — | 0.3 | `scripts/bdd/data/objets.json` |
 
 ## Squelettes et joueur perché
 
