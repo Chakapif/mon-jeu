@@ -611,6 +611,25 @@ func _tester_la_vague() -> void:
 	_verifier(touches.size() == 1 and is_equal_approx(vie - _vie(), 0.15),
 		"il traîne : la vague le rattrape en %.1f s, %d %% de vie, sans étourdir" % [_temps - debut, roundi((vie - _vie()) * 100.0)])
 	_verifier(_punitions.is_empty() and not _plateforme.occupe(_joueur), "il peut repartir tout de suite")
+	# Devant elle, chaque pointe rouge sort du dos, même sur les côtés : la base dedans,
+	# le bout dehors.
+	var vague: Node3D = dos.vague
+	var bases := []
+	var bouts := []
+	for i in vague._pousses.size():
+		var rangee: MeshInstance3D = vague._pousses[i]
+		var place: float = (floori(vague.front / vague.ECART) + 1 + i) * vague.ECART
+		var au_dos: Transform3D = dos.repere_du_dos(place).affine_inverse() * rangee.transform
+		var points := Array(rangee.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+		for pointe in 15:
+			var x := (pointe - 7) * 0.6
+			var sol: float = Formes.dos_a(x, dos.RAYON_CORPS) - dos._haut()
+			var hauts := points.filter(func(v: Vector3) -> bool: return absf(v.x - x) < 0.29).map(
+				func(v: Vector3) -> float: return (au_dos * v).y - sol)
+			bases.append(hauts.min())
+			bouts.append(hauts.max())
+	_verifier(vague._pousses.all(func(r: Node3D) -> bool: return r.visible) and bases.max() < 0.0 and bouts.min() > 0.2,
+		"des pointes rouges l'annoncent, plantées dans le dos (bases à %.1f m au plus haut, bouts à %.1f m au moins)" % [bases.max(), bouts.min()])
 	await _attendre(func() -> bool: return touches.size() == 2, 8.0)
 	_verifier(touches.size() == 2 and touches[1] - touches[0] >= 2.5, "%.1f s avant qu'elle revienne" % (touches[-1] - touches[0]))
 	# Une erreur : elle est sur ses talons. En courant il la tient, le dash rend l'avance.
