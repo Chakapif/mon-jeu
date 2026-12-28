@@ -1,0 +1,75 @@
+extends Node
+## =============================================================================
+## gestes.gd — Ce que font les héros, vu par le Ver : bruit, esquive, garde
+## =============================================================================
+## Lit les héros sans rien changer chez eux. Réglages : terre.json, « gestes ».
+
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+
+var _reglages: Dictionary = ReglagesBossFinal.lire("terre")["gestes"]
+var _dash := {}       # héros -> secondes pendant lesquelles il est encore à l'abri
+var _immobile := {}   # héros -> secondes sans bouger
+
+
+func suivre(joueurs: Array) -> void:
+	lacher()
+	for joueur: Node3D in joueurs:
+		_immobile[joueur] = 0.0
+		joueur.get_node("CombatJoueur").capacite_appliquee.connect(_sur_capacite.bind(joueur))
+
+
+func lacher() -> void:
+	for joueur in _immobile:
+		if is_instance_valid(joueur):
+			joueur.get_node("CombatJoueur").capacite_appliquee.disconnect(_sur_capacite)
+	_immobile.clear()
+	_dash.clear()
+
+
+func _sur_capacite(capacite: Dictionary, joueur: Node3D) -> void:
+	if capacite.get("effet", "") == "dash":
+		_dash[joueur] = float(capacite["duree"]) + float(_reglages["esquive_marge_s"])
+
+
+func _physics_process(delta: float) -> void:
+	for joueur in _immobile:
+		if not is_instance_valid(joueur):
+			continue
+		_dash[joueur] = maxf(_dash.get(joueur, 0.0) - delta, 0.0)
+		_immobile[joueur] = 0.0 if bruyant(joueur) else _immobile[joueur] + delta
+
+
+## Le rouge : il est en plein dash, l'attaque passe à travers.
+func esquive(joueur: Node3D) -> bool:
+	return _dash.get(joueur, 0.0) > 0.0
+
+
+## Le jaune : bouclier levé (étincelle et choc compris).
+static func pare(joueur: Node3D) -> bool:
+	return joueur.get_node("CombatJoueur").bloque_le_coup()
+
+
+## Il court, marche, saute ou dashe. Incanter et frapper ne s'entendent pas.
+func bruyant(joueur: Node3D) -> bool:
+	return bruit_de(joueur, float(_reglages["bruit_allure"]))
+
+
+static func bruit_de(joueur: Node3D, allure: float) -> bool:
+	return Vector2(joueur.velocity.x, joueur.velocity.z).length() > allure or joueur.velocity.y > allure
+
+
+## Secondes depuis son dernier mouvement.
+func immobile_depuis(joueur: Node3D) -> float:
+	return _immobile.get(joueur, 0.0)
+
+
+func remettre_a_zero(joueur: Node3D) -> void:
+	_immobile[joueur] = 0.0
+
+
+static func vivant(joueur: Node3D) -> bool:
+	return is_instance_valid(joueur) and joueur.get_node("CombatJoueur").est_vivant()
+
+
+static func etourdi(joueur: Node3D) -> bool:
+	return Etourdissement.est_etourdi(joueur)

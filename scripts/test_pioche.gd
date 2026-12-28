@@ -232,8 +232,7 @@ func _tester_minage() -> void:
 	_verifier(profondeur > -0.15 and profondeur < 0.45, "elle touche la pierre (%.2f m dedans)" % profondeur)
 	var bas: Vector3 = pioche.global_basis.x.normalized()
 	_verifier(bas.y < -0.6, "pointe vers le bas, pas à plat (%.2f)" % bas.y)
-	var gauche := _squelette_du_heros().find_bone("handslot.l")
-	var main: Vector3 = _squelette_du_heros().global_transform * _squelette_du_heros().get_bone_global_pose(gauche).origin
+	var main: Vector3 = _squelette_du_heros().global_transform * HerosVisible.pose(_squelette_du_heros(), "handslot.l").origin
 	_verifier(main.distance_to(pioche.global_position) < 0.2, "à deux mains")
 
 	# La fente s'élargit à chaque coup.
@@ -367,7 +366,7 @@ func _tester_eteindre_et_rallumer() -> void:
 	var auto: Node = root.get_node("Sauvegarde")
 	auto._automatique = true
 	auto._autre_chemin = CHEMIN
-	var tous := ["arbalete", "arc", "hache_bucheron", "pioche", "longue_vue"]
+	var tous := ["arbalete", "arc", "hache_bucheron", "pioche", "longue_vue", "cuirasse", "cape_elfe", "robe_magicien"]
 	var en_plus := {"hache_bucheron": 3, "hache_bucheron:cuivre": 1, "pioche": 2, "buche": 12}
 	var outils := {"hache_bucheron": 1, "pioche": 1}
 	# le cas, le sac, le coffre, les cadeaux déjà reçus (null : sauvegarde d'avant), combien de fois
