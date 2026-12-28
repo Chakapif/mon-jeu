@@ -40,8 +40,8 @@ static func matiere(teinte: Color, lueur := 0.0) -> StandardMaterial3D:
 
 
 ## La peau des modèles, pour les formes simples : [param fois], combien de fois l'image
-## fait le tour et la hauteur. Éclaircie (« peau_eclat ») jusqu'à la teinte moyenne de
-## « couleur » : racines, épines et bandes rouges y tranchent autant.
+## fait le tour et la hauteur. Un peu éclaircie (« peau_eclat »), sinon les racines,
+## brunes elles aussi, ne s'y voient plus.
 static func peau(fois: Vector2) -> StandardMaterial3D:
 	var fiche: Dictionary = reglages()["ver"]
 	if str(fiche["peau"]) == "":

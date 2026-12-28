@@ -7,9 +7,9 @@
 		"examen_s": 8.0,
 		"rayon": 2.2,
 		"couleur": "#8a6a45",
-		"_peau": "La peau du modèle, posée sur le dos où l'on court. « peau_eclat » l'éclaircit : plus bas, les racines ne se voient plus. Chemin vide : la couleur unie.",
+		"_peau": "La peau du modèle, posée sur le dos où l'on court. « peau_eclat » l'éclaircit : 1 comme au sol, mais sous 1,25 les racines ne se voient plus assez. Chemin vide : la couleur unie.",
 		"peau": "res://assets/boss_final/ver/peau.png",
-		"peau_eclat": 1.5,
+		"peau_eclat": 1.3,
 		"modele_tete": "res://assets/boss_final/ver/tete.glb",
 		"modele_anneau": "res://assets/boss_final/ver/anneau.glb"
 	},

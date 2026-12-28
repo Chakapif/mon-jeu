@@ -291,7 +291,8 @@ func _tester_le_modele() -> void:
 		"%d tronçons, tous le côté plat en haut" % tours.size())
 
 
-# Sur la peau, tout ce qui prévient tranche au moins autant que sur la couleur unie.
+# Sur la peau, tout ce qui prévient se voit : le rouge au moins autant que sur la
+# couleur unie, les racines assez pour rester lisibles (1,3 sur la peau d'origine : trop peu).
 func _tester_la_peau(fiche: Dictionary) -> void:
 	var image: Image = (load(str(fiche["peau"])) as Texture2D).get_image()
 	if image.is_compressed():
@@ -304,10 +305,10 @@ func _tester_la_peau(fiche: Dictionary) -> void:
 	var eclat := float(fiche["peau_eclat"])
 	moyenne *= Color(eclat, eclat, eclat).srgb_to_linear().r
 	var unie := Color(str(fiche["couleur"])).srgb_to_linear().get_luminance()
-	for quoi in ["racines", "esquiver"]:
-		var vue := Formes.couleur(quoi).srgb_to_linear().get_luminance()
-		_verifier(_contraste(vue, moyenne) > _contraste(vue, unie) * 0.95,
-			"« %s » se voit autant sur la peau (%.2f) que sur la couleur unie (%.2f)" % [quoi, _contraste(vue, moyenne), _contraste(vue, unie)])
+	var au_moins := {"racines": 1.8, "esquiver": _contraste(Formes.couleur("esquiver").srgb_to_linear().get_luminance(), unie)}
+	for quoi: String in au_moins:
+		var vue := _contraste(Formes.couleur(quoi).srgb_to_linear().get_luminance(), moyenne)
+		_verifier(vue >= au_moins[quoi], "« %s » se voit sur la peau (%.2f, au moins %.2f)" % [quoi, vue, au_moins[quoi]])
 
 
 func _contraste(a: float, b: float) -> float:
