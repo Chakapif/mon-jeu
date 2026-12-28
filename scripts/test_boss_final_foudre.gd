@@ -661,7 +661,7 @@ func _tester_gardiens() -> void:
 		_pilote.un_pas_de_gardien(phase.gardiens[0])
 		await _pas()
 	_lacher_tout()
-	_verifier(images / 60.0 > 3.0 and images / 60.0 < 8.0, "le pilote le tue en %.1f s, éclairs évités compris (visé : 5)" % (images / 60.0))
+	_verifier(images / 60.0 > 3.0 and images / 60.0 < 10.0, "le pilote le tue en %.1f s, éclairs évités compris" % (images / 60.0))
 	_verifier(phase._nuages.size() == 4 and not phase.rail.visible, "mort, il ouvre les nuages, et rien d'autre")
 	await _secondes(1.0)
 	_verifier(phase.feu > feu, "et l'Élémentaire repart")
@@ -693,7 +693,8 @@ func _tester_circuit() -> void:
 	_verifier(_p.rang == 3 and _p.elementaire.touchable, "circuit fermé en %.1f s : l'examen s'ouvre" % duree)
 	_verifier(_punitions.is_empty(), "sans une punition : %s" % [_punitions])
 	var garde: float = (_gardes[0] + _gardes[1] + _gardes[2] + _gardes[3]) / 4.0
-	_verifier(garde > 3.5 and garde < 6.5, "un gardien tient %.1f s en moyenne (visé : 5) : %s" % [garde,
+	var vise := 6.0 if _arme == "epee" else 4.0  # 5 en moyenne entre les deux armes
+	_verifier(absf(garde - vise) < 1.2, "un gardien tient %.1f s en moyenne (visé : %.0f) : %s" % [garde, vise,
 		_gardes.map(func(s: float) -> float: return snappedf(s, 0.1))])
 	print("       durée par morceau : ", _durees, ", éclairs [tombés, reçus] : ", _eclairs)
 

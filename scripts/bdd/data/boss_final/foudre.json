@@ -77,13 +77,13 @@
 		"rail_cote_m": 1.0
 	},
 	"gardiens": {
-		"_": "Un par morceau du circuit, dans l'ordre du circuit : places_m, [x, z] depuis le milieu de son morceau. duree_s : le temps pour le tuer avec l'équipement de référence des miniboss. Son coup : elan_s d'élan, le bouclier l'arrête.",
+		"_": "Un par morceau du circuit, dans l'ordre du circuit : places_m, [x, z] depuis le milieu de son morceau. duree_s : sa vie, en secondes de combat d'un joueur moyen avec l'équipement de référence des miniboss. À 7,5, bien joué, il tient environ 6 s à l'épée et 4 s à l'arc : 5 en moyenne. Son coup : elan_s d'élan, le bouclier l'arrête.",
 		"nom": "Gardien de foudre",
 		"modele": "res://assets/quaternius/creatures/goleling.glb",
 		"taille_m": 2.8,
 		"rayon_corps_m": 0.9,
 		"flotte_m": 0.3,
-		"duree_s": 5.0,
+		"duree_s": 7.5,
 		"couleurs": ["bleu", "violet", "bleu", "violet"],
 		"places_m": [[4.0, -1.0], [-3.0, 1.0], [-2.0, -4.0], [2.0, -4.0]],
 		"vitesse_ms": 4.0,
