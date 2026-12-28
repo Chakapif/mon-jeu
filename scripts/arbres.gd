@@ -115,9 +115,13 @@ static func _dessins(arbre: StaticBody3D) -> Array:
 # get_instance_transform() de Godot ne rend rien.
 # 12 nombres par instance, plus les couleurs éventuelles.
 static func _lire(paquet: MultiMesh, i: int) -> Transform3D:
-	var d := paquet.buffer
+	return lire_dans(paquet.buffer, paquet.instance_count, i)
+
+
+## La même chose dans un tampon déjà lu : le relire à chaque instance est lent.
+static func lire_dans(d: PackedFloat32Array, instances: int, i: int) -> Transform3D:
 	@warning_ignore("integer_division")
-	var o := i * (d.size() / paquet.instance_count)
+	var o := i * (d.size() / instances)
 	return Transform3D(Basis(Vector3(d[o], d[o + 4], d[o + 8]), Vector3(d[o + 1], d[o + 5], d[o + 9]),
 		Vector3(d[o + 2], d[o + 6], d[o + 10])), Vector3(d[o + 3], d[o + 7], d[o + 11]))
 
