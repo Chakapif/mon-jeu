@@ -40,18 +40,21 @@ func points() -> PackedVector3Array:
 
 func _rebuild_mesh() -> void:
 	if not _plancher.is_empty():
+		var place := global_transform
 		for brin in _strands:
-			for i in brin.points.size():
-				brin.points[i] = _au_dessus(brin.points[i])
+			var trace: PackedVector3Array = brin.points  # à part : changé sur place, il serait recopié à chaque point
+			for i in trace.size():
+				trace[i] = _au_dessus(trace[i], place)
+			brin.points = trace
 	super()
 
 
-func _au_dessus(point: Vector3) -> Vector3:
+func _au_dessus(point: Vector3, place: Transform3D) -> Vector3:
 	var axe := _to - _from
 	var ou := clampf((point - _from).dot(axe) / maxf(axe.length_squared(), 0.0001), 0.0, 1.0) * SONDES
 	var i := mini(int(ou), SONDES - 1)
 	var plancher := lerpf(_plancher[i], _plancher[i + 1], ou - i)
-	var ici := to_global(point)
+	var ici := place * point
 	if ici.y >= plancher:
 		return point
 	ici.y = plancher + (plancher - ici.y) * 0.8
