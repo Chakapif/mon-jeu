@@ -220,13 +220,13 @@ func _tranche(profil: PackedVector2Array) -> MeshInstance3D:
 	return piece
 
 
-# La pierre du mur, plus claire de [param de_plus] : une cassure fraîche.
-func _pierre(de_plus: float) -> StandardMaterial3D:
-	var matiere := StandardMaterial3D.new()
-	var modele := _entier.surface_get_material(0) as StandardMaterial3D
-	matiere.albedo_color = (modele.albedo_color if modele != null else Color.GRAY).lightened(de_plus)
-	matiere.roughness = 0.9
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+# La pierre du mur, image comprise, plus claire de [param de_plus] : une cassure
+# fraîche. Une teinte peut dépasser 1 (ambiance_matieres.gd) : on la multiplie.
+func _pierre(de_plus: float) -> BaseMaterial3D:
+	var modele := _entier.surface_get_material(0) as BaseMaterial3D
+	var matiere: BaseMaterial3D = modele.duplicate() if modele != null else StandardMaterial3D.new()
+	var teinte := matiere.albedo_color * (1.0 + de_plus)
+	matiere.albedo_color = Color(teinte, 1.0)
 	return matiere
 
 
@@ -302,7 +302,9 @@ func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
 	var pierres := CPUParticles3D.new()
 	var bloc := BoxMesh.new()
 	bloc.size = Vector3(0.45, 0.32, 0.38)
-	bloc.material = _pierre(0.06)
+	var pierre := _pierre(0.06)
+	pierre.uv1_world_triplanar = false  # l'image tourne avec la pierre qui vole
+	bloc.material = pierre
 	pierres.mesh = bloc
 	pierres.amount = 46 if ouvert else 16
 	pierres.lifetime = 1.6

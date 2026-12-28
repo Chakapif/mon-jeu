@@ -93,11 +93,28 @@ func _tester_les_etats() -> void:
 	_verifier(_libre(COTE, 1.0) and _libre(COTE - 2.5, 1.0) and _libre(COTE + 2.5, 1.0), "on y passe sur 5 m au moins")
 	_verifier(_plein(0.0, 3.0) and not _libre(0.0, 1.0) and _plein(-COTE, 3.0) and not _libre(-COTE, 1.0),
 		"le contrefort et l'autre moitié tiennent")
+	_tester_la_pierre()
 	_verifier(signaux == range(coups - 1, 0, -1) + ["percé"], "annoncés un par un : %s" % [signaux])
 	var trace := RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(FICHE))["trace"])
 	lignes = lignes.filter(func(ligne: String) -> bool: return trace.search(ligne) != null)
 	_verifier(lignes.size() == coups, "la trace de sa fiche les retrouve tous dans le journal : %s" % [lignes])
 	_verifier(not _mur.encaisser(1, _pres(COTE, 2, 1), Vector3.FORWARD), "percé, il n'encaisse plus")
+
+
+# La carte d'essai habille ses murs d'une image de pierre : sans elle, l'intérieur
+# et les débris sortent tout blancs.
+func _tester_la_pierre() -> void:
+	var mur: BaseMaterial3D = _mur._entier.surface_get_material(0)
+	var eclats: CPUParticles3D = _mur.find_children("*", "CPUParticles3D", true, false)[-1]
+	var pieces := {"intérieur": _mur.get_node("Tranche").material_override,
+		"gravats": _mur.get_node("Gravats").material_override, "éclats": eclats.mesh.material}
+	_verifier(mur.albedo_texture != null, "le mur a son image de pierre")
+	for nom: String in pieces:
+		var matiere: BaseMaterial3D = pieces[nom]
+		_verifier(matiere.albedo_texture == mur.albedo_texture and matiere.uv1_triplanar == mur.uv1_triplanar
+			and matiere.normal_texture == mur.normal_texture and matiere.uv1_scale == mur.uv1_scale,
+			"%s : la même pierre que le mur" % nom)
+		_verifier(matiere != mur and matiere.albedo_color.r > mur.albedo_color.r, "%s : un peu plus clair que lui" % nom)
 
 
 func _longueur(route: PackedVector3Array) -> float:
