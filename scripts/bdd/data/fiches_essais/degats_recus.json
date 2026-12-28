@@ -2,7 +2,7 @@
 	"id": "degats_recus",
 	"nom": "Dégâts reçus, sur la barre de vie",
 	"description": "La vie que le héros vient de perdre reste grise un court instant sur sa barre, avec le nombre reçu, puis se vide. Des coups rapprochés s'additionnent.",
-	"ou": "La barre de vie, en haut à gauche, partout, sur toutes les cartes.",
+	"ou": "La barre de vie, en haut à gauche, partout sur la carte d'essai et sur la carte de jeu.",
 	"lieu": null,
 	"comment": "Se laisser frapper par un squelette, puis par plusieurs à la fois. Dans le journal de partie, chercher [degats_recus].",
 	"trace": "\\[degats_recus\\] barre grise",
