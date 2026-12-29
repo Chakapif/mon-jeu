@@ -21,6 +21,7 @@ const Arbres := preload("res://scripts/arbres.gd")
 const PAS_RELIEF := 2.5
 ## Champ de vision de la caméra du jeu. La longue-vue, plus étroite, rapproche tout.
 const CHAMP := 70.0
+const ARBRES_PAR_MORCEAU := 100  # au pied desquels on sème d'un coup
 
 
 ## Tout ce qui partage un modèle.
@@ -75,7 +76,8 @@ func etapes() -> Array[Callable]:
 	return [_reprendre_les_decors, _semer_au_pied, _dessiner_tout]
 
 
-func _reprendre_les_decors() -> void:
+func _reprendre_les_decors() -> Array[Callable]:
+	var liste: Array[Callable] = []
 	var racine := owner if carte.is_empty() else get_node(carte)
 	var terrain := racine.get_node("Terrain")
 	if terrain.has_method("hauteur"):
@@ -86,7 +88,8 @@ func _reprendre_les_decors() -> void:
 	for nom: String in reglages["decors"]:
 		var decor := racine.get_node_or_null(nom)
 		if decor != null:
-			_reprendre(decor)
+			liste.append_array(_reprendre(decor))
+	return liste
 
 
 func _dessiner_tout() -> Array[Callable]:
@@ -140,26 +143,41 @@ func restes(famille: String) -> Array:
 
 # --- Reprendre l'ancien décor --------------------------------------------------
 
-func _reprendre(decor: Node) -> void:
+# Un morceau par paquet : chacun relit sa part d'arbres.
+func _reprendre(decor: Node) -> Array[Callable]:
+	var liste: Array[Callable] = []
 	# Les troncs et rochers qui bloquent, par place : leur dessin leur est rattaché.
 	var corps := {}
 	for c: StaticBody3D in decor.find_children("*", "StaticBody3D", true, false):
 		corps[_case(c.global_position)] = c
 	for paquet: MultiMeshInstance3D in decor.find_children("*", "MultiMeshInstance3D", true, false):
 		var modele := _modele(paquet.name)
-		if modele == "":
-			continue
-		var tampon := paquet.multimesh.buffer
-		for i in paquet.multimesh.instance_count:
-			var t := paquet.global_transform * Arbres.lire_dans(tampon, paquet.multimesh.instance_count, i)
-			_ajouter(modele, t, corps.get(_case(t.origin)))
-			_anciens[_case(t.origin)] = [paquet, i]
-		paquet.visible = false
+		if modele != "":
+			liste.append(_reprendre_un_paquet.bind(paquet, modele, corps))
+	liste.append(_reprendre_les_dessins.bind(decor))
+	return liste
+
+
+func _reprendre_un_paquet(paquet: MultiMeshInstance3D, modele: String, corps: Dictionary) -> void:
+	var tampon := paquet.multimesh.buffer
+	var boite := paquet.multimesh.mesh.get_aabb()
+	for i in paquet.multimesh.instance_count:
+		var t := paquet.global_transform * Arbres.lire_dans(tampon, paquet.multimesh.instance_count, i)
+		var pied: StaticBody3D = corps.get(_case(t.origin))
+		# Son dessin est celui-ci : Arbres.hauteur() le chercherait dans tous les paquets, un arbre
+		# après l'autre, à chaque arbre.
+		_ajouter(modele, t, pied, 0.0 if pied == null else (t * boite).end.y - pied.global_position.y)
+		_anciens[_case(t.origin)] = [paquet, i]
+	paquet.visible = false
+
+
+func _reprendre_les_dessins(decor: Node) -> void:
 	for dessin: Node3D in decor.find_children("Mesh", "Node3D", true, false):
 		var modele := _modele(dessin.scene_file_path.get_file())
 		if modele == "":
 			continue
-		_ajouter(modele, dessin.global_transform, dessin.get_parent() as StaticBody3D)
+		var pied := dessin.get_parent() as StaticBody3D
+		_ajouter(modele, dessin.global_transform, pied, 0.0 if pied == null else Arbres.hauteur(pied))
 		_anciens[_case(dessin.global_position)] = [dessin.get_parent(), -1]
 		dessin.visible = false
 
@@ -178,14 +196,14 @@ func _modele(nom: String) -> String:
 	return ""
 
 
-func _ajouter(modele: String, t: Transform3D, corps: StaticBody3D = null) -> void:
+# [param hauteur] : celle de l'ancien dessin au-dessus du pied de [param corps]. Elle fixe le nombre de
+# bûches, de pierres et de coups.
+func _ajouter(modele: String, t: Transform3D, corps: StaticBody3D = null, hauteur := 0.0) -> void:
 	if not groupes.has(modele):
 		groupes[modele] = Groupe.new()
 		groupes[modele].petit = modele in reglages["petits"]
 	var groupe: Groupe = groupes[modele]
 	if corps != null:
-		# La hauteur d'avant : elle fixe le nombre de bûches, de pierres et de coups.
-		var hauteur := Arbres.hauteur(corps)
 		corps.set_meta(Arbres.DESSIN, {"nature": self, "modele": modele,
 			"rang": groupe.reperes.size(), "hauteur": hauteur})
 	groupe.reperes.append(t)
@@ -206,13 +224,14 @@ func _semer_au_pied() -> Array[Callable]:
 	_hasard.seed = int(reglages["au_pied"]["graine"])
 	var liste: Array[Callable] = []
 	for modele: String in groupes.keys().filter(_est_un_arbre):
-		liste.append(_semer_au_pied_de.bind(modele))
+		for debut in range(0, groupes[modele].reperes.size(), ARBRES_PAR_MORCEAU):
+			liste.append(_semer_au_pied_de.bind(modele, debut))
 	return liste
 
 
-func _semer_au_pied_de(modele: String) -> void:
+func _semer_au_pied_de(modele: String, debut: int) -> void:
 	var r: Dictionary = reglages["au_pied"]
-	for t: Transform3D in groupes[modele].reperes:
+	for t: Transform3D in groupes[modele].reperes.slice(debut, debut + ARBRES_PAR_MORCEAU):
 		for i in int(r["essais"]):
 			var ecart := Vector2.from_angle(_hasard.randf() * TAU) * _hasard.randf_range(r["distance"][0], r["distance"][1])
 			var tirage := _hasard.randf()

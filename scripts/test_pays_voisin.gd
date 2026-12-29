@@ -39,7 +39,7 @@ func _lancer() -> void:
 
 	await _jusqu_a(pays, porte + Vector3(0, 0, 100), func() -> bool: return pays.etat == pays.Etat.LA)
 	_verifier(pays.etat == pays.Etat.LA, "à l'approche, il arrive")
-	print("plus long morceau : %.1f ms" % pays._pire_ms)
+	print("plus long morceau : %.1f ms ; plus de %d ms : %s" % [pays._pire_ms, pays.LONG_MS, pays.longs])
 	await _physique()
 	_controler_le_sol(pays, porte)
 	_controler_le_bord(pays, porte)
@@ -58,7 +58,10 @@ func _lancer() -> void:
 	_verifier(vue.etendue == avant and not vue.ailleurs, "de retour, c'est la carte d'avant")
 	vue.free()
 	await _physique()
-	_verifier(pays.get_node_or_null("Terrain") == null and pays.get_child_count() == 2, "reparti loin : il ne reste que l'horizon et la porte")
+	# Ici le pays est seul : la carte des chemins de la scène est sous lui, elle reste.
+	var restent := pays.get_children().map(func(n: Node) -> String: return n.name).filter(func(n: String) -> bool: return n != "NavigationEnnemis")
+	restent.sort()
+	_verifier(restent == ["Horizon", "PorteFermee"], "reparti loin : il ne reste que l'horizon et la porte %s" % [restent])
 	_verifier(_bloque(porte + Vector3(0, 1, 2), Vector3.FORWARD * 6.0), "fermée de nouveau")
 	pays.free()
 
@@ -113,7 +116,9 @@ func _controler_le_sol(pays: Node3D, porte: Vector3) -> void:
 func _controler_le_bord(pays: Node3D, porte: Vector3) -> void:
 	var demi := float(pays.reglages["largeur_m"]) / 2.0
 	var ouverts := []
-	for x in range(-560, 560, 5):
+	# D'un bout à l'autre du pays : au-delà, il n'y a rien à fermer.
+	var bouts: Vector2 = Vector2(pays._relief.coin.x, pays._relief.coin.x + pays._relief.largeur()) + Vector2.ONE * (pays.position.x - porte.x)
+	for x in range(ceili(bouts.x) + 2, floori(bouts.y) - 2, 5):
 		for y in [1.0, 5.0, 15.0, 40.0, 90.0, 200.0]:
 			var de := Vector3(porte.x + x, y, porte.z + 1.0)
 			if absf(x) > demi or y > 14.0:

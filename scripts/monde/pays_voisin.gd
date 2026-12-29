@@ -55,6 +55,7 @@ var _barriere: StaticBody3D
 var _ennemis_ajoutes := false
 var _attente := 0.0
 var _debut := 0
+var longs := PackedStringArray()  # les morceaux trop longs de la dernière pose
 var _pire_ms := 0.0
 var _y_est := false        # le héros est de l'autre côté de la porte
 var _caches: Array[Node3D] = []  # ce qu'on a caché de la carte
@@ -309,6 +310,7 @@ func _montrer_l_horizon() -> void:
 # --- Poser et retirer, par petits morceaux ------------------------------------------
 
 func _poser() -> void:
+	longs.clear()
 	etat = Etat.POSE  # d'abord : une erreur plus bas ne doit pas recommencer à chaque regard
 	_pire_ms = 0.0
 	_finir_la_tache()
@@ -362,7 +364,8 @@ func _travailler(budget_ms: float) -> void:
 		var duree := (Time.get_ticks_usec() - avant) / 1000.0
 		_pire_ms = maxf(_pire_ms, duree)
 		if duree > LONG_MS:  # une image de trop se voit : dire laquelle
-			_noter("morceau long, %.0f ms : %s de %s" % [duree, etape.get_method(), etape.get_object()])
+			longs.append("%s %.0f ms" % [etape.get_method(), duree])
+			_noter("morceau long, %s" % longs[-1])
 		if Time.get_ticks_usec() >= fin:
 			break
 	if not _a_faire.is_empty():
