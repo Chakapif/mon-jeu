@@ -41,11 +41,11 @@ const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 const PlateformeSimple := preload("res://scripts/boss_final/ossature/plateforme_simple.gd")
 const SorcierSimple := preload("res://scripts/boss_final/ossature/sorcier_simple.gd")
 const MortDuSorcier := preload("res://scripts/boss_final/ossature/mort_du_sorcier.gd")
+const Bouffees := preload("res://scripts/boss_final/ossature/bouffees.gd")
 const CoffreDuNeant := preload("res://scripts/boss_final/ossature/coffre_du_neant.gd")
 const ArmeNeant := preload("res://scripts/boss_final/ossature/arme_neant.gd")
 const EssaiMJ := preload("res://scripts/boss_final/ossature/essai_mj.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
-const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
@@ -806,7 +806,7 @@ func _rappeler(delta: float) -> void:
 	var sons := get_node_or_null("/root/Sons")
 	for joueur in _vivants():
 		var haut: Vector3 = joueur.global_position + Vector3(randf_range(-15, 15), 30.0, randf_range(-15, 15))
-		EffetsSorts.eclair(self, haut, haut + Vector3.DOWN * 12.0)
+		Bouffees.eclair(self, haut, haut + Vector3.DOWN * 12.0, 0.25)
 		if sons != null:
 			sons.jouer("foudre_echo", joueur.global_position)
 

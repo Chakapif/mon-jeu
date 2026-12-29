@@ -3,7 +3,7 @@ extends StaticBody3D
 ## dalle_neant.gd — La dalle noire du Néant, qui se peuple d'éléments
 ## =============================================================================
 ## Un disque de 60 m dans le noir, coupé en cinq secteurs. poser(element) allume le
-## sien (couleur, lumière, éclats qui flottent au bord), retirer(element) l'éteint.
+## sien (couleur, lumière, éclats de sa matière qui flottent au bord), retirer(element) l'éteint.
 ## Son ciel en fait partie (boss_final/decor/ciel_neant.gd). Le dessus de la dalle est à
 ## l'origine du nœud.
 
@@ -66,23 +66,7 @@ func poser(element: String) -> void:
 	lampe.omni_range = 22.0
 	secteur.add_child(lampe)
 	lampe.position = milieu + Vector3.UP * 4.0
-	var eclat := BoxMesh.new()
-	eclat.size = Vector3.ONE * 0.5
-	eclat.material = _lueur(couleur, 0.9)
-	var eclats := CPUParticles3D.new()
-	eclats.mesh = eclat
-	eclats.amount = 24
-	eclats.lifetime = 4.0
-	eclats.preprocess = 4.0
-	eclats.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	eclats.emission_sphere_radius = 5.0
-	eclats.direction = Vector3.UP
-	eclats.gravity = Vector3.ZERO
-	eclats.initial_velocity_min = 0.6
-	eclats.initial_velocity_max = 1.8
-	eclats.scale_amount_min = 0.3
-	secteur.add_child(eclats)
-	eclats.position = milieu
+	EclatsElement.flotter(secteur, element, milieu + Vector3.UP, 5.0)
 	secteur.scale = Vector3(0.05, 1.0, 0.05)
 	secteur.create_tween().tween_property(secteur, "scale", Vector3.ONE, 1.5).set_trans(Tween.TRANS_CUBIC)
 

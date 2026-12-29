@@ -62,8 +62,8 @@
   "saut": {"clip": "MovementBasic/Jump_Start", "leve": 0.44, "impact": 0.58, "tenue": 1.0, "jambes": true, "cape": -0.4},
   "en_l_air": {"clip": "MovementBasic/Jump_Idle", "boucle": true, "jambes": true, "cape": 0.1},
   "reception": {"clip": "MovementBasic/Jump_Land", "vitesse": 0.8, "jambes": true},
-  "a_terre": {"clip": "General/Death_B", "couche_deg": 14, "vitesse": 1.4, "tenue": 1.0, "jambes": true},
-  "genou": {"clip": "General/Death_B", "tenue": 0.577, "jambes": true}
+  "a_terre": {"clip": "General/Death_B", "couche_deg": 14, "vitesse": 1.4, "tenue": 1.0, "jambes": true, "cape": 0.2},
+  "genou": {"clip": "General/Death_B", "tenue": 0.577, "jambes": true, "cape": 0.2}
  },
  "_bras": "Les gestes viennent d'un corps plus large : ses bras pendants sont ramenés vers lui de cet angle.",
  "bras_serres_deg": 16.0,
@@ -98,5 +98,22 @@
  "yeux": [[-0.045, 1.828, 0.12], [0.045, 1.828, 0.12]],
  "oeil_m": 0.17,
  "fumee": 14,
- "eclats": 16
+ "eclats": 16,
+
+ "_mort": "Son armure vole en morceaux (armure_brisee.gd). « regions » : les esprits, dans l'ordre où ils sortent de lui, et les os dont chacun emporte l'armure. « morceaux » : en combien casse chaque pièce du modèle. « dessous » : la pièce qui montre ensuite le vide qu'il y avait dedans ; « caches » : celles qui disparaissent. « vol_m » : jusqu'où ils partent, quand il mesure 2 m. « couleur_s » : le temps que ses fissures gardent la couleur de l'esprit. « cape » : le bas rongé de sa cape, avant, puis quand le vent l'a emportée.",
+ "mort": {
+  "regions": {
+   "foudre": ["clavicle.r", "upperarm.r", "lowerarm.r", "hand.r"],
+   "air": ["neck", "head"],
+   "terre": ["upperleg.l", "lowerleg.l", "foot.l", "upperleg.r", "lowerleg.r", "foot.r"],
+   "eau": ["clavicle.l", "upperarm.l", "lowerarm.l", "hand.l"],
+   "feu": ["chest", "spine", "hips"]
+  },
+  "morceaux": {"armure": 78, "tissu": 9, "lame": 3, "poignee": 1},
+  "dessous": "armure",
+  "caches": ["noir"],
+  "vol_m": 1.05,
+  "couleur_s": 0.7,
+  "cape": [0.12, 3.0]
+ }
 }
