@@ -43,7 +43,7 @@ func _ready() -> void:
 		_choisis[sorte] = _entree(sorte, garde)
 		if _choisis[sorte] != listes[sorte][0]:
 			_poser(sorte)
-			_noter(sorte)
+			_noter(sorte, "à l'ouverture, ")
 
 
 # Les autres cartes gardent leur image.
@@ -94,11 +94,12 @@ func _poser(sorte: String) -> void:
 		_poser_la_finesse()
 
 
-func _noter(sorte: String) -> void:
+# [param quand] : au démarrage, le joueur n'a rien choisi ; sa fiche d'essai ne se coche pas.
+func _noter(sorte: String, quand := "") -> void:
 	var fenetre := get_window()
 	var vue := Vector2i(Vector2(fenetre.size) * fenetre.scaling_3d_scale)
-	get_node("/root/Debug").noter("image", "%s : %s, décor en %dx%d pour une fenêtre de %dx%d" % [
-		"qualité" if sorte == "finesses" else "rythme", _choisis[sorte]["nom"], vue.x, vue.y, fenetre.size.x, fenetre.size.y])
+	get_node("/root/Debug").noter("image", "%s%s : %s, décor en %dx%d pour une fenêtre de %dx%d" % [
+		quand, "qualité" if sorte == "finesses" else "rythme", _choisis[sorte]["nom"], vue.x, vue.y, fenetre.size.x, fenetre.size.y])
 
 
 func _poser_la_finesse() -> void:
