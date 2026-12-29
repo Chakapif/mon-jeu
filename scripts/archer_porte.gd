@@ -165,6 +165,13 @@ func _elephant_revenu() -> bool:
 
 # --- Sa mort --------------------------------------------------------------------------
 
+## L'éléphant vient de mourir et l'écrase en tombant. Ce n'est pas un coup du héros :
+## ni chiffre ni critique, mais sa mort compte comme les autres (coup_donne.gd).
+func mourir_dans_la_chute() -> void:
+	personnage.definir_pv(0)
+	_mourir()
+
+
 func _mourir() -> void:
 	var elephant := monture
 	var dehors := _dehors() if elephant != null else Vector3.ZERO
