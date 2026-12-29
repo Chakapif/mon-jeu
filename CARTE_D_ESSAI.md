@@ -118,6 +118,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Squelettes et draugrs réalistes | jouable |
+| Statue du cavalier en armure | jouable |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
 | Les textes parlent du clic droit, plus de F | jouable |
@@ -2045,11 +2046,21 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
 
-Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mages deviennent des draugrs : un bâton à crâne cornu, et de la fumée bleue qui sort des yeux. Leur force, leur vitesse et leur butin ne changent pas.
+Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mages deviennent des draugrs : un bâton à crâne cornu, et de la fumée bleue qui sort des yeux. Le chevalier mort des vagues devient un chevalier maudit, en armure, un marteau de guerre à la main. Leur force, leur vitesse et leur butin ne changent pas.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Approcher d'un groupe de squelettes, ou écrire /vague 5 dans le terminal (Entrée). F1 pour l'éteindre et comparer avec les anciens.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "squelettes_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "squelettes_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Statue du cavalier en armure
+
+**État** : jouable (suivi : [#677](https://github.com/Chakapif/mon-jeu/issues/677))
+
+Une vraie armure de musée, homme et cheval, posée sur un socle de pierre. C'est un décor : elle ne bouge pas et arrête les tirs.
+
+- **Où** : Dans la cour du château, au sud-est, contre le mur.
+- **Comment l'essayer** : Entrer dans la cour et marcher vers le fond à droite. On ne peut pas la traverser.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "statue_cavalier" dans scripts/bdd/data/systemes_reserves.json, mettre "statue_cavalier": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis poser scenes/statue_cavalier.tscn dans scenes/main.tscn et la retirer de scenes/essai.tscn. Elle se déplace dans la scène, avec Godot.
 
 ## Suivi des objectifs de quête
 
