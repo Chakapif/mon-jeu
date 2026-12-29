@@ -80,7 +80,7 @@ func _ready() -> void:
 	petits_vers = PetitsVers.new()
 	add_child(petits_vers)
 	petits_vers.preparer(self)
-	_tete = Formes.tete(RAYON_CORPS * 0.9, false)
+	_tete = Formes.tete(RAYON_CORPS * 0.9, true)
 	add_child(_tete)
 	_creer_la_tempete()
 	_ranger()
@@ -415,7 +415,7 @@ func _creer_anneau(rang: int) -> Dictionary:
 		collision.shape = forme
 		collision.transform = ici
 		corps.add_child(collision)
-		var vu := Formes.anneau(RAYON_CORPS, troncon + 0.6, 1.0)
+		var vu := Formes.anneau(RAYON_CORPS, troncon + 0.6, true)
 		# Tourné d'un nombre entier de côtés : même forme, mais la peau ne se répète pas.
 		vu.transform = ici.rotated_local(Vector3.BACK, (rang * TRONCONS + k) * 5 % Formes.COTES * TAU / Formes.COTES)
 		habit.add_child(vu)

@@ -22,12 +22,16 @@ signal assomme(noeuds_restants: int)
 enum Etape { ATTEND, ENTREE, GRONDE, ECOUTE, TRAQUE, REPOS, ASSOMME, EXAMEN }
 
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
+const RUINES := "res://assets/boss_final/ver/"
 const Corps := preload("res://scripts/boss_final/terre/corps_ver.gd")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const Sillon := preload("res://scripts/boss_final/terre/sillon.gd")
-const ROCHERS := ["res://assets/kaykit/forest/Assets/gltf/Rock_2_E_Color1.gltf",
-	"res://assets/kaykit/forest/Assets/gltf/Rock_2_G_Color1.gltf"]
+## Le bord de l'île : [modèle, taille, enfoncé de tant de mètres]. Des rochers, et de temps en
+## temps ce qui reste d'une colonne.
+const BORD := [[RUINES + "rocher_a.glb", 1.5, 0.3], [RUINES + "rocher_b.glb", 1.4, 0.2], [RUINES + "colonne_basse.glb", 1.1, 0.0],
+	[RUINES + "rocher_c.glb", 2.4, 0.1], [RUINES + "rocher_a.glb", 1.1, 0.2], [RUINES + "tambour.glb", 1.1, -0.55], [RUINES + "rocher_b.glb", 1.8, 0.4]]
+const COLONNES := [RUINES + "colonne_a.glb", RUINES + "colonne_b.glb"]
 const HAUTEUR_TOUCHEE := 3.0
 const AU_SOL := 0.25  # plus haut, il est en l'air : ni trou ni sable
 const ALLURE_SOUS_TERRE := 9.0
@@ -521,13 +525,9 @@ func _dresser(colonne: Dictionary) -> void:
 	noeud.collision_layer = Calques.ARBRES  # la caméra la traverse, sinon elle colle au héros
 	noeud.collision_mask = 0
 	noeud.add_child(collision)
-	var fut := CylinderMesh.new()
-	fut.top_radius = rayon * 0.85
-	fut.bottom_radius = rayon
-	fut.height = hauteur
-	fut.radial_segments = 8
-	var pierre := Formes.maille(fut, Formes.matiere(Formes.couleur("pierre")))
-	pierre.position.y = hauteur / 2.0
+	var rang := colonnes.find(colonne)
+	var pierre := Formes.ruine(COLONNES[rang % COLONNES.size()])
+	pierre.rotation.y = rang * 1.7
 	Fondu.effacer_aussi(pierre)
 	noeud.add_child(pierre)
 	add_child(noeud)
@@ -688,10 +688,11 @@ func _construire_l_ile() -> void:
 		_murs.add_child(mur)
 	for i in 26:
 		var angle := i * TAU / 26.0
-		var rocher := (load(ROCHERS[i % 2]) as PackedScene).instantiate() as Node3D
-		rocher.position = Vector3(sin(angle), 0.0, cos(angle)) * (rayon + 1.6)
+		var modele: Array = BORD[i % BORD.size()]
+		var rocher := Formes.ruine(modele[0])
+		rocher.position = Vector3(sin(angle) * (rayon + 1.9), -float(modele[2]), cos(angle) * (rayon + 1.9))
 		rocher.rotation.y = i * 2.4
-		rocher.scale = Vector3.ONE * (0.8 + 0.25 * (i % 3))
+		rocher.scale = Vector3.ONE * float(modele[1]) * (0.9 + 0.12 * (i % 3))
 		Fondu.effacer_aussi(rocher)
 		add_child(rocher)
 	_grains = CPUParticles3D.new()

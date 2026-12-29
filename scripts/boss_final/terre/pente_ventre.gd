@@ -8,6 +8,7 @@ extends Node3D
 ## héros sont entrés. Réglages : terre.json, « ventre ».
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Chairs := preload("res://scripts/boss_final/terre/chairs_ver.gd")
 const PhaseVer := preload("res://scripts/boss_final/terre/phase_ver.gd")
 const Calques := preload("res://scripts/calques.gd")
 ## La pente commence plus bas que l'acide : on ne la voit jamais finir dans le vide.
@@ -151,7 +152,8 @@ func _creer_la_pente() -> void:
 		outil.set_color(os.darkened(0.45) if posmod(i, 5) == 0 else os)
 		_tranche(outil, a, minf(a + pas, longueur))
 	outil.generate_normals()
-	_ajouter(outil.commit(), true)
+	_ajouter(outil.commit(), true, Chairs.sol(func(avance: float, ecart: float) -> Vector3: return repere_a(avance, ecart).origin,
+		-DESSOUS, longueur, _colonne - 0.2 - rayon_milieu, _exterieur + 0.6 - rayon_milieu))
 
 
 # Un bout de sol entre deux avances : dessus, dessous, et ses bords.
@@ -184,7 +186,7 @@ func _creer_le_bourrelet() -> void:
 			_carre(outil, coins[0], coins[1], coins[2], coins[3])
 	outil.index()
 	outil.generate_normals()
-	add_child(Formes.maille(outil.commit(), sombre(Color("8f4a3f"))))
+	add_child(Formes.maille(outil.commit(), Chairs.a_plat("chair")))
 
 
 static func _carre(outil: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
@@ -235,12 +237,7 @@ func _creer_les_parois() -> void:
 	colonne.collision_mask = 0
 	colonne.add_child(collision)
 	colonne.position.y = (haut() + FOND) / 2.0
-	var tronc := CylinderMesh.new()
-	tronc.top_radius = _colonne - 0.05
-	tronc.bottom_radius = _colonne - 0.05
-	tronc.height = fut.height
-	tronc.radial_segments = 32
-	colonne.add_child(Formes.maille(tronc, sombre(Color("7a3b34"))))
+	add_child(Formes.maille(Chairs.paroi(_colonne - 0.7, FOND, haut(), -0.8, 5), Chairs.matiere("chair", true)))
 	_solides.append(colonne)
 	add_child(colonne)
 	# Pour les flèches et la caméra ; les héros sont tenus par retenir().
@@ -252,22 +249,32 @@ func _creer_les_parois() -> void:
 		mur.rotation.y = angle
 		_solides.append(mur)
 		add_child(mur)
-	var boyau := CylinderMesh.new()
-	boyau.top_radius = _exterieur + PEAU_RECUL
-	boyau.bottom_radius = _exterieur + PEAU_RECUL
-	boyau.height = total
-	boyau.radial_segments = 40
-	peau = sombre(Color("6b2a26"))
+	peau = Chairs.matiere("chair", true).duplicate()
 	peau.emission_enabled = true
 	peau.emission = Color("3a1512")
 	peau.emission_energy_multiplier = 0.2
-	var paroi := Formes.maille(boyau, peau)
-	paroi.position.y = FOND + total / 2.0
+	# Les plis avancent vers nous, jamais plus près que le mur qui arrête la caméra.
+	var paroi := Formes.maille(Chairs.paroi(_exterieur + PEAU_RECUL + 1.35, FOND, sommet, 1.35, 7), peau)
+	_planter_les_cotes(sommet)
 	paroi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED  # noir dedans
 	add_child(paroi)
 
 
-func _ajouter(forme: ArrayMesh, ferme: bool) -> StaticBody3D:
+# Ses côtes : des arcs d'os à moitié pris dans la paroi, que la chair recouvre par endroits.
+func _planter_les_cotes(sommet: float) -> void:
+	var y := FOND + 2.0
+	var rang := 0
+	while y < sommet - 2.0:
+		for k in 2:
+			var de := rang * 0.9 + k * PI + 0.2
+			for chair: bool in [false, true]:
+				var forme := Chairs.cote(_exterieur + PEAU_RECUL + 0.55, de, de + 2.3, y, 4.0, 0.8, chair)
+				add_child(Formes.maille(forme, Chairs.matiere("chair" if chair else "os", true)))
+		y += 4.6
+		rang += 1
+
+
+func _ajouter(forme: ArrayMesh, ferme: bool, vue: ArrayMesh = null) -> StaticBody3D:
 	var solide := forme.create_trimesh_shape()
 	solide.backface_collision = true
 	var collision := CollisionShape3D.new()
@@ -275,9 +282,7 @@ func _ajouter(forme: ArrayMesh, ferme: bool) -> StaticBody3D:
 	var corps := StaticBody3D.new()
 	corps.collision_mask = 0
 	corps.add_child(collision)
-	var matiere := sombre(Color.WHITE)
-	matiere.vertex_color_use_as_albedo = true
-	corps.add_child(Formes.maille(forme, matiere))
+	corps.add_child(Formes.maille(forme, Chairs.a_plat("chair")) if vue == null else Formes.maille(vue, Chairs.matiere("chair", true)))
 	add_child(corps)
 	if ferme:
 		_solides.append(corps)
