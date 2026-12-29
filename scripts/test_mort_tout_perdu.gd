@@ -74,6 +74,14 @@ func _pareil(a, b) -> bool:
 	return JSON.parse_string(JSON.stringify(a)) == JSON.parse_string(JSON.stringify(b))
 
 
+# Le compte, sans les fantômes que laisse chaque mort (test_ton_fantome.gd).
+func _compte(lu) -> Variant:
+	if lu is Dictionary:
+		lu = lu.duplicate()
+		lu.erase("fantomes")
+	return lu
+
+
 func _neuf() -> bool:
 	var ecarts := []
 	var donnees: Dictionary = _joueur.vers_dictionnaire()
@@ -105,7 +113,7 @@ func _fichier_neuf(chemin: String) -> bool:
 		var lu := _lire(fichier)
 		var joueur = lu.get("partie", {}).get("joueur")
 		# Carte déjà rechargée : elle a pu écrire à son tour, outils compris.
-		if not _pareil(lu.get("compte"), COMPTE) \
+		if not _pareil(_compte(lu.get("compte")), COMPTE) \
 				or not (_pareil(joueur, _donnees_neuves()) or _pareil(joueur, _neuves)):
 			print("        %s : %s" % [fichier, str(lu).left(300)])
 			return false
@@ -195,7 +203,7 @@ func _lancer() -> void:
 	_verifier(_neuf(), "joueur neuf : niveau, équipement, sac, or, barre, quêtes, réputation, marchand, vague")
 	_verifier(current_scene.get_node("Player").global_position.distance_to(Vector3(0, 0, 0)) < 1.5, "au point de départ")
 	_verifier(_ecran() == null and not paused and _auto.manche() == 2, "aucun bouton à presser, manche 2")
-	_verifier(_pareil(_auto.compte, COMPTE) and _fichier_neuf(essai), "le compte n'a pas bougé, ni en jeu ni dans le fichier")
+	_verifier(_pareil(_compte(_auto.compte), COMPTE) and _fichier_neuf(essai), "le compte n'a pas bougé, ni en jeu ni dans le fichier")
 	_verifier(not Catalogue.systeme_actif("ciblage_tab")
 		and current_scene.get_node("Player/CombatJoueur").sans_recharge, "les réglages de F1 tiennent")
 
@@ -221,7 +229,7 @@ func _lancer() -> void:
 		change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 		await _attendre_scene()
 		await _images(5)
-		_verifier(_neuf() and _pareil(_auto.compte, COMPTE), "rouvert : joueur neuf, compte intact")
+		_verifier(_neuf() and _pareil(_compte(_auto.compte), COMPTE), "rouvert : joueur neuf, compte intact")
 		_verifier(not current_scene.get_node("Player/CombatJoueur").sans_recharge, "carte quittée : les aides de F1 aussi")
 
 	print("\n-- Partie neuve impossible à écrire --")
@@ -260,7 +268,7 @@ func _lancer() -> void:
 	_verifier(_ecran().bilan()[3] != "" and _joueur.inventaire.pieces == 1234, "l'écran montre encore l'ancienne partie")
 	await _recommencer()
 	_verifier(_neuf() and not paused and _auto.manche() == 2, "Recommencer : joueur neuf, manche 2")
-	_verifier(_pareil(_auto.compte, COMPTE), "compte intact")
+	_verifier(_pareil(_compte(_auto.compte), COMPTE), "compte intact")
 
 	print("\n-- « Quitter » pendant la mort --")
 	change_scene_to_file(Cartes.ACCUEIL)
