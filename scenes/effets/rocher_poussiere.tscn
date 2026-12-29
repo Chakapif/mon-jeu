@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scripts/particule_douce.gdshader" id="douce"]
+[ext_resource type="Texture2D" path="res://assets/effets/particules/smoke_07.png" id="smoke_07"]
+[ext_resource type="Texture2D" path="res://assets/effets/particules/dirt_02.png" id="dirt_02"]
+
+[sub_resource type="ShaderMaterial" id="MatNuage"]
+shader = ExtResource("douce")
+shader_parameter/image = ExtResource("smoke_07")
+
+[sub_resource type="QuadMesh" id="CarreNuage"]
+material = SubResource("MatNuage")
+size = Vector2(2.6, 2.6)
+
+[sub_resource type="Gradient" id="CouleurNuage"]
+offsets = PackedFloat32Array(0, 0.12, 0.5, 1)
+colors = PackedColorArray(0.4, 0.33, 0.25, 0, 0.4, 0.33, 0.25, 0.5, 0.42, 0.36, 0.29, 0.28, 0.45, 0.4, 0.34, 0)
+
+[sub_resource type="Curve" id="TailleNuage"]
+_data = [Vector2(0, 0.45), 0.0, 0.0, 0, 0, Vector2(1, 1.7), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="ShaderMaterial" id="MatMottes"]
+shader = ExtResource("douce")
+shader_parameter/image = ExtResource("dirt_02")
+
+[sub_resource type="QuadMesh" id="CarreMottes"]
+material = SubResource("MatMottes")
+size = Vector2(1.5, 1.5)
+
+[sub_resource type="Gradient" id="CouleurMottes"]
+offsets = PackedFloat32Array(0, 0.7, 1)
+colors = PackedColorArray(0.2, 0.145, 0.095, 1, 0.19, 0.14, 0.09, 0.9, 0.19, 0.14, 0.09, 0)
+
+[node name="Poussiere" type="Node3D"]
+
+[node name="Nuage" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+emitting = false
+amount = 44
+lifetime = 1.9
+emission_shape = 1
+emission_sphere_radius = 0.8
+direction = Vector3(0, 1, 0)
+spread = 40
+gravity = Vector3(0, 0.3, 0)
+initial_velocity_min = 0.6
+initial_velocity_max = 1.8
+angle_max = 360.0
+mesh = SubResource("CarreNuage")
+scale_amount_curve = SubResource("TailleNuage")
+color_ramp = SubResource("CouleurNuage")
+
+[node name="Mottes" type="CPUParticles3D" parent="."]
+cast_shadow = 0
+emitting = false
+amount = 16
+lifetime = 0.7
+emission_shape = 1
+emission_sphere_radius = 0.6
+direction = Vector3(0, 1, 0)
+spread = 50
+gravity = Vector3(0, -14, 0)
+initial_velocity_min = 3.0
+initial_velocity_max = 6.5
+angle_max = 360.0
+mesh = SubResource("CarreMottes")
+color_ramp = SubResource("CouleurMottes")
