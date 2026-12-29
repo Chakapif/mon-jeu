@@ -14,12 +14,22 @@
 		"sol": {"buche": 2},
 		"mur": {"pierre": 2},
 		"porte": {"buche": 1, "pierre": 2},
-		"toit": {"buche": 2}
+		"toit": {"buche": 2},
+		"lit": {"buche": 4},
+		"coffre": {"buche": 4, "pierre": 2}
 	},
 	"attaque": {
 		"tient_s": {"porte": 10.0, "mur": 20.0},
 		"se_refait_s": 20.0,
 		"detour_m": {"porte": 25.0, "mur": 60.0},
-		"charge_heros_m": 25.0
+		"charge_heros_m": 25.0,
+		"coffre": {
+			"vie": 300,
+			"rayon_m": 0.8,
+			"se_refait_s": 20.0,
+			"heros_m": 15.0,
+			"part": 0.5,
+			"mission": {"repere_m": 1.5, "lache_m": 2.5, "rancune_s": 4.0}
+		}
 	}
 }

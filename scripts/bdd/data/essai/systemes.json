@@ -139,5 +139,6 @@
 	"effets_dragons": true,
 	"vol_naturel": true,
 	"dragon_nomme": true,
-	"corps_vorndrak": true
+	"corps_vorndrak": true,
+	"lit_et_coffre": true
 }
