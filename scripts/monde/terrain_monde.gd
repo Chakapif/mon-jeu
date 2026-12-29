@@ -187,7 +187,7 @@ func _matiere_du_sol() -> ShaderMaterial:
 
 # Sa couleur suit celle du ciel : elle se règle avec la lumière, dans l'ambiance.json du monde.
 func _poser_la_brume(m: ShaderMaterial) -> void:
-	var r: Dictionary = Monde.lire(nom, "ambiance.json").get("lumiere", {}).get("brume_au_pied", {})
+	var r: Dictionary = Monde.lire(nom, "ambiance.json", {}).get("lumiere", {}).get("brume_au_pied", {})
 	if r.is_empty():
 		return
 	var c := Color(r["couleur"][0], r["couleur"][1], r["couleur"][2]).srgb_to_linear()
