@@ -4,12 +4,16 @@ extends Node3D
 ## =============================================================================
 ## Peu importe l'arme : chaque coup compte pour un. « vrai » : seul le vrai a un
 ## reflet. Il peut dériver ; une boucle fermée autour de lui l'arrête.
+##
+## Deux lignes de flammes tournent autour de lui comme les aiguilles d'une montre : on
+## reste entre les deux, ou on les traverse au dash. Elles poussent d'abord, sans brûler.
 
 signal brise
 ## Un coup sur un faux : il éclate.
 signal faux_frappe
 
 const Cible := preload("res://scripts/boss_final/feu/cible_feu.gd")
+const Attaques := preload("res://scripts/boss_final/feu/attaques_feu.gd")
 
 var vrai := true
 var derive := 0.0
@@ -17,6 +21,10 @@ var direction := Vector2.RIGHT
 var cible: Cible
 
 var _coquille: StandardMaterial3D
+var _flammes: Dictionary
+var _tourniquet: Node3D
+var _feu: ShaderMaterial
+var _age := 0.0
 static var _veines: NoiseTexture2D  # les mêmes pour tous les œufs
 
 
@@ -55,6 +63,18 @@ func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float)
 		reflet.position = Vector3(0.0, 0.05, rayon * 1.6)
 		reflet.scale.z = 1.6
 		add_child(reflet)
+	_flammes = fiche["flammes"]
+	_tourniquet = Node3D.new()
+	_tourniquet.rotation.y = randf() * TAU
+	add_child(_tourniquet)
+	_feu = Attaques.flammes(Color(_flammes["couleur"]), 26.0)
+	_feu.set_shader_parameter("force", 0.0)
+	for cote in 2:
+		var ligne := Node3D.new()
+		ligne.rotation.y = cote * PI
+		_tourniquet.add_child(ligne)
+		Attaques.dresser(ligne, _feu, float(_flammes["de_m"]), float(_flammes["a_m"]),
+			float(_flammes["hauteur_m"]), float(_flammes["epaisseur_m"]))
 	cible = Cible.new({"nom": "Œuf", "niveau": 1, "points_de_vie": int(fiche["coups"]), "rayon_corps": rayon})
 	cible.par_coup = true
 	cible.touchable = true
@@ -96,6 +116,24 @@ func avancer(delta: float, rayon: float) -> void:
 			ici = ici.limit_length(rayon)
 		position = Vector3(ici.x, sin(Time.get_ticks_msec() * 0.003) * 0.15, ici.y)
 	cible.global_position = global_position
+	_age += delta
+	_tourniquet.rotation.y += float(_flammes["rad_par_s"]) * delta
+	_feu.set_shader_parameter("force", clampf(_age / float(_flammes["pousse_s"]), 0.1, 1.0))
+
+
+## Ce point (x, z du lac) est-il dans une des deux lignes de flammes ?
+func brule(ici: Vector2) -> bool:
+	if _age < float(_flammes["pousse_s"]):
+		return false
+	var p := ici - a_plat()
+	var bout := aiguille()
+	return absf(p.dot(bout)) >= float(_flammes["de_m"]) and absf(p.dot(bout)) <= float(_flammes["a_m"]) \
+		and absf(p.cross(bout)) <= float(_flammes["epaisseur_m"]) / 2.0
+
+
+## La direction d'une des deux lignes ; l'autre est à l'opposé.
+func aiguille() -> Vector2:
+	return Vector2(sin(_tourniquet.rotation.y), cos(_tourniquet.rotation.y))
 
 
 func _sur_coup(_degats: int) -> void:
