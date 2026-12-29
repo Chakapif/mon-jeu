@@ -25,6 +25,7 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `polyhaven/objets` | matières (cuir, bois, toile, paille, métaux) des objets réalistes, fabriqués par `outils/objets/` |
 | `neant/sols` | cinq sols de pierre pour une arène ronde : images, shaders et générateurs |
 | `opengameart/vent` | boucle de vent |
+| `objaverse/draugrs` | armure nordique réaliste, l'autre idée pour le chef des draugrs, CC-BY |
 | `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |
 | `effets/cercle_de_lances` | un effet remplacé dans le combat de Sauron, prêt à resservir : script, dessins, réglages |
 | `boss/ver_dessine` | le premier Ver géant du combat final : tête, anneau et peau dessinée |

@@ -335,6 +335,8 @@ func _tester_visee(e: Node3D, clip: String, instants: Array, seuil: float) -> vo
 
 func _tester_arbaletrier() -> void:
 	print("\n-- Le squelette arbalétrier --")
+	# Les nouveaux corps ont leurs armes dans le modèle (test_squelettes_realistes.gd).
+	Catalogue.forcer_systeme("squelettes_realistes", false)
 	# Le clip de repos est tiré au sort : on en pose jusqu'à les avoir tous vus.
 	var repos: Array = _animations()["squelettes"]["repos"]
 	var vus := []

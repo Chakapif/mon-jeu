@@ -136,6 +136,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sol gris et herbe sèche | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
+| Squelettes et draugrs réalistes | jouable |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
 | Les textes parlent du clic droit, plus de F | jouable |
@@ -2373,6 +2374,16 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Hauteur à partir de laquelle il renonce (m, 0 = jamais) | 0 | 5 | `scripts/bdd/data/reglages.json` |
+
+## Squelettes et draugrs réalistes
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mages deviennent des draugrs : un bâton à crâne cornu, et de la fumée bleue qui sort des yeux. Leur force, leur vitesse et leur butin ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Approcher d'un groupe de squelettes, ou écrire /vague 5 dans le terminal (Entrée). F1 pour l'éteindre et comparer avec les anciens.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "squelettes_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "squelettes_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Suivi des objectifs de quête
 
