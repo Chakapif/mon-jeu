@@ -11,6 +11,7 @@ const LOT := 1 << 18         # calque d'affichage à elle seule
 const PARTOUT := 16384.0     # mètres de marge : dessiné où qu'il soit
 const VITE_MS := 40.0
 const LENT_MS := 150.0
+const LOT_MIN := 4           # jamais un par un : mille images de plus coûteraient plus que l'à-coup évité
 const LOT_MAX := 256
 
 var camera := Camera3D.new()
@@ -55,7 +56,12 @@ static func dessins(racine: Node) -> Array[Node]:
 ## Un lot par image, plus gros tant que c'est rapide. [param dire] : la part faite, de 0 à 1.
 func montrer(quoi: Array[Node], dire: Callable) -> void:
 	var fait := 0
-	var taille := 4
+	var taille := LOT_MIN
+	# Ce que coûte une image sans rien de plus : sur une machine lente, ce n'est pas la faute du lot.
+	await get_tree().process_frame
+	var vide := Time.get_ticks_usec()
+	await get_tree().process_frame
+	var rien_ms := (Time.get_ticks_usec() - vide) / 1000.0
 	while fait < quoi.size():
 		var lot := quoi.slice(fait, fait + taille)
 		var avant := []
@@ -66,7 +72,7 @@ func montrer(quoi: Array[Node], dire: Callable) -> void:
 				dessin.extra_cull_margin = PARTOUT
 		var debut := Time.get_ticks_usec()
 		await get_tree().process_frame
-		var ms := (Time.get_ticks_usec() - debut) / 1000.0
+		var ms := (Time.get_ticks_usec() - debut) / 1000.0 - rien_ms
 		for un: Array in avant:
 			if is_instance_valid(un[0]):
 				un[0].layers = un[1]
@@ -75,5 +81,6 @@ func montrer(quoi: Array[Node], dire: Callable) -> void:
 		if ms < VITE_MS:
 			taille = mini(taille * 2, LOT_MAX)
 		elif ms > LENT_MS:
-			taille = maxi(taille / 2, 1)
+			@warning_ignore("integer_division")
+			taille = maxi(taille / 2, LOT_MIN)
 		dire.call(minf(float(fait) / quoi.size(), 1.0))
