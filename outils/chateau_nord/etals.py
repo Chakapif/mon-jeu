@@ -1,6 +1,6 @@
 """etals.py : les étals des marchands, l'allée de pavés et le mannequin de la cour.
 
-scenes/marche.tscn pose les étals : mêmes places et mêmes collisions qu'avant, le client
+scenes/chateau_nord/etals.tscn les pose aux places de scenes/marche.tscn, qui garde les collisions ; le client
 est vers +z. Les vraies armes d'Isaure sont des objets à part (objets.py), dans la scène.
 """
 from dedans import *

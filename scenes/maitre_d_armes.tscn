@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/seulement_si.gd" id="seulement_si"]
 [ext_resource type="PackedScene" path="res://scenes/pnj_amical.tscn" id="pnj_amical"]
-[ext_resource type="PackedScene" path="res://assets/chateau_nord/mannequin.glb" id="mannequin"]
+[ext_resource type="PackedScene" path="res://assets/quaternius/maitre_d_armes/mannequin_de_bois.glb" id="mannequin_de_bois"]
 
 [sub_resource type="CylinderShape3D" id="Mannequin"]
 height = 1.9
@@ -20,7 +20,8 @@ id_pnj = "pnj_maitre_d_armes"
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 85.6, 0, 8.6)
 collision_mask = 0
 
-[node name="Modele" parent="MannequinGauche" instance=ExtResource("mannequin")]
+[node name="Modele" parent="MannequinGauche" instance=ExtResource("mannequin_de_bois")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, 0)
 
 [node name="Forme" type="CollisionShape3D" parent="MannequinGauche"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
@@ -30,7 +31,8 @@ shape = SubResource("Mannequin")
 transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 90.8, 0, 6.6)
 collision_mask = 0
 
-[node name="Modele" parent="MannequinDroit" instance=ExtResource("mannequin")]
+[node name="Modele" parent="MannequinDroit" instance=ExtResource("mannequin_de_bois")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 0, 0, 0)
 
 [node name="Forme" type="CollisionShape3D" parent="MannequinDroit"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)

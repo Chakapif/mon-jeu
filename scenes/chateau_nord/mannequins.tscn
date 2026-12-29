@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/mannequin.glb" id="mannequin"]
+
+[node name="AllureDuNord" type="Node3D"]
+
+[node name="MannequinGauche" type="Node3D" parent="."]
+transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 85.6, 0, 8.6)
+
+[node name="Modele" parent="MannequinGauche" instance=ExtResource("mannequin")]
+
+[node name="MannequinDroit" type="Node3D" parent="."]
+transform = Transform3D(-0.8, 0, -0.6, 0, 1, 0, 0.6, 0, -0.8, 90.8, 0, 6.6)
+
+[node name="Modele" parent="MannequinDroit" instance=ExtResource("mannequin")]

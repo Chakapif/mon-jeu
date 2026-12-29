@@ -68,6 +68,7 @@ func _lancer() -> void:
 	_tester_places(chateau)
 	_tester_matieres(chateau)
 	_tester_pans(chateau)
+	_tester_marche()
 	for nom: String in PORTES:
 		_tester_porte(nom, PORTES[nom])
 	await _tester_chemins()
@@ -100,6 +101,22 @@ func _tester_matieres(chateau: Node3D) -> void:
 				elif surface == 0 and not matiere.resource_path.ends_with("pierre.tres"):
 					fautes.append("%s commence par %s" % [corps.name, matiere.resource_path])
 	_verifier(fautes.is_empty(), "la pierre d'abord, et aucune matière assombrie %s" % ", ".join(fautes))
+
+
+# Nouvelle allure ici seulement : les scènes du marché servent aussi à Jeanzantest.
+func _tester_marche() -> void:
+	for lieu: Array in [["Essais/Marche", "Etal*", 3], ["Essais/MaitreDArmes", "Mannequin*", 2]]:
+		var endroit := current_scene.get_node(lieu[0])
+		var corps := endroit.find_children(lieu[1], "StaticBody3D", false, false)
+		var allure := endroit.get_node_or_null("AllureDuNord")
+		var bien := corps.size() == lieu[2] and allure != null and allure.get_child_count() == lieu[2]
+		for c: StaticBody3D in corps:
+			var neuf := allure.get_node_or_null(String(c.name)) as Node3D if allure != null else null
+			bien = bien and neuf != null and neuf.global_transform.is_equal_approx(c.global_transform) \
+				and c.get_child_count() > 0 and c.find_children("*", "MeshInstance3D", true, false).is_empty()
+		_verifier(bien, "%s : les nouveaux modèles aux mêmes places, les anciens partis" % lieu[0])
+		var ailleurs := Array(ResourceLoader.get_dependencies(endroit.scene_file_path))
+		_verifier(not ailleurs.is_empty() and not str(ailleurs).contains("chateau_nord"), "%s : l'ancienne allure reste sur les autres cartes" % lieu[0])
 
 
 # Ce que mur_cassable.gd attend d'un pan.

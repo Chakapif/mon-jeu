@@ -22,7 +22,7 @@ OBJETS = {
 	"brasero": ("cff29e53", 1.3, 1200, 512, "bas", 0, 0.8, 0.55),
 	"torche": ("77db436d", 0.95, 1000, 256, "mur", 1, 1.0, 1.0),
 	"crane": ("ebd6e5b5", 1.1, 1800, 512, "mur", 0, 0.3, 1.0),
-	# Les armes d'Isaure, posées debout ou à plat dans scenes/marche.tscn.
+	# Les armes d'Isaure, posées debout ou à plat dans scenes/chateau_nord/etals.tscn.
 	"epee": ("armes/antique_estoc", 1.15, 1400, 512, "milieu", 0, 1.0, 1.0),
 	"hache": ("armes/wooden_axe", 0.85, 1000, 512, "milieu", 0, 0.5, 0.6),
 	"hache_longue": ("armes/wooden_axe_03", 1.05, 1000, 512, "milieu", 0, 0.5, 0.6),

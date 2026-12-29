@@ -284,16 +284,15 @@ Licence : CC0. 5 modèles, dont 5 utilisés.
 
 ### `assets/quaternius/maitre_d_armes`
 
-Licence : CC0. 2 modèles, dont 1 utilisés.
+Licence : CC0. 2 modèles, dont 2 utilisés.
 
 #### Personnages (2)
 
-- Utilisé dans le jeu (glb) : `maitre_d_armes`
-- En réserve (glb) : `mannequin_de_bois`
+- Utilisé dans le jeu (glb) : `maitre_d_armes`, `mannequin_de_bois`
 
 ### `assets/quaternius/marchands`
 
-Licence : CC0. 20 modèles, dont 2 utilisés.
+Licence : CC0. 20 modèles, dont 20 utilisés.
 
 #### Personnages (2)
 
@@ -301,7 +300,7 @@ Licence : CC0. 20 modèles, dont 2 utilisés.
 
 #### Objets (18)
 
-- En réserve (glb) : `arc`, `bouclier_rond`, `caisse`, `collier`, `cuirasse_acier`, `cuirasse_cuir`, `ecu`, `epee`, `fiole_mana`, `fiole_vie`, `gant`, `hache_double`, `livre`, `ratelier`, `sac_a_dos`, `table`, `toit`, `tonneau`
+- Utilisé dans le jeu (glb) : `arc`, `bouclier_rond`, `caisse`, `collier`, `cuirasse_acier`, `cuirasse_cuir`, `ecu`, `epee`, `fiole_mana`, `fiole_vie`, `gant`, `hache_double`, `livre`, `ratelier`, `sac_a_dos`, `table`, `toit`, `tonneau`
 
 ### `assets/quaternius/objets`
 
@@ -440,7 +439,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/chateau_nord` | images | 4 | 10 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
-| `assets/chateau_nord/objets` | images | 0 | 19 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
+| `assets/chateau_nord/objets` | images | 0 | 40 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |

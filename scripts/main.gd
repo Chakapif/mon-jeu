@@ -173,6 +173,17 @@ func _changer_de_chateau() -> void:
 	move_child(nouveau, rang)
 	# À part : tout ce qui est sous Chateau en est un bâtiment (carte, murs cassables).
 	add_child(load("res://scenes/chateau_nord/cour.tscn").instantiate())
+	# Les étals et les mannequins changent d'allure ; leurs places et leurs collisions restent.
+	for lieu: Array in [["Essais/Marche", "Etal*", "res://scenes/chateau_nord/etals.tscn"],
+			["Essais/MaitreDArmes", "Mannequin*", "res://scenes/chateau_nord/mannequins.tscn"]]:
+		var endroit := get_node_or_null(lieu[0])
+		if endroit == null:
+			continue
+		for corps in endroit.find_children(lieu[1], "StaticBody3D", false, false):
+			for vieux in corps.get_children():
+				if vieux is not CollisionShape3D:
+					vieux.free()
+		endroit.add_child(load(lieu[2]).instantiate())
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.
