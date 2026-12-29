@@ -78,9 +78,10 @@ func _lancer() -> void:
 	current_scene.get_node("Player").global_position = Vector3(80.0, 0.5, 0.0)
 	await _images()
 	var racine := root.get_child_count()
+	var quai: Vector3 = _gare().descente
 	await _voyager("jeu", "essai", CHEMIN_JEU)
 	_verifier(int(_partie(CHEMIN_JEU)["joueur"]["inventaire"]["pieces"]) == 7, "la partie de la carte de jeu est écrite")
-	_verifier(_ou(CHEMIN_JEU).distance_to(Gare.DESCENTE) < 0.1, "elle reprendra au quai %s" % _ou(CHEMIN_JEU))
+	_verifier(_ou(CHEMIN_JEU).distance_to(quai) < 0.1, "elle reprendra au quai %s" % _ou(CHEMIN_JEU))
 	_verifier(_joueur.inventaire.pieces == 0, "aucune pièce n'est passée d'une carte à l'autre")
 	var choix := ConfigFile.new()
 	choix.load(CHOIX)
@@ -131,7 +132,7 @@ func _voyager(de: String, vers: String, chemin: String) -> void:
 	var arrive := await _jusqu_a(func() -> bool: return gare.etat == Gare.Etat.A_QUAI, 40.0)
 	process_frame.disconnect(compter)
 	await _images(60)
-	_verifier(arrive and heros.global_position.distance_to(Gare.DESCENTE) < 0.5 and heros.is_on_floor(),
+	_verifier(arrive and heros.global_position.distance_to(gare.descente) < 0.5 and heros.is_on_floor(),
 		"il descend sur le quai %s" % heros.global_position)
 	_verifier(not heros.get_node("CombatJoueur").intouchable and heros.is_physics_processing(), "et reprend la main")
 	_verifier(get_nodes_in_group("voyage").is_empty() and not paused, "le tunnel a disparu")
@@ -152,6 +153,6 @@ func _tester_la_voie_bloquee() -> void:
 	var heros: CharacterBody3D = carte.get_node("Player")
 	_verifier(parti and rentre and current_scene == carte, "le train revient, la carte n'a pas changé")
 	_verifier("La voie est bloquée, retour à la gare." in messages, "et le dit")
-	_verifier(heros.global_position.distance_to(Gare.DESCENTE) < 0.5 and not heros.get_node("CombatJoueur").intouchable,
+	_verifier(heros.global_position.distance_to(gare.descente) < 0.5 and not heros.get_node("CombatJoueur").intouchable,
 		"le héros est sur le quai, comme avant")
 	_verifier(_joueur.inventaire.pieces == 7 and _sauvegarde.actif, "sa partie continue")
