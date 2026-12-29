@@ -615,6 +615,16 @@ func _serres() -> void:
 
 # --- Le Nid ---------------------------------------------------------------------------
 
+# À combien du sol où il est posé, l'os le plus bas de son squelette.
+func _os_le_plus_bas() -> float:
+	var sol: float = _arene.manege.to_global(_griffon._point).y
+	var bas := INF
+	for os: Skeleton3D in _griffon.corps.find_children("*", "Skeleton3D", true, false):
+		for i in os.get_bone_count():
+			bas = minf(bas, (os.global_transform * os.get_bone_global_pose(i).origin).y - sol)
+	return bas
+
+
 func _nid() -> void:
 	# Le Nid rend de la mana, et le Griffon n'y laisse personne traîner.
 	await _neuf_serres("nid", Vector3(0.0, 0.0, 4.0))
@@ -694,6 +704,8 @@ func _nid() -> void:
 		_verifier(_zones()[0].jaune == essai[1], "%s" % ["jaune" if essai[1] else "rouge : le bouclier n'est pas prêt"])
 		await _attendre(0.4)
 		if essai[0] == "bouclier":
+			var pattes := _os_le_plus_bas()
+			_verifier(pattes > -0.3 and pattes < 1.0, "dressé pour griffer, ses pattes n'entrent pas dans le sol (%.2f m)" % pattes)
 			_combat.lancer("blocage")
 		elif essai[0] == "courir":
 			var loin: Vector3 = _heros.global_position - _griffon.global_position
