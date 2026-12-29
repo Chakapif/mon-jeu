@@ -29,6 +29,7 @@ const DEHORS := 1.1       # le sol abîmé dépasse la zone et se perd dans l'he
 const MOTTE_DEHORS := 0.3 # une motte à cheval sur le bord se lève si elle ne sort pas plus
 const POSEE := 0.26       # le tirage d'un morceau qui ne se lève jamais, pour « levees » sous 0,98
 const BORD_LARGE := 1.6   # bord_devant.gdshader ne dessine rien plus loin du bord
+const PROFOND := 12.0     # pas de sol jusque-là : c'est le vide, à côté d'un pont ou d'une île
 const RANGS := 4          # zones qui se croisent : la dernière annoncée se dessine au-dessus
 const VAPEUR := Color(0.7, 0.75, 0.76)
 const GESTES := ["esquiver", "parer", "aucun"]  # comme dans lisere.gdshaderinc
@@ -51,6 +52,10 @@ var _coin := Vector2.ZERO
 var _cotes := Vector2i.ONE         # du relevé fin
 var _gros := PackedFloat32Array()  # hauteurs, tous les PAS_SOL
 var _gros_cotes := Vector2i.ONE
+var _manque := PackedByteArray()   # 1 : pas de sol sous ce point de _gros
+var _rebords := {}                 # près du vide, le relevé fin : hauteur, ou NAN
+var _fines := PackedFloat32Array() # hauteurs, tous les PAS_FIN ; vide quand il y a du sol partout
+var _trous := PackedByteArray()    # 1 : le vide, tous les PAS_FIN ; vide quand il y a du sol partout
 var _bords := PackedFloat32Array() # mètres jusqu'au bord, tous les PAS_FIN
 var _releve: ImageTexture
 var _rang := 0
@@ -179,18 +184,95 @@ func _relever_le_sol() -> void:
 	_surface = eau + 0.03 - global_position.y
 	var monde := get_world_3d().direct_space_state
 	var requete := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.DOWN, 1, exclus)
+	_manque.resize(_gros.size())
 	for z in _gros_cotes.y:
 		for x in _gros_cotes.x:
-			var p := global_position + Vector3(_coin.x + x * PAS_SOL, 0.0, _coin.y + z * PAS_SOL)
-			requete.from = p + Vector3.UP * 5.0
-			requete.to = p + Vector3.DOWN * 12.0
-			var touche := monde.intersect_ray(requete)
-			_gros[z * _gros_cotes.x + x] = maxf(0.0 if touche.is_empty() else touche.position.y - global_position.y, _surface)
+			var i := z * _gros_cotes.x + x
+			var h := _sonder(monde, requete, _coin + Vector2(x, z) * PAS_SOL)
+			_manque[i] = int(is_nan(h))
+			_gros[i] = 0.0 if is_nan(h) else h
+	if _manque.has(1):
+		_sonder_les_rebords(monde, requete)
+
+
+# Hauteur du sol sous ce point, par rapport au nœud ; NAN au-dessus du vide.
+func _sonder(monde: PhysicsDirectSpaceState3D, requete: PhysicsRayQueryParameters3D, p: Vector2) -> float:
+	var ici := global_position + Vector3(p.x, 0.0, p.y)
+	requete.from = ici + Vector3.UP * 5.0
+	requete.to = ici + Vector3.DOWN * PROFOND
+	var touche := monde.intersect_ray(requete)
+	if touche.is_empty():
+		return _surface if _surface > -PROFOND else NAN
+	return maxf(touche.position.y - global_position.y, _surface)
+
+
+# Un pont est plus étroit que deux pas du relevé : là où le sol s'arrête, on regarde de plus près.
+func _sonder_les_rebords(monde: PhysicsDirectSpaceState3D, requete: PhysicsRayQueryParameters3D) -> void:
+	var fin := roundi(PAS_SOL / PAS_FIN)
+	for z in _gros_cotes.y - 1:
+		for x in _gros_cotes.x - 1:
+			var i := z * _gros_cotes.x + x
+			var manquent := _manque[i] + _manque[i + 1] + _manque[i + _gros_cotes.x] + _manque[i + _gros_cotes.x + 1]
+			if manquent == 0 or manquent == 4:
+				continue
+			for n in (fin + 1) * (fin + 1):
+				var ou := Vector2i(x * fin + n % (fin + 1), z * fin + n / (fin + 1))
+				var k := ou.y * _cotes.x + ou.x
+				if not _rebords.has(k):
+					_rebords[k] = _sonder(monde, requete, _coin + Vector2(ou) * PAS_FIN)
+
+
+# Dans le fil : le relevé fin, avec ses trous. Au bord du vide, un trou prend la hauteur du sol
+# voisin : le dessin reste à plat jusqu'au bout du pont.
+func _creuser_les_trous() -> void:
+	if not _manque.has(1):
+		return
+	var fin := roundi(PAS_SOL / PAS_FIN)
+	var hauteurs := PackedFloat32Array()
+	var trous := PackedByteArray()
+	hauteurs.resize(_cotes.x * _cotes.y)
+	trous.resize(hauteurs.size())
+	for z in _cotes.y:
+		for x in _cotes.x:
+			var i := z * _cotes.x + x
+			var h := _lire(_gros, _gros_cotes, PAS_SOL, _coin + Vector2(x, z) * PAS_FIN)
+			if not _rebords.has(i):
+				trous[i] = _manque[z / fin * _gros_cotes.x + x / fin]
+			elif is_nan(_rebords[i]):
+				trous[i] = 1
+				h = _sol_voisin(x, z, h)
+			else:
+				h = _rebords[i]
+			hauteurs[i] = h
+	_fines = hauteurs
+	_trous = trous
+
+
+func _sol_voisin(x: int, z: int, sinon: float) -> float:
+	for loin in range(1, 5):
+		for sens: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var ou := Vector2i(x, z) + sens * loin
+			if ou.x < 0 or ou.y < 0 or ou.x >= _cotes.x or ou.y >= _cotes.y:
+				continue
+			var h: float = _rebords.get(ou.y * _cotes.x + ou.x, NAN)
+			if not is_nan(h):
+				return h
+	return sinon
 
 
 ## Le sol sous ce point, par rapport au nœud.
 func sol(p: Vector2) -> float:
+	if not _fines.is_empty():
+		return _lire(_fines, _cotes, PAS_FIN, p)
 	return _lire(_gros, _gros_cotes, PAS_SOL, p)
+
+
+## Rien sous ce point : ni terre ni pierres à y dessiner.
+func dans_le_vide(p: Vector2) -> bool:
+	if _trous.is_empty():
+		return false
+	var ou := Vector2i(((p - _coin) / PAS_FIN).round()).clamp(Vector2i.ZERO, _cotes - Vector2i.ONE)
+	return _trous[ou.y * _cotes.x + ou.x] == 1
 
 
 ## Comme _au_bord(), en bien plus rapide : à quelques centimètres près, une fois le relevé fait.
@@ -207,6 +289,7 @@ func _lire(table: PackedFloat32Array, cotes: Vector2i, pas: float, p: Vector2) -
 
 # Dans le fil : relevé, morceaux, nappe, mottes et grains.
 func _travailler() -> void:
+	_creuser_les_trous()
 	var grille := _mesurer_le_bord()
 	var releve := PackedFloat32Array()
 	releve.resize(_cotes.x * _cotes.y * 2)
@@ -277,6 +360,8 @@ func _mesurer_le_bord() -> Array:
 					var p := ici + Vector2(n % 3, n / 3) * PAS_SOL * 0.5
 					sommets.append(Vector3(p.x, sol(p) + AU_DESSUS, p.y))
 				for n: int in [0, 1, 3, 4]:
+					if dans_le_vide(ici + Vector2(n % 3 + 0.5, n / 3 + 0.5) * PAS_SOL * 0.5):
+						continue
 					indices.append_array([k + n, k + n + 1, k + n + 3, k + n + 1, k + n + 4, k + n + 3])
 	var grille := []
 	grille.resize(Mesh.ARRAY_MAX)
@@ -308,6 +393,9 @@ func _morceaux_du_sol() -> Array:
 		tour.append(Vector3(point.x, 0.0, point.y))
 	var pas := float(fiche["morceau_m"])
 	var morceaux := SolBrise.decouper([tour], pas, func(germe: Vector2) -> bool: return pres_du_bord(germe) > -DEHORS - pas * 1.6)
+	var poses := morceaux.filter(func(piece: Array) -> bool: return not dans_le_vide(piece[1]))
+	if not poses.is_empty():
+		morceaux = poses
 	for piece: Array in morceaux:
 		for point: Vector2 in piece[0]:
 			if pres_du_bord(point) < 0.2 - MOTTE_DEHORS and _au_bord(point) < -MOTTE_DEHORS:

@@ -57,6 +57,8 @@ func _lancer() -> void:
 	await _breche()
 	_etape = "rayon et griffes"
 	await _rayon_et_griffes()
+	_etape = "pont"
+	await _sur_un_pont()
 	_etape = "vapeur"
 	await _sur_l_eau()
 	_etape = "plaie et roche ouverte"
@@ -289,6 +291,40 @@ func _sur_l_eau() -> void:
 		_verifier(bouffees == (0 if eau < ici.y else int(zone.fiche["vapeur"])), "souffle %s : %d bouffées de vapeur" % ["au sec" if eau < ici.y else "sur l'eau", bouffees])
 		zone.queue_free()
 		await _images(2)
+
+
+# Un piqué sur un pont étroit, loin au-dessus du sol : la terre et le bord restent sur le tablier.
+func _sur_un_pont() -> void:
+	const DEMI := 1.75
+	const DEHORS := 0.8  # un morceau de 1 m dont le milieu est encore sur le pont
+	var pont := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(DEMI * 2.0, 1.0, 40.0)
+	pont.add_child(forme)
+	_scene.add_child(pont)
+	var ici := Vector3(0.0, 150.0, 0.0)
+	pont.global_position = ici + Vector3.DOWN * 0.5
+	await _images(3)
+	var zone: Node3D = EffetsDragons.annoncer(_boss, "pique", "vorndrak", EffetsDragons.tour_rond(ici, 6.0), ici, 2.0)
+	zone._recevoir()
+	_verifier(not zone.pieces.is_empty() and zone.pieces.all(func(piece: Array) -> bool: return absf(piece[1].x) <= DEMI + 0.3),
+			"pont : aucune motte au-dessus du vide (%d mottes)" % zone.pieces.size())
+	_verifier(zone.pieces.any(func(piece: Array) -> bool: return piece[1].y > 4.0) and zone.pieces.any(func(piece: Array) -> bool: return piece[1].y < -4.0),
+			"pont : la zone va d'un bout à l'autre du disque")
+	for i in 2:
+		var points: PackedVector3Array = zone.get_child(i).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var indices: Variant = zone.get_child(i).mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+		var loin := 0.0
+		var ecart := 0.0
+		for k in (indices.size() if indices != null and not indices.is_empty() else points.size()):
+			var p := points[indices[k] if indices != null and not indices.is_empty() else k]
+			loin = maxf(loin, absf(p.x))
+			ecart = maxf(ecart, absf(p.y - zone.AU_DESSUS))
+		_verifier(loin <= DEMI + DEHORS + 0.2, "pont : dessin %d, à %.1f m du milieu au plus" % [i, loin])
+		_verifier(ecart < 0.05, "pont : dessin %d, à plat sur le tablier (écart %.2f m)" % [i, ecart])
+	zone.free()
+	pont.free()
 
 
 # Tracés dès l'annonce, d'un côté à l'autre, sans jamais sortir de ce qui blesse.
