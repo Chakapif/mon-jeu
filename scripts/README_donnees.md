@@ -41,6 +41,11 @@ En dehors des points de vie, il n'y a **que la mana**. Toutes les classes y
 piochent, guerrier compris. Il n'y a volontairement pas de barre ni de champ
 « énergie » : ne pas en ajouter.
 
+Seule exception, à l'essai : une classe choisie (système `classes_jouables`, carte
+d'essai) peut remplacer la mana par sa propre ressource. Elle passe par la même barre
+et les mêmes méthodes (`obtenir_mana`, `depenser_mana`…) : seuls changent son nom, sa
+couleur, son maximum et sa vitesse, écrits dans `data/classes_jouables.json`.
+
 ## Classes de personnage
 
 Une classe est une **entrée de données**, dans

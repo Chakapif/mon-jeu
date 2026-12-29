@@ -47,12 +47,15 @@ signal mana_change(mana: int, mana_max: int)
 signal mort_evitee(pv_avant: int)
 ## Un coup vient d'être arrêté parce qu'il est [member protege].
 signal coup_arrete
+## Il joue une autre classe ([param avant] : celle qu'il quitte, "" pour le héros d'avant).
+signal classe_change(avant: String)
 
 ## Classe donnée au joueur tant qu'on n'en a pas d'autre.
 const CLASSE_PAR_DEFAUT := "mj"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const ClassesJouables := preload("res://scripts/classes_jouables.gd")
 const RIEN_A_RENDRE := Vector2i(-1, -1)
 const BARRE_PLEINE := 1 << 30  # plus que tout maximum
 
@@ -61,6 +64,9 @@ var equipement: Equipement
 ## enchantements ajoutent leur part (caracteristiques.gd).
 var caracteristiques := Caracteristiques.new()
 var sorts: CarnetSorts
+## La classe choisie (classes_jouables.gd), "" : le héros d'avant. Gardée d'une partie à
+## l'autre par sauvegarde.gd, pas par vers_dictionnaire().
+var classe_jouee := ""
 var effets := EffetsPotions.new()  # des potions bues ; ni sauvegardés, ni gardés à la mort
 var arme_rangee := ""  # celle que remplace un outil tenu en main (la longue-vue)
 
@@ -138,6 +144,17 @@ static func depuis_classe(nom: String, id_classe: String, niveau: int = 1) -> Pe
 
 func obtenir_classe() -> String:
 	return _classe
+
+
+## Change de classe : ses sorts, puis sa ressource, pleine. Niveau, équipement et talents
+## restent.
+func jouer_la_classe(id: String) -> void:
+	if id == classe_jouee:
+		return
+	var avant := classe_jouee
+	classe_jouee = id
+	classe_change.emit(avant)
+	definir_mana(obtenir_mana_max())
 
 
 # Le nombre de cases de la barre vient de la classe.
@@ -412,6 +429,9 @@ func obtenir_mana() -> int:
 
 
 func obtenir_mana_max() -> int:
+	var ressource := ClassesJouables.ressource(classe_jouee)
+	if not ressource.is_empty():
+		return int(ressource["maximum"])
 	return roundi((_mana_max + _mana_d_equipement) * _part_mana)
 
 

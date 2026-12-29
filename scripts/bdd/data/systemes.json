@@ -38,6 +38,7 @@
 	"cible_libre": false,
 	"deplacer_sorts": false,
 	"arbre_talents": false,
+	"classes_jouables": false,
 	"maitre_d_armes": false,
 	"enchantements": false,
 	"dragon_toujours_ciblable": false,
