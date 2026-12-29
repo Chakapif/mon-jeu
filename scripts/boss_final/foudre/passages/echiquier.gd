@@ -101,6 +101,11 @@ func porte(rang: int, secondes := 0.0) -> bool:
 	return rang >= 0 and rang < dalles.size() and _reste[rang] > secondes
 
 
+## Seulement les deux bords : les dalles tombent.
+func _tient(_joueur: Node3D, ici: Vector2) -> bool:
+	return ici.y < debut + _seuil or ici.y > fin - _seuil
+
+
 func point_sur(joueur: Node3D) -> Vector3:
 	return place(atteinte) if atteinte >= 0 else super(joueur)
 

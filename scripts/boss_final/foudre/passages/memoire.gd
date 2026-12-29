@@ -94,6 +94,11 @@ func place(rang: int) -> Vector3:
 	return en(la.x, la.y)
 
 
+## Seulement les deux bords : une dalle du chemin, trop lointaine, se brise sous lui.
+func _tient(_joueur: Node3D, ici: Vector2) -> bool:
+	return case_sous(ici).x < 0
+
+
 func point_sur(joueur: Node3D) -> Vector3:
 	return place(atteinte) if atteinte >= 0 else super(joueur)
 

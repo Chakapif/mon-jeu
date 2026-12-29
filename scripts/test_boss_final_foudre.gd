@@ -757,6 +757,22 @@ func _tester_memoire() -> void:
 			if passage.dalles[passage.chemin[k]].lueur() >= 1.0 and not k in rallumees:
 				rallumees.append(k)
 	_verifier(rallumees == range(6, passage.chemin.size()), "et la suite se montre une fois, dans l'ordre : %s" % [rallumees])
+	# Tombé d'une dalle du chemin trop lointaine, sans aucune bonne : y revenir, c'était
+	# retomber sans fin.
+	passage = await _ouvrir("memoire")
+	while passage.temps != passage.Temps.REFAIRE:
+		await _pas()
+	_poser(passage.place(3) + Vector3.UP * 0.05)
+	while _punitions.is_empty():
+		await _pas()
+	await _secondes(0.3)
+	var chutes := 0
+	for i in 60 * 8:
+		var avant := _joueur.global_position.y
+		await _pas()
+		chutes += 1 if _joueur.global_position.y - avant > 3.0 else 0  # reposé
+	_verifier(chutes == 0 and _joueur.is_on_floor() and passage.ou(_joueur.global_position).y < passage.debut + passage._seuil,
+		"tombé avant la première bonne dalle, il revient sur le bord et y tient (%d chutes de plus)" % chutes)
 
 
 func _tester_mur() -> void:
@@ -819,6 +835,8 @@ func _tester_echiquier() -> void:
 	_verifier(_joueur.is_on_floor() and passage.porte(2) and not passage.porte(3), "sa dalle l'attend pendant qu'il est étourdi")
 	await _secondes(1.2)
 	_verifier(passage.porte(3), "puis la suite repart de là")
+	_verifier(passage._tient(_joueur, Vector2(0.0, passage.debut)) and not passage._tient(_joueur, passage.ou(passage.place(0))),
+		"sans dalle atteinte, il reviendrait sur le bord, jamais au-dessus du vide")
 
 
 # --- Le sanctuaire --------------------------------------------------------------------
