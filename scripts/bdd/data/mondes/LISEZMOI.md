@@ -73,7 +73,8 @@ Une liste. Obligatoires : `id`, `genre`, `x`, `z`.
 - `nom`, `cap_deg`, `rayon_m` (place prise : deux lieux ne se chevauchent pas ; `dans` : l'`id` du
   lieu où il est posé exprès), `y` (en plus du sol), `sol` (`suivre`, `eau` : posé sur l'eau, `air` : `y` depuis zéro, `plat` : le relief a été aplani).
 - `scene` et ses `reglages`, ou `modele` avec `echelle`, `matiere` (elle remplace celles du modèle)
-  et `collision` (`aucune`, `boite`, `maillage`). Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
+  et `collision` (`aucune`, `boite`, `maillage`). `piece` ne garde qu'un morceau du modèle ;
+  `cercle` (`nombre`, `rayon_m`, `tailles`, `enfoui_m`) le répète tout autour du lieu. Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
   `lieux_portail`, `lieux_camp`…
 - `systeme` : le lieu n'existe que si ce système est allumé.
 - `groupe` : un morceau de la carte d'essai, déplacé d'un bloc. `ancre` [x, z] est son ancien

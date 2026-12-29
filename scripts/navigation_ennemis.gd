@@ -425,6 +425,21 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	return route
 
 
+## Comme chemin(), d'un bout à l'autre d'une grande carte. Godot arrête d'ordinaire sa
+## recherche après 4096 polygones : assez pour un ennemi, pas pour un voyage. Plus lent.
+func chemin_complet(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
+	if not est_prete():
+		return PackedVector3Array()
+	var demande := NavigationPathQueryParameters3D.new()
+	demande.map = _carte
+	demande.start_position = depart
+	demande.target_position = arrivee
+	demande.path_search_max_polygons = 0
+	var reponse := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(demande, reponse)
+	return reponse.path
+
+
 # Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près :
 # sous un étage ou un escalier, non.
 func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
