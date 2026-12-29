@@ -29,6 +29,11 @@ static func parts_des_coups() -> Dictionary:
 	return _donnees().get("degats_part", {})
 
 
+## Part de la vie qu'un coup ne dépasse jamais, armure comptée. INF : pas de plafond.
+static func coup_max() -> float:
+	return _donnees().get("coup_max_part", INF)
+
+
 ## Sa fiche (pnjs.json), avec le nom, le modèle et les gestes de son nouveau corps.
 static func fiche(id: String) -> Dictionary:
 	var commune := Catalogue.obtenir_pnj(id)
