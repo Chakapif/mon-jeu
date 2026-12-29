@@ -317,6 +317,14 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **Tout est dans** [`BOSS_FINAL.md`](./BOSS_FINAL.md).
 - **État** : retenue, pour la carte d'essai. En construction, pas encore jouable. Combat défini de notre côté
 
+## 32. Le nécromancien
+
+- **En jeu** : dans certaines vagues, un nécromancien se tient loin et relève les squelettes tombés. Il faut le tuer en premier : ceux qu'il a relevés s'affaissent alors.
+- **Pour l'arrêter** : son sort dure deux secondes et se voit au sol. L'étourdir, le repousser ou lui porter un coup puissant le coupe.
+- **Jamais de foule sans fin** : il remplace trois squelettes de la vague, et ne relève pas plus de neuf morts en tout.
+- **Déjà à essayer** sur la carte d'essai ([fiche](./CARTE_D_ESSAI.md), [#454](https://github.com/Chakapif/mon-jeu/issues/454)).
+- **État** : en essai
+
 ## Modèle de fiche
 
 Copier ce bloc au-dessus de ce titre et remplir ce qu'on sait. Une case vide ne gêne pas.

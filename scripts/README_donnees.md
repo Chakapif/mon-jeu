@@ -568,6 +568,24 @@ L'éléphant charge tout seul un mur cassable qui le sépare du héros, à moins
 `siege_m`. Si le héros est à plus de `siege_heros_m` et qu'un chemin mène à lui, il
 contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1, point, direction)`.
 
+## Le nécromancien (`necromancien.gd`)
+
+Il reste à distance, derrière un des siens, et lance deux sorts annoncés : relever les
+squelettes tombés, et un crâne qui s'abat là où va le héros. Qui fait quoi :
+
+- `necromancien.gd` : ce qu'il décide (sa place, ses sorts, ce qui les coupe) ;
+- `necromanciens.gd` : dans quelle vague il vient, qui se relève, ce que fait sa mort ;
+- `signes_necromancien.gd` : ce qu'on voit. Le sol prévient avec la ligne `necromancien`
+  de `effets_zone.json`.
+
+Réglages : `necromancien.json` (vagues, durée et recharge des sorts, `maximum` de relevés) ;
+sa vie, sa vitesse et son modèle sont dans `pnjs.json`. Un relevé est un squelette neuf
+dont la mort reste « en sursis » (`retenir_mort`, `ennemi.gd`) : ni niveau, ni butin, ni
+quête. Un autre ennemi peut entrer ainsi dans une vague : `vagues.accueillir(ennemi)`.
+
+Pour une carte : ajouter son nom à la ligne `necromancien` de `systemes_reserves.json`,
+puis allumer le système dans son `systemes.json`.
+
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le
