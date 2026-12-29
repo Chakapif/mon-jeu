@@ -605,13 +605,21 @@
 				"siege_m": 18.0,
 				"siege_heros_m": 25.0,
 				"marge_contact_m": 0.4,
+				"marge_mur_m": 0.0,
 				"degats_part": 0.4,
 				"recul_m": 7.0,
 				"recul_ennemis_m": 5.0,
 				"etourdit_s": 0.8
 			},
 			"sonne_s": {"heros": 1.2, "vide": 2.5, "mur": 4.0},
-			"equipage": {"pnj": "squelette_arbaletrier", "nombre": 2, "a_pied": true, "places_m": [[0.5, 0.22, 0.75], [-0.5, 0.22, 0.75], [0.0, 0.22, -0.65]], "cadence": 1.6}
+			"equipage": {"pnj": "squelette_arbaletrier", "nombre": 2, "a_pied": true, "places_m": [[0.5, 0.22, 0.75], [-0.5, 0.22, 0.75], [0.0, 0.22, -0.65]], "cadence": 1.6},
+			"_sauvage": "Système « elephant_sauvage » : ce qui remplace les réglages au-dessus. marge_mur_m : il s'arrête d'autant plus loin du mur, pour que sa tête baissée n'y entre pas. places_m : le plancher de sa tour de rondins.",
+			"sauvage": {
+				"modele": "res://assets/creatures/elephant_sauvage/elephant_sauvage.glb",
+				"charge": {"marge_mur_m": 0.1},
+				"sonne_s": {"mur": 6.0},
+				"equipage": {"places_m": [[0.5, 0.1, 0.75], [-0.5, 0.1, 0.75], [0.0, 0.1, -0.65]]}
+			}
 		}
 	}
 ]

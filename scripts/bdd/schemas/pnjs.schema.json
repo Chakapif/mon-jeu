@@ -653,6 +653,9 @@
        },
        "siege_heros_m": {
         "type": "number"
+       },
+       "marge_mur_m": {
+        "type": "number"
        }
       },
       "additionalProperties": false,
@@ -663,6 +666,7 @@
        "acceleration_s",
        "depassement_m",
        "distance_max_m",
+       "marge_mur_m",
        "marge_contact_m",
        "degats_part",
        "recul_m",
@@ -690,6 +694,30 @@
        "heros",
        "vide",
        "mur"
+      ]
+     },
+     "_sauvage": {
+      "type": "string"
+     },
+     "sauvage": {
+      "type": "object",
+      "properties": {
+       "modele": {
+        "type": "string"
+       },
+       "charge": {
+        "type": "object"
+       },
+       "sonne_s": {
+        "type": "object"
+       },
+       "equipage": {
+        "type": "object"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "modele"
       ]
      },
      "equipage": {
@@ -737,7 +765,8 @@
      "foulees_m_s",
      "charge",
      "sonne_s",
-     "equipage"
+     "equipage",
+     "sauvage"
     ]
    },
    "taille_m": {

@@ -62,6 +62,8 @@ func _tout_tester() -> void:
 	print("-- Carte d'essai --")
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	# Son allure d'avant, celle des autres cartes ; la nouvelle : test_elephant_sauvage.gd.
+	Catalogue.forcer_systeme("elephant_sauvage", false)
 	await _ouvrir("essai")
 	_tester_le_poste()
 	_tester_apparition()
