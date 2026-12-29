@@ -57,6 +57,7 @@ const PARTOUT := 9
 const PORTEE := 1.2         # m : un choc abîme le morceau le plus proche, à ça près
 const ELARGIE := 0.7        # m : une brèche est plus large en haut, de chaque côté
 const AU_DESSUS := 3.0      # m de vide taillés plus haut que la courtine
+const CRENEAUX := 1.8       # m au-dessus de la courtine : plus haut, il n'y a que la tour
 const PROFIL := "profil_m"
 const IMAGE := "image_m"
 
@@ -119,6 +120,24 @@ func _trouver_la_tour() -> void:
 			pied = Vector2(maxf(pied.x, boite.end.x), maxf(pied.y, boite.end.z))
 	if pied != Vector2.ZERO:
 		_tour["pied"] = pied
+	_tour["toit"] = _debord_du_toit()
+
+
+# Ses avancées dessinées dépassent de ses collisions : coupées trop court, leur bord resterait
+# en l'air. Demi-largeur et demi-profondeur de tout ce qui est plus haut que les créneaux.
+func _debord_du_toit() -> Vector2:
+	var zone: AABB = _tour["zone"]
+	var toit := Vector2(zone.end.x, maxf(zone.end.z, -zone.position.z))
+	var haut := taille_courtine().y + CRENEAUX
+	for maille: MeshInstance3D in _morceaux:
+		var vers := pan.global_transform.affine_inverse() * maille.global_transform
+		if (vers * (_morceaux[maille] as Mesh).get_aabb()).end.y <= haut:
+			continue
+		for point in (_morceaux[maille] as Mesh).get_faces():
+			var ici := vers * point
+			if ici.y > haut:
+				toit = Vector2(maxf(toit.x, absf(ici.x)), maxf(toit.y, absf(ici.z)))
+	return toit
 
 
 static func _boite_de(forme: Shape3D) -> AABB:
@@ -292,9 +311,9 @@ func ouvrir_une_arche(x: float, ouverture: Vector2, deja_faite := false) -> void
 	_refaire()
 
 
-## Faux là où le pan porte une porte.
+## Faux là où le pan porte une porte, et devant sa tour : l'autre moitié cède plus vite.
 func casse_ici(point: Vector3) -> bool:
-	return _arche.is_empty() or _cote(point) != cote_de_l_arche() or _piece_en(pan.to_local(point).x) == MILIEU
+	return _arche.is_empty() or _cote(point) != cote_de_l_arche() and _piece_en(pan.to_local(point).x) != MILIEU
 
 
 func cote_de_l_arche() -> int:
@@ -544,7 +563,7 @@ func _bord(rang: int, x: float, sens: int) -> Dictionary:
 	hasard.seed = hash([pan.name, rang, sens])
 	var plus := ELARGIE
 	if ORDRE[rang] == MILIEU:  # la galerie et le toit dépassent de la tour
-		plus = maxf(plus, (_tour["zone"] as AABB).end.x + 0.35 - absf(x))
+		plus = maxf(plus, _tour["toit"].x + 0.1 - absf(x))
 	var points := PackedVector2Array([Vector2(x + sens * plus, haut)])
 	for hauteur: float in [0.62 + 0.04 * sens, 0.32, -0.1]:
 		points.append(Vector2(x + sens * (plus * maxf(hauteur, 0.0) + hasard.randf_range(0.0, 0.12)), haut * hauteur))
@@ -556,8 +575,8 @@ func _volumes_de_la_tour(vers: Transform3D) -> Array[Array]:
 	var zone: AABB = _tour["zone"]
 	var haut := taille_courtine().y
 	var pied: float = _tour["pied"].x + float(reglages["tour"]["marge_m"])
-	var large := zone.end.x + 0.35
-	var fond := maxf(zone.end.z, -zone.position.z) + 0.4
+	var large: float = _tour["toit"].x + 0.1
+	var fond: float = maxf(_tour["toit"].y, _demi_epaisseur(0.0)) + 0.4
 	return [Decoupe.boite(AABB(Vector3(-pied, -0.5, -fond), Vector3(pied * 2.0, haut + 0.6, fond * 2.0)), vers),
 		Decoupe.boite(AABB(Vector3(-large, haut - 0.05, -fond), Vector3(large * 2.0, zone.end.y - haut + 2.0, fond * 2.0)), vers)]
 
