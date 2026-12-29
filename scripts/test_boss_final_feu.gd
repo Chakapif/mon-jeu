@@ -13,7 +13,7 @@ const Pilote := preload("res://scripts/boss_final/feu/pilote_phenix.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 const LIEU := Vector3(0.0, 600.0, 0.0)
-const GRAINES := [11, 12, 13, 14, 15]
+const GRAINES := [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 
 var _monde: Node3D
 var _joueur: CharacterBody3D

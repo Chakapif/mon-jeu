@@ -18,6 +18,7 @@ extends RefCounted
 const COURSE := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const APPUI_S := 0.1         # un appui de saut ne compte qu'à l'image suivante : il le tient
 const TOUR_M := 3.6          # le rayon de ses boucles
+const PRESQUE_UN_TOUR := 4.4 # radians faits autour de l'oiseau avant de couper vers le début de sa trace
 const PREVOIT_S := 1.0       # jusqu'où il regarde s'il court dans du rouge
 const RONDE_M := 7.0         # le rayon de sa course au milieu du lac
 const LIBRE_M := 4.9         # autour d'un oiseau à enfermer : ni mur, ni bord
@@ -322,6 +323,10 @@ func _enfermer() -> void:
 		else:
 			_tourner_autour(Vector2.ZERO, RONDE_M)
 		return
+	var bout := _bout_de_trace(lui)
+	if bout != Vector2.INF and not _coupe(_ici(), bout):
+		_courir(_cap_vers(bout - _ici()))  # presque un tour : il coupe droit vers le début de sa trace
+		return
 	if _coupe(_ici(), lui) and _allure.length() < 6.0:
 		_tour = false
 		_passer_le_mur(lui)
@@ -341,6 +346,20 @@ func _enfermer() -> void:
 		_tour = false
 	if not _tourner_autour(_centre, TOUR_M):
 		_tour = false
+
+
+# Sa trace fait-elle déjà presque le tour de [param lui] ? Alors le point de son début le
+# plus proche, ce qu'un joueur vise pour la refermer ; sinon INF.
+func _bout_de_trace(lui: Vector2) -> Vector2:
+	var trace: PackedVector2Array = _p.lac.trace(_heros)
+	var ici := _ici()
+	var tourne := 0.0
+	var bout := Vector2.INF
+	for i in range(trace.size() - 2, -1, -1):
+		tourne += angle_difference((trace[i] - lui).angle(), (trace[i + 1] - lui).angle())
+		if absf(tourne) > PRESQUE_UN_TOUR and trace[i].distance_to(ici) < bout.distance_to(ici):
+			bout = trace[i]
+	return bout
 
 
 # --- Se placer --------------------------------------------------------------------
@@ -366,6 +385,14 @@ func _libre(ici: Vector2) -> float:
 	return libre
 
 
+# Mètres jusqu'à la dalle la plus proche : on n'y laisse pas de trace, la boucle s'y coupe.
+func _loin_du_solide(ici: Vector2) -> float:
+	var loin := INF
+	for dalle: Array in _p.lac.dalles:
+		loin = minf(loin, ici.distance_to(dalle[0]) - float(dalle[1]))
+	return loin
+
+
 func _coupe(de: Vector2, vers: Vector2) -> bool:
 	return _p.attaques.murs.any(func(mur: Object) -> bool:
 		return Geometry2D.segment_intersects_segment(de, vers, mur.a, mur.b) != null)
@@ -387,7 +414,8 @@ func _se_placer(lui: Vector2) -> void:
 				if lui != Vector2.INF:
 					var tombe := (p + (lui - p).normalized() * float(_p.fiche["phenix"]["recul_pare_m"])).limit_length(
 						_p.rayon() - float(_p.fiche["phenix"]["loin_du_bord_m"]))
-					prix += 20.0 * maxf(LIBRE_M - _libre(tombe), 0.0) + (40.0 if _coupe(p, tombe) else 0.0)
+					prix += 20.0 * maxf(LIBRE_M - minf(_libre(tombe), _loin_du_solide(tombe)), 0.0) \
+						+ (40.0 if _coupe(p, tombe) else 0.0)
 				if _libre(p) > 1.5 and prix < note:
 					note = prix
 					_place = p
