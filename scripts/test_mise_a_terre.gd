@@ -23,7 +23,7 @@ func _lancer() -> void:
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["suite", _la_suite], ["force", _selon_la_distance], ["coups", _pendant_ce_temps],
 			["repit", _repit], ["mur", _contre_un_mur], ["vide", _au_bord_du_vide], ["mort", _tue_a_terre],
-			["grands", _les_grands], ["boss", _un_boss], ["groupe", _trois_bombes], ["sol", _vrai_sol_a_terre], ["eteint", _eteint]]:
+			["grands", _les_grands], ["boss", _un_boss], ["groupe", _trois_bombes], ["mesure", _mesurer], ["sol", _vrai_sol_a_terre], ["eteint", _eteint]]:
 		if demandees.is_empty() or partie[0] in demandees:
 			await partie[1].call()
 	_sans_chemin.free()
@@ -256,31 +256,51 @@ func _un_boss() -> void:
 
 func _trois_bombes() -> void:
 	print("-- Trois bombes sur trente ennemis --")
-	await _vider()
-	for i in 30:
-		_poser(Vector3((i % 6) * 1.5 - 4.0, 0, 8.0 + (i / 6) * 1.5))
-	await _images(10)
-	var repos := await _duree_d_un_pas(60)
-	var debut := Time.get_ticks_usec()
+	await _trente()
 	for x in [-3.0, 0.0, 3.0]:
 		_bombe(SOL + Vector3(x, 0, 11))
-	var lancer := (Time.get_ticks_usec() - debut) / 1000.0
 	var projetes := _poses.filter(func(e: Node) -> bool: return ControlesEnnemi.de(e).a_terre()).size()
 	_verifier(projetes > 20, "%d sur 30 en l'air" % projetes)
-	var envol := await _duree_d_un_pas(60)
-	print("[MESURE] les trois bombes : %.1f ms ; un pas de physique : %.2f ms au repos, %.2f ms pendant l'envol" % [lancer, repos, envol])
 	await _secondes(6.0)
 	var remis := _poses.filter(func(e: Node3D) -> bool:
 		return e.is_on_floor() and e.global_position.y < SOL.y + 0.1 and not ControlesEnnemi.de(e).a_terre())
 	_verifier(remis.size() == _poses.size(), "tous relevés, tous au sol (%d sur %d)" % [remis.size(), _poses.size()])
 
 
-func _duree_d_un_pas(images: int) -> float:
-	var total := 0.0
-	for i in images:
+func _trente() -> void:
+	await _vider()
+	for i in 30:
+		_poser(Vector3((i % 6) * 1.5 - 4.0, 0, 8.0 + (i / 6) * 1.5))
+	await _images(20)
+
+
+# Ce que coûte une bombe sur trente ennemis, à côté des deux que l'on connaît déjà. Rien
+# n'est jugé ici : le temps dépend de la machine.
+func _mesurer() -> void:
+	print("-- Le temps d'une bombe --")
+	for cas: Array in [["bombe de feu", "bombe_feu", true], ["choc, ancienne", "bombe_choc", false], ["choc, nouvelle", "bombe_choc", true],
+			["bombe de feu", "bombe_feu", true], ["choc, ancienne", "bombe_choc", false], ["choc, nouvelle", "bombe_choc", true]]:
+		Catalogue.forcer_systeme("mise_a_terre", cas[2])
+		await _trente()
+		var repos := await _une_image(30)
+		var lancer: Dictionary = Catalogue.obtenir_objet(cas[1])["lancer"]
+		root.get_node("Debug").annoncer_coup(cas[1])
+		var debut := Time.get_ticks_usec()
+		EffetObjet.appliquer(_scene, lancer, EffetObjet.degats(_donnees.personnage, lancer), SOL + Vector3(0, 0.1, 11), SOL)
+		var coup := (Time.get_ticks_usec() - debut) / 1000.0
+		var suivante := await _une_image(1)
+		print("[MESURE] %s : la bombe %.1f ms, l'image d'après %.1f, puis %.2f (au repos %.2f)" % [
+			cas[0], coup, suivante, await _une_image(40), repos])
+	Catalogue.forcer_systeme("mise_a_terre", true)
+
+
+# Sans attendre l'écran (--headless --fixed-fps), une image dure ce que dure son calcul.
+func _une_image(combien: int) -> float:
+	await physics_frame
+	var debut := Time.get_ticks_usec()
+	for i in combien:
 		await physics_frame
-		total += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
-	return total * 1000.0 / images
+	return (Time.get_ticks_usec() - debut) / 1000.0 / combien
 
 
 # Sur la vraie carte, depuis les postes : jamais coincé, toujours sur un sol d'où il sait venir.
