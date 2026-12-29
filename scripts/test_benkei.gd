@@ -249,7 +249,7 @@ func _preparer(seul: String, loin: float) -> void:
 # Lance l'attaque, rend la part de vie perdue. [param reagir] : le pilote répond.
 func _subir(nom: String, reagir: bool) -> float:
 	await _preparer(OU[nom], {"cercle": 2.7, "hache": 6.0, "saisie": 4.0}.get(nom, 2.4))
-	var pilote := Pilote.new(_heros, _benkei) if reagir else null
+	var pilote: Pilote = Pilote.new(_heros, _benkei) if reagir else null
 	var finie := [false]
 	_benkei.attaque_finie.connect(func(_n: String, _t: bool, _p: bool) -> void: finie[0] = true, CONNECT_ONE_SHOT)
 	_lignes.clear()

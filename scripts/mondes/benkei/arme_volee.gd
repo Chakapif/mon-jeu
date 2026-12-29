@@ -31,7 +31,7 @@ func rendre() -> bool:
 	if not tenue:
 		return false
 	tenue = false
-	var arme := _arme(_heros) if is_instance_valid(_heros) else null
+	var arme: Node3D = _arme(_heros) if is_instance_valid(_heros) else null
 	if arme != null:
 		arme.show()
 	_heros = null
