@@ -29,7 +29,7 @@ signal perce
 signal change
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
-const Effets := preload("res://scripts/effets_danger.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Arche := preload("res://scripts/arche_chateau.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -210,6 +210,7 @@ func _refaire() -> void:
 		var profil := _profil(cote, part)
 		profils.append(profil)
 		_poser(_tranche(profil))
+		_poser(_pierres_arrachees(profil))
 		if part < 1.0:
 			_poser(_fissures(cote, part))
 		else:
@@ -402,14 +403,12 @@ func _gravats(cote: int) -> MultiMeshInstance3D:
 	var demi: float = float(reglages["largeur_m"]) / 2.0
 	var tas := MultiMesh.new()
 	tas.transform_format = MultiMesh.TRANSFORM_3D
-	var bloc := BoxMesh.new()
-	bloc.size = Vector3(1.0, 0.7, 0.8)
-	tas.mesh = bloc
-	tas.instance_count = 46
+	tas.mesh = _moellon(Vector3(1.0, 0.7, 0.8))
+	tas.instance_count = 90
 	for i in tas.instance_count:
 		var x := hasard.randf_range(-1.0, 1.0)
 		var au_bord := absf(x) > 0.72
-		var taille := hasard.randf_range(0.5, 1.0) if au_bord else hasard.randf_range(0.15, 0.32)
+		var taille := hasard.randf_range(0.4, 1.0) if au_bord else hasard.randf_range(0.1, 0.32)
 		var ou := Vector3(centre + x * (demi + 0.2), taille * 0.2, hasard.randf_range(-2.6, 2.6))
 		tas.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(hasard.randf_range(-0.4, 0.4),
 			hasard.randf() * TAU, hasard.randf_range(-0.4, 0.4))).scaled(Vector3.ONE * taille), ou))
@@ -420,15 +419,85 @@ func _gravats(cote: int) -> MultiMeshInstance3D:
 	return piece
 
 
+# Le mur est fait de rangs de pierres : au bord de l'entaille, certaines dépassent, d'autres
+# manquent. À hauteur d'homme elles dépassent peu : le passage reste celui des collisions.
+func _pierres_arrachees(profil: PackedVector2Array) -> MultiMeshInstance3D:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash([pan.name, profil[0].x, "pierres arrachées"])
+	var places: Array[Transform3D] = []
+	for i in profil.size() - 1:
+		var a := profil[i]
+		var b := profil[i + 1]
+		var vers_le_vide := Vector2(a.y - b.y, b.x - a.x).normalized()
+		var fait := 0.0
+		while fait < a.distance_to(b):
+			var ici := a.move_toward(b, fait)
+			fait += hasard.randf_range(0.3, 0.48)
+			if ici.y < 0.1:
+				continue
+			var sort := 0.12 if ici.y < 2.4 else 0.42
+			var demi := _demi_epaisseur(ici.y)
+			var z := -demi
+			while z < demi - 0.15:
+				var taille := Vector3(hasard.randf_range(0.5, 1.0), hasard.randf_range(0.28, 0.46), hasard.randf_range(0.45, 0.85))
+				taille.z = minf(taille.z, demi - z)
+				var milieu_z := z + taille.z / 2.0
+				z += taille.z
+				if hasard.randf() < 0.22:
+					continue  # celle-là est tombée
+				var demi_pierre := absf(vers_le_vide.x) * taille.x / 2.0 + absf(vers_le_vide.y) * taille.y / 2.0
+				var ou := ici + vers_le_vide * (hasard.randf_range(0.02, sort) - demi_pierre)
+				places.append(Transform3D(Basis.from_euler(Vector3(hasard.randf_range(-0.06, 0.06),
+					hasard.randf_range(-0.12, 0.12), hasard.randf_range(-0.09, 0.09))) * Basis.from_scale(taille),
+					Vector3(ou.x, ou.y, milieu_z)))
+	var rangs := MultiMesh.new()
+	rangs.transform_format = MultiMesh.TRANSFORM_3D
+	rangs.mesh = _moellon(Vector3.ONE)
+	rangs.instance_count = places.size()
+	for i in places.size():
+		rangs.set_instance_transform(i, places[i])
+	var piece := MultiMeshInstance3D.new()
+	piece.name = "PierresArrachees"
+	piece.multimesh = rangs
+	piece.material_override = _pierre(0.06)
+	return piece
+
+
+# Une pierre mal équarrie : huit coins de travers et des faces planes.
+func _moellon(taille: Vector3) -> ArrayMesh:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 7
+	var coins: Array[Vector3] = []
+	for i in 8:
+		var coin := Vector3(-0.5 if i & 1 == 0 else 0.5, -0.5 if i & 2 == 0 else 0.5, -0.5 if i & 4 == 0 else 0.5)
+		coins.append((coin - coin * Vector3(hasard.randf(), hasard.randf(), hasard.randf()) * 0.3) * taille)
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	outil.set_smooth_group(-1)  # des arêtes nettes
+	for face: Array in [[0, 1, 3, 2], [5, 4, 6, 7], [4, 0, 2, 6], [1, 5, 7, 3], [2, 3, 7, 6], [4, 5, 1, 0]]:
+		for i: int in [0, 1, 2, 0, 2, 3]:  # dans le sens des aiguilles, vu de dehors
+			outil.set_uv(Vector2(i & 1, i >> 1))
+			outil.add_vertex(coins[face[i]])
+	outil.generate_normals()
+	outil.generate_tangents()
+	return outil.commit()
+
+
 # Des pierres qui sautent dans le sens du coup, et de la poussière.
 func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
 	var ou := Vector3(cote * float(reglages["centre_m"]), taille_courtine().y * (0.45 if ouvert else 0.6), 0)
+	var pousse := pan.global_basis.orthonormalized().inverse() * direction.normalized()
+	var large: float = float(reglages["largeur_m"]) * (0.5 if ouvert else 0.25)
+	var haut := taille_courtine().y
+	# Un nuage qui emplit la brèche et part avec le coup, un autre qui roule au sol.
+	Poussiere.souffler(self, ou, Vector3(large, haut * 0.35, 0.8), 26 if ouvert else 9, 2.6 if ouvert else 1.3, pousse * 2.5)
+	if ouvert:
+		Poussiere.souffler(self, Vector3(ou.x, 0.7, 0), Vector3(large, 0.3, 1.4), 18, 2.2, pousse * 1.5, 3.4)
 	var pierres := CPUParticles3D.new()
-	var bloc := BoxMesh.new()
-	bloc.size = Vector3(0.45, 0.32, 0.38)
+	var bloc := _moellon(Vector3(0.45, 0.32, 0.38))
 	var pierre := _pierre(0.06)
 	pierre.uv1_world_triplanar = false  # l'image tourne avec la pierre qui vole
-	bloc.material = pierre
+	bloc.surface_set_material(0, pierre)
 	pierres.mesh = bloc
 	pierres.amount = 46 if ouvert else 16
 	pierres.lifetime = 1.6
@@ -436,7 +505,7 @@ func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
 	pierres.explosiveness = 0.95
 	pierres.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	pierres.emission_box_extents = Vector3(float(reglages["largeur_m"]) * (0.45 if ouvert else 0.2), taille_courtine().y * 0.35, 0.6)
-	pierres.direction = pan.global_basis.inverse() * direction.normalized() + Vector3.UP * 0.7
+	pierres.direction = pousse + Vector3.UP * 0.7
 	pierres.spread = 35.0
 	pierres.gravity = Vector3.DOWN * 16.0
 	pierres.initial_velocity_min = 3.0
@@ -449,13 +518,6 @@ func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
 	add_child(pierres)
 	pierres.finished.connect(pierres.queue_free)
 	pierres.emitting = true
-	var centre := pan.to_global(ou) - global_position
-	var debut := PackedVector3Array()
-	var fin := PackedVector3Array()
-	for i in 12:
-		debut.append(centre + Vector3.DOWN * randf() * ou.y)
-		fin.append(debut[i] + Vector3(randf_range(-1, 1), randf_range(-0.2, 0.5), randf_range(-1, 1)) * (3.5 if ouvert else 1.8))
-	Effets.poussiere(self, debut, fin, 2.0 if ouvert else 1.2, Effets.POUSSIERE_CLAIRE)
 
 
 # La courtine devient autant de blocs qu'il en reste.

@@ -109,7 +109,7 @@ func _tester_la_pierre() -> void:
 	var mur: BaseMaterial3D = _mur._entier.surface_get_material(0)
 	var eclats: CPUParticles3D = _mur.find_children("*", "CPUParticles3D", true, false)[-1]
 	var pieces := {"intérieur": _mur.get_node("Tranche").material_override,
-		"gravats": _mur.get_node("Gravats").material_override, "éclats": eclats.mesh.material}
+		"gravats": _mur.get_node("Gravats").material_override, "éclats": eclats.mesh.surface_get_material(0)}
 	_verifier(mur.albedo_texture != null, "le mur a son image de pierre")
 	for nom: String in pieces:
 		var matiere: BaseMaterial3D = pieces[nom]
