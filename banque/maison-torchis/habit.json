@@ -1,0 +1,20 @@
+{
+	"_": "La chaumière de torchis, pas branchée. Pour la remettre : copier les .glb dans assets/maison/torchis/, les images dans assets/maison/, puis ajouter ces deux blocs aux mêmes clés de scripts/bdd/data/habits_maison.json.",
+	"ensembles": {
+		"torchis": {
+			"nom": "Chaumière de torchis",
+			"mur": ["torchis/mur_1", "torchis/mur_2", "torchis/mur_1", "torchis/mur_3"],
+			"porte": "torchis/porte",
+			"poteau": "torchis/poteau",
+			"sol": "sol",
+			"battant": "battant",
+			"toit": {"dessus": "chaume", "dessous": "planches", "epaisseur": 0.34, "rentre": 0.10, "bosses": 0.055, "coupes": 3, "frange": 0.13, "mousse": 0.55,
+				"faite": "torchis/faite", "pointe": "torchis/epi", "arete": ""},
+			"teintes": {"bois": [0.82, 0.74, 0.65], "torchis": [1.0, 0.95, 0.84]}
+		}
+	},
+	"matieres": {
+		"torchis": {"image": "torchis", "metres": [0.75, 1.5], "relief": 1.0},
+		"chaume": {"image": "chaume", "metres": [1.1, 1.1], "relief": 1.2, "deux_faces": true}
+	}
+}
