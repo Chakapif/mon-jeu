@@ -58,7 +58,7 @@ func annoncer(attaque: String) -> void:
 func suivre(attaque: String, part: float, delta: float) -> void:
 	if _plan != null and _plan.dalle is DalleEnMorceaux:
 		var lueur: Dictionary = sorcier.reglages["lueur_du_sol"]
-		allumer(_plan.dalle, _plan.numeros, lerpf(float(lueur["debut"]), float(lueur["fin"]), part))
+		allumer(_plan.dalle, _plan.numeros, lerpf(float(lueur["debut"]), float(lueur["fin"]), part) * float(reglages[attaque].get("sol_souleve", 1.0)))
 	for sol: Array in _au_sol:
 		if is_instance_valid(sol[1]):
 			sol[0].global_transform = sol[1].global_transform
