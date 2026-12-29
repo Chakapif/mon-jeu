@@ -13,5 +13,18 @@
 	"_secousse": "Tremblement de l'écran, en mètres devant la caméra. De loin, il faiblit jusqu'à portee_m. F1 le règle.",
 	"secousse": { "leger_m": 0.02, "fort_m": 0.07, "heros_touche_m": 0.04, "duree_s": 0.25, "par_s": 16.0, "portee_m": 20.0 },
 	"_reaction": "L'ennemi touché bascule dans le sens du coup.",
-	"reaction": { "leger_degres": 11.0, "fort_degres": 20.0, "duree_s": 0.22 }
+	"reaction": { "leger_degres": 11.0, "fort_degres": 20.0, "duree_s": 0.22 },
+	"_ennemis": "Squelettes plus vifs : système « ennemis_agressifs », scripts/conduite_vive.gd.",
+	"_ennemis_bond": "De loin (de_m à a_m), il saute dans un cercle annoncé au sol, que le bouclier arrête. annonce_s : du cercle au choc, comme le gros coup, dont vol_s en l'air. Dégâts : ceux d'un coup ordinaire. clip_frappe_s : quand l'arme retombe, dans le geste.",
+	"_ennemis_tour": "Entre deux coups. part_vitesse : de sa course ; part_portee : la distance qu'il garde ; angle_vise_degres : celui que tu vises reste devant toi.",
+	"_ennemis_enchainement": "chance d'un second coup ; entre_deux_s : avant qu'il se lève ; ensuite il souffle repos_en_plus_s de plus.",
+	"_ennemis_esquive": "Devant un coup simple à l'épée seulement.",
+	"_ennemis_pas_de_cote": "Les tireurs, entre deux tirs.",
+	"ennemis": {
+		"bond": { "de_m": 3.0, "a_m": 6.5, "annonce_s": 0.9, "vol_s": 0.4, "rayon_m": 1.3, "devant_m": 0.9, "hauteur_m": 0.2, "repos_s": 0.35, "recharge_s": 6.0, "clip_frappe_s": 0.78, "parable": true },
+		"tour": { "part_vitesse": 0.35, "part_portee": 0.85, "apres_coup_s": 0.3, "angle_vise_degres": 50.0, "angle_degres": 110.0 },
+		"enchainement": { "chance": 0.5, "entre_deux_s": 0.15, "repos_en_plus_s": 0.3 },
+		"esquive": { "chance": 0.25, "recul_m": 2.5, "duree_s": 0.25, "recharge_s": 7.0, "clip": "Dodge_Backward" },
+		"pas_de_cote": { "part_vitesse": 0.6, "duree_s": 0.5, "recharge_s": 4.0 }
+	}
 }
