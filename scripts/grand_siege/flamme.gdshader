@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 // Une flamme des vivants : une image plate qui tourne vers la caméra, un seul dessin. Orange chez
 // nous, froide chez les morts : c'est à la couleur qu'on sait qui tient un endroit.
 

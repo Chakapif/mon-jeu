@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 // Les feux froids de l'armée : une torche pour dix soldats. Une image plate face à la caméra,
 // avec un cœur, une flamme et un halo. De loin, c'est elle qu'on lit, pas les corps.
 
@@ -7,7 +7,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform vec3 coeur : source_color = vec3(0.82, 0.95, 1.0);
 uniform vec3 flamme : source_color = vec3(0.16, 0.5, 0.78);
-uniform float force = 1.0;
+uniform float force = 1.5;
 uniform float hauteur_du_feu = 2.55;
 
 varying float hasard;
@@ -20,7 +20,7 @@ void vertex() {
 	vec4 vue = VIEW_MATRIX * vec4(ici, 1.0);
 	float loin = -vue.z;
 	// Au loin, il ne descend jamais sous deux ou trois points de l'écran : sinon il clignote.
-	float taille = max(1.5, loin * 0.016);
+	float taille = max(1.9, loin * 0.024);
 	vue.xy += VERTEX.xy * taille;
 	vue.z += 0.4;
 	POSITION = PROJECTION_MATRIX * vue;

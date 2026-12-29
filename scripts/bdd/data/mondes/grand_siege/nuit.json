@@ -7,7 +7,7 @@
 	"depart": [0, 0.2, 24],
 	"attente": {"duree_s": 90, "feux_s": 20, "arret_s": 66, "silence_s": 5, "cadence_s": 1.7, "coups_de_cadence": 11},
 	"_attente": "feux_s : les premiers feux au fond de la gorge. arret_s : ils s'arrêtent, tout se tait pendant silence_s, puis ils frappent le sol en cadence.",
-	"armee": {"pres": 520, "loin": 2900, "feux_pour_dix": 1, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},
+	"armee": {"pres": 520, "loin": 2900, "feux_pour_dix": 2, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},
 	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 4, "un_grimpeur_s": 6, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
 	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte.",
 	"postes": [

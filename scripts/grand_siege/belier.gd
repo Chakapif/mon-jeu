@@ -7,6 +7,7 @@ extends Node3D
 ## haut l'écrasent ; la brute qui le garde abattue, les porteurs l'abandonnent ; ou des étais.
 
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
+const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const PORTEUR := preload("res://assets/grand_siege/foule_pres_c.glb")
 const RECUL := 1.05    # m, le tronc avant le coup
 const TOUCHE := 0.78   # m, le tronc au contact
@@ -38,6 +39,8 @@ func _ready() -> void:
 	_corps.add_child(Forteresse.vue("belier"))
 	_tronc = Forteresse.vue("belier_tronc")
 	_corps.add_child(_tronc)
+	for cote: float in [-1.0, 1.0]:  # ses feux : de nuit, c'est à eux qu'on le suit
+		Flamme.poser(_corps, Vector3(1.55 * cote, 1.7, 2.6), 0.7, 8.0, 2.0, true)
 	var matiere := StandardMaterial3D.new()
 	matiere.vertex_color_use_as_albedo = true
 	matiere.roughness = 0.95

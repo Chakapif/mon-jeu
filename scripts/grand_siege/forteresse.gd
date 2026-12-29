@@ -45,8 +45,10 @@ func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: floa
 		dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in dessin.mesh.get_surface_count():
 			var mouillee := dessin.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
-			mouillee.roughness = 0.5
-			mouillee.albedo_color = Color(0.78, 0.86, 1.0)
+			mouillee.roughness = 0.85
+			mouillee.metallic_specular = 0.25
+			mouillee.normal_scale = 0.6
+			mouillee.albedo_color = Color(0.56, 0.56, 0.58)  # la teinte du relief mouillé
 			dessin.set_surface_override_material(i, mouillee)
 	add_child(paroi)
 

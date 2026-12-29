@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 // La pluie : une boîte de traits qui suit la caméra et reboucle sur elle-même. Un seul dessin.
 // Les traits s'effacent sous les toits (deux rectangles) et près de l'œil.
 

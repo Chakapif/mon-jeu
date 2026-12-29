@@ -5,6 +5,7 @@ extends Node3D
 
 const SHADER := preload("res://scripts/grand_siege/flamme.gdshader")
 const CHAUD := Color(1.0, 0.56, 0.24)
+const FROID := Color(0.42, 0.74, 1.0)
 
 var force := 1.0:
 	set(v):
@@ -18,16 +19,19 @@ var _energie := 0.0
 var _decale := randf() * 50.0
 
 
-static func poser(objet: Node3D, ou: Vector3, taille: float, portee := 0.0, energie := 2.4) -> Node3D:
+static func poser(objet: Node3D, ou: Vector3, taille: float, portee := 0.0, energie := 2.4, froide := false) -> Node3D:
 	var feu: Node3D = (load("res://scripts/grand_siege/flamme.gd") as GDScript).new()
 	feu.position = ou
-	feu._batir(taille, portee, energie)
+	feu._batir(taille, portee, energie, froide)
 	objet.add_child(feu)
 	return feu
 
 
-func _batir(taille: float, portee: float, energie: float) -> void:
+func _batir(taille: float, portee: float, energie: float, froide: bool) -> void:
 	_matiere.shader = SHADER
+	if froide:  # les morts
+		_matiere.set_shader_parameter("coeur", Color(0.82, 0.95, 1.0))
+		_matiere.set_shader_parameter("bord", Color(0.16, 0.5, 0.78))
 	var carre := QuadMesh.new()
 	carre.size = Vector2(0.9, 1.25)
 	carre.center_offset = Vector3(0, 0.6, 0)
@@ -40,7 +44,7 @@ func _batir(taille: float, portee: float, energie: float) -> void:
 	add_child(vue)
 	if portee > 0.0:
 		_lampe = OmniLight3D.new()
-		_lampe.light_color = CHAUD
+		_lampe.light_color = FROID if froide else CHAUD
 		_lampe.omni_range = portee
 		_lampe.omni_attenuation = 1.2
 		_lampe.position.y = 0.9 * taille

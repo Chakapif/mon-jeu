@@ -8,10 +8,15 @@ extends Node3D
 
 const CIEL := preload("res://scripts/grand_siege/ciel.gdshader")
 const PLUIE := preload("res://scripts/grand_siege/pluie.gdshader")
-const TRAITS := 5200
-const LUNE := Vector3(-0.32, 0.46, -0.83)  # d'où elle éclaire
+const TRAITS := 3600
+const LUNE := Vector3(-0.62, 0.50, -0.60)  # d'où elle éclaire
 const COULEUR_LUNE := Color(0.60, 0.72, 0.95)
-const FORCE_LUNE := 0.55
+const FORCE_LUNE := 1.1
+const AMBIANTE := Color(0.40, 0.50, 0.66)
+const FORCE_AMBIANTE := 0.95
+const BRUME := Color(0.13, 0.155, 0.19)
+## La lune est derrière l'armée : sans cet appoint, tout ce qui regarde la cour serait noir.
+const FORCE_APPOINT := 0.3
 ## Secondes entre deux éclairs lointains.
 const ECLAIRS := Vector2(9.0, 21.0)
 
@@ -20,6 +25,7 @@ var toits: Array[AABB] = []  # deux au plus
 
 var _environnement: Environment
 var _lune: DirectionalLight3D
+var _appoint := DirectionalLight3D.new()
 var _pluie := ShaderMaterial.new()
 var _horloge := 0.0
 var _prochain := 6.0
@@ -43,8 +49,8 @@ func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	e.sky.radiance_size = Sky.RADIANCE_SIZE_128
 	e.background_mode = Environment.BG_SKY
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.36, 0.45, 0.60)
-	e.ambient_light_energy = 0.26
+	e.ambient_light_color = AMBIANTE
+	e.ambient_light_energy = FORCE_AMBIANTE
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_white = 6.0
 	e.glow_enabled = true
@@ -52,7 +58,7 @@ func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	e.glow_bloom = 0.02
 	e.glow_hdr_threshold = 0.9
 	e.fog_enabled = true
-	e.fog_light_color = Color(0.085, 0.115, 0.155)
+	e.fog_light_color = BRUME
 	e.fog_density = 0.0042
 	e.fog_sky_affect = 0.25
 	monde.environment = e
@@ -63,6 +69,13 @@ func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	_lune.directional_shadow_max_distance = 70.0
 	_lune.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_lune.look_at_from_position(LUNE * 100.0, Vector3.ZERO)
+	_appoint.name = "Appoint"
+	_appoint.light_color = COULEUR_LUNE
+	_appoint.light_energy = FORCE_APPOINT
+	_appoint.light_specular = 0.0
+	_appoint.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(_appoint)
+	_appoint.look_at_from_position(Vector3(0.45, 0.6, 0.7) * 100.0, Vector3.ZERO)
 	_pleuvoir()
 
 
@@ -101,9 +114,10 @@ func aube(part: float) -> void:
 		return  # par petits pas : le ciel se recalcule à chaque changement
 	_jour = part
 	var e := _environnement
-	e.ambient_light_color = Color(0.36, 0.45, 0.60).lerp(Color(0.72, 0.64, 0.58), part)
-	e.ambient_light_energy = lerpf(0.26, 0.62, part)
-	e.fog_light_color = Color(0.085, 0.115, 0.155).lerp(Color(0.62, 0.45, 0.33), part)
+	e.ambient_light_color = AMBIANTE.lerp(Color(0.72, 0.64, 0.58), part)
+	e.ambient_light_energy = lerpf(FORCE_AMBIANTE, 0.8, part)
+	_appoint.light_energy = lerpf(FORCE_APPOINT, 0.0, part)
+	e.fog_light_color = BRUME.lerp(Color(0.62, 0.45, 0.33), part)
 	_lune.light_color = COULEUR_LUNE.lerp(Color(1.0, 0.74, 0.48), part)
 	_lune.light_energy = FORCE_LUNE * (1.0 - part) if part < 0.4 else lerpf(FORCE_LUNE * 0.6, 1.5, (part - 0.4) / 0.6)
 	if part == 0.0:
