@@ -96,8 +96,9 @@ func _tester_le_chateau(carte: Node) -> void:
 	var a_part: Dictionary = CarteParchemin.reglages()["batiments"]["a_part"]
 	for nom: String in a_part:
 		var corps: Node3D = current_scene.get_node("Chateau/" + nom)
-		_verifier(releve["poses"].any(func(p: Array) -> bool: return p[2] == int(a_part[nom][0])
-			and absf(p[0].x - corps.global_position.x) < 0.1), "%s a son dessin" % nom)
+		var rang := int(a_part[nom][0])
+		var poses: Array = releve["poses"].filter(func(p: Array) -> bool: return p[2] == rang)
+		_verifier(poses.any(func(p: Array) -> bool: return absf(p[0].x - corps.global_position.x) < 0.1), "%s a son dessin" % nom)
 	_verifier(releve["murs"].size() >= 8 and releve["murs"].all(func(m: PackedVector2Array) -> bool: return m.size() > 2 and m[0] != m[-1]),
 		"%d murs, chacun un contour" % releve["murs"].size())
 	var monde := Rect2(-250.0, -250.0, 500.0, 500.0)
