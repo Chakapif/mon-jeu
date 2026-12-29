@@ -501,6 +501,7 @@ func _piquer() -> void:
 	var avant := _a_plat(_pose.basis.z).normalized()
 	_pose.basis = Basis.looking_at(avant, Vector3.UP, true)
 	_dragon.imposer(_pose, 1.0)
+	_dragon.se_poser()
 	_entrer(Phase.AU_SOL)
 
 
@@ -840,6 +841,7 @@ func _voler_sur_l_arc(delta: float) -> void:
 	elif avance <= balayage:
 		if not _vol["parti"]:
 			_vol["parti"] = true
+			_dragon.souffler()
 			_cracher()
 		_pose = _pose_sur_l_arc(avance / balayage)
 		_dragon.imposer(_pose, 1.0)
@@ -847,6 +849,7 @@ func _voler_sur_l_arc(delta: float) -> void:
 			_souffle.global_position = _gueule()
 			_souffle.direction = (_pose.basis.z * 0.4 + Vector3.DOWN).normalized()
 	else:
+		_dragon.battre()
 		var part := (avance - balayage) / 1.5
 		if part >= 1.0:
 			_dragon.imposer(_pose, 0.0)
@@ -894,7 +897,7 @@ func _cracher() -> void:
 		var sols := PackedVector3Array()
 		for i in 13:
 			var pose := _pose_sur_l_arc(i / 12.0)
-			gueules.append(pose.origin + pose.basis.z.normalized() * _dragon.envergure * 0.25)
+			gueules.append(pose.orthonormalized() * _dragon.gueule_locale())
 			sols.append(pose.origin + Vector3.DOWN * float(_fiche_mur()["hauteur_vol_m"]))
 		_jet = EffetsDragons.jet(_ancre, gueules, sols, _fiche_mur()["balayage_s"])
 		return
@@ -906,7 +909,7 @@ func _cracher() -> void:
 
 func _gueule() -> Vector3:
 	var corps: Node3D = _dragon.corps()
-	return corps.global_position + corps.global_basis.z.normalized() * _dragon.envergure * 0.25
+	return corps.global_transform.orthonormalized() * _dragon.gueule_locale()
 
 
 ## Le nœud visé à l'étape du boss : "mur_vers" du placement, sinon "mur_secours".
