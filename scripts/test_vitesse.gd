@@ -9,6 +9,8 @@ const CARTES := [
 	["res://scenes/main.tscn", 5.0, 3.5, 1.0, 4.0],
 	["res://scenes/essai.tscn", 10.0, 7.0, 2.0, 6.0],
 ]
+## Exprès plus lents que les autres : [sur la carte de jeu, sur la carte d'essai].
+const LOURDS := {"squelette_chevalier": [3.0, 6.0], "squelette_golem": [2.5, 6.0]}
 const PLAINE := Vector3(30, 0, -20)
 
 var _carte: Array
@@ -240,11 +242,15 @@ func _tester_donnees() -> void:
 	for pnj in Catalogue.lister_pnjs():
 		var id: String = pnj if pnj is String else pnj["id"]
 		var fiche := Catalogue.obtenir_pnj(id)
-		if fiche["famille"] == "squelette":
+		if fiche["famille"] == "squelette" and id not in LOURDS:
 			nombre += 1
 			if fiche["vitesse"] != _carte[2]:
 				lents.append(id)
 	_verifier(nombre >= 7 and lents.is_empty(), "%d squelettes à %.1f m/s (autres : %s)" % [nombre, _carte[2], lents])
+	for id: String in LOURDS:
+		var voulue: float = LOURDS[id][CARTES.find(_carte)]
+		var vitesse: float = Catalogue.obtenir_pnj(id)["vitesse"]
+		_verifier(is_equal_approx(vitesse, voulue), "%s, plus lourd : %.1f m/s, voulu %.1f" % [id, vitesse, voulue])
 
 
 func _squelette(id: String, ou: Vector3) -> CharacterBody3D:
