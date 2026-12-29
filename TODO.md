@@ -46,6 +46,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
 - [ ] Carte d'essai : gobelin voleur (`/voleur`, ou une vague sur quatre) : a-t-on le temps de le voir venir ? le rattrape-t-on, sans que ce soit trop facile ? les terriers se remarquent-ils ? (#453)
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
+- [ ] Carte d'essai : nécromancien (`/necromancien`, ou vagues 6, 10, 14) : comprend-on qu'il faut le tuer en premier ? arrive-t-on à couper son sort ? le crâne vert s'esquive-t-il ? (#454)
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
 - [ ] Carte d'essai : se poser en volant sur les îles fermées par la foudre tue, sans explication : l'éclair se voit-il bien ? (#123)
 - [ ] Carte d'essai : tremplin du sommet éteint tant que Cethiel est en vie : se voit-il éteint, et la phrase se lit-elle à temps ?

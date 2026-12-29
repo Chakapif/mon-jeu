@@ -106,6 +106,9 @@ func _ready() -> void:
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
+	if Catalogue.systeme_actif("necromancien"):
+		_bouton(appels, "Appeler_necromancien", "Nécromancien et trois squelettes", func() -> void:
+			get_tree().call_group("necromanciens", "envoyer"))
 	if Catalogue.systeme_actif("elephants_guerre"):
 		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
 	if Catalogue.systeme_actif("gobelin_voleur"):

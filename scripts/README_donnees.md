@@ -689,6 +689,20 @@ n'est écrite dans le code : pour un autre château, seules les données changen
 Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
 `Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
 
+## Le nécromancien (`necromancien.gd`)
+Il reste à distance, derrière un des siens, et lance deux sorts annoncés : relever les
+squelettes tombés, et un crâne qui s'abat là où va le héros. Qui fait quoi :
+- `necromancien.gd` : ce qu'il décide (sa place, ses sorts, ce qui les coupe) ;
+- `necromanciens.gd` : qui se relève, ce que fait sa mort ;
+- `signes_necromancien.gd` : ce qu'on voit. Le sol prévient avec la ligne `necromancien`
+  de `effets_zone.json`.
+Ses vagues : sa ligne dans « renforts_vague » (`vagues.json`).
+Réglages : `necromancien.json` (durée et recharge des sorts, `maximum` de relevés) ;
+sa vie, sa vitesse et son modèle sont dans `pnjs.json`. Un relevé est un squelette neuf
+dont la mort reste « en sursis » (`retenir_mort`, `ennemi.gd`) : ni niveau, ni butin, ni
+quête. Un autre ennemi peut entrer ainsi dans une vague : `vagues.adopter(ennemi, celui_qui_l_amène)`.
+Pour une carte : ajouter son nom à la ligne `necromancien` de `systemes_reserves.json`,
+puis allumer le système dans son `systemes.json`.
 ## Boss, créatures neutres, étourdissement
 
 - **Neutre** (`"attitude": "neutre"` dans `pnjs.json`) : ne se bat que si on le

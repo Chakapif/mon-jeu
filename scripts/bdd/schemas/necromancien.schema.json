@@ -1,0 +1,142 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "necromancien",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "distance_m",
+  "jeu_m",
+  "relever",
+  "crane",
+  "interrompu",
+  "mort",
+  "butin"
+ ],
+ "properties": {
+  "distance_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "jeu_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "relever": {
+   "type": "object",
+   "properties": {
+    "incante_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "recharge_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "premiere_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "combien": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "rayon_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "part_de_vie": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "poids_max": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "maximum": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "debout_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "crane": {
+   "type": "object",
+   "properties": {
+    "incante_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "recharge_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "rayon_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "degats_part": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "devance_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "devance_max_m": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "interrompu": {
+   "type": "object",
+   "properties": {
+    "titube_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "sans_relever_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "mort": {
+   "type": "object",
+   "properties": {
+    "part_de_vie_perdue": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "etourdi_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  },
+  "butin": {
+   "type": "object",
+   "properties": {
+    "rare": {
+     "type": "number",
+     "minimum": 0
+    },
+    "epique": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+}
