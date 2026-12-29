@@ -88,6 +88,7 @@ func _lancer() -> void:
 	await _il_se_pose()
 	await _on_le_frappe_partout()
 	await _il_ne_pousse_personne()
+	await _retaper_la_commande()
 	await _tomber_de_l_ile()
 	await _quitter_en_plein_combat()
 	await _il_meurt()
@@ -98,6 +99,7 @@ func _lancer() -> void:
 
 func _commande_dragon() -> void:
 	load("res://scripts/commandes_terminal.gd").executer("/dragon")
+	await _images(10)  # l'ancien combat, s'il y en a un, a le temps de partir
 	await _attendre(func() -> bool: return _ev.est_la_manche() and _ev.memoire.etat.get("phase", "") == "montee" \
 			and _ev._acteur("iles").presentes and _corps.global_position.y > 30.0)
 	_relire()
@@ -155,10 +157,29 @@ func _il_se_pose() -> void:
 		"%d points de vie au niveau %d" % [cible.personnage.obtenir_pv_max(), NIVEAU])
 	_verifier(_combat._barre.visible and "dragon vert" in _vagues.suivis()[0]["suite"], "sa barre est là. Suivi : %s" % _vagues.suivis()[0]["suite"])
 	await _images(1200)
+	_il_est_campe()
 	_verifier(attaques.suspendu and attaques.genre == "" and attaques.arcs.all(func(arc) -> bool: return arc.libre())
 		and _combat._dragon.corps().global_position.distance_to(corps) < 0.1, "20 s après : toujours posé, ni piqué ni mur de feu")
 	_verifier(not _combat.en_vol_de_combat() and _iles.get_children().filter(func(n: Node) -> bool: return "vol_de_combat" in n).all(
 		func(n: Node) -> bool: return n.eteint and not n.vol_de_combat), "le tremplin du sommet reste éteint : aucun vol contre lui")
+
+
+# Où est un os du dragon, dans le monde. [param corps] : le sien, mort, mis à part.
+func _os(nom: String, corps: Node = null) -> Vector3:
+	var os: Skeleton3D = (corps if corps != null else _combat._dragon).find_children("*", "Skeleton3D", true, false)[0]
+	return (os.global_transform * os.get_bone_global_pose(os.find_bone(nom))).origin
+
+
+# Les ailes repliées, les poignets et les pattes par terre.
+func _il_est_campe() -> void:
+	var lecteur: AnimationPlayer = _combat._lecteur()
+	_verifier(lecteur.is_playing() and lecteur.current_animation == "pose", "campé, et il respire encore après 20 s")
+	var appuis := {}
+	for nom in ["Claw.L.001", "Claw.R.001", "Foot.L", "Foot.R"]:
+		appuis[nom] = snappedf(_os(nom).y - _sommet().y, 0.01)
+	_verifier(appuis.values().all(func(y: float) -> bool: return y > 0.0 and y < 0.6), "ses quatre appuis sont au sol %s" % appuis)
+	var large: float = _os("Claw.L").distance_to(_os("Claw.R"))
+	_verifier(large < 16.0, "ailes repliées : %.1f m d'un poignet à l'autre" % large)
 
 
 func _on_le_frappe_partout() -> void:
@@ -204,6 +225,17 @@ func _il_ne_pousse_personne() -> void:
 		return ecart.length() < 1.0, 240)
 	Input.action_release("avancer")
 	_verifier(passe and absf(_corps.global_position.y - _sommet().y) < 0.5, "on traverse l'île sous son ventre")
+
+
+# En plein combat, la vague 10 est déjà en cours : tout repart de zéro.
+func _retaper_la_commande() -> void:
+	print("\n-- /dragon, en plein combat --")
+	_combat.cible.personnage.definir_pv(1000)
+	await _images(3)
+	await _commande_dragon()
+	_verifier(_ev.est_la_manche() and _combat.ile.attendu and not _combat.ile.pose(), "le combat reprend au début : il vole, il attend le héros")
+	await _poser(_sommet() + Vector3(12.0, 0.0, 0.0))
+	_verifier(await _attendre(func() -> bool: return _combat.cible.touchable, 400) and _pv() == VIE, "il se pose, avec toute sa vie (%d)" % _pv())
 
 
 func _tomber_de_l_ile() -> void:
@@ -258,6 +290,9 @@ func _il_meurt() -> void:
 	var corps: Node3D = cible if is_instance_valid(cible) else null
 	_verifier(corps != null and corps.is_visible_in_tree() and absf(corps.global_position.y - _sommet().y) < 1.0 and corps.global_position.distance_to(_sommet()) < 5.0,
 		"son corps reste sur l'île")
+	var tete := _os("Head.001", corps.apparence).y - _sommet().y
+	var dos := _os("Spine.003", corps.apparence).y - _sommet().y
+	_verifier(tete > 0.0 and tete < 2.5 and dos > 0.0 and dos < 3.0, "couché : la tête à %.1f m du sol, le dos à %.1f m" % [tete, dos])
 	_verifier(corps != null and not corps.butin.is_empty(), "avec son butin %s" % [corps.butin if corps != null else {}])
 	await _poser(corps.global_position + Vector3(2.0, 0.0, 2.0))
 	_verifier(current_scene.find_child("ButinJoueur", true, false).fouiller(corps), "on le fouille")

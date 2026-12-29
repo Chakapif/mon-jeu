@@ -895,14 +895,18 @@ func _commande_chateau(arguments: PackedStringArray) -> String:
 
 
 func _commande_dragon(_arguments: PackedStringArray) -> String:
-	commande(PackedStringArray(["10"]))
+	arreter()
 	_monter_au_dragon()
 	return "Le dragon vert, au sommet des îles. Pour un vrai combat : /niveau 14 d'abord."
 
 
-# La vague part à l'image suivante, et les îles se construisent en quelques images.
+# Une image pour que le lac oublie le combat en cours, une pour que la vague parte, et
+# quelques-unes pour que les îles se construisent.
 func _monter_au_dragon() -> void:
 	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	commande(PackedStringArray(["10"]))
 	await vague_commencee
 	await get_tree().physics_frame
 	evenement.passer_au_dragon()

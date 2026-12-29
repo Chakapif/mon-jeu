@@ -92,6 +92,7 @@ var _temps := 0.0          ## depuis la mort
 var _vols := 0             ## vols de combat terminés
 var _volait := false
 var _depart_chute := Transform3D.IDENTITY
+var _effondre_s := 0.0  # posé sur l'île : le temps de s'effondrer
 ## Tenu par un évènement : ni soin, ni retour après sa mort.
 var sans_soin := false
 ## Faux : pour lui, le vol en cours n'en est pas un. Il n'y vient pas, sa vie
@@ -669,6 +670,8 @@ func _mourir() -> void:
 	_attaques.dragon_mort.emit()
 	_depart_chute = _dragon.corps().global_transform
 	_sol_chute = _point_de_chute(_depart_chute.origin)
+	if _meurt_sur_l_ile():
+		_effondre_s = _dragon.s_effondrer()
 
 
 ## Un endroit accessible à pied sous le dragon, jamais au fond du lac.
@@ -694,14 +697,12 @@ func _meurt_sur_l_ile() -> bool:
 
 func _chuter(delta: float) -> void:
 	_temps += delta
-	var part := minf(_temps / float(ile.reglages["affaisse_s"] if _meurt_sur_l_ile() else reglages["chute_s"]), 1.0)
-	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_posee() * 0.6
-	if _meurt_sur_l_ile():  # déjà au sol : il s'affaisse sur le flanc
-		_dragon.imposer(Transform3D(_depart_chute.basis.orthonormalized() * Basis(Vector3.BACK, 0.35 * part * part),
-				_depart_chute.origin.lerp(bas, part * part)), 1.0)
-		if part >= 1.0:
+	if _meurt_sur_l_ile():  # déjà au sol : son geste suffit
+		if _temps >= _effondre_s:
 			_s_ecraser()
 		return
+	var part := minf(_temps / float(reglages["chute_s"]), 1.0)
+	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_posee() * 0.6
 	var ou := _depart_chute.origin.lerp(bas, part * part)
 	ou += Vector3(sin(part * TAU * 2.0), 0.0, 1.0 - cos(part * TAU * 2.0)) * 5.0 * (1.0 - part)
 	var basis := Basis(Vector3.UP, part * TAU * 3.0) * Basis(Vector3.RIGHT, 0.7 * (1.0 - part)) \

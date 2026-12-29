@@ -23,6 +23,7 @@ var _dragon: Path3D
 var _attaques: Node
 var _joueur: CharacterBody3D
 var _temps := 0.0
+var _campe := false
 var _depart := Transform3D.IDENTITY
 var _arrivee := Transform3D.IDENTITY
 
@@ -89,6 +90,7 @@ func _quitter_le_ciel() -> void:
 	var vers := (_joueur.global_position - sol()) * Vector3(1, 0, 1)
 	_arrivee = Transform3D(Basis(Vector3.UP, atan2(vers.x, vers.z)), sol() + Vector3.UP * _dragon.hauteur_posee())
 	_temps = 0.0
+	_campe = false
 	etat = Etat.ARRIVE
 	_dragon.battre()
 	_dragon.imposer(_depart, 1.0)
@@ -102,8 +104,11 @@ func _descendre(delta: float) -> void:
 	var au_dessus := _arrivee.origin + Vector3.UP * float(reglages["descente_m"])
 	var ou := _depart.origin.bezier_interpolate(_depart.origin + _depart.basis.z * 10.0, au_dessus, _arrivee.origin, doux)
 	_dragon.imposer(Transform3D(_depart.basis.slerp(_arrivee.basis, smoothstep(0.0, 0.8, part)), ou), 1.0)
+	# Les ailes se replient avant qu'il touche l'herbe : grandes ouvertes, elles y entrent.
+	if part >= 0.75 and not _campe:
+		_campe = true
+		_dragon.se_camper()
 	if part < 1.0:
 		return
 	etat = Etat.POSE
-	_dragon.planer()
 	_attaques._jouer_son("dragon_impact", sol())

@@ -22,6 +22,8 @@ const MODELES := {
 		"scene": "res://assets/dragons/na3ee1/dragon.glb",
 		"battement": "vol",
 		"plane": "plane",       ## ailes tendues ; pas en vol normal
+		"pose": "pose",         ## campé au sol, ailes repliées
+		"meurt": "meurt",       ## campé, il s'effondre
 		"envergure": 14.6,      ## à l'échelle 1
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
@@ -123,6 +125,7 @@ func _construire_dragon() -> void:
 	dragon.rotation.y = deg_to_rad(_fiche["orientation_deg"])
 	_penche.add_child(dragon)
 	_animation = dragon.find_children("*", "AnimationPlayer", true, false)[0]
+	_animation.get_animation(_fiche["pose"]).loop_mode = Animation.LOOP_LINEAR
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
 
 
@@ -178,6 +181,17 @@ func corps() -> Node3D:
 ## Ailes tendues, pour le piqué.
 func planer() -> void:
 	_animation.play(_fiche["plane"], 0.4)
+
+
+## Au sol, sur ses pattes et ses poignets, ailes repliées.
+func se_camper() -> void:
+	_animation.play(_fiche["pose"], 0.6)
+
+
+## Campé, il s'effondre et reste couché. Durée du geste, en secondes.
+func s_effondrer() -> float:
+	_animation.play(_fiche["meurt"], 0.1)
+	return _animation.get_animation(_fiche["meurt"]).length
 
 
 ## Retour au battement, l'allure de tout le reste.
