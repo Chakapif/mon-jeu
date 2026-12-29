@@ -3,9 +3,9 @@ extends RefCounted
 ## marques_parchemin.gd — Les repères de la carte en parchemin : cire et encre
 ## =============================================================================
 ## Une goutte de cire rouge pour un ennemi, verte pour un ami (avec son icône s'il en
-## a une), un fanion bleu au départ, un crâne pour un boss, une pointe bleue pour le
-## héros. Chacun a sa forme autant que sa couleur. vue_carte.gd les pose sur la minimap
-## et la grande carte, legende_carte.gd sous la grande carte.
+## a une), un fanion bleu au départ, un crâne pour un boss (pâle : ton
+## fantôme), une pointe bleue pour le héros. Chacun a sa forme autant que sa couleur.
+## vue_carte.gd les pose sur la minimap et la grande carte, legende_carte.gd dessous.
 ## Tailles, couleurs : « marques » de data/carte_parchemin.json.
 
 const CarteParchemin := preload("res://scripts/carte_parchemin.gd")
@@ -48,6 +48,8 @@ static func poser(vue: Control, repere: Dictionary) -> void:
 			dessin(vue, p, CIRE_ROUGE, m["ennemi"])
 		"boss":
 			vue._dessiner_crane(p, Color(m["crane_neutre" if repere["symbole"] == "neutre" else "crane"]))
+		"fantome":
+			vue._dessiner_crane(p, Color(m["crane_fantome"]))
 		"pnj":
 			dessin(vue, p, CIRE_VERTE, m["ami"])
 			if repere["symbole"] != "":

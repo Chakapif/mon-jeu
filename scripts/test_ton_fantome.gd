@@ -293,7 +293,7 @@ func _tester_la_parade() -> void:
 	lui.reglages = lui.reglages.duplicate(true)
 	lui.reglages["parade"]["chances"] = {"coup": 1.0, "tir": 1.0, "sort": 1.0}
 	await _figer(lui, 10.0)
-	_corps.get_node("CombatJoueur")._incantation = {"id": "boule_de_feu", "incantation_s": 1.5, "cout_mana": 0}
+	_corps.get_node("CombatJoueur")._incantation = Catalogue.obtenir_capacite("boule_de_feu").merged({"incantation_s": 1.5}, true)
 	_corps.get_node("CombatJoueur")._incante = 0.0
 	await _pas(30)
 	_verifier(not lui.bouclier_leve() and lui._parade_dans > 0.0, "un sort se prépare : il attend le bon moment")
@@ -340,6 +340,7 @@ func _tester_le_gros_coup() -> void:
 	avant = _moi.personnage.obtenir_pv()
 	_preparer(lui, "coup_puissant")
 	await _pas(20)
+	_corps.get_node("CombatJoueur")._blocage = Catalogue.obtenir_capacite("blocage")
 	_corps.get_node("CombatJoueur")._bouclier = 2.0
 	await _pas(int(sort["annonce_s"] * 60.0))
 	_verifier(_perdus(avant) == 0, "bouclier levé : paré")
@@ -359,6 +360,12 @@ func _tester_le_gros_coup() -> void:
 func _tester_les_sorts() -> void:
 	print("-- Ses sorts --")
 	var lui := _lui()
+	# La barre du héros mort n'avait que la boule de feu : on lui apprend aussi les deux autres.
+	var siens: Array = lui.fantome["sorts"]
+	lui.fantome["sorts"] = siens + ["foudre", "lancer_poignards"]
+	lui.sorts.clear()
+	lui._apprendre_ses_sorts()
+	lui.fantome["sorts"] = siens
 	for id: String in ["boule_de_feu", "foudre", "lancer_poignards"]:
 		await _figer(lui, 9.0)
 		var avant: int = _moi.personnage.obtenir_pv()

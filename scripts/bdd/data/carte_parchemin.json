@@ -29,6 +29,6 @@
 	"cadre": [[1.0, 2.0], [5.0, 0.9]],
 	"marques": {
 		"ennemi": 14, "ami": 15, "depart": 13,
-		"joueur": "16305a", "quete": "d99a1c", "crane_neutre": "f0e2c0", "crane": "b01c18"
+		"joueur": "16305a", "quete": "d99a1c", "crane_neutre": "f0e2c0", "crane": "b01c18", "crane_fantome": "b3d1eb"
 	}
 }
