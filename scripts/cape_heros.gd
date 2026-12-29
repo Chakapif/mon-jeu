@@ -13,6 +13,9 @@ extends SpringBoneSimulator3D
 const OS_DU_DOS := "chest"
 ## Au-delà, ce n'est plus un déplacement mais une téléportation : la cape repart de zéro.
 const SAUT := 5.0
+## Pareil quand il pivote de plus que cela en une image (degrés) : à la fin du vol plané,
+## il se redresse d'un coup, et la cape restée à plat lui passerait à travers.
+const PIVOT := 30.0
 ## La fin d'un élan : au-dessus de cette allure (m/s), le héros ralentit d'un coup et se
 ## redresse. La cape, qui avançait de 30 cm par image, passerait à travers lui : le temps
 ## de quelques images, elle perd sa vitesse et devient raide, collée à la pose du dos.
@@ -25,6 +28,7 @@ var _fiche: Dictionary
 var _retenues: Array[SpringBoneCollisionCapsule3D] = []
 var _a_refaire := false
 var _avant := Vector3.INF
+var _tour_avant := Quaternion.IDENTITY
 var _allure := 0.0
 var _raides := 0
 
@@ -66,11 +70,14 @@ func _regler(corps: Skeleton3D, pilote: Skeleton3D, fiche: Dictionary) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var tour := global_basis.get_rotation_quaternion()
 	var pas := 0.0 if _avant == Vector3.INF else global_position.distance_to(_avant)
-	_avant = global_position
-	if pas > SAUT:
+	if pas > SAUT or rad_to_deg(tour.angle_to(_tour_avant)) > PIVOT:
 		reset()
+	if pas > SAUT:
 		pas = 0.0
+	_avant = global_position
+	_tour_avant = tour
 	var allure := pas / delta
 	if _allure > ALLURE_ELAN and allure < ALLURE_ELAN:
 		_raides = IMAGES_RAIDES

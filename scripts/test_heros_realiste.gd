@@ -224,10 +224,15 @@ func _tester_le_vol() -> void:
 			break
 	_verifier(vol.etat == vol.Etat.PLANE, "il plane")
 	var pire := -INF
-	for i in 90:
+	for i in 60:
 		pire = maxf(pire, await _devant_le_buste())
-	_verifier(pire < 0.1, "la cape reste du côté du dos (%.2f m)" % pire)
+	_verifier(vol.etat == vol.Etat.PLANE and pire < 0.1, "il plane toujours, la cape reste du côté du dos (%.2f m)" % pire)
+	# La voile se ferme : il se redresse et s'arrête dans la même image.
 	vol.arreter()
+	pire = -INF
+	for i in 30:
+		pire = maxf(pire, await _devant_le_buste())
+	_verifier(pire < 0.1, "il se redresse d'un coup : la cape ne le traverse pas (%.2f m)" % pire)
 	await _images(60)
 
 
