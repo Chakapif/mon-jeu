@@ -47,6 +47,8 @@ La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages da
 Les rochers à pousser (`nature/bloc_*` et `nature/rocher*`, https://polyhaven.com/a/rock_moss_set_01)
 viennent de Poly Haven, en CC0.
 De même le train et son chauffeur (`quaternius/train`).
+La gare de pierre et de bois de la carte d'essai (`gare/`) est faite par nous, avec des matières et
+des objets de Poly Haven, en CC0 (`gare/SOURCES.md`).
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
