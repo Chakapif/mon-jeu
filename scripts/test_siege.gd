@@ -161,8 +161,10 @@ func _une_vague(i: int, faux: Array) -> void:
 		if trop >= int(vague["debout_max"]) or image % 30 == 29:
 			for ennemi: Node in _siege.ennemis_vivants():
 				ennemi.subir_degats(100000)
-	var sans_infernal: int = vague["groupes"].filter(func(g: Dictionary) -> bool: return g.has("tombe")
-		and not _siege._fiche(g["tombe"]).is_empty()).size()
+	var sans_infernal := 0
+	for groupe: Dictionary in vague["groupes"]:
+		if groupe.has("tombe") and not _siege._fiche(groupe["tombe"]).is_empty():
+			sans_infernal += 1
 	if vus.size() != voulu + sans_infernal:
 		faux.append("vague %d : %d ennemis au lieu de %d" % [i + 1, vus.size(), voulu + sans_infernal])
 	if trop > int(vague["debout_max"]):
