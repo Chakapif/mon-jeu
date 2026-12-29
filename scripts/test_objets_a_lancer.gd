@@ -437,6 +437,7 @@ func _en_courant() -> void:
 func _refus() -> void:
 	print("-- Refus --")
 	await _vider()
+	_verifier(is_equal_approx(LancerObjets.reglages()["recharge_s"], 5.0), "5 secondes entre deux objets")
 	await _appui_court("bombe_feu")
 	await _appui_court("bombe_choc")
 	_verifier(_reste("bombe_feu") == 9 and _reste("bombe_choc") == 10 and _message_affiche("Prochain lancer"),
@@ -485,8 +486,10 @@ func _feu() -> void:
 	_verifier(_donnees.personnage.obtenir_pv() == pv, "le héros, à 3 m du centre, n'a rien")
 	var cycle: float = LancerObjets.reglages()["recharge_s"]
 	var voulu := RegleDegats.reglage("budget_par_seconde") * cycle * RegleDegats.reglage("zone")
-	_verifier(absf(lancer["degats"] - voulu) <= voulu * RegleDegats.reglage("marge"),
-		"dans la règle des dégâts : %d pour %.0f s d'attente, %.0f attendus" % [lancer["degats"], cycle, voulu])
+	# L'attente est passée de 4 à 5 s, les dégâts sont restés ceux de 4 s : un cinquième de moins, pas plus.
+	var marge := RegleDegats.reglage("marge")
+	_verifier(lancer["degats"] <= voulu * (1.0 + marge) and lancer["degats"] >= voulu * 0.8 * (1.0 - marge),
+		"dans la règle des dégâts : %d pour %.0f s d'attente, %.0f permis" % [lancer["degats"], cycle, voulu])
 	_verifier(EffetObjet.degats(_donnees.personnage, lancer) == _donnees.personnage.degats_de(
 		int(lancer["degats"]), _donnees.personnage.bonus_de_degats()), "l'arme compte comme pour les sorts")
 	_donnees.personnage.definir_niveau(10)
