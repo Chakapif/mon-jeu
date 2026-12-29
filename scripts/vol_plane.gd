@@ -69,6 +69,8 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/vol.json"
 const CLIP := "Jump_Idle"
 ## Au-delà, en une image, le joueur a été déplacé par autre chose que le vol.
 const SAUT_DE_POSITION := 3.0
+## Ce que l'on peut parcourir par image pendant que le plongeon tient le vol à l'arrêt.
+const PAS_DU_PLONGEON := 1.5
 ## Moins que DEPLACEMENT_MINIMAL pendant DUREE_BLOCAGE : le joueur est coincé.
 const DUREE_BLOCAGE := 0.6
 const DEPLACEMENT_MINIMAL := 0.5
@@ -115,6 +117,7 @@ var _allure := 0.0     # celle qu'il doit avoir : elle garde ce que donne un piq
 var _bilan := {}       # mètres piqués et remontés, pour le journal : voir _echanger()
 var _elargi := 0.0     # degrés ajoutés à la vue par la vitesse
 var _derniere_position: Vector3
+var _derniere_image := 0  # l'image de physique où elle a été lue
 var _repere: Vector3
 var _temps_repere := 0.0
 var _chute_surveillee := false
@@ -194,6 +197,11 @@ func point_de_chute():
 func decoller(propres := {}, combat := false, origine := "?") -> void:
 	if actif() or not _joueur.get_node("CombatJoueur").est_vivant():
 		return
+	# Relancé (rebond du plongeon) avant que sa pose soit jugée : elle l'est maintenant.
+	if _chute_surveillee and not _emmene() and foudre_l_attend() and _pose_sur_une_ile(3.0):
+		_foudroyer()
+		if not _joueur.get_node("CombatJoueur").est_vivant():
+			return
 	_joueur.get_node("CombatJoueur").interrompre()
 	reglages = _communs.merged(propres, true)
 	_combat_prevu = combat
@@ -204,7 +212,7 @@ func decoller(propres := {}, combat := false, origine := "?") -> void:
 		sqrt(2.0 * _joueur.gravite * reglages["hauteur_saut"]), 0.0)
 	_tir = Vector3.ZERO
 	_cap = _joueur.cap
-	_derniere_position = _joueur.global_position
+	_retenir_la_position()
 	point_de_depart = _joueur.global_position
 	_iles_defendues = _iles_fermees() and not interdit(point_de_depart)
 	_au_canon = false
@@ -276,6 +284,11 @@ func trop_pres_des_iles(courbe: PackedVector3Array) -> bool:
 			func(point: Vector3) -> bool: return iles.pose_dessus(point, MARGE_DES_ILES, HAUTEUR_DES_ARBRES)))
 
 
+## Vrai si, à finir ce vol sur les îles, il en mourrait.
+func foudre_l_attend() -> bool:
+	return _iles_defendues and _iles_fermees() and Catalogue.reglage("iles_fermees_tuent") > 0.0
+
+
 func _iles_fermees() -> bool:
 	return get_tree().get_nodes_in_group("barriere_des_iles").any(
 		func(barriere: Node) -> bool: return barriere.fermee)
@@ -322,7 +335,7 @@ func _loin_du_depart() -> int:
 ## Une image de vol. Appelée par player.gd tant que actif() est vrai.
 func avancer(delta: float) -> void:
 	_duree += delta
-	if _joueur.global_position.distance_to(_derniere_position) > SAUT_DE_POSITION:
+	if _emmene():
 		_iles_defendues = false  # emmené là, il n'y a pas volé
 		_joueur.velocity = Vector3.ZERO
 		arreter("emmené ailleurs")
@@ -377,7 +390,7 @@ func avancer(delta: float) -> void:
 	_joueur.move_and_slide()
 	if etat == Etat.PLANE:
 		_echanger(_joueur.global_position.y - _derniere_position.y, delta)
-	_derniere_position = _joueur.global_position
+	_retenir_la_position()
 	_pencher(ancien_cap, delta)
 	if etat == Etat.PLANE:
 		var pourquoi := _fin_du_plane(devant, delta)
@@ -698,16 +711,16 @@ func _creer_compte() -> void:
 func _physics_process(delta: float) -> void:
 	if not _chute_surveillee:
 		return
-	if _joueur.global_position.distance_to(_derniere_position) > SAUT_DE_POSITION:
+	if _emmene():
 		_iles_defendues = false
-	_derniere_position = _joueur.global_position
+	_retenir_la_position()
 	if _joueur.is_on_floor():
 		_chute_surveillee = false
 		_noter("posé en %s, à %d m du départ : %s" % [_lieu(_joueur.global_position), _loin_du_depart(), _origine])
 		if Catalogue.reglage("iles_fermees_tuent") <= 0.0:
 			if _au_canon and interdit(_joueur.global_position):
 				_renvoyer()
-		elif _iles_defendues and _iles_fermees() and _pose_sur_une_ile():
+		elif foudre_l_attend() and _pose_sur_une_ile():
 			_foudroyer()
 		if _atterrissage_attendu:
 			_atterrissage_attendu = false
@@ -720,9 +733,20 @@ func _physics_process(delta: float) -> void:
 		_joueur.velocity = Vector3.ZERO
 
 
-func _pose_sur_une_ile() -> bool:
+func _pose_sur_une_ile(hauteur := INF) -> bool:
 	return get_tree().get_nodes_in_group("iles_volantes").any(
-		func(iles: Node) -> bool: return iles.pose_dessus(_joueur.global_position))
+		func(iles: Node) -> bool: return iles.pose_dessus(_joueur.global_position, 0.0, hauteur))
+
+
+func _retenir_la_position() -> void:
+	_derniere_position = _joueur.global_position
+	_derniere_image = Engine.get_physics_frames()
+
+
+# Déplacé d'un coup par le jeu. Plusieurs images ont pu passer : le plongeon l'emmène vite.
+func _emmene() -> bool:
+	var passees := maxi(Engine.get_physics_frames() - _derniere_image - 1, 0)
+	return _joueur.global_position.distance_to(_derniere_position) > SAUT_DE_POSITION + PAS_DU_PLONGEON * passees
 
 
 func _renvoyer() -> void:
