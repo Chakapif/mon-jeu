@@ -406,7 +406,8 @@ func roussir(cible: Node3D) -> void:
 
 ## Il tourne : herbe, cailloux et poussière partent en rond avec lui, jusqu'au bord exact de
 ## ce qu'il blesse. À finir par finir_la_ronde().
-func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
+## [param tours] : un par passe du sort, comme son geste.
+func tourner(heros: Node3D, rayon: float, secondes: float, tours: int) -> Node3D:
 	var r: Dictionary = sorts["tourbillon"]
 	var e := _ouvrir(heros, "Ronde", heros.global_position, rayon, secondes + 1.4)
 	for lot: Array in [[_brin, "brins", 0.0, Vector2(0.16, 0.40)], [_caillou, "cailloux", 1.0, Vector2(0.04, 0.15)]]:
@@ -426,7 +427,7 @@ func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
 	# L'air fendu : deux rubans, un peu penchés l'un par rapport à l'autre.
 	if _ruban == null:
 		_ruban = _dresser_un_ruban()
-	var lame := _matiere(LAME, {"nuages": NUAGES, "vitesse": r["lame_vitesse"], "opacite": r["lame_opacite"]})
+	var lame := _matiere(LAME, {"nuages": NUAGES, "vitesse": TAU * tours / secondes, "opacite": r["lame_opacite"]})
 	for i in 2:
 		var ruban := MeshInstance3D.new()
 		ruban.name = "Lame"

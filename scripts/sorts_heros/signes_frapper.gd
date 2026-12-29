@@ -52,7 +52,7 @@ func _process(_delta: float) -> void:
 
 func _sur_tourbillon(rayon: float) -> void:
 	_arreter_la_ronde()
-	_ronde = _effets.tourner(_joueur, rayon, float(_frappes._fiche["duree"]))
+	_ronde = _effets.tourner(_joueur, rayon, float(_frappes._fiche["duree"]), int(_frappes._fiche["nombre"]))
 
 
 func _arreter_la_ronde() -> void:
