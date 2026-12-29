@@ -21,9 +21,11 @@ signal jauge_change(part: float)
 ## La boule de feu instantanée est prête, ou ne l'est plus.
 signal instantanee_change(prete: bool)
 
+const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
+const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const ElanCharge := preload("res://scripts/elan_charge.gd")
@@ -32,13 +34,13 @@ const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const HacheVolante := preload("res://scripts/hache_volante.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const ProtectionTotale := preload("res://scripts/protection_totale.gd")
 const Tourbillon := preload("res://scripts/tourbillon.gd")
 const Ultimes := preload("res://scripts/ultimes.gd")
 const Viseur := preload("res://scripts/viseur.gd")
 const BOULE := "boule_de_feu"
 ## La hache part et revient à hauteur de poitrine.
 const HAUTEUR := Vector3(0.0, 1.1, 0.0)
-const NIVEAU_EAU := -0.55
 const BLEU := Color(0.45, 0.75, 1.0)
 const VIOLET := Color(0.75, 0.5, 1.0)
 const VERT := Color(0.45, 1.0, 0.55)
@@ -63,15 +65,11 @@ var _ultime := ""             # le coup ultime de ce qu'il porte
 var _style_de_jauge := ""     # comment elle se remplit
 var _part_de_recharge := 1.0  # celle que suivent les recharges en cours
 var _portes: Array = []       # les objets qu'elles suivent, sort par sort
-var _charge := {}             # la capacité « charge » ou « traversee » en cours
-var _charge_direction := Vector3.ZERO
-var _charge_ici := Vector3.ZERO  # où il était à l'image d'avant
-var _charge_fait := 0.0          # mètres parcourus, à plat
-var _charge_touches := {}
+var _course: CourseDeCharge
+var _protection: ProtectionTotale
 var _traverses: Array = []         # corps que la charge ou l'esquive ne heurte pas
 var _bulle := 0.0
 var _bulle_vue: MeshInstance3D
-var _feux_traverses: Array = []  # murs de feu que la bulle laisse passer
 var _esquive := 0.0           # secondes d'esquive restantes
 var _fiche_esquive := {}
 var _fantome: StandardMaterial3D  # le héros pendant l'esquive
@@ -91,6 +89,8 @@ func _ready() -> void:
 	_combat = get_parent()
 	_joueur = _combat.get_parent()
 	_donnees = get_node("/root/Joueur")
+	_course = CourseDeCharge.new(_combat)
+	_protection = ProtectionTotale.new(_joueur, _donnees.personnage)
 	_style = Styles.style_de(_donnees.personnage.equipement)
 	_ultime = Styles.ultime_de(_donnees.personnage.equipement)
 	_style_de_jauge = Styles.style_de_la_jauge(_donnees.personnage.equipement)
@@ -252,7 +252,7 @@ func part_recue() -> float:
 ## Ce que la charge et le Géant laissent passer.
 func part_du_moment() -> float:
 	var part: float = ultimes.facteur_recus()
-	return part * float(_charge["facteur_recus"]) if en_charge() else part
+	return part * float(_course.fiche["facteur_recus"]) if en_charge() else part
 
 
 ## La bulle du magicien et l'esquive de l'elfe arrêtent tout.
@@ -284,17 +284,17 @@ func plane() -> bool:
 
 
 func en_charge() -> bool:
-	return _charge.get("effet", "") == "charge"
+	return _course.fiche.get("effet", "") == "charge"
 
 
 ## La charge, ou la traversée de l'elfe : le même élan, sans aucune protection.
 func en_elan() -> bool:
-	return not _charge.is_empty()
+	return _course.en_cours()
 
 
 ## La capacité « charge » en cours, {} sinon.
 func capacite_de_charge() -> Dictionary:
-	return _charge
+	return _course.fiche
 
 
 func ultime_en_cours() -> String:
@@ -415,14 +415,7 @@ func _lancer_la_hache(capacite: Dictionary) -> void:
 # --- La charge ----------------------------------------------------------------
 
 func _charger(capacite: Dictionary, direction: Vector3) -> void:
-	_charge = capacite
-	_charge_direction = direction
-	_charge_ici = _joueur.global_position
-	_charge_fait = 0.0
-	_charge_touches = {}
-	_combat._dash_restant = float(capacite["duree"])
-	_combat._dash_vitesse = _charge_direction * float(capacite["distance"]) / float(capacite["duree"])
-	_combat.regarder(_charge_direction)
+	_course.partir(capacite, direction)
 	_traverser_la_foule()
 
 
@@ -445,29 +438,13 @@ func _ne_plus_traverser() -> void:
 
 
 func _avancer_la_charge(delta: float) -> void:
-	var ici := _joueur.global_position
-	var pas := Vector2(ici.x - _charge_ici.x, ici.z - _charge_ici.z).length()
-	_charge_ici = ici
-	_charge_fait += pas
-	var arretee := false
-	var force := degats(int(_charge["degats"]), _charge)
-	for ennemi: Node3D in ennemis_atteignables():
-		if _charge_touches.has(ennemi.get_instance_id()) or not _combat._a_portee(ennemi, _charge["rayon"], 2.5) \
-				or not en_charge() and not _expose(ennemi):
-			continue
-		_charge_touches[ennemi.get_instance_id()] = true
-		var ecarte := (_depuis_le_heros(ennemi, _charge_direction) + _charge_direction).normalized()
-		_toucher(ennemi, _charge, force, ecarte)
-		if _bute_contre(ennemi):
-			_combat._dash_restant = 0.0
-			arretee = true
-	# Une montée ralentit le héros : la charge dure alors un peu plus, pour faire sa
-	# distance. Un mur, lui, l'arrête : il n'avance presque plus.
-	var vitesse := float(_charge["distance"]) / float(_charge["duree"])
-	var manque := float(_charge["distance"]) - _charge_fait
-	if _combat._dash_restant <= 0.0 and not arretee and manque > 0.05 and pas > 0.5 * vitesse * delta:
-		_combat._dash_restant = minf(manque / vitesse, delta)
-	if _combat._dash_restant <= 0.0:
+	var force := degats(int(_course.fiche["degats"]), _course.fiche)
+	var ennemis := ennemis_atteignables()
+	if not en_charge():
+		ennemis = ennemis.filter(func(ennemi: Node3D) -> bool:
+			return _combat._a_portee(ennemi, _course.fiche["rayon"], CourseDeCharge.HAUTEUR) and _expose(ennemi))
+	if not _course.avancer(delta, ennemis, func(ennemi: Node3D, sens: Vector3) -> void:
+			_toucher(ennemi, _course.fiche, force, sens), _bute_contre):
 		finir_la_charge()
 
 
@@ -475,15 +452,14 @@ func _avancer_la_charge(delta: float) -> void:
 # courant : Cethiel, elle, écarte le héros de son corps.
 func _bute_contre(ennemi: Node3D) -> bool:
 	if en_charge():
-		return not (ennemi.has_method("repoussable") and ennemi.repoussable())
-	return ennemi.is_in_group("boss") and _depuis_le_heros(ennemi, _charge_direction).dot(_charge_direction) > 0.0
+		return CourseDeCharge.inebranlable(ennemi)
+	return ennemi.is_in_group("boss") and _depuis_le_heros(ennemi, _course.direction).dot(_course.direction) > 0.0
 
 
 func finir_la_charge() -> void:
-	if _charge.is_empty():
+	if not en_elan():
 		return
-	_charge = {}
-	_combat._dash_restant = 0.0
+	_course.finir()
 	_ne_plus_traverser()
 	if is_instance_valid(_sillage):  # ses derniers éclats s'éteignent seuls
 		_sillage.emitting = false
@@ -538,30 +514,9 @@ func _se_teleporter(capacite: Dictionary) -> void:
 	_combat.regarder(direction)
 
 
-## Où mène une téléportation : pas à pas, en suivant le sol. Un mur, un arbre, un
-## vide, une pente trop raide ou l'eau l'arrêtent juste avant.
+## Où mène une téléportation (arrivee_teleportation.gd).
 func point_d_arrivee(direction: Vector3, distance: float) -> Vector3:
-	var espace := _joueur.get_world_3d().direct_space_state
-	var exclus: Array[RID] = [_joueur.get_rid()]
-	var obstacles := (_joueur.collision_mask | Calques.OBSTACLES | Calques.FEU) & ~Calques.PERSONNAGES
-	var ici := _joueur.global_position
-	var dans_l_eau := ici.y < NIVEAU_EAU
-	var fait := 0.0
-	while fait < distance:
-		var pas := minf(0.5, distance - fait)
-		for hauteur in [0.5, 1.5]:
-			var depuis: Vector3 = ici + Vector3.UP * hauteur
-			var vue := PhysicsRayQueryParameters3D.create(depuis, depuis + direction * (pas + 0.45), obstacles, exclus)
-			if not espace.intersect_ray(vue).is_empty():
-				return ici
-		var suivant := ici + direction * pas
-		var sol := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
-			suivant + Vector3.UP * 1.2, suivant + Vector3.DOWN * 2.5, Calques.DECOR, exclus))
-		if sol.is_empty() or sol.normal.y < 0.6 or (sol.position.y < NIVEAU_EAU and not dans_l_eau):
-			return ici
-		ici = Vector3(suivant.x, sol.position.y + 0.02, suivant.z)
-		fait += pas
-	return ici
+	return ArriveeTeleportation.chercher(_joueur, direction, distance)
 
 
 func _colonne(point: Vector3) -> void:
@@ -597,8 +552,7 @@ static func _lueur(couleur: Color) -> StandardMaterial3D:
 func _lever_la_bulle(duree: float) -> void:
 	_baisser_la_bulle()
 	_bulle = duree
-	_donnees.personnage.protege = true
-	_traverser_le_feu()
+	_protection.commencer()
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.35
 	sphere.height = 2.7
@@ -613,27 +567,10 @@ func _lever_la_bulle(duree: float) -> void:
 
 func _baisser_la_bulle() -> void:
 	_bulle = 0.0
-	_ne_plus_proteger()
+	_protection.finir()
 	if is_instance_valid(_bulle_vue):
 		_bulle_vue.queue_free()
 	_bulle_vue = null
-
-
-func _ne_plus_proteger() -> void:
-	_donnees.personnage.protege = false
-	for mur in _feux_traverses:
-		if is_instance_valid(mur):
-			_joueur.remove_collision_exception_with(mur)
-	_feux_traverses = []
-
-
-# Un mur de feu est solide (arc_de_feu.gd) : sous la bulle ou en esquivant, on passe. La barrière de
-# foudre, elle, reste un mur.
-func _traverser_le_feu() -> void:
-	for mur in get_tree().get_nodes_in_group("murs_de_feu"):
-		if not mur in _feux_traverses:
-			_joueur.add_collision_exception_with(mur)
-			_feux_traverses.append(mur)
 
 
 func _faire_vivre_la_bulle(delta: float) -> void:
@@ -641,7 +578,7 @@ func _faire_vivre_la_bulle(delta: float) -> void:
 	if _bulle <= 0.0:
 		_baisser_la_bulle()
 		return
-	_traverser_le_feu()
+	_protection.tenir()
 	# Après la recharge, que CombatJoueur vient d'écrire : la case dit ce qui reste.
 	_combat._signaler_case(BULLE, _bulle)
 	var pale := _bulle < DERNIERS_INSTANTS_S and fmod(_bulle, CLIGNOTEMENT_S) < CLIGNOTEMENT_S / 2.0
@@ -859,8 +796,7 @@ func _esquiver(capacite: Dictionary) -> void:
 	_finir_l_esquive()
 	_fiche_esquive = capacite
 	_esquive = float(capacite["duree"])
-	_donnees.personnage.protege = true
-	_traverser_le_feu()
+	_protection.commencer()
 	_traverser_la_foule()
 	_fantome = _lueur(Color(VERT, 0.45))
 	_habiller_de(_fantome)
@@ -873,7 +809,7 @@ func _finir_l_esquive() -> void:
 	if not en_esquive():
 		return
 	_esquive = 0.0
-	_ne_plus_proteger()
+	_protection.finir()
 	_ne_plus_traverser()
 	_habiller_de(null)
 	if is_instance_valid(_trainee):
@@ -891,7 +827,7 @@ func _faire_vivre_l_esquive(delta: float) -> void:
 		return
 	_esquive -= delta
 	# Ceux qui apparaissent en route aussi.
-	_traverser_le_feu()
+	_protection.tenir()
 	_traverser_la_foule()
 	_combat._signaler_case(_fiche_esquive["id"], _esquive)
 	var pale := _esquive < DERNIERS_INSTANTS_S and fmod(_esquive, CLIGNOTEMENT_S) < CLIGNOTEMENT_S / 2.0

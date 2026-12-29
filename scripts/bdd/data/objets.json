@@ -12,7 +12,8 @@
   "description": "Une lame droite et bien équilibrée.",
   "tags": [],
   "icone": "res://assets/icones/objets/epee.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf",
+  "rotation_degres": [0, 180, 0]
  },
  {
   "id": "hache",
@@ -27,7 +28,8 @@
   "description": "Lourde, mais elle fend les os.",
   "tags": [],
   "icone": "res://assets/icones/objets/hache.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
+  "rotation_degres": [0, 150, 0]
  },
  {
   "id": "dague",

@@ -5,7 +5,8 @@ extends CanvasLayer
 ## Système « chiffres_degats » (data/systemes.json), créé par main.gd. Il écoute le
 ## signal coup_donne de l'autoload Joueur, et ne fait que montrer. Réglages :
 ## data/chiffres_degats.json, que chaque carte peut changer (Catalogue). Avec les styles
-## et sans ce système, il n'écrit que les coups critiques.
+## et sans ce système, il n'écrit que les coups critiques. Le coup qui tue écrit la vie qui
+## restait, ou toute sa force (système « coup_mortel_entier »).
 ##
 ## Sur Jeanzantest, les nombres sont petits. Un coup qui touche « groupe_des » ennemis ou
 ## plus n'en écrit qu'un, le total, au milieu d'eux. Aucun ne cache une barre de vie ni une
@@ -159,7 +160,7 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 			return
 		genre = "mot"
 	var tue: bool = pris > 0 and cible.has_method("est_vivant") and not cible.est_vivant()
-	if tue and reglages["coup_mortel_entier"]:
+	if tue and Catalogue.systeme_actif("coup_mortel_entier"):
 		nombre = voulu
 	var salve: Salve = null
 	if int(reglages["groupe_des"]) > 0 and mot == "":

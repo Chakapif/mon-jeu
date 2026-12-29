@@ -61,6 +61,8 @@ func _devant(objet: Node3D, distance: float, haut := 0.4, recul := 2.0) -> void:
 	await _images()
 
 
+# Tenu [param duree_ms] : des images passent. Bloquer le programme ferait une image
+# figée, donc un clic bref (appui.gd, test_clic_bref.gd).
 func _clic_droit(duree_ms := 0, mouvement := 0.0) -> void:
 	_bouton(CENTRE, true, MOUSE_BUTTON_RIGHT)
 	if mouvement > 0.0:
@@ -69,7 +71,7 @@ func _clic_droit(duree_ms := 0, mouvement := 0.0) -> void:
 		geste.button_mask = MOUSE_BUTTON_MASK_RIGHT
 		_souris(geste, CENTRE)
 	if duree_ms > 0:
-		OS.delay_msec(duree_ms)
+		await create_timer(duree_ms / 1000.0).timeout
 	_bouton(CENTRE, false, MOUSE_BUTTON_RIGHT)
 	await _images()
 

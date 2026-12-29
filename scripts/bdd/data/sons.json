@@ -34,6 +34,7 @@
 		"lancer_hache": {"fichiers": ["res://assets/sons/sifflements/swish-7.wav"], "volume_db": -3, "hauteur": 0.08},
 		"teleportation": {"fichiers": ["res://assets/sons/rpg/spell_02.ogg"], "volume_db": -4, "hauteur": 0.05, "ton": 1.4},
 		"bouclier_magique": {"fichiers": ["res://assets/sons/rpg/spell_02.ogg"], "volume_db": -4, "hauteur": 0.05, "ton": 0.8},
+		"soin": {"fichiers": ["res://assets/sons/rpg/spell_02.ogg"], "volume_db": -4, "hauteur": 0.05, "ton": 1.1},
 		"geant": {"fichiers": ["res://assets/sons/rpg/creature_roar_02.ogg"], "volume_db": 2, "hauteur": 0.03, "ton": 0.9},
 		"pluie_fleches": {"fichiers": ["res://assets/sons/rpg/creature_roar_02.ogg"], "volume_db": -4, "hauteur": 0.03, "ton": 1.5},
 		"pluie_meteores": {"fichiers": ["res://assets/sons/rpg/spell_fire_06.ogg"], "volume_db": 10, "hauteur": 0.05, "ton": 0.7},
