@@ -2,14 +2,14 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://crlrpcqed25h7"
+uid="uid://dhxatm752c5r4"
 path.s3tc="res://.godot/imported/gaspard_gaspard_b_opaque_orm.webp-5bae30144c08992ab76fecafdc4a44a8.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "5a7f3ffecc02748714276c18d3874c16"
+"md5": "efac00c638f4385b0f978333fc8e09a4"
 }
 
 [deps]
