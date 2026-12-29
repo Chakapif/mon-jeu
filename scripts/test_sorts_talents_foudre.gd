@@ -18,6 +18,9 @@ const VIDE_M := 0.5
 const DEVANT_M := 8.0
 
 var _passage: Node3D
+## La charge dont les portes du labyrinthe lui sont ouvertes, notée avant qu'il bouge : un
+## pylône peut la changer dans l'image même où il vient de passer une porte.
+var _ouverte := Formes.RIEN
 
 
 func _lancer() -> void:
@@ -73,6 +76,7 @@ func _essayer(titre: String, places: Array, faute: Callable, departs := 8, par_i
 		_poser(place)
 		await physics_frame
 		for i in DIRECTIONS:
+			_noter_la_charge()
 			var arrivee := ArriveeTeleportation.chercher(_joueur, _direction(i), distance)
 			loin = maxf(loin, Formes.a_plat(place, arrivee))
 			var quoi: String = faute.call(place, arrivee)
@@ -95,6 +99,7 @@ func _essayer(titre: String, places: Array, faute: Callable, departs := 8, par_i
 			var ici := depart
 			var trajet := [depart]
 			for image in 42:
+				_noter_la_charge()
 				await _pas()
 				if par_image and quoi == "":
 					quoi = faute.call(ici, _joueur.global_position)
@@ -109,6 +114,11 @@ func _essayer(titre: String, places: Array, faute: Callable, departs := 8, par_i
 			if quoi != "":
 				fautes.append("%s vers %d : %s ; finit en %s, puni %s, à %.2f m" % [_passage_ou(places[rang]), i, quoi, ici, _punitions, Formes.a_plat(ici, _p.chemin.centre(_p.phase.etape))])
 	_verifier(parties > 0 and fautes.is_empty(), "%s : aucune charge ne triche ni ne tombe (%d sur %d) %s" % [titre, fautes.size(), parties, fautes.slice(0, 4)])
+
+
+func _noter_la_charge() -> void:
+	if is_instance_valid(_passage) and "_ouvertes" in _passage:
+		_ouverte = _passage._ouvertes.get(_joueur, Formes.RIEN)
 
 
 func _passage_ou(point: Vector3) -> Vector2:
@@ -347,6 +357,7 @@ func _dans_le_labyrinthe() -> void:
 	for place: Vector3 in places:
 		_poser(place + Vector3.UP * 1.5)
 		await physics_frame
+		_noter_la_charge()
 		for i in range(0, DIRECTIONS, 3):
 			var arrivee := ArriveeTeleportation.chercher(_joueur, _direction(i), 15.0)
 			fuites += int(_cloison_franchie(place, arrivee) != "")
@@ -375,7 +386,7 @@ func _ouvert(de: Vector2i, vers: Vector2i, point: Vector2) -> bool:
 		var dedans := vers if de.x < 0 else de
 		return dedans == _passage.entree and point.y < _passage.debut + 0.1 or dedans == _passage.sortie and point.y > _passage.fin - 0.1
 	if (de - vers).length_squared() == 1:
-		return _passage.lien(de, vers) in [_passage.OUVERT, _aimant().charge, _passage._ouvertes.get(_joueur, Formes.RIEN)]
+		return _passage.lien(de, vers) in [_passage.OUVERT, _ouverte]
 	# Pile sur un angle : par l'une ou l'autre des deux cases d'à côté.
 	return [Vector2i(de.x, vers.y), Vector2i(vers.x, de.y)].any(func(coin: Vector2i) -> bool:
 		return _passage._dedans(coin) and _ouvert(de, coin, point) and _ouvert(coin, vers, point))
