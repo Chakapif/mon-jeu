@@ -27,6 +27,7 @@ const A_COTE_M := 0.4      # à cette distance d'une zone, on n'est plus touché
 const DECALE := Vector2(0.25, 0.25)  # en pas : aucun de ses points n'est sur le joint de deux carreaux
 const TOUR_DU_CORPS := 12 # les points de son bord où l'on cherche du sol sous un grand corps
 const PART_SOMBRE := 0.55 # le milieu de la dalle n'est à aucun élément
+const FONDU_M := 9.0      # d'un secteur à l'autre, la couleur s'éteint sur cette largeur
 
 ## Ceux qui se battent, et les éléments posés, donnés par le Sorcier à chaque image.
 var joueurs: Array = []
@@ -34,6 +35,8 @@ var elements: Array = []
 ## Ceux qui se posent sans moteur physique, et leur poids (un héros pèse 1) : [[corps, poids], ...].
 ## Les îlots les portent et s'enfoncent sous eux.
 var lourds: Array = []
+## Ce qu'un grand corps garde de sol en plus autour de lui, en m : donné par le Sorcier.
+var marge_du_corps := 0.0
 ## dalle -> {élément -> le pied de son arche, dans le repère de la dalle} (arches.gd).
 var lieux := {}
 ## La chute après une bascule.
@@ -332,6 +335,12 @@ func tient(point: Vector3, rayon: float) -> bool:
 	return true
 
 
+# Un bord irrégulier peut mordre sur le cercle du corps sans toucher le plus grand, celui de sa
+# marge : les deux doivent tenir, sinon il ne tiendrait pas à la place qu'on lui a trouvée.
+func _tient_avec_sa_marge(point: Vector3, rayon: float) -> bool:
+	return tient(point, rayon) and tient(point, maxf(rayon - marge_du_corps, 0.0))
+
+
 ## La place la plus proche de [param but] où un corps de ce rayon tient tout entier, à
 ## [param ecart] m au moins de chaque joueur. INF : aucune. [param chez] : seulement sur le
 ## morceau de sol de ce point, là où l'on va de lui sans sauter. [param fixe] : pas sur un îlot.
@@ -344,7 +353,7 @@ func place_du_corps(but: Vector3, rayon: float, ecart := 0.0, chez := Vector3.IN
 	if chez != Vector3.INF:
 		var depart: Variant = _la_plus_proche(cases, chez)
 		cases = _ilot_de(depart).keys() if depart != null else []
-	elif loin_d_eux.call(but) and tient(but, rayon) and not (fixe and porteur(but) != bas):
+	elif loin_d_eux.call(but) and _tient_avec_sa_marge(but, rayon) and not (fixe and porteur(but) != bas):
 		return but
 	var rangees := PackedVector3Array()  # [sa distance, sa case], pour que sort() les range
 	var la_bas := monde.to_local(but)
@@ -353,7 +362,7 @@ func place_du_corps(but: Vector3, rayon: float, ecart := 0.0, chez := Vector3.IN
 	rangees.sort()
 	for rangee in rangees:
 		var point := _au_pas(Vector2i(roundi(rangee.y), roundi(rangee.z)))
-		if loin_d_eux.call(point) and tient(point, rayon) and not (fixe and porteur(point) != bas):
+		if loin_d_eux.call(point) and _tient_avec_sa_marge(point, rayon) and not (fixe and porteur(point) != bas):
 			return point
 	return Vector3.INF
 
@@ -467,6 +476,15 @@ func _arche_la_plus_proche(ici: Vector3) -> String:
 	return choisie
 
 
+# De combien de mètres cette arche est plus proche que la suivante.
+func _marge(ici: Vector3, element: String) -> float:
+	var suivante := INF
+	for autre: String in lieux[bas]:
+		if autre != element:
+			suivante = minf(suivante, _a_plat(lieux[bas][autre], ici))
+	return suivante - _a_plat(lieux[bas][element], ici)
+
+
 ## Pris dans une zone qui fait tomber : poussé là où il n'y a plus de sol. Le sol protégé d'une
 ## arche, lui, ne tombe pas, mais n'abrite personne : on est poussé dans le vide juste à côté.
 func pousser_dans_le_vide(joueur: CharacterBody3D) -> void:
@@ -518,14 +536,19 @@ func _repeindre() -> void:
 	_peints = elements.duplicate()
 	for case: Vector2i in haut.cases():
 		haut.peindre(case, haut.teintes[posmod(case.x + case.y, haut.teintes.size())])
-	var couleurs: Dictionary = ReglagesBossFinal.lire("ossature")["couleurs"]
+	var arches: Dictionary = ReglagesBossFinal.lire("decor")["arches"]
 	var rayon: float = reglages["rayon_dalle_m"]
 	for case: Vector2i in bas.cases():
 		var teinte: Color = bas.teintes[posmod(case.x + case.y, bas.teintes.size())]
 		var ici := bas.milieu(case)
 		var element := _arche_la_plus_proche(ici)
-		if element in elements and Vector2(ici.x, ici.z).length() > rayon * PART_SOMBRE:
-			teinte = teinte.lerp(Color(couleurs[element]), 0.45)
+		if element in elements:
+			# De plus en plus près de l'arche : ni ligne vers le milieu, ni ligne entre deux voisins.
+			var part := smoothstep(rayon * PART_SOMBRE, rayon * 0.85, Vector2(ici.x, ici.z).length())
+			part *= smoothstep(0.0, FONDU_M, _marge(ici, element))
+			# La même poussière que sur la pierre de l'arche : givre, sable, cendre.
+			var poussiere := Color(str(arches[element]["poussiere"]))
+			teinte = teinte.lerp(poussiere / maxf(poussiere.r, maxf(poussiere.g, poussiere.b)), 0.45 * part)
 		bas.peindre(case, teinte)
 	for element in elements:
 		var secteur := _neant.get_node_or_null("Secteur_" + element)
