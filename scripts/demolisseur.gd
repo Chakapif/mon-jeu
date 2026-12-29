@@ -56,7 +56,7 @@ func _physics_process(delta: float) -> void:
 func _touches(devant: float, calque: int, combien: int, bas := 0.0) -> Array[Dictionary]:
 	var corps: Dictionary = _geant.reglages["corps"]
 	var avant: Vector3 = _geant.avant()
-	var derriere := float(corps["arriere_m"]) - _geant.rayon_corps
+	var derriere: float = float(corps["arriere_m"]) - _geant.rayon_corps
 	var bout := float(corps["pointe_m"]) + devant
 	_forme.size = Vector3((_geant.rayon_corps + float(reglages["arbres"]["marge_m"])) * 2.0, HAUTEUR - bas, bout - derriere)
 	var requete := PhysicsShapeQueryParameters3D.new()
