@@ -1,7 +1,7 @@
 {
 	"id": "flammes_legeres",
 	"nom": "Flammes des dragons, plus légères",
-	"description": "Pour gagner des images par seconde : les flammes des murs de feu et celles que laisse le piqué de Vorndrak sont moins nombreuses, plus larges et découpées net. Où ça brûle et combien de temps ne changent pas.",
+	"description": "Pour gagner des images par seconde : les flammes des murs de feu et celles que laisse le piqué de Vorndrak sont moins nombreuses et plus larges, surtout au loin. Où ça brûle et combien de temps ne changent pas.",
 	"ou": "Pendant le combat contre Vorndrak.",
 	"lieu": null,
 	"comment": "Attendre un piqué, rester près des flammes, puis comparer en éteignant la case dans F1.",
