@@ -15,6 +15,7 @@ const SOLS := [
 	preload("res://scripts/effets_dragons/mottes.gdshader"),
 	preload("res://scripts/effets_dragons/griffe.gdshader"),
 	preload("res://scripts/effets_dragons/bord_devant.gdshader"),
+	preload("res://scripts/effets_dragons/fentes.gdshader"),
 ]
 const SILLON := preload("res://scripts/effets_dragons/sillon.gdshader")
 const IMAGES := 12
