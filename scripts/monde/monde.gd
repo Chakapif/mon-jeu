@@ -65,14 +65,14 @@ static func liste() -> PackedStringArray:
 
 static func reglages(nom: String) -> Dictionary:
 	if not _reglages.has(nom):
-		_reglages[nom] = _lire(nom, "monde.json", {})
+		_reglages[nom] = lire(nom, "monde.json", {})
 	return _reglages[nom]
 
 
 ## Tous les lieux du monde, dans l'ordre du fichier.
 static func lieux(nom: String) -> Array:
 	if not _lieux.has(nom):
-		_lieux[nom] = _lire(nom, "lieux.json", [])
+		_lieux[nom] = lire(nom, "lieux.json", [])
 	return _lieux[nom]
 
 
@@ -198,7 +198,7 @@ static func donnees(chemin: String) -> Dictionary:
 		return {}
 	var ici := DONNEES + ouvert + "/" + chemin.get_file()
 	if ouvert != "" and FileAccess.file_exists(ici):
-		superposer(communes, _lire(ouvert, chemin.get_file(), {}))
+		superposer(communes, lire(ouvert, chemin.get_file(), {}))
 	return communes
 
 
@@ -233,7 +233,8 @@ static func oublier() -> void:
 	_reliefs.clear()
 
 
-static func _lire(nom: String, fichier: String, vide: Variant) -> Variant:
+## Un fichier de données de ce monde ; [param vide] s'il n'existe pas.
+static func lire(nom: String, fichier: String, vide: Variant) -> Variant:
 	var chemin := DONNEES + nom + "/" + fichier
 	if not FileAccess.file_exists(chemin):
 		return vide
