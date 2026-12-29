@@ -107,6 +107,13 @@
       },
       "modele": {
        "type": "string"
+      },
+      "loin": {
+       "type": "string"
+      },
+      "loin_m": {
+       "type": "number",
+       "minimum": 1
       }
      },
      "additionalProperties": false,
@@ -206,6 +213,13 @@
          "piece",
          "haut"
         ]
+       },
+       "loin": {
+        "type": "string"
+       },
+       "loin_m": {
+        "type": "number",
+        "minimum": 1
        }
       },
       "additionalProperties": false,
@@ -260,6 +274,17 @@
         "type": "number"
        }
       }
+     },
+     "loin": {
+      "type": "string"
+     },
+     "loin_m": {
+      "type": "number",
+      "minimum": 1
+     },
+     "visible_m": {
+      "type": "number",
+      "minimum": 1
      }
     },
     "additionalProperties": false,

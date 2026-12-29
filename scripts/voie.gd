@@ -108,6 +108,7 @@ static func poser_le_talus(parent: Node3D, voie: Curve3D, de: float, a: float) -
 	var dessin := MeshInstance3D.new()
 	dessin.mesh = balayer(voie, de, a, PackedVector2Array(TALUS))
 	dessin.material_override = Tunnel.matiere(Tunnel.TERRE)
+	dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # bas et en pente : elle ne se verrait pas
 	talus.add_child(dessin)
 	var collision := CollisionShape3D.new()
 	var forme := dessin.mesh.create_trimesh_shape()
@@ -127,6 +128,7 @@ static func poser_les_rails(parent: Node3D, voie: Curve3D, de: float, a: float, 
 		rail.mesh = balayer(voie, de, a, PackedVector2Array([Vector2(x - bord, -HAUT_DU_RAIL),
 			Vector2(x - bord, 0.0), Vector2(x + bord, 0.0), Vector2(x + bord, -HAUT_DU_RAIL)]))
 		rail.material_override = Tunnel.acier()
+		rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(rail)
 	var bois := BoxMesh.new()
 	bois.size = Vector3(ecartement + 0.9, 0.16, 0.26)
@@ -140,6 +142,7 @@ static func poser_les_rails(parent: Node3D, voie: Curve3D, de: float, a: float, 
 			* Transform3D(Basis.IDENTITY, Vector3.DOWN * (HAUT_DU_RAIL + 0.06)))
 	var pose := MultiMeshInstance3D.new()
 	pose.name = "Traverses"
+	pose.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pose.multimesh = traverses
 	parent.add_child(pose)
 

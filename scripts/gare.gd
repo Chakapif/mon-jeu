@@ -30,6 +30,7 @@ const Arche := preload("res://scripts/arche_chateau.gd")
 const ChateauCassable := preload("res://scripts/chateau_cassable.gd")
 const FenetreTrain := preload("res://scripts/fenetre_train.gd")
 const Voie := preload("res://scripts/voie.gd")
+const VueDeLoin := preload("res://scripts/vue_de_loin.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PNJ_AMICAL := preload("res://scenes/pnj_amical.tscn")
 const GROUPE := &"gare"
@@ -75,6 +76,7 @@ var _cap := 0.0  # celui du wagon, à l'image d'avant
 var _avant := {}
 var _battants: Array[Node3D] = []
 var _barriere: CollisionShape3D
+var _cadres: Node3D  # ce qui éclaire et borde la galerie : caché quand elle est fermée
 var _ouverte := false
 var _porte: Tween
 var _dernier_coup := -INF  # secondes de jeu
@@ -197,6 +199,7 @@ func _poser_le_quai(fiche: Dictionary) -> void:
 		var modele: Node3D = load(fiche["modele"]).instantiate()
 		modele.position = quai.position
 		add_child(modele)
+		VueDeLoin.alleger(modele, fiche)
 	else:
 		_dessiner_le_quai(quai, dalle, milieu)
 	_collision(quai, dalle, Transform3D(Basis.IDENTITY, milieu))
@@ -237,6 +240,7 @@ func _meubler(quai: Node3D, fiche: Dictionary) -> void:
 	var support := Node3D.new()
 	support.add_child(objet)
 	var boite := Train.boite_de(objet)
+	VueDeLoin.alleger(objet, fiche)
 	quai.add_child(support)
 	support.position = ou
 	support.rotation.y = deg_to_rad(float(fiche.get("cap_deg", 0.0)))
@@ -246,7 +250,7 @@ func _meubler(quai: Node3D, fiche: Dictionary) -> void:
 		_collision(quai, boite.size, support.transform * Transform3D(Basis.IDENTITY, boite.get_center()))
 	if fiche.has("lumiere"):
 		var place: Array = fiche["lumiere"]
-		Tunnel.lueur(support, Vector3(place[0], place[1], place[2]))
+		VueDeLoin.eteindre_au_loin(Tunnel.lueur(support, Vector3(place[0], place[1], place[2])), fiche)
 
 
 func _poser_la_galerie() -> void:
@@ -255,7 +259,10 @@ func _poser_la_galerie() -> void:
 	galerie.position = Vector3(X_GALERIE, 0.15, (ENTREE + FOND) / 2.0)
 	add_child(galerie)
 	var longueur := GALERIE
-	galerie.add_child(Tunnel.troncon(longueur, DANS_LA_MONTAGNE))
+	var troncon := Tunnel.troncon(longueur, DANS_LA_MONTAGNE)
+	galerie.add_child(troncon)
+	_cadres = troncon.get_node("Cadres")
+	_cadres.visible = false
 	var noir := StandardMaterial3D.new()
 	noir.albedo_color = Color.BLACK
 	noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -454,6 +461,7 @@ func entrer_en_gare() -> void:
 
 func _physics_process(delta: float) -> void:
 	_temps += delta
+	_cadres.visible = etat != Etat.A_QUAI
 	if etat == Etat.A_QUAI:
 		return
 	if etat == Etat.ATTENTE:

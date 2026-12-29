@@ -78,8 +78,11 @@ static func troncon(longueur: float, toit_en_plus := 0.0) -> Node3D:
 	boite(bout, Vector3(LARGEUR + EPAISSEUR * 2.0, EPAISSEUR, long),
 		Vector3(0.0, HAUTEUR + EPAISSEUR / 2.0, milieu), pierre)
 	boite(bout, Vector3(LARGEUR, 1.0, longueur), Vector3(0.0, -0.5, 0.0), matiere(TERRE))
+	var cadres := Node3D.new()  # à part : la gare les cache quand sa galerie est fermée
+	cadres.name = "Cadres"
+	bout.add_child(cadres)
 	for i in floori(longueur / PAS_LAMPES):
-		_cadre(bout, -longueur / 2.0 + PAS_LAMPES * (i + 0.5))
+		_cadre(cadres, -longueur / 2.0 + PAS_LAMPES * (i + 0.5))
 	return bout
 
 
@@ -103,10 +106,11 @@ static func lanterne(parent: Node3D, ou: Vector3) -> void:
 	lueur(parent, ou)
 
 
-static func lueur(parent: Node3D, ou: Vector3) -> void:
+static func lueur(parent: Node3D, ou: Vector3) -> OmniLight3D:
 	var feu := OmniLight3D.new()
 	feu.light_color = FLAMME
 	feu.light_energy = 1.6
 	feu.omni_range = 9.0
 	feu.position = ou
 	parent.add_child(feu)
+	return feu
