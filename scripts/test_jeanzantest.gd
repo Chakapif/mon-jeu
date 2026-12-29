@@ -172,10 +172,10 @@ func _controler_ses_regles() -> void:
 	rng.seed = 3
 	var armes := {}
 	for i in 300:
-		var trouve := Butin.tirer(Catalogue.obtenir_pnj("dragon_boss")["boss"]["butin"]["objets"], rng)
+		var trouve := Butin.du_boss(Catalogue.obtenir_pnj("dragon_boss")["boss"]["butin"], rng)
 		if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "arme":
 			armes[trouve["id"]] = true
-	_verifier(armes.size() == 2 and armes.has("epee") and armes.has("hache"), "sur le corps de Cethiel : épée ou hache %s" % [armes.keys()])
+	_verifier(armes.size() == 5 and armes.has_all(["epee", "hache", "arc", "arbalete", "baton"]), "sur le corps de Cethiel : une arme de chaque classe, jamais une dague %s" % [armes.keys()])
 	_verifier(Catalogue.reglage("iles_fermees_tuent") == 0.0, "la foudre des îles fermées ne tue pas")
 	_verifier(["foudre", "tir_puissant", "coup_puissant"].all(func(id: String) -> bool:
 		var fiche := Catalogue.obtenir_capacite(id)

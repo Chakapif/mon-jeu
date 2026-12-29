@@ -178,6 +178,7 @@ Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus quatre système
 - La jauge du coup ultime se cache quand un panneau du groupe `panneaux` est ouvert (journal, sac, profil, boutique, coffre).
 - Dégâts par seconde mesurés sur un mannequin (niveau 10, armes communes, sans carte ni coup ultime) : épée 287, arc 200, arbalète 239, bâton 228. Arc et arbalète : sans le tir multiple ni la dague.
 - Chaque combat contre Cethiel laisse une ligne `[partie]` : gagné ou perdu, style, arme, niveau, durée, part du temps à portée d'épée, cartes, et l'attaque qui a tué (`evenement_manche.gd`).
+- Le butin de Cethiel et du dragon vert : un objet chacun, en trois parts égales, chevalier, elfe et magicien, orange une fois sur dix, sinon trois bleus pour un violet (`boss` et `raretes_boss` de `jeanzantest/butin.json`, `Butin.du_boss()`, `test_butin_boss.gd`). Les deux sont vides sur les autres cartes, où chaque boss garde les siens.
 - Pour essayer, dans le terminal : `/style guerrier`, `/style elfe legendaire`, `/style mage`, `/niveau 8`, `/ulti` (à partir du niveau 10), `/vague 10`.
 
 ### Monde commun (`scenes/main.tscn`, script `main.gd`)

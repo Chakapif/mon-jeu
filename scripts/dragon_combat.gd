@@ -663,7 +663,7 @@ func _s_ecraser() -> void:
 	cible.global_position = _sol_chute
 	var gains: Dictionary = reglages["butin"]
 	cible.apparence = _dragon.corps()
-	cible.laisser(Butin.tirer(gains["objets"], tirage, gains["raretes"].duplicate()))
+	cible.laisser(Butin.du_boss(gains, tirage))
 	cible.duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre_s"])
 	_fin_du_corps = cible.duree_cadavre
 	cible.butin_pris.connect(_sur_fouille)

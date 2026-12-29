@@ -21,7 +21,8 @@ const RARETE_COMMUNE := "commun"
 const SEPARATEUR := ":"
 const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
 const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
-const LEGENDAIRE := "legendaire"  # rareté qu'aucun corps ne laisse
+const LEGENDAIRE := "legendaire"
+const LISTE_BOSS := "boss"
 const SYSTEME_OR := "blancs_en_or"  # un objet blanc inutile se change en pièces
 ## Système (data/systemes.json) : le niveau du joueur fait celui des trouvailles.
 const SYSTEME_NIVEAU := "butin_a_niveau"
@@ -343,6 +344,16 @@ static func lignes(nom_liste: String) -> Array:
 		return Catalogue.lister_equipements().map(
 			func(o: Dictionary) -> Dictionary: return {"objet": o["id"], "poids": 1})
 	return Catalogue.reglages_butin().get(nom_liste, [])
+
+
+## Ce que laisse un boss : un objet. [param gains] : le "butin" de ses données, avec ses
+## "objets" et ses "raretes". Une carte peut avoir les siens pour tous ses boss, dans
+## butin.json : la liste « boss » et les chances « raretes_boss ».
+static func du_boss(gains: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var objets := lignes(LISTE_BOSS)
+	var raretes: Dictionary = Catalogue.reglages_butin().get("raretes_boss", {})
+	return tirer(gains["objets"] if objets.is_empty() else objets, rng,
+		(gains["raretes"] if raretes.is_empty() else raretes).duplicate())
 
 
 ## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par

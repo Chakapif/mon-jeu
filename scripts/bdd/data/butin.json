@@ -29,6 +29,8 @@
 		{"objet": "arc", "poids": 1},
 		{"objet": "arbalete", "poids": 1}
 	],
+	"boss": [],
+	"raretes_boss": {},
 	"armures": [
 		{"objet": "casque", "poids": 1},
 		{"objet": "cuirasse", "poids": 1},
