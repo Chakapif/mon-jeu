@@ -52,6 +52,7 @@ const BarreObjets := preload("res://scripts/barre_objets.gd")
 const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const ListeCaracteristiques := preload("res://scripts/liste_caracteristiques.gd")
+const ClassesJouables := preload("res://scripts/classes_jouables.gd")
 const PanneauTalents := preload("res://scripts/panneau_talents.gd")
 const BoutonTalents := preload("res://scripts/bouton_talents.gd")
 const AnnonceTalents := preload("res://scripts/annonce_talents.gd")
@@ -119,6 +120,8 @@ var annonce_talents: PanelContainer = null
 
 var _bourse: Control  # en bas à gauche du sac
 var _barre_objets: HBoxContainer
+var _ressource_montree := ""  # celle de la classe choisie, "" : la mana
+var _remplissage_mana: StyleBoxFlat
 var _equipement_montre = null  # celui des lignes du profil, null : pas encore faites
 
 ## Les 16 emplacements du profil, ou null sur une carte qui n'en a que quatre.
@@ -232,7 +235,23 @@ func _sur_pv_change(pv_courants: int, pv_max: int) -> void:
 	etiquette_pv.text = "%d / %d" % [pv_courants, pv_max]
 
 
+# Une classe sans mana a la couleur de sa ressource.
+func _colorer_la_ressource() -> void:
+	var ressource := ClassesJouables.ressource(get_node("/root/Joueur").personnage.classe_jouee)
+	if ressource.get("nom", "") == _ressource_montree:
+		return
+	_ressource_montree = ressource.get("nom", "")
+	if _remplissage_mana == null:
+		_remplissage_mana = barre_mana.get_theme_stylebox("fill")
+	var remplissage := _remplissage_mana
+	if not ressource.is_empty():
+		remplissage = _remplissage_mana.duplicate()
+		remplissage.bg_color = Color(ressource["couleur"])
+	barre_mana.add_theme_stylebox_override("fill", remplissage)
+
+
 func _sur_mana_change(mana_courante: int, mana_max: int) -> void:
+	_colorer_la_ressource()
 	barre_mana.max_value = mana_max
 	barre_mana.value = mana_courante
 	etiquette_mana.text = "%d / %d" % [mana_courante, mana_max]
@@ -413,8 +432,9 @@ func _peupler_profil() -> void:
 	# branchées en direct sur stats_vitales (voir le haut de ce fichier).
 	var ecart := "    " if panneau_equipement == null else "\n"
 	var stats := fournisseur_donnees.obtenir_stats_vitales()
-	etiquette_stats_profil.text = "PV : %d / %d%sMana : %d / %d" % [
+	etiquette_stats_profil.text = "PV : %d / %d%s%s : %d / %d" % [
 		int(stats.get("pv_courants", 0)), int(stats.get("pv_max", 0)), ecart,
+		str(stats.get("ressource", "mana")).capitalize(),
 		int(stats.get("mana_courante", 0)), int(stats.get("mana_max", 0)),
 	]
 	if fournisseur_donnees.has_method("obtenir_totaux"):

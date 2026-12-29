@@ -10,6 +10,7 @@ extends Node
 ##   mana_barre_pleine_s, mana_barre_pleine_en_combat_s : durée pour remplir une
 ##     barre vide, quel que soit le maximum. Au-dessus de 0, elle remplace la
 ##     vitesse en points.
+## Une classe sans mana (classes_jouables.gd) a ses propres vitesses.
 ##
 ## Le composant voit tout seul qu'un combat a lieu quand les points de vie ou
 ## la mana BAISSENT (dégâts subis, capacité payée), sauf en changeant
@@ -17,6 +18,7 @@ extends Node
 ## appelle signaler_combat().
 
 const DELAI_SANS_COMBAT := 5.0  # secondes
+const ClassesJouables := preload("res://scripts/classes_jouables.gd")
 
 ## Le personnage à soigner. S'il n'est pas fourni avant _ready(), c'est le
 ## joueur : l'autoload "Joueur" s'il existe, sinon un personnage local.
@@ -98,6 +100,9 @@ func _vitesse_mana(quand: String) -> float:
 	var secondes := Catalogue.reglage("mana_barre_pleine%s_s" % quand)
 	# La hâte fait partir plus de sorts : la mana suit.
 	var hate := 1.0 + personnage.hate()
+	var ressource := ClassesJouables.ressource(personnage.classe_jouee)
+	if not ressource.is_empty():
+		return float(ressource["par_seconde" + quand]) * hate
 	if secondes > 0.0:
 		return personnage.obtenir_mana_max() / secondes * hate
 	return Catalogue.reglage("mana_par_seconde" + quand) * hate

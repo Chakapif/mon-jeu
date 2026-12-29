@@ -1,0 +1,15 @@
+{
+	"id": "classes_jouables",
+	"nom": "Choisir sa classe : le Sicaire",
+	"description": "Une première classe à côté du héros actuel, qui ne change pas. Le Sicaire n'a pas de mana mais du souffle : 100, toujours, qui revient surtout quand il pare et quand il frappe dans le dos. Piqûre ouvre des plaies (cinq au plus, montrées sous la vie de la cible), Rouvrir les plaies les dépense toutes d'un coup, Détourner pare tout pendant un court instant, Volte le fait passer derrière l'ennemi. Après une parade ou une volte, ses coups comptent un instant comme dans le dos, même contre un boss.",
+	"ou": "Partout. Le choix se fait sur l'écran d'accueil, sous la carte d'essai, ou en jouant.",
+	"lieu": null,
+	"comment": "À l'accueil, sous « Carte d'essai » : choisir Sicaire, puis Jouer. En jeu : Entrée, puis /classe sicaire (ou /classe heros pour revenir). Clic droit sur un squelette, 3 pour passer derrière, 1 plusieurs fois, 4 quand les cinq gouttes sont pleines ; 2 juste avant un coup.",
+	"trace": "\\[classe\\]",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 239,
+	"passer_au_jeu": "Il n'y passe pas : comme l'arbre de talents, qu'il demande, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Les classes sont dans scripts/bdd/data/classes_jouables.json, leurs capacités dans scripts/bdd/data/capacites.json.",
+	"noeud": "",
+	"systeme": "classes_jouables"
+}

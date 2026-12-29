@@ -571,7 +571,7 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	_fin_geste = maxf(float(capacite.get("duree_action", 0.0)), delai) \
 		+ float(reglages["duree_apres_geste"])
 	# Debout, le geste prend tout le corps ; une esquive aussi, même lancée.
-	_esquive = capacite.get("effet", "") == "dash"
+	_esquive = capacite.get("effet", "") in ["dash", "volte"]
 	_jambes_prises = _esquive \
 		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
 	for couche in ["action", "jambes"]:

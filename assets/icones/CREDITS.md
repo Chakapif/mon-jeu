@@ -122,3 +122,9 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `talents/tir_en_eventail.svg` | [striking-arrows](https://game-icons.net/1x1/lorc/striking-arrows.html) | Lorc |
 | `talents/tourbillon.svg` | [whirlwind](https://game-icons.net/1x1/lorc/whirlwind.html) | Lorc |
 | `talents/vigueur.svg` | [heart-plus](https://game-icons.net/1x1/zeromancer/heart-plus.html) | Zeromancer |
+| `classes/piqure.svg` | [stiletto](https://game-icons.net/1x1/lorc/stiletto.html) | Lorc |
+| `classes/detourner.svg` | [sword-clash](https://game-icons.net/1x1/lorc/sword-clash.html) | Lorc |
+| `classes/volte.svg` | [backstab](https://game-icons.net/1x1/lorc/backstab.html) | Lorc |
+| `classes/rouvrir_plaies.svg` | [bleeding-wound](https://game-icons.net/1x1/lorc/bleeding-wound.html) | Lorc |
+| `classes/plaie.svg` | [drop](https://game-icons.net/1x1/lorc/drop.html) | Lorc |
+| `classes/sicaire.svg` | [cloak-dagger](https://game-icons.net/1x1/lorc/cloak-dagger.html) | Lorc |

@@ -147,7 +147,15 @@
    "retour_s": {"type": "number", "minimum": 0},
    "rend_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
    "ralentit_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
-   "ralentit_s": {"type": "number", "minimum": 0}
+   "ralentit_s": {"type": "number", "minimum": 0},
+   "plaies": {"type": "integer"},
+   "plaies_de_dos": {"type": "integer"},
+   "rend_de_dos": {"type": "integer"},
+   "rouvre_les_plaies": {"type": "boolean"},
+   "facteur_de_dos": {"type": "number"},
+   "vitesse": {"type": "number"},
+   "duree_max": {"type": "number"},
+   "ecart_dos": {"type": "number"}
   },
   "additionalProperties": false,
   "required": [

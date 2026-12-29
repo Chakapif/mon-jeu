@@ -88,6 +88,10 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.85, 0.5, 1)
 horizontal_alignment = 1
 
+[node name="Classe" type="OptionButton" parent="Centre/Panneau/Marge/Colonne/Cartes/Essai"]
+custom_minimum_size = Vector2(320, 36)
+layout_mode = 2
+
 [node name="Jeanzantest" type="VBoxContainer" parent="Centre/Panneau/Marge/Colonne/Cartes"]
 layout_mode = 2
 theme_override_constants/separation = 8

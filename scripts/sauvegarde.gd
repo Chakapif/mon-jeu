@@ -20,7 +20,8 @@ extends Node
 ## Le fichier sépare deux choses :
 ##   "partie" : la partie en cours (position, personnage, sac, quêtes) ;
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
-##              perdre : le coffre personnel, les arbres de talents. Le reste
+##              perdre : le coffre personnel, les arbres de talents, la classe
+##              choisie (« classe_jouee », absente pour le héros d'avant). Le reste
 ##              est recopié tel quel à chaque écriture.
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
 ## jamais enregistré deux fois, ni perdu.
@@ -138,6 +139,9 @@ var au_sol: Array = []
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
+## La classe choisie sur l'écran d'accueil, prise à l'ouverture de la carte ; null :
+## celle de la partie.
+var classe_demandee = null
 ## Vrai de _recharger() à la réouverture de la même carte.
 var rechargement := false
 ## Vrai pendant le combat final (combat_final.gd) : la partie s'écrit avec une
@@ -187,10 +191,12 @@ func ouvrir_carte(nom: String) -> void:
 	carte = nom
 	rechargement = false
 	get_node("/root/Debug").noter("carte", "ouverte : %s" % nom)
-	if not _automatique:
-		return
-	chemin = chemin_de(nom)
-	demarrer()
+	if _automatique:
+		chemin = chemin_de(nom)
+		demarrer()
+	if classe_demandee != null:
+		get_node("/root/Joueur").personnage.jouer_la_classe(str(classe_demandee))
+		classe_demandee = null
 
 
 ## --- Tout perdre à la mort -------------------------------------------------
@@ -514,6 +520,9 @@ func _compte_a_ecrire() -> Dictionary:
 		tout["talents"] = get_node("/root/Joueur").talents.arbres_a_ecrire()
 		if tout["talents"].is_empty():
 			tout.erase("talents")
+		var classe: String = get_node("/root/Joueur").personnage.classe_jouee
+		if classe != "":
+			tout["classe_jouee"] = classe
 	return tout
 
 
@@ -523,10 +532,13 @@ func _lire_compte(lu) -> bool:
 	var cases = compte.get("coffre", [])
 	compte.erase("coffre")
 	var arbres = compte.get("talents", {})
+	var classe = compte.get("classe_jouee", "")
+	compte.erase("classe_jouee")
 	if is_inside_tree():
 		get_node("/root/Joueur").talents.relire_les_arbres(arbres if arbres is Dictionary else {})
+		get_node("/root/Joueur").personnage.jouer_la_classe(classe if classe is String else "")
 	return coffre.charger_cases(cases if cases is Array else []) \
-		and lu is Dictionary and cases is Array and arbres is Dictionary
+		and lu is Dictionary and cases is Array and arbres is Dictionary and classe is String
 
 
 ## Écrit d'abord dans un fichier temporaire, puis le renomme en fichier final :

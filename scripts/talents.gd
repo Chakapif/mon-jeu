@@ -17,6 +17,10 @@ extends RefCounted
 ## Système "arbre_talents" éteint : aucun effet et rien n'est touché, les points
 ## déjà mis restent dans la partie.
 ##
+## Une classe choisie (classes_jouables.gd) se comporte comme une tenue qu'on n'enlève
+## pas : ses sorts remplacent ceux de départ, les branches à tenue dorment, points
+## gardés, et elle a sa propre barre.
+##
 ## Système "maitre_d_armes" : le joueur a plusieurs arbres, un seul à la fois. Celui
 ## qu'il utilise s'enregistre à chaque point mis. Tous survivent à la mort
 ## (sauvegarde.gd, "compte") ; les points de l'arbre utilisé se remettent alors
@@ -33,6 +37,7 @@ const SYSTEME := "arbre_talents"
 const SYSTEME_MAITRE := "maitre_d_armes"
 const CHEZ_LE_MAITRE := "Pour changer ses talents, il faut parler au maître d'armes, dans la cour du château"
 const EMPLACEMENT_TENUE := "torse"
+const ClassesJouables := preload("res://scripts/classes_jouables.gd")
 
 ## Les arbres enregistrés : un identifiant de talent par point, dans l'ordre où ils
 ## ont été mis. Tous les points placés sont dans l'arbre utilisé ; ses autres points
@@ -64,6 +69,7 @@ func _init(personnage: Personnage) -> void:
 	_accorder()
 	personnage.niveau_change.connect(_sur_niveau_change)
 	personnage.equipement.change.connect(_sur_equipement_change)
+	personnage.classe_change.connect(_sur_classe_change)
 
 
 static func actif() -> bool:
@@ -160,6 +166,9 @@ func refus(id: String) -> String:
 	if not est_pret(donnees):
 		return "Bientôt : ce talent n'est pas encore dans le jeu"
 	if not est_eveillee(donnees["branche"]):
+		var classe := ClassesJouables.fiche(_personnage.classe_jouee)
+		if not classe.is_empty():
+			return "Cette branche dort tant que tu joues %s" % classe["nom"]
 		return "Il faut porter : %s" % nom_de_la_tenue(donnees["branche"])
 	if rang(id) >= rang_max(donnees):
 		return "Déjà au maximum"
@@ -334,8 +343,10 @@ func _replacer() -> int:
 
 
 # Une barre de sorts par arbre et par tenue. Le premier arbre garde les noms des
-# parties d'avant le maître d'armes.
-func _cle_de_barre(id_branche: String) -> String:
+# parties d'avant le maître d'armes. Une classe a les siennes.
+func _cle_de_barre(id_branche: String, classe := _personnage.classe_jouee) -> String:
+	if not ClassesJouables.fiche(classe).is_empty():
+		id_branche = "classe " + classe
 	return id_branche if utilise == 0 else "%d %s" % [utilise + 1, id_branche]
 
 
@@ -460,6 +471,8 @@ func _tient(rangs: Dictionary) -> bool:
 
 
 func _branche_de_la_tenue() -> String:
+	if not ClassesJouables.fiche(_personnage.classe_jouee).is_empty():
+		return ""
 	var tenue := _personnage.equipement.obtenir(EMPLACEMENT_TENUE).get_slice(":", 0)
 	if tenue == "" or not actif():
 		return ""
@@ -487,6 +500,14 @@ func _sur_equipement_change() -> void:
 		_accorder_et_remettre(_barres.get(_cle_de_barre(_eveillee), []))
 
 
+func _sur_classe_change(avant: String) -> void:
+	if not actif():
+		return
+	_barres[_cle_de_barre(_eveillee, avant)] = _personnage.sorts.obtenir_barre()
+	_eveillee = _branche_de_la_tenue()
+	_accorder_et_remettre(_barres.get(_cle_de_barre(_eveillee), []))
+
+
 # Remet d'accord les effets, les sorts connus et la barre avec les points.
 # [param barre] : celle que le joueur avait rangée pour cette branche.
 func _accorder(barre: Array = []) -> void:
@@ -497,7 +518,8 @@ func _accorder(barre: Array = []) -> void:
 		perdus = []
 		change.emit()
 		return
-	var sorts_voulus: Array = Catalogue.arbre_talents().get("depart", []).duplicate()
+	var classe := ClassesJouables.fiche(_personnage.classe_jouee)
+	var sorts_voulus: Array = classe.get("sorts", Catalogue.arbre_talents().get("depart", [])).duplicate()
 	for id: String in _rangs:
 		var donnees := talent(id)
 		if not est_eveillee(donnees["branche"]):
@@ -511,7 +533,8 @@ func _accorder(barre: Array = []) -> void:
 		for nom: String in donnees.get("agit_sur", []):
 			var deja: Vector2 = _effets.get(nom, Vector2(1.0, 0.0))
 			_effets[nom] = Vector2(deja.x * effet.x, deja.y + effet.y)
-	_personnage.definir_parts_max(valeur("vie_max", 1.0), valeur("mana_max", 1.0))
+	_personnage.definir_parts_max(valeur("vie_max", 1.0) * float(classe.get("part_de_vie", 1.0)),
+		valeur("mana_max", 1.0))
 	_personnage.sorts.connaitre_seulement(sorts_voulus, barre)
 	if points_restants() == 0:
 		perdus = []

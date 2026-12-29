@@ -13,7 +13,7 @@
 	"critique_multiplie": 2.0,
 	"tendance_selon_l_arme": 0.75,
 	"incantation_min_s": 1.0,
-	"sans_hate": ["dash", "blocage"],
+	"sans_hate": ["dash", "blocage", "volte"],
 	"points": {
 		"commun": [],
 		"peu_commun": [6],

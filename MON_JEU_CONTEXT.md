@@ -206,6 +206,8 @@ Sous `Player` : vie et mana, `Regeneration` (après 5 s sans perte, +5 par secon
 
 La classe est « MJ », une classe de test : 100 PV (1000 sur la carte d'essai), 1000 de mana, six capacités. La seule ressource est la mana.
 
+Classes au choix (système `classes_jouables`, carte d'essai, à l'essai) : sans choix, le héros reste celui d'avant. La classe se choisit sur l'écran d'accueil ou avec `/classe`, reste après la mort (`compte` de la sauvegarde) et se comporte comme une tenue qu'on n'enlève pas : ses sorts, sa barre, les branches à tenue dorment. Tout est dans `data/classes_jouables.json` et `capacites.json` ; ce qu'elle a de spécial est un script posé sous `CombatJoueur` (`classe_jouable.gd`). La première est le Sicaire (`sicaire.gd`) : du souffle au lieu de la mana, des plaies, le dos de l'ennemi. Tests : `test_classes_jouables.gd`.
+
 Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de vol libre (Espace monte, X descend), attaques permises sauf le dash. La descente qui suit se pilote avec les mêmes touches, attaques comprises ; sans touche, le joueur revient à 15 m de la cible de `VolPlane.definir_point_de_chute` (reprise après 1 s sans touche) ; près du sol, il est écarté de l'eau et des îles, bords compris ; retenu plus de 5 s en l'air (`retenu_max_s`), il est ramené au sol. Un message le dit sur la carte de jeu seulement (`retenu_message_s` dans `reglages.json`). Le dragon volant reste blessable jusqu'à l'atterrissage. Réglages : `scripts/bdd/data/vol.json`.
 
 ### Ennemis
@@ -353,7 +355,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 ## Décisions à ne pas défaire
 
 - Modèles tout faits, aucun modèle 3D généré ; icônes toutes faites. KayKit sur la carte de jeu ; la carte d'essai prend aussi d'autres modèles libres (Quaternius, dragons), chacun noté dans [`assets/CREDITS.md`](./assets/CREDITS.md).
-- Une seule ressource, la mana, jusqu'aux vraies classes (issue #7).
+- Une seule ressource, la mana, jusqu'aux vraies classes (issue #7). À l'essai, le Sicaire a la sienne.
 - Niveau maximum 60.
 - Données en dictionnaires chargés depuis du JSON (`scripts/bdd/`).
 - Houppiers des arbres lointains qui se traversent : assumé.
