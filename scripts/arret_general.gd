@@ -6,11 +6,13 @@ extends RefCounted
 ## Chacun s'arrête par sa propre fonction, qui sait rendre au héros sa place et ses
 ## affaires ; un héros en vol est posé au sol, à l'abri. Rien n'est perdu ni gagné : un
 ## ennemi retiré ne meurt pas, il ne laisse ni butin ni expérience.
-## Le vrai combat contre Sauron continue : aucune commande n'en fait sortir. Le gobelin
-## voleur aussi : il a peut-être un objet du joueur.
+## Deux choses continuent, et la réponse le dit : le vrai combat contre Sauron, et le
+## gobelin voleur, qui a peut-être un objet du joueur.
 
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
+const SAURON := "C'est le vrai combat contre Sauron : il ne s'arrête pas. On en sort en gagnant ou en mourant. " \
+	+ "Pour t'entraîner sans rien risquer : /phase 1, puis /stop."
 const APPELES := ["panneau F1", ActionsEssai.ORIGINE, "/infernal"]  # « origine » des ennemis appelés
 
 
@@ -25,7 +27,9 @@ static func _arreter(arbre: SceneTree) -> String:
 	# Avant d'arrêter : après, on ne sait plus ce qui tournait.
 	var tournait: PackedStringArray = []
 	var final := arbre.get_first_node_in_group("boss_final")
-	if final != null and final.en_cours() and final.essai.en_essai:
+	if final != null and final.en_cours():
+		if not final.essai.en_essai:
+			return SAURON
 		tournait.append("le combat contre Sauron")
 	var gestes := arbre.get_first_node_in_group("gestes_boss")
 	if gestes != null and gestes.en_cours():
@@ -63,4 +67,9 @@ static func _arreter(arbre: SceneTree) -> String:
 	if not tournait.is_empty():
 		for tir in arbre.get_nodes_in_group("projectiles_ennemis"):
 			tir.queue_free()
-	return "Arrêté : %s." % ", ".join(tournait) if not tournait.is_empty() else "Rien à arrêter."
+	var dit := "Arrêté : %s." % ", ".join(tournait) if not tournait.is_empty() else "Rien à arrêter."
+	var ruse := arbre.get_first_node_in_group("gobelin_voleur")
+	if ruse != null and is_instance_valid(ruse.voleur):
+		dit += " Le gobelin voleur continue : " + ("il n'a rien à toi." if arbre.root.get_node("Joueur").larcin.est_vide()
+			else "il a encore un objet à toi, rattrape-le.")
+	return dit

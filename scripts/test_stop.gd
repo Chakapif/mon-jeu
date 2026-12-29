@@ -125,6 +125,17 @@ func _lancer() -> void:
 	await _images(300)
 	await _tout_est_propre("appelés", affaires)
 
+	print("\n-- Le gobelin voleur --")
+	var ruse := get_first_node_in_group("gobelin_voleur")
+	print("  ", Commandes.executer("/voleur"))
+	if is_instance_valid(ruse.voleur):
+		fini = Commandes.executer("/stop")
+		_verifier("voleur continue" in fini and is_instance_valid(ruse.voleur), fini)
+		ruse.voleur.queue_free()
+		await _images(5)
+	else:
+		print("  pas la place pour lui ici : non essayé")
+
 	print("\n-- Combat contre Sauron, en essai --")
 	for tour in 2:
 		var ici := _heros.global_position
@@ -137,5 +148,15 @@ func _lancer() -> void:
 		await _tout_est_propre("Sauron", affaires)
 		_verifier(_heros.global_position.distance_to(ici) < PRES_M, "le héros est revenu (%.0f m)" % _heros.global_position.distance_to(ici))
 	_verifier(Commandes.executer("/stop") == "Rien à arrêter.", "et plus rien à arrêter")
+	print("\n-- Le vrai combat --")
+	Commandes.executer("/phase 1")
+	var final := get_first_node_in_group("boss_final")
+	await _jusqu_a(func() -> bool: return final.en_cours())
+	final.essai.en_essai = false  # comme si le héros y était entré pour de vrai
+	fini = Commandes.executer("/stop")
+	_verifier("vrai combat" in fini and "/phase 1" in fini and final.en_cours(), "il continue, et le chat dit comment en sortir")
+	final.essai.en_essai = true
+	Commandes.executer("/stop")
+	await _images(60)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
