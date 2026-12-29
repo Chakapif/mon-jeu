@@ -276,7 +276,7 @@ func _tourbillon() -> void:
 	_verifier(un > 0 and autour.all(func(e: Node3D) -> bool: return _perdus(e) > 0), "tout autour, dès le premier tour")
 	_verifier(ControlesEnnemi.de(autour[0])._ralenti > 0.0, "et ralentis")
 	await _secondes(1.8)
-	_verifier(not _sorts.frappes.tourne() and not _combat.en_action(), "2 s, puis il s'arrête")
+	_verifier(not _des_talents.frappes.tourne() and not _combat.en_action(), "2 s, puis il s'arrête")
 	_verifier(absi(_perdus(autour[0]) - un * 4) <= 4, "quatre passes (%d, pour %d chacune)" % [_perdus(autour[0]), un])
 	_verifier(_perdus(loin) == 0, "rien à 6 m")
 	_au_journal("tourbillon : 12 coups")
@@ -302,7 +302,7 @@ func _pendant_le_tourbillon() -> void:
 	Etourdissement.appliquer(_joueur, 1.0)
 	_combat.interrompre()
 	await _images(2)
-	_verifier(not _sorts.frappes.tourne() and _combat.facteur_vitesse() == 1.0, "étourdi, il s'arrête et reprend sa vitesse")
+	_verifier(not _des_talents.frappes.tourne() and _combat.facteur_vitesse() == 1.0, "étourdi, il s'arrête et reprend sa vitesse")
 
 
 # --- Rien ne traîne --------------------------------------------------------------------------------
