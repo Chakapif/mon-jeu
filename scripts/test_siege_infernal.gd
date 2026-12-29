@@ -106,6 +106,11 @@ func _tester_les_vagues_prevues() -> void:
 func _tester_le_corps_se_plie() -> void:
 	var lui: CharacterBody3D = Apparition.creer("infernal")
 	current_scene.add_child(lui)
+	var geste: String = lui.donnees.get("geste_porte", "")
+	if geste != "":  # ce corps franchit les portes à sa façon : il ne se plie pas
+		_verifier(lui.geste_de_porte() == geste and lui._penche.os.is_empty(), "son geste « %s » est dans son modèle" % geste)
+		lui.free()
+		return
 	var squelette: Skeleton3D = lui.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
 	var absents: Array = lui.infernal["se_penche"]["os"].keys().filter(func(os: String) -> bool: return squelette.find_bone(os) < 0)
 	_verifier(absents.is_empty() and lui._penche.get_parent() == squelette, "les os qu'il plie sont dans son modèle (absents : %s)" % [absents])
@@ -122,9 +127,13 @@ func _tester_une_porte(par: String, ouverte: bool) -> void:
 	var lui: CharacterBody3D = _infernaux()[0]
 	_verifier(not _dedans(lui), "il doit passer une ouverture")
 	var haut := [0.0]  # ce qu'il occupe sous l'arche
+	var gestes := {}  # ce qu'il joue sous l'arche
+	var vite := [0.0]
 	var mesurer := func() -> void:
 		if is_instance_valid(lui) and absf(porte.to_local(lui.global_position).z) < float(porte.reglages["demi_passage_m"]):
 			haut[0] = maxf(haut[0], (lui.collision.shape as CapsuleShape3D).height)
+			gestes[lui.lecteur.current_animation.get_file()] = true
+			vite[0] = maxf(vite[0], Vector2(lui.velocity.x, lui.velocity.z).length())
 	physics_frame.connect(mesurer)
 	var passe := await _attendre(func() -> bool: return porte.to_local(lui.global_position).z < -2.5, 90.0)
 	physics_frame.disconnect(mesurer)
@@ -139,7 +148,12 @@ func _tester_une_porte(par: String, ouverte: bool) -> void:
 	if trop_basse:
 		_verifier(await _attendre(func() -> bool: return is_equal_approx((lui.collision.shape as CapsuleShape3D).height, debout), 10.0) >= 0.0,
 			"puis il se redresse")
-		_verifier(not ouverte or _dit("se penche pour passer " + PORTES[par]), "le journal le dit")
+		var geste: String = lui.geste_de_porte()
+		_verifier(not ouverte or _dit(("se penche pour passer " if geste == "" else "se met de côté pour passer ") + PORTES[par]), "le journal le dit")
+		if geste != "" and ouverte:
+			_verifier(gestes.keys() == [geste] and vite[0] < float(lui.infernal["se_penche"]["geste"]["vitesse_m_s"]) + 0.1,
+				"sous l'arche, il ne joue que %s, à %.2f m/s au plus" % [gestes.keys(), vite[0]])
+		_verifier(not lui._de_cote and lui.vitesse > 2.0, "dehors, il reprend son allure (%.1f m/s)" % lui.vitesse)
 	if par != "grande" or not ouverte:
 		return
 	# Sa porte est trop petite pour lui : comment il y entre est vu par test_grande_tour.gd.

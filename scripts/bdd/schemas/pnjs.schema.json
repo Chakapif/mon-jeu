@@ -874,6 +874,26 @@
        },
        "os": {
         "type": "object"
+       },
+       "geste": {
+        "type": "object",
+        "properties": {
+         "vitesse_m_s": {
+          "type": "number"
+         },
+         "bras_m": {
+          "type": "number"
+         },
+         "largeur_m": {
+          "type": "number"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "vitesse_m_s",
+         "bras_m",
+         "largeur_m"
+        ]
        }
       },
       "additionalProperties": false,
@@ -881,7 +901,8 @@
        "hauteur_m",
        "devant_m",
        "duree_s",
-       "os"
+       "os",
+       "geste"
       ]
      }
     },

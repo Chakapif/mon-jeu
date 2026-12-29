@@ -11,7 +11,8 @@ extends "res://scripts/ennemi.gd"
 ##  - sa chaleur : rester collé à lui brûle un peu ;
 ##  - rien ne l'interrompt ;
 ##  - il se penche sous une arche plus basse que lui (corps_penche.gd). Fermée, il en frappe
-##    la porte sans entrer dessous.
+##    la porte sans entrer dessous. Un corps qui a son propre geste pour ça (« geste_porte »
+##    de sa fiche) le joue à la place, au pas, tant que ses bras ne sont pas sortis de l'arche.
 ## Réglages : clé « infernal » de sa fiche. infernal_vue.gd montre.
 
 signal sorti                      ## il est debout, le combat commence
@@ -21,9 +22,12 @@ signal brule(cible: Node3D)       ## une seconde de trop collé à lui
 
 const Bousculade := preload("res://scripts/bousculade.gd")
 const CorpsPenche := preload("res://scripts/corps_penche.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const HAUTEUR_TOUCHEE := 3.0
 const CLIP_SORTIE := "Surgit"
 const FACE := 0.35  # radians : il ne frappe que ce qu'il a devant lui
+const RACLE_S := 0.7  # secondes entre deux nuages, quand ses épaules touchent les pierres
+const EPAULE_M := 2.2
 
 var infernal: Dictionary       # ses réglages
 var zone := {}                 ## le coup annoncé, {} s'il n'y en a pas
@@ -32,6 +36,9 @@ var _sort := 0.0               # secondes avant la fin de sa sortie
 var _colle := {}               # joueur -> secondes passées trop près
 var _arche: Node3D             # la porte du château trop basse pour lui, juste devant
 var _penche: CorpsPenche
+var _de_cote := false          # il franchit une arche avec son geste à lui
+var _vitesse_debout := 0.0     # celle d'avant ce geste
+var _racle_dans := 0.0
 
 
 func _ready() -> void:
@@ -41,7 +48,7 @@ func _ready() -> void:
 	ecart_heros = 0.0  # il ne recule devant personne
 	_penche = CorpsPenche.new()
 	_penche.name = "Penche"
-	_penche.os = infernal["se_penche"]["os"]
+	_penche.os = infernal["se_penche"]["os"] if geste_de_porte() == "" else {}
 	for squelette in modele_racine.find_children("*", "Skeleton3D", true, false).slice(0, 1):
 		squelette.add_child(_penche)
 
@@ -86,21 +93,78 @@ func _physics_process(delta: float) -> void:
 func _passer_sous_les_arches(delta: float) -> void:
 	var fiche: Dictionary = infernal["se_penche"]
 	var debout := float(donnees["taille_m"])
+	var geste := geste_de_porte() != ""
+	# Avec son geste, ses bras sont loin devant et derrière lui : il commence plus tôt, finit plus tard.
+	var autour := float(fiche["geste"]["bras_m"] if geste else fiche["devant_m"])
+	var dessous: Node3D = null
 	_arche = null
 	for porte: Node in get_tree().get_nodes_in_group(Navigation.OUVERTURES):
-		if porte.has_method("hauteur_ici") and porte.hauteur_ici(global_position, float(fiche["devant_m"])) < debout:
+		if not porte.has_method("hauteur_ici"):
+			continue
+		if porte.hauteur_ici(global_position, float(fiche["devant_m"])) < debout:
 			_arche = porte
-	var dessous: bool = _arche != null and _arche.laisse_passer()
-	if not dessous and _penche.part <= 0.0:
+		if porte.laisse_passer() and porte.hauteur_ici(global_position, autour) < debout \
+				and (not geste or _de_cote or _va_vers(porte)):
+			dessous = porte
+	_passer_de_cote(geste and dessous != null)
+	if _de_cote:
+		_racler(dessous, delta)
+	if dessous == null and _penche.part <= 0.0:
 		return
-	if dessous and _penche.part <= 0.0:
-		_noter("se penche pour passer %s, en %s" % [_arche.name, get_node("/root/Debug").lieu(global_position)])
-	_penche.part = move_toward(_penche.part, 1.0 if dessous else 0.0, delta / float(fiche["duree_s"]))
+	if dessous != null and _penche.part <= 0.0:
+		_noter("%s pour passer %s, en %s" % ["se met de côté" if geste else "se penche", dessous.name,
+			get_node("/root/Debug").lieu(global_position)])
+	_penche.part = move_toward(_penche.part, 1.0 if dessous != null else 0.0, delta / float(fiche["duree_s"]))
 	var devant := _devant()
 	_penche.avant = Vector3(devant.x, 0.0, devant.y)
 	var forme := collision.shape as CapsuleShape3D
 	forme.height = lerpf(debout, float(fiche["hauteur_m"]), _penche.part)
 	collision.position.y = forme.height / 2.0
+
+
+## Le geste de son modèle pour franchir une porte ; vide s'il n'en a pas, il se penche alors.
+func geste_de_porte() -> String:
+	var geste: String = donnees.get("geste_porte", "")
+	return geste if geste != "" and lecteur.has_animation(bibliotheque_animations + "/" + geste) else ""
+
+
+# Il longe peut-être le mur : seul compte celui qui marche vers l'arche ou en sort.
+func _va_vers(porte: Node3D) -> bool:
+	var axe := Vector2(porte.global_basis.z.x, porte.global_basis.z.z).normalized()
+	return absf(_devant().dot(axe)) > 0.6
+
+
+func _passer_de_cote(oui: bool) -> void:
+	if oui == _de_cote:
+		return
+	_de_cote = oui
+	if oui:
+		_vitesse_debout = vitesse
+	elif marche != null:
+		vitesse = marche.allure() if etat == Etat.MARCHE else marche.course
+	else:
+		vitesse = _vitesse_debout
+	if etat in [Etat.MARCHE, Etat.POURSUITE, Etat.RETOUR]:
+		_jouer(anim_poursuite)
+
+
+# Aux petites portes, ses épaules touchent les pierres des deux côtés.
+func _racler(porte: Node3D, delta: float) -> void:
+	_racle_dans -= delta
+	var ouverture: Variant = porte.get("ouverture")
+	if _racle_dans > 0.0 or not ouverture is Vector2 or ouverture.x > float(infernal["se_penche"]["geste"]["largeur_m"]) + 0.1:
+		return
+	var ici := porte.to_local(global_position)
+	if absf(ici.z) > float(porte.reglages["demi_passage_m"]):
+		return
+	_racle_dans = RACLE_S
+	for cote: float in [-1.0, 1.0]:
+		Poussiere.souffler(porte, Vector3(cote * ouverture.x / 2.0, EPAULE_M, ici.z), Vector3(0.08, 0.5, 0.4), 5, 0.6, Vector3(-cote * 0.4, 0, 0), 1.4)
+
+
+# Son geste remplace sa marche.
+func _jouer(nom: String, depuis_le_debut := false) -> void:
+	super(geste_de_porte() if _de_cote and nom == anim_poursuite else nom, depuis_le_debut)
 
 
 # Trop grand pour entrer sous l'arche fermée : il frappe la porte de devant.
@@ -201,6 +265,8 @@ func _avancer(delta: float, cible: Vector3) -> void:
 			velocity.z = 0.0
 			return
 		_jouer(anim_poursuite)
+	if _de_cote:  # ses pas collent au sol à cette allure-là seulement
+		vitesse = minf(vitesse, float(infernal["se_penche"]["geste"]["vitesse_m_s"]))
 	super(delta, cible)
 
 
