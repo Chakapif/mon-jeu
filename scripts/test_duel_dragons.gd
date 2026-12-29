@@ -570,6 +570,7 @@ func _runes_en_vol() -> void:
 			_duel.vol._avant_la_suivante = 60.0
 			if runes.salve_en_cours():
 				break
+			runes.allumees = 5  # si près de lui, elles s'éteindraient une à une en attendant
 			await physics_frame
 		var part: bool = runes.salve_en_cours()
 		_verifier(part, "en vol, %s : la salve part (dernière il y a %.0f s, %d allumées, vol %s, à %.0f m)" % [geste if geste != "" else "sans réponse", runes.doree.depuis if runes.doree != null else -1.0, runes.allumees, vol.en_vol_de_combat(), runes.distance(_heros)])
