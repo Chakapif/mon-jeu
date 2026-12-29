@@ -2,7 +2,7 @@
 	"id": "rochers_roulants",
 	"nom": "Le rocher qui roule",
 	"description": "En haut de quelques collines attend un rocher plus gros que le héros. Un coup, et il dévale : il écrase les ennemis, couche les arbres, creuse un sillon, et continue. Il écrase aussi le héros.",
-	"ou": "En haut de la grande colline à l'ouest du départ, et sur trois autres.",
+	"ou": "En haut de la colline du sud-ouest, de la grande colline à l'ouest du départ, et de deux autres.",
 	"lieu": [-71, 11.5, 1],
 	"comment": "Écrire /rocher dans le terminal (Entrée) pour arriver derrière un rocher, face à la pente ; /rocher encore pour le suivant, /rocher ici pour en poser un devant soi. Clic droit dessus : il part à l'opposé du héros, plus vite si l'on arrive en courant. On peut le rattraper et le frapper encore.",
 	"trace": "\\[rocher\\] frappé en ",

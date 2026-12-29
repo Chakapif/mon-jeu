@@ -64,7 +64,8 @@ func _physics_process(delta: float) -> void:
 	var touche: bool = not sol.is_empty()
 	for nuage: CPUParticles3D in _poussiere.get_children():
 		nuage.emitting = _rocher.roule and touche and vite > 3.0
-	_poussiere.position = Vector3.DOWN * _rocher.rayon() * 0.85
+	# Au point de contact, juste derrière : c'est là qu'il laboure.
+	_poussiere.position = Vector3.DOWN * _rocher.rayon() * 0.95 - _rocher.vitesse.normalized() * 0.4
 	if _rocher.roule and touche and vite > 1.0:
 		if _en_l_air or sol["position"].distance_to(_dernier) > PAS_DU_SILLON:
 			_ajouter_un_point(sol)
@@ -173,14 +174,15 @@ func _secouer(force: float) -> void:
 	secousse.parallel().tween_property(camera, "h_offset", 0.0, 0.035)
 
 
-# Une vraie pierre scannée, à peine arrondie pour bien rouler.
+# Une vraie pierre scannée, à peine arrondie pour bien rouler. Un peu plus grosse que la
+# boule qui la porte : ses angles mordent dans la terre au lieu de flotter au-dessus.
 func _creer_la_pierre() -> MeshInstance3D:
 	var pierre := MeshInstance3D.new()
 	pierre.name = "Pierre"
 	pierre.mesh = _maille(_rocher.get_index())
 	pierre.material_override = _matiere_pierre()
 	var boite := pierre.mesh.get_aabb()
-	var ronde: Vector3 = Vector3.ONE * _rocher.rayon() * 2.1 / boite.size
+	var ronde: Vector3 = Vector3.ONE * _rocher.rayon() * 2.35 / boite.size
 	var moyenne := (ronde.x + ronde.y + ronde.z) / 3.0
 	pierre.scale = ronde.lerp(Vector3.ONE * moyenne, 0.35)
 	pierre.position = -boite.get_center() * pierre.scale

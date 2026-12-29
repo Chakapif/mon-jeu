@@ -159,7 +159,7 @@ func _le_heros() -> void:
 	rocher.lancer(Vector3.RIGHT, 15.0)
 	await _images(70)
 	var perte: float = 1.0 - float(_perso.obtenir_pv()) / _perso.obtenir_pv_max()
-	_verifier(perte > 0.15 and perte < 0.7 and rocher.bilan["heros"] == 1, "le héros devant : écrasé, %d %% de sa vie" % roundi(perte * 100.0))
+	_verifier(perte > 0.15 and perte < 0.26 and rocher.bilan["heros"] == 1, "le héros devant : écrasé, %d %% de sa vie" % roundi(perte * 100.0))
 	_verifier(rocher.linear_velocity.x > 8.0 and absf(_joueur.global_position.z - ARENE.z) > 2.0, "jeté de côté, et le rocher continue (%.0f m/s)" % rocher.linear_velocity.x)
 	_verifier(_joueur.global_position.y > ARENE.y - 0.5, "et le héros n'est pas enfoncé dans le sol")
 	rocher.free()
@@ -235,9 +235,9 @@ func _la_colline() -> void:
 	Input.action_release("avancer")
 	await _jusqu_a_l_arret(rocher)
 	var bilan: Dictionary = rocher.bilan
-	_verifier(depart.y - rocher.global_position.y > 5.0 and bilan["vite"] > 14.0 and bilan["metres"] > 40.0,
+	_verifier(depart.y - rocher.global_position.y > 2.0 and bilan["vite"] > 12.0 and bilan["metres"] > 40.0,
 			"il dévale %.0f m, jusqu'à %.0f m/s, et finit %.0f m plus bas" % [bilan["metres"], bilan["vite"], depart.y - rocher.global_position.y])
-	_verifier(bilan["ennemis"] >= 1, "et trouve %d ennemi(s) en bas" % bilan["ennemis"])
+	_verifier(bilan["ennemis"] >= 2, "et trouve %d ennemi(s) en bas" % bilan["ennemis"])
 	reponse = Commandes.executer("/rocher ici")
 	await _images(5)
 	_verifier(reponse.begins_with("Un rocher est posé") and _rochers.rochers[-1].global_position.distance_to(_joueur.global_position) < 6.0,

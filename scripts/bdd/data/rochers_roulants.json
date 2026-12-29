@@ -14,7 +14,7 @@
 	"vitesse_pleine": 14.0,
 	"part_de_l_ennemi": 1.0,
 	"part_du_colosse": 0.08,
-	"part_du_heros": 0.55,
+	"part_du_heros": 0.25,
 	"recul_m": 5.0,
 	"repit_s": 1.0,
 	"perte_par_ennemi": 0.05,
@@ -30,9 +30,9 @@
 	"retour_s": 40.0,
 	"retour_loin_m": 30.0,
 	"places": [
-		{ "nom": "la grande colline", "x": -76.0, "z": 1.0, "vers_x": -100.0, "vers_z": -23.5 },
+		{ "nom": "la colline du sud-ouest", "x": -60.0, "z": 63.0, "vers_x": -66.2, "vers_z": 94.3 },
+		{ "nom": "la grande colline", "x": -78.0, "z": -10.0, "vers_x": -101.1, "vers_z": -21.5 },
 		{ "nom": "le haut de la forêt", "x": -50.0, "z": 51.0, "vers_x": -43.5, "vers_z": 25.9 },
-		{ "nom": "la colline du sud", "x": 3.0, "z": 71.0, "vers_x": 10.0, "vers_z": 96.0 },
-		{ "nom": "la colline du sud-ouest", "x": -58.0, "z": 61.0, "vers_x": -67.3, "vers_z": 94.1 }
+		{ "nom": "la colline du sud", "x": 3.0, "z": 71.0, "vers_x": 8.2, "vers_z": 96.4 }
 	]
 }
