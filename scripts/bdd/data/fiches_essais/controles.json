@@ -1,7 +1,7 @@
 {
 	"id": "controles",
 	"nom": "Ça cogne : repousser, étourdir, arrêter un coup",
-	"description": "Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de 2 m, la foudre étourdit 1,5 s. Projeté contre un autre ennemi, un mur, un arbre ou un rocher, un ennemi est étourdi, l'autre aussi. Répété, un contrôle dure moitié moins, puis « Résiste » ; un recul de 2 m au plus n'est jamais refusé. Boss et gardiens résistent.",
+	"description": "Le coup puissant repousse de {capacites.json:coup_puissant.recul} m et touche en {capacites.json:coup_puissant.delai_impact} s, le tir puissant repousse de {capacites.json:tir_puissant.recul} m, la foudre étourdit {capacites.json:foudre.etourdit_s} s. Projeté contre un autre ennemi, un mur, un arbre ou un rocher, un ennemi est étourdi, l'autre aussi. Répété, un contrôle dure moitié moins, puis « Résiste » ; un recul de {controles.json:repousser.petit_recul_m} m au plus n'est jamais refusé. Boss et gardiens résistent.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Cibler le premier d'un groupe de squelettes et appuyer sur 1 : il part vers celui de derrière, les deux ont des étoiles. Puis la foudre sur un squelette qui arrive.",

@@ -1,7 +1,7 @@
 {
 	"id": "auto_attaque",
 	"nom": "L'arme frappe seule",
-	"description": "Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et devant lui : toutes les secondes à l'épée, toutes les 2 secondes à l'arc et à l'arbalète. Choisir une cible (clic gauche ou Tab) ne lance pas l'attaque.",
+	"description": "Une fois l'attaque lancée, l'arme du héros frappe seule la cible à portée et devant lui : toutes les secondes à l'épée, toutes les {reglages.json:auto_attaque_intervalle_distance_s} secondes à l'arc et à l'arbalète. Choisir une cible (clic gauche ou Tab) ne lance pas l'attaque.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "S'approcher d'un squelette et faire un clic droit dessus, ou lui lancer un coup, un tir ou des poignards. Échap, ou un clic dans le vide, arrête l'attaque.",

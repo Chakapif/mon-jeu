@@ -1,7 +1,7 @@
 {
 	"id": "gros_coup",
 	"nom": "Le gros coup du porteur de hache",
-	"description": "Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Jaune : le bouclier l'arrête. Rouge : il faudra s'écarter (aucun ennemi ordinaire pour l'instant).",
+	"description": "Au contact, le squelette à la hache lève son arme : un cercle se dessine {pnjs.json:squelette_hache.geste_annonce.annonce_s} s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille {controles.json:heros.etourdi_max_s} s au plus, jamais deux fois en {controles.json:heros.repit_s} s. Jaune : le bouclier l'arrête. Rouge : il faudra s'écarter (aucun ennemi ordinaire pour l'instant).",
 	"ou": "Tous les squelettes à la hache de la carte d'essai, et les vagues.",
 	"lieu": null,
 	"comment": "Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».",

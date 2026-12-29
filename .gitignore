@@ -1,3 +1,6 @@
+# Fichiers compilés de Python (outils/)
+*.pyc
+
 # Cache de l'éditeur Godot 4
 .godot/
 

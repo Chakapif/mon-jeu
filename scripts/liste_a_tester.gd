@@ -9,7 +9,9 @@ extends Node
 ##   {"fiche": "tour_ouverte"}   le nom, la trace et le lieu viennent de la fiche
 ## "trace" : l'évènement qui coche la ligne, cherché dans ce que le journal de partie
 ## note (Debug.ligne_notee). "coche": true ou false, coché d'office ou à refaire.
-## Sans --terminal, les lignes sont les fiches jouables (fiches_essais.gd).
+## Sans --terminal, les lignes sont les fiches jouables (fiches_essais.gd) dont le
+## système est allumé sur la carte ouverte. Éteint avec F1 pour comparer, il garde sa
+## fiche ; allumé avec F1, il la fait venir.
 ##
 ## Ce qui est coché est écrit dans a_tester_etat.json, par le jeu seulement. La porte
 ## de l'assistant passe par lire(), ajouter(), cocher(), retirer() et remplacer() ;
@@ -39,6 +41,7 @@ var lignes: Array[Dictionary] = []
 var erreurs: Array[String] = []
 
 var _fiches := {}       # id -> fiche
+var _allumes: Array = []  # systèmes allumés par les données de la carte
 var _lignes_du_fichier: Array[Dictionary] = []  # {"id", "brut"}, les illisibles aussi
 var _source = null      # le contenu déjà lu
 var _traces := {}       # id -> RegEx
@@ -50,7 +53,9 @@ func _ready() -> void:
 	name = "ListeATester"
 	process_mode = PROCESS_MODE_ALWAYS  # le chat ouvert met le jeu en pause
 	add_to_group("liste_a_tester")
-	for fiche in Fiches.lire():
+	var carte: String = get_node("/root/Sauvegarde").carte
+	_allumes = Fiches.systemes_allumes(carte)
+	for fiche in Fiches.lire(carte):
 		_fiches[fiche["id"]] = fiche
 	_lire_etats()
 	relire()
@@ -110,8 +115,13 @@ func _lire_la_source() -> String:
 			return fichier.get_as_text()
 		# Pris par un autre programme : on garde ce qu'on avait.
 		return _source if _source != null and FileAccess.file_exists(FICHIER) else ""
-	var jouables := _fiches.values().filter(func(f: Dictionary) -> bool: return f["etat"] == "jouable")
+	var jouables := _fiches.values().filter(func(f: Dictionary) -> bool:
+		return f["etat"] == "jouable" and _est_la(f["systeme"]))
 	return "\n".join(jouables.map(func(f: Dictionary) -> String: return JSON.stringify({"fiche": f["id"]})))
+
+
+func _est_la(systeme: String) -> bool:
+	return systeme == "" or systeme in _allumes or Catalogue.systeme_actif(systeme)
 
 
 # Renvoie l'identifiant de la ligne, "" si elle est ignorée.

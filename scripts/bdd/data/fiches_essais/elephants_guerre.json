@@ -4,7 +4,7 @@
 	"description": "Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper.",
 	"ou": "Un seul, derrière le château, au sud-est.",
 	"lieu": [115, 0.5, 55],
-	"comment": "S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.",
+	"comment": "S'approcher à moins de {pnjs.json:elephant_guerre.distance_detection} m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.",
 	"trace": "\\[combat\\] elephant_guerre#.* : charge, ",
 	"reglages": [
 		{"nom": "où il est posé (m)", "fichier": "elephants_guerre.json", "cle": "postes"},
