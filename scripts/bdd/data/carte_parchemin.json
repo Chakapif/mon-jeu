@@ -1,0 +1,32 @@
+{
+	"_": "La carte dessinée à l'encre (carte_parchemin.gd), pour les styles qui ont « carte » : « parchemin » dans themes_interface.json. Mètres sur le terrain, sauf « cote_px ». Les dessins viennent de outils/textures_carte.py ; un rang est une case de encre.png, de gauche à droite puis de haut en bas.",
+	"_cote_px": "Côté de la carte entière, en pixels.",
+	"cote_px": 2048,
+	"couleurs": { "encre": "3e2616", "papier": "dcc9a2", "eau": "a9ab95", "rive": "4a4a44", "usure": "5c3a1c" },
+	"trait_m": 0.75,
+	"_eau": "Les courbes sous la surface : profondeur et épaisseur du trait.",
+	"eau": [[0.0, 0.9], [0.45, 0.35], [1.0, 0.3], [1.7, 0.25]],
+	"_reliefs": "Au-dessus de « haut », des montagnes. En dessous, des hachures dans la pente, à partir de « pente » (1 : 45 degrés).",
+	"montagnes": { "dessins": [4, 5, 6, 7], "haut": 11.0, "ecart": 17.0, "taille": [19.0, 33.0], "plus_haut": 26.0 },
+	"hachures": { "pente": 0.24, "ecart": 4.6, "long": [2.0, 5.5], "trait": 0.42 },
+	"_decor": "Le début du nom des corps, et la distance entre deux dessins : une forêt entière serait un pâté.",
+	"decor": [
+		{ "noms": "Tree*", "dessins": [0, 1, 2, 3], "ecart": 7.0, "taille": [11.0, 15.0] },
+		{ "noms": "Roc*", "dessins": [8], "ecart": 6.0, "taille": [7.0, 9.0] }
+	],
+	"_batiments": "Dans le nœud Chateau. Un corps plus haut que « haut » a une tour ; quelques-uns ont leur dessin.",
+	"batiments": {
+		"haut": 9.0, "mur": 3.0, "tour": [9, 14.0],
+		"a_part": { "Donjon": [11, 25.0], "Tour_Guet": [10, 18.0], "Porte_Ouest": [12, 19.0] }
+	},
+	"_muraille": "Le mur du bord de la carte (muraille.gd, « pieces ») : le début du nom d'une pièce et son dessin. « pan » est un morceau de mur, large de « long ».",
+	"muraille": {
+		"noeud": "Essais/Muraille", "pan": "muraille_pan", "long": 10.0, "epais": 3.4,
+		"dessins": { "muraille_tour": [9, 13.0], "muraille_coin": [10, 17.0], "muraille_eau": [12, 22.0], "muraille_gare": [12, 20.0] }
+	},
+	"rose": { "x": -207.0, "z": 207.0, "taille": 62.0 },
+	"marques": {
+		"ennemi": 14, "ami": 15, "depart": 13,
+		"joueur": "16305a", "quete": "d99a1c", "crane_neutre": "f0e2c0", "crane": "b01c18"
+	}
+}

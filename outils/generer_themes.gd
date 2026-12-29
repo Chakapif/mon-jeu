@@ -78,6 +78,7 @@ func _fer() -> Theme:
 	theme.default_font_size = 17
 	theme.set_font("font", "Titre", _police(POLICE_TITRE, 650, 1))
 	theme.set_constant("bord", "BarreVie", 3)
+	theme.set_constant("pale", "Talent", 65)  # le fer est sombre : plus pâles, on ne les lit plus
 	return theme
 
 

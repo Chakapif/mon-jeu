@@ -120,7 +120,7 @@ func rafraichir() -> void:
 	for id: String in _entetes:
 		var eveillee: bool = _talents.est_eveillee(id)
 		_entetes[id][0].text = "%s — %d" % [_talents.branche(id)["nom"], _talents.points_mis(id)]
-		_entetes[id][0].modulate.a = 1.0 if eveillee else CaseTalent.PALE
+		_entetes[id][0].modulate.a = 1.0 if eveillee else CaseTalent.paleur(self)
 		_entetes[id][1].text = _consigne(id, eveillee)
 	for case in _cases:
 		case.rafraichir()

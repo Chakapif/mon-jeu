@@ -15,7 +15,7 @@ signal reprise_demandee(id: String)
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const TAILLE := Vector2(119, 46)
 const COTE_ICONE := 28.0
-const PALE := 0.45
+const PALE := 0.45  # sauf si le thème en donne une (« pale » de « Talent », en %)
 const OR := Color("#ffd75e")
 const LIBRE := Color("#7fd46b")
 const FERME := Color("#8a8a92")
@@ -77,7 +77,11 @@ func rafraichir() -> void:
 	_rang.add_theme_color_override("font_color", couleur)
 	theme_type_variation = ASPECTS[couleur]
 	# Pâle : rien à y faire pour l'instant. Un point déjà mis reste lisible.
-	modulate.a = 1.0 if _a_reprendre() or eveillee and (pris > 0 or couleur == LIBRE) else PALE
+	modulate.a = 1.0 if _a_reprendre() or eveillee and (pris > 0 or couleur == LIBRE) else paleur(self)
+
+
+static func paleur(ou: Control) -> float:
+	return ou.get_theme_constant("pale", "Talent") / 100.0 if ou.has_theme_constant("pale", "Talent") else PALE
 
 
 func _gui_input(evenement: InputEvent) -> void:
