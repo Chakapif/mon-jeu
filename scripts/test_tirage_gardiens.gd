@@ -135,14 +135,14 @@ func _chacun_partout() -> void:
 
 
 func _un_combat(id: String, reglage: Dictionary, ile: int) -> String:
-	_gardiens.reinitialiser()
-	await _images(5)
 	_gardiens.reglages["monstres"] = {id: reglage}
 	_gardiens.dernier = ""
 	var centre: Vector3 = _iles.to_global(_iles.centre(ile))
 	var rayon: float = _iles.positions[ile].w
 	_joueur.global_position = centre + Vector3(0.0, 0.2, rayon * 0.5)
 	_joueur.velocity = Vector3.ZERO
+	_gardiens.reinitialiser()  # le héros déjà parti : sinon le portail s'ouvre sur l'île d'avant
+	await _images(5)
 	for i in 600:
 		await physics_frame
 		if _gardiens.gardien != null and _gardiens.gardien.actif:
