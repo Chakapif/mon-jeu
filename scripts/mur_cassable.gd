@@ -498,7 +498,7 @@ func _refaire() -> void:
 		trous.append(trou["sol"])
 	if _restes[MILIEU] > 0 and not _est_tombee(MILIEU):
 		_poser(FentesDeTour.tracer(pan, _morceaux, _tour, taille_courtine().y,
-			float(_restes[MILIEU]) / _solidite(MILIEU), hash([pan.name, "tour"]), FISSURE, ARETE))
+			float(_restes[MILIEU]) / _solidite(MILIEU), hash([pan.name, "tour"])))
 	for forme: CollisionShape3D in _tour["formes"]:
 		forme.disabled = _est_tombee(MILIEU)
 	_cacher_ce_qui_ne_tient_plus()
