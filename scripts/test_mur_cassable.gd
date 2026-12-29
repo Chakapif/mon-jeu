@@ -206,7 +206,6 @@ func _demi_tours(passage: Node3D, navigation: Node, milieu: float, large: float)
 	for sens: int in [1, -1]:
 		var buts := _buts_droit_devant(passage, navigation, milieu, sens)
 		if buts.is_empty():
-			print("   rien d'accessible à 9 m, de ce côté : ", passage.name, " ", milieu, " ", -sens)
 			rates.append(Vector2(0.0, -9.0 * sens))
 		for but: Vector3 in buts:
 			for pas_z in range(-6, 7):
@@ -219,16 +218,25 @@ func _demi_tours(passage: Node3D, navigation: Node, milieu: float, large: float)
 
 
 # À 9 m de l'autre côté, en face ou de biais, là où l'on va tout droit en sortant. Derrière
-# une forge ou un étal, faire le tour par une autre brèche est parfois le plus court.
+# une forge ou un étal, faire le tour par une autre brèche est parfois le plus court. Rien
+# d'accessible à 9 m : juste à la sortie. Une tour tout contre (Mur_Ouest) : de biais, à côté d'elle.
 func _buts_droit_devant(passage: Node3D, navigation: Node, milieu: float, sens: int) -> Array[Vector3]:
 	var buts: Array[Vector3] = []
 	var sortie := passage.to_global(Vector3(milieu, 0, -4.5 * sens))
-	for de_biais: float in [-4.0, 0.0, 4.0]:
-		var but := passage.to_global(Vector3(milieu + de_biais, 0, -9.0 * sens))
+	var gardes := [0, 0, 0]  # à 9 m, juste à la sortie, de biais
+	for place: Vector3 in [Vector3(-4, 9, 0), Vector3(0, 9, 0), Vector3(4, 9, 0), Vector3(0, 5.5, 1), Vector3(-5, 6, 2), Vector3(5, 6, 2)]:
+		var rang := int(place.z)
+		if range(rang).any(func(i: int) -> bool: return gardes[i] > 0):
+			break
+		var but := passage.to_global(Vector3(milieu + place.x, 0, -place.y * sens))
 		var route: PackedVector3Array = navigation.chemin(sortie, but)
 		if not route.is_empty() and Bulle.distance_a_plat(route[-1], but) < 1.5 \
 				and _longueur(route) < Bulle.distance_a_plat(sortie, but) * 1.3 + 1.0:
 			buts.append(but)
+			gardes[rang] += 1
+	print("   %s, à %.1f m, côté %s : %d but(s) gardé(s) sur 3%s" % [passage.name, milieu, "-Z" if sens > 0 else "+Z", gardes[0],
+		"" if gardes[0] > 0 else ", un juste à la sortie" if gardes[1] > 0 else ", %d de biais" % gardes[2] if gardes[2] > 0
+		else ", rien d'accessible"])
 	return buts
 
 
