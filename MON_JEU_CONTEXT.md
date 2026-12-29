@@ -49,7 +49,7 @@ banque/              modèles en réserve, que le jeu n'utilise pas (README.md)
 
 `accueil.tscn` démarre le jeu et ouvre une des cartes de `scripts/cartes.gd` : la carte de jeu (`main.tscn`, celle du game designer) la carte d'essai (`essai.tscn`, qui en hérite et ajoute le nœud `Essais`) ou Jeanzantest (`jeanzantest.tscn`, qui hérite de la carte d'essai). Échap, quand rien d'autre n'est ouvert, donne le menu (`menu_pause.gd`) pour revenir à l'accueil. Le nom de la carte est écrit sous la minimap ; ce qui doit s'y ajouter va dans le groupe `zone_minimap`.
 
-Le train (`gare.gd`, système `gare`, sur les deux cartes) mène de l'une à l'autre sans repasser par l'accueil : une porte dans le mur sud du château, un quai, le chauffeur qui prévient, puis une galerie où la carte change (`voyage.gd`). La carte quittée s'écrit puis se ferme avant que l'autre s'ouvre : jamais deux cartes ensemble. Si l'autre ne s'ouvre pas, le train fait demi-tour.
+Le train (`gare.gd`, système `gare`, sur les deux cartes) mène de l'une à l'autre sans repasser par l'accueil : une porte dans le mur sud du château, un quai, le chauffeur qui prévient, puis une galerie où la carte change (`voyage.gd`). La carte quittée s'écrit puis se ferme avant que l'autre s'ouvre : jamais deux cartes ensemble. Si l'autre ne s'ouvre pas, le train revient à quai. La voie est une boucle (`voie.gd`) qui entre et sort par la même galerie : le train ne recule jamais. Ses modèles et les objets du quai sont dans `gare.json`, chaque carte peut avoir les siens.
 
 ### Carte d'essai : ce qu'elle a en plus
 
