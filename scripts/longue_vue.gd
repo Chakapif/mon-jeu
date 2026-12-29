@@ -75,7 +75,7 @@ var _exclus: Array[RID] = []
 var _decor: Array[Dictionary] = []  # ce qui se voit : {noeud, indice, maillage, repere}
 var _centres := PackedVector3Array()
 var _rayons := PackedFloat32Array()
-var _a_relever: Array[Node] = []  # le décor qui reste à relever, le dernier d'abord
+var _a_relever := []        # le décor qui reste à relever, le dernier d'abord
 var _arbre_suivant := 0           # où l'on en est dans un paquet d'arbres
 var _avant := {}            # ce que la visée change, à remettre
 var _texte: Label
@@ -576,8 +576,8 @@ func _relever_le_decor(carte: Node) -> void:
 	_centres.clear()
 	_rayons.clear()
 	_arbre_suivant = 0
-	_a_relever.assign(carte.find_children("*", "MultiMeshInstance3D", true, false)
-		+ carte.find_children("*", "MeshInstance3D", true, false))
+	_a_relever = carte.find_children("*", "MultiMeshInstance3D", true, false) \
+		+ carte.find_children("*", "MeshInstance3D", true, false)
 	# Vue de haut : la caméra tourne autour du point visé dès l'ouverture, il le faut juste.
 	_poursuivre_le_releve(_cran < 0.0)
 
@@ -593,9 +593,9 @@ func _poursuivre_le_releve(tout := false) -> void:
 
 
 # Faux : un paquet d'arbres pas fini à l'heure dite, à reprendre à l'arbre suivant.
-func _relever_un_noeud(noeud: Node, fin: float) -> bool:
+func _relever_un_noeud(noeud: Variant, fin: float) -> bool:
 	if not is_instance_valid(noeud):
-		return true
+		return true  # parti entre deux images
 	if noeud is MeshInstance3D:
 		if noeud.mesh != null and noeud.skin == null and not _a_part(noeud, get_parent()):
 			_relever(noeud, -1, noeud.mesh, noeud.global_transform)
