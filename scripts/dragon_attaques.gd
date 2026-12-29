@@ -24,6 +24,7 @@ extends Node
 ## meurt.
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -70,7 +71,9 @@ var _dragon: Path3D
 var _joueur: CharacterBody3D
 var _ancre := Node3D.new()   # origine des zones et de la poussière
 var _zones: Array[MeshInstance3D] = []
+var _zone_vivante: Node3D    # la zone du piqué, avec effets_dragons
 var _souffle: CPUParticles3D
+var _jet: Node3D   # le même feu, avec le système « effets_dragons »
 var _temps := 0.0
 var _clignote := 0.0
 var _suivante := "pique"
@@ -107,12 +110,15 @@ func _ready() -> void:
 	for i in 4:
 		var arc := Arc.new()
 		arc.hauteur = Catalogue.reglage("mur_de_feu_hauteur_m")
+		_habiller(arc)
 		add_child(arc)
 		arcs.append(arc)
 	for i in 2:
 		var flaque := Arc.new()
+		_habiller(flaque, "flaque")
 		add_child(flaque)
 		flaques.append(flaque)
+	EffetsDragons.prechauffer(_dragon)
 	attente = reglages["delai_depart_s"]
 	_joueur.collision_mask |= Calques.FEU
 	_ancienne_position = _joueur.global_position
@@ -398,6 +404,8 @@ func annuler() -> void:
 	_suivante = "pique"
 	if is_instance_valid(_souffle):
 		_souffle.emitting = false
+	if is_instance_valid(_jet):
+		_jet.couper()
 	if phase == Phase.REPOS:
 		return
 	# Le corps revient en douceur d'où qu'il soit, en battant des ailes.
@@ -451,6 +459,11 @@ func lancer_pique() -> void:
 		return
 	_ancre.global_position = zone_centre
 	var rayon: float = fiche["rayon_m"]
+	_zone_vivante = EffetsDragons.annoncer(_ancre, "pique", "vorndrak", EffetsDragons.tour_rond(zone_centre, rayon),
+			zone_centre, fiche["annonce_s"], {"eau": float(reglages["mur"]["niveau_eau_m"])})
+	if _zone_vivante != null:
+		_commencer("pique")
+		return
 	_zones.append(Effets.disque(_ancre, rayon, ROUGE, RECHERCHE_SOL))
 	var bord := PackedVector3Array()
 	for i in 36:
@@ -489,11 +502,15 @@ func _piquer() -> void:
 
 func _impact() -> void:
 	var fiche: Dictionary = reglages["pique"]
+	var frappe := is_instance_valid(_zone_vivante)
+	if frappe:
+		_zone_vivante.frapper()
 	_retirer_les_zones()
 	_ancre.global_position = zone_centre
 	var rayon: float = fiche["rayon_m"]
-	Effets.poussiere_ronde(_ancre, 1.0, rayon * 1.3, 4.0)
-	Effets.poussiere_ronde(_ancre, 0.5, rayon * 0.7, 3.0)
+	if not frappe:
+		Effets.poussiere_ronde(_ancre, 1.0, rayon * 1.3, 4.0)
+		Effets.poussiere_ronde(_ancre, 0.5, rayon * 0.7, 3.0)
 	_jouer_son("dragon_impact", zone_centre)
 	var ecart := _joueur.global_position - zone_centre
 	_secouer(_a_plat(ecart).length())
@@ -867,11 +884,20 @@ func _pose_sur_l_arc(part: float) -> Transform3D:
 
 func _cracher() -> void:
 	_ancre.global_position = _vol["centre"]
+	_jouer_son("dragon_feu", _joueur.global_position)
+	if EffetsDragons.actif():
+		var gueules := PackedVector3Array()
+		var sols := PackedVector3Array()
+		for i in 13:
+			var pose := _pose_sur_l_arc(i / 12.0)
+			gueules.append(pose.origin + pose.basis.z.normalized() * _dragon.envergure * 0.25)
+			sols.append(pose.origin + Vector3.DOWN * float(_fiche_mur()["hauteur_vol_m"]))
+		_jet = EffetsDragons.jet(_ancre, gueules, sols, _fiche_mur()["balayage_s"])
+		return
 	_souffle = Effets.flammes(_ancre, _gueule(), Vector3.DOWN, 14.0, 12.0,
 			_fiche_mur()["balayage_s"])
 	_souffle.scale_amount_min = 1.5
 	_souffle.scale_amount_max = 3.5
-	_jouer_son("dragon_feu", _joueur.global_position)
 
 
 func _gueule() -> Vector3:
@@ -953,7 +979,18 @@ func _faire_clignoter(delta: float) -> void:
 			(zone.material_override as StandardMaterial3D).albedo_color.a = alpha
 
 
+# Le dessin des effets de dragons, à la place des flammes simples.
+func _habiller(arc: Arc, attaque := "mur") -> void:
+	if EffetsDragons.actif():
+		arc.allure = (load("res://scripts/effets_dragons/mur.gd") as GDScript).new()
+		arc.allure.attaque = attaque
+		arc.add_child(arc.allure)
+
+
 func _retirer_les_zones() -> void:
+	if is_instance_valid(_zone_vivante):
+		_zone_vivante.lacher()
+	_zone_vivante = null
 	for zone in _zones:
 		if is_instance_valid(zone):
 			zone.queue_free()

@@ -21,6 +21,7 @@ extends Node
 const Cible := preload("res://scripts/dragon_cible.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const Butin := preload("res://scripts/butin.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -72,6 +73,7 @@ var _decalage_recul := Vector3.ZERO  ## recul de la tête dans la pose en cours
 var _visee = null          ## Vector3 : où partira la boule
 var _boules: Array[Node3D] = []
 var _lueur: Node3D
+var _cratere: Node3D       ## où son corps s'écrase
 var _palier_note := false  ## le journal a déjà dit que ce vol a atteint le palier
 var _touchable_avant := false
 var _tir_arrive := ""      ## capacité du projectile qui touche en ce moment
@@ -119,9 +121,9 @@ func _ready() -> void:
 	_creer_la_cible()
 	_trouver_la_tete()
 	# La gueule qui rougeoie avant un crachat.
-	_lueur = _sphere_de_feu(0.9, Color(1.0, 0.25, 0.05, 0.75))
+	_lueur = EffetsDragons.boule("vorndrak", 0.6, Vector3.ZERO) if EffetsDragons.actif() else _sphere_de_feu(0.9, Color(1.0, 0.25, 0.05, 0.75))
 	var eclat := OmniLight3D.new()
-	eclat.light_color = Color(1.0, 0.35, 0.1)
+	eclat.light_color = Color(EffetsDragons.matiere_de("vorndrak")["feu"]) if EffetsDragons.actif() else Color(1.0, 0.35, 0.1)
 	eclat.light_energy = 4.0
 	eclat.omni_range = 9.0
 	_lueur.add_child(eclat)
@@ -428,8 +430,11 @@ func _cracher(face: Vector3, fiche: Dictionary) -> void:
 	boule.masque = 0
 	boule.position = depart
 	boule.add_to_group("boules_dragon")
-	boule.add_child(_sphere_de_feu(float(fiche["rayon_m"]), Color(1.0, 0.45, 0.05, 0.8)))
-	boule.add_child(_sphere_de_feu(float(fiche["rayon_m"]) * 0.55, Color(1.0, 0.85, 0.3)))
+	if EffetsDragons.actif():
+		boule.add_child(EffetsDragons.boule("vorndrak", float(fiche["rayon_m"]), boule.direction))
+	else:
+		boule.add_child(_sphere_de_feu(float(fiche["rayon_m"]), Color(1.0, 0.45, 0.05, 0.8)))
+		boule.add_child(_sphere_de_feu(float(fiche["rayon_m"]) * 0.55, Color(1.0, 0.85, 0.3)))
 	_joueur.get_parent().add_child(boule)
 	_boules.append(boule)
 	_attaques._jouer_son("dragon_impact", depart)
@@ -442,6 +447,8 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 		# 0,4 : le corps du joueur touche le bord de la boule.
 		elif _boules[i].global_position.distance_to(_joueur.global_position + Vector3.UP) \
 				<= float(fiche["rayon_m"]) + 0.4:
+			if EffetsDragons.actif():
+				EffetsDragons.eclater(_joueur.get_parent(), "vorndrak", _boules[i].global_position, fiche["rayon_m"])
 			_boules[i].queue_free()
 			_boules.remove_at(i)
 			_blesser("crachat", fiche)
@@ -613,6 +620,7 @@ func _dire_qu_il_faut_voler() -> void:
 
 func _mourir() -> void:
 	situation = Situation.CHUTE
+	_cratere = null
 	_temps = 0.0
 	_poids = 0.0
 	_duel = false
@@ -647,6 +655,11 @@ func _chuter(delta: float) -> void:
 			* _depart_chute.basis.orthonormalized()
 	_dragon.imposer(Transform3D(basis, ou), 1.0)
 	_suivre_le_corps()
+	# Le sol tremble et se fend juste avant qu'il le touche.
+	if EffetsDragons.actif() and _cratere == null and _temps >= float(reglages["chute_s"]) - 0.5:
+		_ancre.global_position = _sol_chute
+		_cratere = EffetsDragons.annoncer(_ancre, "chute", "vorndrak", EffetsDragons.tour_rond(_sol_chute, 8.0), _sol_chute, 0.5,
+				{"eau": float(_attaques.reglages["mur"]["niveau_eau_m"])})
 	if part >= 1.0:
 		_s_ecraser()
 
@@ -663,7 +676,10 @@ func _s_ecraser() -> void:
 	_dragon.set_process(false)
 	_lecteur().pause()
 	_ancre.global_position = _sol_chute
-	Effets.poussiere_ronde(_ancre, 2.0, 14.0, 6.0)
+	if is_instance_valid(_cratere):
+		_cratere.frapper()
+	else:
+		Effets.poussiere_ronde(_ancre, 2.0, 14.0, 6.0)
 	_attaques._jouer_son("dragon_impact", _sol_chute)
 	cible.global_position = _sol_chute
 	var gains: Dictionary = reglages["butin"]

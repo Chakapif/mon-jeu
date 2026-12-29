@@ -12,6 +12,7 @@ extends Node
 ## touché : on meurt si on est dans une zone à l'instant de son impact.
 
 const Effets := preload("res://scripts/effets_danger.gd")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -127,7 +128,7 @@ func _cracher() -> void:
 	var nombre := int(_reglages["nombre"])
 	while _craches < nombre and temps >= _craches * float(_reglages["crachat"]):
 		_craches += 1
-		var boule := _boule(_boss._gueule(), 5.0)
+		var boule := EffetsDragons.rocher(self, _boss._gueule()) if EffetsDragons.actif() else _boule(_boss._gueule(), 5.0)
 		_boules.append(boule)
 		var montee := boule.create_tween()
 		montee.tween_property(boule, "global_position",
@@ -249,6 +250,11 @@ func _zone_seche(centre: Vector3, joueur: CharacterBody3D) -> bool:
 
 
 func _dessiner(centre: Vector3) -> void:
+	var zone := EffetsDragons.annoncer(_boss, "meteore", "cethiel", EffetsDragons.tour_rond(centre, float(_reglages["rayon"])),
+			centre, float(_reglages["annonce"]) + _ancres.size() * float(_reglages["intervalle"]))
+	if zone != null:
+		_ancres.append(zone)
+		return
 	var ancre := Node3D.new()
 	ancre.name = "ZoneMeteore"
 	ancre.top_level = true
@@ -267,6 +273,11 @@ func _faire_tomber() -> void:
 	var annonce := float(_reglages["annonce"])
 	var intervalle := float(_reglages["intervalle"])
 	while _chutes < zones.size() and temps >= annonce - CHUTE + _chutes * intervalle:
+		if _ancres[_chutes].has_method("tomber"):
+			_ancres[_chutes].tomber(CHUTE)
+			_meteores.append(null)
+			_chutes += 1
+			continue
 		var haut := zones[_chutes] + Vector3(9.0, 28.0, 0.0)
 		var meteore := _boule(haut, 7.0)
 		_meteores.append(meteore)
@@ -287,16 +298,20 @@ func _faire_tomber() -> void:
 func _exploser(i: int) -> bool:
 	var centre := zones[i]
 	var rayon := float(_reglages["rayon"])
-	_ancres[i].queue_free()
-	if is_instance_valid(_meteores[i]):
-		_meteores[i].queue_free()
-	EffetsSorts.explosion(_boss.get_parent(), centre + Vector3.UP * 0.5, rayon, BOULE)
-	var ancre := Node3D.new()
-	ancre.top_level = true
-	add_child(ancre)
-	ancre.global_position = centre
-	Effets.poussiere_ronde(ancre, 0.5, rayon, 2.0)
-	get_tree().create_timer(1.5, false, true).timeout.connect(ancre.queue_free)
+	if _ancres[i].has_method("frapper"):
+		_ancres[i].frapper()
+		_ancres[i] = null  # son cratère s'efface tout seul
+	else:
+		_ancres[i].queue_free()
+		if is_instance_valid(_meteores[i]):
+			_meteores[i].queue_free()
+		EffetsSorts.explosion(_boss.get_parent(), centre + Vector3.UP * 0.5, rayon, BOULE)
+		var ancre := Node3D.new()
+		ancre.top_level = true
+		add_child(ancre)
+		ancre.global_position = centre
+		Effets.poussiere_ronde(ancre, 0.5, rayon, 2.0)
+		get_tree().create_timer(1.5, false, true).timeout.connect(ancre.queue_free)
 	_son("son_impact", centre)
 	var joueur := _joueur()
 	var touche := joueur != null and dans_la_zone(i, joueur.global_position) \

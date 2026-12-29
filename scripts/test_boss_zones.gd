@@ -36,6 +36,8 @@ func _lancer() -> void:
 	current_scene = _scene
 	# La charge tue le joueur : la carte reste, on y regarde la suite.
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	# On mesure ici les dessins d'avant ; les nouveaux ont leur test : test_effets_dragons.gd.
+	Catalogue.forcer_systeme("effets_dragons", false)
 	await _images(30)
 	_joueur = get_first_node_in_group("joueur")
 	_boss = get_first_node_in_group("boss")
