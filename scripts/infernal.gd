@@ -157,7 +157,8 @@ func _blesser(cible: Node3D, part: float, avec: String) -> void:
 		return
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	get_node("/root/Debug").annoncer_attaque(self, avec)
-	combat.recevoir_degats(roundi(maximum * force * RegleDegats.avant_armure(part, rarete_de_reference())), true)
+	combat.recevoir_degats(roundi(maximum * force * RegleDegats.avant_armure(part, rarete_de_reference())), true,
+		personnage.obtenir_nom())
 
 
 ## Trop lourd : ni repoussé, ni étourdi, ni arrêté (controles_ennemi.gd).

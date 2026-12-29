@@ -656,6 +656,7 @@ func _abimer_le_chateau(delta: float) -> void:
 		get_node("/root/Sons").jouer("alerte_chateau")
 	if _assaut.abimer(delta, entres):
 		# Un seul chemin pour perdre : le héros tombe avec le château.
+		get_node("/root/Debug").annoncer_attaque("château", CHUTE)
 		_joueur.get_node("CombatJoueur").tuer(true, CHUTE)
 
 

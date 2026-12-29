@@ -354,6 +354,7 @@ func _sur_ejection(conduite: Node3D) -> void:
 func _sur_obstacle(joueur: Node3D, sorte: String) -> void:
 	_noter("obstacle %s heurté" % sorte)
 	var combat := joueur.get_node("CombatJoueur")
+	Punitions.annoncer("tourbillon", "obstacle " + sorte)
 	combat.stats.blesser(ceili(get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		* float(fiche["choc"]["part_vie"])))
 	for conduite in _suivis:

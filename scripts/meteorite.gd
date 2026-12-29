@@ -99,7 +99,7 @@ func _blesser(cible: Node3D) -> void:
 		debug.annoncer_attaque("météorite", "choc")
 		cible.get_node("CombatJoueur").recevoir_degats(roundi(
 				get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-				* RegleDegats.avant_armure(part, RegleDegats.rarete_de_reference("meteorite"))), true)
+				* RegleDegats.avant_armure(part, RegleDegats.rarete_de_reference("meteorite"))), true, "une météorite")
 	elif "personnage" in cible:
 		debug.annoncer_coup("météorite")
 		Explosion.blesser(cible, roundi(cible.personnage.obtenir_pv_max() * part), false)
