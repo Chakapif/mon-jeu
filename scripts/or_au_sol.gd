@@ -5,10 +5,9 @@ extends Node3D
 
 signal ramasse(montant: int)
 
-const MODELE := preload("res://assets/kaykit/dungeon/Assets/gltf/coin_stack_small.gltf.glb")
+const MODELE := preload("res://assets/camp/or_perdu.glb")
 const DUREE := 25.0
 const PORTEE := 1.6   # m
-const TAILLE := 0.55
 
 var montant := 0
 
@@ -17,7 +16,6 @@ var _reste := DUREE
 
 func _ready() -> void:
 	var tas := MODELE.instantiate() as Node3D
-	tas.scale = Vector3.ONE * TAILLE
 	tas.rotation.y = randf() * TAU
 	add_child(tas)
 
