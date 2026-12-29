@@ -212,7 +212,7 @@ func _tester_refus_et_interruption() -> void:
 	await _images(2)
 	_verifier(not _bucheron.coupe_en_cours() and Arbres.est_debout(arbre), "bouger interrompt")
 	_verifier(_scene.find_children("*", "Node3D", false, false).filter(func(n: Node) -> bool: return n.name == "Souche").is_empty()
-		and arbre.get_node("Mesh").visible, "l'arbre est intact")
+		and Arbres.est_dessine(arbre), "l'arbre est intact")
 	await _devant(arbre)
 	_bucheron.couper(arbre)
 	await _secondes(0.5)

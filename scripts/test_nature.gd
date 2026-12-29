@@ -77,6 +77,7 @@ func _lancer() -> void:
 	print("\n-- Carte d'essai, avec la lande --")
 	carte = await _ouvrir("essai")
 	var nature := carte.get_node("Essais/Nature")
+	_verifier(carte.scene_file_path == Cartes.CARTES["essai"]["scene"] and not nature.groupes.is_empty(), "le nœud Nature de la carte d'essai dessine")
 	_verifier(_etat(carte) == avant, "même place, même blocage, même bois et même pierre qu'avant")
 	var arbres := _corps(carte, Arbres.ARBRE)
 	var rochers := _corps(carte, Arbres.ROCHER)

@@ -64,6 +64,17 @@ static func est_debout(arbre: StaticBody3D) -> bool:
 	return not (arbre.get_node("Collision") as CollisionShape3D).disabled
 
 
+## Son dessin est-il à sa place, ni coupé, ni cassé, ni détaché ?
+static func est_dessine(corps: StaticBody3D) -> bool:
+	var dessins := _dessins(corps)
+	return not dessins.is_empty() and dessins.all(func(dessin: Dictionary) -> bool:
+		if dessin.has("nature"):
+			return dessin["nature"].est_montre(dessin["modele"], dessin["rang"])
+		if dessin.has("indice"):
+			return absf(dessin["repere"].basis.determinant()) > 1.0e-9
+		return dessin["noeud"].visible)
+
+
 ## Une copie libre du dessin, sous un pivot posé au pied de l'arbre : on peut la
 ## secouer ou la coucher. L'original est caché jusqu'à remettre().
 static func detacher(arbre: StaticBody3D, parent: Node3D) -> Node3D:
