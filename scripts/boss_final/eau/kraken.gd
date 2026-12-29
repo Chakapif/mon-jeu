@@ -98,6 +98,7 @@ func se_taire(oui: bool) -> void:
 ## Il coule. Son corps ne repousse plus personne : l'autel est à sa place.
 func mourir() -> void:
 	_mort = true
+	yeux_allumes = false
 	cible.collision_layer = 0
 	cible.collision_mask = 0
 	_jouer("Death", false)

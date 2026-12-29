@@ -57,6 +57,11 @@ func preparer(reglages: Dictionary) -> void:
 	for maille: MeshInstance3D in modele.find_children("Oeil*", "MeshInstance3D", true, false):
 		if oeil == null:
 			oeil = maille.get_active_material(0).duplicate()
+			# Allumé, il garde son iris : la lueur suit les mêmes fibres que la couleur.
+			oeil.albedo_color = Color.WHITE
+			oeil.albedo_texture = _iris(Color(str(reglages["couleur_iris"])))
+			oeil.emission_texture = oeil.albedo_texture
+			oeil.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 			oeil.emission_enabled = true
 			oeil.emission = Color(str(reglages["couleur_lueur"]))
 			oeil.emission_energy_multiplier = 0.1
@@ -66,6 +71,25 @@ func preparer(reglages: Dictionary) -> void:
 	corne.shader = CORNE
 	for maille: MeshInstance3D in modele.find_children("Bec*", "MeshInstance3D", true, false):
 		maille.material_override = corne
+
+
+# Des fibres claires et sombres, tirées d'un pôle à l'autre de l'œil.
+static func _iris(couleur: Color) -> Texture2D:
+	var fibres := FastNoiseLite.new()
+	fibres.seed = 5
+	fibres.frequency = 0.035
+	fibres.fractal_octaves = 4
+	var teintes := Gradient.new()
+	teintes.set_color(0, couleur.darkened(0.72))
+	teintes.add_point(0.45, couleur.darkened(0.25))
+	teintes.set_color(teintes.get_point_count() - 1, couleur.lightened(0.18))
+	var image := NoiseTexture2D.new()
+	image.width = 256
+	image.height = 64
+	image.seamless = true
+	image.noise = fibres
+	image.color_ramp = teintes
+	return image
 
 
 ## Là où tient ce bras, au repos : +Y le long du bras, +Z du côté des ventouses.

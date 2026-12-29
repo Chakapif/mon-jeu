@@ -2525,7 +2525,7 @@ Dans le combat final, le Kraken a le corps et les bras d'un vrai poulpe géant, 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | taille de l'oursin (1 : 2,4 m de rayon, épines comprises) | 0.95 | 0.95 | `scripts/bdd/data/boss_final/eau.json` |
-| couleur de ses yeux allumés | ffa02a | ffa02a | `scripts/bdd/data/boss_final/eau.json` |
+| couleur de ses yeux allumés | ffd24a | ffd24a | `scripts/bdd/data/boss_final/eau.json` |
 
 ## Déplacement plus rapide
 
