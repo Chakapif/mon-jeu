@@ -11,6 +11,8 @@
 		{"gardien": "gardien_passeur", "ile": null},
 		{"gardien": "gardien_ossuaire", "ile": null}
 	],
+	"_apparition": "Où s'ouvre leur portail : le plus loin possible des ponts et de l'escalier, sans arbre ni rocher sur leur chemin. du_pont_m : au-delà, plus loin n'apporte rien ; du_joueur_m : jamais plus près de lui ; largeur_m : la place à laisser libre pour le portail.",
+	"apparition": {"du_pont_m": 9.0, "du_joueur_m": 5.0, "largeur_m": 4.0},
 	"_gardiens": "comme : le monstre de gardiens_iles.json dont elle reprend le combat. sans : ce qu'elle n'en garde pas. fiche : nom, description, modèle, gestes.",
 	"_corps": "taille (m) ; barre_m : hauteur de sa barre de vie, au-dessus de sa tête quand elle se dresse ; matiere : celle de sa zone d'attaque (effets_zone.json) ; mort_s : durée de sa chute ; marche_m_s et tourne_rad_s : l'allure pour laquelle ces deux gestes sont faits, les pieds glissent si elle est fausse ; pivote_rad_s : vitesse à laquelle elle se tourne ; fondu_s : passage d'un geste à l'autre.",
 	"gardiens": {

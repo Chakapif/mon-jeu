@@ -42,6 +42,11 @@ static func parts_des_coups() -> Dictionary:
 	return _donnees().get("degats_part", {})
 
 
+## Où s'ouvrent leurs portails (apparition_gardien.gd) ; {} : à l'opposé du joueur.
+static func apparition() -> Dictionary:
+	return _donnees().get("apparition", {})
+
+
 ## Les monstres qui peuvent sortir, avec leurs réglages de combat : un par emplacement.
 ## [param communs] : ceux de gardiens_iles.json, rendus tels quels système éteint.
 static func monstres(communs: Dictionary) -> Dictionary:

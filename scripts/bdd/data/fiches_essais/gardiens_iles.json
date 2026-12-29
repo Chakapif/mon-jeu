@@ -18,6 +18,11 @@
 			"cle": "combat_s"
 		},
 		{
+			"nom": "Portail : distance voulue avec un pont (m)",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "apparition.du_pont_m"
+		},
+		{
 			"nom": "Frappe au sol (Brute) : part de vie retirée par son coup",
 			"fichier": "scripts/bdd/data/gardiens_realistes.json",
 			"cle": "degats_part.gardien_ogre"
