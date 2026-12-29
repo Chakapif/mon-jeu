@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://lea8i5lu6ug2"
+path="res://.godot/imported/etal_armures.glb-f24ee946ec2367d10242c9afdfd01096.scn"
 
 [deps]
 
 source_file="res://assets/chateau_nord/etal_armures.glb"
+dest_files=["res://.godot/imported/etal_armures.glb-f24ee946ec2367d10242c9afdfd01096.scn"]
 
 [params]
 

@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://cjbeh5iap8j0w"
+path="res://.godot/imported/tour_du_dome.glb-b21afa43dd6588a6ed5f7b51cf50d542.scn"
 
 [deps]
 
 source_file="res://assets/chateau_nord/tour_du_dome.glb"
+dest_files=["res://.godot/imported/tour_du_dome.glb-b21afa43dd6588a6ed5f7b51cf50d542.scn"]
 
 [params]
 

@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://chutyhmqt4rlo"
+path.s3tc="res://.godot/imported/cuir_relief.webp-990c7af81c5518f23eccf466ce080c53.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -10,6 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/chateau_nord/cuir_relief.webp"
+dest_files=["res://.godot/imported/cuir_relief.webp-990c7af81c5518f23eccf466ce080c53.s3tc.ctex"]
 
 [params]
 

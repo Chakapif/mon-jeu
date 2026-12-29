@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://cpfciljrtm622"
+path="res://.godot/imported/etal_potions.glb-46492b26069c0f63f86e221389307d68.scn"
 
 [deps]
 
 source_file="res://assets/chateau_nord/etal_potions.glb"
+dest_files=["res://.godot/imported/etal_potions.glb-46492b26069c0f63f86e221389307d68.scn"]
 
 [params]
 

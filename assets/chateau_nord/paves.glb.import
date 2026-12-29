@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://c2if1abiys68k"
+path="res://.godot/imported/paves.glb-2d1f150bac9e8c2bc7da0f2c235405f1.scn"
 
 [deps]
 
 source_file="res://assets/chateau_nord/paves.glb"
+dest_files=["res://.godot/imported/paves.glb-2d1f150bac9e8c2bc7da0f2c235405f1.scn"]
 
 [params]
 

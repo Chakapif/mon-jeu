@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://cah5egoj3hmt1"
+path="res://.godot/imported/mannequin.glb-1ce2be939ce7992cf19317428c0b6c47.scn"
 
 [deps]
 
 source_file="res://assets/chateau_nord/mannequin.glb"
+dest_files=["res://.godot/imported/mannequin.glb-1ce2be939ce7992cf19317428c0b6c47.scn"]
 
 [params]
 

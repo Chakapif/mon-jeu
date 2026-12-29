@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://vujsglcwaip4"
+path.s3tc="res://.godot/imported/toile_relief.webp-81111af56d0c26e7ffd3aea8c6270bd1.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -10,6 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/chateau_nord/toile_relief.webp"
+dest_files=["res://.godot/imported/toile_relief.webp-81111af56d0c26e7ffd3aea8c6270bd1.s3tc.ctex"]
 
 [params]
 
