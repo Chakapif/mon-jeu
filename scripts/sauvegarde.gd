@@ -21,8 +21,7 @@ extends Node
 ##   "partie" : la partie en cours (position, personnage, sac, quêtes, dégâts du
 ##              château) ;
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
-##              perdre : le coffre personnel, les arbres de talents, la classe
-##              choisie (« classe_jouee », absente pour le héros d'avant). Le reste
+##              perdre : le coffre personnel, les arbres de talents. Le reste
 ##              est recopié tel quel à chaque écriture.
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
 ## jamais enregistré deux fois, ni perdu.
@@ -145,7 +144,8 @@ var chateau := {}
 ## la partie, donc perdu avec elle.
 var lieux: Dictionary = {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
-## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
+## modifier, puis demander_sauvegarde(). La classe choisie s'y écrit seule
+## (« classe_jouee »), absente pour le héros d'avant.
 var compte: Dictionary = {}
 ## La classe choisie sur l'écran d'accueil, prise à l'ouverture de la carte ; null :
 ## celle de la partie.

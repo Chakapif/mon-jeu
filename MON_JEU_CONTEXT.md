@@ -278,6 +278,8 @@ Sorts de l'arbre (carte d'essai, `sorts_talents.gd`, posé sous `CombatJoueur`) 
 
 Maître d'armes (système `maitre_d_armes`, carte d'essai, `scenes/maitre_d_armes.tscn`) : trois arbres enregistrés (`arbres_enregistres` dans `data/talents.json`), un seul utilisé à la fois. Chaque point mis s'enregistre tout seul. Les arbres sont dans le `compte` de la sauvegarde : ils survivent à la mort, et les points se remettent à chaque niveau. Mettre un point est libre partout ; en reprendre un ou changer d'arbre se fait gratuitement chez Roland. Système éteint : tout se reprend partout, rien ne s'enregistre.
 
+Classes au choix (système `classes_jouables`, carte d'essai, à l'essai) : sans choix, le héros reste celui d'avant. La classe se choisit sur l'écran d'accueil ou avec `/classe`, reste après la mort (`compte` de la sauvegarde) et se comporte comme une tenue qu'on n'enlève pas : ses sorts, sa barre, les branches à tenue dorment. Tout est dans `data/classes_jouables.json` et `capacites.json` ; ce qu'elle a de spécial est un script posé sous `CombatJoueur` (`classe_jouable.gd`). La première est le Sicaire (`sicaire.gd`) : du souffle au lieu de la mana, des plaies, le dos de l'ennemi. Sa volte vaut un dash partout où le jeu en demande un (`CombatsDynamiques.ESQUIVES`). Tests : `test_classes_jouables.gd`.
+
 Voir [`scripts/README_donnees.md`](./scripts/README_donnees.md) (modèle, quêtes, sauvegarde) et [`scripts/bdd/README.md`](./scripts/bdd/README.md) (catalogue JSON, ajouter un monstre). Contenu de jeu : `classes`, `capacites`, `talents`, `niveaux`, `pnjs`, `quetes`, `ciblage`, `sons`, `objets`, `raretes`, `butin`, `marchand`, `reputation`. Les tables `objets_essai`, `sorts`, `dialogues` et `pnjs_essai` sont des données d'essai générées.
 
 Ces données sont celles de la carte de jeu ; `data/essai/` ne contient que ce qui diffère sur la carte d'essai ([règle des deux cartes](./scenes/essais/LISEZMOI.md)).
@@ -387,7 +389,7 @@ Les collisions suivent le mur visible à hauteur d'homme (#86, accord de `Chakap
 ## Décisions à ne pas défaire
 
 - Modèles tout faits, aucun modèle 3D généré ; icônes toutes faites. KayKit sur la carte de jeu ; la carte d'essai prend aussi d'autres modèles libres (Quaternius, dragons), chacun noté dans [`assets/CREDITS.md`](./assets/CREDITS.md).
-- Une seule ressource, la mana, jusqu'aux vraies classes (issue #7).
+- Une seule ressource, la mana, jusqu'aux vraies classes (issue #7). À l'essai, le Sicaire a la sienne (issue #530).
 - Niveau maximum 60.
 - Données en dictionnaires chargés depuis du JSON (`scripts/bdd/`).
 - Houppiers des arbres lointains qui se traversent : assumé.
