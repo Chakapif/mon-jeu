@@ -17,9 +17,9 @@
 			"cle": ""
 		},
 		{
-			"nom": "Le modèle du coffre de butin",
+			"nom": "Quel coffre de butin en haut des tours (les autres endroits sont à côté)",
 			"fichier": "scripts/bdd/data/objets_realistes.json",
-			"cle": "decors.coffre"
+			"cle": "coffres.tour"
 		},
 		{
 			"nom": "Le reflet de rareté : sa force (0 à 1)",

@@ -75,6 +75,14 @@ static func decor(quoi: String) -> Node3D:
 	return (load(fiche()["decors"][quoi]) as PackedScene).instantiate() as Node3D
 
 
+## Le modèle du coffre de butin posé à [param endroit] : sa sorte (« tour ») ou son nom. "" système éteint.
+static func coffre_de(endroit: String) -> String:
+	if not actif():
+		return ""
+	var coffres: Dictionary = fiche()["coffres"]
+	return coffres.get(endroit, coffres["ailleurs"])
+
+
 ## Remplace l'enfant « Modele » de [param parent]. À appeler dans _enter_tree() : ce qui
 ## est cherché dedans au démarrage (un couvercle) l'est alors dans le nouveau.
 static func remplacer(parent: Node3D, quoi: String) -> void:

@@ -33,7 +33,7 @@ static var dernier_sans_equipement := false
 
 
 func _enter_tree() -> void:
-	ObjetsRealistes.remplacer(self, "coffre")
+	ObjetsRealistes.remplacer(self, ObjetsRealistes.coffre_de(sorte if sorte != "" else String(name)))
 
 
 func _ready() -> void:
