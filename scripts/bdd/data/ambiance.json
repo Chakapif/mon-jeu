@@ -48,6 +48,22 @@
 		"modele_tour": "res://assets/kaykit/medieval-hexagon/Assets/gltf/buildings/blue/building_tower_base_blue.gltf",
 		"echelle_tour": [16.0, 24.0, 16.0],
 		"pierre_tour": { "image": "res://assets/matieres/mur.webp", "taille_m": 5.0, "teinte": [2.1, 2.1, 2.2] },
+		"tour_du_nord": {
+			"modele": "res://assets/chateau_nord/tour_du_dome.glb",
+			"interieur": {
+				"battant": "res://assets/chateau_nord/battant.glb",
+				"torche": "res://scenes/chateau_nord/torche.tscn",
+				"matieres": {
+					"Dehors/Marches": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" },
+					"Salle/Murs/Fut": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" },
+					"Salle/Murs/Couloir": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" },
+					"Salle/Murs/Cadre": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" },
+					"Salle/Sol/Rond": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" },
+					"Salle/Sol/Couloir": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" },
+					"Salle/Escalier": { "matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres" }
+				}
+			}
+		},
 		"modele_cristal": "res://assets/quaternius/cristal/cristal.glb",
 		"hauteur_cristal_m": 14.0,
 		"creneaux_m": 6.0,

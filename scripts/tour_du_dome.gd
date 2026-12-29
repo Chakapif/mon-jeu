@@ -23,6 +23,9 @@ static var _deja_perces := {}
 
 # Avant tout le monde : la porte construit son battant dès qu'elle est prête.
 func _enter_tree() -> void:
+	if get_parent().has_meta("interieur"):  # la tour du château du Nord : sa porte est à part
+		super()
+		return
 	var modele: MeshInstance3D = get_parent().get_node("Mesh/Modele")
 	var ici := modele.transform.affine_inverse() * porte_du_modele
 	$PorteBattante.battant = _battant(Decoupe.trier(modele.mesh, ici, true), modele)
@@ -53,8 +56,9 @@ func _degager_le_perron() -> void:
 
 
 func _percer(modele: Node3D, volumes: Array[Array], au_batiment := true) -> void:
-	var cle := String(modele.name)
 	var mailles := modele.find_children("*", "MeshInstance3D", true, false)
+	# Le chemin distingue les deux modèles de tour : on peut changer de château en jeu.
+	var cle := String(modele.name) + (mailles[0] as MeshInstance3D).mesh.resource_path
 	if _deja_perces.has(cle):
 		for i in mailles.size():
 			mailles[i].mesh = _deja_perces[cle][i]

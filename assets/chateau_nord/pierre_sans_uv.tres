@@ -5,6 +5,7 @@
 
 [resource]
 resource_name = "pierre_sans_uv"
+cull_mode = 2
 uv1_triplanar = true
 albedo_texture = ExtResource("image")
 metallic_specular = 0.25

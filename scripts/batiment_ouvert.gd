@@ -116,13 +116,13 @@ func _suivre_le_joueur() -> void:
 
 
 # Seul le dessin change : murs, pentes et portes gardent les collisions de la scène.
-# [param habits] : « scene » à poser dans Salle, « battant » de la porte, « torche »,
-# « matieres » {chemin d'un nœud : {propriété : matière}}.
+# [param habits] : « battant » de la porte, « torche », et s'il le faut « scene » à poser
+# dans Salle et « matieres » {chemin d'un nœud : {propriété : matière}}.
 func _rhabiller(habits: Dictionary) -> void:
 	for piece: Node3D in find_children("*", "Node3D", true, false):
 		if piece.owner == self and "/kaykit/" in piece.scene_file_path:  # pas le tremplin
 			piece.visible = false
-	var habillage: Node3D = load(habits.scene).instantiate()
+	var habillage: Node3D = load(habits.scene).instantiate() if habits.has("scene") else Node3D.new()
 	habillage.name = "Habillage"
 	$Salle.add_child(habillage)
 	var modele: Node = load(habits.battant).instantiate()
