@@ -475,8 +475,9 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	# l'entrée à chaque calcul. Il continue vers l'autre bout.
 	for passage: Dictionary in _passages.values():
 		if _engage(passage, depart):
-			if passage["libre"]:
-				return _par_le_bon_bout(passage, depart, arrivee)
+			var directe := _par_le_bon_bout(passage, depart, arrivee) if passage["libre"] else PackedVector3Array()
+			if not directe.is_empty():
+				return directe
 			for i in mini(route.size() - 1, 4):
 				if _traverse(passage, route[i], route[i + 1]):
 					route = route.slice(i)
@@ -506,10 +507,15 @@ func _par_le_bon_bout(passage: Dictionary, depart: Vector3, arrivee: Vector3) ->
 		var route := NavigationServer3D.map_get_path(_carte, passage["milieu"] + cote * de_travers + vers, arrivee, true)
 		if route.is_empty():
 			continue
-		if (depart - route[0]).dot(vers) >= 0.0:
-			route[0] = depart  # déjà plus loin que cette sortie
+		var sorti := (depart - route[0]).dot(vers) >= 0.0
+		if sorti:  # la carte est là : sa route part de lui
+			route = NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
+			route[0] = depart
 		else:
 			route.insert(0, depart)
+		# De cette sortie, la route revient dans l'ouverture : c'est l'autre qu'il lui faut.
+		if _passe_par(passage, route.slice(0 if sorti else 1)):
+			continue
 		var longueur := 0.0
 		for i in range(1, route.size()):
 			longueur += route[i - 1].distance_to(route[i])
@@ -530,8 +536,11 @@ func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 
 ## Vrai si ce chemin passe par une ouverture faite depuis le calcul de la carte.
 func par_un_passage(route: PackedVector3Array) -> bool:
-	return _passages.values().any(func(passage: Dictionary) -> bool:
-		return range(route.size() - 1).any(func(i: int) -> bool: return _traverse(passage, route[i], route[i + 1])))
+	return _passages.values().any(_passe_par.bind(route))
+
+
+func _passe_par(passage: Dictionary, route: PackedVector3Array) -> bool:
+	return range(route.size() - 1).any(func(i: int) -> bool: return _traverse(passage, route[i], route[i + 1]))
 
 
 # Vrai si [param point] est dans l'ouverture ou juste devant, là où la carte est vide.
