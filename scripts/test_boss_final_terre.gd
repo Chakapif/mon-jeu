@@ -20,6 +20,7 @@ const LIEU := Vector3(0.0, 600.0, 0.0)
 const ACQUIS := ["air", "eau", "feu"]
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const E := PhaseSol.Etape
 
 var _monde: Node3D
@@ -530,9 +531,11 @@ func _tester_le_sol() -> void:
 	_sol().assomme.connect(func(n: int) -> void: assommes.append(n))
 	await _attendre(func() -> bool: return _sol().etape == E.ASSOMME, 40.0, _pilote.jouer_le_sol)
 	_verifier(assommes == [3], "il fonce dans la colonne et s'assomme (%s)" % [assommes])
+	_verifier(SigneEtourdi.de(_sol().corps) != null, "étourdi : du sable tombe de sa gueule")
 	_verifier(get_nodes_in_group("ennemis").size() == 4, "trois nœuds de racines autour de lui")
 	await _attendre(func() -> bool: return _sol().etape != E.ASSOMME, 12.0, _pilote.jouer_le_sol)
 	_verifier(_sol()._manche == 1, "les racines brûlées avec n'importe quelle attaque")
+	_verifier(SigneEtourdi.de(_sol().corps) == null, "il se reprend : plus rien ne tombe")
 	await _attendre(func() -> bool: return _sol().etape == E.EXAMEN, 90.0, _pilote.jouer_le_sol)
 	_verifier(assommes == (_sol().reglages["noeuds"] as Array).map(func(n: float) -> int: return int(n)) + [0] and _plateforme.examen.ouvert(),
 		"assommé encore, jusqu'à ne plus avoir de racines : l'examen des dégâts (%s)" % [assommes])
