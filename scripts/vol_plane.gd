@@ -41,12 +41,14 @@ extends Node3D
 ## « vitesse_plane » est la jauge du HUD (barre_vitesse.gd) ; vide, on plane comme
 ## sans le système. Le vol de combat et sa descente n'ont pas de piqué.
 ##
-## Vol de combat vif (système « vol_combat_vif », carte d'essai) : pendant le vol de
-## combat et sa descente, le dash marche, le même qu'au sol (combat_joueur.gd), vers la
-## direction tenue. Il garde sa hauteur le temps du dash, la voile reste ouverte, et un
-## obstacle pris de face l'arrête. Pendant les secondes de combat seulement, on pilote aussi
-## au regard et l'on prend de la vitesse en piquant : vol_combat_vif.gd. Le vol plané
-## ordinaire ne change pas.
+## Pilotage au regard (système « vol_combat_vif », carte d'essai), dans tous les vols :
+## regarder en bas suffit pour piquer, en haut pour remonter, et les touches « sauter » et
+## « descendre » font de même : vol_combat_vif.gd. Le planeur garde les échanges ci-dessus.
+## Un appui sur « sauter » n'y ferme plus la voile : il en faut deux, brefs.
+##
+## Le même système permet le dash pendant le vol de combat et sa descente, le même qu'au
+## sol (combat_joueur.gd), vers la direction tenue. Il garde sa hauteur le temps du dash, la
+## voile reste ouverte, et un obstacle pris de face l'arrête.
 ##
 ## Tir de canon (tirer()) : le même vol, mais il part dans une direction donnée et
 ## les touches ne comptent qu'après le sommet de la courbe.
@@ -86,6 +88,8 @@ const Signes := preload("res://scripts/signes/signes.gd")
 const VolCombatVif := preload("res://scripts/vol_combat_vif.gd")
 ## Au-delà, en une image, le joueur a été déplacé par autre chose que le vol.
 const SAUT_DE_POSITION := 3.0
+## Moins de mètres à remonter que cela : « sauter » ne se verrait pas.
+const ELAN_UTILE := 0.5
 ## Ce que l'on peut parcourir par image pendant que le plongeon tient le vol à l'arrêt.
 const PAS_DU_PLONGEON := 1.5
 ## Moins que DEPLACEMENT_MINIMAL pendant DUREE_BLOCAGE : le joueur est coincé.
@@ -158,7 +162,8 @@ func _ready() -> void:
 	_creer_compte()
 	if VolCombatVif.actif():
 		_vif = VolCombatVif.new()
-		_vif.installer(_joueur, _compte.get_parent())
+		_vif.installer(_joueur, _compte.get_parent(), _communs["vif"])
+		_communs["vue_pique_degres"] = _communs["vif"]["vue_pique_degres"]
 		add_child(_vif)
 	_joueur.get_node("StatsVitales").pv_change.connect(func(pv: int, _maximum: int) -> void:
 		if pv <= 0:
@@ -344,8 +349,11 @@ func arreter(pourquoi := "interrompu") -> void:
 		_finir_le_dash("")
 	if etat == Etat.COMBAT:
 		_finir_combat()
-	elif etat == Etat.PLANE and Catalogue.systeme_actif("pique"):
-		_noter_le_vol()
+	elif etat == Etat.PLANE:
+		if _vif != null:
+			_vif.finir_le_planeur()
+		if Catalogue.systeme_actif("pique"):
+			_noter_le_vol()
 	etat = Etat.SOL
 	_chute_surveillee = true
 	_repere = _joueur.global_position
@@ -385,6 +393,8 @@ func avancer(delta: float) -> void:
 		_joueur.velocity = Vector3.ZERO
 		arreter("emmené ailleurs")
 		return
+	if _vif != null:
+		_vif.suivre_le_regard(delta)
 	var voulue := _direction_voulue()
 	if attaques_permises():
 		var devant_camera := -_camera().global_basis.z
@@ -394,6 +404,7 @@ func avancer(delta: float) -> void:
 		deg_to_rad(reglages["virage_degres_par_seconde"]) * delta)
 	var devant := Vector3(sin(_cap), 0.0, cos(_cap))
 	var elan := _elan_du_dash(delta)
+	var chute := -float(reglages["chute_par_seconde"])
 
 	if etat == Etat.MONTEE:
 		var touches: Vector3 = _joueur.direction_demandee() * float(reglages["vitesse_montee"])
@@ -425,13 +436,21 @@ func avancer(delta: float) -> void:
 		_restant = maxf(_restant - delta, 0.0)
 	elif etat == Etat.RETOUR:
 		_piloter_la_descente(delta, elan)
+		if _vif != null:
+			_vif.expliquer("plus_de_montee")
 	else:
-		if Input.is_action_just_pressed("sauter"):
+		if _vif.double_appui(delta) if _vif != null else Input.is_action_just_pressed("sauter"):
 			arreter("voile fermée par le joueur")
 			return
-		_vitesse = move_toward(_vitesse, _allure,
+		if _vif != null and hauteur_en_reserve() < ELAN_UTILE:
+			_vif.expliquer("sans_elan")
+		var voulu := _allure
+		if _vif != null:
+			voulu *= _vif.facteur_des_touches()
+			if _vif.accelere():
+				chute -= float(reglages["vif"]["chute_avance"])  # aller plus vite se paie
+		_vitesse = move_toward(_vitesse, voulu,
 			reglages["acceleration_plane"] * delta)
-		var chute := -float(reglages["chute_par_seconde"])
 		var verticale := _verticale_voulue(chute)
 		var souplesse: float = _joueur.gravite
 		if verticale != chute or _joueur.velocity.y < chute:
@@ -442,10 +461,9 @@ func avancer(delta: float) -> void:
 
 	_joueur.move_and_slide()
 	if etat == Etat.PLANE:
-		_echanger(_joueur.global_position.y - _derniere_position.y, delta)
-	elif etat == Etat.COMBAT and _vif != null and elan == Vector3.ZERO:
-		_vif.echanger(_joueur.global_position.y - _derniere_position.y,
-			_direction_des_touches() != Vector3.ZERO, delta)
+		_echanger(_joueur.global_position.y - _derniere_position.y, delta, -chute)
+	elif _vif != null and attaques_permises() and elan == Vector3.ZERO:
+		_vif.echanger(_joueur.global_position.y - _derniere_position.y, delta)
 	if elan != Vector3.ZERO:
 		_suivre_le_dash()
 	_retenir_la_position()
@@ -520,22 +538,29 @@ func _fin_du_plane(devant: Vector3, delta: float) -> String:
 	return "coincé" if _coince(delta) else ""
 
 
-# La vitesse verticale demandée par le regard : [param chute] sans piqué. Seulement
-# en avançant : on peut admirer le paysage sans plonger.
+# La vitesse verticale demandée par le regard : [param chute] sans piqué.
 func _verticale_voulue(chute: float) -> float:
+	var part := _vif.demande("zone_planeur") if _vif != null else _demande_du_regard()
+	if part < 0.0:
+		return lerpf(chute, -float(reglages["chute_pique"]), -part)
+	if part == 0.0:
+		return chute
+	# La fin de la réserve se dépense de plus en plus doucement : pas de décrochage.
+	return minf(lerpf(chute, reglages["remontee_par_seconde"], part),
+		chute + sqrt(2.0 * _joueur.gravite * hauteur_en_reserve()))
+
+
+# De -1 (plein piqué) à 1 (pleine remontée), sans « vol_combat_vif ». Seulement en
+# avançant : on peut admirer le paysage sans plonger.
+func _demande_du_regard() -> float:
 	if not Catalogue.systeme_actif("pique") \
 			or _joueur.direction_demandee().dot(_joueur.devant()) < 0.5:
-		return chute
+		return 0.0
 	var regard := rad_to_deg(_joueur.camera_rig.pitch_pivot.rotation.x)
 	var pique := inverse_lerp(reglages["angle_pique"], reglages["angle_pique_plein"], -regard)
 	if pique > 0.0:
-		return lerpf(chute, -float(reglages["chute_pique"]), minf(pique, 1.0))
-	var montee := inverse_lerp(reglages["angle_remontee"], reglages["angle_remontee_pleine"], regard)
-	if montee <= 0.0:
-		return chute
-	# La fin de la réserve se dépense de plus en plus doucement : pas de décrochage.
-	return minf(lerpf(chute, reglages["remontee_par_seconde"], minf(montee, 1.0)),
-		chute + sqrt(2.0 * _joueur.gravite * hauteur_en_reserve()))
+		return -minf(pique, 1.0)
+	return clampf(inverse_lerp(reglages["angle_remontee"], reglages["angle_remontee_pleine"], regard), 0.0, 1.0)
 
 
 ## Les mètres que la jauge permet encore de remonter.
@@ -547,7 +572,7 @@ func hauteur_en_reserve() -> float:
 
 ## La jauge de vitesse : 0 à la vitesse normale, 1 au plus vite d'un piqué.
 func jauge() -> float:
-	if etat == Etat.COMBAT and _vif != null:
+	if _vif != null and attaques_permises():
 		return _vif.jauge()
 	if etat != Etat.PLANE:
 		return 0.0
@@ -558,16 +583,17 @@ func jauge() -> float:
 ## la vitesse gagnée.
 func pique_possible() -> bool:
 	return actif() and not _combat_prevu and Catalogue.systeme_actif("pique") \
-		or etat == Etat.COMBAT and jauge() > 0.0
+		or attaques_permises() and jauge() > 0.0
 
 
 # Descendre plus bas qu'en planant donne de la vitesse, monter en coûte. Remonter
 # rend au plus « part_regagnee » de la hauteur descendue, et la vitesse se perd
 # aussi en planant : hauteur + réserve ne fait que baisser, il finit par se poser.
-func _echanger(montee: float, delta: float) -> void:
+# [param chute] : ce que l'on perd en planant (m/s).
+func _echanger(montee: float, delta: float, chute: float) -> void:
 	var normale := float(reglages["vitesse_plane"])
 	var carre := _allure * _allure
-	var en_plus := -montee - float(reglages["chute_par_seconde"]) * delta
+	var en_plus := -montee - chute * delta
 	if montee > 0.0:
 		_bilan["remonte"] += montee
 		carre -= 2.0 * _joueur.gravite * montee / float(reglages["part_regagnee"])
@@ -577,6 +603,10 @@ func _echanger(montee: float, delta: float) -> void:
 	_allure = clampf(sqrt(maxf(carre, 0.0)), normale, maxf(normale, reglages["vitesse_pique"]))
 	if en_plus <= 0.001:
 		_allure = move_toward(_allure, normale, float(reglages["ralentissement_plane"]) * delta)
+	if _vif != null:
+		_vif.suivre_le_planeur(montee, chute * delta)
+		if _vif.freine():
+			_allure = move_toward(_allure, normale, float(reglages["vif"]["frein"]) * delta)
 	_bilan["jauge"] = maxf(_bilan["jauge"], jauge())
 	_bilan["duree"] += delta
 
@@ -618,6 +648,12 @@ func _piloter_la_descente(delta: float, elan := Vector3.ZERO) -> void:
 	var chute := float(reglages["chute_descente"])
 	var montee_max := float(reglages["vitesse_verticale_combat"])
 	var touches := Vector3.ZERO if _ramene else _direction_des_touches()
+	var pique := 0.0
+	if _vif != null and not _ramene:
+		pique = _vif.pique_en_descente()
+		allure = maxf(allure, _vif.allure)
+		if touches == Vector3.ZERO and pique < 0.0:
+			touches = _joueur.devant()
 	var voulue := touches * allure
 	_sans_touche = 0.0 if touches != Vector3.ZERO else _sans_touche + delta
 	if touches != Vector3.ZERO or _sans_touche < float(reglages["reprise_aide_s"]):
@@ -651,6 +687,8 @@ func _piloter_la_descente(delta: float, elan := Vector3.ZERO) -> void:
 		# Juste assez de chute pour arriver au-dessus de la terre visée.
 		verticale = -clampf((ici.y - vise.y - minf(distance, 2.0))
 			/ maxf(distance / allure, 0.1), -montee_max, chute)
+	elif surface["terre"] and minf(pique, _joueur.velocity.y) < -chute:
+		verticale = move_toward(_joueur.velocity.y, minf(pique, -chute), float(reglages["vif"]["reactivite"]) * delta)
 	# Au-dessus de l'eau ou d'une île, on ne s'en approche pas plus que la garde ;
 	# de même en revenant, pour ne pas se poser en route.
 	if not surface["terre"] or (_retour != null and distance > 4.0):
@@ -758,6 +796,8 @@ func _planer() -> void:
 	_bilan = {"duree": 0.0, "pique": 0.0, "remonte": 0.0, "jauge": 0.0}
 	_repere = _joueur.global_position
 	_temps_repere = 0.0
+	if _vif != null:
+		_vif.commencer_le_planeur()
 	_ouvrir_l_aile()
 	_vent.emitting = true
 
@@ -933,7 +973,10 @@ func _direction_des_touches() -> Vector3:
 
 func _direction_voulue() -> Vector3:
 	var touches: Vector3 = _joueur.direction_demandee()
-	return touches if touches != Vector3.ZERO else _joueur.devant()
+	var devant: Vector3 = _joueur.devant()
+	if _vif != null and etat == Etat.PLANE and touches.dot(devant) < 0.0:
+		touches -= devant * touches.dot(devant)  # « reculer » freine, il ne fait pas demi-tour
+	return touches if touches.length() > 0.01 else devant
 
 
 func _dans_l_eau() -> bool:
@@ -988,8 +1031,11 @@ func _pencher(ancien_cap: float, delta: float) -> void:
 		if _planeur.tenu() and not tenait:
 			_jouer_clip()
 		inclinaison = _planeur.inclinaison(inclinaison)
-	if _vif != null and etat == Etat.COMBAT:
-		inclinaison += _vif.penche()
+		_planeur.tension = jauge() if _vif != null else 0.0
+	if _vif != null:
+		_vent.speed_scale = 1.0 + jauge()
+		if attaques_permises():
+			inclinaison += _vif.penche(0.0 if etat == Etat.COMBAT else float(reglages["chute_descente"]))
 	if _dash != Vector3.ZERO:
 		# Tout le corps et l'aile se couchent du côté où il file.
 		var face := Vector3(sin(chevalier.rotation.y), 0.0, cos(chevalier.rotation.y))

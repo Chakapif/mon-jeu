@@ -1,26 +1,37 @@
 extends Node
 ## =============================================================================
-## vol_combat_vif.gd — Vol de combat : piloter au regard, et le rappel des touches
+## vol_combat_vif.gd — Piloter au regard : planeur, vol de combat, et sa descente
 ## =============================================================================
 ## Enfant de vol_plane.gd, qui garde le vol et le dash. Système « vol_combat_vif »
-## (carte d'essai) ; éteint, le vol de combat d'avant.
+## (carte d'essai) ; éteint, les règles d'avant.
 ##
-## Seulement pendant les secondes de vol de combat, et seulement en avançant :
-##   - regarder vers le bas fait piquer, et l'on prend de la vitesse ;
-##   - regarder vers le haut fait monter, au moins aussi vite qu'avec « sauter », et
-##     bien plus vite tant qu'il reste de la vitesse à dépenser ;
-##   - entre les deux, une zone neutre : on vise un peu plus haut ou plus bas sans
-##     changer de hauteur.
-## Les touches « sauter » et « descendre » marchent comme avant, et l'emportent sur un
-## regard contraire. Jamais plus haut que là où « sauter », tenu depuis le début du
-## combat, l'aurait mené. Valeurs : « vif » dans bdd/data/vol.json.
+## Le regard seul suffit, sans tenir « avancer » :
+##   - vers le bas, on pique et l'on prend de la vitesse ;
+##   - vers le haut, on remonte en la dépensant ;
+##   - entre les deux, une zone neutre, plus large en vol de combat pour viser un peu
+##     plus haut ou plus bas sans changer de hauteur ;
+##   - clic gauche maintenu, on regarde autour sans dévier ; relâché, la vue revient.
+## « avancer » va un peu plus vite, « reculer » freine et redresse, « sauter » monte et
+## « descendre » descend. Une touche l'emporte sur un regard contraire. En planeur, deux
+## appuis brefs sur « sauter » ferment la voile : voir double_appui().
+##
+## Jamais de hauteur gratuite : le planeur ne monte qu'avec la vitesse gagnée en piquant
+## (_echanger() dans vol_plane.gd). En vol de combat, on monte sans elle, moins vite,
+## comme avec « sauter » depuis toujours, et jamais plus haut que là où cette touche, tenue
+## depuis le début du combat, l'aurait mené. Valeurs : « vif » dans bdd/data/vol.json.
 
 const SYSTEME := "vol_combat_vif"
 const DASH := "dash"
 const MONTER := "monter"
 const PIQUER := "piquer"
+const FERMER := "fermer"
+## Vitesse à laquelle la vue revient après avoir regardé autour (degrés par seconde).
+const RETOUR_DE_LA_VUE := 150.0
 
-## Vitesse à plat quand il avance (m/s) : elle garde ce que donne un piqué.
+## Ce que le planeur a déjà appris au joueur : son rappel ne revient plus de la partie.
+static var _appris := {}
+
+## Vitesse à plat en vol de combat (m/s) : elle garde ce que donne un piqué.
 var allure := 0.0
 
 var _joueur: CharacterBody3D
@@ -29,11 +40,17 @@ var _normale := 0.0   # allure sans piqué
 var _libre := 0.0     # montée et descente aux touches
 var _depart := 0.0    # hauteur au début du combat
 var _temps := 0.0     # secondes de combat
-var _au_regard := false  # le regard décide de la hauteur à cette image
+var _pique := false   # à cette image, il pique : la descente donne de la vitesse
 var _bilan := {}
+var _regard := 0.0          # celui qui pilote, en degrés au-dessus de l'horizon
+var _regarde_autour := false
+var _appuis := 0            # appuis brefs de suite sur « sauter » ; -1 : autre chose
+var _tenu := 0.0            # secondes de l'appui en cours
+var _calme := 0.0           # secondes sans y toucher
 var _rappel: Label
 var _rappels := {}    # geste -> son texte, tant qu'il n'a pas servi
 var _rappel_reste := 0.0
+var _expliques := 0    # fois, pendant ce vol
 
 
 static func actif() -> bool:
@@ -41,9 +58,10 @@ static func actif() -> bool:
 
 
 ## [param calque] : celui du compte à rebours, sous lequel se place le rappel.
-func installer(joueur: CharacterBody3D, calque: CanvasLayer) -> void:
+func installer(joueur: CharacterBody3D, calque: CanvasLayer, fiche: Dictionary) -> void:
 	name = "VolCombatVif"
 	_joueur = joueur
+	_fiche = fiche
 	_rappel = Label.new()
 	_rappel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_rappel.offset_top = 182.0
@@ -57,22 +75,148 @@ func installer(joueur: CharacterBody3D, calque: CanvasLayer) -> void:
 	calque.add_child(_rappel)
 
 
+# --- Le regard et les touches, pour tous les vols -----------------------------------
+
+## Une image de plus, avant tout le reste.
+func suivre_le_regard(delta: float) -> void:
+	var rig: Node3D = _joueur.camera_rig
+	var degres := rad_to_deg(rig.pitch_pivot.rotation.x)
+	if rig.clic_gauche and not rig.tourne_le_heros():
+		_regarde_autour = true
+		return
+	if _regarde_autour and not rig.en_rotation():
+		degres = move_toward(degres, _regard, RETOUR_DE_LA_VUE * delta)
+		rig.pitch_pivot.rotation.x = deg_to_rad(degres)
+		_regarde_autour = degres != _regard
+		return
+	_regarde_autour = false
+	_regard = degres
+
+
+# 1 : tout droit ; -1 : en arrière.
+func _avance() -> float:
+	return _joueur.direction_demandee().dot(_joueur.devant())
+
+
+## Vrai quand « reculer » est tenu : il freine et redresse.
+func freine() -> bool:
+	return _avance() < -0.5
+
+
+## Vrai quand « avancer » est tenu.
+func accelere() -> bool:
+	return _avance() > 0.5
+
+
+## Ce que « avancer » et « reculer » font à la vitesse à plat du planeur.
+func facteur_des_touches() -> float:
+	return float(_fiche["facteur_freine"]) if freine() else float(_fiche["facteur_avance"]) if accelere() else 1.0
+
+
+## De -1 (plein piqué) à 1 (pleine remontée), d'après les touches puis le regard. [param zone] :
+## ses quatre angles, « zone_planeur » ou « zone_combat ».
+func demande(zone: String) -> float:
+	var touches := Input.get_axis("descendre", "sauter")
+	if touches > 0.0:
+		return 1.0
+	var vue := _demande_du_regard(_fiche[zone])
+	return minf(-float(_fiche["part_descendre"]), vue) if touches < 0.0 else vue
+
+
+func _demande_du_regard(angles: Dictionary) -> float:
+	if freine():
+		return 0.0
+	var pique := inverse_lerp(angles["pique"], angles["pique_plein"], -_regard)
+	if pique > 0.0:
+		return -minf(pique, 1.0)
+	return clampf(inverse_lerp(angles["montee"], angles["montee_pleine"], _regard), 0.0, 1.0)
+
+
+# --- Le planeur ordinaire ---------------------------------------------------------
+
+func commencer_le_planeur() -> void:
+	_expliques = 0
+	_appuis = -1
+	_calme = 0.0
+	var gestes := [PIQUER, MONTER].filter(func(geste: String) -> bool: return not _appris.has(geste))
+	if not gestes.is_empty():
+		gestes.append(FERMER)
+	_rappeler(gestes, INF)
+
+
+func finir_le_planeur() -> void:
+	_oublier_le_rappel()
+
+
+## Après chaque image de planeur. [param montee] : mètres gagnés ; [param chute] : ceux
+## qu'il aurait perdus en planant.
+func suivre_le_planeur(montee: float, chute: float) -> void:
+	if montee > 0.01:
+		_apprendre(MONTER)
+	elif montee < -2.0 * chute and demande("zone_planeur") < 0.0:
+		_apprendre(PIQUER)
+
+
+func _apprendre(geste: String) -> void:
+	_appris[geste] = true
+	servir(geste)
+	if _appris.has(MONTER) and _appris.has(PIQUER):
+		servir(FERMER)
+
+
+## Vrai une fois, après exactement deux appuis brefs sur « sauter », sans y toucher juste
+## avant ni juste après. Tenir la touche, ou la presser plusieurs fois pour monter, n'en
+## est donc jamais un.
+func double_appui(delta: float) -> bool:
+	var temps: Dictionary = _fiche["double_appui"]
+	if Input.is_action_just_pressed("sauter"):
+		if _appuis == 0:
+			_appuis = 1 if _calme >= float(temps["calme_s"]) else -1
+		elif _appuis > 0:
+			_appuis += 1
+		_tenu = 0.0
+	if Input.is_action_pressed("sauter"):
+		_tenu += delta
+		_calme = 0.0
+		if _tenu > float(temps["bref_s"]) or _appuis > 2:
+			_appuis = -1
+		return false
+	_calme += delta
+	if _appuis == 2 and _calme >= float(temps["entre_s"]):
+		_appuis = 0
+		return true
+	if _appuis == 1 and _calme > float(temps["entre_s"]) or _appuis < 0 and _calme >= float(temps["calme_s"]):
+		_appuis = 0
+	return false
+
+
+## La touche « sauter » ne peut pas le faire monter : on lui dit pourquoi, au plus
+## « explications_par_vol » fois. [param raison] : « sans_elan » ou « plus_de_montee ».
+func expliquer(raison: String) -> void:
+	if not Input.is_action_just_pressed("sauter") or _expliques >= int(_fiche["explications_par_vol"]):
+		return
+	_expliques += 1
+	_joueur.get_node("Ciblage").message(_fiche[raison])
+	_noter("« sauter » sans effet : %s" % _fiche[raison])
+
+
+# --- Le vol de combat -------------------------------------------------------------
+
 func commencer(reglages: Dictionary) -> void:
-	_fiche = reglages["vif"]
+	_expliques = 0
 	_normale = reglages["vitesse_combat"]
 	_libre = reglages["vitesse_verticale_combat"]
 	allure = _normale
 	_depart = _joueur.global_position.y
 	_temps = 0.0
-	_au_regard = false
+	_pique = false
 	_bilan = {"pique": 0.0, "remonte": 0.0, "vite": _normale, "dashs": 0}
-	_rappeler_les_touches()
+	_rappeler([PIQUER, MONTER, DASH] if _case_du_dash() >= 0 else [PIQUER, MONTER], float(_fiche["rappel_s"]))
 
 
 func finir() -> void:
-	_rappels.clear()
-	_rappel.visible = false
-	_noter("vol de combat de %.1f s : piqué %.0f m et remonté %.0f m au regard, jusqu'à %.0f m/s, %d dash(s)" % [
+	_oublier_le_rappel()
+	_noter("vol de combat de %.1f s : piqué %.0f m, monté %.0f m, jusqu'à %.0f m/s, %d dash(s)" % [
 		_temps, _bilan["pique"], _bilan["remonte"], _bilan["vite"], _bilan["dashs"]])
 
 
@@ -84,32 +228,35 @@ func passer(delta: float) -> void:
 ## La vitesse voulue à cette image. [param touches] : la direction demandée, à plat ;
 ## [param actuelle] : la vitesse de l'image d'avant.
 func vitesse(touches: Vector3, actuelle: Vector3, delta: float) -> Vector3:
-	var aux_touches := Input.get_axis("descendre", "sauter") * _libre
+	var part := demande("zone_combat")
+	_pique = part < 0.0 and _demande_du_regard(_fiche["zone_combat"]) < 0.0
 	var voulue := 0.0
-	if touches.dot(_joueur.devant()) >= 0.5:
-		voulue = _verticale_du_regard(rad_to_deg(_joueur.camera_rig.pitch_pivot.rotation.x))
-	_au_regard = voulue != 0.0
-	if aux_touches != 0.0 and (signf(voulue) != signf(aux_touches) or absf(aux_touches) >= absf(voulue)):
-		voulue = aux_touches
-		_au_regard = false
+	if _pique:
+		voulue = float(_fiche["chute_pique"]) * part
+	elif part < 0.0:
+		voulue = -_libre  # la touche seule : une descente tranquille, comme avant
+	elif part > 0.0:
+		# La réserve se dépense de plus en plus doucement : pas de décrochage.
+		voulue = minf(float(_fiche["montee_max"]) * part, _libre + sqrt(2.0 * _joueur.gravite * _reserve()))
 	var verticale := voulue
 	# Les touches répondent d'un coup, comme avant ; un piqué se prend et se redresse.
-	if _au_regard or absf(actuelle.y) > _libre + 0.01:
+	if maxf(absf(voulue), absf(actuelle.y)) > _libre + 0.01:
 		verticale = move_toward(actuelle.y, voulue, float(_fiche["reactivite"]) * delta)
 	verticale = minf(verticale, maxf((_depart + _libre * _temps - _joueur.global_position.y) / delta, 0.0))
-	return Vector3(touches.x * allure, verticale, touches.z * allure)
+	var plat := _a_plat(touches, voulue)
+	return Vector3(plat.x, verticale, plat.z)
 
 
-# De combien monter (m/s) d'après le regard, en degrés au-dessus de l'horizon.
-func _verticale_du_regard(degres: float) -> float:
-	var pique := inverse_lerp(_fiche["angle_pique"], _fiche["angle_pique_plein"], -degres)
-	if pique > 0.0:
-		return -float(_fiche["chute_pique"]) * minf(pique, 1.0)
-	var montee := minf(inverse_lerp(_fiche["angle_montee"], _fiche["angle_montee_pleine"], degres), 1.0)
-	if montee <= 0.0:
-		return 0.0
-	# La réserve se dépense de plus en plus doucement : pas de décrochage.
-	return minf(float(_fiche["montee_max"]) * montee, _libre + sqrt(2.0 * _joueur.gravite * _reserve()))
+# Sans touche de course, il file devant lui autant qu'il pique ou qu'il monte au regard, et
+# tant qu'il lui reste de l'élan. Lancé, « reculer » le freine d'abord ; il recule ensuite.
+func _a_plat(touches: Vector3, voulue: float) -> Vector3:
+	if touches == Vector3.ZERO:
+		var aux_touches := Input.get_axis("descendre", "sauter") != 0.0 and not _pique
+		var au_regard := 0.0 if aux_touches else minf(absf(voulue) / _libre, 1.0)
+		return _joueur.devant() * allure * maxf(au_regard, minf(jauge() * 4.0, 1.0))
+	if freine() and jauge() > 0.0:
+		return _joueur.devant() * allure
+	return touches * (minf(allure * float(_fiche["facteur_avance"]), float(_fiche["vitesse_max"])) if accelere() else allure)
 
 
 # Les mètres que la vitesse en trop permet encore de monter.
@@ -118,28 +265,32 @@ func _reserve() -> float:
 		/ (2.0 * _joueur.gravite)
 
 
-## Après le déplacement : piquer au regard donne de la vitesse, monter en coûte.
-func echanger(montee: float, avance: bool, delta: float) -> void:
+## Après le déplacement : piquer donne de la vitesse, monter en coûte.
+func echanger(montee: float, delta: float) -> void:
 	var carre := allure * allure
 	if montee > 0.001:
 		carre -= 2.0 * _joueur.gravite * montee / float(_fiche["part_regagnee"])
-		if _au_regard:
-			_bilan["remonte"] += montee
-			servir(MONTER)
-	elif _au_regard and montee < -0.001:
-		carre -= 2.0 * _joueur.gravite * montee
-		_bilan["pique"] -= montee
+		_bilan["remonte"] += montee
+		servir(MONTER)
+	elif montee < -0.001:
+		if _pique:
+			carre -= 2.0 * _joueur.gravite * montee
+			_bilan["pique"] -= montee
 		servir(PIQUER)
 	allure = clampf(sqrt(maxf(carre, 0.0)), _normale, float(_fiche["vitesse_max"]))
-	if not avance:
+	if freine():
 		allure = move_toward(allure, _normale, float(_fiche["frein"]) * delta)
-	elif not _au_regard:
+	elif not _pique:
 		allure = move_toward(allure, _normale, float(_fiche["ralentissement"]) * delta)
 	_bilan["vite"] = maxf(_bilan["vite"], allure)
-	if Input.is_action_pressed("sauter"):
-		servir(MONTER)
-	if Input.is_action_pressed("descendre"):
-		servir(PIQUER)
+
+
+## Dans la descente qui suit le combat : sa vitesse verticale s'il pique (négative), sinon 0.
+## On n'y remonte pas.
+func pique_en_descente() -> float:
+	var part := minf(demande("zone_combat"), 0.0)
+	_pique = part < 0.0
+	return float(_fiche["chute_pique"]) * part
 
 
 ## La vitesse gagnée : 0 à l'allure normale, 1 au plus vite.
@@ -147,11 +298,12 @@ func jauge() -> float:
 	return clampf(inverse_lerp(_normale, float(_fiche["vitesse_max"]), allure), 0.0, 1.0)
 
 
-## De combien le corps se penche en plus (radians) : le nez suit la trajectoire.
-func penche() -> float:
+## De combien le corps se penche en plus (radians) : le nez suit la trajectoire. [param chute] :
+## la descente ordinaire (m/s), qui ne penche pas.
+func penche(chute: float) -> float:
 	var verticale := _joueur.velocity.y
 	if verticale < 0.0:
-		return deg_to_rad(_fiche["penche_pique_degres"]) * minf(-verticale / float(_fiche["chute_pique"]), 1.0)
+		return deg_to_rad(_fiche["penche_pique_degres"]) * clampf((-verticale - chute) / float(_fiche["chute_pique"]), 0.0, 1.0)
 	return -deg_to_rad(_fiche["penche_montee_degres"]) * minf(verticale / float(_fiche["montee_max"]), 1.0)
 
 
@@ -162,16 +314,29 @@ func compter_un_dash() -> void:
 
 # --- Le rappel des touches --------------------------------------------------------
 
-func _rappeler_les_touches() -> void:
-	_rappels = {
-		MONTER: "Monter : %s, ou avancer en regardant en haut" % _touche("sauter"),
-		PIQUER: "Piquer : %s, ou avancer en regardant en bas" % _touche("descendre")}
-	var case: int = get_node("/root/Joueur").personnage.sorts.obtenir_barre().find(DASH)
-	if case >= 0:
-		_rappels[DASH] = "Dash : %d" % (case + 1)
-	_rappel_reste = _fiche["rappel_s"]
+# [param secondes] : INF, il reste jusqu'à ce que chaque geste ait servi.
+func _rappeler(gestes: Array, secondes: float) -> void:
+	var textes := {
+		PIQUER: "Piquer : regarder en bas, ou %s" % _touche("descendre"),
+		MONTER: "Monter : regarder en haut, ou %s" % _touche("sauter"),
+		FERMER: "Fermer la voile : %s deux fois" % _touche("sauter"),
+		DASH: "Dash : %d" % (_case_du_dash() + 1)}
+	_rappels = {}
+	for geste: String in gestes:
+		_rappels[geste] = textes[geste]
+	_rappel_reste = secondes
 	_ecrire_le_rappel()
-	_noter("touches rappelées : %s" % _rappel.text)
+	if not _rappels.is_empty():
+		_noter("touches rappelées : %s" % _rappel.text)
+
+
+func _oublier_le_rappel() -> void:
+	_rappels.clear()
+	_ecrire_le_rappel()
+
+
+func _case_du_dash() -> int:
+	return get_node("/root/Joueur").personnage.sorts.obtenir_barre().find(DASH)
 
 
 ## [param geste] a servi : son rappel s'efface.
@@ -180,8 +345,10 @@ func servir(geste: String) -> void:
 		_ecrire_le_rappel()
 
 
+# « Fermer la voile » va sur une deuxième ligne : plus large, le rappel couvrirait le suivi
+# des quêtes.
 func _ecrire_le_rappel() -> void:
-	_rappel.text = "   ·   ".join(_rappels.values())
+	_rappel.text = "   ·   ".join(_rappels.values()).replace("   ·   Fermer", "\nFermer")
 	_rappel.visible = not _rappels.is_empty()
 
 
@@ -190,8 +357,7 @@ func _process(delta: float) -> void:
 		return
 	_rappel_reste -= delta
 	if _rappel_reste <= 0.0:
-		_rappels.clear()
-		_ecrire_le_rappel()
+		_oublier_le_rappel()
 
 
 # La touche réglée par le joueur, écrite comme sur son clavier.
