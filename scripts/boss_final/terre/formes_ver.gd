@@ -108,32 +108,10 @@ static func rond(teinte: Color, lueur := 0.0) -> MeshInstance3D:
 	return noeud
 
 
-## Un nœud de racines : une boule et des bras couchés.
+## Un nœud de racines qui barre le passage, à brûler.
 static func racines(rayon: float, bras: float) -> Node3D:
 	var racine := Node3D.new()
-	var bois := matiere(couleur("racines"))
-	var boule := SphereMesh.new()
-	boule.radius = rayon
-	boule.height = rayon * 1.8
-	boule.radial_segments = 8
-	boule.rings = 5
-	var coeur := maille(boule, bois)
-	coeur.position.y = rayon * 0.6
-	racine.add_child(coeur)
-	var tige := CylinderMesh.new()
-	tige.top_radius = 0.05
-	tige.bottom_radius = rayon * 0.35
-	tige.height = 1.0
-	tige.radial_segments = 6
-	for i in 6:
-		var brin := maille(tige, bois)
-		# Deux longs bras barrent la largeur ; les autres sont courts.
-		var angle := i * PI / 3.0
-		var longueur := bras if i % 3 == 0 else rayon * 2.0
-		brin.scale.y = longueur
-		brin.rotation = Vector3(0.0, -angle, -PI / 2.0 + 0.06)
-		brin.position = Vector3(cos(angle), 0.0, sin(angle)) * longueur * 0.5 + Vector3.UP * 0.25
-		racine.add_child(brin)
+	racine.add_child(maille(Chairs.racines(rayon, bras), Chairs.matiere("ecorce")))
 	return racine
 
 

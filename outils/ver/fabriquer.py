@@ -81,7 +81,7 @@ def dent(f, base, vers, dehors, long, epais, casse, g, b, cotes=8, rangs=7, chai
     t = np.linspace(0, casse, rangs); a = np.linspace(0, 2 * PI, cotes + 1); T, A = np.meshgrid(t, a, indexing="ij")
     r = epais * np.where(T < .12, .9 + T, 1.0) * (1 - T ** 1.7) ** .75 * (1 + .05 * np.sin(A * 3 + g)); r = np.maximum(r, epais * .03)
     courbe = -.42 * long * T ** 2; p = base + vers * (T * long)[..., None] + y * courbe[..., None] + x * (np.cos(A) * r)[..., None] + y * (np.sin(A) * r * .72)[..., None]
-    if casse < 1: p[-1] += vers * (.10 * long * b(np.stack([np.cos(a) * 3 + g, np.sin(a) * 3, a * 0], -1), 1.4, 2))[..., None]
+    if casse < 1: p[-1] += vers * (.24 * long * b(np.stack([np.cos(a) * 3 + g, np.sin(a) * 3, a * 0], -1), 1.4, 2))[..., None]
     sale = np.clip(1.15 * T + .25 * b(np.stack([np.cos(A) + g * 9, np.sin(A), T * 3], -1), 1.5, 3), 0, 1); teinte = .48 + .60 * sale; col = np.stack([teinte, teinte * (.80 + .19 * sale), teinte * (.62 + .34 * sale)], -1)
     f.grille(p, np.stack([T * .55 + g * 3, A / (2 * PI) * .6 + g], -1), col.reshape(-1, 3), envers=True)
     if chair is not None:
@@ -89,7 +89,7 @@ def dent(f, base, vers, dehors, long, epais, casse, g, b, cotes=8, rangs=7, chai
         chair.grille(q, np.stack([A2 / (2 * PI) * .4 + g, T2 * 1.8 + g], -1), np.repeat(np.interp(T2, [-.12, .19], [.35, .95]).reshape(-1, 1), 3, 1), envers=True)
     if casse < 1:
         m = p[-1, :-1].mean(0) - vers * .05 * long; k = cotes; q = np.vstack([p[-1, :-1], m]); tri = [[(i + 1) % k, i, k] for i in range(k)]
-        f.ajouter(q, np.stack([q @ x, q @ y], -1) * 1.5 + g, tri, np.tile([.5, .4, .3], (k + 1, 1)), np.tile(vers, (k + 1, 1)))
+        f.ajouter(q, np.stack([q @ x, q @ y], -1) * 1.5 + g, tri, np.r_[np.tile([.74, .66, .54], (k, 1)), [[.30, .22, .16]]], np.tile(vers, (k + 1, 1)))
 
 def tete(nom, tour, fin, rangees):
     b, h, hc, H = Bruit(5), hauteur("ecailles"), hauteur("chair"), np.random.default_rng(5); peau, chair, os_ = Forme(), Forme(), Forme(); a = np.linspace(0, 2 * PI, tour + 1)
@@ -117,7 +117,7 @@ def tete(nom, tour, fin, rangees):
         for i in range(n):
             t = 2 * PI * (i + H.uniform(-.28, .28)) / n + z0 * 3; tire = H.random()
             if tire < .10: continue
-            casse = H.uniform(.35, .62) if tire < .28 else 1.0; d = np.array([np.cos(t), np.sin(t), 0]); ll = l * H.uniform(.62, 1.2); vers = -d * H.uniform(.75, .95) + np.array([0, 0, H.uniform(.35, .75)]) + np.array([-np.sin(t), np.cos(t), 0]) * H.normal(0, .16)
+            casse = H.uniform(.40, .66) if tire < .19 else 1.0; d = np.array([np.cos(t), np.sin(t), 0]); ll = l * H.uniform(.62, 1.2); vers = -d * H.uniform(.75, .95) + np.array([0, 0, H.uniform(.35, .75)]) + np.array([-np.sin(t), np.cos(t), 0]) * H.normal(0, .16)
             dent(os_, d * (r0 + .05) + np.array([0, 0, z0 + H.normal(0, .018)]), vers, np.array([0, 0, 1.0]), ll, e * H.uniform(.8, 1.2), casse, H.random(), b, 6 if tour < 80 else 9, 5 if tour < 80 else 7, chair)
     glb(nom, {"ecailles": peau, "chair": chair, "os": os_})
 

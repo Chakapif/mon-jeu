@@ -250,14 +250,14 @@ func _creer_les_parois() -> void:
 		_solides.append(mur)
 		add_child(mur)
 	peau = Chairs.matiere("chair", true).duplicate()
-	peau.emission_enabled = true
-	peau.emission = Color("3a1512")
-	peau.emission_energy_multiplier = 0.2
 	# Les plis avancent vers nous, jamais plus près que le mur qui arrête la caméra.
 	var paroi := Formes.maille(Chairs.paroi(_exterieur + PEAU_RECUL + 1.35, FOND, sommet, 1.35, 7), peau)
 	_planter_les_cotes(sommet)
 	paroi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED  # noir dedans
 	add_child(paroi)
+	var voute := Formes.maille(Chairs.voute(_exterieur + PEAU_RECUL + 1.6, sommet - 0.6), Chairs.matiere("chair", true))
+	voute.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	add_child(voute)
 
 
 # Ses côtes : des arcs d'os à moitié pris dans la paroi, que la chair recouvre par endroits.
