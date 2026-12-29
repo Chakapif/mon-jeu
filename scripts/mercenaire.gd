@@ -171,7 +171,7 @@ func perdre_le_sceau() -> void:
 
 func _agir() -> void:
 	if is_instance_valid(_sceau):
-		_sceau.fermer()
+		_sceau.fermer(float(fiche["sceau"]["tient_s"]))
 		compagnie.sceller(_sceau.global_position, fiche)
 		_sceau = null
 		return
