@@ -31,7 +31,7 @@ dans `assets/creatures/squelettes`.
 | `champ.py` | outils de forme : distances aux os, peau tendue, bruit, maillage |
 | `corps.py` | fond les os, les tendons secs et la peau déchirée en un seul corps (trois variantes) |
 | `habiller.py` | allège ce corps, le relie aux os, le déplie et le peint |
-| `loin.py` | ajoute la version simple (environ 2 500 triangles, une matière) vue au-delà de 15 m, et qui fait l'ombre de près ; règle aussi l'import |
+| `loin.py` | ajoute la version simple (2 600 à 3 300 triangles, une matière) vue au-delà de 15 m, et qui fait l'ombre de près ; règle aussi l'import |
 | `verif.py` | relit un .glb fini et le photographie dans plusieurs gestes |
 | `prendre.py`, `prendre_os.py` | téléchargent les modèles de départ et les os |
 | `os_bp3d.txt`, `lire_os.py` | la liste des os pris, et leur lecture |

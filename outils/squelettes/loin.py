@@ -1,11 +1,14 @@
-"""loin.py modele.glb… : ajoute à un ennemi fini sa version simple, le maillage « Loin » : mêmes os, une seule matière, environ
-2 500 triangles. Le jeu la montre à partir de 15 m ; plus près, elle ne fait que l'ombre. Écrit dans le même fichier ; relancé, il la refait.
+"""loin.py modele.glb… : ajoute à un ennemi fini sa version simple, le maillage « Loin » : mêmes os, une seule matière.
+Environ 2 600 à 3 300 triangles. Le jeu la montre à partir de 15 m ; plus près, elle ne fait que l'ombre. Écrit dans le même fichier ; relancé, il la refait.
    python3 outils/squelettes/loin.py assets/creatures/squelettes/*.glb
 Règle aussi l'import de chaque modèle (distances, ombres), s'il a déjà son fichier .import."""
 import json, os, re, sys
 import bpy, bmesh, numpy as np   # bpy d'abord : c'est lui qui apporte bmesh
 
-TRIANGLES = 2500
+# Triangles pour l'arme et ce qu'il porte, la tête et son casque, puis le reste. À part : souder la peau écraserait une lame.
+PARTS = {'objets': 400, 'tete': 700, 'corps': 1500}
+OBJETS = ('Arme', 'Bouclier', 'Arc', 'Corde', 'Fleche', 'Carquois', 'Baton', 'Epee', 'Fourreau')
+TETE = ('Head', 'Helmet')
 DISTANCE = 15.0      # m : en deçà, le corps détaillé
 ENSEMBLE = 0.3       # m : juste avant la limite, les deux se voient. Godot mesure jusqu'au milieu de chaque maillage, à quelques
                      # centimètres près : sans cela, l'ennemi disparaîtrait entre les deux. Pas de « margin », pour la même raison :
@@ -28,12 +31,16 @@ def acces(j, o, i):
     return x / np.iinfo(t).max if a.get('normalized') else x
 
 
-def corps(j, o):
-    """Tous les morceaux sauf les yeux : points, triangles, images, os."""
+def part(nom):
+    return 'objets' if nom in OBJETS else 'tete' if nom in TETE else 'corps'
+
+
+def corps(j, o, laquelle):
+    """Les morceaux d'une des PARTS, jamais les yeux : points, triangles, images, os."""
     P, F, U, W, k = [], [], [], [], 0
     nos = len(j['skins'][0]['joints'])
     for n in j['nodes']:
-        if 'mesh' not in n or n['name'].startswith(A_PART): continue
+        if 'mesh' not in n or n['name'].startswith(A_PART) or part(n['name']) != laquelle: continue
         for p in j['meshes'][n['mesh']]['primitives']:
             a = p['attributes']; v = acces(j, o, a['POSITION']).astype(float); w = np.zeros((len(v), nos))
             J, G = acces(j, o, a['JOINTS_0']).astype(int), acces(j, o, a['WEIGHTS_0']).astype(float)
@@ -43,7 +50,7 @@ def corps(j, o):
     return np.concatenate(P), np.concatenate(F), np.concatenate(U), np.concatenate(W)
 
 
-def simplifier(P, F, U, W, voulu):
+def simplifier(P, F, U, W, voulu, souder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _, un, q = np.unique(np.round(P, 5), axis=0, return_index=True, return_inverse=True); q = q.ravel()   # les coutures se referment
     G = q[F]; bon = (G[:, 0] != G[:, 1]) & (G[:, 1] != G[:, 2]) & (G[:, 0] != G[:, 2]); G, uv = G[bon], U[F[bon]]
@@ -55,15 +62,16 @@ def simplifier(P, F, U, W, voulu):
         for v in np.nonzero(w[:, i] > .004)[0]: g.add([int(v)], float(w[v, i]), 'REPLACE')
     # La peau déchirée est faite de lambeaux séparés, qu'on ne peut pas simplifier un par un : on les soude de proche en proche,
     # d'un peu plus loin à chaque essai, jusqu'à atteindre le nombre voulu.
-    haut = np.ptp(P[:, 1]); d = ob.modifiers.new('moins', 'DECIMATE'); d.use_collapse_triangulate = True
-    for ecart in (0, .002, .003, .0045, .0065, .009, .012):
+    d = ob.modifiers.new('moins', 'DECIMATE'); d.use_collapse_triangulate = True
+    for ecart in (0, .0042, .0063, .0094, .0137) if souder else (0,):
         if ecart:
-            b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=ecart * haut); b.to_mesh(me); b.free(); me.update()
+            b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=ecart); b.to_mesh(me); b.free(); me.update()
         me.calc_loop_triangles(); d.ratio = min(1., voulu / len(me.loop_triangles))
         ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); m = ev.to_mesh(); m.calc_loop_triangles()
-        print('  soudé à', round(ecart * haut * 1000, 1), 'mm :', len(m.loop_triangles), 'triangles', flush=True)
-        if len(m.loop_triangles) <= voulu * 1.1: break
+        print('  soudé à', round(ecart * 1000, 1), 'mm :', len(m.loop_triangles), 'triangles', flush=True)
+        if len(m.loop_triangles) <= voulu * 1.45 or not souder: break
         ev.to_mesh_clear()
+    else: raise SystemExit('pas assez simplifié')
     V = np.array([v.co for v in m.vertices]); N = np.array([v.normal for v in m.vertices]); X = np.zeros((len(V), W.shape[1]))
     for v in m.vertices:
         for g in v.groups: X[v.index, g.group] = g.weight
@@ -118,6 +126,13 @@ def regler_l_import(f, j):
 
 
 for f in sys.argv[1:]:
-    j, o = lire(f); enlever(j, o); P, F, U, W = corps(j, o); V, G, uv, N, X = simplifier(P, F, U, W, TRIANGLES)
+    j, o = lire(f); enlever(j, o); morceaux = []; avant = k = 0
+    for nom, voulu in PARTS.items():
+        P, F, U, W = corps(j, o, nom); V, G, uv, N, X = simplifier(P, F, U, W, voulu, nom == 'corps')
+        ecart = max(np.abs(P.min(0) - V.min(0)).max(), np.abs(P.max(0) - V.max(0)).max())
+        print(' ', nom, len(F), '->', len(G), 'triangles, bords à', round(ecart * 100, 1), 'cm', flush=True)
+        assert ecart < .1, (f, nom, 'une partie a disparu')
+        morceaux.append((V, G + k, uv, N, X)); k += len(V); avant += len(F)
+    V, G, uv, N, X = (np.concatenate(x) for x in zip(*morceaux))
     ajouter(j, o, V, G, uv, N, X); ecrire(f, j, o); regler_l_import(f, j)
-    print('LOIN', os.path.basename(f), len(F), '->', len(G), 'triangles,', len(V), 'points,', os.path.getsize(f) // 1024, 'Ko', flush=True)
+    print('LOIN', os.path.basename(f), avant, '->', len(G), 'triangles,', len(V), 'points,', os.path.getsize(f) // 1024, 'Ko', flush=True)

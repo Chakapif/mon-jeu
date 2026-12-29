@@ -18,7 +18,7 @@ const TAILLES := {
 }
 const TRIANGLES_MAX := 15000
 ## La version simple, « Loin » (outils/squelettes/loin.py), et la distance (m) où elle prend la place du corps.
-const TRIANGLES_LOIN := 2800
+const TRIANGLES_LOIN := 3400
 const DISTANCE := 15.0
 const ENSEMBLE := 0.3  # m avant la limite où les deux se voient : jamais un ennemi invisible entre les deux
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
@@ -165,12 +165,13 @@ func _tester_ennemi(id: String) -> void:
 		return not ennemi.lecteur.has_animation("ennemi/" + clip) and not clip in variete["repos"])
 	_verifier(manquants.is_empty(), "%s : tous ses gestes sont là %s" % [id, manquants])
 	_verifier(ennemi.lecteur.has_animation("ennemi/" + ennemi.anim_repos) and ennemi.lecteur.is_playing(), "%s : il respire (%s)" % [id, ennemi.anim_repos])
-	var reunis: Array = ennemi.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
-		func(m: Node) -> bool: return String(m.name).begins_with(CorpsReuni.NOM))
-	_verifier(reunis.size() == 1 and reunis[0].visibility_range_end == DISTANCE, "%s : son corps est dessiné en une fois, de près seulement" % id)
-	var simple: MeshInstance3D = ennemi.modele_racine.find_child("Loin", true, false)
-	var ecart: float = simple.get_aabb().get_center().distance_to(reunis[0].get_aabb().get_center()) if reunis.size() == 1 else INF
-	_verifier(ecart < ENSEMBLE, "%s : les deux versions ont le même milieu, à %.2f m" % [id, ecart])
+	if fiche["famille"] == "squelette":  # les autres ne sont pas assez nombreux pour qu'ennemi.gd les réunisse
+		var reunis: Array = ennemi.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
+			func(m: Node) -> bool: return String(m.name).begins_with(CorpsReuni.NOM))
+		_verifier(reunis.size() == 1 and reunis[0].visibility_range_end == DISTANCE, "%s : son corps est dessiné en une fois, de près seulement" % id)
+		var simple: MeshInstance3D = ennemi.modele_racine.find_child("Loin", true, false)
+		var ecart: float = simple.get_aabb().get_center().distance_to(reunis[0].get_aabb().get_center()) if reunis.size() == 1 else INF
+		_verifier(ecart < ENSEMBLE, "%s : les deux versions ont le même milieu, à %.2f m" % [id, ecart])
 	var accroches: Array = ennemi.modele_racine.find_children("*", "BoneAttachment3D", true, false).filter(
 		func(a: Node) -> bool: return a.name != "FumeeDuCasque")
 	_verifier(accroches.is_empty(), "%s : pas d'arme en double" % id)
