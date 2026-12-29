@@ -264,7 +264,10 @@ func place_dans(a: Attaque, dans: float) -> Vector2:
 	var reglage: Dictionary = fiche["aile"]
 	var ecart := _a_plat(a.oiseau) - _a_plat(a.joueur)
 	var pas := float(reglage["ronde_m_s"]) * dans
-	var loin := move_toward(ecart.length(), clampf(ecart.length(), float(reglage["ronde_m"][0]), float(reglage["ronde_m"][1])), pas)
+	var voulu := clampf(ecart.length(), float(reglage["ronde_m"][0]), float(reglage["ronde_m"][1]))
+	# Parti de plus loin, il se presse : il est à sa distance quand le coup se verrouille.
+	var presse := maxf(float(reglage["ronde_m_s"]), absf(ecart.length() - voulu) / maxf(a.restant - a.verrou, 0.05))
+	var loin := move_toward(ecart.length(), voulu, presse * dans)
 	return Vector2.from_angle(ecart.angle() + a.sens * pas / maxf(loin, 1.0)) * loin
 
 
