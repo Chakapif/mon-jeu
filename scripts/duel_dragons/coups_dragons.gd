@@ -111,6 +111,11 @@ func bruler(attaque: String) -> bool:
 	return _nouveau_passage(attaque, "joueur") and toucher_le_joueur("vorndrak", attaque)
 
 
+## Elle se blesse toute seule : [param part] de sa vie, jamais jusqu'à en mourir.
+func se_blesser(victime: String, part: float, attaque: String) -> void:
+	_retirer(victime, part, victime, attaque)
+
+
 ## Un dragon encaisse un coup de l'autre.
 func toucher_un_dragon(victime: String, auteur: String, attaque: String) -> void:
 	if _deja(attaque, victime):
