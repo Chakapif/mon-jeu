@@ -660,7 +660,7 @@ func _sur_capacite(capacite: Dictionary) -> void:
 		cadence = float(frappes[clip]) / delai if _suite.is_empty() else _cadencer(clip, delai, _fin_geste)
 	# Debout, le geste prend tout le corps ; une esquive ou un tourbillon aussi, même lancé.
 	_en_boucle = capacite.get("geste_en_boucle", false)
-	_esquive = capacite.get("effet", "") in ["dash", "volte"] or _en_boucle
+	_esquive = capacite.get("effet", "") in CombatsDynamiques.ESQUIVES or _en_boucle
 	_jambes_prises = _esquive \
 		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5 \
 		or capacite.get("acheve", false)  # une mise à mort aussi
