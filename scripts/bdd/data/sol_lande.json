@@ -6,15 +6,14 @@
 		"sol_b": "lande.webp",
 		"terre": "terre_battue.webp",
 		"roche": "lichen.webp", "relief_r": "lichen_relief.webp",
-		"masque": "masque.png",
+		"masque": "masque.png", "variation": "variation.png",
 		"tailles": [3.4, 7.0, 3.2, 5.0],
 		"reglage_a": [0.30, 0.31, 0.30, 0.4],
 		"reglage_b": [0.335, 0.327, 0.28, 0.45],
 		"reglage_t": [0.26, 0.255, 0.25, 0.5],
 		"reglage_c": [0.42, 0.42, 0.42, 0.5],
 		"reglage_r": [1.5, 1.6, 1.75, 0.4],
-		"part_b": 0.5,
-		"moyenne": 0.30
+		"part_b": 0.5
 	},
 	"_herbe": "Un tapis de touffes carré, de « cote » mètres, qui suit la vue ; une touffe tous les « pas » mètres.",
 	"herbe": {

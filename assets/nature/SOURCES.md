@@ -19,6 +19,7 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `lande` | https://polyhaven.com/a/aerial_rocks_04 | idem |
 | `terre_battue` | https://polyhaven.com/a/rocky_trail | idem |
 | `herbe` | https://polyhaven.com/a/grass_medium_01, https://polyhaven.com/a/grass_medium_02 | quatre touffes réunies dans une image, couleurs séchées |
+| `variation.png` | fait pour ce jeu | larges taches claires et sombres, répétées tous les 128 m |
 | `masque.png` | fait pour ce jeu | un point par mètre de carte : chemins, herbe, usure, distance aux arbres |
 
 `*_leger` : la version vue de plus loin ; `*_loin` : deux panneaux croisés ; `*_ombre` : une silhouette

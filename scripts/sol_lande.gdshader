@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 // Sol de la lande (sol_lande.gd). Deux sols se partagent la plaine, la terre et la roche prennent les
 // pentes, le chemin vient du masque. Chaque limite suit le grain des images (mélange par hauteur).
+// Il couvre la moitié de l'écran : cinq lectures d'image par pixel, pas plus, hors pentes et chemins.
 uniform sampler2D sol_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D sol_b : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D terre : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -9,6 +10,7 @@ uniform sampler2D roche : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D relief_a : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D relief_r : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D masque : filter_linear, repeat_disable;
+uniform sampler2D variation : filter_linear_mipmap, repeat_enable; // larges taches : r moyennes, g grandes
 uniform vec4 tailles = vec4(3.2, 4.2, 3.0, 5.0); // a, b, terre/chemin, roche (m)
 uniform vec4 reglage_a = vec4(1.0);  // teinte, saturation
 uniform vec4 reglage_b = vec4(1.0);
@@ -17,7 +19,6 @@ uniform vec4 reglage_c = vec4(1.0);  // chemin : la même image que la terre, pl
 uniform vec4 reglage_r = vec4(1.0);
 uniform float part_b = 0.5;
 uniform float relief = 0.9;
-uniform float moyenne = 0.18;  // clarté moyenne de sol_a
 varying vec3 monde;
 varying vec3 nm;
 void vertex() { monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = MODEL_NORMAL_MATRIX * NORMAL; }
@@ -31,11 +32,10 @@ void fragment() {
 	mat2 tourne = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82));
 	vec3 ia = texture(sol_a, p / tailles.x).rgb;
 	vec3 ib = texture(sol_b, tourne * p / tailles.y).rgb;
-	ib = mix(ib, texture(sol_b, p / (tailles.y * 4.37) + 0.37).rgb, 0.45);   // casse la répétition
-	ia = mix(ia, texture(sol_a, tourne * p / (tailles.x * 5.1)).rgb, 0.35);
 	float ha = dot(ia, vec3(0.5)), hb = dot(ib, vec3(0.5));
-	float large = clamp(texture(sol_a, tourne * p * 0.031).g / moyenne * 0.5, 0.0, 1.0);  // variation de loin
-	float large2 = clamp(texture(sol_a, p * 0.0117 + 0.3).g / moyenne * 0.5, 0.0, 1.0);
+	// Une seule petite image casse la répétition de près comme de loin.
+	vec2 taches = texture(variation, p / 128.0).rg;
+	float large = taches.r, large2 = taches.g;
 	// herbe / feuilles
 	float w = smoothstep(-0.18, 0.18, m.a - (1.0 - part_b) + (large - 0.5) * 0.35 + (hb - ha) * 0.4);
 	vec3 col = mix(regler(ia, reglage_a), regler(ib, reglage_b), w);
