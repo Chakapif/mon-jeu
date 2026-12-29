@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_garlon.gd
 ## Après « -- », une ou plusieurs parties : ailleurs, entree, attaques, cheval, sapin, essai, combat.
 ## « cheval » joue sa charge et sa lance, débranchées tant que le cheval n'est pas prêt.
+## Sans rien : tout, avec trois duels sans faute puis cinq où un geste sur cinq est raté.
 ## « -- combat 5 0.2 » : cinq duels, un geste raté sur cinq. « trace » : le détail.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -42,7 +43,11 @@ func _lancer() -> void:
 			await partie[1].call()
 	if veut.call("combat"):
 		var nombres := Array(recus).filter(func(a: String) -> bool: return a.is_valid_float())
-		await _combats(int(nombres[0]) if nombres.size() > 0 else 1, float(nombres[1]) if nombres.size() > 1 else 0.0)
+		if nombres.is_empty():
+			await _combats(3, 0.0)
+			await _combats(5, 0.2)
+		else:
+			await _combats(int(nombres[0]), float(nombres[1]) if nombres.size() > 1 else 0.0)
 	await _repartir()
 	print("RÉSULTAT : %s" % ("SUCCÈS" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -281,6 +286,7 @@ func _essai() -> void:
 func _combats(combien: int, rate: float) -> void:
 	print("-- Le duel : %d, %d %% de gestes ratés" % [combien, roundi(rate * 100.0)])
 	var gagnes := 0
+	var pire_coup := 0.0  # la plus grosse perte de vie en une image
 	for k in combien:
 		_personnage().restaurer_tout()
 		_placer(Vector2(0.0, 20.0))
@@ -293,6 +299,7 @@ func _combats(combien: int, rate: float) -> void:
 		var temps := 0.0
 		var duree := [0.0]  # la même, lue par sur_phase
 		var plus_bas := 1.0
+		var avant := 1.0
 		var phases := []
 		var prises := {}
 		var reprises := 0
@@ -310,6 +317,8 @@ func _combats(combien: int, rate: float) -> void:
 			duree[0] = temps
 			vu_s += 1.0 / 60.0 if _garlon.corps.vu else 0.0
 			plus_bas = minf(plus_bas, _part_de_vie())
+			pire_coup = maxf(pire_coup, avant - _part_de_vie())
+			avant = _part_de_vie()
 			var tombes := _lignes.filter(func(l: String) -> bool: return "duel recommence" in l).size()
 			if tombes > reprises:
 				reprises = tombes
@@ -327,5 +336,7 @@ func _combats(combien: int, rate: float) -> void:
 			", ".join(phases), prises, _garlon.compte])
 		if gagne:
 			_verifier(_lieu.retour_permis(), "vaincu, il laisse le retour s'ouvrir")
+	print("  %d duel(s) gagné(s) sur %d" % [gagnes, combien])
+	_verifier(pire_coup < 0.3, "aucune mort en un coup : au pire %.0f %% de la vie d'un coup" % (pire_coup * 100.0))
 	if rate == 0.0:
 		_verifier(gagnes == combien, "le pilote appliqué gagne %d fois sur %d" % [gagnes, combien])
