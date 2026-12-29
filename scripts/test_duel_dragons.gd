@@ -506,7 +506,9 @@ func _combats() -> void:
 			"tour %d : gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f) %s, ouvertures %s" % [i + 1, durees[i].size(),
 				_graines, moyenne, but, durees[i].map(func(d: float) -> int: return roundi(d)), ouvertures[i]])
 	var part: float = traque.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / traque.size()
-	_verifier(part < 0.05, "à l'épée, il n'est presque jamais traqué : %.1f %% du temps, %.0f %% au plus dans un tour" % [
+	# Quitter Cethiel plus de 4 s mérite d'être visé, même à l'épée. Sur trente tours mesurés
+	# (la première limite, 5 % par tour, venait de trois) : 0,7 % du temps, 10 % dans le pire.
+	_verifier(part < 0.05 and traque.max() < 0.15, "à l'épée, il n'est presque jamais traqué : %.1f %% du temps, %.0f %% au plus dans un tour" % [
 		part * 100.0, traque.max() * 100.0])
 	_verifier(injustes == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % injustes)
 
