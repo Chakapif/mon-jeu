@@ -2,12 +2,15 @@ extends Node3D
 ## =============================================================================
 ## feu_de_camp.gd — Un feu de camp : pierres, bûches noircies et vraies flammes
 ## =============================================================================
-## Les flammes viennent de Pyrolux (assets/effets/pyrolux_fx). Les pierres et les bûches
+## Les flammes sont celles des torches et des braseros (scenes/effets/flamme_nord.tscn). Les
+## pierres et les bûches
 ## sont des formes de Godot, dans les matières du décor. Groupe « feux » : ce qui a besoin
 ## de chaleur (oeuf_de_la_carte.gd) les trouve là. On ne se cogne pas dedans.
 
 const GROUPE := "feux"
-const FLAMMES := "res://assets/effets/pyrolux_fx/presets/3d/fire_campfire.tscn"
+const FLAMMES := "res://scenes/effets/flamme_nord.tscn"
+## Une flamme au milieu et deux plus basses sur les bûches : place, taille.
+const LANGUES := [[Vector3(0.0, 0.32, 0.0), 1.7], [Vector3(0.2, 0.2, 0.1), 1.2], [Vector3(-0.16, 0.2, -0.14), 1.25]]
 const PIERRES := 11
 const RAYON_M := 0.62
 const BUCHES := 4
@@ -19,7 +22,23 @@ func _ready() -> void:
 	hasard.seed = hash(global_position.snappedf(0.1))
 	_poser_les_pierres(hasard)
 	_poser_les_buches(hasard)
-	add_child((load(FLAMMES) as PackedScene).instantiate())
+	_allumer()
+
+
+func _allumer() -> void:
+	for langue: Array in LANGUES:
+		var flamme: Node3D = (load(FLAMMES) as PackedScene).instantiate()
+		flamme.position = langue[0]
+		flamme.scale = Vector3.ONE * float(langue[1])
+		add_child(flamme)
+	var lampe := OmniLight3D.new()
+	lampe.light_color = Color(1.0, 0.62, 0.3)
+	lampe.light_energy = 2.2
+	lampe.omni_range = 8.0
+	lampe.distance_fade_enabled = true
+	lampe.distance_fade_begin = 45.0
+	lampe.position.y = 0.8
+	add_child(lampe)
 
 
 func _poser_les_pierres(hasard: RandomNumberGenerator) -> void:

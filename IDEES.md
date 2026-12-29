@@ -209,10 +209,10 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 
 ## 19. L'œuf de dragon
 
-- **En jeu** : le dragon vert vaincu laisse un œuf, qui éclot et devient une monture volante. Elle peut aussi attaquer.
+- **En jeu** : Vorndrak vaincu laisse un œuf, qui éclot et devient une monture volante. Elle peut aussi attaquer.
 - **Modèles** :
   - `banque/quaternius/objets/egg_ngjyRi84lk.glb` (non animé)
-  - `assets/dragons/na3ee1/dragon.glb` (le dragon vert, animé)
+  - `assets/dragons/vorndrak/dragon.glb` (le corps de Vorndrak, animé)
 - **On réutilise** : la monture ([fiche 2](#2-une-monture), qui propose déjà de monter le dragon), le butin des boss.
 - **Fait** : l'œuf laissé par le dragon volant, posé une minute devant un feu de camp ; le petit suit le héros, grandit en trois minutes, puis le porte. En selle, c'est lui qui attaque, d'un souffle aussi fort que le héros. Il évite les îles encore fermées et se pose dès qu'un boss se bat. Il est perdu à la mort du héros.
 - **Reste à faire** : le nourrir ou s'en occuper autrement, d'autres couleurs, d'autres attaques, le faire couver dans la maison.
