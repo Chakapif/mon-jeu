@@ -25,6 +25,9 @@ const Outils := preload("res://scripts/outils.gd")
 const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
+## Degrés par seconde. 180 : la valeur de reglages.json (fins_rotation_clavier).
+const ROTATIONS := {"Lente : 120° par seconde": 120.0, "Normale : 180°": 180.0, "Vive : 240°": 240.0,
+	"Très vive : 320°": 320.0}
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
@@ -34,6 +37,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"heros_realiste": "Héros réaliste, à la cape de laine",
 	"loup_compagnon": "Un loup à sauver",
+	"a_d_tournent": "A et D tournent toujours, même souris tenue",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
@@ -106,6 +110,11 @@ func _ready() -> void:
 		for nom: String in FORCES_DE_SECOUSSE:
 			_bouton(secousse, "Secousse_%d" % roundi(FORCES_DE_SECOUSSE[nom] * 100.0), nom,
 				force_de_secousse.bind(FORCES_DE_SECOUSSE[nom]))
+	if Catalogue.systeme_actif("a_d_tournent"):
+		var rotation_clavier := _rangee("Vitesse de rotation avec A et D (tout de suite)")
+		for nom: String in ROTATIONS:
+			_bouton(rotation_clavier, "Rotation_%d" % roundi(ROTATIONS[nom]), nom,
+				vitesse_de_rotation.bind(ROTATIONS[nom]))
 	if Catalogue.systeme_actif("reglages_image"):
 		_reglages_image()
 	var objets := _rangee("Un objet au hasard")
@@ -289,6 +298,12 @@ func taille_des_chiffres(taille: float) -> void:
 func force_de_secousse(force: float) -> void:
 	SecousseCamera.force_choisie = force
 	get_node("/root/Debug").noter("combat", "secousse de l'écran : x%.1f, panneau F1" % force)
+
+
+## [param degres] par seconde, jusqu'à la prochaine carte.
+func vitesse_de_rotation(degres: float) -> void:
+	_corps().camera_rig.vitesse_pivot_clavier = deg_to_rad(degres)
+	get_node("/root/Debug").noter("camera", "rotation avec A et D : %d° par seconde, panneau F1" % roundi(degres))
 
 
 # Finesse du décor et rythme des images : reglages_image.gd.

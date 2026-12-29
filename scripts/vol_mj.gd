@@ -213,9 +213,9 @@ func changer_la_vitesse(crans: float) -> void:
 
 func _montrer_les_touches() -> void:
 	_touches.visible = tenue
-	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nClic droit : fouiller, ouvrir, parler   ·   Maintenir clic droit : viser\nMolette : zoom   ·   %s : ranger la longue-vue" % [
+	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nMaintenir clic gauche : tourner la vue%s   ·   Clic droit : fouiller, ouvrir, parler   ·   Maintenir clic droit : viser\nMolette : zoom   ·   %s : ranger la longue-vue" % [
 		"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
-		roundi(vitesse), _touche_pour_ranger()]
+		roundi(vitesse), " et le vol" if etat == Etat.VOL else "", _touche_pour_ranger()]
 
 
 # La case de la barre d'objets où elle se trouve, sinon une arme du sac.

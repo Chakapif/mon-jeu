@@ -166,8 +166,12 @@ func _clic(bouton: MouseButton) -> void:
 
 # Le clic droit tenu ou relâché, comme le système l'annonce.
 func _droit(enfonce: bool, ou := Vector2(640, 300)) -> void:
+	_bouton(MOUSE_BUTTON_RIGHT, enfonce, ou)
+
+
+func _bouton(bouton: MouseButton, enfonce: bool, ou: Vector2) -> void:
 	var e := InputEventMouseButton.new()
-	e.button_index = MOUSE_BUTTON_RIGHT
+	e.button_index = bouton
 	e.pressed = enfonce
 	e.position = root.get_final_transform() * ou
 	Input.parse_input_event(e)
@@ -423,24 +427,51 @@ func _tester_en_main() -> void:
 
 # --- La souris ----------------------------------------------------------------
 
-# Longue-vue en main, la souris tourne la vue sans bouton ; une fenêtre rend le curseur.
+# Longue-vue en main, la souris fait comme avec une arme ; en vol, le clic gauche dirige.
 func _tester_souris() -> void:
 	var rig: Node3D = _joueur.camera_rig
 	var hud: Node = _carte.get_node("Hud")
+	await _placer_le_joueur(ICI)
 	await _images()
-	_verifier(_curseur_cache() and rig.vue_libre, "longue-vue en main : le curseur est caché")
+	_verifier(not _curseur_cache() and not rig.vue_libre, "longue-vue en main : le curseur se voit")
 	var lacet := rig.rotation.y
 	_souris(Vector2(100.0, 0.0))
-	_verifier(absf(angle_difference(lacet, rig.rotation.y) + 100.0 * rig.sensibilite) < 0.001
-		and absf(angle_difference(_joueur.cap, rig.rotation.y + PI)) < 0.001,
-		"la souris tourne la vue et le héros sans rien maintenir")
-	var ici := _joueur.global_position
-	Input.action_press("pivoter_droite")
-	lacet = rig.rotation.y
-	await _physique(20)
-	Input.action_release("pivoter_droite")
-	_verifier(rig.rotation.y == lacet and (_joueur.global_position - ici).normalized().dot(
-		_joueur.devant().cross(Vector3.UP)) > 0.9, "D fait un pas de côté, comme avec le clic droit")
+	_verifier(rig.rotation.y == lacet, "sans rien maintenir, la souris ne tourne pas la vue")
+	for en_vol: bool in [false, true]:
+		if en_vol:
+			await _s_envoler()
+			await _images()
+		rig.aligner_le_heros()
+		var cap: float = _joueur.cap
+		lacet = rig.rotation.y
+		var coin := Vector2(420, 260)
+		_bouton(MOUSE_BUTTON_LEFT, true, coin)
+		await _images()
+		_souris(Vector2(100.0, 0.0))
+		var tourne := angle_difference(lacet, rig.rotation.y)
+		_verifier(tourne < -0.2 and _curseur_cache(), "%sclic gauche maintenu : la vue tourne" % ("en vol, " if en_vol else ""))
+		if en_vol:
+			_verifier(absf(angle_difference(_joueur.cap, rig.rotation.y + PI)) < 0.001, "et le héros avec : on va où l'on regarde")
+		else:
+			_verifier(_joueur.cap == cap, "à pied, le héros garde son cap")
+		_bouton(MOUSE_BUTTON_LEFT, false, coin)
+		await _images()
+		_verifier(not _curseur_cache() and rig.position_curseur.distance_to(coin) < 1.0, "relâché : le curseur revient au même endroit")
+	_vol.eteindre()
+	await _physique(60)
+	await _placer_le_joueur(ICI)
+	await _images()
+	# En visant, il se cache ; ensuite il revient où il était.
+	var ou := Vector2(500, 280)
+	await _tenir_le_droit(ou)
+	lacet = _vue._lacet
+	_souris(Vector2(50.0, 0.0))
+	_verifier(_vue.est_ouverte() and _curseur_cache() and _vue._lacet != lacet, "en visant : le curseur est caché, la souris tourne la vue")
+	_droit(false, ou)
+	await _attendre_la_camera_du_jeu()
+	await _images()
+	_verifier(not _curseur_cache() and not rig.vue_libre and rig.position_curseur.distance_to(ou) < 1.0,
+		"visée finie : il revient au même endroit (%s)" % rig.position_curseur)
 	var terminal := get_first_node_in_group("terminal")
 	var fenetres := {
 		"le sac": [hud.bouton_sac.pressed.emit, hud._fermer_tous_les_panneaux],
@@ -458,25 +489,19 @@ func _tester_souris() -> void:
 		var rendu := not _curseur_cache()
 		fenetres[nom][1].call()
 		await _images()
-		_verifier(rendu and _curseur_cache(), "%s : le curseur revient, puis se cache de nouveau" % nom)
+		_verifier(rendu and not _curseur_cache(), "%s : le curseur reste visible" % nom)
 	var ciblage: Node = _joueur.get_node("Ciblage")
 	ciblage.perdre()
 	await _placer_le_joueur(ICI)
 	_clic(MOUSE_BUTTON_LEFT)
 	await _images(5)
 	_verifier(not terminal.est_ouvert() and not _vue.est_ouverte() and ciblage.cible_actuelle() == null,
-		"clic gauche sans viser : rien")
-	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
-	await _images()
-	var rendu := not _curseur_cache()
-	root.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
-	await _images()
-	_verifier(rendu and _curseur_cache(), "une autre application devant : le curseur est rendu")
+		"clic gauche bref sans viser : rien")
 	_utiliser()
 	await _images()
 	lacet = rig.rotation.y
 	_souris(Vector2(100.0, 0.0))
-	_verifier(not _curseur_cache() and rig.rotation.y == lacet, "l'arme reprise : le curseur revient, la souris ne tourne plus la vue")
+	_verifier(not _curseur_cache() and rig.rotation.y == lacet, "l'arme reprise : pareil")
 	_utiliser()
 
 
@@ -528,9 +553,9 @@ func _tester_mouvement() -> void:
 	await _attendre_la_camera_du_jeu()
 	var rig: Node3D = _joueur.camera_rig
 	_verifier(root.get_camera_3d() == jeu and absf(angle_difference(rig.rotation.y, regard.x)) < 0.001
-		and absf(rig.pitch_pivot.rotation.x - regard.y) < 0.001 and _curseur_cache(),
+		and absf(rig.pitch_pivot.rotation.x - regard.y) < 0.001 and not _curseur_cache(),
 		"retour à la vue du jeu, tournée vers ce qu'on visait")
-	_verifier(_souris_du_jeu.changements == changements, "le curseur n'a pas clignoté en chemin")
+	_verifier(_souris_du_jeu.changements == changements + 2, "le curseur se cache une fois et revient une fois, sans clignoter")
 	await _tenir_le_droit()
 	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, 9)), "le zoom choisi est gardé : ×%.1f" % _vue.zoom())
 	for i in 20:
@@ -565,8 +590,11 @@ func _tester_clic_droit() -> void:
 	await _lacher()
 	_verifier(not coffre.fenetre.est_ouverte(), "clic droit tenu devant le coffre, longue-vue en main : on vise, il reste fermé")
 	await _regarder_en_jeu(coffre)
+	_joueur.camera_rig.tourner(0.3, 0.0, false)  # il n'est plus au centre de l'écran
+	await _physique(5)
+	await _images()
 	await _clic_droit_bref(_a_l_ecran(coffre.global_position + Vector3.UP * 0.4))
-	_verifier(not _vue_ouverte_au_clic and coffre.fenetre.est_ouverte(), "clic droit bref : on ne vise pas, le coffre au centre de l'écran s'ouvre")
+	_verifier(not _vue_ouverte_au_clic and coffre.fenetre.est_ouverte(), "clic droit bref : on ne vise pas, le coffre sous le curseur s'ouvre")
 	coffre.fenetre.fermer()
 	await _images()
 	_utiliser()
@@ -1244,7 +1272,7 @@ func _tester_message() -> void:
 	terminal._ligne.text = "ce mur est trop haut"
 	_touche(KEY_ENTER)
 	await _images(20)
-	_verifier(not terminal.est_ouvert() and not _vue.est_ouverte() and _curseur_cache(),
+	_verifier(not terminal.est_ouvert() and not _vue.est_ouverte() and not _curseur_cache(),
 		"Entrée : envoyé, on retrouve le jeu")
 	var ligne := _derniere_ligne(dossier)
 	print("        ", JSON.stringify(ligne))
