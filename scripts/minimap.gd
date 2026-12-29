@@ -12,6 +12,7 @@ extends "res://scripts/vue_carte.gd"
 
 func _ready() -> void:
 	super()
+	images_par_seconde = 10.0
 	custom_minimum_size = Vector2.ONE * taille
 
 
