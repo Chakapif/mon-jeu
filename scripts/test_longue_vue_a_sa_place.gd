@@ -7,6 +7,7 @@ extends "res://scripts/test_cadeaux_de_depart.gd"
 ## Le vol, la visée et le zoom : test_longue_vue.gd.
 
 const Immortel := preload("res://scripts/immortel.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
 const VUE := "longue_vue"
 const RECUS := ["arbalete", "arc", HACHE, PIOCHE, VUE, "cuirasse", "cape_elfe", "robe_magicien"]
 
@@ -101,9 +102,26 @@ func _tester_la_touche() -> void:
 	Catalogue.ecarter("reglages.json", "longue_vue_maintenir", false)
 
 
+# La carte qui s'ouvre protège le héros cinq secondes (retour_sur.gd), longue-vue ou pas.
+func _lever_la_protection() -> void:
+	RetourSur.de(_scene).lever("test : le combat commence")
+	await _images()
+	_verifier(not _perso().repit and not _perso().protege and not _perso().invulnerable, "la protection de l'arrivée est levée")
+
+
+## Le même coup à chaque fois. Renvoie la vie perdue.
+func _frapper() -> int:
+	_perso().restaurer_tout()
+	var avant := _perso().obtenir_pv()
+	_scene.get_node("Player/CombatJoueur").recevoir_degats(50, true)
+	var pris := avant - _perso().obtenir_pv()
+	await _images()
+	return pris
+
+
 func _tester_lacher() -> void:
 	print("\n-- Lâcher --")
-	_perso().invulnerable = false
+	await _lever_la_protection()
 	_joueur.tenir_la_longue_vue(true)
 	_perso().modifier_pv(-5)
 	await _images()
@@ -120,16 +138,22 @@ func _tester_lacher() -> void:
 ## À sa place ou en main, elle ne protège de rien. /immortel marche seul, comme sans elle.
 func _tester_mortel() -> void:
 	print("\n-- Elle ne protège pas --")
-	var combat: Node = _scene.get_node("Player/CombatJoueur")
+	_joueur.desequiper(VUE)
+	await _images()
+	var sans := await _frapper()
+	_verifier(_porte(VUE) == "" and sans > 0, "témoin sans longue-vue : le coup prend %d points de vie" % sans)
+	_joueur.equiper(VUE, VUE)
 	for en_main: bool in [false, true]:
-		_perso().restaurer_tout()
 		_joueur.tenir_la_longue_vue(en_main)
 		await _images()
 		_verifier(_porte(VUE) == VUE and _joueur.longue_vue_en_main == en_main and not _perso().immortel and _signe() == "", "témoin : %s, aucun signe" % ("en main" if en_main else "à sa place"))
-		var avant := _perso().obtenir_pv()
-		combat.recevoir_degats(50, true)
-		await _images()
-		_verifier(_perso().obtenir_pv() < avant, "%s : un coup lui prend %d points de vie" % ["en main" if en_main else "à sa place", avant - _perso().obtenir_pv()])
+		var pris := await _frapper()
+		_verifier(pris == sans, "%s : le même coup prend %d points de vie" % ["en main" if en_main else "à sa place", pris])
+	_perso().modifier_pv(-100000)
+	_verifier(_perso().obtenir_pv() == 0, "un coup mortel le tue, longue-vue à sa place")
+	await _rouvrir(_partie({VUE: 1, "epee:rare:20": 1}))
+	_joueur.equiper(VUE, VUE)
+	await _lever_la_protection()
 	Immortel.executer(self)
 	await _images()
 	_verifier(_perso().immortel and _signe() == "Immortel", "/immortel l'allume : « %s »" % _signe())
@@ -155,8 +179,7 @@ func _tester_partie_d_avant() -> void:
 	_verifier(_joueur.inventaire.compter("dague") == places - 1 and not _joueur.inventaire.possede("epee:rare:20") and _porte("arme") == "epee:rare:20" and _porte(VUE) == VUE,
 		"sac plein : l'arme d'avant est en main, elle est à sa place, rien d'autre n'a bougé (%s)" % _voir(_joueur.inventaire))
 	await create_timer(1.6).timeout
-	var chat := get_first_node_in_group("terminal")
-	var dit := func() -> Array: return chat.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return "sa place à elle" in l.text)
+	var dit := func() -> Array: return get_first_node_in_group("terminal").find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return "sa place à elle" in l.text)
 	_verifier(dit.call().size() == 1, "un message le dit")
 	await _rouvrir()
 	await create_timer(1.6).timeout
