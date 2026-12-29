@@ -22,6 +22,8 @@ const PLAT := 0.02      # deux pans plus plats que ça ne font pas d'arête
 ## Sa fiche dans habits_maison.json.
 var fiche: Dictionary
 var toit: Dictionary
+## Comment se montre une pièce avant d'être posée (construction.gd).
+var apercu: Dictionary
 
 var _lanterne: Dictionary
 var _matieres := {}
@@ -41,6 +43,7 @@ static func choisir() -> RefCounted:
 func _init(reglages: Dictionary, ensemble: String) -> void:
 	fiche = reglages["ensembles"][ensemble]
 	toit = fiche["toit"]
+	apercu = reglages["apercu"]
 	_lanterne = reglages["lanterne"]
 	for nom: String in reglages["matieres"]:
 		_matieres[nom] = _fabriquer(nom, reglages["matieres"][nom], fiche["teintes"].get(nom, [1.0, 1.0, 1.0]))

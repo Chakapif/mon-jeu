@@ -328,6 +328,9 @@ func _tester_la_pose() -> void:
 	await _clic(_vers(o, Vector2i.LEFT))
 	_verifier(_maison.plan.pieces.is_empty() and _chantier._raison.contains("sol"), "un mur seul : « %s »" % _chantier._raison)
 	_verifier(_chantier._fantome.visible and _chantier._peinture.albedo_color == _chantier.COULEUR_NON, "l'aperçu est rouge")
+	var voile: StandardMaterial3D = _chantier._fantome.get_surface_override_material(0)
+	_verifier(_chantier._fantome.material_override == null and voile.albedo_texture != null and voile.albedo_color.a < 1.0
+		and voile.emission.r > voile.emission.g, "le mur montré garde sa matière, en transparence, teinté de rouge")
 
 	await _touche(KEY_1)
 	_souris_sur(_vers(o))
