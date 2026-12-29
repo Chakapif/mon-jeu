@@ -21,6 +21,8 @@ var reaction := 0.35
 var rate := 0.0
 var a_l_arc := false
 var hasard := RandomNumberGenerator.new()
+## À l'arc : l'endroit où il revient toujours tirer. null : il suit Cethiel.
+var poste: Variant = null
 
 var _heros: CharacterBody3D
 var _combat: Node
@@ -205,6 +207,11 @@ func _se_battre() -> void:
 	if ciblage.cible_actuelle() != boss:
 		ciblage.attaquer(boss)
 	var bord: float = boss.distance_bord(_heros.global_position)
+	if a_l_arc and poste != null:
+		if Bulle.distance_a_plat(poste, _heros.global_position) > 3.0:
+			_marcher_vers(poste)
+		_tirer()
+		return
 	if a_l_arc and boss == _duel.cethiel:
 		# Roche ouverte : il en profite, même s'il est près d'elle.
 		if bord < TIR and not _duel.est_ouverte():
