@@ -96,5 +96,6 @@
 	"deux_qualites": true,
 	"murs_cassables": true,
 	"objets_realistes": true,
+	"reglages_image": true,
 	"themes_interface": true
 }

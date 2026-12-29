@@ -21,6 +21,7 @@ const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Forte": 1.6}
 const Outils := preload("res://scripts/outils.gd")
+const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
@@ -96,6 +97,8 @@ func _ready() -> void:
 		for nom: String in FORCES_DE_SECOUSSE:
 			_bouton(secousse, "Secousse_%d" % roundi(FORCES_DE_SECOUSSE[nom] * 100.0), nom,
 				force_de_secousse.bind(FORCES_DE_SECOUSSE[nom]))
+	if Catalogue.systeme_actif("reglages_image"):
+		_reglages_image()
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
@@ -271,6 +274,16 @@ func taille_des_chiffres(taille: float) -> void:
 func force_de_secousse(force: float) -> void:
 	SecousseCamera.force_choisie = force
 	get_node("/root/Debug").noter("combat", "secousse de l'écran : x%.1f, panneau F1" % force)
+
+
+# Finesse du décor et rythme des images : reglages_image.gd.
+func _reglages_image() -> void:
+	for sorte: Array in [["finesses", "Finesse du décor dans une grande fenêtre (tout de suite)"],
+			["rythmes", "Rythme des images (tout de suite)"]]:
+		var rangee := _rangee(sorte[1])
+		for entree: Dictionary in ReglagesImage.listes[sorte[0]]:
+			_bouton(rangee, "Image_" + entree["id"], entree["nom"], func() -> void:
+				get_tree().call_group(ReglagesImage.GROUPE, "choisir", sorte[0], entree["id"]))
 
 
 func reputation() -> void:

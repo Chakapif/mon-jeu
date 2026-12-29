@@ -1,0 +1,26 @@
+{
+	"id": "reglages_image",
+	"nom": "Finesse et rythme de l'image",
+	"description": "Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ, rien ne change. Le choix reste d'une partie à l'autre.",
+	"ou": "F1, partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Agrandir la fenêtre, aller en forêt, F1 puis « Finesse du décor » : comparer Entière et Légère sur les branches et l'herbe. « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.",
+	"trace": "\\[image\\] (finesse|rythme) :",
+	"reglages": [
+		{
+			"nom": "Largeurs proposées, en pixels",
+			"fichier": "scripts/bdd/data/reglages_image.json",
+			"cle": "finesses"
+		},
+		{
+			"nom": "Rythmes proposés",
+			"fichier": "scripts/bdd/data/reglages_image.json",
+			"cle": "rythmes"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"reglages_image\" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et déplacer les deux rangées de F1 vers Échap > Options.",
+	"noeud": "",
+	"systeme": "reglages_image"
+}
