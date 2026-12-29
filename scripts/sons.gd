@@ -56,6 +56,15 @@ var _boucles := {}
 var _cibles := {}
 var _gains := {}
 
+## Le relevé des sons, au journal de partie : les plus joués de la minute, et où. Un son qui se
+## répète sans fin s'y voit tout de suite.
+const RELEVE_S := 60.0
+const RELEVE_SONS := 5
+const RELEVE_CASE_M := 5.0       # deux sons à moins de ça comptent au même endroit
+const ATTACHES := &"sons_attaches"
+var _joues := {}                 # « évènement en (x, z) » -> combien de fois
+var _releve_dans := RELEVE_S
+
 var _sans_fenetre := DisplayServer.get_name() == "headless"
 
 
@@ -224,6 +233,7 @@ func jouer(evenement: String, position = null) -> Node:
 	lecteur.volume_db = float(fiche.get("volume_db", 0.0))
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0)) * (1.0 + randf_range(-hauteur, hauteur))
 	lecteur.play()
+	_compter(evenement, position if situe else null)
 	return lecteur
 
 
@@ -253,6 +263,8 @@ func attacher(evenement: String, noeud: Node3D) -> AudioStreamPlayer3D:
 	lecteur.pitch_scale = float(fiche.get("ton", 1.0))
 	lecteur.max_distance = float(fiche.get("portee", 30.0))
 	lecteur.unit_size = lecteur.max_distance / 4.0
+	lecteur.set_meta("evenement", evenement)
+	lecteur.add_to_group(ATTACHES)
 	noeud.add_child(lecteur)
 	lecteur.play()
 	return lecteur
@@ -321,6 +333,37 @@ func _avertir(cle: String, message: String) -> void:
 		push_warning("sons.gd : " + message)
 
 
+# --- Le relevé ----------------------------------------------------------------
+
+func _compter(evenement: String, position: Variant) -> void:
+	var ou := ""
+	if position != null:
+		var ici: Vector3 = (position as Vector3).snappedf(RELEVE_CASE_M)
+		ou = " en (%d, %d)" % [ici.x, ici.z]
+	_joues[evenement + ou] = _joues.get(evenement + ou, 0) + 1
+
+
+## Les sons les plus joués depuis le dernier relevé, puis ceux en boucle à portée d'oreille.
+## "" si rien n'a sonné. Repart de zéro.
+func relever() -> String:
+	var noms := _joues.keys()
+	noms.sort_custom(func(a: String, b: String) -> bool: return _joues[a] > _joues[b])
+	var morceaux: PackedStringArray = []
+	for nom: String in noms.slice(0, RELEVE_SONS):
+		morceaux.append("%s, %d fois" % [nom, _joues[nom]])
+	_joues.clear()
+	var camera := get_viewport().get_camera_3d()
+	var boucles: PackedStringArray = []
+	for lecteur: AudioStreamPlayer3D in get_tree().get_nodes_in_group(ATTACHES):
+		if boucles.size() < RELEVE_SONS and lecteur.playing and (camera == null
+				or camera.global_position.distance_to(lecteur.global_position) < lecteur.max_distance):
+			var ici := lecteur.global_position.snappedf(1.0)
+			boucles.append("%s en (%d, %d)" % [lecteur.get_meta("evenement"), ici.x, ici.z])
+	if not boucles.is_empty():
+		morceaux.append("en boucle : " + ", ".join(boucles))
+	return "" if morceaux.is_empty() else "en une minute : " + " ; ".join(morceaux)
+
+
 # --- Boucles (musique et ambiance) -------------------------------------------
 
 ## Amène la boucle [param evenement] vers le volume [param cible] (0 à 1), en
@@ -335,6 +378,12 @@ func lecteur_boucle(evenement: String) -> AudioStreamPlayer:
 
 
 func _process(delta: float) -> void:
+	_releve_dans -= delta
+	if _releve_dans <= 0.0:
+		_releve_dans = RELEVE_S
+		var releve := relever()
+		if releve != "":
+			get_node("/root/Debug").noter("sons", releve)
 	# Défaut de Godot 4.8 (AudioServer::_mix_step) : le fil audio copie les
 	# réglages d'un son sans protection, et le fil principal les libère deux
 	# images après leur remplacement. Attendre ici la fin du mixage en cours,
