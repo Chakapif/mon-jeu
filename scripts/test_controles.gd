@@ -601,7 +601,7 @@ func _gros_coup() -> void:
 	var zones := get_nodes_in_group("annonce_sol")
 	_verifier(zones.size() == 1, "un cercle au sol")
 	var couleur := _couleur(zones[0]) if not zones.is_empty() else Color.BLACK
-	_verifier(couleur.r > 0.6 and couleur.g > 0.45 and couleur.b < 0.4, "jaune ou or : on peut le parer (%s)" % couleur)
+	_verifier(couleur.r > 0.6 and couleur.g > 0.45 and couleur.b < couleur.g - 0.2, "jaune ou or : on peut le parer (%s)" % couleur)
 	var pv: int = _combat.stats.pv_courants
 	var ici := hache.global_position
 	await _secondes(0.8)
@@ -684,9 +684,9 @@ func _parades() -> void:
 		await _secondes(1.0)
 		if parable:
 			_verifier(couleur.g > 0.45 and _combat.stats.pv_courants >= pv and not Etourdissement.est_etourdi(_joueur),
-				"jaune : le bouclier arrête tout")
+				"jaune ou or : le bouclier arrête tout")
 		else:
-			_verifier(couleur.g < 0.3 and _combat.stats.pv_courants < pv, "rouge : le bouclier n'y peut rien")
+			_verifier(couleur.g < 0.4 and couleur.r > 0.6 and _combat.stats.pv_courants < pv, "rouge ou braise : le bouclier n'y peut rien")
 
 
 func _heros() -> void:
