@@ -16,6 +16,8 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const CHEMIN := "res://scripts/bdd/data/emmene_moi.json"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
+const RECONNU := 0.7      # « chateu » : se tromper de lieu n'abîme rien
+const RETOUR_MAX_MS := 20000
 const CONTRE_M := 2.0     # pas dans la chose elle-même
 const NIVEAU_EAU := -0.5
 const PENTE := 0.6        # jusqu'où le sol peut monter ou descendre, par mètre d'écart
@@ -35,7 +37,7 @@ static func donnees() -> Dictionary:
 static func trouver(arbre: SceneTree, nom: String) -> Dictionary:
 	var voulu := Mots.simple(nom)
 	var trouve := {}
-	var mieux := Mots.PRESQUE_PAREIL
+	var mieux := RECONNU
 	for lieu: Dictionary in lieux(arbre):
 		var ressemble := _ressemblance(lieu, voulu)
 		if ressemble > mieux or ressemble == mieux and trouve.is_empty():
@@ -80,6 +82,10 @@ static func commande(arbre: SceneTree, mots: PackedStringArray) -> String:
 		return LieuVivant.commande(mots, arbre)
 	var lieu := trouver(arbre, nom)
 	if not lieu.is_empty():
+		var passage := PassageMonde.de(arbre.get_first_node_in_group("joueur"))
+		if passage.ailleurs():
+			_rentrer_puis_emmener(arbre, passage, lieu)
+			return "Je te ramène sur la carte, puis %s." % lieu["nom"]
 		return _emmener(arbre, lieu)
 	if nom.strip_edges() == "":
 		return _liste("Où veux-tu aller ? Clique, puis Entrée :", lieux(arbre))
@@ -93,13 +99,31 @@ static func _liste(titre: String, tous: Array) -> String:
 	return "\n".join([titre] + tous.map(func(lieu: Dictionary) -> String: return "/lieu %s : %s" % [lieu["id"], lieu["nom"]]))
 
 
+# Le retour d'un autre monde prend le temps d'un fondu (passage_monde.gd).
+static func _rentrer_puis_emmener(arbre: SceneTree, passage: Node, lieu: Dictionary) -> void:
+	passage.revenir(arbre.get_first_node_in_group("joueur"))
+	var fin := Time.get_ticks_msec() + RETOUR_MAX_MS
+	while is_instance_valid(passage) and (passage.ailleurs() or passage._en_route):
+		if Time.get_ticks_msec() > fin:
+			return
+		await arbre.process_frame
+	if not is_instance_valid(passage):
+		return  # carte quittée entre-temps
+	var dit := _emmener(arbre, lieu)
+	var abri: Node = arbre.get_first_node_in_group("retour_sur")
+	if abri != null:
+		abri.proteger("retour d'un autre monde")
+	arbre.root.get_node("Debug").noter("terminal", "/lieu %s, depuis un autre monde -> %s" % [lieu["id"], dit])
+
+
 static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 	var heros := arbre.get_first_node_in_group("joueur") as CharacterBody3D
 	var abri: Node = arbre.get_first_node_in_group("retour_sur")
 	if heros == null or abri == null:
 		return "Impossible ici : il n'y a pas de quoi vérifier que la place est sûre."
 	var iles := arbre.get_first_node_in_group("iles_volantes")
-	var iles_la: bool = iles != null and iles.presentes
+	# Rentrées, elles attendent sous la carte.
+	var iles_la: bool = iles != null and iles.presentes and iles.is_visible_in_tree() and iles.global_position.y > -1.0
 	if lieu.has("pont") and not iles_la:
 		return "Le pont des îles n'existe pas encore : les îles sortent du lac à la vague 10.\n/lieu cethiel : pour la lancer"
 	var cibles := _cibles(arbre, lieu, iles)
@@ -109,11 +133,15 @@ static func _emmener(arbre: SceneTree, lieu: Dictionary) -> String:
 		var place: Variant = _place_sure(heros, abri, cible, float(lieu.get("de_m", 0.0 if lieu.has("decale") or lieu.has("lieu") else CONTRE_M)))
 		if place == null:
 			continue
-		var vers := (cible - place) * Vector3(1, 0, 1)
-		var vue := Basis.looking_at(vers) if vers.length() > 0.5 else Basis(Vector3.UP, heros.cap + PI)
+		var vers: Vector3 = (cible - place) * Vector3(1, 0, 1)
+		var vue: Basis = Basis.looking_at(vers) if vers.length() > 0.5 else Basis(Vector3.UP, heros.cap + PI)
 		OutilsJoueur.poser(heros, Transform3D(vue, place))
 		arbre.root.get_node("Debug").noter("sécurité", "/lieu %s : posé en %s, à %.0f m" % [lieu["id"], place.snappedf(0.1), vers.length()])
 		var dit := "Tu es %s." % lieu["nom"]
+		if lieu.get("soigne", false):
+			var personnage: Personnage = arbre.root.get_node("Joueur").personnage
+			arbre.root.get_node("Debug").annoncer_soin(personnage, "/lieu %s" % lieu["id"])
+			personnage.restaurer_tout()
 		if lieu.get("iles", false) and not iles_la:
 			dit += " Les îles sortent du lac à la vague 10 : /lieu cethiel."
 		if lieu.has("puis"):
@@ -215,6 +243,9 @@ static func _quitter_l_essai(arbre: SceneTree, heros: CharacterBody3D, fiche: Di
 	var gestes := arbre.get_first_node_in_group("gestes_boss")
 	if gestes != null and gestes.en_cours():
 		gestes.arreter("commande")
+	# Tout autre essai : un nœud de ce groupe, avec sa fonction arreter(raison).
+	for essai: Node in arbre.get_nodes_in_group("essai_en_cours"):
+		essai.arreter("commande")
 	var passage := PassageMonde.de(heros)
 	if passage != null and passage.ailleurs() and not fiche.get("depuis_un_monde", false):
 		return "Tu es dans un autre monde. Rentre d'abord :\n/monde : te ramène sur la carte"

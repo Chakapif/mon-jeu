@@ -81,6 +81,7 @@ func _lancer() -> void:
 		return n.get_script() == Terminal and not n.is_queued_for_deletion())[0]
 	_terminal.dossier = OS.get_cache_dir().path_join("test_lieux_%d" % OS.get_process_id())
 	_perso().gagner_niveaux(20)
+	await _revenir_au_chateau()
 	await _chaque_lieu()
 	_les_noms()
 	await _depuis_un_essai()
@@ -106,6 +107,41 @@ func _arrive(nom: String, dit: String, depuis: Vector3) -> void:
 		"%s : %s en %s, ennemi à %.0f m, descend de %.2f m %s" % [nom, dit.get_slice("\n", 0), ici.snappedf(0.1), ennemi, ici.y - apres.y, refus])
 
 
+## Depuis le combat contre Sauron, puis en vol : la cour des marchands, vivant et immortel.
+func _revenir_au_chateau() -> void:
+	print("\n-- /lieu chateau --")
+	for ligne in ["/lieu chateau", "/lieu château", "/lieu Château", "/lieu base", "/lieu cour", "/lieu maison"]:
+		_poser(Vector3(0.0, 0.5, 0.0))
+		await _images(3)
+		_taper("/immortel")
+		await _voler(Vector3(20.0, 70.0, 30.0))
+		_perso().definir_pv(50)
+		_taper("/phase 1")
+		await _secondes(0.5)
+		var dedans: bool = _combat().en_cours()
+		await _voler(_heros().global_position + Vector3.UP * 15.0)
+		_perso().definir_pv(1)
+		var scene := current_scene.get_instance_id()
+		var dit := _taper(ligne)
+		var ici := _heros().global_position
+		await _images(3)
+		_verifier(dedans and dit.begins_with("Tu es au château") and not _combat().en_cours() and _perso().repit
+			and not _perso().equipement.obtenir("arme").begins_with("longue_vue") and not _heros().get_node("VolMJ").actif(), "%s : %s" % [ligne, dit])
+		await _secondes(6.0)
+		_verifier(Vector2(ici.x - 66.5, ici.z + 8.0).length() < 8.0 and _heros().global_position.distance_to(ici) < 1.0 and _heros().is_on_floor()
+			and _perso().est_vivant() and _perso().immortel and _perso().obtenir_pv() == _perso().obtenir_pv_max() and _perso().obtenir_niveau() == 21
+			and current_scene.get_instance_id() == scene,
+			"    six secondes après : dans la cour, au sol, vivant, immortel, vie pleine, carte pas rechargée (%s, niveau %d)" % [ici.snappedf(0.1), _perso().obtenir_niveau()])
+		_taper("/immortel")
+
+	_verifier("lieu" in Aide.noms("lieu") and Aide.marche_ici("lieu") and Aide.systeme_a_allumer("/lieu chateau") == "", "/lieu existe, sans système à allumer")
+	Catalogue._systemes["lieu_sorcier"] = false
+	_poser(Vector3(0.0, 0.5, 0.0))
+	await _images(3)
+	_verifier(_taper("/lieu chateau").begins_with("Tu es au château"), "lieu_sorcier éteint : elle marche aussi")
+	Catalogue.recharger()
+
+
 func _chaque_lieu() -> void:
 	print("\n-- Chaque lieu --")
 	for lieu: Dictionary in EmmeneMoi.lieux(self):
@@ -129,7 +165,7 @@ func _chaque_lieu() -> void:
 func _les_noms() -> void:
 	print("\n-- Les noms --")
 	for cas in [["Château", "chateau"], ["CHATEAU", "chateau"], ["chateu", "chateau"], ["forêt", "foret"], ["Maëlle", "maelle"], ["marchands", "marche"],
-			["tour ronde", "tour"], ["pont des îles", "pont"], ["terriers du gobelin", "terriers"], ["forteresse du nord", "chateau"], ["Sauron", "sauron"],
+			["base", "chateau"], ["cour", "chateau"], ["maison", "chateau"], ["tour ronde", "tour"], ["pont des îles", "pont"], ["terriers du gobelin", "terriers"], ["forteresse du nord", "chateau"], ["Sauron", "sauron"],
 			["cethiel", "cethiel"], ["vorndrak", "vorndrak"], ["îles", "iles"], ["sorcier", "sorcier"]]:
 		_verifier(EmmeneMoi.trouver(self, cas[0]).get("id", "") == cas[1], "« %s » : %s" % [cas[0], EmmeneMoi.trouver(self, cas[0]).get("id", "")])
 	var liste := Commandes.executer("/lieu")
@@ -162,22 +198,23 @@ func _depuis_un_essai() -> void:
 				and _perso().immortel and root.get_node("Joueur").inventaire.pieces == pieces and _perso().obtenir_pv() == _perso().obtenir_pv_max(),
 				"%s puis %s : il y est et il y reste, avec ses affaires (%s, %s)" % [debut, fin, ici.snappedf(0.1), dit.get_slice("\n", 0)])
 			_taper("/immortel")
-	_taper("/geste bascule")
+	var geste := _taper("/geste courant")
 	await _secondes(0.5)
 	var en_geste: bool = get_first_node_in_group("gestes_boss").en_cours()
 	var dit := _taper("/lieu lac")
 	await _secondes(1.0)
-	_verifier(en_geste and not get_first_node_in_group("gestes_boss").en_cours() and _heros().global_position.y < 20.0, "/geste puis /lieu lac : %s" % dit)
+	_verifier(en_geste and not get_first_node_in_group("gestes_boss").en_cours() and _heros().global_position.y < 20.0, "/geste (%s) puis /lieu lac : %s" % [geste, dit])
 	_taper("/plateforme feu")
 	await _secondes(0.5)
 	dit = _taper("/monde arene_vide")
 	_verifier(dit.begins_with("En route") and not _combat().en_cours(), "/plateforme puis /monde : %s" % dit)
 	await _secondes(4.0)
 	_verifier(_heros().global_position.x < -1000.0, "il y est vraiment : %s" % _heros().global_position.snappedf(1.0))
+	dit = _taper("/teleporter lac")
+	_verifier("/monde : " in dit and _heros().global_position.x < -1000.0, "dans un autre monde, /teleporter dit de rentrer : %s" % dit.replace("\n", " | "))
 	dit = _taper("/lieu chateau")
-	_verifier("/monde : " in dit and _heros().global_position.x < -1000.0, "dans un autre monde, /lieu dit de rentrer : %s" % dit.replace("\n", " | "))
-	_taper("/monde")
-	await _secondes(4.0)
+	await _secondes(6.0)
+	_verifier(Vector2(_heros().global_position.x - 66.5, _heros().global_position.z + 8.0).length() < 8.0 and _heros().is_on_floor(), "/lieu chateau ramène d'un autre monde : %s, %s" % [dit, _heros().global_position.snappedf(0.1)])
 	_poser(Vector3(0.0, 0.5, 0.0))
 	await _images(5)
 	_combat().entrer()
@@ -196,7 +233,7 @@ func _en_volant() -> void:
 		var volait: bool = _heros().get_node("VolMJ").actif()
 		var dit := _taper(ligne)
 		await _images(5)
-		var combat := ligne in ["/phase 1", "/plateforme feu"]
+		var combat: bool = ligne in ["/phase 1", "/plateforme feu"]
 		_verifier(volait and not _heros().get_node("VolMJ").actif() and not _perso().equipement.obtenir("arme").begins_with("longue_vue")
 			and _combat().en_cours() == combat and _heros().get_node("CombatJoueur").est_vivant(), "%s : %s" % [ligne, dit.get_slice("\n", 0)])
 		var pv := _perso().obtenir_pv()
