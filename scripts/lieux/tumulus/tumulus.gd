@@ -60,6 +60,7 @@ func _se_placer() -> void:
 
 func _preparer() -> void:
 	_ecarter_les_arbres()
+	_faucher_l_herbe()
 	butte = Butte.new()
 	add_child(butte)
 	await butte.batir(fiche["butte"])
@@ -92,10 +93,30 @@ func _ecarter_les_arbres() -> void:
 				arbre.collision_layer = 0
 
 
+# L'herbe suit le terrain, donc aussi sous la butte : son image du sol dit « pas ici ».
+func _faucher_l_herbe() -> void:
+	for lande: Node in get_tree().get_nodes_in_group("herbe_lande"):
+		var matiere := lande.herbe.material_override as ShaderMaterial
+		var masque: Image = (matiere.get_shader_parameter("masque") as Texture2D).get_image()
+		if masque == null:
+			continue
+		var zone: Vector4 = matiere.get_shader_parameter("zone")
+		var pas := Vector2(zone.z / masque.get_width(), zone.w / masque.get_height())
+		var rayon := float(fiche["butte"]["rayon_m"]) - 1.0
+		var ici := Vector2(global_position.x - zone.x, global_position.z - zone.y)
+		for x in range(maxi(int((ici.x - rayon) / pas.x), 0), mini(ceili((ici.x + rayon) / pas.x), masque.get_width())):
+			for y in range(maxi(int((ici.y - rayon) / pas.y), 0), mini(ceili((ici.y + rayon) / pas.y), masque.get_height())):
+				if ((Vector2(x, y) + Vector2.ONE * 0.5) * pas).distance_to(ici) < rayon:
+					var teinte := masque.get_pixel(x, y)
+					teinte.g = 0.0
+					masque.set_pixel(x, y, teinte)
+		matiere.set_shader_parameter("masque", ImageTexture.create_from_image(masque))
+
+
 func _meubler() -> void:
 	var assise: Array = fiche["trone"]["assise_m"]
 	var siege: MeshInstance3D = butte.pierre(Vector3(assise[0], assise[1], assise[2]))
-	siege.position = Vector3(0.0, float(assise[1]) / 2.0, fiche["trone"]["z"])
+	siege.position = Vector3(0.0, float(assise[1]) / 2.0, float(fiche["trone"]["z"]) - float(fiche["trone"]["recul_m"]))
 	_dedans.add_child(siege)
 	var dossier: MeshInstance3D = butte.rocher({"modele": "menhir_b", "x": 0.0, "y": -0.2, "z": float(fiche["trone"]["z"]) - 1.25,
 		"tour_deg": 90, "echelle": 0.78, "etire": [0.55, 1.0, 1.0]})

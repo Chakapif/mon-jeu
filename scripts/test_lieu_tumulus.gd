@@ -151,7 +151,7 @@ func _poser(x: float, z: float) -> void:
 
 
 ## Tout reprend sa place, le héros devant le trône et en pleine forme.
-func _neuf(x := 0.0, z := -4.6) -> void:
+func _neuf(x := 0.0, z := -5.0) -> void:
 	_perso.restaurer_tout()
 	_combat._recharges.clear()
 	_combat._bouclier = 0.0
@@ -200,6 +200,14 @@ func _tester_place() -> void:
 	await _neuf()
 	_verifier(_lieu.etape == "dort" and _lieu.cerveau.temps == Roi.Temps.ASSIS, "il dort, assis")
 	print("  son geste : %s" % _lieu.roi.lecteur.current_animation)
+	var os: Skeleton3D = _lieu.roi.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	var pied: float = _lieu.to_local(os.global_transform * os.get_bone_global_pose(os.find_bone("toes.l")).origin).y
+	_verifier(pied > -0.05 and pied < 0.2, "ses pieds touchent le sol, à %.2f m" % pied)
+	for lande: Node in get_nodes_in_group("herbe_lande"):
+		var masque: Image = lande.herbe.material_override.get_shader_parameter("masque").get_image()
+		var zone: Vector4 = lande.herbe.material_override.get_shader_parameter("zone")
+		var ici := Vector2i(Vector2(_lieu.global_position.x - zone.x, _lieu.global_position.z - zone.y) / Vector2(zone.z, zone.w) * Vector2(masque.get_size()))
+		_verifier(masque.get_pixelv(ici).g == 0.0, "aucune herbe ne pousse dans la salle")
 	_verifier(_lieu.couronne.libre() and _lieu.couronne.zone.a_portee(), "sa couronne se prend depuis le pied du trône")
 	_verifier(_joueur.is_on_floor(), "le héros tient sur le sol de la salle, à %.2f m" % _lieu.to_local(_joueur.global_position).y)
 	var pv: int = _lieu.roi.personnage.obtenir_pv()

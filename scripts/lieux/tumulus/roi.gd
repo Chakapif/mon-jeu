@@ -111,6 +111,7 @@ func se_lever() -> void:
 		return
 	_passer(Temps.SE_LEVE, regles["se_leve_s"])
 	_geste("trone/Sit_Chair_StandUp", 1.0)
+	_roi.create_tween().tween_property(_roi.modele_racine, "position:y", 0.0, 0.45)  # ses pieds restent au sol
 	_aviver(1.2)
 
 
@@ -318,6 +319,8 @@ func _ebranler() -> void:
 	_aviver(r["leve_s"])
 	get_node("/root/Sons").jouer("coup_annonce", _roi.global_position)
 	_noter("ébranle la voûte")
+	get_node("/root/Debug").noter_attaque(_roi, "voûte",
+		float(r["leve_s"]) + float(r["pierres"]) * float(r["espace_s"]) + float(r["annonce_s"]) + 0.3)
 
 
 # Du roi au mur de la salle, dans la direction [param sens].
@@ -444,6 +447,7 @@ func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
 	_aviver(_annonce_s)
 	get_node("/root/Sons").jouer("coup_annonce", _roi.global_position)
 	_noter("%s annoncé" % quoi)
+	get_node("/root/Debug").noter_attaque(_roi, quoi, _annonce_s + 0.3)
 
 
 func _montrer_la_zone(quoi: String, r: Dictionary) -> void:
@@ -609,6 +613,7 @@ func _s_asseoir() -> void:
 	acte_du = 1
 	_roi.global_transform = _trone
 	_roi.modele_racine.rotation = Vector3.ZERO
+	_roi.modele_racine.position.y = -float(regles["assis_plus_bas_m"])
 	_roi.reset_physics_interpolation()
 	_roi.velocity = Vector3.ZERO
 	_sur_place = 0
