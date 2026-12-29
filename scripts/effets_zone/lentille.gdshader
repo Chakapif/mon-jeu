@@ -1,10 +1,8 @@
-// L'espace plié autour de l'effondrement : le décor se courbe, le ciel reste droit. Dessinée
+// L'espace plié autour de l'effondrement : le décor et les étoiles se courbent. Dessinée
 // avant la zone (render_priority), qui reste donc droite et exacte par-dessus.
 // Elle relit l'écran : à couper d'abord si le jeu ralentit (« lentille » dans la fiche).
 shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-
-#include "res://scripts/ciel_relu.gdshaderinc"
 
 uniform sampler2D ecran : hint_screen_texture, repeat_disable, filter_linear;
 uniform float taille = 1.0;
@@ -33,5 +31,5 @@ void fragment() {
 	vec2 ecart = (vu - p) * smoothstep(1.9, 3.6, haut);
 	vec2 sur_ecran = ecart.x * dFdx(SCREEN_UV) / dFdx(p.x) + ecart.y * dFdy(SCREEN_UV) / dFdy(p.y);
 	ALBEDO = textureLod(ecran, clamp(SCREEN_UV + sur_ecran, vec2(0.002), vec2(0.998)), 0.0).rgb;
-	ALPHA = smoothstep(0.0, 0.08, voile) * hors_du_ciel(ALBEDO);
+	ALPHA = smoothstep(0.0, 0.08, voile);
 }
