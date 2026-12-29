@@ -134,9 +134,14 @@ func _monter(titre: String) -> void:
 # Attend que le monstre soit prêt. Renvoie le nombre d'images.
 func _arrivee() -> int:
 	var images := 0
+	var refus := ""  # ce que /kill répond pendant son entrée
 	while (_gardiens.gardien == null or not _gardiens.gardien.actif) and images < 600:
 		await physics_frame
 		images += 1
+		if _gardiens.gardien != null and not _gardiens.gardien.actif:
+			refus = _gardiens.gardien.pourquoi_intouchable()
+	_verifier(refus.contains("à refaire dans") and (_gardiens.gardien == null or _gardiens.gardien.pourquoi_intouchable() == ""),
+			"/kill dit pourquoi il ne meurt pas pendant son entrée, et seulement là")
 	return images
 
 

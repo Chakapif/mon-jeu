@@ -165,6 +165,11 @@ func repoussable() -> bool:
 	return false
 
 
+## Pour /kill : ce qui le protège en ce moment, "" si rien.
+func pourquoi_intouchable() -> String:
+	return "" if est_sorti() else "il sort encore de terre, à refaire dans %d s" % ceili(_sort)
+
+
 ## Rien ne l'interrompt.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0 or not est_sorti():

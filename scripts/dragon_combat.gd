@@ -192,6 +192,7 @@ func _combattre(delta: float) -> void:
 	var sixiemes: Array = reglages["paliers_en_vol_sixiemes" if en_vol else "paliers_au_sol_sixiemes"]
 	cible.plancher = roundi(cible.personnage.obtenir_pv_max()
 			* float(sixiemes[mini(_vols, sixiemes.size() - 1)]) / 6.0)
+	cible.prochaine_etape = "quand il se sera posé" if en_vol else "quand il aura décollé"
 	if not en_vol:
 		cible.plancher = maxi(cible.plancher, 1)
 	var au_palier: bool = en_vol and cible.plancher > 0 \

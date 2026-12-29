@@ -267,6 +267,11 @@ func repoussable() -> bool:
 	return false
 
 
+## Pour /kill : ce qui le protège en ce moment, "" si rien.
+func pourquoi_intouchable() -> String:
+	return "" if actif else "il entre en scène, à refaire dans 2 s"
+
+
 ## Rien ne l'interrompt.
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or not actif or montant <= 0:

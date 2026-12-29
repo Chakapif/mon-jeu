@@ -541,7 +541,8 @@ l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.
 dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par le chemin normal : butin, expérience,
 quêtes et vagues suivent. Le dragon volant descend seulement à son palier de vie,
 le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant la
-scène du sorcier ni en se relevant.
+scène du sorcier ni en se relevant. Quand quelqu'un reste debout, la réponse dit pourquoi
+et quand recommencer : « Géant (il entre en scène, à refaire dans 2 s) ».
 
 `/immortel` sert à essayer un boss sans mourir ; la même commande l'éteint. Les
 coups comptent (vie, bruit, geste, étourdissement) mais la vie s'arrête à 1 : rien

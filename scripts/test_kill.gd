@@ -21,6 +21,7 @@ func _tout() -> void:
 	await _ouvrir_la_carte()
 	await _la_vague()
 	await _les_mannequins()
+	await _l_infernal_qui_sort()
 	await _le_boss_et_le_dragon()
 	_sur_la_carte_de_jeu()
 	print("%d réussis, %d échecs" % [_reussis, _echecs])
@@ -73,6 +74,21 @@ func _les_mannequins() -> void:
 	await _images(5)
 
 
+# Intouchable tant qu'il sort du cratère : la réponse le dit, et le même /kill marche ensuite.
+func _l_infernal_qui_sort() -> void:
+	var infernal: Node3D = load("res://scenes/infernal.tscn").instantiate()
+	infernal.position = _joueur().global_position + Vector3(6.0, 0.0, 0.0)
+	current_scene.add_child(infernal)
+	infernal.sortir()
+	await _images(5)
+	_verifier(_kill(infernal) == "Ne peut pas mourir maintenant : Infernal (il sort encore de terre, à refaire dans %d s)" % ceili(infernal._sort)
+			and infernal.est_vivant(), "infernal qui sort de terre : la réponse dit pourquoi et quand recommencer")
+	_verifier(await _attendre(func(): return infernal.est_sorti()), "il est sorti")
+	_verifier(_kill(infernal) == "1 ennemi tué", "sorti, il meurt")
+	infernal.queue_free()
+	await _images(2)
+
+
 func _phase() -> String:
 	return _ev.memoire.etat.get("phase", "combat")
 
@@ -108,7 +124,8 @@ func _le_boss_et_le_dragon() -> void:
 
 	var dragon: Node3D = _combat_dragon().cible
 	var vie: Personnage = dragon.personnage
-	_verifier(_kill(dragon) == "Ne peut pas mourir maintenant : Dragon vert", "dragon volant : la réponse")
+	_verifier(_kill(dragon).begins_with("Ne peut pas mourir maintenant : Dragon vert (palier : sa vie s'arrête à %d sur %d, à refaire quand il"
+		% [vie.obtenir_pv(), vie.obtenir_pv_max()]), "dragon volant : la réponse dit le palier et quand recommencer")
 	_verifier(dragon.est_vivant() and vie.obtenir_pv() == dragon.plancher and vie.obtenir_pv() < vie.obtenir_pv_max(),
 		"il descend à son palier, pas plus (%d sur %d)" % [vie.obtenir_pv(), vie.obtenir_pv_max()])
 	# Son dernier vol : plus de palier.
