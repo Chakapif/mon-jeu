@@ -66,7 +66,8 @@ var _reste := 0.0            # avant que son prochain coup touche
 var _attente := 0.0          # avant la prochaine
 var _cycle: Array = []       # la suite prévue : [[attaque, sorte], ...]
 var _sacs := {}              # couleur -> les attaques pas encore sorties
-var _derniere := {}          # couleur -> la dernière sortie du sac
+var _derniere := {}          # sorte -> la dernière sortie du sac
+var _lancee := {}            # sorte -> la dernière vraiment lancée
 var _sac_des_zones: Array = []
 var _zones_dues := 0         # combien de fois il doit encore casser le sol
 var _zones_ici := 0          # combien de fois il l'a cassé depuis la bascule
@@ -430,11 +431,13 @@ func _choisir() -> void:
 			if nom != voulue[0]:  # ce n'est que partie remise
 				if sorte == voulue[1] or voulue[1] == "zone":
 					_sacs.get_or_add(voulue[1], []).push_front(voulue[0])
+					_derniere[voulue[1]] = _lancee.get(voulue[1], "")  # elle n'est pas sortie
 				else:
 					_cycle.erase([nom, sorte])  # si elle venait juste après, elles changent de place
 					_cycle.push_front(voulue)
 			_annoncer(nom)
 			_derniere[sorte_de(nom)] = nom
+			_lancee[sorte_de(nom)] = nom
 			_attaques_du_passage += 1
 			if sorte_de(nom) == "zone":
 				_zones_dues -= 1
@@ -621,7 +624,7 @@ func _une_autre(sorte: String) -> String:
 	var autres := _attaques(sorte)
 	autres.shuffle()
 	autres.sort_custom(func(a: String, b: String) -> bool: return _faites.get(a, 0) < _faites.get(b, 0))
-	var derniere: String = _derniere.get(sorte, "")
+	var derniere: String = _lancee.get(sorte, "")
 	autres.erase(derniere)
 	for nom: String in autres:
 		if _possible(nom):
