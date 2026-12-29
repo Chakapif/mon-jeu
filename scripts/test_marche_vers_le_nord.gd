@@ -7,8 +7,10 @@ const RetourSur := preload("res://scripts/retour_sur.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const LIBRE_M := 25.0  # aucun ennemi plus près du départ
-## Où le tremplin doit mener : le sorcier et le loup, sur le chemin du nord.
-const BUTS := {"le sorcier": Vector3(-8, 0, 118), "la clairière du loup": Vector3(25, 0, 40)}
+const COUR := Rect2(62, -28, 56, 56)  # la cour du château, murs non compris
+const SORCIER := Vector2(-8, 118)
+## Trois façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite].
+const VOLS := {"sans piquer": [0.0, -20.0], "en piquant un peu": [0.3, 8.7], "en piquant à fond": [1.0, 8.7]}
 
 const LIMITE_S := 280  # secondes de vraie horloge
 
@@ -96,7 +98,7 @@ func _tester_le_depart() -> void:
 	var ennemi: float = abri.ennemi_le_plus_proche(ici)
 	_verifier(ennemi > LIBRE_M, "aucun ennemi à moins de %.0f m (le plus proche : %.0f m)" % [LIBRE_M, ennemi])
 	_verifier(abri.pourquoi_pas_sur(_joueur, ici) == "", "la place est sûre")
-	for chemin: String in ["Pnjs/Maelle", "Essais/Tremplin", "Essais/Mannequins/Mannequin1", "Essais/Mannequins/Mannequin3"]:
+	for chemin: String in ["Pnjs/Maelle", "Essais/Mannequins/Mannequin1", "Essais/Mannequins/Mannequin3"]:
 		var noeud: Node3D = _carte.get_node(chemin)
 		var sol := _sol(noeud.global_position, noeud)
 		_verifier(_plat(noeud.global_position).distance_to(voulu) < 20.0 and absf(noeud.global_position.y - sol) < 0.12,
@@ -183,31 +185,53 @@ func _tester_la_mort() -> void:
 
 func _tester_le_tremplin() -> void:
 	_titre("Le tremplin")
+	var tremplin: Node3D = _carte.get_node("Essais/Tremplin")
+	var ici := tremplin.global_position
+	var sol := _sol(ici, tremplin)
+	_verifier(absf(ici.y - sol) < 0.12, "il est posé sur le sol (à %.2f m de lui)" % (ici.y - sol))
+	var lieu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/lieux_vivants/sorcier.json"))
+	_verifier(_plat(ici).distance_to(SORCIER) > float(lieu["rayon_m"]) + 8.0,
+		"il est hors du lieu du sorcier (à %.0f m, son lieu fait %.0f m)" % [_plat(ici).distance_to(SORCIER), lieu["rayon_m"]])
+	var ennemi: float = RetourSur.de(_carte).ennemi_le_plus_proche(ici)
+	_verifier(ennemi > LIBRE_M, "aucun ennemi à moins de %.0f m (le plus proche : %.0f m)" % [LIBRE_M, ennemi])
 	for nom in ["Ennemis", "BulleEnnemis"]:
 		var noeud := _carte.get_node_or_null(nom)
 		if noeud != null:
 			noeud.process_mode = Node.PROCESS_MODE_DISABLED
 	root.get_node("Joueur").personnage.immortel = true
+	for nom: String in VOLS:
+		var haut := await _planer(tremplin, Vector3(90, 0, -2), VOLS[nom])
+		await _images(60)
+		var pose := _joueur.global_position
+		_verifier(haut > 30.0 and COUR.has_point(_plat(pose)) and pose.y < 4.0 and _joueur.is_on_floor(),
+			"%s : monté à %.0f m, posé dans la cour du château, en %s" % [nom, haut, pose.snappedf(0.1)])
+
+
+# Saute du tremplin et plane vers le but, « avancer » tenu, jusqu'à se poser. Renvoie la hauteur gagnée.
+func _planer(tremplin: Node3D, but: Vector3, facon: Array) -> float:
 	var vol := _joueur.get_node("VolPlane")
-	var tremplin: Node3D = _carte.get_node("Essais/Tremplin")
-	for nom: String in BUTS:
-		vol.arreter()
-		_joueur.velocity = Vector3.ZERO
-		_joueur.global_position = tremplin.global_position + Vector3(0, 0.2, 6)
-		await _images(5)
-		_joueur.global_position = tremplin.global_position + Vector3.UP * 0.2
-		await _images(30)
-		_verifier(vol.actif(), "il lance le héros")
-		var depart := _joueur.global_position.y
-		var haut := depart
-		var but: Vector3 = BUTS[nom]
-		Input.action_press("avancer")
-		for i in 1500:
-			if not vol.actif() or _plat(_joueur.global_position).distance_to(_plat(but)) < 8.0:
-				break
-			_joueur.cap = atan2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z)
-			haut = maxf(haut, _joueur.global_position.y)
-			await physics_frame
-		Input.action_release("avancer")
-		var reste := _plat(_joueur.global_position).distance_to(_plat(but))
-		_verifier(haut - depart > 30.0 and reste < 25.0, "de là, on plane jusqu'à %s (monté à %.0f m, arrivé à %.0f m du but)" % [nom, haut - depart, reste])
+	vol.arreter()
+	_joueur.velocity = Vector3.ZERO
+	_joueur.global_position = tremplin.global_position + Vector3(0, 0.2, 6)
+	await _images(5)
+	_joueur.global_position = tremplin.global_position + Vector3.UP * 0.2
+	for i in 30:
+		await physics_frame
+		if vol.actif():
+			break
+	var haut := _joueur.global_position.y
+	var bas := haut
+	var releve := false
+	Input.action_press("avancer")
+	for i in 1500:
+		if not vol.actif():
+			break
+		var vers := but - _joueur.global_position
+		if _plat(vers).length() > 3.0:
+			_joueur.cap = atan2(vers.x, vers.z)
+		releve = vol.jauge() > 0.0 if releve else vol.jauge() >= facon[0]
+		_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(facon[1] if releve else -55.0)
+		haut = maxf(haut, _joueur.global_position.y)
+		await physics_frame
+	Input.action_release("avancer")
+	return haut - bas
