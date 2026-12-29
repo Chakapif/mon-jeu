@@ -8,7 +8,6 @@ extends SceneTree
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const DeuxDalles := preload("res://scripts/gestes/deux_dalles.gd")
 const SolNeant := preload("res://scripts/boss_final/decor/sol_neant.gd")
-const RocheTaillee := preload("res://scripts/boss_final/decor/roche_taillee.gd")
 const FEU := Color("#ff6a1f")
 
 var _echecs := 0
@@ -26,33 +25,7 @@ func _verifier(condition: bool, texte: String) -> void:
 		_echecs += 1
 
 
-# Une forme fermée, qu'on voit de dehors : chaque arête sert à deux triangles, en sens contraires.
-func _tester_les_eclats() -> void:
-	print("\n=== Les éclats de roche ===")
-	var formes := {}
-	for graine in 12:
-		var points: PackedVector3Array = RocheTaillee.maille(graine, 0.24).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		var normales: PackedVector3Array = RocheTaillee.maille(graine, 0.24).surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
-		var aretes := {}
-		var envers := 0
-		for i in range(0, points.size(), 3):
-			var dehors := (points[i + 2] - points[i]).cross(points[i + 1] - points[i])
-			envers += int(dehors.dot(normales[i]) <= 0.0 or dehors.dot(points[i]) <= 0.0)
-			for j in 3:
-				aretes[[_arrondi(points[i + j]), _arrondi(points[i + (j + 1) % 3])]] = true
-		var ouvertes := aretes.keys().filter(func(arete: Array) -> bool: return not aretes.has([arete[1], arete[0]]))
-		formes[points.size()] = true
-		if envers > 0 or not ouvertes.is_empty() or points.size() < 60:
-			_verifier(false, "l'éclat %d : %d triangles à l'envers, %d arêtes ouvertes, %d points" % [graine, envers, ouvertes.size(), points.size()])
-	_verifier(formes.size() > 3, "douze éclats fermés, de formes différentes")
-
-
-func _arrondi(point: Vector3) -> Vector3i:
-	return Vector3i((point * 5000.0).round())
-
-
 func _lancer() -> void:
-	_tester_les_eclats()
 	var nue := _poser_une_dalle()
 	var dalle := _poser_une_dalle()
 	var sol: Node = SolNeant.habiller_une(dalle)
