@@ -16,6 +16,7 @@ const HAUT := 90.0
 const PHRASE := "Un seul est pour toi : choisis"
 const SAC_PLEIN := "Ton sac est plein : fais de la place, puis reviens"
 
+var titre := "Le coffre"
 var panneau: PanelContainer
 var choix: ChoixRecompense
 var phrase: Label
@@ -41,7 +42,7 @@ func ouvrir(cles: Array[String]) -> void:
 	choix.proposer(cles, 0)
 	panneau.visible = true
 	_actualiser()
-	get_node("/root/Debug").noter("fenetre", "ouverte : coffre du camp, %s" % ", ".join(cles))
+	get_node("/root/Debug").noter("fenetre", "ouverte : %s, %s" % [titre.to_lower(), ", ".join(cles)])
 	ouverture_change.emit(true)
 
 
@@ -98,10 +99,10 @@ func _construire() -> void:
 	var contenu := VBoxContainer.new()
 	contenu.add_theme_constant_override("separation", 10)
 	marge.add_child(contenu)
-	var titre := Label.new()
-	titre.text = "Le coffre du camp"
-	titre.add_theme_font_size_override("font_size", 20)
-	contenu.add_child(titre)
+	var entete := Label.new()
+	entete.text = titre
+	entete.add_theme_font_size_override("font_size", 20)
+	contenu.add_child(entete)
 	phrase = Label.new()
 	contenu.add_child(phrase)
 	choix = ChoixRecompense.new()

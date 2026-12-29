@@ -7,7 +7,8 @@ extends Node3D
 ## cloche de la cour, ou /siege. Une minute d'alerte, puis les vagues, avec une pause
 ## entre deux pour réparer. Chaque groupe annonce sa porte avant d'arriver.
 ##
-## Gagné : la dernière vague est battue. Perdu : le coffre personnel est détruit, le
+## Gagné : la dernière vague est battue, et un coffre attend près de la cloche
+## ("recompense", CHOIX PROVISOIRE). Perdu : le coffre personnel est détruit, le
 ## joueur tombe, ou le jeu est quitté (le siège commencé est écrit dans la partie ; relu
 ## sans être fini, il compte comme une défaite).
 ##
@@ -21,6 +22,7 @@ enum Etat { CALME, ALERTE, VAGUE, PAUSE }
 
 const Apparition := preload("res://scripts/apparition.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
+const CoffreDeCamp := preload("res://scripts/coffre_de_camp.gd")
 const Compagnie := preload("res://scripts/compagnie.gd")
 const MortDuChef := preload("res://scripts/mort_du_chef.gd")
 const Mission := preload("res://scripts/mission.gd")
@@ -75,6 +77,7 @@ func _ready() -> void:
 	Commandes.ajouter("siege", "le siège du château (N : à la vague N, stop : arrêter sans rien perdre)", commande)
 	compagnie = Compagnie.new(self)
 	add_child(compagnie)
+	_poser_la_recompense.call_deferred()  # gagnée avant de quitter, pas encore prise
 	_perdre_s_il_a_ete_quitte()
 
 
@@ -364,8 +367,34 @@ func _finir_la_vague() -> void:
 
 func _gagner() -> void:
 	_noter("gagné en %d s : %d ennemis battus" % [roundi(_duree), _tues])
-	_annoncer("Le château a tenu", "")
+	_annoncer("Le château a tenu", "Ta récompense t'attend près de la cloche")
+	var chateau_garde: Dictionary = get_node("/root/Sauvegarde").chateau
+	if not chateau_garde.has("recompense"):
+		chateau_garde["recompense"] = randi()
+	_poser_la_recompense()
 	_finir(true)
+
+
+# Un seul coffre à la fois : il reste là jusqu'à ce que le joueur l'ait ouvert.
+func _poser_la_recompense() -> void:
+	var garde: Dictionary = get_node("/root/Sauvegarde").chateau
+	if not garde.has("recompense") or has_node("Recompense"):
+		return
+	var coffre := CoffreDeCamp.new()
+	coffre.name = "Recompense"
+	coffre.nom = "coffre du siège"
+	coffre.reglages = reglages["recompense"]
+	var place: Array = reglages["recompense"]["place"]
+	coffre.position = Vector3(place[0], chateau.cloche.global_position.y, place[1])
+	coffre.rotation_degrees.y = 90.0
+	add_child(coffre)
+	coffre.graine = int(garde["recompense"])
+	coffre.etat = CoffreDeCamp.Etat.OUVRABLE
+	coffre.vide.connect(func() -> void:
+		get_node("/root/Sauvegarde").chateau.erase("recompense")
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+		coffre.name = "RecompensePrise"
+		get_tree().create_timer(CORPS_S, false).timeout.connect(coffre.queue_free))
 
 
 ## [param pourquoi] : "coffre" ou "mort" (siege.json, "defaite"). Coffre détruit, ceux qui

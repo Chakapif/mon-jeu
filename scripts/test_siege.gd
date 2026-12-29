@@ -31,6 +31,7 @@ func _tout_tester() -> void:
 	_tester_les_donnees()
 	await _tester_la_cloche()
 	await _tester_les_dix_vagues()
+	await _tester_la_recompense()
 	await _tester_une_vraie_vague()
 	await _tester_le_coffre_detruit()
 	await _tester_le_heros_tombe()
@@ -175,6 +176,27 @@ func _une_vague(i: int, faux: Array) -> void:
 		faux.append("vague %d : état %s après" % [i + 1, _siege.etat])
 	_siege.commande(["stop"])
 	await _images(3)
+
+
+func _tester_la_recompense() -> void:
+	print("-- La récompense, après la dixième vague --")
+	var coffre: StaticBody3D = _siege.get_node_or_null("Recompense")
+	_verifier(coffre != null and coffre.etat == coffre.Etat.OUVRABLE, "un coffre attend dans la cour")
+	if coffre == null:
+		return
+	var place := coffre.global_position
+	_verifier(place.distance_to(_cloche().global_position) < 5.0
+		and Navigation.pour(_joueur).au_plus_pres(place).distance_to(place) < 2.0, "près de la cloche, sur du libre")
+	var propose: Array[String] = coffre.objets()
+	_verifier(propose.size() == 3 and propose.all(func(cle: String) -> bool: return cle.contains(":epique")),
+		"trois équipements épiques : %s" % [propose])
+	_verifier(_sauvegarde._lire_chateau(JSON.parse_string(JSON.stringify(_sauvegarde.chateau)), []).get("recompense", -1) == coffre.graine,
+		"pas encore ouvert, il est dans la partie")
+	_siege._poser_la_recompense()
+	_verifier(_siege.find_children("Recompense*", "", false, false).size() == 1, "un seul coffre à la fois")
+	coffre._donner(propose[0])
+	_verifier(not _sauvegarde.chateau.has("recompense") and not coffre.a_portee()
+		and root.get_node("Joueur").inventaire.compter(propose[0]) == 1, "un objet pris, le coffre est vide pour de bon")
 
 
 func _tester_une_vraie_vague() -> void:
