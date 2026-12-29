@@ -255,10 +255,10 @@ func _sort_immediat() -> void:
 	_abattre(2.5)
 	_verifier(parfaite.reste > 3.9 and parfaite.cases_a_incantation().size() >= 2, "offert pour %.1f s" % parfaite.reste)
 	await _banc.secondes(0.3)
-	var pv := _pv(e)
-	var mana: int = combat.stats.mana_courante
 	Input.action_press("avancer")
 	await _banc.images(2)
+	var pv := _pv(e)
+	var mana: int = combat.stats.mana_courante  # juste avant : en combat, elle remonte point par point
 	lances.clear()
 	_verifier(_banc.appuyer("foudre") and lances == ["foudre"] and not combat.incante() and _pv(e) < pv,
 		"la foudre part tout de suite, en courant")
