@@ -44,6 +44,7 @@
 		"fantome": {"famille": "combats", "exemple": "/fantome", "systeme": "ton_fantome"},
 		"geste": {"famille": "combats", "hors_essai": true, "au_sol": true, "exemple": "/geste regard", "systeme": "gestes_boss"},
 		"loup": {"famille": "combats", "exemple": "/loup", "systeme": "loup_compagnon"},
+		"garlon": {"famille": "combats", "exemple": "/garlon", "systeme": "actions_essai"},
 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
 		"stop": {"famille": "combats", "exemple": "/stop"},
 		"nuit": {"famille": "combats", "exemple": "/nuit belier", "groupe": "lieu", "mots": {"nuit": "/nuit {suite}"}, "phrase": "au grand siège : la nuit repart de ce moment"},

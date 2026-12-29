@@ -88,7 +88,9 @@ func _rien_ailleurs() -> void:
 	print("-- Les cartes du game designer")
 	for carte: String in ["jeu", "jeanzantest"]:
 		await _ouvrir(carte)
-		_verifier("inconnue" in Commandes.executer("/garlon"), "%s : /garlon n'existe pas" % carte)
+		# Jeanzantest hérite de la carte d'essai : la commande y est connue, mais éteinte.
+		var reponse := Commandes.executer("/garlon")
+		_verifier("inconnue" in reponse or "éteint" in reponse, "%s : /garlon est refusé (%s)" % [carte, reponse])
 		await _pas(90)
 		_verifier(current_scene.get_node_or_null(PassageMonde.NOM) == null, "%s : aucun passage, le héros n'a pas bougé de carte" % carte)
 
