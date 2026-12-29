@@ -2,8 +2,9 @@ extends Node3D
 ## =============================================================================
 ## reception.gd — Après une bascule on tombe de haut : un dash au bon moment, et rien
 ## =============================================================================
-## Ce que coûte la chute est la règle commune à tout le jeu (degats_de_chute.gd). Ici,
-## seulement le geste qui l'annule : dasher dans les « fenetre_s » avant de toucher.
+## Dasher dans les « fenetre_s » avant de toucher annule la chute. Sinon elle coûte
+## « part_vie », quelle que soit la hauteur : le prix d'une erreur majeure. La règle commune
+## aux chutes du jeu (degats_de_chute.gd) ne s'y ajoute pas.
 ##
 ## Un anneau au sol montre où l'on tombe. Il se referme pendant la chute, et rougit quand
 ## le dash compte. Ce dash-là s'arrête au bord du sol : il ne jette personne dans un trou.
@@ -81,8 +82,8 @@ func _physics_process(_delta: float) -> void:
 			_oublier(joueur)
 			continue
 		var chute: Chute = _chutes[joueur]
+		get_tree().call_group("degats_de_chute", "se_rattraper", joueur)  # cette chute a son prix à elle
 		if chute.a_temps:
-			get_tree().call_group("degats_de_chute", "se_rattraper", joueur)
 			_retenir_au_bord(joueur, chute)
 		if not joueur.is_on_floor():
 			_montrer(joueur, chute)
@@ -90,8 +91,17 @@ func _physics_process(_delta: float) -> void:
 			chute.anneau.visible = false  # il finit sa roulade
 		else:
 			Punitions.noter("chute de la bascule : %s" % ("dash à temps" if chute.a_temps else "pas de dash"))
-			touche_le_sol.emit(joueur, chute.a_temps)
 			_oublier(joueur)
+			if not chute.a_temps:
+				_payer(joueur)
+			touche_le_sol.emit(joueur, chute.a_temps)
+
+
+# Comme une punition (commun/punitions.gd) : ni armure ni objet n'y changent rien.
+func _payer(joueur: CharacterBody3D) -> void:
+	var personnage: Personnage = get_node("/root/Joueur").personnage
+	Punitions.annoncer("chute", "chute")
+	OutilsJoueur.combat(joueur).stats.blesser(ceili(personnage.pv_max_sans_equipement() * float(reglages["part_vie"])))
 
 
 func _retenir_au_bord(joueur: CharacterBody3D, chute: Chute) -> void:
