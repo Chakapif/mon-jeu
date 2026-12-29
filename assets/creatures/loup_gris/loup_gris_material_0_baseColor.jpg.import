@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0yc5wbgjcqh6"
-path="res://.godot/imported/loup_gris_material_0_baseColor.jpg-901f2b3f8bf463189724c2cc4bf4439a.ctex"
+path.s3tc="res://.godot/imported/loup_gris_material_0_baseColor.jpg-901f2b3f8bf463189724c2cc4bf4439a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b861f0a60ff3988b8913b49ed38538e6"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/creatures/loup_gris/loup_gris_material_0_baseColor.jpg"
-dest_files=["res://.godot/imported/loup_gris_material_0_baseColor.jpg-901f2b3f8bf463189724c2cc4bf4439a.ctex"]
+dest_files=["res://.godot/imported/loup_gris_material_0_baseColor.jpg-901f2b3f8bf463189724c2cc4bf4439a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
