@@ -66,6 +66,9 @@ var _longueur := 0.0     # de la fente annoncée, jusqu'au mur
 var _bloque := 0.0
 var _detour := 0.0
 var _cote := 1.0
+var _sens_du_detour := Vector3.BACK
+var _libre := 0.0        # secondes de marche sans obstacle
+var _detours := 0        # de suite : chacun dure plus longtemps que le précédent
 
 
 func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Transform3D) -> void:
@@ -168,6 +171,7 @@ func tenir(delta: float) -> bool:
 			elif _reste <= 0.0 and not voute.en_cours():
 				_roi.lecteur.speed_scale = 1.0
 				_passer(Temps.CHERCHE)
+				_reculer()  # il est resté là longtemps : il arrache son arme et se dégage
 		Temps.SE_LEVE, Temps.COINCE, Temps.APPELLE:
 			if _reste <= 0.0:
 				_roi.lecteur.speed_scale = 1.0
@@ -309,7 +313,6 @@ func _changer_d_acte() -> void:
 func _ebranler() -> void:
 	var r: Dictionary = regles["ebranler"]
 	_ebranler_dans = r["tous_les_s"]
-	_compter_sur_place()  # la voûte tombe longtemps : cela compte comme un coup donné de là
 	_passer(Temps.EBRANLE, r["leve_s"])
 	_geste("ennemi/2H_Melee_Attack_Chop", 0.0, float(r["impact_s"]) / float(r["leve_s"]))
 	_aviver(r["leve_s"])
@@ -332,18 +335,42 @@ func _marcher(delta: float, but: Vector3) -> void:
 	var sens := vers.normalized()
 	_detour = maxf(_detour - delta, 0.0)
 	if _detour > 0.0:
-		sens = sens.rotated(Vector3.UP, _cote * 1.25)
+		sens = _sens_du_detour
 	_roi.velocity.x = sens.x * _roi.vitesse
 	_roi.velocity.z = sens.z * _roi.vitesse
 	_roi._regarder(sens)
 	_roi._jouer(_roi.anim_poursuite)
-	# Un tombeau en travers : il le contourne, une fois par la droite, une fois par la gauche.
+	# Un tombeau en travers : il le contourne par où la place est libre.
 	var reelle := _roi.get_real_velocity()
-	_bloque = _bloque + delta if Vector2(reelle.x, reelle.z).length() < _roi.vitesse * 0.35 else 0.0
-	if _bloque > 0.3:
+	if Vector2(reelle.x, reelle.z).length() < _roi.vitesse * 0.35:
+		_bloque += delta
+		_libre = 0.0
+	else:
 		_bloque = 0.0
-		_detour = DETOUR_S
-		_cote = -_cote
+		_libre += delta
+		if _libre > 1.5:
+			_detours = 0
+	if _bloque > 0.3:
+		_contourner(vers.normalized())
+
+
+# Pris dans un angle, à droite comme à gauche tout est bouché : il cherche plus large, au
+# besoin derrière lui, et s'écarte plus longtemps à chaque nouvel échec.
+func _contourner(vers: Vector3) -> void:
+	_bloque = 0.0
+	_cote = -_cote
+	_detours += 1
+	_detour = DETOUR_S * minf(1.0 + 0.5 * (_detours - 1), 3.0)
+	var voulu: float = _roi.vitesse * _detour
+	var mieux := -1.0
+	for angle: float in [0.7, -0.7, 1.25, -1.25, 1.9, -1.9, 2.5, -2.5, PI]:
+		var sens := vers.rotated(Vector3.UP, _cote * angle)
+		var libre := _place_libre(sens, voulu)
+		if libre > mieux + 0.3:
+			mieux = libre
+			_sens_du_detour = sens
+		if libre >= voulu * 0.8:
+			return
 
 
 # --- Ses coups --------------------------------------------------------------------------------
@@ -393,15 +420,11 @@ func _avancer_dans_le_coup() -> void:
 		_roi.velocity.z = pas.z
 
 
-func _compter_sur_place() -> void:
-	_sur_place = _sur_place + 1 if _place.distance_to(_roi.global_position) < 1.0 else 1
-	_place = _roi.global_position
-
-
 func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
 	coup = quoi
 	_dernier = quoi
-	_compter_sur_place()
+	_sur_place = _sur_place + 1 if _place.distance_to(_roi.global_position) < 1.0 else 1
+	_place = _roi.global_position
 	var r: Dictionary = regles[quoi]
 	_annonce_s = regles["double_annonce_s"] if vite else r["annonce_s"]
 	_sens = vers - _roi.global_position
