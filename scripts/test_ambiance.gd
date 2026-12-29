@@ -123,6 +123,34 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# F1 passe des ombres d'avant aux ombres allégées sans recharger la carte, et le journal le dit.
+func _controler_les_ombres(carte: Node, ambiance: Node, soleil: DirectionalLight3D) -> void:
+	var lignes: Array[String] = []
+	var noter := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	var panneau: Node = carte.get_node("Essais/PanneauF1")
+	var ombres: Dictionary = ambiance.reglages["ombres_au_loin"]
+	var au_depart := [soleil.directional_shadow_max_distance, soleil.directional_shadow_split_1, ambiance.carte_des_ombres]
+	_verifier(au_depart[0] >= 70.0, "les ombres vont aussi loin qu'avant (%.0f m)" % au_depart[0])
+	for choix: Dictionary in ombres["choix"]:
+		var bouton: Button = panneau.find_child("Ombres_" + choix["id"], true, false)
+		_verifier(bouton != null, "ombres « %s » : un bouton dans F1" % choix["nom"])
+		if bouton == null:
+			continue
+		lignes.clear()
+		bouton.pressed.emit()
+		var pose := [soleil.directional_shadow_max_distance, soleil.directional_shadow_split_1, ambiance.carte_des_ombres]
+		var voulu := [choix.get("distance_m", 70.0), choix.get("partage", 0.3), int(choix.get("carte_px", ambiance.reglages["ombres"]["carte_px"]))]
+		_verifier(is_equal_approx(pose[0], voulu[0]) and is_equal_approx(pose[1], voulu[1]) and pose[2] == voulu[2]
+			and pose[2] == nearest_po2(pose[2]), "ombres « %s » : %s" % [choix["nom"], pose])
+		_verifier(lignes.any(func(l: String) -> bool: return l.begins_with("[image] ombres du soleil choisies dans F1 : " + choix["nom"])), "et une ligne au journal")
+		if choix["id"] == ombres["depart"]:
+			_verifier(pose == au_depart, "c'est le choix du départ")
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	ambiance.choisir_les_ombres(ombres["depart"])
+	ambiance.ombres_choisies = ""
+
+
 func _controler_essai(carte: Node) -> void:
 	print("\n-- Ciel et lumière --")
 	var ambiance: Node = carte.get_node("Essais/Ambiance")
@@ -134,10 +162,7 @@ func _controler_essai(carte: Node) -> void:
 		_verifier(ciel.get_shader_parameter(nom) is Texture2D, "image du ciel : %s" % nom)
 	_verifier(ciel.get_shader_parameter("etoiles_rondes") == true
 		and ciel.get_shader_parameter("etoiles").resource_path.ends_with("/voie_lactee.webp"), "étoiles rondes, sur une Voie lactée sans étoiles")
-	var cote := int(ambiance.reglages["ombres"]["carte_px"])
-	_verifier(ambiance.carte_des_ombres == cote and cote == nearest_po2(cote) and cote >= 2048,
-		"ombres du soleil dessinées sur %d pixels" % cote)
-	_verifier(soleil.directional_shadow_max_distance >= 70.0, "elles vont aussi loin qu'avant (%.0f m)" % soleil.directional_shadow_max_distance)
+	_controler_les_ombres(carte, ambiance, soleil)
 	var env: Environment = carte.get_node("WorldEnvironment").environment
 	_verifier(env.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and ciel.get_shader_parameter("reflets") == true
 		and ciel.get_shader_parameter("reflet_horizon").length() > 0.1, "le métal a un ciel à refléter")

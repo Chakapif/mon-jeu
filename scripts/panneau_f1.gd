@@ -24,6 +24,7 @@ const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Forte": 1.6}
 const Outils := preload("res://scripts/outils.gd")
 const SOURCE := "panneau d'essai F1"
+const Ambiance := preload("res://scripts/ambiance.gd")
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
@@ -41,6 +42,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"gobelin_voleur": "Gobelin voleur",
 	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
 	"elephant_sauvage": "Éléphant : bête de guerre sauvage",
+	"ombres_au_loin": "Ombres du soleil allégées au loin",
 	"planeur": "Vrai planeur (sinon la voile rouge)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
@@ -91,6 +93,8 @@ func _ready() -> void:
 	_case(perso, "Invincible", "Invincible", invincible, _invincible)
 	_case(perso, "SansAttente", "Sorts sans attente", sans_attente, _sans_attente)
 	_remettre_les_aides.call_deferred()
+	if Catalogue.systeme_actif("ombres_au_loin"):
+		_ombres()
 	if Catalogue.systeme_actif("chiffres_degats"):
 		var chiffres := _rangee("Taille des chiffres de dégâts (tout de suite)")
 		for nom: String in TAILLES_DES_CHIFFRES:
@@ -268,6 +272,15 @@ func pieces() -> void:
 	_joueur.inventaire.gagner_pieces(PIECES)
 	get_node("/root/Debug").noter("butin", "reçu : %s, panneau F1" % Butin.texte_monnaie(PIECES))
 	JournalObjets.noter({Butin.MONNAIE: PIECES}, SOURCE)
+
+
+# Les ombres du soleil : ambiance.gd.
+func _ombres() -> void:
+	var rangee := _rangee("Ombres du soleil (tout de suite)")
+	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Ambiance.CHEMIN_REGLAGES))
+	for choix: Dictionary in reglages["ombres_au_loin"]["choix"]:
+		_bouton(rangee, "Ombres_" + choix["id"], choix["nom"], func() -> void:
+			get_tree().call_group(Ambiance.GROUPE_OMBRES, "choisir_les_ombres", choix["id"]))
 
 
 func taille_des_chiffres(taille: float) -> void:

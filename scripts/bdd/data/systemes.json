@@ -68,6 +68,7 @@
 	"etoiles_rondes": false,
 	"reflets_du_ciel": false,
 	"ombres_legeres": false,
+	"ombres_au_loin": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
 	"nature_lande": false,

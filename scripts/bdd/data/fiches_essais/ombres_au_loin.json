@@ -1,0 +1,26 @@
+{
+	"id": "ombres_au_loin",
+	"nom": "Ombres du soleil allégées au loin",
+	"description": "Pour soulager la carte graphique : l'image où le soleil dessine ses ombres est deux fois plus petite, et sa moitié la plus fine ne couvre plus que les 10 premiers mètres au lieu de 21. L'ombre du héros garde sa finesse ; plus loin, les bords sont plus flous.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "F1, « Ombres du soleil » : passer de « D'avant » à « Allégées au loin » sans bouger, et regarder l'ombre du héros, puis celles des arbres entre 10 et 30 m. « Les plus légères » : les bords deviennent des petites marches.",
+	"trace": "\\[image\\] ombres du soleil choisies dans F1 :",
+	"reglages": [
+		{
+			"nom": "Choix du départ",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "ombres_au_loin.depart"
+		},
+		{
+			"nom": "Les choix proposés dans F1",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "ombres_au_loin.choix"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"ombres_au_loin\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "ombres_au_loin"
+}
