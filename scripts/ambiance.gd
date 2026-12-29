@@ -13,6 +13,8 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
 const CIEL := preload("res://scripts/ambiance_ciel.gdshader")
 const Matieres := preload("res://scripts/ambiance_matieres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
+## Le groupe appelé par les îles volantes qui arrivent.
+const GROUPE_ILES := &"pierre_des_iles"
 
 ## Le ciel et le soleil de la carte.
 @export var environnement: NodePath
@@ -32,7 +34,9 @@ func _ready() -> void:
 		_poser_le_ciel(monde.environment, reglages["ciel"])
 	if Catalogue.systeme_actif("matieres_sobres"):
 		_matieres.appliquer(monde.get_parent(), reglages["matieres"])
-		_adoucir_les_iles.call_deferred()
+		for iles: Node in get_tree().get_nodes_in_group("iles_volantes"):
+			adoucir_les_iles(iles)
+		add_to_group(GROUPE_ILES)
 	if Catalogue.systeme_actif("dome_magique"):
 		var dome := Dome.new()
 		dome.name = "Dome"
@@ -45,10 +49,10 @@ func _exit_tree() -> void:
 	_matieres.rendre()
 
 
-# Différé : les îles ne sont dans leur groupe qu'une fois prêtes.
-func _adoucir_les_iles() -> void:
-	for iles in get_tree().get_nodes_in_group("iles_volantes"):
-		_matieres.adoucir_les_iles(iles._matiere, reglages["matieres"])
+## Pose la pierre sur des îles. Elles le demandent en arrivant (iles_volantes.gd) : un
+## nouveau combat remplace celles de la carte par des neuves, bien après le chargement.
+func adoucir_les_iles(iles: Node) -> void:
+	_matieres.adoucir_les_iles(iles._matiere, reglages["matieres"])
 
 
 ## Direction vers un point du ciel. Azimut : 0 = nord (-Z), 90 = est (+X).
