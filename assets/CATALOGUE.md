@@ -40,11 +40,11 @@ Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés
 
 ### `assets/chateau_nord`
 
-Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 22 modèles, dont 22 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 23 modèles, dont 23 utilisés.
 
-#### Objets (22)
+#### Objets (23)
 
-- Utilisé dans le jeu (glb) : `arene`, `battant`, `charrette`, `coin`, `coin_escalier`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `paille`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `charrette`, `coin`, `coin_escalier`, `coin_escalier_sud`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `paille`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`
 
 ### `assets/chateau_nord/objets`
 
