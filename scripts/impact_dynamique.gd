@@ -39,6 +39,8 @@ func _retenir_le_sort(cible: Node3D, sort: String, _voulu: int, pris: int, _evit
 	if _image != Engine.get_physics_frames():
 		_image = Engine.get_physics_frames()
 		_sorts.clear()
+	if cible.get("encaisse_debout") == true:  # une balle dans une rafale : ni arrêt, ni secousse
+		return
 	_sorts[cible] = sort
 	if pris > 0 and not CombatsDynamiques.combat_de_boss(get_tree()):
 		Arret.retenir(cible)

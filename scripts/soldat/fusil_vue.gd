@@ -1,0 +1,359 @@
+extends Node3D
+## =============================================================================
+## fusil_vue.gd — Le fusil et les bras à l'écran, l'éclair, les douilles, les impacts
+## =============================================================================
+## Enfant de la caméra du soldat. Il ne fait que montrer. PROVISOIRE : des formes simples,
+## en attendant le vrai modèle ; aucune marque ni insigne.
+##
+## L'arme ne rentre pas dans les murs : ses matières sont dessinées tout près de l'œil
+## (« z_clip_scale », « fov_override » de Godot), sans deuxième caméra.
+## Le coût ne dépend pas de la cadence : trois maillages, une lampe sans ombre, un paquet de
+## douilles, un de marques et un de poussière. Un tir ne crée aucun nœud.
+
+const DOUILLES := 12
+const MARQUES := 32
+const ECLAIR_S := 0.045
+const HANCHE := Vector3(0.13, -0.15, -0.34)
+const OEIL := Vector3(0.0, -0.0945, -0.26)  # le viseur de l'arme au milieu de l'écran
+const COURSE := Vector3(0.02, -0.22, -0.3)
+
+var _soldat: Node
+var _chargeur: MeshInstance3D
+var _eclair: MeshInstance3D
+var _lampe: OmniLight3D
+var _reste_eclair := 0.0
+var _coup := 0.0          # recul de l'arme, de 1 à 0
+var _balance := 0.0
+var _duree_recharge := 2.0
+var _douilles: MultiMeshInstance3D
+var _vols: Array = []     # [position, vitesse, tour, âge] de chaque douille
+var _douille := 0
+var _marques: MultiMeshInstance3D
+var _marque := 0
+var _poussiere: GPUParticles3D
+
+
+func _init(soldat: Node) -> void:
+	name = "Fusil"
+	_soldat = soldat
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var metal := _matiere(Color(0.09, 0.095, 0.1), 0.42, 0.75)
+	var toile := _matiere(Color(0.23, 0.24, 0.17), 0.95, 0.0)
+	var gant := _matiere(Color(0.07, 0.07, 0.065), 0.85, 0.0)
+	_poser([
+		[_boite(0.05, 0.07, 0.27), Vector3(0, 0, 0)],                          # boîtier
+		[_boite(0.048, 0.055, 0.25), Vector3(0, 0.006, -0.255)],               # garde-main
+		[_tube(0.0095, 0.2), Vector3(0, 0.008, -0.46), Vector3(90, 0, 0)],     # canon
+		[_tube(0.015, 0.06), Vector3(0, 0.008, -0.575), Vector3(90, 0, 0)],    # cache-flamme
+		[_boite(0.022, 0.012, 0.46), Vector3(0, 0.042, -0.14)],                # rail
+		[_tube(0.014, 0.16), Vector3(0, -0.004, 0.2), Vector3(90, 0, 0)],      # tube de crosse
+		[_boite(0.036, 0.11, 0.07), Vector3(0, -0.02, 0.27)],                  # crosse
+		[_boite(0.03, 0.1, 0.042), Vector3(0, -0.075, 0.085), Vector3(-18, 0, 0)],  # poignée
+		[_boite(0.032, 0.02, 0.055), Vector3(0, 0.056, -0.03)],                # pied du viseur
+		[_anneau(0.019, 0.025), Vector3(0, 0.0945, -0.05), Vector3(90, 0, 0)], # viseur
+	], metal)
+	_poser([
+		[_tube(0.047, 0.36), Vector3(0.1, -0.16, 0.28), Vector3(58, 24, 0)],     # manche droite
+		[_tube(0.047, 0.42), Vector3(-0.13, -0.17, -0.06), Vector3(50, -38, 0)], # manche gauche
+	], toile)
+	_poser([
+		[_boite(0.062, 0.075, 0.07), Vector3(0.006, -0.075, 0.085), Vector3(-18, 0, 0)],
+		[_boite(0.075, 0.06, 0.095), Vector3(-0.006, -0.038, -0.25)],
+	], gant)
+	_chargeur = _poser([[_boite(0.024, 0.14, 0.058), Vector3.ZERO, Vector3(12, 0, 0)]], metal)
+	_chargeur.position = Vector3(0, -0.1, -0.055)
+	_creer_l_eclair()
+	_creer_les_douilles()
+	_creer_les_marques()
+	_creer_la_poussiere()
+	_soldat.leve.connect(_sur_leve)
+	_soldat.baisse.connect(_sur_baisse)
+	_soldat.tire.connect(_sur_tir)
+	_soldat.recharge_commencee.connect(func(duree: float) -> void: _duree_recharge = duree)
+	_sur_baisse()
+
+
+## La grenade qui vole, et rien d'autre : une petite forme sombre.
+static func grenade() -> Node3D:
+	var forme := MeshInstance3D.new()
+	var maille := CapsuleMesh.new()
+	maille.radius = 0.045
+	maille.height = 0.13
+	maille.radial_segments = 10
+	maille.rings = 3
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_color = Color(0.17, 0.19, 0.12)
+	matiere.roughness = 0.7
+	maille.material = matiere
+	forme.mesh = maille
+	return forme
+
+
+func _sur_leve() -> void:
+	visible = true
+	_marques.visible = true
+	_coup = 0.0
+	position = COURSE + Vector3(0, -0.25, 0)
+	set_process(true)
+
+
+func _sur_baisse() -> void:
+	visible = false
+	_marques.visible = false
+	_douilles.visible = false
+	_eclair.visible = false
+	_lampe.visible = false
+	for vol: Array in _vols:
+		vol[3] = INF
+	set_process(false)
+
+
+func _process(delta: float) -> void:
+	var but := COURSE if _soldat.court() else HANCHE.lerp(OEIL, smoothstep(0.0, 1.0, _soldat.part_visee))
+	var tour := Vector3(-0.35, 0.5, 0.25) if _soldat.court() else Vector3.ZERO
+	# Le pas : l'arme se balance, l'image jamais.
+	var allure: float = _soldat._joueur.velocity.length() if _soldat._joueur.is_on_floor() else 0.0
+	_balance += delta * clampf(allure, 0.0, 12.0) * 1.1
+	var ampleur := clampf(allure / 10.0, 0.0, 1.0) * 0.012 * (1.0 - 0.85 * _soldat.part_visee)
+	but += Vector3(sin(_balance) * ampleur, -absf(cos(_balance)) * ampleur, 0.0)
+	_coup = maxf(_coup - delta * 9.0, 0.0)
+	but.z += _coup * 0.035
+	tour.x += _coup * 0.03
+	if _soldat.recharge > 0.0:
+		var part: float = 1.0 - _soldat.recharge / _duree_recharge
+		var bas := smoothstep(0.0, 0.15, part) * (1.0 - smoothstep(0.85, 1.0, part))
+		but += Vector3(-0.03, -0.07, 0.04) * bas
+		tour += Vector3(0.25, 0.1, -0.45) * bas
+		# Le chargeur tombe, le neuf remonte.
+		var sorti := smoothstep(0.12, 0.35, part) * (1.0 - smoothstep(0.5, 0.75, part))
+		_chargeur.position.y = -0.1 - 0.35 * sorti
+	else:
+		_chargeur.position.y = -0.1
+	position = position.lerp(but, clampf(delta * 18.0, 0.0, 1.0))
+	rotation = rotation.lerp(tour, clampf(delta * 14.0, 0.0, 1.0))
+	if _reste_eclair > 0.0:
+		_reste_eclair -= delta
+		_eclair.visible = _reste_eclair > 0.0
+		_lampe.visible = _eclair.visible
+	_faire_voler_les_douilles(delta)
+
+
+func _sur_tir(arrivee: Vector3, normale: Vector3, touche: Node3D, _tete: bool) -> void:
+	_coup = 1.0
+	_reste_eclair = ECLAIR_S
+	_eclair.rotation.z = randf() * TAU
+	_eclair.scale = Vector3.ONE * randf_range(0.8, 1.25)
+	_eclair.visible = true
+	_lampe.visible = true
+	_ejecter()
+	if touche == null and normale != Vector3.ZERO:
+		_marquer(arrivee, normale)
+
+
+# --- Ce qui bouge --------------------------------------------------------------------------
+
+func _ejecter() -> void:
+	var sens := global_basis * Vector3(randf_range(1.6, 2.4), randf_range(1.2, 1.9), randf_range(-0.2, 0.4))
+	_vols[_douille] = [global_transform * Vector3(0.035, 0.02, -0.02), sens, randf() * TAU, 0.0]
+	_douille = (_douille + 1) % DOUILLES
+	_douilles.visible = true
+
+
+func _faire_voler_les_douilles(delta: float) -> void:
+	if not _douilles.visible:
+		return
+	var une := false
+	for i in DOUILLES:
+		var vol: Array = _vols[i]
+		vol[3] += delta
+		if vol[3] > 0.7:
+			_douilles.multimesh.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+			continue
+		une = true
+		vol[1] += Vector3.DOWN * 9.8 * delta
+		vol[0] += vol[1] * delta
+		_douilles.multimesh.set_instance_transform(i,
+			Transform3D(Basis.from_euler(Vector3(vol[3] * 21.0, vol[2], vol[3] * 13.0)), vol[0]))
+	_douilles.visible = une
+
+
+func _marquer(point: Vector3, normale: Vector3) -> void:
+	var haut := Vector3.UP if absf(normale.y) < 0.95 else Vector3.RIGHT
+	var base := Basis.looking_at(-normale, haut).rotated(normale, randf() * TAU)
+	_marques.multimesh.set_instance_transform(_marque, Transform3D(base, point + normale * 0.012))
+	_marque = (_marque + 1) % MARQUES
+	for i in 4:
+		_poussiere.emit_particle(Transform3D(Basis(), point), (normale + Vector3(randf() - 0.5, randf() * 0.6, randf() - 0.5)) * randf_range(0.8, 2.2),
+			Color.WHITE, Color.WHITE, GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY)
+
+
+# --- Les formes ------------------------------------------------------------------------------
+
+func _matiere(couleur: Color, rugueux: float, metal: float) -> StandardMaterial3D:
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_color = couleur
+	matiere.roughness = rugueux
+	matiere.metallic = metal
+	matiere.use_z_clip_scale = true
+	matiere.z_clip_scale = 0.12
+	matiere.use_fov_override = true
+	matiere.fov_override = 62.0
+	return matiere
+
+
+# Des formes réunies en un seul maillage : [maille, place, rotation en degrés].
+func _poser(formes: Array, matiere: Material) -> MeshInstance3D:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for forme: Array in formes:
+		var tour: Vector3 = forme[2] if forme.size() > 2 else Vector3.ZERO
+		outil.append_from(forme[0], 0, Transform3D(Basis.from_euler(tour * PI / 180.0), forme[1]))
+	var noeud := MeshInstance3D.new()
+	noeud.mesh = outil.commit()
+	noeud.material_override = matiere
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(noeud)
+	return noeud
+
+
+static func _boite(x: float, y: float, z: float) -> Mesh:
+	var maille := BoxMesh.new()
+	maille.size = Vector3(x, y, z)
+	return maille
+
+
+static func _tube(rayon: float, longueur: float) -> Mesh:
+	var maille := CylinderMesh.new()
+	maille.top_radius = rayon
+	maille.bottom_radius = rayon
+	maille.height = longueur
+	maille.radial_segments = 14
+	maille.rings = 1
+	return maille
+
+
+static func _anneau(dedans: float, dehors: float) -> Mesh:
+	var maille := TorusMesh.new()
+	maille.inner_radius = dedans
+	maille.outer_radius = dehors
+	maille.rings = 24
+	maille.ring_segments = 8
+	return maille
+
+
+func _creer_l_eclair() -> void:
+	var carre := QuadMesh.new()
+	carre.size = Vector2(0.17, 0.17)
+	var lueur := GradientTexture2D.new()
+	lueur.fill = GradientTexture2D.FILL_RADIAL
+	lueur.fill_from = Vector2(0.5, 0.5)
+	lueur.fill_to = Vector2(0.5, 0.0)
+	lueur.width = 64
+	lueur.height = 64
+	var degrade := Gradient.new()
+	degrade.offsets = PackedFloat32Array([0.0, 0.25, 0.6, 1.0])
+	degrade.colors = PackedColorArray([Color(1, 1, 0.92), Color(1, 0.82, 0.45), Color(0.75, 0.3, 0.06, 0.45), Color(0, 0, 0, 0)])
+	lueur.gradient = degrade
+	var matiere := _matiere(Color.WHITE, 1.0, 0.0)
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	matiere.albedo_texture = lueur
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_eclair = MeshInstance3D.new()
+	_eclair.mesh = carre
+	_eclair.material_override = matiere
+	_eclair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_eclair.position = Vector3(0, 0.008, -0.64)
+	add_child(_eclair)
+	_lampe = OmniLight3D.new()
+	_lampe.light_color = Color(1.0, 0.76, 0.42)
+	_lampe.light_energy = 1.6
+	_lampe.omni_range = 6.0
+	_lampe.shadow_enabled = false
+	_lampe.position = Vector3(0, 0.05, -0.75)
+	add_child(_lampe)
+
+
+func _creer_les_douilles() -> void:
+	var laiton := StandardMaterial3D.new()
+	laiton.albedo_color = Color(0.72, 0.52, 0.22)
+	laiton.metallic = 0.9
+	laiton.roughness = 0.35
+	var maille := _tube(0.0045, 0.022) as CylinderMesh
+	maille.radial_segments = 6
+	maille.material = laiton
+	_douilles = _paquet(maille, DOUILLES)
+	for i in DOUILLES:
+		_vols.append([Vector3.ZERO, Vector3.ZERO, 0.0, INF])
+
+
+func _creer_les_marques() -> void:
+	var carre := QuadMesh.new()
+	carre.size = Vector2(0.09, 0.09)
+	var rond := GradientTexture2D.new()
+	rond.fill = GradientTexture2D.FILL_RADIAL
+	rond.fill_from = Vector2(0.5, 0.5)
+	rond.fill_to = Vector2(0.5, 0.0)
+	rond.width = 32
+	rond.height = 32
+	var degrade := Gradient.new()
+	degrade.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	degrade.colors = PackedColorArray([Color(0.02, 0.02, 0.02, 0.95), Color(0.06, 0.055, 0.05, 0.75), Color(0.1, 0.09, 0.08, 0.0)])
+	rond.gradient = degrade
+	var matiere := StandardMaterial3D.new()
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.albedo_texture = rond
+	matiere.roughness = 1.0
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	carre.material = matiere
+	_marques = _paquet(carre, MARQUES)
+
+
+# Dans le monde, pas dans la main : le paquet ne suit pas la caméra.
+func _paquet(maille: Mesh, nombre: int) -> MultiMeshInstance3D:
+	var paquet := MultiMesh.new()
+	paquet.transform_format = MultiMesh.TRANSFORM_3D
+	paquet.mesh = maille
+	paquet.instance_count = nombre
+	for i in nombre:
+		paquet.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), Vector3.ZERO))
+	var noeud := MultiMeshInstance3D.new()
+	noeud.multimesh = paquet
+	noeud.top_level = true
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	noeud.custom_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
+	add_child(noeud)
+	noeud.global_transform = Transform3D.IDENTITY
+	return noeud
+
+
+func _creer_la_poussiere() -> void:
+	var grain := QuadMesh.new()
+	grain.size = Vector2(0.07, 0.07)
+	var matiere := StandardMaterial3D.new()
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.albedo_color = Color(0.42, 0.38, 0.32, 0.55)
+	matiere.roughness = 1.0
+	grain.material = matiere
+	var regle := ParticleProcessMaterial.new()
+	regle.gravity = Vector3(0, -5, 0)
+	regle.damping_min = 1.0
+	regle.damping_max = 2.5
+	regle.scale_min = 0.5
+	regle.scale_max = 1.3
+	_poussiere = GPUParticles3D.new()
+	_poussiere.amount = 64
+	_poussiere.lifetime = 0.5
+	_poussiere.emitting = false
+	_poussiere.local_coords = false
+	_poussiere.process_material = regle
+	_poussiere.draw_pass_1 = grain
+	_poussiere.top_level = true
+	_poussiere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_poussiere.visibility_aabb = AABB(Vector3.ONE * -2000.0, Vector3.ONE * 4000.0)
+	add_child(_poussiere)

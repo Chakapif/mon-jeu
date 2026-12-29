@@ -595,6 +595,26 @@
 		"ralentit_s": 2.0
 	},
 	{
+		"_provisoire": "la seule esquive du Soldat du futur (soldat_du_futur.gd), qui la lance ; aucun talent ne la donne",
+		"id": "roulade_soldat",
+		"son": "dash",
+		"nom": "Roulade",
+		"explication": "Roule de {distance} m là où tu marches. Au dernier moment, elle remplit ton chargeur.",
+		"icone": "res://assets/icones/capacites/dash.svg",
+		"type": "physique",
+		"systeme": "soldat_du_futur",
+		"cout_mana": 0,
+		"delai_recharge": 2.0,
+		"animation": "Dodge_Forward",
+		"effet": "dash",
+		"visee": "devant",
+		"vers_le_pas": true,
+		"distance": 6.0,
+		"duree": 0.3,
+		"delai_impact": 0.0,
+		"duree_action": 0.3
+	},
+	{
 		"_provisoire": "coût et recharge à régler en jouant (#239)",
 		"id": "teleportation_mage",
 		"son": "teleportation",

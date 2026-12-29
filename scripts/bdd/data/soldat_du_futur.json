@@ -1,0 +1,57 @@
+{
+	"_lisez_moi": "Le Soldat du futur (scripts/soldat/), système « soldat_du_futur », carte d'essai. Tout est provisoire. Secondes, mètres, degrés ; « part » : 0,28 = 28 %.",
+	"_fusil": "part_de_l_attaque : une balle, en part de l'attaque automatique (à distance, talents non comptés). tete : multiplie. net_apres_s : une balle est « nette » si elle part d'un nouvel appui, après ce temps sans tirer. sursaut_s : une rafale ne fait sursauter le même ennemi qu'une fois dans ce temps.",
+	"fusil": {
+		"balles": 30, "entre_balles_s": 0.1, "recharge_s": 2.0, "portee_m": 150.0,
+		"part_de_l_attaque": 0.28, "tete": 1.5, "tete_part_du_corps": 0.82,
+		"net_apres_s": 0.25, "sursaut_s": 1.2, "acharnement_s": 5.0
+	},
+	"_ecart": "De combien une balle s'écarte du viseur. par_balle s'ajoute à chaque tir, jusqu'à maximum, et retombe de retombe_par_s.",
+	"ecart_deg": {
+		"hanche": 0.9, "vise": 0.05, "en_marchant": 0.7, "accroupi_part": 0.6,
+		"par_balle": 0.42, "par_balle_vise": 0.22, "maximum": 5.0, "retombe_par_s": 7.0
+	},
+	"_recul": "Ce que chaque balle fait bouger de la vue ; elle revient seule.",
+	"recul_deg": { "haut": 0.38, "cote": 0.16, "vise_part": 0.6, "revient_par_s": 9.0 },
+	"_grenade": "part_de_l_attaque : à chaque ennemi de la zone. gravite, vitesse, duree_min_s : comme objets_a_lancer.json.",
+	"grenade": {
+		"nombre": 3, "une_toutes_les_s": 12.0, "part_de_l_attaque": 3.0, "rayon_m": 5.0,
+		"portee_m": 28.0, "vitesse": 20.0, "gravite": 20.0, "duree_min_s": 0.35,
+		"effet": { "recul": 3.0, "interrompt": true }
+	},
+	"_fragile": "part_recue : multiplie les dégâts des attaques. Un coup reçu à pleine vie en laisse toujours reste_au_pire, ce qui arrive dans les repit_s qui suivent compris (deux coups ensemble, une explosion à plusieurs éclats). Une mort voulue, comme le vide, tue quand même.",
+	"fragile": { "part_recue": 1.75, "reste_au_pire": 0.1, "repit_s": 0.3 },
+	"_tir_sur_l_or": "Une balle nette qui touche l'ennemi dans ses dernières fenetre_s avant un gros coup doré le fait éclater : même gain qu'une parade. Réglé pour les ennemis ordinaires.",
+	"tir_sur_l_or": { "fenetre_s": 0.5 },
+	"_allure": "En part de la vitesse du héros.",
+	"allure": { "marche": 1.0, "course": 1.25, "accroupi": 0.45, "vise": 0.6 },
+	"vue": {
+		"hauteur_debout_m": 1.6, "hauteur_accroupi_m": 1.0, "champ": 75.0, "champ_vise": 50.0,
+		"passage_s": 0.14, "regard_bas": -85.0, "regard_haut": 85.0
+	},
+	"couleur_du_chargeur": "8f9a6b",
+	"_repliques": "Ce que dit un habitant proche, au plus une fois toutes les entre_s.",
+	"repliques": {
+		"distance_m": 5.0, "entre_s": 60.0,
+		"textes": ["C'est quoi, ce bâton ?", "Drôle de casque. Tu viens de loin ?", "Range ça, tu vas blesser quelqu'un.", "Ton arc est cassé, il n'a pas de corde."]
+	},
+	"_sons": "Emplacements vides : rien ne joue tant que l'évènement n'est pas dans sons.json avec ses fichiers. La clé est le nom de l'évènement.",
+	"sons": {
+		"soldat_tir": "un seul tir de fusil, sec, 0,3 s ; trois variantes",
+		"soldat_douille": "une douille qui tombe sur la pierre ; trois variantes",
+		"soldat_vide": "le déclic d'un chargeur vide",
+		"soldat_chargeur_retire": "le chargeur qu'on retire",
+		"soldat_chargeur_mis": "le chargeur neuf qui s'enclenche, puis la culasse",
+		"soldat_impact_decor": "une balle dans la pierre ou la terre ; trois variantes",
+		"soldat_impact_corps": "une balle qui touche un ennemi ; trois variantes",
+		"soldat_tete": "un petit signal sec pour une balle à la tête",
+		"soldat_goupille": "la goupille de la grenade",
+		"soldat_grenade_rebond": "la grenade qui heurte le sol",
+		"soldat_grenade_explosion": "l'explosion, forte et grave, 2 s",
+		"soldat_or": "un coup doré qui éclate sous une balle",
+		"soldat_fusil_leve": "le fusil qu'on épaule",
+		"soldat_fusil_baisse": "le fusil qu'on range",
+		"soldat_roulade": "un corps équipé qui roule au sol",
+		"soldat_accroupi": "le bruit de l'équipement quand il s'accroupit"
+	}
+}

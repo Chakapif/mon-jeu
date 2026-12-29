@@ -1,0 +1,398 @@
+extends SceneTree
+## =============================================================================
+## test_soldat_du_futur.gd — Le fusil, ses coups, sa fragilité, et le héros rendu tel quel
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_soldat_du_futur.gd
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Groupees := preload("res://scripts/commandes_groupees.gd")
+const CHEMIN := "user://test_soldat.json"
+const CARNET := "user://test_soldat_manches.cfg"
+const ICI := Vector3(0.0, 1.0, 12.0)
+
+var _echecs := 0
+var _nb := 0
+var _donnees: Node
+var _carte: Node
+var _joueur: CharacterBody3D
+var _combat: Node
+var _facons: Node
+var _soldat: Node
+var _souris: FausseSouris
+
+
+class FausseSouris extends RefCounted:
+	var mouse_mode := Input.MOUSE_MODE_VISIBLE
+	func warp_mouse(_ou: Vector2) -> void:
+		pass
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	_nb += 1
+	_echecs += int(not condition)
+	print(("[OK]    " if condition else "[ECHEC] ") + texte)
+
+
+func _physique(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _images(n := 3) -> void:
+	for i in n:
+		await process_frame
+
+
+func _ouvrir(carte: String) -> void:
+	var avant := current_scene
+	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene != avant and current_scene.is_node_ready():
+			break
+	_retrouver()
+	await _physique(10)
+
+
+func _retrouver() -> void:
+	_carte = current_scene
+	_joueur = _carte.get_node("Player")
+	_combat = _joueur.get_node("CombatJoueur")
+	_facons = _carte.get_node_or_null("FaconsDeJouer")
+	_soldat = _facons.get_node("SoldatDuFutur") if _facons != null else null
+	_souris = FausseSouris.new()
+	_joueur.camera_rig.souris = _souris
+
+
+func _touche(code: Key, appuie := true, relache := true) -> void:
+	for enfonce: bool in ([true] if appuie else []) + ([false] if relache else []):
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = enfonce
+		root.push_input(e)
+
+
+func _clic(bouton: MouseButton, enfonce: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = bouton
+	e.pressed = enfonce
+	e.position = Vector2(root.size) / 2.0
+	root.push_input(e, true)
+
+
+func _guerir() -> void:
+	_donnees.personnage.restaurer_tout()
+
+
+# Un squelette devant lui, à [param distance], le viseur sur son buste.
+func _poser_un_ennemi(id := "squelette_guerrier", distance := 6.0) -> Node3D:
+	var ennemi: Node3D = load("res://scenes/ennemi.tscn").instantiate() if ResourceLoader.exists("res://scenes/ennemi.tscn") else null
+	if ennemi == null:
+		return null
+	ennemi.id_pnj = id
+	ennemi.position = _joueur.global_position + _joueur.devant() * distance
+	_carte.add_child(ennemi)
+	await _physique(3)
+	return ennemi
+
+
+func _viser(point: Vector3) -> void:
+	var vers: Vector3 = point - _soldat.vue.global_position
+	_joueur.camera_rig.rotation.y = atan2(-vers.x, -vers.z)
+	_joueur.camera_rig.pitch_pivot.rotation.x = atan2(vers.y, Vector2(vers.x, vers.z).length())
+	_joueur.camera_rig.aligner_le_heros()
+	_soldat._recul = Vector2.ZERO
+	_soldat._placer_la_vue()
+
+
+func _lancer() -> void:
+	_donnees = root.get_node("Joueur")
+	root.get_node("Sauvegarde").actif = false
+	root.get_node("Sauvegarde").chemin_carnet = CARNET
+	for carte: String in ["jeu", "jeanzantest"]:
+		await _ouvrir(carte)
+		_verifier(_facons == null and _combat.facon == null and not Commandes.a_une_fonction("facon"), "%s : ni soldat ni commande" % carte)
+		_donnees.reinitialiser()
+	await _ouvrir("essai")
+	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
+	_verifier(_soldat != null and not _soldat.en_main, "carte d'essai : là, et le fusil n'est pas en main")
+	if _soldat != null:
+		_joueur.global_position = ICI
+		await _physique(20)
+		await _tester_la_commande()
+		await _tester_le_chargeur()
+		await _tester_les_degats()
+		await _tester_la_fragilite()
+		await _tester_l_or()
+		await _tester_la_roulade()
+		await _tester_la_grenade()
+		await _tester_la_souris()
+		await _tester_ce_qui_le_baisse()
+		await _tester_la_partie()
+		await _tester_la_mort()
+	print("=== %d / %d ===" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tester_la_commande() -> void:
+	print("-- Prendre et rendre --")
+	_verifier(Groupees.traduire(self, "/heros style soldat").get("lignes") == ["/facon soldat"], "« /heros style soldat » : %s" % [Groupees.traduire(self, "/heros style soldat")])
+	_verifier("soldat" not in str(Groupees.traduire(self, "/heros").get("dit", "")) and "facon" not in Groupees.techniques(), "l'aide ne le montre pas")
+	var sorts: CarnetSorts = _donnees.personnage.sorts
+	var barre := sorts.obtenir_barre()
+	var garde := JSON.stringify(sorts.vers_dictionnaire())
+	var talents := JSON.stringify(_donnees.talents.vers_dictionnaire())
+	var mana: int = _donnees.personnage.obtenir_mana()
+	Commandes.executer("/facon soldat")
+	await _images()
+	_verifier(_soldat.en_main and _soldat.vue.current and _combat.facon == _soldat, "fusil en main, vue de près")
+	_verifier(sorts.obtenir_barre().size() == barre.size() and sorts.obtenir_barre().all(func(id: String) -> bool: return id == ""), "aucun sort dans la barre")
+	_verifier(JSON.stringify(sorts.vers_dictionnaire()) == garde, "la sauvegarde garde la vraie barre")
+	for id: String in barre.filter(func(b: String) -> bool: return b != ""):
+		_verifier(not _combat.lancer(id), "%s ne part pas" % id)
+	Commandes.executer("/facon normal")
+	await _images()
+	_verifier(not _soldat.en_main and not _soldat.vue.current and _combat.facon == null, "rendu : la vue du jeu revient")
+	_verifier(sorts.obtenir_barre() == barre and JSON.stringify(sorts.vers_dictionnaire()) == garde, "la même barre, les mêmes sorts")
+	_verifier(JSON.stringify(_donnees.talents.vers_dictionnaire()) == talents and _donnees.personnage.obtenir_mana() == mana, "les mêmes points, la même mana")
+	_verifier(_carte.get_node("Hud").barre_sorts.visible and _joueur.part_d_allure == 0.0, "la barre se voit, l'allure est la sienne")
+	Commandes.executer("/facon soldat")
+	await _images()
+
+
+func _tester_le_chargeur() -> void:
+	print("-- Chargeur --")
+	_verifier(_soldat.balles == 30, "30 balles")
+	_soldat.presser(true)
+	await _physique(61)
+	var tirees: int = 30 - _soldat.balles
+	_verifier(tirees >= 9 and tirees <= 11, "10 balles par seconde : %d" % tirees)
+	_verifier(_soldat.ecart > 1.5, "la rafale écarte les balles : %.1f degrés" % _soldat.ecart)
+	await _physique(125)
+	_verifier(_soldat.balles == 0 and _soldat.recharge > 0.0, "vide, il recharge seul")
+	var pendant: int = _soldat.balles
+	await _physique(30)
+	_verifier(_soldat.balles == pendant and not _soldat.peut_tirer(), "il ne tire pas en rechargeant")
+	_soldat.presser(false)
+	await _physique(120)
+	_verifier(_soldat.balles == 30 and _soldat.recharge == 0.0, "plein après 2 s")
+	_verifier(not _soldat.recharger(), "plein, R ne fait rien")
+
+
+func _tester_les_degats() -> void:
+	print("-- Coups donnés --")
+	var ennemi := await _poser_un_ennemi()
+	_verifier(ennemi != null, "un squelette devant lui")
+	if ennemi == null:
+		return
+	ennemi.set_physics_process(false)
+	var recus: Array = []
+	var noter := func(_c: Node3D, sort: String, voulu: int, _p: int, _e: String, critique: bool) -> void: recus.append([sort, voulu, critique])
+	_donnees.coup_donne.connect(noter)
+	var voulu := roundi(_soldat.attaque() * 0.28)
+	_viser(ennemi.global_position + Vector3.UP * 0.9)
+	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
+	_viser(ennemi.global_position + Vector3.UP * ennemi.collision.position.y * 1.9)
+	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, false)
+	_verifier(recus.size() == 2 and recus[0][0] == "tir_fusil", "deux balles touchent : %s" % [recus])
+	if recus.size() == 2 and not recus[0][2] and not recus[1][2]:
+		_verifier(absf(recus[1][1] - recus[0][1] * 1.5) <= 2.0, "à la tête, une fois et demie")
+	_verifier(_soldat.attaque() > 0 and voulu > 0, "attaque %d, balle %d" % [_soldat.attaque(), voulu])
+	_donnees.coup_donne.disconnect(noter)
+	ennemi.queue_free()
+	await _physique(2)
+
+
+func _tester_la_fragilite() -> void:
+	print("-- Coups reçus --")
+	var p: Personnage = _donnees.personnage
+	_guerir()
+	p.modifier_pv(-1)
+	var avant := p.obtenir_pv()
+	_combat.recevoir_degats(20)
+	var soldat := avant - p.obtenir_pv()
+	_soldat.basculer()
+	_guerir()
+	p.modifier_pv(-1)
+	avant = p.obtenir_pv()
+	_combat.recevoir_degats(20)
+	var heros := avant - p.obtenir_pv()
+	_verifier(absf(soldat - heros * 1.75) <= 1.0, "il prend 75 %% de plus : %d contre %d" % [soldat, heros])
+	_soldat.basculer()
+	await _images()
+	_verifier(_soldat.en_main, "le fusil revient en main")
+	await _physique(30)
+	_guerir()
+	_combat.recevoir_degats(1000000)
+	var reste := ceili(p.obtenir_pv_max() * 0.1)
+	_verifier(p.obtenir_pv() == reste, "un coup énorme à pleine vie laisse %d : %d" % [reste, p.obtenir_pv()])
+	_combat.recevoir_degats(1000000)
+	_combat.recevoir_part_de_vie(1.0)
+	_combat.stats.blesser(1000000)
+	_verifier(p.obtenir_pv() == reste, "ni un deuxième coup, ni les éclats de la même image")
+	_guerir()
+	await _physique(30)
+	_combat.tuer(false, "essai")
+	_verifier(p.obtenir_pv() == reste, "ni une attaque mortelle qui se pare")
+	_guerir()
+
+
+func _tester_l_or() -> void:
+	print("-- Tir sur l'or --")
+	var ennemi := await _poser_un_ennemi("squelette_chevalier")
+	var coup: Node = ennemi.get_node_or_null("CoupAnnonce") if ennemi != null else null
+	_verifier(coup != null and coup.fiche.get("parable", false), "le chevalier a un gros coup doré")
+	if coup == null:
+		return
+	ennemi.set_physics_process(false)
+	for essai: Array in [[0.8, true, false, "trop tôt"], [0.3, false, false, "dans une rafale"], [0.3, true, true, "au bon moment"]]:
+		ennemi.fragilite = 1.0
+		coup.annonce = essai[0]
+		coup.add_to_group("coups_annonces")
+		_viser(ennemi.global_position + Vector3.UP * 0.9)
+		_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, essai[1])
+		_verifier((coup.annonce == 0.0) == essai[2], "%s : le coup %s" % [essai[3], "éclate" if essai[2] else "continue"])
+	_verifier(ennemi.fragilite == coup.fiche.get("ouvert_x", 1.0), "il reste ouvert, comme après une parade")
+	coup.fiche = coup.fiche.merged({"parable": false}, true)
+	coup._repos = 0.0
+	coup.annonce = 0.3
+	_soldat._envoyer(_soldat.vue.global_position, -_soldat.vue.global_basis.z, true)
+	_verifier(coup.annonce > 0.0, "un coup rouge ne s'arrête pas d'une balle")
+	coup.annonce = 0.0
+	ennemi.queue_free()
+	await _physique(2)
+
+
+func _tester_la_roulade() -> void:
+	print("-- Roulade --")
+	_joueur.global_position = ICI
+	await _physique(20)
+	var depart := _joueur.global_position
+	Input.action_press("pas_droite")
+	_touche(KEY_1)
+	await _physique(4)
+	Input.action_release("pas_droite")
+	await _physique(24)
+	var pas := _joueur.global_position - depart
+	pas.y = 0.0
+	var cote := _joueur.devant().cross(Vector3.UP)
+	_verifier(pas.length() > 4.0 and pas.normalized().dot(cote) > 0.8, "6 m là où il marche : %.1f m" % pas.length())
+	_verifier(_combat.recharge_restante(_soldat.ROULADE) > 1.0 and not _combat.lancer(_soldat.ROULADE), "2 s d'attente")
+	_soldat.balles = 3
+	_combat.get_node("CoupEvite").evite.emit(_joueur, "gros coup", _soldat.ROULADE)
+	_verifier(_soldat.balles == 30, "roulade parfaite : chargeur plein")
+
+
+func _tester_la_grenade() -> void:
+	print("-- Grenade --")
+	await _physique(5)
+	var ennemi := await _poser_un_ennemi("squelette_guerrier", 9.0)
+	if ennemi == null:
+		return
+	ennemi.set_physics_process(false)
+	var avant: int = ennemi.personnage.obtenir_pv()
+	_viser(ennemi.global_position + Vector3.UP * 0.3)
+	_touche(KEY_G, true, false)
+	await _images()
+	_verifier(_soldat._apercu.visible and _soldat.grenades == 3, "tenue : l'arc se voit, rien ne part")
+	_touche(KEY_G, false, true)
+	_verifier(_soldat.grenades == 2 and not _soldat._apercu.visible, "lâchée : elle part")
+	await _physique(150)
+	_verifier(not is_instance_valid(ennemi) or ennemi.personnage.obtenir_pv() < avant, "elle blesse l'ennemi visé")
+	_soldat._avant_grenade = 0.05
+	await _physique(10)
+	_verifier(_soldat.grenades == 3, "une grenade revient")
+	if is_instance_valid(ennemi):
+		ennemi.queue_free()
+	await _physique(2)
+
+
+func _tester_la_souris() -> void:
+	print("-- Souris et fenêtres --")
+	await _images()
+	_verifier(_joueur.camera_rig.vue_libre and _souris.mouse_mode == Input.MOUSE_MODE_CAPTURED, "la souris est au regard")
+	var balles: int = _soldat.balles
+	_clic(MOUSE_BUTTON_LEFT, true)
+	await _physique(3)
+	_clic(MOUSE_BUTTON_LEFT, false)
+	_verifier(_soldat.balles < balles and not _joueur.camera_rig.clic_gauche, "clic gauche : il tire, la caméra ne le prend pas")
+	_clic(MOUSE_BUTTON_RIGHT, true)
+	await _images(20)
+	_verifier(_soldat.part_visee > 0.5 and not _joueur.camera_rig.clic_droit, "clic droit : il vise")
+	_clic(MOUSE_BUTTON_RIGHT, false)
+	var hud := _carte.get_node("Hud")
+	for ouvrir: Array in [["sac", func() -> void: hud._basculer_panneau(hud.panneau_sac)], ["carte", _carte.get_node("Carte").basculer]]:
+		_soldat.presser(true)
+		ouvrir[1].call()
+		await _images()
+		_verifier(not _joueur.camera_rig.vue_libre and _souris.mouse_mode == Input.MOUSE_MODE_VISIBLE and not _soldat._gachette,
+			"%s : la souris est rendue, il ne tire plus" % ouvrir[0])
+		ouvrir[1].call()
+		await _images()
+		_verifier(_joueur.camera_rig.vue_libre, "%s fermé : elle revient au regard" % ouvrir[0])
+	paused = true
+	await _images()
+	_verifier(_souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "en pause : la souris est rendue")
+	paused = false
+	await _images()
+
+
+func _tester_ce_qui_le_baisse() -> void:
+	print("-- Ce qui baisse le fusil --")
+	_touche(KEY_T)
+	await _images()
+	_verifier(not _soldat.en_main and _soldat.voulu and _souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "T : reposé, souris rendue")
+	_touche(KEY_T)
+	await _images()
+	_verifier(_soldat.en_main, "T : repris")
+	_joueur.set_physics_process(false)
+	await _images()
+	_verifier(not _soldat.en_main and not _donnees.personnage.sorts.est_pretee(), "une scène qui retient le héros : baissé, sa barre revient")
+	_joueur.set_physics_process(true)
+	await _images()
+	_verifier(_soldat.en_main, "la scène finie : relevé")
+	var final := Node.new()
+	final.add_to_group("punitions_boss_final")
+	root.add_child(final)
+	await _images()
+	_verifier(not _soldat.en_main, "plateformes du boss final : baissé")
+	final.free()
+	await _images()
+	_verifier(_soldat.en_main, "et relevé en sortant")
+
+
+func _tester_la_partie() -> void:
+	print("-- Partie enregistrée fusil en main --")
+	var sorts: CarnetSorts = _donnees.personnage.sorts
+	var vraie := sorts.barre_a_lui()
+	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
+	_verifier("soldat" not in JSON.stringify(partie), "rien de lui dans la partie")
+	_donnees.charger_dictionnaire(partie)
+	await _images()
+	_verifier(_facons.en_cours == "" and not _soldat.en_main and _souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "relue : le héros normal, souris rendue")
+	_verifier(sorts.obtenir_barre() == vraie, "avec sa barre")
+	_facons.prendre("soldat")
+	await _images()
+	var souris := _souris
+	await _ouvrir("essai")
+	_verifier(not _soldat.en_main and _donnees.personnage.sorts.obtenir_barre() == vraie and not _donnees.personnage.sorts.est_pretee(),
+		"carte rechargée fusil en main : sa barre est là")
+	_verifier(souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "et la souris est rendue")
+
+
+func _tester_la_mort() -> void:
+	print("-- Mort --")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	_facons.prendre("soldat")
+	await _images()
+	_verifier(_soldat.en_main, "fusil en main")
+	_donnees.personnage.immortel = false
+	_combat.tuer(true, "essai")
+	_verifier(_facons.en_cours == "" and not _soldat.en_main and not _donnees.personnage.sorts.est_pretee(), "une mort voulue tue, et rend le héros")
+	_verifier(_souris.mouse_mode == Input.MOUSE_MODE_VISIBLE, "la souris est rendue")
