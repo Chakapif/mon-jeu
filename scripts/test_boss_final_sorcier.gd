@@ -1364,6 +1364,7 @@ func _tester_le_rythme(graine := 7) -> void:
 		"celle qui en remplace une autre n'est jamais celle qu'il vient de lancer")
 	_sorcier._lancee.clear()
 	for phase in 6:
+		seed(graine + 10 * phase)  # chaque duel a son tirage, quoi qu'aient tiré ceux d'avant
 		await _dresser(phase, true)
 		var fiche: Dictionary = _sorcier.reglages["phases"][phase]
 		var vues := {}

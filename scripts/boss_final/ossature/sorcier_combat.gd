@@ -12,7 +12,7 @@ extends "res://scripts/boss_final/ossature/cible.gd"
 ## Sa vie est arrivée à la barrière : le combat final la dresse.
 signal au_plancher
 
-const Modele := preload("res://scripts/sorcier.gd")
+const Corps := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Fissures := preload("res://scripts/boss_final/commun/fissures.gd")
 
@@ -76,14 +76,22 @@ func tomber() -> void:
 	jouer("a_terre")
 
 
-## Un geste de la liste « gestes » d'ossature.json. [param _dans] : secondes avant son moment
-## fort, pour un corps qui sait l'attendre.
-func jouer(geste: String, _dans := -1.0) -> void:
-	apparence.jouer(_fiche()["gestes"][geste])
+## Un geste de la liste « gestes » de corps_sorcier.json. [param dans] : secondes avant son
+## instant fort ; sans lui, celui du coup en cours.
+func jouer(geste: String, dans := -1.0) -> void:
+	apparence.jouer(geste, dans if dans >= 0.0 else delai_du_coup())
 
 
-## Change de taille en [param duree] secondes (0 : tout de suite).
+## D'où partent les sorts que l'on voit : la pointe de son épée. Ce qui blesse, au sol, part
+## toujours de lui.
+func depart_des_sorts() -> Vector3:
+	return apparence.pointe()
+
+
+## Change de taille en [param duree] secondes (0 : tout de suite), et se fend un peu plus à
+## chaque duel.
 func grandir(voulue: float, duree := 0.0) -> void:
+	apparence.fendre(elements.size(), duree)
 	if _croissance != null:
 		_croissance.kill()
 	if duree <= 0.0:
@@ -107,7 +115,7 @@ func menacer(avance: float, fiche: Dictionary = ReglagesBossFinal.lire("ossature
 
 ## Vaincu : il s'écroule et reste à genoux.
 func s_agenouiller() -> void:
-	apparence.figer(_fiche()["gestes"]["a_terre"], float(_fiche()["genoux"]))
+	apparence.jouer("genou")
 
 
 # --- À écrire dans le module --------------------------------------------------
@@ -128,6 +136,12 @@ func nom_de_la_chute(_joueur: Node3D) -> String:
 	return "chute mortelle"
 
 
+## Secondes avant que le coup annoncé touche : son geste tombe juste à ce moment. 0 : rien
+## n'est annoncé.
+func delai_du_coup() -> float:
+	return 0.0
+
+
 ## Appelée à chaque image tant qu'il se bat.
 func _attaquer(_delta: float) -> void:
 	pass
@@ -138,12 +152,10 @@ func _cesser() -> void:
 	pass
 
 
-## Son corps : un nœud avec jouer(nom) et tenir_le_geste(), de « taille » mètres au
-## départ, qui regarde +Z.
+## Son corps : un nœud avec les fonctions de corps_sorcier.gd, de « hauteur_m » mètres à
+## l'échelle 1, qui regarde +Z.
 func _creer_apparence() -> Node3D:
-	var modele := Modele.new()
-	modele.taille = float(_fiche()["taille"])
-	return modele
+	return Corps.new()
 
 
 # ------------------------------------------------------------------------------
@@ -154,7 +166,8 @@ static func _fiche() -> Dictionary:
 
 func _a_la_taille(metres: float) -> void:
 	taille = metres
-	apparence.scale = Vector3.ONE * metres / float(_fiche()["taille"]) * (1.0 + _gonfle)
+	apparence.scale = Vector3.ONE * metres / float(ReglagesBossFinal.lire("corps_sorcier")["hauteur_m"]) * (1.0 + _gonfle)
+	apparence.a_l_echelle(apparence.scale.y)
 	grossir(metres * float(_fiche()["rayon_par_metre"]), metres * 0.85)
 
 
