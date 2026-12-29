@@ -2,8 +2,9 @@ extends "res://scripts/ennemi.gd"
 ## =============================================================================
 ## gardien.gd — Le monstre qui garde une île volante
 ## =============================================================================
-## Un ennemi de la table (pnjs.json) qui ne quitte pas son île : pas de carte
-## des chemins là-haut, il va tout droit et ne tombe jamais. Toutes ses
+## Un ennemi de la table (pnjs.json) qui ne quitte pas son île et ne tombe jamais.
+## Pour s'approcher, il a la conduite de tous les ennemis (ennemi.gd), sur la carte des
+## chemins des îles (chemins_des_iles.gd) ; sans elle, il va tout droit. Toutes ses
 ## attaques préviennent, exactement sur ce qui touche, et aucune ne pousse le joueur :
 ## par le sol qui travaille (effets_zone/choc.gd) avec le système « zones_en_relief »,
 ## sinon par une zone rouge. Réglages : data/gardiens_iles.json.
@@ -17,6 +18,7 @@ const BOULE := "res://scenes/effets/feu.tscn"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
 const HAUTEUR_TOUCHEE := 3.0
 const BOND := 0.4  # secondes de saut, à la fin de l'annonce
+const SANS_ROUTE_S := 1.5  # aucune route ne l'approche plus : tout droit pendant ce temps
 ## Ce que chaque attaque fait au sol, chez choc.gd. Le monstre, lui, donne sa « matiere ».
 const FORMES := {"devant": "cratere", "saut": "onde", "pluie": "gerbe", "cone": "sillons"}
 
@@ -27,6 +29,7 @@ var sol_ile := Color("57534c")  ## la couleur du sol qu'il casse
 var reglage: Dictionary
 var gains: Dictionary   ## son butin (data/gardiens_iles.json)
 var duree_corps := 0.0  ## 0 : jusqu'à la fouille
+var chemins: Node      ## la carte des chemins des îles ; null : il va tout droit
 var actif := false     ## faux pendant son arrivée : il n'attaque ni n'encaisse
 var zones: Array = []  ## l'attaque annoncée : {centre, rayon, devant, demi_angle, noeud}
 var annonce := 0.0     ## temps restant avant l'impact
@@ -35,6 +38,7 @@ var _attente := 0.5  # la première attaque vient vite : le combat est court
 var _depart_du_bond := Vector3.ZERO
 var _frappe := false  # le geste de l'attaque annoncée est parti
 var _flammes: Array[Node3D] = []
+var _tout_droit := 0.0  # secondes
 
 
 func _ready() -> void:
@@ -71,16 +75,33 @@ func _physics_process(delta: float) -> void:
 		allure = -vitesse
 	elif distance > maxf(voulue, float(reglage["portee_m"]) * 0.7):
 		allure = vitesse
-	velocity = vers.normalized() * allure
+	_tout_droit = maxf(_tout_droit - delta, 0.0)
+	var contourne := chemins != null and allure > 0.0 and _tout_droit <= 0.0
+	velocity = Vector3.ZERO
+	if contourne:
+		_navigation = _carte_des_chemins()
+		_avancer(delta, _joueur.global_position)
+		if velocity == Vector3.ZERO:
+			_tout_droit = SANS_ROUTE_S
+	if velocity == Vector3.ZERO:
+		velocity = vers.normalized() * allure
 	vitesse_voulue = velocity
 	if allure != 0.0:
 		move_and_slide()
+		if contourne:
+			_contourner(delta, _joueur.global_position)
 		_jouer(anim_poursuite)
 	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_poursuite):
 		_jouer(anim_repos)
 	global_position = _ramener(global_position)
 	if _attente <= 0.0 and distance <= float(reglage["portee_m"]):
 		attaquer()
+
+
+# La carte du sol (ennemi.gd) ne monte pas jusqu'aux îles, et celle des îles n'en descend
+# pas. « en_bas » : il a sauté de la sienne après le joueur (gardien_realiste.gd).
+func _carte_des_chemins() -> Node:
+	return Navigation.pour(self) if has_method("en_bas") and call("en_bas") else chemins
 
 
 ## Annonce l'attaque. Faux : elle ne laisserait aucun abri, il patiente.
