@@ -13,6 +13,7 @@ const PIERRE := "res://assets/matieres/mur"
 const ROCHE := "res://assets/matieres/roche"
 const TERRE := "res://assets/matieres/terre"
 const BOIS := Color(0.24, 0.16, 0.1)
+const ACIER := Color(0.13, 0.12, 0.115)
 const FLAMME := Color(1.0, 0.62, 0.28)
 
 static var _matieres := {}
@@ -40,6 +41,16 @@ static func bois() -> StandardMaterial3D:
 		m.roughness = 0.9
 		_matieres["bois"] = m
 	return _matieres["bois"]
+
+
+static func acier() -> StandardMaterial3D:
+	if not _matieres.has("acier"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = ACIER
+		m.metallic = 0.4
+		m.roughness = 0.5
+		_matieres["acier"] = m
+	return _matieres["acier"]
 
 
 static func boite(parent: Node3D, taille: Vector3, ou: Vector3, m: Material) -> MeshInstance3D:
