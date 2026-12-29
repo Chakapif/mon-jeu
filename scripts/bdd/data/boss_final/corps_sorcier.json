@@ -19,7 +19,7 @@
  "lampe_force": 4.5,
  "lampe_m": 3.2,
 
- "_gestes": "Ce que le code demande -> le geste de KayKit (fichier/nom). Après un changement ici : relancer outils/gestes_roi_dechu.gd. « leve » et « impact » : les parts du geste où l'arme est levée, puis où elle frappe ; il la garde levée jusqu'au moment du coup. « tenue » : il s'arrête à cette part. « jambes » : faux, il peut marcher en le faisant. « cape » : ce que pèse sa cape pendant ce geste ; 1, comme d'habitude ; moins de 0, elle se soulève.",
+ "_gestes": "Ce que le code demande -> le geste de KayKit (fichier/nom). Après un changement ici : relancer outils/gestes_roi_dechu.gd. « leve » et « impact » : les parts du geste où l'arme est levée, puis où elle frappe ; il la garde levée jusqu'au moment du coup. « tenue » : il s'arrête à cette part. « jambes » : faux, il peut marcher en le faisant. « couche_deg » : il tombe en avant ; de combien le pencher en plus pour que son buste touche le sol, et tout son corps y est alors posé. « cape » : ce que pèse sa cape pendant ce geste ; 1, comme d'habitude ; moins de 0, elle se soulève.",
  "gestes": {
   "attente": {"clip": "General/Idle_B", "boucle": true},
   "marche": {"clip": "MovementBasic/Walking_C", "boucle": true},
@@ -33,7 +33,7 @@
   "saut": {"clip": "MovementBasic/Jump_Start", "leve": 0.44, "impact": 0.58, "tenue": 1.0, "jambes": true, "cape": -0.4},
   "en_l_air": {"clip": "MovementBasic/Jump_Idle", "boucle": true, "jambes": true, "cape": 0.1},
   "reception": {"clip": "MovementBasic/Jump_Land", "vitesse": 0.8, "jambes": true},
-  "a_terre": {"clip": "General/Death_B", "vitesse": 1.4, "tenue": 1.0, "jambes": true},
+  "a_terre": {"clip": "General/Death_B", "couche_deg": 14, "vitesse": 1.4, "tenue": 1.0, "jambes": true},
   "genou": {"clip": "General/Death_B", "tenue": 0.577, "jambes": true}
  },
  "_bras": "Les gestes viennent d'un corps plus large : ses bras pendants sont ramenés vers lui de cet angle.",

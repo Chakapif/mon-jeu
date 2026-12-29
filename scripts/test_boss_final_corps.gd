@@ -93,6 +93,8 @@ func _gestes() -> void:
 	_sorcier.jouer("a_terre")
 	await _attendre(4.0)
 	_verifier(_corps.geste() == "a_terre" and _os("head").y < 0.6, "à terre, il y reste (tête à %.2f m)" % _os("head").y)
+	_verifier(_os("hips").y < 0.35 and _os("chest").y < 0.4 and _corps.pointe().y > -0.05,
+		"couché : bassin à %.2f m, buste à %.2f m, épée à %.2f m" % [_os("hips").y, _os("chest").y, _corps.pointe().y])
 	_sorcier.jouer("touche")
 	await _attendre(1.5)
 	_verifier(_corps.geste() == "attente" and _os("head").y > 1.4, "un geste fini, il se remet en garde")
