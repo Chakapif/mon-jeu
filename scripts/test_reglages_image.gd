@@ -45,8 +45,6 @@ func _lancer() -> void:
 	var image := await _ouvrir("essai")
 	_verifier(image != null and image.choisi("finesses") == "legere" and _largeur() == 1280 and Engine.max_fps == images,
 		"au départ : finesse légère dès l'ouverture, %d de large, même rythme" % _largeur())
-	_verifier(root.content_scale_factor == 1.0 and Vector2i(root.get_visible_rect().size) == GRANDE,
-		"textes et barres : dessinés à la taille de la fenêtre (%s)" % root.get_visible_rect().size)
 	_verifier(not FileAccess.file_exists(FICHIER), "le départ ne s'écrit pas comme un choix du joueur")
 	if image != null:
 		await _essayer(image, images)
@@ -65,10 +63,12 @@ func _lancer() -> void:
 
 
 func _essayer(image: Node, images: int) -> void:
+	var interface := root.get_final_transform()  # la 2D : seule la 3D change de finesse
 	for entree: Dictionary in Reglages.listes["finesses"]:
 		image.choisir("finesses", entree["id"])
 		var voulue: int = entree["largeur"] if entree["largeur"] > 0 else GRANDE.x
 		_verifier(absi(_largeur() - voulue) <= 1, "%s : %d de large pour une fenêtre de %d" % [entree["nom"], _largeur(), GRANDE.x])
+		_verifier(root.size == GRANDE and root.get_final_transform() == interface, "  textes et barres : toujours à la taille de la fenêtre")
 	root.size = Vector2i(1200, 700)
 	await process_frame
 	await process_frame
