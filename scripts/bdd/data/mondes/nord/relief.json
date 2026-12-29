@@ -22,6 +22,9 @@
 		{"_": "Fonds du marais", "forme": "plateau", "x": -430, "z": 235, "ovale": 1.35, "rayon": 85, "fondu": 70, "hauteur": -0.05, "houle": 1.5, "graine": 25},
 		{"_": "Colline du départ", "forme": "colline", "x": -170, "z": 282, "rayon": 88, "hauteur": 17, "raideur": 0.8},
 		{"_": "Collines du sud", "forme": "massif", "ligne": [[-420, 480, 46], [-230, 470, 34], [-60, 440, 40], [90, 430, 60], [200, 470, 80]], "largeur": 85, "taille": 110, "rugosite": 0.5, "graine": 16},
+		{"_": "Le défilé : deux lèvres de roche, de la porte de la carte d'essai jusqu'aux collines du départ", "forme": "massif", "ligne": [[-268, 512, 36], [-258, 462, 38], [-272, 418, 24]], "largeur": 34, "taille": 60, "rugosite": 0.5, "graine": 40},
+		{"_": "L'autre lèvre", "forme": "massif", "ligne": [[-212, 512, 36], [-196, 462, 40], [-210, 414, 24]], "largeur": 34, "taille": 60, "rugosite": 0.5, "graine": 41},
+		{"_": "Le seuil, à la hauteur du sol de la carte d'essai", "forme": "plateau", "x": -240, "z": 512, "rayon": 9, "fondu": 7, "hauteur": 0.15, "houle": 0, "graine": 42},
 		{"_": "Butte des ruines", "forme": "colline", "x": 28, "z": 300, "rayon": 80, "hauteur": 13},
 		{"_": "Cuvette du lac : dégagée, plate", "forme": "plateau", "x": -170, "z": 0, "rayon": 112, "fondu": 48, "hauteur": 0.9, "houle": 1.1, "graine": 26, "irregulier": 0.25},
 		{"_": "Feu d'alarme 1", "forme": "colline", "x": -304, "z": 84, "rayon": 33, "hauteur": 7, "raideur": 0.8, "graine": 30},
@@ -57,6 +60,8 @@
 		{"_": "Chemin de la carcasse", "points": [[-520, 14], [-536, 48], [-546, 66]], "largeur": 3, "chemin": 1.5},
 		{"_": "Route du pont et du marais", "points": [[-216, 104], [-238, 117], [-252, 110], [-263.7, 98.3], [-275.4, 86.6], [-294, 80], [-338, 96], [-376, 128], [-398, 166], [-404, 196]], "largeur": 4, "terrassement": 0.9, "chemin": 2.0},
 		{"_": "Du départ au hameau", "points": [[-158, 226], [-196, 214], [-238, 226], [-272, 254]], "largeur": 4, "chemin": 2.0},
+		{"_": "Le défilé, seul passage vers la carte d'essai", "points": [[-240, 512], [-240, 494], [-232, 474], [-223, 456], [-228, 436], [-240, 418], [-243, 398], [-238, 380]], "largeur": 7, "chemin": 2.6, "depart_m": 0.15, "pente_max": 3, "pierres": 0.25},
+		{"_": "Du défilé au départ", "points": [[-238, 380], [-224, 350], [-206, 318], [-186, 284], [-170, 262]], "largeur": 4.5, "chemin": 2.2},
 		{"_": "Du hameau aux sabres", "points": [[-272, 254], [-312, 286], [-338, 326], [-344, 364]], "largeur": 3, "chemin": 1.5}
 	],
 	"regions": [

@@ -11,7 +11,8 @@ extends Node3D
 ## (ImporterMesh.generate_lods, qui garde les bords : aucune fente entre deux morceaux).
 ##
 ## Le nœud s'appelle Terrain, avec Sol, Sol/Collision, Eau et MursInvisibles comme le
-## terrain des anciennes cartes. Le sol est en plusieurs morceaux : qui veut les hauteurs
+## terrain des anciennes cartes. Pour le poser pendant qu'on joue (pays_voisin.gd) : neuf(),
+## preparer() dans un autre fil, puis etapes(), une par une. Le sol est en plusieurs morceaux : qui veut les hauteurs
 ## les demande à monde.gd, qui veut habiller le sol appelle habiller().
 
 const Monde := preload("res://scripts/monde/monde.gd")
@@ -24,21 +25,34 @@ const PROFONDEUR_MAX := 4.0  # m
 ## Dans l'ordre des couleurs de matieres.png ; « base » est là où elle est noire.
 const MATIERES := ["base", "terre", "roche", "vegetation", "speciale"]
 const HAUTEUR_MURS := 400.0
+const HAUT_DU_PASSAGE := 12.0
 
 var nom := ""
 var relief: Monde.Relief
 var morceaux: Array[MeshInstance3D] = []
 var matiere: ShaderMaterial
 var duree_ms := 0
+## Le côté sud s'ouvre ici : [x du milieu, largeur] ; vide, il est fermé.
+var passage_sud := []
 var _carres := MORCEAU
+var _maillages: Array = []
+var _images := {}            # nom de fichier -> Image, prête pour la carte graphique
+var _tableaux_eau: Array = []
+var _sol: StaticBody3D
 
 
 static func construire(parent: Node, nom_du_monde: String) -> Node3D:
+	var terrain := neuf(nom_du_monde)
+	terrain._construire()
+	parent.add_child(terrain)
+	return terrain
+
+
+## Un terrain vide, à préparer puis à poser étape par étape.
+static func neuf(nom_du_monde: String) -> Node3D:
 	var terrain := (load("res://scripts/monde/terrain_monde.gd") as GDScript).new() as Node3D
 	terrain.name = "Terrain"
 	terrain.nom = nom_du_monde
-	terrain._construire()
-	parent.add_child(terrain)
 	return terrain
 
 
@@ -55,55 +69,82 @@ func habiller(nouvelle: Material) -> void:
 
 func _construire() -> void:
 	var debut := Time.get_ticks_msec()
-	relief = Monde.relief(nom)
-	var terrain: Dictionary = Monde.reglages(nom).get("terrain", {})
-	_poser_le_sol()
-	_poser_l_eau(terrain.get("niveau_eau"), Monde.reglages(nom).get("eau", {}))
-	if terrain.get("murs", true):
-		_poser_les_bords(terrain.get("marge_m", 4.0))
+	preparer(Monde.relief(nom))
+	for etape: Callable in etapes():
+		etape.call()
 	duree_ms = Time.get_ticks_msec() - debut
 
 
-func _poser_le_sol() -> void:
-	var sol := StaticBody3D.new()
-	sol.name = "Sol"
-	add_child(sol)
-	matiere = _matiere_du_sol()
-
+## Tout ce qui se calcule sans toucher à la carte graphique ni aux nœuds. Peut tourner dans un
+## autre fil, avec [param seul] : un fil du pool n'attend pas les autres.
+func preparer(relief_lu: Monde.Relief, seul := false) -> void:
+	relief = relief_lu
 	_carres = maxi(MORCEAU, ceili((relief.cote - 1) / float(PAR_COTE)))
 	var par_cote := ceili((relief.cote - 1) / float(_carres))
-	var maillages: Array = []
-	maillages.resize(par_cote * par_cote)
-	var tache := WorkerThreadPool.add_group_task(func(i: int) -> void:
-		@warning_ignore("integer_division")
-		maillages[i] = _maillage(i % par_cote, i / par_cote), maillages.size())
-	WorkerThreadPool.wait_for_group_task_completion(tache)
-	for i in maillages.size():
-		var morceau := MeshInstance3D.new()
-		@warning_ignore("integer_division")
-		morceau.name = "Morceau_%d_%d" % [i % par_cote, i / par_cote]
-		morceau.mesh = maillages[i].get_mesh()
-		morceau.material_override = matiere
-		morceau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sol.add_child(morceau)
-		morceaux.append(morceau)
+	_maillages.resize(par_cote * par_cote)
+	@warning_ignore("integer_division")
+	var un := func(i: int) -> void: _maillages[i] = _maillage(i % par_cote, i / par_cote)
+	if seul:
+		for i in _maillages.size():
+			un.call(i)
+	else:
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(un, _maillages.size()))
+	for fichier: String in ["matieres.png", "teintes.png", "chemins.png"]:
+		var image := Monde.image(nom, fichier)
+		if image != null:
+			if fichier != "teintes.png":
+				image.generate_mipmaps()
+			_images[fichier] = image
+	_tableaux_eau = _calculer_l_eau(Monde.reglages(nom).get("terrain", {}).get("niveau_eau"))
 
-	# Une case de HeightMapShape3D mesure 1 m : on agrandit le nœud, du même nombre dans
-	# les trois sens (Godot l'exige), donc les hauteurs sont divisées d'avance.
+
+## Ce qui reste à faire dans le fil du jeu, en petits morceaux et dans l'ordre.
+func etapes() -> Array[Callable]:
+	var terrain: Dictionary = Monde.reglages(nom).get("terrain", {})
+	var liste: Array[Callable] = [_commencer_le_sol]
+	for i in _maillages.size():
+		liste.append(_poser_un_morceau.bind(i))
+	liste.append(_poser_ce_qui_bloque)
+	liste.append(_poser_l_eau.bind(Monde.reglages(nom).get("eau", {})))
+	if terrain.get("murs", true):
+		liste.append(_poser_les_bords.bind(terrain.get("marge_m", 4.0)))
+	return liste
+
+
+func _commencer_le_sol() -> void:
+	_sol = StaticBody3D.new()
+	_sol.name = "Sol"
+	add_child(_sol)
+	matiere = _matiere_du_sol()
+
+
+func _poser_un_morceau(i: int) -> void:
+	var par_cote := roundi(sqrt(_maillages.size()))
+	var morceau := MeshInstance3D.new()
+	@warning_ignore("integer_division")
+	morceau.name = "Morceau_%d_%d" % [i % par_cote, i / par_cote]
+	morceau.mesh = _maillages[i].get_mesh()
+	morceau.material_override = matiere
+	morceau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sol.add_child(morceau)
+	morceaux.append(morceau)
+	_maillages[i] = null
+
+
+# Une case de HeightMapShape3D mesure 1 m : on agrandit le nœud, du même nombre dans
+# les trois sens (Godot l'exige), donc les hauteurs sont divisées d'avance.
+func _poser_ce_qui_bloque() -> void:
 	var forme := HeightMapShape3D.new()
 	forme.map_width = relief.cote
 	forme.map_depth = relief.cote
-	var reduites := relief.hauteurs.duplicate()
-	for i in reduites.size():
-		reduites[i] /= relief.pas
-	forme.map_data = reduites
+	forme.map_data = relief.reduites()
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
 	collision.shape = forme
 	collision.scale = Vector3.ONE * relief.pas
 	var milieu := relief.coin + Vector2.ONE * relief.largeur() / 2.0
 	collision.position = Vector3(milieu.x, 0.0, milieu.y)
-	sol.add_child(collision)
+	_sol.add_child(collision)
 
 
 # Un morceau du sol, avec ses niveaux de détail. Appelé hors du fil principal.
@@ -168,19 +209,15 @@ func _matiere_du_sol() -> ShaderMaterial:
 			m.set_shader_parameter(cle, r[cle])
 	m.set_shader_parameter("coin", relief.coin)
 	m.set_shader_parameter("largeur", relief.largeur())
-	var masque := Monde.image(nom, "matieres.png")
-	if masque != null:
-		masque.generate_mipmaps()
-		m.set_shader_parameter("masque", ImageTexture.create_from_image(masque))
-	var teintes := Monde.image(nom, "teintes.png")
-	if teintes != null:
-		m.set_shader_parameter("teintes", ImageTexture.create_from_image(teintes))
+	if _images.has("matieres.png"):
+		m.set_shader_parameter("masque", ImageTexture.create_from_image(_images["matieres.png"]))
+	if _images.has("teintes.png"):
+		m.set_shader_parameter("teintes", ImageTexture.create_from_image(_images["teintes.png"]))
 		m.set_shader_parameter("force_teintes", 1.0)
-	var chemins := Monde.image(nom, "chemins.png")
-	if chemins != null:
-		chemins.generate_mipmaps()
-		m.set_shader_parameter("chemins", ImageTexture.create_from_image(chemins))
+	if _images.has("chemins.png"):
+		m.set_shader_parameter("chemins", ImageTexture.create_from_image(_images["chemins.png"]))
 		m.set_shader_parameter("chemins_zone", Vector4(relief.coin.x, relief.coin.y, relief.largeur(), relief.largeur()))
+	_images.clear()
 	_poser_la_brume(m)
 	return m
 
@@ -198,9 +235,9 @@ func _poser_la_brume(m: ShaderMaterial) -> void:
 # L'eau ne se dessine que là où le sol passe dessous. La couleur de ses sommets sert à son
 # shader : rouge et vert, la direction du courant (courant.png ; 0,5 : immobile) ; bleu, la
 # profondeur, de 0 à PROFONDEUR_MAX.
-func _poser_l_eau(niveau: Variant, couleurs: Dictionary) -> void:
+func _calculer_l_eau(niveau: Variant) -> Array:
 	if niveau == null:
-		return
+		return []
 	var carreau := maxf(CARREAU_EAU, relief.pas)
 	var n := ceili(relief.largeur() / carreau)
 	var mouilles := PackedByteArray()
@@ -241,7 +278,7 @@ func _poser_l_eau(niveau: Variant, couleurs: Dictionary) -> void:
 			coins.append(rangs[coin])
 		triangles.append_array(PackedInt32Array([coins[0], coins[1], coins[2], coins[1], coins[3], coins[2]]))
 	if points.is_empty():
-		return
+		return []
 	var normales := PackedVector3Array()
 	normales.resize(points.size())
 	normales.fill(Vector3.UP)
@@ -251,8 +288,15 @@ func _poser_l_eau(niveau: Variant, couleurs: Dictionary) -> void:
 	tableaux[Mesh.ARRAY_NORMAL] = normales
 	tableaux[Mesh.ARRAY_COLOR] = teintes
 	tableaux[Mesh.ARRAY_INDEX] = triangles
+	return tableaux
+
+
+func _poser_l_eau(couleurs: Dictionary) -> void:
+	if _tableaux_eau.is_empty():
+		return
 	var maillage := ArrayMesh.new()
-	maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+	maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _tableaux_eau)
+	_tableaux_eau = []
 	var eau := MeshInstance3D.new()
 	eau.name = "Eau"
 	eau.mesh = maillage
@@ -274,6 +318,9 @@ func _poser_les_bords(marge: float) -> void:
 	var demi := relief.largeur() / 2.0
 	var milieu := relief.coin + Vector2.ONE * demi
 	for cote: Array in [["Nord", 0, -1], ["Sud", 0, 1], ["Ouest", -1, 0], ["Est", 1, 0]]:
+		if cote[0] == "Sud" and not passage_sud.is_empty():
+			_poser_le_bord_ouvert(murs, milieu, demi, marge)
+			continue
 		var forme := BoxShape3D.new()
 		forme.size = Vector3(2.0 if cote[1] != 0 else 2.0 * demi, HAUTEUR_MURS, 2.0 if cote[2] != 0 else 2.0 * demi)
 		var mur := CollisionShape3D.new()
@@ -281,4 +328,22 @@ func _poser_les_bords(marge: float) -> void:
 		mur.shape = forme
 		mur.position = Vector3(milieu.x + cote[1] * (demi - marge), HAUTEUR_MURS / 2.0 - 50.0,
 			milieu.y + cote[2] * (demi - marge))
+		murs.add_child(mur)
+
+
+# Deux murs, de part et d'autre du passage, et un troisième au-dessus : on n'y passe qu'à
+# hauteur d'homme, jamais en planant par-dessus.
+func _poser_le_bord_ouvert(murs: StaticBody3D, milieu: Vector2, demi: float, marge: float) -> void:
+	var x: float = passage_sud[0]
+	var trou: float = passage_sud[1] / 2.0
+	var z := milieu.y + demi - marge
+	var sol := relief.hauteur(x, z)
+	for bord: Array in [["Ouest", milieu.x - demi, x - trou, -50.0, 350.0], ["Est", x + trou, milieu.x + demi, -50.0, 350.0],
+			["Dessus", x - trou, x + trou, sol + HAUT_DU_PASSAGE, 350.0]]:
+		var forme := BoxShape3D.new()
+		forme.size = Vector3(bord[2] - bord[1], bord[4] - bord[3], 2.0)
+		var mur := CollisionShape3D.new()
+		mur.name = "Mur_Sud_" + bord[0]
+		mur.shape = forme
+		mur.position = Vector3((bord[1] + bord[2]) / 2.0, (bord[3] + bord[4]) / 2.0, z)
 		murs.add_child(mur)
