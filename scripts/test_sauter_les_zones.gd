@@ -7,14 +7,37 @@ extends SceneTree
 ## « hauteur_des_zones_m » (styles.json), et le mur de feu du dragon vert ne brûle que
 ## jusqu'à « mur_de_feu_hauteur_m » (reglages.json) : un double saut le franchit. La
 ## Carte d'essai garde ses hauteurs.
-## Le héros garde son bouclier levé : un coup mortel y laisse une étincelle, et
+## Le héros garde son bouclier levé : un coup mortel y est arrêté, le jeu le note, et
 ## l'évènement du dragon n'est pas remis à zéro par sa mort.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const PLAINE := Vector3(-110.0, 0.2, 60.0)
 
+
+## Reçoit ce que le jeu note de chaque coup, à la place du journal de combat (debug.gd).
+class Carnet extends Node:
+	var arretes := 0
+
+	func annoncer_attaque(_qui: Variant, _nom: String) -> void:
+		pass
+
+	func annoncer_soin(_personnage: Personnage, _par: String) -> void:
+		pass
+
+	func noter_coup_recu(_brut: int) -> void:
+		pass
+
+	func noter_parade() -> void:
+		arretes += 1
+
+
 var _echecs := 0
-var _coups := 0  # coups mortels arrêtés par le bouclier
+## Coups mortels arrêtés par le bouclier. L'étincelle, elle, change avec les effets.
+var _coups: int:
+	get:
+		return _carnet.arretes + _brules
+var _brules := 0  # par le mur de feu, que le bouclier n'arrête pas
+var _carnet := Carnet.new()
 var _donnees: Node
 var _joueur: CharacterBody3D
 var _attaques: Node
@@ -131,7 +154,7 @@ func _mur_brule(avant: Vector3) -> bool:
 
 func _mur() -> void:
 	_allumer_le_mur(0.0)
-	_coups += int(_mur_brule(_joueur.global_position))
+	_brules += int(_mur_brule(_joueur.global_position))
 	_attaques.arcs[0].retirer()
 
 
@@ -145,7 +168,8 @@ func _touche(attaque: Callable, hauteur: float) -> bool:
 
 func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
-	node_added.connect(func(n: Node) -> void: _coups += int(String(n.name).begins_with("Etincelle")))
+	root.add_child(_carnet)
+	root.get_node("Debug")._modules["combat"] = _carnet
 	# Pour chaque attaque : [hauteurs où elle touche], [hauteurs où elle épargne].
 	for carte in ["jeanzantest", "essai"]:
 		print("\n-- %s --" % carte)

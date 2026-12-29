@@ -12,6 +12,7 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
 ## Émis quand il touche quelque chose (pas quand il s'éteint en bout de course).
 signal arrive(point: Vector3)
@@ -58,6 +59,7 @@ var distance_guidee := 0.0  # vol maximal en suivant la cible
 var parcouru := 0.0
 var _but_vu := Vector3.INF  # où était la cible suivie à l'image d'avant
 var _traverses: Array[RID] = []
+var _trainee := false  # tir du héros au dessin soigné (effets_heros.gd)
 
 
 func _ready() -> void:
@@ -76,6 +78,11 @@ func _ready() -> void:
 		add_child((load(chemin_effet) as PackedScene).instantiate())
 	elif rayon_explosion > 0.0:
 		_ajouter_boule()
+	if is_in_group("projectiles_joueur") and EffetsHeros.actifs():
+		var nom := EffetsHeros.nom_du_tir(fiche)
+		_trainee = nom != ""
+		if _trainee:
+			EffetsHeros.suivre(get_parent(), self, nom)
 
 
 func _physics_process(delta: float) -> void:
@@ -146,6 +153,8 @@ func _masque_en_vol() -> int:
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
+	if _trainee:
+		EffetsHeros.impact(get_parent(), touche, point, direction, EffetsHeros.tir_fort(fiche))
 	if touche.has_method("subir_degats"):
 		touche_ennemi.emit()
 	if acharnement > 0.0 and touche.has_method("provoquer"):

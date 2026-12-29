@@ -12,10 +12,16 @@ extends Node
 ## prévient des coups reçus par le groupe "impact".
 ##
 ## Seul un coup au corps à corps lancé au clavier fige, secoue et frappe fort :
-## le coup automatique, chaque seconde, et les sorts restent discrets.
+## le coup automatique, chaque seconde, et les sorts restent discrets. Le système
+## « combats_dynamiques » (impact_dynamique.gd) change cela, sauf contre un boss.
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/animations.json"
 const Effets := preload("res://scripts/effets_sorts.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const ImpactDynamique := preload("res://scripts/impact_dynamique.gd")
+const SecousseCamera := preload("res://scripts/secousse_camera.gd")
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
 var reglages := {}
 
@@ -33,6 +39,8 @@ var _temps := 0.0
 var _cap_avant := 0.0
 var _coup := ""              # capacité de mêlée dont l'effet se produit
 var _image_coup := -10
+var _lame: Node3D            # ruban de lame du système « effets_heros »
+var _dynamique: Node         # impact_dynamique.gd, si son système est allumé
 
 
 func _ready() -> void:
@@ -46,6 +54,10 @@ func _ready() -> void:
 		return
 	reglages = donnees.get("impact", {})
 	_joueur = get_parent() as CharacterBody3D
+	if CombatsDynamiques.actifs():
+		_dynamique = ImpactDynamique.new()
+		_dynamique.name = "ImpactDynamique"
+		add_child(_dynamique)
 	_brancher.call_deferred()
 
 
@@ -61,8 +73,52 @@ func _brancher() -> void:
 	_cap_avant = _chevalier.rotation.y
 	if _valeur("poussiere", "nombre") > 0.0:
 		_poussiere = _creer_poussiere()
-	if _valeur("trainee", "duree_s") > 0.0 and _main >= 0:
+	if EffetsHeros.actifs():
+		_brancher_les_beaux_effets()
+	elif _valeur("trainee", "duree_s") > 0.0 and _main >= 0:
 		_ruban = _creer_ruban()
+
+
+# Système « effets_heros » : la lame, l'esquive et le point touché. Les tirs et la parade
+# s'en chargent eux-mêmes (projectile.gd, combat_joueur.gd). Par le signal des coups
+# donnés, un boss touché le montre aussi, sans rien de plus de son côté.
+func _brancher_les_beaux_effets() -> void:
+	if _main >= 0:
+		_lame = EffetsHeros.trainee_de_lame(_joueur, _la_lame)
+		_combat.geste_joue.connect(_sur_geste)
+	get_node("/root/Joueur").coup_donne.connect(_sur_coup_donne)
+	var camera := _joueur.get_viewport().get_camera_3d()
+	if camera != null:
+		var lieu := camera.global_position - camera.global_basis.z * 30.0
+		lieu.y = minf(lieu.y, _joueur.global_position.y - 8.0)
+		EffetsHeros.prechauffer(_joueur.get_parent(), lieu)
+
+
+# Le coup simple, lui, n'est pas une capacité lancée.
+func _sur_geste(_clip: String, _duree: float) -> void:
+	var auto := _combat.get_node_or_null("CoupAutomatique")
+	if auto != null and auto._impact > 0.0 and CombatsDynamiques.en_melee(self, "auto_attaque"):
+		_trainee_de = maxf(auto._impact - 0.15, 0.0)
+		_trainee_reste = 0.27
+
+
+# Où est la lame, [garde, pointe] ; [] hors d'un coup.
+func _la_lame() -> Array:
+	if _trainee_de > 0.0 or _trainee_reste <= 0.0:
+		return []
+	var prise := _squelette.global_transform * HerosVisible.pose(_squelette, "handslot.r")
+	return [prise * Vector3(0.0, 0.2, 0.0), prise * Vector3(0.0, reglages["trainee"]["longueur_m"], 0.0)]
+
+
+func _sur_coup_donne(cible: Node3D, sort: String, _voulu: int, _pris: int, evite: String, _critique: bool) -> void:
+	if evite in [CoupDonne.DEJA_MORT, CoupDonne.HORS_D_ATTEINTE] or not CombatsDynamiques.en_melee(self, sort):
+		return
+	var vers := (cible.global_position - _joueur.global_position) * Vector3(1.0, 0.0, 1.0)
+	var sens := vers.normalized() if vers.length() > 0.1 else Vector3(_joueur.devant())
+	# Sur le bord du corps, à la hauteur où passe la lame.
+	var loin := clampf(vers.length() - maxf(_combat._epaisseur(cible), 0.3), 0.4, 2.2)
+	var point := _joueur.global_position + sens * loin + Vector3.UP * 1.15
+	EffetsHeros.impact(_joueur.get_parent(), cible, point, sens, sort in CombatsDynamiques.reglages()["forts"])
 
 
 func _valeur(effet: String, cle: String) -> float:
@@ -72,6 +128,8 @@ func _valeur(effet: String, cle: String) -> float:
 func _sur_effet(capacite: Dictionary) -> void:
 	_coup = capacite.get("id", "")
 	_image_coup = Engine.get_physics_frames()
+	if capacite.get("effet", "") == "dash" and EffetsHeros.actifs():
+		EffetsHeros.dash(_joueur.get_parent(), _joueur, _joueur.devant(), capacite["duree"])
 
 
 # Une zone ou une bande de feu annoncée au sol : on ne secoue pas l'écran.
@@ -95,15 +153,14 @@ func _sur_capacite(capacite: Dictionary) -> void:
 func sur_coup(ennemi: Node3D) -> void:
 	if _joueur == null or _combat == null:
 		return
+	if _dynamique != null and _dynamique.montrer(ennemi):
+		return
 	var vers := ennemi.global_position - _joueur.global_position
 	vers.y = 0.0
 	var direction := vers.normalized()
 	var fort: bool = _coup in reglages.get("coups", []) \
 		and Engine.get_physics_frames() - _image_coup <= 1 and vers.length() < 6.0
-	var point := ennemi.global_position + Vector3(0.0, 1.0, 0.0) - direction * 0.3
-	var etincelles := int(_valeur("eclat", "nombre" if fort else "nombre_discret"))
-	if etincelles > 0:
-		_eclat(point, etincelles)
+	eclater(ennemi, direction, fort)
 	var recul := _valeur("recul_visuel", "m" if fort else "m_discret")
 	if recul > 0.0:
 		_reculer(ennemi, direction * recul)
@@ -114,6 +171,15 @@ func sur_coup(ennemi: Node3D) -> void:
 	if _valeur("secousse", "force_m") > 0.0 and _coup in reglages["secousse"]["coups_puissants"] \
 			and not _attaque_annoncee():
 		_secouer(_valeur("secousse", "force_m"))
+
+
+## Les éclats au point touché. [param direction] va du héros vers l'ennemi.
+func eclater(ennemi: Node3D, direction: Vector3, fort: bool) -> void:
+	if EffetsHeros.actifs():
+		return  # déjà montré, au point touché
+	var etincelles := int(_valeur("eclat", "nombre" if fort else "nombre_discret"))
+	if etincelles > 0:
+		_eclat(ennemi.global_position + Vector3(0.0, 1.0, 0.0) - direction * 0.3, etincelles)
 
 
 # Les deux images se figent un instant ; le jeu, lui, continue.
@@ -147,8 +213,9 @@ func _reculer(ennemi: Node3D, deplacement: Vector3) -> void:
 
 
 func _secouer(force: float) -> void:
+	force *= SecousseCamera.force_choisie
 	var camera := _joueur.get_viewport().get_camera_3d()
-	if camera == null:
+	if camera == null or force <= 0.0:
 		return
 	var secousse := camera.create_tween()
 	for i in 4:
@@ -199,6 +266,8 @@ func _creer_poussiere() -> CPUParticles3D:
 	particules.gravity = Vector3(0.0, -1.0, 0.0)
 	particules.initial_velocity_min = 0.3
 	particules.initial_velocity_max = 0.9
+	if EffetsHeros.actifs():
+		EffetsHeros.adoucir(particules)
 	_joueur.add_child(particules)
 	return particules
 
@@ -233,6 +302,11 @@ func _process(delta: float) -> void:
 		_pencher(delta, allure)
 	if _ruban != null:
 		_tracer(delta)
+	elif _lame != null:
+		if _trainee_de > 0.0:
+			_trainee_de -= delta
+		else:
+			_trainee_reste -= delta
 
 
 func _pencher(delta: float, allure: float) -> void:
