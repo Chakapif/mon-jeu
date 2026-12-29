@@ -195,10 +195,14 @@ func _sans_sol() -> void:
 	marqueur.suivre(gros, 1.0)
 	_verifier(marqueur._vole and marqueur.visible, "au-dessus du vide : encore visible, au-dessus de sa tête")
 
-	gros.global_position = BancCombat.SOL + Vector3(99.9, 0.0, 0.0)  # la plateforme finit à 100 m
+	var corniche := _dalle(BancCombat.SOL + Vector3(-500.0, -0.5, 0.0), Vector3(10.0, 1.0, 10.0))
+	await _banc.images(3)
+	gros.global_position = BancCombat.SOL + Vector3(-495.1, 0.0, 0.0)  # elle finit dix centimètres plus loin
 	marqueur.suivre(gros, 1.0)
 	var bord := _hauteurs(marqueur)
-	_verifier(not marqueur._vole and bord[0] < -500.0 and absf(bord[8]) < 0.05, "au bord : la couronne s'arrête où le sol s'arrête")
+	_verifier(not marqueur._vole and bord[0] < -500.0 and absf(bord[8]) < 0.05,
+		"au bord : la couronne s'arrête où le sol s'arrête (%.2f vers le vide, %.2f vers la terre)" % [bord[0], bord[8]])
+	corniche.free()
 
 	var pente := deg_to_rad(20.0)
 	var colline := _dalle(BancCombat.SOL + Vector3(-300.0, 0.0, 0.0), Vector3(60.0, 1.0, 60.0), pente)
