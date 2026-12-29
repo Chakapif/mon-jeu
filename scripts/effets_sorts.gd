@@ -74,9 +74,6 @@ static func beaux_sorts(monde: Node) -> Node:
 
 ## Une gerbe d'étincelles : un coup arrêté par le bouclier.
 static func etincelle(monde: Node3D, point: Vector3) -> void:
-	if beaux_sorts(monde) != null:
-		load("res://scripts/sorts_heros/effets_sorts_heros.gd").de(monde).etinceler(monde, point)
-		return
 	_eclats(_racine(monde, "Etincelle", 0.35), point, Color(1.0, 0.85, 0.4))
 
 

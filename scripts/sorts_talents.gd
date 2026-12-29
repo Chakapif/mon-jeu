@@ -41,9 +41,8 @@ const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
 const Signes := preload("res://scripts/signes_talents.gd")
-## En réaliste, quand « beaux_sorts » est allumé. Chargés seulement là.
+## En réaliste, quand « beaux_sorts » est allumé. Chargé seulement là.
 const SIGNES_REELS := "res://scripts/sorts_heros/signes_bouger.gd"
-const COUPS_REELS := "res://scripts/sorts_heros/signes_coups.gd"
 
 const CHARGE := "charge_chevalier"
 const TELEPORTATION := "teleportation_mage"
@@ -97,11 +96,7 @@ func _ready() -> void:
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_coup_evite)
-	if Catalogue.systeme_actif("beaux_sorts"):
-		add_child(load(SIGNES_REELS).new())
-		add_child(load(COUPS_REELS).new())
-	else:
-		add_child(Signes.new())
+	add_child((load(SIGNES_REELS) if Catalogue.systeme_actif("beaux_sorts") else Signes).new())
 
 
 # --- Ce que CombatJoueur demande ----------------------------------------------

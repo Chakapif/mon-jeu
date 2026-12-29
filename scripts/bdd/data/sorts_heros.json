@@ -11,24 +11,11 @@
 		"pas_m": 2.4, "bouffees": 9, "debris": 12, "reste_s": 2.6,
 		"choc_m": 2.0, "_choc_m": "Le sol fendu sous l'ennemi heurté : une allure, il n'ajoute aucun dégât."
 	},
-	"roulade": {"bouffees": 12, "debris": 20},
+	"elan": {"bouffees": 12, "debris": 20},
 	"teleportation": {
 		"silhouette_s": 0.95, "poudre": 190, "givre_m": 1.35, "givre": "b9c8d1", "eclats": 16, "corps_s": 0.75,
 		"retour_cristaux": 9, "retour_haut_m": 0.55
 	},
 	"bouclier": {"leve_s": 0.35, "brume": "c3d3da", "eclats": 40},
-	"coups": {
-		"_": "Ce qui se détache d'un corps touché par une arme. corps : par famille d'ennemis ; haut_m, large_m : où la lame entre.",
-		"eclats": 13, "bouffees": 4, "reste_s": 3.4, "au_plus": 6,
-		"corps": {
-			"squelette": {"eclat": "cfc3a6", "poudre": "b5aa96", "haut_m": 1.15, "large_m": 0.25},
-			"mannequin": {"eclat": "9a7b4c", "poudre": "a8987a", "haut_m": 1.15, "large_m": 0.25},
-			"dragon": {"eclat": "3b332f", "poudre": "6a625b", "haut_m": 1.3, "large_m": 0.4},
-			"elephant": {"eclat": "7c756d", "poudre": "9a9184", "haut_m": 1.3, "large_m": 0.4},
-			"autre": {"eclat": "6e655c", "poudre": "9a9184", "haut_m": 1.15, "large_m": 0.3}
-		}
-	},
-	"roussi": {"_": "Un corps touché par le feu : flammes, puis suie et fumée. Aucun dégât.", "flammes": 12, "flammes_s": 0.9, "fumees": 7, "fume_s": 1.6, "braise_s": 1.5, "suie_s": 4.5, "au_plus": 10},
-	"sillage": {"_": "L'air fendu par la lame. vitesse de sa pointe : invisible en dessous, entier au-dessus (m/s). Réglée sur les gestes réalistes : armement sous 25, coup simple vers 100, coup puissant 46 au plus.", "garde_s": 0.12, "vitesse": [22.0, 44.0], "force": 0.42, "lame_min_m": 0.35},
-	"etincelle": {"_": "Un coup arrêté par le bouclier.", "nombre": 26, "lumiere": 1.6}
+	"roussi": {"_": "Un corps touché par le feu : flammes, puis suie et fumée. Aucun dégât.", "flammes": 12, "flammes_s": 0.9, "fumees": 7, "fume_s": 1.6, "braise_s": 1.5, "suie_s": 4.5, "au_plus": 10}
 }

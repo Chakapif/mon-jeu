@@ -1,11 +1,13 @@
 extends Node
 ## =============================================================================
-## signes_bouger.gd — Charge, roulade, téléportation, bouclier et soin, en réaliste
+## signes_bouger.gd — Charge, téléportation, bouclier, soin et brûlure du feu, en réaliste
 ## =============================================================================
 ## À la place de signes_talents.gd quand « beaux_sorts » est allumé. Suit les signaux de
 ## sorts_talents.gd ; les recettes sont dans effets_sorts_heros.gd. Rien ici ne touche au jeu.
+## La roulade n'est pas ici : c'est une esquive, dessinée avec le dash par effets_heros.gd.
 
 const Anciens := preload("res://scripts/signes_talents.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Effets := preload("res://scripts/sorts_heros/effets_sorts_heros.gd")
 const ElanCharge := preload("res://scripts/elan_charge.gd")
 const CORPS := "Knight"  # le modèle du héros, sous player.tscn
@@ -42,12 +44,8 @@ func _ready() -> void:
 	_sorts.bulle_levee.connect(_lever_la_coque)
 	_sorts.bulle_touchee.connect(_frapper_la_coque)
 	_sorts.bulle_finie.connect(_briser_la_coque)
-	_sorts.roule.connect(func(depart: Vector3) -> void: _effets.se_jeter(_monde(), depart, _combat._devant()))
-	# Le dash de tout le monde : ses pieds poussent la terre derrière lui.
-	_combat.capacite_appliquee.connect(func(capacite: Dictionary) -> void:
-		if capacite.get("effet") == "dash" and capacite["id"] != _sorts.ROULADE and _joueur.is_on_floor():
-			_effets.se_jeter(_monde(), _joueur.global_position, -_combat._devant()))
 	_sorts.soigne.connect(func() -> void: _effets.faire_fleurir(_joueur))
+	get_node("/root/Joueur").coup_donne.connect(_sur_blessure)
 
 
 func _monde() -> Node3D:
@@ -70,10 +68,16 @@ func _process(_delta: float) -> void:
 func _sur_charge(commence: bool) -> void:
 	if commence:
 		_laboure = _joueur.global_position
-		_effets.se_jeter(_monde(), _laboure, -_combat._devant())
+		_effets.s_elancer(_monde(), _laboure, -_combat._devant())
 	elif _laboure != Vector3.INF:
 		_labourer()
 		_laboure = Vector3.INF
+
+
+# Un sort de feu qui entame un corps le roussit.
+func _sur_blessure(cible: Node3D, sort: String, _voulu: int, pris: int, evite: String, _critique: bool) -> void:
+	if (pris > 0 or evite == CoupDonne.MANNEQUIN) and Catalogue.obtenir_capacite(sort).get("element", "") == "feu":
+		_effets.roussir(cible)
 
 
 func _labourer() -> void:

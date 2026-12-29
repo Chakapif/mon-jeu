@@ -7,18 +7,14 @@ extends "res://scripts/test_sorts_talents.gd"
 ## autres cartes ; éteinte (F1, « beaux_sorts »), les anciens effets reviennent ; et rien
 ## ne reste à l'écran. Après « -- », le nom d'une ou plusieurs parties.
 
-const EffetsDesSorts := preload("res://scripts/effets_sorts.gd")
 const DOSSIER := "res://scripts/sorts_heros/"
 const JOUES := "effets_sorts_heros_joues"
 ## Sort, arme, distance de l'ennemi, secondes d'attente, effets attendus (début de leur nom).
 const ATTENDUS := [
-	["coup_puissant", "epee", 1.8, 1.0, ["FilDeLame", "Entaille"]],
-	["charge_chevalier", "epee", 6.0, 0.8, ["Entaille"]],
+	["charge_chevalier", "epee", 6.0, 0.8, ["Elan", "Sillage", "Heurt"]],
 	["boule_de_feu", "baton", 9.0, 2.4, ["RoussiDuCorps", "Flammeches"]],
 	["teleportation_mage", "baton", 20.0, 0.4, []],
 	["bouclier_mage", "baton", 20.0, 0.4, []],
-	["roulade", "epee", 20.0, 0.3, ["Roulade"]],
-	["dash", "epee", 20.0, 0.3, ["Roulade"]],
 ]
 
 var _nes: Array[String] = []
@@ -53,24 +49,14 @@ func _pas_ici() -> void:
 	print("-- %s : rien ne change --" % ("Jeanzantest" if Styles.actif() else "Carte de jeu"))
 	await _vider()
 	_verifier(not Catalogue.systeme_actif("beaux_sorts"), "le système « beaux_sorts » y est éteint")
-	var e := _poser(Vector3(0.0, 0.0, 1.8))
-	await _images(5)
-	_nes.clear()
-	_joueur.get_node("Ciblage").choisir(e)
-	_combat.lancer("coup_puissant")
-	EffetsDesSorts.etincelle(_scene, SOL + Vector3.UP)
-	await _secondes(1.2)
-	_verifier(e.personnage.obtenir_pv() < 1000000, "le coup puissant touche")
-	_verifier(get_nodes_in_group("effets_sorts_heros").is_empty() and _nes.all(func(n: String) -> bool:
-		return not n.begins_with("Entaille") and not n.begins_with("FilDeLame")), "aucun des nouveaux effets")
+	_verifier(_des_talents == null and get_nodes_in_group("effets_sorts_heros").is_empty(), "ni sorts de l'arbre, ni aucun des nouveaux effets")
 
 
 func _les_siens() -> void:
 	print("-- Carte d'essai : les nouveaux effets sont branchés --")
 	await _nouveau()
 	_verifier(Catalogue.systeme_actif("beaux_sorts"), "« beaux_sorts » est allumé")
-	_verifier(_dossier(_des_talents.get_node("Signes")) == DOSSIER and _des_talents.has_node("Coups"),
-			"déplacements et coups d'arme : ceux de sorts_heros/")
+	_verifier(_dossier(_des_talents.get_node("Signes")) == DOSSIER, "ses signes sont ceux de sorts_heros/")
 
 
 func _chaque_sort() -> void:
@@ -101,13 +87,13 @@ func _armer(arme: String) -> void:
 
 func _un_coup() -> int:
 	await _nouveau()
-	_armer("epee")
+	_armer("baton")
 	seed(7)
-	var e := _poser(Vector3(0.0, 0.0, 1.8))
+	var e := _poser(Vector3(0.0, 0.0, 9.0))
 	await _images(5)
 	_joueur.get_node("Ciblage").choisir(e)
-	_combat.lancer("coup_puissant")
-	await _secondes(1.0)
+	_combat.lancer("boule_de_feu")
+	await _secondes(2.4)
 	return 1000000 - e.personnage.obtenir_pv()
 
 
@@ -115,14 +101,12 @@ func _memes_degats() -> void:
 	print("-- L'allure ne change pas les dégâts --")
 	var critique: float = Catalogue.reglage("critique_multiplie") if Catalogue.reglage("critique_multiplie") != null else 1.0
 	var avec := await _un_coup()
-	var coups: Node = _des_talents.get_node("Coups")
-	_combat.geste_joue.disconnect(coups._sur_geste)
-	_donnees.coup_donne.disconnect(coups._sur_blessure)
+	var signes: Node = _des_talents.get_node("Signes")
+	_donnees.coup_donne.disconnect(signes._sur_blessure)
 	var sans := await _un_coup()
-	_combat.geste_joue.connect(coups._sur_geste)
-	_donnees.coup_donne.connect(coups._sur_blessure)
+	_donnees.coup_donne.connect(signes._sur_blessure)
 	_verifier(avec > 0 and (avec == sans or absf(maxf(avec, sans) / minf(avec, sans) - critique) < 0.05),
-		"même coup puissant avec et sans les effets (%d, %d)" % [avec, sans])
+		"même boule de feu avec et sans la brûlure (%d, %d)" % [avec, sans])
 
 
 func _rien_ne_traine() -> void:
@@ -130,7 +114,6 @@ func _rien_ne_traine() -> void:
 	await _nouveau()
 	await _secondes(12.0)
 	_verifier(get_nodes_in_group(JOUES).is_empty(), "tous les effets se sont retirés (%s)" % [get_nodes_in_group(JOUES)])
-	_verifier(_scene.find_children("FilDeLame*", "MeshInstance3D", true, false).is_empty(), "aucun sillage oublié")
 
 
 # Le système se lit à l'ouverture de la carte.
@@ -143,5 +126,5 @@ func _eteint() -> void:
 	await _ouvrir("essai")
 	_des_talents = _combat.sorts_talents
 	_verifier(not Catalogue.systeme_actif("beaux_sorts"), "« beaux_sorts » est éteint")
-	_verifier(_dossier(_des_talents.get_node("Signes")) != DOSSIER and not _des_talents.has_node("Coups"), "les anciens effets reviennent")
+	_verifier(_dossier(_des_talents.get_node("Signes")) != DOSSIER, "les anciens effets reviennent")
 	_verifier(get_nodes_in_group("effets_sorts_heros").is_empty(), "et rien de sorts_heros/ n'est chargé dans la carte")

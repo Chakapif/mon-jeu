@@ -1,14 +1,14 @@
 extends "res://scripts/effets_lances/effets_lances.gd"
 ## =============================================================================
-## effets_sorts_heros.gd — Ce qu'on voit des sorts et des coups du héros, en réaliste
+## effets_sorts_heros.gd — Ce qu'on voit des sorts de l'arbre de talents, en réaliste
 ## =============================================================================
 ## Mêmes briques que les objets à lancer (effets_lances.gd) : fumée filmée, mottes et
 ## cailloux qui se posent, glace, sol qui garde la trace. Ici, une recette par sort.
 ## Purement visuel : dégâts, portées et durées restent dans capacites.json.
 ##
 ## Créé au premier besoin par de(), sous beaux_sorts.gd, dont il prend les planches et les
-## lampes. Réglages : data/sorts_heros.json. Qui demande : signes_bouger.gd et
-## signes_coups.gd, dans ce dossier.
+## lampes. Réglages : data/sorts_heros.json. Qui demande : signes_bouger.gd.
+## Les coups d'arme, les tirs, le dash et la parade ont déjà les leurs : effets_heros.gd.
 ##
 ## Ni violet ni noir (le vide de Sauron), ni doré brûlant (ce qui se pare).
 
@@ -19,8 +19,6 @@ const FILETS := preload("res://scripts/sorts_heros/filets.gdshader")
 const POUSSES := preload("res://scripts/sorts_heros/pousses.gdshader")
 const SILHOUETTE := preload("res://scripts/sorts_heros/silhouette.gdshader")
 const COQUE := preload("res://scripts/sorts_heros/coque_de_glace.gdshader")
-const SILLAGE := preload("res://scripts/sorts_heros/sillage.gdshader")
-const Sillage := preload("res://scripts/sorts_heros/sillage.gd")
 const ROUSSI := preload("res://scripts/sorts_heros/roussi_corps.gdshader")
 const RoussiCorps := preload("res://scripts/sorts_heros/roussi_corps.gd")
 const GIVRE_AU_SOL := preload("res://scripts/sorts_heros/givre_au_sol.gdshader")
@@ -124,7 +122,7 @@ func faire_fleurir(heros: Node3D) -> Node3D:
 	return e
 
 
-# --- La charge et la roulade ------------------------------------------------------------
+# --- La charge ------------------------------------------------------------
 
 ## Un bout de la course, de [param depuis] à [param vers] : la terre arrachée par ses pas.
 func labourer(monde: Node3D, depuis: Vector3, vers: Vector3) -> Node3D:
@@ -170,10 +168,10 @@ func heurter(monde: Node3D, point: Vector3, sens: Vector3) -> Node3D:
 	return e
 
 
-## Il se jette en arrière : ses pieds chassent la terre [param devant] lui.
-func se_jeter(monde: Node3D, depart: Vector3, devant: Vector3) -> Node3D:
-	var r: Dictionary = sorts["roulade"]
-	var e := _ouvrir(monde, "Roulade", depart, 2.2, 2.6)
+## Il s'élance : ses pieds chassent la terre vers [param devant].
+func s_elancer(monde: Node3D, depart: Vector3, devant: Vector3) -> Node3D:
+	var r: Dictionary = sorts["elan"]
+	var e := _ouvrir(monde, "Elan", depart, 2.2, 2.6)
 	var claire := Color(str(sorts["poussiere"]))
 	var quoi: Array[Dictionary] = []
 	for i in int(r["bouffees"]):
@@ -354,36 +352,7 @@ func ecailler(monde: Node3D, centre: Vector3, combien: int, fort: bool) -> Node3
 	return e
 
 
-# --- Les coups d'arme et le feu ------------------------------------------------------------------
-
-## Une lame ou une flèche touche : la matière du corps vole dans le sens du coup, un peu de
-## sa poussière avec. [param depuis] : d'où vient le coup ; [param fort] : 1 pour un coup simple.
-func entailler(monde: Node3D, cible: Node3D, depuis: Vector3, fort: float) -> Node3D:
-	var r: Dictionary = sorts["coups"]
-	var fiche: Dictionary = cible.get("donnees") if cible.get("donnees") is Dictionary else {}
-	var corps: Dictionary = r["corps"].get(fiche.get("famille", ""), r["corps"]["autre"])
-	var pieds := cible.global_position
-	var sens := (pieds - depuis) * Vector3(1.0, 0.0, 1.0)
-	sens = sens.normalized() if sens.length() > 0.05 else Vector3.FORWARD
-	var plaie := Vector3.UP * float(corps["haut_m"]) - sens * float(corps["large_m"])
-	var e := _ouvrir(monde, "Entaille", pieds, 1.0, r["reste_s"])
-	var combien := roundi(float(r["eclats"]) * fort)
-	var travers := sens.cross(Vector3.UP)
-	var eclats: Array[Dictionary] = []
-	for i in combien:
-		var jet := sens * randf_range(0.6, 3.4) + travers * randf_range(-2.4, 2.4) + Vector3.UP * randf_range(0.4, 3.2)
-		eclats.append(_morceau(plaie + Vector3.UP * randf_range(-0.2, 0.2), jet * lerpf(0.8, 1.15, fort - 1.0),
-			lerpf(0.02, 0.085, pow(randf(), 2.5)), 1.0))
-	var teinte := Color(str(corps["eclat"]))
-	_ajouter_debris(e, _caillou, _matiere(DEBRIS, {"terre": TERRE, "pierre": ROCHE, "teinte_pierre": teinte,
-		"pente": e.normale, "reste_s": e.duree - 1.4}), eclats)
-	var poudre: Array[Dictionary] = []
-	for i in roundi(float(r["bouffees"]) * fort):
-		poudre.append(_bouffee(plaie, sens * randf_range(0.2, 0.9) + travers * randf_range(-0.5, 0.5) + Vector3.UP * randf_range(-0.1, 0.35),
-			randf_range(0.28, 0.62) * fort, randf_range(0.35, 0.7), 0.0, Color(str(corps["poudre"])), 0.42))
-	_fumer(e, poudre, 2.5, {"arrive_s": 0.16, "monte": 0.1})
-	return e
-
+# --- La brûlure du feu ------------------------------------------------------------------
 
 ## Le feu l'a touché : il brûle un instant, noircit, puis fume.
 func roussir(cible: Node3D) -> void:
@@ -422,32 +391,6 @@ func roussir(cible: Node3D) -> void:
 	fil.tween_callback(func() -> void: fumee.emitting = false)
 	fil.tween_interval(1.6)
 	fil.tween_callback(racine.queue_free)
-
-
-## L'arme de [param heros] fend l'air pendant [param secondes] ; null s'il a les mains vides.
-func fendre_l_air(heros: Node3D, secondes: float) -> Node3D:
-	var arme := heros.find_child("Equipement_arme", true, false) as Node3D
-	if arme == null:
-		return null
-	var ruban := Sillage.new()
-	ruban.name = "FilDeLame"
-	heros.get_parent().add_child(ruban, true)
-	if not ruban.suivre(arme, secondes, sorts["sillage"], _matiere(SILLAGE, {"nuages": NUAGES, "force": sorts["sillage"]["force"]})):
-		ruban.queue_free()
-		return null
-	return ruban
-
-
-## Le fer contre le fer : des étincelles qui filent, retombent et s'éteignent. Un éclat bref.
-func etinceler(monde: Node3D, point: Vector3) -> Node3D:
-	var r: Dictionary = sorts["etincelle"]
-	var racine: Node3D = _beaux.racine_effet(monde, "Etincelle", point, 0.8)
-	_beaux.particules(racine, _beaux.matiere_trait("feu", CAMP), {
-		"amount": int(r["nombre"]), "lifetime": 0.42, "lifetime_randomness": 0.6, "direction": Vector3.UP, "spread": 110.0,
-		"initial_velocity_min": 2.5, "initial_velocity_max": 8.5, "gravity": Vector3.DOWN * 12.0,
-		"scale_amount_min": 0.35, "scale_amount_max": 1.0}, "eteint", true, Vector2(0.025, 0.32))
-	_beaux.eclairer(racine, "feu", CAMP, r["lumiere"], 3.5, 0.12)
-	return racine
 
 
 # --- Briques à lui -----------------------------------------------------------------------------------
@@ -623,7 +566,7 @@ func _prechauffer() -> void:
 	camera.add_child(temoin)
 	var x := -0.6
 	for eclaire: bool in [true, false]:
-		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, SILLAGE, ROUSSI, GIVRE_AU_SOL]:
+		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, GIVRE_AU_SOL]:
 			var carre := MeshInstance3D.new()
 			carre.mesh = _carre
 			carre.material_override = _matiere(shader, {"nuages": NUAGES, "terre": TERRE, "pierre": ROCHE, "age": 0.2})
