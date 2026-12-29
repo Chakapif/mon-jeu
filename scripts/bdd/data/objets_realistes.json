@@ -114,7 +114,7 @@
 	},
 	"_coffres": "PROVISOIRE : quel coffre à quel endroit. À gauche, la « sorte » du coffre (tour) ou son nom dans scenes/coffres.tscn ; « ailleurs » pour tous les autres. À droite, un des modèles de « decors ». Ferrures en haut des tours, chêne et fer là où l'on habite, fer rouillé dans les lieux abandonnés : un futur coffre de ruine, de grotte ou de camp ennemi prend coffre_fer.",
 	"coffres": {
-		"tour": "coffre_ferrures",
+		"tour": "coffre_chene",
 		"CoffreChateau": "coffre_chene",
 		"CoffreDepart": "coffre_chene",
 		"CoffrePlaine": "coffre_fer",
