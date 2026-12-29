@@ -181,9 +181,11 @@ func _tester_la_partie_rouverte() -> void:
 	_verifier(_sauvegarde.sauvegarder(Vector3.ZERO, _donnees), "partie écrite")
 	_sauvegarde.coffres = {}
 	_verifier(_sauvegarde.charger(_donnees)["reussite"] and _sauvegarde.coffres.keys() == [chemin], "relue : %s" % [_sauvegarde.coffres])
-	_sauvegarde.coffres[chemin] = 4.0  # sans attendre 30 s
-	change_scene_to_file(Cartes.ACCUEIL)
+	change_scene_to_file(Cartes.ACCUEIL)  # il oublie la partie, qui se relit en ouvrant la carte
 	await _images(10)
+	_verifier(_sauvegarde.coffres.is_empty(), "revenu à l'accueil : rien n'en reste en mémoire")
+	_sauvegarde.charger(_donnees)
+	_sauvegarde.coffres[chemin] = 4.0  # sans attendre 30 s
 	await _ouvrir_la_carte("essai")
 	vide = root.get_node(chemin)
 	var pleins := get_nodes_in_group("coffres").filter(func(c: Node) -> bool: return c != vide)
