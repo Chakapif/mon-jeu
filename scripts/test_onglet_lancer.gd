@@ -144,13 +144,13 @@ func _lancer() -> void:
 	_verifier(_bouton("/immortel").text == "Immortel : éteint", "éteint")
 	personnage.immortel = true
 	await _images()
-	_verifier(_bouton("/immortel").text.contains("par ce que tu portes") and _bouton("/immortel").button_pressed, "allumé par autre chose que la commande : il le dit")
+	_verifier(_bouton("/immortel").text == "Immortel : allumé" and _bouton("/immortel").button_pressed, "il suit l'état réel")
 	personnage.immortel = false
 	_bouton("/immortel").pressed.emit()
 	await _images()
 	_panneau.basculer()
 	await _images()
-	_verifier(personnage.immortel and _bouton("/immortel").text.contains("par /immortel"), "allumé par la commande")
+	_verifier(personnage.immortel and _bouton("/immortel").text == "Immortel : allumé", "allumé par la commande")
 	_bouton("/immortel").pressed.emit()
 	await _images()
 
