@@ -111,7 +111,7 @@ func _ready() -> void:
 	_carte = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(_carte, case)
 	NavigationServer3D.map_set_cell_height(_carte, HAUTEUR_CASE)
-	# Une seule région : rien à raccorder. La grille de fusion plus fine sépare
+	# Rien à raccorder par les bords : les intérieurs passent par un lien. La grille de fusion plus fine sépare
 	# les arêtes très proches ; avec les grandes cases d'un gros, il la faut de 1 cm.
 	NavigationServer3D.map_set_use_edge_connections(_carte, false)
 	NavigationServer3D.map_set_merge_rasterizer_cell_scale(_carte, 0.1 if _gabarit.is_empty() else 0.01)
