@@ -111,7 +111,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les vagues dures rapportent plus | jouable |
 | Reflets sur le métal | jouable |
 | Une seule règle pour les dégâts | jouable |
-| Le retour du sorcier | jouable |
+| Le retour du sorcier | en préparation |
 | Le rocher qui roule | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
 | Sol gris et herbe sèche | jouable |
@@ -1928,7 +1928,7 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 ## Le retour du sorcier
 
-**État** : jouable (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
+**État** : en préparation (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
 
 La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme, ouvre un portail et s'en va par là. Le portail reste trois à quatre minutes : le franchir mène dans un autre monde, pour l'instant une arène de pierre à la dérive, vide. Un passage, derrière soi, ramène à la carte.
 
