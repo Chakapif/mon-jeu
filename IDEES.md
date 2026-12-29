@@ -433,16 +433,19 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 |---|---|
 | **Le rocher qui roule** | on frappe un gros rocher en équilibre : il dévale la colline, écrase les ennemis, et nous avec |
 | **Tomber du ciel** | en vol plané, on plonge sur un ennemi ; plus on vient de haut, plus ça cogne, et bien rythmé on rebondit |
-| **Le colosse qui marche** | une montagne sur pattes traverse la carte ; ses pas écrasent tout, et on peut se poser sur son dos |
-| **Renvoyer la météorite** | la frapper juste avant l'impact l'envoie sur l'ennemi choisi |
+| **Le colosse qui marche** | un éléphant géant traverse la carte ; ses pas écrasent tout, et on peut monter sur son dos |
+| **La querelle** | un ennemi blessé par un autre se retourne contre lui : on les fait se battre entre eux |
+| **Le choc des lames** | frapper en même temps que l'ennemi arrête les deux coups, dans une gerbe d'étincelles ; le premier qui repart gagne |
 | **Glisser sur son bouclier** | dans une pente, et frapper en arrivant |
-| **Le choc des lames** | frapper en même temps que l'ennemi arrête les deux coups ; le premier qui repart gagne |
-| **La querelle** | un ennemi blessé par un autre se retourne contre lui |
+| **L'arbre-catapulte** | plier un jeune arbre, s'y accrocher, et partir en vol |
+| **Le lac gelé** | la glace se fend sous les plus lourds : on y attire les gros ennemis |
+| **Le squelette sans tête** | sa tête roule, et le corps frappe à l'aveugle tant qu'on ne l'a pas écrasée |
+| **Renvoyer la météorite**, en réserve | la frapper juste avant l'impact l'envoie sur l'ennemi choisi |
 
 - **On réutilise** : le vol plané, les météorites, les gros rochers, les collines de la carte.
-- **À construire** : chaque idée est petite, sauf le colosse, qui peut partager sa marche avec la vieille bête de la [fiche 32](#32-dix-lieux-vivants).
-- **Par quoi commencer** : le rocher, le plongeon, puis le colosse.
-- **État** : proposée. Le rocher qui roule est en préparation, pas encore jouable
+- **À construire** : chaque idée est petite, sauf la querelle et le colosse. Le colosse et la vieille bête de la [fiche 32](#32-dix-lieux-vivants) sont deux éléphants qui font le tour de la carte : à réunir en un seul, ou à bien distinguer.
+- **Par quoi commencer** : le rocher, le plongeon, le colosse, puis la querelle. Elle sert aussi à la [fiche 32](#32-dix-lieux-vivants), et change le comportement de tous les ennemis : à faire quand les PR qui y touchent seront fusionnées.
+- **État** : proposée. Le rocher, le plongeon et le colosse sont écrits, pas encore testés
 
 ## 38. Se mesurer à soi-même
 
