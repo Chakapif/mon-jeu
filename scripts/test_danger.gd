@@ -74,7 +74,7 @@ func _l_armure_et_le_plafond() -> void:
 			"armure %d %% : elle arrête bien %d %% du coup" % [roundi(reduction * 100.0), roundi(reduction * 100.0)])
 	for reduction in [0.0, 0.65]:
 		_verifier(absf(_retire(5000.0, reduction, 300) - 36.0) <= 1.0 and absf(_retire(5000.0, reduction, 300, true) - 75.0) <= 1.0,
-			"300 points de vie, armure %d %% : 36 au plus, 75 pour une Brute" % roundi(reduction * 100.0))
+			"300 points de vie, armure %d %% : 36 au plus, 75 pour un spécial sans coup levé" % roundi(reduction * 100.0))
 	var vie := roundi((1000.0 + 5900.0) * 8.0)
 	var lointain := _retire(Danger.coup(999, 60, 40), 0.0, vie)
 	_verifier(absf(lointain / vie - 0.12) < 0.001, "vague 999, niveau 60 : 12 %, rien ne déborde")

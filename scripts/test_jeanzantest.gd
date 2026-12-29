@@ -147,7 +147,7 @@ func _controler_ses_regles() -> void:
 	var butin := Catalogue.reglages_butin()
 	_verifier(is_equal_approx(butin["reduction_par_point_armure"], 0.02) and butin["attente_potion_s"] == 0.0
 		and butin["categories"].map(func(c: Dictionary) -> String: return "%s %d" % [c["categorie"], c["poids"]])
-			== ["sienne 39", "armure 26", "potion 7", "pieces 33"], "armure, potions et sortes de butin")
+			== ["armure 65", "potion 7", "pieces 33"], "armure, potions et sortes de butin")
 	var objets := {}
 	for id in ["dague", "epee", "hache", "baton", "arc", "arbalete"]:
 		objets[id] = Catalogue.obtenir_objet(id)["degats"]

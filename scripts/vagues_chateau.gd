@@ -19,6 +19,7 @@ const Marche := preload("res://scripts/marche_foule.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const BordDeVieBasse := preload("res://scripts/bord_de_vie_basse.gd")
+const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
@@ -430,6 +431,9 @@ func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
 	ennemi.rayon_corps = 0.5
 	ennemi.get_node("BarreVie").position.y *= echelle
 	ennemi.add_child(_halo(Color(special["halo"]), echelle))
+	if special.has("coup"):
+		ennemi.coup_leve = CoupDeBrute.new(ennemi, special["coup"])
+		ennemi.add_child(ennemi.coup_leve)
 
 
 # Un anneau de lumière au sol : on le reconnaît de loin dans la foule.
@@ -471,13 +475,27 @@ func _en_ultime() -> bool:
 
 ## Quelques-uns frappent à la fois, les autres attendent leur tour derrière. Et jamais
 ## deux au même instant : ensemble, ils prendraient un quart de sa vie d'un coup.
+## La Brute n'attend pas son tour, les plus anciens d'une foule le lui prendraient toujours :
+## une seule à la fois lève sa hache, et personne d'autre ne touche quand elle retombe.
 func _prendre_une_place(ennemi: Node3D) -> bool:
+	if ennemi.coup_leve != null:
+		return _hache_retombe_dans() == INF
 	var attaquants := Danger.attaquants(numero)
-	if _avant_le_suivant > 0.0 or not _places.has(ennemi) and _places.size() >= attaquants:
+	var ecart := Danger.CADENCE / attaquants * 0.9
+	if _avant_le_suivant > 0.0 or not _places.has(ennemi) and _places.size() >= attaquants \
+			or absf(_hache_retombe_dans() - ennemi.delai_impact) < ecart:
 		return false
 	_places[ennemi] = ennemi.cadence_attaque
-	_avant_le_suivant = Danger.CADENCE / attaquants * 0.9
+	_avant_le_suivant = ecart
 	return true
+
+
+# Secondes avant le coup de la Brute qui a levé sa hache, INF si aucune.
+func _hache_retombe_dans() -> float:
+	for ennemi in _vivants:
+		if ennemi.coup_leve != null and ennemi.coup_leve.leve():
+			return ennemi.coup_leve.retombe_dans()
+	return INF
 
 
 func _rendre_les_places(delta: float) -> void:

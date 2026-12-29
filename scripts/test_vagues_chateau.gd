@@ -9,7 +9,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const LOIN := Vector3(0.0, 1.0, 200.0)
-const TOTAUX := [12, 14, 17]
+const TOTAUX := [36, 43, 52]
 
 var _echecs := 0
 var _joueur: Node
@@ -238,7 +238,7 @@ func _lancer_la(numero: int) -> void:
 func _les_paquets() -> void:
 	print("\n-- Les paquets, vagues 5 et 9 --")
 	_dialogue.fermer()
-	for cas in [[5, 24], [9, 40]]:
+	for cas in [[5, 75], [9, 155]]:
 		_poser(LOIN)
 		await _lancer_la(cas[0])
 		var vus := {}
@@ -252,12 +252,12 @@ func _les_paquets() -> void:
 			vivants_max = maxi(vivants_max, _vagues.ennemis_vivants().size())
 			for paquet in _vagues._paquets:
 				coupe = coupe or not paquet["parti"] and paquet["a_creer"].size() < paquet["taille"]
-			if i % 40 == 39:  # on en tue pour laisser venir les derniers
-				for e in _vagues.ennemis_vivants().slice(0, 12):
+			if i % 40 == 39 and _vagues.ennemis_vivants().size() > 45:  # on en tue pour laisser venir les derniers
+				for e in _vagues.ennemis_vivants().slice(0, 36):
 					_tuer(e)
 			if vus.size() == cas[1]:
 				break
-		_verifier(vus.size() == cas[1] and vivants_max <= 24 and not coupe, "vague %d : %d en tout, %d vivants au plus, aucun paquet coupé" % [cas[0], vus.size(), vivants_max])
+		_verifier(vus.size() == cas[1] and vivants_max > 45 and vivants_max <= 72 and not coupe, "vague %d : %d en tout, %d vivants au plus, aucun paquet coupé" % [cas[0], vus.size(), vivants_max])
 		_vagues.commande(PackedStringArray(["stop"]))
 		await _secondes(0.2)
 		_verifier(_vagues.ennemis_vivants().is_empty() and _joueur.quetes.situation("quete_vagues") == "a_donner", "/vague stop : plus personne, elle la repropose")
@@ -286,8 +286,8 @@ func _le_butin() -> void:
 	await _lancer_la(5)
 	await _secondes(4.0)
 	var un: Node = _vagues.ennemis_vivants()[0]
-	_verifier(is_equal_approx(un.raretes_du_butin["epique"], 8.5) and is_equal_approx(un.part_de_recompense, 0.75)
-		and un.experience_donnee == roundi(un.donnees["experience_donnee"] * 0.75), "ceux de la vague 5 portent leurs chances, et trois quarts de l'expérience")
+	_verifier(is_equal_approx(un.raretes_du_butin["epique"], 8.5) and is_equal_approx(un.part_de_recompense, 0.24)
+		and un.experience_donnee == roundi(un.donnees["experience_donnee"] * 0.24), "ceux de la vague 5 portent leurs chances, et un quart de l'expérience")
 	var du_monde: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return e.get("marche") == null and "raretes_du_butin" in e)
 	_verifier(du_monde.all(func(e: Node) -> bool: return e.raretes_du_butin.is_empty() and e.part_de_recompense == 1.0), "pas ceux de la carte")
 	_vagues.commande(PackedStringArray(["stop"]))
@@ -354,7 +354,7 @@ func _commandes() -> void:
 	_verifier(_joueur.assaut.essai, "une commande marque la partie comme un essai")
 	await _lancer_la(1)
 	await _secondes(4.0)
-	_verifier("6 squelettes" in _vagues.commande(PackedStringArray(["porte"])) and _vagues.ennemis_vivants()[0].global_position.x > 46.0, "/vague porte : la foule est devant la porte")
+	_verifier("18 squelettes" in _vagues.commande(PackedStringArray(["porte"])) and _vagues.ennemis_vivants()[0].global_position.x > 46.0, "/vague porte : la foule est devant la porte")
 	_verifier(_vagues._commande_chateau(PackedStringArray(["10"])) == "Château à 10 %" and is_equal_approx(_joueur.assaut.vie, 0.1), "/chateau 10")
 	_vagues.commande(PackedStringArray(["stop"]))
 	var record_avant := str(root.get_node("Sauvegarde").compte)

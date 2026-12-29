@@ -63,6 +63,8 @@ const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Voisinage := preload("res://scripts/voisinage.gd")
+const CorpsReuni := preload("res://scripts/corps_reuni.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -160,6 +162,8 @@ var part_de_recompense := 1.0
 var raretes_du_butin := {}
 ## Rien ne le repousse ni ne l'étourdit : la Charge s'arrête sur lui.
 var inebranlable := false
+## Le coup levé de la Brute : voir coup_de_brute.gd.
+var coup_leve: Node = null
 
 var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 
@@ -300,6 +304,14 @@ func _variete() -> Dictionary:
 	return reglages if reglages.get("actif", false) else {}
 
 
+# La même image pour moins cher : une vague en montre des dizaines à la fois.
+func _installer_modele() -> void:
+	super()
+	if donnees.get("famille", "") == "squelette":
+		CorpsReuni.reunir(modele_racine)
+		CorpsReuni.alleger_les_gestes(lecteur.get_animation_library(bibliotheque_animations), modele_racine)
+
+
 # Les clips changent, pas les règles : dégâts, cadence et portée viennent du catalogue.
 func _varier_les_animations() -> void:
 	anim_recul = donnees["animations"].get("recul", "")
@@ -402,6 +414,10 @@ func _physics_process(delta: float) -> void:
 		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
 	lecteur.active = not endormi
 	if endormi:
+		return
+	if coup_leve != null and coup_leve.leve():
+		coup_leve.avancer(delta)
+		move_and_slide()
 		return
 
 	var du_poste := Vector2(poste.x - global_position.x, poste.z - global_position.z).length()
@@ -599,18 +615,7 @@ func _avancer(delta: float, cible: Vector3) -> void:
 ## Pour ne pas s'empiler, chacun glisse à côté de ses voisins, autour du joueur,
 ## sans s'en éloigner.
 func _s_ecarter(vers_joueur: Vector3) -> void:
-	var poussee := Vector3.ZERO
-	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
-		if voisin == self or not voisin.est_vivant():
-			continue
-		var ecart := global_position - voisin.global_position
-		ecart.y = 0.0
-		var distance := ecart.length()
-		if distance >= ECART_VOISINS:
-			continue
-		if distance < 0.01:  # exactement l'un sur l'autre
-			ecart = Vector3.RIGHT.rotated(Vector3.UP, float(get_instance_id() % 628) / 100.0)
-		poussee += ecart.normalized() * (1.0 - distance / ECART_VOISINS)
+	var poussee := Voisinage.poussee(self, ECART_VOISINS)
 	var travers := Vector3(-vers_joueur.z, 0.0, vers_joueur.x).normalized()
 	var glisse := travers * clampf(poussee.dot(travers), -1.0, 1.0) * vitesse * 0.4
 	velocity.x += glisse.x
@@ -729,6 +734,9 @@ func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:
 		_changer_etat(Etat.POURSUITE)
 	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)):
 		_recharge = cadence_attaque
+		if coup_leve != null:
+			coup_leve.lever(vers_joueur)
+			return
 		_impact_dans = delai_impact
 		_jouer(anim_attaque, true)
 	elif not lecteur.is_playing():
@@ -831,7 +839,7 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if renonce or Controles.encaisse_sans_broncher(self):
+	if renonce or Controles.encaisse_sans_broncher(self) or coup_leve != null and coup_leve.leve():
 		return
 	# Frappé pendant qu'il est sonné : il le reste au moins aussi longtemps.
 	var deja := _reaction if etat == Etat.TOUCHE else 0.0
@@ -1017,7 +1025,7 @@ func _prevoir_retour() -> void:
 func _laisser_butin() -> void:
 	var joueur := get_node_or_null("/root/Joueur")
 	if joueur != null and not _tenue_deja_par_terre():
-		butin = Tenues.d_un_ennemi(joueur, tirage, experience_donnee)
+		butin = Tenues.d_un_ennemi(joueur, tirage, experience_donnee, part_de_recompense)
 	if butin.is_empty() and (part_de_recompense >= 1.0 or tirage.randf() < part_de_recompense):
 		butin = Butin.butin_de(donnees, tirage, raretes_du_butin.duplicate())  # tirer() remplit ce qu'il reçoit
 	if butin.is_empty():
@@ -1067,6 +1075,8 @@ func _changer_etat(nouvel_etat: Etat) -> void:
 		return
 	etat = nouvel_etat
 	_impact_dans = -1.0  # changer d'état annule le coup en cours
+	if coup_leve != null:
+		coup_leve.baisser()
 	_chemin_perime_dans = 0.0
 	if marche != null and etat != Etat.MORT:
 		vitesse = marche.allure() if etat == Etat.MARCHE else marche.course
