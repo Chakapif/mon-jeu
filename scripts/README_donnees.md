@@ -116,6 +116,14 @@ Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans 
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
 si une attaque s'en écarte de plus de 5 %.
 
+**Un sort vaut un % de l'attaque automatique** (système `sorts_en_pourcentage`, réservé à
+la carte d'essai). Tout est dans un tableau, `bdd/data/force_des_sorts.json` :
+`"boule_de_feu": {"contact": 409, "distance": 270}`. Deux nombres, car l'arc frappe plus
+fort et moins souvent que l'épée. `Joueur.capacite()` en tire les « degats » du sort ; ceux
+de `capacites.json` ne valent plus que là où le système est éteint. L'attaque se lit à un
+seul endroit, `Joueur.attaque_automatique()`. `test_sorts_en_pourcentage.gd` échoue si un
+sort qui blesse n'a pas sa ligne.
+
 ### Les six caractéristiques (système `caracteristiques`)
 
 **Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :

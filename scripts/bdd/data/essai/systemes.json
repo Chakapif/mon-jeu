@@ -60,6 +60,7 @@
 	"regle_degats": true,
 	"vie_en_secondes": true,
 	"equipement_de_reference": true,
+	"sorts_en_pourcentage": true,
 	"recompenses_des_vagues": true,
 	"ciel_spatial": true,
 	"etoiles_rondes": true,

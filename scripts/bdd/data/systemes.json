@@ -68,6 +68,7 @@
 	"regle_degats": false,
 	"vie_en_secondes": false,
 	"equipement_de_reference": false,
+	"sorts_en_pourcentage": false,
 	"recompenses_des_vagues": false,
 	"ciel_spatial": false,
 	"etoiles_rondes": false,
