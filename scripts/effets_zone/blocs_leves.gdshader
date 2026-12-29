@@ -4,11 +4,13 @@
 // INSTANCE_CUSTOM : distance à celui qui frappe (0 à 1), tirage, puis un sens (x, z) : celui
 // où le coup le jette ou, s'il tourne, ce qui le sépare du milieu, en mètres.
 shader_type spatial;
-render_mode cull_back, diffuse_lambert, specular_disabled, shadows_disabled, fog_disabled;
+render_mode cull_back, diffuse_lambert, specular_schlick_ggx, shadows_disabled, fog_disabled;
 #include "annonces/limite.gdshaderinc"
 
+uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec3 magie : source_color = vec3(0.4, 0.2, 1.0);
-uniform vec3 pierre : source_color = vec3(0.3, 0.29, 0.36);
+uniform vec3 pierre : source_color = vec3(0.3, 0.29, 0.36);     // le dessus : le sol, tel qu'il était
+uniform vec3 roche : source_color = vec3(0.055, 0.05, 0.075);  // la cassure, comme celle de la vague
 uniform float part = 0.0;
 uniform float age = -1.0;
 uniform float onde_s = 0.2;
@@ -19,6 +21,9 @@ uniform float hauteur = 4.0;    // de la boule qui les avale
 uniform float avale_a = 0.92;
 
 varying float dessous;
+varying vec2 grain;     // où lire la roche sur cette face, en mètres
+varying float face;
+varying float au_jour;  // 1 : la face qui était le sol
 
 mat3 tourner(vec3 axe, float angle) {
 	float c = cos(angle);
@@ -54,6 +59,12 @@ void vertex() {
 		angle += t * mix(4.0, 11.0, b);
 		grand *= 1.0 - smoothstep(0.7, 1.1, t);
 	}
+	// Chaque face est plate : elle prend l'image de la roche par le côté qu'elle regarde.
+	vec3 ici_m = VERTEX * taille_m * mix(0.3, 1.0, c * c);
+	vec3 regarde = abs(NORMAL);
+	grain = (regarde.y > max(regarde.x, regarde.z) ? ici_m.xz : (regarde.x > regarde.z ? ici_m.zy : ici_m.xy)) * 0.8 + vec2(a, b) * 7.0;
+	au_jour = smoothstep(0.75, 0.9, NORMAL.y);
+	face = CUSTOM0.w;
 	mat3 pose = tourner(normalize(vec3(b - 0.5, 0.4 * (a - 0.5), fract(a * 17.7) - 0.5) + vec3(0.001)), angle);
 	VERTEX = pose * VERTEX * grand * smoothstep(0.0, 0.1, leve) + va;
 	NORMAL = pose * NORMAL;
@@ -61,8 +72,19 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = pierre * 1.5;  // une cassure fraîche est plus claire que la dalle
-	ROUGHNESS = 1.0;
-	// La lumière du vide les prend par en dessous.
-	EMISSION = magie * dessous * dessous * 0.9;
+	// La même roche que la vague (vague.gdshader), avec son grain en relief.
+	float n = texture(bruit, grain).r;
+	float fin = texture(bruit, grain * 3.7 + 0.2).b;
+	float bosse = 0.05 * n + 0.012 * fin;
+	vec3 dx = dFdx(VERTEX);
+	vec3 dy = dFdy(VERTEX);
+	vec3 r1 = cross(dy, NORMAL);
+	vec3 r2 = cross(NORMAL, dx);
+	float det = dot(dx, r1);
+	NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(bosse) * r1 + dFdy(bosse) * r2));
+	ALBEDO = mix(mix(roche, pierre, 0.25), pierre, 0.75 * au_jour) * mix(0.45, 1.7, 0.3 * face + 0.5 * n + 0.2 * fin);
+	ROUGHNESS = 0.6 + 0.3 * n;
+	SPECULAR = 0.3;
+	// La lumière du vide les prend par en dessous, sans les teindre.
+	EMISSION = magie * dessous * dessous * 0.22 * (0.3 + n);
 }
