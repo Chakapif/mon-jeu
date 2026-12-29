@@ -153,6 +153,8 @@ func _ready() -> void:
 	else:
 		_creer_voile()
 	_creer_vent()
+	if _planeur != null:
+		_planeur.adoucir_le_vent(_vent)
 	_charger_clip.call_deferred()
 
 

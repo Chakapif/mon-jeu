@@ -166,6 +166,42 @@ func suivre(delta: float) -> void:
 	transform = au_dos.interpolate_with(en_main, _prise)
 
 
+## Les traits de vent de vol_plane.gd, plus fins : deux rubans croisés, pour se voir de
+## partout, qui s'amincissent et s'effacent aux deux bouts, puis au début et à la fin.
+func adoucir_le_vent(vent: CPUParticles3D) -> void:
+	var fiche: Dictionary = reglages["vent"]
+	var bout := Vector3.BACK * float(fiche["longueur"]) / 2.0
+	var points := PackedVector3Array()
+	var couleurs := PackedColorArray()
+	for cote: Vector3 in [Vector3.RIGHT, Vector3.UP]:
+		var bord := cote * float(fiche["largeur"]) / 2.0
+		for coin: Vector3 in [-bout, bord, -bord, bout, -bord, bord]:
+			points.append(coin)
+			couleurs.append(Color(1.0, 1.0, 1.0, 0.0 if absf(coin.z) > 0.0 else 1.0))
+	var formes := []
+	formes.resize(Mesh.ARRAY_MAX)
+	formes[Mesh.ARRAY_VERTEX] = points
+	formes[Mesh.ARRAY_COLOR] = couleurs
+	var trait_air := ArrayMesh.new()
+	trait_air.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, formes)
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	matiere.vertex_color_use_as_albedo = true
+	var teinte: Array = fiche["teinte"]
+	matiere.albedo_color = Color(teinte[0], teinte[1], teinte[2], fiche["opacite"])
+	trait_air.surface_set_material(0, matiere)
+	vent.mesh = trait_air
+	vent.amount = int(fiche["nombre"])
+	var fondu := Gradient.new()
+	fondu.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+	fondu.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	fondu.add_point(0.35, Color.WHITE)
+	fondu.add_point(0.65, Color.WHITE)
+	vent.color_ramp = fondu
+
+
 func _noter(message: String) -> void:
 	var debug := get_node_or_null("/root/Debug")
 	if debug != null:

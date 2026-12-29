@@ -84,7 +84,7 @@ func _ouvrir_un_journal() -> void:
 
 
 func _nb_de_lignes(texte: String) -> int:
-	return FileAccess.get_file_as_string(_journal._chemin_fichier).count("[vol] " + texte)
+	return FileAccess.get_file_as_string(_journal._chemin_fichier).count(texte)
 
 
 func _images(n: int) -> void:
@@ -171,6 +171,15 @@ func _milieu(noeud: Node3D) -> Vector3:
 	return mailles[0].global_transform * mailles[0].get_aabb().get_center()
 
 
+# De combien le dessous de [param noeud] est plus haut que le buste : son épaisseur ne compte pas.
+func _dessous(noeud: Node3D) -> float:
+	var bas := INF
+	for maille: MeshInstance3D in noeud.find_children("*", "MeshInstance3D", true, false):
+		for point in maille.mesh.get_faces():
+			bas = minf(bas, (maille.global_transform * point).y)
+	return bas - _os("chest").y
+
+
 func _degres() -> float:
 	return rad_to_deg(_chevalier.rotation.x)
 
@@ -240,8 +249,8 @@ func _tester_le_vol_plane() -> void:
 	_verifier(_joueur.get_node("AnimationPlayer").current_animation == Planeur.CLIP, "la pose du planeur est jouée")
 	_verifier(_au_dos() and _attache("arme").is_visible_in_tree(), "épée et bouclier dans le dos")
 	# Le ventre est vers le bas : ce qui est au dos est plus haut que le buste.
-	var au_dessus := _milieu(_attache("arme")).y - _os("chest").y
-	_verifier(au_dessus > 0.12 and au_dessus < 0.35, "l'épée est posée sur le dos (%.2f m au-dessus du buste)" % au_dessus)
+	var au_dessus := _dessous(_attache("arme"))
+	_verifier(au_dessus > 0.1 and au_dessus < 0.32, "l'épée est posée sur le dos (dessous à %.2f m du buste)" % au_dessus)
 	_verifier(_milieu(_attache("arme")).y < _milieu(_vol._planeur).y - 0.2, "l'épée ne touche pas l'aile")
 	_verifier(_nb_de_lignes("[planeur] ouvert : deux mains sur la barre, armes dans le dos") == 1, "journal : planeur ouvert, une seule ligne")
 	var barre: Vector3 = _vol._planeur.position
@@ -383,8 +392,8 @@ func _tester_les_autres_armes() -> void:
 		_verifier(main.begins_with("handslot") and bras == ("handslot.l" if arme == "hache" else "chest"), "%s : en main au sol" % arme)
 		await _planer()
 		_verifier(_au_dos() and _ecart("l") < PRISE and _ecart("r") < PRISE, "%s : dans le dos, les deux mains sur la barre" % arme)
-		var au_dessus := _milieu(_attache("arme")).y - _os("chest").y
-		_verifier(au_dessus > 0.1 and au_dessus < 0.4, "%s : posée sur le dos (%.2f m au-dessus du buste)" % [arme, au_dessus])
+		var au_dessus := _dessous(_attache("arme"))
+		_verifier(au_dessus > 0.1 and au_dessus < 0.32, "%s : posée sur le dos (dessous à %.2f m du buste)" % [arme, au_dessus])
 		_verifier(combat.lancer("blocage"), "%s : il peut parer en planant" % arme)
 		await _images(2)
 		_verifier(not _vol._planeur.tenu() and _attache("bouclier").bone_name == "handslot.l"
@@ -442,4 +451,5 @@ func _tester_le_vol_d_avant() -> void:
 	await _planer()
 	_verifier(_vol._voile is MeshInstance3D and _vol._voile.visible and absf(_degres() - 55.0) < 3.0, "la voile rouge et la pose d'avant (%.0f°)" % _degres())
 	_verifier(_en_main() and _chevalier.position == Vector3.ZERO, "l'épée reste en main")
+	_verifier(_vol._vent.mesh is BoxMesh and _vol._vent.amount == 24, "les traits de vent d'avant")
 	_vol.arreter()
