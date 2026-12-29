@@ -137,10 +137,16 @@ reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
 - **Dégâts** = base × (caractéristique + arme) ÷ 1000, une arme commune valant 333 au
   niveau 1. L'arme en main décide de la caractéristique (`armes`), les sorts magiques
   prennent l'Intelligence, `attaques` donne les exceptions (les poignards).
+- **Rien de perdu** (`compensation_des_degats`, `Caracteristiques.compensation()`) : ces dégâts sont
+  multipliés pour qu'un héros dont les objets ont la tendance de son arme frappe en moyenne comme
+  avant, critiques et hâte compris, avec trois pièces ou seize, à l'arme comme aux sorts. Un objet
+  d'une autre tendance baisse les coups de l'arme et monte autre chose. À 0, seuls les points comptent.
+  Le héros de référence en profite aussi : les ennemis gardent leur vie d'avant.
 - **Objets** : la qualité donne 0, 1, 2, 3 ou 4 statistiques (`points`), multipliées par le
   poids de l'emplacement (`poids`) et le niveau. Lesquelles : la tendance de l'objet
   (`tendances`), quatrième partie de sa clé, `epee:rare:25:force`. La qualité ne multiplie
-  alors plus que l'armure : les caractéristiques remplacent cet écart, elles ne s'y ajoutent pas.
+  alors plus que l'armure, et une part de la vie et de la mana des bijoux (`qualite_des_bijoux`) :
+  les caractéristiques remplacent cet écart, elles ne s'y ajoutent pas.
 - **Le mélange** (`Butin.tirer_tendance()`) : trois fois sur quatre, un objet trouvé ou en
   vente a la tendance de l'arme en main (`tendance_selon_l_arme`), sinon une des six au
   hasard. Une arme a la sienne, sinon critique ou hâte. Ce qui est donné (`Butin.au_niveau()` :
@@ -148,7 +154,7 @@ reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
   (`Butin.cote()`) : un emplacement est « au maximum » avec un légendaire de niveau 60 et
   de la bonne tendance. La mauvaise ne demande jamais une rareté de plus.
 - **Héros de référence** (`RegleDegats.bilan_de_reference()`) : ses seize pièces comptent, de la
-  tendance de son arme, critique et hâte en moyenne. La vie des ennemis bouge de moins de 3 %.
+  tendance de son arme, critique et hâte en moyenne. La vie des ennemis reste celle d'avant.
   L'examen du dernier combat compte de la même façon.
 - **Journal** : `[butin] ramassé : …, tendance : force (arme en main)` ou `(au hasard)`, et
   `[stats] force 9108, …` à chaque objet équipé.

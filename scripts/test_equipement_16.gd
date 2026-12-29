@@ -445,9 +445,11 @@ func _verifier_les_stats(scene: Node, hud: CanvasLayer, p: Personnage) -> void:
 	combat._en_cours = Catalogue.obtenir_capacite("coup_puissant")
 	var coup: int = combat._degats("degats")
 	combat._en_cours = {}
-	# À l'épée, la Force du profil : 1000 points valent un niveau 1, et l'arme s'y ajoute (regle_degats.gd).
+	# À l'épée, la Force du profil : 1000 points valent un niveau 1, l'arme s'y ajoute (regle_degats.gd),
+	# et la compensation multiplie le tout (caracteristiques.gd).
 	var base := int(Catalogue.obtenir_capacite("coup_puissant")["degats"])
 	var facteur: float = lignes.get("Force", "0").to_float() / 1000.0 + p.bonus_de_degats() / RegleDegats.reglage("budget_par_seconde")
+	facteur *= p.compensation("force")
 	_verifier(p.bonus_de_degats() > 0 and lignes.get("Force", "0").to_int() > 1000 and absf(coup - base * facteur) <= 1.0,
 		"coup puissant : %d dégâts, comme annoncé, arme comprise" % coup)
 

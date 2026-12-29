@@ -183,11 +183,10 @@ func _proche(nom: String, part: float, voulue: float) -> void:
 # Deux budgets, l'arme de référence à niveau : c'est la vie retirée par seconde.
 func _vie_des_ennemis() -> void:
 	print("\n-- Combien de temps ils tiennent --")
-	# Avec les caractéristiques, sa force vient de tout ce qu'il porte, plus de l'arme seule :
-	# 9,6 % de plus en peu commun, 19,2 % en rare. Il frappe donc à 1 % près comme avant.
-	_verifier(Caracteristiques.actif() and is_equal_approx(Regle.vie(1.0, 1, "peu_commun"), 85.76)
-		and is_equal_approx(Regle.vie(1.0, 1, "rare"), 91.52),
-		"par seconde voulue, au niveau 1 : 85,76 de vie pour un équipement peu commun, 91,52 pour un rare (%.2f, %.2f)" % [
+	# Allumées ou éteintes, il frappe en moyenne pareil : voir Caracteristiques.compensation().
+	_verifier(Caracteristiques.actif() and is_equal_approx(Regle.vie(1.0, 1, "peu_commun"), 85.0)
+		and is_equal_approx(Regle.vie(1.0, 1, "rare"), 92.0),
+		"par seconde voulue, au niveau 1 : 85 de vie pour un équipement peu commun, 92 pour un rare (%.2f, %.2f)" % [
 			Regle.vie(1.0, 1, "peu_commun"), Regle.vie(1.0, 1, "rare")])
 	Catalogue.forcer_systeme(Caracteristiques.SYSTEME, false)
 	_verifier(is_equal_approx(Regle.vie(1.0, 1, "peu_commun"), 85.0) and is_equal_approx(Regle.vie(1.0, 1, "rare"), 92.0),
@@ -344,14 +343,13 @@ func _la_vie_suit(scene: Node, p: Personnage) -> void:
 	p.gagner_niveaux(9)
 	# À 1 % près : les niveaux passent un par un, et la vie est arrondie à chacun.
 	var reste: float = float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max
-	_verifier(depart == 343 and ennemi.pv_max == 652 and absf(reste - 0.75) <= 0.01,
+	_verifier(depart == 340 and ennemi.pv_max == 646 and absf(reste - 0.75) <= 0.01,
 		"niveau 1 puis 10 : %d puis %d PV, il en reste toujours les trois quarts (%d)" % [
 			depart, ennemi.pv_max, ennemi.personnage.obtenir_pv()])
 	ennemi.renfort_vie = 1.5
 	ennemi.accorder_sa_vie()
-	_verifier(ennemi.pv_max == 978, "hausse d'une vague de 50 %% : %d PV" % ennemi.pv_max)
-	# Deux interrupteurs. Sans la règle des dégâts, les caractéristiques s'éteignent aussi :
-	# le héros de référence redevient celui d'avant (646 PV, et non 652).
+	_verifier(ennemi.pv_max == 969, "hausse d'une vague de 50 %% : %d PV" % ennemi.pv_max)
+	# Deux interrupteurs, chacun sans effet sur l'autre.
 	Catalogue.forcer_systeme("regle_degats", false)
 	ennemi.accorder_sa_vie()
 	_verifier(ennemi.pv_max == 969 and p.degats_de(50, 7) == p.degats_au_niveau(50) + 7 and p.degats_subis(6) == 6,
