@@ -30,6 +30,11 @@ var _gravats: MultiMeshInstance3D
 var _couve: MultiMeshInstance3D
 var _feux: Array[MultiMeshInstance3D] = []
 var _allume := false
+var _brulait := false   # il brûlait quand on l'a reposé
+var _entier := -INF     # l'heure où son dernier point s'allume
+var _repere := 0.0      # l'heure d'où l'on compte le tirage de ses points
+var _temps := 0.0
+var _force := 1.0
 var _lampes: Array[OmniLight3D] = []
 
 
@@ -39,9 +44,14 @@ func _init() -> void:
 
 func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 	_arc = arc
-	if absf(arc.debut - _debut) > 0.3:  # un autre mur ; sinon le même, qui suit le joueur
-		_debut = arc.debut
-		_pose_a = -1.0
+	# Une brèche : ce qui reste s'est allumé avec le mur, même si son début a disparu.
+	_brulait = _brulait and arc.debut > _debut - 0.01 and arc.debut < _entier + 0.01
+	if not _brulait:
+		if absf(arc.debut - _debut) > 0.3:  # un autre mur ; sinon le même, qui suit le joueur
+			_debut = arc.debut
+			_pose_a = -1.0
+		_repere = arc.debut
+		_entier = arc.entier
 	_fumee_permise = fumee
 	_allume = false
 	for feu in _feux:
@@ -54,11 +64,13 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 	var bords: PackedVector3Array = arc._bords
 	global_transform = Transform3D(Basis.IDENTITY, points[0])
 	var hasard := RandomNumberGenerator.new()
-	hasard.seed = 5  # le même tirage à chaque pose : rien ne scintille quand la bande glisse
+	# Le même tirage à chaque pose, point par point : rien ne scintille quand la bande glisse, et
+	# ce qui reste après une brèche ne bouge pas.
 	var tuiles := PackedFloat32Array()
 	var gravats := PackedFloat32Array()
 	var couve := PackedFloat32Array()
 	for i in range(1, points.size()):
+		hasard.seed = _graine(i)
 		if not coupures.has(i):
 			var a := bords[i * 2 - 2]
 			var b := bords[i * 2 - 1]
@@ -80,9 +92,17 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 	_remplir(_bande, tuiles)
 	_remplir(_gravats, gravats)
 	_remplir(_couve, couve)
+	if _brulait:
+		avancer(_temps, _force)
+
+
+# Un point se reconnaît à l'heure où il s'allume, comptée du début du mur entier.
+func _graine(i: int) -> int:
+	return 5 + roundi((_arc.heures[i] - _repere) * 1000.0)
 
 
 func retirer() -> void:
+	_brulait = not _feux.is_empty()
 	visible = false
 	for feu in _feux:
 		feu.queue_free()
@@ -92,6 +112,8 @@ func retirer() -> void:
 func avancer(temps: float, force: float) -> void:
 	if _arc == null or not visible:
 		return
+	_temps = temps
+	_force = force
 	if _pose_a < 0.0:
 		_pose_a = temps
 		_annonce_s = maxf(_arc.debut - temps, 0.1)
@@ -149,13 +171,13 @@ func _partager_les_lampes() -> void:
 func _allumer() -> void:
 	_allume = true
 	var hasard := RandomNumberGenerator.new()
-	hasard.seed = 9
 	var flammes := PackedFloat32Array()
 	var roule := PackedFloat32Array()
 	var fumee := PackedFloat32Array()
 	var etincelles := PackedFloat32Array()
 	var points: PackedVector3Array = _arc.points
 	for i in points.size():
+		hasard.seed = _graine(i)
 		var travers: Vector3 = _arc._bords[i * 2 + 1] - _arc._bords[i * 2]
 		var heure: float = _arc.heures[i] - _arc.debut
 		for k in int(fiche["flammes_par_point"]):
