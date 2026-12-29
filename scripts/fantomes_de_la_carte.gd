@@ -50,7 +50,8 @@ func _ready() -> void:
 	while not _navigation.est_prete() and Time.get_ticks_msec() < limite:
 		await get_tree().physics_frame
 	for fantome in Registre.lire(_sauvegarde.compte):
-		poser(fantome)
+		if not _figures.has(fantome["id"]):  # déjà là : appelé pendant l'attente
+			poser(fantome)
 
 
 ## Met [param fantome] à sa place, debout ou vaincu.
