@@ -15,6 +15,8 @@ extends Node
 signal vaincu
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
+const Immortel := preload("res://scripts/immortel.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 ## Points de vie sous lesquels on ne descend pas pendant un essai.
 const PLANCHER := 1
@@ -27,6 +29,7 @@ var _donnees := {}
 var _cases: Array = []  # le rangement du sac
 var _places := {}       # joueur -> sa place d'avant
 var _sauvegardait := false
+var lieu_du_retour := ""  # « au départ »... "" : à sa place, sans avoir vérifié
 
 
 func _init(combat: Node) -> void:
@@ -41,7 +44,8 @@ func _ready() -> void:
 	Commandes.ajouter("chrono", "boss final : arrêter ou relancer le chrono de 3 minutes", _chrono)
 
 
-func commencer() -> void:
+## [param retour] : où rendre le héros à la fin, si l'endroit est sûr ; sinon, là où il est.
+func commencer(retour := Vector3.INF) -> void:
 	if en_essai:
 		return
 	var sauvegarde := get_node("/root/Sauvegarde")
@@ -52,6 +56,7 @@ func commencer() -> void:
 		sauvegarde.sauvegarder(_combat.sortie.origin, get_node("/root/Joueur"))
 	elif _sauvegardait:
 		sauvegarde._sauvegarder_partie()
+	sauvegarde.garder_une_copie("essai")
 	sauvegarde.actif = false
 	var joueur_donnees := get_node("/root/Joueur")
 	_donnees = joueur_donnees.vers_dictionnaire().duplicate(true)
@@ -59,14 +64,18 @@ func commencer() -> void:
 	_places.clear()
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		_places[joueur] = _combat.sortie if _combat.en_cours() else joueur.global_transform
+		if retour.is_finite():
+			_places[joueur].origin = retour
 	var personnage: Personnage = get_node("/root/Joueur").personnage
 	personnage.plancher_pv = PLANCHER
 	personnage.pv_change.connect(_sur_pv)
 	en_essai = true
 
 
-## Tout revient comme avant l'essai.
-func finir() -> void:
+## Tout revient comme avant l'essai. Avec « retour_sur » : vie et mana pleines, et sa place
+## seulement si elle est sûre. [param en_partant] : la carte se ferme, sa place sera
+## jugée à la réouverture (sauvegarde.gd).
+func finir(en_partant := false) -> void:
 	if not en_essai:
 		return
 	en_essai = false
@@ -76,17 +85,39 @@ func finir() -> void:
 	joueur.charger_dictionnaire(_donnees)
 	if joueur.inventaire.se_range():
 		joueur.inventaire.ranger_comme(_cases)
+	var abri := RetourSur.de(self)
+	if RetourSur.actif():
+		get_node("/root/Debug").annoncer_soin(joueur.personnage, "fin de l'essai")
+		joueur.personnage.restaurer_tout()
+	lieu_du_retour = ""
 	for corps in _places:
-		if is_instance_valid(corps) and corps.is_inside_tree():
+		if not is_instance_valid(corps) or not corps.is_inside_tree():
+			continue
+		OutilsJoueur.relever(corps)
+		if abri != null and not en_partant:
+			lieu_du_retour = abri.mettre_a_l_abri(corps, _places[corps].origin)
+			corps.get_node("Ciblage").message(_dire_la_fin())
+		else:
 			OutilsJoueur.poser(corps, Transform3D(Basis(Vector3.UP, corps.cap + PI), _places[corps].origin))
 	_donnees = {}
 	_places.clear()
 	get_node("/root/Sauvegarde").actif = _sauvegardait
+	if abri != null and not en_partant:
+		Immortel.reprendre(get_tree())
+		abri.proteger("essai fini, vie %d sur %d, %s" % [joueur.personnage.obtenir_pv(), joueur.personnage.obtenir_pv_max(),
+			"immortel" if joueur.personnage.immortel else "pas immortel"], true)
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+
+
+func _dire_la_fin() -> String:
+	if lieu_du_retour == "":
+		return "Essai fini : tout est comme avant."
+	return "Essai fini : tes affaires sont revenues, ta vie est pleine. Tu es %s." % lieu_du_retour
 
 
 # La carte se ferme : ce nœud part avant le joueur, dont le départ sauvegarde.
 func _exit_tree() -> void:
-	finir()
+	finir(true)
 
 
 func _sur_pv(pv: int, _pv_max: int) -> void:
@@ -106,7 +137,7 @@ func _phase(arguments: PackedStringArray) -> String:
 		if not en_essai:
 			return "Aucun essai en cours."
 		_combat.arreter()
-		return "Essai fini : tout est comme avant."
+		return _dire_la_fin()
 	if not _pret():
 		return PAS_MAINTENANT
 	commencer()
