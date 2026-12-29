@@ -48,16 +48,13 @@ float bord(float poids, vec3 c) {
 	return smoothstep(0.35, 0.65, poids + (dot(c, vec3(0.333)) - 0.4) * 0.5);
 }
 
-// De loin, la même image répétée ferait un damier : deux grandes tailles la remplacent.
+// De loin, une image répétée ferait un papier peint : son grain s'efface vers sa couleur moyenne
+// (le dernier niveau de détail), et la même image, bien plus grande et tournée, dessine la montagne.
 vec3 lire_roche(vec2 q, float loin) {
-	vec3 c = vec3(0.0);
-	if (loin < 1.0) {
-		c += texture(roche, q).rgb * (1.0 - loin);
-	}
-	if (loin > 0.0) {
-		c += texture(roche, q * 0.19).rgb * (0.5 + 3.5 * texture(roche, q.yx * 0.047).g) * loin;
-	}
-	return c;
+	const vec3 GRIS = vec3(0.3, 0.59, 0.11);
+	vec3 moyenne = textureLod(roche, q, 12.0).rgb;
+	float grande = dot(texture(roche, q.yx * 0.137 + 0.3).rgb, GRIS) / max(dot(moyenne, GRIS), 0.001);
+	return mix(texture(roche, q).rgb, moyenne, loin * 0.65) * clamp(0.3 + 0.7 * grande, 0.0, 3.0);
 }
 
 void fragment() {
@@ -82,7 +79,7 @@ void fragment() {
 		// Sur une paroi, l'image se lit de côté : vue du dessus, elle s'étirerait.
 		vec3 cotes = max(pow(abs(n), vec3(4.0)) - 0.03, 0.0);
 		cotes /= cotes.x + cotes.y + cotes.z;
-		float loin = smoothstep(50.0, 190.0, -VERTEX.z);
+		float loin = smoothstep(25.0, 140.0, -VERTEX.z);
 		vec3 c = vec3(0.0);
 		vec3 rr = vec3(0.0);
 		for (int i = 0; i < 3; i++) {
