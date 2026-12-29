@@ -5,7 +5,7 @@ extends RefCounted
 ## Système « objets_realistes », réservé à la carte d'essai. Quel modèle pour quoi :
 ## data/objets_realistes.json, un fichier à part, lu seulement quand le système est
 ## allumé. Les deux autres cartes gardent donc leurs modèles. Rien d'autre ne change :
-## tailles, collisions, touches et butin restent les mêmes.
+## collisions, touches et butin restent les mêmes.
 
 const SYSTEME := "objets_realistes"
 const CHEMIN := "res://scripts/bdd/data/objets_realistes.json"
@@ -47,6 +47,29 @@ static func au_sol(objet: Dictionary) -> Dictionary:
 	return fiche()["au_sol"].get(str(objet["id"]).get_slice(":", 0), {})
 
 
+## Couche [param modele] à plat, sur son côté le plus mince : une arme, un bouclier, un outil.
+## Un quart de tour toujours dans le même sens laissait debout les arcs et les arbalètes.
+static func coucher(modele: Node3D) -> void:
+	match _boite(modele, Transform3D()).size.min_axis_index():
+		Vector3.AXIS_X:
+			modele.rotation.z = PI / 2.0
+		Vector3.AXIS_Z:
+			modele.rotation.x = PI / 2.0
+
+
+# La boîte des mailles de [param noeud], dans son propre repère (vide s'il n'y en a pas).
+static func _boite(noeud: Node3D, repere: Transform3D) -> AABB:
+	var boite := AABB()
+	if noeud is MeshInstance3D:
+		boite = repere * (noeud as MeshInstance3D).get_aabb()
+	for enfant in noeud.get_children():
+		if enfant is Node3D:
+			var autre := _boite(enfant, repere * (enfant as Node3D).transform)
+			if autre.size != Vector3.ZERO:
+				boite = autre if boite.size == Vector3.ZERO else boite.merge(autre)
+	return boite
+
+
 ## Une copie du modèle de [param quoi] (« coffre », « mannequin »…).
 static func decor(quoi: String) -> Node3D:
 	return (load(fiche()["decors"][quoi]) as PackedScene).instantiate() as Node3D
@@ -65,6 +88,7 @@ static func remplacer(parent: Node3D, quoi: String) -> void:
 	nouveau.name = "Modele"
 	parent.add_child(nouveau)
 	parent.move_child(nouveau, rang)
+	parent.get_node("/root/Debug").noter("objets", "%s : modèle %s" % [parent.name, nouveau.scene_file_path.get_file()])
 
 
 ## Un reflet discret de [param couleur] : le bord de l'objet, et un éclat qui passe.

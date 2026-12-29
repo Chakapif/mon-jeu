@@ -31,6 +31,7 @@ func _ready() -> void:
 		ancien.visible = false
 	_paille = ObjetsRealistes.decor("mannequin")
 	modele_racine.add_child(_paille)
+	get_node("/root/Debug").noter("objets", "%s : modèle %s" % [name, _paille.scene_file_path.get_file()])
 
 
 # Il penche à l'opposé du héros, puis revient en se balançant : son poteau est planté.

@@ -35,6 +35,8 @@ func _init(sa_fiche: Dictionary, apparence: Dictionary) -> void:
 		if not pose.is_empty():
 			var tourne: Array = pose.get("tourne", [0, 0, 0])
 			modele.rotation_degrees = Vector3(tourne[0], tourne[1], tourne[2])
+		elif ObjetsRealistes.actif() and (str(objet.get("emplacement", "")) != "" or objet["type"] == "outil"):
+			ObjetsRealistes.coucher(modele)
 		elif str(objet.get("emplacement", "")) != "":
 			modele.rotation.x = PI / 2.0  # une arme ou un bouclier se couche
 		_visuel.add_child(modele)
