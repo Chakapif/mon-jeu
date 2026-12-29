@@ -108,6 +108,7 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 		_combat._recharges.clear()
 		_ennemi.personnage.restaurer_tout()
 		_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -_a_quelle_distance(capacite))
+		_designer(capacite)
 		await _attendre(0.1)
 		_combat._charges = 99  # le coup brutal se charge en frappant
 		_entendus()
@@ -157,6 +158,11 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 ## (test_coups_d_adresse.gd la vérifie).
 func _qui_partent_seules() -> Array:
 	return Catalogue.lister_capacites().filter(func(c: Dictionary) -> bool: return not c.get("acheve", false))
+
+
+## Désigne l'ennemi si le sort l'exige ; sinon aucune cible, comme avant.
+func _designer(capacite: Dictionary) -> void:
+	_joueur.get_node("Ciblage").choisir(_ennemi if capacite.get("cible_obligatoire", false) else null)
 
 
 ## À 6 m, ou à portée si le sort refuse de partir sans cible (le coup brutal).
@@ -329,6 +335,7 @@ func _tester_capacites() -> void:
 			_ennemi.personnage.restaurer_tout()
 			_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -_a_quelle_distance(capacite))
 			await _attendre(0.1)
+		_designer(capacite)
 		_entendus()
 		_combat.lancer(capacite["id"])
 		if capacite.get("incantation_s", 0.0) > 0.0:  # le son vient quand le sort part

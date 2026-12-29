@@ -185,6 +185,7 @@ func _donner_les_hauteurs(hauteurs: PackedFloat32Array) -> void:
 func _habiller_l_eau(eau: MeshInstance3D, par_couleur: bool) -> void:
 	var matiere := _matiere(EAU, reglages["eau"])
 	matiere.set_shader_parameter("par_couleur", par_couleur)
+	matiere.set_shader_parameter("part_du_ciel", 0.0)  # elle dessine son propre reflet du ciel
 	for nom: String in ["hauteurs", "zone_relief"]:
 		matiere.set_shader_parameter(nom, _matiere_herbe.get_shader_parameter(nom))
 	eau.material_override = matiere

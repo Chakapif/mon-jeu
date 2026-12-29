@@ -17,6 +17,8 @@ uniform vec4 eau_profonde = vec4(0.008, 0.017, 0.022, 0.97); // au large ; le de
 uniform float trouble = 1.5;         // plus c'est grand, plus vite le fond disparaît
 uniform vec3 reflet_bas = vec3(0.16, 0.13, 0.22);  // le ciel à l'horizon
 uniform vec3 reflet_haut = vec3(0.045, 0.04, 0.09); // le ciel au-dessus
+// Part du ciel de Godot que l'eau reflète en plus. 0 : rien, elle a déjà le sien (« reflet_bas », « reflet_haut »).
+uniform float part_du_ciel = 0.0;
 uniform vec3 vent = vec3(0.30, 0.18, 1.0); // sens et vitesse (m/s), puis force des rides
 uniform float vitesse_courant = 0.9; // m/s, là où le courant est à 1
 varying vec3 monde;
@@ -59,6 +61,7 @@ void fragment() {
 	float masse = 1.0 - exp(-profondeur * trouble);
 	ALBEDO = mix(eau_claire.rgb, eau_profonde.rgb, masse);
 	EMISSION = ciel * miroir;
+	RADIANCE = vec4(vec3(0.0), 1.0 - part_du_ciel);
 	ALPHA = clamp(max(masse * eau_profonde.a, miroir) + 0.10, 0.0, 1.0) * bord;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n * face, 0.0)).xyz);
 	ROUGHNESS = mix(0.16, 0.42, clamp(loin / 90.0, 0.0, 1.0)); // au loin, l'éclat s'étale au lieu de scintiller
