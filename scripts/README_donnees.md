@@ -549,6 +549,24 @@ Pour en poser sur une carte :
 `corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
 `bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
 
+## Ton fantôme (`fantomes.json`)
+
+Le héros mort attend là où il est tombé. `registre_fantomes.gd` le note dans le
+`compte` de la sauvegarde, que la mort n'efface pas ; `fantomes_de_la_carte.gd` le
+pose et suit le défi ; `fantome_combat.gd` le fait combattre. Dans `fantomes.json` :
+
+- `combien_max` : au-delà, le plus faible s'efface (niveau, puis qualité) ;
+- `place`, `attente` : où il se tient, de quelle distance on le défie ;
+- `combat`, `parade`, `dash` : sa vie en secondes de coups, ses pauses, ses réactions ;
+- `sorts` : ce qu'il sait faire de chaque sort du héros. `part` est la part de la vie
+  d'un héros de son niveau que le coup enlève. Un sort absent d'ici, il ne le lance pas :
+  un nouveau sort du héros demande donc une ligne ;
+- `allure` : sa couleur et sa brume.
+
+Il n'existe que là où la mort fait tout perdre (`tout_perdu_a_la_mort`). Pour une autre
+carte : son nom à la ligne `ton_fantome` de `systemes_reserves.json`, et le système
+allumé dans son `systemes.json`.
+
 ## Les murs qui se cassent (`mur_cassable.gd`)
 
 Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite

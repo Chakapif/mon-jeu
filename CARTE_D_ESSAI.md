@@ -89,6 +89,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Chat et terminal de test | jouable |
 | Les textes parlent du clic droit, plus de F | jouable |
 | Tireurs à distance | jouable |
+| Ton fantôme | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tours du dôme ouvertes, on monte au cristal | jouable |
 | Tout perdu à la mort | jouable |
@@ -1502,6 +1503,30 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 | Mage de foudre : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+
+## Ton fantôme
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son équipement et ses sorts : une silhouette pâle, à demi transparente. Il te regarde passer sans t'attaquer. Si tu le défies, il se bat comme un joueur : il dashe, lève son bouclier, frappe et lance ses sorts. Le battre rend un seul de ses objets, à choisir.
+
+- **Où** : Là où tu es mort, à 20 m au moins du départ. Un crâne pâle le montre sur la carte. Trois fantômes au plus : le plus faible s'efface.
+- **Comment l'essayer** : Mourir en portant au moins un objet, puis revenir sur place : clic droit sur le fantôme pour le défier. Sans mourir : F1, « Ton fantôme », ou « /fantome » dans le terminal. Quand son bouclier est levé, rien ne passe : attendre, puis frapper pendant qu'il est à découvert. Son gros coup fait sortir des pointes de givre, avec un bord doré : lever le bouclier ou reculer. Derrière un mur, sa foudre n'arrive pas.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « ton_fantome » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il n'a de sens que là où la mort fait tout perdre (« tout_perdu_a_la_mort »).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| fantômes gardés au plus | 3 | 3 | `scripts/bdd/data/fantomes.json` |
+| écart avec le départ (m) | 20 | 20 | `scripts/bdd/data/fantomes.json` |
+| secondes de coups pour l'abattre | 32 | 32 | `scripts/bdd/data/fantomes.json` |
+| vitesse (m/s) | 8 | 8 | `scripts/bdd/data/fantomes.json` |
+| pause entre deux actions (s) | [0.45, 1.0] | [0.45, 1.0] | `scripts/bdd/data/fantomes.json` |
+| bouclier levé (s) | 1.6 | 1.6 | `scripts/bdd/data/fantomes.json` |
+| attente avant de le relever (s) | 6 | 6 | `scripts/bdd/data/fantomes.json` |
+| chances de parer un coup, un tir, un sort | { "coup": 0.35, "tir": 0.45, "sort": 0.65 } | { "coup": 0.35, "tir": 0.45, "sort": 0.65 } | `scripts/bdd/data/fantomes.json` |
+| attente entre deux dashs (s) | 4 | 4 | `scripts/bdd/data/fantomes.json` |
+| dégâts du gros coup, en part de la vie | 0.22 | 0.22 | `scripts/bdd/data/fantomes.json` |
+| niveaux gagnés en le battant | 2 | 2 | `scripts/bdd/data/pnjs.json` |
 
 ## Tour de guet ouverte, on monte au sommet
 
