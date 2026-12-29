@@ -501,14 +501,41 @@ func faire_sauter(monde: Node3D, point: Vector3, rayon: float) -> Node3D:
 	return montrer(monde, {"effet": "degats", "rayon": rayon}, point, MES_EFFETS + "_joues")
 
 
+## L'éventail part : la corde claque, l'air cogne devant l'arc et couche la poussière et l'herbe
+## sous les flèches.
+func decocher(monde: Node3D, pied: Vector3, devant: Vector3) -> Node3D:
+	var r: Dictionary = sorts["eventail"]
+	var e := _ouvrir(monde, "Decoche", pied, r["loin_m"], 2.4)
+	_onde_dans_l_air(e, 0.9, 0.22)
+	var claire := Color(str(sorts["poussiere"]))
+	var quoi: Array[Dictionary] = []
+	for i in int(r["bouffees"]):
+		var sens := devant.rotated(Vector3.UP, deg_to_rad(float(r["demi_angle"])) * (i % 3 - 1) + randf_range(-0.07, 0.07))
+		var ou := sens * randf_range(0.7, 2.2)
+		ou.y = _au_sol(e, ou) + 0.15
+		quoi.append(_bouffee(ou, sens * randf_range(1.5, float(r["loin_m"])) + Vector3.UP * randf_range(0.0, 0.3),
+			randf_range(0.5, 1.1), randf_range(0.45, 0.85), 0.05 * randf(), claire, 0.6))
+	_fumer(e, quoi, float(r["loin_m"]) * 1.6, {"arrive_s": 0.4, "monte": 0.15})
+	var mottes: Array[Dictionary] = []
+	for i in int(r["debris"]):
+		var sens := devant.rotated(Vector3.UP, randf_range(-0.6, 0.6))
+		mottes.append(_morceau(sens * randf_range(0.6, 1.8), sens * randf_range(2.0, 5.5) + Vector3.UP * randf_range(1.0, 2.6), randf_range(0.03, 0.10), 0.3))
+	_repandre(e, mottes)
+	return e
+
+
 ## Une flèche ordinaire vient de partir : si le décor l'arrête, elle y reste.
-func suivre_la_fleche(monde: Node3D, fleche: Node3D) -> void:
+## [param eclate] : dans un corps, elle éclate (l'éventail).
+func suivre_la_fleche(monde: Node3D, fleche: Node3D, eclate := false) -> void:
 	var dans_un_corps := [false]
 	fleche.touche_ennemi.connect(func() -> void: dans_un_corps[0] = true)
 	fleche.arrive.connect(func(point: Vector3) -> void:
 		# « touche_ennemi » vient juste après : on attend la fin de l'image.
 		(func() -> void:
-			if not dans_un_corps[0] and is_instance_valid(fleche) and fleche.get_child_count() > 0:
+			if dans_un_corps[0]:
+				if eclate:
+					_beaux.eclater(monde, point, float(sorts["eventail"]["eclat_m"]))
+			elif is_instance_valid(fleche) and fleche.get_child_count() > 0:
 				planter(monde, fleche.get_child(0), point, fleche.direction)).call_deferred())
 
 
