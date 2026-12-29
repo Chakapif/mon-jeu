@@ -10,7 +10,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const DOSSIER := "res://assets/habitants/"
 ## Ce que la table des apparences a le droit de changer.
 const APPARENCE := ["modele", "animations"]
-const TRIANGLES_MAX := 30000
+const TRIANGLES_MAX := 33000
 ## Taille d'un habitant, de la terre au sommet (m) : le héros en fait 2,16.
 const TAILLE := Vector2(1.85, 2.45)
 
