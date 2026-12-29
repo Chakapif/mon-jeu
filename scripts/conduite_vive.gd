@@ -110,6 +110,8 @@ func _physics_process(_delta: float) -> void:
 
 # Il voit partir les coups simples de chaque joueur.
 func _guetter() -> void:
+	if not is_inside_tree():
+		return  # la carte s'est refermée aussitôt
 	for joueur: Node in get_tree().get_nodes_in_group("joueur"):
 		var auto := joueur.get_node_or_null("CombatJoueur/CoupAutomatique")
 		if auto != null:

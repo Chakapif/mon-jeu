@@ -295,7 +295,7 @@ func _tester_interrupteur(allumee: bool) -> void:
 	_verifier(chateau.scene_file_path == (NOUVEAU if allumee else ANCIEN) and current_scene.has_node("CourChateauNord") == allumee,
 		"le bon château, avec sa cour ou sans elle")
 	var etals := current_scene.get_node("Essais/Marche").find_children("Etal*", "StaticBody3D", false, false)
-	_verifier(etals.size() == 3 and etals.all(func(e: Node) -> bool: return e.find_children("*", "MeshInstance3D", true, false).is_empty() == allumee),
+	_verifier(etals.size() == 3 and _etals_du_nord().size() == (3 if allumee else 0),
 		"les étals ont l'allure de ce château")
 	for cas: Array in [["Mur_Nord_1", Vector3(84, 1.5, -20), Vector3(84, 1.5, -36)], ["Mur_Ouest", Vector3(66, 1.5, 14), Vector3(54, 1.5, 14)]]:
 		var touche := _espace().intersect_ray(PhysicsRayQueryParameters3D.create(cas[1], cas[2], Calques.DECOR))
