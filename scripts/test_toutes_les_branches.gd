@@ -146,6 +146,7 @@ func _tester_une_partie_d_avant() -> void:
 
 func _tester_les_tenues() -> void:
 	print("-- La tenue ne change plus rien aux talents --")
+	_talents.relire_les_arbres({})  # sinon l'arbre enregistré remet ses points tout seul
 	_joueur.reinitialiser()
 	_perso.gagner_niveaux(39)
 	for id: String in ["foudre", "charge", "roulade", "lame_lourde", "vigueur"]:

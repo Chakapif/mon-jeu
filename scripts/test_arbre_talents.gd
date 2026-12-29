@@ -41,8 +41,6 @@ func _lancer() -> void:
 	_joueur = root.get_node("Joueur")
 	_perso = _joueur.personnage
 	_talents = _joueur.talents
-	# La règle d'avant, gardée dans les données ; la nouvelle : test_toutes_les_branches.gd.
-	Catalogue.arbre_talents()["toutes_les_branches"] = false
 	await _tester_carte_de_jeu()
 
 	_joueur.reinitialiser()  # comme au lancement : un héros neuf, qui sait tous ses sorts
@@ -82,6 +80,8 @@ func _lancer() -> void:
 func _ouvrir(carte: String) -> void:
 	_scene = load(Cartes.CARTES[carte]["scene"]).instantiate()
 	root.add_child(_scene)
+	# La règle d'avant, gardée dans les données ; la nouvelle : test_toutes_les_branches.gd.
+	Catalogue.arbre_talents()["toutes_les_branches"] = false  # relu à chaque carte
 	_hud = _scene.get_node("Hud")
 	_corps = _scene.get_node("Player")
 	_combat = _corps.get_node("CombatJoueur")
