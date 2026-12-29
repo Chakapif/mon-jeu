@@ -118,6 +118,7 @@
 	"mise_a_mort": false,
 	"heros_rodeur": false,
 	"heros_realiste": false,
+	"armes_realistes": false,
 	"infernal_sol_fendu": false,
 	"meteorites": false,
 	"rochers_roulants": false,

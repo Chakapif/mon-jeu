@@ -111,7 +111,8 @@
   "description": "Léger, en bois cerclé.",
   "tags": [],
   "icone": "res://assets/icones/objets/bouclier.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_round.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_round.gltf",
+  "modele_realiste": "res://assets/armes_heros/bouclier_rond.glb"
  },
  {
   "id": "ecu",
@@ -126,7 +127,8 @@
   "description": "Un bouclier de chevalier.",
   "tags": [],
   "icone": "res://assets/icones/objets/bouclier.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_badge.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_badge.gltf",
+  "modele_realiste": "res://assets/armes_heros/ecu.glb"
  },
  {
   "id": "casque",
