@@ -98,15 +98,6 @@ transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 1.6, 1.45, 1.6)
 [node name="Feu2" parent="Forge" instance=ExtResource("flamme")]
 transform = Transform3D(0.65, 0, 1.1258, 0, 1.3, 0, -1.1258, 0, 0.65, 2.25, 1.42, 1.75)
 
-[node name="Lumiere" type="OmniLight3D" parent="Forge"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 2.2, 0.4)
-light_color = Color(1, 0.55, 0.24, 1)
-light_energy = 2.6
-omni_range = 9.0
-distance_fade_enabled = true
-distance_fade_begin = 50.0
-distance_fade_length = 15.0
-
 [node name="Arene" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105.9, 0, -17)
 
@@ -147,88 +138,141 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.6, 0, -21)
 [node name="Brasero2" parent="." instance=ExtResource("brasero")]
 transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 96.6, 0, -13)
 
+[node name="Brasero3" parent="." instance=ExtResource("brasero")]
+transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 80.5, 0, -13.2)
+
+[node name="Brasero4" parent="." instance=ExtResource("brasero")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.2, 0, -13.3)
+
+[node name="Brasero5" parent="." instance=ExtResource("brasero")]
+transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 68.8, 0, -4.4)
+
+[node name="Brasero6" parent="." instance=ExtResource("brasero")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 0, -13.5)
+
+[node name="Brasero7" parent="." instance=ExtResource("brasero")]
+transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 94.4, 0, -3.6)
+
+[node name="Brasero8" parent="." instance=ExtResource("brasero")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 94.4, 0, 3.6)
+
 [node name="Torches" type="Node3D" parent="."]
 
 [node name="PorteDehors1" parent="Torches" instance=ExtResource("torche")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 56.93, 3.9, -13.3)
 
-[node name="Lumiere" type="OmniLight3D" parent="Torches/PorteDehors1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.5)
-light_color = Color(1, 0.62, 0.3, 1)
-light_energy = 2.0
-omni_range = 8.5
-distance_fade_enabled = true
-distance_fade_begin = 50.0
-distance_fade_length = 15.0
-
 [node name="PorteDehors2" parent="Torches" instance=ExtResource("torche")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 56.93, 3.9, -6.7)
-
-[node name="Lumiere" type="OmniLight3D" parent="Torches/PorteDehors2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.5)
-light_color = Color(1, 0.62, 0.3, 1)
-light_energy = 2.0
-omni_range = 8.5
-distance_fade_enabled = true
-distance_fade_begin = 50.0
-distance_fade_length = 15.0
 
 [node name="PorteCour1" parent="Torches" instance=ExtResource("torche")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 63.07, 3.9, -13.3)
 
-[node name="Lumiere" type="OmniLight3D" parent="Torches/PorteCour1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.5)
-light_color = Color(1, 0.62, 0.3, 1)
-light_energy = 2.0
-omni_range = 8.5
-distance_fade_enabled = true
-distance_fade_begin = 50.0
-distance_fade_length = 15.0
-
 [node name="PorteCour2" parent="Torches" instance=ExtResource("torche")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 63.07, 3.9, -6.7)
-
-[node name="Lumiere" type="OmniLight3D" parent="Torches/PorteCour2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.5)
-light_color = Color(1, 0.62, 0.3, 1)
-light_energy = 2.0
-omni_range = 8.5
-distance_fade_enabled = true
-distance_fade_begin = 50.0
-distance_fade_length = 15.0
 
 [node name="GrandeTour1" parent="Torches" instance=ExtResource("torche")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 98.27, 4.4, -2.7)
 
-[node name="Lumiere" type="OmniLight3D" parent="Torches/GrandeTour1"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.5)
-light_color = Color(1, 0.62, 0.3, 1)
-light_energy = 2.0
-omni_range = 8.5
-distance_fade_enabled = true
-distance_fade_begin = 50.0
-distance_fade_length = 15.0
-
 [node name="GrandeTour2" parent="Torches" instance=ExtResource("torche")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 98.27, 4.4, 2.7)
-
-[node name="Lumiere" type="OmniLight3D" parent="Torches/GrandeTour2"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.5)
-light_color = Color(1, 0.62, 0.3, 1)
-light_energy = 2.0
-omni_range = 8.5
-distance_fade_enabled = true
-distance_fade_begin = 50.0
-distance_fade_length = 15.0
 
 [node name="Guet" parent="Torches" instance=ExtResource("torche")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.72, 3.4, 19.23)
 
-[node name="Lumiere" type="OmniLight3D" parent="Torches/Guet"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.5)
+[node name="MurNord1" parent="Torches" instance=ExtResource("torche")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.8, 2.9, -27.42)
+
+[node name="MurNord2" parent="Torches" instance=ExtResource("torche")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.2, 2.9, -27.42)
+
+[node name="MurNord3" parent="Torches" instance=ExtResource("torche")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 98.8, 2.9, -27.42)
+
+[node name="MurSud1" parent="Torches" instance=ExtResource("torche")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 81.2, 2.9, 27.42)
+
+[node name="MurSud2" parent="Torches" instance=ExtResource("torche")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 98.8, 2.9, 27.42)
+
+[node name="MurEst1" parent="Torches" instance=ExtResource("torche")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 117.42, 2.9, -8.8)
+
+[node name="MurEst2" parent="Torches" instance=ExtResource("torche")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 117.42, 2.9, 8.8)
+
+[node name="MurOuest" parent="Torches" instance=ExtResource("torche")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 62.58, 2.9, 11.2)
+
+[node name="Lumieres" type="Node3D" parent="."]
+
+[node name="PorteDehors" type="OmniLight3D" parent="Lumieres"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.3, 4.2, -10)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 2.4
+omni_range = 11.0
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
+
+[node name="PorteCour" type="OmniLight3D" parent="Lumieres"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.6, 3.4, -10.6)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 2.6
+omni_range = 12.0
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
+
+[node name="Marchands" type="OmniLight3D" parent="Lumieres"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79.4, 2.6, -12.2)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 2.6
+omni_range = 12.0
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
+
+[node name="Apothicaire" type="OmniLight3D" parent="Lumieres"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.0, 2.4, -3.6)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 2.2
+omni_range = 9.0
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
+
+[node name="GrandeTour" type="OmniLight3D" parent="Lumieres"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 95.6, 3.2, 0)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 2.6
+omni_range = 12.0
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
+
+[node name="Guet" type="OmniLight3D" parent="Lumieres"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.72, 3.7, 19.73)
 light_color = Color(1, 0.62, 0.3, 1)
 light_energy = 2.0
 omni_range = 8.5
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
+
+[node name="Arene" type="OmniLight3D" parent="Lumieres"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96.2, 2.6, -17)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 2.6
+omni_range = 11.0
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
+
+[node name="Forge" type="OmniLight3D" parent="Lumieres"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 88.7, 2.2, 24.4)
+light_color = Color(1, 0.55, 0.24, 1)
+light_energy = 2.6
+omni_range = 9.0
 distance_fade_enabled = true
 distance_fade_begin = 50.0
 distance_fade_length = 15.0

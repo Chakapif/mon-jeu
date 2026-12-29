@@ -170,7 +170,10 @@ func _tester_interieurs(chateau: Node3D) -> void:
 		var requete := PhysicsRayQueryParameters3D.create(de, de - torche.global_basis.z.normalized() * 0.75, Calques.DECOR)
 		if _espace().intersect_ray(requete).is_empty():
 			en_l_air.append(String(torche.name))
-	_verifier(torches.size() == 18 and en_l_air.is_empty(), "%d torches, toutes contre un mur %s" % [torches.size(), en_l_air])
+	_verifier(torches.size() == 26 and en_l_air.is_empty(), "%d torches, toutes contre un mur %s" % [torches.size(), en_l_air])
+	# Le sol est un seul maillage : il ne reçoit que huit lumières à la fois.
+	var lumieres := current_scene.get_node("CourChateauNord").find_children("*", "OmniLight3D", true, false)
+	_verifier(lumieres.size() == 8, "la cour a %d vraies lumières, le reste des feux n'est que flamme" % lumieres.size())
 
 
 # INF si la route n'arrive pas.

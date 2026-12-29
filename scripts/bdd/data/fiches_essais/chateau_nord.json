@@ -10,7 +10,7 @@
 		{"nom": "Hauteur et épaisseur des murs (m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py)", "fichier": "outils/chateau_nord/murs.py", "cle": "EP, HM"},
 		{"nom": "Place et taille des petites portes (m)", "fichier": "outils/chateau_nord/murs.py", "cle": "PORTE_X, PORTE_L, PORTE_H"},
 		{"nom": "Place de la forge, de l'arène, des torches et des braseros (à déplacer dans Godot)", "fichier": "scenes/chateau_nord/cour.tscn", "cle": "Forge, Arene, Torches"},
-		{"nom": "Force et couleur du feu des braseros", "fichier": "scenes/chateau_nord/brasero.tscn", "cle": "light_energy, light_color"}
+		{"nom": "Force et couleur du feu des braseros", "fichier": "scenes/chateau_nord/cour.tscn", "cle": "Lumieres : light_energy, light_color, omni_range"}
 	],
 	"etat": "jouable",
 	"issue": 447,
