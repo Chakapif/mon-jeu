@@ -147,7 +147,10 @@ func _tester_la_bascule() -> void:
 	await _images(3)
 	var dessus: Vector3 = _geste.dalles.haut.to_local(_joueur.global_position) * Vector3(1, 0, 1)
 	var ancienne: Node3D = _geste.dalles.haut
+	var vie: int = root.get_node("Joueur").personnage.obtenir_pv()
 	await _basculer()
+	_verifier(root.get_node("Joueur").personnage.obtenir_pv() == vie and _gestes._retours == 0,
+		"le demi-tour ne blesse pas, où que l'on soit sur la dalle (%d points de vie sur %d)" % [root.get_node("Joueur").personnage.obtenir_pv(), vie])
 	_verifier(_geste.dalles.bas == ancienne and _joueur.is_on_floor() and _messages.is_empty(), "sous une dalle : on se pose dessus")
 	var arrivee: Vector3 = _geste.dalles.bas.to_local(_joueur.global_position) * Vector3(1, 0, 1)
 	_verifier(arrivee.distance_to(dessus) < 0.3, "à l'endroit qui était au-dessus de soi (%.2f m)" % arrivee.distance_to(dessus))
