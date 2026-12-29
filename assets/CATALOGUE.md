@@ -239,7 +239,7 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 ### `assets/objets`
 
-Licence : à vérifier (pas de fichier de licence dans le pack). 46 modèles, dont 44 utilisés.
+Licence : par fichier, voir `assets/objets/SOURCES.md`. 46 modèles, dont 44 utilisés.
 
 #### Objets (46)
 
@@ -488,7 +488,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
-| `assets/objets/matieres` | images | 81 | 6 | à vérifier (pas de fichier de licence dans le pack) |
+| `assets/objets/matieres` | images | 81 | 6 | par fichier, voir `assets/objets/matieres/SOURCES.md` |
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
