@@ -40,6 +40,21 @@ static func poussee(ennemi: Node3D, ecart_voulu: float) -> Vector3:
 	return somme
 
 
+## Vrai si un autre ennemi est à moins de [param rayon] mètres de [param point], à plat.
+static func occupe(ennemi: Node3D, point: Vector3, rayon: float) -> bool:
+	if _pas != Engine.get_physics_frames():
+		_ranger(ennemi.get_tree())
+	var moi := ennemi.get_instance_id()
+	var case := _case_de(point)
+	for x in range(case.x - 1, case.x + 2):
+		for z in range(case.y - 1, case.y + 2):
+			for rang: int in _cases.get(Vector2i(x, z), PackedInt32Array()):
+				var ecart := _positions[rang] - point
+				if _qui[rang] != moi and Vector2(ecart.x, ecart.z).length() < rayon:
+					return true
+	return false
+
+
 static func _ranger(arbre: SceneTree) -> void:
 	_pas = Engine.get_physics_frames()
 	_positions.clear()
