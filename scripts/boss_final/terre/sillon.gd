@@ -94,7 +94,10 @@ func avancer(delta: float, bruit: Variant) -> void:
 	_temps += delta
 	if bruit != null:
 		var voulu := atan2(bruit.x - tete.x, bruit.z - tete.z)
-		cap = rotate_toward(cap, voulu, deg_to_rad(float(_reglages["virage_deg_s"])) * delta)
+		# Plus vite, mais pas plus large : lancée, elle sortait de l'île et on lui échappait
+		# sans rien faire.
+		var elan := allure / float(_reglages["allure"])
+		cap = rotate_toward(cap, voulu, deg_to_rad(float(_reglages["virage_deg_s"])) * elan * delta)
 	if _temps > float(_reglages["elan_apres_s"]):
 		allure = minf(allure + float(_reglages["elan_m_s2"]) * delta, float(_reglages["allure_max"]))
 	_glisser(Vector3(sin(cap), 0.0, cos(cap)) * allure * delta)
