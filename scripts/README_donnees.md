@@ -618,6 +618,28 @@ lui : `"a_pied": true`, ils se relèvent et se battent, et une vague ne finit pa
 `corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
 `bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
 
+## Le gobelin voleur (`voleur.gd`)
+
+Il ne se bat pas : il guette, court au héros, prend un objet du sac et s'enfuit. Qui
+fait quoi :
+
+- `voleur.gd` : ce qu'il décide (guetter, voler, fuir, ne jamais rester coincé) ;
+- `gobelin_voleur.gd` : dans quelle vague il vient, les messages, la bourse, le journal ;
+- `larcin.gd` (`Joueur.larcin`) : l'objet volé. Le voleur ne porte rien lui-même : l'objet
+  est au sac, dans le larcin, ou chez le marchand, jamais à deux endroits ;
+- `signes_voleur.gd`, `terrier.gd`, `or_au_sol.gd` : ce qu'on voit.
+
+Réglages : `gobelin_voleur.json` (quand il vient, ce qu'il prend, sa fuite, la bourse) ;
+sa vie et son modèle sont dans `pnjs.json`. `"prend": "or"` lui fait prendre une part de
+la bourse au lieu d'un objet.
+
+Pour une carte :
+
+1. ajouter son nom à la ligne `gobelin_voleur` de `systemes_reserves.json` ;
+2. allumer le système `gobelin_voleur` dans son `systemes.json` ;
+3. écrire ses terriers dans son `gobelin_voleur.json` : `{"terriers": [{"x": 40, "z": -25}]}`,
+   sur un sol où un chemin mène. `test_voleur.gd` le vérifie.
+
 ## Les murs qui se cassent (`mur_cassable.gd`)
 
 Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite

@@ -713,7 +713,7 @@ def main(arguments=None):
     q = commandes.add_parser("objets", help="la liste des objets")
     q.add_argument("fichiers", nargs=1)
     q.add_argument("--sorte", help="epee, casque...")
-    q.add_argument("--lieu", choices=["porté", "sac", "coffre", "sol", "marchand"])
+    q.add_argument("--lieu", choices=["porté", "sac", "coffre", "sol", "marchand", "voleur"])
     q.add_argument("--finis", action="store_true", help="ceux que le joueur n'a plus")
     c = commandes.add_parser("combat", help="le résumé des combats")
     c.add_argument("fichiers", nargs=1)

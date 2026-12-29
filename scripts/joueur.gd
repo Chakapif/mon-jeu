@@ -25,6 +25,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Assaut := preload("res://scripts/assaut.gd")
+const Larcin := preload("res://scripts/larcin.gd")
 
 var personnage: Personnage
 var talents: Talents
@@ -34,6 +35,8 @@ var marchand: Marchand
 var ameliorations: Ameliorations
 ## Les vagues de Luthien : où en est la partie (système « assauts »).
 var assaut: Assaut
+## Ce qu'un voleur emporte en ce moment (système « gobelin_voleur »).
+var larcin := Larcin.new()
 
 ## Son style, ses cartes, son arme ou son niveau ont changé : sa barre est à jour.
 ## Émis une fois par image au plus.
@@ -419,6 +422,7 @@ func noter_tout_perdu() -> void:
 	var sac := inventaire.vers_dictionnaire()
 	for cle: String in sac:
 		_noter("perdu", cle, sac[cle])
+	_noter("perdu", larcin.cle, 1, "emporté par le voleur")
 	if inventaire.pieces > 0:
 		get_node("/root/Debug").noter("butin", "perdu : " + Butin.texte_monnaie(inventaire.pieces))
 
@@ -462,6 +466,16 @@ static func _barre_lue(donnees) -> Array:
 	return barre
 
 
+# La partie quittée pendant la fuite du voleur : il n'existe plus, l'objet revient. Après
+# le sac et le marchand : il va dans l'un ou dans l'autre.
+func _reprendre_le_larcin(donnees) -> void:
+	larcin.charger_dictionnaire(donnees if donnees is Dictionary else {})
+	if larcin.est_vide():
+		return
+	var rendu := larcin.rendre(self)
+	_noter("rendu", rendu["cle"], 1, "partie quittée pendant la fuite du voleur, au " + rendu["ou"])
+
+
 ## Redevient un joueur neuf, sans changer d'objets (leurs abonnés restent).
 func reinitialiser() -> void:
 	var neuf: Node = (get_script() as GDScript).new()
@@ -491,6 +505,8 @@ func vers_dictionnaire() -> Dictionary:
 	}
 	if Assaut.actif():
 		donnees["assaut"] = assaut.vers_dictionnaire()
+	if not larcin.est_vide():
+		donnees["larcin"] = larcin.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
 	if sorts_vus != null:
@@ -555,6 +571,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 
 	var donnees_marchand = donnees.get("marchand", {})
 	marchand.charger_dictionnaire(donnees_marchand if typeof(donnees_marchand) == TYPE_DICTIONARY else {})
+	_reprendre_le_larcin(donnees.get("larcin"))
 
 	var donnees_assaut = donnees.get("assaut", {})
 	assaut.charger_dictionnaire(donnees_assaut if typeof(donnees_assaut) == TYPE_DICTIONARY else {})
