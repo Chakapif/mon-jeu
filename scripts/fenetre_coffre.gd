@@ -197,6 +197,7 @@ func _construire() -> void:
 	grille_coffre.vers_barre = false
 	titre_sac = Label.new()
 	grille_sac = _colonne(colonnes, titre_sac, _sac, _coffre)
+	grille_sac.s_elargit = false  # la fenêtre garde sa largeur : plus large, elle couvre la barre de vie
 
 
 func _colonne(parent: Control, titre: Label, montre: Inventaire, autre: Inventaire) -> GrilleSac:

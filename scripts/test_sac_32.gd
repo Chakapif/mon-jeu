@@ -92,7 +92,7 @@ func _tester_les_fenetres() -> void:
 		_hud._fermer_tous_les_panneaux()
 		coffre.ouvrir()
 		await _images()
-		_verifier(ecran.encloses(coffre.panneau.get_global_rect()) and coffre.grille_coffre.columns == 10 and coffre.grille_sac.columns == 8,
+		_verifier(ecran.encloses(coffre.panneau.get_global_rect()) and coffre.grille_coffre.columns == 10 and coffre.grille_sac.columns == 6,
 			"%s : le coffre garde ses dix colonnes et tient à l'écran %s" % [taille, coffre.panneau.size])
 		coffre.fermer()
 		boutique.ouvrir(gaspard)
