@@ -61,6 +61,7 @@
 	"dome_magique": false,
 	"tours_du_dome": false,
 	"coffres_des_tours": false,
+	"gestes_lointains": false,
 	"tour_ouverte": false,
 	"une_seule_fenetre": false,
 	"beaux_sorts": false,
