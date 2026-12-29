@@ -676,7 +676,7 @@ static func _tige(outil: SurfaceTool, large: float, haut: float) -> void:
 # --- Premier dessin ----------------------------------------------------------------------------------
 
 # Même principe qu'effets_lances.gd : chaque matière est montrée une fois, éclairée ou non,
-# derrière l'écran « Chargement… ». Les siennes seulement ; les autres le sont déjà.
+# dans le dos de la caméra (premier_dessin.gd). Les siennes seulement ; les autres le sont déjà.
 func _prechauffer() -> void:
 	await get_tree().process_frame
 	while get_viewport().disable_3d:
@@ -693,10 +693,11 @@ func _prechauffer() -> void:
 			carre.mesh = _carre
 			carre.material_override = _matiere(shader, {"nuages": NUAGES, "terre": TERRE, "pierre": ROCHE, "age": 0.2})
 			carre.scale = Vector3.ONE * 0.1
-			carre.position = Vector3(x, 0.0, -3.0)
+			carre.position = Vector3(x, 0.0, 3.0)  # dans le dos de la caméra
 			carre.layers = 1 if eclaire else SANS_LAMPE
 			temoin.add_child(carre)
 			x += 0.1
+	PremierDessin.garder(temoin)
 	for i in 3:
 		await get_tree().process_frame
 	if is_instance_valid(temoin):
