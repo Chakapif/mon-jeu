@@ -21,11 +21,11 @@ const BRUIT := preload("res://assets/boss_final/monde/bruit.webp")
 const SABLE := preload("res://scripts/boss_final/terre/monde/sable.gdshader")
 const VOILE := preload("res://scripts/boss_final/terre/monde/voile.gdshader")
 const COUPOLE := preload("res://scripts/boss_final/terre/monde/ciel.gdshader")
+const LOINTAIN := preload("res://scripts/boss_final/terre/monde/lointain.gdshader")
 const TROUS := 8  # comme dans sable.gdshader
 const GRIS_DU_GRAIN := 0.244  # moyenne de sable_grain.webp, en lumière linéaire
 
 static var _simple: StandardMaterial3D
-static var _lointaine := {}  # matière -> la même, passée par la distance
 
 var astre: DirectionalLight3D
 var traces: Node3D
@@ -38,7 +38,9 @@ var _coupole: MeshInstance3D
 var _tournant: Node3D       # ce qui défile quand le Ver nage : dunes, ruines, embruns
 var _terrain: MeshInstance3D
 var _sable: ShaderMaterial
-var _gres: StandardMaterial3D
+var _gres: ShaderMaterial
+var _lointaine := {}        # matière d'une ruine -> la même, vue de loin
+var _habits_lointains: Array[ShaderMaterial] = []
 var _nappes: MultiMeshInstance3D
 var _mer: MeshInstance3D    # la mer de sable où il nage
 var _tour := 0.0            # radians par seconde
@@ -215,6 +217,8 @@ func _montrer(joueurs: Array, brume: Dictionary) -> void:
 	_environnement.fog_depth_end = float(brume["fin_m"])
 	_environnement.fog_depth_curve = float(brume["courbe"])
 	_environnement.fog_density = float(brume["opacite"])
+	for habit in _habits_lointains:
+		habit.set_shader_parameter("portee_m", float(brume["portee_lointains_m"]))
 	_ciel.poser(joueurs, _environnement, astre, float(_r["vue_m"]))
 
 
@@ -252,7 +256,7 @@ func _poser_l_astre() -> void:
 	astre.directional_shadow_max_distance = 80.0
 	astre.directional_shadow_split_1 = 0.28
 	astre.shadow_blur = 1.4
-	astre.shadow_normal_bias = 1.2
+	astre.shadow_normal_bias = 0.6
 	astre.shadow_bias = 0.05
 	add_child(astre)
 	astre.basis = Basis.looking_at(-_vers_l_astre())
@@ -415,16 +419,9 @@ func _poser_les_lointains() -> void:
 
 func _butte(nom: String) -> Node3D:
 	if _gres == null:
-		_gres = StandardMaterial3D.new()
-		_gres.albedo_texture = load(DOSSIER + "gres.webp")
-		_gres.albedo_color = Color(str(_v["gres"]))
-		_gres.normal_enabled = true
-		_gres.normal_texture = load(DOSSIER + "gres_relief.webp")
-		_gres.normal_scale = 1.2
-		_gres.roughness = 1.0
-		_gres.metallic_specular = 0.0
-		_gres.uv1_triplanar = true
-		_gres.uv1_scale = Vector3.ONE * 0.055  # un banc de grès fait des mètres
+		_gres = _habit_lointain(load(DOSSIER + "gres.webp"), load(DOSSIER + "gres_relief.webp"), Color(str(_v["gres"])))
+		_gres.set_shader_parameter("carreau_m", 18.0)  # un banc de grès fait des mètres
+		_gres.set_shader_parameter("bancs", 1.0)
 	var modele := BUTTES.instantiate()
 	var butte: MeshInstance3D = modele.get_node(nom)
 	modele.remove_child(butte)
@@ -434,7 +431,7 @@ func _butte(nom: String) -> Node3D:
 	return butte
 
 
-# De loin, la pierre a perdu ses reflets et ses petits creux : sans cela, elle scintille.
+# La même pierre que les ruines de l'arène, mais vue de loin, à travers la poussière.
 func _vieillir(ruine: Node3D) -> void:
 	for morceau: MeshInstance3D in ruine.find_children("*", "MeshInstance3D", true, false):
 		morceau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -443,11 +440,22 @@ func _vieillir(ruine: Node3D) -> void:
 			if habit == null:
 				continue
 			if not _lointaine.has(habit):
-				var autre: StandardMaterial3D = habit.duplicate()
-				autre.albedo_color = habit.albedo_color.darkened(0.45)
-				autre.normal_scale = habit.normal_scale * 0.5
-				autre.metallic_specular = 0.0
-				autre.roughness_texture = null
-				autre.roughness = 1.0
-				_lointaine[habit] = autre
+				_lointaine[habit] = _habit_lointain(habit.albedo_texture, habit.normal_texture, habit.albedo_color.darkened(0.4))
+				_lointaine[habit].set_shader_parameter("carreau_m", 0.0)
 			morceau.set_surface_override_material(i, _lointaine[habit])
+
+
+func _habit_lointain(couleur: Texture2D, relief: Texture2D, teinte: Color) -> ShaderMaterial:
+	var habit := ShaderMaterial.new()
+	habit.shader = LOINTAIN
+	habit.set_shader_parameter("bruit", BRUIT)
+	habit.set_shader_parameter("couleur", couleur)
+	habit.set_shader_parameter("relief", relief)
+	habit.set_shader_parameter("teinte", teinte)
+	for nom: String in ["haut", "horizon", "nuage", "astre"]:
+		habit.set_shader_parameter(nom, Color(str(_v["ciel"][nom])))
+	for nom: String in ["halo", "couvert"]:
+		habit.set_shader_parameter(nom, float(_v["ciel"][nom]))
+	habit.set_shader_parameter("vers_astre", _vers_l_astre())
+	_habits_lointains.append(habit)
+	return habit
