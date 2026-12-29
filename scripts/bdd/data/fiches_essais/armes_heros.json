@@ -1,10 +1,10 @@
 {
 	"id": "armes_heros",
-	"nom": "De vrais boucliers pour le héros",
-	"description": "L'écu et le bouclier rond ont un modèle réaliste choisi par l'utilisateur dans la galerie, comme le bouclier qui apparaît pour parer quand on n'en porte pas. Ils restent droits au bras, et se lèvent devant lui quand il pare. Les armes suivront. Armure, parade et prix ne changent pas.",
+	"nom": "De vraies armes pour le héros",
+	"description": "L'épée, la hache, la dague, l'arc, l'arbalète et les deux boucliers, et les armes du Néant, ont un modèle réaliste choisi par l'utilisateur dans la galerie. Le bâton garde l'ancien : on en cherche un autre. Les flèches et les poignards lancés aussi, comme le bouclier qui apparaît pour parer quand on n'en porte pas. La hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.",
 	"ou": "Partout sur la carte d'essai : en main, dans le dos et au sol.",
 	"lieu": null,
-	"comment": "Équiper une épée, puis chaque bouclier ; parer. Pour comparer avec ceux d'avant : F1, décocher « Armes réalistes ».",
+	"comment": "Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».",
 	"reglages": [
 		{"nom": "Modèle de chaque arme", "fichier": "scripts/bdd/data/objets.json", "cle": "modele_realiste"},
 		{"nom": "Comment il tient chaque arme", "fichier": "scripts/bdd/data/heros.json", "cle": "prises"}
