@@ -134,11 +134,17 @@ func _construire_tour(i: int, y: float) -> void:
 
 	var echelle: Array = reglages["echelle_tour"]
 	var taille := Vector3(echelle[0], echelle[1], echelle[2])
-	var modele := _maillage(reglages["modele_tour"])
+	var modele: MeshInstance3D
+	if Catalogue.systeme_actif("tours_du_nord"):  # vieille pierre, bois et ardoise
+		taille = Vector3.ONE
+		modele = _maillage(reglages["tour_du_nord"]["modele"])
+		tour.set_meta("interieur", reglages["tour_du_nord"]["interieur"])
+	else:
+		modele = _maillage(reglages["modele_tour"])
+		for s in modele.mesh.get_surface_count():
+			modele.set_surface_override_material(s, _pierre(modele.mesh.surface_get_material(s)))
 	modele.name = "Modele"
 	modele.scale = taille
-	for s in modele.mesh.get_surface_count():
-		modele.set_surface_override_material(s, _pierre(modele.mesh.surface_get_material(s)))
 	# Le même rangement que les bâtiments du château : tour_du_dome.gd l'ouvre.
 	var vue := Node3D.new()
 	vue.name = "Mesh"
@@ -166,6 +172,8 @@ func _construire_tour(i: int, y: float) -> void:
 	matiere.roughness = 0.25
 	matiere.emission_enabled = true
 	matiere.emission = _couleur()
+	if Catalogue.systeme_actif("tours_du_nord"):  # sombre, veiné de lumière au lieu d'un violet uni
+		matiere = load(reglages["tour_du_nord"]["matiere_cristal"]).duplicate()
 	matiere.emission_energy_multiplier = reglages["eclat_cristal"]
 	cristal.material_override = matiere
 	tour.add_child(cristal)

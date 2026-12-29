@@ -1,0 +1,42 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[sub_resource type="FastNoiseLite" id="Eclats"]
+noise_type = 2
+frequency = 0.022
+fractal_type = 1
+fractal_octaves = 2
+cellular_return_type = 4
+
+[sub_resource type="Gradient" id="Veines"]
+offsets = PackedFloat32Array(0, 0.1, 0.3, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.42, 0.42, 0.42, 1, 0.12, 0.12, 0.12, 1, 0.05, 0.05, 0.05, 1)
+
+[sub_resource type="NoiseTexture2D" id="Lueur"]
+width = 256
+height = 256
+seamless = true
+color_ramp = SubResource("Veines")
+noise = SubResource("Eclats")
+
+[sub_resource type="NoiseTexture2D" id="Facettes"]
+width = 256
+height = 256
+seamless = true
+as_normal_map = true
+bump_strength = 6.0
+noise = SubResource("Eclats")
+
+[resource]
+resource_name = "cristal"
+albedo_color = Color(0.13, 0.07, 0.24, 1)
+metallic_specular = 0.8
+roughness = 0.2
+emission_enabled = true
+emission = Color(0.5, 0.24, 1, 1)
+emission_operator = 1
+emission_texture = SubResource("Lueur")
+normal_enabled = true
+normal_texture = SubResource("Facettes")
+uv1_scale = Vector3(0.24, 0.24, 0.24)
+uv1_triplanar = true
+uv1_world_triplanar = true

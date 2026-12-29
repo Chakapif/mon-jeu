@@ -1,7 +1,7 @@
 {
 	"id": "tours_du_dome",
 	"nom": "Tours du dôme ouvertes, on monte au cristal",
-	"description": "On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.",
+	"description": "On entre dans les quatre tours du dôme par leur grande porte de bois. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.",
 	"ou": "Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.",
 	"lieu": [
 		0,
