@@ -23,6 +23,7 @@ uniform vec3 lueur : source_color = vec3(0.3, 0.35, 0.5);  // la lumière de ce 
 uniform vec3 autour : source_color = vec3(0.12, 0.14, 0.2);  // et sur la pierre, plus loin
 uniform float rayonne = 0.0;  // de 0 à 1 : elle sort des fentes et éclaire la pierre autour
 uniform float fige = 0.0;     // de 0 à 1 : le sol fige en croûte noire, comme de la lave qui refroidit
+uniform float garde_bord_m = 0.0;  // près du bord, rien ne se lève : son trait reste à découvert
 uniform float part = 0.0;
 uniform float age = -1.0;    // secondes depuis le coup ; négatif : pas encore
 
@@ -126,6 +127,10 @@ float eclaire(vec2 p) {
 
 float travail(vec2 p) {
 	return travail_a(clamp((length(p - origine) - depart_m) / max(portee - depart_m, 0.01), 0.0, 1.0));
+}
+
+float loin_du_bord(float dedans) {
+	return garde_bord_m > 0.0 ? smoothstep(garde_bord_m * 0.3, garde_bord_m, dedans) : 1.0;
 }
 
 // Où en est un morceau, selon son tirage : ils lâchent l'un après l'autre, d'un coup sec.
