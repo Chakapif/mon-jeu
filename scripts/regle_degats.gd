@@ -78,6 +78,8 @@ static func attendu(attaque: Dictionary) -> float:
 		base *= reglage("zone")
 	if attaque.get("automatique", false):
 		base *= reglage("automatique")
+	if attaque["effet"] == "charge":  # il heurte tout sur son passage, et s'éloigne
+		base *= reglage("contact") * reglage("zone") * reglage("mouvement")
 	return base
 
 
