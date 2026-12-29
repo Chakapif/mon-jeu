@@ -55,6 +55,7 @@
 	"chemins_ennemis": false,
 	"chemins_des_iles": false,
 	"ennemis_dans_les_tours": false,
+	"ennemis_debout": false,
 	"controles": false,
 	"chiffres_degats": true,
 	"coup_mortel_entier": false,

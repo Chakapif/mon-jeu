@@ -34,6 +34,7 @@
 	"chemins_ennemis": ["essai"],
 	"chemins_des_iles": ["essai"],
 	"ennemis_dans_les_tours": ["essai"],
+	"ennemis_debout": ["essai"],
 	"elephants_guerre": ["essai", "jeanzantest?"],
 	"gobelin_voleur": ["essai"],
 	"elephant_sauvage": ["essai", "jeanzantest?"],

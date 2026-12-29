@@ -47,6 +47,7 @@
 	"chemins_ennemis": true,
 	"chemins_des_iles": true,
 	"ennemis_dans_les_tours": true,
+	"ennemis_debout": true,
 	"controles": true,
 	"particules_hors_de_vue": true,
 	"coup_mortel_entier": true,
