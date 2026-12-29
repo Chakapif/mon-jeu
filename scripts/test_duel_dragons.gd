@@ -229,22 +229,18 @@ func _regles() -> void:
 	_verifier(pv - _boss.personnage.obtenir_pv() == 25, "roche fermée : un quart passe")
 
 	# Aucun mot au-dessus d'eux quand un contrôle ne prend pas : des étincelles.
-	for corps: Node3D in [_boss, _duel.combat.cible]:
-		var controles: Node = Controles.de(corps)
-		if controles == null:
-			_verifier(false, "%s a ses contrôles" % corps.name)
-			continue
-		var mots := [0]
-		var gerbes := [0]
-		var ecouter := func(n: Node) -> void:
-			mots[0] += int(n.is_in_group("textes_de_combat"))
-			gerbes[0] += int(String(n.name).begins_with("Effet_parade"))
-		node_added.connect(ecouter)
-		controles._depuis_refus = 1000.0
-		controles.montrer_resiste()
-		node_added.disconnect(ecouter)
-		_verifier(mots[0] == 0 and gerbes[0] == 1, "un contrôle refusé par %s : aucun mot (%d), une gerbe d'étincelles (%d)" % [
-			corps.personnage.obtenir_nom(), mots[0], gerbes[0]])
+	var mots := [0]
+	var gerbes := [0]
+	var ecouter := func(n: Node) -> void:
+		mots[0] += int(n.is_in_group("textes_de_combat"))
+		gerbes[0] += int(String(n.name).begins_with("Effet_parade"))
+	node_added.connect(ecouter)
+	var controles: Node = Controles.de(_boss)
+	controles._depuis_refus = 1000.0
+	controles.montrer_resiste()
+	node_added.disconnect(ecouter)
+	_verifier(mots[0] == 0 and gerbes[0] == 1, "un contrôle refusé par Cethiel : aucun mot (%d), une gerbe d'étincelles (%d)" % [mots[0], gerbes[0]])
+	_verifier(Controles.de(_duel.combat.cible) == null, "Vorndrak n'a pas de contrôles : rien ne peut s'écrire")
 
 	# La brèche.
 	_duel.fermeture = _duel.espace.sens(0)
