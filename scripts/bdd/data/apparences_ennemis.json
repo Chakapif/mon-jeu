@@ -43,7 +43,7 @@
 	},
 	"squelette_chevalier": {
 		"nom": "Chevalier maudit",
-		"description": "Grand, en armure, l'étoffe rouge sang, un marteau de guerre à la main. Il résiste aux sorts de zone et prévient son gros coup.",
+		"description": "Grand, en armure presque noire, un marteau de guerre dans le dos. Il le prend pour frapper. Il résiste aux sorts de zone et prévient son gros coup.",
 		"modele": "res://assets/creatures/chevaliers/chevalier-maudit.glb",
 		"armes_dans_le_modele": true
 	},

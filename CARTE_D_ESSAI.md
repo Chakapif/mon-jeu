@@ -2046,7 +2046,7 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 
 **État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
 
-Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mages deviennent des draugrs : un bâton à crâne cornu, et de la fumée bleue qui sort des yeux. Le chevalier mort des vagues devient un chevalier maudit, en armure, un marteau de guerre à la main. Leur force, leur vitesse et leur butin ne changent pas.
+Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mages deviennent des draugrs : un bâton à crâne cornu, et de la fumée bleue qui sort des yeux. Le chevalier mort des vagues devient un chevalier maudit, en armure presque noire : il prend le marteau de son dos pour frapper. Leur force, leur vitesse et leur butin ne changent pas.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Approcher d'un groupe de squelettes, ou écrire /vague 5 dans le terminal (Entrée). F1 pour l'éteindre et comparer avec les anciens.
