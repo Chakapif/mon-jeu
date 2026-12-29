@@ -73,10 +73,10 @@
 	"courant": {
 		"_": "Dans la pierre, jamais un danger : plus terne et plus sombre que la couleur « case » de foudre.json, et éteint sous une attaque. courant : fissures des flancs ; courant_au_sol : celles du dessus ; fentes : entre les dalles ; vitre : pierre fondue ; fissures_m : la taille du dessin. Jamais sur les dalles à lire (mémoire, échiquier, labyrinthe, entrées).",
 		"couleur": "8297f5",
-		"pics": { "courant": 2.2, "courant_au_sol": 0.8, "fentes": 0.0, "vitre": 0.8, "fissures_m": 13.0, "coulures": 0.6 },
-		"montagnes": { "courant": 2.0, "courant_au_sol": 1.4, "fentes": 0.0, "vitre": 0.0, "fissures_m": 60.0, "coulures": 0.2 },
-		"plateformes": { "courant": 1.3, "courant_au_sol": 0.5, "fentes": 0.75, "vitre": 0.7, "fissures_m": 9.0, "coulures": 0.6 },
-		"sanctuaire": { "courant": 1.3, "courant_au_sol": 0.5, "fentes": 0.75, "vitre": 0.8, "fissures_m": 14.0, "coulures": 0.6 }
+		"pics": { "courant": 2.2, "courant_au_sol": 0.8, "fentes": 0.0, "vitre": 0.8, "fissures_m": 13.0, "coulures": 0.45, "bosses": 1.2 },
+		"montagnes": { "courant": 2.0, "courant_au_sol": 1.4, "fentes": 0.0, "vitre": 0.0, "fissures_m": 60.0, "coulures": 0.2, "bosses": 0.6 },
+		"plateformes": { "courant": 1.3, "courant_au_sol": 0.5, "fentes": 0.75, "vitre": 0.7, "fissures_m": 9.0, "coulures": 0.45, "bosses": 1.2 },
+		"sanctuaire": { "courant": 1.3, "courant_au_sol": 0.5, "fentes": 0.75, "vitre": 0.8, "fissures_m": 14.0, "coulures": 0.45, "bosses": 1.2 }
 	},
 	"arcs": {
 		"_": "Pointes de fer au bord des pics, hors du sol où l'on marche. rythme : arcs par seconde et par place, [de, à].",
