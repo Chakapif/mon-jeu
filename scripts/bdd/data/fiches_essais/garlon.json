@@ -38,7 +38,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": 556,
+	"issue": 841,
 	"passer_au_jeu": "Le duel s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.",
 	"noeud": "",
 	"systeme": "actions_essai",
