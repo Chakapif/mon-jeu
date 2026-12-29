@@ -532,7 +532,7 @@ Vaincu pendant que le héros volait, le dragon volant finissait sur le toit d'un
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Place cherchée au sol (m) | { "degage_m": [9.0, 6.0, 4.0], "denivele_m": 3.0, "pas_m": 4.0, "loin_max_m": 60.0, "ciel_m": 70.0, "a_pied_m": 3.0, "chemins_max": 20 } | { "degage_m": [9.0, 6.0, 4.0], "denivele_m": 3.0, "pas_m": 4.0, "loin_max_m": 60.0, "ciel_m": 70.0, "a_pied_m": 3.0, "chemins_max": 20 } | `scripts/bdd/data/dragon_combat.json` |
+| Place cherchée au sol (m) | { "degage_m": [9.0, 6.0, 4.0], "denivele_m": 3.0, "pas_m": 4.0, "loin_max_m": 60.0, "ciel_m": 70.0, "a_pied_m": 3.0, "chemins_max": 20.0 } | { "degage_m": [9.0, 6.0, 4.0], "denivele_m": 3.0, "pas_m": 4.0, "loin_max_m": 60.0, "ciel_m": 70.0, "a_pied_m": 3.0, "chemins_max": 20.0 } | `scripts/bdd/data/dragon_combat.json` |
 
 ## Cibler avec Tab
 
