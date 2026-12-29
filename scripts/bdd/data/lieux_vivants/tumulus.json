@@ -31,7 +31,8 @@
 		"linteau": {"modele": "bloc_b", "x": 0.0, "y": 3.35, "z": 13.1, "tour_deg": 90, "echelle": 1.0, "etire": [0.45, 0.32, 1.45]},
 		"faite": {"modele": "bloc_a", "x": 0.0, "y": 7.55, "z": 0.0, "tour_deg": 25, "echelle": 1.0, "etire": [1.45, 0.42, 1.7]}
 	},
-	"trone": {"z": -7.3, "assise_m": [1.7, 0.62, 1.3], "genoux_m": [0.0, 1.02, 0.62]},
+	"trone": {"z": -7.3, "assise_m": [1.7, 0.46, 1.3], "recul_m": 0.85, "genoux_m": [0.0, 0.66, -0.1]},
+	"_trone": "Le roi se lève à « z », plus la moitié de l'assise. « recul_m » : la pierre est plus au fond, sous ses cuisses, et ses pieds touchent le sol.",
 	"dalle": {"z": 9.6, "tombe_s": 0.45, "attend_s": 0.5, "remonte_s": 2.4},
 	"feux": {
 		"dehors": [[-1.75, 0.0, 15.4], [1.75, 0.0, 15.6], [-1.95, 0.0, 18.0], [2.0, 0.0, 18.4], [-2.2, 0.0, 20.6], [2.2, 0.0, 21.0]],
@@ -60,6 +61,8 @@
 	},
 	"roi": {
 		"pnj": "roi_du_tumulus",
+		"assis_plus_bas_m": 0.95,
+		"_assis_plus_bas_m": "Le geste « assis » est fait pour des jambes courtes : sans cela, il flotte au-dessus de son trône.",
 		"se_leve_apres_s": 0.9, "se_leve_s": 2.3,
 		"vitesse": 5.2, "portee_m": 3.6, "pres_de_la_couronne_m": 1.4,
 		"pas_vitesse": 4.0, "pas_s_arrete_a_m": 1.6,
