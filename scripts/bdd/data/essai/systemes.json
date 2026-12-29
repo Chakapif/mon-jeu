@@ -42,6 +42,7 @@
 	"coup_mortel_entier": true,
 	"curseur": true,
 	"donjon_ouvert": true,
+	"chateau_nord": true,
 	"regle_degats": true,
 	"vie_en_secondes": true,
 	"equipement_de_reference": true,

@@ -2,7 +2,7 @@
 	"id": "trois_marchands",
 	"nom": "Trois marchands : armes, armures, potions",
 	"description": "Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les armures, les bijoux et le reste de l'équipement, Gaspard les potions, les outils et le reste. Chacun a son étal et son icône sur les cartes. Tous achètent tout, et ce qu'on a vendu à l'un se rachète chez les autres. Raretés, niveaux et prix : comme avant.",
-	"ou": "Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers le donjon.",
+	"ou": "Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers la grande tour.",
 	"lieu": [80, 0.5, -10],
 	"comment": "Clic droit sur chacun d'eux. Vendre un objet à l'un, puis le reprendre chez un autre.",
 	"trace": "\\[clic_droit\\] pnj_marchand(e_armes|_armures) en .* : utilisé",

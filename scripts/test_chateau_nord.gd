@@ -1,0 +1,205 @@
+extends SceneTree
+## La Forteresse du Nord (carte d'essai) : elle remplace l'ancien château, à la même
+## place et sous les mêmes noms ; ses trois portes laissent passer, ses escaliers
+## mènent aux murs. Carte de jeu inchangée.
+##   godot --headless --path . -s res://scripts/test_chateau_nord.gd
+## Code de sortie 1 si un test échoue.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Calques := preload("res://scripts/calques.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const ANCIEN := "res://scenes/chateau.tscn"
+const NOUVEAU := "res://scenes/chateau_nord.tscn"
+## Dehors, puis dedans : (x, z), et la demi-largeur libre attendue (m).
+const PORTES := {
+	"ouest": [Vector2(54, -10), Vector2(66, -10), 1.4],
+	"de gauche": [Vector2(93.7, -36), Vector2(93.7, -24), 1.1],
+	"de droite": [Vector2(93.7, 36), Vector2(93.7, 24), 1.1],
+}
+## Le pied de chaque escalier et une place sur le mur, en haut.
+const ESCALIERS := {
+	"nord-ouest": [Vector3(72.5, 0, -26.2), Vector3(66.0, 6.2, -28.2)],
+	"sud-ouest": [Vector3(63.8, 0, 17.5), Vector3(61.8, 6.2, 24.0)],
+	"sud-est": [Vector3(107.5, 0, 26.2), Vector3(114.0, 6.2, 28.2)],
+}
+## Ce qu'on rejoint à pied depuis chaque porte (x, z), et la distance d'arrivée (m).
+const LIEUX := {
+	"l'armurier": Vector2(84, -15), "la marchande d'armes": Vector2(77, -15), "Gaspard": Vector2(65, -6),
+	"le coffre": Vector2(85, -24), "le puits": Vector2(70, -20), "la forge": Vector2(86, 19),
+	"l'arène": Vector2(106, -17), "la porte de la grande tour": Vector2(95.5, 0), "la tour de guet": Vector2(70, 22),
+}
+const PRES := 3.0
+
+var _nb := 0
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	_nb += 1
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + texte)
+
+
+func _ouvrir(carte: String) -> void:
+	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"] and i > 10:
+			break
+	for i in 10:
+		await physics_frame
+
+
+func _lancer() -> void:
+	print("\n-- Carte de jeu : inchangée --")
+	await _ouvrir("jeu")
+	_verifier(current_scene.get_node("Chateau").scene_file_path == ANCIEN, "l'ancien château est là")
+	_verifier(not Catalogue.systeme_actif("chateau_nord"), "la Forteresse du Nord est éteinte")
+
+	print("\n-- Carte d'essai --")
+	await _ouvrir("essai")
+	var chateau: Node3D = current_scene.get_node("Chateau")
+	_verifier(chateau.scene_file_path == NOUVEAU, "la Forteresse du Nord remplace l'ancien château")
+	_tester_places(chateau)
+	_tester_matieres(chateau)
+	_tester_pans(chateau)
+	_tester_marche()
+	for nom: String in PORTES:
+		_tester_porte(nom, PORTES[nom])
+	await _tester_chemins()
+	_tester_interieurs(chateau)
+	print("\n=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
+	quit(1 if _echecs > 0 else 0)
+
+
+# Les systèmes trouvent le château par ses noms, et les brèches par ses mesures.
+func _tester_places(chateau: Node3D) -> void:
+	var ancien: Node3D = load(ANCIEN).instantiate()
+	for corps: Node3D in ancien.get_children():
+		var nouveau := chateau.get_node_or_null(String(corps.name)) as Node3D
+		var pareil := nouveau != null and nouveau.position.is_equal_approx(corps.position)
+		# donjon_ouvert.gd a tourné la grande tour.
+		pareil = pareil and (corps.name == "Donjon" or nouveau.basis.is_equal_approx(corps.basis))
+		_verifier(pareil, "%s : même place, même sens" % corps.name)
+	ancien.free()
+
+
+func _tester_matieres(chateau: Node3D) -> void:
+	var fautes: Array[String] = []
+	for corps: Node in chateau.get_children():
+		for maille: MeshInstance3D in corps.get_node("Mesh").find_children("*", "MeshInstance3D", true, false):
+			for surface in maille.mesh.get_surface_count():
+				var matiere := maille.mesh.surface_get_material(surface) as StandardMaterial3D
+				if matiere == null or not matiere.resource_path.begins_with("res://assets/chateau_nord/") \
+						or matiere.albedo_color != Color.WHITE:
+					fautes.append("%s, surface %d" % [corps.name, surface])
+				elif surface == 0 and not matiere.resource_path.ends_with("pierre.tres"):
+					fautes.append("%s commence par %s" % [corps.name, matiere.resource_path])
+	_verifier(fautes.is_empty(), "la pierre d'abord, et aucune matière assombrie %s" % ", ".join(fautes))
+
+
+# Nouvelle allure ici seulement : les scènes du marché servent aussi à Jeanzantest.
+func _tester_marche() -> void:
+	for lieu: Array in [["Essais/Marche", "Etal*", 3], ["Essais/MaitreDArmes", "Mannequin*", 2]]:
+		var endroit := current_scene.get_node(lieu[0])
+		var corps := endroit.find_children(lieu[1], "StaticBody3D", false, false)
+		var allure := endroit.get_node_or_null("AllureDuNord")
+		var bien := corps.size() == lieu[2] and allure != null and allure.get_child_count() == lieu[2]
+		for c: StaticBody3D in corps:
+			var neuf := allure.get_node_or_null(String(c.name)) as Node3D if allure != null else null
+			bien = bien and neuf != null and neuf.global_transform.is_equal_approx(c.global_transform) \
+				and c.get_child_count() > 0 and c.find_children("*", "MeshInstance3D", true, false).is_empty()
+		_verifier(bien, "%s : les nouveaux modèles aux mêmes places, les anciens partis" % lieu[0])
+		var ailleurs := Array(ResourceLoader.get_dependencies(endroit.scene_file_path))
+		_verifier(not ailleurs.is_empty() and not str(ailleurs).contains("chateau_nord"), "%s : l'ancienne allure reste sur les autres cartes" % lieu[0])
+
+
+# Ce que mur_cassable.gd attend d'un pan.
+func _tester_pans(chateau: Node3D) -> void:
+	for corps: Node in chateau.get_children():
+		if not String(corps.name).begins_with("Mur_"):
+			continue
+		var forme := (corps.get_node("Collision") as CollisionShape3D).shape as BoxShape3D
+		_verifier(forme != null and forme.size.is_equal_approx(Vector3(20, 6.2, 1.9)) and corps.has_meta("profil_m")
+			and is_equal_approx(corps.get_meta("image_m"), 3.0), "%s : un pan de 20 m qui peut se casser" % corps.name)
+
+
+func _tester_porte(nom: String, porte: Array) -> void:
+	var sens: Vector2 = (porte[1] - porte[0]).normalized()
+	var libre := true
+	for ecart: float in [-porte[2], 0.0, porte[2]]:
+		for haut: float in [0.6, 2.2]:
+			var de: Vector2 = porte[0] + sens.orthogonal() * ecart
+			var vers: Vector2 = porte[1] + sens.orthogonal() * ecart
+			var requete := PhysicsRayQueryParameters3D.create(Vector3(de.x, haut, de.y), Vector3(vers.x, haut, vers.y), Calques.DECOR)
+			var touche := _espace().intersect_ray(requete)
+			if not touche.is_empty():
+				libre = false
+				print("  touche %s en %s" % [touche["collider"].name, touche["position"]])
+	_verifier(libre, "porte %s : %.1f m de passage libre" % [nom, porte[2] * 2.0])
+
+
+func _espace() -> PhysicsDirectSpaceState3D:
+	return (current_scene as Node3D).get_world_3d().direct_space_state
+
+
+# Par la carte des chemins des ennemis : du dehors à la cour, et de la cour aux murs.
+func _tester_chemins() -> void:
+	var navigation := Navigation.pour(current_scene)
+	while not navigation.est_prete():
+		await physics_frame
+	for nom: String in PORTES:
+		var de := Vector3(PORTES[nom][0].x, 0, PORTES[nom][0].y)
+		var vers := Vector3(PORTES[nom][1].x, 0, PORTES[nom][1].y)
+		_verifier(_longueur(navigation, de, vers) < 16.0, "un ennemi passe par la porte %s (%.0f m)" % [nom, _longueur(navigation, de, vers)])
+	for nom: String in ESCALIERS:
+		var long := _longueur(navigation, ESCALIERS[nom][0], ESCALIERS[nom][1])
+		_verifier(long < 30.0, "escalier %s : on monte sur le mur (%.0f m)" % [nom, long])
+	for lieu: String in LIEUX:
+		var fermees: Array[String] = []
+		for nom: String in PORTES:
+			var but := Vector3(LIEUX[lieu].x, 0, LIEUX[lieu].y)
+			if _longueur(navigation, Vector3(PORTES[nom][1].x, 0, PORTES[nom][1].y), but, PRES) == INF:
+				fermees.append(nom)
+		_verifier(fermees.is_empty(), "%s se rejoint depuis les trois portes %s" % [lieu, fermees])
+
+
+# Dedans, plus une pièce de l'ancien château, et chaque torche a sa flamme et son mur.
+func _tester_interieurs(chateau: Node3D) -> void:
+	for chemin: String in ["Donjon/DonjonOuvert", "Tour_Guet/TourOuverte"]:
+		var ouvert: Node3D = chateau.get_node(chemin)
+		var restes: Array[String] = []
+		for piece: Node in ouvert.find_children("*", "Node3D", true, false):
+			if piece.owner == ouvert and piece.scene_file_path.begins_with("res://assets/kaykit/") and (piece as Node3D).visible:
+				restes.append(String(piece.name))
+		_verifier(restes.is_empty() and ouvert.has_node("Salle/Habillage"), "%s : tout l'intérieur est refait %s" % [chemin, restes])
+	var torches := current_scene.find_children("*", "Node3D", true, false).filter(
+		func(n: Node) -> bool: return n.scene_file_path == "res://scenes/chateau_nord/torche.tscn")
+	var en_l_air: Array[String] = []
+	for torche: Node3D in torches:
+		# Du pied de la torche vers le mur, un peu plus loin que sa patte.
+		var de := torche.global_position - Vector3.UP * 0.5
+		var requete := PhysicsRayQueryParameters3D.create(de, de - torche.global_basis.z.normalized() * 0.75, Calques.DECOR)
+		if _espace().intersect_ray(requete).is_empty():
+			en_l_air.append(String(torche.name))
+	_verifier(torches.size() == 26 and en_l_air.is_empty(), "%d torches, toutes contre un mur %s" % [torches.size(), en_l_air])
+	# Le sol est un seul maillage : il ne reçoit que huit lumières à la fois.
+	var lumieres := current_scene.get_node("CourChateauNord").find_children("*", "OmniLight3D", true, false)
+	_verifier(lumieres.size() == 8, "la cour a %d vraies lumières, le reste des feux n'est que flamme" % lumieres.size())
+
+
+# INF si la route n'arrive pas.
+func _longueur(navigation: Node, de: Vector3, vers: Vector3, pres := 1.5) -> float:
+	var chemin: PackedVector3Array = navigation.chemin(de, vers)
+	if chemin.is_empty() or chemin[-1].distance_to(vers) > pres:
+		print("  la route s'arrête en %s" % (chemin[-1] if not chemin.is_empty() else de))
+		return INF
+	var long := 0.0
+	for i in chemin.size() - 1:
+		long += chemin[i].distance_to(chemin[i + 1])
+	return long

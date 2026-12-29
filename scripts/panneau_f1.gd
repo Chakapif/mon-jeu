@@ -24,6 +24,7 @@ const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Tr
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
+	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
 	"murs_cassables": "Murs qui se cassent", "chateau_cassable": "Château qui se casse et se répare",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",

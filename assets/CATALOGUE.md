@@ -40,19 +40,19 @@ Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés
 
 ### `assets/chateau_nord`
 
-Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 2 modèles, dont 2 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 20 modèles, dont 20 utilisés.
 
-#### Objets (2)
+#### Objets (20)
 
-- Utilisé dans le jeu (glb) : `battant`, `tour_du_dome`
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `coin`, `coin_escalier`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`
 
 ### `assets/chateau_nord/objets`
 
-Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 1 modèles, dont 1 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 13 modèles, dont 13 utilisés.
 
-#### Objets (1)
+#### Objets (13)
 
-- Utilisé dans le jeu (glb) : `torche`
+- Utilisé dans le jeu (glb) : `brasero`, `crane`, `dague`, `ecu`, `enclume`, `epee`, `hache`, `hache_longue`, `marteau`, `meule`, `soufflet`, `tete_de_cerf`, `torche`
 
 ### `assets/creatures/elephant_guerre`
 
@@ -459,8 +459,8 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/neant` | images | 10 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
-| `assets/chateau_nord` | images | 4 | 4 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
-| `assets/chateau_nord/objets` | images | 0 | 3 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
+| `assets/chateau_nord` | images | 4 | 10 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
+| `assets/chateau_nord/objets` | images | 0 | 40 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
