@@ -71,6 +71,7 @@ var _a_reculons := false
 var _sens_des_pieds := 1.0  # 1 : la course d'avant, -1 : celle du recul
 var _part_course := 0.0     # 0 : la pose à l'arrêt, 1 : la course
 var _realistes := {}        # système « gestes_realistes » : ses réglages, {} s'il est éteint
+var _pas_encore_joues := []  # gestes réalistes : chacun s'écrit une fois dans le fichier de partie
 
 
 func _ready() -> void:
@@ -207,7 +208,8 @@ func _construire() -> void:
 	personnage.pv_change.connect(_sur_pv)
 	if not _realistes.is_empty():
 		var gestes: AnimationLibrary = load(AnimationsKayKit.GESTES_REALISTES)
-		get_node("/root/Debug").noter("gestes", "%d gestes réalistes à la place de ceux de KayKit" % gestes.get_animation_list().size())
+		_pas_encore_joues = Array(gestes.get_animation_list())
+		get_node("/root/Debug").noter("gestes", "%d gestes réalistes à la place de ceux de KayKit" % _pas_encore_joues.size())
 
 
 func _charger_les_clips() -> void:
@@ -674,6 +676,9 @@ func _regler_la_cadence(cadence: float) -> void:
 
 func _montrer_le_geste(nom: String, cadence: float) -> void:
 	_fondu_a = 0.0 if _cadences.is_empty() else float(reglages["fondu_sortie"])
+	if StringName(nom.get_file()) in _pas_encore_joues:
+		_pas_encore_joues.erase(StringName(nom.get_file()))
+		get_node("/root/Debug").noter("gestes", "%s joué, en réaliste" % nom.get_file())
 	_regler_la_cadence(cadence)
 	_lancer_le_geste("action", nom)
 	if _jambes_prises:
