@@ -83,6 +83,8 @@ var _temps := 0.0          ## depuis la mort
 var _vols := 0             ## vols de combat terminés
 var _volait := false
 var _depart_chute := Transform3D.IDENTITY
+## Pour dire qui a tué : « piqué du dragon vert », ou son nom.
+var de_lui := "du dragon vert"
 ## Tenu par un évènement : ni soin, ni retour après sa mort.
 var sans_soin := false
 ## Faux : pour lui, le vol en cours n'en est pas un. Il n'y vient pas, sa vie
@@ -99,6 +101,9 @@ var _fin_du_corps := 0.0   ## en secondes depuis la mort ; INF : une fois fouill
 func _ready() -> void:
 	add_to_group("dragon_combat")
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	if Catalogue.systeme_actif("dragon_nomme"):
+		reglages["nom"] = reglages["nom_propre"]
+		de_lui = "de " + String(reglages["nom_propre"])
 	tirage.randomize()
 	_dragon = get_parent() as Path3D
 	_attaques = _dragon.get_node("Attaques")
@@ -446,7 +451,7 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 func _blesser(genre: String, fiche: Dictionary) -> void:
 	annoncer_attaque(genre)
 	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, _reference(), float(fiche.get("degats_part", -1.0)), force,
-		genre + " du dragon vert"))
+		genre + " " + de_lui))
 
 
 func _arreter_les_attaques() -> void:

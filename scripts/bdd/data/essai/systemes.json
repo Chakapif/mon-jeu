@@ -80,5 +80,6 @@
 	"deux_qualites": true,
 	"murs_cassables": true,
 	"themes_interface": true,
-	"vol_naturel": true
+	"vol_naturel": true,
+	"dragon_nomme": true
 }

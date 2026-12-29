@@ -923,7 +923,7 @@ func _tuer(imparable := false, attaque := "attaque") -> void:
 	var stats := _joueur.get_node("StatsVitales")
 	if stats.pv_courants > 0:
 		get_tree().call_group("dragon_combat", "annoncer_attaque", "mur" if imparable else "pique")
-		_joueur.get_node("CombatJoueur").tuer(imparable, "%s du dragon vert" % attaque)
+		_joueur.get_node("CombatJoueur").tuer(imparable, "%s %s" % [attaque, _dragon.get_node("Combat").de_lui])
 		if stats.pv_courants > 0:
 			return  # arrêté par le bouclier, ou encaissé par le chevalier
 		_journal("mort du joueur en %s (dragon volant)" % _lieu(_joueur.global_position))
