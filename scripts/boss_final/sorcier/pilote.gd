@@ -46,6 +46,7 @@ const DEVANT_LE_COFFRE_S := 1.5  # il le regarde avant de l'ouvrir
 const MARGE_M := 0.7         # autour du coup d'un fantôme
 const PLONGEE_DEG := -30.0
 const SAUT_M := 7.0          # d'un appui à l'autre, un saut sûr
+const APPUIS_M := 1.3        # d'une case sûre à l'autre, ce qui s'ajoute au plus large trou qu'il passe
 const RETENUE := 0.03        # si près de la barrière (part de la vie du Sorcier), il regarde où est l'arche
 const RETENUE_MAX_S := 90.0 # au-delà, il se résigne : coupé de l'arche, le dernier coup du duel perd le combat
 const PRES_DE_LA_FIN := 0.08 # à cette part de sa vie de la barrière, il va au pied de l'arche : ce sol-là ne casse jamais
@@ -1004,6 +1005,9 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 		if bords.is_empty():
 			_arreter(false)
 			return false
+		if bords[0] > SAUT_M + OutilsJoueur.elan_du_dash(_joueur, INF) and _sol(ici + sens * 0.5):
+			_courir(etape, 0.1)  # le plus long saut se prend au ras du vide
+			return false
 		_dash_au_vol = bords[0] > SAUT_M
 		if _dash_au_vol and _combat.recharge_restante("dash") > 0.0:
 			_arreter(false)  # il l'attend au bord
@@ -1108,10 +1112,14 @@ func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) 
 
 
 # Jusqu'où il saute : sans dash d'abord. Il le dépense en l'air, pour passer un trou plus large,
-# quand rien ne le menace ou quand la barrière est levée : plus rien n'attaque.
+# quand rien ne le menace ou quand la barrière est levée : plus rien n'attaque. Alors, en dernier
+# recours, il tente le plus long saut qu'il sache faire : rester là, c'est perdre aussi.
 func _portees() -> Array:
-	var dash := OutilsJoueur.elan_du_dash(_joueur, INF) if _final.etape == Etape.BARRIERE or _dash_permis else 0.0
-	return [SAUT_M, SAUT_M + dash] if dash > 0.0 else [SAUT_M]
+	var barriere: bool = _final.etape == Etape.BARRIERE
+	var dash := OutilsJoueur.elan_du_dash(_joueur, INF) if barriere or _dash_permis else 0.0
+	if dash <= 0.0:
+		return [SAUT_M]
+	return [SAUT_M, SAUT_M + dash] + ([OutilsJoueur.plus_long_saut(_joueur) + APPUIS_M] if barriere else [])
 
 
 # Le premier saut du chemin : [case d'où il part, case où il arrive, fin]. Une fois par trou,

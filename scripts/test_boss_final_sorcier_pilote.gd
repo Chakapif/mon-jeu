@@ -41,6 +41,7 @@ const DUELS_MIN := 2             # une partie perdue avant, c'est un défaut du 
 const DUREE_MIN := [11.0, 15.0]  # une victoire entière, en minutes : 12 à 14, et un peu de marge
 const ANNONCE_JUSTE_S := 0.9     # le plus court : le second coup des deux griffes, 1 s après le premier
 const PAS_S := 1.0 / 60.0
+const BLOQUE_S := 45.0     # traverser la dalle en prend une dizaine
 const MANA_D_UN_SORT := 35
 
 var _joueur: CharacterBody3D
@@ -76,6 +77,7 @@ var _hors_vue_s := 0.0 # et combien de temps le Sorcier n'y est pas en entier
 var _vie_avant_la_fin := -1
 var _fin_s := 0.0      # du dernier coup au coffre
 var _coups_de_la_fin := 0  # la vie perdue pendant ce temps
+var _barriere_s := 0.0     # depuis que l'arche est allumée
 var _vie_vue := -1         # celle du Sorcier, à la dernière ligne de la trace
 var _sans_effet_s := 0     # secondes de trace sans qu'elle baisse
 var _sans_passage := false # la dernière défaite : plus aucun chemin vers l'arche
@@ -312,6 +314,7 @@ func _jouer(depart: int) -> float:
 			_regarder_la_fin()
 		if _trace and fmod(temps, 1.0) < PAS_S:
 			_tracer(temps)
+		_guetter_un_blocage(temps)
 		_pilote.jouer(PAS_S)
 		await physics_frame
 		temps += PAS_S
@@ -396,6 +399,22 @@ func _noter_le_chemin(temps: float) -> void:
 				sorcier._attaque, "à %.0f m" % (ici - sorcier.global_position).length(), _au_sol(ici), _au_sol(sorcier.global_position), _au_sol(devant),
 				100.0 * _pilote._reste_du_duel(sorcier), terrain.parts().map(func(part: float) -> int: return roundi(part * 100.0))])
 		_relie[dalle] = maintenant
+
+
+# L'arche allumée depuis BLOQUE_S et il n'y est pas : où il en est, et le sol vu de dessus.
+func _guetter_un_blocage(temps: float) -> void:
+	if _final.etape != Etape.BARRIERE or _final.passage == null:
+		_barriere_s = 0.0
+		return
+	var avant := _barriere_s
+	_barriere_s += PAS_S
+	if avant >= BLOQUE_S or _barriere_s < BLOQUE_S:
+		return
+	print("      BLOQUÉ %s, duel %d : héros %s, arche %s, accès %s, saut prévu %s, portées %s, dash dans %.1f s" % [_minutes(temps), _phase,
+		_au_sol(_joueur.global_position), _au_sol(_final.passage.global_position),
+		_final.sorcier.arches.acces(_final.regles.suivant(), _joueur.global_position, OutilsJoueur.elan_du_dash(_joueur, INF)),
+		_pilote._saut_prevu, _pilote._portees(), _joueur.get_node("CombatJoueur").recharge_restante("dash")])
+	_dessiner_le_sol(_final.sorcier.terrain, _final.passage.global_position)
 
 
 func _au_sol(point: Vector3) -> String:
