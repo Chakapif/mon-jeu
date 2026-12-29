@@ -13,6 +13,9 @@ extends Node
 ## devant ; touche gardée, l'arc et le rond d'arrivée suivent la souris. L'arme reste
 ## libre. Le vol et l'aperçu sont ceux des objets à lancer.
 ##
+## Une source (d'où l'on tire un objet : un feu, une torche) est une zone à cliquer du groupe
+## SOURCES : F y fait la même chose que le clic droit.
+##
 ## Un support (l'endroit où un lieu attend l'objet) est un nœud du groupe SUPPORTS avec
 ## accepte(objet) -> bool, place() -> Vector3 et recevoir(objet).
 
@@ -30,6 +33,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Calques := preload("res://scripts/calques.gd")
 const NOM := "Porteur"
 const SUPPORTS := &"supports_a_porter"
+const SOURCES := &"sources_a_porter"
 const MAIN := "handslot.l"
 const VUE := 200.0  # mètres que voit la souris
 
@@ -182,6 +186,10 @@ func _shortcut_input(evenement: InputEvent) -> void:
 		return
 	for objet: Node3D in get_tree().get_nodes_in_group(ObjetPorte.GROUPE):
 		if objet.zone.a_portee() and prendre(objet):
+			_f_a_servi = true
+			return
+	for source: Node3D in get_tree().get_nodes_in_group(SOURCES):
+		if source.a_portee() and source.clic_droit():
 			_f_a_servi = true
 			return
 
