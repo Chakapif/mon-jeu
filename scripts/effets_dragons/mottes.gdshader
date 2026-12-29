@@ -51,7 +51,8 @@ void vertex() {
 	vec2 sens = vers / max(length(vers), 0.01);
 	float secousse = sin(TIME * mix(26.0, 45.0, b) + a * 60.0) * tremble * part * tient();
 	float angle = libre * penche * mix(0.3, 1.0, c) + secousse * 0.05;
-	float monte = libre * leve_m * mix(0.3, 1.0, b * b) + secousse * 0.03;
+	float bientot = smoothstep(0.7, 1.0, part) * tient();
+	float monte = libre * leve_m * mix(0.3, 1.0, b * b) * (1.0 + 1.2 * bientot) + secousse * 0.03;
 	vec2 file = vec2(0.0);
 	float t = passe_a(loin);
 	if (t > 0.0 && leve > 0.5) {

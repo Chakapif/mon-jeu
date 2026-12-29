@@ -18,6 +18,7 @@ const SolBrise := preload("res://scripts/effets_zone/sol_brise.gd")
 const Nuees := preload("res://scripts/effets_dragons/nuees.gd")
 const TERRE := preload("res://scripts/effets_dragons/terre.gdshader")
 const MOTTES := preload("res://scripts/effets_dragons/mottes.gdshader")
+const BORD_DEVANT := preload("res://scripts/effets_dragons/bord_devant.gdshader")
 const HERBE := preload("res://assets/matieres/herbe.webp")
 const PAS_SOL := 2.0      # un rayon tous les 2 m pour le relief
 const PAS_FIN := 0.5      # le relevé donné aux shaders
@@ -26,7 +27,10 @@ const AU_DESSUS := 0.05
 const DEHORS := 1.1       # le sol abîmé dépasse la zone et se perd dans l'herbe (bord.gdshaderinc)
 const MOTTE_DEHORS := 0.3 # une motte à cheval sur le bord se lève si elle ne sort pas plus
 const POSEE := 0.26       # le tirage d'un morceau qui ne se lève jamais, pour « levees » sous 0,98
+const RANGS := 4          # zones qui se croisent : la dernière annoncée se dessine au-dessus
 const GESTES := ["esquiver", "parer", "aucun"]  # comme dans lisere.gdshaderinc
+
+static var _annoncees := 0
 
 var dragon: Node3D         # qui frappe
 var fiche := {}            # la ligne de cette attaque
@@ -240,16 +244,22 @@ func _recevoir() -> void:
 		return
 	_finies = true
 	_releve = ImageTexture.create_from_image(_fait["releve"])
-	_poser(SolBrise.maillage(_fait["nappe"]), TERRE)
+	var nappe := SolBrise.maillage(_fait["nappe"])
+	var rang := _annoncees % RANGS
+	_annoncees += 1
+	_poser(nappe, TERRE, rang - RANGS)  # sous les flammes, comme le talus du mur
 	_poser(SolBrise.maillage(_fait["mottes"]), MOTTES)
+	if fiche["geste"] != "aucun":
+		_poser(nappe, BORD_DEVANT, 1 + rang)
 	_montrer(_fait["grains"])
 	_fait = {}
 
 
-func _poser(forme: ArrayMesh, shader: Shader) -> void:
+func _poser(forme: ArrayMesh, shader: Shader, rang := 0) -> void:
 	var noeud := MeshInstance3D.new()
 	noeud.mesh = forme
 	var m := matiere_du_sol(shader)
+	m.render_priority = rang
 	noeud.material_override = m
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	noeud.custom_aabb = AABB(Vector3(-_portee - 2.0, -6.0, -_portee - 2.0), Vector3(_portee * 2.0 + 4.0, 16.0, _portee * 2.0 + 4.0))
