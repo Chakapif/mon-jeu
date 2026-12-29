@@ -136,6 +136,7 @@
 	"effets_dragons": true,
 	"vol_naturel": true,
 	"dragon_nomme": true,
+	"lieu_orages": true,
 	"lieu_sorcier": true,
 	"geants_vague": true,
 	"necromancien": true,

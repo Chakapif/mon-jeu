@@ -10,6 +10,7 @@ const FICHES := "res://scripts/bdd/data/fiches_essais/%s.json"
 ## nœud sous Essais -> sa fiche
 const POSES := {
 	"RetourDuSorcier": "retour_du_sorcier",
+	"CercleDesOrages": "cercle_des_orages",
 }
 
 var _echecs := 0
@@ -35,10 +36,18 @@ func _lancer() -> void:
 		var lieu: Node = current_scene.get_node_or_null("Essais/" + nom)
 		_verifier(lieu != null, "%s est posé" % nom)
 		var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FICHES % POSES[nom]))
-		if lieu == null or not fiche.get("lieu") is Array:
+		if lieu == null or not lieu.has_method("sol"):
 			continue
-		var la := Vector3(fiche["lieu"][0], fiche["lieu"][1], fiche["lieu"][2])
-		var y: Variant = lieu.sol(la)
+		var la: Vector3
+		var y: Variant
+		if fiche.get("lieu") is Array:
+			la = Vector3(fiche["lieu"][0], fiche["lieu"][1], fiche["lieu"][2])
+			y = lieu.sol(la)
+		else:  # « /lieu » : la place vient de ses propres réglages
+			var ecart: Array = lieu.fiche["arrivee_m"]
+			la = lieu.to_global(Vector3(ecart[0], 0.0, ecart[2]))
+			y = lieu.sol(la)
+			la.y = y if y != null else la.y
 		_verifier(y != null and absf(la.y - y) < 0.6, "%s : « Y aller » mène sur le sol (fiche %.1f, sol %s)" % [nom, la.y, y])
 		var chez_lui: Variant = lieu.sol(lieu.global_position)
 		# Un pont est au-dessus du sol de ses rives.

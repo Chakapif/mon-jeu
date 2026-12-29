@@ -146,6 +146,7 @@
 	"vol_naturel": false,
 	"dragon_nomme": false,
 	"rochers_roulants": false,
+	"lieu_orages": false,
 	"lieu_sorcier": false,
 	"plongeon": false,
 	"loup_compagnon": false,
