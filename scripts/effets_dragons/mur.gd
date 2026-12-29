@@ -142,11 +142,11 @@ func _relever_l_eau(points: PackedVector3Array) -> void:
 func _semer_l_eau(vapeur: PackedFloat32Array, gouttes: PackedFloat32Array, ici: Vector3, travers: Vector3, heure: float, hasard: RandomNumberGenerator) -> void:
 	var eau: Dictionary = fiche["eau"]
 	for k in int(eau["vapeurs_par_point"]):
-		Nuees.grain(vapeur, ici + travers * hasard.randf_range(-0.42, 0.42), Vector3(0, hasard.randf_range(0.4, 1.1), 0),
-			-1000.0 - hasard.randf() * VAPEUR_S, VAPEUR_S * hasard.randf_range(0.8, 1.0), hasard.randf_range(0.9, 1.7), Vector3(0, 0.3, 0), hasard.randf(), 0.7)
+		Nuees.grain(vapeur, ici + travers * hasard.randf_range(-0.42, 0.42), Vector3(0, hasard.randf_range(0.3, 0.9), 0),
+			-1000.0 - hasard.randf() * VAPEUR_S, VAPEUR_S * hasard.randf_range(0.8, 1.0), hasard.randf_range(eau["vapeur_m"][0], eau["vapeur_m"][1]), Vector3(0, 0.3, 0), hasard.randf(), 0.7)
 	for k in int(eau["gouttes_par_point"]):
 		Nuees.grain(gouttes, ici + travers * hasard.randf_range(-0.42, 0.42), Vector3(hasard.randf_range(-0.8, 0.8), hasard.randf_range(2.0, 4.2), hasard.randf_range(-0.8, 0.8)),
-			heure + hasard.randf() * GOUTTE_S, GOUTTE_S * hasard.randf_range(0.7, 1.0), hasard.randf_range(0.05, 0.12), Vector3(8.0, 0.2, 0), hasard.randf(), 0.0, 0.0, 1.5)
+			heure + hasard.randf() * GOUTTE_S, GOUTTE_S * hasard.randf_range(0.7, 1.0), hasard.randf_range(0.09, 0.2), Vector3(8.0, 0.2, 0), hasard.randf(), 0.0, 0.0, 1.5)
 
 
 # Un point se reconnaît à l'heure où il s'allume, comptée du début du mur entier.
