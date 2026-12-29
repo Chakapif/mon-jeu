@@ -39,7 +39,7 @@ class SansChemin extends Node:
 ## la carte d'essai, qui lit ces systèmes une seule fois.
 static func rythme_d_avant(racine: Node) -> void:
 	Catalogue.choisir_reglages("essai")
-	for systeme: String in ["combats_dynamiques", "effets_heros"]:
+	for systeme: String in ["combats_dynamiques", "effets_heros", "ennemis_agressifs"]:
 		Catalogue.forcer_systeme(systeme, false)
 	var joueur_commun := racine.get_node("Joueur")
 	joueur_commun.relire_donnees()  # la carte ne le fera plus : ses réglages sont déjà là
@@ -100,6 +100,10 @@ func poser(ecart: Vector3, id := "squelette_guerrier", actif := false, increvabl
 	if not actif:
 		e.vitesse = 0.001
 		e.portee_attaque = 0.0
+		var conduite: Node = e.get("_vif")
+		if conduite != null:  # planté là : ni bond ni esquive (conduite_vive.gd)
+			conduite._attente_bond = INF
+			conduite._attente_esquive = INF
 	ennemis.append(e)
 	return e
 

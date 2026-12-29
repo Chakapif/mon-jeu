@@ -37,6 +37,7 @@
 	"impact": true,
 	"combats_dynamiques": true,
 	"effets_heros": true,
+	"ennemis_agressifs": true,
 	"chemins_ennemis": true,
 	"controles": true,
 	"coup_mortel_entier": true,
