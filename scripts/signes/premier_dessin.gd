@@ -36,6 +36,8 @@ func _ready() -> void:
 	temoin.global_transform = camera.global_transform
 	for devant in [false, true]:
 		_carre(temoin, Signes.matiere("appel", Color.WHITE, devant), 1)
+	for filet: Mesh in [Signes.goutte(), Signes.trait_de_vent()]:
+		_carre(temoin, filet.surface_get_material(0), 1)
 	if MeteoriteRelief.possible(get_tree()):
 		var niveau := NIVEAU.instantiate()
 		temoin.add_child(niveau)

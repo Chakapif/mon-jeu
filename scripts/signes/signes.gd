@@ -171,3 +171,22 @@ static func habiller_la_mort(voile: ColorRect, texte: Label) -> void:
 	texte.resized.connect(func() -> void:
 		texte.material.set_shader_parameter("milieu", texte.size.y / 2.0))
 	texte.material.set_shader_parameter("milieu", texte.size.y / 2.0)
+
+
+## L'eau qui coule d'un corps sorti du lac.
+static func goutte() -> Mesh:
+	var filet := QuadMesh.new()
+	filet.size = Vector2(0.16, 1.0)
+	filet.material = ShaderMaterial.new()
+	filet.material.shader = load("res://scripts/signes/goutte.gdshader")
+	return filet
+
+
+## L'air qui file le long du planeur.
+static func trait_de_vent() -> Mesh:
+	var voile := QuadMesh.new()
+	voile.size = Vector2(0.22, 2.4)
+	voile.material = ShaderMaterial.new()
+	voile.material.shader = load("res://scripts/signes/trait_de_vent.gdshader")
+	voile.material.set_shader_parameter("bruit", BRUIT)
+	return voile
