@@ -30,6 +30,7 @@
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
+	"chateau_cassable": ["essai"],
 	"coffres_des_tours": ["essai"],
 	"styles": ["jeanzantest"],
 	"ameliorations": ["jeanzantest"],
