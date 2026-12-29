@@ -34,7 +34,6 @@ void vertex() {
 	float place = fract(t.x + tourne * TIME);
 	float angle = place * TAU;
 	vec3 dehors = vec3(cos(angle), 0.0, sin(angle));
-	vec3 le_long = vec3(-dehors.z, 0.0, dehors.x);
 
 	float sorti = smoothstep(t.y * 0.5, t.y * 0.5 + 0.5, ne);
 	if (!plume) {
