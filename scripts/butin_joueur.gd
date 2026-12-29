@@ -233,6 +233,8 @@ func premier_sous(point: Vector2) -> Vise:
 # En combat, l'ennemi est servi avant les choses : un coup un peu à côté ne se met pas
 # à couper du bois.
 func _chercher_sous(point: Vector2) -> Vise:
+	if ToucheFouiller.texte_sous(self, point) != null:
+		return Vise.OBJET
 	var personnage: Node3D = _dialogue.personnage_sous(point) if _dialogue != null else null
 	if personnage != null and not personnage.is_in_group("ennemis"):
 		return Vise.PERSONNAGE

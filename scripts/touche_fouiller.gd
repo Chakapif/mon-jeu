@@ -36,6 +36,9 @@ static func sous(depuis: Node, point: Vector2) -> Node3D:
 	var camera := depuis.get_viewport().get_camera_3d()
 	if camera == null:
 		return null
+	var ecrite := texte_sous(depuis, point)
+	if ecrite != null:
+		return ecrite
 	var depart := camera.project_ray_origin(point)
 	var rayon := PhysicsRayQueryParameters3D.create(depart,
 		depart + camera.project_ray_normal(point) * PORTEE_DU_CLIC,
@@ -50,6 +53,14 @@ static func sous(depuis: Node, point: Vector2) -> Node3D:
 	if noeud == null and not (touche is CollisionObject3D and touche.collision_layer & (Calques.PERSONNAGES | Calques.CLIC_PNJ)):
 		return _passage_sous(depuis, point, depart, camera.project_ray_normal(point))
 	return noeud as Node3D
+
+
+## La porte dont le texte est affiché à ce point de l'écran, ou null.
+static func texte_sous(depuis: Node, point: Vector2) -> Node3D:
+	for porte: Node in depuis.get_tree().get_nodes_in_group(GROUPE):
+		if porte.has_method("texte_sous") and porte.texte_sous(point):
+			return porte as Node3D
+	return null
 
 
 # La porte ouverte dont le clic traverse le passage : son battant, rabattu, ne se voit

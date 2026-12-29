@@ -199,6 +199,13 @@ func _tester_un_ennemi(porte: Node3D) -> void:
 	await _images(3)
 	await _clic_droit(porte, squelette.global_position + Vector3.UP * 1.0)
 	_verifier(porte.ouverte and not porte._mouvement.is_running(), "visé derrière la porte ouverte, le clic est pour lui")
+	squelette.global_position = porte.to_global(Vector3(0.0, 0.6, porte._forme.position.z - 1.5))  # derrière le texte
+	await _images(3)
+	await _clic_droit(porte, porte._invite.global_position)
+	await _fin(porte)
+	_verifier(not porte.ouverte, "caché derrière le texte, le clic est pour la porte")
+	porte.basculer()
+	await _fin(porte)
 	squelette.global_position = porte.to_global(Vector3(0.2, 0.1, porte._forme.position.z + 0.2))
 	await _images(3)
 	_verifier(porte._invite.text == "Un ennemi bloque la porte", "dans le passage, l'écran dit : « %s »" % porte._invite.text)

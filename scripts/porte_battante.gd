@@ -11,7 +11,8 @@ extends StaticBody3D
 ## force : la refermer ne donne qu'un court répit.
 ##
 ## Système « clic_ce_qui_est_vise » : elle se ferme toujours. Le héros dans le passage est
-## écarté doucement, du côté où il est. Ouverte, elle se clique dans tout son passage. Un ennemi ou un habitant la bloque, et l'écran le dit.
+## écarté doucement, du côté où il est. Elle se clique sur son texte et, ouverte, dans tout son
+## passage. Un ennemi ou un habitant la bloque, et l'écran le dit.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -214,6 +215,17 @@ func _peut_se_fermer() -> bool:
 
 func _dire_qui(gene: Node3D) -> String:
 	return "Un ennemi bloque la porte" if gene.is_in_group("ennemis") else "Quelqu'un est dans le passage"
+
+
+## Ce point de l'écran est sur « Clic droit : fermer la porte » : le clic est pour elle, quoi
+## qu'il y ait derrière.
+func texte_sous(point: Vector2) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if not _invite.visible or camera == null or not _toujours() or camera.is_position_behind(_invite.global_position):
+		return false
+	var par_metre := get_viewport().get_visible_rect().size.y / 2.0 / tan(deg_to_rad(camera.fov) / 2.0) * _invite.pixel_size
+	var moitie := Vector2(_invite.text.length() * 0.27, 0.8) * _invite.font_size * par_metre
+	return Rect2(camera.unproject_position(_invite.global_position) - moitie, moitie * 2.0).has_point(point)
 
 
 ## Ouverte et à portée : à combien de mètres ce rayon traverse son passage ; INF sinon.
