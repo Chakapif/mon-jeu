@@ -93,6 +93,8 @@ func _passer_sous_les_arches(delta: float) -> void:
 	var dessous: bool = _arche != null and _arche.laisse_passer()
 	if not dessous and _penche.part <= 0.0:
 		return
+	if dessous and _penche.part <= 0.0:
+		_noter("se penche pour passer %s, en %s" % [_arche.name, get_node("/root/Debug").lieu(global_position)])
 	_penche.part = move_toward(_penche.part, 1.0 if dessous else 0.0, delta / float(fiche["duree_s"]))
 	var devant := _devant()
 	_penche.avant = Vector3(devant.x, 0.0, devant.y)

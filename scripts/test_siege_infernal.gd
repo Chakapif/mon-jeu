@@ -139,6 +139,7 @@ func _tester_une_porte(par: String, ouverte: bool) -> void:
 	if trop_basse:
 		_verifier(await _attendre(func() -> bool: return is_equal_approx((lui.collision.shape as CapsuleShape3D).height, debout), 10.0) >= 0.0,
 			"puis il se redresse")
+		_verifier(not ouverte or _dit("se penche pour passer " + PORTES[par]), "le journal le dit")
 	if par != "grande" or not ouverte:
 		return
 	var pv: int = _siege._cible.pv
