@@ -84,6 +84,13 @@
 		}
 	},
 	{
+		"id": "elephant_guerre",
+		"_": "Dans une vague : l'expérience d'un squelette, et la vie d'une Brute.",
+		"niveaux_donnes": 0,
+		"experience_donnee": 50,
+		"points_de_vie": 600
+	},
+	{
 		"id": "gardien_ogre",
 		"experience_donnee": 60
 	},

@@ -23,6 +23,7 @@ const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
 const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
 const CadreDeDialogue := preload("res://scripts/cadre_de_dialogue.gd")
 const RECORD := "record_vagues"
@@ -215,11 +216,13 @@ func _demarrer_la_vague() -> void:
 		var a_creer: Array[String] = []
 		for id: String in groupe["ennemis"]:
 			_precharger(_fiche_de(id))
+			if _est_chasseur(id):
+				_preparer_ses_chemins(id)
 			for i in int(groupe["ennemis"][id]):
 				a_creer.append(id)
 		a_creer.shuffle()
 		_paquets.append({"points": _points_de(groupe["route"]), "apres_s": float(groupe["apres_s"]), "recul_m": float(groupe.get("recul_m", 0.0)),
-			"a_creer": a_creer, "taille": a_creer.size(), "parti": false, "membres": []})
+			"a_creer": a_creer, "taille": a_creer.size(), "parti": false, "membres": [], "sortes": groupe["ennemis"].keys()})
 	_total = restants()
 	_nombre = _total
 	_duree = 0.0
@@ -243,7 +246,7 @@ func _remettre_la_foule() -> void:
 	_a_remettre = _quittee["vivants"].duplicate(true)
 	_quittee = {}
 	_attente = float(Assaut.reglages()["reprise_s"])
-	_abattus = _total - restants()
+	_abattus = maxi(_total - restants(), 0)
 	_annoncer("VAGUE %d" % numero)
 	_sous_titre.text = "Ils t'ont attendu."
 	_montrer_le_chateau()
@@ -375,6 +378,8 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	var id: String = paquet["a_creer"].pop_front() if garde.is_empty() else garde[0]
 	var rang: int = paquet["membres"].size()
 	var place := _place_dans_le_groupe(rang)
+	if _est_chasseur(id):
+		place.y = 0.0  # il lui faut toute la largeur de la route
 	var ennemi := Apparition.creer(_fiche_de(id))
 	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
 	if garde.is_empty():
@@ -384,20 +389,39 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
-	ennemi.distance_abandon = 0.0
+	_mettre_en_marche(ennemi, id, paquet["points"], place.y)
 	var special: Dictionary = Assaut.reglages()["speciaux"].get(id, {})
-	var tetu: bool = special.get("tetu", id in Assaut.reglages()["tetus"])
-	var points: PackedVector3Array = paquet["points"]
-	ennemi.marche = Marche.new(ennemi, points, points.size() - 1 - Assaut.reglages()["porte"].size(), tetu,
-		place.y)
-	ennemi.marche.course = ennemi.vitesse
-	if ennemi.id_pnj == Catalogue.reglages_vagues()["ennemi_rapide"]:
-		ennemi.marche.course *= float(Catalogue.reglages_vagues()["facteur_rapide"])
-	ennemi.marche.reprendre_au_plus_pres()
 	if special.is_empty():
 		ennemi.renforcer(Assaut.vie_de(numero), 1.0)
 	else:
 		_rendre_special(ennemi, special)
+	_enroler(ennemi, id)
+	paquet["membres"].append(ennemi)
+	if not garde.is_empty():
+		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
+		ennemi.set_physics_process(false)
+
+
+func _mettre_en_marche(ennemi: CharacterBody3D, id: String, points: PackedVector3Array, cote: float) -> void:
+	ennemi.distance_abandon = 0.0
+	var tetu: bool = Assaut.reglages()["speciaux"].get(id, {}).get("tetu", id in Assaut.reglages()["tetus"])
+	var porte: int = points.size() - 1 - Assaut.reglages()["porte"].size()
+	if _est_chasseur(id):
+		points = _route_d_un_chasseur(points, porte)
+		porte = points.size()
+	ennemi.marche = Marche.new(ennemi, points, porte, tetu, cote)
+	ennemi.marche.course = ennemi.vitesse
+	if _est_chasseur(id):
+		ennemi.marche.chasseur = true
+		ennemi.marche.pas_a_lui = ennemi.vitesse
+	if ennemi.id_pnj == Catalogue.reglages_vagues()["ennemi_rapide"]:
+		ennemi.marche.course *= float(Catalogue.reglages_vagues()["facteur_rapide"])
+	ennemi.marche.reprendre_au_plus_pres()
+
+
+# Il fait partie de la vague : ses coups, son butin, et elle ne finit pas sans lui.
+func _enroler(ennemi: CharacterBody3D, id: String) -> void:
+	var special: Dictionary = Assaut.reglages()["speciaux"].get(id, {})
 	var niveau: int = get_node("/root/Joueur").personnage.obtenir_niveau()
 	ennemi.set_meta("coup", Danger.coup(numero, niveau, ennemi.donnees["degats"]) * float(special.get("degats", 1.0)))
 	ennemi.raretes_du_butin = Assaut.raretes_du_butin(numero)
@@ -411,10 +435,47 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
 	_vivants.append(ennemi)
-	paquet["membres"].append(ennemi)
-	if not garde.is_empty():
-		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
-		ennemi.set_physics_process(false)
+
+
+## Un ennemi venu avec un autre : un archer descendu de son éléphant mort. Il se bat comme
+## ceux de la vague. Sa vie est déjà réglée.
+func adopter(ennemi: Node3D) -> void:
+	var id: String = ennemi.id_pnj
+	ennemi.set_meta("origine", "vague %d" % numero)
+	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
+	ennemi.experience_donnee = roundi(ennemi.donnees["experience_donnee"] * ennemi.part_de_recompense)
+	# Un paquet de sa sorte, pour qu'il soit écrit avec la foule d'une partie quittée.
+	var siens := _paquets.filter(func(p: Dictionary) -> bool: return id in p["sortes"])
+	var paquet: Dictionary = siens[0] if not siens.is_empty() else _paquets[0]
+	_mettre_en_marche(ennemi, id, paquet["points"], 0.0)
+	_enroler(ennemi, id)
+	ennemi.marche.frappe()
+	if not siens.is_empty():
+		paquet["membres"].append(ennemi)
+	_total += 1
+	change.emit()
+
+
+func _est_chasseur(id: String) -> bool:
+	return id in Assaut.reglages()["chasseurs"]["ennemis"]
+
+
+# Calculés dès l'alerte : à son arrivée, le jeu aurait un à-coup.
+func _preparer_ses_chemins(id: String) -> void:
+	var corps: Dictionary = Catalogue.obtenir_pnj(_fiche_de(id))["elephant"]["corps"]
+	Navigation.pour_un_gros(self, corps["rayon_m"], corps["hauteur_m"], PlaceDeCombat.NIVEAU_EAU)
+
+
+# Trop gros pour la porte : sa route s'arrête à « arret_m » d'elle, la foule garde le passage.
+func _route_d_un_chasseur(points: PackedVector3Array, porte: int) -> PackedVector3Array:
+	var arret := float(Assaut.reglages()["chasseurs"]["arret_m"])
+	var seuil := points[porte]
+	var route := points.slice(0, porte)
+	while route.size() > 1 and route[-1].distance_to(seuil) < arret:
+		route.resize(route.size() - 1)
+	if route.size() < porte:
+		route.append(_au_sol(seuil + (route[-1] - seuil).normalized() * arret))
+	return route
 
 
 # Il avance avec les autres et tire de l'intérieur : sauter dans la foule le touche aussi.
@@ -653,12 +714,10 @@ func _montrer_luthien(visible_: bool) -> void:
 		_luthien.remove_from_group("pnj_amicaux")
 
 
-## Combien de squelettes de la vague sont dans la cour.
+## Combien de squelettes de la vague sont dans la cour. Un chasseur n'abîme pas le château.
 func dedans() -> int:
-	var cour: Array = Assaut.reglages()["chateau"]["cour"]
-	var rectangle := Rect2(cour[0], cour[1], cour[2] - cour[0], cour[3] - cour[1])
 	return _vivants.filter(func(e: Node3D) -> bool:
-		return e.est_vivant() and rectangle.has_point(Vector2(e.global_position.x, e.global_position.z))).size()
+		return e.est_vivant() and not e.marche.chasseur and Assaut.dans_la_cour(e.global_position)).size()
 
 
 func _abimer_le_chateau(delta: float) -> void:

@@ -4,15 +4,18 @@ extends RefCounted
 ## =============================================================================
 ## Posé sur un ennemi (ennemi.gd, « marche ») par vagues_chateau.gd. Il marche avec
 ## son paquet, voit le héros de près ou quand on le frappe, le poursuit, et reprend sa
-## route quand il le perd. Un « têtu » (briseur, Brute) va droit à la porte.
+## route quand il le perd. Un « têtu » (briseur, Brute) va droit à la porte. Un chasseur
+## (éléphant) cherche le héros partout dehors, et s'arrête avant la porte s'il est dans la cour.
 ## Réglages : assauts.json, clé « marche ».
 
 const Assaut := preload("res://scripts/assaut.gd")
 const ATTEINT_M := 1.8  # à cette distance d'un point, il passe au suivant
+const LARGE_M := 4.0    # un chasseur tourne trop lentement pour s'arrêter pile
 
 ## Points de passage, jusqu'au but dans la cour.
 var points: PackedVector3Array
 var tetu := false
+var chasseur := false
 ## Sa place dans la largeur de la route, de -1 à 1.
 var decalage := 0.0
 ## Le paquet reste groupé : moins de 1 en tête, plus de 1 en queue.
@@ -54,6 +57,9 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 	var suivait := _poursuit
 	if heros == null:
 		_poursuit = false
+	elif chasseur:
+		# Une charge peut l'avoir emmené dans la cour : il s'y bat.
+		_poursuit = not Assaut.dans_la_cour(heros.global_position) or Assaut.dans_la_cour(_ennemi.global_position)
 	else:
 		var distance := _a_plat(_ennemi.global_position, heros.global_position)
 		if distance <= float(reglages()["repere_tetu_m" if tetu else "repere_m"]):
@@ -116,11 +122,12 @@ func a_la_porte() -> bool:
 
 ## Passé la porte, il est dans la cour.
 func dedans() -> bool:
-	return _rang >= points.size() - 1
+	return not chasseur and _rang >= points.size() - 1
 
 
 func arrive() -> bool:
-	return dedans() and _a_plat(_ennemi.global_position, points[-1]) <= ATTEINT_M
+	return _rang >= points.size() - 1 \
+			and _a_plat(_ennemi.global_position, points[-1]) <= (LARGE_M if chasseur else ATTEINT_M)
 
 
 ## Où il regarde, une fois arrivé.

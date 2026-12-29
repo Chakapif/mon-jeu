@@ -157,9 +157,11 @@ func _mourir_encercle(numero: int, joueur: Node, corps: CharacterBody3D, vagues:
 		joueur.personnage.definir_pv(joueur.personnage.obtenir_pv_max())
 		corps.global_position = Vector3(0.0, 1.0, 200.0)
 		await physics_frame
-		foule = vagues.ennemis_vivants().filter(func(e: Node) -> bool: return not e.inebranlable)
+		foule = vagues.ennemis_vivants().filter(func(e: Node) -> bool: return not e.inebranlable and not e.marche.chasseur)
 		if foule.size() >= 12:
 			break
+	for gros in vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.marche.chasseur):
+		gros.set_physics_process(false)  # sa charge n'est pas un coup de la foule
 	corps.global_position = Vector3(0.0, 0.5, 0.0)
 	corps.velocity = Vector3.ZERO
 	for i in foule.size():

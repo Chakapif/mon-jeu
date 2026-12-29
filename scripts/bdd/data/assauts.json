@@ -46,6 +46,8 @@
 	"depart_m": [60, 55, 75, 90, 90, 90, 100, 100, 100],
 	"marche": {"allure": 3.5, "allure_dedans": 4.5, "repere_m": 22, "repere_tetu_m": 2.5, "rancune_s": 6, "lache_m": 30, "largeur": 9, "largeur_porte": 1.6, "entre_voisins_m": 2.5, "ecart_du_groupe_m": 3, "coince_s": 8},
 	"tetus": ["squelette_hache_bouclier"],
+	"_chasseurs": "Ils cherchent le héros partout dehors, sans attendre de le voir. Quand il est dans la cour, ils attendent à arret_m de la porte, trop petite pour eux, et n'abîment pas le château.",
+	"chasseurs": {"ennemis": ["elephant_guerre"], "arret_m": 15},
 	"porte": [[54, -10], [60, -10], [66, -10]],
 	"routes": {
 		"ouest": {"nom": "par l'ouest", "points": [[-68, 30], [-33, 13], [10, 20], [28, -3], [48, -9]]},
@@ -60,10 +62,10 @@
 		"2": {"duree_s": 14, "ennemis": {"squelette_bretteur": 6, "squelette_arbaletrier": 6, "squelette_guerrier": 31}},
 		"3": {"duree_s": 26, "ennemis": {"brute": 1, "squelette_hache_bouclier": 4, "squelette_hache": 13, "squelette_arbaletrier": 5, "squelette_mage_foudre": 4, "squelette_guerrier": 25}},
 		"4": {"duree_s": 30, "ennemis": {"squelette_bretteur": 50, "squelette_guerrier": 12}},
-		"5": {"duree_s": 32, "ennemis": {"brute": 1, "squelette_hache_bouclier": 4, "squelette_hache": 10, "squelette_bretteur": 9, "squelette_arbaletrier": 6, "squelette_mage_foudre": 4, "squelette_guerrier": 41}},
+		"5": {"duree_s": 32, "ennemis": {"brute": 1, "elephant_guerre": 1, "squelette_hache_bouclier": 4, "squelette_hache": 10, "squelette_bretteur": 9, "squelette_arbaletrier": 6, "squelette_mage_foudre": 4, "squelette_guerrier": 40}},
 		"6": {"duree_s": 42, "ennemis": {"brute": 2, "squelette_hache_bouclier": 22, "squelette_hache": 10, "squelette_arbaletrier": 10, "squelette_mage_foudre": 4, "squelette_guerrier": 42}},
 		"7": {"duree_s": 45, "ennemis": {"brute": 3, "squelette_hache_bouclier": 4, "squelette_hache": 18, "squelette_bretteur": 14, "squelette_arbaletrier": 4, "squelette_mage_foudre": 4, "squelette_guerrier": 60}},
 		"8": {"duree_s": 48, "ennemis": {"brute": 1, "squelette_hache_bouclier": 6, "squelette_hache": 18, "squelette_bretteur": 12, "squelette_arbaletrier": 4, "squelette_mage_feu": 14, "squelette_guerrier": 74}},
-		"9": {"duree_s": 56, "ennemis": {"brute": 3, "squelette_hache_bouclier": 10, "squelette_hache": 22, "squelette_bretteur": 16, "squelette_arbaletrier": 9, "squelette_mage_foudre": 5, "squelette_mage_feu": 4, "squelette_guerrier": 86}}
+		"9": {"duree_s": 56, "ennemis": {"brute": 3, "elephant_guerre": 1, "squelette_hache_bouclier": 10, "squelette_hache": 22, "squelette_bretteur": 16, "squelette_arbaletrier": 9, "squelette_mage_foudre": 5, "squelette_mage_feu": 4, "squelette_guerrier": 85}}
 	}
 }

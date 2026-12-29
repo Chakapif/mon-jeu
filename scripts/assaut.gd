@@ -188,6 +188,12 @@ static func _melanger(liste: Array, hasard: RandomNumberGenerator) -> void:
 		liste[j] = garde
 
 
+## Vrai si [param point] est dans la cour du château.
+static func dans_la_cour(point: Vector3) -> bool:
+	var cour: Array = reglages()["chateau"]["cour"]
+	return Rect2(cour[0], cour[1], cour[2] - cour[0], cour[3] - cour[1]).has_point(Vector2(point.x, point.z))
+
+
 ## Par combien la vague multiplie la vie d'un ennemi, à part du niveau du héros.
 static func vie_de(numero: int) -> float:
 	var ecrite: Array = reglages()["renfort"]["vie"]

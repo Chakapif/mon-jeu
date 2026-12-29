@@ -296,6 +296,14 @@
 			"vie_au_plus_par_niveau": 0.1,
 			"degats": 1.875,
 			"degats_par_niveau": 0.08
+		},
+		"elephant": {
+			"vie": 1.4,
+			"vie_par_niveau": 0.248,
+			"vie_au_plus": 2.8,
+			"vie_au_plus_par_niveau": 0.1,
+			"degats": 1,
+			"degats_par_niveau": 0
 		}
 	},
 	"_tenue": "Chance qu'un ennemi lâche une tenue. Au niveau garantie_niveau, la première est sûre. coffre et maelle multiplient cette chance.",

@@ -546,6 +546,9 @@ func _en_marche(delta: float) -> bool:
 	_changer_etat(Etat.MARCHE)
 	vitesse = marche.allure()
 	if marche.arrive():
+		if marche.chasseur:
+			_jouer(anim_repos)  # il attend le héros, le château ne l'intéresse pas
+			return true
 		_regarder(marche.regard())
 		if not lecteur.is_playing() or not lecteur.current_animation.ends_with(anim_attaque):
 			_jouer(anim_attaque, true)  # arrivé, il casse tout
