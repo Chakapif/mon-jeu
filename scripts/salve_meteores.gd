@@ -298,6 +298,10 @@ func _exploser(i: int) -> bool:
 	get_tree().create_timer(1.5, false, true).timeout.connect(ancre.queue_free)
 	_son("son_impact", centre)
 	var joueur := _joueur()
+	if _boss.duel != null:
+		var brule: bool = _boss.duel.coups.frapper("cethiel", "météorite", func(p: Vector3) -> bool: return dans_la_zone(i, p))
+		_boss._noter_attaque("météorite", brule)
+		return _joueur() == null
 	var touche := joueur != null and dans_la_zone(i, joueur.global_position) \
 			and not Styles.saute_par_dessus(joueur)
 	_boss._noter_attaque("météorite", touche)

@@ -48,6 +48,7 @@ var tirage := RandomNumberGenerator.new()
 
 var _dragon: Path3D
 var _attaques: Node
+var duel: Node             ## le combat à deux avec Cethiel (duel_dragons.gd), ou null
 var _joueur: CharacterBody3D
 var _barre: CanvasLayer
 var _ancre := Node3D.new()
@@ -444,6 +445,11 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
+	if duel != null:
+		var avant: int = _joueur.get_node("StatsVitales").pv_courants
+		duel.coups.toucher_le_joueur("vorndrak", genre)
+		coup_porte.emit(genre, avant - _joueur.get_node("StatsVitales").pv_courants)
+		return
 	annoncer_attaque(genre)
 	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, _reference(), float(fiche.get("degats_part", -1.0)), force,
 		genre + " du dragon vert"))

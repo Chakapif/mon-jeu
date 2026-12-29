@@ -1,0 +1,340 @@
+extends SceneTree
+## =============================================================================
+## test_duel_dragons.gd — Cethiel et Vorndrak ensemble, sur la vraie carte d'essai
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_duel_dragons.gd
+##   … -- seulement=combats                 une partie (voir PARTIES)
+##   … -- seulement=combats graines=5       plus de combats
+##
+## Le héros est conduit par les touches (duel_dragons/pilote_dragons.gd). La durée
+## mesurée est celle de Cethiel, debout à tombée, à chacun des trois tours : ni la
+## montée aux îles, ni leurs gardiens, ni le vol.
+
+const Pilote := preload("res://scripts/duel_dragons/pilote_dragons.gd")
+const Espace := preload("res://scripts/duel_dragons/espace_libre.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Butin := preload("res://scripts/butin.gd")
+const PARTIES := ["cartes", "regles", "combats", "maladroit", "bourrin", "immobile"]
+const PAS := 1.0 / 60.0
+const NIVEAU := 20
+const LIMITE_S := 420.0
+const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
+	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
+
+
+# Le journal de partie (--debug), le temps d'une vérification.
+class Journal extends Node:
+	var lignes := []
+
+	func info(categorie: String, message: String) -> void:
+		lignes.append("[%s] %s" % [categorie, message])
+
+
+var _nb := 0
+var _echecs := 0
+var _graines := 2
+var _bavard := false
+var _scene: Node
+var _heros: CharacterBody3D
+var _evenement: Node
+var _boss: Node3D
+var _duel: Node
+var _attaques: Node
+var _releve := {}   # ce qui s'est passé pendant le tour
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	print("=== Cethiel et Vorndrak ensemble ===")
+	var choix := PARTIES
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("seulement="):
+			choix = Array(argument.trim_prefix("seulement=").split(","))
+		elif argument.begins_with("graines="):
+			_graines = int(argument.trim_prefix("graines="))
+		_bavard = _bavard or argument == "bavard"
+	for partie: String in choix:
+		print("--- ", partie)
+		await call("_" + partie)
+	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
+	quit(1 if _echecs > 0 else 0)
+
+
+# --- Outils ---------------------------------------------------------------------
+
+func _verifier(ok: bool, texte: String) -> void:
+	_nb += 1
+	print("[OK] " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		await physics_frame
+
+
+func _personnage() -> Personnage:
+	return root.get_node("Joueur").personnage
+
+
+## La carte d'essai, Cethiel et Vorndrak en liberté, le héros équipé comme on l'attend
+## contre un dragon.
+func _ouvrir() -> void:
+	Pilote.tout_relacher()
+	if is_instance_valid(_scene):
+		_scene.free()
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("degats_de_chute", false)
+	_equiper()
+	_scene = load("res://scenes/essai.tscn").instantiate()
+	root.add_child(_scene)
+	current_scene = _scene
+	await _images(20)
+	_evenement = _scene.find_child("EvenementManche", true, false)
+	_evenement.reprise_imposee = true
+	_evenement._rendre("boss")
+	_evenement._rendre("dragon_volant")
+	for nom in ["Ennemis", "BulleEnnemis"]:
+		_scene.get_node(nom).process_mode = Node.PROCESS_MODE_DISABLED
+	await _images(10)
+	_heros = get_first_node_in_group("joueur")
+	_boss = get_first_node_in_group("boss")
+	_boss.retenir_mort = true
+	_duel = get_first_node_in_group("duel_dragons")
+	_attaques = get_first_node_in_group("dragon_attaques")
+	var navigation: Node = load("res://scripts/navigation_ennemis.gd").pour(_attaques)
+	var limite := Time.get_ticks_msec() + 180000
+	while not (navigation.est_prete() and _boss._navigation.est_prete()) and Time.get_ticks_msec() < limite:
+		await physics_frame
+
+
+func _equiper() -> void:
+	var joueur := root.get_node("Joueur")
+	joueur.reinitialiser()
+	_personnage().gagner_niveaux(NIVEAU - 1)
+	for id: String in ["epee"] + PIECES:
+		var objet: String = Butin.cle(id, "rare", NIVEAU)
+		joueur.inventaire.ajouter(objet, 1)
+		if not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet):
+			print("     sans : ", id)
+	_personnage().restaurer_tout()
+
+
+## Le héros à [param metres] devant Cethiel, sur du terrain libre.
+func _placer(metres: float) -> void:
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var point: Vector3 = _attaques._sol(_boss.global_position + sens * metres + Vector3.UP * 3.0)
+		if point.y > 0.0 and absf(point.y - _boss.global_position.y) < 1.5:
+			_heros.global_position = point + Vector3.UP * 0.1
+			break
+	_heros.velocity = Vector3.ZERO
+	_heros.reset_physics_interpolation()
+	await _images(3)
+
+
+# --- Ce qui ne change pas ailleurs -------------------------------------------------
+
+## Le système n'existe que sur la carte d'essai : ailleurs, aucun duel, et les deux
+## dragons gardent les réglages de leurs fichiers.
+func _cartes() -> void:
+	for couches: String in ["", "essai+jeanzantest", "essai"]:
+		Catalogue.choisir_reglages(couches)
+		_verifier(Catalogue.systeme_actif("duel_dragons") == (couches == "essai"),
+			"réglages « %s » : duel %s" % [couches, "allumé" if couches == "essai" else "éteint"])
+	for chemin: String in ["res://scenes/jeanzantest.tscn", "res://scenes/main.tscn"]:
+		var scene: Node = load(chemin).instantiate()
+		root.add_child(scene)
+		current_scene = scene
+		await _images(20)
+		var dragons := get_nodes_in_group("dragon_attaques")
+		_verifier(get_nodes_in_group("duel_dragons").is_empty() and dragons.all(func(d: Node) -> bool:
+			return d.duel == null and d.reglages == JSON.parse_string(FileAccess.get_file_as_string(d.CHEMIN_REGLAGES))),
+			"%s : aucun duel, %d dragon volant aux réglages d'origine" % [chemin.get_file(), dragons.size()])
+		_verifier(get_nodes_in_group("boss").all(func(b: Node) -> bool: return b.get("duel") == null),
+			"%s : Cethiel seule" % chemin.get_file())
+		scene.free()
+		await _images(2)
+
+
+# --- Les règles ----------------------------------------------------------------------
+
+func _regles() -> void:
+	await _ouvrir()
+	_verifier(_duel != null and _duel.cethiel == _boss, "carte d'essai : le duel tient les deux dragons")
+	await _placer(9.0)
+	var journal := Journal.new()
+	var debug := root.get_node("Debug")
+	debug.add_child(journal)
+	_attaques.etape = 1
+	_attaques.reprendre(0.0)
+	_boss.traquer()
+	await _images(30)
+	_verifier(_duel.mene(), "les deux vivants, à l'étape du boss : ils se battent ensemble")
+	_duel.set_physics_process(false)
+	_boss.set_physics_process(false)
+	await _images(2)
+
+	# Ce que coûte chaque attaque.
+	var stats: Node = _heros.get_node("StatsVitales")
+	for attaque: String in _duel.reglages["attaques"]:
+		_personnage().restaurer_tout()
+		Etourdissement.lever(_heros)
+		_duel.coups._touches.clear()
+		_duel.coups.toucher_le_joueur("cethiel", attaque)
+		var part := 1.0 - float(stats.pv_courants) / stats.pv_max
+		_verifier(absf(part - 0.15) < 0.01 or absf(part - 0.25) < 0.01,
+			"%s : %.0f %% de la vie, jamais la mort d'un coup" % [attaque, part * 100.0])
+		_verifier(Etourdissement.est_etourdi(_heros) == (attaque == "piqué"), "%s : étourdit %s" % [attaque,
+			"" if attaque == "piqué" else "jamais par ici"])
+	Etourdissement.lever(_heros)
+	_personnage().restaurer_tout()
+
+	# La même zone juge le joueur et le dragon.
+	var pv: int = _boss.personnage.obtenir_pv()
+	_attaques.zone_centre = _boss.global_position
+	_duel.coups.frapper("vorndrak", "piqué", _attaques._sous_le_pique)
+	_verifier(_boss.personnage.obtenir_pv() < pv and _boss.phase == _boss.Phase.SONNEE and _duel.est_ouverte(),
+		"le piqué sur Cethiel : blessée, étourdie, roche ouverte")
+	_verifier(stats.pv_courants == stats.pv_max, "le joueur, hors du rond, n'a rien")
+	_attaques.zone_centre = _boss.global_position + Vector3(60, 0, 0)
+	pv = _boss.personnage.obtenir_pv()
+	_duel.coups.frapper("vorndrak", "piqué", _attaques._sous_le_pique)
+	_verifier(_boss.personnage.obtenir_pv() == pv, "un piqué ailleurs ne la touche pas")
+
+	# La roche.
+	pv = _boss.personnage.obtenir_pv()
+	_boss.subir_degats(100)
+	_verifier(pv - _boss.personnage.obtenir_pv() == 100, "roche ouverte : le coup passe en entier")
+	_duel._ouverte = 0.0
+	pv = _boss.personnage.obtenir_pv()
+	_boss.subir_degats(100)
+	_verifier(pv - _boss.personnage.obtenir_pv() == 25, "roche fermée : un quart passe")
+
+	# La brèche.
+	_duel.fermeture = _duel.espace.sens(0)
+	var pose: bool = _attaques.lancer_mur()
+	_duel.fermeture = Vector3.ZERO
+	_verifier(pose, "un mur se pose")
+	if pose:
+		var arc: Node3D = _attaques.arcs.filter(func(a: Node3D) -> bool: return not a.libre())[0]
+		var avant: int = arc.points.size()
+		var fin: float = arc.fin
+		_verifier(fin - arc.entier > 25.0, "il dure %.0f s" % (fin - arc.entier))
+		arc.percer(arc.points[avant / 2], 5.0)
+		_verifier(arc.points.size() < avant and arc.points.size() > 0 and arc.fin == fin and arc._coupures.size() >= 1,
+			"brèche : %d points au lieu de %d, le reste brûle jusqu'à la même heure" % [arc.points.size(), avant])
+		arc.retirer()
+	debug.remove_child(journal)
+	journal.free()
+
+
+# --- Les combats --------------------------------------------------------------------------
+
+## Trois tours d'affilée. [param conduire] : (pilote, delta) à chaque image ; null, il ne
+## fait rien. Rend une ligne par tour : {"s", "gagne", …}.
+func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3, joue := true) -> Array:
+	await _ouvrir()
+	await _placer(12.0)
+	var pilote := Pilote.new(_heros, _duel)
+	pilote.reaction = reaction
+	pilote.rate = rate
+	pilote.hasard.seed = graine
+	_boss._salve.tirage.seed = graine
+	var lignes := []
+	_duel.attaque_choisie.connect(func(a: String) -> void: _compter("choix", a))
+	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: _compter("pris", a))
+	_duel.coups.entre_eux.connect(func(v: String, _q: String, a: String) -> void: _compter("entre eux", a + " sur " + v))
+	_duel.roche_ouverte.connect(func(p: String) -> void: _compter("ouvertures", p))
+	_duel.coups.dispute.connect(func() -> void: _compter("ouvertures", "disputes"))
+	for tour in tours:
+		_personnage().restaurer_tout()
+		_heros.get_node("CombatJoueur")._recharges.clear()
+		Etourdissement.lever(_heros)
+		_attaques.etape = 1
+		_attaques.reprendre(0.0)
+		var volant: Node = _duel.combat
+		volant.reprendre_vie(-1, 0)
+		volant.reprendre_vie(roundi(volant.cible.personnage.obtenir_pv_max() * (6 - 2 * tour) / 6.0), tour)
+		_evenement._regler_la_vie(_boss)
+		if tour > 0:
+			_boss.relever(1.0, pow(1.15, tour))
+			while _boss.phase == _boss.Phase.RELEVE:
+				await physics_frame
+		_boss.traquer()
+		_releve = {"choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0}
+		var secondes := 0.0
+		var stats: Node = _heros.get_node("StatsVitales")
+		var bas: float = 1.0
+		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S:
+			if joue:
+				pilote.jouer(PAS)
+			await physics_frame
+			secondes += PAS
+			_releve["ouverte"] += PAS if _duel.est_ouverte() else 0.0
+			_releve["etourdi"] += PAS if Etourdissement.est_etourdi(_heros) else 0.0
+			_releve["place"] += _duel.espace.part() * PAS
+			bas = minf(bas, float(stats.pv_courants) / stats.pv_max)
+		Pilote.tout_relacher()
+		var gagne: bool = not _boss.est_vivant()
+		lignes.append({"s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes})
+		print("     %s %d, tour %d : %s en %.0f s, vie de Cethiel %d %%, vie du héros au plus bas %d %%" % [nom, graine, tour + 1,
+			"gagné" if gagne else ("perdu" if stats.pv_courants <= 0 else "trop long"), secondes,
+			roundi(100.0 * _boss.personnage.obtenir_pv() / _boss.pv_max), roundi(bas * 100.0)])
+		print("        roche ouverte %d %% du temps, étourdi %d %%, place libre %d %% en moyenne" % [
+			roundi(100.0 * _releve["ouverte"] / secondes), roundi(100.0 * _releve["etourdi"] / secondes),
+			roundi(100.0 * _releve["place"] / secondes)])
+		for cle: String in ["choix", "pris", "entre eux", "ouvertures"]:
+			print("        %s : %s" % [cle, _releve[cle]])
+		if not gagne:
+			break
+		await _images(60)
+	return lignes
+
+
+func _compter(quoi: String, nom: String) -> void:
+	if _releve.has(quoi):
+		_releve[quoi][nom] = _releve[quoi].get(nom, 0) + 1
+
+
+## Un joueur appliqué : 2 minutes par tour pour Cethiel seule.
+func _combats() -> void:
+	var durees := [[], [], []]
+	for graine in _graines:
+		var lignes := await _partie("appliqué", graine, 0.35, 0.0)
+		for i in lignes.size():
+			if lignes[i]["gagne"]:
+				durees[i].append(lignes[i]["s"])
+	var but: float = _duel.reglages["duree_du_tour_s"]
+	for i in 3:
+		var moyenne: float = durees[i].reduce(func(a: float, b: float) -> float: return a + b, 0.0) / maxf(durees[i].size(), 1.0)
+		_verifier(durees[i].size() == _graines and absf(moyenne - but) <= but * 0.2,
+			"tour %d : gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f)" % [i + 1, durees[i].size(), _graines, moyenne, but])
+
+
+## Il voit les zones tard et en rate un tiers : il doit pouvoir perdre.
+func _maladroit() -> void:
+	var perdus := 0
+	var gagnes := 0
+	for graine in _graines:
+		var lignes := await _partie("maladroit", graine, 0.7, 0.35)
+		perdus += 1 if not lignes[-1]["gagne"] else 0
+		gagnes += lignes.filter(func(l: Dictionary) -> bool: return l["gagne"]).size()
+	_verifier(perdus > 0, "maladroit : perd %d parties sur %d, %d tours gagnés" % [perdus, _graines, gagnes])
+
+
+## Il frappe sans jamais esquiver : les coups que les dragons se donnent ne doivent pas
+## gagner pour lui.
+func _bourrin() -> void:
+	var lignes := await _partie("bourrin", 0, 0.35, 1.0, 1)
+	_verifier(not lignes[0]["gagne"], "qui n'esquive rien perd, en %.0f s" % lignes[0]["s"])
+
+
+func _immobile() -> void:
+	var lignes := await _partie("immobile", 0, 0.35, 1.0, 1, false)
+	_verifier(not lignes[0]["gagne"], "qui ne fait rien perd, en %.0f s" % lignes[0]["s"])
