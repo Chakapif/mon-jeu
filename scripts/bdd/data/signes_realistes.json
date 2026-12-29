@@ -1,0 +1,44 @@
+{
+	"_": "Allure des signes flottants de la carte d'essai (système « signes_realistes », réservé à cette carte). Rien ici ne change une règle, une durée ou une zone. « style » : « fer » (fer forgé où la braise reste) ou « fumee » (fumée qui luit). « signes » : par style, la planche de outils/signes_fer.py et son dessin. « couleur » vide : celle que donne le jeu, la rareté pour un butin. « taille » : mètres pour ceux des personnages ; pour le butin, une part de l'écran, la même de près comme de loin, et « taille_proche » quand il est à portée. « chaleur » : ce qui rougeoie encore une fois le fer refroidi, de 0 à 1. « eclat » : la force de ce qui brille. « halo » : la lueur autour. « ombre » : ce qui détache le signe d'un ciel clair. « etincelles » : combien de grains, en naissant et en s'effritant.",
+	"style": "fer",
+	"signes": {
+		"appel": {
+			"fer": { "planche": "appel", "couleur": "ff3a0e", "taille": 0.95, "chaleur": 0.62, "eclat": 2.4, "halo": 0.55, "ombre": 0.6, "etincelles": 10 },
+			"fumee": { "planche": "appel", "couleur": "ff3512", "taille": 0.95, "eclat": 2.6, "halo": 0.45, "ombre": 0.7, "etincelles": 0 }
+		},
+		"perdu": {
+			"fer": { "planche": "question", "couleur": "8fb4d0", "taille": 0.95, "chaleur": 0.14, "eclat": 1.7, "halo": 0.3, "ombre": 0.7, "etincelles": 0 },
+			"fumee": { "planche": "question", "couleur": "9fc0dc", "taille": 0.95, "eclat": 1.7, "halo": 0.3, "ombre": 0.75, "etincelles": 0 }
+		},
+		"quete_a_donner": {
+			"fer": { "planche": "appel", "couleur": "d99a1c", "taille": 0.9, "chaleur": 0.42, "eclat": 2.2, "halo": 0.4, "ombre": 0.65, "etincelles": 0 },
+			"fumee": { "planche": "appel", "couleur": "d99a1c", "taille": 0.9, "eclat": 2.2, "halo": 0.4, "ombre": 0.7, "etincelles": 0 }
+		},
+		"quete_a_rendre": {
+			"fer": { "planche": "question", "couleur": "d99a1c", "taille": 0.9, "chaleur": 0.42, "eclat": 2.2, "halo": 0.4, "ombre": 0.65, "etincelles": 0 },
+			"fumee": { "planche": "question", "couleur": "d99a1c", "taille": 0.9, "eclat": 2.2, "halo": 0.4, "ombre": 0.7, "etincelles": 0 }
+		},
+		"butin": {
+			"fer": { "planche": "gemme", "couleur": "", "taille": 0.064, "taille_proche": 0.1, "chaleur": 0.0, "eclat": 2.6, "halo": 0.6, "ombre": 0.75, "etincelles": 0 },
+			"fumee": { "planche": "feu_follet", "couleur": "", "taille": 0.064, "taille_proche": 0.1, "eclat": 2.2, "halo": 0.55, "ombre": 0.75, "etincelles": 0 }
+		}
+	},
+	"chiffres": {
+		"_": "Les tailles, les durées et le regroupement restent ceux de chiffres_degats.json. « haut » et « bas » : le métal, du haut au bas du chiffre. « chaud » : 0, du métal froid ; 1, du fer qui rougeoie.",
+		"graisse": 800,
+		"styles": {
+			"auto": { "haut": "f1f3f2", "bas": "98a1a6", "chaud": 0.0 },
+			"sort": { "haut": "f3dfae", "bas": "b9853c", "chaud": 0.0 },
+			"fort": { "haut": "ffc069", "bas": "d23c0c", "chaud": 1.0 },
+			"critique": { "haut": "fff2d2", "bas": "f0701f", "chaud": 1.0 },
+			"mot": { "haut": "cfd6da", "bas": "8d969c", "chaud": 0.0 }
+		}
+	},
+	"pointeurs": {
+		"_": "Remplacent les images de curseurs.json. « pointe » : l'endroit qui clique, de 0 (haut, gauche) à 1.",
+		"normal": { "image": "res://assets/interface/signes/pointeur_index.png", "pointe": [0.12, 0.265] },
+		"ennemi": { "image": "res://assets/interface/signes/pointeur_epee.png", "pointe": [0.055, 0.05] },
+		"fouille": { "image": "res://assets/interface/signes/pointeur_main.png", "pointe": [0.23, 0.17] }
+	},
+	"textes": { "couleur": "e8ddc4", "contour": "120c07", "graisse": 650 }
+}
