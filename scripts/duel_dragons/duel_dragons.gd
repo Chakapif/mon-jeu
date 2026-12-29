@@ -34,6 +34,7 @@ const Moments := preload("res://scripts/duel_dragons/moments_dragons.gd")
 const Vol := preload("res://scripts/duel_dragons/vol_vorndrak.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const RochersDeRage := preload("res://scripts/duel_dragons/rochers_de_rage.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
@@ -677,6 +678,19 @@ func jusqu_au_butoir(devant: Vector3, longueur: float) -> float:
 	return minf(_mur_devant(longueur, devant), eau if eau < longueur else INF)
 
 
+# Le choc : l'écran tremble, la terre et la pierre volent devant elle, et elle titube.
+func _montrer_le_fracas() -> void:
+	var nez: Vector3 = attaques._sol(cethiel.global_position + cethiel.avant() * cethiel._avant_du_corps() + Vector3.UP * 3.0)
+	attaques._secouer(Bulle.distance_a_plat(nez, joueur.global_position))
+	Effets.poussiere_ronde(cethiel, 1.0, cethiel._avant_du_corps() + 5.0, 4.0)
+	var effets := effets_dragons()
+	if effets != null and effets.reglages()["attaques"].has("chute"):
+		var eclats: Node3D = effets.annoncer(cethiel, "chute", "cethiel", effets.tour_rond(nez, 4.5), nez, 0.05)
+		eclats.frapper()
+	if SigneEtourdi.actif():
+		SigneEtourdi.montrer(cethiel, float(reglages["rage"]["sonne_s"]))
+
+
 # Les vrais rochers de la carte qu'elle a brisés reviennent pour le combat suivant, même si
 # l'évènement a recréé les deux dragons, et ce nœud avec.
 func _remettre_les_rochers() -> void:
@@ -1148,6 +1162,7 @@ func fin_de_charge() -> void:
 		ouvrir_la_roche(float(reglages["rage"]["ouvre_s"]), "charge rageuse")
 		_sonner(float(reglages["rage"]["sonne_s"]))
 		coups.se_blesser("cethiel", float(reglages["rage"]["blesse_part"]), "charge rageuse")
+		_montrer_le_fracas()
 		_briser_le_rocher()
 	elif _choc:
 		_choc = false
