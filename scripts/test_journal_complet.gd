@@ -71,9 +71,10 @@ func _attendre(secondes: float) -> void:
 	await process_frame
 
 
-func _nouveau_journal(dossier: String, gardes: int) -> Node:
+func _nouveau_journal(dossier: String, gardes: int, par_fichier := 10485760) -> Node:
 	var journal: Node = load("res://scripts/debug_log.gd").new()
 	journal.nb_logs_a_conserver = gardes
+	journal.taille_max_octets_par_fichier = par_fichier
 	journal.verbosite = "minimal"
 	journal.intervalle_instantane = 0.1
 	if "dossier" in journal:
@@ -141,10 +142,7 @@ func _tester_la_place() -> void:
 			fichier.store_string(morceau)
 	var avant: float = Catalogue.reglage("journaux_max_mo")
 	Catalogue._reglages["journaux_max_mo"] = 1.5
-	var journal := _nouveau_journal(ailleurs, -1)
-	journal.taille_max_octets_par_fichier = 400000
-	if journal.has_method("faire_de_la_place"):
-		journal.faire_de_la_place()
+	var journal := _nouveau_journal(ailleurs, -1, 400000)
 	var restent := Array(DirAccess.get_files_at(ailleurs))
 	_verifier(not restent.any(func(n: String) -> bool: return "20260101" in n), "la plus ancienne partie s'efface, avec tous ses fichiers : %s" % [restent])
 	_verifier("notes.txt" in restent and "partie_20260103_100000.log" in restent
@@ -158,8 +156,10 @@ func _tester_la_place() -> void:
 	journal._basculer_fichier()
 	_verifier(FileAccess.file_exists(premier) and journal._chemin_fichier.ends_with("_3.log"),
 		"même sans place, la partie en cours n'est jamais effacée")
-	var texte := FileAccess.get_file_as_string(journal._chemin_fichier)
-	_verifier("anciennes parties effacées" in texte and "20260103_100000" in texte, "ce qui est effacé est écrit")
+	var debut := FileAccess.get_file_as_string(premier)
+	var suite := FileAccess.get_file_as_string(journal._chemin_fichier)
+	_verifier("anciennes parties effacées" in debut and "20260101_100000 (0.8 Mo)" in debut and "20260102_100000" in debut
+		and not "20260103" in debut and "20260103_100000" in suite, "ce qui est effacé est écrit, au moment où ça l'est")
 	Catalogue._reglages["journaux_max_mo"] = avant
 	journal.free()
 	_vider(ailleurs)
@@ -217,15 +217,13 @@ func _tester_quetes_et_cartes() -> void:
 	var lignes := _nouvelles(["[quete]"])
 	_verifier(lignes.size() == 1 and lignes[0].ends_with("à rendre : " + quete["titre"]), "objectif atteint %s" % [lignes])
 	donnees.quetes.abandonner(quete["id"])
-	Catalogue.forcer_systeme("ameliorations", true)
-	donnees.ameliorations.offrir_choix()
-	var carte: Array = donnees.ameliorations.possibles()
-	if not carte.is_empty():
-		donnees.ameliorations.choisir(carte[0]["id"])
-		lignes = _nouvelles(["[amelioration]"])
-		_verifier(lignes.size() == 1 and lignes[0].ends_with("carte prise : %s, 1 en tout" % carte[0]["id"]), "carte %s" % [lignes])
+	# Le système est réservé à Jeanzantest : ici, la carte est posée directement.
+	var carte: String = Catalogue.lister_ameliorations()[0]["id"]
+	donnees.ameliorations.charger_dictionnaire({"acquises": {carte: 1}})
 	donnees.ameliorations.reinitialiser()
-	Catalogue.forcer_systeme("ameliorations", false)
+	lignes = _nouvelles(["[amelioration]"])
+	_verifier(lignes.size() == 2 and lignes[0].ends_with("carte prise : %s, 1 en tout" % carte)
+		and lignes[1].ends_with("toutes les cartes sont perdues (1)"), "carte prise, puis perdue %s" % [lignes])
 
 
 # --- Les boss --------------------------------------------------------------------------------
@@ -332,6 +330,7 @@ func _tester_la_mort() -> void:
 	boss.subir_degats(10)
 	await _attendre(0.3)
 	_nouvelles([])
+	_debug.module("combat")._derniers.clear()  # l'heure du journal est la vraie, plus lente que ce test
 	_debug.annoncer_attaque("squelette_hache#999", "coup")
 	_joueur.get_node("CombatJoueur").stats.blesser(30)
 	await _attendre(1.0)

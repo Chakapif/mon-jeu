@@ -9,8 +9,8 @@ extends Node
 ##
 ## Sortie double : chaque ligne part à la fois sur stdout et dans un fichier
 ## sous user://logs/ (les parties les plus anciennes s'effacent au-delà d'une taille
-## totale, ET bascule automatique par taille de fichier). Le fichier est flushé à chaque ligne pour permettre un
-## `tail -f` en direct pendant une partie headless.
+## totale, ET bascule automatique par taille de fichier). Le fichier est flushé à
+## chaque ligne pour permettre un `tail -f` en direct pendant une partie headless.
 ##
 ## API publique pour les autres modules (jamais filtrée par la verbosité) :
 ##   journal(niveau, categorie, message)  -> écrit une ligne de log
@@ -356,10 +356,12 @@ func faire_de_la_place() -> void:
 	for partie: Dictionary in parties.values():
 		total += partie["octets"]
 	var en_cours := _premier_fichier.get_file().trim_prefix("partie_").get_basename()
+	# Une limite plus petite qu'un fichier ne vide pas tout.
+	var permis := maxf(limite - taille_max_octets_par_fichier, limite / 2.0)
 	var dates := parties.keys()
 	dates.sort()  # AAAAMMJJ_HHMMSS : la plus ancienne d'abord
 	for date: String in dates:
-		if total <= limite - taille_max_octets_par_fichier:
+		if total <= permis:
 			return
 		if date == en_cours:
 			continue
