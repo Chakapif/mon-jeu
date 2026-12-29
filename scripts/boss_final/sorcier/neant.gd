@@ -158,6 +158,9 @@ func _montrer_ce_qui_tombera() -> void:
 	effacer_les_dessins()
 	var part: float = incantation._temps / float(incantation.reglages["tolerance_gong_s"])
 	for vue: Array in ce_qui_se_voit():
+		if vue[0] is DalleEnMorceaux:
+			allumer(vue[0], vue[0].numeros_frappes([vue[1]], vue[2] + vue[0].protegees), lerpf(0.4, 1.0, part))
+			continue
 		var image := dessiner(Dalle.nappe(vue[0].morceaux_frappes([vue[1]], vue[2] + vue[0].protegees), AU_SOL),
 			Color(couleur("vide"), lerpf(0.35, 0.8, part)))
 		image.global_transform = vue[0].global_transform
