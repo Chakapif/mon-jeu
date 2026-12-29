@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_liste_a_tester.gd — La liste à cocher : fichier, évènements, clics, place
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_liste_a_tester.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_liste_a_tester.gd
 
 const Liste := preload("res://scripts/liste_a_tester.gd")
 const Cartes := preload("res://scripts/cartes.gd")

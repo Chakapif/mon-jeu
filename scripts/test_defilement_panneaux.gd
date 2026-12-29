@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_defilement_panneaux.gd — Molette et clics sur l'interface, journal plein (issue 76)
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_defilement_panneaux.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_defilement_panneaux.gd
 
 var _echecs := 0
 

@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_barre_objets.gd — La barre d'objets : glisser, utiliser, sauvegarder
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_barre_objets.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_barre_objets.gd
 ## Avec une fenêtre et `-- --image=/chemin.png`, enregistre aussi l'écran.
 
 const Cartes := preload("res://scripts/cartes.gd")

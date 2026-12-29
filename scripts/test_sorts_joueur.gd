@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_sorts_joueur.gd — Boule de feu, foudre et barre à 6 cases
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_sorts_joueur.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_sorts_joueur.gd
 ##
 ## Dans la vraie scène, avec de vraies touches. Code de sortie 1 si un test
 ## échoue. Les murs et les voisins sont placés par le test.

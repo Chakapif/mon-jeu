@@ -1,7 +1,7 @@
 extends SceneTree
 ## Le donjon ouvert (carte d'essai) : un vrai joueur entre par la porte, monte
 ## jusqu'au toit, redescend, et n'est coincé nulle part. Carte de jeu inchangée.
-##   godot --headless --path . -s res://scripts/test_donjon_ouvert.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_donjon_ouvert.gd
 ## Code de sortie 1 si un test échoue.
 
 const Cartes := preload("res://scripts/cartes.gd")

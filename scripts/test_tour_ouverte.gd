@@ -2,7 +2,7 @@ extends "res://scripts/test_donjon_ouvert.gd"
 ## La tour de guet ouverte (carte d'essai) : un vrai joueur ouvre la porte, monte
 ## le colimaçon jusqu'au sommet, redescend, et n'est coincé nulle part. Carte de
 ## jeu inchangée. Les outils (trajet, caméra) sont ceux du test du donjon.
-##   godot --headless --path . -s res://scripts/test_tour_ouverte.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tour_ouverte.gd
 ## Code de sortie 1 si un test échoue.
 
 const AXE := Vector2(0, -4.03)

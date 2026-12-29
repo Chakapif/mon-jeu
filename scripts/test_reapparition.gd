@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_reapparition.gd — Les ennemis reviennent, sans fuite de nœuds
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_reapparition.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_reapparition.gd
 ##
 ## Les délais sont réduits sur chaque ennemi pour aller vite.
 
