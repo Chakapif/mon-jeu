@@ -1,5 +1,5 @@
 {
-	"_": "Recettes des gestes réalistes (outils/gestes/fabriquer_gestes.gd). « prises » : fichiers de banque/. « reperes » : [instant du geste, instant de la prise] en secondes ; durée et instant du coup sont ceux du geste KayKit remplacé. « cycle » : une foulée complète de la prise ; « envol » : le temps en l'air, tant de fois plus court ; « raccord » : secondes de fondu entre la fin et le début. « fixe » : la prise avance, on la retient sur place. « finit_en_place » : c'est la fin du geste, pas le début, qui est à la place du personnage. « au_sol » : c'est le jeu qui fait monter le corps. « rouler » : degrés dont l'arme tourne dans la main, pour que le tranchant mène. « mele » : une seconde prise mêlée à la première, pour cette part (« haut » : sans les jambes). « Mort_… » : la manière des morts-vivants. « arme_comme » : l'arme pointe comme dans ce geste KayKit.",
+	"_": "Recettes des gestes réalistes (outils/gestes/fabriquer_gestes.gd). « prises » : fichiers de banque/. « reperes » : [instant du geste, instant de la prise] en secondes ; durée et instant du coup sont ceux du geste KayKit remplacé. « cycle » : une foulée complète de la prise ; « envol » : le temps en l'air, tant de fois plus court ; « raccord » : secondes de fondu entre la fin et le début. « fixe » : la prise avance, on la retient sur place. « finit_en_place » : c'est la fin du geste, pas le début, qui est à la place du personnage. « au_sol » : c'est le jeu qui fait monter le corps. « rouler » : degrés dont l'arme tourne dans la main, pour que le tranchant mène. « mele » : une seconde prise mêlée à la première, pour cette part (« haut » : sans les jambes). « leve_la_tete » : degrés, pour qu'il regarde devant lui. « Mort_… » : la manière des morts-vivants. « arme_comme » : l'arme pointe comme dans ce geste KayKit.",
 	"sortie": "res://assets/gestes/gestes_humains.res",
 	"metres_bvh": 0.01,
 	"modeles": {
@@ -73,6 +73,7 @@
 				0.8
 			],
 			"envol": 1.6,
+			"leve_la_tete": 22,
 			"boucle": true
 		},
 		"Running_C": {
@@ -82,6 +83,7 @@
 				1.1667
 			],
 			"envol": 1.5,
+			"leve_la_tete": 10,
 			"boucle": true
 		},
 		"Walking_A": {
@@ -804,6 +806,7 @@
 				"part": 0.5,
 				"haut": true
 			},
+			"leve_la_tete": 15,
 			"boucle": true
 		},
 		"Mort_Running_C": {
@@ -835,6 +838,7 @@
 				],
 				"part": 0.35
 			},
+			"leve_la_tete": 15,
 			"prises": [
 				{
 					"prise": "mesh2motion/gestes/zombie-idle-2.glb",
@@ -863,6 +867,7 @@
 				],
 				"part": 0.5
 			},
+			"leve_la_tete": 15,
 			"prises": [
 				{
 					"prise": "mesh2motion/gestes/idle-sword.glb",
@@ -891,6 +896,7 @@
 				],
 				"part": 0.3
 			},
+			"leve_la_tete": 15,
 			"prises": [
 				{
 					"prise": "mesh2motion/gestes/idle-hurt.glb",
