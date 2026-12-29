@@ -73,7 +73,7 @@ func _tester_le_mur_entier() -> void:
 
 func _tester_le_trou() -> void:
 	print("-- Percée --")
-	var formes := _tour._tour.find_children("*", "CollisionShape3D", false, false).size()
+	var formes: int = _tour._tour.find_children("*", "CollisionShape3D", false, false).size()
 	_joueur.global_position = _ici(0, 0.1, -2.5)
 	var vie := _personnage.obtenir_pv()
 	for i in int(_tour.reglages["coups"]):
