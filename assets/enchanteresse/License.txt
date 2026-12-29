@@ -19,5 +19,5 @@ https://creativecommons.org/licenses/by/4.0/
 Cape, manches, bijoux, baton, runes, squelette des lueurs et gestes : faits pour ce jeu.
 Aucun fichier ne vient du site de MakeHuman.
 
-cristaux.glb : « Crystal » de Quaternius, CC0 1.0 (domaine public), copie de
-assets/quaternius/cristal/cristal.glb. Modification : couleur changee en quartz bleu pale.
+pierre_a_runes.glb : faite pour ce jeu (forme calculee) ; sa roche est la matiere du jeu,
+assets/matieres/roche.webp (voir assets/matieres/SOURCES.md).
