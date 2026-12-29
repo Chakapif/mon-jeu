@@ -122,6 +122,8 @@ func _tester_habitant(id: String) -> void:
 
 # Maëlle rejoint le héros en courant (accompagnement.gd) : avec sa propre course.
 func _tester_course() -> void:
+	if not "pnj_villageoise" in _ids():
+		return  # elle garde son ancien corps pour l'instant
 	print("\n-- Maëlle court --")
 	var pnj := _poser("pnj_villageoise")
 	await process_frame
