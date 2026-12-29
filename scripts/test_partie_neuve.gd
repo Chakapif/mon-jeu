@@ -92,6 +92,7 @@ func _relancer() -> void:
 func _etat() -> Dictionary:
 	var etat: Dictionary = _joueur.vers_dictionnaire()
 	etat["assaut"].erase("graine")
+	etat.erase("attentes")  # elles baissent pendant le test, voir _fichier_neuf()
 	for cle in ["points_de_vie", "mana"]:
 		etat["personnage"].erase(cle)
 	etat["coffre"] = _auto.coffre.vers_dictionnaire()
@@ -121,6 +122,7 @@ func _enrichir(vague: int) -> void:
 	_joueur.marchand.cycle = 3
 	_joueur.marchand.rachats = [{"cle": "arc:legendaire", "quantite": 1, "prix": 5}]
 	_joueur.cadeaux.append("arc")
+	_joueur.attentes = {"potion_mana": 20.0}
 	_joueur.bisous = 2
 	_joueur.ameliorations.charger_dictionnaire({"acquises": {"vie": 2}, "paliers_choisis": 2})
 	_joueur.quetes.passer("quete_premiers_os")
@@ -146,7 +148,7 @@ func _fichier_neuf(vague: int) -> bool:
 	var lu := _lire()
 	var joueur: Dictionary = lu["partie"]["joueur"]
 	return joueur["pieces"] == 0.0 and joueur["marchand"]["rachats"].is_empty() and joueur["personnage"]["niveau"] == 1.0 \
-		and not lu["partie"].has("au_sol") and lu["compte"].keys() == ["record_vagues"] and int(lu["compte"]["record_vagues"]["vague"]) == vague
+		and not joueur.has("attentes") and not lu["partie"].has("au_sol") and lu["compte"].keys() == ["record_vagues"] and int(lu["compte"]["record_vagues"]["vague"]) == vague
 
 
 func _attendre_l_ecran() -> Node:
