@@ -9,6 +9,7 @@ extends Node
 const NOM := "DevantLaHerse"
 const Voisinage := preload("res://scripts/voisinage.gd")
 const Calques := preload("res://scripts/calques.gd")
+const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
 const SERRE_M := 1.0        # en dessous, deux ennemis se poussent
 const POUSSEE := 5.0        # il s'arrête derrière celui de devant, à 0,8 m
 const SANS_AVANCER_S := 0.4
@@ -146,7 +147,7 @@ func _rester(delta: float, distance: float) -> void:
 
 
 func _frapper(delta: float) -> void:
-	if _ennemi.coup_leve != null:
+	if _est_une_brute():
 		if _ennemi._recharge <= 0.0:
 			_vise = true
 			_ennemi._recharge = _ennemi.cadence_attaque
@@ -167,11 +168,17 @@ func _frapper(delta: float) -> void:
 
 # La Brute passe devant tout le monde.
 func _vers_la_herse() -> Vector3:
-	var vers: Vector3 = _herse.devant(_ennemi.global_position, 0.9 if _ennemi.coup_leve == null else 1.6) - _ennemi.global_position
+	var vers: Vector3 = _herse.devant(_ennemi.global_position, 1.6 if _est_une_brute() else 0.9) - _ennemi.global_position
 	vers = Vector3(vers.x, 0.0, vers.z).limit_length(1.0)
-	if _ennemi.coup_leve == null:
+	if not _est_une_brute():
 		vers += Voisinage.poussee(_ennemi, SERRE_M) * POUSSEE
 	return vers.limit_length(1.0) * _allure()
+
+
+# Un tireur de vague a aussi un coup levé (tir_de_vague.gd), mais il la frappe comme les
+# autres : il ne tire que sur le héros.
+func _est_une_brute() -> bool:
+	return _ennemi.coup_leve is CoupDeBrute
 
 
 func _allure() -> float:

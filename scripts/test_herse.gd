@@ -5,6 +5,8 @@ extends "res://scripts/test_vagues_chateau.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_herse.gd
 ## Une vraie vague, posée devant la porte par « /vague porte ».
 
+const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
+const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const DEHORS := Vector3(20.0, 1.0, 60.0)   # trop loin pour que la foule le voie
 const DANS_LA_COUR := Vector3(66.0, 0.5, -10.0)
 
@@ -25,6 +27,8 @@ func _lancer() -> void:
 		await _jamais_enfermes()
 		await _partie_quittee()
 		await _la_brute()
+		await _les_tireurs()
+		await _l_elephant()
 		await _entre_deux_vagues()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -169,6 +173,10 @@ func _jamais_enfermes() -> void:
 	_verifier(_herse.baissee() and _passes() == 0, "déjà dans la cour, ils ressortent vers le héros (%.1f s)" % secondes)
 	print("\n-- Une grosse foule, avec des briseurs --")
 	await _la_foule(6)
+	for ennemi in _vagues.ennemis_vivants():
+		if ennemi.coup_leve is CoupDeBrute:  # elle la casse en un coup : voir _la_brute()
+			_tuer(ennemi)
+	await _secondes(0.1)
 	var vivants: int = _vagues.ennemis_vivants().size()
 	_devant_la_porte()
 	var duree := await _duree_jusqu_a_la_casse(60.0)
@@ -202,7 +210,7 @@ func _la_brute() -> void:
 	print("\n-- La Brute --")
 	await _la_foule(3)
 	for ennemi in _vagues.ennemis_vivants():
-		if ennemi.coup_leve == null:
+		if not ennemi.coup_leve is CoupDeBrute:
 			_tuer(ennemi)
 	await _secondes(0.2)
 	var brute: CharacterBody3D = _vagues.ennemis_vivants()[0]
@@ -219,6 +227,78 @@ func _la_brute() -> void:
 		await _secondes(0.5)
 		secondes += 0.5
 	_verifier(_vagues.dedans() == 1, "puis elle entre (%.1f s)" % secondes)
+
+
+# --- Les tireurs et l'éléphant ----------------------------------------------------
+
+# Combien de lignes de tir, au plus, pendant [param s] secondes.
+func _lignes_pendant(s: float) -> int:
+	var au_plus := 0
+	for i in ceili(s * 10.0):
+		await _secondes(0.1)
+		au_plus = maxi(au_plus, get_nodes_in_group(TirDeVague.GROUPE).size())
+	return au_plus
+
+
+func _les_tireurs() -> void:
+	print("\n-- Les tireurs --")
+	await _la_foule(2)
+	for ennemi in _vagues.ennemis_vivants():
+		if not ennemi.coup_leve is TirDeVague:
+			_tuer(ennemi)
+	await _secondes(0.2)
+	var tireurs: int = _vagues.ennemis_vivants().size()
+	var vie: float = _vagues._assaut.vie
+	_devant_la_porte()
+	var coups := [0]
+	var compter := func() -> void: coups[0] += 1
+	_herse.frappee.connect(compter)
+	var lignes := await _lignes_pendant(12.0)
+	_herse.frappee.disconnect(compter)
+	_verifier(tireurs > 0 and lignes == 0, "%d tireurs devant, le héros loin : ils ne tirent sur rien (%d ligne)" % [tireurs, lignes])
+	_verifier(coups[0] > 0 and _herse.baissee() and _herse.reste > 0.5, "ils la frappent comme les autres, sans la casser d'un coup (%d coups, reste %.2f)" % [coups[0], _herse.reste])
+	_poser(DANS_LA_COUR)
+	lignes = await _lignes_pendant(8.0)
+	_verifier(lignes > 0 and _herse.baissee(), "le héros derrière : ils tirent sur lui, pas sur elle (%d à la fois, reste %.2f)" % [lignes, _herse.reste])
+	_verifier(_passes() == 0 and _vagues._assaut.vie == vie, "aucun n'est entré, le château n'a rien perdu")
+
+
+func _l_elephant() -> void:
+	print("\n-- L'éléphant --")
+	await _la_foule(5)
+	var elephant: CharacterBody3D
+	for i in 60:  # au-delà de « maximum_vivants », des squelettes naissent encore
+		for ennemi in _vagues.ennemis_vivants():
+			if ennemi.marche.chasseur:
+				elephant = ennemi
+			else:
+				_tuer(ennemi)
+		await _secondes(0.1)
+	_verifier(_vagues.ennemis_vivants() == [elephant], "il ne reste que lui")
+	for i in 3000:
+		await _secondes(0.02)
+		if elephant._navigation.est_prete():
+			break
+		OS.delay_msec(10)  # calculée en tâche de fond, en temps réel
+	elephant.global_position = _vagues._au_sol(Vector3(10.0, 0.0, 20.0)) + Vector3.UP * 0.05
+	elephant.marche.reprendre_au_plus_pres()
+	var vie: float = _vagues._assaut.vie
+	_poser(DANS_LA_COUR)
+	await _secondes(30.0)
+	var attend: float = _herse.distance(elephant.global_position)
+	_verifier(_herse.dehors(elephant.global_position) and attend > 7.0 and attend < 25.0, "le héros dans la cour : il attend à %.0f m d'elle" % attend)
+	for tour in 2:
+		_poser(Vector3(48.0, 0.5, -10.0 + 12.0 * tour))
+		var pres := INF
+		for i in 100:
+			await _secondes(0.1)
+			pres = minf(pres, elephant.global_position.distance_to(_corps.global_position))
+		_verifier(elephant.marche.en_poursuite() and pres < 7.0, "le héros ressort : il arrive sur lui (%.1f m)" % pres)
+		_poser(DANS_LA_COUR)
+		await _secondes(20.0)
+		attend = _herse.distance(elephant.global_position)
+		_verifier(_herse.dehors(elephant.global_position) and attend > 7.0 and attend < 25.0, "le héros rentre : il repart attendre, à %.0f m" % attend)
+	_verifier(_herse.baissee() and _herse.reste == 1.0 and _vagues._assaut.vie == vie, "ni la herse ni le château n'ont rien perdu (herse %.3f, château %.3f puis %.3f)" % [_herse.reste, vie, _vagues._assaut.vie])
 
 
 func _entre_deux_vagues() -> void:
