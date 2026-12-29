@@ -133,7 +133,7 @@ def coffre(nom, bois, fer, clous, L=1.46, P=.90, H=.62, fleche=.30, bandes=(-.50
 
 def coffre_de_butin():
 	"""Vieux chêne et fer forgé."""
-	return coffre("coffre", "bois", "fer_noir", "fer")
+	return coffre("coffre", "chene", "fer", "fer_noir")
 
 
 def coffre_de_fer():
@@ -146,12 +146,21 @@ def coffre_ferre():
 	import os
 
 	import bpy
+	import numpy as np
 	bpy.ops.import_scene.gltf(filepath=os.path.join(forge.MATIERES, "..", "treasure_chest.glb"))
 	morceaux = {o.name.replace("treasure_chest_", "").split(".")[0]: o for o in bpy.context.scene.objects if o.type == "MESH"}
 	caisse = morceaux.pop("bottom")
 	for o in [caisse] + list(morceaux.values()):  # plus large que haut, comme l'ancien
 		o.matrix_world = Matrix.Diagonal((1.54, 1.62, 1.52, 1)) @ o.matrix_world
 	caisse.name, morceaux["lid"].name = "coffre", "couvercle"
+	for image in bpy.data.images:  # dans la nuit du jeu, l'original se perd : une fois et demie plus de lumière
+		if image.name.startswith("treasure_chest_diff"):
+			points = np.empty(len(image.pixels), "f4")
+			image.pixels.foreach_get(points)
+			points = points.reshape(-1, 4)
+			points[:, :3] = np.minimum(points[:, :3] * 1.5 ** (1 / 2.2), 1)
+			image.pixels.foreach_set(points.ravel())
+			image.pack()
 	bpy.context.view_layer.update()
 	for o in morceaux.values():
 		parent = morceaux["lid"] if o.name.startswith("treasure_chest_lock") else caisse
@@ -169,8 +178,8 @@ def coffre_personnel():
 
 def coffre_du_neant():
 	"""Le même, brûlé et noir ; une lueur violette filtre du dedans."""
-	forge.RECETTES["bois_neant"] = ("old_planks_02", (26, 23, 28), .1, 0, .6, 1.4, 1.6)
-	forge.RECETTES["fer_neant"] = ("rust_coarse_01", (44, 40, 52), .1, .9, .42, 1., 1.6)
+	forge.RECETTES["bois_neant"] = ("old_planks_02", (40, 35, 44), .1, 0, .6, 1.4, 1.6)
+	forge.RECETTES["fer_neant"] = ("rust_coarse_01", (70, 62, 84), .1, .7, .42, 1., 1.6)
 	unie("lueur_neant", (40, 8, 80), .9, 0, 2.4, 1., (96, 30, 220))
 	def gouffre(p, l, w, y0, y1):
 		p.boite("lueur_neant", (0, y1 - .055, 0), (l - .01, .02, w - .01), None, 0)
