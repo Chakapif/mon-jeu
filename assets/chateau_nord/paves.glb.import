@@ -47,6 +47,35 @@ _subresources={
 "use_external/fallback_path": "res://assets/chateau_nord/dalle.tres",
 "use_external/path": "res://assets/chateau_nord/dalle.tres"
 }
+},
+"nodes": {
+"PATH:paves_1": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:paves_2": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:paves_3": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:paves_4": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:paves_5": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:paves_6": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:paves_7": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:paves_8": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:paves_9": {
+"mesh_instance/cast_shadow": 0
+}
 }
 }
 gltf/naming_version=2

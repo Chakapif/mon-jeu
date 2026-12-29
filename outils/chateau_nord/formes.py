@@ -407,12 +407,51 @@ def vider():
 	bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def sortir(maille, dossier):
+def carreaux(maille, cote):
+	"""Le maillage en carreaux de cote mètres, une pierre toujours entière : chaque carreau ne reçoit que les lumières
+	proches, et Godot saute ceux qu'on ne voit pas."""
+	b = bmesh.new()
+	b.from_mesh(maille)
+	b.faces.ensure_lookup_table()
+	place, vues = {}, set()
+	for f in b.faces:
+		if f.index in vues:
+			continue
+		pierre, file = [], [f]
+		vues.add(f.index)
+		while file:
+			g = file.pop()
+			pierre.append(g.index)
+			for v in g.verts:
+				for h in v.link_faces:
+					if h.index not in vues:
+						vues.add(h.index)
+						file.append(h)
+		c = f.verts[0].co
+		for i in pierre:
+			place[i] = (math.floor(c.x / cote), math.floor(-c.y / cote))
+	b.free()
+	morceaux = []
+	for k, case in enumerate(sorted(set(place.values()))):
+		m = maille.copy()
+		m.name = f"{maille.name}_{k + 1}"
+		b = bmesh.new()
+		b.from_mesh(m)
+		b.faces.ensure_lookup_table()
+		bmesh.ops.delete(b, geom=[f for f in b.faces if place[f.index] != case], context="FACES")
+		b.to_mesh(m)
+		b.free()
+		morceaux.append(m)
+	return morceaux
+
+
+def sortir(maille, dossier, morceaux=None):
 	"""Un fichier par pièce : dossier/<nom>.glb. Godot calcule les tangentes lui-même."""
-	objet = bpy.data.objects.new(maille.name, maille)
-	bpy.context.scene.collection.objects.link(objet)
 	bpy.ops.object.select_all(action="DESELECT")
-	objet.select_set(True)
+	for m in morceaux or [maille]:
+		objet = bpy.data.objects.new(m.name, m)
+		bpy.context.scene.collection.objects.link(objet)
+		objet.select_set(True)
 	fichier = os.path.join(dossier, maille.name + ".glb")
 	bpy.ops.export_scene.gltf(filepath=fichier, export_format="GLB", export_yup=True, use_selection=True,
 		export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=True)

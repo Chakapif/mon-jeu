@@ -47,6 +47,11 @@ _subresources={
 "use_external/fallback_path": "res://assets/chateau_nord/paille.tres",
 "use_external/path": "res://assets/chateau_nord/paille.tres"
 }
+},
+"nodes": {
+"PATH:paille": {
+"mesh_instance/cast_shadow": 0
+}
 }
 }
 gltf/naming_version=2

@@ -56,14 +56,107 @@ size = Vector3(1.8, 1.7, 2.7)
 size = Vector3(1, 0.6, 1.6)
 
 [sub_resource type="PlaneMesh" id="Nappe"]
-size = Vector2(68, 68)
+size = Vector2(17, 17)
 
 [node name="CourChateauNord" type="Node3D"]
 
 [node name="Paves" parent="." instance=ExtResource("paves")]
 
-[node name="Terre" type="MeshInstance3D" parent="." groups=["pas_un_obstacle"]]
+[node name="Terre" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 0.008, 0)
+
+[node name="Carreau1" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 0, -25.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau2" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, -25.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau3" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, -25.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau4" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, -25.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau5" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 0, -8.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau6" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, -8.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau7" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, -8.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau8" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, -8.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau9" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 0, 8.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau10" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 8.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau11" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, 8.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau12" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 8.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau13" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 0, 25.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau14" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 25.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau15" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, 25.5)
+cast_shadow = 0
+mesh = SubResource("Nappe")
+surface_material_override/0 = ExtResource("sol")
+
+[node name="Carreau16" type="MeshInstance3D" parent="Terre" groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, 25.5)
 cast_shadow = 0
 mesh = SubResource("Nappe")
 surface_material_override/0 = ExtResource("sol")

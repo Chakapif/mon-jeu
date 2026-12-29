@@ -156,6 +156,6 @@ if __name__ == "__main__":
 		vider()
 		maille, piece = fabriquer()
 		chocs[nom] = piece.chocs
-		print("   ", sortir(maille, ASSETS), "Ko", flush=True)
+		print("   ", sortir(maille, ASSETS, carreaux(maille, 15.0) if nom == "paves" else None), "Ko", flush=True)
 	if not voulues:
 		ecrire_la_scene(chocs)
