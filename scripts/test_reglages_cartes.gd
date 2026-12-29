@@ -94,8 +94,11 @@ func _controler_valeurs(carte: String, ou: String) -> void:
 			attendus.merge(ici, true)
 		if table == "systemes":
 			var reserves: Dictionary = _json(DONNEES + "systemes_reserves.json")
+			var couche := sous.get_slice("+", sous.get_slice_count("+") - 1)
+			var chez_elle = _json(DONNEES + couche + "/systemes.json") if couche != "" else null
 			for nom in reserves:
-				var permis: bool = carte + "?" in reserves[nom] and ici != null and ici.get(nom) == true
+				# « x? » : allumé dans son propre dossier. Seulement hérité, il reste éteint.
+				var permis: bool = carte + "?" in reserves[nom] and chez_elle != null and chez_elle.get(nom) == true
 				if attendus.has(nom) and (carte if carte != "" else "jeu") not in reserves[nom] and not permis:
 					attendus[nom] = false
 		for nom in attendus:
