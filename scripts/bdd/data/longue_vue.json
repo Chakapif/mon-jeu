@@ -27,6 +27,7 @@
 		["Nature_tronc", "tronc tombé"],
 		["Terrain", "terrain"],
 		["Eau", "eau"],
+		["Muraille", "muraille"],
 		["Mur_", "mur du château"],
 		["Corner_", "angle du mur du château"],
 		["Porte_", "porte du château"],

@@ -66,6 +66,7 @@
 	"ombres_legeres": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
+	"muraille": false,
 	"nature_lande": false,
 	"sol_lande": false,
 	"dome_magique": false,

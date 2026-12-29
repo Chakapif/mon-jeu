@@ -19,6 +19,7 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `lande` | https://polyhaven.com/a/aerial_rocks_04 | idem |
 | `terre_battue` | https://polyhaven.com/a/rocky_trail | idem |
 | `herbe` | https://polyhaven.com/a/grass_medium_01, https://polyhaven.com/a/grass_medium_02 | quatre touffes réunies dans une image, couleurs séchées |
+| `muraille_*` | calculés par `outils/nature/muraille.py`, sans modèle d'origine | pans, tours, coins, arche et porte ; leur pierre est celle du château, `assets/chateau_nord/` |
 | `variation.png` | calculé par `outils/nature/variation.py`, sans original | larges taches claires et sombres, répétées tous les 128 m |
 | `masque.png` | calculé par `outils/nature/masque.py`, sans original | un point par mètre de carte : chemins, herbe, usure, distance aux arbres |
 | `rides.png` | calculée par `outils/nature/rides.py`, sans original | les rides du vent sur l'eau |
