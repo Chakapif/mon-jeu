@@ -9,6 +9,9 @@ from formes import *
 
 BORD = .10
 DEHORS, DEDANS = .035, -.035  # z du milieu de chaque épaisseur de planches
+# Dans l'image du bois (2 m de côté), neuf planches couchées : le haut et le bas de chacune,
+# sans leurs joints, en part de la hauteur. La planche coupée en deux est laissée de côté.
+BANDES = [(.060, .155), (.166, .263), (.274, .374), (.386, .493), (.505, .607), (.619, .719), (.730, .826)]
 
 
 def vantail(nom, demi, naissance, cle, graine):
@@ -16,7 +19,7 @@ def vantail(nom, demi, naissance, cle, graine):
 	R.seed(graine)
 	P = Piece(nom)
 	L, haut = demi + BORD, cle + BORD
-	libre = L - .008  # un doigt d'air entre les deux battants
+	libre = L - .004  # presque jointifs : le couvre-joint ferme le reste
 
 	def dessus(x):  # le haut du battant, à x des gonds
 		return naissance + (haut - naissance) * math.sqrt(max(0.0, 1 - ((L - x) / L) ** 2))
@@ -34,6 +37,7 @@ def vantail(nom, demi, naissance, cle, graine):
 		tube(P, (-.005, y - .13, -.085), .038, .038, .26, "fer", n=8, k=1)  # le gond
 	_cercler(P, L, naissance, haut)
 	_ferrer_le_bas(P, libre)
+	_couvrir_le_joint(P, L, dessus)
 	_clouer(P, libre, dessus, hauteurs)
 	_anneau(P, L - .26, min(1.35, naissance * .45), .075, 1)
 	_anneau(P, L - .26, min(1.35, naissance * .45), -.082, -1)
@@ -47,9 +51,18 @@ def _largeurs(total, voulue):
 
 
 # Une planche : son contour vu de dehors, dans l'ordre des aiguilles inverse, et son épaisseur.
+# Elle prend toute la largeur d'une planche de l'image, et le fil du bois suit sa longueur.
 def _planche(P, contour, z, ep, ton, couchee=False):
-	du, dv = Q(0, 2), Q(0, 2)
-	uv = (lambda x, y: (y + du, x + dv)) if couchee else (lambda x, y: (x + du, y + dv))
+	depart, (en_haut, en_bas) = Q(0, 2), R.choice(BANDES)
+	travers = 1 if couchee else 0
+	debut, fin = min(p[travers] for p in contour), max(p[travers] for p in contour)
+
+	def uv(x, y, bord=False):
+		part = ((x, y)[travers] - debut) / (fin - debut)
+		if bord:  # l'épaisseur : une bande étroite, juste à côté
+			part += (.5 - part) * .25
+		return ((y if not couchee else x) + depart + (.05 if bord else 0), 1 - 2 * (en_bas + (en_haut - en_bas) * part))
+
 	avant, arriere = z + ep / 2, z - ep / 2
 	mx, my = (sum(p[k] for p in contour) / len(contour) for k in (0, 1))
 	rentre = lambda p: (p[0] + max(-.008, min(.008, mx - p[0])), p[1] + max(-.008, min(.008, my - p[1])))
@@ -59,7 +72,7 @@ def _planche(P, contour, z, ep, ton, couchee=False):
 	for i, a in enumerate(contour):
 		b, a2, b2 = contour[(i + 1) % len(contour)], dedans[i], dedans[(i + 1) % len(contour)]
 		zs = (avant - .008, arriere + .008)
-		P.face([(*a, zs[1]), (*b, zs[1]), (*b, zs[0]), (*a, zs[0])], [uv(*a), uv(*b), uv(b[0] + .05, b[1]), uv(a[0] + .05, a[1])], "bois", ton * .8)
+		P.face([(*a, zs[1]), (*b, zs[1]), (*b, zs[0]), (*a, zs[0])], [uv(*a), uv(*b), uv(*b, True), uv(*a, True)], "bois", ton * .8)
 		P.face([(*a, zs[0]), (*b, zs[0]), (*b2, avant), (*a2, avant)], [uv(*a), uv(*b), uv(*b2), uv(*a2)], "bois", ton * 1.1)
 		P.face([(*a2, arriere), (*b2, arriere), (*b, zs[1]), (*a, zs[1])], [uv(*a2), uv(*b2), uv(*b), uv(*a)], "bois", ton * 1.1)
 
@@ -67,7 +80,7 @@ def _planche(P, contour, z, ep, ton, couchee=False):
 def _debout(P, libre, dessus):
 	x = 0.0
 	for large in _largeurs(libre, .25):
-		a, b = x + .004, x + large - .004
+		a, b = x + .0015, x + large - .0015
 		pas = [b + (a - b) * i / 4 for i in range(5)]
 		bas = Q(.015, .05)
 		_planche(P, [(a, bas), (b, bas)] + [(p, dessus(p)) for p in pas], DEHORS + Q(-.006, .006), .062, Q(.55, .98))
@@ -77,7 +90,7 @@ def _debout(P, libre, dessus):
 def _couchees(P, libre, haut, bord):
 	y = .03
 	for large in _largeurs(haut - .05, .30):
-		a, b = y + .004, min(y + large - .004, haut - .03)
+		a, b = y + .0015, min(y + large - .0015, haut - .03)
 		y += large
 		cotes = [a + (b - a) * i / 3 for i in range(4)]
 		gauche = [(bord(c) + .012, c) for c in cotes]
@@ -141,6 +154,15 @@ def _ferrer_le_bas(P, libre):
 		_tole(P, [(.08, .05), (libre, .05), (libre, .20), (.08, .20)], z, .010, sens)
 		for i in range(6):
 			_rivet(P, .16 + (libre - .24) * i / 5, .125, z + sens * .010, .018, sens)
+
+
+# Dehors, une bande de fer au bord de chaque battant : fermés, les deux se touchent.
+def _couvrir_le_joint(P, L, dessus):
+	haut, n = dessus(L), 5
+	for i in range(n):
+		a, b = .04 + (haut - .04) * i / n, .04 + (haut - .04) * (i + 1) / n
+		_tole(P, [(L - .062, a), (L, a), (L, b), (L - .062, b)], .066, .018, 1)
+		_rivet(P, L - .034, (a + b) / 2, .084, .019, 1)
 
 
 # Deux clous par rangée et par largeur de planche, entre les pentures.
