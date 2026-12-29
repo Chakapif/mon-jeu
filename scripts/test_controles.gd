@@ -750,13 +750,19 @@ func _signes() -> void:
 	var givrees := func() -> int: return e.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
 		func(m: MeshInstance3D) -> bool: return m.material_overlay is ShaderMaterial).size()
 	_verifier(givrees.call() > 0 and not givre is MeshInstance3D, "sur son corps (%d pièces), pas un disque au sol" % givrees.call())
+	var brume := e.get_node_or_null("BrumeFroide") as MultiMeshInstance3D
+	_verifier(brume != null and brume.visible, "    une brume froide à ses pieds, pour le voir de loin")
+	var large := 0.0
+	for i in brume.multimesh.instance_count if brume != null else 0:
+		large = maxf(large, brume.multimesh.get_instance_transform(i).basis.x.length())
+	_verifier(brume != null and brume.multimesh.instance_count <= 10 and large < 0.8, "    peu de volutes, et petites (%.2f m au plus) : légère à dessiner" % large)
 	await _secondes(0.6)
 	_verifier(givre != null and not givre.visible, "qui disparaît")
 	await _secondes(1.0)
-	_verifier(givrees.call() == 0, "le corps a repris ses matières")
+	_verifier(givrees.call() == 0 and brume != null and not brume.visible, "le corps a repris ses matières, la brume est partie")
 	c.ralentir(0.5, 0.5)
 	await _images(3)
-	_verifier(givre.visible and givrees.call() > 0, "ralenti une deuxième fois : le givre revient")
+	_verifier(givre.visible and givrees.call() > 0 and brume.visible, "ralenti une deuxième fois : le givre et la brume reviennent")
 	await _secondes(2.0)
 	Catalogue.forcer_systeme("effets_heros", false)  # comme sur la carte de jeu et Jeanzantest
 	var signes: Node = load("res://scripts/signes_controles.gd").new()
