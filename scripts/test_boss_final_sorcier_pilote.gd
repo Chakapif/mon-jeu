@@ -342,7 +342,11 @@ func _surveiller_le_sol(temps: float) -> void:
 	# dépasse le moins, c'est la règle.
 	if _hors_du_sol == 1 and terrain.place_du_corps(sorcier.global_position, sorcier.rayon_corps) == Vector3.INF:
 		pose = false
-	_hors_du_sol = _hors_du_sol + 1 if pose and not sorcier.en_saut() and not terrain.tient(sorcier.global_position, sorcier.rayon_corps * 0.98) else 0
+	# À sa taille exacte aussi : c'est ce que vérifie le jeu. Une fente de quelques centimètres entre
+	# deux morceaux de sol ne compte pas.
+	var tenu_entier: bool = terrain.tient(sorcier.global_position, sorcier.rayon_corps * 0.98) \
+		or terrain.tient(sorcier.global_position, sorcier.rayon_corps)
+	_hors_du_sol = _hors_du_sol + 1 if pose and not sorcier.en_saut() and not tenu_entier else 0
 	_hors_du_sol_max = maxi(_hors_du_sol_max, _hors_du_sol)
 	if _hors_du_sol == 2:
 		var tenu := 0.0
