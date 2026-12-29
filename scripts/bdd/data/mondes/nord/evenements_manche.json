@@ -4,14 +4,15 @@
 		"centre": [
 			-170.0,
 			0.0
-		]
+		],
+		"rayon": 34.0
 	},
 	"evenements": {
 		"manche_10": {
 			"repere": {
 				"position": [
-					-192.0,
-					17.0
+					-184.0,
+					40.0
 				]
 			}
 		}
