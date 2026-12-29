@@ -17,6 +17,7 @@ const Accompagnement := preload("res://scripts/accompagnement.gd")
 const COURSE := "Running_A"
 const ALLURE_COURSE := 5.0  # m/s où le clip est à sa cadence normale (player.gd)
 const CADENCE_MAX := 2.0
+const FONDU_GESTE := 0.3  # s
 const MARQUES := {"a_donner": "!", "a_rendre": "?", "": ""}
 
 ## Vrai tant que sa fenêtre de dialogue est ouverte (dialogue.gd).
@@ -36,6 +37,18 @@ func _ready() -> void:
 		if modele_racine.get_child_count() > 0:
 			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "course", [COURSE], [COURSE])
 		add_child(Accompagnement.new(self))
+
+
+func _clips_en_plus() -> Array:
+	return donnees["gestes"].values()
+
+
+## Joue un de ses gestes (« gestes » de pnjs.json) puis revient au repos. Rien s'il ne l'a pas.
+func faire(geste: String) -> void:
+	var clip: String = bibliotheque_animations + "/" + donnees["gestes"].get(geste, "")
+	if lecteur.has_animation(clip):
+		lecteur.play(clip, FONDU_GESTE)
+		lecteur.queue(bibliotheque_animations + "/" + anim_repos)
 
 
 ## "a_donner", "a_rendre" ou "" : ce que ce PNJ attend du joueur.
