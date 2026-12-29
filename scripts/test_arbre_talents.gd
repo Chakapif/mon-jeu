@@ -660,14 +660,24 @@ func _tester_annonce() -> void:
 	print("        " + _annonce().texte.text.replace("\n", " / "))
 	_verifier(_barre() == DEPART and _talents.perdus.size() == 2 and "foudre" in _talents.perdus
 		and "lancer_poignards" in _talents.perdus, "deux sorts partis de la barre, et notés %s" % [_talents.perdus])
-	_verifier(_annonce().is_visible_in_tree() and _dit(["Lancer de poignards et Foudre", "Touche N", "23 points", "porte d'abord « Robe de magicien »"]),
-		"il les nomme, avec la touche, les points et la robe à porter")
-	_verifier(_dit(["sac est plein"]), "robe pas encore reçue : il dit qu'elle attend une place")
+	_verifier(_annonce().is_visible_in_tree() and _annonce().texte.text == "23 points de talents à placer, touche N",
+		"une seule ligne : « %s »" % _annonce().texte.text)
 	await _verifier_sa_place()
+	_hud._basculer_panneau(_hud.panneau_talents)
+	await _images()
+	var foudre := _case("foudre")
+	_verifier(["foudre", "lancer_poignards"].all(func(id: String) -> bool:
+		return _case(id)._rang.text == "À reprendre" and _case(id).modulate.a == 1.0) and _case("vigueur")._rang.text == "0 / 4",
+		"dans la fenêtre, les deux sorts portent « À reprendre », et eux seuls")
+	_verifier(_bulle_dit(foudre, ["Tu savais ce sort", "Il faut porter : Robe de magicien", "sac est plein"]),
+		"le détail est sur le sort : %s" % foudre._get_tooltip(Vector2.ZERO).replace("\n", " / "))
+	_verifier(_hud.panneau_talents._entetes["mage"][1].text == "Robe de magicien : ton sac est plein",
+		"robe pas encore reçue, sous le nom de la branche : « %s »" % _hud.panneau_talents._entetes["mage"][1].text)
+	_hud._fermer_tous_les_panneaux()
 	_joueur.cadeaux = TENUES.values()
 	_joueur.inventaire.ajouter("robe_magicien")
 	await _images()
-	_verifier(not _dit(["sac est plein"]) and _dit(["Robe de magicien"]), "robe reçue : il ne parle plus du sac")
+	_verifier(not _bulle_dit(foudre, ["sac est plein"]) and _bulle_dit(foudre, ["Robe de magicien"]), "robe reçue : il ne parle plus du sac")
 
 	_hud._basculer_panneau(_hud.panneau_talents)
 	await _images()
@@ -675,8 +685,8 @@ func _tester_annonce() -> void:
 	_talents.mettre("lancer_poignards")
 	_hud._fermer_tous_les_panneaux()
 	await _images()
-	_verifier(_annonce().visible and _dit(["Foudre s'apprend maintenant", "22 points"]) and not _dit(["poignards"]),
-		"un sort repris : il ne parle plus que de l'autre")
+	_verifier(_annonce().visible and _dit(["22 points"]) and not _bulle_dit(_case("lancer_poignards"), ["Tu savais"])
+		and _bulle_dit(_case("foudre"), ["Tu savais"]), "un sort repris : il ne reste que l'autre")
 	_annonce()._process(_annonce().DUREE)
 	_verifier(not _annonce().visible, "il part seul après %d s" % _annonce().DUREE)
 
@@ -700,8 +710,8 @@ func _tester_annonce() -> void:
 	petite.erase("talents")
 	petite["personnage"]["sorts"] = {"connus": DEPART.filter(func(id: String) -> bool: return id != "") + ["foudre"], "barre": DEPART}
 	await _rouvrir(petite)
-	_verifier(_talents.perdus == ["foudre"] and _annonce().visible and not _dit(["poignards"]),
-		"il ne cite que ce que ce héros savait %s" % [_talents.perdus])
+	_verifier(_talents.perdus == ["foudre"] and _annonce().visible and _dit(["4 points de talents"]),
+		"seul ce que ce héros savait est à reprendre %s" % [_talents.perdus])
 	for i in 4:
 		_talents.mettre("vigueur")
 	await _rouvrir(_joueur.vers_dictionnaire())
@@ -719,6 +729,10 @@ func _annonce() -> PanelContainer:
 
 func _dit(mots: Array) -> bool:
 	return mots.all(func(m: String) -> bool: return m in _annonce().texte.text)
+
+
+func _bulle_dit(case: Button, mots: Array) -> bool:
+	return mots.all(func(m: String) -> bool: return m in case._get_tooltip(Vector2.ZERO))
 
 
 # Comme à l'ouverture d'une partie : le joueur est relu, puis la carte arrive.
