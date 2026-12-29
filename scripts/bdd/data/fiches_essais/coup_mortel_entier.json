@@ -1,0 +1,15 @@
+{
+	"id": "coup_mortel_entier",
+	"nom": "Le coup qui tue écrit toute sa force",
+	"description": "Il reste 60 points de vie à l'ennemi et le coup en vaut 135 : on lit 135, pas 60. On voit ainsi si une nouvelle arme frappe plus fort, même quand on tue d'un coup.",
+	"ou": "Partout sur la carte d'essai. Ailleurs, on lit la vie qui restait.",
+	"lieu": null,
+	"comment": "Tuer un squelette d'un seul coup : le nombre dépasse sa vie. Dans le journal de partie, la ligne [chiffres] donne le plus gros.",
+	"trace": "\\[chiffres\\] affichés : ",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 316,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « coup_mortel_entier » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "coup_mortel_entier"
+}
