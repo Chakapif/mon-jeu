@@ -151,6 +151,7 @@ func _creer_le_coeur() -> void:
 	var chair: StandardMaterial3D = Chairs.matiere("chair", true).duplicate()  # à lui seul : il change de couleur
 	chair.emission_enabled = true
 	chair.emission_texture = Chairs.lueur_du_coeur()
+	chair.emission_on_uv2 = true
 	chair.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	_coeur = Formes.maille(Chairs.coeur(2.2, float(reglages["salle_hauteur"]) - 1.0), chair)
 	_coeur.position.y = pente.haut() + 2.0

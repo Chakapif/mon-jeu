@@ -61,23 +61,16 @@ static func a_plat(nom: String, sombre := false) -> StandardMaterial3D:
 	return _faites[cle]
 
 
-## Ce qui luit dans son cœur : ses plis restent sombres, le reste s'allume d'une seule teinte.
-## Avec l'image de la chair, la lueur dorée ferait des coulées de lave.
+## Ce qui luit dans son cœur, du muscle sombre aux artères : UV2 dit où (voir « coeur »).
+## Le muscle garde ainsi sa chair ; allumé partout, ce ne serait qu'une tache plate.
 static func lueur_du_coeur() -> Texture2D:
 	if not _faites.has("lueur du coeur"):
-		var image: Image = load(DOSSIER + "chair_orm.webp").get_image()
-		if image == null:  # sans écran, pas d'image
-			return null
-		if image.is_compressed():
-			image.decompress()
-		image.clear_mipmaps()
-		image.resize(256, 256, Image.INTERPOLATE_LANCZOS)
-		for y in 256:
-			for x in 256:
-				var gris := lerpf(0.16, 0.56, pow(image.get_pixel(x, y).r, 2.0))
-				image.set_pixel(x, y, Color(gris, gris, gris))
-		image.generate_mipmaps()
-		_faites["lueur du coeur"] = ImageTexture.create_from_image(image)
+		var pente := Gradient.new()
+		pente.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		pente.colors = PackedColorArray([Color(0.05, 0.05, 0.05), Color(0.10, 0.10, 0.10), Color(0.50, 0.50, 0.50)])
+		var image := GradientTexture1D.new()
+		image.gradient = pente
+		_faites["lueur du coeur"] = image
 	return _faites["lueur du coeur"]
 
 
@@ -305,7 +298,8 @@ static func _brin(chemin: Callable, gros: float, long: float, graine: int, bout 
 		var noeud := bruit.get_noise_3d(part * long * 2.0, cos(tour) * 1.2, sin(tour) * 1.2)
 		var r := gros * lerpf(1.0, bout, pow(part, 0.8)) * (1.0 + 0.55 * noeud + 0.14 * cos(tour * 3.0))
 		var ombre := clampf(0.7 + 0.5 * noeud + 0.25 * sin(tour), 0.3, 1.0)
-		return [ici + (cote * cos(tour) + dessus * sin(tour)) * r, Vector2(float(i) / pans, part * long * 0.6), Color(ombre, ombre, ombre)], true)
+		return [ici + (cote * cos(tour) + dessus * sin(tour)) * r, Vector2(float(i) / pans, part * long * 0.6), Color(ombre, ombre, ombre),
+			0.7 * pow(0.5 + 0.5 * cos(tour * 2.0 + noeud * 3.0), 9.0)], true)
 
 
 ## Son cœur : un vrai muscle, penché, la pointe en bas. Des artères courent dans ses sillons ;
@@ -315,8 +309,8 @@ static func coeur(rayon: float, plafond: float) -> ArrayMesh:
 	bruit.seed = 33
 	bruit.frequency = 0.22
 	bruit.fractal_octaves = 3
-	var tour := 72
-	var rangs := 52
+	var tour := 112
+	var rangs := 80
 	var muscle := _nappe(tour, rangs, func(i: int, j: int) -> Array:
 		var angle := float(i % tour) / tour * TAU
 		var part := clampf(float(j) / rangs, 0.01, 0.99)
@@ -337,7 +331,8 @@ static func coeur(rayon: float, plafond: float) -> ArrayMesh:
 		var ombre := clampf(0.62 + 0.45 * bosse - 0.42 * creux + 0.55 * artere + 0.28 * branche + 0.07 * fibre, 0.18, 1.0)
 		var place := sens * loin * Vector3(1.0, 1.28, 0.86)
 		place.x -= 0.38 * rayon * smoothstep(0.1, -1.0, haut)
-		return [place, Vector2(float(i) / tour * 3.0, part * 1.8), Color(ombre, ombre, ombre)], true)
+		return [place, Vector2(float(i) / tour * 3.0, part * 1.8), Color(ombre, ombre, ombre),
+			clampf(artere + 0.75 * branche * branche, 0.0, 1.0)], true)
 	var tout := SurfaceTool.new()
 	tout.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tout.append_from(muscle, 0, Transform3D.IDENTITY)
@@ -353,18 +348,21 @@ static func coeur(rayon: float, plafond: float) -> ArrayMesh:
 	return tout.commit()
 
 
-# Une grille de points : [param point] (i, j) -> [place, uv, couleur]. [param boucle] : la
-# dernière colonne rejoint la première, sans couture dans la lumière.
+# Une grille de points : [param point] (i, j) -> [place, uv, couleur], et ce qui y luit s'il y a
+# lieu. [param boucle] : la dernière colonne rejoint la première, sans couture dans la lumière.
 static func _nappe(tour: int, rangs: int, point: Callable, boucle: bool) -> ArrayMesh:
 	var places := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var teintes := PackedColorArray()
+	var lueurs := PackedVector2Array()
 	for j in rangs + 1:
 		for i in tour + 1:
 			var ici: Array = point.call(i, j)
 			places.append(ici[0])
 			uvs.append(ici[1])
 			teintes.append(ici[2])
+			if ici.size() > 3:
+				lueurs.append(Vector2(lerpf(0.02, 0.98, ici[3]), 0.5))  # pile au bord, l'image recommence
 	var normales := PackedVector3Array()
 	var tangentes := PackedFloat32Array()
 	var large := tour + 1
@@ -393,6 +391,8 @@ static func _nappe(tour: int, rangs: int, point: Callable, boucle: bool) -> Arra
 	tout[Mesh.ARRAY_TANGENT] = tangentes
 	tout[Mesh.ARRAY_TEX_UV] = uvs
 	tout[Mesh.ARRAY_COLOR] = teintes
+	if not lueurs.is_empty():
+		tout[Mesh.ARRAY_TEX_UV2] = lueurs
 	tout[Mesh.ARRAY_INDEX] = coins
 	var forme := ArrayMesh.new()
 	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tout)

@@ -179,12 +179,12 @@ func son(nom: String, point: Vector3) -> void:
 func battre(part: float, teinte: Color, force := 1.0) -> void:
 	coeur.scale = Vector3.ONE * (1.0 + part)
 	var matiere: StandardMaterial3D = coeur.material_override
-	matiere.albedo_color = teinte.lerp(Color.WHITE, 0.4)
+	matiere.albedo_color = _repos.lerp(teinte, 0.35).lerp(Color.WHITE, 0.4)  # la chair reste de la chair
 	matiere.emission = teinte
-	# Au repos, un muscle à peine luisant ; il ne s'allume que pour prévenir.
-	matiere.emission_energy_multiplier = 1.5 * force * lerpf(0.22, 1.0, clampf(force - 1.0, 0.0, 1.0))
+	# Au repos, ses artères rougeoient à peine ; elles ne s'allument que pour prévenir.
+	matiere.emission_energy_multiplier = lerpf(1.2, 3.0, clampf((force - 1.0) / 2.5, 0.0, 1.0))
 	_lueur.light_color = teinte.lerp(Color.WHITE, 0.25)
-	_lueur.light_energy = 3.0 * force
+	_lueur.light_energy = lerpf(3.0, 3.0 * force, 0.3)  # trop forte, elle blanchit tout
 
 
 func couleur_de_repos() -> Color:
