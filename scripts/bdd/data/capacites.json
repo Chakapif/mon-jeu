@@ -692,7 +692,7 @@
 		"hauteur_max": 4.0,
 		"degats": 200,
 		"rouvre_les_plaies": true,
-		"facteur_de_dos": 1.4,
+		"facteur_de_dos": 1.6,
 		"interrompt": true
 	}
 ]

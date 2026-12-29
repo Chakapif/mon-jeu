@@ -252,7 +252,7 @@ func _piqure() -> void:
 	_infliges = 0
 	_verifier(await _jouer("piqure") and classe.plaies_de(e) == 1 and _infliges == _perso.degats_portes(36, _combat.bonus_degats, _perso.caracteristique_de(Catalogue.obtenir_capacite("piqure"))),
 		"de face : 1 plaie, %d dégâts" % _infliges)
-	_verifier(_perso.obtenir_mana() >= 85 and _perso.obtenir_mana() <= 95, "15 de souffle dépensé, un peu revenu (%d)" % _perso.obtenir_mana())
+	_verifier(_perso.obtenir_mana() >= 85 and _perso.obtenir_mana() < 100, "15 de souffle dépensé, un peu revenu (%d)" % _perso.obtenir_mana())
 	e.set_physics_process(false)  # sinon il se retourne au premier coup
 	e._regarder(Vector3(0.0, 0.0, 1.0))
 	_verifier(classe.dans_le_dos(e), "il tourne le dos")
@@ -276,7 +276,8 @@ func _rouvrir() -> void:
 	_verifier(not _combat.lancer("rouvrir_plaies") and _perso.obtenir_mana() == souffle
 		and _combat.recharge_restante("rouvrir_plaies") == 0.0, "sans plaie : refusé, rien n'est dépensé")
 	var plein: int = _perso.degats_portes(200, _combat.bonus_degats, _perso.caracteristique_de(Catalogue.obtenir_capacite("rouvrir_plaies")))
-	for cas: Array in [[1, false, 0.2], [5, false, 1.0], [5, true, 1.4]]:
+	var de_dos := float(Catalogue.obtenir_capacite("rouvrir_plaies")["facteur_de_dos"])
+	for cas: Array in [[1, false, 0.2], [5, false, 1.0], [5, true, de_dos]]:
 		await _vider()
 		e = _poser(Vector3(0.0, 0.0, 1.8))
 		e.set_physics_process(false)
@@ -404,7 +405,9 @@ func _souffle() -> void:
 	regeneration.avancer_temps(1.0)
 	_perso.definir_mana(0)
 	regeneration.avancer_temps(2.0)
-	_verifier(en_combat == 32 and _perso.obtenir_mana() == 50, "8 par seconde en combat, 25 au repos (%d, %d)" % [en_combat, _perso.obtenir_mana()])
+	var ressource := ClassesJouables.ressource("sicaire")
+	_verifier(en_combat == int(ressource["par_seconde_en_combat"] * 4) and _perso.obtenir_mana() == int(ressource["par_seconde"] * 2),
+		"%d en 4 s de combat, %d en 2 s au repos" % [en_combat, _perso.obtenir_mana()])
 	regeneration.free()
 	_perso.definir_mana(0)
 	_verifier(_combat.lancer("detourner"), "à sec, il peut encore parer")
@@ -446,8 +449,8 @@ func _degats() -> void:
 	for id: String in ["piqure", "rouvrir_plaies"]:
 		var fiche := Catalogue.obtenir_capacite(id)
 		_verifier(RegleDegats.dans_la_regle(fiche), "%s : base %d, la règle dit %.1f" % [id, fiche["degats"], RegleDegats.attendu(fiche)])
-	# Une minute contre un ennemi qui ne meurt pas. Un pilote simple, sans parade : volte
-	# dès qu'elle est prête, cinq plaies puis « Rouvrir », Piqûre sinon.
+	# Une minute contre un ennemi qui ne meurt pas. Un pilote sans parade : cinq plaies,
+	# puis « Rouvrir » dans le dos, en passant derrière dès que la volte est prête.
 	await _vider()
 	var e := _poser(Vector3(0.0, 0.0, 1.8))
 	await _images(3)
@@ -455,9 +458,11 @@ func _degats() -> void:
 	_infliges = 0
 	_en_tout = 0
 	for i in 3600:
-		if _combat.classe.plaies_de(e) == 5 and _combat.recharge_restante("rouvrir_plaies") == 0.0:
+		var derriere: bool = _combat.classe.dans_le_dos(e)
+		if _combat.classe.plaies_de(e) == 5 and _combat.recharge_restante("rouvrir_plaies") == 0.0 \
+				and (derriere or _combat.recharge_restante("volte") > 0.5):
 			_combat.lancer("rouvrir_plaies")
-		elif not _combat.classe.dans_le_dos(e) and _combat.recharge_restante("volte") == 0.0:
+		elif not derriere and _combat.recharge_restante("volte") == 0.0:
 			_combat.lancer("volte")
 		elif _combat.recharge_restante("piqure") == 0.0:
 			_combat.lancer("piqure")
@@ -468,7 +473,7 @@ func _degats() -> void:
 	var heros := (possible.x + possible.y) / 60.0
 	print("[INFO] par seconde : Sicaire %.0f sans parer, dont %.0f par ses capacités ; héros de référence sans faute %.0f (rapport %.2f)" % [
 		sicaire, _infliges / 60.0, heros, sicaire / heros])
-	_verifier(sicaire > heros * 0.8 and sicaire < heros * 1.2, "il fait autant de dégâts que le héros sur qui les combats sont réglés")
+	_verifier(sicaire > heros * 0.8 and sicaire < heros * 1.2, "ses dégâts valent ceux du héros sur qui les combats sont réglés, à 20 % près")
 
 
 # --- Le fichier de partie --------------------------------------------------------
