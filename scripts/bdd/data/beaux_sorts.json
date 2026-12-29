@@ -30,6 +30,10 @@
 			"largeur": 1.1, "irregularite": 0.16, "branches": 14.0, "braise_s": 1.1, "eclat": 6.5,
 			"lumiere": 9.0, "portee_lumiere": 28.0, "lumiere_s": 0.5, "arcs_s": 1.8,
 			"etincelles": 48, "marque": 3.6, "marque_s": 14.0},
+		"_orage": "Les éclairs qui frappent les îles fermées, pour prévenir (orage_des_iles.gd). Ils ne blessent pas.",
+		"orage": {"largeur": 0.75, "irregularite": 0.18, "branches": 9.0, "braise_s": 0.7, "eclat": 4.0,
+			"lumiere": 6.0, "portee_lumiere": 22.0, "lumiere_s": 0.35, "arcs_s": 0.0,
+			"etincelles": 14, "marque": 2.2, "marque_s": 5.0},
 		"petit_impact": {"taille": 1.0, "etincelles": 8, "lumiere": 2.0}
 	},
 	"palettes": {
