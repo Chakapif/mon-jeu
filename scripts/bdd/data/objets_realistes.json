@@ -127,11 +127,14 @@
 		"EtalPotions/FioleVie3": {"modele": "res://assets/objets/grande_potion_vie.glb", "echelle": 0.4, "tourne": [0, 25, 0], "hauteur": 0.887},
 		"EtalPotions/FioleMana": {"modele": "res://assets/objets/potion_mana.glb", "echelle": 0.38, "hauteur": 0.887},
 		"EtalPotions/FioleMana2": {"modele": "res://assets/objets/grande_potion_mana.glb", "echelle": 0.4, "tourne": [0, 40, 0], "hauteur": 0.887},
+		"EtalPotions/SacADos": {"modele": "res://assets/objets/robe_magicien.glb", "echelle": 1.1, "tourne": [0, 12, 0], "hauteur": 0.651},
 		"EtalPotions/Livre": {"modele": "res://assets/objets/livre_magicien.glb", "echelle": 0.6, "tourne": [0, 20, 90], "hauteur": 0.887},
 		"EtalArmures/Collier": {"modele": "res://assets/objets/collier.glb", "echelle": 0.8, "hauteur": 0.887},
 		"EtalArmures/Gant": {"modele": "res://assets/objets/gantelets.glb", "echelle": 0.95, "tourne": [0, 15, 0], "hauteur": 0.887},
 		"EtalArmures/Gant2": {"modele": ""},
-		"EtalArmures/CuirasseAcier": {"modele": "res://assets/objets/cuirasse.glb", "echelle": 1.1, "hauteur": 0.95}
+		"EtalArmures/CuirasseAcier": {"modele": "res://assets/objets/cuirasse.glb", "echelle": 1.1, "hauteur": 0.95},
+		"EtalArmures/CuirasseCuir": {"modele": "res://assets/objets/casque.glb", "echelle": 1.1, "tourne": [0, -20, 0], "hauteur": 0.917},
+		"EtalArmures/CuirasseCuir2": {"modele": "res://assets/objets/bottes.glb", "echelle": 0.9, "tourne": [0, -15, 0], "hauteur": 0.887}
 	},
 	"_reflet": "Le reflet d'un objet par terre, de la couleur de sa rareté : sa force (0 à 1), et le temps entre deux éclats.",
 	"reflet": {
