@@ -48,6 +48,7 @@ func _ready() -> void:
 	add_child(_ciel)
 	_jour = _lumiere(_r["jour"])
 	_jour.shadow_enabled = true
+	_jour.light_specular = float(_r["jour"]["reflets"])
 	_jour.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_jour.directional_shadow_max_distance = 70.0
 	_jour.directional_shadow_split_1 = 0.3
@@ -220,6 +221,7 @@ func _creer_l_environnement() -> Environment:
 func _poser_la_coupole() -> void:
 	_habit = ShaderMaterial.new()
 	_habit.shader = COUPOLE
+	_habit.render_priority = -100  # derrière tout : les éclairs, les lambeaux et la pluie passent devant
 	_habit.set_shader_parameter("bruit", BRUIT)
 	_habit.set_shader_parameter("etoiles", load("res://assets/ciel/etoiles.webp"))
 	for nom: String in ["sombre", "moyen", "clair", "horizon"]:
