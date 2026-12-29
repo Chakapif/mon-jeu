@@ -29,6 +29,7 @@ const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassar
 var _nb := 0
 var _echecs := 0
 var _graines := 2
+var _premiere := 0             # la première graine jouée : « premiere=7 graines=1 » rejoue la partie 7
 var _bavard := false
 var _tours_a_l_arc := 1
 var _avec := PackedStringArray()   # systèmes allumés en plus
@@ -55,6 +56,8 @@ func _lancer() -> void:
 			choix = Array(argument.trim_prefix("seulement=").split(","))
 		elif argument.begins_with("graines="):
 			_graines = int(argument.trim_prefix("graines="))
+		elif argument.begins_with("premiere="):
+			_premiere = int(argument.trim_prefix("premiere="))
 		elif argument.begins_with("tours_a_l_arc="):
 			_tours_a_l_arc = int(argument.trim_prefix("tours_a_l_arc="))
 		elif argument.begins_with("avec="):
@@ -461,7 +464,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			juge.fermes.reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(juge.fermes.size(), 1.0)])
 		print("        toutes les 5 s, mètres parcourus : %s ; %.0f m en tout, dans un rectangle de %.0f m sur %.0f" % [juge.parcours,
 			juge.chemin, juge.coin_max.x - juge.coin_min.x, juge.coin_max.y - juge.coin_min.y])
-		print("        sorties libres d'où l'on voit Cethiel : %d au moins, aucune pendant %.1f s" % [juge.sorties_min, juge.sans_sortie])
+		print("        sorties libres d'où l'on voit Cethiel : %d au moins, aucune pendant %.1f s %s" % [juge.sorties_min, juge.sans_sortie, juge.sans_sortie_quand])
+		print("        terrain fermé par le feu : %d %% au plus, %.1f s au-dessus de la limite" % [roundi(juge.ferme_max * 100.0), juge.trop_ferme])
 		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
 		print("        coups reçus encore étourdi du précédent : ", _releve["suivis"])
 		print("        calcul du jeu par image : %.1f ms en moyenne, %.1f au plus (16,7 disponibles)" % [
@@ -491,7 +495,7 @@ func _combats() -> void:
 	var ouvertures := [[], [], []]
 	var injustes := 0
 	var traque := []
-	for graine in _graines:
+	for graine in range(_premiere, _premiere + _graines):
 		var lignes := await _partie("appliqué", graine, 0.35, 0.0)
 		for i in lignes.size():
 			injustes += lignes[i]["injustes"]
@@ -517,7 +521,7 @@ func _combats() -> void:
 func _moyen(nom := "moyen") -> void:
 	var injustes := 0
 	var fins := []
-	for graine in _graines:
+	for graine in range(_premiere, _premiere + _graines):
 		var lignes := await _partie(nom, graine, 0.5, 0.5)
 		injustes += lignes.reduce(func(n: int, l: Dictionary) -> int: return n + l["injustes"], 0)
 		fins.append("%d tours gagnés, fin en %.0f s" % [lignes.filter(func(l: Dictionary) -> bool: return l["gagne"]).size(), lignes[-1]["s"]])
@@ -540,7 +544,7 @@ func _archer() -> void:
 	var durees := []
 	var notes := [0]
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: notes[0] += int("le prennent pour cible" in ligne))
-	for graine in _graines:
+	for graine in range(_premiere, _premiere + _graines):
 		for ligne: Dictionary in await _partie("archer", graine, 0.35, 0.0, _tours_a_l_arc):
 			injustes += ligne["injustes"]
 			blesse += int(ligne["bas"] < 1.0)
@@ -561,7 +565,7 @@ func _maladroit() -> void:
 	var perdus := 0
 	var gagnes := 0
 	var injustes := 0
-	for graine in _graines:
+	for graine in range(_premiere, _premiere + _graines):
 		var lignes := await _partie("maladroit", graine, 0.7, 0.35)
 		perdus += 1 if not lignes[-1]["gagne"] else 0
 		injustes += lignes.reduce(func(n: int, l: Dictionary) -> int: return n + l["injustes"], 0)

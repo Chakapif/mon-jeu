@@ -44,6 +44,9 @@ var coin_max := -Vector2.INF
 ## moins qu'il y en a eu, et les secondes passées sans aucune.
 var sorties_min := 99
 var sans_sortie := 0.0
+var sans_sortie_quand := []   # le moment, ce qui menaçait alors, et la part fermée
+var ferme_max := 0.0          # part du terrain fermée par le feu, au plus
+var trop_ferme := 0.0         # secondes au-dessus de la limite « brule_max », en tout
 
 var _regard := 0.0
 var _calme_de_suite := 0.0
@@ -54,6 +57,7 @@ var _avant := Vector3.INF
 var _pilote                  # pilote_dragons.gd : il sait lire les zones
 var _duel: Node
 var _temps := 0.0
+var _debut := 0.0             # heure du début de ce tour
 var _vues := {}              # nom -> {"depuis", "sortie", "dedans"}
 
 
@@ -79,6 +83,10 @@ func commencer() -> void:
 	coin_max = -Vector2.INF
 	sorties_min = 99
 	sans_sortie = 0.0
+	sans_sortie_quand.clear()
+	ferme_max = 0.0
+	trop_ferme = 0.0
+	_debut = _temps
 	_regard = 0.0
 	_calme_de_suite = 0.0
 	_frappe_de_suite = 0.0
@@ -108,7 +116,11 @@ func regarder(delta: float) -> void:
 	if _regard >= 0.5:
 		var libres := _sorties_en_vue()
 		sorties_min = mini(sorties_min, libres)
-		sans_sortie += _regard if libres == 0 else 0.0
+		if libres == 0:
+			sans_sortie += _regard
+			sans_sortie_quand.append("à %.1f s, menacé par %s%s, %d %% fermé" % [_temps - _debut,
+				zones.map(func(z: Array) -> String: return "%s dans %.1f s" % [z[0].get_slice(" ", 0), z[2]]),
+				" et un mur annoncé" if annonces > 0 else "", roundi(_duel.espace.part_brulee() * 100.0)])
 		_regard = 0.0
 	for zone: Array in zones:
 		if not _vues.has(zone[0]):
@@ -142,6 +154,9 @@ func _mesurer_l_espace(delta: float) -> void:
 	_avant = ici
 	coin_min = coin_min.min(Vector2(ici.x, ici.z))
 	coin_max = coin_max.max(Vector2(ici.x, ici.z))
+	var ferme: float = _duel.espace.part_brulee()
+	ferme_max = maxf(ferme_max, ferme)
+	trop_ferme += delta if ferme > float(_duel.reglages["fermer"]["brule_max"]) else 0.0
 	_depuis_releve += delta
 	if _depuis_releve >= 5.0:
 		_depuis_releve -= 5.0
