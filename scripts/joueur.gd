@@ -78,6 +78,9 @@ signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: Str
 const CASES_BARRE_OBJETS := 6
 signal barre_change
 var barre_objets: Array = _barre_lue([])
+## Son loup (loup_de_la_carte.gd) : {"sorte", "vie", "couche", "lieu"}, {} sans lui. Il
+## appartient à la partie : la mort qui fait tout perdre l'emporte.
+var compagnon := {}
 
 ## Les cadeaux de départ déjà donnés dans cette partie ("fournis", butin.json) :
 ## chacun ne l'est qu'une fois (butin_joueur.gd). null : sauvegarde d'avant cette note.
@@ -474,6 +477,19 @@ func relire_donnees() -> void:
 	charger_dictionnaire(vers_dictionnaire())
 
 
+# Abîmé dans le fichier, il redevient un loup debout et en pleine forme.
+static func _compagnon_lu(lu) -> Dictionary:
+	if not lu is Dictionary or lu.get("sorte") != "loup":
+		return {}
+	var vie = lu.get("vie")
+	var propre := {"sorte": "loup", "vie": clampf(vie, 0.0, 1.0) if vie is float or vie is int else 1.0,
+		"couche": lu.get("couche") is bool and lu["couche"]}
+	var lieu = lu.get("lieu")
+	if lieu is Array and lieu.size() == 3 and lieu.all(func(v) -> bool: return (v is float or v is int) and absf(v) < 10000.0):
+		propre["lieu"] = lieu.duplicate()
+	return propre
+
+
 ## Tout ce qui décrit le joueur, prêt à être sérialisé par sauvegarde.gd.
 func vers_dictionnaire() -> Dictionary:
 	var donnees := {
@@ -493,6 +509,8 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["assaut"] = assaut.vers_dictionnaire()
 	if cadeaux != null:
 		donnees["cadeaux"] = cadeaux.duplicate()
+	if not compagnon.is_empty():
+		donnees["compagnon"] = compagnon.duplicate(true)
 	if sorts_vus != null:
 		donnees["style"]["sorts_vus"] = sorts_vus.duplicate()
 	if not inventaire.proteges.is_empty():
@@ -504,6 +522,7 @@ func vers_dictionnaire() -> Dictionary:
 
 func charger_dictionnaire(donnees: Dictionary) -> void:
 	personnage.immortel = false  # jamais d'un personnage à l'autre
+	compagnon = _compagnon_lu(donnees.get("compagnon"))
 	var donnees_personnage = donnees.get("personnage", {})
 	talents.commencer_le_chargement()
 	if typeof(donnees_personnage) == TYPE_DICTIONARY:

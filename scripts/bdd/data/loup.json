@@ -1,0 +1,39 @@
+{
+	"modele": "res://assets/quaternius/creatures/loup.glb",
+	"taille": 1.0,
+	"tourne_degres": 0.0,
+	"animations": {"repos": "Idle", "assis": "Idle_2", "marche": "Walk", "course": "Gallop", "mord": "Attack", "couche": "Death", "touche": "Idle_HitReact_Left"},
+	"sauvetage": {
+		"lieu": [-47.0, 0.0, -26.0],
+		"gardiens": ["squelette_guerrier", "squelette_guerrier", "squelette_eclaireur"],
+		"rayon_m": 2.6
+	},
+	"suit": {
+		"course_m_s": 12.0,
+		"marche_m_s": 4.0,
+		"cote_m": 2.2,
+		"devant_m": 0.6,
+		"repart_m": 3.5,
+		"court_au_dela_m": 6.0,
+		"rejoint_au_dela_m": 38.0,
+		"rejoint_apres_s": 4.0,
+		"loin_de_la_camera_m": 1.2
+	},
+	"morsure": {
+		"part_du_heros": 0.1,
+		"recharge_s": 2.4,
+		"annonce_s": 0.35,
+		"portee_m": 1.3,
+		"loin_du_heros_m": 18.0,
+		"retient_part": 0.5,
+		"retient_s": 2.5,
+		"retient_recharge_s": 9.0
+	},
+	"vie": {
+		"coups_avant_de_tomber": 7,
+		"portee_des_coups_m": 2.4,
+		"se_remet_apres_s": 6.0,
+		"se_remet_par_s": 0.04,
+		"soigne_m": 3.5
+	}
+}
