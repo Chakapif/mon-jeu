@@ -25,6 +25,7 @@ const TAILLES := {"potion_vie": [0.37, 0.89], "grande_potion_vie": [0.37, 0.89],
 const LARGE_AU_PLUS := 0.65
 ## Les outils se tiennent au même endroit : la même longueur au-dessus et au-dessous de la main.
 const OUTILS := {"hache_bucheron": [-0.27, 0.97], "pioche": [-0.32, 1.40]}
+const TIRS_DU_HEROS := ["tir_rapide", "tir_puissant", "tir_multiple", "pluie_fleches", "fleche_explosive", "tir_en_eventail"]
 
 var _echecs := 0
 var _joueur: CharacterBody3D
@@ -99,6 +100,8 @@ func _tester_les_fichiers() -> void:
 	_verifier(dessines.is_empty(), "plus aucun n'a un modèle de dessin animé %s" % [dessines])
 	var tireurs := Catalogue.lister_pnjs().filter(func(p: Dictionary) -> bool: return "Skeleton_Arrow" in str(p["attaque"].get("modele", "")))
 	_verifier(tireurs.is_empty(), "les ennemis tirent la vraie flèche")
+	for id: String in TIRS_DU_HEROS:
+		_verifier(Catalogue.obtenir_capacite(id)["modele"] == NOUVEAUX + "fleche.glb", "%s : le héros tire la vraie flèche" % id)
 	for id: String in ["casque", "anneau_elfique", "longue_vue"]:
 		_verifier(Catalogue.obtenir_objet(id)["modele"] == "", "%s : rien de plus en main" % id)
 
@@ -206,6 +209,8 @@ func _garder_les_anciens(carte: String) -> void:
 	_verifier(changes.is_empty(), "%s : aucun objet n'a changé de modèle %s" % [carte, changes])
 	_verifier(Catalogue.lister_pnjs().all(func(p: Dictionary) -> bool: return not NOUVEAUX in str(p["attaque"].get("modele", ""))),
 		"%s : les ennemis gardent leur flèche" % carte)
+	_verifier(TIRS_DU_HEROS.all(func(id: String) -> bool: return not NOUVEAUX in str(Catalogue.obtenir_capacite(id)["modele"])),
+		"%s : le héros garde la sienne" % carte)
 	var intrus := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.scene_file_path.begins_with(NOUVEAUX))
 	_verifier(intrus.is_empty(), "%s : aucun nouveau modèle posé %s" % [carte, intrus])
 	for coffre: Node in get_nodes_in_group("coffres"):

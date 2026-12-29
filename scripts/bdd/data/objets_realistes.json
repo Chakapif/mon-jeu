@@ -100,9 +100,10 @@
 			]
 		}
 	},
-	"_projectiles": "Ce que tirent les ennemis : l'ancien modèle, puis le nouveau.",
+	"_projectiles": "Ce que tirent les ennemis et le héros : l'ancien modèle, puis le nouveau.",
 	"projectiles": {
-		"res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf": "res://assets/objets/fleche.glb"
+		"res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf": "res://assets/objets/fleche.glb",
+		"res://assets/kaykit/adventurers/Assets/gltf/arrow_bow.gltf": "res://assets/objets/fleche.glb"
 	},
 	"_decors": "Trois coffres de butin, posés selon l'endroit (« coffres », plus bas), le coffre personnel et le mannequin.",
 	"decors": {

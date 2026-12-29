@@ -26,17 +26,17 @@ static func fiche() -> Dictionary:
 
 
 ## Appelé par le catalogue, une fois les systèmes connus : le modèle des objets, en main
-## comme lancés, et celui des flèches des ennemis.
-static func habiller(objets: Dictionary, pnjs: Dictionary) -> void:
+## comme lancés, et celui des flèches, des ennemis comme du héros.
+static func habiller(objets: Dictionary, pnjs: Dictionary, capacites: Dictionary) -> void:
 	var modeles: Dictionary = fiche()["modeles"]
 	for id: String in modeles:
 		if objets.has(id):
 			objets[id]["modele"] = modeles[id]
 	var projectiles: Dictionary = fiche()["projectiles"]
-	for pnj: Dictionary in pnjs.values():
-		var attaque: Dictionary = pnj.get("attaque", {})
-		if projectiles.has(attaque.get("modele", "")):
-			attaque["modele"] = projectiles[attaque["modele"]]
+	var tirs: Array = pnjs.values().map(func(pnj: Dictionary) -> Dictionary: return pnj.get("attaque", {}))
+	for tir: Dictionary in tirs + capacites.values():
+		if projectiles.has(tir.get("modele", "")):
+			tir["modele"] = projectiles[tir["modele"]]
 
 
 ## Comment [param objet] se pose par terre : {"modele", "tourne" (degrés)}, {} s'il se

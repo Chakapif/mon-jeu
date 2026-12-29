@@ -199,7 +199,7 @@ static func _assurer_chargement() -> void:
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
 	if _systemes.get("objets_realistes", false):
-		ObjetsRealistes.habiller(_objets, _pnjs)
+		ObjetsRealistes.habiller(_objets, _pnjs, _capacites)
 	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la
 	# longue-vue) n'en a pas.
 	if _systemes.get("outils_qualite", false) and not _qualites.is_empty():
