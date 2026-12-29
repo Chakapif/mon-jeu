@@ -21,7 +21,7 @@ const CHAMPS := ["id", "nom", "description", "ou", "lieu", "comment", "reglages"
 const TEXTES := ["nom", "description", "ou", "comment"]  # une valeur peut y être citée
 const DEPOT := "https://github.com/Chakapif/mon-jeu/issues/"
 
-static var _citation := RegEx.create_from_string("\\{(\\w+\\.json):([\\w.]+)\\}")
+static var _citation := RegEx.create_from_string("\\{([\\w/]+\\.json):([\\w.]+)\\}")
 
 
 ## Les fiches, dans l'ordre des noms de fichier, avec les textes et les valeurs de
