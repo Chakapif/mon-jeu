@@ -32,6 +32,8 @@
 	"combats_dynamiques": ["essai"],
 	"effets_heros": ["essai"],
 	"ennemis_agressifs": ["essai"],
+	"esquive_parfaite": ["essai"],
+	"mise_a_mort": ["essai"],
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
