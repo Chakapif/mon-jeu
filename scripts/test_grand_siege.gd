@@ -44,6 +44,7 @@ func _tout() -> void:
 		await _tester_les_chemins()
 		await _tester_une_echelle()
 		await _tester_les_defenseurs()
+		await _tester_la_chute_du_heros()
 	if seul.is_empty():
 		await _tester_le_belier()
 		await _tester_le_repli()
@@ -320,6 +321,24 @@ func _tester_le_maladroit() -> void:
 	_verifier(_nuit.heure > 120.0, "mais pas tout de suite : il a eu le temps de jouer")
 	await _images(60 * 12)
 	_verifier(_nuit.attente() and _nuit.vivants().is_empty(), "la nuit recommence du début")
+
+
+# Mourir ne fait pas perdre la nuit, mais du terrain.
+func _tester_la_chute_du_heros() -> void:
+	_nuit.recommencer()
+	_nuit._passer(_nuit.Acte.ECHELLES)
+	_nuit._attente_echelle = 1000.0
+	await _images(3)
+	var salle: Node3D = _nuit.suite.cible_salle
+	var avant: int = salle.pv
+	var lui: Personnage = root.get_node("Joueur").personnage
+	lui.definir_pv(0)
+	await _images(3)
+	var perdu := float(avant - salle.pv) / float(_nuit.reglages["suite"]["salle"]["vie"])
+	_verifier(is_equal_approx(perdu, float(_nuit.reglages["suite"]["salle"]["mort_du_heros_part"])) and _nuit.en_cours(),
+		"le héros tombe : la porte de la grande salle perd %d %%, la nuit continue" % roundi(100.0 * perdu))
+	lui.restaurer_tout()
+	await _images(3)
 
 
 # --- La vraie carte --------------------------------------------------------------------

@@ -76,6 +76,7 @@ var _attente_echelle := 0.0
 var _dernier := -1
 var _belier_dans := 0.0
 var _entrent := 0
+var _heros_debout := true
 var _tours: ToursDeFrappe     # qui a le droit de frapper le héros, et quand
 var _entree_dans := 0.0
 var _dehors := 0.0
@@ -383,6 +384,20 @@ func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
 	return ennemi
 
 
+# Il se relève toujours en arrière du front, mais sa chute coûte : l'armée pousse jusqu'à la
+# grande salle, et un de ses feux baisse. Sans cela, tomber vingt fois ne ferait pas perdre.
+func _surveiller_le_heros() -> void:
+	var debout: bool = get_node("/root/Joueur").personnage.est_vivant()
+	if debout == _heros_debout:
+		return
+	_heros_debout = debout
+	if debout or attente() or not en_cours():
+		return
+	var part := float(reglages["suite"]["salle"]["mort_du_heros_part"])
+	noter("le héros tombe : la porte de la grande salle perd %d %%" % roundi(100.0 * part))
+	suite.cible_salle.recevoir(roundi(float(reglages["suite"]["salle"]["vie"]) * part), null)
+
+
 # Ce que retire un coup ordinaire au héros équipé comme prévu : une erreur se paie, sans tuer.
 # Les gros coups, annoncés, ont leur part dans la fiche de l'ennemi (« geste_annonce »).
 func _coup_ordinaire(ennemi: CharacterBody3D) -> int:
@@ -430,6 +445,7 @@ func _passer(nouvel: Acte) -> void:
 
 func _physics_process(delta: float) -> void:
 	_tours.avancer(delta)
+	_surveiller_le_heros()
 	_coup_age += delta
 	match acte:
 		Acte.ATTENTE:
