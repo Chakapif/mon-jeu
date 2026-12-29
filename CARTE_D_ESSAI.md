@@ -62,10 +62,12 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Esquive parfaite | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
+| Sorts de l'arbre : frapper au bon moment | jouable |
 | Gardiens des îles | jouable |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
+| Gestes lointains moins souvent | jouable |
 | Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
@@ -85,13 +87,18 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
 | Mort du héros | jouable |
+| La muraille et le chemin du lac | jouable |
 | Murs qui se cassent | jouable |
+| Haute lande froide | jouable |
 | Nécromancien | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
+| Objets, coffres et mannequins réalistes | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Ombres du soleil plus légères | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
+| Feux hors de vue éteints | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
 | Porte du château dégagée | jouable |
@@ -102,8 +109,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
+| Reflets sur le métal | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
+| Sol gris et herbe sèche | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
@@ -1047,6 +1056,31 @@ Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa mati�
 | Squelette : morceaux qui tombent | 18 | 18 | `scripts/bdd/data/etourdi.json` |
 | Héros : flou de la vue (0 : net) | 1.5 | 1.5 | `scripts/bdd/data/etourdi.json` |
 
+## Sorts de l'arbre : frapper au bon moment
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qui blesse tout autour pendant 2 s, même en avançant ; et le coup brutal, long à lever, qui étourdit deux fois plus longtemps celui qui préparait un gros coup. Elfe : le tir en éventail, trois flèches qui touchent toutes de près ; et la flèche explosive, qui se plante, suit celui qui la porte et saute après 3 s, ou dès qu'on rappuie. Le talent Large éventail augmente les dégâts de l'éventail.
+
+- **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
+- **Comment l'essayer** : Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Il faut un arc ou une arbalète pour les deux tirs, une arme de corps à corps pour les deux autres. Coup brutal : le lancer dès que le cercle d'un gros coup apparaît. Flèche explosive : la planter dans un ennemi, attendre que les autres s'approchent, rappuyer. Tir en éventail : le plus près possible.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/frappes_talents.gd et scripts/fleche_explosive.gd.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durée du tourbillon (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
+| Portée du tourbillon (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une passe du tourbillon | 40 | 40 | `scripts/bdd/data/capacites.json` |
+| Vitesse gardée pendant le tourbillon (part) | 0.5 | 0.5 | `scripts/bdd/data/capacites.json` |
+| Dégâts du coup brutal | 240 | 240 | `scripts/bdd/data/capacites.json` |
+| Temps pour lever le coup brutal (s) | 0.8 | 0.8 | `scripts/bdd/data/capacites.json` |
+| Étourdissement s'il préparait un gros coup (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une flèche de l'éventail | 40 | 40 | `scripts/bdd/data/capacites.json` |
+| Écart entre deux flèches (degrés) | 10 | 10 | `scripts/bdd/data/capacites.json` |
+| Mèche de la flèche explosive (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Rayon de l'explosion (m) | 4 | 4 | `scripts/bdd/data/capacites.json` |
+| Recul de l'explosion (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+
 ## Gardiens des îles
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -1120,6 +1154,16 @@ Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis f
 | Largeur d'une pierre (m) | 1.8 | 1.8 | `scripts/bdd/data/gestes/lave.json` |
 | Largeur en retombant d'un saut (m) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
 | Vitesse de la lueur (m/s) | 1.6 | 1.6 | `scripts/bdd/data/gestes/lave.json` |
+
+## Gestes lointains moins souvent
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : loin de la caméra, un personnage qui attend, marche ou court bouge de 30 à 10 fois par seconde au lieu de chaque image. Hors de l'image, il attend, et il est déjà dans la bonne pose quand il y revient. Un coup, une blessure, une mort, la cible du héros et les boss restent à pleine cadence.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Regarder un groupe de squelettes à plus de 30 m, puis s'en approcher. Tourner la caméra d'un coup : personne ne doit être figé. F1 l'éteint et le rallume.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_lointains" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Gobelin voleur
 
@@ -1448,6 +1492,23 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 
+## La muraille et le chemin du lac
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Une haute muraille de pierre, avec ses tours, entoure la carte à la place des montagnes. La rivière sort par une arche, la gare a sa porte. Un chemin plat va du château au lac, sans colline à monter.
+
+- **Où** : Tout autour de la carte d'essai, et entre le château et le lac.
+- **Comment l'essayer** : Sortir du château par la grande porte et suivre le chemin jusqu'au lac, puis marcher jusqu'au bord de la carte. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Muraille de scenes/essai.tscn dans scenes/main.tscn, avant Nature et SolLande, puis mettre "muraille": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place du mur (m du centre) | 203 | 203 | `scripts/bdd/data/muraille.json` |
+| Tours, le long de chaque côté (m) | [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0] | [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0] | `scripts/bdd/data/muraille.json` |
+| Arche et porte | [{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" }, { "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }] | [{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" }, { "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }] | `scripts/bdd/data/muraille.json` |
+| Chemins aplanis | [{ "nom": "de la grande porte au lac", "large": 3.1, "points": [[57.0, -10.0], [53.0, -14.0], [53.0, -31.0], [57.0, -36.0], [67.0, -37.5], [71.0, -43.0], [72.0, -58.0], [73.0, -72.0], [74.0, -82.0]] }, { "nom": "de la porte nord au lac", "large": 2.8, "points": [[93.7, -31.0], [93.7, -36.0], [90.0, -44.0], [80.0, -52.0], [72.0, -60.0]] }] | [{ "nom": "de la grande porte au lac", "large": 3.1, "points": [[57.0, -10.0], [53.0, -14.0], [53.0, -31.0], [57.0, -36.0], [67.0, -37.5], [71.0, -43.0], [72.0, -58.0], [73.0, -72.0], [74.0, -82.0]] }, { "nom": "de la porte nord au lac", "large": 2.8, "points": [[93.7, -31.0], [93.7, -36.0], [90.0, -44.0], [80.0, -52.0], [72.0, -60.0]] }] | `scripts/bdd/data/muraille.json` |
+
 ## Murs qui se cassent
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
@@ -1466,20 +1527,39 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
 | héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
 
+## Haute lande froide
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, des souches et du bois tombé à la place des arbres et rochers colorés. Les obstacles ne changent pas : même place, même taille, même bois, même pierre.
+
+- **Où** : Partout sur la carte d'essai : la forêt du départ, les rochers de la plaine et des collines.
+- **Comment l'essayer** : Marcher dans la forêt, abattre un arbre, casser un rocher. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Nature de scenes/essai.tscn dans scenes/main.tscn, puis mettre "nature_lande": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance des arbres complets (m) | 28 | 28 | `scripts/bdd/data/nature.json` |
+| Distance des arbres allégés (m) | 70 | 70 | `scripts/bdd/data/nature.json` |
+| Distance des buissons et cailloux (m) | 45 | 45 | `scripts/bdd/data/nature.json` |
+| Distance des ombres d'arbres (m) | 40 | 40 | `scripts/bdd/data/nature.json` |
+| Clarté des arbres | 1.4 | 1.4 | `scripts/bdd/data/nature.json` |
+| Teinte des rochers | [0.58, 0.59, 0.61] | [0.58, 0.59, 0.61] | `scripts/bdd/data/nature.json` |
+| Force du vent dans les branches | 0.1 | 0.1 | `scripts/bdd/data/nature.json` |
+
 ## Nécromancien
 
 **État** : jouable (suivi : [#454](https://github.com/Chakapif/mon-jeu/issues/454))
 
 Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : trois à la fois, neuf en tout, avec la moitié de leur vie et les yeux verts. Il lance aussi un crâne vert là où va le héros. Quand il meurt, ceux qu'il a relevés perdent 70 % de la vie qui leur reste et sont étourdis. Un relevé ne donne ni niveau, ni butin, ni progrès de quête.
 
-- **Où** : Dans les vagues 5, 8, 11 et ainsi de suite, à la place de trois squelettes.
+- **Où** : Dans les vagues 6, 10, 14 et ainsi de suite, à la place de trois squelettes.
 - **Comment l'essayer** : Écrire /necromancien au terminal, ou F1, « Appeler un squelette » : il vient avec trois squelettes. Le tuer en premier. Quand la terre bouge sous les morts, l'étourdir, le repousser ou lui porter un coup puissant : son sort est coupé. Sortir du rond avant que le crâne tombe.
-- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « necromancien » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les vagues doivent être allumées.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « necromancien » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les vagues doivent être allumées. Ses vagues : la ligne « necromancien » de « renforts_vague », dans vagues.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| première vague où il vient | 5 | 5 | `scripts/bdd/data/necromancien.json` |
-| puis toutes les combien de vagues | 3 | 3 | `scripts/bdd/data/necromancien.json` |
+| petits squelettes qu'il remplace dans une vague | 3 | 3 | `scripts/bdd/data/pnjs.json` |
 | sa distance au héros (m) | 12 | 12 | `scripts/bdd/data/necromancien.json` |
 | temps pour couper sa relève (s) | 2 | 2 | `scripts/bdd/data/necromancien.json` |
 | temps entre deux relèves (s) | 10 | 10 | `scripts/bdd/data/necromancien.json` |
@@ -1488,7 +1568,7 @@ Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : t
 | temps pour sortir du rond du crâne (s) | 1.2 | 1.2 | `scripts/bdd/data/necromancien.json` |
 | dégâts du crâne, en part de la vie | 0.32 | 0.32 | `scripts/bdd/data/necromancien.json` |
 | vie perdue par ses relevés à sa mort, en part | 0.7 | 0.7 | `scripts/bdd/data/necromancien.json` |
-| secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
+| secondes de coups pour l'abattre | — | 8 | `scripts/bdd/data/pnjs.json` |
 
 ## Un numéro par objet
 
@@ -1538,6 +1618,24 @@ Un objet du sac lâché dans le décor tombe devant le héros et reste au sol, a
 | Chute la plus haute avant de choisir un autre endroit (m) | 3 | 3 | `scripts/bdd/data/reglages.json` |
 | Attente avant de pouvoir le reprendre (s) | 1 | 1 | `scripts/bdd/data/reglages.json` |
 
+## Objets, coffres et mannequins réalistes
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+Tout ce qu'on ramasse et tout ce qu'on ouvre a un modèle réaliste : potions, bombes, pièces, outils, armures, bijoux, coffres, coffre personnel. Les trois mannequins du coin d'essai sont en paille et en toile, et penchent quand on les frappe. Un objet par terre est posé, plus jamais une icône qui flotte, et un reflet discret de la couleur de sa rareté passe dessus.
+
+- **Où** : Coin d'essai : les trois mannequins et les coffres. Pour les objets : en jeter depuis le sac.
+- **Comment l'essayer** : Ouvrir le sac, glisser un objet dehors, le regarder de près puis de loin, de jour et de nuit. Frapper un mannequin. Ouvrir le coffre personnel.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « objets_realistes » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Rien d'autre : tailles, touches, butin et collisions ne changent pas.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Le modèle de chaque objet, en main et par terre | voir le fichier | voir le fichier | `scripts/bdd/data/objets_realistes.json` |
+| Le modèle du coffre de butin | res://assets/objets/coffre_ferronnerie.glb | res://assets/objets/coffre_ferronnerie.glb | `scripts/bdd/data/objets_realistes.json` |
+| Le reflet de rareté : sa force (0 à 1) | 0.5 | 0.5 | `scripts/bdd/data/objets_realistes.json` |
+| Le temps entre deux éclats du reflet (s) | 4 | 4 | `scripts/bdd/data/objets_realistes.json` |
+| Formes et matières des modèles (à refabriquer avec Blender) | voir le fichier | voir le fichier | `outils/objets/pieces.py` |
+
 ## Rien d'invisible ne bloque
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -1551,6 +1649,20 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Ombres du soleil plus légères
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : le soleil dessine ses ombres dans une image deux fois plus petite. À moins de 7 m, les bords sont un peu plus doux et un détail fin pâlit ; plus loin, rien ne se voit.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Regarder l'ombre du héros et de son arme de près, puis comparer en éteignant le système dans F1.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "ombres_legeres" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Côté de l'image des ombres, en pixels (4096 ailleurs) | 2048 | 2048 | `scripts/bdd/data/ambiance.json` |
 
 ## Pioches et haches de bûcheron de cinq qualités
 
@@ -1569,6 +1681,16 @@ La pioche et la hache de bûcheron existent en pierre, en cuivre, en fer, en or 
 | Chance d'en trouver un en plus sur un corps (0,04 : 4 %) | 0.04 | 0.04 | `scripts/bdd/data/qualites_outils.json` |
 | Chance d'en trouver un en plus dans un coffre | 0.15 | 0.15 | `scripts/bdd/data/qualites_outils.json` |
 | Part de chaque qualité dans ce qu'on trouve | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | `scripts/bdd/data/qualites_outils.json` |
+
+## Feux hors de vue éteints
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : les flammes des torches et des brasiers et la brume des cascades ne sont plus calculées tant que personne ne les voit. Leur lumière ne change pas.
+
+- **Où** : Partout sur la carte d'essai ; le plus net : la cour du château.
+- **Comment l'essayer** : Tourner la caméra d'un coup vers une torche : sa flamme doit être là tout de suite. F1 l'éteint et le rallume.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "particules_hors_de_vue" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Miner les gros rochers à la pioche
 
@@ -1764,6 +1886,20 @@ Plus la vague est dure, plus un squelette donne d'expérience, et plus il a de c
 |---|---|---|---|
 | Expérience et butin en plus, au plus (0.5 = +50 %) | 0.5 | 0.5 | `scripts/bdd/data/vagues.json` |
 
+## Reflets sur le métal
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un ciel simple et fixe, calculé une seule fois.
+
+- **Où** : Partout sur la carte d'essai : armes, armures, boucles, bijoux. Le combat final garde sa lumière.
+- **Comment l'essayer** : Regarder une épée ou une armure de près. F1 pour l'éteindre et comparer, puis recharger la carte.
+- **Pour le mettre dans le jeu** : Avec le ciel spatial : mettre "reflets_du_ciel": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json et de systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force des reflets | 1 | 1 | `scripts/bdd/data/ambiance.json` |
+
 ## Une seule règle pour les dégâts
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
@@ -1808,6 +1944,25 @@ Le sorcier qui ouvre les portails devient le roi déchu : une armure noire bord�
 | Sa taille au lac (m) | 5.8 | 5.8 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 | Sa taille sur les îles (m) | 3.9 | 3.9 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 | Épée levée après l'éclair (s) | 2.6 | 2.6 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+
+## Sol gris et herbe sèche
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.
+
+- **Où** : Partout sur la carte d'essai, sauf dans la cour du château, sur les chemins et dans l'eau.
+- **Comment l'essayer** : Marcher dans la plaine puis au bord du lac. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud SolLande de scenes/essai.tscn dans scenes/main.tscn, puis mettre "sol_lande": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur du tapis d'herbe (m) | 48 | 48 | `scripts/bdd/data/sol_lande.json` |
+| Écart entre deux touffes (m) | 0.5 | 0.5 | `scripts/bdd/data/sol_lande.json` |
+| Taille des touffes | 0.85 | 0.85 | `scripts/bdd/data/sol_lande.json` |
+| Couleur de l'herbe | [0.92, 0.86, 0.66] | [0.92, 0.86, 0.66] | `scripts/bdd/data/sol_lande.json` |
+| Couleur de la lande | [0.39, 0.395, 0.345, 0.28] | [0.39, 0.395, 0.345, 0.28] | `scripts/bdd/data/sol_lande.json` |
+| Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
 
 ## Sorts de l'arbre : bouger et survivre
 
@@ -2086,7 +2241,7 @@ Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | `scripts/bdd/data/vagues.json` |
+| Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 6.0, "toutes_les": 4.0, "ennemi": "necromancien", "systeme": "necromancien" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 6.0, "toutes_les": 4.0, "ennemi": "necromancien", "systeme": "necromancien" }] | `scripts/bdd/data/vagues.json` |
 | Ennemis au plus dans une vague | 7 | 7 | `scripts/bdd/data/vagues.json` |
 | Tours d'attaque : un par attaquant, et leur durée (s) | [3.5, 5.0] | [3.5, 5.0] | `scripts/bdd/data/vagues.json` |
 | Au moins ce temps entre deux gros coups annoncés (s) | 4 | 4 | `scripts/bdd/data/vagues.json` |
