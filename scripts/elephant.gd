@@ -19,7 +19,7 @@ extends "res://scripts/ennemi.gd"
 ##
 ## Système « elephant_sauvage » (carte d'essai) : la clé "sauvage" de ses réglages
 ## remplace les siens (modèle, durée de l'étourdissement...), et elephant_sauvage_vue.gd
-## montre son étourdissement sans étoiles.
+## montre son étourdissement sans étoiles, et la terre qui se fend au lieu du couloir rouge.
 
 ## La course est finie : "heros", "mur" ou "vide". [param contre] : le mur, ou null.
 signal charge_finie(resultat: String, contre: Node)
@@ -401,10 +401,14 @@ func charger(direction: Vector3, distance: float) -> void:
 	_longueur = _course_au_sec(minf(distance - museau + float(fiche["depassement_m"]), float(fiche["distance_max_m"])))
 	charge = Charge.ANNONCE
 	_temps = fiche["annonce_s"]
-	_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(), ROUGE, Effets.RECHERCHE_SOL,
-		float(reglages["corps"]["avant_m"]) + rayon_corps)
 	if _vue != null:
-		_vue.gratter()
+		var mur := _mur_devant(_longueur)  # au-delà, il ne touchera personne
+		var jusqu_a := museau + (_longueur if mur.is_empty() else float(mur["reste"]))
+		_vue.annoncer(jusqu_a, _demi_couloir(), _sol_du_couloir(jusqu_a))
+		_noter("charge annoncée %.2f s : la terre se fend sur %.1f m, large de %.1f m" % [_temps, jusqu_a, 2.0 * _demi_couloir()])
+	else:
+		_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(), ROUGE, Effets.RECHERCHE_SOL,
+			float(reglages["corps"]["avant_m"]) + rayon_corps)
 	_jouer(anim_attaque, true)
 	var geste := lecteur.current_animation_length
 	if geste > 0.0:
@@ -442,6 +446,23 @@ func _course_au_sec(voulue: float) -> float:
 	return voulue
 
 
+# Le vrai sol du couloir, suivi mètre par mètre : une pente s'épouse, un mur ou un toit
+# non. Rend une fonction : point du monde -> hauteur, pour « relief » (effet_zone.gd).
+func _sol_du_couloir(longueur: float) -> Callable:
+	var depart := global_position
+	var devant := avant()
+	var profil := PackedFloat32Array([depart.y])
+	for x in range(1, ceili(longueur) + 2):
+		profil.append(_sol_pres_de(depart + devant * x, profil[-1]))
+	return func(ou: Vector3) -> float:
+		return _sol_pres_de(ou, profil[clampi(roundi((ou - depart).dot(devant)), 0, profil.size() - 1)])
+
+
+func _sol_pres_de(point: Vector3, voisin: float) -> float:
+	var y: Variant = PlaceDeCombat.terrain(self, Vector3(point.x, voisin + DENIVELE, point.z))
+	return y if y != null and absf(y - voisin) < DENIVELE else voisin
+
+
 func _poursuivre_la_charge(delta: float) -> void:
 	velocity = Vector3(0.0, 0.0 if is_on_floor() else velocity.y - gravite * delta, 0.0)
 	vitesse_voulue = Vector3.ZERO
@@ -450,6 +471,8 @@ func _poursuivre_la_charge(delta: float) -> void:
 		return
 	move_and_slide()
 	_temps -= delta
+	if charge == Charge.ANNONCE and _vue != null:
+		_vue.monter(1.0 - _temps / float(reglages["charge"]["annonce_s"]))
 	if _temps > 0.0:
 		_tourner_les_etoiles(delta)
 		return

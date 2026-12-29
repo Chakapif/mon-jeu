@@ -1,7 +1,7 @@
 {
 	"id": "elephant_sauvage",
 	"nom": "Éléphant de guerre, version sauvage",
-	"description": "Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Ni sa vie, ni ses dégâts, ni sa vitesse ne changent.",
+	"description": "Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Avant sa charge, plus de couloir rouge : la terre tremble, se fend et se soulève devant lui, avec des pierres et de la poussière, exactement là où il va passer. Ni sa vie, ni ses dégâts, ni sa vitesse, ni le temps d'annonce ne changent.",
 	"ou": "Tous les éléphants de la carte d'essai. Celui de Jeanzantest garde son allure d'avant, sauf si « elephant_sauvage » est allumé dans le dossier de cette carte : c'est permis.",
 	"lieu": [115, 0.5, 55],
 	"comment": "Se placer devant un mur, attendre sa charge, s'écarter, puis le frapper tant qu'il a les genoux pliés.",
@@ -9,7 +9,8 @@
 	"reglages": [
 		{"nom": "sonné contre un mur (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.sonne_s.mur"},
 		{"nom": "distance de sa tête au mur (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.charge.marge_mur_m"},
-		{"nom": "son modèle", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.modele"}
+		{"nom": "son modèle", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.modele"},
+		{"nom": "hauteur des mottes qui se lèvent devant lui (m)", "fichier": "effets_zone.json", "cle": "matieres.terre.sol.leve_m"}
 	],
 	"etat": "jouable",
 	"issue": 352,
