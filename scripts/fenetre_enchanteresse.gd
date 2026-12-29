@@ -13,6 +13,7 @@ const Enchantements := preload("res://scripts/enchantements.gd")
 const Liste := preload("res://scripts/liste_par_emplacement.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
@@ -267,6 +268,7 @@ func _nom(cle: String) -> String:
 func _ligne(liste: Container, cle: String, texte: String, dessous: String, choisi: bool, action: Callable, couleur_dessous: Color) -> Button:
 	var bouton := Button.new()
 	bouton.focus_mode = Control.FOCUS_NONE
+	bouton.theme_type_variation = &"LigneObjet"
 	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	bouton.text = texte
 	bouton.set_meta("cle", cle)
@@ -314,7 +316,8 @@ func _construire() -> void:
 	panneau.name = "Panneau"
 	add_child(panneau)
 	panneau.mouse_force_pass_scroll_events = false  # la molette ne zoome pas derrière
-	panneau.add_theme_stylebox_override("panel", Liste.fond())
+	panneau.theme_type_variation = &"FenetrePleine"  # elle couvre les barres de vie et la minimap
+	ThemeInterface.habiller(panneau, "enchantements")
 	panneau.anchor_left = 0.5
 	panneau.anchor_right = 0.5
 	panneau.anchor_top = 1.0
@@ -335,6 +338,7 @@ func _construire() -> void:
 	entete.add_theme_constant_override("separation", 24)
 	contenu.add_child(entete)
 	titre = Label.new()
+	titre.theme_type_variation = &"Titre"
 	titre.add_theme_font_size_override("font_size", 20)
 	titre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	entete.add_child(titre)
@@ -385,7 +389,7 @@ func _colonne(parent: Control, nom: String, largeur: float) -> VBoxContainer:
 	parent.add_child(colonne)
 	var etiquette := Label.new()
 	etiquette.text = nom
-	etiquette.add_theme_color_override("font_color", DORE)
+	etiquette.theme_type_variation = &"Rubrique"
 	colonne.add_child(etiquette)
 	var defilement := ScrollContainer.new()
 	defilement.size_flags_vertical = Control.SIZE_EXPAND_FILL
