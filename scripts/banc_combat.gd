@@ -100,6 +100,10 @@ func poser(ecart: Vector3, id := "squelette_guerrier", actif := false, increvabl
 	if not actif:
 		e.vitesse = 0.001
 		e.portee_attaque = 0.0
+		var conduite: Node = e.get("_vif")
+		if conduite != null:  # planté là : ni bond ni esquive (conduite_vive.gd)
+			conduite._attente_bond = INF
+			conduite._attente_esquive = INF
 	ennemis.append(e)
 	return e
 

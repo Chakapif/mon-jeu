@@ -691,7 +691,7 @@ func _relire_le_code() -> void:
 	var inconnus := []
 	for fichier in DirAccess.get_files_at("res://scripts"):
 		if fichier.get_extension() != "gd" or fichier.begins_with("test_") or fichier in CONNUS \
-				or fichier in ["bench.gd", "stats_vitales_joueur.gd"]:
+				or fichier in ["bench.gd", "banc_combat.gd", "stats_vitales_joueur.gd"]:  # deux bancs d'essai, jamais posés en jeu
 			continue
 		for ligne in FileAccess.get_file_as_string("res://scripts/" + fichier).split("\n"):
 			if not ligne.strip_edges().begins_with("#") and motif.search(ligne) != null:
