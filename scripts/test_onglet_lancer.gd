@@ -87,6 +87,8 @@ func _lancer() -> void:
 	await _images()
 	var onglets: TabContainer = _onglet.get_parent()
 	_verifier(onglets.current_tab == 0 and onglets.get_tab_title(0) == "Lancer" and _onglet.is_visible_in_tree(), "« Lancer » est le premier onglet")
+	var defile: Control = _onglet._groupes.get_parent()
+	_verifier(defile.size.y > 400.0 and defile.size.x > 600.0, "les boutons ont de la place à l'écran : %s" % defile.size)
 	_verifier(_bouton("/zz_simple") != null, "la commande nouvelle est là")
 	for ligne: String in ["/vague 5", "/lieu lac", "/phase 1", "/kill", "/immortel", "/ennemis_appeler squelette_guerrier", "/monde arene_vide", "/cethiel"]:
 		_verifier(_bouton(ligne) != null, "un bouton pour %s" % ligne)

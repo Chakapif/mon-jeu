@@ -483,6 +483,7 @@ static func encadrer(panneau: Node, cadre: Control, reglages: Control) -> VBoxCo
 	onglets.get_tab_bar().focus_mode = Control.FOCUS_NONE
 	cadre.add_child(onglets)
 	var lancer: VBoxContainer = load("res://scripts/onglet_lancer.gd").new(panneau)
+	lancer.custom_minimum_size = reglages.custom_minimum_size  # un onglet caché ne tient pas la place
 	onglets.add_child(lancer)
 	reglages.name = "Reglages"
 	onglets.add_child(reglages)
