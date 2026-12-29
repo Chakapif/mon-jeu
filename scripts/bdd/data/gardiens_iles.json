@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Gardiens des îles volantes (système gardiens_iles). Valeurs provisoires : le game designer tranche. Vies et vitesses : pnjs.json. 'degats_part' : part des points de vie maximum du joueur, avant armure ; elle suit « annonce_s » (regle_degats.json). 'mort_s' : durée de sa chute, si celle du modèle est trop courte. 'matiere' : ce qui fend le sol sous son attaque et luit dans les fentes : pierre, feu, givre ou vide (« matieres », dans effets_zone.json). 'sol' : la couleur du sol des îles, pour les dalles qui se dressent.",
+	"_lisez_moi": "Gardiens des îles volantes (système gardiens_iles). Valeurs provisoires : le game designer tranche. Vies et vitesses : pnjs.json. 'degats_part' : part des points de vie maximum du joueur, avant armure ; elle suit « annonce_s » (regle_degats.json). 'mort_s' : durée de sa chute, si celle du modèle est trop courte. Avec le système zones_en_relief (carte d'essai) : 'matiere', ce qui fend le sol sous son attaque et luit dans les fentes, pierre, feu, givre ou vide (« matieres », dans effets_zone.json) ; 'sol', la couleur du sol des îles, pour les dalles qui se dressent.",
 	"arrivee_s": 3.0,
 	"combat_s": 10.0,
 	"marge_bord_m": 1.2,
