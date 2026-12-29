@@ -35,6 +35,8 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ciblage.json"
 const Cadre := preload("res://scenes/cadre_cible.tscn")
 const Explosion := preload("res://scripts/explosion.gd")
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
+const MARQUEUR := "res://scripts/effets_heros/marqueur_cible.gd"  # avec « effets_heros » seulement
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 
@@ -42,7 +44,7 @@ var _tour: Array = []      # les ennemis dans l'ordre de Tab
 var _depuis_tab := INF     # secondes depuis le dernier Tab
 var _cible: Node3D
 var _cadre: CanvasLayer
-var _anneau: MeshInstance3D
+var _anneau: Node3D
 
 @onready var _joueur: Node3D = get_parent()
 
@@ -332,13 +334,19 @@ func _panneau_ouvert() -> bool:
 func _suivre() -> void:
 	_anneau.visible = true
 	var epaisseur = _cible.get("rayon_corps")
-	_anneau.scale = Vector3.ONE * maxf((epaisseur if epaisseur != null else 0.0) / 0.6, 1.0)
-	_anneau.global_position = _cible.global_position + Vector3(0.0, 0.08, 0.0)
+	var ampleur := maxf((epaisseur if epaisseur != null else 0.0) / 0.6, 1.0)
+	if _anneau.has_method("suivre"):
+		_anneau.suivre(_cible, ampleur)
+	else:
+		_anneau.scale = Vector3.ONE * ampleur
+		_anneau.global_position = _cible.global_position + Vector3(0.0, 0.08, 0.0)
 	var modele: Personnage = _cible.personnage
 	_cadre.montrer(modele.obtenir_nom(), modele.obtenir_pv(), modele.obtenir_pv_max())
 
 
-func _creer_anneau() -> MeshInstance3D:
+func _creer_anneau() -> Node3D:
+	if EffetsHeros.actifs():
+		return load(MARQUEUR).new()
 	var matiere := StandardMaterial3D.new()
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.albedo_color = Color(0.95, 0.1, 0.1)
