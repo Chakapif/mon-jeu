@@ -19,6 +19,7 @@ const Chemins := preload("res://scripts/chemins_des_iles.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
+const Apparition := preload("res://scripts/apparition_gardien.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite d'ennemi.gd
 const CHEMIN_REALISTE := "res://scripts/gardien_realiste.gd"  # système « gardiens_realistes »
@@ -174,7 +175,8 @@ func ile_au_bout(joueur: Vector3) -> int:
 	return -1
 
 
-## Ouvre le portail sur l'île "i", à l'opposé du joueur.
+## Ouvre le portail sur l'île "i" : à l'opposé du joueur, ou là où apparition_gardien.gd
+## le dit (carte d'essai).
 func commencer(i: int, joueur: Vector3) -> void:
 	ile = i
 	_temps = 0.0
@@ -182,11 +184,16 @@ func commencer(i: int, joueur: Vector3) -> void:
 	var centre: Vector3 = _iles.to_global(_iles.centre(i))
 	var loin := (centre - joueur) * Vector3(1, 0, 1)
 	loin = loin.normalized() if loin.length() > 0.5 else Vector3.RIGHT
+	var place := centre + loin * (float(_iles.positions[i].w) - 2.0)
+	var choisie := Apparition.chercher(_iles, i, joueur)
+	if choisie != Vector3.INF:
+		place = choisie
+		loin = ((place - centre) * Vector3(1, 0, 1)).normalized()
 	_portail = PortailCrocs.nouveau("vide")
 	_portail.largeur = 3.5
 	_portail.hauteur = 4.5
 	add_child(_portail)
-	_portail.global_position = centre + loin * (float(_iles.positions[i].w) - 2.0)
+	_portail.global_position = place
 	_portail.rotation.y = atan2(-loin.x, -loin.z)
 	_portail.ouvrir()
 

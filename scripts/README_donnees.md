@@ -776,6 +776,8 @@ La seule carte d'essai. `gardiens_realistes.json` remplace les monstres de `gard
 - `gardiens` : les créatures. `comme` dit de quel ancien monstre elle reprend le combat, `sans`
   ce qu'elle n'en garde pas, `fiche` son nom, son modèle et ses gestes, `corps` sa taille et
   l'allure de ses pas. Deux créatures peuvent reprendre le même combat.
+- `apparition` : où s'ouvre leur portail, loin des ponts et hors des arbres
+  (`apparition_gardien.gd`, `test_apparition_gardiens.gd`).
 - `degats_part` : ce que retire le coup de chaque combat, armure comptée
   (`test_coups_des_gardiens.gd`). Une créature a celui de son ancien monstre.
 
