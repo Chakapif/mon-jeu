@@ -243,6 +243,8 @@ func _tester_la_fouille() -> void:
 	for i in 40:
 		corps.butin = {"id": "brassards", "rarete": "peu_commun", "quantite": 1}
 		joueur.inventaire.ajouter("hache", int(Catalogue.reglages_butin()["cases_sac"]))
+		for ligne in fouille._messages.get_children():
+			ligne.free()  # un message répété garde sa ligne, avec « × 2 » : on ne lit que le neuf
 		var refuse: bool = not fouille.fouiller(corps)
 		var annonce: String = fouille._messages.get_child(-1).text
 		joueur.inventaire.vider()
