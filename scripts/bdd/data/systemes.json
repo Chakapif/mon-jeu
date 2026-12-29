@@ -43,6 +43,7 @@
 	"gardiens_iles": false,
 	"gardiens_des_le_pont": false,
 	"iles_realistes": false,
+	"orage_des_iles": false,
 	"meteores_boss": false,
 	"souffle_gueule": false,
 	"coups_plafonnes": false,
