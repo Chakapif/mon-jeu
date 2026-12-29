@@ -126,8 +126,9 @@ func _tester_la_porte() -> void:
 		ouvert.append(_libre(Vector3(x, 1.5, 26.0), Vector3(x, 1.5, 34.0)))
 	_verifier(ouvert == [false, true, true, true, false], "2,4 m de passage, le mur est plein à côté %s" % [ouvert])
 	_verifier(not _libre(Vector3(93.7, 4.0, 26.0), Vector3(93.7, 4.0, 34.0)), "et au-dessus")
-	var devant := _genants(Vector3(94.0, 1.6, 33.6), Vector3(12.0, 2.4, 4.6))
-	var dessus := _genants(Vector3(97.0, 3.0, 48.5), Vector3(10.0, 5.0, 25.0))
+	# Juste après le mur, puis juste au-dessus du quai (1,5 m et 1,2 m) : dessous, le sol peut monter.
+	var devant := _genants(Vector3(94.0, 1.6, 34.0), Vector3(12.0, 2.4, 3.8))
+	var dessus := _genants(Vector3(97.0, 4.1, 48.5), Vector3(10.0, 5.0, 25.0))
 	if _gare.boucle:
 		devant = _genants(Vector3(94.0, 1.6, 36.8), Vector3(5.0, 2.4, 9.5))
 		dessus = _genants(Vector3(83.5, 3.8, 38.3), Vector3(14.0, 5.0, 7.4))
@@ -147,8 +148,9 @@ func _de_la_cour_au_quai() -> void:
 	Input.action_press("avancer")
 	var arrive := await _jusqu_a(func() -> bool: return _heros.global_position.z > (38.0 if _gare.boucle else 40.0), 12.0)
 	if _gare.boucle:
+		_heros.cap = -PI / 2.0
 		_heros.camera_rig.rotation.y = PI / 2.0
-		arrive = await _jusqu_a(func() -> bool: return _heros.global_position.x < 88.0, 12.0)
+		arrive = arrive and await _jusqu_a(func() -> bool: return _heros.global_position.x < 88.0, 12.0)
 	Input.action_release("avancer")
 	await _images(20)
 	_verifier(arrive and absf(_heros.global_position.y - _gare._haut) < 0.15,
@@ -221,6 +223,10 @@ func _tester_le_chauffeur(nom: String) -> void:
 	var dialogue := _carte.get_node("Dialogue")
 	var fenetre: CanvasLayer = _gare.fenetre
 	_verifier(_gare.chauffeur in get_nodes_in_group("pnj_amicaux"), "on peut lui parler")
+	# À côté de lui : de plus loin, sa fenêtre se referme aussitôt.
+	_heros.global_position = _gare.chauffeur.global_position + _gare.chauffeur.global_position.direction_to(_gare.descente) * 2.5
+	_heros.reset_physics_interpolation()
+	await _images()
 	dialogue._ouvrir(_gare.chauffeur)
 	await _images()
 	_verifier(fenetre.est_ouverte() and not dialogue.est_ouvert(), "clic droit : la fenêtre du départ s'ouvre")
