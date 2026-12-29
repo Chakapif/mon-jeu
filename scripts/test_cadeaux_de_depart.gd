@@ -284,7 +284,7 @@ func _tester_rien_ne_s_efface() -> void:
 	for emplacement: Dictionary in Catalogue.lister_emplacements():
 		var va: Array = Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] == emplacement["accepte"] and o["type"] != "outil")
 		if not va.is_empty():
-			porte[emplacement["id"]] = "%s:rare:20" % va[0]["id"]
+			porte[emplacement["id"]] = "%s:rare:20:force" % va[0]["id"]
 	var partie := _ancienne(sac, porte, [{"cle": HACHE, "quantite": 1.0}, {"cle": "longue_vue", "quantite": 1.0}],
 		[_fiche_au_sol(PIOCHE, 0), _fiche_au_sol(HACHE + ":or", 1)])
 	partie["partie"]["joueur"]["cadeaux"] = CADEAUX + ["longue_vue"]

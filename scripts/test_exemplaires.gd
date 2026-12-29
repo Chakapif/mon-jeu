@@ -11,7 +11,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 const PARTIE := "user://test_exemplaires.json"
 const REGISTRE := "user://test_exemplaires_objets.json"
 const ARCHIVE := "user://test_exemplaires_objets_finis.jsonl"
-const EPEE := "epee:rare:7"
+const EPEE := "epee:rare:7:force"
+const HACHE := "hache:rare:7:force"
 
 var _nb := 0
 var _echecs := 0
@@ -47,6 +48,7 @@ func _lancer() -> void:
 	await _tester_la_mort()
 	await _tester_le_registre_abime()
 	await _tester_une_ancienne_sauvegarde()
+	await _tester_une_cle_refaite()
 	await _tester_tout_perdre()
 	await _mesurer()
 	await _tester_la_carte_de_jeu()
@@ -371,9 +373,9 @@ func _tester_la_mort() -> void:
 	Catalogue.forcer_systeme("equipement_perdu_a_la_mort", true)
 	await _vider_tout()
 	_coffre.ajouter(EPEE)
-	_sac.ajouter("hache:rare:7")
+	_sac.ajouter(HACHE)
 	await _enregistrer()
-	_joueur.equiper("arme", "hache:rare:7")
+	_joueur.equiper("arme", HACHE)
 	_sac.ajouter("casque")
 	_joueur.marchand.rachats.push_front({"cle": "dague", "quantite": 1, "prix": 3})
 	await _enregistrer()
@@ -465,6 +467,37 @@ func _tester_une_ancienne_sauvegarde() -> void:
 	_verifier(_etapes(n) == ["déjà là"], "« déjà là » : #%d" % n)
 
 
+# Une partie d'avant les caractéristiques : « epee:rare:7 » devient « epee:rare:7:force »
+# à la relecture. C'est le même objet : son numéro et son histoire restent.
+func _tester_une_cle_refaite() -> void:
+	print("\n-- Partie d'avant les caractéristiques --")
+	await _vider_tout()
+	_sac.ajouter(HACHE)
+	_joueur.equiper("arme", HACHE)
+	_sac.ajouter(EPEE)
+	_coffre.ajouter(EPEE)
+	_auto.au_sol.append({"cle": EPEE, "quantite": 1, "position": [100.0, 5.0, 0.0]})
+	_joueur.marchand.rachats.push_front({"cle": HACHE, "quantite": 1, "prix": 3})
+	await _enregistrer()
+	_d_accord("avant")
+	var avant := {}
+	for n: int in _registre.numeros(EPEE) + _registre.numeros(HACHE):
+		avant[n] = [_registre.fiche(n)["cle"], _ou(n), _etapes(n) + ["mis à jour"]]
+	await _fermer()
+	for fichier in [PARTIE, REGISTRE]:
+		_ecrire(fichier, FileAccess.get_file_as_string(fichier).replace(":7:force", ":7"))
+	await _ouvrir("essai")
+	_d_accord("relue")
+	var suivis := func() -> bool: return avant.keys().all(func(n: int) -> bool:
+		return [_registre.fiche(n)["cle"], _ou(n), _etapes(n)] == avant[n])
+	_verifier(avant.size() == 5 and suivis.call(), "les cinq gardent leur numéro, leur place et leur histoire : %s" % [avant.keys()])
+	var numero: int = _registre.numero_porte("arme")
+	_verifier(_registre.fiche(numero)["histoire"].back()["detail"] == "avant : hache:rare:7", "la fiche dit l'ancienne clé")
+	await _enregistrer()
+	await _rouvrir()
+	_verifier(suivis.call(), "rouverte : dit une seule fois")
+
+
 # La mort de la carte d'essai : partie neuve, il ne reste que le coffre.
 func _tester_tout_perdre() -> void:
 	print("\n-- Mort qui fait tout perdre --")
@@ -517,7 +550,7 @@ func _mesurer() -> void:
 	var ids := Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] != "").map(
 		func(o: Dictionary) -> String: return o["id"])
 	for i in 100:  # un coffre plein
-		_coffre.ajouter("%s:rare:%d" % [ids[i % ids.size()], i % 10 + 2])
+		_coffre.ajouter("%s:rare:%d:force" % [ids[i % ids.size()], i % 10 + 2])
 	for i in 23:
 		_sac.ajouter("%s:commun:%d" % [ids[i % ids.size()], i + 2])
 	await _enregistrer()

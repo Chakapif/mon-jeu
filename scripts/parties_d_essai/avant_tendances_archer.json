@@ -1,0 +1,124 @@
+{
+	"compte": {},
+	"partie": {
+		"joueur": {
+			"ameliorations": {
+				"acquises": {},
+				"offerts": 0,
+				"paliers_choisis": 0,
+				"tirage": []
+			},
+			"barre_objets": [
+				"",
+				"",
+				"",
+				"",
+				"",
+				""
+			],
+			"cadeaux": [],
+			"inventaire": {
+				"epee:epique:60": 1,
+				"hache:rare:60": 1,
+				"potion_vie": 3
+			},
+			"marchand": {
+				"cycle": -1,
+				"edition": 0,
+				"rachats": [],
+				"stock": {},
+				"tenue_proposee": false
+			},
+			"personnage": {
+				"arme_rangee": "",
+				"classe": "mj",
+				"equipement": {
+					"anneau_1": "anneau_vie:epique:60",
+					"anneau_2": "anneau_esprit:epique:60",
+					"arme": "arc:epique:60",
+					"bijou_1": "gemme:epique:60",
+					"bijou_2": "grimoire:epique:60",
+					"bouclier": "ecu:epique:60",
+					"cape": "cape:epique:60",
+					"casque": "casque:epique:60",
+					"ceinture": "ceinturon:epique:60",
+					"cou": "collier:epique:60",
+					"epaules": "epaulieres:epique:60",
+					"jambes": "jambieres:epique:60",
+					"mains": "gantelets:epique:60",
+					"pieds": "bottes:epique:60",
+					"poignets": "brassards:epique:60",
+					"torse": "cuirasse:epique:60"
+				},
+				"experience": 0,
+				"gains_de_classe": true,
+				"mana": 7962,
+				"mana_de_classe": 1000,
+				"mana_max": 6900,
+				"niveau": 60,
+				"nom": "Héros",
+				"points_de_vie": 8721,
+				"points_de_vie_max": 6900,
+				"sorts": {
+					"barre": [
+						"coup_puissant",
+						"blocage",
+						"dash",
+						"",
+						"boule_de_feu",
+						""
+					],
+					"connus": [
+						"coup_puissant",
+						"blocage",
+						"dash",
+						"boule_de_feu"
+					]
+				}
+			},
+			"pieces": 0,
+			"quetes": {},
+			"style": {
+				"barre": false,
+				"bisous": 0,
+				"depart_donne": false,
+				"recompenses_dues": 0,
+				"tenue_trouvee": false
+			},
+			"talents": {
+				"barres": {
+					"": [
+						"coup_puissant",
+						"blocage",
+						"dash",
+						"",
+						"boule_de_feu",
+						""
+					]
+				},
+				"rangs": {}
+			},
+			"vague": 0
+		},
+		"places_sac": [
+			{
+				"cle": "epee:epique:60",
+				"quantite": 1
+			},
+			{
+				"cle": "hache:rare:60",
+				"quantite": 1
+			},
+			{
+				"cle": "potion_vie",
+				"quantite": 3
+			}
+		],
+		"position": {
+			"x": 0.0,
+			"y": 1.0,
+			"z": 0.0
+		}
+	},
+	"version": 5
+}
