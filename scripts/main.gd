@@ -64,6 +64,8 @@ func _ready() -> void:
 	if ThemeInterface.actif():
 		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
+	if Catalogue.systeme_actif("reglages_image"):
+		add_child(load("res://scripts/reglages_image.gd").new())
 	$Hud.definir_stats_vitales($Player/StatsVitales)
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
