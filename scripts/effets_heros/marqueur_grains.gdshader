@@ -20,8 +20,10 @@ void vertex() {
 	float place = t.x + tourne * 1.6 * TIME + 0.03 * sin(u * 6.0 + t.z * 30.0);
 	float angle = place * TAU;
 	float loin = rayon + ((t.z - 0.5) * 0.35 + file_m * u * 0.6) * taille;
+	float sol = sol_a(place);
+	vie *= step(VIDE, sol);
 	float haut = abs(monte_m) * taille * mix(0.4, 1.0, t.z) * (monte_m < 0.0 ? 1.0 - u : u);
-	vec3 centre = vec3(cos(angle) * loin, sol_a(place) + 0.05 + haut, sin(angle) * loin);
+	vec3 centre = vec3(cos(angle) * loin, max(sol, VIDE) * step(VIDE, sol) + 0.05 + haut, sin(angle) * loin);
 	vec3 droite = INV_VIEW_MATRIX[0].xyz;
 	vec3 dessus = INV_VIEW_MATRIX[1].xyz;
 	float tour = t.w * TAU + (brille > 0.5 ? 0.0 : TIME * 3.0 * (t.z - 0.5));

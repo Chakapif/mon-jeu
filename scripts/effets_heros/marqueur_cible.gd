@@ -4,6 +4,9 @@ extends Node3D
 ## =============================================================================
 ## Terre fendue et éclats d'os sous un squelette, cendre claire sous la créature de feu…
 ## Une ligne par famille d'ennemi dans bdd/data/marqueur_cible.json ; sinon, de la pierre.
+## Posée au sol, elle suit la pente et s'interrompt au-dessus du vide. Un ennemi qui vole, ou
+## qui n'a que de l'eau profonde ou le vide sous lui, la porte au-dessus de la tête : on voit
+## toujours qui est choisi, et elle ne lui coupe jamais le corps.
 ## Ce n'est jamais une annonce : ni liseré braise ni or, et elle ne grandit pas.
 ## Trois dessins en tout, et un seul marqueur à la fois. Tout bouge dans les shaders ; ici,
 ## seize rayons lisent le sol quand l'ennemi marche. Les pics de roche et les matières sont
@@ -18,7 +21,10 @@ const BLOCS := preload("res://scripts/effets_heros/marqueur_blocs.gdshader")
 const GRAINS := preload("res://scripts/effets_heros/marqueur_grains.gdshader")
 const CHEMIN := "res://scripts/bdd/data/marqueur_cible.json"
 const POINTS := 16      # comme dans marqueur.gdshaderinc
-const RELIEF_M := 1.2   # plus haut ou plus bas : un mur, un vide, un vol ; on reste à ses pieds
+const RELIEF_M := 1.2   # plus haut : un mur ; plus bas : un vide. Un géant en couvre davantage
+const VIDE := -1000.0   # comme dans marqueur.gdshaderinc : pas de sol à cet endroit
+const HESITE_M := 0.4   # entre voler et se poser, pour ne pas changer d'avis à chaque battement
+const EAU := preload("res://scripts/place_de_combat.gd").NIVEAU_EAU
 const BOUGE_M := 0.02
 const TROP_LOIN_M := 4.0  # il a changé de place d'un coup : on le rejoint aussitôt
 const GROSSIT := 0.6    # sous un géant, les blocs grandissent moins vite que la couronne
@@ -35,6 +41,11 @@ var _ne := 0.0          # de 0, sous terre, à 1
 var _parcouru := 0.0
 var _bouge := 0.0       # de 0, immobile, à 1
 var _matieres: Array[ShaderMaterial] = []
+var _vole := false      # elle est au-dessus de sa tête
+var _ampleur := 1.0
+var _corps := 0.0       # son épaisseur
+var _os: Skeleton3D     # pour savoir où est sa tête
+var _tete := 0.0        # de combien elle dépasse son origine, lissé
 
 
 static func reglages() -> Dictionary:
@@ -58,24 +69,91 @@ func _init() -> void:
 
 ## [param ampleur] : 1 pour un ennemi ordinaire, plus pour un gros corps.
 func suivre(cible: Node3D, ampleur: float) -> void:
-	_but = cible.get_global_transform_interpolated().origin
-	var rayon: float = reglages()["rayon_m"] * ampleur
-	if cible.get_instance_id() != _qui or not is_equal_approx(rayon, _rayon):
-		if cible.get_instance_id() != _qui:  # dans le fichier de partie, une fois par ennemi choisi
-			get_node("/root/Debug").noter("cible", "couronne : %s, %.2f m de rayon" % [matiere_de(cible), rayon])
+	var pieds := cible.get_global_transform_interpolated().origin
+	var nouveau := cible.get_instance_id() != _qui
+	if nouveau:
+		_corps = float(cible.get("rayon_corps")) if cible.get("rayon_corps") != null else 0.0
+		_os = _squelette_de(cible)
+	var sol := _sol_sous(cible, pieds)
+	var vole := is_nan(sol)
+	var voulu := _au_dessus(cible, pieds, nouveau) if vole else Vector3(pieds.x, sol, pieds.z)
+	var rayon: float = clampf(_corps * 0.34, 0.4, 1.1) if vole else reglages()["rayon_m"] * ampleur
+	_but = voulu
+	if nouveau or vole != _vole or not is_equal_approx(rayon, _rayon):
+		if nouveau or vole != _vole:  # dans le fichier de partie, pas à chaque image
+			get_node("/root/Debug").noter("cible", "couronne : %s, %.2f m de rayon, %s" % [
+				matiere_de(cible), rayon, "au-dessus de sa tête" if vole else "au sol"])
 		_qui = cible.get_instance_id()
+		_vole = vole
 		_rayon = rayon
+		_ampleur = 1.0 if vole else pow(ampleur, GROSSIT)
 		_ne = 0.0
 		_bouge = 0.0
 		global_position = _but
-		_habiller(matiere_de(cible), pow(ampleur, GROSSIT))
+		_habiller(matiere_de(cible), _ampleur)
+		_donner("en_l_air", 1.0 if vole else 0.0)
 		_relever()
+
+
+# La hauteur du sol où la poser ; NAN s'il vole, ou s'il n'y a que le vide ou l'eau profonde.
+func _sol_sous(cible: Node3D, pieds: Vector3) -> float:
+	var limite := maxf(RELIEF_M, _corps * 0.6) + (-HESITE_M if _vole and cible.get_instance_id() == _qui else HESITE_M)
+	var touche := EffetsDanger._rayon(self, pieds + Vector3.UP * RELIEF_M, pieds + Vector3.DOWN * limite)
+	if touche.is_empty():
+		return NAN
+	var sol: float = touche["position"].y
+	if _dans_le_lac(cible) and sol < EAU:
+		return EAU if EAU - sol < RELIEF_M else NAN  # les blocs percent une eau basse
+	return sol
+
+
+# Les combats du ciel sont loin au-dessus de la carte : là-bas, pas de lac.
+func _dans_le_lac(cible: Node) -> bool:
+	return not cible.is_in_group("hors_carte")
+
+
+# Juste au-dessus de sa tête, et plus haut de loin, où la couronne est plus grande.
+func _au_dessus(cible: Node3D, pieds: Vector3, tout_de_suite: bool) -> Vector3:
+	var haut: Variant = cible.get("hauteur_visee")
+	var tete := float(haut) if haut != null else 1.9
+	if is_instance_valid(_os) and _os.is_inside_tree():
+		var monde := _os.get_global_transform_interpolated()
+		for i in _os.get_bone_count():
+			var point: Vector3 = monde * _os.get_bone_global_pose(i).origin
+			# Le cou et la tête, pas le bout des ailes.
+			if Vector2(point.x - pieds.x, point.z - pieds.z).length() < maxf(_corps, 0.6) * 1.1:
+				tete = maxf(tete, point.y - pieds.y)
+	_tete = tete if tout_de_suite or not _vole else lerpf(_tete, tete, 0.08)
+	return pieds + Vector3.UP * (_tete + 0.45 + 0.3 * _grossit_de_loin())
+
+
+# De 1, de près, à 3 : au-dessus de la tête, elle garde à peu près sa taille à l'écran.
+func _grossit_de_loin() -> float:
+	var camera := get_viewport().get_camera_3d()
+	return clampf(camera.global_position.distance_to(global_position) / 13.0, 1.0, 3.0) if camera != null else 1.0
+
+
+# Le squelette de ce qu'on voit : sur lui, sur son apparence, ou à côté de sa cible.
+func _squelette_de(cible: Node3D) -> Skeleton3D:
+	var meilleur: Skeleton3D = null
+	for ou: Variant in [cible.get("apparence"), cible, cible.get_parent()]:
+		if not ou is Node3D or not is_instance_valid(ou):
+			continue
+		for os: Skeleton3D in ou.find_children("*", "Skeleton3D", true, false):
+			if meilleur == null or os.global_position.distance_to(cible.global_position) < meilleur.global_position.distance_to(cible.global_position):
+				meilleur = os
+		if meilleur != null:
+			break
+	if meilleur != null and meilleur.global_position.distance_to(cible.global_position) > maxf(_corps, 1.0) * 3.0:
+		return null  # celui d'un autre
+	return meilleur
 
 
 ## Dessinée une fois d'avance, là où personne ne la voit : le premier ennemi choisi ne fait pas
 ## de saccade. L'os a les trois dessins qui servent à toutes les matières.
 func preparer(ou: Vector3) -> void:
 	visible = true
+	_vole = false
 	global_position = ou
 	_but = ou
 	_rayon = float(reglages()["rayon_m"])
@@ -98,19 +176,29 @@ func _process(delta: float) -> void:
 	_donner("ne", _ne)
 	_donner("parcouru", _parcouru)
 	_donner("bouge", _bouge)
-	if global_position.distance_to(_releve) > BOUGE_M:
+	if _vole:
+		var grand := _grossit_de_loin()
+		_donner("rayon", _rayon * grand)
+		_donner("taille", grand)
+	elif global_position.distance_to(_releve) > BOUGE_M:
 		_relever()
 
 
-# Le sol sous la couronne, vu de ses pieds.
+# Le sol sous la couronne, vu de ses pieds. Sous un géant, une pente monte plus haut.
 func _relever() -> void:
 	_releve = global_position
 	var hauteurs := PackedFloat32Array()
+	var relief := maxf(RELIEF_M, _rayon * 0.7)
 	for i in POINTS:
-		var dehors := Vector3.RIGHT.rotated(Vector3.UP, -i * TAU / POINTS) * _rayon
-		var sol := EffetsDanger._au_sol(self, global_position + dehors, RELIEF_M)
-		var ecart := sol.y - EffetsDanger.HAUTEUR_AU_SOL - global_position.y
-		hauteurs.append(ecart if absf(ecart) <= RELIEF_M else 0.0)
+		var ici := global_position + Vector3.RIGHT.rotated(Vector3.UP, -i * TAU / POINTS) * _rayon
+		if _vole:
+			hauteurs.append(0.0)
+			continue
+		var touche := EffetsDanger._rayon(self, ici + Vector3.UP * relief, ici + Vector3.DOWN * relief)
+		if touche.is_empty():
+			hauteurs.append(VIDE)
+		else:  # au bord de l'eau, elle reste à la surface où sont ses pieds
+			hauteurs.append(maxf(touche["position"].y, EAU if is_equal_approx(_but.y, EAU) else -INF) - global_position.y)
 	_donner("hauteurs", hauteurs)
 
 

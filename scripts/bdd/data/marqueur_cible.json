@@ -1,6 +1,6 @@
 {
 	"_": "Le marqueur sous l'ennemi choisi, carte d'essai seulement (effets_heros/marqueur_cible.gd). Une couronne en relief, dans la matière de l'ennemi. Jamais de liseré braise ni or : ce sont les couleurs des attaques. Tailles en mètres, durées en secondes.",
-	"_tailles": "« rayon_m » : le milieu de la couronne sous un ennemi ordinaire ; elle s'élargit avec « rayon_corps », et reste plus petite que ses zones d'attaque. « suit_par_s » : plus grand, elle colle plus à l'ennemi. « nait_s » : le temps de sortir du sol.",
+	"_tailles": "« rayon_m » : le milieu de la couronne sous un ennemi ordinaire ; elle s'élargit avec « rayon_corps », et reste plus petite que ses zones d'attaque. « suit_par_s » : plus grand, elle colle plus à l'ennemi. « nait_s » : le temps de sortir du sol. Un ennemi qui vole la porte au-dessus de la tête.",
 	"rayon_m": 0.68, "large_m": 0.52, "suit_par_s": 16.0, "nait_s": 0.35,
 	"_familles": "Une ligne par famille d'ennemi (« famille » dans pnjs.json) : sa matière. Sans ligne : « neutre ».",
 	"familles": {
@@ -8,6 +8,8 @@
 		"elephant": "sol_tasse",
 		"infernal": "cendre",
 		"dragon": "vent",
+		"griffon": "vent",
+		"ver_geant": "sol_tasse",
 		"sorcier": "vide"
 	},
 	"_matieres": "« zone » : la ligne de effets_zone.json (« matieres ») d'où viennent ses dépôts, sa lumière et ce qui vole ; le reste s'écrit par-dessus. « forme » : roche ou plume. « large » : plus grand, plus trapu. « penche » : vers l'extérieur, en radians. « leve_m » : de combien les blocs flottent. « tourne » : tours par seconde. « part_autre » : la part des blocs de l'autre couleur, plus minces. « fentes » et « pied » : la lumière dans les blocs et à leur pied, de 0 à 1. « ouvre » : la largeur des fentes du sol.",

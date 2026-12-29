@@ -31,12 +31,14 @@ void vertex() {
 	vec4 t = INSTANCE_CUSTOM;
 	mince = step(t.w, part_autre);
 	tirage = CUSTOM0.w;
-	float place = fract(t.x + tourne * TIME);
+	float place = fract(t.x + max(tourne, en_l_air * 0.05) * TIME);
 	float angle = place * TAU;
 	vec3 dehors = vec3(cos(angle), 0.0, sin(angle));
 
 	float sorti = smoothstep(t.y * 0.5, t.y * 0.5 + 0.5, ne);
-	if (!plume) {
+	float sol = sol_a(place);
+	bool absent = sol < VIDE;  // au-dessus du vide, pas de bloc
+	if (!plume && en_l_air < 0.5) {
 		sorti *= mix(1.0, 0.5 + 0.5 * cos((parcouru / PAS_M + t.z) * TAU), bouge * 0.9);
 	}
 	float haut = haut_m * taille * mix(0.5, 1.0, t.y);
@@ -55,10 +57,14 @@ void vertex() {
 	v = tourner(v, axe, angle_penche);
 	n = tourner(n, axe, angle_penche);
 
-	float flotte = leve_m * taille * mix(0.4, 1.4, t.w) * (1.0 + 0.35 * bat) * sorti;
+	float flotte = max(leve_m, en_l_air * 0.06) * taille * mix(0.4, 1.4, t.w) * (1.0 + 0.35 * bat) * sorti;
 	float loin = rayon + (t.z - 0.5) * 0.24 * taille;
-	VERTEX = dehors * loin + v * (plume ? sorti : 1.0);
-	VERTEX.y += sol_a(place) + flotte - (plume ? 0.0 : (1.0 - sorti) * haut * 1.2);
+	bool grandit = plume || en_l_air > 0.5;  // rien d'où sortir : il grandit sur place
+	VERTEX = dehors * loin + v * (grandit ? sorti : 1.0);
+	VERTEX.y += sol + flotte - (grandit ? 0.0 : (1.0 - sorti) * haut * 1.2);
+	if (absent) {
+		VERTEX = vec3(0.0);
+	}
 	NORMAL = normalize(n);
 }
 
@@ -76,5 +82,6 @@ void fragment() {
 	float veine = exp(-max(texture(bruit, peau * 0.55).g + (grain - 0.5) * 0.15, 0.0) * 13.0);
 	float souffle = 0.85 + 0.15 * sin(TIME * 2.2 + repos.x * 9.0);
 	EMISSION = lueur * fentes * veine * souffle * 1.3;
+	EMISSION += teinte * en_l_air * 0.22;  // contre un ciel noir, on la devine encore
 	EMISSION += lueur * pied * pow(clamp(1.0 - UV.y * 2.2, 0.0, 1.0), 2.0) * 0.8 * souffle;
 }

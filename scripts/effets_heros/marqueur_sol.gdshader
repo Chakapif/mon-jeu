@@ -17,12 +17,15 @@ const float DESSUS_M = 0.05;
 
 varying vec2 ici;       // sur le terrain
 varying float travers;  // de -1, dedans, à 1, dehors
+varying float la;       // 0 : au-dessus du vide, ou en l'air
 
 void vertex() {
 	travers = UV.y * 2.0 - 1.0;
 	float loin = rayon + travers * large_m * 0.5 * taille;
 	float angle = UV.x * TAU;
-	VERTEX = vec3(cos(angle) * loin, sol_a(UV.x) + DESSUS_M, sin(angle) * loin);
+	float sol = sol_a(UV.x);
+	la = step(VIDE, sol) * (1.0 - en_l_air);
+	VERTEX = vec3(cos(angle) * loin, sol * step(VIDE, sol) + DESSUS_M, sin(angle) * loin) * (1.0 - en_l_air);
 	ici = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
@@ -40,5 +43,5 @@ void fragment() {
 	float luit = motif(fil_motif, p * 2.0, UV.x * tour_m, travers, pres, pixel) * fil_force;
 	ALBEDO = mix(mix(terre * (0.7 + 0.6 * fin), depot, pose * 0.7), fond, fente);
 	EMISSION = (lueur * rayonne * (fente * 1.1 + 0.25 * pres) + fil * luit) * pris;
-	ALPHA = clamp(pris * max(0.72 + 0.2 * pose, fente), 0.0, 1.0);
+	ALPHA = la * clamp(pris * max(0.72 + 0.2 * pose, fente), 0.0, 1.0);
 }

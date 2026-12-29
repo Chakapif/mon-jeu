@@ -35,6 +35,7 @@ func _lancer() -> void:
 	_donnees()
 	await _suivi()
 	await _relief()
+	await _sans_sol()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -147,3 +148,77 @@ func _relief() -> void:
 	_verifier(hauteurs.size() == Marqueur.POINTS and hauteurs[0] > hauteurs[8] + 0.3 and absf(hauteurs[8]) < 0.1,
 		"une bosse à droite : il monte dessus, la gauche reste au sol (%.2f, %.2f)" % [hauteurs[0], hauteurs[8]])
 	marche.free()
+
+
+func _hauteurs(marqueur: Node3D) -> PackedFloat32Array:
+	return marqueur._matieres[0].get_shader_parameter("hauteurs")
+
+
+func _dalle(ou: Vector3, taille: Vector3, penche := 0.0) -> StaticBody3D:
+	var dalle := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = taille
+	dalle.add_child(forme)
+	_banc.scene.add_child(dalle)
+	dalle.global_position = ou
+	dalle.rotation.z = penche
+	return dalle
+
+
+# Il vole, il est au bord du vide, dans l'eau, ou c'est un géant sur une pente.
+func _sans_sol() -> void:
+	print("-- Quand le sol manque --")
+	await _banc.vider()
+	var marqueur: Node3D = _banc.ciblage._anneau
+	marqueur.visible = true
+	var gros := Gros.new()
+	_banc.scene.add_child(gros)
+	gros.donnees = {"famille": "griffon"}
+	var pose := BancCombat.SOL + Vector3(0.0, 0.2, 12.0)
+	gros.global_position = pose
+	marqueur.suivre(gros, 1.0)
+	_verifier(not marqueur._vole and absf(marqueur.global_position.y - BancCombat.SOL.y) < 0.05, "posé : au sol, pas à la hauteur du corps")
+	var lignes: Array[String] = []
+	var garder := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(garder)
+	for haut: float in [7.0, 26.0]:
+		gros.global_position = pose + Vector3.UP * haut
+		for i in 60:
+			marqueur.suivre(gros, 1.0)
+			await process_frame
+		_verifier(marqueur._vole and marqueur.global_position.y > gros.global_position.y + 1.9 + 0.4,
+			"à %d m du sol : au-dessus de sa tête (%.1f m plus haut que lui), rien ne lui coupe le corps" % [haut, marqueur.global_position.y - gros.global_position.y])
+	root.get_node("Debug").ligne_notee.disconnect(garder)
+	_verifier(lignes.filter(func(l: String) -> bool: return "au-dessus de sa tête" in l).size() == 1, "une ligne au journal quand il s'envole, pas une par image")
+	gros.global_position = BancCombat.SOL + Vector3(150.0, 1.0, 0.0)
+	marqueur.suivre(gros, 1.0)
+	_verifier(marqueur._vole and marqueur.visible, "au-dessus du vide : encore visible, au-dessus de sa tête")
+
+	gros.global_position = BancCombat.SOL + Vector3(99.9, 0.0, 0.0)  # la plateforme finit à 100 m
+	marqueur.suivre(gros, 1.0)
+	var bord := _hauteurs(marqueur)
+	_verifier(not marqueur._vole and bord[0] < -500.0 and absf(bord[8]) < 0.05, "au bord : la couronne s'arrête où le sol s'arrête")
+
+	var pente := deg_to_rad(20.0)
+	var colline := _dalle(BancCombat.SOL + Vector3(-300.0, 0.0, 0.0), Vector3(60.0, 1.0, 60.0), pente)
+	gros.rayon_corps = 4.0
+	await _banc.images(3)
+	gros.global_position = colline.global_position + Vector3.UP * 0.5 / cos(pente)
+	marqueur.suivre(gros, gros.rayon_corps / 0.6)
+	var sur_la_pente := _hauteurs(marqueur)
+	var voulu: float = marqueur._rayon * tan(pente)
+	_verifier(not marqueur._vole and absf(sur_la_pente[0] - voulu) < 0.1 and absf(sur_la_pente[8] + voulu) < 0.1,
+		"un géant sur une pente de 20 degrés : elle suit la pente (%.2f m d'un côté, %.2f de l'autre)" % [sur_la_pente[0], sur_la_pente[8]])
+	colline.free()
+
+	gros.rayon_corps = 0.6
+	for cas: Array in [[0.7, false, "eau basse : les blocs percent la surface"], [5.0, true, "eau profonde : au-dessus de sa tête"]]:
+		var fond := _dalle(Vector3(900.0, Marqueur.EAU - cas[0] - 0.5, 900.0), Vector3(20.0, 1.0, 20.0))
+		await _banc.images(3)
+		gros.global_position = Vector3(900.0, Marqueur.EAU - minf(cas[0], 1.0), 900.0)
+		marqueur.suivre(gros, 1.0)
+		_verifier(marqueur._vole == cas[1] and marqueur.global_position.y >= Marqueur.EAU - 0.01, cas[2])
+		fond.free()
+	marqueur.visible = false
+	gros.free()
