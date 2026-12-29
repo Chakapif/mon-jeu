@@ -1198,15 +1198,17 @@ se vend pas et n'est dans aucune table de butin. Avec lui, ni coup ni sort.
 `reprendre_l_arme()` la remet en main. `personnage.arme_de_combat()` est l'arme qui
 compte pour la force du joueur ; la longue-vue n'y change rien.
 
-- `vol_mj.gd` : le vol, tant qu'elle est en main. Tout se traverse sauf le terrain
-  (calque `SOL`). Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au
-  retour au sol.
+- `vol_mj.gd` : le vol. Longue-vue en main, on marche et on saute normalement ;
+  « sauter » tenu `appui_envol` secondes décolle. Tout se traverse sauf le terrain
+  (calque `SOL`), mais en descendant on se pose sur le premier sol : île, pont, toit.
+  Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au retour au sol.
 - `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
   héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
-- `longue_vue.gd` : la visée, tant que le clic droit est tenu, avec une deuxième
-  caméra ; le jeu garde la sienne. Le jeu entier est en pause, comme pendant la saisie
-  du terminal, et reprend au relâchement (ou à la fin de la remarque, si elle dure plus
-  longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,
+- `longue_vue.gd` : un clic droit plus court que `attente_visee` est rendu au jeu, au
+  centre de l'écran (sans rien à cet endroit : le corps à portée le plus proche est
+  fouillé). Tenu : la visée, avec une deuxième caméra ; le jeu garde la sienne. Le jeu
+  entier est en pause, comme pendant la saisie du terminal, et reprend au relâchement
+  (ou à la fin de la remarque, si elle dure plus longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,
   immobiles, les ennemis du point visé. `duree_visee` : le temps d'y aller et d'en
   revenir. `crans_au_depart` : le zoom de la première visée ; il est ensuite gardé. Le
   zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
