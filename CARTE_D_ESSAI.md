@@ -68,6 +68,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
+| Haute lande froide | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
@@ -1125,6 +1126,26 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
 | héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
+
+## Haute lande froide
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, des souches et du bois tombé à la place des arbres et rochers colorés. Les obstacles ne changent pas : même place, même taille, même bois, même pierre.
+
+- **Où** : Partout sur la carte d'essai : la forêt du départ, les rochers de la plaine et des collines.
+- **Comment l'essayer** : Marcher dans la forêt, abattre un arbre, casser un rocher. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Nature de scenes/essai.tscn dans scenes/main.tscn, puis mettre "nature_lande": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance des arbres complets (m) | 28 | 28 | `scripts/bdd/data/nature.json` |
+| Distance des arbres allégés (m) | 70 | 70 | `scripts/bdd/data/nature.json` |
+| Distance des buissons et cailloux (m) | 45 | 45 | `scripts/bdd/data/nature.json` |
+| Distance des ombres d'arbres (m) | 40 | 40 | `scripts/bdd/data/nature.json` |
+| Clarté des arbres | 1.75 | 1.75 | `scripts/bdd/data/nature.json` |
+| Teinte des rochers | [0.56, 0.555, 0.52] | [0.56, 0.555, 0.52] | `scripts/bdd/data/nature.json` |
+| Force du vent dans les branches | 0.1 | 0.1 | `scripts/bdd/data/nature.json` |
 
 ## Un numéro par objet
 
