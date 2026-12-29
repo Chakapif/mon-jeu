@@ -59,11 +59,10 @@ static func meilleurs_talents(joueur: Node) -> Dictionary:
 	var talents: RefCounted = joueur.talents
 	var liste := _liste_de(joueur)
 	var ordre: Array = reglages()["talents"][liste]
-	for voulu: Array in ordre:
-		var branche: String = talents.talent(voulu[0]).get("branche", "")
-		if branche != "" and not talents.est_eveillee(branche):
-			return _dire(false, "Pour bien jouer%s, porte d'abord : %s. Je n'ai dépensé aucun point." % [
-				_avec_l_arme(liste), talents.nom_de_la_tenue(branche)])
+	var branche: String = talents.talent(ordre[0][0])["branche"]  # celle de l'arme
+	if not talents.est_eveillee(branche):
+		return _dire(false, "Pour bien jouer%s, porte d'abord : %s. Je n'ai dépensé aucun point." % [
+			_avec_l_arme(liste), talents.nom_de_la_tenue(branche)])
 	var libres: int = talents.points_restants()
 	var avant := _sorts(joueur).obtenir_barre()
 	var retour := _etat_de_la_barre(joueur)
@@ -78,8 +77,8 @@ static func meilleurs_talents(joueur: Node) -> Dictionary:
 				break
 	var barre := _la_meilleure_barre(joueur, liste)
 	if mis.is_empty() and barre == avant:
-		return _dire(true, "%s, et ta barre a déjà tes meilleurs sorts%s." % [
-			"Tu n'as aucun point libre" if libres == 0 else "Il ne reste rien à apprendre dans ma liste", _avec_l_arme(liste)])
+		return _dire(true, "%s. Ta barre a déjà tes meilleurs sorts%s." % ["Tu n'as aucun point libre" if libres == 0
+			else "Je n'ai mis aucun point. " + _ce_qui_reste(talents, ordre, liste), _avec_l_arme(liste)])
 	_garder(joueur, retour, mis)
 	_sorts(joueur).ranger(barre)
 	var comptes := {}
@@ -89,8 +88,23 @@ static func meilleurs_talents(joueur: Node) -> Dictionary:
 		func(id: String) -> String: return "%s +%d" % [id, comptes[id]])) if not mis.is_empty() else "aucun", libres, talents.points_restants()], avant)
 	var pris := "Aucun point libre à mettre" if mis.is_empty() else "J'ai mis %d point%s%s : %s" % [mis.size(), _s(mis.size()), _avec_l_arme(liste),
 		", ".join(comptes.keys().map(func(id: String) -> String: return talents.talent(id)["nom"] + (" +%d" % comptes[id] if comptes[id] > 1 else "")))]
-	return _dire(true, "%s. Il t'en reste %d.\nTa barre : %s.\n/talents annuler rend les points et l'ancienne barre." % [
-		pris, talents.points_restants(), _en_mots(joueur, barre)], {"mis": comptes, "points_restants": talents.points_restants(), "barre": barre})
+	return _dire(true, "%s. %s.\nTa barre : %s.\n/talents annuler rend les points et l'ancienne barre." % [
+		pris, _ce_qui_reste(talents, ordre, liste), _en_mots(joueur, barre)], {"mis": comptes, "points_restants": talents.points_restants(), "barre": barre})
+
+
+# Combien de points restent, et pourquoi : un talent de la liste que le jeu refuse encore, ou
+# plus rien d'utile à cette arme.
+static func _ce_qui_reste(talents: RefCounted, ordre: Array, liste: String) -> String:
+	var restants: int = talents.points_restants()
+	if restants == 0:
+		return "Il ne t'en reste aucun"
+	var gardes := "%d point%s gardé%s : " % [restants, _s(restants), _s(restants)]
+	for voulu: Array in ordre:
+		var fiche: Dictionary = talents.talent(voulu[0])
+		if not fiche.is_empty() and talents.est_pret(fiche) and talents.rang(voulu[0]) < int(voulu[1]):
+			var refus: String = talents.refus(voulu[0])
+			return gardes + "« %s » attend, %s%s" % [fiche["nom"], refus.left(1).to_lower(), refus.substr(1)]
+	return gardes + "rien d'autre n'aide %s" % {"arc": "un archer", "baton": "un magicien"}.get(liste, "un guerrier")
 
 
 ## Pour choisir en connaissance de cause : les points libres, et chaque talent avec son rang,
