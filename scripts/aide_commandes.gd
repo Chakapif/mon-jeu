@@ -10,13 +10,13 @@ extends RefCounted
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const Mots := preload("res://scripts/mots_proches.gd")
+const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const SYSTEME := "chat_lisible"
 const CHEMIN := "res://scripts/bdd/data/chat_lisible.json"
 const AUTRES := "autres"
 ## Leur fonction est vide : le terminal les traite lui-même.
 const SANS_FONCTION := ["print", "p"]
-const RESSEMBLANCE_MIN := 0.5  # String.similarity() : de 0 à 1
-const PRESQUE_PAREIL := 0.8    # une faute de frappe, sans aucun doute
 
 static var _donnees := {}
 
@@ -40,7 +40,7 @@ static func est_aide(ligne: String) -> bool:
 static func repondre(mots: PackedStringArray) -> String:
 	if mots.is_empty():
 		return _les_familles("Clique sur une famille, puis Entrée :")
-	var voulue := _sans_accents(mots[-1])  # « déplacer », « se déplacer »
+	var voulue := Mots.simple(mots[-1], true)  # « déplacer », « se déplacer »
 	for famille: Dictionary in _familles():
 		if famille["id"].begins_with(voulue):
 			return "\n".join(commandes_de(famille["id"]).map(func(nom: String) -> String:
@@ -87,6 +87,8 @@ static func description(nom: String) -> String:
 
 ## Vrai si la taper suffit, même s'il faut d'abord allumer son système.
 static func marche_ici(nom: String) -> bool:
+	if _fiche(nom).has("raccourci"):
+		return marche_ici(_nom_de(_fiche(nom)["raccourci"]))
 	return allumee(nom) or systeme_a_allumer("/" + nom) != ""
 
 
@@ -113,6 +115,8 @@ static func se_lit(ligne: String) -> bool:
 	if not actif():
 		return false
 	ligne = corriger(ligne.strip_edges())
+	if _nom_de(ligne) == "lieu" and marche_ici("lieu"):
+		return EmmeneMoi.se_lit(Engine.get_main_loop(), ligne.substr(5))
 	return est_aide(ligne) or expliquer(ligne) != ""
 
 
@@ -120,13 +124,18 @@ static func se_lit(ligne: String) -> bool:
 ## Une faute plus grosse reste telle quelle : expliquer() propose, sans rien lancer.
 static func corriger(ligne: String) -> String:
 	var tapee := _nom_de(ligne)
+	if _fiche(tapee).has("raccourci"):
+		return corriger(_fiche(tapee)["raccourci"])
+	if tapee == "lieu":
+		var traduite := EmmeneMoi.traduire(Engine.get_main_loop(), ligne.substr(5))
+		return traduite if traduite != "" else ligne
 	if tapee == "" or _connue(tapee) or Commandes.commentaire_de_capture(ligne) != null:
 		return ligne
-	var simple := _sans_accents(tapee)
+	var simple := Mots.simple(tapee, true)
 	if donnees()["raccourcis"].has(simple):
 		return donnees()["raccourcis"][simple]
 	var proche := _la_plus_ressemblante(simple)
-	return "/" + proche[0] + ligne.substr(tapee.length() + 1) if proche[1] >= PRESQUE_PAREIL else ligne
+	return corriger("/" + proche[0] + ligne.substr(tapee.length() + 1)) if proche[1] >= Mots.PRESQUE_PAREIL else ligne
 
 
 ## "" si cette ligne marche ici. Sinon pourquoi, et quoi écrire à la place.
@@ -141,10 +150,10 @@ static func expliquer(ligne: String) -> String:
 		return ""
 	if _connue(tapee):
 		return _pourquoi_pas(tapee, suite)
-	var proche := _un_exemple_avec(_sans_accents(tapee))
+	var proche := _un_exemple_avec(Mots.simple(tapee, true))
 	if proche == "":
-		var ressemblante := _la_plus_ressemblante(_sans_accents(tapee))
-		if ressemblante[1] < RESSEMBLANCE_MIN:
+		var ressemblante := _la_plus_ressemblante(Mots.simple(tapee, true))
+		if ressemblante[1] < Mots.RESSEMBLANCE_MIN:
 			return _les_familles("La commande /%s n'existe pas. Cherche dans une famille :" % tapee)
 		proche = "/" + ressemblante[0] + suite
 	var nom := _nom_de(proche)
@@ -192,8 +201,7 @@ static func _ailleurs(nom: String, suite: String, cartes: Array) -> String:
 static func _la_plus_ressemblante(mot: String) -> Array:
 	var trouve := ["", 0.0]
 	for nom: String in noms():
-		# Deux lettres inversées (« /utli ») : similarity(), qui compare des paires, n'y voit rien.
-		var ressemble := 1.0 if _lettres(nom) == _lettres(mot) else nom.similarity(mot)
+		var ressemble := Mots.ressemblance(nom, mot)
 		if ressemble > trouve[1]:
 			trouve = [nom, ressemble]
 	return trouve
@@ -207,18 +215,10 @@ static func _un_exemple_avec(mot: String) -> String:
 	return ""
 
 
-static func _lettres(mot: String) -> Array:
-	var lettres := Array(mot.split(""))
-	lettres.sort()
-	return lettres
+## Ce que chat_lisible.json dit de la commande de cette ligne.
+static func fiche_de(ligne: String) -> Dictionary:
+	return _fiche(_nom_de(ligne))
 
 
 static func _fiche(nom: String) -> Dictionary:
 	return donnees()["commandes"].get(nom, {})
-
-
-static func _sans_accents(mot: String) -> String:
-	mot = mot.to_lower()
-	for paire in ["ée", "èe", "êe", "àa", "ôo", "îi"]:
-		mot = mot.replace(paire[0], paire[1])
-	return mot

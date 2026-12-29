@@ -475,10 +475,10 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 
 **État** : jouable (suivi : [#251](https://github.com/Chakapif/mon-jeu/issues/251))
 
-Le chat garde la même hauteur et ne sort plus de l'écran. Fermé, un long message se replie à trois lignes. /aide montre cinq familles ; /aide combats donne une ligne par commande, avec un exemple qu'on clique pour l'écrire. Une commande dont le système est éteint, comme /plateforme foudre, l'allume, recharge la carte et part toute seule. Une petite faute de frappe est comprise. Ce qui n'existe pas sur cette carte ne s'affiche pas.
+Le chat garde la même hauteur et ne sort plus de l'écran. Fermé, un long message se replie à trois lignes. /aide montre les familles, les combats de boss d'abord ; /aide combats donne une ligne par commande, avec un exemple qu'on clique pour l'écrire. Une commande dont le système est éteint, comme /plateforme foudre, l'allume, recharge la carte et part toute seule. Une petite faute de frappe est comprise. Ce qui n'existe pas sur cette carte ne s'affiche pas.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide. Cliquer sur une famille, Entrée, puis cliquer sur une commande. Molette, Page haut et Page bas pour défiler. Chat fermé, Page haut rouvre le dernier message, même avec la longue-vue en main.
+- **Comment l'essayer** : Entrée, puis /lieu : la liste des lieux, on en clique un. /sauron et /cethiel lancent leur combat. Entrée, puis /aide. Cliquer sur une famille, Entrée, puis cliquer sur une commande. Molette, Page haut et Page bas pour défiler. Chat fermé, Page haut rouvre le dernier message, même avec la longue-vue en main.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chat_lisible » de scripts/bdd/data/systemes_reserves.json, puis mettre le système à true dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

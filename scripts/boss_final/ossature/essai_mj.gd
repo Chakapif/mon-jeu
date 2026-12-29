@@ -136,7 +136,7 @@ func _phase(arguments: PackedStringArray) -> String:
 		return PAS_MAINTENANT
 	commencer()
 	_combat.aller_a_la_phase(voulue)
-	return "Phase %d. Rien n'est perdu ni sauvegardé (/phase 0 pour arrêter)." % voulue
+	return "Combat contre Sauron, phase %d. Rien n'est perdu ni sauvegardé : /phase 0 pour en sortir." % voulue
 
 
 func _plateforme(arguments: PackedStringArray) -> String:
