@@ -42,14 +42,16 @@ void fragment() {
 	vec3 grain = texture(roche, uv * 0.8).rgb;
 	float clair = dot(grain, vec3(0.333));
 	float devant = smoothstep(0.55, 0.8, n.z);  // le signe est sur les deux grandes faces
-	float d = jusqu_au_trait(ici.xy);
-	float fond = creux(ici.xy) * devant;
+	vec2 sens = vec2(face.z < 0.0 ? -1.0 : 1.0, 1.0);  // derrière aussi, il se lit à l'endroit
+	vec2 p = ici.xy * sens;
+	float d = jusqu_au_trait(p);
+	float fond = creux(p) * devant;
 	vec2 e = vec2(0.01, 0.0);
-	vec2 pente = vec2(creux(ici.xy + e.xy) - creux(ici.xy - e.xy), creux(ici.xy + e.yx) - creux(ici.xy - e.yx)) / 0.02;
+	vec2 pente = vec2(creux(p + e.xy) - creux(p - e.xy), creux(p + e.yx) - creux(p - e.yx)) / 0.02 * sens;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(face + vec3(pente * PROFOND * devant, 0.0), 0.0)).xyz);
 	ALBEDO = grain * pierre * mix(1.0, 0.12, fond);
 	ROUGHNESS = 0.9;
 	float fentes = smoothstep(0.42, 0.18, clair) * exp(-d * 5.0) * devant;
 	float autour = exp(-max(d - LARGE, 0.0) * 14.0) * 0.35 * devant;
-	EMISSION = (mix(braise, coeur, smoothstep(0.5, 1.0, fond)) * fond * 3.2 + braise * (autour + fentes * 1.4)) * chaud;
+	EMISSION = (mix(braise, coeur, smoothstep(0.6, 1.0, fond) * 0.7) * fond * 1.9 + braise * (autour + fentes * 1.4)) * chaud;
 }
