@@ -13,6 +13,7 @@ extends "res://scripts/fenetre_marchand.gd"
 ## outil, ni protégé.
 
 const RayonMarchand := preload("res://scripts/rayon_marchand.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const SYSTEME_TOUT_VENDRE := "tout_vendre"
 enum {ACHETER, VENDRE}
 enum {MENU_VENDRE, MENU_PROTEGER}  # les lignes du menu, dans l'ordre
@@ -209,8 +210,9 @@ func _construire() -> void:
 	add_child(panneau)
 	# La molette reste dans la boutique : elle ne zoome pas la caméra derrière.
 	panneau.mouse_force_pass_scroll_events = false
-	panneau.add_theme_stylebox_override("panel", RayonMarchand.fond())
+	panneau.theme_type_variation = &"FenetrePleine"
 	panneau.theme = _info_bulles_opaques()
+	ThemeInterface.habiller(panneau, "boutique")
 	panneau.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	panneau.offset_left = -TAILLE.x / 2.0
 	panneau.offset_right = TAILLE.x / 2.0
@@ -246,7 +248,7 @@ func _construire() -> void:
 # Celles de Godot laissent lire les prix au travers. Ici seulement : le thème commun
 # vaudrait aussi pour la carte de jeu.
 func _info_bulles_opaques() -> Theme:
-	var style := RayonMarchand.fond()
+	var style: StyleBox = ThemeInterface.d_origine().get_stylebox("panel", "FenetrePleine").duplicate()
 	style.set_content_margin_all(8)
 	style.content_margin_left = MARGE_DES_BULLES
 	var theme := Theme.new()
@@ -258,6 +260,7 @@ func _entete() -> HBoxContainer:
 	var entete := HBoxContainer.new()
 	entete.add_theme_constant_override("separation", 16)
 	titre = Label.new()
+	titre.theme_type_variation = &"Titre"
 	titre.add_theme_font_size_override("font_size", 20)
 	entete.add_child(titre)
 	niveau = Label.new()
@@ -333,7 +336,7 @@ func _rubrique(parent: Control, nom: String, liste: Control) -> VBoxContainer:
 	parent.add_child(colonne)
 	var etiquette := Label.new()
 	etiquette.text = nom
-	etiquette.add_theme_color_override("font_color", Color("#e8c987"))
+	etiquette.theme_type_variation = &"Rubrique"
 	colonne.add_child(etiquette)
 	var defilement := ScrollContainer.new()
 	defilement.size_flags_vertical = Control.SIZE_EXPAND_FILL

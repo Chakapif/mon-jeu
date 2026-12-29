@@ -5,6 +5,7 @@ extends Button
 ## Rangé dans BarreActions, à côté du sac et de la carte. La pastille montre les
 ## points à placer et disparaît quand il n'y en a plus.
 
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const ICONE := "res://assets/icones/interface/talents.svg"
 
 var pastille := Label.new()
@@ -35,9 +36,14 @@ func _init(talents: RefCounted, modele: Button) -> void:
 	pastille.custom_minimum_size = Vector2(18, 18)
 	pastille.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pastille)
-	# Dans l'angle du haut ; elle s'élargit vers la gauche, dans le bouton.
-	pastille.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
-	pastille.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	if ThemeInterface.actif():
+		# Sur le bas de l'icône : à droite, elle cachait la fin du mot.
+		pastille.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 3)
+		pastille.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	else:
+		# Dans l'angle du haut ; elle s'élargit vers la gauche, dans le bouton.
+		pastille.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
+		pastille.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	talents.change.connect(_compter)
 	_compter()
 
