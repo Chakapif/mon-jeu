@@ -90,6 +90,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Mise à mort | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
+| Nager moins vite | jouable |
 | Haute lande froide | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
@@ -1546,6 +1547,21 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
 | héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
+
+## Nager moins vite
+
+**État** : jouable (suivi : [#719](https://github.com/Chakapif/mon-jeu/issues/719))
+
+Dans l'eau profonde, le héros avance à 40 % de son allure. Moins profond, il a pied et rien ne change. Les ennemis, eux, ne ralentissent pas.
+
+- **Où** : Le lac des îles, et toute eau profonde de la carte d'essai.
+- **Comment l'essayer** : Entrer dans le lac en courant, aller vers le milieu, puis ressortir.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "nage" dans scripts/bdd/data/systemes_reserves.json, mettre "nage": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Part de l'allure gardée dans l'eau | 0.4 | 0.4 | `scripts/bdd/data/reglages.json` |
+| Profondeur à partir de laquelle il nage (m) | 1 | 1 | `scripts/bdd/data/reglages.json` |
 
 ## Haute lande froide
 
