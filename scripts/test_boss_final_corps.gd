@@ -150,7 +150,7 @@ func _fissures() -> void:
 		_verifier(_corps.fissures() > avant, "duel %d : plus fendu qu'avant (%.2f)" % [duel + 1, _corps.fissures()])
 		avant = _corps.fissures()
 	_verifier(is_equal_approx(avant, 1.0), "au dernier assaut, le vide le dévore")
-	for liste: String in ["fissures", "contour_force", "contour_px"]:
+	for liste: String in ["fissures", "contour_force", "contour_px", "reflet"]:
 		_verifier(_fiche[liste].size() == ZONES.size(), "« %s » : une valeur par duel" % liste)
 	_verifier(_fiche["contour_force"].max() == _fiche["contour_force"][0], "son contour est le plus fort au premier duel")
 
