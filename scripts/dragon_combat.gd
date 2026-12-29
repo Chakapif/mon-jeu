@@ -401,6 +401,7 @@ func _attaquer(delta: float) -> void:
 			return
 		_geste_temps = 0.0
 		_visee = null
+		_dragon.souffler()  # la gueule s'ouvre
 		geste_commence.emit(_geste)
 	var fiche: Dictionary = fiches[_geste]
 	_geste_temps += delta
@@ -423,6 +424,7 @@ func _attaquer(delta: float) -> void:
 		if suivante >= 0.0:
 			_attente_geste = maxf(suivante - annonce, 0.0)
 	_geste = ""
+	_dragon.battre()
 	_lueur.visible = false
 
 
@@ -483,6 +485,8 @@ func _blesser(genre: String, fiche: Dictionary) -> void:
 
 
 func _arreter_les_attaques() -> void:
+	if _geste != "":
+		_dragon.battre()
 	_geste = ""
 	if _lueur != null:
 		_lueur.visible = false
@@ -653,6 +657,7 @@ func _mourir() -> void:
 	dragon_tue.emit()
 	_attaques.dragon_mort.emit()
 	_depart_chute = _dragon.corps().global_transform
+	_dragon.mourir(float(reglages["chute_s"]))
 	_sol_chute = _point_de_chute(_depart_chute.origin)
 
 
@@ -716,7 +721,7 @@ func _degage(point: Vector3, rayon: float, denivele: float) -> bool:
 func _chuter(delta: float) -> void:
 	_temps += delta
 	var part := minf(_temps / float(reglages["chute_s"]), 1.0)
-	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_posee() * 0.6
+	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_couchee()
 	var ou := _depart_chute.origin.lerp(bas, part * part)
 	if Catalogue.systeme_actif("chute_au_sol"):  # il s'écarte d'abord, puis tombe à côté de ce qu'il survolait
 		var ecart := 1.0 - pow(1.0 - part, 3.0)
@@ -746,7 +751,7 @@ func _s_ecraser() -> void:
 	situation = Situation.CADAVRE
 	_temps = 0.0
 	_dragon.set_process(false)
-	_lecteur().pause()
+	_dragon.gesir()
 	_ancre.global_position = _sol_chute
 	if is_instance_valid(_cratere):
 		_cratere.frapper()
@@ -802,6 +807,7 @@ func _revenir() -> void:
 	_dragon.imposer(_pose, 0.0)
 	_dragon.set_process(true)
 	_lecteur().play()
+	_dragon.battre()
 	_creer_la_cible()
 	_attaques.reprendre()
 	revenu.emit()
