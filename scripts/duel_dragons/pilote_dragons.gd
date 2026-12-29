@@ -7,7 +7,7 @@ extends RefCounted
 ##   var pilote := Pilote.new(heros, duel)
 ##   pilote.jouer(delta)    à chaque image physique
 ## « reaction » : secondes entre la zone qui paraît et sa course. « rate » : part des
-## zones qu'il ne voit pas.
+## zones qu'il ne voit pas. « a_l_arc » : il reste loin d'elle et tire.
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
@@ -15,9 +15,11 @@ const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const VUE := 4.0          # rad/s, la main sur la souris
 const MARGE := 0.7        # m : il ne s'arrête pas au ras d'une zone
 const CONTACT := 1.3      # m du bord du corps : là où frappe l'épée
+const TIR := 14.0         # m du bord du corps, à l'arc
 
 var reaction := 0.35
 var rate := 0.0
+var a_l_arc := false
 var hasard := RandomNumberGenerator.new()
 
 var _heros: CharacterBody3D
@@ -196,6 +198,15 @@ func _se_battre() -> void:
 	if ciblage.cible_actuelle() != boss:
 		ciblage.attaquer(boss)
 	var bord: float = boss.distance_bord(_heros.global_position)
+	if a_l_arc and boss == _duel.cethiel:
+		if bord < TIR and not _s_eloigner(boss):
+			_faire_face(boss.global_position)
+		elif bord >= TIR and bord < TIR * 1.4:
+			_faire_face(boss.global_position)
+		elif bord >= TIR * 1.4:
+			_marcher_vers(_heros.global_position + _voie_vers(boss.global_position - _heros.global_position) * 5.0)
+		_combat.lancer("lancer_poignards")
+		return
 	if bord > CONTACT:
 		var vers := boss.global_position - _heros.global_position
 		vers.y = 0.0
@@ -208,6 +219,24 @@ func _se_battre() -> void:
 		_combat.lancer("coup_puissant")
 		_combat.lancer("coup_rapide")
 	_combat.lancer("lancer_poignards")
+
+
+# Vers le côté le plus dégagé qui ne mène pas à elle ; faux s'il n'y en a pas.
+func _s_eloigner(boss: Node3D) -> bool:
+	var espace = _duel.espace
+	var d_elle: Vector3 = _heros.global_position - boss.global_position
+	d_elle.y = 0.0
+	var choisie := Vector3.ZERO
+	var meilleur := 6.0
+	for i in espace.directions:
+		var valeur: float = espace.libre[i] * (0.5 + 0.5 * cos(espace.sens(i).angle_to(d_elle)))
+		if valeur > meilleur:
+			meilleur = valeur
+			choisie = espace.sens(i)
+	if choisie == Vector3.ZERO:
+		return false
+	_marcher_vers(_heros.global_position + choisie * 5.0)
+	return true
 
 
 # Un petit dragon qui le mord passe avant elle.

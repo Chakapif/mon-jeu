@@ -106,23 +106,23 @@ func part_brulee(ferme := Vector3.ZERO, demi_angle := 0.0, rayon := 0.0) -> floa
 	return 1.0 - _surface(apres) / maxf(_surface(decor), 0.001)
 
 
-## Le côté le plus ouvert, sur [param demi_angle] degrés de part et d'autre. Rien à
-## moins de [param garde_deg] degrés de [param garde] : ce côté-là reste ouvert.
-## Vector3.ZERO si tout est déjà fermé.
-func plus_grande_ouverture(demi_angle: float, garde: Vector3, garde_deg: float, minimum: float) -> Vector3:
+## Les côtés ouverts, du plus grand au plus petit, sur [param demi_angle] degrés de part
+## et d'autre. Rien à moins de [param garde_deg] degrés de [param garde] : ce côté-là
+## reste ouvert. Vide si tout est déjà fermé.
+func ouvertures(demi_angle: float, garde: Vector3, garde_deg: float, minimum: float) -> Array[Vector3]:
 	var voisins := int(demi_angle / (360.0 / directions))
-	var choisi := Vector3.ZERO
-	var meilleur := 0.0
+	var totaux := {}
 	for i in directions:
 		if libre[i] < minimum or rad_to_deg(sens(i).angle_to(_a_plat(garde))) < garde_deg:
 			continue
 		var total := 0.0
 		for k in range(-voisins, voisins + 1):
 			total += libre[posmod(i + k, directions)]
-		if total > meilleur:
-			meilleur = total
-			choisi = sens(i)
-	return choisi
+		totaux[sens(i)] = total
+	var cotes: Array[Vector3] = []
+	cotes.assign(totaux.keys())
+	cotes.sort_custom(func(a: Vector3, b: Vector3) -> bool: return totaux[a] > totaux[b])
+	return cotes
 
 
 ## Combien de directions mènent à plus de [param longueur] mètres, hors du secteur

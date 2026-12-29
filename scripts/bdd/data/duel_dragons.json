@@ -20,10 +20,11 @@
 	"_visee": "Où sera le joueur : course_joueur.gd.",
 	"visee": { "lissage_s": 0.2, "avance_max_m": 25.0 },
 
-	"_fermer": "Le mur que Vorndrak pose du côté le plus ouvert. « garde_deg » : jamais à moins de cet angle de la direction de Cethiel. « sorties_min » directions doivent garder « sortie_m » mètres libres, sinon le plus vieux feu s'éteint d'abord. « brule_max » : part du terrain que les feux peuvent prendre, le nouveau mur compris. « encore_si_part » : pendant que Cethiel attaque, il ferme une seconde fois s'il reste plus de place que ça (1 : jamais).",
+	"_fermer": "Le mur que Vorndrak pose du côté le plus ouvert. « garde_deg » : jamais à moins de cet angle de la direction de Cethiel. « sorties_min » directions doivent garder « sortie_m » mètres libres, sinon le plus vieux feu s'éteint d'abord. « brule_max » : part du terrain que les feux peuvent prendre, le nouveau mur compris ; il choisit le côté le plus ouvert qui tient dedans et qui prend au moins « gain_min ». « encore_si_part » : pendant que Cethiel attaque, il ferme une seconde fois s'il reste plus de place que ça (1 : jamais).",
 	"fermer": {
 		"duree_s": 30.0,
 		"brule_max": 0.6,
+		"gain_min": 0.08,
 		"demi_angle_deg": 55.0,
 		"garde_deg": 60.0,
 		"ouverture_min_m": 10.0,

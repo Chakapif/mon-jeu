@@ -321,10 +321,18 @@ func fermer(vers := Vector3.ZERO) -> bool:
 	feux.sort_custom(func(a: Arc, b: Arc) -> bool: return a.debut < b.debut)
 	while true:
 		espace.relire_les_feux(ou, feux, attaques._horloge)
-		fermeture = vers if vers != Vector3.ZERO else espace.plus_grande_ouverture(demi,
+		# Le côté le plus ouvert ; s'il prenait trop de terrain, le suivant.
+		var cotes: Array[Vector3] = [vers] if vers != Vector3.ZERO else espace.ouvertures(demi,
 				cethiel.global_position - ou, fiche["garde_deg"], fiche["ouverture_min_m"])
-		if fermeture != Vector3.ZERO and espace.part_brulee(fermeture, demi, rayon) <= float(fiche["brule_max"]) \
-				and espace.sorties(fiche["sortie_m"], fermeture, demi) >= int(fiche["sorties_min"]):
+		var deja: float = espace.part_brulee()
+		fermeture = Vector3.ZERO
+		for cote in cotes:
+			var apres: float = espace.part_brulee(cote, demi, rayon)
+			if apres <= float(fiche["brule_max"]) and (vers != Vector3.ZERO or apres - deja >= float(fiche["gain_min"])) \
+					and espace.sorties(fiche["sortie_m"], cote, demi) >= int(fiche["sorties_min"]):
+				fermeture = cote
+				break
+		if fermeture != Vector3.ZERO:
 			break
 		if feux.is_empty():
 			fermeture = Vector3.ZERO

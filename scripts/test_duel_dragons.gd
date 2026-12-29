@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_duel_dragons.gd
 ##   … -- seulement=combats                 une partie (voir PARTIES)
 ##   … -- seulement=combats graines=5       plus de combats
+##   … -- seulement=combats avec=dragonnets un système éteint, allumé pour voir
 ##
 ## Le héros est conduit par les touches (duel_dragons/pilote_dragons.gd). La durée
 ## mesurée est celle de Cethiel, debout à tombée, à chacun des trois tours : ni la
@@ -16,7 +17,7 @@ const Juge := preload("res://scripts/duel_dragons/juge_dragons.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
-const PARTIES := ["cartes", "regles", "commande", "gue", "combats", "moyen", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "gue", "combats", "moyen", "archer", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -28,6 +29,8 @@ var _nb := 0
 var _echecs := 0
 var _graines := 2
 var _bavard := false
+var _avec := PackedStringArray()   # systèmes allumés en plus
+var _arme := "epee"
 var _scene: Node
 var _heros: CharacterBody3D
 var _evenement: Node
@@ -50,6 +53,8 @@ func _lancer() -> void:
 			choix = Array(argument.trim_prefix("seulement=").split(","))
 		elif argument.begins_with("graines="):
 			_graines = int(argument.trim_prefix("graines="))
+		elif argument.begins_with("avec="):
+			_avec = argument.trim_prefix("avec=").split(",")
 		_bavard = _bavard or argument == "bavard"
 	for partie: String in choix:
 		print("--- ", partie)
@@ -85,6 +90,8 @@ func _ouvrir() -> void:
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	Catalogue.forcer_systeme("degats_de_chute", false)
+	for systeme in _avec:
+		Catalogue.forcer_systeme(systeme, true)
 	_equiper()
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(_scene)
@@ -112,7 +119,7 @@ func _equiper() -> void:
 	var joueur := root.get_node("Joueur")
 	joueur.reinitialiser()
 	_personnage().gagner_niveaux(NIVEAU - 1)
-	for id: String in ["epee"] + PIECES:
+	for id: String in [_arme] + PIECES:
 		var objet: String = Butin.cle(id, "rare", NIVEAU)
 		joueur.inventaire.ajouter(objet, 1)
 		if not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet):
@@ -315,6 +322,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 	var pilote := Pilote.new(_heros, _duel)
 	pilote.reaction = reaction
 	pilote.rate = rate
+	pilote.a_l_arc = _arme == "arc"
 	pilote.hasard.seed = graine
 	_boss._salve.tirage.seed = graine
 	var juge := Juge.new(pilote, _duel)
@@ -334,6 +342,11 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		_compter("ouvertures", p)
 		_dire("roche ouverte : " + p))
 	_duel.coups.dispute.connect(func() -> void: _compter("ouvertures", "disputes"))
+	var runes: Node = _boss.get_node_or_null("Runes")
+	if runes != null:
+		runes.change.connect(func(n: int) -> void: _releve["runes_max"] = maxi(_releve.get("runes_max", 0), n))
+		runes.salve_jugee.connect(func(touche: bool) -> void:
+			_compter("salves de runes", "reçue" if touche else "évitée"))
 	for tour in tours:
 		_personnage().restaurer_tout()
 		_heros.get_node("CombatJoueur")._recharges.clear()
@@ -354,7 +367,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			_personnage().restaurer_tout()
 			await _placer(12.0)
 		_boss.traquer()
-		_releve = {"choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0,
+		_releve = {"choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "salves de runes": {},
+			"petits": 0, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0,
 			"injustes": [], "suivis": [], "suites": []}
 		juge.commencer()
 		var secondes := 0.0
@@ -379,6 +393,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			etait_ouverte = _duel.est_ouverte()
 			_releve["etourdi"] += PAS if Etourdissement.est_etourdi(_heros) else 0.0
 			_releve["place"] += _duel.espace.part() * PAS
+			_releve["petits"] = maxi(_releve["petits"], get_nodes_in_group("dragonnets").filter(
+				func(d: Node) -> bool: return d.est_vivant()).size())
 			bas = minf(bas, float(stats.pv_courants) / stats.pv_max)
 		Pilote.tout_relacher()
 		var gagne: bool = not _boss.est_vivant()
@@ -404,7 +420,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			juge.chemin, juge.coin_max.x - juge.coin_min.x, juge.coin_max.y - juge.coin_min.y])
 		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
 		print("        coups reçus encore étourdi du précédent : ", _releve["suivis"])
-		for cle: String in ["choix", "pris", "entre eux", "ouvertures"]:
+		print("        dragonnets en vie : %d au plus ; runes allumées : %d au plus" % [_releve["petits"], _releve.get("runes_max", 0)])
+		for cle: String in ["choix", "pris", "entre eux", "ouvertures", "salves de runes"]:
 			print("        %s : %s" % [cle, _releve[cle]])
 		if not gagne:
 			break
@@ -452,6 +469,20 @@ func _moyen() -> void:
 		injustes += lignes.reduce(func(n: int, l: Dictionary) -> int: return n + l["injustes"], 0)
 		fins.append("%d tours gagnés, fin en %.0f s" % [lignes.filter(func(l: Dictionary) -> bool: return l["gagne"]).size(), lignes[-1]["s"]])
 	_verifier(injustes == 0, "joueur moyen : chaque coup reçu avait une annonce et une sortie ; %s" % [fins])
+
+
+## Il reste loin et tire à l'arc : les runes de Cethiel (runes_boss.gd) doivent partir.
+func _archer() -> void:
+	_arme = "arc"
+	var salves := 0
+	var injustes := 0
+	for graine in _graines:
+		var lignes := await _partie("archer", graine, 0.35, 0.0, 1)
+		salves += _releve["salves de runes"].values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+		injustes += lignes[0]["injustes"]
+	_arme = "epee"
+	_verifier(salves > 0, "à l'arc, de loin : %d salve(s) de runes" % salves)
+	_verifier(injustes == 0, "à l'arc : chaque coup reçu avait une annonce et une sortie")
 
 
 ## Il voit les zones tard et en rate un tiers : il doit pouvoir perdre.
