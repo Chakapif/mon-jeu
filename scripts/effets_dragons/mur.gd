@@ -15,6 +15,7 @@ const COUVE_S := 2.2      # une bouffée du talus, de la fente au ciel
 const AVANT_LE_FEU_S := 0.15
 const FEUX := &"murs_des_dragons"
 const FUMEE_CHANGE := 0.2  # par seconde : la fumée s'éclaircit sans à-coup
+const FLAMMES_CHANGE := 0.6
 const LAMPES := &"lampes_de_mur"  # Godot n'en montre qu'un nombre limité : tous les murs se les partagent
 
 static var _tuile: ArrayMesh
@@ -39,6 +40,9 @@ var _temps := 0.0
 var _force := 1.0
 var _fumee := 0.0         # son opacité
 var _fumee_voulue := 0.0
+var _combien := 0         # de flammes semées
+var _serrees := 1.0       # la part qu'on en montre
+var _serrees_voulues := 1.0
 var _lampes: Array[OmniLight3D] = []
 
 
@@ -115,13 +119,15 @@ func retirer() -> void:
 	_feux.clear()
 	if _allume and is_inside_tree():
 		_allume = false
-		get_tree().call_group(FEUX, "_partager_la_fumee")
+		get_tree().call_group(FEUX, "_partager_le_feu")
 
 
 func avancer(temps: float, force: float) -> void:
 	if _arc == null or not visible:
 		return
-	_fumee = move_toward(_fumee, _fumee_voulue, FUMEE_CHANGE * maxf(temps - _temps, 0.0))
+	var passe := maxf(temps - _temps, 0.0)
+	_fumee = move_toward(_fumee, _fumee_voulue, FUMEE_CHANGE * passe)
+	_serrees = move_toward(_serrees, _serrees_voulues, FLAMMES_CHANGE * passe)
 	_temps = temps
 	_force = force
 	if _pose_a < 0.0:
@@ -140,6 +146,7 @@ func avancer(temps: float, force: float) -> void:
 		_donner(feu, {"temps": t, "force": force})
 	if not _feux.is_empty():
 		_donner(_feux[0], {"opacite": _fumee})
+		_donner(_feux[2], {"force": force * _serrees})
 	for i in _lampes.size():
 		_lampes[i].light_energy = float(fiche["lampe"]) * force * smoothstep(0.0, 0.4, t - _lampes[i].get_meta("heure")) if _allume else 0.0
 
@@ -179,12 +186,19 @@ func _partager_les_lampes() -> void:
 		_lampes[i].visible = i < droit
 
 
-# Plusieurs feux autour du héros : chacun fume moins, pour qu'on voie toujours le dragon.
-func _partager_la_fumee() -> void:
+# Plusieurs feux autour du héros : chacun fume moins et serre moins ses flammes. On voit toujours
+# le dragon, et la carte graphique garde du temps.
+func _partager_le_feu() -> void:
 	if fiche.is_empty():
 		return
-	var allumes := get_tree().get_nodes_in_group(FEUX).filter(func(feu: Node) -> bool: return feu._allume and feu.visible and feu.fiche["fumees_par_point"] > 0)
-	_fumee_voulue = float(fiche["fumee_opacite"]) / sqrt(maxi(allumes.size(), 1))
+	var qui_fument := 0
+	var flammes := 0
+	for feu: Node in get_tree().get_nodes_in_group(FEUX):
+		if feu._allume and feu.visible:
+			qui_fument += int(feu.fiche["fumees_par_point"] > 0)
+			flammes += feu._combien
+	_fumee_voulue = float(fiche["fumee_opacite"]) / sqrt(maxi(qui_fument, 1))
+	_serrees_voulues = clampf(float(EffetsDragons.reglages()["flammes_en_tout"]) / maxi(flammes, 1), 0.3, 1.0)
 
 
 # Les flammes hautes, le feu qui roule entre elles, la fumée au-dessus.
@@ -220,9 +234,11 @@ func _allumer() -> void:
 		_nuee(Nuees.FEU, Nuees.carre(), feu.merged(teinter).merged({"boucle_s": 1.1, "image_0": 2.0, "image_1": 11.0}), roule),
 		_nuee(Nuees.FLAMMES, Nuees.carre(), feu.merged(teinter), flammes),
 		_nuee(Nuees.ETINCELLES, Nuees.carre(), feu.merged({"boucle_s": 1.8}), etincelles)]
+	_combien = flammes.size() / Nuees.PAR_GRAIN
 	_partager_les_lampes()
-	get_tree().call_group(FEUX, "_partager_la_fumee")
+	get_tree().call_group(FEUX, "_partager_le_feu")
 	_fumee = _fumee_voulue
+	_serrees = _serrees_voulues
 	for i in _lampes.size():
 		var rang := int((i + 0.5) / _lampes.size() * points.size())
 		_lampes[i].position = points[rang] - global_position + Vector3.UP * 2.5
