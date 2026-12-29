@@ -118,6 +118,8 @@ func oublier_joueur() -> void:
 func descendre() -> void:
 	var dehors := _dehors()
 	_quitter_la_monture()
+	# Là-haut, il tire moins souvent : sans ça, à terre, il finirait cette longue attente.
+	_recharge = minf(_recharge, cadence_attaque)
 	_elan = dehors * SAUT.x + Vector3.UP * SAUT.y
 	_en_l_air = true
 	_changer_etat(Etat.POURSUITE)
