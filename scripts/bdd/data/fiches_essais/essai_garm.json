@@ -1,7 +1,7 @@
 {
 	"id": "essai_garm",
 	"nom": "Garm, le chien enchaîné",
-	"description": "Un loup énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres levées : la chaîne s'enroule, se raccourcit et l'étrangle. C'est là qu'il faut frapper ; après, il arrache la pierre, qui tombe vers toi. Il bondit (s'écarter), il mord (lumière d'or : lever le bouclier) et sa chaîne fauche au genou (sauter). Hors de sa portée, la glace tombe là où tu te tiens. Mourir là-bas ne fait rien perdre.",
+	"description": "Un loup énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres levées : la chaîne s'enroule, se raccourcit et l'étrangle. C'est là qu'il faut frapper ; après, il arrache la pierre, qui tombe vers toi. Il bondit (s'écarter), il mord (lumière d'or : lever le bouclier) et sa chaîne fauche au genou (sauter). Hors de sa portée, la glace tombe là où tu te tiens. Y mourir coûte autant que partout ailleurs.",
 	"ou": "Dans un autre monde : le bouton ou la commande y emmène.",
 	"lieu": null,
 	"commande": "/garm",
