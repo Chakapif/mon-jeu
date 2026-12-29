@@ -107,7 +107,7 @@ func _controler_les_places(carte: Node) -> void:
 	_verifier(premier < 90.0, "le premier ennemi est à %.0f m du départ" % premier)
 
 
-# La terre nue fait moins de 3 m de large, et les pierres du bord ne barrent pas le passage.
+# La terre nue fait 3 m de large au plus (à un point de l'image près), et les pierres du bord ne barrent pas le passage.
 func _controler_les_sentiers(carte: Node) -> void:
 	var image := Monde.image("nord", "chemins.png")
 	var zone: Vector4 = carte.get_node("Terrain").matiere.get_shader_parameter("chemins_zone")
@@ -117,12 +117,19 @@ func _controler_les_sentiers(carte: Node) -> void:
 	var fautes := 0
 	for route: Dictionary in Monde.lire("nord", "relief.json", {})["routes"]:
 		var p := Vector2(route["points"][1][0], route["points"][1][1])
-		var autour := 0
+		var etroit := 9.9  # la plus courte traversée, d'une herbe à l'autre
 		for i in 16:
-			autour += 1 if lire.call(p + Vector2.from_angle(i * TAU / 16.0) * 1.7) > 1.0 else 0
-		if lire.call(p) > 0.5 or autour < 10:
+			var sens := Vector2.from_angle(i * PI / 16.0)
+			var large := 0.0
+			for cote: float in [-1.0, 1.0]:
+				var pas := 0.0
+				while pas < 4.0 and lire.call(p + sens * cote * pas) < 1.0:
+					pas += 0.1
+				large += pas
+			etroit = minf(etroit, large)
+		if lire.call(p) > 0.5 or etroit > 3.3:
 			fautes += 1
-			print("  chemin mal tracé : %s (%.2f sur l'axe, %d points d'herbe autour)" % [route["_"], lire.call(p), autour])
+			print("  chemin mal tracé : %s (%.2f sur l'axe, %.1f m de large)" % [route["_"], lire.call(p), etroit])
 	_verifier(fautes == 0, "les chemins suivent leur tracé, étroits (%d en faute)" % fautes)
 	var gros := 0
 	for corps: StaticBody3D in carte.get_node("Decors").get_children().filter(func(n: Node) -> bool: return n is StaticBody3D):

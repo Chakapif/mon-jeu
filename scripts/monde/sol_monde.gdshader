@@ -67,7 +67,7 @@ void fragment() {
 	vec3 n = normalize(n_local);
 	vec4 m = texture(masque, (p - coin) / largeur);
 	float raide = smoothstep(pente_roche - pente_fondu, pente_roche + pente_fondu, degrees(acos(clamp(n.y, 0.0, 1.0))));
-	Chemin chemin = lire_le_chemin(p, smoothstep(0.95, 0.99, n.y));
+	Chemin chemin = lire_le_chemin(p, smoothstep(0.95, 0.99, n.y), length(VERTEX));
 	m.r = max(m.r * (1.0 - chemin.ici), chemin.terre);
 	float r = max(m.g, raide) * (1.0 - chemin.terre);
 	vec3 col = teinter(texture(base, p / base_taille).rgb, base_teinte);
@@ -109,14 +109,13 @@ void fragment() {
 	col *= mix(vec3(1.0), texture(teintes, (p - coin) / largeur).rgb * 2.0, force_teintes * (1.0 - m.a));
 	float tache = sin(p.x * 0.031 + sin(p.y * 0.023) * 2.0) * sin(p.y * 0.027 + sin(p.x * 0.019) * 2.0);
 	col *= 1.0 + tache * nuances;
-	col *= 1.0 - 0.35 * chemin.orniere;
-	col = mix(col, vec3(0.018, 0.02, 0.02), chemin.flaque);
+	col = mix(salir_le_chemin(col, p, chemin), flaque_fond, chemin.flaque);
 	vec3 relief_n = normalize(n + vec3(rel.x, 0.0, -rel.y) * force_relief - vec3(chemin.pente.x, 0.0, chemin.pente.y));
 	relief_n = mix(relief_n, vec3(0.0, 1.0, 0.0), chemin.flaque);
 	float rasant = 1.0 - clamp(dot(VIEW, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0);
 	float voile = lire_la_brume((MODEL_MATRIX * vec4(local, 1.0)).xyz, length(VERTEX));
 	ALBEDO = col * (1.0 - voile);
-	EMISSION = (col * lueur + flaque_ciel * chemin.flaque * mix(0.12, 1.0, rasant * rasant * rasant)) * (1.0 - voile) + brume.rgb * voile;
+	EMISSION = (col * lueur + reflet_de_flaque(rasant) * chemin.flaque) * (1.0 - voile) + brume.rgb * voile;
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * relief_n, 0.0)).xyz);
 }

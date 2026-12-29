@@ -15,12 +15,12 @@
 			"fin_m": 900.0
 		},
 		"brume_au_pied": {
-			"couleur": [0.37, 0.39, 0.45],
-			"force": 0.7,
-			"debut_m": 110.0,
-			"fin_m": 380.0,
-			"pleine_sous_m": 8.0,
-			"nulle_a_m": 62.0
+			"couleur": [0.5, 0.52, 0.6],
+			"force": 0.8,
+			"debut_m": 100.0,
+			"fin_m": 340.0,
+			"pleine_sous_m": 10.0,
+			"nulle_a_m": 90.0
 		}
 	},
 	"dome": {
