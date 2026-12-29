@@ -20,6 +20,10 @@ extends "res://scripts/ennemi.gd"
 ## Système « elephant_sauvage » (carte d'essai) : la clé "sauvage" de ses réglages
 ## remplace les siens (modèle, durée de l'étourdissement...), et elephant_sauvage_vue.gd
 ## montre son étourdissement sans étoiles.
+##
+## Système « elephant_chemin_commun » (carte d'essai) : sa route est celle de tous les
+## ennemis (route_ennemi.gd), refaite quand le but a bougé, au lieu de quatre fois par
+## seconde. Sa façon de tourner, ses charges et ses sièges ne changent pas.
 
 ## La course est finie : "heros", "mur" ou "vide". [param contre] : le mur, ou null.
 signal charge_finie(resultat: String, contre: Node)
@@ -42,6 +46,7 @@ const ARCHER := "res://scenes/archer_porte.tscn"
 const OS_NACELLE := "Nacelle"
 const Vue := preload("res://scripts/elephant_sauvage_vue.gd")
 const SAUVAGE := "elephant_sauvage"
+const CHEMIN_COMMUN := "elephant_chemin_commun"
 const TAILLE_ETOILES := 3.0     # fois celles du héros étourdi
 const HAUTEUR_ETOILES := 1.9    # m au-dessus de l'os de la tête
 const CONTACT := 1.5            # m du héros au bord de son corps : il s'arrête
@@ -74,6 +79,7 @@ var _zone: Node3D
 var _etoiles: Node3D       # au-dessus de sa tête, tant qu'il est sonné
 var _nacelle: BoneAttachment3D
 var _vue: Node3D           # elephant_sauvage_vue.gd ; null : son allure d'avant
+var _route_commune := false  # système « elephant_chemin_commun »
 
 
 func _ready() -> void:
@@ -91,6 +97,7 @@ func _ready() -> void:
 	_orienter()
 	lecteur.playback_default_blend_time = 0.2
 	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, PlaceDeCombat.NIVEAU_EAU)
+	_route_commune = route != null and Catalogue.systeme_actif(CHEMIN_COMMUN)
 	_faire_monter_les_archers()
 	if Catalogue.systeme_actif(SAUVAGE):
 		_vue = Vue.new()
@@ -261,9 +268,15 @@ func _faire_descendre_les_archers() -> void:
 # Il va là où il regarde, et ralentit le temps de se tourner : il ne marche pas en
 # crabe.
 func _avancer(delta: float, cible: Vector3) -> void:
-	var direction := _vers_prochain_point(delta, cible)
+	var direction := route.direction(delta, cible) if _route_commune else _vers_prochain_point(delta, cible)
 	if etat == Etat.POURSUITE and _assieger(cible):
 		return
+	if _route_commune and direction == Vector3.ZERO:  # aussi près que possible : il attend
+		_regarder(cible - global_position)
+		_jouer(anim_repos)
+		return
+	if _route_commune:
+		_jouer(anim_poursuite)
 	if _detour_restant > 0.0:
 		_detour_restant -= delta
 		direction = _detour
@@ -281,7 +294,8 @@ func _avancer(delta: float, cible: Vector3) -> void:
 # Une porte, même tombée, n'est pas un passage pour lui : il ouvre le mur d'à côté.
 func _assieger(cible: Vector3) -> bool:
 	var fiche: Dictionary = reglages["charge"]
-	var y_mene := not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE
+	var y_mene: bool = route.mene_a(cible, CHEMIN_MENE) if _route_commune \
+		else not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE
 	if Bulle.distance_a_plat(global_position, cible) > float(fiche["siege_heros_m"]) \
 			and (_chemin.is_empty() or y_mene) or y_mene and _navigation.par_un_passage(_chemin):
 		return false
@@ -363,7 +377,8 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		return
 	if distance_bord(_joueur.global_position) > CONTACT:
 		_avancer(delta, _joueur.global_position)
-		_jouer(anim_poursuite)
+		if not _route_commune:
+			_jouer(anim_poursuite)
 	else:
 		_regarder(vers_joueur)
 		_jouer(anim_repos)
@@ -463,6 +478,8 @@ func _poursuivre_la_charge(delta: float) -> void:
 			_vue.courir()
 	else:
 		_annuler_la_charge()
+		if _route_commune:
+			route.refaire()  # il vient peut-être d'ouvrir une brèche
 		_recharge = cadence_attaque
 		_jouer(anim_repos)
 
