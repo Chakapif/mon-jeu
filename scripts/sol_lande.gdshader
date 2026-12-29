@@ -3,6 +3,8 @@ render_mode diffuse_lambert, specular_disabled;
 // Sol de la lande (sol_lande.gd). Deux sols se partagent la plaine, la terre et la roche prennent les
 // pentes, le chemin vient du masque. Chaque limite suit le grain des images (mélange par hauteur).
 // Il couvre la moitié de l'écran : cinq lectures d'image par pixel, pas plus, hors pentes et chemins.
+#include "res://scripts/monde/chemins.gdshaderinc"
+#include "res://scripts/monde/brume.gdshaderinc"
 uniform sampler2D sol_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D sol_b : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D terre : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -45,9 +47,13 @@ void fragment() {
 	vec4 m = texture(masque, (p - zone.xy) / zone.zw);
 	vec3 c = COLOR.rgb; float s = max(c.r + c.g + c.b, 0.001);
 	float vert = (c.g - c.r) / s, brun = (c.r - c.b) / s;
-	float roche_dite = 0.0, neige = 0.0;
+	float roche_dite = 0.0, neige = 0.0, voile = 0.0;
+	Chemin chemin = Chemin(0.0, 0.0, 0.0, 0.0, vec2(0.0));
 	if (monde_de_donnees) { // pas de couleur dans son maillage : tout vient de l'image
-		roche_dite = m.g;
+		chemin = lire_le_chemin(p, smoothstep(0.95, 0.99, n.y), length(VERTEX));
+		voile = lire_la_brume(monde, length(VERTEX));
+		m.r = max(m.r * (1.0 - chemin.ici), chemin.terre);
+		roche_dite = m.g * (1.0 - chemin.terre);
 		neige = m.a;
 		m = vec4(m.r, (1.0 - m.r) * (1.0 - m.g) * (1.0 - m.a), 0.0, 1.0 - m.b);
 		vert = 0.3;
@@ -105,7 +111,8 @@ void fragment() {
 			vec3 moyenne = textureLod(roche, pr, 12.0).rgb; // le dernier niveau de détail
 			float clarte = max(dot(moyenne, vec3(0.3, 0.59, 0.11)), 0.001);
 			float grande = dot(textureGrad(roche, pr.yx * 0.137 + 0.3, dx.yx * 0.137, dy.yx * 0.137).rgb, vec3(0.3, 0.59, 0.11)) / clarte;
-			ir = mix(textureGrad(roche, pr, dx, dy).rgb, moyenne, recul * 0.65) * clamp(0.3 + 0.7 * grande, 0.0, 3.0);
+			float fine = recul > 0.3 ? 1.0 : dot(textureGrad(roche, pr.yx * 4.7 + 0.6, dx.yx * 4.7, dy.yx * 4.7).rgb, vec3(0.3, 0.59, 0.11)) / clarte;
+			ir = mix(textureGrad(roche, pr, dx, dy).rgb, moyenne, recul * 0.65) * clamp(0.3 + 0.7 * grande, 0.0, 3.0) * mix(0.4 + 0.6 * fine, 1.0, smoothstep(0.0, 0.3, recul));
 			br = mix(textureGrad(relief_r, pr, dx, dy).xyz, vec3(0.5, 0.5, 1.0), recul * 0.7);
 			grain = (dot(ir, vec3(0.3, 0.59, 0.11)) / clarte - 1.0) * 0.12;
 		} else {
@@ -125,7 +132,7 @@ void fragment() {
 		region = mix(vec3(1.0), texture(teintes, (p - zone.xy) / zone.zw).rgb * 2.0, force_teintes);
 		col *= region;
 		if (neige > 0.02) { // elle se pose sur ce qui regarde le ciel : une paroi reste nue et sombre
-			float k = smoothstep(0.3, 0.7, neige + (large - 0.5) * 0.3 + (0.13 - hb) * 0.6) * (1.0 - m.r * 0.7);
+			float k = neige_par_plaques(p, neige) * (1.0 - m.r * 0.7);
 			k *= smoothstep(0.62, 0.80, n.y + (hb - 0.13) * 0.3);
 			col = mix(col, regler(texture(speciale, p / speciale_taille).rgb, speciale_teinte) * mix(0.9, 1.08, large2), k);
 			rel *= 1.0 - k * 0.6;
@@ -144,9 +151,12 @@ void fragment() {
 	// la berge : terre gorgée d'eau, bord irrégulier
 	float sec = smoothstep(0.03, berge, monde.y - niveau_eau - (large - 0.5) * 0.10);
 	col *= mix(0.65, 1.0, sec);
-	ALBEDO = col;
-	EMISSION = col * lueur;
+	col = mix(salir_le_chemin(col, p, chemin), flaque_fond, chemin.flaque);
+	float rasant = 1.0 - clamp(dot(VIEW, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0);
+	ALBEDO = col * (1.0 - voile);
+	EMISSION = (col * lueur + reflet_de_flaque(rasant) * chemin.flaque) * (1.0 - voile) + brume.rgb * voile;
 	ROUGHNESS = 1.0;
-	vec3 nn = normalize(n + (axe_u * rel.x + axe_v * rel.y) * relief);
+	vec3 nn = normalize(n + (axe_u * rel.x + axe_v * rel.y) * relief - vec3(chemin.pente.x, 0.0, chemin.pente.y));
+	nn = mix(nn, vec3(0.0, 1.0, 0.0), chemin.flaque);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);
 }
