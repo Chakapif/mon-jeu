@@ -52,6 +52,7 @@ func _lire_la_fiche() -> Dictionary:
 
 func _ready() -> void:
 	super()
+	add_to_group("mercenaires")  # une porte qu'ils gardent est défendue (ouvreur_de_murs.gd)
 	# Personne ne bute sur lui : ni le héros, ni un ennemi en route, ni un camarade.
 	collision_layer = 0
 	collision_mask = Calques.OBSTACLES
