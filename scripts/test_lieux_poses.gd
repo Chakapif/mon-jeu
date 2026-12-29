@@ -23,6 +23,8 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Les lieux dans la carte d'essai ===")
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("lieu_sorcier", true)  # éteint pour l'instant : on juge sa place quand même
 	var chemin: String = Cartes.CARTES["essai"]["scene"]
 	change_scene_to_file(chemin)
 	for i in 600:

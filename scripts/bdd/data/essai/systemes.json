@@ -85,7 +85,7 @@
 	"heros_rodeur": true,
 	"heros_realiste": true,
 	"meteorites": true,
-	"lieu_sorcier": true,
+	"lieu_sorcier": false,
 	"geants_vague": true,
 	"elephant_sauvage": true,
 	"rochers_roulants": true,
