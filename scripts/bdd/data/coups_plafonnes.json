@@ -1,0 +1,13 @@
+{
+	"_lisez_moi": "Système « coups_plafonnes » (carte d'essai) : ce que coûtent les attaques des deux dragons qui tuaient d'un coup. « majeure » : 25 % de la vie, « mineure » : 15 % (les parts sont celles du boss final, boss_final/commun.json, « punitions »). Un feu qui dure coûte en y entrant, puis toutes les « repete_s » secondes à qui y reste ; on en est sorti au bout de « passage_s » secondes dehors. Valeurs provisoires : issue 131.",
+	"attaques": {
+		"souffle": "majeure",
+		"charge": "majeure",
+		"météorite": "mineure",
+		"piqué": "majeure",
+		"mur de feu": "mineure",
+		"flammes du piqué": "mineure"
+	},
+	"passage_s": 1.0,
+	"repete_s": 1.5
+}

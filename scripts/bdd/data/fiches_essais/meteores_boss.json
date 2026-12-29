@@ -1,7 +1,7 @@
 {
 	"id": "meteores_boss",
 	"nom": "Météorites de Cethiel",
-	"description": "Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.",
+	"description": "Une attaque sur quatre : des zones rouges au sol, puis des météorites qui coûtent 15 % de la vie chacune.",
 	"ou": "Contre Cethiel, au bord du lac.",
 	"lieu": null,
 	"comment": "Attaquer Cethiel et sortir des zones rouges.",
