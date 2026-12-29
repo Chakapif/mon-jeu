@@ -77,7 +77,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)
 - [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#12)
-- [ ] Carte d'essai : les quatre potions à effet, 20 s chacune : effet assez sensible, icônes assez visibles en combat ? (#10)
+- [ ] Carte d'essai : les quatre potions à effet, 20 s chacune, une seule à la fois : effet assez sensible, icônes assez visibles en combat ? (#10)
 - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape ne se voient que sur le chevalier (`F1`), le rôdeur garde sa capuche (#9)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Quand tout est légendaire, assez d'or et de potions ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : le héros rôdeur : taille, armes en main, course, saut, vol, mort ; images par seconde comparées au chevalier avec `F1`
