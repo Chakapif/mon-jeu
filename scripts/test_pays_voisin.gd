@@ -44,9 +44,15 @@ func _lancer() -> void:
 	_controler_le_sol(pays, porte)
 	_controler_le_bord(pays, porte)
 
+	var vue: Control = preload("res://scripts/vue_carte.gd").new()
+	root.add_child(vue)
+	var avant: Rect2 = vue.etendue
 	pays.avancer(porte + Vector3(0, 0, -400))
+	_verifier(vue.etendue.has_point(Vector2(porte.x, porte.z - 400.0)) and vue.image != null, "la carte montre le pays")
 	_verifier(pays.etat == pays.Etat.LA, "le héros est loin dedans : le pays reste")
 	await _jusqu_a(pays, porte + Vector3(0, 0, 300), func() -> bool: return pays.etat == pays.Etat.LOIN)
+	_verifier(vue.etendue == avant and not vue.ailleurs, "de retour, c'est la carte d'avant")
+	vue.free()
 	await _physique()
 	_verifier(pays.get_node_or_null("Terrain") == null and pays.get_child_count() == 2, "reparti loin : il ne reste que l'horizon et la porte")
 	_verifier(_bloque(porte + Vector3(0, 1, 2), Vector3.FORWARD * 6.0), "fermée de nouveau")
