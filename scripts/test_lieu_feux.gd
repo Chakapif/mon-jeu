@@ -18,6 +18,7 @@ const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_feux.json"
 const PARTIES := ["autres_cartes", "place", "torche", "bois", "etouffe", "gardes", "brule", "ronde", "mort", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
+const COUP := 400  # un vrai coup, avant son armure
 const ESSAIS_DU_MALADROIT := 8
 ## Règle de l'utilisateur : deux minutes pour le pilote.
 const DUREE_S := [90.0, 150.0]
@@ -191,6 +192,11 @@ func _tester_place() -> void:
 		var h: float = _bucher(i).global_position.y
 		print("  bûcher %d : %s, garde %s" % [i, _bucher(i).global_position.snapped(Vector3.ONE * 0.1), _bucher(i).garde != null])
 		bas = h if i == 0 else minf(bas, h)
+	_verifier(_bucher(1)._colonne.visible and not _bucher(0)._colonne.visible, "seul celui qui brûle a sa colonne de fumée")
+	var arbres := current_scene.find_children("Tree*", "StaticBody3D", true, false).filter(func(a: Node3D) -> bool:
+		return a.collision_layer != 0 and _lieu.buchers.any(func(b: Node3D) -> bool:
+			return _lieu._a_plat(a.global_position, b.global_position) < float(_lieu.fiche["clairiere_m"])))
+	_verifier(arbres.is_empty(), "aucun arbre contre un bûcher")
 	_verifier(bas > 3.0, "tous sont sur des hauteurs, le plus bas à %.1f m" % bas)
 	var gardes: Array = _lieu.buchers.filter(func(b: Node3D) -> bool: return b.garde != null)
 	_verifier(gardes.size() == 3 and gardes.all(func(b: Node3D) -> bool:
@@ -206,9 +212,15 @@ func _tester_torche() -> void:
 	await _images(60)
 	_verifier(_lieu.reste < 19.5 and _lieu.reste > 18.0, "loin du feu, elle se consume : %.1f s" % _lieu.reste)
 	var avant: float = _lieu.reste
-	_combat.recevoir_degats(20, true, "test")
+	_combat.recevoir_degats(COUP, true, "test")
 	await _images(3)
 	_verifier(_lieu.reste < avant - 5.0, "un coup reçu lui coûte cher : %.1f s" % _lieu.reste)
+	_perso.restaurer_tout()
+	await _images(3)
+	avant = _lieu.reste
+	_combat.recevoir_degats(10, true, "test")
+	await _images(3)
+	_verifier(_lieu.reste > avant - 2.0, "une égratignure, presque rien : %.1f s" % _lieu.reste)
 	_lieu.reste = 0.5
 	await _images(40)
 	_verifier(_lieu.reste <= 0.0 and not _lieu._image.flamme.allumee, "puis elle meurt")
@@ -224,7 +236,7 @@ func _tester_bois() -> void:
 	_aller(0)
 	await _images(120)
 	_verifier(_bucher(0).prise > 0.2 and not _bucher(0).allume, "contre le bois, il commence à prendre")
-	_combat.recevoir_degats(20, true, "test")
+	_combat.recevoir_degats(COUP, true, "test")
 	await _images(2)
 	_verifier(_bucher(0).prise < 0.1, "un coup reçu, tout est à refaire")
 	_verifier(await _attendre(func() -> bool: return _bucher(0).allume, 9.0), "puis il prend")
@@ -276,18 +288,23 @@ func _tester_gardes() -> void:
 			_verifier(_lieu.reste <= 0.0, "et sa torche est soufflée")
 
 
-# La torche lancée sur un garde, du côté où son bûcher n'est pas en travers.
+# La torche lancée sur un garde, d'où rien n'est en travers.
 func _tester_brule() -> void:
 	await _neuf()
 	await _prendre()
 	var cible: CharacterBody3D = _bucher(3).garde
 	var vie: int = cible.personnage.obtenir_pv()
 	cible.set_physics_process(false)
-	var cote := cible.global_position - _bucher(3).global_position
-	cote.y = 0.0
-	_joueur.global_position = _lieu._au_sol(cible.global_position + cote.normalized() * 5.0) + Vector3.UP * 0.1
-	_joueur.reset_physics_interpolation()
-	await _images(5)
+	var libre := false
+	for i in 12:
+		_joueur.global_position = _lieu._au_sol(cible.global_position + Vector3.BACK.rotated(Vector3.UP, TAU * i / 12.0) * 5.0) + Vector3.UP * 0.1
+		_joueur.reset_physics_interpolation()
+		await _images(5)
+		var arrivee: Vector3 = _porteur._chemin(cible.global_position)[-1]
+		if arrivee.distance_to(cible.global_position) < 1.5:
+			libre = true
+			break
+	_verifier(libre, "d'un côté au moins, rien n'arrête la torche")
 	_lieu.reste = 20.0
 	_verifier(_porteur.lancer(cible.global_position), "la torche part de sa main")
 	await _attendre(func() -> bool: return _lieu.torche.libre(), 3.0)
