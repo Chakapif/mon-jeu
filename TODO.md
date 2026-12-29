@@ -74,7 +74,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : les trois marchands : places, étals, personnages, qui vend quoi (#10)
 - [ ] Carte d'essai : marchands : rareté à chaque palier, prix des légendaires (#10)
 - [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
-- [ ] Carte d'essai : objets à lancer : l'arc et le rond, le geste, les cinq effets et leurs sons ; 4 s entre deux et une trouvaille sur cinq (une sur dix dans les coffres), est-ce bien ? (#285)
+- [ ] Carte d'essai : objets à lancer : le fil et le rond, le geste, les cinq effets et leurs sons ; 5 s entre deux et une trouvaille sur cinq (une sur dix dans les coffres), est-ce bien ? (#285)
 - [ ] Carte d'essai : étourdi sans étoiles : voit-on assez qu'il faut frapper, et quand il va se reprendre ? La vue du héros se brouille-t-elle trop ? (#291)
 - [ ] Carte d'essai : coups qui repoussent et étourdissent : force des reculs, étoiles, sons (#291)
 - [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)

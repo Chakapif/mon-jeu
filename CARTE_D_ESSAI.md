@@ -1282,15 +1282,15 @@ Chaque arme, armure ou outil a son numéro et sa fiche : d'où il vient, où il 
 
 **État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
 
-Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : l'arc et le rond bleu montrent où l'objet va tomber, il part au relâchement. On peut lancer en courant.
+Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : un fil clair et un trait au sol montrent où l'objet va tomber et jusqu'où il agit, il part au relâchement. On peut lancer en courant. Cinq secondes entre deux objets. Chaque effet montre la zone exacte : flammes et sol noirci, terre soulevée, givre et cristaux, banc de fumée qui s'ouvre autour du héros, pierres aspirées par l'aimant.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Fouiller des squelettes ou ouvrir un coffre (clic droit) jusqu'à trouver un de ces objets : une trouvaille sur cinq dans les corps, une sur dix dans les coffres. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas.
+- **Comment l'essayer** : Fouiller des squelettes ou ouvrir un coffre (clic droit) jusqu'à trouver un de ces objets : une trouvaille sur cinq dans les corps, une sur dix dans les coffres. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas. F1, « beaux_sorts » : remet les anciens effets.
 - **Pour le mettre dans le jeu** : Mettre "objets_a_lancer", "barre_objets" et "controles" à true dans scripts/bdd/data/systemes.json et les enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json, puis reporter la sorte « a_lancer » de essai/butin.json et essai/coffres.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Attente entre deux lancers (s) | 4 | 4 | `scripts/bdd/data/objets_a_lancer.json` |
+| Attente entre deux lancers (s) | 5 | 5 | `scripts/bdd/data/objets_a_lancer.json` |
 | Portée (m) | 20 | 20 | `scripts/bdd/data/objets_a_lancer.json` |
 | Vitesse du vol (m/s) | 24 | 24 | `scripts/bdd/data/objets_a_lancer.json` |
 | Durée d'appui avant de viser (s) | 0.2 | 0.2 | `scripts/bdd/data/objets_a_lancer.json` |
@@ -1299,6 +1299,9 @@ Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui br
 | Fiole de givre | { "effet": "givre", "rayon": 5.0, "part_vitesse": 0.4, "ralentir_s": 1.5, "immobiliser_s": 1.5, "couleur": "#7fd4ff" } | { "effet": "givre", "rayon": 5.0, "part_vitesse": 0.4, "ralentir_s": 1.5, "immobiliser_s": 1.5, "couleur": "#7fd4ff" } | `scripts/bdd/data/objets.json` |
 | Bombe fumigène | { "effet": "fumee", "rayon": 6.0, "duree_s": 5.0, "couleur": "#c9ced6" } | { "effet": "fumee", "rayon": 6.0, "duree_s": 5.0, "couleur": "#c9ced6" } | `scripts/bdd/data/objets.json` |
 | Aimant | { "effet": "attirer", "rayon": 9.0, "metres": 8.0, "immobiliser_s": 1.5, "couleur": "#b06bff" } | { "effet": "attirer", "rayon": 9.0, "metres": 8.0, "immobiliser_s": 1.5, "couleur": "#b06bff" } | `scripts/bdd/data/objets.json` |
+| Fumée du fumigène (0 : aucune, 1 : opaque) | 0.8 | 0.8 | `scripts/bdd/data/effets_lances.json` |
+| Largeur dégagée autour du héros dans la fumée (m) | 1.7 | 1.7 | `scripts/bdd/data/effets_lances.json` |
+| L'air qui se tord, aimant et bombe de choc (false : plus fluide) | true | true | `scripts/bdd/data/effets_lances.json` |
 
 ## Jeter un objet
 
