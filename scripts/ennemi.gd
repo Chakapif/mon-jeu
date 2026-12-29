@@ -68,6 +68,7 @@ const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
+const FouleLegere := preload("res://scripts/foule_legere.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -197,6 +198,7 @@ var _recharge := 0.0      # temps restant avant de pouvoir refrapper
 var _debout_ici := Vector3.INF  # où il était après son dernier pas, s'il ne marchait pas
 var _dernier_pas := 0     # numéro du pas de physique où il l'a fait
 var _debout_leger := false
+var _foule: FouleLegere  # système "foule_legere" ; null : il décide à chaque pas
 var _impact_dans := -1.0  # temps restant avant que le coup parti touche (-1 = aucun)
 var _reaction := 0.0
 var _poussee := Vector3.ZERO    # vitesse du recul en cours
@@ -271,6 +273,7 @@ func _ready() -> void:
 	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
 	_debout_leger = Catalogue.systeme_actif("ennemis_debout")
+	_foule = FouleLegere.pour(self)
 	if Catalogue.systeme_actif("chemins_ennemis"):
 		route = RouteEnnemi.new(self)
 	if _vole_en_eclats():
@@ -447,11 +450,18 @@ func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _foule != null:
+		delta = _foule.temps(delta)
+		if delta < 0.0:
+			_faire_son_pas()  # entre deux décisions, sur sa lancée
+			return
 	_recharge = maxf(_recharge - delta, 0.0)
 	_acharne = maxf(_acharne - delta, 0.0)
 	vitesse_voulue = Vector3.ZERO
 	for geste in gestes:
 		if geste.tenir(delta):
+			if _foule != null:
+				_foule.tenu()
 			return
 
 	if is_on_floor():

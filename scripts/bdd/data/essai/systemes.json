@@ -50,6 +50,7 @@
 	"chemins_des_iles": true,
 	"ennemis_dans_les_tours": true,
 	"ennemis_debout": true,
+	"foule_legere": true,
 	"controles": true,
 	"particules_hors_de_vue": true,
 	"effets_prepares": true,
