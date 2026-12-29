@@ -173,10 +173,16 @@ func _poser() -> void:
 func _refus() -> void:
 	print("\n-- Refus --")
 	var avant := _maisons().size()
-	for cas in [["/poser maison 100 -105", "eau"], ["/poser maison 90 0", "château"], ["/poser maison 26.6 159", ""], ["/poser dragon 0 100", "Je ne sais pas poser"],
+	for cas in [["/poser maison 100 -105", "Impossible ici"], ["/poser maison 90 0", "château"], ["/poser maison 26.6 159", "déjà posé"], ["/poser dragon 0 100", "Je ne sais pas poser"],
 			["/poser maison 400 0", "va de"], ["/poser maison 30", "x et z"]]:
 		var dit := Commandes.executer(cas[0])
-		_verifier(_maisons().size() == avant and (cas[1] in dit) and (cas[1] != "" or dit.begins_with("Impossible ici")), "%s : %s" % [cas[0], dit])
+		_verifier(_maisons().size() == avant and cas[1] in dit, "%s : %s" % [cas[0], dit])
+	var eau := ""
+	for x in range(-220, 221, 10):
+		for z in range(-220, 221, 10):
+			if eau == "" and "eau" in _maquette()._terrain(_maquette()._cases({"modele": "maison", "x": float(x), "z": float(z)}))["refus"]:
+				eau = Commandes.executer("/poser maison %d %d" % [x, z])
+	_verifier(eau.begins_with("Impossible ici") and _maisons().size() == avant, "dans l'eau : %s" % eau)
 	# Une pente, trouvée sur la carte : le refus la nomme.
 	var pente := ""
 	for x in range(-220, 221, 20):

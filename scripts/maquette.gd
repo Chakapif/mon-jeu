@@ -320,6 +320,11 @@ static func _est_le_terrain(noeud: Node) -> bool:
 
 # Un nom qui parle : celui du plus proche parent nommé à la main.
 static func _nom_de(noeud: Node) -> String:
+	var parent := noeud
+	while parent != null:
+		if parent.has_meta("maquette"):
+			return "le n° %d, déjà posé" % parent.get_meta("maquette")
+		parent = parent.get_parent()
 	while noeud.name.begins_with("@") and noeud.get_parent() != null:
 		noeud = noeud.get_parent()
 	return noeud.name
