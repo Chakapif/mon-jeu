@@ -6,13 +6,44 @@ extends SceneTree
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const SolBrise := preload("res://scripts/effets_zone/sol_brise.gd")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
+const Pics := preload("res://scripts/effets_zone/pics.gd")
 const SOLS := ["ombre", "vide", "neant", "griffe"]
 const MONSTRES := {"feu": "phenix", "givre": "kraken", "vide": "sorcier"}  # comme qui
 const FORMES_DU_CHOC := ["cratere", "onde", "gerbe", "sillons", "entailles"]
 const BOSS := ["sorcier", "phenix", "kraken", "ver", "griffon", "foudre", "pierre", "ton_fantome", "necromancien"]
+const VARIANTES := ["ventre", "griffon_serres", "foudre_case"]  # la même matière, pour une attaque ou un lieu
 
 var _echecs := 0
 var _monde: Node3D
+
+
+# Sans écran, Godot ne garde pas la place des instances : ce témoin la note quand pics.gd
+# les sème. Même zone, même tirage : ce sont les pics de l'effet.
+class Temoin extends Node3D:
+	var zone: Node3D
+	var pieces: Array
+	var origine: Vector3
+	var portee: float
+	var semis := []  # [forme, places]
+
+	func _init(de: Node3D) -> void:
+		zone = de
+		pieces = de.pieces
+		origine = de.origine
+		portee = de.portee
+
+	func matiere(shader: Shader) -> ShaderMaterial:
+		return zone.matiere(shader)
+
+	func jusqu_au_bord(point: Vector3) -> float:
+		return zone.jusqu_au_bord(point)
+
+	func hauteur_ici(point: Vector3) -> float:
+		return zone.hauteur_ici(point)
+
+	func semer_des_formes(forme: Mesh, places: Array, _habit: Material) -> MultiMeshInstance3D:
+		semis.append([forme, places])
+		return null
 
 
 func _initialize() -> void:
@@ -42,7 +73,7 @@ func _lancer() -> void:
 
 func _decoupe() -> void:
 	print("\n-- Le sol peint est celui qui blesse --")
-	var zone := EffetZone.bande(Vector3(0, 0, -9), Vector3.BACK, 4.0, 20.0)[0][0]
+	var zone: Array = EffetZone.bande(Vector3(0, 0, -9), Vector3.BACK, 4.0, 20.0)[0][0]
 	var sol := [_contour(-2.0, -9.0, 4.0, 11.0), _contour(-2.0, 2.0, 4.0, 9.0)]
 	var pieces := SolBrise.decouper(sol, 1.0)
 	_verifier(absf(_surface(pieces) - 80.0) < 0.05, "bande de 4 × 20 m : %.2f m² peints pour 80" % _surface(pieces))
@@ -114,17 +145,20 @@ func _lances() -> void:
 	var combien := 0
 	var dehors := 0.0
 	var haut := 0.0
-	for i in effet._pics.size():
-		var foret: MultiMesh = effet._pics[i].multimesh
-		var sommets: PackedVector3Array = foret.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		combien += foret.instance_count
-		for n in foret.instance_count:
-			var pose := foret.get_instance_transform(n)
+	for semis: Array in _semis_des_pics(effet, 2.5):
+		var sommets: PackedVector3Array = (semis[0] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		combien += semis[1].size()
+		for place: Array in semis[1]:
+			var pose: Transform3D = place[0]
 			for sommet in sommets:
 				if sommet.y >= 0.0:
 					var ici := pose * sommet
 					haut = maxf(haut, ici.y)
 					dehors = maxf(dehors, -effet.jusqu_au_bord(ici))
+	var semees := 0
+	for foret: MultiMeshInstance3D in effet._pics:
+		semees += foret.multimesh.instance_count
+	_verifier(semees == combien, "les lances mesurées sont celles de l'effet (%d)" % semees)
 	_verifier(combien > 20, "%d lances pour 80 m²" % combien)
 	_verifier(dehors < 0.05, "aucune ne sort de la zone, même penchée (%.3f m)" % dehors)
 	_verifier(haut > 2.0 and haut < 2.6, "la plus haute fait la hauteur de l'attaque : %.2f m pour 2,5" % haut)
@@ -251,7 +285,8 @@ func _annonces() -> void:
 	_verifier(ecrits.size() == EffetZone.MOTIFS.size() and ecrits.all(func(ligne: RegExMatch) -> bool:
 		return EffetZone.MOTIFS[int(ligne.get_string(2))] == ligne.get_string(1).to_lower()), "%d motifs, au même rang dans le shader" % ecrits.size())
 	var connus: Dictionary = EffetZone._lire("matieres")
-	_verifier(BOSS.all(func(nom: String) -> bool: return connus.has(nom)) and connus.size() == BOSS.size() + MONSTRES.size() + 1, "une ligne par ennemi")
+	_verifier(BOSS.all(func(nom: String) -> bool: return connus.has(nom)) and connus.size() == BOSS.size() + VARIANTES.size() + MONSTRES.size() + 1
+		and VARIANTES.all(func(nom: String) -> bool: return connus.has(nom)), "une ligne par ennemi, et leurs variantes")
 	_verifier(MONSTRES.keys().all(func(nom: String) -> bool:
 		return EffetZone.matiere_de(nom)["lueur"] == connus[MONSTRES[nom]]["lueur"] and EffetZone.matiere_de(nom)["nom"] == connus[nom]["nom"]),
 		"feu, givre et vide reprennent la matière d'un boss, et changent ce qu'ils disent")
@@ -381,9 +416,9 @@ func _terrain() -> void:
 	_verifier(ecart < 0.01 and cadre.x < -4.0 and cadre.x + cadre.z > 4.0, "l'image du terrain est juste, et couvre toute la zone (%.4f m)" % ecart)
 	_verifier(_reglage(effet, "relief") == effet._terrain["relief"], "les shaders la lisent")
 	var faux := 0.0
-	for foret in effet._pics:
-		for n in foret.multimesh.instance_count:
-			var pied := foret.multimesh.get_instance_transform(n).origin
+	for semis: Array in _semis_des_pics(effet, effet._ses_pics()["hauteur"]):
+		for place: Array in semis[1]:
+			var pied: Vector3 = (place[0] as Transform3D).origin
 			faux = maxf(faux, absf(pied.y - 0.2 * pied.x))
 	_verifier(not effet._pics.is_empty() and faux < 0.001, "les pics sont plantés dans la pente")
 	effet.annuler()
@@ -428,7 +463,6 @@ func _choc() -> void:
 	marque.annuler()
 
 
-
 func _annoncer(boss: String, geste: String, forme: Array, depuis: Vector3) -> EffetZone:
 	var effet: EffetZone = load("res://scenes/effets_zone/annonce.tscn").instantiate()
 	effet.boss = boss
@@ -450,6 +484,15 @@ func _poser(nom: String) -> EffetZone:
 		sol = rond[1]
 	effet.annoncer(Transform3D.IDENTITY, zones, sol, Vector3(0, 0, -9))
 	return effet
+
+
+# Les pics de cette zone : [forme, [[place, tirage], ...]].
+func _semis_des_pics(effet: Node3D, haut_max: float) -> Array:
+	var temoin := Temoin.new(effet)
+	Pics.planter(temoin, effet._ses_pics(), haut_max)
+	var semis := temoin.semis
+	temoin.free()
+	return semis
 
 
 func _une_image() -> float:
