@@ -160,7 +160,7 @@ func _tester_les_arches() -> void:
 	_verifier(ReglagesBossFinal.ELEMENTS.all(func(element: String) -> bool:
 		var en_bas: Node3D = arches.de(terrain.bas, element)
 		var en_haut: Node3D = arches.de(terrain.haut, element)
-		return (en_bas.visible and en_haut.visible and en_bas.verrouille and en_haut.verrouille
+		return (en_bas.visible and en_haut.visible and not en_bas.ouvert and not en_haut.ouvert
 			and (en_bas.global_position - en_haut.global_position).slide(Vector3.UP).length() < 0.05
 			and en_bas.global_basis.y.y > 0.99 and en_haut.global_basis.y.y < -0.99
 			and en_bas.global_basis.z.dot(HAUT - en_bas.global_position) > 20.0)),
@@ -209,7 +209,7 @@ func _tester_les_arches() -> void:
 			Input.action_release("avancer")
 			_verifier(passe[0], "allumée, on la franchit en marchant")
 			_sorcier.arches.eteindre()
-			_verifier(arche.verrouille and arche.visible, "éteinte, elle reste là")
+			_verifier(not arche.ouvert and arche.visible, "éteinte, elle reste là")
 	# Après une bascule, c'est celle de la dalle où l'on est.
 	await _dresser(1)
 	_sorcier._avant_bascule = 0.05
