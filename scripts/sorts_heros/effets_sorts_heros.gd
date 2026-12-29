@@ -564,6 +564,29 @@ func marcher(monde: Node3D, point: Vector3, fort := 1.0) -> Node3D:
 	return e
 
 
+# --- La pluie de flèches ---------------------------------------------------------------------------
+
+## Le souffle des flèches couche la poussière devant lui : l'éventail se lit au sol sans être
+## peint. Deux filets serrés courent sur ses bords, le reste file au milieu.
+func souffler_l_eventail(monde: Node3D, depart: Vector3, devant: Vector3, demi_angle: float) -> Node3D:
+	var r: Dictionary = sorts["pluie_fleches"]
+	var loin: float = r["loin_m"]
+	var e := _ouvrir(monde, "Eventail", depart, loin, 1.5)
+	var claire := Color(str(sorts["poussiere"]))
+	var quoi: Array[Dictionary] = []
+	var combien := int(r["bouffees"])
+	for i in combien:
+		var au_bord := i % 2 == 0
+		var angle := demi_angle * ((1.0 if i % 4 == 0 else -1.0) if au_bord else randf_range(-0.85, 0.85))
+		var sens := devant.rotated(Vector3.UP, angle)
+		var ou := sens * lerpf(1.5, loin * 0.6, float(i) / combien)
+		ou.y = _au_sol(e, ou) + 0.12
+		quoi.append(_bouffee(ou, sens * randf_range(2.5, 4.5) + Vector3.UP * randf_range(0.0, 0.25),
+			randf_range(0.5, 0.8) if au_bord else randf_range(0.8, 1.3), randf_range(0.5, 0.9), 0.15 * randf(), claire, 0.5 if au_bord else 0.3))
+	_fumer(e, quoi, loin * 1.5, {"arrive_s": 0.6, "monte": 0.1})
+	return e
+
+
 # --- La pluie de météores ---------------------------------------------------------------------------
 
 ## Le cercle que le magicien place : des flammes basses juste en dedans du bord, et la

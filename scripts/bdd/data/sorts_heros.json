@@ -21,6 +21,7 @@
 	"coup_brutal": {"choc_m": 1.9, "debris": 22, "_choc_m": "Le sol fendu sous l'ennemi frappé : une allure, il n'ajoute aucun dégât."},
 	"fleche": {"bouffees": 3, "debris": 5, "reste_s": 6.0, "au_plus": 24, "_au_plus": "Combien de flèches restent plantées à la fois."},
 	"geant": {"choc_m": 3.2, "pas_bouffees": 7, "pas_debris": 8, "_choc_m": "Le sol fendu quand il grandit : une allure, il ne blesse personne."},
+	"pluie_fleches": {"_": "La poussière couchée devant lui pendant qu'il tire, une fois toutes les « toutes_les_s ».", "bouffees": 12, "loin_m": 10.0, "toutes_les_s": 0.4},
 	"meteores": {"_": "Le cercle que le magicien place : des flammes basses juste en dedans du bord, et des braises.", "flammes": 150, "flamme_m": 0.95, "braises": 90, "lueur": 2.2},
 	"roussi": {"_": "Un corps touché par le feu : flammes, puis suie et fumée. Aucun dégât.", "flammes": 12, "flammes_s": 0.9, "fumees": 7, "fume_s": 1.6, "braise_s": 1.5, "suie_s": 4.5, "au_plus": 10}
 }
