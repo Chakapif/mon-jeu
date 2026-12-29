@@ -221,8 +221,9 @@ func _en_morceaux() -> void:
 		effet._recevoir()
 		var avant: bool = effet._nappe.visible
 		effet.frapper()
-		_verifier(avant and not effet._nappe.visible and (effet._blocs == null or not effet._blocs.visible) and effet._tour == null,
-			"%s, sur un sol qui se casse seul : l'annonce s'efface au coup, sans second sol qui tombe" % nom)
+		# Ses propres pierres préviennent : aucune peinture par-dessus, sauf la spirale du vide.
+		_verifier(avant == (nom == "vide") and not effet._nappe.visible and (effet._blocs == null or not effet._blocs.visible) and effet._tour == null,
+			"%s, sur un sol qui se casse seul : rien de peint après le coup, ni second sol qui tombe" % nom)
 		effet.queue_free()
 	# Un bord quelconque, sans dalle : six ronds réunis, comme les plumes du Phénix.
 	var fleur: Array[PackedVector2Array] = EffetZone.reunir(range(6).map(func(i: int) -> PackedVector2Array:
