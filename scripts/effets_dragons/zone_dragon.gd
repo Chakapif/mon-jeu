@@ -3,8 +3,9 @@ extends Node3D
 ## zone_dragon.gd — La zone d'une attaque de dragon : l'annonce, le coup, la trace
 ## =============================================================================
 ## Purement visuel : l'attaque décide de la zone, du moment et des morts. Le terrain lui-même
-## prévient : l'herbe roussit, se fend et se soulève en mottes, dans la matière du dragon, et
-## un mince liseré suit le bord exact. Tout suit le relief. Réglages : effets_dragons.json.
+## prévient : l'herbe roussit, se fend et se soulève en mottes, dans la matière du dragon. La
+## limite est une fente où la braise perce, et le sol abîmé se perd dans l'herbe : ni trait
+## tiré au compas, ni tapis posé. Tout suit le relief. Réglages : effets_dragons.json.
 ##
 ##     zone.annoncer(tour, depuis, annonce_s)  # « tour » : le bord exact, en points du monde
 ##     zone.frapper()                          # le coup tombe ; la zone s'efface toute seule
@@ -22,6 +23,9 @@ const PAS_SOL := 2.0      # un rayon tous les 2 m pour le relief
 const PAS_FIN := 0.5      # le relevé donné aux shaders
 const MARGE := 2.5        # le relevé dépasse la zone, pour ce qui retombe à côté
 const AU_DESSUS := 0.05
+const DEHORS := 1.1       # le sol abîmé dépasse la zone et se perd dans l'herbe (bord.gdshaderinc)
+const MOTTE_DEHORS := 0.3 # une motte à cheval sur le bord se lève si elle ne sort pas plus
+const POSEE := 0.26       # le tirage d'un morceau qui ne se lève jamais, pour « levees » sous 0,98
 const GESTES := ["esquiver", "parer", "aucun"]  # comme dans lisere.gdshaderinc
 
 var dragon: Node3D         # qui frappe
@@ -191,16 +195,33 @@ func _travailler() -> void:
 	for point in _tour:
 		tour.append(Vector3(point.x, 0.0, point.y))
 	pieces = SolBrise.decouper([tour], float(fiche["morceau_m"]))
-	var nappe := SolBrise.nappe(pieces, 0.0)
+	var morceaux := _morceaux_du_sol()
+	var nappe := SolBrise.nappe(morceaux, 0.0)
 	var sommets: PackedVector3Array = nappe[Mesh.ARRAY_VERTEX]
 	for i in sommets.size():
 		sommets[i].y = sol(Vector2(sommets[i].x, sommets[i].z)) + AU_DESSUS
 	nappe[Mesh.ARRAY_VERTEX] = sommets
 	_fait["nappe"] = nappe
 	var levees := float(fiche["levees"])
-	_fait["mottes"] = SolBrise.blocs(pieces.filter(func(piece: Array) -> bool:
+	_fait["mottes"] = SolBrise.blocs(morceaux.filter(func(piece: Array) -> bool:
 		return fposmod(piece[2] * 3.77, 1.0) < levees), float(fiche["epaisseur_m"]), Color.WHITE)
 	_fait["grains"] = _semer()
+
+
+# Le sol dessiné, plus large que la zone : les mêmes morceaux, sans les couper à son bord. Ceux
+# qui en sortent trop restent posés.
+func _morceaux_du_sol() -> Array:
+	var tour := PackedVector3Array()
+	var agrandi := Geometry2D.offset_polygon(_tour, DEHORS, Geometry2D.JOIN_ROUND)
+	for point in (_tour if agrandi.is_empty() else agrandi[0]):
+		tour.append(Vector3(point.x, 0.0, point.y))
+	var morceaux := SolBrise.decouper([tour], float(fiche["morceau_m"]))
+	for piece: Array in morceaux:
+		for point: Vector2 in piece[0]:
+			if _au_bord(point) < -MOTTE_DEHORS:
+				piece[2] = POSEE
+				break
+	return morceaux
 
 
 # Mètres jusqu'au bord, négatifs dehors.
@@ -279,16 +300,34 @@ func un_point() -> Vector3:
 	return Vector3(p.x, sol(p), p.y)
 
 
+## Un point près du bord, d'un côté ou de l'autre.
+func un_point_du_bord() -> Vector3:
+	var tout := 0.0
+	for i in _tour.size():
+		tout += _tour[i].distance_to(_tour[(i + 1) % _tour.size()])
+	var reste := hasard.randf() * tout
+	var p := _tour[0]
+	for i in _tour.size():
+		var suivant := _tour[(i + 1) % _tour.size()]
+		var long := _tour[i].distance_to(suivant)
+		if reste <= long:
+			p = _tour[i].move_toward(suivant, reste)
+			break
+		reste -= long
+	p += Vector2.from_angle(hasard.randf() * TAU) * hasard.randf_range(0.0, 0.6)
+	return Vector3(p.x, sol(p), p.y)
+
+
 func loin(p: Vector3) -> float:
 	return Vector2(p.x, p.z).length() / _portee
 
 
-## Des pierres posées sur la zone, pour trembler pendant l'annonce. Rend leurs places, à
-## relancer au coup : [place, taille, tirage].
+## Des pierres posées sur la zone, pour trembler pendant l'annonce ; une sur trois à cheval sur
+## le bord, qu'elles brouillent. Rend leurs places, à relancer au coup : [place, taille, tirage].
 func semer_des_pierres(grains: PackedFloat32Array, combien: int) -> Array:
 	var places := []
 	for i in combien:
-		var pierre := [un_point(), hasard.randf_range(0.1, 0.34), hasard.randf()]
+		var pierre := [un_point_du_bord() if i % 3 == 0 else un_point(), hasard.randf_range(0.1, 0.34), hasard.randf()]
 		Nuees.grain(grains, pierre[0], Vector3.ZERO, 0.0, Nuees.TOUJOURS, pierre[1], Vector3.ZERO, pierre[2])
 		places.append(pierre)
 	return places
