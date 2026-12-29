@@ -367,6 +367,12 @@ func _commencer() -> void:
 	_reprendre_le_cycle()
 
 
+## Derrière l'écran de chargement (prechauffage_effets.gd), pas en plein jeu.
+func preparer_d_avance() -> void:
+	if not _fiche.is_empty():
+		_prechauffer()
+
+
 ## Pendant la chasse : tout ce qui paraîtra est dessiné une fois, hors de vue.
 func _prechauffer() -> void:
 	if _prechauffage != null:
