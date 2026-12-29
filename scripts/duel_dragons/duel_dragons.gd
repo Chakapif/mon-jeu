@@ -447,6 +447,7 @@ func _se_retirer(delta: float) -> void:
 		_au_large = Vector3.ZERO
 		if la:
 			combat.cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
+			attaques._attendre_le_depart()
 			noter("Vorndrak revient")
 	var dragon: Node3D = attaques._dragon
 	dragon.ecart = dragon.ecart.move_toward(_au_large, float(fiche["vitesse_m_s"]) * delta)
@@ -508,7 +509,7 @@ func _arreter() -> void:
 	_regler_les_runes()
 	_prevu.clear()
 	coups.tout_oublier()
-	if not attaques.suspendu:
+	if not attaques.suspendu and not _retire:
 		attaques._attendre_le_depart()  # il ne plonge pas à l'instant où elle tombe
 	_ouverte = 0.0
 	_choc = false
