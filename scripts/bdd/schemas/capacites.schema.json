@@ -162,6 +162,7 @@
    "geste_en_boucle": {
     "type": "boolean"
    },
+   "retombee_s": {"type": "number", "minimum": 0},
    "demande_arme": {
     "type": "string",
     "enum": [

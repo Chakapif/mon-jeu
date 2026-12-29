@@ -726,6 +726,8 @@
 		"cible_obligatoire": true,
 		"delai_impact": 0.8,
 		"duree_action": 0.9,
+		"_retombee_s": "après le choc, l'arme ne repart pas seule avant tant de secondes : le geste finit de tomber. Une touche, elle, part tout de suite",
+		"retombee_s": 0.45,
 		"portee": 2.4,
 		"marge_impact": 1.5,
 		"hauteur_max": 4.0,
