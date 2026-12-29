@@ -690,6 +690,7 @@ func _parades() -> void:
 		if parable:
 			_verifier(couleur.g > 0.45 and _combat.stats.pv_courants >= pv and not Etourdissement.est_etourdi(_joueur),
 				"jaune ou or : le bouclier arrête tout")
+			_verifier(is_equal_approx(hache.fragilite, 1.5), "et parer rapporte : il reste ouvert, chaque coup compte %.1f fois" % hache.fragilite)
 		else:
 			_verifier(couleur.g < 0.4 and couleur.r > 0.6 and _combat.stats.pv_courants < pv, "rouge ou braise : le bouclier n'y peut rien")
 

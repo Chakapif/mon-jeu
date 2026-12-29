@@ -287,6 +287,8 @@ func _tester_cases() -> void:
 
 
 func _tester_boule() -> void:
+	var formes: GDScript = load("res://scripts/boss_final/foudre/formes.gd")
+	_verifier(formes.couleur("jaune") == load("res://scripts/effets_zone/effet_zone.gd").couleur_du_geste("parer"), "la boule a l'or de tout ce qui se pare")
 	await _preparer()
 	_p.elementaire.placer(_en(0, -6, 9.0))
 	_poser(_en(0, 8))
