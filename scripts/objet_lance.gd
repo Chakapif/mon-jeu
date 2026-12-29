@@ -19,6 +19,7 @@ var chemin := PackedVector3Array()
 var son := ""
 var chemin_modele := ""
 var couleur := Color.WHITE
+var effet := ""  # « effet » de l'objet : ce qu'il laisse derrière lui en vol
 var _temps := 0.0
 
 
@@ -57,14 +58,21 @@ func _ready() -> void:
 		_teinter(modele)
 	global_position = chemin[0]
 	reset_physics_interpolation()
+	var beaux := get_tree().get_first_node_in_group("effets_lances")
+	if beaux != null and effet != "":
+		beaux.habiller(self, effet)
 
 
-# Le même modèle sert à plusieurs objets : un voile de couleur les distingue.
+# Le même modèle sert à plusieurs objets : un voile de couleur les distingue. Avec les
+# nouveaux effets, la traînée suffit : le voile reste sourd.
 func _teinter(modele: Node3D) -> void:
 	var voile := StandardMaterial3D.new()
 	voile.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	voile.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	voile.albedo_color = Color(couleur, 0.5)
+	if get_tree().get_first_node_in_group("effets_lances") != null:
+		voile.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		voile.albedo_color = Color(couleur.lerp(Color(0.16, 0.14, 0.13), 0.7), 0.6)
 	for maillage: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		maillage.material_overlay = voile
 
