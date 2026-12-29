@@ -372,6 +372,17 @@ func _tester_les_autres_personnages() -> void:
 	await _images(3)
 	_verifier(not _bloque(gardien), "un gardien des îles aussi")
 	gardien.free()
+	# Disparus, le héros les oublie : leurs corps restaient dans sa liste, avec une erreur chacun.
+	var avant := _joueur.get_collision_exceptions().size()
+	for i in 5:
+		_faire_venir("squelette_guerrier", Vector3(3.0 + i, 0, 0))
+	await _images(3)
+	var pendant := _joueur.get_collision_exceptions().size()
+	_renvoyer()
+	await _images(2)
+	_verifier(pendant == avant + 5 and _joueur.get_collision_exceptions().size() == avant,
+		"cinq ennemis de plus, puis disparus : %d, %d, %d corps que le héros traverse" % [
+			avant, pendant, _joueur.get_collision_exceptions().size()])
 
 
 # --- Fichier de partie ---------------------------------------------------------
