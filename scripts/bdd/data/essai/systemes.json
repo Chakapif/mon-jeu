@@ -122,5 +122,6 @@
 	"ton_fantome": true,
 	"reglages_image": true,
 	"maison_realiste": true,
-	"canon_realiste": true
+	"canon_realiste": true,
+	"maison_attaquee": true
 }

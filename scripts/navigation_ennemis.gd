@@ -91,7 +91,7 @@ static func nom_d_un_gros(rayon: float, hauteur: float) -> String:
 
 
 static func _des_murs_se_cassent() -> bool:
-	return Catalogue.systeme_actif("murs_cassables") or Catalogue.systeme_actif("chateau_cassable")
+	return ["murs_cassables", "chateau_cassable", "maison_attaquee"].any(Catalogue.systeme_actif)
 
 
 static func _obtenir(noeud: Node, nom: String, gabarit: Dictionary) -> Node:
@@ -604,6 +604,11 @@ func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 ## Vrai si ce chemin passe par une ouverture faite depuis le calcul de la carte.
 func par_un_passage(route: PackedVector3Array) -> bool:
 	return _passages.values().any(_passe_par.bind(route))
+
+
+## Les clés de ces ouvertures : le nom d'une porte (porte_du_chateau.gd) ou d'une brèche.
+func passages_sur(route: PackedVector3Array) -> Array:
+	return _passages.keys().filter(func(cle: String) -> bool: return _passe_par(_passages[cle], route))
 
 
 func _passe_par(passage: Dictionary, route: PackedVector3Array) -> bool:

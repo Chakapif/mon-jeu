@@ -94,6 +94,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
+| La maison attaquée | jouable |
 | La ferme de rondins et de pierre | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
@@ -1625,6 +1626,23 @@ Un soleil froid, des ombres moins noires, un léger halo sur ce qui brille et de
 | Force du halo (0 = aucun) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
 | Vivacité des couleurs | 0.85 | 0.85 | `scripts/bdd/data/ambiance.json` |
 
+## La maison attaquée
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+Une pièce fermée n'est plus un abri : les ennemis qui te poursuivent cassent la porte, ou un mur s'il n'y a pas de porte. La pièce se fend deux fois, puis tombe, avec le toit qu'elle portait. Ses matériaux sont perdus. Un éléphant la casse d'une seule charge. Une pièce seulement abîmée se remet toute seule. Sans toi, ils ne touchent à rien.
+
+- **Où** : Dans la maison que tu construis (touche H), partout où l'on peut bâtir.
+- **Comment l'essayer** : Bâtir une petite maison avec une porte (H, puis 1 à 4 ; F1 donne les matériaux). Attirer un squelette, entrer et fermer la porte d'un clic droit. Il frappe la porte. Seul, il met environ 10 secondes ; un mur tient le double.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « maison_attaquee » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| temps qu'un ennemi seul met à casser une porte (s) | 10 | 10 | `scripts/bdd/data/construction.json` |
+| le même temps, pour un mur (s) | 20 | 20 | `scripts/bdd/data/construction.json` |
+| une pièce abîmée se remet seule après (s) | 20 | 20 | `scripts/bdd/data/construction.json` |
+| distance du héros sous laquelle une charge casse la maison (m) | 25 | 25 | `scripts/bdd/data/construction.json` |
+
 ## La ferme de rondins et de pierre
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
@@ -1638,7 +1656,7 @@ La maison que l'on construit change d'allure : murs de rondins sur un pied de pi
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Quel habit de la liste « ensembles » | rondins | rondins | `scripts/bdd/data/habits_maison.json` |
-| Murs tirés au hasard, formes du toit et couleurs | { "rondins": { "nom": "Ferme de rondins et de pierre", "mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"], "porte": "rondins/porte", "poteau": "rondins/poteau", "sol": "sol", "battant": "battant", "toit": { "dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2.0, "frange": 0.0, "mousse": 0.6, "faite": "rondins/faite", "pointe": "", "arete": "rondins/arete" }, "teintes": { "bois": [1.0, 0.95, 0.89] } } } | { "rondins": { "nom": "Ferme de rondins et de pierre", "mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"], "porte": "rondins/porte", "poteau": "rondins/poteau", "sol": "sol", "battant": "battant", "toit": { "dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2.0, "frange": 0.0, "mousse": 0.6, "faite": "rondins/faite", "pointe": "", "arete": "rondins/arete" }, "teintes": { "bois": [1.0, 0.95, 0.89] } } } | `scripts/bdd/data/habits_maison.json` |
+| Murs tirés au hasard, formes du toit et couleurs | { "rondins": { "nom": "Ferme de rondins et de pierre", "mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"], "porte": "rondins/porte", "poteau": "rondins/poteau", "sol": "sol", "battant": "battant", "abimes": { "rondins/mur_1": ["rondins/mur_1_fendu", "rondins/mur_1_perce"], "rondins/mur_2": ["rondins/mur_2_fendu", "rondins/mur_2_perce"], "rondins/mur_3": ["rondins/mur_3_fendu", "rondins/mur_3_perce"], "battant": ["battant_fendu", "battant_perce"] }, "eclat": "eclat", "toit": { "dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2.0, "frange": 0.0, "mousse": 0.6, "faite": "rondins/faite", "pointe": "", "arete": "rondins/arete" }, "teintes": { "bois": [1.0, 0.95, 0.89] } } } | { "rondins": { "nom": "Ferme de rondins et de pierre", "mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"], "porte": "rondins/porte", "poteau": "rondins/poteau", "sol": "sol", "battant": "battant", "abimes": { "rondins/mur_1": ["rondins/mur_1_fendu", "rondins/mur_1_perce"], "rondins/mur_2": ["rondins/mur_2_fendu", "rondins/mur_2_perce"], "rondins/mur_3": ["rondins/mur_3_fendu", "rondins/mur_3_perce"], "battant": ["battant_fendu", "battant_perce"] }, "eclat": "eclat", "toit": { "dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2.0, "frange": 0.0, "mousse": 0.6, "faite": "rondins/faite", "pointe": "", "arete": "rondins/arete" }, "teintes": { "bois": [1.0, 0.95, 0.89] } } } | `scripts/bdd/data/habits_maison.json` |
 | Lanterne à côté de chaque porte, dedans | { "modele": "lanterne", "ou": [1.1, 2.45, -0.32], "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee": 4.8 } | { "modele": "lanterne", "ou": [1.1, 2.45, -0.32], "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee": 4.8 } | `scripts/bdd/data/habits_maison.json` |
 | Images des matières et leur taille (m) | { "bois": { "image": "bois", "metres": [0.9, 1.5], "relief": 1.0 }, "planches": { "image": "planches", "metres": [2.0, 2.0], "relief": 1.0 }, "bardeaux": { "image": "bardeaux", "metres": [2.6, 2.6], "relief": 1.2 }, "muret": { "image": "muret", "metres": [1.9, 1.9], "relief": 1.2 }, "roche": { "image": "roche", "metres": [1.1, 1.1], "relief": 1.0 }, "fer": { "couleur": [0.075, 0.07, 0.068], "metal": 0.7, "rugueux": 0.62 }, "cire": { "couleur": [0.62, 0.54, 0.4] }, "flamme": { "couleur": [1.0, 0.52, 0.14], "lumiere": 3.0 }, "terre": { "couleur": [0.11, 0.095, 0.07] }, "noir": { "couleur": [0.02, 0.018, 0.015] } } | { "bois": { "image": "bois", "metres": [0.9, 1.5], "relief": 1.0 }, "planches": { "image": "planches", "metres": [2.0, 2.0], "relief": 1.0 }, "bardeaux": { "image": "bardeaux", "metres": [2.6, 2.6], "relief": 1.2 }, "muret": { "image": "muret", "metres": [1.9, 1.9], "relief": 1.2 }, "roche": { "image": "roche", "metres": [1.1, 1.1], "relief": 1.0 }, "fer": { "couleur": [0.075, 0.07, 0.068], "metal": 0.7, "rugueux": 0.62 }, "cire": { "couleur": [0.62, 0.54, 0.4] }, "flamme": { "couleur": [1.0, 0.52, 0.14], "lumiere": 3.0 }, "terre": { "couleur": [0.11, 0.095, 0.07] }, "noir": { "couleur": [0.02, 0.018, 0.015] } } | `scripts/bdd/data/habits_maison.json` |
 

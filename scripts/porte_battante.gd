@@ -10,6 +10,9 @@ extends StaticBody3D
 ## Si « a_forcer » est vrai (batiment_ouvert.gd), un ennemi qui poursuit le héros la
 ## force : la refermer ne donne qu'un court répit.
 
+## Ouverte ou refermée.
+signal bascule
+
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
@@ -86,6 +89,11 @@ func _construire() -> void:
 		_battants.append(gond)
 
 
+## Le même battant, abîmé ou remis à neuf (maison.gd). Pas pour deux battants.
+func habiller(maillage: Mesh) -> void:
+	(_battants[0].get_child(0) as MeshInstance3D).mesh = maillage
+
+
 # Le battant se clique là où il se voit : ouverte, la porte n'a plus de forme.
 func _zone_de_clic(vue: MeshInstance3D) -> Area3D:
 	var boite := BoxShape3D.new()
@@ -150,12 +158,18 @@ func basculer() -> bool:
 	for battant in _battants:
 		_mouvement.tween_property(battant, "rotation:y", _angle(battant), duree)
 	_mouvement.chain().tween_callback(_finir)
+	bascule.emit()
 	return true
 
 
-## Un ennemi arrêté par la porte la pousse (ennemi.gd). Faux si elle ne se force pas.
+## Un ennemi arrêté par la porte la pousse (ennemi.gd). Faux si elle ne se force pas. Dans une
+## maison qui se casse, il s'en prend à la pièce qui la porte (piece_de_maison.gd).
 func forcer(delta: float, ennemi: Node3D) -> bool:
-	if not a_forcer or ouverte:
+	if ouverte:
+		return false
+	if get_parent().has_method("forcer"):
+		return get_parent().forcer(delta, ennemi)
+	if not a_forcer:
 		return false
 	_forcee += delta
 	if _forcee >= resistance_s and basculer():
@@ -175,6 +189,7 @@ func _finir() -> void:
 		ouverte = true
 		for battant in _battants:
 			battant.rotation.y = _angle(battant)
+		bascule.emit()
 	_forme.disabled = ouverte
 
 

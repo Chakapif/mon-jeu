@@ -29,6 +29,8 @@ func _lancer() -> void:
 			DirAccess.remove_absolute(fichier)
 	auto.chemin = CHEMIN
 	auto.demarrer()
+	# Ici la maison est un abri. Quand elle se casse : test_maison_attaquee.gd.
+	Catalogue.forcer_systeme("maison_attaquee", false)
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_reperer()
 	if not _verifier_le_terrain():
