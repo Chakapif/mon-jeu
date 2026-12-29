@@ -383,7 +383,7 @@ func _perdre_le_passage() -> void:
 	await gonfle.finished
 	if tour != _tour:
 		return
-	_exploser_pour_de_bon("passage coupé")
+	_faire_eclater_la_barriere("passage coupé")
 
 
 # La vue se tourne vers ce point, comme pour la mort du Sorcier.
@@ -499,7 +499,7 @@ func _chrono_fini() -> void:
 	var perdu := regles.echouer()
 	Punitions.noter("chrono fini, élément détruit : %s" % (perdu if perdu != "" else "aucun, mort"))
 	if perdu == "":
-		_exploser_pour_de_bon("chrono fini")
+		_faire_eclater_la_barriere("chrono fini")
 		return
 	punitions.voix.dire(perdu, "detruit", 1)  # sa dernière phrase, coupée net
 	dalle.retirer(perdu)
@@ -518,7 +518,7 @@ func _chrono_fini() -> void:
 
 
 # Plus d'esprit à perdre, ou plus de passage : sa barrière éclate et personne n'y survit.
-func _exploser_pour_de_bon(cause: String) -> void:
+func _faire_eclater_la_barriere(cause: String) -> void:
 	_passer_a(Etape.BARRIERE)
 	passage = null
 	chrono = INF
