@@ -72,9 +72,10 @@
 		"elan_m_s": 7.0
 	},
 	"serres": {
-		"_": "Elles visent celui qui reste dans « immobile_m » pendant « apres_s », ou qui s'attarde autant au Nid : le Griffon lâche ce qu'il préparait et vient. Elles défendent aussi le Nid. La zone est pâle, prend sa couleur « jaune_s » ou « rouge_s » avant la fin, et tombe « annonce_s » après être apparue. Jaune : parer. Le bouclier dure 2 s et se recharge en 5 s : jamais deux jaunes à moins de « entre_jaunes_s », rouge (bouger) entre les deux.",
+		"_": "Elles visent celui qui reste dans « immobile_m » pendant « apres_s », ou qui s'attarde autant au Nid : le Griffon lâche ce qu'il préparait et vient. Elles défendent aussi le Nid. La zone est pâle, prend sa couleur « jaune_s » ou « rouge_s » avant la fin, et tombe « annonce_s » après être apparue. Jaune : parer. Le bouclier dure 2 s et se recharge en 5 s : jamais deux jaunes à moins de « entre_jaunes_s », rouge (bouger) entre les deux. « dresse_m » : au Nid, de combien il se dresse pour griffer, pour que ses pattes n'entrent pas dans le sol.",
 		"apres_s": 2.5,
 		"immobile_m": 1.5,
+		"dresse_m": 1.2,
 		"annonce_s": 2.5,
 		"jaune_s": 1.5,
 		"rouge_s": 1.0,

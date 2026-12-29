@@ -142,6 +142,9 @@ def coffre_de_fer():
 	return coffre("coffre", "bois", "fer_rouille", "fer_noir", 1.5, .92, .66, .15, (-.72, -.36, 0, .36, .72), planches=6)
 
 
+BOIS_FERRURES = (.56, .86, .42)  # ce qu'on garde du rouge, du vert et du bleu : un brun orangé, même en haut des tours
+
+
 def coffre_ferre():
 	"""Le « Treasure Chest » de Poly Haven, agrandi à la taille des nôtres : planches usées, ferrures plates."""
 	import os
@@ -160,6 +163,9 @@ def coffre_ferre():
 			image.pixels.foreach_get(points)
 			points = points.reshape(-1, 4)
 			points[:, :3] = np.minimum(points[:, :3] * 1.5 ** (1 / 2.2), 1)
+			# Le bois seul (les ferrures sont grises) : sous la lumière violette des tours, il virait au rose.
+			bois = np.clip((points[:, 0] - points[:, 2] - .08) / .10, 0, 1)[:, None]
+			points[:, :3] *= 1 + bois * (np.array(BOIS_FERRURES) ** (1 / 2.2) - 1)
 			image.pixels.foreach_set(points.ravel())
 			image.pack()
 	bpy.context.view_layer.update()

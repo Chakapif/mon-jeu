@@ -38,6 +38,7 @@ const CONNUS := {
 	"panneau_essais.gd": "voyage choisi par le joueur",
 	"panneau_f1.gd": "voyage choisi par le joueur",
 	"personnage.gd": "le seul endroit de la protection",
+	"plongeon.gd": "le plongeon et son rebond, que le joueur a choisis ; sa chute blesse par stats_vitales.gd",
 	"pouvoirs.gd": "la téléportation du magicien",
 	"retour_au_spawn.gd": "retour après la mort",
 	"sauvegarde.gd": "partie relue",

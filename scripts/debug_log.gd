@@ -126,6 +126,7 @@ var _accum_instantane: float = 0.0
 
 # --- Fenêtre glissante de temps d'image, remise à zéro à chaque instantané -
 var _temps_frames: Array[float] = []
+var _temps_image: Node  # temps_image.gd : carte graphique et processeur, séparés
 
 # --- Statistiques fps pour le bilan final -----------------------------------
 var _somme_fps: float = 0.0
@@ -192,6 +193,10 @@ func _ready() -> void:
 	get_tree().node_removed.connect(_on_noeud_retire)
 
 	_ecrire_entete()
+	if _frequent_autorise("perf"):
+		_temps_image = preload("res://scripts/temps_image.gd").new()
+		_temps_image.name = "TempsImage"
+		add_child(_temps_image)
 	_dernier_usec = Time.get_ticks_usec()
 
 
@@ -560,6 +565,10 @@ func _instantane_performance() -> void:
 				memoire_statique_mio, nb_noeuds, temps_process_ms, temps_physique_ms
 			]
 		)
+
+		var temps: String = _temps_image.ligne() if _temps_image != null else ""
+		if temps != "":
+			journal("DEBUG", "PERF", temps)
 
 	# Les alertes de performance restent inconditionnelles : jamais noyées
 	# par la verbosité, contrairement à l'instantané chiffré ci-dessus.

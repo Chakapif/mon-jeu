@@ -489,6 +489,23 @@ get_node("/root/Debug").noter_attaque(self, "serres", 3.0)   # tombera dans 3 s 
 python3 outils/lire_partie.py boss <partie.log ou dossier>
 ```
 
+## Qui ralentit : la carte graphique ou le processeur
+
+Une fois par seconde, une deuxième ligne `[PERF]` sépare les temps (`temps_image.gd`), « moyenne/pire » :
+
+```
+[PERF] carte=19.8/24.1ms dessin=5.1/7.0ms scripts=2.2/9.4ms physique=3.0/8.1ms retards=27/40 vue=1920x1017 memoire=900Mio
+```
+
+- `carte` : la carte graphique. `dessin`, `scripts`, `physique` : le processeur, à additionner.
+- `retards` : les images qui ont manqué leur tour à l'écran. La synchro est active : à 60 images par
+  seconde, une image de 17 ms attend et en prend 33.
+- `vue` : la taille dessinée. Deux fois plus de pixels, la carte travaille nettement plus.
+- `memoire` : les images et les maillages gardés par le jeu dans la carte graphique. Une carte pleine
+  les échange avec la mémoire du PC, et tout ralentit d'un coup.
+- `carte` au-dessus de 16 : trop de choses à dessiner. Les trois autres ensemble au-dessus de 16 : trop de calculs.
+- `t_process`, sur la première ligne, contient l'attente de l'écran : il ne dit pas qui est lent.
+
 ## Ce qui change
 
 `debug_evenements.gd` regarde quatre fois par seconde et n'écrit que les changements :

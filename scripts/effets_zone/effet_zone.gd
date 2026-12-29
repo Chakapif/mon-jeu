@@ -489,6 +489,7 @@ func _dire_le_geste(peinture: ShaderMaterial) -> void:
 	peinture.set_shader_parameter("clair", clair)
 	for nom in ["epais_m", "eclaire_m", "flammes_m", "rais_m", "rais_couvre", "brise", "veines_or"]:
 		peinture.set_shader_parameter(nom, couleurs.get(nom, 0.0))
+	peinture.set_shader_parameter("epais_min_m", fiche.get("braise_min_m", 0.012))
 
 
 # Le sol est découpé : ce qui s'en soulève, ce qui roule dessus, ce qui en monte.
