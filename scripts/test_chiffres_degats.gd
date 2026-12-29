@@ -141,8 +141,8 @@ func _tester_les_sortes() -> void:
 	_verifier(vus["auto"] == ["50", 20, Color.WHITE], "coup automatique : petit et blanc")
 	_verifier(vus["sort"][0] == "200" and vus["sort"][1] > vus["auto"][1] and vus["sort"][2].b < 0.5, "sort : plus gros, jaune")
 	_verifier(vus["gros"][0] == "300" and vus["gros"][1] > vus["sort"][1], "un quart de sa vie d'un coup : plus gros encore")
-	_verifier(vus["mort"][0] == "60" and vus["mort"][1] == vus["gros"][1],
-		"coup qui tue : gros, et la vie vraiment perdue (60, pas 80)")
+	_verifier(vus["mort"][0] == "80" and vus["mort"][1] == vus["gros"][1],
+		"coup qui tue : gros, et toute sa force (80, pas les 60 qui restaient)")
 	cible.queue_free()
 
 
@@ -398,14 +398,14 @@ func _tester_la_carte_de_jeu() -> void:
 		await _images(2)
 		var vie: int = squelette.personnage.obtenir_pv()
 		var textes: Array = []
-		for degats in [10, 25, vie]:
+		for degats in [10, 25, vie]:  # le dernier tue
 			_frapper(squelette, degats, "coup_rapide")
 			await _images(1)
 			textes.append(_actifs()[0].texte if _actifs().size() == 1 and _actifs()[0].ecran != Vector2.INF else "rien")
 			print("     %s, %d PV : coup de %d, « %s », %d pixels" % [
 				squelette.id_pnj, vie, degats, textes[-1], _actifs()[0].taille if not _actifs().is_empty() else 0])
 			await _vider()
-		_verifier(textes == ["10", "25", str(vie - 35)], "%s : ce qu'il perd s'écrit, %s" % [squelette.id_pnj, textes])
+		_verifier(textes == ["10", "25", str(vie - 35)], "%s : ce qu'il perd s'écrit, même au coup qui tue, %s" % [squelette.id_pnj, textes])
 
 
 func _tester_f1() -> void:

@@ -4,7 +4,8 @@ extends CanvasLayer
 ## =============================================================================
 ## Système « chiffres_degats » (data/systemes.json), créé par main.gd. Il écoute le
 ## signal coup_donne de l'autoload Joueur, et ne fait que montrer. Réglages :
-## data/chiffres_degats.json.
+## data/chiffres_degats.json. Ce qu'écrit un coup qui tue change avec la carte :
+## « coup_mortel_entier » (data/reglages.json).
 ##
 ## Tout est dessiné par un seul nœud : un coup n'en crée aucun. Les chiffres
 ## viennent d'une réserve faite au départ ; vide, le plus ancien est repris.
@@ -103,7 +104,7 @@ func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String
 			return
 		genre = "mot"
 	var tue: bool = pris > 0 and cible.has_method("est_vivant") and not cible.est_vivant()
-	if tue and reglages["coup_mortel_entier"]:
+	if tue and Catalogue.reglage("coup_mortel_entier") > 0.0:
 		nombre = voulu
 	var chiffre := _en_cours(cible, genre)
 	if chiffre == null:

@@ -18,5 +18,6 @@
 	"chute_degats_par_m": 0.0,
 	"chute_pv_part_par_m": 0.08,
 	"chute_sans_danger_m": 10.0,
-	"chute_sans_danger_comptee": 0.0
+	"chute_sans_danger_comptee": 0.0,
+	"coup_mortel_entier": 1.0
 }

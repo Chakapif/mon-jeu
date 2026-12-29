@@ -53,6 +53,7 @@
 	"chute_sans_danger_m": 2.0,
 	"chute_sans_danger_comptee": 1.0,
 	"chute_ennemis": 0.0,
+	"coup_mortel_entier": 0.0,
 	"kill_rayon_m": 0.0,
 	"combat_fini_apres_s": 5.0,
 	"mort_au_sol_s": 1.5,
