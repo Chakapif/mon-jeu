@@ -74,6 +74,10 @@ func _tester_un_chateau_intact(carte: String) -> void:
 	print("-- %s : le château ne change pas --" % Cartes.CARTES[carte]["nom"])
 	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 	_verifier(not Catalogue.systeme_actif(SYSTEME), "le système y est éteint")
+	# Eux ouvrent le donjon et la tour de guet, sur Jeanzantest aussi : ce n'est pas ce
+	# qu'on regarde ici, et le reste se compare pièce par pièce.
+	for autre: String in ["donjon_ouvert", "tour_ouverte"]:
+		Catalogue.forcer_systeme(autre, false)
 	await _ouvrir(carte)
 	var modele: Node = (load("res://scenes/chateau.tscn") as PackedScene).instantiate()
 	var voulu := _portrait(modele)
@@ -134,7 +138,7 @@ func _tester_les_arches() -> void:
 			and not _libre(x - bord - 0.2, 1.0) and not _libre(x + bord + 0.2, 1.0), "%s : on passe là, et seulement là" % nom)
 		var pente := 0.0
 		for z in range(-6, 7):
-			pente = maxf(pente, absf(_sol(x, z).y - _sol(x, 0).y))
+			pente = maxf(pente, absf(_sous_l_arche(x, z) - _sous_l_arche(x, 0)))
 		_verifier(pente < 0.5, "%s : le sol est plat sur 12 m (%.2f m d'écart)" % [nom, pente])
 		_verifier(not _mur.encaisser(99, _pres(x, 1, 1), Vector3.FORWARD) and _mur.etat() == [0, 0], "%s : ce côté du mur ne se casse pas" % nom)
 
@@ -161,6 +165,11 @@ func _placer(point: Vector3) -> void:
 # Un point autour de la porte : z positif vers la rue.
 func _devant_la_porte(x: float, y: float, z: float) -> Vector3:
 	return _porte.to_global(Vector3(x, y, z))
+
+
+# La hauteur du sol. _sol() part de trop haut : dans l'arche, elle trouverait le haut du mur.
+func _sous_l_arche(x: float, z: float) -> float:
+	return PlaceDeCombat.terrain(_mur, _pres(x, 1.5, z))
 
 
 func _passe_t_on(x: float, y: float) -> bool:
@@ -225,6 +234,11 @@ func _fermer() -> void:
 	await _images(4)
 
 
+# Où en est la carte : elle change quand Godot la refait, voir _carte_a_jour().
+func _tour(navigation: Node) -> int:
+	return NavigationServer3D.map_get_iteration_id(navigation._carte)
+
+
 # Longueur du chemin de la rue à la cour ; INF s'il n'y mène pas.
 func _chemin_par_la_porte(navigation: Node) -> float:
 	var but := _devant_la_porte(0, 0, -7)
@@ -241,20 +255,24 @@ func _tester_les_chemins_de_la_porte() -> void:
 	_verifier(longueur < 16.0, "ouverte, ils entrent tout droit : %.1f m" % longueur)
 	var rates := _demi_tours(_porte, navigation, 0.0, _demi - 0.3)
 	_verifier(rates.is_empty(), "engagés sous l'arche, ils continuent (%d demi-tours : %s)" % [rates.size(), rates.slice(0, 3)])
+	var tour := _tour(navigation)
 	await _fermer()
+	await _carte_a_jour(navigation, tour)
 	_verifier(_chemin_par_la_porte(navigation) < 16.0, "fermée, ils y viennent encore : ils la casseront")
 	var voisin: Node = _porte.mur_autour if _porte.mur_autour != null else _chateau.murs["Mur_Ouest"]
+	tour = _tour(navigation)
 	for cote: int in [-1, 1]:
 		voisin.encaisser(99, voisin.milieu(cote), Vector3.RIGHT)
-	await _images(5)
+	await _carte_a_jour(navigation, tour)
 	longueur = _chemin_par_la_porte(navigation)
 	_verifier(longueur > 16.0 and longueur < INF, "une brèche à côté : ils la prennent plutôt (%.0f m)" % longueur)
-	voisin.reparer()
 	var gros := Navigation.pour_un_gros(_porte, 1.35, 4.6, -0.5)
 	await _attendre(gros.est_prete, 120.0)
+	tour = _tour(navigation)
+	voisin.reparer()
 	_porte.basculer()
 	await _attendre(func() -> bool: return not _porte._mouvement.is_running(), 3.0)
-	await _images(5)
+	await _carte_a_jour(navigation, tour)
 	_verifier(_chemin_par_la_porte(navigation) < 16.0 and _chemin_par_la_porte(gros) == INF,
 		"rouverte, ils reviennent ; un éléphant, lui, n'y passe jamais")
 
@@ -263,7 +281,7 @@ func _tester_ouvrir_et_fermer() -> void:
 	print("-- Le clic droit --")
 	await _placer(_devant_la_porte(0, 0.2, -6))
 	_verifier(not _porte.a_portee(), "à 6 m, trop loin")
-	await _placer(_devant_la_porte(0, 0.2, -2.2))
+	await _placer(_devant_la_porte(0, 0.2, -2.2 - _recul))
 	var battant: MeshInstance3D = _porte._battants[0].get_child(0)
 	var milieu := battant.to_global(battant.get_aabb().get_center())
 	var trouve := await _sous_le_clic(_devant_la_porte(0, 1.8, -5), milieu)
@@ -426,17 +444,20 @@ func _tester_reparer_un_mur() -> void:
 
 func _tester_les_breches_du_chateau() -> void:
 	print("-- Par toutes les brèches du château --")
+	var cartes := {false: Navigation.pour(_porte), true: Navigation.pour_un_gros(_porte, 1.35, 4.6, -0.5)}
+	var tours := {}
+	for gros: bool in cartes:
+		await _attendre(cartes[gros].est_prete, 120.0)
+		tours[gros] = _tour(cartes[gros])
 	var breches := 0
 	for mur: Node in _chateau.murs.values():
 		_mur = mur
 		for cote: int in [-1, 1]:
 			breches += int(mur.encaisser(99, _pres(cote * COTE, 2, 1), Vector3.FORWARD))
 	_verifier(breches == 12, "%d moitiés de mur se percent, les deux qui portent une porte tiennent" % breches)
-	await _images(5)
-	for gros: bool in [false, true]:
-		var navigation: Node = Navigation.pour_un_gros(_porte, 1.35, 4.6, -0.5) if gros else Navigation.pour(_porte)
-		await _attendre(navigation.est_prete, 120.0)
-		await _images(5)
+	for gros: bool in cartes:
+		var navigation: Node = cartes[gros]
+		await _carte_a_jour(navigation, tours[gros])
 		var fautes := []
 		for nom: String in _chateau.murs:
 			for cote: int in [-1, 1]:
@@ -550,6 +571,7 @@ func _tester_la_mort() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
 	_sauvegarde.chemin = FICHIER
 	_sauvegarde.actif = true
+	_sauvegarde.suivre(_joueur)  # la carte s'est ouverte sans sauvegarde : il n'était pas suivi
 	_verifier(_sauvegarde._sauvegarder_partie() and _lire()["partie"].has("chateau"), "les dégâts sont dans la partie")
 	_verifier(_sauvegarde.perdre_la_partie(Vector3.ZERO) and _sauvegarde.chateau.is_empty()
 		and not _lire()["partie"].has("chateau"), "la partie neuve a un château neuf")
