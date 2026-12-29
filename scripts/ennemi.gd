@@ -1093,6 +1093,10 @@ func perdre_de_vue(secondes: float) -> void:
 		return
 	_perdu_de_vue = maxf(_perdu_de_vue, secondes)
 	_acharne = 0.0
+	# Son bond est un geste : changer d'état ne l'arrête pas. Il finirait sur le héros, et la
+	# fumée ne compterait pas ce temps-là.
+	if _vif != null:
+		_vif.annuler()
 	_changer_etat(Etat.REPOS)
 
 
