@@ -71,6 +71,7 @@ class Fabrique:
         self.lits = np.full_like(self.X, 1e9)  # distance à l'eau douce
         self.routes = np.full_like(self.X, 1e9)
         self.voie, self.lignes = None, []
+        self.niveaux = {}  # lieux plats : leur hauteur
 
     # --- Matériel de dessin
     def bruit(self, taille, graine, dx=0.0, dz=0.0):
@@ -193,24 +194,23 @@ class Fabrique:
         return h + (releve - h) * k
 
     # --- Lieux et routes
-    def aplanir(self, h):
-        for l in self.lieux:
-            if l.get("sol") != "plat":
-                continue
-            r = float(l["rayon_m"])
-            d = np.hypot(self.X - l["x"], self.Z - l["z"])
-            # Une route y arrive : c'est à sa hauteur qu'il se pose.
-            chemin = (d < r + 3) & (self.routes < 0)
-            niveau = l.get("hauteur_sol", float(np.median(h[chemin] if chemin.any() else h[d < r])))
-            tenue = np.where(d < r, 1.0, self.sec)  # hors de chez lui, il ne comble pas l'eau
-            h = h + (max(niveau, self.eau + 0.7) - h) * fondu(1 - (d - r) / max(r * 0.8, 12.0)) * tenue
-        return h
+    def aplanir(self, h, l, niveau=None):
+        r = float(l["rayon_m"])
+        d = np.hypot(self.X - l["x"], self.Z - l["z"])
+        if niveau is None:
+            niveau = max(l.get("hauteur_sol", float(np.median(h[d < r]))), self.eau + 0.7)
+        self.niveaux[l["id"]] = niveau
+        tenue = np.where(d < r, 1.0, self.sec)  # hors de chez lui, il ne comble pas l'eau
+        return h + (niveau - h) * fondu(1 - (d - r) / max(r * 0.8, 12.0)) * tenue
 
     @staticmethod
-    def en_pente_douce(y, c, pente, plancher=None, boucle=False):
+    def en_pente_douce(y, c, pente, plancher=None, boucle=False, plats=None, fixes=()):
         """Les hauteurs d'une route le long de sa ligne, jamais plus raides que [pente] degrés.
-        Une route entaille ce qui dépasse ; une boucle, la voie, partage entre talus et tranchée."""
+        Une route entaille ce qui dépasse ; une boucle, la voie, partage entre talus et tranchée.
+        [plats] : là où elle reste de niveau. [fixes] : (rang, hauteur) déjà décidés."""
         pas = np.hypot(*np.diff(c[:, :2], axis=0).T) * np.tan(np.radians(pente))
+        if plats is not None:
+            pas = np.where(plats[1:] & plats[:-1], 0.0, pas)
         if boucle:
             pas = np.tile(np.append(pas, pas[-1]), 3)[:-1]
             y, plancher = np.tile(y, 3), np.tile(plancher, 3)
@@ -224,6 +224,10 @@ class Fabrique:
         y = (enveloppe(y, 1) + enveloppe(y, -1)) / 2 if boucle else enveloppe(y, 1)
         if plancher is not None:
             y = enveloppe(np.maximum(y, plancher), -1)
+        parcouru = np.concatenate([[0], np.cumsum(pas)])
+        for i, hauteur in fixes:
+            ecart = np.abs(parcouru[:len(y)] - parcouru[i])
+            y = np.clip(y, hauteur - ecart, hauteur + ecart)
         return y[len(y) // 3:2 * len(y) // 3] if boucle else y
 
     def tracer(self, h):
@@ -231,19 +235,40 @@ class Fabrique:
         voie = self.recette.get("voie")
         if voie:
             h = self._poser_la_voie(h, voie)
-        doux = ndimage.gaussian_filter(h, 7.0 / self.pas)
         self.lignes = []
+        plats = [l for l in self.lieux if l.get("sol") == "plat"]
+        decides = {l["id"] for l in plats if "hauteur_sol" in l}
         for route in self.recette.get("routes", []):
             largeur = route.get("largeur", 4.0)
             c = courbe(route["points"], self.pas)
+            doux = ndimage.gaussian_filter(h, 7.0 / self.pas)
             y = np.array([self.en(doux, *p[:2]) for p in c])
             y = np.maximum(ndimage.gaussian_filter1d(y, 10.0 / self.pas, mode="nearest"), self.eau + 0.5)
-            y = self.en_pente_douce(y, c, route.get("pente_max", 14.0))
+            # Elle part de la hauteur d'une route déjà tracée, et reste de niveau dans un lieu plat.
+            fixes = [(i, self.en(h, *c[i][:2])) for i in (0, len(c) - 1) if self.en(self.routes, *c[i][:2]) < 1]
+            if self.voie is not None:  # et passe la voie ferrée à niveau
+                fixes += [(i, self.en(h, *c[i][:2])) for i in range(len(c)) if self.en(self.rails, *c[i][:2]) < 2]
+            de_niveau, touches = np.zeros(len(c), bool), []
+            for l in plats:
+                dedans = np.hypot(c[:, 0] - l["x"], c[:, 1] - l["z"]) < l["rayon_m"] + 2
+                if dedans.any():
+                    de_niveau |= dedans
+                    touches.append((l, int(np.argmax(dedans))))
+                    if l["id"] in decides:
+                        fixes.append((touches[-1][1], self.niveaux[l["id"]]))
+            y = self.en_pente_douce(y, c, route.get("pente_max", 14.0), plats=de_niveau, fixes=fixes)
+            for l, i in touches:  # le lieu se pose à la hauteur de la première route qui y vient
+                if l["id"] not in decides:
+                    decides.add(l["id"])
+                    h = self.aplanir(h, l, y[i])
             self.lignes.append((route.get("_", "route"), np.column_stack([c[:, :2], y])))
             d, plus = self.distance(self.lignes[-1][1][::2])
             cote = d + self.bruit(9, 61) * 0.7
-            tenue = route.get("terrassement", 1.0) * self.sec
-            h = h + (plus[..., 0] - h) * fondu(1 - (d - largeur * 0.8) / (largeur * 1.6 + 4)) * tenue
+            # Ce qui est déjà tracé garde sa hauteur : elle le rejoint sans le creuser.
+            tenue = route.get("terrassement", 1.0) * self.sec * fondu(self.routes / 4)
+            # Plus la tranchée est profonde, plus ses bords s'écartent : une gorge, pas une fente.
+            bords = largeur * 1.6 + 4 + 0.7 * np.abs(h - plus[..., 0])
+            h = h + (plus[..., 0] - h) * fondu(1 - (d - largeur * 0.8) / bords) * tenue
             self.terre = np.maximum(self.terre, fondu(1.25 - cote / (largeur * 0.8)) * route.get("trace", 1.0))
             self.routes = np.minimum(self.routes, d - largeur / 2)
         return h
@@ -276,6 +301,11 @@ class Fabrique:
             if f["forme"] == "riviere" and not f.get("a_part"):
                 if len({nappe(*p[:2]) for p in f["ligne"]}) > 1:
                     fautes.append("%s : coupée" % f["_"])
+        for nom, c in self.lignes:
+            y = np.array([self.en(self.h, *p[:2]) for p in c])
+            pente = np.degrees(np.arctan(np.abs(np.diff(y)) / np.hypot(*np.diff(c[:, :2], axis=0).T)))
+            if pente.max() > 32:
+                fautes.append("%s : %.0f° de pente vers (%.0f, %.0f)" % (nom, pente.max(), *c[int(pente.argmax())][:2]))
         ponts = [l for l in self.lieux if l.get("pont")]
         for nom, c in self.lignes:
             noyes = [p for p in c if self.en(self.h, *p[:2]) < self.eau - GUE - 0.25
@@ -296,7 +326,10 @@ class Fabrique:
         for f in self.recette["formes"]:
             h = getattr(self, "forme_" + f["forme"])(h, f)
         self.sec = fondu((self.lits + 1) / 4)
-        self.h = self.aplanir(self.tracer(self.aplanir(h)))
+        for l in self.lieux:
+            if l.get("sol") == "plat":
+                h = self.aplanir(h, l)
+        self.h = self.tracer(h)
         if self.voie is not None:  # en dernier : rien ne la soulève
             self.h = self._poser_la_voie(self.h, {**self.recette["voie"], "largeur": 3.0})
         dz, dx = np.gradient(self.h, self.pas)

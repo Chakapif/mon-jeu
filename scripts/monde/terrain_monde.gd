@@ -243,7 +243,7 @@ func _poser_l_eau(niveau: Variant, couleurs: Dictionary) -> void:
 	for cle: String in couleurs:
 		var v: Variant = couleurs[cle]
 		if not cle.begins_with("_"):
-			surface.set_shader_parameter(cle, Color(v[0], v[1], v[2], v[3]) if v is Array else v)
+			surface.set_shader_parameter(cle, Color(v[0], v[1], v[2], v[3] if v.size() > 3 else 1.0) if v is Array else v)
 	eau.material_override = surface
 	add_child(eau)
 
