@@ -40,6 +40,9 @@ signal carte_demandee
 ## Émis au clic droit sur un objet du sac (clé d'objet, voir butin.gd).
 signal objet_utilise(cle: String)
 
+## Émis à Maj + clic droit sur un objet du sac, avec le système « tout_vendre ».
+signal protection_demandee(cle: String)
+
 ## Émis au clic droit sur un objet porté, dans le profil à 16 emplacements.
 signal objet_retire(emplacement: String)
 
@@ -158,6 +161,8 @@ func _ready() -> void:
 	barre_actions.resized.connect(_placer_barre_sorts)
 
 	grille_objets.utilise.connect(objet_utilise.emit)
+	grille_objets.protege_avec_maj = Catalogue.systeme_actif("tout_vendre")
+	grille_objets.protection_demandee.connect(protection_demandee.emit)
 	_rendre_journal_defilable()
 	_ajouter_bourse()
 	_ajouter_barre_objets()

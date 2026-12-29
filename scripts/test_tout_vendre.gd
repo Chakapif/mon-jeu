@@ -224,7 +224,7 @@ func _case(grille: GridContainer, cle: String) -> Control:
 
 
 # Par Input, comme une vraie souris : le menu s'ouvre là où elle est.
-func _clic(ou: Vector2, bouton: MouseButton) -> void:
+func _clic(ou: Vector2, bouton: MouseButton, maj := false) -> void:
 	var mouvement := InputEventMouseMotion.new()
 	mouvement.position = ou
 	mouvement.global_position = ou
@@ -236,6 +236,7 @@ func _clic(ou: Vector2, bouton: MouseButton) -> void:
 		clic.position = ou
 		clic.global_position = ou
 		clic.pressed = enfonce
+		clic.shift_pressed = maj
 		Input.parse_input_event(clic)
 		await _images(2)
 
@@ -395,6 +396,7 @@ func _tester_en_jeu() -> void:
 	hud.bouton_sac.pressed.emit()
 	await _images()
 	_verifier(cadenas.call(hud.grille_objets) == [baton], "un cadenas dans le sac")
+	await _tester_maj_clic_droit(hud, sac, baton, cadenas)
 	hud._fermer_tous_les_panneaux()
 	var coffre: CanvasLayer = scene.get_node("Essais/CoffrePersonnel").fenetre
 	var dedans: Inventaire = root.get_node("Sauvegarde").coffre
@@ -408,3 +410,20 @@ func _tester_en_jeu() -> void:
 	var fichier: String = journal._chemin_fichier
 	journal.free()
 	DirAccess.remove_absolute(fichier)
+
+
+# Dans le sac, sans marchand : Maj + clic droit enlève la protection, puis la remet.
+func _tester_maj_clic_droit(hud: CanvasLayer, sac: Inventaire, baton: String, cadenas: Callable) -> void:
+	var donnees := root.get_node("Joueur")
+	var arme: String = donnees.personnage.equipement.obtenir("arme")
+	for protege in [false, true]:
+		var annonce := "protéger de la vente" if protege else "ne plus protéger"
+		_verifier(_case(hud.grille_objets, baton).tooltip_text.contains("Maj + clic droit : " + annonce), "info-bulle : « %s »" % annonce)
+		await _clic(_case(hud.grille_objets, baton).get_global_rect().get_center(), MOUSE_BUTTON_RIGHT, true)
+		_verifier(sac.est_protege(baton) == protege and cadenas.call(hud.grille_objets) == ([baton] if protege else []),
+			"Maj + clic droit dans le sac : %s" % ("protégé, avec le cadenas" if protege else "plus protégé"))
+	_verifier(sac.possede(baton) and donnees.personnage.equipement.obtenir("arme") == arme, "et l'objet n'a pas été équipé")
+	var lignes := FileAccess.get_file_as_string(root.get_node("Debug")._modules["log"]._chemin_fichier)
+	_verifier(lignes.contains("[butin] protégé de la vente : ") and lignes.contains("[butin] plus protégé de la vente : "), "au journal aussi")
+	await _clic(_case(hud.grille_objets, "potion_vie").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	_verifier(not sac.est_protege("potion_vie"), "un clic droit seul ne protège rien")
