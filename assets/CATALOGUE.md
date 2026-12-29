@@ -221,6 +221,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/nature`
+
+Licence : par fichier, voir `assets/nature/SOURCES.md`. 25 modèles, dont 25 utilisés.
+
+#### Objets (25)
+
+- Utilisé dans le jeu (glb) : `bloc_a`, `bloc_b`, `bloc_c`, `buisson_nu`, `caillou_a`, `caillou_b`, `caillou_c`, `menhir_a`, `menhir_b`, `menhir_c`, `mort_fin`, `mort_fin_leger`, `mort_vieux`, `mort_vieux_leger`, `pin_fin`, `pin_fin_leger`, `pin_fin_loin`, `pin_vieux`, `pin_vieux_leger`, `pin_vieux_loin`, `sapin_fin`, `sapin_fin_leger`, `sapin_fin_loin`, `souche`, `tronc_fin`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -301,6 +309,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `sorcier`
+
+### `banque/polyhaven/foret-du-nord`
+
+Licence : par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md`. 6 modèles, dont 0 utilisés.
+
+#### Objets (6)
+
+- En réserve (glb) : `buisson_sapin`, `fougere`, `fougere_b`, `sapin_vieux`, `sapin_vieux_leger`, `sapin_vieux_loin`
 
 ### `banque/polypizza/creatures`
 
@@ -439,6 +455,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
+| `assets/nature` | images | 11 | 0 | par fichier, voir `assets/nature/SOURCES.md` |
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
@@ -456,4 +473,5 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
+| `banque/polyhaven/foret-du-nord` | images | 0 | 8 | par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md` |
 | `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |
