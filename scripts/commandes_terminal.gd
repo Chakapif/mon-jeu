@@ -33,6 +33,11 @@ static func lister() -> Array:
 	return commencant_par("").map(decrire)
 
 
+## Ce qu'elle demande, {} si elle ne déclare rien.
+static func parametres(nom: String) -> Dictionary:
+	return _table[nom]["fiche"].get("parametres", {}) if _table.has(nom) else {}
+
+
 static func decrire(nom: String) -> String:
 	return "/%s : %s" % [nom, _table[nom]["description"]]
 
