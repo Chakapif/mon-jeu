@@ -270,6 +270,17 @@ func _jette() -> void:
 	_verifier("evite lance" in _faits and _part_perdue() == 0.0, "trois mètres de côté : rien")
 	await _attendre(0.5)
 	_verifier(jetee != null and jetee.libre() and jetee.prenable, "la lance jetée se ramasse")
+	# Au bord, vers dehors : ni lui ni sa lance ne sortent du cercle.
+	_lui.global_position = _lui.centre + Vector3(0.0, 0.0, 19.0)
+	_heros.global_position = _lui.centre + Vector3(0.0, 0.1, 27.0)
+	_lui._changer(_lui.Gardien.MARCHE, 0.0)
+	_lui._prochaine_lance = 0.0
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi == _lui.Gardien.LANCE, 4.0)
+	jetee = _lui._lance
+	await _jusqu_a(func() -> bool: return _lui.fait_quoi != _lui.Gardien.LANCE, 3.0)
+	await _attendre(0.5)
+	_verifier(jetee != null and Pilote._a_plat(jetee.global_position - _lui.centre).length() < 20.5
+		and Pilote._a_plat(_lui.global_position - _lui.centre).length() < 14.5, "au bord : la lance et lui restent dans le cercle")
 
 
 func _fente() -> void:
