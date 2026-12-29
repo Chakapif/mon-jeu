@@ -13,7 +13,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
-| Boule de feu et foudre réalistes | jouable |
+| Sorts du héros, réalistes | jouable |
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Boss final : le Sorcier dans le Néant | en préparation |
@@ -67,6 +67,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
+| Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
 | Un géant au hasard dans les vagues | jouable |
@@ -106,7 +107,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Feux hors de vue éteints | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
+| Un vrai planeur, tenu à deux mains | jouable |
 | Le plongeon | jouable |
+| Portails entre des crocs de pierre | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
@@ -117,7 +120,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les vagues dures rapportent plus | jouable |
 | Reflets sur le métal | jouable |
 | Une seule règle pour les dégâts | jouable |
-| Le retour du sorcier | en préparation |
+| Le retour du sorcier | jouable |
 | Le rocher qui roule | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
 | Sol gris et herbe sèche | jouable |
@@ -245,14 +248,14 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 - **Comment l'essayer** : Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.
 - **Pour le mettre dans le jeu** : Mettre "barre_objets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
-## Boule de feu et foudre réalistes
+## Sorts du héros, réalistes
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.
+Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Un corps touché par le feu brûle, noircit et fume. La charge laboure la terre, la téléportation laisse une forme de givre, le bouclier magique est une coque de glace qui se fêle, le soin fait pousser l'herbe. Le tourbillon emporte l'herbe et la poussière jusqu'au bord de sa portée, le coup brutal fend le sol, la flèche explosive saute comme une grenade, et une flèche perdue reste plantée. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
+- **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
 - **Pour le mettre dans le jeu** : Mettre "beaux_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. Pour l'allumer sur une seule autre carte : ajouter le nom de cette carte à cette ligne.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1151,6 +1154,20 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 | Rayon de l'explosion (m) | 4 | 4 | `scripts/bdd/data/capacites.json` |
 | Recul de l'explosion (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
 
+## Gardiens des îles : le portail s'ouvre dès le pont
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Le portail d'une île s'ouvre quand le héros pose le pied sur l'escalier ou le pont qui y mène, et non plus sur l'île. Le monstre est déjà là, ou presque, quand il arrive. S'il fait demi-tour, le monstre l'attend.
+
+- **Où** : Sur l'escalier et les ponts des îles volantes.
+- **Comment l'essayer** : Monter l'escalier des îles, battre le monstre, puis avancer sur le pont suivant.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gardiens_des_le_pont" dans scripts/bdd/data/systemes_reserves.json et mettre "gardiens_des_le_pont": true dans scripts/bdd/data/systemes.json (il faut aussi "gardiens_iles").
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
+
 ## Gardiens des îles
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -1820,6 +1837,23 @@ En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et
 | Part de la hauteur regagnée au plus en remontant | 0.7 | 0.7 | `scripts/bdd/data/vol.json` |
 | Vitesse perdue par seconde en planant (m/s) | 3 | 3 | `scripts/bdd/data/vol.json` |
 
+## Un vrai planeur, tenu à deux mains
+
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
+
+En vol plané, le héros est à plat ventre dans le vent, les deux mains sur la barre d'un planeur de toile et de bois. Son arme et son bouclier passent dans son dos. En piqué, il plonge la tête la première ; près du sol, il se relève pour se poser sur ses pieds. En vol de combat, l'aile est fixée dans son dos et l'arme revient en main. S'il pare en vol, il lâche la barre et le bouclier passe à son bras. Vitesse, chute et commandes ne changent pas.
+
+- **Où** : En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.
+- **Comment l'essayer** : Marcher dans l'anneau. En vol, tourner la caméra autour de lui avec le clic gauche. Piquer : tenir le clic droit, avancer et regarder vers le bas.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "planeur" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Inclinaison du corps en vol (degrés, 90 : à plat) | 80 | 80 | `scripts/bdd/data/planeur.json` |
+| Hauteur où il se relève avant de se poser (m) | 5 | 5 | `scripts/bdd/data/planeur.json` |
+| Inclinaison quand il se bat en vol (degrés) | 20 | 20 | `scripts/bdd/data/planeur.json` |
+| Battement des jambes dans le vent (degrés) | 4 | 4 | `scripts/bdd/data/planeur.json` |
+
 ## Le plongeon
 
 **État** : jouable (suivi : [#599](https://github.com/Chakapif/mon-jeu/issues/599))
@@ -1844,6 +1878,21 @@ En vol plané, le héros ferme sa voile, pointe son épée et fond sur l'ennemi.
 | Temps planté dans le sol, raté (s) | 0.9 | 0.9 | `scripts/bdd/data/plongeon.json` |
 | Part de la chute payée, s'il a touché | 0.25 | 0.25 | `scripts/bdd/data/plongeon.json` |
 | Part de la chute payée, raté | 1 | 1 | `scripts/bdd/data/plongeon.json` |
+
+## Portails entre des crocs de pierre
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Des crocs de pierre jaillissent du sol l'un après l'autre, puis le passage s'ouvre entre eux. Quand il se ferme, ils rentrent sous terre. Ils remplacent l'ovale bordé d'éclairs.
+
+- **Où** : Sur les îles volantes, et partout où un portail s'ouvre sur la carte d'essai.
+- **Comment l'essayer** : Monter sur une île volante : un petit portail s'ouvre à l'opposé du héros.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « portails_de_pierre » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| crocs : forme et ordre de sortie | voir le fichier | voir le fichier | `scripts/bdd/data/portails_crocs.json` |
+| matières et couleurs | voir le fichier | voir le fichier | `scripts/bdd/data/portails_crocs.json` |
 
 ## Porte du château dégagée
 
@@ -2041,9 +2090,9 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 ## Le retour du sorcier
 
-**État** : en préparation (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
+**État** : jouable (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
 
-La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme, ouvre un portail et s'en va par là. Le portail reste trois à quatre minutes : le franchir mène dans un autre monde, pour l'instant une arène de pierre à la dérive, vide. Un passage, derrière soi, ramène à la carte.
+La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes : le franchir mène dans un autre monde, pour l'instant une arène de pierre à la dérive, vide. Un passage, derrière soi, ramène à la carte.
 
 - **Où** : Au sud du château, dans la plaine vide : la foudre violette se voit de loin.
 - **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. Marcher dans le portail.
