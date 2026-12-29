@@ -19,6 +19,8 @@ const ACCEPTES := {
 	"res://assets/chateau_nord/objets/": "à traiter à part",
 	"res://assets/iles/": "à traiter à part",
 	"res://assets/icones/": "dessinées à plat à l'écran",
+	"res://assets/boss_final/monde/bruit.webp": "un bruit lu par un effet : ses valeurs doivent rester exactes",
+	"res://assets/boss_final/roi_dechu/bruit.png": "un bruit lu par un effet",
 	"res://assets/portail_crocs/fumee.png": "un dégradé de fumée, fait exprès sans compression",
 	"res://assets/quaternius/chateau/bois_sombre.webp": "à traiter à part",
 	"res://assets/quaternius/creatures/": "petits carrés de couleur : la compression les mélange, le géant y devient gris",
