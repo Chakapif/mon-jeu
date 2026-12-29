@@ -83,6 +83,8 @@ func _lancer() -> void:
 		await _tester_f1()
 	await _ouvrir("jeu")
 	await _tester_la_carte_de_jeu()
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	_verifier(not Catalogue.systeme_actif("coup_mortel_entier"), "Jeanzantest n'hérite pas de la force entière")
 	_debug._modules.erase("log")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -141,8 +143,19 @@ func _tester_les_sortes() -> void:
 	_verifier(vus["auto"] == ["50", 20, Color.WHITE], "coup automatique : petit et blanc")
 	_verifier(vus["sort"][0] == "200" and vus["sort"][1] > vus["auto"][1] and vus["sort"][2].b < 0.5, "sort : plus gros, jaune")
 	_verifier(vus["gros"][0] == "300" and vus["gros"][1] > vus["sort"][1], "un quart de sa vie d'un coup : plus gros encore")
-	_verifier(vus["mort"][0] == "60" and vus["mort"][1] == vus["gros"][1],
-		"coup qui tue : gros, et la vie vraiment perdue (60, pas 80)")
+	_verifier(vus["mort"][0] == "80" and vus["mort"][1] == vus["gros"][1],
+		"coup qui tue : gros, et toute sa force (80, pas les 60 qui restaient)")
+	# Un autre squelette : celui-ci est mort, lui rendre sa vie ne le relève pas et
+	# plus aucun coup ne lui en prend.
+	cible.queue_free()
+	Catalogue.forcer_systeme("coup_mortel_entier", false)
+	cible = _squelette(Vector3(0, 60, 0), 60)
+	await _images(2)
+	_frapper(cible, 80)
+	var lu: String = _actifs()[0].texte if not _actifs().is_empty() else "rien"
+	_verifier(lu == "60", "système éteint : la vie qui restait, « %s »" % lu)
+	await _vider()
+	Catalogue.revenir_aux_differences()
 	cible.queue_free()
 
 
@@ -398,7 +411,7 @@ func _tester_la_carte_de_jeu() -> void:
 		await _images(2)
 		var vie: int = squelette.personnage.obtenir_pv()
 		var textes: Array = []
-		for degats in [10, 25, vie]:
+		for degats in [10, 25, vie]:  # le dernier tue, avec 35 de trop
 			_frapper(squelette, degats, "coup_rapide")
 			await _images(1)
 			textes.append(_actifs()[0].texte if _actifs().size() == 1 and _actifs()[0].ecran != Vector2.INF else "rien")

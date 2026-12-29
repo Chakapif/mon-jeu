@@ -36,9 +36,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Coin d'essai | jouable |
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
+| Le coup qui tue écrit toute sa force | jouable |
 | Pointeur de la souris | jouable |
 | Dégâts de chute | jouable |
-| Dégâts reçus, sur la barre de vie | jouable |
+| Dégâts reçus, sur la barre de vie | pris dans le jeu |
 | Déplacements fins | jouable |
 | Ranger sa barre de sorts | jouable |
 | Isaure : chaque arme et chaque bouclier en deux qualités | jouable |
@@ -441,7 +442,6 @@ Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs
 | Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
 | Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
 | Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
-| Coup qui tue : écrire toute sa force | false | false | `scripts/bdd/data/chiffres_degats.json` |
 
 ## Cibler avec Tab
 
@@ -599,6 +599,16 @@ Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de
 | Étourdi par un choc (s) | 1.5 | 1.5 | `scripts/bdd/data/controles.json` |
 | L'ennemi heurté recule de (m) | 1 | 1 | `scripts/bdd/data/controles.json` |
 
+## Le coup qui tue écrit toute sa force
+
+**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+
+Il reste 60 points de vie à l'ennemi et le coup en vaut 135 : on lit 135, pas 60. On voit ainsi si une nouvelle arme frappe plus fort, même quand on tue d'un coup.
+
+- **Où** : Partout sur la carte d'essai. Ailleurs, on lit la vie qui restait.
+- **Comment l'essayer** : Tuer un squelette d'un seul coup : le nombre dépasse sa vie. Dans le journal de partie, la ligne [chiffres] donne le plus gros.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coup_mortel_entier » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
 ## Pointeur de la souris
 
 **État** : jouable (suivi : [#241](https://github.com/Chakapif/mon-jeu/issues/241))
@@ -633,13 +643,13 @@ Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chu
 
 ## Dégâts reçus, sur la barre de vie
 
-**État** : jouable (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
+**État** : pris dans le jeu (suivi : [#316](https://github.com/Chakapif/mon-jeu/issues/316))
 
 La vie que le héros vient de perdre reste grise un court instant sur sa barre, avec le nombre reçu, puis se vide. Des coups rapprochés s'additionnent.
 
-- **Où** : La barre de vie, en haut à gauche, partout sur la carte d'essai.
+- **Où** : La barre de vie, en haut à gauche, partout sur la carte d'essai et sur la carte de jeu.
 - **Comment l'essayer** : Se laisser frapper par un squelette, puis par plusieurs à la fois. Dans le journal de partie, chercher [degats_recus].
-- **Pour le mettre dans le jeu** : Mettre "degats_recus": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : C'est fait. Pour l'éteindre partout : "degats_recus": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
