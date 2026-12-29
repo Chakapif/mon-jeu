@@ -142,7 +142,6 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 ## Limites connues
 
 - Joueur perché sur l'escalier ou les îles : aucune attaque de Cethiel ne l'atteint, il attend au sol (#131).
-- La durée de 2 minutes contre Cethiel est un calcul, pas une mesure.
 
 ## Technique
 
