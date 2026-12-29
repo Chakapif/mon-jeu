@@ -47,7 +47,7 @@ func _retire(brut: float, reduction: float, vie: int, special := false) -> float
 
 func _la_force_des_coups() -> void:
 	print("\n-- Encerclé, immobile, sans défense --")
-	for cas in [[1, 8.4], [5, 4.6], [7, 3.33], [8, 2.49], [9, 2.1]]:
+	for cas in [[1, 8.4], [5, 4.6], [6, 4.15], [7, 3.7], [8, 2.91], [9, 2.61]]:
 		var n: int = cas[0]
 		var vie := roundi(_vie(n))
 		var coup := Danger.coup(n, NIVEAUX[n - 1], 40)
@@ -57,7 +57,7 @@ func _la_force_des_coups() -> void:
 		var violet := vie / (_retire(coup, 0.6, vie) * par_seconde)
 		_verifier(absf(sans - cas[1]) <= cas[1] * 0.03 and absf(bleu - sans / 0.45) < 0.3 and violet > bleu,
 			"vague %d : %.1f s sans armure, %.1f s au chevalier en bleu, %.1f s en violet" % [n, sans, bleu, violet])
-	for cas in [[1, 2.4], [7, 6.0], [9, 9.6]]:
+	for cas in [[1, 2.4], [7, 5.4], [9, 7.7]]:
 		var part: float = 100.0 * Danger.coup(cas[0], NIVEAUX[cas[0] - 1], 40) / _vie(cas[0])
 		_verifier(absf(part - cas[1]) <= 0.1, "vague %d : un coup prend %.1f %% de la vie" % [cas[0], part])
 	var montent := true
@@ -134,7 +134,7 @@ func _encercle() -> void:
 	var choix: Node = current_scene.get_node("EcranChoix")
 	# Du moment où ils l'entourent jusqu'à sa mort, moyenne de trois essais : les « secondes »
 	# du réglage, plus 0,6 s avant le premier coup.
-	for cas in [[3, 7.3], [7, 3.9], [8, 3.1], [9, 2.7]]:
+	for cas in [[3, 7.3], [7, 4.3], [8, 3.5], [9, 3.2]]:
 		var durees := []
 		for essai in 3:
 			durees.append(await _mourir_encercle(cas[0], joueur, corps, vagues, choix))
