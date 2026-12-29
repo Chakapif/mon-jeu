@@ -99,5 +99,6 @@
 	"themes_interface": true,
 	"maison_realiste": true,
 	"canon_realiste": true,
-	"maison_attaquee": true
+	"maison_attaquee": true,
+	"lit_et_coffre": true
 }

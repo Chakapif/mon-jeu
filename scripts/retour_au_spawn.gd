@@ -26,7 +26,8 @@ extends Node
 ##
 ## Enfant du nœud Player, placé APRÈS "Regeneration" : il utilise le même
 ## personnage qu'elle. Le point de retour est le nœud "SpawnPoint" voisin de
-## Player dans la scène ; s'il n'y en a pas, la position de départ du joueur.
+## Player dans la scène ; s'il n'y en a pas, la position de départ du joueur. Un lit dans la
+## maison passe avant (lit_de_maison.gd, système « lit_et_coffre »).
 
 ## L'écran est noir et le joueur vient de réapparaître : une fois par mort.
 signal au_noir
@@ -174,7 +175,13 @@ func _reapparaitre() -> void:
 	_personnage.restaurer_tout()
 
 
+# Le lit de la maison, s'il y en a un et que la place est libre à côté.
 func _point_de_depart() -> Vector3:
+	if Catalogue.systeme_actif("lit_et_coffre"):
+		var lit := get_tree().get_first_node_in_group("lit_de_maison")
+		if lit != null and get_node("/root/Sauvegarde").position_valide(_corps, lit.lever()):
+			get_node("/root/Debug").noter("maison", "retour au lit")
+			return lit.lever()
 	var point := _corps.get_parent().get_node_or_null("SpawnPoint") as Node3D
 	return point.global_position if point != null else _depart
 
