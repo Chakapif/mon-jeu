@@ -43,6 +43,7 @@ const GRAINS := preload("res://scripts/effets_zone/annonces/grains.gdshader")
 const RESTE := preload("res://scripts/effets_zone/reste.gdshader")
 const SOL_BRISE := preload("res://scripts/effets_zone/sol_brise.gdshader")
 const POUSSIERE := preload("res://scripts/effets_zone/poussiere.gdshader")
+const ECLATS := preload("res://scripts/effets_zone/eclats.gdshader")
 const BLOCS_LEVES := preload("res://scripts/effets_zone/blocs_leves.gdshader")
 const POINT_NOIR := preload("res://scripts/effets_zone/point_noir.gdshader")
 const POUSSIERE_ASPIREE := preload("res://scripts/effets_zone/poussiere_aspiree.gdshader")
@@ -404,14 +405,9 @@ static func carre_nu() -> QuadMesh:
 	return un
 
 
-## Un éclat de pierre à quelques faces.
-static func caillou() -> SphereMesh:
-	var un := SphereMesh.new()
-	un.radius = 0.5
-	un.height = 1.0
-	un.radial_segments = 5
-	un.rings = 1
-	return un
+## Un éclat de pierre cassé, large de 1 : le même bloc de roche que partout, en petit.
+static func caillou() -> ArrayMesh:
+	return Roche.bloc(2)
 
 
 func _process(delta: float) -> void:
@@ -731,11 +727,10 @@ func _au_hasard() -> Vector3:
 
 # Des grains tirés au hasard sur tout le sol frappé.
 func _soulever(r: Dictionary, en_fumee: bool) -> void:
-	var grain := QuadMesh.new()
 	var semis := MultiMesh.new()
 	semis.transform_format = MultiMesh.TRANSFORM_3D
 	semis.use_custom_data = true
-	semis.mesh = grain
+	semis.mesh = carre_nu() if en_fumee else caillou()
 	semis.instance_count = int(r["nombre"])
 	for i in semis.instance_count:
 		var ici := _au_hasard()
@@ -746,11 +741,13 @@ func _soulever(r: Dictionary, en_fumee: bool) -> void:
 	noeud.multimesh = semis
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	noeud.custom_aabb = AABB(origine, Vector3.ZERO).grow(portee + 4.0)
-	noeud.material_override = matiere(POUSSIERE)
+	noeud.material_override = matiere(POUSSIERE if en_fumee else ECLATS)
 	noeud.material_override.set_shader_parameter("vie_s", r["vie_s"])
-	noeud.material_override.set_shader_parameter("fumee", en_fumee)
-	noeud.material_override.set_shader_parameter("opacite", r.get("opacite", 1.0))
-	noeud.material_override.set_shader_parameter("planche", FUMEE)
+	if en_fumee:
+		noeud.material_override.set_shader_parameter("opacite", r.get("opacite", 1.0))
+		noeud.material_override.set_shader_parameter("planche", FUMEE)
+	else:
+		noeud.material_override.set_shader_parameter("pierre", _couleur_du_sol())
 	add_child(noeud)
 	_grains.append(noeud)
 
