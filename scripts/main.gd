@@ -36,6 +36,7 @@ const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
+const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
 @export var carte := "jeu"
@@ -154,6 +155,8 @@ func _ready() -> void:
 		add_child(EcranChoix.new())  # après le menu, pour arrêter son Échap
 	if Styles.actif():
 		_raccorder_les_styles()
+	if Catalogue.systeme_actif("esquive_parfaite") or Catalogue.systeme_actif("mise_a_mort"):
+		add_child(SignesAdresse.new($Hud, $Player/CombatJoueur))
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.
