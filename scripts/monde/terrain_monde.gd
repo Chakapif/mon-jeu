@@ -17,7 +17,8 @@ extends Node3D
 const Monde := preload("res://scripts/monde/monde.gd")
 const SOL := preload("res://scripts/monde/sol_monde.gdshader")
 const EAU := preload("res://scripts/eau.gdshader")
-const MORCEAU := 32       # carrés de grille par côté d'un morceau
+const MORCEAU := 32       # carrés de grille par côté d'un morceau, au moins
+const PAR_COTE := 8       # morceaux par côté, au plus : chacun est un dessin de plus à chaque image
 const CARREAU_EAU := 4.0  # m
 const PROFONDEUR_MAX := 4.0  # m
 ## Dans l'ordre des couleurs de matieres.png ; « base » est là où elle est noire.
@@ -29,6 +30,7 @@ var relief: Monde.Relief
 var morceaux: Array[MeshInstance3D] = []
 var matiere: ShaderMaterial
 var duree_ms := 0
+var _carres := MORCEAU
 
 
 static func construire(parent: Node, nom_du_monde: String) -> Node3D:
@@ -68,7 +70,8 @@ func _poser_le_sol() -> void:
 	add_child(sol)
 	matiere = _matiere_du_sol()
 
-	var par_cote := ceili((relief.cote - 1) / float(MORCEAU))
+	_carres = maxi(MORCEAU, ceili((relief.cote - 1) / float(PAR_COTE)))
+	var par_cote := ceili((relief.cote - 1) / float(_carres))
 	var maillages: Array = []
 	maillages.resize(par_cote * par_cote)
 	var tache := WorkerThreadPool.add_group_task(func(i: int) -> void:
@@ -107,10 +110,10 @@ func _poser_le_sol() -> void:
 func _maillage(mx: int, mz: int) -> ImporterMesh:
 	var cote := relief.cote
 	var h := relief.hauteurs
-	var x0 := mx * MORCEAU
-	var z0 := mz * MORCEAU
-	var nx := mini(MORCEAU, cote - 1 - x0) + 1
-	var nz := mini(MORCEAU, cote - 1 - z0) + 1
+	var x0 := mx * _carres
+	var z0 := mz * _carres
+	var nx := mini(_carres, cote - 1 - x0) + 1
+	var nz := mini(_carres, cote - 1 - z0) + 1
 	var points := PackedVector3Array()
 	var normales := PackedVector3Array()
 	points.resize(nx * nz)

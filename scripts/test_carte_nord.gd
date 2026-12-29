@@ -75,6 +75,7 @@ func _controler_les_places(carte: Node) -> void:
 		var noeud: Node3D = carte.get_node(chemin)
 		var p := noeud.global_position
 		_verifier(p.distance_to(heros.global_position) < 20.0 and absf(p.y - Monde.hauteur("nord", p.x, p.z)) < 0.5, "%s est près de lui, au sol (%s)" % [chemin, p])
+	_verifier(carte.get_node("Terrain").morceaux.size() <= 64, "le sol se dessine en %d morceaux" % carte.get_node("Terrain").morceaux.size())
 	var lac := Monde.lieu("nord", "lac")
 	var iles: Node3D = carte.get_node("Essais/IlesVolantes")
 	var premiere: Vector3 = iles.to_global(Vector3(iles.positions[0].x, iles.positions[0].z, iles.positions[0].y))
