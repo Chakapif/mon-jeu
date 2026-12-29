@@ -263,7 +263,7 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, "mana")
 	if incante() and (deplace or urgent) and recharge_restante(id) == 0.0:
 		_annuler_incantation(id if urgent else "dash")  # l'esquive passe avant
-	elif _touches != null and capacite.get("effet", "") == "dash" and (_occupe > 0.0 or _effet_dans >= 0.0) \
+	elif CombatsDynamiques.rythme_vif(get_tree()) and capacite.get("effet", "") == "dash" and (_occupe > 0.0 or _effet_dans >= 0.0) \
 			and recharge_restante(id) == 0.0 and stats.mana_courante >= capacite["cout_mana"]:
 		_couper_l_attaque()
 	# La charge du chevalier coupe le coup simple : en martelant 1, un appui sur deux
