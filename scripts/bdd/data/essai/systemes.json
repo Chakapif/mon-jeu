@@ -106,5 +106,6 @@
 	"themes_interface": true,
 	"planeur": true,
 	"chute_au_sol": true,
-	"portails_de_pierre": true
+	"portails_de_pierre": true,
+	"vol_naturel": true
 }
