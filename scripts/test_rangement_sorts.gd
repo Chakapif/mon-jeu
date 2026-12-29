@@ -245,7 +245,7 @@ func _tester_soixante_points(arme: String) -> void:
 	var utiles: Array = RangementSorts.reglages()["talents"][arme].filter(func(v: Array) -> bool: return t.rang(v[0]) < int(v[1]) and t.refus(v[0]) == "")
 	_verifier(utiles.is_empty(), "plus un talent de la liste ne peut recevoir de point %s" % [utiles])
 	if toutes:
-		_verifier(t.points_mis() >= 45, "toutes branches comprises, les points servent : %d sur 60" % t.points_mis())
+		_verifier(t.points_mis() >= 35 and "rien d'autre n'aide" in dit, "ses talents utiles sont pris, le reste est gardé et dit : %d mis" % t.points_mis())
 	_verifier(t._tient(t._rangs), "dans les règles du jeu")
 	dit = Commandes.executer("/talents meilleurs")
 	_verifier(("aucun point libre" if reste == 0 else "%d points gardés : " % reste) in dit, "redemandé : « %s »" % dit)
