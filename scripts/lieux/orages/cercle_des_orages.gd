@@ -158,6 +158,8 @@ func _vivre(delta: float) -> void:
 	if etape == "orage" and distance_du_heros() > float(fiche["loin_m"]) and _en_main() == null:
 		_eclairer_au_loin(delta)
 		return
+	if etape == "orage":
+		_prochaine = minf(_prochaine, float(fiche["foudre"]["seule_s"]))  # il arrive : le rythme de près
 	for lance: Node3D in _froid.keys():
 		_froid[lance] -= delta
 		if _froid[lance] <= 0.0:
