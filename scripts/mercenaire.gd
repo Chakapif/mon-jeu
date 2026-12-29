@@ -1,10 +1,13 @@
 extends "res://scripts/pnj.gd"
 ## =============================================================================
-## mercenaire.gd — Un des cinq du groupe : il tient sa place, se bat ou soigne
+## mercenaire.gd — Un du groupe : il tient sa place, se bat, soigne ou trace un sceau
 ## =============================================================================
 ## Créé par compagnie.gd avec sa ligne de data/mercenaires.json. Il va aux ennemis proches
 ## de sa place par la carte des chemins, et y revient. Sa vie est une CibleDeMission : un
 ## ennemi en route vers le coffre, attiré, la frappe comme il frapperait le coffre.
+##
+## Le sceau de la gardienne se trace là où l'ennemi est au début : elle met "delai_s" à le
+## fermer, et un coup reçu avant le brise. À nous de la protéger.
 ##
 ## Ses coups n'attirent pas l'ennemi sur le héros (Mission.blesser).
 
@@ -13,6 +16,7 @@ signal tombe
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const Calques := preload("res://scripts/calques.gd")
+const SceauDeRunes := preload("res://scripts/sceau_de_runes.gd")
 const COURSE := "Running_A"
 const MORT := "Death_A"
 const GRAVITE := 18.0
@@ -28,6 +32,7 @@ var cible: Node3D         # sa vie, que les ennemis frappent
 var _proie: Node3D        # ennemi à frapper, ou camarade à soigner
 var _recharge := 0.0
 var _impact_dans := -1.0
+var _sceau: Node3D        # celui qu'elle trace
 var _regarde_dans := 0.0
 var _chemin := PackedVector3Array()
 var _point := 0
@@ -50,7 +55,8 @@ func _ready() -> void:
 	collision_mask = Calques.OBSTACLES
 	if modele_racine.get_child_count() > 0:
 		AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "combat",
-			[anim_repos, COURSE, fiche["attaque"], MORT], [anim_repos, COURSE])
+			[anim_repos, COURSE, fiche["attaque"], MORT],
+			[anim_repos, COURSE] + ([fiche["attaque"]] if fiche.has("sceau") else []))  # elle trace jusqu'au bout
 		bibliotheque_animations = "combat"
 
 
@@ -60,6 +66,7 @@ func preparer(vague: int) -> void:
 	if cible == null:
 		cible = CibleDeMission.poser(self, fiche["nom"], vie, 0.5)
 		cible.detruite.connect(func(_de: Node3D) -> void: mourir())
+		cible.touchee.connect(func(_pv: int, _de: Node3D) -> void: perdre_le_sceau())
 	else:
 		cible.pv_max = vie
 		cible.pv = vie
@@ -72,6 +79,7 @@ func est_vivant() -> bool:
 func mourir() -> void:
 	if cible.est_debout():
 		cible.pv = 0
+	perdre_le_sceau()
 	velocity = Vector3.ZERO
 	_jouer(MORT, true)
 	tombe.emit()
@@ -95,7 +103,7 @@ func _vivre(delta: float) -> void:
 	if _regarde_dans <= 0.0:
 		_regarde_dans = REGARDE_S
 		if _impact_dans < 0.0:
-			_proie = compagnie.a_soigner(self) if fiche.has("soin") else compagnie.proie(self)
+			_proie = _choisir()
 		compagnie.attirer(self)
 	if _impact_dans >= 0.0:
 		_impact_dans -= delta
@@ -115,11 +123,37 @@ func _vivre(delta: float) -> void:
 		_recharge = float(fiche["cadence_s"])
 		_impact_dans = float(fiche["delai_s"])
 		_jouer(anim_attaque, true)
+		if fiche.has("sceau"):
+			_sceau = SceauDeRunes.poser(compagnie, _proie.global_position, float(fiche["sceau"]["rayon_m"]), _impact_dans)
 	elif not lecteur.is_playing():
 		_jouer(anim_repos)
 
 
+func _choisir() -> Node3D:
+	if fiche.has("soin"):
+		return compagnie.a_soigner(self)
+	return compagnie.au_milieu_des_autres(self) if fiche.has("sceau") else compagnie.proie(self)
+
+
+## Frappée ou tombée pendant qu'elle traçait. Elle recommence, mais pas tout de suite.
+func perdre_le_sceau() -> void:
+	if not is_instance_valid(_sceau):
+		return
+	_sceau.briser()
+	_sceau = null
+	_impact_dans = -1.0
+	_recharge = float(fiche["sceau"]["brise_s"])
+	if est_vivant():
+		_jouer(anim_repos)
+
+
 func _agir() -> void:
+	if is_instance_valid(_sceau):
+		_sceau.fermer()
+		compagnie.sceller(_sceau.global_position, fiche)
+		_sceau = null
+		_jouer(anim_repos)
+		return
 	if not is_instance_valid(_proie):
 		return
 	if fiche.has("soin"):

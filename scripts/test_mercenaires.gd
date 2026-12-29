@@ -27,6 +27,7 @@ func _tout_tester() -> void:
 	await _tester_ils_se_battent()
 	await _tester_le_bouclier_attire()
 	await _tester_le_soigneur()
+	await _tester_la_gardienne()
 	await _tester_suivre()
 	await _tester_seuls_ils_perdent()
 	await _tester_mourir_avec_le_chef()
@@ -58,8 +59,12 @@ func _tester_recruter() -> void:
 	_sac.pieces = 5000
 	_zone().clic_droit()
 	_verifier(_zone().clic_droit() and _sac.pieces == 1000, "payé une fois pour les cinq")
-	_verifier(_compagnie.debout().size() == 5, "un bouclier, une épée, une hache, un arc, un soigneur")
-	_verifier(_zone().texte.call() == "", "un seul groupe à la fois")
+	_verifier(_compagnie.debout().size() == 5, "un bouclier, une épée, une hache, un arc, une soigneuse")
+	_verifier(_zone().texte.call() == "recruter la gardienne du grimoire (15 argent)", "un seul groupe à la fois, puis elle : %s" % _zone().texte.call())
+	_verifier(not _zone().clic_droit() and _compagnie.membres.size() == 5 and _sac.pieces == 1000, "trop pauvre pour elle : rien")
+	_sac.pieces = 1500
+	_verifier(_zone().clic_droit() and _compagnie.debout().size() == 6 and _sac.pieces == 0, "payée à part, elle rejoint les cinq")
+	_verifier(_zone().texte.call() == "", "elle ne se recrute qu'une fois")
 	await _images(60)
 	var loin: Array = _compagnie.debout().filter(func(m: Node3D) -> bool: return m.global_position.distance_to(_compagnie.place_de(m)) > 2.5)
 	_verifier(loin.is_empty(), "chacun à sa place, derrière la porte")
@@ -132,6 +137,37 @@ func _tester_le_soigneur() -> void:
 	var vie: int = _personnage.obtenir_pv()
 	_verifier(await _attendre(func() -> bool: return _personnage.obtenir_pv() >= vie + roundi(_personnage.obtenir_pv_max() * 0.03), 8.0) >= 0.0, "et le héros, un peu")
 	_mettre_a_l_abri()
+
+
+func _tester_la_gardienne() -> void:
+	print("-- La gardienne du grimoire et son sceau --")
+	_presser()
+	_mettre_a_l_abri()
+	_siege.commencer(1)
+	_payer_le_groupe()
+	_sac.pieces = int(_compagnie.en_plus()["prix"])
+	_compagnie.recruter_en_plus()
+	var elle: Node3D = _compagnie.membres[5]
+	for autre: Node3D in _compagnie.membres.slice(0, 5):
+		autre.process_mode = Node.PROCESS_MODE_DISABLED  # elle seule
+	var pris: Array[Node3D] = [_un_ennemi(elle, 9.0), _un_ennemi(elle, 10.0)]
+	var dehors: Node3D = _un_ennemi(elle, 14.5)
+	for ennemi in pris + [dehors]:
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	_verifier(await _attendre(func() -> bool: return is_instance_valid(elle._sceau), 10.0) >= 0.0, "elle trace un sceau")
+	var sceau: Node3D = elle._sceau
+	_verifier(sceau.global_position.distance_to(pris[0].global_position) < 1.5, "là où ils sont le plus nombreux")
+	await _images(60)
+	_verifier(sceau.allumees() > 2 and sceau.allumees() < 8, "les runes s'allument une à une : %d" % sceau.allumees())
+	elle.cible.recevoir(10, null)
+	_verifier(not is_instance_valid(elle._sceau), "frappée, elle le perd")
+	await _images(60)
+	_verifier(pris[0].pv == pris[0].pv_max and not is_instance_valid(sceau), "brisé : personne n'est blessé, il s'efface")
+	_verifier(await _attendre(func() -> bool: return pris[0].pv < pris[0].pv_max, 12.0) >= 0.0, "laissée tranquille, elle le ferme")
+	_verifier(pris.all(func(e: Node3D) -> bool: return e.pv < e.pv_max and e.etat == e.Etat.TOUCHE), "ceux qui sont dedans sont blessés et tenus")
+	_verifier(dehors.pv == dehors.pv_max and dehors.etat != dehors.Etat.TOUCHE, "celui d'à côté, non")
+	_siege.commande(["stop"])
+	await _images(3)
 
 
 func _tester_suivre() -> void:

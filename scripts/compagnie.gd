@@ -1,11 +1,11 @@
 extends Node3D
 ## =============================================================================
-## compagnie.gd — Les cinq mercenaires d'un siège : recrutés, placés, tous morts à la fin
+## compagnie.gd — Les mercenaires d'un siège : recrutés, placés, tous morts à la fin
 ## =============================================================================
 ## Créée par siege.gd ; réglages dans data/mercenaires.json. Un recruteur attend dans la
 ## cour. Un clic droit dit le prix et ce qui les attend, un second paie le groupe entier,
-## pour un seul siège. Ils défendent la porte annoncée, ou suivent le héros (clic droit sur
-## le bouclier).
+## pour un seul siège ; "en_plus" se paie ensuite à part. Ils défendent la porte annoncée,
+## ou suivent le héros (clic droit sur le bouclier).
 ##
 ## Aucun ne survit : le siège gagné, le chef éclate et ceux qui restent se jettent entre
 ## lui et le héros ; perdu, ils tombent avec le coffre. Leurs armes restent
@@ -75,8 +75,11 @@ func _poser_le_recruteur() -> void:
 
 
 func _texte_du_recruteur() -> String:
-	if _finit or not debout().is_empty() or siege.etat == siege.Etat.VAGUE:
+	if _finit or siege.etat == siege.Etat.VAGUE:
 		return ""
+	if not debout().is_empty():
+		var plus := en_plus()
+		return "" if plus.is_empty() else "recruter %s (%s)" % [plus["nom"].to_lower(), Butin.texte_monnaie(int(plus["prix"]))]
 	var prix := Butin.texte_monnaie(int(reglages["prix"]))
 	return "payer %s" % prix if _confirmer > 0.0 else "recruter cinq mercenaires (%s)" % prix
 
@@ -84,9 +87,11 @@ func _texte_du_recruteur() -> String:
 func _cliquer_le_recruteur() -> bool:
 	if _texte_du_recruteur() == "":
 		return false
+	if not debout().is_empty():
+		return recruter_en_plus()
 	if _confirmer <= 0.0:
 		_confirmer = CONFIRMER_S
-		_dire("« Cinq hommes, pour ce siège seulement. Ils savent qu'ils ne rentreront pas. »")
+		_dire("« Ils sont cinq, pour ce siège seulement. Ils savent qu'ils ne rentreront pas. »")
 		return true
 	_confirmer = 0.0
 	return recruter()
@@ -98,19 +103,45 @@ func recruter() -> bool:
 		_dire("Il te faut %s." % Butin.texte_monnaie(int(reglages["prix"])))
 		return false
 	_vider()
-	for fiche: Dictionary in reglages["membres"]:
-		var homme: Mercenaire = SCENE.instantiate()
-		homme.fiche = fiche
-		homme.compagnie = self
-		add_child(homme)
-		homme.preparer(maxi(siege.numero, 1))
-		homme.tombe.connect(_noter_un_mort.bind(homme))
-		membres.append(homme)
 	defendre(_porte if _porte != null else siege.chateau.portes.values()[0])
-	for homme: Mercenaire in membres:
-		homme.global_position = Navigation.pour(self).au_plus_pres(place_de(homme)) + Vector3.UP * 0.05
+	for fiche: Dictionary in reglages["membres"]:
+		_faire_venir(fiche)
 	ZoneACliquer.poser(membres[0], Vector3(1.2, 2.2, 1.2), 3.5, _texte_du_bouclier, _cliquer_le_bouclier)
 	get_node("/root/Debug").noter("château", "siège : cinq mercenaires recrutés pour %s" % Butin.texte_monnaie(int(reglages["prix"])))
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	return true
+
+
+func _faire_venir(fiche: Dictionary) -> void:
+	var homme: Mercenaire = SCENE.instantiate()
+	homme.fiche = fiche
+	homme.compagnie = self
+	add_child(homme)
+	homme.preparer(maxi(siege.numero, 1))
+	homme.tombe.connect(_noter_un_mort.bind(homme))
+	membres.append(homme)
+	homme.global_position = Navigation.pour(self).au_plus_pres(place_de(homme)) + Vector3.UP * 0.05
+
+
+## Qui peut encore rejoindre le groupe, payé à part. Vide : personne.
+func en_plus() -> Dictionary:
+	for fiche: Dictionary in reglages["en_plus"]:
+		if not membres.any(func(m: Mercenaire) -> bool: return is_instance_valid(m) and m.fiche["nom"] == fiche["nom"]):
+			return fiche
+	return {}
+
+
+func recruter_en_plus() -> bool:
+	var fiche := en_plus()
+	if fiche.is_empty() or debout().is_empty():
+		return false
+	var prix := Butin.texte_monnaie(int(fiche["prix"]))
+	if not get_node("/root/Joueur").inventaire.payer(int(fiche["prix"])):
+		_dire("Il te faut %s." % prix)
+		return false
+	_faire_venir(fiche)
+	_dire("« %s »" % fiche["parole"])
+	get_node("/root/Debug").noter("château", "siège : %s recrutée pour %s" % [fiche["nom"].to_lower(), prix])
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	return true
 
@@ -166,6 +197,36 @@ func proie(homme: Mercenaire) -> Node3D:
 	return choisi
 
 
+## L'ennemi à sa portée qui en a le plus d'autres autour de lui : là où poser un sceau.
+func au_milieu_des_autres(elle: Mercenaire) -> Node3D:
+	var choisi := proie(elle)
+	if choisi == null or choisi.global_position.distance_to(elle.global_position) > float(elle.fiche["portee_m"]):
+		return choisi
+	var rayon := float(elle.fiche["sceau"]["rayon_m"])
+	var au_mieux := autour(choisi, rayon).size()
+	for ennemi: Node3D in siege.ennemis_vivants():
+		var combien := autour(ennemi, rayon).size()
+		if combien > au_mieux and ennemi.global_position.distance_to(elle.global_position) <= float(elle.fiche["portee_m"]):
+			au_mieux = combien
+			choisi = ennemi
+	return choisi
+
+
+## Le sceau se ferme : ceux qui sont dedans sont blessés et tenus sur place. Ceux que rien
+## n'ébranle (chef, éléphant) sont seulement blessés.
+func sceller(ou: Vector3, fiche: Dictionary) -> void:
+	var pris := 0
+	for ennemi: Node3D in siege.ennemis_vivants():
+		var vers := ennemi.global_position - ou
+		if Vector2(vers.x, vers.z).length() > float(fiche["sceau"]["rayon_m"]) or absf(vers.y) > 3.0:
+			continue
+		pris += 1
+		blesser(ennemi, float(fiche["part_de_vie"]))
+		if ennemi.est_vivant():
+			ennemi.etourdir(float(fiche["sceau"]["tient_s"]))
+	get_node("/root/Debug").noter("château", "siège : un sceau se ferme sur %d ennemi(s)" % pris)
+
+
 func autour(proie_: Node3D, rayon: float) -> Array:
 	return siege.ennemis_vivants().filter(func(e: Node3D) -> bool:
 		return e != proie_ and e.global_position.distance_to(proie_.global_position) <= rayon)
@@ -215,7 +276,7 @@ func soigner(qui: Node3D, part: float, part_heros: float) -> void:
 # --- La fin --------------------------------------------------------------------------------
 
 func _noter_un_mort(homme: Mercenaire) -> void:
-	get_node("/root/Debug").noter("château", "siège : %s est tombé" % homme.fiche["nom"].to_lower())
+	get_node("/root/Debug").noter("château", "siège : %s est %s" % [homme.fiche["nom"].to_lower(), "tombée" if homme.fiche.get("femme", false) else "tombé"])
 	_planter(homme)
 	homme.get_tree().create_timer(6.0, false).timeout.connect(homme.hide)
 
@@ -269,6 +330,7 @@ func _planter(homme: Mercenaire) -> void:
 func _vider() -> void:
 	for homme: Mercenaire in membres:
 		if is_instance_valid(homme):
+			homme.perdre_le_sceau()
 			homme.queue_free()
 	membres.clear()
 	for souvenir: Node in _souvenirs.get_children():
