@@ -71,10 +71,13 @@ func _un_ennemi(id: String, ou: Vector3) -> CharacterBody3D:
 
 # Le héros attend, s'éloigne, revient dans lui ; l'ennemi est poussé, puis lâché de haut.
 func _jouer_le_combat(id: String, temoin: bool) -> Array:
-	seed(5)
 	var ici := PLAINE + Vector3.UP * 0.1
 	_joueur.global_position = ici
 	_joueur.velocity = Vector3.ZERO
+	# Le combat d'avant a fini le héros là où l'ennemi arrive : que la physique le voie parti,
+	# sinon l'ennemi naît dans lui et il est projeté en l'air.
+	await _pas(2)
+	seed(5)
 	var ennemi := _un_ennemi(id, ici + Vector3(0.0, 0.0, 6.0))
 	_temoin = ennemi if temoin else null
 	var suite := []
