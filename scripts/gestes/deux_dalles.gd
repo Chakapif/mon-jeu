@@ -12,12 +12,14 @@ extends Node3D
 ##
 ## Réglages lus : rayon_dalle_m, case_m, ecart_dalles_m, plan_du_haut, retournement_s,
 ## axe (« regard » ou « travers »), rayon_largeur_m, rayon_longueur_m, violet, rouge,
-## etoiles.
+## etoiles. Et si « morceaux » (pavage.gd) est là, le sol casse par morceaux irréguliers ;
+## « ilots » (ilot_de_dalle.gd) règle ceux qui se détachent.
 
 ## Le demi-tour est fini : ceux qu'il portait sont lâchés entre les deux dalles.
 signal retournees
 
 const Dalle := preload("res://scripts/gestes/dalle.gd")
+const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
 const Etoiles := preload("res://scripts/gestes/etoiles.gd")
 const PIEDS := 0.9           # rayon de sol qu'il faut autour d'une place sûre
 const HAUTEUR_LUEUR := 0.04
@@ -51,7 +53,7 @@ func _init(les_reglages: Dictionary) -> void:
 	add_child(monde)
 	bas = _creer_dalle([])
 	bas.position.y = -ecart / 2.0
-	haut = _creer_dalle(reglages["plan_du_haut"])
+	haut = _creer_dalle(reglages["plan_du_haut"], true)
 	haut.transform = Transform3D(Basis(Vector3.RIGHT, PI), Vector3.UP * ecart / 2.0)
 	# Elles tournent avec les dalles : sans elles, on verrait le sol tourner seul.
 	monde.add_child(Etoiles.creer(int(reglages["etoiles"]), 1))
@@ -59,8 +61,12 @@ func _init(les_reglages: Dictionary) -> void:
 	_trace = _creer_nappe(reglages["rouge"])
 
 
-func _creer_dalle(plan: Array) -> Dalle:
-	var dalle := Dalle.new()
+func _creer_dalle(plan: Array, miroir := false) -> Dalle:
+	var dalle: Dalle
+	if reglages.has("morceaux"):
+		dalle = DalleEnMorceaux.new(reglages["morceaux"], reglages.get("ilots", {}), miroir)
+	else:
+		dalle = Dalle.new()
 	dalle.taille_case = reglages["case_m"]
 	dalle.collision_layer = 1
 	dalle.collision_mask = 0
@@ -117,7 +123,7 @@ static func entoure(dalle: Dalle, point: Vector3) -> bool:
 
 ## L'abri : le sol de la dalle du bas qui a du sol au-dessus de lui.
 func eclairer() -> void:
-	_lueur.mesh = Dalle.nappe(bas.en_face_de(haut), HAUTEUR_LUEUR)
+	_lueur.mesh = bas.nappe_en_face_de(haut, HAUTEUR_LUEUR)
 	_lueur.global_transform = bas.global_transform
 	if lueurs.has(bas):
 		_lueur.material_override = lueurs[bas]

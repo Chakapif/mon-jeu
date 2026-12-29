@@ -294,6 +294,11 @@ func en_face_de(autre: Node3D) -> Array:
 	return trouves
 
 
+## Les mêmes, en une image plate à cette hauteur.
+func nappe_en_face_de(autre: Node3D, hauteur_m: float) -> ArrayMesh:
+	return nappe(en_face_de(autre), hauteur_m)
+
+
 ## Le milieu de chaque case qui a encore du sol à cet endroit.
 func places() -> Array:
 	return _cases.keys().map(milieu).filter(porte)

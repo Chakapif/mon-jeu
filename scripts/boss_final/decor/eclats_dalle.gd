@@ -1,0 +1,58 @@
+extends Node3D
+## =============================================================================
+## eclats_dalle.gd — Les éclats de roche qui partent avec un morceau de dalle qui tombe
+## =============================================================================
+## Un seul départ par chute, quel que soit le nombre de morceaux. Ils tombent toujours vers le
+## bas du monde. Réglages : « sol » dans decor.json.
+
+const PAR_MORCEAU := 6
+
+var _dalle: Node3D
+var _prets: Array[CPUParticles3D] = []
+var _tour := 0
+
+
+func _init(dalle: Node3D, reglages: Dictionary) -> void:
+	_dalle = dalle
+	name = "Eclats"
+	var pierre := StandardMaterial3D.new()
+	pierre.albedo_color = Color(str(reglages["couleur_roche"])).lightened(0.12)
+	pierre.roughness = 1.0
+	var caillou := PrismMesh.new()
+	caillou.size = Vector3(0.22, 0.3, 0.14)
+	caillou.material = pierre
+	for i in 3:  # trois chutes peuvent se suivre de près
+		var gerbe := CPUParticles3D.new()
+		gerbe.emitting = false
+		gerbe.one_shot = true
+		gerbe.explosiveness = 0.8
+		gerbe.lifetime = 1.6
+		gerbe.amount = int(reglages["eclats_max"])
+		gerbe.mesh = caillou
+		gerbe.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+		gerbe.direction = Vector3.UP
+		gerbe.spread = 70.0
+		gerbe.initial_velocity_min = 0.5
+		gerbe.initial_velocity_max = 3.2
+		gerbe.gravity = Vector3.DOWN * 14.0
+		gerbe.scale_amount_min = 0.3
+		gerbe.scale_amount_max = 1.4
+		gerbe.angle_min = -180.0
+		gerbe.angle_max = 180.0
+		gerbe.angular_velocity_min = -300.0
+		gerbe.angular_velocity_max = 300.0
+		gerbe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(gerbe)
+		_prets.append(gerbe)
+	dalle.tombes.connect(_partir)
+
+
+func _partir(numeros: PackedInt32Array) -> void:
+	var points := PackedVector3Array()
+	for contour: PackedVector3Array in _dalle.contours(numeros):
+		for i in PAR_MORCEAU:
+			points.append(contour[randi() % contour.size()] + Vector3.DOWN * randf() * 0.6)
+	var gerbe := _prets[_tour]
+	_tour = (_tour + 1) % _prets.size()
+	gerbe.emission_points = points
+	gerbe.restart()

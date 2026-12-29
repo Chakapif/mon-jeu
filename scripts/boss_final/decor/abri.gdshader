@@ -4,6 +4,8 @@ render_mode unshaded, depth_draw_never, shadows_disabled;
 // Son contour brille là où l'abri s'arrête sur du sol plein ; au bord d'un trou il s'efface,
 // pour laisser voir le violet. Posé sur la nappe de deux_dalles.gd, dans le repère du bas.
 
+#include "res://scripts/gestes/morceaux.gdshaderinc"
+
 uniform sampler2D bords : filter_linear, repeat_disable;       // de la dalle du bas (bords_dalle.gd)
 uniform sampler2D dessus : filter_linear, repeat_disable;      // de la dalle du haut, qui est à l'envers
 uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
@@ -17,6 +19,7 @@ varying vec2 m;
 
 void vertex() {
 	m = VERTEX.xz;
+	PLACER_LE_MORCEAU
 }
 
 void fragment() {
