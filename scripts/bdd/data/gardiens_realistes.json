@@ -9,6 +9,6 @@
 			"modele": "res://assets/creatures/tisseuse/tisseuse.glb",
 			"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "bond", "touche": "touche", "mort": "mort"}
 		},
-		"corps": {"taille": 2.3, "barre_m": 3.4, "matiere": "vide", "mort_s": 1.5, "marche_m_s": 4.0, "tourne_rad_s": 2.5, "pivote_rad_s": 6.0, "fondu_s": 0.15}
+		"corps": {"taille": 2.3, "barre_m": 3.9, "matiere": "vide", "mort_s": 1.5, "marche_m_s": 4.0, "tourne_rad_s": 2.5, "pivote_rad_s": 6.0, "fondu_s": 0.15}
 	}
 }
