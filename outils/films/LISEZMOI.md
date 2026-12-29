@@ -136,6 +136,7 @@ L'écran dit alors « vue d'observateur », pour qu'on ne la confonde pas avec l
 - **La vue du joueur d'abord**, pour juger un combat. La caméra d'observateur sert à montrer un geste ou un décor.
 - **Ne rien cacher** : une vie changée, un niveau donné ou une vague sautée s'écrit à l'écran.
 - **Regarder les images avant de montrer le film** : le héros est-il caché, la caméra est-elle dans un mur ?
+- **Cite les auteurs.** Un modèle en CC-BY se cite sous chaque image ou film publié où on le voit : les noms sont dans `assets/CREDITS.md`.
 
 ## Si ça rate
 

@@ -27,11 +27,17 @@ const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
+	"gestes_lointains": "Gestes lointains moins souvent",
 	"murs_cassables": "Murs qui se cassent", "chateau_cassable": "Château qui se casse et se répare",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
+	"heros_realiste": "Héros réaliste, à la cape de laine",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"geants_vague": "Vagues : un géant au hasard",
-	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)"}
+	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
+	"particules_hors_de_vue": "Feux hors de vue éteints",
+	"gobelin_voleur": "Gobelin voleur",
+	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
+	"elephant_sauvage": "Éléphant : bête de guerre sauvage"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -106,6 +112,9 @@ func _ready() -> void:
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
 	if Catalogue.systeme_actif("elephants_guerre"):
 		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
+	if Catalogue.systeme_actif("gobelin_voleur"):
+		_bouton(appels, "Appeler_gobelin_voleur", "Gobelin voleur", func() -> void:
+			get_tree().call_group("gobelin_voleur", "envoyer"))
 	var lieux := _rangee("Aller à")
 	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))

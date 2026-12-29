@@ -43,7 +43,9 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 ### Arrivés ensuite
 
 - [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ? deux archers sur son dos : trop de tirs à la fois ? doivent-ils mourir avec lui ?
+- [ ] Carte d'essai : l'éléphant en bête de guerre (`elephant_sauvage`) : 6 s sonné contre un mur, est-ce le bon temps ? sa tête reste-t-elle hors de la pierre ? (#352)
 - [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
+- [ ] Carte d'essai : gobelin voleur (`/voleur`, ou une vague sur quatre) : a-t-on le temps de le voir venir ? le rattrape-t-on, sans que ce soit trop facile ? les terriers se remarquent-ils ? (#453)
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?
 - [ ] Carte d'essai : se poser en volant sur les îles fermées par la foudre tue, sans explication : l'éclair se voit-il bien ? (#123)
@@ -135,6 +137,9 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 - [ ] Caractéristiques : prêtes, à allumer sur la carte d'essai quand l'utilisateur a vu la vidéo
 - [ ] Carte d'essai : esquive parfaite : 0,3 s, est-ce bien « au dernier moment » ? Voit-on que le sort est immédiat ? Le journal garde chaque essai (#130)
 - [ ] Carte d'essai : mise à mort : ennemi à bout assez visible, geste assez fort, 20 % et 35 % de vie bien choisis ? (#130)
+- [ ] Carte d'essai : tourbillon, coup brutal, tir en éventail, flèche explosive : trouve-t-on le bon moment pour chacun ? La mèche de 3 s est-elle trop longue ? (#239)
+- [ ] Carte d'essai : la haute lande froide (arbres, rochers) : assez sombre et réaliste ? voit-on un arbre changer en s'approchant ?
+- [ ] Carte d'essai : le sol gris et l'herbe rousse : voit-on bien les annonces d'attaque dans l'herbe ? la plaine est-elle trop vide ?
 
 ### Plus tard
 

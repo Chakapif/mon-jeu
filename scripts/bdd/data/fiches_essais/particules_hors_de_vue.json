@@ -1,0 +1,14 @@
+{
+	"id": "particules_hors_de_vue",
+	"nom": "Feux hors de vue éteints",
+	"description": "Pour gagner des images par seconde : les flammes des torches et des brasiers et la brume des cascades ne sont plus calculées tant que personne ne les voit. Leur lumière ne change pas.",
+	"ou": "Partout sur la carte d'essai ; le plus net : la cour du château.",
+	"lieu": null,
+	"comment": "Tourner la caméra d'un coup vers une torche : sa flamme doit être là tout de suite. F1 l'éteint et le rallume.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"particules_hors_de_vue\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "particules_hors_de_vue"
+}

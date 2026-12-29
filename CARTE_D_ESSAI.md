@@ -51,6 +51,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
+| Éléphant de guerre, version sauvage | jouable |
 | Éléphant de guerre | jouable |
 | Mélusine l'enchanteresse | jouable |
 | Squelettes plus vifs | jouable |
@@ -61,13 +62,18 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Esquive parfaite | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
+| Sorts de l'arbre : frapper au bon moment | jouable |
 | Gardiens des îles | jouable |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
+| Gestes lointains moins souvent | jouable |
+| Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
+| Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
+| Îles arrachées à la terre | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Infernal | jouable |
@@ -83,11 +89,15 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Mise à mort | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
+| Haute lande froide | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
+| Objets, coffres et mannequins réalistes | jouable |
 | Rien d'invisible ne bloque | jouable |
+| Ombres du soleil plus légères | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
+| Feux hors de vue éteints | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
 | Porte du château dégagée | jouable |
@@ -98,8 +108,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ranger son sac | jouable |
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
+| Reflets sur le métal | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
+| Sol gris et herbe sèche | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
@@ -845,6 +857,22 @@ L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont cha
 | Flèche : largeur de la traînée (m) | 0.09 | 0.09 | `scripts/bdd/data/effets_heros.json` |
 | Parade : nombre d'étincelles | 60 | 60 | `scripts/bdd/data/effets_heros.json` |
 
+## Éléphant de guerre, version sauvage
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Ni sa vie, ni ses dégâts, ni sa vitesse ne changent.
+
+- **Où** : Tous les éléphants de la carte d'essai. Celui de Jeanzantest garde son allure d'avant, sauf si « elephant_sauvage » est allumé dans le dossier de cette carte : c'est permis.
+- **Comment l'essayer** : Se placer devant un mur, attendre sa charge, s'écarter, puis le frapper tant qu'il a les genoux pliés.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephant_sauvage » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il faut aussi « elephants_guerre ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| sonné contre un mur (s) | 6 | 6 | `scripts/bdd/data/pnjs.json` |
+| distance de sa tête au mur (m) | 0.2 | 0.2 | `scripts/bdd/data/pnjs.json` |
+| son modèle | res://assets/creatures/elephant_sauvage/elephant_sauvage.glb | res://assets/creatures/elephant_sauvage/elephant_sauvage.glb | `scripts/bdd/data/pnjs.json` |
+
 ## Éléphant de guerre
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
@@ -1027,6 +1055,31 @@ Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa mati�
 | Squelette : morceaux qui tombent | 18 | 18 | `scripts/bdd/data/etourdi.json` |
 | Héros : flou de la vue (0 : net) | 1.5 | 1.5 | `scripts/bdd/data/etourdi.json` |
 
+## Sorts de l'arbre : frapper au bon moment
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qui blesse tout autour pendant 2 s, même en avançant ; et le coup brutal, long à lever, qui étourdit deux fois plus longtemps celui qui préparait un gros coup. Elfe : le tir en éventail, trois flèches qui touchent toutes de près ; et la flèche explosive, qui se plante, suit celui qui la porte et saute après 3 s, ou dès qu'on rappuie. Le talent Large éventail augmente les dégâts de l'éventail.
+
+- **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
+- **Comment l'essayer** : Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Il faut un arc ou une arbalète pour les deux tirs, une arme de corps à corps pour les deux autres. Coup brutal : le lancer dès que le cercle d'un gros coup apparaît. Flèche explosive : la planter dans un ennemi, attendre que les autres s'approchent, rappuyer. Tir en éventail : le plus près possible.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/frappes_talents.gd et scripts/fleche_explosive.gd.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durée du tourbillon (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
+| Portée du tourbillon (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une passe du tourbillon | 40 | 40 | `scripts/bdd/data/capacites.json` |
+| Vitesse gardée pendant le tourbillon (part) | 0.5 | 0.5 | `scripts/bdd/data/capacites.json` |
+| Dégâts du coup brutal | 240 | 240 | `scripts/bdd/data/capacites.json` |
+| Temps pour lever le coup brutal (s) | 0.8 | 0.8 | `scripts/bdd/data/capacites.json` |
+| Étourdissement s'il préparait un gros coup (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une flèche de l'éventail | 40 | 40 | `scripts/bdd/data/capacites.json` |
+| Écart entre deux flèches (degrés) | 10 | 10 | `scripts/bdd/data/capacites.json` |
+| Mèche de la flèche explosive (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Rayon de l'explosion (m) | 4 | 4 | `scripts/bdd/data/capacites.json` |
+| Recul de l'explosion (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+
 ## Gardiens des îles
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -1101,6 +1154,39 @@ Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis f
 | Largeur en retombant d'un saut (m) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
 | Vitesse de la lueur (m/s) | 1.6 | 1.6 | `scripts/bdd/data/gestes/lave.json` |
 
+## Gestes lointains moins souvent
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : loin de la caméra, un personnage qui attend, marche ou court bouge de 30 à 10 fois par seconde au lieu de chaque image. Hors de l'image, il attend, et il est déjà dans la bonne pose quand il y revient. Un coup, une blessure, une mort, la cible du héros et les boss restent à pleine cadence.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Regarder un groupe de squelettes à plus de 30 m, puis s'en approcher. Tourner la caméra d'un coup : personne ne doit être figé. F1 l'éteint et le rallume.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_lointains" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+## Gobelin voleur
+
+**État** : jouable (suivi : [#453](https://github.com/Chakapif/mon-jeu/issues/453))
+
+Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Le tuer rend l'objet, avec une bourse. S'il s'échappe, Gaspard revend l'objet à moitié prix. Il ne prend jamais l'or, ni un objet verrouillé par le cadenas, porté sur soi ou de quête.
+
+- **Où** : Dans une vague sur quatre, à partir de la deuxième, si le sac contient un objet rare ou mieux. Ses terriers sont répartis sur la carte.
+- **Comment l'essayer** : Écrire /voleur au terminal, ou F1, « Appeler un squelette ». Lever le bouclier ou dasher quand il arrive : le vol échoue. Ensuite, le suivre sur la minimap (le sac dans un rond rouge) et l'étourdir ou le ralentir pour le rattraper.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « gobelin_voleur » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les terriers dans scripts/bdd/data/gobelin_voleur.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| part des vagues où il vient | 0.25 | 0.25 | `scripts/bdd/data/gobelin_voleur.json` |
+| temps où il guette avant de courir (s) | 3 | 3 | `scripts/bdd/data/gobelin_voleur.json` |
+| rareté qui l'intéresse, au moins | rare | rare | `scripts/bdd/data/gobelin_voleur.json` |
+| durée de sa fuite (s) | 25 | 25 | `scripts/bdd/data/gobelin_voleur.json` |
+| sa vitesse, par rapport au héros | 1.1 | 1.1 | `scripts/bdd/data/gobelin_voleur.json` |
+| prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
+| chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
+| sa course de base (m/s) | 4 | 9 | `scripts/bdd/data/pnjs.json` |
+| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 2.0, "z": 74.0 }, { "x": 42.0, "z": -70.0 }, { "x": 82.0, "z": -22.0 }, { "x": -62.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 114.0, "z": 18.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
+| secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
+
 ## Le gros coup du porteur de hache
 
 **État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
@@ -1122,6 +1208,22 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
 | Gros coups à la fois | 2 | 2 | `scripts/bdd/data/controles.json` |
 | Héros étourdi, au plus (s) | 0.8 | 0.8 | `scripts/bdd/data/controles.json` |
 | Puis à l'abri pendant (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
+
+## Le héros est un rôdeur réaliste, en cape de laine
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une cape qui bouge seule quand il court, tourne et s'arrête. Un bouclier ou un arc rangé dans le dos se pose sur elle. Mêmes gestes, même taille, même collision et même vitesse qu'avant.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Rien à faire pour le voir : cours, tourne, arrête-toi net. Range ton bouclier dans le dos en prenant un arc. Pour comparer avec l'autre rôdeur : F1, décocher « Héros réaliste, à la cape de laine ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "heros_realiste" et à "heros_rodeur" dans scripts/bdd/data/systemes_reserves.json et les mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Souplesse de la cape (plus haut : plus raide) | 1.2 | 1.2 | `scripts/bdd/data/heros.json` |
+| Poids de la cape (plus haut : elle retombe plus vite) | 6 | 6 | `scripts/bdd/data/heros.json` |
+| Taille du rôdeur (1,19 : 2,15 m) | 1.19 | 1.19 | `scripts/bdd/data/heros.json` |
 
 ## Le héros est un rôdeur encapuchonné
 
@@ -1152,6 +1254,24 @@ Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est r
 |---|---|---|---|
 | Hauteur sous laquelle on est hors de la carte (m) | -30 | -30 | `scripts/bdd/data/reglages.json` |
 | Retour du héros : départ (0) ou dernier sol touché (1) | 0 | 0 | `scripts/bdd/data/reglages.json` |
+
+## Îles arrachées à la terre
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs. On marche, on saute et on se cogne exactement aux mêmes endroits.
+
+- **Où** : Sur les îles volantes, autour du lac ; aussi le tremplin du départ et celui du donjon.
+- **Comment l'essayer** : Monter l'escalier des îles jusqu'au sommet. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Mettre "iles_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dessin du tremplin (a : pierre du vent, b : mâts du vent) | b | b | `scripts/bdd/data/iles_realistes.json` |
+| Épaisseur de la brume | 0.42 | 0.42 | `scripts/bdd/data/iles_realistes.json` |
+| Pierres qui tombent, par île | 4 | 4 | `scripts/bdd/data/iles_realistes.json` |
+| Force des éclairs | 1.1 | 1.1 | `scripts/bdd/data/iles_realistes.json` |
+| Couleur de la roche | [2.7, 2.65, 2.6, 0.5] | [2.7, 2.65, 2.6, 0.5] | `scripts/bdd/data/iles_realistes.json` |
 
 ## Îles volantes
 
@@ -1407,6 +1527,26 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
 | héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
 
+## Haute lande froide
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, des souches et du bois tombé à la place des arbres et rochers colorés. Les obstacles ne changent pas : même place, même taille, même bois, même pierre.
+
+- **Où** : Partout sur la carte d'essai : la forêt du départ, les rochers de la plaine et des collines.
+- **Comment l'essayer** : Marcher dans la forêt, abattre un arbre, casser un rocher. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Nature de scenes/essai.tscn dans scenes/main.tscn, puis mettre "nature_lande": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance des arbres complets (m) | 28 | 28 | `scripts/bdd/data/nature.json` |
+| Distance des arbres allégés (m) | 70 | 70 | `scripts/bdd/data/nature.json` |
+| Distance des buissons et cailloux (m) | 45 | 45 | `scripts/bdd/data/nature.json` |
+| Distance des ombres d'arbres (m) | 40 | 40 | `scripts/bdd/data/nature.json` |
+| Clarté des arbres | 1.4 | 1.4 | `scripts/bdd/data/nature.json` |
+| Teinte des rochers | [0.58, 0.59, 0.61] | [0.58, 0.59, 0.61] | `scripts/bdd/data/nature.json` |
+| Force du vent dans les branches | 0.1 | 0.1 | `scripts/bdd/data/nature.json` |
+
 ## Un numéro par objet
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -1455,6 +1595,24 @@ Un objet du sac lâché dans le décor tombe devant le héros et reste au sol, a
 | Chute la plus haute avant de choisir un autre endroit (m) | 3 | 3 | `scripts/bdd/data/reglages.json` |
 | Attente avant de pouvoir le reprendre (s) | 1 | 1 | `scripts/bdd/data/reglages.json` |
 
+## Objets, coffres et mannequins réalistes
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+Tout ce qu'on ramasse et tout ce qu'on ouvre a un modèle réaliste : potions, bombes, pièces, outils, armures, bijoux, coffres, coffre personnel. Les trois mannequins du coin d'essai sont en paille et en toile, et penchent quand on les frappe. Un objet par terre est posé, plus jamais une icône qui flotte, et un reflet discret de la couleur de sa rareté passe dessus.
+
+- **Où** : Coin d'essai : les trois mannequins et les coffres. Pour les objets : en jeter depuis le sac.
+- **Comment l'essayer** : Ouvrir le sac, glisser un objet dehors, le regarder de près puis de loin, de jour et de nuit. Frapper un mannequin. Ouvrir le coffre personnel.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « objets_realistes » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Rien d'autre : tailles, touches, butin et collisions ne changent pas.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Le modèle de chaque objet, en main et par terre | voir le fichier | voir le fichier | `scripts/bdd/data/objets_realistes.json` |
+| Le modèle du coffre de butin | res://assets/objets/coffre_ferronnerie.glb | res://assets/objets/coffre_ferronnerie.glb | `scripts/bdd/data/objets_realistes.json` |
+| Le reflet de rareté : sa force (0 à 1) | 0.5 | 0.5 | `scripts/bdd/data/objets_realistes.json` |
+| Le temps entre deux éclats du reflet (s) | 4 | 4 | `scripts/bdd/data/objets_realistes.json` |
+| Formes et matières des modèles (à refabriquer avec Blender) | voir le fichier | voir le fichier | `outils/objets/pieces.py` |
+
 ## Rien d'invisible ne bloque
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -1468,6 +1626,20 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Ombres du soleil plus légères
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : le soleil dessine ses ombres dans une image deux fois plus petite. À moins de 7 m, les bords sont un peu plus doux et un détail fin pâlit ; plus loin, rien ne se voit.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Regarder l'ombre du héros et de son arme de près, puis comparer en éteignant le système dans F1.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "ombres_legeres" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Côté de l'image des ombres, en pixels (4096 ailleurs) | 2048 | 2048 | `scripts/bdd/data/ambiance.json` |
 
 ## Pioches et haches de bûcheron de cinq qualités
 
@@ -1486,6 +1658,16 @@ La pioche et la hache de bûcheron existent en pierre, en cuivre, en fer, en or 
 | Chance d'en trouver un en plus sur un corps (0,04 : 4 %) | 0.04 | 0.04 | `scripts/bdd/data/qualites_outils.json` |
 | Chance d'en trouver un en plus dans un coffre | 0.15 | 0.15 | `scripts/bdd/data/qualites_outils.json` |
 | Part de chaque qualité dans ce qu'on trouve | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | `scripts/bdd/data/qualites_outils.json` |
+
+## Feux hors de vue éteints
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : les flammes des torches et des brasiers et la brume des cascades ne sont plus calculées tant que personne ne les voit. Leur lumière ne change pas.
+
+- **Où** : Partout sur la carte d'essai ; le plus net : la cour du château.
+- **Comment l'essayer** : Tourner la caméra d'un coup vers une torche : sa flamme doit être là tout de suite. F1 l'éteint et le rallume.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "particules_hors_de_vue" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Miner les gros rochers à la pioche
 
@@ -1681,6 +1863,20 @@ Plus la vague est dure, plus un squelette donne d'expérience, et plus il a de c
 |---|---|---|---|
 | Expérience et butin en plus, au plus (0.5 = +50 %) | 0.5 | 0.5 | `scripts/bdd/data/vagues.json` |
 
+## Reflets sur le métal
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un ciel simple et fixe, calculé une seule fois.
+
+- **Où** : Partout sur la carte d'essai : armes, armures, boucles, bijoux. Le combat final garde sa lumière.
+- **Comment l'essayer** : Regarder une épée ou une armure de près. F1 pour l'éteindre et comparer, puis recharger la carte.
+- **Pour le mettre dans le jeu** : Avec le ciel spatial : mettre "reflets_du_ciel": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json et de systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force des reflets | 1 | 1 | `scripts/bdd/data/ambiance.json` |
+
 ## Une seule règle pour les dégâts
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
@@ -1725,6 +1921,25 @@ Le sorcier qui ouvre les portails devient le roi déchu : une armure noire bord�
 | Sa taille au lac (m) | 5.8 | 5.8 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 | Sa taille sur les îles (m) | 3.9 | 3.9 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 | Épée levée après l'éclair (s) | 2.6 | 2.6 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+
+## Sol gris et herbe sèche
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.
+
+- **Où** : Partout sur la carte d'essai, sauf dans la cour du château, sur les chemins et dans l'eau.
+- **Comment l'essayer** : Marcher dans la plaine puis au bord du lac. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud SolLande de scenes/essai.tscn dans scenes/main.tscn, puis mettre "sol_lande": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur du tapis d'herbe (m) | 48 | 48 | `scripts/bdd/data/sol_lande.json` |
+| Écart entre deux touffes (m) | 0.5 | 0.5 | `scripts/bdd/data/sol_lande.json` |
+| Taille des touffes | 0.85 | 0.85 | `scripts/bdd/data/sol_lande.json` |
+| Couleur de l'herbe | [0.92, 0.86, 0.66] | [0.92, 0.86, 0.66] | `scripts/bdd/data/sol_lande.json` |
+| Couleur de la lande | [0.39, 0.395, 0.345, 0.28] | [0.39, 0.395, 0.345, 0.28] | `scripts/bdd/data/sol_lande.json` |
+| Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
 
 ## Sorts de l'arbre : bouger et survivre
 

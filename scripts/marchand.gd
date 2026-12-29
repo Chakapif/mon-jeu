@@ -303,6 +303,12 @@ func reprendre(rang: int, inventaire: Inventaire) -> String:
 	return ""
 
 
+## Un objet qui n'a pas été vendu par le joueur (larcin.gd) : il le reprend à [param prix].
+func deposer(cle: String, quantite: int, prix: int) -> void:
+	rachats.push_front({"cle": cle, "quantite": quantite, "prix": prix})
+	_borner_rachats()
+
+
 ## Ce qui s'équipe quitte la liste de rachat : la mort coûte l'équipement, on ne le
 ## reprend pas ici.
 func oublier_l_equipement() -> void:

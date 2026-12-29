@@ -1,0 +1,22 @@
+{
+	"id": "sol_lande",
+	"nom": "Sol gris et herbe sèche",
+	"description": "Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.",
+	"ou": "Partout sur la carte d'essai, sauf dans la cour du château, sur les chemins et dans l'eau.",
+	"lieu": null,
+	"comment": "Marcher dans la plaine puis au bord du lac. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.",
+	"trace": "\\[reglage\\] Système « sol_lande »",
+	"reglages": [
+		{ "nom": "Largeur du tapis d'herbe (m)", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "herbe.cote" },
+		{ "nom": "Écart entre deux touffes (m)", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "herbe.pas" },
+		{ "nom": "Taille des touffes", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "herbe.taille" },
+		{ "nom": "Couleur de l'herbe", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "herbe.teinte" },
+		{ "nom": "Couleur de la lande", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "sol.reglage_b" },
+		{ "nom": "Eau trouble (plus grand : le fond disparaît plus vite)", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "eau.trouble" }
+	],
+	"etat": "jouable",
+	"issue": 508,
+	"passer_au_jeu": "Poser le nœud SolLande de scenes/essai.tscn dans scenes/main.tscn, puis mettre \"sol_lande\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"noeud": "SolLande",
+	"systeme": "sol_lande"
+}

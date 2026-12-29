@@ -53,6 +53,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
 const RouteEnnemi := preload("res://scripts/route_ennemi.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const AbriDuHeros := preload("res://scripts/abri_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
@@ -71,6 +72,10 @@ const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 const RECALCUL_CHEMIN := 0.25  # secondes entre deux recherches de chemin
 const DANSES := ["Cheer", "Taunt_Longer"]
+## Au repos, le héros plus loin que sa vue de tant de mètres : il n'a rien à décider. Il ne
+## refait ses calculs qu'un pas de physique sur VEILLE, chacun à son tour.
+const MARGE_DE_VEILLE := 10.0
+const VEILLE := 10
 const RECALCUL_EN_MARCHE := 2.0  # en foule, le but ne bouge pas
 ## En rentrant, coincé tout ce temps hors de vue du héros (dans une tour, derrière une
 ## porte), il est remis à son poste. Il a bougé quand il s'est éloigné d'autant de mètres.
@@ -177,6 +182,9 @@ var inebranlable := false
 ## Le coup levé de la Brute : voir coup_de_brute.gd.
 var coup_leve: Node = null
 
+static var _dernier_tour := 0
+var _tour_de_veille := 0   # à quel pas sur VEILLE il refait ses calculs
+
 var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 
 var _joueur: Node3D
@@ -205,6 +213,8 @@ var route: RouteEnnemi  # système "chemins_ennemis" ; null : sa conduite d'orig
 
 func _init() -> void:
 	bibliotheque_animations = "ennemi"
+	_dernier_tour = (_dernier_tour + 1) % VEILLE
+	_tour_de_veille = _dernier_tour
 
 
 func _ready() -> void:
@@ -446,7 +456,7 @@ func _physics_process(delta: float) -> void:
 	var endormi := etat == Etat.REPOS and _perdu_de_vue <= 0.0 and is_on_floor() and _joueur != null \
 		and Bulle.distance_a_plat(global_position, _joueur.global_position) > Bulle.RAYON_ACTIF
 	lecteur.active = not endormi
-	if endormi:
+	if endormi or _tranquille() and Engine.get_physics_frames() % VEILLE != _tour_de_veille:
 		return
 	if coup_leve != null and coup_leve.leve():
 		coup_leve.avancer(delta)
@@ -532,6 +542,15 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, poste)
 
 
+## Vrai s'il attend à sa place, le héros encore loin de sa vue : rien ne peut changer tant
+## qu'on ne le blesse pas, qu'on ne l'appelle pas ou que le héros n'approche pas. Vérifié à
+## chaque pas : il repère le héros au même instant qu'avant.
+func _tranquille() -> bool:
+	return etat == Etat.REPOS and _perdu_de_vue <= 0.0 and _poussee_restante <= 0.0 and _danse == "" \
+		and marche == null and coup_leve == null and is_on_floor() and _joueur != null \
+		and Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection + MARGE_DE_VEILLE
+
+
 # Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
 func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
 	_perdu_de_vue -= delta
@@ -614,15 +633,11 @@ func _hors_d_atteinte(delta := 0.0) -> bool:
 
 func _est_perche(delta: float) -> bool:
 	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
-	if degagement_escalier > 0.0:
-		var iles := get_tree().get_first_node_in_group("iles_volantes")
-		if iles != null and iles.porte(_joueur.global_position):
-			return true
+	if degagement_escalier > 0.0 and AbriDuHeros.sur_les_iles(_joueur):
+		return true
 	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer.
 	_heros_a_l_interieur = false
-	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if not batiment.porte(_joueur.global_position):
-			continue
+	for batiment in AbriDuHeros.batiments(_joueur):
 		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)):
 			return true
 		_heros_a_l_interieur = true

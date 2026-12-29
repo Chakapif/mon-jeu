@@ -624,7 +624,7 @@ func _tester_sauvegarde() -> void:
 
 	var neuf: Dictionary = _joueur.vers_dictionnaire()
 	for cas in [["d'avant les talents", null], ["abîmés", "?"], ["d'un talent disparu", {"rangs": {"inconnu": 3.0}}],
-			["d'un talent « Bientôt »", {"rangs": {"tourbillon": 1.0}}],
+			["d'un talent « Bientôt »", {"rangs": {"geant": 1.0}}],
 			["dans une rangée fermée", {"rangs": {"pied_leger": 1.0}}], ["mal écrits", {"rangs": 3, "barres": [1]}]]:
 		var donnees := neuf.duplicate(true)
 		donnees.erase("talents")

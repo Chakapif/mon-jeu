@@ -1,0 +1,20 @@
+{
+	"id": "ombres_legeres",
+	"nom": "Ombres du soleil plus légères",
+	"description": "Pour gagner des images par seconde : le soleil dessine ses ombres dans une image deux fois plus petite. À moins de 7 m, les bords sont un peu plus doux et un détail fin pâlit ; plus loin, rien ne se voit.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Regarder l'ombre du héros et de son arme de près, puis comparer en éteignant le système dans F1.",
+	"reglages": [
+		{
+			"nom": "Côté de l'image des ombres, en pixels (4096 ailleurs)",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "ombres.carte_px"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"ombres_legeres\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "ombres_legeres"
+}

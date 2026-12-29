@@ -291,15 +291,12 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Les fi
 - **À construire** : des coups rouges pour les squelettes, et un signe différent pour qui distingue mal les couleurs.
 - **État** : en partie en essai : le gros coup du squelette à la hache est annoncé en jaune ([#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
-## 29. Le voleur de trésor
+## 29. Le gobelin voleur
 
-- **En jeu** : pendant une vague, un ennemi chargé d'or s'enfuit. Il faut le rattraper avant qu'il disparaisse.
-- **Modèles** :
-  - `assets/quaternius/creatures/goblin.glb` (animé : il court et saute)
-  - `banque/quaternius/objets/gold-bag_vFFblhnHtb.glb` (son sac, non animé)
-- **On réutilise** : les vagues de la carte d'essai, où l'on peut déjà ajouter un ennemi à la liste, et le butin.
-- **À construire** : la fuite (aucun ennemi ne sait fuir), le temps avant qu'il disparaisse, sa récompense.
-- **État** : proposée, pas encore choisie
+- **En jeu** : pendant une vague, un gobelin guette le héros, vole l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Le tuer rend l'objet. S'il s'échappe, l'objet se rachète à moitié prix chez Gaspard.
+- **Ce qu'il ne prend pas** : un objet verrouillé par le cadenas, porté sur soi, de quête, ou l'or.
+- **Déjà à essayer** sur la carte d'essai ([fiche](./CARTE_D_ESSAI.md), [#453](https://github.com/Chakapif/mon-jeu/issues/453)).
+- **État** : en essai
 
 ## 30. Construire une maison
 
@@ -361,9 +358,18 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 | **La forêt de cèdres** (Mésopotamie) | un arbre abattu fait un pont et change le combat | **Humbaba**, le gardien | se placer devant l'arbre qu'on veut lui faire abattre : il y perd une attaque |
 | **Ys, la ville sous la mer** (Bretagne) | la marée monte et descend | **le Passeur** du bateau de nuit | son pont penche vers lui : détacher une charge, elle roule sur lui |
 | **Le Labyrinthe** (Grèce) | les murs bougent, sauf là où passe le fil | **Talos**, le géant de bronze | rester sous lui : son talon se découvre quand il lève l'autre pied |
-| **La Terre Gaste** (légende arthurienne), en réserve | l'ennemi est invisible, pas ses traces | **Garlon**, le chevalier invisible | lire la neige, et lui faire tomber un sapin enneigé dessus |
+| **La Terre Gaste** (légende arthurienne), essai en cours | l'ennemi est invisible, pas ses traces | **Garlon**, le chevalier invisible | lire la neige, et lui faire tomber un sapin enneigé dessus |
 | **L'île de l'Immortel** (contes slaves), en réserve | personne ne meurt tant qu'on n'a pas trouvé où est cachée sa mort | **Popiel**, le roi dévoré par les rats | traverser la marée de rats : quand elle frappe, le roi est à découvert |
 
+- **Les huit boss, et d'où ils viennent** :
+  - **Garm** (mythes nordiques) : le chien enchaîné devant la porte des morts. On enroule sa chaîne autour des pierres.
+  - **Benkei** (Japon, XIIe siècle) : le moine guerrier qui collectionnait les sabres des vaincus. Il ramasse la lame la plus proche, on choisit donc laquelle on lui laisse.
+  - **Garlon** (légende arthurienne) : le chevalier qui tue sans être vu. La neige garde ses pas ; on l'attire sous un sapin chargé, qui le recouvre.
+  - **Naneferkaptah** (conte égyptien de Setné) : le prince mort pour avoir pris le Livre de Thot. Il ne se blesse que dans la lumière.
+  - **Talos** (Grèce) : le géant de bronze qui gardait la Crète. Sa seule faiblesse est à la cheville : elle se découvre quand il lève l'autre pied.
+  - **Humbaba** (Mésopotamie, épopée de Gilgamesh) : le gardien de la forêt de cèdres. Chaque arbre qu'il abat en visant le joueur lui retire une attaque.
+  - **Popiel** (légende polonaise) : le roi dévoré par les rats. Quand sa marée de rats attaque, il reste à découvert.
+  - **Le Passeur du Bag-Noz** (Bretagne) : l'homme de barre du bateau des morts. Son pont penche vers lui ; une charge détachée lui roule dessus.
 - **Encore en réserve** : Arachné, l'Hydre, le Premier Empereur.
 - **Règle suivie** : des créatures, des héros et des rois de légende, jamais un dieu encore prié.
 - **On réutilise** : les draugrs, le recul contre un mur, la coupe des arbres, l'arche du retour du combat final.

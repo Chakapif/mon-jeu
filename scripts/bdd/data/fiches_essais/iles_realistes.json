@@ -1,0 +1,41 @@
+{
+	"id": "iles_realistes",
+	"nom": "Îles arrachées à la terre",
+	"description": "Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs. On marche, on saute et on se cogne exactement aux mêmes endroits.",
+	"ou": "Sur les îles volantes, autour du lac ; aussi le tremplin du départ et celui du donjon.",
+	"lieu": null,
+	"comment": "Monter l'escalier des îles jusqu'au sommet. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.",
+	"trace": "\\[reglage\\] Système « iles_realistes »",
+	"reglages": [
+		{
+			"nom": "Dessin du tremplin (a : pierre du vent, b : mâts du vent)",
+			"fichier": "scripts/bdd/data/iles_realistes.json",
+			"cle": "tremplin.version"
+		},
+		{
+			"nom": "Épaisseur de la brume",
+			"fichier": "scripts/bdd/data/iles_realistes.json",
+			"cle": "brume.force"
+		},
+		{
+			"nom": "Pierres qui tombent, par île",
+			"fichier": "scripts/bdd/data/iles_realistes.json",
+			"cle": "pierres.par_ile"
+		},
+		{
+			"nom": "Force des éclairs",
+			"fichier": "scripts/bdd/data/iles_realistes.json",
+			"cle": "foudre.force"
+		},
+		{
+			"nom": "Couleur de la roche",
+			"fichier": "scripts/bdd/data/iles_realistes.json",
+			"cle": "roche.roche"
+		}
+	],
+	"etat": "jouable",
+	"issue": 126,
+	"passer_au_jeu": "Mettre \"iles_realistes\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de systemes_reserves.json.",
+	"noeud": "",
+	"systeme": "iles_realistes"
+}

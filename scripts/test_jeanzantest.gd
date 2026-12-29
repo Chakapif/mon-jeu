@@ -12,6 +12,8 @@ const Tenues := preload("res://scripts/tenues.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN := "user://test_jeanzantest.json"
+## Le Géant grandit et rapetisse en 0,35 s (ultimes.gd), la caméra avec lui.
+const CROISSANCE := 0.5
 ## Une partie écrite par le code du 28/12/2026 (a467a3cf), avant le lever de bouclier
 ## réservé au chevalier : un elfe de niveau 12 l'avait encore en case 5.
 const ANCIENNE_PARTIE := '{"compte": {}, "partie": {"joueur": {"ameliorations": {"acquises": {"cadence_arc": 1, "degats_arc": 1, "double_saut": 1, "duree_fleches": 1, "vie": 1}, "offerts": 0, "paliers_choisis": 2}, "barre_objets": ["", "", "", "", "", ""], "cadeaux": [], "inventaire": {"dague_rouillee": 1, "potion_vie": 7}, "marchand": {"cycle": 0, "rachats": [{"cle": "arc:epique", "prix": 440, "quantite": 1}], "stock": {"hache:legendaire": 1, "epee": 1, "dague:rare": 1, "potion_vie": 3}, "tenue_proposee": true}, "personnage": {"classe": "mj", "equipement": {"arme": "arbalete:rare", "bouclier": "ecu:peu_commun", "casque": "couronne_elfe:rare", "torse": "cape_elfe"}, "experience": 345, "gains_de_classe": true, "mana": 2100, "mana_de_classe": 1000, "mana_max": 2100, "niveau": 12, "nom": "Héros", "points_de_vie": 2645, "points_de_vie_max": 2645, "sorts": {"barre": ["tir_rapide", "tir_puissant", "", "", "blocage", "pluie_fleches"], "connus": ["tir_rapide", "tir_puissant", "blocage", "pluie_fleches"]}}, "pieces": 4321, "quetes": {}, "style": {"barre": true, "bisous": 1, "depart_donne": true, "recompenses_dues": 0, "tenue_trouvee": true}, "vague": 0}, "position": {"x": 1.0, "y": 0.0, "z": 2.0}}, "version": 5}'
@@ -94,6 +96,10 @@ func _lancer() -> void:
 	var ciel: ShaderMaterial = carte.get_node("WorldEnvironment").environment.sky.sky_material
 	_verifier(ciel.get_shader_parameter("etoiles").resource_path.ends_with("/etoiles.webp")
 		and ciel.get_shader_parameter("etoiles_rondes") != true, "son ciel garde ses étoiles d'avant")
+	_verifier(carte.get_node("WorldEnvironment").environment.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED
+		and ciel.get_shader_parameter("reflets") != true, "son métal reste comme avant, sans reflets")
+	_verifier(carte.get_node("Terrain/Eau").material_override.get_shader_parameter("part_du_ciel") != 0.0, "son eau aussi")
+	_verifier(carte.get_node("Essais/Ambiance").carte_des_ombres == 0, "ses ombres restent aussi fines qu'avant")
 	_verifier(carte.get_node("Essais/Canon").position.is_equal_approx(Vector3(68.69, 18.5, 11.36)),
 		"le canon est resté à sa place : ici, les ennemis ne montent pas à la tour")
 	_verifier(not carte.has_node("Essais/Rochers"), "pas les gros rochers de la carte d'essai")
@@ -141,10 +147,10 @@ func _controler_ses_regles() -> void:
 		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final", "roi_dechu",
 		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"esquive_parfaite", "mise_a_mort",
-		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
-		"meteorites", "chemins_ennemis", "elephants_guerre", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
+		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "heros_realiste", "arbre_talents",
+		"meteorites", "chemins_ennemis", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
 		"actions_essai", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
-		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes"].filter(
+		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
 		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
@@ -326,13 +332,24 @@ func _controler_le_canon(carte: Node) -> void:
 	heros.velocity = Vector3.ZERO
 	await _images(10)
 	ultimes.commencer(Catalogue.obtenir_capacite("geant"))
-	await _images(40)
+	await _secondes(CROISSANCE)
 	canon.entrer()
 	_verifier(canon.occupe and ultimes.en_cours() == "geant" and bras.spring_length > recul, "le Géant entre dans le canon")
 	ultimes.arreter()
-	await _images(40)
+	await _secondes(CROISSANCE)
 	canon.sortir()
 	_verifier(is_equal_approx(bras.spring_length, recul), "fini dedans, la caméra revient à sa place (%.1f m, avant %.1f)" % [bras.spring_length, recul])
+	# Sorti pendant qu'il rapetisse encore : elle finit son chemin dehors.
+	ultimes.commencer(Catalogue.obtenir_capacite("geant"))
+	await _secondes(CROISSANCE)
+	canon.entrer()
+	ultimes.arreter()
+	await _images(2)
+	canon.sortir()
+	var en_route := bras.spring_length
+	await _secondes(CROISSANCE)
+	_verifier(en_route > recul and is_equal_approx(bras.spring_length, recul),
+		"sorti en plein mouvement, elle revient aussi (%.1f m, puis %.1f, avant %.1f)" % [en_route, bras.spring_length, recul])
 	heros.global_position = place
 	await _images(5)
 

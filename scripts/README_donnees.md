@@ -618,6 +618,35 @@ lui : `"a_pied": true`, ils se relèvent et se battent, et une vague ne finit pa
 `corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
 `bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
 
+## Le gobelin voleur (`voleur.gd`)
+
+Il ne se bat pas : il guette, court au héros, prend un objet du sac et s'enfuit. Qui
+fait quoi :
+
+- `voleur.gd` : ce qu'il décide (guetter, voler, fuir, ne jamais rester coincé) ;
+- `gobelin_voleur.gd` : dans quelle vague il vient, les messages, la bourse, le journal ;
+- `larcin.gd` (`Joueur.larcin`) : l'objet volé. Le voleur ne porte rien lui-même : l'objet
+  est au sac, dans le larcin, ou chez le marchand, jamais à deux endroits ;
+- `signes_voleur.gd`, `terrier.gd`, `or_au_sol.gd` : ce qu'on voit.
+
+Réglages : `gobelin_voleur.json` (quand il vient, ce qu'il prend, sa fuite, la bourse) ;
+sa vie et son modèle sont dans `pnjs.json`. `"prend": "or"` lui fait prendre une part de
+la bourse au lieu d'un objet.
+
+Pour une carte :
+
+1. ajouter son nom à la ligne `gobelin_voleur` de `systemes_reserves.json` ;
+2. allumer le système `gobelin_voleur` dans son `systemes.json` ;
+3. écrire ses terriers dans son `gobelin_voleur.json` : `{"terriers": [{"x": 40, "z": -25}]}`,
+   sur un sol où un chemin mène. `test_voleur.gd` le vérifie.
+
+Système `elephant_sauvage` (carte d'essai ; Jeanzantest a le droit de l'allumer) : la clé
+`"sauvage"` de la même fiche remplace ces réglages, un par un. C'est son corps
+(`modele`), l'étourdissement contre un mur (6 s) et la distance où il s'arrête devant la
+pierre (`marge_mur_m`).
+`elephant_sauvage_vue.gd` montre le reste : la terre qu'il gratte, la poussière et les
+éclats de pierre au lieu des étoiles.
+Le modèle sort de `outils/elephant/fabriquer_sauvage.py`.
 ## Les murs qui se cassent (`mur_cassable.gd`)
 
 Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite
@@ -1071,6 +1100,11 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `paume` | place du manche : vers les doigts, puis vers le creux de la main |
 | `doigts_degres` | pli des doigts, main pleine ou vide |
 | `appuis` | par os, distance jusqu'au bord du corps : il ne flotte ni ne s'enfonce |
+| `arme_au_dos` | où une arme rangée touche le dos (m, depuis le buste) ; sans elle, comme le chevalier |
+| `cape` | os de la cape et réglages de ses ressorts (`raideur`, `freinage`, `poids`), `corps` : ce qu'elle ne traverse pas, `dos` : comment un objet rangé la retient (`cape_heros.gd`) |
+
+Deux corps au choix : `rodeur`, et celui que nomme la clé `realiste` quand le système
+`heros_realiste` est allumé (carte d'essai seulement).
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 

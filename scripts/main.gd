@@ -100,8 +100,12 @@ func _ready() -> void:
 	# Après les murs isolés, qui copient un pan du château encore ordinaire.
 	if Catalogue.systeme_actif("chateau_cassable"):
 		add_child(load("res://scripts/chateau_cassable.gd").new())
+	if Catalogue.systeme_actif("gestes_lointains"):
+		add_child(load("res://scripts/gestes_lointains.gd").new())
 	if Catalogue.systeme_actif("elephants_guerre"):
 		add_child(load("res://scripts/elephants_guerre.gd").new())
+	if Catalogue.systeme_actif("particules_hors_de_vue"):
+		add_child(load("res://scripts/particules_hors_de_vue.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
@@ -148,6 +152,8 @@ func _ready() -> void:
 			$SuiviQuetes.ajouter_source(vagues)
 		if Catalogue.systeme_actif("geants_vague"):
 			vagues.add_child(load("res://scripts/geants_vague.gd").new())
+	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
+		add_child(load("res://scripts/gobelin_voleur.gd").new())
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)

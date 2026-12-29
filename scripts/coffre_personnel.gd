@@ -10,6 +10,7 @@ extends StaticBody3D
 
 const Calques := preload("res://scripts/calques.gd")
 const FenetreCoffre := preload("res://scripts/fenetre_coffre.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 
 ## Degrés. Jamais tout à fait fermé : l'or qui se voit le distingue des coffres
@@ -23,6 +24,10 @@ var _f_a_servi := false
 
 @onready var _invite: Label3D = $Invite
 @onready var _couvercle: Node3D = $Modele.find_child("chest_gold_lid", true, false)
+
+
+func _enter_tree() -> void:
+	ObjetsRealistes.remplacer(self, "coffre_personnel")
 
 
 func _ready() -> void:

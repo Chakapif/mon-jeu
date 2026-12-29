@@ -49,6 +49,7 @@ extends RefCounted
 
 const Validateur := preload("res://scripts/bdd/validateur.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const DOSSIER_SCHEMAS := "res://scripts/bdd/schemas"
 const ENTREES_MAX := 10000
 const COMPOSES_MAX := 4000  # au-delà, la mémoire des objets calculés se vide
@@ -88,6 +89,7 @@ const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
+const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 
@@ -126,6 +128,7 @@ static var _deplacements: Dictionary = {}
 static var _renforts: Array = []
 static var _elephants: Dictionary = {}
 static var _geants: Dictionary = {}
+static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
@@ -184,10 +187,13 @@ static func _assurer_chargement() -> void:
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
+	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
+	if _systemes.get("objets_realistes", false):
+		ObjetsRealistes.habiller(_objets, _pnjs)
 	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la
 	# longue-vue) n'en a pas.
 	if _systemes.get("outils_qualite", false) and not _qualites.is_empty():
@@ -608,17 +614,22 @@ static func lister_equipements() -> Array:
 
 
 ## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
-## qui la "remplace" pour une arme à distance, sinon elle-même.
+## qui la "remplace" pour une arme à distance, sinon elle-même. Un tir se fait avec le
+## geste de l'arme : un arc ne se tient pas comme une arbalète.
 static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 	var capacite := obtenir_capacite(id)
 	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
 			or not systeme_actif("armes_a_distance"):
 		return capacite
+	var tir := capacite if capacite.get("demande_arme", "") == "distance" else {}
 	for autre in lister_capacites():
 		if autre.get("remplace", "") == id:
-			var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
-			return autre if geste == "" else autre.merged({"animation": geste}, true)
-	return capacite
+			tir = autre
+			break
+	if tir.is_empty():
+		return capacite
+	var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
+	return tir if geste == "" else tir.merged({"animation": geste}, true)
 
 
 ## Les clips de tir propres à une arme : à charger avec ceux des capacités.
@@ -789,6 +800,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"boss": p.get("boss", {}),
 		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
 		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
+		"voleur": p.get("voleur", {}),  # le sac sur son dos (signes_voleur.gd)
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
 		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)
@@ -951,6 +963,12 @@ static func reglages_elephants() -> Dictionary:
 static func reglages_geants() -> Dictionary:
 	_assurer_chargement()
 	return _geants
+
+
+## Quand vient le gobelin voleur, ce qu'il prend et où sont ses terriers (gobelin_voleur.gd).
+static func reglages_voleur() -> Dictionary:
+	_assurer_chargement()
+	return _voleur
 
 
 # ---------------------------------------------------------------------------

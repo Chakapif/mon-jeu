@@ -40,6 +40,7 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
+const Frappes := preload("res://scripts/frappes_talents.gd")
 const Signes := preload("res://scripts/signes_talents.gd")
 
 const CHARGE := "charge_chevalier"
@@ -62,6 +63,8 @@ const EMPORTE := 3.0
 ## Dans le feu, la bulle arrête un coup à chaque image : un signe suffit.
 const ENTRE_DEUX_SIGNES := 10
 
+## Les sorts « frapper au bon moment » (frappes_talents.gd).
+var frappes: Node
 var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
@@ -95,12 +98,18 @@ func _ready() -> void:
 	if evite != null:
 		evite.evite.connect(_sur_coup_evite)
 	add_child(Signes.new())
+	frappes = Frappes.new()
+	frappes.name = "Frappes"
+	add_child(frappes)
 
 
 # --- Ce que CombatJoueur demande ----------------------------------------------
 
 ## Pourquoi cette capacité ne peut pas partir ("" : elle peut).
 func refus(capacite: Dictionary) -> String:
+	var sans_l_arme: String = frappes.refus(capacite)
+	if sans_l_arme != "":
+		return sans_l_arme
 	match capacite["effet"]:
 		"charge":
 			if _porte():
@@ -133,7 +142,7 @@ func appliquer(capacite: Dictionary) -> bool:
 		"soin":
 			_soigner(capacite)
 		_:
-			return false
+			return frappes.appliquer(capacite)
 	return true
 
 
@@ -190,9 +199,15 @@ func finir_la_charge() -> void:
 	charge_finie.emit()
 
 
+## Étourdi ou coupé : ni course, ni tourbillon.
+func interrompre() -> void:
+	finir_la_charge()
+	frappes.finir_le_tourbillon()
+
+
 ## Mort ou carte quittée : plus rien ne reste en cours.
 func tout_arreter() -> void:
-	finir_la_charge()
+	interrompre()
 	_choc_dans = 0.0
 	if protege():
 		_baisser_la_bulle(false)

@@ -1,0 +1,20 @@
+{
+	"id": "reflets_du_ciel",
+	"nom": "Reflets sur le métal",
+	"description": "Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un ciel simple et fixe, calculé une seule fois.",
+	"ou": "Partout sur la carte d'essai : armes, armures, boucles, bijoux. Le combat final garde sa lumière.",
+	"lieu": null,
+	"comment": "Regarder une épée ou une armure de près. F1 pour l'éteindre et comparer, puis recharger la carte.",
+	"reglages": [
+		{
+			"nom": "Force des reflets",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "ciel.reflet.force"
+		}
+	],
+	"etat": "jouable",
+	"issue": 252,
+	"passer_au_jeu": "Avec le ciel spatial : mettre \"reflets_du_ciel\": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json et de systemes_reserves.json.",
+	"noeud": "Ambiance",
+	"systeme": "reflets_du_ciel"
+}
