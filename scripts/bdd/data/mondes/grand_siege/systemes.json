@@ -20,6 +20,8 @@
 	"maitre_d_armes": false,
 	"recompenses_des_vagues": false,
 	"tout_perdu_a_la_mort": false,
+	"rochers_roulants": false,
+	"lieu_sorcier": false,
 	"bois": false,
 	"pierre": false,
 	"longue_vue": false
