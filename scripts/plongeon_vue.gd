@@ -138,7 +138,7 @@ func _coucher_l_herbe(centre: Vector3, rayon: float) -> void:
 	brins.instance_count = places.size()
 	for i in places.size():
 		brins.set_instance_transform(i, places[i])
-		brins.set_instance_color(i, Color(0.36, 0.44, 0.2).lerp(Color(0.5, 0.48, 0.26), randf()))
+		brins.set_instance_color(i, Color(0.8, 0.95, 0.5).lerp(Color(1.1, 1.0, 0.6), randf()))
 	var herbe := MultiMeshInstance3D.new()
 	herbe.multimesh = brins
 	herbe.top_level = true
