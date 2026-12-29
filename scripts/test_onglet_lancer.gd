@@ -20,6 +20,10 @@ var _onglet: Lancer
 
 
 func _initialize() -> void:
+	# Une erreur de script arrête _lancer() sans fermer Godot : sans ceci, il tournerait sans fin.
+	create_timer(400.0, true, false, true).timeout.connect(func() -> void:
+		print("  [ECHEC] pas fini en 400 s : une erreur de script plus haut ?")
+		quit(1))
 	_lancer.call_deferred()
 
 
