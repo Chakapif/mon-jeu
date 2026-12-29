@@ -163,7 +163,7 @@ func _physics_process(delta: float) -> void:
 	# même frame. La remise à 0 n'a lieu que si on reste au sol sans sauter.
 	# Mort, il ne fait que tomber : ni course ni saut.
 	var a_terre: bool = $RetourAuSpawn.en_cours()
-	var etourdi := a_terre or Etourdissement.est_etourdi(self)
+	var etourdi: bool = a_terre or Etourdissement.est_etourdi(self) or $CombatJoueur.met_a_mort()
 	if _elan > 0.0:
 		velocity.y = _elan
 		_elan = 0.0
