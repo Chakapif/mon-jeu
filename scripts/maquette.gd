@@ -109,7 +109,7 @@ func _terrain(cases: Array) -> Dictionary:
 		for i in 5:
 			for j in 5:
 				var point := milieu + Vector3(i / 4.0 - 0.5, 0.0, j / 4.0 - 0.5) * Plan.CASE
-				var touche := _rayon(point + Vector3.UP * 200.0, point + Vector3.DOWN * 40.0, Calques.OBSTACLES)
+				var touche := _rayon(point + Vector3.UP * 200.0, point + Vector3.DOWN * 40.0, Calques.OBSTACLES, _les_heros())
 				if touche.is_empty():
 					return {"y": 0.0, "bas": 0.0, "refus": SANS_TERRAIN}
 				if gene == "" and not _est_le_terrain(touche["collider"]):
@@ -310,6 +310,14 @@ func _loin(point: Vector3) -> float:
 
 func _rayon(de: Vector3, vers: Vector3, masque: int, exclus: Array[RID] = []) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, vers, masque, exclus))
+
+
+# Une partie reprise dans la maison : le héros est là avant elle, et ce n'est pas du sol.
+func _les_heros() -> Array[RID]:
+	var corps: Array[RID] = []
+	for heros: CollisionObject3D in get_tree().get_nodes_in_group("joueur"):
+		corps.append(heros.get_rid())
+	return corps
 
 
 static func _est_le_terrain(noeud: Node) -> bool:
