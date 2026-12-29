@@ -68,6 +68,18 @@ void mesurer_ou(vec2 p, vec2 portee_par_le_sol, out float dedans, out float le_l
 	}
 }
 
+// Pour ce qui se dresse sur le contour : 1 s'il est caché dans une autre zone. Une seule
+// zone, le cas de presque tous les coups : rien à mesurer, et c'est le plus cher.
+float entre_deux_zones(vec2 p) {
+	if (par_morceaux || nombre == 0 || bords[nombre - 1].w == bords[0].w) {
+		return 0.0;
+	}
+	float dedans;
+	float le_long;
+	mesurer(p, dedans, le_long);
+	return step(0.06, dedans);
+}
+
 // Et le bord de l'arène, s'il passe avant.
 void longer_la_limite(vec2 p, float avant, inout float dedans, inout float le_long) {
 	if (avant < dedans) {
