@@ -33,6 +33,7 @@ const RetourSur := preload("res://scripts/retour_sur.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
 const Immortel := preload("res://scripts/immortel.gd")
+const ArretGeneral := preload("res://scripts/arret_general.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
 const ONGLET_ASSISTANT := 0
@@ -118,6 +119,8 @@ func _ready() -> void:
 	Commandes.ajouter("p", "comme /print", Callable())
 	Commandes.ajouter("kill", "tue la cible, sinon tous les ennemis autour (carte d'essai)",
 		func(_arguments): return CommandeKill.executer(get_tree()))
+	Commandes.ajouter("stop", "arrête tout ce qui est en cours : boss, vague, essai, ennemis appelés, météorites",
+		func(_arguments): return ArretGeneral.tout(get_tree()))
 	ActionsEssai.declarer(get_tree())
 	Commandes.ajouter("message", "écrit au joueur, dans l'onglet 1 du chat",
 		func(recus: Dictionary) -> Dictionary: return Commandes.reponse(true, recus["texte"]),
