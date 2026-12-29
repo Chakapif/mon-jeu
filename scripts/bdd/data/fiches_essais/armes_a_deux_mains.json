@@ -1,0 +1,45 @@
+{
+	"id": "armes_a_deux_mains",
+	"nom": "Isaure : épée à deux mains, marteau et lance",
+	"description": "Trois nouvelles armes à deux mains. L'épée fauche large devant toi, le marteau écrase et fait reculer tout autour de sa cible, la lance touche de loin et traverse. Avec elles, pas de bouclier : sa case est verrouillée et il part dans le sac. La même touche fait parer avec l'arme : la moitié des dégâts passe, jamais plus de 2 % de ta vie par parade, et ni étourdissement ni recul. L'arc et l'arbalète ne changent pas.",
+	"ou": "Chez Isaure, dans la cour du château, et dans le butin.",
+	"lieu": [
+		80,
+		0.5,
+		-10
+	],
+	"comment": "Acheter l'une des trois à Isaure et l'équiper d'un clic droit : le bouclier va dans le sac, sa case montre un cadenas. Frapper un groupe de squelettes, puis parer un gros coup.",
+	"trace": "rythme de l'arme : (epee_deux_mains|marteau|lance)",
+	"reglages": [
+		{
+			"nom": "Rythme, force, portée, zone et recul de chaque arme",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "epee_deux_mains.rythme"
+		},
+		{
+			"nom": "Marteau : part du coup dans l'onde de choc",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "marteau.balayage"
+		},
+		{
+			"nom": "Lance : portée (m)",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "lance.portee_coup"
+		},
+		{
+			"nom": "Part des dégâts qui passe quand on pare avec l'arme",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "blocage.part_deux_mains"
+		},
+		{
+			"nom": "Une parade avec l'arme ne coûte jamais plus que cette part de la vie",
+			"fichier": "scripts/bdd/data/capacites.json",
+			"cle": "blocage.plafond_deux_mains"
+		}
+	],
+	"etat": "jouable",
+	"issue": 10,
+	"passer_au_jeu": "Mettre \"armes_a_deux_mains\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Demande « rythme_des_armes » pour que chaque arme se joue autrement.",
+	"noeud": "",
+	"systeme": "armes_a_deux_mains"
+}

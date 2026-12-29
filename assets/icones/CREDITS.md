@@ -32,6 +32,8 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/dague.svg` | [plain-dagger](https://game-icons.net/1x1/lorc/plain-dagger.html) | Lorc |
 | `objets/epaulieres.svg` | [pauldrons](https://game-icons.net/1x1/skoll/pauldrons.html) | Skoll |
 | `objets/epee.svg` | [broadsword](https://game-icons.net/1x1/lorc/broadsword.html) | Lorc |
+| `objets/epee_deux_mains.svg` | [two-handed-sword](https://game-icons.net/1x1/delapouite/two-handed-sword.html) | Delapouite |
+| `objets/marteau.svg` | [warhammer](https://game-icons.net/1x1/delapouite/warhammer.html) | Delapouite |
 | `objets/fiole.svg` | [round-bottom-flask](https://game-icons.net/1x1/lorc/round-bottom-flask.html) | Lorc |
 | `objets/gant.svg` | [gauntlet](https://game-icons.net/1x1/delapouite/gauntlet.html) | Delapouite |
 | `objets/gemme.svg` | [emerald](https://game-icons.net/1x1/lorc/emerald.html) | Lorc |

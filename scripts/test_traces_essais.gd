@@ -573,6 +573,16 @@ func _tester_combat() -> void:
 	automatique._cible = cible
 	automatique._porter()
 	_prouver(["auto_attaque"])
+	for cas: Array in [["hache", "rythme_des_armes"], ["lance", "armes_a_deux_mains"]]:
+		_recues.clear()
+		_joueur.personnage.equipement.equiper_objet("arme", cas[0])
+		automatique._cible = cible
+		automatique._porter()
+		_prouver([cas[1]])
+	_joueur.personnage.equipement.equiper_objet("arme", "epee")
+	_recues.clear()
+	automatique._cible = cible
+	automatique._porter()
 	await _attendre_que(func() -> bool: return not _lignes("[chiffres] ").is_empty(), 15.0)
 	_prouver(["chiffres_degats"])
 	cible.free()

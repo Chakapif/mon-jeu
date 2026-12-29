@@ -44,6 +44,7 @@
 	"donjon_ouvert": true,
 	"regle_degats": true,
 	"rythme_des_armes": true,
+	"armes_a_deux_mains": true,
 	"vie_en_secondes": true,
 	"equipement_de_reference": true,
 	"recompenses_des_vagues": true,
@@ -72,6 +73,6 @@
 	"camera_dos_au_mur": true,
 	"potions_en_plus": true,
 	"une_potion_a_la_fois": true,
-	"deux_qualites": true,
+	"deux_qualites": false,
 	"murs_cassables": true
 }
