@@ -58,8 +58,6 @@
 		"annonce_s": 2.2,
 		"verrou_s": 0.8,
 		"dash_marge_s": 0.15,
-		"couleur_rouge": "ff2618",
-		"couleur_jaune": "ffd21a",
 		"couleur_rase": "fff0c0",
 		"traversee": {"annonce_s": 2.0, "largeur_m": 11.8, "vitesse": 110},
 		"faux": {"annonce_s": 2.0, "largeur_m": 11.8, "vitesse": 110},

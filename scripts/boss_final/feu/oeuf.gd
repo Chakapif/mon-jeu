@@ -13,7 +13,7 @@ signal brise
 signal faux_frappe
 
 const Cible := preload("res://scripts/boss_final/feu/cible_feu.gd")
-const Attaques := preload("res://scripts/boss_final/feu/attaques_feu.gd")
+const Flammes := preload("res://scripts/boss_final/feu/flammes.gd")
 
 var vrai := true
 var derive := 0.0
@@ -23,7 +23,7 @@ var cible: Cible
 var _coquille: StandardMaterial3D
 var _flammes: Dictionary
 var _tourniquet: Node3D
-var _feu: ShaderMaterial
+var _feux: Array[ShaderMaterial] = []
 var _age := 0.0
 static var _veines: NoiseTexture2D  # les mêmes pour tous les œufs
 
@@ -67,14 +67,13 @@ func preparer(fiche: Dictionary, couleur: Color, est_vrai: bool, vitesse: float)
 	_tourniquet = Node3D.new()
 	_tourniquet.rotation.y = randf() * TAU
 	add_child(_tourniquet)
-	_feu = Attaques.flammes(Color(_flammes["couleur"]), 26.0)
-	_feu.set_shader_parameter("force", 0.0)
 	for cote in 2:
 		var ligne := Node3D.new()
 		ligne.rotation.y = cote * PI
 		_tourniquet.add_child(ligne)
-		Attaques.dresser(ligne, _feu, float(_flammes["de_m"]), float(_flammes["a_m"]),
-			float(_flammes["hauteur_m"]), float(_flammes["epaisseur_m"]))
+		_feux.append(Flammes.ligne(ligne, float(_flammes["de_m"]), float(_flammes["a_m"]),
+			float(_flammes["hauteur_m"]), float(_flammes["epaisseur_m"]), Color(_flammes["couleur"])).matiere)
+		_feux[cote].set_shader_parameter("force", 0.0)
 	cible = Cible.new({"nom": "Œuf", "niveau": 1, "points_de_vie": int(fiche["coups"]), "rayon_corps": rayon})
 	cible.par_coup = true
 	cible.touchable = true
@@ -118,7 +117,8 @@ func avancer(delta: float, rayon: float) -> void:
 	cible.global_position = global_position
 	_age += delta
 	_tourniquet.rotation.y += float(_flammes["rad_par_s"]) * delta
-	_feu.set_shader_parameter("force", clampf(_age / float(_flammes["pousse_s"]), 0.1, 1.0))
+	for feu in _feux:
+		feu.set_shader_parameter("force", clampf(_age / float(_flammes["pousse_s"]), 0.1, 1.0))
 
 
 ## Ce point (x, z du lac) est-il dans une des deux lignes de flammes ?
