@@ -69,6 +69,11 @@ func _un_ennemi(loin := LOIN) -> Node3D:
 	ennemi.set_meta("poste_bulle", true)
 	ennemi.position = _la
 	current_scene.add_child(ennemi)
+	# Un squelette vif tire au sort l'heure de son premier bond : ici, la même pour les deux.
+	var vif: Node = ennemi.get("_vif")
+	if vif != null:
+		for attente: String in ["_attente_bond", "_attente_esquive", "_attente_pas"]:
+			vif.set(attente, 1.0)
 	await _temps(0.5)
 	return ennemi
 
