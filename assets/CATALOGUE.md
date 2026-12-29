@@ -34,9 +34,18 @@ Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés
 
 Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
 
-#### Objets (1)
+#### Créatures (1)
 
 - Utilisé dans le jeu (glb) : `elephant_guerre`
+
+### `assets/creatures/squelettes`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/squelettes/License.txt`). 8 modèles, dont 7 utilisés.
+
+#### Créatures (8)
+
+- Utilisé dans le jeu (glb) : `brute-draugr`, `mage-draugr`, `squelette-archer`, `squelette-bouclier`, `squelette-briseur`, `squelette-epee`, `squelette-hache`
+- En réserve (glb) : `chef-draugr`
 
 ### `assets/dragons/cethiel`
 
@@ -302,6 +311,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 
 - Utilisé dans le jeu (glb) : `sorcier`
 
+### `banque/objaverse/draugrs`
+
+Licence : par fichier, voir `banque/objaverse/draugrs/SOURCES.md`. 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `viking-lamellar-armor_297c2536534c4045aa0be028d10d39d4`
+
 ### `banque/polypizza/creatures`
 
 Licence : par fichier, voir `banque/polypizza/creatures/SOURCES.md`. 20 modèles, dont 0 utilisés.
@@ -408,6 +425,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
+| `assets/creatures/squelettes` | images | 0 | 24 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/squelettes/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
@@ -415,6 +433,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/particules` | images | 7 | 73 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
+| `assets/effets/unity_labs` | images | 1 | 0 | CC0 |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |

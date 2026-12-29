@@ -1,5 +1,5 @@
 Squelettes et draugrs réalistes (carte d’essai)
-Tous : licence Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), lue dans le fichier du modèle.
+Tous : licence Creative Commons Attribution 4.0 (CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/), lue dans le fichier du modèle.
 Licence, titre et auteur confirmés le 29/12/2026 par l’API publique de Sketchfab. Copies prises dans Objaverse (Allen Institute for AI).
 Modifications : allégés, salis, assemblés, reliés aux os et aux gestes de KayKit (CC0). Fourrure, cape et pagne : faits pour le jeu, comme le bâton du mage (le crâne qui le coiffe est celui du « Skeleton » de soidev), la corde de l’arc et sa flèche.
 Crédit obligatoire, aussi dans le jeu distribué.
