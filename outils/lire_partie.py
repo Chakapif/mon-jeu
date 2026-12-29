@@ -16,6 +16,8 @@ mobs_<date>.jsonl. N'écrit rien dedans.
       Dégâts donnés et reçus par sort, soins, vie la plus basse, morts ; sorts
       lancés, prêts sans servir, refusés, coupés ; effets ; attaques des boss.
       --lignes : chaque coup, un par ligne.
+  python3 outils/lire_partie.py boss partie_1.log
+      Les combats de boss : début, étapes, fin, durée, et ce qui a tué le joueur.
   python3 outils/lire_partie.py essais partie_1.log
       Pour chaque fiche d'essai : utilisée (combien de fois, la dernière), ou sans trace.
 
@@ -50,7 +52,7 @@ import sys
 CASE = 3.0  # mètres
 POINT = r"\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)"
 PARTIE = re.compile(r"^(partie_\d+_\d+)(?:_(\d+))?$")
-LIGNE = re.compile(r"^\[PARTIE\] \[(\d+):(\d+\.\d+)\] \[\w+\] \[(\w+)\] (.*)$")
+LIGNE = re.compile(r"^\[PARTIE\] \[(\d+):(\d+\.\d+)\] \[\w+\] \[([^\]]+)\] (.*)$")
 COINCE = re.compile(rf"^coincé : (\S+) en {POINT}, voulait aller en {POINT}, joueur en (.+), contre (.+)$")
 DEGAGE = re.compile(rf"^dégagé : (\S+) en {POINT}, après ([\d.]+) s, (.+)$")
 FICHES = pathlib.Path(__file__).resolve().parent.parent / "scripts/bdd/data/fiches_essais"
@@ -607,6 +609,15 @@ def commande_combat(options):
           "%d trou(s), le premier à %s pour %s" % (len(faux), en_minutes(faux[0]["t"]), faux[0]["a"])))
 
 
+def commande_boss(options):
+    garder = [(temps, "[%s] %s" % (categorie, message)) for temps, categorie, message in lignes(options.fichiers[0])
+              if categorie in ("boss", "boss final", "boss eau", "boss feu") or message.startswith("tué par ")]
+    for temps, texte in garder:
+        print("%s %s" % (en_minutes(temps), texte))
+    if not garder:
+        print("Aucun combat de boss.")
+
+
 def sur_la_carte_d_essai(fichier):
     """(secondes, texte) : le fichier de partie et le journal de combat, à la suite."""
     ici = False
@@ -718,6 +729,8 @@ def main(arguments=None):
     c = commandes.add_parser("combat", help="le résumé des combats")
     c.add_argument("fichiers", nargs=1)
     c.add_argument("--lignes", action="store_true", help="chaque coup, un par ligne")
+    d = commandes.add_parser("boss", help="les combats de boss, du début à la fin")
+    d.add_argument("fichiers", nargs=1)
     e = commandes.add_parser("essais", help="les fiches d'essai utilisées dans la partie, et les autres")
     e.add_argument("fichiers", nargs=1)
     options = analyse.parse_args(arguments)
@@ -729,7 +742,7 @@ def main(arguments=None):
     {"blocages": commande_blocages, "trajet": commande_trajet, "image": commande_image,
      "mob": commande_mob, "mobs": commande_mobs,
      "objet": commande_objet, "objets": commande_objets,
-     "combat": commande_combat, "essais": commande_essais}[options.commande](options)
+     "combat": commande_combat, "boss": commande_boss, "essais": commande_essais}[options.commande](options)
 
 
 if __name__ == "__main__":
