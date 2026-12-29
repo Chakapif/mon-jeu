@@ -40,6 +40,7 @@ const CONNUS := {
 	"pouvoirs.gd": "la téléportation du magicien",
 	"retour_au_spawn.gd": "retour après la mort",
 	"sauvegarde.gd": "partie relue",
+	"sorts_talents.gd": "la téléportation de l'arbre de talents, sur la carte d'essai",
 	"stats_vitales.gd": "passe par personnage.gd (stats_vitales_joueur.gd)",
 	"tremplin.gd": "le joueur y entre de lui-même",
 	"vol_mj.gd": "le vol de la longue-vue, que le joueur a choisi",

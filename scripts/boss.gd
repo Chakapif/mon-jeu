@@ -42,6 +42,7 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
 const DISTANCE_PHYSIQUE := 30.0
@@ -767,10 +768,12 @@ func _combattre(delta: float, distance: float) -> void:
 			if temps <= 0.0:
 				_noter_attaque("souffle", false)
 				_pause()
-			elif dans_le_souffle(_joueur.global_position) and _flamme_arrivee(_joueur.global_position):
+			elif _brule(_joueur.global_position):
 				# Protégé (bouclier, /immortel), il peut y rester : pas une ligne par image.
 				if _tuer_le_joueur("souffle") and (not _joueur_vivant() or get_node("/root/Debug").une_par_seconde("souffle")):
 					_noter_attaque("souffle", true)
+			else:
+				CoupEvite.juger(get_tree(), _brule, self, "souffle")
 		Phase.BALANCE:
 			if temps > float(reglages["charge"]["verrou_avant"]):
 				_tourner_vers(vers_joueur, delta)
@@ -815,6 +818,7 @@ func _frapper_le_sol() -> void:
 	_son("pied")
 	var touche := dans_le_coup_de_pied(_joueur.global_position)
 	_noter_attaque("coup de pied", touche)
+	CoupEvite.juger(get_tree(), dans_le_coup_de_pied, self, "coup de pied")
 	if touche:
 		get_node("/root/Debug").noter_touche(self, "pied")
 		Etourdissement.appliquer(_joueur, reglages["pied"]["duree_etourdi"])
@@ -887,6 +891,11 @@ func dans_le_souffle(point: Vector3) -> bool:
 	var requete := PhysicsRayQueryParameters3D.create(
 		haut, haut + Vector3(vers.x, 0.0, vers.y), 1, exclus)
 	return get_world_3d().direct_space_state.intersect_ray(requete).is_empty()
+
+
+# En ce moment, le feu touche ce point.
+func _brule(point: Vector3) -> bool:
+	return dans_le_souffle(point) and _flamme_arrivee(point)
 
 
 # Les flammes partent de la gueule : le bout de la zone n'est atteint qu'après.
@@ -978,20 +987,25 @@ func _foncer(delta: float) -> void:
 	move_and_slide()
 	var avance := Bulle.distance_a_plat(depart, global_position)
 	_parcouru += avance
-	# Il ne tue que devant : ce que son avant vient de balayer, dans le couloir.
-	var museau := _avant_du_corps()
-	var vers := Vector2(_joueur.global_position.x - depart.x, _joueur.global_position.z - depart.z)
-	var devant := Vector2(direction.x, direction.z)
-	var le_long := vers.dot(devant)  # depuis son centre avant ce pas
-	if le_long >= museau - 0.01 and le_long <= museau + avance \
-			and absf(devant.cross(vers)) <= _demi_couloir() \
-			and absf(_joueur.global_position.y - global_position.y) < hauteur_visee:
+	if _fauche(_joueur.global_position, depart, avance):
 		if _tuer_le_joueur("charge"):
 			_noter_attaque("charge", true)
 		return
+	CoupEvite.juger(get_tree(), _fauche.bind(depart, avance), self, "charge")
 	# Un mur, un arbre, un rocher : il n'avance presque plus.
 	if _parcouru >= _longueur - 0.05 or avance < allure * delta * 0.4:
 		_finir_charge()
+
+
+# Il ne tue que devant : ce que son avant vient de balayer, dans le couloir.
+func _fauche(point: Vector3, depart: Vector3, avance: float) -> bool:
+	var museau := _avant_du_corps()
+	var vers := Vector2(point.x - depart.x, point.z - depart.z)
+	var devant := Vector2(avant().x, avant().z)
+	var le_long := vers.dot(devant)  # depuis son centre avant ce pas
+	return le_long >= museau - 0.01 and le_long <= museau + avance \
+		and absf(devant.cross(vers)) <= _demi_couloir() \
+		and absf(point.y - global_position.y) < hauteur_visee
 
 
 func _finir_charge() -> void:

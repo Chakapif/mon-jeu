@@ -45,6 +45,8 @@ signal mana_change(mana: int, mana_max: int)
 ## « immortel » vient d'arrêter un coup qui aurait tué. [param pv_avant] : la vie
 ## avant ce coup.
 signal mort_evitee(pv_avant: int)
+## Un coup vient d'être arrêté parce qu'il est [member protege].
+signal coup_arrete
 
 ## Classe donnée au joueur tant qu'on n'en a pas d'autre.
 const CLASSE_PAR_DEFAUT := "mj"
@@ -364,8 +366,9 @@ var invulnerable := false
 ## Jamais sauvegardé.
 var immortel := false
 
-## La bulle du magicien (pouvoirs.gd) : rien ne retire de points de vie, même une
-## attaque imparable. Tous les dégâts passent par modifier_pv. Jamais sauvegardé.
+## La bulle du magicien (pouvoirs.gd, sorts_talents.gd) : rien ne retire de points de
+## vie, même une attaque imparable. Tous les dégâts passent par modifier_pv, et chaque
+## coup arrêté là émet [signal coup_arrete]. Jamais sauvegardé.
 var protege := false
 
 
@@ -373,6 +376,8 @@ var protege := false
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
 	if delta < 0 and (invulnerable or protege):
+		if not invulnerable:
+			coup_arrete.emit()
 		return
 	if immortel and est_vivant() and _points_de_vie + delta < 1:
 		var avant := _points_de_vie

@@ -143,7 +143,11 @@
    "salve_s": {"type": "number"},
    "nombre": {"type": "integer"},
    "champ_camera": {"type": "number"},
-   "penche_degres": {"type": "number"}
+   "penche_degres": {"type": "number"},
+   "retour_s": {"type": "number", "minimum": 0},
+   "rend_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+   "ralentit_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+   "ralentit_s": {"type": "number", "minimum": 0}
   },
   "additionalProperties": false,
   "required": [
