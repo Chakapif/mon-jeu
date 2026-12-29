@@ -1,0 +1,18 @@
+{
+	"id": "heros_realiste",
+	"nom": "Le héros est un rôdeur réaliste, en cape de laine",
+	"description": "Un corps réaliste à la place du rôdeur : cuir usé, capuche, sacoches, et une cape qui bouge seule quand il court, tourne et s'arrête. Un bouclier ou un arc rangé dans le dos se pose sur elle. Mêmes gestes, même taille, même collision et même vitesse qu'avant.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Rien à faire pour le voir : cours, tourne, arrête-toi net. Range ton bouclier dans le dos en prenant un arc. Pour comparer avec l'autre rôdeur : F1, décocher « Héros réaliste, à la cape de laine ». La carte se recharge, la partie est gardée.",
+	"reglages": [
+		{"nom": "Souplesse de la cape (plus haut : plus raide)", "fichier": "scripts/bdd/data/heros.json", "cle": "rodeur_realiste.cape.raideur"},
+		{"nom": "Poids de la cape (plus haut : elle retombe plus vite)", "fichier": "scripts/bdd/data/heros.json", "cle": "rodeur_realiste.cape.poids"},
+		{"nom": "Taille du rôdeur (1,19 : 2,15 m)", "fichier": "scripts/bdd/data/heros.json", "cle": "rodeur_realiste.echelle"}
+	],
+	"etat": "jouable",
+	"issue": 323,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"heros_realiste\" et à \"heros_rodeur\" dans scripts/bdd/data/systemes_reserves.json et les mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "heros_realiste"
+}

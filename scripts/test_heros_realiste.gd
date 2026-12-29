@@ -1,0 +1,172 @@
+extends SceneTree
+## =============================================================================
+## test_heros_realiste.gd — Le rôdeur à la cape de laine (carte d'essai)
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_heros_realiste.gd
+## Le corps réaliste et sa cape à ressorts (cape_heros.gd). Les gestes, les mains et
+## la taille sont vérifiés par test_heros_visible.gd, avec l'autre rôdeur.
+## La carte de jeu et Jeanzantest gardent le chevalier.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const CapeHeros := preload("res://scripts/cape_heros.gd")
+## Ce qui reste léger : l'ancien rôdeur fait 30 000 triangles.
+const TRIANGLES_MAX := 50000
+
+var _nb := 0
+var _echecs := 0
+var _joueur: CharacterBody3D
+var _donnees: Node
+var _pilote: Skeleton3D
+var _corps: Skeleton3D
+var _cape: SpringBoneSimulator3D
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	root.get_node("Sauvegarde").actif = false
+	_donnees = root.get_node("Joueur")
+	await _ouvrir("essai")
+	_verifier(Catalogue.systeme_actif("heros_realiste"), "la carte d'essai l'allume")
+	_verifier(_cape != null, "le héros porte la cape de laine")
+	if _cape != null:
+		_tester_le_corps()
+		await _tester_ce_qui_est_au_dos()
+		await _tester_la_course()
+		await _tester_une_teleportation()
+	await _tester_eteint()
+	for carte: String in ["jeu", "jeanzantest"]:
+		print("\n-- Carte « %s » --" % carte)
+		await _ouvrir(carte)
+		_verifier(not Catalogue.systeme_actif("heros_realiste") and _corps == null, "elle garde le chevalier")
+		_verifier(_pilote.find_children("*", "SpringBoneSimulator3D", true, false).is_empty(), "aucune cape à ressorts")
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb += 1
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+	await process_frame
+	await process_frame
+
+
+func _ouvrir(carte: String) -> void:
+	var chemin: String = Cartes.CARTES[carte]["scene"]
+	var ancienne := current_scene.get_instance_id() if current_scene != null else 0
+	change_scene_to_file(chemin)
+	for i in 1200:
+		await process_frame
+		if current_scene != null and current_scene.get_instance_id() != ancienne and current_scene.is_node_ready():
+			break
+	await _images(10)
+	_joueur = current_scene.get_node("Player")
+	_joueur.get_node("StatsVitales").invincible = true
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	_pilote = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
+	_corps = _pilote.get_node_or_null("CopieDesPoses/Corps")
+	_cape = _corps.get_node_or_null("Cape") if _corps != null else null
+
+
+func _tester_le_corps() -> void:
+	print("\n-- Le corps --")
+	var fiche: Dictionary = HerosVisible._lire_fiches()["rodeur_realiste"]
+	var triangles := 0
+	for maille: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
+		_verifier(maille.is_visible_in_tree() and maille.layers == 1, "%s se voit" % maille.name)
+		for i in maille.mesh.get_surface_count():
+			triangles += maille.mesh.surface_get_array_index_len(i) / 3
+	_verifier(triangles > 10000 and triangles <= TRIANGLES_MAX, "%d triangles, %d au plus" % [triangles, TRIANGLES_MAX])
+	var absents := []
+	for i in _pilote.get_bone_count():
+		var os := _pilote.get_bone_name(i)
+		if HerosVisible._lire_fiches()["chevalier"]["appuis"].has(os) and _corps.find_bone(os) < 0:
+			absents.append(os)
+	_verifier(absents.is_empty(), "il a les os du chevalier %s" % [absents])
+	_verifier(_cape.setting_count == int(fiche["cape"]["chaines"]), "%d bandes de cape" % _cape.setting_count)
+	for i in _cape.setting_count:
+		_verifier(_cape.get_joint_count(i) >= 6, "bande %d : %d os" % [i + 1, _cape.get_joint_count(i)])
+	_verifier(_capsules() == fiche["cape"]["corps"].size(), "%d capsules sur le corps, rien au dos" % _capsules())
+
+
+func _capsules() -> int:
+	return _cape.find_children("*", "SpringBoneCollisionCapsule3D", false, false).size()
+
+
+func _tester_ce_qui_est_au_dos() -> void:
+	print("\n-- Ce qui est rangé dans le dos --")
+	var seul := _capsules()
+	_donnees.inventaire.ajouter("arc")
+	_donnees.equiper("arme", "arc")
+	for bouclier: String in ["bouclier_rond", "ecu"]:
+		_donnees.inventaire.ajouter(bouclier)
+		_donnees.equiper("bouclier", bouclier)
+		await _images(20)
+		_verifier(_capsules() == seul + 3, "%s au dos : trois rouleaux retiennent la cape (%d)" % [bouclier, _capsules() - seul])
+		var combat: Node = _joueur.get_node("CombatJoueur")
+		combat.sans_recharge = true
+		combat.lancer("blocage")
+		await _images(10)
+		_verifier(_capsules() == seul + 1, "il pare : l'arc au dos, un seul rouleau (%d)" % (_capsules() - seul))
+		combat.interrompre()
+		await _images(20)
+		_verifier(_capsules() == seul + 3, "la garde finie, le bouclier la retient de nouveau")
+		combat.sans_recharge = false
+	_donnees.desequiper("bouclier")
+	await _images(20)
+	_verifier(_capsules() == seul, "plus rien au dos : plus de rouleau (%d)" % (_capsules() - seul))
+	_donnees.desequiper("arme")
+	await _images(5)
+
+
+# Le bas de chaque bande, dans le repère du corps.
+func _bas() -> Array:
+	return range(1, _cape.setting_count + 1).map(func(i: int) -> Vector3:
+		return _corps.get_bone_global_pose(_corps.find_bone("cape_%d_6" % i)).origin)
+
+
+func _tester_la_course() -> void:
+	print("\n-- La course --")
+	await _images(60)
+	var repos := _bas()
+	_verifier(repos.all(func(p: Vector3) -> bool: return p.is_finite()), "au repos : cape en place")
+	var recul := 0.0
+	for i in 90:
+		_joueur.global_position += _joueur.get_node("Knight").global_basis.z.normalized() * 10.0 / 60.0
+		await physics_frame
+		await process_frame
+		recul = maxf(recul, repos[2].z - _bas()[2].z)
+	_verifier(recul > 0.15, "à 10 m/s, le milieu de la cape part en arrière (%.2f m)" % recul)
+	await _images(120)
+	var fin := _bas()
+	var ecart: float = range(repos.size()).map(func(i: int) -> float: return repos[i].distance_to(fin[i])).max()
+	_verifier(ecart < 0.15, "arrêté, elle retombe à sa place (%.2f m)" % ecart)
+
+
+func _tester_une_teleportation() -> void:
+	print("\n-- La téléportation --")
+	var repos := _bas()
+	_joueur.global_position += Vector3(0, CapeHeros.SAUT + 25.0, 0)
+	await _images(3)
+	var apres := _bas()
+	var ecart: float = range(repos.size()).map(func(i: int) -> float: return repos[i].distance_to(apres[i])).max()
+	_verifier(apres.all(func(p: Vector3) -> bool: return p.is_finite()) and ecart < 0.8,
+		"30 m plus haut d'un coup : la cape suit, sans s'étirer (%.2f m)" % ecart)
+	await _images(120)
+
+
+func _tester_eteint() -> void:
+	print("\n-- Éteint --")
+	Catalogue.forcer_systeme("heros_realiste", false)
+	await _ouvrir("essai")
+	_verifier(_corps != null and _cape == null, "le système éteint : l'autre rôdeur, sans cape à ressorts")
