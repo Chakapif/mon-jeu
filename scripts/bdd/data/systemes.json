@@ -122,5 +122,6 @@
 	"touche_5_etourdi": false,
 	"planeur": false,
 	"chute_au_sol": false,
-	"vol_naturel": false
+	"vol_naturel": false,
+	"dragon_nomme": false
 }
