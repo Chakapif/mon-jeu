@@ -8,6 +8,11 @@ origine est au niveau du sol de ses deux bouts. Les fichiers n'ont ni image ni c
 unie : chaque pierre a sa teinte (couleur des sommets), et le jeu y pose la vraie roche
 déjà dans assets/matieres (scripts/lieux/matieres_pierre.gd). Les morceaux « -convcolonly »
 deviennent des collisions à l'import (convention de Godot).
+
+Au-dessus de la grande arche, le tablier est fait de dalles qui peuvent tomber (DALLES_X par
+DALLES_Z). Tant qu'il est entier, on voit les nœuds « Milieu… », d'un seul tenant ; au premier
+trou, le jeu montre à la place les « Dalle_x_z_… », une par une. « Flancs… » : la pierre
+cassée, qu'on ne voit qu'au bord d'un trou. « Loin… » : le pont entier en peu de triangles.
 """
 import math
 import os
@@ -27,6 +32,7 @@ ARCHES = [(0.0, 5.2, -1.35, 2.85), (-9.2, 1.4, -0.4, 1.4), (9.2, 1.4, -0.4, 1.4)
 PILES = [-6.5, 6.5]
 BRECHES = {1: [(-6.3, -3.4), (6.6, 8.4)], -1: [(-10.2, -8.9), (1.2, 4.3)]}  # parapets tombés
 BORNES = 13.7
+DALLES_X, DALLES_Z = np.linspace(-4.8, 4.8, 7), np.linspace(-2.85, 2.85, 4)  # leurs bords
 
 
 def tablier(x):
@@ -127,31 +133,139 @@ def coeur(tas_mur, tas_terre):
             n.append([(0, 0, cote)] * 2)
             u.append([(x * 0.3, bas * 0.3), (x * 0.3, tablier(x) * 0.3)])
         nappe(tas_mur, np.array(g, float), np.array(n, float), np.array(u, float), np.full((len(xs), 2), 0.2))
+    bord = DALLES_Z[-1]
     for centre, demi, naissance, haut in ARCHES:
-        zs = np.linspace(-LARGE + 0.1, LARGE - 0.1, 9)
-        profil, long, avant = [], 0.0, None
-        for t in np.linspace(0, math.pi, 41 if demi > 3 else 19):
-            p = np.array([centre + demi * math.cos(t), naissance + haut * math.sin(t)])
-            long += 0.0 if avant is None else np.linalg.norm(p - avant)
-            avant = p
-            vers = -np.array([math.cos(t) / demi, math.sin(t) / haut])
-            profil.append((p[0], p[1], vers / np.linalg.norm(vers), long))
-        # Sous la naissance de la voûte, la pile descend tout droit.
-        chute = naissance - BAS
-        profil = [(profil[0][0], BAS, profil[0][2], -chute)] + profil + [(profil[-1][0], BAS, profil[-1][2], long + chute)]
-        g = np.array([[(x, y, z) for z in zs] for x, y, _, _ in profil])
-        n = np.array([[(v[0], v[1], 0.0)] * 9 for _, _, v, _ in profil])
-        u = np.array([[(z * 0.35, s * 0.35) for z in zs] for _, _, _, s in profil])
-        c = np.array([[0.5 - 0.22 * (1 - abs(z) / LARGE) for z in zs]] * len(profil))
-        nappe(tas_mur, g, n, u, c)
-    zs = np.linspace(-LARGE + 0.3, LARGE - 0.3, 13)
+        grande = demi > 3
+        coupe = math.acos(DALLES_X[-1] / demi) if grande else 0.0
+        parts = [(0.0, coupe, 6), (coupe, math.pi - coupe, 30), (math.pi - coupe, math.pi, 6)] if grande else [(0.0, math.pi, 19)]
+        for rang, (t0, t1, pas) in enumerate(parts):
+            cotes = [(-LARGE + 0.1, -bord, 3), (bord, LARGE - 0.1, 3)] if grande and rang == 1 else [(-LARGE + 0.1, LARGE - 0.1, 9)]
+            for z0, z1, k in cotes:
+                dessous(tas_mur, (centre, demi, naissance, haut), np.linspace(t0, t1, pas), np.linspace(z0, z1, k),
+                        t0 == 0.0, t1 == math.pi)
+    fin = -LARGE + 0.3
+    for x0, x1, pas in ((-BOUT, DALLES_X[0], 52), (DALLES_X[-1], BOUT, 52)):
+        dessus(tas_terre, np.linspace(x0, x1, pas), np.linspace(fin, -fin, 13))
+    for z0, z1 in ((fin, -bord), (bord, -fin)):
+        dessus(tas_terre, np.linspace(DALLES_X[0], DALLES_X[-1], 39), np.linspace(z0, z1, 3))
+
+
+def dessous(tas, arche, ts, zs, pied_droit=False, pied_gauche=False):
+    """Le dessous d'une voûte, entre deux angles ; sous sa naissance, la pile descend tout droit."""
+    centre, demi, naissance, haut = arche
+    profil, long, avant = [], 0.0, None
+    for t in ts:
+        p = np.array([centre + demi * math.cos(t), naissance + haut * math.sin(t)])
+        long += 0.0 if avant is None else np.linalg.norm(p - avant)
+        avant = p
+        vers = -np.array([math.cos(t) / demi, math.sin(t) / haut])
+        profil.append((p[0], p[1], vers / np.linalg.norm(vers), long))
+    chute = naissance - BAS
+    if pied_droit:
+        profil = [(profil[0][0], BAS, profil[0][2], -chute)] + profil
+    if pied_gauche:
+        profil = profil + [(profil[-1][0], BAS, profil[-1][2], long + chute)]
+    g = np.array([[(x, y, z) for z in zs] for x, y, _, _ in profil])
+    n = np.array([[(v[0], v[1], 0.0)] * len(zs) for _, _, v, _ in profil])
+    u = np.array([[(z * 0.35, d * 0.35) for z in zs] for _, _, _, d in profil])
+    c = np.array([[0.5 - 0.22 * (1 - abs(z) / LARGE) for z in zs]] * len(profil))
+    nappe(tas, g, n, u, c)
+
+
+def dessus(tas, xs, zs):
+    """La terre entre les pavés."""
     g = [[(x, tablier(x) - 0.055 + 0.02 * math.sin(x * 3.1 + z * 2.3), z) for z in zs] for x in xs]
-    n = [[(-pente(x), 1.0, 0)] * 13 for x in xs]
+    n = [[(-pente(x), 1.0, 0)] * len(zs) for x in xs]
     u = [[(x * 0.4, z * 0.4) for z in zs] for x in xs]
-    nappe(tas_terre, np.array(g, float), np.array(n, float), np.array(u, float), np.full((len(xs), 13), 0.6))
+    nappe(tas, np.array(g, float), np.array(n, float), np.array(u, float), np.full((len(xs), len(zs)), 0.6))
+
+
+# --- Les dalles qui tombent ----------------------------------------------------------
+def flanc(tas, fixe, de, a, sens, le_long_de_x):
+    """La tranche cassée d'un morceau, de la voûte au pavé : un mur, et des pierres qui en sortent.
+    [fixe] : sa place sur l'autre axe ; [sens] : le côté qu'on voit."""
+    def ou(v, y):
+        return (v, y, fixe) if le_long_de_x else (fixe, y, v)
+
+    def haut_bas(v):
+        x = v if le_long_de_x else fixe
+        return voute(x), tablier(x) - 0.07
+    vers = (0, 0, sens) if le_long_de_x else (sens, 0, 0)
+    vs = np.linspace(de, a, max(int((a - de) / 0.4), 2) + 1)
+    g = np.array([[ou(v, y) for y in haut_bas(v)] for v in vs])
+    u = np.array([[(v * 0.4, y * 0.4) for y in haut_bas(v)] for v in vs])
+    nappe(tas, g, np.array([[vers] * 2] * len(vs), float), u, np.full((len(vs), 2), 0.34))
+    for v0, v1 in decouper(de, a, 0.5, 0.85):
+        bas, haut = haut_bas((v0 + v1) / 2)
+        y = bas
+        while y < haut - 0.18:
+            h = min(R.uniform(0.3, 0.46), haut - y)
+            sort = R.uniform(-0.07, 0.04)
+            m = np.array(ou((v0 + v1) / 2, y + h / 2), float) - np.array(vers) * (0.12 - sort)
+            taille = (v1 - v0 - 0.03, h - 0.03, 0.26) if le_long_de_x else (0.26, h - 0.03, v1 - v0 - 0.03)
+            pierre(tas, m, taille, use=1.6, teinte=R.uniform(0.42, 0.7), casse=0.07)
+            y += h
+
+
+def dalles(sols):
+    """Une par case : ses pavés (déjà taillés, [sols]), sa terre, son dessous, ses quatre tranches."""
+    morceaux, milieu, chocs = {}, {"pave": Tas(), "terre": Tas(), "mur": Tas()}, {}
+    arche = ARCHES[0]
+    for i, (x0, x1) in enumerate(zip(DALLES_X, DALLES_X[1:])):
+        for j, (z0, z1) in enumerate(zip(DALLES_Z, DALLES_Z[1:])):
+            nom = "Dalle_%d_%d" % (i, j)
+            terre, mur, flancs = Tas(), Tas(), Tas()
+            dessus(terre, np.linspace(x0, x1, 7), np.linspace(z0, z1, 6))
+            t0, t1 = (math.acos(x / arche[1]) for x in (x1, x0))
+            dessous(mur, arche, np.linspace(t0, t1, 6), np.linspace(z0, z1, 4))
+            for matiere, tas in (("pave", sols[i, j]), ("terre", terre), ("mur", mur)):
+                morceaux["%s_%s" % (nom, matiere)] = (matiere, tas)
+                for k in range(len(tas.p)):
+                    milieu[matiere].ajouter(tas.p[k], tas.n[k], tas.u[k], tas.c[k], tas.i[k] - tas.i[k].min())
+            for x, sens in ((x0, -1), (x1, 1)):
+                flanc(flancs, x, z0, z1, sens, False)
+            for z, sens in ((z0, -1), (z1, 1)):
+                flanc(flancs, z, x0, x1, sens, True)
+            morceaux["Flancs_%d_%d" % (i, j)] = ("pierre", flancs)
+            chocs[nom] = [(x, y, z) for x in (x0, x1) for y in (tablier(x), tablier(x) - 0.5) for z in (z0, z1)]
+    autour = Tas()
+    for x, sens in ((DALLES_X[0], 1), (DALLES_X[-1], -1)):
+        flanc(autour, x, DALLES_Z[0], DALLES_Z[-1], sens, False)
+    for z, sens in ((DALLES_Z[0], 1), (DALLES_Z[-1], -1)):
+        flanc(autour, z, DALLES_X[0], DALLES_X[-1], sens, True)
+    morceaux["FlancsAutour"] = ("pierre", autour)
+    for matiere, tas in milieu.items():
+        morceaux["Milieu_" + matiere] = (matiere, tas)
+    return morceaux, chocs
+
+
+def de_loin():
+    """Le même pont en quelques grandes faces, sans une pierre à part."""
+    taille, sol = Tas(), Tas()
+    xs = np.linspace(-BOUT, BOUT, 57)
+    dessus(sol, xs, np.linspace(-LARGE + 0.3, LARGE - 0.3, 3))
+    for cote in (-1, 1):
+        bas = [BAS if voute(x) is None else voute(x) for x in xs]
+        g = np.array([[(x, b, cote * LARGE), (x, max(tablier(x), b), cote * LARGE)] for x, b in zip(xs, bas)])
+        nappe(taille, g, np.array([[(0, 0, cote)] * 2] * len(xs), float), g[:, :, :2] * 0.4, np.full((len(xs), 2), 0.72))
+        limites = [-BORNES + 0.5] + [v for breche in BRECHES[cote] for v in breche] + [BORNES - 0.5]
+        for a, b in zip(limites[::2], limites[1::2]):
+            coupes = np.linspace(a, b, max(int((b - a) / 2.0), 1) + 1)
+            for c, d in zip(coupes, coupes[1:]):
+                x = (c + d) / 2
+                pierre(taille, (x, tablier(x) + 0.45, cote * (LARGE - 0.3)), (d - c, 1.0, 0.5), tourne_z(math.atan(pente(x))), use=0.3)
+        for sx in (-1, 1):
+            pierre(taille, (sx * BORNES, tablier(BORNES) + 0.5, cote * (LARGE - 0.2)), (1.05, 2.2, 1.05), use=0.3)
+        for x in PILES:
+            pierre(taille, (x, -0.8, cote * LARGE), (1.7, 3.4, 1.7), tourne_y(math.pi / 4), use=0.3)
+    for arche in ARCHES:
+        dessous(taille, arche, np.linspace(0, math.pi, 13), np.linspace(-LARGE, LARGE, 2), True, True)
+    return {"Loin_pierre": ("pierre", taille), "Loin_pave": ("pave", sol)}
 
 
 def paves(tas):
+    """Ceux du bord vont dans [tas] ; ceux d'une dalle qui peut tomber, dans la sienne, rendue."""
+    sols = {(i, j): Tas() for i in range(len(DALLES_X) - 1) for j in range(len(DALLES_Z) - 1)}
     for x0, x1 in decouper(-BOUT, BOUT, 0.46, 0.78):
         x = (x0 + x1) / 2
         base = tourne_z(math.atan(pente(x)))
@@ -162,8 +276,10 @@ def paves(tas):
             z = (z0 + z1) / 2
             orniere = 0.035 * math.exp(-((abs(z) - 1.1) / 0.35) ** 2)  # le passage des charrettes
             penche = base @ np.array([[1, R.normal(0, 0.012), 0], [0, 1, R.normal(0, 0.012)], [0, 0, 1.0]])
-            pierre(tas, (x, tablier(x) - 0.11 - orniere + R.uniform(-0.012, 0.018), z), (x1 - x0 - 0.035, 0.24, z1 - z0 - 0.035),
+            case = (int(np.searchsorted(DALLES_X, x)) - 1, int(np.searchsorted(DALLES_Z, z)) - 1)
+            pierre(sols.get(case, tas), (x, tablier(x) - 0.11 - orniere + R.uniform(-0.012, 0.018), z), (x1 - x0 - 0.035, 0.24, z1 - z0 - 0.035),
                    penche, teinte=R.uniform(0.55, 0.85), casse=0.035)
+    return sols
 
 
 def dans_une_breche(cote, x, marge=0.0):
@@ -242,7 +358,12 @@ def collisions():
     pieces = []
     bords = np.linspace(-BOUT, BOUT, 23)
     for a, b in zip(bords, bords[1:]):
-        pieces.append([(x, y, z) for x in (a, b) for y in (tablier(x), tablier(x) - 0.5) for z in (-LARGE + 0.05, LARGE - 0.05)])
+        # Autour des dalles qui tombent, il reste un rebord de chaque côté.
+        cotes = [(-LARGE + 0.05, LARGE - 0.05)]
+        if abs(a + b) / 2 < DALLES_X[-1]:
+            cotes = [(-LARGE + 0.05, DALLES_Z[0]), (DALLES_Z[-1], LARGE - 0.05)]
+        for z0, z1 in cotes:
+            pieces.append([(x, y, z) for x in (a, b) for y in (tablier(x), tablier(x) - 0.5) for z in (z0, z1)])
     for cote in (-1, 1):
         limites = [-BORNES + 0.5] + [v for breche in BRECHES[cote] for v in breche] + [BORNES - 0.5]
         for a, b in zip(limites[::2], limites[1::2]):
@@ -288,17 +409,20 @@ def brasero():
 
 
 def main():
-    taille, sol, dessous, terre = Tas(), Tas(), Tas(), Tas()
+    taille, sol, sous, terre = Tas(), Tas(), Tas(), Tas()
     parements(taille)
     claveaux(taille)
     parapets(taille)
     bornes(taille)
     becs(taille)
     eboulis(taille)
-    paves(sol)
-    coeur(dessous, terre)
+    sols = paves(sol)
+    coeur(sous, terre)
+    morceaux, chocs = dalles(sols)
     os.makedirs(ICI, exist_ok=True)
-    ecrire(os.path.join(ICI, "pont_pierre.glb"), {"Pierres": ("pierre", taille), "Paves": ("pave", sol), "Coeur": ("mur", dessous), "Terre": ("terre", terre)}, collisions())
+    ecrire(os.path.join(ICI, "pont_pierre.glb"), {"Pierres": ("pierre", taille), "Paves": ("pave", sol), "Coeur": ("mur", sous), "Terre": ("terre", terre),
+                                                    **morceaux, **de_loin()},
+           {**{"Choc%d" % k: points for k, points in enumerate(collisions())}, **chocs})
     ecrire(os.path.join(ICI, "brasero.glb"), brasero())
 
 
