@@ -67,6 +67,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
+| La muraille et le chemin du lac | jouable |
 | Murs qui se cassent | jouable |
 | Haute lande froide | jouable |
 | Un numéro par objet | jouable |
@@ -1109,6 +1110,23 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 | Passage au noir (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
 | Écran noir (s) | 0.8 | 0.8 | `scripts/bdd/data/reglages.json` |
 | Retour de l'image (s) | 0.5 | 0.5 | `scripts/bdd/data/reglages.json` |
+
+## La muraille et le chemin du lac
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Une haute muraille de pierre, avec ses tours, entoure la carte à la place des montagnes. La rivière sort par une arche, la gare a sa porte. Un chemin plat va du château au lac, sans colline à monter.
+
+- **Où** : Tout autour de la carte d'essai, et entre le château et le lac.
+- **Comment l'essayer** : Sortir du château par la grande porte et suivre le chemin jusqu'au lac, puis marcher jusqu'au bord de la carte. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud Muraille de scenes/essai.tscn dans scenes/main.tscn, avant Nature et SolLande, puis mettre "muraille": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place du mur (m du centre) | 203 | 203 | `scripts/bdd/data/muraille.json` |
+| Tours, le long de chaque côté (m) | [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0] | [-152.0, -101.0, -50.0, 0.0, 50.0, 101.0, 152.0] | `scripts/bdd/data/muraille.json` |
+| Arche et porte | [{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" }, { "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }] | [{ "cote": "nord", "place": 163.5, "large": 30.0, "passage": 15.0, "piece": "muraille_eau" }, { "cote": "sud", "place": 104.5, "large": 20.0, "passage": 8.5, "piece": "muraille_gare", "porte": "muraille_porte" }] | `scripts/bdd/data/muraille.json` |
+| Chemins aplanis | [{ "nom": "de la grande porte au lac", "large": 3.1, "points": [[57.0, -10.0], [53.0, -14.0], [53.0, -31.0], [57.0, -36.0], [67.0, -37.5], [71.0, -43.0], [72.0, -58.0], [73.0, -72.0], [74.0, -82.0]] }, { "nom": "de la porte nord au lac", "large": 2.8, "points": [[93.7, -31.0], [93.7, -36.0], [90.0, -44.0], [80.0, -52.0], [72.0, -60.0]] }] | [{ "nom": "de la grande porte au lac", "large": 3.1, "points": [[57.0, -10.0], [53.0, -14.0], [53.0, -31.0], [57.0, -36.0], [67.0, -37.5], [71.0, -43.0], [72.0, -58.0], [73.0, -72.0], [74.0, -82.0]] }, { "nom": "de la porte nord au lac", "large": 2.8, "points": [[93.7, -31.0], [93.7, -36.0], [90.0, -44.0], [80.0, -52.0], [72.0, -60.0]] }] | `scripts/bdd/data/muraille.json` |
 
 ## Murs qui se cassent
 
