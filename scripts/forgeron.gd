@@ -15,7 +15,7 @@ const GesteChauffe := preload("res://scripts/geste_chauffe.gd")
 const PanneauChauffe := preload("res://scripts/panneau_chauffe.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PORTE := "porté/"  # exemplaires.gd
-const HAUTEUR_ENCLUME := 1.05  # m
+const HAUTEUR_ENCLUME := 0.9  # m
 const ETINCELLES := {"parfaite": 34, "bonne": 20, "froide": 5, "brulee": 12}
 
 var _place := ""      # emplacement de la pièce sur l'enclume

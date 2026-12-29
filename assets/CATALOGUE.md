@@ -231,11 +231,11 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 ### `assets/metiers`
 
-Licence : par fichier, voir `assets/metiers/SOURCES.md`. 1 modèles, dont 1 utilisés.
+Licence : par fichier, voir `assets/metiers/SOURCES.md`. 3 modèles, dont 3 utilisés.
 
-#### Objets (1)
+#### Objets (3)
 
-- Utilisé dans le jeu (glb) : `marteau_forge`
+- Utilisé dans le jeu (glb) : `enclume`, `foyer`, `marteau_forge`
 
 ### `assets/quaternius/canon`
 
