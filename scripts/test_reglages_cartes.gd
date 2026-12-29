@@ -218,7 +218,7 @@ func _controler_les_reserves() -> void:
 
 # Cochés dans F1 sur la carte d'essai, ils y casseraient la barre de sorts et les vagues.
 func _controler_ceux_de_jeanzantest() -> void:
-	var siens := ["styles", "ameliorations", "blancs_en_or", "assauts", "touche_5_etourdi", "vendre_les_blancs"]
+	var siens := ["styles", "ameliorations", "blancs_en_or", "assauts", "touche_5_etourdi", "vendre_les_blancs", "dragon_sur_l_ile"]
 	for reglages in ["", "essai"]:
 		Catalogue.choisir_reglages(reglages)
 		for nom in siens:

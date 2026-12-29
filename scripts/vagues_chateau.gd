@@ -828,8 +828,9 @@ func suivis() -> Array[Dictionary]:
 	return []
 
 
-# Le combat du lac : Cethiel, les îles, puis un vol contre le dragon vert, trois fois. Sa
-# vie se bloque à chaque vol ; sans le dire, on croit à une panne.
+# Le combat du lac : Cethiel, les îles, puis le dragon vert posé au sommet. Sans le système
+# « dragon_sur_l_ile » : un vol contre lui, trois fois ; sa vie se bloque à chaque vol, et
+# sans le dire, on croit à une panne.
 func _suite_au_lac() -> String:
 	var evenement := get_tree().get_first_node_in_group("evenement_manche")
 	if evenement == null or int(evenement.memoire.etat.get("etape", 0)) < 2:
@@ -838,6 +839,11 @@ func _suite_au_lac() -> String:
 	var gardee: Array = combat.vie_gardee() if combat != null else []
 	if gardee.is_empty():
 		return "Le dragon vert est mort"
+	if combat.ile != null:
+		if evenement.memoire.etat.get("phase", "combat") != "montee":
+			return "Bats Cethiel"
+		return "Frappe le dragon vert, au sommet des îles" if combat.ile.pose() \
+			else "Monte au sommet des îles : le dragon vert s'y posera"
 	var vol := mini(int(gardee[1]) + 1, VOLS)
 	if combat.en_vol_de_combat():
 		if combat.cible.plancher > 0 and gardee[0] <= combat.cible.plancher:
@@ -875,6 +881,7 @@ func _declarer_commandes() -> void:
 	var table: GDScript = load(Commandes)
 	table.ajouter("vague", "vague de Luthien (N : la vague N, porte : la foule devant la porte, stop : arrêter)", commande)
 	table.ajouter("chateau", "vie du château, de 1 à 100 : /chateau 10", _commande_chateau)
+	table.ajouter("dragon", "le combat du dragon vert, tout de suite : Cethiel vaincu, juste avant le sommet", _commande_dragon)
 	table.ajouter("fin", "montrer l'écran de fin, sans rien perdre : foule, seul, dragon, mur, gardien, chute, chateau, record, victoire", _commande_fin)
 
 
@@ -885,6 +892,27 @@ func _commande_chateau(arguments: PackedStringArray) -> String:
 	_assaut.vie = int(arguments[0]) / 100.0
 	_montrer_le_chateau()
 	return "Château à %d %%" % int(arguments[0])
+
+
+func _commande_dragon(_arguments: PackedStringArray) -> String:
+	commande(PackedStringArray(["10"]))
+	_monter_au_dragon()
+	return "Le dragon vert, au sommet des îles. Pour un vrai combat : /niveau 14 d'abord."
+
+
+# La vague part à l'image suivante, et les îles se construisent en quelques images.
+func _monter_au_dragon() -> void:
+	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	await vague_commencee
+	await get_tree().physics_frame
+	evenement.passer_au_dragon()
+	var iles: Node3D = evenement._acteur("iles")
+	while not iles.presentes or not iles.is_visible_in_tree():
+		await get_tree().physics_frame
+	var pont: Array = iles.trajets[-1]
+	_joueur.global_position = iles.to_global(pont[1].lerp(pont[2], 0.6)) + HAUT * 0.2
+	_joueur.velocity = Vector3.ZERO
+	_joueur.reset_physics_interpolation()
 
 
 func _commande_fin(arguments: PackedStringArray) -> String:

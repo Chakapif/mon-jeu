@@ -1,0 +1,285 @@
+extends SceneTree
+## =============================================================================
+## test_dragon_ile.gd — Le dragon vert, posé sur la dernière île (Jeanzantest)
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_dragon_ile.gd
+## Système « dragon_sur_l_ile ». Cethiel vaincu, il se pose quand le héros arrive au
+## sommet, se frappe à pied de tous les côtés, et sa mort donne la victoire. La partie
+## passe par le vrai fichier, comme dans test_quitter_la_vague.gd.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const CHEMIN := "user://test_dragon_ile.json"
+const NIVEAU := 14
+const VIE := 138000  # 60 000 au niveau 1
+
+var _echecs := 0
+var _joueur: Node
+var _corps: CharacterBody3D
+var _vagues: Node
+var _ev: Node
+var _iles: Node3D
+var _combat: Node
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		_joueur.personnage.invulnerable = true
+		var choix := current_scene.get_node_or_null("EcranChoix")
+		if choix != null and choix.est_ouvert():
+			choix._ouvert_depuis = 10.0
+			choix.choisir(0)
+		await physics_frame
+
+
+func _attendre(condition: Callable, images := 900) -> bool:
+	for i in images:
+		if condition.call():
+			return true
+		await _images(1)
+	return condition.call()
+
+
+func _aller(scene: String) -> void:
+	change_scene_to_file(scene)
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == scene:
+			break
+
+
+func _ouvrir() -> void:
+	await _aller(Cartes.CARTES["jeanzantest"]["scene"])
+	_joueur = root.get_node("Joueur")
+	_corps = current_scene.get_node("Player")
+	_vagues = current_scene.get_node("Vagues")
+	_ev = current_scene.get_node("Essais/EvenementManche")
+	for nom in ["Ennemis", "BulleEnnemis"]:
+		current_scene.get_node(nom).process_mode = Node.PROCESS_MODE_DISABLED
+	await _images(30)
+	_relire()
+
+
+# Une remise à neuf remplace les îles et le dragon.
+func _relire() -> void:
+	_iles = _ev._acteur("iles")
+	_combat = _ev._acteur("dragon_volant").get_node("Combat")
+
+
+func _lancer() -> void:
+	DirAccess.remove_absolute(CHEMIN)
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
+	root.get_node("Sauvegarde").chemin = CHEMIN
+	root.get_node("Sauvegarde").demarrer()
+	await _ouvrir()
+	_joueur.quetes.passer("quete_premiers_os")
+	_joueur.personnage.definir_niveau(NIVEAU)
+	await _images(120)
+	await _il_se_pose()
+	await _on_le_frappe_partout()
+	await _il_ne_pousse_personne()
+	await _tomber_de_l_ile()
+	await _quitter_en_plein_combat()
+	await _il_meurt()
+	await _une_ancienne_partie()
+	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+func _commande_dragon() -> void:
+	load("res://scripts/commandes_terminal.gd").executer("/dragon")
+	await _attendre(func() -> bool: return _ev.est_la_manche() and _ev.memoire.etat.get("phase", "") == "montee" \
+			and _ev._acteur("iles").presentes and _corps.global_position.y > 30.0)
+	_relire()
+	await _images(10)
+
+
+func _sommet() -> Vector3:
+	return _iles.to_global(_iles.centre(_iles.positions.size() - 1))
+
+
+func _poser(point: Vector3) -> void:
+	_corps.global_position = point + Vector3.UP * 0.1
+	_corps.velocity = Vector3.ZERO
+	_corps.reset_physics_interpolation()
+	await _images(4)
+
+
+# Un point autour du dragon (0 : devant sa tête, 180 : derrière sa queue), à [param
+# ecart] m du bord de son corps.
+func _autour(degres: float, ecart: float) -> Vector3:
+	var sens: Vector3 = _combat.cible.avant().rotated(Vector3.UP, deg_to_rad(degres))
+	var point := _sommet()
+	while _combat.cible.distance_bord(point) < ecart:
+		point += sens * 0.05
+	return point
+
+
+func _pv() -> int:
+	return _combat.cible.personnage.obtenir_pv()
+
+
+func _il_se_pose() -> void:
+	print("\n-- Il se pose quand le héros arrive --")
+	await _commande_dragon()
+	var attaques: Node = _combat._attaques
+	_verifier(_corps.global_position.distance_to(_sommet()) > 22.0 and _ev._est_mort("boss"), "/dragon : Cethiel est mort, le héros est sur le dernier pont")
+	await _images(240)
+	var cible: Node3D = _combat.cible
+	_verifier(_combat._dragon.corps().global_position.y > _sommet().y + 8.0 and not cible.touchable and cible.hors_d_atteinte(),
+		"tant qu'on est sur le pont, il vole, et on ne peut ni le viser ni le blesser")
+	var avant := _pv()
+	cible.subir_degats(5000)
+	_verifier(_pv() == avant and "île" in current_scene.get_node("Player/Ciblage")._cadre.etiquette_message.text,
+		"un coup dans le vide ne lui fait rien : « %s »" % current_scene.get_node("Player/Ciblage")._cadre.etiquette_message.text)
+	await _poser(_sommet() + (_corps.global_position - _sommet()) * Vector3(1, 0, 1) * 0.6)
+	var images := Engine.get_physics_frames()
+	var pose := await _attendre(func() -> bool: return cible.touchable, 400)
+	var duree := (Engine.get_physics_frames() - images) / 60.0
+	var corps: Vector3 = _combat._dragon.corps().global_position
+	_verifier(pose and duree <= 3.6, "il est posé %.1f s après" % duree)
+	_verifier(absf(corps.y - _sommet().y - _combat._dragon.hauteur_posee()) < 0.05 and Vector2(corps.x - _sommet().x, corps.z - _sommet().z).length() < 0.1,
+		"les pattes au sol, au milieu de l'île")
+	_verifier(cible.global_position.distance_to(_sommet()) < 0.1 and cible.avant().dot((_corps.global_position - _sommet()).normalized()) > 0.9, "face au héros")
+	_verifier(cible.personnage.obtenir_pv_max() == VIE and _pv() == VIE and VieSelonNiveau.vie_du_final(_corps, "dragon_ile") == VIE,
+		"%d points de vie au niveau %d" % [cible.personnage.obtenir_pv_max(), NIVEAU])
+	_verifier(_combat._barre.visible and "dragon vert" in _vagues.suivis()[0]["suite"], "sa barre est là. Suivi : %s" % _vagues.suivis()[0]["suite"])
+	await _images(1200)
+	_verifier(attaques.suspendu and attaques.genre == "" and attaques.arcs.all(func(arc) -> bool: return arc.libre())
+		and _combat._dragon.corps().global_position.distance_to(corps) < 0.1, "20 s après : toujours posé, ni piqué ni mur de feu")
+	_verifier(not _combat.en_vol_de_combat() and _iles.get_children().filter(func(n: Node) -> bool: return "vol_de_combat" in n).all(
+		func(n: Node) -> bool: return n.eteint and not n.vol_de_combat), "le tremplin du sommet reste éteint : aucun vol contre lui")
+
+
+func _on_le_frappe_partout() -> void:
+	print("\n-- On le frappe de tous les côtés --")
+	var cible: Node3D = _combat.cible
+	for style: String in ["guerrier rare", "elfe rare", "mage rare"]:
+		current_scene.get_node("CommandesStyles").style(PackedStringArray(style.split(" ")))
+		await _images(30)
+		var rates := []
+		for degres in range(0, 360, 45):
+			await _poser(_autour(degres, 1.5))
+			current_scene.get_node("Player/Ciblage").choisir(cible)
+			var combat := _corps.get_node("CombatJoueur")
+			var avant := _pv()
+			var touche := false
+			for essai in 40:
+				_joueur.personnage.definir_mana(_joueur.personnage.obtenir_mana_max())
+				combat.lancer_case(0)
+				await _images(6)
+				if _pv() < avant:
+					touche = true
+					break
+			if not touche:
+				rates.append(degres)
+			await _images(40)
+		_verifier(rates.is_empty(), "%s : son premier sort touche des 8 côtés %s" % [style, rates])
+	await _poser(_autour(180.0, 1.5))
+	_verifier(cible.distance_bord(_corps.global_position) < 2.0 and _corps.global_position.distance_to(_sommet()) > 10.0,
+		"derrière, c'est la queue qu'on frappe, à %.0f m du milieu du corps" % _corps.global_position.distance_to(_sommet()))
+
+
+func _il_ne_pousse_personne() -> void:
+	print("\n-- On passe dessous --")
+	await _poser(_autour(90.0, 4.0))
+	var depart := _corps.global_position
+	await _images(60)
+	_verifier(_corps.global_position.distance_to(depart) < 0.1, "à côté de lui, on n'est pas poussé")
+	Input.action_press("avancer")
+	var but := _autour(270.0, 4.0)
+	var passe := await _attendre(func() -> bool:
+		var ecart := (but - _corps.global_position) * Vector3(1, 0, 1)
+		_corps.cap = atan2(ecart.x, ecart.z)
+		return ecart.length() < 1.0, 240)
+	Input.action_release("avancer")
+	_verifier(passe and absf(_corps.global_position.y - _sommet().y) < 0.5, "on traverse l'île sous son ventre")
+
+
+func _tomber_de_l_ile() -> void:
+	print("\n-- Tomber de l'île --")
+	var cible: Node3D = _combat.cible
+	cible.personnage.definir_pv(roundi(VIE * 0.6))
+	await _images(3)
+	await _poser(_iles.to_global(_iles.trajets[0][0]) + Vector3(-6.0, 3.0, 0.0))
+	await _images(60)
+	var avant := _pv()
+	cible.subir_degats(5000)
+	_verifier(_pv() == avant and not cible.touchable and _combat.ile.pose(), "en bas : il reste posé, on ne peut plus le blesser")
+	await _images(600)
+	_verifier(_pv() == avant, "il ne se soigne pas (%d %%)" % roundi(100.0 * _pv() / VIE))
+	await _poser(_autour(0.0, 3.0))
+	_verifier(cible.touchable and _pv() == avant, "de retour au sommet : on le frappe à nouveau, avec ses blessures")
+
+
+func _quitter_en_plein_combat() -> void:
+	print("\n-- Quitter en plein combat --")
+	await _images(30)
+	await _quitter_et_revenir()
+	_verifier(await _attendre(func() -> bool: return _ev.memoire.etat.get("phase", "") == "montee" and _vagues.numero == 10), "la vague 10 reprend, Cethiel reste mort")
+	_verifier(not _ev._acteur("boss").visible, "et son corps n'est pas revenu")
+	await _attendre(func() -> bool: return _iles.presentes)
+	await _poser(_sommet() + Vector3(12.0, 0.0, 0.0))
+	_verifier(await _attendre(func() -> bool: return _combat.cible.touchable, 400), "il se pose à nouveau")
+	_verifier(absi(_pv() - roundi(_combat.cible.personnage.obtenir_pv_max() * 0.6)) <= 2, "avec les blessures d'avant (%d %%)" % roundi(100.0 * _pv() / _combat.cible.personnage.obtenir_pv_max()))
+
+
+func _quitter_et_revenir() -> void:
+	var sauvegarde := root.get_node("Sauvegarde")
+	sauvegarde.conclure()
+	await _aller("res://scenes/accueil.tscn")
+	sauvegarde.fermer_carte()
+	Catalogue.choisir_reglages(Cartes.CARTES["jeanzantest"]["reglages"])
+	sauvegarde.chemin = CHEMIN
+	sauvegarde.demarrer()
+	await _ouvrir()
+
+
+func _il_meurt() -> void:
+	print("\n-- Sa mort donne la victoire --")
+	var cible: Node3D = _combat.cible
+	var dragon: Node3D = _combat._dragon
+	var victoires: int = _joueur.assaut.cethiel_battu
+	cible.subir_degats(cible.personnage.obtenir_pv_max())
+	await _images(20)
+	_verifier(not cible.est_vivant() and dragon.is_visible_in_tree() and not _joueur.assaut.gagnee, "il s'affaisse sous nos yeux")
+	_verifier(await _attendre(func() -> bool: return _joueur.assaut.gagnee, 400) and _joueur.assaut.cethiel_battu == victoires + 1, "puis c'est la victoire, sans voler ni relever Cethiel")
+	await _images(120)
+	var corps: Node3D = cible if is_instance_valid(cible) else null
+	_verifier(corps != null and corps.is_visible_in_tree() and absf(corps.global_position.y - _sommet().y) < 1.0 and corps.global_position.distance_to(_sommet()) < 5.0,
+		"son corps reste sur l'île")
+	_verifier(corps != null and not corps.butin.is_empty(), "avec son butin %s" % [corps.butin if corps != null else {}])
+	await _poser(corps.global_position + Vector3(2.0, 0.0, 2.0))
+	_verifier(current_scene.find_child("ButinJoueur", true, false).fouiller(corps), "on le fouille")
+	_verifier(_ev._acteur("iles").is_visible_in_tree() and _ev._acteur("iles").get_children().filter(func(n: Node) -> bool: return "vol_de_combat" in n).all(
+		func(n: Node) -> bool: return not n.eteint and not n.vol_de_combat), "les îles restent, le tremplin s'allume pour redescendre")
+	_verifier(await _attendre(func() -> bool: return _vagues._ecran != null, 400) and "VICTOIRE" in _vagues._ecran.texte(), "l'écran de victoire")
+
+
+# Écrite avant ce changement : Cethiel relevé une fois, le dragon déjà blessé en vol.
+func _une_ancienne_partie() -> void:
+	print("\n-- Une ancienne partie, Cethiel déjà relevé --")
+	for i in 70:
+		await process_frame
+	_vagues._ecran.find_child("Action", true, false).pressed.emit()
+	await _images(10)
+	await _commande_dragon()
+	_ev.memoire.etat = {"etape": 2, "morts": [], "phase": "combat", "releves": 1, "vie_dragon": [3000, 1], "lieu_boss": [70.0, 0.0, -80.0]}
+	_ev.memoire.enregistrer()
+	await _quitter_et_revenir()
+	_verifier(await _attendre(func() -> bool: return _ev.memoire.etat.get("phase", "") == "montee"), "il reste mort : il n'y a plus qu'à monter")
+	_verifier(not _ev._acteur("boss").visible and _ev._est_mort("boss"), "Cethiel n'est plus là")
+	await _attendre(func() -> bool: return _iles.presentes)
+	await _poser(_sommet() + Vector3(12.0, 0.0, 0.0))
+	_verifier(await _attendre(func() -> bool: return _combat.cible.touchable, 400) and _pv() == _combat.cible.personnage.obtenir_pv_max() and _pv() > 50000,
+		"le dragon vert se pose, avec toute sa vie (%d)" % _pv())
