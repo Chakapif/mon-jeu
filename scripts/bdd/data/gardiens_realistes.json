@@ -2,6 +2,8 @@
 	"_lisez_moi": "Les gardiens des îles en créatures réalistes (système gardiens_realistes, la seule carte d'essai). Attaques, durées, vies et vitesses ne sont pas ici : gardiens_iles.json et pnjs.json, inchangés.",
 	"_degats_part": "Part de la vie que retire le coup de chaque combat, une fois comptée l'armure du héros pour lequel il est réglé (rare, à son niveau : regle_degats.json). Remplace, sur la carte d'essai, le « degats_part » de gardiens_iles.json ; une créature a celle du monstre dont elle reprend le combat. Au plus 0.25 pour une grosse erreur, 0.15 pour une petite. Un coup annoncé qu'on n'a pas évité est une grosse erreur.",
 	"degats_part": {"gardien_ogre": 0.25, "gardien_yeti": 0.25, "gardien_elementaire": 0.25, "gardien_geant": 0.25},
+	"_poursuite": "Le joueur tombé de l'île : le gardien saute après lui et se bat en bas (poursuite_gardien.gd). attente_s : temps avant de partir ; saut_s : durée du saut ; repos_s : avant sa première attaque en bas ; rayon_m : jusqu'où ses attaques portent autour de lui ; lache_m et perdu_s : plus loin que cela, aussi longtemps, il remonte. {} : il attend sur son île.",
+	"poursuite": {"attente_s": 1.0, "saut_s": 1.6, "repos_s": 1.0, "rayon_m": 20.0, "lache_m": 45.0, "perdu_s": 4.0},
 	"_emplacements": "Six places, dans n'importe quel ordre. gardien : une créature d'ici, un ancien monstre (gardien_ogre…), ou \"\" pour une place vide. ile : null, son île est tirée au sort au début de chaque partie, puis gardée dans la sauvegarde ; 0 à 5, il garde toujours cette île (0 : celle de l'escalier).",
 	"emplacements": [
 		{"gardien": "gardien_tisseuse", "ile": null},

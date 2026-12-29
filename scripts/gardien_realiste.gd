@@ -9,12 +9,14 @@ extends "res://scripts/gardien.gd"
 
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
 const Sursaut := preload("res://scripts/sursaut.gd")
+const Poursuite := preload("res://scripts/poursuite_gardien.gd")
 const A_L_ARRET := 0.2     # m/s : en dessous, il ne marche pas
 const TOURNE_A_PEINE := 0.4  # rad/s : en dessous, il ne lève pas les pattes
 
 var anim_tourne := ""
 var _cap := 0.0
 var _sursaut: Sursaut
+var _poursuite: Poursuite  # null : il ne quitte pas son île
 
 
 func _lire_la_fiche() -> Dictionary:
@@ -36,6 +38,8 @@ func _boucles_en_plus() -> Array:
 
 func _ready() -> void:
 	super()
+	if not Realistes.poursuite().is_empty():
+		_poursuite = Poursuite.new(self, Realistes.poursuite())
 	_regarder(centre_ile - global_position)  # il sort du portail face à l'île
 	modele_racine.global_rotation.y = _cap
 	var barre := get_node_or_null("BarreVie") as Node3D
@@ -51,10 +55,40 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var avant := global_position
-	super(delta)
+	if _poursuite == null or etat == Etat.MORT or not actif or not _poursuite.avancer(delta):
+		super(delta)
 	if etat == Etat.MORT or not actif:
 		return
+	if _poursuite != null and _poursuite.etape == Poursuite.EN_L_AIR:
+		_pivoter(delta)
+		return
+	if en_bas() and zones.is_empty() and not _poursuite.au_sec(global_position):
+		global_position = avant  # il s'arrête au bord de l'eau
 	_accorder_les_pas((global_position - avant) / delta, _pivoter(delta))
+
+
+## Vrai quand il a sauté de son île après le joueur.
+func en_bas() -> bool:
+	return _poursuite != null and _poursuite.au_sol()
+
+
+func sur_l_ile(point: Vector3) -> bool:
+	return _poursuite.a_portee(point) if en_bas() else super(point)
+
+
+# En bas, à la hauteur du sol sous chaque point.
+func _ramener(point: Vector3) -> Vector3:
+	var ici := super(point)
+	if en_bas():
+		ici.y = _poursuite.sol(Vector3(ici.x, point.y, ici.z))
+	return ici
+
+
+func _zone(centre: Vector3, rayon: float, devant := Vector3.BACK, demi_angle := 180.0) -> Dictionary:
+	var zone := super(centre, rayon, devant, demi_angle)
+	if en_bas():
+		zone["centre"].y = _poursuite.sol(centre)
+	return zone
 
 
 ## Il vise tout de suite, son corps suit : l'attaque part vers le même point qu'avant.

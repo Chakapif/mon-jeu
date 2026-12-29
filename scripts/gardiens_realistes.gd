@@ -20,6 +20,11 @@ static func _donnees() -> Dictionary:
 	return _lus
 
 
+## Comment ils suivent un joueur tombé de l'île (poursuite_gardien.gd) ; {} : ils attendent.
+static func poursuite() -> Dictionary:
+	return _donnees().get("poursuite", {})
+
+
 ## L'entrée de cette créature dans les données, {} pour un ancien monstre.
 static func entree(id: String) -> Dictionary:
 	return _donnees().get("gardiens", {}).get(id, {})
