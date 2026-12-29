@@ -29,13 +29,16 @@ const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const Reglages := preload("res://scripts/combats_dynamiques.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
+const Calques := preload("res://scripts/calques.gd")
 const CLIP_BOND := "1H_Melee_Attack_Jump_Chop"
 const CLIPS_COTE := {-1: "Running_Strafe_Left", 1: "Running_Strafe_Right"}
 const HAUTEUR_TOUCHEE := 2.0
 ## Il retombe à cette distance au moins d'un autre squelette, dans l'une de ces directions.
 const PLACE_LIBRE := 0.6
 const ANGLES_DE_CHUTE := [0.0, 45.0, -45.0, 90.0, -90.0]
-const HAUTEUR_DU_PAS := 0.3  # mètres : une bosse du sol n'arrête pas un pas de côté
+const HAUTEUR_DU_PAS := 0.3  # mètres : une bosse du sol n'arrête ni un pas de côté ni un bond
+const HAUTEUR_DE_SAUT := 3.0 # mètres sous les pieds du héros où chercher son sol, s'il saute
+const ETAPE := 0.5          # mètres entre deux regards au sol, sur le trajet du bond
 const RETENTER := 0.4       # secondes, quand la place manque
 
 var fiche: Dictionary       ## ce que lit signes_coup_annonce.gd : rayon, durée, couleur
@@ -182,17 +185,50 @@ func _au_contact() -> bool:
 
 
 # Juste devant le milieu du cercle : son arme, elle, l'atteint. Jamais sur un autre
-# squelette : la place prise, il retombe à côté ; tout autour, il ne saute pas.
+# squelette : la place prise, il retombe à côté ; tout autour, il ne saute pas. Ni au pied
+# d'une estrade où se tient le héros : il y resterait coincé, il en fait le tour par la route.
 func _trouver_ou_retomber(vers_joueur: Vector3) -> bool:
 	var but: Vector3 = _ennemi._joueur.global_position
 	centre = Vector3(but.x, _ennemi.global_position.y, but.z)
 	var devant := (vers_joueur * Vector3(1.0, 0.0, 1.0)).normalized() * float(fiche["devant_m"])
 	for angle: float in ANGLES_DE_CHUTE:
 		_arrivee = centre - devant.rotated(Vector3.UP, deg_to_rad(angle))
-		if not Voisinage.occupe(_ennemi, _arrivee, PLACE_LIBRE) and not _visee_par_un_autre(_arrivee):
+		if not Voisinage.occupe(_ennemi, _arrivee, PLACE_LIBRE) and not _visee_par_un_autre(_arrivee) \
+				and _accessible(_arrivee):
 			return true
 	_attente_bond = RETENTER
 	return false
+
+
+# Son bond est à plat. Pas après pas jusqu'à [param place], rien du décor ne l'arrête, et le
+# héros n'est pas plus haut. Une pente se remonte et un trou se saute ; une marche ou un muret
+# plus haut qu'un pas, non.
+func _accessible(place: Vector3) -> bool:
+	var pas := Vector3.UP * HAUTEUR_DU_PAS
+	var ici := _ennemi.global_position
+	var vers := (place - ici) * Vector3(1.0, 0.0, 1.0)
+	var etapes := ceili(vers.length() / ETAPE)
+	var corps := PhysicsShapeQueryParameters3D.new()
+	corps.shape = _ennemi.collision.shape
+	corps.collision_mask = Calques.OBSTACLES
+	corps.exclude = [_ennemi._joueur.get_rid()]  # il est sur le calque du décor
+	for i in etapes:
+		var la := _sol(ici + vers / etapes + pas, 2.0 * HAUTEUR_DU_PAS)
+		if not la.is_finite():
+			la = ici + vers / etapes
+		corps.transform = _ennemi.collision.global_transform.translated(ici - _ennemi.global_position + pas)
+		corps.motion = la - ici
+		if _ennemi.get_world_3d().direct_space_state.cast_motion(corps)[0] < 1.0:
+			return false
+		ici = la
+	return _sol(_ennemi._joueur.global_position + pas, HAUTEUR_DE_SAUT).y - ici.y <= HAUTEUR_DU_PAS
+
+
+# Le décor sous [param point], jusqu'à [param dessous] mètres. Vector3.INF s'il n'y en a pas.
+func _sol(point: Vector3, dessous: float) -> Vector3:
+	var rayon := PhysicsRayQueryParameters3D.create(point, point + Vector3.DOWN * dessous,
+		Calques.OBSTACLES, [_ennemi._joueur.get_rid()])
+	return _ennemi.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", Vector3.INF)
 
 
 # Un autre est déjà en l'air pour retomber là.

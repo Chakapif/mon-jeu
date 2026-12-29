@@ -35,7 +35,7 @@ func _lancer() -> void:
 		await _ailleurs()
 	await _banc.ouvrir("essai")
 	_regles = Catalogue.reglages_combats()["ennemis"]
-	for partie: Array in [["bond", _bond], ["limite", _limite], ["places", _places], ["tour", _tour], ["suite", _enchainement],
+	for partie: Array in [["bond", _bond], ["limite", _limite], ["places", _places], ["marches", _marches], ["tour", _tour], ["suite", _enchainement],
 			["esquive", _esquive], ["tireur", _tireur]]:
 		if demandees.is_empty() or partie[0] in demandees:
 			await partie[1].call()
@@ -184,6 +184,42 @@ func _places() -> void:
 	e.set_physics_process(false)
 	await _banc.images(3)
 	_verifier(get_node_count_in_group(CoupAnnonce.GROUPE) == 0, "figé en plein bond, il rend sa place aux autres")
+
+
+# Un bond est à plat : il remonte une pente, pas une marche ni un muret (l'estrade du donjon :
+# test_ennemis_dans_les_tours). L'ennemi ne marche pas : seul un bond l'approcherait.
+func _marches() -> void:
+	print("-- Une pente, une marche, un muret --")
+	_seulement("bond")
+	var pente := atan(0.8 / 5.0)
+	for cas: Array in [
+			["en haut d'une pente", Vector3(4.0, 0.2, 14.0), Vector3(0.0, 0.4, 2.5) - Vector3.UP.rotated(Vector3.RIGHT, pente) * 0.1, pente, 0.8, true],
+			["sur une marche de 0,9 m", Vector3(3.0, 0.9, 3.0), Vector3(0.0, 0.45, 0.0), 0.0, 0.9, false],
+			["derrière un muret", Vector3(6.0, 0.6, 0.3), Vector3(0.0, 0.3, 2.5), 0.0, 0.0, false]]:
+		await _banc.vider()
+		var bloc := StaticBody3D.new()
+		var forme := CollisionShape3D.new()
+		forme.shape = BoxShape3D.new()
+		forme.shape.size = cas[1]
+		bloc.add_child(forme)
+		bloc.transform = Transform3D(Basis(Vector3.RIGHT, cas[3]), BancCombat.SOL + cas[2])
+		_banc.add_child(bloc)
+		var place := _banc.joueur.global_position
+		_banc.joueur.global_position = BancCombat.SOL + Vector3.UP * (float(cas[4]) + 0.05)
+		await _banc.secondes(0.3)
+		_verifier(absf(_banc.joueur.global_position.y - BancCombat.SOL.y - float(cas[4])) < 0.15, "le héros est %s" % cas[0])
+		var e := _venir(5.0)
+		e.vitesse = 0.001
+		await _banc.secondes(0.2)
+		var conduite: Node = e.get_node(NOM)
+		conduite._attente_bond = 0.0
+		var bondit := await _attendre(func() -> bool: return conduite.annonce > 0.0, 2.0)
+		_verifier(bondit == cas[5], "%s : il %s" % [cas[0], "bondit" if bondit else "ne bondit pas"])
+		if bondit:
+			await _attendre(func() -> bool: return conduite.annonce <= 0.0, 2.0)
+			_verifier(_banc.loin(e) < e.portee_attaque, "et il retombe au contact (%.2f m)" % _banc.loin(e))
+		bloc.free()
+		_banc.joueur.global_position = place
 
 
 func _tour() -> void:
