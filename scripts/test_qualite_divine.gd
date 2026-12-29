@@ -192,12 +192,13 @@ func _tester_perdue() -> void:
 			["au sol", {}, {}, [], [_fiche_au_sol(VUE, 1)]]]:
 		await _rouvrir(partie.call(cas[1], cas[2], cas[3], cas[4]))
 		_verifier(_combien() == 1, "%s : pas de seconde (%d)" % [cas[0], _combien()])
-	await _rouvrir(partie.call({"dague": 24}))
+	var places := int(Catalogue.reglages_butin()["cases_sac"])
+	await _rouvrir(partie.call({"dague": places}))
 	var dits: Array = _scene.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text.begins_with("Sac plein : Longue-vue"))
-	_verifier(_combien() == 0 and _joueur.inventaire.compter("dague") == 24 and dits.size() == 1, "sac plein : un message, rien n'est perdu")
+	_verifier(_combien() == 0 and _joueur.inventaire.compter("dague") == places and dits.size() == 1, "sac plein : un message, rien n'est perdu")
 	_joueur.inventaire.retirer("dague", 1)
 	await _rouvrir()
-	_verifier(_combien() == 1 and _joueur.inventaire.compter("dague") == 23, "une place faite, carte rouverte : elle est là")
+	_verifier(_combien() == 1 and _joueur.inventaire.compter("dague") == places - 1, "une place faite, carte rouverte : elle est là")
 
 
 func _combien() -> int:
