@@ -1,5 +1,5 @@
 {
-	"_": "Réglages de chateau_cassable.gd. PROVISOIRE. pans : les murs du château qui se cassent (pans droits de chateau.tscn) ; leurs coups et leur brèche sont dans murs_cassables.json. centre : x et z du milieu de la cour, pour savoir où est le dehors. portes : une ligne par porte. pan : le mur ou l'entrée qui la porte. arche_m : où percer l'arche, le long du pan (sans cette clé, la porte est au milieu d'une entrée déjà ouverte). arche_faite : true si le modèle du mur a déjà cette arche. ouverture_m : largeur et hauteur du passage. gond_m, battant_m, recul_m, demi_passage_m : voir porte_du_chateau.gd. par_coup : matériaux pour réparer un coup reçu, donc trois fois plus pour une brèche. tient_s : temps qu'un ennemi seul met à enfoncer la porte fermée. detour_m : il préfère une brèche si elle rallonge son chemin de moins que ça. se_refait_s : une porte abîmée mais debout se remet seule après ce temps sans coup. cloche : place dans la cour, et nom d'un évènement de sons.json (vide : aucun son). recompense : ce que donne un siège repoussé, vide tant que le game designer n'a pas choisi (#423) ; rien ne la lit encore.",
+	"_": "Réglages de chateau_cassable.gd. PROVISOIRE. pans : les murs du château qui se cassent (pans droits de chateau.tscn) ; leurs coups et leur brèche sont dans murs_cassables.json. centre : x et z du milieu de la cour, pour savoir où est le dehors. portes : une ligne par porte. pan : le mur ou l'entrée qui la porte. arche_m : où percer l'arche, le long du pan (sans cette clé, la porte est au milieu d'une entrée déjà ouverte). arche_faite : true si le modèle du mur a déjà cette arche. ouverture_m : largeur et hauteur du passage. gond_m, battant_m, recul_m, demi_passage_m : voir porte_du_chateau.gd. par_coup : matériaux pour réparer un coup reçu, donc trois fois plus pour une brèche. tient_s : temps qu'un ennemi seul met à enfoncer la porte fermée. detour_m : il préfère une brèche si elle rallonge son chemin de moins que ça. se_refait_s : une porte abîmée mais debout se remet seule après ce temps sans coup. cloche : place dans la cour, et nom d'un évènement de sons.json (vide : aucun son).",
 	"pans": ["Mur_Nord_1", "Mur_Nord_2", "Mur_Sud_1", "Mur_Sud_2", "Mur_Est_1", "Mur_Est_2", "Mur_Ouest"],
 	"mur": {"objet": "pierre", "par_coup": 5},
 	"centre": [90.0, 0.0],
@@ -14,6 +14,5 @@
 			"gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.21, "demi_passage_m": 1.25,
 			"objet": "buche", "reparer": 3, "coups": 3, "tient_s": 12.0, "se_refait_s": 20.0, "detour_m": 40.0}
 	},
-	"cloche": {"position": [64.5, 0.0, -15.5], "cap_degres": 90, "duree_s": 4.0, "son": ""},
-	"recompense": {}
+	"cloche": {"position": [64.5, 0.0, -15.5], "cap_degres": 90, "duree_s": 4.0, "son": ""}
 }

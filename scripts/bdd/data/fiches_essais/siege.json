@@ -1,7 +1,7 @@
 {
 	"id": "siege",
 	"nom": "Le siège du château",
-	"description": "Dix vagues attaquent le château pour détruire ton coffre personnel. Les ennemis arrivent par la grande porte, par la porte de gauche ou par celle de droite : la cloche sonne et une ligne à l'écran le dit cinq secondes avant. Près de la cloche, un recruteur vend un groupe de cinq mercenaires, pour ce siège seulement ; ensuite, il propose à part la gardienne du grimoire, qui trace au sol un sceau de runes : s'il se ferme, les ennemis pris dedans ne bougent plus un moment, mais un coup reçu pendant qu'elle le trace le brise. Entre deux vagues, tu as trente secondes pour réparer les murs et les portes. Tu gagnes si la dernière vague est battue. Tu perds si le coffre est détruit, si tu tombes, ou si tu quittes le jeu avant la fin.",
+	"description": "Dix vagues attaquent le château pour détruire ton coffre personnel. Les ennemis arrivent par la grande porte, par la porte de gauche ou par celle de droite : la cloche sonne et une ligne à l'écran le dit cinq secondes avant. Près de la cloche, un recruteur vend un groupe de cinq mercenaires, pour ce siège seulement ; ensuite, il propose à part la gardienne du grimoire, qui trace au sol un sceau de runes : s'il se ferme, les ennemis pris dedans ne bougent plus un moment, mais un coup reçu pendant qu'elle le trace le brise. Entre deux vagues, tu as trente secondes pour réparer les murs et les portes. Tu gagnes si la dernière vague est battue : un coffre t'attend près de la cloche, avec un équipement épique à choisir parmi trois. Tu perds si le coffre est détruit, si tu tombes, ou si tu quittes le jeu avant la fin.",
 	"ou": "La cour du château. La cloche est à gauche en entrant, le coffre personnel est dans la cour.",
 	"lieu": [64, 0.5, -10],
 	"comment": "Clic droit sur la cloche, puis encore une fois pour confirmer. Dans le terminal : /siege, /siege 5 pour partir de la vague 5, /siege stop pour arrêter sans rien perdre. Le système « Château qui se casse » doit être allumé aussi.",
@@ -13,6 +13,7 @@
 		{"nom": "vie en plus à chaque vague (0,12 = 12 %)", "fichier": "siege.json", "cle": "montee.vie"},
 		{"nom": "dégâts en plus à chaque vague (0,05 = 5 %)", "fichier": "siege.json", "cle": "montee.degats"},
 		{"nom": "prix des cinq mercenaires (en cuivre)", "fichier": "mercenaires.json", "cle": "prix"},
+		{"nom": "récompense : combien d'équipements au choix", "fichier": "siege.json", "cle": "recompense.choix"},
 		{"nom": "vie des mercenaires en plus à chaque vague (0,1 = 10 %)", "fichier": "mercenaires.json", "cle": "vie_par_vague"},
 		{"nom": "perdre le siège vide le coffre détruit", "fichier": "siege.json", "cle": "defaite.coffre"},
 		{"nom": "distance à laquelle un ennemi te préfère au coffre (m)", "fichier": "missions.json", "cle": "repere_m"}
