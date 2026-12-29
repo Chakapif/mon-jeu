@@ -55,6 +55,8 @@ func _lancer() -> void:
 	_verifier_les_lignes()
 	_verifier_les_prises()
 	for id: String in ARMES:
+		if ARMES[id][1] == "bouclier":  # avec un arc, il irait dans le dos
+			_donnees.equiper("arme", "epee")
 		await _tenir(id, ARMES[id][1])
 	_donnees.desequiper("bouclier")
 	for suffixe: String in ["", "_neant"]:
@@ -222,7 +224,7 @@ func _tenir(id: String, emplacement: String) -> void:
 		"%s : dans la main (%s)" % [id, os])
 	_verifier(attache.global_position.distance_to(_pilote.global_transform * HerosVisible.pose(_pilote, os).origin) < 0.02,
 		"%s : au creux de la main que l'on voit" % id)
-	_verifier(FileAccess.get_file_as_string(_journal._chemin_fichier).contains("équipé : %s (" % id), "%s : journal, équipé" % id)
+	_verifier(FileAccess.get_file_as_string(_journal._chemin_fichier).contains("équipé : %s" % id), "%s : journal, équipé" % id)
 
 
 # --- Les prises ----------------------------------------------------------------

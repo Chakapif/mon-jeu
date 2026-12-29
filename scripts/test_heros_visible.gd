@@ -260,7 +260,9 @@ func _attache(place: String) -> BoneAttachment3D:
 # L'arme est dans la paume, réduite, et pointe comme celle du chevalier.
 func _tester_les_armes() -> void:
 	print("\n-- Les armes --")
-	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))[_cle]
+	var fiches: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))
+	var fiche: Dictionary = fiches[_cle]
+	var prises: Dictionary = fiches["prises"]
 	for objet: Dictionary in Catalogue.lister_objets():
 		var place: String = objet.get("emplacement", "")
 		if not place in ["arme", "bouclier"] or objet.get("modele", "") == "":
@@ -279,7 +281,9 @@ func _tester_les_armes() -> void:
 			"%s : à sa taille" % objet["id"])
 		var chevalier := _pilote.global_basis * _pilote.get_bone_global_pose(_pilote.find_bone(attache.bone_name)).basis
 		var ecart := rad_to_deg(chevalier.get_rotation_quaternion().angle_to(attache.global_basis.orthonormalized().get_rotation_quaternion()))
-		_verifier(ecart < 10.0, "%s : pointe comme celle du chevalier, à %.1f° près" % [objet["id"], ecart])
+		# Sauf celle qu'il porte à sa façon (« repos » d'une prise) : test_armes_heros.gd.
+		var a_sa_facon: bool = prises.get(String(objet["modele"]).get_file().get_basename().trim_suffix("_neant"), {}).has("repos")
+		_verifier(a_sa_facon or ecart < 10.0, "%s : pointe comme celle du chevalier, à %.1f° près" % [objet["id"], ecart])
 		var os := _corps.find_bone("middle_02_" + cote)
 		_verifier(_corps.get_bone_pose_rotation(os).angle_to(_corps.get_bone_rest(os).basis.get_rotation_quaternion()) > 0.8,
 			"%s : les doigts serrent" % objet["id"])
