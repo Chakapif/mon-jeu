@@ -7,12 +7,14 @@ extends Node3D
 
 const MASSE := preload("res://scripts/boss_final/terre/coup_torrent.gdshader")
 const EMBRUNS := preload("res://scripts/boss_final/terre/coup_embruns.gdshader")
+const ECLABOUSSURES := preload("res://scripts/boss_final/terre/coup_eclaboussures.gdshader")
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const EN_TRAVERS := 26
 const LE_LONG := 60
-const VIDE_S := 0.7
-const BOUFFEES := 46
+const VIDE_S := 1.1
+const BOUFFEES := 56
+const GOUTTES := 70
 
 var demi := 4.5
 var longueur := 19.0
@@ -27,25 +29,34 @@ func _ready() -> void:
 	var masse := MeshInstance3D.new()
 	masse.mesh = _grille()
 	_habiller(masse, MASSE)
-	var semis := MultiMesh.new()
-	semis.transform_format = MultiMesh.TRANSFORM_3D
-	semis.use_custom_data = true
-	semis.mesh = QuadMesh.new()
-	semis.instance_count = BOUFFEES
-	for i in BOUFFEES:
-		semis.set_instance_transform(i, Transform3D.IDENTITY)
-		semis.set_instance_custom_data(i, Color(randf_range(-1.0, 1.0), (i + randf()) / BOUFFEES, randf(), randf()))
-	var embruns := MultiMeshInstance3D.new()
-	embruns.multimesh = semis
-	_habiller(embruns, EMBRUNS)
+	var embruns := _semer(QuadMesh.new(), BOUFFEES, EMBRUNS)
 	embruns.material_override.render_priority = 3
 	embruns.material_override.set_shader_parameter("planche", Formes.FUMEE)
+	var boule := SphereMesh.new()
+	boule.radial_segments = 8
+	boule.rings = 4
+	_semer(boule, GOUTTES, ECLABOUSSURES)
 	_lampe = OmniLight3D.new()
 	_lampe.light_color = Formes.couleur("acide")
 	_lampe.omni_range = longueur
 	_lampe.light_energy = 2.0
 	add_child(_lampe)
 	montrer(0.0)
+
+
+func _semer(forme: Mesh, nombre: int, shader: Shader) -> MultiMeshInstance3D:
+	var semis := MultiMesh.new()
+	semis.transform_format = MultiMesh.TRANSFORM_3D
+	semis.use_custom_data = true
+	semis.mesh = forme
+	semis.instance_count = nombre
+	for i in nombre:
+		semis.set_instance_transform(i, Transform3D.IDENTITY)
+		semis.set_instance_custom_data(i, Color(randf_range(-1.0, 1.0), (i + randf()) / nombre, randf(), randf()))
+	var noeud := MultiMeshInstance3D.new()
+	noeud.multimesh = semis
+	_habiller(noeud, shader)
+	return noeud
 
 
 func montrer(front: float) -> void:
@@ -77,7 +88,7 @@ func _habiller(noeud: GeometryInstance3D, shader: Shader) -> void:
 	var habit := ShaderMaterial.new()
 	habit.shader = shader
 	habit.set_shader_parameter("bruit", Annonces.EffetZone.BRUIT)
-	if shader == MASSE:
+	if shader != EMBRUNS:
 		habit.set_shader_parameter("sorte", 1)
 		habit.set_shader_parameter("teinte", Formes.couleur("acide"))
 	habit.set_shader_parameter("demi", demi)
