@@ -54,14 +54,22 @@ void fragment() {
 		float avance = clamp(age / duree_onde, 0.0, 1.0);
 		float front = 1.0 - (1.0 - avance) * (1.0 - avance);
 		float gros = 0.6 * nuage(UV * 2.1 + graine) + 0.4 * nuage(UV * 5.3 + graine);
-		float fin = nuage(UV * 13.0 + graine);
-		// Des langues : la plupart vont jusqu'au bord, aucune ne le dépasse.
-		float bout = min(front, mix(0.84, 1.0, smoothstep(0.3, 0.55, gros)));
-		float dedans = 1.0 - smoothstep(bout - max(fwidth(d), 0.02), bout, d);
-		float pres_du_bord = smoothstep(0.55, 0.95, d);
-		brule = dedans * (0.25 + 0.35 * gros + 0.6 * pres_du_bord * smoothstep(0.25, 0.7, fin));
+		float fin = 0.6 * nuage(UV * 15.0 + graine) + 0.4 * nuage(UV * 29.0 + graine);
+		// Le souffle laisse des coulées du centre vers le bord : beaucoup l'atteignent, aucune ne le dépasse.
+		vec2 vers = UV / max(length(UV), 0.001);
+		float coulee = 0.65 * nuage(vers * rayon * 3.2 + graine) + 0.35 * nuage(vers * rayon * 8.5 + graine);
+		float bout = min(front, mix(0.62, 1.0, smoothstep(0.22, 0.58, coulee)));
+		float dedans = 1.0 - smoothstep(bout - mix(0.3, max(fwidth(d), 0.03), smoothstep(0.85, 1.0, bout)), bout, d);
+		// La suie, par paquets, plus dense vers le bord ; dessous, l'herbe roussie.
+		float suie = smoothstep(0.42, 0.68, 0.45 * gros + 0.45 * fin + 0.22 * d);
+		brule = dedans * max(clamp(mix(0.9, 0.55, d) * (0.4 + gros), 0.0, 1.0), suie);
+		// Des grains de braise dans la suie seulement : sur du vert, l'orange serait jaune. Rouge
+		// sombre autour, orange au cœur ; de loin, ils ne font plus qu'une lueur.
+		float menu = 0.55 * nuage(UV * 19.0 + graine) + 0.45 * nuage(UV * 43.0 + graine);
+		menu = mix(menu, 0.6, smoothstep(0.015, 0.05, fwidth(UV.x) + fwidth(UV.y)));
 		float couve = 1.0 - smoothstep(duree_braises * 0.2, duree_braises, age);
-		lumiere = couleur * dedans * pres_du_bord * smoothstep(0.62, 0.85, fin * 0.6 + gros * 0.4 + 0.12 * couve) * couve * couve;
+		float braise = dedans * smoothstep(0.35, 0.9, d) * suie * smoothstep(0.48, 0.85, menu + 0.08 * couve) * couve * couve;
+		lumiere = mix(couleur * vec3(0.4, 0.15, 0.1), couleur, smoothstep(0.25, 0.7, braise)) * braise;
 	}
 	vec4 m = texture(marque, UV / rayon_marque * 0.5 + 0.5);
 	float dans = step(max(abs(UV.x), abs(UV.y)), rayon_marque);

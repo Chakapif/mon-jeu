@@ -87,7 +87,9 @@ void vertex() {
 
 void fragment() {
 	float chaud = v_chaud * (0.8 + 0.2 * sin(age * 9.0 + v_alea.g * TAU));
-	vec3 matiere = mix(herbe * (0.6 + 0.8 * v_alea.r), cendre, smoothstep(0.1, 0.65, v_long + 0.35 * (v_alea.g - 0.5)));
+	// Paille sèche au pied, noircie vers la pointe ; un brin sur trois est tout noir.
+	float noirci = max(smoothstep(0.45, 0.95, v_long + 0.4 * (v_alea.g - 0.5)), step(0.66, v_alea.r));
+	vec3 matiere = mix(herbe * (0.55 + 0.9 * v_alea.g), cendre, noirci);
 	float feu = smoothstep(0.45, 1.0, v_long) * step(0.35, v_alea.b);
 	if (v_genre > 0.5) {
 		matiere = cendre * (0.7 + 1.6 * v_alea.r);
@@ -97,5 +99,5 @@ void fragment() {
 	}
 	ALBEDO = matiere;
 	ROUGHNESS = 1.0;
-	EMISSION = mix(braise_mourante, braise, chaud) * feu * chaud * 1.8;
+	EMISSION = mix(braise_mourante, braise, chaud) * feu * chaud;  // plus fort, l'orange virerait au jaune
 }

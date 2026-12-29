@@ -184,9 +184,9 @@ func _feu(racine: Node3D, texture: String, camp: String, opacite: float, energie
 func _trace_du_souffle(racine: Node3D, monde: Node3D, centre: Vector3, rayon: float, camp: String, complete: bool) -> void:
 	var r: Dictionary = reglages["feu"]["explosion"]
 	var t: Dictionary = r["trace"]
-	var braise := couleur("feu", camp, "milieu")
+	var braise := couleur("feu", camp, "sombre").lerp(couleur("feu", camp, "milieu"), 0.75)
 	var sol: ArrayMesh = await marquer(racine, monde, centre, rayon, "brulure", "feu", camp, {
-		"rayon_marque": rayon * r["part_marque"], "duree_onde": r["onde_s"], "coeur": braise,
+		"rayon_marque": rayon * r["part_marque"], "duree_onde": r["onde_s"], "coeur": braise, "couleur": braise, "energie": 1.0,
 		"duree_braises": r["braises_s"], "duree_marque": r["marque_s"], "graine": randf() * 50.0})
 	if sol == null:
 		return

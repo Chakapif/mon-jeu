@@ -11,10 +11,11 @@ const SOUFFLE := preload("res://scripts/beaux_sorts/souffle.gdshader")
 
 ## Rayon pour lequel une copie du modèle garnit bien le bord. Deux fois plus grand : deux copies.
 const RAYON_D_UNE_COPIE := 2.5
-const TOUFFES_AU_BORD := 150
-const TOUFFES_DEDANS := 90
+const TOUFFES_AU_BORD := 170
+const TOUFFES_DEDANS := 110
 const BRINS_PAR_TOUFFE := 3
-const MOTTES := 110
+const MOTTES := 150
+const COINS_D_UNE_MOTTE := 5
 ## Les brins de côté restent dans la zone jusqu'à ce rayon : plus petite, elle est plus courbe.
 const PLUS_PETIT_RAYON := 1.0
 
@@ -92,8 +93,8 @@ static func modele() -> ArrayMesh:
 
 # Un brin couché vers le bord, un peu bombé. Sa pointe s'arrête à [param ecart] du bord.
 static func _brin(f: Dictionary, hasard: RandomNumberGenerator, angle: float, ecart: float) -> void:
-	var long := hasard.randf_range(0.22, 0.5)
-	var demi := hasard.randf_range(0.011, 0.022)
+	var long := hasard.randf_range(0.25, 0.6)
+	var demi := hasard.randf_range(0.013, 0.026)
 	var penche := hasard.randf_range(-0.6, 0.6)
 	var vers := Vector3(cos(penche), 0, sin(penche))
 	var travers := Vector3(-vers.z, 0, vers.x)
@@ -115,16 +116,21 @@ static func _brin(f: Dictionary, hasard: RandomNumberGenerator, angle: float, ec
 		f["indices"].append(debut + n)
 
 
-# Une motte cabossée, à arêtes vives : huit faces, quelques-unes en braise.
+# Une motte cabossée, à arêtes vives, posée de travers : dix faces, quelques-unes en braise.
+# Beaucoup de miettes, peu de grosses.
 static func _motte(f: Dictionary, hasard: RandomNumberGenerator, angle: float, ecart: float) -> void:
-	var taille := hasard.randf_range(0.025, 0.085)
+	var taille := 0.018 + 0.065 * pow(hasard.randf(), 3.0)
+	var pose := Basis(Vector3(hasard.randf() - 0.5, 0.3, hasard.randf() - 0.5).normalized(), hasard.randf() * TAU)
 	var coins := []
-	for axe: Vector3 in [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD, Vector3.UP, Vector3.DOWN]:
-		coins.append(axe * taille * hasard.randf_range(0.6, 1.0) * (0.7 if axe.x == 0.0 and axe.z == 0.0 else 1.0))
+	for n in COINS_D_UNE_MOTTE:
+		var tour := TAU * (n + hasard.randf_range(-0.3, 0.3)) / COINS_D_UNE_MOTTE
+		coins.append(pose * Vector3(cos(tour), hasard.randf_range(-0.25, 0.25), sin(tour)) * taille * hasard.randf_range(0.55, 0.95))
+	for bout: float in [0.6, -0.5]:
+		coins.append(pose * Vector3(hasard.randf_range(-0.3, 0.3), bout, hasard.randf_range(-0.3, 0.3)) * taille)
 	var alea := Color(hasard.randf(), hasard.randf(), hasard.randf())
-	for i in 4:
-		for pole in [4, 5]:
-			var face := [coins[i], coins[(i + 1) % 4], coins[pole]]
+	for i in COINS_D_UNE_MOTTE:
+		for pole in [COINS_D_UNE_MOTTE, COINS_D_UNE_MOTTE + 1]:
+			var face := [coins[i], coins[(i + 1) % COINS_D_UNE_MOTTE], coins[pole]]
 			var normale := ((face[1] - face[0]) as Vector3).cross(face[2] - face[0]).normalized()
 			normale *= signf(normale.dot(face[0] + face[1] + face[2]))
 			var feu := hasard.randf()

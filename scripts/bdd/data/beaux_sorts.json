@@ -16,7 +16,7 @@
 			"_ensemble": "Quand plusieurs boules éclatent au même endroit, chacune éclaire moins : 0 pour ne rien baisser.",
 			"ensemble": 0.3,
 			"_trace": "Au sol, jusqu'au bord exact de la zone : herbe couchée et roussie, braises, fumée basse. « fumees » : combien autour d'une boule de 2,5 m. « fumee_m » : leur taille.",
-			"trace": {"herbe": "4a4220", "cendre": "2a2622", "fumees": 14, "fumee_m": 1.0, "fumee_s": 2.4, "fumee_opacite": 0.3}},
+			"trace": {"herbe": "8a7540", "cendre": "2a2622", "fumees": 18, "fumee_m": 1.2, "fumee_s": 2.8, "fumee_opacite": 0.5}},
 		"petit_impact": {"taille": 1.5, "etincelles": 10, "lumiere": 2.5}
 	},
 	"foudre": {
