@@ -149,9 +149,13 @@ func montrer_cases(inventaire: Inventaire, consigne := "") -> Array[Dictionary]:
 			continue
 		var objet := Catalogue.obtenir_objet(pile["cle"])
 		var case := _apparence(pile["cle"])
-		case.merge({"quantite": pile["quantite"], "cle": pile["cle"],
-			"protege": _joueur.inventaire.est_protege(pile["cle"]),
-			"detail": _detail(objet) if consigne == "" else "\n".join(_effets(objet) + [consigne])})
+		var protege: bool = _joueur.inventaire.est_protege(pile["cle"])
+		var lignes := _effets(objet) + [consigne]
+		if consigne == "":
+			lignes = [_detail(objet)] if _detail(objet) != "" else []
+			if Catalogue.systeme_actif("tout_vendre"):
+				lignes.append("Maj + clic droit : " + ("ne plus protéger" if protege else "protéger de la vente"))
+		case.merge({"quantite": pile["quantite"], "cle": pile["cle"], "protege": protege, "detail": "\n".join(lignes)})
 		if Caracteristiques.actif():
 			var compare: Dictionary = _joueur.comparer(pile["cle"])
 			if not compare.is_empty():

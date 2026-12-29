@@ -56,6 +56,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite_lancee)
 	hud.objet_utilise.connect(utiliser)
 	hud.objet_retire.connect(enlever)
+	hud.protection_demandee.connect(_changer_la_protection)
 	_tirage.randomize()
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
@@ -393,6 +394,19 @@ func _sur_effet_commence(cle: String) -> void:
 func _sur_effet_fini(cle: String, reste: float) -> void:
 	get_node("/root/Debug").noter("potion", "effet fini : %s%s" % [
 		cle, ", arrêté %d s trop tôt" % ceili(reste) if reste > 0.0 else ""])
+
+
+# Maj + clic droit dans le sac : comme « Protéger de la vente » chez un marchand.
+func _changer_la_protection(cle: String) -> void:
+	var sac: Inventaire = _donnees.inventaire
+	if not sac.possede(cle):
+		return
+	var oui := not sac.est_protege(cle)
+	sac.proteger(cle, oui)
+	message("%s : %s" % ["Protégé de la vente" if oui else "Peut de nouveau se vendre", Butin.nom(cle)])
+	get_node("/root/Debug").noter_objet("protégé de la vente" if oui else "plus protégé de la vente",
+		cle, sac.compter(cle), "depuis le sac")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
 ## Clic droit sur un objet porté, dans le profil : il va dans le sac.
