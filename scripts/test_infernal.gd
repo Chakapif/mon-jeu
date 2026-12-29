@@ -149,7 +149,7 @@ func _flammes(reglages: Dictionary) -> void:
 	camera.global_position = ARENE + Vector3(0.0, 3.0, 10.0)
 	await _images(2)
 	var sur_lui := range(toutes).all(func(i: int) -> bool:
-		var p := flammes.pose(i).origin
+		var p: Vector3 = flammes.pose(i).origin
 		return p.y > -0.3 and p.y < 5.5 and Vector2(p.x, p.z).length() < 3.6)
 	_verifier(sur_lui, "toutes plantées sur son corps")
 	var poing: int = range(toutes).filter(func(i: int) -> bool: return flammes._points[i]["poing"])[0]
