@@ -1,5 +1,7 @@
 {
 	"_lisez_moi": "Allure des cinq objets à lancer (scripts/effets_lances/). Rien ici ne change le jeu : dégâts, rayons et durées sont dans objets.json. Ces effets se servent de ceux de la boule de feu : ils suivent le système « beaux_sorts » (F1) et s'éteignent avec lui. Tailles en mètres, durées en secondes, couleurs en hexadécimal. PROVISOIRE.",
+	"attend": ["givre"],
+	"_attend": "Les effets pas encore prêts : l'objet garde son ancien effet. Vider la liste montre le nouveau givre.",
 	"air": true,
 	"_air": "L'air qui se tord (aimant) et l'onde qui passe (choc). Relit l'image déjà dessinée : à mettre à false d'abord sur une carte graphique lente.",
 	"heros_degage_m": 1.7,

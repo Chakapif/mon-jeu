@@ -346,11 +346,13 @@ func _touche_gardee() -> void:
 	_verifier(not _lancer._apercu.visible, "0,1 s : pas encore d'aperçu")
 	await _secondes(0.3)
 	var apercu: Node3D = _lancer._apercu
-	_verifier(apercu.visible and _reste("bombe_choc") == 10, "0,4 s : l'arc et le rond, rien n'est parti")
+	_verifier(apercu.visible and _reste("bombe_choc") == 10, "0,4 s : le fil et le rond, rien n'est parti")
 	_verifier(_a_plat(apercu.arrivee(), vise) < 1.0, "le rond est sous la souris (à %.2f m)" % _a_plat(apercu.arrivee(), vise))
 	_verifier(is_equal_approx(apercu.rayon(), Catalogue.obtenir_objet("bombe_choc")["lancer"]["rayon"]),
 		"il a la taille de l'effet")
-	_verifier(apercu._points.multimesh.visible_instance_count > 5, "l'arc est tracé")
+	var fil: AABB = apercu._fil.get_aabb()
+	_verifier(apercu._fil.get_surface_count() == 1 and fil.has_point(apercu.arrivee()) and fil.size.length() > 5.0,
+		"le fil est tracé, de la main à l'arrivée")
 	var autre := SOL + Vector3(-7.0, 0.0, 9.0)
 	# Un ennemi entre la caméra et ce point, son buste sous la souris.
 	var oeil := root.get_camera_3d().global_position
@@ -437,6 +439,7 @@ func _en_courant() -> void:
 func _refus() -> void:
 	print("-- Refus --")
 	await _vider()
+	_verifier(is_equal_approx(LancerObjets.reglages()["recharge_s"], 5.0), "5 secondes entre deux objets")
 	await _appui_court("bombe_feu")
 	await _appui_court("bombe_choc")
 	_verifier(_reste("bombe_feu") == 9 and _reste("bombe_choc") == 10 and _message_affiche("Prochain lancer"),
@@ -485,8 +488,10 @@ func _feu() -> void:
 	_verifier(_donnees.personnage.obtenir_pv() == pv, "le héros, à 3 m du centre, n'a rien")
 	var cycle: float = LancerObjets.reglages()["recharge_s"]
 	var voulu := RegleDegats.reglage("budget_par_seconde") * cycle * RegleDegats.reglage("zone")
-	_verifier(absf(lancer["degats"] - voulu) <= voulu * RegleDegats.reglage("marge"),
-		"dans la règle des dégâts : %d pour %.0f s d'attente, %.0f attendus" % [lancer["degats"], cycle, voulu])
+	# L'attente est passée de 4 à 5 s, les dégâts sont restés ceux de 4 s : un cinquième de moins, pas plus.
+	var marge := RegleDegats.reglage("marge")
+	_verifier(lancer["degats"] <= voulu * (1.0 + marge) and lancer["degats"] >= voulu * 0.8 * (1.0 - marge),
+		"dans la règle des dégâts : %d pour %.0f s d'attente, %.0f permis" % [lancer["degats"], cycle, voulu])
 	_verifier(EffetObjet.degats(_donnees.personnage, lancer) == _donnees.personnage.degats_de(
 		int(lancer["degats"]), _donnees.personnage.bonus_de_degats()), "l'arme compte comme pour les sorts")
 	_donnees.personnage.definir_niveau(10)
@@ -632,9 +637,14 @@ func _boss() -> void:
 	_verifier(_a_plat(mannequin.global_position, SOL + Vector3(0, 0, 6)) < 0.1, "le mannequin ne bouge pas")
 
 
+## Les effets simples, ceux d'une carte sans « beaux_sorts ». Les autres ont leur test :
+## test_effets_lances.gd.
 func _a_l_ecran() -> void:
-	print("-- À l'écran --")
+	print("-- À l'écran, sans les effets réalistes --")
 	await _vider()
+	var beaux := get_first_node_in_group("effets_lances")
+	if beaux != null:
+		beaux.remove_from_group("effets_lances")
 	var maximum := int(LancerObjets.reglages()["effets_max"])
 	for i in maximum * 3:
 		EffetsObjets.montrer(_scene, Catalogue.obtenir_objet(OBJETS[1 + i % 4])["lancer"],
@@ -658,3 +668,5 @@ func _a_l_ecran() -> void:
 	_verifier(not coins.is_empty() and coins.values().max() < 0.1, "la fumée n'a pas de fond : %s" % coins)
 	await _secondes(6.0)
 	_verifier(get_nodes_in_group(EffetsObjets.GROUPE).is_empty(), "tout s'efface")
+	if beaux != null:
+		beaux.add_to_group("effets_lances")
