@@ -8,7 +8,7 @@ extends SceneTree
 
 const CATEGORIES := ["sons", "musiques", "effets", "interface", "polices"]
 const LICENCES := ["License.txt", "LICENSE", "OFL.txt"]
-const EXTENSIONS := ["ogg", "wav", "mp3", "png", "ttf", "tscn", "tres", "gd", "gdshader"]
+const EXTENSIONS := ["ogg", "wav", "mp3", "png", "webp", "ttf", "tscn", "tres", "gd", "gdshader"]
 const CARACTERES := "éèêàçœÉÈÀÇŒ«»’"
 
 var _nb_tests := 0

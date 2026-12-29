@@ -13,6 +13,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
+| Boule de feu et foudre réalistes | jouable |
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Boss final : le Sorcier dans le Néant | en préparation |
@@ -201,6 +202,22 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.
 - **Pour le mettre dans le jeu** : Mettre "barre_objets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Boule de feu et foudre réalistes
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
+- **Pour le mettre dans le jeu** : Mettre "beaux_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. Pour l'allumer sur une seule autre carte : ajouter le nom de cette carte à cette ligne.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Couleurs, tailles et durées des effets | 7 | 7 | `scripts/bdd/data/beaux_sorts.json` |
+| Fumée de l'explosion (0 : aucune, 1 : opaque, elle cache les ennemis) | 0.25 | 0.25 | `scripts/bdd/data/beaux_sorts.json` |
+| Lampes allumées en même temps (moins : plus fluide) | 4 | 4 | `scripts/bdd/data/beaux_sorts.json` |
 
 ## Couper du bois à la hache
 
