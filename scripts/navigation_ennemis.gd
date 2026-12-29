@@ -48,6 +48,7 @@ var _region := RID()
 var _debut_calcul := 0
 var _posee := false
 var _prete := false
+var _temoin := Vector3.INF  # un point du bord de la grande carte, loin des bâtiments
 var _base: Array[PackedInt32Array] = []  # les polygones calculés au lancement
 var _trous := {}  # clé -> {centre, rayon} : obstacles retirés depuis
 var _rustines := {}  # clé -> polygones qui comblent le trou
@@ -194,6 +195,10 @@ func _poser() -> void:
 	_maillage = _futur
 	_futur = null
 	nombre_polygones = _maillage.get_polygon_count()
+	_temoin = Vector3.INF
+	for sommet in _maillage.get_vertices():
+		if sommet.x < _temoin.x:
+			_temoin = sommet
 	if nombre_polygones == 0:
 		push_error("navigation_ennemis.gd : carte vide, les ennemis iront tout droit.")
 		return
@@ -380,9 +385,10 @@ func _appliquer() -> void:
 ## Vrai quand la carte est calculée et interrogeable.
 func est_prete() -> bool:
 	if not _prete and _posee:
-		# La recherche parcourt toute la carte : on s'arrête au premier succès.
+		# Les intérieurs des bâtiments arrivent souvent avant la grande carte : c'est elle
+		# qu'on attend. La recherche parcourt tout : on s'arrête au premier succès.
 		_prete = NavigationServer3D.map_get_iteration_id(_carte) > 0 \
-			and NavigationServer3D.map_get_closest_point_owner(_carte, Vector3.ZERO).is_valid()
+			and NavigationServer3D.map_get_closest_point_owner(_carte, _temoin) == _region
 	return _prete
 
 

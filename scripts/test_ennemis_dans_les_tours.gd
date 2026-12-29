@@ -9,6 +9,7 @@ const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const SYSTEME := "ennemis_dans_les_tours"
 
 var _navigation: Node
+var _depart_au_plus_tot := -1.0  # m entre le départ demandé et celui du tout premier chemin
 
 
 func _lancer() -> void:
@@ -25,6 +26,7 @@ func _lancer() -> void:
 	_verifier(not Catalogue.systeme_actif(SYSTEME) and get_nodes_in_group("batiments_ouverts").is_empty(), "éteint, aucun bâtiment ouvert")
 
 	print("\n-- Carte d'essai --")
+	physics_frame.connect(_guetter_le_premier_chemin)
 	await _ouvrir("essai")
 	_calmer()
 	_ouvrir_le_journal()
@@ -34,6 +36,9 @@ func _lancer() -> void:
 		await physics_frame
 	for i in 10:
 		await physics_frame
+	physics_frame.disconnect(_guetter_le_premier_chemin)
+	_verifier(_depart_au_plus_tot >= 0.0 and _depart_au_plus_tot < 1.5,
+		"dès que la carte se dit prête, un chemin dans la plaine part à %.1f m du point demandé" % _depart_au_plus_tot)
 	print("MESURE lecture des bâtiments au chargement : %d ms, puis calcul en tâche de fond : %d ms (la grande carte : %d ms et %d ms)" % [
 		_navigation.duree_dedans_ms, _navigation.duree_calcul_dedans_ms, _navigation.duree_lecture_ms, _navigation.duree_calcul_ms])
 	var lieux := _lieux()
@@ -49,6 +54,20 @@ func _lancer() -> void:
 	await _tester_les_coups(lieux["TourSud"])
 	_tester_les_vagues(lieux)
 	_finir()
+
+
+# Les intérieurs arrivent avant la grande carte : prête trop tôt, elle ferait partir ce
+# chemin de l'intérieur d'une tour, à 24 m de là.
+func _guetter_le_premier_chemin() -> void:
+	if _depart_au_plus_tot >= 0.0 or current_scene == null or current_scene.scene_file_path != Cartes.CARTES["essai"]["scene"]:
+		return
+	var navigation := current_scene.get_node_or_null("NavigationEnnemis")
+	if navigation == null or not navigation.est_prete():
+		return
+	var tour: Node3D = get_first_node_in_group("dome_magique").get_node("TourSud")
+	var ici := tour.to_global(Vector3(3, 1.5, 24))
+	var route: PackedVector3Array = navigation.chemin(ici, tour.to_global(Vector3(-3, 1.5, 34)))
+	_depart_au_plus_tot = INF if route.is_empty() else Vector2(route[0].x - ici.x, route[0].z - ici.z).length()
 
 
 ## Bâtiment -> {noeud, depart, buts} ; tout est dans le repère du monde.
