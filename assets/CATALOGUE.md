@@ -30,6 +30,14 @@ Licence : par fichier, voir `assets/boss_final/neant/SOURCES.md`. 1 modèles, do
 
 - Utilisé dans le jeu (glb) : `portail`
 
+### `assets/boss_final/roi_dechu`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `roi_dechu`
+
 ### `assets/boss_final/ver`
 
 Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés.
@@ -449,11 +457,13 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
 | `assets/boss_final/neant` | images | 10 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
+| `assets/boss_final/roi_dechu` | images | 1 | 10 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`) |
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
+| `assets/carte/parchemin` | images | 2 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/chateau_nord` | images | 4 | 4 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
 | `assets/chateau_nord/objets` | images | 0 | 3 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
-| `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
+| `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
@@ -474,6 +484,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
+| `assets/interface/themes` | images | 18 | 0 | voir `assets/interface/themes/License.txt` |
 | `assets/kaykit/adventurers` | images | 5 | 30 | CC0 |
 | `assets/kaykit/dungeon` | images | 0 | 203 | CC0 |
 | `assets/kaykit/forest` | images | 1 | 4 | CC0 |
@@ -486,12 +497,13 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/kaykit/skeletons` | images | 1 | 5 | CC0 |
 | `assets/kaykit/weapons` | images | 0 | 1 | CC0 |
 | `assets/matieres` | images | 8 | 0 | par fichier, voir `assets/matieres/SOURCES.md` |
+| `assets/mondes/temoin` | images | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/musiques/combat` | sons | 1 | 0 | CC0 |
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
-| `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
-| `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
+| `assets/polices/alegreya` | polices | 1 | 1 | SIL OFL 1.1 |
+| `assets/polices/cinzel` | polices | 1 | 0 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |
