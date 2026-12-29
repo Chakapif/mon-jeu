@@ -7,19 +7,27 @@ extends RefCounted
 ## seule place : le sac, ici, ou chez le marchand. Le voleur tué deux fois, la partie
 ## relue deux fois : le deuxième ne trouve plus rien à rendre.
 ##
-## La partie quittée pendant la fuite : l'objet est écrit ici, sans être dans le sac.
-## À la relecture (joueur.gd) il retourne au sac, et cette note est vidée.
+## Tué, le voleur ne rend rien tout seul : l'objet attend sur son corps, mais reste noté
+## ici jusqu'à la fouille (butin_joueur.gd). Rien ne se perd donc entre les deux.
+##
+## La partie quittée avant : l'objet est écrit ici, sans être dans le sac. À la relecture
+## (joueur.gd) il retourne au sac, et cette note est vidée.
 
 const Butin := preload("res://scripts/butin.gd")
 const Outils := preload("res://scripts/outils.gd")
 const SAC := "sac"
 const MARCHAND := "marchand"
+const VOLE := "vole"  # marque, sur le corps du voleur, ce qui est au joueur
 
 ## L'objet volé, "" : aucun.
 var cle := ""
 var quantite := 0
-## L'or volé, en cuivre. Rien aujourd'hui : voir « prend » dans gobelin_voleur.json.
+## L'or volé, en cuivre (rien aujourd'hui : voir « prend » dans gobelin_voleur.json), et
+## la bourse du voleur quand il est mort.
 var pieces := 0
+## Le corps sur lequel il attend (get_instance_id()), 0 : le voleur court encore. Jamais
+## écrit dans la sauvegarde : un corps n'y est pas non plus.
+var corps := 0
 
 
 func est_vide() -> bool:
@@ -77,6 +85,31 @@ func rendre(joueur: Node) -> Dictionary:
 	return rendu
 
 
+## Le voleur est mort : tout attend sur [param lui], avec sa [param bourse].
+func laisser_sur(lui: Object, bourse: int) -> void:
+	corps = lui.get_instance_id()
+	pieces += bourse
+
+
+func est_sur(lui: Object) -> bool:
+	return corps == lui.get_instance_id() and not est_vide()
+
+
+## Le corps est fouillé. Renvoie {"cle", "quantite", "pieces"} : ce qui est repris. L'or
+## vient toujours ; sac plein, l'objet reste noté ici, et donc sur le corps.
+func reprendre(joueur: Node) -> Dictionary:
+	var sur := corps
+	var pris := _vider()
+	if pris["cle"] != "" and not joueur.inventaire.ramasser(pris["cle"], pris["quantite"]):
+		cle = pris["cle"]
+		quantite = pris["quantite"]
+		corps = sur
+		pris["cle"] = ""
+		pris["quantite"] = 0
+	joueur.inventaire.gagner_pieces(pris["pieces"])
+	return pris
+
+
 ## Le voleur s'est échappé : l'objet se rachète chez le marchand à [param part] de son
 ## prix. L'or est perdu. Renvoie {"cle", "quantite", "pieces", "prix"}.
 func vendre(joueur: Node, part: float) -> Dictionary:
@@ -98,6 +131,7 @@ func _vider() -> Dictionary:
 	cle = ""
 	quantite = 0
 	pieces = 0
+	corps = 0
 	return pris
 
 

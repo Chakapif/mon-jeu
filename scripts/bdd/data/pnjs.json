@@ -639,7 +639,7 @@
 		"famille": "gobelin",
 		"attitude": "hostile",
 		"niveau": 1,
-		"description": "Il ne se bat pas : il prend l'objet le plus cher du sac et s'enfuit. Le tuer le fait rendre.",
+		"description": "Il ne se bat pas : il prend l'objet le plus cher du sac et s'enfuit. Tué, on le reprend sur son corps.",
 		"scene": "res://scenes/gobelin_voleur.tscn",
 		"modele": "res://assets/creatures/gobelin_voleur/gobelin_voleur.glb",
 		"animations": {"repos": "guet", "poursuite": "course", "attaque": "vol", "touche": "", "mort": "mort"},

@@ -10,8 +10,8 @@ extends "res://scripts/ennemi.gd"
 ##   FUITE     court de terrier en terrier en zigzaguant, puis disparaît dans le dernier
 ##   PARTI     il n'est plus là
 ##
-## Il ne porte pas l'objet : Joueur.larcin le note (larcin.gd). Tué, il fait rendre ce
-## qui y est ; échappé, il le vend. Étourdi, repoussé ou ralenti comme les autres
+## Il ne porte pas l'objet : Joueur.larcin le note (larcin.gd). Tué, son corps se fouille
+## pour le reprendre ; échappé, il le vend. Étourdi, repoussé ou ralenti comme les autres
 ## ennemis (controles_ennemi.gd) ; un coup reçu l'arrête « duree_reaction » (pnjs.json).
 
 signal phase_change(phase: Phase)
@@ -26,6 +26,7 @@ signal fini(comment: String, prise: Dictionary)
 
 enum Phase { GUETTE, APPROCHE, FUITE, PARTI }
 
+const Larcin := preload("res://scripts/larcin.gd")
 const HAUTEUR_VOL := 2.0         # m d'écart en hauteur : au-delà, il n'atteint pas le sac
 const ARRIVE_AU_TERRIER := 1.2   # m
 const TOUT_DROIT := 5.0          # m avant le terrier : plus de zigzag
@@ -334,24 +335,51 @@ func congedier() -> void:
 
 
 func _mourir() -> void:
-	var joueur := get_node("/root/Joueur")
-	var rendu: Dictionary = joueur.larcin.rendre(joueur) if _emporte else {}
 	super()
-	_partir("tue", rendu)
+	_partir("tue", {})
 
 
-# Une bourse à chaque fois (gobelin_voleur.gd la donne) ; s'il avait volé, son corps
-# porte une fois sur deux un objet de la même couleur que celui qu'il avait pris.
+# Toujours sa bourse. S'il avait volé, l'objet volé d'abord, et une fois sur deux un objet
+# en plus, de la même couleur.
 func _laisser_butin() -> void:
-	if not _emporte or tirage.randf() >= float(_reglages["prime"]["objet_en_plus"]):
-		return
-	# Aucun corps ne laisse un légendaire : au mieux, la couleur juste en dessous.
-	var rarete := _rarete_prise if _rarete_prise != Butin.LEGENDAIRE else "epique"
-	butin = Butin.tirer(Butin.lignes(Butin.EQUIPEMENTS), tirage, {rarete: 1.0})
-	if butin.is_empty():
-		return
+	var bourse := tirage.randi_range(_reglages["prime"]["bourse"][0], _reglages["prime"]["bourse"][1])
+	var objets: Array = []
+	var larcin: RefCounted = get_node("/root/Joueur").larcin
+	if _emporte and not larcin.est_vide():  # vide : le héros est mort pendant la fuite
+		var cle: String = larcin.cle
+		larcin.laisser_sur(self, bourse)
+		objets.append({Larcin.VOLE: true, "id": cle.get_slice(":", 0) if cle != "" else Butin.MONNAIE,
+			"rarete": _rarete_prise, "quantite": 1 if cle != "" else larcin.pieces})
+		if tirage.randf() < float(_reglages["prime"]["objet_en_plus"]):
+			# Aucun corps ne laisse un légendaire : au mieux, la couleur juste en dessous.
+			var rarete := _rarete_prise if _rarete_prise != Butin.LEGENDAIRE else "epique"
+			objets.append(Butin.tirer(Butin.lignes(Butin.EQUIPEMENTS), tirage, {rarete: 1.0}))
+	else:
+		objets.append({"id": Butin.MONNAIE, "rarete": Butin.RARETE_COMMUNE, "quantite": bourse})
+	objets = objets.filter(func(objet: Dictionary) -> bool: return not objet.is_empty())
+	butin = objets.pop_front()
+	autres_butins = objets
 	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_butin"])
+	_noter("son corps porte : %s" % ", ".join(([butin] + autres_butins).map(func(objet: Dictionary) -> String:
+		return ("volé " if objet.has(Larcin.VOLE) else "") + "%s ×%d" % [objet["id"], objet["quantite"]])))
 	_marquer_butin(0.9)
+
+
+## Vrai tant que l'objet volé attend sur son corps.
+func garde_l_objet_vole() -> bool:
+	return butin.has(Larcin.VOLE) and get_node("/root/Joueur").larcin.est_sur(self)
+
+
+# L'objet volé se reconnaît en approchant : son nom au-dessus du corps, dans sa couleur.
+func _marquer_butin(hauteur: float) -> void:
+	if not butin.has(Larcin.VOLE):
+		super(hauteur)
+		return
+	# Sa clé entière : « id » seul ne dit pas son niveau.
+	var cle: String = get_node("/root/Joueur").larcin.cle
+	var nom := Butin.nom(cle) if cle != "" else "ton or"
+	SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("reprendre " + nom), hauteur)
+	SigneButin.nommer(self, nom, butin["rarete"])
 
 
 ## Il continue sa route : c'est lui qui part, pas le héros qui sort de sa vue.
