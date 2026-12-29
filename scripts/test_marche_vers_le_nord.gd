@@ -4,6 +4,8 @@ extends SceneTree
 
 const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const LIBRE_M := 25.0  # aucun ennemi plus près du départ
 ## Où le tremplin doit mener : le sorcier et le loup, sur le chemin du nord.
 const BUTS := {"le sorcier": Vector3(-8, 0, 118), "la clairière du loup": Vector3(25, 0, 40)}
@@ -26,6 +28,7 @@ func _lancer() -> void:
 	Catalogue.forcer_systeme(MarcheVersLeNord.SYSTEME, true)
 	await _ouvrir("res://scenes/essai.tscn")
 	_tester_le_depart()
+	await _tester_les_routes()
 	await _tester_la_mort()
 	await _tester_le_tremplin()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
@@ -92,8 +95,65 @@ func _sol(point: Vector3, noeud: Node3D) -> float:
 		if corps is CollisionObject3D:
 			ignores.append(corps.get_rid())
 	var touche := _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-		point + Vector3.UP * 3.0, point + Vector3.DOWN * 5.0, 1, ignores))
+		point + Vector3.UP * 3.0, point + Vector3.DOWN * 20.0, 1, ignores))
 	return touche["position"].y if not touche.is_empty() else INF
+
+
+# Peintes au sol, au sec, sans arbre ni rocher, et l'on y marche d'un bout à l'autre.
+func _tester_les_routes() -> void:
+	print("\n-- Les routes --")
+	var nature: Node = _carte.get_node("Essais/Nature")
+	var nav := Navigation.pour(_carte)
+	for i in 600:
+		if nav.est_prete():
+			break
+		await _images(10)
+	var noms: Array = MarcheVersLeNord.reglages()["routes"].map(func(r: Dictionary) -> String: return r["nom"])
+	var routes := MarcheVersLeNord.routes()
+	for i in routes.size():
+		var effacees := []
+		var noyees := []
+		var heurts := []
+		var points := _pas_a_pas(routes[i])
+		for p in points:
+			if not nature.routes.deborde(p, 1.2):
+				effacees.append(p)
+			var sol := _sol(Vector3(p.x, 12.0, p.y), _joueur)
+			if sol < PlaceDeCombat.NIVEAU_EAU + 0.1:
+				noyees.append(p)
+			var gene := _heurte(Vector3(p.x, sol, p.y))
+			if gene != "":
+				heurts.append("%s en %s" % [gene, p.round()])
+		_verifier(effacees.is_empty(), "%s : peint au sol sans coupure %s" % [noms[i], effacees.slice(0, 4)])
+		_verifier(noyees.is_empty(), "%s : au sec %s" % [noms[i], noyees.slice(0, 4)])
+		_verifier(heurts.is_empty(), "%s : rien dessus %s" % [noms[i], heurts.slice(0, 6)])
+		var de := points[0]
+		var a := points[-1]
+		_verifier(nav.mene_a(Vector3(de.x, _sol(Vector3(de.x, 12, de.y), _joueur), de.y), Vector3(a.x, _sol(Vector3(a.x, 12, a.y), _joueur), a.y)), "%s : on y va à pied d'un bout à l'autre" % noms[i])
+
+
+func _pas_a_pas(route: PackedVector2Array) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in route.size() - 1:
+		for j in ceili(route[i].distance_to(route[i + 1]) / 2.0):
+			points.append(route[i].move_toward(route[i + 1], j * 2.0))
+	points.append(route[-1])
+	return points
+
+
+# Le décor qui barre le pas à cet endroit ; "" si l'on passe.
+func _heurte(pied: Vector3) -> String:
+	var corps := CapsuleShape3D.new()
+	corps.radius = 0.5
+	corps.height = 1.6
+	var demande := PhysicsShapeQueryParameters3D.new()
+	demande.shape = corps
+	demande.transform.origin = pied + Vector3.UP * 1.6
+	demande.collision_mask = 1
+	for touche in _joueur.get_world_3d().direct_space_state.intersect_shape(demande):
+		if touche["collider"] is StaticBody3D and not "Terrain" in str(touche["collider"].get_path()):
+			return str(_carte.get_path_to(touche["collider"]))
+	return ""
 
 
 func _tester_la_mort() -> void:
