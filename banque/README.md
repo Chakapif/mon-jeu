@@ -21,5 +21,6 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `polyhaven/ruines` | pierres, statue et morceaux de château scannés ou très réalistes |
 | `opengameart/vent` | boucle de vent |
+| `objaverse/draugrs` | armure nordique réaliste, l'autre idée pour le chef des draugrs, CC-BY |
 | `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |
 | `effets/cercle_de_lances` | un effet remplacé dans le combat de Sauron, prêt à resservir : script, dessins, réglages |
