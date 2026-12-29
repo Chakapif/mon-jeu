@@ -87,12 +87,13 @@
 	"suite": {
 		"aube_s": 720,
 		"secours_avant_s": 24,
+		"palit_avant_s": 180,
 		"entrent_s": 6.5,
 		"mine": {"pan": "mur_a_-12_0", "tremble_s": 340, "chute_s": 402, "retard_s": 30, "repit_s": 7, "souffle_m": 12, "souffle_part": 0.35, "foule_m": 9},
 		"salle": {"ou": [0, 7, 78.6], "vie": 4000, "feux": [[-7.5, 7, 76.5], [7.5, 7, 76.5], [-3.6, 7, 77.6], [3.6, 7, 77.6]]},
 		"seigneur": {"pnj": "squelette_hache_bouclier", "avant_l_aube_s": 110, "echelle": 1.6, "vie": 9.0, "degats": 1.7}
 	},
-	"_suite": "Actes 4 à 7. chute_s : le mur tombe toujours ; retard_s : plus tard si la brute du bélier a été battue. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
+	"_suite": "Actes 4 à 7. palit_avant_s : le ciel pâlit à l'est tant de secondes avant l'aube. chute_s : le mur tombe toujours ; retard_s : plus tard si la brute du bélier a été battue. entrent_s : un ennemi toutes les tant de secondes. vie de la salle : sa porte enfoncée, la nuit est perdue ; ses feux s'éteignent à mesure. aube_s : la fin, une minute plus tôt si le feu du signal est allumé.",
 	"second_souffle_s": 9,
 	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
 	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": "", "mur_tombe": "", "cor_des_secours": ""},

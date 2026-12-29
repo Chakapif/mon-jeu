@@ -270,6 +270,7 @@ func recommencer() -> void:
 	_ranger()
 	if ciel != null:
 		ciel.aube(0.0)
+		ciel.palir(0.0)
 		sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52))
 		armee.eclairer(0.0)
 	_installer()

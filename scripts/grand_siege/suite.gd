@@ -76,6 +76,8 @@ func pas(delta: float) -> void:
 		_faire_entrer()
 	if attend_le_seigneur() and nuit.vivants().size() < int(nuit.reglages["debout_max"]):
 		_envoyer_le_seigneur()
+	if nuit.ciel != null:
+		nuit.ciel.palir(clampf(1.0 - (aube_s() - nuit.heure) / float(_regles["palit_avant_s"]), 0.0, 1.0))
 	if nuit.heure >= aube_s() - float(_regles["secours_avant_s"]):
 		_allumer_les_cretes()
 

@@ -31,6 +31,7 @@ var _horloge := 0.0
 var _prochain := 6.0
 var _eclat := 0.0
 var _jour := 0.0
+var _pale := 0.0
 
 
 func _init() -> void:
@@ -113,6 +114,7 @@ func aube(part: float) -> void:
 	if _environnement == null or part == _jour or part > 0.0 and part < 1.0 and part < _jour + 0.02:
 		return  # par petits pas : le ciel se recalcule à chaque changement
 	_jour = part
+	palir(1.0 - part if part > 0.0 else 0.0)
 	var e := _environnement
 	e.ambient_light_color = AMBIANTE.lerp(Color(0.72, 0.64, 0.58), part)
 	e.ambient_light_energy = lerpf(FORCE_AMBIANTE, 0.8, part)
@@ -128,6 +130,14 @@ func aube(part: float) -> void:
 	ciel.set_shader_parameter("haut", Color(0.10, 0.13, 0.18).lerp(Color(0.30, 0.38, 0.50), part))
 	ciel.set_shader_parameter("bas", Color(0.22, 0.27, 0.33).lerp(Color(0.98, 0.62, 0.36), part))
 	_pluie.set_shader_parameter("force", clampf(1.0 - part * 1.6, 0.0, 1.0))
+
+
+## L'aube approche, [param part] de 0 à 1 : l'est pâlit. Qui perd la nuit voit ce qu'il lui manquait.
+func palir(part: float) -> void:
+	part = snappedf(part, 0.05)  # le ciel se recalcule à chaque changement
+	if part != _pale and _environnement != null:
+		_pale = part
+		_environnement.sky.sky_material.set_shader_parameter("pale", part)
 
 
 ## Un éclair au loin : le ciel et la lune blanchissent, deux fois de suite.
