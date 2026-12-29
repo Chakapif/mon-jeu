@@ -1,5 +1,5 @@
 extends "res://scripts/panneau_metier.gd"
-## Le dessin du geste de l'équarrisseur (geste_coupe.gd) : l'os, sa jointure, la lame.
+## Le dessin du dépeçage : l'os, la lame qui avance, une entaille à chaque coup.
 ## La couleur de l'os dit ce qu'il donne.
 
 const TEINTES := {
@@ -17,8 +17,7 @@ var _felure: Color
 
 func _init(quel: RefCounted, matiere: String) -> void:
 	geste = quel
-	essais = quel.coupes
-	consigne = "Clic droit quand la lame passe sur la jointure"
+	titre = "Dépeçage"
 	_os = TEINTES.get(matiere, TEINTES["os_long"])[0]
 	_felure = TEINTES.get(matiere, TEINTES["os_long"])[1]
 
@@ -50,17 +49,16 @@ func _dessiner(sur: Control) -> void:
 		var x: float = en_x.call(0.1 + i * 0.155)
 		sur.draw_polyline(PackedVector2Array([Vector2(x, y - 5 + i % 3), Vector2(x + 11, y - 1), Vector2(x + 24, y - 4 + i % 4)]),
 			Color(_felure, 0.55), 1.0, true)
-	# La jointure : large et pâle, puis étroite et vive au centre.
-	var milieu: float = en_x.call(geste.jointure)
-	for bande: Array in [[geste.demi_bonne, 0.28], [geste.demi_parfaite, 0.75]]:
-		var demi: float = bande[0] * large
-		sur.draw_rect(Rect2(milieu - demi, y - EPAISSEUR - 5.0, 2.0 * demi, 2.0 * EPAISSEUR + 10.0), Color(1.0, 0.86, 0.55, bande[1]))
-	sur.draw_polyline(PackedVector2Array([Vector2(milieu - 2, y - 13), Vector2(milieu + 3, y - 4), Vector2(milieu - 3, y + 4),
-		Vector2(milieu + 2, y + 13)]), Color("#3a2a1c"), 2.0, true)
-	_dessiner_la_lame(sur, en_x.call(geste.lame), y - 14.0 + (13.0 if geste.en_pause() else 0.0))
+	# Une entaille par coup déjà porté, là où la lame est passée.
+	for i in geste.faits:
+		var x: float = en_x.call((i + geste.FRAPPE) / geste.coups)
+		sur.draw_polyline(PackedVector2Array([Vector2(x - 2, y - 13), Vector2(x + 3, y - 4), Vector2(x - 3, y + 4),
+			Vector2(x + 2, y + 13)]), Color("#2a1c12"), 3.0, true)
+	var plantee: bool = geste.part_du_coup() >= geste.FRAPPE
+	_dessiner_la_lame(sur, en_x.call(geste.part()), y - 14.0 + (13.0 if plantee else 0.0))
 
 
-# La pointe en bas ; plantée dans l'os quand on vient de trancher.
+# La pointe en bas ; plantée dans l'os quand le coup est porté.
 func _dessiner_la_lame(sur: Control, x: float, y: float) -> void:
 	var clair := Color("#dfe4e8")
 	var sombre := Color("#6b737c")

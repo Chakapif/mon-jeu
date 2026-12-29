@@ -1,18 +1,18 @@
 extends Node
 ## =============================================================================
-## metier_adresse.gd — La base des métiers à geste d'adresse
+## metier_sur_place.gd — La base des métiers qui se font sur place
 ## =============================================================================
 ## Ce que partagent equarrisseur.gd et forgeron.gd : se mettre au travail, rester en
-## place, s'arrêter si on bouge ou si on est touché, et prendre le clic droit tant que
-## le geste dure. Le geste lui-même est un objet à part, sans affichage
-## (geste_coupe.gd, geste_chauffe.gd) ; un panneau le dessine.
+## place, s'arrêter si on bouge ou si on est touché. Le travail va tout seul au bout
+## (geste_travail.gd) ; un panneau le montre. Arrêté, il n'a rien coûté.
 ##
 ## Dans le groupe des métiers de bucheron.gd : un héros n'en fait qu'un à la fois.
 
 const Bucheron := preload("res://scripts/bucheron.gd")
 const Metiers := preload("res://scripts/metiers.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
-const FICHIERS_ANIMATIONS := ["res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Tools.glb"]
+const FICHIERS_ANIMATIONS := ["res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Tools.glb",
+	"res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_MovementAdvanced.glb"]
 const BIBLIOTHEQUE := "metiers"
 const RATE := Color(1.0, 0.5, 0.4)
 const REUSSI := Color(0.93, 0.86, 0.7)
@@ -143,20 +143,6 @@ func _derange() -> String:
 	return ""
 
 
-# Le clic droit est au geste : ni caméra, ni fouille, ni dialogue.
-func _input(evenement: InputEvent) -> void:
-	if not au_travail():
-		return
-	var clic := evenement as InputEventMouseButton
-	if clic != null and clic.button_index == MOUSE_BUTTON_RIGHT:
-		_clic_droit(clic.pressed)
-		get_viewport().set_input_as_handled()
-
-
-func _clic_droit(_enfonce: bool) -> void:
-	pass
-
-
 # --- Le héros --------------------------------------------------------------------
 
 # [param vitesse] à 0 : il tient la première pose du clip.
@@ -173,7 +159,9 @@ func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:
 		_lecteur = _joueur.get_node_or_null("AnimationPlayer")
 	if _lecteur != null and not _lecteur.has_animation_library(BIBLIOTHEQUE):
 		var clips: Array = Metiers.NOMS.keys().map(func(m: String) -> String: return Metiers.reglages(m)["animation"])
-		AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, clips, ["Lockpicking"], FICHIERS_ANIMATIONS)
+		var accroupi: String = Metiers.reglages("equarrisseur")["jambes"]
+		AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, clips + [accroupi], ["Lockpicking"], FICHIERS_ANIMATIONS)
+		_accroupir(_lecteur.get_animation_library(BIBLIOTHEQUE), Metiers.reglages("equarrisseur")["animation"], accroupi)
 	_montrer_equipement(false)
 	var fiche: Dictionary = outil if outil is Dictionary else Catalogue.obtenir_objet(outil)
 	var squelettes := chevalier.find_children("*", "Skeleton3D", true, false)
@@ -186,6 +174,22 @@ func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:
 	var modele := ArmeEnMain.modele(fiche)
 	modele.scale *= float(fiche.get("taille", 1.0))
 	_outil.add_child(modele)
+
+
+# Les mains de [param geste] sur les jambes de [param pose] : il travaille accroupi près du corps.
+func _accroupir(clips: AnimationLibrary, geste: String, pose: String) -> void:
+	if not clips.has_animation(geste) or not clips.has_animation(pose):
+		return
+	var mains := clips.get_animation(geste)
+	var jambes := clips.get_animation(pose)
+	var en_haut := func(anim: Animation, piste: int) -> bool:
+		return String(anim.track_get_path(piste).get_concatenated_subnames()) in AnimationChevalier.HAUT_DU_CORPS
+	for i in range(mains.get_track_count() - 1, -1, -1):
+		if not en_haut.call(mains, i):
+			mains.remove_track(i)
+	for i in jambes.get_track_count():
+		if not en_haut.call(jambes, i):
+			jambes.copy_track(i, mains)
 
 
 func _montrer_equipement(montre: bool) -> void:

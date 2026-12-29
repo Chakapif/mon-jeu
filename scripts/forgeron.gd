@@ -1,4 +1,4 @@
-extends "res://scripts/metier_adresse.gd"
+extends "res://scripts/metier_sur_place.gd"
 ## =============================================================================
 ## forgeron.gd — Retremper à l'enclume une pièce qu'on porte
 ## =============================================================================
@@ -6,17 +6,18 @@ extends "res://scripts/metier_adresse.gd"
 ## héros. Elle garde sa tendance, son enchantement et sa protection contre la vente.
 ## Jamais jusqu'au légendaire : il reste aux boss.
 ##
-## Trois coups de marteau (geste_chauffe.gd). Les matières partent à la fin, selon le
-## résultat ; la pièce n'est jamais perdue. S'arrêter après le premier coup, c'est
-## rater. La fenêtre est fenetre_forge.gd, l'enclume enclume.gd.
+## Le joueur choisit la pièce, la qualité visée et la matière ; le résultat est annoncé.
+## Puis trois coups de marteau, et c'est fait : la forge réussit toujours. Les matières
+## partent à la fin ; arrêté avant, il n'a rien coûté. La fenêtre est fenetre_forge.gd,
+## l'enclume enclume.gd.
 ## Réglages : data/metiers.json.
 
-const GesteChauffe := preload("res://scripts/geste_chauffe.gd")
+const GesteTravail := preload("res://scripts/geste_travail.gd")
 const PanneauChauffe := preload("res://scripts/panneau_chauffe.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PORTE := "porté/"  # exemplaires.gd
 const HAUTEUR_ENCLUME := 0.9  # m
-const ETINCELLES := {"parfaite": 34, "bonne": 20, "froide": 5, "brulee": 12}
+const ETINCELLES := 26
 
 var _place := ""      # emplacement de la pièce sur l'enclume
 var _piece := ""      # sa clé quand on a commencé
@@ -32,16 +33,23 @@ func _init() -> void:
 
 # --- Ce qui se forge ------------------------------------------------------------------
 
-## La recette de la pièce portée à cet emplacement, {} s'il n'y en a pas.
-func recette(emplacement: String) -> Dictionary:
+## Ce qu'on peut faire de la pièce portée à cet emplacement : une recette par qualité visée
+## et par matière. Vide : elle ne se forge pas.
+func recettes(emplacement: String) -> Array:
 	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
 	if cle == "" or not Butin.a_un_niveau(cle):
-		return {}
+		return []
 	var rarete: String = Catalogue.obtenir_objet(cle)["rarete"]
-	for une: Dictionary in reglages["recettes"]:
-		if une["de"] == rarete:
+	return reglages["recettes"].filter(func(une: Dictionary) -> bool: return une["de"] == rarete)
+
+
+## La première qui se fait tout de suite, sinon la première ; {} s'il n'y en a pas.
+func recette(emplacement: String) -> Dictionary:
+	var toutes := recettes(emplacement)
+	for une: Dictionary in toutes:
+		if refus(emplacement, une) == "":
 			return une
-	return {}
+	return toutes[0] if not toutes.is_empty() else {}
 
 
 ## La clé qu'aura la pièce [param cle] après [param une] recette.
@@ -56,9 +64,11 @@ func _niveau_voulu() -> int:
 	return _donnees.personnage.obtenir_niveau() if Catalogue.systeme_actif(Butin.SYSTEME_NIVEAU) else 1
 
 
-## Pourquoi cette pièce ne se forge pas maintenant ; "" : tout est prêt.
-func refus(emplacement: String) -> String:
-	var une := recette(emplacement)
+## Pourquoi [param une] recette ne se fait pas maintenant sur cette pièce ; "" : tout est
+## prêt. Sans recette : celle que donne recette().
+func refus(emplacement: String, une := {}) -> String:
+	if une.is_empty():
+		une = recette(emplacement)
 	if une.is_empty():
 		return "Cette pièce ne se forge pas."
 	var cle: String = _donnees.personnage.equipement.obtenir(emplacement)
@@ -77,37 +87,32 @@ func refus(emplacement: String) -> String:
 ## Les emplacements portés qui ont une recette, dans l'ordre du profil.
 func pieces() -> Array:
 	return Catalogue.lister_emplacements().map(func(e: Dictionary) -> String: return e["id"]).filter(
-		func(e: String) -> bool: return not recette(e).is_empty())
+		func(e: String) -> bool: return not recettes(e).is_empty())
 
 
 # --- Le geste ---------------------------------------------------------------------------
 
-## Renvoie false (avec un message) si ce n'est pas possible.
-func forger(emplacement: String, enclume: Vector3) -> bool:
+## [param une] : la recette choisie ; {} : celle que donne recette(). Renvoie false (avec un
+## message) si ce n'est pas possible.
+func forger(emplacement: String, enclume: Vector3, une := {}) -> bool:
 	if au_travail() or not _donnees.personnage.est_vivant():
 		return false
-	var raison := refus(emplacement)
+	if une.is_empty():
+		une = recette(emplacement)
+	var raison := refus(emplacement, une)
 	if raison != "":
 		_messages.message(raison, RATE)
 		return false
 	_place = emplacement
 	_piece = _donnees.personnage.equipement.obtenir(emplacement)
-	_recette = recette(emplacement)
+	_recette = une
 	_enclume = enclume
 	_impact = 0.0
-	var chauffe := GesteChauffe.new(reglages["chauffe"])
-	chauffe.frappe.connect(_sur_frappe)
-	chauffe.abandonne.connect(interrompre.bind("rien ne se passe"))
-	_se_mettre_au_travail(chauffe, PanneauChauffe.new(chauffe, _piece), enclume, reglages["marteau"])
-	_animer(0.0)  # le marteau levé
+	var travail := GesteTravail.new(reglages["travail"])
+	travail.leve.connect(func(numero: int) -> void: _animer(0.0, 0.15 if numero == 0 else 0.25))
+	travail.frappe.connect(_sur_frappe)
+	_se_mettre_au_travail(travail, PanneauChauffe.new(travail, _piece), enclume, reglages["marteau"])
 	return true
-
-
-func _clic_droit(enfonce: bool) -> void:
-	if enfonce:
-		geste.tenir()
-	else:
-		geste.lacher()
 
 
 func _physics_process(delta: float) -> void:
@@ -123,28 +128,20 @@ func _physics_process(delta: float) -> void:
 	if _impact > 0.0:
 		_impact -= delta
 		if _impact <= 0.0:
-			_toucher(geste.notes[-1])
-	var frappait: bool = geste.en_pause()
+			_son("blocage", _enclume)
+			_etincelles()
 	geste.avancer(delta)
-	if geste != null and frappait and not geste.en_pause() and not geste.fini():
-		_animer(0.0, 0.25)
-	if geste != null and geste.fini():
-		# Les matières ont pu quitter le sac pendant le geste.
-		_finir(geste.reussis() >= int(reglages["bons_coups_requis"]) and refus(_place) == "")
+	if geste.fini():
+		_finir()
 
 
 # Le marteau tombe tout de suite ; le bruit et les étincelles, quand il touche.
-func _sur_frappe(_note: String) -> void:
+func _sur_frappe(_numero: int) -> void:
 	_animer(1.0, 0.0)
 	_impact = float(reglages["delai_impact_s"])
 
 
-func _toucher(note: String) -> void:
-	_son("coupe_bois" if note == "froide" else "blocage", _enclume)
-	_etincelles(ETINCELLES[note])
-
-
-func _etincelles(nombre: int) -> void:
+func _etincelles() -> void:
 	var matiere := StandardMaterial3D.new()
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.albedo_color = Color(1.0, 0.62, 0.2)
@@ -154,7 +151,7 @@ func _etincelles(nombre: int) -> void:
 	grain.material = matiere
 	var gerbe := CPUParticles3D.new()
 	gerbe.mesh = grain
-	gerbe.amount = nombre
+	gerbe.amount = ETINCELLES
 	gerbe.one_shot = true
 	gerbe.explosiveness = 1.0
 	gerbe.lifetime = 0.55
@@ -168,47 +165,28 @@ func _etincelles(nombre: int) -> void:
 	gerbe.global_position = _enclume + Vector3.UP * HAUTEUR_ENCLUME
 
 
-## Le fer refroidit. Avant le premier coup, rien n'est perdu ; après, c'est raté.
-func interrompre(pourquoi := "autre chose à faire") -> void:
-	var commencee: bool = au_travail() and not geste.notes.is_empty()
-	if not commencee:
-		super(pourquoi)
-		return
-	get_node("/root/Debug").noter("metier", _dire_l_arret(pourquoi))
-	_finir(false)
-
-
 func _dire_l_arret(pourquoi: String) -> String:
 	return "forge arrêtée : %s, %s" % [_piece, pourquoi]
 
 
-func _finir(reussie: bool) -> void:
+func _finir() -> void:
 	var une := _recette
-	var notes := ", ".join(geste.notes)
-	var parfaite: bool = reussie and geste.tout_parfait()
 	var place := _place
+	var raison := refus(place, une)  # les matières ont pu quitter le sac pendant le travail
 	_ranger()
 	var debug := get_node("/root/Debug")
-	# Une matière rare (une seule moelle) n'est jamais perdue sur un raté.
-	for id: String in une["matieres"]:
-		var prix := int(une["matieres"][id])
-		if parfaite:
-			prix = ceili(prix * (1.0 - float(reglages["part_rendue_si_parfait"])))
-		elif not reussie:
-			prix = floori(prix * float(reglages["part_perdue_si_rate"]))
-		_payer(id, mini(prix, _donnees.inventaire.compter(id)))
-	if not reussie:
-		debug.noter("metier", "forge ratée : %s (%s), coups %s" % [_piece, place, notes])
-		_messages.message("Raté : la moitié des matières est perdue", RATE)
+	if raison != "":
+		debug.noter("metier", "forge arrêtée : %s, %s" % [_piece, raison])
+		_messages.message(raison, RATE)
 		return
+	for id: String in une["matieres"]:
+		_payer(id, int(une["matieres"][id]))
 	var neuve := apres(_piece, une)
 	_changer(place, neuve)
-	debug.noter("metier", "forgé : %s devient %s (%s), coups %s%s" % [_piece, neuve, place, notes,
-		", moitié des matières rendue" if parfaite else ""])
+	debug.noter("metier", "forgé : %s devient %s (%s)%s" % [_piece, neuve, place,
+		", " + une["par"] if une.has("par") else ""])
 	var rarete := Catalogue.obtenir_rarete(une["vers"])
 	_messages.message("Forgé : %s (%s)" % [Butin.nom(neuve), str(rarete["nom"]).to_lower()], Color(rarete["couleur"]))
-	if parfaite:
-		_messages.message("Sans une faute : la moitié des matières rendue", DORE)
 	_son("butin", _enclume)
 	_annoncer_le_rang(Metiers.gagner(self, metier, int(une["points"])))
 	get_node("/root/Sauvegarde").demander_sauvegarde()

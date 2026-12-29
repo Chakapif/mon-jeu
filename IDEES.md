@@ -403,7 +403,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 
 ## 35. Des métiers de récolte et de fabrication
 
-- **En jeu** : récolter demande un petit geste d'adresse de 2 à 4 secondes, souvent au milieu du danger. Fabriquer ne donne pas une épée de plus : cela améliore ce qu'on porte déjà.
+- **En jeu** : récolter prend 2 à 4 secondes, souvent au milieu du danger, et le héros travaille tout seul. Jamais de clic au bon moment : l'intérêt vient de ce qu'on choisit de garder, de viser et de fabriquer. Fabriquer ne donne pas une épée de plus : cela améliore ce qu'on porte déjà.
 
 | Métiers | L'idée | Complète |
 |---|---|---|

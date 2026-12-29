@@ -506,6 +506,8 @@ func _tester_metiers() -> void:
 	_recues.clear()
 	_verifier(equarrisseur.depecer(corps), "il dépèce %s" % corps.name)
 	await _attendre_que(func() -> bool: return not equarrisseur.au_travail(), 15.0)
+	if equarrisseur._choix != null:
+		equarrisseur._garder(equarrisseur._options[0])
 	_prouver(["metiers"])
 	var chantier: Node = current_scene.get_node("Construction")
 	var ou := _case_a_batir(chantier)

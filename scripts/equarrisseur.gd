@@ -1,16 +1,18 @@
-extends "res://scripts/metier_adresse.gd"
+extends "res://scripts/metier_sur_place.gd"
 ## =============================================================================
 ## equarrisseur.gd — Dépecer les corps : la dernière frappe décide de la matière
 ## =============================================================================
 ## Créé par metiers.gd. Un corps déjà fouillé (ou qui n'avait rien) se dépèce d'un
-## clic droit bref, tout près. Achevé par le feu, il donne des os calcinés ; par la
+## clic droit bref, tout près : le héros travaille tout seul, puis on choisit ce qu'on garde. Achevé par le feu, il donne des os calcinés ; par la
 ## foudre, des os foudroyés ; à l'arme pendant qu'il est étourdi, des crânes intacts.
-## Un boss, un gardien ou un dragon : de la moelle noire en plus.
+## Un boss, un gardien ou un dragon : de la moelle noire. Une seule part par corps ; les os
+## longs sont toujours possibles, et la seule part d'un ennemi tué simplement à l'arme.
 ##
 ## Un objet ou une porte sous la souris, un ennemi vivant, un corps à fouiller, un
 ## arbre ou un rocher tout proche passent avant. Réglages : data/metiers.json.
 
-const GesteCoupe := preload("res://scripts/geste_coupe.gd")
+const GesteTravail := preload("res://scripts/geste_travail.gd")
+const PanneauChoix := preload("res://scripts/panneau_choix_os.gd")
 const PanneauCoupe := preload("res://scripts/panneau_coupe.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -19,15 +21,19 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const FACON := &"facon_de_mort"
 const DEPECE := &"depece"
+const OUVERT := &"depece_a_choisir"  # le travail est fait, il reste à choisir
+const GROUPE_FENETRE := &"fenetres_ouvertes"  # Échap ferme le choix, sans ouvrir le menu
+const OS_LONG := "os_long"
 const RECENSEMENT := 0.2  # s entre deux recherches de corps
 
 var _corps_proches: Array = []  # à dépecer, à moins de « vue_m »
 var _corps: Node3D              # celui qu'on dépèce
 var _matiere := ""
-var _acquis := {}
+var _options: Array = []  # [{"id", "quantite"}] : ce que ce corps peut donner
+var _comment := ""        # comment il est mort, pour le journal
+var _choix: Control       # la question posée, null sinon
 var _lieu := ""
 var _attente := 0.0
-var _tirage := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -37,7 +43,6 @@ func _init() -> void:
 
 func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void:
 	super(joueur, dialogue, messages)
-	_tirage.randomize()
 	_donnees.coup_donne.connect(_sur_coup)
 	if dialogue != null:
 		dialogue.clic_dans_le_vide.connect(_sur_clic)
@@ -67,10 +72,17 @@ func _fiche_de(corps: Node3D) -> Dictionary:
 	return reglages["facons"][corps.get_meta(FACON, "normal")]
 
 
-## Ce qu'on a d'office, avant toute coupe : {matière: quantité}.
-func acquis_de(corps: Node3D) -> Dictionary:
-	var fiche: Dictionary = reglages["unique"] if est_unique(corps) else reglages["acquis"]
-	return {fiche["matiere"]: int(fiche["quantite"])}
+## Les parts que ce corps peut donner, une seule à garder : [{"id", "quantite"}]. Sa mort
+## décide des sortes, le rang du nombre.
+func options_de(corps: Node3D) -> Array:
+	var nombre := int(Metiers.fiche_du_rang(self, metier)["quantite"])
+	var options: Array = [{"id": OS_LONG, "quantite": nombre + int(reglages["os_longs_en_plus"])}]
+	var matiere: String = _fiche_de(corps)["matiere"]
+	if matiere != OS_LONG:
+		options.append({"id": matiere, "quantite": nombre})
+	if est_unique(corps):
+		options.append({"id": reglages["unique"]["matiere"], "quantite": int(reglages["unique"]["quantite"])})
+	return options
 
 
 func est_unique(corps: Node3D) -> bool:
@@ -118,9 +130,9 @@ func _montrer_les_signes() -> void:
 			continue
 		if not corps.has_node("SigneButin"):
 			var fiche := _fiche_de(corps)
-			var matiere: String = acquis_de(corps).keys()[0] if est_unique(corps) else fiche["matiere"]
+			var matiere: String = reglages["unique"]["matiere"] if est_unique(corps) else fiche["matiere"]
 			SigneButin.poser(corps, Catalogue.obtenir_objet(matiere)["rarete"],
-				ToucheFouiller.invite("dépecer (%s)" % fiche["dit"]), 2.0 if corps.rayon_corps > 1.5 else 0.9)
+				ToucheFouiller.invite("choisir ce que tu gardes" if corps.has_meta(OUVERT) else "dépecer (%s)" % fiche["dit"]), 2.0 if corps.rayon_corps > 1.5 else 0.9)
 		SigneButin.montrer_portee(corps, corps == proche and not au_travail())
 
 
@@ -160,37 +172,42 @@ func _pris_par_un_autre(point: Vector2) -> bool:
 		or _messages.clic_pour_un_corps(point) or ToucheFouiller.sous(self, point) != null
 
 
-# --- Le geste ------------------------------------------------------------------------
+# --- Le travail, puis le choix --------------------------------------------------------
 
 ## Renvoie false (avec un message) si ce n'est pas possible.
 func depecer(corps: Node3D) -> bool:
 	if au_travail() or not a_depecer(corps) or not a_portee(corps) or not _donnees.personnage.est_vivant():
 		return false
-	var rang := Metiers.fiche_du_rang(self, metier)
-	_matiere = _fiche_de(corps)["matiere"]
-	_acquis = acquis_de(corps)
-	var au_mieux := _acquis.duplicate()
-	au_mieux[_matiere] = int(au_mieux.get(_matiere, 0)) + int(rang["coupes"]) * int(reglages["par_coupe"]["parfaite"])
-	for id: String in au_mieux:
-		if not _donnees.inventaire.peut_recevoir(id, au_mieux[id]):
-			_messages.message("Sac plein : pas de place pour les os", RATE)
-			return false
-	var coupe := GesteCoupe.new(reglages["coupe"], int(rang["coupes"]), float(rang["jointure"]), _tirage)
-	coupe.tranche.connect(_sur_tranche)
-	SigneButin.retirer(corps)
+	fermer_le_choix("un autre corps")
+	_options = options_de(corps)
+	if not _options.any(_a_la_place):
+		_messages.message("Sac plein : pas de place pour les os", RATE)
+		return false
 	_corps = corps
+	_comment = _fiche_de(corps)["dit"]
+	_matiere = _options[-1]["id"]
 	_lieu = get_node("/root/Debug").id_et_lieu(corps)
-	_se_mettre_au_travail(coupe, PanneauCoupe.new(coupe, _matiere), corps.global_position, reglages["couteau"])
+	SigneButin.retirer(corps)
+	if corps.has_meta(OUVERT):  # déjà travaillé : il ne restait qu'à choisir
+		_proposer()
+		return true
+	var travail := GesteTravail.new(reglages["travail"])
+	travail.frappe.connect(func(_numero: int) -> void: _son("coup_dague", _joueur.global_position))
+	_se_mettre_au_travail(travail, PanneauCoupe.new(travail, _matiere), corps.global_position, reglages["couteau"])
 	_animer()
 	return true
 
 
-func _clic_droit(enfonce: bool) -> void:
-	if enfonce:
-		geste.trancher()
+func _a_la_place(option: Dictionary) -> bool:
+	return _donnees.inventaire.peut_recevoir(option["id"], option["quantite"])
 
 
 func _physics_process(delta: float) -> void:
+	if _choix != null:
+		if not _donnees.personnage.est_vivant():
+			fermer_le_choix("mort")
+		elif _joueur.global_position.distance_to(_depart) > float(reglages["portee_m"]):
+			fermer_le_choix("parti")
 	if not au_travail():
 		return
 	var pourquoi := _derange()
@@ -200,47 +217,86 @@ func _physics_process(delta: float) -> void:
 	_faire_un_pas(delta)
 	geste.avancer(delta)
 	if geste.fini():
-		_recolter()
+		_ranger()
+		if is_instance_valid(_corps):
+			_corps.set_meta(OUVERT, true)
+		_proposer()
+
+
+## Arrêté avant la fin : le corps attend toujours.
+func interrompre(pourquoi := "autre chose à faire") -> void:
+	var arrete := au_travail()
+	super(pourquoi)
+	if arrete:
+		_corps = null
 
 
 func _dire_l_arret(pourquoi: String) -> String:
 	return "dépeçage arrêté : %s, %s" % [_lieu, pourquoi]
 
 
-func _sur_tranche(note: String) -> void:
-	_son("coup_dague" if note != "ratee" else "encaisse", _joueur.global_position)
+# Une seule part possible : elle vient seule. Sinon, la question, sans limite de temps.
+func _proposer() -> void:
+	if _options.size() == 1:
+		_garder(_options[0])
+		return
+	_depart = _joueur.global_position
+	_choix = PanneauChoix.new(_options)
+	_choix.choisi.connect(_garder)
+	var calque := CanvasLayer.new()
+	calque.name = "Choix"
+	calque.layer = 3
+	add_child(calque)
+	calque.add_child(_choix)
+	add_to_group(GROUPE_FENETRE)
 
 
-func _ranger() -> void:
-	super()
-	_corps = null
+## Fermé sans choisir : le corps attend. S'il a disparu entre-temps, les os longs restent dus.
+func fermer_le_choix(pourquoi := "fermé") -> void:
+	if _choix == null:
+		return
+	_effacer_le_choix()
+	get_node("/root/Debug").noter("metier", "choix des os laissé : %s, %s" % [_lieu, pourquoi])
+	if is_instance_valid(_corps):
+		_corps = null
+	elif pourquoi != "mort":
+		_garder(_options[0])
 
 
-func _recolter() -> void:
-	var notes: Array = geste.notes
-	var gain := _acquis.duplicate()
-	var points := 0
-	for note: String in notes:
-		gain[_matiere] = int(gain.get(_matiere, 0)) + int(reglages["par_coupe"][note])
-		points += int(reglages["points_par_coupe"][note])
+func _effacer_le_choix() -> void:
+	if _choix != null:
+		_choix.get_parent().queue_free()
+		_choix = null
+		remove_from_group(GROUPE_FENETRE)
+
+
+# Avant le menu : Échap ne ferme que la question.
+func _input(evenement: InputEvent) -> void:
+	if _choix != null and evenement.is_action_pressed("pause"):
+		fermer_le_choix("Échap")
+		get_viewport().set_input_as_handled()
+
+
+func _garder(option: Dictionary) -> void:
+	var fiche := Catalogue.obtenir_objet(option["id"])
+	if not _a_la_place(option):
+		_messages.message("Sac plein : pas de place pour %d %s" % [option["quantite"], str(fiche["nom"]).to_lower()], RATE)
+		if _choix == null:
+			_corps = null
+		return
+	_effacer_le_choix()
+	_donnees.inventaire.ramasser(option["id"], option["quantite"])
 	var debug := get_node("/root/Debug")
-	debug.noter("metier", "dépecé %s : %s, coupes %s" % [_lieu,
-		_fiche_de(_corps)["dit"] if is_instance_valid(_corps) else "corps parti", ", ".join(notes)])
+	debug.noter("metier", "dépecé %s : %s, gardé %d %s parmi %s, rang %s" % [_lieu, _comment, option["quantite"], option["id"],
+		", ".join(_options.map(func(o: Dictionary) -> String: return "%d %s" % [o["quantite"], o["id"]])),
+		Metiers.fiche_du_rang(self, metier)["nom"]])
+	debug.noter_objet("dépecé", option["id"], option["quantite"])
 	if is_instance_valid(_corps):
 		_corps.set_meta(DEPECE, true)
-		debug.raconter(_corps, "dépecé", {"objet": _matiere, "quantite": gain.get(_matiere, 0)})
-	_ranger()
-	for id: String in gain:
-		if gain[id] <= 0:
-			continue
-		var fiche := Catalogue.obtenir_objet(id)
-		if not _donnees.inventaire.ramasser(id, gain[id]):
-			debug.noter_objet("perdu", id, gain[id], "sac plein")
-			_messages.message("Sac plein : %s perdu" % fiche["nom"], RATE)
-			continue
-		debug.noter_objet("dépecé", id, gain[id])
-		_messages.message("+%d %s" % [gain[id], fiche["nom"]], Color(Catalogue.obtenir_rarete(fiche["rarete"])["couleur"]))
-	JournalObjets.noter(gain, "corps dépecé")
+		debug.raconter(_corps, "dépecé", {"objet": option["id"], "quantite": option["quantite"]})
+	_corps = null
+	JournalObjets.noter({option["id"]: option["quantite"]}, "corps dépecé")
+	_messages.message("+%d %s" % [option["quantite"], fiche["nom"]], Color(Catalogue.obtenir_rarete(fiche["rarete"])["couleur"]))
 	_son("butin", _joueur.global_position)
-	_annoncer_le_rang(Metiers.gagner(self, metier, points))
+	_annoncer_le_rang(Metiers.gagner(self, metier, int(reglages["points_par_corps"])))
 	get_node("/root/Sauvegarde").demander_sauvegarde()

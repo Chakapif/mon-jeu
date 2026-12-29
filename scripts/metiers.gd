@@ -76,6 +76,20 @@ static func texte(depuis: Node, metier: String) -> String:
 	return nom if suite.is_empty() else "%s, %d / %d" % [nom, points(depuis, metier), int(suite[0]["points"])]
 
 
+## Ce qu'une matière permet de forger : « Pour forger en rare, au feu ».
+static func a_quoi_sert(id: String) -> String:
+	var recettes: Array = reglages("forgeron")["recettes"].filter(
+		func(une: Dictionary) -> bool: return une["matieres"].has(id))
+	var usages: Array = []
+	for une: Dictionary in recettes:
+		var usage: String = str(Catalogue.obtenir_rarete(une["vers"])["nom"]).to_lower() + (", " + une["par"] if une.has("par") else "")
+		if une["de"] != une["vers"] and not usage in usages:
+			usages.append(usage)
+	if usages.is_empty():
+		return "" if recettes.is_empty() else "Pour remettre une pièce à ton niveau"
+	return "Pour forger en " + " ; en ".join(usages)
+
+
 ## Renvoie la fiche du nouveau rang s'il vient d'être atteint, {} sinon.
 static func gagner(depuis: Node, metier: String, nombre: int) -> Dictionary:
 	if nombre <= 0:

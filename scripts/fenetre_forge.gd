@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## =============================================================================
-## fenetre_forge.gd — À l'enclume : la pièce à retremper, et ce qu'il faut
+## fenetre_forge.gd — À l'enclume : la pièce, la qualité visée, et ce qu'il faut
 ## =============================================================================
 ## Créée par enclume.gd. À gauche, ce que le héros porte ; à droite, la pièce avant et
 ## après, les matières, et « Forger ». La fenêtre se ferme alors et le geste commence
@@ -27,6 +27,8 @@ const CHOISI := Color("#5a4526")
 var enclume: Node3D
 var forgeron: Node
 var emplacement := ""
+## La recette choisie : la qualité visée, et sa matière.
+var visee := {}
 
 var panneau: PanelContainer
 var bouton_forger: Button
@@ -106,13 +108,26 @@ func _input(evenement: InputEvent) -> void:
 
 func choisir(place: String) -> void:
 	emplacement = place
+	visee = forgeron.recette(place)
 	_rafraichir()
 
 
 func forger() -> void:
-	if forgeron.refus(emplacement) == "":
+	var une := _visee()
+	if forgeron.refus(emplacement, une) == "":
 		fermer()
-		forgeron.forger(emplacement, enclume.global_position)
+		forgeron.forger(emplacement, enclume.global_position, une)
+
+
+## Vise une autre qualité, ou la même avec une autre matière.
+func viser(une: Dictionary) -> void:
+	visee = une
+	_rafraichir.call_deferred()  # le bouton cliqué va être refait
+
+
+# La pièce a pu changer depuis : la recette choisie doit encore être à elle.
+func _visee() -> Dictionary:
+	return visee if visee in forgeron.recettes(emplacement) else forgeron.recette(emplacement)
 
 
 # --- L'affichage --------------------------------------------------------------------
@@ -179,18 +194,40 @@ func _pourquoi(place: String) -> String:
 
 
 func _montrer_la_piece() -> void:
-	var une: Dictionary = {} if emplacement == "" else forgeron.recette(emplacement)
-	bouton_forger.disabled = une.is_empty() or forgeron.refus(emplacement) != ""
-	_raison.text = "" if emplacement == "" else forgeron.refus(emplacement)
+	var une: Dictionary = {} if emplacement == "" else _visee()
+	bouton_forger.disabled = une.is_empty() or forgeron.refus(emplacement, une) != ""
+	_raison.text = "" if emplacement == "" else forgeron.refus(emplacement, une)
 	if une.is_empty():
 		return
 	var cle: String = _joueur.personnage.equipement.obtenir(emplacement)
 	var neuve: String = forgeron.apres(cle, une)
 	_piece("Maintenant", cle)
+	_rubrique("Qualité visée")
+	_detail.add_child(_les_qualites(une))
 	_piece("Après la forge", neuve)
 	_rubrique("Ce qu'il faut")
 	for id: String in une["matieres"]:
 		_matiere(id, int(une["matieres"][id]))
+
+
+# Un bouton par recette ; celle qu'on vise reste enfoncée.
+func _les_qualites(la_mienne: Dictionary) -> HFlowContainer:
+	var rangee := HFlowContainer.new()
+	rangee.name = "Qualites"
+	for une: Dictionary in forgeron.recettes(emplacement):
+		var rarete := Catalogue.obtenir_rarete(une["vers"])
+		var bouton := Button.new()
+		bouton.text = "La même, à ton niveau" if une["de"] == une["vers"] \
+			else str(rarete["nom"]) + (", " + une["par"] if une.has("par") else "")
+		bouton.toggle_mode = true
+		bouton.focus_mode = Control.FOCUS_NONE
+		bouton.set_pressed_no_signal(une == la_mienne)
+		bouton.add_theme_font_size_override("font_size", TAILLE_TEXTE)
+		for etat: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+			bouton.add_theme_color_override(etat, Color(rarete["couleur"]))
+		bouton.pressed.connect(viser.bind(une))
+		rangee.add_child(bouton)
+	return rangee
 
 
 func _piece(titre: String, cle: String) -> void:

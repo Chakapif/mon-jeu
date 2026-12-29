@@ -1,29 +1,23 @@
 extends PanelContainer
 ## =============================================================================
-## panneau_metier.gd — Le petit panneau d'un geste d'adresse
+## panneau_metier.gd — Le petit panneau du travail en cours
 ## =============================================================================
-## La base de panneau_coupe.gd et panneau_chauffe.gd : un cadre au-dessus de la barre
-## de sorts, une consigne, le dessin, et une marque par essai. Il ne décide rien : il
-## lit le geste à chaque image.
+## La base de panneau_coupe.gd et panneau_chauffe.gd : un cadre au-dessus de la barre de
+## sorts, ce qui se fait, le dessin, et une marque par coup. Il ne demande rien au joueur :
+## il lit le travail (geste_travail.gd) à chaque image.
 ##
 ## habiller() demande un aspect du thème par son nom (« FenetrePleine », « Titre »…).
 ## Tant que le thème du jeu ne l'a pas, l'aspect de repli est ici.
 
 const BAS := 190.0       # au-dessus de la barre de sorts
 const DESSIN := Vector2(470.0, 104.0)
-const DITS := {"parfaite": "Parfait", "bonne": "Bien", "ratee": "Raté", "froide": "Trop froid", "brulee": "Brûlé"}
-const COULEURS := {
-	"parfaite": Color("#ffd98a"), "bonne": Color("#cfc3a4"),
-	"ratee": Color("#8c4036"), "froide": Color("#6d7f91"), "brulee": Color("#d8512a"),
-}
+const FAIT := Color("#ffd98a")
 const VIDE := Color("#3c362d")
 const TITRE := Color("#e8c987")
 
 var geste: RefCounted
-var essais := 0
-var consigne := ""
+var titre := ""
 var _dessin: Control
-var _mot: Label
 
 
 static func habiller(noeud: Control, aspect: StringName) -> void:
@@ -58,7 +52,7 @@ func _ready() -> void:
 	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marge.add_child(colonne)
 	var ligne := Label.new()
-	ligne.text = consigne
+	ligne.text = titre
 	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	habiller(ligne, &"Rubrique")
 	colonne.add_child(ligne)
@@ -67,18 +61,11 @@ func _ready() -> void:
 	_dessin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dessin.draw.connect(func() -> void:
 		_dessiner(_dessin)
-		_dessiner_les_essais(_dessin))
+		_dessiner_les_coups(_dessin))
 	colonne.add_child(_dessin)
-	_mot = Label.new()  # à droite des losanges
-	_mot.add_theme_font_size_override("font_size", 14)
-	_mot.position = Vector2(DESSIN.x / 2.0 + essais * 13.0 + 10.0, DESSIN.y - 18.0)
-	_dessin.add_child(_mot)
 
 
 func _process(_delta: float) -> void:
-	_mot.text = DITS[geste.notes[-1]] if geste.en_pause() else ""
-	if geste.en_pause():
-		_mot.add_theme_color_override("font_color", COULEURS[geste.notes[-1]])
 	_dessin.queue_redraw()
 
 
@@ -86,10 +73,10 @@ func _dessiner(_sur: Control) -> void:
 	pass
 
 
-# Un losange de fer par essai, à la couleur de ce qu'on y a fait.
-func _dessiner_les_essais(sur: Control) -> void:
-	for i in essais:
-		var c := Vector2(sur.size.x / 2.0 + (i - (essais - 1) / 2.0) * 26.0, sur.size.y - 7.0)
+# Un losange de fer par coup, doré quand il est porté.
+func _dessiner_les_coups(sur: Control) -> void:
+	for i in geste.coups:
+		var c := Vector2(sur.size.x / 2.0 + (i - (geste.coups - 1) / 2.0) * 26.0, sur.size.y - 7.0)
 		var bouts := PackedVector2Array([c + Vector2(0, -7), c + Vector2(7, 0), c + Vector2(0, 7), c + Vector2(-7, 0)])
-		sur.draw_colored_polygon(bouts, COULEURS[geste.notes[i]] if i < geste.notes.size() else VIDE)
+		sur.draw_colored_polygon(bouts, FAIT if i < geste.faits else VIDE)
 		sur.draw_polyline(bouts + PackedVector2Array([bouts[0]]), Color("#7a6a48"), 1.2, true)
