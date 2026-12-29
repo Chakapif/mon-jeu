@@ -11,6 +11,7 @@ const Geants := preload("res://scripts/geants_vague.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const ELEPHANT := "elephant_guerre"
 const INFERNAL := "infernal"
+const SOLIDES := "vagues_solides"
 const TIRAGES := 4000
 const PETITS := ["squelette_guerrier", "squelette_bretteur", "squelette_hache", "squelette_hache_bouclier", "squelette_arbaletrier"]
 
@@ -52,10 +53,14 @@ func _lancer() -> void:
 	await _ouvrir("jeu")
 	_verifier(current_scene.get_node_or_null("Vagues") == null and Geants.possibles().is_empty(), "carte de jeu : ni vague, ni géant")
 	_verifier(not Catalogue.lister_systemes().has(Geants.SYSTEME), "et F1 n'y propose pas de l'allumer")
+	_sans_vagues_solides("carte de jeu")
+	await _ouvrir("jeanzantest")
+	_sans_vagues_solides("Jeanzantest")
 
 	await _ouvrir("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme(SOLIDES, false)  # les vagues ordinaires, pour compter les petits
 	_vagues = current_scene.get_node("Vagues")
 	_geants = _vagues.get_node("GeantsVague")
 	_joueur = current_scene.get_node("Player")
@@ -82,12 +87,16 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+func _sans_vagues_solides(carte: String) -> void:
+	_verifier(not Catalogue.systeme_actif(SOLIDES) and not Catalogue.lister_systemes().has(SOLIDES),
+		"%s : pas de vagues solides, et F1 ne les propose pas" % carte)
+
+
 func _fiches() -> void:
 	print("-- Les réglages --")
 	for geant: Dictionary in Catalogue.reglages_geants()["geants"]:
 		_verifier(not Catalogue.obtenir_pnj(geant["ennemi"]).is_empty() and Catalogue.lister_systemes().has(geant["systeme"]),
 			"%s : sa fiche et son système existent" % geant["ennemi"])
-	_verifier(not Catalogue.systeme_actif("vagues_solides"), "les vagues solides restent éteintes")
 
 
 func _tirage() -> void:
