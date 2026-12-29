@@ -24,6 +24,8 @@ void vertex() {
 	float tour = t * mix(3.0, 11.0, h.z) + h.y * 9.0;
 	mat3 roule = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(tour), sin(tour)), vec3(0.0, -sin(tour), cos(tour)));
 	float taille = gros_m * mix(0.25, 1.0, h.y * h.y) * step(0.0001, t) * (1.0 - smoothstep(0.85, 1.0, age / vie_s));
+	// Tout contre la caméra, il rapetisse : un bloc ne cache jamais le héros.
+	taille *= smoothstep(2.0, 7.0, distance(CAMERA_POSITION_WORLD, (MODEL_MATRIX * vec4(vol, 1.0)).xyz));
 	grain = VERTEX * 0.9 + h.xyz;
 	VERTEX = roule * VERTEX * taille + vol;
 	NORMAL = roule * NORMAL;

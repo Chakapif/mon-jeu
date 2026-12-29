@@ -11,7 +11,7 @@ extends RefCounted
 
 const FEU := preload("res://scripts/boss_final/feu/feu.gdshader")
 const FLAMME := preload("res://assets/effets/unity_labs/flamme_16x4.webp")
-const EXPLOSION := preload("res://assets/effets/unity_labs/explosion_5x5.webp")
+const EXPLOSION := preload("res://assets/effets/unity_labs/explosion_sombre_5x5.webp")
 const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 const EN_ROND := 520  # flammes d'un rond, au plus large
 
@@ -43,19 +43,24 @@ static func explosion(hauteur: float) -> ShaderMaterial:
 	var boule := matiere(hauteur, Color.TRANSPARENT)
 	boule.set_shader_parameter("planche", EXPLOSION)
 	boule.set_shader_parameter("cases", Vector2(5.0, 5.0))
-	boule.set_shader_parameter("premiere", 3.0)  # avant, elle est toute blanche
-	boule.set_shader_parameter("recolore", 0.45)
+	boule.set_shader_parameter("premiere", 2.0)
+	# Orange au cœur, et déjà du charbon autour : une boule blanche ne ressemble pas à de la lave.
+	boule.set_shader_parameter("recolore", 0.6)
+	boule.set_shader_parameter("sombre", Color("140b08"))
+	boule.set_shader_parameter("milieu", Color("d0480c"))
+	boule.set_shader_parameter("clair", Color("ffb040"))
 	boule.set_shader_parameter("etale", 1.0)
 	return boule
 
 
 static func fumee(hauteur: float) -> ShaderMaterial:
-	var grise := matiere(hauteur, Color(0.2, 0.17, 0.16))
+	var grise := matiere(hauteur, Color("40261b"))  # la lave l'éclaire : noire, elle verdirait sur l'orange
 	grise.set_shader_parameter("planche", FUMEE)
 	grise.set_shader_parameter("cases", Vector2(8.0, 8.0))
-	grise.set_shader_parameter("clair", Color(0.34, 0.3, 0.28))
+	grise.set_shader_parameter("sombre", Color("260f08"))
+	grise.set_shader_parameter("clair", Color("5e4538"))
 	grise.set_shader_parameter("etale", 1.0)
-	grise.set_shader_parameter("opacite", 0.7)
+	grise.set_shader_parameter("opacite", 0.85)
 	return grise
 
 

@@ -27,10 +27,10 @@ void vertex() {
 	vec3 vers = normalize(CAMERA_POSITION_WORLD - ici);
 	vec3 cote = normalize(cross(axe, vers) + vec3(0.0001, 0.0, 0.0));
 	tirage = fract(h.y * 37.1 + h.z * 11.3);
-	float taille = gros_m * mix(0.12, 1.0, pow(tirage, 5.0)) * step(0.0001, t) * step(MODEL_MATRIX[3].y - 0.2, ici.y);
+	float taille = gros_m * mix(0.12, 1.0, pow(tirage, 8.0)) * step(0.0001, t) * step(MODEL_MATRIX[3].y - 0.2, ici.y);
 	float longue = taille * (1.4 + length(vitesse) * 0.30);  // le fil qu'elle laisse dans l'œil
 	// Les petites refroidissent vite, le cœur des grosses reste rouge jusqu'au sol.
-	chaleur = clamp(1.05 - 0.95 * sqrt(t / (vie_s * mix(0.5, 1.1, tirage))), 0.0, 1.0);
+	chaleur = clamp(1.05 - 0.95 * pow(t / (vie_s * mix(0.55, 1.1, tirage)), 0.9), 0.0, 1.0);
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(ici + cote * VERTEX.x * taille + axe * VERTEX.y * longue, 1.0);
 }
 

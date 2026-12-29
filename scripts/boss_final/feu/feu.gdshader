@@ -21,7 +21,7 @@ uniform float monte_m = 0.0;     // et elle monte d'autant pendant ce temps
 uniform float recolore = 0.0;
 uniform vec3 sombre : source_color = vec3(0.42, 0.07, 0.01);
 uniform vec3 milieu : source_color = vec3(1.0, 0.42, 0.06);
-uniform vec3 clair : source_color = vec3(1.0, 0.84, 0.46);
+uniform vec3 clair : source_color = vec3(1.0, 0.72, 0.30);
 
 varying float v_image;
 varying float v_force;
