@@ -453,7 +453,7 @@ func _creuser(centre: Vector3) -> void:
 	bord.outer_radius = rayon * 1.2
 	bord.rings = 24
 	bord.ring_segments = 6
-	var levre := Formes.maille(bord, Formes.matiere(Formes.couleur("sable").darkened(0.35)))
+	var levre := Formes.maille(bord, Formes.Chairs.a_plat("sable"))
 	levre.scale.y = 0.6
 	noeud.add_child(levre)
 	trous.append({"centre": centre, "noeud": noeud})
@@ -664,13 +664,13 @@ func _construire_l_ile() -> void:
 	plateau.bottom_radius = rayon + 1.0
 	plateau.height = 4.0
 	plateau.radial_segments = 40
-	_ile.add_child(Formes.maille(plateau, Formes.matiere(Formes.couleur("sable"))))
+	_ile.add_child(Formes.maille(plateau, Formes.Chairs.a_plat("sable")))
 	var racine := CylinderMesh.new()
 	racine.top_radius = rayon + 1.0
 	racine.bottom_radius = rayon * 0.2
 	racine.height = 14.0
 	racine.radial_segments = 20
-	var dessous := Formes.maille(racine, Formes.matiere(Formes.couleur("pierre").darkened(0.3)))
+	var dessous := Formes.maille(racine, Formes.Chairs.a_plat("pierre"))
 	dessous.position.y = -9.0
 	_ile.add_child(dessous)
 	add_child(_ile)

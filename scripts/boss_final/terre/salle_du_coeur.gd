@@ -45,7 +45,7 @@ func preparer(phase: Node3D, le_coeur: MeshInstance3D) -> void:
 	coeur = le_coeur
 	reglages = phase.reglages["salle"]
 	rayon = float(phase.reglages["rayon"])
-	_repos = coeur.material_override.albedo_color
+	_repos = Color("c22a2a")
 	_lueur = OmniLight3D.new()
 	_lueur.omni_range = rayon * 1.6
 	_lueur.position.y = 5.0
@@ -165,9 +165,9 @@ func son(nom: String, point: Vector3) -> void:
 func battre(part: float, teinte: Color, force := 1.0) -> void:
 	coeur.scale = Vector3.ONE * (1.0 + part)
 	var matiere: StandardMaterial3D = coeur.material_override
-	matiere.albedo_color = teinte
+	matiere.albedo_color = teinte.lerp(Color.WHITE, 0.4)
 	matiere.emission = teinte
-	matiere.emission_energy_multiplier = 0.8 * force
+	matiere.emission_energy_multiplier = 1.6 * force
 	_lueur.light_color = teinte.lerp(Color.WHITE, 0.25)
 	_lueur.light_energy = 1.6 * force
 

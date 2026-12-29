@@ -40,11 +40,11 @@ func preparer(reglages: Dictionary) -> void:
 	dome.radius = 1.7
 	dome.height = 1.7
 	dome.is_hemisphere = true
-	_bosse = Formes.maille(dome, Formes.matiere(Formes.couleur("sable").darkened(0.12)))
+	_bosse = Formes.maille(dome, Formes.Chairs.a_plat("sable"))
 	_bosse.scale.z = 1.7
 	Fondu.effacer_aussi(_bosse, float(Formes.reglages()["ver"]["opacite_devant"]))
 	add_child(_bosse)
-	_sable = Formes.maille(ArrayMesh.new(), Formes.matiere(Formes.couleur("sable").darkened(0.2)))
+	_sable = Formes.maille(ArrayMesh.new(), Formes.Chairs.a_plat("sable"))
 	_fente = Formes.maille(ArrayMesh.new(), lueur())
 	for piece: MeshInstance3D in [_sable, _fente]:
 		piece.top_level = true
