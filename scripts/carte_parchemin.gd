@@ -181,7 +181,9 @@ func _relever_les_pentes(releve: Dictionary) -> void:
 		if y < float(m["haut"]) or _dans_la_rose(ou):
 			continue
 		var part := clampf((y - float(m["haut"])) / (float(m["plus_haut"]) - float(m["haut"])), 0.0, 1.0)
-		_poser(releve, "montagnes", ou, lerpf(m["taille"][0], m["taille"][1], part), m["dessins"])
+		var taille := lerpf(m["taille"][0], m["taille"][1], part)
+		if not _dans_la_rose(ou - Vector2(0.0, taille / 2.0)):  # son pied peut être plus bas que la rose
+			_poser(releve, "montagnes", ou, taille, m["dessins"])
 	var r: Dictionary = reglages()["hachures"]
 	var traits: PackedVector2Array = releve["hachures"]
 	for ou in _semer(float(r["ecart"])):
@@ -325,6 +327,8 @@ class Feuille extends Node2D:
 
 	var _releve: Dictionary
 	var _reglages: Dictionary
+	# Gardé ici : libéré à la fin de _draw, il serait affiché en blanc plein, par-dessus tout.
+	var _usure := GradientTexture2D.new()
 
 	func _init(releve: Dictionary, reglages_carte: Dictionary) -> void:
 		_releve = releve
@@ -384,11 +388,10 @@ class Feuille extends Node2D:
 
 	# Un vieux papier est plus sombre vers ses bords.
 	func _user_les_bords(tout: Rect2) -> void:
-		var degrade := GradientTexture2D.new()
-		degrade.fill = GradientTexture2D.FILL_RADIAL
-		degrade.fill_from = Vector2(0.5, 0.5)
-		degrade.fill_to = Vector2(1.08, 1.08)
-		degrade.gradient = Gradient.new()
-		degrade.gradient.offsets = PackedFloat32Array([0.45, 1.0])
-		degrade.gradient.colors = PackedColorArray([Color(_couleur("usure"), 0.0), Color(_couleur("usure"), 0.6)])
-		draw_texture_rect(degrade, tout, false)
+		_usure.fill = GradientTexture2D.FILL_RADIAL
+		_usure.fill_from = Vector2(0.5, 0.5)
+		_usure.fill_to = Vector2(1.08, 1.08)
+		_usure.gradient = Gradient.new()
+		_usure.gradient.offsets = PackedFloat32Array([0.45, 1.0])
+		_usure.gradient.colors = PackedColorArray([Color(_couleur("usure"), 0.0), Color(_couleur("usure"), 0.6)])
+		draw_texture_rect(_usure, tout, false)
