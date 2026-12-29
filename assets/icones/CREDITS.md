@@ -88,6 +88,10 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `ameliorations/charge_ulti.svg` | [death-skull](https://game-icons.net/1x1/sbed/death-skull.html) | Sbed |
 | `interface/talents.svg` | [skills](https://game-icons.net/1x1/delapouite/skills.html) | Delapouite |
 | `objets/robe.svg` | [robe](https://game-icons.net/1x1/lorc/robe.html) | Lorc |
+| `tisseombre/dernier_mot.svg` | [skull-bolt](https://game-icons.net/1x1/lorc/skull-bolt.html) | Lorc |
+| `tisseombre/forme_du_vide.svg` | [shadow-grasp](https://game-icons.net/1x1/lorc/shadow-grasp.html) | Lorc |
+| `tisseombre/malediction.svg` | [cursed-star](https://game-icons.net/1x1/lorc/cursed-star.html) | Lorc |
+| `tisseombre/trait_du_vide.svg` | [spiral-thrust](https://game-icons.net/1x1/lorc/spiral-thrust.html) | Lorc |
 | `talents/bouclier_magique.svg` | [magic-shield](https://game-icons.net/1x1/lorc/magic-shield.html) | Lorc |
 | `talents/cadence.svg` | [fast-arrow](https://game-icons.net/1x1/lorc/fast-arrow.html) | Lorc |
 | `talents/charge.svg` | [bull-horns](https://game-icons.net/1x1/lorc/bull-horns.html) | Lorc |

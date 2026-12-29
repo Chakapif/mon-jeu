@@ -139,5 +139,6 @@
 	"planeur": false,
 	"chute_au_sol": false,
 	"signes_realistes": false,
-	"soldat_du_futur": false
+	"soldat_du_futur": false,
+	"tisseombre": false
 }

@@ -255,6 +255,8 @@ func _detail_du_sort(id: String) -> String:
 		if capacite.get("avec_la_dague", false):
 			var dague := Styles.meilleure_dague(_joueur)
 			lignes.append("Ta dague : %s (%s)" % [_nom_objet(dague), _apparence(dague)["rarete"].to_lower()])
+	elif _joueur.personnage.sorts.est_pretee() and capacite.has("explication"):
+		lignes.append(str(capacite["explication"]))  # une barre prêtée : des sorts inconnus
 	for champ in [["degats", "Dégâts"], ["degats_explosion", "Explosion"]]:
 		if capacite.has(champ[0]) and Styles.actif():
 			lignes.append("%s : %d" % [champ[1], roundi(Styles.degats(_joueur, int(capacite[champ[0]]), capacite)

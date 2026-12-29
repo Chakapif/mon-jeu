@@ -1,0 +1,428 @@
+extends SceneTree
+## =============================================================================
+## test_tisseombre.gd — La forme du Vide, ses sorts, L'Abandon et ses trois fins
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tisseombre.gd
+## Sur une plateforme en l'air (banc_combat.gd), avec les vraies touches du clavier.
+## Après « -- », le nom d'une ou plusieurs parties : seulement celles-là.
+
+const BancCombat := preload("res://scripts/banc_combat.gd")
+const Tisseombre := preload("res://scripts/tisseombre.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Regle := preload("res://scripts/regle_degats.gd")
+const Etat := Tisseombre.Etat
+
+var _echecs := 0
+var _banc := BancCombat.new()
+var _combat: Node
+var _p: Personnage
+var _donnees: Node
+var _t: Node          # tisseombre.gd
+var _facons: Node
+
+
+## Une cible qu'aucun coup n'atteint.
+class Intouchable extends Node3D:
+	var touchable := false
+
+	func est_vivant() -> bool:
+		return true
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	print("=== Tisseombre ===")
+	root.add_child(_banc)
+	_donnees = root.get_node("Joueur")
+	var demandees := OS.get_cmdline_user_args()
+	var veut := func(nom: String) -> bool: return demandees.is_empty() or nom in demandees
+	if veut.call("ailleurs"):
+		for carte: String in ["jeu", "jeanzantest"]:
+			await _ailleurs(carte)
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte ne se recharge pas au milieu
+	await _banc.ouvrir("essai")
+	_combat = _banc.combat
+	_facons = _banc.scene.get_node("FaconsDeJouer")
+	_t = _facons.get_node("Tisseombre")
+	_t.explique = true
+	for partie: Array in [["style", _style], ["forme", _forme], ["sorts", _sorts], ["dernier_mot", _dernier_mot],
+			["lancer", _s_abandonner], ["couper", _couper], ["gagner", _gagner], ["figee", _figee],
+			["mourir", _mourir], ["partir", _partir]]:
+		if veut.call(partie[0]):
+			await partie[1].call()
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+# --- Outils ------------------------------------------------------------------------
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _secondes(s: float) -> void:
+	await _images(roundi(s * 60.0))
+
+
+## Le héros neuf, le style pris, un ennemi increvable à 8 m, choisi.
+func _nouveau(prendre := true) -> Node3D:
+	_facons.rendre()
+	await _banc.vider("baton")
+	_p = _donnees.personnage
+	_p.immortel = false
+	_p.repit = false
+	_p.restaurer_tout()
+	var ennemi: Node3D = _banc.poser(Vector3(0.0, 0.0, 8.0))
+	_banc.choisir(ennemi)
+	if prendre:
+		var refus: String = _facons.prendre("tisseombre")
+		if refus != "":
+			_verifier(false, "le style se prend : " + refus)
+	await _images(3)
+	_p.restaurer_tout()
+	return ennemi
+
+
+func _case(id: String) -> int:
+	return _combat._barre().find(id)
+
+
+func _clavier(enfoncee: bool) -> void:
+	var touche := InputEventKey.new()
+	touche.physical_keycode = (KEY_1 + _case(Tisseombre.FORME)) as Key
+	touche.keycode = touche.physical_keycode
+	touche.pressed = enfoncee
+	Input.parse_input_event(touche)
+	Input.flush_buffered_events()
+
+
+## Un appui bref sur la touche de la forme.
+func _appuyer() -> void:
+	_clavier(true)
+	await _images(3)
+	_clavier(false)
+	await _images(2)
+
+
+func _entrer() -> void:
+	await _appuyer()
+	if _t.etat != Etat.FORME:
+		_verifier(false, "il entre dans la forme")
+
+
+## Dans L'Abandon, la touche relâchée et la coupe prête.
+func _abandon(prete := true) -> void:
+	await _entrer()
+	_clavier(true)
+	await _secondes(1.1)
+	_clavier(false)
+	if _t.etat != Etat.ABANDON:
+		_verifier(false, "il s'abandonne")
+	if prete:
+		await _secondes(2.1)
+
+
+func _part_de_vie() -> float:
+	return float(_p.obtenir_pv()) / _p.obtenir_pv_max()
+
+
+# --- Les parties ----------------------------------------------------------------------
+
+func _ailleurs(carte: String) -> void:
+	print("\n-- %s : rien ne change --" % carte)
+	await _banc.ouvrir(carte)
+	_verifier(not Tisseombre.actif() and not _banc.scene.has_node("FaconsDeJouer"), "ni système, ni façon de jouer")
+	_verifier(Tisseombre.SORTS.all(func(id: String) -> bool: return Catalogue.obtenir_capacite(id).is_empty()), "aucun de ses sorts")
+	_verifier(_banc.combat.facon == null and not _donnees.personnage.sorts.est_pretee(), "aucune barre prêtée")
+
+
+func _style() -> void:
+	print("\n-- Prendre le style et revenir --")
+	await _nouveau(false)
+	_p.gagner_niveaux(5)
+	for id: String in ["lancer_poignards", "vigueur", "vigueur"]:
+		_donnees.talents.mettre(id)
+	_p.sorts.deplacer_dans_barre(0, _p.sorts.obtenir_barre()[2])
+	var avant: Dictionary = _donnees.vers_dictionnaire().duplicate(true)
+	var barre := _p.sorts.obtenir_barre()
+	Commandes.executer("/facon tisseombre")
+	_verifier(_p.sorts.obtenir_barre() == Tisseombre.reglages()["barre"], "sa barre : %s" % [_p.sorts.obtenir_barre()])
+	_verifier(_donnees.vers_dictionnaire()["personnage"]["sorts"] == avant["personnage"]["sorts"], "la partie garde la vraie barre")
+	_verifier(_banc.scene.get_node("Hud").emplacements_sorts.size() >= 6, "six cases à l'écran")
+	var textes := Tisseombre.SORTS.slice(0, 3).map(func(id: String) -> String: return _banc.scene.get_node("Hud").fournisseur_donnees._detail_du_sort(id))
+	_verifier(textes.all(func(t: String) -> bool: return "% de ton attaque, soit" in t and t.length() > 60), "l'info-bulle dit l'effet, le % et le nombre : " + str(textes[0]).replace("\n", " / "))
+	_donnees.talents.mettre("vigueur")
+	Commandes.executer("/facon normal")
+	_verifier(_p.sorts.obtenir_barre() == barre and _donnees.talents.rang("vigueur") == 3, "la barre d'avant revient, un point mis entre-temps reste")
+	await _images(2)
+	_verifier(_combat.facon == null and _t.get_child_count() == 0, "plus rien du style")
+	var connus := Regle.attaques().map(func(a: Dictionary) -> String: return a["id"])
+	_verifier(not Tisseombre.TRAIT in connus, "la vie des boss ne compte pas ses sorts")
+
+
+func _forme() -> void:
+	print("\n-- La forme du Vide --")
+	await _nouveau()
+	_p.definir_mana(roundi(_p.obtenir_mana_max() * 0.4))
+	await _appuyer()
+	_verifier(_t.etat == Etat.HORS, "refusée avec 40 % de mana")
+	_p.restaurer_tout()
+	await _entrer()
+	var a: float = _t.reste
+	await _secondes(3.0)
+	var b: float = _t.reste
+	await _secondes(3.0)
+	var c: float = _t.reste
+	_verifier(a > b and b > c and b - c > (a - b) * 1.15, "elle se vide de plus en plus vite : %.3f puis %.3f en 3 s" % [a - b, b - c])
+	_verifier(absf(float(_p.obtenir_mana()) / _p.obtenir_mana_max() - _t.reste) < 0.02, "la mana, c'est la barre")
+	_verifier(_t.puissance() > 1.2 and _t.allure() > 1.1, "il frappe plus fort (×%.2f) et plus vite (×%.2f)" % [_t.puissance(), _t.allure()])
+	_t.reste = 0.3
+	_combat.lancer(Tisseombre.TRAIT)
+	await _secondes(0.6)
+	_verifier(_t.reste > 0.32, "un trait qui touche la remplit (%.3f)" % _t.reste)
+	var hud: Node = _banc.scene.get_node("Hud")
+	_verifier(hud.etiquette_mana.text.begins_with("Vide"), "l'écran montre « %s »" % hud.etiquette_mana.text)
+	_t.reste = 0.002
+	await _images(8)
+	_verifier(_t.etat == Etat.EPUISE and _p.est_vivant(), "à zéro : épuisé, vivant")
+	_verifier(not _combat.lancer(Tisseombre.TRAIT) and not _combat.lancer(Tisseombre.MALEDICTION), "aucun sort de la branche")
+	_verifier(_combat.lancer("dash"), "l'esquive marche toujours")
+	await _secondes(4.1)
+	_verifier(_t.etat == Etat.HORS, "l'épuisement passe")
+	var mana := _p.obtenir_mana()
+	_combat.lancer(Tisseombre.TRAIT)
+	await _secondes(0.8)
+	_verifier(_p.obtenir_mana() - mana > _p.obtenir_mana_max() * 0.06, "hors de la forme, le trait rend de la mana")
+
+
+func _sorts() -> void:
+	print("\n-- La malédiction --")
+	var ennemi := await _nouveau()
+	var voisin: Node3D = _banc.poser(Vector3(3.0, 0.0, 10.0))
+	var loin: Node3D = _banc.poser(Vector3(0.0, 0.0, 40.0))
+	var pv: int = ennemi.personnage.obtenir_pv()
+	_verifier(_combat.lancer(Tisseombre.MALEDICTION), "elle part")
+	await _secondes(3.4)
+	var perdu: int = pv - ennemi.personnage.obtenir_pv()
+	_verifier(perdu >= 3 * _t.force(Tisseombre.MALEDICTION), "elle ronge : %d en 3 s" % perdu)
+	ennemi.personnage.definir_pv(1)
+	await _secondes(1.3)
+	_verifier(not ennemi.est_vivant() and _t.est_maudit(voisin) and not _t.est_maudit(loin), "l'ennemi mort, elle passe au voisin, pas à celui qui est loin")
+	await _secondes(12.5)
+	_verifier(not _t.est_maudit(voisin), "elle finit au bout de 12 s")
+	_banc.choisir(voisin)
+	Input.action_press("avancer")
+	await _images(5)
+	_verifier(_combat.lancer(Tisseombre.TRAIT), "le trait part en courant")
+	Input.action_release("avancer")
+
+
+func _dernier_mot() -> void:
+	print("\n-- Dernier mot --")
+	var ennemi := await _nouveau()
+	var vie := _p.obtenir_pv()
+	_combat.lancer(Tisseombre.DERNIER_MOT)
+	await _secondes(0.6)
+	_verifier(vie - _p.obtenir_pv() == _t.prix_du_dernier_mot(), "il survit : un quart de la vie perdu (%d)" % (vie - _p.obtenir_pv()))
+	ennemi = await _nouveau()
+	ennemi.personnage.definir_pv(1)
+	vie = _p.obtenir_pv()
+	_combat.lancer(Tisseombre.DERNIER_MOT)
+	await _secondes(0.6)
+	_verifier(not ennemi.est_vivant() and _p.obtenir_pv() == vie, "il meurt : rien à payer")
+	await _nouveau()
+	_p.immortel = true
+	_p.definir_pv(5)
+	await _images(2)
+	_verifier(_t.get_node("Ecran")._mortel, "l'écran dit qu'il tuerait")
+	_combat.lancer(Tisseombre.DERNIER_MOT)
+	await _secondes(0.6)
+	_verifier(_p.obtenir_pv() == 1, "/immortel protège")
+	await _nouveau()
+	_p.definir_pv(5)
+	_combat.lancer(Tisseombre.DERNIER_MOT)
+	await _secondes(0.6)
+	_verifier(not _p.est_vivant() and _combat.derniere_attaque == "Dernier mot", "sinon, il tue celui qui le lance")
+	await _revivre()
+
+
+func _s_abandonner() -> void:
+	print("\n-- Lancer L'Abandon --")
+	await _nouveau()
+	_t.explique = false
+	await _entrer()
+	_clavier(true)
+	await _secondes(0.5)
+	_clavier(false)
+	await _images(3)
+	_verifier(_t.etat == Etat.FORME, "une demi-seconde d'appui ne suffit pas")
+	_clavier(true)
+	await _secondes(1.2)
+	_verifier(_t.etat == Etat.FORME and _t.get_node("Ecran").has_node("Explication"), "la première fois, il s'explique et ne part pas")
+	_clavier(false)
+	await _images(3)
+	_clavier(true)
+	await _secondes(1.2)
+	_verifier(_t.etat == Etat.ABANDON, "la fois suivante, il part")
+	_clavier(false)
+	await _images(3)
+	await _appuyer()
+	_verifier(_t.etat == Etat.ABANDON and _p.obtenir_pv() == _p.obtenir_pv_max(), "un appui par réflexe ne coupe pas")
+	_t.reste = 0.9
+	_t._temps = 60.0
+	_verifier(_t.puissance() > 2.2, "la puissance n'a plus de plafond (×%.2f)" % _t.puissance())
+	await _nouveau()
+	_banc.ciblage.choisir(null)
+	await _entrer()
+	_clavier(true)
+	await _secondes(1.2)
+	_clavier(false)
+	_verifier(_t.etat == Etat.FORME, "sans cible à marquer, il ne part pas")
+
+
+func _couper() -> void:
+	print("\n-- Couper le fil --")
+	for part: float in [0.4, 0.1, 0.01]:
+		await _nouveau()
+		await _abandon()
+		_t.reste = part
+		_clavier(true)
+		await _images(1)
+		_clavier(false)
+		_verifier(_p.est_vivant() and _t.etat == Etat.EPUISE and _part_de_vie() <= part + 0.001 and _part_de_vie() > part * 0.5,
+			"coupé à %d %% : %.1f %% de vie" % [roundi(part * 100.0), _part_de_vie() * 100.0])
+	await _nouveau()
+	await _abandon()
+	_p.definir_pv(roundi(_p.obtenir_pv_max() * 0.1))
+	var vie := _p.obtenir_pv()
+	_t.reste = 0.6
+	await _appuyer()
+	_verifier(_p.obtenir_pv() == vie, "couper ne soigne jamais")
+	await _nouveau()
+	await _abandon()
+	_t.reste = 0.5
+	Etourdissement.appliquer(_banc.joueur, 3.0)
+	await _images(2)
+	await _appuyer()
+	_verifier(_t.etat == Etat.EPUISE and _p.est_vivant(), "même étourdi")
+	Etourdissement.lever(_banc.joueur)
+
+
+func _gagner() -> void:
+	print("\n-- La cible marquée meurt --")
+	for cas: Array in [[3.0, 0.3, 0.3], [3.0, 1.0, 0.5], [20.0, 0.3, 0.5], [20.0, 1.0, 0.5]]:
+		var ennemi := await _nouveau()
+		await _abandon()
+		_t.reste = 0.8
+		_t._abandon_s = cas[0]
+		_p.definir_pv(roundi(_p.obtenir_pv_max() * cas[1]))
+		ennemi.subir_degats(ennemi.personnage.obtenir_pv())
+		await _images(3)
+		_verifier(_t.etat == Etat.EPUISE and absf(_part_de_vie() - cas[2]) < 0.01,
+			"après %d s, avec %d %% de vie : il en a %d %%" % [cas[0], roundi(cas[1] * 100.0), roundi(_part_de_vie() * 100.0)])
+	var retire := await _nouveau()
+	await _abandon()
+	_t.reste = 0.05
+	retire.free()
+	_banc.ennemis.clear()
+	await _images(3)
+	_verifier(_t.etat == Etat.EPUISE and _p.est_vivant(), "la cible retirée ne tue pas")
+
+
+func _figee() -> void:
+	print("\n-- La barre figée --")
+	await _nouveau()
+	await _abandon()
+	var cible := Intouchable.new()
+	_banc.scene.add_child(cible)
+	_t._marquee = cible
+	_t.reste = 0.5
+	await _images(2)
+	var reste: float = _t.reste
+	var force: float = _t.puissance()
+	await _secondes(5.0)
+	_verifier(_t.reste == reste and _t.puissance() == force and _t.figee, "cible intouchable : ni la barre ni la puissance ne bougent")
+	await _secondes(15.5)
+	_verifier(_t.etat == Etat.EPUISE and _p.est_vivant(), "au bout de 20 s, le fil se coupe seul")
+	cible.free()
+
+	await _nouveau()
+	await _abandon()
+	_t.reste = 0.5
+	await _images(1)
+	reste = _t.reste
+	paused = true
+	for i in 90:
+		await process_frame
+	paused = false
+	_verifier(absf(_t.reste - reste) < 0.01, "une pause ne vide rien")
+
+	# Une image d'une seconde : Godot donne sa vraie durée à _process.
+	_t.reste = 0.0
+	_t.set_process(false)
+	_t._process(1.0)
+	_verifier(_t.etat == Etat.ABANDON and _p.est_vivant() and _t.reste > 0.0, "un arrêt d'image d'une seconde ne tue pas, barre à zéro")
+	reste = _t.reste
+	await _images(20)
+	_verifier(_t.reste == reste, "et laisse une demi-seconde pour couper")
+	_t.set_process(true)
+	await _appuyer()
+	_verifier(_p.est_vivant() and _t.etat == Etat.EPUISE, "il coupe juste après, vivant")
+
+
+func _mourir() -> void:
+	print("\n-- Barre à zéro --")
+	await _nouveau()
+	_p.immortel = true
+	await _abandon()
+	_t.reste = 0.001
+	await _images(8)
+	_verifier(_p.obtenir_pv() == 1 and _t.etat == Etat.EPUISE, "/immortel protège : 1 point de vie, épuisé")
+	await _nouveau()
+	await _abandon()
+	_t.reste = 0.001
+	await _images(8)
+	_verifier(not _p.est_vivant() and _combat.derniere_attaque == "L'Abandon", "sinon, on meurt")
+	_verifier(_banc.joueur.get_node("RetourAuSpawn").en_cours(), "de la mort ordinaire")
+	_verifier(_facons.en_cours == "" and _t.etat == Etat.HORS and not _p.sorts.est_pretee(), "le style est rendu, plus rien en cours")
+	await _revivre()
+
+
+func _revivre() -> void:
+	for i in 1200:
+		await physics_frame
+		if _donnees.personnage.est_vivant() and not _banc.joueur.get_node("RetourAuSpawn").en_cours():
+			break
+	_verifier(_donnees.personnage.est_vivant(), "il revient")
+
+
+func _partir() -> void:
+	print("\n-- Partir pendant L'Abandon --")
+	await _nouveau()
+	await _abandon()
+	var vie := _p.obtenir_pv()
+	PassageMonde.de(_banc.joueur)._arreter_ce_qui_tue()
+	_verifier(_t.etat == Etat.EPUISE and _p.obtenir_pv() == vie, "changer de monde coupe le fil sans rien coûter")
+	await _nouveau()
+	var barre := _p.sorts.barre_a_lui()
+	await _abandon()
+	_t.reste = 0.05
+	var partie: Dictionary = JSON.parse_string(JSON.stringify(_donnees.vers_dictionnaire()))
+	_donnees.charger_dictionnaire(partie)
+	await _secondes(3.0)
+	_p = _donnees.personnage
+	_verifier(_p.est_vivant() and not _t.en_forme() and _facons.en_cours == "", "une partie enregistrée pendant L'Abandon se rouvre sans lui, vivant")
+	_verifier(_p.sorts.obtenir_barre() == barre, "avec la vraie barre")

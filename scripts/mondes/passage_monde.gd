@@ -81,6 +81,7 @@ func partir(heros: CharacterBody3D, vers: String) -> bool:
 		_noter("départ refusé vers « %s » : %s" % [vers, refus])
 		return false
 	_en_route = true
+	_arreter_ce_qui_tue()
 	_aller(heros, vers, fiche)
 	return true
 
@@ -89,8 +90,14 @@ func revenir(heros: CharacterBody3D) -> bool:
 	if not ailleurs() or _en_route or heros != _heros:
 		return false
 	_en_route = true
+	_arreter_ce_qui_tue()
 	_rentrer()
 	return true
+
+
+# Changer de monde n'a pas à tuer : L'Abandon du Tisseombre s'arrête là, sans rien coûter.
+func _arreter_ce_qui_tue() -> void:
+	get_tree().call_group(&"tisseombre", &"couper_sans_mal", "changement de monde")
 
 
 func _refus(heros: CharacterBody3D, fiche: Dictionary) -> String:
