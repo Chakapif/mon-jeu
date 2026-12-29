@@ -33,7 +33,7 @@
 	},
 	"prises": { "_": "Les entrées au sol : marcher dessus pose la charge.", "rayon_m": 1.1 },
 	"porte": {
-		"_": "Places [côté, devant] depuis le milieu de la plateforme. Mauvaises charges : un cercle rouge de rayon decharge_m sur les entrées, puis l'éclair. echelle : celle du signe de la porte.",
+		"_": "Places [côté, devant] depuis le milieu de la plateforme. Mauvaises charges : la pierre se fend sur un rayon de decharge_m autour des entrées, puis l'éclair. echelle : celle du signe de la porte.",
 		"pylone_m": [5.4, 0.0],
 		"prise_m": [2.2, 3.4],
 		"arche_m": 7.4,
@@ -187,7 +187,7 @@
 		"boule": { "vitesse_ms": 12.0, "virage_deg_s": 80.0, "rayon_m": 0.9, "charge_min_s": 0.6, "vie_s": 5.0, "lache_m": 3.5, "hauteur_m": 1.1 }
 	},
 	"eclairs_du_ciel": {
-		"_": "Un cercle rouge, l'éclair annonce_s plus tard. Que des dégâts : part_vie de la vie. Il vise en avant de la course : avance_s secondes de course. hauteur_m : au-dessus, il ne touche pas. bord_m : distance au bord du sanctuaire. chaque_s : pendant le combat contre les morceaux.",
+		"_": "La pierre se fend sous un rayon de rayon_m, l'éclair annonce_s plus tard. Que des dégâts : part_vie de la vie. Il vise en avant de la course : avance_s secondes de course. hauteur_m : au-dessus, il ne touche pas. bord_m : distance au bord du sanctuaire. chaque_s : pendant le combat contre les morceaux.",
 		"annonce_s": 2.5,
 		"chaque_s": 2.5,
 		"rayon_m": 3.0,

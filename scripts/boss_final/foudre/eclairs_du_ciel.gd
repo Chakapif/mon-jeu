@@ -1,12 +1,12 @@
 extends Node3D
 ## =============================================================================
-## eclairs_du_ciel.gd — Un cercle rouge au sol, puis l'éclair : à esquiver
+## eclairs_du_ciel.gd — La pierre se fend et se soulève, puis l'éclair : à esquiver
 ## =============================================================================
 ## Contre les morceaux, un nouveau toutes les « chaque_s » secondes, qui tombe
 ## « annonce_s » plus tard, là où le héros va passer : c'est la phase qui le dit
 ## (phase.gd, ou_frapper). Les portes en appellent un à la fois, avec annoncer().
 ## Il ne fait que des dégâts : ni étourdissement, ni recul, ni punition. Le bouclier
-## ne l'arrête pas : rouge, on esquive.
+## ne l'arrête pas : bord de braise, on esquive.
 ## Réglages : « eclairs_du_ciel » dans foudre.json.
 
 signal tombe(point: Vector3, touches: int)
@@ -34,7 +34,7 @@ var _annonces: Array[Dictionary] = []
 ## Tout ce qui est annoncé disparaît, et le prochain attend son tour.
 func effacer() -> void:
 	for annonce in _annonces:
-		annonce["dessin"].queue_free()
+		annonce["dessin"].annuler()
 	_annonces.clear()
 	_avant_le_prochain = float(_r["chaque_s"])
 
@@ -92,7 +92,7 @@ func _dans(annonce: Dictionary, point: Vector3) -> bool:
 
 
 func _tomber(annonce: Dictionary) -> void:
-	annonce["dessin"].queue_free()
+	annonce["dessin"].tomber()
 	var point: Vector3 = annonce["point"]
 	Formes.eclair(self, point + Vector3.UP * HAUTEUR_DU_CIEL, point)
 	Formes.son(self, "eclair", point)
