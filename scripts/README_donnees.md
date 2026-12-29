@@ -745,6 +745,22 @@ Rien n'y touche au jeu.
 
 Tester : `scripts/test_effets_heros.gd`. Réservé à la carte d'essai.
 
+## Coups d'adresse (systèmes `esquive_parfaite` et `mise_a_mort`)
+
+Ce qui récompense un geste réussi au bon moment ; réglages dans `coups_d_adresse.json`.
+- **Coup évité de justesse** (`coup_evite.gd`) : le seul endroit qui le reconnaît. Chaque
+  coup annoncé appelle `CoupEvite.juger(...)` à l'instant du choc. Un nouveau coup annoncé
+  doit l'appeler aussi. Ce qui le récompense écoute son signal `evite`.
+- **Esquive parfaite** (`esquive_parfaite.gd`) : le prochain sort à incantation part tout de
+  suite. Sans un tel sort dans la barre, la recharge de la touche 1 est rendue.
+- **Mise à mort** (`mise_a_mort.gd`) : la touche du sort `a_la_place_de` lance la capacité
+  `mise_a_mort`, ou `mise_a_mort_pied` avec une arme à distance. Leur champ `acheve` dit que
+  l'ennemi n'y survit pas. Ce que rien n'ébranle (`repoussable()`) ne s'achève pas.
+- **Ce qu'on voit** (`signes_adresse.gd`) : effets et traînées d'`effets_heros.json`, liseré
+  d'acier autour des cases.
+
+Tester : `scripts/test_coups_d_adresse.gd`. Réservés à la carte d'essai.
+
 ## Arc et arbalète (système `armes_a_distance`)
 
 Un objet `"combat": "distance"` (`objets.json`) fait que la capacité de mêlée
