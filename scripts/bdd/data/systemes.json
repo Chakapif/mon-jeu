@@ -146,5 +146,8 @@
 	"signes_realistes": false,
 	"maison_realiste": false,
 	"canon_realiste": false,
-	"cethiel_resculpte": false
+	"cethiel_resculpte": false,
+	"effets_dragons": false,
+	"vol_naturel": false,
+	"dragon_nomme": false
 }
