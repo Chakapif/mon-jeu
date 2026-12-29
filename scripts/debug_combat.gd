@@ -23,6 +23,7 @@ const REPOS_COUPE_S := 1.0  # sans nouveau point : le repos est fini
 const VIDAGE_S := 1.0       # ce qu'un arrêt brutal peut faire perdre
 const SERIE_S := 1.0        # des coups sans arrêt : une ligne pour tous
 const SERIE_COUPE_S := 0.2  # sans nouveau coup : ce n'est plus sans arrêt
+const AVANT_LA_MORT_S := 10.0  # les coups cités quand le joueur meurt
 
 
 ## Un personnage dont on suit la vie.
@@ -59,6 +60,7 @@ var _soin := {}     # annoncé : {personnage, par, image}
 var _repos := {}    # ligne ouverte, tant que le joueur se repose
 var _repos_ouvert := 0.0  # secondes de jeu depuis son premier point
 var _repos_muet := 0.0    # et depuis le dernier
+var _derniers := []  # les coups reçus : [heure, de, avec, pris], AVANT_LA_MORT_S au plus
 var _blesses := {}  # ennemi -> sa ligne, pour y écrire ce que le sort voulait retirer
 
 @onready var _debug: Node = get_node("/root/Debug")
@@ -77,9 +79,14 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_finir_le_repos()
+	tout_ecrire()
+	_fichier = null
+
+
+## Plus rien n'attend : ce qui se passe avant l'appel est dans le fichier.
+func tout_ecrire() -> void:
 	_ecrire()
 	_ecrire_les_series()
-	_fichier = null
 
 
 func _process(delta: float) -> void:
@@ -213,6 +220,7 @@ func _sur_pv(suivi: Suivi) -> void:
 	if ecart < 0 and joueur and not _coup.is_empty():
 		_coup["pris"] = -ecart
 		_etat(_coup, suivi)
+		_retenir_le_coup(_coup)
 		_coup = {}
 	elif ecart < 0 and par == "" and suivi.maximum >= maximum_avant and not suivi.personnage.change_d_equipement:
 		if joueur:
@@ -220,12 +228,44 @@ func _sur_pv(suivi: Suivi) -> void:
 		var ligne := _ligne_de_coup(suivi, -ecart, -ecart)
 		_etat(ligne, suivi)
 		_attente.append(ligne)
-		if not joueur:
+		if joueur:
+			_retenir_le_coup(ligne)
+			if _debug.module("sorts") != null:
+				_debug.module("sorts").toucher(ligne["de"], ligne["avec"])
+		else:
 			_blesses[suivi.noeud] = ligne
 	else:
 		if par == "":
 			par = "équipement" if suivi.personnage.change_d_equipement else "niveau" if monte else INCONNUE
 		_noter_la_vie(suivi, ecart, par)
+
+
+# Les coups des dernières secondes, pour dire à la mort ce qui l'a amenée :
+#   [combat] tué par dragon_boss#3, charge : 265 points ; en (…), niveau 12, vague 3 ;
+#     en 10 s : 420 points, dragon_boss#3 charge 265, squelette_hache#7 coup 155
+func _retenir_le_coup(coup: Dictionary) -> void:
+	_derniers.append([coup["t"], coup["de"], coup["avec"], coup["pris"]])
+	while float(coup["t"]) - float(_derniers[0][0]) > AVANT_LA_MORT_S:
+		_derniers.pop_front()
+	if not coup.has("mortel"):
+		return
+	var total := 0
+	var sources := {}
+	for recu: Array in _derniers:
+		var source := "%s %s" % [recu[1], recu[2]]
+		sources[source] = sources.get(source, 0) + int(recu[3])
+		total += int(recu[3])
+	_derniers.clear()
+	var noms := sources.keys()
+	noms.sort_custom(func(a: String, b: String) -> bool: return sources[a] > sources[b])
+	var corps := get_tree().get_first_node_in_group("joueur") as Node3D
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	_debug.noter("combat", "tué par %s, %s : %d points ; %sniveau %d%s ; en %d s : %d points, %s" % [
+		coup["de"], coup["avec"], coup["pris"],
+		"" if corps == null else "en %s, " % _debug.lieu(corps.global_position), _joueur.niveau,
+		"" if vagues == null or int(vagues.get("numero")) <= 0 else ", vague %d" % int(vagues.get("numero")),
+		int(AVANT_LA_MORT_S), total,
+		", ".join(noms.map(func(nom: String) -> String: return "%s %d" % [nom, sources[nom]]))])
 
 
 func _ligne_de_coup(suivi: Suivi, brut: int, pris: int) -> Dictionary:
@@ -307,6 +347,8 @@ func _ecrire_la_ligne(ligne: Dictionary) -> void:
 		if ligne[champ] is float:
 			ligne[champ] = snappedf(ligne[champ], 0.001)
 	_fichier.store_line(JSON.stringify(ligne, "", false))
+	if _debug.module("boss") != null:
+		_debug.module("boss").compter(ligne)
 	if ligne["quoi"] == "coup":
 		_debug.ligne_notee.emit(_en_clair(ligne))
 	_a_vider = true

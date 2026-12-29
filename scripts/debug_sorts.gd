@@ -40,7 +40,7 @@ var _premier_appui := 0.0
 var _dernier_appui := 0.0
 var _effets := {}       # [identifiant, nom] -> depuis quand
 var _boss: Array[Node] = []
-var _attaques := {}     # identifiant -> {avec, depuis, limite, touchee}
+var _attaques := {}     # identifiant, ou « identifiant nom » (annoncer) -> {de, avec, limite, touchee}
 
 @onready var _debug: Node = get_node("/root/Debug")
 
@@ -251,20 +251,29 @@ func _voir_les_boss() -> void:
 func _lancer(qui: Node, avec: String, limite_s := INF) -> void:
 	var id: String = _debug.id_de(qui)
 	_finir(id)
-	_attaques[id] = {"avec": avec, "limite": _temps + limite_s, "touchee": false}
+	_attaques[id] = {"de": id, "avec": avec, "limite": _temps + limite_s, "touchee": false}
+	_noter({"quoi": "attaque", "de": id, "avec": avec, "etat": "lancée"})
+
+
+## Voir Debug.noter_attaque(). La même, encore en l'air, est jugée avant de repartir.
+func annoncer(id: String, avec: String, dans_s: float) -> void:
+	var cle := id + " " + avec
+	_finir(cle)
+	_attaques[cle] = {"de": id, "avec": avec, "limite": _temps + dans_s, "touchee": false}
 	_noter({"quoi": "attaque", "de": id, "avec": avec, "etat": "lancée"})
 
 
 ## Le joueur est atteint, blessé ou non (étourdi, paré). Voir Debug.noter_touche().
 func toucher(id: String, avec: String) -> void:
-	var attaque: Dictionary = _attaques.get(id, {})
-	if attaque.get("avec") == avec and not attaque["touchee"]:
-		attaque["touchee"] = true
-		_noter({"quoi": "attaque", "de": id, "avec": avec, "etat": "touchée"})
+	for cle: String in [id, id + " " + avec]:
+		var attaque: Dictionary = _attaques.get(cle, {})
+		if attaque.get("avec") == avec and not attaque["touchee"]:
+			attaque["touchee"] = true
+			_noter({"quoi": "attaque", "de": id, "avec": avec, "etat": "touchée"})
 
 
 func _finir(id: String) -> void:
 	if _attaques.has(id):
 		if not _attaques[id]["touchee"]:
-			_noter({"quoi": "attaque", "de": id, "avec": _attaques[id]["avec"], "etat": "évitée"})
+			_noter({"quoi": "attaque", "de": _attaques[id]["de"], "avec": _attaques[id]["avec"], "etat": "évitée"})
 		_attaques.erase(id)
