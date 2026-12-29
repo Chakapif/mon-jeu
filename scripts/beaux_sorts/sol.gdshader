@@ -66,7 +66,7 @@ void fragment() {
 		// Des grains de braise dans la suie seulement : sur du vert, l'orange serait jaune. Rouge
 		// sombre autour, orange au cœur ; de loin, ils ne font plus qu'une lueur.
 		float menu = 0.55 * nuage(UV * 19.0 + graine) + 0.45 * nuage(UV * 43.0 + graine);
-		menu = mix(menu, 0.6, smoothstep(0.015, 0.05, fwidth(UV.x) + fwidth(UV.y)));
+		menu = mix(menu, 0.53, smoothstep(0.03, 0.1, fwidth(UV.x) + fwidth(UV.y)));
 		float couve = 1.0 - smoothstep(duree_braises * 0.2, duree_braises, age);
 		float braise = dedans * smoothstep(0.35, 0.9, d) * suie * smoothstep(0.48, 0.85, menu + 0.08 * couve) * couve * couve;
 		lumiere = mix(couleur * vec3(0.4, 0.15, 0.1), couleur, smoothstep(0.25, 0.7, braise)) * braise;

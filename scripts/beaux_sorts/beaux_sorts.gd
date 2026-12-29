@@ -107,7 +107,8 @@ func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin: String, ci
 ## Habille un projectile. Faux : il garde son ancien effet.
 func vol(projectile: Node3D, chemin: String, camp: String) -> bool:
 	var genre := famille(chemin)
-	if genre == "":
+	# Sans carte courante, ennemi.gd pose son tir sous la racine : pas de décor à éclairer.
+	if genre == "" or not projectile.get_parent() is Node3D:
 		return false
 	var habit := Vol.new()
 	habit.preparer(self, projectile, genre, camp)

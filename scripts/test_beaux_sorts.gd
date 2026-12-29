@@ -389,6 +389,15 @@ func _tester_camps() -> void:
 		_verifier(ecart > 0.12, "%s : la couleur ennemie se distingue (écart de teinte %.2f)" % [genre, ecart])
 	await _pret()
 	for chemin in [FEU, FOUDRE]:
+		var perdu := Projectile.new()  # pendant un changement de carte, un mage tire sous la racine
+		perdu.masque = Projectile.MASQUE_ENNEMI
+		perdu.chemin_effet = chemin
+		perdu.position = _joueur.global_position + Vector3(0, 6, 0)
+		root.add_child(perdu)
+		_verifier(_compter("BeauVol") == 0 and perdu.get_child_count() > 0,
+			"tir ennemi %s posé sous la racine : son ancien effet" % chemin.get_file())
+		perdu.free()
+	for chemin in [FEU, FOUDRE]:
 		var tir := Projectile.new()
 		tir.direction = Vector3.FORWARD
 		tir.vitesse = 15.0
