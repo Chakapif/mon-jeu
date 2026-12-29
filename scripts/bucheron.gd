@@ -130,12 +130,25 @@ func _sur_clic(point: Vector2) -> void:
 		return
 	if _messages.clic_pour_un_corps(point):
 		return
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return
-	var arbre := Arbres.sous(camera, point, [_joueur.get_rid()], debut_du_nom)
+	var arbre := _sous(point)
 	if arbre != null:
 		couper(arbre)
+
+
+func _sous(point: Vector2) -> StaticBody3D:
+	var camera := get_viewport().get_camera_3d()
+	return null if camera == null else Arbres.sous(camera, point, [_joueur.get_rid()], debut_du_nom)
+
+
+## Vrai si un clic droit à cet endroit de l'écran est pour un arbre à portée.
+func clic_pour_un_arbre(point: Vector2) -> bool:
+	var arbre := _sous(point)
+	return arbre != null and Arbres.est_debout(arbre) and _a_portee(arbre)
+
+
+func _a_portee(arbre: StaticBody3D) -> bool:
+	var ecart := arbre.global_position - _joueur.global_position
+	return Vector2(ecart.x, ecart.z).length() - _rayon(arbre) <= float(reglages["portee"])
 
 
 ## Commence à couper. Renvoie false (avec un message) si ce n'est pas possible.
@@ -148,7 +161,7 @@ func couper(arbre: StaticBody3D) -> bool:
 	var meilleur := Outils.meilleur(_donnees.inventaire, outil)
 	if meilleur == "":
 		raison = "outil"
-	elif Vector2(ecart.x, ecart.z).length() - _rayon(arbre) > float(reglages["portee"]):
+	elif not _a_portee(arbre):
 		raison = "loin"
 	elif not _donnees.inventaire.peut_recevoir(ressource, buches_de(arbre)):
 		raison = "sac"

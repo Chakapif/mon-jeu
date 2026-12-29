@@ -552,7 +552,11 @@ func _tester_clic_droit() -> void:
 		ciblage.perdre()
 		await _clic_droit_bref(_a_l_ecran(squelette.global_position + Vector3.UP * 1.0))
 		if main == "longue-vue":
-			_verifier(_vue_ouverte_au_clic and ciblage.cible_actuelle() == null, "clic droit sur un squelette, longue-vue en main : on vise, il n'est pas ciblé")
+			# Deux contrôles : il échoue parfois sans qu'on sache lequel manque (#407).
+			_verifier(_vue_ouverte_au_clic, "clic droit sur un squelette, longue-vue en main : on vise"
+				+ ("" if _vue_ouverte_au_clic else " (%s)" % _etat_au_clic))
+			var cible: Node3D = ciblage.cible_actuelle()
+			_verifier(cible == null, "et il n'est pas ciblé" + ("" if cible == null else " (%s ; %s)" % [cible, _etat_au_clic]))
 		else:
 			_verifier(not _vue_ouverte_au_clic and ciblage.cible_actuelle() == squelette, "témoin : arme en main, le même clic le cible")
 	ciblage.perdre()
@@ -564,10 +568,22 @@ func _tester_clic_droit() -> void:
 
 
 var _vue_ouverte_au_clic := false
+var _etat_au_clic := ""
+
+
+# Ce qui peut empêcher longue_vue.gd de s'ouvrir, juste avant l'appui.
+func _noter_l_etat(ou: Vector2) -> void:
+	var devant := root.find_children("*", "Control", true, false).filter(func(c: Control) -> bool:
+		return c.mouse_filter == Control.MOUSE_FILTER_STOP and c.is_visible_in_tree() and c.get_global_rect().has_point(ou))
+	_etat_au_clic = "clic en %s, en main %s, vie %d, retour au départ %s, physique du héros %s, pause %s, devant le clic %s" % [
+		ou, _arme(), _joueur.get_node("StatsVitales").pv_courants, _joueur.get_node("RetourAuSpawn").en_cours(),
+		_joueur.is_physics_processing(), paused, devant.map(func(c: Control) -> String: return str(c.get_path()))]
 
 
 func _clic_droit_bref(ou: Vector2) -> void:
+	_noter_l_etat(ou)
 	_droit(true, ou)
+	_etat_au_clic += ", ouverte dès l'appui %s" % _vue.est_ouverte()
 	await _images(1)
 	_vue_ouverte_au_clic = _vue.est_ouverte()
 	_droit(false, ou)

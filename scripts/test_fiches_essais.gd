@@ -13,6 +13,7 @@ const FICHIERS_D_UN_BLOC := ["deplacements_ennemis.json"]
 ## Réglages d'outils : rien à montrer au joueur, rien à passer sur la carte de jeu.
 const REGLAGES_D_OUTIL := ["reglages.json:releve_deplacements_s"]
 const COPIE := "user://passage_au_jeu/"
+const FICHES_COPIEES := "user://fiches_essais/"
 ## Défaut connu, à retirer de cette liste dès qu'il est corrigé.
 const A_CORRIGER := []
 
@@ -64,6 +65,9 @@ func _lancer() -> void:
 	var poses := essai.get_node("Essais").get_children().map(func(n: Node) -> String: return n.name)
 	essai.free()
 
+	print("\n-- Selon la carte --")
+	_controler_les_cartes(fiches)
+
 	print("\n-- Chemins et tests --")
 	_controler_essais_poses(fiches)
 
@@ -114,6 +118,55 @@ func _lancer() -> void:
 	await _passer_au_jeu()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# Sur chaque carte : les systèmes allumés sont ceux du jeu, et chaque valeur citée dans
+# un texte se lit là où F2 montre les fiches.
+func _controler_les_cartes(fiches: Array) -> void:
+	for carte: String in Cartes.CARTES:
+		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		var allumes := Fiches.systemes_allumes(carte)
+		var connus: Dictionary = Fiches._json(Fiches.DONNEES + "systemes.json")
+		var faux := connus.keys().filter(func(nom: String) -> bool:
+			return nom != "_" and (nom in allumes) != Catalogue.systeme_actif(nom))
+		_verifier(faux.is_empty() and not allumes.is_empty(), "%s : %d systèmes allumés, comme en jeu %s" % [carte, allumes.size(), faux])
+		if Cartes.CARTES[carte]["reglages"] == "":
+			continue  # la carte de jeu n'a pas de liste F2
+		var illisibles := Fiches.lire(carte).filter(func(f: Dictionary) -> bool:
+			return Fiches.TEXTES.any(func(c: String) -> bool: return "{" in f[c] or "voir le fichier" in f[c]))
+		_verifier(illisibles.is_empty(), "%s : chaque valeur citée se lit %s" % [
+			carte, illisibles.map(func(f: Dictionary) -> String: return f["id"])])
+	Catalogue.choisir_reglages("")
+
+	for carte: String in Cartes.CARTES:
+		var quantite := int(Fiches.valeur("quetes.json", "quete_squelettes.objectif.quantite", carte))
+		var maelle: Dictionary = Fiches.lire(carte).filter(func(f: Dictionary) -> bool: return f["id"] == "recompense_maelle")[0]
+		if not FileAccess.file_exists(Fiches.DOSSIER + carte + "/recompense_maelle.json"):
+			_verifier("abattre %d squelettes" % quantite in maelle["comment"], "%s : Maëlle demande %d squelettes, sa fiche aussi" % [carte, quantite])
+
+	# Une carte change deux champs d'une fiche : le reste ne bouge pas, les autres cartes non plus.
+	DirAccess.make_dir_recursive_absolute(FICHES_COPIEES + "essai")
+	DirAccess.copy_absolute(Fiches.DOSSIER + "potions.json", FICHES_COPIEES + "potions.json")
+	var difference := FileAccess.open(FICHES_COPIEES + "essai/potions.json", FileAccess.WRITE)
+	difference.store_string('{"etat": "écarté", "comment": "Attendre {butin.json:attente_potion_s} secondes."}')
+	difference.close()
+	var chez_lui: Dictionary = Fiches.lire("essai", FICHES_COPIEES)[0]
+	var ailleurs: Dictionary = Fiches.lire("jeu", FICHES_COPIEES)[0]
+	_verifier(chez_lui["etat"] == "écarté" and chez_lui["nom"] == ailleurs["nom"] and ailleurs["etat"] == "jouable"
+		and chez_lui["comment"] == "Attendre %d secondes." % Fiches.valeur("butin.json", "attente_potion_s", "essai"),
+		"une carte peut changer une fiche chez elle : « %s »" % chez_lui["comment"])
+	for fichier in ["essai/potions.json", "potions.json", "essai", ""]:
+		DirAccess.remove_absolute(FICHES_COPIEES + fichier)
+
+	# Un dossier par carte, et rien d'inconnu dedans.
+	var connues := fiches.map(func(f: Dictionary) -> String: return f["id"])
+	for carte in DirAccess.get_directories_at(Fiches.DOSSIER):
+		_verifier(carte in Cartes.CARTES, "fiches_essais/%s : la carte existe" % carte)
+		for fichier in DirAccess.get_files_at(Fiches.DOSSIER + carte):
+			var ici = Fiches._json(Fiches.DOSSIER + carte + "/" + fichier)
+			_verifier(fichier.get_basename() in connues and ici is Dictionary
+				and ici.keys().all(func(c: String) -> bool: return c in Fiches.CHAMPS and c != "id")
+				and ici.get("etat", Fiches.ETATS[0]) in Fiches.ETATS, "fiches_essais/%s/%s : change une fiche connue" % [carte, fichier])
 
 
 func _essayer_panneau(fiches: Array) -> void:

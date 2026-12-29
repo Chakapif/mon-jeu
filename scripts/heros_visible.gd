@@ -200,8 +200,8 @@ func _poser_au_sol(pilote: Skeleton3D) -> void:
 		_lever(_bassins.y, buste, _bas(_corps, _appuis_tronc[0]) - _bas(_corps, _appuis_tronc[1]), couche)
 	var bassin := _corps.get_bone_global_pose(_bassins.y)
 	var bas := lerpf(_plus_bas(_corps, _appuis_corps), _plus_bas(_corps, _appuis_tronc), couche)
-	bassin.origin = Vector3(voulu.x, bassin.origin.y + sol - bas, voulu.z)
-	_corps.set_bone_global_pose(_bassins.y, bassin)
+	_corps.set_bone_pose_position(_bassins.y, _repere_du_parent(_bassins.y).affine_inverse()
+		* Vector3(voulu.x, bassin.origin.y + sol - bas, voulu.z))
 	if couche > 0.0:
 		for membre: Array in _membres:
 			_sortir_du_sol(membre[0], membre[1], sol, couche)
@@ -225,8 +225,20 @@ func _lever(os: int, point: Vector3, hauteur: float, part: float) -> void:
 		return  # à la verticale : aucun côté où tourner
 	var pente := bras.y / bras.length()
 	var angle := asin(clampf(pente + hauteur / bras.length(), -1.0, 1.0)) - asin(clampf(pente, -1.0, 1.0))
-	place.basis = Basis(axe.normalized(), angle * part) * place.basis
-	_corps.set_bone_global_pose(os, place)
+	_tourner(os, Basis(axe.normalized(), angle * part) * place.basis)
+
+
+# Seul l'angle est écrit. La copie de Godot le refait à chaque image, mais jamais la
+# taille ni la place de l'os : écrites ici aussi, leurs erreurs d'arrondi s'ajouteraient
+# d'une image à l'autre, jusqu'à réduire le bras à rien.
+func _tourner(os: int, voulu: Basis) -> void:
+	_corps.set_bone_pose_rotation(os,
+		(_repere_du_parent(os).basis.inverse() * voulu).get_rotation_quaternion())
+
+
+func _repere_du_parent(os: int) -> Transform3D:
+	var parent := _corps.get_bone_parent(os)
+	return _corps.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
 
 
 static func _plus_bas(squelette: Skeleton3D, appuis: Array) -> float:
@@ -338,13 +350,12 @@ func _tendre_la_main(pilote: Skeleton3D, cote: String, vise: Vector3) -> void:
 	var nouveau_coude := epaule + vers * avance + pli
 	_orienter(bras, coude - epaule, nouveau_coude - epaule)
 	_orienter(avant_bras, _corps.get_bone_global_pose(main).origin - nouveau_coude, epaule + vers * loin - nouveau_coude)
-	_corps.set_bone_global_pose(main, Transform3D(depart.basis, _corps.get_bone_global_pose(main).origin))
+	_tourner(main, depart.basis)
 
 
 func _orienter(os: int, de: Vector3, vers: Vector3) -> void:
 	var place := _corps.get_bone_global_pose(os)
-	place.basis = Basis(Quaternion(de.normalized(), vers.normalized())) * place.basis
-	_corps.set_bone_global_pose(os, place)
+	_tourner(os, Basis(Quaternion(de.normalized(), vers.normalized())) * place.basis)
 
 
 # Ce qui est accroché à [param os] et se voit, ou null.

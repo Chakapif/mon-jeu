@@ -1,10 +1,10 @@
 {
 	"id": "recompense_maelle",
 	"nom": "Maëlle vient à toi, avec un objet au choix",
-	"description": "Le troisième squelette abattu, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Une dernière ligne propose de l'argent à la place : ce que Gaspard paierait la pièce la plus chère du choix. Sac plein, l'argent se prend toujours ; pour une pièce, elle le dit, et la récompense attend. Elle repart quand on accepte ou refuse la quête suivante.",
+	"description": "Une fois les {quetes.json:quete_squelettes.objectif.quantite} squelettes abattus, Maëlle rejoint le joueur et le suit. En rendant la quête, on choisit un objet légendaire, à son niveau, parmi toutes les pièces d'équipement : au moins une pour chacun des seize emplacements, avec ce qu'elle apporte et ce qui est déjà porté à cet endroit. Une pièce ajoutée à objets.json est proposée toute seule. Une dernière ligne propose de l'argent à la place : ce que Gaspard paierait la pièce la plus chère du choix. Sac plein, l'argent se prend toujours ; pour une pièce, elle le dit, et la récompense attend. Elle repart quand on accepte ou refuse la quête suivante.",
 	"ou": "Partout sur la carte d'essai ; sa place est près du départ.",
 	"lieu": null,
-	"comment": "Accepter la quête de Maëlle, abattre trois squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».",
+	"comment": "Accepter la quête de Maëlle, abattre {quetes.json:quete_squelettes.objectif.quantite} squelettes, attendre qu'elle arrive, puis clic droit sur elle et « Rendre la quête ».",
 	"trace": "\\[quete\\] rendue",
 	"reglages": [
 		{

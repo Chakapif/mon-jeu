@@ -68,6 +68,7 @@ rayon_murs = 5.74
 ouvertures = Array[AABB]([AABB(-1.75, 1.19, 4, 3.5, 7.11, 4.06)])
 sans_collision = Array[AABB]([AABB(-3.3, -0.5, 8.05, 6.6, 1.72, 1.5)])
 collisions_gardees = Array[String](["CollisionCristal"])
+abri_sans_tirs = true
 distance_interieur = 45.0
 
 [node name="Dehors" type="Node3D" parent="."]
@@ -77,6 +78,28 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.75, 0, 0)
 polygon = PackedVector2Array(8.88, -1, 8.88, 0.9, 9.53, 0.9, 9.53, 0.6, 10.05, 0.6, 10.05, 0.3, 10.57, 0.3, 10.57, 0, 11.09, 0, 11.09, -0.3, 11.61, -0.3, 11.61, -1)
 depth = 5.5
 material = SubResource("Pierre")
+
+[node name="Perron" type="StaticBody3D" parent="Dehors"]
+collision_mask = 0
+
+[node name="Forme" type="CollisionShape3D" parent="Dehors/Perron"]
+shape = SubResource("FormePerron")
+
+[node name="NavFlancGauche" type="NavigationObstacle3D" parent="Dehors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, -1, 9.05)
+radius = 0.0
+height = 4.0
+vertices = PackedVector3Array(-0.35, 0, -1.05, 0.35, 0, -1.05, 0.35, 0, 1.05, -0.35, 0, 1.05)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+[node name="NavFlancDroit" type="NavigationObstacle3D" parent="Dehors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, -1, 9.05)
+radius = 0.0
+height = 4.0
+vertices = PackedVector3Array(-0.35, 0, -1.05, 0.35, 0, -1.05, 0.35, 0, 1.05, -0.35, 0, 1.05)
+affect_navigation_mesh = true
+avoidance_enabled = false
 
 [node name="Salle" type="Node3D" parent="."]
 
@@ -190,6 +213,3 @@ shape = SubResource("FormeSolRond")
 [node name="SolCouloir" type="CollisionShape3D" parent="Corps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 4.375)
 shape = SubResource("FormeSolCouloir")
-
-[node name="Perron" type="CollisionShape3D" parent="Corps"]
-shape = SubResource("FormePerron")

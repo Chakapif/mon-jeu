@@ -3,12 +3,12 @@ extends Node3D
 ## griffon.gd — Le miniboss de l'air : ce qu'il décide et quand
 ## =============================================================================
 ## Il tourne au centre de l'arène, puis choisit entre trois actions, chacune
-## annoncée cinq secondes par sa posture (corps_griffon.gd). Chacune appelle le
+## annoncée d'avance par sa posture (corps_griffon.gd). Chacune appelle le
 ## joueur sur un autre îlot, et chaque tour les contient toutes les trois :
 ##
 ##   FLECHE   il monte tout droit ; à la moitié son ombre apparaît sous un joueur
 ##            et le suit ; juste avant l'impact elle se fixe, rouge.
-##     sur le Roc  -> PLANTE : le bec coincé 5 s
+##     sur le Roc  -> PLANTE : le bec coincé un moment
 ##     ailleurs    -> REBOND : aucune ouverture, l'îlot se fissure
 ##   AILES    il ouvre les ailes ; RAFALE : l'onde part, un mur des Ruines l'arrête
 ##   COUVE    posé au Nid, ailes refermées : rien ne le blesse, et il finit par
@@ -35,6 +35,8 @@ signal deloge
 signal souffle_commence
 signal souffle_fini
 signal mi_vie
+## Presque battu : ses annonces deviennent plus courtes.
+signal accelere
 signal vaincu
 ## Posé, tête basse : l'autel peut s'allumer.
 signal incline
@@ -77,6 +79,8 @@ var _au_nid := false     # il griffe pour défendre son Nid
 var _soin := 0.0         # fraction de point de vie pas encore reprise
 var _tour := 0.0
 var _mi_vie_passee := false
+var _accelere := false
+var _annonce_s := 0.0    # celle de l'attaque en cours
 
 
 func _ready() -> void:
@@ -120,7 +124,7 @@ func peut_griffer(joueur: Node3D) -> bool:
 			return true
 		Etat.FLECHE:
 			# Son ombre arrive : elle passe avant.
-			return _temps < float(reglages["pique"]["annonce_s"]) - float(reglages["pique"]["presse_s"]) - PRIORITE_S
+			return _temps < _annonce_s - float(reglages["pique"]["presse_s"]) - PRIORITE_S
 		Etat.AILES:
 			return not arene.a_l_abri(joueur)
 		Etat.COUVE:
@@ -276,6 +280,7 @@ func _melanger() -> Array:
 func _annoncer(attaque: String) -> void:
 	historique.append(attaque)
 	_depart = position
+	_annonce_s = duree_annonce(attaque)
 	match attaque:
 		"pique":
 			_passer(Etat.FLECHE)
@@ -290,6 +295,13 @@ func _annoncer(attaque: String) -> void:
 	Coups.son(self, reglages["sons"]["cri_" + attaque])
 	Punitions.noter("Griffon : %s" % attaque)
 	annonce.emit(attaque)
+
+
+## Ce qui commence garde sa durée, même si sa vie passe le seuil entre-temps.
+func duree_annonce(attaque: String) -> float:
+	if _accelere and attaque != "nid":
+		return float(reglages["griffon"]["acceleration"]["annonce_s"])
+	return float(reglages[attaque]["annonce_s"])
 
 
 # Ce qu'il préparait reviendra en premier, avec son annonce entière.
@@ -377,9 +389,9 @@ func _monter(delta: float) -> void:
 	if vise == null:
 		_renoncer()
 		return
-	if not _presse and _temps >= float(fiche["annonce_s"]) - float(fiche["presse_s"]):
+	if not _presse and _temps >= _annonce_s - float(fiche["presse_s"]):
 		_presse = true
-		_ombre = arene.lancer_frappe(vise, {"annonce_s": float(fiche["annonce_s"]) - _temps,
+		_ombre = arene.lancer_frappe(vise, {"annonce_s": _annonce_s - _temps,
 			"verrou_s": fiche["verrou_s"], "rayon_m": fiche["rayon_m"]})
 		_ombre.coloree.connect(_sur_piquer)
 		_ombre.abattue.connect(_sur_impact)
@@ -440,10 +452,10 @@ func _ouvrir_les_ailes(delta: float) -> void:
 		return
 	position = position.lerp(Vector3.UP * float(fiche["altitude_m"]), 1.0 - exp(-3.0 * delta))
 	_regarder(delta)
-	if not _presse and _temps >= float(fiche["annonce_s"]) - float(fiche["presse_s"]):
+	if not _presse and _temps >= _annonce_s - float(fiche["presse_s"]):
 		_presse = true
 		presse.emit("rafale")
-	if _temps >= float(fiche["annonce_s"]):
+	if _temps >= _annonce_s:
 		_passer(Etat.RAFALE)
 		corps.poser("souffle", 0.12)
 		Coups.son(self, reglages["sons"]["rafale"])
@@ -495,6 +507,10 @@ func _sur_pv(pv: int, pv_max: int) -> void:
 	if not _mi_vie_passee and pv > 0 and pv <= pv_max * float(reglages["griffon"]["part_mi_vie"]):
 		_mi_vie_passee = true
 		mi_vie.emit()
+	if not _accelere and pv > 0 and pv <= pv_max * float(reglages["griffon"]["acceleration"]["sous_part"]):
+		_accelere = true
+		Punitions.noter("Griffon : il accélère")
+		accelere.emit()
 
 
 func _sur_mort() -> void:
