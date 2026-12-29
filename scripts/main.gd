@@ -12,6 +12,7 @@ const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
 const Curseur := preload("res://scripts/curseur.gd")
+const InterfaceEnImage := preload("res://scripts/interface_en_image.gd")
 const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
@@ -156,6 +157,10 @@ func _ready() -> void:
 	var prechauffage := Prechauffage.new()
 	prechauffage.pivot = $Player/CameraPivot
 	add_child(prechauffage)
+	if ThemeInterface.actif():  # ses cadres sont des images : une centaine de dessins
+		var en_image := InterfaceEnImage.new($Hud, $Minimap)
+		add_child(en_image)
+		move_child(en_image, $Hud.get_index())  # sous les mêmes calques que l'interface
 	# En dernier : son Échap passe avant celui des autres.
 	add_child(MenuPause.new(carte))
 	if Catalogue.systeme_actif("ameliorations"):
