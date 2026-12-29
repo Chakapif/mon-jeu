@@ -131,6 +131,28 @@ func arracher(rang: int) -> bool:
 	return true
 
 
+## Un grand coup balaie le pont : tout ce qui y est planté là où [param dedans] (un point à plat
+## de ce monde -> vrai ou faux) vole en éclats. Renvoie combien sont partis.
+func faucher(dedans: Callable) -> int:
+	var partis := 0
+	for rang in lames.size():
+		var ou: Vector3 = lames[rang]["ou"]
+		if lames[rang]["plante"] and _monde.sur_le_pont(ou.x, ou.z) and dedans.call(Vector2(ou.x, ou.z)):
+			arracher(rang)
+			partis += 1
+			if partis % 5 == 1 and partis < 20:  # quelques gerbes suffisent
+				eclater(to_global(ou + Vector3.UP * 0.6))
+	return partis
+
+
+## Tous de nouveau en place : le combat recommence.
+func replanter() -> void:
+	for lame in lames:
+		if not lame["plante"]:
+			lame["plante"] = true
+			(lame["paquet"] as MultiMesh).set_instance_transform(lame["rang"], lame["pose"])
+
+
 # --- Dans une main ----------------------------------------------------------------
 
 ## Ce sabre, tenu par la poignée : à poser sous l'os d'une main (« handslot »).

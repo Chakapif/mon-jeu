@@ -189,6 +189,8 @@ propre squelette (aucun os commun avec `Rig_Medium`) et leurs propres animations
 peuvent donc pas jouer celles des héros. Elles sont grandes à côté du chevalier (2,54) :
 gobelin 2,95 et loup 2,70, à réduire au placement.
 
+`creatures/benkei` : Benkei, le boss du pont des mille sabres, fait à partir d'un modèle CC-BY avec `outils/benkei/`.
+
 `creatures/gobelin_voleur` : le gobelin voleur, fait à partir d'un modèle CC-BY avec
 `outils/gobelin/fabriquer.py`. Auteur à citer : `CREDITS.md`.
 

@@ -9,8 +9,8 @@
 	"_zone_des_chemins": "Où marchent les ennemis : coin x, y, z, puis largeur, hauteur, longueur (m).",
 	"zone_des_chemins": [-68, -4, -52, 136, 16, 104],
 	"message": "Arrache un sabre planté : ton prochain coup fait trois fois plus mal, puis la lame casse.",
-	"_boss": "Le script du combat sur le pont (voir monde_visite.gd). Vide : personne n'y attend. Sa place est le repère Boss, au milieu du pont.",
-	"boss": "",
+	"_boss": "Le script du combat sur le pont (voir monde_visite.gd), réglé par benkei.json. Vide : personne n'y attend. Sa place est le repère Boss, au milieu du pont.",
+	"boss": "res://scripts/mondes/benkei/benkei.gd",
 	"_semis": "Les sabres plantés. graine : la même place à chaque visite. pont, plaine, riviere : combien d'essais de pose, dont une partie tombe dans une place gardée libre. allee_m : le passage libre au milieu du pont, de chaque côté de son axe. libres : [x, z, rayon] sans sabre. naginata_part : une arme sur tant est un naginata, qui reste planté.",
 	"semis": { "graine": 7, "pont": 330, "plaine": 620, "riviere": 80, "allee_m": 0.65, "naginata_part": 0.11, "libres": [[-52, 14, 3.0], [-58, 15.5, 3.0], [-17, 0, 1.6], [17, 0, 1.6], [0, 0, 2.0]] },
 	"_lame": "Le sabre qu'arrache le héros. fois : ce que devient son coup suivant. portee_m : à quelle distance il l'attrape. prise_s : du geste à la main. invites : combien de fois l'aide s'affiche.",
@@ -42,8 +42,8 @@
 	"ennemis": [
 		{ "groupe": "rive ouest", "id": "guerrier_des_sabres", "x": -30, "z": 9, "vie": 1.0, "force": 1.0 },
 		{ "groupe": "rive ouest", "id": "lancier_des_sabres", "x": -25, "z": -4, "vie": 1.0, "force": 1.0 },
-		{ "groupe": "pont", "id": "guerrier_des_sabres", "x": -5, "z": 0.5, "vie": 1.2, "force": 1.0 },
-		{ "groupe": "pont", "id": "guerrier_des_sabres", "x": 6, "z": -0.6, "vie": 1.2, "force": 1.0 },
+		{ "groupe": "entrée du pont", "id": "guerrier_des_sabres", "x": -20.5, "z": 1.5, "vie": 1.2, "force": 1.0 },
+		{ "groupe": "entrée du pont", "id": "guerrier_des_sabres", "x": -21.5, "z": -2.0, "vie": 1.2, "force": 1.0 },
 		{ "groupe": "rive est", "id": "lancier_des_sabres", "x": 29, "z": 8, "vie": 1.4, "force": 1.1 },
 		{ "groupe": "rive est", "id": "guerrier_des_sabres", "x": 34, "z": -3, "vie": 1.4, "force": 1.1 },
 		{ "groupe": "rive est", "id": "guerrier_des_sabres", "x": 38, "z": 9, "vie": 1.4, "force": 1.1 }
