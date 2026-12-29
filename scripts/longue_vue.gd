@@ -9,11 +9,16 @@ extends CanvasLayer
 ## vue sans rien maintenir (camera_rig.gd, vue_libre), curseur caché tant qu'aucune
 ## fenêtre n'est ouverte.
 ##
-## Clic droit maintenu : la visée, jusqu'au relâchement (ou Échap). Le joueur est
-## figé et intouchable, l'interface est cachée. Un point rouge est au centre ; le
-## bandeau dit ce qu'il touche. Clic gauche : capture et saisie du terminal de test,
-## dont chaque message reçoit alors contexte_terminal() ; la vue ne bouge plus
-## jusqu'à l'envoi, même clic droit relâché.
+## Clic droit maintenu : la visée, jusqu'au relâchement (ou Échap). Le jeu entier est
+## en pause, comme quand on écrit dans le chat ; seule la visée continue. Le joueur
+## est intouchable, l'interface est cachée. Un point rouge est au centre ; le bandeau
+## dit ce qu'il touche. Clic gauche : capture et saisie du terminal de test, dont
+## chaque message reçoit alors contexte_terminal() ; la vue ne bouge plus jusqu'à
+## l'envoi, même clic droit relâché.
+##
+## La pause est levée une seule fois, en fermant, et seulement si c'est la nôtre
+## (_pause_posee) : jamais celle du menu ni de l'écran de fin. Fermée pendant qu'on
+## écrit, la visée la laisse au terminal.
 ##
 ## Le zoom, gardé d'une visée à l'autre, est un grossissement, multiplié par
 ## « pas_zoom » à chaque cran. La vue part de l'œil (_origine), le long du regard :
@@ -40,8 +45,6 @@ const RECUL_CIEL := 10.0       # et pivot si l'on dézoome alors
 const PORTEE := 3000.0         # plus que la diagonale de la carte
 const TANGAGE_MAX := 89.0
 const PAS_MAX := 1.0 / 30.0    # une image lente (l'ouverture) ne fait pas sauter la vue
-## Groupe lu par bulle_ennemis.gd : les ennemis existent aussi là où l'on regarde.
-const GROUPE_VUES := &"points_de_vue"
 const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
 const AIDE_ENVOI := "Clic gauche : envoyer une remarque   ·   "  # avec le terminal
 
@@ -52,7 +55,7 @@ var camera: Camera3D
 var vise := {}
 
 var _tenue := false         # la longue-vue est en main
-var _fige := false          # du clic gauche à la fin de la saisie
+var _pause_posee := false   # la pause en cours est la nôtre
 var _jeu: Camera3D          # la caméra du jeu
 var _part := 0.0            # de la caméra du jeu (0) à la visée (1)
 var _pose: Transform3D      # la caméra de la visée, une fois arrivée
@@ -72,7 +75,6 @@ var _decor: Array[Dictionary] = []  # ce qui se voit : {noeud, indice, maillage,
 var _centres := PackedVector3Array()
 var _rayons := PackedFloat32Array()
 var _avant := {}            # ce que la visée change, à remettre
-var _repere: Node3D         # au point visé, pour bulle_ennemis.gd
 var _texte: Label
 var _fenetre_active := true
 
@@ -126,8 +128,6 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(camera)
-	_repere = Node3D.new()
-	add_child(_repere)
 	set_process(false)
 	joueur.get_node("VolMJ").change.connect(_voiler_les_sorts.unbind(1))
 	var donnees := get_node("/root/Joueur")
@@ -137,6 +137,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_tenue = false  # la carte se ferme : la souris n'est plus à la vue
 	fermer()
 
 
@@ -175,10 +176,6 @@ func _notification(quoi: int) -> void:
 		_fenetre_active = false
 		if not _terminal_ouvert():
 			fermer()
-	elif quoi == NOTIFICATION_PAUSED and est_ouverte():
-		joueur.camera_rig.souris.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif quoi == NOTIFICATION_UNPAUSED:
-		_fige = false
 
 
 func est_ouverte() -> bool:
@@ -186,8 +183,8 @@ func est_ouverte() -> bool:
 
 
 func ouvrir() -> void:
-	# Ni pendant une scène qui retient le joueur (dans le canon, par exemple).
-	if est_ouverte() or joueur.get_node("RetourAuSpawn").en_cours() \
+	# Ni en pause, ni pendant une scène qui retient le joueur (dans le canon, par exemple).
+	if est_ouverte() or get_tree().paused or joueur.get_node("RetourAuSpawn").en_cours() \
 			or not (joueur.is_physics_processing() or VolMJ.en_vol(joueur)):
 		return
 	if not camera.current:  # sinon, la visée d'avant finit de se fermer
@@ -195,13 +192,8 @@ func ouvrir() -> void:
 	var rig: Node3D = joueur.camera_rig
 	rig.vue_libre = true  # cache le curseur
 	var combat: Node = joueur.get_node("CombatJoueur")
-	combat.interrompre()
-	_avant = {"mode": joueur.process_mode, "corps": joueur.disable_mode,
-		"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
+	_avant = {"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
 		"calques": [], "portees": [], "fondus": []}
-	# Figé, mais toujours là pour les autres.
-	joueur.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
-	joueur.process_mode = Node.PROCESS_MODE_DISABLED
 	combat.intouchable = true
 	var carte := get_parent()
 	carte.move_child(self, -1)  # après le menu : son _input passe avant le sien
@@ -223,7 +215,6 @@ func ouvrir() -> void:
 	_lacet = regard.y
 	_tangage = regard.x
 	_regard_ouvert = Vector2(_lacet, _tangage)
-	_repere.add_to_group(GROUPE_VUES)
 	add_to_group("contexte_terminal")
 	visible = true
 	# Le zoom de la dernière visée, refait depuis l'œil.
@@ -232,6 +223,7 @@ func ouvrir() -> void:
 	_placer()
 	zoomer(crans)
 	camera.make_current()
+	_mettre_en_pause()
 	_noter("visée ouverte en " + get_node("/root/Debug").lieu(joueur.global_position))
 
 
@@ -244,13 +236,31 @@ func _oeil() -> Vector3:
 	return joueur.global_position + Vector3.UP * float(reglages["hauteur_yeux"])
 
 
+# Tout le jeu, comme le terminal ; ce nœud-ci continue, et garde la souris.
+func _mettre_en_pause() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	joueur.camera_rig.souris_gardee = true
+	_pause_posee = true
+	get_tree().paused = true
+
+
+func _lever_la_pause() -> void:
+	if _pause_posee:
+		_pause_posee = false
+		if _terminal_ouvert():
+			_terminal().reprendre_la_pause()  # il la lèvera à la fin de la saisie
+		elif not get_parent().get_node("MenuPause").est_ouvert() \
+				and not joueur.has_node("RetourAuSpawn/EcranFin"):
+			get_tree().paused = false
+	joueur.camera_rig.souris_gardee = false
+	process_mode = Node.PROCESS_MODE_INHERIT
+
+
 func fermer() -> void:
 	if not est_ouverte():
 		return
 	visible = false
-	_fige = false
 	remove_from_group("contexte_terminal")
-	_repere.remove_from_group(GROUPE_VUES)
 	for calque in _avant["calques"]:
 		if is_instance_valid(calque):
 			calque.visible = true
@@ -266,12 +276,12 @@ func fermer() -> void:
 	if is_instance_valid(joueur):
 		joueur.knight.visible = _avant["chevalier"]
 		joueur.get_node("CombatJoueur").intouchable = _avant["intouchable"]
-		joueur.process_mode = _avant["mode"]
-		joueur.disable_mode = _avant["corps"]
 		# Le jeu regarde maintenant là où l'on visait.
 		joueur.camera_rig.tourner(angle_difference(_regard_ouvert.x, _lacet),
 			_tangage - _regard_ouvert.y, true)
+		_lever_la_pause()
 		joueur.camera_rig.vue_libre = _souris_a_la_vue()
+		_noter("visée fermée : %s" % ("la pause reste" if get_tree().paused else "le jeu reprend"))
 	_avant = {}
 
 
@@ -299,15 +309,18 @@ func _tout_montrer(carte: Node) -> void:
 func _process(delta: float) -> void:
 	var rig: Node3D = joueur.camera_rig
 	if est_ouverte():
-		if rig.souris.mouse_mode != Input.MOUSE_MODE_CAPTURED:  # au retour de la saisie
-			rig.souris.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		if not _fige and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		# Le curseur est au terminal pendant la saisie, puis de nouveau à nous.
+		var curseur := Input.MOUSE_MODE_VISIBLE if _terminal_ouvert() else Input.MOUSE_MODE_CAPTURED
+		if rig.souris.mouse_mode != curseur:
+			rig.souris.mouse_mode = curseur
+		if not _ecrit() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 			fermer()
 	else:
 		rig.vue_libre = _souris_a_la_vue()
 	_part = move_toward(_part, float(est_ouverte()), minf(delta, PAS_MAX) / float(reglages["duree_visee"]))
 	if est_ouverte():
 		_placer()
+		_montrer_les_ennemis()
 	elif camera.current:
 		if _part > 0.0:
 			_cadrer()
@@ -336,7 +349,7 @@ func _unhandled_input(evenement: InputEvent) -> void:
 func _input(evenement: InputEvent) -> void:
 	if not est_ouverte() or _terminal_ouvert():
 		return
-	if _fige:
+	if _ecrit():
 		pass  # la saisie s'ouvre à l'image suivante
 	elif evenement is InputEventMouseMotion:
 		tourner(evenement.relative)
@@ -366,13 +379,19 @@ func _terminal_ouvert() -> bool:
 	return terminal != null and terminal.est_ouvert()
 
 
+# Du clic gauche à la fin de la saisie : la vue ne bouge plus.
+func _ecrit() -> bool:
+	var terminal := _terminal()
+	return terminal != null and terminal.saisie_en_cours()
+
+
 func _capturer() -> void:
 	_part = 1.0  # l'image montre la visée, pas le chemin vers elle
 	_placer()
 	var terminal := _terminal()
-	_fige = terminal != null and terminal.capturer_et_commenter({}, true)
+	var prise: bool = terminal != null and terminal.capturer_et_commenter({}, true)
 	var point := "le ciel" if vise.is_empty() else "%s en %s" % [vise["nom"], get_node("/root/Debug").lieu(vise["position"])]
-	_noter(("remarque sur %s" if _fige else "remarque impossible sur %s") % point)
+	_noter(("remarque sur %s" if prise else "remarque impossible sur %s") % point)
 
 
 ## Ajouté par le terminal à chaque message envoyé pendant la visée.
@@ -483,9 +502,15 @@ func _placer() -> void:
 		vise = _lancer(_pose.origin, _direction(tangage), distance)
 	joueur.knight.visible = _avant["chevalier"] \
 		and _pose.origin.distance_to(joueur.global_position) > 4.0
-	_repere.global_position = vise.get("position", joueur.global_position)
 	_cadrer()
 	_ecrire_le_bandeau()
+
+
+# Les ennemis existent aussi là où l'on regarde (bulle_ennemis.gd).
+func _montrer_les_ennemis() -> void:
+	var bulle := get_parent().get_node_or_null("BulleEnnemis")
+	if bulle != null:
+		bulle.montrer_autour(vise.get("position", joueur.global_position))
 
 
 # La caméra, quelque part entre celle du jeu et la visée : elle part et arrive en

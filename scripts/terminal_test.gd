@@ -11,7 +11,8 @@ extends CanvasLayer
 ## commentaire : Entrée l'envoie, Échap envoie la capture sans lui.
 ## Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
 ## l'onglet ; fermé, sur une ligne affichée, elle le rouvre.
-## Le jeu est en pause tant que la saisie est ouverte ; ce nœud-ci continue.
+## Le jeu est en pause tant que la saisie est ouverte ; ce nœud-ci continue. La visée
+## de la longue-vue le met aussi en pause : on peut y écrire, et c'est elle qui la lève.
 ## Un autre système demande une capture commentée avec capturer_et_commenter() :
 ##   get_tree().get_first_node_in_group("terminal").capturer_et_commenter({"vise": [x, y, z]})
 ## Godot n'a pas de chat intégré, et l'extension trouvée (EasyChat) n'a pas
@@ -381,9 +382,11 @@ func _unhandled_key_input(_evenement: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# La pause de la visée (longue_vue.gd) n'empêche pas d'écrire ; celle du menu, si.
 func _en_jeu() -> bool:
 	var scene := get_tree().current_scene
-	return not get_tree().paused and scene != null and scene.has_node("Player")
+	return scene != null and scene.has_node("Player") and (not get_tree().paused
+		or get_tree().get_first_node_in_group("contexte_terminal") != null)
 
 
 func ouvrir() -> void:
@@ -425,6 +428,17 @@ func fermer() -> void:
 				Input.action_press(action)
 	_touches.clear()
 	_montrer_journal(false)
+
+
+## Vrai de la demande de capture, ou de l'ouverture, à la fin de la saisie.
+func saisie_en_cours() -> bool:
+	return est_ouvert() or not _commentee.is_empty()
+
+
+## La pause d'un autre devient la nôtre : elle se lève à la fin de la saisie. Pour la
+## visée qui se ferme pendant qu'on écrit (longue_vue.gd).
+func reprendre_la_pause() -> void:
+	_pause_posee = est_ouvert()
 
 
 ## Prend l'image tout de suite, puis ouvre la saisie pour un commentaire
