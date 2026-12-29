@@ -78,6 +78,8 @@ var erreur_au_gong_s := 0.2
 var rates: Array = []
 ## Les secondes où il a gardé ses coups, faute de pouvoir atteindre l'arche.
 var retenue_s := 0.0
+## Ce qu'il fait en ce moment contre le Sorcier, en un mot, pour les mesures.
+var occupation := ""
 ## élément -> Callable(delta), pour les vraies plateformes.
 var plateformes := {}
 
@@ -196,6 +198,7 @@ func lacher_tout() -> void:
 
 func _se_battre(delta: float) -> void:
 	var sorcier: Node3D = _final.sorcier
+	occupation = "porté" if sorcier.terrain.en_retournement else "fuit"
 	if sorcier.terrain.en_retournement:
 		_reagit("chute %d" % (sorcier.terrain.fois + 1))  # il sait déjà qu'il va tomber
 		_arreter()
@@ -206,6 +209,7 @@ func _se_battre(delta: float) -> void:
 	if avant_parade <= PARADE_S and not _combat.bouclier_leve():
 		_combat.lancer("blocage")  # tenu 2 s : il arrête aussi la seconde griffe
 	if _fuir_son_regard(delta):
+		occupation = "regard"
 		return
 	var avant_geste := _avant_le_geste()
 	if avant_geste <= 0.0 and sorcier._attaque == "cercle" and _joueur.is_on_floor():
@@ -220,19 +224,24 @@ func _se_battre(delta: float) -> void:
 		_tenir("avancer", true)  # un pas annule le sort : il aurait dressé la barrière
 		return
 	if _retenu and delai == INF and _atterrissage == Vector3.INF:
+		occupation = "se retient"
 		if _plat(_vers_l_arche - _joueur.global_position).length() < 0.8:
 			_arreter()
 		else:
 			_aller(_vers_l_arche)
 		return
 	if delai == INF and _atterrissage == Vector3.INF and (_rejoindre_le_bon_sol(delta) or _se_rapprocher(sorcier, delta)):
+		occupation = "rejoint"
 		_attaquer(sorcier, 0.0)
 		return
 	var loin: bool = _plat(sorcier.global_position - _joueur.global_position).length() > _assez_pres()
 	if delai == INF and not loin and _atterrissage == Vector3.INF:
-		if se_place and _aller_se_placer(sorcier, delta):
+		# Au dernier assaut, dix secondes : le sol ne servira plus, chaque sort compte.
+		if se_place and _final.etape != Etape.DERNIER_DUEL and _aller_se_placer(sorcier, delta):
+			occupation = "se place"
 			_attaquer(sorcier, 0.0)
 			return
+		occupation = "incante" if _combat.incante() else "sur place"
 		_arreter()
 		_attaquer(sorcier, libre)
 		return

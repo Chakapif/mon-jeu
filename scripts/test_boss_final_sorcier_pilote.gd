@@ -77,6 +77,9 @@ var _hors_vue_s := 0.0 # et combien de temps le Sorcier n'y est pas en entier
 var _vie_avant_la_fin := -1
 var _fin_s := 0.0      # du dernier coup au coffre
 var _coups_de_la_fin := 0  # la vie perdue pendant ce temps
+var _emploi := {}          # phase -> {ce qu'il fait : secondes}
+var _zone := []            # la dernière annoncée : [son nom, où était le héros, à combien du Sorcier, d'où il voulait l'attirer]
+var _surfaces := []        # les deux dalles, avant le sol qui tombe
 var _barriere_s := 0.0     # depuis que l'arche est allumée
 var _vie_vue := -1         # celle du Sorcier, à la dernière ligne de la trace
 var _sans_effet_s := 0     # secondes de trace sans qu'elle baisse
@@ -197,7 +200,7 @@ func _pourquoi_perdue(temps: float) -> String:
 
 
 func _oublier_la_partie() -> void:
-	for note: Variant in [_reprises, _erreurs, _durees, _a_sec, _suites, _sol, _casses, _acces, _faites, _coups, _vues, _injustes, _pendant_le_tour, _relie]:
+	for note: Variant in [_reprises, _erreurs, _durees, _a_sec, _suites, _sol, _casses, _acces, _faites, _coups, _vues, _injustes, _pendant_le_tour, _relie, _emploi, _zone, _surfaces]:
 		note.clear()
 	_gagne = false
 	_perte = ""
@@ -220,6 +223,8 @@ func _dire_la_partie(temps: float) -> void:
 	for phase: int in _durees:
 		print("        phase %d : %.0f s contre lui, dont %.0f s sans mana, %d reprise(s), erreurs %s"
 			% [phase, _durees[phase], _a_sec.get(phase, 0.0), _reprises.get(phase, 0), _erreurs.get(phase, [])])
+		print("            emploi, phase %d : %s" % [phase, ", ".join(_emploi.get(phase, {}).keys().map(
+			func(quoi: String) -> String: return "%s %.0f s" % [quoi, _emploi[phase][quoi]]))])
 		print("            %s" % " ".join(_suites.get(phase, [])))
 	print("        il a gardé ses derniers coups pendant %.0f s en tout, le temps de passer du bon côté" % _pilote.retenue_s)
 	print("        vie : %d %% à la fin, %d %% au plus bas, en %s" % [_vie(), _vie_min, _minutes(temps)])
@@ -306,6 +311,7 @@ func _jouer(depart: int) -> float:
 				_vie(), _mana(), _vie_du_sorcier()])
 		if etape in [Etape.DUEL, Etape.A_TERRE, Etape.DERNIER_DUEL]:
 			_durees[_phase] = _durees.get(_phase, 0.0) + PAS_S
+			_noter_son_emploi()
 			_a_sec[_phase] = _a_sec.get(_phase, 0.0) + (PAS_S if _personnage.obtenir_mana() < MANA_D_UN_SORT else 0.0)
 		_noter_l_attaque()
 		_noter_les_annonces(temps)
@@ -357,8 +363,10 @@ func _surveiller_le_sol(temps: float) -> void:
 	var changements: int = terrain.bas.changements + terrain.haut.changements
 	if _changements >= 0 and changements != _changements:
 		_casses[_phase] = _casses.get(_phase, 0) + 1
+		_dire_la_zone(temps)
 		_noter_le_chemin(temps)
 	_changements = changements
+	_surfaces = [terrain.bas.surface() + terrain.haut.surface()]
 	var pose: bool = not terrain.en_retournement and sorcier.moment != sorcier.Moment.RETOMBE
 	# Tout à la fin, il ne reste parfois aucun morceau de sol à sa taille : il se tient là où il
 	# dépasse le moins, c'est la règle.
@@ -377,6 +385,29 @@ func _surveiller_le_sol(temps: float) -> void:
 		print("      SOL %s, phase %d : Sorcier de %.1f m, corps de %.2f m, tenu sur %.1f m, en %s, « %s » ; la place la plus proche à sa taille : %s" % [
 			_minutes(temps), _phase, sorcier.taille, sorcier.rayon_corps, tenu, sorcier.global_position - terrain.global_position,
 			sorcier._magie_en_cours, terrain.place_du_corps(sorcier.global_position, sorcier.rayon_corps) - terrain.global_position])
+
+
+# À quoi il passe son temps, et combien de temps le Sorcier est trop loin pour ses sorts.
+func _noter_son_emploi() -> void:
+	var siens: Dictionary = _emploi.get_or_add(_phase, {})
+	siens[_pilote.occupation] = siens.get(_pilote.occupation, 0.0) + PAS_S
+	var sorcier: Node3D = _final.sorcier
+	if "terrain" in sorcier and not sorcier.terrain.en_retournement and not _pilote._touche_depuis(_joueur.global_position, sorcier, 0.0):
+		siens["(hors de portée)"] = siens.get("(hors de portée)", 0.0) + PAS_S
+	if sorcier.get("_sorte") == "rouge" and _pilote.ZONES.has(sorcier._attaque):
+		var nom := "%s %d" % [sorcier._attaque, sorcier._faites[sorcier._attaque]]
+		if _zone.is_empty() or _zone[0] != nom:
+			_zone = [nom, _joueur.global_position, (_joueur.global_position - sorcier.global_position).length(), _pilote._offrande]
+
+
+func _dire_la_zone(temps: float) -> void:
+	if _surfaces.is_empty() or _zone.is_empty():
+		return
+	var terrain: Node3D = _final.sorcier.terrain
+	print("      ZONE %s, duel %d, %s : %.0f m² ; annoncée sur le héros en %s, à %.0f m du milieu et %.0f m du Sorcier ; il allait en %s" % [
+		_minutes(temps), _phase, _zone[0] if _final.sorcier._magie_en_cours != "neant" or _zone[0].begins_with("rayon") else "neant, après " + _zone[0],
+		_surfaces[0] - terrain.bas.surface() - terrain.haut.surface(), _au_sol(_zone[1]),
+		(_zone[1] - _final.dalle.global_position).length(), _zone[2], _au_sol(_zone[3]) if _zone[3] != Vector3.INF else "-"])
 
 
 # Du sol vient de tomber : l'arche de ce duel se rejoint-elle encore de là, sur chaque dalle ? Une
