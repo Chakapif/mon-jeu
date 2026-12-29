@@ -328,22 +328,26 @@ func _tester_le_modele() -> void:
 # Sur la peau, tout ce qui prévient se voit : la braise et l'or du bord, et les racines,
 # assez pour rester lisibles (1,3 sur la peau d'origine : trop peu).
 func _tester_la_peau() -> void:
-	var peau: StandardMaterial3D = Formes.Chairs.matiere("ecailles")
-	var image := peau.albedo_texture.get_image()
+	var peau := _clarte(Formes.Chairs.matiere("ecailles"))
+	var clartes := {"racines": [_clarte(Formes.Chairs.matiere("ecorce")), 1.8]}
+	for geste in ["esquiver", "parer"]:
+		clartes[geste] = [Annonces.EffetZone.couleur_du_geste(geste, "vif").srgb_to_linear().get_luminance(), 1.5]
+	for quoi: String in clartes:
+		var vue := _contraste(clartes[quoi][0], peau)
+		_verifier(vue >= clartes[quoi][1], "« %s » se voit sur la peau (%.2f, au moins %.2f)" % [quoi, vue, clartes[quoi][1]])
+
+
+# La clarté moyenne d'une matière : son image, fois sa teinte.
+func _clarte(matiere: StandardMaterial3D) -> float:
+	var image := matiere.albedo_texture.get_image()
 	if image.is_compressed():
 		image.decompress()
-	var moyenne := 0.0
+	var somme := 0.0
 	for x in range(0, image.get_width(), 8):
 		for y in range(0, image.get_height(), 8):
-			moyenne += image.get_pixel(x, y).srgb_to_linear().get_luminance()
-	moyenne /= ceilf(image.get_width() / 8.0) * ceilf(image.get_height() / 8.0)
-	moyenne *= peau.albedo_color.srgb_to_linear().get_luminance()
-	var teintes := {"racines": [Formes.couleur("racines"), 1.8]}
-	for geste in ["esquiver", "parer"]:
-		teintes[geste] = [Annonces.EffetZone.couleur_du_geste(geste, "vif"), 1.5]
-	for quoi: String in teintes:
-		var vue := _contraste((teintes[quoi][0] as Color).srgb_to_linear().get_luminance(), moyenne)
-		_verifier(vue >= teintes[quoi][1], "« %s » se voit sur la peau (%.2f, au moins %.2f)" % [quoi, vue, teintes[quoi][1]])
+			somme += image.get_pixel(x, y).srgb_to_linear().get_luminance()
+	somme /= ceilf(image.get_width() / 8.0) * ceilf(image.get_height() / 8.0)
+	return somme * matiere.albedo_color.srgb_to_linear().get_luminance()
 
 
 func _contraste(a: float, b: float) -> float:
