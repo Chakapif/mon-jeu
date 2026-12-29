@@ -217,7 +217,7 @@ def aile(bras, avant_bras, main, bouts, recul_bras=-.3, avance=.45, recul_main=-
     return d
 
 
-def pose(tronc, cou, tete, gueule, queue, ailes, pattes, bras=((-.1, -.5, -.6), (-.1, -.7, .5), (0, -.8, .3)), roulis=0.0,
+def pose(tronc, cou, tete, gueule, queue, ailes, pattes, bras=((.05, -.35, -.9), (-.05, -.3, 1), (0, -.75, .6)), roulis=0.0,
          monte=0.0, ailes_droites=None):
     """tronc, cou, queue, pattes : pentes en degrés (positif : ça monte). Rend {os: rotation dans le monde}."""
     d = {"Root": np.eye(3)}
@@ -264,7 +264,8 @@ def onde(p, combien, force_h, force_v, retard=.55):
 
 
 VOL_PATTES = ((-.05, -.35, -.9), (-.05, -.15, -1), (0, -.35, -.9), (0, -.6, -.6))
-DEBOUT_PATTES = ((.2, -.9, .45), (.0, -.75, -.7), (.05, -.95, .15), (.05, -.25, 1))
+DEBOUT_PATTES = ((.3, -.55, .8), (.0, -.6, -.8), (.05, -.95, .3), (.05, -.2, 1))
+DEBOUT_BRAS = ((.12, -1, -.25), (.0, -1, .12), (0, -.45, .9))
 
 
 def battre(p, force=1.0):
@@ -311,15 +312,18 @@ def pique(t, duree=1.2):
     return pose((0, 0, 0), [(4, 0), (2, 0), (0, 0), (-2, 0), (-2, 0)], (-6, 0), -14, [(v, h) for v, h in onde(p, 9, 2.5, 2)], a, VOL_PATTES)
 
 
+SOL_MONTE = -.012  # pour que les griffes touchent le sol
+
+
 def sol(t, duree=4.0):
     p = 2 * np.pi * t / duree
     s = np.sin(p)
     a = aile(34 + s, 30 + 1.5 * s, -46 + 1.5 * s, -10, recul_bras=-.5, avance=.9, recul_main=-.75)
     q = [(v + b, h) for (v, h), b in zip(onde(p, 9, 9, 1.5, .4), (-28, -30, -24, -14, -6, 0, 2, 4, 6))]
-    return pose((14, 20, 26), [(34 + s, 0), (30, 0), (12, 0), (-8, 0), (-22, 0)], (-30 + 2 * s, 5 * np.sin(p - 1)), -10, q, a, DEBOUT_PATTES, monte=.006 * s)
+    return pose((-2, 1, 4), [(38 + s, 0), (36, 0), (18, 0), (-4, 0), (-20, 0)], (-30 + 2 * s, 5 * np.sin(p - 1)), -10, q, a, DEBOUT_PATTES, bras=DEBOUT_BRAS, monte=SOL_MONTE + .004 * s)
 
 
-CHUTE = 4.0
+CHUTE = 4.0  # « mort_choc_s » dans dragon.gd
 MORT = 5.6
 
 
@@ -333,10 +337,10 @@ def mort(t, duree=MORT):
                  aile(58 + 4 * np.sin(p), 66 + 6 * np.sin(p - .5), 74 + 9 * np.sin(p - 1), 22 + 10 * np.sin(p - 1.6), recul_main=-.6), VOL_PATTES, roulis=16 * np.sin(1.3 * t),
                  ailes_droites=aile(50 + 5 * np.sin(p + 1), 58 + 6 * np.sin(p + .5), 62 + 9 * np.sin(p), 26, recul_main=-.8))
     couche = pose((0, -3, -8), [(-14, 10), (-12, 22), (-6, 34), (0, 42), (0, 46)], (-4, 52), 4, [(-10 + 1.5 * k, 6 * k) for k in range(9)],
-                  aile(-6, 2, -12, 4, recul_main=-.55), ((.75, -.2, .3), (.3, -.1, -1), (.3, -.2, .8), (.2, 0, 1)),
-                  bras=((.6, -.4, -.3), (.4, -.15, .9), (0, -.1, 1)), roulis=7, monte=-.23, ailes_droites=aile(2, 10, -14, 10, recul_main=-.95))
+                  aile(0, 2, -7, 4, recul_main=-.55), ((.8, -.02, .3), (.3, .02, -1), (.3, -.03, .8), (.2, 0, 1)),
+                  bras=((.8, -.08, -.3), (.4, .0, .9), (0, 0, 1)), roulis=4, monte=-.27, ailes_droites=aile(4, 9, -9, 10, recul_main=-.95))
     rebond = pose((6, 4, -6), [(4, 8), (8, 18), (4, 28), (-8, 34), (-18, 36)], (-24, 40), 14, [(6 - 1.0 * k, 5 * k) for k in range(9)],
-                  aile(16, 30, 18, 26, recul_main=-.5), ((.7, -.4, .2), (.2, -.3, -1), (.2, -.5, .6), (.2, 0, 1)), roulis=3, monte=-.18, ailes_droites=aile(22, 34, 22, 30, recul_main=-.8))
+                  aile(16, 30, 18, 26, recul_main=-.5), ((.7, -.4, .2), (.2, -.3, -1), (.2, -.5, .6), (.2, 0, 1)), roulis=3, monte=-.15, ailes_droites=aile(22, 34, 22, 30, recul_main=-.8))
     doux = lambda a, b: float(np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1)))
     r = melange(vol(0.0), cabre, doux(0, .45))
     r = melange(r, tombe, doux(.55, 1.5))

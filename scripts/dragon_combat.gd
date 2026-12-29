@@ -701,7 +701,7 @@ func _degage(point: Vector3, rayon: float, denivele: float) -> bool:
 func _chuter(delta: float) -> void:
 	_temps += delta
 	var part := minf(_temps / float(reglages["chute_s"]), 1.0)
-	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_posee() * 0.6
+	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_couchee()
 	var ou := _depart_chute.origin.lerp(bas, part * part)
 	if Catalogue.systeme_actif("chute_au_sol"):  # il s'écarte d'abord, puis tombe à côté de ce qu'il survolait
 		var ecart := 1.0 - pow(1.0 - part, 3.0)
