@@ -88,6 +88,7 @@ const CHEMIN_EFFETS_HEROS := "res://scripts/bdd/data/effets_heros.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
+const CHEMIN_SIEGE := "res://scripts/bdd/data/siege.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
 const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
@@ -132,6 +133,7 @@ static var _elephants: Dictionary = {}
 static var _geants: Dictionary = {}
 static var _voleur: Dictionary = {}
 static var _murs: Dictionary = {}
+static var _siege: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
 # Choix du panneau d'essai, oubliés quand on change de réglages.
@@ -188,6 +190,7 @@ static func _assurer_chargement() -> void:
 		_qualites[qualite["id"]] = qualite
 	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
+	_siege = _lire_reglages(CHEMIN_SIEGE, "siege")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
 	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
 	_voleur = _lire_reglages(CHEMIN_VOLEUR, "gobelin_voleur")
@@ -959,6 +962,12 @@ static func reglages_outils() -> Dictionary:
 static func reglages_murs() -> Dictionary:
 	_assurer_chargement()
 	return _murs
+
+
+## Le siège du château, sa récompense comprise, tel que cette carte le joue (siege.gd).
+static func reglages_siege() -> Dictionary:
+	_assurer_chargement()
+	return _siege
 
 
 ## Où sont posés les éléphants de guerre de cette carte (elephants_guerre.gd).
