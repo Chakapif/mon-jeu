@@ -37,6 +37,7 @@
 	"arbre_talents": false,
 	"maitre_d_armes": false,
 	"enchantements": false,
+	"habitants_realistes": false,
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
 	"barre_objets": false,

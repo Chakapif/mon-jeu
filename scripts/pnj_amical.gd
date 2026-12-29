@@ -35,7 +35,7 @@ func _ready() -> void:
 	_actualiser_marque()
 	if not donnees["rejoint"].is_empty():
 		if modele_racine.get_child_count() > 0:
-			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "course", [COURSE], [COURSE])
+			_apprendre_a_courir(modele_racine.get_child(0))
 		add_child(Accompagnement.new(self))
 
 
@@ -73,6 +73,19 @@ func icone_carte() -> String:
 func tourner_vers(position_visee: Vector3) -> void:
 	var direction := position_visee - global_position
 	modele_racine.global_rotation.y = atan2(direction.x, direction.z) + decalage_orientation
+
+
+# Un modèle qui a sa propre course la garde, sinon il prend celle de KayKit.
+func _apprendre_a_courir(modele: Node) -> void:
+	for sien: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
+		if sien.has_animation(COURSE):
+			var course := sien.get_animation(COURSE).duplicate() as Animation
+			course.loop_mode = Animation.LOOP_LINEAR
+			var bibliotheque := AnimationLibrary.new()
+			bibliotheque.add_animation(COURSE, course)
+			lecteur.add_animation_library("course", bibliotheque)
+			return
+	AnimationsKayKit.charger(lecteur, modele, "course", [COURSE], [COURSE])
 
 
 ## Passe de la course au repos, et retour (accompagnement.gd).
