@@ -37,6 +37,7 @@ var _ages: Array[float] = [0.0, 0.05, 0.4, 0.75]
 var _durees: Array[float] = [1.0, 2.5, 3.0, 3.5]
 var _forces: Array[float] = [0.0, 0.5, 0.5, 0.5]
 var _tues: Array[Vector4] = []
+var _degage := false
 var _hasard := RandomNumberGenerator.new()
 var _attente := 1.5
 var _passe := INF     # secondes depuis le début de l'éclair
@@ -104,6 +105,8 @@ func montrer(joueurs: Array) -> void:
 	if _environnement == null:
 		_environnement = _creer_l_environnement()
 	_ciel.poser(joueurs, _environnement, _jour, float(_r["vue_m"]))
+	for i in range(1, _foyers.size()):
+		_deplacer_la_lueur(i)
 
 
 func rendre() -> void:
@@ -114,6 +117,7 @@ func rendre() -> void:
 ## L'orage s'ouvre en [param duree] secondes : les étoiles, et le silence.
 func degager(duree: float) -> void:
 	_attente = INF
+	_degage = true
 	_forces.fill(0.0)
 	_eclairs.hide()
 	# L'électricité s'en va avec lui : le courant de la pierre et les arcs se taisent.
@@ -162,24 +166,29 @@ func _eclairer(force: float) -> void:
 
 # Entre deux éclairs, l'orage couve : trois lueurs lentes vont et viennent dans les nuages.
 func _couver(delta: float) -> void:
-	var fiche: Dictionary = _r["couve"]
 	for i in range(1, _foyers.size()):
 		_ages[i] += delta / _durees[i]
 		if _ages[i] >= 1.0:
 			_ages[i] = 0.0
-			_durees[i] = _hasard.randf_range(float(fiche["dure_s"][0]), float(fiche["dure_s"][1]))
-			_forces[i] = _hasard.randf_range(float(fiche["force"][0]), float(fiche["force"][1]))
-			# La première lueur est toujours du côté où l'on regarde : le ciel n'est jamais éteint.
-			var angle := _hasard.randf() * TAU
-			var camera := get_viewport().get_camera_3d()
-			if i < 3 and camera != null:
-				angle = atan2(-camera.global_basis.z.x, -camera.global_basis.z.z) + _hasard.randf_range(-0.7, 0.7)
-			var haut := _hasard.randf_range(0.16, 0.7)
-			_foyers[i] = Vector4(sin(angle) * cos(haut), sin(haut), cos(angle) * cos(haut), 0.0)
-		# Il palpite en montant, comme un vrai nuage d'orage, mais en douceur.
+			_deplacer_la_lueur(i)
+		# Elle palpite en montant, comme un vrai nuage d'orage, mais en douceur.
 		var t: float = _ages[i]
 		_foyers[i].w = _forces[i] * sin(t * PI) * (0.72 + 0.28 * sin(t * _durees[i] * 7.0))
 	_habit.set_shader_parameter("foyers", _foyers)
+
+
+# Deux sur trois sont du côté où l'on regarde : le ciel n'y est jamais éteint.
+func _deplacer_la_lueur(i: int) -> void:
+	var fiche: Dictionary = _r["couve"]
+	_durees[i] = _hasard.randf_range(float(fiche["dure_s"][0]), float(fiche["dure_s"][1]))
+	_forces[i] = _hasard.randf_range(float(fiche["force"][0]), float(fiche["force"][1])) if not _degage else 0.0
+	var angle := _hasard.randf() * TAU
+	var camera := get_viewport().get_camera_3d()
+	if i < 3 and camera != null:
+		var devant := -camera.global_basis.z
+		angle = atan2(devant.x, devant.z) + _hasard.randf_range(-0.7, 0.7)
+	var haut := _hasard.randf_range(0.16, 0.7)
+	_foyers[i] = Vector4(sin(angle) * cos(haut), sin(haut), cos(angle) * cos(haut), 0.0)
 
 
 # Le courant du décor s'éteint partout où une attaque s'annonce.
