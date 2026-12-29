@@ -106,7 +106,7 @@ func _tester_le_poste() -> void:
 		"au sol, au repos, à %.0f m du départ, en %s" % [loin, lui.global_position.snappedf(0.1)])
 	var voisin := INF
 	for ennemi: Node3D in get_nodes_in_group("ennemis"):
-		if ennemi != lui:
+		if ennemi != lui and ennemi not in lui.equipage:  # ses archers, sur son dos
 			voisin = minf(voisin, lui.global_position.distance_to(ennemi.global_position))
 	_verifier(voisin > lui.distance_detection, "aucun autre ennemi à moins de %.0f m : le premier à %.0f m" % [
 		lui.distance_detection, voisin])
