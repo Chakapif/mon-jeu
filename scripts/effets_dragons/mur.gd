@@ -13,6 +13,7 @@ const SILLON := preload("res://scripts/effets_dragons/sillon.gdshader")
 const HERBE := preload("res://assets/matieres/herbe.webp")
 const COUVE_S := 2.2      # une bouffée du talus, de la fente au ciel
 const AVANT_LE_FEU_S := 0.15
+const LAMPES := &"lampes_de_mur"  # Godot n'en montre qu'un nombre limité : tous les murs se les partagent
 
 static var _tuile: ArrayMesh
 
@@ -127,8 +128,21 @@ func _creer() -> void:
 		var lampe := OmniLight3D.new()
 		lampe.omni_range = 14.0
 		lampe.light_energy = 0.0
+		lampe.visible = false
+		lampe.add_to_group(LAMPES)
 		add_child(lampe)
 		_lampes.append(lampe)
+
+
+# Trois lampes pour les premiers feux, puis de moins en moins : jamais plus que « lampes_en_tout ».
+func _partager_les_lampes() -> void:
+	var prises := 0
+	for lampe: OmniLight3D in get_tree().get_nodes_in_group(LAMPES):
+		if lampe.is_visible_in_tree() and not _lampes.has(lampe):
+			prises += 1
+	var droit := ceili((int(EffetsDragons.reglages()["lampes_en_tout"]) - prises) / 4.0)
+	for i in _lampes.size():
+		_lampes[i].visible = i < droit
 
 
 # Les flammes hautes, le feu qui roule entre elles, la fumée au-dessus.
@@ -164,6 +178,7 @@ func _allumer() -> void:
 		_nuee(Nuees.FEU, Nuees.carre(), feu.merged(teinter).merged({"boucle_s": 1.1, "image_0": 2.0, "image_1": 11.0}), roule),
 		_nuee(Nuees.FLAMMES, Nuees.carre(), feu.merged(teinter), flammes),
 		_nuee(Nuees.ETINCELLES, Nuees.carre(), feu.merged({"boucle_s": 1.8}), etincelles)]
+	_partager_les_lampes()
 	for i in _lampes.size():
 		var rang := int((i + 0.5) / _lampes.size() * points.size())
 		_lampes[i].position = points[rang] - global_position + Vector3.UP * 2.5
