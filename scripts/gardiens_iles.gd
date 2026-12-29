@@ -4,7 +4,8 @@ extends Node3D
 ## =============================================================================
 ## Mécanisme commun (système "gardiens_iles"), ajouté par iles_volantes.gd.
 ## Chaque pont qui part d'une île est fermé par la foudre. Au premier pas sur
-## l'île, le sorcier ouvre un portail, en fait sortir un monstre tiré au hasard
+## l'île (dès le pont qui y mène, avec le système "gardiens_des_le_pont"), le sorcier
+## ouvre un portail, en fait sortir un monstre tiré au hasard
 ## et s'en va ; la mort du monstre ferme le portail et ouvre le pont. L'île du
 ## sommet, sans pont qui en parte, reste libre.
 ## Tout se referme à la mort du joueur et quand il se repose après un vol.
@@ -135,6 +136,29 @@ func _physics_process(delta: float) -> void:
 				and Vector2(ecart.x, ecart.z).length() < _iles.positions[i].w - 0.5:
 			commencer(i, joueur.global_position)
 			return
+	var au_bout := ile_au_bout(joueur.global_position)
+	if au_bout >= 0:
+		get_node("/root/Debug").noter("gardiens", "île %d : le portail s'ouvre, le joueur arrive par le pont" % au_bout)
+		commencer(au_bout, joueur.global_position)
+
+
+## L'île à gagner au bout du pont (ou de l'escalier) où marche le joueur ; -1 : aucune.
+## Son monstre est ainsi sorti quand il arrive.
+func ile_au_bout(joueur: Vector3) -> int:
+	if not Catalogue.systeme_actif("gardiens_des_le_pont"):
+		return -1
+	var ici := _iles.to_local(joueur)
+	var premier := 1 if _iles.ile_escalier >= 0 else 0  # le trajet 0 est l'escalier
+	for t: int in _iles.trajets.size():
+		var rang := t - premier
+		var pont: Vector2i = Vector2i(-1, _iles.ile_escalier) if rang < 0 \
+				else (Vector2i(rang, rang + 1) if _iles.liaisons.is_empty() else _iles.liaisons[rang])
+		if not barrieres.has(pont.y) or gagnees.has(pont.y) or (pont.x >= 0 and not gagnees.has(pont.x)):
+			continue
+		var pres := Geometry3D.get_closest_point_to_segment(ici, _iles.trajets[t][1], _iles.trajets[t][2])
+		if absf(ici.y - pres.y) < 1.5 and Vector2(ici.x - pres.x, ici.z - pres.z).length() <= _iles.LARGEUR * 0.5 + 0.5:
+			return pont.y
+	return -1
 
 
 ## Ouvre le portail sur l'île "i", à l'opposé du joueur.
