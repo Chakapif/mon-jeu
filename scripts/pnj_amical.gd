@@ -14,6 +14,7 @@ extends "res://scripts/pnj.gd"
 ## par le groupe "pnj_amicaux".
 
 const Accompagnement := preload("res://scripts/accompagnement.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const COURSE := "Running_A"
 const ALLURE_COURSE := 5.0  # m/s où le clip est à sa cadence normale (player.gd)
 const CADENCE_MAX := 2.0
@@ -70,7 +71,14 @@ func courir(oui: bool, vitesse := 0.0) -> void:
 
 
 func _actualiser_marque() -> void:
-	marque.text = MARQUES[etat_quete()]
+	var voulue: String = MARQUES[etat_quete()]
+	if voulue == marque.text and marque.has_node(Signes.NOM):
+		return
+	marque.text = voulue
+	if voulue != "":
+		Signes.habiller(marque, "quete_a_donner" if voulue == "!" else "quete_a_rendre")
+	elif marque.has_node(Signes.NOM):
+		marque.get_node(Signes.NOM).queue_free()
 
 
 # Par son chemin : écrit "Joueur.", ce script échouerait au contrôle de syntaxe.

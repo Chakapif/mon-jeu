@@ -14,6 +14,7 @@ signal bloque_par_le_palier(degats: int)
 enum Etat { REPOS, POURSUITE, ATTAQUE, TOUCHE, MORT, RETOUR }
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const TAILLE_SIGNE := 48
 const TAILLE_SIGNE_PROCHE := 72
 
@@ -123,6 +124,7 @@ func laisser(trouve: Dictionary) -> void:
 	signe.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	signe.modulate = Color(Catalogue.obtenir_rarete(butin["rarete"])["couleur"])
 	signe.position.y = 2.0
+	Signes.habiller(signe, "butin", signe.modulate)
 	add_child(signe)
 	var invite := Label3D.new()
 	invite.name = "Invite"
@@ -135,6 +137,7 @@ func laisser(trouve: Dictionary) -> void:
 	invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	invite.offset = Vector2(0.0, -64.0)
 	invite.visible = false
+	Signes.ecrire(invite)
 	signe.add_child(invite)
 
 
@@ -143,6 +146,7 @@ func signaler_butin(a_portee: bool) -> void:
 	if signe == null:
 		return
 	signe.font_size = TAILLE_SIGNE_PROCHE if a_portee else TAILLE_SIGNE
+	Signes.grandir(signe, a_portee)
 	signe.get_node("Invite").visible = a_portee
 
 

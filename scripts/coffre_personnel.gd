@@ -11,6 +11,7 @@ extends StaticBody3D
 const Calques := preload("res://scripts/calques.gd")
 const FenetreCoffre := preload("res://scripts/fenetre_coffre.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 
 ## Degrés. Jamais tout à fait fermé : l'or qui se voit le distingue des coffres
 ## de butin.
@@ -29,6 +30,7 @@ func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
 	_invite.visible = false
 	_invite.text = ToucheFouiller.invite("ouvrir ton coffre")
+	Signes.ecrire(_invite)
 	_couvercle.rotation_degrees.x = COUVERCLE_AU_REPOS
 	fenetre = FenetreCoffre.new()
 	fenetre.ouverture_change.connect(_bouger_le_couvercle)
