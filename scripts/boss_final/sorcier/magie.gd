@@ -57,7 +57,8 @@ func annoncer(attaque: String) -> void:
 
 func suivre(attaque: String, part: float, delta: float) -> void:
 	if _plan != null and _plan.dalle is DalleEnMorceaux:
-		allumer(_plan.dalle, _plan.numeros, lerpf(0.4, 1.0, part))
+		var lueur: Dictionary = sorcier.reglages["lueur_du_sol"]
+		allumer(_plan.dalle, _plan.numeros, lerpf(float(lueur["debut"]), float(lueur["fin"]), part))
 	for sol: Array in _au_sol:
 		if is_instance_valid(sol[1]):
 			sol[0].global_transform = sol[1].global_transform
@@ -268,6 +269,7 @@ func nouvel_effet(style: String, geste: String) -> EffetZone:
 	var effet: EffetZone = load(EFFETS % style).instantiate()
 	effet.boss = "sorcier"
 	effet.geste = geste
+	effet.teinte_du_sol = couleur("roche")
 	montrer(effet)
 	return effet
 

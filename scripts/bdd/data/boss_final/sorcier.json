@@ -43,7 +43,9 @@
 	"cause_de_chute_s": 3.0,
 	"camera": { "_": "Plus il est grand, plus la vue recule, pour garder sa tête à l'écran, sous sa barre de vie. La molette et la souris restent libres.", "des_m": 5.0, "recul_par_metre": 1.8, "vitesse": 4.0 },
 	"a_terre": { "duree_s": 8.0 },
-	"couleurs": { "vide": "#5b3dff" },
+	"couleurs": { "_": "« roche » : ses effets soulèvent et cassent une pierre de cette couleur, celle de sa dalle fraîchement brisée.", "vide": "#5b3dff", "roche": "#3a383e" },
+	"lueur_du_sol": { "_": "Les morceaux qui vont tomber s'allument, de « debut » à « fin » (0 à 1) pendant l'annonce. L'effet de l'attaque éclaire déjà la zone : plus fort, tout devient violet et on ne lit plus rien.", "debut": 0.15, "fin": 0.45 },
+	"bouffee": { "_": "Là où il reparaît d'un coup : de la fumée noire et des braises violettes. Aucun dégât.", "duree_s": 0.8, "fumees": 22, "braises": 26, "noir": "#07050cd9", "lueur": "#a566ff" },
 	"_attaques": "Une fiche avec une « couleur » est une attaque, tirée au sort parmi celles de sa couleur : elles sortent toutes avant de revenir, jamais deux fois de suite la même. « fois » : combien de fois elle sort alors (1 sans rien). En ajouter une : sa fiche ici, ses fonctions dans la magie (magie.gd). « temps » : les secondes avant chacun de ses coups (sinon un seul, après « annonce_s »). « immobile » : il ne marche pas pendant qu'il la prépare. « efface » : le sol part là où elle tombe. « …_par_metre » : grandit avec « ampleur ». « sans_le_ver » : jamais pendant que le fantôme du Ver écoute, car elle oblige à bouger.",
 	"ombre": {
 		"lances": { "couleur": "rouge", "efface": true, "nombre": 3, "ecart_deg": 24.0, "longueur": 12.0, "longueur_par_metre": 1.2, "largeur": 2.8, "largeur_par_metre": 0.2, "hauteur": 2.5, "erreur": ["eau", "lances"] },

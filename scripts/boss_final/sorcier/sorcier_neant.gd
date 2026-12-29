@@ -28,7 +28,7 @@ const Arches := preload("res://scripts/boss_final/sorcier/arches.gd")
 const Saut := preload("res://scripts/boss_final/sorcier/saut.gd")
 const Gestes := preload("res://scripts/gestes_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
-const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+const Bouffee := preload("res://scripts/boss_final/sorcier/bouffee.gd")
 const MAGIES := {
 	"ombre": preload("res://scripts/boss_final/sorcier/ombre.gd"),
 	"vide": preload("res://scripts/boss_final/sorcier/vide.gd"),
@@ -713,7 +713,7 @@ func _reparaitre(place: Vector3) -> void:
 	global_position = place
 	if loin > UN_PAS_M:
 		reset_physics_interpolation()
-		EffetsSorts.explosion(get_parent(), place + Vector3.UP * taille / 2.0, taille / 2.0)
+		Bouffee.souffler(get_parent(), place + Vector3.UP * taille / 2.0, taille, reglages["bouffee"])
 
 
 # Le sol vient de partir sous lui, ou il a grandi : il se replace aussitôt.
