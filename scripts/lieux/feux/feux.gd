@@ -17,7 +17,9 @@ const CoupDeGarde := preload("res://scripts/lieux/coup_de_garde.gd")
 const ObjetPorte := preload("res://scripts/lieux/objet_porte.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
+const Arbres := preload("res://scripts/arbres.gd")
 const Apparition := preload("res://scripts/apparition.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
 
 var buchers: Array[Node3D] = []
 var torche: Node3D
@@ -40,12 +42,33 @@ func _preparer() -> void:
 		add_child(bucher)
 		bucher.global_position = _au_sol(to_global(Vector3(place["x"], 0.0, place["z"])))
 		buchers.append(bucher)
+		_ouvrir_une_clairiere(bucher.global_position)
 		ZoneACliquer.poser(bucher, Vector3(3.4, 3.4, 3.4), 4.4, _ce_qu_on_lit.bind(bucher), _prendre_une_torche.bind(bucher))
+	Navigation.refaire(self)
 	_image = Torche.new()
 	torche = ObjetPorte.creer("torche", _image)
 	add_child(torche)
 	torche.pose.connect(_sur_pose)
 	_ranger_la_torche()
+
+
+# Rien n'est retiré de la carte : ces arbres ne se dessinent plus et ne gênent plus.
+func _ouvrir_une_clairiere(ici: Vector3) -> void:
+	var rayon: float = fiche["clairiere_m"]
+	var nature := get_tree().current_scene.get_node_or_null("Essais/Nature")
+	if nature != null:
+		for modele: String in nature.groupes:
+			var lieux: PackedVector2Array = nature.groupes[modele].lieux
+			for rang in lieux.size():
+				if lieux[rang].distance_to(Vector2(ici.x, ici.z)) < rayon:
+					nature.montrer(modele, rang, false)
+	for decor: String in ["DecorsForest", "ForestFar", "DecorsCollines"]:
+		var foret := get_tree().current_scene.find_child(decor, true, false)
+		if foret != null:
+			for corps: StaticBody3D in foret.find_children("*", "StaticBody3D", true, false):
+				if _a_plat(corps.global_position, ici) < rayon and Arbres.est_un_arbre(corps):
+					corps.visible = false
+					corps.collision_layer = 0
 
 
 func _au_sol(point: Vector3) -> Vector3:
@@ -218,14 +241,13 @@ func _courir(delta: float) -> void:
 	var ou := torche.global_position
 	if torche.porteur != null:
 		ou = torche.porteur.get_parent().global_position
-	var frappe := _vient_d_etre_frappe()
+	var frappe := _part_du_coup()
 	_bruler(delta, ou, frappe)
 	for bucher in buchers:
 		if bucher.allume:
 			_surveiller_le_feu(bucher, delta)
 			continue
-		if frappe:
-			bucher.prise = 0.0
+		bucher.prise = maxf(bucher.prise - frappe, 0.0)
 		var contre: bool = reste > 0.0 and not torche.en_vol and _a_plat(ou, bucher.global_position) <= float(fiche["contre_m"])
 		if bucher.chauffer(delta, fiche["prend_s"], contre):
 			_allumer(bucher)
@@ -236,9 +258,9 @@ func _courir(delta: float) -> void:
 
 
 # La flamme de la torche : un feu la ranime, le temps et les coups la mangent.
-func _bruler(delta: float, ou: Vector3, frappe: bool) -> void:
-	if frappe and torche.porteur != null:
-		reste -= float(fiche["coup_coute_s"])
+func _bruler(delta: float, ou: Vector3, frappe: float) -> void:
+	if torche.porteur != null:
+		reste -= float(fiche["coup_coute_s"]) * frappe
 	reste = maxf(reste - delta, 0.0)
 	if not torche.en_vol and torche.visible and _allumes.any(func(b: Node3D) -> bool:
 			return _a_plat(ou, b.global_position) <= float(fiche["ranime_m"])):
@@ -247,11 +269,14 @@ func _bruler(delta: float, ou: Vector3, frappe: bool) -> void:
 	_sans_feu = _sans_feu + delta if reste <= 0.0 else 0.0
 
 
-func _vient_d_etre_frappe() -> bool:
-	var vie: int = get_node("/root/Joueur").personnage.obtenir_pv()
-	var frappe := vie < _vie
-	_vie = vie
-	return frappe
+# Ce que coûte le coup reçu à cette image : 0 aucun, 1 un vrai coup, entre les deux une égratignure.
+func _part_du_coup() -> float:
+	var perso: Object = get_node("/root/Joueur").personnage
+	var perdu := float(_vie - perso.obtenir_pv()) / perso.obtenir_pv_max()
+	_vie = perso.obtenir_pv()
+	if perdu <= 0.0:
+		return 0.0
+	return 1.0 if perdu >= float(fiche["petit_coup"]["sous_part"]) else float(fiche["petit_coup"]["reste"])
 
 
 func _allumer(bucher: Node3D) -> void:
