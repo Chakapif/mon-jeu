@@ -221,7 +221,8 @@ func _eventail() -> void:
 	_verifier(trois >= mini(une, _perdus(a_droite)) * 2, "de près, plusieurs flèches pour le même (%d contre %d)" % [trois, mini(une, _perdus(a_droite))])
 
 
-# Un gros coup fige sa victime un instant : son étourdissement ne s'écoule qu'après.
+# Un gros coup fige sa victime un instant : son étourdissement ne s'écoule qu'après. Les coups
+# automatiques aussi, d'où la cible lâchée avant de compter.
 func _arret_sur_image() -> float:
 	return float(CombatsDynamiques.reglages()["arret"]["fort_s"])
 
@@ -244,6 +245,7 @@ func _coup_brutal() -> void:
 	await _secondes(0.3)
 	_verifier(_perdus(e) >= 200 and ControlesEnnemi.de(e).etourdi(), "puis un très gros coup (%d), et il est étourdi" % _perdus(e))
 	_au_journal("sort coup_brutal_chevalier")
+	_joueur.get_node("Ciblage").choisir(null)
 	await _secondes(1.0 + _arret_sur_image())
 	_verifier(not ControlesEnnemi.de(e).etourdi(), "1 s, pas plus")
 
@@ -258,6 +260,7 @@ func _coup_brutal() -> void:
 	_verifier(_combat.lancer("coup_brutal_chevalier"), "contre celui qui prépare un gros coup")
 	await _secondes(0.9)
 	_verifier(coup.annonce <= 0.0 and ControlesEnnemi.de(hache).etourdi(), "il l'arrête")
+	_joueur.get_node("Ciblage").choisir(null)
 	await _secondes(1.5)
 	_verifier(ControlesEnnemi.de(hache).etourdi(), "et l'étourdit plus d'une seconde")
 	await _secondes(0.6 + _arret_sur_image())
