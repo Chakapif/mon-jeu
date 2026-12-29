@@ -308,8 +308,8 @@ func _le_chateau() -> void:
 		foule[i].global_position = Vector3(75.0, 0.5, 5.0 + i)
 		foule[i].set_physics_process(false)
 	await _secondes(10.0)
-	_verifier(absf(_joueur.assaut.vie - 0.83) < 0.012, "6 dedans pendant 10 s : %.3f" % _joueur.assaut.vie)
-	_verifier(_vagues._barre.valeur() < 850, "et la barre le montre (%d)" % _vagues._barre.valeur())
+	_verifier(absf(_joueur.assaut.vie - 0.907) < 0.012, "6 dedans pendant 10 s : %.3f" % _joueur.assaut.vie)
+	_verifier(_vagues._barre.valeur() < 925, "et la barre le montre (%d)" % _vagues._barre.valeur())
 	foule.map(_tuer)
 	await _vider_la_vague()
 	var reste: float = _joueur.assaut.vie

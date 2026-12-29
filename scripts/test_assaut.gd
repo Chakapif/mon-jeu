@@ -189,9 +189,19 @@ func _la_partie() -> void:
 	_verifier(is_equal_approx(assaut.vie, 1.0), "jamais plus qu'entier")
 	_verifier(not assaut.abimer(1.0, 0) and is_equal_approx(assaut.vie, 1.0), "personne dedans : rien")
 	assaut.abimer(1.0, 6)
-	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.017), "6 dedans, une seconde : 17 points")
+	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.00928), "6 dedans, une seconde : 9 points")
 	assaut.abimer(1.0, 24)
-	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.057), "24 dedans : 40 points au plus")
+	_verifier(is_equal_approx(assaut.vie, 1.0 - 0.03148), "24 dedans : 22 points au plus")
+	var tient := func(combien: int) -> float:
+		var seul := Assaut.new()
+		var secondes := 0.0
+		while not seul.abimer(0.1, combien):
+			secondes += 0.1
+		return secondes
+	var durees := [1, 7, 15, 18, 30, 72].map(tient)
+	_verifier(durees[0] > durees[1] and durees[1] > durees[2] and durees[2] > durees[3]
+		and durees.slice(3).all(func(s: float) -> bool: return absf(s - 45.0) < 0.5),
+		"il tient 45 s contre 18 squelettes ou plus, et plus longtemps contre moins %s" % [durees.map(roundi)])
 	_verifier(assaut.abimer(100.0, 24) and assaut.vie == 0.0 and not assaut.abimer(1.0, 24),
 		"il tombe une seule fois")
 	assaut.prochaine = 10
