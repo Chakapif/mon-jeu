@@ -1,0 +1,17 @@
+{
+	"id": "dragon_nomme",
+	"nom": "Le dragon volant s'appelle Vorndrak",
+	"description": "Son nom s'affiche partout : sur sa barre de vie, dans la cible, et quand il te tue. Sur les autres cartes, il reste « Dragon vert ».",
+	"ou": "Dans les airs, au-dessus des îles.",
+	"lieu": null,
+	"comment": "Prendre un vol de combat, viser le dragon et lire sa barre de vie.",
+	"trace": "\\[combat\\] .*(Vorndrak|dragon volant)",
+	"reglages": [
+		{ "nom": "Son nom", "fichier": "scripts/bdd/data/dragon_combat.json", "cle": "nom_propre" }
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter le nom de la carte à \"dragon_nomme\" dans scripts/bdd/data/systemes_reserves.json, mettre \"dragon_nomme\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "dragon_nomme"
+}
