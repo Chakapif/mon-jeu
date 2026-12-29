@@ -14,6 +14,10 @@ const Eau := preload("res://scripts/eau.gdshader")
 const IMAGES := "res://assets/lieux/labyrinthe/"
 const GNIPA := "res://assets/lieux/gnipa/"
 const QUARTIER := 40.0        # m : une même pièce est dessinée par carrés de ce côté
+## Au-delà (m), les petites pièces ne se dessinent plus. Compté depuis le milieu d'un quartier.
+const PORTEES := {"gravats": 70.0, "vase": 85.0}
+const PORTEE_BUSTE := 75.0
+const SIMPLIFIE := 0.5        # têtes de 17 000 triangles : leurs versions simples viennent deux fois plus tôt
 
 var bustes: Array[Buste] = []
 
@@ -82,6 +86,11 @@ func _dessiner_les_lots() -> void:
 		var noeud := MultiMeshInstance3D.new()
 		noeud.multimesh = lot
 		noeud.material_override = cle[1]
+		noeud.visibility_range_end = PORTEES.get(cle[0], 0.0)  # 0 : toujours
+		if cle[0] == "vase":
+			noeud.lod_bias = SIMPLIFIE
+		if cle[0] == "gravats":
+			noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(noeud)
 	_lots.clear()
 
@@ -194,7 +203,9 @@ func _porte(ou: Vector3, dehors: float) -> void:
 		_semer("margelle", _murs.pierre, Transform3D(_tourne(0.0, Vector3(large / 3.0, 2.6, _murs.epais + 0.3)),
 			ou + Vector3((k - 1) * large / 3.0, 5.0, 0.0)))
 	for sens: float in [dehors, -dehors]:
-		_modele(IMAGES + "taureau.glb", ou + Vector3(0.0, 4.55, sens * (_murs.epais / 2.0 + 0.55)), 0.0 if sens > 0.0 else PI, 5.0)
+		var taureau := _modele(IMAGES + "taureau.glb", ou + Vector3(0.0, 4.55, sens * (_murs.epais / 2.0 + 0.55)), 0.0 if sens > 0.0 else PI, 5.0)
+		for maille: GeometryInstance3D in taureau.find_children("*", "GeometryInstance3D", true, false):
+			maille.lod_bias = SIMPLIFIE
 	for cote: float in [-1.0, 1.0]:
 		var la := ou + Vector3(cote * (large / 2.0 + 1.3), 0.0, dehors * 3.4)
 		_semer("socle", _murs.pierre, Transform3D(_tourne(0.0, Vector3(1.5, 0.8, 1.5)), la))
@@ -310,6 +321,8 @@ func _les_quatorze(tirage: RandomNumberGenerator) -> void:
 		tete.mesh = marbre
 		tete.material_override = vieux
 		tete.scale = Vector3.ONE * 1.55
+		tete.visibility_range_end = PORTEE_BUSTE
+		tete.lod_bias = SIMPLIFIE
 		buste.add_child(tete)
 		bustes.append(buste)
 

@@ -150,7 +150,16 @@ func _etendre_la_mer() -> void:
 	var b := terrain.relief.largeur() / 2.0
 	var l := LARGE_DE_LA_MER
 	var large := Decor.nappe([Rect2(-l, -l, 2 * l, l - b), Rect2(-l, b, 2 * l, l - b),
-		Rect2(-l, -b, l - b, 2 * b), Rect2(b, -b, l - b, 2 * b)], eau.material_override)
+		Rect2(-l, -b, l - b, 2 * b), Rect2(b, -b, l - b, 2 * b)], _mer_opaque(eau.material_override))
 	large.name = "Large"
 	large.position.y = float(_donnees["terrain"]["niveau_eau"])
 	add_child(large)
+
+
+# Au large il n'y a rien sous l'eau : une surface opaque, aux couleurs de l'autre, coûte moins.
+func _mer_opaque(pres: ShaderMaterial) -> ShaderMaterial:
+	var large := ShaderMaterial.new()
+	large.shader = preload("res://scripts/mondes/labyrinthe/large.gdshader")
+	for couleur: String in ["eau_claire", "eau_profonde"]:
+		large.set_shader_parameter(couleur, pres.get_shader_parameter(couleur))
+	return large
