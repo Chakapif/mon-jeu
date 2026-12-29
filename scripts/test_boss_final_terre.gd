@@ -176,9 +176,11 @@ func _ou_est_il() -> String:
 	if _plateforme == null or not is_instance_valid(_plateforme) or _plateforme.rang != 1:
 		return ""
 	var dos: Node3D = _plateforme.phase
-	return "à %.1f m de la queue, %.1f du milieu, à %.1f m/s, le dos penche de %.2f, ruade « %s », %.2f s avant qu'elle tombe%s" % [
+	return "à %.1f m de la queue, %.1f du milieu, à %.1f m/s, le dos penche de %.2f, ruade « %s », %.2f s avant qu'elle tombe, %.2f m au-dessus du dos%s%s%s" % [
 		dos.distance_de(_joueur.global_position), dos.travers_de(_joueur.global_position), _joueur.velocity.length(),
-		dos.rodeo.penche, dos.rodeo.ruade, dos.rodeo.reste(), ", étourdi" if Etourdissement.est_etourdi(_joueur) else ""]
+		dos.rodeo.penche, dos.rodeo.ruade, dos.rodeo.reste(),
+		dos.hauteur_au_dessus(_joueur), "" if _joueur.is_on_floor() else ", en l'air",
+		", saut appuyé" if Input.is_action_pressed("sauter") else "", ", étourdi" if Etourdissement.est_etourdi(_joueur) else ""]
 
 
 func _images(n: int) -> void:
@@ -1696,12 +1698,12 @@ func _un_combat() -> void:
 ## Le repère de difficulté : il réagit en 0,4 s et rate un geste sur cinq. Il perd s'il n'a
 ## plus de vie, rendue ici à mesure pour finir le combat, ou plus de temps.
 func _tester_un_combat_maladroit() -> void:
-	const ESSAIS := 5
+	const ESSAIS := 10
 	var perdus := 0
 	_arme = "arc"
 	_niveau = 60
 	for essai in ESSAIS:
-		var graine := _graine() - 1 + essai  # « graine=6 » joue les cinq suivants
+		var graine := _graine() - 1 + essai  # « graine=11 » joue les dix suivants
 		seed(graine)
 		await _monter()
 		var pilote := _pilote
@@ -1729,8 +1731,9 @@ func _tester_un_combat_maladroit() -> void:
 			print("      %5.1f s : -%d %%, %s%s" % [pertes[i][0], roundi(pertes[i][1] * 100.0), pertes[i][2], " (ENCHAINE)" if enchaine else ""])
 	_arme = "epee"
 	_niveau = 1
-	# Le but : perdre à peu près une fois sur deux. Sur cinq essais, deux ou plus.
-	_verifier(perdus >= ESSAIS / 2, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
+	# Le but : perdre une fois sur deux (15 fois sur 30, graines 100 à 129, le 29/12). Entre 2 et 8
+	# sur 10, le hasard seul ne fait rougir que deux fois sur cent ; trop facile ou trop dur se voit.
+	_verifier(perdus >= 2 and perdus <= 8, "un geste sur cinq raté : perdu %d fois sur %d (de 2 à 8)" % [perdus, ESSAIS])
 
 
 # --- Dans le vrai combat final --------------------------------------------------------------------------
