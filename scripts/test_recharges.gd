@@ -1,13 +1,17 @@
 extends "res://scripts/test_six_sorts.gd"
 ## =============================================================================
-## test_recharges.gd — L'anneau elfique : tout revient plus vite
+## test_recharges.gd — L'anneau elfique et la potion de mana : tout revient plus vite
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_recharges.gd
 ## Chaque touche avec chaque arme et chaque tenue, les recharges chronométrées en
-## jeu, et l'anneau mis ou ôté en pleine recharge. La base vient de test_six_sorts.gd.
+## jeu, et l'anneau mis ou ôté en pleine recharge. La potion : ce qu'elle rend, ce
+## qu'elle laisse, et quand elle refuse. La base vient de test_six_sorts.gd.
 
 const EN_MOINS := {"commun": 15, "peu_commun": 17, "rare": 19, "epique": 22, "legendaire": 25}
 const ANNEAU := "anneau_elfique:legendaire"
+const POTION := "potion_mana"
+
+var _butin: Node
 
 
 func _lancer() -> void:
@@ -19,6 +23,13 @@ func _lancer() -> void:
 	await _mis_ou_ote_en_route()
 	await _la_parade_et_l_anneau()
 	await _a_l_ecran()
+	_butin = current_scene.get_node("ButinJoueur")
+	await _la_potion_rend_les_sorts()
+	await _boire_en_jeu()
+	await _jamais_gaspillee()
+	await _les_protections_se_paient()
+	await _ce_que_dit_la_potion()
+	await _la_potion_des_autres_cartes()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -176,3 +187,155 @@ func _a_l_ecran() -> void:
 	_verifier(is_equal_approx(case.sort_actuel["temps_recharge"], 6.0) and absf(case.sort_actuel["temps_recharge_restant"] - 5.9) < 0.1,
 		"la touche 3 compte sur 6 s (%s, reste %.1f)" % [case.sort_actuel["temps_recharge"], case.sort_actuel["temps_recharge_restant"]])
 	_verifier("Recharge : 6 s" in str(fournisseur._prix_du_sort(Catalogue.obtenir_capacite("charge"))), "et son explication aussi %s" % [fournisseur._prix_du_sort(Catalogue.obtenir_capacite("charge"))])
+
+
+# --- La potion de mana -------------------------------------------------------------------
+
+# Boit une potion. Vrai si elle est partie du sac.
+func _boire() -> bool:
+	if not _donnees.inventaire.possede(POTION):
+		_donnees.inventaire.ajouter(POTION, 5)
+	var avant: int = _donnees.inventaire.compter(POTION)
+	_butin.utiliser(POTION)
+	return _donnees.inventaire.compter(POTION) == avant - 1
+
+
+func _dernier_message() -> String:
+	var lignes: Node = _butin._messages
+	return lignes.get_child(-1).text if lignes.get_child_count() > 0 else ""
+
+
+func _la_potion_rend_les_sorts() -> void:
+	print("\n-- La potion rend tous les sorts, sauf la touche 5 et le coup ultime --")
+	var fautes := []
+	for arme: String in ARMES:
+		for tenue: String in TENUES + [""]:
+			for gauche in ["ecu", ""]:
+				_s_equiper({"arme": arme, "torse": tenue, "bouclier": gauche})
+				await _preparer()
+				_pouvoirs._remplir(0.4)
+				var voulu := {}
+				for id: String in _barre().filter(func(x: String) -> bool: return x != ""):
+					var fiche := Catalogue.obtenir_capacite(id)
+					_combat._recharges[id] = 20.0
+					voulu[id] = 20.0 if fiche.get("survie", false) or fiche.get("ultime", false) else 0.0
+				var jauge: float = _pouvoirs.jauge
+				var bue := _boire()  # le mana est plein
+				var restes := {}
+				for id: String in voulu:
+					restes[id] = _combat.recharge_restante(id)
+				if not bue or restes != voulu or _pouvoirs.jauge != jauge:
+					fautes.append("%s, %s, %s : bue %s, %s" % [arme, tenue, gauche, bue, restes])
+	_verifier(fautes.is_empty(), "7 armes, avec et sans tenue, avec et sans bouclier, le mana plein %s" % [fautes.slice(0, 3)])
+	_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": ""})
+	await _preparer()
+	_donnees.personnage.modifier_mana(-1000)
+	var mana: int = _donnees.personnage.obtenir_mana()
+	_verifier(_boire() and _donnees.personnage.obtenir_mana() == mana + 600, "elle rend toujours 600 de mana")
+
+
+# Chaque sort lancé, la potion, puis le même sort aussitôt.
+func _boire_en_jeu() -> void:
+	print("\n-- En jeu : lancer, boire, relancer --")
+	var suites := {}
+	for cas in [["epee", "cuirasse", [2, 3]], ["arc", "cape_elfe", [1, 2, 3]], ["baton", "robe_magicien", [1, 2, 3]]]:
+		_s_equiper({"arme": cas[0], "torse": cas[1], "bouclier": ""})
+		for case: int in cas[2]:
+			await _preparer()
+			await _poser(Vector3(0.0, 0.0, 2.5), 9000000)
+			var id: String = _barre()[case]
+			var essais := [_combat.lancer_case(case)]
+			await _temps(1.5)
+			essais.append(_combat.lancer_case(case))
+			essais.append(_boire())
+			await _temps(0.05)
+			var voile: Control = current_scene.get_node("Hud").emplacements_sorts[case].voile
+			essais.append(voile.visible)
+			_ennemis[0].deplacer_poste(_joueur.global_position + Vector3(0.0, 0.0, 2.5))
+			essais.append(_combat.lancer_case(case))
+			suites[id] = essais
+	_verifier(suites.size() == 8 and suites.values().all(func(e: Array) -> bool: return e == [true, false, true, false, true]), "les 8 sorts partent, se refusent, reviennent et repartent %s" % [suites])
+	# Le coup brutal attend quatre coups simples, pas une recharge.
+	_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": ""})
+	await _preparer()
+	_combat._charges = 2
+	_combat._recharges["charge"] = 5.0
+	_verifier(_boire() and _combat._charges == 2, "le coup brutal garde son compte de coups simples")
+
+
+func _jamais_gaspillee() -> void:
+	print("\n-- Elle n'est pas gaspillée --")
+	_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": ""})
+	var refus := {}
+	# Baiser de dragon : resté en recharge après avoir rangé le bâton.
+	for cas in ["rien", "parade", "geant", "coup_simple", "baiser_dragon"]:
+		await _preparer()
+		if cas != "rien":
+			_combat._recharges[cas] = 0.5
+		refus["%s en recharge" % cas] = [_boire(), _dernier_message()]
+	_verifier(refus.values().all(func(x: Array) -> bool: return x == [false, "Tes sorts sont prêts et ton mana est plein"]), "mana plein, elle reste dans le sac %s" % [refus])
+	await _preparer()
+	_donnees.personnage.modifier_mana(-50)
+	_verifier(_boire(), "sorts prêts mais mana entamé : elle se boit, comme avant")
+	await _preparer()
+	_combat._recharges["charge"] = 5.0
+	_donnees.personnage.modifier_pv(-999999)
+	_verifier(not _boire(), "mort, il ne boit pas")
+	await _revenir()
+
+
+# Une potion par seconde, touche 5 martelée : la protection doit durer et revenir comme
+# s'il n'en buvait aucune.
+func _les_protections_se_paient() -> void:
+	print("\n-- Boire sans arrêt ne rend pas la touche 5 --")
+	_donnees.personnage.invulnerable = true
+	for cas in [["cuirasse", "ecu", 4.0 + 36.0], ["cuirasse", "", 2.0 + 36.0], ["cuirasse", ANNEAU, 2.0 + 27.0], ["cape_elfe", "", 30.0], ["cape_elfe", ANNEAU, 21.0],
+			["robe_magicien", "", 30.0], ["robe_magicien", ANNEAU, 22.5]]:
+		_s_equiper({"arme": "epee", "torse": cas[0], "bouclier": cas[1]})
+		await _preparer()
+		_donnees.inventaire.ajouter(POTION, 60)
+		var bues := 0
+		var protege := 0
+		var departs := []
+		for image in 2700:
+			if _combat.lancer_case(4):
+				departs.append(image / 60.0)
+				if departs.size() == 2:
+					break
+			if image % 60 == 30:  # une première fois en pleine protection
+				_combat._recharges[_barre()[2]] = 5.0
+				bues += int(_boire())
+			await physics_frame
+			protege += int(_combat.bouclier_leve() or _pouvoirs.protege())
+		var retour: float = departs[1] - departs[0] if departs.size() == 2 else INF
+		_verifier(bues >= 20 and absf(retour - cas[2]) < 0.1, "%s, %s : %s revient en %.1f s malgré %d potions, protégé %.1f s" % [cas[0], cas[1] if cas[1] != "" else "rien en main gauche", _barre()[4], retour, bues, protege / 60.0])
+		_combat.interrompre()
+		_combat._baisser_le_bouclier()
+	_donnees.personnage.invulnerable = false
+
+
+func _ce_que_dit_la_potion() -> void:
+	print("\n-- Ce que dit la potion --")
+	var objet := Catalogue.obtenir_objet(POTION)
+	var detail: String = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_donnees)._detail(objet)
+	_verifier(objet["description"] == "Fait revenir tous tes sorts d'un coup, sauf la touche 5 et le coup ultime. Rend aussi 600 points de mana.", "description : « %s »" % objet["description"])
+	_verifier(detail == "Tous tes sorts reviennent d'un coup,\nsauf la touche 5 et le coup ultime\nRend 600 de mana\nClic droit : boire", "info-bulle : « %s »" % detail.replace("\n", " / "))
+
+
+func _la_potion_des_autres_cartes() -> void:
+	print("\n-- Sur les autres cartes, rien ne change --")
+	for carte in ["essai", "jeu"]:
+		change_scene_to_file(Cartes.CARTES[carte]["scene"])
+		await process_frame
+		await process_frame
+		while current_scene == null or not current_scene.has_node("ButinJoueur"):
+			await process_frame
+		await _temps(1.0)
+		_butin = current_scene.get_node("ButinJoueur")
+		_joueur = current_scene.get_node("Player")
+		_combat = _joueur.get_node("CombatJoueur")
+		_donnees.personnage.restaurer_tout()
+		_combat._recharges["coup_puissant"] = 4.0
+		var refusee := not _boire()
+		_verifier(refusee and _dernier_message() == "Déjà au maximum" and _combat.recharge_restante("coup_puissant") > 3.0
+			and "sorts" not in Catalogue.obtenir_objet(POTION)["description"], "%s : mana plein, elle se refuse ; « %s »" % [carte, Catalogue.obtenir_objet(POTION)["description"]])

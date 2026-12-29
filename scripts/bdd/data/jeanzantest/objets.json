@@ -60,6 +60,7 @@
 		"id": "potion_mana",
 		"rend_mana": 600,
 		"rend_mana_part": 0,
-		"description": "Rend 600 points de mana."
+		"rend_les_sorts": true,
+		"description": "Fait revenir tous tes sorts d'un coup, sauf la touche 5 et le coup ultime. Rend aussi 600 points de mana."
 	}
 ]

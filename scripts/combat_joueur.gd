@@ -536,6 +536,20 @@ func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
 
 
+## Les sorts en recharge qu'une potion rend : ni la protection de la touche 5, ni le
+## coup ultime.
+func sorts_a_rendre() -> Array:
+	return _recharges.keys().filter(func(id: String) -> bool:
+		var fiche := Catalogue.obtenir_capacite(id)
+		return _recharges[id] > 0.0 and not fiche.get("survie", false) and not fiche.get("ultime", false))
+
+
+func rendre_les_sorts() -> void:
+	for id: String in sorts_a_rendre():
+		_recharges[id] = 0.0
+		_signaler_recharge(id)
+
+
 ## Ce qui se recharge, ou va le faire à la fin du geste en cours, mettra [param fois]
 ## autant de temps.
 func etirer_les_recharges(fois: float) -> void:
