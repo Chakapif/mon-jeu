@@ -12,6 +12,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const SYSTEME := "actions_essai"
+const Monde := preload("res://scripts/monde/monde.gd")
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
 const ORIGINE := "appelé par une action d'essai"
@@ -370,7 +371,7 @@ static func _teleporter(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var point := Vector2(recus["x"], recus["z"])
 	var nom := "(%.0f, %.0f)" % [point.x, point.y]
 	if recus["lieu"] != "":
-		var lieux: Array = JSON.parse_string(FileAccess.get_file_as_string(LIEUX))
+		var lieux: Array = JSON.parse_string(FileAccess.get_file_as_string(Monde.fichier(LIEUX)))
 		var trouves := lieux.filter(func(l: Dictionary) -> bool: return l["id"] == recus["lieu"])
 		if trouves.is_empty():
 			return _inconnu("Lieu", recus["lieu"], lieux.map(func(l): return l["id"]))
