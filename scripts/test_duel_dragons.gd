@@ -448,7 +448,7 @@ func _moments() -> void:
 		_verifier(_boss.est_vivant() and absf(float(_boss.personnage.obtenir_pv()) / _boss.pv_max - float(tous[i]["jusqu_a"])) < 0.01,
 			"un coup énorme s'arrête au seuil : %.0f %% de vie" % (100.0 * _boss.personnage.obtenir_pv() / _boss.pv_max))
 		_duel.moments.suivre()
-	var fentes: int = _duel.moments._fentes.size()
+	var fentes: int = _duel.moments.fentes()
 	_verifier(fentes == tous.size() - 1, "%d fentes de braise dans son dos au dernier moment" % fentes)
 	_duel._ouverte = 10.0
 	for noeud: Node in [_boss, _duel, _attaques]:

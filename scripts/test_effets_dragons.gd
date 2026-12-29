@@ -65,6 +65,8 @@ func _lancer() -> void:
 	await _sur_un_pont()
 	_etape = "vapeur"
 	await _sur_l_eau()
+	_etape = "fissures du dos"
+	await _dos_fendu()
 	_etape = "plaie et roche ouverte"
 	await _plaie_et_roche()
 	_etape = "météorites"
@@ -351,6 +353,31 @@ func _plaie_et_roche() -> void:
 	_verifier(not is_instance_valid(plaie) and not is_instance_valid(roche), "la plaie s'éteint et la roche se referme seules")
 	var reste := _boss.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.material_overlay != null).size()
 	_verifier(reste == 0, "roche refermée : la peau est comme avant")
+
+
+# Les fissures du dos : ouvertes une à une, tenues par les os, sans prendre la place d'un autre calque.
+func _dos_fendu() -> void:
+	var dos := EffetsDragons.dos_fendu(_boss, _boss.avant())
+	_verifier(dos != null, "Cethiel a les os qu'il faut pour ses fissures")
+	if dos == null:
+		return
+	_verifier(dos._peaux.is_empty(), "aucun moment passé : sa peau n'a pas de passe en plus")
+	dos.fendre(3)
+	await _images(100)
+	_verifier(dos.ouvertes.is_equal_approx(Vector4(1, 1, 1, 0)), "trois moments passés, trois fissures : %s" % dos.ouvertes)
+	var habillees := 0
+	for peau: MeshInstance3D in dos._mailles:
+		_verifier(peau.material_overlay == null, "le calque commun reste libre")
+		for i in peau.mesh.get_surface_count():
+			habillees += int(peau.get_active_material(i).next_pass == dos.matiere)
+	_verifier(habillees > 0, "%d surfaces portent les fissures" % habillees)
+	for i in 4:
+		var ou: Vector3 = dos._squelette.global_transform * (dos._squelette.get_bone_global_pose(dos._os[i]) * dos._places[i]).origin
+		_verifier(ou.distance_to(_boss.global_position + Vector3.UP * _boss.hauteur_visee * 0.6) < 6.0, "fissure %d : sur son corps, à %.1f m du sol" % [i + 1, ou.y - _boss.global_position.y])
+	var mailles: Array = dos._mailles.duplicate()
+	var matiere: Material = dos.matiere
+	dos.free()
+	_verifier(mailles.all(func(m: MeshInstance3D) -> bool: return m.get_active_material(0).next_pass != matiere), "retirées, sa peau est comme avant")
 
 
 func _mur_de_feu() -> void:

@@ -148,6 +148,19 @@ static func ouvrir_la_roche(corps: Node3D, matiere: String, duree: float) -> Nod
 	return roche
 
 
+## Les fissures de braise dans le dos de [param corps], une par moment passé : voir dos_fendu.gd. Rend
+## null si ce corps n'a pas les os qu'il faut.
+static func dos_fendu(corps: Node3D, devant: Vector3) -> Node:
+	if not actif():
+		return null
+	var dos: Node = (load("res://scripts/effets_dragons/dos_fendu.gd") as GDScript).new()
+	corps.add_child(dos)
+	if dos.preparer(corps, devant, reglages()["fissures"], matiere_de("cethiel")):
+		return dos
+	dos.queue_free()
+	return null
+
+
 ## Le tour d'un secteur compté depuis le dragon, arrêté par les murs comme celui qui tue.
 static func tour_du_souffle(dragon: Node3D, devant: Vector3, portee: float, demi_angle: float) -> PackedVector3Array:
 	var exclus: Array[RID] = []

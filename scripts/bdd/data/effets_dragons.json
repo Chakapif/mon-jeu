@@ -2,6 +2,16 @@
 	"_lisez_moi": "Les effets des attaques de dragons (système « effets_dragons », carte d'essai seulement). Rien ici ne change une zone, un délai ou un dégât : seulement ce qu'on voit. « matieres » : une par dragon ; « sol » y règle ce que devient l'herbe (voir terre.gdshader et mottes.gdshader). « attaques » : une ligne par attaque, par-dessus sa matière. « morceau_m » : taille des mottes ; « levees » : part de celles qui se soulèvent ; « reste_s » : la trace s'efface. « vapeur » : bouffées si toute la zone était sur l'eau. Les nombres de grains sont à baisser d'abord si le jeu ralentit. Violet et noir : réservés au boss final. « lampes_en_tout » et « flammes_en_tout » : partagées entre tous les murs et flaques allumés. « jet » : bouffées autour du feu craché ; « rayon » : son cœur continu, largeur à la gueule et au sol (rayon, en mètres).",
 	"lampes_en_tout": 12,
 	"flammes_en_tout": 320,
+	"fissures": {
+		"_": "Le dos de Cethiel, une fissure par moment passé (dos_fendu.gd), de la queue vers la tête. « point » et « dehors » (la direction qui sort de la peau) : dans le repère de l'os, à ses unités ; « au_dessus_m » : le point est à cette distance de la peau. « biais_deg » : 0, couchée le long du corps. Places mesurées sur le corps resculpté.",
+		"long_m": 0.8, "large_m": 0.16, "au_dessus_m": 0.05, "fumees": 5,
+		"places": [
+			{ "os": "back2", "point": [-0.0234, 0.0530, 0.0840], "dehors": [-0.777, -0.391, 0.494], "biais_deg": 14 },
+			{ "os": "back1", "point": [-0.0540, 0.1342, 0.0596], "dehors": [-0.841, 0.125, 0.527], "biais_deg": -12 },
+			{ "os": "back1", "point": [0.0445, 0.0938, 0.0716], "dehors": [0.628, 0.129, 0.767], "biais_deg": 10 },
+			{ "os": "neck1", "point": [-0.0602, 0.0798, -0.0728], "dehors": [-0.031, 0.266, -0.963], "biais_deg": -15 }
+		]
+	},
 	"matieres": {
 		"cethiel": {
 			"_": "Roche brune fendue par la braise.",

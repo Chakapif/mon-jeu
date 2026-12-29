@@ -19,7 +19,8 @@ const FEU := preload("res://scenes/effets/feu.tscn")
 var duel: Node                # duel_dragons.gd
 var rang := 0
 var tirage := RandomNumberGenerator.new()  ## deux parties ne se ressemblent pas
-var _fentes: Array[Node3D] = []
+var _fentes: Array[Node3D] = []   # des flammes, sans « effets_dragons »
+var _dos: Node                    # avec : effets_dragons/dos_fendu.gd
 
 
 func _ready() -> void:
@@ -115,6 +116,8 @@ func _fendre() -> void:
 		if is_instance_valid(fente):
 			fente.queue_free()
 	_fentes.clear()
+	if _fendre_la_peau():
+		return
 	for i in rang:
 		var fente := Node3D.new()
 		var feu := FEU.instantiate() as Node3D
@@ -130,8 +133,26 @@ func _fendre() -> void:
 		_fentes.append(fente)
 
 
+# De vraies fissures dans sa peau. Faux si les effets sont éteints, ou si ce corps ne s'y prête pas.
+func _fendre_la_peau() -> bool:
+	if not is_instance_valid(_dos):
+		var effets: GDScript = duel.effets_dragons("dos_fendu")
+		_dos = effets.dos_fendu(duel.cethiel, duel.cethiel.avant()) if effets != null else null
+	if _dos == null:
+		return false
+	_dos.fendre(rang)
+	return true
+
+
+## Combien de moments se lisent dans son dos.
+func fentes() -> int:
+	return _dos._voulues if is_instance_valid(_dos) else _fentes.size()
+
+
 func _process(_delta: float) -> void:
 	var la: bool = is_instance_valid(duel.cethiel) and duel.cethiel.est_vivant() and duel.mene()
+	if is_instance_valid(_dos):
+		_dos.montrer(la)
 	var hauteurs: Array = duel.reglages["fentes_part"]
 	for i in _fentes.size():
 		_fentes[i].visible = la
