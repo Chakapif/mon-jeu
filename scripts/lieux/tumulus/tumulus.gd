@@ -474,7 +474,7 @@ func _lever_un_garde() -> bool:
 		return a.global_position.distance_to(heros.global_position) > b.global_position.distance_to(heros.global_position))
 	var pnjs: Array = fiche["gardes"]["pnjs"]
 	var coup: Node = prets[0].lever(pnjs[tombeaux.find(prets[0]) % pnjs.size()], _dedans,
-		fiche["gardes"]["se_releve_s"], fiche["gardes"]["coup"], self)
+		fiche["gardes"]["se_releve_s"], fiche["gardes"]["coup"].merged({"lueur": fiche["lueur"]}), self)
 	coup.peut = _rien_n_est_annonce
 	coup.tombe.connect(func(touches: Array) -> void: regle("garde esquivé" if touches.is_empty() else "garde a touché"))
 	regle("garde levé")

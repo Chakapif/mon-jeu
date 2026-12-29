@@ -23,6 +23,7 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const GestesRepris := preload("res://scripts/lieux/gestes_repris.gd")
 const Porteur := preload("res://scripts/lieux/porteur.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const LueurDAnnonce := preload("res://scripts/lieux/lueur_d_annonce.gd")
 const Voute := preload("res://scripts/lieux/tumulus/voute.gd")
 const GARDES := &"gardes_du_tumulus"
 const ASSISE := "trone/Sit_Chair_Idle"
@@ -51,6 +52,7 @@ var _reste := 0.0
 var _annonce_s := 1.0
 var _sens := Vector3.BACK
 var _effet: Node3D
+var _lueur: Node3D       # celle du coup annoncé, dans le noir
 var _attache: BoneAttachment3D
 var _double := false
 var _dernier := ""
@@ -88,6 +90,7 @@ func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Trans
 	GestesRepris.charger(roi.lecteur, roi.modele_racine, "trone", ["Sit_Chair_Idle", "Sit_Chair_StandUp", "PickUp"], ["Sit_Chair_Idle"])
 	_prendre_ses_gestes(["2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal", "Dodge_Backward", "Taunt_Longer"])
 	voute.salle_m = lieu.fiche["butte"]["salle_m"]
+	voute.lueur = lieu.fiche["lueur"]
 	voute.blesser = _blesser_les_heros.bind(false, "voûte")
 	lieu.add_child(voute)
 	roi.tree_exiting.connect(voute.queue_free)
@@ -186,6 +189,9 @@ func tenir(delta: float) -> bool:
 				_roi._regarder(_vise.global_position - centre)
 			else:
 				_effet.suivre(1.0 - _reste / _annonce_s)
+			_lueur.suivre(1.0 - _reste / _annonce_s)
+			if se_pare():
+				_lueur.aller(centre)
 			_avancer_dans_le_coup()
 			if _reste <= 0.0:
 				_abattre()
@@ -438,6 +444,8 @@ func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
 		ou = _roi.global_position  # il balaie autour de lui
 	centre = Vector3(ou.x, _lieu.sol_de_la_salle(), ou.z)
 	_longueur = _jusqu_au_mur(_sens)
+	_eteindre_l_annonce()
+	_lueur = _eclairer_la_zone(quoi, r)
 	if quoi == "trancher":
 		_effet = Annonce.sous(_lieu, "pierre", _vise, _roi.global_position)
 	else:
@@ -448,6 +456,27 @@ func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
 	get_node("/root/Sons").jouer("coup_annonce", _roi.global_position)
 	_noter("%s annoncé" % quoi)
 	get_node("/root/Debug").noter_attaque(_roi, quoi, _annonce_s + 0.3)
+
+
+# Une lampe par bout de zone : tout ce qui touche rougeoie, le reste de la salle reste noir.
+func _eclairer_la_zone(quoi: String, r: Dictionary) -> Node3D:
+	var points := [centre]
+	var rayon: float = r.get("rayon_m", 0.0)
+	match quoi:
+		"faucher":
+			rayon *= 0.6
+			points = [-1.0, 1.0].map(func(cote: float) -> Vector3:
+				return centre + _sens.rotated(Vector3.UP, cote * deg_to_rad(r["angle_deg"]) / 4.0) * rayon)
+		"fendre":
+			rayon = clampf(_longueur / 5.0, float(r["largeur_m"]), 3.2)
+			points = [1.0, 3.0, 5.0].map(func(part: float) -> Vector3: return centre + _sens * _longueur * part / 6.0)
+	return LueurDAnnonce.poser(_lieu, points, rayon, _lieu.fiche["lueur"], quoi == "trancher")
+
+
+func _eteindre_l_annonce() -> void:
+	if is_instance_valid(_lueur):
+		_lueur.finir()
+	_lueur = null
 
 
 func _montrer_la_zone(quoi: String, r: Dictionary) -> void:
@@ -469,6 +498,7 @@ func _abattre() -> void:
 	var r: Dictionary = regles[coup]
 	_effet.frapper()
 	_effet = null
+	_eteindre_l_annonce()
 	_roi.coup_donne.emit()
 	get_node("/root/Sons").jouer("coup_annonce_impact", centre)
 	if _blesser_les_heros(touche, float(r["degats_part"]), se_pare(), coup) and coiffe:
@@ -636,6 +666,7 @@ func _geste(clip: String, duree := 0.0, allure := 1.0) -> void:
 func _annuler() -> void:
 	coup = ""
 	voute.annuler()
+	_eteindre_l_annonce()
 	_double = false
 	if is_instance_valid(_effet):
 		_effet.annuler()

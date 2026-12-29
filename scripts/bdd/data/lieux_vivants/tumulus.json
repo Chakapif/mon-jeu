@@ -41,6 +41,8 @@
 		"meurent_s": [0.4, 1.0, 1.6, 2.2]
 	},
 	"ambiante": 0.12,
+	"lueur": {"esquiver": "ff6a2a", "parer": "ffc24a", "energie": 2.4, "portee": 1.25, "hauteur_m": 0.6},
+	"_lueur": "Dans le noir, le sol rougeoie là où un coup va tomber : braise pour esquiver, doré pour parer. « portee » : en part de la zone.",
 	"couronne_lampe": {"couleur": "6fb4ff", "energie": 1.5, "portee_m": 6.5},
 	"tombeaux": [
 		{"x": -5.6, "z": 2.6, "cap_deg": 65}, {"x": 5.6, "z": 2.6, "cap_deg": -65},

@@ -9,11 +9,13 @@ extends Node3D
 signal finie
 
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+const LueurDAnnonce := preload("res://scripts/lieux/lueur_d_annonce.gd")
 
 ## Fonction (dessous: Callable, part: float) qui blesse les héros pris dessous.
 var blesser: Callable
 var salle_m := 9.0
 var tombees := 0
+var lueur := {}  # voir lueur_d_annonce.gd
 
 var _reglage: Dictionary
 var _heros: Node3D
@@ -48,6 +50,8 @@ func annuler() -> void:
 	for pierre in _pierres:
 		if is_instance_valid(pierre["effet"]):
 			pierre["effet"].annuler()
+		if is_instance_valid(pierre["lueur"]):
+			pierre["lueur"].finir()
 	_pierres.clear()
 
 
@@ -64,10 +68,12 @@ func _physics_process(delta: float) -> void:
 	for pierre in _pierres:
 		pierre["reste"] -= delta
 		pierre["effet"].suivre(clampf(1.0 - pierre["reste"] / annonce, 0.0, 1.0))
+		pierre["lueur"].suivre(1.0 - pierre["reste"] / annonce)
 	while not _pierres.is_empty() and float(_pierres[0]["reste"]) <= 0.0:
 		var tombee: Dictionary = _pierres.pop_front()
 		tombees += 1
 		tombee["effet"].frapper()
+		tombee["lueur"].finir()
 		get_node("/root/Sons").jouer("rocher_casse", tombee["centre"])
 		blesser.call(_dessous.bind(tombee["centre"]), float(_reglage["degats_part"]))
 	if not en_cours():
@@ -90,7 +96,8 @@ func _annoncer_une_pierre() -> void:
 	var centre := to_global(ou)
 	var rond: Array = effet.rond(float(_reglage["rayon_m"]))
 	effet.annoncer(Transform3D(Basis.IDENTITY, centre), rond[0], rond[1], centre)
-	_pierres.append({"centre": centre, "reste": float(_reglage["annonce_s"]), "effet": effet})
+	_pierres.append({"centre": centre, "reste": float(_reglage["annonce_s"]), "effet": effet,
+		"lueur": LueurDAnnonce.poser(self, [centre], float(_reglage["rayon_m"]), lueur, false)})
 
 
 func _dessous(point: Vector3, centre: Vector3) -> bool:

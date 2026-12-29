@@ -265,6 +265,7 @@ func _tester_esquive() -> void:
 		var pv := _perso.obtenir_pv()
 		var voulu: float = _lieu.fiche["roi"][quoi]["degats_part"]
 		_verifier(_lieu.cerveau.touche(_joueur.global_position), "le héros est dans la zone")
+		_verifier(_lieu.cerveau._lueur != null and _lieu.cerveau._lueur.get_child_count() > 0, "la zone rougeoie dans le noir")
 		await _attendre(func() -> bool: return _lieu.cerveau.temps != Roi.Temps.ANNONCE, 2.0)
 		var perdu := float(pv - _perso.obtenir_pv()) / _perso.obtenir_pv_max()
 		_verifier(perdu > voulu * 0.55 and perdu < voulu * 1.4,
