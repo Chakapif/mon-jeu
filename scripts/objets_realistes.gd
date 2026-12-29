@@ -105,6 +105,7 @@ static func garnir(marche: Node3D) -> void:
 	if not actif():
 		return
 	var etals: Dictionary = fiche()["etals"]
+	var poses := 0
 	for chemin: String in etals:
 		var ancien := marche.get_node_or_null(chemin) as Node3D
 		if ancien == null:
@@ -125,7 +126,8 @@ static func garnir(marche: Node3D) -> void:
 		nouveau.position = place
 		nouveau.name = nom
 		etal.add_child(nouveau)
-	marche.get_node("/root/Debug").noter("objets", "étals du marché : %d marchandises refaites" % etals.size())
+		poses += 1
+	marche.get_node("/root/Debug").noter("objets", "étals du marché : %d marchandises refaites" % poses)
 
 
 ## Un reflet discret de [param couleur] : le bord de l'objet, et un éclat qui passe.
