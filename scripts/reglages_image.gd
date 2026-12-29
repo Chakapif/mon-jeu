@@ -1,14 +1,16 @@
 extends Node
 ## =============================================================================
-## reglages_image.gd — Finesse et rythme de l'image, au choix du joueur
+## reglages_image.gd — Qualité et rythme de l'image, au choix du joueur
 ## =============================================================================
-## Système « reglages_image », créé par main.gd ; les choix sont dans F1 et dans
+## Système « reglages_image », créé par main.gd. La qualité se choisit dans Échap > Options
+## (menu_pause.gd) et dans F1, le rythme dans F1 ; les choix proposés sont dans
 ## bdd/data/reglages_image.json. Ils restent dans user://reglages.cfg, à côté des volumes,
 ## d'une partie à l'autre. Qui n'a rien choisi a ceux de « depart ».
 ##
-## Finesse : l'échelle de rendu 3D de Godot (Viewport.scaling_3d_scale). Dans une grande
-## fenêtre, la carte graphique a bien plus de pixels à remplir ; le décor en dessine moins, puis
-## Godot l'agrandit. L'interface, en 2D, n'est pas touchée.
+## Qualité (« finesses » dans les fichiers) : l'échelle de rendu 3D de Godot
+## (Viewport.scaling_3d_scale). Dans une grande fenêtre, la carte graphique a bien plus de
+## pixels à remplir ; le décor en dessine moins, puis Godot l'agrandit. L'interface, en 2D,
+## n'est pas touchée.
 ## Rythme : la synchro de l'écran. Avec notre moteur de rendu (Compatibility), Godot n'a ni la
 ## synchro adaptative ni « mailbox » : il n'y a que suivre l'écran, ou ne pas l'attendre.
 
@@ -16,6 +18,9 @@ const SYSTEME := "reglages_image"
 const CHEMIN := "res://scripts/bdd/data/reglages_image.json"
 const GROUPE := "reglages_image"
 const SECTION := "image"
+
+## Le joueur a choisi, dans F1 ou dans le menu.
+signal change(sorte: String, id: String)
 
 ## Statique : un test la change avant d'ouvrir la carte.
 static var chemin_reglages := "" if DisplayServer.get_name() == "headless" else "user://reglages.cfg"
@@ -38,6 +43,7 @@ func _ready() -> void:
 		_choisis[sorte] = _entree(sorte, garde)
 		if _choisis[sorte] != listes[sorte][0]:
 			_poser(sorte)
+			_noter(sorte)
 
 
 # Les autres cartes gardent leur image.
@@ -50,8 +56,12 @@ func _exit_tree() -> void:
 
 ## [param sorte] : « finesses » ou « rythmes » ; [param id] : un choix de cette liste.
 func choisir(sorte: String, id: String) -> void:
+	var avant := choisi(sorte)
 	_choisis[sorte] = _entree(sorte, id)
 	_poser(sorte)
+	if choisi(sorte) != avant:
+		_noter(sorte)
+	change.emit(sorte, choisi(sorte))
 	if chemin_reglages == "":
 		return
 	var fichier := ConfigFile.new()
@@ -59,7 +69,7 @@ func choisir(sorte: String, id: String) -> void:
 	if erreur != OK and erreur != ERR_FILE_NOT_FOUND:
 		push_warning("reglages.cfg illisible : réglage de l'image non gardé")
 		return
-	fichier.set_value(SECTION, sorte, _choisis[sorte]["id"])
+	fichier.set_value(SECTION, sorte, choisi(sorte))
 	fichier.save(chemin_reglages)
 
 
@@ -67,11 +77,12 @@ func choisi(sorte: String) -> String:
 	return _choisis[sorte]["id"]
 
 
-# Aucun choix, ou un choix disparu de la liste : celui du départ.
+# Un niveau retiré : celui qui le remplace (« anciens »). Aucun choix, ou un choix inconnu :
+# celui du départ.
 func _entree(sorte: String, id: String) -> Dictionary:
 	for voulu: String in [id, listes["depart"][sorte]]:
 		for entree: Dictionary in listes[sorte]:
-			if entree["id"] == voulu:
+			if entree["id"] == voulu or voulu in entree.get("anciens", []):
 				return entree
 	return listes[sorte][0]
 
@@ -81,10 +92,13 @@ func _poser(sorte: String) -> void:
 		_poser_le_rythme()
 	else:
 		_poser_la_finesse()
+
+
+func _noter(sorte: String) -> void:
 	var fenetre := get_window()
 	var vue := Vector2i(Vector2(fenetre.size) * fenetre.scaling_3d_scale)
 	get_node("/root/Debug").noter("image", "%s : %s, décor en %dx%d pour une fenêtre de %dx%d" % [
-		"finesse" if sorte == "finesses" else "rythme", _choisis[sorte]["nom"], vue.x, vue.y, fenetre.size.x, fenetre.size.y])
+		"qualité" if sorte == "finesses" else "rythme", _choisis[sorte]["nom"], vue.x, vue.y, fenetre.size.x, fenetre.size.y])
 
 
 func _poser_la_finesse() -> void:
