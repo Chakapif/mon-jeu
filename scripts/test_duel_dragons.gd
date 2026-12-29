@@ -652,7 +652,7 @@ func _cache() -> void:
 		await _placer(12.0)
 		_attaques.etape = 1
 		_attaques.reprendre(0.0)
-			_evenement._regler_la_vie(_boss)
+		_evenement._regler_la_vie(_boss)
 		_boss.traquer()
 		await _images(300)
 		_heros.global_position = _attaques._sol(ou) + Vector3.UP * 0.1
@@ -990,7 +990,7 @@ func _eau() -> void:
 		await _placer(12.0)
 		_attaques.etape = 1
 		_attaques.reprendre(0.0)
-			_evenement._regler_la_vie(_boss)
+		_evenement._regler_la_vie(_boss)
 		_boss.traquer()
 		await _images(60)
 		for feu in _duel._feux():
