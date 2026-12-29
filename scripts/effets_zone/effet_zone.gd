@@ -543,6 +543,7 @@ func _son_volume(surface: float) -> Array[GeometryInstance3D]:
 		colonnes.material_override.set_shader_parameter("teinte", Color(c["teinte"]))
 		for nom in ["hauteur_m", "large_m", "opacite", "tourbillon"]:
 			colonnes.material_override.set_shader_parameter(nom, c[nom])
+		colonnes.material_override.set_shader_parameter("gerbe", float(c.get("gerbe", 0.0)))
 		volume.append(colonnes)
 	if sienne.has("blocs"):
 		var b: Dictionary = sienne["blocs"]

@@ -395,6 +395,20 @@ func _tester_la_vue() -> void:
 	_verifier(decor.all(_s_efface), "de près, ils s'effacent devant la caméra")
 	_verifier([_sol().corps, _sol().sillon._bosse, _sol()._queue].all(_s_efface.bind(true)), "le Ver, sa bosse et sa queue aussi, mais il en reste une trace")
 	_verifier(not _s_efface(_sol()._ile), "pas le sol")
+	# Couché entre la caméra et le héros, il s'efface d'un seul tenant : dedans, on ne verrait
+	# que ses anneaux. Sur le côté, il reste entier.
+	var corps: Node3D = _sol().corps
+	_sol().set_physics_process(false)
+	var ici: Vector3 = _joueur.global_position
+	var derriere: Vector3 = ((root.get_camera_3d().global_position - ici) * Vector3(1, 0, 1)).normalized()
+	var cote := derriere.cross(Vector3.UP)
+	corps.se_coucher(ici - derriere * 7.0, ici, 5.0)
+	await _images(60)
+	var dedans: float = corps._efface
+	corps.se_coucher(ici - derriere * 5.0 + cote * 5.0, ici - derriere * 5.0 - cote * 20.0, 5.0)
+	await _images(90)
+	_verifier(dedans == 1.0 and corps._efface == 0.0, "le Ver devant la caméra s'efface en entier (%.1f), puis revient (%.1f)" % [dedans, corps._efface])
+	corps.cacher()
 
 	var ventre := await _sur_la_pente(30.0, 0.0)
 	var chutes: Node3D = ventre.chutes

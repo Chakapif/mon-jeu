@@ -7,6 +7,7 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
+const Fondu := preload("res://scripts/fondu_arbres.gd")
 
 const ANNEAUX := 9
 ## Secondes pour sortir et pour rentrer.
@@ -14,6 +15,8 @@ const SORTIE := 0.35
 const RENTREE := 0.6
 ## Assommé, il titube : son corps roule de tant de degrés, d'un côté puis de l'autre.
 const TITUBE_DEG := 7.0
+## Entre la caméra et le héros, il s'efface d'un seul tenant en 1 / EFFACE seconde.
+const EFFACE := 4.0
 
 var tete: Node3D
 
@@ -25,9 +28,12 @@ var _geste: Tween
 var _titube := -1.0       # secondes depuis qu'il est assommé ; négatif : il ne l'est pas
 var _couches := {}        # morceau -> sa pose, sans le roulis
 var _pluie: CPUParticles3D  # le sable qui retombe de son dos
+var _rayon := 0.0
+var _efface := 0.0        # de 0, entier, à 1, invisible
 
 
 func _init(rayon := 2.2) -> void:
+	_rayon = rayon
 	_pas = rayon * 0.95
 	tete = Formes.tete(rayon)
 	add_child(tete)
@@ -93,6 +99,28 @@ func cacher() -> void:
 func _a_plat(vers: Vector3) -> Vector3:
 	vers.y = 0.0
 	return vers.normalized() if vers.length() > 0.1 else Vector3.BACK
+
+
+# Son corps est creux : la caméra dedans, on n'en verrait que les anneaux, l'un derrière
+# l'autre. Dès qu'il coupe le trajet de la caméra au héros, il s'efface tout entier.
+func _process(delta: float) -> void:
+	if not visible and _efface == 0.0:
+		return
+	var voulu := 0.0
+	var camera := get_viewport().get_camera_3d()
+	if visible and camera != null:
+		var ici := camera.global_position
+		var bras := camera.get_parent() as SpringArm3D
+		var heros := bras.global_position if bras != null else ici
+		for morceau: Node3D in [tete] + _anneaux:
+			if morceau.visible:
+				var centre := morceau.global_position
+				var loin := Geometry3D.get_closest_point_to_segment(centre, ici, heros).distance_to(centre)
+				voulu = maxf(voulu, 1.0 - smoothstep(_rayon * 0.92, _rayon * 1.12, loin))
+	var avant := _efface
+	_efface = move_toward(_efface, voulu, EFFACE * delta)
+	if _efface != avant:
+		Fondu.effacer_en_entier(self, _efface)
 
 
 # Le roulis, des anneaux jusqu'à la tête : il ne touche pas aux places, seulement aux poses.
