@@ -448,6 +448,7 @@ func _reperer_les_arches() -> void:
 
 # Chaque groupe qui ne touche plus la partie principale flotte à part.
 func _detacher() -> void:
+	var anciens := ilots.keys()
 	var gardes := {}                 # le corps dont le plus grand groupe est déjà vu
 	for groupe in pavage.groupes(est_debout):
 		var corps := _corps[groupe[0]]
@@ -459,7 +460,7 @@ func _detacher() -> void:
 		if corps == 0 and Array(groupe).any(func(i: int) -> bool: return _sous_une_arche.has(i)):
 			continue
 		_faire_un_ilot(groupe, corps)
-	for rang: int in ilots.keys():
+	for rang: int in anciens:
 		if not gardes.has(rang):  # tout est tombé
 			ilots[rang].queue_free()
 			ilots.erase(rang)
