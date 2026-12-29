@@ -859,6 +859,33 @@
      },
      "chaleur_part_par_s": {
       "type": "number"
+     },
+     "se_penche": {
+      "type": "object",
+      "properties": {
+       "hauteur_m": {
+        "type": "number"
+       },
+       "devant_m": {
+        "type": "number"
+       },
+       "duree_s": {
+        "type": "number"
+       },
+       "os": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "number"
+        }
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "hauteur_m",
+       "devant_m",
+       "duree_s",
+       "os"
+      ]
      }
     },
     "additionalProperties": false,
@@ -872,7 +899,8 @@
      "recul_m",
      "chaleur_m",
      "chaleur_delai_s",
-     "chaleur_part_par_s"
+     "chaleur_part_par_s",
+     "se_penche"
     ]
    }
   },

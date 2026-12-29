@@ -806,15 +806,20 @@ func _contourner(delta: float, cible: Vector3) -> void:
 ## Une porte fermée l'arrête : il frappe dessus jusqu'à ce qu'elle cède.
 func _forcer_la_porte(delta: float) -> bool:
 	for i in get_slide_collision_count():
-		var porte := get_slide_collision(i).get_collider()
-		if porte != null and porte.has_method("forcer") and porte.forcer(delta, self):
-			_bloque = 0.0
-			_detour_restant = 0.0
-			if not _force_la_porte or not lecteur.is_playing():
-				_jouer(anim_attaque, true)
-			_force_la_porte = true
+		if _pousser(get_slide_collision(i).get_collider(), delta):
 			return true
 	return false
+
+
+func _pousser(porte: Object, delta: float) -> bool:
+	if porte == null or not porte.has_method("forcer") or not porte.forcer(delta, self):
+		return false
+	_bloque = 0.0
+	_detour_restant = 0.0
+	if not _force_la_porte or not lecteur.is_playing():
+		_jouer(anim_attaque, true)
+	_force_la_porte = true
+	return true
 
 
 func _attaquer(delta: float, vers_joueur: Vector3, a_portee: bool) -> void:

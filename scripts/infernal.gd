@@ -9,7 +9,9 @@ extends "res://scripts/ennemi.gd"
 ##    de ce qui touche. Il ne se retourne plus une fois le coup lancé : se glisser
 ##    derrière lui suffit, mais là, il chauffe ;
 ##  - sa chaleur : rester collé à lui brûle un peu ;
-##  - rien ne l'interrompt.
+##  - rien ne l'interrompt ;
+##  - il se penche sous une arche plus basse que lui (corps_penche.gd). Fermée, il en frappe
+##    la porte sans entrer dessous.
 ## Réglages : clé « infernal » de sa fiche. infernal_vue.gd montre.
 
 signal sorti                      ## il est debout, le combat commence
@@ -18,6 +20,7 @@ signal coup_fini(porte: bool)     ## faux : annulé avant de toucher
 signal brule(cible: Node3D)       ## une seconde de trop collé à lui
 
 const Bousculade := preload("res://scripts/bousculade.gd")
+const CorpsPenche := preload("res://scripts/corps_penche.gd")
 const HAUTEUR_TOUCHEE := 3.0
 const CLIP_SORTIE := "Surgit"
 const FACE := 0.35  # radians : il ne frappe que ce qu'il a devant lui
@@ -27,6 +30,8 @@ var zone := {}                 ## le coup annoncé, {} s'il n'y en a pas
 
 var _sort := 0.0               # secondes avant la fin de sa sortie
 var _colle := {}               # joueur -> secondes passées trop près
+var _arche: Node3D             # la porte du château trop basse pour lui, juste devant
+var _penche: CorpsPenche
 
 
 func _ready() -> void:
@@ -34,6 +39,11 @@ func _ready() -> void:
 	infernal = donnees["infernal"]
 	rayon_corps = float(infernal["corps_m"])
 	ecart_heros = 0.0  # il ne recule devant personne
+	_penche = CorpsPenche.new()
+	_penche.name = "Penche"
+	_penche.os = infernal["se_penche"]["os"]
+	for squelette in modele_racine.find_children("*", "Skeleton3D", true, false).slice(0, 1):
+		squelette.add_child(_penche)
 
 
 func _clips_en_plus() -> Array:
@@ -66,8 +76,39 @@ func _physics_process(delta: float) -> void:
 			_changer_etat(Etat.POURSUITE)
 			sorti.emit()
 		return
+	_passer_sous_les_arches(delta)
 	super(delta)
 	_chauffer(delta)
+
+
+# --- Sous une arche basse -----------------------------------------------------------
+
+func _passer_sous_les_arches(delta: float) -> void:
+	var fiche: Dictionary = infernal["se_penche"]
+	var debout := float(donnees["taille_m"])
+	_arche = null
+	for porte: Node in get_tree().get_nodes_in_group(Navigation.OUVERTURES):
+		if porte.has_method("hauteur_ici") and porte.hauteur_ici(global_position, float(fiche["devant_m"])) < debout:
+			_arche = porte
+	var dessous := _arche != null and _arche.laisse_passer()
+	if not dessous and _penche.part <= 0.0:
+		return
+	_penche.part = move_toward(_penche.part, 1.0 if dessous else 0.0, delta / float(fiche["duree_s"]))
+	var devant := _devant()
+	_penche.avant = Vector3(devant.x, 0.0, devant.y)
+	var forme := collision.shape as CapsuleShape3D
+	forme.height = lerpf(debout, float(fiche["hauteur_m"]), _penche.part)
+	collision.position.y = forme.height / 2.0
+
+
+# Trop grand pour entrer sous l'arche fermée : il frappe la porte de devant.
+func _forcer_la_porte(delta: float) -> bool:
+	if super(delta):
+		return true
+	if _arche == null or _arche.laisse_passer():
+		return false
+	var vers := _arche.global_position - global_position
+	return fait_face(vers) and _pousser(_arche, delta)
 
 
 # --- Son coup --------------------------------------------------------------------
