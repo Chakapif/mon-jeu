@@ -70,7 +70,7 @@ func poser(fantome: Dictionary, precis := false) -> Node3D:
 		fantome["annonce"] = true
 		Registre.noter_champ(_sauvegarde.compte, fantome["id"], "annonce", true)
 		_sauvegarde.demander_sauvegarde()
-		_dire("Ton fantôme attend là où tu es tombé.")
+		_dire(Registre.ou_il_attend(fantome))
 	return figure
 
 

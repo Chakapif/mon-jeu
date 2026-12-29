@@ -9,7 +9,9 @@ extends RefCounted
 ## fantomes_de_la_carte.gd. Réglages : data/fantomes.json.
 ##
 ## Un fantôme : {"id", "lieu": [x, y, z], "niveau", "equipement": {emplacement: clé},
-## "sorts": [ids], "vaincu", "annonce"}. Un champ abîmé n'efface que ce fantôme.
+## "sorts": [ids], "vaincu", "annonce", "monde"}. Un champ abîmé n'efface que ce fantôme.
+## « monde » : celui de mondes.json où il est mort, "" sur la carte. Ce monde-là n'est plus sur
+## la carte : « lieu » est alors l'endroit d'où il y était parti.
 
 const SYSTEME := "ton_fantome"
 const CLE := "fantomes"
@@ -32,7 +34,8 @@ static func reglages() -> Dictionary:
 ## Ajoute à [param compte] le fantôme du héros qui vient de mourir en [param lieu].
 ## {} si rien n'est retenu : système éteint, ou un héros qui ne portait rien (il n'y
 ## aurait rien à reprendre). [param joueur] : l'autoload Joueur, encore intact.
-static func retenir(compte: Dictionary, joueur: Node, lieu: Vector3) -> Dictionary:
+## [param monde] : l'autre monde où il est mort, "" sur la carte.
+static func retenir(compte: Dictionary, joueur: Node, lieu: Vector3, monde := "") -> Dictionary:
 	if not actif():
 		return {}
 	var portes: Dictionary = joueur.personnage.equipement.vers_dictionnaire().duplicate()
@@ -57,10 +60,11 @@ static func retenir(compte: Dictionary, joueur: Node, lieu: Vector3) -> Dictiona
 		"sorts": Array(joueur.personnage.sorts.obtenir_barre()).filter(func(id) -> bool: return str(id) != ""),
 		"vaincu": false,
 		"annonce": false,
+		"monde": monde,
 	}
 	tous.append(fantome)
-	_noter(joueur, "n° %d retenu : niveau %d, %d objet(s), sorts %s, en %s" % [numero, fantome["niveau"],
-		portes.size(), ", ".join(fantome["sorts"]), lieu.snappedf(0.1)])
+	_noter(joueur, "n° %d retenu : niveau %d, %d objet(s), sorts %s, en %s%s" % [numero, fantome["niveau"],
+		portes.size(), ", ".join(fantome["sorts"]), lieu.snappedf(0.1), ", mort dans « %s »" % monde if monde != "" else ""])
 	while tous.size() > int(reglages()["combien_max"]):
 		var faible := tous[0]
 		for autre in tous:
@@ -89,6 +93,7 @@ static func lire(compte: Dictionary) -> Array[Dictionary]:
 			"sorts": sorts.filter(func(id) -> bool: return id is String) if sorts is Array else [],
 			"vaincu": lu.get("vaincu") is bool and lu["vaincu"],
 			"annonce": lu.get("annonce") is bool and lu["annonce"],
+			"monde": lu["monde"] if lu.get("monde") is String else "",
 		})
 	return bons
 
@@ -117,6 +122,12 @@ static func retirer(compte: Dictionary, id: int) -> void:
 		compte.erase(CLE)
 	else:
 		compte[CLE] = reste
+
+
+## Ce qu'on dit au joueur quand il revient.
+static func ou_il_attend(fantome: Dictionary) -> String:
+	return "Ton fantôme attend là où tu es tombé." if fantome["monde"] == "" \
+		else "Ton fantôme t'attend sur la carte, là d'où tu étais parti vers l'autre monde."
 
 
 static func lieu(fantome: Dictionary) -> Vector3:
