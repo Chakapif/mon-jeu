@@ -13,6 +13,7 @@ const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const DONNEES := "res://scripts/bdd/data/"
 const NIVEAUX := [1, 10, 30, 60]
 ## Combien de temps un squelette tient, en secondes : [au moins, au plus].
@@ -182,8 +183,16 @@ func _proche(nom: String, part: float, voulue: float) -> void:
 # Deux budgets, l'arme de référence à niveau : c'est la vie retirée par seconde.
 func _vie_des_ennemis() -> void:
 	print("\n-- Combien de temps ils tiennent --")
+	# Avec les caractéristiques, sa force vient de tout ce qu'il porte, plus de l'arme seule :
+	# 9,6 % de plus en peu commun, 19,2 % en rare. Il frappe donc à 1 % près comme avant.
+	_verifier(Caracteristiques.actif() and is_equal_approx(Regle.vie(1.0, 1, "peu_commun"), 85.76)
+		and is_equal_approx(Regle.vie(1.0, 1, "rare"), 91.52),
+		"par seconde voulue, au niveau 1 : 85,76 de vie pour un équipement peu commun, 91,52 pour un rare (%.2f, %.2f)" % [
+			Regle.vie(1.0, 1, "peu_commun"), Regle.vie(1.0, 1, "rare")])
+	Catalogue.forcer_systeme(Caracteristiques.SYSTEME, false)
 	_verifier(is_equal_approx(Regle.vie(1.0, 1, "peu_commun"), 85.0) and is_equal_approx(Regle.vie(1.0, 1, "rare"), 92.0),
-		"par seconde voulue, au niveau 1 : 85 de vie avec une arme peu commune, 92 avec une rare")
+		"caractéristiques éteintes : 85 de vie avec une arme peu commune, 92 avec une rare")
+	Catalogue.forcer_systeme(Caracteristiques.SYSTEME, true)
 	for pnj in Catalogue.lister_pnjs():
 		if pnj["famille"] == "squelette" and pnj["attitude"] == "hostile" and not pnj["essai"]:
 			var vies := NIVEAUX.map(func(n) -> String:
@@ -226,6 +235,7 @@ func _en_vrai() -> void:
 		await _un_squelette(scene, joueur, p, niveau)
 		_info_bulle(scene, p, niveau)
 		await _duree_d_un_combat(scene, joueur, p, niveau)
+	_a_equipement_egal(p)
 	await _la_vie_suit(scene, p)
 	await _la_part_ne_bouge_pas(scene, p)
 	await _tableau(joueur, p)
@@ -257,13 +267,46 @@ func _un_squelette(scene: Node, joueur: CharacterBody3D, p: Personnage, niveau: 
 		ennemi.free()
 
 
+# Le héros porte ce que porte celui pour qui les ennemis sont réglés ; "" : plus rien.
+func _porter(p: Personnage, rarete: String, niveau := 1, arme := "epee") -> void:
+	for emplacement in Catalogue.lister_emplacements():
+		p.equipement.retirer_objet(emplacement["id"])
+	var portes := Regle.objets_de_reference(rarete, niveau, arme) if rarete != "" else {}
+	for place: String in portes:
+		p.equipement.equiper_objet(place, portes[place])
+
+
+# Avec un équipement complet, un ennemi ne tient jamais plus longtemps que ses secondes
+# voulues, quelle que soit l'arme. Critiques et hâte sont comptés en moyenne.
+func _a_equipement_egal(p: Personnage) -> void:
+	for rarete: String in ["peu_commun", "rare", "epique"]:
+		var pire := 0.0
+		var ici := ""
+		for niveau: int in NIVEAUX:
+			p.perdre_les_niveaux()
+			p.gagner_niveaux(niveau - 1)
+			for arme: String in ["epee", "arc", "baton"]:
+				_porter(p, rarete, niveau, arme)
+				var coup := p.degats_de(100000, p.bonus_de_degats(), Caracteristiques.de_l_arme(arme)) / 100000.0
+				coup *= (1.0 + p.caracteristique(Caracteristiques.CRITIQUE)
+					* (float(Caracteristiques.reglage("critique_multiplie")) - 1.0)) * (1.0 + p.hate())
+				var tient := Regle.vie(1.0, niveau, rarete) \
+					/ (coup * Regle.reglage("budget_par_seconde") * Regle.reglage("ennemi_budgets"))
+				if tient > pire:
+					pire = tient
+					ici = "%s, niveau %d" % [arme, niveau]
+		_verifier(pire > 0.9 and pire < 1.001, "équipement complet %s : une seconde voulue en dure au plus %.3f (%s)" % [
+			Catalogue.obtenir_rarete(rarete)["nom"], pire, ici])
+	_porter(p, "")
+
+
 # La touche 1 dès qu'elle est prête, l'arme qui frappe seule, un squelette immobile.
 func _duree_d_un_combat(scene: Node, joueur: CharacterBody3D, p: Personnage, niveau: int) -> void:
 	var combat: Node = joueur.get_node("CombatJoueur")
 	joueur.global_position = Vector3(30.0, 1.0, -20.0)
 	await _images(60)
 	for arme in ["epee", "arc"]:
-		p.equipement.equiper_objet("arme", Butin.cle(arme, "peu_commun", niveau))
+		_porter(p, "peu_commun", niveau, arme)
 		for id in ["squelette_bretteur", "squelette_hache"]:
 			var ennemi: CharacterBody3D = load("res://scenes/ennemi.tscn").instantiate()
 			ennemi.id_pnj = id
@@ -284,6 +327,7 @@ func _duree_d_un_combat(scene: Node, joueur: CharacterBody3D, p: Personnage, niv
 			_verifier(images / 60.0 >= tient - 1.9 and images / 60.0 <= tient + 1.0, "niveau %d, %s : %s (%d PV) tombe en %.1f s (voulu %.0f s)" % [
 				niveau, arme, ennemi.donnees["nom"], ennemi.pv_max, images / 60.0, tient])
 			ennemi.free()
+	_porter(p, "")
 
 
 # Le héros change de niveau : la vie suit, la part restante ne bouge pas, et ce
@@ -300,13 +344,14 @@ func _la_vie_suit(scene: Node, p: Personnage) -> void:
 	p.gagner_niveaux(9)
 	# À 1 % près : les niveaux passent un par un, et la vie est arrondie à chacun.
 	var reste: float = float(ennemi.personnage.obtenir_pv()) / ennemi.pv_max
-	_verifier(depart == 340 and ennemi.pv_max == 646 and absf(reste - 0.75) <= 0.01,
+	_verifier(depart == 343 and ennemi.pv_max == 652 and absf(reste - 0.75) <= 0.01,
 		"niveau 1 puis 10 : %d puis %d PV, il en reste toujours les trois quarts (%d)" % [
 			depart, ennemi.pv_max, ennemi.personnage.obtenir_pv()])
 	ennemi.renfort_vie = 1.5
 	ennemi.accorder_sa_vie()
-	_verifier(ennemi.pv_max == 969, "hausse d'une vague de 50 %% : %d PV" % ennemi.pv_max)
-	# Deux interrupteurs, chacun sans effet sur l'autre.
+	_verifier(ennemi.pv_max == 978, "hausse d'une vague de 50 %% : %d PV" % ennemi.pv_max)
+	# Deux interrupteurs. Sans la règle des dégâts, les caractéristiques s'éteignent aussi :
+	# le héros de référence redevient celui d'avant (646 PV, et non 652).
 	Catalogue.forcer_systeme("regle_degats", false)
 	ennemi.accorder_sa_vie()
 	_verifier(ennemi.pv_max == 969 and p.degats_de(50, 7) == p.degats_au_niveau(50) + 7 and p.degats_subis(6) == 6,

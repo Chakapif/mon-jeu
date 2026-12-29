@@ -155,17 +155,23 @@ static func arme_de_reference(rarete: String, niveau: int) -> float:
 		* Catalogue.facteur_de_niveau(niveau)
 
 
-## Ce qu'il vaut (Caracteristiques.bilan) avec [param arme] et une pièce de cette rareté
-## à chaque emplacement, toutes de la tendance de son arme. Avec les caractéristiques.
+## Ce qu'il vaut (Caracteristiques.bilan) avec objets_de_reference(). Avec les
+## caractéristiques.
 static func bilan_de_reference(rarete: String, niveau: int, arme := "epee") -> Dictionary:
 	var heros := Personnage.depuis_classe("Référence", Personnage.CLASSE_PAR_DEFAUT, niveau)
-	var portes: Array = []
+	return heros.caracteristiques.bilan(heros, objets_de_reference(rarete, niveau, arme).values())
+
+
+## Ce qu'il porte, {emplacement: clé} : [param arme] et une pièce de cette rareté à chaque
+## emplacement, toutes de la tendance de son arme. Les tests de durée portent la même chose.
+static func objets_de_reference(rarete: String, niveau: int, arme := "epee") -> Dictionary:
+	var portes := {}
 	for emplacement in Catalogue.lister_emplacements():
 		var id := arme
 		if emplacement["accepte"] != "arme":
 			id = Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] == emplacement["accepte"])[0]["id"]
-		portes.append(Butin.cle(id, rarete, niveau, Caracteristiques.de_l_arme(arme)))
-	return heros.caracteristiques.bilan(heros, portes)
+		portes[emplacement["id"]] = Butin.cle(id, rarete, niveau, Caracteristiques.de_l_arme(arme))
+	return portes
 
 
 ## Un coup de ce héros, de base [param base] : [param attaque] est dans capacites.json,
