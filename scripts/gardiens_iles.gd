@@ -161,7 +161,7 @@ func _faire_arriver(delta: float) -> void:
 	var vers_centre: Vector3 = _portail.global_basis.z
 	if _etape == 0 and part >= 0.15:
 		_etape = 1
-		_sorcier = Sorcier.new()
+		_sorcier = Sorcier.creer("iles")
 		_sorcier.taille = 2.8
 		add_child(_sorcier)
 		_sorcier.global_position = _portail.global_position + vers_centre \
