@@ -17,13 +17,13 @@ extends "res://scripts/ennemi.gd"
 ## leur gabarit. La charge va jusqu'au bout sans plus regarder le héros : elle ne
 ## vise qu'une direction.
 ##
-## Système « elephant_sauvage » (carte d'essai) : la clé "sauvage" de ses réglages
-## remplace les siens (modèle, durée de l'étourdissement...), et elephant_sauvage_vue.gd
-## montre son étourdissement sans étoiles.
-##
 ## Système « elephant_chemin_commun » (carte d'essai) : sa route est celle de tous les
 ## ennemis (route_ennemi.gd), refaite quand le but a bougé, au lieu de quatre fois par
 ## seconde. Sa façon de tourner, ses charges et ses sièges ne changent pas.
+##
+## Système « elephant_sauvage » (carte d'essai) : la clé "sauvage" de ses réglages
+## remplace les siens (modèle, durée de l'étourdissement...), et elephant_sauvage_vue.gd
+## montre son étourdissement sans étoiles.
 
 ## La course est finie : "heros", "mur" ou "vide". [param contre] : le mur, ou null.
 signal charge_finie(resultat: String, contre: Node)
