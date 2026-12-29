@@ -1,5 +1,5 @@
 {
-	"_": "Les dégâts du héros, écrits au-dessus de l'ennemi (scripts/chiffres_degats.gd). Tailles et distances en pixels, pour une fenêtre de 720 de haut. « taille » multiplie toutes les autres. « gros_coup_part » : part de la vie de l'ennemi à partir de laquelle un coup s'écrit en gros. « critique » : un coup doublé (caracteristiques.json), suivi d'un « ! ».",
+	"_": "Les dégâts du héros, écrits au-dessus de l'ennemi (scripts/chiffres_degats.gd). Tailles et distances en pixels, pour une fenêtre de 720 de haut. « taille » multiplie toutes les autres. « gros_coup_part » : part de la vie de l'ennemi à partir de laquelle un coup s'écrit en gros. « critique » : un coup doublé (caracteristiques.json), suivi d'un « ! ». « elan » : il naît plus gros de cette part. « groupe_des » : un coup qui touche autant d'ennemis n'écrit qu'un total (0 : jamais). « fenetres_s » : sort -> secondes entre deux de ses coups pour qu'ils s'ajoutent, à la place de « regrouper_s ». « milliers » : ce qui les sépare. « eviter » : les groupes de zones au sol à ne jamais cacher, ni les barres de vie (vide : rien).",
 	"taille": 1.0,
 	"duree_s": 0.8,
 	"montee": 46.0,
@@ -7,6 +7,11 @@
 	"regrouper_s": 0.25,
 	"gros_coup_part": 0.25,
 	"coup_mortel_entier": false,
+	"elan": 0.35,
+	"groupe_des": 0,
+	"fenetres_s": {},
+	"milliers": "",
+	"eviter": [],
 	"reserve": 48,
 	"bilan_apres_s": 5.0,
 	"styles": {
@@ -14,6 +19,7 @@
 		"sort": { "taille": 28, "couleur": "#ffd93b" },
 		"fort": { "taille": 40, "couleur": "#ff8a1f" },
 		"critique": { "taille": 46, "couleur": "#ffe98a" },
+		"total": { "taille": 40, "couleur": "#ffffff" },
 		"mot": { "taille": 18, "couleur": "#c9d3e0" }
 	},
 	"mots": {

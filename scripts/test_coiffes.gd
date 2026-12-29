@@ -421,7 +421,7 @@ func _la_fleche_doree() -> void:
 
 
 func _a_l_ecran() -> void:
-	print("\n-- On voit le critique, et lui seul --")
+	print("\n-- On distingue le critique --")
 	var chiffres: Node = current_scene.get_node_or_null("ChiffresDegats")
 	_verifier(chiffres != null, "le chiffre de la carte d'essai est là")
 	if chiffres == null:
@@ -432,12 +432,14 @@ func _a_l_ecran() -> void:
 	await _temps(2.0)
 	_donnees.personnage.definir_critique(0.0)
 	CoupDonne.porter(cible, 100)
-	var ordinaires: int = chiffres._actifs.size()
+	await process_frame
+	var ordinaires: Array = chiffres._actifs.map(func(c: RefCounted) -> Array: return [c.texte, c.critique, c.couleur.to_html(false)])
+	await _temps(3.0)
 	_donnees.personnage.definir_critique(1.0)
 	CoupDonne.porter(cible, 100)
 	await process_frame
 	var vus: Array = chiffres._actifs.map(func(c: RefCounted) -> Array: return [c.texte, c.critique, c.couleur.to_html(false)])
-	_verifier(ordinaires == 0 and vus == [["200!", true, "ffe98a"]], "un coup ordinaire n'écrit rien (%d), un critique écrit %s" % [ordinaires, vus])
+	_verifier(ordinaires == [["100", false, "ffffff"]] and vus == [["200!", true, "ffe98a"]], "un coup ordinaire écrit %s, un critique %s" % [ordinaires, vus])
 	await _temps(3.0)
 	_verifier(chiffres._actifs.is_empty(), "puis il s'efface")
 

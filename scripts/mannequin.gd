@@ -4,8 +4,8 @@ extends "res://scripts/ennemi.gd"
 ## =============================================================================
 ## Un ennemi qui ne bouge pas (distance_detection 0 dans pnjs.json) et ne perd
 ## jamais de points de vie : la force de chaque coup s'affiche au-dessus de lui,
-## comme les dégâts sur les autres ennemis (chiffres_degats.gd). Sur Jeanzantest, où
-## ce système est éteint, il montre ses chiffres lui-même.
+## comme les dégâts sur les autres ennemis (chiffres_degats.gd). Sur Jeanzantest, si
+## F1 éteint ce système, il montre ses chiffres lui-même.
 
 const DUREE_CHIFFRE := 1.0
 
