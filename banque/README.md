@@ -15,6 +15,7 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/animaux` | ferme, forêt, mer, dinosaures |
 | `quaternius/personnages` | héros et villageois animés |
 | `polypizza/creatures` | dragons, ours, sanglier, golem, ogre… d'auteurs divers, surtout CC-BY |
+| `sketchfab/chevaliers-sombres` | cinq chevaliers en armure, style sombre et réaliste, CC-BY |
 | `quaternius/donjon-village` | bâtiments, ponts, quais, bateaux, ruines, mobilier de village |
 | `quaternius/maison-modulaire` | pièces qui s'emboîtent pour bâtir une maison : murs, portes, fenêtres, toits, escaliers |
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |

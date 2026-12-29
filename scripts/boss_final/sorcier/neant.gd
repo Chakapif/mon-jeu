@@ -64,7 +64,7 @@ func _zones_rayon(ici: Vector3) -> Array:
 
 func _annoncer_rayon() -> void:
 	annoncer_la_zone("rayon")
-	sorcier.jouer("frappe")
+	sorcier.jouer("rayon")  # l'épée reculée, puis poussée d'estoc à l'instant où il part
 
 
 func _frapper_rayon() -> void:

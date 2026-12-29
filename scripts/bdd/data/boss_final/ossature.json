@@ -70,13 +70,6 @@
 		"taille": 2.0,
 		"grandit": 1.3797,
 		"grandit_en_s": 1.5,
-		"_gestes": "Les animations de son corps : ce que le code demande -> le nom dans le modèle. Changer de modèle : refaire cette liste, et _creer_apparence() dans sorcier_combat.gd. « genoux » : la chute de « a_terre », arrêtée à cette part.",
-		"gestes": {
-			"attente": "Idle_Attacking", "touche": "RecieveHit", "a_terre": "Death", "roule": "Roll",
-			"frappe": "Staff_Attack", "sort": "Spell1", "grand_sort": "Spell2",
-			"saut": "PickUp", "en_l_air": "Roll", "reception": "Idle_Attacking"
-		},
-		"genoux": 0.4,
 		"rayon_par_metre": 0.22,
 		"niveaux_donnes": 0
 	},
