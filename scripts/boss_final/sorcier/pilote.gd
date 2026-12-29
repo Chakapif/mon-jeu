@@ -72,9 +72,6 @@ var erreur_au_gong_s := 0.2
 var rates: Array = []
 ## Les secondes où il a gardé ses coups, faute de pouvoir atteindre l'arche.
 var retenue_s := 0.0
-## Coupé de l'arche, il saute dans le vide de son côté : l'Esprit du vent le remet au bord, devant
-## elle, contre un peu de vie. Faux : il attend, et perd.
-var saute_dans_le_vide := false
 ## élément -> Callable(delta), pour les vraies plateformes.
 var plateformes := {}
 
@@ -148,7 +145,7 @@ func jouer(delta: float) -> void:
 		_tourner_la_vue(_final.sorcier.global_position, delta)
 		_incliner_la_vue(delta)
 		return
-	if _final.etape in [Etape.PLATEFORME, Etape.RETOUR] or _final.etape == Etape.BARRIERE and not saute_dans_le_vide:
+	if _final.etape in [Etape.BARRIERE, Etape.PLATEFORME, Etape.RETOUR]:
 		_retenu = false
 	match _final.etape:
 		Etape.PLATEFORME:
@@ -160,8 +157,7 @@ func jouer(delta: float) -> void:
 		Etape.BARRIERE:
 			if _final.passage != null:
 				regarde = _final.passage.global_position
-				if not saute_dans_le_vide or not _plonger_vers(regarde, delta):
-					_aller(regarde, 0.2)
+				_aller(regarde, 0.2)
 		Etape.RETOUR:
 			regarde = _final.sorcier.global_position
 			_arreter()
@@ -500,24 +496,6 @@ func _regarder_l_arche(sorcier: Node3D, delta: float) -> void:
 		_vers_l_arche = terrain.place_a_portee(devant, ici)
 	if _vers_l_arche == Vector3.INF:
 		_vers_l_arche = ici
-
-
-# Vrai tant qu'il tombe, ou court se jeter dans le vide. Sans l'Esprit du vent, tomber tue.
-func _plonger_vers(arche: Vector3, delta: float) -> bool:
-	if not "air" in _final.regles.poses:
-		return false
-	var ici := _joueur.global_position
-	_avant_arche -= delta
-	if _avant_arche <= 0.0 and _joueur.is_on_floor():
-		_avant_arche = 1.0
-		_retenu = _final.sorcier.arches.acces(_final.regles.suivant(), ici, OutilsJoueur.elan_du_dash(_joueur, INF)) == "hors d'atteinte" \
-			and _combat.recharge_restante("dash") <= 0.0
-	if not _retenu:
-		return false
-	_courir(arche, 0.2)
-	if _joueur.is_on_floor() and not _sol(ici + _plat(arche - ici).normalized() * 0.8):
-		_sauter()
-	return true
 
 
 # Voit-il ce danger, et fait-il le geste ? Un même signe, une même réponse. À demander dès
