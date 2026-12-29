@@ -149,7 +149,8 @@ var chateau := {}
 ## la partie, donc perdu avec elle.
 var lieux: Dictionary = {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
-## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
+## modifier, puis demander_sauvegarde(). La classe choisie s'y écrit seule
+## (« classe_jouee »), absente pour le héros d'avant.
 var compte: Dictionary = {}
 ## La classe choisie sur l'écran d'accueil, prise à l'ouverture de la carte ; null :
 ## celle de la partie.
