@@ -232,6 +232,29 @@ func _monter() -> bool:
 	return dragon.clic_droit()
 
 
+# D'un côté puis de l'autre, plusieurs battements d'ailes : du dos à ses pieds, l'écart ne change pas.
+func _virer(dragon: Node3D) -> void:
+	var selle: Array = dragon.reglages()["monte"]["selle_m"]
+	var pire := 0.0
+	var penche := 0.0
+	var bas := INF
+	var haut := -INF
+	Input.action_press("avancer")
+	for cote: String in ["pas_gauche", "pas_droite"]:
+		Input.action_press(cote)
+		for i in 90:
+			await physics_frame
+			var dos: Vector3 = dragon._squelette.global_transform * dragon._squelette.get_bone_global_pose(dragon._squelette.find_bone(dragon.reglages()["modele"]["dos"])).origin
+			var pieds: Vector3 = dos + dragon._penche.global_basis.orthonormalized() * Vector3(selle[0], selle[1], selle[2])
+			pire = maxf(pire, pieds.distance_to(_corps.global_position))
+			penche = maxf(penche, absf(dragon._penche.rotation.z))
+			bas = minf(bas, dragon._dos().y)
+			haut = maxf(haut, dragon._dos().y)
+		Input.action_release(cote)
+	Input.action_release("avancer")
+	_verifier(pire < 0.12, "dans les virages (%.0f°) et les battements (%.2f m), le héros reste assis : %.2f m d'écart au plus" % [rad_to_deg(penche), haut - bas, pire])
+
+
 func _descendre() -> void:
 	Input.action_press("descendre")
 	for i in 60 * 12:
@@ -269,6 +292,7 @@ func _tester_le_vol() -> void:
 	_verifier(allure > 17.0 and allure < 24.0, "il avance à %.0f m/s" % allure)
 	_verifier(_corps.global_position.y > ici.y - 1.0, "sans rien toucher, il garde sa hauteur")
 	_verifier(dragon.global_position.distance_to(_corps.global_position) < 3.0, "le héros est sur son dos")
+	await _virer(dragon)
 	_verifier(_corps.get_node("AnimationPlayer").current_animation == "selle/Sit_Chair_Idle", "assis : %s" % _corps.get_node("AnimationPlayer").current_animation)
 	_auto.demander_sauvegarde()
 	await _pas(5)

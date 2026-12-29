@@ -7,6 +7,7 @@ extends Node3D
 ## sont des formes de Godot, dans les matières du décor. Groupe « feux » : ce qui a besoin
 ## de chaleur (oeuf_de_la_carte.gd) les trouve là. On ne se cogne pas dedans.
 
+const Nuees := preload("res://scripts/effets_dragons/nuees.gd")
 const GROUPE := "feux"
 const FLAMMES := "res://scenes/effets/flamme_nord.tscn"
 ## Une flamme au milieu et deux plus basses sur les bûches : place, taille.
@@ -32,12 +33,12 @@ func _allumer() -> void:
 		flamme.scale = Vector3.ONE * float(langue[1])
 		add_child(flamme)
 	var lampe := OmniLight3D.new()
-	lampe.light_color = Color(1.0, 0.62, 0.3)
-	lampe.light_energy = 2.2
+	lampe.light_color = Color(1.0, 0.72, 0.42)  # celle des torches
+	lampe.light_energy = 1.1
 	lampe.omni_range = 8.0
 	lampe.distance_fade_enabled = true
 	lampe.distance_fade_begin = 45.0
-	lampe.position.y = 0.8
+	lampe.position.y = 1.1
 	add_child(lampe)
 
 
@@ -46,22 +47,17 @@ func _poser_les_pierres(hasard: RandomNumberGenerator) -> void:
 	matiere.albedo_texture = load("res://assets/matieres/roche.webp")
 	matiere.normal_enabled = true
 	matiere.normal_texture = load("res://assets/matieres/roche_relief.webp")
-	matiere.albedo_color = Color(0.55, 0.52, 0.5)  # la suie
+	matiere.albedo_color = Color(0.4, 0.38, 0.37)  # la suie
 	matiere.uv1_triplanar = true
 	matiere.uv1_world_triplanar = true
 	matiere.uv1_scale = Vector3.ONE * 1.3
-	var forme := SphereMesh.new()
-	forme.radius = 0.5
-	forme.height = 1.0
-	forme.radial_segments = 7  # peu de côtés : une pierre, pas une bille
-	forme.rings = 4
 	for i in PIERRES:
 		var pierre := MeshInstance3D.new()
-		pierre.mesh = forme
+		pierre.mesh = Nuees.caillou(1 + i % 4)  # anguleuses, comme celles que soulèvent les dragons
 		pierre.material_override = matiere
 		var a := TAU * (i + hasard.randf_range(-0.2, 0.2)) / PIERRES
-		pierre.position = Vector3(sin(a), 0.0, cos(a)) * RAYON_M * hasard.randf_range(0.95, 1.1) + Vector3.UP * 0.05
-		pierre.scale = Vector3(hasard.randf_range(0.28, 0.42), hasard.randf_range(0.18, 0.3), hasard.randf_range(0.24, 0.34))
+		pierre.position = Vector3(sin(a), 0.0, cos(a)) * RAYON_M * hasard.randf_range(0.9, 1.15) + Vector3.UP * 0.04
+		pierre.scale = Vector3(hasard.randf_range(0.3, 0.52), hasard.randf_range(0.26, 0.46), hasard.randf_range(0.28, 0.44))
 		pierre.rotation = Vector3(hasard.randf_range(-0.3, 0.3), a + hasard.randf_range(-0.5, 0.5), hasard.randf_range(-0.3, 0.3))
 		add_child(pierre)
 

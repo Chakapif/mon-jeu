@@ -360,13 +360,19 @@ func conduire(delta: float) -> void:
 		_vitesse.y = 4.0  # il rase l'eau, sans y entrer
 
 
-# Le héros est sur son dos, et penche avec lui.
+# Le héros est sur son dos, et penche avec lui. « selle_m » : du dos du dragon aux pieds du héros, debout.
 func _porter_le_heros() -> void:
 	var selle: Array = reglages()["monte"]["selle_m"]
 	var chevalier: Node3D = _joueur.knight
 	chevalier.rotation = Vector3(_penche.rotation.x, _cap, _penche.rotation.z)
 	var base := Basis(Vector3.UP, _cap) * _penche.basis
-	global_position = _joueur.global_position + Vector3.UP * 0.35 - base * Vector3(selle[0], selle[1], selle[2])
+	global_position = _joueur.global_position - base * (_dos() + Vector3(selle[0], selle[1], selle[2]))
+
+
+# L'os du dos, dans le repère du corps : il monte et descend à chaque battement, la selle avec lui.
+func _dos() -> Vector3:
+	var os := _squelette.find_bone(reglages()["modele"]["dos"])
+	return _penche.global_transform.affine_inverse() * (_squelette.global_transform * _squelette.get_bone_global_pose(os).origin)
 
 
 # Le plus court chemin hors de portée d'une île fermée ; la voie reste libre ailleurs.
