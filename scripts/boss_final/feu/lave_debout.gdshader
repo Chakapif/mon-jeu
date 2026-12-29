@@ -15,7 +15,7 @@ void vertex() {
 	float houle = textureLod(bruit, vec2(UV.x * 0.045 + TIME * 0.07, 0.3), 1.0).r;
 	float bosse = textureLod(bruit, vec2(UV.x * 0.16, UV.y * 0.3 - TIME * 0.25), 1.0).b - 0.5;
 	VERTEX.y *= monte * mix(0.8, 1.08, houle);
-	VERTEX += NORMAL * bosse * 0.35 * smoothstep(0.0, 0.2, VERTEX.y);
+	VERTEX += NORMAL * bosse * 0.55 * smoothstep(0.0, 0.8, VERTEX.y);
 }
 
 void fragment() {

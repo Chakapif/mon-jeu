@@ -16,6 +16,7 @@ const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 # Le profil de la vague, du dos au pied du front : largeur de 1, hauteur de 1.
 const PROFIL := [Vector2(-0.5, 0.0), Vector2(-0.42, 0.3), Vector2(-0.3, 0.6), Vector2(-0.12, 0.85), Vector2(0.1, 0.98),
 	Vector2(0.32, 1.0), Vector2(0.47, 0.88), Vector2(0.42, 0.7), Vector2(0.24, 0.5), Vector2(0.2, 0.28), Vector2(0.32, 0.1), Vector2(0.5, 0.0)]
+const COULE_M := 2.6  # au bord du passage, la vague s'affaisse sur cette longueur
 static var _plume: ArrayMesh
 
 
@@ -44,19 +45,27 @@ static func ronds(places: Array, rayon: float) -> Array:
 
 
 ## La vague, le long de +Z ; elle avance vers -X. [param pans] : de chaque côté du passage,
-## où commence et où finit le mur.
+## où commence et où finit le mur. Sa crête est inégale et penche en avant, ses bouts coulent :
+## son pied, lui, s'arrête exactement là où elle blesse.
 static func vague(parent: Node3D, pans: Array, hauteur: float, epaisseur: float) -> ShaderMaterial:
 	var lave := ShaderMaterial.new()
 	lave.shader = LAVE
 	lave.set_shader_parameter("bruit", BRUIT)
+	var houle := randf() * TAU
 	for pan: Vector2 in pans:
 		var image := MeshInstance3D.new()
-		image.mesh = _un_pan(pan.x, pan.y, hauteur, epaisseur)
+		image.mesh = _un_pan(pan, hauteur, epaisseur, houle)
 		image.material_override = lave
 		image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(image)
 		# Des flammes courent sur la crête et retombent derrière.
 		var crete := Flammes.ligne(parent, pan.x, pan.y, hauteur * 0.5, epaisseur * 0.9, Color.TRANSPARENT)
+		for i in crete.image.multimesh.instance_count:
+			var place := crete.image.multimesh.get_instance_transform(i)
+			var haut := _crete(place.origin.z, pan, houle)
+			place.origin.y = (haut - 1.0) * hauteur * 0.86
+			place.origin.x -= _deferle(place.origin.z, houle) * epaisseur * minf(haut, 1.0)
+			crete.image.multimesh.set_instance_transform(i, place)
 		crete.image.set_meta("crete_m", hauteur * 0.86)
 		crete.image.position.y = hauteur * 0.86
 	return lave
@@ -70,24 +79,36 @@ static func lever_la_vague(parent: Node3D, lave: ShaderMaterial, part: float) ->
 			image.position.y = float(image.get_meta("crete_m")) * part
 
 
-static func _un_pan(de: float, a: float, hauteur: float, epaisseur: float) -> ArrayMesh:
+# Sa hauteur à cet endroit, en part de « hauteur » : de longues vagues, et des bosses dessus.
+static func _crete(z: float, pan: Vector2, houle: float) -> float:
+	var haut := 1.1 + 0.30 * sin(z * 0.23 + houle) + 0.18 * sin(z * 0.61 + houle * 2.3) + 0.10 * sin(z * 1.37 + houle * 0.7)
+	var bout := clampf(minf(z - pan.x, pan.y - z) / COULE_M, 0.0, 1.0)
+	return maxf(haut, 0.8) * lerpf(0.06, 1.0, sqrt(bout * (2.0 - bout)))
+
+
+# De combien sa crête passe devant son pied, en part de l'épaisseur : elle se casse par endroits.
+static func _deferle(z: float, houle: float) -> float:
+	return 0.35 + 0.30 * sin(z * 0.37 + houle * 1.7) + 0.15 * sin(z * 1.03 + houle)
+
+
+static func _un_pan(pan: Vector2, hauteur: float, epaisseur: float, houle: float) -> ArrayMesh:
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	outil.set_smooth_group(0)
-	var pas := ceili((a - de) / 0.7)
+	var pas := ceili((pan.y - pan.x) / 0.5)
 	var bouts := PROFIL.size() - 1
 	var poser := func(i: int, n: int) -> void:
-		var z := lerpf(de, a, float(i) / pas)
+		var z := lerpf(pan.x, pan.y, float(i) / pas)
+		var haut := _crete(z, pan, houle)
+		var place: Vector2 = PROFIL[n]
+		# Le haut part en avant ; le pied ne bouge pas.
+		var x := place.x + _deferle(z, houle) * place.y * place.y * minf(haut, 1.0)
 		outil.set_uv(Vector2(z, float(n) / bouts))
-		outil.add_vertex(Vector3(-PROFIL[n].x * epaisseur, PROFIL[n].y * hauteur, z))
+		outil.add_vertex(Vector3(-x * epaisseur, place.y * hauteur * haut, z))
 	for i in pas:
 		for n in bouts:
 			for coin: Array in [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]:
 				poser.call(i + coin[0], n + coin[1])
-	for bout: int in [0, pas]:  # les deux coupes, de chaque côté du passage
-		for n in range(1, bouts):
-			for m: int in ([0, n, n + 1] if bout == 0 else [0, n + 1, n]):
-				poser.call(bout, m)
 	outil.generate_normals()
 	return outil.commit()
 
