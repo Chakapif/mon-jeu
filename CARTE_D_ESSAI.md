@@ -92,6 +92,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -106,7 +107,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
-| Vagues : moins d'ennemis, plus solides | en préparation |
+| Vagues : moins d'ennemis, plus solides | jouable |
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -137,7 +138,7 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards et la foudre s'apprennent ici. Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
+Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
 - **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
@@ -1584,6 +1585,31 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 
+## Sorts de l'arbre : bouger et survivre
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Cinq sorts à apprendre dans l'arbre de talents, et trois talents qui changent la façon de s'en servir. Pour tous : le soin. Chevalier : la charge, qui étourdit un ennemi envoyé contre un mur ; avec Fonceur, elle est alors prête tout de suite. Elfe : la roulade arrière, qui ralentit ceux qui étaient contre toi ; avec Souplesse, elle est prête tout de suite si elle évite un gros coup de justesse. Magicien : la téléportation et le bouclier magique ; avec Pas de côté, rappuyer avant 3 s ramène au départ. La charge et la téléportation s'arrêtent devant un mur ou un vide.
+
+- **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
+- **Comment l'essayer** : Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Charge : viser un ennemi qui a un mur derrière lui. Roulade : attendre que le cercle du gros coup soit presque fini. Soin : rester une seconde sans bouger.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/sorts_talents.gd.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance de la charge (m) | 14 | 14 | `scripts/bdd/data/capacites.json` |
+| Dégâts de la charge | 106 | 106 | `scripts/bdd/data/capacites.json` |
+| Attente de la charge (s) | 8 | 8 | `scripts/bdd/data/capacites.json` |
+| Distance de la téléportation (m) | 15 | 15 | `scripts/bdd/data/capacites.json` |
+| Temps pour revenir, avec Pas de côté (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Durée du bouclier magique (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Attente du bouclier magique (s) | 30 | 30 | `scripts/bdd/data/capacites.json` |
+| Recul de la roulade (m, négatif) | -6 | -6 | `scripts/bdd/data/capacites.json` |
+| Ralentissement de la roulade (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
+| Part de vie rendue par le soin | 0.3 | 0.3 | `scripts/bdd/data/capacites.json` |
+| Attente du soin (s) | 45 | 45 | `scripts/bdd/data/capacites.json` |
+| Coup évité de justesse : l'esquive part au plus tôt (s) | 0.3 | 0.3 | `scripts/bdd/data/coups_d_adresse.json` |
+
 ## Squelettes et joueur perché
 
 **État** : en préparation (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -1791,12 +1817,12 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 
 ## Vagues : moins d'ennemis, plus solides
 
-**État** : en préparation (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
 
-Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Éteint pour l'instant ; les modèles sont provisoires.
+Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Les modèles sont provisoires : les squelettes d'aujourd'hui, agrandis.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : L'allumer dans F1 (« Vagues : moins d'ennemis, plus solides »), puis Entrée et /vague 9.
+- **Comment l'essayer** : Entrée, puis /vague 9. F1 l'éteint (« Vagues : moins d'ennemis, plus solides »), pour comparer.
 - **Pour le mettre dans le jeu** : Mettre "vagues_solides": true dans scripts/bdd/data/systemes.json, avec « vagues ».
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
