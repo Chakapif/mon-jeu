@@ -8,7 +8,7 @@ extends Node3D
 
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const Annonce := preload("res://scenes/effets_zone/annonce.tscn")
-const EffetsDanger := preload("res://scripts/effets_danger.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const SQUELETTE := preload("res://assets/creatures/squelettes/squelette-archer.glb")
 const VERT := Color(0.42, 0.62, 0.33)
 const RAYON_TOMBE := 0.9       # m
@@ -95,7 +95,8 @@ func _sur_fin(_sort: int, abouti: bool) -> void:
 		_crane = null
 	if abouti and not _zones.is_empty():
 		for zone in _zones:
-			EffetsDanger.poussiere_ronde(zone, 0.2, zone.portee, 0.7)
+			var demi: float = zone.portee * 0.6
+			Poussiere.souffler(zone, Vector3.UP * 0.2, Vector3(demi, 0.1, demi), 14, 1.2, Vector3.ZERO, 1.3, Poussiere.TERRE)
 	_zones.clear()
 	create_tween().tween_property(_lampe, "light_energy", 0.0, 0.4)
 
@@ -179,7 +180,7 @@ static func _verdir(yeux: MeshInstance3D) -> void:
 
 ## Sa mort : une onde de cendre s'écarte de lui, et la lueur quitte les siens.
 static func liberer(lui: CharacterBody3D, siens: Array) -> void:
-	EffetsDanger.poussiere_ronde(lui, 0.5, ONDE_M, 0.9)
+	Poussiere.souffler(lui, Vector3.UP * 0.3, Vector3(ONDE_M, 0.2, ONDE_M) * 0.6, 40, 1.8)
 	var eclair := OmniLight3D.new()
 	eclair.light_color = VERT
 	eclair.light_energy = 5.0
@@ -190,4 +191,4 @@ static func liberer(lui: CharacterBody3D, siens: Array) -> void:
 	fondu.tween_property(eclair, "light_energy", 0.0, 0.9)
 	fondu.tween_callback(eclair.queue_free)
 	for releve: CharacterBody3D in siens:
-		EffetsDanger.poussiere_ronde(releve, 0.2, 1.2, 0.6)
+		Poussiere.souffler(releve, Vector3.UP * 0.8, Vector3(0.4, 0.7, 0.4), 10, 0.9)
