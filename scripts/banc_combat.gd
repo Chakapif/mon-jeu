@@ -39,7 +39,7 @@ class SansChemin extends Node:
 ## la carte d'essai, qui lit ces systèmes une seule fois.
 static func rythme_d_avant(racine: Node) -> void:
 	Catalogue.choisir_reglages("essai")
-	for systeme: String in ["combats_dynamiques", "effets_heros", "ennemis_agressifs"]:
+	for systeme: String in ["combats_dynamiques", "effets_heros", "ennemis_agressifs", "esquive_parfaite", "mise_a_mort"]:
 		Catalogue.forcer_systeme(systeme, false)
 	var joueur_commun := racine.get_node("Joueur")
 	joueur_commun.relire_donnees()  # la carte ne le fera plus : ses réglages sont déjà là

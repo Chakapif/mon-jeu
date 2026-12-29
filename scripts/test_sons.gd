@@ -100,7 +100,7 @@ func _tester_la_table() -> void:
 func _tester_les_capacites_pour_de_vrai() -> void:
 	await _charger()
 	var personnage: Personnage = root.get_node("Joueur").personnage
-	for capacite in Catalogue.lister_capacites():
+	for capacite in _qui_partent_seules():
 		var id: String = capacite["id"]
 		personnage.restaurer_tout()
 		_combat._occupe = 0.0
@@ -151,6 +151,12 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 	_combat._recharges.clear()
 	_scene.free()
 	personnage.restaurer_tout()
+
+
+## Sans la mise à mort : elle attend un ennemi à bout, et prend le son du coup puissant
+## (test_coups_d_adresse.gd la vérifie).
+func _qui_partent_seules() -> Array:
+	return Catalogue.lister_capacites().filter(func(c: Dictionary) -> bool: return not c.get("acheve", false))
 
 
 ## Crête et puissance moyenne du fichier, volume de la table compris.
@@ -308,7 +314,7 @@ func _tester_vent() -> void:
 
 func _tester_capacites() -> void:
 	var personnage: Personnage = root.get_node("Joueur").personnage
-	for capacite in Catalogue.lister_capacites():
+	for capacite in _qui_partent_seules():
 		personnage.restaurer_tout()
 		_combat._occupe = 0.0
 		_combat._effet_dans = -1.0
