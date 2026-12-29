@@ -14,6 +14,10 @@ var _joueur: Node
 
 
 func _initialize() -> void:
+	# Une erreur de script arrête _lancer() sans fermer Godot : sans ceci, il tournerait sans fin.
+	create_timer(400.0, true, false, true).timeout.connect(func() -> void:
+		print("  [ECHEC] pas fini en 400 s : une erreur de script plus haut ?")
+		quit(1))
 	_lancer.call_deferred()
 
 
@@ -65,6 +69,20 @@ func _tout_est_propre(quoi: String, avant: String) -> void:
 	_verifier(not vol.actif() and await _jusqu_a(func() -> bool: return _heros.is_on_floor(), 300), "%s : le héros est au sol" % quoi)
 
 
+func _arreter_en_vol() -> void:
+	print("\n-- Dragons, héros en vol --")
+	Commandes.executer("/dragons vol")
+	_verifier(await _jusqu_a(func() -> bool: return _essai_des_dragons() and _heros.global_position.y > 20.0), "le héros est en haut des îles")
+	await _images(60)
+	_heros.get_node("VolPlane").decoller({}, true, "un test")
+	await _images(90)
+	_verifier(_heros.get_node("VolPlane").actif() and not _heros.is_on_floor(), "il vole")
+	# « /dragons vol » fait mourir Cethiel et donne sa récompense : elle vient de lui, pas de /stop.
+	var affaires := _affaires()
+	print("  ", Commandes.executer("/stop"))
+	await _tout_est_propre("en vol", affaires)
+
+
 func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
@@ -77,7 +95,11 @@ func _lancer() -> void:
 	_heros = get_first_node_in_group("joueur")
 	_verifier(Commandes.executer("/stop") == "Rien à arrêter.", "rien ne tourne : il le dit")
 
-	for tour in 2:
+	# Le combat à deux des dragons n'est pas encore partout : sans lui, il n'y a rien à arrêter.
+	var dragons := Commandes.existe("dragons")
+	if not dragons:
+		print("\n-- Dragons : pas de /dragons dans cette version, non essayé --")
+	for tour in 2 if dragons else 0:
 		print("\n-- Dragons au sol, %s --" % ("la première fois" if tour == 0 else "relancés"))
 		var place := _heros.global_position
 		var avant := _affaires()
@@ -91,17 +113,9 @@ func _lancer() -> void:
 		await _tout_est_propre("dragons", avant)
 		_verifier(_heros.global_position.distance_to(place) < PRES_M, "le héros est revenu (%.0f m)" % _heros.global_position.distance_to(place))
 
-	print("\n-- Dragons, héros en vol --")
-	Commandes.executer("/dragons vol")
-	_verifier(await _jusqu_a(func() -> bool: return _essai_des_dragons() and _heros.global_position.y > 20.0), "le héros est en haut des îles")
-	await _images(60)
-	_heros.get_node("VolPlane").decoller({}, true, "un test")
-	await _images(90)
-	_verifier(_heros.get_node("VolPlane").actif() and not _heros.is_on_floor(), "il vole")
-	# « /dragons vol » fait mourir Cethiel et donne sa récompense : elle vient de lui, pas de /stop.
-	var affaires := _affaires()
-	print("  ", Commandes.executer("/stop"))
-	await _tout_est_propre("en vol", affaires)
+	var affaires := ""
+	if dragons:
+		await _arreter_en_vol()
 
 	print("\n-- Vagues --")
 	for numero: int in [3, 10, 10]:
