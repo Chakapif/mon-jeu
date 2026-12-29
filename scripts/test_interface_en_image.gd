@@ -27,7 +27,7 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		_verifier(_garde == null, "%s : interface d'origine, dessinée en direct" % carte)
 	await _ouvrir("essai")
-	_verifier(_garde != null and _garde.en_image() and _hud.custom_viewport != null, "carte d'essai : l'interface est en image")
+	_verifier(_garde != null and _garde.en_image() and _hud.custom_viewport != root, "carte d'essai : l'interface est en image")
 	if _garde != null:
 		current_scene.get_node("Player/StatsVitales").invincible = true
 		await _au_repos()
@@ -60,7 +60,7 @@ func _au_repos() -> void:
 	var minicarte := [0]
 	vue.draw.connect(func() -> void: minicarte[0] += 1)
 	await _images(120)
-	_verifier(minicarte[0] in range(17, 22), "la minicarte se redessine 10 fois par seconde : %d en 2 s" % minicarte[0])
+	_verifier(minicarte[0] in range(19, 22), "la minicarte se redessine 10 fois par seconde : %d en 2 s" % minicarte[0])
 
 
 func _un_changement() -> void:
@@ -103,10 +103,10 @@ func _une_recharge() -> void:
 func _une_fenetre() -> void:
 	for bouton: Button in [_hud.bouton_sac, _hud.bouton_profil, _hud.bouton_journal]:
 		await _cliquer(bouton)
-		_verifier(_hud.panneau_ouvert != null and not _garde.en_image() and _hud.custom_viewport == null,
+		_verifier(_hud.panneau_ouvert != null and not _garde.en_image() and _hud.custom_viewport == root,
 			"%s : ouverte d'un clic, elle se dessine en direct" % bouton.name)
 		await _cliquer(bouton)
-		_verifier(_hud.panneau_ouvert == null and _garde.en_image() and _hud.custom_viewport != null,
+		_verifier(_hud.panneau_ouvert == null and _garde.en_image() and _hud.custom_viewport != root,
 			"%s : refermée, retour en image" % bouton.name)
 
 
