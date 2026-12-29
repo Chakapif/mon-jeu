@@ -35,6 +35,7 @@ const Arche := preload("res://scripts/arche_chateau.gd")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := "murs_cassables"
 const NOM := "Cassable"
+const OU := &"cassable"     # métadonnée d'un corps : où est son mur, s'il n'est pas dessous
 const AU_DESSUS := 3.0      # m de vide taillés plus haut que la courtine
 const PROFIL := "profil_m"
 const IMAGE := "image_m"
@@ -79,7 +80,7 @@ static func rendre_cassable(corps: StaticBody3D, fiche: Dictionary) -> Node:
 static func de(corps: Node) -> Node:
 	if corps == null or corps.has_method("est_perce"):
 		return corps
-	return corps.get_node_or_null(NOM)
+	return corps.get_node_or_null(corps.get_meta(OU, NodePath(NOM)))
 
 
 ## Un gros passerait-il par la brèche ? Pas par une porte.
@@ -241,14 +242,16 @@ func _tailler(maille: MeshInstance3D, entier: Mesh, profils: Array[PackedVector2
 	if _arche.get("a_percer", false):
 		volumes.append(Arche.volume(_arche["x"], _arche["ouverture"], vers))
 	for profil in profils:
-		if ici.end.x > profil[0].x and ici.position.x < profil[-1].x:
+		var xs := Array(profil).map(func(p: Vector2) -> float: return p.x)
+		if ici.end.x > xs.min() and ici.position.x < xs.max():
 			volumes.append_array(_volumes(profil, vers))
 	if volumes.is_empty():
 		maille.mesh = entier
 		return
 	maille.mesh = Decoupe.retirer(entier, volumes)
 	for s in entier.get_surface_count():
-		maille.set_surface_override_material(s, entier.surface_get_material(s))
+		if maille.get_surface_override_material(s) == null:  # sinon, une matière déjà choisie pour lui
+			maille.set_surface_override_material(s, entier.surface_get_material(s))
 
 
 func _poser(piece: Node3D) -> void:
@@ -373,9 +376,7 @@ func _fissures(cote: int, part: float) -> MeshInstance3D:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var bord := _profil(cote, part)
 	for i in range(1, bord.size() - 1):
-		var ou := float(i) / (bord.size() - 1)  # à gauche elles vont à gauche, au milieu vers le bas
-		var angle := lerpf(-PI * 0.95, -PI * 0.05, ou) + hasard.randf_range(-0.3, 0.3)
-		_fente(st, hasard, bord[i], angle, hasard.randf_range(1.3, 3.2) * (0.6 + part),
+		_fente(st, hasard, bord[i], _cap_de_fente(bord, i) + hasard.randf_range(-0.3, 0.3), hasard.randf_range(1.3, 3.2) * (0.6 + part),
 			hasard.randf_range(0.03, 0.06), 2)
 	var piece := MeshInstance3D.new()
 	piece.name = "Fissures"
@@ -390,6 +391,11 @@ func _fissures(cote: int, part: float) -> MeshInstance3D:
 	piece.material_override = matiere
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return piece
+
+
+# À gauche de l'entaille elles vont à gauche, au milieu vers le bas.
+func _cap_de_fente(bord: PackedVector2Array, i: int) -> float:
+	return lerpf(-PI * 0.95, -PI * 0.05, float(i) / (bord.size() - 1))
 
 
 # Une fente et ses branches. [param large] : au départ, en mètres ; elle s'affine jusqu'au bout.

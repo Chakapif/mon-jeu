@@ -8,6 +8,7 @@ extends Node3D
 ##   - les portes : la grande dans l'arche de l'entrée, et une à gauche et à droite, dans
 ##     une arche percée dans le mur (porte_du_chateau.gd, arche_chateau.gd) ;
 ##   - une place à réparer sur chaque moitié de pan et sur chaque porte (a_reparer.gd) ;
+##   - un mur de la grande tour qui s'ouvre (mur_de_tour.gd), quand on peut y entrer ;
 ##   - la cloche de la cour, qui sonne quand un mur ou une porte tombe (cloche.gd).
 ## Les dégâts sont dans la partie (Sauvegarde.chateau) : ils restent en quittant le jeu,
 ## et la mort qui fait tout perdre refait le château.
@@ -18,6 +19,7 @@ extends Node3D
 ## porte la plus proche, /porte reparer les relève toutes.
 
 const MurCassable := preload("res://scripts/mur_cassable.gd")
+const MurDeTour := preload("res://scripts/mur_de_tour.gd")
 const PorteDuChateau := preload("res://scripts/porte_du_chateau.gd")
 const AReparer := preload("res://scripts/a_reparer.gd")
 const Cloche := preload("res://scripts/cloche.gd")
@@ -32,6 +34,7 @@ const MARGE := 0.2  # m : la zone de clic dépasse la pierre
 var reglages: Dictionary
 var murs := {}  # nom du pan -> son mur cassable
 var portes := {}  # nom dans les données -> sa porte
+var tour: Node3D  # null : la grande tour ne s'ouvre pas, ou pas encore
 var cloche: Cloche
 var siege: Siege  # null : le système « siege » est éteint
 
@@ -65,6 +68,8 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("siege"):
 		siege = Siege.new(self)
 		add_child(siege)
+	_ouvrir_la_tour(chateau)
+	Commandes.ajouter("tour", "frappe le mur de la grande tour (reparer : le refait)", _commande_de_la_tour)
 	Commandes.ajouter("porte", "frappe la porte du château la plus proche (reparer : les relève toutes)", commande)
 
 
@@ -121,6 +126,36 @@ func _poser_une_porte(nom: String, fiche: Dictionary, chateau: Node) -> void:
 		})
 
 
+# Son intérieur se pose en même temps que nous et se creuse à l'image suivante : on l'attend.
+func _ouvrir_la_tour(chateau: Node) -> void:
+	var fiche: Dictionary = reglages.get("tour", {})
+	var batiment := chateau.get_node_or_null(fiche.get("batiment", "-"))
+	if batiment == null:
+		return
+	var interieur: Node3D = null
+	for i in 120:
+		for enfant: Node in batiment.get_children():
+			if enfant.is_in_group("batiments_ouverts"):
+				interieur = enfant
+		if interieur != null and interieur.ouvert:
+			break
+		await get_tree().process_frame
+	if interieur == null or not interieur.ouvert:
+		return  # sans le système « donjon_ouvert », elle est pleine
+	tour = MurDeTour.ouvrir_a(interieur, fiche)
+	var taille: Vector3 = tour.taille_courtine()
+	AReparer.poser(tour, Vector3.UP * taille.y / 2.0, Vector3(float(tour.reglages["largeur_m"]), taille.y, taille.z + MARGE), {
+		"nom": fiche["nom"],
+		"objet": reglages["mur"]["objet"],
+		"son": "coup_de_pioche",
+		"combien": func() -> int: return tour.etat()[1] * int(reglages["mur"]["par_coup"]),
+		"reparer": tour.reparer,
+	})
+	tour.remettre([0, int(get_node("/root/Sauvegarde").chateau.get("tour", 0))])
+	tour.perce.connect(cloche.sonner)
+	tour.change.connect(enregistrer)
+
+
 func _le_mur_le_plus_proche(point: Vector3) -> Node3D:
 	var choisi: Node3D = null
 	for mur: Node3D in murs.values():
@@ -160,6 +195,8 @@ func enregistrer() -> void:
 			abimes[nom] = coups
 	var sauvegarde := get_node("/root/Sauvegarde")
 	sauvegarde.chateau["murs"] = abimes
+	if tour != null:
+		sauvegarde.chateau["tour"] = tour.etat()[1]
 	sauvegarde.chateau["portes"] = {}
 	for nom: String in portes:
 		sauvegarde.chateau["portes"][nom] = portes[nom].etat()
@@ -167,6 +204,18 @@ func enregistrer() -> void:
 
 
 # --- Au terminal ------------------------------------------------------------------------
+
+## Réponse à /tour.
+func _commande_de_la_tour(arguments: PackedStringArray) -> String:
+	if tour == null:
+		return "La grande tour ne s'ouvre pas ici."
+	if not arguments.is_empty():
+		tour.reparer()
+		return "Grande tour réparée."
+	if tour.est_perce():
+		return "La grande tour est déjà ouverte."
+	return "La grande tour est ouverte." if tour.encaisser(1, tour.milieu(1), -tour.pan.global_basis.z) else "Le mur de la grande tour est fissuré."
+
 
 ## Réponse à /porte.
 func commande(arguments: PackedStringArray) -> String:

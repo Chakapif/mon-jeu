@@ -63,6 +63,7 @@ var equipage: Array[CharacterBody3D] = []  # les archers de la nacelle (archer_p
 
 var _cap := 0.0            # direction regardée, en radians autour de Y
 var _cap_voulu := 0.0
+var _en_face := Vector3.INF  # où il va d'abord, pour charger la grande tour du bon côté
 var _pente := Vector3.UP   # le sol sous lui : son corps s'y incline
 var _temps := 0.0          # restant dans l'annonce ou l'étourdissement
 var _attend_depuis := 0.0  # prêt à charger, mais le héros n'est pas en face
@@ -261,7 +262,8 @@ func _faire_descendre_les_archers() -> void:
 # Il va là où il regarde, et ralentit le temps de se tourner : il ne marche pas en
 # crabe.
 func _avancer(delta: float, cible: Vector3) -> void:
-	var direction := _vers_prochain_point(delta, cible)
+	var direction := _vers_prochain_point(delta, cible if _en_face == Vector3.INF else _en_face)
+	_en_face = Vector3.INF
 	if etat == Etat.POURSUITE and _assieger(cible):
 		return
 	if _detour_restant > 0.0:
@@ -298,6 +300,9 @@ func _assieger(cible: Vector3) -> bool:
 		# Il va d'abord se mettre en face de la moitié qui se casse.
 		var moitie: int = mur.moitie_a_ouvrir(point)
 		var place: Vector3 = mur.en_face(moitie, global_position, PLACE_DE_CHARGE)
+		if mur.has_method("se_contourne") and Bulle.distance_a_plat(global_position, place) > EN_FACE:  # la grande tour : il en fait le tour
+			_en_face = place
+			return false
 		if absf(mur.pan.to_local(global_position).x - mur.pan.to_local(place).x) > EN_FACE:
 			_regarder(place - global_position)
 			velocity.x = avant().x * vitesse

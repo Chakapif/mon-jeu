@@ -777,6 +777,8 @@ func _lire_chateau(lu, abimes: Array) -> Dictionary:
 	if not murs is Dictionary or bon["murs"].size() < murs.size() \
 			or not portes is Dictionary or bon["portes"].size() < portes.size():
 		abimes.append("chateau")
+	if lu is Dictionary and _est_un_nombre_de_coups(lu.get("tour")):
+		bon["tour"] = int(lu["tour"])
 	if lu is Dictionary and lu.has("siege"):  # même illisible, il a été commencé
 		bon["siege"] = clampi(int(lu["siege"]), 1, 1000) if lu["siege"] is float else 1
 	return bon
