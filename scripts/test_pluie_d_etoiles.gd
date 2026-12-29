@@ -11,7 +11,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ScriptSauvegarde := preload("res://scripts/sauvegarde.gd")
 const CHEMIN := "user://test_pluie_d_etoiles.json"
-const DEPARTS := [Vector3(-120.0, 0.0, 60.0), Vector3(-130.0, 0.0, -60.0), Vector3(20.0, 0.0, 140.0), Vector3(-40.0, 0.0, -150.0), Vector3(0.0, 0.0, 0.0)]
+const DEPARTS := [Vector3(-90.0, 0.0, 60.0), Vector3(-100.0, 0.0, -70.0), Vector3(20.0, 0.0, 140.0), Vector3(-40.0, 0.0, -150.0), Vector3(0.0, 0.0, 0.0)]
 const FER := "fer_etoile"
 
 var _echecs := 0
@@ -87,8 +87,19 @@ func _attendre_les_chemins() -> void:
 
 func _endroits_refuses() -> void:
 	for cas: Array in [["le départ", Vector3.ZERO], ["la cour du château", Vector3(80.0, 0.0, 0.0)], ["le lac", Vector3(100.0, 0.0, -105.0)],
-			["le chemin du lac", Vector3(41.0, 0.0, -73.5)], ["la voie du train", Vector3(104.0, 0.0, 120.0)], ["le bord de la carte", Vector3(-230.0, 0.0, 10.0)]]:
+			["la mer à venir", Vector3(-150.0, 0.0, 60.0)], ["le départ de la marche", Vector3(-20.0, 0.0, 170.0)], ["la voie du train", Vector3(104.0, 0.0, 120.0)], ["le bord de la carte", Vector3(-230.0, 0.0, 10.0)]]:
 		_verifier(_pluie.refus(_au_sol(cas[1]), []) != "", "%s : refusé (%s)" % [cas[0], _pluie.refus(_au_sol(cas[1]), [])])
+	# Un chemin peint sur le sol : le premier point rouge loin de tout ce qui refuse déjà.
+	var routes: RefCounted = _pluie._les_routes()
+	var sur_route := Vector3.INF
+	for x in range(-110, 210, 4):
+		for z in range(-200, 200, 4):
+			var ici := Vector2(x, z)
+			if ici.length() > 85.0 and ici.distance_to(Vector2(90.0, 0.0)) > 95.0 and routes.deborde(ici, 1.0):
+				sur_route = Vector3(x, 0.0, z)
+	_verifier(sur_route != Vector3.INF, "l'image du sol donne des chemins, dont un en %s" % sur_route)
+	if sur_route != Vector3.INF:
+		_verifier(_pluie.refus(_au_sol(sur_route), []) == "sur un chemin", "sur ce chemin : refusé (%s)" % _pluie.refus(_au_sol(sur_route), []))
 	var poste: Vector3 = _scene.get_node("BulleEnnemis").obtenir_postes()[10]["position"]
 	_verifier(_pluie.refus(_au_sol(poste + Vector3(5.0, 0.0, 0.0))) != "", "à côté d'un poste d'ennemis : refusé")
 
@@ -133,6 +144,8 @@ func _hasard() -> void:
 			var loin := Vector2(ou.x - _heros.global_position.x, ou.z - _heros.global_position.z).length()
 			if loin < 40.0 or loin > 96.0:
 				fautes.append("à %.0f m du héros" % loin)
+			if _pluie._les_routes().deborde(Vector2(ou.x, ou.z), 5.0):
+				fautes.append("sur un chemin %s" % ou)
 			if ou.y < -0.4:
 				fautes.append("dans l'eau %s" % ou)
 			if Vector2(ou.x, ou.z).length() < 70.0 or Vector2(ou.x - 90.0, ou.z).length() < 80.0:
