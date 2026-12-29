@@ -52,6 +52,12 @@ func _lancer() -> void:
 	await _attaque_coupee()
 	_etape = "mur de feu"
 	_mur_de_feu()
+	_etape = "brèche dans un mur"
+	await _breche()
+	_etape = "rayon et griffes"
+	await _rayon_et_griffes()
+	_etape = "plaie et roche ouverte"
+	await _plaie_et_roche()
 	_etape = "météorites"
 	await _meteorites()
 	_etape = "Vorndrak"
@@ -161,6 +167,93 @@ func _comparer(nom: String, zone: Node3D, loin: float, tue: Callable, marge: flo
 				oublies += 1
 	_verifier(touches > 100 and hors == 0, "%s : %d points mortels, %d hors du bord dessiné" % [nom, touches, hors])
 	_verifier(oublies <= touches / 25, "%s : %d points peints sans danger" % [nom, oublies])
+
+
+# Une brèche coupe la bande : le reste brûle encore, sans se rallumer ni changer de place. Et
+# beaucoup de feux à la fois se partagent peu de lampes.
+func _breche() -> void:
+	var murs := []
+	for k in 8:
+		var mur := Arc.new()
+		mur.allure = (load("res://scripts/effets_dragons/mur.gd") as GDScript).new()
+		mur.add_child(mur.allure)
+		_scene.add_child(mur)
+		var places := PackedVector3Array()
+		var cotes := PackedVector3Array()
+		var instants := PackedFloat32Array()
+		var fume := PackedByteArray()
+		for i in 20:
+			places.append(Vector3(i, 0.0, k * 6.0))
+			cotes.append(Vector3(i, 0.0, k * 6.0 - 2.0))
+			cotes.append(Vector3(i, 0.0, k * 6.0 + 2.0))
+			instants.append(1.0 + i * 0.05)
+			fume.append(1)
+		mur.poser(places, cotes, instants, {}, fume)
+		mur.avancer(4.0)
+		murs.append([mur, places, cotes, instants, fume])
+	var lampes := get_nodes_in_group("lampes_de_mur").filter(func(l: Node3D) -> bool: return l.is_visible_in_tree()).size()
+	_verifier(lampes > 0 and lampes <= int(EffetsDragons.reglages()["lampes_en_tout"]), "huit murs allumés : %d lampes en tout" % lampes)
+	var arc: Node3D = murs[0][0]
+	var avant := _pieds_des_flammes(arc.allure)
+	var points: PackedVector3Array = murs[0][1]
+	var bords: PackedVector3Array = murs[0][2]
+	var heures: PackedFloat32Array = murs[0][3]
+	var fumee: PackedByteArray = murs[0][4]
+	for breche: Array in [["au milieu", 8, 4, {8: true}], ["au début", 0, 3, {5: true}]]:
+		for k in int(breche[2]):
+			var i: int = breche[1]
+			points.remove_at(i)
+			bords.remove_at(i * 2 + 1)
+			bords.remove_at(i * 2)
+			heures.remove_at(i)
+			fumee.remove_at(i)
+		arc.poser(points, bords, heures, breche[3], fumee)
+		_verifier(not arc.allure._feux.is_empty(), "brèche %s : le reste du mur brûle aussitôt" % breche[0])
+		if arc.allure._feux.is_empty():
+			continue
+		var apres := _pieds_des_flammes(arc.allure)
+		var bougees := 0
+		for pied: Vector3 in apres:
+			bougees += 0 if avant.has(pied) else 1
+		_verifier(bougees == 0 and apres.size() > 0 and apres.size() < avant.size(),
+			"brèche %s : %d flammes sur %d, %d ont bougé" % [breche[0], apres.size(), avant.size(), bougees])
+	for mur: Array in murs:
+		mur[0].queue_free()
+	await _images(2)
+
+
+func _pieds_des_flammes(allure: Node3D) -> Dictionary:
+	var pieds := {}
+	var grains: PackedFloat32Array = allure._feux[2].multimesh.buffer
+	for i in range(0, grains.size(), 16):
+		pieds[(allure.global_position + Vector3(grains[i + 3], grains[i + 7], grains[i + 11])).snapped(Vector3.ONE * 0.02)] = true
+	return pieds
+
+
+func _rayon_et_griffes() -> void:
+	for attaque: Array in [["souffle_long", 45.0, 9.0], ["griffes", 8.0, 45.0]]:
+		var ici := _boss.global_position
+		var tour := EffetsDragons.tour_du_souffle(_boss, _boss.avant(), attaque[1], attaque[2])
+		var zone := EffetsDragons.annoncer(_boss, attaque[0], "cethiel", tour, ici, 0.8)
+		_verifier(zone != null, "%s : annoncé" % attaque[0])
+		await _images(48)
+		_verifier(zone.pieces.size() > 5, "%s : %d morceaux de sol" % [attaque[0], zone.pieces.size()])
+		zone.frapper()
+		await _images(20)
+		_verifier(is_instance_valid(zone) and zone.age > 0.0, "%s : le coup est montré" % attaque[0])
+		zone.queue_free()
+		await _images(2)
+
+
+func _plaie_et_roche() -> void:
+	var plaie := EffetsDragons.plaie(_boss, "vorndrak", Vector3(0, 2, 0), 0.5)
+	var roche := EffetsDragons.ouvrir_la_roche(_boss, "cethiel", 0.5)
+	_verifier(EffetsDragons.ouvrir_la_roche(_boss, "cethiel", 0.6) == roche, "roche déjà ouverte : prolongée, pas doublée")
+	_verifier(roche._peaux.size() > 0, "roche ouverte : la braise paraît sur le corps")
+	await _images(160)
+	_verifier(not is_instance_valid(plaie) and not is_instance_valid(roche), "la plaie s'éteint et la roche se referme seules")
+	var reste := _boss.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.material_overlay != null).size()
+	_verifier(reste == 0, "roche refermée : la peau est comme avant")
 
 
 func _mur_de_feu() -> void:
