@@ -38,7 +38,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const DONNEES := "res://scripts/bdd/data/mondes/clairiere/garlon.json"
 const NOM_JOURNAL := "garlon"
-const MATIERE := "givre"      # sa ligne dans effets_zone.json
+const MATIERE := "neige"      # sa ligne dans effets_zone.json
 
 var etat := Etat.ATTEND
 var reglages: Dictionary
@@ -145,7 +145,7 @@ func ici() -> Vector2:
 	return _ici
 
 
-### À neuf, tout de suite, tout de suite, sans la première apparition.
+## À neuf, tout de suite, sans la première apparition.
 func recommencer() -> void:
 	_remettre_a_neuf()
 	_ici = Vector2(0.0, -20.0)
@@ -687,9 +687,7 @@ func _ecrire_au_journal(nom: String) -> void:
 	var fiche: Dictionary = reglages["attaques"][nom]
 	# Une charge n'a pas d'« annonce_s » : elle s'arrête d'elle-même au bout de 4 s.
 	var dans_s: float = fiche["annonce_s"] + fiche["elan_s"] + 0.2 if fiche.has("annonce_s") else 4.0
-	var journal := get_node("/root/Debug")
-	if journal.has_method("noter_attaque"):  # arrive avec #665
-		journal.noter_attaque(self, nom, dans_s)
+	get_node("/root/Debug").noter_attaque(self, nom, dans_s)
 
 
 # [param il_frappe] : le coup est parti, son annonce finit avec lui ; sinon, elle s'efface.
