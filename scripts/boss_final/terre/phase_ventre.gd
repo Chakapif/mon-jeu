@@ -148,10 +148,11 @@ func examen_fini(reussi: bool) -> void:
 func _creer_le_coeur() -> void:
 	_nappe = Chairs.acide(float(reglages["rayon"]) + 0.6)
 	add_child(_nappe)
-	var boule := SphereMesh.new()
-	boule.radius = 2.2
-	boule.height = 4.8
-	_coeur = Formes.maille(boule, Formes.matiere(Color("c22a2a"), 0.8).duplicate())  # à lui seul : il change de couleur
+	var chair: StandardMaterial3D = Chairs.matiere("chair", true).duplicate()  # à lui seul : il change de couleur
+	chair.emission_enabled = true
+	chair.emission_texture = chair.albedo_texture
+	chair.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	_coeur = Formes.maille(Chairs.coeur(2.2), chair)
 	_coeur.position.y = pente.haut() + 2.0
 	add_child(_coeur)
 

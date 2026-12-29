@@ -17,8 +17,9 @@ const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const EBOULIS := preload("res://scripts/boss_final/terre/eboulis.gdshader")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
-const PIERRE := "res://assets/kaykit/forest/Assets/gltf/Rock_2_D_Color1.gltf"
-const MODELE_DIAMETRE := 1.74  # celui du modèle ; son origine est dessous
+const PIERRE := "res://assets/boss_final/ver/rocher_b.glb"
+const MODELE_DIAMETRE := 2.3
+const MODELE_MILIEU := Vector3(-0.08, 0.92, 0.21)
 
 ## {avance, cote, noeud, boule, marque, touches}
 var pierres: Array = []
@@ -126,7 +127,7 @@ func _lancer_une_pierre(cote: int) -> void:
 		boule.add_child(moitie)
 		var modele: Node3D = (load(PIERRE) as PackedScene).instantiate()
 		modele.scale = Vector3.ONE * 2.0 * rayon / MODELE_DIAMETRE
-		modele.position.y = -rayon
+		modele.position = -MODELE_MILIEU * modele.scale
 		moitie.add_child(modele)
 	# Elle passe entre la caméra et le héros.
 	Fondu.effacer_aussi(boule, float(Formes.reglages()["ver"]["opacite_devant"]))

@@ -186,7 +186,7 @@ func _creer_le_bourrelet() -> void:
 			_carre(outil, coins[0], coins[1], coins[2], coins[3])
 	outil.index()
 	outil.generate_normals()
-	add_child(Formes.maille(outil.commit(), Chairs.a_plat("chair")))
+	add_child(Formes.maille(outil.commit(), Chairs.a_plat("chair", true)))
 
 
 static func _carre(outil: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
@@ -282,7 +282,7 @@ func _ajouter(forme: ArrayMesh, ferme: bool, vue: ArrayMesh = null) -> StaticBod
 	var corps := StaticBody3D.new()
 	corps.collision_mask = 0
 	corps.add_child(collision)
-	corps.add_child(Formes.maille(forme, Chairs.a_plat("chair")) if vue == null else Formes.maille(vue, Chairs.matiere("chair", true)))
+	corps.add_child(Formes.maille(forme, Chairs.a_plat("chair", true)) if vue == null else Formes.maille(vue, Chairs.matiere("chair", true)))
 	add_child(corps)
 	if ferme:
 		_solides.append(corps)
@@ -293,11 +293,3 @@ func _ajouter(forme: ArrayMesh, ferme: bool, vue: ArrayMesh = null) -> StaticBod
 func fermer_la_trappe(fermee: bool) -> void:
 	_trappe.collision_layer = Calques.DECOR if fermee else 0
 	_trappe.visible = fermee
-
-
-## Dans le ventre, seule la flamme des héros éclaire.
-static func sombre(teinte: Color) -> StandardMaterial3D:
-	var matiere: StandardMaterial3D = Formes.matiere(teinte).duplicate()
-	matiere.disable_ambient_light = true
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return matiere
