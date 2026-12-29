@@ -29,7 +29,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": null,
+	"issue": 508,
 	"passer_au_jeu": "Poser le nœud Muraille de scenes/essai.tscn dans scenes/main.tscn, avant Nature et SolLande, puis mettre \"muraille\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
 	"noeud": "Muraille",
 	"systeme": "muraille"
