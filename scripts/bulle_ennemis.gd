@@ -16,6 +16,9 @@ const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
 const DISTANCE_RETOUR := 10.0
 const DUREE_FONDU := 0.6  # secondes
+## Secondes entre deux tours des postes : à vingt mètres par seconde, le héros n'a fait que
+## cinq mètres, et un ennemi apparaît à quatre-vingts (bulle_monde.gd).
+const ENTRE_DEUX_TOURS := 0.25
 
 
 class Poste:
@@ -36,6 +39,8 @@ class Poste:
 var _postes: Array[Poste] = []
 var _ressources: Array[Resource] = []  # gardées en mémoire : pas d'à-coup
 var _joueur: Node3D
+var _depuis := ENTRE_DEUX_TOURS  # secondes depuis le dernier tour ; le premier, tout de suite
+var _a_creer: Array[Poste] = []  # entrés dans la bulle au dernier tour, le plus loin d'abord
 
 
 func _ready() -> void:
@@ -124,21 +129,25 @@ func _physics_process(delta: float) -> void:
 		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
 		if _joueur == null:
 			return
-	_mettre_a_jour([_joueur.global_position], delta)
+	_depuis += delta
+	if _depuis >= ENTRE_DEUX_TOURS:
+		_faire_le_tour([_joueur.global_position], _depuis)
+		_depuis = 0.0
+	_creer_le_suivant(true)
 
 
 ## Pendant la visée, tout est en pause, ce nœud compris : longue_vue.gd demande elle-même
 ## les ennemis autour du point visé. Au retour du jeu, ils repartent.
 func montrer_autour(point: Vector3) -> void:
 	if is_instance_valid(_joueur):
-		_mettre_a_jour([_joueur.global_position, point], 0.0)
+		_faire_le_tour([_joueur.global_position, point], 0.0)
+		_creer_le_suivant(false)
 
 
 # [param points] : là où les ennemis existent, le joueur d'abord. [param delta] nul : le
 # jeu est en pause, aucun délai n'avance.
-func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
-	var a_creer: Poste = null
-	var plus_proche := INF
+func _faire_le_tour(points: Array[Vector3], delta: float) -> void:
+	var entrants := []  # [distance, poste]
 	for poste in _postes:
 		var charge := is_instance_valid(poste.noeud)
 		if not poste.vivant:
@@ -151,11 +160,19 @@ func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
 		if charge:
 			if not Bulle.doit_charger(distance, true) and not _engage(poste.noeud):
 				_retirer(poste)
-		elif Bulle.doit_charger(distance, false) and distance < plus_proche:
-			plus_proche = distance
-			a_creer = poste
-	if a_creer != null:
-		_creer(a_creer, delta > 0.0)
+		elif Bulle.doit_charger(distance, false):
+			entrants.append([distance, poste])
+	entrants.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	_a_creer.assign(entrants.map(func(e: Array) -> Poste: return e[1]))
+
+
+# Un seul par image, le plus proche d'abord : pas d'à-coup.
+func _creer_le_suivant(anime: bool) -> void:
+	while not _a_creer.is_empty():
+		var poste: Poste = _a_creer.pop_back()
+		if poste.vivant and not is_instance_valid(poste.noeud):
+			_creer(poste, anime)
+			return
 
 
 # Celui qui se bat, poursuit, est désigné ou qu'un tir suit reste, même loin.
@@ -226,6 +243,7 @@ func remettre_a_la_force() -> void:
 			poste.noeud.free()
 			poste.noeud = null
 		poste.pv = -1
+	_depuis = ENTRE_DEUX_TOURS
 
 
 func _suivre(poste: Poste) -> void:
