@@ -4,6 +4,7 @@
 	"description": "Au contact, le squelette à la hache lève son arme : un cercle se dessine {pnjs.json:squelette_hache.geste_annonce.annonce_s} s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille {controles.json:heros.etourdi_max_s} s au plus, jamais deux fois en {controles.json:heros.repit_s} s. Jaune : le bouclier l'arrête. Rouge : il faudra s'écarter (aucun ennemi ordinaire pour l'instant).",
 	"ou": "Tous les squelettes à la hache de la carte d'essai, et les vagues.",
 	"lieu": null,
+	"commande": "/ennemis_appeler squelette_hache",
 	"comment": "Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».",
 	"trace": "gros coup de .* : (touché|paré|esquivé)|arrêté dans son gros coup",
 	"reglages": [

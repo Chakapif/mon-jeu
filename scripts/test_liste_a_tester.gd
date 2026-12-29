@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_liste_a_tester.gd — La liste à cocher : fichier, évènements, clics, place
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_liste_a_tester.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_liste_a_tester.gd
 
 const Liste := preload("res://scripts/liste_a_tester.gd")
 const Cartes := preload("res://scripts/cartes.gd")
@@ -304,6 +304,14 @@ func _essayer_la_porte() -> void:
 	r = liste.cocher("dague", false)
 	await _images()
 	_verifier(r["ok"] and not _case("dague").button_pressed and not liste.cocher("inconnue", true)["ok"], "décocher")
+	var bourse: Inventaire = root.get_node("Joueur").inventaire
+	r = liste.ajouter({"id": "dague", "texte": "Frappe deux fois avec la dague", "commande": "/heros pieces=4321", "lieu": "86 0.5 3"})
+	await _images()
+	await _cliquer(_panneau._contenu.get_node("dague/Aller"))
+	var ici: Vector3 = _essai.get_node("Player").global_position
+	_verifier(r["ok"] and bourse.pieces == 4321 and Vector2(ici.x, ici.z).distance_to(Vector2(86, 3)) < 3.0, "le bouton déplace, puis lance la commande")
+	for faux in [{"texte": "a", "commande": "OS.execute()"}, {"texte": "a", "commande": "/nimporte_quoi"}, {"texte": "a", "lieu": "ici"}]:
+		_verifier(not liste.ajouter(faux)["ok"], "refusé : %s" % [faux])
 	r = liste.lire()
 	_verifier(r["ok"] and r["donnees"]["lignes"].size() == 2 and r["donnees"]["lignes"][1]["id"] == "dague",
 		"lire : %s" % r["texte"])

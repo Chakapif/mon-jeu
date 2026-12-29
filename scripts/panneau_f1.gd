@@ -7,6 +7,8 @@ extends CanvasLayer
 ## le jeu : niveaux, pièces, objets, squelettes, lieux, et l'interrupteur de
 ## chaque système et de chaque réglage qui diffère de la carte de jeu.
 ## Les lieux sont dans bdd/data/lieux.json.
+## Système « choix_allumes » : panneau ouvert, chaque choix montre la valeur réelle, même
+## changée ailleurs (menu Échap, /immortel).
 
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const Apparition := preload("res://scripts/apparition.gd")
@@ -26,6 +28,8 @@ const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
+const ChoixAllume := preload("res://scripts/choix_allume.gd")
+const OngletLancer := preload("res://scripts/onglet_lancer.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
@@ -39,6 +43,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"geants_vague": "Vagues : un géant au hasard",
 	"ennemis_debout": "Ennemis debout : moins de calculs",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
+	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"effets_prepares": "Effets préparés pendant le chargement",
 	"gobelin_voleur": "Gobelin voleur",
@@ -47,7 +52,8 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"planeur": "Vrai planeur (sinon la voile rouge)",
 	"ton_fantome": "Ton fantôme",
 	"infernal_sol_fendu": "Infernal : le sol se fend sous ses poings (sinon la zone rouge)",
-	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)"}
+	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
+	"maison_attaquee": "Maison attaquée par les ennemis"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -59,6 +65,8 @@ var _fenetre: CenterContainer
 var _colonne: VBoxContainer
 var _reglages: VBoxContainer
 var _effacement_demande := false
+var _choix: ChoixAllume  # null : système « choix_allumes » éteint
+var _lancer: OngletLancer  # null : système « f1_lancer » éteint
 
 @onready var _joueur: Node = get_node("/root/Joueur")
 
@@ -77,10 +85,17 @@ func _ready() -> void:
 	var defilement := ScrollContainer.new()
 	defilement.custom_minimum_size = Vector2(620, 520)
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cadre.add_child(defilement)
+	if Catalogue.systeme_actif(OngletLancer.SYSTEME):
+		process_mode = PROCESS_MODE_ALWAYS  # la recherche met le jeu en pause
+		_lancer = OngletLancer.encadrer(self, cadre, defilement)
+	else:
+		cadre.add_child(defilement)
 	_colonne = VBoxContainer.new()
 	_colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	defilement.add_child(_colonne)
+	if Catalogue.systeme_actif(ChoixAllume.SYSTEME):
+		_choix = ChoixAllume.new(_colonne)
+	set_process(false)
 
 	var touches := Label.new()
 	touches.name = "Touches"
@@ -95,17 +110,24 @@ func _ready() -> void:
 	_bouton(perso, "Reputation", "+1 réputation", reputation)
 	_case(perso, "Invincible", "Invincible", invincible, _invincible)
 	_case(perso, "SansAttente", "Sorts sans attente", sans_attente, _sans_attente)
+	if _choix != null:
+		_montrer_les_aides(perso)
 	_remettre_les_aides.call_deferred()
 	if Catalogue.systeme_actif("chiffres_degats"):
 		var chiffres := _rangee("Taille des chiffres de dégâts (tout de suite)")
 		for nom: String in TAILLES_DES_CHIFFRES:
 			_bouton(chiffres, "Chiffres_%d" % roundi(TAILLES_DES_CHIFFRES[nom] * 100.0), nom,
 				taille_des_chiffres.bind(TAILLES_DES_CHIFFRES[nom]))
+		var au_depart := float(JSON.parse_string(FileAccess.get_file_as_string(ChiffresDegats.CHEMIN))["taille"])
+		_un_seul_choix(chiffres, func() -> String:
+			var taille := ChiffresDegats.taille_choisie if ChiffresDegats.taille_choisie > 0.0 else au_depart
+			return "Chiffres_%d" % roundi(taille * 100.0))
 	if Catalogue.systeme_actif("combats_dynamiques"):
 		var secousse := _rangee("Secousse de l'écran quand un coup touche (tout de suite)")
 		for nom: String in FORCES_DE_SECOUSSE:
 			_bouton(secousse, "Secousse_%d" % roundi(FORCES_DE_SECOUSSE[nom] * 100.0), nom,
 				force_de_secousse.bind(FORCES_DE_SECOUSSE[nom]))
+		_un_seul_choix(secousse, func() -> String: return "Secousse_%d" % roundi(SecousseCamera.force_choisie * 100.0))
 	if Catalogue.systeme_actif("reglages_image"):
 		_reglages_image()
 	var objets := _rangee("Un objet au hasard")
@@ -178,6 +200,21 @@ func _case(parent: Control, nom: String, texte: String, action: Callable, cochee
 	coche.toggled.connect(action)
 	parent.add_child(coche)
 	return coche
+
+
+func _un_seul_choix(rangee: Control, en_cours: Callable) -> void:
+	if _choix != null:
+		_choix.un_seul(rangee, en_cours)
+
+
+# Trois aides, trois phrases : /immortel et « Invincible » ne font pas la même chose.
+func _montrer_les_aides(perso: Control) -> void:
+	var coche: CheckBox = perso.get_node("Invincible")
+	coche.text = "Invincible : les coups ne te font rien"
+	_choix.case(coche, func() -> bool: return _corps().get_node("StatsVitales").invincible)
+	if Catalogue.reglage("immortel_permis") > 0.0:
+		_choix.case(_case(perso, "Immortel", "Immortel : les coups comptent, ta vie s'arrête à 1 (/immortel)", immortel), _est_immortel)
+	_choix.case(perso.get_node("SansAttente"), func() -> bool: return _corps().get_node("CombatJoueur").sans_recharge)
 
 
 # Reconstruit à chaque changement : les cases disent l'état réel.
@@ -299,6 +336,9 @@ func _reglages_image() -> void:
 		for entree: Dictionary in ReglagesImage.listes[sorte[0]]:
 			_bouton(rangee, "Image_" + entree["id"], entree["nom"], func() -> void:
 				get_tree().call_group(ReglagesImage.GROUPE, "choisir", sorte[0], entree["id"]))
+		_un_seul_choix(rangee, func() -> String:
+			var image := get_tree().get_first_node_in_group(ReglagesImage.GROUPE)
+			return "Image_" + image.choisi(sorte[0]) if image != null else "")
 
 
 func reputation() -> void:
@@ -341,6 +381,8 @@ func reprendre_la_maison() -> void:
 
 # Carte quittée pour de bon : la suivante commence sans ces deux aides.
 func _exit_tree() -> void:
+	if _choix != null:
+		_choix.oublier()
 	if not get_node("/root/Sauvegarde").rechargement:
 		_invincible = false
 		_sans_attente = false
@@ -361,6 +403,19 @@ func _remettre_les_aides() -> void:
 func invincible(actif: bool) -> void:
 	_invincible = actif
 	_corps().get_node("StatsVitales").invincible = actif
+
+
+func _est_immortel() -> bool:
+	return _corps().has_node(Immortel.NOM)
+
+
+## Le même réglage que /immortel.
+func immortel(actif: bool) -> void:
+	if actif == _est_immortel():
+		return
+	var dit := Immortel.executer(get_tree())
+	get_node("/root/Debug").noter("sécurité", dit + ", panneau F1")
+	_corps().get_node("Ciblage").message(dit, DUREE_ANNONCE)
 
 
 func sans_attente(actif: bool) -> void:
@@ -451,8 +506,20 @@ func est_ouvert() -> bool:
 	return _fenetre.visible
 
 
+func _process(_delta: float) -> void:
+	if _choix != null and _corps() != null:
+		_choix.relire()
+	if _lancer != null:
+		_lancer.relire()
+
+
 func basculer() -> void:
 	_fenetre.visible = not _fenetre.visible
+	if _lancer != null:
+		_lancer.montrer(_fenetre.visible)
+	set_process(_fenetre.visible and (_choix != null or _lancer != null))
+	if is_processing():
+		_process(0.0)
 	if _fenetre.visible:
 		add_to_group(GROUPE)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -462,6 +529,8 @@ func basculer() -> void:
 
 func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
+	if get_tree().paused and not est_ouvert():
+		return  # le menu, le chat
 	var f1 := touche != null and touche.pressed and not touche.echo and touche.physical_keycode == KEY_F1
 	if f1 or (est_ouvert() and evenement.is_action_pressed("pause")):
 		basculer()

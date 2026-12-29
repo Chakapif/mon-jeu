@@ -16,7 +16,7 @@
 		{"nom": "une porte abîmée se remet seule après (s)", "fichier": "chateau_cassable.json", "cle": "portes.GrandePorte.se_refait_s"},
 		{"nom": "coups pour percer un mur", "fichier": "murs_cassables.json", "cle": "coups"}
 	],
-	"etat": "en préparation",
+	"etat": "jouable",
 	"issue": 352,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « chateau_cassable » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json.",
 	"noeud": "",

@@ -4,6 +4,7 @@
 	"description": "Le coup puissant passe sur 1 (le coup rapide disparaît) et 2 lève le bouclier.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/ennemis_appeler squelette_guerrier",
 	"comment": "Appuyer sur 2 face à des squelettes.",
 	"trace": "-> joueur : .*\\(bouclier\\)",
 	"reglages": [

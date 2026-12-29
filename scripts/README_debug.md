@@ -230,7 +230,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | Catégorie | Lignes |
 |---|---|
 | `[carte]` | la carte ouverte, `jeu` ou `essai` |
-| `[ennemi]` | apparu (vie, arme, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
+| `[ennemi]` | apparu (vie, arme, corps réaliste s'il en a un, position, d'où il vient), entraide (qui appelle, qui vient, à quelle distance), coincé, dégagé, renonce (joueur inaccessible), mort (position, ce qui l'a tué) |
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
 | `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
@@ -607,9 +607,8 @@ déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue r
 
 Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maquette.json`) :
 `/poser maison` au point visé, `/poser maison 26 159 90` à un endroit précis, `/retirer`
-(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`, `/deplacer`, `/tourner 45`,
-`/agrandir 1.5` (dans les bornes de chaque modèle ; une maison garde sa taille). Par la porte :
-`poser`, `poser_retirer`, `poser_deplacer`, `poser_tourner`, `poser_agrandir`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
+(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`. Par la porte :
+`poser` et `poser_retirer`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
 partie ; effacer ce fichier, jeu fermé, remet la maquette de départ. Un modèle de plus : une
 ligne dans `maquette.json`. Au journal : `[maquette]`. Test : `scripts/test_maquette.gd`.
 

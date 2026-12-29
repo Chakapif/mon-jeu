@@ -1,7 +1,7 @@
 extends "res://scripts/test_donjon_ouvert.gd"
 ## Le canon au sommet de la tour de guet (carte d'essai) : entrer, viser, tirer,
 ## ressortir. La courbe montrée est celle qu'on suit, et rien n'est traversé.
-##   godot --headless --path . -s res://scripts/test_canon.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_canon.gd
 ## Code de sortie 1 si un test échoue. Les outils sont ceux du test du donjon.
 
 ## Les quatre tours au bord de la carte : le canon doit aider à les rejoindre.

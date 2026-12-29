@@ -11,11 +11,14 @@ const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Kill := preload("res://scripts/commande_kill.gd")
 const Larcin := preload("res://scripts/larcin.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Voleur := preload("res://scripts/voleur.gd")
 const PARTIE := "user://test_voleur.json"
 const COINCE_PERMIS_S := 2.0
+## Ses murs et 15 m autour, et 21 m devant (x, z).
+const FORTERESSE := Rect2(39.0, -51.0, 102.0, 102.0)
 
 var _heros: CharacterBody3D
 var _joueur: Node
@@ -193,8 +196,38 @@ func _tester_les_terriers() -> void:
 	var tous: Array[Vector3] = _venue.terriers
 	_verifier(tous.size() >= 5 and get_nodes_in_group("terriers").size() == tous.size(), "%d terriers" % tous.size())
 	for terrier in tous:
-		if not navigation.mene_a(_heros.global_position, terrier):
-			_verifier(false, "terrier %s : aucun chemin depuis le départ" % terrier)
+		var gene := _ce_qui_gene(terrier)
+		if gene == "" and not (navigation.mene_a(_heros.global_position, terrier) and navigation.mene_a(terrier, _heros.global_position)):
+			gene = "aucun chemin avec le départ"
+		_verifier(gene == "", "terrier en (%.0f ; %.0f) : %s" % [terrier.x, terrier.z, gene if gene != "" else "bien placé"])
+
+
+# Au sec, à plat, sans rocher ni arbre, et loin de la forteresse : ses portes et les murs que
+# les éléphants chargent veulent 15 m libres.
+func _ce_qui_gene(ici: Vector3) -> String:
+	if FORTERESSE.has_point(Vector2(ici.x, ici.z)):
+		return "dans la forteresse, ou devant ses portes"
+	var hauteurs: Array[float] = []
+	for rayon: float in [1.0, 2.0, 3.0]:
+		for i in 8:
+			var bord := ici + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0) * rayon
+			var y: Variant = PlaceDeCombat.terrain(current_scene, bord + Vector3.UP * 4.0)
+			if y == null:
+				return "au bord du monde"
+			hauteurs.append(y)
+	if hauteurs.min() < PlaceDeCombat.NIVEAU_EAU + 0.4:
+		return "dans l'eau"
+	if hauteurs.max() - hauteurs.min() > 1.1:  # sur 6 m ; il suit une pente douce
+		return "sur une pente raide ou un rocher"
+	var autour := PhysicsShapeQueryParameters3D.new()
+	autour.shape = CylinderShape3D.new()
+	autour.shape.radius = 3.0
+	autour.transform.origin = Vector3(ici.x, hauteurs.max() + 1.2, ici.z)
+	autour.collision_mask = Calques.OBSTACLES
+	for touche in current_scene.get_world_3d().direct_space_state.intersect_shape(autour, 8):
+		if not touche["collider"] is CharacterBody3D:
+			return "contre %s" % touche["collider"].name
+	return ""
 
 
 func _tester_le_vol() -> void:

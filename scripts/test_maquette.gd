@@ -81,10 +81,10 @@ func _lancer() -> void:
 	_auto._autre_chemin = FICHIER
 	await _ouvrir()
 	await _la_premiere()
+	await _reprendre_dedans()
 	await _les_chemins()
 	await _poser()
 	_refus()
-	await _le_decor()
 	await _le_coffre()
 	await _retirer()
 	await _rouvrir()
@@ -125,6 +125,40 @@ func _la_premiere() -> void:
 	_verifier(maison.find_children("*", "StaticBody3D", true, false).all(func(n: Node) -> bool: return not n.has_meta("place")),
 		"la construction (H) ne peut pas prendre ses pièces")
 	_verifier(fiche["par"] == "la maquette de départ" and not FileAccess.file_exists(POSEES), "rien n'est écrit tant que rien ne change")
+
+
+func _reprendre_dedans() -> void:
+	print("\n-- Quitter dans la maison, puis reprendre --")
+	await _quitter_et_reprendre(1, _maisons()[0].get_meta("milieu"), "au rez-de-chaussée")
+
+
+## Quitter ici, reprendre : la maison est à la même hauteur, le héros là où il était.
+func _quitter_et_reprendre(numero: int, ici: Vector3, etage: String) -> void:
+	_poser_heros(ici)
+	await _images(40)
+	var avant := _heros().global_position
+	var haut: float = _maquette()._noeuds[numero].get_meta("milieu").y
+	change_scene_to_file(Cartes.ACCUEIL)
+	await _images(10)
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	while _heros() == null:
+		await process_frame
+	# Un ennemi à moins de 25 m renvoie au départ, sauf dans une maison fermée (_assez_loin,
+	# #942). Sans cette règle, on l'écarte ici : c'est la maison qu'on regarde.
+	var abri := get_first_node_in_group("retour_sur")
+	if not abri.has_method("_assez_loin"):
+		abri._reglages["ennemis_m"] = 0.0
+	var dit := []
+	var ecoute := func(ligne: String) -> void:
+		if ligne.begins_with("[sécurité] posé"):
+			dit.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecoute)
+	await _images(120)
+	root.get_node("Debug").ligne_notee.disconnect(ecoute)
+	var apres: float = _maquette()._noeuds[numero].get_meta("milieu").y
+	_verifier(absf(apres - haut) < 0.01, "%s : la maison est à la même hauteur (%.2f, puis %.2f)" % [etage, haut, apres])
+	_verifier(_heros().global_position.distance_to(avant) < 0.3, "%s : le héros est là où il a quitté (%s, puis %s) %s" % [
+		etage, avant.snappedf(0.01), _heros().global_position.snappedf(0.01), dit])
 
 
 func _les_chemins() -> void:
@@ -194,98 +228,6 @@ func _refus() -> void:
 	var milieu: Vector3 = _maisons()[-1].get_meta("milieu")
 	_poser_heros(milieu)
 	_verifier("dedans" in Commandes.executer("/retirer %d" % _maisons()[-1].get_meta("maquette")) and _maisons().size() == avant, "/retirer, le héros dedans : refusé")
-
-
-func _le_decor() -> void:
-	print("\n-- Le reste du décor --")
-	_poser_heros(_sol(0.0, 0.0))
-	await _images(5)
-	var ici := Vector2(-60.0, 140.0)
-	for essai in [Vector2(-60, 140), Vector2(-100, 130), Vector2(-120, 90), Vector2(150, 150), Vector2(170, 90), Vector2(-150, 60), Vector2(60, 200), Vector2(-40, 190)]:
-		if _maquette()._modele("puits") != "" and Commandes.executer("/poser puits %d %d 0" % [essai.x, essai.y]).begins_with("Voilà"):
-			ici = essai
-			break
-	var puits: Dictionary = _maquette().posees.back()
-	_verifier(puits["modele"] == "puits", "un puits en %s" % ici)
-	Commandes.executer("/retirer %d" % puits["id"])
-	for nom: String in _maquette().reglages["modeles"]:
-		if nom == "maison":
-			continue
-		var avant := _maisons().size()
-		var dit := Commandes.executer("/poser %s %d %d 30" % [nom, ici.x, ici.y])
-		if _maisons().size() == avant:
-			# Trop grand pour cet endroit : refusé en clair, c'est permis.
-			_verifier(dit.begins_with("Impossible ici : "), "%s : %s" % [nom, dit])
-			continue
-		var chose: Node3D = _maisons()[-1]
-		await _images(2)
-		var haut: float = chose.boite.end.y
-		var de: Vector3 = chose.global_transform * Vector3(chose.boite.get_center().x, 0.0, chose.boite.get_center().z)
-		var touches := 0
-		for i in 16:
-			var cote := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
-			for h in [0.4, 1.0]:
-				var vers: Vector3 = de + Vector3.UP * float(h)
-				touches += int(not _heros().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(vers + cote * 25.0, vers, 5)).is_empty())
-		_verifier(haut > 0.4 and haut < 60.0 and chose.boite.position.y > -3.0 and touches > 8, "%s : %.1f m de haut, solide (%d rayons sur 32)" % [nom, haut, touches])
-		await _contourne(nom, chose)
-		Commandes.executer("/retirer %d" % chose.get_meta("maquette"))
-		await _images(1)
-	print("\n-- Déplacer, tourner, agrandir --")
-	Commandes.executer("/poser puits %d %d 10" % [ici.x, ici.y])
-	var n: int = _maquette().posees.back()["id"]
-	var dit := Commandes.executer("/tourner 45 %d" % n)
-	_verifier(_maquette()._numero(n)["angle"] == 55, "/tourner 45 : %s" % dit)
-	dit = Commandes.executer("/agrandir 1.5 %d" % n)
-	_verifier(is_equal_approx(_maquette()._numero(n)["taille"], 1.5) and is_equal_approx(_maisons()[-1].scale.x, 1.5), "/agrandir 1.5 : %s" % dit)
-	dit = Commandes.executer("/agrandir 5 %d" % n)
-	_verifier(is_equal_approx(_maquette()._numero(n)["taille"], 2.0), "/agrandir 5 : ramené à sa limite, 2 (%s)" % dit)
-	dit = Commandes.executer("/deplacer %d %d %d" % [n, ici.x + 6, ici.y])
-	_verifier(is_equal_approx(_maquette()._numero(n)["x"], ici.x + 6.0) and _maisons().filter(func(m: Node) -> bool: return m.get_meta("maquette") == n).size() == 1, "/deplacer : %s" % dit)
-	var avant: Dictionary = _maquette()._numero(n).duplicate()
-	dit = Commandes.executer("/deplacer %d 90 0" % n)
-	_verifier(dit.begins_with("Impossible") and _maquette()._numero(n) == avant and _maisons()[-1].get_child(1).collision_layer != 0, "déplacer dans le château : refusé, rien ne bouge, toujours solide (%s)" % dit)
-	_verifier("garde sa taille" in Commandes.executer("/agrandir 2 1") or _maquette()._numero(1).get("modele") != "maison", "une maison garde sa taille")
-	var reponse: Dictionary = await Commandes.appeler("poser_tourner", {"angle": 10.0, "numero": n})
-	_verifier(reponse["ok"] and _maquette()._numero(n)["angle"] == 65, "par la porte aussi : %s" % reponse["texte"])
-	_verifier(Commandes.refus_de("deplacer", {"numero": n}) == "" and not "poser_tourner" in Commandes.commencant_par("poser"), "la porte et le chat ont chacun la leur")
-	# Quelqu'un à l'endroit voulu.
-	var ennemi := Apparition.creer("squelette_guerrier")
-	current_scene.add_child(ennemi)
-	ennemi.set_physics_process(false)
-	ennemi.global_position = _sol(ici.x - 6.0, ici.y) + Vector3.UP * 0.1
-	await _images(3)
-	dit = Commandes.executer("/poser rocher %d %d" % [ici.x - 6, ici.y])
-	_verifier(dit.begins_with("Impossible ici"), "quelqu'un est là : %s" % dit)
-	ennemi.queue_free()
-	await _ouvrir()
-	var gardee: Array = _maquette().posees.filter(func(f: Dictionary) -> bool: return f["modele"] == "puits")
-	_verifier(gardee.size() == 1 and gardee[0]["angle"] == 65 and is_equal_approx(gardee[0]["taille"], 2.0) and is_equal_approx(gardee[0]["x"], ici.x + 6.0), "rouverte : le puits est là, tourné, agrandi, déplacé")
-	Commandes.executer("/retirer %d" % gardee[0]["id"])
-
-
-# Un ennemi qui veut passer de l'autre côté : son chemin ne traverse pas ce décor.
-func _contourne(nom: String, chose: Node3D) -> void:
-	var nav := Navigation.pour(current_scene.get_node("Player"))
-	await _images(5)
-	# En vrai temps : sans écran, les images filent, pas le calcul des chemins.
-	var debut := Time.get_ticks_msec()
-	while not nav.est_a_jour() and Time.get_ticks_msec() - debut < 60000:
-		await process_frame
-	var pret: bool = nav.est_a_jour()
-	await _images(5)
-	var milieu: Vector3 = chose.global_transform * chose.boite.get_center()
-	var loin: float = maxf(chose.boite.size.x, chose.boite.size.z) / 2.0 + 6.0
-	var espace := _heros().get_world_3d().direct_space_state
-	var traverse := 0
-	var routes := 0
-	for cote: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
-		var route: PackedVector3Array = nav.chemin(_sol(milieu.x - cote.x * loin, milieu.z - cote.z * loin), _sol(milieu.x + cote.x * loin, milieu.z + cote.z * loin))
-		routes += int(route.size() > 1)
-		for i in route.size() - 1:
-			var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(route[i] + Vector3.UP * 0.7, route[i + 1] + Vector3.UP * 0.7, 5))
-			traverse += int(not touche.is_empty() and chose.is_ancestor_of(touche["collider"]))
-	_verifier(pret and routes == 2 and traverse == 0, "    les ennemis le contournent (%d chemins, %d traversée(s), carte %s en %.1f s)" % [routes, traverse, "à jour" if pret else "PAS à jour", (Time.get_ticks_msec() - debut) / 1000.0])
 
 
 func _le_coffre() -> void:

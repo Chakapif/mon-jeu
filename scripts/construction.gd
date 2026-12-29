@@ -20,14 +20,17 @@ extends Node3D
 const Appui := preload("res://scripts/appui.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
 const Maison := preload("res://scripts/maison.gd")
+const MaisonAttaquee := preload("res://scripts/maison_attaquee.gd")
 const Bandeau := preload("res://scripts/bandeau_construction.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const PlaceDeMaison := preload("res://scripts/place_de_maison.gd")
 const REGLAGES := "res://scripts/bdd/data/construction.json"
 const CLE_COMPTE := "maison"
 const GROUPE := &"fenetres_ouvertes"  # Échap ferme le mode, pas le jeu
 const APPUI_BREF := 300       # ms, comme dialogue.gd
 const MESURES := 4            # hauteurs du terrain relevées par côté de case
+const HAUT_DEDANS := 12.0     # du plancher au faîte du plus grand toit
 const SOUS_TERRE := 0.3       # le soubassement s'enfonce, pas de jour dessous
 const COULEUR_OUI := Color(0.3, 1.0, 0.4, 0.45)
 const COULEUR_NON := Color(1.0, 0.25, 0.2, 0.45)
@@ -47,6 +50,7 @@ var _bandeau: CanvasLayer
 var _fantome := MeshInstance3D.new()
 var _peinture := StandardMaterial3D.new()
 var _formes := {}               # pièce -> dessin de l'aperçu
+var _voiles := {}               # [matière, possible] -> la même, en transparence
 var _souris := Vector2(-1, -1)
 var _appuis := {}               # bouton -> {"duree", "point", "chemin"}
 var _vise: Variant = null       # place montrée, ou null
@@ -70,7 +74,15 @@ func _ready() -> void:
 	var perdues := maison.plan.lire(_sauvegarde.compte.get(CLE_COMPTE))
 	if perdues > 0:
 		push_warning("construction.gd : %d pièce(s) illisible(s) dans la maison enregistrée" % perdues)
+	if Catalogue.systeme_actif("maison_attaquee"):
+		maison.attaque = MaisonAttaquee.new()
+		maison.attaque.maison = maison
+		maison.attaque.reglages = reglages["attaque"]
+		maison.attaque.tombee.connect(_sur_piece_tombee)
+		maison.add_child(maison.attaque)
 	add_child(maison)
+	if maison.habits != null:
+		get_node("/root/Debug").noter("maison", "allure : %s, %d pièces relues" % [maison.habits.fiche["nom"], maison.plan.pieces.size()])
 	_bandeau = Bandeau.new()
 	add_child(_bandeau)
 	_bandeau.visible = false
@@ -83,6 +95,36 @@ func _ready() -> void:
 	add_child(_fantome)
 	_donnees.personnage.pv_change.connect(_sur_pv_change)
 	_donnees.inventaire.change.connect(_annoncer)
+	if not maison.plan.pieces.is_empty():
+		# Le terrain n'a de collisions qu'après une image de physique. main.gd nous crée avant
+		# Sauvegarde.suivre() : le héros enregistré dedans n'est pas encore posé.
+		get_tree().physics_frame.connect(_remettre_en_place, CONNECT_ONE_SHOT)
+
+
+# La carte a pu changer depuis la dernière partie (place_de_maison.gd). Ce qui était dans
+# un bâtiment déplacé le suit. Le fichier d'avant est gardé à côté.
+func _remettre_en_place() -> void:
+	var fiches: Array = PlaceDeMaison.new(self).remettre()
+	if fiches.is_empty():
+		return
+	var bouge := false
+	for fiche: Dictionary in fiches:
+		var ou := Plan.centre(Plan.sol(fiche["cases"][0]))
+		var ecart: Vector3 = fiche["ecart"]
+		get_node("/root/Debug").noter("maison", "en (%.0f ; %.0f), %s : %s" % [ou.x, ou.z, fiche["raison"],
+			"déplacée de (%.1f ; %.1f ; %.1f)" % [ecart.x, ecart.y, ecart.z] if fiche["fait"] else "aucune place trouvée, rien n'a changé"])
+		if not fiche["fait"]:
+			_messages.message("La carte a changé sous ta maison. Rien n'est perdu, mais je n'ai pas trouvé où la remettre.", COULEUR_REFUS)
+			continue
+		bouge = true
+		_sauvegarde.suivre_le_batiment(func(point: Vector3) -> bool:
+			return fiche["cases"].has(Plan.case_de(point)) and point.y > fiche["y"] - 1.0 and point.y < fiche["y"] + HAUT_DEDANS, ecart)
+		var loin := Vector2(ecart.x, ecart.z).length()
+		_messages.message("La carte a changé : ta maison est %s. Rien n'est perdu." % (
+			"remise à la hauteur du sol" if loin < 0.1 else "à %.0f m de son ancienne place" % loin), Color.WHITE)
+	if bouge:
+		_sauvegarde.garder_une_copie("maison-deplacee")
+		_enregistrer()
 
 
 # --- Le mode ------------------------------------------------------------------
@@ -253,24 +295,56 @@ func _montrer_l_apercu() -> void:
 	_fantome.visible = _vise != null
 	if _vise == null:
 		return
-	if not _formes.has(piece):
-		_formes[piece] = _forme_de_l_apercu(piece)
-	_fantome.mesh = _formes[piece]
-	_peinture.albedo_color = COULEUR_OUI if _raison.is_empty() else COULEUR_NON
+	if piece in ["mur", "porte"]:
+		_fantome.mesh = maison.apercu(piece, _vise)
+	else:
+		if not _formes.has(piece):
+			_formes[piece] = _forme_de_l_apercu(piece)
+		_fantome.mesh = _formes[piece]
+	_peindre_l_apercu(_raison.is_empty())
 	var y: Variant = maison.plan.niveau(_vise)
 	if y == null:
 		y = _mesurer(_vise)["y"]
 	if piece in ["mur", "porte"]:
-		_fantome.transform = Maison.repere(_vise, maison.plan.dehors(_vise, tour % 2 == 1), y)
+		_fantome.transform = maison.repere(_vise, maison.plan.dehors(_vise, tour % 2 == 1), y)
 	else:
 		_fantome.transform = Transform3D(Basis.IDENTITY, Plan.centre(_vise) + Vector3.UP * (y as float))
 
 
+# Le kit d'origine se peint d'une seule couleur. Les habits réalistes gardent leurs matières,
+# en transparence, à peine teintées : habits_maison.json, « apercu ».
+func _peindre_l_apercu(possible: bool) -> void:
+	_peinture.albedo_color = COULEUR_OUI if possible else COULEUR_NON
+	if maison.habits == null:
+		return
+	_fantome.material_override = null
+	for i in _fantome.mesh.get_surface_count():
+		_fantome.set_surface_override_material(i, _voile(_fantome.mesh.surface_get_material(i), possible))
+
+
+func _voile(matiere: StandardMaterial3D, possible: bool) -> StandardMaterial3D:
+	var cle := [matiere, possible]
+	if not _voiles.has(cle):
+		var apercu: Dictionary = maison.habits.apercu
+		var c: Array = apercu["possible" if possible else "refuse"]
+		var teinte := Color(c[0], c[1], c[2])
+		var voile := StandardMaterial3D.new() if matiere == null else matiere.duplicate() as StandardMaterial3D
+		voile.albedo_color *= Color.WHITE.lerp(teinte, float(apercu["teinte"]))
+		voile.albedo_color.a = float(apercu["opacite"])
+		voile.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		voile.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS  # sinon l'autre face se voit à travers
+		voile.emission_enabled = true  # de nuit aussi, vert et rouge se distinguent
+		voile.emission = teinte
+		voile.emission_energy_multiplier = float(apercu["lueur"])
+		if matiere == null:  # le toit : de simples triangles
+			voile.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_voiles[cle] = voile
+	return _voiles[cle]
+
+
 func _forme_de_l_apercu(nom: String) -> Mesh:
-	if nom == "mur":
-		return Maison.maillage(Maison.MUR)
-	if nom == "porte":
-		return Maison.maillage(Maison.MUR_PORTE)
+	if nom == "sol" and maison.habits != null:
+		return maison.habits.maillage(maison.habits.fiche["sol"])
 	if nom == "sol":
 		var dalle := BoxMesh.new()
 		dalle.size = Vector3(Plan.CASE, 0.16, Plan.CASE)
@@ -280,6 +354,7 @@ func _forme_de_l_apercu(nom: String) -> Mesh:
 	for t: Dictionary in Maison.triangles_du_toit({Vector2i.ZERO: true}):
 		for point: Vector3 in t["points"]:
 			st.add_vertex(point + Vector3(-Plan.CASE / 2.0, Maison.HAUT_TOIT, -Plan.CASE / 2.0))
+	st.generate_normals()
 	return st.commit()
 
 
@@ -556,6 +631,13 @@ func _enregistrer() -> void:
 	_sauvegarde.compte[CLE_COMPTE] = maison.plan.vers_liste()
 	_sauvegarde.demander_sauvegarde()
 	_annoncer()
+
+
+# Cassée par un ennemi : les matériaux sont perdus.
+func _sur_piece_tombee(piece: String, perdues: int) -> void:
+	_enregistrer()
+	var texte := "La porte de ta maison est tombée" if piece == "porte" else "Un mur de ta maison est tombé"
+	_messages.message(texte + (", avec le toit" if perdues > 1 else ""), COULEUR_REFUS)
 
 
 func _refuser(raison: String) -> void:

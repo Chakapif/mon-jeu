@@ -4,6 +4,7 @@
 	"description": "Dans la fenêtre de Maëlle, le coffre personnel et le menu d'Échap, les boutons ont un fond, un bord doré et des coins. Ils s'éclairent sous la souris, foncent quand on appuie, et sont gris quand ils ne servent pas. C'est l'aspect de « Tout vendre » chez les marchands.",
 	"ou": "Chez Maëlle, au coffre personnel, et dans le menu d'Échap.",
 	"lieu": null,
+	"commande": "/lieu maelle",
 	"comment": "Échap, ou clic droit sur Maëlle ou sur le coffre.",
 	"reglages": [
 		{"nom": "Les couleurs, le bord, les coins et les marges de tous ces boutons", "fichier": "assets/interface/themes/commun.tres"}

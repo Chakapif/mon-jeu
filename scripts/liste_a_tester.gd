@@ -6,7 +6,10 @@ extends Node
 ## sont celles de messages/a_tester.jsonl, relu chaque seconde : on peut les changer
 ## pendant la partie. Une ligne du fichier par essai :
 ##   {"id": "coffre", "texte": "Ouvre ton coffre", "trace": "\\[butin\\] .*coffre"}
-##   {"fiche": "tour_ouverte"}   le nom, la trace et le lieu viennent de la fiche
+##   {"fiche": "tour_ouverte"}   le nom, la trace, le lieu et la commande viennent de la fiche
+## « lieu » ([x, y, z]) et « commande » (« /dragons 1 ») donnent un bouton à la ligne : il
+## déplace le héros, puis lance la commande par le registre (commandes_terminal.gd), et
+## par rien d'autre. Une commande que le jeu ne connaît pas est refusée.
 ## "trace" : l'évènement qui coche la ligne, cherché dans ce que le journal de partie
 ## note (Debug.ligne_notee). "coche": true ou false, coché d'office ou à refaire.
 ## Sans --terminal, les lignes sont les fiches jouables (fiches_essais.gd) dont le
@@ -21,11 +24,13 @@ extends Node
 signal change
 
 const Fiches := preload("res://scripts/fiches_essais.gd")
+const Aide := preload("res://scripts/aide_commandes.gd")
 const DOSSIER := "user://messages"
 const FICHIER := DOSSIER + "/a_tester.jsonl"
 const ETAT := DOSSIER + "/a_tester_etat.json"
 const ETAT_FICHES := DOSSIER + "/fiches_essais_etat.json"
 const INTERVALLE := 1.0  # s entre deux lectures
+const BORD := 2000.0     # m : au-delà, ce n'est pas un lieu
 const GARDES := 200      # états retenus pour des lignes qui ne sont plus dans la liste
 
 const PAR_LE_JOURNAL := "par le journal"
@@ -35,7 +40,7 @@ const PAR_L_ASSISTANT := "par l'assistant"
 ## Faux : la liste suit les fiches d'essai. Un test le change.
 static var par_le_fichier := OS.get_cmdline_user_args().has("--terminal")
 
-## Dans l'ordre : {"id", "texte", "fiche", "trace"}.
+## Dans l'ordre : {"id", "texte", "fiche", "trace", "commande", "lieu"} ; lieu : [x, y, z], ou [].
 var lignes: Array[Dictionary] = []
 ## Ce qui n'a pas pu être lu, en clair.
 var erreurs: Array[String] = []
@@ -140,6 +145,11 @@ func _ajouter_la_ligne(brut: String, numero: int) -> String:
 		return ""
 	if ligne["fiche"] != "" and fiche_de(ligne).is_empty():
 		erreurs.append("ligne %d : fiche inconnue, « %s »" % [numero, ligne["fiche"]])
+	if json.data.get("lieu") != null and _lieu(json.data["lieu"]).is_empty():
+		erreurs.append("ligne %d : « lieu » s'écrit [x, y, z]" % numero)
+	if ligne["commande"] != "" and not commande_connue(ligne["commande"]):
+		erreurs.append("ligne %d : commande inconnue, « %s »" % [numero, ligne["commande"]])
+		ligne["commande"] = ""
 	if ligne["trace"] != "":
 		var trace := RegEx.create_from_string(ligne["trace"], false)
 		if trace.is_valid():
@@ -154,18 +164,41 @@ func _ajouter_la_ligne(brut: String, numero: int) -> String:
 # Ce qui manque vient de la fiche. Une valeur vide compte comme absente.
 func _comprendre(brute: Dictionary) -> Dictionary:
 	var ligne := {}
-	for cle in ["id", "texte", "fiche", "trace"]:
+	for cle in ["id", "texte", "fiche", "trace", "commande"]:
 		ligne[cle] = str(brute[cle]).strip_edges() if brute.get(cle) != null else ""
 	var fiche := fiche_de(ligne)
 	if ligne["texte"] == "":
 		ligne["texte"] = str(fiche.get("nom", ""))
 	if ligne["trace"] == "":
 		ligne["trace"] = str(fiche.get("trace", ""))
+	if ligne["commande"] == "":
+		ligne["commande"] = str(fiche.get("commande", ""))
+	ligne["lieu"] = _lieu(brute.get("lieu"))
+	if ligne["lieu"].is_empty():
+		ligne["lieu"] = _lieu(fiche.get("lieu"))
 	for nom in [ligne["fiche"], ligne["texte"]]:
 		if ligne["id"] == "":
 			ligne["id"] = nom
 	ligne["id"] = _en_un_mot(ligne["id"])
 	return ligne
+
+
+# [x, y, z], ou « x y z » écrit à la porte. [] : ce n'est pas un lieu.
+static func _lieu(voulu: Variant) -> Array:
+	if voulu is String:
+		var nombres := Array(voulu.replace(",", " ").split(" ", false))
+		if not nombres.all(func(n: String) -> bool: return n.is_valid_float()):
+			return []
+		voulu = nombres.map(func(n: String) -> float: return float(n))
+	if not voulu is Array or voulu.size() != 3 or not voulu.all(func(n: Variant) -> bool:
+			return (n is float or n is int) and is_finite(n) and absf(n) <= BORD):
+		return []
+	return voulu
+
+
+## Vrai si [param ligne] commence par « / » et une commande déclarée par le jeu.
+static func commande_connue(ligne: String) -> bool:
+	return ligne.begins_with("/") and ligne.get_slice(" ", 0).substr(1) in Aide.noms()
 
 
 # Pour se relire dans le journal.
@@ -280,6 +313,9 @@ func _ecrire(chemin: String, contenu: String) -> bool:
 func _montrer() -> Array:
 	return lignes.map(func(ligne: Dictionary) -> Dictionary:
 		var montree := ligne.duplicate()
+		for cle in ["commande", "lieu"]:
+			if montree[cle].is_empty():
+				montree.erase(cle)  # une ligne sans bouton garde sa forme
 		montree["coche"] = false
 		montree.merge(_etats.get(ligne["id"], {}), true)
 		return montree)
@@ -345,13 +381,17 @@ func _refus(nouvelles: Array) -> String:
 	for ligne in nouvelles:
 		if not ligne is Dictionary or _comprendre(ligne)["texte"] == "":
 			return "Il faut un « texte », ou une « fiche » connue : %s" % [ligne]
+		if str(ligne.get("commande", "")) != "" and not commande_connue(str(ligne["commande"])):
+			return "Commande inconnue : %s (/aide liste les commandes)" % ligne["commande"]
+		if ligne.get("lieu") != null and str(ligne["lieu"]) != "" and _lieu(ligne["lieu"]).is_empty():
+			return "« lieu » s'écrit « x y z », en mètres : %s" % ligne["lieu"]
 	return ""
 
 
 # Un « coche » redemandé ici s'applique, même si le fichier le disait déjà.
 func _en_texte(ligne: Dictionary) -> Dictionary:
 	var propre := {}
-	for cle: String in ["id", "texte", "fiche", "trace", "coche"]:
+	for cle: String in ["id", "texte", "fiche", "trace", "commande", "lieu", "coche"]:
 		if ligne.get(cle) != null and str(ligne[cle]) != "":
 			propre[cle] = ligne[cle]
 	var id: String = _comprendre(ligne)["id"]

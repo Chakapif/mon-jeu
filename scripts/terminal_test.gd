@@ -773,9 +773,21 @@ func envoyer(texte: String) -> void:
 		noter("Message enregistré")
 
 
+## Un bouton a été cliqué : la même chose que cette ligne tapée dans l'onglet 1.
+func lancer(ligne: String, origine: String) -> String:
+	var envoyee := _contexte()
+	var resultat := _executer(AideCommandes.corriger(ligne) if AideCommandes.actif() else ligne)
+	envoyee.merge({"texte": ligne, "resultat": resultat, "origine": origine}, true)
+	get_node("/root/Debug").noter("terminal", "%s, %s -> %s" % [ligne, origine, resultat.get_slice("\n", 0)])
+	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
+	_ecrire(envoyee)
+	return resultat
+
+
 func _executer(ligne: String) -> String:
 	if not AideCommandes.actif():
 		return Commandes.executer(ligne)
+	_annuler_ce_qui_attend(ligne)
 	var systeme := AideCommandes.systeme_a_allumer(ligne)
 	if systeme != "":
 		return _allumer_puis_lancer(systeme, ligne)
@@ -794,6 +806,16 @@ func _lancer_la_commande(ligne: String) -> String:
 			and heros.global_position.distance_to(avant) > DEPLACE_M:
 		abri.proteger("déplacé par %s" % ligne)
 	return dit
+
+
+# Une commande attend que la carte soit rechargée, et le joueur en tape une autre qui le
+# déplace : la première ne doit pas partir ensuite et l'emmener ailleurs.
+func _annuler_ce_qui_attend(ligne: String) -> void:
+	var fiche := AideCommandes.fiche_de(ligne)
+	if _a_lancer.is_empty() or not (fiche.get("hors_essai", false) or fiche.get("au_sol", false)):
+		return
+	get_node("/root/Debug").noter("terminal", "%s, qui attendait, est annulée par %s" % [_a_lancer["ligne"], ligne])
+	_a_lancer = {}
 
 
 func _allumer_puis_lancer(systeme: String, ligne: String) -> String:

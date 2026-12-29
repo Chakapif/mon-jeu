@@ -56,6 +56,7 @@ var _masques := {}  # héros -> son masque de collision d'avant
 var _continus := {} # nom -> son qui dure
 var _temps := 0.0
 var _change := false
+var _tour := 0  # change quand gagner() coupe court
 var _conseils := {} # erreur -> combien de fois
 
 @onready var _phases: Array = [$Sol, $Dos, $Ventre]
@@ -84,6 +85,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	var fiche: Dictionary = reglages["ver"]
 	vie_par_phase = ceili(ExamenDegats.seuil_pour(self, float(fiche["examen_s"])) * float(fiche["vie_en_examens"]))
 	ver = Cible.new(str(fiche["nom"]), vie_par_phase * _phases.size(), float(fiche["rayon"]))
+	ver.fin_gagnee = gagner
 	add_child(ver)
 	examen = ExamenDegats.new()
 	add_child(examen)
@@ -178,6 +180,21 @@ func _sur_examen_fini(reussi: bool) -> void:
 	phase.examen_fini(reussi)
 
 
+## Le combat finit ici, gagné, où qu'il en soit (/kill) : dans son ventre, le cœur cède.
+func gagner() -> void:
+	if not en_cours or not ver.est_vivant():
+		return
+	examen.annuler()
+	_tour += 1  # un changement d'endroit déjà commencé s'arrête là
+	_change = false
+	var fin := _phases.size() - 1
+	if rang < fin:
+		phase.arreter()
+		_phases[0].montrer_l_ile(false)
+		_commencer_la_phase(fin)
+	_sur_phase_finie()
+
+
 func _sur_phase_finie() -> void:
 	if _change or not en_cours:
 		return
@@ -197,8 +214,9 @@ func _sur_phase_finie() -> void:
 	# Un nuage de sable, ou la nuit de sa gueule, cache le changement d'endroit.
 	for joueur in joueurs:
 		_voiler(joueur, Monde.couleur_du_sable() if rang != 1 else Color("0d0503"))
+	var tour := _tour
 	await get_tree().create_timer(VOILE_VIENT, false, true).timeout
-	if not en_cours or not is_inside_tree():
+	if tour != _tour or not en_cours or not is_inside_tree():
 		return
 	_change = false
 	phase.arreter()

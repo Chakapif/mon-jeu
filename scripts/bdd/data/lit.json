@@ -5,6 +5,6 @@
 	"danger_s": 10.0,
 	"ennemi_m": 10.0,
 	"portee_m": 3.0,
-	"pose": {"hauteur_m": 0.49, "vers_les_pieds_m": -0.2, "angle": 0.0},
+	"pose": {"hauteur_m": 0.47, "vers_les_pieds_m": 0.0, "angle": 0.0},
 	"geste": 1.6
 }

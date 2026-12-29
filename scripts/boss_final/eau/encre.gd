@@ -31,6 +31,7 @@ var reglages: Dictionary
 var noir := 0.0
 var ambiance: Environment
 
+var _claire: Environment  # l'eau sans encre
 var _temps := 0.0
 var _voulu := 0.0
 var _eclair := 0.0
@@ -45,6 +46,7 @@ var _semis := {}              # nœud suivi -> dernière position semée
 func preparer(valeurs: Dictionary, l_ambiance: Environment) -> void:
 	reglages = valeurs
 	ambiance = l_ambiance
+	_claire = l_ambiance.duplicate()
 	var bille := SphereMesh.new()
 	bille.radius = 0.16
 	bille.height = 0.32
@@ -170,9 +172,9 @@ func avancer(delta: float, reseau: Node3D, presence := 1.0) -> void:
 	else:
 		noir = move_toward(noir, _voulu, delta / float(reglages["fondu_s"]))
 	ambiance.fog_density = lerpf(float(reglages["brouillard_clair"]), float(reglages["brouillard_noir"]), noir)
-	ambiance.fog_light_color = Color(0.05, 0.28, 0.42).lerp(Color(0.0, 0.004, 0.012), noir)
-	ambiance.background_color = Color(0.03, 0.2, 0.33).lerp(Color(0.0, 0.002, 0.008), noir)
-	ambiance.ambient_light_energy = lerpf(0.9, 0.05, noir)
+	ambiance.fog_light_color = _claire.fog_light_color.lerp(Color(0.0, 0.004, 0.012), noir)
+	ambiance.background_color = _claire.background_color.lerp(Color(0.0, 0.002, 0.008), noir)
+	ambiance.ambient_light_energy = lerpf(_claire.ambient_light_energy, 0.05, noir)
 	reseau.regler_presence((1.0 - noir) * presence)
 	for noeud in _semis.keys():
 		if not is_instance_valid(noeud):

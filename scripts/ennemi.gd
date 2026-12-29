@@ -372,7 +372,9 @@ func _varier_les_animations() -> void:
 	var variete := _variete()
 	if variete.is_empty():
 		return
-	anim_repos = (variete["repos"] as Array).pick_random()
+	# Un repos choisi exprès pour lui (sa hache tenue à deux mains) reste le sien.
+	if anim_repos == "Idle":
+		anim_repos = (variete["repos"] as Array).pick_random()
 	if anim_recul != "":
 		anim_recul = variete["recul_a_l_envers"]
 		_recul_a_l_envers = true
@@ -669,10 +671,11 @@ func _est_perche(delta: float) -> bool:
 	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
 	if degagement_escalier > 0.0 and AbriDuHeros.sur_les_iles(_joueur):
 		return true
-	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer.
+	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer, ou
+	# si ce bâtiment se casse.
 	_heros_a_l_interieur = false
 	for batiment in AbriDuHeros.batiments(_joueur):
-		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)):
+		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)) and not _peut_y_entrer(batiment):
 			return true
 		_heros_a_l_interieur = true
 	if route != null and (etat == Etat.POURSUITE or route.renonce()):
@@ -682,6 +685,11 @@ func _est_perche(delta: float) -> bool:
 		return false  # si haut qu'il soit, un escalier y mène
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
+
+
+# Une maison qui se casse (maison_attaquee.gd) n'arrête pas un ennemi. Un boss, si.
+func _peut_y_entrer(batiment: Node) -> bool:
+	return batiment.has_method("se_force") and batiment.se_force(_joueur.global_position) and not is_in_group("boss")
 
 
 func _noter_s_il_renonce(renonce: bool) -> void:
@@ -1054,7 +1062,10 @@ func _appeler_les_voisins() -> void:
 	var debug := get_node("/root/Debug")
 	var venus := PackedStringArray()
 	for voisin: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		# Déjà au combat, il ne viendra pas : inutile de chercher s'il entend. Trente ennemis
+		# serrés blessés d'un coup, c'était neuf cents rayons dans la même image.
 		if voisin != self and voisin.has_method("rejoindre") \
+				and (not voisin.has_method("peut_rejoindre") or voisin.peut_rejoindre()) \
 				and global_position.distance_to(voisin.global_position) <= rayon \
 				and _se_fait_entendre(voisin.global_position) and voisin.rejoindre(_acharne):
 			venus.append("%s à %.1f m" % [debug.id_de(voisin), global_position.distance_to(voisin.global_position)])
@@ -1077,13 +1088,17 @@ func _se_fait_entendre(point: Vector3) -> bool:
 ## secondes. Occupé, neutre ou incapable de repérer (gardien, mannequin) : non.
 ## Vrai s'il vient.
 func rejoindre(duree: float) -> bool:
-	if etat != Etat.REPOS or donnees["attitude"] != "hostile" or distance_detection <= 0.0 \
-			or _perdu_de_vue > 0.0:
+	if not peut_rejoindre():
 		return false
 	_acharne = maxf(_acharne, duree)
 	_changer_etat(Etat.POURSUITE)
 	SigneAlerte.poser(self)
 	return true
+
+
+func peut_rejoindre() -> bool:
+	return etat == Etat.REPOS and donnees["attitude"] == "hostile" and distance_detection > 0.0 \
+		and _perdu_de_vue <= 0.0
 
 
 ## Bombe fumigène : pendant [param secondes], il ne sait plus où est le joueur et
@@ -1093,6 +1108,10 @@ func perdre_de_vue(secondes: float) -> void:
 		return
 	_perdu_de_vue = maxf(_perdu_de_vue, secondes)
 	_acharne = 0.0
+	# Son bond est un geste : changer d'état ne l'arrête pas. Il finirait sur le héros, et la
+	# fumée ne compterait pas ce temps-là.
+	if _vif != null:
+		_vif.annuler()
 	_changer_etat(Etat.REPOS)
 
 

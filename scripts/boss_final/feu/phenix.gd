@@ -2,9 +2,10 @@ extends Node3D
 ## =============================================================================
 ## phenix.gd — Un grand oiseau de feu : son corps, son reflet, sa lueur
 ## =============================================================================
-## Des formes simples, à remplacer un jour par un vrai modèle : seule corps() est
-## à changer. Le même oiseau sert au vrai Phénix, à ses mirages et au fantôme. Il ne
-## décide rien : plateforme_feu.gd et attaques_feu.gd le déplacent.
+## Le même oiseau sert au vrai Phénix, à ses mirages et au fantôme. Il ne décide rien :
+## plateforme_feu.gd et attaques_feu.gd le déplacent.
+## Deux corps possibles : l'aigle brûlé (corps_phenix.gd, système « phenix_aigle »), ou des
+## formes simples, corps(), là où ce système est éteint.
 ##
 ## « reflet » : seul le vrai en a un, posé à plat sur la lave.
 ## Ses ailes, son inclinaison et sa traînée de feu viennent de sa vraie vitesse : on n'a
@@ -13,6 +14,8 @@ extends Node3D
 ## SONNE : paré, il a perdu l'équilibre et tangue au ras de la lave.
 enum Pose { PLANE, FLECHE, A_TERRE, SONNE }
 
+const SYSTEME := "phenix_aigle"
+const AIGLE := "res://scripts/boss_final/feu/corps_phenix.gd"  # chargé seulement s'il sert
 const LUEUR := "shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never;
 uniform vec4 couleur : source_color;
@@ -25,11 +28,16 @@ void fragment() {
 
 var pose := Pose.PLANE
 var sous_la_lave := false
-var a_un_reflet := true
+var a_un_reflet := true:
+	set(oui):
+		a_un_reflet = oui
+		if _aigle != null:
+			_aigle.porter_une_ombre(oui)
 ## Hauteur de la surface de la lave, dans le repère du parent.
 var surface := 0.0
 
 var _corps: Node3D
+var _aigle: Node3D           # le même, quand c'est l'aigle brûlé
 var _ailes: Array[Node3D] = []
 var _reflet: Node3D
 var _lueur: MeshInstance3D
@@ -44,17 +52,17 @@ var _bat := 0.0              # où en sont ses battements d'ailes
 
 ## [param bord] : la couleur de ses longues plumes ; sans elle, on ne voit qu'une tache.
 func preparer(envergure: float, couleur: Color, bord: Color, opacite := 1.0) -> void:
-	_corps = corps(envergure, _matieres, _ailes)
-	add_child(_corps)
 	# Le reflet : le même oiseau, écrasé sur la lave.
-	var reflets: Array[StandardMaterial3D] = []
-	var rien: Array[Node3D] = []
-	_reflet = corps(envergure, reflets, rien)
-	for m in reflets:
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.albedo_color = Color(1.0, 0.95, 0.75, 0.55)
-		m.emission_enabled = false
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if Catalogue.systeme_actif(SYSTEME):
+		_aigle = load(AIGLE).new()
+		_corps = _aigle
+		add_child(_corps)
+		_aigle.preparer(envergure, couleur, bord, opacite)
+		_reflet = _aigle.reflet()
+	else:
+		_corps = corps(envergure, _matieres, _ailes)
+		add_child(_corps)
+		_reflet = _reflet_simple(envergure)
 	_reflet.scale.y = 0.01
 	_reflet.top_level = true
 	add_child(_reflet)
@@ -70,9 +78,50 @@ func preparer(envergure: float, couleur: Color, bord: Color, opacite := 1.0) -> 
 	_lueur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_lueur)
 	_colorer(couleur, bord, opacite)
-	_trainee = _faire_la_trainee(couleur, bord, envergure)
-	add_child(_trainee)
+	if _aigle == null:  # l'aigle a ses propres braises
+		_trainee = _faire_la_trainee(couleur, bord, envergure)
+		add_child(_trainee)
 	_placer_au_sol()
+
+
+func _reflet_simple(envergure: float) -> Node3D:
+	var reflets: Array[StandardMaterial3D] = []
+	var rien: Array[Node3D] = []
+	var image := corps(envergure, reflets, rien)
+	for m in reflets:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(1.0, 0.95, 0.75, 0.55)
+		m.emission_enabled = false
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return image
+
+
+## Un mouvement joué une fois, dont le moment fort tombe dans [param dans_s] secondes
+## (0 : à sa propre allure). Il ne change que son allure. Sans effet sur les formes simples.
+func geste(nom: String, dans_s := 0.0) -> void:
+	if _aigle != null:
+		_aigle.geste(nom, dans_s)
+
+
+## Un coup reçu, qui lui prend [param part] de sa vie (0 à 1).
+func encaisser(part: float) -> void:
+	if _aigle != null:
+		_aigle.encaisser(part)
+
+
+## Il est cloué au sol, [param hauteur] mètres plus bas qu'à l'instant : on le voit tomber.
+func lacher(hauteur: float) -> void:
+	if _aigle != null:
+		_aigle.lacher(hauteur)
+
+
+## Il s'en va tout de suite. L'aigle, lui, laisse son corps se consumer là où il était :
+## « tombe » (sa vie est finie) ou « echappe » (il s'arrache du piège).
+func quitter(comment: String) -> void:
+	if _aigle != null and not sous_la_lave and is_visible_in_tree():
+		_aigle.reparent(get_parent())
+		_aigle.partir(comment)
+	queue_free()
 
 
 # De la braise qui reste derrière lui, d'autant plus longue qu'il va vite.
@@ -160,8 +209,11 @@ func _process(delta: float) -> void:
 		pique = clampf(_allure.y * 0.05, -0.7, 0.7)
 	_corps.rotation.z = lerp_angle(_corps.rotation.z, roule, clampf(8.0 * delta, 0.0, 1.0))
 	_corps.rotation.x = lerp_angle(_corps.rotation.x, pique, clampf(8.0 * delta, 0.0, 1.0))
-	_trainee.emitting = not sous_la_lave and pose != Pose.A_TERRE and _allure.length() > 3.0
-	_trainee.amount_ratio = lerpf(0.25, 1.0, vite)
+	if _aigle != null:
+		_aigle.vivre(delta, pose, _allure, sous_la_lave)
+	else:
+		_trainee.emitting = not sous_la_lave and pose != Pose.A_TERRE and _allure.length() > 3.0
+		_trainee.amount_ratio = lerpf(0.25, 1.0, vite)
 	for i in _ailes.size():
 		_ailes[i].rotation.z = lerp_angle(_ailes[i].rotation.z,
 			battement if i == 0 else -battement, clampf(12.0 * delta, 0.0, 1.0))

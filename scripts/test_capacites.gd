@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_capacites.gd — Vérifie les 4 capacités de la barre dans la vraie scène
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_capacites.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_capacites.gd
 ##
 ## Les touches 1 à 4 et les clics sont de vrais évènements injectés dans le
 ## moteur. Code de sortie 1 si un test échoue.

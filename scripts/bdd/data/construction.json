@@ -3,6 +3,7 @@
 	"pieces_max": 100,
 	"marche": 0.3,
 	"denivele_max": 1.5,
+	"deplacement_max_cases": 30,
 	"loin_des_ennemis": 10.0,
 	"loin_des_pnj": 4.0,
 	"zones_interdites": [
@@ -15,5 +16,11 @@
 		"mur": {"pierre": 2},
 		"porte": {"buche": 1, "pierre": 2},
 		"toit": {"buche": 2}
+	},
+	"attaque": {
+		"tient_s": {"porte": 10.0, "mur": 20.0},
+		"se_refait_s": 20.0,
+		"detour_m": {"porte": 25.0, "mur": 60.0},
+		"charge_heros_m": 25.0
 	}
 }

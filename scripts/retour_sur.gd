@@ -17,12 +17,14 @@ const Immortel := preload("res://scripts/immortel.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const COMMANDES := "res://scripts/commandes_terminal.gd"
 const SYSTEME := "retour_sur"
 const CHEMIN := "res://scripts/bdd/data/retour_sur.json"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const GROUPE := &"retour_sur"
 const SOL_M := 1.5    # le sol doit être à moins de ça sous les pieds
+const EAU_M := 0.5    # de l'eau jusqu'aux genoux, pas plus
 const HAUT_M := 6.0   # un refuge est au niveau du sol : on n'y cherche pas de toit
 
 var _reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
@@ -128,8 +130,11 @@ func mettre_a_l_abri(corps: CharacterBody3D, voulu: Vector3) -> String:
 
 ## "" si le héros peut arriver là.
 func pourquoi_pas_sur(corps: CharacterBody3D, point: Vector3) -> String:
-	if _sol(corps, point, 0.5, SOL_M) == null:
+	var sol: Variant = _sol(corps, point, 0.5, SOL_M)
+	if sol == null:
 		return "pas de sol sous les pieds"
+	if sol < PlaceDeCombat.NIVEAU_EAU - EAU_M:
+		return "dans l'eau"
 	if not get_node("/root/Sauvegarde").position_valide(corps, point):
 		return "dans le décor"
 	var distance := ennemi_le_plus_proche(point)

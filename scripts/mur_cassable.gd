@@ -31,15 +31,15 @@ signal change
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Fissures := preload("res://scripts/fissures.gd")
 const Arche := preload("res://scripts/arche_chateau.gd")
+const PieceDeMaison := preload("res://scripts/piece_de_maison.gd")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := "murs_cassables"
 const NOM := "Cassable"
 const AU_DESSUS := 3.0      # m de vide taillés plus haut que la courtine
 const PROFIL := "profil_m"
 const IMAGE := "image_m"
-const FISSURE := Color(0.13, 0.115, 0.1)  # le creux d'une fente, jamais noir
-const ARETE := Color(0.78, 0.74, 0.68)     # son bord éclaté, plus clair que le mur
 
 var reglages: Dictionary
 var pan: StaticBody3D
@@ -47,6 +47,7 @@ var pan: StaticBody3D
 var _coups := {-1: 0, 1: 0}  # par moitié : gauche et droite du contrefort
 var _maille: MeshInstance3D  # la courtine, ou tout le pan
 var _entier: Mesh
+var _moyenne := Color(0, 0, 0, 0)  # ses couleurs par point ; transparente, pas encore calculée
 var _morceaux := {}  # chaque modèle du pan -> son maillage entier
 var _courtine: CollisionShape3D
 var _arche := {}  # "x" le long du pan et "ouverture" en m, s'il porte une porte de côté
@@ -75,10 +76,13 @@ static func rendre_cassable(corps: StaticBody3D, fiche: Dictionary) -> Node:
 	return mur
 
 
-## Ce qui se casse dans ce corps : le mur qu'il porte, ou lui-même ; sinon null.
+## Ce qui se casse dans ce corps : le mur qu'il porte, lui-même, ou la pièce de maison dont il
+## est le battant ; sinon null.
 static func de(corps: Node) -> Node:
 	if corps == null or corps.has_method("est_perce"):
 		return corps
+	if corps.get_parent() is PieceDeMaison:
+		return corps.get_parent()
 	return corps.get_node_or_null(NOM)
 
 
@@ -354,8 +358,7 @@ func _tranche(bord: PackedVector2Array) -> MeshInstance3D:
 func _pierre(de_plus: float) -> BaseMaterial3D:
 	var modele := _entier.surface_get_material(0) as BaseMaterial3D
 	var matiere: BaseMaterial3D = modele.duplicate() if modele != null else StandardMaterial3D.new()
-	var teinte := matiere.albedo_color * (1.0 + de_plus)
-	matiere.albedo_color = Color(teinte, 1.0)
+	matiere.albedo_color = Color(_teinte_du_mur() * (1.0 + de_plus), 1.0)
 	matiere.vertex_color_use_as_albedo = false  # ce qu'on ajoute n'a pas de couleurs par point
 	if pan.has_meta(IMAGE):
 		matiere.uv1_triplanar = true
@@ -364,86 +367,37 @@ func _pierre(de_plus: float) -> BaseMaterial3D:
 	return matiere
 
 
-# Des fentes qui partent du bord de l'entaille et traversent le mur : fines, brisées,
-# ramifiées, d'une largeur jamais égale. La lumière du mur les éclaire aussi.
+# Un mur coloré par point est plus sombre que sa seule matière : ce qu'on lui ajoute, sans
+# couleurs par point, prend leur moyenne. Godot les multiplie en lumière, pas à l'écran.
+func _teinte_du_mur() -> Color:
+	var matiere := _entier.surface_get_material(0) as BaseMaterial3D
+	if matiere == null:
+		return Color.WHITE
+	if not matiere.vertex_color_use_as_albedo:
+		return matiere.albedo_color
+	if _moyenne.a == 0.0:
+		var couleurs: Variant = _entier.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		_moyenne = Color.WHITE
+		if couleurs is PackedColorArray and not couleurs.is_empty():
+			var somme := Vector3.ZERO
+			for couleur: Color in couleurs:
+				somme += Vector3(couleur.r, couleur.g, couleur.b)
+			somme /= couleurs.size()
+			_moyenne = Color(somme.x, somme.y, somme.z)
+	return (matiere.albedo_color.srgb_to_linear() * _moyenne).linear_to_srgb()
+
+
+# Des fentes qui partent du bord de l'entaille et traversent le mur.
 func _fissures(cote: int, part: float) -> MeshInstance3D:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash([pan.name, cote, "fissures"])
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bord := _profil(cote, part)
-	for i in range(1, bord.size() - 1):
-		var ou := float(i) / (bord.size() - 1)  # à gauche elles vont à gauche, au milieu vers le bas
-		var angle := lerpf(-PI * 0.95, -PI * 0.05, ou) + hasard.randf_range(-0.3, 0.3)
-		_fente(st, hasard, bord[i], angle, hasard.randf_range(1.3, 3.2) * (0.6 + part),
-			hasard.randf_range(0.03, 0.06), 2)
-	var piece := MeshInstance3D.new()
-	piece.name = "Fissures"
-	piece.mesh = st.commit()
-	var matiere := StandardMaterial3D.new()
-	matiere.vertex_color_use_as_albedo = true
-	matiere.vertex_color_is_srgb = true
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.roughness = 1.0
-	matiere.metallic_specular = 0.0
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	piece.material_override = matiere
-	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return piece
+	return Fissures.tracer(hasard, _profil(cote, part), _cap_de_fente, Vector2(1.3, 3.2) * (0.6 + part),
+		Rect2(cote * float(reglages["centre_m"]) - 3.5, 0.05, 7.0, taille_courtine().y + 3.0), _demi_epaisseur)
 
 
-# Une fente et ses branches. [param large] : au départ, en mètres ; elle s'affine jusqu'au bout.
-func _fente(st: SurfaceTool, hasard: RandomNumberGenerator, depart: Vector2, angle: float,
-		longueur: float, large: float, branches: int) -> void:
-	var centre: float = signf(depart.x) * float(reglages["centre_m"])
-	var points := PackedVector2Array([depart])
-	var largeurs := PackedFloat32Array([large])
-	var fait := 0.0
-	var cap := angle
-	while fait < longueur:
-		var pas := hasard.randf_range(0.07, 0.24)
-		# Elle zigzague autour de sa direction, comme une pierre qui cède grain par grain.
-		cap = lerpf(cap, angle, 0.5) + hasard.randf_range(-0.75, 0.75)
-		var suite := points[-1] + Vector2(cos(cap), sin(cap)) * pas
-		if suite.y < 0.05 or absf(suite.x - centre) > 3.5:
-			break
-		fait += pas
-		points.append(suite)
-		largeurs.append(maxf(large * (1.0 - fait / longueur) * hasard.randf_range(0.45, 1.3), 0.004))
-		if branches > 0 and hasard.randf() < 0.16:
-			var cote_branche := 1.0 if hasard.randf() < 0.5 else -1.0
-			_fente(st, hasard, suite, cap + cote_branche * hasard.randf_range(0.5, 1.1),
-				(longueur - fait) * hasard.randf_range(0.3, 0.7), largeurs[-1] * 0.7, branches - 1)
-	if points.size() < 2:
-		return
-	# D'abord la pierre abîmée autour, puis l'arête éclatée du dessus, puis le creux.
-	var efface := Color(FISSURE, 0.0)
-	_ruban(st, points, largeurs, [-1.7, 0.0, 1.7], [efface, Color(FISSURE, 0.45), efface])
-	_ruban(st, points, largeurs, [0.4, 1.0], [Color(ARETE, 0.6), Color(ARETE, 0.2)])
-	_ruban(st, points, largeurs, [-0.5, 0.5], [Color(FISSURE, 0.95), Color(FISSURE, 0.95)])
-
-
-# Un ruban le long de la fente, sur les deux faces du mur. [param crans] : ses lignes, en
-# largeurs de fente, du bas vers le haut du mur ; [param couleurs] : une par ligne.
-func _ruban(st: SurfaceTool, points: PackedVector2Array, largeurs: PackedFloat32Array,
-		crans: Array[float], couleurs: Array[Color]) -> void:
-	var vers_le_haut := 1.0 if (points[-1] - points[0]).orthogonal().y >= 0.0 else -1.0
-	var lignes: Array[PackedVector3Array] = []
-	for k in points.size():
-		var travers := (points[mini(k + 1, points.size() - 1)] - points[maxi(k - 1, 0)]).orthogonal().normalized()
-		var ligne := PackedVector3Array()
-		for cran in crans:
-			var p := points[k] + travers * vers_le_haut * largeurs[k] * cran
-			ligne.append(Vector3(p.x, p.y, _demi_epaisseur(p.y) + 0.02))
-		lignes.append(ligne)
-	for face: float in [1.0, -1.0]:
-		st.set_normal(Vector3(0, 0, face))
-		for k in points.size() - 1:
-			for b in crans.size() - 1:
-				for coin: Vector2i in [Vector2i(0, b), Vector2i(0, b + 1), Vector2i(1, b + 1),
-						Vector2i(0, b), Vector2i(1, b + 1), Vector2i(1, b)]:
-					st.set_color(couleurs[coin.y])
-					st.add_vertex(lignes[k + coin.x][coin.y] * Vector3(1, 1, face))
+# À gauche de l'entaille elles vont à gauche, au milieu vers le bas.
+func _cap_de_fente(bord: PackedVector2Array, i: int) -> float:
+	return Fissures.eventail(bord, i)
 
 
 # Bas dans le passage, plus gros de chaque côté : rien n'y arrête les pieds.

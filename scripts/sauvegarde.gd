@@ -166,6 +166,7 @@ var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
 var _corps: CharacterBody3D
 var _position_relue = null  # Vector3 à rendre au joueur, ou null
+var _batiment_deplace := false  # suivre_le_batiment() : ses murs n'existent qu'à l'image suivante
 var _ou_il_volait := Vector3.INF  # carte rechargée en plein vol : là où il était
 var _demandee := false
 var _suspendue := false
@@ -405,6 +406,9 @@ func suivre(corps: CharacterBody3D) -> void:
 	if _position_relue != null:
 		# Une image physique : le décor doit exister pour juger la position.
 		await get_tree().physics_frame
+		if _batiment_deplace:
+			_batiment_deplace = false
+			await get_tree().physics_frame
 		if not is_instance_valid(corps):
 			return
 		if position_valide(corps, _position_relue):
@@ -426,6 +430,19 @@ func suivre(corps: CharacterBody3D) -> void:
 	if quetes.has_signal("quete_rendue") and not quetes.is_connected("quete_rendue", _sur_quete_rendue):
 		quetes.connect("quete_rendue", _sur_quete_rendue)
 	_minuterie.start()
+
+
+## Un bâtiment du joueur a changé de place à l'ouverture (construction.gd) : le héros et
+## les objets au sol enregistrés dedans ([param dedans] : Vector3 -> bool) le suivent.
+func suivre_le_batiment(dedans: Callable, ecart: Vector3) -> void:
+	_batiment_deplace = _position_relue != null
+	if _position_relue != null and dedans.call(_position_relue):
+		_position_relue += ecart
+	for fiche: Dictionary in au_sol:
+		var p := Vector3(fiche["position"][0], fiche["position"][1], fiche["position"][2])
+		if dedans.call(p):
+			p += ecart
+			fiche["position"] = [p.x, p.y, p.z]
 
 
 # Les ennemis de la carte n'arrivent que quelques images après elle (elephants_guerre.gd).

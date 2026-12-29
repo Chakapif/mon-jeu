@@ -4,6 +4,7 @@
 	"description": "Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/lieu mannequins",
 	"comment": "Frapper un squelette.",
 	"trace": "\\[combat\\] sort (coup_|auto_attaque)",
 	"reglages": [

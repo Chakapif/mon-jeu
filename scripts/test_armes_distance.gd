@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tests headless de l'arc et de l'arbalète, sur la carte d'essai :
-##   godot --headless --path . -s res://scripts/test_armes_distance.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_armes_distance.gd
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Butin := preload("res://scripts/butin.gd")

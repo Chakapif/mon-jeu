@@ -2,7 +2,7 @@
 	"id": "murs_cassables",
 	"nom": "Murs qui se cassent",
 	"description": "Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.",
-	"ou": "Un mur d'essai, posé à part près de l'éléphant de guerre. Les murs du château, eux, ne se cassent pas.",
+	"ou": "Un mur d'essai, posé à part près de l'éléphant de guerre. Ceux du château ont leur propre fiche.",
 	"lieu": [131, 0.5, 58],
 	"comment": "Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.",
 	"trace": "\\[combat\\] .* : (percé$|fissuré, encore)",

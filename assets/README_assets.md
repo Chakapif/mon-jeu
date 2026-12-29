@@ -183,6 +183,8 @@ Aucun n'est encore placé dans les scènes du jeu. `scripts/test_modeles.gd` les
 | `quaternius/creatures` | 16 créatures animées : gobelin, loup, orcs, dragons, démon, yéti, champignon, fantôme, blob, géant, Hywirl (Élémentaire de foudre), Goleling (ses gardiens), pieuvre et tentacule | Quaternius, via poly.pizza (pages listées dans son `License.txt`) |
 | `quaternius/maison-modulaire` | 5 pièces pour construire une maison (sol, murs, cadre de porte, poteau) et les matières du toit | Quaternius, « Medieval Village MegaKit » ; copie de la banque, voir `banque/quaternius/maison-modulaire/SOURCES.md` |
 | `quaternius/rodeur` | le héros de la carte d'essai : 30 476 triangles, 4 maillages, os nommés comme ceux de KayKit, sans animation | [tenue](https://quaternius.itch.io/modular-character-outfits-fantasy) et [tête](https://quaternius.itch.io/universal-base-characters) de Quaternius ; changements dans son `License.txt` |
+| `maison` | la maison à construire de la carte d'essai, une ferme de rondins au toit de bardeaux : 10 pièces sans image et 5 matières qu'elles partagent (la chaumière de torchis attend dans `banque/maison-torchis`) ; `habits_maison.gd` les réunit | fabriquée avec `outils/maison/`, photos de Poly Haven, CC0 (`SOURCES.md`) |
+| `canon` | le canon réaliste de la carte d'essai : fût, affût, plateau, boulets | « Cannon 01 », Poly Haven, CC0, changé avec `outils/canon/` (`SOURCES.md`) |
 
 `planeur/planeur.glb` ne vient d'aucun pack : `outils/fabriquer_planeur.py` le fabrique (2 524 triangles, sans image).
 
@@ -194,8 +196,15 @@ gobelin 2,95 et loup 2,70, à réduire au placement.
 `creatures/gobelin_voleur` : le gobelin voleur, fait à partir d'un modèle CC-BY avec
 `outils/gobelin/fabriquer.py`. Auteur à citer : `CREDITS.md`.
 
+`camp/` : l'or perdu et le terrier du gobelin voleur, fabriqués par nous avec des photos de
+Poly Haven (CC0). Sources : `camp/License.txt`.
+
 `creatures/elephant_guerre` : l'éléphant de guerre (`scenes/elephant_guerre.tscn`), fait à partir
 d'un modèle CC-BY de la banque avec `outils/elephant/fabriquer.py`. Auteur à citer : `CREDITS.md`.
+
+`creatures/squelettes` : les squelettes et draugrs réalistes de la carte d'essai, montés avec
+`outils/squelettes/` : de vrais os (BodyParts3D, CC-BY 4.0) et douze modèles CC-BY. Un seul fichier par ennemi : corps, armes et gestes de
+KayKit dedans, yeux à part (« Eyes »). Auteurs à citer : `CREDITS.md`.
 
 ### À télécharger à la main (itch.io, navigateur)
 
