@@ -407,13 +407,12 @@ func _combat_final() -> void:
 	_combat.tuer(true, "chrono fini")
 	_verifier(_donnees.personnage.obtenir_pv() == 0, "la fin du temps tue quand même")
 	punitions.free()
-	for i in 600:
+	for i in 600:  # la vie revient au noir, les sorts seulement quand l'image est revenue
 		await physics_frame
-		if _donnees.personnage.obtenir_pv() > 0:
+		if not _combat._en_mort():
 			break
-	await _secondes(1.0)
 	await _nouveau()
-	_combat.lancer("bouclier_mage")
+	_verifier(_combat.lancer("bouclier_mage"), "revenu au départ : le sort part")
 	_combat.recevoir_degats(200)
 	await _secondes(1.0)
 	_verifier(_combat.protege(), "combat fini : il tient de nouveau 3 s")
