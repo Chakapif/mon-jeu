@@ -28,6 +28,7 @@ const GROUPE := &"pays_voisins"
 const TOUTES_LES := 0.25   # s entre deux regards sur la distance
 const PAS_HORIZON := 8     # un point du relief sur huit
 const SOUS_LE_SOL := 3.0   # m : l'horizon passe sous le vrai terrain
+const LONG_MS := 25.0
 const MORCEAUX_RETIRES := 40  # nœuds rendus d'un coup
 
 enum Etat { LOIN, PREPARE, POSE, LA, RETIRE }
@@ -323,11 +324,15 @@ func _travailler(budget_ms: float) -> void:
 	var fin := Time.get_ticks_usec() + budget_ms * 1000.0
 	while not _a_faire.is_empty():
 		var avant := Time.get_ticks_usec()
-		var suite: Variant = (_a_faire.pop_front() as Callable).call()
+		var etape: Callable = _a_faire.pop_front()
+		var suite: Variant = etape.call()
 		if suite is Array:
 			for i in suite.size():
 				_a_faire.insert(i, suite[i])
-		_pire_ms = maxf(_pire_ms, (Time.get_ticks_usec() - avant) / 1000.0)
+		var duree := (Time.get_ticks_usec() - avant) / 1000.0
+		_pire_ms = maxf(_pire_ms, duree)
+		if duree > LONG_MS:  # une image de trop se voit : dire laquelle
+			_noter("morceau long, %.0f ms : %s de %s" % [duree, etape.get_method(), etape.get_object()])
 		if Time.get_ticks_usec() >= fin:
 			break
 	if not _a_faire.is_empty():

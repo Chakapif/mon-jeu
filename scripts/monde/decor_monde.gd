@@ -104,8 +104,13 @@ func _poser_le_paquet(case: String, modele: String, places: Array) -> void:
 	paquet.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	paquet.multimesh.mesh = _maillage(modele)
 	paquet.multimesh.instance_count = places.size()
-	for i in places.size():
-		paquet.multimesh.set_instance_transform(i, places[i])
+	# D'un bloc : nature.gd relit ce tampon, et sans écran Godot ne garde que celui-là.
+	var tampon := PackedFloat32Array()
+	for t: Transform3D in places:
+		var b := t.basis
+		tampon.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y,
+			b.x.z, b.y.z, b.z.z, t.origin.z]))
+	paquet.multimesh.buffer = tampon
 	paquet.visibility_range_end = VUS_JUSQU_A
 	add_child(paquet)
 
