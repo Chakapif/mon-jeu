@@ -528,17 +528,22 @@ static func lister_equipements() -> Array:
 
 
 ## Ce que lance la case [param id] avec l'arme [param cle_arme] : la capacité
-## qui la "remplace" pour une arme à distance, sinon elle-même.
+## qui la "remplace" pour une arme à distance, sinon elle-même. Un tir se fait avec le
+## geste de l'arme : un arc ne se tient pas comme une arbalète.
 static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 	var capacite := obtenir_capacite(id)
 	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
 			or not systeme_actif("armes_a_distance"):
 		return capacite
+	var tir := capacite if capacite.get("demande_arme", "") == "distance" else {}
 	for autre in lister_capacites():
 		if autre.get("remplace", "") == id:
-			var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
-			return autre if geste == "" else autre.merged({"animation": geste}, true)
-	return capacite
+			tir = autre
+			break
+	if tir.is_empty():
+		return capacite
+	var geste: String = obtenir_objet(cle_arme)["tenue"].get("tir", "")
+	return tir if geste == "" else tir.merged({"animation": geste}, true)
 
 
 ## Les clips de tir propres à une arme : à charger avec ceux des capacités.

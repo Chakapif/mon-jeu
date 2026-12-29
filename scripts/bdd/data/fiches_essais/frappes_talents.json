@@ -1,0 +1,28 @@
+{
+	"id": "frappes_talents",
+	"nom": "Sorts de l'arbre : frapper au bon moment",
+	"description": "Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qui blesse tout autour pendant 2 s, même en avançant ; et le coup brutal, long à lever, qui étourdit deux fois plus longtemps celui qui préparait un gros coup. Elfe : le tir en éventail, trois flèches qui touchent toutes de près ; et la flèche explosive, qui se plante, suit celui qui la porte et saute après 3 s, ou dès qu'on rappuie. Le talent Large éventail augmente les dégâts de l'éventail.",
+	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
+	"lieu": null,
+	"comment": "Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Il faut un arc ou une arbalète pour les deux tirs, une arme de corps à corps pour les deux autres. Coup brutal : le lancer dès que le cercle d'un gros coup apparaît. Flèche explosive : la planter dans un ennemi, attendre que les autres s'approchent, rappuyer. Tir en éventail : le plus près possible.",
+	"trace": "\\[combat\\] (tourbillon : \\d+ coup|flèche explosive : |sort (coup_brutal_chevalier|tir_en_eventail) )",
+	"reglages": [
+		{"nom": "Durée du tourbillon (s)", "fichier": "capacites.json", "cle": "tourbillon_lames.duree"},
+		{"nom": "Portée du tourbillon (m)", "fichier": "capacites.json", "cle": "tourbillon_lames.rayon"},
+		{"nom": "Dégâts d'une passe du tourbillon", "fichier": "capacites.json", "cle": "tourbillon_lames.degats"},
+		{"nom": "Vitesse gardée pendant le tourbillon (part)", "fichier": "capacites.json", "cle": "tourbillon_lames.facteur_vitesse"},
+		{"nom": "Dégâts du coup brutal", "fichier": "capacites.json", "cle": "coup_brutal_chevalier.degats"},
+		{"nom": "Temps pour lever le coup brutal (s)", "fichier": "capacites.json", "cle": "coup_brutal_chevalier.delai_impact"},
+		{"nom": "Étourdissement s'il préparait un gros coup (s)", "fichier": "capacites.json", "cle": "coup_brutal_chevalier.etourdit_annonce_s"},
+		{"nom": "Dégâts d'une flèche de l'éventail", "fichier": "capacites.json", "cle": "tir_en_eventail.degats"},
+		{"nom": "Écart entre deux flèches (degrés)", "fichier": "capacites.json", "cle": "tir_en_eventail.ecart_degres"},
+		{"nom": "Mèche de la flèche explosive (s)", "fichier": "capacites.json", "cle": "fleche_explosive.meche_s"},
+		{"nom": "Rayon de l'explosion (m)", "fichier": "capacites.json", "cle": "fleche_explosive.rayon_explosion"},
+		{"nom": "Recul de l'explosion (m)", "fichier": "capacites.json", "cle": "fleche_explosive.recul"}
+	],
+	"etat": "jouable",
+	"issue": 239,
+	"passer_au_jeu": "Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/frappes_talents.gd et scripts/fleche_explosive.gd.",
+	"noeud": "",
+	"systeme": "arbre_talents"
+}
