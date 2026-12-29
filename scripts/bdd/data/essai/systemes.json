@@ -119,5 +119,6 @@
 	"chute_au_sol": true,
 	"portails_de_pierre": true,
 	"ton_fantome": true,
-	"reglages_image": true
+	"reglages_image": true,
+	"lit_de_repos": true
 }
