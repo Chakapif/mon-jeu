@@ -27,7 +27,7 @@ func _physics_process(delta: float) -> void:
 	if _annonce > 0.0:
 		_annonce -= delta
 		if _annonce <= 0.0:
-			_renoncer()
+			_lacher_les_griffes()
 			boss._journal("griffes, joueur %s" % ("touché" if duel.coups.frapper("cethiel", "griffes", griffes.a_portee) else "manqué"))
 	elif _attente <= 0.0 and duel.joueur.get_node("CombatJoueur").est_vivant() \
 			and griffes.a_portee(duel.joueur.global_position):
@@ -48,6 +48,14 @@ func _tour(boss: Node3D, griffes: Node) -> PackedVector3Array:
 			loin += 0.25
 		tour.append(boss.global_position + sens * loin)
 	return tour
+
+
+# Le coup part : le dessin en relief ouvre ses sillons et s'efface seul.
+func _lacher_les_griffes() -> void:
+	if is_instance_valid(_zone) and _zone.has_method("frapper"):
+		_zone.frapper()
+		_zone = null
+	_renoncer()
 
 
 func _renoncer() -> void:

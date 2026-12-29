@@ -63,6 +63,7 @@ var _derniere := {}           # usage -> la dernière attaque choisie
 var _prevu: Array = []        # [heure, Callable] : la suite du coup à deux
 var _a_deux := false
 var _ouverte := 0.0           # secondes de roche ouverte restantes
+var _fentes := false          # effets_dragons.gd dessine la roche ouverte
 var _choc := false            # la charge en cours finira dans un mur
 var _combo := ""
 var _pique_origine: Dictionary
@@ -125,9 +126,11 @@ func en_dispute() -> bool:
 	return _a_deux and temps == Temps.DISPUTE
 
 
-## Part de la vie calculée de Cethiel (evenement_manche.gd).
-func part_de_vie() -> float:
-	return reglages["vie_part"]
+## Part de la vie calculée de Cethiel, après [param releves] résurrections
+## (evenement_manche.gd).
+func part_de_vie(releves: int) -> float:
+	var parts: Array = reglages["vie_part"]
+	return parts[clampi(releves, 0, parts.size() - 1)]
 
 
 func corps(qui: String) -> Node3D:
@@ -184,6 +187,8 @@ func _arreter() -> void:
 	noter("fin du combat à deux")
 	_prevu.clear()
 	coups.tout_oublier()
+	if not attaques.suspendu:
+		attaques._attendre_le_depart()  # il ne plonge pas à l'instant où elle tombe
 	_ouverte = 0.0
 	_choc = false
 	for feu: Arc in _feux():
@@ -479,8 +484,8 @@ func _mur_devant(longueur: float) -> float:
 ## La zone d'une attaque de Cethiel, au bord exact de ce qui blesse. Le dessin en relief
 ## vient d'effets_dragons.gd ; sans lui, un mince liseré de braise.
 func annoncer(attaque: String, tour: PackedVector3Array, duree: float, plus := {}) -> Node3D:
-	if ResourceLoader.exists(EFFETS_DRAGONS) and Catalogue.systeme_actif("effets_dragons"):
-		var effets: GDScript = load(EFFETS_DRAGONS)
+	var effets := effets_dragons()
+	if effets != null:
 		var connues: Dictionary = effets.reglages()["attaques"]
 		var cle := attaque if connues.has(attaque) else attaque.trim_suffix("_long")
 		if connues.has(cle) and connues[cle].has("scene"):
@@ -493,6 +498,14 @@ func annoncer(attaque: String, tour: PackedVector3Array, duree: float, plus := {
 		for k in pas:
 			points.append(tour[i].lerp(suivant, float(k) / pas))
 	return Effets.lisere(cethiel, points, 0.3, BRAISE, attaques.RECHERCHE_SOL)
+
+
+## Les dessins en relief (scripts/effets_dragons/), ou null s'ils manquent ou sont éteints.
+func effets_dragons(methode := "annoncer") -> GDScript:
+	if not ResourceLoader.exists(EFFETS_DRAGONS) or not Catalogue.systeme_actif("effets_dragons"):
+		return null
+	var effets: GDScript = load(EFFETS_DRAGONS)
+	return effets if effets.get_script_method_list().any(func(m: Dictionary) -> bool: return m["name"] == methode) else null
 
 
 ## Après le coup de pied (boss.gd) : le souffle, sauf si c'est Vorndrak qui enchaîne.
@@ -655,6 +668,8 @@ func a_travers_la_roche(degats: int) -> int:
 
 func ouvrir_la_roche(duree: float, pourquoi: String) -> void:
 	_ouverte = maxf(_ouverte, duree)
+	var effets := effets_dragons("ouvrir_la_roche")
+	_fentes = effets != null and effets.ouvrir_la_roche(cethiel, "cethiel", _ouverte) != null
 	noter("roche de Cethiel ouverte %.1f s : %s" % [duree, pourquoi])
 	roche_ouverte.emit(pourquoi)
 
@@ -666,7 +681,7 @@ func est_ouverte() -> bool:
 # Ouverte, la braise sort de son dos.
 func _tenir_la_roche(delta: float) -> void:
 	_ouverte = maxf(_ouverte - delta, 0.0)
-	if _ouverte <= 0.0 or not is_instance_valid(cethiel):
+	if _ouverte <= 0.0 or _fentes or not is_instance_valid(cethiel):
 		if is_instance_valid(_braise):
 			_braise.queue_free()
 		_braise = null

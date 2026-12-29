@@ -7,7 +7,8 @@ extends RefCounted
 ## sortir à temps : en courant, sans traverser un feu, vers un point hors de toutes
 ## les zones. Un coup est juste s'il était annoncé et qu'une sortie existait.
 ##   juge.regarder(delta)       à chaque image, avant de jouer
-##   juge.expliquer("souffle")  {"juste", "texte"}
+##   juge.expliquer("souffle")  {"juste", "suite", "texte"} ; « suite » : pas de sortie
+##                              parce qu'un coup d'avant l'étourdissait encore
 ## Il compte aussi les zones et les feux présents en même temps.
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -80,9 +81,11 @@ func expliquer(attaque: String) -> Dictionary:
 			if zone.is_empty() or _vues[nom]["depuis"] < zone["depuis"]:
 				zone = _vues[nom]
 	if zone.is_empty():
-		return {"juste": false, "texte": "aucune zone vue"}
+		return {"juste": false, "suite": false, "texte": "aucune zone vue"}
 	var annonce: float = _temps - zone["depuis"]
-	return {"juste": annonce >= ANNONCE_MIN and zone["sortie"] >= 0.0 and not zone.has("fermee"),
+	var juste: bool = annonce >= ANNONCE_MIN and zone["sortie"] >= 0.0 and not zone.has("fermee")
+	# Étourdi par un coup qu'on pouvait éviter, on prend le suivant : la suite d'une erreur.
+	return {"juste": juste, "suite": not juste and annonce >= ANNONCE_MIN and zone["etourdi"],
 		"texte": "annoncé %.1f s avant, %s%s%s" % [annonce,
 			"sortie à %.0f m" % zone["sortie"] if zone["sortie"] >= 0.0 else "AUCUNE SORTIE",
 			", étourdi quand la zone a paru" if zone["etourdi"] else "",
@@ -97,7 +100,7 @@ func _expliquer_le_feu() -> Dictionary:
 		if feu.menace(ici, _duel.attaques._horloge, 0.5):
 			depuis = maxf(depuis, _duel.attaques._horloge - feu.debut)
 	var pose: float = float(_duel.attaques.reglages["mur_boss"]["annonce_s"])
-	return {"juste": depuis >= 0.0, "texte": "feu allumé depuis %.1f s, annoncé %.1f s avant%s" % [depuis, pose,
+	return {"juste": depuis >= 0.0, "suite": false, "texte": "feu allumé depuis %.1f s, annoncé %.1f s avant%s" % [depuis, pose,
 		", encore étourdi" if _reste_etourdi() > 0.0 else ""]}
 
 

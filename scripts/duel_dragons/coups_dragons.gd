@@ -110,7 +110,7 @@ func toucher_un_dragon(victime: String, auteur: String, attaque: String) -> void
 	_retenir(attaque, victime)
 	var sa_fiche := fiche(attaque)
 	_retirer(victime, float(sa_fiche["entre_eux"]), auteur, attaque)
-	_ouvrir_une_plaie(victime)
+	_ouvrir_une_plaie(victime, auteur)
 	duel.reagir(victime, sa_fiche)
 	duel.noter("%s de %s touche %s" % [attaque, NOMS[auteur], NOMS[victime]])
 	entre_eux.emit(victime, auteur, attaque)
@@ -249,8 +249,16 @@ func _retirer(victime: String, part: float, auteur: String, attaque: String) -> 
 
 
 # Du feu qui sort du corps, tant qu'elle brûle : lisible sans un mot, sur tout modèle.
-func _ouvrir_une_plaie(victime: String) -> void:
+func _ouvrir_une_plaie(victime: String, auteur: String) -> void:
 	_fermer_la_plaie(victime)
+	var reste := float(duel.reglages["entre_eux"]["blessure_s"])
+	var effets: GDScript = duel.effets_dragons("plaie")
+	if effets != null:
+		var corps: Node3D = duel.cethiel if victime == "cethiel" else duel.attaques._dragon.corps()
+		var dessin: Node = effets.plaie(corps, auteur, corps.global_transform.affine_inverse() * _ou_saigner(victime), reste)
+		if dessin != null:
+			_plaies[victime] = {"noeud": dessin, "reste": reste, "suit": true}
+			return
 	var plaie := Node3D.new()
 	plaie.name = "Plaie"
 	var feu := (load(PLAIE) as PackedScene).instantiate() as Node3D
@@ -263,7 +271,7 @@ func _ouvrir_une_plaie(victime: String) -> void:
 	plaie.add_child(lueur)
 	add_child(plaie)
 	plaie.top_level = true
-	_plaies[victime] = {"noeud": plaie, "reste": float(duel.reglages["entre_eux"]["blessure_s"])}
+	_plaies[victime] = {"noeud": plaie, "reste": reste, "suit": false}
 	_placer_la_plaie(victime)
 
 
@@ -272,21 +280,24 @@ func _entretenir_les_plaies(delta: float) -> void:
 		_plaies[victime]["reste"] -= delta
 		if _plaies[victime]["reste"] <= 0.0 or not duel.est_la(victime):
 			_fermer_la_plaie(victime)
-		else:
+		elif not _plaies[victime]["suit"]:
 			_placer_la_plaie(victime)
 
 
 func _placer_la_plaie(victime: String) -> void:
-	var plaie: Node3D = _plaies[victime]["noeud"]
-	if victime == "cethiel":
-		var boss: Node3D = duel.cethiel
-		plaie.global_position = boss.global_position + Vector3.UP * boss.hauteur_visee * 0.6 \
-				+ boss.avant().cross(Vector3.UP) * boss.rayon_corps * 0.8
-	else:
-		plaie.global_position = duel.attaques._dragon.corps().global_position
+	(_plaies[victime]["noeud"] as Node3D).global_position = _ou_saigner(victime)
+
+
+func _ou_saigner(victime: String) -> Vector3:
+	if victime == "vorndrak":
+		return duel.attaques._dragon.corps().global_position
+	var boss: Node3D = duel.cethiel
+	return boss.global_position + Vector3.UP * boss.hauteur_visee * 0.6 \
+			+ boss.avant().cross(Vector3.UP) * boss.rayon_corps * 0.8
 
 
 func _fermer_la_plaie(victime: String) -> void:
 	if _plaies.has(victime):
-		_plaies[victime]["noeud"].queue_free()
+		if is_instance_valid(_plaies[victime]["noeud"]):
+			_plaies[victime]["noeud"].queue_free()
 		_plaies.erase(victime)

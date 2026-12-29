@@ -313,7 +313,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		var avis: Dictionary = juge.expliquer(a)
 		_dire("PRIS : %s, à %.1f m d'elle, %s" % [a, _boss.distance_bord(_heros.global_position), avis["texte"]])
 		if not avis["juste"]:
-			_releve["injustes"].append("%s à %.1f s (%s)" % [a, _heure, avis["texte"]]))
+			_releve["suivis" if avis["suite"] else "injustes"].append("%s à %.1f s (%s)" % [a, _heure, avis["texte"]]))
 	_attaques.attaque_annoncee.connect(func(a: String) -> void: _dire("Vorndrak annonce %s" % a))
 	_duel.coups.entre_eux.connect(func(v: String, _q: String, a: String) -> void: _compter("entre eux", a + " sur " + v))
 	_duel.roche_ouverte.connect(func(p: String) -> void:
@@ -329,14 +329,19 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		var volant: Node = _duel.combat
 		volant.reprendre_vie(-1, 0)
 		volant.reprendre_vie(roundi(volant.cible.personnage.obtenir_pv_max() * (6 - 2 * tour) / 6.0), tour)
+		_evenement.memoire.etat["releves"] = tour
 		_evenement._regler_la_vie(_boss)
 		if tour > 0:
 			_boss.relever(1.0, pow(1.15, tour))
 			while _boss.phase == _boss.Phase.RELEVE:
 				await physics_frame
+			# Ce qui a pu tomber sur le héros sans personne aux commandes ne compte pas.
+			Etourdissement.lever(_heros)
+			_personnage().restaurer_tout()
+			await _placer(12.0)
 		_boss.traquer()
 		_releve = {"choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0,
-			"injustes": [], "suites": []}
+			"injustes": [], "suivis": [], "suites": []}
 		juge.commencer()
 		var secondes := 0.0
 		_heure = 0.0
@@ -378,6 +383,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		print("        zones annoncées ou qui frappent en même temps : %.1f en moyenne, %d au plus ; feux allumés : %.1f en moyenne, %d au plus" % [
 			juge.zones_somme / secondes, juge.zones_max, juge.feux_somme / secondes, juge.feux_max])
 		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
+		print("        coups reçus encore étourdi du précédent : ", _releve["suivis"])
 		for cle: String in ["choix", "pris", "entre eux", "ouvertures"]:
 			print("        %s : %s" % [cle, _releve[cle]])
 		if not gagne:
