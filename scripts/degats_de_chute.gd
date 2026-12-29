@@ -18,7 +18,9 @@ extends Node
 ## longue-vue de MJ (vol_mj.gd) est aussi un vol, jusqu'au sol même rangée en l'air.
 ##
 ## Ne blessent pas non plus : tomber dans l'eau, descendre une pente ou un escalier
-## en courant (jamais de vide sous les pieds), être déplacé d'un coup.
+## en courant (jamais de vide sous les pieds), être déplacé d'un coup, ou porté : un
+## courant d'air ou l'Esprit du vent coupent la physique du héros, on compte de là où
+## ils le lâchent.
 ##
 ## Un geste qui rattrape une chute (double saut, charge) fait repartir le compte :
 ##   get_tree().call_group("degats_de_chute", "se_rattraper", joueur)
@@ -91,6 +93,8 @@ func _suivre(joueur: CharacterBody3D, suivi: Suivi) -> void:
 		suivi.avant = joueur.global_position
 		suivi.en_vol = true
 		return
+	if not joueur.is_physics_processing():  # porté
+		_recommencer(suivi, joueur.global_position)
 	var hauteur := _compter(joueur, suivi, vol._dans_l_eau())
 	if hauteur > 0.0:
 		_blesser(joueur, hauteur)

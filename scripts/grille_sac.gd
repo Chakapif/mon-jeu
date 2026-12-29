@@ -17,6 +17,8 @@ extends GridContainer
 ## Godot (case_objet.gd), le déplacement est fait par l'Inventaire.
 
 signal utilise(cle: String)
+## Maj + clic droit, si « protege_avec_maj » : le protéger de la vente, ou non.
+signal protection_demandee(cle: String)
 ## Clic droit aussi : la case, quand la pile précise compte.
 signal case_choisie(rang: int)
 ## Un déplacement refusé, et pourquoi.
@@ -34,6 +36,7 @@ var taille := TAILLE_CASE
 ## Vrai si les objets d'ici peuvent aller dans la barre d'objets, qui se sert
 ## dans le sac.
 var vers_barre := true
+var protege_avec_maj := false
 
 var _inventaire: Inventaire  # null : la grille ne fait que montrer
 var _montres: Array = []     # ce que montre chaque case
@@ -185,6 +188,7 @@ func _case(objet: Dictionary) -> Control:
 		return icone
 	icone.cle = String(objet.get("cle", ""))
 	icone.utilise.connect(_sur_clic_droit.bind(icone))
+	icone.protection_demandee.connect(protection_demandee.emit)
 	icone.tooltip_text = infobulle("%s  x%d" % [nom, quantite], objet)
 
 	var etiquette := Label.new()

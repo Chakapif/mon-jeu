@@ -13,9 +13,9 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const DALLE := Vector3(0.0, 100.0, 0.0)
-## La règle voulue pour Jeanzantest (issue 347), écrite seulement dans les données :
-## 8 % de la vie par mètre au-delà de 10 m.
-const REGLE_JEANZANTEST := {"chute_degats_par_m": 0.0, "chute_pv_part_par_m": 0.08, "chute_sans_danger_m": 10.0, "chute_sans_danger_comptee": 0.0}
+## La carte d'essai suit la règle du game designer (issue 347) : 8 % de la vie par mètre
+## au-delà de 10 m. Celle-ci, 1 point de vie par mètre, est la règle commune.
+const REGLE_LEGERE := {"chute_degats_par_m": 1.0, "chute_pv_part_par_m": 0.0, "chute_sans_danger_m": 2.0, "chute_sans_danger_comptee": 1.0}
 
 
 ## Le journal de partie, gardé en mémoire.
@@ -74,18 +74,20 @@ func _lancer() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 
 	print("-- Tomber --")
-	for hauteur: float in [3.0, 12.0, 40.0]:
-		await _tomber_de(hauteur)
-	await _hauteur_sans_danger()
+	for cas: Array in [[9.8, 0], [12.0, 16], [15.0, 40], [20.0, 80]]:
+		await _tomber_de(cas[0], cas[1])
+	_hauteurs_mortelles()
 	await _armure()
 	await _sauts()
 	await _dash_dans_le_vide()
+	await _cuirasse_et_rattrapage()
 	await _regle_d_une_autre_carte()
 	await _bruit()
 	await _mort()
 	await _dans_l_eau()
 	await _pentes()
 	await _deplace()
+	await _porte()
 	await _toits_du_chateau()
 
 	print("-- Voler --")
@@ -206,21 +208,30 @@ func _jusqu_au_sol() -> void:
 
 # --- Tomber -----------------------------------------------------------------------
 
-func _tomber_de(hauteur: float) -> void:
+# [param pour_cent] : la part de sa vie qu'il doit perdre.
+func _tomber_de(hauteur: float, pour_cent: int) -> void:
 	var lignes := _chutes().size()
 	var perdu := await _perte(func() -> void: await _lacher(hauteur))
-	_verifier(perdu == roundi(hauteur), "chute de %d m : %d points de vie" % [hauteur, perdu])
+	_verifier(_vaut(perdu, pour_cent), "chute de %.1f m : %d points de vie (%d %%)" % [hauteur, perdu, pour_cent])
 	var neuves := _chutes().slice(lignes)
-	var debut := "[chute] chute de %d m, %d points de vie, reste " % [hauteur, hauteur]
-	_verifier(neuves.size() == 1 and neuves[0].begins_with(debut)
-		and int(neuves[0].trim_prefix(debut)) == _perso.obtenir_pv_max() - perdu, "au journal : %s" % [neuves])
+	if pour_cent == 0:
+		_verifier(neuves.is_empty(), "rien au journal")
+		return
+	var ligne := "[chute] chute de %d m, %d points de vie, reste %d" % [hauteur, perdu, _perso.obtenir_pv_max() - perdu]
+	_verifier(neuves == [ligne], "au journal : %s" % [neuves])
 
 
-func _hauteur_sans_danger() -> void:
-	var sans_danger := Catalogue.reglage("chute_sans_danger_m")
-	var saut: float = _corps.force_saut ** 2 / (2.0 * _corps.gravite)
-	_verifier(sans_danger > saut and sans_danger < saut + 1.0, "la hauteur sans danger (%.1f m) est un saut (%.2f m)" % [sans_danger, saut])
-	_verifier(await _perte(func() -> void: await _lacher(sans_danger - 0.1)) == 0, "juste en dessous : rien")
+# À un pour cent près : la physique pose le héros à quelques centimètres du compte.
+func _vaut(perdu: int, pour_cent: float) -> bool:
+	var pv_max := _perso.obtenir_pv_max()
+	return absf(perdu - pv_max * pour_cent / 100.0) <= pv_max * 0.01
+
+
+func _hauteurs_mortelles() -> void:
+	for pv_max: int in [1000, 6900]:
+		_verifier(DegatsDeChute.degats(22.4, pv_max) < pv_max and DegatsDeChute.degats(22.6, pv_max) >= pv_max
+			and DegatsDeChute.degats(47.0, pv_max) >= pv_max,
+			"%d points de vie : on meurt à partir de 22,5 m, donc du sommet de la plus haute île" % pv_max)
 
 
 func _armure() -> void:
@@ -230,7 +241,7 @@ func _armure() -> void:
 			_perso.equipement.equiper_objet(objet["emplacement"], objet["id"])
 	var part: float = _corps.get_node("CombatJoueur").reduction_armure()
 	_verifier(part > 0.0, "le héros porte une armure")
-	_verifier(await _perte(func() -> void: await _lacher(20.0)) == 20, "l'armure n'y change rien (elle arrête %d %% des coups)" % roundi(part * 100.0))
+	_verifier(_vaut(await _perte(func() -> void: await _lacher(20.0)), 80), "l'armure n'y change rien (elle arrête %d %% des coups)" % roundi(part * 100.0))
 	_perso.equipement.charger_dictionnaire(equipement)
 
 
@@ -257,26 +268,31 @@ func _mettre_les_reglages(regle: Dictionary) -> Dictionary:
 	return avant
 
 
-# Celle de Jeanzantest, et la moitié avec la cuirasse.
+# Chaque carte peut avoir la sienne, sans toucher au script.
 func _regle_d_une_autre_carte() -> void:
-	var avant := _mettre_les_reglages(REGLE_JEANZANTEST)
-	var pv_max := _perso.obtenir_pv_max()
-	_verifier(await _perte(func() -> void: await _lacher(9.8)) == 0, "autre règle, 9,8 m : rien")
-	var perdu := await _perte(func() -> void: await _lacher(15.0))
-	_verifier(absi(perdu - roundi(pv_max * 0.40)) <= pv_max * 0.01, "autre règle, 15 m : %d points de vie sur %d (40 %%)" % [perdu, pv_max])
+	var avant := _mettre_les_reglages(REGLE_LEGERE)
+	for hauteur: float in [1.9, 3.0, 12.0, 40.0]:
+		var attendu := roundi(hauteur) if hauteur > 2.0 else 0
+		var perdu := await _perte(func() -> void: await _lacher(hauteur))
+		_verifier(perdu == attendu, "règle légère, %.1f m : %d points de vie" % [hauteur, perdu])
+	_mettre_les_reglages(avant)
 
+
+# La moitié avec la cuirasse, si la carte le veut ; et un geste qui rattrape la chute.
+func _cuirasse_et_rattrapage() -> void:
+	var pv_max := _perso.obtenir_pv_max()
 	_verifier(Catalogue.obtenir_objet("cuirasse")["chute_moins_pct"] == 0, "sur cette carte, la cuirasse n'y change rien")
 	var equipement: Dictionary = _perso.equipement.vers_dictionnaire()
 	Catalogue._objets["cuirasse"]["chute_moins_pct"] = 50
 	_perso.equipement.equiper_objet(Catalogue.obtenir_objet("cuirasse")["emplacement"], "cuirasse")
 	var avec := await _perte(func() -> void: await _lacher(15.0))
-	_verifier(absi(avec - roundi(_perso.obtenir_pv_max() * 0.20)) <= pv_max * 0.01, "avec la cuirasse, 15 m : %d (20 %%)" % avec)
+	_verifier(_vaut(avec, 20), "avec la cuirasse, 15 m : %d (20 %%)" % avec)
 	Catalogue._objets["cuirasse"]["chute_moins_pct"] = 0
 	_perso.equipement.charger_dictionnaire(equipement)
 
 	# Rattrapé à 9 m du sol, après 20 m de chute.
 	var repris := [false]
-	perdu = await _perte(func() -> void:
+	var perdu := await _perte(func() -> void:
 		_poser(DALLE + Vector3.UP * 29.0)
 		for i in 600:
 			await physics_frame
@@ -289,12 +305,12 @@ func _regle_d_une_autre_carte() -> void:
 	_verifier(repris[0] and perdu == 0, "rattrapé à 9 m du sol après 20 m de chute : rien")
 	_verifier(DegatsDeChute.degats(22.5, pv_max) == pv_max and DegatsDeChute.degats(22.5, pv_max, 0.5) == roundi(pv_max / 2.0),
 		"22,5 m : toute la vie, la moitié avec la cuirasse")
-	_mettre_les_reglages(avant)
 
 
 # Le vrai décor : le héros marche vers le bord, grimpe le parapet qui l'arrête et tombe
-# dans la cour. Hauteurs mesurées le 28 décembre 2026. L'issue 347 donne ces nombres au
-# game designer : si le décor ou un réglage les change, le lui dire aussi.
+# dans la cour. Hauteurs mesurées le 28 décembre 2026 ; l'utilisateur a choisi la règle sur
+# ces nombres (34 % et 82 %), et l'issue 347 les donne au game designer : si le décor ou un
+# réglage les change, le leur dire.
 func _toits_du_chateau() -> void:
 	var donjon: Node3D = _scene.get_node("Chateau/Donjon")
 	var tour: Node3D = _scene.get_node("Chateau/Tour_Guet")
@@ -304,17 +320,13 @@ func _toits_du_chateau() -> void:
 		var pv_max := _perso.obtenir_pv_max()
 		_verifier(_perso.obtenir_niveau() == niveau and pv_max == 1000 + 100 * (niveau - 1), "héros de niveau %d, %d points de vie" % [niveau, pv_max])
 		for cas: Array in [
-				["toit du donjon", donjon, Vector3(0.0, 13.5, 5.0), Vector3.BACK, false, 14.3, 14, 34],
-				["toit du donjon, en sautant du parapet", donjon, Vector3(0.0, 13.5, 5.0), Vector3.BACK, true, 15.8, 16, 47],
-				["sommet de la tour de guet", tour, Vector3(0.0, 18.8, -6.0), Vector3.FORWARD, false, 20.3, 20, 82]]:
+				["toit du donjon", donjon, Vector3(0.0, 13.5, 5.0), Vector3.BACK, false, 14.3, 34],
+				["toit du donjon, en sautant du parapet", donjon, Vector3(0.0, 13.5, 5.0), Vector3.BACK, true, 15.8, 47],
+				["sommet de la tour de guet", tour, Vector3(0.0, 18.8, -6.0), Vector3.FORWARD, false, 20.3, 82]]:
 			var chute := await _sauter_d_un_toit(cas[1], cas[2], cas[3], cas[4])
 			_verifier(absf(chute[0] - cas[5]) < 0.2, "%s : %.2f m jusqu'à la cour (attendu : %.1f)" % [cas[0], chute[0], cas[5]])
-			_verifier(absi(chute[1] - cas[6]) <= 1, "carte d'essai : %d points de vie sur %d (attendu : %d)" % [chute[1], pv_max, cas[6]])
-			var avant := _mettre_les_reglages(REGLE_JEANZANTEST)
-			chute = await _sauter_d_un_toit(cas[1], cas[2], cas[3], cas[4])
-			_mettre_les_reglages(avant)
 			var part: float = 100.0 * chute[1] / pv_max
-			_verifier(absf(part - cas[7]) <= 2.0, "règle de Jeanzantest : %.1f %% de la vie (attendu : %d)" % [part, cas[7]])
+			_verifier(absf(part - cas[6]) <= 2.0, "%d points de vie sur %d : %.1f %% (attendu : %d)" % [chute[1], pv_max, part, cas[6]])
 	_perso.perdre_les_niveaux()
 
 
@@ -353,18 +365,18 @@ func _sauter_d_un_toit(batiment: Node3D, depuis: Vector3, vers: Vector3, resaute
 	return [haut[0] - _corps.global_position.y, perdu]
 
 
-# Esquive au bord d'un bloc de 10 m : elle emmène au-delà, la chute compte.
+# Esquive au bord d'un bloc de 15 m : elle emmène au-delà, la chute compte.
 func _dash_dans_le_vide() -> void:
-	var bloc := _bloc(DALLE + Vector3(0.0, 5.0, 0.0), Vector3(4.0, 10.0, 4.0))
+	var bloc := _bloc(DALLE + Vector3(0.0, 7.5, 0.0), Vector3(4.0, 15.0, 4.0))
 	_corps.cap = 0.0
-	_poser(DALLE + Vector3(0.0, 10.05, 1.0))
+	_poser(DALLE + Vector3(0.0, 15.05, 1.0))
 	await _images(10)
 	var parti := [false]
 	var perdu := await _perte(func() -> void:
 		parti[0] = _corps.get_node("CombatJoueur").lancer("dash")
 		await _images(20)
 		await _jusqu_au_sol())
-	_verifier(parti[0] and perdu == 10, "esquive depuis un bloc de 10 m : %d points de vie" % perdu)
+	_verifier(parti[0] and _vaut(perdu, 40), "esquive depuis un bloc de 15 m : %d points de vie" % perdu)
 	bloc.free()
 	await _images(2)
 
@@ -468,6 +480,24 @@ func _deplace() -> void:
 	_verifier(perdu == 0 and _corps.is_on_floor(), "sorti de la carte, ramené : rien")
 
 
+# Descendu de 30 m par autre chose que ses jambes (boss_final/air/courant_air.gd), puis
+# lâché à 12 m du sol.
+func _porte() -> void:
+	for lache: float in [0.0, 12.0]:
+		_poser(DALLE + Vector3.UP * 30.0)
+		_corps.set_physics_process(false)
+		var reste := [0.0]  # la hauteur au moment où on le lâche
+		var perdu := await _perte(func() -> void:
+			while _corps.global_position.y > DALLE.y + lache:
+				_corps.global_position.y -= 0.2
+				await physics_frame
+			reste[0] = _corps.global_position.y - DALLE.y
+			_corps.velocity = Vector3.ZERO
+			_corps.set_physics_process(true)
+			await _jusqu_au_sol())
+		_verifier(_vaut(perdu, maxf(reste[0] - 10.0, 0.0) * 8.0), "porté de 30 m à %.1f m du sol, puis lâché : %d" % [reste[0], perdu])
+
+
 # --- Voler ------------------------------------------------------------------------
 
 func _se_poser_en_planant() -> void:
@@ -542,6 +572,8 @@ func _voile_fermee() -> void:
 	_vol.decoller()
 	_vol._planer()
 	await _images(110)  # l'élan du départ est fini, il descend
+	_corps.global_position.y = DALLE.y + 18.0  # plus haut, il en mourrait
+	await _images(2)
 	var haut := [0.0]
 	var perdu := await _perte(func() -> void:
 		Input.action_press("sauter")
@@ -550,7 +582,7 @@ func _voile_fermee() -> void:
 		haut[0] = _corps.global_position.y - DALLE.y
 		Input.action_release("sauter")
 		await _jusqu_au_sol())
-	_verifier(haut[0] > 20.0 and absf(perdu - haut[0]) <= 1.5, "voile fermée à %.1f m du sol : %d points de vie" % [haut[0], perdu])
+	_verifier(haut[0] > 14.0 and _vaut(perdu, (haut[0] - 10.0) * 8.0), "voile fermée à %.1f m du sol : %d points de vie" % [haut[0], perdu])
 
 
 # Le vrai piqué (PR 310) : avancer en regardant vers le bas.
