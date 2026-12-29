@@ -161,6 +161,15 @@ func faire_arriver(id_pnj: String, comment: Dictionary) -> void:
 	_arrivees[id_pnj] = comment
 
 
+## Un ennemi venu avec un autre (un archer descendu de son éléphant) : la vague ne
+## finit pas sans lui.
+func adopter(ennemi: Node3D) -> void:
+	ennemi.set_meta("origine", "vague %d" % numero)
+	ennemi.mort.connect(_sur_mort.bind(ennemi))
+	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
+	_vivants.append(ennemi)
+
+
 ## Réponse à /vague.
 func commande(arguments: PackedStringArray) -> String:
 	if arguments.is_empty():
@@ -364,13 +373,9 @@ func _placer(id_pnj: String, lieu: Vector3, rapide: bool, loin := 0.0) -> Node3D
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
 	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
-	if RegleDegats.reference_active():
-		ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
-	var solides := Renforts.reglages()
-	ennemi.part_du_coup = float(solides.get("part_du_coup", ennemi.part_du_coup))
-	ennemi.part_du_gros_coup = float(solides.get("part_du_gros_coup", 1.0))
-	ennemi.tours = _tours
-	ennemi.gain_en_plus = gain_en_plus(numero)
+	_regler(ennemi)
+	for archer: Node in ennemi.equipage if "equipage" in ennemi else []:  # elephant.gd
+		_regler(archer)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
 	ennemi.distance_abandon = 0.0
@@ -380,6 +385,17 @@ func _placer(id_pnj: String, lieu: Vector3, rapide: bool, loin := 0.0) -> Node3D
 	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
 	_vivants.append(ennemi)
 	return ennemi
+
+
+# Ce qu'une vague change au coup et au gain de chacun.
+func _regler(ennemi: Node) -> void:
+	if RegleDegats.reference_active():
+		ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
+	var solides := Renforts.reglages()
+	ennemi.part_du_coup = float(solides.get("part_du_coup", ennemi.part_du_coup))
+	ennemi.part_du_gros_coup = float(solides.get("part_du_gros_coup", 1.0))
+	ennemi.tours = _tours
+	ennemi.gain_en_plus = gain_en_plus(numero)
 
 
 ## Un point au sol, sans mur entre lui et le joueur, et hors de la vue de la
