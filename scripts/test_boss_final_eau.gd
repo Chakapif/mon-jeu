@@ -508,6 +508,23 @@ func _obstacles() -> void:
 	_geste("dash")
 	await _jusqu_a(func() -> bool: return _p.obstacles.liste.is_empty(), 3.0)
 	_verifier(_note("obstacle jaune heurté"), "chacun son geste : un dash ne passe pas un jaune")
+	# Une arme à deux mains le pare aussi, contre une petite part des 15 %.
+	var heros: Personnage = root.get_node("Joueur").personnage
+	var arme: String = heros.equipement.obtenir("arme")
+	var bouclier: String = heros.equipement.retirer_objet("bouclier")
+	heros.equipement.equiper_objet("arme", "epee_deux_mains")
+	await _ouvrir()
+	_c().placer(9, 20.0)
+	_p.obstacles.poser(_c(), "jaune", 9, 60.0)
+	await _jusqu_a(func() -> bool: return _c().distance > 48.0, 4.0)
+	var avant: int = _joueur.get_node("StatsVitales").pv_courants
+	_verifier(_geste("blocage"), "l'épée à deux mains se met en garde")
+	await _jusqu_a(func() -> bool: return _p.obstacles.liste.is_empty(), 3.0)
+	var paye := float(avant - _joueur.get_node("StatsVitales").pv_courants) / heros.pv_max_sans_equipement()
+	_verifier(_note("obstacle jaune paré") and paye > 0.0 and paye < 0.03, "elle pare un jaune, pour %.1f %% de vie" % (100.0 * paye))
+	heros.equipement.equiper_objet("arme", arme)
+	if bouclier != "":
+		heros.equipement.equiper_objet("bouclier", bouclier)
 
 
 # Le hasard reste juste. Un joueur parfait, à l'allure des courants, prend n'importe

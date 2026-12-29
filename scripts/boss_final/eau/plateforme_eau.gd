@@ -105,8 +105,10 @@ func _ready() -> void:
 	add_child(obstacles)
 	obstacles.preparer(fiche["obstacles"], self)
 	obstacles.hasard = hasard
-	obstacles.passe.connect(func(_joueur: Node3D, sorte: String) -> void:
-		_noter("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé"))
+	obstacles.passe.connect(func(joueur: Node3D, sorte: String) -> void:
+		_noter("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé")
+		if sorte == "jaune":
+			punitions.payer_une_part(joueur, float(fiche["choc"]["part_vie"]), "eau/obstacle"))
 	obstacles.cogne.connect(_sur_obstacle)
 	conduites = Node3D.new()
 	conduites.name = "Conduites"
