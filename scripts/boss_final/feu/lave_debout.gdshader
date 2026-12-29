@@ -3,10 +3,9 @@
 // la crête (0,55) puis au pied du front (1).
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx, shadows_disabled, fog_disabled;
+#include "incandescent.gdshaderinc"
 
 uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
-uniform vec3 chaud : source_color = vec3(1.0, 0.36, 0.05);
-uniform vec3 vif : source_color = vec3(1.0, 0.85, 0.45);
 uniform float monte = 1.0;  // de 0 à 1 : elle sort du lac pendant l'annonce
 
 varying vec2 lu;
@@ -20,19 +19,23 @@ void vertex() {
 }
 
 void fragment() {
-	// La croûte monte le long du front et casse à la crête.
-	vec2 p = vec2(lu.x * 0.22, lu.y * 0.9 + TIME * 0.28);
+	// La croûte monte le long du front et casse à la crête. Trois tailles de plaques : les
+	// grandes dérivent, les petites se fendent dedans.
+	vec2 p = vec2(lu.x * 0.16, lu.y * 0.7 + TIME * 0.24);
 	float n = texture(bruit, p).r;
-	float m = texture(bruit, p * 2.7 + 0.4).r;
-	float fil = abs(n - 0.5) + 0.4 * abs(m - 0.5);
-	float crete = exp(-abs(lu.y - 0.58) * 9.0);
-	float pied = smoothstep(0.75, 1.0, lu.y);
-	float ouvre = 0.05 + 0.22 * crete + 0.16 * pied;
-	float fente = 1.0 - smoothstep(ouvre, ouvre + 0.05, fil);
-	float halo = exp(-max(fil - ouvre, 0.0) * 14.0);
-	ALBEDO = vec3(0.035, 0.028, 0.026) * (0.5 + m) * (1.0 - fente);
-	ROUGHNESS = 0.55 + 0.35 * m;
-	vec3 lave = mix(chaud, vif, smoothstep(0.35, 0.9, fente * (0.35 + crete * 0.6 + 0.4 * m)));
-	EMISSION = lave * fente + chaud * halo * 0.22;
-	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(n - 0.5, 0.0, m - 0.5, 0.0)).xyz * 0.9);
+	vec2 tord = p + (n - 0.5) * 0.25;
+	float grand = texture(bruit, tord * 1.6 + 0.4).b;
+	float petit = texture(bruit, tord * 4.3 + 0.1).b;
+	float grain = texture(bruit, p * 9.0).r;
+	float crete = exp(-abs(lu.y - 0.58) * 7.0);
+	float pied = smoothstep(0.72, 1.0, lu.y);
+	// Plus ça casse, plus c'est chaud : la crête et le pied sont presque nus.
+	float chaud = pow(clamp(grand * 1.1, 0.0, 1.0), mix(6.0, 1.6, max(crete, pied)))
+		+ 0.45 * pow(clamp(petit * 1.05, 0.0, 1.0), mix(9.0, 3.5, crete)) * smoothstep(0.35, 0.7, n);
+	chaud = clamp(chaud * (0.72 + 0.45 * crete + 0.3 * pied) + (grain - 0.5) * 0.14, 0.0, 1.0);
+	float croute = 1.0 - smoothstep(0.12, 0.45, chaud);
+	ALBEDO = vec3(0.036, 0.030, 0.028) * (0.35 + 1.2 * grain) * croute;
+	ROUGHNESS = mix(0.35, 0.95, croute);
+	EMISSION = incandescent(chaud);
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(n - 0.5, grain - 0.5, grand - 0.5, 0.0)).xyz * 1.1 * croute);
 }

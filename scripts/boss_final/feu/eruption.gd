@@ -33,7 +33,7 @@ func _ready() -> void:
 	for p: Vector2 in _places:
 		feux.append_array(_dans_le_rond(p, _rayon * 0.4, ceili(4.0 * seule)))
 		fumees.append_array(_dans_le_rond(p, _rayon * 0.6, ceili(7.0 * seule)))
-		gouttes.append_array(_dans_le_rond(p, _rayon * 0.35, ceili(130.0 * seule)))
+		gouttes.append_array(_dans_le_rond(p, _rayon * 0.35, ceili(230.0 * seule)))
 	var fumee := Flammes.semer(self, Flammes.fumee(haut * 0.75), fumees)
 	_lancer(fumee.matiere, VIE_S, haut * 0.8)
 	fumee.matiere.render_priority = 1
@@ -46,7 +46,7 @@ func _ready() -> void:
 	lave.set_shader_parameter("bruit", BRUIT)
 	lave.set_shader_parameter("haut_m", haut)
 	lave.set_shader_parameter("ecarte_ms", _rayon * 0.6)
-	lave.set_shader_parameter("gros_m", clampf(_rayon * 0.1, 0.3, 0.6))
+	lave.set_shader_parameter("gros_m", clampf(_rayon * 0.09, 0.28, 0.5))
 	_lancer(lave, VIE_S, 0.0)
 	Flammes.planter(self, QuadMesh.new(), lave, gouttes)
 	for forme in 3:

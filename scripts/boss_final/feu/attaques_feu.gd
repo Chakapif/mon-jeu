@@ -245,7 +245,7 @@ func _annoncer(a: Attaque) -> void:
 			a.zone.suivre(part)
 			a.habit.set_shader_parameter("part", part)
 		"vague":
-			a.habit.set_shader_parameter("monte", lerpf(0.3, 1.0, smoothstep(0.0, 0.85, part)))  # déjà là au début
+			Dessins.lever_la_vague(a.visuel, a.habit, lerpf(0.3, 1.0, smoothstep(0.0, 0.85, part)))  # déjà là au début
 
 
 # Avant le coup d'aile, il tourne autour du joueur : il faut suivre des yeux d'où il

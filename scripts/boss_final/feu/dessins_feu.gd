@@ -55,7 +55,19 @@ static func vague(parent: Node3D, pans: Array, hauteur: float, epaisseur: float)
 		image.material_override = lave
 		image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(image)
+		# Des flammes courent sur la crête et retombent derrière.
+		var crete := Flammes.ligne(parent, pan.x, pan.y, hauteur * 0.5, epaisseur * 0.9, Color.TRANSPARENT)
+		crete.image.set_meta("crete_m", hauteur * 0.86)
+		crete.image.position.y = hauteur * 0.86
 	return lave
+
+
+## [param part] : de 0, encore dans le lac, à 1, debout. Ses flammes montent avec elle.
+static func lever_la_vague(parent: Node3D, lave: ShaderMaterial, part: float) -> void:
+	lave.set_shader_parameter("monte", part)
+	for image in parent.get_children():
+		if image.has_meta("crete_m"):
+			image.position.y = float(image.get_meta("crete_m")) * part
 
 
 static func _un_pan(de: float, a: float, hauteur: float, epaisseur: float) -> ArrayMesh:
