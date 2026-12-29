@@ -219,6 +219,11 @@ func gagner() -> void:
 	if not en_cours or vaincu:
 		return
 	examen.annuler()
+	if rang == 2:  # ses morceaux partent avec lui
+		for morceau: Node3D in phase.morceaux:
+			morceau.etat = morceau.Etat.MORT
+	for joueur: Node3D in joueurs_debout():
+		joueur.get_node("Ciblage").perdre()
 	if rang < PHASES.size():
 		commencer_phase(PHASES.size())
 	_mourir()

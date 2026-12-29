@@ -143,6 +143,8 @@ func _le_boss_et_le_dragon() -> void:
 	_verifier(cethiel.est_vivant() and _kill(cethiel) == "1 ennemi tué" and not cethiel.est_vivant(), "puis Cethiel, du premier coup")
 	await _gagnee("Vorndrak puis Cethiel")
 
+	_ev.allure = 1.0
+	_ev._mise.allure = 1.0
 	await _au_combat("pendant la scène")
 	cethiel = _ev._corps_du_boss()
 	_verifier(_kill(cethiel) == "1 ennemi tué", "pendant la scène du sorcier : la réponse")
