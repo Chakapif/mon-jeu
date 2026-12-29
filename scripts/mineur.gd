@@ -123,10 +123,29 @@ func renverser(rocher: StaticBody3D, vers: Vector3, repousse := true) -> bool:
 	return fait
 
 
+func _ouvrir_chemin(rocher: StaticBody3D, rayon: float) -> void:
+	if not rocher.has_meta(&"sorti_de_terre"):
+		super(rocher, rayon)
+
+
 ## Un rocher brisé revient, dès que personne n'est dessus.
 func remettre(rocher: StaticBody3D) -> void:
 	if _coupes.has(rocher):
 		_coupes[rocher]["reste"] = 0.0
+
+
+## Ce rocher va disparaître pour de bon : ni gravats, ni retour.
+func oublier(rocher: StaticBody3D) -> void:
+	if rocher == _arbre:
+		interrompre()
+	if not _coupes.has(rocher):
+		return
+	var coupe: Dictionary = _coupes[rocher]
+	_coupes.erase(rocher)
+	for reste: Variant in [coupe["pivot"], coupe["souche"]]:
+		if is_instance_valid(reste):
+			reste.queue_free()
+	Navigation.pour(self).refermer(rocher)
 
 
 # Deux fois le même dessin, coupé de part et d'autre de la cassure. Chaque moitié

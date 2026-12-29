@@ -13,6 +13,7 @@ extends SceneTree
 ## montée aux îles, ni leurs gardiens, ni le vol.
 
 const CoupDonne := preload("res://scripts/coup_donne.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const Pilote := preload("res://scripts/duel_dragons/pilote_dragons.gd")
 const Espace := preload("res://scripts/duel_dragons/espace_libre.gd")
 const Juge := preload("res://scripts/duel_dragons/juge_dragons.gd")
@@ -21,7 +22,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -1516,6 +1517,9 @@ func _rage() -> void:
 		await physics_frame
 		if _duel.seule() and _attaques.phase == _attaques.Phase.REPOS:
 			break
+	_duel.rochers.tout_retirer()
+	_duel.rochers.set_physics_process(false)  # ceux qu'elle fait sortir ont leur partie
+	await _images(120)
 	_verifier(_duel.seule(), "elle est seule")
 	var rocher: StaticBody3D = _scene.find_child("RocherAbri05", true, false)
 	var mineur: Node = get_first_node_in_group("mineur")
@@ -1549,6 +1553,84 @@ func _rage() -> void:
 	await _images(260)
 	_retrouver()
 	_verifier(load("res://scripts/arbres.gd").est_debout(rocher), "au combat suivant, le rocher est revenu")
+
+
+## Les rochers qu'elle fait sortir : combien, où, ce qu'ils arrêtent, et quand ils s'en vont.
+func _rochers() -> void:
+	for fin: String in ["victoire", "mort", "fuite"]:
+		await _ouvrir()
+		_evenement.reprise_imposee = false
+		Commandes.executer("/dragons 2")
+		await _images(100)
+		_retrouver()
+		_heros.get_node("CombatJoueur").intouchable = true
+		_verifier(_duel.rochers.debout().is_empty() and _duel.rochers._annonces.is_empty(), "à deux : aucun rocher")
+		var lui: Personnage = _duel.combat.cible.personnage
+		lui.definir_pv(roundi(lui.obtenir_pv_max() * 0.04))
+		for i in 60 * 15:
+			await physics_frame
+			if _duel.rochers.debout().size() >= 4:
+				break
+		var sortis: Array = _duel.rochers.debout()
+		_verifier(sortis.size() == 4, "%s : %d rochers sont sortis" % [fin, sortis.size()])
+		if sortis.is_empty():
+			continue
+		var fiche: Dictionary = _duel.reglages["rochers"]
+		var sec: float = _boss.donnees["boss"]["niveau_eau"]
+		_verifier(sortis.all(func(r: Node3D) -> bool: return r.global_position.y > sec and not _attaques._sur_la_montee(r.global_position, fiche["rayon_m"], false) and Bulle.distance_a_plat(r.global_position, _heros.global_position) > fiche["rayon_m"]), "ni dans l'eau, ni sur la montée, ni sur le joueur")
+		if fin == "victoire":
+			await _refus_et_souffle(sortis)
+			# Le dernier brisé, elle en refait sortir deux.
+			for rocher: StaticBody3D in _duel.rochers.debout():
+				_duel._butoir = rocher
+				_duel._briser_le_rocher()
+			for i in 60 * 8:
+				_duel._ouverte = 0.0
+				await physics_frame
+				if _duel.rochers.debout().size() >= 2:
+					break
+			_verifier(_duel.rochers.debout().size() == 2, "tous brisés : %d de plus" % _duel.rochers.debout().size())
+		match fin:
+			"victoire":
+				_boss.personnage.definir_pv(1)
+				_boss.subir_degats(5000)
+			"mort":
+				_heros.get_node("CombatJoueur").intouchable = false
+				_heros.get_node("CombatJoueur").tuer(true, "test")
+			"fuite":
+				_boss.traque = false
+				_boss.oublier_joueur()
+				_heros.global_position = _attaques._sol(Vector3(0.0, 12.0, 60.0))
+		await _images(60 * 4)
+		var restent := _scene.find_children("Rocher_rage_*", "StaticBody3D", true, false).size() if is_instance_valid(_scene) else 0
+		_verifier(restent == 0 and _scene.find_children("Gravats*", "", true, false).is_empty(), "après la %s, tout a disparu (%d)" % [fin, restent])
+
+
+# Là où aucun rocher ne sort ; et le souffle, arrêté par un rocher entier seulement.
+func _refus_et_souffle(sortis: Array) -> void:
+	var ou := {"sous le joueur": _heros.global_position, "dans le lac": _milieu_du_lac(), "contre un rocher": sortis[0].global_position}
+	var pied := get_first_node_in_group("pied_escalier_iles") as Node3D
+	if pied != null:
+		ou["au pied de l'escalier"] = pied.global_position
+	for batiment: Node3D in get_nodes_in_group("batiments_ouverts"):
+		ou["sur « %s »" % batiment.name] = batiment.global_position
+	for nom: String in ou:
+		_verifier(_duel.rochers.place_possible(ou[nom]) == null, "jamais %s" % nom)
+	var rocher: StaticBody3D = sortis[0]
+	var vers: Vector3 = ((rocher.global_position - _boss.global_position) * Vector3(1, 0, 1)).normalized()
+	_boss._annuler_attaque()
+	_boss._entrer(_boss.Phase.SONNEE, 30.0)
+	_boss.global_position = _attaques._sol(rocher.global_position - vers * 9.0 + Vector3.UP * 5.0)
+	_boss.rotation.y = atan2(-vers.x, -vers.z) if _boss.avant().dot(-_boss.global_basis.z) > 0.0 else atan2(vers.x, vers.z)
+	_heros.global_position = _attaques._sol(rocher.global_position + vers * 5.0 + Vector3.UP * 5.0)
+	await _images(4)
+	var derriere := _heros.global_position
+	_verifier(_boss.avant().dot(vers) > 0.95 and not _boss.dans_le_souffle(derriere), "derrière le rocher, son souffle ne passe pas")
+	_duel._butoir = rocher
+	_duel._briser_le_rocher()
+	await _images(6)
+	_verifier(_boss.dans_le_souffle(derriere), "brisé, il n'arrête plus rien")
+	_boss._entrer(_boss.Phase.PAUSE, 0.1)
 
 
 # Elle et le joueur en ligne : contre le rocher, vers l'eau, ou sans rien derrière lui.

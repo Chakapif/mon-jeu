@@ -52,7 +52,9 @@
 	"retrait": { "loin_m": 110.0, "haut_m": 12.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5 },
 
 	"_rage": "Sa charge rageuse, quand elle est seule (Vorndrak retiré ou mort). Toutes les « tous_les_s », la première après « premiere_s », jusqu'à « depasse_m » derrière le joueur. Contre un grand rocher, un mur ou la rive, avec assez d'élan (« elan_m » de « roche ») : roche ouverte « ouvre_s », étourdie « sonne_s », et le rocher se brise jusqu'au combat suivant. Dans le vide : rien.",
-	"rage": { "premiere_s": 3.0, "tous_les_s": 12.0, "depasse_m": 14.0, "ouvre_s": 7.0, "sonne_s": 2.5 },
+	"_rochers": "Les grands rochers qu'elle fait alors sortir du sol (rochers_de_rage.gd) : « nombre » d'abord, « ensuite » quand il n'en reste plus, chacun annoncé « annonce_s » par une braise au sol. Entre les deux « loin_m » d'elle, jamais à moins de « loin_du_joueur_m », de « loin_du_chemin_m » de la montée des îles ou de « ecart_m » d'un autre ; sol plat à « pente_m » près. « rayon_m » : la place comptée pour un rocher.",
+	"rochers": { "nombre": 4, "ensuite": 2, "annonce_s": 1.6, "sort_s": 0.45, "rentre_s": 1.5, "loin_m": [16.0, 32.0], "loin_du_joueur_m": 4.0, "loin_du_chemin_m": 5.0, "ecart_m": 13.0, "pente_m": 1.6, "rayon_m": 2.8, "echelle": 1.7, "modeles": ["menhir_a", "bloc_b", "menhir_c", "bloc_a"] },
+	"rage": { "premiere_s": 5.0, "tous_les_s": 12.0, "depasse_m": 14.0, "ouvre_s": 7.0, "sonne_s": 2.5 },
 
 	"_espace": "Le terrain libre autour du joueur (espace_libre.gd) : « par_image » directions mesurées à chaque image.",
 	"espace": {

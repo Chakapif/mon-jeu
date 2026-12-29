@@ -34,6 +34,7 @@ const Moments := preload("res://scripts/duel_dragons/moments_dragons.gd")
 const Vol := preload("res://scripts/duel_dragons/vol_vorndrak.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
+const RochersDeRage := preload("res://scripts/duel_dragons/rochers_de_rage.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
 const Boss := preload("res://scripts/boss.gd")
@@ -65,6 +66,7 @@ var coups := Coups.new()
 var corrections := 0          ## feux éteints après coup, parce que la limite était dépassée
 var moments := Moments.new()  ## ce que Cethiel fait selon la vie qui lui reste
 var vol := Vol.new()          ## Vorndrak seul, en vol, jusqu'à sa mort
+var rochers := RochersDeRage.new()  # ceux que Cethiel fait sortir, seule
 var temps := Temps.FERMER
 ## Le côté que ferme le mur en train d'être posé. Vector3.ZERO : un mur ordinaire.
 var fermeture := Vector3.ZERO
@@ -118,7 +120,7 @@ func _ready() -> void:
 	add_child(coups)
 	_griffes.duel = self
 	add_child(_griffes)
-	for partie: Node in [moments, vol]:
+	for partie: Node in [moments, vol, rochers]:
 		partie.duel = self
 		add_child(partie)
 	attaques.duel = self
@@ -684,7 +686,8 @@ func _briser_le_rocher() -> void:
 		return
 	var mineur := get_tree().get_first_node_in_group("mineur")
 	if mineur != null and mineur.renverser(rocher, cethiel.avant(), false):
-		_brises.append(rocher)
+		if rocher.get_parent() != rochers:  # les siens ne reviennent pas
+			_brises.append(rocher)
 		noter("un rocher se brise")
 
 

@@ -1,0 +1,226 @@
+extends Node
+## =============================================================================
+## rochers_de_rage.gd — Les grands rochers que Cethiel, seule, fait sortir du sol
+## =============================================================================
+## Quand Vorndrak s'est retiré ou qu'il est mort, elle n'a plus que sa charge rageuse pour
+## ouvrir sa roche (duel_dragons.gd). Dans sa rage, elle fait sortir « nombre » rochers
+## autour du combat, puis « ensuite » quand il n'en reste plus. Une braise au sol annonce
+## chacun. On l'attire contre l'un d'eux : elle s'y fracasse et il se brise (mineur.gd).
+## Tant qu'il tient, il arrête aussi son souffle, comme n'importe quel mur.
+##
+## Jamais sous le joueur, ni dans l'eau, sur une maison ou sur le chemin des îles. Tout
+## rentre sous terre dès qu'elle n'est plus seule contre lui : sa mort, celle du joueur, sa
+## fuite. Réglages : « rochers » de duel_dragons.json.
+
+const Arbres := preload("res://scripts/arbres.gd")
+const Calques := preload("res://scripts/calques.gd")
+const Effets := preload("res://scripts/effets_danger.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
+const BRAISE := Color(1.0, 0.42, 0.12, 0.85)
+const MODELES := "res://assets/nature/%s.glb"
+const DEGAGE := 1.0  # m de vide voulus autour d'un rocher
+
+var duel: Node  # duel_dragons.gd
+var tirage := RandomNumberGenerator.new()
+var _annonces: Array[Dictionary] = []  # {place, temps, modele, bord}
+var _rochers: Array[StaticBody3D] = []
+var _deja := false                     # les premiers sont sortis
+var _numero := 0
+
+
+func _ready() -> void:
+	name = "RochersDeRage"
+	tirage.randomize()
+
+
+func reglage(nom: String) -> float:
+	return float(duel.reglages["rochers"][nom])
+
+
+## Ceux contre qui elle peut encore se fracasser.
+func debout() -> Array:
+	return _rochers.filter(func(r: StaticBody3D) -> bool: return is_instance_valid(r) and Arbres.est_debout(r))
+
+
+func rayon() -> float:
+	return reglage("rayon_m")
+
+
+func _physics_process(delta: float) -> void:
+	if not duel.seule():
+		if _deja or not _annonces.is_empty() or not _rochers.is_empty():
+			tout_retirer()
+		return
+	for annonce in _annonces.duplicate():
+		annonce["temps"] -= delta
+		if annonce["temps"] <= 0.0:
+			_annonces.erase(annonce)
+			if is_instance_valid(annonce["bord"]):
+				annonce["bord"].queue_free()
+			# Le joueur ou Cethiel est venu là : il ne sort pas.
+			if _libre_de_monde(annonce["place"], 1.0):
+				_sortir(annonce["place"], annonce["modele"])
+	if _annonces.is_empty() and debout().is_empty() and not duel.est_ouverte():
+		_annoncer(int(reglage("ensuite" if _deja else "nombre")))
+
+
+func _annoncer(combien: int) -> void:
+	var modeles: Array = duel.reglages["rochers"]["modeles"]
+	var annonces := 0
+	for i in combien:
+		var place: Variant = _choisir_une_place()
+		if place == null:
+			continue
+		var tour := PackedVector3Array()
+		for k in 20:
+			tour.append(place + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 20.0) * rayon())
+		_annonces.append({"place": place, "temps": reglage("annonce_s") + i * 0.25,
+			"modele": modeles[_numero % modeles.size()],
+			"bord": Effets.lisere(duel.cethiel, tour, 0.4, BRAISE, duel.attaques.RECHERCHE_SOL)})
+		_numero += 1
+		annonces += 1
+	if annonces > 0:
+		_deja = true
+		duel.attaques._jouer_son("rugissement", duel.cethiel.global_position + Vector3.UP * 3.0)
+		duel.noter("Cethiel fait sortir %d rochers" % annonces)
+
+
+# --- Où -----------------------------------------------------------------------------
+
+# Une place au hasard dans la couronne autour d'elle, ou null.
+func _choisir_une_place() -> Variant:
+	var entre: Array = duel.reglages["rochers"]["loin_m"]
+	for essai in 40:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, tirage.randf() * TAU)
+		var ou: Vector3 = duel.cethiel.global_position + sens * tirage.randf_range(entre[0], entre[1])
+		var sol: Variant = place_possible(ou)
+		if sol != null:
+			return sol
+	return null
+
+
+## Le sol à cet endroit, si un rocher peut y sortir ; null sinon.
+func place_possible(ou: Vector3) -> Variant:
+	var milieu: Variant = _terrain(ou)
+	if milieu == null or not _libre_de_monde(milieu, reglage("loin_du_joueur_m")):
+		return null
+	var sec := float(duel.cethiel.donnees["boss"]["niveau_eau"]) + 0.3
+	if milieu.y < sec:
+		return null
+	for k in 8:
+		var bord: Variant = _terrain(milieu + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 8.0) * (rayon() + DEGAGE))
+		if bord == null or bord.y < sec or absf(bord.y - milieu.y) > reglage("pente_m"):
+			return null
+	if duel.attaques._sur_la_montee(milieu, rayon() + reglage("loin_du_chemin_m"), false):
+		return null
+	var autres: Array = debout().map(func(r: StaticBody3D) -> Vector3: return r.global_position)
+	autres.append_array(_annonces.map(func(a: Dictionary) -> Vector3: return a["place"]))
+	if autres.any(func(p: Vector3) -> bool: return Bulle.distance_a_plat(p, milieu) < reglage("ecart_m")):
+		return null
+	# Ni mur, ni arbre, ni personne : une colonne de vide au-dessus du sol.
+	var colonne := CylinderShape3D.new()
+	colonne.radius = rayon() + DEGAGE
+	colonne.height = 4.0
+	var demande := PhysicsShapeQueryParameters3D.new()
+	demande.shape = colonne
+	demande.transform.origin = milieu + Vector3.UP * (reglage("pente_m") + 2.2)
+	demande.collision_mask = Calques.OBSTACLES | Calques.PERSONNAGES
+	if not duel.joueur.get_world_3d().direct_space_state.intersect_shape(demande, 1).is_empty():
+		return null
+	return milieu
+
+
+# Le terrain nu sous ce point : ni toit, ni île, ni rocher.
+func _terrain(ou: Vector3) -> Variant:
+	var haut := Vector3(ou.x, 60.0, ou.z)
+	var touche: Dictionary = duel.joueur.get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(haut, haut + Vector3.DOWN * 100.0, Calques.OBSTACLES, [duel.joueur.get_rid()]))
+	var terrain: Node = duel.joueur.get_parent().get_node_or_null("Terrain")
+	if touche.is_empty() or terrain == null or not (terrain == touche["collider"] or terrain.is_ancestor_of(touche["collider"])):
+		return null
+	return touche["position"]
+
+
+func _libre_de_monde(place: Vector3, marge: float) -> bool:
+	return Bulle.distance_a_plat(place, duel.joueur.global_position) > rayon() + marge \
+			and duel.cethiel.distance_bord(place) > rayon() + 1.0
+
+
+# --- Sortir, rentrer -----------------------------------------------------------------
+
+func _sortir(place: Vector3, modele: String) -> void:
+	var maillage := _maillage(modele)
+	var grandeur := reglage("echelle")
+	var rocher := StaticBody3D.new()
+	# Un nom en « Rocher », un dessin « Mesh » et une forme « Collision » : arbres.gd le connaît.
+	rocher.name = "Rocher_rage_%d" % _numero
+	_numero += 1
+	rocher.collision_layer = Calques.DECOR
+	rocher.collision_mask = 0
+	rocher.top_level = true
+	rocher.set_meta(&"sorti_de_terre", true)  # la carte des chemins ne l'a jamais connu (mineur.gd)
+	var nature := _nature()
+	if nature != null:
+		rocher.set_meta(Arbres.RESTES, nature.restes("rocher"))
+	var forme := CollisionShape3D.new()
+	forme.name = "Collision"
+	forme.shape = maillage.create_convex_shape(true, true)
+	forme.scale = Vector3.ONE * grandeur
+	rocher.add_child(forme)
+	var dessin := Node3D.new()
+	dessin.name = "Mesh"
+	var pierre := MeshInstance3D.new()
+	pierre.mesh = maillage
+	pierre.scale = Vector3.ONE * grandeur
+	dessin.add_child(pierre)
+	rocher.add_child(dessin)
+	rocher.rotation.y = tirage.randf() * TAU
+	add_child(rocher)
+	rocher.global_position = place
+	_rochers.append(rocher)
+	# Il est solide tout de suite ; son dessin monte de terre.
+	var haut: float = maillage.get_aabb().size.y * grandeur
+	dessin.position.y = -haut
+	dessin.create_tween().tween_property(dessin, "position:y", 0.0, reglage("sort_s")).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	Effets.poussiere_ronde(rocher, 0.6, rayon() * 1.4, 2.5)
+	duel.attaques._jouer_son("dragon_impact", place)
+
+
+# Les rochers réalistes de la lande, avec sa matière quand elle est là (nature.gd).
+func _maillage(modele: String) -> Mesh:
+	var nature := _nature()
+	if nature != null:
+		return nature.maillage(modele)
+	var scene := (load(MODELES % modele) as PackedScene).instantiate()
+	var dessins := scene.find_children("*", "MeshInstance3D", true, false)
+	var maillage: Mesh = (scene as MeshInstance3D).mesh if scene is MeshInstance3D else (dessins[0] as MeshInstance3D).mesh
+	scene.free()
+	return maillage
+
+
+func _nature() -> Node:
+	var nature: Node = duel.joueur.get_parent().find_child("Nature", true, false)
+	return nature if nature != null and nature.has_method("maillage") and Catalogue.systeme_actif("nature_lande") else null
+
+
+## Elle n'est plus seule contre lui : plus d'annonce, et ce qui reste s'enfonce.
+func tout_retirer() -> void:
+	for annonce in _annonces:
+		if is_instance_valid(annonce["bord"]):
+			annonce["bord"].queue_free()
+	_annonces.clear()
+	var mineur := get_tree().get_first_node_in_group("mineur")
+	for rocher in _rochers:
+		if not is_instance_valid(rocher):
+			continue
+		if mineur != null:
+			mineur.oublier(rocher)
+		Arbres.activer_collision(rocher, false)
+		var dessin: Node3D = rocher.get_node("Mesh")
+		var fin := rocher.create_tween()
+		fin.tween_property(dessin, "position:y", -10.0, reglage("rentre_s")).set_ease(Tween.EASE_IN)
+		fin.tween_callback(rocher.queue_free)
+	if _deja:
+		duel.noter("les rochers rentrent sous terre")
+	_rochers.clear()
+	_deja = false
