@@ -20,6 +20,7 @@ const PRISES := "res://banque/"
 const PILOTE := "res://assets/kaykit/adventurers/Characters/gltf/Knight.glb"
 const GestesRealistes := preload("res://scripts/gestes_realistes.gd")
 const PAR_SECONDE := 60.0
+const JAMBES := ["hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperleg.r", "lowerleg.r", "foot.r", "toes.r"]
 ## Un pied est posé tant qu'il est à moins de cette hauteur de son point le plus bas (m).
 const PIED_POSE := 0.03
 
@@ -66,6 +67,7 @@ func _faire() -> void:
 	print("%d gestes -> %s : %s" % [gestes.get_animation_list().size(), sortie, error_string(erreur)])
 	var options := OS.get_cmdline_user_args()
 	if options.size() == 2 and options[0] == "--mesures":
+		DirAccess.make_dir_recursive_absolute(options[1].get_base_dir())
 		FileAccess.open(options[1], FileAccess.WRITE).store_string(JSON.stringify(_mesures))
 	quit(0 if erreur == OK else 1)
 
@@ -332,6 +334,7 @@ func _fabriquer(nom: String, recette: Dictionary, allure: float) -> Animation:
 		var tour := Quaternion(Vector3.LEFT, deg_to_rad(float(recette["leve_la_tete"])))
 		for pose: Dictionary in poses:
 			pose["tours"]["head"] = tour * (pose["tours"]["head"] as Quaternion)
+	_corriger(poses, recette)
 	_retenir_sur_place(poses, recette)
 	for pose: Dictionary in poses:
 		if recette.get("au_sol", false):
@@ -391,10 +394,107 @@ func _meler(poses: Array, mele: Dictionary) -> void:
 		if mele.get("haut", false):
 			pose["bassin"] = poses[i]["bassin"]
 			pose["bas"] = poses[i]["bas"]
-			for os: String in ["hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l",
-					"upperleg.r", "lowerleg.r", "foot.r", "toes.r"]:
+			for os: String in JAMBES:
 				pose["tours"][os] = poses[i]["tours"][os]
 		poses[i] = pose
+
+
+# Ce que la prise fait bien, mais pas pour un héros qui court ou qui tient une hache :
+# « jambes » : voir _changer_de_jambes ;
+# « tourne » : le corps entier, si l'acteur se tenait un peu de biais (degrés, vers sa gauche) ;
+# « buste » : tout ce qui est au-dessus du bassin, [instant du geste, degrés] ; « penche » : pareil, en avant ;
+# « baisse_les_bras » : les deux bras ensemble, donc l'arme qu'ils tiennent (degrés) ;
+# « dos », « allonge » : voir _arrondir_le_dos et _tendre_le_bras ;
+# « poignet » : l'arme bascule vers l'avant, [instant du geste, degrés].
+func _corriger(poses: Array, recette: Dictionary) -> void:
+	if recette.has("jambes"):
+		_changer_de_jambes(poses, recette)
+	for i in poses.size():
+		var pose: Dictionary = poses[i]
+		if recette.has("tourne"):
+			var tour := Quaternion(Vector3.UP, deg_to_rad(float(recette["tourne"])))
+			_tourner_l_os(pose, "hips", tour)
+			pose["bassin"] = tour * (pose["bassin"] as Vector3)
+		if recette.has("buste"):
+			_tourner_l_os(pose, "spine", Quaternion(Vector3.UP, deg_to_rad(_au_repere(recette["buste"], i))))
+		if recette.has("penche"):
+			_tourner_l_os(pose, "spine", Quaternion(Vector3.RIGHT, deg_to_rad(_au_repere(recette["penche"], i))))
+		if recette.has("baisse_les_bras"):
+			for os in ["upperarm.l", "upperarm.r"]:
+				_tourner_l_os(pose, os, Quaternion(Vector3.RIGHT, deg_to_rad(float(recette["baisse_les_bras"]))))
+		if recette.has("dos"):
+			_arrondir_le_dos(pose, float(recette["dos"]))
+		if recette.has("allonge"):
+			var allonge: Dictionary = recette["allonge"]
+			var vers: Array = allonge["vers"]
+			_tendre_le_bras(pose, Vector3(vers[0], vers[1], vers[2]).normalized(), _au_repere(allonge["reperes"], i))
+		if recette.has("poignet"):
+			_tourner_l_os(pose, "hand.r", Quaternion(Vector3.RIGHT, deg_to_rad(_au_repere(recette["poignet"], i))))
+
+
+# Le bassin et les jambes d'autres prises : les appuis d'une fente sous un buste qui regarde
+# l'ennemi. Tout ce qui est au-dessus du bassin garde son orientation.
+func _changer_de_jambes(poses: Array, recette: Dictionary) -> void:
+	var autres := _geste((recette["jambes"] as Dictionary).merged({"duree": recette["duree"]}))
+	for i in poses.size():
+		var pose: Dictionary = poses[i]
+		var avant := _socle(pose, "spine")
+		pose["bassin"] = autres[i]["bassin"]
+		pose["bas"] = autres[i]["bas"]
+		for os: String in JAMBES:
+			pose["tours"][os] = autres[i]["tours"][os]
+		pose["tours"]["spine"] = (_socle(pose, "spine").inverse() * avant * (pose["tours"]["spine"] as Quaternion)).normalized()
+
+
+# La valeur de [param reperes] à l'image [param i] ; avant le premier et après le dernier, elle ne bouge plus.
+static func _au_repere(reperes: Array, i: int) -> float:
+	return _deformer(reperes, clampf(i / PAR_SECONDE, reperes[0][0], reperes[-1][0]))
+
+
+# Dans certaines prises tout le dos plie à la poitrine. La taille en prend [param part] ;
+# la poitrine, la tête et les bras gardent leur orientation.
+func _arrondir_le_dos(pose: Dictionary, part: float) -> void:
+	var bassin := _tour_depuis_le_repos(pose, "hips")
+	var tour := bassin.slerp(_tour_depuis_le_repos(pose, "chest"), part) * _tour_depuis_le_repos(pose, "spine").inverse()
+	_tourner_l_os(pose, "spine", tour)
+	_tourner_l_os(pose, "chest", tour.inverse())
+
+
+# Le bras droit se tend [param vers] une direction, de [param part] : 0 ne change rien, 1 le tend tout à fait.
+# La main garde son orientation, donc la lame et son tranchant aussi.
+func _tendre_le_bras(pose: Dictionary, vers: Vector3, part: float) -> void:
+	var deja := Quaternion.IDENTITY  # ce que l'os d'avant lui a déjà fait faire
+	for segment: Array in [["upperarm.r", "lowerarm.r"], ["lowerarm.r", "hand.r"]]:
+		var repos := _pilote.get_bone_global_rest(_pilote.find_bone(segment[0])).origin
+		var bout := _pilote.get_bone_global_rest(_pilote.find_bone(segment[1])).origin
+		var sens := deja.inverse() * (_tour_depuis_le_repos(pose, segment[0]) * (bout - repos).normalized())
+		var tour := Quaternion.IDENTITY.slerp(Quaternion(sens.normalized(), vers), part)
+		_tourner_l_os(pose, segment[0], tour * deja.inverse())
+		deja = tour
+	_tourner_l_os(pose, "hand.r", deja.inverse())
+
+
+# L'orientation d'un os vue du personnage, comptée depuis sa pose de repos.
+func _tour_depuis_le_repos(pose: Dictionary, os: String) -> Quaternion:
+	return _socle(pose, os) * (pose["tours"][os] as Quaternion) \
+		* _pilote.get_bone_global_rest(_pilote.find_bone(os)).basis.get_rotation_quaternion().inverse()
+
+
+# Tourne un os, et tout ce qu'il porte, de [param tour] vu du personnage.
+func _tourner_l_os(pose: Dictionary, os: String, tour: Quaternion) -> void:
+	var socle := _socle(pose, os)
+	pose["tours"][os] = (socle.inverse() * tour * socle * (pose["tours"][os] as Quaternion)).normalized()
+
+
+# L'orientation, vue du personnage, de ce qui porte un os.
+func _socle(pose: Dictionary, os: String) -> Quaternion:
+	var tours: Dictionary = pose["tours"]
+	var socle := Quaternion.IDENTITY
+	var i := _pilote.get_bone_parent(_pilote.find_bone(os))
+	while i >= 0:
+		socle = (tours.get(_pilote.get_bone_name(i), _pilote.get_bone_rest(i).basis.get_rotation_quaternion()) as Quaternion) * socle
+		i = _pilote.get_bone_parent(i)
+	return socle
 
 
 # La fin rejoint le début sur [param images] images, pour une boucle sans saut.
