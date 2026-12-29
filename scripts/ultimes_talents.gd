@@ -16,7 +16,6 @@ extends "res://scripts/ultimes.gd"
 signal commence(effet: String)
 signal fini(effet: String)
 
-const Calques := preload("res://scripts/calques.gd")
 const Meteore := preload("res://scripts/meteore_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Signes := preload("res://scripts/signes_ultimes.gd")
