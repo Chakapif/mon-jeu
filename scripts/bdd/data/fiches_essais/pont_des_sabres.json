@@ -1,0 +1,22 @@
+{
+	"id": "pont_des_sabres",
+	"nom": "Le pont des mille sabres",
+	"description": "Un autre monde, atteint par un portail : une plaine inondée sous une lune énorme, un grand pont de bois, et des centaines de sabres plantés. En arracher un rend le coup suivant trois fois plus fort, puis la lame casse. Les guerriers morts font pareil : ils se penchent, l'arrachent, puis préviennent leur coup. Personne n'attend encore au milieu du pont.",
+	"ou": "Loin de la carte : on n'y va pas à pied.",
+	"lieu": null,
+	"comment": "Entrée, puis /monde pont_des_sabres. Clic droit sur un sabre planté tout proche, ou F, puis frapper. Retour : le portail derrière l'arrivée, ou /monde seul.",
+	"trace": "\\[pont_des_sabres\\] le héros arrache un sabre",
+	"reglages": [
+		{ "nom": "Combien de fois plus fort avec un sabre arraché", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/monde.json", "cle": "lame.fois" },
+		{ "nom": "À quelle distance on attrape un sabre (m)", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/monde.json", "cle": "lame.portee_m" },
+		{ "nom": "Part de vie que retire au plus un guerrier avec son sabre arraché", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/monde.json", "cle": "lame_ennemie.part_max" },
+		{ "nom": "Temps qu'il lui faut pour l'arracher (s)", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/monde.json", "cle": "lame_ennemie.arrache_s" },
+		{ "nom": "Temps où son coup prévient (s)", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/monde.json", "cle": "lame_ennemie.annonce_s" },
+		{ "nom": "Combien de guerriers en tiennent un à la fois", "fichier": "scripts/bdd/data/mondes/pont_des_sabres/monde.json", "cle": "lame_ennemie.a_la_fois" }
+	],
+	"etat": "jouable",
+	"issue": 706,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"pont_des_sabres\" dans scripts/bdd/data/systemes_reserves.json et mettre \"pont_des_sabres\": true dans scripts/bdd/data/systemes.json. Il faudra aussi un portail dans l'histoire : au game designer de dire où et quand.",
+	"noeud": "",
+	"systeme": "pont_des_sabres"
+}

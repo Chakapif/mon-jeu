@@ -109,6 +109,7 @@
 	"deux_qualites": true,
 	"murs_cassables": true,
 	"objets_realistes": true,
+	"pont_des_sabres": true,
 	"themes_interface": true,
 	"planeur": true,
 	"chute_au_sol": true,

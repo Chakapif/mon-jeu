@@ -36,6 +36,11 @@
 | `boss_final/terre/sable_rides, sable_meuble` — « Ground 055 S » (https://ambientcg.com/a/Ground055S) et « Ground 093 C » (https://ambientcg.com/a/Ground093C), images réunies et réduites | Lennart Demes (ambientCG) | CC0 | aucune |
 | `boss_final/terre/sable_grain` — « Sand 03 » (https://polyhaven.com/a/sand_03), image réduite | Charlotte Baglioni (Poly Haven) | CC0 | aucune |
 | `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
+| `lieux/pont_des_sabres/bois*` — « Old Planks 02 » (https://polyhaven.com/a/old_planks_02), images réduites, converties en WebP | Rob Tuytel (Poly Haven) | CC0 | aucune |
+| `lieux/pont_des_sabres/fer*` — « Rusty Metal 02 » (https://polyhaven.com/a/rusty_metal_02), images réduites, converties en WebP | Rob Tuytel (Poly Haven) | CC0 | aucune |
+| `lieux/pont_des_sabres/sol*` — « Forest Leaves 02 » (https://polyhaven.com/a/forest_leaves_02), images réduites, converties en WebP | Rob Tuytel (Poly Haven) | CC0 | aucune |
+| `lieux/pont_des_sabres/ciel` — « Qwantani Moon Noon (Pure Sky) » (https://polyhaven.com/a/qwantani_moon_noon_puresky), converti en WebP, sa lune effacée | Greg Zaal (photo), Jarod Guest (traitement) (Poly Haven) | CC0 | aucune |
+| `lieux/pont_des_sabres/pont`, `sabre_*`, `naginata`, `lune`, `ondes`, `bruit` — faits pour le jeu par `outils/mondes/pont_des_sabres_pieces.py` et `outils/mondes/pont_des_sabres_images.py` | le projet | comme le jeu | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Medieval Wall Torch » (Kigha) : allégée, images réduites | page dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
