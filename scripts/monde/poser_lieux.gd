@@ -50,7 +50,7 @@ func fichiers() -> PackedStringArray:
 	var liste := PackedStringArray()
 	for fiche: Dictionary in Monde.lieux(nom):
 		if fiche["genre"] != "groupe" and _est_allume(fiche):
-			for champ: String in ["scene", "modele", "loin", "matiere"]:
+			for champ: String in ["scene", "modele", "loin", "corps", "matiere"]:
 				if fiche.has(champ) and not fiche[champ] in liste:
 					liste.append(fiche[champ])
 	return liste
@@ -109,6 +109,8 @@ func _limiter_la_vue(noeud: Node3D, fiche: Dictionary) -> void:
 	var scene := (load(fiche["loin"]) as PackedScene).instantiate() as Node3D
 	scene.name = "Loin"
 	scene.scale = Vector3.ONE * float(fiche.get("echelle", 1.0))
+	if fiche.has("matiere"):
+		_donner_la_matiere(scene, fiche["matiere"])
 	noeud.add_child(scene)
 	var leger: GeometryInstance3D = ([scene] + scene.find_children("*", "GeometryInstance3D", true, false)).filter(
 		func(n: Node) -> bool: return n is GeometryInstance3D)[0]
@@ -154,14 +156,18 @@ func _modele(fiche: Dictionary) -> Node3D:
 			if morceau.name != fiche["piece"]:
 				morceau.free()
 	if fiche.has("matiere"):
-		for dessin: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
-			dessin.material_override = load(fiche["matiere"])
-	var genre: String = fiche.get("collision", "aucune")
+		_donner_la_matiere(modele, fiche["matiere"])
+	var genre: String = "maillage" if fiche.has("corps") else fiche.get("collision", "aucune")
 	if genre == "aucune":
 		return modele
 	var corps := StaticBody3D.new()
 	corps.add_child(modele)
-	for dessin: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+	var plein := modele
+	if fiche.has("corps"):  # une forme plus simple que le dessin
+		plein = (load(fiche["corps"]) as PackedScene).instantiate()
+		plein.scale = modele.scale
+		corps.add_child(plein)
+	for dessin: MeshInstance3D in _dessins(plein):
 		var place := dessin.transform
 		var parent := dessin.get_parent()
 		while parent != corps:
@@ -183,4 +189,17 @@ func _modele(fiche: Dictionary) -> Node3D:
 			forme.set_faces(faces)
 			collision.shape = forme
 		corps.add_child(collision)
+	if plein != modele:
+		plein.free()
 	return corps
+
+
+# La racine d'un modèle d'une seule pièce est parfois elle-même le dessin.
+static func _dessins(scene: Node) -> Array:
+	return ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
+		func(n: Node) -> bool: return n is MeshInstance3D)
+
+
+func _donner_la_matiere(scene: Node, matiere: String) -> void:
+	for dessin: MeshInstance3D in _dessins(scene):
+		dessin.material_override = load(matiere)

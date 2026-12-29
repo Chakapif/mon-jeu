@@ -147,7 +147,7 @@ static func controler(nom: String) -> PackedStringArray:
 		# Une montagne ou un volcan au loin ferme l'horizon : dans l'air, il peut être dehors.
 		if l.get("sol", "") != "air" and not bords.has_point(Vector2(l["x"], l["z"])):
 			fautes.append("%s : hors du monde" % id)
-		for champ: String in ["scene", "modele", "loin", "decor"]:
+		for champ: String in ["scene", "modele", "loin", "corps", "decor"]:
 			if l.has(champ) and not l.has("systeme") and not ResourceLoader.exists(l[champ]):
 				fautes.append("%s : fichier absent %s" % [id, l[champ]])
 		if l.has("loin") and l.has("cercle"):
