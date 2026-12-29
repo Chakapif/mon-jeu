@@ -40,6 +40,8 @@ func _lancer() -> void:
 	for branche: String in HEROS:
 		for part: float in [1.0, 0.93, 0.4]:
 			await _un_heros(branche, part)
+	for comment: String in ["experience", "gagner_niveaux", "commande"]:
+		await _monter_a_60(comment)
 	await _aller(Cartes.ACCUEIL)
 	_nettoyer()
 	print("\n=== %d échec(s) ===" % _echecs)
@@ -84,6 +86,36 @@ func _un_heros(branche: String, part: float) -> void:
 	# Le héros, talents retirés puis remis : rien ne s'est ajouté en route.
 	_joueur.relire_donnees()
 	_comparer(avant, "réglages relus en jeu")
+
+
+# Monté au niveau 60 pendant la partie, de trois façons, puis relu : la même vie, la même mana,
+# les mêmes dégâts, et ce que la classe promet à ce niveau.
+func _monter_a_60(comment: String) -> void:
+	print("-- monté au niveau 60 en jouant : ", comment)
+	await _aller(Cartes.ACCUEIL)
+	_nettoyer()
+	await _aller(Cartes.CARTES["essai"]["scene"])
+	var p: Personnage = _joueur.personnage
+	var classe := Catalogue.obtenir_classe(p.obtenir_classe())
+	_verifier(p.obtenir_niveau() == 1 and p.pv_max_sans_equipement() == int(classe["points_de_vie"]), "une partie neuve : niveau 1, %d de vie" % p.obtenir_pv_max())
+	match comment:
+		"experience":
+			for i in 5000:
+				if p.obtenir_niveau() >= 60:
+					break
+				p.ajouter_experience(maxi(p.obtenir_experience_requise(), 1))
+		"gagner_niveaux":
+			p.gagner_niveaux(59)
+		"commande":
+			print("     ", load("res://scripts/commandes_terminal.gd").executer("/heros niveau=60"))
+	p.restaurer_tout()
+	var promis: int = int(classe["points_de_vie"]) + 59 * int(classe["gain_pv_par_niveau"])
+	var avant := _etat()
+	_verifier(p.obtenir_niveau() == 60 and p.pv_max_sans_equipement() == promis, "niveau %d : %d de vie, la classe en promet %d" % [p.obtenir_niveau(), p.pv_max_sans_equipement(), promis])
+	for fois in 2:
+		await _aller(Cartes.ACCUEIL)
+		await _aller(Cartes.CARTES["essai"]["scene"])
+		_comparer(avant, "relu, fois %d" % (fois + 1))
 
 
 # Ce que valent les talents et les objets. La vie et la mana du moment en plus.
