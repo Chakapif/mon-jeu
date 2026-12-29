@@ -30,6 +30,8 @@
 			"ouvre": ["charge dans un mur", "charge dans le feu", "piqué de Vorndrak", "runes renvoyées", "dispute"] }
 	],
 	"passage_s": 1.4,
+	"_fentes_part": "Hauteur de chaque fente de braise dans son dos, de la queue vers la tête, en part de sa hauteur (« hauteur », pnjs.json). À revoir si elle change de corps : plus bas que sa peau, on ne les voit pas.",
+	"fentes_part": [0.87, 0.93, 0.96, 0.97],
 
 	"_duel_en_vol": "Cethiel morte, Vorndrak seul, en vol, jusqu'à sa mort (vol_vorndrak.gd). « duree_s » : ce que dure un vol. « hauteur_saut_m » : le bond du tremplin au bord du lac. « hauteur_min_m » : il ne se bat jamais plus près du sol, il doit mourir en l'air. « vie_part » multiplie sa vie, pour viser « viser_s » au pilote. « charge_part » : sous cette part de vie, il charge, toutes les « tous_les_s » : il recule de « recule_m » à « angle_deg » près, annonce « annonce_s », puis file droit à « vitesse_m_s » jusqu'à « depasse_m » derrière le joueur ; touche à moins de « rayon_m ». Ensuite, « souffle_s » sans attaque. « blesse_part » : dessous, il brûle, vole « blesse_bas_m » plus bas et crache « salve » boules à « entre_boules_s ». « plancher_part » : au lac, les coups de Cethiel ne le font pas descendre sous cette part de sa vie.",
 	"duel_en_vol": {

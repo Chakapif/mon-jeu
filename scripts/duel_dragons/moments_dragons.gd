@@ -132,11 +132,12 @@ func _fendre() -> void:
 
 func _process(_delta: float) -> void:
 	var la: bool = is_instance_valid(duel.cethiel) and duel.cethiel.est_vivant() and duel.mene()
+	var hauteurs: Array = duel.reglages["fentes_part"]
 	for i in _fentes.size():
 		_fentes[i].visible = la
 		if la:
 			var boss: Node3D = duel.cethiel
 			var cote := 0.45 if i % 2 == 0 else -0.45
-			_fentes[i].global_position = boss.global_position + Vector3.UP * boss.hauteur_visee * 0.75 \
+			_fentes[i].global_position = boss.global_position + Vector3.UP * boss.hauteur_visee * float(hauteurs[mini(i, hauteurs.size() - 1)]) \
 					+ boss.avant() * lerpf(boss.reglages["corps_arriere"], boss.reglages["corps_avant"], (i + 0.5) / tous().size()) \
 					+ boss.avant().cross(Vector3.UP) * boss.rayon_corps * cote
