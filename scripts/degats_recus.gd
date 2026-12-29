@@ -122,7 +122,8 @@ func _draw() -> void:
 		return
 	var gris := partie_grise()
 	if gris.size.x >= 1.0:
-		draw_style_box(_boite, gris)
+		var bord := _barre.get_theme_constant("bord")  # le cadre de la barre, selon le thème
+		draw_style_box(_boite, gris.grow_individual(0.0, -bord, 0.0, -bord))
 	var police := get_theme_default_font()
 	var corps := int(reglages["taille_nombre"])
 	var place := place_du_nombre()

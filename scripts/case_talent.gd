@@ -17,6 +17,8 @@ const PALE := 0.45
 const OR := Color("#ffd75e")
 const LIBRE := Color("#7fd46b")
 const FERME := Color("#8a8a92")
+## Le cadre de la case, dans le thème de l'interface.
+const ASPECTS := {OR: &"TalentPris", LIBRE: &"TalentLibre", FERME: &"Talent"}
 
 var _talents: RefCounted  # talents.gd
 var _donnees: Dictionary
@@ -71,13 +73,7 @@ func rafraichir() -> void:
 	elif _talents.refus(id) == "":
 		couleur = LIBRE
 	_rang.add_theme_color_override("font_color", couleur)
-	for etat in ["normal", "hover", "pressed"]:
-		var cadre := StyleBoxFlat.new()
-		cadre.bg_color = Color(0.16, 0.16, 0.19) if etat == "normal" else Color(0.26, 0.26, 0.31)
-		cadre.border_color = couleur if couleur != FERME else Color(0.3, 0.3, 0.34)
-		cadre.set_border_width_all(2 if pris > 0 else 1)
-		cadre.set_corner_radius_all(4)
-		add_theme_stylebox_override(etat, cadre)
+	theme_type_variation = ASPECTS[couleur]
 	# Pâle : rien à y faire pour l'instant. Un point déjà mis reste lisible.
 	modulate.a = 1.0 if eveillee and (pris > 0 or couleur == LIBRE) else PALE
 

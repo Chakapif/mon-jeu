@@ -28,7 +28,6 @@ const ONGLET_ASSISTANT := 0
 const DUREE_AFFICHAGE := 8.0
 const LIGNES_AFFICHEES := 8
 const TAILLE_JOURNAL := Vector2(490, 220)  # à gauche du héros, au-dessus des sorts
-const FOND := Color(0.05, 0.06, 0.08, 0.7)
 const INVITE := "Message, ou /aide"
 const INVITE_PRIVEE := "Message gardé dans cet onglet, sur ta machine"
 const PAS_ICI := "Les commandes marchent dans l'onglet 1"
@@ -112,11 +111,7 @@ func _creer_cadre(bas: Control) -> void:
 	_cadre.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE  # rouvert à la molette, il laisse passer les clics
 	_cadre.visible = false
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = FOND
-	fond.set_corner_radius_all(6)
-	fond.set_content_margin_all(8)
-	_cadre.add_theme_stylebox_override("panel", fond)
+	_cadre.theme_type_variation = &"FondChat"
 	bas.add_child(_cadre)
 	var colonne := VBoxContainer.new()
 	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE

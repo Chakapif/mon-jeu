@@ -113,10 +113,7 @@ func _ready() -> void:
 	var cadre := PanelContainer.new()
 	cadre.name = "Bandeau"
 	cadre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0.0, 0.0, 0.0, 0.6)
-	fond.set_content_margin_all(6)
-	cadre.add_theme_stylebox_override("panel", fond)
+	cadre.theme_type_variation = &"BandeauVue"
 	add_child(cadre)
 	cadre.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 8)
 	cadre.grow_horizontal = Control.GROW_DIRECTION_BOTH
