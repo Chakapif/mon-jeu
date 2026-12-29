@@ -26,6 +26,7 @@ var _annonces: Array[Dictionary] = []  # {place, temps, modele, bord}
 var _rochers: Array[StaticBody3D] = []
 var _deja := false                     # les premiers sont sortis
 var _numero := 0
+var _attente := 0.0                    # avant de chercher de nouveau une place
 
 
 func _ready() -> void:
@@ -60,7 +61,9 @@ func _physics_process(delta: float) -> void:
 			_finir_l_annonce(annonce["bord"], sort)
 			if sort:
 				_sortir(annonce["place"], annonce["modele"])
-	if _annonces.is_empty() and debout().is_empty() and not duel.est_ouverte():
+	_attente -= delta
+	if _attente <= 0.0 and _annonces.is_empty() and debout().is_empty() and not duel.est_ouverte():
+		_attente = 1.0
 		_annoncer(int(reglage("ensuite" if _deja else "nombre")))
 
 
