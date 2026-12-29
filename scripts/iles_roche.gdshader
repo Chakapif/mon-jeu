@@ -83,7 +83,7 @@ void fragment() {
 		col = mix(col, sol, dessus);
 		nn = normalize(mix(nn, nd, dessus));
 	}
-	col *= mix(0.22, 1.0, COLOR.r);
+	col *= mix(0.36, 1.0, COLOR.r);
 	ALBEDO = col;
 	EMISSION = col * lueur;
 	ROUGHNESS = 1.0;

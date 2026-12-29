@@ -14,14 +14,15 @@ void vertex() {
 	float temps = TIME * battement + UV2.x * 3.7;
 	float pas = floor(temps);
 	float rang = UV.y * UV2.y;
+	float grand = UV2.y / 5.0;
 	vec2 cle = vec2(UV2.x * 17.0 + pas, rang);
 	vec3 brise = vec3(alea(cle), alea(cle + 41.3), alea(cle + 87.1)) - 0.5;
 	// de grands coudes, puis de petits
-	vec2 large = vec2(UV2.x * 17.0 + pas, floor(rang / 3.0) + 200.0);
+	vec2 large = vec2(UV2.x * 17.0 + pas, floor(rang / grand) + 200.0);
 	vec3 coude = mix(vec3(alea(large), alea(large + 13.0), alea(large + 29.0)),
-			vec3(alea(large + vec2(0.0, 1.0)), alea(large + vec2(13.0, 14.0)), alea(large + vec2(29.0, 30.0))), fract(rang / 3.0)) - 0.5;
+			vec3(alea(large + vec2(0.0, 1.0)), alea(large + vec2(13.0, 14.0)), alea(large + vec2(29.0, 30.0))), fract(rang / grand)) - 0.5;
 	float tient = sin(clamp(UV.y, 0.0, 1.0) * PI);
-	vec3 ecart = (coude * 1.5 + brise * 0.7) * COLOR.g * sqrt(max(tient, 0.0));
+	vec3 ecart = (coude * 1.5 + brise * 0.42) * COLOR.g * sqrt(max(tient, 0.0));
 	ecart -= NORMAL * dot(ecart, NORMAL) * 0.6;
 	ecart.z *= 0.35;
 	vec4 vue = MODELVIEW_MATRIX * vec4(VERTEX + ecart, 1.0);

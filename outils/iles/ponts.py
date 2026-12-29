@@ -292,9 +292,11 @@ def escalier(a, b, hasard, pente, sol=0.0):
             w = 2.0 - x if x + w > 1.4 else w
             pierres.append(pierre((w - 0.015, 0.46, 0.6 * np.cos(np.radians(pente)) + 0.05), hasard,
                                   m + droit @ np.array([x + w / 2, -0.21 + hasard.uniform(-0.02, 0.008), 0]), droit, 0.05, 0.018,
-                                  ((1, -1), (2, 1))))
+                                  ((1, -1), (2, -1))))
             x += w
     debut = (sol - 0.5 - a[1]) / avant[1]
+    long = longueur - debut
+    pierres.append(ame((3.9, 0.3, long - 0.4), a + avant * (debut + long / 2) - base[:, 1] * 0.52, base))
     arche = 7.4
     creux = lambda s: 0.75 + 1.5 * np.abs(2 * ((s / arche) % 1.0) - 1) ** 2.2 if s > 11 else 0.75 + 1.5 * np.clip((s - 3) / 8, 0, 1)
     pierres += [M.placer(m, base, a) for m in parapet(longueur, hasard, 0.16, debut) + voute(longueur, creux, hasard)]

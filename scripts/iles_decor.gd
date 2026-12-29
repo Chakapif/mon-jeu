@@ -151,7 +151,7 @@ func _habiller_les_modeles() -> void:
 	var h: Dictionary = reglages["herbe"]
 	_matieres["herbe"] = _shader("herbe", {
 		"image": load(nature + "herbe.webp"), "teinte": _rvb(h["teinte"]), "teinte_sol": _rvb(h["teinte_sol"]),
-		"lueur": reglages["lueur"], "fin": h["fin"],
+		"verte": _rvb(h["verte"]), "saturation": h["saturation"], "lueur": reglages["lueur"], "fin": h["fin"],
 	})
 	var b: Dictionary = reglages["brume"]
 	_matieres["brume"] = _shader("brume", {
