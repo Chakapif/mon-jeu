@@ -162,8 +162,11 @@ var part_de_recompense := 1.0
 var raretes_du_butin := {}
 ## Rien ne le repousse ni ne l'étourdit : la Charge s'arrête sur lui.
 var inebranlable := false
-## Le coup levé de la Brute : voir coup_de_brute.gd.
+## Le coup levé de la Brute (coup_de_brute.gd), ou le tir visé d'un tireur (tir_de_vague.gd).
 var coup_leve: Node = null
+## Un tireur mêlé à la foule avance jusqu'à cette distance du héros (m) ; 0 : il garde
+## ses distances.
+var approche := 0.0
 
 var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 
@@ -754,10 +757,15 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 	elif not a_portee:
 		# Trop loin, ou un mur gêne : il cesse de tirer et se replace.
 		_changer_etat(Etat.POURSUITE)
-	elif _recharge <= 0.0:
+	elif _recharge <= 0.0 and (not peut_frapper.is_valid() or peut_frapper.call(self)):
 		_recharge = cadence_attaque
+		if coup_leve != null:
+			coup_leve.lever(vers_joueur)
+			return
 		_impact_dans = delai_impact
 		_jouer(anim_attaque, true)
+	elif approche > 0.0:
+		_se_meler_a_la_foule(delta, vers_joueur)
 	elif _recharge < cadence_attaque - delai_impact - 0.4 \
 			and Vector2(vers_joueur.x, vers_joueur.z).length() < distance_min:
 		# Recule entre deux tirs, moins vite que le joueur : on le rattrape.
@@ -766,6 +774,16 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		velocity.z = recul.z * vitesse * 0.6
 		_jouer(anim_recul)
 	elif not lecteur.is_playing() or lecteur.current_animation.ends_with(anim_recul):
+		_jouer(anim_repos)
+
+
+# Arrivé, il ne repart que si le héros s'éloigne d'un mètre de plus : pas de sur-place.
+func _se_meler_a_la_foule(delta: float, vers_joueur: Vector3) -> void:
+	var court := lecteur.is_playing() and lecteur.current_animation.ends_with(anim_poursuite)
+	if Vector2(vers_joueur.x, vers_joueur.z).length() > approche + (0.0 if court else 1.0):
+		_avancer(delta, _joueur.global_position)
+		_jouer(anim_poursuite)
+	elif court or not lecteur.is_playing():
 		_jouer(anim_repos)
 
 
@@ -785,11 +803,14 @@ func _voit_joueur() -> bool:
 	return touche.is_empty() or touche.collider == _joueur
 
 
-## Vise là où se trouve le joueur à cet instant : en bougeant, il esquive.
-func _tirer() -> void:
+## Vise là où se trouve le joueur à cet instant : en bougeant, il esquive. Ou suit la
+## [param direction] visée plus tôt. [param arrete_par_les_siens] : un squelette sur le
+## chemin l'arrête, sans être blessé ; sinon il les traverse.
+func _tirer(direction := Vector3.ZERO, arrete_par_les_siens := false) -> void:
 	var depart := global_position + HAUTEUR_TIR
 	var projectile := Projectile.new()
-	projectile.direction = (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
+	projectile.direction = direction if direction != Vector3.ZERO \
+		else (_joueur.global_position + HAUTEUR_TIR - depart).normalized()
 	projectile.vitesse = attaque["vitesse_projectile"]
 	projectile.portee = attaque["portee"]
 	projectile.degats = _degats_du_coup()
@@ -797,7 +818,8 @@ func _tirer() -> void:
 	projectile.cause = personnage.obtenir_nom()
 	projectile.chemin_modele = attaque.get("modele", "")
 	projectile.chemin_effet = attaque.get("effet_visuel", "")
-	projectile.masque = Projectile.MASQUE_ENNEMI
+	projectile.masque = Projectile.MASQUE_JOUEUR if arrete_par_les_siens else Projectile.MASQUE_ENNEMI
+	projectile.camp = "ennemis" if arrete_par_les_siens else ""
 	projectile.tireur = get_rid()
 	projectile.id_tireur = get_node("/root/Debug").id_de(self)
 	projectile.add_to_group("projectiles_ennemis")
@@ -840,7 +862,7 @@ func subir_degats(montant: int) -> void:
 	if not personnage.est_vivant():
 		_mourir()
 		return
-	if renonce or Controles.encaisse_sans_broncher(self) or coup_leve != null and coup_leve.leve():
+	if renonce or Controles.encaisse_sans_broncher(self) or coup_leve != null and coup_leve.tient_bon():
 		return
 	# Frappé pendant qu'il est sonné : il le reste au moins aussi longtemps.
 	var deja := _reaction if etat == Etat.TOUCHE else 0.0
@@ -862,6 +884,8 @@ func repousser(direction: Vector3, distance: float) -> void:
 		return
 	if not Styles.actif() or etat == Etat.MORT or not repoussable() or distance <= 0.0:
 		return
+	if coup_leve != null and not coup_leve.tient_bon():
+		coup_leve.baisser()
 	_poussee = Vector3(direction.x, 0.0, direction.z).normalized() * distance / DUREE_POUSSEE
 	_poussee_restante = DUREE_POUSSEE
 

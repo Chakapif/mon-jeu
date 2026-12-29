@@ -40,6 +40,11 @@ static func attaquants(numero: int) -> int:
 	return mini(int(fiche["attaquants"]) + de_plus, int(fiche["attaquants_max"]))
 
 
+## Combien de tireurs peuvent viser ou tirer en même temps, en plus des autres.
+static func tirs_a_la_fois() -> int:
+	return int(Assaut.reglages()["tirs"]["a_la_fois"])
+
+
 ## Les dégâts à annoncer au héros, dont l'armure ([param reduction]) s'applique ensuite :
 ## il ne perdra jamais plus que « coup_max » de sa vie.
 static func coup_recu(brut: float, reduction: float, vie_max: int, special: bool) -> int:

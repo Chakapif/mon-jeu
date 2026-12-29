@@ -20,6 +20,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const BordDeVieBasse := preload("res://scripts/bord_de_vie_basse.gd")
 const CoupDeBrute := preload("res://scripts/coup_de_brute.gd")
+const TirDeVague := preload("res://scripts/tir_de_vague.gd")
 const CoupDeFoule := preload("res://scripts/coup_de_foule.gd")
 const Fleches := preload("res://scripts/fleches_des_derniers.gd")
 const EcranBilan := preload("res://scripts/ecran_bilan.gd")
@@ -41,6 +42,8 @@ var _depuis := 0.0       # secondes depuis l'alerte
 var _total := 0
 var _abattus := 0
 var _places := {}        # ennemi qui frappe -> secondes avant de rendre sa place
+var _tirs := {}          # tireur qui vise ou vient de tirer -> pareil
+var _avant_le_tir := 0.0
 var _avant_le_suivant := 0.0  # secondes avant qu'un autre puisse frapper
 var _rythme := 0.0
 var _barre: BarreBoss
@@ -204,6 +207,7 @@ func _demarrer_la_vague() -> void:
 	_depuis = 0.0
 	_abattus = 0
 	_places.clear()
+	_tirs.clear()
 	_paquets.clear()
 	_a_remettre.clear()
 	var groupes := Assaut.composition(numero, _assaut.graine_de_la_partie())
@@ -346,6 +350,7 @@ func _finir_la_vague() -> void:
 func _au_calme() -> void:
 	_paquets.clear()
 	_places.clear()
+	_tirs.clear()
 	_a_remettre.clear()
 	_assaut.foule = {}
 	_montrer_luthien(true)
@@ -399,6 +404,8 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	ennemi.set_meta("special", not special.is_empty())
 	ennemi.set_meta("sorte", id)
 	ennemi.peut_frapper = _prendre_une_place
+	if not ennemi.attaque.is_empty():
+		_meler_a_la_foule(ennemi)
 	ennemi.coup_final = _coup_final
 	ennemi.coup_subi = _coup_subi
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
@@ -408,6 +415,15 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	if not garde.is_empty():
 		ennemi.personnage.definir_pv(clampi(roundi(ennemi.pv_max * float(garde[4])), 1, ennemi.pv_max))
 		ennemi.set_physics_process(false)
+
+
+# Il avance avec les autres et tire de l'intérieur : sauter dans la foule le touche aussi.
+func _meler_a_la_foule(tireur: CharacterBody3D) -> void:
+	var fiche: Dictionary = Assaut.reglages()["tirs"]
+	tireur.approche = float(fiche["approche_m"])
+	tireur.coup_leve = TirDeVague.new(tireur, fiche)
+	tireur.add_child(tireur.coup_leve)
+	tireur.peut_frapper = _prendre_un_tir
 
 
 func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
@@ -487,20 +503,35 @@ func _prendre_une_place(ennemi: Node3D) -> bool:
 	return true
 
 
+## Les tireurs ont leurs places à eux. Celui qui n'a pas la voie libre laisse son tour, et
+## aucun tir n'arrive avec la hache d'une Brute.
+func _prendre_un_tir(tireur: Node3D) -> bool:
+	var a_la_fois := Danger.tirs_a_la_fois()
+	if _avant_le_tir > 0.0 or _tirs.size() >= a_la_fois \
+			or absf(_hache_retombe_dans() - tireur.coup_leve.touche_dans()) < Danger.CADENCE / Danger.attaquants(numero) \
+			or not tireur.coup_leve.degage():
+		return false
+	_tirs[tireur] = tireur.cadence_attaque
+	_avant_le_tir = tireur.cadence_attaque / a_la_fois * 0.9
+	return true
+
+
 # Secondes avant le coup de la Brute qui a levé sa hache, INF si aucune.
 func _hache_retombe_dans() -> float:
 	for ennemi in _vivants:
-		if ennemi.coup_leve != null and ennemi.coup_leve.leve():
+		if ennemi.coup_leve is CoupDeBrute and ennemi.coup_leve.leve():
 			return ennemi.coup_leve.retombe_dans()
 	return INF
 
 
 func _rendre_les_places(delta: float) -> void:
 	_avant_le_suivant -= delta
-	for ennemi in _places.keys():
-		_places[ennemi] -= delta
-		if _places[ennemi] <= 0.0 or not is_instance_valid(ennemi) or not ennemi.est_vivant():
-			_places.erase(ennemi)
+	_avant_le_tir -= delta
+	for places: Dictionary in [_places, _tirs]:
+		for ennemi in places.keys():
+			places[ennemi] -= delta
+			if places[ennemi] <= 0.0 or not is_instance_valid(ennemi) or not ennemi.est_vivant():
+				places.erase(ennemi)
 
 
 func _sur_mort(ennemi: Node) -> void:

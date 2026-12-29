@@ -36,6 +36,7 @@ var fiche := {}         # le sort : ce qu'il fait subir, en plus, de plein fouet
 var chemin_modele := ""
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
+var camp := ""  # un corps de ce groupe l'arrête sans être blessé
 var tireur := RID()  # ne se touche pas lui-même
 var id_tireur := ""  # l'ennemi qui l'a lancé (Debug.id_de), pour le journal
 var chemin_effet := ""  # scène d'effet qui suit le projectile (feu, foudre...)
@@ -141,6 +142,9 @@ func _masque_en_vol() -> int:
 
 func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
+	if camp != "" and touche.is_in_group(camp):
+		queue_free()
+		return
 	if touche.has_method("subir_degats"):
 		touche_ennemi.emit()
 	if acharnement > 0.0 and touche.has_method("provoquer"):
