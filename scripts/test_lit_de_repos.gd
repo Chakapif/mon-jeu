@@ -146,12 +146,16 @@ func _tester_repos(lit: Node3D) -> void:
 	var part := float(_perso.obtenir_pv() - pv) / _perso.obtenir_pv_max()
 	_verifier(part > 0.38 and part < 0.45, "après 2 secondes, deux parts sur cinq (%.2f)" % part)
 	_verifier(lecteur.current_animation == "lit/Lie_Idle", "il est allongé")
+	var capes := _heros().knight.find_children("*", "SpringBoneSimulator3D", true, false)
+	_verifier(capes.all(func(c: SpringBoneSimulator3D) -> bool: return not c.active), "sa cape est repliée (%d)" % capes.size())
 	_dire_la_pose(lit)
 	await _secondes(3.0)
 	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max() and _perso.obtenir_mana() == _perso.obtenir_mana_max(), "après 5 secondes, vie et mana pleines")
 	await _secondes(3.0)
 	_verifier(lit.etat == Lit.Etat.LIBRE and _heros().is_physics_processing(), "il se relève tout seul")
 	_verifier(_heros().global_position.distance_to(ici) < 0.2 and _heros().knight.transform.origin.distance_to(pose.origin) < 0.02, "là où il était")
+	_verifier(capes.all(func(c: SpringBoneSimulator3D) -> bool:
+		return c.active and c.get_skeleton().get_bone_pose_scale(c.get_skeleton().find_bone(c.get_root_bone_name(0))).is_equal_approx(Vector3.ONE)), "sa cape retombe comme avant")
 	_verifier(_journal("s'allonge en") and _journal("relevé, reposé"), "le journal le raconte")
 
 
