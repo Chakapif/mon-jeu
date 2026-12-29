@@ -40,6 +40,8 @@ var plancher := 0
 ## Ce que vaut un coup du héros en ce moment (tenu à jour par dragon_combat.gd) : bien plus
 ## quand il vole lui aussi. La jauge du coup ultime ne le compte pas (pouvoirs.gd).
 var fois := 1.0
+## Vrai : il s'enfuit, à bout de vie. Un coup de trop ne dit rien (coup_donne.gd).
+var s_envole := false
 ## Quand ce palier descendra, pour /kill (tenu à jour par dragon_combat.gd).
 var prochaine_etape := "à la prochaine étape du combat"
 

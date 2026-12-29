@@ -27,6 +27,7 @@ var a_l_arc := false
 var pare_les_runes := false
 ## Il frappe aussi Vorndrak quand il est posé tout près.
 var frappe_les_deux := false
+var vise_vorndrak := false   ## à l'arc : lui d'abord, tant qu'il est là
 var tentees := 0          # parades de runes tentées
 var hasard := RandomNumberGenerator.new()
 ## À l'arc : l'endroit où il revient toujours tirer. null : il suit Cethiel.
@@ -298,6 +299,18 @@ func _se_battre() -> void:
 	if boss == null and frappe_les_deux and _duel.attaques.phase == _duel.attaques.Phase.AU_SOL \
 			and not _duel.est_ouverte() and _duel.combat.cible.distance_bord(_heros.global_position) < 9.0:
 		boss = _duel.combat.cible
+	if vise_vorndrak and not _duel.retire() and _duel.combat.cible.est_vivant():
+		var lui: Node3D = _duel.combat.cible
+		var visee: Node = _heros.get_node("Ciblage")
+		if visee.cible_actuelle() != lui:
+			visee.attaquer(lui)
+		if _duel.cethiel.distance_bord(_heros.global_position) < _distance_de_tir():
+			_s_eloigner(_duel.cethiel)
+		else:
+			_faire_face(lui.global_position)
+		_combat.lancer("coup_puissant")
+		_combat.lancer("coup_rapide")
+		return
 	if boss == null:
 		boss = _duel.cethiel
 	var ciblage: Node = _heros.get_node("Ciblage")

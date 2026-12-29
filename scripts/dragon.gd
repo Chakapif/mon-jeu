@@ -61,6 +61,8 @@ const DEMI_CARTE := 260.0
 @export var mur_arret_m := 0.0
 @export_group("")
 
+## Où se tient le centre du cercle par rapport au joueur (duel_dragons.gd l'envoie au loin).
+var ecart := Vector3.ZERO
 var _joueur: Node3D
 var _suiveur := PathFollow3D.new()
 var _animation: AnimationPlayer
@@ -138,7 +140,7 @@ func _process(delta: float) -> void:
 		_altitude_voulue = _altitude_cible()
 
 	# Ressort amorti : la vitesse du centre ne saute jamais.
-	var but := _joueur.global_position
+	var but := _joueur.global_position + ecart
 	_vitesse.x += (6.25 * (but.x - _centre.x) - 5.0 * _vitesse.x) * delta
 	_vitesse.z += (6.25 * (but.z - _centre.z) - 5.0 * _vitesse.z) * delta
 	_vitesse.y += (1.44 * (_altitude_voulue - _centre.y) - 2.4 * _vitesse.y) * delta
@@ -196,7 +198,7 @@ func hauteur_posee() -> float:
 ## Plus haute des deux : au-dessus du joueur, ou au-dessus des obstacles que le
 ## dragon va survoler dans les huit prochaines secondes.
 func _altitude_cible() -> float:
-	var voulue := _joueur.global_position.y + hauteur
+	var voulue := _joueur.global_position.y + hauteur + ecart.y
 	var avance := Vector3(_vitesse.x, 0.0, _vitesse.z)
 	var longueur := curve.get_baked_length()
 	for seconde in 9:

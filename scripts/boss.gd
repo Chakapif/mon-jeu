@@ -639,7 +639,13 @@ func subir_degats(montant: int) -> void:
 		_mourir()
 		return
 	_barre.actualiser(personnage.obtenir_pv())
-	if not enerve and personnage.obtenir_pv() <= pv_max * float(reglages["seuil_enervement"]):
+	if personnage.obtenir_pv() <= pv_max * float(reglages["seuil_enervement"]):
+		s_enerver()
+
+
+## À mi-vie, ou quand l'autre dragon l'abandonne (duel_dragons.gd).
+func s_enerver() -> void:
+	if not enerve:
 		enerve = true
 		_barre.enerver()
 

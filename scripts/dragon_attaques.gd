@@ -298,7 +298,7 @@ func _attaques_permises() -> bool:
 
 # L'attaque suivante du cycle. Ni au village, ni dans la cour, ni pendant le vol.
 func _tenter() -> void:
-	if duel != null and duel.mene():
+	if duel != null and (duel.mene() or duel.retire()):
 		attente = 0.5
 		_prevus.clear()
 		return

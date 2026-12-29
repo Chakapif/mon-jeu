@@ -21,7 +21,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -38,6 +38,7 @@ var _bavard := false
 var _tours_a_l_arc := 1
 var _vie_au_vol := 1.0
 var _les_deux := false  # le pilote frappe aussi Vorndrak posé
+var _sur_lui := false   # l'archer ne vise que Vorndrak tant qu'il est là
 var _ultime := false    # en vol, un coup ultime par vol, valant « ULTIME_S » secondes de ses coups
 var _avec := PackedStringArray()   # systèmes allumés en plus
 var _arme := "epee"
@@ -716,7 +717,7 @@ func _pose() -> void:
 		_heros.get_node("CombatJoueur").intouchable = true
 		var volant: Node = _duel.combat
 		var cible: Node3D = volant.cible
-		cible.coup_dans_le_vide.connect(func() -> void: messages.append(rang))
+		cible.coup_dans_le_vide.connect(func() -> void: messages.append(rang) if not _duel.retire() else null)
 		await _poser_vorndrak()
 		var pertes := []
 		for coup in 4:
@@ -742,19 +743,41 @@ func _pose() -> void:
 		await _images(6)
 		_verifier(_attaques.phase == _attaques.Phase.REMONTEE and cible.est_vivant(), "moment %d : à %d %% de vie, il s'arrache du sol" % [
 			rang + 1, roundi(100.0 * cible.personnage.obtenir_pv() / cible.personnage.obtenir_pv_max())])
+		# Avant Cethiel : il se retire, elle continue seule, il revient à sa mort.
+		var reste: int = cible.personnage.obtenir_pv()
+		await _images(60 * 7)
+		var loin: float = cible.global_position.distance_to(_heros.global_position)
+		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 80.0 and _attaques.phase == _attaques.Phase.REPOS,
+			"moment %d : il s'est retiré à %.0f m, Cethiel est seule et énervée" % [rang + 1, loin])
+		_verifier(cible.hors_d_atteinte() and _heros.get_node("Ciblage").cible_actuelle() != cible, "on ne le vise plus")
+		var raisons := []
+		var ecouter := func(_c: Node3D, _s: String, _v: int, _p: int, evite: String, _k: bool) -> void: raisons.append(evite)
+		root.get_node("Joueur").coup_donne.connect(ecouter)
+		CoupDonne.porter(cible, 700, false)
+		root.get_node("Joueur").coup_donne.disconnect(ecouter)
+		_verifier(raisons == ["s'envole"] and cible.personnage.obtenir_pv() == reste, "un coup perdu au loin ne lui fait rien et n'écrit rien")
+		var choisies := []
+		_duel.attaque_choisie.connect(func(a: String) -> void: choisies.append(a))
+		await _images(60 * 12)
+		_verifier(choisies.size() >= 2 and _duel.retire(), "elle attaque seule : %s" % [choisies])
 		if rang in [1, 4]:
-			# Il se repose à peine, et les coups comptent encore ; un coup énorme ne le tue pas au sol.
-			await _poser_vorndrak()
-			var avant: int = cible.personnage.obtenir_pv()
-			cible.subir_degats(300)
-			_verifier(avant - cible.personnage.obtenir_pv() == 300, "moment %d, reposé : le coup compte encore" % (rang + 1))
-			cible.subir_degats(100000000)
-			_verifier(cible.est_vivant() and cible.personnage.obtenir_pv() == 1, "un coup énorme au sol : il lui reste %d point de vie, il n'y meurt pas" % cible.personnage.obtenir_pv())
-			var tenu := 0.0
-			while _attaques.phase == _attaques.Phase.AU_SOL and tenu < 5.0:
-				await physics_frame
-				tenu += PAS
-			_verifier(tenu < 1.2, "il ne reste posé que %.1f s" % tenu)
+			_boss.retenir_mort = false
+			_boss.personnage.definir_pv(1)
+			_duel._ouverte = 5.0
+			_boss.subir_degats(5000)
+			await _images(60 * 8)
+			_verifier(not _boss.est_vivant() and not _duel.retire() and cible.toujours_ciblable and cible.personnage.obtenir_pv() == reste,
+				"elle tombe : il revient avec la vie qui lui restait")
+			loin = cible.global_position.distance_to(_heros.global_position)
+			_verifier(loin < 75.0, "il est de retour, à %.0f m" % loin)
+	# Un coup énorme, posé : il n'y meurt pas.
+	Commandes.executer("/dragons 2")
+	await _images(100)
+	_retrouver()
+	await _poser_vorndrak()
+	var lui: Node3D = _duel.combat.cible
+	lui.subir_degats(100000000)
+	_verifier(lui.est_vivant() and lui.personnage.obtenir_pv() == 1, "un coup énorme au sol : il lui reste %d point de vie" % lui.personnage.obtenir_pv())
 	_verifier(messages.is_empty(), "aucun coup annulé, aucun « Il faut l'attaquer en vol » (%d)" % messages.size())
 
 
@@ -1084,6 +1107,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 	pilote.a_l_arc = _arme == "arc"
 	pilote.poste = _poste
 	pilote.frappe_les_deux = _les_deux
+	pilote.vise_vorndrak = _sur_lui
 	pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
 	pilote.hasard.seed = graine
 	_boss._salve.tirage.seed = graine
@@ -1141,6 +1165,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		_attaques.reprendre()
 		var volant: Node = _duel.combat
 		volant.reprendre_vie(-1, 0)
+		if _sur_lui:
+			volant.cible.personnage.definir_pv(roundi(volant.cible.personnage.obtenir_pv_max() * _vie_au_vol))
 		_evenement._regler_la_vie(_boss)
 		_heure = 0.0
 		_releve = {"passages": [], "autres": [], "choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "salves de runes": {},
@@ -1153,6 +1179,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		var etait_ouverte := false
 		var stats: Node = _heros.get_node("StatsVitales")
 		var bas: float = 1.0
+		var retire_a := -1.0
 		var reste: float = 1.0  # la vie de Cethiel : elle se soigne à la mort du héros
 		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S:
 			juge.regarder(PAS)
@@ -1162,6 +1189,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 			await physics_frame
 			secondes += PAS
 			_heure = secondes
+			if retire_a < 0.0 and _duel.retire():
+				retire_a = secondes
 			var calcul: float = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 			_releve["calcul"] += calcul * PAS
 			if secondes < 4.0:
@@ -1193,7 +1222,9 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		var lui: Personnage = _duel.combat.cible.personnage
 		print("     Vorndrak à l'envol final : %d %% de sa vie, %d points perdus au lac" % [
 			roundi(100.0 * lui.obtenir_pv() / lui.obtenir_pv_max()), lui.obtenir_pv_max() - lui.obtenir_pv()])
-		lignes.append({"moments": par_moment, "s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
+		if retire_a >= 0.0:
+			print("     Vorndrak s'est retiré à %.0f s ; Cethiel, seule, a tenu %.0f s de plus" % [retire_a, secondes - retire_a])
+		lignes.append({"retire_a": retire_a, "moments": par_moment, "s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
 			"ouvertures": _releve["suites"].size(), "zones_max": juge.zones_max, "injustes": _releve["injustes"].size(),
 			"traque": _releve["traque"] / secondes, "trop_ferme": juge.trop_ferme,
 			"sorties": juge.sorties_min, "ferme": juge.fermes.reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(juge.fermes.size(), 1.0),
@@ -1382,6 +1413,23 @@ func _archer_au_lac() -> void:
 
 func _milieu_du_lac() -> Vector3:
 	return Vector3(100.0, -3.0, -105.0)
+
+
+## Un archer qui ne vise que Vorndrak dès le début. « vie_au_vol=0.3 » : il commence plus bas.
+func _sur_lui_seul(graine: int) -> Dictionary:
+	_arme = "arc"
+	_sur_lui = true
+	var ligne: Dictionary = (await _partie("archer sur Vorndrak", graine, 0.35, 0.0, 1))[0]
+	_sur_lui = false
+	_arme = "epee"
+	return ligne
+
+
+func _sur_lui_() -> void:
+	for graine in range(_premiere, _premiere + _graines):
+		var ligne := await _sur_lui_seul(graine)
+		_verifier(ligne["gagne"] or ligne["bas"] <= 0.0, "l'archer qui ne vise que Vorndrak : le combat se finit, en %.0f s" % ligne["s"])
+		_verifier(_vie_au_vol >= 1.0 or ligne["retire_a"] >= 0.0, "Vorndrak s'est retiré à %.0f s" % ligne["retire_a"])
 
 
 ## Le même, à l'arc : rester loin ne doit pas le sauver.

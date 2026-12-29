@@ -90,7 +90,9 @@ var _pique_du_duel: Dictionary
 var _pique_en_route: Dictionary  # seul, sur le chemin du lac et d'île en île
 var _braise: Node3D
 var _a_commence := false      # l'essai a vu l'évènement ouvert
-var _pv_a_la_pose := -1       # la vie de Vorndrak quand il s'est posé ; -1 : il ne l'est pas
+var _retire := false          # Vorndrak s'est retiré au loin
+var _retire_s := 0.0          # depuis combien de temps
+var _au_large := Vector3.ZERO  # où il se tient alors, depuis le joueur
 var _avant_l_essai := {}      # ce qu'il faut rendre : {"acquis" : de l'évènement, "place" : du héros}
 
 
@@ -142,6 +144,7 @@ func _physics_process(delta: float) -> void:
 		espace.suivre(joueur, _feux(), attaques._horloge)
 	coups.vivre(delta)
 	_s_arracher_du_sol()
+	_se_retirer(delta)
 	_tenir_la_roche(delta)
 	_tenir_le_lac_desert(ensemble)
 	if ensemble != _a_deux:
@@ -152,8 +155,9 @@ func _physics_process(delta: float) -> void:
 			_arreter()
 	if attaques.phase == attaques.Phase.REPOS:
 		attaques.reglages["pique"] = _pique_du_duel if _a_deux else _pique_en_route
-	if _a_deux:
+	if mene_cethiel():
 		moments.suivre()
+	if _a_deux:
 		_diriger(delta)
 
 
@@ -343,7 +347,7 @@ func changer_de_moment() -> void:
 func _regler_les_runes() -> void:
 	var runes: Node = cethiel.get_node_or_null("Runes") if is_instance_valid(cethiel) else null
 	if runes != null:
-		runes.seules_s = float(moments.fiche().get("runes_s", 0.0)) if _a_deux else 0.0
+		runes.seules_s = float(moments.fiche().get("runes_s", 0.0)) if mene_cethiel() else 0.0
 
 
 func corps(qui: String) -> Node3D:
@@ -355,7 +359,7 @@ func est_la(qui: String) -> bool:
 	if qui == "cethiel":
 		return is_instance_valid(cethiel) and cethiel.est_vivant() and cethiel.en_combat() \
 				and cethiel.phase != cethiel.Phase.RELEVE and not Coulisses.y_est(cethiel)
-	return combat.situation == combat.Situation.VIVANT and is_instance_valid(combat.cible) \
+	return not _retire and combat.situation == combat.Situation.VIVANT and is_instance_valid(combat.cible) \
 			and not Coulisses.y_est(combat)
 
 
@@ -374,34 +378,79 @@ func ou_piquer() -> Vector3:
 	return joueur.global_position + (Vector3.ZERO if _a_deux else course.avance(fiche["avance_s"], reglages["visee"]["avance_max_m"]))
 
 
-## Sa vie ne descend pas sous ce nombre. Chaque coup du joueur compte, au sol comme en l'air ;
-## mais il meurt en l'air, et après Cethiel : jusque-là, il lui reste un point de vie.
+## Sa vie ne descend pas sous ce nombre : il ne meurt ni posé, ni le temps de s'envoler, ni
+## avant Cethiel (il s'est retiré, voir _se_retirer()).
 func plancher_de_vorndrak() -> int:
+	return 1 if attaques.phase in [attaques.Phase.AU_SOL, attaques.Phase.REMONTEE] or not _cethiel_vaincue() else 0
+
+
+func _cethiel_vaincue() -> bool:
 	var evenement := get_tree().get_first_node_in_group("evenement_manche")
-	return 0 if evenement != null and evenement._boss_vaincu() \
-			and not attaques.phase in [attaques.Phase.AU_SOL, attaques.Phase.REMONTEE] else 1
+	return is_instance_valid(cethiel) and not cethiel.est_vivant() or evenement != null and evenement._boss_vaincu()
 
 
-## Au sol, tous les coups du joueur comptent. Quand il ne lui reste que « envol_part » de sa
-## vie, il s'arrache du sol avec un cri : c'est en l'air qu'il doit mourir. Ensuite, il ne se
-## pose plus que « repos_bref_s », et les coups comptent encore.
+# Posé, à bout de vie : il s'arrache du sol avec un cri. C'est en l'air qu'il doit mourir.
 func _s_arracher_du_sol() -> void:
-	if attaques.phase != attaques.Phase.AU_SOL or not is_instance_valid(combat.cible):
-		_pv_a_la_pose = -1
-		return
-	var vie: Personnage = combat.cible.personnage
-	if _pv_a_la_pose < 0:
-		_pv_a_la_pose = vie.obtenir_pv()
-	var fiche: Dictionary = reglages["duel_en_vol"]
-	var seuil := float(fiche["envol_part"]) * vie.obtenir_pv_max()
-	if vie.obtenir_pv() > seuil or attaques._temps >= float(attaques.reglages["pique"]["au_sol_s"]):
-		return
-	var vient_de_passer := _pv_a_la_pose > seuil
-	if not vient_de_passer and attaques._temps < float(fiche["repos_bref_s"]):
+	if attaques.phase != attaques.Phase.AU_SOL or not is_instance_valid(combat.cible) or not _a_bout() \
+			or attaques._temps >= float(attaques.reglages["pique"]["au_sol_s"]):
 		return
 	attaques._temps = float(attaques.reglages["pique"]["au_sol_s"])  # il décolle à cette image
 	attaques._jouer_son("rugissement", attaques._dragon.corps().global_position)
-	noter("Vorndrak s'arrache du sol, %d %% de sa vie" % roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max()))
+	noter("Vorndrak s'arrache du sol")
+
+
+func _a_bout() -> bool:
+	var vie: Personnage = combat.cible.personnage
+	return vie.obtenir_pv() <= float(reglages["duel_en_vol"]["envol_part"]) * vie.obtenir_pv_max()
+
+
+## À bout de vie avant Cethiel : il se retire au loin, blessé, hors de portée. Elle continue
+## seule, furieuse (moments_dragons.gd), et il revient à sa mort, avec la vie qui lui reste.
+func retire() -> bool:
+	return _retire
+
+
+## C'est ici que Cethiel est menée, avec lui ou seule.
+func mene_cethiel() -> bool:
+	return _a_deux or _retire and est_la("cethiel")
+
+
+func _se_retirer(delta: float) -> void:
+	var la: bool = combat.situation == combat.Situation.VIVANT and is_instance_valid(combat.cible)
+	var fiche: Dictionary = reglages["retrait"]
+	if not _retire:
+		if la and _a_bout() and not _cethiel_vaincue() \
+				and not attaques.phase in [attaques.Phase.PIQUE, attaques.Phase.AU_SOL]:
+			attaques.annuler()
+			_retire = true
+			_retire_s = 0.0
+			var loin := joueur.global_position * Vector3(-1, 0, -1)  # vers le milieu de la carte
+			_au_large = (loin.normalized() if loin.length() > 1.0 else Vector3.BACK) * float(fiche["loin_m"]) + Vector3.UP * float(fiche["haut_m"])
+			attaques._jouer_son("rugissement", attaques._dragon.corps().global_position)
+			noter("Vorndrak se retire, blessé : Cethiel est seule")
+			if est_la("cethiel"):
+				cethiel.s_enerver()
+				_regler_les_runes()
+	elif not la or not _a_bout() or _cethiel_vaincue():
+		_retire = false
+		_au_large = Vector3.ZERO
+		if la:
+			combat.cible.toujours_ciblable = Catalogue.systeme_actif("dragon_toujours_ciblable")
+			noter("Vorndrak revient")
+	var dragon: Node3D = attaques._dragon
+	dragon.ecart = dragon.ecart.move_toward(_au_large, float(fiche["vitesse_m_s"]) * delta)
+	if not la:
+		return
+	combat.cible.s_envole = _retire or combat.cible.personnage.obtenir_pv() <= combat.cible.plancher
+	if _retire:
+		_retire_s += delta
+		vol.saigner()
+		# Les coups déjà partis comptent encore ; ensuite, on ne le vise plus.
+		if _retire_s >= float(fiche["encore_touchable_s"]) and combat.cible.toujours_ciblable:
+			combat.cible.toujours_ciblable = false
+			var ciblage := joueur.get_node_or_null("Ciblage")
+			if ciblage != null and ciblage.cible_actuelle() == combat.cible:
+				ciblage.perdre()
 
 
 # --- Quand le duel a lieu -----------------------------------------------------------
@@ -1198,7 +1247,7 @@ func _sur_dispute() -> void:
 ## Ce qui reste d'un coup du joueur une fois la roche passée.
 func a_travers_la_roche(degats: int) -> int:
 	var passe := degats if _ouverte > 0.0 else maxi(roundi(degats * float(moments.fiche()["roche"])), 1)
-	return moments.retenir(passe) if _a_deux else passe
+	return moments.retenir(passe) if mene_cethiel() else passe
 
 
 ## [param pourquoi] : ce qui vient d'arriver. Seul ce que demande le moment ouvre sa roche.

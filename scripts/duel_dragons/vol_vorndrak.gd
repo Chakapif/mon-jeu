@@ -93,7 +93,7 @@ func mener(delta: float) -> bool:
 	if vol == null or not vol.en_vol_de_combat():
 		arreter()
 		return false
-	_saigner()
+	saigner()
 	_avant_la_suivante -= delta
 	if pas == Pas.RIEN and not _choisir():
 		return false
@@ -378,7 +378,8 @@ func plus_bas() -> float:
 	return reglage("blesse_bas_m") if blesse() else 0.0
 
 
-func _saigner() -> void:
+## Une image de sa plaie qui brûle.
+func saigner() -> void:
 	if not blesse():
 		return
 	if _plaie == null:
@@ -386,7 +387,7 @@ func _saigner() -> void:
 		_plaie.scale = Vector3.ONE * 6.0
 		_plaie.top_level = true
 		add_child(_plaie)
-		duel.noter("Vorndrak brûle : il perd de la hauteur")
+		duel.noter("Vorndrak brûle")
 	_plaie.global_position = duel.attaques._dragon.corps().global_position
 
 

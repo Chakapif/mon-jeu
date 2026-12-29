@@ -212,7 +212,7 @@ func _annoncer(joueur: CharacterBody3D) -> void:
 			_but = sol["position"]
 	# À deux dragons, elles attendent si elles fermaient la sortie d'une attaque déjà annoncée.
 	var duel := get_tree().get_first_node_in_group("duel_dragons")
-	if duel != null and duel.mene() and not duel.laisse_une_issue(dans_la_zone, annonce):
+	if duel != null and duel.mene_cethiel() and not duel.laisse_une_issue(dans_la_zone, annonce):
 		return
 	_salve_dans = annonce
 	_departs.clear()
@@ -237,7 +237,7 @@ func _lancer_les_runes() -> void:
 ## Assez près de Cethiel pour les lui renvoyer (« renvoi_m »), dans le combat à deux ?
 func se_renvoie(joueur: Node3D) -> bool:
 	var duel := get_tree().get_first_node_in_group("duel_dragons")
-	return duel != null and duel.mene() and _porteur == duel.cethiel and Catalogue.systeme_actif("runes_a_parer") \
+	return duel != null and duel.mene_cethiel() and _porteur == duel.cethiel and Catalogue.systeme_actif("runes_a_parer") \
 			and distance(joueur) <= float(_reglages["renvoi_m"])
 
 
@@ -310,7 +310,7 @@ func dans_la_zone(point: Vector3) -> bool:
 
 func _dessiner() -> void:
 	var duel := get_tree().get_first_node_in_group("duel_dragons")
-	if duel != null and duel.mene() and not _but_en_l_air and _porteur == duel.cethiel and Catalogue.systeme_actif("runes_a_parer"):
+	if duel != null and duel.mene_cethiel() and not _but_en_l_air and _porteur == duel.cethiel and Catalogue.systeme_actif("runes_a_parer"):
 		var effet: Node3D = (load(ANNONCE_A_PARER) as PackedScene).instantiate()
 		effet.boss = "pierre"
 		effet.geste = "esquiver"

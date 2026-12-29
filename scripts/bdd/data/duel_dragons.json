@@ -35,7 +35,7 @@
 
 	"_duel_en_vol": "Cethiel morte, Vorndrak seul, en vol, jusqu'à sa mort (vol_vorndrak.gd). « duree_s » : ce que dure un vol. « hauteur_saut_m » : le bond du tremplin au bord du lac. « hauteur_min_m » : il ne se bat jamais plus près du sol, il doit mourir en l'air. « en_vol_fois » : ce que vaut un coup du joueur quand il vole lui aussi ; du sol, un coup compte une fois. « vie_part » multiplie sa vie, pour viser « viser_s » au pilote, un coup ultime par vol.",
 	"_duel_en_vol_2": "Ses attaques. « rythme_s » : d'une annonce à la suivante, au hasard entre les deux. « vide_max_s » : jamais plus longtemps sans rien. « apres_s » : au moins ce répit après une attaque. « pres_m » : au-delà, il ne fait que charger ou cracher. CHARGE : il recule de « recule_m » à « angle_deg » près, annonce « annonce_s », file à « vitesse_m_s » jusqu'à « depasse_m » derrière le joueur, touche à moins de « rayon_m ». COUP DE QUEUE : annonce « queue_annonce_s », balaie « queue_s », à moins de « queue_m » de son corps, sur « queue_deg » degrés de chaque côté, à « queue_haut_m » près en hauteur. SALVE : il recule et crache « salve » boules à « entre_boules_s », qui visent où le joueur va, « avance_max_m » au plus.",
-	"_duel_en_vol_3": "Sous « blesse_part » de sa vie, il brûle, vole « blesse_bas_m » plus bas et enchaîne, une fois sur 1 / « enchaine », deux attaques à « enchaine_s ». AU LAC : à « envol_part » de sa vie il s'arrache du sol, et ne se pose plus ensuite que « repos_bref_s ». « plancher_part » : les coups de Cethiel ne le font pas descendre plus bas. « apres_sa_mort_s » : ce qui reste de vol, au plus, quand il est mort.",
+	"_duel_en_vol_3": "Sous « blesse_part » de sa vie, il brûle, vole « blesse_bas_m » plus bas et enchaîne, une fois sur 1 / « enchaine », deux attaques à « enchaine_s ». AU LAC : à « envol_part » de sa vie il s'arrache du sol. « plancher_part » : les coups de Cethiel ne le font pas descendre plus bas. « apres_sa_mort_s » : ce qui reste de vol, au plus, quand il est mort.",
 	"duel_en_vol": {
 		"duree_s": 45.0, "viser_s": 90.0, "vie_part": 15.0, "en_vol_fois": 6.0,
 		"hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7,
@@ -45,8 +45,11 @@
 		"queue_annonce_s": 1.1, "queue_s": 0.7, "queue_m": 19.0, "queue_deg": 60.0, "queue_haut_m": 2.2,
 		"salve": 3, "entre_boules_s": 0.3, "avance_max_m": 14.0,
 		"blesse_part": 0.4, "blesse_bas_m": 2.5, "enchaine": 0.5, "enchaine_s": 0.7,
-		"envol_part": 0.05, "repos_bref_s": 0.8, "apres_sa_mort_s": 4.0
+		"envol_part": 0.05, "apres_sa_mort_s": 4.0
 	},
+
+	"_retrait": "Si Vorndrak tombe à « envol_part » de sa vie avant la mort de Cethiel : il se retire à « loin_m », « haut_m » plus haut, à « vitesse_m_s ». Les coups déjà partis comptent encore « encore_touchable_s ». Cethiel, seule, s'énerve aussitôt et se bat comme au dernier moment.",
+	"retrait": { "loin_m": 95.0, "haut_m": 12.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5 },
 
 	"_espace": "Le terrain libre autour du joueur (espace_libre.gd) : « par_image » directions mesurées à chaque image.",
 	"espace": {

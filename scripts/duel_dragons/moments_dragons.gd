@@ -20,6 +20,7 @@ var duel: Node                # duel_dragons.gd
 var rang := 0
 var tirage := RandomNumberGenerator.new()  ## deux parties ne se ressemblent pas
 var _fentes: Array[Node3D] = []
+var _seule := {}
 
 
 func _ready() -> void:
@@ -31,8 +32,14 @@ func tous() -> Array:
 	return duel.reglages["moments"]
 
 
+## Vorndrak retiré, elle est seule : ce qu'elle fait de pire, celui de la fin, où rien ne
+## demande Vorndrak pour ouvrir sa roche. Les seuils de vie ne changent pas.
 func fiche() -> Dictionary:
-	return tous()[rang]
+	if not duel.retire():
+		return tous()[rang]
+	if _seule.is_empty() or _seule["jusqu_a"] != tous()[rang]["jusqu_a"]:
+		_seule = tous().back().merged({"jusqu_a": tous()[rang]["jusqu_a"], "pique": false}, true)
+	return _seule
 
 
 ## Part de sa vie au début du moment [param lequel] (0 : le premier).
@@ -131,7 +138,7 @@ func _fendre() -> void:
 
 
 func _process(_delta: float) -> void:
-	var la: bool = is_instance_valid(duel.cethiel) and duel.cethiel.est_vivant() and duel.mene()
+	var la: bool = is_instance_valid(duel.cethiel) and duel.cethiel.est_vivant() and duel.mene_cethiel()
 	var hauteurs: Array = duel.reglages["fentes_part"]
 	for i in _fentes.size():
 		_fentes[i].visible = la
