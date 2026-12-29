@@ -5,6 +5,10 @@
 		"animations": {"repos": "Idle"},
 		"lueur": {"place": [-0.35, 1.35, 0.5], "couleur": "#ffb46b", "energie": 0.9, "portee_m": 2.8}
 	},
+	"pnj_marchande_armes": {
+		"modele": "res://assets/habitants/isaure.glb",
+		"animations": {"repos": "Idle"}
+	},
 	"pnj_maitre_d_armes": {
 		"modele": "res://assets/habitants/roland.glb",
 		"animations": {"repos": "Idle"}
