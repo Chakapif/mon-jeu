@@ -340,7 +340,7 @@ func _un_coup(arme: String, groupe: Array) -> Array:
 func _zones() -> void:
 	print("\n-- Ce que touche chaque arme --")
 	# La cible, un voisin de côté, un derrière elle, un dans le dos du héros.
-	var places := [Vector2(1.8, 0.0), Vector2(1.2, 2.0), Vector2(3.2, 0.0), Vector2(-1.8, 0.0)]
+	var places := [Vector2(1.8, 0.0), Vector2(1.4, 1.7), Vector2(2.9, 0.0), Vector2(-1.8, 0.0)]
 	var voulu := {"epee_deux_mains": [true, true, false], "marteau": [true, true, false], "lance": [false, true, false]}
 	for arme: String in ARMES:
 		var groupe := _groupe(places)
@@ -352,11 +352,11 @@ func _zones() -> void:
 		_verifier(pertes.slice(1).all(func(p: int) -> bool: return p == 0 or p < pertes[0]), "%s : %d %% seulement aux autres" % [arme, roundi(part * 100.0)])
 		_liberer(groupe)
 	for essai: Array in [["lance", 3.7, true], ["epee_deux_mains", 3.7, false], ["epee", 2.6, false], ["epee_deux_mains", 2.6, true], ["dague", 2.6, false]]:
-		var groupe := _groupe([Vector2(essai[1] + 0.4, 0.0)])
+		var groupe := _groupe([Vector2(essai[1], 0.0)])
 		await _images(5)
 		var ecart: float = _combat._distance(groupe[0])
 		var pertes: Array = await _un_coup(essai[0], groupe)
-		_verifier((pertes[0] > 0) == (ecart <= Catalogue.au_rythme_de_l_arme(Catalogue.obtenir_capacite("coup_puissant"), essai[0])["portee"]),
+		_verifier((pertes[0] > 0) == essai[2],
 			"%s, un ennemi à %.1f m : %s" % [essai[0], ecart, "touché" if pertes[0] > 0 else "trop loin"])
 		_liberer(groupe)
 	await _reculs()
@@ -367,15 +367,20 @@ func _reculs() -> void:
 		var groupe := _groupe([Vector2(1.8, 0.0)])
 		await _images(5)
 		groupe[0].set_physics_process(true)
-		groupe[0]._joueur = null
-		var depart: Vector3 = groupe[0].global_position
 		_tenir(essai[0])
+		# Le héros s'en va : sinon l'ennemi repoussé revient aussitôt vers lui, et la mesure est fausse.
+		var devant: Vector3 = _joueur.devant()
+		var ici := _joueur.global_position
+		_joueur.global_position -= devant * 60.0
+		await _images(5)
+		var depart: Vector3 = groupe[0].global_position
 		var controles = load("res://scripts/controles_ennemi.gd")
 		controles.appliquer(groupe[0], Catalogue.au_rythme_de_l_arme({"id": "auto_attaque", "effet": "frappe", "automatique": true,
-			"degats": 33, "delai_recharge": 1.0}, essai[0]), _joueur.devant())
+			"degats": 33, "delai_recharge": 1.0}, essai[0]), devant)
 		await _images(25)
 		var recul: float = Vector2(groupe[0].global_position.x - depart.x, groupe[0].global_position.z - depart.z).length()
-		_verifier(absf(recul - essai[1]) <= 0.45, "%s : recul de %.1f m, voulu %.1f" % [essai[0], recul, essai[1]])
+		_verifier(absf(recul - essai[1]) <= 0.2, "%s : recul de %.1f m, voulu %.1f" % [essai[0], recul, essai[1]])
+		_joueur.global_position = ici
 		_liberer(groupe)
 
 
