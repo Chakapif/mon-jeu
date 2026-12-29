@@ -7,6 +7,7 @@ extends "res://scripts/vue_carte.gd"
 
 func _ready() -> void:
 	super()
-	position_lac = centre_du_lac
+	var lac := Monde.ici(Vector3(centre_du_lac.x, 0.0, centre_du_lac.y))
+	position_lac = Vector2(lac.x, lac.z)
 	noms_des_lieux = true
 	montrer_postes = true

@@ -8,6 +8,7 @@ extends CanvasLayer
 ## chaque système et de chaque réglage qui diffère de la carte de jeu.
 ## Les lieux sont dans bdd/data/lieux.json.
 
+const Monde := preload("res://scripts/monde/monde.gd")
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
@@ -137,7 +138,7 @@ func _ready() -> void:
 		_bouton(appels, "Appeler_fantome", "Ton fantôme", func() -> void:
 			get_tree().call_group("fantomes_de_la_carte", "essayer"))
 	var lieux := _rangee("Aller à")
-	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
+	for lieu in JSON.parse_string(FileAccess.get_file_as_string(Monde.fichier(LIEUX))):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
 	_bouton(lieux, "Lieu_sommet", "Le plus haut sommet", aller_au_sommet)
 
