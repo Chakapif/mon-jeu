@@ -2,7 +2,9 @@ shader_type spatial;
 // Herbe : un tapis de touffes qui suit la vue. La place, la hauteur du sol et l'absence d'herbe
 // (chemins, château, eau) se lisent dans deux images ; rien n'est stocké par touffe.
 // Les marques (sol_lande.gd) la couchent sous une annonce d'attaque, ou la brûlent.
-render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, shadows_disabled;
+// La même lumière que le sol (diffuse_lambert, normale vers le haut) : sous un autre soleil, l'herbe et le
+// sol lointain gardent la même clarté.
+render_mode cull_disabled, diffuse_lambert, specular_disabled, shadows_disabled;
 uniform sampler2D image : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D hauteurs : filter_linear, repeat_disable;
 uniform sampler2D masque : filter_linear, repeat_disable;
@@ -75,6 +77,8 @@ void vertex() {
 	pied = UV.y;
 	float vague = sin(TIME * 1.3 + p.x * 0.35 + p.y * 0.21) * 0.5 + sin(TIME * 2.7 + p.x) * 0.2;
 	v.xz += vec2(0.10, 0.06) * vague * (1.0 - UV.y) * ech;
+	// chaque coin suit le sol sous lui : dans une pente, aucun pied en l'air
+	h = textureLod(hauteurs, (p + v.xz - zone_relief.xy) / zone_relief.zw, 0.0).r;
 	vec3 w = vec3(p.x, h - 0.02 - 0.085 * ech, p.y) + v;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * normalize(vec3(v.x * 0.5, 1.0, v.z * 0.5)));
@@ -83,11 +87,13 @@ void vertex() {
 }
 void fragment() {
 	vec4 c = texture(image, UV, -1.0); // un peu plus net que ce que Godot choisirait
-	if (c.a < 0.46 + 0.35 * smoothstep(0.70, 1.0, pied)) { discard; } // au pied, les brins restent séparés : pas de barre
+	// Les brins partent de hauteurs différentes et se séparent vers le pied : jamais de barre posée sur le sol.
+	float brin = alea(vec2(floor(UV.x * 260.0), 3.0));
+	if (pied > 0.72 + 0.28 * brin || c.a < 0.46 + 0.35 * smoothstep(0.60, 0.95, pied)) { discard; }
 	float g = dot(c.rgb, vec3(0.3, 0.59, 0.11));
 	vec3 v = mix(vec3(g), c.rgb, couleur) * teinte * COLOR.rgb * lumiere * mix(0.45, 1.15, smoothstep(0.03, 0.30, g));
 	v /= 1.0 + 1.5 * dot(v, vec3(0.3, 0.59, 0.11)); // retient les brins clairs, sans les aplatir
-	v = mix(v, teinte_sol, smoothstep(0.40, 0.95, pied) * 0.9);
+	v = mix(v, teinte_sol, smoothstep(0.45, 0.95, pied) * 0.7);
 	ALBEDO = v * (1.0 - 0.9 * brulee);
 	EMISSION = ALBEDO * lueur;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);

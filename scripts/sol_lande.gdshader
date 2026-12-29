@@ -19,7 +19,7 @@ uniform float force_teintes = 0.0;
 uniform sampler2D speciale : source_color, filter_linear_mipmap_anisotropic, repeat_enable; // sa neige ou sa cendre
 uniform float speciale_taille = 4.0;
 uniform vec4 speciale_teinte = vec4(1.0);
-uniform sampler2D variation : filter_linear_mipmap, repeat_enable; // larges taches : r moyennes, g grandes
+uniform sampler2D variation : filter_linear_mipmap_anisotropic, repeat_enable; // larges taches : r moyennes, g grandes
 uniform vec4 tailles = vec4(3.2, 4.2, 3.0, 5.0); // a, b, terre/chemin, roche (m)
 uniform vec4 reglage_a = vec4(1.0);  // teinte, saturation
 uniform vec4 reglage_b = vec4(1.0);
@@ -132,14 +132,15 @@ void fragment() {
 		}
 	}
 	// au-delà du tapis d'herbe, le sol prend la couleur de l'herbe : la plaine ne change pas de teinte
-	float au_loin = smoothstep(herbe_fin * 0.45, herbe_fin, length(VERTEX)) * m.g * (1.0 - m.r);
+	// (m.g - 0.15) / 0.6 : la part de touffes présentes, comme dans herbe_lande.gdshader
+	float au_loin = smoothstep(herbe_fin * 0.45, herbe_fin, length(VERTEX)) * clamp((m.g - 0.15) / 0.6, 0.0, 1.0) * (1.0 - m.r);
 	if (monde_de_donnees) { au_loin *= 1.0 - smoothstep(0.15, 0.30, pente); } // pas sur une paroi
 	if (au_loin > 0.01) { // mêmes taches de paille et de vert gris que l'herbe, et des touffes serrées
 		float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
 		vec2 touffes = texture(variation, tourne * p / 9.0).rg;
 		vec3 loin = herbe_loin * region * mix(paille, vert_gris, smoothstep(0.2, 0.8, tache + touffes.g - 0.5));
 		loin *= mix(0.45, 1.5, touffes.r) * mix(0.75, 1.25, large * 0.5 + large2 * 0.5) * mix(0.6, 1.5, smoothstep(0.03, 0.32, hb));
-		col = mix(col, loin, au_loin * 0.92);
+		col = mix(col, loin, au_loin * 0.85);
 	}
 	// la berge : terre gorgée d'eau, bord irrégulier
 	float sec = smoothstep(0.03, berge, monde.y - niveau_eau - (large - 0.5) * 0.10);
