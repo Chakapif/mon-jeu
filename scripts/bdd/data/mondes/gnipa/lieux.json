@@ -1,0 +1,10 @@
+[
+	{ "id": "arrivee", "nom": "Le belvédère", "genre": "depart", "x": 0, "z": 114, "rayon_m": 5 },
+	{ "id": "retour", "nom": "Le portail de retour", "genre": "portail", "x": 0, "z": 122 },
+	{ "id": "navire", "nom": "Le navire pris dans la glace", "genre": "lieu", "x": -23, "z": 19, "rayon_m": 11 },
+	{ "id": "crevasse_sud", "nom": "La première crevasse", "genre": "vide", "x": 0, "z": 0 },
+	{ "id": "crevasse_nord", "nom": "La seconde crevasse", "genre": "vide", "x": 0, "z": -16 },
+	{ "id": "cour", "nom": "La cour des six pierres", "genre": "lieu", "x": 0, "z": -72, "rayon_m": 28 },
+	{ "id": "boss", "nom": "La place du boss", "genre": "repere", "x": 0, "z": -90, "cap_deg": 180, "rayon_m": 3, "dans": "cour" },
+	{ "id": "caverne", "nom": "La caverne", "genre": "lieu", "x": 0, "z": -112, "rayon_m": 8 }
+]
