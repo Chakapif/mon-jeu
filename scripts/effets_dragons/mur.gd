@@ -10,6 +10,9 @@ const Nuees := preload("res://scripts/effets_dragons/nuees.gd")
 const Zone := preload("res://scripts/effets_dragons/zone_dragon.gd")
 const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const SILLON := preload("res://scripts/effets_dragons/sillon.gdshader")
+const EAU := preload("res://scripts/effets_dragons/eau_qui_bout.gdshader")
+const VAPEUR_S := 2.6     # une nappe de vapeur, de l'eau au ciel
+const GOUTTE_S := 0.9
 const HERBE := preload("res://assets/matieres/herbe.webp")
 const COUVE_S := 2.2      # une bouffée du talus, de la fente au ciel
 const AVANT_LE_FEU_S := 0.15
@@ -21,6 +24,7 @@ const LAMPES := &"lampes_de_mur"  # Godot n'en montre qu'un nombre limité : tou
 static var _tuile: ArrayMesh
 
 var attaque := "mur"  # ou « flaque » : le feu que laisse un piqué
+var niveau_eau := -INF    # au-dessus de l'eau profonde, ses points sont posés juste là
 var fiche := {}
 var matiere := {}
 var _arc: Node3D
@@ -40,7 +44,11 @@ var _temps := 0.0
 var _force := 1.0
 var _fumee := 0.0         # son opacité
 var _fumee_voulue := 0.0
-var _combien := 0         # de flammes semées
+var _combien := 0         # de flammes semées, et de nappes de vapeur
+var _nappe: MultiMeshInstance3D    # l'eau qui bout ; vide à terre
+var _vapeur: MultiMeshInstance3D
+var _gouttes: MultiMeshInstance3D
+var _sur_l_eau := PackedByteArray()
 var _serrees := 1.0       # la part qu'on en montre
 var _serrees_voulues := 1.0
 var _lampes: Array[OmniLight3D] = []
@@ -78,6 +86,10 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 	var tuiles := PackedFloat32Array()
 	var gravats := PackedFloat32Array()
 	var couve := PackedFloat32Array()
+	var nappe := PackedFloat32Array()
+	var vapeur := PackedFloat32Array()
+	var gouttes := PackedFloat32Array()
+	_relever_l_eau(points)
 	for i in range(1, points.size()):
 		hasard.seed = _graine(i)
 		if not coupures.has(i):
@@ -85,10 +97,13 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 			var b := bords[i * 2 - 1]
 			var c := bords[i * 2]
 			var d := bords[i * 2 + 1]
-			tuiles.append_array([a.x, b.x, c.x, d.x, a.y, b.y, c.y, d.y, a.z, b.z, c.z, d.z,
+			(nappe if _sur_l_eau[i] and _sur_l_eau[i - 1] else tuiles).append_array([a.x, b.x, c.x, d.x, a.y, b.y, c.y, d.y, a.z, b.z, c.z, d.z,
 				arc.heures[i - 1] - arc.debut, arc.heures[i] - arc.debut,
 				points[i - 1].y - (a.y + b.y) / 2.0, points[i].y - (c.y + d.y) / 2.0])
 		var travers := bords[i * 2 + 1] - bords[i * 2]
+		if _sur_l_eau[i]:
+			_semer_l_eau(vapeur, gouttes, points[i], travers, arc.heures[i] - arc.debut, hasard)
+			continue
 		for k in int(fiche["gravats_par_point"]):
 			var p := points[i] + travers * hasard.randf_range(-0.42, 0.42)
 			var taille := hasard.randf_range(0.18, 0.6)
@@ -101,9 +116,37 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 	_remplir(_bande, tuiles)
 	_remplir(_gravats, gravats)
 	_remplir(_couve, couve)
+	_remplir(_nappe, nappe)
+	_remplir(_vapeur, vapeur)
+	_remplir(_gouttes, gouttes)
+	_donner(_vapeur, {"jour": Nuees.jour(self)})
 	_donner(_couve, {"jour": Nuees.jour(self)})  # elle ressert : le ciel a pu s'assombrir depuis
 	if _brulait:
 		avancer(_temps, _force)
+
+
+# Au-dessus de l'eau profonde, le point est à la surface et le fond est loin dessous. La hauteur
+# seule ne suffit pas : une berge peut être au même niveau.
+func _relever_l_eau(points: PackedVector3Array) -> void:
+	_sur_l_eau.resize(points.size())
+	var espace := get_world_3d().direct_space_state if is_inside_tree() else null
+	for i in points.size():
+		_sur_l_eau[i] = 0
+		if espace == null or absf(points[i].y - niveau_eau) > 0.12:
+			continue
+		var fond := PhysicsRayQueryParameters3D.create(points[i] + Vector3.UP * 0.3, points[i] + Vector3.DOWN * 0.12, 1)
+		_sur_l_eau[i] = int(espace.intersect_ray(fond).is_empty())
+
+
+# La vapeur monte dès l'annonce, basse et claire : on voit au travers. Les gouttes sautent quand ça bout.
+func _semer_l_eau(vapeur: PackedFloat32Array, gouttes: PackedFloat32Array, ici: Vector3, travers: Vector3, heure: float, hasard: RandomNumberGenerator) -> void:
+	var eau: Dictionary = fiche["eau"]
+	for k in int(eau["vapeurs_par_point"]):
+		Nuees.grain(vapeur, ici + travers * hasard.randf_range(-0.42, 0.42), Vector3(0, hasard.randf_range(0.4, 1.1), 0),
+			-1000.0 - hasard.randf() * VAPEUR_S, VAPEUR_S * hasard.randf_range(0.8, 1.0), hasard.randf_range(0.9, 1.7), Vector3(0, 0.3, 0), hasard.randf(), 0.7)
+	for k in int(eau["gouttes_par_point"]):
+		Nuees.grain(gouttes, ici + travers * hasard.randf_range(-0.42, 0.42), Vector3(hasard.randf_range(-0.8, 0.8), hasard.randf_range(2.0, 4.2), hasard.randf_range(-0.8, 0.8)),
+			heure + hasard.randf() * GOUTTE_S, GOUTTE_S * hasard.randf_range(0.7, 1.0), hasard.randf_range(0.05, 0.12), Vector3(8.0, 0.2, 0), hasard.randf(), 0.0, 0.0, 1.5)
 
 
 # Un point se reconnaît à l'heure où il s'allume, comptée du début du mur entier. Une flaque prend
@@ -146,6 +189,14 @@ func avancer(temps: float, force: float) -> void:
 		"teinte": Color(matiere["roche"]).lerp(Color(matiere["sol"]["suie"]), 0.8 * smoothstep(0.0, 0.5, t))})
 	_donner(_couve, {"temps": t, "force": minf(0.4 + part, 1.0) if t < 0.0 else maxf(1.0 - t * 1.2, 0.0)})  # le feu la chasse
 	_gravats.scale = Vector3.ONE
+	if _vapeur.multimesh.instance_count > 0:
+		var bout := smoothstep(0.0, 0.8, t)
+		var seule := float(fiche["fumee_opacite"])
+		var claire := _fumee_voulue / seule if seule > 0.0 and _allume else 1.0  # à plusieurs feux, chacun fume moins
+		_donner(_nappe, {"part": part, "temps": t, "force": force})
+		_donner(_vapeur, {"temps": t, "force": force * _serrees * lerpf(0.25 + 0.45 * part, 1.0, bout),
+			"opacite": float(fiche["eau"]["opacite"]) * lerpf(0.75, 1.0, bout) * claire})
+		_donner(_gouttes, {"temps": t, "force": force})
 	for feu in _feux:
 		_donner(feu, {"temps": t, "force": force})
 	if not _feux.is_empty():
@@ -167,6 +218,11 @@ func _creer() -> void:
 		_donner(_bande, {nom: Color(matiere["sol"][nom])})
 	_donner(_bande, {"leve_m": fiche["leve_m"]})
 	_bande.material_override.render_priority = -1  # sous les flammes, jamais par-dessus leur pied
+	_nappe = _nuee(EAU, _une_tuile(), {"bouillon_m": fiche["eau"]["bouillon_m"], "eau": Color(matiere["eau"]), "ecume": Color(matiere["ecume"])})
+	Zone.donner_le_bord(_nappe.material_override, "esquiver", EffetsDragons.reglages()["bords"]["esquiver"])
+	_nappe.material_override.render_priority = -1
+	_vapeur = _nuee(Nuees.VAPEUR, Nuees.carre(), {"teinte": Color(matiere["vapeur"]), "boucle_s": VAPEUR_S, "large": 1.9})
+	_gouttes = _nuee(Nuees.ETINCELLES, Nuees.carre(), {"teinte": Color(matiere["ecume"]), "coeur": Color(matiere["ecume"]), "boucle_s": GOUTTE_S, "couvre": 1.0})
 	_gravats = _nuee(Nuees.PIERRES, Nuees.caillou(1), {"teinte": Color(matiere["roche"]), "lueur": Color(matiere["braise"])})
 	_couve = _nuee(Nuees.FUMEE, Nuees.carre(), {"teinte": Color(matiere["couve"]), "lueur": Color(matiere["braise"]), "braise": 1.0, "boucle_s": COUVE_S, "opacite": 0.42})
 	for i in 3:
@@ -215,6 +271,8 @@ func _allumer() -> void:
 	var etincelles := PackedFloat32Array()
 	var points: PackedVector3Array = _arc.points
 	for i in points.size():
+		if _sur_l_eau[i]:
+			continue
 		hasard.seed = _graine(i)
 		var travers: Vector3 = _arc._bords[i * 2 + 1] - _arc._bords[i * 2]
 		var heure: float = _arc.heures[i] - _arc.debut
@@ -238,7 +296,7 @@ func _allumer() -> void:
 		_nuee(Nuees.FEU, Nuees.carre(), feu.merged(teinter).merged({"boucle_s": 1.1, "image_0": 2.0, "image_1": 11.0}), roule),
 		_nuee(Nuees.FLAMMES, Nuees.carre(), feu.merged(teinter), flammes),
 		_nuee(Nuees.ETINCELLES, Nuees.carre(), feu.merged({"boucle_s": 1.8}), etincelles)]
-	_combien = flammes.size() / Nuees.PAR_GRAIN
+	_combien = flammes.size() / Nuees.PAR_GRAIN + _vapeur.multimesh.instance_count
 	_partager_les_lampes()
 	get_tree().call_group(FEUX, "_partager_le_feu")
 	_fumee = _fumee_voulue
@@ -247,7 +305,7 @@ func _allumer() -> void:
 		var rang := int((i + 0.5) / _lampes.size() * points.size())
 		_lampes[i].position = points[rang] - global_position + Vector3.UP * 2.5
 		_lampes[i].light_color = Color(matiere["feu"])
-		_lampes[i].set_meta("heure", _arc.heures[rang] - _arc.debut)
+		_lampes[i].set_meta("heure", _arc.heures[rang] - _arc.debut if not _sur_l_eau[rang] else INF)  # l'eau qui bout n'éclaire pas
 
 
 # Les points sont dans le monde : les nuées restent à l'origine, sans rien convertir.
