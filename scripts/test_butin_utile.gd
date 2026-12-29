@@ -252,8 +252,15 @@ func _tester_tout_au_maximum() -> void:
 	var potion := {"id": "potion_vie", "rarete": "commun", "quantite": 1}
 	_verifier(Butin.trouvaille(joueur, potion, _rng) == potion, "une potion trouvée reste cette potion")
 	joueur.free()
+	joueur = _joueur("legendaire", {"bottes": "rare"})
+	_verifier(_ids(_fouilles(joueur, "brassards", "peu_commun")) == ["bottes"], "un seul emplacement en rare : encore des objets, pour lui")
+	joueur.free()
+	# En épique, il ne lui faut plus qu'un légendaire : le reste ne servirait à rien (question 87).
 	joueur = _joueur("legendaire", {"bottes": "epique"})
-	_verifier(_ids(_fouilles(joueur, "brassards", "peu_commun")) == ["bottes"], "un seul emplacement en épique : encore des objets, pour lui")
+	recus = _fouilles(joueur, "brassards", "peu_commun")
+	_verifier(_ids(recus) == ["bottes", "piece", "potion_mana", "potion_vie"] and recus.keys().all(func(cle: String) -> bool:
+		return not cle.begins_with("bottes") or cle.contains(":legendaire:") and _ameliore(joueur, cle)),
+		"un seul emplacement en épique : des bottes légendaires pour lui, sinon de l'or ou une potion %s" % [recus])
 	joueur.free()
 	joueur = _joueur("legendaire", {"brassards": ""})
 	_verifier(_ids(_fouilles(joueur, "epee", "peu_commun")) == ["brassards"], "un seul emplacement vide : encore des objets, pour lui")
