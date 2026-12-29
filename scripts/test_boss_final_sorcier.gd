@@ -1015,7 +1015,7 @@ func _se_voit(dalle: Dalle, camera: Camera3D, point: Vector3) -> bool:
 	var i: int = dalle.morceau_sous(dalle.to_local(point)) if dalle.has_method("morceau_sous") else -1
 	if i < 0 or camera.is_position_in_frustum(point):
 		return camera.is_position_in_frustum(point)
-	var tour: PackedVector3Array = dalle.contours([i])[0]
+	var tour: PackedVector3Array = dalle.contours(PackedInt32Array([i]))[0]
 	for j in tour.size():
 		for part: float in [0.0, 0.25, 0.5, 0.75]:
 			if camera.is_position_in_frustum(dalle.to_global(tour[j].lerp(tour[(j + 1) % tour.size()], part))):
