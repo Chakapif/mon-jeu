@@ -81,6 +81,7 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
+const CHEMIN_APPARENCES := "res://scripts/bdd/data/apparences_ennemis.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 
@@ -177,6 +178,7 @@ static func _assurer_chargement() -> void:
 				objet["rarete"] = _qualites.keys()[0]
 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
+	_changer_les_apparences()
 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
@@ -694,6 +696,10 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
 		# "position" (mètres) et "rotation_degres" par rapport à l'os.
 		"equipement": p.get("equipement", []),
+		# Ses armes sont sculptées avec lui : on ne les accroche pas une seconde fois,
+		# mais "equipement" dit toujours ce qu'il peut laisser (butin.gd).
+		"armes_dans_le_modele": bool(p.get("armes_dans_le_modele", false)),
+		"fumee": float(p.get("fumee", 0.0)),  # fumée bleue des yeux (fumee_du_casque.gd), 0 : aucune
 		# Attaque à distance, mêmes clés qu'une capacité ("effet": "projectile",
 		# vitesse_projectile, portee, modele, effet_visuel). Vide : corps à corps.
 		"attaque": p.get("attaque", {}),
@@ -1040,6 +1046,22 @@ static func _charger_pnjs() -> Dictionary:
 	for p in _lire_json(CHEMIN_PNJS):
 		dict[p.id] = completer_pnj(p)
 	return dict
+
+
+## Système « squelettes_realistes » : les mêmes ennemis sous d'autres modèles. Vie,
+## coups, vitesse et butin restent ceux de pnjs.json.
+static func _changer_les_apparences() -> void:
+	if not _systemes.get("squelettes_realistes", false):
+		return
+	var apparences := _lire_reglages(CHEMIN_APPARENCES, "apparences_ennemis")
+	for id in apparences:
+		if not _pnjs.has(id):
+			continue  # « _lisez_moi », ou un ennemi qui n'est pas encore dans le jeu
+		var apparence: Dictionary = apparences[id].duplicate()
+		var gestes: Dictionary = _pnjs[id]["animations"].duplicate()
+		gestes.merge(apparence.get("animations", {}), true)
+		apparence["animations"] = gestes
+		_pnjs[id].merge(apparence, true)
 
 
 static func _charger_dialogues() -> Dictionary:

@@ -1,0 +1,39 @@
+{
+	"_lisez_moi": "Système « squelettes_realistes » : à quoi ressemblent les ennemis de pnjs.json. Seuls le nom, la description, le modèle, les gestes et la fumée changent, jamais les règles. « armes_dans_le_modele » : ses armes sont sculptées avec lui. « fumee » : la fumée bleue des yeux, 1 pour le chef, moins pour les autres, 0 sans fumée.",
+	"squelette_guerrier": {
+		"modele": "res://assets/creatures/squelettes/squelette-bouclier.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_bretteur": {
+		"description": "Une épée, pas de bouclier.",
+		"modele": "res://assets/creatures/squelettes/squelette-epee.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_hache": {
+		"modele": "res://assets/creatures/squelettes/squelette-hache.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_hache_bouclier": {
+		"modele": "res://assets/creatures/squelettes/squelette-briseur.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_arbaletrier": {
+		"nom": "Squelette archer",
+		"description": "Tire à l'arc et garde ses distances.",
+		"modele": "res://assets/creatures/squelettes/squelette-archer.glb",
+		"animations": {"attaque": "Tir_Arc"},
+		"armes_dans_le_modele": true
+	},
+	"squelette_mage_feu": {
+		"nom": "Draugr mage de feu",
+		"modele": "res://assets/creatures/squelettes/mage-draugr.glb",
+		"armes_dans_le_modele": true,
+		"fumee": 0.6
+	},
+	"squelette_mage_foudre": {
+		"nom": "Draugr mage de foudre",
+		"modele": "res://assets/creatures/squelettes/mage-draugr.glb",
+		"armes_dans_le_modele": true,
+		"fumee": 0.6
+	}
+}
