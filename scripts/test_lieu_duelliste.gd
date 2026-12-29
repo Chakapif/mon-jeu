@@ -420,11 +420,19 @@ func _quitte() -> void:
 
 func _mort() -> void:
 	await _face_a_face(3.0)
-	_verifier(_lieu.is_in_group("mort_gratuite"), "pendant le duel, une mort ne fait rien perdre (retour_sur.gd)")
+	_verifier(_lieu.engage and get_nodes_in_group("mort_gratuite").is_empty(), "pendant le duel, une mort est une mort (test_duelliste_carte.gd)")
 	_combat.tuer(true, "essai")
 	await _attendre(0.3)
-	_verifier(_lieu.is_in_group("mort_gratuite"), "encore, tant qu'il est à terre")
 	_verifier(not _lieu.engage and _lieu.etape == "garde", "le héros mort, il reprend sa garde")
+	await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
+	# Le réglage inverse marche encore, jusqu'à ce qu'il soit debout.
+	await _neuf()
+	_lieu.fiche["mort_gratuite"] = true
+	_poser_le_heros(Vector3(-3.0, 0.0, 0.0))
+	await _jusqu_a(func() -> bool: return _lieu.engage, 3.0)
+	_combat.tuer(true, "essai")
+	await _attendre(0.3)
+	_verifier(_lieu.is_in_group("mort_gratuite"), "« mort_gratuite » à true : rien n'est perdu tant qu'il est à terre")
 	await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
 	await _attendre(0.1)
 	_verifier(not _lieu.is_in_group("mort_gratuite"), "debout, la règle ordinaire revient")

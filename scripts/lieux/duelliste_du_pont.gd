@@ -12,8 +12,8 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ##
 ## Ses grands coups cassent le pont (pont_pierre.gd). Perdu ou quitté, le duel remet les
 ## dalles ; gagné, elles manquent, et la plupart sont reposées quand il revient.
-## Tomber dans la rivière arrête le duel et ne blesse pas. Y mourir ne fait rien perdre :
-## groupe « mort_gratuite », lu par retour_sur.gd.
+## Tomber dans la rivière arrête le duel et ne blesse pas. Y mourir est une mort
+## ordinaire, sauf si « mort_gratuite » est vrai dans sa fiche (retour_sur.gd).
 
 const Apparition := preload("res://scripts/apparition.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
