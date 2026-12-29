@@ -165,6 +165,7 @@
 	"chateau_cassable": true,
 	"objets_realistes": true,
 	"gestes_realistes": true,
+	"pont_des_sabres": true,
 	"themes_interface": true,
 	"affiche_fps": true,
 	"planeur": true,
