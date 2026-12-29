@@ -27,8 +27,10 @@ static func degats(personnage: Personnage, lancer: Dictionary) -> int:
 static func appliquer(monde: Node3D, lancer: Dictionary, coup: int, point: Vector3, depuis: Vector3) -> Array:
 	var touches: Array = []
 	if lancer["effet"] == "degats":
+		# Les nouveaux effets montrent déjà leur explosion (effets_objets.gd).
+		var ancien := monde.get_tree().get_first_node_in_group("effets_lances") == null
 		for blesse in Explosion.declencher(monde, point, lancer["rayon"], coup, CAMP, null,
-				lancer.get("effet_visuel", "")):
+				lancer.get("effet_visuel", ""), {}, ancien):
 			touches.append([blesse[0], blesse[2], blesse[1]])
 		return touches
 	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):

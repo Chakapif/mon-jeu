@@ -2,9 +2,11 @@ extends RefCounted
 ## =============================================================================
 ## effets_objets.gd — Ce qu'on voit quand un objet lancé arrive
 ## =============================================================================
-## Purement visuel : rien ici ne touche au jeu (voir effet_objet.gd). L'explosion
-## de la bombe de feu est celle des sorts (explosion.gd). Particules de Godot sur
-## le processeur : le rendu « compatibilité » les affiche toutes.
+## Purement visuel : rien ici ne touche au jeu (voir effet_objet.gd). Système
+## « beaux_sorts » actif : tout passe par scripts/effets_lances/effets_lances.gd. Sinon,
+## les effets simples ci-dessous ; l'explosion de la bombe de feu est alors celle des
+## sorts (explosion.gd). Particules de Godot sur le processeur : le rendu
+## « compatibilité » les affiche toutes.
 
 const GROUPE := "effets_objets"
 const FUMEE := "res://assets/effets/buff_pickup_vfx_lite/textures/t_smokepuff.png"
@@ -18,6 +20,10 @@ static func montrer(monde: Node3D, lancer: Dictionary, point: Vector3, maximum: 
 		func(e: Node) -> bool: return not e.is_queued_for_deletion())
 	while en_cours.size() >= maxi(maximum, 1):
 		en_cours.pop_front().queue_free()
+	var beaux := monde.get_tree().get_first_node_in_group("effets_lances")
+	if beaux != null:
+		beaux.montrer(monde, lancer, point, GROUPE)
+		return
 	var rayon: float = lancer["rayon"]
 	var couleur := Color(str(lancer["couleur"]))
 	match lancer["effet"]:
