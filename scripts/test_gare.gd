@@ -230,7 +230,7 @@ func _tester_le_chauffeur(nom: String) -> void:
 			"il prévient avant le départ : « %s »" % texte)
 	else:
 		_verifier("Nouvelle partie" in texte and "{etat}" not in texte, "il dit où en est l'autre partie : « %s »" % texte)
-	var boutons := fenetre.boutons.get_children()
+	var boutons: Array[Node] = fenetre.boutons.get_children()
 	_verifier(boutons.size() == 2 and boutons[0].text == "Rester ici" and boutons[0].has_focus(),
 		"« Rester ici » est le choix par défaut")
 	boutons[0].pressed.emit()
