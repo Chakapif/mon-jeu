@@ -23,6 +23,7 @@ class SansChemin extends Node:
 	func est_prete() -> bool:
 		return false
 
+var _avec_ses_archers := false  # leurs flèches blessent au hasard : test_archers_elephant.gd les garde
 var _joueur: CharacterBody3D
 var _personnage: Personnage
 var _elephant: CharacterBody3D
@@ -161,9 +162,10 @@ func _neuf(place_heros: Vector3) -> void:
 	_elephant.position = DALLE + Vector3.UP * 0.1
 	_elephant.set_meta("poste_bulle", true)  # il ne revient pas
 	current_scene.add_child(_elephant)
-	for archer: Node in _elephant.equipage:
-		archer.free()  # lui seul, ici : leurs flèches ont leur test, test_archers_elephant.gd
-	_elephant.equipage.clear()
+	if not _avec_ses_archers:
+		for archer: Node in _elephant.equipage:
+			archer.free()
+		_elephant.equipage.clear()
 	_elephant._navigation = _sans_chemin
 	_elephant._recharge = 0.5  # le temps de placer le reste
 	_elephant.charge_finie.connect(func(resultat: String, contre: Node) -> void: _fins.append([resultat, contre]))

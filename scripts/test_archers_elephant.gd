@@ -28,6 +28,7 @@ func _tout_tester() -> void:
 
 # Descendus, eux aussi iraient chercher les chemins du château, 300 m plus bas.
 func _neuf(place_heros: Vector3) -> void:
+	_avec_ses_archers = true
 	await super(place_heros)
 	for archer: Node in _elephant.equipage:
 		archer._navigation = _sans_chemin
