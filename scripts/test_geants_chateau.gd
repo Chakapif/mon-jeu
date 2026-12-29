@@ -7,6 +7,8 @@ extends "res://scripts/test_vagues_chateau.gd"
 ## lignes à ajouter pour l'y mettre (README_donnees.md), dans une copie des données.
 
 const Styles_ := preload("res://scripts/styles.gd")
+const PlaceDeCombat_ := preload("res://scripts/place_de_combat.gd")
+const Projectile_ := preload("res://scripts/projectile.gd")
 const DONNEES := "res://scripts/bdd/data/"
 const ELEPHANT := "elephant_guerre"
 const INFERNAL := "infernal"
@@ -134,7 +136,7 @@ func _tetu() -> void:
 	var elephant := _le_geant()
 	if elephant == null:
 		return
-	_poser(elephant.global_position + Vector3(-PASSE_A_M, 0.5, 0.0))
+	_poser(_a_decouvert(elephant))
 	var tirs := [0]
 	var noter := func(noeud: Node) -> void:
 		if noeud.is_in_group("projectiles_ennemis"):
@@ -155,6 +157,24 @@ func _tetu() -> void:
 	_poser(LOIN)
 	await _secondes(30.0)
 	_verifier(elephant.marche.arrive(), "le héros parti, il retourne devant la porte")
+
+
+# À PASSE_A_M de lui, là où ses archers voient le héros : un arbre ou un mur les
+# arrêterait, comme tous les tireurs.
+func _a_decouvert(elephant: Node3D) -> Vector3:
+	var archers: Array = elephant.equipage.filter(func(a: Variant) -> bool: return is_instance_valid(a) and a.est_vivant())
+	var espace := elephant.get_world_3d().direct_space_state
+	for i in 16:
+		var ici := elephant.global_position + Vector3.LEFT.rotated(Vector3.UP, TAU * i / 16.0) * PASSE_A_M
+		var sol: Variant = PlaceDeCombat_.terrain(elephant, ici + Vector3.UP * 2.0)
+		if sol == null:
+			continue
+		ici.y = sol
+		if archers.all(func(archer: Node3D) -> bool: return espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+				archer.global_position + archer.HAUTEUR_TIR, ici + archer.HAUTEUR_TIR, Projectile_.MASQUE_ENNEMI)).is_empty()):
+			return ici + Vector3.UP * 0.5
+	_verifier(false, "une place à découvert, à %.0f m de l'éléphant" % PASSE_A_M)
+	return elephant.global_position + Vector3(-PASSE_A_M, 0.5, 0.0)
 
 
 func _sa_mort(numero: int) -> void:
