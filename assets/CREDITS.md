@@ -25,8 +25,14 @@
 | `objets/` — potions, bombes, outils, armures, bijoux, coffres, mannequin : formes faites pour le jeu par `outils/objets/`, sauf `coffre_ferronnerie` (« Treasure Chest », https://polyhaven.com/a/treasure_chest, agrandi et éclairci) ; matières de Poly Haven (pages et auteurs dans `banque/polyhaven/objets/SOURCES.md`) | fait pour le jeu ; coffre et matières : Rob Tuytel, Dimitrios Savva, Rico Cilliers, Dario Barresi, Amal Kumar, colormass | coffre et matières : CC0 | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Medieval Wall Torch » (Kigha) : allégée, images réduites | page dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `grand_siege/garde` — « Armored Guard Knight Rig » (https://sketchfab.com/3d-models/b7bba7eddb13470b88eb8b24531cb6b3), lance retirée, allégé à 6 400 triangles, terni dans le jeu | DM-913 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
+<<<<<<< origin/main
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
+=======
+Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/` (Poly Haven) et le cristal de Quaternius sont en CC0.
+La boue et les parois du grand siège (Poly Haven) et sa roche (ambientCG) aussi : pages dans `grand_siege/SOURCES.md`.
+>>>>>>> chantier-grand-siege-4
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
 L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.
