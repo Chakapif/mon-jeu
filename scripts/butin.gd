@@ -135,9 +135,12 @@ static func force(cle_objet: String) -> int:
 	var objet := Catalogue.obtenir_objet(cle_objet)
 	if str(objet.get("emplacement", "")) == "":
 		return 0
-	var qualite := float(Catalogue.obtenir_rarete(objet["rarete"])["multiplicateur"]) if Caracteristiques.actif() else 1.0
-	return roundi(objet["degats"] * qualite) if objet["emplacement"] == "arme" \
-		else objet["armure"] + roundi((objet["pv_max"] + objet["mana_max"]) * qualite)
+	if not Caracteristiques.actif():
+		return objet["degats"] if objet["emplacement"] == "arme" else objet["armure"] + objet["pv_max"] + objet["mana_max"]
+	var commun := Catalogue.obtenir_objet(objet_possede(cle_objet)["id"])
+	var qualite := float(Catalogue.obtenir_rarete(objet["rarete"])["multiplicateur"]) * Catalogue.facteur_de_niveau(int(objet.get("niveau", 1)))
+	return roundi(commun["degats"] * qualite) if objet["emplacement"] == "arme" \
+		else objet["armure"] + roundi((commun["pv_max"] + commun["mana_max"]) * qualite)
 
 
 ## La cote pour [param joueur] : la force, et à force égale la tendance qui lui sert

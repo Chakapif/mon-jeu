@@ -82,8 +82,8 @@ func _tester(nom: String) -> void:
 	_verifier_les_tendances(etat)
 	var barres := PartieDeMain.barres(_joueur)
 	print("  MESURE avant %s, après %s" % [temoin["barres"], barres])
-	for quoi: String in ["vie", "mana"]:
-		_verifier(barres[quoi] >= mini(int(temoin["barres"][quoi]), barres[quoi + "_max"]), "%s : rien de perdu, sauf ce que le maximum ne tient plus" % quoi)
+	for quoi: String in ["vie", "vie_max", "mana", "mana_max"]:
+		_verifier(barres[quoi] >= int(temoin["barres"][quoi]), "%s : rien de perdu (%d, puis %d)" % [quoi, temoin["barres"][quoi], barres[quoi]])
 
 	# L'aller-retour, dans le fichier lui-même : ce que l'état ci-dessus oublierait s'y voit.
 	_verifier(_auto.sauvegarder(lu["position"], _joueur), "enregistrée par ce jeu")

@@ -23,7 +23,7 @@ const SEIZE := ["epee", "bouclier_rond", "casque", "collier", "epaulieres", "cap
 const RARETES := ["commun", "peu_commun", "rare", "epique", "legendaire"]
 const NIVEAUX := [1, 25, 60]
 ## Le tableau du plan : dégâts à l'épée (en % de l'épique d'avant), vie en plus (en %).
-const PLAN := {"commun": [77, 19], "peu_commun": [82, 19], "rare": [88, 29], "epique": [99, 32], "legendaire": [115, 35]}
+const PLAN := {"commun": [77, 19], "peu_commun": [82, 21], "rare": [88, 33], "epique": [100, 41], "legendaire": [115, 50]}
 const CHEMIN := "user://test_caracteristiques.json"
 ## Mesuré par _mesurer() sur le jeu d'avant les caractéristiques (main, dd82a4c1). Une
 ## ligne par héros : dégâts de l'arme, vie, mana, armure (‰), un coup de 100 reçu, puis
@@ -71,6 +71,7 @@ func _lancer() -> void:
 	_tester_les_cles()
 	_tester_le_tableau()
 	_tester_les_attaques()
+	_tester_rien_de_perdu()
 	_tester_la_vie_et_la_mana(avant, vie_avant)
 	_tester_critique_et_hate()
 	_tester_les_ajouts()
@@ -212,16 +213,52 @@ func _tester_les_attaques() -> void:
 			"%s : ses coups suivent %s, les poignards l'agilité, les sorts l'intelligence" % cas)
 		if cas[0] == "epee":
 			var arme := p.bonus_de_degats()
-			var attendu := roundi(100 * (p.caracteristique("force") / 1000.0 + arme / 30.0))
+			var attendu := roundi(100 * (p.caracteristique("force") / 1000.0 + arme / 30.0) * p.compensation("force"))
 			_verifier(p.degats_de(100, arme, "force") == attendu and p.degats_de(100, arme) == roundi(100 * (6.9 + arme / 30.0))
-				and p.degats_de(100, arme, "force") > p.degats_de(100, arme, "intelligence"),
-				"dégâts = base × (caractéristique + arme) : %d à l'épée, %d en sort, %d sans objets" % [attendu,
+				and p.compensation("force") > 1.0 and p.compensation("intelligence") > p.compensation("force"),
+				"dégâts = base × (caractéristique + arme) × compensation : %d à l'épée, %d en sort, %d sans objets" % [attendu,
 				p.degats_de(100, arme, "intelligence"), p.degats_de(100, arme)])
 		joueur.free()
 	var nu := Joueur.new()
 	nu.personnage.equipement.retirer_objet("arme")
 	_verifier(nu.personnage.caracteristique_de({}) == "force", "mains nues : la force")
 	nu.free()
+
+
+# Passer aux caractéristiques ne fait rien perdre : des objets de la tendance de l'arme,
+# peu ou beaucoup, et chaque coup vaut en moyenne ce que valait l'arme de cette qualité.
+func _tester_rien_de_perdu() -> void:
+	var pire := 0.0
+	var ici := ""
+	for rarete: String in RARETES:
+		for niveau: int in [1, 25, 40, 60]:
+			for arme: String in ["epee", "arc", "baton"]:
+				for pieces: int in [0, 1, 3, 9, 16]:
+					var joueur := _un_heros(rarete, niveau, Caracteristiques.de_l_arme(arme) if rarete != "commun" else "", arme)
+					var p := joueur.personnage
+					var places := Equipement.emplacements()
+					places.erase("arme")
+					for place: String in (["arme"] + places).slice(pieces):
+						p.equipement.retirer_objet(place)
+					var qualite := float(Catalogue.obtenir_rarete(rarete)["multiplicateur"]) if pieces > 0 else 0.0
+					var avant := Catalogue.facteur_de_niveau(niveau) * (1.0 + 10.0 * qualite / 30.0)
+					var rythme := (1.0 + p.chance_de_critique()) * (1.0 + p.hate())
+					for attaque: Dictionary in [{}, Catalogue.obtenir_capacite("boule_de_feu"), Catalogue.obtenir_capacite("lancer_poignards")]:
+						var coup := p.degats_de(100000, p.bonus_de_degats(), p.caracteristique_de(attaque)) / 100000.0
+						var ecart := absf(coup * rythme / avant - 1.0)
+						if ecart > pire:
+							pire = ecart
+							ici = "%s %s, niveau %d, %d pièces, %s" % [arme, rarete, niveau, pieces, attaque.get("id", "l'arme")]
+					joueur.free()
+	_verifier(pire < 0.01, "à l'arme, en sort ou au poignard, en moyenne comme avant : %.2f %% d'écart au pire (%s)" % [pire * 100.0, ici])
+	var de_force := _un_heros("legendaire", 60, "force")
+	for autre: String in ["agilite", "intelligence", "endurance", "critique", "hate"]:
+		var joueur := _un_heros("legendaire", 60, autre)
+		joueur.personnage.equipement.equiper_objet("arme", "epee:legendaire:60:force")
+		var ecarts := Caracteristiques.ecarts(de_force.personnage.bilan(), joueur.personnage.bilan())
+		_verifier(ecarts["arme"] < -0.05, "à l'épée, tout en %s : un choix, pas un cadeau %s" % [autre, ecarts])
+		joueur.free()
+	de_force.free()
 
 
 func _tester_la_vie_et_la_mana(ancien: Joueur, vie_avant: int) -> void:
@@ -327,10 +364,10 @@ func _tester_la_comparaison() -> void:
 	joueur.personnage.equipement.equiper_objet("torse", "cuirasse:epique:60:force")
 	var compare := joueur.comparer("cuirasse:legendaire:60:intelligence")
 	var ecarts: Dictionary = compare["ecarts"]
-	_verifier(absf(ecarts["arme"] + 0.003) < 0.001 and absf(ecarts["sorts"] - 0.022) < 0.0015 and Caracteristiques.avis(ecarts) == "autre",
-		"l'exemple du plan (épée −0,3 %%, sorts +2,2 %%) : %s" % [ecarts])
+	_verifier(absf(ecarts["arme"] + 0.012) < 0.001 and absf(ecarts["sorts"] - 0.015) < 0.0015 and Caracteristiques.avis(ecarts) == "autre",
+		"une cuirasse d'intelligence (épée −1,2 %%, sorts +1,5 %%) : %s" % [ecarts])
 	var texte := Fournisseur.new(joueur).comparaison("cuirasse:legendaire:60:intelligence")
-	_verifier(texte.contains("épée −0,") and texte.contains("sorts +2,") and texte.contains("armure +"), "en texte : %s" % texte.replace("\n", " "))
+	_verifier(texte.contains("épée −1,") and texte.contains("sorts +1,") and texte.contains("armure +"), "en texte : %s" % texte.replace("\n", " "))
 	_verifier(Caracteristiques.avis(joueur.comparer("cuirasse:legendaire:60:force")["ecarts"]) == "mieux"
 		and Caracteristiques.avis(joueur.comparer("cuirasse:rare:60:force")["ecarts"]) == ""
 		and joueur.comparer("cuirasse:epique:60:force").is_empty() and joueur.comparer("potion_vie").is_empty(),

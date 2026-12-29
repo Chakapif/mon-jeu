@@ -259,9 +259,11 @@ static func _commande(arguments: PackedStringArray) -> String:
 		arme = arme_du_niveau(niveau)
 	var lignes := PackedStringArray(["Niveau %d, arme +%d :" % [niveau, arme]])
 	for attaque in attaques():
+		var compense := 1.0
 		if arguments.is_empty():
 			niveau_de_degats = heros.facteur_de_degats(heros.caracteristique_de(attaque))
-		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme))
+			compense = heros.compensation(heros.caracteristique_de(attaque))
+		var coup := roundi(int(attaque["degats"]) * facteur(niveau_de_degats, arme) * compense)
 		lignes.append("%s : %d%s, %d par s (base %d, règle %d)%s" % [attaque["nom"], coup,
 			" par cible" if en_zone(attaque) else "", roundi(coup / cycle(attaque)),
 			attaque["degats"], roundi(attendu(attaque)), "" if dans_la_regle(attaque) else " HORS RÈGLE"])

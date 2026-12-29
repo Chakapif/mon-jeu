@@ -157,14 +157,16 @@ func _verifier_les_totaux(scene: Node, capacite: String) -> void:
 
 
 # Avec les caractéristiques, le profil a une ligne pour chacune : 1000 points valent les
-# dégâts du niveau 1, et l'arme s'y ajoute (regle_degats.gd).
+# dégâts du niveau 1, l'arme s'y ajoute (regle_degats.gd), et la compensation multiplie le tout.
 func _verifier_les_caracteristiques(scene: Node, capacite: String, nom: String) -> void:
 	var hud: CanvasLayer = scene.get_node("Hud")
 	var points := _ligne_du_profil(hud, nom).to_int()
 	var fiche := Catalogue.obtenir_capacite(capacite)
 	var coup := _un_coup(scene, fiche)
-	var arme: int = root.get_node("Joueur").personnage.bonus_de_degats()
-	_verifier(arme > 0 and absf(coup - fiche["degats"] * (points / 1000.0 + arme / RegleDegats.reglage("budget_par_seconde"))) <= 1.0,
+	var p: Personnage = root.get_node("Joueur").personnage
+	var arme := p.bonus_de_degats()
+	_verifier(arme > 0 and absf(coup - fiche["degats"] * (points / 1000.0 + arme / RegleDegats.reglage("budget_par_seconde"))
+		* p.compensation(p.caracteristique_de(fiche))) <= 1.0,
 		"%s : %d dégâts donnés, comme l'annonce « %s %d »" % [fiche["nom"], coup, nom, points])
 	_verifier_l_armure(scene, _ligne_du_profil(hud, "Armure").to_int())
 
