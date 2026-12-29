@@ -87,6 +87,7 @@ var _choc := false            # la charge en cours finira dans un mur
 var _combo := ""
 var _pique_origine: Dictionary
 var _pique_du_duel: Dictionary
+var _pique_en_route: Dictionary  # seul, sur le chemin du lac et d'île en île
 var _braise: Node3D
 var _a_commence := false      # l'essai a vu l'évènement ouvert
 var _pv_a_la_pose := -1       # la vie de Vorndrak quand il s'est posé ; -1 : il ne l'est pas
@@ -114,6 +115,8 @@ func _ready() -> void:
 	combat.duel = self
 	_pique_origine = attaques.reglages["pique"]
 	_pique_du_duel = _fusion(_pique_origine, reglages["vorndrak"]["pique"])
+	_pique_en_route = _fusion(_pique_origine, reglages["vorndrak"]["pique_en_route"])
+	attaques.reglages["pique"] = _pique_en_route
 	attaques.reglages["mur_boss"] = _fusion(attaques.reglages["mur_boss"], reglages["vorndrak"]["mur_boss"])
 	combat.reglages["paliers_en_vol_sixiemes"] = [0]  # un seul long duel : il peut mourir au premier vol
 	combat.reglages["paliers_au_sol_sixiemes"] = [0]  # ni du sol : voir plancher_de_vorndrak()
@@ -148,7 +151,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			_arreter()
 	if attaques.phase == attaques.Phase.REPOS:
-		attaques.reglages["pique"] = _pique_du_duel if _a_deux else _pique_origine
+		attaques.reglages["pique"] = _pique_du_duel if _a_deux else _pique_en_route
 	if _a_deux:
 		moments.suivre()
 		_diriger(delta)
@@ -361,6 +364,15 @@ func noter(message: String) -> void:
 
 
 # --- Vorndrak posé ---------------------------------------------------------------------
+
+## Où tombe son prochain piqué. Seul, il vise là où le joueur va : posé sous ses pieds, le
+## rond était quitté bien avant l'impact par quiconque courait.
+func ou_piquer() -> Vector3:
+	if point_du_pique != null:
+		return point_du_pique
+	var fiche: Dictionary = reglages["vorndrak"]["pique_en_route"]
+	return joueur.global_position + (Vector3.ZERO if _a_deux else course.avance(fiche["avance_s"], reglages["visee"]["avance_max_m"]))
+
 
 ## Sa vie ne descend pas sous ce nombre. Chaque coup du joueur compte, au sol comme en l'air ;
 ## mais il meurt en l'air, et après Cethiel : jusque-là, il lui reste un point de vie.

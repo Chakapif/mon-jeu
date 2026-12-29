@@ -21,7 +21,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -440,6 +440,36 @@ func _dix_coups(volant: Node) -> void:
 	_verifier(chiffres != null and chiffres._actifs.any(func(c: RefCounted) -> bool: return c.sorte == "en_vol"), "les chiffres du vol ont leur métal")
 	_heros.get_node("VolPlane").arreter("test")
 	await _images(60)
+
+
+## Seul, sur le chemin du lac et d'île en île : son piqué tombe où va le joueur. Celui qui
+## continue tout droit est touché, sans mourir ; celui qui s'arrête ne l'est pas.
+func _en_route() -> void:
+	for tout_droit in [true, false]:
+		await _ouvrir()
+		_verifier(not _duel.mene(), "Vorndrak est seul")
+		_personnage().restaurer_tout()
+		var touches := []
+		_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: touches.append(a))
+		var stats: Node = _heros.get_node("StatsVitales")
+		var ici := _heros.global_position
+		for i in 60:
+			ici.x += 10.0 * PAS
+			_heros.global_position = _attaques._sol(ici)
+			await physics_frame
+		_attaques.lancer_pique()
+		var devant: float = _attaques.zone_centre.x - ici.x
+		_verifier(_attaques.genre == "pique" and absf(devant - 20.0) < 3.0, "le rond se pose %.0f m devant" % devant)
+		var pv: int = stats.pv_courants
+		var secondes := 0.0
+		while _attaques.phase != _attaques.Phase.AU_SOL and secondes < 8.0:
+			if tout_droit and secondes < 2.2:
+				ici.x += 10.0 * PAS
+			_heros.global_position = _attaques._sol(ici)
+			await physics_frame
+			secondes += PAS
+		_verifier(("piqué" in touches) == tout_droit and stats.pv_courants > 0, "%s : %s en %.1f s, vie %d sur %d" % [
+			"tout droit" if tout_droit else "il s'arrête", touches, secondes, stats.pv_courants, pv])
 
 
 ## Cinq duels en vol (« graines ») : toutes ses attaques, à quel rythme, le plus long moment

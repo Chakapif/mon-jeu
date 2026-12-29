@@ -869,7 +869,7 @@ func _sur_pv_ennemi(pv: int, pv_max: int, id: int, famille: String) -> void:
 		comptee = mini(pv_max, _donnees.personnage.degats_au_niveau(int(plafonds[_style_de_jauge])))
 	# Un coup qui vaut plus en plein vol (dragon_cible.gd) ne remplit pas la jauge plus vite.
 	var ennemi := instance_from_id(id) as Node
-	var fois := float(ennemi.get("fois")) if ennemi != null and ennemi.is_in_group("dragons_volants") else 1.0
+	var fois := float(ennemi.get("fois")) if ennemi != null and "fois" in ennemi else 1.0
 	var part := poids * (avant.x - pv) / fois / maxf(comptee, 1.0)
 	if comptee < pv_max:
 		_en_retard = minf(_en_retard + part, float(reglages["retard_max"]))

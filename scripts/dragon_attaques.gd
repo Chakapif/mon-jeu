@@ -461,7 +461,7 @@ func _annoncer() -> void:
 
 func lancer_pique() -> void:
 	var fiche: Dictionary = reglages["pique"]
-	zone_centre = _sol(_joueur.global_position if duel == null or duel.point_du_pique == null else duel.point_du_pique)
+	zone_centre = _sol(_joueur.global_position if duel == null else duel.ou_piquer())
 	if not _issue_hors_de_la_zone(zone_centre, fiche["rayon_m"] + 1.0):
 		return
 	_ancre.global_position = zone_centre

@@ -149,7 +149,9 @@
 		"souffle_long": { "annonce": 3.0, "portee": 45.0, "demi_angle": 9, "duree": 0.8, "marge_joueur": 0.3 },
 		"charge": { "annonce": 1.1, "verrou_avant": 1.1, "essoufflement": 1.0 }
 	},
+	"_pique_en_route": "Ses piqués quand il est seul, sur le chemin du lac et d'île en île : le rond se pose où le joueur sera dans « avance_s ».",
 	"vorndrak": {
+		"pique_en_route": { "annonce_s": 2.4, "descente_s": 1.1, "avance_s": 2.0 },
 		"pique": { "annonce_s": 2.2, "descente_s": 1.1, "au_sol_s": 2.5, "remontee_s": 1.5, "flaque": { "rayon_m": 6.0, "duree_s": 30.0, "delai_mortel_s": 1.0 } },
 		"mur_boss": { "annonce_s": 2.0, "arc_deg": 110.0, "rayons_m": [15.0, 14.0, 13.0, 12.0], "largeur_m": 4.0, "bloquant": false }
 	},
