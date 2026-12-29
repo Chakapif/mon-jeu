@@ -29,6 +29,6 @@
 		}
 	},
 	"roussi": {"_": "Un corps touché par le feu : flammes, puis suie et fumée. Aucun dégât.", "flammes": 12, "flammes_s": 0.9, "fumees": 7, "fume_s": 1.6, "braise_s": 1.5, "suie_s": 4.5, "au_plus": 10},
-	"sillage": {"_": "L'air fendu par la lame. vitesse : invisible en dessous, entier au-dessus (m/s).", "garde_s": 0.12, "vitesse": [5.0, 16.0], "force": 0.42, "lame_min_m": 0.35},
+	"sillage": {"_": "L'air fendu par la lame. vitesse de sa pointe : invisible en dessous, entier au-dessus (m/s). Réglée sur les gestes réalistes : armement sous 25, coup simple vers 100, coup puissant 46 au plus.", "garde_s": 0.12, "vitesse": [22.0, 44.0], "force": 0.42, "lame_min_m": 0.35},
 	"etincelle": {"_": "Un coup arrêté par le bouclier.", "nombre": 26, "lumiere": 1.6}
 }

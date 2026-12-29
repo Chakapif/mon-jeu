@@ -6,14 +6,14 @@ extends MeshInstance3D
 ## garde et sa pointe, là où elles viennent de passer. Il se libère tout seul.
 ## Purement visuel. Posé par signes_coups.gd.
 
-const LISSAGE := 4  # morceaux entre deux images : l'arc reste rond à 60 images/s
+const LISSAGE := 8  # morceaux entre deux images : la pointe y fait parfois plus de 2 m
 
 var _arme: Node3D
 var _garde := Vector3.ZERO   # dans le repère de l'arme
 var _pointe := Vector3.ZERO
 var _reste := 0.0            # secondes de geste
 var _garde_s := 0.12         # combien de temps un passage se voit
-var _vite := Vector2(5.0, 16.0)  # m/s : invisible en dessous, entier au-dessus
+var _vite := Vector2(22.0, 44.0)  # m/s : invisible en dessous, entier au-dessus
 var _passages: Array[Dictionary] = []
 
 
@@ -70,7 +70,7 @@ func _noter(delta: float) -> void:
 	var force := 0.0
 	if not _passages.is_empty():
 		force = smoothstep(_vite.x, _vite.y, pointe.distance_to(_passages[-1]["pointe"]) / maxf(delta, 0.001))
-	_passages.append({"age": 0.0, "garde": ou * _garde, "pointe": pointe, "force": force})
+	_passages.append({"age": 0.0, "ou": ou, "pointe": pointe, "force": force})
 
 
 func _dessiner() -> void:
@@ -89,11 +89,13 @@ func _dessiner() -> void:
 			var t := float(n) / LISSAGE
 			var age := lerpf(a["age"], b["age"], t) / _garde_s
 			var teinte := Color(1.0, 1.0, 1.0, lerpf(a["force"], b["force"], t))
+			# La lame tourne autour de la main : entre deux images, l'arc reste rond.
+			var ici: Transform3D = (a["ou"] as Transform3D).interpolate_with(b["ou"], t)
+			ici.origin = (a["ou"].origin as Vector3).cubic_interpolate(b["ou"].origin, avant["ou"].origin, apres["ou"].origin, t)
 			for bout in 2:
-				var nom := "garde" if bout == 0 else "pointe"
 				ruban.surface_set_color(teinte)
 				ruban.surface_set_uv(Vector2(age, bout))
-				ruban.surface_add_vertex((a[nom] as Vector3).cubic_interpolate(b[nom], avant[nom], apres[nom], t))
+				ruban.surface_add_vertex(ici * (_garde if bout == 0 else _pointe))
 	ruban.surface_end()
 
 
