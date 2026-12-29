@@ -64,8 +64,8 @@ func _ready() -> void:
 	_abris.material_override = _airs[2]
 	var ruban := PlaneMesh.new()  # à plat, long de 1 : UV.x va du bout à la tête
 	ruban.subdivide_width = 14
-	_traits = _semis(ruban, _airs[1])
-	_grains = _semis(QuadMesh.new(), _airs[3])
+	_traits = _nouveau_semis(ruban, _airs[1])
+	_grains = _nouveau_semis(QuadMesh.new(), _airs[3])
 	_semer_les_debris()
 	cacher()
 
@@ -248,7 +248,7 @@ func _semer_les_traits() -> void:
 	_traits.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(onde.portee + 4.0)
 
 
-func _semis(forme: Mesh, matiere: Material) -> MultiMeshInstance3D:
+func _nouveau_semis(forme: Mesh, matiere: Material) -> MultiMeshInstance3D:
 	var noeud := MultiMeshInstance3D.new()
 	noeud.multimesh = MultiMesh.new()
 	noeud.multimesh.transform_format = MultiMesh.TRANSFORM_3D
