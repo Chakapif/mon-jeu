@@ -53,7 +53,6 @@ enum Etat { A_QUAI, DEPART, TUNNEL, RETOUR, ATTENTE, ARRIVEE }
 
 ## Ce que le joueur doit lire (main.gd l'affiche).
 signal message(texte: String)
-signal arrive
 
 var etat := Etat.A_QUAI
 var train: Train
@@ -417,15 +416,12 @@ func _physics_process(delta: float) -> void:
 		etat = Etat.TUNNEL
 		Voyage.commencer(self, _passager, _destination)
 	elif _milieu == AU_QUAI and etat in [Etat.RETOUR, Etat.ARRIVEE]:
-		var venu := etat == Etat.ARRIVEE
 		etat = Etat.A_QUAI
 		_vitesse = 0.0
 		train.solide(true)
 		_ouvrir_la_galerie(false)
 		_debarquer(DESCENTE)
 		_noter("à quai")
-		if venu:
-			arrive.emit()
 
 
 # Il prend de la vitesse, et freine pour s'arrêter juste au but.
