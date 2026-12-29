@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
+#include "res://scripts/ciel_relu.gdshaderinc"
+
 uniform sampler2D ecran : hint_screen_texture, repeat_disable, filter_linear;
 uniform float force = 0.0;
 uniform float recul = 0.0;   // mètres derrière le centre : rien n'y plie ce qui est devant
@@ -39,6 +41,7 @@ void fragment() {
 	// D'un écart dans le carré à un écart à l'écran.
 	vec2 ecart = vu - p;
 	vec2 sur_ecran = ecart.x * dFdx(SCREEN_UV) / dFdx(p.x) + ecart.y * dFdy(SCREEN_UV) / dFdy(p.y);
-	ALBEDO = textureLod(ecran, clamp(SCREEN_UV + sur_ecran, vec2(0.002), vec2(0.998)), 0.0).rgb * (1.0 + lueur * 4.0);
-	ALPHA = smoothstep(0.0, 0.12, voile);
+	vec3 relu = textureLod(ecran, clamp(SCREEN_UV + sur_ecran, vec2(0.002), vec2(0.998)), 0.0).rgb;
+	ALBEDO = relu * (1.0 + lueur * 4.0);
+	ALPHA = smoothstep(0.0, 0.12, voile) * hors_du_ciel(relu);
 }

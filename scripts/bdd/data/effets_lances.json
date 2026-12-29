@@ -4,6 +4,8 @@
 	"_attend": "Les effets pas encore prêts : l'objet garde son ancien effet. Vider la liste montre le nouveau givre.",
 	"air": true,
 	"_air": "L'air qui se tord (aimant) et l'onde qui passe (choc). Relit l'image déjà dessinée : à mettre à false d'abord sur une carte graphique lente.",
+	"_ralenti": "Un ennemi ralenti (givre_du_ralenti.gd), à voir de loin. « neige » : le blanc sur ce qui regarde le ciel ; « voile » : la teinte froide sur tout le corps, de 0 à 1. « brume » : de petites volutes aux pieds. Les garder petites et peu nombreuses : c'est ce qui les rend légères à dessiner.",
+	"ralenti": {"neige": 1.0, "voile": 0.3, "brume": {"nombre": 7, "taille_m": 0.55, "rayon_m": 0.5, "opacite": 0.6, "couleur": "cfe2ee"}},
 	"heros_degage_m": 1.7,
 	"_heros_degage_m": "La fumée s'ouvre autour du héros, vu de la caméra, sur ce rayon.",
 	"vent": [0.9, 0.0, 0.35],

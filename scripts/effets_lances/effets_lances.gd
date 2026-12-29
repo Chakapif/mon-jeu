@@ -24,6 +24,7 @@ const FLAMMES := preload("res://scripts/effets_lances/flammes.gdshader")
 const DEBRIS := preload("res://scripts/effets_lances/debris.gdshader")
 const ATTIRES := preload("res://scripts/effets_lances/attires.gdshader")
 const GivreCorps := preload("res://scripts/effets_lances/givre_corps.gd")
+const GivreDuRalenti := preload("res://scripts/givre_du_ralenti.gd")
 const GIVRE_CORPS := preload("res://scripts/effets_lances/givre_corps.gdshader")
 const AIR := preload("res://scripts/effets_lances/air.gdshader")
 const SOLS := {
@@ -718,6 +719,10 @@ func _prechauffer() -> void:
 			lot.add_child(carre)
 			carre.position = Vector3(x, 0.0, 3.0)  # dans le dos de la caméra
 			x += 0.2
+		var brume := GivreDuRalenti.volutes(1.0)
+		brume.material_override.set_shader_parameter("age", 0.5)
+		lot.add_child(brume)
+		brume.position = Vector3(0.0, 0.0, 6.0)
 		if not eclaire:
 			for forme: GeometryInstance3D in lot.find_children("*", "GeometryInstance3D", true, false):
 				forme.layers = SANS_LAMPE
