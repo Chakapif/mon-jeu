@@ -125,12 +125,12 @@ func _ready() -> void:
 	_barre = BarreBoss.new()
 	add_child(_barre)
 	_barre.definir(personnage.obtenir_nom(), pv_max)
+	Runes.poser(self, id_pnj, en_combat)
 	var griffes := Griffes.new()
 	griffes.name = "Griffes"
 	add_child(griffes)
 	_orienter_le_corps()
 	add_child(_salve)
-	Runes.poser(self, id_pnj, en_combat)
 	_indice = 1 % maxi(circuit.size(), 1)
 
 
