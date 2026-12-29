@@ -79,7 +79,7 @@ func _tenir_la_porte() -> void:
 	pilote.remettre_a_zero()
 	var brute_vue := false
 	var plan_s := 0.0
-	for i in 60 * 110:
+	for i in 60 * 200:  # 200 secondes au plus
 		if not _combat.est_vivant() or not _vagues.en_cours():
 			break
 		_se_battre()
@@ -98,7 +98,7 @@ func _tenir_la_porte() -> void:
 			plan_s = 2.0
 		await physics_frame
 	pilote.arreter()
-	verifier("la vague 7 est repoussée", _combat.est_vivant() and brute_vue)
+	verifier("la vague 7 est repoussée", _combat.est_vivant() and brute_vue and not _vagues.en_cours())
 	if camera.filme():
 		camera.rendre()
 	await secondes(2.5)
