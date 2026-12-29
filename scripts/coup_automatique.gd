@@ -9,6 +9,8 @@ extends Node
 ## Avec un arc ou une arbalète, c'est le tir simple : une flèche à la portée de
 ## l'arme (celle des tirs), de "auto_attaque_degats_distance", toutes les
 ## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
+## Système « combats_dynamiques » : les coups sont plus serrés et le geste remplit
+## l'intervalle. Chacun fait d'autant moins de dégâts : le total ne change pas.
 ##
 ## Choisir une cible n'engage pas l'attaque. Ce qui l'engage : le clic droit sur
 ## elle, ou une attaque physique (coup, tir, poignards) lancée sur elle ; pas un
@@ -22,6 +24,7 @@ extends Node
 const Projectile := preload("res://scripts/projectile.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
 const PORTEE_DE := "coup_puissant"
 const GESTE_DE := "coup_rapide"
@@ -46,6 +49,7 @@ var _combat: Node  # combat_joueur.gd
 var _joueur: CharacterBody3D
 var _attente := 0.0   # secondes avant le prochain coup
 var _impact := -1.0   # secondes avant que le coup parti porte
+var _part := 1.0      # celle du coup parti (combats_dynamiques.gd)
 var _cible: Node3D
 
 
@@ -68,6 +72,10 @@ func _sur_cible_changee(ennemi: Node3D) -> void:
 
 
 func _sur_capacite_lancee(capacite: Dictionary) -> void:
+	# Coupé par une esquive, le coup simple repart juste après elle.
+	if _impact >= 0.0 and capacite.get("effet", "") == "dash" and CombatsDynamiques.actifs():
+		_impact = -1.0
+		_attente = 0.0
 	if capacite.get("type", "") == "physique" and capacite.has("degats") \
 			and _combat._cible_designee and _combat._cible == _combat._cible_du_clic():
 		engagee = true
@@ -99,9 +107,14 @@ func _physics_process(delta: float) -> void:
 		_attente = _combat.pouvoirs.recharge(rythme.merged({"effet": "projectile"}))
 	else:
 		_attente = Styles.valeur(joueur, "cadence_arc", rythme["delai_recharge"])
+	var duree := DUREE_GESTE
+	_part = 1.0
+	if CombatsDynamiques.actifs() and not _combat.sans_recharge:
+		_part = CombatsDynamiques.reglages()["coup_simple"]["part_epee" if tir.is_empty() else "part_distance"]
+		_attente *= _part
+		duree = _attente
 	_impact = DELAI_IMPACT
-	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
-		DUREE_GESTE)
+	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""), duree)
 	var sons := get_node_or_null("/root/Sons")
 	if sons != null:
 		sons.jouer("auto_attaque" if tir.is_empty() else tir.get("son", ""), _joueur.global_position)
@@ -171,7 +184,7 @@ func _porter() -> void:
 		var en_cours: Dictionary = _combat._en_cours
 		var visee: Node3D = _combat._cible
 		var designee: bool = _combat._cible_designee
-		_combat._en_cours = tir
+		_combat._en_cours = tir.merged({"part_du_coup": _part})
 		_combat._cible = _cible
 		_combat._cible_designee = true
 		_combat._tirer()
@@ -180,9 +193,9 @@ func _porter() -> void:
 		_combat._cible_designee = designee
 		return
 	var heros: Personnage = get_node("/root/Joueur").personnage
-	var degats := heros.degats_portes(
+	var degats := CombatsDynamiques.part(heros.degats_portes(
 		roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
-		_combat.bonus_degats, heros.caracteristique_de({}))
+		_combat.bonus_degats, heros.caracteristique_de({})), _part)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	degats = CoupDonne.porter(_cible, degats)

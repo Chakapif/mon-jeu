@@ -10,6 +10,7 @@ extends Node
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const GIVRE := Color(0.6, 0.85, 1.0, 0.55)
 const DUREE_TEXTE := 0.9
 const GRANDS_EFFETS := "grands_effets"
@@ -43,7 +44,7 @@ func _sur_debut(quoi: String, _duree: float) -> void:
 			_ennemi._jouer(_ennemi.anim_touche, true)
 			# Penché en arrière, dans le sens où il part.
 			_penche = 0.6 if _controles._direction.dot(_corps.global_basis.z) > 0.0 else -0.6
-			_poussiere(0.2, 0.9, 0.5)
+			_poussiere(0.2, 0.9, 0.5, "glissade")
 			_son("repousse")
 		"etourdir":
 			_ennemi._jouer(_ennemi.anim_repos)
@@ -91,14 +92,20 @@ func _process(delta: float) -> void:
 
 func _sur_choc(_contre: Node) -> void:
 	var monde := _ennemi.get_parent() as Node3D
-	if monde != null:
+	if monde != null and not EffetsHeros.actifs():
 		Effets.etincelle(monde, _ennemi.global_position + Vector3.UP + _controles._direction * 0.5)
-	_poussiere(0.4, 2.0, 0.8)
+	_poussiere(0.4, 2.0, 0.8, "choc_sol")
 	_son("choc")
 
 
 # Au-delà du plafond, les nouveaux ne se montrent pas : le jeu reste fluide.
-func _poussiere(depuis: float, jusqu: float, taille: float) -> void:
+# [param effet] : celui de effets_heros.json, si ce système est allumé.
+func _poussiere(depuis: float, jusqu: float, taille: float, effet: String) -> void:
+	if EffetsHeros.actifs():
+		var ici := _ennemi.global_position
+		EffetsHeros.jouer(_ennemi.get_parent(), effet, ici + Vector3.UP * 0.1,
+			_controles._direction if effet == "glissade" else Vector3.UP, ici.y)
+		return
 	if get_tree().get_node_count_in_group(GRANDS_EFFETS) \
 			< int(Catalogue.reglages_controles()["signes"]["effets_max"]):
 		EffetsDanger.poussiere_ronde(_ennemi, depuis, jusqu, taille).add_to_group(GRANDS_EFFETS)

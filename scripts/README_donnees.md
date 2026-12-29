@@ -664,7 +664,7 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
 - **Petit recul** (`petit_recul_m`) : jamais refusé, il ne compte pas comme un
   contrôle.
 - **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
-  `scripts/coup_annonce.gd`). `parable` : cercle jaune, le bouclier l'arrête ;
+  `scripts/coup_annonce.gd`). `parable` : cercle jaune (liseré doré avec `effets_heros`), le bouclier l'arrête ;
   sinon rouge, il faut s'écarter.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
@@ -673,6 +673,50 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
   coup reçu est multiplié d'autant.
 
 Allumé sur la carte d'essai. Éteint, `repousser()` et `etourdir()` ne font rien.
+
+## Combats dynamiques (système `combats_dynamiques`)
+
+Rythme et impact des combats ; réglages dans `combats_dynamiques.json`, vue d'ensemble
+en tête de `scripts/combats_dynamiques.gd`.
+- **Touche retenue** (`touches_retenues.gd`) : une case de la barre pressée jusqu'à
+  `retenue_s` trop tôt part dès que possible. Seules les touches (`lancer_case()`) sont
+  retenues : un script qui appelle `lancer()` garde sa réponse immédiate.
+- **Dash** : il coupe toute attaque. Pas encore portée, elle est rendue.
+- **Coup simple** : `part_epee` et `part_distance` multiplient l'intervalle et les dégâts
+  de `reglages.json`. Les dégâts par seconde ne changent pas.
+- **Gestes** : `animation_chevalier.gd` a deux places par couche de coup ; le suivant se
+  fond dans le précédent, vif jusqu'à la frappe, puis plus lent jusqu'au coup d'après.
+- **Impact** (`impact_dynamique.gd`) : `arret_sur_coup.gd` est un « geste » d'`ennemi.gd`.
+  Le temps du jeu ne s'arrête pas, et un coup d'ennemi déjà parti n'est jamais retardé.
+- **Secousse** : tout passe par `SecousseCamera.secouer(arbre, metres)` ; la plus forte
+  l'emporte. Aucune si une zone est annoncée au sol.
+- **Boss** : `CombatsDynamiques.combat_de_boss()` éteint l'arrêt et la secousse.
+
+Mesurer : `outils/mesurer_combats.gd` (`-- sans` pour comparer). Tester :
+`scripts/test_combats_dynamiques.gd`. Réservé à la carte d'essai : une carte qui reprend
+ses réglages ne l'a pas.
+
+## Effets des coups du héros (système `effets_heros`)
+
+Ce qu'on voit d'un coup d'épée, d'une flèche, d'un carreau, d'un dash, d'une parade et
+d'un impact. Tout est décrit dans `effets_heros.json` : un effet est une liste de morceaux
+facultatifs (`eclat`, `etincelles`, `debris`, `poussiere`), une traînée est un ruban.
+Rien n'y touche au jeu.
+- **Réutiliser** : `EffetsHeros.jouer(monde, "parade", point, sens)`. Un nouvel effet
+  s'ajoute dans le fichier, sans code.
+- **Matière touchée** : `matieres` relie le début d'un identifiant de `pnjs.json` à
+  `impact_os`, `impact_decor`... Sinon `impact_corps`. Un boss frappé de près le montre
+  aussi, par le signal `coup_donne` : il n'a rien à brancher.
+- **Gros coup annoncé** (`annonce`, `annonce_sol`) : la terre noircit et se fend, sans zone
+  de couleur vive. Un mince liseré au bord exact de ce qui touche dit quoi faire : or,
+  parer ; braise, s'écarter.
+- **Traînée d'un tir** : selon le geste de l'arme (`tirs.par_geste`), « `_fort` » pour le
+  tir puissant. Feu et foudre gardent leur propre dessin.
+- **Coût** : chaque morceau est un seul dessin, animé par la carte graphique
+  (`scripts/effets_heros/*.gdshader`) ; jamais plus de `maximum` effets à la fois. Les
+  shaders se compilent à l'arrivée du héros (`prechauffer()`).
+
+Tester : `scripts/test_effets_heros.gd`. Réservé à la carte d'essai.
 
 ## Arc et arbalète (système `armes_a_distance`)
 
