@@ -121,6 +121,18 @@ func _installer_modele() -> void:
 	_tenir_l_arme(lecteur.get_animation_library(bibliotheque_animations), visee)
 
 
+## Agrandit ou réduit le modèle pour qu'il mesure [param taille] mètres, pieds au sol.
+func _mettre_a_la_taille(taille: float) -> void:
+	var boite := AABB()
+	for maille: MeshInstance3D in modele_racine.find_children("*", "MeshInstance3D", true, false):
+		var locale: AABB = modele_racine.global_transform.affine_inverse() * maille.global_transform * maille.get_aabb()
+		boite = locale if boite.size == Vector3.ZERO else boite.merge(locale)
+	if boite.size.y > 0.01:
+		var facteur := taille / boite.size.y
+		modele_racine.scale = Vector3.ONE * facteur
+		modele_racine.position.y = -boite.position.y * facteur
+
+
 # Le clip qui tient son arme en joue, "" pour une arme tenue au bout du bras.
 func _visee() -> String:
 	for objet: Dictionary in donnees["equipement"]:

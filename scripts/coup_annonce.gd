@@ -13,6 +13,8 @@ extends Node
 signal commence
 ## [param abattu] : faux s'il a été arrêté.
 signal fini(abattu: bool)
+## Son gros coup n'a touché personne : il est ouvert pendant [param duree] secondes.
+signal ouvert(duree: float)
 
 const NOM := "CoupAnnonce"
 const GROUPE := "coups_annonces"  # ceux qui lèvent leur arme en ce moment
@@ -53,6 +55,8 @@ func tenir(delta: float) -> bool:
 	_attente = maxf(_attente - delta, 0.0)
 	if _repos > 0.0:
 		_repos = maxf(_repos - delta, 0.0)
+		if _repos <= 0.0:
+			_ennemi.fragilite = 1.0
 		_rester_sur_place(delta)
 		return true
 	if annonce <= 0.0:
@@ -78,6 +82,7 @@ func tient() -> bool:
 ## si celui-ci était parti.
 func annuler() -> bool:
 	_repos = 0.0
+	_ennemi.fragilite = 1.0
 	if annonce <= 0.0:
 		return false
 	annonce = 0.0
@@ -93,14 +98,21 @@ func touche(point: Vector3) -> bool:
 	return Vector2(ecart.x, ecart.z).length() <= fiche["rayon_m"] and absf(ecart.y) <= HAUTEUR_TOUCHEE
 
 
-# À la place d'un coup ordinaire, quand il en porterait un.
+# À la place d'un coup ordinaire, quand il en porterait un ; ou d'un peu plus loin, en
+# poursuivant, si sa fiche dit « debut_m ».
 func _peut_commencer() -> bool:
-	if _ennemi.etat != _ennemi.Etat.ATTAQUE or _ennemi._impact_dans >= 0.0 or _ennemi._recharge > 0.0 \
+	if not _ennemi.etat in [_ennemi.Etat.ATTAQUE, _ennemi.Etat.POURSUITE] or _ennemi._impact_dans >= 0.0 or _ennemi._recharge > 0.0 \
 			or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
 		return false
 	var ecart: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
-	return Vector2(ecart.x, ecart.z).length() <= _ennemi.portee_attaque and absf(ecart.y) < HAUTEUR_TOUCHEE \
-		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"])
+	var distance := Vector2(ecart.x, ecart.z).length()
+	var au_contact: bool = _ennemi.etat == _ennemi.Etat.ATTAQUE and distance <= _ennemi.portee_attaque
+	if not au_contact and (distance > fiche.get("debut_m", 0.0) or not _ennemi._voit_joueur()):
+		return false
+	# Son tour en dernier : demandé et obtenu, il est pris.
+	return absf(ecart.y) < HAUTEUR_TOUCHEE \
+		and get_tree().get_node_count_in_group(GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) \
+		and _ennemi._son_tour(true, fiche["parable"])
 
 
 func _annoncer() -> void:
@@ -109,6 +121,7 @@ func _annoncer() -> void:
 	centre = _ennemi.global_position + vers.normalized() * float(fiche["devant_m"])
 	annonce = fiche["annonce_s"]
 	add_to_group(GROUPE)
+	_ennemi._changer_etat(_ennemi.Etat.ATTAQUE)
 	_ennemi._regarder(vers)
 	_noter("annoncé")
 	commence.emit()
@@ -123,18 +136,25 @@ func _abattre() -> void:
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var rarete: String = _ennemi.rarete_de_reference()
 	var suites := PackedStringArray()
+	var blesse := false
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
 			continue
 		# La part écrite est celle que perd le héros de référence, son armure comptée ;
 		# elle suit la force de la vague. Sans référence sur cette carte : la part écrite.
-		var degats := roundi(maximum * float(fiche["degats_part"])) if rarete == "" \
-			else roundi(maximum * _ennemi.force * RegleDegats.avant_armure(fiche["degats_part"], rarete))
-		suites.append("paré" if fiche["parable"] and combat.bouclier_leve() else "touché")
+		var part: float = fiche["degats_part"] if rarete == "" \
+			else _ennemi.force * RegleDegats.avant_armure(fiche["degats_part"], rarete)
+		var degats := roundi(maximum * _ennemi.part_du_gros_coup * part)
+		var pare: bool = fiche["parable"] and combat.bouclier_leve()
+		suites.append("paré" if pare else "touché")
+		blesse = blesse or not pare
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
+	if not blesse and fiche.get("ouvert_x", 1.0) > 1.0:
+		_ennemi.fragilite = fiche["ouvert_x"]
+		ouvert.emit(_repos)
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
 	fini.emit(true)
 

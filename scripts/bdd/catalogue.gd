@@ -680,6 +680,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
 		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
+		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
 		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)
@@ -706,6 +707,10 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
 		# regle_degats.gd) ; 0 : sa vie est "points_de_vie".
 		"tient_s": float(p.get("tient_s", 0.0)),
+		"taille_m": float(p.get("taille_m", 0.0)),  # 0 : la taille de son modèle
+		"resiste_zone": float(p.get("resiste_zone", 0.0)),  # part d'une zone qu'il arrête
+		"poids_vague": int(p.get("poids_vague", 1)),  # petits remplacés (renforts_vague.gd)
+		"tirages_butin": int(p.get("tirages_butin", 1)),  # chances de laisser un objet
 		# {"feu": 0.5} : la moitié du feu ne passe pas (resistances.gd).
 		"resistances": p.get("resistances", {}),
 		"degats": int(p.get("degats", 0)),
