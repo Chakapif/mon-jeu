@@ -1198,26 +1198,29 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
-| Ogre : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Tisseuse : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Élémentaire : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Géant : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
 **État** : jouable (suivi : [#657](https://github.com/Chakapif/mon-jeu/issues/657))
 
-Le yéti laisse sa place à la Tisseuse, une bête à dix pattes griffues. Elle marche et se tourne sans glisser, se dresse pattes levées avant de bondir, sursaute quand on la touche, et ses pattes se replient quand elle meurt. Ses attaques, sa vie et ses durées sont celles du yéti. Les trois autres gardiens attendent leur nouveau corps.
+Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Attaques, vies et durées sont celles des anciens monstres.
 
 - **Où** : Sur les îles volantes.
-- **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île : elle sort une fois sur quatre environ.
+- **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île : chacune a sa créature, dans un ordre tiré au sort à chaque nouvelle partie.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "gardiens_realistes" dans scripts/bdd/data/systemes_reserves.json et mettre "gardiens_realistes": true dans scripts/bdd/data/systemes.json (il faut aussi "gardiens_iles").
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Tisseuse : taille (m) | 2.3 | 2.3 | `scripts/bdd/data/gardiens_realistes.json` |
-| Tisseuse : se tourne à (rad/s) | 6 | 6 | `scripts/bdd/data/gardiens_realistes.json` |
-| Tisseuse : durée de sa chute (s) | 1.5 | 1.5 | `scripts/bdd/data/gardiens_realistes.json` |
+| Fléau : taille (m) | 3.5 | 3.5 | `scripts/bdd/data/gardiens_realistes.json` |
+| Cerf : taille (m) | 3.4 | 3.4 | `scripts/bdd/data/gardiens_realistes.json` |
+| Brute : taille (m) | 3.4 | 3.4 | `scripts/bdd/data/gardiens_realistes.json` |
+| Passeur : taille (m) | 3 | 3 | `scripts/bdd/data/gardiens_realistes.json` |
+| Ossuaire : taille (m) | 4 | 4 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Un géant au hasard dans les vagues
 

@@ -33,6 +33,7 @@ var gagnees := {}          ## île -> vrai
 var ile := -1              ## l'île du combat en cours
 var gardien: Node3D
 var dernier := ""          ## le monstre tiré la dernière fois
+var tirage := {}           ## île (en texte) -> son monstre, pour toute la partie ; {} : au hasard
 var en_garde := true       ## faux : plus de monstre, plus de barrière
 var renfort_vie := 1.0     ## multiplie la vie des prochains monstres
 var force := 1.0           ## et leurs dégâts
@@ -49,7 +50,7 @@ var _a_vole := false
 ## Des témoins minuscules : les matières des monstres se préparent au chargement.
 static func temoins(parent: Node3D) -> void:
 	var lus: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
-	for id: String in lus["monstres"]:
+	for id: String in Realistes.monstres(lus["monstres"]):
 		var chemin: String = Realistes.fiche(id)["modele"]
 		_modeles[chemin] = load(chemin)
 		var modele: Node3D = _modeles[chemin].instantiate()
@@ -69,6 +70,7 @@ func _ready() -> void:
 	for id: String in coups:
 		reglages["monstres"][id]["degats_part"] = coups[id]
 		reglages["monstres"][id]["coup_max_part"] = Realistes.coup_max()
+	reglages["monstres"] = Realistes.monstres(reglages["monstres"])
 	_iles = get_parent()
 	var ponts: Array = _iles.liaisons
 	if Catalogue.systeme_actif("chemins_des_iles"):
@@ -78,6 +80,7 @@ func _ready() -> void:
 	for t in range(premier, _iles.trajets.size()):
 		var rang := t - premier
 		_barrer(ponts[rang].x if not ponts.is_empty() else rang, _iles.trajets[t])
+	tirage = Realistes.tirage_de_la_partie(barrieres.keys(), get_node("/root/Sauvegarde"), get_node("/root/Debug"))
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv)
 
 
@@ -217,11 +220,14 @@ func _faire_arriver(delta: float) -> void:
 		gardien.actif = true
 
 
-## Un monstre au hasard, jamais deux fois de suite le même.
+## Le monstre de cette île dans le tirage de la partie. Sans tirage, un monstre au
+## hasard, jamais deux fois de suite le même.
 func tirer() -> String:
 	var choix: Array = reglages["monstres"].keys()
-	choix.erase(dernier)
-	dernier = choix.pick_random()
+	if choix.size() > 1:
+		choix.erase(dernier)
+	var prevu: String = tirage.get(str(ile), "")
+	dernier = prevu if reglages["monstres"].has(prevu) else choix.pick_random()
 	return dernier
 
 
@@ -229,7 +235,7 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	var noeud: Node3D = (load(SCENE_ENNEMI) as PackedScene).instantiate()
 	noeud.set_script(load(CHEMIN_GARDIEN if Realistes.entree(id).is_empty() else CHEMIN_REALISTE))
 	noeud.id_pnj = id
-	noeud.reglage = Realistes.reglage(id, reglages["monstres"][id])
+	noeud.reglage = reglages["monstres"][id]
 	noeud.centre_ile = _iles.to_global(_iles.centre(ile))
 	noeud.rayon_ile = _iles.positions[ile].w
 	noeud.marge_bord = reglages["marge_bord_m"]

@@ -46,12 +46,12 @@ func _lancer() -> void:
 	await _ouvrir("essai")
 	await _installer_les_iles()
 	var regles: Dictionary = _gardiens.reglages["monstres"]
-	_verifier(Realistes.parts_des_coups().keys().all(func(id: String) -> bool: return regles.has(id))
-		and Realistes.parts_des_coups().size() == communs.size(), "les %d gardiens ont leur part" % communs.size())
-	for id: String in communs:
+	_verifier(Realistes.parts_des_coups().keys() == communs.keys(), "chaque combat a sa part")
+	for id: String in regles:
+		var ancien: String = Realistes.entree(id).get("comme", id)
 		var pareil := true
 		for cle: String in ["attaque", "annonce_s", "repos_s", "rayon_m", "portee_m"]:
-			pareil = pareil and regles[id][cle] == communs[id][cle]
+			pareil = pareil and regles[id][cle] == communs[ancien][cle]
 		_verifier(pareil, "%s : même attaque, même rythme" % id)
 		for niveau: int in NIVEAUX:
 			_perso.perdre_les_niveaux()
