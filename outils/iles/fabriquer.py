@@ -3,6 +3,7 @@
 
 1. godot --headless --path . -s outils/iles/exporter_formes.gd   (écrit formes.json : ce que l'on touche)
 2. python3 outils/iles/fabriquer.py formes.json                   (numpy, scipy, Pillow et gltfpack)
+Les arbres vus de près sont faits à part, par pins.py.
 À refaire si les places des îles changent dans scenes/essais/iles_volantes.tscn : le jeu revient
 sinon à l'ancien dessin (iles_decor.gd)."""
 import json, os, sys

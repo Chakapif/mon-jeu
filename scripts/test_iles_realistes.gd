@@ -174,17 +174,37 @@ func _les_ponts_suivent_les_trajets(iles: Node3D) -> void:
 
 func _la_vegetation(iles: Node3D) -> void:
 	var fautes := []
-	var arbres := 0
+	var plantes := 0
+	var morts := 0
 	for ancien: String in iles.plantations:
 		var parent: Node = iles.get_node("Iles_" + ancien)
-		var par_place := 4 if ancien.begins_with("Tree") else 1
-		if parent.get_child_count() != iles.plantations[ancien].size() * par_place:
-			fautes.append(ancien)
+		var suivant := 0
 		for k in iles.plantations[ancien].size():
-			arbres += 1
-			if not parent.get_child(k * par_place).position.is_equal_approx(iles.plantations[ancien][k].origin):
+			plantes += 1
+			var ici: Vector3 = iles.plantations[ancien][k].origin
+			var debut := suivant
+			var vu_a := {}
+			while suivant < parent.get_child_count() and parent.get_child(suivant).position.is_equal_approx(ici):
+				var noeud: MeshInstance3D = parent.get_child(suivant)
+				if noeud.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+					vu_a[noeud.visibility_range_begin] = noeud.visibility_range_end
+				suivant += 1
+			morts += int(suivant - debut == 3)
+			if ancien.begins_with("Tree") and not _toujours_visible(vu_a) or suivant == debut:
 				fautes.append("%s %d" % [ancien, k])
-	_verifier(arbres > 0 and fautes.is_empty(), "%d plantes de la lande, aux places des anciennes %s" % [arbres, fautes])
+		if suivant != parent.get_child_count():
+			fautes.append(ancien)
+	_verifier(plantes > 0 and morts > 0 and fautes.is_empty(), "%d plantes aux places des anciennes, dont %d arbres morts, visibles à toute distance %s" % [plantes, morts, fautes])
+
+
+## Les versions d'un arbre se suivent sans trou : chacune commence où finit la précédente.
+func _toujours_visible(vu_a: Dictionary) -> bool:
+	var a := 0.0
+	for i in vu_a.size():
+		if not vu_a.has(a):
+			return false
+		a = vu_a[a]
+	return a == 0.0
 
 
 func _le_tremplin(iles: Node3D) -> void:

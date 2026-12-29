@@ -23,7 +23,7 @@
 	"etoffe": { "teinte": [1.1, 1.0, 1.0] },
 	"_herbe": "« pas » : une touffe tous les tant de mètres ; « tremplin » : rayon sans herbe autour du tremplin ; « fin » : la distance où il n'y a plus de touffes. Elles s'éclaircissent peu à peu avant.",
 	"herbe": { "pas": 0.6, "taille": [0.55, 1.05], "teinte": [0.95, 0.86, 0.62], "verte": [0.70, 0.76, 0.46], "saturation": 0.45, "teinte_sol": [0.23, 0.215, 0.115], "fin": 34.0, "tremplin": 3.0 },
-	"_vegetation": "Quel modèle se dessine à la place de l'ancien. « ecart » : sa taille par rapport à celle de l'ancien. Un arbre est complet jusqu'à « pres » mètres, allégé jusqu'à « moyen », puis fait de deux images croisées. Au-delà de « modeles » mètres, une île ou un passage s'allège et ne fait plus d'ombre (celles du soleil s'arrêtent là).",
+	"_vegetation": "Quel modèle se dessine à la place de l'ancien. « ecart » : sa taille par rapport à celle de l'ancien. Un arbre est fait de vrais rameaux jusqu'à « tout_pres » mètres, de branches plates jusqu'à « pres », allégé jusqu'à « moyen », puis fait de deux images croisées. Au-delà de « modeles » mètres, une île ou un passage s'allège et ne fait plus d'ombre (celles du soleil s'arrêtent là).",
 	"vegetation": {
 		"Tree_1_A": { "modele": "pin_vieux", "ecart": 0.62 },
 		"Tree_2_A": { "modele": "pin_fin", "ecart": 0.62 },
@@ -35,15 +35,19 @@
 		"Rock_3_A": { "modele": "caillou_c", "ecart": 1.0 }
 	},
 	"arbres": ["pin_vieux", "pin_fin", "sapin_fin"],
-	"distances": { "pres": 26.0, "moyen": 60.0, "modeles": 70.0, "petits": 60.0, "ombres": 45.0 },
+	"_mort": "Un arbre sur « un_sur » est mort, tordu par le vent. Il se touche comme celui dont il prend la place.",
+	"mort": { "modele": "mort_tordu", "un_sur": 6 },
+	"distances": { "tout_pres": 15.0, "pres": 26.0, "moyen": 60.0, "modeles": 70.0, "petits": 60.0, "ombres": 45.0 },
 	"_fondu": "Une branche s'efface entre ces deux distances de la caméra (m) : jamais un mur de feuilles devant les yeux.",
 	"fondu": [1.2, 2.6],
 	"matieres": {
 		"arbre": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.75, "ecorce": 0.5, "vent": 0.13 },
+		"rameaux": { "shader": "arbre", "lueur": 0.08, "image": "res://assets/iles/rameaux.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.75, "ecorce": 0.8, "vent": 0.10, "densite": 700.0 },
 		"loin": { "shader": "arbre", "lueur": 0.08, "image": "panneaux.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.7, "ecorce": 1.0, "vent": 0.0, "densite": 36.0 },
 		"buisson": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [0.95, 0.9, 0.82], "saturation": 0.8, "lumiere": 0.75, "ecorce": 1.0, "vent": 0.13 },
 		"caillou": { "shader": "roche", "lueur": 0.16, "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 }
 	},
+	"ecorces": { "ecorce": [0.62, 0.52, 0.45], "bois_mort": [0.95, 0.92, 0.88] },
 	"eau": { "eau": [0.05, 0.10, 0.125], "blanche": [0.62, 0.66, 0.68], "lueur": 0.25, "bouffees": 0.45 },
 	"embruns": { "teinte": [0.62, 0.66, 0.7, 0.3], "taille": 4.5, "loin": 160.0 },
 	"_brume": "Un voile par ligne : x, hauteur, z, largeur, hauteur du voile (m), force. Loin des ponts : on ne marche jamais dedans.",

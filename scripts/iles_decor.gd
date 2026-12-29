@@ -75,6 +75,10 @@ func _charger() -> void:
 		var suites := ["", "_leger", "_loin", "_ombre"] if nom in reglages["arbres"] else [""]
 		for suite: String in suites:
 			_modeles[nom + suite] = _lire(reglages["nature"] + nom + suite + ".glb")
+		if nom in reglages["arbres"]:
+			_modeles[nom + "_pres"] = _lire(dossier + nom + "_pres.glb")
+	for suite: String in ["", "_leger"]:
+		_modeles[reglages["mort"]["modele"] + suite] = _lire(dossier + reglages["mort"]["modele"] + suite + ".glb")
 	_masques = (load(dossier + "masques.webp") as Texture2D).get_image()
 	if _masques.is_compressed():
 		_masques.decompress()
@@ -168,6 +172,8 @@ func _habiller_les_modeles() -> void:
 	_matieres["chute"] = _shader("chute", {"teinte": _rvb(reglages["pierres"]["teinte"]), "lueur": reglages["lueur"]})
 	for nom: String in reglages["matieres"]:
 		_matieres["nature_" + nom] = _matiere_de_la_lande(reglages["matieres"][nom])
+	for nom: String in reglages["ecorces"]:
+		_matieres[nom] = _ecorce(nom, reglages["ecorces"][nom])
 	# Les modèles portent leurs matières : une copie du nœud les garde.
 	for nom: String in _modeles:
 		var mesh: Mesh = _modeles[nom]
@@ -176,13 +182,33 @@ func _habiller_les_modeles() -> void:
 	_modeles["touffe"] = _touffe()
 
 
+## L'écorce d'un arbre vu de près : une image qui se répète, avec son relief. Son nom reste sur la
+## matière : c'est par lui qu'une partie suivante la retrouve.
+func _ecorce(nom: String, teinte: Array) -> StandardMaterial3D:
+	var matiere := StandardMaterial3D.new()
+	matiere.resource_name = nom
+	matiere.albedo_texture = load(reglages["dossier"] + "ecorce.webp")
+	matiere.albedo_color = Color(teinte[0], teinte[1], teinte[2])
+	matiere.vertex_color_use_as_albedo = true
+	matiere.normal_enabled = true
+	matiere.normal_texture = load(reglages["dossier"] + "ecorce_relief.webp")
+	matiere.normal_scale = 1.4
+	matiere.roughness = 1.0
+	matiere.metallic_specular = 0.1
+	matiere.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	matiere.distance_fade_min_distance = reglages["fondu"][0]
+	matiere.distance_fade_max_distance = reglages["fondu"][1]
+	return matiere
+
+
 func _matiere_de_la_lande(r: Dictionary) -> ShaderMaterial:
 	var valeurs := {}
 	for cle: String in r:
 		if cle == "shader":
 			continue
 		if cle in ["image", "relief", "detail"]:
-			valeurs[cle] = load(reglages["nature"] + r[cle])
+			var chemin: String = r[cle]
+			valeurs[cle] = load(chemin if chemin.begins_with("res://") else reglages["nature"] + chemin)
 		else:
 			valeurs[cle] = _rvb(r[cle]) if r[cle] is Array else r[cle]
 	if r["shader"] == "arbre":
@@ -200,6 +226,8 @@ func _matiere_de(modele: String, origine: Material) -> Material:
 		if origine is ShaderMaterial:
 			nom = {SHADERS["ouvrage"]: "ouvrage", SHADERS["etoffe"]: "etoffe"}.get(origine.shader, "roche")
 		return _matieres.get(nom, _matieres["pierre"])
+	if modele.ends_with("_pres") or modele.begins_with(reglages["mort"]["modele"]):
+		return _matieres.get(origine.resource_name if origine != null else "", _matieres["nature_rameaux"])
 	if modele.ends_with("_loin"):
 		return _matieres["nature_loin"]
 	if modele.begins_with("buisson"):
@@ -253,6 +281,8 @@ func _alleger_au_loin(noeud: MeshInstance3D, nom: String) -> void:
 ## La végétation de la lande, exactement aux places de l'ancienne.
 func planter(plantations: Dictionary) -> void:
 	var d: Dictionary = reglages["distances"]
+	var mort: Dictionary = reglages["mort"]
+	var rang := 0
 	for ancien: String in plantations:
 		var fiche: Dictionary = reglages["vegetation"][ancien]
 		var modele: String = fiche["modele"]
@@ -261,8 +291,16 @@ func planter(plantations: Dictionary) -> void:
 		_iles.add_child(parent)
 		for place: Transform3D in plantations[ancien]:
 			var ici := place.scaled_local(Vector3.ONE * float(fiche["ecart"]))
-			if modele in reglages["arbres"]:
-				_un(parent, modele, ici, 0.0, d["pres"])
+			rang += int(modele in reglages["arbres"])
+			if modele in reglages["arbres"] and rang % int(mort["un_sur"]) == 0:
+				var nom: String = mort["modele"]
+				_un(parent, nom, ici, 0.0, d["pres"])
+				_un(parent, nom + "_leger", ici, d["pres"], 0.0)
+				var ombre := _un(parent, nom + "_leger", ici, 0.0, d["ombres"])
+				ombre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			elif modele in reglages["arbres"]:
+				_un(parent, modele + "_pres", ici, 0.0, d["tout_pres"])
+				_un(parent, modele, ici, d["tout_pres"], d["pres"])
 				_un(parent, modele + "_leger", ici, d["pres"], d["moyen"])
 				_un(parent, modele + "_loin", ici, d["moyen"], 0.0)
 				var ombre := _un(parent, modele + "_ombre", ici, 0.0, d["ombres"])
