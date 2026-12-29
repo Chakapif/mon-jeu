@@ -65,7 +65,7 @@ void fragment() {
 
 	if (degage > 0.0) {
 		vec2 globe = vec2(atan(d.x, d.z) / TAU + 0.5, acos(clamp(d.y, -1.0, 1.0)) / PI);
-		vec3 nuit = textureLod(etoiles, globe, 0.0).rgb + horizon * 0.35 * exp(-h * 9.0);
+		vec3 nuit = textureLod(etoiles, globe, 0.0).rgb + horizon * exp(-h * 7.0);
 		// Il s'ouvre depuis l'œil, en lambeaux.
 		float parti = smoothstep(0.0, 0.35, degage * 1.7 - masse * 0.5 - min(r, 3.0) * 0.16);
 		ciel = mix(ciel, nuit, parti);

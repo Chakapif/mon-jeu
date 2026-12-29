@@ -14,7 +14,6 @@ uniform vec3 vers_jour = vec3(0.3, 0.8, 0.2);
 uniform vec4 eclair = vec4(0.0, 0.0, 1.0, 0.0);
 uniform float vagues_m = 7.0;
 uniform float fin_m = 330.0;
-uniform float densite : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 ici;
 varying float haut;
@@ -56,5 +55,5 @@ void fragment() {
 	// Contre la roche, il s'effiloche au lieu de la couper net.
 	vec4 fond = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, texture(profondeur, SCREEN_UV).r) * 2.0 - 1.0, 1.0);
 	float dessous = VERTEX.z - fond.z / fond.w;
-	ALPHA = smoothstep(0.0, 5.0, dessous * (0.6 + 0.8 * fin)) * smoothstep(1.0 - densite, 1.12 - densite, relief * 0.9 + 0.1 + step(0.999, densite));
+	ALPHA = smoothstep(0.0, 5.0, dessous * (0.6 + 0.8 * fin));
 }
