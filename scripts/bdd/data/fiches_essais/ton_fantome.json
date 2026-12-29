@@ -1,0 +1,27 @@
+{
+	"id": "ton_fantome",
+	"nom": "Ton fantôme",
+	"description": "Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son équipement et ses sorts : une silhouette pâle, à demi transparente. Il te regarde passer sans t'attaquer. Si tu le défies, il se bat comme un joueur : il dashe, lève son bouclier, frappe et lance ses sorts. Le battre rend un seul de ses objets, à choisir.",
+	"ou": "Là où tu es mort, à 20 m au moins du départ. Un crâne pâle le montre sur la carte. Trois fantômes au plus : le plus faible s'efface.",
+	"lieu": null,
+	"comment": "Mourir en portant au moins un objet, puis revenir sur place : clic droit sur le fantôme pour le défier. Sans mourir : F1, « Ton fantôme », ou « /fantome » dans le terminal. Quand son bouclier est levé, rien ne passe : attendre, puis frapper pendant qu'il est à découvert. Son gros coup fait sortir des pointes de givre, avec un bord doré : lever le bouclier ou reculer. Derrière un mur, sa foudre n'arrive pas.",
+	"trace": "\\[fantome\\] n° \\d+ défié",
+	"reglages": [
+		{"nom": "fantômes gardés au plus", "fichier": "fantomes.json", "cle": "combien_max"},
+		{"nom": "écart avec le départ (m)", "fichier": "fantomes.json", "cle": "place.loin_du_depart_m"},
+		{"nom": "secondes de coups pour l'abattre", "fichier": "fantomes.json", "cle": "combat.tient_s"},
+		{"nom": "vitesse (m/s)", "fichier": "fantomes.json", "cle": "combat.vitesse"},
+		{"nom": "pause entre deux actions (s)", "fichier": "fantomes.json", "cle": "combat.souffle_s"},
+		{"nom": "bouclier levé (s)", "fichier": "fantomes.json", "cle": "parade.duree_s"},
+		{"nom": "attente avant de le relever (s)", "fichier": "fantomes.json", "cle": "parade.recharge_s"},
+		{"nom": "chances de parer un coup, un tir, un sort", "fichier": "fantomes.json", "cle": "parade.chances"},
+		{"nom": "attente entre deux dashs (s)", "fichier": "fantomes.json", "cle": "dash.recharge_s"},
+		{"nom": "dégâts du gros coup, en part de la vie", "fichier": "fantomes.json", "cle": "sorts.coup_puissant.part"},
+		{"nom": "niveaux gagnés en le battant", "fichier": "pnjs.json", "cle": "fantome_heros.niveaux_donnes"}
+	],
+	"etat": "jouable",
+	"issue": 7,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « ton_fantome » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il n'a de sens que là où la mort fait tout perdre (« tout_perdu_a_la_mort »).",
+	"noeud": "",
+	"systeme": "ton_fantome"
+}
