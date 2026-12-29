@@ -20,7 +20,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "lac", "cache", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -659,7 +659,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		lignes.append({"s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
 			"ouvertures": _releve["suites"].size(), "zones_max": juge.zones_max, "injustes": _releve["injustes"].size(),
 			"traque": _releve["traque"] / secondes, "trop_ferme": juge.trop_ferme,
-			"visees": juge.visees * 60.0 / secondes,
+			"sorties": juge.sorties_min, "ferme": juge.fermes.reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(juge.fermes.size(), 1.0),
+			"visees": juge.visees * 60.0 / secondes, "coups": _releve["pris"].values().reduce(func(a: int, b: int) -> int: return a + b, 0),
 			"salves": _releve["salves de runes"].values().reduce(func(a: int, b: int) -> int: return a + b, 0)})
 		print("     %s %d, tour %d : %s en %.0f s, vie de Cethiel %d %%, vie du héros au plus bas %d %%" % [nom, graine, tour + 1,
 			"gagné" if gagne else ("perdu" if stats.pv_courants <= 0 else "trop long"), secondes,
@@ -749,6 +750,56 @@ func _moyen(nom := "moyen") -> void:
 	_verifier(injustes == 0, "joueur %s : chaque coup reçu avait une annonce et une sortie ; %s" % [nom, fins])
 
 
+## Un mur au-dessus du lac : l'eau bout, y entrer coûte autant que le feu, et il reste des
+## issues. Éteint, rien ne se pose sur l'eau.
+func _eau() -> void:
+	for allume: bool in [true, false]:
+		await _ouvrir()
+		Catalogue.forcer_systeme("eau_qui_bout", allume)
+		await _placer(12.0)
+		_attaques.etape = 1
+		_attaques.reprendre(0.0)
+		_evenement.memoire.etat["releves"] = 0
+		_evenement._regler_la_vie(_boss)
+		_boss.traquer()
+		await _images(60)
+		for feu in _duel._feux():
+			feu.retirer()
+		_heros.global_position = _attaques._sol(Vector3(100.0, 1.0, -105.0)) + Vector3.UP * 0.1
+		_heros.velocity = Vector3.ZERO
+		_heros.reset_physics_interpolation()
+		await _images(20)
+		_duel.espace.mesurer_tout(_heros, [], _attaques._horloge)
+		var pose: bool = _duel.fermer()
+		var sur_l_eau := []
+		for arc in _attaques.arcs:
+			if not arc.libre():
+				for p: Vector3 in arc.points:
+					if _attaques._hauteur_du_sol(p.x, p.z) < _boss.reglages["niveau_eau"]:
+						sur_l_eau.append(p)
+		if not allume:
+			_verifier(sur_l_eau.is_empty(), "éteint : aucun feu sur le lac (%d)" % sur_l_eau.size())
+			continue
+		_verifier(pose and sur_l_eau.size() >= 3, "un mur se pose au-dessus du lac : l'eau bout en %d endroits" % sur_l_eau.size())
+		if sur_l_eau.is_empty():
+			continue
+		await _images(5)
+		_verifier(_duel.espace.part_brulee() <= 0.61 and _duel.espace.sorties(14.0) >= 2,
+			"il reste de la place : %d %% fermé, %d sorties" % [roundi(_duel.espace.part_brulee() * 100.0), _duel.espace.sorties(14.0)])
+		_boss.process_mode = Node.PROCESS_MODE_DISABLED  # seule l'eau peut le blesser
+		_duel.set_physics_process(false)
+		await _images(240)  # l'annonce passe
+		_personnage().restaurer_tout()
+		var stats: Node = _heros.get_node("StatsVitales")
+		var avant: int = stats.pv_courants
+		var ou: Vector3 = sur_l_eau[sur_l_eau.size() / 2]
+		_heros.global_position = _attaques._sol(ou + Vector3.UP) + Vector3.UP * 0.1
+		await _images(10)
+		var perte: float = float(avant - stats.pv_courants) / stats.pv_max
+		_verifier(absf(perte - 0.15) < 0.02, "entrer dans l'eau qui bout coûte %.0f %% de la vie" % (perte * 100.0))
+	Catalogue.forcer_systeme("eau_qui_bout", true)
+
+
 ## Un archer posté au milieu du lac, où aucun feu ne tient, comparé au même à terre. Hors de la liste
 ## de tous les jours : seulement=archer_au_lac graines=4.
 func _archer_au_lac() -> void:
@@ -758,20 +809,35 @@ func _archer_au_lac() -> void:
 		var durees := []
 		var vies := []
 		var gagnes := 0
+		var lignes := []
 		_poste = _milieu_du_lac() if ou == "au lac" else null
 		for graine in range(_premiere, _premiere + _graines):
 			var ligne: Dictionary = (await _partie("archer " + ou, graine, 0.35, 0.0, 1))[0]
 			durees.append(ligne["s"])
 			vies.append(ligne["bas"])
 			gagnes += int(ligne["gagne"])
+			lignes.append(ligne)
 		_poste = null
 		var somme := func(a: float, b: float) -> float: return a + b
+		var moyenne := func(cle: String) -> float: return lignes.map(func(l: Dictionary) -> float: return l[cle]).reduce(somme, 0.0) / lignes.size()
 		bilans[ou] = [durees.reduce(somme, 0.0) / durees.size(), vies.reduce(somme, 0.0) / vies.size()]
+		bilans[ou + " ferme"] = moyenne.call("ferme")
+		bilans[ou + " coups"] = moyenne.call("coups")
+		bilans[ou + " pires"] = [lignes.map(func(l: Dictionary) -> int: return l["sorties"]).min(), lignes.map(func(l: Dictionary) -> float: return l["trop_ferme"]).max(),
+			lignes.map(func(l: Dictionary) -> int: return l["injustes"]).max()]
+		print("     archer %s : terrain fermé %.0f %% en moyenne, visé %.1f fois par minute, %.1f coups reçus par tour, %d sorties au moins, %.1f s de feu de trop, %d coups injustes" % [
+			ou, bilans[ou + " ferme"], moyenne.call("visees"), bilans[ou + " coups"], bilans[ou + " pires"][0], bilans[ou + " pires"][1], bilans[ou + " pires"][2]])
 		print("     archer %s : %d gagnés sur %d, %.0f s en moyenne, vie au plus bas %.0f %% en moyenne %s" % [ou, gagnes, durees.size(),
 			bilans[ou][0], bilans[ou][1] * 100.0, vies.map(func(v: float) -> int: return roundi(v * 100.0))])
 	_arme = "epee"
-	# Mesuré le 29/12 : deux fois plus lent, mais jamais touché. À trancher : issue 131.
+	# Sans l'eau qui bout (29/12) : deux fois plus lent qu'à terre, mais jamais touché en quatre
+	# parties. Le lac doit se fermer comme le reste, avec les mêmes garanties.
 	_verifier(bilans["au lac"][0] >= bilans["à terre"][0], "posté au milieu du lac, un archer gagne moins vite qu'à terre")
+	_verifier(bilans["au lac ferme"] >= bilans["à terre ferme"] * 0.6, "Vorndrak y ferme la place comme à terre : %.0f %% contre %.0f %%" % [
+		bilans["au lac ferme"], bilans["à terre ferme"]])
+	_verifier(bilans["au lac coups"] > 0.0, "il y est touché : %.1f coups par tour, contre %.1f à terre" % [bilans["au lac coups"], bilans["à terre coups"]])
+	_verifier(bilans["au lac pires"][0] >= 2 and bilans["au lac pires"][1] < 0.5 and bilans["au lac pires"][2] == 0,
+		"avec les mêmes garanties : %d sorties au moins, %.1f s de feu de trop, %d coup injuste" % bilans["au lac pires"])
 
 
 func _milieu_du_lac() -> Vector3:

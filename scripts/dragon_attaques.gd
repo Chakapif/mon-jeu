@@ -1026,7 +1026,9 @@ func _iles_sous(point: Vector3) -> Node3D:
 # d'un arbre.
 func _sol_du_feu(x: float, z: float, niveau: float, en_hauteur: bool) -> float:
 	if not en_hauteur:
-		return _hauteur_du_sol(x, z)
+		var y := _hauteur_du_sol(x, z)
+		# Au-dessus de l'eau profonde, à deux : elle bout en surface (duel_dragons.gd).
+		return y if duel == null or not duel.l_eau_bout(y) else float(reglages["mur"]["niveau_eau_m"]) + 0.05
 	var haut := Vector3(x, niveau + 1.2, z)
 	return _sol(haut).y if _iles_sous(_sol(haut)) != null else NAN
 

@@ -380,6 +380,8 @@ func fermer(vers := Vector3.ZERO) -> bool:
 	noter("mur de feu à %d°, place libre %d %%, %d feux" % [roundi(rad_to_deg(atan2(fermeture.x, fermeture.z))),
 			roundi(espace.part() * 100.0), _feux().size()] if pose else "pas de mur : aucun sol où le poser")
 	fermeture = Vector3.ZERO
+	if pose and joueur.global_position.y < float(cethiel.reglages["niveau_eau"]) and Catalogue.systeme_actif("eau_qui_bout"):
+		noter("l'eau du lac bout autour du joueur")
 	return pose
 
 
@@ -428,6 +430,13 @@ func _tenir_la_limite(delta: float) -> void:
 			genant.eteindre(attaques._horloge, float(fiche["extinction_s"]))
 			noter("trop de feu : celui qui ferme le plus s'éteint, reste %d %%" % roundi(reste * 100.0))
 		espace.relire_les_feux(ou, _feux(), attaques._horloge)
+
+
+## Un mur ou les flammes d'un piqué, là où le fond est à [param fond] : dans l'eau trop
+## profonde pour Cethiel, l'eau bout au lieu de les éteindre. Le lac n'est donc pas un abri.
+## Les gués, eux, restent sans feu.
+func l_eau_bout(fond: float) -> bool:
+	return _a_deux and Catalogue.systeme_actif("eau_qui_bout") and fond < float(cethiel.reglages["niveau_eau"])
 
 
 func duree_des_murs() -> float:
