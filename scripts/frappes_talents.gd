@@ -20,8 +20,11 @@ signal fleche_sautee(point: Vector3)
 
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
+const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Signes := preload("res://scripts/signes_frappes.gd")
+## En réaliste, là où beaux_sorts.gd est en place (comme sorts_talents.gd).
+const SIGNES_REELS := "res://scripts/sorts_heros/signes_frapper.gd"
 
 const FLECHE := "fleche_explosive"
 const BRUTAL := "coup_brutal_chevalier"
@@ -48,7 +51,12 @@ func _ready() -> void:
 	_sorts = get_parent()
 	_combat = _sorts.get_parent()
 	_joueur = _combat.get_parent()
-	add_child(Signes.new())
+	_poser_les_signes.call_deferred()
+
+
+func _poser_les_signes() -> void:
+	if is_inside_tree():
+		add_child((load(SIGNES_REELS) if EffetsSorts.beaux_sorts(self) != null else Signes).new())
 
 
 # --- Ce que CombatJoueur demande ----------------------------------------------

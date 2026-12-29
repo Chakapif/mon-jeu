@@ -9,12 +9,16 @@ extends "res://scripts/test_sorts_talents.gd"
 
 const DOSSIER := "res://scripts/sorts_heros/"
 const JOUES := "effets_sorts_heros_joues"
+const Tir := preload("res://scripts/projectile.gd")
 ## Sort, arme, distance de l'ennemi, secondes d'attente, effets attendus (début de leur nom).
 const ATTENDUS := [
 	["charge_chevalier", "epee", 6.0, 0.8, ["Elan", "Sillage", "Heurt"]],
 	["boule_de_feu", "baton", 9.0, 2.4, ["RoussiDuCorps", "Flammeches"]],
 	["teleportation_mage", "baton", 20.0, 0.4, []],
 	["bouclier_mage", "baton", 20.0, 0.4, []],
+	["tourbillon_lames", "epee", 2.0, 0.8, ["Ronde", "Brins", "Cailloux"]],
+	["coup_brutal_chevalier", "epee", 1.8, 1.4, ["CoupBrutal"]],
+	["fleche_explosive", "arc", 9.0, 3.8, ["EffetObjet", "RoussiDuCorps"]],
 ]
 
 var _nes: Array[String] = []
@@ -25,7 +29,7 @@ func _lancer() -> void:
 	node_added.connect(func(n: Node) -> void: _nes.append(String(n.name)))
 	_trace = RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(FICHE))["trace"])
 	var demandees := OS.get_cmdline_user_args()
-	for partie: Array in [["jeu", _pas_ici], ["jeanzantest", _pas_ici], ["essai", _les_siens], ["effets", _chaque_sort],
+	for partie: Array in [["jeu", _pas_ici], ["jeanzantest", _pas_ici], ["essai", _les_siens], ["effets", _chaque_sort], ["fleches", _les_fleches_restent],
 			["degats", _memes_degats], ["reste", _rien_ne_traine], ["seul", _sans_le_noeud], ["eteint", _eteint]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
@@ -57,6 +61,7 @@ func _les_siens() -> void:
 	await _nouveau()
 	_verifier(Catalogue.systeme_actif("beaux_sorts"), "« beaux_sorts » est allumé")
 	_verifier(_dossier(_des_talents.get_node("Signes")) == DOSSIER, "ses signes sont ceux de sorts_heros/")
+	_verifier(_dossier(_des_talents.frappes.get_node("Signes")) == DOSSIER, "ceux des coups aussi")
 
 
 func _chaque_sort() -> void:
@@ -77,6 +82,39 @@ func _chaque_sort() -> void:
 		if cas[0] == "bouclier_mage":
 			_verifier(_joueur.get_node_or_null("BouclierMagique") != null, "bouclier_mage : sa coque de glace")
 		await _secondes(1.0)
+
+
+# Le tourbillon s'arrête avec sa ronde ; une flèche tirée dans le sol y reste, pas dans un corps.
+func _les_fleches_restent() -> void:
+	print("-- La ronde s'arrête, les flèches restent --")
+	await _nouveau()
+	_armer("epee")
+	_combat.lancer("tourbillon_lames")
+	await _secondes(1.0)
+	var signes: Node = _des_talents.frappes.get_node("Signes")
+	var ronde: Node3D = signes._ronde
+	_verifier(ronde != null and ronde.get_parent() == _joueur and is_equal_approx(ronde.rayon, 3.0), "la ronde le suit, à la portée du tourbillon")
+	_des_talents.frappes.finir_le_tourbillon()
+	_verifier(signes._ronde == null and ronde.get_parent() == _joueur.get_parent(), "arrêtée, elle retombe où il était")
+	await _nouveau()
+	_armer("arc")
+	for cas: Array in [["dans le sol", Vector3(0.0, -1.0, 1.0), 1], ["dans un corps", Vector3(0.0, 0.0, 1.0), 0]]:
+		if cas[2] == 0:
+			_poser(Vector3(0.0, 0.0, 4.0))
+			await _images(5)
+		_nes.clear()
+		var fleche := Tir.new()
+		fleche.direction = cas[1].normalized()
+		fleche.vitesse = 30.0
+		fleche.portee = 12.0
+		fleche.chemin_modele = Catalogue.obtenir_capacite("tir_en_eventail")["modele"]
+		fleche.tireur = _joueur.get_rid()
+		fleche.add_to_group("projectiles_joueur")
+		fleche.position = _joueur.global_position + Vector3.UP * 1.2
+		_joueur.get_parent().add_child(fleche)
+		await _secondes(0.6)
+		var plantees := _nes.filter(func(n: String) -> bool: return n.begins_with("Plantee")).size()
+		_verifier(plantees == cas[2], "%s : %d plantée(s)" % [cas[0], plantees])
 
 
 func _armer(arme: String) -> void:
@@ -122,13 +160,14 @@ func _sans_le_noeud() -> void:
 	print("-- Sans beaux_sorts.gd dans la scène --")
 	await _nouveau()
 	get_first_node_in_group("beaux_sorts").free()
-	_des_talents.get_node("Signes").free()
-	_des_talents._poser_les_signes()
-	_verifier(Catalogue.systeme_actif("beaux_sorts") and _dossier(_des_talents.get_node("Signes")) != DOSSIER, "les anciens signes prennent la place")
-	for sort: String in ["boule_de_feu", "charge_chevalier", "teleportation_mage", "bouclier_mage"]:
+	for qui: Node in [_des_talents, _des_talents.frappes]:
+		qui.get_node("Signes").free()
+		qui._poser_les_signes()
+		_verifier(Catalogue.systeme_actif("beaux_sorts") and _dossier(qui.get_node("Signes")) != DOSSIER, "%s : les anciens signes prennent la place" % qui.name)
+	for sort: String in ["boule_de_feu", "charge_chevalier", "teleportation_mage", "bouclier_mage", "tourbillon_lames", "coup_brutal_chevalier", "fleche_explosive"]:
 		await _nouveau()
-		_armer("epee" if sort == "charge_chevalier" else "baton")
-		var e := _poser(Vector3(0.0, 0.0, 6.0))
+		_armer("arc" if sort == "fleche_explosive" else ("baton" if "mage" in sort or sort == "boule_de_feu" else "epee"))
+		var e := _poser(Vector3(0.0, 0.0, 2.0 if sort == "coup_brutal_chevalier" else 6.0))
 		await _images(5)
 		_joueur.get_node("Ciblage").choisir(e)
 		_verifier(_combat.lancer(sort), "%s part" % sort)
@@ -145,5 +184,5 @@ func _eteint() -> void:
 	await _ouvrir("essai")
 	_des_talents = _combat.sorts_talents
 	_verifier(not Catalogue.systeme_actif("beaux_sorts"), "« beaux_sorts » est éteint")
-	_verifier(_dossier(_des_talents.get_node("Signes")) != DOSSIER, "les anciens effets reviennent")
+	_verifier(_dossier(_des_talents.get_node("Signes")) != DOSSIER and _dossier(_des_talents.frappes.get_node("Signes")) != DOSSIER, "les anciens effets reviennent")
 	_verifier(get_nodes_in_group("effets_sorts_heros").is_empty(), "et rien de sorts_heros/ n'est chargé dans la carte")

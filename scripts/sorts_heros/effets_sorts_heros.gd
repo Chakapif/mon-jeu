@@ -7,7 +7,7 @@ extends "res://scripts/effets_lances/effets_lances.gd"
 ## Purement visuel : dégâts, portées et durées restent dans capacites.json.
 ##
 ## Créé au premier besoin par de(), sous beaux_sorts.gd, dont il prend les planches et les
-## lampes. Réglages : data/sorts_heros.json. Qui demande : signes_bouger.gd.
+## lampes. Réglages : data/sorts_heros.json. Qui demande : signes_bouger.gd, signes_frapper.gd.
 ## Les coups d'arme, les tirs, le dash et la parade ont déjà les leurs : effets_heros.gd.
 ##
 ## Ni violet ni noir (le vide de Sauron), ni doré brûlant (ce qui se pare).
@@ -21,6 +21,7 @@ const SILHOUETTE := preload("res://scripts/sorts_heros/silhouette.gdshader")
 const COQUE := preload("res://scripts/sorts_heros/coque_de_glace.gdshader")
 const ROUSSI := preload("res://scripts/sorts_heros/roussi_corps.gdshader")
 const RoussiCorps := preload("res://scripts/sorts_heros/roussi_corps.gd")
+const RONDE := preload("res://scripts/sorts_heros/ronde.gdshader")
 const GIVRE_AU_SOL := preload("res://scripts/sorts_heros/givre_au_sol.gdshader")
 const Anciens := preload("res://scripts/signes_talents.gd")
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
@@ -32,6 +33,7 @@ const COUPES := 22  # d'un filet de lumière
 
 var sorts := {}
 var _filet: ArrayMesh
+var _plantees: Array[Node3D] = []  # les flèches restées dans le décor, de la plus ancienne
 var _brin_debout: ArrayMesh
 var _fleur: ArrayMesh
 var _coque_lisse: ArrayMesh
@@ -393,6 +395,126 @@ func roussir(cible: Node3D) -> void:
 	fil.tween_callback(racine.queue_free)
 
 
+# --- Le tourbillon --------------------------------------------------------------------------
+
+## Il tourne : herbe, cailloux et poussière partent en rond avec lui, jusqu'au bord exact de
+## ce qu'il blesse. À finir par finir_la_ronde().
+func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
+	var r: Dictionary = sorts["tourbillon"]
+	var e := _ouvrir(heros, "Ronde", heros.global_position, rayon, secondes + 1.4)
+	for lot: Array in [[_brin, "brins", 0.0, Vector2(0.16, 0.40)], [_caillou, "cailloux", 1.0, Vector2(0.04, 0.15)]]:
+		var m := _matiere(RONDE, {"terre": HERBE if lot[2] == 0.0 else TERRE, "pierre": ROCHE, "vitesse": r["vitesse"],
+			"teinte_terre": Color(0.80, 0.86, 0.66) if lot[2] == 0.0 else Color(0.75, 0.68, 0.6)})
+		var quoi: Array[Dictionary] = []
+		for i in int(r[lot[1]]):
+			var loin := rayon * sqrt(randf_range(0.35, 0.92))
+			quoi.append({"place": Vector3.ZERO, "base": Vector3.ONE * randf_range(lot[3].x, lot[3].y),
+				"vers": Vector3(loin, pow(randf(), 1.6) * lerpf(1.6, 0.5, loin / rayon) + 0.06, randf() * TAU),
+				"retard": randf() * minf(secondes * 0.5, 0.7), "teinte": Color(randf(), randf(), lot[2] if i % 2 == 0 else 0.0)})
+		var volent := Formes.nuee(lot[0], m, quoi, rayon * 1.6)
+		volent.name = str(lot[1]).capitalize()
+		e.add_child(volent)
+		e.suivre(m)
+		e.set_meta(lot[1], m)
+	# La poussière tourne aussi, plus lente ; son front est le bord de la zone.
+	var claire := Color(str(sorts["poussiere"]))
+	var bouffees: Array[Dictionary] = []
+	for i in int(r["bouffees"]):
+		var taille := randf_range(0.8, 1.4)
+		var dehors := _cap(i * 7 % int(r["bouffees"]), int(r["bouffees"])) * (rayon - taille * 0.35)
+		bouffees.append(_bouffee(dehors * 0.7 + Vector3.UP * 0.15, dehors * 0.3 + Vector3.UP * randf_range(0.0, 0.35), taille,
+			randf_range(0.5, 0.8), secondes * 0.92 * i / int(r["bouffees"]), claire, 0.42))
+	_fumer(e, bouffees, rayon * 1.6, {"arrive_s": 0.3, "monte": 0.2, "tourne": 4.2, "gonfle": 0.3, "part_a": 0.4, "ouverture": 0.15})
+	return e
+
+
+## Il avance en tournant : la poussière part du sol où il est.
+func suivre_la_ronde(e: Node3D) -> void:
+	for fumee: ShaderMaterial in e._fumees:
+		fumee.set_shader_parameter("pied", e.global_position)
+
+
+## Il s'arrête : ce qui tournait file droit et retombe, là où il était.
+func finir_la_ronde(e: Node3D) -> void:
+	for nom in ["brins", "cailloux"]:
+		(e.get_meta(nom) as ShaderMaterial).set_shader_parameter("fin_a", e.age)
+	e.duree = e.age + 1.2
+	e.reparent(e.get_parent().get_parent())
+
+
+# --- Coup brutal et flèches --------------------------------------------------------------------
+
+## Il s'abat : le sol cède sous l'ennemi, la terre saute.
+func abattre(monde: Node3D, point: Vector3) -> Node3D:
+	var r: Dictionary = sorts["coup_brutal"]
+	var rayon: float = r["choc_m"]
+	_fendre(monde, point, rayon, "cratere")
+	var e := _ouvrir(monde, "CoupBrutal", point, rayon * 1.5, 3.6)
+	_onde_dans_l_air(e, rayon * 1.6, 0.35)
+	var mottes: Array[Dictionary] = []
+	for i in int(r["debris"]):
+		var jet := _cap(i, int(r["debris"])) * randf_range(1.2, 3.6) + Vector3.UP * randf_range(3.0, 7.0)
+		mottes.append(_morceau(jet * 0.05, jet, lerpf(0.07, 0.30, pow(randf(), 2.0)), 0.6))
+	_repandre(e, mottes)
+	return e
+
+
+## La mèche de la flèche explosive : de vraies étincelles et leur fumée, à la place des
+## carrés. fleche_explosive.gd les fait brûler de plus en plus vite.
+func allumer_la_meche(fleche: Node3D) -> void:
+	for ancien in fleche.find_children("*", "CPUParticles3D", false, false):
+		ancien.free()
+	_beaux.particules(fleche, _beaux.matiere("fumee", "", CAMP, 1.0, 1.0), {
+		"amount": 14, "lifetime": 0.8, "local_coords": false, "angle_max": 360.0, "initial_velocity_max": 0.3, "gravity": Vector3.UP * 0.7,
+		"scale_amount_min": 0.18, "scale_amount_max": 0.42, "color": Color(0.30, 0.28, 0.26, 0.5)}, "fumee")
+	fleche._etincelles = _beaux.particules(fleche, _beaux.matiere_trait("feu", CAMP), {
+		"amount": 18, "lifetime": 0.32, "lifetime_randomness": 0.5, "local_coords": false, "direction": Vector3.UP, "spread": 70.0,
+		"initial_velocity_min": 0.8, "initial_velocity_max": 2.6, "gravity": Vector3.DOWN * 6.0, "scale_amount_min": 0.2,
+		"scale_amount_max": 0.5}, "eteint", false, Vector2(0.03, 0.2))
+
+
+## Elle saute : l'explosion de la grenade, à la taille exacte de ce qu'elle blesse.
+func faire_sauter(monde: Node3D, point: Vector3, rayon: float) -> Node3D:
+	return montrer(monde, {"effet": "degats", "rayon": rayon}, point, MES_EFFETS + "_joues")
+
+
+## Une flèche ordinaire vient de partir : si le décor l'arrête, elle y reste.
+func suivre_la_fleche(monde: Node3D, fleche: Node3D) -> void:
+	var dans_un_corps := [false]
+	fleche.touche_ennemi.connect(func() -> void: dans_un_corps[0] = true)
+	fleche.arrive.connect(func(point: Vector3) -> void:
+		# « touche_ennemi » vient juste après : on attend la fin de l'image.
+		(func() -> void:
+			if not dans_un_corps[0] and is_instance_valid(fleche) and fleche.get_child_count() > 0:
+				planter(monde, fleche.get_child(0), point, fleche.direction)).call_deferred())
+
+
+## [param fleche] : son modèle, dont une copie reste plantée. null : elle y est encore
+## elle-même, on ne montre que la terre qu'elle soulève.
+func planter(monde: Node3D, fleche: Node3D, point: Vector3, sens: Vector3) -> Node3D:
+	var r: Dictionary = sorts["fleche"]
+	var e := _ouvrir(monde, "Plantee", point, 1.0, r["reste_s"])
+	if fleche == null:
+		var quoi: Array[Dictionary] = []
+		for i in int(r["bouffees"]):
+			quoi.append(_bouffee(point - e.pied, _cap(i, int(r["bouffees"])) * 0.3 + Vector3.UP * randf_range(0.1, 0.5) - sens * 0.2,
+				randf_range(0.35, 0.7), randf_range(0.4, 0.8), 0.0, Color(str(sorts["poussiere"])), 0.5))
+		_fumer(e, quoi, 2.0, {"arrive_s": 0.2, "monte": 0.2})
+		var mottes: Array[Dictionary] = []
+		for i in int(r["debris"]):
+			mottes.append(_morceau(point - e.pied, _cap(i, int(r["debris"])) * randf_range(0.5, 1.6) + Vector3.UP * randf_range(1.0, 2.6), randf_range(0.03, 0.09), 0.4))
+		_repandre(e, mottes)
+		return e
+	var restee := fleche.duplicate(0) as Node3D
+	e.add_child(restee)
+	restee.global_transform = Transform3D(fleche.global_basis, point - sens * 0.12)
+	_plantees = _plantees.filter(func(p: Variant) -> bool: return is_instance_valid(p) and not p.is_queued_for_deletion())
+	_plantees.append(e)
+	if _plantees.size() > int(r["au_plus"]):
+		_plantees.pop_front().queue_free()
+	return e
+
+
 # --- Briques à lui -----------------------------------------------------------------------------------
 
 func _ouvrir(chez: Node3D, nom: String, point: Vector3, rayon: float, duree: float, effet := "repousser") -> EffetLance:
@@ -566,7 +688,7 @@ func _prechauffer() -> void:
 	camera.add_child(temoin)
 	var x := -0.6
 	for eclaire: bool in [true, false]:
-		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, GIVRE_AU_SOL]:
+		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, RONDE, GIVRE_AU_SOL]:
 			var carre := MeshInstance3D.new()
 			carre.mesh = _carre
 			carre.material_override = _matiere(shader, {"nuages": NUAGES, "terre": TERRE, "pierre": ROCHE, "age": 0.2})

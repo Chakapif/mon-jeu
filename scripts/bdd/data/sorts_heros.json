@@ -17,5 +17,8 @@
 		"retour_cristaux": 9, "retour_haut_m": 0.55
 	},
 	"bouclier": {"leve_s": 0.35, "brume": "c3d3da", "eclats": 40},
+	"tourbillon": {"brins": 44, "cailloux": 26, "bouffees": 46, "vitesse": 7.5},
+	"coup_brutal": {"choc_m": 1.9, "debris": 22, "_choc_m": "Le sol fendu sous l'ennemi frappé : une allure, il n'ajoute aucun dégât."},
+	"fleche": {"bouffees": 3, "debris": 5, "reste_s": 6.0, "au_plus": 24, "_au_plus": "Combien de flèches restent plantées à la fois."},
 	"roussi": {"_": "Un corps touché par le feu : flammes, puis suie et fumée. Aucun dégât.", "flammes": 12, "flammes_s": 0.9, "fumees": 7, "fume_s": 1.6, "braise_s": 1.5, "suie_s": 4.5, "au_plus": 10}
 }
