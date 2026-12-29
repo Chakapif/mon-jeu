@@ -1,4 +1,4 @@
-"""Refait l'acier du marteau de guerre d'Isaure : martelé, sombre, usé aux arêtes.
+"""Refait l'acier du marteau de guerre d'Isaure : martelé, sombre, usé aux arêtes ; et amincit son manche.
 
 Le « War hammer » de Danila a une bonne forme mais un gris uni, sans grain : en jeu, on dirait
 du plastique. Ses arêtes et son cuir restent ; l'acier prend le grain du fer du jeu
@@ -20,6 +20,8 @@ METAL = .78                # au-delà, il ne montre plus que le ciel
 CREUX = 40                 # largeur d'un coup de marteau, en pixels (image de 1024)
 PROFONDEUR = 4.2
 FER = "assets/objets/matieres/fer_%s.jpg"
+MANCHE = .068              # m : tout ce qui est plus près de l'axe que ça, c'est le manche
+MANCHE_FIN = .033 / .061   # à 6 cm de rayon, la main ne se refermait pas dessus
 
 
 def lire(fichier):
@@ -79,9 +81,19 @@ def refaire(couleur, orm, relief):
 	return c, o, n * .5 + .5
 
 
+def amincir(d, vues):
+	"""Le manche seul, vers son axe : les normales d'un cylindre n'y changent pas, la tête non plus."""
+	acces = d["accessors"][d["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+	p = np.frombuffer(vues[acces["bufferView"]], "<f4").reshape(-1, 3).copy()
+	manche = np.hypot(p[:, 0], p[:, 2]) < MANCHE
+	p[manche] *= (MANCHE_FIN, 1, MANCHE_FIN)
+	vues[acces["bufferView"]] = p.astype("<f4").tobytes()
+
+
 def main(source, sortie):
 	d, b = lire(source)
 	vues = [b[v.get("byteOffset", 0):][:v["byteLength"]] for v in d["bufferViews"]]
+	amincir(d, vues)
 	pbr = d["materials"][0]["pbrMetallicRoughness"]
 	ou = [d["textures"][t["index"]]["source"] for t in
 		(pbr["baseColorTexture"], pbr["metallicRoughnessTexture"], d["materials"][0]["normalTexture"])]
