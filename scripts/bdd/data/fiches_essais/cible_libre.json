@@ -1,7 +1,7 @@
 {
 	"id": "cible_libre",
 	"nom": "Cible gardée à distance, dragon ciblable",
-	"description": "La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon vert reste ciblable à portée de sort.",
+	"description": "La cible n'est plus perdue avec la distance, Tab porte plus loin et Vorndrak, le dragon vert, reste ciblable à portée de sort.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Cibler le dragon pendant un vol de combat, puis s'éloigner.",

@@ -84,5 +84,8 @@
 	"touche_5_etourdi": ["jeanzantest"],
 	"coup_mortel_entier": ["essai"],
 	"planeur": ["essai"],
-	"chute_au_sol": ["essai"]
+	"chute_au_sol": ["essai"],
+	"effets_dragons": ["essai"],
+	"vol_naturel": ["essai"],
+	"dragon_nomme": ["essai"]
 }
