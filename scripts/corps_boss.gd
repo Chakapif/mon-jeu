@@ -11,6 +11,7 @@ const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 const ECART_SOL := 1.5  # m : plus haut que ça au-dessus du sol, il est en l'air
 const PROFONDEUR := 200.0
 
@@ -108,5 +109,5 @@ func _sol(point: Vector3) -> Variant:
 
 
 func _sur_fouille() -> void:
-	get_tree().create_timer(float(Catalogue.reglages_butin()["duree_cadavre_fouille"]), false) \
+	get_tree().create_timer(Metiers.corps_fouille_s(), false) \
 			.timeout.connect(queue_free)

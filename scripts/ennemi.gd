@@ -65,6 +65,7 @@ const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 ## Hauteur, au-dessus des pieds, d'où part un tir et qu'il vise.
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
@@ -1063,7 +1064,7 @@ func prendre_butin() -> void:
 	if not butin.is_empty():
 		_marquer_butin(0.9)
 		return
-	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
+	duree_cadavre = Metiers.corps_fouille_s()
 	butin_pris.emit()
 
 
