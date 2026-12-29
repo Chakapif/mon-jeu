@@ -22,6 +22,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.tx
 
 - Utilisé dans le jeu (glb) : `gueule`, `tentacule`, `tete`
 
+### `assets/boss_final/neant`
+
+Licence : par fichier, voir `assets/boss_final/neant/SOURCES.md`. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `portail`
+
 ### `assets/boss_final/ver`
 
 Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés.
@@ -229,6 +237,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/nature`
+
+Licence : par fichier, voir `assets/nature/SOURCES.md`. 36 modèles, dont 36 utilisés.
+
+#### Objets (36)
+
+- Utilisé dans le jeu (glb) : `bloc_a`, `bloc_a_leger`, `bloc_b`, `bloc_b_leger`, `bloc_c`, `bloc_c_leger`, `buisson_nu`, `caillou_a`, `caillou_b`, `caillou_c`, `menhir_a`, `menhir_a_leger`, `menhir_b`, `menhir_b_leger`, `menhir_c`, `menhir_c_leger`, `mort_fin`, `mort_fin_leger`, `mort_fin_ombre`, `mort_vieux`, `mort_vieux_leger`, `mort_vieux_ombre`, `pin_fin`, `pin_fin_leger`, `pin_fin_loin`, `pin_fin_ombre`, `pin_vieux`, `pin_vieux_leger`, `pin_vieux_loin`, `pin_vieux_ombre`, `sapin_fin`, `sapin_fin_leger`, `sapin_fin_loin`, `sapin_fin_ombre`, `souche`, `tronc_fin`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -239,12 +255,12 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 16 modèles, dont 6 utilisés.
+Licence : CC0. 16 modèles, dont 7 utilisés.
 
 #### Objets (16)
 
-- Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `yeti`
-- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`, `squidle`, `tentacule`
+- Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `squidle`, `yeti`
+- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`, `tentacule`
 
 ### `assets/quaternius/cristal`
 
@@ -309,6 +325,26 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `sorcier`
+
+### `banque/polyhaven/foret-du-nord`
+
+Licence : par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md`. 7 modèles, dont 0 utilisés.
+
+#### Objets (7)
+
+- En réserve (glb) : `buisson_sapin`, `fougere`, `fougere_b`, `sapin_vieux`, `sapin_vieux_leger`, `sapin_vieux_loin`, `sapin_vieux_ombre`
+
+### `banque/polyhaven/ruines`
+
+Licence : par fichier, voir `banque/polyhaven/ruines/SOURCES.md`. 6 modèles, dont 0 utilisés.
+
+#### Nature (4)
+
+- En réserve (glb) : `moon_rock_01`, `moon_rock_03`, `moon_rock_05`, `moon_rock_06`
+
+#### Objets (2)
+
+- En réserve (glb) : `gothic_statue`, `modular_fort_01`
 
 ### `banque/polypizza/creatures`
 
@@ -412,9 +448,10 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 |---|---|---|---|---|
 | `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
+| `assets/boss_final/neant` | images | 10 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
-| `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
+| `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
@@ -423,7 +460,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
 | `assets/effets/effets_zone` | images | 1 | 0 | voir `assets/effets/effets_zone/License.txt` |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
-| `assets/effets/particules` | images | 8 | 72 | CC0 |
+| `assets/effets/particules` | images | 11 | 69 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
@@ -451,6 +488,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
+| `assets/nature` | images | 11 | 0 | par fichier, voir `assets/nature/SOURCES.md` |
 | `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
@@ -468,4 +506,5 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
+| `banque/polyhaven/foret-du-nord` | images | 0 | 8 | par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md` |
 | `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |
