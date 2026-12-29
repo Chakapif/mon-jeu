@@ -81,6 +81,9 @@ const RECALCUL_EN_MARCHE := 2.0  # en foule, le but ne bouge pas
 ## porte), il est remis à son poste. Il a bougé quand il s'est éloigné d'autant de mètres.
 const RETOUR_BLOQUE_S := 10.0
 const RETOUR_BLOQUE_M := 2.0
+## Système "ennemis_debout" : debout sur place, pas de physique entre deux regards au sol
+## sous ses pieds, au plus tant de pas.
+const PAS_SANS_BOUGER := 5
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 # Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
 const ECART_VOISINS := 1.0
@@ -190,6 +193,9 @@ var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
 var _recharge := 0.0      # temps restant avant de pouvoir refrapper
+var _debout_ici := Vector3.INF  # où il était après son dernier pas, s'il ne marchait pas
+var _dernier_pas := 0     # numéro du pas de physique où il l'a fait
+var _debout_leger := false
 var _impact_dans := -1.0  # temps restant avant que le coup parti touche (-1 = aucun)
 var _reaction := 0.0
 var _poussee := Vector3.ZERO    # vitesse du recul en cours
@@ -260,6 +266,7 @@ func _ready() -> void:
 	CoupAnnonce.poser(self)
 	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
+	_debout_leger = Catalogue.systeme_actif("ennemis_debout")
 	if Catalogue.systeme_actif("chemins_ennemis"):
 		route = RouteEnnemi.new(self)
 	if _vole_en_eclats():
@@ -533,7 +540,7 @@ func _physics_process(delta: float) -> void:
 		_poussee_restante -= delta
 		velocity.x = _poussee.x
 		velocity.z = _poussee.z
-	move_and_slide()
+	_faire_son_pas()
 	if etat == Etat.MARCHE:
 		_contourner(delta, _prochain_point(marche.but()))
 	elif etat == Etat.POURSUITE:
@@ -560,6 +567,19 @@ func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
 	if donnees["attitude"] != "hostile" or _joueur == null \
 			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
 		_changer_etat(Etat.RETOUR)
+
+
+# Debout au même endroit, il n'y a ni mur ni pente à chercher : le résultat est connu. Le sol
+# est regardé de temps en temps, au cas où il partirait. Déplacé ou poussé : tout de suite.
+func _faire_son_pas() -> void:
+	var debout := velocity == Vector3.ZERO and get_platform_velocity() == Vector3.ZERO
+	var pas := Engine.get_physics_frames()
+	if _debout_leger and debout and is_on_floor() and global_position == _debout_ici \
+			and pas - _dernier_pas <= PAS_SANS_BOUGER:
+		return
+	_dernier_pas = pas
+	move_and_slide()
+	_debout_ici = global_position if debout else Vector3.INF
 
 
 ## Le héros est tombé : il s'arrête et danse, tourné vers lui (vagues_chateau.gd).
