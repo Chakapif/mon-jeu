@@ -14,7 +14,7 @@ const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/air/fantome.tscn"
-const PARTIES := ["postures", "modele", "trajets", "tours", "pique", "rafale", "serres", "nid", "une_seule", "degats",
+const PARTIES := ["postures", "modele", "trajets", "tours", "pique", "dernier_moment", "rafale", "serres", "nid", "une_seule", "degats",
 	"esprit", "mi_vie", "acceleration", "inactif", "fin", "fantome", "combats",
 	"niveau_60", "branchee"]
 const PAS := 1.0 / 60.0
@@ -432,6 +432,33 @@ func _pique() -> void:
 	await _jusqu_a(func() -> bool: return not _arene.esprit.porte(_heros), 6.0)
 	await _attendre(0.3)
 	_verifier(_arene.ilots["roc"].contient(_heros.global_position), "l'Esprit le repose alors sur le Roc")
+
+
+## Un dash au dernier moment contre un coup rouge offre le prochain sort
+## (esquive_parfaite.gd). Parti plus tôt, il évite seulement ; contre un jaune, rien.
+func _dernier_moment() -> void:
+	var parfaite: Node = _combat.get_node("EsquiveParfaite")
+	for cas: Array in [[0.28, true], [0.7, false]]:
+		await _neuf()
+		await _poser("roc")
+		_attaquer("pique")
+		await _jusqu_a(func() -> bool:
+			return is_instance_valid(_griffon._ombre) and _griffon._ombre.est_coloree, 6.0)
+		_heros.global_position += Vector3.RIGHT * 2.5  # il court déjà vers le bord du rond
+		await _jusqu_a(func() -> bool: return _griffon._ombre.restant <= cas[0], 2.0)
+		_dasher(Vector3.RIGHT)
+		await _jusqu_a(func() -> bool: return not is_instance_valid(_griffon._ombre), 2.0)
+		await _attendre(0.05)
+		_verifier(_part_de_vie() == 1.0 and (parfaite.reste > 0.0) == cas[1],
+			"piqué, dash %.2f s avant : %s" % [cas[0], "le prochain sort est offert" if cas[1] else "évité, rien de plus"])
+		parfaite._finir(false)
+	await _neuf()
+	await _poser("roc")
+	var jaune: Node3D = _arene.lancer_frappe(_heros, {"annonce_s": 1.0, "verrou_s": 0.6, "rayon_m": 2.0}, true, true)
+	await _jusqu_a(func() -> bool: return jaune.restant <= 0.2, 2.0)
+	_dasher(Vector3.RIGHT)
+	await _attendre(0.3)
+	_verifier(parfaite.reste <= 0.0, "coup jaune : un dash n'offre rien")
 
 
 # --- La rafale ---------------------------------------------------------------------
