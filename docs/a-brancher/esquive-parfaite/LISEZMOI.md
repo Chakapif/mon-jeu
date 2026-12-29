@@ -6,7 +6,7 @@ Le but : un dash au tout dernier moment y rend aussi le prochain sort immédiat 
 
 ## Mettre en place
 
-Une fois #476 et la PR du combat dans `main` : nouvelle branche depuis `main`, puis `git cherry-pick f2fd5b51c 9186daa6e` (le Griffon, et les coups que le dash traverse), puis `git apply -C1 <fichier>` (`-C1` : deux lignes voisines ont changé avec le Ver réaliste, #515).
+Une fois #476 et la PR du combat dans `main` : nouvelle branche depuis `main`, puis `git cherry-pick f87e4a62e 2261d4a25` (le Griffon, et les coups que le dash traverse), puis `git apply -C1 <fichier>` (`-C1` : deux lignes voisines ont changé avec le Ver réaliste, #515).
 
 | Fichier | Après la PR | Écrit sur |
 |---|---|---|
