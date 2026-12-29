@@ -12,6 +12,7 @@ const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 var _ennemi: CharacterBody3D
 var _coup: Node
 var _cercle: Node3D
+var _relief: Node3D  # le sol qui cède, avec « effets_heros »
 
 
 func _ready() -> void:
@@ -32,7 +33,7 @@ func _sur_debut() -> void:
 	_cercle.global_position = _coup.centre
 	var zone: MeshInstance3D = EffetsDanger.disque(_cercle, fiche["rayon_m"], Color(couleur, 0.2))
 	if EffetsHeros.actifs():
-		EffetsHeros.annoncer(zone, _coup.centre, fiche["rayon_m"], fiche["annonce_s"], fiche["parable"])
+		_relief = EffetsHeros.annoncer(zone, _coup.centre, fiche["rayon_m"], fiche["annonce_s"], fiche["parable"])
 	else:
 		zone.create_tween().tween_property(zone.material_override, "albedo_color:a", 0.75, fiche["annonce_s"])
 	# L'arme retombe à l'instant de l'impact.
@@ -44,8 +45,13 @@ func _sur_debut() -> void:
 
 func _sur_fin(abattu: bool) -> void:
 	for zone in _cercle.get_children():
+		if zone == _relief:
+			continue
 		zone.remove_from_group("annonce_sol")
 		zone.queue_free()
+	if _relief != null:
+		_relief.frapper() if abattu else _relief.annuler()
+		_relief = null
 	if not abattu:
 		_cercle.queue_free()
 		return

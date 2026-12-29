@@ -9,7 +9,6 @@
   "tirs",
   "trainees",
   "dash_filets",
-  "annonce",
   "course",
   "effets"
  ],
@@ -60,72 +59,6 @@
   },
   "effets": {
    "type": "object"
-  },
-  "annonce": {
-   "type": "object",
-   "additionalProperties": false,
-   "required": [
-    "terre",
-    "parer",
-    "esquiver"
-   ],
-   "properties": {
-    "terre": {
-     "type": "string"
-    },
-    "parer": {
-     "type": "object",
-     "additionalProperties": false,
-     "required": [
-      "couleur",
-      "coeur",
-      "epais_m",
-      "eclaire_m"
-     ],
-     "properties": {
-      "couleur": {
-       "type": "string"
-      },
-      "coeur": {
-       "type": "string"
-      },
-      "epais_m": {
-       "type": "number",
-       "exclusiveMinimum": 0
-      },
-      "eclaire_m": {
-       "type": "number",
-       "exclusiveMinimum": 0
-      }
-     }
-    },
-    "esquiver": {
-     "type": "object",
-     "additionalProperties": false,
-     "required": [
-      "couleur",
-      "coeur",
-      "epais_m",
-      "eclaire_m"
-     ],
-     "properties": {
-      "couleur": {
-       "type": "string"
-      },
-      "coeur": {
-       "type": "string"
-      },
-      "epais_m": {
-       "type": "number",
-       "exclusiveMinimum": 0
-      },
-      "eclaire_m": {
-       "type": "number",
-       "exclusiveMinimum": 0
-      }
-     }
-    }
-   }
   },
   "course": {
    "type": "object",
