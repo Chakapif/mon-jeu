@@ -12,6 +12,7 @@ const GestesRealistes := preload("res://scripts/gestes_realistes.gd")
 const SYSTEME := "gestes_realistes"
 const DALLE := Vector3(0, 300, 0)  # dans le ciel : rien ne gêne la course
 const SQUELETTE_KAYKIT := "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb"
+const TENUE := {"arme": "epee", "bouclier": "bouclier_rond"}
 const PIED_POSE := 0.03            # m au-dessus de son point le plus bas
 const SUIVIS := ["chest", "upperarm.l", "lowerarm.l", "upperarm.r", "lowerarm.r", "upperleg.l", "upperleg.r"]
 ## Ce que le héros fait sur la carte d'essai ; « frappe_auto » : l'arme qui frappe seule.
@@ -21,7 +22,8 @@ const PARTI := 6.0
 const NET := 30.0  # et se voit franchement à partir de là
 ## Images de plus permises. Un coup de 0,6 s arme doucement ; ni l'esquive ni la garde n'y ont droit.
 const PATIENCE := {"coup_rapide": 1}
-const A_PEU_PRES := 3  # images : un vingtième de seconde
+const TOUT_PRES := 0.15  # m : à l'image du coup, la lame est aussi près de l'ennemi qu'elle le sera jamais
+const ELAN := 6  # images : elle se cherche à partir de là avant le coup ; plus tôt, c'est la fin du coup d'avant
 
 var _nb := 0
 var _echecs := 0
@@ -66,10 +68,12 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# Rend la main image finie : la pose lue est celle qui se dessine. Entre la physique et l'arbre
+# d'animation, le corps montre un instant celle du lecteur que l'arbre recouvre.
 func _images(n: int) -> void:
 	for i in n:
-		await physics_frame
 		await process_frame
+		await physics_frame
 
 
 func _ouvrir(carte: String) -> void:
@@ -81,10 +85,14 @@ func _ouvrir(carte: String) -> void:
 	_joueur.get_node("StatsVitales").invincible = true
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
-		if ennemi.donnees.get("famille", "") == "squelette":
-			_ennemi = ennemi
+		if ennemi.donnees.get("famille", "") == "squelette" and ennemi.repoussable():
+			_ennemi = ennemi  # pas un gardien : l'arrêt sur image ne les fige pas
 	_ennemi.personnage.definir_pv_max(1000000)  # il doit survivre à toutes les mesures
 	_ennemi.personnage.definir_pv(1000000)
+	var donnees := root.get_node("Joueur")
+	for emplacement: String in TENUE:
+		donnees.inventaire.ajouter(TENUE[emplacement])
+		donnees.equiper(emplacement, TENUE[emplacement])
 	_ciblage = _joueur.get_node("Ciblage")
 	_automatique = _combat.get_node_or_null("CoupAutomatique")
 	_pilote = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
@@ -229,6 +237,7 @@ func _passage(porte: Callable) -> Dictionary:
 	var distances := []
 	var au_coup := -1
 	var avance := 0.0
+	var fige := 0
 	while distances.size() < 90 and (au_coup < 0 or distances.size() < au_coup + 13):
 		await _images(1)
 		_mettre_l_ennemi_devant()
@@ -236,10 +245,13 @@ func _passage(porte: Callable) -> Dictionary:
 		var pointe := main * Vector3(0, 0.7, 0)
 		var buste := _ennemi.global_position + Vector3.UP
 		distances.append(Geometry3D.get_closest_point_to_segment(buste, main.origin, pointe).distance_to(buste))
+		fige += int(_joueur.get_node("ArbreAnimation").gel > 0.0)
 		if au_coup < 0 and porte.call():
 			au_coup = distances.size() - 1
 			avance = (pointe - _joueur.global_position).dot(_joueur.devant())
-	return {"ecart": distances.find(distances.min()) - au_coup, "au_plus_pres": distances.min(),
+	print("  distances image par image, coup à la %d, figé %d images : %s" % [au_coup + 1, fige, " ".join(distances.map(func(d: float) -> String: return "%.2f" % d))])
+	var passage := distances.slice(maxi(au_coup - ELAN, 0))
+	return {"fige": fige, "ecart": passage.find(passage.min()) - mini(au_coup, ELAN), "au_plus_pres": passage.min(),
 		"au_coup": distances[au_coup], "avance": avance}
 
 
@@ -353,13 +365,15 @@ func _comparer(avant: Dictionary, apres: Dictionary) -> void:
 			esquive["occupe"], avant["esquive"]["occupe"], esquive["protege"], avant["esquive"]["protege"], esquive["boite"]])
 	for touche in ["", "avancer"]:
 		_verifier(apres["lame " + touche].all(_au_bon_moment),
-			"les trois coups : la lame passe à l'image où ils portent, à %d près%s" % [A_PEU_PRES, " (en courant)" if touche != "" else ""])
+			"les trois coups : la lame est sur l'ennemi à l'image où ils portent%s" % (" (en courant)" if touche != "" else ""))
 	_verifier(_au_bon_moment(apres["puissant"]), "le coup puissant, à deux mains : pareil")
+	_verifier(apres["lame "].all(func(lame: Dictionary) -> bool: return lame["fige"] > 0) and apres["puissant"]["fige"] > 0,
+		"l'arrêt sur image la tient sur l'ennemi")
 
 
 # La lame passe sur l'ennemi quand le coup porte, et elle est devant le héros.
 static func _au_bon_moment(lame: Dictionary) -> bool:
-	return lame["parti"] and absi(lame["ecart"]) <= A_PEU_PRES and lame["avance"] > 0.7
+	return lame["parti"] and lame["au_coup"] < lame["au_plus_pres"] + TOUT_PRES and lame["avance"] > 0.7
 
 
 # La suite de trois coups, et la lame devant à l'instant du coup.
