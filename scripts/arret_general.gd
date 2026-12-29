@@ -11,8 +11,7 @@ extends RefCounted
 
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
-const SAURON := "C'est le vrai combat contre Sauron : il ne s'arrête pas. On en sort en gagnant ou en mourant. " \
-	+ "Pour t'entraîner sans rien risquer : /phase 1, puis /stop."
+const SAURON := "C'est le vrai combat contre Sauron : il ne s'arrête pas. On en sort en gagnant ou en mourant."
 const APPELES := ["panneau F1", ActionsEssai.ORIGINE, "/infernal"]  # « origine » des ennemis appelés
 
 

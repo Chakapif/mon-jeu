@@ -215,7 +215,8 @@ func _par_les_douze() -> Array:
 				return (id if not Groupees.groupe(id).is_empty() else Groupees.TECHNIQUE) == groupe[0]):
 			var boutons := boutons_de(get_tree(), nom)
 			if not boutons.is_empty():
-				toutes.append({"commande": nom, "famille": groupe[1], "phrase": _titre(Aide.description(nom)), "boutons": boutons})
+				toutes.append({"commande": nom, "famille": groupe[1],
+					"phrase": _titre(Aide.donnees()["phrases_des_boutons"].get(nom, Aide.description(nom))), "boutons": boutons})
 	return toutes
 
 

@@ -24,6 +24,7 @@ const TRADUCTIONS := {
 	"/kill": ["/kill"], "/stop": ["/stop"], "/immortel": ["/immortel"],
 	"/heros niveau 60": ["/heros niveau=60"], "/heros niveau=60": ["/heros niveau=60"], "/heros vie 500 mana 20": ["/heros vie=500 mana=20"],
 	"/heros objet epee rare": ["/objet_donner epee rarete=rare"], "/heros objet potion_vie 5": ["/objet_donner potion_vie quantite=5"],
+	"/heros degats 1000": ["/degats 1000"],
 	"/heros plafonner 30": ["/objets_plafonner 30"], "/heros retirer potion_vie 2": ["/objet_retirer potion_vie 2"],
 	"/poser reparer": ["/mur reparer", "/porte reparer"], "/photo l'arbre vole": ["/print l'arbre vole"], "/photo": ["/print"],
 }
@@ -88,6 +89,20 @@ func _lancer() -> void:
 	var haut := journal.get_paragraph_offset(journal.get_paragraph_count() - 1) - journal.get_paragraph_offset(journal.get_paragraph_count() - 2)
 	_verifier(haut > 5.0 and haut * 14.0 <= journal.size.y, "les douze, la ligne tapée et « technique » tiennent sans défiler (%.0f pour %.0f)" % [haut * 14.0, journal.size.y])
 	_terminal.fermer()
+	var suivi: Node = current_scene.get_node_or_null("SuiviQuetes")
+	root.size = Vector2i(1280, 720)
+	for haut_des_quetes: float in [62.0, 150.0]:  # une quête suivie, puis trois
+		suivi.panneau.custom_minimum_size.y = haut_des_quetes
+		suivi.panneau.visible = true
+		await _images()
+		_terminal.ouvrir()
+		await _images()
+		var chat: Rect2 = _terminal._cadre.get_global_rect()
+		_verifier(not chat.intersects(suivi.panneau.get_global_rect()) and chat.size.y >= 340.0,
+			"en 1280x720, le chat (haut de %.0f) ne couvre pas les quêtes suivies (%.0f)" % [chat.size.y, haut_des_quetes])
+		_terminal.fermer()
+	suivi.panneau.custom_minimum_size.y = 0.0
+	suivi._actualiser()
 	_verifier("/ennemis_appeler" not in aide and "/plateforme" not in aide and "/etat : " in _dit("/aide technique"), "les anciens noms n'y sont pas, les outils sont dans /aide technique")
 	_verifier(_terminal._completions("/") == Groupees.visibles() and _terminal._completions("/pla") == ["plateforme"], "la frappe propose les douze ; un ancien nom, seulement si on le commence")
 

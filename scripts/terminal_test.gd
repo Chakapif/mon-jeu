@@ -185,11 +185,23 @@ func _mettre_en_page() -> void:
 	_historique.custom_minimum_size.x = tailles["largeur"] if lisible else 0.0
 	_historique.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if lisible else Control.SIZE_FILL
 	_superposer(lisible)
-	_cadre.custom_minimum_size = Vector2(tailles["largeur"], tailles["hauteur_des_douze" if Groupees.actif() else "hauteur_ouvert"]) if lisible else Vector2.ZERO
+	_cadre.custom_minimum_size = Vector2(tailles["largeur"], _hauteur_ouvert(tailles)) if lisible else Vector2.ZERO
 	_journal.custom_minimum_size = Vector2.ZERO if lisible else TAILLE_JOURNAL
 	_journal.size_flags_vertical = Control.SIZE_EXPAND_FILL if lisible else Control.SIZE_FILL
 	# Cliquable pendant la saisie seulement : sinon il laisse passer les clics.
 	_journal.mouse_filter = Control.MOUSE_FILTER_STOP if lisible and est_ouvert() else Control.MOUSE_FILTER_IGNORE
+
+
+# Assez haut pour /aide en entier, sans jamais couvrir les quêtes suivies, au-dessus.
+func _hauteur_ouvert(tailles: Dictionary) -> float:
+	var normale: float = tailles["hauteur_ouvert"]
+	if not Groupees.actif():
+		return normale
+	var suivi := get_tree().current_scene.get_node_or_null("SuiviQuetes") if get_tree().current_scene != null else null
+	var libre := INF
+	if suivi != null and suivi.panneau.visible:
+		libre = _historique.get_parent().get_global_rect().end.y - suivi.panneau.get_global_rect().end.y - 6.0
+	return clampf(libre, normale, tailles["hauteur_des_douze"])
 
 
 # Le bouton et les propositions : par-dessus le bas du journal, et non dessous. S'il
