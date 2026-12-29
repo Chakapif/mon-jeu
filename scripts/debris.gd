@@ -3,7 +3,8 @@ extends Node3D
 ## debris.gd — Les morceaux d'un objet qui éclate : ils volent, rebondissent, disparaissent
 ## =============================================================================
 ##     Debris.lancer(scene, morceaux, zone, vers, matiere, reglages)
-## [param morceaux] : les vrais modèles de l'objet, {"maillage", "repere", "matieres"}.
+## [param morceaux] : les vrais modèles de l'objet, {"maillage", "repere", "matieres"}, et
+## "boite" si le modèle ne dessine qu'une partie de ses points.
 ## [param zone] : ce qu'il occupait, dans le monde. S'y ajoutent des éclats de sa matière.
 ## Rien n'arrête ni ne blesse personne : pas de RigidBody3D de Godot, trente corps
 ## pousseraient les héros. Une fois tout au sol, plus aucun calcul ; ensuite ils s'enfoncent.
@@ -49,7 +50,7 @@ func _ajouter_un_modele(morceau: Dictionary, zone: AABB, elan: Vector3) -> void:
 		vue.set_surface_override_material(s, morceau["matieres"][s])
 	add_child(vue)
 	vue.global_transform = repere
-	var boite := maillage.get_aabb()
+	var boite: AABB = morceau.get("boite", maillage.get_aabb())
 	var taille := repere.basis.get_scale() * boite.size
 	var corps := _lance(repere * boite.get_center(), zone, elan, 1.0)
 	corps.merge({"noeud": vue, "milieu": boite.get_center(), "base": repere.basis,

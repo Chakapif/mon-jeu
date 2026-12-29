@@ -136,12 +136,23 @@ func _detacher_un_pan(forme: CollisionShape3D, brise: Dictionary) -> Array:
 		var pan := Decoupe.trier(maille.mesh, ici, true)
 		if pan.get_surface_count() == 0:
 			continue
-		morceaux.append(_morceau(maille, pan))
+		var morceau := _morceau(maille, pan)
+		morceau["boite"] = _boite_dessinee(pan)
+		morceaux.append(morceau)
 		brise["coupes"][maille] = ici
 		if not maille.has_meta("entier"):
 			maille.set_meta("entier", maille.mesh)
 		_retailler(maille)
 	return morceaux
+
+
+# Decoupe.trier() garde tous les points du modèle : sa boîte à lui serait celle de toute la clôture.
+static func _boite_dessinee(maillage: Mesh) -> AABB:
+	var points := maillage.get_faces()
+	var boite := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		boite = boite.expand(point)
+	return boite
 
 
 func _morceau(maille: MeshInstance3D, maillage: Mesh) -> Dictionary:

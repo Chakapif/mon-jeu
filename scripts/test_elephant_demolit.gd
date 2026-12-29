@@ -270,7 +270,13 @@ func _tester_une_cloture() -> void:
 	decor.casser(corps, formes[0], Vector3.BACK)
 	await _images(3)
 	_verifier(formes[0].disabled and not formes[1].disabled and corps.visible, "un pan tombe, l'autre tient")
-	var boite := modele.mesh.get_aabb()
+	var tas: Node3D = get_nodes_in_group("debris")[-1]
+	await _attendre(func() -> bool: return tas._poses, 10.0)
+	var haut := 0.0
+	for morceau: Dictionary in tas._corps:
+		haut = maxf(haut, morceau["place"].y - DALLE.y)
+	_verifier(haut < 1.0, "ses morceaux sont au sol, aucun ne flotte (le plus haut à %.2f m)" % haut)
+	var boite := DecorBrise._boite_dessinee(modele.mesh)
 	_verifier(boite.position.x > 0.9 and boite.end.x > 4.9, "il n'est plus dans le dessin non plus : %s" % boite)
 	decor._brises[formes[0]]["reste"] = 0.01
 	await _images(5)
