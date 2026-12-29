@@ -1,0 +1,14 @@
+{
+	"_lisez_moi": "Les gardiens des îles en créatures réalistes (système gardiens_realistes, la seule carte d'essai). Une entrée par gardien remplacé ; enlever l'entrée rend l'ancien monstre. Attaques, durées, vies et vitesses ne sont pas ici : gardiens_iles.json et pnjs.json, inchangés.",
+	"_fiche": "Ce qui change dans la fiche de pnjs.json : nom, description, modèle, gestes.",
+	"_corps": "taille (m) ; barre_m : hauteur de sa barre de vie, au-dessus de sa tête quand il se dresse ; matiere : celle de sa zone d'attaque (effets_zone.json, lue dès que les nouvelles zones des gardiens sont là) ; mort_s : durée de sa chute ; marche_m_s et tourne_rad_s : l'allure pour laquelle ces deux gestes sont faits, les pieds glissent si elle est fausse ; pivote_rad_s : vitesse à laquelle il se tourne ; fondu_s : passage d'un geste à l'autre.",
+	"gardien_yeti": {
+		"fiche": {
+			"nom": "La Tisseuse",
+			"description": "Se dresse, pattes levées, puis bondit sur sa proie.",
+			"modele": "res://assets/creatures/tisseuse/tisseuse.glb",
+			"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "bond", "touche": "touche", "mort": "mort"}
+		},
+		"corps": {"taille": 2.3, "barre_m": 3.4, "matiere": "vide", "mort_s": 1.5, "marche_m_s": 4.0, "tourne_rad_s": 2.5, "pivote_rad_s": 6.0, "fondu_s": 0.15}
+	}
+}

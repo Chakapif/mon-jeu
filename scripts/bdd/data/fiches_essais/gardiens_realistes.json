@@ -1,0 +1,31 @@
+{
+	"id": "gardiens_realistes",
+	"nom": "Gardiens des îles réalistes",
+	"description": "Le yéti laisse sa place à la Tisseuse, une bête à dix pattes griffues. Elle marche et se tourne sans glisser, se dresse pattes levées avant de bondir, sursaute quand on la touche, et ses pattes se replient quand elle meurt. Ses attaques, sa vie et ses durées sont celles du yéti. Les trois autres gardiens attendent leur nouveau corps.",
+	"ou": "Sur les îles volantes.",
+	"lieu": null,
+	"comment": "Monter l'escalier des îles et avancer d'île en île : elle sort une fois sur quatre environ.",
+	"trace": "(-> gardien_yeti#|gardien_yeti#\\d+ -> joueur)",
+	"reglages": [
+		{
+			"nom": "Tisseuse : taille (m)",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "gardien_yeti.corps.taille"
+		},
+		{
+			"nom": "Tisseuse : se tourne à (rad/s)",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "gardien_yeti.corps.pivote_rad_s"
+		},
+		{
+			"nom": "Tisseuse : durée de sa chute (s)",
+			"fichier": "scripts/bdd/data/gardiens_realistes.json",
+			"cle": "gardien_yeti.corps.mort_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 126,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"gardiens_realistes\" dans scripts/bdd/data/systemes_reserves.json et mettre \"gardiens_realistes\": true dans scripts/bdd/data/systemes.json (il faut aussi \"gardiens_iles\").",
+	"noeud": "",
+	"systeme": "gardiens_realistes"
+}

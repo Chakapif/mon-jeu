@@ -695,6 +695,24 @@ monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui rest
 hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se
 compte depuis le plus haut des deux points du tronçon : elle est donc un minimum.
 
+## Le corps des gardiens des îles (système `gardiens_realistes`)
+
+La seule carte d'essai. `gardiens_realistes.json` donne un nouveau corps à un gardien de
+`gardiens_iles.json` : le nom, le modèle et les gestes (`fiche`), la taille et l'allure de ses
+pas (`corps`). Attaques, durées, vie et vitesse restent dans `gardiens_iles.json` et
+`pnjs.json`. **Rendre l'ancien monstre** : enlever son entrée. **En ajouter un** : une entrée,
+et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
+
+- `repos`, `poursuite` et `tourne` (facultatif) tournent en boucle. `marche_m_s` et
+  `tourne_rad_s` disent pour quelle allure ils sont faits : le jeu les accélère ou les
+  ralentit selon la vitesse réelle, et les pieds ne glissent pas.
+- `attaque` se termine quand ça touche. Aussi long que `annonce_s`, il montre toute l'annonce.
+- `touche` commence et finit sur la même pose : il s'ajoute au geste en cours
+  (`sursaut.gd`), sans l'arrêter. N'y mettre que les os qui sursautent, jamais les pieds.
+- `mort` dure `mort_s`.
+
+Code : `gardien_realiste.gd`. Test : `test_gardiens_realistes.gd`.
+
 ## Contrôles des ennemis (système `controles`)
 
 Repousser, étourdir, ralentir, interrompre : `scripts/controles_ennemi.gd`, un

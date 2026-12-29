@@ -15,8 +15,10 @@ const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const Realistes := preload("res://scripts/gardiens_realistes.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite d'ennemi.gd
+const CHEMIN_REALISTE := "res://scripts/gardien_realiste.gd"  # système « gardiens_realistes »
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
 const CHEMIN := "res://scripts/bdd/data/gardiens_iles.json"
 
@@ -44,7 +46,7 @@ var _a_vole := false
 static func temoins(parent: Node3D) -> void:
 	var lus: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 	for id: String in lus["monstres"]:
-		var chemin: String = Catalogue.obtenir_pnj(id)["modele"]
+		var chemin: String = Realistes.fiche(id)["modele"]
 		_modeles[chemin] = load(chemin)
 		var modele: Node3D = _modeles[chemin].instantiate()
 		modele.scale = Vector3.ONE * 0.001
@@ -191,9 +193,9 @@ func tirer() -> String:
 
 func _faire_sortir(id: String, lieu: Vector3) -> void:
 	var noeud: Node3D = (load(SCENE_ENNEMI) as PackedScene).instantiate()
-	noeud.set_script(load(CHEMIN_GARDIEN))
+	noeud.set_script(load(CHEMIN_GARDIEN if Realistes.entree(id).is_empty() else CHEMIN_REALISTE))
 	noeud.id_pnj = id
-	noeud.reglage = reglages["monstres"][id]
+	noeud.reglage = Realistes.reglage(id, reglages["monstres"][id])
 	noeud.centre_ile = _iles.to_global(_iles.centre(ile))
 	noeud.rayon_ile = _iles.positions[ile].w
 	noeud.marge_bord = reglages["marge_bord_m"]

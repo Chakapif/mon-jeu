@@ -1,0 +1,7 @@
+« Spiderthing take 3 », de Rasmus
+https://sketchfab.com/3d-models/10bb4cf49d304d64afd2b829666f6caf
+Licence : Creative Commons Attribution 4.0 (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Modifications : mise à l'échelle, triangles et images réduits, squelette nettoyé,
+pattes un peu éclaircies, six gestes ajoutés (attente, marche, tourne, bond, touche, mort).
