@@ -180,7 +180,8 @@ func _tester_un_point() -> void:
 	rendu = await Commandes.appeler("talent_mettre", {"talent": "fleche_explosive"})
 	_verifier(not rendu["ok"] and "Déjà au maximum" in rendu["texte"], "refus du jeu : %s" % rendu["texte"])
 	rendu = await Commandes.appeler("talent_mettre", {"talent": "tourbillon"})
-	_verifier(not rendu["ok"] and "Il faut porter" in rendu["texte"], "refus du jeu : %s" % rendu["texte"])
+	_verifier(not rendu["ok"] and _joueur.talents.refus("tourbillon") != "" and _joueur.talents.refus("tourbillon") in rendu["texte"],
+		"refus du jeu, avec ses mots : %s" % rendu["texte"])
 	var dit := Commandes.executer("/barre annuler")
 	_verifier(_joueur.talents.rang("fleche_explosive") == 0 and _joueur.talents.points_restants() == restants and _barre() == avant, "annulé, le point est rendu : %s" % dit)
 	_verifier(not _joueur.talents.chez_le_maitre and _joueur.talents.refus_de_reprise("roulade") != "", "les autres points ne se reprennent toujours que chez le maître")
