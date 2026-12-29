@@ -16,6 +16,7 @@ const BOUT_D_AILE := "Finger1.L.003"
 const GRAVITE := 9.8
 const PAS_S := 1.0 / 60.0
 const SOUVENIRS := 90
+const ALLURE_MIN := 0.95     # plus lent, l'aile semble s'arrêter en haut et en bas (test_dragon_vol.gd)
 
 ## Réglages, remplis par dragon.gd.
 var corps: Node3D            # le corps à frapper : on lit sa pose, on ne la change pas
@@ -88,7 +89,7 @@ func avancer(delta: float) -> void:
 func _allure(delta: float) -> float:
 	var effort := clampf(_vitesse.y * 0.06, -0.3, 0.5) + 0.35 * absf(roulis)
 	var voulue := 1.0 + 0.3 * _hasard.get_noise_1d(_temps * 0.17) + 0.22 * _hasard.get_noise_1d(100.0 + _temps * 0.9) + effort
-	return lerpf(animation.speed_scale, clampf(voulue, 0.65, 1.6), 1.0 - exp(-delta * 4.0))
+	return lerpf(animation.speed_scale, clampf(voulue, ALLURE_MIN, 1.6), 1.0 - exp(-delta * 4.0))
 
 
 # Les ailes descendent, le corps monte.
