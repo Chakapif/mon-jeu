@@ -65,6 +65,8 @@ func _lancer() -> void:
 		await _tester_la_lame("dague" + suffixe)
 		await _tester_l_arbalete("arbalete" + suffixe)
 		_verifier(Catalogue.obtenir_objet("baton" + suffixe)["modele"] == KAYKIT + "staff.gltf", "bâton%s : l'ancien, en attendant" % suffixe)
+	for id: String in ["epee_deux_mains", "lance", "marteau", "arbalete"]:
+		await _tester_les_deux_mains(id)
 	for id: String in ["ecu", "bouclier_rond"]:
 		await _tester_le_bouclier(id)
 	await _ouvrir("jeu")
@@ -280,6 +282,30 @@ func _tester_le_bouclier(id: String) -> void:
 	_verifier(_vu_de_lui(bouclier.global_basis.y).y > 0.9 and face.z > 0.9, "%s : en garde, droit et de face %s" % [id, face.snappedf(0.01)])
 	_verifier(place.z > 0.3 and absf(place.x) < 0.3, "%s : en garde, devant le buste %s" % [id, place.snappedf(0.01)])
 	await _images(150)
+
+
+# À l'arrêt puis en courant, sa main gauche ne quitte pas l'arme, et reste fermée dessus.
+func _tester_les_deux_mains(id: String) -> void:
+	if Catalogue.obtenir_objet(id).is_empty():
+		print("  [ABSENT] %s : pas encore dans cette version" % id)
+		return
+	var heros: HerosVisible = _pilote.get_node("HerosVisible")
+	var place: Array = heros._prises[id]["gauche"]
+	var arme := await _prendre(id)
+	for allure: String in ["à l'arrêt", "en courant"]:
+		if allure == "en courant":
+			Input.action_press("avancer")
+		await _images(40)
+		var loin := 0.0
+		var ouverte := 0
+		for i in 60:  # deux foulées au moins
+			await _images(1)
+			var but := arme.global_transform.orthonormalized() * Vector3(place[0], place[1], place[2])
+			loin = maxf(loin, but.distance_to((_pilote.global_transform * HerosVisible.pose(_pilote, "handslot.l")).origin))
+			ouverte += 0 if heros._serrees.get("l", false) else 1
+		Input.action_release("avancer")
+		_verifier(loin < 0.06 and ouverte == 0, "%s, %s : la main gauche sur l'arme (%.3f m au pire, ouverte %d fois)" % [id, allure, loin, ouverte])
+	await _images(60)
 
 
 func _tester_l_arbalete(id: String) -> void:

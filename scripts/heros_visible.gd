@@ -38,6 +38,7 @@ const OUTIL_LEVE := 1.3
 const MAINS_JOINTES := 0.6
 const MAINS_ECARTEES := 0.8
 ## Le temps de passer d'une prise à l'autre : arme portée, en joue, sort (s).
+const POIGNET_MAX := deg_to_rad(60.0)
 const FONDU_DES_PRISES := 0.12
 
 ## Seuls les tests le changent.
@@ -449,12 +450,17 @@ func _se_pencher(hauteur: float) -> void:
 # entre elles, en mètres). Renvoie 1 quand elle tient [param arme], 0 quand elle est libre.
 func _tenir_a_deux_mains(pilote: Skeleton3D, arme: BoneAttachment3D, prise: Dictionary, ecart: float) -> float:
 	var part := 1.0 - smoothstep(MAINS_JOINTES, MAINS_ECARTEES, ecart)
+	# Tant qu'il la porte, une arme à deux mains les garde, même si le geste les écarte.
+	var portee := smoothstep(0.0, 1.0, _etats["repos"]) if prise.get("tient", false) else 0.0
+	part = maxf(part, portee)
 	if part <= 0.0 or not prise.has("gauche"):
 		return 0.0
 	var ici := (_places["handslot.r"] as Transform3D).orthonormalized()
 	ici.basis *= (arme.get_child(0) as Node3D).basis.orthonormalized()
 	if prise.has("paume"):
 		_tourner_la_paume("l", ici.basis * _vecteur(prise["paume"]), part)
+	elif portee > 0.0:
+		_suivre_le_manche(pilote, "l", ici.basis.y, portee)
 	_tendre_la_main(pilote, "l", _dans_la_paume(pilote, "l").origin.lerp(ici * _vecteur(prise["gauche"]), part))
 	return part
 
@@ -465,6 +471,16 @@ func _tourner_la_paume(cote: String, voulu: Vector3, part: float) -> void:
 	var axe := _corps.get_bone_global_pose(_corps.find_bone("lowerarm." + cote)).origin.direction_to(main.origin)
 	var creux: Vector3 = -(main.basis * _mains[cote]["ecart"]).z
 	_tourner(_mains[cote]["corps"], Basis(axe, creux.slide(axe).signed_angle_to(voulu.slide(axe), axe) * part) * main.basis)
+
+
+# Tourne le poignet, de [constant POIGNET_MAX] au plus : le poing enserre le manche au
+# lieu de le longer.
+func _suivre_le_manche(pilote: Skeleton3D, cote: String, manche: Vector3, part: float) -> void:
+	var os: int = _mains[cote]["corps"]
+	var poing := _dans_la_paume(pilote, cote).basis.y.normalized()
+	var tour := Quaternion(poing, (manche if poing.dot(manche) > 0.0 else -manche).normalized())
+	var permis := minf(1.0, POIGNET_MAX / maxf(tour.get_angle(), 0.001))
+	_tourner(os, Basis(Quaternion.IDENTITY.slerp(tour, part * permis)) * _corps.get_bone_global_pose(os).basis)
 
 
 # Plie le bras pour que le creux de la main arrive en [param vise]. TwoBoneIK3D
