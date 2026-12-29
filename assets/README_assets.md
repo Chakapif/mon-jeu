@@ -190,6 +190,10 @@ gobelin 2,95 et loup 2,70, à réduire au placement.
 `creatures/elephant_guerre` : l'éléphant de guerre (`scenes/elephant_guerre.tscn`), fait à partir
 d'un modèle CC-BY de la banque avec `outils/elephant/fabriquer.py`. Auteur à citer : `CREDITS.md`.
 
+`creatures/squelettes` : les squelettes et draugrs réalistes de la carte d'essai, montés avec
+`outils/squelettes/` : de vrais os (BodyParts3D, CC-BY 4.0) et douze modèles CC-BY. Un seul fichier par ennemi : corps, armes et gestes de
+KayKit dedans, yeux à part (« Eyes »). Auteurs à citer : `CREDITS.md`.
+
 ### À télécharger à la main (itch.io, navigateur)
 
 « Download Now », puis « No thanks, just take me to the downloads », prendre le fichier

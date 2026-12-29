@@ -87,8 +87,9 @@ def licence(nom_pack):
         if chemin in fichiers:
             with open(chemin, encoding="utf-8", errors="replace") as f:
                 texte = f.read().lower()
-            if "cc-by 3.0" in texte:  # à regarder d'abord : un assemblage peut aussi contenir du CC0
-                return f"CC-BY 3.0 (auteurs à citer, voir `{chemin}`)"
+            for version in ("3.0", "4.0"):  # à regarder d'abord : un assemblage peut aussi contenir du CC0
+                if f"cc-by {version}" in texte:
+                    return f"CC-BY {version} (auteurs à citer, voir `{chemin}`)"
             if "cc0" in texte or "creative commons zero" in texte:
                 return "CC0"
             if "mit license" in texte:
@@ -101,7 +102,7 @@ def licence(nom_pack):
 
 def type_modele(chemin, nom):
     nom = nom.lower()
-    if "/skeletons/characters/" in chemin.lower():
+    if "/skeletons/characters/" in chemin.lower() or chemin.startswith("assets/creatures/"):
         return "Créatures"
     if re.search(r"/(characters|animations)/|/(marchande?|maitre)_", chemin, re.I):
         return "Personnages"
