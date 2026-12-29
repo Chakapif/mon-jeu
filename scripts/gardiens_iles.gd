@@ -64,6 +64,7 @@ func _ready() -> void:
 	var coups := Realistes.parts_des_coups()
 	for id: String in coups:
 		reglages["monstres"][id]["degats_part"] = coups[id]
+		reglages["monstres"][id]["coup_max_part"] = Realistes.coup_max()
 	_iles = get_parent()
 	var ponts: Array = _iles.liaisons
 	var premier := 1 if _iles.ile_escalier >= 0 else 0  # le trajet 0 est l'escalier
