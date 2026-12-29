@@ -21,6 +21,10 @@ uniform vec3 depot : source_color = vec3(0.0);
 uniform float part_depot = 0.0;
 uniform float brule = 0.0;
 uniform sampler2D emblemes : filter_linear_mipmap, repeat_disable;
+// Prise dans le sol depuis toujours : sa cendre est montée sur le pied. La hauteur du sol, dans
+// le repère de la pierre ; sous -1 : posée dessus.
+uniform float enfouie = -2.0;
+uniform vec3 cendre : source_color = vec3(0.40, 0.39, 0.375);
 uniform float signe = -1.0;      // sa place dans emblemes.png ; -1 : aucun
 
 // Une lueur à elle, froide, et son contour : éteinte et à contre-jour, on la voit encore.
@@ -76,6 +80,12 @@ void fragment() {
 		float pose = smoothstep(1.02 - part_depot, 1.32 - part_depot, n.y * 0.62 + b.a * 0.75 + (0.5 - clair) * 0.5);
 		couleur = mix(couleur, depot * (0.55 + 0.75 * clair), pose * 0.92);
 	}
+	if (enfouie > -1.0) {
+		float tas = texture(bruit, p.xz * 0.5 + p.y * 0.3).r;
+		float monte = smoothstep(0.55, 0.02, ici.y - enfouie + 0.7 * (0.5 - tas) - 0.12 * n.y);
+		couleur = mix(couleur, cendre * clair * (0.35 + 0.5 * tas), 0.9 * monte);
+		couleur *= mix(0.45, 1.0, smoothstep(0.0, 0.16, ici.y - enfouie));      // l'ombre au ras du sol
+	}
 	couleur *= 1.0 - 0.72 * creux;
 	vec3 norme = normalize(n + grain * 1.5 + vec3(pente.x * 0.9, pente.y * 0.6, 0.0));
 	ALBEDO = couleur;
@@ -92,5 +102,6 @@ void fragment() {
 		force = smoothstep(0.0, 0.04, tour) * (max(force, 0.25) + 1.6 * exp(-max(tour, 0.0) * 9.0));
 	}
 	EMISSION = teinte * trace.g * eveil * force;
-	EMISSION += veille * (couleur + 0.12 * pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0));
+	// À contre-jour, son contour surtout : de face, elle doublerait la lumière du soleil.
+	EMISSION += veille * (0.22 * couleur + 0.12 * pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0));
 }
