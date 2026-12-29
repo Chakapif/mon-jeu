@@ -1,0 +1,29 @@
+{
+	"id": "ultimes_talents",
+	"nom": "Sorts de l'arbre : les coups ultimes",
+	"description": "Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Chevalier : le Géant, 10 s où il frappe moitié plus fort et prend deux fois moins de dégâts, mais trop lourd pour le dash et la charge. Elfe : la pluie de flèches, 8 s de flèches sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magicien : la pluie de météores, 1,5 s sur place pour placer le cercle, puis six météores qu'on voit venir : il faut retenir les ennemis dedans. Géant tenace, Tempête et Ciel en feu les prolongent.",
+	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
+	"lieu": null,
+	"comment": "Ouvrir les talents (N) avec au moins 21 points à placer (F1, « +10 niveaux », deux fois), porter la tenue du style, descendre jusqu'à la dernière rangée, puis glisser le sort dans la barre. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.",
+	"trace": "\\[combat\\] (géant : \\d+ s|pluie de flèches : \\d+ s|pluie de météores : \\d+ s|sort pluie_meteores_mage )",
+	"reglages": [
+		{"nom": "Durée du Géant (s)", "fichier": "capacites.json", "cle": "geant_chevalier.duree"},
+		{"nom": "Géant : ses dégâts multipliés par", "fichier": "capacites.json", "cle": "geant_chevalier.facteur_degats"},
+		{"nom": "Géant : part des dégâts reçus", "fichier": "capacites.json", "cle": "geant_chevalier.facteur_recus"},
+		{"nom": "Taille du Géant (1 : la sienne)", "fichier": "capacites.json", "cle": "geant_chevalier.taille"},
+		{"nom": "Durée de la pluie de flèches (s)", "fichier": "capacites.json", "cle": "pluie_fleches_elfe.duree"},
+		{"nom": "Dégâts d'une flèche", "fichier": "capacites.json", "cle": "pluie_fleches_elfe.degats"},
+		{"nom": "Une flèche par ennemi toutes les (s)", "fichier": "capacites.json", "cle": "pluie_fleches_elfe.salve_s"},
+		{"nom": "Demi-ouverture du cône (degrés)", "fichier": "capacites.json", "cle": "pluie_fleches_elfe.demi_angle"},
+		{"nom": "Nombre de météores", "fichier": "capacites.json", "cle": "pluie_meteores_mage.nombre"},
+		{"nom": "Dégâts d'un météore", "fichier": "capacites.json", "cle": "pluie_meteores_mage.degats"},
+		{"nom": "Météores au plus sur un même ennemi", "fichier": "capacites.json", "cle": "pluie_meteores_mage.max_par_ennemi"},
+		{"nom": "Temps entre la marque et le choc (s)", "fichier": "capacites.json", "cle": "pluie_meteores_mage.annonce_s"},
+		{"nom": "Rayon du cercle (m)", "fichier": "capacites.json", "cle": "pluie_meteores_mage.rayon"}
+	],
+	"etat": "jouable",
+	"issue": 239,
+	"passer_au_jeu": "Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/ultimes_talents.gd et scripts/meteore_du_heros.gd.",
+	"noeud": "",
+	"systeme": "arbre_talents"
+}
