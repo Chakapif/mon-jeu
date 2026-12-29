@@ -47,7 +47,7 @@
 	"obstacles": {
 		"_": "Au hasard, mais seulement si le geste sera prêt : les recharges se lisent dans les capacités, plus « marge_s ». « vu_s » : apparus au moins, au plus, si longtemps avant. « part_utile » : posés sur la route des oursins, le plus souvent.",
 		"vu_s": [2.5, 3.4], "marge_s": 0.5, "entre_gestes_s": 0.8, "par_tour": 3, "tour_s": 10, "part_utile": 0.75, "ailleurs_m": 25, "loin_du_carrefour_m": 12,
-		"rayon_m": 4, "jaune": "res://assets/quaternius/creatures/squidle.glb", "rouge": "res://assets/quaternius/cristal/cristal.glb"
+		"rayon_m": 4
 	},
 	"_phases": "« portee_m » : jusqu'où ses tentacules s'allongent dans cette phase, à la place d'ossature.json. Au fond de l'entonnoir, il doit encore atteindre le bord, à 91 m de lui : sinon on y tourne à l'abri.",
 	"phases": [
@@ -65,8 +65,7 @@
 		"corps_m": 0.9,
 		"entre_deux_jaunes_s": 5,
 		"couleur_rouge": "e2330c",
-		"couleur_jaune": "dba13a",
-		"couleur_bascule": "9fd8e8"
+		"couleur_jaune": "dba13a"
 	},
 	"encre": {
 		"brouillard_clair": 0.006,
