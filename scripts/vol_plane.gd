@@ -8,7 +8,8 @@ extends Node3D
 ## Vol de combat (tremplin « vol_de_combat ») : après la montée, pendant
 ## « duree_combat » secondes, on vole librement (les touches de course ; sans
 ## touche, on reste sur place ; « sauter » monte, « descendre » descend) et
-## toutes les attaques marchent sauf le dash. Puis vient la descente pilotée :
+## toutes les attaques marchent sauf ce qui déplace le héros. Puis vient la
+## descente pilotée :
 ## mêmes touches, voile ouverte, chute régulière, et les mêmes attaques. Sous
 ## « hauteur_aide », si le joueur va finir dans l'eau ou sur une île, il est
 ## dévié vers la terre la plus proche et ne descend pas sous « garde_aide »
@@ -39,6 +40,13 @@ extends Node3D
 ## (v² change de 2·g·h), avec une perte : voir _echanger(). La vitesse en plus de
 ## « vitesse_plane » est la jauge du HUD (barre_vitesse.gd) ; vide, on plane comme
 ## sans le système. Le vol de combat et sa descente n'ont pas de piqué.
+##
+## Vol de combat vif (système « vol_combat_vif », carte d'essai) : pendant le vol de
+## combat et sa descente, le dash marche, le même qu'au sol (combat_joueur.gd), vers la
+## direction tenue. Il garde sa hauteur le temps du dash, la voile reste ouverte, et un
+## obstacle pris de face l'arrête. Pendant les secondes de combat seulement, on pilote aussi
+## au regard et l'on prend de la vitesse en piquant : vol_combat_vif.gd. Le vol plané
+## ordinaire ne change pas.
 ##
 ## Tir de canon (tirer()) : le même vol, mais il part dans une direction donnée et
 ## les touches ne comptent qu'après le sommet de la courbe.
@@ -75,6 +83,7 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/vol.json"
 const CLIP := "Jump_Idle"
 const Signes := preload("res://scripts/signes/signes.gd")
+const VolCombatVif := preload("res://scripts/vol_combat_vif.gd")
 ## Au-delà, en une image, le joueur a été déplacé par autre chose que le vol.
 const SAUT_DE_POSITION := 3.0
 ## Ce que l'on peut parcourir par image pendant que le plongeon tient le vol à l'arrêt.
@@ -133,6 +142,9 @@ var _recul := 0.0
 var _voile: Node3D        # l'aile, tant qu'elle est ouverte
 var _planeur: Planeur     # la même, si le système « planeur » est actif
 var _vent: CPUParticles3D
+var _vif: VolCombatVif    # null si le système « vol_combat_vif » est éteint
+var _dash := Vector3.ZERO     # direction du dash en cours, nulle sinon
+var _depart_dash: Vector3
 
 @onready var _joueur: CharacterBody3D = get_parent()
 
@@ -144,6 +156,10 @@ func _ready() -> void:
 		_communs.merge(Planeur.lire_reglages()["vol"], true)
 	reglages = _communs.duplicate()
 	_creer_compte()
+	if VolCombatVif.actif():
+		_vif = VolCombatVif.new()
+		_vif.installer(_joueur, _compte.get_parent())
+		add_child(_vif)
 	_joueur.get_node("StatsVitales").pv_change.connect(func(pv: int, _maximum: int) -> void:
 		if pv <= 0:
 			arreter()
@@ -184,6 +200,12 @@ func temps_restant() -> float:
 ## Vrai pendant le vol de combat et la descente qui le suit.
 func attaques_permises() -> bool:
 	return etat == Etat.COMBAT or etat == Etat.RETOUR
+
+
+## Vrai quand le dash marche en vol. Pas pendant le retour automatique : les touches n'y
+## dirigent plus.
+func dash_permis() -> bool:
+	return _vif != null and attaques_permises() and not (etat == Etat.RETOUR and _ramene)
 
 
 ## Pendant les descentes suivantes, ramener le joueur près de [param cible]
@@ -318,6 +340,8 @@ func _iles_fermees() -> bool:
 func arreter(pourquoi := "interrompu") -> void:
 	if not actif():
 		return
+	if _dash != Vector3.ZERO:
+		_finir_le_dash("")
 	if etat == Etat.COMBAT:
 		_finir_combat()
 	elif etat == Etat.PLANE and Catalogue.systeme_actif("pique"):
@@ -369,6 +393,7 @@ func avancer(delta: float) -> void:
 	_cap = rotate_toward(_cap, atan2(voulue.x, voulue.z),
 		deg_to_rad(reglages["virage_degres_par_seconde"]) * delta)
 	var devant := Vector3(sin(_cap), 0.0, cos(_cap))
+	var elan := _elan_du_dash(delta)
 
 	if etat == Etat.MONTEE:
 		var touches: Vector3 = _joueur.direction_demandee() * float(reglages["vitesse_montee"])
@@ -386,13 +411,20 @@ func avancer(delta: float) -> void:
 			else:
 				_planer()
 	elif etat == Etat.COMBAT:
-		var vitesses := _direction_des_touches() * float(reglages["vitesse_combat"])
-		_joueur.velocity = Vector3(vitesses.x,
-			Input.get_axis("descendre", "sauter") * float(reglages["vitesse_verticale_combat"]),
-			vitesses.z)
+		if _vif != null:
+			_vif.passer(delta)
+		if elan != Vector3.ZERO:
+			_joueur.velocity = elan
+		elif _vif != null:
+			_joueur.velocity = _vif.vitesse(_direction_des_touches(), _joueur.velocity, delta)
+		else:
+			var vitesses := _direction_des_touches() * float(reglages["vitesse_combat"])
+			_joueur.velocity = Vector3(vitesses.x,
+				Input.get_axis("descendre", "sauter") * float(reglages["vitesse_verticale_combat"]),
+				vitesses.z)
 		_restant = maxf(_restant - delta, 0.0)
 	elif etat == Etat.RETOUR:
-		_piloter_la_descente(delta)
+		_piloter_la_descente(delta, elan)
 	else:
 		if Input.is_action_just_pressed("sauter"):
 			arreter("voile fermée par le joueur")
@@ -411,6 +443,11 @@ func avancer(delta: float) -> void:
 	_joueur.move_and_slide()
 	if etat == Etat.PLANE:
 		_echanger(_joueur.global_position.y - _derniere_position.y, delta)
+	elif etat == Etat.COMBAT and _vif != null and elan == Vector3.ZERO:
+		_vif.echanger(_joueur.global_position.y - _derniere_position.y,
+			_direction_des_touches() != Vector3.ZERO, delta)
+	if elan != Vector3.ZERO:
+		_suivre_le_dash()
 	_retenir_la_position()
 	_pencher(ancien_cap, delta)
 	if etat == Etat.PLANE:
@@ -420,6 +457,8 @@ func avancer(delta: float) -> void:
 			_joueur.velocity.y = maxf(_joueur.velocity.y, -float(reglages["chute_par_seconde"]))
 			arreter(pourquoi)
 	elif etat == Etat.COMBAT:
+		if _vif != null:
+			_vent.emitting = _dash != Vector3.ZERO or _vif.jauge() > 0.2
 		_tenir_la_pose()
 		if _joueur.is_on_floor():
 			arreter("sol touché")
@@ -434,6 +473,40 @@ func avancer(delta: float) -> void:
 				or _temps_descente > DUREE_MAXIMALE_DESCENTE:
 			_joueur.velocity = Vector3.ZERO
 			arreter("sol touché" if _joueur.is_on_floor() else "descente trop longue")
+
+
+# La vitesse du dash à cette image, à plat ; nulle s'il n'y en a pas.
+func _elan_du_dash(delta: float) -> Vector3:
+	if _vif == null or not attaques_permises():
+		return Vector3.ZERO
+	var elan: Vector3 = _joueur.get_node("CombatJoueur").vitesse_imposee(delta)
+	if elan == Vector3.ZERO:
+		if _dash != Vector3.ZERO:
+			_finir_le_dash(", coupé")  # étourdi en route
+	elif _dash == Vector3.ZERO:
+		_dash = elan.normalized()
+		_depart_dash = _joueur.global_position
+		_jouer_clip()  # la pose de vol, à la place de la roulade du sol
+		_vif.compter_un_dash()
+	return elan
+
+
+func _suivre_le_dash() -> void:
+	var combat := _joueur.get_node("CombatJoueur")
+	if _heurte_de_face(_dash):
+		combat.arreter_le_dash()
+		_finir_le_dash(", arrêté par un obstacle")
+	elif not combat.en_dash():
+		_finir_le_dash("")
+
+
+func _finir_le_dash(suite: String) -> void:
+	var ici := _joueur.global_position
+	var parcouru := ici - _depart_dash
+	_noter("dash en vol : %.1f m, hauteur %+.1f m, en %s, voile %s%s" % [
+		Vector2(parcouru.x, parcouru.z).length(), parcouru.y, _lieu(ici),
+		"ouverte" if _voile.visible else "fermée", suite])
+	_dash = Vector3.ZERO
 
 
 # Ce qui met fin au vol plané à cette image, "" si rien.
@@ -474,14 +547,18 @@ func hauteur_en_reserve() -> float:
 
 ## La jauge de vitesse : 0 à la vitesse normale, 1 au plus vite d'un piqué.
 func jauge() -> float:
+	if etat == Etat.COMBAT and _vif != null:
+		return _vif.jauge()
 	if etat != Etat.PLANE:
 		return 0.0
 	return clampf(inverse_lerp(reglages["vitesse_plane"], reglages["vitesse_pique"], _allure), 0.0, 1.0)
 
 
-## Vrai pendant un vol où l'on peut piquer.
+## Vrai pendant un vol où l'on peut piquer. En vol de combat, seulement tant qu'il reste de
+## la vitesse gagnée.
 func pique_possible() -> bool:
-	return actif() and not _combat_prevu and Catalogue.systeme_actif("pique")
+	return actif() and not _combat_prevu and Catalogue.systeme_actif("pique") \
+		or etat == Etat.COMBAT and jauge() > 0.0
 
 
 # Descendre plus bas qu'en planant donne de la vitesse, monter en coûte. Remonter
@@ -528,10 +605,14 @@ func _commencer_descente() -> void:
 
 
 # Une image de la descente : le joueur dirige ; sans touche il revient vers le
-# point de chute ; dans tous les cas on évite l'eau et les îles.
-func _piloter_la_descente(delta: float) -> void:
+# point de chute ; dans tous les cas on évite l'eau et les îles. [param elan] : le dash
+# en cours, à hauteur constante.
+func _piloter_la_descente(delta: float, elan := Vector3.ZERO) -> void:
 	_temps_descente += delta
 	_contournement = maxf(_contournement - delta, 0.0)
+	if elan != Vector3.ZERO:
+		_joueur.velocity = elan
+		return
 	var ici := _joueur.global_position
 	var allure := float(reglages["vitesse_descente"])
 	var chute := float(reglages["chute_descente"])
@@ -691,6 +772,8 @@ func _commencer_combat() -> void:
 	rig.pitch_max_deg = reglages["regard_haut_degres"]
 	_compte.visible = true
 	_compte.text = "Vol de combat : %d s" % ceili(_restant)
+	if _vif != null:
+		_vif.commencer(reglages)
 	vol_combat_commence.emit(_restant)
 
 
@@ -698,6 +781,8 @@ func _finir_combat() -> void:
 	etat = Etat.PLANE
 	_restant = 0.0
 	_compte.visible = false
+	if _vif != null:
+		_vif.finir()
 	var rig := _joueur.get_node("CameraPivot")
 	rig.pitch_max_deg = _pitch_max
 	var bascule: Node3D = rig.get_node("PitchPivot")
@@ -714,10 +799,12 @@ func _ouvrir_l_aile() -> void:
 			_jouer_clip()
 
 
-# Il lâche la barre pour attaquer ou parer, et pendant tout le vol de combat.
+# Il lâche la barre pour attaquer ou parer, et pendant tout le vol de combat. Un dash ne
+# la lui fait pas lâcher.
 func _mains_sur_la_barre() -> bool:
 	var combat := _joueur.get_node("CombatJoueur")
-	return not combat.bouclier_leve() and (etat == Etat.PLANE or (etat == Etat.RETOUR and not combat.en_action()))
+	return not combat.bouclier_leve() and (etat == Etat.PLANE or (etat == Etat.RETOUR
+		and (not combat.en_action() or combat.geste_du_dash())))
 
 
 # Après un geste d'attaque, la pose de vol reprend.
@@ -901,6 +988,14 @@ func _pencher(ancien_cap: float, delta: float) -> void:
 		if _planeur.tenu() and not tenait:
 			_jouer_clip()
 		inclinaison = _planeur.inclinaison(inclinaison)
+	if _vif != null and etat == Etat.COMBAT:
+		inclinaison += _vif.penche()
+	if _dash != Vector3.ZERO:
+		# Tout le corps et l'aile se couchent du côté où il file.
+		var face := Vector3(sin(chevalier.rotation.y), 0.0, cos(chevalier.rotation.y))
+		inclinaison += deg_to_rad(reglages["vif"]["penche_dash_degres"]) * _dash.dot(face)
+		roulis += deg_to_rad(reglages["vif"]["roulis_dash_degres"]) * _dash.dot(face.cross(Vector3.UP))
+		poids = clampf(16.0 * delta, 0.0, 1.0)
 	chevalier.rotation.x = lerpf(chevalier.rotation.x, inclinaison, poids)
 	chevalier.rotation.z = lerpf(chevalier.rotation.z, roulis, poids)
 	rotation = Vector3(0.0, chevalier.rotation.y, chevalier.rotation.z)

@@ -1228,6 +1228,24 @@ du héros, et l'aile se place d'elle-même entre ses deux mains.
 La forme de l'aile est dans `outils/fabriquer_planeur.py`, qui réécrit
 `assets/planeur/planeur.glb`.
 
+## Vol de combat : dash et regard (`vol_combat_vif.gd`, bloc `vif` de `vol.json`, système `vol_combat_vif`)
+
+Carte d'essai seulement. Le dash en vol est celui de `capacites.json` : même distance,
+même attente, même coût. Pendant les secondes de combat, on pilote aussi au regard, en
+avançant. Angles en degrés depuis l'horizon.
+
+| Clé de `vif` | Effet |
+|---|---|
+| `angle_pique`, `angle_montee` | où commencent le piqué (vers le bas) et la montée (vers le haut) ; entre les deux, la zone neutre |
+| `angle_pique_plein`, `angle_montee_pleine` | où ils donnent toute leur vitesse |
+| `chute_pique`, `montee_max` | les plus grandes vitesses vers le bas et vers le haut (m/s) |
+| `vitesse_max` | la plus grande vitesse à plat après un piqué (m/s) |
+| `part_regagnee` | part de la hauteur piquée que l'on remonte en dépensant cette vitesse |
+| `reactivite`, `frein`, `ralentissement` | prise du piqué, puis perte de vitesse sans avancer et en avançant (m/s par seconde) |
+| `penche_pique_degres`, `penche_montee_degres` | le corps suit la trajectoire |
+| `penche_dash_degres`, `roulis_dash_degres` | le corps se couche du côté du dash |
+| `rappel_s` | durée du rappel des touches à l'entrée du combat |
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,

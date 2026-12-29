@@ -245,7 +245,7 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[sorts]` | rangé dans la barre, de quelle case à quelle case |
 | `[barre]` | objet posé dans la barre d'objets, ou utilisé depuis elle |
 | `[cible]` | choisie avec Tab ou au clic gauche, à quelle distance |
-| `[vol]` | décollage, fin du vol |
+| `[vol]` | décollage, fin du vol, dash en vol, bilan du vol de combat |
 | `[porte]` | ouverte, refermée |
 | `[terminal]` | commande tapée et sa réponse |
 | `[vagues]` | vague finie |

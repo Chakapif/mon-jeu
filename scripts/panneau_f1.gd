@@ -45,6 +45,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
 	"elephant_sauvage": "Éléphant : bête de guerre sauvage",
 	"planeur": "Vrai planeur (sinon la voile rouge)",
+	"vol_combat_vif": "Vol de combat : dash et pilotage au regard",
 	"ton_fantome": "Ton fantôme",
 	"infernal_sol_fendu": "Infernal : le sol se fend sous ses poings (sinon la zone rouge)",
 	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)"}
