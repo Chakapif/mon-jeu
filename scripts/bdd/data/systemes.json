@@ -93,6 +93,7 @@
 	"heros_rodeur": false,
 	"heros_realiste": false,
 	"meteorites": false,
+	"lieu_duelliste": false,
 	"lieu_sorcier": false,
 	"elephants_guerre": false,
 	"gobelin_voleur": false,
