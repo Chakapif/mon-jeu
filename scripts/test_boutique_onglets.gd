@@ -58,8 +58,9 @@ func _lancer() -> void:
 	for place in equipement.vers_dictionnaire():
 		equipement.retirer_objet(place)
 	equipement.equiper_objet("casque", "casque:rare:40")
-	equipement.equiper_objet("arme", "epee:legendaire:60")
-	equipement.equiper_objet("anneau_1", "anneau_vie:legendaire:60")
+	# Comme en jeu, une tendance : sans elle, la même épée en vente serait vraiment meilleure.
+	equipement.equiper_objet("arme", "epee:legendaire:60:force")
+	equipement.equiper_objet("anneau_1", "anneau_vie:legendaire:60:force")
 	_sac.charger_dictionnaire({"epee:rare:20": 1, "casque:epique:35": 1, "potion_vie": 7, "buche": 12, "hache_bucheron": 1})
 	# Gaspard vend tout : la fenêtre la plus remplie (sinon, voir test_trois_marchands.gd).
 	Catalogue.forcer_systeme("trois_marchands", false)
