@@ -13,6 +13,7 @@ extends Node3D
 
 const Mercenaire := preload("res://scripts/mercenaire.gd")
 const Mission := preload("res://scripts/mission.gd")
+const SceauDeRunes := preload("res://scripts/sceau_de_runes.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -310,8 +311,11 @@ func mourir_avec_le_coffre() -> void:
 		homme.mourir()
 
 
-# Son arme plantée en terre, sa coiffe dessus.
+# Son arme plantée en terre, sa coiffe dessus. Une magicienne laisse des runes au sol.
 func _planter(homme: Mercenaire) -> void:
+	if homme.fiche["arme"] == "":
+		SceauDeRunes.poser(_souvenirs, homme.global_position, 0.8, 1.5, Color(homme.fiche["souvenir"]))
+		return
 	var arme: Node3D = (load(homme.fiche["arme"]) as PackedScene).instantiate()
 	_souvenirs.add_child(arme)
 	arme.global_position = homme.global_position + Vector3(0.6, 0.9, 0.0)

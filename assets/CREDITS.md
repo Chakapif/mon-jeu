@@ -12,6 +12,7 @@
 | `dragons/na3ee1` — « Dragon Rigged » (https://poly.pizza/m/WIOTISRjeX), animations de vol ajoutées, ailes symétrisées, double face | na3ee1 | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `quaternius/rodeur` — tenue de « Modular Character Outfits - Fantasy » et tête de « Universal Base Characters », réunies | Quaternius | CC0 | aucune |
 | `creatures/elephant_guerre` — « Elephant » (https://poly.pizza/m/a27MA0rXyyj), arrondi, repeint, armure, nacelle, squelette et animations ajoutés | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `creatures/magiciennes/ancienne_des_bois.glb` — robe « Medieval Dress » (copie prise dans https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker), couleurs changées, découpée, allégée ; le reste en CC0 (voir son `License.txt`) | punkduck | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `quaternius/sorcier` — « Animated Wizard » (https://poly.pizza/m/kttbFvCl2C), fichier renommé | Quaternius | CC-BY 3.0 | citer auteur, titre, page et licence, aussi dans le jeu distribué |
 | `quaternius/maison-modulaire` — pièces du « Medieval Village MegaKit » (https://quaternius.com/packs/medievalvillagemegakit.html), images réduites | Quaternius | CC0 | aucune |
 | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |

@@ -217,7 +217,7 @@ func _tester_mourir_avec_le_chef() -> void:
 	_verifier(_compagnie.debout().size() == 5, "les cinq sont là")
 	chef.call().subir_degats(10000000)
 	_verifier(await _attendre(func() -> bool: return _compagnie.debout().is_empty(), 3.0) >= 0.0, "ils se jettent devant le héros, et tombent")
-	_verifier(_compagnie._souvenirs.get_child_count() >= 5, "leurs cinq armes restent plantées")
+	_verifier(_compagnie._souvenirs.get_child_count() >= 5, "quatre armes plantées, et les runes de la soigneuse")
 	await _images(30)
 	for ennemi: Node in _siege.ennemis_vivants():
 		ennemi.subir_degats(10000000)

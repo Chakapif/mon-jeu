@@ -40,7 +40,9 @@ var _chemin_perime_dans := 0.0
 
 
 func _lire_les_donnees() -> Dictionary:
-	var objets := [{"modele": fiche["arme"], "os": fiche.get("os", "handslot.r")}]
+	var objets := []
+	if fiche["arme"] != "":
+		objets.append({"modele": fiche["arme"], "os": fiche.get("os", "handslot.r")})
 	if fiche["autre_main"] != "":
 		objets.append({"modele": fiche["autre_main"], "os": "handslot.l"})
 	return Catalogue.completer_pnj({"id": "mercenaire", "nom": fiche["nom"], "attitude": "amical",
@@ -54,10 +56,27 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = Calques.OBSTACLES
 	if modele_racine.get_child_count() > 0:
-		AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "combat",
-			[anim_repos, COURSE, fiche["attaque"], MORT],
-			[anim_repos, COURSE] + ([fiche["attaque"]] if fiche.has("sceau") else []))  # elle trace jusqu'au bout
+		if not _reprendre_ses_animations(modele_racine.get_child(0)):
+			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "combat",
+				[anim_repos, COURSE, fiche["attaque"], MORT], [anim_repos, COURSE])
 		bibliotheque_animations = "combat"
+		_jouer(anim_repos)
+
+
+# Un modèle qui apporte ses gestes, avec un autre squelette que KayKit (les magiciennes).
+func _reprendre_ses_animations(modele: Node) -> bool:
+	for autre: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
+		if not autre.has_animation(fiche["attaque"]):
+			continue
+		var siennes := AnimationLibrary.new()
+		for nom: String in [anim_repos, COURSE, fiche["attaque"], MORT]:
+			var geste := autre.get_animation(nom).duplicate() as Animation  # l'import ne met aucune boucle
+			geste.loop_mode = Animation.LOOP_LINEAR if nom in [anim_repos, COURSE] else Animation.LOOP_NONE
+			siennes.add_animation(nom, geste)
+		lecteur.root_node = lecteur.get_path_to(autre.get_node(autre.root_node))
+		lecteur.add_animation_library("combat", siennes)
+		return true
+	return false
 
 
 ## [param vague] : sa vie suit celle des ennemis.
@@ -106,6 +125,9 @@ func _vivre(delta: float) -> void:
 			_proie = _choisir()
 		compagnie.attirer(self)
 	if _impact_dans >= 0.0:
+		var geste_a := float(fiche.get("geste_s", -1.0))
+		if _impact_dans > geste_a and _impact_dans - delta <= geste_a:
+			_jouer(anim_attaque, true)
 		_impact_dans -= delta
 		if _impact_dans < 0.0:
 			_agir()
@@ -122,7 +144,7 @@ func _vivre(delta: float) -> void:
 	if _recharge <= 0.0:
 		_recharge = float(fiche["cadence_s"])
 		_impact_dans = float(fiche["delai_s"])
-		_jouer(anim_attaque, true)
+		_jouer(anim_repos if fiche.has("geste_s") else anim_attaque, true)
 		if fiche.has("sceau"):
 			_sceau = SceauDeRunes.poser(compagnie, _proie.global_position, float(fiche["sceau"]["rayon_m"]), _impact_dans)
 	elif not lecteur.is_playing():
@@ -152,7 +174,6 @@ func _agir() -> void:
 		_sceau.fermer()
 		compagnie.sceller(_sceau.global_position, fiche)
 		_sceau = null
-		_jouer(anim_repos)
 		return
 	if not is_instance_valid(_proie):
 		return

@@ -1,0 +1,21 @@
+La gardienne du grimoire et l'ancienne des bois, assemblees pour ce jeu (Blender)
+a partir de pieces libres prises sur GitHub. Aucun fichier ne vient du site de MakeHuman.
+
+Les deux : corps, peau, yeux, sourcils, cils, bottes et cheveux (long01), equipe MakeHuman, CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+  corps : MPFB 2.0.18, https://github.com/makehumancommunity/mpfb2
+  le reste : copies prises dans https://github.com/Ismail-Bzk/Synthetic_Face_Generator
+  Modifications : visages regles, iris, peau et cheveux repeints, parties cachees enlevees, alleges.
+
+gardienne_du_grimoire.glb : robe et capuche « Monk robe » de Donitz, CC0 1.0
+  copie prise dans https://github.com/ffunch/vrm-avatar-maker
+  Modifications : couleurs changees, allegees. Aucun credit obligatoire.
+
+ancienne_des_bois.glb : robe « Medieval Dress » par punkduck, CC-BY 4.0, AUTEUR A CITER
+https://creativecommons.org/licenses/by/4.0/
+  copie prise dans https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker
+  Modifications : couleurs changees, decoupee, allegee.
+
+Course et chute (Running_A, Death_A) : gestes de Quaternius, CC0, transferes
+depuis banque/quaternius/personnages/king_I1gTjmuK2m.glb.
+Cape, manches, bijoux, batons, runes, fourrure, squelette des lueurs, repos, sort et soin : faits pour ce jeu.
