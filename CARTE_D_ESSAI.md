@@ -817,10 +817,10 @@ L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont cha
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper.
+Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper. Deux archers tirent depuis la nacelle ; s'il meurt, ceux qui restent tombent avec lui, se relèvent et se battent à pied.
 
 - **Où** : Un seul, derrière le château, au sud-est.
-- **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. F1, « Appeler un squelette », en fait venir un autre.
+- **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. Abattre les archers un par un à l'arc ou avec un sort : l'épée ne les atteint pas là-haut. F1, « Appeler un squelette », en fait venir un autre.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -834,6 +834,9 @@ Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, pu
 | héros projeté à (m) | 7 | 7 | `scripts/bdd/data/pnjs.json` |
 | sonné après avoir manqué (s) | 2.5 | 2.5 | `scripts/bdd/data/pnjs.json` |
 | sonné contre un mur (s) | 4 | 4 | `scripts/bdd/data/pnjs.json` |
+| archers sur son dos (3 au plus) | 2 | 2 | `scripts/bdd/data/pnjs.json` |
+| archers : ils se battent à pied après sa mort | true | true | `scripts/bdd/data/pnjs.json` |
+| archers : temps entre deux tirs, en fois le leur | 1.6 | 1.6 | `scripts/bdd/data/pnjs.json` |
 | secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
 
 ## Squelettes plus vifs
