@@ -224,8 +224,7 @@ func _adopter() -> void:
 
 func _commencer() -> void:
 	noter("Cethiel et Vorndrak se battent ensemble")
-	for qui: String in ["cethiel", "vorndrak"]:
-		corps(qui).add_to_group(SignesControles.SANS_MOT)  # rien d'écrit au-dessus d'eux
+	cethiel.add_to_group(SignesControles.SANS_MOT)  # rien d'écrit au-dessus d'elle ; Vorndrak n'a pas de contrôles
 	attaques._prevus.clear()
 	espace.mesurer_tout(joueur, _feux(), attaques._horloge)
 	_derniere.clear()

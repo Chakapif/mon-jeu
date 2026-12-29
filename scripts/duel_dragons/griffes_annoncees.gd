@@ -30,7 +30,8 @@ func _physics_process(delta: float) -> void:
 			_lacher_les_griffes()
 			boss._journal("griffes, joueur %s" % ("touché" if duel.coups.frapper("cethiel", "griffes", griffes.a_portee) else "manqué"))
 	elif _attente <= 0.0 and duel.joueur.get_node("CombatJoueur").est_vivant() \
-			and griffes.a_portee(duel.joueur.global_position):
+			and griffes.a_portee(duel.joueur.global_position) \
+			and boss.distance_bord(duel.joueur.global_position) > -0.5:  # sous son ventre (au bord de l'eau) : le coup de pied
 		_annonce = duel.reglages["griffes"]["annonce_s"]
 		_attente = duel.reglages["griffes"]["intervalle_s"]
 		griffes._montrer(boss)

@@ -15,7 +15,7 @@ const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const GIVRE := Color(0.6, 0.85, 1.0, 0.55)
 const DUREE_TEXTE := 0.9
 const GRANDS_EFFETS := "grands_effets"
-## Au-dessus de ceux de ce groupe, aucun mot (les deux dragons : duel_dragons.gd).
+## Au-dessus de ceux de ce groupe, aucun mot (Cethiel avec Vorndrak : duel_dragons.gd).
 const SANS_MOT := &"controles_sans_mot"
 
 var _ennemi: CharacterBody3D

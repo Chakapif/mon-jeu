@@ -126,7 +126,7 @@ func regarder(delta: float) -> void:
 		if not _vues.has(zone[0]):
 			_fermer_les_autres(zones, zone[0])
 			visees += 1 if zone[1].call(_duel.joueur.global_position) else 0
-			_vues[zone[0]] = {"depuis": _temps, "sortie": _sortie(zones, zone[2]), "etourdi": _reste_etourdi() > 0.0}
+			_vues[zone[0]] = {"depuis": _temps, "sortie": _sortie(zones, _frappe_dans(zone)), "etourdi": _reste_etourdi() > 0.0}
 		_vues[zone[0]]["vue"] = _temps
 
 
@@ -196,11 +196,24 @@ func _ou_est_il() -> String:
 		-1.0 if sol.is_empty() else ici.y - sol["position"].y, Array(nu).min(), Array(nu).max()]
 
 
+# Secondes avant que cette zone blesse là où est le joueur. La flamme de Cethiel part de sa
+# gueule et met du temps à arriver (boss.gd, _flamme_arrivee) : de loin, on a plus de temps.
+func _frappe_dans(zone: Array) -> float:
+	var boss: Node3D = _duel.cethiel
+	if not zone[0].begins_with("cethiel") or boss.phase != boss.Phase.RECUL:
+		return zone[2]
+	var ici := _duel.joueur.global_position as Vector3
+	var debut: float = boss._avance_gueule()
+	var loin := Vector2(ici.x - boss.global_position.x, ici.z - boss.global_position.z).length()
+	return zone[2] + boss.DUREE_FLAMME * clampf((loin - debut) / (float(boss.reglages["souffle"]["portee"]) - debut), 0.0, 1.0)
+
+
 # Une zone de plus : ferme-t-elle la sortie d'une autre, qu'on pouvait encore fuir ?
 func _fermer_les_autres(zones: Array, nouvelle: String) -> void:
 	var avant := zones.filter(func(z: Array) -> bool: return z[0] != nouvelle)
 	for zone: Array in avant:
-		if _vues.has(zone[0]) and _sortie(avant, zone[2]) >= 0.0 and _sortie(zones, zone[2]) < 0.0:
+		var quand := _frappe_dans(zone)
+		if _vues.has(zone[0]) and _sortie(avant, quand) >= 0.0 and _sortie(zones, quand) < 0.0:
 			_vues[zone[0]]["fermee"] = nouvelle
 
 
