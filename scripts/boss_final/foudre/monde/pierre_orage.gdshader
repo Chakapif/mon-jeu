@@ -14,6 +14,7 @@ uniform vec3 pierre : source_color = vec3(0.98, 0.95, 0.90);
 uniform vec3 lichen : source_color = vec3(0.30, 0.31, 0.27);
 uniform float part_lichen = 0.5;
 uniform float mouille = 1.0;
+uniform float coulures = 0.75;
 uniform vec3 teinte : source_color = vec3(0.7, 0.85, 1.0);
 uniform float eveil = 1.0;       // 0 : gravures éteintes
 
@@ -59,7 +60,8 @@ void fragment() {
 	float debout = 1.0 - smoothstep(0.35, 0.75, abs(nm.y));
 	float long_ = (abs(nm.x) > abs(nm.z) ? monde.z : monde.x);
 	float coule = texture(bruit, vec2(long_ * 0.23, monde.y * 0.018)).r;
-	couleur *= mix(1.0, 0.55 + 0.85 * smoothstep(0.30, 0.68, coule), debout * 0.75);
+	couleur *= mix(1.0, 0.55 + 0.85 * smoothstep(0.30, 0.68, coule), debout * coulures);
+	couleur *= 1.0 + 0.7 * debout;  // debout, elle ne reçoit presque rien du ciel
 	// Le lichen, sec et gris, sur les dessus et les arêtes.
 	vec3 petit = texture(bruit, monde.xz * 0.19 + monde.y * 0.11).rgb;
 	float gris = smoothstep(0.52, 0.66, petit.g * 0.6 + tache.g * 0.4 + nm.y * 0.06) * part_lichen;
@@ -83,8 +85,8 @@ void fragment() {
 	float flaque = dessus * smoothstep(0.52, 0.70, tache.r * 0.45 + petit.r * 0.60 - clair * 0.22) * mouille;
 	couleur *= 1.0 - (0.22 * dessus + 0.38 * flaque) * mouille;
 	vec3 norme = normalize(n + grain * mix(1.5, 0.12, flaque) + vec3(pente.x * 0.9, pente.y * 0.6, 0.0));
-	float rude = mix(mix(0.92, 0.62, dessus * mouille), 0.16, flaque);
-	float brille = mix(0.25, 0.5, flaque);
+	float rude = mix(mix(0.92, 0.62, dessus * mouille), 0.26, flaque);
+	float brille = mix(0.22, 0.42, flaque);
 	vec3 feu = vec3(0.0);
 	if (courant + fentes > 0.0) {
 		vec2 q = abs(nm.y) > 0.7 ? monde.xz : (abs(nm.x) > abs(nm.z) ? monde.zy : monde.xy);
@@ -103,11 +105,14 @@ void fragment() {
 		float place = smoothstep(0.36, 0.60, texture(bruit, q * 0.017 + TIME * 0.003).r);
 		float sol = smoothstep(0.35, 0.75, nm.y);
 		float trait = smoothstep(0.35, 0.95, fissure.r);
-		float force = (trait * 1.5 + fissure.r * 0.35) * (0.10 + passe) * (0.35 + 0.65 * place) * mix(courant, courant_au_sol, sol);
-		// Entre deux dalles : les côtés de la pierre, là où l'on voit dedans.
-		float cote = 1.0 - smoothstep(0.15, 0.45, abs(nm.y));
-		float file = texture(bruit, vec2((monde.x + monde.z) * 0.045 - TIME * 0.05, (monde.x - monde.z) * 0.045)).g;
-		force += fentes * cote * (0.08 + smoothstep(0.52, 0.72, file));
+		float force = (trait * 1.5 + fissure.r * 0.35) * (0.16 + passe) * (0.45 + 0.55 * place) * mix(courant, courant_au_sol, sol);
+		// Entre deux dalles : des filets minces sur les côtés de la pierre, et leur lueur au fond.
+		if (fentes > 0.0) {
+			float cote = 1.0 - smoothstep(0.15, 0.45, abs(nm.y));
+			float filet = texture(fissures, q / 1.9 + vec2(TIME * 0.02, 0.0)).r;
+			float file = smoothstep(0.42, 0.66, texture(bruit, monde.xz * 0.05 - TIME * 0.035).g);
+			force += fentes * cote * (smoothstep(0.35, 0.9, filet) * 1.6 + 0.10) * (0.12 + file);
+		}
 		if (force > 0.002) {
 			for (int i = 0; i < 8; i++) {
 				vec4 zone = texelFetch(zones, ivec2(i, 0), 0);
