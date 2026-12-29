@@ -1,0 +1,170 @@
+extends Node3D
+## =============================================================================
+## bucher.gd — Un bûcher d'alarme au sommet d'une colline : du bois, un feu, sa fumée
+## =============================================================================
+## Une torche allumée posée contre lui assez longtemps, et il prend. Sa fumée se voit de
+## toute la carte : c'est elle qui dit où en est la course (feux.gd). Un feu qu'un garde va
+## étouffer faiblit d'abord, et sa fumée avec lui.
+
+const Flamme := preload("res://scripts/lieux/flamme.gd")
+const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
+const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
+const TRONC := "res://assets/nature/tronc_fin.glb"
+const Calques := preload("res://scripts/calques.gd")
+const HAUT := 1.5       # m : le dessus du tas
+const LONG := 3.04      # m : le tronc du modèle
+
+var allume := false
+## De 0 à 1 : où en est le bois qu'on allume.
+var prise := 0.0
+## Le garde de ce sommet, null s'il n'y en a pas.
+var garde: CharacterBody3D
+## Secondes avant que son garde l'étouffe.
+var reste := 0.0
+
+var _flamme: Node3D
+var _amorce: Node3D     # la petite flamme du bois qui prend
+var _fumee := CPUParticles3D.new()
+static var _bois: StandardMaterial3D
+static var _gris: ShaderMaterial
+
+
+func _ready() -> void:
+	_empiler()
+	_flamme = Flamme.poser(self, Vector3.UP * HAUT * 0.75, 2.6, 17.0)
+	_flamme.energie = 2.6
+	_amorce = Flamme.poser(self, Vector3(0.55, 0.35, 0.0), 0.7, 5.0)
+	_monter_la_fumee()
+	eteindre(0.0)
+	_amorce.eteindre(0.0)
+
+
+func allumer(duree := 1.2) -> void:
+	allume = true
+	prise = 0.0
+	_flamme.allumer(duree)
+	_amorce.eteindre(0.6)
+	_fumee.emitting = true
+	_fumee.speed_scale = 1.0
+
+
+func eteindre(duree := 0.8) -> void:
+	allume = false
+	prise = 0.0
+	_flamme.eteindre(duree)
+	_fumee.emitting = false
+
+
+## Le bois prend tant que la torche est contre lui, et refroidit sinon. Vrai : il est pris.
+func chauffer(delta: float, duree: float, dessus: bool) -> bool:
+	prise = clampf(prise + (delta / duree if dessus else -delta / duree * 0.5), 0.0, 1.0)
+	if (prise > 0.05) != _amorce.allumee:
+		if prise > 0.05:
+			_amorce.allumer(0.3)
+		else:
+			_amorce.eteindre(0.3)
+	return prise >= 1.0
+
+
+## De 1, franc, à 0 : sur le point de mourir.
+func faiblir(part: float) -> void:
+	_flamme.energie = 2.6 * lerpf(0.25, 1.0, part)
+	_flamme.scale = Vector3.ONE * lerpf(0.45, 1.0, part)
+
+
+# --- L'image ---------------------------------------------------------------------------------
+
+# Trois perches en faisceau, un tas de bois croisé dessous. Un seul modèle, un seul dessin.
+func _empiler() -> void:
+	var places: Array[Transform3D] = []
+	for i in 3:
+		var tour := Basis(Vector3.UP, TAU * i / 3.0 + 0.4)
+		places.append(_tronc(tour * Vector3(1.15, 0.0, 0.0), tour * Vector3(-0.22, 3.5, 0.12), 0.75))
+	for etage in 5:
+		for cote: float in [-1.0, 1.0]:
+			var tour := Basis(Vector3.UP, (PI / 2.0 if etage % 2 == 0 else 0.0) + 0.12 * etage * cote)
+			var large := 0.42 - etage * 0.05
+			var y := 0.12 + etage * 0.26
+			places.append(_tronc(tour * Vector3(-0.85 + etage * 0.06, y, cote * large), tour * Vector3(0.85 - etage * 0.06, y, cote * large), 1.0))
+	var semis := MultiMesh.new()
+	semis.transform_format = MultiMesh.TRANSFORM_3D
+	var source: Node = (load(TRONC) as PackedScene).instantiate()
+	semis.mesh = (source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	source.free()
+	semis.instance_count = places.size()
+	for i in places.size():
+		semis.set_instance_transform(i, places[i])
+	var tas := MultiMeshInstance3D.new()
+	tas.multimesh = semis
+	tas.material_override = bois()
+	add_child(tas)
+	# Comme un arbre : on s'y heurte, et ce n'est pas du sol.
+	var corps := StaticBody3D.new()
+	corps.collision_layer = Calques.ARBRES
+	corps.collision_mask = 0
+	var forme := CollisionShape3D.new()
+	var rond := CylinderShape3D.new()
+	rond.radius = 0.95
+	rond.height = HAUT
+	forme.shape = rond
+	forme.position.y = HAUT / 2.0
+	corps.add_child(forme)
+	add_child(corps)
+
+
+# Le tronc du modèle est couché le long de X : d'un point à un autre.
+static func _tronc(de: Vector3, a: Vector3, gros: float) -> Transform3D:
+	var axe := (a - de).normalized()
+	var haut := Vector3.UP if absf(axe.y) < 0.9 else Vector3.FORWARD
+	var travers := axe.cross(haut).normalized()
+	return Transform3D(Basis(axe * de.distance_to(a) / LONG, travers.cross(axe) * gros, travers * gros), (de + a) / 2.0)
+
+
+static func bois() -> StandardMaterial3D:
+	if _bois == null:
+		_bois = StandardMaterial3D.new()
+		_bois.albedo_texture = load("res://assets/nature/tronc.webp")
+		_bois.normal_enabled = true
+		_bois.normal_texture = load("res://assets/nature/tronc_relief.webp")
+		_bois.roughness = 1.0
+		_bois.metallic_specular = 0.2
+	return _bois
+
+
+func _monter_la_fumee() -> void:
+	if _gris == null:
+		_gris = ShaderMaterial.new()
+		_gris.shader = PLANCHE
+		_gris.set_shader_parameter("planche", FUMEE)
+		_gris.set_shader_parameter("cases", Vector2(8, 8))
+		_gris.set_shader_parameter("recolore", 1.0)
+		_gris.set_shader_parameter("sombre", Color(0.1, 0.1, 0.11))
+		_gris.set_shader_parameter("milieu", Color(0.27, 0.27, 0.28))
+		_gris.set_shader_parameter("clair", Color(0.5, 0.49, 0.48))
+	_fumee.mesh = QuadMesh.new()
+	_fumee.material_override = _gris
+	_fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fumee.amount = 22
+	_fumee.lifetime = 11.0
+	_fumee.position.y = HAUT + 1.6
+	_fumee.direction = Vector3.UP
+	_fumee.spread = 6.0
+	_fumee.initial_velocity_min = 3.0
+	_fumee.initial_velocity_max = 3.8
+	_fumee.gravity = Vector3(0.16, 0.0, 0.07)  # le vent
+	_fumee.angle_max = 360.0
+	_fumee.anim_speed_min = 1.0
+	_fumee.anim_speed_max = 1.0
+	_fumee.scale_amount_min = 5.5
+	_fumee.scale_amount_max = 7.5
+	var courbe := Curve.new()
+	courbe.max_value = 1.6
+	for point: Vector2 in [Vector2(0.0, 0.22), Vector2(0.4, 0.8), Vector2(1.0, 1.6)]:
+		courbe.add_point(point)
+	_fumee.scale_amount_curve = courbe
+	var fondu := Gradient.new()
+	fondu.offsets = PackedFloat32Array([0.0, 0.08, 0.6, 1.0])
+	fondu.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
+	_fumee.color_ramp = fondu
+	_fumee.visibility_aabb = AABB(Vector3(-15, -2, -15), Vector3(45, 60, 40))
+	add_child(_fumee)
