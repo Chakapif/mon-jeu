@@ -79,6 +79,9 @@ var hauteur := 0.0
 var _formes: Array[CollisionShape3D] = []
 var _rang_des_formes := PackedInt32Array()   # point qui allume chaque forme
 
+## Un autre dessin que celui d'ici (effets_dragons/mur.gd). Ce qui brûle ne change pas.
+var allure: Node3D
+
 ## Heure (celle de l'appelant) où tout s'éteint.
 var fin := AUCUNE_FIN
 var debut := 0.0        ## le premier point s'allume
@@ -123,6 +126,13 @@ func poser(les_points: PackedVector3Array, les_bords: PackedVector3Array,
 	demis.resize(points.size())
 	_bords = les_bords
 	_coupures = coupures
+	if allure != null:
+		for i in points.size():
+			demis[i] = Vector2(les_bords[i * 2].x - les_bords[i * 2 + 1].x, les_bords[i * 2].z - les_bords[i * 2 + 1].z).length() / 2.0
+		if bloquant:
+			_barrer(coupures)
+		allure.poser(self, coupures, fumee)
+		return
 	var sommets := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
@@ -181,6 +191,8 @@ func poser(les_points: PackedVector3Array, les_bords: PackedVector3Array,
 
 
 func retirer() -> void:
+	if allure != null:
+		allure.retirer()
 	for noeud in _noeuds:
 		noeud.queue_free()
 	_noeuds.clear()
@@ -212,6 +224,8 @@ func avancer(temps: float) -> void:
 	for k in _formes.size():
 		_formes[k].disabled = temps < heures[_rang_des_formes[k]] or temps >= fin
 	var force := clampf(1.0 - (temps - fin) / _fondu, 0.0, 1.0)
+	if allure != null:
+		allure.avancer(temps, force)
 	for matiere in _matieres:
 		matiere.set_shader_parameter("temps", temps)
 		matiere.set_shader_parameter("force", force)
