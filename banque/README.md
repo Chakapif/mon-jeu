@@ -29,3 +29,5 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |
 | `effets/cercle_de_lances` | un effet remplacé dans le combat de Sauron, prêt à resservir : script, dessins, réglages |
 | `boss/ver_dessine` | le premier Ver géant du combat final : tête, anneau et peau dessinée |
+| `mesh2motion/gestes` | mouvements humains : courses, coups d'épée, gardes, tirs, chutes |
+| `accad/gestes` | captures de mouvement d'acteurs (CC BY 3.0) |
