@@ -13,6 +13,8 @@ const TRONC := "res://assets/nature/tronc_fin.glb"
 const Calques := preload("res://scripts/calques.gd")
 const HAUT := 1.5       # m : le dessus du tas
 const LONG := 3.04      # m : le tronc du modèle
+## Au-delà, le tas n'est plus que de simples rondins, sans ombre : 260 triangles, pas 3 400.
+const DETAIL_M := 45.0
 
 var allume := false
 ## De 0 à 1 : où en est le bois qu'on allume.
@@ -86,18 +88,20 @@ func _empiler() -> void:
 			var large := 0.42 - etage * 0.05
 			var y := 0.12 + etage * 0.26
 			places.append(_tronc(tour * Vector3(-0.85 + etage * 0.06, y, cote * large), tour * Vector3(0.85 - etage * 0.06, y, cote * large), 1.0))
-	var semis := MultiMesh.new()
-	semis.transform_format = MultiMesh.TRANSFORM_3D
 	var source: Node = (load(TRONC) as PackedScene).instantiate()
-	semis.mesh = (source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	var tronc := (source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	source.free()
-	semis.instance_count = places.size()
-	for i in places.size():
-		semis.set_instance_transform(i, places[i])
-	var tas := MultiMeshInstance3D.new()
-	tas.multimesh = semis
-	tas.material_override = bois()
-	add_child(tas)
+	_semer("Tas", tronc, places).visibility_range_end = DETAIL_M
+	var rondin := CylinderMesh.new()
+	rondin.height = LONG
+	rondin.top_radius = tronc.get_aabb().size.y * 0.42
+	rondin.bottom_radius = tronc.get_aabb().size.y * 0.5
+	rondin.radial_segments = 5
+	rondin.rings = 0
+	var couche := Transform3D(Basis(Vector3.BACK, PI / 2.0), Vector3.ZERO)  # debout chez Godot
+	var loin := _semer("TasDeLoin", rondin, places.map(func(p: Transform3D) -> Transform3D: return p * couche))
+	loin.visibility_range_begin = DETAIL_M
+	loin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Comme un arbre : on s'y heurte, et ce n'est pas du sol.
 	var corps := StaticBody3D.new()
 	corps.collision_layer = Calques.ARBRES
@@ -110,6 +114,21 @@ func _empiler() -> void:
 	forme.position.y = HAUT / 2.0
 	corps.add_child(forme)
 	add_child(corps)
+
+
+func _semer(nom: String, maillage: Mesh, places: Array) -> MultiMeshInstance3D:
+	var semis := MultiMesh.new()
+	semis.transform_format = MultiMesh.TRANSFORM_3D
+	semis.mesh = maillage
+	semis.instance_count = places.size()
+	for i in places.size():
+		semis.set_instance_transform(i, places[i])
+	var tas := MultiMeshInstance3D.new()
+	tas.name = nom
+	tas.multimesh = semis
+	tas.material_override = bois()
+	add_child(tas)
+	return tas
 
 
 # Le tronc du modèle est couché le long de X : d'un point à un autre.
@@ -144,7 +163,7 @@ func _monter_la_fumee() -> void:
 	_fumee.mesh = QuadMesh.new()
 	_fumee.material_override = _gris
 	_fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fumee.amount = 22
+	_fumee.amount = 12  # peu de grands carrés transparents : ils coûtent cher
 	_fumee.lifetime = 11.0
 	_fumee.position.y = HAUT + 1.6
 	_fumee.direction = Vector3.UP
@@ -155,8 +174,8 @@ func _monter_la_fumee() -> void:
 	_fumee.angle_max = 360.0
 	_fumee.anim_speed_min = 1.0
 	_fumee.anim_speed_max = 1.0
-	_fumee.scale_amount_min = 5.5
-	_fumee.scale_amount_max = 7.5
+	_fumee.scale_amount_min = 5.0
+	_fumee.scale_amount_max = 6.5
 	var courbe := Curve.new()
 	courbe.max_value = 1.6
 	for point: Vector2 in [Vector2(0.0, 0.22), Vector2(0.4, 0.8), Vector2(1.0, 1.6)]:
