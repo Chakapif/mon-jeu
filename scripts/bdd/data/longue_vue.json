@@ -8,6 +8,8 @@
 	"regard_haut_degres": 80.0,
 
 	"duree_visee": 0.2,
+	"_releve_ms_par_image": "La visée relève toute la carte pour nommer ce qu'elle touche : au plus tant de millisecondes par image.",
+	"releve_ms_par_image": 4.0,
 	"pas_zoom": 1.2,
 	"crans_au_depart": 4.0,
 	"hauteur_yeux": 1.6,
