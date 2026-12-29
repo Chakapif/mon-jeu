@@ -417,8 +417,13 @@ func _essayer_les_fiches() -> void:
 			trop_hautes.append("%s (%d prévus, %d lignes)" % [id, prevue, aide.get_line_count()])
 		aide.free()
 	_verifier(trop_hautes.is_empty(), "chaque explication tient dans l'écran %s" % [trop_hautes])
+	# En combat, une case qui se coche seule ne doit pas refaire toute la liste.
+	var avant: Array = _panneau._contenu.get_children()
 	await _cliquer(_case(jouables[0]))
 	_verifier(_case(jouables[0]).button_pressed, "elle se coche aussi")
+	var apres: Array = _panneau._contenu.get_children()
+	_verifier(_rangees() == jouables and avant.slice(1) == apres.slice(1) and avant[0] != apres[0],
+		"une case cochée refait sa rangée, pas les %d autres" % (jouables.size() - 1))
 	var liste: Node = get_first_node_in_group("liste_a_tester")
 	_verifier(not liste.ajouter({"texte": "Non"})["ok"] and not liste.remplacer([])["ok"]
 		and not liste.retirer(jouables[0])["ok"] and FileAccess.get_file_as_string(Liste.FICHIER) == fichier,
