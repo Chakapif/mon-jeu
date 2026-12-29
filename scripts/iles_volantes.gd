@@ -77,6 +77,8 @@ func _ready() -> void:
 	add_to_group("iles_volantes")
 	_matiere.vertex_color_use_as_albedo = true
 	_matiere.roughness = 0.9
+	# Sur la carte d'essai, l'ambiance leur donne la pierre du décor (ambiance.gd).
+	get_tree().call_group(&"pierre_des_iles", "adoucir_les_iles", self)
 	# Les modèles sont lus tout de suite, pour ne rien charger à l'apparition.
 	for nom: String in ARBRES + ROCHERS + BUISSONS:
 		_modeles[nom] = _lire_mesh(nom)
