@@ -72,6 +72,7 @@
 	"etourdi_sans_etoiles": false,
 	"textes_clic_droit": false,
 	"boss_final": false,
+	"roi_dechu": false,
 	"attaque_1_zone": false,
 	"construction": false,
 	"heros_rodeur": false,

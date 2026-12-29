@@ -135,7 +135,7 @@ func _lancer() -> void:
 func _controler_ses_regles() -> void:
 	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
 	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
-		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final",
+		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final", "roi_dechu",
 		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
 		"meteorites", "chemins_ennemis", "elephants_guerre", "numeros_d_objets", "tours_du_dome", "camera_dos_au_mur",
