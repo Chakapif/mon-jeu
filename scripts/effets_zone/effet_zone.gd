@@ -485,8 +485,11 @@ func _peinture(shader: Shader) -> ShaderMaterial:
 func _dire_le_geste(peinture: ShaderMaterial) -> void:
 	var couleurs: Dictionary = _lire("gestes")[geste]
 	peinture.set_shader_parameter("geste", GESTES.find(geste))
-	peinture.set_shader_parameter("lisere", Color(couleurs["lisere"]))
+	# Sur un sol clair, l'or pâle se perdrait : il fonce autour de son cœur blanc.
+	var clair := smoothstep(0.3, 0.45, _couleur_du_sol().get_luminance())
+	peinture.set_shader_parameter("lisere", Color(couleurs["lisere"]).lerp(Color(couleurs.get("sur_clair", couleurs["lisere"])), clair))
 	peinture.set_shader_parameter("lisere_vif", Color(couleurs["vif"]))
+	peinture.set_shader_parameter("clair", clair)
 	for nom in ["epais_m", "eclaire_m", "flammes_m", "rais_m", "rais_couvre", "brise", "veines_or"]:
 		peinture.set_shader_parameter(nom, couleurs.get(nom, 0.0))
 

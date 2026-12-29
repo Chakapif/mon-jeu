@@ -209,16 +209,35 @@ static func _noeud(x: int, y: int) -> Vector2:
 
 
 func _cercle() -> void:
-	print("\n-- Le cercle bas --")
-	var forme := Roche.pic(5, 1).get_aabb()
-	_verifier(forme.end.y <= 1.001, "aucune lance ne dépasse la hauteur à sauter (%.3f)" % forme.end.y)
+	print("\n-- La vague de roche --")
+	var forme := Roche.dalle(2).get_aabb()
+	_verifier(forme.end.y < 0.001 and maxf(forme.size.x, forme.size.z) < 1.01,
+		"une dalle affleure le sol, large d'un mètre au plus (%.2f)" % maxf(forme.size.x, forme.size.z))
+	for graine in Roche.FORMES:
+		var noyaux := {}
+		var brut: PackedFloat32Array = Roche.dalle(graine).surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+		for i in range(0, brut.size(), 4):
+			noyaux[Vector2(brut[i], brut[i + 2])] = true
+		_verifier(noyaux.size() in range(3, 7), "dalle %d : déjà fendue, en %d morceaux" % [graine, noyaux.size()])
+	var camera := Camera3D.new()
+	_monde.add_child(camera)
+	camera.current = true
 	var cercle: Node3D = load("res://scenes/effets_zone/cercle.tscn").instantiate()
 	_monde.add_child(cercle)
 	cercle.annoncer(9.0, 0.8, 0.4)
 	cercle.suivre(Vector3(3, 0, 0), 4.0)
 	_verifier(cercle.global_position.is_equal_approx(Vector3(3, 0, 0)) and is_equal_approx(cercle._matieres[0].get_shader_parameter("rayon"), 4.0),
-		"il suit le joueur et se referme")
-	cercle.annuler()
+		"elle suit le joueur et se referme")
+	_verifier(cercle._matieres.all(func(m: ShaderMaterial) -> bool: return is_equal_approx(m.get_shader_parameter("hauteur"), 0.8)),
+		"la vague, sa lueur, ses éclats et sa poussière connaissent la hauteur à sauter")
+	cercle.frapper()
+	await process_frame
+	_verifier(absf(camera.h_offset) + absf(camera.v_offset) > 0.0, "au coup, la caméra tremble")
+	for i in 90:
+		await process_frame
+	_verifier(not is_instance_valid(cercle), "après le coup, elle s'efface toute seule")
+	_verifier(camera.h_offset == 0.0 and camera.v_offset == 0.0, "et la caméra est remise droite")
+	camera.queue_free()
 	await process_frame
 
 
@@ -245,6 +264,14 @@ func _annonces() -> void:
 				return is_equal_approx(noeud.material_override.get_shader_parameter("part"), 0.4)), "tout avance avec le délai")
 		braise.annuler()
 		or_lisse.annuler()
+	var sur_sable: EffetZone = load("res://scenes/effets_zone/annonce.tscn").instantiate()
+	sur_sable.geste = "parer"
+	sur_sable.teinte_du_sol = Color("8a6d49")
+	_monde.add_child(sur_sable)
+	sur_sable.annoncer(Transform3D.IDENTITY, EffetZone.rond(1.0)[0], EffetZone.rond(1.0)[1], Vector3.ZERO)
+	_verifier((_reglage(sur_sable, "lisere") as Color).get_luminance() < 0.75 * EffetZone.couleur_du_geste("parer").get_luminance(),
+		"sur du sable clair, l'or fonce autour de son cœur blanc")
+	sur_sable.annuler()
 	var inconnu := _annoncer("squelette", "parer", EffetZone.rond(1.0), Vector3.ZERO)
 	_verifier(_reglage(inconnu, "fond") == Color(connus["pierre"]["fond"]), "sans ligne à son nom, un ennemi a la pierre")
 	inconnu.frapper()

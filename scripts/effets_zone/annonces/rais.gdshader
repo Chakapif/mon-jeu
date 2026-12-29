@@ -7,6 +7,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 
 uniform vec3 lisere : source_color = vec3(0.95, 0.85, 0.65);
 uniform float rais_m = 3.0;
+uniform float clair = 0.0;         // le sol : 0 sombre, 1 clair comme du sable
 uniform float rais_couvre = 0.85;  // 0 : de la lumière pure, perdue sur un sol clair
 
 varying vec2 lu;     // le long du bord, et hauteur de 0 à 1
@@ -37,6 +38,8 @@ void fragment() {
 	float haut = mix(0.45, 1.0, large) * (0.4 + 0.6 * part);
 	float monte = pow(clamp(1.0 - lu.y / haut, 0.0, 1.0), 1.7);
 	float vif = rai * monte * smoothstep(0.0, 0.12, part) * tient() * mix(1.0, 0.35, devant) * step(dedans, 0.06);
+	vif = min(vif, 1.0);
+	vif = mix(vif, 1.0 - (1.0 - vif) * (1.0 - vif), clair);  // plus dense, là où la lumière ne suffit pas
 	ALBEDO = lisere * vif;
 	ALPHA = clamp(vif * rais_couvre, 0.0, 1.0);
 }
