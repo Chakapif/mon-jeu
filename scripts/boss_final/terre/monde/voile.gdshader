@@ -32,7 +32,7 @@ void vertex() {
 		vec3 droite = INV_VIEW_MATRIX[0].xyz;
 		droite = normalize(vec3(droite.x, 0.0, droite.z) + vec3(0.0001));
 		float large = mix(5.0, 11.0, t.w);
-		float haut = mix(0.7, 2.0, t.z);
+		float haut = mix(0.4, 1.2, t.z);
 		vec3 monde = centre + droite * (UV.x - 0.5) * large + vec3(0.0, (1.0 - UV.y) * haut - 0.08, 0.0);
 		VERTEX = (inverse(MODEL_MATRIX) * vec4(monde, 1.0)).xyz;
 		lu = vec2(UV.x * large * 0.12, 1.0 - UV.y);

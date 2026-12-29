@@ -34,11 +34,11 @@
 			"astre": {
 				"azimut_deg": 292.0,
 				"hauteur_deg": 15.0,
-				"couleur": "e6e5e4",
+				"couleur": "f2e2ca",
 				"energie": 1.45
 			},
 			"ambiante": {
-				"couleur": "8a93a4",
+				"couleur": "8e919a",
 				"energie": 0.62
 			},
 			"brume": {
@@ -54,18 +54,19 @@
 				"fin_m": 150.0,
 				"courbe": 0.7,
 				"opacite": 0.98,
-				"soleil": 0.2,
+				"soleil": 0.08,
 				"portee_lointains_m": 190.0
 			},
 			"ciel": {
-				"haut": "44474f",
-				"horizon": "857b6d",
-				"nuage": "57514b",
+				"haut": "46474b",
+				"horizon": "8b7b66",
+				"nuage": "5b5147",
 				"mur": "2b241e",
 				"mur_clair": "7c6d5b",
 				"astre": "fff1dc",
-				"astre_force": 1.4,
+				"astre_force": 0.85,
 				"astre_deg": 1.3,
+				"astre_flou": 1.0,
 				"halo": 0.55,
 				"couvert": 0.75,
 				"force_etoiles": 0.0,
@@ -74,17 +75,17 @@
 				"mur_large": 1.35
 			},
 			"sable": {
-				"clair": "a8977e",
-				"sombre": "675a4a",
-				"poussiere": "a89a84",
-				"envol": "b3a58f",
+				"clair": "b29975",
+				"sombre": "6d5a44",
+				"poussiere": "b39f80",
+				"envol": "bca888",
 				"relief": 1.0
 			},
 			"vent": {
 				"force": 1.0,
 				"allure_m_s": 10.0,
-				"nappes": 34,
-				"opacite": 0.3,
+				"nappes": 40,
+				"opacite": 0.44,
 				"embruns": 0.5
 			},
 			"gres": "6b5b4a"
@@ -126,6 +127,7 @@
 				"astre": "dfe8fb",
 				"astre_force": 1.5,
 				"astre_deg": 1.0,
+				"astre_flou": 0.2,
 				"halo": 0.35,
 				"couvert": 0.45,
 				"force_etoiles": 0.9,

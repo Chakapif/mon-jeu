@@ -295,7 +295,7 @@ func _regler_le_ciel(habit: ShaderMaterial) -> void:
 	habit.set_shader_parameter("bruit", BRUIT)
 	for nom: String in ["haut", "horizon", "nuage", "mur", "mur_clair", "astre"]:
 		habit.set_shader_parameter(nom, Color(str(fiche[nom])))
-	for nom: String in ["astre_force", "astre_deg", "halo", "couvert", "force_etoiles", "mur_haut", "mur_large"]:
+	for nom: String in ["astre_force", "astre_deg", "astre_flou", "halo", "couvert", "force_etoiles", "mur_haut", "mur_large"]:
 		habit.set_shader_parameter(nom, float(fiche[nom]))
 	if float(fiche["force_etoiles"]) > 0.0:
 		habit.set_shader_parameter("etoiles", load("res://assets/ciel/etoiles.webp"))
@@ -467,5 +467,9 @@ func _habit_lointain(couleur: Texture2D, relief: Texture2D, teinte: Color) -> Sh
 	habit.set_shader_parameter("couleur", couleur)
 	habit.set_shader_parameter("relief", relief)
 	habit.set_shader_parameter("teinte", teinte)
+	habit.set_shader_parameter("soleil", Color(str(_v["astre"]["couleur"])))
+	habit.set_shader_parameter("soleil_force", float(_v["astre"]["energie"]))
+	habit.set_shader_parameter("ambiante", Color(str(_v["ambiante"]["couleur"])))
+	habit.set_shader_parameter("ambiante_force", float(_v["ambiante"]["energie"]))
 	_habits_lointains.append(habit)
 	return habit

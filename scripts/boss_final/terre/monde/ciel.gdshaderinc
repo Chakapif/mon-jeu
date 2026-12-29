@@ -11,12 +11,19 @@ uniform vec3 astre : source_color = vec3(1.0, 0.95, 0.85);
 uniform vec3 vers_astre = vec3(0.0, 0.2, 1.0);
 uniform float astre_force = 1.5;
 uniform float astre_deg = 1.1;
+uniform float astre_flou = 0.0;     // 0 : un disque net ; 1 : une tache que la poussière noie
 uniform float halo = 0.6;
 uniform float couvert = 0.7;        // ce que la poussière cache du ciel
 uniform float force_etoiles = 0.0;
 uniform vec3 vers_mur = vec3(1.0, 0.0, 0.0);
 uniform float mur_haut = 0.32;
 uniform float mur_large = 0.9;      // de chaque côté, en radians
+
+
+// La lumière de l'astre, répandue dans la poussière. [s] : 1 quand on le regarde en face.
+vec3 lueur(float s) {
+	return astre * (0.30 * pow(s, 5.0) + 0.55 * pow(s, 40.0)) * halo;
+}
 
 
 vec3 ciel_vers(vec3 d, float temps) {
@@ -36,11 +43,12 @@ vec3 ciel_vers(vec3 d, float temps) {
 		ciel += textureLod(etoiles, globe, 0.0).rgb * force_etoiles * smoothstep(0.05, 0.4, h) * (1.0 - voiles * 0.8);
 	}
 	// La lumière se répand dans la poussière, et borde les voiles de son côté.
-	vec3 eclaire = astre * (0.30 * pow(s, 5.0) + 0.55 * pow(s, 40.0)) * halo;
+	vec3 eclaire = lueur(s);
 	ciel = mix(ciel, nuage + astre * pow(s, 3.0) * 0.28 * halo, voiles * couvert * smoothstep(0.02, 0.2, h));
 	ciel += eclaire;
-	float angle = degrees(acos(clamp(dot(d, vers_astre), -1.0, 1.0)));
-	ciel += astre * astre_force * smoothstep(astre_deg, astre_deg * 0.88, angle) * mix(1.0, 0.35, voiles);
+	float part = degrees(acos(clamp(dot(d, vers_astre), -1.0, 1.0))) / astre_deg;
+	float disque = mix(smoothstep(1.0, 0.88, part), exp(-1.6 * part * part) + 0.28 * exp(-0.5 * part), astre_flou);
+	ciel += astre * astre_force * disque * mix(1.0, 0.35, voiles);
 
 	// Le mur de sable : des bourgeons énormes, sombres dessous, éclairés du côté de l'astre.
 	float az = acos(clamp(dot(normalize(d.xz), normalize(vers_mur.xz)), -1.0, 1.0));
