@@ -145,7 +145,7 @@ func _grossit_de_loin() -> float:
 func _squelette_de(cible: Node3D) -> Skeleton3D:
 	var meilleur: Skeleton3D = null
 	for ou: Variant in [cible.get("apparence"), cible, cible.get_parent()]:
-		if not ou is Node3D or not is_instance_valid(ou):
+		if not is_instance_valid(ou) or not ou is Node3D:  # son corps a pu disparaître avant elle
 			continue
 		for os: Skeleton3D in ou.find_children("*", "Skeleton3D", true, false):
 			if meilleur == null or os.global_position.distance_to(cible.global_position) < meilleur.global_position.distance_to(cible.global_position):

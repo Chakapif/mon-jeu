@@ -58,6 +58,7 @@ func commencer() -> void:
 
 func _un_morceau(charge: int, ou: Vector3) -> Node3D:
 	var morceau := Elementaire.new(charge, 1)
+	morceau.fin_gagnee = p.gagner
 	add_child(morceau)
 	morceau.placer(ou)
 	for joueur: Node3D in p.joueurs:
