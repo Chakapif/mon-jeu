@@ -33,7 +33,8 @@ static func poser(lui: CharacterBody3D) -> void:
 	lui.sort_commence.connect(signes._sur_debut)
 	lui.sort_fini.connect(signes._sur_fin)
 	lui.add_child(signes)
-	yeux_verts(lui)
+	if float(lui.donnees.get("fumee", 0.0)) <= 0.0:  # le mage draugr a déjà sa fumée bleue
+		yeux_verts(lui)
 
 
 func _ready() -> void:
