@@ -10,6 +10,7 @@ const Buste := preload("res://scripts/mondes/labyrinthe/buste.gd")
 const Feu := preload("res://scripts/mondes/feu.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Coffre := preload("res://scenes/coffre.tscn")
+const Eau := preload("res://scripts/eau.gdshader")
 const IMAGES := "res://assets/lieux/labyrinthe/"
 const GNIPA := "res://assets/lieux/gnipa/"
 const QUARTIER := 40.0        # m : une même pièce est dessinée par carrés de ce côté
@@ -55,6 +56,7 @@ func batir(plan: Dictionary, murs: Murs, hauteur: Callable, tirage: RandomNumber
 	_les_quatorze(tirage)
 	_jardin()
 	_parvis()
+	_eboulis(tirage)
 	_dessiner_les_lots()
 
 
@@ -93,6 +95,11 @@ func _boite(ou: Vector3, taille: Vector3, cap := 0.0) -> void:
 	_solides.add_child(forme)
 
 
+func _boite_posee(pose: Transform3D, taille: Vector3) -> void:
+	_boite(Vector3.ZERO, taille)
+	(_solides.get_child(-1) as Node3D).transform = pose * Transform3D(Basis.IDENTITY, Vector3.UP * taille.y / 2.0)
+
+
 func _rond(ou: Vector3, rayon: float, haut: float) -> void:
 	var forme := CollisionShape3D.new()
 	forme.shape = CylinderShape3D.new()
@@ -100,6 +107,23 @@ func _rond(ou: Vector3, rayon: float, haut: float) -> void:
 	forme.shape.height = haut
 	forme.position = ou + Vector3.UP * haut / 2.0
 	_solides.add_child(forme)
+
+
+## Une eau plate faite de ces rectangles (x, z), au repos et profonde.
+static func nappe(morceaux: Array, matiere_: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	st.set_color(Color(0.5, 0.5, 1.0))
+	for r: Rect2 in morceaux:
+		var coins := [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]
+		for k: int in [0, 1, 2, 1, 3, 2]:
+			st.add_vertex(Vector3(coins[k].x, 0.0, coins[k].y))
+	var eau := MeshInstance3D.new()
+	eau.mesh = st.commit()
+	eau.material_override = matiere_
+	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return eau
 
 
 static func _tourne(cap: float, taille := Vector3.ONE) -> Basis:
@@ -197,9 +221,9 @@ func _bronze() -> StandardMaterial3D:
 func _garde_corps() -> void:
 	var dz := _murs.long * _murs.pas / 2.0
 	var bas := dz + 4.0
-	var haut := dz + 33.0
+	var haut := bas + float(_plan["rampe_m"])
 	for ligne: Array in [
-			[Vector2(-6, bas - 2), Vector2(-6, haut)], [Vector2(6, bas - 2), Vector2(6, haut)],
+			[Vector2(-6, bas), Vector2(-6, haut)], [Vector2(6, bas), Vector2(6, haut)],
 			[Vector2(-16, haut), Vector2(-6, haut)], [Vector2(6, haut), Vector2(16, haut)],
 			[Vector2(-16, haut), Vector2(-16, haut + 27)], [Vector2(16, haut), Vector2(16, haut + 27)], [Vector2(-16, haut + 27), Vector2(16, haut + 27)],
 			[Vector2(-23, -dz - 2), Vector2(-23, -dz - 48)], [Vector2(23, -dz - 2), Vector2(23, -dz - 48)], [Vector2(-23, -dz - 48), Vector2(23, -dz - 48)]]:
@@ -208,13 +232,16 @@ func _garde_corps() -> void:
 
 func _muret(de: Vector2, vers: Vector2) -> void:
 	var n := ceili(de.distance_to(vers) / 2.4)
-	var long := de.distance_to(vers) / n
-	var cap := -(vers - de).angle()
 	for i in n:
-		var p := de.lerp(vers, (i + 0.5) / n)
-		var ou := Vector3(p.x, _hauteur.call(p.x, p.y) - 0.3, p.y)
-		_semer("margelle", _murs.pierre, Transform3D(_tourne(cap, Vector3(long, 2.4, 0.8)), ou))
-		_boite(ou, Vector3(long, 1.32, 0.8), cap)
+		var a := de.lerp(vers, float(i) / n)
+		var b := de.lerp(vers, float(i + 1) / n)
+		# Couché le long de la pente : sur la rampe, pas une marche.
+		var le_long := Vector3(b.x - a.x, float(_hauteur.call(b.x, b.y)) - float(_hauteur.call(a.x, a.y)), b.y - a.y)
+		var x := le_long.normalized()
+		var z := x.cross(Vector3.UP).normalized()
+		var pose := Transform3D(Basis(x, z.cross(x), z), Vector3((a.x + b.x) / 2.0, (float(_hauteur.call(a.x, a.y)) + float(_hauteur.call(b.x, b.y))) / 2.0 - 0.3, (a.y + b.y) / 2.0))
+		_semer("margelle", _murs.pierre, pose * Transform3D(Basis.from_scale(Vector3(le_long.length(), 2.3, 0.8)), Vector3.ZERO))
+		_boite_posee(pose, Vector3(le_long.length(), 1.27, 0.8))
 
 
 # --- Les salles -----------------------------------------------------------------------
@@ -222,17 +249,18 @@ func _muret(de: Vector2, vers: Vector2) -> void:
 func _tour() -> void:
 	var ou := _centre("tour")
 	_semer("tour", _murs.pierre, Transform3D(Basis.IDENTITY, ou))
-	_boite(ou, Vector3(7.0, 21.0, 7.0))
-	_semer("vasque", _bronze(), Transform3D(_tourne(0.0, Vector3.ONE * 2.2), ou + Vector3.UP * 20.9))
+	var haut: float = _plan["tour_m"]
+	_boite(ou, Vector3(7.0, haut, 7.0))
+	_semer("vasque", _bronze(), Transform3D(_tourne(0.0, Vector3.ONE * 2.2), ou + Vector3.UP * (haut - 0.1)))
 	var feu := Marker3D.new()
 	add_child(feu)
-	feu.position = ou + Vector3.UP * 22.2
+	feu.position = ou + Vector3.UP * (haut + 1.1)
 	Feu.allumer(feu, 4.5)
 
 
 func _colonnes() -> void:
-	var rouge := matiere("gres", Color(0.72, 0.16, 0.10), 0.7)
-	rouge.normal_scale = 0.4
+	var rouge := matiere("gres", Color(0.50, 0.11, 0.075), 0.85)
+	rouge.normal_scale = 1.0
 	var noir := matiere("gres", Color(0.10, 0.10, 0.12), 0.6)
 	for x: float in [-6.2, -2.1, 2.1, 6.2]:
 		for z: float in [-2.0, 2.0]:
@@ -250,16 +278,13 @@ func _bassin() -> void:
 			_semer("margelle", _murs.pierre, Transform3D(_tourne(cote[1]), ou + cote[0]))
 	for cote: Array in [[Vector3(0, 0, -3), Vector3(7, 0.55, 1)], [Vector3(0, 0, 3), Vector3(7, 0.55, 1)], [Vector3(-3, 0, 0), Vector3(1, 0.55, 7)], [Vector3(3, 0, 0), Vector3(1, 0.55, 7)]]:
 		_boite(ou + cote[0], cote[1])
-	var eau := MeshInstance3D.new()
-	eau.mesh = PlaneMesh.new()
-	eau.mesh.size = Vector2(5.4, 5.4)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.03, 0.055, 0.06)
-	m.roughness = 0.06
-	m.metallic_specular = 0.9
-	eau.material_override = m
+	var noire := ShaderMaterial.new()
+	noire.shader = Eau
+	noire.set_shader_parameter("eau_claire", Color(0.03, 0.07, 0.07, 0.97))
+	noire.set_shader_parameter("eau_profonde", Color(0.015, 0.035, 0.045, 1.0))
+	noire.set_shader_parameter("amplitude_vague", 0.0)
+	var eau := nappe([Rect2(-2.7, -2.7, 5.4, 5.4)], noire)
 	eau.position = ou + Vector3.UP * 0.34
-	eau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(eau)
 	_coffre(ou + Vector3(6.2, 0, -6.2), -PI / 4.0)
 
@@ -267,7 +292,9 @@ func _bassin() -> void:
 # Quatorze jeunes gens envoyés ici, et jamais revenus : en cercle, dos à dos. Un seul, au
 # hasard, n'est pas mort.
 func _les_quatorze(tirage: RandomNumberGenerator) -> void:
-	var marbre: PackedScene = load(IMAGES + "buste.glb")
+	var marbre := Murs.maillage(IMAGES + "buste.glb")
+	var vieux := marbre.surface_get_material(0).duplicate() as StandardMaterial3D
+	vieux.albedo_color = Color(0.66, 0.60, 0.52)  # deux mille ans de poussière
 	var vivant := tirage.randi() % 14
 	for k in 14:
 		var cap := k * TAU / 14.0
@@ -279,7 +306,9 @@ func _les_quatorze(tirage: RandomNumberGenerator) -> void:
 		buste.position = ou + Vector3.UP * 1.33
 		buste.rotation.y = cap
 		add_child(buste)
-		var tete := marbre.instantiate() as Node3D
+		var tete := MeshInstance3D.new()
+		tete.mesh = marbre
+		tete.material_override = vieux
 		tete.scale = Vector3.ONE * 1.55
 		buste.add_child(tete)
 		bustes.append(buste)
@@ -287,6 +316,8 @@ func _les_quatorze(tirage: RandomNumberGenerator) -> void:
 
 # Du sable ratissé, un arbre mort, des jarres.
 func _jardin() -> void:
+	var argile := matiere("gres", Color(0.50, 0.24, 0.13), 0.9)
+	argile.uv1_scale = Vector3.ONE * 2.0
 	var ou := _centre("jardin")
 	_modele(GNIPA + "tronc.glb", ou + Vector3(-1.5, -0.2, 1.0), 0.7, 1.3)
 	_rond(ou + Vector3(-1.5, 0, 1.0), 0.8, 2.0)
@@ -294,7 +325,7 @@ func _jardin() -> void:
 		_modele(GNIPA + "bloc.glb", ou + Vector3(pose[0], -0.25, pose[1]), pose[3], pose[2])
 		_rond(ou + Vector3(pose[0], 0, pose[1]), pose[2], 1.2)
 	for pose: Array in [[-6.9, 6.9, 2.6], [-6.0, 7.1, 2.1], [-7.1, 6.0, 1.8], [6.9, -6.8, 2.4], [7.0, -5.9, 1.9]]:
-		_modele(IMAGES + "vase.glb", ou + Vector3(pose[0], 0, pose[1]), pose[0], pose[2])
+		_semer("vase", argile, Transform3D(_tourne(pose[0], Vector3.ONE * float(pose[2])), ou + Vector3(pose[0], 0, pose[1])))
 		_rond(ou + Vector3(pose[0], 0, pose[1]), 0.13 * pose[2], 0.44 * pose[2])
 
 
@@ -313,4 +344,29 @@ func _coffre(ou: Vector3, cap: float) -> void:
 	var coffre: Node3D = Coffre.instantiate()
 	coffre.position = ou
 	coffre.rotation.y = cap
+	coffre.get_node("Modele").free()
+	var cuve := MeshInstance3D.new()
+	cuve.mesh = Murs.maillage(IMAGES + "coffret.glb")
+	cuve.material_override = _vert_de_gris()
+	coffre.add_child(cuve)
 	add_child(coffre)
+
+
+func _vert_de_gris() -> StandardMaterial3D:
+	var m := matiere("gres", Color(0.24, 0.33, 0.27), 0.55)
+	m.metallic = 0.55
+	m.metallic_specular = 0.5
+	return m
+
+
+# Des éclats de pierre au pied des murs, là où l'on ne marche pas tout droit.
+func _eboulis(tirage: RandomNumberGenerator) -> void:
+	for passage in _murs.passages:
+		for cote: float in [-1.0, 1.0]:
+			if tirage.randf() > 0.34:
+				continue
+			var le_long := tirage.randf_range(1.6, 3.0) * (1.0 if tirage.randf() < 0.5 else -1.0)
+			var face := cote * (_murs.epais / 2.0 + tirage.randf_range(0.35, 0.6))
+			var ou := Vector2(le_long, face) if passage.travers else Vector2(face, le_long)
+			_semer("gravats", _murs.pierre, Transform3D(_tourne((0.0 if passage.travers else PI / 2.0) + tirage.randf_range(-0.3, 0.3),
+				Vector3.ONE * tirage.randf_range(0.6, 1.15)), Vector3(passage.ou.x + ou.x, _sol, passage.ou.y + ou.y)))

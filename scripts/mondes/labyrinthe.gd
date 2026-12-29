@@ -147,20 +147,10 @@ func _sur_mouvement(combien: int) -> void:
 # Le terrain commun s'arrête à 160 m : la mer, elle, va jusqu'à l'horizon.
 func _etendre_la_mer() -> void:
 	var eau := terrain.get_node("Eau") as MeshInstance3D
-	var large := SurfaceTool.new()
-	large.begin(Mesh.PRIMITIVE_TRIANGLES)
-	large.set_normal(Vector3.UP)
-	large.set_color(Color(0.5, 0.5, 1.0))
 	var b := terrain.relief.largeur() / 2.0
 	var l := LARGE_DE_LA_MER
-	for r: Rect2 in [Rect2(-l, -l, 2 * l, l - b), Rect2(-l, b, 2 * l, l - b), Rect2(-l, -b, l - b, 2 * b), Rect2(b, -b, l - b, 2 * b)]:
-		var coins := [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]
-		for k: int in [0, 1, 2, 1, 3, 2]:
-			large.add_vertex(Vector3(coins[k].x, 0.0, coins[k].y))
-	var noeud := MeshInstance3D.new()
-	noeud.name = "Large"
-	noeud.mesh = large.commit()
-	noeud.material_override = eau.material_override
-	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	noeud.position.y = float(_donnees["terrain"]["niveau_eau"])
-	add_child(noeud)
+	var large := Decor.nappe([Rect2(-l, -l, 2 * l, l - b), Rect2(-l, b, 2 * l, l - b),
+		Rect2(-l, -b, l - b, 2 * b), Rect2(b, -b, l - b, 2 * b)], eau.material_override)
+	large.name = "Large"
+	large.position.y = float(_donnees["terrain"]["niveau_eau"])
+	add_child(large)

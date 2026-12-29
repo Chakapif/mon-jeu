@@ -379,6 +379,8 @@ func _poussiere() -> CPUParticles3D:
 	var m := StandardMaterial3D.new()
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
 	var rond := GradientTexture2D.new()
 	rond.gradient = Gradient.new()
@@ -406,7 +408,7 @@ func _poussiere() -> CPUParticles3D:
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.5
 	var fondu := Gradient.new()
-	fondu.colors = PackedColorArray([Color(0.72, 0.62, 0.48, 0.0), Color(0.72, 0.62, 0.48, 0.55), Color(0.72, 0.62, 0.48, 0.0)])
+	fondu.colors = PackedColorArray([Color(0.50, 0.41, 0.31, 0.0), Color(0.50, 0.41, 0.31, 0.5), Color(0.50, 0.41, 0.31, 0.0)])
 	fondu.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
 	p.color_ramp = fondu
 	add_child(p)

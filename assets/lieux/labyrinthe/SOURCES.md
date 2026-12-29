@@ -13,5 +13,5 @@ Images réduites et converties en WebP, reliefs au format OpenGL.
 | `taureau.glb` | https://polyhaven.com/a/bull_head (Tina) |
 | `vase.glb` | https://polyhaven.com/a/antique_ceramic_vase_01 (James Ray Cock) |
 
-Faits pour le jeu : les murs, le pilier, la tour, le socle, la margelle, les colonnes et la vasque sont
+Faits pour le jeu : les murs, le pilier, la tour, le socle, la margelle, les colonnes, le coffre, les gravats et la vasque sont
 modelés par `outils/mondes/labyrinthe.py`, comme `relief.exr` et `matieres.png` (dans `assets/mondes/labyrinthe`).
