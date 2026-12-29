@@ -20,6 +20,7 @@ uniform float mine = 0.0;         // 0 à 1 : on creuse
 uniform vec2 mine_ou = vec2(-12.0, 4.0);
 uniform float front = 160.0;      // m, du mur à l'armée : ses feux éclairent le sol
 uniform float feux = 1.0;
+uniform vec3 reflet : source_color = vec3(0.20, 0.25, 0.32);  // le ciel, dans les flaques
 
 varying vec3 monde;
 varying vec3 normale;
@@ -135,11 +136,14 @@ void fragment() {
 	couleur = mix(couleur, couleur * vec3(0.5, 0.52, 0.5), flaque);
 
 	ALBEDO = couleur;
-	ROUGHNESS = mix(mix(0.92, 0.5, mouille), 0.06, flaque);
-	SPECULAR = mix(0.3, 0.6, flaque);
+	// La roche luit moins : sinon ses pointes, sous la lune, font de la neige.
+	ROUGHNESS = mix(mix(0.92, mix(0.5, 0.82, k_roche), mouille), 0.12, flaque);
+	SPECULAR = mix(mix(0.3, 0.12, k_roche), 0.6, flaque);
 	NORMAL_MAP = pente * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = mix(0.9, 1.0, flaque);
+	NORMAL_MAP_DEPTH = mix(mix(0.9, 0.6, k_roche), 1.0, flaque);
 	// Le froid que jettent leurs torches, sans une seule lampe de plus.
 	float sous = smoothstep(front - 26.0, front + 4.0, -monde.z) * feux;
-	EMISSION = vec3(0.10, 0.32, 0.5) * (couleur * 2.2 + flaque * 0.035) * sous * (0.6 + 0.4 * gros);
+	float rasant = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.0);
+	EMISSION = reflet * flaque * (0.12 + 0.5 * rasant) * max(1.0 + 2.0 * (eau.x + eau.y), 0.0);
+	EMISSION += vec3(0.10, 0.32, 0.5) * (couleur * 2.2 + flaque * 0.035) * sous * (0.6 + 0.4 * gros);
 }

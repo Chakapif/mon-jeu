@@ -261,6 +261,7 @@ func recommencer() -> void:
 	_ranger()
 	if ciel != null:
 		ciel.aube(0.0)
+		sol.set_shader_parameter("reflet", Color(0.20, 0.25, 0.32))
 	_installer()
 	var lui := heros()
 	if lui != null:

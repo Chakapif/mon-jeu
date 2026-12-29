@@ -39,8 +39,10 @@ func _ready() -> void:
 	_corps.add_child(Forteresse.vue("belier"))
 	_tronc = Forteresse.vue("belier_tronc")
 	_corps.add_child(_tronc)
-	for cote: float in [-1.0, 1.0]:  # ses feux : de nuit, c'est à eux qu'on le suit
-		Flamme.poser(_corps, Vector3(1.55 * cote, 1.7, 2.6), 0.7, 8.0, 2.0, true)
+	for bout: float in [-1.0, 1.0]:  # ses feux, sur le faîte : de nuit, c'est à eux qu'on le suit
+		Flamme.poser(_corps, Vector3(0, 3.0, 3.1 * bout), 0.8, 9.0, 2.2, true)
+	for piece: Node3D in [_corps.get_child(0), _tronc]:
+		_eclaircir(piece)
 	var matiere := StandardMaterial3D.new()
 	matiere.vertex_color_use_as_albedo = true
 	matiere.roughness = 0.95
@@ -52,6 +54,18 @@ func _ready() -> void:
 		_corps.add_child(porteur)
 		_porteurs.append(porteur)
 	visible = false
+
+
+# Le bois des toits, très sombre, en ferait une tache noire : le sien est mouillé et accroche la lune.
+func _eclaircir(piece: Node3D) -> void:
+	for vue: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+		for i in vue.mesh.get_surface_count():
+			var bois := vue.get_active_material(i)
+			if bois is BaseMaterial3D:
+				var mouille := bois.duplicate() as BaseMaterial3D
+				mouille.albedo_color = Color(2.3, 2.3, 2.4)
+				mouille.roughness = 0.5
+				vue.set_surface_override_material(i, mouille)
 
 
 func venir() -> void:

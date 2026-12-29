@@ -48,7 +48,7 @@ func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: floa
 			mouillee.roughness = 0.85
 			mouillee.metallic_specular = 0.25
 			mouillee.normal_scale = 0.6
-			mouillee.albedo_color = Color(0.56, 0.56, 0.58)  # la teinte du relief mouillé
+			mouillee.albedo_color = Color(0.85, 0.85, 0.88)  # la teinte du relief mouillé
 			dessin.set_surface_override_material(i, mouillee)
 	add_child(paroi)
 
