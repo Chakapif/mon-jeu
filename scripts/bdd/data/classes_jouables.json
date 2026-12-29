@@ -26,7 +26,7 @@
 				"ouverture_parade_s": 2.0,
 				"surprise_s": 0.8,
 				"parade_rend": 40,
-				"saignent": ["dragon", "elephant", "gardien_ogre", "gardien_yeti", "gardien_geant"]
+				"saignent": ["dragon", "elephant", "gobelin", "griffon", "gardien_ogre", "gardien_yeti", "gardien_geant"]
 			}
 		}
 	]

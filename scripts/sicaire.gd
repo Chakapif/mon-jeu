@@ -96,6 +96,8 @@ func apres_le_coup(capacite: Dictionary, cible: Node3D) -> void:
 		if de_dos:
 			_rendre(int(capacite["rend_de_dos"]))
 		EffetsSicaire.piquer(_joueur.get_parent(), _point_touche(cible), _vers(cible), not _saigne(cible))
+		_noter("piqûre sur %s : %d sur %d%s" % [get_node("/root/Debug").id_de(cible), plaies_de(cible),
+			int(_regle("plaies_max")), ", dans le dos" if de_dos else ""])
 
 
 # --- Le dos --------------------------------------------------------------------
@@ -131,6 +133,7 @@ func coup_pare() -> void:
 func _sur_capacite_lancee(capacite: Dictionary) -> void:
 	if capacite.get("effet", "") == "blocage":
 		_a_pare = false
+		_noter("garde levée")
 
 
 # --- La volte ------------------------------------------------------------------
