@@ -1,0 +1,26 @@
+{
+	"_": "La grande carte du Nord : tout s'ordonne en cercle autour du lac. Mode d'emploi : ../LISEZMOI.md.",
+	"carte": {
+		"nom": "Les terres du Nord",
+		"explication": "La nouvelle grande carte, en essai : le lac au centre, et une région à chaque horizon.",
+		"comme": "essai"
+	},
+	"deplacer": {
+		"SpawnPoint": "camp_de_depart",
+		"Player": "camp_de_depart",
+		"Pnjs/Maelle": "camp_de_depart",
+		"Essais/Tremplin": "camp_de_depart",
+		"Essais/Mannequins": "camp_de_depart",
+		"Essais/IlesVolantes": "lac",
+		"Essais/BossDragon": "lac"
+	},
+	"terrain": { "centre": [-170, 0], "cote_m": 1024, "pas_m": 2.0, "niveau_eau": -0.6, "marge_m": 6 },
+	"matieres": {
+		"base": { "image": "res://assets/matieres/herbe.webp", "relief": "res://assets/matieres/herbe_relief.webp", "taille_m": 5.0, "teinte": [0.62, 0.6, 0.52, 0.45] },
+		"terre": { "image": "res://assets/matieres/terre.webp", "taille_m": 4.0, "teinte": [0.72, 0.68, 0.62, 0.5] },
+		"roche": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 11.0, "teinte": [0.62, 0.66, 0.72, 0.4] },
+		"vegetation": { "image": "res://assets/matieres/herbe.webp", "taille_m": 3.0, "teinte": [0.4, 0.45, 0.34, 0.6] },
+		"speciale": { "image": "res://assets/matieres/terre.webp", "taille_m": 9.0, "teinte": [2.1, 2.2, 2.35, 0.05] }
+	},
+	"eau": { "eau_claire": [0.1, 0.17, 0.19, 0.78], "eau_profonde": [0.03, 0.06, 0.085, 0.92] }
+}

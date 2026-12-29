@@ -1,0 +1,9 @@
+[
+	{
+		"_": "Ses gués ont 35 cm d'eau : Cethiel les passe pour faire le tour du lac.",
+		"id": "dragon_boss",
+		"boss": {
+			"niveau_eau": -1.05
+		}
+	}
+]

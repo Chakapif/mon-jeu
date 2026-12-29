@@ -1,0 +1,43 @@
+# Fabriquer un monde
+
+`python3 outils/mondes/fabriquer.py nord` lit `scripts/bdd/data/mondes/nord/relief.json` et
+`lieux.json`, et écrit `relief.exr`, `matieres.png`, `teintes.png`, `carte.webp` (dans
+`assets/mondes/nord/`), `decor.json` et `voie.json`. Avec `--plan plan.jpg`, il dessine aussi le plan annoté.
+Il faut Python avec numpy, scipy et Pillow. Même recette, même résultat.
+
+À la fin, il contrôle ce qui ne se voit pas sur le plan : une rivière coupée, une route noyée, une
+voie trop près d'un lieu ou un arrêt trop loin de la voie.
+
+Changer la carte, c'est changer ces deux fichiers, relancer la commande, puis
+`scripts/test_carte_nord.gd` : il vérifie que chaque lieu et chaque ennemi se rejoint à pied.
+
+Tout est en mètres, x vers l'est, z vers le sud. Qui a déjà ses hauteurs n'a pas besoin de
+recette : `images.py` écrit les images.
+
+## relief.json
+
+- `graine`, `hauteur` (du sol avant toute forme), `titre` et `resume` (pour le plan).
+- `formes`, appliquées dans l'ordre. `graine` et `_` (une note) partout.
+
+| `forme` | Champs |
+| --- | --- |
+| `bruit` | `taille` d'une bosse, `hauteur`, `octaves` (finesse) |
+| `massif` | `ligne` de faîte [x, z, hauteur], `largeur`, `taille` des éperons, `rugosite` (0 à 1) |
+| `colline` | `x`, `z`, `rayon`, `hauteur`, `raideur` |
+| `plateau` | `x`, `z` ou `ligne`, `rayon`, `ovale`, `fondu`, `hauteur`, `houle`, `irregulier`, `force` |
+| `mer` | `cote` [x, z] du nord au sud (la mer est à l'ouest), `pente`, `plage`, `fond` |
+| `lac` | `x`, `z`, `a` et `b` (demi-largeurs), `fond`, `berge` |
+| `riviere` | `ligne` [x, z, largeur], `fond`, `berge`, `gues` [x, z, rayon] (35 cm d'eau), `a_part` (ne rejoint pas les autres) |
+| `ancien` | `emprise` [x1, z1, x2, z2] de la carte d'essai à recoller, `vers` [dx, dz], `fondu`, `plancher` |
+
+- `routes` : `points`, `largeur`, `terrassement` (1 : la route aplanit tout, 0 : elle suit le sol),
+  `pente_max` (degrés, 14 sinon : la route entaille ce qui est plus raide). Elle ne comble jamais
+  une rivière : il faut un gué, ou un lieu marqué `pont`.
+- `voie` : la voie ferrée, une boucle. `points`, `largeur`, `pente_max` (0,04 : 4 %). Son tracé en
+  hauteur est écrit dans `voie.json`, pour le train.
+- `neige` : `altitude`, `flou`, et `vers_le_sud` (m d'altitude en plus par mètre vers le sud, depuis `z`).
+- `regions` : `id`, `nom`, `x`, `z`, `rayon`, `ovale`, `vegetation` (0 à 1), `teinte`, `etiquette`
+  (place du nom sur le plan), et `semis` : `noms` des modèles, `par_hectare`, `tailles`, `bosquets`.
+- `clairieres` : ronds sans arbre. Les routes et les lieux n'en ont jamais.
+
+Un lieu dont le `sol` est `plat` aplanit son rayon ; `hauteur_sol` impose la hauteur.

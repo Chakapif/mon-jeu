@@ -69,11 +69,11 @@ Hauteurs : entre -20 et 250 m. Un ennemi marche jusqu'à 45° ; une route reste 
 Une liste. Obligatoires : `id`, `genre`, `x`, `z`.
 
 - `genre` : `depart`, `lieu`, `portail` (`vers` : le monde où il mène), `camp`, `recolte`,
-  `repere`, `vide` (place gardée libre), `groupe`.
+  `repere`, `gare` (un arrêt du train), `vide` (place gardée libre), `groupe`.
 - `nom`, `cap_deg`, `rayon_m` (place prise : deux lieux ne se chevauchent pas ; `dans` : l'`id` du
   lieu où il est posé exprès), `y` (en plus du sol), `sol` (`suivre`, `eau` : posé sur l'eau, `air` : `y` depuis zéro, `plat` : le relief a été aplani).
-- `scene` et ses `reglages`, ou `modele` avec `echelle` et `collision` (`aucune`, `boite`,
-  `maillage`). Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
+- `scene` et ses `reglages`, ou `modele` avec `echelle`, `matiere` (elle remplace celles du modèle)
+  et `collision` (`aucune`, `boite`, `maillage`). Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
   `lieux_portail`, `lieux_camp`…
 - `systeme` : le lieu n'existe que si ce système est allumé.
 - `groupe` : un morceau de la carte d'essai, déplacé d'un bloc. `ancre` [x, z] est son ancien

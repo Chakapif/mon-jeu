@@ -1,0 +1,19 @@
+{
+	"_": "Le lac de cette carte (lieux.json, « lac »).",
+	"lac": {
+		"centre": [
+			-170.0,
+			0.0
+		]
+	},
+	"evenements": {
+		"manche_10": {
+			"repere": {
+				"position": [
+					-192.0,
+					17.0
+				]
+			}
+		}
+	}
+}
