@@ -81,6 +81,7 @@ func _lancer() -> void:
 	_auto._autre_chemin = FICHIER
 	await _ouvrir()
 	await _la_premiere()
+	await _reprendre_dedans()
 	await _les_chemins()
 	await _poser()
 	_refus()
@@ -125,6 +126,40 @@ func _la_premiere() -> void:
 	_verifier(maison.find_children("*", "StaticBody3D", true, false).all(func(n: Node) -> bool: return not n.has_meta("place")),
 		"la construction (H) ne peut pas prendre ses pièces")
 	_verifier(fiche["par"] == "la maquette de départ" and not FileAccess.file_exists(POSEES), "rien n'est écrit tant que rien ne change")
+
+
+func _reprendre_dedans() -> void:
+	print("\n-- Quitter dans la maison, puis reprendre --")
+	await _quitter_et_reprendre(1, _maisons()[0].get_meta("milieu"), "au rez-de-chaussée")
+
+
+## Quitter ici, reprendre : la maison est à la même hauteur, le héros là où il était.
+func _quitter_et_reprendre(numero: int, ici: Vector3, etage: String) -> void:
+	_poser_heros(ici)
+	await _images(40)
+	var avant := _heros().global_position
+	var haut: float = _maquette()._noeuds[numero].get_meta("milieu").y
+	change_scene_to_file(Cartes.ACCUEIL)
+	await _images(10)
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	while _heros() == null:
+		await process_frame
+	# Un ennemi à moins de 25 m renvoie au départ, sauf dans une maison fermée (_assez_loin,
+	# #942). Sans cette règle, on l'écarte ici : c'est la maison qu'on regarde.
+	var abri := get_first_node_in_group("retour_sur")
+	if not abri.has_method("_assez_loin"):
+		abri._reglages["ennemis_m"] = 0.0
+	var dit := []
+	var ecoute := func(ligne: String) -> void:
+		if ligne.begins_with("[sécurité] posé"):
+			dit.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecoute)
+	await _images(120)
+	root.get_node("Debug").ligne_notee.disconnect(ecoute)
+	var apres: float = _maquette()._noeuds[numero].get_meta("milieu").y
+	_verifier(absf(apres - haut) < 0.01, "%s : la maison est à la même hauteur (%.2f, puis %.2f)" % [etage, haut, apres])
+	_verifier(_heros().global_position.distance_to(avant) < 0.3, "%s : le héros est là où il a quitté (%s, puis %s) %s" % [
+		etage, avant.snappedf(0.01), _heros().global_position.snappedf(0.01), dit])
 
 
 func _les_chemins() -> void:

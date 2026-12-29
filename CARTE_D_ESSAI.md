@@ -95,7 +95,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Lumière spatiale | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
-| Poser une maison pendant la partie | jouable |
+| Poser une maison ou un décor pendant la partie | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
@@ -1635,11 +1635,11 @@ Le mana remonte bien plus vite, même en combat.
 | Barre vide à pleine hors combat (s, 0 : comme le jeu) | 0 | 20 | `scripts/bdd/data/reglages.json` |
 | Barre vide à pleine en combat (s, 0 : jamais) | 0 | 100 | `scripts/bdd/data/reglages.json` |
 
-## Poser une maison pendant la partie
+## Poser une maison ou un décor pendant la partie
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
 
-/poser maison met une vraie maison là où tu regardes : porte qui s'ouvre, coffre personnel dedans. Elle ne coûte rien, rien ne la casse, et les ennemis la contournent. Elle est encore là la prochaine fois. /retirer l'enlève. La tienne, construite avec H, n'est jamais touchée. L'assistant peut poser la même chose pendant que tu joues.
+/poser maison met une vraie maison là où tu regardes : porte qui s'ouvre, coffre personnel dedans. Elle ne coûte rien, rien ne la casse, et les ennemis la contournent. Elle est encore là la prochaine fois. /retirer l'enlève. La tienne, construite avec H, n'est jamais touchée. On peut aussi poser une tour, un puits, une forge, une charrette, des étals, un mannequin, un rocher, un menhir ou un arbre, puis /deplacer, /tourner 45, /agrandir 1.5. L'assistant peut faire la même chose pendant que tu joues.
 
 - **Où** : Partout sur la terre ferme de la carte d'essai. Une première maison attend près de la tour sud du dôme.
 - **Comment l'essayer** : Entrée, /poser maison. Le chat dit pourquoi si l'endroit ne va pas. /retirer enlève celle que tu regardes, sinon la dernière ; /retirer tout les enlève toutes.
@@ -1649,7 +1649,7 @@ Le mana remonte bien plus vite, même en combat.
 |---|---|---|---|
 | Pente permise sous une maison (m) | 2 | 2 | `scripts/bdd/data/maquette.json` |
 | Distance devant le héros quand rien n'est visé (m) | 10 | 10 | `scripts/bdd/data/maquette.json` |
-| Nombre de choses posées au maximum | 20 | 20 | `scripts/bdd/data/maquette.json` |
+| Nombre de choses posées au maximum | 40 | 40 | `scripts/bdd/data/maquette.json` |
 
 ## Les marchands vendent de tout, selon la réputation
 
@@ -2222,7 +2222,7 @@ Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ : finesse « Légère », en attendant un jeu plus rapide. Le choix fait dans F1 reste d'une partie à l'autre.
+Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ, rien ne change. Le choix reste d'une partie à l'autre.
 
 - **Où** : F1, partout sur la carte d'essai.
 - **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, F1 puis « Finesse du décor » : comparer Entière et Légère sur les branches et l'herbe. « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
@@ -2230,7 +2230,6 @@ Pour gagner des images par seconde dans une grande fenêtre : le décor peut se 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Choix du départ (celui de F1 passe avant) | { "finesses": "legere", "rythmes": "ecran" } | { "finesses": "legere", "rythmes": "ecran" } | `scripts/bdd/data/reglages_image.json` |
 | Largeurs proposées, en pixels | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | `scripts/bdd/data/reglages_image.json` |
 | Rythmes proposés | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | `scripts/bdd/data/reglages_image.json` |
 

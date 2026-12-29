@@ -69,3 +69,8 @@ func ajouter_aux_chemins(geometrie: NavigationMeshSourceGeometryData3D) -> void:
 ## Sans calque le temps d'une lecture : le décor, lui, n'est lu qu'une fois.
 func cacher_aux_chemins(caches: bool) -> void:
 	_corps.collision_layer = 0 if caches else (Calques.ARBRES if _corps.get_child(0).shape is CylinderShape3D else Calques.DECOR)
+
+
+## Comme maison.gd : on n'est à l'abri ni dans une tour ouverte ni sous un étal (retour_sur.gd).
+func porte(_point: Vector3) -> bool:
+	return false
