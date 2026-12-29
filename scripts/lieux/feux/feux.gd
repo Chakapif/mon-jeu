@@ -272,7 +272,7 @@ func _bruler(delta: float, ou: Vector3, frappe: float) -> void:
 # Ce que coûte le coup reçu à cette image : 0 aucun, 1 un vrai coup, entre les deux une égratignure.
 func _part_du_coup() -> float:
 	var perso: Object = get_node("/root/Joueur").personnage
-	var perdu := float(_vie - perso.obtenir_pv()) / perso.obtenir_pv_max()
+	var perdu: float = float(_vie - perso.obtenir_pv()) / perso.obtenir_pv_max()
 	_vie = perso.obtenir_pv()
 	if perdu <= 0.0:
 		return 0.0
