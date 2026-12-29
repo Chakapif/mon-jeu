@@ -94,6 +94,7 @@ const FORME_JOUEUR := {
 	"cadeaux": [],
 	"proteges": [],
 	"attentes": {"*": TYPE_FLOAT},
+	"combat": {"recharges": {"*": TYPE_FLOAT}, "jauge": TYPE_FLOAT, "boule": TYPE_FLOAT, "coups": TYPE_FLOAT},
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"ameliorations": {"acquises": {"*": TYPE_FLOAT}, "paliers_choisis": TYPE_FLOAT, "offerts": TYPE_FLOAT,
 		"tirage": [], "graine": TYPE_FLOAT},

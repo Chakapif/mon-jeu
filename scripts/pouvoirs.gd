@@ -101,8 +101,28 @@ func _ready() -> void:
 	add_child(ElanCharge.new())
 	encaisse = Encaisse.new()
 	add_child(encaisse)
+	_reprendre_la_partie()
 	get_tree().node_added.connect(_sur_noeud_ajoute)
 	_observer_les_ennemis.call_deferred()
+
+
+# --- Quitter et reprendre -----------------------------------------------------
+
+## Ce qu'il attend encore, pour la partie enregistrée. {} : rien.
+func _ce_qu_il_attend() -> Dictionary:
+	var attentes := {"recharges": _combat.recharges_en_cours(), "jauge": jauge,
+		"boule": maxf(_instantanee_dans, 0.0), "coups": _combat._charges}
+	return {} if attentes == {"recharges": {}, "jauge": 0.0, "boule": 0.0, "coups": 0} else attentes
+
+
+func _reprendre_la_partie() -> void:
+	var quittee: Dictionary = _donnees.combat_a_reprendre
+	_donnees.combat_a_reprendre = {}
+	_donnees.lire_le_combat = _ce_qu_il_attend
+	_combat.reprendre_les_recharges(quittee.get("recharges", {}))
+	_combat._charges = maxi(int(quittee.get("coups", 0)), 0)
+	jauge = clampf(quittee.get("jauge", 0.0), 0.0, 1.0)
+	_instantanee_dans = clampf(quittee.get("boule", 0.0), 0.0, _combat.ATTENTE_MAX_S)
 
 
 # --- Ce que CombatJoueur demande ----------------------------------------------

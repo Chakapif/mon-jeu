@@ -109,6 +109,8 @@ const CASE_DE_SURVIE := 4
 const HAUTEUR_TIR := Vector3(0.0, 1.0, 0.0)
 ## Dénivelé toléré au corps à corps, sans "hauteur_max" dans les données.
 const HAUTEUR_MELEE := 2.0
+## Aucun sort n'attend plus longtemps, quoi que dise la partie relue.
+const ATTENTE_MAX_S := 60.0
 
 var stats: StatsVitales
 ## Ajouté aux dégâts de la frappe et du projectile (voir progression_joueur.gd).
@@ -574,6 +576,26 @@ func etirer_chaque_recharge(fois_de: Callable) -> void:
 	for geste: Dictionary in [_blocage, _incantation]:
 		if geste.has("delai_recharge"):
 			geste["delai_recharge"] *= fois_de.call(geste["id"])
+
+
+## Les secondes qui restent à chaque sort pas encore prêt. Une garde levée compte pour
+## finie : sa recharge ne part qu'après.
+func recharges_en_cours() -> Dictionary:
+	var restes := _recharges.duplicate()
+	if bouclier_leve() and not sans_recharge:
+		for id: String in Styles.meme_recharge(_blocage["id"]):
+			restes[id] = _blocage["delai_recharge"]
+	for id: String in _recharges:
+		if restes[id] <= 0.0:
+			restes.erase(id)
+	return restes
+
+
+## Reprend celles d'une partie quittée. Un fichier abîmé ne bloque aucun sort longtemps.
+func reprendre_les_recharges(restes: Dictionary) -> void:
+	for id: String in restes:
+		if restes[id] > 0.0 and not Catalogue.obtenir_capacite(id).is_empty():
+			_recharges[id] = minf(restes[id], ATTENTE_MAX_S)
 
 
 ## Annule l'action en cours : effet pas encore parti et dash.
