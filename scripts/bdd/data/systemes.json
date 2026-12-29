@@ -62,6 +62,7 @@
 	"tours_du_dome": false,
 	"coffres_des_tours": false,
 	"gestes_lointains": false,
+	"ombres_legeres": false,
 	"tour_ouverte": false,
 	"une_seule_fenetre": false,
 	"beaux_sorts": false,

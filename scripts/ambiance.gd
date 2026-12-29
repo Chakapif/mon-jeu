@@ -13,6 +13,7 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
 const CIEL := preload("res://scripts/ambiance_ciel.gdshader")
 const Matieres := preload("res://scripts/ambiance_matieres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
+const REGLAGE_DES_OMBRES := "rendering/lights_and_shadows/directional_shadow/"
 ## Le groupe appelé par les îles volantes qui arrivent.
 const GROUPE_ILES := &"pierre_des_iles"
 
@@ -21,6 +22,7 @@ const GROUPE_ILES := &"pierre_des_iles"
 @export var soleil: NodePath
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+var carte_des_ombres := 0
 var _matieres := Matieres.new()
 
 
@@ -30,6 +32,8 @@ func _ready() -> void:
 	monde.environment = monde.environment.duplicate()
 	if Catalogue.systeme_actif("lumiere_spatiale"):
 		_eclairer(monde.environment, reglages["lumiere"])
+	if Catalogue.systeme_actif("ombres_legeres"):
+		_dessiner_les_ombres(reglages["ombres"]["carte_px"])
 	if Catalogue.systeme_actif("ciel_spatial"):
 		_poser_le_ciel(monde.environment, reglages["ciel"])
 	if Catalogue.systeme_actif("matieres_sobres"):
@@ -47,6 +51,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_matieres.rendre()
+	if carte_des_ombres > 0:
+		_dessiner_les_ombres(ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "size"))
 
 
 ## Pose la pierre sur des îles. Elles le demandent en arrivant (iles_volantes.gd) : un
@@ -64,6 +70,12 @@ static func direction(azimut_deg: float, hauteur_deg: float) -> Vector3:
 
 static func couleur(valeurs: Array) -> Color:
 	return Color(valeurs[0], valeurs[1], valeurs[2])
+
+
+func _dessiner_les_ombres(cote: int) -> void:
+	carte_des_ombres = cote
+	RenderingServer.directional_shadow_atlas_set_size(cote,
+		ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "16_bits"))
 
 
 func _eclairer(e: Environment, r: Dictionary) -> void:
