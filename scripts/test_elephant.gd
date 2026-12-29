@@ -108,7 +108,7 @@ func _tester_le_poste() -> void:
 		"au sol, au repos, à %.0f m du départ, en %s" % [loin, lui.global_position.snappedf(0.1)])
 	var voisin := INF
 	for ennemi: Node3D in get_nodes_in_group("ennemis"):
-		if ennemi != lui:
+		if ennemi != lui and ennemi not in lui.equipage:  # ses archers, sur son dos
 			voisin = minf(voisin, lui.global_position.distance_to(ennemi.global_position))
 	_verifier(voisin > lui.distance_detection, "aucun autre ennemi à moins de %.0f m : le premier à %.0f m" % [
 		lui.distance_detection, voisin])
@@ -161,6 +161,9 @@ func _neuf(place_heros: Vector3) -> void:
 	_elephant.position = DALLE + Vector3.UP * 0.1
 	_elephant.set_meta("poste_bulle", true)  # il ne revient pas
 	current_scene.add_child(_elephant)
+	for archer: Node in _elephant.equipage:
+		archer.free()  # lui seul, ici : leurs flèches ont leur test, test_archers_elephant.gd
+	_elephant.equipage.clear()
 	_elephant._navigation = _sans_chemin
 	_elephant._recharge = 0.5  # le temps de placer le reste
 	_elephant.charge_finie.connect(func(resultat: String, contre: Node) -> void: _fins.append([resultat, contre]))
