@@ -59,10 +59,13 @@ func _sur_debut(quoi: String, duree: float) -> void:
 				_etoiles.visible = true
 			_son("etourdi")
 		"ralentir":
-			if _givre == null:
-				_givre = _creer_givre()
-				_ennemi.add_child(_givre)
-			_givre.visible = true
+			# Un objet lancé montre lui-même ce qui retient l'ennemi : glace, aimant.
+			var beaux := get_tree().get_first_node_in_group("effets_lances")
+			if beaux == null or not beaux.tenir(_ennemi, duree):
+				if _givre == null:
+					_givre = _creer_givre()
+					_ennemi.add_child(_givre)
+				_givre.visible = true
 			_son("ralenti")
 	set_process(true)
 
@@ -105,8 +108,12 @@ func _sur_choc(_contre: Node) -> void:
 # Au-delà du plafond, les nouveaux ne se montrent pas : le jeu reste fluide.
 func _poussiere(depuis: float, jusqu: float, taille: float) -> void:
 	if get_tree().get_node_count_in_group(GRANDS_EFFETS) \
-			< int(Catalogue.reglages_controles()["signes"]["effets_max"]):
-		EffetsDanger.poussiere_ronde(_ennemi, depuis, jusqu, taille).add_to_group(GRANDS_EFFETS)
+			>= int(Catalogue.reglages_controles()["signes"]["effets_max"]):
+		return
+	var beaux := get_tree().get_first_node_in_group("effets_lances")
+	var nuage: Node3D = beaux.bouffee(_ennemi, jusqu) if beaux != null \
+			else EffetsDanger.poussiere_ronde(_ennemi, depuis, jusqu, taille)
+	nuage.add_to_group(GRANDS_EFFETS)
 
 
 func _hauteur() -> float:

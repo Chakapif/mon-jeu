@@ -23,10 +23,12 @@ const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 ## projectile a touché de plein fouet, déjà servi. [param monde] reçoit l'effet
 ## visuel. La distance se compte jusqu'au bord du corps. Renvoie les blessés,
 ## chacun sous la forme [nœud, distance, dégâts]. [param contre] : voir force_contre().
+## [param montre] à faux : l'appelant montre déjà son propre effet.
 static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int,
-		groupe_cibles: String, epargne: Node = null, chemin_effet := "", contre := {}) -> Array:
-	Effets.explosion(monde, centre, rayon, chemin_effet,
-		"ennemi" if groupe_cibles == "joueur" else "joueur")
+		groupe_cibles: String, epargne: Node = null, chemin_effet := "", contre := {}, montre := true) -> Array:
+	if montre:
+		Effets.explosion(monde, centre, rayon, chemin_effet,
+			"ennemi" if groupe_cibles == "joueur" else "joueur")
 	var blesses: Array = []
 	for cible in monde.get_tree().get_nodes_in_group(groupe_cibles):
 		if cible == epargne:
