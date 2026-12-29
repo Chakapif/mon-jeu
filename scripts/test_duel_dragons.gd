@@ -368,7 +368,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			await _placer(12.0)
 		_boss.traquer()
 		_releve = {"choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "salves de runes": {},
-			"petits": 0, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0,
+			"petits": 0, "calcul": 0.0, "calcul_max": 0.0, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0,
 			"injustes": [], "suivis": [], "suites": []}
 		juge.commencer()
 		var secondes := 0.0
@@ -385,6 +385,9 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			await physics_frame
 			secondes += PAS
 			_heure = secondes
+			var calcul: float = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+			_releve["calcul"] += calcul * PAS
+			_releve["calcul_max"] = maxf(_releve["calcul_max"], calcul)
 			if _duel.est_ouverte():
 				_releve["ouverte"] += PAS
 				if not etait_ouverte:
@@ -420,6 +423,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			juge.chemin, juge.coin_max.x - juge.coin_min.x, juge.coin_max.y - juge.coin_min.y])
 		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
 		print("        coups reçus encore étourdi du précédent : ", _releve["suivis"])
+		print("        calcul du jeu par image : %.1f ms en moyenne, %.1f au plus (16,7 disponibles)" % [
+			_releve["calcul"] / secondes, _releve["calcul_max"]])
 		print("        dragonnets en vie : %d au plus ; runes allumées : %d au plus" % [_releve["petits"], _releve.get("runes_max", 0)])
 		for cle: String in ["choix", "pris", "entre eux", "ouvertures", "salves de runes"]:
 			print("        %s : %s" % [cle, _releve[cle]])
