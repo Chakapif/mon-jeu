@@ -30,11 +30,17 @@ class FauxJournal extends Node:
 
 func _lancer() -> void:
 	print("=== Les sorts de l'arbre de talents ===")
-	_trace = RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(FICHE))["trace"])
+	await _derouler(FICHE, 8, [["jeu", _ailleurs], ["jeanzantest", _ailleurs], ["donnees", _donnees_des_talents], ["charge", _charge],
+		["fonceur", _fonceur], ["teleportation", _teleportation], ["pas_de_cote", _pas_de_cote], ["bouclier", _bouclier],
+		["final", _combat_final], ["roulade", _roulade], ["souplesse", _souplesse], ["soin", _soin], ["fin", _rien_ne_reste]])
+
+
+## Joue les [param parties] ([nom, fonction]). [param traces] : combien de lignes, au
+## moins, la [param fiche] d'essai doit reconnaître.
+func _derouler(fiche: String, traces: int, parties: Array) -> void:
+	_trace = RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(fiche))["trace"])
 	var demandees := OS.get_cmdline_user_args()
-	for partie: Array in [["jeu", _ailleurs], ["jeanzantest", _ailleurs], ["donnees", _donnees_des_talents], ["charge", _charge],
-			["fonceur", _fonceur], ["teleportation", _teleportation], ["pas_de_cote", _pas_de_cote], ["bouclier", _bouclier],
-			["final", _combat_final], ["roulade", _roulade], ["souplesse", _souplesse], ["soin", _soin], ["fin", _rien_ne_reste]]:
+	for partie: Array in parties:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
 		var carte: String = partie[0] if partie[0] in ["jeu", "jeanzantest"] else "essai"
@@ -44,7 +50,7 @@ func _lancer() -> void:
 			_ecouter()
 		await partie[1].call()
 	if demandees.is_empty():
-		_verifier(_lignes_vues >= 8, "la fiche d'essai se coche avec ces lignes (%d)" % _lignes_vues)
+		_verifier(_lignes_vues >= traces, "la fiche d'essai se coche avec ces lignes (%d)" % _lignes_vues)
 	root.get_node("Debug")._modules.erase("log")
 	_sans_chemin.free()
 	print("=== %d échec(s) ===" % _echecs)
