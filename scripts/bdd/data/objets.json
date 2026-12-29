@@ -982,7 +982,7 @@
   "description": "Une grande lame : elle fauche tout ce qui est devant toi.",
   "tags": [],
   "icone": "res://assets/icones/objets/epee_deux_mains.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_2handed.gltf",
+  "modele": "res://assets/armes_heros/epee_deux_mains.glb",
   "tenue": {
    "repos": "2H_Melee_Idle",
    "haut": "2H_Melee_Idle",
@@ -1011,7 +1011,7 @@
   "description": "Il écrase la cible et secoue le sol autour d'elle.",
   "tags": [],
   "icone": "res://assets/icones/objets/marteau.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_2handed.gltf",
+  "modele": "res://assets/armes_heros/marteau.glb",
   "tenue": {
    "repos": "2H_Melee_Idle",
    "haut": "2H_Melee_Idle",
@@ -1042,7 +1042,7 @@
   "description": "Elle touche de loin et traverse ceux qui se suivent.",
   "tags": [],
   "icone": "res://assets/icones/objets/lance.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf",
+  "modele": "res://assets/armes_heros/lance.glb",
   "tenue": {
    "repos": "2H_Melee_Idle",
    "haut": "2H_Melee_Idle",
