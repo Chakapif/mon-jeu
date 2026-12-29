@@ -8,6 +8,7 @@
 | `polices/alegreya` | The Alegreya Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
 | `polices/cinzel` | The Cinzel Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
 | `icones/` | voir `icones/CREDITS.md` | CC BY 3.0 | citer les auteurs dans le jeu distribué |
+| `dragons/oeufs` — œuf fabriqué par nous, pierre de Poly Haven | nous | CC0 | aucune |
 | `dragons/cethiel` | Drummyfish, d'après Cethiel | CC0 | aucune |
 | `dragons/na3ee1` — « Dragon Rigged » (https://poly.pizza/m/WIOTISRjeX), animations de vol ajoutées, ailes symétrisées, double face | na3ee1 | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `creatures/gobelin_voleur` — « Goblin » (https://sketchfab.com/3d-models/goblin-be36443ae66e487aaca4f84c014bff5a), épaulettes retirées, mis à l'échelle, repeint, gestes renommés | C. Anastasiadis (bagatir) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |

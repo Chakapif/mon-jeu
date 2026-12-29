@@ -98,6 +98,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Jeter un objet | jouable |
 | Objets, coffres et mannequins réalistes | jouable |
 | Rien d'invisible ne bloque | jouable |
+| L'œuf de dragon | jouable |
 | Ombres du soleil plus légères | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Feux hors de vue éteints | jouable |
@@ -1678,6 +1679,26 @@ Les troncs bloquent à leur taille affichée, le petit décor se franchit et le 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Activé (1) ou non (0) | 0 | 1 | `scripts/bdd/data/reglages.json` |
+
+## L'œuf de dragon
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Le dragon volant vaincu laisse un œuf. Une minute devant un feu de camp, et il éclot : le petit te suit, grandit, puis te porte. En selle, tes touches de sorts lancent son souffle, aussi fort que toi, pas plus. Il n'approche pas des îles encore fermées par la foudre, et il se pose dès qu'un boss se bat.
+
+- **Où** : L'œuf : là où le dragon volant s'écrase. Les deux feux de camp : près du départ et de l'autre côté de la carte.
+- **Comment l'essayer** : Abattre le dragon volant, clic droit sur l'œuf, puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol, ou F, pour mettre pied à terre. Si tu meurs, il est perdu. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « oeuf_dragon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir où poser les feux de camp sur cette carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| temps devant le feu (s) | 60 | 60 | `scripts/bdd/data/oeuf_dragon.json` |
+| temps pour grandir (s) | 180 | 180 | `scripts/bdd/data/oeuf_dragon.json` |
+| vitesse en vol (m/s) | 22 | 22 | `scripts/bdd/data/oeuf_dragon.json` |
+| vitesse avec Maj (m/s) | 30 | 30 | `scripts/bdd/data/oeuf_dragon.json` |
+| plafond (m) | 90 | 90 | `scripts/bdd/data/oeuf_dragon.json` |
+| part des dégâts du héros | 1 | 1 | `scripts/bdd/data/oeuf_dragon.json` |
+| attente entre deux souffles (s) | 5 | 5 | `scripts/bdd/data/oeuf_dragon.json` |
 
 ## Ombres du soleil plus légères
 
