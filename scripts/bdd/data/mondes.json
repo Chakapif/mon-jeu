@@ -1,0 +1,10 @@
+{
+	"_": "Les autres mondes, atteints par un portail (scripts/mondes/passage_monde.gd). scene : le monde ; place : où on le pose, loin de la carte (m) ; ambiance : ciel et brume, réglés depuis son sol ; portail : couleur du retour.",
+	"gnipa": {
+		"nom": "Gnipa",
+		"scene": "res://scenes/mondes/gnipa.tscn",
+		"place": [2000, 0, 0],
+		"ambiance": "res://assets/mondes/gnipa/ambiance.tres",
+		"portail": { "couleur": "#9fd4ff" }
+	}
+}
