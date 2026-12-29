@@ -110,6 +110,7 @@
 	"loup_compagnon": true,
 	"elephants_guerre": true,
 	"gobelin_voleur": true,
+	"lieu_feux": true,
 	"camera_dos_au_mur": true,
 	"potions_en_plus": true,
 	"une_potion_a_la_fois": true,

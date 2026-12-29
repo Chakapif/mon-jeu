@@ -1,0 +1,24 @@
+{
+	"id": "lieu_feux",
+	"nom": "Les feux d'alarme",
+	"description": "Sept collines, sept bûchers, un seul brûle encore. On porte le feu de l'un à l'autre avant que la torche s'éteigne et que les gardes étouffent ce qu'on a allumé.",
+	"ou": "Sur les sept collines autour du départ. Celle qui fume est au nord.",
+	"lieu": [-1, 8, -64],
+	"comment": "Clic droit sur le feu qui fume pour y prendre une torche. Elle brûle {lieux_vivants/feux.json:torche_s} s, chaque feu la ranime. Reste contre un bûcher {lieux_vivants/feux.json:prend_s} s et il prend ; un coup reçu, et c'est à refaire. Trois sommets sont gardés. Un garde laissé derrière étouffe son feu {lieux_vivants/feux.json:etouffe_apres_s} s plus tard. La torche se lance aussi, sur un bûcher ou sur un garde. Terminal : /lieu feux pour y aller, /lieu feux veille pour recommencer, /lieu feux ronde pour voir ce qui s'y passe sans toi.",
+	"trace": "\\[lieu\\] feux : (gagné|perdu|quitté) en \\d+ s",
+	"reglages": [
+		{"nom": "secondes de flamme d'une torche", "fichier": "lieux_vivants/feux.json", "cle": "torche_s"},
+		{"nom": "secondes contre le bois pour qu'il prenne", "fichier": "lieux_vivants/feux.json", "cle": "prend_s"},
+		{"nom": "secondes avant qu'un garde étouffe son feu", "fichier": "lieux_vivants/feux.json", "cle": "etouffe_apres_s"},
+		{"nom": "secondes de flamme perdues par coup reçu", "fichier": "lieux_vivants/feux.json", "cle": "coup_coute_s"},
+		{"nom": "secondes sans flamme avant l'abandon", "fichier": "lieux_vivants/feux.json", "cle": "abandon_s"},
+		{"nom": "place des bûchers (m)", "fichier": "lieux_vivants/feux.json", "cle": "buchers"},
+		{"nom": "coups des gardes", "fichier": "lieux_vivants/feux.json", "cle": "gardes"},
+		{"nom": "récompense provisoire (pièces)", "fichier": "lieux_vivants/feux.json", "cle": "recompense.pieces"}
+	],
+	"etat": "jouable",
+	"issue": 0,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_feux » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il lui faut sept hauteurs autour du départ : leurs places sont dans scripts/bdd/data/lieux_vivants/feux.json.",
+	"noeud": "",
+	"systeme": "lieu_feux"
+}
