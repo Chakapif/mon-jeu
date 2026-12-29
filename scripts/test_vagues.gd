@@ -114,7 +114,9 @@ func _lancer() -> void:
 	var places := {}
 	for i in 60 * 30:
 		for e: Node3D in vagues.ennemis_vivants():
-			ramenes += int(places.has(e) and e.global_position.distance_to(places[e]) > 3.0)
+			if places.has(e) and e.global_position.distance_to(places[e]) > 3.0:
+				ramenes += 1
+				print("    ramené %.1f s après : de %s en %s" % [i / 60.0, places[e].snappedf(0.1), e.global_position.snappedf(0.1)])
 			places[e] = e.global_position
 		await physics_frame
 	_verifier(moi.global_position.y > 8.0 and ramenes == 0, "en haut (%.0f m), personne n'est ramené sous lui (%d fois en 30 s)" % [
