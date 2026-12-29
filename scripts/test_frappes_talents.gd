@@ -328,7 +328,7 @@ func _rien_ne_traine() -> void:
 	_donnees.equiper("arme", "epee")
 	_combat._recharges.clear()
 	_combat.lancer("tourbillon_lames")
-	await _secondes(7.0)
+	await _secondes(9.0)  # la terre brûlée par la flèche explosive reste huit secondes
 	_verifier(get_node_count() <= avant, "tous les effets se sont retirés (%d nœuds, puis %d)" % [avant, get_node_count()])
 	_combat._recharges.clear()
 	_combat.lancer("tourbillon_lames")

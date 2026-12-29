@@ -98,7 +98,10 @@ func _les_fleches_restent() -> void:
 	_verifier(signes._ronde == null and ronde.get_parent() == _joueur.get_parent(), "arrêtée, elle retombe où il était")
 	await _nouveau()
 	_armer("arc")
-	for cas: Array in [["dans le sol", Vector3(0.0, -1.0, 1.0), 1], ["dans un corps", Vector3(0.0, 0.0, 1.0), 0]]:
+	for cas: Array in [["dans le sol", Vector3(0.0, -1.0, 1.0), 1], ["encore, quand la première s'est effacée", Vector3(0.0, -1.0, 1.0), 1],
+			["dans un corps", Vector3(0.0, 0.0, 1.0), 0]]:
+		if cas[0].begins_with("encore"):
+			await _secondes(6.5)
 		if cas[2] == 0:
 			_poser(Vector3(0.0, 0.0, 4.0))
 			await _images(5)
@@ -115,6 +118,7 @@ func _les_fleches_restent() -> void:
 		await _secondes(0.6)
 		var plantees := _nes.filter(func(n: String) -> bool: return n.begins_with("Plantee")).size()
 		_verifier(plantees == cas[2], "%s : %d plantée(s)" % [cas[0], plantees])
+		_verifier(get_first_node_in_group("effets_sorts_heros")._plantees.size() <= 1, "%s : la liste ne garde que celles qu'on voit" % cas[0])
 
 
 func _armer(arme: String) -> void:

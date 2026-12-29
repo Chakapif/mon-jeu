@@ -508,8 +508,8 @@ func planter(monde: Node3D, fleche: Node3D, point: Vector3, sens: Vector3) -> No
 	var restee := fleche.duplicate(0) as Node3D
 	e.add_child(restee)
 	restee.global_transform = Transform3D(fleche.global_basis, point - sens * 0.12)
-	_plantees = _plantees.filter(func(p: Variant) -> bool: return is_instance_valid(p) and not p.is_queued_for_deletion())
 	_plantees.append(e)
+	e.tree_exiting.connect(_plantees.erase.bind(e))
 	if _plantees.size() > int(r["au_plus"]):
 		_plantees.pop_front().queue_free()
 	return e
