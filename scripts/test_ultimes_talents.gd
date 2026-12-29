@@ -235,6 +235,11 @@ func _pluie_de_meteores() -> void:
 func _le_cercle() -> void:
 	print("-- Le cercle --")
 	await _armer("baton")
+	var parfaite: Node = _combat.get_node("EsquiveParfaite")
+	parfaite.reste = 4.0
+	var pluie: Dictionary = _donnees.capacite("pluie_meteores_mage")
+	_verifier(parfaite.offrir(pluie) == pluie, "une esquive parfaite ne la rend pas immédiate : le cercle se place d'abord")
+	parfaite.reste = 0.0
 	var pivot: Node3D = _joueur.get_node("CameraPivot")
 	_combat.lancer("pluie_meteores_mage")
 	await _secondes(0.3)
