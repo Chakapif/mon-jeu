@@ -92,7 +92,7 @@ func _taille() -> void:
 	await _face_a_face()
 	await _un_coup("taille")
 	var perte := _part_perdue()
-	var voulue := RegleDegats.avant_armure(0.24, "rare") * (1.0 - _combat.reduction_armure())
+	var voulue: float = RegleDegats.avant_armure(0.24, "rare") * (1.0 - _combat.reduction_armure())
 	_verifier(_suites == ["touché"] and absf(perte - voulue) < 0.03, "non parée : %.0f %% de vie, %.0f attendus" % [perte * 100.0, voulue * 100.0])
 	await _face_a_face()
 	await _un_coup("taille", 0.3)

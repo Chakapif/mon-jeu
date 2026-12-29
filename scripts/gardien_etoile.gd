@@ -177,10 +177,11 @@ func _annoncer(nom: String, vers_joueur: Vector3) -> void:
 
 
 func _dessiner() -> void:
-	_zone = CHOC.instantiate()
+	var choc := CHOC.instantiate()
+	choc.forme = FORMES[coup["forme"]]
+	_zone = choc
 	_zone.name = "ZoneDuGardien"
 	_zone.boss = MATIERE
-	_zone.forme = FORMES[coup["forme"]]
 	_zone.geste = "parer" if coup["parable"] else "esquiver"
 	var ici := _centre.y
 	_zone.relief = func(ou: Vector3) -> float:
