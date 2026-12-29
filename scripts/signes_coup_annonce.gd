@@ -6,6 +6,7 @@ extends Node
 ## taille de ce qui touche ; il se remplit jusqu'à l'impact.
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
@@ -63,16 +64,22 @@ func _sur_fin(abattu: bool) -> void:
 	_son("coup_annonce_impact", _coup.centre)
 
 
-# Des étoiles tournent au-dessus de lui : c'est le moment de frapper fort.
+# Il a manqué son coup : c'est le moment de frapper fort. Il titube ; sans
+# « etourdi_sans_etoiles », des étoiles tournent au-dessus de lui.
 func _sur_ouvert(duree: float) -> void:
-	var etoiles: Node3D = Etourdissement.creer_etoiles(false)
-	etoiles.name = "Ouvert"
-	etoiles.position = Vector3.UP * (_ennemi.collision.position.y * 2.0 + 0.3)
-	etoiles.scale = Vector3.ONE * 1.6
-	_ennemi.add_child(etoiles)
-	var tourne := etoiles.create_tween()
-	tourne.tween_property(etoiles, "rotation:y", duree * 5.0, duree)
-	tourne.tween_callback(etoiles.queue_free)
+	var titube := SigneEtourdi.actif()
+	var signe: Node3D = Node3D.new() if titube else Etourdissement.creer_etoiles(false)
+	signe.name = "Ouvert"  # là tant que le moment dure
+	_ennemi.add_child(signe)
+	var dure := signe.create_tween()
+	if titube:
+		SigneEtourdi.montrer(_ennemi, duree)
+		dure.tween_interval(duree)
+	else:
+		signe.position = Vector3.UP * (_ennemi.collision.position.y * 2.0 + 0.3)
+		signe.scale = Vector3.ONE * 1.6
+		dure.tween_property(signe, "rotation:y", duree * 5.0, duree)
+	dure.tween_callback(signe.queue_free)
 
 
 func _son(evenement: String, ou: Vector3) -> void:

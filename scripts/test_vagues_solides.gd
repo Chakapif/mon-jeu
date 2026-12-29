@@ -369,7 +369,7 @@ func _gros_coup(id: String) -> void:
 		var perdu := float(avant - _perso.obtenir_pv()) / _perso.obtenir_pv_max()
 		if essai == "écart" or fiche["parable"]:
 			_verifier(perdu <= 0.0 and solide.fragilite == 1.5 and solide.has_node("Ouvert"),
-				"  rien de perdu, il est ouvert et des étoiles le disent")
+				"  rien de perdu, il est ouvert et cela se voit")
 			_verifier(_retire(solide, 100) == 150, "  un coup de 100 lui retire 150")
 			await _images(60 * 3)
 			_verifier(solide.fragilite == 1.0 and not solide.has_node("Ouvert"), "  2,5 s plus tard, c'est fini")
