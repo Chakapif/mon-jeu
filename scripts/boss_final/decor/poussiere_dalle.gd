@@ -47,10 +47,11 @@ func _init(dalle: Node3D, reglages: Dictionary) -> void:
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.billboard_keep_scale = true  # sinon un grain pas encore parti se voit, au milieu de la dalle
 	matiere.vertex_color_use_as_albedo = true
 	matiere.albedo_texture = rond
 	var grain := QuadMesh.new()
-	grain.size = Vector2.ONE * 0.16
+	grain.size = Vector2.ONE * 0.2
 	grain.material = matiere
 	mesh = grain
 
@@ -80,6 +81,8 @@ func _process(_delta: float) -> void:
 				if _dalle.porte((a + b) / 2.0 + dehors * DEHORS_M):
 					continue
 				_semer(points, a, b, dehors)
+	# Un long côté peut longer le vide d'un bout, et du sol de l'autre.
+	points = PackedVector3Array(Array(points).filter(func(point: Vector3) -> bool: return not _dalle.porte(point)))
 	emitting = not points.is_empty()
 	emission_points = points
 
