@@ -169,7 +169,7 @@ func defendre(porte: Node3D) -> void:
 
 func nouvelle_vague(numero: int) -> void:
 	for homme: Mercenaire in debout():
-		var part := float(homme.cible.pv) / homme.cible.pv_max
+		var part: float = float(homme.cible.pv) / homme.cible.pv_max
 		homme.preparer(numero)
 		homme.cible.pv = roundi(homme.cible.pv_max * minf(part + 0.5, 1.0))  # la pause les remet à moitié
 
@@ -254,7 +254,7 @@ func a_soigner(soigneur: Mercenaire) -> Node3D:
 	var choisi: Node3D = null
 	var au_pire: float = soigneur.fiche["soigne_sous"]
 	for homme: Mercenaire in debout():
-		var part := float(homme.cible.pv) / homme.cible.pv_max
+		var part: float = float(homme.cible.pv) / homme.cible.pv_max
 		if part < au_pire:
 			au_pire = part
 			choisi = homme
