@@ -962,7 +962,7 @@ tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne 
 - **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles, 1,85 à 2,45 m, pieds
   au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
 - **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.
-- Au journal, au chargement : `[habitant] Maëlle sous son nouveau modèle, maelle.glb`.
+- Au journal, au chargement : `[habitant] Roland, maître d'armes sous son nouveau modèle, roland.glb`.
 
 ## Enchantements (système `enchantements`, carte d'essai)
 
