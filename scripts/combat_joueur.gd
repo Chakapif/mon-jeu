@@ -459,7 +459,7 @@ func _viser(capacite: Dictionary, designee: Node3D) -> void:
 func _partir(capacite: Dictionary, case := "") -> void:
 	# Avec une arme à distance, la recharge reste celle de la case.
 	var id: String = case if case != "" else capacite["id"]
-	capacite = CombatsDynamiques.presser(capacite)
+	capacite = CombatsDynamiques.presser(capacite, get_tree())
 	_case_en_cours = id
 	if int(capacite.get("charges_requises", 0)) > 0:
 		_charges = 0
@@ -569,7 +569,7 @@ func regarder(direction: Vector3) -> void:
 func reste_du_geste() -> float:
 	var reste := maxf(maxf(_occupe, _effet_dans), _bouclier)
 	if incante():
-		var apres := CombatsDynamiques.presser(_incantation)
+		var apres := CombatsDynamiques.presser(_incantation, get_tree())
 		reste = maxf(reste, _incantation["incantation_s"] - _incante
 			+ maxf(apres.get("duree_action", 0.0), apres.get("delai_impact", 0.0)))
 	return reste

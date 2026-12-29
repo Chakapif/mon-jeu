@@ -221,8 +221,8 @@ func _dash() -> void:
 func _hate() -> void:
 	print("-- Avec la Hâte --")
 	var fiche := {"id": "lancer_poignards", "delai_impact": 0.5, "duree_action": 0.7}
-	var seul := CombatsDynamiques.presser(fiche)
-	var avec := CombatsDynamiques.presser({"id": "lancer_poignards", "delai_impact": 0.4, "duree_action": 0.56, "allure": 1.25})
+	var seul := CombatsDynamiques.presser(fiche, self)
+	var avec := CombatsDynamiques.presser({"id": "lancer_poignards", "delai_impact": 0.4, "duree_action": 0.56, "allure": 1.25}, self)
 	_verifier(["delai_impact", "duree_action"].all(func(cle: String) -> bool: return is_equal_approx(avec[cle], seul[cle] / 1.25))
 		and is_equal_approx(avec["cadence_geste"], seul["cadence_geste"] * 1.25), "25 %% de Hâte pressent encore le geste %s" % [avec])
 
@@ -437,7 +437,24 @@ func _boss() -> void:
 	await _banc.images(2)
 	_verifier(e.get_node_or_null("ArretSurCoup") == null, "coup simple : ni arrêt")
 	_verifier(await _suivre_la_camera(20) == 0.0, "ni secousse")
+	var ecart := await _entre_deux_coups(e)
+	_verifier(absf(ecart - 1.0) < 0.05, "un coup simple toutes les %.2f s, comme avant" % ecart)
+	barre.d_un_boss = false
+	ecart = await _entre_deux_coups(e)
+	_verifier(absf(ecart - 0.6) < 0.05, "la barre du château n'est pas un boss : %.2f s" % ecart)
 	barre.free()
+
+
+# Le temps entre deux coups simples, une fois celui en route porté.
+func _entre_deux_coups(e: Node3D) -> float:
+	var quand := []
+	var pv := _pv(e)
+	while quand.size() < 3:
+		await _banc.images(1)
+		if _pv(e) != pv:
+			pv = _pv(e)
+			quand.append(_banc.temps)
+	return quand[2] - quand[1]
 
 
 func _traces() -> void:

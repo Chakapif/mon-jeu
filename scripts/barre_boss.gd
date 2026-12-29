@@ -12,6 +12,7 @@ const ECART := 4.0
 
 static var _apparitions := 0
 
+var d_un_boss := true  ## faux pour la barre du château : ce n'est pas un combat de boss
 var _rang := 0  # ordre d'apparition
 
 var cadre: PanelContainer

@@ -9,6 +9,7 @@ extends RefCounted
 ##   coup_automatique.gd   des coups simples plus serrés, aux mêmes dégâts par seconde
 ##   animation_chevalier.gd  un coup se fond dans le suivant
 ##   impact_dynamique.gd   arrêt sur image, secousse, réaction de l'ennemi
+## Pendant un combat de boss, seuls restent le dash qui coupe, la touche retenue et le fondu.
 
 const SYSTEME := "combats_dynamiques"
 
@@ -25,9 +26,17 @@ static func reglages() -> Dictionary:
 ## combats se lisent au sol et ont leurs propres effets.
 static func combat_de_boss(arbre: SceneTree) -> bool:
 	for barre in arbre.get_nodes_in_group("barres_boss"):
-		if barre.visible:
+		if barre.visible and barre.d_un_boss:
 			return true
-	return arbre.get_nodes_in_group("boss_final").any(func(combat: Node) -> bool: return combat.en_cours())
+	# Les punitions n'existent que dans les arènes du combat final (punitions.gd).
+	return arbre.get_node_count_in_group("punitions_boss_final") > 0 or arbre.get_nodes_in_group("boss_final").any(func(combat: Node) -> bool: return combat.en_cours())
+
+
+## Vrai si les coups et les gestes du héros sont plus serrés. Pas contre un boss : la durée de
+## ces combats est réglée sur l'ancien rythme. Un boss n'est à terre que quelques secondes, et
+## des coups plus petits et plus nombreux n'y font pas le même total.
+static func rythme_vif(arbre: SceneTree) -> bool:
+	return actifs() and not combat_de_boss(arbre)
 
 
 ## La part d'un coup simple plus serré que les autres (coup_automatique.gd).
@@ -37,8 +46,8 @@ static func part(degats: int, combien: float) -> int:
 
 ## [param capacite] avec un geste qui frappe plus tôt et retient moins longtemps. La Hâte
 ## (personnage.gd) l'a peut-être déjà pressée : « allure ».
-static func presser(capacite: Dictionary) -> Dictionary:
-	if not actifs() or capacite.get("effet", "") == "dash":
+static func presser(capacite: Dictionary, arbre: SceneTree) -> Dictionary:
+	if not rythme_vif(arbre) or capacite.get("effet", "") == "dash":
 		return capacite
 	var fiche: Dictionary = reglages()["sorts"]
 	var allure := float(capacite.get("allure", 1.0))

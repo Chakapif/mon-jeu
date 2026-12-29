@@ -109,7 +109,7 @@ func _physics_process(delta: float) -> void:
 		_attente = Styles.valeur(joueur, "cadence_arc", rythme["delai_recharge"])
 	var duree := DUREE_GESTE
 	_part = 1.0
-	if CombatsDynamiques.actifs() and not _combat.sans_recharge:
+	if CombatsDynamiques.rythme_vif(get_tree()) and not _combat.sans_recharge:
 		_part = CombatsDynamiques.reglages()["coup_simple"]["part_epee" if tir.is_empty() else "part_distance"]
 		_attente *= _part
 		duree = _attente
