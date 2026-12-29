@@ -47,6 +47,7 @@ extends RefCounted
 ## qui traîneraient jusque dans l'interface.
 
 const Validateur := preload("res://scripts/bdd/validateur.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const DOSSIER_SCHEMAS := "res://scripts/bdd/schemas"
 const ENTREES_MAX := 10000
 const COMPOSES_MAX := 4000  # au-delà, la mémoire des objets calculés se vide
@@ -246,7 +247,7 @@ static func _lister_une_couche(couche: String) -> Array:
 	for fichier in DirAccess.get_files_at(racine):
 		# Les places d'ennemis sont écrites par un outil : pas un réglage à cocher.
 		if fichier.get_extension() != "json" or fichier == CHEMIN_SYSTEMES.get_file() \
-				or fichier == CHEMIN_DEPLACEMENTS.get_file():
+				or fichier == CHEMIN_DEPLACEMENTS.get_file() or fichier in Monde.FICHIERS:
 			continue
 		var lu = JSON.parse_string(FileAccess.get_file_as_string(racine.path_join(fichier)))
 		if lu is Dictionary:
@@ -285,11 +286,15 @@ static func _eteindre_les_reserves() -> void:
 	_systemes_d_ailleurs = {}
 	# « essai+x » : la carte x, qui reprend les réglages de la carte d'essai.
 	var carte := "jeu" if _surcouche == "" else _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
+	# « essai+mondes/x » : le monde x dit lui-même de quelle carte il a les droits.
+	var monde := carte.trim_prefix(Monde.PREFIXE) if carte.begins_with(Monde.PREFIXE) else ""
+	if monde != "":
+		carte = Monde.comme(monde)
 	var reserves := _lire_valeurs(CHEMIN_SYSTEMES_RESERVES, "systemes_reserves", [TYPE_ARRAY])
 	for nom in reserves:
 		if not _systemes.has(nom):
 			_noter("systemes_reserves", "systemes_reserves.json : système inconnu « %s »" % nom, false)
-		elif carte not in reserves[nom]:
+		elif carte not in reserves[nom] and (monde == "" or monde not in reserves[nom]):
 			_systemes_d_ailleurs[nom] = true
 			_systemes[nom] = false
 			_forces.erase(nom)
