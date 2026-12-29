@@ -16,6 +16,7 @@ extends Node3D
 const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const Passage := preload("res://scripts/boss_final/ossature/passage.gd")
+const Arche := preload("res://scripts/boss_final/decor/arche.gd")
 
 var _terrain: Terrain
 var _reglages: Dictionary
@@ -43,13 +44,11 @@ func _pied(dalle: Dalle, element: String) -> Vector3:
 
 func _dresser(dalle: Dalle, element: String) -> void:
 	var pied := _pied(dalle, element)
-	var arche := Passage.new()
+	var arche := Arche.new()
 	arche.name = "Arche_" + element
-	arche.couleur = Color(ReglagesBossFinal.lire("ossature")["couleurs"][element])
-	arche.verrouille = true
+	arche.lieu = element
 	dalle.add_child(arche)
 	arche.transform = Transform3D(Basis.looking_at(-pied, Vector3.UP, true), pied)
-	arche.ouvrir()
 	_arches[dalle][element] = arche
 	_terrain.lieux[dalle][element] = pied
 	var vers := -pied.normalized()
@@ -62,17 +61,18 @@ func de(dalle: Dalle, element: String) -> Passage:
 	return _arches[dalle][element]
 
 
-## L'arche de cet esprit s'allume, sur les deux dalles. Rend celle qu'on peut franchir.
+## L'arche de cet esprit s'allume, sur les deux dalles. Rend celle qu'on pourra franchir,
+## le temps qu'elle s'embrase.
 func allumer(element: String) -> Passage:
 	for dalle: Dalle in _arches:
-		_arches[dalle][element].verrouille = false
+		_arches[dalle][element].ouvrir()
 	return de(_terrain.bas, element)
 
 
 func eteindre() -> void:
 	for dalle: Dalle in _arches:
 		for element: String in _arches[dalle]:
-			_arches[dalle][element].verrouille = true
+			_arches[dalle][element].fermer()
 
 
 ## Là où l'on se tient avant d'entrer dans cette arche.

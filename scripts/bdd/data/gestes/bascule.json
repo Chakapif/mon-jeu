@@ -1,6 +1,6 @@
 {
 	"_": "Le geste « bascule » (/geste bascule) : deux dalles face à face, le haut et le bas s'inversent.",
-	"phrase": "Le sol luit en violet là où il y a une dalle au-dessus de toi : cours dessus avant que tout se retourne. Le rouge efface le sol pour de bon : écarte-toi, saute les trous (Espace). Tiens 6 minutes.",
+	"phrase": "Le sol s'éclaire d'une lumière pâle là où il y a une dalle au-dessus de toi : cours dessus avant que tout se retourne. Le rouge efface le sol pour de bon : écarte-toi, saute les trous (Espace). Tiens 6 minutes.",
 	"phrase_chute": "Il n'y avait rien au-dessus de toi.",
 	"phrase_trou": "Tu es tombé dans le vide.",
 	"duree_essai_s": 360.0,

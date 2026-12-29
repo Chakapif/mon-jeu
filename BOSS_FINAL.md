@@ -29,7 +29,7 @@ Un **portail noir** attend au sommet de l'île volante la plus haute, à côté 
 - **Quitter le jeu en plein combat compte comme une mort**, même après une coupure de courant. Le portail prévient avant qu'on entre. Une fois le Sorcier vaincu, on ne risque plus rien.
 - 💡 Le portail s'ouvre quand les gardiens des îles ne reviennent plus, et reste ouvert : on a le temps de ranger ses affaires au coffre et de s'équiper.
 - 💡 Une fois franchi, on ne revient plus en arrière.
-- 💡 Une colonne noire bordée de violet monte jusqu'au ciel, pour le repérer sans texte ni flèche.
+- 💡 Une fumée noire monte jusqu'au ciel, pour le repérer sans texte ni flèche.
 - 💡 Il se trouve à plus de 7 m du tremplin, pour ne pas y tomber par erreur.
 
 ### La boucle
@@ -261,10 +261,10 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 **L'ombre : il nous copie.** Notre ombre se détache et refait tous nos gestes 2,5 s plus tard, coups compris. Elle nous blesse, mais elle peut aussi le frapper : il faut se placer pour qu'il se trouve entre elle et nous.
 
 **Le vide : il n'y a plus ni haut ni bas.** Une seconde dalle flotte au-dessus, à l'envers. Au début, les deux sont entières et symétriques. Régulièrement, **tout se retourne** et on tombe dessus. Il faut être sous un morceau de dalle au bon moment, sinon on tombe dans le vide.
-- 💡 Le sol luit en violet là où il y a une dalle au-dessus, pour ne pas devoir lever la caméra.
+- 💡 Le sol s'éclaire d'une lumière pâle et froide là où il y a une dalle au-dessus, pour ne pas devoir lever la caméra.
 - **Lui ne tombe jamais** : il se pose toujours sur du sol plein, corps entier, et contourne les trous. Sans chemin, **il saute** : on n'est à l'abri sur aucun îlot. Il va sur le nôtre s'il y tient, sinon au plus près.
 - 💡 Son saut s'annonce par son geste : accroupi, cape levée, pendant 0,8 s. Il saute entre deux attaques, jamais pendant l'œil ni juste avant une bascule. Son arrivée ne blesse pas (choix provisoire). Réglages : `saut` dans `sorcier.json`.
-- Tout se retourne **souvent, dès le premier duel** : 💡 toutes les 12 s, puis de plus en plus vite, jusqu'à 8 s au cinquième. Le violet s'allume 2,5 s avant.
+- Tout se retourne **souvent, dès le premier duel** : 💡 toutes les 12 s, puis de plus en plus vite, jusqu'à 8 s au cinquième. La lumière pâle s'allume 2,5 s avant.
 - **On tombe alors de 14 mètres** sur l'autre dalle. La chute coûte environ un tiers de la vie, comme partout sur la carte d'essai. **Un dash juste avant de toucher le sol, et elle ne coûte rien** : 💡 dans la dernière demi-seconde. L'anneau au sol se referme pendant la chute, et rougit quand c'est le moment.
 - 💡 Ce dash-là s'arrête au bord du sol : il ne jette pas dans un trou. Et aucune attaque n'oblige à dasher juste avant : il est toujours prêt.
 - 💡 Tomber dans un trou garde sa punition à elle. La hauteur ne compte pas en plus.
