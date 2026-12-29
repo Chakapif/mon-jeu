@@ -66,7 +66,7 @@ Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 1 modèles,
 
 Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
 
-#### Objets (1)
+#### Créatures (1)
 
 - Utilisé dans le jeu (glb) : `elephant_guerre`
 
@@ -74,9 +74,17 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/Li
 
 Licence : fabriquée par le projet (`outils/fabriquer_infernal.py`). 1 modèles, dont 1 utilisés.
 
-#### Objets (1)
+#### Créatures (1)
 
 - Utilisé dans le jeu (glb) : `infernal`
+
+### `assets/creatures/squelettes`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/squelettes/License.txt`). 8 modèles, dont 8 utilisés.
+
+#### Créatures (8)
+
+- Utilisé dans le jeu (glb) : `brute-draugr`, `chef-draugr`, `mage-draugr`, `squelette-archer`, `squelette-bouclier`, `squelette-briseur`, `squelette-epee`, `squelette-hache`
 
 ### `assets/dragons/cethiel`
 
@@ -342,6 +350,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 
 - Utilisé dans le jeu (glb) : `sorcier`
 
+### `banque/objaverse/draugrs`
+
+Licence : par fichier, voir `banque/objaverse/draugrs/SOURCES.md`. 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `viking-lamellar-armor_297c2536534c4045aa0be028d10d39d4`
+
 ### `banque/polyhaven/ruines`
 
 Licence : par fichier, voir `banque/polyhaven/ruines/SOURCES.md`. 6 modèles, dont 0 utilisés.
@@ -466,6 +482,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
+| `assets/creatures/squelettes` | images | 29 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/squelettes/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/beaux_sorts` | images | 1 | 0 | voir `assets/effets/beaux_sorts/License.txt` |
