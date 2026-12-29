@@ -106,6 +106,7 @@ func _lancer() -> void:
 		print("        phase %d : %.0f s contre lui, dont %.0f s sans mana, %d reprise(s), erreurs %s"
 			% [phase, _durees[phase], _a_sec.get(phase, 0.0), _reprises.get(phase, 0), _erreurs.get(phase, [])])
 		print("            %s" % " ".join(_suites.get(phase, [])))
+	print("        il a gardé ses derniers coups pendant %.0f s en tout, le temps de passer du bon côté" % _pilote.retenue_s)
 	_verifier(_perte == "", "en vie, avec son niveau et toutes ses pièces du début à la fin %s" % _perte)
 	print("        vie : %d %% à la fin, %d %% au plus bas" % [_vie(), _vie_min])
 	_verifier(_hors_du_sol_max <= 1, "à chaque image de la partie, le Sorcier est sur du sol plein, corps entier (%d image dehors au pire)" % _hors_du_sol_max)
