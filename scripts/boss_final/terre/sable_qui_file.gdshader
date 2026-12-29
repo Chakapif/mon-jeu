@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled;
 // Le sable et la tempête qui filent autour du Ver : c'est ce qui donne la vitesse.
 // Le Ver, lui, reste en place sous nos pieds (voir phase_dos.gd).
 
@@ -36,7 +36,7 @@ void fragment() {
 	float fins = round(TAU * rayon / (grain * 1.3));
 	float n = bruit(vec2(part * gros, travers / grain), gros) * 0.65
 			+ bruit(vec2(part * fins, travers / (grain * 0.4)), fins) * 0.35;
-	ALBEDO = teinte.rgb * mix(0.6, 1.15, n);
-	ROUGHNESS = 1.0;
+	// Sa propre lumière, la même tout autour : le soleil faisait une couture d'un côté.
+	ALBEDO = teinte.rgb * mix(0.65, 1.45, n);
 	ALPHA = clamp(opacite * mix(0.5, 1.3, n), 0.0, 1.0);
 }
