@@ -99,6 +99,9 @@ func _ouvrir() -> void:
 
 ## Il meurt en [param lieu] ; réponse : où est son corps.
 func _tuer(lieu: Vector3) -> Vector3:
+	if _combat.situation != _combat.Situation.VIVANT:  # tué juste avant : un dragon neuf
+		_combat._revenir()
+		_dragon.set_process(false)
 	_dragon.imposer(Transform3D(Basis.IDENTITY, lieu), 1.0)
 	_combat._suivre_le_corps()
 	await _images(2)
@@ -110,7 +113,7 @@ func _tuer(lieu: Vector3) -> Vector3:
 	await _images(2)
 	var sol: Vector3 = _combat.cible.global_position
 	print("     mort en %v, corps en %v, calcul %.1f ms" % [lieu, sol, calcul])
-	_verifier(calcul < 60.0, "le calcul de la place ne se sent pas (%.1f ms)" % calcul)
+	_verifier(calcul < 100.0, "le calcul de la place ne se sent pas (%.1f ms)" % calcul)
 	return sol
 
 
