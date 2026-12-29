@@ -19,4 +19,5 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/maison-modulaire` | pièces qui s'emboîtent pour bâtir une maison : murs, portes, fenêtres, toits, escaliers |
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
+| `objaverse/armes_deux_mains` | épées à deux mains, lances et marteaux réalistes, toutes en CC-BY |
 | `opengameart/vent` | boucle de vent |
