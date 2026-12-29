@@ -6,6 +6,8 @@ extends "res://scripts/test_mur_cassable.gd"
 ## Carte d'essai, systèmes « chateau_cassable » et « siege » forcés. Les ennemis sont
 ## arrêtés dès leur arrivée sauf dans la vague jouée pour de vrai. Code 1 si échec.
 
+const Sauvegarde := preload("res://scripts/sauvegarde.gd")
+const Joueur := preload("res://scripts/joueur.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const FICHE_SIEGE := "res://scripts/bdd/data/fiches_essais/siege.json"
 const ABRI := Vector3(90, 0.2, 22)
