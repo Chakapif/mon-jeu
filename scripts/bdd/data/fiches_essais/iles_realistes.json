@@ -1,7 +1,7 @@
 {
 	"id": "iles_realistes",
 	"nom": "Îles arrachées à la terre",
-	"description": "Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe rousse, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs. On marche, on saute et on se cogne exactement aux mêmes endroits.",
+	"description": "Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs. On marche, on saute et on se cogne exactement aux mêmes endroits.",
 	"ou": "Sur les îles volantes, autour du lac ; aussi le tremplin du départ et celui du donjon.",
 	"lieu": null,
 	"comment": "Monter l'escalier des îles jusqu'au sommet. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.",

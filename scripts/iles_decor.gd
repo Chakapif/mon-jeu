@@ -235,16 +235,15 @@ func habiller_ponts(noeud: MeshInstance3D) -> void:
 		noeud.add_child(passage)
 
 
-## Au-delà de « modeles » mètres, la version allégée prend la place ; elle ne fait pas d'ombre.
+## Au-delà de « modeles » mètres, la version allégée prend la place ; elle ne fait pas d'ombre. Un
+## pont de corde garde son maillage, déjà léger.
 func _alleger_au_loin(noeud: MeshInstance3D, nom: String) -> void:
-	if not _modeles.has(nom + "_loin"):
-		return
 	var boite := noeud.mesh.get_aabb().size
 	var limite: float = reglages["distances"]["modeles"] + maxf(boite.x, boite.z) / 2.0
 	noeud.visibility_range_end = limite
 	var loin := MeshInstance3D.new()
 	loin.name = "Loin"
-	loin.mesh = _modeles[nom + "_loin"]
+	loin.mesh = _modeles.get(nom + "_loin", _modeles[nom])
 	loin.visibility_range_begin = limite
 	loin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	loin.extra_cull_margin = 0.5

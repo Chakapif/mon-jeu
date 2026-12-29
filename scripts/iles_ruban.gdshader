@@ -17,7 +17,8 @@ void vertex() {
 }
 void fragment() {
 	// une toile passée au soleil : la trame de l'image, sans ses grandes taches
-	vec3 toile = mix(vec3(0.045, 0.037, 0.022), texture(image, UV).rgb, 0.35);
+	float trame = dot(texture(image, UV).rgb, vec3(0.3, 0.59, 0.11)) / 0.038;
+	vec3 toile = vec3(mix(1.0, trame, 0.22));
 	ALBEDO = toile * teinte * COLOR.r;
 	EMISSION = ALBEDO * lueur;
 	BACKLIGHT = ALBEDO * 0.8;

@@ -16,7 +16,7 @@ static var _matieres := {}
 
 var version := ""  # vide : celle des réglages
 var _souffle: MeshInstance3D
-var _feuilles: CPUParticles3D
+var _feuilles: MeshInstance3D
 var _toiles: ShaderMaterial
 
 
@@ -44,7 +44,13 @@ func _ready() -> void:
 	_souffle.material_override = _matieres["souffle"]
 	_souffle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_souffle)
-	_feuilles = _des_feuilles(r)
+	_feuilles = MeshInstance3D.new()
+	_feuilles.name = "Feuilles"
+	_feuilles.mesh = _des_feuilles(r)
+	_feuilles.material_override = _matieres["feuilles"]
+	_feuilles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_feuilles.custom_aabb = AABB(Vector3(-3, 0, -3), Vector3(6, r["colonne"][2], 6))
+	_feuilles.visibility_range_end = 90.0
 	add_child(_feuilles)
 
 
@@ -79,6 +85,14 @@ static func _preparer(tout: Dictionary) -> void:
 	souffle.set_shader_parameter("teinte", Decor._rvb(tout["tremplin"]["poussiere"]))
 	souffle.set_shader_parameter("force", tout["tremplin"]["force"])
 	_matieres["souffle"] = souffle
+	var feuilles := ShaderMaterial.new()
+	feuilles.shader = preload("res://scripts/iles_feuilles.gdshader")
+	var teintes := PackedVector3Array()
+	for c: Array in tout["tremplin"]["teintes_feuilles"]:
+		teintes.append(Decor._rvb(c))
+	feuilles.set_shader_parameter("teintes", teintes)
+	feuilles.set_shader_parameter("lueur", tout["lueur"])
+	_matieres["feuilles"] = feuilles
 
 
 ## Un cornet ouvert, plus large en haut.
@@ -99,50 +113,25 @@ static func _colonne(bas: float, haut: float, hauteur: float) -> ArrayMesh:
 	return st.commit()
 
 
-func _des_feuilles(r: Dictionary) -> CPUParticles3D:
-	var feuille := QuadMesh.new()
-	feuille.size = Vector2(0.11, 0.07)
-	var matiere := StandardMaterial3D.new()
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	matiere.vertex_color_use_as_albedo = true
-	matiere.roughness = 1.0
-	feuille.material = matiere
-	var p := CPUParticles3D.new()
-	p.name = "Feuilles"
-	p.mesh = feuille
-	p.amount = int(r["feuilles"])
-	p.lifetime = 2.6
-	p.preprocess = 2.6
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	p.emission_ring_axis = Vector3.UP
-	p.emission_ring_radius = 1.3
-	p.emission_ring_inner_radius = 0.2
-	p.emission_ring_height = 0.1
-	p.direction = Vector3.UP
-	p.spread = 7.0
-	p.gravity = Vector3.ZERO
-	p.initial_velocity_min = 2.6
-	p.initial_velocity_max = 6.0
-	p.orbit_velocity_min = 0.10
-	p.orbit_velocity_max = 0.30
-	p.angular_velocity_min = -420.0
-	p.angular_velocity_max = 420.0
-	p.angle_max = 360.0
-	p.particle_flag_rotate_y = true
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.7
-	var teintes := Gradient.new()
-	var a: Array = r["teintes_feuilles"]
-	teintes.offsets = PackedFloat32Array(range(a.size()).map(func(k: int) -> float: return float(k) / maxi(a.size() - 1, 1)))
-	teintes.colors = PackedColorArray(a.map(func(c: Array) -> Color: return Color(c[0], c[1], c[2])))
-	p.color_initial_ramp = teintes
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return p
+## Toutes les feuilles en un seul maillage ; iles_feuilles.gdshader les fait voler.
+static func _des_feuilles(r: Dictionary) -> ArrayMesh:
+	var alea := RandomNumberGenerator.new()
+	alea.seed = 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in int(r["feuilles"]):
+		st.set_color(Color(alea.randf(), alea.randf(), alea.randf()))
+		st.set_uv2(Vector2(alea.randf_range(0.10, 0.24), k % 4))
+		for coin: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(coin)
+			st.add_vertex(Vector3.ZERO)
+	return st.commit()
 
 
 ## Le souffle monte, ou non.
 func montrer(allume: bool) -> void:
 	_souffle.visible = allume
-	_feuilles.emitting = allume
+	_feuilles.visible = allume
 	if _toiles != null:
 		_toiles.set_shader_parameter("souffle", 1.0 if allume else 0.0)
