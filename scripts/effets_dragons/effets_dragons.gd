@@ -112,6 +112,32 @@ static func griffer(dragon: Node3D, but: Vector3, main: float) -> void:
 	coup.frapper(dragon.global_position, but, main)
 
 
+## Une plaie qui brûle sur un corps, [param duree] secondes. [param ou] : dans le repère du
+## corps ; [param matiere] : celle du feu, donc du dragon qui a blessé.
+static func plaie(corps: Node3D, matiere: String, ou: Vector3, duree: float, rayon := 1.2) -> Node3D:
+	if not actif():
+		return null
+	var feu: Node3D = (load("res://scripts/effets_dragons/plaie.gd") as GDScript).new()
+	corps.add_child(feu)
+	feu.bruler(corps, matiere_de(matiere), ou, rayon, duree)
+	return feu
+
+
+## La roche d'un dragon s'ouvre [param duree] secondes, braise à nu. Déjà ouverte : prolongée.
+static func ouvrir_la_roche(corps: Node3D, matiere: String, duree: float) -> Node:
+	if not actif():
+		return null
+	var deja := corps.get_node_or_null("RocheOuverte")
+	if deja != null and not deja.is_queued_for_deletion():
+		deja.prolonger(duree)
+		return deja
+	var roche: Node = (load("res://scripts/effets_dragons/roche_ouverte.gd") as GDScript).new()
+	roche.name = "RocheOuverte"
+	corps.add_child(roche)
+	roche.ouvrir(corps, matiere_de(matiere), duree)
+	return roche
+
+
 ## Le tour d'un secteur compté depuis le dragon, arrêté par les murs comme celui qui tue.
 static func tour_du_souffle(dragon: Node3D, devant: Vector3, portee: float, demi_angle: float) -> PackedVector3Array:
 	var exclus: Array[RID] = []
