@@ -158,9 +158,9 @@ func _enfumer(fumee: Dictionary) -> void:
 	fondu.offsets = PackedFloat32Array([0.0, 0.1, 0.5, 1.0])
 	fondu.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, force), Color(1, 1, 1, force * 0.45), Color(1, 1, 1, 0)])
 	nuage.color_ramp = fondu
-	nuage.emitting = true
 	nuage.visibility_range_end = FUMEES_VUES
 	add_child(nuage)
+	nuage.emitting = true  # une fois posé : son départ en avance se calcule à sa place
 
 
 # Deux fois par seconde : l'arrivée au lieu va au journal de partie, et de loin les feux dorment.
