@@ -25,6 +25,7 @@ extends CharacterBody3D
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Nage := preload("res://scripts/nage.gd")
+const LimiteRattrapage := preload("res://scripts/limite_rattrapage.gd")
 
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
@@ -99,6 +100,7 @@ func _ready() -> void:
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
 	_nage = Nage.du_heros()
+	LimiteRattrapage.poser(self)
 	if Catalogue.systeme_actif("deplacements_fins"):
 		vitesse_rotation = Catalogue.reglage("fins_rotation_heros")
 		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")
