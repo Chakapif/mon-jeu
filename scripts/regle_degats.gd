@@ -7,6 +7,7 @@ extends RefCounted
 ## attaque : cette règle dit ce qu'ils doivent valoir.
 ##
 ##   base, par cible = budget par seconde × (incantation + recharge) × coefficients
+##   (« cycle_max_s » au plus : un coup ultime n'est pas payé pour ses 90 s d'attente)
 ##   dégâts réels    = base × (niveau + arme ÷ budget par seconde)
 ##
 ## L'arme ajoute ses dégâts au budget de chaque seconde : elle compte autant pour
@@ -29,6 +30,7 @@ const TOUCHE_1 := "attaque_1_zone"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Butin := preload("res://scripts/butin.gd")
+const RegleUltimes := preload("res://scripts/regle_ultimes.gd")
 
 static var _reglages := {}
 
@@ -69,7 +71,9 @@ static func cycle(attaque: Dictionary) -> float:
 
 ## La base que la règle donne à une attaque, par cible touchée.
 static func attendu(attaque: Dictionary) -> float:
-	var base := reglage("budget_par_seconde") * cycle(attaque)
+	if RegleUltimes.concerne(attaque):
+		return RegleUltimes.base_de_reference(attaque)
+	var base := reglage("budget_par_seconde") * minf(cycle(attaque), reglage("cycle_max_s"))
 	if attaque["effet"] == "frappe":
 		base *= reglage("contact")
 	if float(attaque.get("incantation_s", 0.0)) > 0.0 and attaque.get("annulee_en_bougeant", false):
@@ -78,8 +82,9 @@ static func attendu(attaque: Dictionary) -> float:
 		base *= reglage("zone") * reglage("eventail")
 	if attaque["effet"] == "tourbillon_lames":  # par passe
 		base *= reglage("contact") * reglage("zone") / int(attaque["nombre"])
-	if en_zone(attaque) and not exceptee(attaque):
+	if (en_zone(attaque) or attaque["effet"] == "pluie_fleches") and not exceptee(attaque):
 		base *= reglage("zone")
+	base /= int(attaque.get("par_ennemi", 1))  # combien de fois elle touche le même
 	if attaque.get("automatique", false):
 		base *= reglage("automatique")
 	if attaque["effet"] == "charge":  # il heurte tout sur son passage, et s'éloigne
