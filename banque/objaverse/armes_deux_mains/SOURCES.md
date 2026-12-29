@@ -6,6 +6,7 @@ Modèles de Sketchfab, pris le 2026-12-28 dans la collection ouverte Objaverse
 Tous en CC-BY 4.0 : https://creativecommons.org/licenses/by/4.0/ (**crédit obligatoire** : titre, auteur, page,
 licence et modifications). Licence et auteur de chacun confirmés le 2026-12-29 par l'API publique de Sketchfab
 (`https://api.sketchfab.com/v3/models/<identifiant>`).
+NoAI : aucune étiquette sur les huit, API lue le 29/12/2026 à 2 h 29.
 
 | Fichier | Titre | Auteur | Page | Dans le jeu |
 |---|---|---|---|---|
