@@ -390,13 +390,14 @@ func _mise_a_mort() -> void:
 	print("-- À la hache, un autre ennemi à côté --")
 	var proie := await _face(0.15, 2.0, "hache")
 	var voisin := _banc.poser(Vector3(1.2, 0.0, 2.0), "squelette_guerrier", false, false)
+	# Loin derrière : la mort de la proie change parfois la vie de tous, un niveau gagné suffit.
+	var temoin := _banc.poser(Vector3(0.0, 0.0, -9.0), "squelette_guerrier", false, false)
 	await _banc.images(5)
-	var avant := _pv(voisin)
 	recus.clear()
 	_verifier(Catalogue.systeme_actif("rythme_des_armes") and _banc.appuyer("coup_puissant") and combat.met_a_mort(), "la mise à mort part")
 	await _banc.secondes(0.8)
-	_verifier(not proie.est_vivant() and _pv(voisin) == avant and recus.all(func(r: Array) -> bool: return r[0] == proie),
-		"la hache qui balaie ne touche que sa proie (voisin : %d PV sur %d)" % [_pv(voisin), avant])
+	_verifier(not proie.est_vivant() and _pv(voisin) == _pv(temoin) and recus.all(func(r: Array) -> bool: return r[0] == proie),
+		"la hache qui balaie ne touche que sa proie (voisin : %d PV, témoin : %d)" % [_pv(voisin), _pv(temoin)])
 	print("-- Pas deux d'affilée --")
 	var e := await _face(0.15)
 	combat._recharges["mise_a_mort"] = 1.0
