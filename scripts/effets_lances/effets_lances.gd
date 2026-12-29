@@ -17,6 +17,7 @@ extends Node
 const EffetLance := preload("res://scripts/effets_lances/effet_lance.gd")
 const Formes := preload("res://scripts/effets_lances/formes.gd")
 const Sol := preload("res://scripts/beaux_sorts/sol.gd")
+const PremierDessin := preload("res://scripts/premier_dessin.gd")
 const POINTES := preload("res://assets/effets/glacilux_fx/shaders/glacilux_spike.gdshader")
 const BOUFFEES := preload("res://scripts/effets_lances/bouffees.gdshader")
 const FLAMMES := preload("res://scripts/effets_lances/flammes.gdshader")
@@ -685,7 +686,7 @@ func _effet_autour(point: Vector3) -> EffetLance:
 # --- Premier dessin ------------------------------------------------------------------
 
 # gl_compatibility compile une matière à son premier dessin. Les cinq effets sont donc
-# joués une fois devant la caméra, derrière l'écran « Chargement… » : le premier lancer
+# joués une fois dans le dos de la caméra (premier_dessin.gd), pour que le premier lancer
 # ne saccade pas. Même principe que beaux_sorts.gd.
 # Deux fois chacun : éclairée par une lampe ou non, une matière se compile à part. Sans
 # cela, le jeu gelait une demi-seconde quand la lampe de l'explosion s'éteignait.
@@ -706,7 +707,7 @@ func _prechauffer() -> void:
 		temoin.add_child(lot)
 		for objet in Catalogue.lister_objets():
 			if not objet["lancer"].is_empty() and montre(objet["lancer"]["effet"]):
-				essais.append(montrer(lot, objet["lancer"], camera.global_transform * Vector3(0, 0, -7.0), ESSAIS))
+				essais.append(montrer(lot, objet["lancer"], PremierDessin.derriere(camera, 20.0).origin, ESSAIS))
 		var x := -0.6
 		# Sans sol sous la caméra, ni ennemi pris, ni visée, ceux-là n'auraient pas été dessinés.
 		for shader: Shader in SOLS.values() + [GIVRE_CORPS, VISEE]:
@@ -715,7 +716,7 @@ func _prechauffer() -> void:
 			carre.material_override = _matiere(shader, {"nuages": NUAGES, "terre": TERRE, "age": 0.5, "rayon": 1.0})
 			carre.scale = Vector3.ONE * 0.2
 			lot.add_child(carre)
-			carre.position = Vector3(x, 0.0, -3.0)
+			carre.position = Vector3(x, 0.0, 3.0)  # dans le dos de la caméra
 			x += 0.2
 		if not eclaire:
 			for forme: GeometryInstance3D in lot.find_children("*", "GeometryInstance3D", true, false):
@@ -729,7 +730,8 @@ func _prechauffer() -> void:
 			l.light_cull_mask &= ~SANS_LAMPE
 		for e in essais:
 			if is_instance_valid(e):
-				e.global_position = camera.global_transform * Vector3(0, 0, -7.0)
+				e.global_position = PremierDessin.derriere(camera, 20.0).origin
 				e.avancer(0.45)
+		PremierDessin.garder(temoin)
 		await get_tree().process_frame
 	temoin.queue_free()
