@@ -106,9 +106,13 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 		avancer(_temps, _force)
 
 
-# Un point se reconnaît à l'heure où il s'allume, comptée du début du mur entier.
+# Un point se reconnaît à l'heure où il s'allume, comptée du début du mur entier. Une flaque prend
+# d'un coup, mais elle ne bouge pas : c'est la place qui distingue ses points.
 func _graine(i: int) -> int:
-	return 5 + roundi((_arc.heures[i] - _repere) * 1000.0)
+	var graine := 5 + roundi((_arc.heures[i] - _repere) * 1000.0)
+	if attaque == "flaque":
+		graine += hash(Vector2i((Vector2(_arc.points[i].x, _arc.points[i].z) * 10.0).round()))
+	return graine
 
 
 func retirer() -> void:
