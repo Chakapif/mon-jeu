@@ -7,6 +7,9 @@ uniform vec3 teinte : source_color = vec3(0.2, 0.6, 1.0);
 uniform float creux = 0.0;
 // Vrai : toujours tournée vers la caméra (en l'air) ; faux : posée à plat.
 uniform bool de_face = false;
+// Tout près de la caméra, elle s'efface. [invisible, entière], en mètres. La caméra peut venir à
+// 2 m du héros : la charge qu'il porte doit rester visible.
+uniform vec2 efface_m = vec2(1.2, 2.4);
 
 void vertex() {
 	if (de_face) {
@@ -55,5 +58,5 @@ void fragment() {
 	float blanc = clamp(coeur + filets * 0.55 + bord, 0.0, 1.0);
 	float fond = mix(0.75, 0.85, creux);
 	ALBEDO = mix(teinte * mix(fond, 1.0, clamp(coeur + filets + bord, 0.0, 1.0)), vec3(1.0), blanc);
-	ALPHA = clamp(signe + halo, 0.0, 1.0);
+	ALPHA = clamp(signe + halo, 0.0, 1.0) * smoothstep(efface_m.x, efface_m.y, length(VERTEX));
 }
