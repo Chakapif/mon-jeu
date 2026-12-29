@@ -15,11 +15,14 @@ const GesteChauffe := preload("res://scripts/geste_chauffe.gd")
 const PanneauChauffe := preload("res://scripts/panneau_chauffe.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PORTE := "porté/"  # exemplaires.gd
+const HAUTEUR_ENCLUME := 1.05  # m
+const ETINCELLES := {"parfaite": 34, "bonne": 20, "froide": 5, "brulee": 12}
 
 var _place := ""      # emplacement de la pièce sur l'enclume
 var _piece := ""      # sa clé quand on a commencé
 var _recette := {}
 var _enclume := Vector3.ZERO
+var _impact := 0.0    # s avant que le marteau touche ; 0 : il est levé
 
 
 func _init() -> void:
@@ -101,10 +104,12 @@ func forger(emplacement: String, enclume: Vector3) -> bool:
 	_piece = _donnees.personnage.equipement.obtenir(emplacement)
 	_recette = recette(emplacement)
 	_enclume = enclume
+	_impact = 0.0
 	var chauffe := GesteChauffe.new(reglages["chauffe"])
 	chauffe.frappe.connect(_sur_frappe)
 	chauffe.abandonne.connect(interrompre)
 	_se_mettre_au_travail(chauffe, PanneauChauffe.new(chauffe, _piece), enclume, reglages["marteau"])
+	_animer(0.0)  # le marteau levé
 	return true
 
 
@@ -125,14 +130,52 @@ func _physics_process(delta: float) -> void:
 		get_node("/root/Debug").noter("metier", "forge arrêtée : %s, %s" % [_piece, pourquoi])
 		interrompre()
 		return
+	_faire_un_pas(delta)
+	if _impact > 0.0:
+		_impact -= delta
+		if _impact <= 0.0:
+			_toucher(geste.notes[-1])
+	var frappait: bool = geste.en_pause()
 	geste.avancer(delta)
+	if geste != null and frappait and not geste.en_pause() and not geste.fini():
+		_animer(0.0, 0.25)
 	if geste != null and geste.fini():
 		_finir(geste.reussis() >= int(reglages["bons_coups_requis"]))
 
 
-func _sur_frappe(note: String) -> void:
-	_animer(true)
+# Le marteau tombe tout de suite ; le bruit et les étincelles, quand il touche.
+func _sur_frappe(_note: String) -> void:
+	_animer(1.0, 0.0)
+	_impact = float(reglages["delai_impact_s"])
+
+
+func _toucher(note: String) -> void:
 	_son("coupe_bois" if note == "froide" else "blocage", _enclume)
+	_etincelles(ETINCELLES[note])
+
+
+func _etincelles(nombre: int) -> void:
+	var matiere := StandardMaterial3D.new()
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.albedo_color = Color(1.0, 0.62, 0.2)
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var grain := QuadMesh.new()
+	grain.size = Vector2(0.025, 0.025)
+	grain.material = matiere
+	var gerbe := CPUParticles3D.new()
+	gerbe.mesh = grain
+	gerbe.amount = nombre
+	gerbe.one_shot = true
+	gerbe.explosiveness = 1.0
+	gerbe.lifetime = 0.55
+	gerbe.direction = Vector3.UP
+	gerbe.spread = 70.0
+	gerbe.initial_velocity_min = 1.5
+	gerbe.initial_velocity_max = 4.5
+	gerbe.scale_amount_min = 0.5
+	gerbe.finished.connect(gerbe.queue_free)
+	get_parent().add_child(gerbe)
+	gerbe.global_position = _enclume + Vector3.UP * HAUTEUR_ENCLUME
 
 
 ## Le fer refroidit. Avant le premier coup, rien n'est perdu ; après, c'est raté.
@@ -162,15 +205,16 @@ func _finir(reussie: bool) -> void:
 		_payer(id, mini(prix, _donnees.inventaire.compter(id)))
 	if not reussie:
 		debug.noter("metier", "forge ratée : %s (%s), coups %s" % [_piece, place, notes])
-		_messages.message("Raté : la moitié des matières est perdue, la pièce est intacte", RATE)
+		_messages.message("Raté : la moitié des matières est perdue", RATE)
 		return
 	var neuve := apres(_piece, une)
 	_changer(place, neuve)
 	debug.noter("metier", "forgé : %s devient %s (%s), coups %s%s" % [_piece, neuve, place, notes,
 		", moitié des matières rendue" if parfaite else ""])
 	var rarete := Catalogue.obtenir_rarete(une["vers"])
-	_messages.message("Forgé : %s (%s)%s" % [Butin.nom(neuve), str(rarete["nom"]).to_lower(),
-		". Sans une faute : la moitié des matières t'est rendue" if parfaite else ""], Color(rarete["couleur"]))
+	_messages.message("Forgé : %s (%s)" % [Butin.nom(neuve), str(rarete["nom"]).to_lower()], Color(rarete["couleur"]))
+	if parfaite:
+		_messages.message("Sans une faute : la moitié des matières rendue", DORE)
 	_son("butin", _enclume)
 	_annoncer_le_rang(Metiers.gagner(self, metier, int(une["points"])))
 	get_node("/root/Sauvegarde").demander_sauvegarde()

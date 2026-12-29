@@ -259,6 +259,10 @@ func _tester_un_depecage() -> void:
 	_clic_sur(ennemi)
 	_verifier(_equarrisseur.au_travail(), "un clic droit : le geste commence")
 	_verifier(_equarrisseur.find_children("*", "PanelContainer", true, false).size() == 1, "le panneau de l'os est là")
+	await _images(25)
+	_verifier(_geste_joue("Lockpicking"), "on voit le héros travailler : %s" % _joueur.get_node("AnimationPlayer").current_animation)
+	var pres := Vector2(_joueur.global_position.x - ennemi.global_position.x, _joueur.global_position.z - ennemi.global_position.z).length()
+	_verifier(pres < 1.2, "il s'est approché du corps (%.2f m)" % pres)
 	var images := await _bien_trancher()
 	_verifier(_sac.compter("os_long") == avant_long + 1 and _sac.compter("os_calcine") == avant_noir + 4,
 		"deux coupes parfaites : 1 os long et 4 os calcinés (%d, %d)" % [_sac.compter("os_long") - avant_long, _sac.compter("os_calcine") - avant_noir])
@@ -269,6 +273,12 @@ func _tester_un_depecage() -> void:
 	_verifier(not _equarrisseur.depecer(ennemi) and not ennemi.has_node("SigneButin"), "une seule fois par corps")
 	_verifier(_joueur.get_node("Knight").find_child("OutilDeMetier", true, false) == null, "le couteau est rangé")
 	ennemi.free()
+
+
+# L'arbre d'animations s'efface : sinon il masque le geste.
+func _geste_joue(clip: String) -> bool:
+	return _joueur.get_node("AnimationPlayer").current_animation == "metiers/" + clip \
+		and _joueur.find_children("*", "AnimationTree", true, false).all(func(arbre: AnimationTree) -> bool: return not arbre.active)
 
 
 func _tester_les_arrets() -> void:
@@ -376,6 +386,9 @@ func _tester_la_forge() -> void:
 	var force_avant := ButinRegles.force("epee")
 	_recues.clear()
 	_verifier(_forgeron.forger("arme", _enclume.global_position), "avec tout, le geste commence")
+	await _images(25)
+	_verifier(_geste_joue("Hammering"), "le marteau est levé : %s" % _joueur.get_node("AnimationPlayer").current_animation)
+	_verifier(_joueur.get_node("Knight").find_child("OutilDeMetier", true, false) != null, "et il est dans sa main")
 	await _bien_frapper(0.62)
 	var neuve: String = portees.obtenir("arme")
 	_verifier(Catalogue.obtenir_objet(neuve)["rarete"] == "peu_commun" and ButinRegles.force(neuve) > force_avant,

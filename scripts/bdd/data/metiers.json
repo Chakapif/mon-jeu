@@ -14,6 +14,7 @@
 		"sans_os": ["mannequin"],
 		"par_coupe": {"parfaite": 2, "bonne": 1, "ratee": 0},
 		"portee_m": 3.5,
+		"distance_m": 0.9,
 		"corps_reste_s": 20.0,
 		"rayon_clic_pixels": 160,
 		"vue_m": 40.0,
@@ -47,7 +48,10 @@
 			{"nom": "Compagnon", "points": 3, "dit": "Il monte une pièce à « rare »."},
 			{"nom": "Maître", "points": 9, "dit": "Il monte une pièce à « épique »."}
 		],
-		"animation": "Hammer",
+		"animation": "Hammering",
+		"_delai_impact_s": "Du clip : le marteau touche l'enclume à ce moment. distance_m : du héros au centre de l'enclume.",
+		"delai_impact_s": 0.25,
+		"distance_m": 1.0,
 		"marteau": {"modele": "res://assets/metiers/marteau_forge.glb", "rotation_degres": [0, 90, 0], "taille": 2.0},
 		"_enclume": "place : où poser l'enclume (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe et ne pose rien.",
 		"enclume": {"decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0}
