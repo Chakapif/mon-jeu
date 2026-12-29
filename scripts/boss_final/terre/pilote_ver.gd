@@ -22,8 +22,9 @@ const COTE_HAUT_M := 2.3     # jusqu'où il monte quand le Ver penche
 const SAUT_AVANT_S := 0.3    # il saute, ou dashe, si peu avant que la ruade passe
 const DASH_AVANT_S := 0.12
 const DROIT_S := 0.6        # et se remet d'abord dans l'axe du dos : le dash part devant lui
-const DASH_M := 6.0
-const RACINES_M := 2.0      # leur portée, et de la marge : un dash ne finit pas au ras des racines
+const DASH_COURT_M := 5.7   # un dash sur son dos, au bord extérieur de la courbe…
+const DASH_LONG_M := 6.7    # … et au bord intérieur
+const RACINES_M := 1.7      # leur portée, et un peu de marge
 const PAS_DE_COTE_M := 2.0  # pour s'écarter d'un petit ver
 const DE_COTE_RAD := 0.6
 const DERRIERE_M := 4.0    # derrière la colonne où il attire la ligne
@@ -436,8 +437,8 @@ func jouer_le_dos() -> void:
 func _se_placer_pour_le_dash(dos: Node3D, ici: float) -> void:
 	courir_vers(dos.place_a(ici + 4.0, clampf(dos.travers_de(_heros.global_position), -COTE_HAUT_M, COTE_HAUT_M)))
 	var racines := _racines_a(dos, ici)
-	var trop_loin := racines - DASH_M - RACINES_M
-	if racines < DASH_M - RACINES_M or trop_loin > 0.0 and trop_loin < 0.5:
+	var trop_loin := racines - DASH_LONG_M - RACINES_M
+	if racines < DASH_COURT_M - RACINES_M or trop_loin > 0.0 and trop_loin < 0.5:
 		s_arreter()
 
 
