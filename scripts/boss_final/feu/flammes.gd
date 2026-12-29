@@ -5,8 +5,8 @@ extends RefCounted
 ##   var feu := Flammes.ligne(parent, 0.0, 8.0, 0.8, 1.0, Color.TRANSPARENT)  # le long de +Z
 ##   var feu := Flammes.rond(parent, 60.0, 0.8, 1.2, Color("fff0c0"))
 ##   feu.matiere.set_shader_parameter("force", 0.5)   # et « rayon », pour un rond
-## La couleur transparente donne un vrai feu, du rouge sombre au jaune ; une autre, un feu de
-## cette couleur.
+## La couleur transparente donne un vrai feu, du rouge sombre au jaune ; une autre, un feu plus
+## chaud, dont le cœur a cette couleur : pâle, il se voit même sur la lave.
 ## Images : Unity Labs (CC0), assets/effets/unity_labs.
 
 const FEU := preload("res://scripts/boss_final/feu/feu.gdshader")
@@ -32,9 +32,9 @@ static func matiere(hauteur: float, couleur: Color) -> ShaderMaterial:
 	feu.set_shader_parameter("hauteur", hauteur)
 	feu.set_shader_parameter("recolore", 1.0)
 	if couleur.a > 0.0:
-		feu.set_shader_parameter("sombre", couleur.darkened(0.75))
-		feu.set_shader_parameter("milieu", couleur)
-		feu.set_shader_parameter("clair", couleur.lightened(0.7))
+		feu.set_shader_parameter("sombre", Color("7a1c04"))
+		feu.set_shader_parameter("milieu", Color("ff9a2e"))
+		feu.set_shader_parameter("clair", couleur)
 	return feu
 
 
@@ -54,10 +54,12 @@ static func explosion(hauteur: float) -> ShaderMaterial:
 
 
 static func fumee(hauteur: float) -> ShaderMaterial:
-	var grise := matiere(hauteur, Color("40261b"))  # la lave l'éclaire : noire, elle verdirait sur l'orange
+	var grise := matiere(hauteur, Color.TRANSPARENT)
 	grise.set_shader_parameter("planche", FUMEE)
 	grise.set_shader_parameter("cases", Vector2(8.0, 8.0))
+	# La lave l'éclaire : noire, elle verdirait sur l'orange.
 	grise.set_shader_parameter("sombre", Color("260f08"))
+	grise.set_shader_parameter("milieu", Color("40261b"))
 	grise.set_shader_parameter("clair", Color("5e4538"))
 	grise.set_shader_parameter("etale", 1.0)
 	grise.set_shader_parameter("opacite", 0.85)
