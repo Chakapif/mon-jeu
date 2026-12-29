@@ -1,10 +1,10 @@
 {
 	"id": "beaux_sorts",
-	"nom": "Boule de feu et foudre réalistes",
-	"description": "Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.",
+	"nom": "Sorts et coups du héros, réalistes",
+	"description": "Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. La lame laisse son passage dans l'air, un corps touché perd des éclats, le feu le noircit. La charge laboure la terre, la téléportation laisse une forme de givre, le bouclier magique est une coque de glace qui se fêle, le soin fait pousser l'herbe. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.",
+	"comment": "Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Pour les autres : frapper à l'épée, foncer, et essayer les sorts de l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.",
 	"trace": "\\[effets\\] (boule de feu \\(joueur\\) : nouvelle explosion|foudre : nouvel éclair)",
 	"reglages": [
 		{
