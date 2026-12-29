@@ -1,0 +1,40 @@
+{
+	"_": "De quoi la maison à construire a l'air sur la carte d'essai (scripts/habits_maison.gd, système « maison_realiste »). PROVISOIRE. ensemble : celui qui est montré, un nom de la liste « ensembles ». Rien ici ne change une taille, un coût ou une collision. Longueurs en mètres, couleurs en rouge, vert, bleu : elles multiplient l'image. mur : une forme prise au hasard par mur, toujours la même au même endroit ; un nom répété revient plus souvent. toit : epaisseur vers le bas depuis la surface où l'on marche ; bosses : hauteur des creux et des bosses ; coupes : finesse du dessin ; frange : longueur des pailles qui pendent au bord ; faite, pointe et arete : modèles posés sur les lignes hautes. matieres : image de assets/maison/, metres : largeur d'une image, relief : force du relief. Modèles et images : outils/maison/.",
+	"ensemble": "torchis",
+	"ensembles": {
+		"torchis": {
+			"nom": "Chaumière de torchis",
+			"mur": ["torchis/mur_1", "torchis/mur_2", "torchis/mur_1", "torchis/mur_3"],
+			"porte": "torchis/porte",
+			"poteau": "torchis/poteau",
+			"sol": "sol",
+			"battant": "battant",
+			"toit": {"dessus": "chaume", "dessous": "planches", "epaisseur": 0.34, "rentre": 0.10, "bosses": 0.055, "coupes": 3, "frange": 0.13, "mousse": 0.55,
+				"faite": "torchis/faite", "pointe": "torchis/epi", "arete": ""},
+			"teintes": {"bois": [0.74, 0.66, 0.58], "torchis": [1.0, 0.98, 0.94]}
+		},
+		"rondins": {
+			"nom": "Ferme de rondins et de pierre",
+			"mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"],
+			"porte": "rondins/porte",
+			"poteau": "rondins/poteau",
+			"sol": "sol",
+			"battant": "battant",
+			"toit": {"dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2, "frange": 0.0, "mousse": 0.6,
+				"faite": "rondins/faite", "pointe": "", "arete": "rondins/arete"},
+			"teintes": {"bois": [0.86, 0.82, 0.78]}
+		}
+	},
+	"matieres": {
+		"bois": {"image": "bois", "metres": [0.9, 1.5], "relief": 1.0},
+		"planches": {"image": "planches", "metres": [2.0, 2.0], "relief": 1.0},
+		"torchis": {"image": "torchis", "metres": [0.75, 1.5], "relief": 1.0},
+		"chaume": {"image": "chaume", "metres": [1.1, 1.1], "relief": 1.2, "deux_faces": true},
+		"bardeaux": {"image": "bardeaux", "metres": [2.6, 2.6], "relief": 1.2},
+		"muret": {"image": "muret", "metres": [1.9, 1.9], "relief": 1.2},
+		"roche": {"image": "roche", "metres": [1.1, 1.1], "relief": 1.0},
+		"fer": {"couleur": [0.075, 0.07, 0.068], "metal": 0.7, "rugueux": 0.62},
+		"terre": {"couleur": [0.11, 0.095, 0.07]},
+		"noir": {"couleur": [0.02, 0.018, 0.015]}
+	}
+}

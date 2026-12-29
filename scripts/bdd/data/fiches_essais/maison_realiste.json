@@ -1,0 +1,19 @@
+{
+	"id": "maison_realiste",
+	"nom": "La maison de bois, de torchis et de chaume",
+	"description": "La maison que l'on construit change d'allure : pied de pierres sèches, poutres usées, murs de torchis, porte ferrée, plancher et toit de chaume épais. Un mur prend une forme parmi trois selon sa place, dont une petite fenêtre au volet fermé. Rien d'autre ne change : mêmes coûts, mêmes tailles, mêmes murs qui arrêtent. Une maison déjà construite prend la nouvelle allure toute seule. Un second habit est prêt : la ferme de rondins au toit de bardeaux.",
+	"ou": "Partout où l'on construit (touche H).",
+	"lieu": null,
+	"comment": "F1 donne des bûches et des pierres, H ouvre la construction. Poser des sols, des murs, une porte et des toits, puis tourner autour et entrer. Éteindre « maison_realiste » dans F1 remet l'ancienne maison au prochain chargement de la carte.",
+	"trace": "\\[butin\\] construit \\(",
+	"reglages": [
+		{"nom": "Quel habit : torchis ou rondins", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensemble"},
+		{"nom": "Murs tirés au hasard, formes du toit et couleurs", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensembles"},
+		{"nom": "Images des matières et leur taille (m)", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "matieres"}
+	],
+	"etat": "jouable",
+	"issue": 0,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « maison_realiste » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json, avec \"construction\".",
+	"noeud": "",
+	"systeme": "maison_realiste"
+}

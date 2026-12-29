@@ -27,5 +27,7 @@
 	"blancs_en_or": ["jeanzantest"],
 	"vendre_les_blancs": ["jeanzantest"],
 	"assauts": ["jeanzantest"],
-	"touche_5_etourdi": ["jeanzantest"]
+	"touche_5_etourdi": ["jeanzantest"],
+	"maison_realiste": ["essai"],
+	"canon_realiste": ["essai"]
 }

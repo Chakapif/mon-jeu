@@ -245,24 +245,23 @@ func _montrer_l_apercu() -> void:
 	_fantome.visible = _vise != null
 	if _vise == null:
 		return
-	if not _formes.has(piece):
-		_formes[piece] = _forme_de_l_apercu(piece)
-	_fantome.mesh = _formes[piece]
+	if piece in ["mur", "porte"]:
+		_fantome.mesh = maison.apercu(piece, _vise)
+	else:
+		if not _formes.has(piece):
+			_formes[piece] = _forme_de_l_apercu(piece)
+		_fantome.mesh = _formes[piece]
 	_peinture.albedo_color = COULEUR_OUI if _raison.is_empty() else COULEUR_NON
 	var y: Variant = maison.plan.niveau(_vise)
 	if y == null:
 		y = _mesurer(_vise)["y"]
 	if piece in ["mur", "porte"]:
-		_fantome.transform = Maison.repere(_vise, maison.plan.dehors(_vise, tour % 2 == 1), y)
+		_fantome.transform = maison.repere(_vise, maison.plan.dehors(_vise, tour % 2 == 1), y)
 	else:
 		_fantome.transform = Transform3D(Basis.IDENTITY, Plan.centre(_vise) + Vector3.UP * (y as float))
 
 
 func _forme_de_l_apercu(nom: String) -> Mesh:
-	if nom == "mur":
-		return Maison.maillage(Maison.MUR)
-	if nom == "porte":
-		return Maison.maillage(Maison.MUR_PORTE)
 	if nom == "sol":
 		var dalle := BoxMesh.new()
 		dalle.size = Vector3(Plan.CASE, 0.16, Plan.CASE)
