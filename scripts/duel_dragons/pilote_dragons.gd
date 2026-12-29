@@ -16,6 +16,10 @@ const VUE := 4.0          # rad/s, la main sur la souris
 const MARGE := 0.7        # m : il ne s'arrête pas au ras d'une zone
 const CONTACT := 1.3      # m du bord du corps : là où frappe l'épée
 const TIR := 14.0         # m du bord du corps, à l'arc
+## Il reste autour du lac : plus loin, il tombe sur les squelettes du château, et ses
+## résultats mélangeraient deux combats.
+const LAC := Vector3(100.0, 0.0, -105.0)
+const LOIN_DU_LAC := 70.0
 
 var reaction := 0.35
 var rate := 0.0
@@ -186,6 +190,8 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 					or dangers.any(func(z: Array) -> bool: return z[1].call(point)):
 				continue
 			var cout := loin + 0.25 * maxf(boss.distance_bord(point) - CONTACT, 0.0)
+			if _quitte_le_lac(point):
+				cout += 12.0
 			if espace.longueur_vers(sens) < loin:
 				cout += 15.0  # il faudrait traverser un feu
 			# À travers son corps, il serait repoussé.
@@ -250,6 +256,8 @@ func _s_eloigner(boss: Node3D) -> bool:
 	var choisie := Vector3.ZERO
 	var meilleur := 6.0
 	for i in espace.directions:
+		if _quitte_le_lac(_heros.global_position + espace.sens(i) * 5.0):
+			continue
 		var valeur: float = espace.libre[i] * (0.5 + 0.5 * cos(espace.sens(i).angle_to(d_elle)))
 		if valeur > meilleur:
 			meilleur = valeur
@@ -258,6 +266,12 @@ func _s_eloigner(boss: Node3D) -> bool:
 		return false
 	_marcher_vers(_heros.global_position + choisie * 5.0)
 	return true
+
+
+# Trop loin, et plus loin encore que là où il est.
+func _quitte_le_lac(point: Vector3) -> bool:
+	var loin := Bulle.distance_a_plat(point, LAC)
+	return loin > LOIN_DU_LAC and loin > Bulle.distance_a_plat(_heros.global_position, LAC)
 
 
 # Un petit dragon qui le mord passe avant elle.
