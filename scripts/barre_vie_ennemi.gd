@@ -13,6 +13,7 @@ extends Sprite3D
 ## L'orientation vers la caméra et le dessin sont faits par
 ## barre_vie_ennemi.gdshader : aucun calcul à chaque image ici.
 
+const Signes := preload("res://scripts/signes/signes.gd")
 const SHADER := preload("res://scripts/barre_vie_ennemi.gdshader")
 
 ## Vide entre le haut du modèle au repos et le centre de la barre, en mètres.
@@ -52,6 +53,9 @@ func _construire() -> void:
 	# Un matériau par barre : chaque ennemi garde sa propre valeur.
 	_materiau = ShaderMaterial.new()
 	_materiau.shader = SHADER
+	if Signes.actif():
+		_materiau.shader = Signes.BARRE
+		_materiau.set_shader_parameter("proportion", largeur / epaisseur)
 	_materiau.set_shader_parameter("couleur_fond", couleur_fond)
 	_materiau.set_shader_parameter("couleur_vie", couleur_vie)
 	material_override = _materiau

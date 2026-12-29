@@ -11,6 +11,7 @@ extends Node3D
 ## Puissance et angles : bdd/data/canon.json.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/canon.json"
 ## Le dessus du canon (m), où le héros caché reste assis.
 const SELLE := 1.65
@@ -56,6 +57,7 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("ennemis_dans_les_tours"):
 		position += ecart_pour_les_ennemis
 	_invite.text = ToucheFouiller.invite("entrer dans le canon")
+	Signes.ecrire(_invite)
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 	angle = float(reglages["angle_repos"])
 	lacet = _tourelle.global_rotation.y
