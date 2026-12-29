@@ -14,7 +14,7 @@ const NOUVEAU := "res://scripts/gardien_realiste.gd"
 const COMBAT := ["attaque", "annonce_s", "repos_s", "rayon_m", "portee_m"]  # les dégâts : test_coups_des_gardiens.gd
 ## Pour chaque créature : l'os de sa tête, celui qui doit être tombé quand elle est morte et
 ## à quelle hauteur au plus, et ses points d'appui (par défaut, ses os « appui_… »).
-## À reprendre dans les modèles : le Fléau et le Cerf couchés à 1,13 et 1,18 m (voulu : 1 m), les pas du
+## À reprendre dans les modèles : le Fléau et le Cerf couchés à 1,13 et 1,18 m (voulu : 1 et 1,1), les pas du
 ## Cerf et du Passeur, 3,1 et 4,3 cm (« glisse_m »). Ces limites empêchent seulement que ça empire.
 const BETES := {
 	"gardien_tisseuse": {"tete": "Bone_024", "dos": "Bone_017", "mort_m": 0.9, "appuis": ["Bone_068", "Bone_067",
