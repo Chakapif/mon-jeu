@@ -394,9 +394,9 @@ static func _existe(ligne: Dictionary) -> bool:
 ## Ce que contient un coffre (data/coffres.json) : un légendaire, très rare (une des
 ## "armes_legendaires", ou un objet de la "liste_legendaire"), un équipement de
 ## rareté tirée au sort, un lingot d'or, des pièces, une potion ou un objet à lancer.
-## [param equipement_voulu] : seulement ce qui s'équipe.
-static func butin_de_coffre(rng: RandomNumberGenerator, equipement_voulu := false) -> Dictionary:
-	var reglages := Catalogue.reglages_coffres()
+## [param equipement_voulu] : seulement ce qui s'équipe. [param sorte] : voir coffre.gd.
+static func butin_de_coffre(rng: RandomNumberGenerator, equipement_voulu := false, sorte := "") -> Dictionary:
+	var reglages := Catalogue.reglages_coffres(sorte)
 	var butin := Catalogue.reglages_butin()
 	var contenu := _sortes(reglages.get("contenu", []))
 	if equipement_voulu:
