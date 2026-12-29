@@ -11,10 +11,13 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
 const Regle := preload("res://scripts/regle_degats.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Vagues := preload("res://scripts/vagues.gd")
 const COMMUNS := "res://scripts/bdd/data/gardiens_iles.json"
 const MAX := 0.25
 const MAX_SANS_ARMURE := 0.5
 const NIVEAUX := [1, 30, 60]
+const PLAFOND := 0.5
+const VAGUES := [10, 20, 40, 100, 1000]
 
 var _echecs := 0
 var _iles: Node3D
@@ -61,9 +64,26 @@ func _lancer() -> void:
 			_verifier(equipe > 0.0 and equipe <= MAX + 0.002, "%s, niveau %d : son coup retire %.1f %% de la vie, en %s" % [
 				id, niveau, equipe * 100.0, rarete])
 			_verifier(nu > equipe and nu <= MAX_SANS_ARMURE, "sans armure : %.1f %%" % (nu * 100.0))
+	await _aux_vagues_elevees(regles.keys()[0])
 
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+# Les gardiens frappent plus fort de vague en vague : jamais plus de la moitié de la vie.
+func _aux_vagues_elevees(id: String) -> void:
+	print("\n-- Aux vagues élevées --")
+	var avant := {}
+	for vague: int in VAGUES:
+		_gardiens.force = Vagues.renfort("degats_par_vague", vague, 10)
+		for rarete: String in ["", "peu_commun", "rare", "legendaire"]:
+			_tout_equiper(rarete, 60)
+			var part := await _un_coup(id)
+			_verifier(part >= avant.get(rarete, 0.0) - 0.002 and part > 0.0 and part <= PLAFOND + 0.002,
+				"vague %d (force %.2f), équipement « %s » : %.1f %% de la vie" % [vague, _gardiens.force, rarete, part * 100.0])
+			avant[rarete] = part
+	_verifier(avant[""] > PLAFOND - 0.01, "sans armure, le plafond est bien atteint")
+	_gardiens.force = 1.0
 
 
 # La part de la vie que retire une vraie attaque, annoncée puis reçue sans bouger.

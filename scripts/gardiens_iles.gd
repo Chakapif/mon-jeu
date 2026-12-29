@@ -65,6 +65,7 @@ func _ready() -> void:
 	var coups := Realistes.parts_des_coups()
 	for id: String in coups:
 		reglages["monstres"][id]["degats_part"] = coups[id]
+		reglages["monstres"][id]["coup_max_part"] = Realistes.coup_max()
 	reglages["monstres"] = Realistes.monstres(reglages["monstres"])
 	_iles = get_parent()
 	var ponts: Array = _iles.liaisons

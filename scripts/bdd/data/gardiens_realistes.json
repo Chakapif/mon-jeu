@@ -4,6 +4,8 @@
 	"degats_part": {"gardien_ogre": 0.25, "gardien_yeti": 0.25, "gardien_elementaire": 0.25, "gardien_geant": 0.25},
 	"_poursuite": "Le joueur tombé de l'île : le gardien saute après lui et se bat en bas (poursuite_gardien.gd). attente_s : temps avant de partir ; saut_s : durée du saut ; repos_s : avant sa première attaque en bas ; rayon_m : jusqu'où ses attaques portent autour de lui ; lache_m et perdu_s : plus loin que cela, aussi longtemps, il remonte. {} : il attend sur son île.",
 	"poursuite": {"attente_s": 1.0, "saut_s": 1.6, "repos_s": 1.0, "rayon_m": 20.0, "lache_m": 45.0, "perdu_s": 4.0},
+	"_coup_max_part": "Aux vagues élevées, les gardiens frappent plus fort (degats_par_vague, vagues.json). Un coup ne retire pourtant jamais plus que cette part de la vie, quel que soit l'équipement.",
+	"coup_max_part": 0.5,
 	"_emplacements": "Six places, dans n'importe quel ordre. gardien : une créature d'ici, un ancien monstre (gardien_ogre…), ou \"\" pour une place vide. ile : null, son île est tirée au sort au début de chaque partie, puis gardée dans la sauvegarde ; 0 à 5, il garde toujours cette île (0 : celle de l'escalier).",
 	"emplacements": [
 		{"gardien": "gardien_tisseuse", "ile": null},

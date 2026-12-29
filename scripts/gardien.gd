@@ -248,8 +248,10 @@ func _preparer_l_impact(delta: float) -> void:
 		var combat := _joueur.get_node("CombatJoueur")
 		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 		get_node("/root/Debug").annoncer_attaque(self, reglage["attaque"])
-		combat.recevoir_degats(roundi(maximum * RegleDegats.avant_armure(
-			float(reglage["degats_part"]) * force, rarete_de_reference())), false, personnage.obtenir_nom())
+		var part := RegleDegats.avant_armure(float(reglage["degats_part"]) * force, rarete_de_reference())
+		# Le plafond vaut une fois l'armure portée comptée.
+		part = minf(part, float(reglage.get("coup_max_part", INF)) / (1.0 - combat.reduction_armure()))
+		combat.recevoir_degats(roundi(maximum * part), false, personnage.obtenir_nom())
 
 
 func _annuler() -> void:
