@@ -73,11 +73,11 @@ Licence : CC0. 10 modèles, dont 10 utilisés.
 
 ### `assets/chateau_nord`
 
-Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 23 modèles, dont 23 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 25 modèles, dont 25 utilisés.
 
-#### Objets (23)
+#### Objets (25)
 
-- Utilisé dans le jeu (glb) : `arene`, `battant`, `charrette`, `coin`, `coin_escalier`, `coin_escalier_sud`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `paille`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `charrette`, `coin`, `coin_escalier`, `coin_escalier_sud`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `paille`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`, `vantail_grande_porte`, `vantail_porte_de_cote`
 
 ### `assets/chateau_nord/objets`
 

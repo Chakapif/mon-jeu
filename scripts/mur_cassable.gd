@@ -47,6 +47,7 @@ var pan: StaticBody3D
 var _coups := {-1: 0, 1: 0}  # par moitié : gauche et droite du contrefort
 var _maille: MeshInstance3D  # la courtine, ou tout le pan
 var _entier: Mesh
+var _moyenne := Color(0, 0, 0, 0)  # ses couleurs par point ; transparente, pas encore calculée
 var _morceaux := {}  # chaque modèle du pan -> son maillage entier
 var _courtine: CollisionShape3D
 var _arche := {}  # "x" le long du pan et "ouverture" en m, s'il porte une porte de côté
@@ -354,14 +355,33 @@ func _tranche(bord: PackedVector2Array) -> MeshInstance3D:
 func _pierre(de_plus: float) -> BaseMaterial3D:
 	var modele := _entier.surface_get_material(0) as BaseMaterial3D
 	var matiere: BaseMaterial3D = modele.duplicate() if modele != null else StandardMaterial3D.new()
-	var teinte := matiere.albedo_color * (1.0 + de_plus)
-	matiere.albedo_color = Color(teinte, 1.0)
+	matiere.albedo_color = Color(_teinte_du_mur() * (1.0 + de_plus), 1.0)
 	matiere.vertex_color_use_as_albedo = false  # ce qu'on ajoute n'a pas de couleurs par point
 	if pan.has_meta(IMAGE):
 		matiere.uv1_triplanar = true
 		matiere.uv1_world_triplanar = true
 		matiere.uv1_scale = Vector3.ONE / float(pan.get_meta(IMAGE))
 	return matiere
+
+
+# Un mur coloré par point est plus sombre que sa seule matière : ce qu'on lui ajoute, sans
+# couleurs par point, prend leur moyenne. Godot les multiplie en lumière, pas à l'écran.
+func _teinte_du_mur() -> Color:
+	var matiere := _entier.surface_get_material(0) as BaseMaterial3D
+	if matiere == null:
+		return Color.WHITE
+	if not matiere.vertex_color_use_as_albedo:
+		return matiere.albedo_color
+	if _moyenne.a == 0.0:
+		var couleurs: Variant = _entier.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		_moyenne = Color.WHITE
+		if couleurs is PackedColorArray and not couleurs.is_empty():
+			var somme := Vector3.ZERO
+			for couleur: Color in couleurs:
+				somme += Vector3(couleur.r, couleur.g, couleur.b)
+			somme /= couleurs.size()
+			_moyenne = Color(somme.x, somme.y, somme.z)
+	return (matiere.albedo_color.srgb_to_linear() * _moyenne).linear_to_srgb()
 
 
 # Des fentes qui partent du bord de l'entaille et traversent le mur : fines, brisées,

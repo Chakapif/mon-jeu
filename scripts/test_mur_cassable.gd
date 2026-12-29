@@ -122,7 +122,8 @@ func _tester_la_pierre() -> void:
 		_verifier(matiere.albedo_texture == mur.albedo_texture and matiere.uv1_triplanar == (a_la_main or mur.uv1_triplanar)
 			and matiere.normal_texture == mur.normal_texture and matiere.uv1_scale.is_equal_approx(taille),
 			"%s : la même pierre que le mur" % nom)
-		_verifier(matiere != mur and matiere.albedo_color.r > mur.albedo_color.r, "%s : un peu plus clair que lui" % nom)
+		var de_plus: float = matiere.albedo_color.r / _mur._teinte_du_mur().r
+		_verifier(matiere != mur and de_plus > 1.0 and de_plus < 1.2, "%s : à peine plus clair que lui (%.2f fois)" % [nom, de_plus])
 
 
 func _longueur(route: PackedVector3Array) -> float:
@@ -419,6 +420,8 @@ func _tester_un_pan_en_morceaux() -> void:
 		return maxf(pire, maxf(1.0 - c.r, maxf(c.g, c.b))), 0.0) as float
 	_verifier(not couleurs.is_empty() and ecart < 1.5 / 255.0, "taillée, elle garde ses couleurs (écart : %.1f niveau sur 256)" % (ecart * 255.0))
 	var pierre: BaseMaterial3D = tranche.material_override
+	_verifier(pierre.albedo_color.r > 0.9 and maxf(pierre.albedo_color.g, pierre.albedo_color.b) < 0.05,
+		"la cassure a la teinte du mur, qui est dans ses couleurs par point : %s" % pierre.albedo_color)
 	_verifier(not pierre.vertex_color_use_as_albedo and pierre.uv1_triplanar and is_equal_approx(pierre.uv1_scale.x, 1.0 / 3.0),
 		"la cassure a l'image du mur, à la même taille")
 	_mur.reparer()
