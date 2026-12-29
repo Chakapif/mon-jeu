@@ -237,10 +237,12 @@ func _tester_minage() -> void:
 
 	# La fente s'élargit à chaque coup.
 	var largeurs: Array = []
+	var cassures: Array = []
 	while _mineur.coupe_en_cours():
 		var fait: int = _mineur._coups
 		await _secondes(0.3)
 		if _mineur._moities.size() == 2 and _mineur._coups == fait:
+			cassures = _mineur._moities.map(func(m: Node3D) -> Material: return (m.get_child(0) as MeshInstance3D).material_override)
 			largeurs.append(snappedf(_mineur._moities[0].global_position.distance_to(_mineur._moities[1].global_position), 0.01))
 		while _mineur.coupe_en_cours() and _mineur._coups == fait:
 			await physics_frame
@@ -248,6 +250,10 @@ func _tester_minage() -> void:
 	for i in range(1, largeurs.size()):
 		grandit = grandit and largeurs[i] > largeurs[i - 1]
 	_verifier(grandit, "il se fend un peu plus à chaque coup %s" % [largeurs])
+	_verifier(_mineur.has_node("PierreAVif") and not _mineur.get_node("PierreAVif").visible, "la pierre à vif est prête dès l'ouverture de la carte")
+	_verifier(cassures.size() == 2 and cassures.all(func(m: ShaderMaterial) -> bool:
+		return m.shader == _mineur.ROCHE_FENDUE and m.get_shader_parameter("grain") == _mineur.GRAIN and m.get_shader_parameter("image") != null)
+		and cassures[0].get_shader_parameter("cote") == -cassures[1].get_shader_parameter("cote"), "ses deux moitiés montrent la même cassure, en vraie pierre")
 
 	await _images(2)
 	_verifier(not Arbres.est_debout(rocher) and _scene.has_node("Gravats"), "au %de coup il cède, il reste des gravats" % int(r["coups"]))

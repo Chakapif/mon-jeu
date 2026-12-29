@@ -9,6 +9,11 @@ extends "res://scripts/bucheron.gd"
 ## Réglages : scripts/bdd/data/pierre.json.
 
 const FENDU := preload("res://scripts/rocher_fendu.gdshader")
+const ROCHE := preload("res://scripts/nature_roche.gdshader")
+const ROCHE_FENDUE := preload("res://scripts/nature_roche_fendue.gdshader")
+## La pierre à vif, dans la cassure.
+const GRAIN := preload("res://assets/matieres/roche.webp")
+const GRAIN_RELIEF := preload("res://assets/matieres/roche_relief.webp")
 ## Les cailloux qui restent là où le rocher reviendra.
 const GRAVATS := [
 	preload("res://assets/kaykit/forest/Assets/gltf/Rock_3_A_Color1.gltf"),
@@ -48,6 +53,27 @@ func _init() -> void:
 	fichiers_animations = [
 		"res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Tools.glb"]
 	reglages = lire_reglages("pierre")
+
+
+func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void:
+	super(joueur, dialogue, messages)
+	if not is_queued_for_deletion():
+		_preparer_la_cassure.call_deferred()
+
+
+# Une moitié de rocher cachée, dès l'ouverture de la carte : la carte graphique prépare la
+# matière de la cassure là, et pas au premier coup de pioche.
+func _preparer_la_cassure() -> void:
+	var rochers := _joueur.get_parent().find_children(debut_du_nom + "*", "StaticBody3D", true, false)
+	var maillage: Mesh = null if rochers.is_empty() else Arbres.maillage(rochers[0])
+	if maillage == null:
+		return
+	var modele := MeshInstance3D.new()
+	modele.name = "PierreAVif"
+	modele.mesh = maillage
+	modele.material_override = _matiere_fendue(maillage.surface_get_material(0))
+	modele.visible = false
+	add_child(modele)
 
 
 # Un rocher n'est pas rond : on mesure sa face du côté du héros. INF en moins :
@@ -130,17 +156,27 @@ func _fendre(vers: Vector3) -> void:
 			_pivot.remove_child(entier)
 		moitie.add_child(dessin)
 		dessin.global_transform = place
-		var matiere: ShaderMaterial
-		if peinture is ShaderMaterial:  # un rocher de nature.gd : sa matière sait se fendre
-			matiere = peinture.duplicate()
-		else:
-			matiere = ShaderMaterial.new()
-			matiere.shader = FENDU
-			matiere.set_shader_parameter("dessin", peinture.albedo_texture)
+		var matiere := _matiere_fendue(peinture)
 		matiere.set_shader_parameter("travers", (place.basis.inverse() * travers).normalized())
 		matiere.set_shader_parameter("cote", _cote(i))
 		dessin.material_override = matiere
 		_moities.append(moitie)
+
+
+# La matière d'une moitié : celle du rocher, qui montre en plus sa pierre à vif.
+static func _matiere_fendue(peinture: Material) -> ShaderMaterial:
+	var matiere: ShaderMaterial
+	if peinture is ShaderMaterial:
+		matiere = peinture.duplicate()  # ses images et ses réglages restent
+		if matiere.shader == ROCHE:
+			matiere.shader = ROCHE_FENDUE
+	else:
+		matiere = ShaderMaterial.new()
+		matiere.shader = FENDU
+		matiere.set_shader_parameter("dessin", peinture.albedo_texture)
+	matiere.set_shader_parameter("grain", GRAIN)
+	matiere.set_shader_parameter("grain_relief", GRAIN_RELIEF)
+	return matiere
 
 
 func _cote(i: int) -> float:
