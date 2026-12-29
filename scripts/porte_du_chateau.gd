@@ -24,6 +24,7 @@ const FER := Color(0.12, 0.12, 0.13)
 const PENCHE := 2.5           # degrés de travers par coup reçu
 const A_TERRE := 87.0         # degrés : couché dans la cour
 const DUREE_CHUTE := 0.7
+const DEVANT := 0.7           # m : collé au bois, un ennemi passerait la tête à travers en frappant
 const GROUPE_PORTES := &"portes_du_chateau"
 
 ## Sa ligne dans "portes". "ouverture_m" : largeur et hauteur du passage ; "gond_m" : du
@@ -47,7 +48,8 @@ func _ready() -> void:
 	ouverture = Vector2(reglages["ouverture_m"][0], reglages["ouverture_m"][1])
 	portee += _recul()  # comptée du milieu du mur
 	super()
-	_forme.position.z = -_recul()
+	(_forme.shape as BoxShape3D).size.z += DEVANT
+	_forme.position.z = -_recul() + DEVANT / 2.0
 	add_to_group(GROUPE_PORTES)
 	add_to_group(Navigation.OUVERTURES)
 	_boucher_la_carte_des_chemins()
@@ -245,13 +247,13 @@ func _sur_le_seuil() -> bool:
 	var joueur := _joueur()
 	if joueur != null:
 		var ici := to_local(joueur.global_position) + Vector3(0.0, 0.0, _recul())
-		if absf(ici.x) < ouverture.x * 0.5 + 0.5 and absf(ici.z) < 0.6 and absf(ici.y) < ouverture.y:
+		if absf(ici.x) < ouverture.x * 0.5 + 0.5 and ici.z > -0.6 and ici.z < 0.6 + DEVANT and absf(ici.y) < ouverture.y:
 			return true
 	var boite := BoxShape3D.new()
-	boite.size = Vector3(ouverture.x, ouverture.y, 1.2)
+	boite.size = Vector3(ouverture.x, ouverture.y, 1.2 + DEVANT)
 	var demande := PhysicsShapeQueryParameters3D.new()
 	demande.shape = boite
-	demande.transform = global_transform.translated_local(Vector3(0.0, ouverture.y / 2.0 + 0.1, -_recul()))
+	demande.transform = global_transform.translated_local(Vector3(0.0, ouverture.y / 2.0 + 0.1, -_recul() + DEVANT / 2.0))
 	demande.collision_mask = Calques.PERSONNAGES
 	return not get_world_3d().direct_space_state.intersect_shape(demande, 1).is_empty()
 

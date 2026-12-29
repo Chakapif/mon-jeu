@@ -185,7 +185,7 @@ func _tester_les_places_du_mur() -> void:
 
 
 func _nouvelle_carte_des_chemins(gros: bool) -> Node:
-	var nom := Navigation.NOM_GROS if gros else Navigation.NOM
+	var nom := Navigation.nom_d_un_gros(1.35, 4.6) if gros else Navigation.NOM
 	if current_scene.has_meta(nom):
 		current_scene.get_meta(nom).free()
 		current_scene.remove_meta(nom)
@@ -375,11 +375,15 @@ func _tester_un_pan_en_morceaux() -> void:
 	_verifier(au_pied.min() > 1.25 and en_haut.max() < 0.951,
 		"la cassure est large au pied (%.2f m), étroite en haut (%.2f m)" % [au_pied.max(), en_haut.max()])
 	var couleurs: PackedColorArray = courtine.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	_verifier(Array(couleurs).all(func(c: Color) -> bool: return c.is_equal_approx(Color.RED)), "taillée, elle garde ses couleurs")
+	# Godot range une couleur de point sur 256 niveaux : à un près, c'est la même.
+	var ecart := Array(couleurs).reduce(func(pire: float, c: Color) -> float:
+		return maxf(pire, maxf(1.0 - c.r, maxf(c.g, c.b))), 0.0) as float
+	_verifier(not couleurs.is_empty() and ecart < 1.5 / 255.0, "taillée, elle garde ses couleurs (écart : %.1f niveau sur 256)" % (ecart * 255.0))
 	var pierre: BaseMaterial3D = tranche.material_override
 	_verifier(not pierre.vertex_color_use_as_albedo and pierre.uv1_triplanar and is_equal_approx(pierre.uv1_scale.x, 1.0 / 3.0),
 		"la cassure a l'image du mur, à la même taille")
 	_mur.reparer()
+	await _images(3)
 	_verifier(courtine.mesh == entiers[0] and not _libre(COTE, 1.0), "réparé : le même qu'avant")
 	# Une porte de côté, quand le modèle a déjà son arche.
 	_mur.ouvrir_une_arche(-COTE, Vector2(2.4, 3.4), true)
