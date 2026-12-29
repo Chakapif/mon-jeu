@@ -71,6 +71,11 @@ func _controler_les_places(carte: Node) -> void:
 	var sol := Monde.hauteur("nord", heros.global_position.x, heros.global_position.z)
 	_verifier(Vector2(heros.global_position.x - depart["x"], heros.global_position.z - depart["z"]).length() < 1.0
 		and absf(heros.global_position.y - sol) < 0.3, "le héros est debout au départ (%s, sol à %.1f)" % [heros.global_position, sol])
+	var regard: Vector3 = -heros.get_node("CameraPivot").global_basis.z
+	for id: String in ["lac", "forteresse"]:
+		var l := Monde.lieu("nord", id)
+		var ecart := rad_to_deg(Vector2(regard.x, regard.z).angle_to(Vector2(l["x"] - heros.global_position.x, l["z"] - heros.global_position.z)))
+		_verifier(absf(ecart) < 40.0, "« %s » est à l'écran dès l'arrivée, à %+.0f° du milieu" % [l["nom"], ecart])
 	for chemin: String in ["Pnjs/Maelle", "Essais/Tremplin", "Essais/Mannequins/Mannequin1"]:
 		var noeud: Node3D = carte.get_node(chemin)
 		var p := noeud.global_position
@@ -172,7 +177,7 @@ func _controler_les_chemins(carte: Node) -> void:
 	var perdus: Array[String] = []
 	var longs := []
 	for l: Dictionary in Monde.lieux("nord"):
-		if l["id"] in SANS_CHEMIN:
+		if l["id"] in SANS_CHEMIN or l.get("sol", "") == "air":
 			continue
 		var but := Vector3(l["x"], Monde.hauteur("nord", l["x"], l["z"]), l["z"])
 		var route: PackedVector3Array = chemins.chemin_complet(depart, but)

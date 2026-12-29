@@ -36,6 +36,9 @@ func _enter_tree() -> void:
 	for chemin: String in deplacements:
 		if has_node(chemin):
 			_deplacer(get_node(chemin), Monde.lieu(carte, deplacements[chemin]))
+	for fiche_depart: Dictionary in Monde.lieux(carte):
+		if fiche_depart["genre"] == "depart":
+			_tourner_le_heros(fiche_depart.get("cap_deg", 180.0))
 	get_node("/root/Debug").noter("monde", "%s : terrain en %d ms, monde en %d ms, %d lieux" % [
 		carte, terrain.duree_ms, Time.get_ticks_msec() - debut, Monde.lieux(carte).size()])
 
@@ -55,6 +58,13 @@ func _deplacer(noeud: Node3D, groupe: Dictionary) -> void:
 				trajet[i] = Monde.ici(trajet[i])
 				trajet[i].y = Monde.hauteur(carte, trajet[i].x, trajet[i].z)
 			element.circuit = trajet
+
+
+# Le premier regard du joueur. Comme pour tout lieu, un cap de 0 regarde vers le sud ; la
+# caméra et le héros de la carte d'essai regardent vers le nord. Le corps, lui, ne tourne jamais.
+func _tourner_le_heros(cap_deg: float) -> void:
+	for chemin in ["Player/CameraPivot", "Player/Knight"]:
+		get_node(chemin).rotation.y += deg_to_rad(cap_deg - 180.0)
 
 
 ## Ce que main.gd pose après coup avec des places de la carte d'essai (les coffres).

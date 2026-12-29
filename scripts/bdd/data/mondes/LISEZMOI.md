@@ -70,8 +70,8 @@ Une liste. Obligatoires : `id`, `genre`, `x`, `z`.
 
 - `genre` : `depart`, `lieu`, `portail` (`vers` : le monde où il mène), `camp`, `recolte`,
   `repere`, `gare` (un arrêt du train), `vide` (place gardée libre), `groupe`.
-- `nom`, `cap_deg`, `rayon_m` (place prise : deux lieux ne se chevauchent pas ; `dans` : l'`id` du
-  lieu où il est posé exprès), `y` (en plus du sol), `sol` (`suivre`, `eau` : posé sur l'eau, `air` : `y` depuis zéro, `plat` : le relief a été aplani).
+- `nom`, `cap_deg` (0 : tourné vers le sud ; celui du `depart` est le premier regard du joueur), `rayon_m` (place prise : deux lieux ne se chevauchent pas ; `dans` : l'`id` du
+  lieu où il est posé exprès), `y` (en plus du sol), `sol` (`suivre`, `eau` : posé sur l'eau, `air` : `y` depuis zéro, et le lieu peut être hors du terrain, comme une montagne au loin, `plat` : le relief a été aplani).
 - `scene` et ses `reglages`, ou `modele` avec `echelle`, `matiere` (elle remplace celles du modèle)
   et `collision` (`aucune`, `boite`, `maillage`). `piece` ne garde qu'un morceau du modèle ;
   `cercle` (`nombre`, `rayon_m`, `tailles`, `enfoui_m`) le répète tout autour du lieu. Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
