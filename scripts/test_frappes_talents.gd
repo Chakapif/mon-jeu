@@ -79,8 +79,8 @@ func _l_arbre_les_donne() -> void:
 			if talents.talent(id)["branche"] == branche:
 				_verifier(_donnees.personnage.sorts.connait(FRAPPES[id]), "%s : %s se lance" % [branche, talents.talent(id)["nom"]])
 	var rang: int = talents.rang("large_eventail")
-	_verifier(rang == 4 and int(_donnees.capacite("tir_en_eventail")["degats"]) == 56,
-		"Large éventail au rang 4 : 40 devient 56 (%s)" % _donnees.capacite("tir_en_eventail")["degats"])
+	_verifier(rang == 4 and int(_donnees.capacite("tir_en_eventail")["degats"]) == 168,
+		"Large éventail au rang 4 : 120 devient 168 (%s)" % _donnees.capacite("tir_en_eventail")["degats"])
 	_donnees.reinitialiser()
 	Catalogue.forcer_systeme("maitre_d_armes", true)
 	for id: String in FRAPPES.values():
@@ -119,8 +119,8 @@ func _fleche_explosive() -> void:
 	await _images(5)
 	var mana: int = _combat.stats.mana_courante
 	_verifier(_combat.lancer("fleche_explosive"), "elle part")
-	_verifier(mana - _combat.stats.mana_courante == 30 and is_equal_approx(_combat.recharge_restante("fleche_explosive"), 6.0),
-		"30 de mana, 6 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == 30 and is_equal_approx(_combat.recharge_restante("fleche_explosive"), 12.0),
+		"30 de mana, 12 s d'attente")
 	var fleche := await _attendre_la_fleche()
 	_verifier(fleche != null and _perdus(vise) == 0, "plantée, elle ne blesse pas encore")
 	if fleche == null:
@@ -202,8 +202,8 @@ func _eventail() -> void:
 	await _images(5)
 	var mana: int = _combat.stats.mana_courante
 	_combat.lancer("tir_en_eventail")
-	_verifier(mana - _combat.stats.mana_courante == 25 and is_equal_approx(_combat.recharge_restante("tir_en_eventail"), 4.0),
-		"25 de mana, 4 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == 25 and is_equal_approx(_combat.recharge_restante("tir_en_eventail"), 8.0),
+		"25 de mana, 8 s d'attente")
 	await _images(14)
 	await _secondes(0.6)
 	var trois := _perdus(pres)
@@ -211,7 +211,7 @@ func _eventail() -> void:
 
 	await _armer("arc")
 	var loin := _poser(Vector3(0.0, 0.0, 15.0))
-	var a_droite := _poser(Vector3(15.0 * sin(deg_to_rad(10.0)), 0.0, 15.0 * cos(deg_to_rad(10.0))))
+	var a_droite := _poser(Vector3(15.0 * sin(deg_to_rad(5.0)), 0.0, 15.0 * cos(deg_to_rad(5.0))))
 	await _images(5)
 	_joueur.get_node("Ciblage").choisir(loin)
 	_combat.lancer("tir_en_eventail")
@@ -238,8 +238,8 @@ func _coup_brutal() -> void:
 	_joueur.get_node("Ciblage").choisir(e)
 	var mana: int = _combat.stats.mana_courante
 	_verifier(_combat.lancer("coup_brutal_chevalier"), "il part")
-	_verifier(mana - _combat.stats.mana_courante == 35 and is_equal_approx(_combat.recharge_restante("coup_brutal_chevalier"), 6.0),
-		"35 de mana, 6 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == 35 and is_equal_approx(_combat.recharge_restante("coup_brutal_chevalier"), 15.0),
+		"35 de mana, 15 s d'attente")
 	await _secondes(0.6)
 	_verifier(_perdus(e) == 0, "long à lever : rien à 0,6 s")
 	await _secondes(0.3)
@@ -278,8 +278,8 @@ func _tourbillon() -> void:
 	await _images(5)
 	var mana: int = _combat.stats.mana_courante
 	_verifier(_combat.lancer("tourbillon_lames"), "il part")
-	_verifier(mana - _combat.stats.mana_courante == 30 and is_equal_approx(_combat.recharge_restante("tourbillon_lames"), 6.0),
-		"30 de mana, 6 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == 30 and is_equal_approx(_combat.recharge_restante("tourbillon_lames"), 12.0),
+		"30 de mana, 12 s d'attente")
 	await _secondes(0.4)
 	var un: int = _perdus(autour[0])
 	_verifier(un > 0 and autour.all(func(e: Node3D) -> bool: return _perdus(e) > 0), "tout autour, dès le premier tour")

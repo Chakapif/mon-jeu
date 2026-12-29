@@ -85,6 +85,8 @@ static func attendu(attaque: Dictionary) -> float:
 		base *= reglage("automatique")
 	if attaque["effet"] == "charge":  # il heurte tout sur son passage, et s'éloigne
 		base *= reglage("contact") * reglage("zone") * reglage("mouvement")
+	if attaque["effet"] == "tourbillon_lames":  # il ne peut ni se protéger ni esquiver
+		base *= reglage("tourbillon")
 	return base
 
 

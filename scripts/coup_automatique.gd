@@ -11,6 +11,7 @@ extends Node
 ## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
 ## Système « combats_dynamiques » : les coups sont plus serrés et le geste remplit
 ## l'intervalle. Chacun fait d'autant moins de dégâts : le total ne change pas.
+## Système « sorts_en_pourcentage » : ce coup serré est le même partout, boss compris.
 ##
 ## Choisir une cible n'engage pas l'attaque. Ce qui l'engage : le clic droit sur
 ## elle, ou une attaque physique (coup, tir, poignards) lancée sur elle ; pas un
@@ -25,6 +26,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
 const PORTEE_DE := "coup_puissant"
 const GESTE_DE := "coup_rapide"
@@ -112,7 +114,11 @@ func _physics_process(delta: float) -> void:
 		_attente = Styles.valeur(joueur, "cadence_arc", rythme["delai_recharge"])
 	var duree := DUREE_GESTE
 	_part = 1.0
-	if CombatsDynamiques.rythme_vif(get_tree()) and not _combat.sans_recharge:
+	if ForceDesSorts.actif():  # un seul coup partout, boss compris : sa force est dans son tableau
+		if CombatsDynamiques.actifs() and not _combat.sans_recharge:
+			_attente *= ForceDesSorts.serre("contact" if tir.is_empty() else "distance")
+			duree = _attente
+	elif CombatsDynamiques.rythme_vif(get_tree()) and not _combat.sans_recharge:
 		_part = CombatsDynamiques.reglages()["coup_simple"]["part_epee" if tir.is_empty() else "part_distance"]
 		_attente *= _part
 		duree = _attente
@@ -140,7 +146,7 @@ func _tir() -> Dictionary:
 	if fiche.get("id") != TIR_DE:
 		return {}
 	return _talents().capacite(fiche.merged({"id": "auto_attaque", "charge": false,
-		"degats": int(Catalogue.reglage("auto_attaque_degats_distance"))}, true), "tir_auto")
+		"degats": roundi(get_node("/root/Joueur").base_automatique(false))}, true), "tir_auto")
 
 
 func _talents() -> RefCounted:

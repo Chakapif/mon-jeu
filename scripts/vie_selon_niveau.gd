@@ -26,6 +26,7 @@ extends RefCounted
 
 const CHEMIN := "res://scripts/bdd/data/vie_selon_niveau.json"
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const SYSTEME_AUTO := "auto_attaque_joueur"
 const Assaut := preload("res://scripts/assaut.gd")
 
@@ -94,6 +95,8 @@ static func possible(joueur: Node, duree: float, contact: float, rarete: String)
 		var fiche: Dictionary = Catalogue.obtenir_capacite(id)
 		if not fiche.has("degats"):
 			continue
+		if ForceDesSorts.actif():  # régler un sort ne change pas la vie d'un boss
+			fiche = fiche.merged(_reglages()["fiches_de_reference"].get(id, {}), true)
 		var copie := fiche.duplicate()
 		copie["degats"] = un_coup.call(int(fiche["degats"]), fiche)
 		fiches.append(copie)

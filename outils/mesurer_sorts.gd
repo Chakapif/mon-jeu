@@ -1,0 +1,244 @@
+extends SceneTree
+## =============================================================================
+## mesurer_sorts.gd — Ce que vaut chaque sort du héros sur la carte d'essai, en chiffres
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://outils/mesurer_sorts.gd
+##   ... -- arc 60          : un ou plusieurs profils (PROFILS), un ou plusieurs niveaux
+##   ... -- arc 60 boss     : au rythme des combats de boss (combats_dynamiques.gd)
+##
+## Sur une plateforme en l'air (banc_combat.gd), des mannequins qui ne meurent pas : le
+## vrai héros, équipement rare complet, et des points de talents : une branche pure, ou deux
+## mélangées avec autant de points. Un talent appris compte, quelle que soit la tenue.
+## Repère : les attaques normales, qui partent seules.
+## N'écrit rien, ne juge rien : la règle est vérifiée par test_sorts_en_pourcentage.gd.
+##
+## Colonnes : par lancer, sur une cible et sur cinq ; « occupé » : secondes pendant
+## lesquelles il ne peut rien faire d'autre ; « seul » : le sort sans attaque normale, par
+## seconde ; « avec » : le sort et les attaques normales ensemble, « × » les attaques
+## normales seules.
+
+const BancCombat := preload("res://scripts/banc_combat.gd")
+const Butin := preload("res://scripts/butin.gd")
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+## Un profil de plus (une nouvelle branche, un autre mélange) : une ligne ici. « branches » :
+## les points se mettent à parts égales entre elles, de haut en bas, puis dans « Pour tous ».
+const PROFILS := {
+	"arc": {"arme": "arc", "branches": ["elfe"]},
+	"epee": {"arme": "epee", "branches": ["guerrier"]},
+	"baton": {"arme": "baton", "branches": ["mage"]},
+	"arc_baton": {"arme": "arc", "branches": ["elfe", "mage"]},
+	"arc_epee": {"arme": "epee", "branches": ["guerrier", "elfe"]},
+	"epee_baton": {"arme": "epee", "branches": ["guerrier", "mage"]},
+}
+## Le même nombre de points pour tous : à égalité, un mélange se compare à une branche pure.
+const POINTS := {20: 20, 60: 34}
+const DUREE := 16.0
+const TRAINE := 3.5     # le temps que les dernières flèches arrivent
+const LOIN := {"epee": 2.0, "arc": 8.0, "baton": 2.0}
+const GROUPE := [Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0.9, 0, 1.3), Vector3(-0.9, 0, 1.3)]
+const COMBAT_LONG := 90.0
+
+var _banc := BancCombat.new()
+var _total := 0
+var _lancers: Array = []   # [instant, id, coût]
+var _places := {}
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	var demandes := Array(OS.get_cmdline_user_args())
+	demandes.erase("boss")
+	Catalogue.choisir_reglages("essai")
+	await _preparer()
+	var noms := demandes.filter(func(d: String) -> bool: return not d.is_valid_int())
+	var niveaux := demandes.filter(func(d: String) -> bool: return d.is_valid_int()).map(func(d: String) -> int: return int(d))
+	for nom: String in PROFILS if noms.is_empty() else noms:
+		for niveau: int in POINTS if niveaux.is_empty() else niveaux:
+			await _mesurer(nom, niveau)
+	print("=== fini ===")
+	quit()
+
+
+# La plateforme, et tous les talents appris qui agissent.
+func _preparer() -> void:
+	if "boss" in Array(OS.get_cmdline_user_args()):  # le rythme des combats de boss
+		Catalogue.forcer_systeme("combats_dynamiques", false)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	root.add_child(_banc)
+	await _banc.ouvrir("essai")
+	Catalogue.forcer_systeme("mise_a_mort", false)
+	_banc.combat.coup_porte.connect(func(_c: Node, degats: int) -> void: _total += degats)
+	_banc.combat.capacite_lancee.connect(func(c: Dictionary) -> void:
+		_lancers.append([_banc.temps, c["id"], int(c["cout_mana"])]))
+	for branche: Dictionary in Catalogue.arbre_talents()["branches"]:
+		branche.erase("tenue")
+
+
+# --- Le héros ------------------------------------------------------------------
+
+func _equiper(profil: Dictionary, niveau: int, qualite := "rare") -> void:
+	var p: Personnage = _banc.donnees.personnage
+	p.perdre_les_niveaux()
+	p.gagner_niveaux(niveau - 1)
+	for emplacement in Catalogue.lister_emplacements():
+		var id: String = profil["arme"]
+		if emplacement["accepte"] != "arme":
+			id = Catalogue.filtrer_objets(func(o: Dictionary) -> bool: return o["emplacement"] == emplacement["accepte"])[0]["id"]
+		p.equipement.equiper_objet(emplacement["id"], Butin.cle(id, qualite, niveau))
+	var talents: RefCounted = _banc.donnees.talents
+	talents.arbres[talents.utilise].clear()
+	talents.perdre_les_points()
+	var points: int = POINTS[niveau]
+	var restent: Array = profil["branches"].duplicate()
+	while points > 0 and not restent.is_empty():
+		for branche: String in restent.duplicate():
+			if points > 0 and _un_point(talents, branche):
+				points -= 1
+			else:
+				restent.erase(branche)
+	while points > 0 and _un_point(talents, "tous"):
+		points -= 1
+	await _banc.images(5)
+	p.restaurer_tout()
+
+
+# Le premier talent de la branche, en partant du haut, qui prend encore un point.
+func _un_point(talents: RefCounted, branche: String) -> bool:
+	return talents.talents(branche).any(func(t: Dictionary) -> bool: return talents.mettre(t["id"]))
+
+
+## Les sorts qui blessent et que cette arme permet.
+func _sorts(arme: String) -> Array:
+	var a_distance: bool = Catalogue.obtenir_objet(arme).get("combat", "") == "distance"
+	return Catalogue.lister_capacites().filter(func(c: Dictionary) -> bool:
+		if c.get("systeme", "arbre_talents") != "arbre_talents" or c["id"] == "coup_rapide" or c.has("remplace"):
+			return false
+		if not c.has("degats") and not c.has("facteur_degats"):
+			return false
+		return c.get("demande_arme", "") in ["", "distance" if a_distance else "contact"]) \
+		.map(func(c: Dictionary) -> String: return c["id"])
+
+
+# --- Une mesure ----------------------------------------------------------------
+
+func _poser(arme: String, nombre: int, loin := 0.0) -> void:
+	await _banc.vider(_banc.donnees.personnage.equipement.obtenir("arme").get_slice(":", 0))
+	_places.clear()
+	var centre := Vector3(0, 0, loin if loin > 0.0 else LOIN[arme])
+	for ecart: Vector3 in [Vector3.ZERO] + GROUPE.slice(0, nombre - 1):
+		var e := _banc.poser(centre + ecart)
+		_places[e] = e.global_position
+	await _banc.images(5)
+	_banc.ciblage.choisir(_places.keys()[0])
+
+
+# Personne ne bouge : ni recul, ni héros parti avec sa charge.
+func _remettre() -> void:
+	var talents: Node = _banc.combat.sorts_talents
+	if talents != null and talents.en_charge():
+		return
+	for e: Node3D in _places:
+		e.global_position = _places[e]
+	_banc.joueur.global_position = BancCombat.SOL + Vector3.UP * 0.05
+	_banc.joueur.cap = 0.0
+	if _banc.ciblage.cible_actuelle() == null:
+		_banc.ciblage.choisir(_places.keys()[0])
+
+
+## Enchaîne [param ids] pendant [param duree] secondes, le premier prêt d'abord.
+func _jouer(arme: String, nombre: int, ids: Array, avec_auto: bool, duree := DUREE, loin := 0.0, mana_infinie := true, vie := 0) -> Dictionary:
+	await _poser(arme, nombre, loin)
+	var p: Personnage = _banc.donnees.personnage
+	_total = 0
+	_lancers.clear()
+	_banc.auto._attente = 0.0
+	_banc.auto.set_physics_process(avec_auto)
+	var debut := _banc.temps
+	var occupe := 0
+	var vide := -1.0
+	while _banc.temps - debut < duree and (vie == 0 or _total < vie):
+		_banc.auto.engagee = avec_auto
+		if mana_infinie:
+			p.restaurer_tout()
+		elif vide < 0.0 and p.obtenir_mana() < 0.05 * p.obtenir_mana_max():
+			vide = _banc.temps - debut
+		for id: String in ids:
+			if _banc.combat.lancer(id):
+				break
+		occupe += int(_banc.combat.en_action())
+		await physics_frame
+		_remettre()
+	var tient := _banc.temps - debut
+	_banc.auto.set_physics_process(false)
+	var fin := _banc.temps
+	while _banc.temps - fin < TRAINE:
+		await physics_frame
+		_remettre()
+	_banc.auto.set_physics_process(true)
+	var cycle := 0.0
+	if _lancers.size() > 1:
+		cycle = (_lancers[-1][0] - _lancers[0][0]) / (_lancers.size() - 1)
+	return {"total": _total, "n": _lancers.size(), "cycle": cycle, "occupe": occupe / 60.0, "duree": tient, "vide": vide,
+		"mana": _lancers.reduce(func(s: int, l: Array) -> int: return s + l[2], 0), "reste": p.obtenir_mana()}
+
+
+func _mesurer(nom: String, niveau: int) -> void:
+	var arme: String = PROFILS[nom]["arme"]
+	await _equiper(PROFILS[nom], niveau)
+	var p: Personnage = _banc.donnees.personnage
+	print("\n### %s, niveau %d : %d de mana, %d de vie, talents %s" % [nom, niveau, p.obtenir_mana_max(), p.obtenir_pv_max(),
+		_banc.donnees.talents.vers_dictionnaire()["rangs"]])
+	var normale: Dictionary = await _jouer(arme, 1, [], true)
+	var repere: float = normale["total"] / DUREE
+	print("| Sort | Une cible | Cinq cibles | Attente vraie (s) | Occupé (s) | Mana | Portée (m) | Seul, par s | × normales | Avec, par s | × normales | Cinq, × normales |")
+	print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+	print("| Attaques normales | | | | | 0 | | %d | 1,00 | %d | 1,00 | |" % [repere, repere])
+	var valeurs := {}
+	for id: String in _sorts(arme):
+		var essais := [0.0, 1.3] if id == "tir_en_eventail" else [6.0] if arme == "baton" and Catalogue.obtenir_capacite(id)["effet"] in ["projectile", "eclair"] else [0.0]
+		for loin: float in essais:
+			var un := await _jouer(arme, 1, [id], false, DUREE, loin)
+			if un["n"] == 0:
+				print("| %s | ne part pas |" % id)
+				continue
+			var cinq := await _jouer(arme, 5, [id], false, DUREE, loin)
+			var avec := await _jouer(arme, 1, [id], true)
+			var coup: float = float(un["total"]) / un["n"]
+			var par_s: float = coup / maxf(un["cycle"], 0.1)
+			var groupe: float = float(cinq["total"]) / maxi(cinq["n"], 1)
+			valeurs[id] = coup / maxf(un["occupe"] / un["n"], 0.1)
+			var su: bool = p.sorts.connait(id)
+			print("| %s%s%s | %d | %d | %.2f | %.2f | %d | %s | %d | %.2f | %d | %.2f | %.2f |" % [_banc.donnees.capacite(id)["nom"],
+				" (de près)" if loin == 1.3 else "", "" if su else " (pas appris)", coup, groupe, un["cycle"], un["occupe"] / un["n"],
+				un["mana"] / un["n"], _banc.donnees.capacite(id).get("portee", _banc.donnees.capacite(id).get("rayon", 0)), par_s, par_s / repere,
+				avec["total"] / DUREE, avec["total"] / DUREE / repere, groupe / maxf(cinq["cycle"], 0.1) / repere])
+	var ids := valeurs.keys().filter(func(id: String) -> bool: return p.sorts.connait(id))
+	ids.sort_custom(func(a: String, b: String) -> bool: return valeurs[a] > valeurs[b])
+	for nombre: int in [1, 5]:
+		var fond := await _jouer(arme, nombre, ids, true, 40.0)
+		print("Tout enchaîné, mana sans fin, %d cible(s) : %d par s, %.2f × les attaques normales sur une cible ; %.0f de mana par s (%.1f %% de la barre)" % [nombre,
+			fond["total"] / 40.0, fond["total"] / 40.0 / repere, fond["mana"] / 40.0, 100.0 * fond["mana"] / 40.0 / p.obtenir_mana_max()])
+	var vrai := await _jouer(arme, 1, ids, true, COMBAT_LONG, 0.0, false)
+	print("Tout enchaîné, vraie mana, 90 s : %d par s ; barre vide %s ; il reste %d" % [vrai["total"] / COMBAT_LONG,
+		"jamais" if vrai["vide"] < 0.0 else "à %.0f s" % vrai["vide"], vrai["reste"]])
+	var sobre := await _jouer(arme, 1, ids.slice(0, 2), true, COMBAT_LONG, 0.0, false)
+	print("Deux sorts seulement (%s), vraie mana, 90 s : %d par s ; barre vide %s ; il reste %d" % [", ".join(ids.slice(0, 2)), sobre["total"] / COMBAT_LONG,
+		"jamais" if sobre["vide"] < 0.0 else "à %.0f s" % sobre["vide"], sobre["reste"]])
+	await _gardien(nom, niveau, ids)
+
+
+## Une cible solide : un gardien des îles, sa vraie vie, sans qu'il se défende. Elle est
+## réglée pour « combat_s » secondes face au héros moyen en objets rares.
+func _gardien(nom: String, niveau: int, ids: Array) -> void:
+	var arme: String = PROFILS[nom]["arme"]
+	var voulu := float(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/gardiens_iles.json"))["combat_s"])
+	for qualite: String in ["rare", "legendaire"]:
+		await _equiper(PROFILS[nom], niveau, qualite)
+		var vie := VieSelonNiveau.vie_pour(_banc.joueur, voulu, "rare")
+		var normales := await _jouer(arme, 1, [], true, 60.0, 0.0, false, vie)
+		var tout := await _jouer(arme, 1, ids, true, 60.0, 0.0, false, vie)
+		print("Gardien (%d de vie, réglé pour %.0f s), équipement %s : attaques normales seules %.1f s, tout enchaîné %.1f s" % [
+			vie, voulu, qualite, normales["duree"], tout["duree"]])
