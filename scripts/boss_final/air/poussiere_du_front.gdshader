@@ -22,7 +22,7 @@ void vertex() {
 	u = fract(TIME * mix(0.55, 1.0, a) + b * 7.3);
 	float grandi = 0.35 + 0.65 * smoothstep(0.0, 9.0, front);
 	float bute = max(front - arret, 0.0) / vitesse;
-	float r = max(min(front, arret) + 0.5 - u * 3.8 * (1.0 - step(0.001, bute)), 0.2);
+	float r = max(min(front, arret) + 0.5 - u * 7.0 * (1.0 - step(0.001, bute)), 0.2);
 	haut = mix(0.05, 0.95, pow(a, 1.3)) * mix(0.75, 1.1, u);
 	float taille = mix(2.0, 4.2, b) * mix(0.55, 1.15, u) * grandi;
 	vec3 ici = (MODEL_MATRIX * vec4(cos(INSTANCE_CUSTOM.x) * r, 0.3 * taille + haut * hauteur * grandi * (1.0 + 1.5 * bute), sin(INSTANCE_CUSTOM.x) * r, 1.0)).xyz;
@@ -39,7 +39,7 @@ void fragment() {
 	vec2 un = (UV + vec2(mod(floor(n), 8.0), floor(floor(n) / 8.0))) / 8.0;
 	vec2 deux = (UV + vec2(mod(floor(n) + 1.0, 8.0), floor((floor(n) + 1.0) / 8.0))) / 8.0;
 	vec4 t = mix(texture(planche, un), texture(planche, deux), fract(n));
-	float a = t.a * min(dense, 0.85) * smoothstep(2.0, 6.0, length(VERTEX));
+	float a = t.a * min(dense, 0.85) * mix(0.75, 0.35, clamp(haut, 0.0, 1.0)) * smoothstep(2.0, 6.0, length(VERTEX));
 	ALBEDO = poudre * (0.22 + 0.95 * t.r) * mix(0.55, 1.15, haut) * a;
 	ALPHA = a;
 }
