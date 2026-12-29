@@ -142,7 +142,7 @@ func _arriver() -> void:
 	var ou := Vector3(garde["place"][0], garde["place"][1] + 0.1, garde["place"][2])
 	brute = nuit.creer(garde["pnj"], ou, "la brute du bélier")
 	brute.renforcer(float(garde["vie"]), float(garde["degats"]))
-	brute.modele_racine.scale = Vector3.ONE * float(garde["echelle"])
+	brute.modele_racine.scale *= float(garde["echelle"])
 	brute.inebranlable = true
 	brute.distance_abandon = 11.0  # elle ne quitte pas le bélier
 	brute.mort.connect(abandonner)

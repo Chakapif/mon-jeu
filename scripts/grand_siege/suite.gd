@@ -261,7 +261,7 @@ func _envoyer_le_seigneur() -> void:
 	_seigneur_venu = true
 	seigneur = nuit.creer(s["pnj"], Vector3(_pan().global_position.x, 0.2, 3.6), "le seigneur des morts")
 	seigneur.renforcer(float(s["vie"]), float(s["degats"]))
-	seigneur.modele_racine.scale = Vector3.ONE * float(s["echelle"])
+	seigneur.modele_racine.scale *= float(s["echelle"])
 	seigneur.inebranlable = true
 	seigneur.distance_abandon = 0.0
 	seigneur.distance_detection = 300.0  # c'est le héros qu'il veut, pas la porte
