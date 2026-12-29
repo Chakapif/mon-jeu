@@ -27,12 +27,20 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
-    "sort_immediat_s"
+    "sort_immediat_s",
+    "jamais"
    ],
    "properties": {
     "sort_immediat_s": {
      "type": "number",
      "minimum": 0
+    },
+    "jamais": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "x-reference": "capacites"
+     }
     }
    }
   },

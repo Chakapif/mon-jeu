@@ -282,6 +282,12 @@ func _sort_immediat() -> void:
 	await _banc.secondes(0.4)
 	_verifier(lances == ["foudre"] and parfaite.reste == 0.0, "retenue, puis immédiate aussi %s" % [lances])
 
+	parfaite.reste = 4.0
+	var soin: Dictionary = _banc.donnees.capacite("soin")
+	_verifier(parfaite.offrir(soin) == soin and float(soin["incantation_s"]) > 0.0
+		and parfaite.offrir(_banc.donnees.capacite("foudre"))["incantation_s"] == 0.0, "le soin, lui, s'incante toujours")
+	parfaite.reste = 0.0
+
 	print("-- Trop tard, mort, sort sans incantation --")
 	e = await _face(1.0, 2.0)
 	parfaite._sur_evite(e, "essai", "dash")

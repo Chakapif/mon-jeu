@@ -5,7 +5,8 @@ extends Node
 ## Posé par combat_joueur.gd (système « esquive_parfaite », carte d'essai). C'est
 ## coup_evite.gd qui reconnaît le coup évité de justesse ; ici, la récompense :
 ##   - un sort de la barre s'incante : le prochain part sans incantation, même en
-##     courant, pendant « sort_immediat_s ». Il coûte toujours son mana ;
+##     courant, pendant « sort_immediat_s ». Il coûte toujours son mana. Les sorts de
+##     « jamais » (le soin) s'incantent quand même et ne la dépensent pas ;
 ##   - aucun ne s'incante : la touche 1 est prête tout de suite.
 ## C'est le seul cas où un sort devient immédiat. Rien ne change pour qui n'esquive pas
 ## au bon moment. Réglages : data/coups_d_adresse.json. Dessin : signes_adresse.gd.
@@ -40,17 +41,22 @@ func _ready() -> void:
 			_finir(false))
 
 
-## Les cases de la barre dont le sort s'incante.
+## Les cases de la barre dont le sort peut devenir immédiat.
 func cases_a_incantation() -> Array:
 	var joueur := get_node("/root/Joueur")
 	var barre: Array = joueur.personnage.sorts.obtenir_barre()
 	return range(barre.size()).filter(func(i: int) -> bool:
-		return float(joueur.capacite(barre[i]).get("incantation_s", 0.0)) > 0.0)
+		return _peut_etre_immediat(joueur.capacite(barre[i])))
+
+
+func _peut_etre_immediat(capacite: Dictionary) -> bool:
+	return float(capacite.get("incantation_s", 0.0)) > 0.0 \
+		and not capacite.get("id", "") in Catalogue.reglages_adresse()["esquive_parfaite"]["jamais"]
 
 
 ## [param capacite] telle qu'elle part : sans incantation si une esquive l'a offert.
 func offrir(capacite: Dictionary) -> Dictionary:
-	if reste <= 0.0 or float(capacite.get("incantation_s", 0.0)) <= 0.0:
+	if reste <= 0.0 or not _peut_etre_immediat(capacite):
 		return capacite
 	return capacite.merged({"incantation_s": 0.0, "immediat": true}, true)
 

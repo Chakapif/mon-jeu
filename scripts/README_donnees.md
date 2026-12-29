@@ -752,7 +752,8 @@ Ce qui récompense un geste réussi au bon moment ; réglages dans `coups_d_adre
   coup annoncé appelle `CoupEvite.juger(...)` à l'instant du choc. Un nouveau coup annoncé
   doit l'appeler aussi. Ce qui le récompense écoute son signal `evite`.
 - **Esquive parfaite** (`esquive_parfaite.gd`) : le prochain sort à incantation part tout de
-  suite. Sans un tel sort dans la barre, la recharge de la touche 1 est rendue.
+  suite, sauf ceux de la liste `jamais` (le soin). Sans un tel sort dans la barre, la
+  recharge de la touche 1 est rendue.
 - **Mise à mort** (`mise_a_mort.gd`) : la touche du sort `a_la_place_de` lance la capacité
   `mise_a_mort`, ou `mise_a_mort_pied` avec une arme à distance. Leur champ `acheve` dit que
   l'ennemi n'y survit pas. Ce que rien n'ébranle (`repoussable()`) ne s'achève pas.
