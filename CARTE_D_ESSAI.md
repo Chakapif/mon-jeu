@@ -56,11 +56,13 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
+| Effets préparés pendant le chargement | jouable |
 | Éléphant de guerre, version sauvage | jouable |
 | Éléphant de guerre | jouable |
 | Mélusine l'enchanteresse | jouable |
 | Squelettes plus vifs | jouable |
 | Les ennemis entrent te chercher | jouable |
+| Ennemis debout : moins de calculs | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
@@ -121,6 +123,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Reflets sur le métal | jouable |
+| Finesse et rythme de l'image | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Le retour du sorcier | jouable |
 | Le rocher qui roule | jouable |
@@ -946,6 +949,16 @@ L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont cha
 | Parade : nombre d'étincelles | 60 | 60 | `scripts/bdd/data/effets_heros.json` |
 | Ennemi choisi : rayon de la couronne (m) | 0.85 | 0.85 | `scripts/bdd/data/marqueur_cible.json` |
 
+## Effets préparés pendant le chargement
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Contre les arrêts de l'image en plein combat : les portails et les acteurs de la vague 10, les zones d'attaque des gardiens des îles et le décor vu à la longue-vue sont dessinés une première fois derrière l'écran « Chargement… ». Le chargement dure un peu plus longtemps.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Dès le début de la partie, ouvrir la longue-vue, puis taper /vague 10 : l'image ne doit plus s'arrêter plusieurs secondes. F1 l'éteint ; à comparer après avoir fermé puis relancé le jeu, car une matière déjà vue reste prête.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "effets_prepares" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
 ## Éléphant de guerre, version sauvage
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
@@ -1041,6 +1054,16 @@ Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les 
 |---|---|---|---|
 | Temps pour forcer la porte, seul (s) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
 | Où ils marchent à l'intérieur (zone_des_ennemis, entree_dehors, entree_dedans) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
+
+## Ennemis debout : moins de calculs
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : un ennemi immobile ne cherche plus de murs ni de pentes à chaque pas de physique. Le sol sous ses pieds est regardé dix fois par seconde. Poussé, déplacé ou dès qu'il repart : tout de suite.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Rien ne doit se voir : se battre contre un groupe, le pousser, le faire tomber d'un mur. F1 l'éteint pour les ennemis qui apparaissent ensuite.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "ennemis_debout" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Ennemis qui s'entraident
 
@@ -1388,7 +1411,7 @@ Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est r
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
 
-Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs. On marche, on saute et on se cogne exactement aux mêmes endroits.
+Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs, tendus d'un pilier à l'autre. On marche, on saute et on se cogne exactement aux mêmes endroits.
 
 - **Où** : Sur les îles volantes, autour du lac ; aussi le tremplin du départ et celui du donjon.
 - **Comment l'essayer** : Monter l'escalier des îles jusqu'au sommet. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
@@ -1400,6 +1423,7 @@ Les îles volantes en vraie roche brisée, avec des racines qui pendent et des p
 | Épaisseur de la brume | 0.42 | 0.42 | `scripts/bdd/data/iles_realistes.json` |
 | Pierres qui tombent, par île | 4 | 4 | `scripts/bdd/data/iles_realistes.json` |
 | Force des éclairs | 1.1 | 1.1 | `scripts/bdd/data/iles_realistes.json` |
+| Barrière d'un pont : passage, chapiteau, voûte et tige (m) | { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5] } | { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5] } | `scripts/bdd/data/iles_realistes.json` |
 | Couleur de la roche | [2.7, 2.65, 2.6, 0.5] | [2.7, 2.65, 2.6, 0.5] | `scripts/bdd/data/iles_realistes.json` |
 
 ## Îles volantes
@@ -2100,6 +2124,21 @@ Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Force des reflets | 1 | 1 | `scripts/bdd/data/ambiance.json` |
+
+## Finesse et rythme de l'image
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ, rien ne change. Le choix reste d'une partie à l'autre.
+
+- **Où** : F1, partout sur la carte d'essai.
+- **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, F1 puis « Finesse du décor » : comparer Entière et Légère sur les branches et l'herbe. « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "reglages_image" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et déplacer les deux rangées de F1 vers Échap > Options.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeurs proposées, en pixels | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | `scripts/bdd/data/reglages_image.json` |
+| Rythmes proposés | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | `scripts/bdd/data/reglages_image.json` |
 
 ## Une seule règle pour les dégâts
 
