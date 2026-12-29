@@ -20,6 +20,7 @@ EP = 0.33
 PASSAGE = (1.5, 2.85)
 DEHORS, DEDANS = -0.05, -0.28  # les deux faces de l'enduit, en retrait des poutres
 MILIEU = -EP / 2
+RETRAIT = 0.07  # l'enduit s'arrête avant le coin : il ne perce pas le mur d'à côté
 
 
 def salir(matiere, P, N, clair):
@@ -32,8 +33,10 @@ def salir(matiere, P, N, clair):
 		C *= 1 - 0.20 * (taches * np.clip(P[:, 1] / HAUT, 0, 1))[:, None]
 		C *= 1 - bas[:, None] * np.array([0.45, 0.46, 0.55])
 	elif matiere == "bois":
+		C *= (np.maximum(clair, 0.42) / np.maximum(clair, 0.05))[:, None]
 		C *= 1 - bas[:, None] * np.array([0.42, 0.34, 0.44])
-	elif matiere == "roche":
+	elif matiere in ("roche", "muret"):
+		C *= (np.maximum(clair, 0.34) / np.maximum(clair, 0.05))[:, None]
 		C *= 1 - bas[:, None] * np.array([0.30, 0.20, 0.36])
 	return C
 
@@ -49,7 +52,8 @@ def voisins(p, sol=True, debord=0.35):
 
 def enduit(p, x0, x1, y0, y1, trou=None):
 	"""Un panneau de torchis, des deux côtés, bombé entre les poutres. trou : (x, y, rayon)
-	où l'enduit est tombé, dehors."""
+	où l'enduit est tombé, dehors. Il passe un peu sous les poutres du haut et du bas."""
+	x0, x1, y0, y1 = max(x0, -D + RETRAIT), min(x1, D - RETRAIT), y0 - 0.05, y1 + 0.05
 	nu, nv = max(2, round((x1 - x0) / 0.16)), max(2, round((y1 - y0) / 0.16))
 	g = int(p.h.integers(1, 999))
 
@@ -99,7 +103,8 @@ def soubassement(p, haut=0.42, x0=-D, x1=D, rangs=2, dedans=True):
 		y += h
 	p.plaque("noir", (x0, 0, -0.10), (x1 - x0, 0, 0), (0, haut, 0), 1, 1, ton=1.0)
 	if dedans:
-		p.plaque("torchis", (x1, 0, DEDANS), (x0 - x1, 0, 0), (0, haut, 0), max(2, round((x1 - x0) / 0.3)), 2, p.h.random(2), lambda P: 0.012 * bruit(P, 0.4, 3))
+		x0, x1 = max(x0, -D + RETRAIT), min(x1, D - RETRAIT)
+		p.plaque("torchis", (x1, 0, DEDANS), (x0 - x1, 0, 0), (0, haut + 0.05, 0), max(2, round((x1 - x0) / 0.3)), 2, p.h.random(2), lambda P: 0.012 * bruit(P, 0.4, 3))
 
 
 def bois_de_long(p, x0, x1, y0, y1, ep=0.35, bouts=False, **k):
@@ -108,6 +113,12 @@ def bois_de_long(p, x0, x1, y0, y1, ep=0.35, bouts=False, **k):
 
 def bois_debout(p, x, y0, y1, large=0.2, ep=0.35, **k):
 	p.poutre("bois", (x, y0, MILIEU), (x, y1, MILIEU), large, ep, bouts=False, **k)
+
+
+def montants(p, z, ep):
+	"""Dedans, un demi-montant à chaque bout : avec celui du mur voisin, il couvre le joint."""
+	for s in (-1, 1):
+		p.poutre("bois", (s * (D - 0.062), 0, z), (s * (D - 0.062), HAUT, z), 0.135, ep, arete=0.012, tordu=0.006, bouts=False, ton=0.95)
 
 
 def echarpe(p, a, b, large=0.17, ep=0.345):
@@ -132,12 +143,19 @@ def volet(p, x0, x1, y0, y1):
 PIED, SEUIL, LISSE, HAUTE = (0, 0.42), (0.42, 0.64), (2.02, 2.20), (3.60, 3.86)
 
 
+def pignon(p):
+	"""L'enduit au-dessus de la sablière, et les montants du dedans."""
+	x, y = D - RETRAIT, HAUTE[1] - 0.05
+	p.plaque("torchis", (-x, y, DEHORS), (2 * x, 0, 0), (0, HAUT - y, 0), 6, 1, p.h.random(2))
+	p.plaque("torchis", (x, y, DEDANS), (-2 * x, 0, 0), (0, HAUT - y, 0), 6, 1, p.h.random(2))
+	montants(p, -0.305, 0.09)
+
+
 def cadre(p, lisse=True, x0=-D, x1=D):
 	soubassement(p, PIED[1], x0, x1)
 	bois_de_long(p, x0, x1, *SEUIL)
 	bois_de_long(p, -D, D, *HAUTE, ep=0.36)
-	p.plaque("torchis", (-D, HAUTE[1], DEHORS), (CASE, 0, 0), (0, HAUT - HAUTE[1], 0), 6, 1, p.h.random(2))
-	p.plaque("torchis", (D, HAUTE[1], DEDANS), (-CASE, 0, 0), (0, HAUT - HAUTE[1], 0), 6, 1, p.h.random(2))
+	pignon(p)
 	if lisse:
 		bois_de_long(p, x0, x1, *LISSE, ep=0.34)
 
@@ -203,8 +221,7 @@ def porte_torchis():
 	enduit(p, -D, D, PASSAGE[1] + 0.2, HAUTE[0])
 	for x in (-0.45, 0.45):
 		bois_debout(p, x, PASSAGE[1] + 0.2, HAUTE[0], 0.16)
-	p.plaque("torchis", (-D, HAUTE[1], DEHORS), (CASE, 0, 0), (0, HAUT - HAUTE[1], 0), 6, 1)
-	p.plaque("torchis", (D, HAUTE[1], DEDANS), (-CASE, 0, 0), (0, HAUT - HAUTE[1], 0), 6, 1)
+	pignon(p)
 	huisserie(p)
 	return p
 
@@ -213,7 +230,7 @@ def poteau_torchis():
 	p = Piece("Poteau", 41)
 	p.ombre_boite((-3, HAUT - 0.12, -3), (3, HAUT + 0.2, 3))
 	p.ombre_boite((-2, -0.6, -2), (2, -0.02, 2))
-	p.pierre("roche", (0, 0.05, 0), (0.62, 0.34, 0.62), 0.3, 3, 0.3, 0.06)
+	p.pierre("roche", (0, 0.05, 0), (0.54, 0.34, 0.54), 0.3, 3, 0.3, 0.06)
 	p.poutre("bois", (0, 0.1, 0), (0, HAUT, 0), 0.40, 0.40, arete=0.045, tordu=0.014, ton=0.95, bouts=False)
 	return p
 
@@ -246,6 +263,7 @@ def mur_rondins(variante):
 	p = Piece("Mur", 60 + variante)
 	voisins(p)
 	pierres_seches(p, -D, D, MURET)
+	montants(p, -0.335, 0.11)
 	if variante == 1:
 		rondins(p, -D, D, MURET, HAUT)
 	elif variante == 2:
@@ -273,6 +291,7 @@ def porte_rondins():
 		pierres_seches(p, x0, x1, MURET)
 		rondins(p, x0, x1, MURET, haut)
 	rondins(p, -D, D, haut, HAUT)
+	montants(p, -0.335, 0.11)
 	huisserie(p, 0.22, 0.44)
 	return p
 
@@ -282,7 +301,7 @@ def poteau_rondins():
 	p.ombre_boite((-3, HAUT - 0.12, -3), (3, HAUT + 0.2, 3))
 	p.ombre_boite((-2, -0.6, -2), (2, -0.02, 2))
 	for k in range(3):
-		p.pierre("roche", (0, 0.17 + k * 0.34, 0), (0.60 - k * 0.02, 0.335, 0.60 - k * 0.02), k * 1.3, 3, 0.2, 0.06)
+		p.pierre("roche", (0, 0.17 + k * 0.34, 0), (0.55 - k * 0.015, 0.335, 0.55 - k * 0.015), k * 1.3, 3, 0.2, 0.06)
 	p.poutre("bois", (0, MURET - 0.03, 0), (0, HAUT, 0), 0.44, 0.44, arete=0.05, tordu=0.014, ton=0.95)
 	return p
 
@@ -309,7 +328,7 @@ def battant():
 	l = L / n
 	for k in range(n):
 		x = -L / 2 + (k + 0.5) * l
-		p.poutre("bois", (x, 0.015, 0), (x, H, 0), l - 0.006, 0.055, arete=0.008, tordu=0.004, pas=0.7)
+		p.poutre("bois", (x, 0.015, 0), (x, H, 0), l - 0.006, 0.055, arete=0.008, tordu=0.004, pas=0.36)
 	for y in (0.38, 1.42, 2.46):
 		for z in (0.036,):
 			p.poutre("fer", (-L / 2, y, z), (L / 2 - 0.16, y, z), 0.075, 0.016, arete=0.005, tordu=0.003, pas=0.6, ton=1.0)

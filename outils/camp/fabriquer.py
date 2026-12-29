@@ -18,8 +18,8 @@ from fabriquer_canon import lire  # noqa: E402
 from formes import Hasard, Piece, bruit, ecrire  # noqa: E402
 
 PHOTOS = {  # matière : photo, taille, saturation, couleur, mètres
-	"bois": ("rough_wood", 512, 0.8, (0.70, 0.62, 0.54), (0.9, 1.5)),
-	"toile": ("hessian_230", 512, 0.45, (0.80, 0.74, 0.66), (0.35, 0.35)),
+	"bois": ("rough_wood", 512, 0.8, (1.05, 0.95, 0.85), (0.9, 1.5)),
+	"toile": ("hessian_230", 512, 0.6, (1.35, 1.24, 1.06), (0.35, 0.35)),
 	"roche": ("mossy_rock", 512, 0.28, (0.92, 0.92, 0.92), (1.1, 1.1)),
 	"fer": ("rusty_metal_04", 256, 0.35, (0.42, 0.38, 0.36), (0.8, 0.8)),
 	"terre": ("brown_mud_dry", 512, 0.6, (0.62, 0.56, 0.52), (1.3, 1.3)),
@@ -93,7 +93,7 @@ def etoffe(source):
 	L, H = 256, 512
 	h = Hasard(12)
 	c = np.asarray(Image.open(f"{source}/hessian_230_Diffuse.jpg").convert("L").resize((L, L)), float) / 255
-	c = np.concatenate([c, c])[..., None] ** 1.2 * np.array([0.42, 0.075, 0.06])
+	c = np.concatenate([c, c])[..., None] ** 1.2 * np.array([0.66, 0.11, 0.08])
 	x, y = np.meshgrid(np.arange(L) / L, np.arange(H) / H)
 	sale = 0.72 + 0.3 * bruit(np.stack([x * 1.6, y * 3, x * 0], -1), 0.4, 3) - 0.35 * np.clip(y - 0.55, 0, 1)
 	c *= sale[..., None]
@@ -231,7 +231,7 @@ def or_perdu():
 	p = Piece("Or", 14)
 	k, m = 9, 15
 	v, w = np.linspace(0, 1, k), np.linspace(0, 2 * np.pi, m)
-	profil = np.array([[0.02, 0.0], [0.095, 0.012], [0.125, 0.055], [0.12, 0.10], [0.085, 0.145], [0.042, 0.172], [0.038, 0.185], [0.062, 0.215], [0.075, 0.225]])
+	profil = np.array([[0.02, 0.0], [0.095, 0.012], [0.125, 0.055], [0.12, 0.10], [0.085, 0.145], [0.046, 0.172], [0.040, 0.185], [0.048, 0.205], [0.046, 0.222]])
 	P = np.array([[(r * np.cos(a) * 1.15, y, r * np.sin(a)) for a in w] for r, y in profil])
 	plis = 0.012 * np.sin(w * 7)[None] * np.clip(np.abs(np.arange(k) - 2) / 4, 0.2, 1)[:, None]
 	P[..., [0, 2]] *= (1 + plis / 0.1)[..., None]
@@ -246,8 +246,8 @@ def or_perdu():
 		a = p.h.entre(0, 2 * np.pi)
 		x, z = -0.10 + 0.23 * loin * np.cos(a), 0.20 * loin * np.sin(a)
 		tas = max(0.0, 1 - loin * 1.2)
-		piece_d_or(p, np.array([x, 0.008 + p.h.entre(0, 0.075) * tas, z]), (p.h.entre(-0.5, 0.5) * (0.3 + tas), p.h.entre(-0.5, 0.5) * (0.3 + tas)),
-			p.h.entre(0.026, 0.036), "argent" if i % 4 == 3 else "or")
+		piece_d_or(p, np.array([x, 0.018 + p.h.entre(0, 0.075) * tas, z]), (p.h.entre(-0.5, 0.5) * (0.3 + tas), p.h.entre(-0.5, 0.5) * (0.3 + tas)),
+			p.h.entre(0.028, 0.038), "argent" if i % 4 == 3 else "or")
 	p.ombre_boite((-1, -0.3, -1), (1, 0.0, 1))
 	return p
 

@@ -11,7 +11,7 @@
 			"battant": "battant",
 			"toit": {"dessus": "chaume", "dessous": "planches", "epaisseur": 0.34, "rentre": 0.10, "bosses": 0.055, "coupes": 3, "frange": 0.13, "mousse": 0.55,
 				"faite": "torchis/faite", "pointe": "torchis/epi", "arete": ""},
-			"teintes": {"bois": [0.74, 0.66, 0.58], "torchis": [1.0, 0.98, 0.94]}
+			"teintes": {"bois": [0.82, 0.74, 0.65], "torchis": [1.0, 0.95, 0.84]}
 		},
 		"rondins": {
 			"nom": "Ferme de rondins et de pierre",
@@ -22,7 +22,7 @@
 			"battant": "battant",
 			"toit": {"dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2, "frange": 0.0, "mousse": 0.6,
 				"faite": "rondins/faite", "pointe": "", "arete": "rondins/arete"},
-			"teintes": {"bois": [0.86, 0.82, 0.78]}
+			"teintes": {"bois": [1.0, 0.95, 0.89]}
 		}
 	},
 	"matieres": {

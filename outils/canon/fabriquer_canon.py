@@ -80,6 +80,9 @@ def plateau():
 		x = -R + (k + 0.5) * l
 		z = np.sqrt(R * R - (abs(x) + 0.35 * l) ** 2)
 		p.poutre("bois", (x, PLATEAU - 0.045, -z), (x, PLATEAU - 0.045, z), l - 0.012, 0.09, vers=(0, 1, 0), arete=0.012, tordu=0.007, pas=0.6)
+	w = np.linspace(0, 2 * np.pi, 25)  # le fond, dans l'ombre, sous les madriers
+	P = np.stack([np.stack([r * np.cos(w), np.full(25, PLATEAU - 0.03), r * np.sin(w)], -1) for r in (0.0, R)])
+	p.grille("bois", P, P[..., [0, 2]], 0.5, retourner=True)
 	for z in (-0.55, 0.55):
 		p.poutre("bois", (-0.86, 0.045, z), (0.86, 0.045, z), 0.2, 0.09, vers=(0, 1, 0), arete=0.015, tordu=0.007)
 	w = np.linspace(0, 2 * np.pi, 25)
@@ -131,5 +134,7 @@ if __name__ == "__main__":
 			c = np.asarray(image, float)
 			gris = c.mean(2, keepdims=True)
 			c = (gris + (c - gris) * 0.55) * [0.80, 0.78, 0.76]
+			fer = np.asarray(Image.open(f"{source}/textures/cannon_01_arm_1k.jpg").convert("RGB"), float)[..., 2:] / 255
+			c = c * (1 + 1.1 * fer) + 14 * fer  # la fonte, presque noire, se perdait dans l'ombre
 			image = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8))
 		image.save(f"{sortie}/{nom}.webp", quality=87, method=6)
