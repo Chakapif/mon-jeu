@@ -395,8 +395,9 @@ func _prevoir_son_demi_tour() -> void:
 func _avant_le_jaune() -> float:
 	var sorcier: Node3D = _final.sorcier
 	var avant := INF
-	if sorcier._sorte == "jaune" and _reagit("%s %d" % [sorcier._attaque, sorcier._faites[sorcier._attaque]]):  # un seul geste pour deux griffes
-		avant = sorcier._reste
+	var jaune: Array = sorcier.jaune_annoncee()
+	if not jaune.is_empty() and _reagit("%s %d" % [jaune[0], sorcier._faites[jaune[0]]]):  # un seul geste pour deux griffes
+		avant = jaune[1]
 	for element: String in _final.fantomes.elements():
 		var fantome: Fantome = _final.fantomes.de(element)
 		if element in sorcier.reglages["rythme"]["fantomes_jaunes"] and not fantome is FantomeSimple \
