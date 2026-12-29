@@ -235,7 +235,7 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 
 ## Fiches 22 à 29 : combats
 
-Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout est proposé, rien n'est encore choisi, sauf la fiche 28, en partie en essai.
+Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Les fiches 23 et 24 sont à l'essai, la 28 en partie. Les autres sont proposées, pas encore choisies.
 
 ## 22. La parade parfaite
 
@@ -249,15 +249,15 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **En jeu** : un dash juste avant l'impact rend le prochain sort à incantation instantané.
 - **Pourquoi c'est amusant** : bien esquiver donne le droit de lancer un gros sort sans s'arrêter.
 - **On réutilise** : le dash, et l'incantation de la boule de feu et de la foudre sur la carte d'essai.
-- **À construire** : reconnaître qu'un coup allait toucher, et montrer que le prochain sort est prêt.
-- **État** : proposée, pas encore choisie
+- **Réglages** : `scripts/bdd/data/coups_d_adresse.json`. « Juste avant » : 0,3 seconde. Le sort reste offert 4 secondes.
+- **État** : en essai
 
 ## 24. La mise à mort
 
-- **En jeu** : un ennemi presque mort et étourdi peut être achevé d'un geste, qui rend de la vie et du mana.
-- **On réutilise** : le geste du coup puissant, et les barres de vie et de mana.
-- **À construire** : le signe qui dit « maintenant », le geste.
-- **État** : proposée, pas encore choisie
+- **En jeu** : un ennemi presque mort, ou étourdi et déjà bien entamé, peut être achevé d'un geste, qui rend de la vie et du mana. Pendant ce geste, rien ne protège le héros.
+- **On réutilise** : la touche du coup puissant, un geste d'attaque déjà présent, et les barres de vie et de mana.
+- **Réglages** : `scripts/bdd/data/coups_d_adresse.json`. Moins de 20 % de vie, 35 % s'il est étourdi. Jamais un boss.
+- **État** : en essai
 
 ## 25. Le décor comme arme
 

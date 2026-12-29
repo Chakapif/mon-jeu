@@ -1,0 +1,36 @@
+{
+	"id": "mise_a_mort",
+	"nom": "Mise à mort",
+	"description": "Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche 1, tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.",
+	"ou": "Contre les ennemis ordinaires, sur toute la carte d'essai.",
+	"lieu": null,
+	"comment": "Choisir un squelette et le blesser : quand il s'effrite et que la touche 1 se cerne d'acier, appuyer sur 1 au contact. Avec un arc ou une arbalète, c'est un coup de pied.",
+	"trace": "\\[combat\\] mise à mort",
+	"reglages": [
+		{
+			"nom": "À bout : sous cette part de sa vie",
+			"fichier": "scripts/bdd/data/coups_d_adresse.json",
+			"cle": "mise_a_mort.vie"
+		},
+		{
+			"nom": "À bout, étourdi : sous cette part de sa vie",
+			"fichier": "scripts/bdd/data/coups_d_adresse.json",
+			"cle": "mise_a_mort.vie_etourdi"
+		},
+		{
+			"nom": "Vie rendue (part du maximum)",
+			"fichier": "scripts/bdd/data/coups_d_adresse.json",
+			"cle": "mise_a_mort.rend_vie"
+		},
+		{
+			"nom": "Mana rendu (part du maximum)",
+			"fichier": "scripts/bdd/data/coups_d_adresse.json",
+			"cle": "mise_a_mort.rend_mana"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"mise_a_mort\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi \"combats_dynamiques\", pour qu'un dash coupe le geste.",
+	"noeud": "",
+	"systeme": "mise_a_mort"
+}
