@@ -4,7 +4,8 @@ extends RefCounted
 ## =============================================================================
 ## Un arbre est un StaticBody3D dont le nom commence par « Tree ». Son dessin est
 ## soit un enfant « Mesh » (decors, decors_forest), soit une instance d'un paquet
-## MultiMesh « Arbres_* » voisin (forest_far), éventuellement redécoupé en cases.
+## MultiMesh « Arbres_* » voisin (forest_far), éventuellement redécoupé en cases,
+## soit tenu par nature.gd (carte d'essai), qui laisse sa fiche sur le corps.
 ## Un gros rocher est pareil, avec un enfant « Mesh » et un nom en « Rocher ».
 ## Tout code qui cherche, cache ou remet un arbre passe par ici : un changement de
 ## rangement du décor (cases, calque des arbres) ne se corrige qu'à cet endroit.
@@ -14,6 +15,8 @@ extends RefCounted
 ## Le début de leur nom.
 const ARBRE := "Tree"
 const ROCHER := "Rocher"
+## La fiche laissée par nature.gd sur un corps qu'il dessine : {nature, modele, rang, hauteur}.
+const DESSIN := "dessin_nature"
 
 ## Calques physiques des troncs. Le calque 3 sert aussi s'ils passent à part.
 const MASQUE := 1 | 4
@@ -48,6 +51,8 @@ static func rayon_tronc(arbre: StaticBody3D) -> float:
 
 ## Hauteur du feuillage au-dessus du pied, en mètres.
 static func hauteur(arbre: StaticBody3D) -> float:
+	if arbre.has_meta(DESSIN):
+		return arbre.get_meta(DESSIN)["hauteur"]
 	for dessin in _dessins(arbre):
 		var boite: AABB = dessin["repere"] * (dessin["maillage"] as Mesh).get_aabb()
 		return boite.end.y - arbre.global_position.y
@@ -79,6 +84,9 @@ static func detacher(arbre: StaticBody3D, parent: Node3D) -> Node3D:
 			caches.append([paquet, dessin["indice"], origine])
 			_ecrire(paquet, dessin["indice"],
 				Transform3D(Basis.from_scale(Vector3.ZERO), origine.origin))
+		elif dessin.has("nature"):
+			dessin["nature"].montrer(dessin["modele"], dessin["rang"], false)
+			caches.append([dessin["nature"], [dessin["modele"], dessin["rang"]]])
 		else:
 			(dessin["noeud"] as Node3D).visible = false
 			caches.append([dessin["noeud"]])
@@ -91,17 +99,30 @@ static func remettre(caches: Array) -> void:
 	for cache in caches:
 		if cache.size() == 3:
 			_ecrire(cache[0], cache[1], cache[2])
+		elif cache.size() == 2 and is_instance_valid(cache[0]):
+			cache[0].montrer(cache[1][0], cache[1][1], true)
 		elif is_instance_valid(cache[0]):
 			cache[0].visible = true
+
+
+## Ce qui reste au sol de ce corps, dans le style de son dessin. Vide : comme avant.
+static func restes(corps: StaticBody3D) -> Array:
+	if not corps.has_meta(DESSIN):
+		return []
+	return corps.get_meta(DESSIN)["nature"].restes("rocher" if est_un_arbre(corps, ROCHER) else "arbre")
 
 
 static func activer_collision(arbre: StaticBody3D, active: bool) -> void:
 	(arbre.get_node("Collision") as CollisionShape3D).set_deferred("disabled", not active)
 
 
-# Chaque dessin de cet arbre : {maillage, repere, et noeud OU paquet + indice}.
+# Chaque dessin de cet arbre : {maillage, repere, et noeud OU paquet + indice OU fiche de nature.gd}.
 static func _dessins(arbre: StaticBody3D) -> Array:
 	var trouves: Array = []
+	if arbre.has_meta(DESSIN):
+		var fiche: Dictionary = arbre.get_meta(DESSIN)
+		return [{"maillage": fiche["nature"].maillage(fiche["modele"]),
+			"repere": fiche["nature"].repere(fiche["modele"], fiche["rang"])}.merged(fiche)]
 	var mesh := arbre.get_node_or_null("Mesh")
 	if mesh != null:
 		for noeud: MeshInstance3D in mesh.find_children("*", "MeshInstance3D", true, false):

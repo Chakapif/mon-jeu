@@ -1,0 +1,177 @@
+extends SceneTree
+## =============================================================================
+## test_nature.gd — La haute lande froide, et les deux autres cartes intactes
+## =============================================================================
+##   godot --headless --path . -s res://scripts/test_nature.gd
+## Sans écran, on ne juge pas l'image : on vérifie que chaque arbre et chaque
+## rocher garde sa place, sa taille de collision et son bois, que rien ne
+## disparaît au loin, et que la carte de jeu et Jeanzantest ne changent pas.
+## La coupe, la mine et la longue-vue ont leurs propres tests.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Arbres := preload("res://scripts/arbres.gd")
+const Nature := preload("res://scripts/nature.gd")
+const FonduArbres := preload("res://scripts/fondu_arbres.gd")
+
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _ouvrir(carte: String, nature := true) -> Node:
+	var avant := current_scene
+	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+	if carte == "essai":
+		Catalogue.forcer_systeme(Nature.SYSTEME, nature)
+	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene != avant \
+				and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"]:
+			break
+	for i in 10:
+		await physics_frame
+	return current_scene
+
+
+func _corps(carte: Node, debut: String) -> Array:
+	return carte.find_children(debut + "*", "StaticBody3D", true, false)
+
+
+# Ce que le jeu lit d'un arbre ou d'un rocher : place, blocage, hauteur, rayon.
+func _etat(carte: Node) -> Dictionary:
+	var etat := {}
+	for debut: String in [Arbres.ARBRE, Arbres.ROCHER]:
+		for c: StaticBody3D in _corps(carte, debut):
+			var forme: CollisionShape3D = c.get_node("Collision")
+			etat[carte.get_path_to(c)] = [c.global_transform, c.collision_layer, forme.global_transform,
+				forme.disabled, forme.shape.get_class(), snappedf(Arbres.hauteur(c), 0.001),
+				snappedf(Arbres.rayon_tronc(c), 0.001)]
+	return etat
+
+
+func _affiches(nature: Node, modele: String) -> int:
+	var total := 0
+	for paquet: MultiMeshInstance3D in nature.groupes[modele].niveaux:
+		total += paquet.multimesh.visible_instance_count
+	return total
+
+
+func _lancer() -> void:
+	root.get_node("Sauvegarde").actif = false
+	print("\n-- Carte d'essai, sans la lande --")
+	var carte := await _ouvrir("essai", false)
+	var avant := _etat(carte)
+	_verifier(avant.size() > 500, "%d arbres et rochers relevés" % avant.size())
+	_verifier(carte.get_node("Essais/Nature").groupes.is_empty() and carte.get_node("ForestFar/Arbres_Tree1").visible,
+		"système éteint : l'ancien décor est là")
+
+	print("\n-- Carte d'essai, avec la lande --")
+	carte = await _ouvrir("essai")
+	var nature := carte.get_node("Essais/Nature")
+	_verifier(_etat(carte) == avant, "même place, même blocage, même bois et même pierre qu'avant")
+	var arbres := _corps(carte, Arbres.ARBRE)
+	var rochers := _corps(carte, Arbres.ROCHER)
+	_verifier((arbres + rochers).all(func(c: Node) -> bool: return c.has_meta(Arbres.DESSIN)),
+		"%d arbres et %d rochers redessinés, aucun oublié" % [arbres.size(), rochers.size()])
+	var restants := (arbres + rochers).filter(func(c: Node) -> bool:
+		return c.has_node("Mesh") and c.get_node("Mesh").visible)
+	_verifier(restants.is_empty() and not carte.get_node("ForestFar/Arbres_Tree1").visible,
+		"l'ancien dessin ne se voit plus")
+	_verifier(arbres.all(func(c: Node3D) -> bool:
+		var fiche: Dictionary = c.get_meta(Arbres.DESSIN)
+		return nature.repere(fiche["modele"], fiche["rang"]).origin.distance_to(c.global_position) < 0.3),
+		"chaque arbre est dessiné sur son tronc")
+
+	print("\n-- Distances --")
+	await _aller(carte, Vector3(0.0, 1.0, 0.0))
+	_verifier(_rien_ne_manque(nature), "au départ : tous les arbres et rochers sont dessinés, près ou loin")
+	var ombres := 0
+	var a_l_ombre := 0
+	for m: String in nature.groupes.keys().filter(func(nom: String) -> bool: return nature.groupes[nom].ombre != null):
+		var groupe: Nature.Groupe = nature.groupes[m]
+		ombres += groupe.ombre.multimesh.visible_instance_count
+		for lieu in groupe.lieux:
+			a_l_ombre += int(lieu.distance_to(Vector2(nature._oeil.x, nature._oeil.z)) < float(nature.reglages["distances"]["ombres"]))
+	_verifier(ombres > 10 and absi(ombres - a_l_ombre) <= 2, "%d arbres et rochers proches font de l'ombre, pas les autres" % ombres)
+	var bloc: Nature.Groupe = nature.groupes["bloc_a"]
+	_verifier(bloc.niveaux.size() == 2 and bloc.niveaux.all(func(p: MultiMeshInstance3D) -> bool:
+		return p.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		and bloc.niveaux[1].multimesh.visible_instance_count > bloc.niveaux[0].multimesh.visible_instance_count,
+		"les gros rochers lointains prennent leur version légère")
+	var pres := _pres(nature)
+	await _aller(carte, Vector3(150.0, 1.0, 110.0))
+	_verifier(_rien_ne_manque(nature), "à l'autre bout : tous dessinés aussi, l'horizon ne se vide pas")
+	_verifier(_pres(nature) < pres, "arbres complets : %d dans la forêt, %d dans la plaine" % [pres, _pres(nature)])
+
+	print("\n-- Un arbre en main --")
+	var arbre: StaticBody3D = carte.get_node("ForestFar/TreeFar_001")
+	var modele: String = arbre.get_meta(Arbres.DESSIN)["modele"]
+	var total := _affiches(nature, modele)
+	var pivot := Arbres.detacher(arbre, carte)
+	_verifier(pivot.get_child_count() == 1 and _affiches(nature, modele) == total - 1,
+		"détaché : une copie à abattre, l'original caché")
+	Arbres.remettre(pivot.get_meta("caches"))
+	pivot.free()
+	_verifier(_affiches(nature, modele) == total, "repoussé : l'original est revenu")
+	_verifier(Arbres.restes(arbre).size() == 1 and Arbres.restes(rochers[0]).size() == 2,
+		"il laisse une vieille souche ; un rocher, des cailloux gris")
+
+	print("\n-- La vue --")
+	var fondu: Node = carte.get_node("Player/FonduArbres")
+	var matiere: Material = nature.maillage("pin_vieux").surface_get_material(0)
+	_verifier(matiere in fondu.materiaux and FonduArbres.bornes(matiere).y > 0.1,
+		"l'arbre devant la caméra s'efface (jusqu'à %.1f m)" % FonduArbres.bornes(matiere).y)
+	_verifier(not nature.maillage("bloc_a").surface_get_material(0) in fondu.materiaux, "un rocher ne s'efface pas")
+	_verifier(float(matiere.get_shader_parameter("vent")) > 0.0, "le vent bouge les branches")
+	for modele_seme: String in ["souche", "tronc_fin"]:
+		var haut := 0.0
+		for t: Transform3D in nature.groupes[modele_seme].reperes:
+			var boite: AABB = t * nature.maillage(modele_seme).get_aabb()
+			haut = maxf(haut, boite.end.y - nature.hauteur_du_sol(t.origin.x, t.origin.z))
+		_verifier(haut < 0.6, "%s : %.2f m au plus, on l'enjambe" % [modele_seme, haut])
+
+	for autre: String in ["jeu", "jeanzantest"]:
+		print("\n-- Carte « %s » --" % autre)
+		carte = await _ouvrir(autre)
+		var absente := carte.get_node_or_null("Essais/Nature")  # Jeanzantest hérite de la scène d'essai
+		_verifier(not Catalogue.systeme_actif(Nature.SYSTEME) and (absente == null or absente.groupes.is_empty()),
+			"pas de lande")
+		var tous := _corps(carte, Arbres.ARBRE)
+		_verifier(tous.size() == arbres.size() and tous.all(func(c: Node) -> bool: return not c.has_meta(Arbres.DESSIN)),
+			"les %d arbres d'avant" % tous.size())
+		_verifier(carte.get_node("ForestFar/Arbres_Tree1").visible and carte.get_node("DecorsForest/Tree_01/Mesh").visible,
+			"dessinés comme avant")
+		fondu = carte.get_node("Player/FonduArbres")
+		_verifier(fondu.materiaux.size() >= 6 and fondu.materiaux.all(func(m: Material) -> bool: return m is BaseMaterial3D),
+			"effacés comme avant devant la caméra")
+
+	print("\nRESUME : %d échec(s)" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _aller(carte: Node, ou: Vector3) -> void:
+	var joueur: CharacterBody3D = carte.get_node("Player")
+	joueur.set_physics_process(false)
+	joueur.global_position = ou
+	for i in 20:
+		await physics_frame
+		await process_frame
+
+
+func _rien_ne_manque(nature: Node) -> bool:
+	return nature.groupes.keys().all(func(m: String) -> bool:
+		return nature.groupes[m].petit or _affiches(nature, m) == nature.groupes[m].reperes.size())
+
+
+func _pres(nature: Node) -> int:
+	return nature.groupes.keys().filter(nature._est_un_arbre).reduce(func(somme: int, m: String) -> int:
+		return somme + nature.groupes[m].niveaux[0].multimesh.visible_instance_count, 0)

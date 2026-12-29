@@ -9,6 +9,7 @@ const Joueur := preload("res://scripts/joueur.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Calques := preload("res://scripts/calques.gd")
+const FonduArbres := preload("res://scripts/fondu_arbres.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const OBJET := "longue_vue"
 const CHEMIN := "user://test_longue_vue.json"
@@ -259,7 +260,7 @@ func _etat_du_jeu() -> Dictionary:
 		"portees": _carte.find_children("*", "GeometryInstance3D", true, false).filter(
 			func(g): return g.visibility_range_end > 0.0).map(func(g): return [g.get_path(), g.visibility_range_end]),
 		"fondus": _joueur.get_node("FonduArbres").materiaux.map(
-			func(m): return [m.distance_fade_mode, m.distance_fade_min_distance, m.distance_fade_max_distance]),
+			func(m): return [m.distance_fade_mode if m is BaseMaterial3D else null, FonduArbres.bornes(m)]),
 		"souris": _souris_du_jeu.mouse_mode, "vue_libre": rig.vue_libre,
 	}
 
