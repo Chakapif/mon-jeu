@@ -363,6 +363,8 @@ class Feuille extends Node2D:
 			_poser(pose[0], pose[1], _case(pose[2], 1))
 		var rose: Dictionary = r["rose"]
 		_poser(Vector2(rose["x"], float(rose["z"]) + float(rose["taille"]) / 2.0), rose["taille"], _case(16, 2))
+		for filet: Array in r["cadre"]:
+			draw_rect(tout.grow(-float(filet[0])), encre, false, float(filet[1]))
 
 	func _couleur(nom: String) -> Color:
 		return Color(_reglages["couleurs"][nom])
