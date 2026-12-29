@@ -90,6 +90,9 @@ func _un_monde(element: String) -> void:
 	_verifier(ici != null and ici != _boss.dalle.ciel.environnement, "sur la plateforme : son ciel à elle")
 	_verifier(_soleils_d_ailleurs() == 0, "le soleil de la carte est éteint")
 
+	if element == "foudre":
+		await _le_courant_se_tait()
+
 	var ancienne := _boss.plateforme
 	_boss.aller_a_la_plateforme(element)
 	await _secondes(0.5)
@@ -108,6 +111,26 @@ func _un_monde(element: String) -> void:
 	await _secondes(0.2)
 	_verifier(_camera.environment == null and is_equal_approx(_camera.far, vue), "combat arrêté : le ciel de la carte, et sa distance de vue")
 	_verifier(_soleils_d_ailleurs() == 1, "le soleil de la carte brille, et lui seul")
+
+
+# Toute annonce au sol, d'où qu'elle vienne, éteint le courant du décor autour d'elle.
+func _le_courant_se_tait() -> void:
+	const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
+	const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
+	var p := _boss.plateforme
+	var ou := _joueur.global_position + Vector3(3, 0, 0)
+	var annonce := Annonce.new(2.5)
+	p.add_child(annonce)
+	annonce.global_position = ou
+	await _secondes(0.1)
+	var lues := range(Courant.PLACES).map(func(i: int) -> Color: return Courant._image.get_pixel(i, 0))
+	_verifier(lues.any(func(z: Color) -> bool: return Vector3(z.r, z.g, z.b).distance_to(ou) < 0.1 and is_equal_approx(z.a, 2.5)),
+		"une attaque s'annonce : le courant du décor se tait autour")
+	annonce.queue_free()
+	await _secondes(0.1)
+	_verifier(range(Courant.PLACES).all(func(i: int) -> bool:
+		var z := Courant._image.get_pixel(i, 0)
+		return Vector3(z.r, z.g, z.b).distance_to(ou) > 0.1 or z.a == 0.0), "elle est passée : il revient")
 
 
 # Les soleils qui éclairent sans appartenir à la plateforme.

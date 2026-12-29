@@ -20,6 +20,7 @@ signal examen_ouvert
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
 const Chemin := preload("res://scripts/boss_final/foudre/chemin.gd")
+const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
 const Arene := preload("res://scripts/boss_final/foudre/arene.gd")
 const Aimant := preload("res://scripts/boss_final/foudre/aimant.gd")
 const Attaques := preload("res://scripts/boss_final/foudre/attaques.gd")
@@ -127,7 +128,10 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 
 # Pour le décor : là où son courant doit se taire. Une case qui s'allume, et c'est tout le sanctuaire.
 func _zones_d_attaque() -> Array[Vector4]:
-	var zones: Array[Vector4] = ciel.zones()
+	var zones: Array[Vector4] = []
+	for annonce: Node3D in get_tree().get_nodes_in_group(Annonce.GROUPE):
+		if is_ancestor_of(annonce) and not annonce.is_queued_for_deletion():
+			zones.append(annonce.zone())
 	if arene.menacante():
 		var milieu: Vector3 = arene.global_position
 		zones.push_front(Vector4(milieu.x, milieu.y, milieu.z, arene.demi_cote() * 1.5))

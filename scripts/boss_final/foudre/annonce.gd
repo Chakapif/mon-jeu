@@ -9,6 +9,8 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const AU_DESSUS_DU_SOL := 0.08
+## Toutes les annonces posées y sont : le courant du décor se tait autour (plateforme.gd).
+const GROUPE := "annonces_de_la_foudre"
 
 var _rayon := 3.0
 var _disque: MeshInstance3D
@@ -17,6 +19,12 @@ var _disque: MeshInstance3D
 func _init(rayon := 3.0) -> void:
 	_rayon = rayon
 	top_level = true
+	add_to_group(GROUPE)
+
+
+## Sa zone : place et rayon.
+func zone() -> Vector4:
+	return Vector4(global_position.x, global_position.y, global_position.z, _rayon)
 
 
 func _ready() -> void:
