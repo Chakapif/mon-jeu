@@ -344,6 +344,10 @@ func _tester_tous_les_ennemis() -> void:
 
 
 ## 25 ennemis serrés dans la même explosion.
+func _noeuds_de_l_affichage() -> int:
+	return _affichage.find_children("*", "", true, false).size()
+
+
 func _tester_la_zone() -> void:
 	print("-- Une zone sur 25 ennemis --")
 	var foule: Array = []
@@ -351,7 +355,8 @@ func _tester_la_zone() -> void:
 		foule.append(_squelette(Vector3((i % 5 - 2) * 1.5, 60, (i / 5 - 2) * 1.5), 1000))
 	_regarder(Vector3(0, 65, 11), Vector3(0, 61, 0))
 	await _images(3)
-	var noeuds := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	# Les siens seulement : la boule de feu pose aussi des flammèches sur les corps (sorts_heros).
+	var noeuds := _noeuds_de_l_affichage()
 	var mesures := {"coups": [], "placer": [], "suite": [], "dessin": []}
 	var dessin: Control = _affichage._dessin
 	var mesurer := func() -> void:
@@ -389,7 +394,7 @@ func _tester_la_zone() -> void:
 			mesures[quoi][mesures[quoi].size() / 2] / 1000.0, mesures[quoi].back() / 1000.0])
 	dessin.draw.disconnect(mesurer)
 	dessin.draw.connect(_affichage._dessiner)
-	_verifier(int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)) == noeuds, "125 coups : aucun nœud créé")
+	_verifier(_noeuds_de_l_affichage() == noeuds, "125 coups : aucun nœud créé pour les chiffres (%d)" % noeuds)
 	# La vue du jeu, basse et proche : les barres sont en haut de l'écran, peu de place.
 	_regarder(Vector3(0, 63, 9), Vector3(0, 61, 0))
 	await _images(2)
