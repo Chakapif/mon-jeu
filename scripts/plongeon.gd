@@ -329,7 +329,7 @@ func commande(_arguments: PackedStringArray) -> String:
 	var ici := Vector3(reglages["essai_x"], _joueur.global_position.y, reglages["essai_z"])  # une plaine : du ciel, on y voit les ennemis
 	var proche: Node3D
 	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.get("personnage") == null or not ennemi.est_vivant() or Coulisses.y_est(ennemi) or not ennemi.is_on_floor():
+		if ennemi.get("personnage") == null or not ennemi.est_vivant() or Coulisses.y_est(ennemi) or not _est_au_sol(ennemi):
 			continue
 		if proche == null or ennemi.global_position.distance_to(ici) < proche.global_position.distance_to(ici):
 			proche = ennemi
@@ -346,6 +346,12 @@ func commande(_arguments: PackedStringArray) -> String:
 	_joueur.reset_physics_interpolation()
 	_vol.decoller({"hauteur_saut": reglages["essai_hauteur_m"]}, false, "/plongeon")
 	return "En haut : 1 pour plonger. L'épée brille : saute."
+
+
+# Le sol juste dessous, plutôt que is_on_floor(), qui dépend de son dernier mouvement.
+func _est_au_sol(ennemi: Node3D) -> bool:
+	var sol := _rayon(ennemi.global_position + Vector3.UP * 0.5, ennemi.global_position + Vector3.DOWN * 1.5, Calques.DECOR)
+	return not sol.is_empty()
 
 
 func _noter(message: String) -> void:

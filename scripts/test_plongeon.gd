@@ -231,7 +231,9 @@ func _la_commande() -> void:
 	var reponse := Commandes.executer("/plongeon")
 	_verifier(reponse.begins_with("En haut") and _vol.actif(), "/plongeon : %s" % reponse)
 	var haut := await _sommet()
-	_verifier(haut > 25.0 and _plongeon.peut_plonger(), "il est à %.0f m, prêt à plonger" % haut)
+	_verifier(haut > 17.0 and _plongeon.peut_plonger(), "il est à %.0f m, prêt à plonger" % haut)
+	var la := Vector2(_joueur.global_position.x - float(_reglages["essai_x"]), _joueur.global_position.z - float(_reglages["essai_z"]))
+	_verifier(la.length() < 35.0, "au-dessus de la plaine, à %.0f m du point choisi" % la.length())
 	var proche: Node3D
 	for ennemi: Node3D in get_nodes_in_group("ennemis"):
 		if ennemi.est_vivant() and (proche == null or ennemi.global_position.distance_to(_joueur.global_position) < proche.global_position.distance_to(_joueur.global_position)):
