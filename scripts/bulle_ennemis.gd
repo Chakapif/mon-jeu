@@ -16,9 +16,6 @@ const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
 const DISTANCE_RETOUR := 10.0
 const DUREE_FONDU := 0.6  # secondes
-## Secondes entre deux tours des postes : à vingt mètres par seconde, le héros n'a fait que
-## cinq mètres, et un ennemi apparaît à quatre-vingts (bulle_monde.gd).
-const ENTRE_DEUX_TOURS := 0.25
 
 
 class Poste:
@@ -39,8 +36,11 @@ class Poste:
 var _postes: Array[Poste] = []
 var _ressources: Array[Resource] = []  # gardées en mémoire : pas d'à-coup
 var _joueur: Node3D
-var _depuis := ENTRE_DEUX_TOURS  # secondes depuis le dernier tour ; le premier, tout de suite
-var _a_creer: Array[Poste] = []  # entrés dans la bulle au dernier tour, le plus loin d'abord
+# Un poste vide ne bouge pas : tant que le héros n'a pas fait les mètres qui l'en séparent,
+# il n'y a rien à y regarder. Les postes à suivre à chaque pas sont peu nombreux.
+var _a_suivre: Array[Poste] = []  # ennemi présent, ou mort qui attend son retour
+var _marge := 0.0                 # mètres avant d'atteindre le plus proche poste vide
+var _ici_du_tour := Vector3.ZERO  # où était le héros au dernier tour complet
 
 
 func _ready() -> void:
@@ -129,30 +129,38 @@ func _physics_process(delta: float) -> void:
 		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
 		if _joueur == null:
 			return
-	_depuis += delta
-	if _depuis >= ENTRE_DEUX_TOURS:
-		_faire_le_tour([_joueur.global_position], _depuis)
-		_depuis = 0.0
-	_creer_le_suivant(true)
+	_mettre_a_jour([_joueur.global_position], delta)
 
 
 ## Pendant la visée, tout est en pause, ce nœud compris : longue_vue.gd demande elle-même
 ## les ennemis autour du point visé. Au retour du jeu, ils repartent.
 func montrer_autour(point: Vector3) -> void:
 	if is_instance_valid(_joueur):
-		_faire_le_tour([_joueur.global_position, point], 0.0)
-		_creer_le_suivant(false)
+		_marge = 0.0
+		_mettre_a_jour([_joueur.global_position, point], 0.0)
+		_marge = 0.0
 
 
 # [param points] : là où les ennemis existent, le joueur d'abord. [param delta] nul : le
 # jeu est en pause, aucun délai n'avance.
-func _faire_le_tour(points: Array[Vector3], delta: float) -> void:
-	var entrants := []  # [distance, poste]
-	for poste in _postes:
+func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
+	var complet := Bulle.distance_a_plat(points[0], _ici_du_tour) >= _marge
+	var postes := _postes if complet else _a_suivre
+	if complet:
+		_a_suivre = []
+		_marge = INF
+		_ici_du_tour = points[0]
+	var a_creer: Poste = null
+	var plus_proche := INF
+	for poste in postes:
 		var charge := is_instance_valid(poste.noeud)
+		if complet and (charge or not poste.vivant):
+			_a_suivre.append(poste)
 		if not poste.vivant:
 			if delta > 0.0:
 				_attendre_le_retour(poste, delta, points[0])
+				if poste.vivant:  # son poste est vide : à compter au prochain pas
+					_marge = 0.0
 			continue
 		var distance := INF
 		for point in points:
@@ -160,19 +168,15 @@ func _faire_le_tour(points: Array[Vector3], delta: float) -> void:
 		if charge:
 			if not Bulle.doit_charger(distance, true) and not _engage(poste.noeud):
 				_retirer(poste)
-		elif Bulle.doit_charger(distance, false):
-			entrants.append([distance, poste])
-	entrants.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	_a_creer.assign(entrants.map(func(e: Array) -> Poste: return e[1]))
-
-
-# Un seul par image, le plus proche d'abord : pas d'à-coup.
-func _creer_le_suivant(anime: bool) -> void:
-	while not _a_creer.is_empty():
-		var poste: Poste = _a_creer.pop_back()
-		if poste.vivant and not is_instance_valid(poste.noeud):
-			_creer(poste, anime)
-			return
+				_marge = 0.0
+			continue
+		# Vidé depuis le dernier tour complet : il en faut un autre.
+		_marge = minf(_marge, maxf(distance - Bulle.RAYON_ENTREE_ENNEMIS, 0.0)) if complet else 0.0
+		if Bulle.doit_charger(distance, false) and distance < plus_proche:
+			plus_proche = distance
+			a_creer = poste
+	if a_creer != null:
+		_creer(a_creer, delta > 0.0)
 
 
 # Celui qui se bat, poursuit, est désigné ou qu'un tir suit reste, même loin.
@@ -243,7 +247,7 @@ func remettre_a_la_force() -> void:
 			poste.noeud.free()
 			poste.noeud = null
 		poste.pv = -1
-	_depuis = ENTRE_DEUX_TOURS
+	_marge = 0.0
 
 
 func _suivre(poste: Poste) -> void:
