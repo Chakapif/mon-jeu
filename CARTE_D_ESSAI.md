@@ -135,7 +135,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le retour du sorcier | jouable |
 | Le rocher qui roule | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
-| Les runes de Cethiel se renvoient | jouable |
+| La salve de runes dorée | jouable |
 | Runes des boss | jouable |
 | Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
@@ -2360,20 +2360,19 @@ Le sorcier qui ouvre les portails devient le roi déchu : une armure noire bord�
 | Sa taille sur les îles (m) | 3.9 | 3.9 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 | Épée levée après l'éclair (s) | 2.6 | 2.6 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 
-## Les runes de Cethiel se renvoient
+## La salve de runes dorée
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-La salve de runes de Cethiel, qui punit les tireurs, se pare au dernier moment, tout près d'elle : elle lui revient et sa roche s'ouvre 2,5 s. Le bord doré dit quand parer. Ratée, elle coûte 25 % de la vie ; bouclier levé trop tôt, il protège sans rien renvoyer.
+Les cinq runes d'un dragon, une fois allumées, se changent en or, clignotent de plus en plus vite et suivent le héros : elles le touchent à coup sûr. Deux réponses, quand l'or devient plein (0,35 s avant l'impact) : lever le bouclier, la salve repart et blesse son dragon ; ou dasher, elle passe à côté. Trop tôt, trop tard, ou rien : 25 % de la vie, une seule fois.
 
-- **Où** : Contre Cethiel, pendant le combat à deux.
-- **Comment l'essayer** : /dragons, tirer cinq flèches de loin, courir à moins de 10 m d'elle et lever le bouclier juste avant l'impact.
+- **Où** : Contre Cethiel et Vorndrak, au lac et en vol.
+- **Comment l'essayer** : /dragons 3 : elles s'allument toutes seules. Lever le bouclier ou dasher quand l'or cesse de clignoter.
 - **Pour le mettre dans le jeu** : Avec le combat à deux (fiche « Cethiel et Vorndrak ensemble »), ajouter "jeu" à la ligne « runes_a_parer » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Distance pour les renvoyer (m) | 10 | 10 | `scripts/bdd/data/runes_boss.json` |
-| Le bord devient doré avant l'impact (s) | 0.5 | 0.5 | `scripts/bdd/data/runes_boss.json` |
+| Annonce, or plein, écart entre deux salves, clignotement | { "annonce_s": 1.2, "fenetre_s": 0.35, "ecart_salves_s": 6.0, "autre_attaque_s": 2.0, "approche_m": 6.0, "clignote_hz": [2.0, 9.0], "retour_s": 0.5, "lampe": 3.0, "lampe_m": 9.0 } | { "annonce_s": 1.2, "fenetre_s": 0.35, "ecart_salves_s": 6.0, "autre_attaque_s": 2.0, "approche_m": 6.0, "clignote_hz": [2.0, 9.0], "retour_s": 0.5, "lampe": 3.0, "lampe_m": 9.0 } | `scripts/bdd/data/runes_boss.json` |
 
 ## Runes des boss
 

@@ -34,6 +34,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	_verifier(not Catalogue.systeme_actif("runes_boss"), "Jeanzantest : système éteint")
 
+	Catalogue.forcer_systeme("runes_a_parer", false)  # la salve qui suit le héros a son test : test_duel_dragons.gd, « parade »
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	for nom: String in ["EvenementManche", "BulleEnnemis", "Ennemis", "BossDragon"]:
 		var noeud := _scene.find_child(nom, true, false)

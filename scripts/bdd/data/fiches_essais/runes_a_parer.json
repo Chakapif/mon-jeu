@@ -1,21 +1,16 @@
 {
 	"id": "runes_a_parer",
-	"nom": "Les runes de Cethiel se renvoient",
-	"description": "La salve de runes de Cethiel, qui punit les tireurs, se pare au dernier moment, tout près d'elle : elle lui revient et sa roche s'ouvre 2,5 s. Le bord doré dit quand parer. Ratée, elle coûte 25 % de la vie ; bouclier levé trop tôt, il protège sans rien renvoyer.",
-	"ou": "Contre Cethiel, pendant le combat à deux.",
+	"nom": "La salve de runes dorée",
+	"description": "Les cinq runes d'un dragon, une fois allumées, se changent en or, clignotent de plus en plus vite et suivent le héros : elles le touchent à coup sûr. Deux réponses, quand l'or devient plein (0,35 s avant l'impact) : lever le bouclier, la salve repart et blesse son dragon ; ou dasher, elle passe à côté. Trop tôt, trop tard, ou rien : 25 % de la vie, une seule fois.",
+	"ou": "Contre Cethiel et Vorndrak, au lac et en vol.",
 	"lieu": null,
-	"comment": "/dragons, tirer cinq flèches de loin, courir à moins de 10 m d'elle et lever le bouclier juste avant l'impact.",
-	"trace": "salve de runes parée et renvoyée",
+	"comment": "/dragons 3 : elles s'allument toutes seules. Lever le bouclier ou dasher quand l'or cesse de clignoter.",
+	"trace": "salve de runes de ",
 	"reglages": [
 		{
-			"nom": "Distance pour les renvoyer (m)",
+			"nom": "Annonce, or plein, écart entre deux salves, clignotement",
 			"fichier": "scripts/bdd/data/runes_boss.json",
-			"cle": "commun.renvoi_m"
-		},
-		{
-			"nom": "Le bord devient doré avant l'impact (s)",
-			"fichier": "scripts/bdd/data/runes_boss.json",
-			"cle": "commun.or_s"
+			"cle": "commun.doree"
 		}
 	],
 	"etat": "jouable",
