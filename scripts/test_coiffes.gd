@@ -206,14 +206,16 @@ func _changer_en_courant() -> void:
 	_verifier(allures == [10.0, 11.5, 10.5, 10.0, 10.8, 10.0, 11.1, 10.0], "aussitôt, dans les deux sens, sans rien garder %s" % [allures])
 
 
-# À chaque image, rien de solide entre là où il était et là où il est.
-func _contre_les_murs() -> void:
+# À chaque image, rien de solide entre là où il était et là où il est, et la caméra le
+# garde à l'écran.
+func _contre_les_murs(cape := "cape_elfe", gestes := ["", "esquive"]) -> void:
 	print("\n-- Au plus vite contre les murs --")
-	await _style("cape_elfe", "arc")
+	await _style(cape, "arc")
 	await _mettre("casque", "couronne_elfe:legendaire")
 	await _preparer()
 	var monde: PhysicsDirectSpaceState3D = _joueur.get_world_3d().direct_space_state
 	var traverses := []
+	var perdus := []
 	var heurts := 0
 	var courses := 0
 	var murs := {}
@@ -230,14 +232,14 @@ func _contre_les_murs() -> void:
 			continue
 		courses += 1
 		murs[String(mur.collider.name)] = true
-		for esquive in [false, true]:
+		for geste: String in gestes:
 			await _preparer()
 			_joueur.global_position = sol.position + Vector3.UP * 0.1
 			_joueur.cap = atan2(vers.x, vers.z)
 			_joueur.get_node("CameraPivot").rotation.y = _joueur.cap + PI
 			await _temps(0.2)
-			if esquive:
-				_combat.lancer("esquive")
+			if geste != "" and not _combat.lancer(geste):
+				traverses.append("%s refusé" % geste)
 			var avant := _joueur.global_position
 			Input.action_press("avancer")
 			for image in 100:
@@ -246,12 +248,15 @@ func _contre_les_murs() -> void:
 				plus_vite = maxf(plus_vite, Vector2(ici.x - avant.x, ici.z - avant.z).length() * 60.0)
 				var passage := PhysicsRayQueryParameters3D.create(avant + Vector3.UP * 1.2, ici + Vector3.UP * 1.2, Calques.DECOR, [_joueur.get_rid()])
 				if avant.distance_to(ici) > 0.001 and not monde.intersect_ray(passage).is_empty():
-					traverses.append("direction %d%s" % [i, ", esquive" if esquive else ""])
+					traverses.append("direction %d %s" % [i, geste])
 					break
+				if not root.get_camera_3d().is_position_in_frustum(ici + Vector3.UP):
+					perdus.append("direction %d %s" % [i, geste])
 				heurts += int(_joueur.is_on_wall() and image > 20)
 				avant = ici
 			Input.action_release("avancer")
-	_verifier(courses >= 30 and heurts > 2000 and traverses.is_empty(), "château : %d courses vers un mur, jusqu'à %.0f m/s en esquivant, aucun traversé (%d images contre un mur) %s %s" % [courses * 2, plus_vite, heurts, murs.keys(), traverses.slice(0, 4)])
+	_verifier(courses >= 30 and heurts > 2000 and traverses.is_empty(), "château : %d courses vers un mur, jusqu'à %.0f m/s, aucun traversé (%d images contre un mur) %s %s" % [courses * gestes.size(), plus_vite, heurts, murs.keys(), traverses.slice(0, 4)])
+	_verifier(perdus.is_empty(), "la caméra le garde à l'écran à chaque image %s" % [perdus.slice(0, 4)])
 
 
 func _les_pieds_et_les_distances() -> void:
@@ -400,7 +405,7 @@ func _la_fleche_doree() -> void:
 		await _preparer()
 		await _poser(Vector3(0.0, 0.0, 6.0), 9000000)
 		_donnees.personnage.definir_critique(chance)
-		var toutes_les := int(Styles.reglages()["fleche_doree"]["toutes_les"])
+		var toutes_les := Styles.fleche_doree_toutes_les("cape_elfe")
 		for rang in [0, toutes_les - 1]:
 			_pouvoirs._fleches = rang
 			_combat._recharges.clear()

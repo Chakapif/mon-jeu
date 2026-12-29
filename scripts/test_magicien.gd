@@ -354,7 +354,7 @@ func _boule_en_courant() -> void:
 	var cible := await _poser(Vector3(0.0, 0.0, 10.0), 90000)
 	_joueur.get_node("Ciblage").choisir(cible)
 	_combat.lancer("boule_de_feu")
-	_verifier(not _combat.incante() and is_equal_approx(_pouvoirs._instantanee_dans, float(Styles.reglages()["boule_instantanee_s"])), "la boule instantanée de la robe ne change pas")
+	_verifier(not _combat.incante() and is_equal_approx(_pouvoirs._instantanee_dans, Styles.boule_instantanee_s("robe_magicien")), "la boule instantanée de la robe ne change pas")
 
 
 func _ecart_au_cap() -> float:

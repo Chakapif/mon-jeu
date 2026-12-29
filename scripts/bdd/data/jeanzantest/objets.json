@@ -39,14 +39,14 @@
 		"id": "cape_elfe",
 		"valeur": 2400,
 		"armure": 0,
-		"description": "Elfe : +15 % de vitesse, double saut. Avec un arc ou une arbalète, une flèche sur cinq est dorée et fait le double de dégâts.",
+		"description": "Elfe : +{n} % de vitesse, double saut. Avec un arc ou une arbalète, une flèche sur {fleche} est dorée et fait le double de dégâts.",
 		"systeme": "styles"
 	},
 	{
 		"id": "robe_magicien",
 		"valeur": 2400,
 		"armure": 0,
-		"description": "Magicien : une boule de feu instantanée toutes les 10 s, sorts 15 % plus rapides, +15 % de mana.",
+		"description": "Magicien : une boule de feu instantanée toutes les {boule} s, les autres préparées {n} % plus vite, +{n} % de mana.{ses_sorts}",
 		"icone": "res://assets/icones/objets/parchemin.svg",
 		"systeme": "styles"
 	},

@@ -173,7 +173,24 @@ static func part_de_recharge(joueur: Node) -> float:
 
 ## L'attente entre deux [param capacite], telle que ce héros la lance.
 static func recharge(joueur: Node, capacite: Dictionary) -> float:
-	return _recharge_du_sort(joueur, capacite) * part_de_recharge(joueur)
+	return _recharge_du_sort(joueur, capacite) * part_de_recharge(joueur) \
+		* part_du_sort(str(capacite.get("id", "")), joueur.personnage.equipement.objets_actifs())
+
+
+## Ce que ces objets portés changent à la recharge de ce seul sort : 0.85, 15 % de temps
+## en moins. La robe de magicien presse les sorts qu'elle donne, pas ceux de l'arme.
+static func part_du_sort(id: String, portes: Array) -> float:
+	var part := 1.0
+	for cle: String in portes:
+		if id in reglages()["sorts"]["tenue"].get(style_de_la_tenue(cle), []):
+			part *= 1.0 - _attente_de_ses_sorts(cle) / 100.0
+	return part
+
+
+# Pour cent d'attente en moins pour les sorts que donne cette tenue, selon sa couleur.
+static func _attente_de_ses_sorts(cle: String) -> float:
+	var table: Dictionary = reglages()["tenues_en_couleur"]["attente_de_ses_sorts"].get(sans_rarete(cle), {})
+	return 0.0 if table.is_empty() else selon_la_couleur(table, cle)
 
 
 static func _recharge_du_sort(joueur: Node, capacite: Dictionary) -> float:
@@ -222,7 +239,26 @@ static func bonus_de(cle: String, style := "") -> Dictionary:
 				var sens: Array = coiffe[quand][nom]
 				resultat[nom] = [1.0 + float(sens[0]) * part, float(sens[1]) * part]
 		return resultat
-	return reglages()["bonus"].get(id, {})
+	var de_la_tenue: Dictionary = reglages()["bonus"].get(id, {}).duplicate()
+	var tenues: Dictionary = reglages()["tenues_en_couleur"]
+	for nom: String in tenues["donne"].get(id, {}):
+		de_la_tenue[nom] = [1.0 + float(tenues["donne"][id][nom]) * selon_la_couleur(tenues["pour_cent"], cle) / 100.0, 0]
+	return de_la_tenue
+
+
+## Ce que dit cette [param table] (une valeur par couleur) pour cet objet.
+static func selon_la_couleur(table: Dictionary, cle: String) -> float:
+	return float(table[Catalogue.obtenir_objet(cle)["rarete"]])
+
+
+## Avec cette cape, une flèche sur combien est dorée.
+static func fleche_doree_toutes_les(cle_tenue: String) -> int:
+	return int(selon_la_couleur(reglages()["fleche_doree"]["toutes_les"], cle_tenue))
+
+
+## Avec cette robe, les secondes entre deux boules de feu instantanées.
+static func boule_instantanee_s(cle_tenue: String) -> float:
+	return selon_la_couleur(reglages()["boule_instantanee_s"], cle_tenue)
 
 
 static func _pour_cent_de_la_coiffe(cle: String) -> float:
@@ -284,7 +320,8 @@ static func nombre(quantite: float) -> String:
 
 
 ## La description d'un objet du catalogue. {n} : ce qu'il donne en ce moment, en pour
-## cent, à qui porte la tenue de ce [param style] ; {sien} : avec la tenue qui lui va.
+## cent, à qui porte la tenue de ce [param style] ; {sien} : avec la tenue qui lui va ;
+## {fleche} et {boule} : la flèche dorée et la boule instantanée d'une cape, d'une robe.
 static func description(objet: Dictionary, style := "") -> String:
 	var texte := str(objet.get("description", ""))
 	if not texte.contains("{"):
@@ -294,6 +331,12 @@ static func description(objet: Dictionary, style := "") -> String:
 	if not coiffe.is_empty():
 		var fin: String = reglages()["coiffes"]["textes"]["avec" if avec_sa_tenue(coiffe, style) else "sans"]
 		return texte.replace("{avec_sa_tenue}", fin.format(coiffe)).replace("{n}", nombre(_pour_cent_de_la_coiffe(cle)))
+	var tenues: Dictionary = reglages()["tenues_en_couleur"]
+	if tenues["donne"].has(sans_rarete(cle)):
+		var en_moins := _attente_de_ses_sorts(cle)
+		return texte.format({"n": nombre(selon_la_couleur(tenues["pour_cent"], cle)),
+			"ses_sorts": tenues["ses_sorts"].format({"n": nombre(en_moins)}) if en_moins > 0.0 else "",
+			"fleche": fleche_doree_toutes_les(cle), "boule": nombre(boule_instantanee_s(cle))})
 	var son_style := str(reglages()["accessoires"]["donne"].get(sans_rarete(cle), {}).get("style", ""))
 	return texte.replace("{n}", _pour_cent(bonus_de(cle, style))).replace("{sien}", _pour_cent(bonus_de(cle, son_style)))
 

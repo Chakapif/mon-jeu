@@ -80,28 +80,43 @@
 	"armes_automatiques": [
 		"arc"
 	],
-	"_bonus": "Ce que donne un objet porté : [multiplie, ajoute].",
+	"_bonus": "Ce que donne un objet porté, dans toutes les couleurs : [multiplie, ajoute].",
 	"bonus": {
 		"cape_elfe": {
-			"vitesse": [
-				1.15,
-				0
-			],
 			"nombre_sauts": [
 				1,
 				1
 			]
-		},
-		"robe_magicien": {
-			"mana_max": [
-				1.15,
-				0
-			],
-			"incantation": [
-				0.85,
-				0
-			]
 		}
+	},
+	"_tenues_en_couleur": "Ce que la couleur de la cape et de la robe change. donne : ce qui bouge de ce pour cent ; 1 ajoute, -1 retire. La flèche dorée et la boule de feu instantanée ont aussi une valeur par couleur, plus bas. attente_de_ses_sorts : ce que perdent, en pour cent, les seules recharges des sorts que cette tenue donne, avec toute arme ; ses_sorts le dit dans sa description quand ce n'est pas zéro.",
+	"tenues_en_couleur": {
+		"pour_cent": {
+			"commun": 15,
+			"peu_commun": 17,
+			"rare": 19,
+			"epique": 22,
+			"legendaire": 25
+		},
+		"donne": {
+			"cape_elfe": {
+				"vitesse": 1
+			},
+			"robe_magicien": {
+				"mana_max": 1,
+				"incantation": -1
+			}
+		},
+		"attente_de_ses_sorts": {
+			"robe_magicien": {
+				"commun": 0,
+				"peu_commun": 4,
+				"rare": 8,
+				"epique": 11,
+				"legendaire": 15
+			}
+		},
+		"ses_sorts": " Téléportation, tourbillon et bouclier magique : {n} % d'attente en moins."
 	},
 	"_coiffes": "Le chapeau et la couronne. pour_cent : selon leur rareté. toujours : ce qu'elles donnent avec toute tenue ; avec_la_sienne : ce qui s'y ajoute avec celle de leur style (Styles.avec_sa_tenue()). [1, 0] multiplie de ce pour cent, [0, 1] l'ajoute. textes : la fin de leur description, selon ce qu'il porte.",
 	"coiffes": {
@@ -209,10 +224,23 @@
 	"noms_des_emplacements": {
 		"bouclier": "Main gauche"
 	},
-	"boule_instantanee_s": 10.0,
-	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les est dorée et fait facteur fois ses dégâts. Le tir multiple et la pluie de flèches ne comptent pas.",
+	"_boule_instantanee_s": "Avec la robe, une boule de feu part sans préparation toutes les tant de secondes, selon la couleur de la robe.",
+	"boule_instantanee_s": {
+		"commun": 10,
+		"peu_commun": 9,
+		"rare": 8,
+		"epique": 7,
+		"legendaire": 6
+	},
+	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Le tir multiple et la pluie de flèches ne comptent pas.",
 	"fleche_doree": {
-		"toutes_les": 5,
+		"toutes_les": {
+			"commun": 5,
+			"peu_commun": 5,
+			"rare": 4,
+			"epique": 4,
+			"legendaire": 3
+		},
 		"facteur": 2.0
 	},
 	"_dagues": "Ce qui sert au coup de dague de l'elfe : la meilleure du sac, sinon arme_de_depart.",

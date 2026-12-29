@@ -60,6 +60,7 @@ var _style := ""
 var _ultime := ""             # le coup ultime de ce qu'il porte
 var _style_de_jauge := ""     # comment elle se remplit
 var _part_de_recharge := 1.0  # celle que suivent les recharges en cours
+var _portes: Array = []       # les objets qu'elles suivent, sort par sort
 var _charge := {}             # la capacité « charge » en cours
 var _charge_direction := Vector3.ZERO
 var _charge_ici := Vector3.ZERO  # où il était à l'image d'avant
@@ -90,6 +91,7 @@ func _ready() -> void:
 	_ultime = Styles.ultime_de(_donnees.personnage.equipement)
 	_style_de_jauge = Styles.style_de_la_jauge(_donnees.personnage.equipement)
 	_part_de_recharge = Styles.part_de_recharge(_donnees)
+	_portes = _donnees.personnage.equipement.objets_actifs()
 	_donnees.style_change.connect(_sur_style_change)
 	ultimes = Ultimes.new()
 	ultimes.name = "Ultimes"
@@ -143,12 +145,19 @@ func recharge(capacite: Dictionary) -> float:
 	return Styles.recharge(_donnees, capacite)
 
 
-# Un anneau mis ou ôté en pleine recharge ne compte que pour le temps où il est porté.
+# Un anneau ou une robe de couleur mis ou ôté en pleine recharge ne compte que pour le
+# temps où il est porté.
 func _suivre_l_equipement() -> void:
 	var part := Styles.part_de_recharge(_donnees)
 	if part != _part_de_recharge:
 		_combat.etirer_les_recharges(part / _part_de_recharge)
 		_part_de_recharge = part
+	var portes: Array = _donnees.personnage.equipement.objets_actifs()
+	if portes != _portes:
+		var avant := _portes
+		_portes = portes
+		_combat.etirer_chaque_recharge(func(id: String) -> float:
+			return Styles.part_du_sort(id, portes) / Styles.part_du_sort(id, avant))
 
 
 ## Pourquoi cette capacité ne peut pas partir ("" : elle peut).
@@ -671,7 +680,7 @@ func compter_une_fleche() -> bool:
 	if _style != "elfe" or not Styles.set_complet(_donnees):
 		return false
 	_fleches += 1
-	if _fleches < int(Styles.reglages()["fleche_doree"]["toutes_les"]):
+	if _fleches < Styles.fleche_doree_toutes_les(_donnees.personnage.equipement.obtenir("torse")):
 		return false
 	_fleches = 0
 	return true
@@ -837,7 +846,7 @@ func noter_le_depart(capacite: Dictionary) -> void:
 	if capacite.get("avec_la_dague", false):
 		_sortir_la_dague(float(capacite["duree_action"]))
 	if capacite.get("instantanee", false):
-		_instantanee_dans = float(Styles.reglages()["boule_instantanee_s"])
+		_instantanee_dans = Styles.boule_instantanee_s(_donnees.personnage.equipement.obtenir("torse"))
 		instantanee_change.emit(false)
 
 

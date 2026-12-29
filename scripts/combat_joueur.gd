@@ -553,15 +553,20 @@ func rendre_les_sorts() -> void:
 ## Ce qui se recharge, ou va le faire à la fin du geste en cours, mettra [param fois]
 ## autant de temps.
 func etirer_les_recharges(fois: float) -> void:
-	for id: String in _recharges:
-		_recharges[id] *= fois
-		_signaler_recharge(id)
-	for geste: Dictionary in [_blocage, _incantation]:
-		if geste.has("delai_recharge"):
-			geste["delai_recharge"] *= fois
+	etirer_chaque_recharge(func(_id: String) -> float: return fois)
 	var automatique := get_node_or_null("CoupAutomatique")
 	if automatique != null:
 		automatique.etirer_l_attente(fois)
+
+
+## La même chose, sort par sort : [param fois_de] reçoit son identifiant.
+func etirer_chaque_recharge(fois_de: Callable) -> void:
+	for id: String in _recharges:
+		_recharges[id] *= fois_de.call(id)
+		_signaler_recharge(id)
+	for geste: Dictionary in [_blocage, _incantation]:
+		if geste.has("delai_recharge"):
+			geste["delai_recharge"] *= fois_de.call(geste["id"])
 
 
 ## Annule l'action en cours : effet pas encore parti et dash.

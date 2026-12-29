@@ -524,9 +524,9 @@ func _controler_les_raretes() -> void:
 		_verifier(facteurs == ["1.0500", "1.0600", "1.0800", "1.1100", "1.1500"], "%s, de commun à légendaire : %s" % [cas[2], facteurs])
 		_verifier(Styles.description(Catalogue.obtenir_objet(cas[2] + ":rare")).contains("8 % ")
 			and Styles.description(Catalogue.obtenir_objet(cas[2])).contains("5 % "), "« %s »" % Styles.description(Catalogue.obtenir_objet(cas[2] + ":rare")))
-	var bonus: Dictionary = Styles.reglages()["bonus"]
-	_verifier(Styles.bonus_de("cape_elfe:rare") == bonus["cape_elfe"] and Styles.bonus_de("robe_magicien:legendaire") == bonus["robe_magicien"],
-		"la cape et la robe gardent leurs bonus à toutes les couleurs")
+	var tenues := ["cape_elfe", "cape_elfe:legendaire", "robe_magicien", "robe_magicien:legendaire"].map(func(cle: String) -> Dictionary: return Styles.bonus_de(cle))
+	_verifier(tenues == [{"nombre_sauts": [1.0, 1.0], "vitesse": [1.15, 0]}, {"nombre_sauts": [1.0, 1.0], "vitesse": [1.25, 0]},
+		{"mana_max": [1.15, 0], "incantation": [0.85, 0]}, {"mana_max": [1.25, 0], "incantation": [0.75, 0]}], "la couleur de la cape et de la robe compte, sauf pour le double saut %s" % [tenues])
 	_verifier(Styles.nombre(4.0) == "4" and Styles.nombre(2.5) == "2,5" and Styles.nombre(2.175) == "2,2", "les nombres s'écrivent 4 et 2,5")
 	await _tout_ranger()
 

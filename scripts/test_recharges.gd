@@ -299,7 +299,7 @@ func _les_protections_se_paient() -> void:
 	print("\n-- Boire sans arrêt ne rend pas la touche 5 --")
 	_donnees.personnage.invulnerable = true
 	for cas in [["cuirasse", "ecu", 4.0 + 36.0], ["cuirasse", "", 2.0 + 36.0], ["cuirasse", ANNEAU, 2.0 + 27.0], ["cape_elfe", "", 30.0], ["cape_elfe", ANNEAU, 21.0],
-			["robe_magicien", "", 30.0], ["robe_magicien", ANNEAU, 22.5]]:
+			["robe_magicien", "", 30.0], ["robe_magicien", ANNEAU, 22.5], ["robe_magicien:legendaire", ANNEAU, 19.125]]:
 		_s_equiper({"arme": "epee", "torse": cas[0], "bouclier": cas[1]})
 		await _preparer()
 		_donnees.inventaire.ajouter(POTION, 60)
@@ -317,7 +317,7 @@ func _les_protections_se_paient() -> void:
 			await physics_frame
 			protege += int(_combat.bouclier_leve() or _pouvoirs.protege())
 		var retour: float = departs[1] - departs[0] if departs.size() == 2 else INF
-		_verifier(bues >= 20 and absf(retour - cas[2]) < 0.1, "%s, %s : %s revient en %.1f s malgré %d potions, protégé %.1f s" % [cas[0], cas[1] if cas[1] != "" else "rien en main gauche", _barre()[4], retour, bues, protege / 60.0])
+		_verifier(bues >= 18 and absf(retour - cas[2]) < 0.1, "%s, %s : %s revient en %.1f s malgré %d potions, protégé %.1f s" % [cas[0], cas[1] if cas[1] != "" else "rien en main gauche", _barre()[4], retour, bues, protege / 60.0])
 		_combat.interrompre()
 		_combat._baisser_le_bouclier()
 	_donnees.personnage.invulnerable = false
