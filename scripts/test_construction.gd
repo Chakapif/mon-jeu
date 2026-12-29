@@ -30,6 +30,7 @@ func _lancer() -> void:
 	auto.chemin = CHEMIN
 	auto.demarrer()
 	# Ici la maison est un abri. Quand elle se casse : test_maison_attaquee.gd.
+	Catalogue.choisir_reglages("essai")  # d'abord : changer de carte oublie les systèmes forcés
 	Catalogue.forcer_systeme("maison_attaquee", false)
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_reperer()
