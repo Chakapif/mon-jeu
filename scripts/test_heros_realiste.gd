@@ -3,7 +3,8 @@ extends SceneTree
 ## test_heros_realiste.gd — Le rôdeur à la cape de laine (carte d'essai)
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_heros_realiste.gd
-## Le corps réaliste et sa cape à ressorts (cape_heros.gd). Les gestes, les mains et
+## Le corps réaliste (« realiste » dans heros.json) et sa cape à ressorts, s'il en a une
+## (cape_heros.gd). Les gestes, les mains et
 ## la taille sont vérifiés par test_heros_visible.gd, avec l'autre rôdeur.
 ## La carte de jeu et Jeanzantest gardent le chevalier.
 
@@ -19,6 +20,7 @@ var _donnees: Node
 var _pilote: Skeleton3D
 var _corps: Skeleton3D
 var _cape: SpringBoneSimulator3D
+var _fiche: Dictionary
 
 
 func _initialize() -> void:
@@ -28,11 +30,17 @@ func _initialize() -> void:
 func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	_donnees = root.get_node("Joueur")
+	var fiches := HerosVisible._lire_fiches()
+	_fiche = fiches[fiches["realiste"]]
 	await _ouvrir("essai")
 	_verifier(Catalogue.systeme_actif("heros_realiste"), "la carte d'essai l'allume")
-	_verifier(_cape != null, "le héros porte la cape de laine")
-	if _cape != null:
+	_verifier(_corps != null and _joueur.find_child("HerosVisible", true, false)._fiche["nom"] == _fiche["nom"],
+		"le héros est « %s »" % _fiche["nom"])
+	_verifier((_cape != null) == _fiche.has("cape"), "cape à ressorts : %s, comme sa fiche" % (_cape != null))
+	if _corps != null:
 		_tester_le_corps()
+	if _cape != null:
+		_tester_les_bandes()
 		await _tester_ce_qui_est_au_dos()
 		await _tester_la_course()
 		await _tester_un_arret_net()
@@ -83,7 +91,6 @@ func _ouvrir(carte: String) -> void:
 
 func _tester_le_corps() -> void:
 	print("\n-- Le corps --")
-	var fiche: Dictionary = HerosVisible._lire_fiches()["rodeur_realiste"]
 	var triangles := 0
 	for maille: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
 		_verifier(maille.is_visible_in_tree() and maille.layers == 1, "%s se voit" % maille.name)
@@ -96,10 +103,13 @@ func _tester_le_corps() -> void:
 		if HerosVisible._lire_fiches()["chevalier"]["appuis"].has(os) and _corps.find_bone(os) < 0:
 			absents.append(os)
 	_verifier(absents.is_empty(), "il a les os du chevalier %s" % [absents])
-	_verifier(_cape.setting_count == int(fiche["cape"]["chaines"]), "%d bandes de cape" % _cape.setting_count)
+
+
+func _tester_les_bandes() -> void:
+	_verifier(_cape.setting_count == int(_fiche["cape"]["chaines"]), "%d bandes de cape" % _cape.setting_count)
 	for i in _cape.setting_count:
 		_verifier(_cape.get_joint_count(i) >= 6, "bande %d : %d os" % [i + 1, _cape.get_joint_count(i)])
-	_verifier(_capsules() == fiche["cape"]["corps"].size(), "%d capsules sur le corps, rien au dos" % _capsules())
+	_verifier(_capsules() == _fiche["cape"]["corps"].size(), "%d capsules sur le corps, rien au dos" % _capsules())
 
 
 func _capsules() -> int:
