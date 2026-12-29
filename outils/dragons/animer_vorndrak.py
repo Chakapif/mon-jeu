@@ -1,6 +1,6 @@
 """Fabrique assets/dragons/vorndrak/dragon.glb : le modèle choisi, plus un squelette et ses gestes.
 
-    gltfpack -i <modèle d'origine, éclairci> -o leger.glb -si 0.3 -noq -kn -km
+    gltfpack -i <modèle d'origine> -o leger.glb -si 0.3 -noq -kn -km
     python3 outils/dragons/animer_vorndrak.py leger.glb <sortie.glb>
 
 Le modèle (Pigcraft, CC-BY 4.0) est une statue : ni os, ni geste. Ici on pose les os à la main,

@@ -5,6 +5,6 @@ https://creativecommons.org/licenses/by/4.0/
 
 Credit obligatoire. Aucune etiquette NoAI sur la page.
 
-Modifications : moins de triangles, peau eclaircie, modele tourne vers +Z et reuni en
+Modifications : moins de triangles, modele tourne vers +Z et reuni en
 un seul morceau, squelette, poids et animations « vol », « plane », « pique », « sol »,
 « souffle » et « mort » ajoutes (outils/dragons/animer_vorndrak.py).
