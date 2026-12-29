@@ -16,6 +16,7 @@ signal perce
 signal change
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const MODELE_BATTANTS := preload("res://assets/quaternius/chateau/grande_porte.glb")
 const BOIS := preload("res://assets/quaternius/chateau/bois_sombre.webp")
 const TAILLE_DU_MODELE := Vector2(0.99, 2.96)  # m : un battant, ses gonds à l'origine
@@ -134,6 +135,8 @@ func encaisser(force: int, _point: Vector3, _direction: Vector3) -> bool:
 		sons.jouer("arbre_tombe" if est_perce() else "coupe_bois", global_position)
 	_montrer(true)
 	if est_perce():
+		# Au premier rebond de la chute (TRANS_BOUNCE), les battants claquent au sol.
+		create_tween().tween_callback(_soulever_la_poussiere).set_delay(DUREE_CHUTE * 0.36)
 		ouvrir_les_chemins()
 		perce.emit()
 	change.emit()
@@ -195,6 +198,14 @@ func _montrer(en_tombant: bool) -> void:
 			_mouvement.tween_property(battant, "rotation", voulu, DUREE_CHUTE)
 		else:
 			battant.rotation = voulu
+
+
+# Elle s'échappe de sous les battants, tout autour.
+func _soulever_la_poussiere() -> void:
+	var long := float(reglages["battant_m"])
+	var large := float(reglages["gond_m"])
+	Poussiere.souffler(self, Vector3(0.0, 0.35, -_recul() - long / 2.0),
+		Vector3(large + 0.4, 0.15, long / 2.0 + 0.4), 22, 1.7, Vector3.ZERO, 2.6, Poussiere.TERRE)
 
 
 func _process(delta: float) -> void:
