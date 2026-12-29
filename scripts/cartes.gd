@@ -7,11 +7,15 @@ extends RefCounted
 ## (scenes/essais/LISEZMOI.md). JEANZANTEST (scenes/jeanzantest.tscn) hérite de la
 ## carte d'essai et y ajoute les styles du game designer (#239). Chacune a sa
 ## sauvegarde.
+## Une carte faite avec des données (scripts/bdd/data/mondes/LISEZMOI.md) ne s'écrit
+## pas ici : le bloc « carte » de son monde.json l'ajoute à la liste.
+
+const Monde := preload("res://scripts/monde/monde.gd")
 
 const ACCUEIL := "res://scenes/accueil.tscn"
 
 ## La partie déjà commencée (sauvegarde.json) reste celle de la carte d'essai.
-const CARTES := {
+static var CARTES := _avec_les_mondes({
 	"jeu": {
 		"nom": "Carte de jeu",
 		"explication": "Le jeu tel qu'il est : rien n'y entre sans l'accord du game designer.",
@@ -36,4 +40,21 @@ const CARTES := {
 		"suffixe": "_jeanzantest",
 		"reglages": "essai+jeanzantest",
 	},
-}
+})
+
+
+static func _avec_les_mondes(cartes: Dictionary) -> Dictionary:
+	for nom in Monde.liste():
+		var carte: Dictionary = Monde.reglages(nom).get("carte", {})
+		if carte.is_empty():
+			continue  # un monde atteint par un portail, pas une carte
+		cartes[nom] = {
+			"nom": carte["nom"],
+			"explication": carte["explication"],
+			"scene": "res://scenes/mondes/%s.tscn" % nom,
+			"sauvegarde": "user://sauvegarde_%s.json" % carte.get("sauvegarde", nom),
+			"suffixe": "_" + String(carte.get("sauvegarde", nom)),
+			"reglages": carte.get("comme", "essai") + "+" + Monde.PREFIXE + nom,
+			"menu": carte.get("menu", true),
+		}
+	return cartes
