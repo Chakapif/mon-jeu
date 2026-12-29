@@ -364,8 +364,9 @@ func _tester_le_bouclier_range() -> void:
 			var nom := "%s et %s" % [arme, bouclier if bouclier != "" else "aucun bouclier"]
 			var main := _attache("arme").bone_name
 			if bouclier != "":
-				_verifier(_attache("bouclier").bone_name == "chest" and _attache("bouclier").get_child(0).transform
-					== HerosVisible.bouclier_au_dos(_joueur, Transform3D.IDENTITY), "%s : rangé, à la place de heros.json" % nom)
+				var range_la := _attache("bouclier").get_child(0) as Node3D
+				_verifier(_attache("bouclier").bone_name == "chest" and range_la.transform
+					== HerosVisible.bouclier_au_dos(_joueur, Transform3D.IDENTITY, range_la.scene_file_path), "%s : rangé, à la place de heros.json" % nom)
 				await _comparer_au_dos(nom, arme)
 			combat.lancer("blocage")
 			var garde := _pilote.get_node_or_null("BouclierDeGarde") if bouclier == "" else _attache("bouclier")
