@@ -118,6 +118,8 @@ func top_depart() -> void:
 func jusqu_a(secondes: float) -> void:
 	while _horloge < secondes * allure:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return  # la carte s'est refermée en pleine scène
 
 
 func attendre(secondes: float) -> void:

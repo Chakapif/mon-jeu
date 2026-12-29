@@ -614,7 +614,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	memoire.etat["lieu_boss"] = [fin.x, fin.y, fin.z]
 	var taille: Array = _fiche.get("scene", {}).get("portail_boss_taille", [10.0, 11.0])
 	await _repere("portail_boss")
-	if tour != _tour:
+	if tour != _tour or not is_inside_tree():
 		return
 	var porte: Portail = PortailCrocs.nouveau("braise")
 	porte.sons_ouverture = ["portail_grave_ouverture"] as Array[String]
@@ -632,7 +632,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 		_tourner_le_sorcier(porte.global_position - _sorcier.global_position)
 	_dire("neant")
 	await _repere("sortie_boss")
-	if tour != _tour:
+	if tour != _tour or not is_inside_tree():
 		porte.queue_free()
 		return
 	noeud.visible = true

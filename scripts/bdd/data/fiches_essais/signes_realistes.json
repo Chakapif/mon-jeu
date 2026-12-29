@@ -5,7 +5,6 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Blesser un squelette près d'un autre (« ! »), jeter un fumigène (« ? »), tuer et fouiller, parler à Maëlle, monter de niveau. F1 : l'interrupteur « signes_realistes » remet les anciens signes.",
-	"trace": "\\[signes\\] allure : ",
 	"reglages": [
 		{
 			"nom": "Allure : « fer » ou « fumee »",
