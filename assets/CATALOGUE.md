@@ -34,9 +34,17 @@ Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés
 
 Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
 
-#### Objets (1)
+#### Créatures (1)
 
 - Utilisé dans le jeu (glb) : `elephant_guerre`
+
+### `assets/creatures/magiciennes`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/magiciennes/License.txt`). 2 modèles, dont 2 utilisés.
+
+#### Créatures (2)
+
+- Utilisé dans le jeu (glb) : `ancienne_des_bois`, `gardienne_du_grimoire`
 
 ### `assets/dragons/cethiel`
 
@@ -56,17 +64,16 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`)
 
 ### `assets/kaykit/adventurers`
 
-Licence : CC0. 39 modèles, dont 18 utilisés.
+Licence : CC0. 39 modèles, dont 21 utilisés.
 
 #### Personnages (8)
 
-- Utilisé dans le jeu (glb) : `Knight`, `Mage`, `Rig_Medium_General`, `Rig_Medium_MovementBasic`, `Rogue`, `Rogue_Hooded`
-- En réserve (glb) : `Barbarian`, `Ranger`
+- Utilisé dans le jeu (glb) : `Barbarian`, `Knight`, `Mage`, `Ranger`, `Rig_Medium_General`, `Rig_Medium_MovementBasic`, `Rogue`, `Rogue_Hooded`
 
 #### Armes (26)
 
-- Utilisé dans le jeu (fbx, gltf) : `arrow_bow`, `axe_1handed`, `bow_withString`, `crossbow_1handed`, `dagger`, `shield_badge`, `shield_round`, `shield_square`, `staff`, `sword_1handed`
-- En réserve (fbx, gltf) : `arrow_bow_bundle`, `arrow_crossbow`, `arrow_crossbow_bundle`, `axe_2handed`, `bow`, `crossbow_2handed`, `quiver`, `shield_badge_color`, `shield_round_barbarian`, `shield_round_color`, `shield_spikes`, `shield_spikes_color`, `shield_square_color`, `sword_2handed`, `sword_2handed_color`, `wand`
+- Utilisé dans le jeu (fbx, gltf) : `arrow_bow`, `axe_1handed`, `axe_2handed`, `bow_withString`, `crossbow_1handed`, `dagger`, `shield_badge`, `shield_round`, `shield_square`, `staff`, `sword_1handed`
+- En réserve (fbx, gltf) : `arrow_bow_bundle`, `arrow_crossbow`, `arrow_crossbow_bundle`, `bow`, `crossbow_2handed`, `quiver`, `shield_badge_color`, `shield_round_barbarian`, `shield_round_color`, `shield_spikes`, `shield_spikes_color`, `shield_square_color`, `sword_2handed`, `sword_2handed_color`, `wand`
 
 #### Objets (5)
 
@@ -416,6 +423,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
+| `assets/creatures/magiciennes` | images | 0 | 34 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/magiciennes/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
