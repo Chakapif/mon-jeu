@@ -15,6 +15,7 @@ Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack conti
 | `kaykit/resources` | 64 modèles : lingots et pépites (or, argent, fer, cuivre), bois, pierre, tissus, palettes, engrenages |
 | `ciel` | images du ciel spatial (NASA, à citer) et nébuleuse calculée : `ciel/SOURCES.md` |
 | `matieres` | textures de sol et de mur de Poly Haven, CC0 : `matieres/SOURCES.md` |
+| `chateau_nord` | la Forteresse du Nord, château de la carte d'essai : 9 pièces faites avec `outils/chateau_nord/`, images de Poly Haven, CC0 : `chateau_nord/SOURCES.md` |
 | `kaykit/weapons` | 31 modèles : épées, dagues, haches, marteaux, lances, arcs, flèches, bâtons, armes de poing, boucliers |
 
 Sources de `skeletons` et `dungeon` (copie du glTF seulement, sans FBX ni OBJ) :

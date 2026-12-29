@@ -51,6 +51,8 @@ func _enter_tree() -> void:
 	get_node("/root/Exemplaires").ouvrir(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
+	if Catalogue.systeme_actif("chateau_nord"):
+		_changer_de_chateau()  # avant la carte des chemins, et avant ce qui s'y pose
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	get_node("/root/Joueur").donner_le_depart()
@@ -157,6 +159,18 @@ func _ready() -> void:
 		add_child(EcranChoix.new())  # après le menu, pour arrêter son Échap
 	if Styles.actif():
 		_raccorder_les_styles()
+
+
+# La Forteresse du Nord prend la place du château : mêmes noms, mêmes emplacements.
+func _changer_de_chateau() -> void:
+	var ancien := $Chateau
+	var nouveau: Node3D = load("res://scenes/chateau_nord.tscn").instantiate()
+	nouveau.transform = ancien.transform
+	var rang := ancien.get_index()
+	ancien.free()
+	nouveau.name = "Chateau"
+	add_child(nouveau)
+	move_child(nouveau, rang)
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.
