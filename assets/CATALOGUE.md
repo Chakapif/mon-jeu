@@ -22,6 +22,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.tx
 
 - Utilisé dans le jeu (glb) : `gueule`, `tentacule`, `tete`
 
+### `assets/boss_final/neant`
+
+Licence : par fichier, voir `assets/boss_final/neant/SOURCES.md`. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `portail`
+
 ### `assets/boss_final/ver`
 
 Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés.
@@ -34,7 +42,7 @@ Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés
 
 Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
 
-#### Objets (1)
+#### Créatures (1)
 
 - Utilisé dans le jeu (glb) : `elephant_guerre`
 
@@ -42,9 +50,17 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/Li
 
 Licence : fabriquée par le projet (`outils/fabriquer_infernal.py`). 1 modèles, dont 1 utilisés.
 
-#### Objets (1)
+#### Créatures (1)
 
 - Utilisé dans le jeu (glb) : `infernal`
+
+### `assets/creatures/squelettes`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/squelettes/License.txt`). 8 modèles, dont 8 utilisés.
+
+#### Créatures (8)
+
+- Utilisé dans le jeu (glb) : `brute-draugr`, `chef-draugr`, `mage-draugr`, `squelette-archer`, `squelette-bouclier`, `squelette-briseur`, `squelette-epee`, `squelette-hache`
 
 ### `assets/dragons/cethiel`
 
@@ -239,12 +255,12 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 16 modèles, dont 6 utilisés.
+Licence : CC0. 16 modèles, dont 7 utilisés.
 
 #### Objets (16)
 
-- Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `yeti`
-- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`, `squidle`, `tentacule`
+- Utilisé dans le jeu (glb) : `demon`, `geant`, `goleling`, `hywirl`, `orc`, `squidle`, `yeti`
+- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `loup`, `orc_ennemi`, `roi_champignon`, `tentacule`
 
 ### `assets/quaternius/cristal`
 
@@ -309,6 +325,26 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `sorcier`
+
+### `banque/objaverse/draugrs`
+
+Licence : par fichier, voir `banque/objaverse/draugrs/SOURCES.md`. 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `viking-lamellar-armor_297c2536534c4045aa0be028d10d39d4`
+
+### `banque/polyhaven/ruines`
+
+Licence : par fichier, voir `banque/polyhaven/ruines/SOURCES.md`. 6 modèles, dont 0 utilisés.
+
+#### Nature (4)
+
+- En réserve (glb) : `moon_rock_01`, `moon_rock_03`, `moon_rock_05`, `moon_rock_06`
+
+#### Objets (2)
+
+- En réserve (glb) : `gothic_statue`, `modular_fort_01`
 
 ### `banque/polypizza/creatures`
 
@@ -412,17 +448,19 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 |---|---|---|---|---|
 | `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
+| `assets/boss_final/neant` | images | 10 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
+| `assets/creatures/squelettes` | images | 29 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/squelettes/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/beaux_sorts` | images | 1 | 0 | voir `assets/effets/beaux_sorts/License.txt` |
 | `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
-| `assets/effets/particules` | images | 8 | 72 | CC0 |
+| `assets/effets/particules` | images | 11 | 69 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
