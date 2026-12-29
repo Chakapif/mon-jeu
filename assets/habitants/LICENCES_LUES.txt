@@ -39,6 +39,12 @@ fichier. Rien ne vient du site makehumancommunity.org.
     # license CC0
     name Pants_Wool
 
+=== assets/parts/donitz_monk_robe_hood/donitz_monk_robe_hood.mhclo
+    https://github.com/ffunch/vrm-avatar-maker, commit 1435345c66da752e0e7a3b6cbae2c09bb1766c98
+    # author: Donitz
+    # license: CC0
+    name Monks Hood
+
 === src/assets/clothes/punkduck_medieval_dress/punkduck_medieval_dress.mhclo
     https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker, commit 01e848fdb85cd270228027bf7e1bb8eb85ac47d4
     # author punkduck
