@@ -79,6 +79,11 @@ Une liste. Obligatoires : `id`, `genre`, `x`, `z`.
   et `collision` (`aucune`, `boite`, `maillage`). `piece` ne garde qu'un morceau du modèle ;
   `cercle` (`nombre`, `rayon_m`, `tailles`, `enfoui_m`) le répète tout autour du lieu. Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
   `lieux_portail`, `lieux_camp`…
+- Pour la vitesse : `vu_m`, la distance (m) au-delà de laquelle le lieu ne se dessine plus (un
+  repère n'en a pas : il se voit de partout) ; `loin`, un modèle léger d'un seul morceau qui
+  remplace le sien au-delà de `pres_m` (60) ; `decor`, une scène chargée en tâche de fond quand
+  la caméra est à moins de `charge_m` (200), retirée un quart plus loin. Rien ne doit bloquer dans
+  un `decor` : les chemins des ennemis se calculent au lancement. Ce qui bloque va dans `scene`.
 - `systeme` : le lieu n'existe que si ce système est allumé.
 - `groupe` : un morceau de la carte d'essai, déplacé d'un bloc. `ancre` [x, z] est son ancien
   centre, `emprise` [x1, z1, x2, z2] ce qu'il emporte (sinon, le cercle `rayon_m`). Il se pose sur
