@@ -45,6 +45,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	_verifier(Regle.reference_active(), "carte d'essai : les ennemis sont réglés pour un équipement donné")
 	_table()
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(_scene)
 	current_scene = _scene
