@@ -25,6 +25,7 @@ func _lancer() -> void:
 		_tester(taille)
 	_tester_la_graine()
 	_tester_les_groupes()
+	_tester_les_appuis()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -94,6 +95,34 @@ func _tester_la_graine() -> void:
 	var un := Pavage.new(12.0, {"graine": 3})
 	_verifier(un.morceaux == Pavage.new(12.0, {"graine": 3}).morceaux, "la même graine rend le même sol")
 	_verifier(un.morceaux != Pavage.new(12.0, {"graine": 4}).morceaux, "une autre en rend un autre")
+
+
+# Ce qui porte vraiment : peu de formes, aucun trou, et presque rien au-dessus du vide.
+func _tester_les_appuis() -> void:
+	print("\n=== Ce qui porte ===")
+	var pavage := Pavage.new(RAYON)
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 2
+	var formes := 0
+	var sans_appui := 0
+	var deborde := 0.0
+	for morceau in pavage.morceaux:
+		var parts := Pavage.sans_creux(morceau)
+		formes += parts.size()
+		for k in 20:
+			var ici := Pavage.milieu_de(morceau) + Vector2.RIGHT.rotated(hasard.randf() * TAU) * hasard.randf() * 1.8
+			var dedans := Geometry2D.is_point_in_polygon(ici, morceau)
+			var porte := parts.any(func(part: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(ici, part))
+			if dedans and not porte:
+				sans_appui += 1
+			elif porte and not dedans:
+				var pres := INF
+				for i in morceau.size():
+					pres = minf(pres, ici.distance_to(Geometry2D.get_closest_point_to_segment(ici, morceau[i], morceau[(i + 1) % morceau.size()])))
+				deborde = maxf(deborde, pres)
+	_verifier(sans_appui == 0, "aucun morceau n'a de trou sous les pieds (%d)" % sans_appui)
+	_verifier(deborde < 0.2, "l'appui dépasse de %.2f m au plus" % deborde)
+	_verifier(formes < pavage.morceaux.size() * 2, "%d formes pour %d morceaux" % [formes, pavage.morceaux.size()])
 
 
 func _tester_les_groupes() -> void:
