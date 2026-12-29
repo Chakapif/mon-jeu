@@ -16,6 +16,8 @@ extends RefCounted
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const DONNEES := "res://scripts/bdd/data/missions.json"
+const PAS := 0.8      # m : sans avoir bougé d'autant, il n'a pas avancé, même sur un chemin plus court
+const DETOUR := 3.0   # m de plus à marcher : il a pris un autre chemin
 const MARGE := 0.3  # m de plus que sa portée : il ne s'arrête pas juste trop loin
 
 static var _lus := {}
@@ -37,6 +39,7 @@ var _rancune := 0.0
 var _impact_dans := -1.0
 var _recharge := 0.0
 var _meilleur := INF
+var _ici := Vector3.INF  # là où il était quand il a avancé pour la dernière fois
 
 
 static func donner(ennemi: CharacterBody3D, vers: Node3D, a_lui := {}) -> RefCounted:
@@ -174,10 +177,26 @@ func _laisser_le_coup() -> void:
 	_impact_dans = -1.0
 
 
+# Par son chemin : en faisant le tour du château vers une porte, il ne s'approche pas de sa
+# cible à vol d'oiseau, et il avance pourtant.
+func _reste_a_marcher() -> float:
+	var route: PackedVector3Array = _ennemi._chemin
+	var reste := 0.0
+	var ici := _ennemi.global_position
+	for i in range(_ennemi._point, route.size()):
+		reste += Bulle.distance_a_plat(ici, route[i])
+		ici = route[i]
+	return maxf(reste, restant())
+
+
 func _compter_l_arret(delta: float) -> void:
-	var reste := restant()
-	if arrive() or reste < _meilleur - 1.0 or _ennemi._force_la_porte:  # elle finira par céder
+	var reste := _reste_a_marcher()
+	var bouge := Bulle.distance_a_plat(_ennemi.global_position, _ici) > PAS
+	if arrive() or reste < _meilleur - 1.0 and bouge or _ennemi._force_la_porte:  # elle finira par céder
 		_meilleur = reste
+		_ici = _ennemi.global_position
 		coince = 0.0
-	else:
-		coince += delta
+		return
+	coince += delta
+	if reste > _meilleur + DETOUR:
+		_meilleur = reste  # il a changé de chemin : c'est sur celui-là qu'il doit avancer

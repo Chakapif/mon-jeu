@@ -9,7 +9,7 @@ extends "res://scripts/cible_de_mission.gd"
 ##
 ## Chaque coup se voit et s'entend venir : la pierre tremble pendant qu'il lève les poings.
 
-const PRECISION := 0.9  # m : à moins de ça de sa place, il est en face
+const PRECISION := 0.5  # m : à moins de ça de sa place, il est en face
 
 var mur: Node3D
 var moitie := 1            ## -1 ou 1 : de quel côté du contrefort

@@ -134,7 +134,7 @@ func _tester_une_porte(par: String, ouverte: bool) -> void:
 	_verifier(_murs_intacts(), "et aucun mur n'a pris de coup")
 	var debout := float(lui.donnees["taille_m"])
 	var trop_basse: bool = porte.ouverture.y < debout
-	_verifier(haut[0] > 0.0 and haut[0] < porte.ouverture.y and (haut[0] < debout) == trop_basse,
+	_verifier(haut[0] > 0.0 and haut[0] < porte.ouverture.y and is_equal_approx(haut[0], debout) != trop_basse,
 		"%s : %.1f m sous une arche de %.1f m" % ["il se penche" if trop_basse else "il reste droit", haut[0], porte.ouverture.y])
 	if trop_basse:
 		_verifier(await _attendre(func() -> bool: return is_equal_approx((lui.collision.shape as CapsuleShape3D).height, debout), 10.0) >= 0.0,
@@ -142,9 +142,10 @@ func _tester_une_porte(par: String, ouverte: bool) -> void:
 		_verifier(not ouverte or _dit("se penche pour passer " + PORTES[par]), "le journal le dit")
 	if par != "grande" or not ouverte:
 		return
-	var pv: int = _siege._cible.pv
-	var touche := await _attendre(func() -> bool: return _siege._cible.pv < pv, 90.0)
-	_verifier(touche >= 0.0, "il frappe le coffre %.0f s plus tard : %d de moins" % [touche, pv - _siege._cible.pv])
+	# Sa porte est trop petite pour lui : comment il y entre est vu par test_grande_tour.gd.
+	var tour: Node3D = current_scene.get_node("Chateau/Donjon")
+	var arrive := await _attendre(func() -> bool: return Bulle.distance_a_plat(lui.global_position, tour.global_position) < 11.0, 60.0)
+	_verifier(arrive >= 0.0 and lui.marche.cible == _siege._cible, "il traverse la cour jusqu'à la grande tour, où est le coffre, en %.0f s" % arrive)
 
 
 # Le mur, coup par coup : annoncé, sans danger pour qui regarde de loin, puis une brèche
@@ -175,7 +176,7 @@ func _tester_un_mur_prevu() -> void:
 	mur.child_entered_tree.connect(func(n: Node) -> void: secousses[0] += int(n is CPUParticles3D))
 	var premier := await _attendre(func() -> bool: return not annonces.is_empty(), 60.0)
 	_verifier(premier >= 0.0 and mur.etat() == [0, 0] and secousses[0] >= 4, "il lève les poings, le mur tremble (%d nuages), rien n'est encore cassé" % secousses[0])
-	_verifier(cible.en_place(lui) and lui.fait_face(vers_la_cour), "bien en face (à %.2f m de sa place, tourné à %.0f degrés près)" % [
+	_verifier(cible.en_place(lui) and absf(lui._devant().angle_to(Vector2(vers_la_cour.x, vers_la_cour.z))) < deg_to_rad(25.0), "bien en face (à %.2f m de sa place, tourné à %.0f degrés près)" % [
 		Vector2(lui.global_position.x - cible.place.x, lui.global_position.z - cible.place.z).length(),
 		rad_to_deg(absf(lui._devant().angle_to(Vector2(vers_la_cour.x, vers_la_cour.z))))])
 	var vie := _personnage.obtenir_pv()
@@ -243,11 +244,11 @@ func _tester_trop_long() -> void:
 	var lui: CharacterBody3D = _infernaux()[0]
 	await _images(70)
 	_verifier(_siege._ouvreur.vises().is_empty(), "devant la grande porte : il garde la porte")
-	var est: Dictionary = _siege._ouvreur._mesurer("Mur_Est_1", _chateau.murs["Mur_Est_1"], 1, Vector3.ZERO, Vector3.ZERO)
+	var est: Dictionary = _siege._ouvreur._mesurer("Mur_Est_2", _chateau.murs["Mur_Est_2"], 1, Vector3.ZERO, Vector3.ZERO)
 	lui.global_position = Navigation.pour(lui).au_plus_pres(est["place"] + (est["place"] - est["derriere"]).normalized() * 6.0) + Vector3.UP * 0.1
 	lui.reset_physics_interpolation()
 	var choisi := await _attendre(func() -> bool: return not _siege._ouvreur.vises().is_empty(), 10.0)
-	_verifier(choisi >= 0.0 and _dit("(trop long)"), "derrière le château : il ouvre un mur")
+	_verifier(choisi >= 0.0 and _dit("(trop long)"), "derrière le château : il ouvre un mur (%s)" % [_lignes.filter(func(l: String) -> bool: return l.contains("s'en prend à")).slice(-1)])
 	if choisi >= 0.0:
 		_verifier(_siege._ouvreur.vises()[0].mur.pan.name.begins_with("Mur_Est"), "celui qui est devant lui : %s" % _siege._ouvreur.vises()[0].mur.pan.name)
 
