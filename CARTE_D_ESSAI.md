@@ -1342,14 +1342,13 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 
 Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : trois à la fois, neuf en tout, avec la moitié de leur vie et les yeux verts. Il lance aussi un crâne vert là où va le héros. Quand il meurt, ceux qu'il a relevés perdent 70 % de la vie qui leur reste et sont étourdis. Un relevé ne donne ni niveau, ni butin, ni progrès de quête.
 
-- **Où** : Dans les vagues 5, 8, 11 et ainsi de suite, à la place de trois squelettes.
+- **Où** : Dans les vagues 6, 10, 14 et ainsi de suite, à la place de trois squelettes. À partir de la 30, jamais avec les deux golems d'une même vague.
 - **Comment l'essayer** : Écrire /necromancien au terminal, ou F1, « Appeler un squelette » : il vient avec trois squelettes. Le tuer en premier. Quand la terre bouge sous les morts, l'étourdir, le repousser ou lui porter un coup puissant : son sort est coupé. Sortir du rond avant que le crâne tombe.
-- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « necromancien » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les vagues doivent être allumées.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « necromancien » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les vagues doivent être allumées. Ses vagues : les lignes « necromancien » de « renforts_vague », dans vagues.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| première vague où il vient | 5 | 5 | `scripts/bdd/data/necromancien.json` |
-| puis toutes les combien de vagues | 3 | 3 | `scripts/bdd/data/necromancien.json` |
+| petits squelettes qu'il remplace dans une vague | 3 | 3 | `scripts/bdd/data/pnjs.json` |
 | sa distance au héros (m) | 12 | 12 | `scripts/bdd/data/necromancien.json` |
 | temps pour couper sa relève (s) | 2 | 2 | `scripts/bdd/data/necromancien.json` |
 | temps entre deux relèves (s) | 10 | 10 | `scripts/bdd/data/necromancien.json` |
@@ -1358,7 +1357,8 @@ Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : t
 | temps pour sortir du rond du crâne (s) | 1.2 | 1.2 | `scripts/bdd/data/necromancien.json` |
 | dégâts du crâne, en part de la vie | 0.32 | 0.32 | `scripts/bdd/data/necromancien.json` |
 | vie perdue par ses relevés à sa mort, en part | 0.7 | 0.7 | `scripts/bdd/data/necromancien.json` |
-| secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
+| sa vitesse (m/s) | 3.5 | 6 | `scripts/bdd/data/pnjs.json` |
+| secondes de coups pour l'abattre | — | 8 | `scripts/bdd/data/pnjs.json` |
 
 ## Un numéro par objet
 
@@ -1956,7 +1956,7 @@ Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | `scripts/bdd/data/vagues.json` |
+| Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 6.0, "toutes_les": 4.0, "jusqu_a": 26.0, "ennemi": "necromancien", "systeme": "necromancien" }, { "vague": 34.0, "toutes_les": 12.0, "ennemi": "necromancien", "systeme": "necromancien" }, { "vague": 38.0, "toutes_les": 12.0, "ennemi": "necromancien", "systeme": "necromancien" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 6.0, "toutes_les": 4.0, "jusqu_a": 26.0, "ennemi": "necromancien", "systeme": "necromancien" }, { "vague": 34.0, "toutes_les": 12.0, "ennemi": "necromancien", "systeme": "necromancien" }, { "vague": 38.0, "toutes_les": 12.0, "ennemi": "necromancien", "systeme": "necromancien" }] | `scripts/bdd/data/vagues.json` |
 | Ennemis au plus dans une vague | 7 | 7 | `scripts/bdd/data/vagues.json` |
 | Tours d'attaque : un par attaquant, et leur durée (s) | [3.5, 5.0] | [3.5, 5.0] | `scripts/bdd/data/vagues.json` |
 | Au moins ce temps entre deux gros coups annoncés (s) | 4 | 4 | `scripts/bdd/data/vagues.json` |

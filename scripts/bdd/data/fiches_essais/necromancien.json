@@ -2,7 +2,7 @@
 	"id": "necromancien",
 	"nom": "Nécromancien",
 	"description": "Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : trois à la fois, neuf en tout, avec la moitié de leur vie et les yeux verts. Il lance aussi un crâne vert là où va le héros. Quand il meurt, ceux qu'il a relevés perdent 70 % de la vie qui leur reste et sont étourdis. Un relevé ne donne ni niveau, ni butin, ni progrès de quête.",
-	"ou": "Dans les vagues 6, 10, 14 et ainsi de suite, à la place de trois squelettes.",
+	"ou": "Dans les vagues 6, 10, 14 et ainsi de suite, à la place de trois squelettes. À partir de la 30, jamais avec les deux golems d'une même vague.",
 	"lieu": null,
 	"comment": "Écrire /necromancien au terminal, ou F1, « Appeler un squelette » : il vient avec trois squelettes. Le tuer en premier. Quand la terre bouge sous les morts, l'étourdir, le repousser ou lui porter un coup puissant : son sort est coupé. Sortir du rond avant que le crâne tombe.",
 	"trace": "\\[necromancien\\] necromancien#.* : (\\d squelette|coupé|crâne vert)",
@@ -16,11 +16,12 @@
 		{"nom": "temps pour sortir du rond du crâne (s)", "fichier": "necromancien.json", "cle": "crane.incante_s"},
 		{"nom": "dégâts du crâne, en part de la vie", "fichier": "necromancien.json", "cle": "crane.degats_part"},
 		{"nom": "vie perdue par ses relevés à sa mort, en part", "fichier": "necromancien.json", "cle": "mort.part_de_vie_perdue"},
+		{"nom": "sa vitesse (m/s)", "fichier": "pnjs.json", "cle": "necromancien.vitesse"},
 		{"nom": "secondes de coups pour l'abattre", "fichier": "pnjs.json", "cle": "necromancien.tient_s"}
 	],
 	"etat": "jouable",
 	"issue": 454,
-	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « necromancien » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les vagues doivent être allumées. Ses vagues : la ligne « necromancien » de « renforts_vague », dans vagues.json.",
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « necromancien » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les vagues doivent être allumées. Ses vagues : les lignes « necromancien » de « renforts_vague », dans vagues.json.",
 	"noeud": "",
 	"systeme": "necromancien"
 }
