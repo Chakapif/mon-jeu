@@ -91,6 +91,8 @@ def licence(nom_pack):
         if chemin in fichiers:
             with open(chemin, encoding="utf-8", errors="replace") as f:
                 texte = f.read().lower()
+            if "cc-by-sa 4.0" in texte:
+                return f"CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `{chemin}`)"
             for version in ["3.0", "4.0"]:  # à regarder d'abord : un assemblage peut aussi contenir du CC0
                 if f"cc-by {version}" in texte:
                     return f"CC-BY {version} (auteurs à citer, voir `{chemin}`)"
