@@ -326,7 +326,7 @@ func _tester_sauvegarde() -> void:
 	var auto := Sauvegarde.new()
 	auto.chemin = CHEMIN
 	var joueur := Joueur.new()
-	joueur.inventaire.ajouter("epee:rare")
+	joueur.inventaire.ajouter("epee:rare:1:force")
 	joueur.inventaire.ajouter(POTION, 25)
 	joueur.inventaire.deplacer(0, joueur.inventaire, 23)
 	joueur.inventaire.deplacer(2, auto.coffre, 99)
@@ -346,7 +346,20 @@ func _tester_sauvegarde() -> void:
 	autre.sauvegarder(Vector3.ZERO, relu)
 	autre.charger(relu)
 	_verifier(_voir(relu.inventaire) == sac and _voir(autre.coffre) == coffre, "et encore une fois")
-	for objet in [auto, autre, joueur, relu]:
+	# Un objet rangé avant les caractéristiques : il reçoit sa tendance sans bouger.
+	var ancien := Joueur.new()
+	ancien.inventaire.ajouter("epee:rare")
+	ancien.inventaire.deplacer(0, ancien.inventaire, 23)
+	ancien.inventaire.ajouter("casque")
+	auto.coffre.vider()
+	auto.coffre.ajouter("epee:rare")
+	auto.coffre.deplacer(0, auto.coffre, 99)
+	sac = _voir(ancien.inventaire).replace("epee:rare", "epee:rare:1:force")
+	coffre = _voir(auto.coffre).replace("epee:rare", "epee:rare:1:force")
+	auto.sauvegarder(Vector3.ZERO, ancien)
+	_verifier(autre.charger(relu)["reussite"] and _voir(relu.inventaire) == sac and _voir(autre.coffre) == coffre,
+		"rangé avant les tendances, relu à la même place avec la sienne : %s" % _voir(relu.inventaire))
+	for objet in [auto, autre, joueur, relu, ancien]:
 		objet.free()
 
 
