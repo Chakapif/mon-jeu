@@ -7,7 +7,8 @@ extends Node3D
 ## dome_magique.gd, sous le bâtiment, dont le
 ## modèle KayKit est plein ou creux mais sans entrée : on le perce au chargement,
 ## la scène apporte murs, escalier, lumières et collisions. chateau.tscn ne
-## change pas.
+## change pas. La métadonnée « interieur » d'un bâtiment dit ce qui remplace, dedans,
+## les pièces KayKit.
 ##
 ## Repère : celui du bâtiment. Ce qui est sous Salle n'est dessiné que de près.
 ##
@@ -63,6 +64,12 @@ var _calques := {}  # corps de la scène -> son calque, rendu une fois ouvert
 var _entres := {}   # ennemis déjà notés dans le fichier de partie
 
 @onready var _batiment: StaticBody3D = get_parent()
+
+
+# Avant que la porte et l'escalier se construisent : leurs matières se choisissent ici.
+func _enter_tree() -> void:
+	if get_parent().has_meta("interieur") and not has_node("Salle/Habillage"):
+		_rhabiller(get_parent().get_meta("interieur"))
 
 
 func _ready() -> void:
@@ -156,6 +163,32 @@ func _laisser_entrer_les_ennemis() -> void:
 	entree.cacher_aux_chemins(false)
 	for obstacle: NavigationObstacle3D in caches:
 		obstacle.affect_navigation_mesh = true
+
+
+# Seul le dessin change : murs, pentes et portes gardent les collisions de la scène.
+# [param habits] : « battant » de la porte, « torche », et s'il le faut « scene » à poser
+# dans Salle et « matieres » {chemin d'un nœud : {propriété : matière}}.
+func _rhabiller(habits: Dictionary) -> void:
+	for piece: Node3D in find_children("*", "Node3D", true, false):
+		if piece.owner == self and "/kaykit/" in piece.scene_file_path:  # pas le tremplin
+			piece.visible = false
+	var habillage: Node3D = load(habits.scene).instantiate() if habits.has("scene") else Node3D.new()
+	habillage.name = "Habillage"
+	$Salle.add_child(habillage)
+	var modele: Node = load(habits.battant).instantiate()
+	$PorteBattante.battant = (modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	$PorteBattante.epaisseur = 1.0
+	modele.free()
+	# Une flamme par torche, du même nom : FlammeFond1 et TorcheFond1.
+	for lumiere: Node3D in $Lumieres.get_children():
+		lumiere.get_node("Flamme").visible = false
+		var ancienne: Node3D = $Salle/Decor.get_node(NodePath(String(lumiere.name).replace("Flamme", "Torche")))
+		var torche: Node3D = load(habits.torche).instantiate()
+		torche.transform = Transform3D(ancienne.basis.orthonormalized(), lumiere.position)
+		habillage.add_child(torche)
+	for chemin: String in habits.get("matieres", {}):
+		for propriete: String in habits.matieres[chemin]:
+			get_node(chemin).set(propriete, load(habits.matieres[chemin][propriete]))
 
 
 # Ce qui est propre à ce bâtiment, avant de le percer.
