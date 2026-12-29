@@ -366,7 +366,8 @@ func _suivre_le_joueur() -> void:
 	if not fige and _horloge < _suivi["prochain"]:
 		return
 	_suivi["prochain"] = _horloge + 0.25
-	_tracer_l_arc(_suivi["arc"], _suivi["rang"], _suivi["allumage"], fige)
+	if _tracer_l_arc(_suivi["arc"], _suivi["rang"], _suivi["allumage"], fige) and fige and duel != null:
+		duel.faire_de_la_place(_suivi["arc"], _vol["centre"], _suivi["allumage"])
 	if fige:
 		_suivi = {}
 
@@ -815,6 +816,8 @@ func _allumer_la_flaque() -> void:
 	flaque.poser(points, bords, heures, coupures, fumee)
 	flaque.eteindre(_horloge + float(fiche["duree_s"]))
 	flaque.avancer(_horloge)
+	if duel != null:
+		duel.faire_de_la_place(flaque, _joueur.global_position, _horloge)
 
 
 func murs_allumes() -> int:

@@ -58,8 +58,10 @@ var combat: Node              ## dragon_combat.gd
 var cethiel: Node3D           ## boss.gd, ou null
 var joueur: CharacterBody3D
 var espace: Espace
+var _espace_bientot: Espace   # la place vue de là où il sera quand un feu s'allume
 var course: CourseJoueur
 var coups := Coups.new()
+var corrections := 0          ## feux éteints après coup, parce que la limite était dépassée
 var moments := Moments.new()  ## ce que Cethiel fait selon la vie qui lui reste
 var vol := Vol.new()          ## Vorndrak seul, en vol, jusqu'à sa mort
 var temps := Temps.FERMER
@@ -478,6 +480,7 @@ func _adopter() -> void:
 			cethiel.reglages["niveau_eau"] = Espace.fond_praticable(float(cethiel.reglages["niveau_eau"]))
 			cethiel._salve._reglages.merge(reglages["meteorites"], true)
 			espace = Espace.new(reglages["espace"], float(cethiel.reglages["niveau_eau"]))
+			_espace_bientot = Espace.new(reglages["espace"], float(cethiel.reglages["niveau_eau"]))
 			return
 
 
@@ -685,6 +688,44 @@ func _cote_a_fermer(voulu: Vector3) -> Vector3:
 	return Vector3.ZERO
 
 
+## Un feu va s'allumer à [param allumage] : [param nouveau], déjà dessiné. Tant qu'il est
+## annoncé, un mur suit le joueur ; la place se compte donc quand il se fige, avec ce mur-là,
+## l'eau et les autres feux, d'où le joueur est et de [param ou] il sera, d'après sa course. S'il en prenait trop, de vieux feux s'éteignent maintenant, avant qu'il brûle.
+func faire_de_la_place(nouveau: Arc, ou: Vector3, allumage: float) -> void:
+	var fiche: Dictionary = reglages["fermer"]
+	if not _a_deux or not fiche["prevoir"]:
+		return
+	var limite: float = fiche["brule_max"]
+	var feux := _feux().filter(func(a: Arc) -> bool: return a.actif(allumage))
+	var ici := joueur.global_position
+	_espace_bientot.mesurer_en(ou, joueur, feux, allumage)
+	for tour in int(fiche["eteint_max"]):
+		var pire := _pire_part(feux, ici, ou, allumage)
+		if pire <= limite:
+			return
+		var genant: Arc = null
+		for feu: Arc in feux:
+			if feu == nouveau:
+				continue
+			var sans := _pire_part(feux.filter(func(a: Arc) -> bool: return a != feu), ici, ou, allumage)
+			if sans < pire - 0.01:
+				pire = sans
+				genant = feu
+		if genant == null:
+			break
+		genant.eteindre(attaques._horloge, float(fiche["extinction_s"]))
+		feux.erase(genant)
+		noter("place faite avant le prochain feu : un vieux s'éteint, feu %d %% au pire" % roundi(pire * 100.0))
+	espace.relire_les_feux(ici, _feux(), attaques._horloge)
+
+
+# La plus grande part du terrain que ces feux prennent, vue de ses deux places.
+func _pire_part(feux: Array, ici: Vector3, bientot: Vector3, heure: float) -> float:
+	espace.relire_les_feux(ici, feux, heure)
+	_espace_bientot.relire_les_feux(bientot, feux, heure)
+	return maxf(espace.part_brulee(), _espace_bientot.part_brulee())
+
+
 # Le joueur bouge, un piqué laisse ses flammes : ce qui tenait dans la limite à la pose du
 # mur peut la dépasser. Si ça dure, un seul feu s'éteint : celui dont le départ rend le plus
 # de place. Éteindre le plus vieux ne servait à rien quand le joueur en longeait un autre,
@@ -698,6 +739,13 @@ func _tenir_la_limite(delta: float) -> void:
 		_trop = 0.0
 		var ou := joueur.global_position
 		var feux := _feux()
+		if fiche["prevoir"]:  # ceux qui ne sont qu'annoncés ont leur calcul : faire_de_la_place()
+			feux = feux.filter(func(a: Arc) -> bool: return a.debut <= attaques._horloge)
+			espace.relire_les_feux(ou, feux, attaques._horloge)
+			if espace.part_brulee() <= float(fiche["brule_max"]):
+				espace.relire_les_feux(ou, _feux(), attaques._horloge)
+				_trop = -0.1  # rien de grave : on regarde de nouveau dans un dixième de seconde
+				return
 		var genant: Arc = null
 		espace.relire_les_feux(ou, feux, attaques._horloge)
 		var reste: float = espace.part_brulee() - 0.01  # un feu qui n'y est pour rien reste
@@ -710,7 +758,10 @@ func _tenir_la_limite(delta: float) -> void:
 				genant = feu
 		if genant != null:
 			genant.eteindre(attaques._horloge, float(fiche["extinction_s"]))
-			noter("trop de feu : celui qui ferme le plus s'éteint, reste %d %%" % roundi(reste * 100.0))
+			espace.relire_les_feux(ou, _feux(), attaques._horloge)
+			corrections += 1
+			noter("trop de feu : celui qui ferme le plus s'éteint, place libre %d %%, feu %d %%" % [
+					roundi(espace.part() * 100.0), roundi(reste * 100.0)])
 		espace.relire_les_feux(ou, _feux(), attaques._horloge)
 
 

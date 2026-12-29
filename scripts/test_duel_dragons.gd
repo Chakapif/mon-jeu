@@ -21,7 +21,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -569,6 +569,70 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 		"gagné" if b["gagne"] else "perdu", b["s"], vols, b["par_minute"], b["attaques"], b["vide"], b["pris"], roundi(b["bas"] * 100.0),
 		au_depart - vie.obtenir_pv(), vie.obtenir_pv_max(), roundi(sans_ultime)])
 	return b
+## Un vrai enchaînement, relevé dans une partie : quatre murs et un piqué en quinze secondes,
+## le joueur qui court entre eux. Chaque mur le suit jusqu'à se figer. Sans le calcul
+## d'avance, des feux s'éteignent après coup ; avec lui, presque jamais, et le feu qui brûle
+## ne prend pas plus de 60 % du terrain.
+const COURSE := [[0.0, 44.0, -101.0], [2.8, 33.0, -85.0], [5.7, 40.6, -81.1], [6.7, 42.5, -81.3], [7.7, 38.2, -75.9],
+	[8.7, 34.2, -77.4], [9.7, 33.4, -76.7], [10.8, 29.0, -75.4], [11.8, 25.1, -83.6], [12.8, 19.7, -85.1],
+	[13.9, 16.8, -90.0], [14.9, 16.8, -92.8], [15.9, 22.7, -99.2], [18.0, 30.0, -99.0]]
+const MURS := [[0.0, 113.0], [2.8, -157.0], [10.7, -135.0], [13.5, -157.0]]  # secondes, degrés
+const PIQUE_A := [9.4, 33.0, -86.0]
+
+func _feu_avant() -> void:
+	var bilan := {}
+	for prevoir: bool in [false, true]:
+		await _ouvrir()
+		_duel.reglages["fermer"]["prevoir"] = prevoir
+		await _placer(12.0)
+		_attaques.etape = 1
+		_attaques.reprendre(0.0)
+		_boss.traquer()
+		await _images(20)
+		_boss.set_physics_process(false)
+		_duel.set_physics_process(false)  # c'est le test qui pose les murs
+		for feu in _duel._feux():
+			feu.retirer()
+		_duel.corrections = 0
+		var pire := 0.0
+		var trop := 0.0
+		var murs := 0
+		var pique := false
+		var heure := 0.0
+		_heros.set_physics_process(false)
+		while heure < 18.0:
+			var k := 0
+			while k < COURSE.size() - 2 and COURSE[k + 1][0] <= heure:
+				k += 1
+			var part: float = clampf((heure - COURSE[k][0]) / (COURSE[k + 1][0] - COURSE[k][0]), 0.0, 1.0)
+			var ou := Vector3(lerpf(COURSE[k][1], COURSE[k + 1][1], part), 12.0, lerpf(COURSE[k][2], COURSE[k + 1][2], part))
+			_heros.global_position = _attaques._sol(ou) + Vector3.UP * 0.05
+			if murs < MURS.size() and heure >= MURS[murs][0]:
+				var angle := deg_to_rad(MURS[murs][1])
+				_duel.fermeture = Vector3(sin(angle), 0.0, cos(angle))
+				_attaques.lancer_mur()
+				_duel.fermeture = Vector3.ZERO
+				murs += 1
+			if not pique and heure >= PIQUE_A[0]:
+				pique = true
+				_attaques.zone_centre = _attaques._sol(Vector3(PIQUE_A[1], 12.0, PIQUE_A[2]))
+				_attaques._allumer_la_flaque()
+			await physics_frame
+			_duel.espace.mesurer_tout(_heros, _duel._feux(), _attaques._horloge)
+			_duel._tenir_la_limite(PAS)
+			var brulent: Array = _duel._feux().filter(func(a: Node3D) -> bool: return a.debut <= _attaques._horloge)
+			_duel.espace.mesurer_tout(_heros, brulent, _attaques._horloge)
+			var feu: float = _duel.espace.part_brulee()
+			pire = maxf(pire, feu)
+			trop += PAS if feu > 0.6 else 0.0
+			heure += PAS
+		_heros.set_physics_process(true)
+		bilan[prevoir] = [_duel.corrections, pire, trop]
+		print("     %s : %d correction(s) après coup, feu %d %% au pire, %.2f s au-dessus de 60 %%, %d feux à la fin" % [
+			"calcul d'avance" if prevoir else "sans calcul d'avance", _duel.corrections, roundi(pire * 100.0), trop, _duel._feux().size()])
+	_verifier(bilan[false][0] > 0, "sans le calcul d'avance, le défaut est là : %d feux éteints après coup" % bilan[false][0])
+	_verifier(bilan[true][0] <= 1 and bilan[true][0] < bilan[false][0], "avec lui, %d" % bilan[true][0])
+	_verifier(bilan[true][2] <= 0.15, "le feu qui brûle ne dépasse pas 60 %% (%.2f s)" % bilan[true][2])
 
 
 # Les deux dragons et leur duel, après une commande qui les a recréés.
@@ -1178,6 +1242,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		_releve = {"passages": [], "autres": [], "choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "salves de runes": {},
 			"petits": 0, "calcul": 0.0, "calcul_max": 0.0, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0, "traque": 0.0,
 			"injustes": [], "suivis": [], "suites": []}
+		_duel.corrections = 0
 		_boss.traquer()
 		juge.commencer()
 		var secondes := 0.0
@@ -1231,6 +1296,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		if retire_a >= 0.0:
 			print("     Vorndrak s'est retiré à %.0f s ; Cethiel, seule, a tenu %.0f s de plus" % [retire_a, secondes - retire_a])
 		lignes.append({"retire_a": retire_a, "moments": par_moment, "s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
+		print("     feux éteints après coup : %d, soit %.1f par minute" % [_duel.corrections, _duel.corrections * 60.0 / secondes])
+		lignes.append({"moments": par_moment, "s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
 			"ouvertures": _releve["suites"].size(), "zones_max": juge.zones_max, "injustes": _releve["injustes"].size(),
 			"traque": _releve["traque"] / secondes, "trop_ferme": juge.trop_ferme,
 			"sorties": juge.sorties_min, "ferme": juge.fermes.reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(juge.fermes.size(), 1.0),

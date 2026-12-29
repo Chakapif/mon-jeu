@@ -72,6 +72,14 @@ func mesurer_tout(joueur: CollisionObject3D, feux: Array, heure: float) -> void:
 	pret = true
 
 
+## Le décor et les feux vus d'un autre endroit : [param ou] le joueur sera bientôt.
+func mesurer_en(ou: Vector3, joueur: CollisionObject3D, feux: Array, heure: float) -> void:
+	for i in directions:
+		decor[i] = _jusqu_au_decor(joueur, sens(i), ou)
+	relire_les_feux(ou, feux, heure)
+	pret = true
+
+
 ## Les feux seulement, sans mesurer de nouveau le décor : pour juger avant de fermer.
 func relire_les_feux(ou: Vector3, feux: Array, heure: float) -> void:
 	for i in directions:
@@ -148,10 +156,10 @@ func _mesurer(i: int, joueur: CollisionObject3D, feux: Array, heure: float) -> v
 	libre[i] = minf(decor[i], jusqu_au_feu(joueur.global_position, sens(i), feux, heure))
 
 
-func _jusqu_au_decor(joueur: CollisionObject3D, vers: Vector3) -> float:
+func _jusqu_au_decor(joueur: CollisionObject3D, vers: Vector3, depuis := Vector3.INF) -> float:
 	var espace := joueur.get_world_3d().direct_space_state
 	var exclus: Array[RID] = [joueur.get_rid()]
-	var sol := joueur.global_position
+	var sol := depuis if depuis.is_finite() else joueur.global_position
 	# D'où il est vraiment : en plein saut, le sol sous lui.
 	var sous_lui := espace.intersect_ray(PhysicsRayQueryParameters3D.create(
 			sol + Vector3.UP * 0.5, sol + Vector3.DOWN * 12.0, Calques.DECOR, exclus))
