@@ -86,6 +86,7 @@ func _coup_de_pied() -> void:
 	var zone: Node3D = _boss._zone
 	_verifier(zone.has_method("frapper"), "coup de pied : la zone vivante est posée")
 	_comparer("coup de pied", zone, 7.0, func(p: Vector3) -> bool: return _boss.dans_le_coup_de_pied(p), 0.0)
+	_limite_brisee("coup de pied", zone)
 	var debut := Time.get_ticks_usec()
 	zone._recevoir()
 	print("   découpe reçue en %.1f ms, %d morceaux" % [(Time.get_ticks_usec() - debut) / 1000.0, zone.pieces.size()])
@@ -104,6 +105,7 @@ func _souffle() -> void:
 	var zone: Node3D = _boss._zone
 	var marge: float = _boss.reglages["souffle"]["marge_joueur"]
 	_comparer("souffle", zone, 24.0, func(p: Vector3) -> bool: return _boss.dans_le_souffle(p), marge)
+	_limite_brisee("souffle", zone)
 	await _images(3)
 	_boss._cracher()
 	_verifier(zone.age >= 0.0 and _boss._zone == zone, "le feu part de la zone annoncée")
@@ -119,6 +121,26 @@ func _attaque_coupee() -> void:
 	_boss._annuler_attaque()
 	await _images(2)
 	_verifier(not is_instance_valid(zone), "attaque coupée avant le coup : tout disparaît")
+
+
+# La limite dessinée suit les fissures : elle déborde un peu, jamais vers le dedans, et le sol
+# abîmé dépasse la zone sans qu'une motte s'y lève loin dehors.
+func _limite_brisee(nom: String, zone: Node3D) -> void:
+	for shader: String in ["terre", "sillon"]:
+		var rid: RID = (load("res://scripts/effets_dragons/%s.gdshader" % shader) as Shader).get_rid()
+		var deborde: Variant = RenderingServer.shader_get_parameter_default(rid, "deborde_m")
+		_verifier(deborde != null and deborde >= 0.0 and deborde <= 0.35, "%s : la limite dessinée déborde de %s m au plus" % [shader, deborde])
+	var plus_loin := 0.0
+	var levees_dehors := 0
+	for piece: Array in zone._morceaux_du_sol():
+		var pire := 0.0
+		for point: Vector2 in piece[0]:
+			pire = minf(pire, zone._au_bord(point))
+		plus_loin = maxf(plus_loin, -pire)
+		if fposmod(piece[2] * 3.77, 1.0) < float(zone.fiche["levees"]) and -pire > zone.MOTTE_DEHORS:
+			levees_dehors += 1
+	_verifier(plus_loin > 0.5 and plus_loin < zone.MARGE, "%s : le sol abîmé se perd à %.1f m du bord" % [nom, plus_loin])
+	_verifier(levees_dehors == 0, "%s : aucune motte levée loin du bord" % nom)
 
 
 # Partout où l'on meurt, le sol est peint ; et là où il ne l'est pas, on ne meurt pas.

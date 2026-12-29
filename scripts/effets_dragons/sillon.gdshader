@@ -10,6 +10,7 @@ uniform float temps = -10.0;    // secondes depuis le premier feu ; négatif : p
 uniform float force = 1.0;      // le feu, avant qu'il s'éteigne
 float tient() { return force; }
 #include "res://scripts/effets_zone/annonces/lisere.gdshaderinc"
+#include "bord.gdshaderinc"
 
 uniform sampler2D herbe : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D terre : source_color, filter_linear_mipmap, repeat_enable;
@@ -21,10 +22,12 @@ uniform vec3 braise : source_color = vec3(0.82, 0.34, 0.11);
 uniform vec3 vive : source_color = vec3(1.0, 0.7, 0.28);
 uniform float leve_m = 0.75;
 
+const float DEHORS = 1.0;  // la bande dépasse d'autant : ses bords se perdent dans l'herbe
+
 varying vec3 monde;
 varying vec3 dans;    // place en travers (m depuis le bord), le long, et heure
 varying float haut;
-varying float moitie;
+varying float moitie;   // mètres jusqu'au bord exact ; négatif dehors
 
 float mottes(vec2 p) {
 	vec4 a = textureLod(bruit, p * 0.09, 0.0);
@@ -36,10 +39,12 @@ void vertex() {
 	// VERTEX.x : d'un bout à l'autre du tronçon ; VERTEX.z : d'un bord à l'autre.
 	vec3 a = mix(MODEL_MATRIX[0].xyz, MODEL_MATRIX[2].xyz, VERTEX.x);
 	vec3 b = mix(MODEL_MATRIX[1].xyz, MODEL_MATRIX[3].xyz, VERTEX.x);
-	vec3 p = mix(a, b, VERTEX.z);
-	float bosse = 1.0 - abs(VERTEX.z * 2.0 - 1.0);
-	p.y += mix(INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w, VERTEX.x) * bosse;
 	float large = length(b.xz - a.xz);
+	float travers = VERTEX.z + (VERTEX.z * 2.0 - 1.0) * DEHORS / max(large, 0.1);
+	vec3 p = mix(a, b, travers);
+	moitie = (1.0 - abs(travers * 2.0 - 1.0)) * large * 0.5;
+	float bosse = max(1.0 - abs(travers * 2.0 - 1.0), 0.0);
+	p.y += mix(INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w, VERTEX.x) * bosse;
 	float h = mix(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y, VERTEX.x);
 	float w = part * part;
 	float brule = smoothstep(0.0, 0.4, temps - h);
@@ -52,7 +57,6 @@ void vertex() {
 	p.y += 0.06 + monte;
 	p.xz += (vec2(haut, textureLod(bruit, p.zx * 0.21, 0.0).r) - 0.5) * 0.5 * w * dome;
 	monde = p;
-	moitie = bosse * large * 0.5;
 	dans = vec3(moitie, p.x + p.z, h);
 	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz * 0.99;
 }
@@ -76,15 +80,17 @@ void fragment() {
 	// Les fentes entre les mottes, d'abord au milieu.
 	float creux = smoothstep(0.62, 0.85, moyen.b) + 0.7 * smoothstep(0.7, 0.88, gros.b);
 	float coeur = smoothstep(0.1, 1.6, moitie);
-	float ici = creux * w * w * (0.35 + 1.2 * coeur);
-	float feu = brule * force * (0.12 + 0.8 * coeur * moyen.b + 0.8 * creux * smoothstep(0.3, 0.65, gros.r));
+	float ici = creux * w * w * (0.35 + 1.2 * coeur) * smoothstep(-0.3, 0.3, moitie);
+	float feu = brule * force * smoothstep(-0.2, 0.4, moitie) * (0.12 + 0.8 * coeur * moyen.b + 0.8 * creux * smoothstep(0.3, 0.65, gros.r));
 	feu *= 0.7 + 0.6 * texture(bruit, monde.xz * 0.2 - vec2(TIME * 0.15, TIME * 0.1)).r;
 	float chaud = (ici + feu) / (1.0 + 0.7 * (ici + feu));  // trop fort, la couleur vire au blanc
 	vec3 lueur = mix(braise, vive, clamp(chaud * 0.7 - 0.4, 0.0, 1.0)) * chaud;
-	float a = smoothstep(0.0, 0.05 + 0.25 * fin.r, moitie) * smoothstep(0.0, 0.1, part);
+	vec4 maille = texture(bruit, monde.xz * 0.052 + 0.045 * vec2(gros.r, moyen.r) + 0.012 * fin.rb);
+	float bord = bord_brise(moitie, maille, moyen.b);
+	float a = gagne_l_herbe(bord, moyen.r + gros.r - 0.95) * smoothstep(0.0, 0.1, part);
 	a = max(a * mix(smoothstep(0.0, 0.25, w + 0.2 * haut), 1.0, brule), 0.0);
 	float avant = a;
-	poser_le_lisere(moitie, dans.y * 1.3, pixel, lueur, a);
+	poser_le_bord(bord, dans.y * 1.3, maille.g * 0.85 + (moyen.b - 0.45) * 0.22, monde.xz, pixel, lueur, a);
 	ALBEDO = sol * avant / max(a, 0.001);
 	EMISSION = lueur * 1.1;
 	ALPHA = a * mix(1.0, force, brule);
