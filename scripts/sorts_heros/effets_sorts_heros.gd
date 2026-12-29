@@ -22,6 +22,8 @@ const COQUE := preload("res://scripts/sorts_heros/coque_de_glace.gdshader")
 const ROUSSI := preload("res://scripts/sorts_heros/roussi_corps.gdshader")
 const RoussiCorps := preload("res://scripts/sorts_heros/roussi_corps.gd")
 const RONDE := preload("res://scripts/sorts_heros/ronde.gdshader")
+const VOLEE := preload("res://scripts/sorts_heros/volee.gdshader")
+const VOLEE_TRAIT := preload("res://scripts/sorts_heros/volee_trait.gdshader")
 const LAME := preload("res://scripts/sorts_heros/lame_qui_tourne.gdshader")
 const GIVRE_AU_SOL := preload("res://scripts/sorts_heros/givre_au_sol.gdshader")
 const Anciens := preload("res://scripts/signes_talents.gd")
@@ -39,6 +41,8 @@ var _plantees: Array[Node3D] = []  # les flèches restées dans le décor, de la
 var _brin_debout: ArrayMesh
 var _fleur: ArrayMesh
 var _coque_lisse: ArrayMesh
+var _fleches_nues := {}  # chemin du modèle -> [maille, image]
+var _trait: ArrayMesh   # celui d'une flèche qui vole
 var _ruban: ArrayMesh  # la traîne de la lame, pour un rayon de 1
 
 
@@ -566,25 +570,88 @@ func marcher(monde: Node3D, point: Vector3, fort := 1.0) -> Node3D:
 
 # --- La pluie de flèches ---------------------------------------------------------------------------
 
-## Le souffle des flèches couche la poussière devant lui : l'éventail se lit au sol sans être
-## peint. Deux filets serrés courent sur ses bords, le reste file au milieu.
-func souffler_l_eventail(monde: Node3D, depart: Vector3, devant: Vector3, demi_angle: float) -> Node3D:
+## Une volée : quelques flèches montent de son arc, les autres tombent dans tout le cône que le
+## sort touche, s'y plantent en levant la terre et y restent. Une sur quatre tombe sur un bord :
+## la zone se lit sans être peinte. Aucune ne blesse : ultimes_talents.gd tire les vraies.
+## [param portee] et [param demi_angle] : ceux du sort ; [param modele] : le chemin de sa flèche.
+func pleuvoir(monde: Node3D, depart: Vector3, devant: Vector3, portee: float, demi_angle: float, modele: String) -> Node3D:
 	var r: Dictionary = sorts["pluie_fleches"]
-	var loin: float = r["loin_m"]
-	var e := _ouvrir(monde, "Eventail", depart, loin, 1.5)
+	var vol: float = r["vol_s"]
+	var e := _ouvrir(monde, "Volee", depart, portee, vol + float(r["toutes_les_s"]) + float(r["reste_s"]) + 0.6)
 	var claire := Color(str(sorts["poussiere"]))
+	var fleches: Array = []  # [transformation, tirages]
 	var quoi: Array[Dictionary] = []
-	var combien := int(r["bouffees"])
-	for i in combien:
-		var au_bord := i % 2 == 0
-		var angle := demi_angle * ((1.0 if i % 4 == 0 else -1.0) if au_bord else randf_range(-0.85, 0.85))
-		var sens := devant.rotated(Vector3.UP, angle)
-		var ou := sens * lerpf(1.5, loin * 0.6, float(i) / combien)
-		ou.y = _au_sol(e, ou) + 0.12
-		quoi.append(_bouffee(ou, sens * randf_range(2.5, 4.5) + Vector3.UP * randf_range(0.0, 0.25),
-			randf_range(0.5, 0.8) if au_bord else randf_range(0.8, 1.3), randf_range(0.5, 0.9), 0.15 * randf(), claire, 0.5 if au_bord else 0.3))
-	_fumer(e, quoi, loin * 1.5, {"arrive_s": 0.6, "monte": 0.1})
+	var mottes: Array[Dictionary] = []
+	for i in int(r["montent"]):
+		var sens := devant.rotated(Vector3.UP, demi_angle * randf_range(-0.8, 0.8))
+		fleches.append([_le_long((sens + Vector3.UP * randf_range(0.8, 1.6)).normalized(), Vector3.UP * 1.5 + sens * 0.6),
+			Color(randf() * float(r["toutes_les_s"]), randf(), 1.0)])
+	for i in int(r["tombent"]):
+		var part := (1.0 if i % 8 == 0 else -1.0) if i % 4 == 0 else randf_range(-0.92, 0.92)
+		var sens := devant.rotated(Vector3.UP, demi_angle * part)
+		var la := sens * portee * sqrt(randf_range(0.03, 1.0))
+		var sol := Sol.sous(monde, depart + la + Vector3.UP * 2.0, Sol.DESCENTE)
+		if sol.is_empty():
+			continue
+		var ici: Vector3 = sol["position"] - e.pied
+		var chute := (sens.rotated(Vector3.UP, randf_range(-0.25, 0.25)) * randf_range(0.3, 0.6) + Vector3.DOWN).normalized()
+		var instant := vol + randf() * float(r["toutes_les_s"])
+		fleches.append([_le_long(chute, ici - chute * 0.3), Color(instant, randf(), 0.0)])
+		quoi.append(_bouffee(ici + Vector3.UP * 0.12, sens * 0.3 + Vector3.UP * randf_range(0.3, 0.7), randf_range(0.6, 1.1),
+			randf_range(0.5, 0.9), instant, claire, 0.6))
+		for k in int(r["debris"]):
+			var motte := _morceau(ici, _cap(k, int(r["debris"])) * randf_range(0.5, 1.6) + Vector3.UP * randf_range(1.5, 3.2), randf_range(0.04, 0.12), 0.35)
+			motte["retard"] = instant
+			mottes.append(motte)
+	if not quoi.is_empty():
+		_fumer(e, quoi, portee * 1.3, {"arrive_s": 0.25, "monte": 0.2})
+		_repandre(e, mottes)
+	var bois := _fleche_nue(modele)
+	var vol_commun := {"vitesse": r["vitesse"], "vol_s": vol}
+	if bois[0] != null:
+		_lancer_la_volee(e, "Fleches", bois[0], _matiere(VOLEE, vol_commun.merged({"habit": bois[1], "reste_s": r["reste_s"]})), fleches, portee)
+	_lancer_la_volee(e, "Traits", _dresser_un_trait(), _matiere(VOLEE_TRAIT, vol_commun.merged({"opacite": r["trait_opacite"]})), fleches, portee)
 	return e
+
+
+# La pointe vers [param axe], posée en [param ici].
+func _le_long(axe: Vector3, ici: Vector3) -> Transform3D:
+	var cote := axe.cross(Vector3.UP if absf(axe.y) < 0.95 else Vector3.RIGHT).normalized()
+	return Transform3D(Basis(cote, axe, cote.cross(axe)).rotated(axe, randf() * TAU).scaled_local(Vector3.ONE * float(sorts["pluie_fleches"]["taille"])), ici)
+
+
+# Toute la volée en un seul dessin ; volee.gdshader la fait voler, d'après l'âge de l'effet.
+func _lancer_la_volee(e: EffetLance, nom: String, maille: Mesh, m: ShaderMaterial, fleches: Array, portee: float) -> void:
+	var groupe := MultiMesh.new()
+	groupe.transform_format = MultiMesh.TRANSFORM_3D
+	groupe.use_custom_data = true
+	groupe.mesh = maille
+	groupe.instance_count = fleches.size()
+	for i in fleches.size():
+		groupe.set_instance_transform(i, fleches[i][0])
+		groupe.set_instance_custom_data(i, fleches[i][1])
+	groupe.custom_aabb = AABB(Vector3.ZERO, Vector3.ZERO).grow(portee + 18.0)
+	var volee := MultiMeshInstance3D.new()
+	volee.name = nom
+	volee.multimesh = groupe
+	volee.material_override = m
+	volee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	e.add_child(volee)
+	volee.global_position = e.pied
+	e.suivre(m)
+
+
+# [maille, image] de la flèche du sort, lues une fois ; [null, null] si le modèle manque.
+func _fleche_nue(chemin: String) -> Array:
+	if not _fleches_nues.has(chemin):
+		_fleches_nues[chemin] = [null, null]
+		if ResourceLoader.exists(chemin):
+			var scene := (load(chemin) as PackedScene).instantiate()
+			for corps: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false) + ([scene] if scene is MeshInstance3D else []):
+				var peau := corps.get_active_material(0) as BaseMaterial3D
+				_fleches_nues[chemin] = [corps.mesh, peau.albedo_texture if peau != null else null]
+			scene.free()
+	return _fleches_nues[chemin]
 
 
 # --- La pluie de météores ---------------------------------------------------------------------------
@@ -797,6 +864,19 @@ static func _dresser_un_ruban() -> ArrayMesh:
 	return outil.commit()
 
 
+# Deux bandes croisées derrière une flèche, visibles de partout.
+func _dresser_un_trait() -> ArrayMesh:
+	if _trait == null:
+		var outil := SurfaceTool.new()
+		outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for cote: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+			for coin: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+				outil.set_uv(coin)
+				outil.add_vertex(cote * (coin.x - 0.5) * 0.11 + Vector3.DOWN * coin.y * 3.4)
+		_trait = outil.commit()
+	return _trait
+
+
 # Un brin debout, haut de 1, plié en trois.
 static func _dresser_un_brin() -> ArrayMesh:
 	var outil := SurfaceTool.new()
@@ -857,7 +937,7 @@ func _prechauffer() -> void:
 	camera.add_child(temoin)
 	var x := -0.6
 	for eclaire: bool in [true, false]:
-		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, RONDE, LAME, GIVRE_AU_SOL]:
+		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, RONDE, LAME, GIVRE_AU_SOL, VOLEE, VOLEE_TRAIT]:
 			var carre := MeshInstance3D.new()
 			carre.mesh = _carre
 			carre.material_override = _matiere(shader, {"nuages": NUAGES, "terre": TERRE, "pierre": ROCHE, "age": 0.2})

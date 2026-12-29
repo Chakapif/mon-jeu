@@ -19,7 +19,7 @@ var _effets: Node:
 			_effets = Effets.de(self)
 		return _effets
 var _dernier_pas := Vector3.ZERO
-var _souffle_dans := 0.0  # secondes avant le prochain souffle de la pluie de flèches
+var _volee_dans := 0.0  # secondes avant la prochaine volée de la pluie de flèches
 
 
 func _ready() -> void:
@@ -33,11 +33,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	# L'éventail suit la caméra ; étourdi, il ne tire plus.
 	if _ultimes.en_cours() == _ultimes.FLECHES and _joueur.is_on_floor() and not Etourdissement.est_etourdi(_joueur):
-		_souffle_dans -= delta
-		if _souffle_dans <= 0.0:
-			_souffle_dans = float(_effets.sorts["pluie_fleches"]["toutes_les_s"])
-			_effets.souffler_l_eventail(_joueur.get_parent(), _joueur.global_position, _ultimes._pouvoirs.direction_de_coup(),
-				deg_to_rad(float(_ultimes._capacite["demi_angle"])))
+		_volee_dans -= delta
+		if _volee_dans <= 0.0:
+			_volee_dans = float(_effets.sorts["pluie_fleches"]["toutes_les_s"])
+			var fiche: Dictionary = _ultimes._capacite
+			_effets.pleuvoir(_joueur.get_parent(), _joueur.global_position, _ultimes._pouvoirs.direction_de_coup(),
+				float(fiche["portee"]), deg_to_rad(float(fiche["demi_angle"])), fiche["modele"])
 	if _ultimes.en_cours() == _ultimes.GEANT and _joueur.is_on_floor() \
 			and _joueur.global_position.distance_to(_dernier_pas) > PAS_M:
 		_dernier_pas = _joueur.global_position

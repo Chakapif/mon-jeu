@@ -147,6 +147,7 @@ func _pluie_de_fleches() -> void:
 			"100 de mana, 90 s d'attente")
 		await _secondes(0.5)
 		_verifier(_des_talents.ultimes._zone.is_empty() and _des_talents.ultimes._effets_reels() != null, "rien n'est peint au sol : l'éventail se lit aux flèches")
+		_verifier(_joueur.get_parent().find_children("Volee*", "", false, false).any(func(v: Node) -> bool: return v.has_node("Fleches")), "des flèches pleuvent devant lui")
 		await _secondes(8.5)
 		var nombres := devant.map(func(e: Node3D) -> int: return _recus(e, "pluie_fleches_elfe"))
 		_verifier(nombres.all(func(n: int) -> bool: return n == 10), "dix flèches chacun, pas plus %s" % [nombres])
