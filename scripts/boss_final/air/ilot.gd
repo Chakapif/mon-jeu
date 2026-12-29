@@ -50,7 +50,7 @@ func _ready() -> void:
 	_montrer("Ile1", usage.capitalize())
 	var flanc := MeshInstance3D.new()
 	flanc.name = "Flanc"
-	flanc.mesh = Monde.forme(usage.capitalize() + "Flanc")
+	Monde.habiller(flanc, usage.capitalize() + "Flanc")
 	flanc.material_override = Monde.matiere_de_flanc(_teinte)
 	get_node("Ile1").add_child(flanc)
 	_socle = AnimatableBody3D.new()
@@ -183,7 +183,7 @@ func _dalle() -> ConvexPolygonShape3D:
 func _montrer(noeud: String, forme: String, angle := 0.0) -> void:
 	var visuel := MeshInstance3D.new()
 	visuel.name = noeud
-	visuel.mesh = Monde.forme(forme)
+	Monde.habiller(visuel, forme)
 	visuel.material_override = Monde.matiere(forme, _teinte)
 	visuel.rotation.y = angle
 	add_child(visuel)

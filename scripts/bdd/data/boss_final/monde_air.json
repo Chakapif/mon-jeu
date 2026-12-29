@@ -1,6 +1,12 @@
 {
 	"_": "Le décor du combat du Griffon (scripts/boss_final/air/monde_air.gd et ilot.gd) : trois îlots de roche au-dessus d'une mer de nuages, des sommets au loin. Rien ici ne change les règles : la taille, la place et la chute des îlots sont dans air.json. Couleurs en rouge, vert, bleu de 0 à 1. « couvert » : part d'herbe ou de terre sur ce qui regarde le ciel.",
 	"soleil": { "azimut_deg": 248.0, "hauteur_deg": 27.0, "couleur": [1.0, 0.95, 0.88], "energie": 1.45 },
+	"_ombre": "L'ombre du soleil. « legere » : vrai, les réglages « allegee » ; faux, ceux d'avant (« entiere »), pour comparer. « tranches » : 1 ou 2 ; à deux, elles se partagent la même image et tout est dessiné deux fois. « distance_m » : plus loin, pas d'ombre (deux îlots voisins sont à 38 m). « sans_ombre » : les formes d'ilots.glb qui n'en projettent plus : la roche qui pend sous les îlots n'ombrait que les nuages, le reste est à plat ou tout petit.",
+	"ombre": {
+		"legere": true,
+		"allegee": { "tranches": 1, "distance_m": 50.0, "sans_ombre": ["RocFlanc", "RuinesFlanc", "NidFlanc", "Dallage", "Paille", "PlumesPosees"] },
+		"entiere": { "tranches": 2, "distance_m": 75.0, "sans_ombre": [] }
+	},
 	"_rebond": "Le jour renvoyé par la mer de nuages, qui éclaire le dessous des îlots.",
 	"rebond": { "couleur": [0.62, 0.72, 0.88], "energie": 0.7 },
 	"ambiante": { "couleur": [0.54, 0.6, 0.7], "energie": 0.95 },

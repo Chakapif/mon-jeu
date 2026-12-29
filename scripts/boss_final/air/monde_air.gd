@@ -19,6 +19,7 @@ const Ambiance := preload("res://scripts/ambiance.gd")
 const PAROI := preload("res://scripts/boss_final/monde/paroi.gdshader")
 const STRATES := "res://assets/boss_final/monde/strates"
 const FALAISE := "res://assets/boss_final/monde/falaise"
+const GROUPE := "formes_du_monde_air"
 
 ## Ciel, brume et lumière d'ici, posés sur la caméra des héros.
 var environnement: Environment
@@ -72,6 +73,30 @@ static func matiere_de_flanc(teinte := Color.WHITE) -> ShaderMaterial:
 	return m
 
 
+## Pose une forme d'ilots.glb sur [param visuel], qui n'ombre que si « ombre » le veut.
+static func habiller(visuel: MeshInstance3D, nom: String) -> void:
+	visuel.mesh = forme(nom)
+	visuel.set_meta("forme", nom)
+	visuel.add_to_group(GROUPE)
+	var ombre: Dictionary = ReglagesBossFinal.lire("monde_air")["ombre"]
+	_ombrer(visuel, ombre["allegee" if ombre["legere"] else "entiere"])
+
+
+static func _ombrer(visuel: MeshInstance3D, reglage: Dictionary) -> void:
+	visuel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if visuel.get_meta("forme") in reglage["sans_ombre"] \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## L'ombre du soleil : allégée, ou comme avant. Change aussi pendant le combat, pour mesurer.
+func regler_l_ombre(legere: bool) -> void:
+	var reglage: Dictionary = _r["ombre"]["allegee" if legere else "entiere"]
+	_soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if int(reglage["tranches"]) == 1 \
+		else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_soleil.directional_shadow_max_distance = float(reglage["distance_m"])
+	for visuel: MeshInstance3D in get_tree().get_nodes_in_group(GROUPE):
+		_ombrer(visuel, reglage)
+
+
 func _ready() -> void:
 	name = "Monde"
 	var r: Dictionary = _r["soleil"]
@@ -82,9 +107,8 @@ func _ready() -> void:
 	_soleil.light_specular = 0.2
 	_soleil.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	_soleil.shadow_enabled = true
-	_soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	_soleil.directional_shadow_max_distance = 75.0
 	_soleil.visible = false
+	regler_l_ombre(_r["ombre"]["legere"])
 	add_child(_soleil)
 	_soleil.basis = Basis.looking_at(-vers)
 	# Le jour que la mer de nuages renvoie : sans lui, le dessous des îlots serait noir. Il vient
@@ -109,7 +133,7 @@ func _ready() -> void:
 
 ## Le monde s'ouvre devant [param joueurs].
 func arriver(joueurs: Array) -> void:
-	get_node("/root/Debug").noter("decor", "monde de l'air : le décor s'ouvre")
+	get_node("/root/Debug").noter("decor", "monde de l'air : le décor s'ouvre, ombre %s" % ("allégée" if _r["ombre"]["legere"] else "entière"))
 	var carte := get_world_3d().environment
 	var e: Environment = carte.duplicate() if carte != null else Environment.new()
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
