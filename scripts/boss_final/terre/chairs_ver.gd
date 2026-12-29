@@ -187,8 +187,6 @@ static func acide(rayon: float) -> MeshInstance3D:
 	return nappe
 
 
-# Une grille de points : [param point] (i, j) -> [place, uv, couleur]. [param boucle] : la
-# dernière colonne rejoint la première, sans couture dans la lumière.
 ## Son cœur : deux lobes de chair et la fourche d'où partent les veines.
 static func coeur(rayon: float) -> ArrayMesh:
 	var bruit := FastNoiseLite.new()
@@ -198,7 +196,7 @@ static func coeur(rayon: float) -> ArrayMesh:
 	var tour := 48
 	return _nappe(tour, 30, func(i: int, j: int) -> Array:
 		var angle := float(i % tour) / tour * TAU
-		var part := float(j) / 30.0
+		var part := clampf(float(j) / 30.0, 0.01, 0.99)
 		var haut := -cos(part * PI)
 		var sens := Vector3(sin(angle) * sin(part * PI), haut, cos(angle) * sin(part * PI))
 		var bosse := bruit.get_noise_3dv(sens * rayon * 2.0)
@@ -209,6 +207,8 @@ static func coeur(rayon: float) -> ArrayMesh:
 		return [sens * loin * Vector3(1.0, 1.15, 0.92), Vector2(float(i) / tour * 3.0, part * 1.6), Color(ombre, ombre, ombre)], true)
 
 
+# Une grille de points : [param point] (i, j) -> [place, uv, couleur]. [param boucle] : la
+# dernière colonne rejoint la première, sans couture dans la lumière.
 static func _nappe(tour: int, rangs: int, point: Callable, boucle: bool) -> ArrayMesh:
 	var places := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -229,13 +229,17 @@ static func _nappe(tour: int, rangs: int, point: Callable, boucle: bool) -> Arra
 			var u := places[j * large + apres] - places[j * large + avant]
 			var v := places[mini(j + 1, rangs) * large + i] - places[maxi(j - 1, 0) * large + i]
 			normales.append(v.cross(u).normalized())
-			u = u.normalized()
-			tangentes.append_array([u.x, u.y, u.z, 1.0])
+			# Le relief suit les UV : la tangente longe U, l'autre axe remonte V.
+			var de_u: Vector2 = uvs[j * large + mini(i + 1, tour)] - uvs[j * large + maxi(i - 1, 0)]
+			var de_v: Vector2 = uvs[mini(j + 1, rangs) * large + i] - uvs[maxi(j - 1, 0) * large + i]
+			var sens := signf(de_u.x * de_v.y - de_v.x * de_u.y)
+			var tangente := ((u * de_v.y - v * de_u.y) * sens).normalized()
+			tangentes.append_array([tangente.x, tangente.y, tangente.z, sens])
 	var coins := PackedInt32Array()
 	for j in rangs:
 		for i in tour:
 			var a := j * large + i
-			coins.append_array([a, a + large, a + large + 1, a, a + large + 1, a + 1])
+			coins.append_array([a, a + large + 1, a + large, a, a + 1, a + large + 1])
 	var tout := []
 	tout.resize(Mesh.ARRAY_MAX)
 	tout[Mesh.ARRAY_VERTEX] = places
