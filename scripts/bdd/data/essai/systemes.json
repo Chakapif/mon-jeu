@@ -70,6 +70,8 @@
 	"attaque_1_zone": true,
 	"roi_dechu": true,
 	"construction": true,
+	"esquive_parfaite": true,
+	"mise_a_mort": true,
 	"heros_rodeur": true,
 	"meteorites": true,
 	"geants_vague": true,
