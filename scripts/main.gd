@@ -192,19 +192,16 @@ func _changer_de_chateau() -> void:
 	move_child(nouveau, rang)
 	# À part : tout ce qui est sous Chateau en est un bâtiment (carte, murs cassables).
 	add_child(load("res://scenes/chateau_nord/cour.tscn").instantiate())
-	# Les étals et les mannequins changent d'allure, collisions comprises : mêmes noms, mêmes places.
-	for lieu: Array in [["Essais/Marche", "Etal*", "res://scenes/chateau_nord/etals.tscn"],
-			["Essais/MaitreDArmes", "Mannequin*", "res://scenes/chateau_nord/mannequins.tscn"]]:
-		var endroit := get_node_or_null(lieu[0])
-		if endroit == null:
-			continue
-		for vieux in endroit.find_children(lieu[1], "StaticBody3D", false, false):
+	# Les étals changent d'allure, collisions comprises : mêmes noms, mêmes places.
+	var marche := get_node_or_null("Essais/Marche")
+	if marche != null:
+		for vieux in marche.find_children("Etal*", "StaticBody3D", false, false):
 			vieux.free()
-		var allure: Node = load(lieu[2]).instantiate()
-		for corps in allure.get_children():
-			corps.owner = null
-			corps.reparent(endroit, false)
-		allure.free()
+		var etals: Node = load("res://scenes/chateau_nord/etals.tscn").instantiate()
+		for etal in etals.get_children():
+			etal.owner = null
+			etal.reparent(marche, false)
+		etals.free()
 	get_node("/root/Debug").noter("chateau", "Forteresse du Nord en place : %d bâtiments" % nouveau.get_child_count())
 
 

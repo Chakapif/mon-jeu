@@ -66,7 +66,7 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		_verifier(current_scene.get_node("Chateau").scene_file_path == ANCIEN, "l'ancien château est là")
 		_verifier(not Catalogue.systeme_actif("chateau_nord"), "la Forteresse du Nord est éteinte")
-		_verifier(not current_scene.has_node("CourChateauNord") and _marche_du_nord().is_empty(),
+		_verifier(not current_scene.has_node("CourChateauNord") and _etals_du_nord().is_empty(),
 			"ni sa cour, ni ses étals")
 
 	print("\n-- Carte d'essai --")
@@ -117,29 +117,27 @@ func _tester_matieres(chateau: Node3D) -> void:
 	_verifier(fautes.is_empty(), "la pierre d'abord, et aucune matière assombrie %s" % ", ".join(fautes))
 
 
-# Les étals et les mannequins faits pour la Forteresse.
-func _marche_du_nord() -> Array:
-	return current_scene.find_children("*", "StaticBody3D", true, false).filter(func(corps: Node) -> bool:
+# Les étals faits pour la Forteresse.
+func _etals_du_nord() -> Array:
+	return current_scene.find_children("Etal*", "StaticBody3D", true, false).filter(func(corps: Node) -> bool:
 		return corps.get_children().any(func(piece: Node) -> bool: return piece.scene_file_path.begins_with("res://assets/chateau_nord/")))
 
 
-# Nouvelle allure ici seulement : les scènes du marché servent aussi à Jeanzantest.
+# Nouvelle allure ici seulement : la scène du marché sert aussi à Jeanzantest.
 func _tester_marche() -> void:
-	var neufs := _marche_du_nord()
-	for lieu: Array in [["Essais/Marche", "Etal*", 3], ["Essais/MaitreDArmes", "Mannequin*", 2]]:
-		var endroit := current_scene.get_node(lieu[0])
-		var ancien: Node = load(endroit.scene_file_path).instantiate()
-		var corps := endroit.find_children(lieu[1], "StaticBody3D", false, false)
-		var bien: bool = corps.size() == lieu[2]
-		for c: StaticBody3D in corps:
-			var avant := ancien.get_node_or_null(String(c.name)) as StaticBody3D
-			bien = bien and avant != null and avant.transform.is_equal_approx(c.transform) and c in neufs \
-				and avant.collision_layer == c.collision_layer
-			_tester_ce_qui_arrete(c)
-		_verifier(bien, "%s : les nouveaux modèles aux mêmes places, les anciens partis" % lieu[0])
-		ancien.free()
-		var ailleurs := Array(ResourceLoader.get_dependencies(endroit.scene_file_path))
-		_verifier(not ailleurs.is_empty() and not str(ailleurs).contains("chateau_nord"), "%s : l'ancienne allure reste sur les autres cartes" % lieu[0])
+	var marche := current_scene.get_node("Essais/Marche")
+	var ancien: Node = load(marche.scene_file_path).instantiate()
+	var etals := marche.find_children("Etal*", "StaticBody3D", false, false)
+	var bien := etals.size() == 3 and _etals_du_nord().size() == 3
+	for etal: StaticBody3D in etals:
+		var avant := ancien.get_node_or_null(String(etal.name)) as StaticBody3D
+		bien = bien and avant != null and avant.transform.is_equal_approx(etal.transform) \
+			and avant.collision_layer == etal.collision_layer
+		_tester_ce_qui_arrete(etal)
+	_verifier(bien, "les trois étals : nouveaux modèles aux mêmes places, les anciens partis")
+	ancien.free()
+	var ailleurs := Array(ResourceLoader.get_dependencies(marche.scene_file_path))
+	_verifier(not ailleurs.is_empty() and not str(ailleurs).contains("chateau_nord"), "l'ancien marché reste sur les autres cartes")
 
 
 # On ne bute pas dans le vide : le dessin remplit chaque collision, d'un bord à l'autre.
