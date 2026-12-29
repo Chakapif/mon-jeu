@@ -34,6 +34,8 @@ const ROUSSIS := "effets_sorts_heros_roussis"
 const COUPES_DE_PLAQUE := 5  # par côté
 const COUPES := 22  # d'un filet de lumière
 const SONDES := 32  # où le sol se cherche, autour du cercle des météores
+const MAIN := "handslot.r"  # l'os qui tient l'arme
+const TRAINE := TAU * 0.62   # l'air fendu derrière la lame, en radians
 
 var sorts := {}
 var _filet: ArrayMesh
@@ -406,8 +408,7 @@ func roussir(cible: Node3D) -> void:
 
 ## Il tourne : herbe, cailloux et poussière partent en rond avec lui, jusqu'au bord exact de
 ## ce qu'il blesse. À finir par finir_la_ronde().
-## [param tours] : un par passe du sort, comme son geste.
-func tourner(heros: Node3D, rayon: float, secondes: float, tours: int) -> Node3D:
+func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
 	var r: Dictionary = sorts["tourbillon"]
 	var e := _ouvrir(heros, "Ronde", heros.global_position, rayon, secondes + 1.4)
 	for lot: Array in [[_brin, "brins", 0.0, Vector2(0.16, 0.40)], [_caillou, "cailloux", 1.0, Vector2(0.04, 0.15)]]:
@@ -427,7 +428,7 @@ func tourner(heros: Node3D, rayon: float, secondes: float, tours: int) -> Node3D
 	# L'air fendu : deux rubans, un peu penchés l'un par rapport à l'autre.
 	if _ruban == null:
 		_ruban = _dresser_un_ruban()
-	var lame := _matiere(LAME, {"nuages": NUAGES, "vitesse": TAU * tours / secondes, "opacite": r["lame_opacite"]})
+	var lame := _matiere(LAME, {"nuages": NUAGES, "opacite": r["lame_opacite"]})
 	for i in 2:
 		var ruban := MeshInstance3D.new()
 		ruban.name = "Lame"
@@ -440,6 +441,10 @@ func tourner(heros: Node3D, rayon: float, secondes: float, tours: int) -> Node3D
 		e.add_child(ruban, true)
 	e.suivre(lame)
 	e.set_meta("lame", lame)
+	for corps: Skeleton3D in heros.get_node("Knight").find_children("*", "Skeleton3D", true, false):
+		if corps.find_bone(MAIN) >= 0:
+			e.set_meta("corps", corps)
+			break
 	# La poussière tourne aussi, plus lente ; son front est le bord de la zone.
 	var claire := Color(str(sorts["poussiere"]))
 	var bouffees: Array[Dictionary] = []
@@ -452,10 +457,14 @@ func tourner(heros: Node3D, rayon: float, secondes: float, tours: int) -> Node3D
 	return e
 
 
-## Il avance en tournant : la poussière part du sol où il est.
+## Il avance en tournant : la poussière part du sol où il est, et l'air se fend derrière sa main.
 func suivre_la_ronde(e: Node3D) -> void:
 	for fumee: ShaderMaterial in e._fumees:
 		fumee.set_shader_parameter("pied", e.global_position)
+	var corps: Skeleton3D = e.get_meta("corps") if e.has_meta("corps") else null
+	if is_instance_valid(corps):
+		var main := e.to_local(corps.global_transform * corps.get_bone_global_pose(corps.find_bone(MAIN)).origin)
+		(e.get_meta("lame") as ShaderMaterial).set_shader_parameter("tour", atan2(main.z, main.x) - TRAINE)
 
 
 ## Il s'arrête : ce qui tournait file droit et retombe, là où il était.
@@ -891,7 +900,7 @@ static func _dresser_un_ruban() -> ArrayMesh:
 	var coupes := 40
 	for i in coupes + 1:
 		var part := float(i) / coupes
-		var sens := Vector3.RIGHT.rotated(Vector3.UP, -part * TAU * 0.62)
+		var sens := Vector3.RIGHT.rotated(Vector3.UP, -part * TRAINE)
 		for cote in 3:  # creusé, comme le trajet d'une lame qui penche
 			outil.set_uv(Vector2(part, cote / 2.0))
 			outil.set_normal(Vector3.UP)
