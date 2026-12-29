@@ -10,7 +10,7 @@ extends Node3D
 ## Aucun n'arrête personne.
 
 const PAVE := 14.0      # m
-const PORTEE_VUE := 95.0
+const PORTEE_VUE := 70.0  # m ; ceux du pont se voient de partout
 const CASE := 2.0       # m, pour chercher vite
 const SABRES := ["sabre_a", "sabre_a", "sabre_a", "sabre_b", "sabre_b", "sabre_c"]
 const NAGINATA := "naginata"
@@ -64,15 +64,15 @@ func _case(ou: Vector3) -> Vector2i:
 
 
 func _dessiner() -> void:
-	var paquets := {}  # [sorte, carré] -> rangs
+	var paquets := {}  # [sorte, carré, sur le pont] -> rangs
 	for rang in lames.size():
 		var ou: Vector3 = lames[rang]["ou"]
-		var cle := [lames[rang]["sorte"], floori(ou.x / PAVE), floori(ou.z / PAVE)]
+		var cle := [lames[rang]["sorte"], floori(ou.x / PAVE), floori(ou.z / PAVE), _monde.sur_le_pont(ou.x, ou.z)]
 		(paquets.get_or_add(cle, []) as Array).append(rang)
 	var mailles := {}
 	for cle: Array in paquets:
 		if not mailles.has(cle[0]):
-			mailles[cle[0]] = _monde.piece(cle[0])
+			mailles[cle[0]] = _monde.piece_legere(cle[0])
 		var paquet := MultiMesh.new()
 		paquet.transform_format = MultiMesh.TRANSFORM_3D
 		paquet.mesh = mailles[cle[0]]
@@ -83,10 +83,12 @@ func _dessiner() -> void:
 			lame["paquet"] = paquet
 			lame["rang"] = i
 		var vue := MultiMeshInstance3D.new()
-		vue.name = "%s_%d_%d" % cle
+		vue.name = "%s_%d_%d_%s" % cle
 		vue.multimesh = paquet
 		vue.material_override = _monde.matiere("acier")
-		vue.visibility_range_end = PORTEE_VUE
+		if not cle[3]:  # dans la plaine : pas d'ombre, elle coûte autant que le sabre
+			vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			vue.visibility_range_end = PORTEE_VUE
 		add_child(vue)
 
 
