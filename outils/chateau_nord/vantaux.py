@@ -29,8 +29,8 @@ def vantail(nom, demi, naissance, cle, graine):
 	_couchees(P, libre, haut, bord)
 	hauteurs = [.42, (naissance + .3) * .5, naissance - .12]
 	for y in hauteurs:
-		_penture(P, y, L * .93, .055, 1)
-		_penture(P, y, L * .80, -.063, -1)
+		_penture(P, y, L * .80, .068, 1)
+		_penture(P, y, L * .72, -.068, -1)
 		tube(P, (-.005, y - .13, -.085), .038, .038, .26, "fer", n=8, k=1)  # le gond
 	_cercler(P, L, naissance, haut)
 	_ferrer_le_bas(P, libre)
