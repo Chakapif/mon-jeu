@@ -4,6 +4,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const BancCombat := preload("res://scripts/banc_combat.gd")
 
 var _echecs := 0
 var _joueur: CharacterBody3D
@@ -81,6 +82,7 @@ func _observer(e: Node3D) -> Dictionary:
 
 
 func _lancer() -> void:
+	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
 	await _charger("essai")
 	var id := "coup_puissant"
 	var e: Node3D = await _squelette()
