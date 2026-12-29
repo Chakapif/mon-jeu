@@ -1,0 +1,51 @@
+{
+	"id": "nature_lande",
+	"nom": "Haute lande froide",
+	"description": "Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, des souches et du bois tombé à la place des arbres et rochers colorés. Les obstacles ne changent pas : même place, même taille, même bois, même pierre.",
+	"ou": "Partout sur la carte d'essai : la forêt du départ, les rochers de la plaine et des collines.",
+	"lieu": null,
+	"comment": "Marcher dans la forêt, abattre un arbre, casser un rocher. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.",
+	"trace": "\\[reglage\\] Système « nature_lande »",
+	"reglages": [
+		{
+			"nom": "Distance des arbres complets (m)",
+			"fichier": "scripts/bdd/data/nature.json",
+			"cle": "distances.pres"
+		},
+		{
+			"nom": "Distance des arbres allégés (m)",
+			"fichier": "scripts/bdd/data/nature.json",
+			"cle": "distances.moyen"
+		},
+		{
+			"nom": "Distance des buissons et cailloux (m)",
+			"fichier": "scripts/bdd/data/nature.json",
+			"cle": "distances.petits"
+		},
+		{
+			"nom": "Distance des ombres d'arbres (m)",
+			"fichier": "scripts/bdd/data/nature.json",
+			"cle": "distances.ombres"
+		},
+		{
+			"nom": "Clarté des arbres",
+			"fichier": "scripts/bdd/data/nature.json",
+			"cle": "matieres.arbre.lumiere"
+		},
+		{
+			"nom": "Teinte des rochers",
+			"fichier": "scripts/bdd/data/nature.json",
+			"cle": "matieres.rocher.teinte"
+		},
+		{
+			"nom": "Force du vent dans les branches",
+			"fichier": "scripts/bdd/data/nature.json",
+			"cle": "matieres.arbre.vent"
+		}
+	],
+	"etat": "jouable",
+	"issue": null,
+	"passer_au_jeu": "Poser le nœud Nature de scenes/essai.tscn dans scenes/main.tscn, puis mettre \"nature_lande\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"noeud": "Nature",
+	"systeme": "nature_lande"
+}

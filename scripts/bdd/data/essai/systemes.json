@@ -47,6 +47,7 @@
 	"ciel_spatial": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,
+	"nature_lande": true,
 	"dome_magique": true,
 	"tours_du_dome": true,
 	"tour_ouverte": true,

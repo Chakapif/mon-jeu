@@ -120,7 +120,7 @@ func _fendre(vers: Vector3) -> void:
 	var travers := vers.cross(Vector3.UP)
 	var entier := _pivot.get_child(0) as MeshInstance3D
 	var place := entier.global_transform
-	var peinture := entier.mesh.surface_get_material(0) as BaseMaterial3D
+	var peinture := entier.mesh.surface_get_material(0)
 	for i in 2:
 		var moitie := Node3D.new()
 		_pivot.add_child(moitie)
@@ -130,9 +130,13 @@ func _fendre(vers: Vector3) -> void:
 			_pivot.remove_child(entier)
 		moitie.add_child(dessin)
 		dessin.global_transform = place
-		var matiere := ShaderMaterial.new()
-		matiere.shader = FENDU
-		matiere.set_shader_parameter("dessin", peinture.albedo_texture)
+		var matiere: ShaderMaterial
+		if peinture is ShaderMaterial:  # un rocher de nature.gd : sa matière sait se fendre
+			matiere = peinture.duplicate()
+		else:
+			matiere = ShaderMaterial.new()
+			matiere.shader = FENDU
+			matiere.set_shader_parameter("dessin", peinture.albedo_texture)
 		matiere.set_shader_parameter("travers", (place.basis.inverse() * travers).normalized())
 		matiere.set_shader_parameter("cote", _cote(i))
 		dessin.material_override = matiere
@@ -177,8 +181,14 @@ func _souche(rocher: StaticBody3D) -> Node3D:
 	_joueur.get_parent().add_child(gravats)
 	gravats.global_position = rocher.global_position
 	var espace := rocher.get_world_3d().direct_space_state
+	var restes := Arbres.restes(rocher)
 	for i in int(reglages["gravats"]):
-		var caillou := (GRAVATS[i % GRAVATS.size()] as PackedScene).instantiate() as Node3D
+		var caillou: Node3D
+		if restes.is_empty():
+			caillou = (GRAVATS[i % GRAVATS.size()] as PackedScene).instantiate()
+		else:
+			caillou = MeshInstance3D.new()
+			caillou.mesh = restes[i % restes.size()]
 		gravats.add_child(caillou)
 		# L'angle d'or les éparpille sans hasard ni paquet.
 		var pas := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * _largeur * (0.25 + 0.6 * i / float(reglages["gravats"]))

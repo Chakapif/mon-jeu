@@ -1,0 +1,54 @@
+{
+	"_": "La haute lande froide de la carte d'essai (scripts/nature.gd, système nature_lande) : quels arbres et quels rochers se dessinent à la place des anciens, jusqu'où, et leurs couleurs. Les obstacles ne changent pas. Teintes en rouge, vert, bleu ; 1 = l'image telle quelle.",
+	"dossier": "res://assets/nature/",
+	"decors": ["Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers"],
+	"arbres": {
+		"Tree_1": "pin_vieux",
+		"Tree_2": "pin_fin",
+		"Tree_3": "pin_vieux",
+		"Tree_4": "sapin_fin",
+		"Tree_Bare_1": "mort_vieux",
+		"Tree_Bare_2": "mort_fin"
+	},
+	"buissons": { "Bush_1": "buisson_nu", "Bush_3": "buisson_nu", "Bush_4": "buisson_nu" },
+	"rochers": {
+		"Rock_1_N": "menhir_a",
+		"Rock_1_O": "menhir_b",
+		"Rock_1_Q": "menhir_c",
+		"Rock_3_M": "bloc_a",
+		"Rock_3_N": "bloc_b",
+		"Rock_3_O": "bloc_c",
+		"Rock_1_A": "caillou_a",
+		"Rock_2_A": "caillou_b",
+		"Rock_3_A": "caillou_c"
+	},
+	"_distances": "En mètres, depuis la caméra. Un arbre est complet jusqu'à « pres », allégé jusqu'à « moyen », puis fait de deux panneaux croisés jusqu'au bout de la carte : l'horizon ne se vide jamais. Les petites choses (buissons, cailloux, bois tombé) s'arrêtent à « petits ». « ombres » : jusqu'où un arbre fait de l'ombre. « pas » : la caméra doit bouger d'autant avant de refaire le tri.",
+	"distances": { "pres": 22.0, "moyen": 55.0, "petits": 45.0, "ombres": 45.0, "pas": 1.5 },
+	"matieres": {
+		"arbre": { "shader": "arbre", "image": "arbres.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.75, "ecorce": 0.5, "vent": 0.1 },
+		"loin": { "shader": "arbre", "image": "panneaux.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.7, "ecorce": 1.0, "vent": 0.0, "densite": 36.0 },
+		"buisson": { "shader": "arbre", "image": "arbres.webp", "teinte": [0.95, 0.9, 0.82], "saturation": 0.8, "lumiere": 0.75, "ecorce": 1.0, "vent": 0.1 },
+		"rocher": { "shader": "roche", "image": "rocher.webp", "relief": "rocher_relief.webp", "detail": "lichen.webp", "teinte": [0.47, 0.465, 0.43], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 0.45, "moyenne": 0.052 },
+		"caillou": { "shader": "roche", "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.47, 0.465, 0.43], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 },
+		"souche": { "shader": "roche", "image": "souche.webp", "relief": "souche_relief.webp", "detail": "lichen.webp", "teinte": [0.72, 0.72, 0.74], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 },
+		"tronc": { "shader": "roche", "image": "tronc.webp", "relief": "tronc_relief.webp", "detail": "lichen.webp", "teinte": [0.72, 0.72, 0.74], "teinte_mousse": [0.7, 0.8, 0.5], "mousse": 1.0, "saturation": 0.6, "ech_detail": 0.7, "moyenne": 0.052 }
+	},
+	"_matiere_de": "Ce qui n'est pas cité ici prend « rocher ».",
+	"matiere_de": { "buisson_nu": "buisson", "caillou_a": "caillou", "caillou_b": "caillou", "caillou_c": "caillou", "souche": "souche", "tronc_fin": "tronc" },
+	"petits": ["caillou_a", "caillou_b", "souche", "tronc_fin", "buisson_nu"],
+	"_restes": "Ce qui reste au sol après la coupe d'un arbre ou la casse d'un rocher.",
+	"restes": { "arbre": ["souche"], "rocher": ["caillou_a", "caillou_c"] },
+	"_au_pied": "Ce qui traîne au pied des arbres, sans rien bloquer : essais par arbre, distance au tronc (m), et chance de chaque chose à chaque essai.",
+	"au_pied": {
+		"graine": 12,
+		"essais": 3,
+		"distance": [1.0, 3.4],
+		"bord": 190.0,
+		"choses": [
+			{ "genre": "buisson_nu", "chance": 0.3, "taille": 1.0 },
+			{ "genre": "caillou_a", "chance": 0.16, "taille": 1.1 },
+			{ "genre": "souche", "chance": 0.025, "taille": 0.8 },
+			{ "genre": "tronc_fin", "chance": 0.035, "taille": 1.3 }
+		]
+	}
+}

@@ -1,0 +1,329 @@
+extends Node3D
+## =============================================================================
+## nature.gd — La haute lande froide : arbres et rochers réalistes
+## =============================================================================
+## Posé sur la carte d'essai seulement (scenes/essai.tscn, nœud Essais/Nature),
+## éteint par le système « nature_lande ». Il cache l'ancien dessin des arbres,
+## des buissons et des rochers, et dessine le nouveau à la même place. Les corps
+## qui bloquent (troncs, rochers) ne changent pas : couper, miner, les chemins des
+## ennemis et la caméra marchent comme avant.
+##
+## Peu de dessins à la fois : un paquet MultiMesh par modèle et par distance.
+## Godot sait couper un paquet selon la distance (visibility_range), mais
+## seulement en entier : il faudrait des centaines de petits paquets. Ici on
+## range chaque arbre dans le paquet de sa distance quand la caméra bouge.
+## Tous les réglages sont dans bdd/data/nature.json.
+
+const SYSTEME := "nature_lande"
+const CHEMIN_REGLAGES := "res://scripts/bdd/data/nature.json"
+const Arbres := preload("res://scripts/arbres.gd")
+## Le relief de la carte : une grille de points, un tous les PAS_RELIEF mètres.
+const PAS_RELIEF := 2.5
+## Champ de vision de la caméra du jeu. La longue-vue, plus étroite, rapproche tout.
+const CHAMP := 70.0
+
+
+## Tout ce qui partage un modèle.
+class Groupe:
+	var reperes: Array[Transform3D] = []
+	var lieux := PackedVector2Array()
+	var tampons: Array[PackedFloat32Array] = []
+	var absents := {}  # rang -> true : coupé, cassé, ou secoué par le bûcheron
+	var niveaux: Array[MultiMeshInstance3D] = []  # près, moyen, loin ; ou un seul
+	var ombre: MultiMeshInstance3D
+	var petit := false
+
+
+@export var carte: NodePath = ^"../.."
+
+var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+var groupes := {}  # modèle -> Groupe
+
+var _maillages := {}
+var _matieres := {}
+var _hauteurs := PackedFloat32Array()
+var _cote := 0
+var _oeil := Vector3.INF
+var _zoom := 1.0
+var _a_trier: Array = []
+
+
+func _ready() -> void:
+	set_process(false)
+	if not Catalogue.systeme_actif(SYSTEME):
+		return
+	var racine := get_node(carte)
+	_lire_le_relief(racine.get_node("Terrain/Sol/Mesh"))
+	for nom: String in reglages["decors"]:
+		var decor := racine.get_node_or_null(nom)
+		if decor != null:
+			_reprendre(decor)
+	_semer_au_pied()
+	for modele: String in groupes:
+		_dessiner(modele)
+	set_process(true)
+
+
+# --- Pour arbres.gd : un arbre ou un rocher en particulier ---------------------
+
+func maillage(modele: String) -> Mesh:
+	if not _maillages.has(modele):
+		var scene := (load(reglages["dossier"] + modele + ".glb") as PackedScene).instantiate()
+		var dessin: MeshInstance3D = ([scene] + scene.find_children("*", "MeshInstance3D", true, false)).filter(
+			func(n: Node) -> bool: return n is MeshInstance3D)[0]
+		_maillages[modele] = dessin.mesh
+		dessin.mesh.surface_set_material(0, _matiere(_nom_de_matiere(modele)))
+		scene.free()
+	return _maillages[modele]
+
+
+func repere(modele: String, rang: int) -> Transform3D:
+	return groupes[modele].reperes[rang]
+
+
+func montrer(modele: String, rang: int, montre: bool) -> void:
+	var groupe: Groupe = groupes[modele]
+	if montre:
+		groupe.absents.erase(rang)
+	else:
+		groupe.absents[rang] = true
+	_trier(modele)
+
+
+## Ce qui reste au sol d'un arbre coupé (« arbre ») ou d'un rocher cassé (« rocher »).
+func restes(famille: String) -> Array:
+	return reglages["restes"][famille].map(maillage)
+
+
+# --- Reprendre l'ancien décor --------------------------------------------------
+
+func _reprendre(decor: Node) -> void:
+	# Les troncs et rochers qui bloquent, par place : leur dessin leur est rattaché.
+	var corps := {}
+	for c: StaticBody3D in decor.find_children("*", "StaticBody3D", true, false):
+		corps[_case(c.global_position)] = c
+	for paquet: MultiMeshInstance3D in decor.find_children("*", "MultiMeshInstance3D", true, false):
+		var modele := _modele(paquet.name)
+		if modele == "":
+			continue
+		var tampon := paquet.multimesh.buffer
+		for i in paquet.multimesh.instance_count:
+			var t := paquet.global_transform * Arbres.lire_dans(tampon, paquet.multimesh.instance_count, i)
+			_ajouter(modele, t, corps.get(_case(t.origin)))
+		paquet.visible = false
+	for dessin: Node3D in decor.find_children("Mesh", "Node3D", true, false):
+		var modele := _modele(dessin.scene_file_path.get_file())
+		if modele == "":
+			continue
+		_ajouter(modele, dessin.global_transform, dessin.get_parent() as StaticBody3D)
+		dessin.visible = false
+
+
+static func _case(p: Vector3) -> Vector2i:
+	return Vector2i(roundi(p.x * 10.0), roundi(p.z * 10.0))
+
+
+# « Arbres_TreeBare1 » ou « Tree_Bare_1_A_Color1.gltf » -> le nouveau modèle.
+func _modele(nom: String) -> String:
+	var net := nom.replace("_", "")
+	for famille: String in ["arbres", "buissons", "rochers"]:
+		for ancien: String in reglages[famille]:
+			if net.contains(ancien.replace("_", "")):
+				return reglages[famille][ancien]
+	return ""
+
+
+func _ajouter(modele: String, t: Transform3D, corps: StaticBody3D = null) -> void:
+	if not groupes.has(modele):
+		groupes[modele] = Groupe.new()
+		groupes[modele].petit = modele in reglages["petits"]
+	var groupe: Groupe = groupes[modele]
+	if corps != null:
+		# La hauteur d'avant : elle fixe le nombre de bûches, de pierres et de coups.
+		var hauteur := Arbres.hauteur(corps)
+		corps.set_meta(Arbres.DESSIN, {"nature": self, "modele": modele,
+			"rang": groupe.reperes.size(), "hauteur": hauteur})
+	groupe.reperes.append(t)
+	groupe.lieux.append(Vector2(t.origin.x, t.origin.z))
+	groupe.tampons.append(_tampon(t))
+
+
+# Une place dans un paquet : douze nombres, les trois lignes du repère.
+static func _tampon(t: Transform3D) -> PackedFloat32Array:
+	var b := t.basis
+	var o := t.origin
+	return PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z])
+
+
+# Des cailloux, des buissons et du bois tombé, jamais loin d'un tronc : le milieu
+# des clairières reste nu, on y voit les ennemis et leurs annonces.
+func _semer_au_pied() -> void:
+	var r: Dictionary = reglages["au_pied"]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = int(r["graine"])
+	for modele: String in groupes.keys().filter(_est_un_arbre):
+		for t: Transform3D in groupes[modele].reperes:
+			for i in int(r["essais"]):
+				var ecart := Vector2.from_angle(hasard.randf() * TAU) * hasard.randf_range(r["distance"][0], r["distance"][1])
+				var tirage := hasard.randf()
+				var base := Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3.ONE * hasard.randf_range(0.7, 1.25))
+				var x := t.origin.x + ecart.x
+				var z := t.origin.z + ecart.y
+				if maxf(absf(x), absf(z)) > float(r["bord"]):
+					continue
+				for chose: Dictionary in r["choses"]:
+					tirage -= float(chose["chance"])
+					if tirage < 0.0:
+						_ajouter(chose["genre"], Transform3D(base.scaled(Vector3.ONE * float(chose["taille"])),
+							Vector3(x, hauteur_du_sol(x, z) - 0.03, z)))
+						break
+
+
+func _lire_le_relief(sol: MeshInstance3D) -> void:
+	var points: PackedVector3Array = sol.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_cote = roundi(sqrt(points.size()))
+	_hauteurs.resize(points.size())
+	for i in points.size():
+		_hauteurs[i] = points[i].y
+
+
+func hauteur_du_sol(x: float, z: float) -> float:
+	var demi := (_cote - 1) * PAS_RELIEF / 2.0
+	var u := clampf((x + demi) / PAS_RELIEF, 0.0, _cote - 1.01)
+	var v := clampf((z + demi) / PAS_RELIEF, 0.0, _cote - 1.01)
+	var i := int(v) * _cote + int(u)
+	return lerpf(lerpf(_hauteurs[i], _hauteurs[i + 1], u - int(u)),
+		lerpf(_hauteurs[i + _cote], _hauteurs[i + _cote + 1], u - int(u)), v - int(v))
+
+
+# --- Dessiner ------------------------------------------------------------------
+
+func _est_un_arbre(modele: String) -> bool:
+	return modele in reglages["arbres"].values()
+
+
+func _nom_de_matiere(modele: String) -> String:
+	if modele.ends_with("_loin"):
+		return "loin"
+	if _est_un_arbre(modele.trim_suffix("_leger")):
+		return "arbre"
+	return reglages["matiere_de"].get(modele, "rocher")
+
+
+func _matiere(nom: String) -> ShaderMaterial:
+	if not _matieres.has(nom):
+		var r: Dictionary = reglages["matieres"][nom]
+		var matiere := ShaderMaterial.new()
+		matiere.shader = load("res://scripts/nature_%s.gdshader" % r["shader"])
+		for cle: String in r:
+			var valeur: Variant = r[cle]
+			if cle == "shader":
+				continue
+			if valeur is String:
+				valeur = load(reglages["dossier"] + valeur)
+			elif valeur is Array:
+				valeur = Vector3(valeur[0], valeur[1], valeur[2])
+			matiere.set_shader_parameter(cle, valeur)
+		_matieres[nom] = matiere
+	return _matieres[nom]
+
+
+func _dessiner(modele: String) -> void:
+	var groupe: Groupe = groupes[modele]
+	var arbre := _est_un_arbre(modele)
+	var noms := [modele]
+	if arbre:
+		noms = [modele, modele + "_leger", modele + "_loin"]
+		if not ResourceLoader.exists(reglages["dossier"] + modele + "_loin.glb"):
+			noms.pop_back()  # un arbre mort est assez léger pour se passer de panneau
+	for i in noms.size():
+		# « Arbres_… » : c'est à ce nom que fondu_arbres.gd reconnaît un arbre.
+		var paquet := _paquet(noms[i], groupe.reperes.size(),
+			("Arbres_%s_%d" if arbre else "Nature_%s_%d") % [modele, i])
+		if arbre or groupe.petit:
+			paquet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		groupe.niveaux.append(paquet)
+	if arbre:
+		# L'ombre d'un arbre vient de son dessin le plus simple : au sol, on ne voit pas la différence.
+		groupe.ombre = _paquet(noms.back(), groupe.reperes.size(), "Ombre_" + modele)
+		groupe.ombre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_trier(modele)
+
+
+func _paquet(modele: String, nombre: int, nom: String) -> MultiMeshInstance3D:
+	var paquet := MultiMeshInstance3D.new()
+	paquet.name = nom
+	paquet.multimesh = MultiMesh.new()
+	paquet.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	paquet.multimesh.mesh = maillage(modele)
+	paquet.multimesh.instance_count = nombre
+	var demi := _cote * PAS_RELIEF / 2.0
+	paquet.custom_aabb = AABB(Vector3(-demi, -50.0, -demi), Vector3(demi, 100.0, demi) * 2.0)
+	add_child(paquet)
+	return paquet
+
+
+# Range chaque arbre du modèle dans le paquet de sa distance à la caméra.
+func _trier(modele: String) -> void:
+	var groupe: Groupe = groupes[modele]
+	var d: Dictionary = reglages["distances"]
+	# Au-delà de la dernière limite, une petite chose ne se dessine plus ; un arbre, si.
+	var limites: Array = []
+	if groupe.petit:
+		limites = [float(d["petits"]) * _zoom]
+	elif groupe.niveaux.size() > 1:
+		limites = [float(d["pres"]) * _zoom, float(d["moyen"]) * _zoom].slice(0, groupe.niveaux.size() - 1)
+	var oeil := Vector2(_oeil.x, _oeil.z) if _oeil.is_finite() else Vector2.ZERO
+	# Du plus proche au plus loin : la carte graphique saute ce que les premiers cachent déjà.
+	# Un nombre par arbre, la distance (cm) puis le rang : le tri de Godot est alors immédiat.
+	var ordre := PackedInt64Array()
+	for i in groupe.lieux.size():
+		if not groupe.absents.has(i):
+			ordre.append(int(groupe.lieux[i].distance_to(oeil) * 100.0) << 16 | i)
+	ordre.sort()
+	var tas: Array[PackedFloat32Array] = []
+	for i in limites.size() + 1:
+		tas.append(PackedFloat32Array())
+	var ombres := PackedFloat32Array()
+	var niveau := 0
+	for place in ordre:
+		var loin := (place >> 16) / 100.0
+		while niveau < limites.size() and loin >= limites[niveau]:
+			niveau += 1
+		var tampon := groupe.tampons[place & 0xFFFF]
+		tas[niveau].append_array(tampon)
+		if loin < float(d["ombres"]):
+			ombres.append_array(tampon)
+	for i in groupe.niveaux.size():
+		_remplir(groupe.niveaux[i], tas[i])
+	if groupe.ombre != null:
+		_remplir(groupe.ombre, ombres)
+
+
+static func _remplir(paquet: MultiMeshInstance3D, places: PackedFloat32Array) -> void:
+	@warning_ignore("integer_division")
+	var nombre := places.size() / 12
+	var tampon := places.duplicate()
+	tampon.resize(paquet.multimesh.instance_count * 12)
+	paquet.visible = nombre > 0
+	paquet.multimesh.visible_instance_count = nombre
+	paquet.multimesh.buffer = tampon
+
+
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var zoom := tan(deg_to_rad(CHAMP / 2.0)) / tan(deg_to_rad(camera.fov / 2.0))
+	var bouge := camera.global_position.distance_to(_oeil) if _oeil.is_finite() else INF
+	if bouge > float(reglages["distances"]["pas"]) or absf(zoom - _zoom) > 0.1:
+		var saut := bouge > float(reglages["distances"]["pres"]) / 2.0 or absf(zoom - _zoom) > 0.1
+		_oeil = camera.global_position
+		_zoom = zoom
+		if saut:  # retour au départ, longue-vue : tout de suite
+			groupes.keys().map(_trier)
+			_a_trier.clear()
+		elif _a_trier.is_empty():
+			_a_trier = groupes.keys()
+	if not _a_trier.is_empty():  # un modèle par image : aucun à-coup
+		_trier(_a_trier.pop_back())
