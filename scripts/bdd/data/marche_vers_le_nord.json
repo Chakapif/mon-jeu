@@ -1,0 +1,17 @@
+{
+	"_lisez_moi": "La carte d'essai refaite (scripts/marche_vers_le_nord.gd), système « marche_vers_le_nord ». Hauteurs : celles du terrain à cet endroit, au centimètre près.",
+	"places": {
+		"SpawnPoint": [-20.0, 1.0, 184.0],
+		"Player": [-20.0, 1.0, 184.0],
+		"Pnjs/Maelle": [-16.0, -0.1, 178.0],
+		"Essais/Tremplin": [-34.0, -0.15, 178.0],
+		"Essais/Mannequins": [4.0, -0.08, 186.0]
+	},
+	"_places": "Chemin du nœud dans la carte : [x, hauteur, z]. Les trois mannequins sont à 8, 11 et 14 m à l'ouest et 8 m au nord de leur nœud.",
+	"lieux": {"depart": [-20.0, 184.0]},
+	"_lieux": "Identifiant de lieux.json : [x, z].",
+	"zones_interdites": [
+		{"nom": "du point de départ", "x": [-26.0, -14.0], "z": [178.0, 190.0], "vide": true}
+	],
+	"_zones_interdites": "Comme dans construction.json. « vide » : une maison déjà bâtie là est déplacée à l'ouverture, rien n'est perdu."
+}

@@ -1,0 +1,136 @@
+extends SceneTree
+## Tests headless du nouveau départ de la carte d'essai (marche_vers_le_nord.gd) :
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_marche_vers_le_nord.gd
+
+const MarcheVersLeNord := preload("res://scripts/marche_vers_le_nord.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
+const LIBRE_M := 25.0  # aucun ennemi plus près du départ
+## Où le tremplin doit mener : le sorcier et le loup, sur le chemin du nord.
+const BUTS := {"le sorcier": Vector3(-8, 0, 118), "la clairière du loup": Vector3(25, 0, 40)}
+
+var _nb := 0
+var _echecs := 0
+var _carte: Node
+var _joueur: CharacterBody3D
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	await process_frame
+	Catalogue.forcer_systeme(MarcheVersLeNord.SYSTEME, false)
+	await _ouvrir("res://scenes/essai.tscn")
+	_verifier(_plat(_joueur.global_position).length() < 1.0 and _lieu("depart").length() < 0.1, "éteint : le départ d'avant, au milieu")
+	Catalogue.forcer_systeme(MarcheVersLeNord.SYSTEME, true)
+	await _ouvrir("res://scenes/essai.tscn")
+	_tester_le_depart()
+	await _tester_la_mort()
+	await _tester_le_tremplin()
+	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	_nb += 1
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _ouvrir(chemin: String) -> void:
+	if _carte != null:
+		_carte.free()
+		await process_frame
+	_carte = load(chemin).instantiate()
+	root.add_child(_carte)
+	current_scene = _carte
+	_joueur = _carte.get_node("Player")
+	await _images(60)
+
+
+func _plat(point: Vector3) -> Vector2:
+	return Vector2(point.x, point.z)
+
+
+func _lieu(id: String) -> Vector2:
+	for lieu: Dictionary in MarcheVersLeNord.lieux():
+		if lieu["id"] == id:
+			return Vector2(lieu["x"], lieu["z"])
+	return Vector2.INF
+
+
+func _tester_le_depart() -> void:
+	print("\n-- Le départ --")
+	var ici := _joueur.global_position
+	var voulu := Vector2(-20, 184)
+	_verifier(_plat(ici).distance_to(voulu) < 1.0 and _joueur.is_on_floor(), "le héros est au sud, sur le sol (%s)" % ici)
+	_verifier(_lieu("depart").distance_to(voulu) < 0.1 and _lieu("lac").distance_to(Vector2(58, -104)) < 0.1, "« Départ » mène là, les autres lieux n'ont pas bougé")
+	var abri: Node = RetourSur.de(_carte)
+	var ennemi: float = abri.ennemi_le_plus_proche(ici)
+	_verifier(ennemi > LIBRE_M, "aucun ennemi à moins de %.0f m (le plus proche : %.0f m)" % [LIBRE_M, ennemi])
+	_verifier(abri.pourquoi_pas_sur(_joueur, ici) == "", "la place est sûre")
+	for chemin: String in ["Pnjs/Maelle", "Essais/Tremplin", "Essais/Mannequins/Mannequin1", "Essais/Mannequins/Mannequin3"]:
+		var noeud: Node3D = _carte.get_node(chemin)
+		var sol := _sol(noeud.global_position, noeud)
+		_verifier(_plat(noeud.global_position).distance_to(voulu) < 20.0 and absf(noeud.global_position.y - sol) < 0.12,
+			"%s l'accompagne, posé sur le sol (à %.2f m de lui)" % [chemin, noeud.global_position.y - sol])
+	var construction := _carte.get_node("Construction")
+	var refus := func(point: Vector3) -> String: return construction._refus_du_lieu(construction.Plan.sol(construction.Plan.case_de(point)))
+	_verifier("départ" in refus.call(ici) and not "départ" in refus.call(Vector3.ZERO), "on ne bâtit pas sur le nouveau départ, l'ancien est libéré")
+
+
+func _sol(point: Vector3, noeud: Node3D) -> float:
+	var ignores: Array[RID] = [_joueur.get_rid()]
+	for corps in [noeud] + noeud.find_children("*", "CollisionObject3D", true, false):
+		if corps is CollisionObject3D:
+			ignores.append(corps.get_rid())
+	var touche := _joueur.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		point + Vector3.UP * 3.0, point + Vector3.DOWN * 5.0, 1, ignores))
+	return touche["position"].y if not touche.is_empty() else INF
+
+
+func _tester_la_mort() -> void:
+	print("\n-- Mourir --")
+	_joueur.global_position = Vector3(-60, 1, 120)
+	await _images(10)
+	var retour := _joueur.get_node("RetourAuSpawn")
+	_verifier(_plat(retour._point_de_depart()).distance_to(Vector2(-20, 184)) < 1.0, "après une mort, on repart du sud")
+
+
+func _tester_le_tremplin() -> void:
+	print("\n-- Le tremplin --")
+	for nom in ["Ennemis", "BulleEnnemis"]:
+		var noeud := _carte.get_node_or_null(nom)
+		if noeud != null:
+			noeud.process_mode = Node.PROCESS_MODE_DISABLED
+	root.get_node("Joueur").personnage.immortel = true
+	var vol := _joueur.get_node("VolPlane")
+	var tremplin: Node3D = _carte.get_node("Essais/Tremplin")
+	for nom: String in BUTS:
+		vol.arreter()
+		_joueur.velocity = Vector3.ZERO
+		_joueur.global_position = tremplin.global_position + Vector3(0, 0.2, 6)
+		await _images(5)
+		_joueur.global_position = tremplin.global_position + Vector3.UP * 0.2
+		await _images(30)
+		_verifier(vol.actif(), "il lance le héros")
+		var depart := _joueur.global_position.y
+		var haut := depart
+		var but: Vector3 = BUTS[nom]
+		Input.action_press("avancer")
+		for i in 1500:
+			if not vol.actif() or _plat(_joueur.global_position).distance_to(_plat(but)) < 8.0:
+				break
+			_joueur.cap = atan2(but.x - _joueur.global_position.x, but.z - _joueur.global_position.z)
+			haut = maxf(haut, _joueur.global_position.y)
+			await physics_frame
+		Input.action_release("avancer")
+		var reste := _plat(_joueur.global_position).distance_to(_plat(but))
+		_verifier(haut - depart > 30.0 and reste < 25.0, "de là, on plane jusqu'à %s (monté à %.0f m, arrivé à %.0f m du but)" % [nom, haut - depart, reste])
