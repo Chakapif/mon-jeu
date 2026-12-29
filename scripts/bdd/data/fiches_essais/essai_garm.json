@@ -1,0 +1,26 @@
+{
+	"id": "essai_garm",
+	"nom": "Garm, le chien enchaîné",
+	"description": "Un loup énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres levées : la chaîne s'enroule, se raccourcit et l'étrangle. C'est là qu'il faut frapper ; après, il arrache la pierre, qui tombe vers toi. Il bondit (s'écarter), il mord (lumière d'or : lever le bouclier) et sa chaîne fauche au genou (sauter). Hors de sa portée, la glace tombe là où tu te tiens. Mourir là-bas ne fait rien perdre.",
+	"ou": "Dans un autre monde : le bouton ou la commande y emmène.",
+	"lieu": null,
+	"commande": "/garm",
+	"comment": "Écrire /garm dans le terminal (Entrée) pour y aller, ou pour tout recommencer si tu y es. S'approcher le réveille. /lieu chateau te ramène ; le portail aussi, hors du combat.",
+	"trace": "\\[garm\\] engagé",
+	"reglages": [
+		{"nom": "Longueur de la chaîne (m)", "fichier": "scripts/bdd/data/garm.json", "cle": "chaine_m"},
+		{"nom": "Il s'étrangle sous (m de chaîne libre)", "fichier": "scripts/bdd/data/garm.json", "cle": "etrangle.sous_m"},
+		{"nom": "Temps étranglé (s)", "fichier": "scripts/bdd/data/garm.json", "cle": "etrangle.dure_s"},
+		{"nom": "Sa vitesse (m/s)", "fichier": "scripts/bdd/data/garm.json", "cle": "court_m_s"},
+		{"nom": "Une action toutes les (s)", "fichier": "scripts/bdd/data/garm.json", "cle": "action_toutes_les_s"},
+		{"nom": "Annonce de la morsure (s)", "fichier": "scripts/bdd/data/garm.json", "cle": "morsure.annonce_s"},
+		{"nom": "Mourir ne fait rien perdre", "fichier": "scripts/bdd/data/garm.json", "cle": "mort_gratuite"},
+		{"nom": "Faute lourde (part de la vie)", "fichier": "scripts/bdd/data/garm.json", "cle": "fautes.majeure"},
+		{"nom": "Faute légère (part de la vie)", "fichier": "scripts/bdd/data/garm.json", "cle": "fautes.mineure"}
+	],
+	"etat": "jouable",
+	"issue": 956,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"essai_garm\" dans scripts/bdd/data/systemes_reserves.json, mettre \"essai_garm\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/essai_garm.tscn dans la carte (où est posée sa cour : data/mondes.json).",
+	"noeud": "EssaiGarm",
+	"systeme": "essai_garm"
+}
