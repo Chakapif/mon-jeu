@@ -3,7 +3,7 @@ shader_type spatial;
 // et dans la cassure la même pierre, plus claire.
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 #define AVEC_RELIEF
-#include "nature_roche.gdshaderinc"
+#include "res://scripts/nature_roche.gdshaderinc"
 
 // Toute son image, d'un seul ton : la même couleur d'un bord à l'autre de la cassure.
 vec3 couleur_moyenne(vec2 uv) {
@@ -11,7 +11,7 @@ vec3 couleur_moyenne(vec2 uv) {
 	return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, saturation) * teinte;
 }
 
-#include "rocher_cassure.gdshaderinc"
+#include "res://scripts/rocher_cassure.gdshaderinc"
 
 void vertex() {
 	point = VERTEX;

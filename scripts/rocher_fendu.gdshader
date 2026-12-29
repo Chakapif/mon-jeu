@@ -14,7 +14,7 @@ vec3 couleur_moyenne(vec2 uv) {
 	return texture(dessin, uv).rgb;
 }
 
-#include "rocher_cassure.gdshaderinc"
+#include "res://scripts/rocher_cassure.gdshaderinc"
 
 void vertex() {
 	point = VERTEX;
