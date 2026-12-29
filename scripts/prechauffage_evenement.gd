@@ -39,7 +39,7 @@ func preparer(modeles: Array) -> void:
 	Cascades.temoins(self)
 	_feu()
 	_portails()
-	var sorcier := Sorcier.new()
+	var sorcier := Sorcier.creer()
 	add_child(sorcier)
 	sorcier.scale = Vector3.ONE * 0.1
 	EffetsSorts.eclair(self, lieu, lieu + Vector3.RIGHT * 0.3)

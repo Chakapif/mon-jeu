@@ -1,0 +1,73 @@
+{
+ "_": "Le corps du Sorcier (corps_sorcier.gd) : son allure seulement. Ses attaques et sa taille sont dans sorcier.json et ossature.json.",
+ "modele": "res://assets/boss_final/roi_dechu/roi_dechu.glb",
+ "gestes_prets": "res://assets/boss_final/roi_dechu/gestes.res",
+ "bruit": "res://assets/boss_final/roi_dechu/bruit.png",
+ "hauteur_m": 2.0,
+
+ "_fissures": "Une valeur par duel, du premier au dernier assaut. 0 : l'armure est entière ; 1 : le vide l'a dévoré.",
+ "fissures": [0.2, 0.42, 0.56, 0.68, 0.82, 1.0],
+
+ "_violet": "Sa lumière, la même que celle de ses attaques. « vif » : ses fissures, son contour, ses yeux et sa lampe ; « autour » : le fond du vide.",
+ "vif": "#B36BFF",
+ "autour": "#61389E",
+
+ "_contour": "Le filet de lumière autour de lui, pour lire ses gestes de loin. Une valeur par duel : plus fort au premier, où il est petit et sombre. « contour_force » : 1, il cache ce qui est derrière. « contour_px » : son épaisseur à l'écran, pour une image de 720 lignes, la même à toute distance.",
+ "contour_force": [1.0, 0.95, 0.9, 0.85, 0.8, 0.8],
+ "contour_px": [2.6, 2.3, 2.0, 1.8, 1.6, 1.6],
+ "reflet": 2.2,
+ "lampe_force": 4.5,
+ "lampe_m": 3.2,
+
+ "_gestes": "Ce que le code demande -> le geste de KayKit (fichier/nom). Après un changement ici : relancer outils/gestes_roi_dechu.gd. « leve » et « impact » : les parts du geste où l'arme est levée, puis où elle frappe ; il la garde levée jusqu'au moment du coup. « tenue » : il s'arrête à cette part. « jambes » : faux, il peut marcher en le faisant. « couche_deg » : il tombe en avant ; de combien le pencher en plus pour que son buste touche le sol, et tout son corps y est alors posé. « cape » : ce que pèse sa cape pendant ce geste ; 1, comme d'habitude ; moins de 0, elle se soulève.",
+ "gestes": {
+  "attente": {"clip": "General/Idle_B", "boucle": true},
+  "marche": {"clip": "MovementBasic/Walking_C", "boucle": true},
+  "frappe": {"clip": "CombatMelee/Melee_1H_Attack_Chop", "leve": 0.4, "impact": 0.6},
+  "sort": {"clip": "CombatRanged/Ranged_Magic_Spellcasting_Long", "leve": 0.4, "impact": 0.85},
+  "grand_sort": {"clip": "CombatRanged/Ranged_Magic_Summon", "vitesse": 1.6, "leve": 0.55, "impact": 0.72},
+  "rayon": {"clip": "CombatMelee/Melee_1H_Attack_Stab", "leve": 0.17, "impact": 0.36},
+  "incante": {"clip": "CombatRanged/Ranged_Magic_Raise", "tenue": 0.5},
+  "touche": {"clip": "General/Hit_B", "jambes": true},
+  "roule": {"clip": "MovementAdvanced/Dodge_Forward", "jambes": true},
+  "saut": {"clip": "MovementBasic/Jump_Start", "leve": 0.44, "impact": 0.58, "tenue": 1.0, "jambes": true, "cape": -0.4},
+  "en_l_air": {"clip": "MovementBasic/Jump_Idle", "boucle": true, "jambes": true, "cape": 0.1},
+  "reception": {"clip": "MovementBasic/Jump_Land", "vitesse": 0.8, "jambes": true},
+  "a_terre": {"clip": "General/Death_B", "couche_deg": 14, "vitesse": 1.4, "tenue": 1.0, "jambes": true},
+  "genou": {"clip": "General/Death_B", "tenue": 0.577, "jambes": true}
+ },
+ "_bras": "Les gestes viennent d'un corps plus large : ses bras pendants sont ramenés vers lui de cet angle.",
+ "bras_serres_deg": 16.0,
+
+ "_marche": "« marche_m_s » : sa vitesse de marche quand il mesure 2 m et que ses pieds ne glissent pas. Plus vite, il accélère le pas jusqu'à « pas_max », puis glisse.",
+ "marche_m_s": 1.5,
+ "pas_max": 1.9,
+
+ "_cape": "Sa souplesse (SpringBoneSimulator3D). « corps » : ce que la cape ne traverse pas, [os, os, rayon].",
+ "cape": {
+  "raideur": 0.9,
+  "frein": 0.45,
+  "poids": 2.2,
+  "corps": [["hips", "head", 0.21], ["upperleg.l", "lowerleg.l", 0.18], ["upperleg.r", "lowerleg.r", 0.18], ["lowerleg.l", "foot.l", 0.1], ["lowerleg.r", "foot.r", 0.1]]
+ },
+
+ "_matieres": "Un réglage de corps_sorcier.gdshader par morceau du modèle, par-dessus « commun ». « vide » : on voit les étoiles au travers. « bas » : en dessous, il s'effiloche. « lueur » : il brille de lui-même. « contour » : la part du contour qu'il garde.",
+ "commun": {"teinte": "#6d717f", "gris": 0.8, "clair": 1.2, "metal": 0.5, "remplir": 0.2},
+ "matieres": {
+  "cape": {"teinte": "#040404", "metal": 0.0, "brillant": 0.05, "fentes_max": 0.0, "bas": 0.12, "bas_haut": 0.6, "reflet_part": 0.1},
+  "lame": {"vide": 1.0, "lueur": 0.35, "contour": 0.0, "reflet_part": 0.35},
+  "bras_du_vide": {"vide": 1.0},
+  "noir": {"clair": 0.0, "remplir": 0.0, "fentes_max": 0.0, "reflet_part": 0.0}
+ },
+ "_mise_en_scene": "Quand il ouvre les portails, au lac et sur les îles (sorcier_roi.gd, système « roi_dechu »). « taille_m » : sa taille ; il doit passer sous son portail, haut de 7 m au lac et de 4,5 m sur les îles (l'ancien sorcier : 3,4 m et 2,8 m). « epee_levee_s » : le temps qu'il garde l'épée levée après avoir appelé la foudre. « gestes » : les noms de l'ancien modèle -> les siens.",
+ "mise_en_scene": {
+  "taille_m": {"lac": 5.8, "iles": 3.9},
+  "epee_levee_s": 2.6,
+  "gestes": {"Idle": "attente", "Idle_Weapon": "attente", "Walk": "attente", "Spell1": "incante"}
+ },
+
+ "yeux": [[-0.045, 1.828, 0.12], [0.045, 1.828, 0.12]],
+ "oeil_m": 0.17,
+ "fumee": 14,
+ "eclats": 16
+}
