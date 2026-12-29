@@ -6,21 +6,21 @@ Images réduites à 1024 ou 512 pixels et converties en WebP, reliefs au format 
 | Fichiers | Original |
 |---|---|
 | `neige`, `neige_relief` | https://polyhaven.com/a/snow_02 (Rob Tuytel) |
-| `roche`, `roche_relief` | https://polyhaven.com/a/dark_rock |
+| `roche`, `roche_relief` | https://polyhaven.com/a/dark_rock (Amal Kumar) |
 | `glace`, `glace_relief` | https://ambientcg.com/a/Ice001 (Lennart Demes) |
 | `bois`, `bois_relief` | https://polyhaven.com/a/old_planks_02 (Rob Tuytel) |
 | `fer`, `fer_relief` | https://polyhaven.com/a/rusty_metal_02 (Rob Tuytel) |
 | `linceul`, `linceul_relief` | https://polyhaven.com/a/rough_linen (colormass, Rico Cilliers) |
-| `ecailles.glb` | https://polyhaven.com/a/mountainside, allégé |
-| `blocs.glb` | https://polyhaven.com/a/namaqualand_cliff_01, allégé |
-| `grise.glb` | https://polyhaven.com/a/coastal_cliff_02, allégé |
-| `strates.glb` | https://polyhaven.com/a/rock_face_02, allégé |
-| `fracturee.glb` | https://polyhaven.com/a/namaqualand_cliff_02, allégé |
-| `voute.glb` | https://polyhaven.com/a/coastal_cliff_01, allégé |
-| `rochers-1.glb` | https://polyhaven.com/a/rock_moss_set_01, allégé |
-| `rochers-2.glb` | https://polyhaven.com/a/rock_moss_set_02, allégé |
-| `tronc.glb` | https://polyhaven.com/a/dead_tree_trunk, allégé |
-| `bloc.glb` | https://polyhaven.com/a/boulder_01, allégé |
+| `ecailles.glb` | https://polyhaven.com/a/mountainside (Dario Barresi, Rico Cilliers), allégé |
+| `blocs.glb` | https://polyhaven.com/a/namaqualand_cliff_01 (Jenelle van Heerden, Rico Cilliers), allégé |
+| `grise.glb` | https://polyhaven.com/a/coastal_cliff_02 (Rob Tuytel), allégé |
+| `strates.glb` | https://polyhaven.com/a/rock_face_02 (Dario Barresi, Rico Cilliers), allégé |
+| `fracturee.glb` | https://polyhaven.com/a/namaqualand_cliff_02 (Dario Barresi, Rico Cilliers), allégé |
+| `voute.glb` | https://polyhaven.com/a/coastal_cliff_01 (Rob Tuytel, Rico Cilliers), allégé |
+| `rochers-1.glb` | https://polyhaven.com/a/rock_moss_set_01 (Kless Gyzen), allégé |
+| `rochers-2.glb` | https://polyhaven.com/a/rock_moss_set_02 (Kless Gyzen), allégé |
+| `tronc.glb` | https://polyhaven.com/a/dead_tree_trunk (Rob Tuytel), allégé |
+| `bloc.glb` | https://polyhaven.com/a/boulder_01 (Rico Cilliers), allégé |
 
 Faits pour le jeu : le pic de glace (`pic.glb`), les pierres levées (`menhir-*`), le navire, la cascade gelée (`rideau`),
 le maillon et le mort assis (`linceul.glb`) sont modelés par un programme dans Blender ;
