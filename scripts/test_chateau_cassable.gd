@@ -336,6 +336,8 @@ func _tester_la_forcer() -> void:
 	var contact := await _attendre(func() -> bool: return _porte._pousse > 0.0, 12.0)
 	_verifier(contact >= 0.0 and squelette.lecteur.current_animation.ends_with(squelette.anim_attaque),
 		"il arrive à la porte en %.1f s et la frappe (%s)" % [contact, squelette.lecteur.current_animation])
+	var au_bois: float = _porte.to_local(squelette.global_position).z + _recul
+	_verifier(au_bois > 0.9 and au_bois < 1.6, "à %.2f m du bois : ni sa tête ni son bras ne le traversent" % au_bois)
 	var tient: float = _porte.reglages["tient_s"]
 	var tombe := await _attendre(func() -> bool: return _porte.est_perce(), tient * 2.0)
 	_verifier(tombe > tient * 0.8 and tombe < tient * 1.3, "seul, il l'enfonce en %.0f s (réglé à %.0f)" % [tombe, tient])
