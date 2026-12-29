@@ -97,5 +97,6 @@
 	"murs_cassables": true,
 	"objets_realistes": true,
 	"themes_interface": true,
-	"vol_naturel": true
+	"vol_naturel": true,
+	"dragon_nomme": true
 }
