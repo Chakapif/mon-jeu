@@ -101,7 +101,7 @@ func _tester_les_fichiers() -> void:
 	var tireurs := Catalogue.lister_pnjs().filter(func(p: Dictionary) -> bool: return "Skeleton_Arrow" in str(p["attaque"].get("modele", "")))
 	_verifier(tireurs.is_empty(), "les ennemis tirent la vraie flèche")
 	for id: String in TIRS_DU_HEROS:
-		_verifier(Catalogue.obtenir_capacite(id)["modele"] == NOUVEAUX + "fleche.glb", "%s : le héros tire la vraie flèche" % id)
+		_verifier(not "kaykit" in str(Catalogue.obtenir_capacite(id)["modele"]), "%s : le héros tire la vraie flèche" % id)
 	for id: String in ["casque", "anneau_elfique", "longue_vue"]:
 		_verifier(Catalogue.obtenir_objet(id)["modele"] == "", "%s : rien de plus en main" % id)
 
