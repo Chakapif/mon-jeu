@@ -25,7 +25,10 @@ class FauxAttaques extends Node:
 
 
 class FauxVagues extends Node:
+	signal vague_preparee(numero: int, composition: Array)
 	signal vague_commencee(numero: int)
+	signal vague_finie(numero: int)
+	signal serie_arretee(numero: int)
 	var numero := 1
 	var retenue := false
 	func _init() -> void:
