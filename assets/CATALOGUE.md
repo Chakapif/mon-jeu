@@ -32,19 +32,19 @@ Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés
 
 ### `assets/chateau_nord`
 
-Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 14 modèles, dont 14 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 20 modèles, dont 20 utilisés.
 
-#### Objets (14)
+#### Objets (20)
 
-- Utilisé dans le jeu (glb) : `arene`, `battant`, `coin`, `coin_escalier`, `forge`, `grande_salle`, `grande_tour`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `coin`, `coin_escalier`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`
 
 ### `assets/chateau_nord/objets`
 
-Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 7 modèles, dont 7 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 13 modèles, dont 13 utilisés.
 
-#### Objets (7)
+#### Objets (13)
 
-- Utilisé dans le jeu (glb) : `brasero`, `crane`, `enclume`, `meule`, `soufflet`, `tete_de_cerf`, `torche`
+- Utilisé dans le jeu (glb) : `brasero`, `crane`, `dague`, `ecu`, `enclume`, `epee`, `hache`, `hache_longue`, `marteau`, `meule`, `soufflet`, `tete_de_cerf`, `torche`
 
 ### `assets/creatures/elephant_guerre`
 
@@ -284,15 +284,16 @@ Licence : CC0. 5 modèles, dont 5 utilisés.
 
 ### `assets/quaternius/maitre_d_armes`
 
-Licence : CC0. 2 modèles, dont 2 utilisés.
+Licence : CC0. 2 modèles, dont 1 utilisés.
 
 #### Personnages (2)
 
-- Utilisé dans le jeu (glb) : `maitre_d_armes`, `mannequin_de_bois`
+- Utilisé dans le jeu (glb) : `maitre_d_armes`
+- En réserve (glb) : `mannequin_de_bois`
 
 ### `assets/quaternius/marchands`
 
-Licence : CC0. 20 modèles, dont 20 utilisés.
+Licence : CC0. 20 modèles, dont 2 utilisés.
 
 #### Personnages (2)
 
@@ -300,7 +301,7 @@ Licence : CC0. 20 modèles, dont 20 utilisés.
 
 #### Objets (18)
 
-- Utilisé dans le jeu (glb) : `arc`, `bouclier_rond`, `caisse`, `collier`, `cuirasse_acier`, `cuirasse_cuir`, `ecu`, `epee`, `fiole_mana`, `fiole_vie`, `gant`, `hache_double`, `livre`, `ratelier`, `sac_a_dos`, `table`, `toit`, `tonneau`
+- En réserve (glb) : `arc`, `bouclier_rond`, `caisse`, `collier`, `cuirasse_acier`, `cuirasse_cuir`, `ecu`, `epee`, `fiole_mana`, `fiole_vie`, `gant`, `hache_double`, `livre`, `ratelier`, `sac_a_dos`, `table`, `toit`, `tonneau`
 
 ### `assets/quaternius/objets`
 
@@ -438,7 +439,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
-| `assets/chateau_nord` | images | 4 | 6 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
+| `assets/chateau_nord` | images | 4 | 10 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
 | `assets/chateau_nord/objets` | images | 0 | 19 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |

@@ -6,7 +6,8 @@ extends "res://scripts/tour_ouverte.gd"
 ## tour ; le principe est dans batiment_ouvert.gd, l'escalier dans
 ## escalier_colimacon.gd. La même scène, scenes/tour_du_dome.tscn, sert aux quatre.
 ##
-## La porte orange est celle du modèle : elle est détachée, reçoit une épaisseur,
+## Au château du Nord, le modèle et la porte viennent de ambiance.json (« tour_du_nord »).
+## Sinon, la porte orange est celle du modèle : elle est détachée, reçoit une épaisseur,
 ## et devient le battant de porte_battante.gd. Le cristal est aminci et posé sur le
 ## toit, pour qu'on tourne autour ; il garde sa hauteur, son rayon et le dôme.
 
