@@ -40,6 +40,7 @@ const DEMI_TOUR_RAD_S := 14.0
 const DEVANT_LE_COFFRE_S := 1.5  # il le regarde avant de l'ouvrir
 const MARGE_M := 0.7         # autour du coup d'un fantôme
 const PLONGEE_DEG := -30.0
+const SAUT_M := 7.0          # d'un appui à l'autre, un saut sûr
 const COIN_M := 4.0         # son coin est à cette distance de l'arche qui servira en dernier
 const CHEMIN_M := 4.0       # de part et d'autre du chemin qu'il garde vers la prochaine arche
 const RETENUE := 0.03        # si près de la barrière (part de la vie du Sorcier), il regarde où est l'arche
@@ -72,7 +73,8 @@ var _but := Vector3.INF
 var _avant_choix := 0.0
 var _avant_place := 0.0
 var _coin := Vector3.INF     # la place qu'il protège
-var _sauts: Array = []      # d'une case à l'autre, par-dessus un trou
+var _sauts := {}            # portée -> les sauts d'une case à l'autre, par-dessus un trou
+var _dash_au_vol := false   # le trou est trop large pour un saut seul
 var _pesees: Array = []     # [[une place, ce qu'elle vaut pour lui], ...]
 var _retenu := false        # il garde ses derniers coups : l'arche est hors d'atteinte
 var _retenu_s := 0.0
@@ -349,7 +351,8 @@ func _regarder_l_arche(sorcier: Node3D, delta: float) -> void:
 		return
 	_avant_arche = PLACE_TOUTES_LES_S
 	var ici := _joueur.global_position
-	_retenu = _retenu_s < RETENUE_MAX_S and sorcier.arches.acces(element, ici) == "hors d'atteinte"
+	var dash := OutilsJoueur.elan_du_dash(_joueur, INF)
+	_retenu = _retenu_s < RETENUE_MAX_S and sorcier.arches.acces(element, ici, dash) == "hors d'atteinte"
 	if not _retenu:
 		return
 	var terrain := _terrain()
@@ -357,7 +360,7 @@ func _regarder_l_arche(sorcier: Node3D, delta: float) -> void:
 	var en_face := terrain.cases_sures(terrain.haut)
 	var arrivee: Variant = terrain._la_plus_proche(en_face, devant)
 	var bonnes := {}
-	for case: Vector2i in terrain._groupe_de(en_face.duplicate(), arrivee, false) if arrivee != null else []:
+	for case: Vector2i in terrain._groupe_de(en_face.duplicate(), arrivee, false, dash) if arrivee != null else []:
 		bonnes[case] = true
 	var depart: Variant = terrain._la_plus_proche(terrain.cases_sures(terrain.bas), ici)
 	var miennes: Array = terrain._groupe_de(terrain.cases_sures(terrain.bas).duplicate(), depart, false) if depart != null else []
@@ -694,8 +697,12 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 		if _joueur.is_on_floor() and _saut == 0:
 			_atterrissage = Vector3.INF
 			_saut_prevu.clear()
+			_dash_au_vol = false
 		else:
 			_courir(_atterrissage, 0.3)
+			if _dash_au_vol and not _joueur.is_on_floor():
+				_dash_au_vol = false
+				_combat.lancer("dash")
 			return false
 	if _plat(but - ici).length() <= pres:
 		_arreter()
@@ -703,10 +710,14 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 	var etape := but if _chemin_libre(ici, but) else _contourner(ici, but)
 	var sens := _plat(etape - ici).normalized()
 	if _joueur.is_on_floor() and not _sol(ici + sens * minf(1.2, _plat(etape - ici).length())):
-		var bords := range(4, 15).map(func(i: int) -> float: return i * 0.5).filter(
+		var bords := range(4, floori(_portees()[-1] * 2.0) + 1).map(func(i: int) -> float: return i * 0.5).filter(
 			func(m: float) -> bool: return _sol(ici + sens * m) and _sol(ici + sens * (m + 0.8)))
 		if bords.is_empty():
 			_arreter(false)
+			return false
+		_dash_au_vol = bords[0] > SAUT_M
+		if _dash_au_vol and _combat.recharge_restante("dash") > 0.0:
+			_arreter(false)  # il l'attend au bord
 			return false
 		_atterrissage = ici + sens * (bords[0] + 0.4)
 		_sauter()
@@ -795,9 +806,25 @@ func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) 
 	return etape
 
 
-# Le premier saut du chemin qui en demande le moins, puis du plus court :
-# [case d'où il part, case où il arrive, fin]. Une fois par trou, pas à chaque image.
+# Jusqu'où il saute : sans dash d'abord ; la barrière levée, plus rien n'attaque, et il peut
+# le dépenser en l'air pour passer un trou plus large.
+func _portees() -> Array:
+	var dash := OutilsJoueur.elan_du_dash(_joueur, INF) if _final.etape == Etape.BARRIERE else 0.0
+	return [SAUT_M, SAUT_M + dash] if dash > 0.0 else [SAUT_M]
+
+
+# Le premier saut du chemin : [case d'où il part, case où il arrive, fin]. Une fois par trou,
+# pas à chaque image.
 func _chercher_un_saut(depart: Vector2i, fin: Vector2i) -> Array:
+	for portee: float in _portees():
+		var trouve := _chercher_un_saut_de(portee, depart, fin)
+		if not trouve.is_empty():
+			return trouve
+	return []
+
+
+# Celui du chemin qui en demande le moins, puis du plus court.
+func _chercher_un_saut_de(portee: float, depart: Vector2i, fin: Vector2i) -> Array:
 	var ici := _a_pied_depuis({depart: 0.0})
 	var la_bas := _a_pied_depuis({fin: 0.0})
 	while true:
@@ -805,7 +832,7 @@ func _chercher_un_saut(depart: Vector2i, fin: Vector2i) -> Array:
 		var prix := INF
 		var entre := {}  # les cases d'où un seul saut mène là-bas
 		for case: Vector2i in la_bas:
-			for saut: Vector2i in _sauts_depuis(case):
+			for saut: Vector2i in _sauts_depuis(case, portee):
 				var bord := case + saut
 				if not _libre(bord) or la_bas.has(bord):
 					continue
@@ -821,16 +848,17 @@ func _chercher_un_saut(depart: Vector2i, fin: Vector2i) -> Array:
 
 
 # Les sauts possibles depuis cette case : au milieu du sol, sauter ne mène nulle part de plus.
-func _sauts_depuis(case: Vector2i) -> Array:
-	if _sauts.is_empty():
-		for x in range(-7, 8):
-			for z in range(-7, 8):
-				if Vector2(x, z).length() >= 2.5 and Vector2(x, z).length() <= 7.0:
-					_sauts.append(Vector2i(x, z))
+func _sauts_depuis(case: Vector2i, portee: float) -> Array:
+	if not _sauts.has(portee):
+		_sauts[portee] = []
+		for x in range(-ceili(portee), ceili(portee) + 1):
+			for z in range(-ceili(portee), ceili(portee) + 1):
+				if Vector2(x, z).length() >= 2.5 and Vector2(x, z).length() <= portee:
+					_sauts[portee].append(Vector2i(x, z))
 	for x in range(-1, 2):
 		for z in range(-1, 2):
 			if not _libre(case + Vector2i(x, z)):
-				return _sauts
+				return _sauts[portee]
 	return []
 
 

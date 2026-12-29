@@ -330,7 +330,8 @@ func _ouvrir_le_passage() -> void:
 		if not passage.traverse.is_connected(_sur_passage):
 			passage.traverse.connect(_sur_passage)
 		for joueur in joueurs.filter(OutilsJoueur.vivant):
-			sorcier.noter("arche %s allumée, %s" % [element, sorcier.arches.acces(element, joueur.global_position)])
+			sorcier.noter("arche %s allumée, %s" % [element, sorcier.arches.acces(element, joueur.global_position,
+				OutilsJoueur.elan_du_dash(joueur, INF))])
 		return
 	passage = Passage.new()
 	passage.name = "Passage"
