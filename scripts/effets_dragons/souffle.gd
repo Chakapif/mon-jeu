@@ -148,6 +148,7 @@ func _frapper() -> void:
 	_rayon = Rayon.new()
 	add_child(_rayon)
 	_rayon.allumer(fiche["rayon"], feu)
+	get_node("/root/Debug").noter("combat", "rayon de feu : touche le sol de %.0f à %.0f m, en %.2f s, brûle %.1f s" % [_de_m, _a_m, arrive_s, souffle_s])
 	nuee_du_coup(Nuees.FEU, Nuees.carre(), jet, feu.merged(teinter).merged({"image_1": 11.0, "etire": Nuees.JET, "clair": 1.0}))
 	nuee_du_coup(Nuees.ETINCELLES, Nuees.carre(), etincelles, feu)
 	_lumiere.position = Vector3(devant.x, 0.0, devant.y) * _portee * 0.45
