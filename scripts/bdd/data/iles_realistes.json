@@ -73,7 +73,7 @@
 		"_idees": "D'autres dessins, en attente d'un choix : c, la faille et son geyser ; d, le trébuchet ; e, la main du géant ; f, le geyser entre des rochers numérisés ; g, la catapulte ; h, le trébuchet et sa fronde (outils/iles/engins.py). « souffle » : l'air monte-t-il ? « pivot », « axe », « angle » : ce qui bouge quand le héros est lancé (degrés) ; « monte », « reste », « retour » : durées (s) ; « pendu », « fronde » : ce qui pend au bras et reste d'aplomb, depuis le pivot ; « teinte » : assombrit les images du modèle.",
 		"idees": {
 			"c": { "souffle": true, "vapeur": { "nombre": 90, "duree": 2.4, "vitesse": [6.0, 11.0], "taille": [1.6, 3.4], "teinte": [0.80, 0.82, 0.86, 0.55], "bouche": [0.35, 0.1, 1.7], "place": [0, -0.1, -0.7] } },
-			"f": { "souffle": true, "vapeur": { "nombre": 90, "duree": 2.4, "vitesse": [7.0, 12.0], "taille": [1.4, 3.2], "teinte": [0.80, 0.82, 0.86, 0.55], "bouche": [0.5, 0.1, 0.5], "place": [0, -0.1, 0] } },
+			"f": { "souffle": false, "vapeur": { "nombre": 150, "duree": 2.6, "vitesse": [8.0, 14.0], "taille": [1.6, 4.0], "teinte": [0.80, 0.82, 0.86, 0.7], "bouche": [0.5, 0.1, 0.5], "place": [0, -0.1, 0] } },
 			"g": {},
 			"h": {},
 			"d": { "souffle": false, "pivot": [0.0, 3.7, -3.1], "axe": [1, 0, 0], "angle": -135.0, "monte": 0.5, "reste": 1.5, "retour": 4.0, "pendu": [0.0, 1.31, -1.16] },

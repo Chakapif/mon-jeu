@@ -10,7 +10,7 @@ extends Node3D
 ## du géant (outils/iles/tremplins_idees.py) ; f, le geyser entre des rochers numérisés
 ## (outils/iles/tremplins_trouves.py) ; g, une catapulte ; h, un trébuchet (outils/iles/engins.py).
 ## d, e, g et h bougent quand le héros part.
-## Dans a, b et c, une colonne de poussière et de feuilles monte : on la voit de loin. Éteint,
+## Dans a, b et c, une colonne de poussière et de feuilles monte : on la voit de loin. Dans f, de la vapeur seule. Éteint,
 ## plus rien ne monte et les toiles pendent. Rien de solide.
 
 const CHEMIN := "res://scripts/bdd/data/iles_realistes.json"

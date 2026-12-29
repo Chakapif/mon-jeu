@@ -2,7 +2,7 @@
   g : la catapulte, « Medival Catapult » de Daniel Patyk (CC-BY-NC 4.0) ;
   h : le trébuchet, « Medieval Siege Trebuchet » d'Imagine (CC-BY 4.0).
 Les pièces sont celles des auteurs. Changé ici : taille, pose armée, cordes allégées et images réduites ; la poche
-du trébuchet est agrandie et ses cordes raccourcies pour qu'un homme y tienne. Origine au sol, là où le
+du trébuchet est ouverte en haut et agrandie, ses cordes raccourcies, pour qu'un homme y tienne. Origine au sol, là où le
 héros est lancé. Tout se compte dans le repère glTF (y en haut) ; Blender ne sert qu'à lire, alléger, écrire."""
 import json
 import os
@@ -76,6 +76,22 @@ def garder(o, choix, nom):
     b.free()
     assert len(c.data.polygons), nom + ' : aucun morceau'
     return c
+
+
+def ouvrir_en_haut(o, part, epaisseur):
+    """Coupe le haut d'une poche fermée et donne de l'épaisseur à la toile, visible au bord et dedans."""
+    import bmesh
+    P = points(o)[:, 1]
+    bord = P.min() + np.ptp(P) * part
+    b = bmesh.new()
+    b.from_mesh(o.data)
+    bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, 0, bord), plane_no=(0, 0, 1), clear_outer=True)
+    b.to_mesh(o.data)
+    b.free()
+    m = o.modifiers.new('toile', 'SOLIDIFY')
+    m.thickness, m.offset, m.use_rim = epaisseur, -1, True
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.modifier_apply(modifier=m.name)
 
 
 def alleger(o, part):
@@ -163,27 +179,36 @@ def trebuchet(archive, dossier):
     essieu = garder(o['Object_18'], lambda b, h: h[1] < 0.6, 'essieu')
     poids, poche = o['Object_6'], o['Object_20']
     for x, part in ((liens, 0.05), (fils, 0.12), (treuil[0], 0.12), (treuil[1], 0.12), (o['Object_15'], 0.12), (o['Object_16'], 0.3),
-                    (perche, 0.5), (poids, 0.35), (poche, 0.7)):
+                    (perche, 0.5), (poids, 0.35), (poche, 0.5)):
         alleger(x, part)
+    ouvrir_en_haut(poche, 0.74, 0.015)
     arme = -50.9  # le bout de la perche descend à 2,6 m
     haut_fils = points(fils)[:, 1].max()
     bout = np.array([1.19, haut_fils, -4.79])
     crochet = np.array([1.12, 3.09, 0.745])
     b2, c2 = autour_x(bout[None], axe, arme)[0], autour_x(crochet[None], axe, arme)[0]
     # La poche, à taille d'homme, pend au bout de la perche et touche presque le sol.
-    k, q = 2.2, points(poche)
+    # Large de 1,4 m, son bord à la poitrine : le héros y est debout, la tête et les épaules dehors.
+    q = points(poche)
     bas, haut = q.min(0), q.max(0)
     centre = (bas + haut) / 2
     pied = sol + 0.05
-    sommet = pied + (haut[1] - bas[1]) * k
-    bouger(poche, lambda P: np.stack([b2[0] + (P[:, 0] - centre[0]) * k, pied + (P[:, 1] - bas[1]) * k, b2[2] + (P[:, 2] - centre[2]) * k], 1))
+    k = np.array([1.65, 1.32, 1.65]) / (haut - bas)  # avant la taille du trébuchet, 0,85
+    sommet = pied + (haut[1] - bas[1]) * k[1]
+    bouger(poche, lambda P: np.stack([b2[0] + (P[:, 0] - centre[0]) * k[0], pied + (P[:, 1] - bas[1]) * k[1], b2[2] + (P[:, 2] - centre[2]) * k[2]], 1))
     f = points(fils)
     fb = f[:, 1].min()
+    # Leurs bouts vont au bord de la poche, tout autour.
+    bouts, bord = f[f[:, 1] < fb + 0.15], points(poche)
+    bord = bord[bord[:, 1] > sommet - 0.08]
+    large = np.ptp(bouts, axis=0)
+    evase = np.where(large > 0.15, np.clip(np.ptp(bord, axis=0) / np.maximum(large, 0.01) * 0.97, 1, 5), 1)
+    ecart = ((bouts.min(0) + bouts.max(0)) / 2 - bout) * evase  # pour qu'ils arrivent centrés
+    print('cordes : bouts %s m, bord %s m, évasées de %s' % (large.round(2), np.ptp(bord, axis=0).round(2), evase.round(2)))
 
     def tendre(P):
         t = np.clip((haut_fils - P[:, 1]) / (haut_fils - fb), 0, 1)  # 0 au bout de la perche, 1 à la poche
-        large = 1 + (k - 1) * t
-        return np.stack([b2[0] + (P[:, 0] - bout[0]) * large, b2[1] + (sommet - 0.12 - b2[1]) * t, b2[2] + (P[:, 2] - bout[2]) * large], 1)
+        return np.stack([b2[0] + (P[:, 0] - bout[0]) * (1 + (evase[0] - 1) * t) - ecart[0] * t, b2[1] + (sommet - 0.12 - b2[1]) * t, b2[2] + (P[:, 2] - bout[2]) * (1 + (evase[2] - 1) * t) - ecart[2] * t], 1)
     bouger(fils, tendre)
     for x in (perche, liens):
         bouger(x, lambda P: autour_x(P, axe, arme))

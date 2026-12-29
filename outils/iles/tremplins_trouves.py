@@ -29,9 +29,11 @@ def rochers(gltf, triangles):
         m = dict(P=P, F=np.asarray(g.faces), N=N / np.linalg.norm(N, axis=1, keepdims=True), UV=uv)
         with tempfile.TemporaryDirectory() as d:
             M.ecrire(d + '/a.glb', [('r', m)])
-            subprocess.run([M.GLTFPACK, '-i', d + '/a.glb', '-o', d + '/b.glb', '-noq', '-kn', '-km', '-si',
+            # -kv : sans lui, gltfpack jette les UV d'une matière sans image, et la roche sort unie
+            subprocess.run([M.GLTFPACK, '-i', d + '/a.glb', '-o', d + '/b.glb', '-noq', '-kv', '-kn', '-km', '-si',
                             '%.5f' % min(1, triangles / len(m['F'])), '-se', '0.05'], check=True, stdout=subprocess.DEVNULL)
             m = M.lire(d + '/b.glb')[0][1]
+        assert 'UV' in m and np.ptp(m['UV'], axis=0).min() > 0.02, nom + ' : la place dans l\'image est perdue'
         milieu = (m['P'].min(0) + m['P'].max(0)) / 2
         milieu[1] = m['P'][:, 1].min()
         m['P'] = m['P'] - milieu
@@ -51,7 +53,7 @@ def poser(m, ou, echelle, tour, penche, dehors):
 
 def geyser(sources):
     hasard = np.random.default_rng(51)
-    lots = [rochers(glob.glob(sources + '/rock_moss_set_0%d*.gltf' % k)[0], 1000) for k in (1, 2)]
+    lots = [rochers(glob.glob(sources + '/rock_moss_set_0%d*.gltf' % k)[0], 1500) for k in (1, 2)]
     sortie = [[], []]
     # La couronne : les plus hauts au fond et sur les côtés, une entrée large du côté où l'on arrive.
     for k, angle in enumerate(np.radians([128, 158, 186, 214, 240, 268, 296, 322, 350, 18, 46])):
