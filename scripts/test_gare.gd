@@ -52,6 +52,7 @@ func _lancer() -> void:
 		if _gare == null:
 			continue
 		_heros = _carte.get_node("Player")
+		_verifier(not _gare.has_meta(&"sons"), "sons_jeu.gd ne la prend pas pour un tir (signal « arrive »)")
 		_messages.clear()
 		_gare.message.connect(func(texte: String) -> void: _messages.append(texte))
 		await _tester_la_porte()
