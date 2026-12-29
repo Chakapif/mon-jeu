@@ -43,7 +43,7 @@ var _plantees: Array[Node3D] = []  # les flèches restées dans le décor, de la
 var _brin_debout: ArrayMesh
 var _fleur: ArrayMesh
 var _coque_lisse: ArrayMesh
-var _fleches_nues := {}  # chemin du modèle -> [maille, image]
+var _fleches_nues := {}  # chemin du modèle -> ses morceaux, voir _fleche_nue()
 var _trait: ArrayMesh   # celui d'une flèche qui vole
 var _ruban: ArrayMesh  # la traîne de la lame, pour un rayon de 1
 
@@ -618,7 +618,7 @@ func marcher(monde: Node3D, point: Vector3, fort := 1.0) -> Node3D:
 # --- La pluie de flèches ---------------------------------------------------------------------------
 
 ## Une volée : quelques flèches montent de son arc, les autres tombent dans tout le cône que le
-## sort touche, s'y plantent en levant la terre et y restent. Une sur quatre tombe sur un bord :
+## sort touche, s'y plantent en levant la terre et y restent. Une sur six tombe sur un bord :
 ## la zone se lit sans être peinte. Aucune ne blesse : ultimes_talents.gd tire les vraies.
 ## [param portee] et [param demi_angle] : ceux du sort ; [param modele] : le chemin de sa flèche.
 func pleuvoir(monde: Node3D, depart: Vector3, devant: Vector3, portee: float, demi_angle: float, modele: String) -> Node3D:
@@ -634,9 +634,9 @@ func pleuvoir(monde: Node3D, depart: Vector3, devant: Vector3, portee: float, de
 		fleches.append([_le_long((sens + Vector3.UP * randf_range(0.8, 1.6)).normalized(), Vector3.UP * 1.5 + sens * 0.6),
 			Color(randf() * float(r["toutes_les_s"]), randf(), 1.0)])
 	for i in int(r["tombent"]):
-		var part := (1.0 if i % 8 == 0 else -1.0) if i % 4 == 0 else randf_range(-0.92, 0.92)
+		var part := (1.0 if i % 12 == 0 else -1.0) if i % 6 == 0 else (randf() + randf() - 1.0) * 0.95  # surtout au milieu
 		var sens := devant.rotated(Vector3.UP, demi_angle * part)
-		var la := sens * portee * sqrt(randf_range(0.03, 1.0))
+		var la := sens * portee * pow(randf_range(0.03, 1.0), 0.65)
 		var sol := Sol.sous(monde, depart + la + Vector3.UP * 2.0, Sol.DESCENTE)
 		if sol.is_empty():
 			continue
@@ -653,10 +653,10 @@ func pleuvoir(monde: Node3D, depart: Vector3, devant: Vector3, portee: float, de
 	if not quoi.is_empty():
 		_fumer(e, quoi, portee * 1.3, {"arrive_s": 0.25, "monte": 0.2})
 		_repandre(e, mottes)
-	var bois := _fleche_nue(modele)
 	var vol_commun := {"vitesse": r["vitesse"], "vol_s": vol}
-	if bois[0] != null:
-		_lancer_la_volee(e, "Fleches", bois[0], _matiere(VOLEE, vol_commun.merged({"habit": bois[1], "reste_s": r["reste_s"]})), fleches, portee)
+	for bois: Array in _fleche_nue(modele):
+		_lancer_la_volee(e, "Fleches", bois[0], _matiere(VOLEE, vol_commun.merged(
+			{"habit": bois[1], "couleur": bois[2], "cote": bois[3], "reste_s": r["reste_s"]})), fleches, portee)
 	_lancer_la_volee(e, "Traits", _dresser_un_trait(), _matiere(VOLEE_TRAIT, vol_commun.merged({"opacite": r["trait_opacite"]})), fleches, portee)
 	return e
 
@@ -683,22 +683,42 @@ func _lancer_la_volee(e: EffetLance, nom: String, maille: Mesh, m: ShaderMateria
 	volee.multimesh = groupe
 	volee.material_override = m
 	volee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	e.add_child(volee)
+	e.add_child(volee, true)
 	volee.global_position = e.pied
 	e.suivre(m)
 
 
-# [maille, image] de la flèche du sort, lues une fois ; [null, null] si le modèle manque.
+# Les morceaux de la flèche du sort, lus une fois : [maille, image, couleur, côté de la pointe]
+# pour chaque matière. Vide si le modèle manque.
 func _fleche_nue(chemin: String) -> Array:
 	if not _fleches_nues.has(chemin):
-		_fleches_nues[chemin] = [null, null]
+		var morceaux: Array = []
 		if ResourceLoader.exists(chemin):
 			var scene := (load(chemin) as PackedScene).instantiate()
 			for corps: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false) + ([scene] if scene is MeshInstance3D else []):
-				var peau := corps.get_active_material(0) as BaseMaterial3D
-				_fleches_nues[chemin] = [corps.mesh, peau.albedo_texture if peau != null else null]
+				var pointe := _cote_de_la_pointe(corps.mesh)
+				for i in corps.mesh.get_surface_count():
+					var seul := ArrayMesh.new()
+					seul.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, corps.mesh.surface_get_arrays(i))
+					var peau := corps.get_active_material(i) as BaseMaterial3D
+					morceaux.append([seul, peau.albedo_texture if peau != null else null, peau.albedo_color if peau != null else Color.WHITE, pointe])
 			scene.free()
+		_fleches_nues[chemin] = morceaux
 	return _fleches_nues[chemin]
+
+
+# 1 : la pointe est vers +Y ; -1 : vers -Y. Les plumes sont plus larges que la pointe, et les
+# modèles de flèche du jeu ne sont pas tous dans le même sens.
+func _cote_de_la_pointe(maille: Mesh) -> float:
+	var boite := maille.get_aabb()
+	var larges := [0.0, 0.0]  # le bout du bas, celui du haut
+	for i in maille.get_surface_count():
+		for point: Vector3 in maille.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			var haut := (point.y - boite.position.y) / maxf(boite.size.y, 0.001)
+			if haut < 0.25 or haut > 0.75:
+				var bout := int(haut > 0.5)
+				larges[bout] = maxf(larges[bout], Vector2(point.x, point.z).length())
+	return 1.0 if larges[1] <= larges[0] else -1.0
 
 
 # --- La pluie de météores ---------------------------------------------------------------------------
@@ -921,7 +941,7 @@ func _dresser_un_trait() -> ArrayMesh:
 		for cote: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
 			for coin: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
 				outil.set_uv(coin)
-				outil.add_vertex(cote * (coin.x - 0.5) * 0.11 + Vector3.DOWN * coin.y * 3.4)
+				outil.add_vertex(cote * (coin.x - 0.5) * 0.15 + Vector3.DOWN * coin.y * 3.4)
 		_trait = outil.commit()
 	return _trait
 
