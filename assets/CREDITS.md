@@ -27,6 +27,8 @@ L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.p
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
 comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
+La maison (`maison/`) et le canon réaliste (`canon/`, d'après « Cannon 01 » de James Ray Cock et Yann
+Kervran) viennent de Poly Haven, en CC0 : auteurs et pages dans leurs `SOURCES.md`.
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,

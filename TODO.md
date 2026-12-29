@@ -21,6 +21,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : miner un gros rocher (geste de la pioche, fente, poussière, sons), et s'en servir d'abri contre les arbalétriers : assez de rochers, bien placés ?
 - [ ] Carte d'essai : pioches et haches de bûcheron de cinq qualités (F1 en donne) : couleurs faciles à distinguer, vitesse agréable ?
 - [ ] Carte d'essai : construire une maison (`H`, matériaux dans F1) : aperçu, bandeau, forme du toit, murs aux coins, porte ; la caméra à l'intérieur est-elle gênante ?
+- [ ] Carte d'essai : la maison de torchis et de chaume : belle de près, de loin et dedans ? torchis ou rondins (`habits_maison.json`, `ensemble`) ?
 - [ ] Carte d'essai : arbalète et arc tenus bas sans combat, en joue avec un tir, baissés 3 s après
 - [ ] Carte d'essai : déplacements fins (jambes en diagonale, de côté et à reculons, arrêt net, descentes) : aussi précis que dans WoW ? (#283)
 - [ ] Carte d'essai : vagues (`Entrée`, puis `/vague`), difficulté et fluidité ; la hausse se sent-elle d'une vague à l'autre, et `/vague 999` ou `/vague 1000` ?
@@ -115,6 +116,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : un géant au hasard dès la vague 3 (`/geant`, puis `/vague 5`) : assez souvent ? trop dur avec les squelettes ? l'éléphant arrive-t-il d'assez loin ? (#352)
 - [x] Carte d'essai : vagues avec moins d'ennemis, plus solides : allumées (#169)
 - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#123)
+- [ ] Carte d'essai : le canon de fonte et de bois : allure, feu et fumée du tir, fluidité au moment du tir
 - [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)
 - [ ] Carte d'essai : boss final, en construction (système `boss_final`, éteint) : la liste de ce qu'il faut regarder est dans [`BOSS_FINAL.md`](./BOSS_FINAL.md#à-regarder-en-essayant)
 
