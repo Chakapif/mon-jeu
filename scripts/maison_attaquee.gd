@@ -18,7 +18,7 @@ signal tombee(piece: String, perdues: int)
 
 const Plan := preload("res://scripts/plan_maison.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
-const Bulle := preload("res://scripts/bulle_ennemis.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Fissures := preload("res://scripts/fissures.gd")
 const CRANS := 3          # une pièce se fend deux fois, puis tombe
