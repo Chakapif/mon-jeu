@@ -96,7 +96,7 @@ const FORME_JOUEUR := {
 	"attentes": {"*": TYPE_FLOAT},
 	"marchand": {"cycle": TYPE_FLOAT, "stock": {"*": TYPE_FLOAT}},
 	"ameliorations": {"acquises": {"*": TYPE_FLOAT}, "paliers_choisis": TYPE_FLOAT, "offerts": TYPE_FLOAT,
-		"tirage": []},
+		"tirage": [], "graine": TYPE_FLOAT},
 	"style": {"depart_donne": TYPE_BOOL, "tenue_trouvee": TYPE_BOOL, "bisous": TYPE_FLOAT,
 		"recompenses_dues": TYPE_FLOAT, "barre": TYPE_BOOL, "sorts_vus": []},
 	"quetes": {"*": {

@@ -61,5 +61,7 @@
 	"mort_fondu_s": 0.5,
 	"mort_noir_s": 0.8,
 	"mort_ouverture_s": 0.5,
-	"niveaux_par_choix": 10
+	"niveaux_par_choix": 10,
+	"cartes_personnage_arme_de_depart": 1,
+	"cartes_personnage_premier_choix": 1
 }
