@@ -434,7 +434,8 @@ func _process(delta: float) -> void:
 ## La ligne de ce boss, ou celle de la pierre.
 static func matiere_de(qui: String) -> Dictionary:
 	var toutes := _lire("matieres")
-	return toutes.get(qui, toutes["pierre"])
+	var sienne: Dictionary = toutes.get(qui, toutes["pierre"])
+	return (toutes[sienne["comme"]] as Dictionary).merged(sienne, true) if sienne.has("comme") else sienne
 
 
 # Comment le sol travaille : comme le dit ce coup, sinon comme chez ce boss.
