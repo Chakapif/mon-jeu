@@ -38,6 +38,11 @@
 			"cle": "critique_multiplie"
 		},
 		{
+			"nom": "Part demandée à un examen du combat final, sans compter sur la chance (0,95)",
+			"fichier": "scripts/bdd/data/caracteristiques.json",
+			"cle": "part_d_un_examen"
+		},
+		{
 			"nom": "Les six, avec leur maximum (Critique et Hâte)",
 			"fichier": "scripts/bdd/data/caracteristiques.json",
 			"cle": "liste"
