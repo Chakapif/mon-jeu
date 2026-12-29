@@ -55,7 +55,7 @@ func _lancer() -> void:
 	_monde.add_child(_heros)
 	_combat = _heros.get_node("CombatJoueur")
 	await _attendre(0.2)
-	var choix := PARTIES
+	var choix := _parties()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("seulement="):
 			choix = Array(argument.trim_prefix("seulement=").split(","))
@@ -66,6 +66,10 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("")
 	print("=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
+
+
+func _parties() -> Array:
+	return PARTIES
 
 
 # --- Outils ---------------------------------------------------------------------
