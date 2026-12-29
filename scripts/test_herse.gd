@@ -308,3 +308,7 @@ func _entre_deux_vagues() -> void:
 	await _vider_la_vague()
 	await _secondes(0.5)
 	_verifier(not _vagues.en_cours() and not _herse.baissee(), "levée une fois la vague repoussée")
+	await _la_foule(1)
+	_herse.casser()
+	await _la_foule(11)
+	_verifier(_vagues.numero == 11 and _herse.baissee() and _herse.reste == 1.0, "cassée, elle est neuve à la vague 11")
