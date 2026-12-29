@@ -44,7 +44,7 @@ void fragment() {
 	if (trace_s > 0.0 && age >= 0.0) {
 		w = max(w, 0.95 * (1.0 - smoothstep(0.55, 1.0, age / trace_s)));
 	}
-	float libre = souleve ? lache(place, UV.y) : 0.0;
+	float libre = souleve ? lache(place, UV.y) * loin_du_bord(dedans) : 0.0;
 
 	// Parer, par la matière : près du bord, c'est l'or qui brûle au fond des fentes, même chez
 	// un boss sans fentes ni lumière. La sienne recule vers le milieu. Coupé net : mêlées, les
