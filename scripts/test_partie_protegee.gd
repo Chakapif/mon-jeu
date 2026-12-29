@@ -11,7 +11,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const CHEMIN := "user://test_partie_protegee.json"
 const OBJET := "buche"
 const LAC := Vector3(100, 0, -105)
-const LOIN := Vector3(3000, 0, 3000)  # hors du terrain
+const LOIN := Vector3(268, 0, 0)  # au bord du monde, hors du terrain
 ## Là où la carte va changer (D467).
 const LIEUX := {"la maison": Vector3(26, 0, 159), "la gare": Vector3(114, 0, 54), "l'arène": Vector3(158, 0, 108)}
 
