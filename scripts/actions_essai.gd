@@ -34,6 +34,10 @@ static func declarer(arbre: SceneTree) -> void:
 	_ajouter(arbre, "etat", "où en est la partie : héros, sac, équipement, quêtes, ennemis proches, cible",
 		_etat, {}, LECTURE)
 	_ajouter(arbre, "reglages", "les systèmes et les réglages du panneau F1, allumés ou non", _reglages, {}, LECTURE)
+	_ajouter(arbre, "fenetre", "petites fenêtres de l'écran : ajouter, enlever, deplacer, liste", _fenetre, {
+		"faire": texte.call("ajouter, enlever, deplacer ou liste", "liste"),
+		"suite": _regle("texte", "un contenu de la liste puis une place : « degats sous la minimap » ; une note : « note droite : le texte » ; pour enlever : un contenu, un numéro ou « tout »",
+			{"reste": true}, "")}, HORS_PARTIE)
 	_ajouter(arbre, "objet_donner", "met un objet dans le sac", _objet_donner, {
 		"objet": texte.call("identifiant dans objets.json, par exemple epee ou potion_vie"),
 		"quantite": entier.call("combien", 1, 200, 1),
@@ -445,3 +449,13 @@ static func _liste(arbre: SceneTree, recus: Dictionary, faire: Callable) -> Dict
 	if liste == null or not liste.has_method("lire"):
 		return _non("Pas de liste « à tester » sur cette carte")
 	return faire.call(liste, recus)
+
+
+# --- Les petites fenêtres ----------------------------------------------------------------
+
+static func _fenetre(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var petites := arbre.get_first_node_in_group("petites_fenetres")
+	if petites == null:
+		return _non("Pas de petites fenêtres sur cette carte")
+	var fait: Dictionary = petites.commander(recus["faire"], recus["suite"])
+	return Commandes.reponse(fait["ok"], fait["texte"], {"fenetres": petites.fenetres})

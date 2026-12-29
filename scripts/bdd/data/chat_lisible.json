@@ -13,7 +13,7 @@
 		{"id": "combats", "nom": "vagues, ennemis, gestes, dégâts"},
 		{"id": "lieux", "nom": "murs, portes, rochers, météorites"},
 		{"id": "personnage", "nom": "vie, niveau, objets"},
-		{"id": "reglages", "nom": "systèmes, captures, liste à tester"}
+		{"id": "reglages", "nom": "systèmes, captures, petites fenêtres, liste à tester"}
 	],
 	"_raccourcis": "Un mot tapé seul -> la ligne lancée à sa place.",
 	"raccourcis": {"sorcier": "/lieu sorcier"},
@@ -67,6 +67,7 @@
 		"reglage": {"famille": "reglages", "exemple": "/reglage kill_rayon_m non", "systeme": "actions_essai"},
 		"print": {"famille": "reglages", "exemple": "/print l'arbre vole"},
 		"p": {"famille": "reglages", "exemple": "/p l'arbre vole"},
+		"fenetre": {"famille": "reglages", "exemple": "/fenetre ajouter degats sous la minimap", "systeme": "petites_fenetres"},
 		"essais_lire": {"famille": "reglages", "exemple": "/essais_lire", "systeme": "actions_essai"},
 		"essai_ajouter": {"famille": "reglages", "exemple": "/essai_ajouter fiche=longue_vue", "systeme": "actions_essai"},
 		"essai_cocher": {"famille": "reglages", "exemple": "/essai_cocher longue_vue oui", "systeme": "actions_essai"},
