@@ -5,6 +5,8 @@ extends CanvasLayer
 ## Un clic sur une ligne du stock achète UN exemplaire ; un clic droit sur une
 ## case du sac en vend un. Ce qui est épuisé garde sa place (ligne grisée, case
 ## vide) : un double clic ne tombe jamais sur l'article voisin.
+## Système "vendre_les_blancs" : un bouton sous le sac vend d'un clic gauche tout
+## l'équipement blanc qu'il contient.
 ## Échap, l'éloignement ou l'ouverture d'un autre panneau ferment la fenêtre.
 ## Sur la carte d'essai, boutique_onglets.gd en hérite : même commerce, autre
 ## présentation.
@@ -16,6 +18,7 @@ const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Outils := preload("res://scripts/outils.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 
+const SYSTEME_BLANCS := "vendre_les_blancs"
 const PORTEE_FERMETURE := 4.5  # m
 const ECHANGES := {"acheté": "achat", "vendu": "vente", "racheté": "rachat"}
 const TAILLE_ICONE := 28
@@ -27,6 +30,7 @@ var place: Label
 var message: Label
 var liste_stock: VBoxContainer
 var grille_sac: GridContainer  # grille_sac.gd
+var bouton_blancs: Button
 var liste_rachat: Container
 var bouton_fermer: Button
 
@@ -107,6 +111,29 @@ func _vendre(cle: String) -> void:
 		_noter("vendu", cle, 1, Marchand.prix_rachat(cle))
 
 
+func _blancs_du_sac() -> Array:
+	return Marchand.blancs_a_vendre(_joueur().inventaire, [_joueur().arme_en_attente(), Styles.dague_du_sac(_joueur())])
+
+
+func _vendre_les_blancs() -> void:
+	var ventes: Array = _joueur().marchand.vendre_le_lot(_blancs_du_sac(), _joueur().inventaire)
+	if ventes.is_empty():
+		return
+	_conclure("", "Vendu : %s" % _total_des_blancs(ventes))
+	for vente: Dictionary in ventes:
+		_noter("vendu", vente["cle"], vente["quantite"], vente["prix"])
+
+
+# "7 objets blancs, 12 argent 40 cuivre"
+func _total_des_blancs(ventes: Array) -> String:
+	var objets := 0
+	var prix := 0
+	for vente: Dictionary in ventes:
+		objets += vente["quantite"]
+		prix += vente["prix"]
+	return "%d %s, %s" % [objets, "objets blancs" if objets > 1 else "objet blanc", Butin.texte_monnaie(prix)]
+
+
 # Le second clic d'un double clic tomberait sur la vente qui a pris la place.
 func _reprendre(cle: String, rang: int) -> void:
 	if liste_rachat.get_child(rang).get_meta("double", false):
@@ -164,6 +191,11 @@ func _rafraichir() -> void:
 		bouton.gui_input.connect(_noter_double_clic.bind(bouton))
 		rang += 1
 	grille_sac.afficher(_objets_du_sac(donnees.inventaire.vers_dictionnaire()), cases)
+	bouton_blancs.visible = Catalogue.systeme_actif(SYSTEME_BLANCS)
+	if bouton_blancs.visible:
+		var blancs := _blancs_du_sac()
+		bouton_blancs.disabled = blancs.is_empty()
+		bouton_blancs.text = "Aucun objet blanc à vendre" if blancs.is_empty() else "Vendre " + _total_des_blancs(blancs)
 
 
 func _noter_double_clic(evenement: InputEvent, bouton: Button) -> void:
@@ -300,7 +332,15 @@ func _construire() -> void:
 	liste_stock = _colonne(colonnes, "Acheter")
 	grille_sac = GrilleSac.new()
 	grille_sac.utilise.connect(_vendre)
-	_colonne(colonnes, "Vendre (clic droit sur une case)").add_child(grille_sac)
+	var sac := _colonne(colonnes, "Vendre (clic droit sur une case)")
+	sac.add_child(grille_sac)
+	bouton_blancs = Button.new()
+	# Le fond d'un bouton ordinaire se confond avec celui de la fenêtre.
+	bouton_blancs.theme_type_variation = &"BoutonCadre"
+	bouton_blancs.focus_mode = Control.FOCUS_NONE
+	bouton_blancs.tooltip_text = "Restent dans ton sac : les objets de couleur, les potions, les outils,\net la dague du coup de dague de l'elfe."
+	bouton_blancs.pressed.connect(_vendre_les_blancs)
+	sac.get_parent().get_parent().add_child(bouton_blancs)
 	liste_rachat = _colonne(colonnes, "Rachat")
 	message = Label.new()
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

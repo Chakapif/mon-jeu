@@ -2,6 +2,7 @@
 	"_": "Jeanzantest garde ses règles, quoi que fasse la carte d'essai : butin, équipement, dégâts, mort et touches.",
 	"butin_a_niveau": false,
 	"blancs_en_or": true,
+	"vendre_les_blancs": true,
 	"equipement_16": false,
 	"tout_perdu_a_la_mort": false,
 	"niveaux_perdus_a_la_mort": true,

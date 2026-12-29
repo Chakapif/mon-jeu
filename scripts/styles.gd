@@ -147,6 +147,20 @@ static func meilleure_dague(joueur: Node) -> String:
 	return meilleure
 
 
+## La dague du sac dont il se sert sans la porter : celle du coup de dague de l'elfe.
+## "" s'il n'en a pas besoin, s'il la porte, ou si celle du départ la vaut.
+static func dague_du_sac(joueur: Node) -> String:
+	if not actif():
+		return ""
+	var equipement: Equipement = joueur.personnage.equipement
+	var sorts: Array = reglages()["sorts"]["tenue"].get(style_de(equipement), [])
+	var dague := meilleure_dague(joueur)
+	if dague == reglages()["arme_de_depart"] or dague == equipement.obtenir("arme") \
+			or not sorts.any(func(id: String) -> bool: return Catalogue.obtenir_capacite(id).get("avec_la_dague", false)):
+		return ""
+	return dague
+
+
 ## Attente entre deux coups : 0,6 pour la dague, 1,5 pour la hache.
 static func rythme(cle_arme: String) -> float:
 	return float(reglages()["rythme"].get(sans_rarete(cle_arme), 1.0))
