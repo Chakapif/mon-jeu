@@ -1197,20 +1197,25 @@ func _corps_du_boss() -> Node3D:
 
 # --- /kill (commande_kill.gd) ---------------------------------------------------
 
-## Les deux dragons encore en vie, tant que leur combat dure ; vide sinon.
+## Les deux dragons encore en vie, tant que leur combat dure ; vide sinon. Sans ceux que la
+## scène garde encore cachés.
 func dragons_du_combat() -> Array:
+	return _les_deux_dragons().filter(func(d: Node) -> bool: return not Coulisses.y_est(d))
+
+
+func _les_deux_dragons() -> Array:
 	if memoire == null or not est_la_manche() or memoire.etat.get("cycle_fini", false) \
 			or not _en_cours and not _cycle_ouvert():
 		return []
 	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
 	var combat := dragon.get_node_or_null("Combat") if dragon != null else null
 	return [_corps_du_boss(), combat.cible if combat != null else null].filter(func(d: Variant) -> bool:
-		return is_instance_valid(d) and d.est_vivant() and not Coulisses.y_est(d))
+		return is_instance_valid(d) and d.est_vivant())
 
 
 ## Vrai si la mort de [param ennemi] par /kill passe par tuer_par_commande().
 func tient(ennemi: Node) -> bool:
-	return ennemi in dragons_du_combat()
+	return ennemi in _les_deux_dragons()
 
 
 ## Il meurt pour de bon, sans palier ni relevé. Les deux morts, dans n'importe quel ordre,
