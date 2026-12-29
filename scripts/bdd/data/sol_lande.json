@@ -1,5 +1,5 @@
 {
-	"_": "Le sol gris et l'herbe rousse de la haute lande froide (scripts/sol_lande.gd, système sol_lande), carte d'essai. Teintes en rouge, vert, bleu, puis saturation. « masque » : un point par mètre ; rouge = chemin, vert = herbe, bleu = usure, opacité = loin des arbres.",
+	"_": "Le sol gris et l'herbe rousse de la haute lande froide (scripts/sol_lande.gd, système sol_lande), carte d'essai. Teintes en rouge, vert, bleu, puis saturation. « lueur » : la part de sa couleur que le sol garde à l'ombre, pour qu'on voie où l'on marche sous les arbres. « masque » : un point par mètre ; rouge = chemin, vert = herbe, bleu = usure, opacité = loin des arbres.",
 	"dossier": "res://assets/nature/",
 	"sol": {
 		"sol_a": "sous_bois.webp", "relief_a": "sous_bois_relief.webp",
@@ -8,18 +8,18 @@
 		"roche": "lichen.webp", "relief_r": "lichen_relief.webp",
 		"masque": "masque.png", "variation": "variation.png",
 		"tailles": [3.4, 7.0, 3.2, 5.0],
-		"reglage_a": [0.30, 0.31, 0.30, 0.4],
-		"reglage_b": [0.335, 0.327, 0.28, 0.45],
-		"reglage_t": [0.26, 0.255, 0.25, 0.5],
-		"reglage_c": [0.42, 0.42, 0.42, 0.5],
+		"reglage_a": [0.36, 0.37, 0.355, 0.4],
+		"reglage_b": [0.40, 0.39, 0.335, 0.45],
+		"reglage_t": [0.31, 0.305, 0.295, 0.5],
+		"reglage_c": [0.48, 0.475, 0.46, 0.5],
 		"reglage_r": [1.5, 1.6, 1.75, 0.4],
-		"part_b": 0.5
+		"part_b": 0.5, "lueur": 0.2
 	},
 	"_herbe": "Un tapis de touffes carré, de « cote » mètres, qui suit la vue ; une touffe tous les « pas » mètres.",
 	"herbe": {
 		"image": "herbe.webp", "masque": "masque.png",
 		"cote": 56.0, "pas": 0.68, "devant": 17.0, "taille": 1.15,
-		"teinte": [0.74, 0.66, 0.52], "teinte_sol": [0.066, 0.060, 0.048], "lumiere": 0.9
+		"teinte": [0.74, 0.66, 0.52], "teinte_sol": [0.095, 0.088, 0.078], "lumiere": 1.0, "lueur": 0.15
 	},
 	"eau": { "eau_claire": [0.10, 0.17, 0.19, 0.78], "eau_profonde": [0.03, 0.06, 0.085, 0.92] }
 }

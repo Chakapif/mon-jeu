@@ -19,6 +19,7 @@ uniform vec4 reglage_c = vec4(1.0);  // chemin : la même image que la terre, pl
 uniform vec4 reglage_r = vec4(1.0);
 uniform float part_b = 0.5;
 uniform float relief = 0.9;
+uniform float lueur = 0.0;     // part de la couleur gardée à l'ombre
 varying vec3 monde;
 varying vec3 nm;
 void vertex() { monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = MODEL_NORMAL_MATRIX * NORMAL; }
@@ -66,6 +67,7 @@ void fragment() {
 		rel = mix(rel, (texture(relief_r, pr).xyz * 2.0 - 1.0) * 1.3, kr);
 	}
 	ALBEDO = col;
+	EMISSION = col * lueur;
 	ROUGHNESS = 1.0;
 	vec3 nn = normalize(n + vec3(rel.x, 0.0, -rel.y) * relief);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nn, 0.0)).xyz);

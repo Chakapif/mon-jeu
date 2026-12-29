@@ -38,6 +38,8 @@ func _ready() -> void:
 	var racine := get_node(carte)
 	var sol: MeshInstance3D = racine.get_node("Terrain/Sol/Mesh")
 	sol.material_override = _matiere(SOL, reglages["sol"])
+	# Aucune pente n'est assez raide pour faire de l'ombre : le sol n'en calcule pas.
+	sol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_assombrir_l_eau(racine.get_node("Terrain/Eau"))
 	_semer(sol.mesh)
 	add_to_group(GROUPE)
