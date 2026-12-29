@@ -174,6 +174,8 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 **Garder un œil sur ses recharges.** Un coup donne de l'élan à l'oursin : il file devant, puis ralentit, et le joueur le rattrape juste quand **l'attaque qu'il vient d'utiliser** est de nouveau prête. On frappe, il repart. Toutes les armes et tous les sorts marchent, chacun à son rythme : un coup rapide le pousse pour une seconde, une foudre pour cinq. Coup raté ou en retard : on dépasse l'oursin, il retourne à sa place. C'est la seule punition. Le temps passé à parer ou à dasher ne compte pas : bien faits, ils ne font jamais perdre un oursin. Le coup automatique ne pousse rien.
 
+**La magie seule suffit.** Tant qu'un courant l'emporte, tourner ne coupe pas un sort. Parer ou dasher le met en pause ; il reprend là où il en était. Sa portée ne se juge qu'au début : l'oursin déjà doublé est touché quand même, et repasse devant. À la nage, bouger coupe un sort, comme à pied.
+
 **Le courant fort et le courant mince.** À chaque carrefour, un des courants est large, rapide et plein de bulles : il emporte l'oursin, et le joueur qui ne touche à rien. L'autre est mince et lent.
 
 - Sur les deux carrefours face à la gueule, **un seul** envoie le courant fort dedans : c'est par là que l'oursin sera avalé. À l'autre, il continue son tour, ce qui coûte environ 5 s.

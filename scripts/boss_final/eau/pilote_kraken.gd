@@ -19,7 +19,6 @@ const LOIN_DEVANT_M := 12.0   # le point qu'il suit des yeux
 const AVANT_LE_ROUGE_M := 11.0  # à cette distance d'un obstacle rouge, il fonce
 const AVANT_LE_JAUNE_S := 0.7   # et si longtemps avant un jaune, il lève le bouclier
 const SEPARES_M := 28.0       # passé un carrefour, là où les courants ne se touchent plus
-const SORTS := ["foudre", "boule_de_feu", "coup_puissant", "lancer_poignards"]
 # Pour les oursins : ce qui se lance en conduisant, de la plus longue recharge à la plus
 # courte.
 const EN_ROUTE := ["coup_puissant", "lancer_poignards", "coup_rapide"]
@@ -27,8 +26,9 @@ const A_L_AISE_M := 18.5      # assez près pour tout lancer, trop loin pour ses
 
 ## Ce qu'il a fait, pour le bilan du test : coups sur un oursin, dashs pour s'échapper.
 var coups := 0
-## Les attaques qu'il s'autorise sur les oursins.
+## Les attaques qu'il s'autorise sur les oursins, et pendant un silence.
 var attaques: Array = EN_ROUTE
+var au_silence := ["foudre", "boule_de_feu", "coup_puissant", "lancer_poignards"]
 var echappees := 0
 ## Secondes entre ce qu'il voit et ce qu'il fait ; part des gestes qu'il rate. Un joueur
 ## moins bon : 0,4 et 0,2.
@@ -312,7 +312,7 @@ func _attaque_prete(rang: int) -> String:
 		if fiche.get("effet") == "frappe" and not fiche.get("cible_obligatoire", false):
 			portee += (_vitesse() - o.vitesse) * float(fiche["delai_impact"]) * 0.6
 		if _combat.recharge_restante(id) <= 0.0 and loin < portee and (not fiche.has("incantation_s")
-				or not TOUCHES.any(func(t: String) -> bool: return Input.is_action_pressed(t))):
+				or _combat.incante_en_tournant or not TOUCHES.any(func(t: String) -> bool: return Input.is_action_pressed(t))):
 			return id
 	return ""
 
@@ -382,7 +382,7 @@ func _frapper() -> void:
 
 func _recharges() -> Dictionary:
 	var recharges := {}
-	for id: String in SORTS:
+	for id: String in au_silence:
 		recharges[id] = _combat.recharge_restante(id)
 	return recharges
 
@@ -393,7 +393,7 @@ func _meilleure_suite(loin: float, reste: float, recharges: Dictionary, rang: in
 	if rang >= 6 or reste <= 0.0:
 		return meilleure
 	var arme: String = _heros.get_node("/root/Joueur").personnage.equipement.obtenir("arme")
-	for id: String in SORTS:
+	for id: String in au_silence:
 		var fiche: Dictionary = Catalogue.capacite_selon_arme(id, arme)
 		if loin > float(fiche["portee"]) - 0.5 or rang > 0 and recharges[id] > 1.0:
 			continue
@@ -403,7 +403,7 @@ func _meilleure_suite(loin: float, reste: float, recharges: Dictionary, rang: in
 			continue
 		var passe: float = part + float(fiche["duree_action"])
 		var apres := {}
-		for autre: String in SORTS:
+		for autre: String in au_silence:
 			apres[autre] = maxf(recharges[autre] - passe, 0.0)
 		apres[id] = maxf(float(fiche["delai_recharge"]) - float(fiche["duree_action"]), 0.0)
 		var total: float = float(fiche["degats"]) + float(fiche.get("degats_explosion", 0.0)) \

@@ -3,7 +3,7 @@
 	"rayon_boule_m": 75,
 	"depart": {"branche": 3, "distance_m": 12},
 	"depart_tourbillon": {"branche": 11, "distance_m": 80},
-	"conduite": {"_": "Remplace data/gestes/courant.json pendant ce combat : la caméra recule, pour voir tout le circuit.", "recul_camera_m": 7, "camera_haut_m": 2.5},
+	"conduite": {"_": "Remplace data/gestes/courant.json pendant ce combat : la caméra recule, pour voir tout le circuit. « sort_en_tournant » : il faut tourner pour ne pas finir dans la gueule, donc tourner dans un courant ne coupe pas un sort. « sort_suspendu_par_un_geste » : parer ou dasher non plus, le sort attend la fin du geste, comme les oursins.", "recul_camera_m": 7, "camera_haut_m": 2.5, "sort_en_tournant": true, "sort_suspendu_par_un_geste": true},
 	"kraken": {
 		"nom": "Kraken",
 		"rayon_m": 7,

@@ -11,6 +11,9 @@ extends Node3D
 ## joueur se recentre. Sorti du courant, l'élan s'use et on nage lentement.
 ## Monter et descendre décalent d'un courant à celui du dessus ou du dessous.
 ## Dash : coup d'accélérateur, ou écart brusque si on tourne en même temps.
+## Avec « sort_en_tournant », tourner dans un courant ne coupe pas un sort. À la nage,
+## bouger le coupe, comme à pied. Avec « sort_suspendu_par_un_geste », le bouclier et le
+## dash le mettent en pause, sans le couper.
 ##
 ## La caméra suit comme à pied (camera_rig.gd) : elle revient derrière le cap du
 ## héros. Avec le clic droit, la souris dirige.
@@ -82,6 +85,7 @@ func rendre() -> void:
 		var combat := joueur.get_node("CombatJoueur")
 		combat.capacite_lancee.disconnect(_sur_capacite)
 		combat.interrompre()
+		dire_porte(false)
 		var rig := joueur.get_node("CameraPivot")
 		rig.vitesse_pivot_clavier = _avant["pivot"]
 		rig.vitesse_retour = _avant["retour"]
@@ -145,6 +149,14 @@ func direction() -> Vector3:
 	return elan.normalized() if elan.length_squared() > 1.0 else joueur.devant()
 
 
+## Pour combat_joueur.gd : dans un courant, ce ne sont pas ses jambes qui le déplacent.
+func dire_porte(oui: bool) -> void:
+	var combat := joueur.get_node("CombatJoueur")
+	combat.porte = oui
+	combat.incante_en_tournant = oui and reglages.get("sort_en_tournant", false)
+	combat.reprend_son_sort = oui and reglages.get("sort_suspendu_par_un_geste", false)
+
+
 ## Le sens du coup donné à un oursin : du côté où l'on tourne, même si l'on vient
 ## juste de commencer à tourner.
 func coup() -> Vector3:
@@ -194,6 +206,7 @@ func avancer(delta: float) -> void:
 		_nager(delta, vertical)
 	else:
 		_se_laisser_porter(delta, vertical, ici, prise)
+	dire_porte(branche >= 0)
 	if retenu:
 		_rester_dans_la_boule(ici, delta)
 	joueur.velocity = elan

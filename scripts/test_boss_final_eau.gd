@@ -55,7 +55,7 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--partie="):
 			seules = Array(argument.get_slice("=", 1).split(","))
-	for partie: Callable in [_modele, _tentacule, _arrivee, _oursins, _rythme, _carrefours, _bascules, _aspiration, _obstacles, _tirages,
+	for partie: Callable in [_modele, _tentacule, _arrivee, _oursins, _rythme, _sorts, _carrefours, _bascules, _aspiration, _obstacles, _tirages,
 			_erreurs, _coups, _silence, _encre, _tourbillon, _fin, _combats, _rend_tout, _quitter_en_route, _fantome]:
 		if seules.is_empty() or partie.get_method().trim_prefix("_") in seules:
 			await partie.call()
@@ -288,7 +288,8 @@ func _oursins() -> void:
 func _rythme() -> void:
 	print("\n-- Le rythme des coups --")
 	var equipement: Equipement = root.get_node("Joueur").personnage.equipement
-	for cas: Array in [["epee", "coup_rapide", 0], ["epee", "coup_puissant", 2], ["arc", "coup_rapide", 2], ["arc", "coup_puissant", 0]]:
+	for cas: Array in [["epee", "coup_rapide", 0], ["epee", "coup_puissant", 2], ["arc", "coup_rapide", 2], ["arc", "coup_puissant", 0],
+			["epee", "boule_de_feu", 2], ["epee", "foudre", 2]]:
 		equipement.equiper_objet("arme", cas[0])
 		await _ouvrir(true, cas[2])
 		_p._reprise = true
@@ -304,6 +305,60 @@ func _rythme() -> void:
 		_verifier(_p.avales >= 3 and _combien("oursin dépassé") == 0, "%s, %s, phase %d : trois oursins avalés en %.0f s et %d coups, %d dépassé" % [
 			cas[0], cas[1], cas[2] + 1, t, pilote.coups, _combien("oursin dépassé")])
 	equipement.equiper_objet("arme", "epee")
+
+
+# Dans l'entonnoir il faut tourner pour ne pas finir dans la gueule : tant qu'un courant
+# l'emporte, ça ne coupe pas un sort. À la nage, comme à pied.
+func _sorts() -> void:
+	print("\n-- Les sorts dans le courant --")
+	var combat := _joueur.get_node("CombatJoueur")
+	for cas: Array in [["dans le courant", true], ["dans le courant, réglage éteint", false], ["à la nage", true]]:
+		await _ouvrir(true, 2)
+		_c().placer(int(_p.oursins.places[0][0]), 1.0)
+		_c().reglages["sort_en_tournant"] = cas[1]
+		if cas[0] == "à la nage":
+			_c().courants_en_marche = false
+		_joueur.get_node("StatsVitales").restaurer_mana(10000)
+		await _images(2)
+		_joueur.get_node("Ciblage").choisir(_p.oursins.elans[0].cible)
+		_verifier(_geste("boule_de_feu") and combat.incante(), "%s : le sort commence" % cas[0])
+		for touche: String in ["pas_gauche", "pas_droite"]:
+			Input.action_press(touche)
+			await _images(15)
+			Input.action_release(touche)
+		var tient: bool = cas[1] and cas[0] != "à la nage"
+		_verifier(combat.incante() == tient, "%s : tourner %s" % [cas[0], "ne le coupe pas" if tient else "le coupe"])
+		combat.interrompre()
+	# Parer ou dasher suspend le sort ; il reprend là où il en était. Réglage éteint, il est coupé.
+	for geste: String in ["blocage", "dash"]:
+		for suspend: bool in [true, false]:
+			await _ouvrir(true, 2)
+			_c().placer(int(_p.oursins.places[0][0]), 1.0)
+			_c().reglages["sort_suspendu_par_un_geste"] = suspend
+			combat._recharges.clear()
+			_joueur.get_node("StatsVitales").restaurer_mana(10000)
+			await _images(2)
+			var cible: Node3D = _p.oursins.elans[0].cible
+			_joueur.get_node("Ciblage").choisir(cible)
+			_geste("foudre")
+			await _images(30)
+			var avant: float = combat._incante
+			_verifier(_geste(geste) and not combat.incante(), "%s : le geste passe avant le sort" % geste)
+			var t := await _jusqu_a(func() -> bool: return combat.incante(), 3.0)
+			_verifier(combat.incante() == suspend, "%s : le sort %s" % [geste, "reprend après %.1f s" % t if suspend else "est coupé, réglage éteint"])
+			if suspend:
+				_verifier(combat._incante >= avant and combat._incante < avant + 0.2 and combat.cible_du_sort() == cible,
+					"%s : là où il en était (%.1f s), sur la même cible" % [geste, avant])
+				# Loin derrière, il touche quand même : la portée se juge au début.
+				_c().placer(int(_p.oursins.places[1][0]), 40.0)
+				await _jusqu_a(func() -> bool: return not combat.incante(), 3.0)
+				await _images(2)
+				_verifier(not _p.oursins.attend(0), "%s : le sort repris touche son oursin, à %.0f m" % [
+					geste, _joueur.global_position.distance_to(cible.global_position)])
+			combat.interrompre()
+	_p.arreter()
+	_verifier(not combat.porte and not combat.incante_en_tournant and not combat.reprend_son_sort,
+		"le combat fini, tout redevient normal")
 
 
 # Où mène chaque courant, et ce que coûte le mauvais.

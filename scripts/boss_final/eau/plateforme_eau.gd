@@ -373,6 +373,7 @@ func _punir_et_sortir(conduite: Node3D, erreur: String) -> void:
 	if not conduite.joueur.get_node("CombatJoueur").est_vivant():
 		return  # pas assez de vie pour payer : l'eau ne le ramène pas
 	_suivis[conduite]["chute"] = float(fiche["chute"]["tombe_s"])
+	conduite.dire_porte(false)
 	conduite.montrer_bulle(false)
 	_camera(conduite.joueur).environment = _suivis[conduite]["ambiance"]
 	# Dehors tout de suite : on tombe à côté de la boule, pas dedans.
@@ -629,11 +630,13 @@ func a_viser(conduite: Node3D) -> bool:
 func _avancer_l_encre() -> void:
 	var reglage: Dictionary = fiche["encre"]
 	var yeux: Array = []
+	var vises: Array = []
 	for conduite in _suivis:
+		vises.append(conduite.joueur.get_node("CombatJoueur").cible_du_sort())
 		if phase == 1:
 			encre.suivre(conduite.joueur, float(reglage["trainee_joueur_s"]))
 		yeux.append(reseau.to_local(conduite.joueur.global_position))
-	oursins.montrer_pres_de(yeux, INF if encre.noir < 0.5 else float(reglage["oursin_visible_a_m"]))
+	oursins.montrer_pres_de(yeux, INF if encre.noir < 0.5 else float(reglage["oursin_visible_a_m"]), vises)
 
 
 # --- Les oursins --------------------------------------------------------------
