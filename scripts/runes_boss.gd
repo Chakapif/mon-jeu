@@ -277,6 +277,7 @@ func _juger_la_doree(joueur: CharacterBody3D) -> void:
 		EffetsSorts.explosion(joueur.get_parent(), joueur.global_position + Vector3.UP, float(_reglages["rayon_m"]), FEU)
 		_son("rune_impact", 1.0, 0.0, joueur.global_position)
 		doree.duel.coups.toucher_le_joueur("cethiel" if _porteur == doree.duel.cethiel else "vorndrak", "runes")
+		doree.expliquer_trop_tot(joueur)
 		doree.eteindre()
 	else:
 		if verdict == "paree":

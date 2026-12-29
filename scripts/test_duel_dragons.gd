@@ -395,6 +395,7 @@ func _parade() -> void:
 		var vu := await _une_salve(runes, cas)
 		_verifier(absf(vu["perte"] - float(cas[4])) < 0.02 and vu["renvoyee"] == cas[5] and (_duel.est_ouverte() and _duel.coups.compte == 1) == cas[5],
 			"%s (%.1f m) : %.0f %% de vie perdue, %s" % [cas[0], vu["loin"], vu["perte"] * 100.0, "renvoyée, roche ouverte" if vu["renvoyee"] else "rien de renvoyé"])
+	await _eventail_au_contact(runes)
 	await _regles_de_la_salve(runes, combat)
 
 
@@ -457,6 +458,25 @@ func _une_salve(runes: Node, cas: Array) -> Dictionary:
 	return {"perte": float(avant - int(stats.pv_courants)) / float(stats.pv_max), "renvoyee": recu[0], "loin": loin}
 
 
+# À 2 m d'elle, face à elle ou dos à elle : les runes attendent hors de son corps, à l'écran.
+func _eventail_au_contact(runes: Node) -> void:
+	for de_dos in [false, true]:
+		for loin: float in [2.0, 14.0]:
+			var vers := Vector3.BACK.rotated(Vector3.UP, 0.6)
+			_heros.global_position = _attaques._sol(_boss.global_position + vers * (_boss.rayon_corps + loin) + Vector3.UP * 12.0) + Vector3.UP * 0.05
+			_heros.velocity = Vector3.ZERO
+			_heros.reset_physics_interpolation()
+			var regard := vers if de_dos else -vers
+			_heros.camera_rig.rotation.y = atan2(-regard.x, -regard.z)
+			await _images(40)
+			var camera := root.get_camera_3d()
+			var postes: Array = runes.doree.eventail(_heros)
+			var dedans := postes.filter(func(p: Vector3) -> bool: return _boss.distance_bord(p) < 0.3)
+			var hors_champ := postes.filter(func(p: Vector3) -> bool: return not camera.is_position_in_frustum(p))
+			_verifier(dedans.is_empty() and hors_champ.is_empty(), "à %.0f m, %s : les runes hors de son corps (%d dedans) et à l'écran (%d hors champ)" % [
+				runes.distance(_heros), "dos à elle" if de_dos else "face à elle", dedans.size(), hors_champ.size()])
+
+
 # Elle ne part que si on peut y répondre.
 func _regles_de_la_salve(runes: Node, combat: Node) -> void:
 	var doree: Node = runes.doree
@@ -490,6 +510,29 @@ func _regles_de_la_salve(runes: Node, combat: Node) -> void:
 	combat._recharges.clear()
 	_verifier(doree.peut_partir(_heros), "avec le bouclier et le dash : elle part")
 	_boss._annuler_attaque()
+	# Vorndrak et le feu comptent aussi.
+	remettre.call()
+	_attaques.reglages["pique"] = _duel._pique_du_duel
+	_attaques.lancer_pique()
+	menaces = _duel.menaces_a_venir()
+	_verifier(menaces.size() == 1 and absf(menaces[0][0] - 2.2) < 0.1, "le piqué de Vorndrak est vu d'avance : %s" % [menaces])
+	combat._recharges["blocage"] = 5.0
+	_verifier(not doree.peut_partir(_heros), "un piqué tombe une seconde après elle, sans bouclier : elle attend")
+	remettre.call()
+	_verifier(doree.peut_partir(_heros), "avec le bouclier : elle part")
+	_attaques.annuler()
+	_attaques.zone_centre = _heros.global_position
+	_attaques._allumer_la_flaque()
+	menaces = _duel.menaces_a_venir()
+	_verifier(menaces.any(func(m: Array) -> bool: return m[1]) and not doree.peut_partir(_heros), "des flammes vont s'allumer sous lui : elle attend %s" % [menaces])
+	for feu in _duel._feux():
+		feu.retirer()
+	# Le dash seul, sans une direction libre de feu.
+	combat._recharges["blocage"] = 5.0
+	var libre: PackedFloat32Array = _duel.espace.libre.duplicate()
+	_duel.espace.libre.fill(3.0)
+	_verifier(not doree.peut_partir(_heros), "du feu à 3 m partout et pas de bouclier : elle attend")
+	_duel.espace.libre = libre
 
 
 ## En vol, contre Vorndrak : la même salve. Le dash n'y répond que s'il marche en vol.

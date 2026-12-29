@@ -21,6 +21,8 @@ const FEU := "res://scenes/effets/feu.tscn"
 const TROP_TOT := 1000.0  # levé ou parti avant l'or plein
 const JAMAIS := -1.0
 
+static var _trop_tot_dit := false  # une fois par partie ouverte
+
 enum Suite { RIEN, PASSE, REVIENT }
 
 var runes: Node3D                 # runes_boss.gd
@@ -78,6 +80,9 @@ func peut_partir(joueur: CharacterBody3D) -> bool:
 	bouclier = bouclier and not combat.bouclier_leve()
 	if not dash and not bouclier:
 		return false
+	# Le dash seul : il lui faut une direction sans feu sur toute sa longueur.
+	if not bouclier and duel.espace != null and duel.espace.pret and not _de_la_place_pour_dasher():
+		return false
 	var tient := float(Catalogue.obtenir_capacite("blocage").get("duree_blocage", 0.0))
 	for menace: Array in duel.menaces_a_venir():
 		var ecart: float = menace[0] - dans
@@ -90,6 +95,11 @@ func peut_partir(joueur: CharacterBody3D) -> bool:
 		if not couvre and not (dash and bouclier):
 			return false
 	return true
+
+
+func _de_la_place_pour_dasher() -> bool:
+	var long := float(Catalogue.obtenir_capacite("dash").get("distance", 0.0)) + 0.5
+	return Array(duel.espace.libre).any(func(m: float) -> bool: return m >= long)
 
 
 func _sera_pret(combat: Node, geste: String, dans: float) -> bool:
@@ -121,13 +131,9 @@ func mener(joueur: CharacterBody3D, delta: float, reste: float) -> void:
 	var fenetre := reglage("fenetre_s")
 	var annonce := reglage("annonce_s")
 	var but := joueur.global_position + Vector3.UP
-	var vers: Vector3 = (runes._porteur.global_position - joueur.global_position) * Vector3(1, 0, 1)
-	vers = vers.normalized() if vers.length() > 0.5 else Vector3.BACK
-	var cote := vers.cross(Vector3.UP)
+	var postes := eventail(joueur)
 	for i in runes._runes.size():
-		var rang: float = i - (runes._runes.size() - 1) / 2.0
-		# En éventail devant lui, du côté de leur dragon : on les voit venir.
-		var poste := but + vers * reglage("approche_m") + cote * rang * 1.5 + Vector3.UP * (1.6 - absf(rang) * 0.35)
+		var poste := postes[i]
 		var part := smoothstep(0.0, 1.0, (annonce - reste) / maxf(annonce - fenetre, 0.01))
 		var ici: Vector3 = runes._departs[i].lerp(poste, part)
 		if reste < fenetre:
@@ -137,6 +143,39 @@ func mener(joueur: CharacterBody3D, delta: float, reste: float) -> void:
 	var plein := reste <= fenetre
 	_phase += delta * TAU * lerpf(fiche["clignote_hz"][0], fiche["clignote_hz"][1], clampf((annonce - reste) / (annonce - fenetre), 0.0, 1.0))
 	_dorer(1.0 if plein else 0.5 - 0.5 * cos(_phase), plein)
+
+
+## Où elles attendent avant de foncer, toujours sous les yeux du joueur. En éventail du côté de
+## leur dragon s'il est devant la caméra et assez loin ; sinon (au corps à corps, ou le dragon
+## dans le dos) au-dessus du héros, de face : ni dans un corps, ni derrière la caméra.
+func eventail(joueur: Node3D) -> Array[Vector3]:
+	var but := joueur.global_position + Vector3.UP
+	var vers: Vector3 = (runes._porteur.global_position - joueur.global_position) * Vector3(1, 0, 1)
+	vers = vers.normalized() if vers.length() > 0.5 else Vector3.BACK
+	var camera := joueur.get_viewport().get_camera_3d()
+	var regard := vers
+	if camera != null:
+		var plat := -camera.global_basis.z * Vector3(1, 0, 1)
+		regard = plat.normalized() if plat.length() > 0.1 else vers
+	var devant: bool = regard.dot(vers) > 0.6 and runes.distance(joueur) > reglage("approche_m") + 2.0
+	var cote := (vers if devant else regard).cross(Vector3.UP)
+	var postes: Array[Vector3] = []
+	for i in runes._runes.size():
+		var rang: float = i - (runes._runes.size() - 1) / 2.0
+		if devant:
+			postes.append(but + vers * reglage("approche_m") + cote * rang * 1.5 + Vector3.UP * (1.6 - absf(rang) * 0.35))
+		else:
+			postes.append(but + cote * rang * 1.1 + Vector3.UP * (2.6 - absf(rang) * 0.45))
+	return postes
+
+
+## Il a répondu trop tôt : un mot, la première fois seulement.
+func expliquer_trop_tot(joueur: Node) -> void:
+	var ciblage := joueur.get_node_or_null("Ciblage")
+	if _trop_tot_dit or ciblage == null or _dash != TROP_TOT and _bouclier != TROP_TOT:
+		return
+	_trop_tot_dit = true
+	ciblage.message("Trop tôt : attends que l'or cesse de clignoter", 3.0)
 
 
 func _retenir_ses_gestes(joueur: CharacterBody3D, reste: float) -> void:
