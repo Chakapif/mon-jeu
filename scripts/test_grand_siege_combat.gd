@@ -6,22 +6,21 @@ extends SceneTree
 ## Un habile, un moyen, un maladroit (grand_siege/pilote.gd) : vrais sorts, vrais coups reçus,
 ## vraie mort. Le jeu est voulu dur : l'habile doit pouvoir tenir la nuit, le moyen la perdre les
 ## premières fois en voyant presque tout, le maladroit la perdre plus tôt. Code 1 si échec.
-## Le héros est celui pour qui les ennemis sont réglés (regle_degats.json) : chevalier peu commun.
+## Le héros a la tenue que reçoit une partie neuve (grand_siege/tenue.gd), et sa barre d'essai.
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun. « -- jusqua=200 » : on arrête à cette
 ## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
-const CommandesStyles := preload("res://scripts/commandes_styles.gd")
-const NIVEAU := "10"
+const Tenue := preload("res://scripts/grand_siege/tenue.gd")
 const NUITS := 3
 ## Ce qui fait basculer une nuit : imprimé après chacune, pour qu'une défaite ait une cause.
 const TOURNANTS := ["est pris", "est repris", "la grande porte tombe", "le bélier est brisé", "le mur tombe", "la herse", "le héros meurt", "rejoint la grande salle", "le seigneur des morts", "est perdue", "est tenue"]
 const JOUEURS := {
-	"habile": {"reaction_s": 0.22, "esquive": 0.93, "pause_s": 0.1, "hesite_s": 0.25, "prudence": 0.35, "prepare": 3},
-	"moyen": {"reaction_s": 0.35, "esquive": 0.6, "pause_s": 0.45, "hesite_s": 1.4, "prudence": 0.25, "prepare": 2},
-	"maladroit": {"reaction_s": 0.45, "esquive": 0.25, "pause_s": 0.9, "hesite_s": 3.0, "prudence": 0.0, "prepare": 1},
+	"habile": {"reaction_s": 0.22, "esquive": 0.93, "pause_s": 0.1, "hesite_s": 0.25, "prudence": 0.35, "prepare": 3, "tire": true},
+	"moyen": {"reaction_s": 0.35, "esquive": 0.6, "pause_s": 0.45, "hesite_s": 1.4, "prudence": 0.25, "prepare": 2, "tire": true},
+	"maladroit": {"reaction_s": 0.45, "esquive": 0.25, "pause_s": 0.9, "hesite_s": 3.0, "prudence": 0.0, "prepare": 1, "tire": false},
 }
 
 var _echecs := 0
@@ -76,10 +75,8 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 	root.add_child(banc)
 	var nuit: Node3D = banc.nuit
 	var heros: CharacterBody3D = banc.heros
-	var habilleur := CommandesStyles.new(heros.get_node("CombatJoueur"))
-	banc.add_child(habilleur)
-	habilleur.style(PackedStringArray(["guerrier", "peu_commun"]))
-	habilleur.niveau(PackedStringArray([NIVEAU]))
+	root.get_node("Joueur").reinitialiser()
+	Tenue.donner(root.get_node("Joueur"), nuit.reglages["heros"])
 	heros.set_physics_process(false)  # le pilote le déplace lui-même
 	for i in 60 * 120:
 		await physics_frame
@@ -106,6 +103,7 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 	print("   %-10s nuit %d : %s à %s, %d mort(s), %d coups levés contre lui (%d par minute de contact), %d ennemis debout au plus, sous la moitié de sa vie %d %% du temps, %d poste(s) pris%s, porte de la salle à %d %%" % [
 		nom, graine, "tenue" if bilan["tenu"] else ("arrêtée" if _fin.is_empty() else "perdue"), _heure(bilan["heure"]), bilan["morts"], bilan["coups"], roundi(bilan["presse"]), nuit.plus_grand_nombre,
 		100 * perdus / maxi(images, 1), bilan["postes"], ", porte enfoncée" if bilan["porte"] else "", roundi(100 * bilan["salle"])])
+	print("        sorts partis : %s, %d potion(s), niveau %d, vie %d" % [pilote.partis, pilote.potions_bues, root.get_node("Joueur").personnage.obtenir_niveau(), root.get_node("Joueur").personnage.obtenir_pv_max()])
 	for ligne: String in nuit.histoire:
 		if TOURNANTS.any(func(mot: String) -> bool: return mot in ligne):
 			print("        " + ligne)

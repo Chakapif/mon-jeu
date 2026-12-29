@@ -7,12 +7,18 @@ extends RefCounted
 ##   tient > 0 : chaque ennemi tombe après ce temps, et lui ne meurt pas. Cela vérifie le
 ##               déroulement, les trajets et les temps, pas la difficulté.
 ##   tient = 0 : il se bat pour de vrai, avec les sorts de sa barre, encaisse et peut mourir.
-##               Ce qui sépare un habile d'un maladroit : reaction_s, esquive, pause_s, hesite_s.
+##               Ce qui sépare un habile d'un maladroit : reaction_s, esquive, pause_s, hesite_s,
+##               prudence, tire.
 
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const VITESSE := 10.0
 const CONTACT := 2.6         # m : à portée d'épée
 const DANGER := 3.4          # m : le coup de celui-là peut porter
+const DE_LOIN := Vector2(6.0, 18.0)  # m : assez loin pour préparer un sort, assez près pour toucher
+const DE_PRES := ["coup_puissant", "lancer_poignards"]
+const A_PREPARER := ["foudre", "boule_de_feu"]
+const POTION := "potion_vie"
+const SOUFFLER_S := 5.0      # sans potion, il ne se cache pas plus longtemps : un poste tombe en 20 s
 const REFUGES := [Vector3(0, 0.05, 30), Vector3(14, 7.05, 66), Vector3(-6, 7.05, 60), Vector3(30, 9.05, 0.8), Vector3(-30, 9.05, 0.8)]
 
 var tient := 0.0
@@ -28,13 +34,18 @@ var esquive := 0.9
 var pause_s := 0.12
 ## Secondes d'arrêt chaque fois qu'il change d'idée.
 var hesite_s := 0.3
-## Part de vie sous laquelle il décroche pour souffler ; il revient à 0.75.
+## Part de vie sous laquelle il boit une potion ou, s'il ne peut pas, décroche un instant.
 var prudence := 0.35
+## Il prépare un sort sur ceux qui arrivent.
+var tire := true
 
 var morts := 0
 var coups_leves := 0
 ## Secondes passées à portée d'un ennemi : coups_leves par minute de contact dit si l'on est pressé.
 var contact_s := 0.0
+var potions_bues := 0
+## Combien de fois chaque sort est vraiment parti : un pilote qui frappe dans le vide se voit.
+var partis := {}
 
 var _nuit: Node3D
 var _heros: CharacterBody3D
@@ -47,7 +58,7 @@ var _vus := {}              # ennemi -> {dans, pare} : le coup qu'il est en trai
 var _attend := 0.0
 var _pense := 0.0
 var _idee := ""
-var _souffle := false
+var _souffle := 0.0           # > 0 : il décroche encore ce temps ; < 0 : il ne peut pas encore recommencer
 var _mort := false
 
 
@@ -240,32 +251,81 @@ func _abattre(delta: float) -> bool:
 	return true
 
 
-# Pour de vrai : il pare ce qu'il voit venir, frappe entre deux, décroche s'il est trop blessé.
+# Pour de vrai : il pare ce qu'il voit venir, frappe entre deux, boit ou décroche s'il est trop blessé.
 func _se_battre(delta: float) -> bool:
 	_attend = maxf(_attend - delta, 0.0)
+	if _souffle > 0.0 and _souffle <= delta:
+		_souffle = -2.0 * SOUFFLER_S  # il y retourne, blessé ou pas
+	_souffle = move_toward(_souffle, 0.0, delta)
 	var part := float(_personnage().obtenir_pv()) / _personnage().obtenir_pv_max()
-	_souffle = part < prudence or _souffle and part < 0.75
-	if _souffle:
+	if part < prudence and not _boire() and _souffle == 0.0:
+		_souffle = SOUFFLER_S
+	if _souffle > 0.0:
+		_lacher()
 		aller(_refuge(), delta)
 		return true
 	var proches := _menaces(DANGER)
 	if proches.is_empty():
-		return false
+		return _viser_de_loin()
 	contact_s += delta
 	if _parer(proches, delta):
 		return true
 	proches.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
 	var cible: Node3D = proches[0]
-	_heros.get_node("Ciblage").choisir(cible)
-	var vers := (cible.global_position - _heros.global_position) * Vector3(1, 0, 1)
-	_combat.regarder(vers.normalized() if vers.length() > 0.05 else Vector3.FORWARD)
+	var vers := _regarder(cible)
 	if vers.length() > CONTACT:
 		_heros.global_position += vers.normalized() * minf(VITESSE * delta, vers.length() - 1.4)
 	elif _attend <= 0.0 and not _combat.en_action():
-		for sort: String in ["geant", "coup_brutal", "coup_simple"]:
-			if _combat.lancer(sort):
-				_attend = pause_s
-				break
+		_lancer(DE_PRES)
+	return true
+
+
+# Personne au contact : il prépare un sort sur le premier qui arrive, sans bouger.
+func _viser_de_loin() -> bool:
+	if _combat.incante():
+		return true
+	if not tire or _attend > 0.0 or _combat.en_action():
+		return false
+	var arrive := _menaces(DE_LOIN.y).filter(func(e: Node3D) -> bool: return _distance(e) > DE_LOIN.x)
+	if arrive.is_empty():
+		return false
+	arrive.sort_custom(func(a: Node3D, b: Node3D) -> bool: return _distance(a) < _distance(b))
+	_regarder(arrive[0])
+	return _lancer(A_PREPARER)
+
+
+func _regarder(cible: Node3D) -> Vector3:
+	_heros.get_node("Ciblage").choisir(cible)
+	var vers := (cible.global_position - _heros.global_position) * Vector3(1, 0, 1)
+	_combat.regarder(vers.normalized() if vers.length() > 0.05 else Vector3.FORWARD)
+	return vers
+
+
+func _lancer(sorts: Array) -> bool:
+	for sort: String in sorts:
+		if _combat.recharge_restante(sort) == 0.0 and _combat.lancer(sort):
+			partis[sort] = partis.get(sort, 0) + 1
+			_attend = pause_s
+			return true
+	return false
+
+
+# Bouger coupe un sort qu'on prépare : pas de triche, il le perd.
+func _lacher() -> void:
+	if _combat.incante():
+		_combat.interrompre()
+
+
+# Les règles de butin_joueur.gd : une potion à la fois, et une attente entre deux.
+func _boire() -> bool:
+	var joueur: Node = _heros.get_node("/root/Joueur")
+	var potion := Catalogue.obtenir_objet(POTION)
+	if joueur.attente_de(potion).x > 0.0 or not joueur.inventaire.possede(POTION):
+		return false
+	joueur.commencer_l_attente(potion)
+	joueur.inventaire.retirer(POTION)
+	_personnage().modifier_pv(_personnage().effet_de_potion(potion).x)
+	potions_bues += 1
 	return true
 
 
@@ -288,14 +348,15 @@ func _parer(proches: Array, delta: float) -> bool:
 			fuite += (_heros.global_position - ennemi.global_position) * Vector3(1, 0, 1)
 	if presses == 0:
 		return false
-	if _combat.bouclier_leve() or presses > 1 and _combat.lancer("blocage"):
+	_lacher()
+	if _combat.bouclier_leve() or presses > 1 and _lancer(["blocage"]):
 		return true
 	var ou := _heros.global_position + fuite.normalized() * VITESSE * delta
 	var libre: Vector3 = Navigation.pour(_nuit).au_plus_pres(ou)
 	if fuite.length() > 0.01 and libre.distance_to(ou) < 0.6:
 		_heros.global_position = Vector3(ou.x, libre.y, ou.z)
 	else:
-		_combat.lancer("blocage")
+		_lancer(["blocage"])
 	_oublier_le_chemin()
 	return true
 

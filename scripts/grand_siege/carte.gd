@@ -10,6 +10,7 @@ extends "res://scripts/main.gd"
 const Monde := preload("res://scripts/monde/monde.gd")
 const TerrainMonde := preload("res://scripts/monde/terrain_monde.gd")
 const Nuit := preload("res://scripts/grand_siege/nuit.gd")
+const Tenue := preload("res://scripts/grand_siege/tenue.gd")
 
 var nuit: Node3D
 
@@ -26,6 +27,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	super()
+	Tenue.donner_au_depart(get_node("/root/Joueur"), nuit.reglages["heros"])
 	nuit.habiller_le_sol(_terrain)
 	nuit.assombrir($WorldEnvironment, $Sun)
 

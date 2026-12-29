@@ -340,6 +340,10 @@ func _tester_la_vraie_carte() -> void:
 		return
 	var heros: CharacterBody3D = current_scene.get_node("Player")
 	_verifier(heros.is_on_floor() and absf(heros.global_position.y) < 1.0, "le héros est debout dans la cour basse (%s)" % heros.global_position.round())
+	var joueur: Node = root.get_node("Joueur")
+	_verifier(joueur.personnage.obtenir_niveau() == int(nuit.reglages["heros"]["niveau"]) and joueur.personnage.equipement.obtenir("torse") != ""
+		and joueur.inventaire.possede("potion_vie"), "une partie neuve reçoit de quoi se battre : niveau %d, %d pièces, %d potions" % [
+		joueur.personnage.obtenir_niveau(), joueur.personnage.equipement.vers_dictionnaire().size(), joueur.inventaire.compter("potion_vie")])
 	_verifier(get_nodes_in_group("pnj_amicaux").is_empty() and get_nodes_in_group("vagues").is_empty(), "rien de l'autre carte n'est venu avec")
 	var avant: float = nuit.heure
 	await _images(60)

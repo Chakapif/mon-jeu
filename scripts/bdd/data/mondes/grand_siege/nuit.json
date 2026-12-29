@@ -6,6 +6,12 @@
 	"_lumiere": "Une nuit lisible, pas noire : 2.2 rend la clarté de l'image acceptée le 29/12. Plus grand : plus clair.",
 	"debout_max": 5,
 	"_debout_max": "Ennemis debout à la fois, grimpeurs compris. Peu, mais solides.",
+	"heros": {
+		"niveau": 60, "rarete": "peu_commun",
+		"pieces": ["epee", "ecu", "casque", "cuirasse", "collier", "epaulieres", "cape", "brassards", "gantelets", "ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"],
+		"objets": {"potion_vie": 5}
+	},
+	"_heros": "Ce que reçoit une partie neuve de cette carte : l'équipement pour lequel les ennemis sont réglés (regle_degats.json). objets : la réserve, refaite à chaque nouvelle nuit.",
 	"depart": [0, 0.2, 24],
 	"retour_apres_le_mur": [0, 7.1, 66],
 	"_retour_apres_le_mur": "Où le héros revient après une chute, une fois le mur tombé. Avant : depart.",

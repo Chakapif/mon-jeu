@@ -13,6 +13,7 @@ extends Node3D
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Armee := preload("res://scripts/grand_siege/armee.gd")
 const Ciel := preload("res://scripts/grand_siege/ciel.gd")
+const Tenue := preload("res://scripts/grand_siege/tenue.gd")
 const Poste := preload("res://scripts/grand_siege/poste.gd")
 const Porte := preload("res://scripts/grand_siege/porte.gd")
 const Belier := preload("res://scripts/grand_siege/belier.gd")
@@ -310,6 +311,7 @@ func recommencer() -> void:
 		lui.global_position = Vector3(ou[0], ou[1], ou[2])
 		lui.velocity = Vector3.ZERO
 		lui.reset_physics_interpolation()
+		Tenue.remplir(get_node("/root/Joueur"), reglages["heros"])
 		get_node("/root/Joueur").personnage.restaurer_tout()
 
 
@@ -500,8 +502,8 @@ func _mener_le_belier(delta: float) -> void:
 	if heure < float(b["debut_s"]) or porte.est_tombee() or belier.la():
 		return
 	_belier_dans -= delta
-	# Il faut le temps qu'il monte et qu'il frappe : sinon, plus de bélier.
-	if _belier_dans <= 0.0 and heure < float(b["fin_s"]) - float(b["montee_s"]) - 20.0:
+	# Il faut le temps qu'il monte et qu'il frappe : sinon, plus de bélier. Et une place pour sa brute.
+	if _belier_dans <= 0.0 and vivants().size() < int(reglages["debout_max"]) and heure < float(b["fin_s"]) - float(b["montee_s"]) - 20.0:
 		if acte == Acte.ECHELLES:
 			_passer(Acte.BELIER)
 		belier.venir()
