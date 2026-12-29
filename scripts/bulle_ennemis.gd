@@ -124,18 +124,30 @@ func _physics_process(delta: float) -> void:
 		_joueur = get_tree().get_first_node_in_group("joueur") as Node3D
 		if _joueur == null:
 			return
-	var ici := _joueur.global_position
-	var vues := get_tree().get_nodes_in_group("points_de_vue")  # longue_vue.gd
+	_mettre_a_jour([_joueur.global_position], delta)
+
+
+## Pendant la visée, tout est en pause, ce nœud compris : longue_vue.gd demande elle-même
+## les ennemis autour du point visé. Au retour du jeu, ils repartent.
+func montrer_autour(point: Vector3) -> void:
+	if is_instance_valid(_joueur):
+		_mettre_a_jour([_joueur.global_position, point], 0.0)
+
+
+# [param points] : là où les ennemis existent, le joueur d'abord. [param delta] nul : le
+# jeu est en pause, aucun délai n'avance.
+func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
 	var a_creer: Poste = null
 	var plus_proche := INF
 	for poste in _postes:
 		var charge := is_instance_valid(poste.noeud)
 		if not poste.vivant:
-			_attendre_le_retour(poste, delta, ici)
+			if delta > 0.0:
+				_attendre_le_retour(poste, delta, points[0])
 			continue
-		var distance := Bulle.distance_a_plat(_position(poste), ici)
-		for vue: Node3D in vues:
-			distance = minf(distance, Bulle.distance_a_plat(_position(poste), vue.global_position))
+		var distance := INF
+		for point in points:
+			distance = minf(distance, Bulle.distance_a_plat(_position(poste), point))
 		if charge:
 			if not Bulle.doit_charger(distance, true) and not _engage(poste.noeud):
 				_retirer(poste)
@@ -143,7 +155,7 @@ func _physics_process(delta: float) -> void:
 			plus_proche = distance
 			a_creer = poste
 	if a_creer != null:
-		_creer(a_creer)
+		_creer(a_creer, delta > 0.0)
 
 
 # Celui qui se bat, poursuit, est désigné ou qu'un tir suit reste, même loin.
@@ -178,7 +190,8 @@ func _attendre_le_retour(poste: Poste, delta: float, ici: Vector3) -> void:
 		poste.id_partie = ""   # un nouvel ennemi, un nouveau numéro
 
 
-func _creer(poste: Poste) -> void:
+# [param anime] faux : le jeu est en pause, il est tout de suite là, dans sa pose de repos.
+func _creer(poste: Poste, anime := true) -> void:
 	var noeud: Node3D = SCENE_ENNEMI.instantiate()
 	noeud.id_pnj = poste.id_pnj
 	noeud.name = poste.nom
@@ -194,6 +207,9 @@ func _creer(poste: Poste) -> void:
 		if noeud.pv_max != poste.pv_max:  # plus fort qu'avant : blessé de la même part
 			pv = maxi(roundi(float(pv) * noeud.pv_max / poste.pv_max), 1)
 		noeud.personnage.modifier_pv(pv - noeud.personnage.obtenir_pv())
+	if not anime:
+		noeud.lecteur.advance(0.0)
+		return
 	var fondu := noeud.create_tween().set_parallel()
 	for piece: GeometryInstance3D in noeud.modele_racine.find_children("*", "GeometryInstance3D", true, false):
 		piece.transparency = 1.0
