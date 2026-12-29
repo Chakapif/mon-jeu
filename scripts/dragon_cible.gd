@@ -36,6 +36,8 @@ var toujours_ciblable := false
 var au_sol := false
 ## La vie ne descend pas sous ce nombre pour l'instant (paliers du combat).
 var plancher := 0
+## Quand ce palier descendra, pour /kill (tenu à jour par dragon_combat.gd).
+var prochaine_etape := "à la prochaine étape du combat"
 
 
 func _init(fiche: Dictionary = {}) -> void:
@@ -77,6 +79,11 @@ func hors_d_atteinte() -> bool:
 ## Distance dans les trois dimensions d'un point au sol du tireur au bord du corps.
 func distance_reelle(depuis: Vector3) -> float:
 	return global_position.distance_to(depuis) - rayon_corps
+
+
+## Pour /kill : ce qui le protège en ce moment, "" si rien (un palier n'en est pas : voir « plancher »).
+func pourquoi_intouchable() -> String:
+	return "" if touchable else "hors d'atteinte, à refaire quand on peut le frapper"
 
 
 func subir_degats(montant: int) -> void:

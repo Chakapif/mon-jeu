@@ -612,6 +612,11 @@ func repoussable() -> bool:
 	return false
 
 
+## Pour /kill : ce qui le protège en ce moment, "" si rien.
+func pourquoi_intouchable() -> String:
+	return "il se relève, à refaire quand il est debout" if etat == Etat.ATTAQUE and phase == Phase.RELEVE else ""
+
+
 ## Appelé par les attaques du joueur. Jamais interrompu, jamais repoussé.
 func subir_degats(montant: int) -> void:
 	# En train de se relever, il n'encaisse rien.

@@ -7,7 +7,7 @@ extends RefCounted
 ## Chacun reçoit un coup égal à sa vie par subir_degats(), comme une arme :
 ## animation, butin, expérience, quêtes et vagues suivent. Ce qui arrête un vrai
 ## coup arrête aussi /kill (paliers du dragon volant, boss qui se relève), pour ne
-## jamais sauter une étape d'un combat.
+## jamais sauter une étape d'un combat. La réponse dit alors pourquoi, et quand recommencer.
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
@@ -21,7 +21,7 @@ static func executer(arbre: SceneTree) -> String:
 	var vises: Array = [cible] if cible != null else _ennemis_autour(arbre)
 	var tues := 0
 	arbre.root.get_node("Joueur").assaut.essai = true
-	var debout := {}  # leurs noms, une fois chacun
+	var debout := {}  # « nom (raison) », une fois chacun
 	for ennemi in vises:
 		if not _scene_du_boss(ennemi):
 			if "coup_subi" in ennemi:
@@ -29,7 +29,7 @@ static func executer(arbre: SceneTree) -> String:
 			arbre.root.get_node("Debug").annoncer_coup("/kill")
 			ennemi.subir_degats(ennemi.personnage.obtenir_pv())
 		if ennemi.est_vivant():
-			debout[ennemi.personnage.obtenir_nom()] = true
+			debout["%s (%s)" % [ennemi.personnage.obtenir_nom(), _raison(ennemi)]] = true
 		else:
 			tues += 1
 	var phrases := []
@@ -49,6 +49,23 @@ static func _ennemis_autour(arbre: SceneTree) -> Array:
 		return e.est_vivant() and not e is Mannequin and not Coulisses.y_est(e) \
 			and not (e.has_method("est_neutre") and e.est_neutre()) \
 			and ici.distance_to(e.global_position) <= rayon)
+
+
+# Pourquoi il est encore debout, et quand recommencer. Un ennemi intouchable un moment le
+# dit lui-même : pourquoi_intouchable(), "" le reste du temps.
+static func _raison(ennemi: Node) -> String:
+	if _scene_du_boss(ennemi):
+		return "scène du sorcier, à refaire quand elle est finie"
+	if ennemi is Mannequin:
+		return "un mannequin ne meurt jamais"
+	var raison: String = ennemi.pourquoi_intouchable() if ennemi.has_method("pourquoi_intouchable") else ""
+	if raison != "":
+		return raison
+	var vie: Personnage = ennemi.personnage
+	if "plancher" in ennemi and ennemi.plancher > 0 and vie.obtenir_pv() <= ennemi.plancher:
+		var quand: String = ennemi.prochaine_etape if "prochaine_etape" in ennemi else "à la prochaine étape du combat"
+		return "palier : sa vie s'arrête à %d sur %d, à refaire %s" % [vie.obtenir_pv(), vie.obtenir_pv_max(), quand]
+	return "à refaire dans un instant"
 
 
 # Pendant la scène du sorcier, la mort du boss couperait la mise en scène.
