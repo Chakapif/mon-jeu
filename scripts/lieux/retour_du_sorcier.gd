@@ -120,7 +120,7 @@ func vers_le_combat() -> bool:
 ## Le monde où mène le portail qui est là, ou le prochain.
 func monde_suivant() -> String:
 	# Un monde dont le système est éteint n'existe pas ici : on passe au suivant.
-	var permis: Dictionary = load(PassageMonde).mondes()
+	var permis: Dictionary = PassageMonde.mondes()
 	var mondes: Array = fiche["mondes"].filter(func(nom_du_monde: String) -> bool: return permis.has(nom_du_monde))
 	return mondes[int(memoire.get("voyages", 0)) % mondes.size()]
 
