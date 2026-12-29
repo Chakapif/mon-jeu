@@ -80,7 +80,8 @@ static func de(ennemi: Node) -> Node:
 
 
 ## Ce qu'un sort fait subir en plus de ses dégâts : les champs « recul » (m),
-## « etourdit_s » et « interrompt » de sa fiche (capacites.json). [param direction]
+## « etourdit_s » et « interrompt » de sa fiche (capacites.json) ; « etourdit_annonce_s »
+## remplace « etourdit_s » contre celui qui préparait un gros coup. [param direction]
 ## va de la source vers l'ennemi.
 static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3) -> void:
 	if not fiche.has("recul") and not fiche.has("etourdit_s") and not fiche.get("interrompt", false):
@@ -88,11 +89,15 @@ static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3) -> vo
 	var controles := de(ennemi)
 	if controles == null:
 		return
+	var etourdit: float = fiche.get("etourdit_s", 0.0)
+	if fiche.has("etourdit_annonce_s") and ennemi.gestes.any(func(geste: Node) -> bool:
+			return "annonce" in geste and geste.annonce > 0.0):
+		etourdit = fiche["etourdit_annonce_s"]
 	# D'abord : refusé par la répétition, un coup puissant arrête quand même.
 	if fiche.get("interrompt", false):
 		controles.interrompre()
 	controles.repousser(direction, fiche.get("recul", 0.0))
-	controles.etourdir(fiche.get("etourdit_s", 0.0))
+	controles.etourdir(etourdit)
 
 
 ## Vrai si une blessure ne doit pas l'arrêter : il est déjà tenu, ou son coup est

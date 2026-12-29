@@ -84,6 +84,7 @@ signal coup_porte(cible: Node3D, degats: int)
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const FlecheExplosive := preload("res://scripts/fleche_explosive.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
@@ -227,11 +228,11 @@ func _preparer_animation() -> void:
 			clips.append(clip)
 	AnimationsKayKit.charger(_lecteur, chevalier, "combat", clips, [])
 	_lecteur.animation_finished.connect(_sur_animation_finie)
-	# La garde se tient : son clip tourne en boucle.
+	# La garde se tient, le tourbillon tourne : leur clip est en boucle.
 	for capacite in Catalogue.lister_capacites():
-		var garde: String = "combat/" + capacite.get("animation", "")
-		if capacite.get("effet", "") == "blocage" and _lecteur.has_animation(garde):
-			_lecteur.get_animation(garde).loop_mode = Animation.LOOP_LINEAR
+		var tenu: String = "combat/" + capacite.get("animation", "")
+		if (capacite.get("effet", "") == "blocage" or capacite.get("geste_en_boucle", false)) and _lecteur.has_animation(tenu):
+			_lecteur.get_animation(tenu).loop_mode = Animation.LOOP_LINEAR
 
 
 ## Lance la capacité rangée dans la case [param index] de la barre.
@@ -263,6 +264,10 @@ func lancer(id: String) -> bool:
 			return false
 		_annuler_incantation("dash")
 		return true
+	if sorts_talents != null and sorts_talents.frappes.fait_sauter(id):
+		return true
+	if sorts_talents != null and sorts_talents.frappes.tourne():
+		return _refuser(capacite, "tourbillon en cours")
 	if pouvoirs != null:
 		capacite = pouvoirs.adapter(capacite)
 	if capacite.get("effet", "") == "blocage":
@@ -685,7 +690,7 @@ func interrompre() -> void:
 		pouvoirs.finir_la_charge()
 		pouvoirs.ranger_la_dague()
 	if sorts_talents != null:
-		sorts_talents.finir_la_charge()
+		sorts_talents.interrompre()
 
 
 ## Vrai pendant le bond de géant : il n'est pas perché, il va retomber.
@@ -703,8 +708,10 @@ func plane() -> bool:
 	return pouvoirs != null and pouvoirs.plane()
 
 
-## Ce qui multiplie sa vitesse en ce moment (l'esquive).
+## Ce qui multiplie sa vitesse en ce moment (l'esquive, le tourbillon).
 func facteur_vitesse() -> float:
+	if sorts_talents != null:
+		return sorts_talents.frappes.facteur_vitesse()
 	return pouvoirs.facteur_vitesse() if pouvoirs != null else 1.0
 
 
@@ -830,7 +837,9 @@ func _appliquer_effet() -> void:
 			_dash_restant = duree
 			_dash_vitesse = _devant() * (float(_en_cours["distance"]) / duree)
 		"projectile":
-			_tirer()
+			var fleches := int(_en_cours.get("nombre", 1))
+			for i in fleches:
+				_tirer(deg_to_rad(float(_en_cours.get("ecart_degres", 0.0))) * (i - (fleches - 1) / 2.0))
 			_jouer_son()
 		"eclair":
 			_foudroyer()
@@ -856,7 +865,8 @@ func _frapper(cible: Node3D) -> void:
 	Projectile.journaliser(get_tree(), _en_cours.get("id", ""), cible, touches)
 
 
-func _tirer() -> void:
+# [param ecart] : de combien ce tir s'écarte de la visée (radians), pour un éventail.
+func _tirer(ecart := 0.0) -> void:
 	var depart := _joueur.global_position + HAUTEUR_TIR
 	var direction := _devant()
 	if _en_vol_de_combat():
@@ -864,8 +874,8 @@ func _tirer() -> void:
 	if is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
-	var projectile := Projectile.new()
-	projectile.direction = direction
+	var projectile: Projectile = FlecheExplosive.new() if _en_cours.has("meche_s") else Projectile.new()
+	projectile.direction = direction.rotated(Vector3.UP, ecart)
 	projectile.son = _en_cours.get("son", _en_cours.get("id", ""))
 	# Un tir (angle_visee) suit aussi l'ennemi qu'il a visé de lui-même.
 	if (_cible_designee or _en_cours.has("angle_visee")) and _en_cours.get("guide", false) \
@@ -893,6 +903,11 @@ func _tirer() -> void:
 	projectile.tireur = _joueur.get_rid()
 	projectile.sort = _en_cours.get("id", "")
 	projectile.coup_porte.connect(coup_porte.emit)
+	if projectile is FlecheExplosive:
+		projectile.meche = _en_cours["meche_s"]
+		projectile.recul = _en_cours.get("recul", 0.0)
+		if sorts_talents != null:
+			sorts_talents.frappes.suivre(projectile)
 	projectile.add_to_group("projectiles_joueur")
 	if pouvoirs != null and Styles.famille_de_capacite(_en_cours) == "arc" and pouvoirs.compter_une_fleche():
 		pouvoirs.dorer(projectile)
