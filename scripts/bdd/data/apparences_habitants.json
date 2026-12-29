@@ -18,6 +18,6 @@
 	},
 	"pnj_maitre_d_armes": {
 		"modele": "res://assets/habitants/roland.glb",
-		"animations": {"repos": "Idle_Sword"}
+		"animations": {"repos": "Idle"}
 	}
 }
