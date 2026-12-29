@@ -117,7 +117,7 @@ func _ennemis() -> String:
 	for ennemi: Node3D in _arbre.get_nodes_in_group("ennemis"):
 		if ennemi.global_position.distance_squared_to(ici) <= rayon * rayon and ennemi.est_vivant() and not Coulisses.y_est(ennemi):
 			nombre += 1
-	return "Ennemis : %d à moins de %d m" % [nombre, int(rayon)]
+	return "Ennemis autour : %d" % nombre
 
 
 func _position() -> String:

@@ -208,6 +208,23 @@ func _genes() -> Array:
 	return genes
 
 
+# Celles qui vont sous la minimap et n'ont pas la largeur de son cadre (quatre pixels de plus dans
+# le style sobre), et celles dont le texte ne tient pas.
+func _largeurs() -> Array:
+	var genes := []
+	var cadre: float = current_scene.get_node("Minimap/ZoneMinimap/Cadre").size.x
+	for f: Dictionary in _petites().fenetres:
+		var panneau: Control = _petites()._panneaux[f["id"]]
+		var etiquette: Label = panneau.get_child(0)
+		if _petites().reglages["contenus"][f["contenu"]]["place"] == "minimap" and absf(panneau.size.x - cadre) > 4.0:
+			genes.append("%s : %d au lieu de %d" % [f["contenu"], panneau.size.x, cadre])
+		var texte: float = etiquette.get_theme_font("font").get_multiline_string_size(etiquette.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			etiquette.get_theme_font_size("font_size")).x
+		if f["contenu"] != "note" and texte > etiquette.size.x:
+			genes.append("%s coupé : %d dans %d" % [f["contenu"], texte, etiquette.size.x])
+	return genes
+
+
 func _trois_ecrans() -> void:
 	print("\n-- Trois écrans, chaque style --")
 	for ligne: String in ["degats", "sorts bas gauche", "cible", "ennemis droite", "heure", "chrono bas droite", "note gauche : potions, puis le boss", "position haut gauche"]:
@@ -218,6 +235,8 @@ func _trois_ecrans() -> void:
 	var habillage := current_scene.get_node("ThemeInterface")
 	for style: Dictionary in habillage.themes:
 		habillage.choisir(style["id"])
+		await _images(3)
+		_verifier(_largeurs().is_empty(), "%s : sous la minimap, la largeur de son cadre, et aucun texte coupé %s" % [style["nom"], _largeurs()])
 		for taille: Vector2i in ECRANS:
 			root.size = taille
 			await _images(6)
