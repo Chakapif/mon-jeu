@@ -184,9 +184,11 @@ func _partir_au_combat() -> void:
 	if y != null:
 		retour.y = y + 0.1
 	_fin_dans = -1.0  # le portail l'attend, quel que soit le temps du combat
-	if not _combat.lancer(heros as CharacterBody3D, phase, retour):
+	var qui := heros as CharacterBody3D
+	await _combat.attendre()
+	if not _combat.lancer(qui, phase, retour):
 		noter("le combat ne s'ouvre pas")
-		_repousser(heros as CharacterBody3D, retour)
+		_repousser(qui, retour)
 		se_degager(QUITTE)
 		return
 	noter("parti au combat contre Sauron, phase %d, en essai : rien n'est perdu ni enregistré" % phase)

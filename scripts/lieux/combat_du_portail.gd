@@ -16,6 +16,7 @@ signal fini(gagne: bool)
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const LectureDeFond := preload("res://scripts/lecture_de_fond.gd")
+const EcranDePassage := preload("res://scripts/ecran_de_passage.gd")
 const CODE := "res://scripts/boss_final/ossature/combat_final.gd"
 const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const RANGE_S := 5.0  # l'écran blanc de la victoire s'efface d'abord
@@ -43,6 +44,12 @@ func preparer() -> void:
 	if _lecture == null:
 		var en_dernier: Array[String] = [CODE, SORCIER]
 		_lecture = LectureDeFond.pour(self, "sauron", en_dernier)
+
+
+## Si le héros arrive avant la fin de la lecture : un écran noir dont la barre avance.
+func attendre() -> void:
+	preparer()
+	await EcranDePassage.attendre(get_tree(), _lecture)
 
 
 func en_cours() -> bool:

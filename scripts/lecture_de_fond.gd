@@ -49,6 +49,7 @@ static func liste(nom: String) -> Array[String]:
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # le jeu est en pause derrière un écran d'attente
 	set_process(false)
 	if _gardes.has(_nom):
 		return

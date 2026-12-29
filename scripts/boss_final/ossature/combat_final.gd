@@ -48,6 +48,7 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
+const EcranDePassage := preload("res://scripts/ecran_de_passage.gd")
 const SCENE_PLATEFORME := "res://scenes/boss_final/%s/plateforme.tscn"
 const SCENE_SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const CLE_VAGUES := &"boss_final"
@@ -223,6 +224,7 @@ func entrer() -> void:
 	_preparer()
 	_poser_sur_la_dalle()
 	_duel()
+	EcranDePassage.pendant(dalle, get_viewport().get_camera_3d())
 
 
 # La dalle, le Sorcier et tout ce qui dure le temps du combat, d'après regles.poses.
@@ -381,6 +383,7 @@ func _aller_a_la_plateforme() -> void:
 		OutilsJoueur.poser(joueur, plateforme.arrivee())
 	plateforme.demarrer(joueurs, regles.poses.duplicate())
 	_montrer_le_neant(false)
+	EcranDePassage.pendant(plateforme, get_viewport().get_camera_3d())
 
 
 func _sur_autel(_element: String) -> void:
@@ -707,6 +710,7 @@ func aller_a_la_phase(numero: int) -> void:
 		_dernier_duel()
 	else:
 		_duel()
+	EcranDePassage.pendant(dalle, get_viewport().get_camera_3d())
 
 
 func aller_a_la_plateforme(element: String) -> void:
