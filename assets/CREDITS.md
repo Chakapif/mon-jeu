@@ -32,5 +32,6 @@ Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages 
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi.
+Le décor de Gnipa (`lieux/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.

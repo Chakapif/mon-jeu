@@ -81,6 +81,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mise à mort | jouable |
+| Gnipa, le monde de glace | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
 | Un numéro par objet | jouable |
@@ -1370,6 +1371,22 @@ Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est ét
 | À bout, étourdi : sous cette part de sa vie | 0.35 | 0.35 | `scripts/bdd/data/coups_d_adresse.json` |
 | Vie rendue (part du maximum) | 0.03 | 0.03 | `scripts/bdd/data/coups_d_adresse.json` |
 | Mana rendu (part du maximum) | 0.06 | 0.06 | `scripts/bdd/data/coups_d_adresse.json` |
+
+## Gnipa, le monde de glace
+
+**État** : jouable (suivi : [#556](https://github.com/Chakapif/mon-jeu/issues/556))
+
+Un autre monde, atteint par un portail : un fjord gelé sous l'aurore, coupé de crevasses, un navire pris dans la glace et, tout au nord, six pierres levées devant une caverne. Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin : contre une pierre, le choc coûte à l'ennemi un quart de sa vie ; dans une crevasse, il est perdu. Le mort assis près du feu du navire dit comment se battra la bête de la caverne, qui n'est pas encore là.
+
+- **Où** : Loin de la carte : on n'y va pas à pied.
+- **Comment l'essayer** : Entrée, puis /monde gnipa. Attirer les squelettes sur la glace bleue et les repousser (Charge, coup puissant) vers une pierre ou une crevasse. Clic droit sur le mort du navire pour l'écouter. Retour : le portail derrière l'arrivée, ou /monde seul.
+- **Pour le mettre dans le jeu** : Le lieu s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Combien de fois plus loin sur la glace | 3 | 3 | `scripts/bdd/data/mondes/gnipa/monde.json` |
+| Part de vie perdue contre une pierre | 0.25 | 0.25 | `scripts/bdd/data/mondes/gnipa/monde.json` |
+| Part de vie que coûte une crevasse au héros | 0.2 | 0.2 | `scripts/bdd/data/mondes/gnipa/monde.json` |
 
 ## Mort du héros
 
