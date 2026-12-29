@@ -1204,7 +1204,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
-| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 2.0, "z": 74.0 }, { "x": 42.0, "z": -70.0 }, { "x": 82.0, "z": -22.0 }, { "x": -62.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 114.0, "z": 18.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
+| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 2.0, "z": 74.0 }, { "x": 48.0, "z": -76.0 }, { "x": 150.0, "z": -26.0 }, { "x": -56.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 126.0, "z": 70.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 
 ## Le gros coup du porteur de hache
