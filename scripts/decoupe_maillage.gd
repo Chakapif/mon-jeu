@@ -70,6 +70,28 @@ static func trier(maillage: Mesh, ici: AABB, dedans: bool) -> ArrayMesh:
 	return resultat
 
 
+## [param maillage] en deux : les triangles qui touchent [param ici] (repère du maillage),
+## puis les autres. Rien n'est coupé : retirer() ne parcourt ensuite que les premiers.
+static func separer(maillage: Mesh, ici: AABB) -> Array[ArrayMesh]:
+	var deux: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new()]
+	for s in maillage.get_surface_count():
+		var tableaux := maillage.surface_get_arrays(s)
+		var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+		var indices = tableaux[Mesh.ARRAY_INDEX]
+		var ordre: PackedInt32Array = indices if indices != null else PackedInt32Array(range(sommets.size()))
+		var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+		for t in range(0, ordre.size(), 3):
+			var a := sommets[ordre[t]]
+			var etendue := AABB(a, Vector3.ZERO).expand(sommets[ordre[t + 1]]).expand(sommets[ordre[t + 2]])
+			parts[0 if etendue.grow(0.001).intersects(ici) else 1].append_array([ordre[t], ordre[t + 1], ordre[t + 2]])
+		for i in 2:
+			if not parts[i].is_empty():
+				tableaux[Mesh.ARRAY_INDEX] = parts[i]
+				deux[i].add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+				deux[i].surface_set_material(deux[i].get_surface_count() - 1, maillage.surface_get_material(s))
+	return deux
+
+
 ## Une boîte, vue par [param vers] (du repère de la boîte à celui du maillage).
 static func boite(ici: AABB, vers := Transform3D.IDENTITY) -> Array:
 	var plans := []
