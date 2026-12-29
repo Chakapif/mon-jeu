@@ -89,7 +89,7 @@ func _lancer() -> void:
 # et aucun n'en cache un autre.
 func _le_cercle() -> void:
 	print("-- En cercle autour du Sorcier --")
-	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["combat"]
+	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["fin"]
 	var camera := Camera3D.new()
 	_monde.add_child(camera)
 	camera.fov = (_joueur.camera_rig.spring_arm.get_node("Camera3D") as Camera3D).fov
@@ -101,7 +101,7 @@ func _le_cercle() -> void:
 		var ecart := INF
 		var places: Array[Vector3] = []
 		for rang in combien:
-			var milieu := CombatFinal.place_en_cercle(rang, combien, Vector3.FORWARD, float(fiche["cercle_m"]),
+			var milieu := CombatFinal.MortDuSorcier.place_en_cercle(rang, combien, Vector3.FORWARD, float(fiche["cercle_m"]),
 				deg_to_rad(float(fiche["cercle_penche_deg"]))) + Vector3.UP * MILIEU
 			for bord: float in [-MILIEU, MILIEU]:
 				a_l_ecran = a_l_ecran and camera.is_position_in_frustum(milieu + Vector3.UP * bord)

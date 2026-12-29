@@ -10,6 +10,7 @@ signal traverse(joueur: Node3D)
 const Portail := preload("res://scripts/boss_final/decor/portail_ancien.gd")
 const Fumee := preload("res://scripts/boss_final/decor/fumee_noire.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 
 var couleur := Color.WHITE
 ## Où il mène : un élément, ou « neant ». C'est ce qu'on voit au travers.
@@ -62,6 +63,20 @@ func fermer() -> void:
 	ouvert = false
 	_portail.fermer()
 	visible = false
+
+
+## Il se brise et disparaît, en [param duree] secondes.
+func briser(duree: float) -> void:
+	if not ouvert:
+		queue_free()
+		return
+	ouvert = false
+	EffetsSorts.explosion(get_parent(), global_position + Vector3.UP * hauteur / 2.0, hauteur * 0.6)
+	var fin := create_tween()
+	fin.tween_property(self, "scale", Vector3(0.02, 1.15, 0.02), duree).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	fin.tween_callback(fermer)
+	fin.tween_interval(2.0)  # le temps que son dernier son s'entende
+	fin.tween_callback(queue_free)
 
 
 func _physics_process(_delta: float) -> void:

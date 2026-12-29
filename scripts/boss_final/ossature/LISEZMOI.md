@@ -11,7 +11,13 @@ Dès que la scène existe, elle remplace le mannequin :
 Le combat pose les joueurs à l'arrivée **avant** d'appeler `demarrer()`. Le chrono est à lui : temps écoulé, il appelle `renvoyer()`, puis supprime la plateforme.
 
 ## Le Sorcier (`sorcier_combat.gd`)
-Le combat appelle `preparer`, `se_battre`, `cesser`, `incanter`, `tomber`, `grandir(mètres, durée)`. À écrire dans le module : `_attaquer(delta)` et `_cesser()` ; au besoin `_creer_apparence()`. À lire : `taille`, `joueurs`, `elements` (posés), `punitions`. Modèle : `sorcier_simple.gd`.
+Le combat appelle `preparer`, `se_battre`, `cesser`, `incanter`, `tomber`, `grandir(mètres, durée)`. À écrire dans le module : `_attaquer(delta)` et `_cesser()` ; au besoin `_creer_apparence()` et `briser_le_sol(centre, durée)`. À lire : `taille`, `joueurs`, `elements` (posés), `punitions`. Modèle : `sorcier_simple.gd`.
+
+Son corps, dans un seul endroit : ses animations sont la liste « gestes » d'`ossature.json`, sa taille « taille » et « rayon_par_metre ». Partout ailleurs, on écrit `jouer("frappe")`. Changer de modèle : cette liste, et `_creer_apparence()`.
+
+## La fin
+- `mort_du_sorcier.gd` : la scène, du dernier coup à l'écran blanc. Ses durées : « fin ». Ses dessins (rayons, lumière, explosion) : `effets_fin.gd`, à refaire sans toucher au reste.
+- `coffre_du_neant.gd` : la récompense, devant le portail. Les armes dues sont comptées dans `Sauvegarde.compte["armes_du_neant"]`, dès le début de la scène : ni quitter ni mourir ne les efface. `combat_final.gd` repose le coffre tant qu'il en reste et que les îles sont là. Après un essai, il est « factice » : il ne donne rien.
 
 ## À réutiliser
 - `autel.gd` : clic ou `F` ; `ouvrir()` le descelle, signal `touche(joueur)`.
