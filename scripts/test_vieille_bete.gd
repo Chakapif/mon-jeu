@@ -307,6 +307,7 @@ func _attendre(humeur: int) -> int:
 func _son_tour() -> void:
 	_joueur.get_node("VolPlane").arreter("test")
 	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
+	_perso.immortel = true  # sa mort rechargerait la carte pendant ces six minutes
 	_bete.placer(Vector3(_reglages["parcours"][0][0], 0.0, _reglages["parcours"][0][1]))
 	_bete._etape = 0
 	var debout: Array = _scene.find_children("Tree*", "StaticBody3D", true, false).filter(
