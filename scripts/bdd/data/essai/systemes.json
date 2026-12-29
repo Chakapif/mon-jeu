@@ -58,6 +58,7 @@
 	"longue_vue": true,
 	"textes_clic_droit": true,
 	"attaque_1_zone": true,
+	"gestes_boss": true,
 	"construction": true,
 	"heros_rodeur": true,
 	"meteorites": true,

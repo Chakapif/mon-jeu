@@ -364,6 +364,11 @@ var invulnerable := false
 ## Jamais sauvegardé.
 var immortel := false
 
+## Pendant un essai sans risque (gestes_boss.gd) : appelé à la place de la mort.
+## Les points de vie reviennent au maximum sans être passés par 0 : personne n'est
+## prévenu, donc rien n'est perdu. Vide le reste du temps, jamais sauvegardé.
+var filet := Callable()
+
 ## La bulle du magicien (pouvoirs.gd) : rien ne retire de points de vie, même une
 ## attaque imparable. Tous les dégâts passent par modifier_pv. Jamais sauvegardé.
 var protege := false
@@ -373,6 +378,10 @@ var protege := false
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
 	if delta < 0 and (invulnerable or protege):
+		return
+	if delta < 0 and _points_de_vie + delta <= 0 and filet.is_valid():
+		restaurer_tout()
+		filet.call_deferred()
 		return
 	if immortel and est_vivant() and _points_de_vie + delta < 1:
 		var avant := _points_de_vie

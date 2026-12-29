@@ -82,6 +82,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Quand tout est légendaire, assez d'or et de potions ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : le héros rôdeur : taille, armes en main, course, saut, vol, mort ; images par seconde comparées au chevalier avec `F1`
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
+- [ ] Carte d'essai : `/geste bascule` : amusant ? le demi-tour donne-t-il la nausée ? le violet se comprend-il sans lever la tête ?
+- [ ] Carte d'essai : `/geste regard` : amusant ? le gong est-il assez lourd et grave ? 0,4 s de tolérance, trop ou pas assez ?
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)

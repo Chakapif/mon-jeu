@@ -25,4 +25,4 @@ Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est
 comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
-wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
+wobbleboxx, SketchMan3, Versilian Studios (VCSL), CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
