@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="1_ennemi"]
+[ext_resource type="Script" path="res://scripts/archer_porte.gd" id="2_archer"]
+
+[node name="ArcherPorte" instance=ExtResource("1_ennemi")]
+script = ExtResource("2_archer")
+id_pnj = "squelette_arbaletrier"

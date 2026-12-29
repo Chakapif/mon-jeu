@@ -603,6 +603,12 @@ Pour en poser sur une carte :
 3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
    `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
 
+Ses archers sont sous `"equipage"` : quel tireur de `pnjs.json`, leur `nombre` (0 : aucun ;
+trois places dans la nacelle, `places_m`, en mètres : côté, hauteur, avant), et le temps
+entre deux tirs, en multiple du leur (`cadence`). Quand l'éléphant meurt, ils tombent avec
+lui : `"a_pied": true`, ils se relèvent et se battent, et une vague ne finit pas sans eux ;
+`false`, la chute les tue.
+
 `corps_long.gd` tient le héros et les autres ennemis hors d'un corps long ;
 `bousculade.gd` projette quelqu'un. Le modèle se refait avec `outils/elephant/`.
 

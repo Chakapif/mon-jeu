@@ -32,6 +32,8 @@ const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
 const ANIM_CHARGE := "charge"
 const ANIM_SONNE := "sonne"
 const OS_TETE := "Tete"
+const ARCHER := "res://scenes/archer_porte.tscn"
+const OS_NACELLE := "Nacelle"
 const TAILLE_ETOILES := 3.0     # fois celles du héros étourdi
 const HAUTEUR_ETOILES := 1.9    # m au-dessus de l'os de la tête
 const CONTACT := 1.5            # m du héros au bord de son corps : il s'arrête
@@ -47,6 +49,7 @@ const ARRETE := 0.4             # part de son allure en dessous de laquelle un m
 var reglages: Dictionary   # la clé "elephant" de sa fiche
 var charge: Charge = Charge.AUCUNE
 var hauteur_visee := 3.0   # pour le viser à la souris
+var equipage: Array[CharacterBody3D] = []  # les archers de la nacelle (archer_porte.gd)
 
 var _cap := 0.0            # direction regardée, en radians autour de Y
 var _cap_voulu := 0.0
@@ -59,6 +62,7 @@ var _parcouru := 0.0
 var _touches: Array[Node] = []  # déjà bousculés par cette course
 var _zone: Node3D
 var _etoiles: Node3D       # au-dessus de sa tête, tant qu'il est sonné
+var _nacelle: BoneAttachment3D
 
 
 func _ready() -> void:
@@ -77,6 +81,7 @@ func _ready() -> void:
 	_orienter()
 	lecteur.playback_default_blend_time = 0.2
 	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, PlaceDeCombat.NIVEAU_EAU)
+	_faire_monter_les_archers()
 	# Après la barre elle-même, qui se poserait au-dessus des bannières.
 	ready.connect(func() -> void: $BarreVie.position.y = hauteur_visee + 2.4, CONNECT_ONE_SHOT)
 
@@ -155,6 +160,70 @@ func occupe() -> bool:
 ## Rien ne le pousse ni ne l'étourdit (voir bousculade.gd).
 func repoussable() -> bool:
 	return false
+
+
+# --- L'équipage ------------------------------------------------------------------
+
+func _faire_monter_les_archers() -> void:
+	var fiche: Dictionary = reglages["equipage"]
+	var squelettes := modele_racine.find_children("*", "Skeleton3D", true, false)
+	if int(fiche["nombre"]) <= 0:
+		return
+	if squelettes.is_empty() or squelettes[0].find_bone(OS_NACELLE) < 0:
+		push_warning("elephant.gd : os « %s » introuvable, pas d'archers" % OS_NACELLE)
+		return
+	_nacelle = BoneAttachment3D.new()
+	_nacelle.bone_name = OS_NACELLE
+	squelettes[0].add_child(_nacelle)
+	for place: Array in fiche["places_m"].slice(0, int(fiche["nombre"])):
+		var archer: CharacterBody3D = (load(ARCHER) as PackedScene).instantiate()
+		archer.id_pnj = fiche["pnj"]
+		archer.monture = self
+		archer.place = Vector3(place[0], place[1], place[2])
+		add_child(archer)
+		equipage.append(archer)
+
+
+## Le plancher de la nacelle, tourné comme elle : Z devant.
+func nacelle() -> Transform3D:
+	return Transform3D(modele_racine.global_basis.orthonormalized(), _nacelle.global_position)
+
+
+## Vrai tant qu'il en veut au héros : ses archers tirent.
+func se_bat() -> bool:
+	return charge != Charge.AUCUNE or etat not in [Etat.REPOS, Etat.RETOUR, Etat.MORT]
+
+
+func _a_bord() -> Array[CharacterBody3D]:
+	return equipage.filter(func(archer: Variant) -> bool:
+		return is_instance_valid(archer) and archer.monture == self and archer.est_vivant())
+
+
+## Une vague plus forte l'est aussi pour ses archers.
+func renforcer(vie: float, force_voulue: float) -> void:
+	super(vie, force_voulue)
+	for archer in _a_bord():
+		archer.renforcer(vie, force_voulue)
+
+
+func _soigner() -> void:
+	super()
+	for archer in _a_bord():
+		archer.personnage.definir_pv(archer.pv_max)
+
+
+# Ils tombent avec lui. « a_pied » : ils se relèvent et se battent ; dans une vague,
+# elle ne finit pas sans eux. Sinon, la chute les tue.
+func _faire_descendre_les_archers() -> void:
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	var de_la_vague: bool = vagues != null and self in vagues.ennemis_vivants()
+	for archer in _a_bord():
+		if not reglages["equipage"]["a_pied"]:
+			archer.subir_degats(archer.pv_max)
+			continue
+		archer.descendre()
+		if de_la_vague:
+			vagues.adopter(archer)
 
 
 # --- Se déplacer ----------------------------------------------------------------
@@ -497,5 +566,6 @@ func oublier_joueur() -> void:
 
 func _mourir() -> void:
 	_annuler_la_charge()
+	_faire_descendre_les_archers()
 	super()
 	lecteur.speed_scale = 1.0
