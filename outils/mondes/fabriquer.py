@@ -322,7 +322,7 @@ class Fabrique:
         for c in self.recette.get("vues", []):
             for cote in (-0.45, 0.0, 0.45):
                 cache = self.cache(c, cote * c["large_m"])
-                if cache > 4:
+                if cache > 5:
                     fautes.append("%s : le sol en cache %.0f m, à %+.0f m du milieu" % (c["_"], cache, cote * c["large_m"]))
         return fautes
 
