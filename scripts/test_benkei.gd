@@ -129,6 +129,14 @@ func _aller_au_pont() -> void:
 	_verifier(_benkei != null, "Benkei attend sur le pont")
 
 
+func _revenir_au_pont() -> void:
+	var passage := PassageMonde.de(_heros)
+	Commandes.executer("/monde pont_des_sabres")
+	await _attendre(func() -> bool: return passage.ailleurs() and not passage._en_route, 30.0)
+	_pont = passage.monde
+	_benkei = _pont.combat
+
+
 func _repartir() -> void:
 	print("-- Le retour")
 	var passage := PassageMonde.de(_heros)
@@ -227,6 +235,8 @@ func _la_vague() -> void:
 			if saute and _heros.is_on_floor() and _benkei._vague.fronts().any(func(x: float) -> bool: return absf(x - ici) < 1.6):
 				Input.action_press("sauter")
 			await physics_frame
+			if "trace" in OS.get_cmdline_user_args():
+				print("    vague %s héros x %.2f haut %.2f, au sol %s, vitesse %.1f, vie %d %%" % [_benkei._vague.fronts() if is_instance_valid(_benkei._vague) else [], ici, _pont.to_local(_heros.global_position).y - _pont.tablier(ici), _heros.is_on_floor(), _heros.velocity.y, roundi(_part_de_vie() * 100.0)])
 			Pilote.tout_relacher()
 		var perdu := 1.0 - _part_de_vie()
 		_verifier(perdu < 0.02 if saute else perdu > 0.04 and perdu <= 0.16, "la vague de planches, %s : %.0f %%" % ["sautée" if saute else "prise", perdu * 100.0])
@@ -315,9 +325,12 @@ func _casser_la_lance_en(x: float) -> void:
 func _arme() -> void:
 	print("-- L'arme du héros est toujours rendue")
 	var joueur := root.get_node("Joueur")
+	# L'épée est à lui avant le combat : ce qu'on reçoit pendant un essai ne se garde pas.
+	await _repartir()
 	joueur.inventaire.ajouter("epee", 1)
 	joueur.equiper("arme", "epee")
 	await _pas(5)
+	await _revenir_au_pont()
 	var portee: Dictionary = joueur.vers_dictionnaire().duplicate(true)
 	_verifier(_arme_visible(), "le héros a une épée en main")
 	for fin: String in ["parade", "sabre", "temps", "victoire", "defaite"]:
