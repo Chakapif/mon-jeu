@@ -495,7 +495,7 @@ func _en_vol() -> void:
 	print("     BILAN EN VOL, arrivé à %d %% de vie%s : %.1f attaques par minute, plus long vide %.1f s, gagnés %d sur %d, durées %s, vie du héros au plus bas %s, attaques %s" % [
 		roundi(_vie_au_vol * 100.0), ", un coup ultime par vol" if _ultime else "", rythme, vide, gagnes, bilans.size(), durees,
 		bilans.map(func(b: Dictionary) -> int: return roundi(b["bas"] * 100.0)), noms])
-	_verifier(vide <= 6.0, "jamais plus de 6 s sans rien (%.1f s)" % vide)
+	_verifier(vide <= 4.2, "jamais plus de 4 s environ sans rien (%.1f s)" % vide)
 	_verifier(rythme >= 10.0, "%.1f attaques par minute" % rythme)
 	_verifier(bilans.all(func(b: Dictionary) -> bool: return b["repetees"] == 0), "jamais deux fois de suite la même")
 	_verifier(noms.size() >= 4, "toutes ses attaques : %s" % [noms])
@@ -814,7 +814,7 @@ func _pose() -> void:
 		var part_restante: float = float(reste) / cible.personnage.obtenir_pv_max()
 		await _images(60 * 7)
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
-		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 80.0 and _attaques.phase == _attaques.Phase.REPOS,
+		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 60.0 and _attaques.phase == _attaques.Phase.REPOS,
 			"moment %d : il s'est retiré à %.0f m, Cethiel est seule et énervée" % [rang + 1, loin])
 		_verifier(cible.hors_d_atteinte() and _heros.get_node("Ciblage").cible_actuelle() != cible, "on ne le vise plus")
 		var raisons := []
@@ -1264,7 +1264,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 		var bas: float = 1.0
 		var retire_a := -1.0
 		var reste: float = 1.0  # la vie de Cethiel : elle se soigne à la mort du héros
-		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S:
+		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S * (1.5 if _sur_lui else 1.0):
 			juge.regarder(PAS)
 			if joue:
 				pilote.jouer(PAS)

@@ -39,7 +39,7 @@
 	"duel_en_vol": {
 		"duree_s": 45.0, "viser_s": 90.0, "vie_part": 18.0, "en_vol_fois": 6.0,
 		"hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7,
-		"rythme_s": [3.0, 6.0], "vide_max_s": 5.5, "apres_s": 1.4, "pres_m": 9.0,
+		"rythme_s": [3.0, 6.0], "vide_max_s": 3.8, "apres_s": 1.4, "pres_m": 9.0,
 		"recule_s": 1.0, "recule_m": 24.0, "angle_deg": 60.0,
 		"annonce_s": 1.3, "vitesse_m_s": 28.0, "depasse_m": 9.0, "rayon_m": 3.0,
 		"queue_annonce_s": 1.1, "queue_s": 0.7, "queue_m": 19.0, "queue_deg": 60.0, "queue_haut_m": 2.2,
@@ -49,7 +49,7 @@
 	},
 
 	"_retrait": "Si Vorndrak tombe à « envol_part » de sa vie avant la mort de Cethiel : il se retire à « loin_m », « haut_m » plus haut, à « vitesse_m_s ». Les coups déjà partis comptent encore « encore_touchable_s ». Cethiel, seule, s'énerve aussitôt et se bat comme au dernier moment.",
-	"retrait": { "loin_m": 95.0, "haut_m": 12.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5 },
+	"retrait": { "loin_m": 110.0, "haut_m": 12.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5 },
 
 	"_espace": "Le terrain libre autour du joueur (espace_libre.gd) : « par_image » directions mesurées à chaque image.",
 	"espace": {
