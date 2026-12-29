@@ -14,6 +14,7 @@ func _lancer() -> void:
 	await _ouvrir()
 	await _au_niveau(10)
 	await _la_fleche_traverse()
+	await _elle_compte_un_seul_tir()
 	await _elle_fait_revenir_le_tir_multiple()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
@@ -78,6 +79,30 @@ func _la_fleche_traverse() -> void:
 		await _tirer_le_premier_sort()
 		pris = file.map(_perdu)
 		_verifier(pris.min() > 0, "%s : en visant le dernier, ceux de devant sont touchés %s" % [arme, pris])
+
+
+func _elle_compte_un_seul_tir() -> void:
+	print("\n-- Trois ennemis traversés, un seul tir compté pour la flèche dorée --")
+	var toutes_les := Styles.fleche_doree_toutes_les("cape_elfe")
+	for arme: String in TIRS:
+		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
+		var comptes := {}
+		var pris := {}
+		for avant: int in [0, toutes_les - 1]:
+			await _preparer()
+			var file := []
+			for ecart: float in [5.0, 7.0, 9.0]:
+				file.append(await _poser(Vector3(0.0, 0.0, ecart)))
+			await _temps(0.1)
+			_pouvoirs._fleches = {TIRS[arme]: avant}
+			await _tirer_le_premier_sort()
+			comptes[avant] = _pouvoirs._fleches[TIRS[arme]]
+			pris[avant] = file.map(_perdu)
+		_verifier(pris[0].min() > 0 and comptes[0] == 1, "%s : un seul tir compté (%d) pour trois touchés %s" % [arme, comptes[0], pris[0]])
+		var fiche := Catalogue.obtenir_capacite(TIRS[arme])
+		var doree := roundi(_pouvoirs.degats(int(fiche["degats"]), fiche) * float(Styles.reglages()["fleche_doree"]["facteur"]))
+		_verifier(comptes[toutes_les - 1] == 0 and pris[toutes_les - 1] == [doree, doree, doree],
+			"%s : la dorée l'est pour toute la file %s, puis le compte repart (%d)" % [arme, pris[toutes_les - 1], comptes[toutes_les - 1]])
 
 
 func _elle_fait_revenir_le_tir_multiple() -> void:

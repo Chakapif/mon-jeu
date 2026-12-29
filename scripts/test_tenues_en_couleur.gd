@@ -169,7 +169,7 @@ func _ce_qu_on_lit() -> void:
 	var fautes := []
 	for couleur: String in COULEURS:
 		var valeurs: Array = COULEURS[couleur]
-		for cas in [["cape_elfe", "Elfe : +%d %% de vitesse, double saut. Une flèche ou une boule de feu sur %d est dorée et fait le double de dégâts au premier ennemi touché." % [valeurs[0], valeurs[1]]],
+		for cas in [["cape_elfe", "Elfe : +%d %% de vitesse, double saut. Une flèche ou une boule de feu sur %d est dorée et fait le double de dégâts, sauf l'explosion." % [valeurs[0], valeurs[1]]],
 				["robe_magicien", "Magicien : une boule de feu instantanée toutes les %d s, les autres préparées %d %% plus vite, +%d %% de mana." % [valeurs[2], valeurs[0], valeurs[0]]
 					+ ("" if couleur == "commun" else " Téléportation, tourbillon et bouclier magique : %d %% d'attente en moins." % DE_SES_SORTS[couleur])]]:
 			var cle := Butin.cle(cas[0], couleur)
