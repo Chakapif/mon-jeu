@@ -1176,14 +1176,14 @@ Un outil de MJ, donné au début de chaque partie, qui se prend en main à la pl
 
 Trois squelettes s'acharnent sur un loup. Eux battus, une potion de vie le relève, et il te suit. Il mord l'ennemi que tu as choisi, pour un dixième de tes dégâts, et le ralentit par moments. Il ne se mêle pas des boss : il s'assied et attend.
 
-- **Où** : À découvert, à une cinquantaine de mètres du départ, du côté opposé au château.
+- **Où** : En forêt, à une cinquantaine de mètres du départ, au sud du chemin du château.
 - **Comment l'essayer** : Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il est perdu. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « loup_compagnon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir l'endroit du sauvetage pour cette carte.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| endroit du sauvetage | [-47.0, 0.0, -26.0] | [-47.0, 0.0, -26.0] | `scripts/bdd/data/loup.json` |
-| qui le garde | ["squelette_guerrier", "squelette_guerrier", "squelette_eclaireur"] | ["squelette_guerrier", "squelette_guerrier", "squelette_eclaireur"] | `scripts/bdd/data/loup.json` |
+| endroit du sauvetage | [25.0, 0.0, 40.0] | [25.0, 0.0, 40.0] | `scripts/bdd/data/loup.json` |
+| qui le garde | ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur"] | ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur"] | `scripts/bdd/data/loup.json` |
 | part des dégâts du héros | 0.1 | 0.1 | `scripts/bdd/data/loup.json` |
 | attente entre deux morsures (s) | 2.4 | 2.4 | `scripts/bdd/data/loup.json` |
 | vitesse de la proie retenue | 0.5 | 0.5 | `scripts/bdd/data/loup.json` |

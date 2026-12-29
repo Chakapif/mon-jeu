@@ -5,7 +5,7 @@
 	"animations": {"repos": "Idle", "assis": "Idle_2", "marche": "Walk", "course": "Gallop", "mord": "Attack", "couche": "Death", "touche": "Idle_HitReact_Left"},
 	"allure_des_clips_m_s": {"marche": 1.6, "course": 7.0},
 	"sauvetage": {
-		"lieu": [-47.0, 0.0, -26.0],
+		"lieu": [25.0, 0.0, 40.0],
 		"gardiens": ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur"],
 		"rayon_m": 2.6
 	},
