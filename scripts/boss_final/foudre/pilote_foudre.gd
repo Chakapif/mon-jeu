@@ -59,6 +59,8 @@ func _init(joueur: CharacterBody3D, plateforme: Node3D) -> void:
 	_combat = joueur.get_node("CombatJoueur")
 	_p = plateforme
 	_p.phase_commencee.connect(func(_rang: int) -> void: lacher_tout())
+	# Puni, il retente sa chance : sans cela, le même geste était raté jusqu'à la mort.
+	_p.punitions.commencee.connect(func(_j: Node3D, _e: String, _erreur: String, _m: bool) -> void: _tirages.clear())
 
 
 func jouer(delta: float) -> void:
@@ -483,15 +485,16 @@ func _refaire_le_chemin(passage: Node3D) -> void:
 		aller_vers(passage.en(0.0, passage.fin + 4.0))
 		return
 	var case: Vector2i = _retenu[rang]
-	if rang == 0 and passage.ou(_joueur.global_position).y < passage.debut + 0.3:
-		# D'abord en face de la première, sur le bord solide.
-		aller_vers(passage.en(passage.ou(passage.dalles[case].global_position).x, passage.debut + 0.6), 0.2)
+	var ici: Vector2 = passage.ou(_joueur.global_position)
+	var cote: float = passage.ou(passage.dalles[case].global_position).x
+	if rang == 0 and ici.y < passage.debut + passage._seuil and absf(ici.x - cote) > 0.3:
+		# D'abord en face de la première, sur le bord solide : en biais, il marcherait à côté.
+		aller_vers(passage.en(cote, passage.debut + 0.6), 0.2)
 		return
 	# Un trou de mémoire : il part tout droit. Un geste, c'est quatre dalles.
 	if _rate([passage, rang / 4, passage.dalles.values().filter(func(d: Node3D) -> bool: return d.tombee).size()]):
-		case = passage.case_sous(passage.ou(_joueur.global_position)) + Vector2i(0, 1)
-		if not passage.dalles.has(case):
-			return
+		aller_vers(passage.en(ici.x, ici.y + 3.0))
+		return
 	aller_vers(passage.dalles[case].global_position, 0.3)
 
 
@@ -501,7 +504,8 @@ func _faire_casser_le_mur(passage: Node3D) -> void:
 		return
 	var mur: float = passage.murs[0]["devant"]
 	if passage.fige():
-		if not _vu(["plongeon", passage.cercle]) or _rate(["plongeon", passage.cercle]):
+		var plongeon := ["plongeon", passage._ombre.get_instance_id()]  # chacun le sien
+		if not _vu(plongeon) or _rate(plongeon):
 			return
 		if Formes.a_plat(_joueur.global_position, passage.cercle) < passage.rayon() + 0.3:
 			aller_vers(passage.en(passage.ou(_joueur.global_position).x, passage.ou(_joueur.global_position).y - 8.0))
