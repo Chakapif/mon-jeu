@@ -26,7 +26,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le canon de fonte et de bois | jouable |
 | Cascades | jouable |
 | Chat qui défile et aide par familles | jouable |
-| Le château se casse et se répare | en préparation |
+| Le château se casse et se répare | jouable |
 | La Forteresse du Nord | jouable |
 | Gardiens qui contournent les arbres | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
@@ -154,6 +154,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
 | Trois marchands : armes, armures, potions | jouable |
+| Sorts de l'arbre : les coups ultimes | jouable |
 | Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
@@ -191,7 +192,7 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
+Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et douze autres sorts s'apprennent ici (voir leurs trois fiches). Tous les talents ont maintenant leur effet. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
 - **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
@@ -510,7 +511,7 @@ Le chat garde la même hauteur et ne sort plus de l'écran. Fermé, un long mess
 
 ## Le château se casse et se répare
 
-**État** : en préparation (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
 Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Trois portes : la grande à l'entrée, une plus petite à gauche et une à droite. Fermées, les ennemis doivent les enfoncer ou passer par une brèche. Un éléphant ne passe par aucune : il casse le mur. Quand un mur ou une porte tombe, la cloche de la cour sonne. Les dégâts restent en quittant le jeu ; la mort qui fait tout perdre refait le château.
 
@@ -1818,7 +1819,7 @@ Le héros tombe et reste au sol, l'écran devient noir, « Tu es mort » s'affic
 
 Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.
 
-- **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Les murs du château, eux, ne se cassent pas.
+- **Où** : Un mur d'essai, posé à part près de l'éléphant de guerre. Ceux du château ont leur propre fiche.
 - **Comment l'essayer** : Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « murs_cassables » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et nommer les pans dans scripts/bdd/data/murs_cassables.json, par exemple "murs": ["Mur_Nord_1", "Mur_Sud_2"].
 
@@ -2662,6 +2663,32 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 | Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend) | {  } | { "pnj_marchande_armes": ["arme", "bouclier"], "pnj_marchand_armures": ["equipement"], "pnj_marchand": ["tout"] } | `scripts/bdd/data/marchand.json` |
 | Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
 | Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
+
+## Sorts de l'arbre : les coups ultimes
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Un coup ultime par style, tout en bas de l'arbre de talents, à peu près un par boss (90 s d'attente). Chevalier : le Géant, 10 s où il frappe moitié plus fort et prend deux fois moins de dégâts, mais trop lourd pour le dash et la charge. Elfe : la pluie de flèches, 8 s de flèches sur tous ceux qui sont dans le cône, même en courant, sans autre tir ni autre sort. Magicien : la pluie de météores, 1,5 s sur place pour placer le cercle, puis six météores qu'on voit venir : il faut retenir les ennemis dedans. Géant tenace, Tempête et Ciel en feu les prolongent.
+
+- **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
+- **Comment l'essayer** : Ouvrir les talents (N) avec au moins 21 points à placer (F1, « +10 niveaux », deux fois), porter la tenue du style, descendre jusqu'à la dernière rangée, puis glisser le sort dans la barre. Géant : le lancer quand aucune attaque rouge n'arrive. Pluie de flèches : garder la foule devant soi en courant. Pluie de météores : tourner la caméra pendant l'incantation pour placer le cercle ; une fiole de givre ou un aimant y retient les ennemis.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/ultimes_talents.gd et scripts/meteore_du_heros.gd.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durée du Géant (s) | 10 | 10 | `scripts/bdd/data/capacites.json` |
+| Géant : ses dégâts multipliés par | 1.5 | 1.5 | `scripts/bdd/data/capacites.json` |
+| Géant : part des dégâts reçus | 0.5 | 0.5 | `scripts/bdd/data/capacites.json` |
+| Taille du Géant (1 : la sienne) | 1.45 | 1.45 | `scripts/bdd/data/capacites.json` |
+| Durée de la pluie de flèches (s) | 8 | 8 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'une flèche | 20 | 20 | `scripts/bdd/data/capacites.json` |
+| Une flèche par ennemi toutes les (s) | 0.8 | 0.8 | `scripts/bdd/data/capacites.json` |
+| Demi-ouverture du cône (degrés) | 35 | 35 | `scripts/bdd/data/capacites.json` |
+| Nombre de météores | 6 | 6 | `scripts/bdd/data/capacites.json` |
+| Dégâts d'un météore | 150 | 150 | `scripts/bdd/data/capacites.json` |
+| Météores au plus sur un même ennemi | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Temps entre la marque et le choc (s) | 1.2 | 1.2 | `scripts/bdd/data/capacites.json` |
+| Rayon du cercle (m) | 7 | 7 | `scripts/bdd/data/capacites.json` |
 
 ## Une seule potion à effet à la fois
 
