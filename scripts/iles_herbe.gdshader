@@ -30,7 +30,7 @@ void fragment() {
 	vec4 c = texture(image, UV);
 	if (c.a < 0.36) { discard; }
 	vec3 brin = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, saturation) * mix(teinte, verte, vert);
-	ALBEDO = mix(brin * ton, teinte_sol, smoothstep(0.3, 0.84, pied));
+	ALBEDO = mix(brin * ton, teinte_sol, smoothstep(0.22, 0.80, pied));
 	EMISSION = ALBEDO * lueur;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	BACKLIGHT = brin * 0.35 * (1.0 - pied);

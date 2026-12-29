@@ -16,7 +16,9 @@ void vertex() {
 	VERTEX.xz -= dehors * dresse * 0.25 * (1.0 - souffle);
 }
 void fragment() {
-	ALBEDO = texture(image, UV).rgb * teinte * COLOR.r;
+	// une toile passée au soleil : la trame de l'image, sans ses grandes taches
+	vec3 toile = mix(vec3(0.045, 0.037, 0.022), texture(image, UV).rgb, 0.35);
+	ALBEDO = toile * teinte * COLOR.r;
 	EMISSION = ALBEDO * lueur;
 	BACKLIGHT = ALBEDO * 0.8;
 	ROUGHNESS = 1.0;
