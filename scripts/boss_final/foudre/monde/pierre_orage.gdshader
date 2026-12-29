@@ -105,7 +105,7 @@ void fragment() {
 		float place = smoothstep(0.36, 0.60, texture(bruit, q * 0.017 + TIME * 0.003).r);
 		float sol = smoothstep(0.35, 0.75, nm.y);
 		float trait = smoothstep(0.35, 0.95, fissure.r);
-		float force = (trait * 1.5 + fissure.r * 0.35) * (0.16 + passe) * (0.45 + 0.55 * place) * mix(courant, courant_au_sol, sol);
+		float force = (trait * trait * 2.0 + fissure.r * 0.30) * (0.10 + 1.25 * passe) * (0.45 + 0.55 * place) * mix(courant, courant_au_sol, sol);
 		// Entre deux dalles : des filets minces sur les côtés de la pierre, et leur lueur au fond.
 		if (fentes > 0.0) {
 			float cote = 1.0 - smoothstep(0.15, 0.45, abs(nm.y));
