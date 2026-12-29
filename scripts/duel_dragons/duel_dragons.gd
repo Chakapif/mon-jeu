@@ -46,6 +46,9 @@ const CHEMIN := "res://scripts/bdd/data/duel_dragons.json"
 const EFFETS_DRAGONS := "res://scripts/effets_dragons/effets_dragons.gd"
 const SYSTEME := "duel_dragons"
 const GROUPE := &"duel_dragons"
+## Pendant un essai lancé par /dragons, jamais pendant une vraie vague : ce qui déplace le
+## héros (/lieu, /teleporter…) appelle d'abord arreter().
+const ESSAI := &"essai_en_cours"
 const FEU := "res://scenes/effets/feu.tscn"
 const BRAISE := Color(1.0, 0.42, 0.12, 0.85)
 
@@ -85,6 +88,8 @@ var _combo := ""
 var _pique_origine: Dictionary
 var _pique_du_duel: Dictionary
 var _braise: Node3D
+var _a_commence := false      # l'essai a vu l'évènement ouvert
+var _avant_l_essai := {}      # ce qu'il faut rendre : {"acquis" : de l'évènement, "place" : du héros}
 
 
 func _ready() -> void:
@@ -122,6 +127,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_adopter()
 	course.suivre(joueur.global_position, delta)
+	if is_in_group(ESSAI):
+		var evenement := get_tree().get_first_node_in_group("evenement_manche")
+		var ouvert: bool = evenement != null and evenement._cycle_ouvert()
+		if _a_commence and not ouvert:
+			remove_from_group(ESSAI)  # gagné : l'essai est fini
+		_a_commence = ouvert
 	var ensemble := _peuvent_se_battre_a_deux()
 	if espace != null and est_la("cethiel"):
 		espace.suivre(joueur, _feux(), attaques._horloge)
@@ -144,36 +155,54 @@ func _physics_process(delta: float) -> void:
 ## Réponse à /dragons : les îles et Cethiel sont là, sans la scène du sorcier. Un nombre :
 ## le moment où elle en est. « montee » : elle est morte, le chemin des îles est ouvert.
 ## « vol » : au sommet, devant le tremplin.
-func commande(arguments: PackedStringArray) -> String:
+## Statique : un essai qui vient d'être arrêté a pu emporter ce nœud, la commande marche encore.
+static func commande(arguments: PackedStringArray) -> String:
+	var arbre := Engine.get_main_loop() as SceneTree
 	var ou := arguments[0].replace("é", "e") if not arguments.is_empty() else "1"
-	var nombre: int = moments.tous().size()
-	var evenement := get_tree().get_first_node_in_group("evenement_manche")
-	if not (ou in ["montee", "vol"] or ou.is_valid_int() and int(ou) >= 1 and int(ou) <= nombre) or evenement == null:
-		return "Usage : /dragons 1 à %d, /dragons montee, /dragons vol" % nombre
-	var vagues := get_tree().get_first_node_in_group("vagues")
+	var liste: Array = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["moments"]
+	var evenement := arbre.get_first_node_in_group("evenement_manche")
+	var heros := arbre.get_first_node_in_group("joueur") as Node3D
+	if not (ou in ["montee", "vol"] or ou.is_valid_int() and int(ou) >= 1 and int(ou) <= liste.size()) \
+			or evenement == null or heros == null:
+		return "Usage : /dragons 1 à %d, /dragons montee, /dragons vol" % liste.size()
+	var vagues := arbre.get_first_node_in_group("vagues")
 	if vagues != null and vagues.has_method("en_cours") and vagues.en_cours():
 		return "Des vagues sont en cours : /vague stop, puis /dragons"
-	if _a_deux:  # en plein combat : il repart de zéro
-		_a_deux = false
-		_arreter()
+	var avant := {"acquis": evenement.memoire.acquis.duplicate(true), "place": heros.global_position}
+	var duel := arbre.get_first_node_in_group(GROUPE)
+	if duel != null:
+		if duel.is_in_group(ESSAI):
+			avant = duel._avant_l_essai
+		duel._tout_lacher()  # en plein combat : il repart de zéro
 	evenement.memoire.oublier_la_manche(int(evenement._fiche.get("premiere_manche", 10)))
 	evenement.memoire.etat = {"etape": 2, "phase": "combat"}
 	evenement._commencer()
-	_passer_la_main(ou, evenement)
+	_passer_la_main(ou, evenement, avant)
 	if ou.is_valid_int():
-		return "Cethiel et Vorndrak, moment %s : %s" % [ou, moments.tous()[int(ou) - 1]["nom"]]
+		return "Cethiel et Vorndrak, moment %s : %s" % [ou, liste[int(ou) - 1]["nom"]]
 	return "Cethiel est vaincue : " + ("monte aux îles" if ou == "montee" else "le tremplin est devant toi")
+
+
+func _tout_lacher() -> void:
+	if _a_deux:
+		_a_deux = false
+		_arreter()
+	vol.arreter()
+	for feu: Arc in _feux():
+		feu.retirer()
 
 
 # L'évènement a pu recréer les deux dragons, et ce nœud avec : c'est le duel qui est sur la
 # carte qui continue.
-static func _passer_la_main(ou: String, evenement: Node) -> void:
+static func _passer_la_main(ou: String, evenement: Node, avant: Dictionary) -> void:
 	var arbre := evenement.get_tree()
 	for i in 120:
 		await arbre.physics_frame
 		var duel := arbre.get_first_node_in_group(GROUPE)
 		if duel != null and not duel.is_queued_for_deletion() and is_instance_valid(duel.joueur) \
 				and is_instance_valid(duel.combat.cible):
+			duel._avant_l_essai = avant
+			duel.add_to_group(ESSAI)
 			duel._commencer_ici(ou, evenement)
 			return
 
@@ -181,6 +210,8 @@ static func _passer_la_main(ou: String, evenement: Node) -> void:
 func _commencer_ici(ou: String, evenement: Node) -> void:
 	for i in 3:
 		await get_tree().physics_frame  # les acteurs entrent sur la carte
+		if not is_in_group(ESSAI):
+			return  # arrêté entre-temps
 	_adopter()
 	if not is_instance_valid(cethiel) or not is_instance_valid(joueur):
 		return
@@ -202,10 +233,14 @@ func _commencer_ici(ou: String, evenement: Node) -> void:
 		return
 	cethiel.traquer()
 	await get_tree().physics_frame
+	if not is_in_group(ESSAI):
+		return
 	cethiel.personnage.definir_pv(0)
 	cethiel._mourir()
 	for i in 10:
 		await get_tree().physics_frame  # le chemin s'ouvre
+		if not is_in_group(ESSAI):
+			return
 	var pied := get_tree().get_first_node_in_group("pied_escalier_iles") as Node3D
 	if ou == "montee" and pied != null:
 		_poser_le_joueur(attaques._sol(pied.global_position + pied.global_basis.z * 4.0 + Vector3.UP * 3.0))
@@ -221,10 +256,48 @@ func _commencer_ici(ou: String, evenement: Node) -> void:
 	noter("combat lancé : %s (/dragons)" % ou)
 
 
+## Termine tout de suite l'essai de /dragons : dragons, feux et îles s'en vont, l'évènement
+## redevient ce qu'il était. Le héros garde sa vie et /immortel ; il revient là où il était,
+## ou au refuge, quelques secondes à l'abri (retour_sur.gd). Rien à attendre après. Un second
+## appel, ou une vraie vague : aucun effet.
+func arreter(raison: String) -> void:
+	if not is_in_group(ESSAI):
+		return
+	remove_from_group(ESSAI)
+	noter("essai arrêté : " + raison)
+	var heros := joueur
+	var place: Vector3 = _avant_l_essai["place"]
+	var abri := get_tree().get_first_node_in_group(&"retour_sur")
+	var envol := heros.get_node_or_null("VolPlane")
+	if envol != null and envol.actif():
+		envol.arreter("essai des dragons arrêté")
+	Etourdissement.lever(heros)
+	_tout_lacher()
+	# D'ordinaire, ce nœud quitte la carte ici, avec le dragon volant qu'on remplace.
+	get_tree().get_first_node_in_group("evenement_manche").finir_l_essai(_avant_l_essai["acquis"])
+	if abri != null:
+		abri.mettre_a_l_abri(heros, place)
+		abri.proteger("dragons arrêtés", true)
+	else:
+		_poser(heros, place)
+
+
+# Les dragons s'en vont, quelle que soit la raison : les squelettes du lac peuvent revenir.
+func _exit_tree() -> void:
+	var bulle := get_tree().get_first_node_in_group("postes_ennemis")
+	if _lac_desert and bulle != null:
+		bulle.laisser_revenir()
+	_lac_desert = false
+
+
+static func _poser(heros: CharacterBody3D, ou: Vector3) -> void:
+	heros.global_position = ou + Vector3.UP * 0.2
+	heros.velocity = Vector3.ZERO
+	heros.reset_physics_interpolation()
+
+
 func _poser_le_joueur(ou: Vector3) -> void:
-	joueur.global_position = ou + Vector3.UP * 0.2
-	joueur.velocity = Vector3.ZERO
-	joueur.reset_physics_interpolation()
+	_poser(joueur, ou)
 
 
 ## Vrai : c'est ici que se décident les attaques des deux dragons.

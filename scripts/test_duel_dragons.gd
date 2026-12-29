@@ -20,7 +20,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -487,6 +487,53 @@ func _montee() -> void:
 	await _images(60)
 	_verifier(gardiens.gagnees.size() == 1, "vaincu, l'île est gagnée et le pont s'ouvre")
 	_heros.get_node("CombatJoueur").intouchable = false
+
+
+## arreter() : un essai de /dragons finit dans l'image, au lac comme en vol, sans rien coûter
+## au héros. Une vraie vague n'est jamais « en essai ».
+func _arret() -> void:
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	var groupe := &"essai_en_cours"
+	_verifier(get_nodes_in_group(groupe).is_empty(), "sans /dragons, aucun essai en cours")
+	_duel.arreter("pour rien")
+	_verifier(_duel.is_inside_tree(), "hors essai, arreter() ne fait rien")
+	var place: Vector3 = _heros.global_position
+	var bulle: Node = get_first_node_in_group("postes_ennemis")
+	for ou: String in ["1", "vol", "1"]:
+		Commandes.executer("/dragons " + ou)
+		await _images(240)
+		_retrouver()
+		_verifier(get_nodes_in_group(groupe) == [_duel], "/dragons %s : un essai est en cours" % ou)
+		var vol: Node = _heros.get_node("VolPlane")
+		if ou == "vol":
+			vol.decoller({"duree_combat": 45.0}, true, "test")
+			await _images(200)
+			_verifier(vol.actif(), "le héros vole")
+		_personnage().restaurer_tout()
+		_personnage().modifier_pv(-roundi(_personnage().obtenir_pv_max() * 0.4))
+		_personnage().immortel = true
+		var pv: int = _personnage().obtenir_pv()
+		var ancien := _duel
+		_duel.arreter("test")
+		_verifier(get_nodes_in_group(groupe).is_empty() and not vol.actif(), "arrêté dans l'image, le héros ne vole plus")
+		_verifier(_personnage().obtenir_pv() == pv and _personnage().immortel, "sa vie (%d) et /immortel sont gardés" % pv)
+		_verifier(_heros.global_position.distance_to(place) < 3.0 or get_first_node_in_group("retour_sur") != null, "il est revenu là où il était")
+		if is_instance_valid(ancien) and ancien.is_inside_tree():
+			ancien.arreter("encore")
+		if ou == "vol":  # relancé dans la même image, comme /dragons pendant un essai
+			_verifier(Commandes.executer("/dragons 2").begins_with("Cethiel"), "/dragons repart dans l'image où l'essai s'arrête")
+			await _images(90)
+			_retrouver()
+			_verifier(get_nodes_in_group(groupe) == [_duel] and _duel.moments.rang == 1, "et le nouvel essai est au moment 2")
+			_duel.arreter("test")
+		await _images(30)
+		_retrouver()
+		_verifier(not _evenement.est_la_manche() and not _duel.mene(), "l'évènement est refermé, les dragons ne se battent plus")
+		_verifier(_duel._feux().is_empty() and not _evenement._acteur("dragon_volant").visible and not _evenement._acteur("boss").visible,
+			"ni feu ni dragon en vue")
+		_verifier(bulle._postes.all(func(p) -> bool: return not p.fuit), "les squelettes du lac peuvent revenir")
+		_personnage().immortel = false
 
 
 ## Après elle : le chemin s'ouvre, le tremplin s'allume, le vol dure assez, Vorndrak
