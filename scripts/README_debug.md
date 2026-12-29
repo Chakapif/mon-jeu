@@ -543,11 +543,12 @@ trois lignes ; Entrée, la molette dessus ou `Page haut` le rouvrent à son déb
 haut` et `Page bas` font défiler, même longue-vue en main : le curseur est alors caché, et
 la molette reste au zoom. `/aide` montre cinq familles et laisse le chat ouvert, `/aide
 combats` donne une ligne par commande, avec un exemple ; un clic l'écrit dans la ligne.
-Une commande éteinte sur la carte ne s'affiche pas ; tapée quand même, elle dit comment
-l'allumer (`/systeme boss_final oui`), sur quelle carte elle existe, ou ce qui la remplace
-ici. Une faute de frappe propose la commande la plus proche. Code : `scripts/aide_commandes.gd`.
+Une commande dont le système est éteint l'allume, recharge la carte (partie et `/immortel`
+gardés), puis part : `/plateforme foudre`, `/lieu sorcier`. Celle d'une autre carte ne
+s'affiche pas ; tapée, elle dit ce qui la remplace ici. Une petite faute de frappe est
+comprise (`/platforme`), une plus grosse propose la commande la plus proche. Code : `scripts/aide_commandes.gd`.
 Test : `scripts/test_chat_lisible.gd`. Au journal de partie : `[terminal] défilement` et
-`[terminal] commande cliquée`.
+`[terminal] commande cliquée`, `[terminal] système « x » allumé pour /y`.
 
 `/kill` tue la cible choisie ; sans cible, tous les ennemis à 30 m (`kill_rayon_m`
 dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par le chemin normal : butin, expérience,

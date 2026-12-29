@@ -19,7 +19,8 @@ extends CanvasLayer
 ## a une taille fixe et ne sort pas de l'écran. Fermé, un long message se replie ; Entrée,
 ## la molette dessus ou Page haut le montrent depuis son début. Page haut et Page bas
 ## font défiler. /aide, une faute de frappe ou une commande éteinte laissent le chat ouvert,
-## et les commandes de la réponse se cliquent. Curseur caché
+## et les commandes de la réponse se cliquent. Une commande dont le système est éteint
+## l'allume : la carte se recharge, la partie gardée, puis la commande part. Curseur caché
 ## (longue-vue en main), la molette reste au zoom : c'est là que Page haut sert.
 ## Godot n'a pas de chat intégré, et l'extension trouvée (EasyChat) n'a pas
 ## d'onglets : TabBar, RichTextLabel, Label et LineEdit suffisent.
@@ -43,6 +44,8 @@ const INVITE_CAPTURE := "Capture prise. Commentaire facultatif : Entrée l'envoi
 const LARGEUR_CAPTURE := 1280
 const CAPTURES_GARDEES := 30
 const ATTENTE_IMAGE_MAX := 2000  # ms : fenêtre réduite, plus rien ne se dessine
+const AVANT_DE_LANCER := 500  # ms, carte rechargée : le temps que chacun se pose
+const ATTENTE_CARTE_MAX := 60000  # ms : au-delà, la commande est oubliée
 const PAGES := {KEY_PAGEUP: -0.9, KEY_PAGEDOWN: 0.9}  # en hauteurs de chat
 const SUITE := "… la suite : Entrée, ou Page haut"
 const COUPURES := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE  # AUTOWRAP_WORD_SMART
@@ -53,6 +56,10 @@ const COULEURS := {"moi": Color(0.55, 0.8, 1.0), "claude": Color(1.0, 0.72, 0.4)
 
 ## L'historique du chat, hors de la partie. Rien sans fenêtre, sauf si un test le dit.
 static var fichier_chat := "" if DisplayServer.get_name() == "headless" else "user://chat.json"
+
+## La commande qui attend que la carte soit rechargée, système allumé. Ce nœud-ci peut
+## partir avec l'ancienne carte.
+static var _a_lancer := {}
 
 var dossier := "user://messages"
 var prendre_image: Callable = _image_ecran  # remplacée par le test
@@ -306,7 +313,8 @@ func _ajouter(onglet: int, auteur: String, texte: String, capture := false) -> v
 # --- Les commandes qu'on peut taper --------------------------------------------
 
 func _proposer(texte: String) -> void:
-	var lignes := _completions(texte).map(func(nom: String) -> String: return Commandes.decrire(nom))
+	var lignes := _completions(texte).map(func(nom: String) -> String:
+		return "/%s : %s" % [nom, AideCommandes.description(nom)] if AideCommandes.actif() else Commandes.decrire(nom))
 	_propositions.text = "\n".join(lignes.slice(0, 6))
 	_propositions.visible = not lignes.is_empty()
 
@@ -314,8 +322,9 @@ func _proposer(texte: String) -> void:
 func _completions(texte: String) -> Array:
 	if not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
 		return []
-	var noms := Commandes.commencant_par(texte.substr(1))
-	return noms.filter(AideCommandes.allumee) if AideCommandes.actif() else noms
+	if AideCommandes.actif():
+		return AideCommandes.noms(texte.substr(1)).filter(AideCommandes.marche_ici)
+	return Commandes.commencant_par(texte.substr(1))
 
 
 ## Tab : complète la commande ; sinon, onglet suivant (Maj : précédent).
@@ -344,6 +353,7 @@ func _process(_delta: float) -> void:
 	if _cadre.visible and not est_ouvert() and Time.get_ticks_msec() >= _fin_relecture:
 		_montrer_journal(false)
 	_alleger_l_historique()
+	_lancer_ce_qui_attend()
 	# Dernier enfant de la racine : son _input passe avant celui du jeu.
 	var racine := get_tree().root
 	if get_parent() == racine and get_index() != racine.get_child_count() - 1:
@@ -739,7 +749,8 @@ func envoyer(texte: String) -> void:
 			_ajouter(_conversations.courant, Conversations.MOI, texte)
 		return
 	var ligne := _contexte()  # avant la commande : d'où elle a été tapée
-	var commentaire = Commandes.commentaire_de_capture(texte)
+	var voulue := AideCommandes.corriger(texte) if AideCommandes.actif() else texte
+	var commentaire = Commandes.commentaire_de_capture(voulue)
 	if commentaire != null:
 		ligne["texte"] = commentaire
 		_capturer(ligne)
@@ -747,9 +758,9 @@ func envoyer(texte: String) -> void:
 	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
 	ligne["texte"] = texte
 	if texte.begins_with("/"):
-		var resultat := AideCommandes.expliquer(texte) if AideCommandes.actif() else ""
-		if resultat == "":
-			resultat = Commandes.executer(texte)
+		var resultat := _executer(voulue)
+		if voulue != texte:
+			resultat = "Compris : %s\n%s" % [voulue, resultat]
 		ligne["resultat"] = resultat
 		get_node("/root/Debug").noter("terminal", "%s -> %s" % [texte, resultat.get_slice("\n", 0)])
 		_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
@@ -757,6 +768,52 @@ func envoyer(texte: String) -> void:
 	elif _ecrire(ligne):
 		# Personne ne lit forcément en face : ne rien promettre.
 		noter("Message enregistré")
+
+
+func _executer(ligne: String) -> String:
+	if not AideCommandes.actif():
+		return Commandes.executer(ligne)
+	var systeme := AideCommandes.systeme_a_allumer(ligne)
+	if systeme != "":
+		return _allumer_puis_lancer(systeme, ligne)
+	var refus := AideCommandes.expliquer(ligne)
+	return refus if refus != "" else Commandes.executer(ligne)
+
+
+func _allumer_puis_lancer(systeme: String, ligne: String) -> String:
+	var panneau := get_tree().get_first_node_in_group("panneau_f1")
+	if panneau == null:
+		return "Le système « %s » est éteint, et le panneau F1 qui l'allume n'est pas sur cette carte." % systeme
+	var scene := get_tree().current_scene
+	var dit: String = panneau.regler_systeme(systeme, true)
+	if not get_node("/root/Sauvegarde").rechargement:
+		return dit  # partie non écrite : rien n'a bougé
+	_a_lancer = {"ligne": ligne, "carte": scene.scene_file_path, "avant": scene.get_instance_id(),
+		"fin": Time.get_ticks_msec() + ATTENTE_CARTE_MAX, "prete": 0}
+	get_node("/root/Debug").noter("terminal", "système « %s » allumé pour %s" % [systeme, ligne])
+	return "J'allume « %s » et je recharge la carte, ta partie est gardée. Ensuite, je lance %s." % [systeme, ligne]
+
+
+func _lancer_ce_qui_attend() -> void:
+	if _a_lancer.is_empty():
+		return
+	var maintenant := Time.get_ticks_msec()
+	var scene := get_tree().current_scene
+	if maintenant > _a_lancer["fin"] or scene != null and scene.scene_file_path != _a_lancer["carte"]:
+		get_node("/root/Debug").noter("terminal", "%s oubliée : la carte n'est pas revenue" % _a_lancer["ligne"])
+		_a_lancer = {}
+		return
+	if not _en_jeu() or scene.get_instance_id() == _a_lancer["avant"]:
+		return
+	if _a_lancer["prete"] == 0:
+		_a_lancer["prete"] = maintenant + AVANT_DE_LANCER
+	if maintenant < _a_lancer["prete"]:
+		return
+	var ligne: String = _a_lancer["ligne"]
+	_a_lancer = {}
+	var resultat := Commandes.executer(ligne)
+	get_node("/root/Debug").noter("terminal", "carte rechargée, %s -> %s" % [ligne, resultat.get_slice("\n", 0)])
+	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
 
 
 ## Une ligne à l'écran pour 8 s, chat fermé ; elle n'entre pas dans l'historique.

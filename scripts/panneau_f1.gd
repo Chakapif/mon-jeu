@@ -15,6 +15,8 @@ const PIECES := 10000
 const MATERIAUX := 40
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const AideCommandes := preload("res://scripts/aide_commandes.gd")
+const Immortel := preload("res://scripts/immortel.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
@@ -44,6 +46,7 @@ static var _annonce := ""  # à dire une fois la carte rechargée
 # Les deux cases ci-dessous tiennent quand la carte se recharge (mort, réglage).
 static var _invincible := false
 static var _sans_attente := false
+static var _immortel := false  # /immortel : tient après un réglage, pas après une mort
 
 var _fenetre: CenterContainer
 var _colonne: VBoxContainer
@@ -204,9 +207,11 @@ func commande_systeme(arguments: PackedStringArray) -> String:
 # Recharge la carte pour que le choix vaille partout, et le dit.
 func _appliquer(dit: String) -> String:
 	get_node("/root/Debug").noter("reglage", dit)
+	_immortel = AideCommandes.actif() and _joueur.personnage.immortel  # avant : relire refait le personnage
 	_joueur.relire_donnees()
 	_annonce = dit + " : carte rechargée, ta partie est gardée."
 	if not get_node("/root/Sauvegarde").recharger_carte():
+		_immortel = false
 		_annonce = ""
 		_remplir_reglages()
 		return dit + ". Partie non écrite : reviens à l'accueil puis rouvre la carte."
@@ -325,6 +330,9 @@ func _remettre_les_aides() -> void:
 		invincible(true)
 	if _sans_attente:
 		sans_attente(true)
+	if _immortel and not _joueur.personnage.immortel:
+		get_node("/root/Debug").noter("reglage", "après le rechargement : " + Immortel.executer(get_tree()))
+	_immortel = false
 
 
 func invincible(actif: bool) -> void:

@@ -100,6 +100,7 @@ func _lancer() -> void:
 	await _essayer_un_message_en_lisant()
 	await _essayer_l_aide()
 	await _essayer_les_refus()
+	await _essayer_d_allumer()
 	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[terminal] défilement"))
 		and _journal.any(func(l: String) -> bool: return l == "[terminal] commande cliquée : /aide combats"),
 		"défilement et clic au journal de partie")
@@ -253,59 +254,83 @@ func _essayer_l_aide() -> void:
 	var montrees := []
 	for famille: String in familles:
 		montrees.append_array(Aide.commandes_de(famille))
-	_verifier(montrees.size() == tout.filter(Aide.allumee).size() and "print" in montrees and "heros" in montrees,
+	_verifier(montrees.size() == Aide.noms().filter(Aide.marche_ici).size() - 1 and "print" in montrees and "heros" in montrees,
 		"rien d'allumé ne manque : %d commandes" % montrees.size())
 	_verifier(Commandes.executer("/aide se déplacer") == Commandes.executer("/aide deplacer")
 		and "/teleporter" in Commandes.executer("/aide Déplacer") and "Pas de famille" in Commandes.executer("/aide zzz"),
 		"accents et majuscules acceptés, famille inconnue dite")
 
-	# Éteintes : ni dans l'aide, ni proposées.
-	_verifier(Aide.allumee("voleur") and Aide.allumee("kill"), "témoin : /voleur et /kill allumés")
-	Catalogue._systemes["gobelin_voleur"] = false
+	var elfe := Commandes.executer("/aide personnage")
+	_verifier(not "/niveau" in elfe and not "/style" in elfe and _terminal._completions("/niv").is_empty(),
+		"ce qui n'existe que sur Jeanzantest ne s'affiche pas")
+	_verifier("/plateforme feu : " in Commandes.executer("/aide deplacer") and "/lieu sorcier : " in Commandes.executer("/aide lieux")
+		and "plateforme" in _terminal._completions("/pla") and not "/chrono" in Commandes.executer("/aide combats"),
+		"éteintes ici mais prêtes à s'allumer : /plateforme et /lieu sont montrées")
+	_verifier(Aide.allumee("kill"), "témoin : /kill allumé")
 	Catalogue._reglages["kill_rayon_m"] = 0.0
-	var combats := Commandes.executer("/aide combats")
-	_verifier(not "/voleur" in combats and not "/kill" in combats and not "kill" in _terminal._completions("/ki")
-		and "/vague" in combats, "une commande éteinte ne s'affiche pas")
+	_verifier(not "/kill" in Commandes.executer("/aide combats") and not "kill" in _terminal._completions("/ki")
+		and "/reglage kill_rayon_m oui : " in Aide.expliquer("/kill"), "/kill éteint : caché, et il dit comment l'allumer")
 	Catalogue.recharger()
-	var sans_reponse := tout.filter(func(nom: String) -> bool: return Commandes.a_une_fonction(nom) and not Aide.allumee(nom))
-	_verifier(sans_reponse.is_empty(), "aucune commande qui marche n'est cachée %s" % [sans_reponse])
+	var cachees := tout.filter(func(nom: String) -> bool: return Commandes.a_une_fonction(nom) and not Aide.marche_ici(nom))
+	_verifier(cachees.is_empty(), "aucune commande qui marche n'est cachée %s" % [cachees])
 
 
 func _derniere_reponse() -> String:
 	return _terminal._conversations.onglets[0]["messages"].back()["texte"]
 
 
-## Ce qu'il a tapé le 29 décembre, et ce que le chat lui répond maintenant.
+## Ce qui ne peut pas marcher ici dit quoi écrire à la place.
 func _essayer_les_refus() -> void:
-	print("\n-- Commandes éteintes, ailleurs ou mal écrites --")
-	for cas in [["/platforme foudre", ["n'existe pas", "/plateforme", "\n/systeme boss_final oui : ", "\n/plateforme foudre : "]],
-			["/plateforme foudre", ["éteinte ici", "\n/systeme boss_final oui : ", "\n/plateforme foudre : "]],
-			["/lieu sorcier", ["éteinte ici", "\n/systeme lieu_sorcier oui : ", "\n/lieu sorcier : "]],
-			["/sorcier", ["n'existe pas", "\n/systeme lieu_sorcier oui : ", "\n/lieu sorcier : "]],
-			["/niveau 60", ["que sur : Jeanzantest", "\n/heros niveau=60 : "]],
-			["/utli", ["/ulti", "que sur : Jeanzantest"]],
-			["/klil", ["n'existe pas", "\n/kill : "]], ["/imortel", ["\n/immortel : "]],
-			["/vagues 5", ["\n/vague 5 : "]], ["/zzzz", ["n'existe pas", "\n/aide combats : "]], ["/", ["\n/aide combats : "]]]:
+	print("\n-- Commandes d'ailleurs, inconnues ou mal écrites --")
+	for cas in [["/niveau 60", ["que sur : Jeanzantest", "\n/heros niveau=60 : "]], ["/utli", ["/ulti", "que sur : Jeanzantest"]],
+			["/chrono", ["D'abord", "\n/phase 1 : "]], ["/lac", ["n'existe pas", "\n/teleporter lac : "]],
+			["/zzzz", ["n'existe pas", "\n/aide combats : "]], ["/", ["\n/aide combats : "]]]:
 		await _demander(cas[0])
 		var reponse := _derniere_reponse()
 		_verifier(_terminal.est_ouvert() and cas[1].all(func(mot: String) -> bool: return mot in reponse),
 			"« %s » : %s" % [cas[0], reponse.replace("\n", " | ")])
+	for cas in [["/platforme foudre", "/plateforme foudre"], ["/klil", "/kill"], ["/vagues 5", "/vague 5"], ["/imortel", "/immortel"],
+			["/sorcier", "/lieu sorcier"], ["/zzzz 3", "/zzzz 3"], ["/lac", "/lac"], ["bonjour", "bonjour"]]:
+		_verifier(Aide.corriger(cas[0]) == cas[1], "%s est compris : %s" % [cas[0], Aide.corriger(cas[0])])
 	var niveau: int = root.get_node("Joueur").personnage.obtenir_niveau()
 	await _demander("/heros niveau=%d" % (niveau + 3))
 	_verifier(root.get_node("Joueur").personnage.obtenir_niveau() == niveau + 3 and not _terminal.est_ouvert(),
 		"la commande donnée à la place de /niveau marche, et le chat se ferme")
 
-	# Le conseil est vrai : une fois le système allumé, la commande répond.
-	Catalogue.forcer_systeme("boss_final", true)
-	Catalogue.forcer_systeme("lieu_sorcier", true)
-	await _ouvrir_encore("essai")
-	_verifier(Aide.expliquer("/plateforme foudre") == "" and Aide.expliquer("/lieu sorcier") == ""
-		and "/plateforme" in Commandes.executer("/aide combats") + Commandes.executer("/aide deplacer")
-		and Commandes.executer("/lieu sorcier").begins_with("Tu es devant"), "boss_final et lieu_sorcier allumés : elles marchent, et /aide les montre")
+
+## Ce qu'il a tapé le 29 décembre : une seule ligne, système éteint, et ça marche.
+func _essayer_d_allumer() -> void:
+	print("\n-- Une ligne allume le système, recharge et part --")
+	await _demander("/immortel")
+	_verifier(root.get_node("Joueur").personnage.immortel and not Catalogue.systeme_actif("boss_final"), "témoin : immortel, boss_final éteint")
+	_verifier("Compris : /plateforme foudre" in await _taper_et_recharger("/platforme foudre"), "/platforme foudre est compris")
+	var combat: Node = current_scene.find_children("*", "Node", true, false).filter(
+		func(n: Node) -> bool: return n.get_script() == load("res://scripts/boss_final/ossature/combat_final.gd"))[0]
+	_verifier(combat.en_cours() and "Plateforme : foudre" in _derniere_reponse(), "carte rechargée : le héros est sur la plateforme (%s)" % _derniere_reponse())
+	_verifier(root.get_node("Joueur").personnage.immortel and current_scene.has_node("Player/Immortel"), "il est toujours immortel")
+	_verifier(_journal.any(func(l: String) -> bool: return l == "[terminal] système « boss_final » allumé pour /plateforme foudre"), "au journal de partie")
+	await _demander("/phase 0")
+	await _taper_et_recharger("/sorcier")
+	_verifier(Catalogue.systeme_actif("lieu_sorcier") and "Tu es devant" in _derniere_reponse(), "/sorcier mène au lieu du sorcier : %s" % _derniere_reponse())
+	await _demander("/lieu")
+	_verifier("sorcier : " in _derniere_reponse(), "/lieu les liste : %s" % _derniere_reponse())
 	Catalogue._forces.clear()
 	Catalogue.recharger()
-	await _ouvrir_encore("essai")
-	_verifier(not "/plateforme" in Commandes.executer("/aide deplacer"), "rééteint : /plateforme quitte /aide")
+
+
+# Renvoie la première réponse, puis attend celle d'après le rechargement.
+func _taper_et_recharger(ligne: String) -> String:
+	var avant := current_scene.get_instance_id()
+	var dossier: String = _terminal.dossier
+	await _demander(ligne)
+	var premiere := _derniere_reponse()
+	var fin := Time.get_ticks_msec() + 40000
+	while (current_scene == null or current_scene.get_instance_id() == avant or not Terminal._a_lancer.is_empty()) and Time.get_ticks_msec() < fin:
+		await process_frame
+	await _images(5)
+	_terminal = root.get_children().filter(func(n: Node) -> bool: return n.get_script() == Terminal and not n.is_queued_for_deletion())[0]
+	_terminal.dossier = dossier
+	return premiere
 
 
 # Une autre carte : le terminal est refait, son dossier d'essai est à redire.

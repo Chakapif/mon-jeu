@@ -41,6 +41,10 @@ static func description(nom: String) -> String:
 	return _table[nom]["description"]
 
 
+static func existe(nom: String) -> bool:
+	return _table.has(nom)
+
+
 ## Faux si personne ne l'a ajoutée, ou si le système qui l'a fait est parti avec sa carte.
 static func a_une_fonction(nom: String) -> bool:
 	return _table.has(nom) and _table[nom]["fonction"].is_valid()

@@ -5,7 +5,8 @@ extends RefCounted
 ## Système « chat_lisible ». Familles, exemples et conditions : data/chat_lisible.json.
 ## Les phrases restent celles données à Commandes.ajouter(). Chaque ligne « /quelque
 ## chose : phrase » se clique dans le chat (terminal_test.gd). Une commande éteinte sur
-## cette carte n'est pas montrée ; tapée quand même, expliquer() dit comment l'allumer.
+## cette carte est montrée si la taper suffit à l'allumer (terminal_test.gd recharge la
+## carte, puis la lance). Pour les autres, expliquer() dit quoi écrire à la place.
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Cartes := preload("res://scripts/cartes.gd")
@@ -43,7 +44,7 @@ static func repondre(mots: PackedStringArray) -> String:
 	for famille: Dictionary in _familles():
 		if famille["id"].begins_with(voulue):
 			return "\n".join(commandes_de(famille["id"]).map(func(nom: String) -> String:
-				return "%s : %s" % [_fiche(nom).get("exemple", "/" + nom), Commandes.description(nom)]))
+				return "%s : %s" % [_fiche(nom).get("exemple", "/" + nom), description(nom)]))
 	return _les_familles("Pas de famille « %s ». Il y a :" % " ".join(mots))
 
 
@@ -60,16 +61,36 @@ static func _familles() -> Array:
 		func(famille: Dictionary) -> bool: return not commandes_de(famille["id"]).is_empty())
 
 
-## Les commandes allumées d'une famille, dans l'ordre du fichier.
+## Les commandes d'une famille qui marchent ici, dans l'ordre du fichier.
 static func commandes_de(famille: String) -> Array:
-	var noms := Commandes.commencant_par("").filter(func(nom: String) -> bool:
-		return nom != "aide" and allumee(nom) and _fiche(nom).get("famille", AUTRES) == famille)
 	var ordre: Array = donnees()["commandes"].keys()
-	noms.sort_custom(func(a: String, b: String) -> bool: return ordre.find(a) < ordre.find(b))
-	return noms
+	var choisies := noms().filter(func(nom: String) -> bool:
+		return nom != "aide" and marche_ici(nom) and _fiche(nom).get("famille", AUTRES) == famille)
+	choisies.sort_custom(func(a: String, b: String) -> bool: return ordre.find(a) < ordre.find(b))
+	return choisies
 
 
-## Faux si la carte ouverte refuserait cette commande.
+## Toutes les commandes, celles des systèmes éteints aussi : personne ne les a ajoutées.
+static func noms(debut := "") -> Array:
+	var tous := Commandes.commencant_par(debut)
+	for nom: String in donnees()["commandes"]:
+		if nom.begins_with(debut.to_lower()) and nom not in tous:
+			tous.append(nom)
+	tous.sort()
+	return tous
+
+
+static func description(nom: String) -> String:
+	var phrase: String = _fiche(nom).get("phrase", "") if not Commandes.existe(nom) else Commandes.description(nom)
+	return phrase + (" (recharge la carte)" if systeme_a_allumer("/" + nom) != "" else "")
+
+
+## Vrai si la taper suffit, même s'il faut d'abord allumer son système.
+static func marche_ici(nom: String) -> bool:
+	return allumee(nom) or systeme_a_allumer("/" + nom) != ""
+
+
+## Faux si la carte ouverte refuserait cette commande telle quelle.
 static func allumee(nom: String) -> bool:
 	var fiche := _fiche(nom)
 	if fiche.has("systeme") and not Catalogue.systeme_actif(fiche["systeme"]) \
@@ -78,49 +99,81 @@ static func allumee(nom: String) -> bool:
 	return nom in SANS_FONCTION or Commandes.a_une_fonction(nom)
 
 
+## Le système éteint que cette ligne demande et qu'on a le droit d'allumer ici, sinon "".
+static func systeme_a_allumer(ligne: String) -> String:
+	var fiche := _fiche(_nom_de(ligne))
+	var systeme: String = fiche.get("systeme", "")
+	if systeme == "" or fiche.has("d_abord") or Catalogue.systeme_actif(systeme) or systeme not in Catalogue.lister_systemes():
+		return ""
+	return systeme
+
+
 ## Vrai si la réponse se lit et se clique : le chat reste ouvert.
 static func se_lit(ligne: String) -> bool:
-	return actif() and (est_aide(ligne) or expliquer(ligne.strip_edges()) != "")
+	if not actif():
+		return false
+	ligne = corriger(ligne.strip_edges())
+	return est_aide(ligne) or expliquer(ligne) != ""
+
+
+## La ligne, sans sa petite faute de frappe : « /platforme feu » -> « /plateforme feu ».
+## Une faute plus grosse reste telle quelle : expliquer() propose, sans rien lancer.
+static func corriger(ligne: String) -> String:
+	var tapee := _nom_de(ligne)
+	if tapee == "" or _connue(tapee) or Commandes.commentaire_de_capture(ligne) != null:
+		return ligne
+	var simple := _sans_accents(tapee)
+	if donnees()["raccourcis"].has(simple):
+		return donnees()["raccourcis"][simple]
+	var proche := _la_plus_ressemblante(simple)
+	return "/" + proche[0] + ligne.substr(tapee.length() + 1) if proche[1] >= PRESQUE_PAREIL else ligne
 
 
 ## "" si cette ligne marche ici. Sinon pourquoi, et quoi écrire à la place.
 static func expliquer(ligne: String) -> String:
 	if not ligne.begins_with("/") or Commandes.commentaire_de_capture(ligne) != null:
 		return ""
-	var tapee := ligne.get_slice(" ", 0).substr(1).to_lower()
+	var tapee := _nom_de(ligne)
 	var suite := ligne.substr(tapee.length() + 1)
 	if tapee == "":
 		return _les_familles("Il manque la commande après « / ». Clique sur une famille, puis Entrée :")
-	if allumee(tapee):
+	if marche_ici(tapee):
 		return ""
-	if not _fiche(tapee).is_empty():
-		return _comment_l_avoir(tapee, suite)
-	var proche := _la_plus_proche(_sans_accents(tapee), suite)
+	if _connue(tapee):
+		return _pourquoi_pas(tapee, suite)
+	var proche := _un_exemple_avec(_sans_accents(tapee))
 	if proche == "":
-		return _les_familles("La commande /%s n'existe pas. Cherche dans une famille :" % tapee)
+		var ressemblante := _la_plus_ressemblante(_sans_accents(tapee))
+		if ressemblante[1] < RESSEMBLANCE_MIN:
+			return _les_familles("La commande /%s n'existe pas. Cherche dans une famille :" % tapee)
+		proche = "/" + ressemblante[0] + suite
+	var nom := _nom_de(proche)
 	var dit := "La commande /%s n'existe pas. La plus proche :" % tapee
-	var nom := proche.get_slice(" ", 0).substr(1)
-	if allumee(nom):
-		return "%s\n%s : %s" % [dit, proche, Commandes.description(nom)]
-	return "%s /%s.\n%s" % [dit, nom, _comment_l_avoir(nom, proche.substr(nom.length() + 1))]
+	if marche_ici(nom):
+		return "%s\n%s : %s" % [dit, proche, description(nom)]
+	return "%s /%s.\n%s" % [dit, nom, _pourquoi_pas(nom, proche.substr(nom.length() + 1))]
 
 
-static func _comment_l_avoir(nom: String, suite: String) -> String:
+# « /Plateforme feu » -> « plateforme ». "" si ce n'est pas une commande.
+static func _nom_de(ligne: String) -> String:
+	return ligne.get_slice(" ", 0).substr(1).to_lower() if ligne.begins_with("/") else ""
+
+
+static func _connue(nom: String) -> bool:
+	return Commandes.existe(nom) or not _fiche(nom).is_empty()
+
+
+static func _pourquoi_pas(nom: String, suite: String) -> String:
 	var fiche := _fiche(nom)
-	var systeme: String = fiche.get("systeme", "")
-	var ligne := "/" + nom + suite
-	var allumer := ""
-	if systeme != "" and not Catalogue.systeme_actif(systeme):
-		if systeme in Catalogue.lister_systemes():
-			allumer = "/systeme %s oui" % systeme
-		else:
-			return _ailleurs(nom, suite, Catalogue.cartes_du_systeme(systeme))
-	elif fiche.has("reglage") and Catalogue.reglage(fiche["reglage"]) <= 0.0:
-		allumer = "/reglage %s oui" % fiche["reglage"]
-	if allumer == "":
-		return "La commande /%s ne répond pas ici : ce qu'elle commande n'est pas sur cette carte." % nom
-	return "La commande /%s est éteinte ici. Pour l'allumer, clique puis Entrée :\n%s : la carte se recharge, ta partie est gardée\nEnsuite :\n%s : ta commande marchera" \
-		% [nom, allumer, ligne]
+	if fiche.has("systeme") and not Catalogue.systeme_actif(fiche["systeme"]):
+		if fiche["systeme"] not in Catalogue.lister_systemes():
+			return _ailleurs(nom, suite, Catalogue.cartes_du_systeme(fiche["systeme"]))
+		return "La commande /%s sert une fois le combat commencé. D'abord :\n%s : %s" \
+			% [nom, fiche["d_abord"], description(_nom_de(fiche["d_abord"]))]
+	if fiche.has("reglage") and Catalogue.reglage(fiche["reglage"]) <= 0.0:
+		return "La commande /%s est éteinte ici. Pour l'allumer, clique puis Entrée :\n/reglage %s oui : la carte se recharge, ta partie est gardée" \
+			% [nom, fiche["reglage"]]
+	return "La commande /%s ne répond pas ici : ce qu'elle commande n'est pas sur cette carte." % nom
 
 
 static func _ailleurs(nom: String, suite: String, cartes: Array) -> String:
@@ -132,27 +185,26 @@ static func _ailleurs(nom: String, suite: String, cartes: Array) -> String:
 		return dit
 	var mot := suite.strip_edges().get_slice(" ", 0)
 	var autre: String = fiche["a_la_place"].replace("{mot}", mot if mot != "" else fiche["exemple"].get_slice(" ", 1))
-	return "%s\nIci, la même chose s'écrit :\n%s : %s" % [dit, autre, Commandes.description(autre.get_slice(" ", 0).substr(1))]
+	return "%s\nIci, la même chose s'écrit :\n%s : %s" % [dit, autre, description(_nom_de(autre))]
 
 
-# La ligne qu'on voulait sans doute écrire : une faute de frappe (« /platforme foudre »),
-# un mot d'un exemple (« /sorcier » : « /lieu sorcier »), sinon le nom le plus ressemblant.
-static func _la_plus_proche(mot: String, suite: String) -> String:
-	var fiches: Dictionary = donnees()["commandes"]
-	var noms := fiches.keys() + Commandes.commencant_par("").filter(func(nom: String) -> bool: return not fiches.has(nom))
-	var trouve := ""
-	var mieux := RESSEMBLANCE_MIN
-	for nom: String in noms:
+# Le nom le plus proche du mot tapé, et de combien (0 à 1).
+static func _la_plus_ressemblante(mot: String) -> Array:
+	var trouve := ["", 0.0]
+	for nom: String in noms():
 		# Deux lettres inversées (« /utli ») : similarity(), qui compare des paires, n'y voit rien.
 		var ressemble := 1.0 if _lettres(nom) == _lettres(mot) else nom.similarity(mot)
-		if ressemble >= mieux:
-			trouve = "/" + nom + suite
-			mieux = ressemble
-	if mieux < PRESQUE_PAREIL:
-		for fiche: Dictionary in fiches.values():
-			if mot in fiche["exemple"].split(" "):
-				return fiche["exemple"]
+		if ressemble > trouve[1]:
+			trouve = [nom, ressemble]
 	return trouve
+
+
+# « /lac » n'est pas une commande, mais « /teleporter lac » en est une.
+static func _un_exemple_avec(mot: String) -> String:
+	for fiche: Dictionary in donnees()["commandes"].values():
+		if mot in fiche["exemple"].split(" "):
+			return fiche["exemple"]
+	return ""
 
 
 static func _lettres(mot: String) -> Array:
