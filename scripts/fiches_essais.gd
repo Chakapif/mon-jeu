@@ -93,7 +93,11 @@ static func valeur(fichier: String, cle: String, carte: String):
 	fichier = chemin(fichier)
 	var couches := _couches(carte)
 	couches.reverse()
+	var reserves: Dictionary = _json(DONNEES + "systemes_reserves.json") if couches.size() > 1 else {}
+	var citees: Array = reserves.get("%s.%s" % [fichier.get_file().get_basename(), cle.get_slice(".", 0)], [carte])
 	for couche in couches:
+		if couche != couches[0] and carte not in citees:
+			continue  # réservée à la carte dont celle-ci hérite (catalogue.gd)
 		var ici = _chercher(_json(fichier.get_base_dir().path_join(couche).path_join(fichier.get_file())), cle)
 		if ici != null:
 			return ici
