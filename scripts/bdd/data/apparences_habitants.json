@@ -1,0 +1,11 @@
+{
+	"_lisez_moi": "Système « habitants_realistes » : à quoi ressemblent les habitants de pnjs.json. Seuls le modèle, le geste d'attente et celui de la parole (\"parler\", facultatif) changent ; noms, rôles, quêtes, boutiques et places restent ceux de pnjs.json. Les anciens modèles restent dans assets/.",
+	"pnj_villageoise": {
+		"modele": "res://assets/habitants/maelle.glb",
+		"animations": {"repos": "Idle"}
+	},
+	"pnj_maitre_d_armes": {
+		"modele": "res://assets/habitants/roland.glb",
+		"animations": {"repos": "Idle"}
+	}
+}

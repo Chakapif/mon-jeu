@@ -1,0 +1,125 @@
+Licences des pièces libres des habitants, relues le 29/12/2026.
+
+Pour chaque pièce : son dépôt, puis les lignes de licence recopiées telles quelles de son propre
+fichier. Rien ne vient du site makehumancommunity.org.
+
+=== data/wardrobe/top/tunic_viking/tunicviking.mhclo
+    https://github.com/lohanidamodar/makehuman-threejs, commit 1060cb933c8758404d0cd341da220fe4bb67369f
+    # author Rehman Polanski
+    # license CC0
+    name TunicViking
+
+=== data/wardrobe/shoes/boots_viking/bootsviking.mhclo
+    https://github.com/lohanidamodar/makehuman-threejs, commit 1060cb933c8758404d0cd341da220fe4bb67369f
+    # author Rehman Polanski
+    # license CC0
+    name BootsViking
+
+=== data/wardrobe/facial_hair/beard_viking/beardviking.mhclo
+    https://github.com/lohanidamodar/makehuman-threejs, commit 1060cb933c8758404d0cd341da220fe4bb67369f
+    # author Rehman Polanski
+    # license CC0
+    name BeardViking
+
+=== data/wardrobe/facial_hair/moustache_viking/moustacheviking.mhclo
+    https://github.com/lohanidamodar/makehuman-threejs, commit 1060cb933c8758404d0cd341da220fe4bb67369f
+    # author Rehman Polanski
+    # license CC0
+    name MoustacheViking
+
+=== data/wardrobe/hair/scalp_viking/scalpviking.mhclo
+    https://github.com/lohanidamodar/makehuman-threejs, commit 1060cb933c8758404d0cd341da220fe4bb67369f
+    # author Rehman Polanski
+    # license CC0
+    name ScalpViking
+
+=== data/wardrobe/bottom/toigo_wool_pants/toigo_wool_pants.mhclo
+    https://github.com/lohanidamodar/makehuman-threejs, commit 1060cb933c8758404d0cd341da220fe4bb67369f
+    # author MRT
+    # license CC0
+    name Pants_Wool
+
+=== src/assets/clothes/punkduck_medieval_dress/punkduck_medieval_dress.mhclo
+    https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker, commit 01e848fdb85cd270228027bf7e1bb8eb85ac47d4
+    # author punkduck
+    # license CC BY 4.0
+    name MedievalDress
+
+=== skins/old_caucasian_male/old_caucasian_male.mhmat
+    https://github.com/Ismail-Bzk/Synthetic_Face_Generator, commit 2724d9193ced47c4589ac368785cc06e6d0b259d
+    # This asset was explicitly released as CC0 in september 2020. The license
+    # The copyright holders at the point of the release to CC0 were:
+    # Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+    # Copyright (C) 2020 Joel Palmius
+    # Copyright (C) 2020 Jonas Hauquier
+    name old_caucasian_male
+
+=== skins/young_caucasian_female/young_caucasian_female.mhmat
+    https://github.com/Ismail-Bzk/Synthetic_Face_Generator, commit 2724d9193ced47c4589ac368785cc06e6d0b259d
+    # This asset was explicitly released as CC0 in september 2020. The license
+    # The copyright holders at the point of the release to CC0 were:
+    # Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+    # Copyright (C) 2020 Joel Palmius
+    # Copyright (C) 2020 Jonas Hauquier
+    name young_caucasian_female
+
+=== eyebrows/eyebrow001/eyebrow001.mhclo
+    https://github.com/Ismail-Bzk/Synthetic_Face_Generator, commit 2724d9193ced47c4589ac368785cc06e6d0b259d
+    # This asset was explicitly released as CC0 in september 2020. The license
+    # The copyright holders at the point of the release to CC0 were:
+    # Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+    # Copyright (C) 2020 Joel Palmius
+    # Copyright (C) 2020 Jonas Hauquier
+    name eyebrow001
+
+=== eyes/low-poly/low-poly.mhclo
+    https://github.com/Ismail-Bzk/Synthetic_Face_Generator, commit 2724d9193ced47c4589ac368785cc06e6d0b259d
+    # This asset was explicitly released as CC0 in september 2020. The license
+    # The copyright holders at the point of the release to CC0 were:
+    # Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+    # Copyright (C) 2020 Joel Palmius
+    # Copyright (C) 2020 Jonas Hauquier
+    name Low-Poly
+
+=== LICENSE.md (corps et réglages du visage)
+    https://github.com/makehumancommunity/mpfb2, commit 30c159e4632ce72a6c0c6ec9650987cf432608cc
+    -------------------------------------
+    
+    The assets are defined as any data contributing to the output from MPFB.
+    This includes:
+    
+    * The base mesh and proxies
+    * Targets and modifiers
+    * Textures
+    * Clothes (any MHCLO-based asset)
+    * Rigs, poses and expressions
+    * JSON data with mesh information
+    
+    These assets have been released under CC0 1.0 Universal. In summary this means
+    that to the fullest extent possible, it is the intention of the MakeHuman 
+    team that anyone can do whatever they want with it.
+    
+    For the full text of the legal statement regarding the assets, see
+    [LICENSE.ASSETS.md](LICENSE.ASSETS.md)
+    
+    D. Concerning the output from MPFB
+    ----------------------------------
+    
+    It is the opinion of the MakeHuman team that no output from MPFB
+    contains any trace of program logic. That is, regardless of whether you use
+    the UI as such or if you call functions of MPFB via a script (such as 
+    an addon that extends MPFB), what you get is a combination of assets and your
+    own creative input. As the assets have been released under CC0, there is no
+    limitation on what you can do with this combined output.
+    
+    To make it clear, the MakeHuman team makes no claim whatsoever over output
+    such as:
+    
+    * Exports to files (FBX, OBJ, DAE, MHX2...)
+    * Graphical data generated via scripting or plugins
+    * Renderings
+    * Screenshots
+    * Saved model files
+    
+    We regard these things as your data, which is yours to handle as you see
+    fit.

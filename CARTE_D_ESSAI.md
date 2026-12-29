@@ -79,6 +79,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gestes lointains moins souvent | jouable |
 | Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
+| Habitants réalistes | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
@@ -1361,6 +1362,16 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
 | Gros coups à la fois | 2 | 2 | `scripts/bdd/data/controles.json` |
 | Héros étourdi, au plus (s) | 0.8 | 0.8 | `scripts/bdd/data/controles.json` |
 | Puis à l'abri pendant (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
+
+## Habitants réalistes
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+Maëlle et Roland ont de vrais visages et des habits usés de laine, de cuir et de mailles. On devine le métier de loin : lanterne, grande cape et panier de bruyère pour Maëlle, grande cape et les deux mains sur l'épée pour Roland. Leurs noms, quêtes, boutiques et places ne changent pas. Les autres habitants suivront.
+
+- **Où** : Au point de départ pour Maëlle, dans la cour du château pour Roland.
+- **Comment l'essayer** : Parler à chacun, de près puis de loin. F1, décocher « Habitants réalistes » pour comparer avec les anciens.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "habitants_realistes" dans scripts/bdd/data/systemes_reserves.json, mettre "habitants_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 ## Le héros est un rôdeur réaliste, en cape de laine
 
