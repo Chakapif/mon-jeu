@@ -1473,14 +1473,15 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.
+Un colosse de roche noire, haut de 4,6 m, tenu par le feu qui coule dans ses fentes. Il sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : le sol se fend et se soulève 1,3 seconde avant, là où il va frapper. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à lui brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.
 
 - **Où** : Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).
-- **Comment l'essayer** : Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.
+- **Comment l'essayer** : Écrire /infernal dans le terminal (Entrée). Sortir du sol qui se fend ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.
 - **Pour le mettre dans le jeu** : Comme les météorites, dont il a besoin.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| Couleur de son feu (vert ou orange) | vert | vert | `scripts/bdd/data/essai/pnjs.json` |
 | Combien de temps il tient (s) | — | 16 | `scripts/bdd/data/pnjs.json` |
 | Vitesse (m/s) | 3 | 5 | `scripts/bdd/data/pnjs.json` |
 | Temps pour esquiver son coup (s) | 1.3 | 1.3 | `scripts/bdd/data/pnjs.json` |

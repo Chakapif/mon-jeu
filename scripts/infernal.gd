@@ -37,7 +37,12 @@ func _ready() -> void:
 
 
 func _clips_en_plus() -> Array:
-	return [CLIP_SORTIE]
+	return [CLIP_SORTIE] + _boucles_en_plus()
+
+
+# Son pas pour franchir une porte, si son corps en a un (« geste_porte » de sa fiche).
+func _boucles_en_plus() -> Array:
+	return [donnees["geste_porte"]] if donnees["geste_porte"] != "" else []
 
 
 ## Le fait sortir de terre, là où il est.

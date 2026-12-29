@@ -619,6 +619,10 @@
        "arriere_m": {
         "type": "number"
        },
+       "nombre": {
+        "type": "integer",
+        "minimum": 1
+       },
        "hauteur_m": {
         "type": "number"
        },
@@ -826,6 +830,77 @@
    "tirages_butin": {
     "type": "integer",
     "minimum": 1
+   },
+   "geste_porte": {
+    "type": "string"
+   },
+   "feu": {
+    "type": "object",
+    "properties": {
+     "couleur": {
+      "type": "string"
+     },
+     "selon_l_origine": {
+      "type": "object"
+     },
+     "couleurs": {
+      "type": "object"
+     },
+     "flammes": {
+      "type": "object",
+      "properties": {
+       "points": {
+        "type": "string"
+       },
+       "hauteur_m": {
+        "type": "number"
+       },
+       "pres_m": {
+        "type": "number"
+       },
+       "loin_m": {
+        "type": "number"
+       },
+       "part_de_loin": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "points",
+       "nombre",
+       "hauteur_m",
+       "pres_m",
+       "loin_m",
+       "part_de_loin"
+      ]
+     },
+     "etincelles": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "fumees": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "lueur_m": {
+      "type": "number"
+     },
+     "lueur_loin_m": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "couleur",
+     "selon_l_origine",
+     "couleurs",
+     "flammes",
+     "etincelles",
+     "fumees",
+     "lueur_m",
+     "lueur_loin_m"
+    ]
    },
    "infernal": {
     "type": "object",
