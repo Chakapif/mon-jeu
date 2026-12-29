@@ -16,7 +16,7 @@ const DISTANCE := 15.0          # m : outils/squelettes/loin.py
 const DISTANCE_STATUE := 25.0   # m : outils/chevaliers/assembler.py
 const ENSEMBLE := 0.3
 const TAILLE_DU_MODELE := 2.0
-const CHEVILLE_MAX := 0.45      # m, la plus basse des deux : au-delà, il flotte
+const OS_BAS_MAX := 0.45        # m, son os le plus bas : au-delà, il flotte
 const SAUTS := ["1H_Melee_Attack_Jump_Chop"]  # ce coup-là saute vraiment, chez KayKit aussi
 const COULOIR_M := 3.0   # libre autour de la statue
 
@@ -103,8 +103,6 @@ func _tester_gestes(modele: Node, os: Skeleton3D) -> void:
 	var arme: MeshInstance3D = modele.find_child("Arme", true, false)
 	var main := os.find_bone("handslot.r")
 	_verifier(arme != null and _tenue_par(arme, main, os), "son marteau tient tout entier à la main droite")
-	var pieds := [os.find_bone("foot.l"), os.find_bone("foot.r")]
-	_verifier(not -1 in pieds, "ses deux pieds sont là")
 	var envol := 0.0
 	var pire := ""
 	for geste in lecteur.get_animation_list():
@@ -114,11 +112,14 @@ func _tester_gestes(modele: Node, os: Skeleton3D) -> void:
 		for i in 9:
 			lecteur.seek(lecteur.get_animation(geste).length * i / 8.0, true)
 			await process_frame
-			var haut: float = minf(os.get_bone_global_pose(pieds[0]).origin.y, os.get_bone_global_pose(pieds[1]).origin.y)
+			var haut := INF  # l'os le plus bas : mort sur le dos, ses pieds se lèvent mais il touche le sol
+			for o in os.get_bone_count():
+				if os.get_bone_name(o) != "root":
+					haut = minf(haut, os.get_bone_global_pose(o).origin.y)
 			if haut > envol:
 				envol = haut
 				pire = geste
-	_verifier(envol < CHEVILLE_MAX, "ses chevilles : %.2f m au plus haut (%s)" % [envol, pire])
+	_verifier(envol < OS_BAS_MAX, "son os le plus bas ne quitte pas le sol : %.2f m au plus (%s)" % [envol, pire])
 
 
 func _tenue_par(arme: MeshInstance3D, os_voulu: int, os: Skeleton3D) -> bool:
