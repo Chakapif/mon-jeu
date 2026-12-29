@@ -21,11 +21,14 @@ signal mugit
 signal bouge(combien: int)
 
 const Calques := preload("res://scripts/calques.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const MODELES := "res://assets/lieux/labyrinthe/mur-%d.glb"
 const SOUS_TERRE := 0.5       # m : ce qui recouvre un mur rentré
 const PASSE := 0.3            # part sortie de terre au-dessous de laquelle un mur ne barre plus
 const MARGE := 0.9            # m : un corps plus près que ça d'un mur l'empêche de se fermer
-const POUSSIERES := 10        # au pied des murs les plus proches du héros seulement
+const POUSSIERES := 6         # au pied des murs les plus proches du héros seulement
+const GRAINS := 9             # bouffées par mur : peu, car chacune se dessine par transparence
+const TAILLE_GRAIN := 1.1     # m
 
 
 ## Ce qu'il y a entre deux cases.
@@ -372,44 +375,10 @@ func _soulever_la_poussiere() -> void:
 			_poussieres[k].rotation.y = 0.0 if vont[k].travers else PI / 2.0
 
 
+# Celle des murs qui cassent, mais qui sort peu à peu : c'est l'annonce.
 func _poussiere() -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	var carre := QuadMesh.new()
-	carre.size = Vector2.ONE * 1.5
-	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_keep_scale = true
-	m.vertex_color_use_as_albedo = true
-	var rond := GradientTexture2D.new()
-	rond.gradient = Gradient.new()
-	rond.gradient.colors = PackedColorArray([Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
-	rond.fill = GradientTexture2D.FILL_RADIAL
-	rond.fill_from = Vector2(0.5, 0.5)
-	rond.fill_to = Vector2(0.5, 0.0)
-	rond.width = 32
-	rond.height = 32
-	m.albedo_texture = rond
-	carre.material = m
-	p.mesh = carre
-	p.amount = 26
-	p.emitting = false
-	p.one_shot = true
+	var p := Poussiere.preparer(Vector3(pas / 2.0 - 1.2, 0.05, epais / 2.0 + 0.3), GRAINS, TAILLE_GRAIN,
+		Vector3.ZERO, float(_reglages["annonce_s"]) + float(_reglages["bouge_s"]) * 0.6)
 	p.explosiveness = 0.0
-	p.lifetime = float(_reglages["annonce_s"]) + float(_reglages["bouge_s"]) * 0.6
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(pas / 2.0 - 1.2, 0.05, epais / 2.0 + 0.3)
-	p.direction = Vector3.UP
-	p.spread = 35.0
-	p.gravity = Vector3(0, -0.15, 0)
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 0.9
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.5
-	var fondu := Gradient.new()
-	fondu.colors = PackedColorArray([Color(0.50, 0.41, 0.31, 0.0), Color(0.50, 0.41, 0.31, 0.5), Color(0.50, 0.41, 0.31, 0.0)])
-	fondu.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
-	p.color_ramp = fondu
 	add_child(p)
 	return p

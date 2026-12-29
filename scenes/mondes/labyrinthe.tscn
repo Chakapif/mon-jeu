@@ -23,4 +23,4 @@ shadow_normal_bias = 2.0
 shadow_blur = 1.2
 directional_shadow_mode = 0
 directional_shadow_pancake_size = 40.0
-directional_shadow_max_distance = 70.0
+directional_shadow_max_distance = 50.0
