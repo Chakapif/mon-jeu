@@ -168,9 +168,9 @@ func _tester_porte() -> void:
 
 func _tester_sac_rempli() -> void:
 	print("\n-- Pas de place --")
-	await _rouvrir(_ancienne({"epee": 24}))
+	await _rouvrir(_ancienne({"epee": _places()}))
 	_attendu(AUCUN, "sac plein : rien n'entre")
-	_joueur.inventaire.retirer("epee", 24)
+	_joueur.inventaire.retirer("epee", _places())
 	await _rouvrir()
 	_attendu(UN_DE_CHAQUE, "de la place : ils arrivent, une fois")
 	await _rouvrir()

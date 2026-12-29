@@ -168,7 +168,7 @@ func _tester_vendre() -> void:
 		and not _boutique.rayon.is_visible_in_tree(), "un clic sur l'onglet : le sac")
 	_verifier(_boutique.bourse.is_visible_in_tree() and root.get_visible_rect().encloses(_boutique.panneau.get_global_rect()),
 		"les pièces se voient toujours, la fenêtre tient dans l'écran")
-	_verifier(_boutique.grille_sac.get_child_count() == 24, "les 24 cases du sac")
+	_verifier(_boutique.grille_sac.get_child_count() == 32, "les 32 cases du sac")
 	for cle in ["epee:rare:20", "buche"]:
 		_joueur.marchand.vendre(cle, _sac)
 	_sac.gagner_pieces(1)
@@ -242,7 +242,7 @@ func _tester_rien_de_trop(scene: Node) -> void:
 	coffre.ouvrir()
 	await _images()
 	var cases := func() -> Array: return coffre.grille_sac.get_children() + coffre.grille_coffre.get_children()
-	var place: int = range(24).filter(func(i: int) -> bool: return coffre.grille_sac.get_child(i).cle == "buche")[0]
+	var place: int = range(32).filter(func(i: int) -> bool: return coffre.grille_sac.get_child(i).cle == "buche")[0]
 	var montrees: Array = cases.call()
 	coffre._envoyer(place, _sac, dedans)
 	await _images()

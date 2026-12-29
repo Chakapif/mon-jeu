@@ -192,6 +192,7 @@ func _construire() -> void:
 	contenu.add_child(colonnes)
 	titre_coffre = Label.new()
 	grille_coffre = _colonne(colonnes, titre_coffre, _coffre, _sac)
+	grille_coffre.s_elargit = false
 	grille_coffre.columns = COLONNES
 	grille_coffre.vers_barre = false
 	titre_sac = Label.new()

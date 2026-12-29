@@ -189,7 +189,7 @@ func _tester_jet() -> void:
 	await _preparer({POTION: 3})
 	await _glisser(grille.get_child(0), DECOR)
 	await _attendre(1.2)
-	for i in 24:
+	for i in int(Catalogue.reglages_butin()["cases_sac"]):
 		sac.ajouter("dague")
 	await _touche(KEY_F)
 	_verifier(_au_sol() == "potion_vie×3" and sac.compter(POTION) == 0 and _messages().contains("Sac plein"),
