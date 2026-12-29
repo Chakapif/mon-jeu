@@ -818,6 +818,8 @@ func _carte_d_essai() -> void:
 	_ecouter_le_journal()
 	await _secondes(9.5)
 	_verifier(morts[0] == 0 and _boss.etape == Etape.DERNIER_DUEL, "sans le frapper, il monte pendant 10 s (%.1f %%)" % (_part() * 100.0))
+	if morts[0] > 0:
+		print("\n".join(_journal.lignes.filter(func(l: String) -> bool: return "assaut" in l or "sécurité" in l or "tué" in l or "punition" in l or "chute" in l)))
 	_lever_le_bouclier()
 	await _secondes(0.8)
 	_verifier(morts[0] == 1, "puis il explose et tue le joueur, bouclier levé ou non")

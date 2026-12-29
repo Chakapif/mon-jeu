@@ -121,6 +121,7 @@ func _lancer() -> void:
 		await _carte_quittee()
 		await _ouvrir_pres_d_un_ennemi()
 		await _deplacement()
+		await _un_geste()
 		await _mort_pour_de_vrai()
 		await _copies_rondes()
 	_auto.actif = false
@@ -283,6 +284,34 @@ func _deplacement() -> void:
 	_taper("/teleporter gaspard")
 	_verifier(_perso().repit, "/teleporter : protégé")
 	await _secondes(5.5)
+
+
+func _un_geste() -> void:
+	print("\n-- /geste : le même retour --")
+	var gestes: Node = get_first_node_in_group("gestes_boss")
+	if gestes == null or not Catalogue.systeme_actif("gestes_boss"):
+		print("        gestes_boss n'est pas sur cette carte")
+		return
+	var cour := _heros().global_position
+	_perso().definir_pv(40)
+	_taper("/immortel")
+	var refus: String = gestes.lancer("bascule")
+	_verifier(refus == "" and gestes.en_cours(), "témoin : le geste est lancé (%s)" % refus)
+	await _secondes(1.0)
+	gestes.arreter("test")
+	_verifier(_perso().obtenir_pv() == _perso().obtenir_pv_max() and _perso().immortel and _perso().repit
+		and _heros().global_position.distance_to(cour) < 1.0, "vie pleine, immortel, protégé, à sa place")
+	_taper("/immortel")
+	await _secondes(5.5)
+	_abri().proteger("test", true)
+	_abri().lever("test")
+	_verifier(not _perso().repit and not _abri().mort_gratuite(), "un vrai combat lève la protection")
+	var duel := Node.new()
+	duel.add_to_group("mort_gratuite")
+	current_scene.add_child(duel)
+	_verifier(_abri().mort_gratuite(), "un duel du groupe « mort_gratuite » : mourir n'y coûte rien")
+	duel.free()
+	_verifier(not _abri().mort_gratuite(), "le duel parti, la règle revient")
 
 
 func _mort_pour_de_vrai() -> void:

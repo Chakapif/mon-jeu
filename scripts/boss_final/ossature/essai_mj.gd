@@ -16,7 +16,6 @@ signal vaincu
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
-const Immortel := preload("res://scripts/immortel.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 ## Points de vie sous lesquels on ne descend pas pendant un essai.
 const PLANCHER := 1
@@ -86,16 +85,14 @@ func finir(en_partant := false) -> void:
 	if joueur.inventaire.se_range():
 		joueur.inventaire.ranger_comme(_cases)
 	var abri := RetourSur.de(self)
-	if RetourSur.actif():
-		get_node("/root/Debug").annoncer_soin(joueur.personnage, "fin de l'essai")
+	if RetourSur.actif():  # aussi quand la carte se ferme : c'est cette vie-là qui s'écrit
 		joueur.personnage.restaurer_tout()
 	lieu_du_retour = ""
 	for corps in _places:
 		if not is_instance_valid(corps) or not corps.is_inside_tree():
 			continue
-		OutilsJoueur.relever(corps)
 		if abri != null and not en_partant:
-			lieu_du_retour = abri.mettre_a_l_abri(corps, _places[corps].origin)
+			lieu_du_retour = abri.rendre(corps, _places[corps].origin, "essai fini")
 			corps.get_node("Ciblage").message(_dire_la_fin())
 		else:
 			OutilsJoueur.poser(corps, Transform3D(Basis(Vector3.UP, corps.cap + PI), _places[corps].origin))
@@ -103,9 +100,6 @@ func finir(en_partant := false) -> void:
 	_places.clear()
 	get_node("/root/Sauvegarde").actif = _sauvegardait
 	if abri != null and not en_partant:
-		Immortel.reprendre(get_tree())
-		abri.proteger("essai fini, vie %d sur %d, %s" % [joueur.personnage.obtenir_pv(), joueur.personnage.obtenir_pv_max(),
-			"immortel" if joueur.personnage.immortel else "pas immortel"], true)
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 
 

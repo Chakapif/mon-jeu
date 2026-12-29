@@ -72,9 +72,35 @@ func proteger(raison: String, apres_essai := false) -> void:
 	_noter("%s : %.0f s sans dégât" % [raison, _repit])
 
 
+## Fin d'un essai, quel qu'il soit : vie et mana pleines, à [param place] si elle est sûre,
+## /immortel remis, protégé. Les affaires sont déjà rendues. Renvoie où il est.
+func rendre(corps: CharacterBody3D, place: Vector3, quoi: String) -> String:
+	var personnage := _personnage()
+	get_node("/root/Debug").annoncer_soin(personnage, quoi)
+	personnage.restaurer_tout()
+	OutilsJoueur.relever(corps)
+	var ou := mettre_a_l_abri(corps, place)
+	Immortel.reprendre(get_tree())
+	proteger("%s, vie %d sur %d, %s" % [quoi, personnage.obtenir_pv(), personnage.obtenir_pv_max(),
+		"immortel" if personnage.immortel else "pas immortel"], true)
+	return ou
+
+
+## Le joueur choisit un vrai combat (portail du Sorcier, fantôme défié) : tout y compte.
+func lever(raison: String) -> void:
+	if _repit <= 0.0 and _sursis <= 0.0:
+		return
+	_repit = 0.0
+	_sursis = 0.0
+	_personnage().repit = false
+	_noter("protection levée : %s" % raison)
+
+
+## Un duel ou un lieu où l'on meurt sans rien perdre met un nœud dans le groupe
+## « mort_gratuite », jusqu'à ce que le héros soit de nouveau debout.
 func mort_gratuite() -> bool:
 	var combat := get_tree().get_first_node_in_group("boss_final")
-	return _sursis > 0.0 or combat != null and combat.essai.en_essai
+	return _sursis > 0.0 or get_tree().get_first_node_in_group("mort_gratuite") != null or combat != null and combat.essai.en_essai
 
 
 ## Pose le héros à [param voulu], ou au refuge le plus proche si ce n'est pas sûr.
