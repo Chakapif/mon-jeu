@@ -228,6 +228,12 @@ func premier_sous(point: Vector2) -> Vise:
 	return _chercher_sous(point)
 
 
+## Ce qu'il y a sous ce point en ce moment, pour le curseur. premier_sous() ne va pas :
+## dans l'image du clic il répond encore « un corps », que ce clic vient de vider.
+func sous_le_curseur(point: Vector2) -> Vise:
+	return _chercher_sous(point)
+
+
 # Dans l'ordre : le personnage, ce qui s'ouvre et l'arbre à portée, l'ennemi (même un
 # peu à côté : il bouge), le corps à portée. Trop loin ne passe qu'après tout cela.
 # En combat, l'ennemi est servi avant les choses : un coup un peu à côté ne se met pas
