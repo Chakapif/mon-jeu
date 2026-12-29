@@ -875,6 +875,7 @@ Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 
 | `assets/boss_final/roi_dechu` | images | 1 | 10 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`) |
 | `assets/boss_final/terre` | images | 6 | 0 | CC0 |
 | `assets/boss_final/ver` | images | 21 | 0 | CC0 |
+| `assets/camp` | images | 0 | 8 | CC0 |
 | `assets/canon` | images | 3 | 0 | par fichier, voir `assets/canon/SOURCES.md` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/carte/parchemin` | images | 2 | 0 | fabriquée par le projet (`outils/textures_carte.py`) |
