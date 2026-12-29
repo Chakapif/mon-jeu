@@ -47,6 +47,12 @@ func _niveau(cle: String) -> int:
 	return int(Butin.objet_possede(cle).get("niveau", 1))
 
 
+# "hache:rare:10:critique" -> "hache:rare:10" : la tendance se tire au sort.
+func _sans_tendance(cle: String) -> String:
+	var objet := Butin.objet_possede(cle)
+	return Butin.cle(objet["id"], objet["rarete"], objet.get("niveau", 1))
+
+
 func _joueur(niveau: int, arme := "") -> Node:
 	var joueur: Node = Joueur.new()
 	joueur.personnage.definir_niveau(niveau)
@@ -59,7 +65,7 @@ func _joueur(niveau: int, arme := "") -> Node:
 # Le défaut vu en jeu : un arc légendaire porté, des haches communes trouvées.
 func _tester_la_suite_199() -> void:
 	print("\n-- Un arc légendaire de niveau 60, cinq haches trouvées --")
-	var joueur := _joueur(60, "arc:legendaire:60")
+	var joueur := _joueur(60, "arc:legendaire:60:agilite")
 	var trouves := []
 	for i in 5:
 		trouves.append(Butin.creer_objet(joueur, "hache"))
@@ -72,9 +78,9 @@ func _tester_la_suite_199() -> void:
 
 func _tester_la_rarete() -> void:
 	print("\n-- Meilleur par la rareté --")
-	var joueur := _joueur(10, "epee:peu_commun:10")
-	_verifier(Butin.creer_objet(joueur, "hache") == "hache:rare:10", "verte portée : la commune devient rare, pas plus")
-	_verifier(Butin.creer_objet(joueur, "hache", "epique") == "hache:epique:10", "déjà meilleure : rareté gardée")
+	var joueur := _joueur(10, "epee:peu_commun:10:force")
+	_verifier(_sans_tendance(Butin.creer_objet(joueur, "hache")) == "hache:rare:10", "verte portée : la commune devient rare, pas plus")
+	_verifier(_sans_tendance(Butin.creer_objet(joueur, "hache", "epique")) == "hache:epique:10", "déjà meilleure : rareté gardée")
 	_verifier(Butin.creer_objet(joueur, "casque") == "casque:commun:10", "rien sur la tête : rareté gardée")
 	joueur.personnage.definir_niveau(30)
 	_verifier(Butin.creer_objet(joueur, "hache") == "hache:commun:30", "vingt niveaux de plus suffisent : rareté gardée")
@@ -83,13 +89,13 @@ func _tester_la_rarete() -> void:
 
 func _tester_le_frein() -> void:
 	print("\n-- Le frein sur les légendaires --")
-	var joueur := _joueur(20, "epee:epique:20")
+	var joueur := _joueur(20, "epee:epique:20:force")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
 	var chance := float(Catalogue.reglages_butin().get("chance_de_monter_en_legendaire", -1.0))
 	var montes := 0
 	for i in 4000:
-		var cle: String = Butin.creer_objet(joueur, "hache", "commun", rng)
+		var cle := _sans_tendance(Butin.creer_objet(joueur, "hache", "commun", rng))
 		if cle == "hache:legendaire:20":
 			montes += 1
 		elif cle != "hache:commun:20":
@@ -103,9 +109,9 @@ func _tester_le_frein() -> void:
 func _tester_les_autres_chemins() -> void:
 	print("\n-- Aucun chemin au-dessus du maximum --")
 	_verifier(Butin.cle("hache", "rare", 203) == "hache:rare:60", "Butin.cle : ramené à 60")
-	var joueur := _joueur(60, "arc:legendaire:60")
+	var joueur := _joueur(60, "arc:legendaire:60:agilite")
 	_verifier(Butin.au_niveau(joueur, "hache", "commun") == "hache:commun:60"
-		and Butin.au_niveau(joueur, "arc", "legendaire") == "arc:legendaire:60"
+		and Butin.au_niveau(joueur, "arc", "legendaire") == "arc:legendaire:60:agilite"
 		and Butin.au_niveau(joueur, "potion_vie") == "potion_vie",
 		"objet promis (récompense au choix, bouton F1) : niveau du joueur, rareté annoncée")
 	joueur.free()
@@ -135,15 +141,15 @@ func _tester_une_partie_deja_trop_haute() -> void:
 	var autre := Sauvegarde.new()
 	autre.chemin = FICHIER
 	_verifier(autre.charger(relu)["reussite"], "la partie se charge")
-	_verifier(relu.inventaire.vers_dictionnaire() == {"hache:commun:60": 3, "epee:rare:60": 1, "casque:commun:12": 1, "potion_vie": 1},
+	_verifier(relu.inventaire.vers_dictionnaire() == {"hache:commun:60": 3, "epee:rare:60:force": 1, "casque:commun:12": 1, "potion_vie": 1},
 		"sac : trois haches de niveau 60, rien de perdu %s" % [relu.inventaire.vers_dictionnaire()])
 	_verifier(relu.inventaire.places_prises() == 6, "sac : six cases, comme avant (%d)" % relu.inventaire.places_prises())
-	_verifier(relu.personnage.equipement.obtenir("arme") == "arc:legendaire:60", "porté : %s" % relu.personnage.equipement.obtenir("arme"))
+	_verifier(relu.personnage.equipement.obtenir("arme") == "arc:legendaire:60:agilite", "porté : %s" % relu.personnage.equipement.obtenir("arme"))
 	_verifier(relu.barre_objets[0] == "hache:commun:60", "barre d'objets : « %s »" % relu.barre_objets[0])
-	_verifier(relu.marchand.rachats == [{"cle": "dague:epique:60", "quantite": 1, "prix": 30}], "à racheter, au même prix : %s" % [relu.marchand.rachats])
+	_verifier(relu.marchand.rachats == [{"cle": "dague:epique:60:agilite", "quantite": 1, "prix": 30}], "à racheter, au même prix : %s" % [relu.marchand.rachats])
 	_verifier(relu.marchand.stock == {"epee:commun:60": 3}, "en vente : %s" % relu.marchand.stock)
-	_verifier(autre.coffre.vers_dictionnaire() == {"arbalete:rare:60": 2}, "coffre personnel : %s" % autre.coffre.vers_dictionnaire())
-	_verifier(autre.au_sol.map(func(fiche): return fiche["cle"]) == ["baton:rare:60"], "jeté au sol : %s" % [autre.au_sol])
+	_verifier(autre.coffre.vers_dictionnaire() == {"arbalete:rare:60:agilite": 2}, "coffre personnel : %s" % autre.coffre.vers_dictionnaire())
+	_verifier(autre.au_sol.map(func(fiche): return fiche["cle"]) == ["baton:rare:60:intelligence"], "jeté au sol : %s" % [autre.au_sol])
 	for nom in [FICHIER, FICHIER + ".precedent"]:
 		DirAccess.remove_absolute(nom)
 	for noeud in [sauvegarde, autre, joueur, relu]:
@@ -199,7 +205,7 @@ func _moyennes(chance: float) -> Array:
 				var cle: String = Butin.au_niveau(joueur, id, trouve["rarete"]) if chance < 0.0 \
 					else Butin.creer_objet(joueur, id, trouve["rarete"], rng)
 				legendaires += int(Butin.objet_possede(cle)["rarete"] == Butin.LEGENDAIRE)
-				var mieux: bool = Butin.force(cle) > joueur.meilleure_force(sorte)
+				var mieux: bool = Butin.cote(joueur, cle) > joueur.meilleure_force(sorte)
 				if mieux:
 					joueur.inventaire.ajouter(cle)
 					joueur.equiper(sorte, cle)

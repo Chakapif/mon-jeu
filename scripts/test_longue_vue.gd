@@ -1218,7 +1218,7 @@ func _vecteur(liste: Array) -> Vector3:
 
 func _tester_mort_et_sac_plein() -> void:
 	_verifier(_arme() == OBJET, "témoin : elle est en main")
-	_donnees.inventaire.ajouter("epee:rare")
+	_donnees.inventaire.ajouter("epee:rare:1:force")
 	# La mort de la carte d'essai : partie neuve, carte rechargée.
 	var ancienne := _carte
 	_combat.tuer(true)
@@ -1227,7 +1227,7 @@ func _tester_mort_et_sac_plein() -> void:
 		if not is_instance_valid(ancienne) and current_scene != null and current_scene.is_node_ready() \
 				and not current_scene.get_node("Player/RetourAuSpawn").en_cours():
 			break
-	_verifier(not is_instance_valid(ancienne) and not _donnees.inventaire.possede("epee:rare"),
+	_verifier(not is_instance_valid(ancienne) and not _donnees.inventaire.possede("epee:rare:1:force"),
 		"témoin : la mort fait perdre la partie")
 	_retrouver_la_carte()
 	await _physique(10)
@@ -1240,27 +1240,27 @@ func _tester_mort_et_sac_plein() -> void:
 	# La mort qui ne coûte que l'équipement (interrupteur de F1).
 	_donnees.poser_dans_barre(2, OBJET)
 	_utiliser()
-	_donnees.inventaire.ajouter("epee:rare")
+	_donnees.inventaire.ajouter("epee:rare:1:force")
 	_verifier(_arme() == OBJET, "témoin : de nouveau en main")
 	_donnees.perdre_l_equipement()
-	_verifier(not _donnees.inventaire.possede("epee:rare") and _donnees.inventaire.compter(OBJET) == 1
+	_verifier(not _donnees.inventaire.possede("epee:rare:1:force") and _donnees.inventaire.compter(OBJET) == 1
 		and _arme() == arme_neuve and _donnees.barre_objets[2] == OBJET,
 		"équipement perdu : elle est dans le sac et garde sa case dans la barre")
 	# Sac plein : comme les autres cadeaux, elle attend une place.
 	_donnees.reinitialiser()
-	_donnees.inventaire.ajouter("epee:rare", int(Catalogue.reglages_butin()["cases_sac"]))
+	_donnees.inventaire.ajouter("epee:rare:1:force", int(Catalogue.reglages_butin()["cases_sac"]))
 	await _ouvrir("essai")
 	_verifier(_exemplaires() == 0, "sac plein : elle n'entre pas")
-	_donnees.inventaire.retirer("epee:rare", Catalogue.reglages_butin()["fournis"].values().map(
+	_donnees.inventaire.retirer("epee:rare:1:force", Catalogue.reglages_butin()["fournis"].values().map(
 		func(objets: Array) -> int: return objets.size()).reduce(func(a: int, b: int) -> int: return a + b))
 	await _ouvrir("essai")
 	_verifier(_exemplaires() == 1, "de la place : elle vient au chargement suivant")
 	_verifier(not _donnees.inventaire.peut_recevoir("bouclier_rond"), "témoin : le sac est de nouveau plein")
-	var epees: int = _donnees.inventaire.compter("epee:rare")
-	_donner(_donnees, "epee:rare")
+	var epees: int = _donnees.inventaire.compter("epee:rare:1:force")
+	_donner(_donnees, "epee:rare:1:force")
 	_utiliser()
 	_utiliser()
-	_verifier(_arme() == "epee:rare" and _donnees.inventaire.compter("epee:rare") == epees and _exemplaires() == 1,
+	_verifier(_arme() == "epee:rare:1:force" and _donnees.inventaire.compter("epee:rare:1:force") == epees and _exemplaires() == 1,
 		"sac plein : l'arme échangée n'est pas perdue")
 
 
@@ -1285,7 +1285,7 @@ func _tester_sauvegarde() -> void:
 		and relu.barre_objets[0] == OBJET, "relue : en main, et dans la barre")
 	_verifier(resultat["position"].distance_to(depart) < 0.1, "on reprendra au départ du vol, pas en plein ciel")
 	relu.reprendre_l_arme()
-	_verifier(relu.personnage.equipement.obtenir("arme") == "epee:rare", "relue : l'arme d'avant revient")
+	_verifier(relu.personnage.equipement.obtenir("arme") == "epee:rare:1:force", "relue : l'arme d'avant revient")
 	relu.free()
 	# Rechargée avec elle en main : pas de deuxième, et elle marche tout de suite.
 	await _ouvrir("essai")
