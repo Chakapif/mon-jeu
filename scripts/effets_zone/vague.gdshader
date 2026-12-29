@@ -55,7 +55,7 @@ void vertex() {
 	float sommet = sommet_a(d);
 
 	// Quelques dalles énormes, d'autres petites ; aux pieds, toutes à la hauteur à sauter.
-	float grand = mix(mix(0.85, 1.06, h.y), mix(0.25, 1.12, h.y), loin);
+	float grand = mix(mix(0.85, 1.06, h.y), mix(0.28, 1.12, pow(h.y, 0.7)), loin);
 	float etale = mix(mix(1.35, 1.9, e.x), mix(0.65, 1.15, e.x), loin);
 	// Plus elles sont grandes, plus elles sont rares.
 	float la = step(g.x, pow(min(1.9 * pas / (sommet * grand), 1.0), 1.6));
@@ -125,7 +125,7 @@ void fragment() {
 	// Le grain de la roche, en relief : sans lui, les grandes dalles seraient lisses.
 	float n = texture(bruit, grain).r;
 	float fin = texture(bruit, grain * 3.7 + 0.2).b;
-	float bosse = 0.09 * n + 0.025 * fin;
+	float bosse = 0.07 * n + 0.012 * fin;
 	vec3 dx = dFdx(VERTEX);
 	vec3 dy = dFdy(VERTEX);
 	vec3 r1 = cross(dy, NORMAL);

@@ -31,7 +31,7 @@ void vertex() {
 		dense = (1.0 - u) * smoothstep(0.0, 0.1, u);
 	}
 	float taille = mix(0.9, 1.7, t.z) * mix(0.6, 1.0, sqrt(u)) * mix(1.0, 2.4, age < 0.0 ? loin : 0.4);
-	vec3 ici = (MODEL_MATRIX * vec4(cos(t.x * TAU) * r, sommet_a(rayon) * mix(0.15, mix(0.5, 1.15, t.y), u), sin(t.x * TAU) * r, 1.0)).xyz;
+	vec3 ici = (MODEL_MATRIX * vec4(cos(t.x * TAU) * r, sommet_a(rayon) * mix(0.15, mix(0.6, 1.3, t.y), u), sin(t.x * TAU) * r, 1.0)).xyz;
 	// Elle s'éclaircit là où elle passerait devant le héros ou le boss.
 	vec3 pied = vec3(ici.x, MODEL_MATRIX[3].y, ici.z);
 	dense *= smoothstep(-0.3, 0.7, plafond(pied, CAMERA_POSITION_WORLD, MODEL_MATRIX[3].xyz, 0.3 * taille, 0.0) + pied.y - ici.y);
