@@ -253,11 +253,20 @@ func _creer_les_parois() -> void:
 	# Les plis avancent vers nous, jamais plus près que le mur qui arrête la caméra.
 	var paroi := Formes.maille(Chairs.paroi(_exterieur + PEAU_RECUL + 1.35, FOND, sommet, 1.35, 7), peau)
 	_planter_les_cotes(sommet)
-	paroi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED  # noir dedans
 	add_child(paroi)
 	var voute := Formes.maille(Chairs.voute(_exterieur + PEAU_RECUL + 1.6, sommet - 0.6), Chairs.matiere("chair", true))
-	voute.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(voute)
+	# Noir dedans : un étui invisible, bien plus large que les plis, arrête le soleil.
+	var etui := CylinderMesh.new()
+	etui.top_radius = _exterieur + 5.0
+	etui.bottom_radius = etui.top_radius
+	etui.height = total + 14.0
+	etui.radial_segments = 48
+	etui.rings = 0
+	var ombre := Formes.maille(etui, Chairs.matiere("chair", true))
+	ombre.position.y = FOND + total / 2.0
+	ombre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(ombre)
 
 
 # Ses côtes : des arcs d'os à moitié pris dans la paroi, que la chair recouvre par endroits.
