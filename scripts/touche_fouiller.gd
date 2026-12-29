@@ -43,10 +43,28 @@ static func sous(depuis: Node, point: Vector2) -> Node3D:
 	rayon.collide_with_areas = true
 	for joueur: CollisionObject3D in depuis.get_tree().get_nodes_in_group("joueur"):
 		rayon.exclude += [joueur.get_rid()]
-	var noeud: Node = camera.get_world_3d().direct_space_state.intersect_ray(rayon).get("collider")
+	var touche: Object = camera.get_world_3d().direct_space_state.intersect_ray(rayon).get("collider")
+	var noeud: Node = touche
 	while noeud != null and not noeud.is_in_group(GROUPE):
 		noeud = noeud.get_parent()
+	if noeud == null and not (touche is CollisionObject3D and touche.collision_layer & (Calques.PERSONNAGES | Calques.CLIC_PNJ)):
+		return _passage_sous(depuis, point, depart, camera.project_ray_normal(point))
 	return noeud as Node3D
+
+
+# La porte ouverte dont le clic traverse le passage : son battant, rabattu, ne se voit
+# presque pas. L'ennemi, le corps ou l'arbre visé au travers passe avant elle.
+static func _passage_sous(depuis: Node, point: Vector2, depart: Vector3, sens: Vector3) -> Node3D:
+	var meilleure: Node3D = null
+	var pres := INF
+	for porte: Node in depuis.get_tree().get_nodes_in_group(GROUPE):
+		if porte.has_method("loin_du_passage"):
+			var loin: float = porte.loin_du_passage(depart, sens)
+			if loin < pres:
+				meilleure = porte
+				pres = loin
+	var butin := butin_joueur(depuis) if meilleure != null else null
+	return null if butin != null and butin.vise_autre_chose(point) else meilleure
 
 
 ## Créé par main.gd à côté du joueur, ou null.
