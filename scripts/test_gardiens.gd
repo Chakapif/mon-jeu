@@ -61,6 +61,7 @@ func _lancer() -> void:
 		_verifier(part < 1.0, "%s : ne tue pas en un coup (%.0f %% de la vie)" % [id, part * 100])
 
 	await _barriere_infranchissable()
+	await _eclair_au_contact()
 	# Les gardiens sont réglés pour ce héros-là ; moins bien équipé, il met plus longtemps.
 	_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", _perso.obtenir_niveau()))
 	await _monter("première montée")
@@ -100,6 +101,43 @@ func _barriere_infranchissable() -> void:
 		_joueur.set_physics_process(true)
 		_verifier(not passe, "barrière infranchissable %s" % essai)
 	_gardiens.reinitialiser()
+
+
+# Qui saute contre le mur invisible reçoit un éclair, un seul par contact ; au sol, rien.
+func _eclair_au_contact() -> void:
+	var barriere: Node3D = _gardiens.barrieres[0][0]
+	await _poser_sur(0)
+	_perso.invulnerable = true
+	_joueur.set_physics_process(false)
+	var avant: int = barriere.claques
+	await _pousser_contre(barriere, Vector3(0.0, 0.2, 1.5), 40)
+	_verifier(barriere.claques == avant, "au sol, contre la barrière : aucun éclair")
+	await _pousser_contre(barriere, Vector3(0.5, 2.4, 1.5), 40)
+	_verifier(barriere.claques == avant + 1, "en l'air contre le mur invisible : un seul éclair")
+	var claque: Node3D = barriere.get_node("Foudre").get_node_or_null("Claque")
+	_verifier(claque != null, "il est dessiné")
+	await _attendre(1.0)
+	_verifier(claque != null and not claque.visible, "il s'éteint aussitôt")
+	await _pousser_contre(barriere, Vector3(-0.5, 2.4, 1.5), 40)
+	_verifier(barriere.claques == avant + 2, "nouveau contact : un nouvel éclair")
+	await _pousser_contre(barriere, Vector3(5.0, 2.4, 1.5), 40)
+	_verifier(barriere.claques == avant + 2, "loin des piliers : rien")
+	_joueur.set_physics_process(true)
+	_gardiens.reinitialiser()
+
+
+# Part d'ici, dans le repère de la barrière, et pousse droit sur elle sans tomber.
+func _pousser_contre(barriere: Node3D, depuis: Vector3, images: int) -> void:
+	_joueur.global_position = barriere.to_global(Vector3(depuis.x, depuis.y, 4.0))
+	for i in 20:  # assez loin, assez longtemps : le contact d'avant est fini
+		_joueur.velocity = Vector3.ZERO
+		_joueur.move_and_slide()
+		await physics_frame
+	_joueur.global_position = barriere.to_global(depuis)
+	for i in images:
+		_joueur.velocity = -barriere.global_basis.z * 10.0
+		_joueur.move_and_slide()
+		await physics_frame
 
 
 func _monter(titre: String) -> void:
