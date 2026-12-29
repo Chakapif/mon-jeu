@@ -1,0 +1,56 @@
+{
+	"id": "duel_dragons",
+	"nom": "Cethiel et Vorndrak ensemble",
+	"description": "Les deux dragons se battent à deux. Vorndrak ferme le terrain : ses murs et ses flammes brûlent 30 s et s'ajoutent. Cethiel choisit son attaque selon la distance et la place qu'il te reste. Ils frappent aussi l'un sur l'autre : attire le piqué sur elle, sa roche s'ouvre et tes coups passent en entier. Au troisième coup échangé, ils se disputent.",
+	"ou": "Autour du lac. Tout de suite : taper /dragons au terminal (Entrée) ; /dragons 2 ou /dragons 3 pour commencer au deuxième ou au troisième tour. Sinon /vague 10.",
+	"lieu": null,
+	"comment": "Rester près de Cethiel quand Vorndrak plonge, puis s'écarter au dernier moment. Reculer devant un rocher quand elle charge. Hors ouverture, ses plaques arrêtent les trois quarts des coups.",
+	"trace": "\\[duel\\] ",
+	"reglages": [
+		{
+			"nom": "Vie de Cethiel (multiplie)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "vie_part"
+		},
+		{
+			"nom": "Durée des feux (s)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "fermer.duree_s"
+		},
+		{
+			"nom": "Terrain que les feux peuvent prendre (part)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "fermer.brule_max"
+		},
+		{
+			"nom": "Coups d'un dragon sur l'autre, étourdissement, prix",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "attaques"
+		},
+		{
+			"nom": "Ce qui passe à travers la roche (part)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "roche.part_fermee"
+		},
+		{
+			"nom": "Dispute (s)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "dispute.duree_s"
+		},
+		{
+			"nom": "Annonce du piqué (s)",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "vorndrak.pique.annonce_s"
+		},
+		{
+			"nom": "Griffes : annonce et rythme",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "griffes"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Mettre \"duel_dragons\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json et retirer sa ligne de scripts/bdd/data/systemes_reserves.json. Il faut les deux dragons sur la carte.",
+	"noeud": "",
+	"systeme": "duel_dragons"
+}
