@@ -63,6 +63,9 @@ func _tout_tester() -> void:
 	await _tester_les_breches_du_chateau()
 	await _tester_l_elephant("Mur_Sud_1", COTE)
 	await _tester_l_elephant("Mur_Sud_2", -COTE)
+	for nom: String in ["PorteGauche", "GrandePorte"]:
+		_choisir_la_porte(nom)
+		await _tester_l_elephant_devant_une_porte_tombee()
 	await _tester_la_sauvegarde()
 	await _tester_la_mort()
 	_tester_la_trace()
@@ -494,6 +497,51 @@ func _tester_l_elephant(nom: String, x: float) -> void:
 	_elephant.free()
 	_personnage.restaurer_tout()
 	_mur.reparer()
+	await _images(3)
+
+
+# La porte est tombée et le héros se voit derrière : il ne tente pas l'arche, trop étroite,
+# et ouvre tout de suite le mur d'à côté.
+func _tester_l_elephant_devant_une_porte_tombee() -> void:
+	print("-- Un éléphant devant %s, tombée --" % _porte.reglages["nom"])
+	await _fermer()
+	_porte.encaisser(int(_porte.reglages["coups"]), _porte.global_position, Vector3.RIGHT)
+	_mur = _porte.mur_a_ouvrir
+	await _placer(_devant_la_porte(0, 0.2, -7))
+	_personnage.restaurer_tout()
+	_elephant = Apparition.creer(ID)
+	_elephant.position = Vector3(0, float(PlaceDeCombat.terrain(_porte, _devant_la_porte(0, 1.5, 14))) + 0.1, 0) \
+		+ _devant_la_porte(0, 0, 14) * Vector3(1, 0, 1)
+	_elephant.set_meta("poste_bulle", true)
+	current_scene.add_child(_elephant)
+	_elephant._changer_etat(_elephant.Etat.POURSUITE)
+	_fins.clear()
+	_elephant.charge_finie.connect(func(resultat: String, contre: Node) -> void: _fins.append([resultat, contre]))
+	await _images(5)
+	_verifier(_porte.est_perce() and _passe_t_on(0, 1.5) and not _elephant._voit_joueur(), "le héros est droit derrière l'arche : il ne le charge pas par là")
+	var suivi := {"arche": INF, "plante": 0.0, "pire": 0.0}
+	var dehors := signf(_mur.pan.to_local(_elephant.global_position).z)
+	var suivre := func() -> void:
+		suivi["arche"] = minf(suivi["arche"], _porte.to_local(_elephant.global_position).z)
+		var bouge: bool = _elephant.charge != _elephant.Charge.AUCUNE or _elephant._recharge > 0.0 \
+			or _elephant.get_real_velocity().length() > 0.2 or absf(angle_difference(_elephant._cap, _elephant._cap_voulu)) > 0.02
+		suivi["plante"] = 0.0 if bouge else suivi["plante"] + 1.0 / Engine.physics_ticks_per_second
+		suivi["pire"] = maxf(suivi["pire"], suivi["plante"])
+	physics_frame.connect(suivre)
+	var premier := await _attendre(func() -> bool: return _mur.etat().max() > 0, 20.0)
+	_verifier(premier >= 0.0, "premier coup dans %s au bout de %.0f s" % [_mur.pan.name, premier])
+	var perce := await _attendre(func() -> bool: return _mur.est_perce(), 60.0)
+	physics_frame.disconnect(suivre)
+	_verifier(perce >= 0.0 and _fins.all(func(f: Array) -> bool: return f == ["mur", _mur.pan]),
+		"percé %.0f s plus tard, toutes ses charges contre lui : %s" % [perce, _fins.map(func(f: Array) -> String: return f[0])])
+	_verifier(suivi["arche"] > 2.0, "il ne s'est jamais engagé sous l'arche (au plus près : %.1f m)" % suivi["arche"])
+	_verifier(suivi["pire"] < 1.0, "ni resté planté (au plus %.1f s sans bouger)" % suivi["pire"])
+	var passe := await _attendre(func() -> bool: return _mur.pan.to_local(_elephant.global_position).z * dehors < -2.0, 20.0)
+	_verifier(passe >= 0.0, "et il entre par la brèche, en %.1f s" % passe)
+	_elephant.free()
+	_personnage.restaurer_tout()
+	_mur.reparer()
+	_porte.reparer()
 	await _images(3)
 
 
