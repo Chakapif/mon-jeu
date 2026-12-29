@@ -24,11 +24,11 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.tx
 
 ### `assets/boss_final/ver`
 
-Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés.
+Licence : CC0. 10 modèles, dont 10 utilisés.
 
-#### Objets (2)
+#### Objets (10)
 
-- Utilisé dans le jeu (glb) : `anneau`, `tete`
+- Utilisé dans le jeu (glb) : `anneau`, `colonne_a`, `colonne_b`, `colonne_basse`, `petite_tete`, `rocher_a`, `rocher_b`, `rocher_c`, `tambour`, `tete`
 
 ### `assets/creatures/elephant_guerre`
 
@@ -302,6 +302,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 
 - Utilisé dans le jeu (glb) : `sorcier`
 
+### `banque/boss/ver_dessine`
+
+Licence : par fichier, voir `banque/boss/ver_dessine/SOURCES.md`. 2 modèles, dont 0 utilisés.
+
+#### Objets (2)
+
+- En réserve (glb) : `anneau`, `tete`
+
 ### `banque/polypizza/creatures`
 
 Licence : par fichier, voir `banque/polypizza/creatures/SOURCES.md`. 20 modèles, dont 0 utilisés.
@@ -404,7 +412,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 |---|---|---|---|---|
 | `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
-| `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
+| `assets/boss_final/ver` | images | 21 | 0 | CC0 |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
@@ -458,5 +466,6 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/rpg` | sons | 34 | 46 | CC0 |
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
+| `banque/boss/ver_dessine` | images | 0 | 1 | par fichier, voir `banque/boss/ver_dessine/SOURCES.md` |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
 | `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |
