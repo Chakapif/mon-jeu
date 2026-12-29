@@ -82,8 +82,13 @@ func _suivi() -> void:
 	print("-- Il le suit, sans grandir --")
 	await _banc.vider()
 	var ennemi := _banc.poser(Vector3(0.0, 0.0, 4.0))
+	var lignes: Array[String] = []
+	var garder := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(garder)
 	_banc.choisir(ennemi)
-	await _banc.images(2)
+	await _banc.images(10)
+	root.get_node("Debug").ligne_notee.disconnect(garder)
+	_verifier(lignes.filter(func(l: String) -> bool: return "couronne : os" in l).size() == 1, "une seule ligne au journal pour cet ennemi")
 	var marqueur: Node3D = _banc.ciblage._anneau
 	_verifier(marqueur.get_script() == Marqueur and marqueur.visible and marqueur.matiere == "os", "sous un squelette : terre et os")
 	_verifier(marqueur.get_child_count() <= 3, "trois dessins au plus")
