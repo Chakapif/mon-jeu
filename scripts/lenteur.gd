@@ -13,7 +13,9 @@ extends Node
 ##  - plus lent dans la même proportion que le reste : c'est le PC qui a ralenti (chaleur) ;
 ##  - rapide au mieux, lent au pire : un autre programme prend le processeur par moments.
 ## Rien n'est compté tant que tout va bien, sauf ce calcul, toutes les TEMOIN_S secondes.
+## Les fichiers lus en plein jeu ont leur propre ligne : lectures_disque.gd.
 
+const LecturesDisque := preload("res://scripts/lectures_disque.gd")
 const SEUIL_MS := 50.0
 const ENTRE_DEUX_US := 1000000
 const TEMOIN_S := 5.0
@@ -29,11 +31,23 @@ var _derniere := -ENTRE_DEUX_US  # µs, à la dernière ligne
 var _lentes := 0                 # depuis la dernière ligne
 var _temoins: Array[float] = []
 var _temoin_dans := 0.0
+var _lectures := LecturesDisque.new()
+
+
+func _enter_tree() -> void:
+	ResourceLoader.add_resource_format_loader(_lectures, true)
+
+
+func _exit_tree() -> void:
+	ResourceLoader.remove_resource_format_loader(_lectures)
 
 
 ## Une image vient de finir. [param temps] : carte, dessin, scripts et physique, en
 ## millisecondes ; [param duree] : en secondes ; [param pas] : ses pas de physique.
 func regarder(temps: Array, duree: float, pas: int) -> void:
+	var lu := _lectures.bilan()
+	if lu != "":
+		get_node("/root/Debug").noter("disque", lu)
 	_temoin_dans -= duree
 	if duree * 1000.0 <= SEUIL_MS:
 		if _temoin_dans <= 0.0:

@@ -23,6 +23,7 @@ func _lancer() -> void:
 	print("=== Les temps d'une image ===")
 	_le_resume()
 	_une_image_qui_traine()
+	_un_fichier_lu_en_jeu()
 	await _dans_le_journal()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -76,6 +77,32 @@ func _une_image_qui_traine() -> void:
 	_verifier(duree < 5.0, "le calcul témoin coûte %.2f ms, une fois toutes les %d s" % [duree, lenteur.TEMOIN_S])
 	root.get_node("Debug").ligne_notee.disconnect(ecouter)
 	tir.free()
+	temps.free()
+
+
+# Un fichier lu pour la première fois se nomme ; déjà en mémoire, non.
+func _un_fichier_lu_en_jeu() -> void:
+	var lignes: Array[String] = []
+	var ecouter := func(ligne: String) -> void:
+		if ligne.contains("[disque] "):
+			lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
+	var temps := Temps.new()
+	root.add_child(temps)
+	var son := "res://assets/sons/os/os_0.ogg"
+	var garde := load(son)
+	temps._lenteur.regarder([1.0, 1.0, 1.0, 1.0], 0.016, 1)
+	_verifier(garde != null and lignes.is_empty(), "un fichier lu vite : rien au journal %s" % [lignes])
+	var autre := load("res://assets/sons/os/os_1.ogg")
+	OS.delay_msec(80)  # un disque lent
+	temps._lenteur.regarder([1.0, 1.0, 1.0, 1.0], 0.1, 1)
+	_verifier(autre != null and lignes.size() == 1 and lignes[0].contains("os_1.ogg "), "un fichier lu lentement est nommé : %s" % [lignes])
+	lignes.clear()
+	garde = load(son)
+	OS.delay_msec(80)
+	temps._lenteur.regarder([1.0, 1.0, 1.0, 1.0], 0.1, 1)
+	_verifier(lignes.is_empty(), "déjà en mémoire, il ne se lit plus %s" % [lignes])
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
 	temps.free()
 
 

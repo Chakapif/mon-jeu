@@ -524,6 +524,13 @@ ce qu'il y avait à ce moment-là :
   processeur par moments.
 - `en 8 pas` : la physique rattrape son retard, et rallonge encore l'image.
 
+Un fichier lu pour la première fois en plein jeu a sa ligne (`lectures_disque.gd`), si l'image a
+attendu plus de 50 ms ; la durée de chacun est un maximum :
+
+```
+[disque] 8 fichier(s) lu(s) en 2960 ms au plus, tout le jeu a attendu : os_0.ogg 820, chop.ogg 640, …
+```
+
 ## Ce qui change
 
 `debug_evenements.gd` regarde quatre fois par seconde et n'écrit que les changements :
