@@ -1,7 +1,6 @@
 {
 	"_lisez_moi": "La vieille bête (système « vieille_bete ») : un éléphant « echelle » fois plus grand que nature, qui marche à « vitesse » m/s de point en point (« parcours », x et z), sans jamais entrer dans l'eau, un bâtiment ou un cercle « interdits » (le château, la voie du train…), ni passer « bord_m ». Seule, elle passe à plus de « evite_m » des ennemis ; dirigée ou en fuite, non. « modeles » : le premier qui existe ; « sans » : les morceaux qu'on n'y montre pas. Un pied écrase à moins de « pied_m » × l'échelle, et repousse jusqu'à « souffle » fois plus loin ; « part_ » : part de la vie perdue (ennemi, gros, héros), un bouclier n'y peut rien. Quelqu'un sur son dos : « premiere_secousse_s » s plus tard elle frémit « annonce_s » s, puis se secoue « secousse_s » s et jette à « jete_m » m qui ne tient pas une lance ; ensuite toutes les « entre_secousses_s » s, moitié plus long par lance arrachée. « lances » : x, y, z à l'échelle 1, puis inclinaison vers l'avant et de côté (degrés). « coups_par_lance » coups de « coup_s » s pour l'enfoncer, ou « arracher_s » s pour l'arracher. Lance au fond : elle fuit « fuite_s » s à « vitesse_fuite ». Au-delà de « nuque_z » (× l'échelle) vers la tête, le héros la dirige, une fois apaisée. Valeurs provisoires : le game designer tranche.",
 	"modeles": [
-		"res://assets/creatures/elephant_sauvage/elephant_sauvage.glb",
 		"res://assets/creatures/elephant_guerre/elephant_guerre.glb"
 	],
 	"sans": [

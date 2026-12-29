@@ -10,7 +10,7 @@ const TERRE := preload("res://assets/matieres/terre.webp")
 const TERRE_RELIEF := preload("res://assets/matieres/terre_relief.webp")
 const TRANCHES := 26
 ## Du centre au bord : part du rayon, hauteur (part du rayon), clarté, opacité.
-const PROFIL := [[0.0, 0.015, 0.45, 1.0], [0.4, 0.02, 0.5, 1.0], [0.62, 0.05, 0.7, 1.0], [0.8, 0.15, 1.0, 1.0],
+const PROFIL := [[0.0, 0.015, 0.65, 1.0], [0.4, 0.02, 0.7, 1.0], [0.62, 0.05, 0.82, 1.0], [0.8, 0.15, 1.0, 1.0],
 	[0.98, 0.1, 1.0, 0.85], [1.28, 0.01, 1.0, 0.0]]
 
 
