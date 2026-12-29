@@ -28,6 +28,7 @@
 	"rochers_roulants": ["essai"],
 	"chemins_ennemis": ["essai"],
 	"ennemis_dans_les_tours": ["essai"],
+	"ennemis_debout": ["essai"],
 	"elephants_guerre": ["essai", "jeanzantest?"],
 	"gobelin_voleur": ["essai"],
 	"elephant_sauvage": ["essai", "jeanzantest?"],
