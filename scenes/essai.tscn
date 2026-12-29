@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://scenes/maitre_d_armes.tscn" id="maitre_d_armes"]
 [ext_resource type="PackedScene" path="res://scenes/enchanteresse.tscn" id="enchanteresse"]
 [ext_resource type="PackedScene" path="res://scenes/essais/meteorites.tscn" id="essai_meteorites"]
+[ext_resource type="PackedScene" path="res://scenes/essais/retour_du_sorcier.tscn" id="essai_sorcier"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -67,3 +68,5 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 [node name="PanneauF1" parent="Essais" instance=ExtResource("essai_outils")]
 
 [node name="Meteorites" parent="Essais" instance=ExtResource("essai_meteorites")]
+
+[node name="RetourDuSorcier" parent="Essais" instance=ExtResource("essai_sorcier")]

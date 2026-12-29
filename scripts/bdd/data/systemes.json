@@ -85,6 +85,7 @@
 	"mise_a_mort": false,
 	"heros_rodeur": false,
 	"meteorites": false,
+	"lieu_sorcier": false,
 	"elephants_guerre": false,
 	"camera_dos_au_mur": false,
 	"potions_en_plus": false,
