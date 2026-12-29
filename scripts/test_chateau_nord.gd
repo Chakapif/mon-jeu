@@ -225,6 +225,8 @@ func _tester_l_elephant() -> void:
 			murs[nom].reparer(cote)  # une seule brèche à la fois : pas de détour par une autre
 			await _carte_a_jour(navigation, avant)
 	_verifier(nombre == 12 and arrets.is_empty(), "%d brèches, il rejoint la cour par toutes %s" % [nombre, arrets])
+	var par_l_arene := _longueur(navigation, Vector3(92.0, 0.0, -17.0), Vector3(104.0, 0.0, -11.5))
+	_verifier(par_l_arene < 20.0, "il traverse l'arène, de l'entrée ouest à celle de la grande tour : %.1f m" % par_l_arene)
 
 
 # Godot refait la carte en tâche de fond (voir test_mur_cassable.gd).
