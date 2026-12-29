@@ -18,7 +18,7 @@
 		"rayon_clic_pixels": 160,
 		"vue_m": 40.0,
 		"_travail": "Rien à saisir au bon moment : tant de coups en tant de secondes, et cela réussit toujours.",
-		"travail": {"coups": 2, "duree_s": 1.6},
+		"travail": {"coups": 2, "duree_s": 2.4},
 		"points_par_corps": 3,
 		"rangs": [
 			{"nom": "Apprenti", "points": 0, "quantite": 2, "dit": "Quatre os longs, ou deux os rares par corps."},
@@ -28,7 +28,7 @@
 		"_gestes": "un mouvement humain à genoux (assets/metiers/SOURCES.md) ; « debut_s » : où il commence dans le clip",
 		"gestes": "res://assets/metiers/gestes_metiers.res",
 		"animation": "Depecer",
-		"debut_s": 1.0,
+		"debut_s": 0.4,
 		"couteau": "dague"
 	},
 	"forgeron": {

@@ -231,7 +231,7 @@ func _tester_un_depecage() -> void:
 	_verifier(_equarrisseur.au_travail(), "un clic droit : le geste commence")
 	_verifier(_equarrisseur.find_children("*", "PanelContainer", true, false).size() == 1, "le panneau de l'os est là")
 	await _images(25)
-	_verifier(_geste_joue("Lockpicking"), "on voit le héros travailler : %s" % _joueur.get_node("AnimationPlayer").current_animation)
+	_verifier(_geste_joue("Depecer"), "on voit le héros travailler : %s" % _joueur.get_node("AnimationPlayer").current_animation)
 	var pres := Vector2(_joueur.global_position.x - ennemi.global_position.x, _joueur.global_position.z - ennemi.global_position.z).length()
 	_verifier(pres < 1.2, "il s'est approché du corps (%.2f m)" % pres)
 	var duree := await _attendre(_equarrisseur)
