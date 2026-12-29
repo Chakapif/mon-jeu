@@ -24,7 +24,7 @@ void poser_le_bord(float bord, float le_long, float fissure, vec2 place, float p
 	}
 	// Elle brûle par endroits, puis presque partout quand le coup va tomber.
 	float souffle = textureLod(bruit, place * 0.21 + 0.7, 1.0).r;
-	float perce = mix(0.16, 1.0, smoothstep(0.42, 0.62, souffle + 0.22 * smoothstep(0.7, 1.0, part)));
+	float perce = mix(0.38, 1.0, smoothstep(0.4, 0.6, souffle + 0.22 * smoothstep(0.35, 0.9, part)));
 	perce = geste == PARER ? 1.0 : perce;
 	if (bord > -0.02) {
 		vec3 avec = lueur;

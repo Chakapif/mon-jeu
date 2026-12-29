@@ -214,11 +214,11 @@ func _allumer() -> void:
 			Nuees.grain(etincelles, points[i] + travers * hasard.randf_range(-0.4, 0.4), Vector3(hasard.randf_range(-1, 1), hasard.randf_range(3, 7), hasard.randf_range(-1, 1)),
 				heure + hasard.randf() * 1.8, hasard.randf_range(1.0, 1.8), hasard.randf_range(0.05, 0.11), Vector3(0.3, 0.5, 2.0), hasard.randf(), 0.0, 0.0, 1.4)
 	var feu := {"teinte": Color(matiere["feu"]), "coeur": Color(matiere["coeur"])}
-	var teinter := {"teinter": matiere["teinter"], "energie": fiche["energie"], "couvre": 0.7}
+	var teinter := {"teinter": matiere["teinter"], "energie": fiche["energie"], "couvre": 0.85}
 	_feux = [
 		_nuee(Nuees.FUMEE, Nuees.carre(), {"teinte": Color(matiere["fumee"]), "lueur": Color(matiere["feu"]), "braise": 1.0, "boucle_s": 3.6, "pres_m": 16.0}, fumee),
 		_nuee(Nuees.FEU, Nuees.carre(), feu.merged(teinter).merged({"boucle_s": 1.1, "image_0": 2.0, "image_1": 11.0}), roule),
-		_nuee(Nuees.FLAMMES, Nuees.carre(), feu.merged(teinter), flammes),
+		_nuee(Nuees.FLAMMES, Nuees.flamme(), feu.merged(teinter), flammes),
 		_nuee(Nuees.ETINCELLES, Nuees.carre(), feu.merged({"boucle_s": 1.8}), etincelles)]
 	_partager_les_lampes()
 	get_tree().call_group(FEUX, "_partager_la_fumee")

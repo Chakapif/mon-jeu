@@ -47,10 +47,11 @@ void fragment() {
 	vec2 uv = (UV - 0.5) * 0.74 + 0.5;  // les bords de chaque image sont vides
 	vec4 t = mix(lire(image, uv), lire(image + 1.0, uv), fract(image));
 	float n = texture(bruit, UV * 0.4 + tirage * 3.7 + vec2(0.0, vie * 0.12)).r;
-	float rond = 1.0 - smoothstep(0.22, 0.5, length(UV - 0.5) + (n - 0.45) * 0.4);
+	// Des bords perdus, jamais une boule. Rien ne dépasse le rond : son maillage s'y arrête.
+	float rond = 1.0 - smoothstep(0.06, 0.5, length(UV - 0.5) + max(n - 0.38, 0.0) * 0.6);
 	float plein = clamp(t.a * (0.5 + 1.1 * n) * 1.7, 0.0, 1.0) * rond;
 	float troue = 0.7 * vie * vie;
-	float a = smoothstep(troue, troue + 0.5, plein) * opacite * voile;
+	float a = smoothstep(troue, troue + 0.7, plein) * opacite * voile;
 	a *= smoothstep(0.0, 0.08, vie) * (1.0 - smoothstep(0.45, 1.0, vie));
 	float clarte = clamp(0.42 + coin.y * 0.8 + (t.r - 0.45) * 0.9 + (n - 0.45) * 1.1, 0.0, 1.0);
 	ALBEDO = teinte * mix(0.35, 1.3, clarte) * lumiere * jour;
