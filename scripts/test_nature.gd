@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_nature.gd
 ## Sans écran, on ne juge pas l'image : on vérifie que chaque arbre et chaque
-## rocher garde sa place, sa taille de collision et son bois, que rien ne
+## rocher garde sa taille de collision et son bois, qu'aucun ne reste sur une route, que rien ne
 ## disparaît au loin, et que la carte de jeu et Jeanzantest ne changent pas.
 ## La coupe, la mine et la longue-vue ont leurs propres tests.
 
@@ -78,7 +78,14 @@ func _lancer() -> void:
 	carte = await _ouvrir("essai")
 	var nature := carte.get_node("Essais/Nature")
 	_verifier(carte.scene_file_path == Cartes.CARTES["essai"]["scene"] and not nature.groupes.is_empty(), "le nœud Nature de la carte d'essai dessine")
-	_verifier(_etat(carte) == avant, "même place, même blocage, même bois et même pierre qu'avant")
+	var bouges := {}  # ce que les routes ont écarté : le reste ne bouge pas
+	for e: Dictionary in nature.ecartes.filter(func(x: Dictionary) -> bool: return x["corps"] != null):
+		bouges[carte.get_path_to(e["corps"])] = e
+	var apres := _etat(carte)
+	_verifier(apres.size() == avant.size() and avant.keys().all(func(c: NodePath) -> bool:
+		return apres.has(c) and (apres[c] == avant[c] or bouges.has(c) and apres[c][1] == avant[c][1]
+			and apres[c].slice(3) == avant[c].slice(3))), "même blocage, même bois et même pierre qu'avant ; même place, sauf %d ôtés des routes" % bouges.size())
+	_tester_les_routes(carte, nature, bouges)
 	var arbres := _corps(carte, Arbres.ARBRE)
 	var rochers := _corps(carte, Arbres.ROCHER)
 	_verifier((arbres + rochers).all(func(c: Node) -> bool: return c.has_meta(Arbres.DESSIN)),
@@ -157,6 +164,56 @@ func _lancer() -> void:
 
 	print("\nRESUME : %d échec(s)" % _echecs)
 	quit(1 if _echecs > 0 else 0)
+
+
+# Aucun arbre, aucun rocher ne mord sur une route, et ce qui a bougé n'est entré dans rien.
+func _tester_les_routes(carte: Node, nature: Node, bouges: Dictionary) -> void:
+	print("\n-- Les routes --")
+	var dessus := []
+	for modele: String in nature.groupes:
+		for rang in nature.groupes[modele].reperes.size():
+			var lieu: Vector2 = nature.groupes[modele].lieux[rang]
+			if nature.routes.deborde(lieu, nature.rayon_au_sol(modele, rang)):
+				dessus.append("%s en %s" % [modele, lieu])
+	_verifier(dessus.is_empty(), "rien sur une route : %s" % [dessus.slice(0, 5)])
+	_verifier(nature.routes.deborde(Vector2(14.0, 0.0), 0.5) and not nature.routes.deborde(Vector2(-150.0, 0.0), 0.5),
+		"les routes sont bien lues : l'une part du point de départ, la plaine de l'ouest n'en a pas")
+	for c: NodePath in bouges:
+		var corps: StaticBody3D = carte.get_node(c)
+		var forme: CollisionShape3D = corps.get_node("Collision")
+		var place := PhysicsShapeQueryParameters3D.new()
+		place.shape = forme.shape
+		place.transform = forme.global_transform
+		place.exclude = [corps.get_rid()]
+		var dedans: Array = corps.get_world_3d().direct_space_state.intersect_shape(place, 8).map(
+			func(t: Dictionary) -> String: return str(carte.get_path_to(t["collider"]))).filter(
+			func(n: String) -> bool: return not n.begins_with("Terrain"))
+		if not dedans.is_empty():
+			_verifier(false, "%s est entré dans %s" % [c, dedans])
+		var fiche: Dictionary = corps.get_meta(Arbres.DESSIN)
+		var ecart: Vector3 = nature.repere(fiche["modele"], fiche["rang"]).origin - corps.global_position
+		_verifier(Vector2(ecart.x, ecart.z).length() < 0.3, "%s : son dessin l'a suivi" % c)
+		if Arbres.est_un_arbre(corps, Arbres.ROCHER):
+			# Un souffle vient de haut : le rocher doit l'arrêter là où il est maintenant.
+			var pied := corps.global_position + Vector3.UP * 0.8
+			var arrete: bool = bouges[c]["vers"] != Vector2.INF
+			for i in 8:
+				var de := pied + Vector3.BACK.rotated(Vector3.UP, TAU * i / 8.0) * 6.0 + Vector3.UP * 2.0
+				var touche := corps.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, pied))
+				arrete = arrete and touche.get("collider") == corps
+			_verifier(arrete, "%s abrite toujours, de tous les côtés" % c)
+	for poste: Vector3 in _postes():
+		for c: NodePath in bouges:
+			var pied: Vector3 = carte.get_node(c).global_position
+			if Vector2(poste.x - pied.x, poste.z - pied.z).length() < 1.5:
+				_verifier(false, "%s est sur le poste d'un ennemi, en %s" % [c, poste])
+
+
+func _postes() -> Array:
+	var tous := []
+	for bulle in get_nodes_in_group("postes_ennemis"):
+		tous.append_array(bulle.obtenir_postes().map(func(p: Dictionary) -> Vector3: return p["position"]))
+	return tous
 
 
 func _aller(carte: Node, ou: Vector3) -> void:
