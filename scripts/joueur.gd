@@ -248,7 +248,8 @@ func tire() -> bool:
 func degats_du_sort(base: int, capacite: Dictionary, bonus: int) -> int:
 	if attaque_fixee > 0:
 		return roundi(float(base) * attaque_fixee / base_automatique())
-	return personnage.degats_portes(base, bonus, personnage.caracteristique_de(capacite))
+	# Un sort est une part de l'attaque : la même caractéristique compte pour les deux.
+	return personnage.degats_portes(base, bonus, personnage.caracteristique_de({} if ForceDesSorts.actif() else capacite))
 
 
 func _process(delta: float) -> void:
