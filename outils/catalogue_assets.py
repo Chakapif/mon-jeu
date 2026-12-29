@@ -84,6 +84,8 @@ def licence(nom_pack):
         return "fabriquée par le projet (`outils/textures_carte.py`)"
     if nom_pack == "assets/mondes/temoin":
         return "fabriquée par le projet (`outils/mondes/images.py`)"
+    if nom_pack == "assets/lieux/arene_vide":
+        return "fabriquée par le projet (`outils/arene_vide.py`)"
     if nom_pack == "assets/creatures/infernal":
         return "fabriquée par le projet (`outils/fabriquer_infernal.py`)"
     for fichier in ("License.txt", "License_Standard.txt", "LICENSE", "LICENSE.txt"):
