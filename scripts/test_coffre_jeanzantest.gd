@@ -3,9 +3,9 @@ extends SceneTree
 ## test_coffre_jeanzantest.gd — Le coffre personnel, avec la mort de Jeanzantest
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_coffre_jeanzantest.gd
-## Ici la mort prend l'équipement et les niveaux, mais ni l'or, ni les potions, ni
-## la carte. Le coffre survit à la mort, à la fermeture et aux deux à la fois : à
-## chaque étape, chaque objet existe une seule fois, en mémoire et dans le fichier.
+## Ici la mort prend tout, coffre compris (test_partie_neuve.gd). Le coffre survit à la
+## fermeture : à chaque étape, chaque objet existe une seule fois, en mémoire et dans
+## le fichier, puis plus du tout.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const FICHIER := "user://test_jz_coffre.json"
@@ -40,8 +40,8 @@ func _lancer() -> void:
 		await _tester_la_souris()
 		await _tester_jeter()
 		await _tester_les_accessoires()
-		await _tester_la_mort()
 		await _tester_la_fermeture()
+		await _tester_la_mort()
 		await _tester_quitter_mort()
 
 	_auto.actif = false
@@ -74,6 +74,10 @@ func _ouvrir() -> void:
 	while current_scene == null or current_scene.scene_file_path != scene or not current_scene.is_node_ready():
 		await process_frame
 	await _images(12)
+	_retrouver_la_carte()
+
+
+func _retrouver_la_carte() -> void:
 	for ennemi in get_nodes_in_group("ennemis"):
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	_coffre = current_scene.get_node_or_null("Essais/CoffrePersonnel")
@@ -226,31 +230,42 @@ func _tester_les_accessoires() -> void:
 # --- Mourir --------------------------------------------------------------------
 
 func _tester_la_mort() -> void:
-	print("\n-- Déposer une arme, mourir, la reprendre --")
-	var carte := current_scene
+	print("\n-- Mourir : le coffre se vide aussi --")
 	_joueur.inventaire.ajouter("hache:rare")
 	_joueur.personnage.definir_niveau(4)
 	await _ouvrir_le_coffre()
 	_joueur.personnage.definir_pv(0)
 	await _images()
 	_verifier(not _fenetre.est_ouverte(), "mort : le coffre se ferme")
-	await _attendre_le_retour()
-	_verifier(current_scene == carte, "la carte ne se recharge pas")
-	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.personnage.equipement.vers_dictionnaire() == {"arme": "dague_rouillee"}
-		and _compter("hache:rare") == 0 and _compter("cuirasse:rare") == 0, "niveaux et équipement perdus")
-	_verifier(_joueur.inventaire.pieces == 29601 and _joueur.inventaire.compter(POTION) == 47, "l'or et les potions restent")
-	_verifier(_auto.coffre.compter(ARME) == 1 and _compter(ARME) == 1 and _compter_ecrit(ARME) == 1, "l'arme du coffre est là, une seule fois")
-	await _reprendre_et_remettre()
+	_verifier(_compter_ecrit(ARME) == 0 and _compter_ecrit("hache:rare") == 0, "le fichier n'a déjà plus rien")
+	await _attendre_la_carte_neuve()
+	_tout_est_perdu("retour")
 
 
-func _attendre_le_retour() -> void:
-	var retour: Node = current_scene.get_node("Player/RetourAuSpawn")
+# L'écran de fin fermé, la carte se recharge derrière le noir.
+func _attendre_la_carte_neuve() -> void:
+	var carte := current_scene
 	for i in 3000:
 		await process_frame
-		_passer_l_ecran_de_fin()
-		if not retour.en_cours() and _joueur.personnage.est_vivant():
+		if current_scene == null:
+			continue
+		if current_scene == carte:
+			_passer_l_ecran_de_fin()
+		elif current_scene.is_node_ready():
 			break
-	await _images(10)
+	_verifier(current_scene != carte, "la carte se recharge")
+	# Tant que l'image revient du noir, rien ne peut le tuer.
+	while current_scene.get_node("Player/RetourAuSpawn").en_cours():
+		await process_frame
+	await _images(12)
+	_retrouver_la_carte()
+
+
+func _tout_est_perdu(quand: String) -> void:
+	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.personnage.equipement.vers_dictionnaire() == {"arme": "dague_rouillee"}
+		and _joueur.inventaire.pieces == 0 and _joueur.inventaire.compter(POTION) == 0 and _joueur.personnage.est_vivant()
+		and [ARME, "hache:rare", "cuirasse:rare"].all(func(cle: String) -> bool: return _compter(cle) == 0)
+		and _auto.coffre.cases().is_empty(), "%s : niveau, équipement, or, potions et coffre, plus rien" % quand)
 
 
 # La reprendre, l'équiper, l'ôter, la remettre : toujours une seule.
@@ -269,7 +284,8 @@ func _reprendre_et_remettre() -> void:
 # --- Quitter -------------------------------------------------------------------
 
 func _tester_la_fermeture() -> void:
-	print("\n-- Quitter, relancer, la reprendre --")
+	print("\n-- Déposer une arme, quitter, relancer, la reprendre --")
+	_verifier(_auto.coffre.compter(ARME) == 1, "l'arme est au coffre")
 	_auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	_verifier(_compter_ecrit(ARME) == 1, "écrite une fois en fermant la fenêtre")
 	await _relancer()
@@ -283,6 +299,7 @@ func _tester_quitter_mort() -> void:
 			print("\n-- Quitter pendant la mort : %s, %s --" % ["écran noir" if noir else "pendant la chute",
 				"fenêtre fermée" if fenetre else "retour à l'accueil"])
 			_joueur.inventaire.ajouter("hache:rare")
+			_auto.coffre.ajouter(ARME)
 			_auto.demander_sauvegarde()
 			await _images()
 			_verifier(_compter_ecrit("hache:rare") == 1 and _compter_ecrit(ARME) == 1, "la partie d'avant est écrite")
@@ -297,12 +314,9 @@ func _tester_quitter_mort() -> void:
 				_auto.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 			else:
 				_auto.conclure()  # ce que fait « Changer de carte » (menu_pause.gd)
-			_verifier(_compter_ecrit("hache:rare") == 0 and _compter_ecrit(ARME) == 1, "écrit : la hache du sac perdue, l'arme au coffre")
+			_verifier(_compter_ecrit("hache:rare") == 0 and _compter_ecrit(ARME) == 0, "écrit : le sac et le coffre perdus")
 			await _relancer()
-			_verifier(_compter("hache:rare") == 0 and _auto.coffre.compter(ARME) == 1 and _compter(ARME) == 1
-				and _joueur.inventaire.pieces == 29601 and _joueur.inventaire.compter(POTION) == 47
-				and _joueur.personnage.est_vivant(), "relancé : pareil, l'or et les potions sont là")
-			await _reprendre_et_remettre()
+			_tout_est_perdu("relancé")
 
 
 # --- La souris et le clavier ----------------------------------------------------

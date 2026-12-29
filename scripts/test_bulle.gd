@@ -84,6 +84,7 @@ func _ouvrir_la_carte(carte: String) -> void:
 		if current_scene != null and current_scene.scene_file_path == scene:
 			break
 	await _temps(0.5)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_pouvoirs = _combat.pouvoirs

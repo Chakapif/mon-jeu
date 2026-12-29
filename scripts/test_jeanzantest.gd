@@ -132,7 +132,7 @@ func _lancer() -> void:
 # Ce que la carte d'essai change et que Jeanzantest garde comme avant.
 func _controler_ses_regles() -> void:
 	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
-	var allumes := ["butin_a_niveau", "equipement_16", "tout_perdu_a_la_mort", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
+	var allumes := ["butin_a_niveau", "equipement_16", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
 		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final",
 		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
@@ -140,8 +140,8 @@ func _controler_ses_regles() -> void:
 		"actions_essai", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
 		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
-	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
-		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
+	_verifier(allumes.is_empty() and Catalogue.systeme_actif("tout_perdu_a_la_mort")
+		and Catalogue.systeme_actif("coffre_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
 	_verifier(["ciel_spatial", "lumiere_spatiale", "matieres_sobres", "dome_magique"].all(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s)), "l'ambiance spatiale et le dôme de la carte d'essai")
 	var butin := Catalogue.reglages_butin()
@@ -1022,13 +1022,16 @@ func _controler_une_ancienne_partie() -> void:
 func _controler_la_mort() -> void:
 	print("\n-- La mort --")
 	var personnage: Personnage = _joueur.personnage
+	var ancienne := current_scene
 	personnage.modifier_pv(-999999)
-	for i in 900:
+	for i in 1800:
 		await process_frame
-		_passer_l_ecran_de_fin()
-		if personnage.est_vivant() and personnage.obtenir_niveau() == 1:
+		if current_scene == ancienne:
+			_passer_l_ecran_de_fin()
+		elif current_scene != null and current_scene.is_node_ready():
 			break
 	await _images(10)
+	_verifier(current_scene != ancienne, "la carte se recharge (test_partie_neuve.gd pour le reste)")
 	_verifier(personnage.obtenir_niveau() == 1 and personnage.equipement.vers_dictionnaire() == {"arme": "dague_rouillee"},
 		"retour au niveau 1, avec la dague rouillée")
 	_verifier(_joueur.bisous == 0 and _joueur.ameliorations.acquises().is_empty() and not _joueur.tenue_trouvee,

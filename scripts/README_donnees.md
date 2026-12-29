@@ -442,7 +442,8 @@ identifiant par point dans l'ordre où ils ont été mis, et le numéro de l'arb
 (0 : le premier). Tous manquent quand ils ne servent pas.
 
 **Effacer la partie** passe par `perdre_la_partie()` : elle retire `partie` du fichier
-et garde `compte`, donc le coffre et les arbres de talents. Sac et coffre sont écrits dans le même fichier, d'un
+et garde `compte`, donc le coffre et les arbres de talents, sauf avec
+`coffre_perdu_a_la_mort`. Sac et coffre sont écrits dans le même fichier, d'un
 seul coup : un objet passé de l'un à l'autre n'est ni doublé ni perdu.
 
 **Les cadeaux de départ** (`fournis` dans `butin.json` : arc, arbalète, hache de
@@ -708,8 +709,11 @@ départ. Durées : les `mort_*` de `reglages.json`. Avec `tout_perdu_a_la_mort`,
 `recommencer()` recharge la carte derrière le noir. Avant de quitter la carte ou le
 jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
 restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
-mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
-plus doux, sont éteints partout.
+mort va là. Allumés sur la carte d'essai et sur Jeanzantest. Là, `coffre_perdu_a_la_mort`
+vide aussi le coffre et `compte`, sauf ce que nomme `COMPTE_GARDE` (le record des vagues) :
+le signal `partie_finie` laisse le noter avant que la partie neuve s'écrive.
+`niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`, plus doux, ne servent que si
+`tout_perdu_a_la_mort` est éteint.
 
 ## Niveau du butin (système `butin_a_niveau`)
 

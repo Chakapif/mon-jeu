@@ -57,6 +57,7 @@ var _suite_dite := ""    # la dernière ligne montrée pendant le combat du lac
 var _dit_pour := ""      # la situation pour laquelle la phrase de Luthien est tirée
 var _ecran: EcranBilan
 var _bilan := {}         # la partie qui vient de finir, avant que tout soit perdu
+var _ancien_record := {} # celui d'avant cette partie, pour l'écran de fin
 var _avant_l_ecran := -1.0  # secondes avant qu'il s'ouvre, -1 : rien de prévu
 
 
@@ -77,6 +78,7 @@ func _ready() -> void:
 	_quetes.change.connect(_sur_quetes)
 	_quetes.ennemi_tue.connect(func(_famille: String) -> void: _assaut.tues += 1)
 	_assaut.change.connect(_montrer_le_chateau)
+	get_node("/root/Sauvegarde").partie_finie.connect(_sur_partie_finie)
 	_sur_quetes()
 
 
@@ -122,17 +124,24 @@ func arreter() -> void:
 	_au_calme()
 
 
-# Le héros vient de tomber : le bilan se note tout de suite, sa tenue et son niveau vont
-# partir. L'écran attend qu'il soit au sol. Au noir seulement, la partie recommence ;
-# fermer le jeu devant l'écran y mène aussi (sauvegarde.gd, conclure()).
+# Le héros vient de tomber : le bilan et le record se notent tout de suite, avant que la
+# partie soit perdue. L'écran attend qu'il soit au sol, et la carte se recharge quand on
+# le ferme. Fermer le jeu devant l'écran y mène aussi : la partie neuve est déjà écrite.
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 	if pv > 0 or not _bilan.is_empty():
 		return
-	_bilan = _bilan_de_la_partie(false)
+	_faire_le_bilan(false)
 	_avant_l_ecran = Catalogue.reglage("mort_au_sol_s")
 	_joueur.get_node("RetourAuSpawn").retenir(true)
 	RetourAuSpawn.quand_sombre(self, _tout_recommence)
 	_faire_danser.call_deferred()  # après oublier_joueur(), qui les renverrait marcher
+
+
+# RetourAuSpawn apprend parfois la mort avant ce nœud. Une partie gagnée finit sans
+# mourir : son bilan est déjà fait.
+func _sur_partie_finie() -> void:
+	if not get_node("/root/Joueur").personnage.est_vivant():
+		_sur_pv_joueur(0, 0)
 
 
 # Jusqu'au noir, où ils disparaissent tous. Ceux de la carte dansent aussi.
@@ -161,7 +170,7 @@ func _process(delta: float) -> void:
 func _montrer_l_ecran() -> void:
 	_ecran = EcranBilan.new()
 	add_child(_ecran)
-	_ecran.montrer(_bilan, _record(), _moquerie(_bilan), _sur_ecran_ferme.bind(_bilan["victoire"]))
+	_ecran.montrer(_bilan, _ancien_record, _moquerie(_bilan), _sur_ecran_ferme.bind(_bilan["victoire"]))
 
 
 func _sur_ecran_ferme(victoire: bool) -> void:
@@ -173,10 +182,9 @@ func _sur_ecran_ferme(victoire: bool) -> void:
 		_joueur.get_node("RetourAuSpawn").retenir(false)
 
 
-# Au noir. Niveaux, cartes et équipement partent par retour_au_spawn.gd ; l'or, les
-# potions, le coffre et la réputation restent.
+# Au noir, sans le système « tout_perdu_a_la_mort » : avec lui, la carte se recharge.
+# Niveaux, cartes et équipement partent par retour_au_spawn.gd, le reste est gardé.
 func _tout_recommence() -> void:
-	_garder_le_record(_bilan)
 	arreter()
 	_nouvelle_partie()
 	_bilan = {}
@@ -343,8 +351,7 @@ func _finir_la_vague() -> void:
 	_assaut.reussir()
 	_quetes.avancer(Assaut.QUETE)
 	if _assaut.gagnee:
-		_bilan = _bilan_de_la_partie(true)
-		_garder_le_record(_bilan)
+		_faire_le_bilan(true)
 		_avant_l_ecran = 2.0
 	serie_arretee.emit(finie)  # après vague_finie : il remet le combat du lac à zéro
 	_noter(0)
@@ -765,6 +772,12 @@ func _dire(texte: String, couleur := Color.WHITE) -> void:
 
 # --- Le bilan ---------------------------------------------------------------------------
 
+func _faire_le_bilan(victoire: bool) -> void:
+	_bilan = _bilan_de_la_partie(victoire)
+	_ancien_record = _record()
+	_garder_le_record(_bilan)
+
+
 func _bilan_de_la_partie(victoire: bool) -> Dictionary:
 	var rayon := float(Assaut.reglages()["fin"]["rayon_foule_m"])
 	var autour := get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
@@ -802,7 +815,7 @@ func _moquerie(bilan: Dictionary) -> String:
 		return Assaut.phrase("moqueries.chateau", valeurs)
 	if bilan["vague"] < 1:
 		return Assaut.phrase("moqueries.avant_la_premiere", valeurs)
-	if not bilan["essai"] and Assaut.bat(bilan, _record()):
+	if not bilan["essai"] and Assaut.bat(bilan, _ancien_record):
 		return Assaut.phrase("moqueries.record", valeurs)
 	if bilan["genre"] != "" and randf() < 0.6:
 		return Assaut.phrase("moqueries." + bilan["genre"], valeurs)
@@ -837,7 +850,7 @@ func _garder_le_record(bilan: Dictionary) -> void:
 		get_node("/root/Sauvegarde").compte[RECORD]["foule"] = bilan["foule"]
 
 
-# La première victoire sur Cethiel laisse une trace, même après une mort.
+# La première victoire sur Cethiel laisse une trace.
 func _garder_le_trophee() -> void:
 	_assaut.cethiel_battu += 1
 	var joueur := get_node("/root/Joueur")
@@ -863,7 +876,8 @@ func _sur_quetes() -> void:
 func _repartir_de_zero() -> void:
 	if not _assaut.gagnee:
 		return
-	_joueur.get_node("RetourAuSpawn").perdre_comme_a_la_mort()
+	if _joueur.get_node("RetourAuSpawn").perdre_comme_a_la_mort():
+		return
 	_nouvelle_partie()
 	var dialogue := get_parent().get_node_or_null("Dialogue")
 	if dialogue != null:

@@ -103,10 +103,17 @@ func retenir(oui: bool) -> void:
 	_retenu = oui
 
 
-## Perd ce que la mort fait perdre, sans mourir : une partie qui recommence.
-func perdre_comme_a_la_mort() -> void:
+## Perd ce que la mort fait perdre, sans mourir : une partie qui recommence. Vrai si
+## tout est perdu : la carte se recharge.
+func perdre_comme_a_la_mort() -> bool:
 	_lieu_de_la_mort = _corps.global_position
+	var sauvegarde := get_node("/root/Sauvegarde")
+	if sauvegarde.perdre_la_partie(_point_de_depart()):
+		_noter_la_perte("nouvelle partie")
+		sauvegarde.recommencer()
+		return true
 	_perdre_a_la_mort()
+	return false
 
 
 ## La partie se ferme en pleine scène : le retour se fait sur-le-champ.

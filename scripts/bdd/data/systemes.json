@@ -15,6 +15,7 @@
 	"equipement_16": false,
 	"clic_gauche_cible": false,
 	"tout_perdu_a_la_mort": false,
+	"coffre_perdu_a_la_mort": false,
 	"niveaux_perdus_a_la_mort": false,
 	"equipement_perdu_a_la_mort": false,
 	"terminal": false,

@@ -21,7 +21,8 @@ extends Node
 ##   "partie" : la partie en cours (position, personnage, sac, quêtes) ;
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
 ##              perdre : le coffre personnel, les arbres de talents. Le reste
-##              est recopié tel quel à chaque écriture.
+##              est recopié tel quel à chaque écriture. Avec
+##              "coffre_perdu_a_la_mort", seul COMPTE_GARDE reste.
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
 ## jamais enregistré deux fois, ni perdu.
 ##
@@ -73,6 +74,7 @@ const VERSION_MINIMALE := 1
 var chemin: String = CHEMIN_SAUVEGARDE
 
 const INTERVALLE_AUTO := 60.0  # secondes
+const COMPTE_GARDE := ["record_vagues"]
 
 ## Types attendus dans la section "joueur" (JSON : tout nombre est un float).
 const FORME_JOUEUR := {
@@ -115,6 +117,10 @@ var _original_a_copier := false
 
 ## Émis quand la partie en cours vient d'être écrite (exemplaires.gd s'écrit avec elle).
 signal partie_ecrite
+
+## Émis quand une partie finit et que tout va être perdu, avant toute écriture : ce qui
+## doit en rester se note encore dans compte.
+signal partie_finie
 
 ## Émis à la mort qui fait tout perdre, la partie neuve déjà écrite. Le Joueur garde
 ## encore ses valeurs.
@@ -195,7 +201,8 @@ func ouvrir_carte(nom: String) -> void:
 
 ## --- Tout perdre à la mort -------------------------------------------------
 ## Système "tout_perdu_a_la_mort" de data/systemes.json : partie neuve, carte
-## rechargée. Seul "compte" reste.
+## rechargée. Seul "compte" reste, et avec "coffre_perdu_a_la_mort", seulement ce que
+## nomme COMPTE_GARDE.
 
 func tout_perdu() -> bool:
 	return Catalogue.systeme_actif("tout_perdu_a_la_mort")
@@ -214,6 +221,12 @@ func manche() -> int:
 func perdre_la_partie(depart: Vector3) -> bool:
 	if not tout_perdu():
 		return false
+	partie_finie.emit()
+	var coffre_perdu := Catalogue.systeme_actif("coffre_perdu_a_la_mort")
+	var compte_d_avant := _compte_a_ecrire()
+	var au_coffre := coffre.vers_dictionnaire()
+	if coffre_perdu:
+		_vider_le_compte()
 	if actif:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
@@ -226,13 +239,26 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		neuf.free()
 		if not ecrite:
 			au_sol = jetes
+			if coffre_perdu:
+				_lire_compte(compte_d_avant)
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
 		actif = false
 		_minuterie.stop()
+	if coffre_perdu:
+		for cle: String in au_coffre:
+			get_node("/root/Debug").noter_objet("perdu", cle, au_coffre[cle], "dans le coffre personnel")
 	partie_perdue.emit()
 	return true
+
+
+func _vider_le_compte() -> void:
+	var garde := {}
+	for cle: String in COMPTE_GARDE:
+		if compte.has(cle):
+			garde[cle] = compte[cle]
+	_lire_compte(garde)
 
 
 # Le secours est encore la partie perdue.

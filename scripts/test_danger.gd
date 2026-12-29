@@ -123,6 +123,7 @@ func _encercle() -> void:
 		await process_frame
 		if current_scene != null and current_scene.has_node("Vagues"):
 			break
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	var joueur := root.get_node("Joueur")
 	var corps: CharacterBody3D = current_scene.get_node("Player")
 	var vagues: Node = current_scene.get_node("Vagues")

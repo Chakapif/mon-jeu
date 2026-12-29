@@ -69,6 +69,7 @@ func _ouvrir_la_carte(carte := "jeanzantest") -> void:
 
 func _lancer() -> void:
 	await _ouvrir_la_carte()
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	await _luthien_dans_la_cour()
 	await _l_introduction()
 	await _la_vue_de_cote()
@@ -451,7 +452,7 @@ func _mourir_dans_la_foule() -> void:
 	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.assaut.prochaine == 1 and _joueur.assaut.vie == 1.0
 		and not _vagues.en_cours() and _vagues.ennemis_vivants().is_empty(), "niveau 1, vague 1, château plein, plus un squelette de vague")
 	_verifier(_joueur.inventaire.pieces == bourse and root.get_node("Sauvegarde").coffre.possede("epee:rare")
-		and _joueur.quetes.total_rendues() == reputation, "or, coffre et réputation gardés")
+		and _joueur.quetes.total_rendues() == reputation, "sans « tout perdu » : or, coffre et réputation gardés (test_partie_neuve.gd pour la vraie règle)")
 	_verifier(_joueur.quetes.situation("quete_premiers_os") == "a_donner" and "Va voir Luthien" in _suivi(), "elle redemande trois squelettes")
 	_verifier(int(_record()["vague"]) == 2 and int(_record()["tues"]) == 31, "record gardé : vague 2")
 	await _secondes(1.0)
