@@ -3,18 +3,30 @@
 	"terrain": { "centre": [0, 0], "cote_m": 160, "pas_m": 1.0 },
 	"_matieres": "La base est la neige ; la matière spéciale, la glace de l'étang : les sabots n'y marquent pas.",
 	"matieres": {
-		"base": { "image": "res://assets/lieux/gnipa/neige.webp", "relief": "res://assets/lieux/gnipa/neige_relief.webp", "taille_m": 3.5, "teinte": [0.80, 0.84, 0.92, 0.5] },
+		"base": { "image": "res://assets/lieux/clairiere/neige.webp", "relief": "res://assets/lieux/clairiere/neige_relief.webp", "taille_m": 4.5, "teinte": [0.74, 0.79, 0.88, 0.5] },
 		"roche": { "image": "res://assets/lieux/gnipa/roche.webp", "relief": "res://assets/lieux/gnipa/roche_relief.webp", "taille_m": 6.0, "teinte": [0.9, 0.92, 0.98, 0.5] },
 		"speciale": { "image": "res://assets/lieux/gnipa/glace.webp", "taille_m": 5.0, "teinte": [0.34, 0.42, 0.5, 0.6] },
 		"force_relief": 0.9,
-		"nuances": 0.08,
-		"lueur": 0.1,
-		"pente_roche": 44.0,
-		"pente_fondu": 8.0
+		"nuances": 0.14,
+		"lueur": 0.04,
+		"pente_roche": 50.0,
+		"pente_fondu": 14.0
 	},
 	"boss": "res://scripts/mondes/garlon/garlon.gd",
 	"_foret": "Les sapins du décor, tirés au sort toujours pareils : « nombre » arbres entre « de_m » et « a_m » du milieu, écartés d'au moins « ecart_m ». Les six sapins du combat, eux, sont dans lieux.json.",
-	"foret": { "graine": 9, "nombre": 190, "de_m": 33.0, "a_m": 74.0, "ecart_m": 3.4, "taille": [1.5, 2.6], "neige": [0.55, 0.9] },
+	"foret": { "graine": 9, "nombre": 170, "de_m": 43.0, "a_m": 74.0, "ecart_m": 3.4, "taille": [1.5, 2.6], "neige": [0.55, 0.9] },
+	"_rochers": "La paroi du tour. « angle » : 0 à l'est, 90 au sud, où descend le sentier ; « loin_m » du milieu. Modèles de assets/lieux/gnipa.",
+	"rochers": [
+		{ "modele": "fracturee", "angle": -92, "loin_m": 40.0, "y": -1.5, "taille": [1.0, 1.0, 1.0] },
+		{ "modele": "ecailles", "angle": -48, "loin_m": 38.0, "y": -3.0, "taille": [1.2, 0.75, 1.1] },
+		{ "modele": "blocs", "angle": -10, "loin_m": 38.5, "y": -1.5, "taille": [1.25, 1.0, 1.1] },
+		{ "modele": "grise", "angle": 27, "loin_m": 36.5, "y": -1.5, "taille": [1.15, 1.1, 1.1] },
+		{ "modele": "strates", "angle": 58, "loin_m": 38.5, "y": -2.0, "taille": [1.3, 0.9, 1.2] },
+		{ "modele": "strates", "angle": 122, "loin_m": 38.5, "y": -2.5, "taille": [1.4, 1.0, 1.2] },
+		{ "modele": "blocs", "angle": 154, "loin_m": 38.5, "y": -2.0, "taille": [1.2, 0.95, 1.1] },
+		{ "modele": "grise", "angle": 188, "loin_m": 36.5, "y": -1.5, "taille": [1.2, 1.2, 1.1] },
+		{ "modele": "ecailles", "angle": 224, "loin_m": 38.0, "y": -3.0, "taille": [1.2, 0.7, 1.1] }
+	],
 	"_sapin": "Les six sapins chargés de neige. « taille » 1 : 5,8 m de haut. « tronc_m » : le rayon qui bloque.",
 	"sapin": { "taille": 1.9, "tronc_m": 0.4 }
 }
