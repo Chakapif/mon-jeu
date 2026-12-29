@@ -1,0 +1,45 @@
+{
+	"_": "La nuit du grand siège (scripts/grand_siege/nuit.gd), actes 1 à 3. PROVISOIRE. Durées en secondes depuis le début de la nuit, distances en mètres, points en [x, y, z]. L'armée vient de -z, le grand mur est à z = 0.",
+	"graine": 0,
+	"_graine": "0 : une nuit différente à chaque fois. Un autre nombre : toujours la même.",
+	"debout_max": 5,
+	"_debout_max": "Ennemis debout à la fois, grimpeurs compris. Peu, mais solides.",
+	"depart": [0, 0.2, 24],
+	"attente": {"duree_s": 90, "feux_s": 20, "arret_s": 66, "silence_s": 5, "cadence_s": 1.7, "coups_de_cadence": 11},
+	"_attente": "feux_s : les premiers feux au fond de la gorge. arret_s : ils s'arrêtent, tout se tait pendant silence_s, puis ils frappent le sol en cadence.",
+	"armee": {"pres": 520, "loin": 2900, "feux_pour_dix": 1, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},
+	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 4, "un_grimpeur_s": 6, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
+	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte.",
+	"postes": [
+		{"nom": "le poste de l'ouest", "x": -36},
+		{"nom": "le poste du milieu", "x": 0},
+		{"nom": "le poste de l'est", "x": 36}
+	],
+	"poste": {"brasero": [2.9, 0, 1.1], "vie": 210, "reprend_par_s": 6, "rallumer_s": 3.0, "part_rallume": 0.6},
+	"_poste": "vie : environ 20 s sous les coups d'un seul ennemi. Feu éteint : poste pris, ils descendent vers la porte. Trois postes pris, ou la herse du second mur enfoncée : le mur est perdu.",
+	"grimpeurs": [
+		{"des_s": 0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
+		{"des_s": 150, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
+		{"des_s": 240, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "squelette_hache_bouclier": 1}}
+	],
+	"repere_m": 5.0,
+	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 3, "brute": {"pnj": "squelette_hache", "echelle": 1.45, "vie": 3.0, "degats": 1.35, "place": [16.6, 0, -9.4]}},
+	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",
+	"porte": {"coups": 8, "etaye": 2, "etai_s": 3.0, "etais_max": 3, "z": -4.55, "dedans_vie": 60, "entrent_d_abord": 3, "entrent_s": 8},
+	"_porte": "coups : coups de bélier qu'elle encaisse ; etaye : en plus, si on l'a étayée avant l'assaut ; etai_s : le temps de remettre un étai, qui vaut un coup. dedans_vie : dégâts qu'un ennemi descendu dans la cour lui fait pour compter un coup.",
+	"sortie": {"rentrer_s": 12, "poursuivants": 3},
+	"preparatifs": {
+		"signal": {"texte": "allumer le feu du signal", "s": 5.0, "ou": [8, 7, 58], "aube_plus_tot_s": 60},
+		"etayer": {"texte": "étayer la porte", "s": 5.0, "ou": [12, 0, -0.6]},
+		"pierres": {"texte": "monter des pierres au-dessus de la porte", "s": 7.0, "ou": [12, 9, -2.6], "nombre": 3},
+		"huile": {"texte": "remplir le chaudron d'huile", "s": 4.0, "ou": [-2.9, 9, 1.0]},
+		"barricade": {"texte": "dresser la barricade", "s": 6.0, "ou": [-12, 0, 36]}
+	},
+	"_preparatifs": "Pendant l'attente seulement : il y a du temps pour trois sur cinq.",
+	"jeter_s": 0.9,
+	"herse": {"ou": [-12, 0, 45.6], "vie": 700},
+	"second_souffle_s": 9,
+	"_second_souffle_s": "Après un mur perdu, ou des actes tenus : le temps avant la suite.",
+	"sons": {"cor_des_morts": "", "cor_du_mur": "", "cadence": "", "echelle": "", "belier": "", "porte_tombe": "", "pluie": "", "poste_pris": ""},
+	"_sons": "Noms d'évènements de sons.json. Vides : les sons ne sont pas encore fournis."
+}

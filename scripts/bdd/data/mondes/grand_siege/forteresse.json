@@ -1,0 +1,31 @@
+{
+	"_": "Où se pose chaque pièce du Verrou (scripts/grand_siege/forteresse.gd). [pièce, x, y, z, angle en degrés]. Les pièces et leurs collisions : assets/mondes/grand_siege/, faites par outils/grand_siege/forteresse.py.",
+	"pieces": [
+		["tour_du_bout", -46, 0, 0, 0],
+		["mur_poste", -36, 0, 0, 0],
+		["mur_b", -24, 0, 0, 0],
+		["escalier_droite", -29, 0, 2.2, 0],
+		["mur_a", -12, 0, 0, 0],
+		["mur_poste_escalier", 0, 0, 0, 0],
+		["escalier_gauche", 5, 0, 2.2, 0],
+		["porte", 12, 0, 0, 0],
+		["mur_poterne", 24, 0, 0, 0],
+		["escalier_poterne", 29, 0, 2.2, 0],
+		["mur_poste", 36, 0, 0, 0],
+		["tour_du_bout", 46, 0, 0, 0],
+		["second_mur", -36, 0, 46, 0],
+		["second_mur", -24, 0, 46, 0],
+		["second_mur_herse", -12, 0, 46, 0],
+		["second_mur", 0, 0, 46, 0],
+		["second_mur", 12, 0, 46, 0],
+		["second_mur", 24, 0, 46, 0],
+		["second_mur", 36, 0, 46, 0],
+		["herse", -12, 0, 45.4, 0],
+		["salle", 0, 7, 97, 0]
+	],
+	"torches": [
+		[-31.5, 9.9, 1.75, 180], [-12.6, 3.2, 2.65, 0], [8.4, 3.4, 2.65, 0], [15.6, 3.4, 2.65, 0], [-40, 3.2, 2.65, 0],
+		[-16.4, 3.2, 44.05, 180], [-7.6, 3.2, 44.05, 180], [12, 3.4, 44.05, 180], [-3.4, 10.4, 79.55, 180], [3.4, 10.4, 79.55, 180]
+	],
+	"_torches": "[x, y, z, angle] : la flamme ; le mur est à 0,45 m derrière elle, du côté -z à 0 degré."
+}

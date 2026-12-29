@@ -1,0 +1,106 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+// Le sol du siège sous la pluie : boue, dalles, falaises, et surtout les flaques. Elles sont un
+// instrument : elles sautent quand l'armée frappe le sol, et tremblent sans cadence quand on creuse.
+
+uniform sampler2D matieres : filter_linear, repeat_disable;  // rouge : dalles, vert : roche, alpha : boue
+uniform sampler2D terre : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D terre_relief : hint_normal, filter_linear_mipmap;
+uniform sampler2D roche : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D roche_relief : hint_normal, filter_linear_mipmap;
+uniform sampler2D dalles : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D dalles_relief : hint_normal, filter_linear_mipmap;
+uniform sampler2D bruit : filter_linear_mipmap;
+uniform float cote = 320.0;
+uniform float horloge = 0.0;
+uniform float pluie = 1.0;
+uniform float coup_age = 99.0;    // s depuis que l'armée a frappé le sol
+uniform float coup_force = 0.0;
+uniform float mine = 0.0;         // 0 à 1 : on creuse
+uniform vec2 mine_ou = vec2(-24.0, 4.0);
+uniform float front = 160.0;      // m, du mur à l'armée : ses feux éclairent le sol
+uniform float feux = 1.0;
+
+varying vec3 monde;
+varying vec3 normale;
+
+void vertex() {
+	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	normale = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	// Le terrain n'a pas de tangentes : ses images sont posées à plat, x vers la droite, z vers le bas.
+	TANGENT = normalize(vec3(NORMAL.y, -NORMAL.x, 0.0));
+	BINORMAL = normalize(cross(NORMAL, TANGENT));
+}
+
+vec2 hasard2(vec2 p) {
+	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// Un rond par case, né et mort à son heure : la pente de l'eau.
+vec2 ronds(vec2 p, float t) {
+	vec2 c = floor(p);
+	vec2 somme = vec2(0.0);
+	for (int i = 0; i < 2; i++) {
+		vec2 q = p + vec2(float(i) * 0.5);
+		vec2 k = floor(q);
+		vec2 h = hasard2(k + float(i) * 17.0);
+		float age = fract(t * 1.4 + h.x * 7.0);
+		vec2 d = fract(q) - 0.3 - 0.4 * hasard2(k + floor(t * 1.4 + h.x * 7.0));
+		float r = length(d);
+		float onde = sin((r - age * 0.42) * 62.0) * (1.0 - smoothstep(0.0, 0.07, abs(r - age * 0.42)));
+		somme += d / max(r, 0.02) * onde * (1.0 - age);
+	}
+	return somme;
+}
+
+vec3 trois(sampler2D image, vec3 p, vec3 poids) {
+	return texture(image, p.zy).rgb * poids.x + texture(image, p.xz).rgb * poids.y + texture(image, p.xy).rgb * poids.z;
+}
+
+void fragment() {
+	vec4 m = texture(matieres, monde.xz / cote + 0.5);
+	vec3 poids = pow(abs(normale), vec3(4.0));
+	poids /= poids.x + poids.y + poids.z;
+	float gros = texture(bruit, monde.xz * 0.021).r;
+	float fin = texture(bruit, monde.xz * 0.13).r;
+
+	vec3 c_terre = texture(terre, monde.xz * 0.30).rgb * mix(0.5, 0.95, gros);
+	vec3 c_roche = trois(roche, monde * 0.11, poids) * mix(0.6, 1.1, gros);
+	vec3 c_dalles = texture(dalles, monde.xz * 0.33).rgb * mix(0.55, 0.9, fin);
+	vec3 n_terre = texture(terre_relief, monde.xz * 0.30).rgb;
+	vec3 n_roche = texture(roche_relief, mix(monde.xz, vec2(monde.x + monde.z, monde.y), 1.0 - poids.y) * 0.11).rgb;
+	vec3 n_dalles = texture(dalles_relief, monde.xz * 0.33).rgb;
+
+	float k_dalles = m.r * smoothstep(0.25, 0.55, m.r + (fin - 0.5) * 0.7);
+	float k_roche = m.g;
+	vec3 couleur = mix(mix(c_terre, c_dalles, k_dalles), c_roche, k_roche);
+	vec3 pente = mix(mix(n_terre, n_dalles, k_dalles), n_roche, k_roche) * 2.0 - 1.0;
+
+	// Les flaques : dans les creux du bruit, moins sur les dalles, jamais sur la roche.
+	float creux = 1.0 - smoothstep(0.30, 0.46, gros * 0.72 + fin * 0.28 + k_dalles * 0.055);
+	float flaque = creux * (1.0 - smoothstep(0.02, 0.3, k_roche)) * smoothstep(0.93, 0.985, normale.y) * pluie;
+	float mouille = max(flaque, 0.55 * pluie);
+
+	vec2 eau = ronds(monde.xz * 2.3, horloge) * 0.34 * pluie;
+	// L'armée frappe : une onde brève, partout à la fois, plus forte près du front.
+	float saut = coup_force * exp(-coup_age * 5.0) * sin(coup_age * 46.0);
+	eau += vec2(sin(monde.x * 9.0 + fin * 20.0), cos(monde.z * 9.0 + fin * 17.0)) * saut * 0.9;
+	// La mine : un frisson serré et sans rythme autour du pan qu'on creuse.
+	float pres = mine * (1.0 - smoothstep(5.0, 17.0, distance(monde.xz, mine_ou)));
+	eau += vec2(sin(monde.x * 23.0 + horloge * 31.0), sin(monde.z * 21.0 + horloge * 37.0)) * pres * 0.55;
+
+	float loin = smoothstep(26.0, 60.0, length(VERTEX));
+	eau *= 1.0 - loin;
+	pente = mix(pente, vec3(eau, 1.0), flaque);
+	couleur *= mix(1.0, 0.42, mouille);
+	couleur = mix(couleur, couleur * vec3(0.5, 0.52, 0.5), flaque);
+
+	ALBEDO = couleur;
+	ROUGHNESS = mix(mix(0.92, 0.5, mouille), 0.06, flaque);
+	SPECULAR = mix(0.3, 0.6, flaque);
+	NORMAL_MAP = pente * 0.5 + 0.5;
+	NORMAL_MAP_DEPTH = mix(0.9, 1.0, flaque);
+	// Le froid que jettent leurs torches, sans une seule lampe de plus.
+	float sous = smoothstep(front - 26.0, front + 4.0, -monde.z) * feux;
+	EMISSION = vec3(0.10, 0.32, 0.5) * (couleur * 2.2 + flaque * 0.035) * sous * (0.6 + 0.4 * gros);
+}

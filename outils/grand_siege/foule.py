@@ -2,7 +2,7 @@
 
     python3 outils/grand_siege/foule.py        (numpy seulement)
 
-Écrit assets/mondes/grand_siege/foule_*.glb. Chaque soldat est figé, debout, le visage vers +z :
+Écrit assets/grand_siege/foule_*.glb. Chaque soldat est figé, debout, le visage vers +z :
 c'est foule.gdshader qui le place et le fait marcher. Couleurs de points : la teinte, et l'alpha à
 0 sur ce qu'il tient (l'arme monte et descend quand l'armée frappe le sol).
 """
@@ -13,7 +13,7 @@ import struct
 
 import numpy as np
 
-SORTIE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/mondes/grand_siege"))
+SORTIE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/grand_siege"))
 OS, FER, CUIR, TOILE, NOIR = (.30, .285, .25), (.115, .12, .13), (.10, .075, .055), (.085, .088, .092), (.012, .012, .014)
 
 

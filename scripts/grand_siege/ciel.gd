@@ -1,0 +1,113 @@
+extends Node3D
+## =============================================================================
+## ciel.gd — La nuit du siège : le ciel, la lune derrière l'armée, la pluie, les éclairs
+## =============================================================================
+## Change l'environnement et la lumière de la carte. La pluie est un MultiMesh de traits qui
+## suit la caméra (pluie.gdshader) : un système de particules ne sait pas s'arrêter sous un
+## toit dans les deux rendus du jeu, et il coûterait plus.
+
+const CIEL := preload("res://scripts/grand_siege/ciel.gdshader")
+const PLUIE := preload("res://scripts/grand_siege/pluie.gdshader")
+const TRAITS := 5200
+const LUNE := Vector3(-0.32, 0.46, -0.83)  # d'où elle éclaire
+const COULEUR_LUNE := Color(0.60, 0.72, 0.95)
+const FORCE_LUNE := 0.55
+## Secondes entre deux éclairs lointains.
+const ECLAIRS := Vector2(9.0, 21.0)
+
+var bruit: Texture2D
+var toits: Array[AABB] = []  # deux au plus
+
+var _environnement: Environment
+var _lune: DirectionalLight3D
+var _pluie := ShaderMaterial.new()
+var _horloge := 0.0
+var _prochain := 6.0
+var _eclat := 0.0
+
+
+func _init() -> void:
+	name = "Ciel"
+
+
+func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
+	_environnement = Environment.new()
+	var e := _environnement
+	var matiere := ShaderMaterial.new()
+	matiere.shader = CIEL
+	matiere.set_shader_parameter("bruit", bruit)
+	matiere.set_shader_parameter("lune_ou", LUNE)
+	e.sky = Sky.new()
+	e.sky.sky_material = matiere
+	e.sky.radiance_size = Sky.RADIANCE_SIZE_128
+	e.background_mode = Environment.BG_SKY
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.36, 0.45, 0.60)
+	e.ambient_light_energy = 0.26
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_white = 6.0
+	e.glow_enabled = true
+	e.glow_intensity = 0.55
+	e.glow_bloom = 0.02
+	e.glow_hdr_threshold = 0.9
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.085, 0.115, 0.155)
+	e.fog_density = 0.0042
+	e.fog_sky_affect = 0.25
+	monde.environment = e
+	_lune = soleil
+	_lune.light_color = COULEUR_LUNE
+	_lune.light_energy = FORCE_LUNE
+	_lune.shadow_enabled = true
+	_lune.directional_shadow_max_distance = 70.0
+	_lune.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_lune.look_at_from_position(LUNE * 100.0, Vector3.ZERO)
+	_pleuvoir()
+
+
+func _pleuvoir() -> void:
+	_pluie.shader = PLUIE
+	var hauts := Vector2.ZERO
+	for i in mini(toits.size(), 2):
+		var t := toits[i]
+		_pluie.set_shader_parameter("toit_a" if i == 0 else "toit_b", Vector4(t.position.x, t.position.z, t.end.x, t.end.z))
+		hauts[i] = t.end.y
+	_pluie.set_shader_parameter("toits_y", hauts)
+	var goutte := QuadMesh.new()
+	goutte.size = Vector2(2.0, 1.0)
+	goutte.material = _pluie
+	var tas := MultiMesh.new()
+	tas.transform_format = MultiMesh.TRANSFORM_3D
+	tas.use_custom_data = true
+	tas.mesh = goutte
+	tas.instance_count = TRAITS
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 5
+	for i in TRAITS:
+		tas.set_instance_transform(i, Transform3D.IDENTITY)
+		tas.set_instance_custom_data(i, Color(hasard.randf(), hasard.randf(), hasard.randf(), hasard.randf()))
+	tas.custom_aabb = AABB(Vector3(-500, -100, -500), Vector3(1000, 300, 1000))
+	var vue := MultiMeshInstance3D.new()
+	vue.name = "Pluie"
+	vue.multimesh = tas
+	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(vue)
+
+
+## Un éclair au loin : le ciel et la lune blanchissent, deux fois de suite.
+func eclair() -> void:
+	_eclat = 1.0
+
+
+func _process(delta: float) -> void:
+	_horloge += delta
+	_pluie.set_shader_parameter("horloge", _horloge)
+	_prochain -= delta
+	if _prochain <= 0.0:
+		_prochain = randf_range(ECLAIRS.x, ECLAIRS.y)
+		eclair()
+	if _eclat > 0.0 and _environnement != null:
+		_eclat = maxf(_eclat - delta * 1.7, 0.0)
+		var f := _eclat * _eclat * (0.55 + 0.45 * signf(sin(_eclat * 23.0)))
+		_environnement.background_energy_multiplier = 1.0 + 2.6 * f
+		_lune.light_energy = FORCE_LUNE * (1.0 + 1.8 * f)

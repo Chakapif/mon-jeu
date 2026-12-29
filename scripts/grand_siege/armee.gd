@@ -1,0 +1,177 @@
+extends Node3D
+## =============================================================================
+## armee.gd — L'armée au loin : des milliers de silhouettes et leurs feux froids
+## =============================================================================
+## Des MultiMesh de corps, un de feux : une demi-douzaine de dessins pour toute l'armée. Les
+## shaders (armee.gdshaderinc) placent et animent chaque soldat ; ici, seulement les ordres :
+## avancer, frapper le sol, former une file vers une échelle, s'écarter devant le bélier.
+
+const FOULE := preload("res://scripts/grand_siege/foule.gdshader")
+const FEUX := preload("res://scripts/grand_siege/feux.gdshader")
+const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
+const PRES := ["foule_pres_a", "foule_pres_b", "foule_pres_c"]
+const LOIN := ["foule_loin_a", "foule_loin_b", "foule_loin_c"]
+const PAR_RANG := 56
+const PAR_COLONNE := 46
+const LEVER_S := 0.42      # les armes montent
+const RABATTRE_S := 0.09   # et frappent
+
+## Les pieds de l'armée viennent de frapper le sol.
+signal frappe
+
+var reglages: Dictionary
+var front := 172.0         # m, du mur au premier rang
+var marche := 0.0
+var soldats := 0
+
+var _matieres: Array[ShaderMaterial] = []
+var _vers := 172.0
+var _vitesse := 0.0
+var _horloge := 0.0
+var _coup := -1.0
+var _colonnes := Vector3.ZERO
+var _colonnes_voulues := Vector3.ZERO
+var _allee := 0.0
+var _allee_voulue := 0.0
+var _hasard := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	name = "Armee"
+	_hasard.seed = 12
+
+
+## [param relief] : les hauteurs du terrain, en mètres. [param colonnes_x] : le x de chaque échelle.
+func batir(relief: Texture2D, colonnes_x: Vector3, porte_x: float) -> void:
+	front = float(reglages["loin_m"])
+	_vers = front
+	var corps := _matiere(FOULE)
+	var feux: Array[Color] = []
+	_rangs(PRES, int(reglages["pres"]), 0.0, 1.55, corps, feux)
+	_rangs(LOIN, int(reglages["loin"]), ceilf(float(reglages["pres"]) / PAR_RANG) * 1.75, 1.9, corps, feux)
+	var carre := QuadMesh.new()
+	carre.size = Vector2.ONE
+	carre.material = _matiere(FEUX)
+	_poser(carre, feux)
+	for m in _matieres:
+		m.set_shader_parameter("relief", relief)
+		m.set_shader_parameter("colonnes_x", colonnes_x)
+		m.set_shader_parameter("porte_x", porte_x)
+	_transmettre()
+
+
+# Des rangs serrés, un peu en désordre. Quelques-uns des premiers peuvent aller en file à une échelle.
+func _rangs(modeles: Array, nombre: int, debut: float, ecart: float, matiere: Material, feux: Array[Color]) -> void:
+	var listes: Array = []
+	for m in modeles:
+		listes.append([])
+	var restent := [PAR_COLONNE, PAR_COLONNE, PAR_COLONNE] if debut == 0.0 else [0, 0, 0]
+	for i in nombre:
+		var part := (i % PAR_RANG + 0.5 + _hasard.randf_range(-0.38, 0.38)) / PAR_RANG
+		var fond := debut + (i / PAR_RANG + _hasard.randf_range(-0.4, 0.4)) * ecart
+		var colonne := 0
+		var k := clampi(int(part * 3.0), 0, 2)
+		if restent[k] > 0 and _hasard.randf() < 0.42:
+			restent[k] -= 1
+			colonne = k + 1
+		var soi := Color(part, clampf(fond / 256.0, 0.0, 1.0), colonne, _hasard.randf())
+		listes[_hasard.randi() % modeles.size()].append(soi)
+		if _hasard.randf() < (0.3 if colonne > 0 else float(reglages["feux_pour_dix"]) / 10.0):
+			feux.append(soi)
+	for k in modeles.size():
+		var maille: Mesh = Forteresse.maille(modeles[k]).duplicate()
+		maille.surface_set_material(0, matiere)
+		_poser(maille, listes[k])
+		soldats += listes[k].size()
+
+
+func _matiere(shader: Shader) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	_matieres.append(m)
+	return m
+
+
+func _poser(maille: Mesh, liste: Array) -> void:
+	var tas := MultiMesh.new()
+	tas.transform_format = MultiMesh.TRANSFORM_3D
+	tas.use_custom_data = true
+	tas.mesh = maille
+	tas.instance_count = liste.size()
+	for i in liste.size():
+		tas.set_instance_transform(i, Transform3D.IDENTITY)
+		tas.set_instance_custom_data(i, liste[i])
+	# Le shader les déplace : Godot ne peut pas deviner où ils sont.
+	tas.custom_aabb = AABB(Vector3(-130, -25, -420), Vector3(260, 60, 420))
+	var vue := MultiMeshInstance3D.new()
+	vue.multimesh = tas
+	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(vue)
+
+
+# --- Les ordres ------------------------------------------------------------------------
+
+func avancer(vers: float, duree: float) -> void:
+	_vers = vers
+	_vitesse = absf(vers - front) / maxf(duree, 0.01)
+
+
+func horloge() -> float:
+	return _horloge
+
+
+func arrivee() -> bool:
+	return is_equal_approx(front, _vers)
+
+
+## Toutes les armes se lèvent, puis tombent ensemble : le signal « frappe » part au choc.
+func frapper_le_sol() -> void:
+	_coup = 0.0
+
+
+## La file de feux qui va au pied de l'échelle [param k] (0, 1, 2), ou qui en revient.
+func file(k: int, voulue: bool) -> void:
+	_colonnes_voulues[k] = 1.0 if voulue else 0.0
+
+
+func s_ecarter(voulu: bool) -> void:
+	_allee_voulue = 1.0 if voulu else 0.0
+
+
+func remettre() -> void:
+	front = float(reglages["loin_m"])
+	_vers = front
+	_colonnes = Vector3.ZERO
+	_colonnes_voulues = Vector3.ZERO
+	_allee = 0.0
+	_allee_voulue = 0.0
+	_coup = -1.0
+
+
+func _process(delta: float) -> void:
+	_horloge += delta
+	var avant := front
+	front = move_toward(front, _vers, _vitesse * delta)
+	marche = move_toward(marche, 1.0 if front != avant else 0.0, delta * 1.5)
+	for k in 3:
+		_colonnes[k] = move_toward(_colonnes[k], _colonnes_voulues[k], delta / 7.0)
+	_allee = move_toward(_allee, _allee_voulue, delta / 5.0)
+	if _coup >= 0.0:
+		_coup += delta
+		if _coup >= LEVER_S + RABATTRE_S:
+			_coup = -1.0
+			frappe.emit()
+	_transmettre()
+
+
+func _transmettre() -> void:
+	var leve := 0.0
+	if _coup >= 0.0:
+		leve = smoothstep(0.0, LEVER_S, _coup) if _coup < LEVER_S else 1.0 - (_coup - LEVER_S) / RABATTRE_S
+	for m in _matieres:
+		m.set_shader_parameter("horloge", _horloge)
+		m.set_shader_parameter("front", front)
+		m.set_shader_parameter("marche", marche)
+		m.set_shader_parameter("coup", leve)
+		m.set_shader_parameter("colonnes", _colonnes)
+		m.set_shader_parameter("allee", _allee)

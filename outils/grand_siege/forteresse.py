@@ -1,4 +1,4 @@
-"""Fabrique les pièces du Verrou, la forteresse du grand siège : assets/mondes/grand_siege/*.glb.
+"""Fabrique les pièces du Verrou, la forteresse du grand siège : assets/grand_siege/*.glb.
 
 Les briques (pierre, bois, créneaux, ombres peintes) sont celles de la Forteresse du Nord,
 outils/chateau_nord/. Avec Blender en module Python (bpy) :
@@ -17,7 +17,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, "../chateau_nord"))
 from murs import *
 
-SORTIE = os.path.abspath(os.path.join(ICI, "../../assets/mondes/grand_siege"))
+SORTIE = os.path.abspath(os.path.join(ICI, "../../assets/grand_siege"))
 
 L = 12.0            # un pan : un multiple de 3 m, la taille de l'image de pierre
 H, EP = 9.0, 4.4    # le grand mur : hauteur du chemin de ronde, épaisseur
@@ -323,6 +323,20 @@ def planche(nom="planche", brisee=False):
 	return lier(P, rayons=12, portee=.6, humide=0), P
 
 
+def battant_de_poterne(nom="poterne_battant"):
+	"""La petite porte : 1,7 m sur 2,35 m, ses planches et trois bandes de fer. Le dehors vers -z."""
+	R.seed(76)
+	P = Piece(nom)
+	for i in range(5):
+		boite(P, (-.68 + i * .34, 0, 0), (.335, 2.35, .1), "bois", sub=(1, 3, 1), desordre=.012, ton=Q(.7, .95))
+	for y in (.35, 1.15, 1.95):
+		for z in (-.065, .065):
+			boite(P, (0, y, z), (1.66, .13, .03), "fer", desordre=.008)
+	for z in (-.12, .12):
+		tube(P, (.6, 1.0, z), .05, .05, .16, "fer", n=7, k=1)
+	return lier(P, rayons=8, portee=.4, humide=0), P
+
+
 def ferrure(nom="ferrure"):
 	"""Une bande de fer en travers de la porte, avec ses clous."""
 	R.seed(73)
@@ -550,6 +564,7 @@ PIECES = {
 	"planche": planche,
 	"planche_brisee": lambda: planche("planche_brisee", True),
 	"ferrure": ferrure,
+	"poterne_battant": battant_de_poterne,
 	"etai": etai,
 	"echelle": echelle,
 	"belier": chassis_du_belier,
