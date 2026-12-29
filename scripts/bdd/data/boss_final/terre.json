@@ -21,7 +21,7 @@
 		"sable": { "images": "pierre", "teinte": "#f0e4d0", "relief": 0.7, "rugosite": 1.0 },
 		"ecorce": { "images": "pierre", "teinte": "#785738", "relief": 1.6, "rugosite": 1.0 }
 	},
-	"couleurs": { "sable": "#b98a4a", "sable_leve": "#8f7f68", "pierre": "#6f6a62", "acide": "#4fc81e",
+	"couleurs": { "sable": "#80715e", "sable_leve": "#80715e", "pierre": "#6f6a62", "acide": "#4fc81e",
 		"autel": "#c98a3c" },
 	"gestes": {
 		"_": "Ce qui s'entend : aller plus vite que « bruit_allure » (sauter compte). « esquive_marge_s » : le dash protège encore ce temps après sa fin.",
