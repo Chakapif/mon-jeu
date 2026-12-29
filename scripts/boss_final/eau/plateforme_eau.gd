@@ -43,6 +43,7 @@ const Coups := preload("res://scripts/boss_final/eau/coups.gd")
 const Autel := preload("res://scripts/boss_final/eau/autel_eau.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
+const Kill := preload("res://scripts/commande_kill.gd")
 const GESTE := "res://scripts/bdd/data/gestes/courant.json"
 const TOURBILLON := 2
 
@@ -816,8 +817,7 @@ func gagner() -> void:
 		return
 	if etat != Etat.SILENCE:
 		_ouvrir_le_silence()
-	kraken.cible.plancher = 0
-	kraken.cible.subir_degats(kraken.cible.personnage.obtenir_pv())
+	Kill.achever(kraken.cible)
 
 
 func _sur_mort() -> void:
