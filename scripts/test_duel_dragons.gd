@@ -533,6 +533,22 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		_dire("PRIS : %s, à %.1f m d'elle, %s" % [a, _boss.distance_bord(_heros.global_position), avis["texte"]])
 		if not avis["juste"]:
 			_releve["suivis" if avis["suite"] else "injustes"].append("%s à %.1f s (%s)" % [a, _heure, avis["texte"]]))
+	# Toute vie perdue sans que coups_dragons.gd l'ait dit : qui, et où. Le combat ne doit pas
+	# avoir un autre coup que ceux qu'on juge.
+	var connue := [0]
+	_duel.coups.joueur_touche.connect(func(_q: String, _a: String) -> void: connue[0] = _heros.get_node("StatsVitales").pv_courants)
+	_heros.get_node("StatsVitales").blesse.connect(func(montant: int) -> void:
+		await physics_frame
+		if not is_instance_valid(_heros):
+			return
+		var stats: Node = _heros.get_node("StatsVitales")
+		if absi(connue[0] - stats.pv_courants) < stats.pv_max * 0.02:  # il peut avoir repris un peu de vie
+			return
+		var texte := "%d de vie à %.1f s par « %s », en %s" % [montant, _heure,
+			_heros.get_node("CombatJoueur").derniere_attaque, _heros.global_position.snapped(Vector3.ONE * 0.1)]
+		_dire("AUTRE PERTE : " + texte)
+		if _releve.has("autres"):
+			_releve["autres"].append(texte))
 	_attaques.attaque_annoncee.connect(func(a: String) -> void: _dire("Vorndrak annonce %s" % a))
 	_duel.coups.entre_eux.connect(func(v: String, _q: String, a: String) -> void: _compter("entre eux", a + " sur " + v))
 	_duel.roche_ouverte.connect(func(p: String) -> void:
@@ -564,7 +580,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			_personnage().restaurer_tout()
 			await _placer(12.0)
 		_boss.traquer()
-		_releve = {"choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "salves de runes": {},
+		_releve = {"autres": [], "choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "salves de runes": {},
 			"petits": 0, "calcul": 0.0, "calcul_max": 0.0, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0, "traque": 0.0,
 			"injustes": [], "suivis": [], "suites": []}
 		juge.commencer()
@@ -628,6 +644,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			roundi(juge.ferme_max * 100.0), juge.trop_ferme, roundi(juge.annonce_max * 100.0)])
 		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
 		print("        coups reçus encore étourdi du précédent : ", _releve["suivis"])
+		print("        vie perdue autrement que par les dragons : ", _releve["autres"])
 		print("        calcul du jeu par image : %.1f ms en moyenne, %.1f au plus (16,7 disponibles)" % [
 			_releve["calcul"] / secondes, _releve["calcul_max"]])
 		print("        dragonnets en vie : %d au plus ; runes allumées : %d au plus" % [_releve["petits"], _releve.get("runes_max", 0)])
