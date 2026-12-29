@@ -72,6 +72,7 @@ var _but := Vector3.INF
 var _avant_choix := 0.0
 var _avant_place := 0.0
 var _coin := Vector3.INF     # la place qu'il protège
+var _sauts: Array = []      # d'une case à l'autre, par-dessus un trou
 var _pesees: Array = []     # [[une place, ce qu'elle vaut pour lui], ...]
 var _retenu := false        # il garde ses derniers coups : l'arche est hors d'atteinte
 var _retenu_s := 0.0
@@ -775,7 +776,7 @@ func _etape_a_pied(ici: Vector3, depart: Vector2i, fin: Vector2i) -> Vector3:
 	return _point(chemin[1])
 
 
-# Aucun chemin à pied : il va là où un seul saut passe le trou, puis saute.
+# Aucun chemin à pied : il va au bord du premier trou à passer, puis saute.
 func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) -> Vector3:
 	if _saut_prevu.is_empty() or _saut_prevu[2].distance_to(fin) > 3.0 \
 			or _elan and _etape_a_pied(ici, depart, _saut_prevu[1]) != Vector3.INF:  # il est passé
@@ -794,36 +795,63 @@ func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) 
 	return etape
 
 
-# [case d'où il part, case où il arrive, fin] : le plus court, à pied et en l'air.
+# Le premier saut du chemin qui en demande le moins, puis du plus court :
+# [case d'où il part, case où il arrive, fin]. Une fois par trou, pas à chaque image.
 func _chercher_un_saut(depart: Vector2i, fin: Vector2i) -> Array:
-	var ici := _a_pied_depuis(depart)
-	var la_bas := _a_pied_depuis(fin)
-	var meilleur := []
-	var prix := INF
-	for case: Vector2i in ici:  # une fois par trou, pas à chaque image
-		for i in 16:
-			var sens := Vector2.RIGHT.rotated(TAU * i / 16.0)
-			for longueur in range(3, 8):
-				var arrivee := case + Vector2i((sens * longueur).round())
-				var total: float = ici[case] + longueur * 2.0 + (la_bas[arrivee] if la_bas.has(arrivee) else INF)
-				if total < prix:
-					prix = total
-					meilleur = [case, arrivee, fin]
-	return meilleur
+	var ici := _a_pied_depuis({depart: 0.0})
+	var la_bas := _a_pied_depuis({fin: 0.0})
+	while true:
+		var meilleur := []
+		var prix := INF
+		var entre := {}  # les cases d'où un seul saut mène là-bas
+		for case: Vector2i in la_bas:
+			for saut: Vector2i in _sauts_depuis(case):
+				var bord := case + saut
+				if not _libre(bord) or la_bas.has(bord):
+					continue
+				var reste: float = la_bas[case] + saut.length() * 2.0
+				entre[bord] = minf(entre.get(bord, INF), reste)
+				if ici.has(bord) and ici[bord] + reste < prix:
+					prix = ici[bord] + reste
+					meilleur = [bord, case, fin]
+		if not meilleur.is_empty() or entre.is_empty():
+			return meilleur
+		la_bas.merge(_a_pied_depuis(entre))  # encore un trou avant ces morceaux de sol
+	return []
 
 
-# case -> pas pour y aller à pied.
-func _a_pied_depuis(depart: Vector2i) -> Dictionary:
-	var vues := {depart: 0}
-	var suite: Array[Vector2i] = [depart]
-	while not suite.is_empty():
-		var case: Vector2i = suite.pop_front()
+# Les sauts possibles depuis cette case : au milieu du sol, sauter ne mène nulle part de plus.
+func _sauts_depuis(case: Vector2i) -> Array:
+	if _sauts.is_empty():
+		for x in range(-7, 8):
+			for z in range(-7, 8):
+				if Vector2(x, z).length() >= 2.5 and Vector2(x, z).length() <= 7.0:
+					_sauts.append(Vector2i(x, z))
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			if not _libre(case + Vector2i(x, z)):
+				return _sauts
+	return []
+
+
+# case -> pas pour y aller à pied, depuis une de celles-ci ([param departs] : case -> prix).
+func _a_pied_depuis(departs: Dictionary) -> Dictionary:
+	var vues := departs.duplicate()
+	var suite := departs.keys()
+	var rang := 0
+	while rang < suite.size():
+		var case: Vector2i = suite[rang]
+		rang += 1
 		for vers: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var autre := case + vers
-			if not vues.has(autre) and _carte.is_in_boundsv(autre) and not _carte.is_point_solid(autre):
-				vues[autre] = vues[case] + 1
+			if _libre(autre) and vues.get(autre, INF) > vues[case] + 1.0:
+				vues[autre] = vues[case] + 1.0
 				suite.append(autre)
 	return vues
+
+
+func _libre(case: Vector2i) -> bool:
+	return _carte.is_in_boundsv(case) and not _carte.is_point_solid(case)
 
 
 func _point(case: Vector2i) -> Vector3:

@@ -304,9 +304,8 @@ func _tester_les_trous() -> void:
 			_pilote.lacher_tout()
 			if temps < 12.0 and not tombe:
 				faits += 1
-			elif not tombe and _pilote._etape_a_pied(depart, _pilote._case(depart), _pilote._case(but)) == Vector3.INF \
-					and _pilote._chercher_un_saut(_pilote._case(depart), _pilote._case(but)).is_empty():
-				hors_d_atteinte += 1
+			elif not tombe and terrain.place_a_portee(but, depart).distance_to(but) > terrain.PAS_M * 1.5:
+				hors_d_atteinte += 1  # c'est le jeu qui le dit, comme pour une arche
 			else:
 				rates.append("%s : de %s à %s, resté en %s, %s" % ["tombé" if tombe else "bloqué", _pilote._case(depart),
 					_pilote._case(but), _joueur.global_position - terrain.global_position, _pilote._saut_prevu])
