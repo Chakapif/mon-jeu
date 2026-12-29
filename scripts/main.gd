@@ -88,7 +88,7 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("une_seule_fenetre"):
 		_une_seule_fenetre()
 	if Catalogue.systeme_actif("coffres"):
-		add_child(SCENE_COFFRES.instantiate())
+		_ajouter_au_decor(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.systeme_actif("tour_ouverte"):
@@ -176,6 +176,11 @@ func _ready() -> void:
 		_raccorder_les_styles()
 	if Catalogue.systeme_actif("esquive_parfaite") or Catalogue.systeme_actif("mise_a_mort"):
 		add_child(SignesAdresse.new($Hud, $Player/CombatJoueur))
+
+
+## Un monde (scripts/monde/carte_monde.gd) y met chaque chose à sa place.
+func _ajouter_au_decor(ajout: Node3D) -> void:
+	add_child(ajout)
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.
