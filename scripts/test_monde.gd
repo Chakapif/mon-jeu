@@ -171,6 +171,6 @@ func _controler_un_decor(lieux: Node3D) -> void:
 	await process_frame
 	await process_frame
 	_verifier(decor.etat == decor.Etat.LOIN and decor.get_child_count() == 0, "à 130 m, il est parti")
-	# Partir pendant la fabrication ne laisse rien derrière.
+	# Partir pendant la lecture ne laisse rien derrière.
 	decor.avancer(ici)
 	lieu.free()
