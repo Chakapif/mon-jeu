@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "Réglages communs des objets à lancer (système « objets_a_lancer », scripts/lancer_objets.gd). PROVISOIRE. Chaque objet a sa ligne dans objets.json : son champ « lancer » dit l'effet, le rayon et les durées.",
-	"recharge_s": 4.0,
-	"_recharge_s": "Secondes entre deux objets lancés, tous ensemble. La bombe de feu suit la règle des dégâts : 30 par seconde × 4 s × 0,667 (zone) = 80.",
+	"recharge_s": 5.0,
+	"_recharge_s": "Secondes entre deux objets lancés, tous ensemble. Choix de l'utilisateur (28 décembre) : 5 s au lieu de 4. La bombe de feu garde ses 80 dégâts, soit 4 s de la règle des dégâts (30 par seconde × 4 s × 0,667 pour la zone) ; 5 s en permettraient 100.",
 	"appui_long_s": 0.2,
 	"_appui_long_s": "Touche gardée plus longtemps : l'arc et le rond d'arrivée se montrent.",
 	"portee": 20.0,
