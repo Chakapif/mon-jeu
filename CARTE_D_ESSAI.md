@@ -51,6 +51,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
 | Éléphant de guerre | jouable |
+| Squelettes plus vifs | jouable |
 | Les ennemis entrent te chercher | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
@@ -94,14 +95,17 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Le sorcier des portails est le roi déchu | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
 | Les textes parlent du clic droit, plus de F | jouable |
+| Le style de l'interface : fer et parchemin | jouable |
 | Tireurs à distance | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tours du dôme ouvertes, on monte au cristal | jouable |
+| Tours du dôme en vieille pierre | jouable |
 | Tout perdu à la mort | jouable |
 | Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
@@ -841,6 +845,28 @@ Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, pu
 | archers : ils se battent à pied après sa mort | true | true | `scripts/bdd/data/pnjs.json` |
 | archers : temps entre deux tirs, en fois le leur | 1.6 | 1.6 | `scripts/bdd/data/pnjs.json` |
 | secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
+
+## Squelettes plus vifs
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+De loin, un squelette bondit là où la terre se fend, dans un cercle au liseré doré : le bouclier l'arrête, un dash en sort. Au contact, il tourne autour de toi au lieu d'attendre, et enchaîne parfois deux coups avant de souffler. De temps en temps, il recule devant un coup simple. Un tireur fait un pas de côté entre deux tirs. Ni plus d'ennemis, ni plus de coups.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : S'approcher d'un squelette et rester à 5 m : il bondit. Lever le bouclier (2) quand le cercle est presque plein. Au contact, attendre son second coup, puis frapper pendant qu'il souffle.
+- **Pour le mettre dans le jeu** : Mettre "ennemis_agressifs": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "controles", pour le cercle au sol.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Bond : secondes entre le cercle et le choc | 0.9 | 0.9 | `scripts/bdd/data/combats_dynamiques.json` |
+| Bond : largeur du cercle (rayon, m) | 1.3 | 1.3 | `scripts/bdd/data/combats_dynamiques.json` |
+| Bond : attente entre deux (s) | 6 | 6 | `scripts/bdd/data/combats_dynamiques.json` |
+| Tour : vitesse, en part de sa course | 0.35 | 0.35 | `scripts/bdd/data/combats_dynamiques.json` |
+| Second coup : chance (0 à 1) | 0.5 | 0.5 | `scripts/bdd/data/combats_dynamiques.json` |
+| Second coup : repos en plus après (s) | 0.3 | 0.3 | `scripts/bdd/data/combats_dynamiques.json` |
+| Esquive : chance (0 à 1) | 0.25 | 0.25 | `scripts/bdd/data/combats_dynamiques.json` |
+| Esquive : attente entre deux (s) | 7 | 7 | `scripts/bdd/data/combats_dynamiques.json` |
+| Tireur : attente entre deux pas de côté (s) | 4 | 4 | `scripts/bdd/data/combats_dynamiques.json` |
 
 ## Les ennemis entrent te chercher
 
@@ -1612,6 +1638,22 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 
+## Le sorcier des portails est le roi déchu
+
+**État** : jouable (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
+
+Le sorcier qui ouvre les portails devient le roi déchu : une armure noire bordée de violet, une couronne brisée, une cape et une épée. Il fait les mêmes choses, aux mêmes endroits et aussi longtemps qu'avant ; il est seulement plus grand, surtout au lac, à côté de Cethiel.
+
+- **Où** : Au bord du lac, à l'arrivée de Cethiel, et sur chaque île volante, à l'arrivée de son monstre.
+- **Comment l'essayer** : Écrire /vague 10 dans le terminal (Entrée) et aller vers le lac, ou se poser sur une île volante. Pour comparer avec l'ancien : F1, décocher « Le roi déchu ouvre les portails ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "roi_dechu" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Sa taille au lac (m) | 5.8 | 5.8 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+| Sa taille sur les îles (m) | 3.9 | 3.9 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+| Épée levée après l'éclair (s) | 2.6 | 2.6 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+
 ## Sorts de l'arbre : bouger et survivre
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
@@ -1686,6 +1728,22 @@ Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : comm
 - **Comment l'essayer** : S'approcher d'une porte, du canon ou d'un corps, lire le texte, puis clic droit dessus.
 - **Pour le mettre dans le jeu** : Mettre "textes_clic_droit": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
+## Le style de l'interface : fer et parchemin
+
+**État** : jouable (suivi : [#64](https://github.com/Chakapif/mon-jeu/issues/64))
+
+Le sac, les bulles, la barre de sorts, la minicarte, le cadre de la cible, le journal, le profil, les talents, les marchands, le chat, la carte et les menus sont en fer sombre et en cuir usé ; le journal se lit sur du parchemin. La carte et la minicarte sont dessinées à l'encre sur un vieux parchemin, d'après le vrai monde : un arbre coupé ou un château changé se voit à la partie suivante. La couleur de la rareté reste sur le bord des cases et sur les noms. Trois autres styles se choisissent dans les options : bois et parchemin, pierre et métal, et « Sobre », l'aspect d'avant. Le choix change tout de suite et reste d'une partie à l'autre.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Échap, « Options », puis un des quatre styles. La carte : son bouton ou sa touche.
+- **Pour le mettre dans le jeu** : Mettre "themes_interface": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Les styles proposés, et celui du premier lancement | fer | fer | `scripts/bdd/data/themes_interface.json` |
+| La carte en parchemin : couleurs, dessins, tailles, rose des vents | voir le fichier | voir le fichier | `scripts/bdd/data/carte_parchemin.json` |
+| Couleurs, polices et marges de chaque style (puis relancer le script) | voir le fichier | voir le fichier | `outils/generer_themes.gd` |
+
 ## Tireurs à distance
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
@@ -1730,7 +1788,7 @@ La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme
 
 **État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
 
-On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
+On entre dans les quatre tours du dôme par leur grande porte de bois. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
 
 - **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
 - **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis entrent et montent te chercher. Les plus gros (boss, éléphants) restent dehors : de l'intérieur, tes coups ne les blessent pas (« Bloqué »).
@@ -1741,6 +1799,25 @@ On entre dans les quatre tours du dôme par leur porte orange. Dedans : une gran
 | Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
 | Rayon du cristal, au plus large (m) | voir le fichier | voir le fichier | `scripts/tour_du_dome.gd` |
 | Coups donnés de l'intérieur sans effet sur les ennemis qui n'entrent pas (abri_sans_tirs) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
+
+## Tours du dôme en vieille pierre
+
+**État** : jouable (suivi : [#447](https://github.com/Chakapif/mon-jeu/issues/447))
+
+Les quatre tours du dôme sont en pierre sombre, avec une galerie de bois, un toit d'ardoise, un porche et des créneaux. Le cristal est sombre, ses veines brillent et respirent lentement, et il éclaire les créneaux en violet : on le repère de loin. Rien ne change de place : la porte, l'escalier, la terrasse, le cristal et le dôme gardent leurs mesures.
+
+- **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
+- **Comment l'essayer** : Regarder la tour de loin puis de près, entrer, monter jusqu'au cristal. Avec F1, « Tours du dôme en vieille pierre » décoché puis la carte rouverte, les anciennes tours reviennent.
+- **Pour le mettre dans le jeu** : Avec les tours ouvertes (fiche « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « tours_du_nord » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Modèle, porte, torches et matières de la tour | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://scenes/chateau_nord/lueur_cristal.tscn" }, "rayon": 1.8, "interieur": { "battant": "res://assets/chateau_nord/battant.glb", "teinte_battant": [1.7, 1.6, 1.5], "torche": "res://scenes/chateau_nord/torche.tscn", "matieres": { "Dehors/Marches": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Fut": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Couloir": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Cadre": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Rond": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Couloir": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Escalier": { "matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres" } } } } | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://scenes/chateau_nord/lueur_cristal.tscn" }, "rayon": 1.8, "interieur": { "battant": "res://assets/chateau_nord/battant.glb", "teinte_battant": [1.7, 1.6, 1.5], "torche": "res://scenes/chateau_nord/torche.tscn", "matieres": { "Dehors/Marches": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Fut": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Couloir": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Cadre": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Rond": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Couloir": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Escalier": { "matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres" } } } } | `scripts/bdd/data/ambiance.json` |
+| Éclat du cristal (1 : normal ; 0.4 : sombre ; 2 : très vif) | 1 | 1 | `scripts/bdd/data/ambiance.json` |
+| Force de la respiration du cristal (0 : fixe), et sa durée (s) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
+| Force du rayon qui monte au dôme (1 : comme les anciennes tours) | 1.8 | 1.8 | `scripts/bdd/data/ambiance.json` |
+| Couleur et veines du cristal (à ouvrir dans Godot : albedo_color, emission) | voir le fichier | voir le fichier | `assets/chateau_nord/cristal.tres` |
+| Forme de la tour (refaire ensuite le modèle avec outils/chateau_nord/forteresse.py tour_du_dome) | voir le fichier | voir le fichier | `outils/chateau_nord/dome.py` |
 
 ## Tout perdu à la mort
 

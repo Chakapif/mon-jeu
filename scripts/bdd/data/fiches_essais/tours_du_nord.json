@@ -11,8 +11,8 @@
 		{"nom": "Éclat du cristal (1 : normal ; 0.4 : sombre ; 2 : très vif)", "fichier": "scripts/bdd/data/ambiance.json", "cle": "dome.tour_du_nord.cristal.eclat"},
 		{"nom": "Force de la respiration du cristal (0 : fixe), et sa durée (s)", "fichier": "scripts/bdd/data/ambiance.json", "cle": "dome.tour_du_nord.cristal.pulsation"},
 		{"nom": "Force du rayon qui monte au dôme (1 : comme les anciennes tours)", "fichier": "scripts/bdd/data/ambiance.json", "cle": "dome.tour_du_nord.rayon"},
-		{"nom": "Couleur et veines du cristal (à ouvrir dans Godot)", "fichier": "assets/chateau_nord/cristal.tres", "cle": "albedo_color, emission"},
-		{"nom": "Forme de la tour (refaire ensuite le modèle avec outils/chateau_nord/forteresse.py tour_du_dome)", "fichier": "outils/chateau_nord/dome.py", "cle": "tour_du_dome"}
+		{"nom": "Couleur et veines du cristal (à ouvrir dans Godot : albedo_color, emission)", "fichier": "assets/chateau_nord/cristal.tres"},
+		{"nom": "Forme de la tour (refaire ensuite le modèle avec outils/chateau_nord/forteresse.py tour_du_dome)", "fichier": "outils/chateau_nord/dome.py"}
 	],
 	"etat": "jouable",
 	"issue": 447,
