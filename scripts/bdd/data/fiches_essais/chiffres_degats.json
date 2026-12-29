@@ -1,7 +1,7 @@
 {
 	"id": "chiffres_degats",
 	"nom": "Chiffres de dégâts",
-	"description": "Les dégâts faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Sur la carte d'essai, un coup qui tue écrit toute sa force ; ailleurs, la vie qui restait. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.",
+	"description": "Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs pour le coup automatique, plus gros et jaunes pour un sort, encore plus gros et orange pour un coup qui tue ou un très gros coup. Un mot quand rien ne passe. Des coups très rapprochés s'additionnent.",
 	"ou": "Partout, sur toutes les cartes.",
 	"lieu": null,
 	"comment": "Frapper un squelette, un mannequin, puis un groupe avec une boule de feu. Sur la carte d'essai, F1 : la taille, tout de suite, et l'interrupteur « chiffres_degats ». Dans le journal de partie, chercher [chiffres].",
@@ -28,8 +28,8 @@
 			"cle": "gros_coup_part"
 		},
 		{
-			"nom": "Coup qui tue : écrire toute sa force (1), ou la vie qui restait (0)",
-			"fichier": "scripts/bdd/data/reglages.json",
+			"nom": "Coup qui tue : écrire toute sa force",
+			"fichier": "scripts/bdd/data/chiffres_degats.json",
 			"cle": "coup_mortel_entier"
 		}
 	],
