@@ -27,8 +27,8 @@
 		"brute": {"base": "squelette_hache", "nom": "Brute", "halo": "#ff3b30", "echelle": 2.2, "vie": 9.0, "vie_par_vague": 0.06, "degats": 2.0, "allure": 2.4, "portee": 2.8, "tetu": true, "inebranlable": true,
 			"coup": {"part_de_vie": 0.8, "leve_s": 1.5, "rayon_m": 4, "demi_angle": 60}}
 	},
-	"derniere_vague": 10,
-	"_derniere_vague": "10 en livraison 1a, 0 (sans fin) en 1b-1",
+	"derniere_vague": 0,
+	"_derniere_vague": "0 : sans fin, la partie ne finit qu'à la mort ou au château tombé. Un nombre : cette vague repoussée donne la victoire.",
 	"boss": {
 		"10": {"genre": "cethiel", "vie": 1, "degats": 1},
 		"20": {"genre": "gardiens", "nombre": 2, "garde": 12},

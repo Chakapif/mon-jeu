@@ -351,7 +351,8 @@ func _finir_la_vague() -> void:
 	_annoncer("VAGUE %d REPOUSSÉE" % finie)
 	_sous_titre.text = ""
 	var vie_avant := _assaut.vie
-	if Assaut.boss_de(finie).get("genre", "") == "cethiel":
+	var cethiel: bool = Assaut.boss_de(finie).get("genre", "") == "cethiel"
+	if cethiel:
 		_garder_le_trophee()
 	_assaut.reussir()
 	_quetes.avancer(Assaut.QUETE)
@@ -361,6 +362,8 @@ func _finir_la_vague() -> void:
 	serie_arretee.emit(finie)  # après vague_finie : il remet le combat du lac à zéro
 	if _assaut.vie > vie_avant:
 		_montrer_la_reparation(vie_avant)
+	if cethiel and not _assaut.gagnee:
+		_sous_titre.text = "Cethiel est vaincu. Luthien a déjà compté les suivants."
 	_noter(0)
 
 
@@ -931,6 +934,8 @@ func phrase_pour(situation: String) -> String:
 			var finie := n if _assaut.gagnee else n - 1
 			if finie == 9:
 				return Assaut.phrase("repoussee_9")
+			if not _assaut.gagnee and Assaut.boss_de(finie).get("genre", "") == "cethiel":
+				return Assaut.phrase("cethiel_battu")
 			return Assaut.phrase("victoire") if _assaut.gagnee else Assaut.phrase_de_vague("repoussee", finie, graine)
 	if _assaut.gagnee:
 		return Assaut.phrase("nouvelle_partie")

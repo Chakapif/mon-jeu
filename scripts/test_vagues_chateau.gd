@@ -355,8 +355,8 @@ func _luthien_atteinte() -> void:
 func _commandes() -> void:
 	print("\n-- Les commandes --")
 	var avant: int = _joueur.assaut.prochaine
-	_verifier(_vagues.commande(PackedStringArray(["11"])) == "De 1 à 10" and _vagues.commande(PackedStringArray(["abc"])) == "De 1 à 10"
-		and _joueur.assaut.prochaine == avant and not _vagues.en_cours(), "/vague 11 et /vague abc : « De 1 à 10 », rien ne change")
+	_verifier(_vagues.commande(PackedStringArray(["1000"])) == "De 1 à 999" and _vagues.commande(PackedStringArray(["abc"])) == "De 1 à 999"
+		and _joueur.assaut.prochaine == avant and not _vagues.en_cours(), "/vague 1000 et /vague abc : « De 1 à 999 », rien ne change")
 	_verifier(_joueur.assaut.essai, "une commande marque la partie comme un essai")
 	await _lancer_la(1)
 	await _secondes(4.0)
@@ -519,4 +519,4 @@ func _gagner() -> void:
 	await _secondes(1.0)
 	_verifier(_joueur.personnage.obtenir_niveau() == 1 and _joueur.assaut.prochaine == 1 and not _joueur.assaut.gagnee
 		and not _vagues.en_cours() and _joueur.quetes.situation("quete_premiers_os") == "a_donner", "acceptée : une nouvelle partie, sans mourir")
-	Assaut.reglages()["derniere_vague"] = 10
+	Assaut.reglages()["derniere_vague"] = 0

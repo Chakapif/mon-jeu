@@ -144,8 +144,7 @@ func _brancher_declencheur() -> void:
 
 ## Pendant l'évènement, pas de troupe en plus.
 func _sur_vague_preparee(numero: int, composition: Array) -> void:
-	var premiere := int(_fiche.get("premiere_manche", 10))
-	if numero >= premiere and (numero - premiere) % maxi(int(_fiche.get("tous_les", 10)), 1) == 0:
+	if _est_manche(numero):
 		composition.clear()
 		_retenir(true)
 
@@ -193,6 +192,8 @@ func est_la_manche() -> bool:
 
 
 func _est_manche(numero: int) -> bool:
+	if Assaut.actif():  # les vagues de Luthien ont leur table de boss
+		return Assaut.boss_de(numero).get("genre", "") == "cethiel"
 	var premiere := int(_fiche.get("premiere_manche", 10))
 	var pas := maxi(int(_fiche.get("tous_les", 10)), 1)
 	return numero >= premiere and (numero - premiere) % pas == 0
@@ -1089,6 +1090,8 @@ func _oublier_la_barriere() -> void:
 func _renfort(reglage: String) -> float:
 	if not est_la_manche():
 		return 1.0
+	if Assaut.actif():  # la vie, elle, est dans vie_selon_niveau.gd
+		return float(Assaut.boss_de(memoire.manche).get("degats", 1.0)) if reglage == "degats_par_vague" else 1.0
 	return Vagues.renfort(reglage, memoire.manche, int(_fiche.get("premiere_manche", 10)))
 
 

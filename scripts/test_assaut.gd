@@ -119,7 +119,7 @@ func _trois_chemins(numeros: Array, graines: Array, petit: int) -> void:
 
 func _les_donnees() -> void:
 	print("\n-- Les vagues écrites --")
-	_verifier(Assaut.actif() and Assaut.derniere() == 10, "allumé sur Jeanzantest, dernière vague 10")
+	_verifier(Assaut.actif() and Assaut.derniere() == 0, "allumé sur Jeanzantest, vagues sans fin")
 	var bonnes := true
 	for i in 9:
 		var groupes := Assaut.composition(i + 1, 5)
@@ -208,6 +208,7 @@ func _la_partie() -> void:
 		"il tient 45 s contre 18 squelettes ou plus, et plus longtemps contre moins %s" % [durees.map(roundi)])
 	_verifier(assaut.abimer(100.0, 24) and assaut.vie == 0.0 and not assaut.abimer(1.0, 24),
 		"il tombe une seule fois")
+	Assaut.reglages()["derniere_vague"] = 10
 	assaut.prochaine = 10
 	_verifier(assaut.vague_atteinte(0) == 9, "avant la 10 : neuf vagues repoussées")
 	assaut.reussir()
@@ -218,15 +219,15 @@ func _la_partie() -> void:
 	assaut.nouvelle_partie()
 	_verifier(assaut.prochaine == 1 and assaut.vie == 1.0 and not assaut.gagnee and assaut.meilleure_foule == 0
 		and assaut.vague_pour_la_chance() == 1, "nouvelle partie : tout repart")
-	# Sans fin, comme en livraison 1b-1.
 	Assaut.reglages()["derniere_vague"] = 0
+	assaut.charger_dictionnaire({"prochaine": 10, "gagnee": true, "vie": 0.4, "tues": 700})
+	_verifier(assaut.prochaine == 11 and not assaut.gagnee and assaut.tues == 700, "une partie déjà gagnée, rouverte : la vague 11 l'attend")
 	assaut.prochaine = 10
 	assaut.reussir()
 	_verifier(assaut.prochaine == 11 and not assaut.gagnee, "sans fin : la vague 11 suit la 10")
 	assaut.prochaine = 98
 	assaut.reussir()
 	_verifier(assaut.prochaine == 99 and assaut.vague_pour_la_chance() == 99, "et la 99 suit la 98")
-	Assaut.reglages()["derniere_vague"] = 10
 
 
 func _bilan(victoire: bool, vague: int, tues: int, temps: float) -> Dictionary:
@@ -363,7 +364,7 @@ func _la_sauvegarde() -> void:
 		"foule": "rien", "graine": -8})
 	_verifier(abimee.prochaine == 1 and abimee.vie == 1.0 and abimee.temps_s == 0.0 and abimee.tues >= 0
 		and not abimee.gagnee and abimee.foule == {} and abimee.graine_de_la_partie() > 0, "abîmée : valeurs sûres")
-	for cas in [[99.0, 10], [-3.0, 1], [1e9, 10], [4.0, 4]]:
+	for cas in [[99.0, 99], [-3.0, 1], [1e9, 100000], [4.0, 4]]:
 		abimee.charger_dictionnaire({"prochaine": cas[0]})
 		_verifier(abimee.prochaine == cas[1], "vague %s relue : %d" % cas)
 	Assaut.reglages()["derniere_vague"] = 0

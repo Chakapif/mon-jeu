@@ -389,6 +389,9 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	_graine = _entier(donnees, "graine")
 	atteinte = donnees.get("atteinte") is bool and donnees["atteinte"]
 	gagnee = donnees.get("gagnee") is bool and donnees["gagnee"]
+	if gagnee and derniere() == 0:  # gagnée quand la dixième était la dernière : elle continue
+		gagnee = false
+		prochaine += 1
 	essai = donnees.get("essai") is bool and donnees["essai"]
 	foule = donnees["foule"].duplicate(true) if donnees.get("foule") is Dictionary else {}
 

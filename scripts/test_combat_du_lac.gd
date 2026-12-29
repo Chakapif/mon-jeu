@@ -68,8 +68,8 @@ func _lancer() -> void:
 	await _images(200)
 	_la_vie_ne_depend_que_du_niveau()
 	await _le_combat(1)
-	await _recommencer()
-	await _le_combat(2)
+	await _la_suite()
+	await _le_combat(2, 30)
 	_les_autres_cartes()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -105,19 +105,22 @@ func _au_bord_du_lac() -> bool:
 	return false
 
 
-func _le_combat(fois: int) -> void:
-	print("\n-- Le combat du lac, %d --" % fois)
-	_joueur.assaut.prochaine = 10
+func _le_combat(fois: int, numero := 10) -> void:
+	print("\n-- Le combat du lac, vague %d --" % numero)
+	_joueur.assaut.prochaine = numero
 	_joueur.quetes.accepter("quete_vagues")
 	await _images(20)
-	_verifier(_vagues.numero == 10 and _ev.est_la_manche() and _vagues.ennemis_vivants().is_empty() and not _vagues._barre.visible,
-		"vague 10 : aucune foule, l'évènement du lac commence")
+	_verifier(_vagues.numero == numero and _ev.est_la_manche() and _vagues.ennemis_vivants().is_empty() and not _vagues._barre.visible,
+		"vague %d : aucune foule, l'évènement du lac commence" % numero)
 	_verifier(_suite() == "Va au lac, au nord du château", _suite())
 	_verifier(await _au_bord_du_lac(), "au bord du lac")
 	_verifier(await _attendre(func() -> bool: return int(_ev.memoire.etat.get("etape", 0)) == 2 and not _ev._en_cours), "le sorcier est passé")
 	var combat: Node = _vagues._dragon_vert(_ev)
 	await _images(30)
 	var pleine: int = VieSelonNiveau.vie_du_final(_corps, "cethiel")
+	var attendue := roundi(_joueur.personnage.degats_au_niveau(74000) * (3.5 if numero == 30 else 1.0))
+	_verifier(absi(pleine - attendue) <= 3 and is_equal_approx(_ev._corps_du_boss().force, 1.3 if numero == 30 else 1.0),
+		"Cethiel : %d points de vie, frappe %.1f fois" % [pleine, _ev._corps_du_boss().force])
 	_verifier(combat.cible.personnage.obtenir_pv_max() == VieSelonNiveau.vie_du_final(_corps, "dragon"), "dragon vert : %d points de vie" % combat.cible.personnage.obtenir_pv_max())
 	for tour in 3:
 		var boss: Node3D = _ev._corps_du_boss()
@@ -140,28 +143,33 @@ func _le_combat(fois: int) -> void:
 			break
 		_ev._sur_atterrissage()
 		await _attendre(func() -> bool: return _ev.memoire.etat.get("phase") == "combat" and not _ev._en_cours)
-	_verifier(await _attendre(func() -> bool: return _joueur.assaut.gagnee), "le dragon vert mort, la vague 10 est repoussée")
-	_verifier(_joueur.assaut.cethiel_battu == 1 and int(root.get_node("Sauvegarde").compte["cethiel_battu"]["total"]) == fois
+	_verifier(await _attendre(func() -> bool: return not _vagues.en_cours()), "le dragon vert mort, la vague %d est repoussée" % numero)
+	_verifier(_joueur.assaut.cethiel_battu == fois and int(root.get_node("Sauvegarde").compte["cethiel_battu"]["total"]) == fois
 		and int(root.get_node("Sauvegarde").compte["cethiel_battu"]["premiere"]["niveau"]) >= 14, "la victoire laisse sa trace (%d)" % fois)
-	_verifier(await _attendre(func() -> bool: return _vagues._ecran != null, 400) and "VICTOIRE" in _vagues._ecran.texte() and "Cethiel vaincu" in _vagues._ecran.texte(),
-		"l'écran de victoire")
-	for i in 70:
-		await process_frame
-	_vagues._ecran.find_child("Action", true, false).pressed.emit()
-	await _images(10)
+	_verifier("Cethiel" in _vagues._sous_titre.text, "un message court : « %s »" % _vagues._sous_titre.text)
+	await _images(240)
+	_verifier(_vagues._ecran == null and _vagues._bilan.is_empty() and not paused, "aucun écran de fin")
+	_verifier(_joueur.assaut.prochaine == numero + 1 and not _joueur.assaut.gagnee and _joueur.personnage.obtenir_niveau() >= 14,
+		"la partie continue : vague %d, niveau %d" % [_joueur.assaut.prochaine, _joueur.personnage.obtenir_niveau()])
+	_verifier(not _ev._acteur("boss").visible and get_nodes_in_group("ennemis").any(func(e: Node) -> bool: return e.get_parent().name.begins_with("CorpsBoss")),
+		"le lac est calme, le corps de Cethiel attend d'être fouillé")
+	_verifier(_joueur.quetes.situation("quete_vagues") == "a_rendre", "Luthien attend : « %s »" % _vagues.phrase_pour("a_rendre"))
 
 
-func _recommencer() -> void:
-	print("\n-- Une nouvelle partie, puis un second combat --")
+func _la_suite() -> void:
+	print("\n-- Après Cethiel --")
 	_joueur.quetes.rendre("quete_vagues", _joueur.personnage, _joueur.inventaire)
-	await _images(120)
+	await _images(60)
 	_joueur.quetes.accepter("quete_vagues")
+	_verifier(await _attendre(func() -> bool: return _vagues._total > 0 and not _vagues.ennemis_vivants().is_empty(), 600)
+		and _vagues.numero == 11 and _vagues._total == 159 and not _ev.est_la_manche(), "vague 11 : %d squelettes, plus de Cethiel" % _vagues._total)
+	_verifier(_joueur.personnage.obtenir_niveau() >= 14 and _vagues._barre.visible, "le héros garde son niveau, le château sa barre")
+	_vagues.commande(PackedStringArray(["20"]))
+	await _images(60)
+	_verifier(_vagues.numero == 20 and not _ev.est_la_manche(), "vague 20 : Cethiel ne revient pas")
+	_vagues.commande(PackedStringArray(["stop"]))
 	await _images(30)
-	_verifier(_joueur.assaut.prochaine == 1 and _joueur.personnage.obtenir_niveau() == 1 and not _ev.est_la_manche(), "elle repart de la vague 1")
-	_verifier(not current_scene.get_node("Essais/IlesVolantes").visible or not _ev._acteur("boss").visible, "le lac est redevenu calme")
-	_joueur.quetes.passer("quete_premiers_os")
-	_joueur.personnage.definir_niveau(14)
-	await _images(200)
+	_joueur.assaut.essai = false
 
 
 func _les_autres_cartes() -> void:
