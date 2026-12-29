@@ -166,6 +166,8 @@ func _mesurer_le_heros() -> Dictionary:
 		await _poser()
 		await _images(60)
 		mesures[id] = await _retard(id)
+	await _poser()
+	mesures["esquive"] = await _esquive()
 	for touche in ["", "avancer"]:
 		await _poser()
 		mesures["lame " + touche] = await _trois_coups(touche)
@@ -310,6 +312,24 @@ func _retard(id: String) -> Dictionary:
 	return {"parti": parti, "depart": depart, "net": net}
 
 
+# Ce que l'esquive fait vraiment, image par image : le geste n'y est pour rien.
+func _esquive() -> Dictionary:
+	_combat.rendre_les_sorts()
+	var forme: CollisionShape3D = _joueur.get_node("Collision")
+	var depart := _joueur.global_position
+	var parti: bool = _combat.lancer("dash")
+	var images := []
+	for i in 40:
+		await _images(1)
+		var ici := _joueur.global_position - depart
+		images.append([snappedf(Vector2(ici.x, ici.z).length(), 0.001), _combat._dash_restant > 0.0, _combat._occupe > 0.0,
+			_combat._en_mort(), forme.disabled, snappedf(forme.global_position.y - _joueur.global_position.y, 0.001),
+			_joueur.collision_layer])
+	var compte := func(quoi: int) -> int: return images.filter(func(i: Array) -> bool: return i[quoi]).size()
+	return {"parti": parti, "images": images, "distance": images[-1][0], "elan": compte.call(1), "occupe": compte.call(2),
+		"protege": compte.call(3) + compte.call(4), "boite": (forme.shape as CapsuleShape3D).height}
+
+
 func _comparer(avant: Dictionary, apres: Dictionary) -> void:
 	print("\n-- Avant, après --")
 	for touche in ["avancer", "reculer"]:
@@ -321,6 +341,11 @@ func _comparer(avant: Dictionary, apres: Dictionary) -> void:
 		_verifier(avant[id]["parti"] and apres[id]["parti"] and apres[id]["depart"] <= avant[id]["depart"]
 			and apres[id]["net"] <= avant[id]["net"], "%s : bouge dès l'image %d, contre %d avant ; net à la %d, contre %d" % [
 				id, apres[id]["depart"], avant[id]["depart"], apres[id]["net"], avant[id]["net"]])
+	var esquive: Dictionary = apres["esquive"]
+	_verifier(esquive["parti"] and esquive["distance"] > 1.0 and esquive == avant["esquive"],
+		"l'esquive : mêmes positions et même protection à chaque image (%.2f m contre %.2f, élan de %d images contre %d, libre après %d contre %d, intouchable %d contre %d, boîte de %.2f m)" % [
+			esquive["distance"], avant["esquive"]["distance"], esquive["elan"], avant["esquive"]["elan"],
+			esquive["occupe"], avant["esquive"]["occupe"], esquive["protege"], avant["esquive"]["protege"], esquive["boite"]])
 	for touche in ["", "avancer"]:
 		_verifier(apres["lame " + touche].all(_au_bon_moment),
 			"les trois coups : la lame passe à l'image où ils portent, à %d près%s" % [A_PEU_PRES, " (en courant)" if touche != "" else ""])
