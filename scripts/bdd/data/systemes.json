@@ -103,6 +103,7 @@
 	"particules_hors_de_vue": false,
 	"murs_cassables": false,
 	"objets_realistes": false,
+	"gestes_realistes": false,
 	"themes_interface": false,
 	"chateau_cassable": false,
 	"styles": false,
