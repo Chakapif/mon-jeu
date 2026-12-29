@@ -146,7 +146,7 @@ func _tester_repos(lit: Node3D) -> void:
 	var part := float(_perso.obtenir_pv() - pv) / _perso.obtenir_pv_max()
 	_verifier(part > 0.38 and part < 0.45, "après 2 secondes, deux parts sur cinq (%.2f)" % part)
 	_verifier(lecteur.current_animation == "lit/Lie_Idle", "il est allongé")
-	var capes := _heros().knight.find_children("*", "SpringBoneSimulator3D", true, false)
+	var capes: Array = _heros().knight.find_children("*", "SpringBoneSimulator3D", true, false)
 	_verifier(capes.all(func(c: SpringBoneSimulator3D) -> bool: return not c.active), "sa cape est repliée (%d)" % capes.size())
 	_dire_la_pose(lit)
 	await _secondes(3.0)
