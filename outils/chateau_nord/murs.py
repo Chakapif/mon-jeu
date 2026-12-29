@@ -308,13 +308,14 @@ def coin(nom, volee, graine=22):
 	tour_ronde(P)
 	x, z = Piece("bras_x"), Piece("bras_z")
 	moitie(x, 2.9, 10, (5.2, 8.4))
+	# Une rambarde s'arrête à 4,70 m : du palier au chemin de ronde, le héros passe large.
 	x.choc("CollisionBrasX", (5, HM / 2, 0), (10, HM, EP))
-	coursive(x, 2.95, 10, ({"x": 3.75, "z": 4.7}.get(volee, 2.82), 9.9))
+	coursive(x, 2.95, 10, (4.7 if volee else 2.82, 9.9))
 	if volee == "x":
 		escalier(x, 10.9, 3.7)
 	moitie(z, -10, -2.9, (-5.2, -8.4))
 	z.choc("CollisionBrasZ", (-5, HM / 2, 0), (10, HM, EP))
-	coursive(z, -10, -2.95, (-9.9, {"x": -4.7, "z": -3.75}.get(volee, -2.82)))
+	coursive(z, -10, -2.95, (-9.9, -4.7 if volee else -2.82))
 	if volee == "z":
 		escalier(z, -10.9, -3.7)
 	P.greffer(x, tourne_y(math.pi))

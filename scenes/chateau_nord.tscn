@@ -27,7 +27,7 @@ size = Vector3(10, 6.2, 1.9)
 size = Vector3(7.05, 0.3, 2.05)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_6"]
-size = Vector3(6.15, 1.1, 0.16)
+size = Vector3(5.2, 1.1, 0.16)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_7"]
 size = Vector3(0.75, 6.2, 1.5)
@@ -271,7 +271,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.475, 6.05, -1.95)
 shape = SubResource("BoxShape3D_5")
 
 [node name="CollisionRambarde" type="CollisionShape3D" parent="Corner_NW"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.825, 6.7, -2.82)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.3, 6.7, -2.82)
 shape = SubResource("BoxShape3D_6")
 
 [node name="CollisionPalier" type="CollisionShape3D" parent="Corner_NW"]
@@ -369,7 +369,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.95, 6.05, -6.475)
 shape = SubResource("BoxShape3D_5")
 
 [node name="CollisionRambarde2" type="CollisionShape3D" parent="Corner_SW"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.82, 6.7, -6.825)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.82, 6.7, -7.3)
 shape = SubResource("BoxShape3D_6")
 
 [node name="CollisionPalier" type="CollisionShape3D" parent="Corner_SW"]
@@ -405,7 +405,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.475, 6.05, -1.95)
 shape = SubResource("BoxShape3D_5")
 
 [node name="CollisionRambarde" type="CollisionShape3D" parent="Corner_SE"]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.825, 6.7, -2.82)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.3, 6.7, -2.82)
 shape = SubResource("BoxShape3D_6")
 
 [node name="CollisionPalier" type="CollisionShape3D" parent="Corner_SE"]

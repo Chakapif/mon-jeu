@@ -83,6 +83,9 @@ func _lancer() -> void:
 	for nom: String in ESCALIERS:
 		await _tester_escalier(nom, ESCALIERS[nom])
 	_tester_interieurs(chateau)
+	await _tester_le_journal()
+	for allumee: bool in [false, true]:
+		await _tester_interrupteur(allumee)
 	await _tester_l_elephant()
 	print("\n=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
@@ -228,6 +231,81 @@ func _tester_interieurs(chateau: Node3D) -> void:
 	# Le sol est un seul maillage : il ne reçoit que huit lumières à la fois.
 	var lumieres := current_scene.get_node("CourChateauNord").find_children("*", "OmniLight3D", true, false)
 	_verifier(lumieres.size() == 8, "la cour a %d vraies lumières, le reste des feux n'est que flamme" % lumieres.size())
+
+
+# Les images par seconde, tant que le héros est dans la cour : jamais une ligne par image.
+func _tester_le_journal() -> void:
+	print("\n-- La vitesse dans la cour, au journal --")
+	var cour: Node = current_scene.get_node("CourChateauNord")
+	var heros: Node3D = current_scene.get_node("Player")
+	var lignes: Array[String] = []
+	var noter := func(ligne: String) -> void:
+		if ligne.contains("[cour]"):
+			lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(noter)
+	cour.bilan_s = 1.5
+	heros.global_position = Vector3(86.0, 0.1, -8.0)
+	var debut := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - debut < 2200:
+		await process_frame
+	heros.global_position = Vector3(40.0, 0.5, -10.0)
+	for i in 10:
+		await process_frame
+	root.get_node("Debug").ligne_notee.disconnect(noter)
+	for ligne in lignes:
+		print("  " + ligne)
+	_verifier(lignes.size() == 3 and lignes[0].contains("entré : ") and lignes[1].contains("en moyenne") and lignes[1].contains("au plus bas")
+		and lignes[2].contains("sorti après"), "une ligne en entrant, une en restant, une en sortant")
+
+
+# Le système éteint par sa ligne, ou depuis F1 (qui recharge la carte) : l'autre château
+# revient entier, et personne ne se retrouve dans un mur ni dans le vide.
+func _tester_interrupteur(allumee: bool) -> void:
+	print("\n-- %s --" % ("Rallumée" if allumee else "Éteinte sur la carte d'essai"))
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("chateau_nord", allumee)
+	await _ouvrir("essai")
+	var chateau: Node3D = current_scene.get_node("Chateau")
+	_verifier(chateau.scene_file_path == (NOUVEAU if allumee else ANCIEN) and current_scene.has_node("CourChateauNord") == allumee,
+		"le bon château, avec sa cour ou sans elle")
+	var etals := current_scene.get_node("Essais/Marche").find_children("Etal*", "StaticBody3D", false, false)
+	_verifier(etals.size() == 3 and etals.all(func(e: Node) -> bool: return e.find_children("*", "MeshInstance3D", true, false).is_empty() == allumee),
+		"les étals ont l'allure de ce château")
+	for cas: Array in [["Mur_Nord_1", Vector3(84, 1.5, -20), Vector3(84, 1.5, -36)], ["Mur_Ouest", Vector3(66, 1.5, 14), Vector3(54, 1.5, 14)]]:
+		var touche := _espace().intersect_ray(PhysicsRayQueryParameters3D.create(cas[1], cas[2], Calques.DECOR))
+		_verifier(not touche.is_empty() and touche["collider"].name == cas[0], "%s arrête un corps" % cas[0])
+	var navigation := Navigation.pour(current_scene)
+	while not navigation.est_prete():
+		await physics_frame
+	for lieu: String in ["l'armurier", "la marchande d'armes", "Gaspard", "Mélusine", "le coffre", "la porte de la grande tour", "la tour de guet"]:
+		var but := Vector3(LIEUX[lieu].x, 0, LIEUX[lieu].y)
+		_verifier(_longueur(navigation, Vector3(54, 0, -10), but, PRES) < 120.0, "du dehors, un chemin va jusqu'à : %s" % lieu)
+	var gens := get_nodes_in_group("pnj_amicaux") + get_nodes_in_group("coffres")
+	var fautes: Array[String] = []
+	for qui: Node3D in gens:
+		if not _bien_pose(qui.global_position, chateau, 1.0):
+			fautes.append("%s en %s" % [qui.name, qui.global_position.snappedf(0.1)])
+	_verifier(gens.size() >= 6 and fautes.is_empty(), "%d habitants et coffres, aucun dans un mur ni dans le vide %s" % [gens.size(), fautes])
+	# La partie rechargée rend sa place au héros si elle est bonne ; sinon, retour au départ.
+	var heros: CharacterBody3D = current_scene.get_node("Player")
+	for place: Vector3 in [Vector3(66, 6.25, -28.2), Vector3(98.3, 0.05, -15.8), Vector3(99.6, 0.1, 26.3), Vector3(105, 13.3, 1), Vector3(93.7, 0.05, -30), Vector3(80, 0.05, -5)]:
+		var rendue: bool = root.get_node("Sauvegarde").position_valide(heros, place)
+		_verifier(not rendue or _bien_pose(place, chateau, 14.0), "héros enregistré en %s : %s" % [place, "gardé, libre et au-dessus d'un sol" if rendue else "renvoyé au départ"])
+
+
+# Ni pris dans une pierre du château ou de la cour, ni à plus de [param chute] mètres d'un sol.
+func _bien_pose(place: Vector3, chateau: Node, chute: float) -> bool:
+	var boule := PhysicsShapeQueryParameters3D.new()
+	boule.shape = SphereShape3D.new()
+	boule.shape.radius = 0.2
+	boule.transform.origin = place + Vector3.UP
+	boule.collision_mask = Calques.DECOR
+	for touche in _espace().intersect_shape(boule):
+		var corps: Node = touche["collider"]
+		if chateau.is_ancestor_of(corps) or current_scene.has_node("CourChateauNord") and current_scene.get_node("CourChateauNord").is_ancestor_of(corps):
+			return false
+	var vers_le_bas := PhysicsRayQueryParameters3D.create(place + Vector3.UP, place + Vector3.DOWN * chute, Calques.DECOR)
+	return not _espace().intersect_ray(vers_le_bas).is_empty()
 
 
 # Il n'entre que par les murs qu'il casse : derrière chaque brèche, rien ne doit l'arrêter.
