@@ -24,6 +24,9 @@ func _initialize() -> void:
 
 
 func _lancer() -> void:
+	Catalogue.choisir_reglages("essai")
+	root.get_node("Joueur").relire_donnees()  # la carte ne le refera pas : ses réglages sont déjà là
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(_scene)
 	var bulle := _scene.get_node_or_null("BulleEnnemis")
