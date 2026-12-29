@@ -835,7 +835,7 @@ func _tester_rien_ne_touche_pendant_la_bascule() -> void:
 		_verifier(vu["pendant"].is_empty() and vu["vie"] == 0 and vu["retenus"] == ["feu/ombre"], "elle rejoue « %s » vers lui : rien %s, retenu %s" % [cas[0], vu["pendant"], vu["retenus"]])
 	# Les vrais fantômes, demandés trop tard : leur coup tombe pendant le demi-tour.
 	for cas: Array in [["air", 2.35], ["eau", 2.35], ["feu", 2.35], ["terre", 3.4]]:
-		await _dresser(5)
+		await _dresser(4)  # au dernier assaut, plus de bascule
 		_poser(la)
 		var fantome: Fantome = _ajouter_des_fantomes([cas[0]], false).fantomes.de(cas[0])
 		vu = await _une_bascule(5.0, {cas[1]: fantome.attaquer.bind(_joueur), 0.6: _sauter if cas[0] == "terre" else func() -> void: pass})
@@ -843,7 +843,7 @@ func _tester_rien_ne_touche_pendant_la_bascule() -> void:
 	# Celui de la foudre a le droit de lancer ; de loin, sa boule met plus de temps que prévu.
 	var retenues := 0
 	for avant: float in [5.6, 5.8, 6.0, 6.2]:
-		await _dresser(5)
+		await _dresser(4)  # au dernier assaut, plus de bascule
 		_poser(Vector3(0.0, 0.0, 22.0))
 		var fantomes: Fantomes = _ajouter_des_fantomes(["foudre"], false).fantomes
 		fantomes.de("foudre").global_position = HAUT + Vector3(0.0, 0.0, -22.5)
