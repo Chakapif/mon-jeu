@@ -70,6 +70,7 @@ func _tester_recruter() -> void:
 	var loin: Array = _compagnie.debout().filter(func(m: Node3D) -> bool: return m.global_position.distance_to(_compagnie.place_de(m)) > 2.5)
 	_verifier(loin.is_empty(), "chacun à sa place, derrière la porte")
 	_verifier(_compagnie.debout().all(func(m: Node3D) -> bool: return m.lecteur.is_playing() and not m.is_in_group("ennemis")), "animés, et jamais des ennemis")
+	_verifier(get_nodes_in_group("mercenaires").size() == 6, "la porte qu'ils gardent est défendue (siege.json, « defenseurs »)")
 
 
 func _tester_ils_se_battent() -> void:
