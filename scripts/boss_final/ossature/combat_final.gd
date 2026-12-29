@@ -675,6 +675,8 @@ func _surveiller_les_chutes() -> void:
 			# Chaque plateforme rattrape les siens ; ceci n'est qu'un filet.
 			if joueur.global_position.y < plateforme.global_position.y - float(_reglages["filet"]):
 				OutilsJoueur.poser(joueur, plateforme.arrivee())
+		elif _emporte_par_le_demi_tour():
+			continue  # au bord, son arc passe loin sous la dalle : il ne tombe pas, il est porté
 		elif dalle.tombe(joueur.global_position):
 			if etape == Etape.FIN:  # la scène ne punit plus personne
 				OutilsJoueur.poser(joueur, dalle.rattrapage(joueur.global_position))
@@ -686,6 +688,11 @@ func _surveiller_les_chutes() -> void:
 				OutilsJoueur.combat(joueur).tuer(true)
 		elif joueur.global_position.distance_to(ici) > float(_reglages["lieu"]["nuit_rayon"]):
 			OutilsJoueur.poser(joueur, dalle.arrivee())
+
+
+# Le Sorcier de l'ossature, lui, n'a pas de dalles qui se retournent.
+func _emporte_par_le_demi_tour() -> bool:
+	return "terrain" in sorcier and sorcier.terrain != null and sorcier.terrain.en_retournement
 
 
 # --- Pour les essais ------------------------------------------------------------
