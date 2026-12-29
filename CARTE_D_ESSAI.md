@@ -42,9 +42,11 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Isaure : chaque arme et chaque bouclier en deux qualités | jouable |
 | Dôme magique | jouable |
 | Donjon ouvert, on monte sur le toit | jouable |
-| Dragon vert toujours ciblable | jouable |
-| Dragon volant | jouable |
+| Le dragon volant s'appelle Vorndrak | jouable |
+| Vorndrak toujours ciblable | jouable |
+| Vorndrak, le dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Les effets des dragons | jouable |
 | Éléphant de guerre | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
@@ -101,6 +103,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
+| Vorndrak vole plus naturellement | jouable |
 | Tremplin et vol plané | jouable |
 
 ## Changer la partie sans fermer le jeu
@@ -323,7 +326,7 @@ Dans la fenêtre de Maëlle, le coffre personnel et le menu d'Échap, les bouton
 
 Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand tout est légendaire au niveau 60, tu reçois de l'or et des potions à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
-- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
+- **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, Vorndrak.
 - **Comment l'essayer** : Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.
 - **Pour le mettre dans le jeu** : Mettre "butin_a_niveau": true dans scripts/bdd/data/systemes.json et enlever sa ligne de scripts/bdd/data/essai/systemes.json. Reporter les dégâts et l'armure de essai/objets.json dans objets.json, et categories, armures et tout_au_maximum de essai/butin.json dans butin.json.
 
@@ -435,7 +438,7 @@ Tab cible l'ennemi suivant, Maj+Tab le précédent, sans l'attaquer. Le clic dro
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
 
-La cible n'est plus perdue avec la distance, Tab porte plus loin et le dragon vert reste ciblable à portée de sort.
+La cible n'est plus perdue avec la distance, Tab porte plus loin et Vorndrak, le dragon vert, reste ciblable à portée de sort.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Cibler le dragon pendant un vol de combat, puis s'éloigner.
@@ -686,17 +689,31 @@ La grande tour du château a une vraie porte (un clic droit l'ouvre et la referm
 | Orientation du donjon (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
 | Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
 
-## Dragon vert toujours ciblable
+## Le dragon volant s'appelle Vorndrak
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Le dragon vert se cible et se blesse dès qu'il est à portée.
+Son nom s'affiche partout : sur sa barre de vie, dans la cible, et quand il te tue. Sur les autres cartes, il reste « Dragon vert ».
+
+- **Où** : Dans les airs, au-dessus des îles.
+- **Comment l'essayer** : Prendre un vol de combat, viser le dragon et lire sa barre de vie.
+- **Pour le mettre dans le jeu** : Ajouter le nom de la carte à "dragon_nomme" dans scripts/bdd/data/systemes_reserves.json, mettre "dragon_nomme": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Son nom | Vorndrak | Vorndrak | `scripts/bdd/data/dragon_combat.json` |
+
+## Vorndrak toujours ciblable
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Vorndrak, le dragon vert, se cible et se blesse dès qu'il est à portée.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Pendant un vol de combat, viser le dragon vert.
+- **Comment l'essayer** : Pendant un vol de combat, viser Vorndrak.
 - **Pour le mettre dans le jeu** : Mettre "dragon_toujours_ciblable": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
-## Dragon volant
+## Vorndrak, le dragon volant
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
@@ -722,6 +739,21 @@ Les os volent quand un squelette meurt.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Les effets des dragons
+
+**État** : jouable (suivi : [#0](https://github.com/Chakapif/mon-jeu/issues/0))
+
+Les attaques de Cethiel et de Vorndrak se lisent dans le décor : l'herbe roussit et fume avant le souffle, le sol se fend et se soulève avant le coup de pied, la charge et le piqué, un talus de terre se lève et fume avant le mur de feu, des rochers en feu montent avant les météorites. Un mince bord braise suit la limite exacte. Au coup : pics de roche, terre projetée, vraies flammes et fumée épaisse. La terre et la braise pour Cethiel, un feu vert-de-gris pour Vorndrak. Zones, dégâts et délais sont ceux d'avant.
+
+- **Où** : Contre Cethiel, au lac, et contre Vorndrak dans les airs.
+- **Comment l'essayer** : Laisser Cethiel frapper le sol puis souffler, et sortir du bord braise à temps.
+- **Pour le mettre dans le jeu** : Ajouter le nom de la carte à "effets_dragons" dans scripts/bdd/data/systemes_reserves.json, mettre "effets_dragons": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Combien de flammes, de fumée et de pierres (à baisser d'abord si le jeu ralentit) | { "souffle": { "scene": "souffle", "geste": "esquiver", "morceau_m": 1.15, "epaisseur_m": 0.5, "levees": 0.3, "reste_s": 8.0, "sol": { "roussit": 1.0, "couve": 1.0, "fend_m": 0.13, "leve_m": 0.3, "penche": 0.5, "tremble": 0.5, "onde_s": 0.45, "refroidit_s": 6.0, "retombe_s": 0.8, "pose_s": 4.5 }, "fumees": 46.0, "braises": 130.0, "brins": 60.0, "jet": 150.0, "roule": 60.0, "flammes": 95.0, "panache": 44.0, "etincelles": 130.0, "traine_s": 0.35 }, "pied": { "scene": "coup_de_pied", "geste": "esquiver", "morceau_m": 0.85, "epaisseur_m": 0.6, "levees": 0.55, "reste_s": 6.0, "sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.35, "chauffe_du_coup": 0.5, "fend_m": 0.17, "leve_m": 0.32, "penche": 0.6, "tremble": 1.0, "depart_m": 2.0, "onde_s": 0.12, "refroidit_s": 1.6, "projette": 4.2, "pose_s": 3.2 }, "gravats": 90.0, "poussieres": 26.0, "pics_pas_m": 0.62, "pics_haut_m": [1.3, 2.7], "pics_tient_s": 1.25, "pierres": 70.0, "nuage": 60.0, "etincelles": 40.0 }, "charge": { "scene": "charge", "geste": "esquiver", "morceau_m": 1.0, "epaisseur_m": 0.55, "levees": 0.45, "reste_s": 7.0, "sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.3, "chauffe_du_coup": 0.35, "fend_m": 0.16, "leve_m": 0.26, "penche": 0.5, "tremble": 0.9, "refroidit_s": 1.6, "projette": 4.5, "pose_s": 3.5 }, "gravats": 80.0, "poussieres": 24.0, "mottes": 70.0, "nuage": 60.0 }, "pique": { "scene": "pique", "geste": "esquiver", "morceau_m": 1.0, "epaisseur_m": 0.8, "levees": 0.5, "reste_s": 9.0, "sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.25, "chauffe_du_coup": 0.3, "fend_m": 0.2, "leve_m": 0.35, "penche": 0.7, "tremble": 0.7, "onde_s": 0.1, "refroidit_s": 2.0, "projette": 6.0, "pose_s": 5.0 }, "vent": 60.0, "brins": 110.0, "pierres": 90.0, "dalles": 26.0, "dalles_tiennent_s": 4.0, "nuage": 80.0 }, "mur": { "_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes.", "leve_m": 1.5, "fumees_par_point": 6.0, "gravats_par_point": 3.0, "flammes_par_point": 5.0, "flamme_m": [6.5, 10.5], "roule_par_point": 0.0, "energie": 0.9, "lampe": 1.2, "jet": 150.0 }, "flaque": { "_": "Le feu que laisse un piqué : le même dessin, plus bas.", "leve_m": 0.25, "fumees_par_point": 0.0, "gravats_par_point": 2.0, "flammes_par_point": 7.0, "flamme_m": [2.2, 4.6], "roule_par_point": 0.0, "energie": 0.9, "lampe": 0.4 }, "meteore": { "scene": "meteore", "geste": "esquiver", "morceau_m": 0.8, "epaisseur_m": 0.5, "levees": 0.4, "reste_s": 6.5, "sol": { "roussit": 1.0, "couve": 0.8, "fend_m": 0.12, "leve_m": 0.14, "penche": 0.5, "tremble": 0.4, "onde_s": 0.06, "refroidit_s": 5.0, "projette": 5.0, "pose_s": 3.5 }, "braises": 40.0, "fumees": 12.0, "gerbe": 26.0, "flammes": 16.0, "pierres": 34.0, "dalles": 11.0, "nuage": 22.0 }, "chute": { "_": "Le corps de Vorndrak s\'écrase : personne n\'est blessé, donc pas de bord.", "scene": "pique", "geste": "aucun", "morceau_m": 1.1, "epaisseur_m": 0.8, "levees": 0.5, "reste_s": 14.0, "sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.0, "chauffe_du_coup": 0.0, "fend_m": 0.2, "leve_m": 0.3, "penche": 0.7, "tremble": 0.7, "onde_s": 0.12, "refroidit_s": 1.0, "projette": 6.0, "pose_s": 9.0 }, "vent": 30.0, "brins": 60.0, "pierres": 90.0, "dalles": 24.0, "dalles_tiennent_s": 9.0, "nuage": 90.0 }, "griffes": { "_": "Au moment du coup, sans annonce : trois sillons (effets_dragons/griffes.gd).", "long_m": 2.6, "large_m": 0.62, "ecart_m": 0.55, "reste_s": 3.5 } } | { "souffle": { "scene": "souffle", "geste": "esquiver", "morceau_m": 1.15, "epaisseur_m": 0.5, "levees": 0.3, "reste_s": 8.0, "sol": { "roussit": 1.0, "couve": 1.0, "fend_m": 0.13, "leve_m": 0.3, "penche": 0.5, "tremble": 0.5, "onde_s": 0.45, "refroidit_s": 6.0, "retombe_s": 0.8, "pose_s": 4.5 }, "fumees": 46.0, "braises": 130.0, "brins": 60.0, "jet": 150.0, "roule": 60.0, "flammes": 95.0, "panache": 44.0, "etincelles": 130.0, "traine_s": 0.35 }, "pied": { "scene": "coup_de_pied", "geste": "esquiver", "morceau_m": 0.85, "epaisseur_m": 0.6, "levees": 0.55, "reste_s": 6.0, "sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.35, "chauffe_du_coup": 0.5, "fend_m": 0.17, "leve_m": 0.32, "penche": 0.6, "tremble": 1.0, "depart_m": 2.0, "onde_s": 0.12, "refroidit_s": 1.6, "projette": 4.2, "pose_s": 3.2 }, "gravats": 90.0, "poussieres": 26.0, "pics_pas_m": 0.62, "pics_haut_m": [1.3, 2.7], "pics_tient_s": 1.25, "pierres": 70.0, "nuage": 60.0, "etincelles": 40.0 }, "charge": { "scene": "charge", "geste": "esquiver", "morceau_m": 1.0, "epaisseur_m": 0.55, "levees": 0.45, "reste_s": 7.0, "sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.3, "chauffe_du_coup": 0.35, "fend_m": 0.16, "leve_m": 0.26, "penche": 0.5, "tremble": 0.9, "refroidit_s": 1.6, "projette": 4.5, "pose_s": 3.5 }, "gravats": 80.0, "poussieres": 24.0, "mottes": 70.0, "nuage": 60.0 }, "pique": { "scene": "pique", "geste": "esquiver", "morceau_m": 1.0, "epaisseur_m": 0.8, "levees": 0.5, "reste_s": 9.0, "sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.25, "chauffe_du_coup": 0.3, "fend_m": 0.2, "leve_m": 0.35, "penche": 0.7, "tremble": 0.7, "onde_s": 0.1, "refroidit_s": 2.0, "projette": 6.0, "pose_s": 5.0 }, "vent": 60.0, "brins": 110.0, "pierres": 90.0, "dalles": 26.0, "dalles_tiennent_s": 4.0, "nuage": 80.0 }, "mur": { "_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes.", "leve_m": 1.5, "fumees_par_point": 6.0, "gravats_par_point": 3.0, "flammes_par_point": 5.0, "flamme_m": [6.5, 10.5], "roule_par_point": 0.0, "energie": 0.9, "lampe": 1.2, "jet": 150.0 }, "flaque": { "_": "Le feu que laisse un piqué : le même dessin, plus bas.", "leve_m": 0.25, "fumees_par_point": 0.0, "gravats_par_point": 2.0, "flammes_par_point": 7.0, "flamme_m": [2.2, 4.6], "roule_par_point": 0.0, "energie": 0.9, "lampe": 0.4 }, "meteore": { "scene": "meteore", "geste": "esquiver", "morceau_m": 0.8, "epaisseur_m": 0.5, "levees": 0.4, "reste_s": 6.5, "sol": { "roussit": 1.0, "couve": 0.8, "fend_m": 0.12, "leve_m": 0.14, "penche": 0.5, "tremble": 0.4, "onde_s": 0.06, "refroidit_s": 5.0, "projette": 5.0, "pose_s": 3.5 }, "braises": 40.0, "fumees": 12.0, "gerbe": 26.0, "flammes": 16.0, "pierres": 34.0, "dalles": 11.0, "nuage": 22.0 }, "chute": { "_": "Le corps de Vorndrak s\'écrase : personne n\'est blessé, donc pas de bord.", "scene": "pique", "geste": "aucun", "morceau_m": 1.1, "epaisseur_m": 0.8, "levees": 0.5, "reste_s": 14.0, "sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.0, "chauffe_du_coup": 0.0, "fend_m": 0.2, "leve_m": 0.3, "penche": 0.7, "tremble": 0.7, "onde_s": 0.12, "refroidit_s": 1.0, "projette": 6.0, "pose_s": 9.0 }, "vent": 30.0, "brins": 60.0, "pierres": 90.0, "dalles": 24.0, "dalles_tiennent_s": 9.0, "nuage": 90.0 }, "griffes": { "_": "Au moment du coup, sans annonce : trois sillons (effets_dragons/griffes.gd).", "long_m": 2.6, "large_m": 0.62, "ecart_m": 0.55, "reste_s": 3.5 } } | `scripts/bdd/data/effets_dragons.json` |
+| Couleurs de chaque dragon | { "cethiel": { "_": "Roche brune fendue par la braise.", "feu": "ff6a1e", "coeur": "ffce7a", "braise": "d2561c", "fumee": "2b2624", "poussiere": "6b5a48", "roche": "8a6f5c", "brin": "6b5227", "teinter": 0.35, "sol": { "teinte_herbe": "9aa07c", "teinte_terre": "a08468", "seche": "7a5c26", "suie": "0d0a08", "braise": "d2561c", "vive": "ffb347" } }, "vorndrak": { "_": "Tout son feu est vert-de-gris : sa signature (choix de l\'utilisateur, 28 décembre). Suie et vent.", "feu": "2f9670", "coeur": "6fd0a4", "braise": "2c8a66", "fumee": "1d2420", "couve": "7f8d80", "poussiere": "675c46", "roche": "77756a", "brin": "5e5a2a", "teinter": 1.0, "sol": { "teinte_herbe": "8f9a76", "teinte_terre": "8f7d62", "seche": "6c5f2c", "suie": "0a0c0a", "braise": "2c8a66", "vive": "6fd0a4" } } } | { "cethiel": { "_": "Roche brune fendue par la braise.", "feu": "ff6a1e", "coeur": "ffce7a", "braise": "d2561c", "fumee": "2b2624", "poussiere": "6b5a48", "roche": "8a6f5c", "brin": "6b5227", "teinter": 0.35, "sol": { "teinte_herbe": "9aa07c", "teinte_terre": "a08468", "seche": "7a5c26", "suie": "0d0a08", "braise": "d2561c", "vive": "ffb347" } }, "vorndrak": { "_": "Tout son feu est vert-de-gris : sa signature (choix de l\'utilisateur, 28 décembre). Suie et vent.", "feu": "2f9670", "coeur": "6fd0a4", "braise": "2c8a66", "fumee": "1d2420", "couve": "7f8d80", "poussiere": "675c46", "roche": "77756a", "brin": "5e5a2a", "teinter": 1.0, "sol": { "teinte_herbe": "8f9a76", "teinte_terre": "8f7d62", "seche": "6c5f2c", "suie": "0a0c0a", "braise": "2c8a66", "vive": "6fd0a4" } } } | `scripts/bdd/data/effets_dragons.json` |
 
 ## Éléphant de guerre
 
@@ -796,7 +828,7 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 |---|---|---|---|
 | Ennemis normaux | peu_commun | peu_commun | `scripts/bdd/data/regle_degats.json` |
 | Gardiens des îles | rare | rare | `scripts/bdd/data/regle_degats.json` |
-| Cethiel et le dragon vert | rare | rare | `scripts/bdd/data/regle_degats.json` |
+| Cethiel et Vorndrak | rare | rare | `scripts/bdd/data/regle_degats.json` |
 | Miniboss du boss final | rare | rare | `scripts/bdd/data/regle_degats.json` |
 | Sorcier | epique | epique | `scripts/bdd/data/regle_degats.json` |
 | Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
@@ -1693,6 +1725,21 @@ Le joueur et les squelettes vont deux fois plus vite. Le dash suit, et il va plu
 | Vitesse du squelette arbalétrier (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette mage de feu (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
 | Vitesse du squelette mage de foudre (m/s) | 3.5 | 7 | `scripts/bdd/data/pnjs.json` |
+
+## Vorndrak vole plus naturellement
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Il penche dans les virages, ses battements ne sont jamais réguliers, son corps monte et descend avec ses ailes, sa tête regarde où il va et sa queue suit avec retard. Son trajet et ce qu'on peut frapper ne changent pas.
+
+- **Où** : Dans le ciel, partout sur la carte.
+- **Comment l'essayer** : Lever la caméra et le regarder tourner, puis cracher son mur de feu.
+- **Pour le mettre dans le jeu** : Ajouter le nom de la carte à "vol_naturel" dans scripts/bdd/data/systemes_reserves.json, mettre "vol_naturel": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Inclinaison la plus forte | voir le fichier | voir le fichier | `scripts/vol_naturel.gd` |
+| Retard de la queue (s par os) | voir le fichier | voir le fichier | `scripts/vol_naturel.gd` |
 
 ## Tremplin et vol plané
 
