@@ -39,6 +39,12 @@ fichier. Rien ne vient du site makehumancommunity.org.
     # license CC0
     name Pants_Wool
 
+=== src/assets/clothes/punkduck_medieval_dress/punkduck_medieval_dress.mhclo
+    https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker, commit 01e848fdb85cd270228027bf7e1bb8eb85ac47d4
+    # author punkduck
+    # license CC BY 4.0
+    name MedievalDress
+
 === skins/old_caucasian_male/old_caucasian_male.mhmat
     https://github.com/Ismail-Bzk/Synthetic_Face_Generator, commit 2724d9193ced47c4589ac368785cc06e6d0b259d
     # This asset was explicitly released as CC0 in september 2020. The license
@@ -47,6 +53,15 @@ fichier. Rien ne vient du site makehumancommunity.org.
     # Copyright (C) 2020 Joel Palmius
     # Copyright (C) 2020 Jonas Hauquier
     name old_caucasian_male
+
+=== skins/young_caucasian_female/young_caucasian_female.mhmat
+    https://github.com/Ismail-Bzk/Synthetic_Face_Generator, commit 2724d9193ced47c4589ac368785cc06e6d0b259d
+    # This asset was explicitly released as CC0 in september 2020. The license
+    # The copyright holders at the point of the release to CC0 were:
+    # Copyright (C) 2020 Data Collection AB, https://www.datacollection.se
+    # Copyright (C) 2020 Joel Palmius
+    # Copyright (C) 2020 Jonas Hauquier
+    name young_caucasian_female
 
 === eyebrows/eyebrow001/eyebrow001.mhclo
     https://github.com/Ismail-Bzk/Synthetic_Face_Generator, commit 2724d9193ced47c4589ac368785cc06e6d0b259d
