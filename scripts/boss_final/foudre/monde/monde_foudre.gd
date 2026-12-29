@@ -62,7 +62,11 @@ func _ready() -> void:
 	_poser_la_coupole()
 	_poser_les_montagnes()
 	add_child(_eclairs)
-	_eclairs.preparer(_sommets)
+	if Catalogue.systeme_actif(Courant.SYSTEME):
+		_eclairs.preparer(_sommets)
+	else:
+		_eclairs.hide()
+		_attente = INF
 	visible = false
 
 
@@ -93,6 +97,8 @@ func brume() -> Color:
 
 ## Les pointes de fer et leurs arcs. Voir arcs.gd, planter().
 func planter(demi: float, reperes: Array[Transform3D], rayon: float) -> void:
+	if not Catalogue.systeme_actif(Courant.SYSTEME):
+		return
 	var arcs := Arcs.new()
 	arcs.name = "Arcs"
 	add_child(arcs)

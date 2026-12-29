@@ -1,0 +1,35 @@
+{
+	"id": "orage_electrique",
+	"nom": "L'électricité du monde de la foudre",
+	"description": "Chez l'esprit de la foudre : de grands éclairs dans le ciel, du courant dans les fissures des dalles, des arcs et des étincelles aux pointes de fer. C'est du décor : aucun ne blesse, et le courant s'éteint autour d'une attaque annoncée.",
+	"ou": "Le combat final, plateforme de la foudre.",
+	"lieu": null,
+	"comment": "Entrée, puis /plateforme foudre. Pour comparer, l'éteindre dans F1 et refaire /plateforme foudre. À éteindre si l'image ralentit.",
+	"reglages": [
+		{
+			"nom": "Un grand éclair toutes les (s, de - à)",
+			"fichier": "scripts/bdd/data/boss_final/monde_foudre.json",
+			"cle": "eclairs.toutes_les_s"
+		},
+		{
+			"nom": "Lumière d'un grand éclair",
+			"fichier": "scripts/bdd/data/boss_final/monde_foudre.json",
+			"cle": "eclairs.energie"
+		},
+		{
+			"nom": "Ombres des grands éclairs",
+			"fichier": "scripts/bdd/data/boss_final/monde_foudre.json",
+			"cle": "eclairs.ombres"
+		},
+		{
+			"nom": "Force des arcs",
+			"fichier": "scripts/bdd/data/boss_final/monde_foudre.json",
+			"cle": "arcs.force"
+		}
+	],
+	"etat": "jouable",
+	"issue": 300,
+	"passer_au_jeu": "Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).",
+	"noeud": "",
+	"systeme": "orage_electrique"
+}
