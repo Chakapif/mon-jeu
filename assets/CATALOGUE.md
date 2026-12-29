@@ -22,6 +22,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.tx
 
 - Utilisé dans le jeu (glb) : `gueule`, `tentacule`, `tete`
 
+### `assets/boss_final/neant`
+
+Licence : par fichier, voir `assets/boss_final/neant/SOURCES.md`. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `portail`
+
 ### `assets/boss_final/ver`
 
 Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés.
@@ -310,6 +318,18 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 
 - Utilisé dans le jeu (glb) : `sorcier`
 
+### `banque/polyhaven/ruines`
+
+Licence : par fichier, voir `banque/polyhaven/ruines/SOURCES.md`. 6 modèles, dont 0 utilisés.
+
+#### Nature (4)
+
+- En réserve (glb) : `moon_rock_01`, `moon_rock_03`, `moon_rock_05`, `moon_rock_06`
+
+#### Objets (2)
+
+- En réserve (glb) : `gothic_statue`, `modular_fort_01`
+
 ### `banque/polypizza/creatures`
 
 Licence : par fichier, voir `banque/polypizza/creatures/SOURCES.md`. 20 modèles, dont 0 utilisés.
@@ -412,6 +432,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 |---|---|---|---|---|
 | `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
+| `assets/boss_final/neant` | images | 10 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
@@ -445,6 +466,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/kaykit/skeletons` | images | 1 | 5 | CC0 |
 | `assets/kaykit/weapons` | images | 0 | 1 | CC0 |
 | `assets/matieres` | images | 8 | 0 | par fichier, voir `assets/matieres/SOURCES.md` |
+| `assets/metiers` | images | 0 | 3 | par fichier, voir `assets/metiers/SOURCES.md` |
 | `assets/musiques/combat` | sons | 1 | 0 | CC0 |
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
