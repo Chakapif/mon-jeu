@@ -6,6 +6,7 @@
 uniform float leve_m = 0.25;   // de combien les plus hauts se lèvent
 uniform float penche = 0.35;   // de combien ils basculent, en radians
 uniform float tremble = 0.0;
+uniform vec3 depot : source_color = vec3(0.1);  // sa croûte, s'il fige
 
 varying vec3 repos;
 varying float jour;
@@ -37,7 +38,10 @@ void vertex() {
 void fragment() {
 	float cassure = texture(bruit, repos.xz * 0.9 + UV.yy * 0.3).r;
 	vec3 vu = sol_vu(a_l_ecran(repos, PROJECTION_MATRIX * VIEW_MATRIX * MODEL_MATRIX), COLOR.rgb);
-	vec3 pierre_ici = mix(vu * pow(jour, 1.4), max(vu, COLOR.rgb * 0.5) * (0.25 + 0.5 * cassure) * (0.5 + 0.5 * jour), UV.y);
+	if (fige > 0.0) {
+		vu = mix(vu, basalte(repos.xz, depot), fige);
+	}
+	vec3 pierre_ici = mix(vu * pow(jour, 1.4), max(vu, COLOR.rgb * 0.5 * (1.0 - fige)) * (0.25 + 0.5 * cassure) * (0.5 + 0.5 * jour), UV.y);
 	// L'arête prend la lumière : une cassure fraîche.
 	float arete = (1.0 - smoothstep(0.0, 0.035, UV.x)) * (1.0 - UV.y);
 	// La lumière du boss monte d'en dessous : elle lèche les côtés et mord sur l'arête.

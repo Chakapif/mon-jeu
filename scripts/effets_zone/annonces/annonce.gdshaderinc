@@ -21,8 +21,18 @@ uniform float rond_m = 0.0;  // les angles s'arrondissent, vers le dedans : 5 cm
 uniform vec3 lueur : source_color = vec3(0.3, 0.35, 0.5);  // la lumière de ce boss, au plus vif
 uniform vec3 autour : source_color = vec3(0.12, 0.14, 0.2);  // et sur la pierre, plus loin
 uniform float rayonne = 0.0;  // de 0 à 1 : elle sort des fentes et éclaire la pierre autour
+uniform float fige = 0.0;     // de 0 à 1 : le sol fige en croûte noire, comme de la lave qui refroidit
 uniform float part = 0.0;
 uniform float age = -1.0;    // secondes depuis le coup ; négatif : pas encore
+
+// Une croûte de basalte : son grain, et ses plis d'un côté à l'ombre, de l'autre au jour.
+vec3 basalte(vec2 p, vec3 teinte) {
+	float n = texture(bruit, p * 0.31).r;
+	float m = texture(bruit, p * 1.27 + (n - 0.5) * 0.15).b;
+	float h = 0.62 * n + 0.38 * m;
+	float pli = clamp((dFdx(h) - dFdy(h)) * 7.0, -1.0, 1.0);
+	return teinte * max(0.35 + 1.25 * h + 0.6 * pli, 0.1);
+}
 
 // Mètres jusqu'au bord (négatif dehors), et place le long du contour.
 void mesurer(vec2 p, out float dedans, out float le_long) {

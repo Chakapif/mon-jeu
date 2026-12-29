@@ -15,6 +15,7 @@ uniform float griffes = 0.0;      // trois ombres se resserrent au milieu
 uniform float aspire = 0.0;       // la poussière file en traînées le long de Z, vers lui
 uniform vec3 poudre : source_color = vec3(0.3);
 uniform bool souleve = false;     // des morceaux se lèvent (plaques.gdshader) : dessous, le vide
+uniform float trace_s = 0.0;      // après le coup, il reste fendu et noirci aussi longtemps
 
 varying vec2 place;
 varying vec2 au_bord;  // sol_brise.gd, nappe_entiere()
@@ -40,6 +41,9 @@ void fragment() {
 	vec4 gros = grain(place, 0.13, pixel);
 	vec4 fin = grain(place, 0.62, pixel);
 	float w = travail(place);
+	if (trace_s > 0.0 && age >= 0.0) {
+		w = max(w, 0.95 * (1.0 - smoothstep(0.55, 1.0, age / trace_s)));
+	}
 	float libre = souleve ? lache(place, UV.y) : 0.0;
 
 	// Parer, par la matière : près du bord, c'est l'or qui brûle au fond des fentes, même chez
@@ -61,6 +65,13 @@ void fragment() {
 	float suie = noircit * w * smoothstep(0.75, 0.25, fin.r * 0.45 + gros.r * 0.85 - 0.2 * exp(-UV.x * 7.0) - 0.35 * w);
 	float voile = clamp(suie, 0.0, 0.92);
 	vec3 lumiere = fond * voile;
+
+	// Il fige : une croûte gagne par plaques, tout de suite, et couvre ce qui brillait.
+	if (fige > 0.0) {
+		float prise = fige * smoothstep(0.0, 0.18, w * 1.5 - 0.35 * gros.r - 0.12 * fin.r);
+		lumiere = mix(lumiere, basalte(place, depot), prise);
+		voile = max(voile, 0.97 * prise);
+	}
 
 	// La matière du boss, plus serrée contre les fentes.
 	float pres = max(exp(-UV.x * 7.0), exp(-max(dedans, 0.0) * 4.0));
@@ -138,5 +149,11 @@ void fragment() {
 	ALBEDO = lumiere;
 	float dans = step(-0.001, dedans);
 	ALBEDO *= dans;
+	// Le coup est passé : le bord exact n'a plus rien à dire, la trace s'effrite au hasard.
+	if (trace_s > 0.0 && age >= 0.0) {
+		float ronge = smoothstep(0.0, 0.5, dedans - 1.1 * gros.r * smoothstep(0.05, 0.4, age) + 0.25);
+		dans *= mix(1.0, ronge, smoothstep(0.0, 0.25, age));
+		ALBEDO = lumiere * dans;
+	}
 	ALPHA = clamp(voile, 0.0, 1.0) * dans;
 }

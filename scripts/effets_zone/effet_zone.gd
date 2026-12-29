@@ -64,8 +64,9 @@ const TOUR_DU_TROU := 0.6  # largeur de sol qui rougeoie autour d'un trou
 ## Ce que le joueur doit faire : « esquiver », « parer », ou « aucun ». Vide : comme dit la fiche.
 @export var geste := ""
 
-## La couleur du sol qui part : Color, ou Callable(point du repère) -> Color.
-var teinte_du_sol: Variant = Color(0.32, 0.31, 0.39)
+## La couleur du sol qui part : Color, ou Callable(point du repère) -> Color. Rien : celle du
+## terrain de ce boss (« terrain » dans « matieres »).
+var teinte_du_sol: Variant
 var epaisseur_du_sol := 1.0
 ## Un sol qui n'est pas plat : Callable(point du monde) -> hauteur du sol, dans le monde.
 var relief := Callable()
@@ -442,6 +443,8 @@ func _travail() -> Dictionary:
 
 
 func _couleur_du_sol() -> Color:
+	if teinte_du_sol == null:
+		return Color(matiere_de(boss).get("terrain", "524f63"))
 	return teinte_du_sol.call(origine) if teinte_du_sol is Callable else teinte_du_sol
 
 
@@ -748,6 +751,8 @@ func _soulever(r: Dictionary, en_fumee: bool) -> void:
 		noeud.material_override.set_shader_parameter("planche", FUMEE)
 	else:
 		noeud.material_override.set_shader_parameter("pierre", _couleur_du_sol())
+		if matiere_de(boss).has("cassure"):
+			noeud.material_override.set_shader_parameter("roche", Color(matiere_de(boss)["cassure"]))
 	add_child(noeud)
 	_grains.append(noeud)
 
@@ -761,7 +766,7 @@ func _decouper(morceaux: Array) -> void:
 		var gardes := _entiers if _garder_entiers else SolBrise.decouper(morceaux, fiche["morceau_m"])
 		_coupe = {"pieces": gardes, "nappe": SolBrise.nappe_entiere(gardes, AU_SOL, _contours)}
 	if _casse() or _travail()["leve_m"] > 0.0:
-		_coupe["blocs"] = SolBrise.blocs(_coupe["pieces"], epaisseur_du_sol, teinte_du_sol)
+		_coupe["blocs"] = SolBrise.blocs(_coupe["pieces"], epaisseur_du_sol, teinte_du_sol if teinte_du_sol != null else _couleur_du_sol())
 
 
 func _attendre() -> void:
