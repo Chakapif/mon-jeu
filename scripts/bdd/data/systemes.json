@@ -30,6 +30,7 @@
 	"degats_de_chute": false,
 	"gardiens_iles": false,
 	"iles_realistes": false,
+	"orage_des_iles": false,
 	"meteores_boss": false,
 	"vie_selon_niveau": false,
 	"cible_libre": false,

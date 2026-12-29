@@ -22,6 +22,7 @@
 	"degats_de_chute": true,
 	"gardiens_iles": true,
 	"iles_realistes": true,
+	"orage_des_iles": true,
 	"meteores_boss": true,
 	"vie_selon_niveau": true,
 	"cible_libre": true,
