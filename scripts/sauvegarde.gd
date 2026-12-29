@@ -135,6 +135,9 @@ var coffre := Inventaire.new("coffre_personnel_cases")
 ## Les objets jetés (objets_au_sol.gd) : {"cle", "quantite", "position": [x, y, z]}.
 ## Ils font partie de la partie, comme le sac, et s'écrivent avec lui.
 var au_sol: Array = []
+## Où en est chaque lieu vivant (lieux/lieu_vivant.gd) : id -> {"etape", "memoire"}. Dans
+## la partie, donc perdu avec elle.
+var lieux: Dictionary = {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
@@ -217,7 +220,9 @@ func perdre_la_partie(depart: Vector3) -> bool:
 	if actif:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
+		var visites := lieux
 		au_sol = []
+		lieux = {}
 		var neuf := Joueur.new()
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
 		neuf.inventaire.proteges = get_node("/root/Joueur").inventaire.proteges.filter(
@@ -226,6 +231,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		neuf.free()
 		if not ecrite:
 			au_sol = jetes
+			lieux = visites
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
@@ -250,6 +256,7 @@ func _payer_la_mort(joueur: Joueur) -> void:
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
 	au_sol = []
+	lieux = {}
 	_noter_au_carnet("manches", manche() + 1)
 	if _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire()}):
 		_remplacer_le_secours()
@@ -283,6 +290,7 @@ func _recharger(joueur_neuf := true) -> void:
 	if joueur_neuf:
 		get_node("/root/Joueur").reinitialiser()
 		au_sol = []
+		lieux = {}
 	get_tree().paused = false
 	if get_tree().current_scene != null:
 		rechargement = true
@@ -324,6 +332,7 @@ func fermer_carte() -> void:
 	_minuterie.stop()
 	_lire_compte({})
 	au_sol = []
+	lieux = {}
 	get_node("/root/Joueur").reinitialiser()
 
 
@@ -336,6 +345,7 @@ func demarrer() -> void:
 	_position_relue = null
 	_lire_compte({})
 	au_sol = []
+	lieux = {}
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
 	joueur.talents.remettre_l_arbre()  # sans partie relue, ses points attendent encore
@@ -501,6 +511,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
 		partie["au_sol"] = au_sol
+	if not lieux.is_empty():
+		partie["lieux"] = lieux
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
@@ -663,6 +675,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(partie.get("places_sac")) == TYPE_ARRAY:  # absent d'une ancienne sauvegarde
 		joueur.inventaire.ranger_comme(partie["places_sac"])
 	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
+	lieux = _lire_lieux(partie.get("lieux", {}), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -712,6 +725,17 @@ func _lire_au_sol(lu, abimes: Array) -> Array:
 		abimes.append("au_sol")
 	return bons.map(func(fiche: Dictionary) -> Dictionary:
 		return {"cle": fiche["cle"], "quantite": int(fiche["quantite"]), "position": fiche["position"]})
+
+
+# Un lieu abîmé repart de zéro.
+func _lire_lieux(lus, abimes: Array) -> Dictionary:
+	var bons := {}
+	for id in (lus if lus is Dictionary else {}):
+		if lus[id] is Dictionary and lus[id].get("etape") is String and lus[id].get("memoire") is Dictionary:
+			bons[id] = lus[id]
+	if not lus is Dictionary or bons.size() < lus.size():
+		abimes.append("lieux")
+	return bons
 
 
 func _est_au_sol(fiche) -> bool:
