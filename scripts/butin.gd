@@ -236,13 +236,29 @@ static func piece_pour(joueur: Node, id: String, rng: RandomNumberGenerator, rar
 
 
 ## Ce que reçoit le joueur à la place de [param trouve] ({id, rarete, quantite}) :
-## l'objet choisi par piece_pour(), ou, quand tout est au maximum, une ligne de
-## "tout_au_maximum" (butin.json). Table vide : [param trouve], sans changer.
+## l'objet choisi par piece_pour(). S'il ne lui servirait à rien, une ligne de
+## "tout_au_maximum" (butin.json) : tout est au maximum, ou seul un légendaire serait
+## meilleur et la chance "chance_de_monter_en_legendaire" n'a pas suffi. Table vide :
+## [param trouve], ou l'objet choisi, sans rien remplacer.
 static func trouvaille(joueur: Node, trouve: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var remplacants: Array = Catalogue.reglages_butin().get("tout_au_maximum", [])
 	var id := piece_pour(joueur, trouve["id"], rng, trouve["rarete"])
 	if id != "":
-		return trouve.merged({"id": id}, true)
-	return tirer(Catalogue.reglages_butin().get("tout_au_maximum", []), rng).merged(trouve)
+		var choisi := trouve.merged({"id": id}, true)
+		if remplacants.is_empty() or not _attend_un_legendaire(joueur, id, trouve["rarete"]):
+			return choisi
+		if rng.randf() < float(Catalogue.reglages_butin().get("chance_de_monter_en_legendaire", 0.0)):
+			return choisi.merged({"rarete": LEGENDAIRE}, true)
+	return tirer(remplacants, rng).merged(trouve)
+
+
+# Vrai si cet objet, plus commun, doit devenir légendaire pour servir à quelque chose.
+static func _attend_un_legendaire(joueur: Node, id: String, rarete: String) -> bool:
+	if rarete == LEGENDAIRE or not a_un_niveau(id) or not Catalogue.systeme_actif(SYSTEME_NIVEAU):
+		return false
+	var utile := tendance_utile(joueur, id)
+	var a_battre: float = joueur.meilleure_force(Catalogue.obtenir_objet(id)["emplacement"])
+	return _premiere_qui_bat(cle(id, rarete, joueur.personnage.obtenir_niveau()), a_battre, utile, utile) == LEGENDAIRE
 
 
 # En retard : ce qu'il a de mieux, comparé au légendaire de son niveau. À égalité, au
