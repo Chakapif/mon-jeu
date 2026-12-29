@@ -84,7 +84,7 @@ func matiere(nom: String) -> StandardMaterial3D:
 ## Une de ces matières, pour un autre objet (le plateau du canon).
 static func matiere_seule(nom: String) -> StandardMaterial3D:
 	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES))
-	return _fabriquer(nom, reglages["matieres"][nom], reglages["ensembles"]["torchis"]["teintes"].get(nom, [1.0, 1.0, 1.0]))
+	return _fabriquer(nom, reglages["matieres"][nom], reglages["ensembles"][reglages["ensemble"]]["teintes"].get(nom, [1.0, 1.0, 1.0]))
 
 
 ## Un modèle de assets/maison/, habillé de ces matières.

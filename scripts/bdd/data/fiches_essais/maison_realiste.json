@@ -1,13 +1,13 @@
 {
 	"id": "maison_realiste",
-	"nom": "La maison de bois, de torchis et de chaume",
-	"description": "La maison que l'on construit change d'allure : pied de pierres sèches, poutres usées, murs de torchis, porte ferrée, plancher et toit de chaume épais. Un mur prend une forme parmi trois selon sa place, dont une petite fenêtre au volet fermé. Rien d'autre ne change : mêmes coûts, mêmes tailles, mêmes murs qui arrêtent. Une maison déjà construite prend la nouvelle allure toute seule. Un second habit est prêt : la ferme de rondins au toit de bardeaux.",
+	"nom": "La ferme de rondins et de pierre",
+	"description": "La maison que l'on construit change d'allure : murs de rondins sur un pied de pierre, porte ferrée, plancher, lanterne à côté de la porte et toit de bardeaux moussus. Un mur prend une forme parmi trois selon sa place. Rien d'autre ne change : mêmes coûts, mêmes tailles, mêmes murs qui arrêtent. Une maison déjà construite prend la nouvelle allure toute seule. Un second habit, la chaumière de torchis, est rangé dans la banque.",
 	"ou": "Partout où l'on construit (touche H).",
 	"lieu": null,
 	"comment": "F1 donne des bûches et des pierres, H ouvre la construction. Poser des sols, des murs, une porte et des toits, puis tourner autour et entrer. Éteindre « maison_realiste » dans F1 remet l'ancienne maison au prochain chargement de la carte.",
 	"trace": "\\[butin\\] construit \\(",
 	"reglages": [
-		{"nom": "Quel habit : torchis ou rondins", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensemble"},
+		{"nom": "Quel habit de la liste « ensembles »", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensemble"},
 		{"nom": "Murs tirés au hasard, formes du toit et couleurs", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensembles"},
 		{"nom": "Lanterne à côté de chaque porte, dedans", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "lanterne"},
 		{"nom": "Images des matières et leur taille (m)", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "matieres"}

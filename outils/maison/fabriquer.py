@@ -446,7 +446,7 @@ PIECES = {
 
 if __name__ == "__main__":
 	dossier = sys.argv[1] if len(sys.argv) > 1 else "assets/maison"
-	for nom in sys.argv[2:] or PIECES:
+	for nom in sys.argv[2:] or [n for n in PIECES if not n.startswith("torchis/")]:  # torchis : dans la banque, sur demande
 		piece = PIECES[nom]()
 		rendu = piece.finir(salir=salir)
 		n = ecrire(f"{dossier}/{nom}.glb", rendu, piece.nom)

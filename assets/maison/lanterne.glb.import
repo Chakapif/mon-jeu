@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dx0esr78664hq"
-path="res://.godot/imported/epi.glb-d4f9a2cc501655bf526be39717237426.scn"
+uid="uid://caglobqa8u0vy"
+path="res://.godot/imported/lanterne.glb-7604a74cdd4a7f09362a8857418f5498.scn"
 
 [deps]
 
-source_file="res://assets/maison/torchis/epi.glb"
-dest_files=["res://.godot/imported/epi.glb-d4f9a2cc501655bf526be39717237426.scn"]
+source_file="res://assets/maison/lanterne.glb"
+dest_files=["res://.godot/imported/lanterne.glb-7604a74cdd4a7f09362a8857418f5498.scn"]
 
 [params]
 
