@@ -15,6 +15,7 @@ signal tombe(joueur: Node3D)
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Reception := preload("res://scripts/boss_final/sorcier/reception.gd")
+const SolNeant := preload("res://scripts/boss_final/decor/sol_neant.gd")
 const SAUT_M := 5.0       # au-delà, en une image, c'est qu'on a été posé là
 const SOUS_LE_SOL_M := 1.5  # avant que le combat final ne le rattrape
 const LOIN_M := 100.0       # au-delà, il est sur une plateforme, pas dans le Néant
@@ -60,6 +61,7 @@ func installer(neant: Node3D) -> void:
 	reception = Reception.new(self, reglages["reception"])
 	add_child(reception)
 	retournees.connect(func() -> void: reception.suivre(joueurs.filter(OutilsJoueur.vivant)))
+	SolNeant.habiller(self)
 
 
 # Les joueurs restent juste sous leur dalle, la tête en bas : ils tombent de tout là-haut.
