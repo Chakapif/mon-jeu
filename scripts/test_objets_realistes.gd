@@ -145,8 +145,18 @@ func _tester_au_sol() -> void:
 
 func _tester_les_coffres() -> void:
 	var coffres := get_nodes_in_group("coffres")
-	_verifier(coffres.size() >= 3 and coffres.all(func(c: Node) -> bool: return _vient_de(c.get_node("Modele"), "coffre")),
-		"%d coffres de butin, tous refaits" % coffres.size())
+	var attendus := {"CoffreDepart": "coffre_chene", "CoffrePlaine": "coffre_fer", "CoffreChateau": "coffre_chene"}
+	var poses := coffres.map(func(c: Node) -> String: return "%s : %s" % [c.name if c.sorte == "" else c.sorte, c.get_node("Modele").scene_file_path.get_file()])
+	_verifier(coffres.size() >= 4 and coffres.all(func(c: Node) -> bool:
+			return _vient_de(c.get_node("Modele"), "coffre_ferrures" if c.sorte == "tour" else attendus.get(String(c.name), ""))),
+		"%d coffres de butin, chacun le modèle de son endroit %s" % [coffres.size(), poses])
+	var modeles := {}
+	for coffre: Node in coffres:
+		modeles[coffre.get_node("Modele").scene_file_path] = coffre
+	_verifier(modeles.size() == 3, "les trois modèles servent")
+	_verifier(ObjetsRealistes.coffre_de("un endroit jamais vu") == "coffre_fer", "un coffre ailleurs a le fer rouillé")
+	_verifier(ObjetsRealistes.fiche()["coffres"].values().all(func(m: String) -> bool: return ObjetsRealistes.fiche()["decors"].has(m)),
+		"chaque endroit nomme un modèle qui existe")
 	var personnel := current_scene.get_node("Essais/CoffrePersonnel")
 	_verifier(_vient_de(personnel.get_node("Modele"), "coffre_personnel"), "le coffre personnel aussi")
 	var couvercle: Node3D = personnel._couvercle
@@ -157,7 +167,7 @@ func _tester_les_coffres() -> void:
 		"ouvert, le couvercle se dresse derrière")
 	couvercle.rotation_degrees.x = personnel.COUVERCLE_AU_REPOS
 	# Ce qu'on touche n'a pas changé, et le modèle le remplit.
-	for cas: Array in [[coffres[0], Vector3(1.2, 0.9, 0.9)], [personnel, Vector3(1.92, 1.2, 1.5)]]:
+	for cas: Array in modeles.values().map(func(c: Node) -> Array: return [c, Vector3(1.2, 0.9, 0.9)]) + [[personnel, Vector3(1.92, 1.2, 1.5)]]:
 		var forme: BoxShape3D = cas[0].get_node("Forme").shape
 		var boite := _boite(cas[0].get_node("Modele"))
 		_verifier(forme.size == cas[1], "%s : la même collision, %s" % [cas[0].name, forme.size])
@@ -210,7 +220,7 @@ func _garder_les_anciens(carte: String) -> void:
 # --- Outils ---------------------------------------------------------------------------
 
 func _vient_de(noeud: Node, quoi: String) -> bool:
-	return noeud.scene_file_path == ObjetsRealistes.fiche()["decors"][quoi]
+	return noeud.scene_file_path == ObjetsRealistes.fiche()["decors"].get(quoi, "")
 
 
 # La boîte des maillages visibles, dans le monde, au plus juste.

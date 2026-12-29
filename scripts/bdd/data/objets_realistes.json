@@ -104,11 +104,21 @@
 	"projectiles": {
 		"res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf": "res://assets/objets/fleche.glb"
 	},
-	"_decors": "Le coffre de butin : trois modèles prêts, coffre_ferronnerie.glb, coffre_chene.glb et coffre_fer.glb.",
+	"_decors": "Trois coffres de butin, posés selon l'endroit (« coffres », plus bas), le coffre personnel et le mannequin.",
 	"decors": {
-		"coffre": "res://assets/objets/coffre_ferronnerie.glb",
+		"coffre_ferrures": "res://assets/objets/coffre_ferronnerie.glb",
+		"coffre_chene": "res://assets/objets/coffre_chene.glb",
+		"coffre_fer": "res://assets/objets/coffre_fer.glb",
 		"coffre_personnel": "res://assets/objets/coffre_personnel.glb",
 		"mannequin": "res://assets/objets/mannequin.glb"
+	},
+	"_coffres": "PROVISOIRE : quel coffre à quel endroit. À gauche, la « sorte » du coffre (tour) ou son nom dans scenes/coffres.tscn ; « ailleurs » pour tous les autres. À droite, un des modèles de « decors ». Ferrures en haut des tours, chêne et fer là où l'on habite, fer rouillé dans les lieux abandonnés : un futur coffre de ruine, de grotte ou de camp ennemi prend coffre_fer.",
+	"coffres": {
+		"tour": "coffre_ferrures",
+		"CoffreChateau": "coffre_chene",
+		"CoffreDepart": "coffre_chene",
+		"CoffrePlaine": "coffre_fer",
+		"ailleurs": "coffre_fer"
 	},
 	"_reflet": "Le reflet d'un objet par terre, de la couleur de sa rareté : sa force (0 à 1), et le temps entre deux éclats.",
 	"reflet": {
