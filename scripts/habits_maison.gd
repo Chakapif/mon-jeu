@@ -23,6 +23,7 @@ const PLAT := 0.02      # deux pans plus plats que ça ne font pas d'arête
 var fiche: Dictionary
 var toit: Dictionary
 
+var _lanterne: Dictionary
 var _matieres := {}
 var _maillages := {}
 var _lignes := {}       # modèle -> MultiMeshInstance3D posés sur les lignes du toit
@@ -40,6 +41,7 @@ static func choisir() -> RefCounted:
 func _init(reglages: Dictionary, ensemble: String) -> void:
 	fiche = reglages["ensembles"][ensemble]
 	toit = fiche["toit"]
+	_lanterne = reglages["lanterne"]
 	for nom: String in reglages["matieres"]:
 		_matieres[nom] = _fabriquer(nom, reglages["matieres"][nom], fiche["teintes"].get(nom, [1.0, 1.0, 1.0]))
 	_bruit.seed = 4
@@ -58,6 +60,10 @@ static func _fabriquer(nom: String, r: Dictionary, teinte: Array) -> StandardMat
 	matiere.metallic_specular = 0.25
 	if r.has("couleur"):
 		matiere.albedo_color = Color(r["couleur"][0], r["couleur"][1], r["couleur"][2]).linear_to_srgb()
+		if r.has("lumiere"):
+			matiere.emission_enabled = true
+			matiere.emission = matiere.albedo_color
+			matiere.emission_energy_multiplier = r["lumiere"]
 		return matiere
 	matiere.albedo_color = Color(teinte[0], teinte[1], teinte[2]).linear_to_srgb()
 	matiere.albedo_texture = load(DOSSIER + r["image"] + ".webp")
@@ -106,6 +112,25 @@ func modeles() -> Array[String]:
 func modele_de(piece: String, ou: Vector3i) -> String:
 	var choix: Variant = fiche[piece]
 	return choix[_tirage(ou) % choix.size()] if choix is Array else choix
+
+
+## Une lanterne allumée, pour l'intérieur d'une porte : sans elle, on n'y voit rien. Sa
+## lumière ne fait pas d'ombre et s'éteint de loin, pour les petites cartes graphiques.
+func lanterne() -> Node3D:
+	var vue := MeshInstance3D.new()
+	vue.name = "Lanterne"
+	vue.mesh = maillage(_lanterne["modele"])
+	vue.position = Vector3(_lanterne["ou"][0], _lanterne["ou"][1], _lanterne["ou"][2])
+	var feu := OmniLight3D.new()
+	feu.position = Vector3(0.0, -0.25, -0.24)
+	feu.light_color = Color(_lanterne["couleur"][0], _lanterne["couleur"][1], _lanterne["couleur"][2])
+	feu.light_energy = _lanterne["force"]
+	feu.omni_range = _lanterne["portee"]
+	feu.distance_fade_enabled = true
+	feu.distance_fade_begin = 30.0
+	feu.distance_fade_length = 10.0
+	vue.add_child(feu)
+	return vue
 
 
 # Au hasard, mais toujours pareil au même endroit.

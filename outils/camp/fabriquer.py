@@ -19,7 +19,7 @@ from formes import Hasard, Piece, bruit, ecrire  # noqa: E402
 
 PHOTOS = {  # matière : photo, taille, saturation, couleur, mètres
 	"bois": ("rough_wood", 512, 0.8, (1.05, 0.95, 0.85), (0.9, 1.5)),
-	"toile": ("hessian_230", 512, 0.6, (1.35, 1.24, 1.06), (0.35, 0.35)),
+	"toile": ("hessian_230", 512, 0.6, (1.18, 1.08, 0.92), (0.35, 0.35)),
 	"roche": ("mossy_rock", 512, 0.28, (0.92, 0.92, 0.92), (1.1, 1.1)),
 	"fer": ("rusty_metal_04", 256, 0.35, (0.42, 0.38, 0.36), (0.8, 0.8)),
 	"terre": ("brown_mud_dry", 512, 0.6, (0.62, 0.56, 0.52), (1.3, 1.3)),
@@ -288,8 +288,8 @@ def terrier():
 
 METAUX = {
 	"bronze": {"couleur": (0.27, 0.19, 0.10), "metal": 0.75, "rugueux": 0.52},
-	"or": {"couleur": (0.72, 0.50, 0.17), "metal": 0.85, "rugueux": 0.38},
-	"argent": {"couleur": (0.55, 0.54, 0.50), "metal": 0.85, "rugueux": 0.42},
+	"or": {"couleur": (0.86, 0.60, 0.19), "metal": 0.6, "rugueux": 0.36},
+	"argent": {"couleur": (0.60, 0.59, 0.55), "metal": 0.6, "rugueux": 0.42},
 	"noir": {"couleur": (0.012, 0.010, 0.008), "rugueux": 1.0},
 }
 PIECES = {"tente": tente, "banniere": banniere, "feu_de_camp": feu, "cloche": cloche, "portique": portique, "or_perdu": or_perdu, "terrier": terrier}

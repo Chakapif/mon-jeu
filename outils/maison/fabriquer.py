@@ -35,6 +35,8 @@ def salir(matiere, P, N, clair):
 	elif matiere == "bois":
 		C *= (np.maximum(clair, 0.42) / np.maximum(clair, 0.05))[:, None]
 		C *= 1 - bas[:, None] * np.array([0.42, 0.34, 0.44])
+	elif matiere == "flamme":
+		C /= np.maximum(clair, 0.05)[:, None]
 	elif matiere in ("roche", "muret"):
 		C *= (np.maximum(clair, 0.34) / np.maximum(clair, 0.05))[:, None]
 		C *= 1 - bas[:, None] * np.array([0.30, 0.20, 0.36])
@@ -69,7 +71,7 @@ def enduit(p, x0, x1, y0, y1, trou=None):
 		return np.where(loin < 1, -0.12, r)
 
 	ton = lambda P: 1 + 0.10 * bruit(P, 0.9, g + 2)
-	fin = 1.6 if trou else 1
+	fin = 1.5 if trou else 1
 	p.plaque("torchis", (x0, y0, DEHORS), (x1 - x0, 0, 0), (0, y1 - y0, 0), round(nu * fin), round(nv * fin), p.h.random(2), creuse, ton)
 	p.plaque("torchis", (x1, y0, DEDANS), (x0 - x1, 0, 0), (0, y1 - y0, 0), nu, nv, p.h.random(2), bombe, ton)
 
@@ -256,7 +258,7 @@ def pierres_seches(p, x0, x1, y1, face=1):
 	"""Un muret : des pierres une à une dehors, l'image d'un mur en relief dedans."""
 	soubassement(p, y1, x0, x1, 4, False)
 	p.plaque("muret", (x1, 0, -0.30), (x0 - x1, 0, 0), (0, y1, 0), max(2, round((x1 - x0) / 0.2)), 5, p.h.random(2), lambda P: 0.03 * bruit(P, 0.22, 4))
-	p.plaque("muret", (x0, y1, 0.0), (x1 - x0, 0, 0), (0, 0, -0.32), max(2, round((x1 - x0) / 0.3)), 1, p.h.random(2), lambda P: 0.012 * bruit(P, 0.2, 9))
+	p.plaque("muret", (x0, y1, 0.0), (x1 - x0, 0, 0), (0, 0, -0.36), max(2, round((x1 - x0) / 0.3)), 1, p.h.random(2), lambda P: 0.012 * bruit(P, 0.2, 9))
 
 
 def mur_rondins(variante):
@@ -347,6 +349,33 @@ def battant():
 	return p
 
 
+def lanterne():
+	"""Une lanterne de fer et sa bougie, pendue à une potence. L'origine est sur le mur, à
+	l'attache ; elle avance vers -z, le dedans."""
+	p = Piece("Lanterne", 99)
+	fer = lambda a, b, l=0.016, e=0.012, **k: p.poutre("fer", a, b, l, e, arete=0.003, tordu=0.001, pas=1, ton=1.0, **k)
+	p.poutre("bois", (0, -0.24, -0.015), (0, 0.10, -0.015), 0.10, 0.045, arete=0.008, tordu=0.004, pas=1)
+	fer((0, 0, -0.03), (0, 0.01, -0.27), 0.022, 0.018, vers=(1, 0, 0))
+	fer((0, -0.19, -0.035), (0, -0.01, -0.17), vers=(1, 0, 0))
+	z, haut, bas = -0.24, -0.13, -0.40
+	fer((0, 0.0, z), (0, haut + 0.07, z), 0.010, 0.010)
+	n, r = 6, 0.075
+	w = np.linspace(0, 2 * np.pi, n + 1)
+	rond = lambda y, r: np.stack([r * np.cos(w), np.full(n + 1, y), z + r * np.sin(w)], -1)
+	P = np.stack([rond(haut + 0.075, 0.004), rond(haut + 0.05, 0.02), rond(haut, r + 0.022), rond(haut - 0.012, r + 0.022), rond(haut - 0.012, 0.0)])
+	p.grille("fer", P, P[..., [0, 2]], 1.0, retourner=True)  # le chapeau
+	P = np.stack([rond(bas + 0.012, 0.0), rond(bas + 0.012, r + 0.012), rond(bas - 0.012, r + 0.012), rond(bas - 0.012, 0.0)])
+	p.grille("fer", P, P[..., [0, 2]], 1.0, retourner=True)
+	for a in w[:-1]:
+		x, q = r * np.cos(a), z + r * np.sin(a)
+		fer((x, bas, q), (x, haut, q), 0.009, 0.009, bouts=False)
+	p.rondin("cire", (0, bas + 0.01, z), (0, bas + 0.125, z), 0.026, 8, 1, 1.0, 0.002)
+	f = np.array([[0.0, 0.003], [0.012, 0.011], [0.028, 0.013], [0.050, 0.007], [0.072, 0.001]])
+	P = np.stack([rond(bas + 0.127 + y, q) for y, q in f])
+	p.grille("flamme", P, P[..., [0, 1]], 1.0, retourner=False)
+	return p
+
+
 def faite_chaume():
 	"""Un morceau de faîte, long d'une demi-case (x) : un bourrelet de paille tenu par des
 	perches croisées. L'origine est sur l'arête du toit."""
@@ -408,7 +437,7 @@ def arete():
 
 
 PIECES = {
-	"sol": sol, "battant": battant,
+	"sol": sol, "battant": battant, "lanterne": lanterne,
 	"torchis/mur_1": lambda: mur_torchis(1), "torchis/mur_2": lambda: mur_torchis(2), "torchis/mur_3": lambda: mur_torchis(3),
 	"torchis/porte": porte_torchis, "torchis/poteau": poteau_torchis, "torchis/faite": faite_chaume, "torchis/epi": epi_chaume,
 	"rondins/mur_1": lambda: mur_rondins(1), "rondins/mur_2": lambda: mur_rondins(2), "rondins/mur_3": lambda: mur_rondins(3),

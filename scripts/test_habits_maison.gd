@@ -124,10 +124,13 @@ func _tester_un_ensemble(nom: String, habits: RefCounted, avant: Node3D) -> void
 		if modele in habits.fiche["mur"] or modele == habits.fiche["porte"]:
 			murs += nombre if modele != habits.fiche["porte"] else 0
 			var place := AABB(Vector3(-Plan.CASE / 2.0, 0.0, -Maison.EPAISSEUR_MUR), Vector3(Plan.CASE, Maison.HAUT_MUR, Maison.EPAISSEUR_MUR))
-			_verifier(place.grow(DEBORD).encloses(boite) and boite.grow(0.02).encloses(place.grow_individual(0, 0, -0.1, 0, 0, -0.1)),
+			var coeur := AABB(place.position + Vector3(0, 0, 0.1), place.size - Vector3(0, 0, 0.2))
+			_verifier(place.grow(DEBORD).encloses(boite) and boite.grow(0.02).encloses(coeur),
 				"%s tient dans sa place, sans jour au bord (%s)" % [modele, boite])
 	_verifier(murs == avant._dessins[Maison.MUR].multimesh.instance_count, "chaque mur est dessiné une fois (%d)" % murs)
 	_verifier(maison._dessins[habits.fiche["poteau"]].multimesh.instance_count == avant._dessins[Maison.POTEAU].multimesh.instance_count, "autant de poteaux")
+	var portes: int = maison._dessins[habits.fiche["porte"]].multimesh.instance_count
+	_verifier(portes > 0 and maison.find_children("Lanterne*", "MeshInstance3D", true, false).size() == portes, "une lanterne par porte (%d)" % portes)
 	var toit: Mesh = maison._toit.mesh
 	var vieux: AABB = avant._toit.mesh.get_aabb()
 	_verifier(toit.get_surface_count() == 3 and absf(toit.get_aabb().end.y - vieux.end.y) < 0.12 and vieux.grow(0.25).encloses(toit.get_aabb()),

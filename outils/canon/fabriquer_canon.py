@@ -135,6 +135,6 @@ if __name__ == "__main__":
 			gris = c.mean(2, keepdims=True)
 			c = (gris + (c - gris) * 0.55) * [0.80, 0.78, 0.76]
 			fer = np.asarray(Image.open(f"{source}/textures/cannon_01_arm_1k.jpg").convert("RGB"), float)[..., 2:] / 255
-			c = c * (1 + 1.1 * fer) + 14 * fer  # la fonte, presque noire, se perdait dans l'ombre
+			c = c * (1 + 0.45 * fer) + 5 * fer  # la fonte, presque noire, se perdait dans l'ombre
 			image = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8))
 		image.save(f"{sortie}/{nom}.webp", quality=87, method=6)

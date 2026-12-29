@@ -77,6 +77,7 @@ blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 albedo_texture = ExtResource("11_etincelle")
+cull_mode = 2
 
 [sub_resource type="QuadMesh" id="Etincelle"]
 material = SubResource("MatiereEtincelle")
@@ -135,22 +136,22 @@ anim_offset_max = 1.0
 
 [node name="Feu" type="CPUParticles3D" parent="Fut/Bouche"]
 emitting = false
-amount = 6
+amount = 10
 lifetime = 0.42
 one_shot = true
 explosiveness = 0.95
 mesh = SubResource("Flamme")
 direction = Vector3(0, 0, 1)
-spread = 9.0
+spread = 6.0
 gravity = Vector3(0, 0, 0)
-initial_velocity_min = 0.6
-initial_velocity_max = 6.5
-damping_min = 8.0
-damping_max = 12.0
+initial_velocity_min = 0.3
+initial_velocity_max = 13.0
+damping_min = 10.0
+damping_max = 14.0
 angle_min = -40.0
 angle_max = 40.0
-scale_amount_min = 0.7
-scale_amount_max = 1.25
+scale_amount_min = 0.4
+scale_amount_max = 0.85
 color_ramp = SubResource("Braise")
 anim_speed_min = 0.6
 anim_speed_max = 0.75

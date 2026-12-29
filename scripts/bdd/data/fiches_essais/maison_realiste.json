@@ -9,6 +9,7 @@
 	"reglages": [
 		{"nom": "Quel habit : torchis ou rondins", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensemble"},
 		{"nom": "Murs tirés au hasard, formes du toit et couleurs", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensembles"},
+		{"nom": "Lanterne à côté de chaque porte, dedans", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "lanterne"},
 		{"nom": "Images des matières et leur taille (m)", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "matieres"}
 	],
 	"etat": "jouable",

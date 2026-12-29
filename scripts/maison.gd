@@ -437,6 +437,7 @@ func _poser_les_corps() -> void:
 				if habits != null:
 					battant.battant = habits.maillage(habits.fiche["battant"])
 					battant.epaisseur = 1.0
+					corps.add_child(habits.lanterne())
 				battant.set_meta("place", ou)
 				corps.add_child(battant)
 		add_child(corps)
