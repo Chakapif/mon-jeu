@@ -98,10 +98,10 @@ const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
+const DEPLACEMENTS := ["dash", "charge", "traversee", "teleportation", "bond"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
-const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
+const URGENTS := ["charge", "traversee", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
 ## La touche 5 : avec « touche_5_etourdi », son sort part même étourdi et relève le héros,
 ## si c'est un sort de survie (« survie » dans capacites.json).
 const CASE_DE_SURVIE := 4

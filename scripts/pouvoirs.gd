@@ -6,7 +6,7 @@ extends Node
 ## est allumé. CombatJoueur garde les recharges, la mana et les gestes ; ici :
 ##   - adapter() plie chaque capacité à l'arme, à la tenue et aux cartes ;
 ##   - appliquer() fait les effets propres aux styles : "eventail" (coup simple et
-##     coup brutal), "hache_lancee", "charge", "teleportation", "bulle",
+##     coup brutal), "hache_lancee", "charge", "traversee", "teleportation", "bulle",
 ##     "souffle", "tir_multiple", "bond", "esquive", et les coups ultimes (ultimes.gd) ;
 ##   - la jauge de coup ultime se remplit.
 ## Le chevalier encaisse une attaque mortelle de dragon : voir encaisse.gd.
@@ -61,7 +61,7 @@ var _ultime := ""             # le coup ultime de ce qu'il porte
 var _style_de_jauge := ""     # comment elle se remplit
 var _part_de_recharge := 1.0  # celle que suivent les recharges en cours
 var _portes: Array = []       # les objets qu'elles suivent, sort par sort
-var _charge := {}             # la capacité « charge » en cours
+var _charge := {}             # la capacité « charge » ou « traversee » en cours
 var _charge_direction := Vector3.ZERO
 var _charge_ici := Vector3.ZERO  # où il était à l'image d'avant
 var _charge_fait := 0.0          # mètres parcourus, à plat
@@ -74,6 +74,7 @@ var _esquive := 0.0           # secondes d'esquive restantes
 var _fiche_esquive := {}
 var _fantome: StandardMaterial3D  # le héros pendant l'esquive
 var _trainee: CPUParticles3D
+var _sillage: CPUParticles3D  # derrière la traversée à la dague
 var _bond := -1.0             # secondes depuis le départ du bond, -1 : aucun
 var _dague_dans := 0.0        # avant de ranger la dague
 var _dague_en_main: BoneAttachment3D
@@ -186,7 +187,9 @@ func appliquer(capacite: Dictionary) -> bool:
 		"hache_lancee":
 			_lancer_la_hache(capacite)
 		"charge":
-			_charger(capacite)
+			_charger(capacite, _direction_de_course())
+		"traversee":
+			_traverser_a_la_dague(capacite)
 		"teleportation":
 			_se_teleporter(capacite)
 		"bulle":
@@ -251,6 +254,11 @@ func plane() -> bool:
 
 
 func en_charge() -> bool:
+	return _charge.get("effet", "") == "charge"
+
+
+## La charge, ou la traversée de l'elfe : le même élan, sans aucune protection.
+func en_elan() -> bool:
 	return not _charge.is_empty()
 
 
@@ -376,9 +384,9 @@ func _lancer_la_hache(capacite: Dictionary) -> void:
 
 # --- La charge ----------------------------------------------------------------
 
-func _charger(capacite: Dictionary) -> void:
+func _charger(capacite: Dictionary, direction: Vector3) -> void:
 	_charge = capacite
-	_charge_direction = _direction_de_course()
+	_charge_direction = direction
 	_charge_ici = _joueur.global_position
 	_charge_fait = 0.0
 	_charge_touches = {}
@@ -398,7 +406,7 @@ func _traverser_la_foule() -> void:
 
 # Bondir en esquivant : la foule redevient solide quand les deux sont finis.
 func _ne_plus_traverser() -> void:
-	if en_charge() or en_bond() or en_esquive():
+	if en_elan() or en_bond() or en_esquive():
 		return
 	for ennemi in _traverses:
 		if is_instance_valid(ennemi):
@@ -414,12 +422,13 @@ func _avancer_la_charge(delta: float) -> void:
 	var arretee := false
 	var force := degats(int(_charge["degats"]), _charge)
 	for ennemi: Node3D in ennemis_atteignables():
-		if _charge_touches.has(ennemi.get_instance_id()) or not _combat._a_portee(ennemi, _charge["rayon"], 2.5):
+		if _charge_touches.has(ennemi.get_instance_id()) or not _combat._a_portee(ennemi, _charge["rayon"], 2.5) \
+				or not en_charge() and not _expose(ennemi):
 			continue
 		_charge_touches[ennemi.get_instance_id()] = true
 		var ecarte := (_depuis_le_heros(ennemi, _charge_direction) + _charge_direction).normalized()
 		_toucher(ennemi, _charge, force, ecarte)
-		if not (ennemi.has_method("repoussable") and ennemi.repoussable()):
+		if _bute_contre(ennemi):
 			_combat._dash_restant = 0.0
 			arretee = true
 	# Une montée ralentit le héros : la charge dure alors un peu plus, pour faire sa
@@ -432,12 +441,23 @@ func _avancer_la_charge(delta: float) -> void:
 		finir_la_charge()
 
 
+# La charge s'écrase sur ce que rien n'ébranle. La traversée passe partout où on passe en
+# courant : Cethiel, elle, écarte le héros de son corps.
+func _bute_contre(ennemi: Node3D) -> bool:
+	if en_charge():
+		return not (ennemi.has_method("repoussable") and ennemi.repoussable())
+	return ennemi.is_in_group("boss") and _depuis_le_heros(ennemi, _charge_direction).dot(_charge_direction) > 0.0
+
+
 func finir_la_charge() -> void:
 	if _charge.is_empty():
 		return
 	_charge = {}
 	_combat._dash_restant = 0.0
 	_ne_plus_traverser()
+	if is_instance_valid(_sillage):  # ses derniers éclats s'éteignent seuls
+		_sillage.emitting = false
+		get_tree().create_timer(_sillage.lifetime, false).timeout.connect(_sillage.queue_free)
 
 
 # --- Baiser de dragon ---------------------------------------------------------
@@ -764,6 +784,16 @@ func finir_le_bond() -> void:
 
 # --- Coup de dague --------------------------------------------------------------------
 
+# L'élan de la charge, là où il court, sinon là où regarde la caméra.
+func _traverser_a_la_dague(capacite: Dictionary) -> void:
+	var demandee: Vector3 = _joueur.direction_demandee()
+	_charger(capacite, demandee if demandee != Vector3.ZERO else direction_de_coup())
+	_sillage = _trainee_de(Color(VERT, 0.55), 24, 0.1)
+	_sillage.name = "SillageDeDague"
+	_sillage.position = HAUTEUR
+	_joueur.add_child(_sillage)
+
+
 # Visible en main droite le temps du geste ; l'arbalète, tenue de la même main, se cache.
 func _sortir_la_dague(duree: float) -> void:
 	ranger_la_dague()
@@ -958,7 +988,7 @@ func _verser_le_retard(delta: float) -> void:
 # --- Le temps qui passe ---------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	if en_charge():
+	if en_elan():
 		_avancer_la_charge(delta)
 	if _bulle > 0.0:
 		_faire_vivre_la_bulle(delta)

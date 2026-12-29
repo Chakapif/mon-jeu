@@ -3,8 +3,8 @@ extends "res://scripts/test_six_sorts.gd"
 ## test_elfe.gd — L'elfe au milieu de la foule, avant son coup ultime
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elfe.gd
-## La flèche qui traverse la file, et le tir multiple qu'elle fait revenir. La base vient
-## de test_six_sorts.gd.
+## La flèche qui traverse la file, le tir multiple qu'elle fait revenir, et la traversée à
+## la dague. La base vient de test_six_sorts.gd.
 
 const Calques := preload("res://scripts/calques.gd")
 const TIRS := {"arc": "tir_puissant", "arbalete": "tir_rapide"}
@@ -16,6 +16,7 @@ func _lancer() -> void:
 	await _la_fleche_traverse()
 	await _elle_compte_un_seul_tir()
 	await _elle_fait_revenir_le_tir_multiple()
+	await _la_traversee_a_la_dague()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -140,3 +141,95 @@ func _elle_fait_revenir_le_tir_multiple() -> void:
 	await _temps(2.0)
 	_verifier(parti and is_equal_approx(_combat.recharge_restante("bond"), _combat.recharge_restante("tir_multiple")),
 		"ses propres flèches ne le font pas revenir (%.2f s)" % _combat.recharge_restante("tir_multiple"))
+
+
+# Lance la dague et suit le héros jusqu'au bout de son élan. [mètres et direction à plat,
+# le plus haut qu'il ait eu le sol sous lui, vrai s'il était protégé].
+func _filer() -> Array:
+	var depart := _joueur.global_position
+	var creux := 0.0
+	var protege := false
+	_combat.lancer_case(3)
+	for i in 40:
+		await physics_frame
+		creux = maxf(creux, _pouvoirs._hauteur_sous_les_pieds())
+		protege = protege or _pouvoirs.protege() or _pouvoirs.part_recue() < 1.0 or _pouvoirs.en_charge()
+		if i > 2 and _combat._dash_restant <= 0.0:
+			break
+	var trajet := _joueur.global_position - depart
+	trajet.y = 0.0
+	return [trajet, creux, protege]
+
+
+func _la_traversee_a_la_dague() -> void:
+	print("\n-- Le coup de dague traverse la foule --")
+	for arme in ["arc", "epee"]:
+		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
+		await _preparer()
+		_joueur.cap = PI / 2.0  # il regarde de côté, la caméra vers +Z
+		var croises := []
+		for ici: Vector3 in [Vector3(0.0, 0.0, 1.5), Vector3(0.8, 0.0, 3.0), Vector3(-0.8, 0.0, 4.0), Vector3(0.0, 0.0, 5.5)]:
+			croises.append(await _poser(ici))
+		croises[1].inebranlable = true  # une brute ne l'arrête pas non plus
+		var a_cote := await _poser(Vector3(4.0, 0.0, 3.0))
+		await _temps(0.1)
+		var fait := await _filer()
+		_verifier(fait[0].length() > 5.5 and fait[0].length() < 6.6 and fait[0].normalized().z > 0.99,
+			"%s : 6 m à travers la foule, là où regarde la caméra %s" % [arme, fait[0]])
+		_verifier(not fait[2], "%s : aucune protection pendant" % arme)
+		_verifier(is_equal_approx(snappedf(_combat.recharge_restante("coup_dague") + 0.3, 0.5), 6.0),
+			"%s : 6 s d'attente (reste %.2f)" % [arme, _combat.recharge_restante("coup_dague")])
+		await _temps(0.5)
+		var pris := croises.map(_perdu)
+		var fiche := Catalogue.obtenir_capacite("coup_dague")
+		_verifier(pris.min() > 0 and pris.max() < _pouvoirs.degats(int(fiche["degats"]), fiche) * 3.0, "%s : chacun est coupé une fois %s" % [arme, pris])
+		_verifier(_perdu(a_cote) == 0, "%s : pas celui d'à côté" % arme)
+	# En courant, il file là où il court, pas là où regarde la caméra.
+	await _preparer()
+	_joueur.cap = PI / 2.0
+	Input.action_press("avancer")
+	await _temps(0.2)
+	var couru := await _filer()
+	Input.action_release("avancer")
+	_verifier(absf(couru[0].normalized().x) > 0.98 and couru[0].length() > 5.5, "en courant, il file là où il court %s" % couru[0])
+	# Un mur l'arrête, et protège celui qui est derrière.
+	await _preparer()
+	var abrite := await _poser(Vector3(0.0, 0.0, 3.8))
+	var mur := _dresser_un_mur(3.0)
+	await _temps(0.1)
+	var bute := await _filer()
+	await _temps(0.3)
+	_verifier(bute[0].z > 1.5 and bute[0].z < 2.8 and _perdu(abrite) == 0, "un mur l'arrête à %.1f m, et abrite celui de derrière" % bute[0].z)
+	mur.free()
+	await _placer(Vector3(56.0, 1.0, 5.0), PI / 2.0)
+	var chateau := await _filer()
+	_verifier(_joueur.global_position.x < 60.0 and chateau[1] < 2.0, "ni à travers le mur du château, ni sous le sol (x = %.1f)" % _joueur.global_position.x)
+	await _cethiel_l_arrete()
+
+
+# Elle écarte le héros de son corps : dedans, il échapperait à sa charge.
+func _cethiel_l_arrete() -> void:
+	await get_first_node_in_group("evenement_manche")._presenter("boss", true)
+	await _temps(1.0)
+	_donnees.personnage.invulnerable = true
+	await _preparer()
+	var boss: Node3D = get_first_node_in_group("boss")
+	for quoi in ["set_physics_process", "set_process"]:
+		boss.propagate_call(quoi, [false])
+	_joueur.global_position = boss.global_position + Vector3(0.0, 0.5, -7.5)
+	_joueur.get_node("Ciblage").choisir(boss)
+	await _temps(0.3)
+	var avant: int = boss.personnage.obtenir_pv()
+	for i in 2:
+		_combat._recharges.clear()
+		await _filer()
+		await _temps(0.5)
+	var ecart: float = boss.global_position.z - _joueur.global_position.z
+	_verifier(boss.personnage.obtenir_pv() < avant and ecart > 1.5, "Cethiel est blessée et l'arrête, deux fois de suite (à %.1f m de son centre)" % ecart)
+	_joueur.get_node("CameraPivot").rotation.y = 0.0
+	await _temps(0.1)
+	_combat._recharges.clear()
+	var parti := await _filer()
+	_verifier(parti[0].z < -5.5, "mais il peut filer à l'opposé (%.1f m)" % -parti[0].z)
+	boss.personnage.definir_pv(boss.pv_max)
+	_donnees.personnage.invulnerable = false

@@ -676,7 +676,7 @@ func _coup_de_dague() -> void:
 		forces.append(_pouvoirs.degats(120, fiche))
 	_verifier(forces == [68, 137, 410], "sans dague 68, dague commune 137, légendaire trois fois plus %s" % [forces])
 	_donnees.inventaire.retirer("dague:legendaire")
-	_verifier(is_equal_approx(Styles.recharge(_donnees, fiche), 2.4), "prêt en 2,4 s")
+	_verifier(is_equal_approx(Styles.recharge(_donnees, fiche), 6.0), "prêt en 6 s, quelle que soit la dague")
 	var cible := await _poser(Vector3(0.0, 0.0, 2.0))
 	var place := cible.global_position
 	var squelette: Skeleton3D = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
@@ -685,7 +685,7 @@ func _coup_de_dague() -> void:
 	await _temps(0.1)
 	_verifier(squelette.has_node("DagueEnMain") and not squelette.get_node("Equipement_arme").visible, "la dague en main, l'arbalète cachée")
 	await _temps(0.6)
-	_verifier(_perdu(cible) == 137 and cible.global_position.distance_to(place) > 2.0 and _combat._charges == 0, "%d dégâts, recul de %.1f m, sans charger le coup brutal" % [_perdu(cible), cible.global_position.distance_to(place)])
+	_verifier(_perdu(cible) == 137 and cible.global_position.distance_to(place) < 0.5 and _combat._charges == 0, "%d dégâts, sans le pousser (%.1f m) ni charger le coup brutal" % [_perdu(cible), cible.global_position.distance_to(place)])
 	_verifier(not squelette.has_node("DagueEnMain") and squelette.get_node("Equipement_arme").visible, "puis l'arbalète revient")
 	for cas in [["mort", func() -> void: _combat.tuer(true)], ["étourdi", func() -> void: Etourdissement.appliquer(_joueur, 0.5)], ["tenue changée", func() -> void: await _porter("torse", "cuirasse")],
 			["arme changée", func() -> void: await _porter("arme", "arc")]]:
@@ -703,7 +703,7 @@ func _coup_de_dague() -> void:
 		await _au_niveau(10)
 	await _style("cape_elfe", "arc")
 	await _preparer()
-	cible = await _poser(Vector3(0.0, 0.0, 2.5), 50000)
+	cible = await _poser(Vector3(0.0, 0.0, 10.0), 50000)  # encore devant lui après la traversée
 	_joueur.get_node("Ciblage").choisir(cible)
 	_combat.lancer("coup_dague")
 	await _temps(0.6)
@@ -988,7 +988,7 @@ func _enchainer(premier: String, second: String, apres: float, coupure := Callab
 
 func _aucun_appui_perdu() -> void:
 	print("\n-- Aucun appui perdu : bouger ou se défendre pendant un autre sort --")
-	const URGENTS := ["charge", "blocage", "bond", "esquive", "teleportation", "bouclier_magique", "tourbillon", "baiser_dragon"]
+	const URGENTS := ["charge", "blocage", "bond", "coup_dague", "esquive", "teleportation", "bouclier_magique", "tourbillon", "baiser_dragon"]
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": 2})
 	await _au_niveau(10)
 	await _porter("bouclier", "ecu")
