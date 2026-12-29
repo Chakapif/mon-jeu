@@ -42,7 +42,13 @@ v=zoom(COUL[...,:3].astype(float),(N/201,N/201,1),order=1)/255; s=v.sum(2)+1e-3;
 h1=zoom(H2,N/201,order=1); he*=np.where((gx>60)&(gz<-70),liss(-.35,.0,h1),1.)
 chat=(gx>58)&(gx<122)&(gz>-33)&(gz<33); he*=~chat
 # la voie de la gare, sans herbe ; le bord mord dans la plaine, jamais dans la voie
-voie=np.maximum(np.maximum(90-gx,gx-112),np.maximum(33-gz,gz-200)); he*=liss(0,5,voie-np.maximum(0,(b3-.3)*16+(b2-.5)*12+(b1-.5)*4))
+import json
+T=json.load(open(sys.argv[1]+'/scripts/bdd/data/essai/gare.json'))['trace']; q=T['quai']; points=[]
+for p,s in zip(T['voie'][:-1],T['voie'][1:]):   # Curve3D : une courbe de Bézier par tronçon, tout droit sans poignées
+    A,D=np.array(p[:3:2],float),np.array(s[:3:2],float); B=A+(np.array([p[6],p[8]]) if len(p)==9 else 0); C=D+(np.array([s[3],s[5]]) if len(s)==9 else 0)
+    points+=[tuple((1-u)**3*A+3*(1-u)**2*u*B+3*(1-u)*u*u*C+u**3*D) for u in np.linspace(0,1,12)]
+quai=np.maximum(np.maximum(q['x'][0]-3-gx,gx-q['x'][1]-3),np.maximum(q['z'][0]-1-gz,gz-q['z'][1]))
+voie=np.minimum(dist(gx,gz,points)-5,quai); he*=liss(0,5,voie-np.maximum(0,(b3-.3)*5+(b2-.5)*4+(b1-.5)*2))
 # la cour du château : gravier et terre battue, sans une touffe ; le gravier s'use au pied des murs
 cour=np.minimum(np.minimum(gx-61,119-gx),np.minimum(gz+29,29-gz)); dedans=liss(-.4,.6,cour); ch=np.maximum(ch,dedans*(.55+.45*liss(.3,.62,b2*.6+b3*.4))*liss(-.2,2.6,cour+(b1-.5)*2))
 usure=np.zeros((N,N))
