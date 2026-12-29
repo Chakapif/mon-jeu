@@ -1,0 +1,66 @@
+--- a/scripts/boss_final/feu/attaques_feu.gd
++++ b/scripts/boss_final/feu/attaques_feu.gd
+@@ -27,6 +27,7 @@
+ signal pare(joueur: Node3D, depuis: Vector2)
+ 
+ const Phenix := preload("res://scripts/boss_final/feu/phenix.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const HAUTEUR_TOUCHEE := 3.0  # un saut n'évite rien
+ const FONCENT := ["traversee", "faux"]
+ # Des flammes debout, sur un cylindre ou un panneau. « pied » : UV.y au pied, 0 en haut.
+@@ -320,6 +321,7 @@
+ 
+ # Les disques rouges : qui y est encore ?
+ func _exploser(a: Attaque, quoi: String) -> void:
++	_juger_l_esquive(a, quoi, func(ici: Vector2) -> bool: return _dans_les_disques(a, ici))
+ 	for joueur in touchables.call():
+ 		if expose(joueur) and _dans_les_disques(a, _a_plat(joueur)):
+ 			touche.emit(joueur, quoi)
+@@ -328,6 +330,15 @@
+ 	_eclater(a)
+ 
+ 
++# Une esquive au dernier moment : l'oiseau passe à travers, ou frappe là où il n'est plus.
++# [param dedans] : func(ici: Vector2) -> bool, là où ce coup brûle, dans le repère du lac.
++func _juger_l_esquive(a: Attaque, quoi: String, dedans: Callable) -> void:
++	CoupEvite.juger(get_tree(), func(point: Vector3) -> bool:
++		var ici := to_local(point)
++		return ici.y < HAUTEUR_TOUCHEE and dedans.call(Vector2(ici.x, ici.z)),
++		a.oiseau if is_instance_valid(a.oiseau) else self, quoi, esquive)
++
++
+ func _partir_en_rond(a: Attaque) -> void:
+ 	a.oiseau = null  # elle court toute seule : il peut déjà faire autre chose
+ 	a.active = true
+@@ -357,6 +368,10 @@
+ 	var debut := a.centre - a.direction * (a.centre.dot(a.direction) + rayon_lac + 6.0)
+ 	var ici := debut + a.direction * long * part
+ 	_voler(a.oiseau, Vector3(ici.x, 1.6, ici.y))
++	if a.sorte == "traversee":  # le mirage n'est pas un vrai coup
++		_juger_l_esquive(a, a.sorte, func(la: Vector2) -> bool:
++			return absf((la - ici).dot(a.direction)) < 3.0 \
++				and absf((la - ici).cross(a.direction)) <= float(reglage["largeur_m"]) / 2.0)
+ 	for joueur in touchables.call():
+ 		var p := _a_plat(joueur) - ici
+ 		if absf(p.dot(a.direction)) >= 3.0 or joueur in a.passes:
+@@ -380,11 +395,17 @@
+ 	a.avance += float(reglage["vitesse"]) * delta
+ 	var place := a.avance - rayon_lac - 2.0
+ 	a.visuel.position = Vector3(a.direction.x, 0.0, a.direction.y) * place
++	var brule := func(ici: Vector2) -> bool:
++		return absf(ici.dot(a.direction) - place) <= float(reglage["epaisseur_m"]) / 2.0 \
++			and absf(ici.dot(a.direction.orthogonal()) - a.passage) > float(reglage["passage_m"]) / 2.0
++	_juger_l_esquive(a, "vague", brule)
+ 	for joueur in touchables.call():
+-		var ici := _a_plat(joueur)
+-		if expose(joueur) and absf(ici.dot(a.direction) - place) <= float(reglage["epaisseur_m"]) / 2.0 \
+-				and absf(ici.dot(a.direction.orthogonal()) - a.passage) > float(reglage["passage_m"]) / 2.0:
++		if not brule.call(_a_plat(joueur)):
++			continue
++		if expose(joueur):
+ 			touche.emit(joueur, "vague")
++		elif esquive(joueur):  # il a foncé dedans : elle n'était pas encore là d'où il part
++			CoupEvite.traverser(joueur, a.oiseau if is_instance_valid(a.oiseau) else self, "vague")
+ 	if place > rayon_lac:
+ 		_finir(a)
+ 
