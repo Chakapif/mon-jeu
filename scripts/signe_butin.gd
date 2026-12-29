@@ -49,6 +49,7 @@ static func nommer(sur: Node3D, nom: String, rarete: String) -> void:
 	etiquette.modulate = Color(Catalogue.obtenir_rarete(rarete)["couleur"])
 	etiquette.offset = Vector2(0.0, 72.0)
 	_regler(etiquette)
+	Signes.ecrire(etiquette, true)
 	signe.add_child(etiquette)
 
 
