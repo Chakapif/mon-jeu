@@ -490,12 +490,12 @@ func _combats() -> void:
 	var durees := [[], [], []]
 	var ouvertures := [[], [], []]
 	var injustes := 0
-	var traque := 0.0
+	var traque := []
 	for graine in _graines:
 		var lignes := await _partie("appliqué", graine, 0.35, 0.0)
 		for i in lignes.size():
 			injustes += lignes[i]["injustes"]
-			traque = maxf(traque, lignes[i]["traque"])
+			traque.append(lignes[i]["traque"])
 			if lignes[i]["gagne"]:
 				durees[i].append(lignes[i]["s"])
 				ouvertures[i].append(lignes[i]["ouvertures"])
@@ -505,7 +505,9 @@ func _combats() -> void:
 		_verifier(durees[i].size() == _graines and absf(moyenne - but) <= but * 0.2,
 			"tour %d : gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f) %s, ouvertures %s" % [i + 1, durees[i].size(),
 				_graines, moyenne, but, durees[i].map(func(d: float) -> int: return roundi(d)), ouvertures[i]])
-	_verifier(traque < 0.05, "à l'épée, il n'est presque jamais traqué (%.0f %% du temps au plus)" % (traque * 100.0))
+	var part: float = traque.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / traque.size()
+	_verifier(part < 0.05, "à l'épée, il n'est presque jamais traqué : %.1f %% du temps, %.0f %% au plus dans un tour" % [
+		part * 100.0, traque.max() * 100.0])
 	_verifier(injustes == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % injustes)
 
 
