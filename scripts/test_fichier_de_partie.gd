@@ -131,6 +131,15 @@ func _prevoir(id: String, rarete: String) -> String:
 	return Butin.creer_objet(_joueur, trouve["id"], trouve["rarete"], copie)
 
 
+# La fin de la ligne d'un objet trouvé : sa tendance, et si elle suit l'arme en main. Rien
+# là où les objets n'en ont pas.
+func _tendance(cle: String) -> String:
+	var tendance: String = Catalogue.obtenir_objet(cle).get("tendance", "")
+	if tendance == "":
+		return ""
+	return ", tendance : %s (%s)" % [tendance, "arme en main" if tendance == Butin.tendance_utile(_joueur, cle) else "au hasard"]
+
+
 func _tester_depart(carte: String) -> void:
 	var vues := _nouvelles()
 	var la: Array = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool: return not Coulisses.y_est(e))
@@ -174,7 +183,7 @@ func _tester_fouille() -> void:
 	# Sur la carte d'essai, un objet trouvé porte aussi son niveau.
 	_epee = _prevoir("epee", "rare")
 	prendre.call("epee", "rare", 1)
-	_attendre(["[butin] ramassé : %s (Épée) ×1, sur %s" % [_epee, ou.call()]], "arme ramassée : " + _epee)
+	_attendre(["[butin] ramassé : %s (Épée) ×1, sur %s%s" % [_epee, ou.call(), _tendance(_epee)]], "arme ramassée : " + _epee)
 	prendre.call("potion_vie", "commun", 2)
 	_attendre(["[butin] ramassé : potion_vie (%s) ×2, sur %s" % [_nom("potion_vie"), ou.call()]], "potions ramassées")
 	prendre.call("piece", "commun", 125)
@@ -195,8 +204,8 @@ func _tester_fouille() -> void:
 	coffre.butin = {"id": "hache", "rarete": "legendaire", "quantite": 1}
 	_hache = _prevoir("hache", "legendaire")
 	fouille.fouiller(coffre)
-	_attendre(["[butin] ramassé : %s (Hache) ×1, dans %s en %s"
-		% [_hache, _debug.id_de(coffre), _debug.lieu(coffre.global_position)]], "coffre ouvert")
+	_attendre(["[butin] ramassé : %s (Hache) ×1, dans %s en %s%s"
+		% [_hache, _debug.id_de(coffre), _debug.lieu(coffre.global_position), _tendance(_hache)]], "coffre ouvert")
 	_verifier(RegEx.create_from_string("^coffre#\\d+$").search(_debug.id_de(coffre)) != null, _debug.id_de(coffre))
 	coffre.free()
 
@@ -239,7 +248,7 @@ func _tester_suivi() -> void:
 		_verifier(i < lignes.size() and lignes[i].begins_with(attendus[i]), attendus[i])
 	print("        ", "\n        ".join(lignes))
 	# L'épée tirée, ou une pièce plus utile à sa place (Butin.trouvaille).
-	_verifier(lignes.back() == "[butin] ramassé : %s (%s) ×1, sur %s en %s" % [prevu, _nom(prevu), id, ici]
+	_verifier(lignes.back() == "[butin] ramassé : %s (%s) ×1, sur %s en %s%s" % [prevu, _nom(prevu), id, ici, _tendance(prevu)]
 		and _sac.retirer(prevu), "%s ramassé sur lui" % prevu)
 
 	_nouvelles()

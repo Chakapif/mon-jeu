@@ -248,7 +248,7 @@ func fouiller(corps: Node3D) -> bool:
 	var tire: String = trouve["id"]
 	trouve.merge(Butin.trouvaille(_donnees, trouve, _tirage), true)
 	if trouve["id"] != tire:
-		var pourquoi := "tout est au maximum" if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "" else "plus utile"
+		var pourquoi := "aucun équipement ne servirait" if Catalogue.obtenir_objet(trouve["id"])["emplacement"] == "" else "plus utile"
 		get_node("/root/Debug").noter("butin", "%s : %s à la place de %s" % [pourquoi, trouve["id"], tire])
 	var cle := Butin.creer_objet(_donnees, trouve["id"], trouve["rarete"], _tirage)
 	var objet := Catalogue.obtenir_objet(cle)

@@ -13,6 +13,7 @@ extends ScrollContainer
 ## Les mêmes objets montrés deux fois : les lignes restent, rien n'est recréé.
 
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const COLONNES := ["gauche", "droite", "bas"]
@@ -180,6 +181,22 @@ func ligne(cle: String, texte: String) -> Button:
 static func teinter(bouton: Button, couleur: Color) -> void:
 	for etat: String in COULEURS_DU_TEXTE:
 		bouton.add_theme_color_override(etat, couleur)
+
+
+# Retire du texte d'un bouton, déjà dans la liste, les derniers effets qui dépassent :
+# l'info-bulle les dit tous. [param pris] : la place déjà prise à droite, par un prix.
+func _faire_tenir(bouton: Button, pris := 0.0) -> void:
+	if not Caracteristiques.actif():
+		return  # un ou deux effets : tout tient
+	while _largeur(bouton) + pris > largeur_colonne and bouton.text.get_slice(" — ", 1).contains(", "):
+		bouton.text = bouton.text.left(bouton.text.rfind(", "))
+
+
+static func _largeur(bouton: Button) -> float:
+	return bouton.get_theme_font("font").get_string_size(bouton.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			bouton.get_theme_font_size("font_size")).x \
+		+ bouton.get_theme_stylebox("normal").get_minimum_size().x \
+		+ bouton.get_theme_constant("h_separation") + bouton.get_theme_constant("icon_max_width")
 
 
 # « Épée, niveau 60 — Dégâts +125 »
