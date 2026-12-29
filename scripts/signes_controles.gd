@@ -11,6 +11,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const GIVRE := Color(0.6, 0.85, 1.0, 0.55)
 const DUREE_TEXTE := 0.9
 const GRANDS_EFFETS := "grands_effets"
@@ -124,6 +125,7 @@ func _texte(mots: String, couleur: Color, plus_haut: float) -> void:
 	texte.font_size = 64
 	texte.outline_size = 14
 	texte.modulate = couleur
+	Signes.ecrire(texte, true)
 	texte.position = Vector3(0.0, _hauteur() + 0.35 + plus_haut, 0.0)
 	_ennemi.add_child(texte)
 	var glisse := texte.create_tween()

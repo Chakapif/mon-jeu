@@ -12,6 +12,7 @@ extends StaticBody3D
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const MODELE := preload("res://assets/kaykit/dungeon/Assets/gltf/wall_doorway.glb")
 
@@ -49,6 +50,7 @@ func _ready() -> void:
 	_forme.shape = boite
 	_forme.position.y = ouverture.y * 0.5
 	_invite.position.y = minf(ouverture.y * 0.6, 1.9)  # une grande porte : à hauteur d'yeux
+	Signes.ecrire(_invite)
 	_construire()
 	_forme.disabled = ouverte
 	for battant in _battants:

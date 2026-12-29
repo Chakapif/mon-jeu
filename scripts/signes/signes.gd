@@ -1,0 +1,135 @@
+extends RefCounted
+## =============================================================================
+## signes.gd — Les signes flottants de la carte d'essai, sans rien de dessin animé
+## =============================================================================
+## Système « signes_realistes », réservé à la carte d'essai. Il ne remplace que
+## l'image : chaque signe reste le Label3D d'origine, à sa place, avec son texte, sa
+## durée et sa visibilité, que le jeu et les tests lisent toujours. Seule la lettre
+## devient invisible, et un quad la redessine (signe.gdshader).
+## Système éteint, aucune de ces fonctions ne fait rien.
+## Allures, tailles et couleurs : bdd/data/signes_realistes.json.
+
+const SYSTEME := "signes_realistes"
+const CHEMIN := "res://scripts/bdd/data/signes_realistes.json"
+const DOSSIER := "res://assets/interface/signes/%s.png"
+const SIGNE := preload("res://scripts/signes/signe.gdshader")
+const SIGNE_DEVANT := preload("res://scripts/signes/signe_devant.gdshader")
+const BARRE := preload("res://scripts/signes/barre_vie.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
+const POLICE_TEXTE := preload("res://assets/polices/alegreya/Alegreya[wght].ttf")
+const POLICE_TITRE := preload("res://assets/polices/cinzel/Cinzel[wght].ttf")
+const NOM := "Signe"
+const STYLES: Array[String] = ["fer", "fumee"]  # l'ordre de « style » dans le shader
+
+## Le style montré tant que le jeu est ouvert. Vide : celui des données.
+static var style_choisi := ""
+
+static var _reglages := {}
+static var _quad: QuadMesh
+static var _polices := {}
+
+
+static func actif() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
+
+
+static func reglages() -> Dictionary:
+	if _reglages.is_empty():
+		_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	return _reglages
+
+
+static func style() -> String:
+	return style_choisi if style_choisi in STYLES else String(reglages()["style"])
+
+
+## Redessine la lettre de [param etiquette]. [param genre] : une ligne de « signes ».
+## [param couleur] ne sert que si la ligne n'en a pas. Renvoie le quad, ou null.
+static func habiller(etiquette: Label3D, genre: String, couleur := Color.WHITE) -> MeshInstance3D:
+	if not actif():
+		return null
+	var ancien := etiquette.get_node_or_null(NOM)
+	if ancien != null:
+		etiquette.remove_child(ancien)
+		ancien.queue_free()
+	var signe := MeshInstance3D.new()
+	signe.name = NOM
+	signe.mesh = quad()
+	signe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	signe.material_override = matiere(genre, couleur, etiquette.no_depth_test)
+	# Il grandit dans son shader : Godot le croirait sinon hors de l'image.
+	signe.extra_cull_margin = 4.0
+	signe.set_meta("genre", genre)
+	etiquette.modulate.a = 0.0
+	etiquette.outline_modulate.a = 0.0
+	etiquette.add_child(signe)
+	return signe
+
+
+## Sa vie, pour un signe qui passe : il naît, tient, et s'efface à la fin de [param duree].
+static func animer(signe: MeshInstance3D, duree: float, part_de_fin := 0.4) -> void:
+	if signe == null:
+		return
+	signe.material_override.set_shader_parameter("age", 0.0)
+	var vie := signe.create_tween()
+	vie.tween_property(signe.material_override, "shader_parameter/age", duree, duree)
+	vie.parallel().tween_property(signe.material_override, "shader_parameter/fin", 1.0,
+		duree * part_de_fin).set_delay(duree * (1.0 - part_de_fin))
+
+
+## Un butin à portée grossit.
+static func grandir(etiquette: Label3D, proche: bool) -> void:
+	var signe := etiquette.get_node_or_null(NOM) as MeshInstance3D
+	if signe != null:
+		var ligne := _ligne(signe.get_meta("genre"))
+		signe.material_override.set_shader_parameter("taille", ligne["taille_proche" if proche else "taille"])
+
+
+## Un petit texte dans le monde (« F : fouiller ») : même police et même encre qu'ailleurs.
+static func ecrire(etiquette: Label3D, garder_la_couleur := false) -> void:
+	if not actif():
+		return
+	var textes: Dictionary = reglages()["textes"]
+	etiquette.font = police("texte", int(textes["graisse"]))
+	etiquette.outline_modulate = Color(String(textes["contour"]))
+	if not garder_la_couleur:
+		etiquette.modulate = Color(Color(String(textes["couleur"])), etiquette.modulate.a)
+
+
+static func matiere(genre: String, couleur: Color, devant: bool) -> ShaderMaterial:
+	var ligne := _ligne(genre)
+	var m := ShaderMaterial.new()
+	m.shader = SIGNE_DEVANT if devant else SIGNE
+	m.set_shader_parameter("planche", load(DOSSIER % ligne["planche"]))
+	m.set_shader_parameter("bruit", BRUIT)
+	m.set_shader_parameter("style", float(STYLES.find(style())))
+	m.set_shader_parameter("couleur", couleur if ligne["couleur"] == "" else Color(String(ligne["couleur"])))
+	m.set_shader_parameter("fixe", 1.0 if ligne.has("taille_proche") else 0.0)
+	m.set_shader_parameter("graine", randf())
+	for cle in ["taille", "chaleur", "eclat", "halo", "ombre", "etincelles"]:
+		if ligne.has(cle):
+			m.set_shader_parameter(cle, ligne[cle])
+	return m
+
+
+static func quad() -> QuadMesh:
+	if _quad == null:
+		_quad = QuadMesh.new()
+	return _quad
+
+
+## « texte » (Alegreya) ou « titre » (Cinzel), avec des chiffres tous de la même hauteur.
+static func police(sorte: String, graisse: int) -> Font:
+	var cle := "%s%d" % [sorte, graisse]
+	if not _polices.has(cle):
+		var police_voulue := FontVariation.new()
+		police_voulue.base_font = POLICE_TITRE if sorte == "titre" else POLICE_TEXTE
+		var serveur := TextServerManager.get_primary_interface()
+		police_voulue.variation_opentype = {serveur.name_to_tag("wght"): graisse}
+		police_voulue.opentype_features = {serveur.name_to_tag("lnum"): 1}
+		_polices[cle] = police_voulue
+	return _polices[cle]
+
+
+static func _ligne(genre: String) -> Dictionary:
+	return reglages()["signes"][genre][style()]

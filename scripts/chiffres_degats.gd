@@ -12,6 +12,7 @@ extends CanvasLayer
 ## viennent d'une réserve faite au départ ; vide, le plus ancien est repris.
 ## Dessinés sur l'écran et pas dans le monde : même taille de loin comme de près.
 
+const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN := "res://scripts/bdd/data/chiffres_degats.json"
 const COUP_AUTOMATIQUE := "auto_attaque"
 const CONTOUR := 0.22        # épaisseur du bord noir, en part de la taille
@@ -41,6 +42,7 @@ class Chiffre:
 	var critique := false
 	var total := 0
 	var texte := ""
+	var sorte := ""      # sa ligne dans « styles »
 	var taille := 0      # de la police
 	var couleur := Color.WHITE
 	var largeur := 0.0
@@ -62,6 +64,7 @@ var _reserve: Array[Chiffre] = []
 var _actifs: Array[Chiffre] = []  # du plus ancien au plus récent
 var _dessin: Control
 var _police: Font
+var _habit: RefCounted  # signes/chiffres.gd ; null : l'allure d'origine
 var _caracteres_prets := false
 var _bilan := {}      # depuis le dernier bilan écrit au journal
 var _silence := 0.0
@@ -82,6 +85,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	_police = _dessin.get_theme_default_font()
+	if Signes.actif():
+		_habit = load("res://scripts/signes/chiffres.gd").new(_dessin)
+		_police = _habit.police
 	get_node("/root/Joueur").coup_donne.connect(_sur_coup)
 
 
@@ -164,8 +170,10 @@ func _prendre() -> Chiffre:
 
 
 func _habiller(chiffre: Chiffre, mot: String) -> void:
-	var style: Dictionary = reglages["styles"]["critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)]
-	chiffre.texte = mot if mot != "" else str(chiffre.total) + ("!" if chiffre.critique else "")
+	chiffre.sorte = "critique" if chiffre.critique else ("fort" if chiffre.fort else chiffre.genre)
+	var style: Dictionary = reglages["styles"][chiffre.sorte]
+	# En métal, un coup critique se reconnaît à l'entaille derrière lui.
+	chiffre.texte = mot if mot != "" else str(chiffre.total) + ("!" if chiffre.critique and _habit == null else "")
 	chiffre.taille = maxi(roundi(float(style["taille"]) * taille()), 1)
 	chiffre.couleur = Color(str(style["couleur"]))
 	chiffre.largeur = _police.get_string_size(
@@ -262,12 +270,17 @@ func _dessiner() -> void:
 	if not _caracteres_prets:
 		_caracteres_prets = true
 		_preparer_les_caracteres()
+	if _habit != null:
+		_habit.mesurer(reglages["styles"], taille())
 	for chiffre in _actifs:
 		if chiffre.ecran == Vector2.INF:
 			continue
 		var opacite := minf((1.0 - _part(chiffre)) / EFFACEMENT, 1.0)
-		var echelle := 1.0 + ELAN * maxf(1.0 - (chiffre.age - chiffre.ajoute_a) / ELAN_S, 0.0)
+		var echelle: float = 1.0 + (ELAN if _habit == null else _habit.elan) * maxf(1.0 - (chiffre.age - chiffre.ajoute_a) / ELAN_S, 0.0)
 		_dessin.draw_set_transform(chiffre.ecran, 0.0, Vector2.ONE * echelle)
+		if _habit != null:
+			_habit.dessiner(chiffre.texte, chiffre.sorte, chiffre.taille, chiffre.largeur, opacite)
+			continue
 		var origine := Vector2(-chiffre.largeur / 2.0, 0.0)
 		_dessin.draw_string_outline(_police, origine, chiffre.texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			chiffre.taille, _contour(chiffre.taille), Color(0.0, 0.0, 0.0, opacite))
@@ -282,6 +295,9 @@ func _preparer_les_caracteres() -> void:
 	for genre: String in reglages["styles"]:
 		var corps := maxi(roundi(float(reglages["styles"][genre]["taille"]) * taille()), 1)
 		var texte := "0123456789" if genre != "mot" else "".join(reglages["mots"].values())
+		if _habit != null:  # invisibles eux aussi : l'opacité est à zéro
+			_habit.dessiner(texte, genre, corps, 0.0, 0.0)
+			continue
 		_dessin.draw_string_outline(_police, Vector2(0.0, corps), texte, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			corps, _contour(corps), Color.TRANSPARENT)
 		_dessin.draw_string(_police, Vector2(0.0, corps), texte, HORIZONTAL_ALIGNMENT_LEFT, -1,

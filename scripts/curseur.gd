@@ -7,9 +7,10 @@ extends Node
 ## Épée : un clic prendrait cet ennemi pour cible. Main ouverte : il fouillerait
 ## ce corps, ouvrirait ce coffre ou cette porte. Godot garde une image par forme de
 ## curseur ; on change de forme, et l'interface garde le gantelet. Images et
-## taille : data/curseurs.json.
+## taille : data/curseurs.json ; sur la carte d'essai, les images de signes_realistes.json.
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const CHEMIN := "res://scripts/bdd/data/curseurs.json"
 const FORMES := {
 	"normal": Input.CURSOR_ARROW,
@@ -33,6 +34,8 @@ func configurer(ciblage: Node, butin: Node) -> void:
 
 
 func _ready() -> void:
+	if Signes.actif():
+		reglages.merge(Signes.reglages()["pointeurs"], true)
 	get_window().size_changed.connect(_poser_images)
 	_poser_images()
 
