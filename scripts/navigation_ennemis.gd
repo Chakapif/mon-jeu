@@ -10,8 +10,8 @@ extends Node
 ## fait en tâche de fond ; tant qu'il n'est pas fini, chemin() renvoie un tableau
 ## vide et l'ennemi va tout droit.
 ##
-## Un gros ennemi (boss) a sa propre carte, à son gabarit : pour_un_gros(). Elle
-## n'existe que s'il y en a un dans la scène.
+## Un gros ennemi (boss, éléphant) a sa propre carte, à son gabarit : pour_un_gros().
+## Elle n'existe que s'il y en a un dans la scène.
 
 const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -20,6 +20,8 @@ const NOM := "NavigationEnnemis"
 const NOM_GROS := "NavigationGros"
 ## Ce que le joueur a construit : ajouter_aux_chemins() et cacher_aux_chemins().
 const CONSTRUCTIONS := &"constructions"
+## Ce qui s'ouvre après le calcul (mur, porte) : ouvrir_les_chemins().
+const OUVERTURES := &"ouvertures"
 ## Taille des cases du calcul, en mètres. Plus petit = plus précis mais plus long.
 const CASE := 0.5
 ## À 0,25 m, Godot signale des arêtes en trop sur le relief (« edge errors »).
@@ -27,6 +29,7 @@ const HAUTEUR_CASE := 0.5
 ## Pour un gros : des cases plus grandes suffisent, et le calcul est dix fois
 ## plus court. Son rayon est arrondi à la case du dessus.
 const CASE_GROS := 1.0
+const PARTS := [-0.4, 0.0, 0.4]  # les trois liens d'une large ouverture
 const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
 ## Dans un bâtiment, portes et volées sont étroites : des cases plus fines, et la taille
 ## d'un ennemi (sa capsule : 1,7 m) sous les planchers, qui passent à 2,1 m des marches.
@@ -54,8 +57,9 @@ var _temoin := Vector3.INF  # un point du bord de la grande carte, loin des bât
 var _base: Array[PackedInt32Array] = []  # les polygones calculés au lancement
 var _trous := {}  # clé -> {centre, rayon} : obstacles retirés depuis
 var _rustines := {}  # clé -> polygones qui comblent le trou
-var _liens := {}  # clé -> lien qui traverse un mur percé ou une porte
+var _liens := {}  # clé -> lien qui traverse une ouverture
 var _dedans := {}  # sorte de bâtiment -> {maillage, regions} : voir ouvrir_batiment()
+var _passages := {}  # clé -> ouverture faite depuis le calcul, voir ouvrir_passage()
 var _futur: NavigationMesh  # en cours de calcul ; null : aucun calcul
 var _a_refaire := false
 
@@ -67,10 +71,22 @@ static func pour(noeud: Node) -> Node:
 
 ## La carte d'un gros ennemi qui reste au sec et traverse les arbres. Rien n'y
 ## passe à moins de "rayon" d'un mur, de l'eau ou de l'escalier des îles, ni sous
-## moins de "hauteur". Tous les gros d'une scène partagent celle du premier.
+## moins de "hauteur". Les gros de même gabarit partagent la leur : voir nom_d_un_gros().
 static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: float) -> Node:
-	return _obtenir(noeud, NOM_GROS, {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
+	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur), {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
 		"hauteur": ceilf(hauteur / HAUTEUR_CASE) * HAUTEUR_CASE, "niveau_eau": niveau_eau})
+
+
+## Sur celle d'un dragon, trop large pour une brèche, l'éléphant n'y passerait jamais.
+## Là où aucun mur ne se casse, tous les gros gardent une seule carte : celle du premier.
+static func nom_d_un_gros(rayon: float, hauteur: float) -> String:
+	if not _des_murs_se_cassent():
+		return NOM_GROS
+	return "%s_%d_%d" % [NOM_GROS, ceili(rayon / CASE_GROS), ceili(hauteur / HAUTEUR_CASE)]
+
+
+static func _des_murs_se_cassent() -> bool:
+	return Catalogue.systeme_actif("murs_cassables") or Catalogue.systeme_actif("chateau_cassable")
 
 
 static func _obtenir(noeud: Node, nom: String, gabarit: Dictionary) -> Node:
@@ -98,7 +114,7 @@ func _ready() -> void:
 	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
 	# Sans limite, un très long triangle peut sortir en double (« edge errors »).
 	# Ailleurs, la carte des chemins ne change pas.
-	if Catalogue.systeme_actif("murs_cassables"):
+	if _des_murs_se_cassent():
 		_maillage.edge_max_length = 24.0
 	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
@@ -122,18 +138,34 @@ func _ready() -> void:
 	NavigationServer3D.map_set_link_connection_radius(_carte, PRISE_LIEN)
 	NavigationServer3D.map_set_active(_carte, true)
 	add_to_group(GROUPE)
-	get_tree().call_group("murs_cassables", "ouvrir_les_chemins")
+	get_tree().call_group(OUVERTURES, "ouvrir_les_chemins")
 
 	var debut := Time.get_ticks_msec()
-	get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", true)
-	NavigationServer3D.parse_source_geometry_data(_maillage, _geometrie, _racine)
-	get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", false)
+	var voisine := _carte_d_un_autre_gros()
+	if voisine != null:
+		_geometrie = voisine._geometrie
+	else:
+		get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", true)
+		NavigationServer3D.parse_source_geometry_data(_maillage, _geometrie, _racine)
+		get_tree().call_group(CONSTRUCTIONS, "cacher_aux_chemins", false)
 	if not _gabarit.is_empty():
-		_ecarter_l_eau_et_l_escalier()
+		_ecarter_l_eau()
+		if voisine == null:
+			_ecarter_l_escalier()
 	elif Catalogue.systeme_actif("chemins_ennemis"):
 		_ecarter_le_bas_de_l_escalier()
 	duree_lecture_ms = Time.get_ticks_msec() - debut
 	_calculer()
+
+
+# Le décor qu'elle a lu sert aussi à celle-ci : le relire arrêterait le jeu un instant.
+func _carte_d_un_autre_gros() -> Node:
+	if _gabarit.is_empty():
+		return null
+	for autre: Node in get_tree().get_nodes_in_group(GROUPE):
+		if autre != self and autre._racine == _racine and not autre._gabarit.is_empty():
+			return autre
+	return null
 
 
 ## Le joueur a construit (maison.gd) : chaque carte des chemins de la scène se
@@ -142,9 +174,9 @@ static func refaire(noeud: Node) -> void:
 	var racine := noeud
 	while racine.get_parent() != noeud.get_tree().root:
 		racine = racine.get_parent()
-	for nom: String in [NOM, NOM_GROS]:
-		if racine.has_meta(nom) and racine.get_meta(nom).is_inside_tree():
-			racine.get_meta(nom)._calculer()
+	for navigation: Node in noeud.get_tree().get_nodes_in_group(GROUPE):
+		if navigation._racine == racine:
+			navigation._calculer()
 
 
 # Le décor lu au lancement, plus ce que le joueur a construit.
@@ -165,13 +197,17 @@ func _calculer() -> void:
 	NavigationServer3D.bake_from_source_geometry_data_async(_futur, geometrie, _calcul_fini)
 
 
-# Le terrain plus bas que l'eau n'est pas calculé, et l'escalier des îles devient
-# un bloc plein, qu'il soit déjà sorti de l'eau ou non.
-func _ecarter_l_eau_et_l_escalier() -> void:
+# Le terrain plus bas que l'eau n'est pas calculé.
+func _ecarter_l_eau() -> void:
 	var bornes := _geometrie.get_bounds()
 	var eau: float = _gabarit["niveau_eau"]
 	_maillage.filter_baking_aabb = AABB(Vector3(bornes.position.x, eau, bornes.position.z),
 		Vector3(bornes.size.x, maxf(bornes.end.y - eau, 1.0), bornes.size.z))
+
+
+# L'escalier des îles devient un bloc plein, qu'il soit déjà sorti de l'eau ou non.
+func _ecarter_l_escalier() -> void:
+	var bornes := _geometrie.get_bounds()
 	for iles: Node3D in _racine.get_tree().get_nodes_in_group("iles_volantes"):
 		for contour in PlaceDeCombat.emprise_escalier(iles):
 			_geometrie.add_projected_obstruction(contour, bornes.position.y, bornes.size.y, false)
@@ -237,8 +273,9 @@ func refermer(cle: Variant) -> void:
 
 
 ## Un mur vient de se percer : on passe de [param a] à [param b], pris sur ses deux
-## faces, sans recalculer la carte.
-func relier(cle: Variant, a: Vector3, b: Vector3) -> void:
+## faces, sans recalculer la carte. [param detour] : le chemin l'évite s'il en existe un
+## autre, plus long de moins de tant de mètres.
+func relier(cle: Variant, a: Vector3, b: Vector3, detour := 0.0) -> void:
 	delier(cle)
 	var recul := ((a - b) * Vector3(1, 0, 1)).normalized() * (_maillage.agent_radius + _maillage.cell_size)
 	var lien := NavigationServer3D.link_create()
@@ -246,6 +283,7 @@ func relier(cle: Variant, a: Vector3, b: Vector3) -> void:
 	NavigationServer3D.link_set_bidirectional(lien, true)
 	NavigationServer3D.link_set_start_position(lien, a + recul)
 	NavigationServer3D.link_set_end_position(lien, b - recul)
+	NavigationServer3D.link_set_enter_cost(lien, detour)
 	_liens[cle] = lien
 
 
@@ -337,6 +375,25 @@ func _poser_dedans(sorte: String) -> void:
 		NavigationServer3D.region_set_navigation_mesh(region, maillage)
 
 
+## Une large ouverture dans un mur (brèche, grande porte) : trois liens, et tout ennemi
+## engagé dedans continue. [param milieu] est au sol, dans l'épaisseur du mur ;
+## [param travers] va de là à une face, [param cote] de là à un bord. [param detour] :
+## comme relier(). Trop étroite pour ce gabarit : rien.
+func ouvrir_passage(cle: String, milieu: Vector3, travers: Vector3, cote: Vector3, detour := 0.0) -> void:
+	fermer_passage(cle)
+	if cote.length() < _maillage.agent_radius + _maillage.cell_size / 2.0:
+		return
+	_passages[cle] = {"milieu": milieu, "travers": travers, "cote": cote, "libre": detour <= 0.0}
+	for part: float in PARTS:
+		relier("%s %.1f" % [cle, part], milieu + cote * part - travers, milieu + cote * part + travers, detour)
+
+
+func fermer_passage(cle: String) -> void:
+	if _passages.erase(cle):
+		for part: float in PARTS:
+			delier("%s %.1f" % [cle, part])
+
+
 # Le bord du trou (arêtes d'un seul polygone, près du tronc) est relié au centre
 # par des triangles. Une arête qu'un autre obstacle sépare du centre reste telle.
 func _combler(cle: Variant) -> void:
@@ -416,6 +473,15 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	var route := NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
 	# Dans une brèche, la carte est vide : engagé dedans, il ressortirait par
 	# l'entrée à chaque calcul. Il continue vers l'autre bout.
+	for passage: Dictionary in _passages.values():
+		if _engage(passage, depart):
+			if passage["libre"]:
+				return _par_le_bon_bout(passage, depart, arrivee)
+			for i in mini(route.size() - 1, 4):
+				if _traverse(passage, route[i], route[i + 1]):
+					route = route.slice(i)
+					route[0] = depart
+					return route
 	if not _liens.is_empty():
 		for i in range(1, mini(route.size() - 1, 4)):
 			if _entre(depart, route[i], route[i + 1]):
@@ -425,6 +491,34 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	return route
 
 
+# Engagé dans une ouverture libre, il n'a que deux sorties : celle du chemin le plus court.
+# Partir de lui ne suffit pas : Godot part du bord le plus proche, souvent celui de derrière.
+func _par_le_bon_bout(passage: Dictionary, depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
+	var cote: Vector3 = passage["cote"].normalized()
+	var marge := maxf(passage["cote"].length() - _maillage.agent_radius, 0.0)
+	var de_travers := clampf((depart - passage["milieu"]).dot(cote), -marge, marge)
+	var choisie := PackedVector3Array()
+	var la_plus_courte := INF
+	for sens: float in [-1.0, 1.0]:
+		# Là où la carte reprend, derrière la face du mur.
+		var vers: Vector3 = passage["travers"] * sens
+		vers += vers.normalized() * _maillage.agent_radius
+		var route := NavigationServer3D.map_get_path(_carte, passage["milieu"] + cote * de_travers + vers, arrivee, true)
+		if route.is_empty():
+			continue
+		if (depart - route[0]).dot(vers) >= 0.0:
+			route[0] = depart  # déjà plus loin que cette sortie
+		else:
+			route.insert(0, depart)
+		var longueur := 0.0
+		for i in range(1, route.size()):
+			longueur += route[i - 1].distance_to(route[i])
+		if longueur < la_plus_courte:
+			la_plus_courte = longueur
+			choisie = route
+	return choisie
+
+
 # Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près :
 # sous un étage ou un escalier, non.
 func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
@@ -432,6 +526,39 @@ func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 	var ecart := point - sur
 	return sur != a and sur != b and Vector2(ecart.x, ecart.z).length() <= _maillage.cell_size \
 		and absf(ecart.y) <= PRISE_LIEN
+
+
+## Vrai si ce chemin passe par une ouverture faite depuis le calcul de la carte.
+func par_un_passage(route: PackedVector3Array) -> bool:
+	return _passages.values().any(func(passage: Dictionary) -> bool:
+		return range(route.size() - 1).any(func(i: int) -> bool: return _traverse(passage, route[i], route[i + 1])))
+
+
+# Vrai si [param point] est dans l'ouverture ou juste devant, là où la carte est vide.
+# Devant, il doit être assez au milieu pour ne pas accrocher le bord.
+func _engage(passage: Dictionary, point: Vector3) -> bool:
+	var ici: Vector3 = point - passage["milieu"]
+	var epaisseur: float = passage["travers"].length()
+	var largeur: float = passage["cote"].length()
+	var le_long := absf(ici.dot(passage["travers"] / epaisseur))
+	if le_long > epaisseur:
+		largeur -= _maillage.agent_radius - _maillage.cell_size / 2.0
+	# Le bord de la carte est simplifié : il recule encore, par endroits, d'une case.
+	var vide := _maillage.agent_radius + (1.0 + _maillage.edge_max_error) * _maillage.cell_size
+	return absf(ici.y) < _maillage.agent_height and le_long < epaisseur + vide \
+		and absf(ici.dot(passage["cote"].normalized())) <= largeur
+
+
+# Vrai si aller de [param a] à [param b] traverse l'ouverture.
+func _traverse(passage: Dictionary, a: Vector3, b: Vector3) -> bool:
+	var travers: Vector3 = passage["travers"].normalized()
+	var avant: float = (a - passage["milieu"]).dot(travers)
+	var apres: float = (b - passage["milieu"]).dot(travers)
+	if avant * apres >= 0.0:
+		return false
+	var au_milieu := a.lerp(b, avant / (avant - apres)) - (passage["milieu"] as Vector3)
+	return absf(au_milieu.y) < _maillage.agent_height \
+		and absf(au_milieu.dot(passage["cote"].normalized())) < passage["cote"].length()
 
 
 ## Le point du sol praticable le plus proche ; [param point] lui-même tant que la

@@ -12,7 +12,7 @@ extends RefCounted
 ## maillage). Un volume : les plans d'une forme convexe, tournés vers l'extérieur ;
 ## voir boite() et prisme(). Les matériaux restent ; l'original n'est pas modifié.
 ## Un triangle coupé garde la normale de son premier sommet : fait pour des faces
-## planes.
+## planes. L'image et les couleurs par point se mélangent comme avant la coupe.
 static func retirer(maillage: Mesh, volumes: Array[Array]) -> ArrayMesh:
 	var resultat := ArrayMesh.new()
 	for s in maillage.get_surface_count():
@@ -20,6 +20,7 @@ static func retirer(maillage: Mesh, volumes: Array[Array]) -> ArrayMesh:
 		var sommets: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
 		var normales: PackedVector3Array = tableaux[Mesh.ARRAY_NORMAL]
 		var uv = tableaux[Mesh.ARRAY_TEX_UV]
+		var couleurs = tableaux[Mesh.ARRAY_COLOR]
 		var indices = tableaux[Mesh.ARRAY_INDEX]
 		var ordre: PackedInt32Array = indices if indices != null else PackedInt32Array(range(sommets.size()))
 		var st := SurfaceTool.new()
@@ -33,8 +34,11 @@ static func retirer(maillage: Mesh, volumes: Array[Array]) -> ArrayMesh:
 				for k in range(1, morceau.size() - 1):
 					for i: int in [0, k, k + 1]:
 						st.set_normal(normales[ordre[t + i]] if entier else normales[ordre[t]])
+						var parts := Geometry3D.get_triangle_barycentric_coords(morceau[i], points[0], points[1], points[2])
 						if uv != null:
-							st.set_uv(uv[ordre[t + i]] if entier else uv[ordre[t]])
+							st.set_uv(uv[ordre[t]] * parts.x + uv[ordre[t + 1]] * parts.y + uv[ordre[t + 2]] * parts.z)
+						if couleurs != null:
+							st.set_color(couleurs[ordre[t]] * parts.x + couleurs[ordre[t + 1]] * parts.y + couleurs[ordre[t + 2]] * parts.z)
 						st.add_vertex(morceau[i])
 		st.index()
 		st.commit(resultat)
