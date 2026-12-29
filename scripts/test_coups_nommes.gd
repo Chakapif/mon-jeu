@@ -32,6 +32,10 @@ const TRANSMET := {
 	"encaisse.gd:encaisser": "appelée par tuer(), qui a déjà reçu le nom",
 	"auto_attaque.gd:frapper": "ses appelants sont contrôlés",
 	"explosion.gd:blesser": "ses appelants sont contrôlés",
+	"stats_vitales_joueur.gd:blesser": "ses appelants sont contrôlés",
+	"punitions.gd:appliquer": "elle appelle sa propre fonction annoncer(), juste avant",
+	"effet_objet.gd:appliquer": "un objet lancé par le héros : il ne vise que les ennemis",
+	"projectile.gd:autour": "l'attaque du héros en zone : elle ne vise que les ennemis",
 }
 ## Le combat final n'a pas d'écran de fin qui cite l'auteur : le journal suffit.
 const SANS_ARGUMENT := "res://scripts/boss_final/"
