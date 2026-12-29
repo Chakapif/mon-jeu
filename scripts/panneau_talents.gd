@@ -17,6 +17,7 @@ signal modifie
 signal trop_loin
 
 const CaseTalent := preload("res://scripts/case_talent.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const TAILLE := Vector2(1044, 472)
 ## Entre le cadre de la cible, en haut, et les barres du bas, qu'on voit toujours.
 const HAUT := 96.0
@@ -41,6 +42,7 @@ func _init(talents: RefCounted) -> void:
 	name = "PanneauTalents"
 	visible = false
 	mouse_force_pass_scroll_events = false
+	ThemeInterface.habiller(self, "talents")
 	position.y = HAUT
 	size = TAILLE
 	var contenu := VBoxContainer.new()
@@ -118,7 +120,7 @@ func rafraichir() -> void:
 	for id: String in _entetes:
 		var eveillee: bool = _talents.est_eveillee(id)
 		_entetes[id][0].text = "%s — %d" % [_talents.branche(id)["nom"], _talents.points_mis(id)]
-		_entetes[id][0].modulate.a = 1.0 if eveillee else CaseTalent.PALE
+		_entetes[id][0].modulate.a = 1.0 if eveillee else CaseTalent.paleur(self)
 		_entetes[id][1].text = _consigne(id, eveillee)
 	for case in _cases:
 		case.rafraichir()
@@ -139,6 +141,7 @@ func _haut() -> HBoxContainer:
 	ligne.add_theme_constant_override("separation", 24)
 	_titre.name = "Titre"
 	_titre.text = "Talents"
+	_titre.theme_type_variation = &"Titre"
 	_titre.add_theme_font_size_override("font_size", 20)
 	ligne.add_child(_titre)
 	_points.name = "Points"

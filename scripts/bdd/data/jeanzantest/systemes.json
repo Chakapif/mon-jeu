@@ -24,6 +24,7 @@
 	"tout_vendre": false,
 	"boutique_a_onglets": false,
 	"boutons_cadres": false,
+	"themes_interface": false,
 	"chiffres_degats": false,
 	"degats_recus": false,
 	"degats_de_chute": false,

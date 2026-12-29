@@ -12,6 +12,7 @@ const GrilleSac := preload("res://scripts/grille_sac.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
 const GROUPE := &"fenetres_ouvertes"
@@ -146,7 +147,9 @@ func _envoyer(rang: int, depuis: Inventaire, vers: Inventaire) -> void:
 
 func _construire() -> void:
 	panneau = PanelContainer.new()
+	panneau.theme_type_variation = &"Fenetre"
 	panneau.theme = GrilleSac.theme_des_infobulles()
+	ThemeInterface.habiller(panneau, "coffre")
 	panneau.add_to_group("panneaux")
 	add_child(panneau)
 	# La molette reste ici : elle ne zoome pas la caméra derrière.
@@ -167,6 +170,7 @@ func _construire() -> void:
 	contenu.add_child(entete)
 	var titre := Label.new()
 	titre.text = "Ton coffre"
+	titre.theme_type_variation = &"Titre"
 	titre.tooltip_text = "Ce qui est ici reste à toi, même après la mort."
 	titre.mouse_filter = Control.MOUSE_FILTER_PASS
 	titre.add_theme_font_size_override("font_size", 20)

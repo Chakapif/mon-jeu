@@ -56,6 +56,7 @@ const PanneauEquipement := preload("res://scripts/panneau_equipement.gd")
 const Joueur := preload("res://scripts/joueur.gd")
 const ListeCaracteristiques := preload("res://scripts/liste_caracteristiques.gd")
 const PanneauTalents := preload("res://scripts/panneau_talents.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const BoutonTalents := preload("res://scripts/bouton_talents.gd")
 const AnnonceTalents := preload("res://scripts/annonce_talents.gd")
 const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bouchon.gd")
@@ -154,6 +155,7 @@ func _ready() -> void:
 		_relier_case(emplacement)
 	for panneau: Panel in [panneau_journal, panneau_sac, panneau_profil]:
 		panneau.add_to_group("panneaux")
+		ThemeInterface.habiller(panneau, _nom_du_panneau(panneau))
 
 	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
 	# cases et les boutons : elle se décale alors vers la gauche.

@@ -26,13 +26,7 @@ func _init(talents: RefCounted, fenetre: Control) -> void:
 	name = "AnnonceTalents"
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0.08, 0.08, 0.1, 0.9)
-	fond.border_color = Color("#e8c987")
-	fond.set_border_width_all(1)
-	fond.set_corner_radius_all(6)
-	fond.set_content_margin_all(12)
-	add_theme_stylebox_override("panel", fond)
+	theme_type_variation = &"Annonce"
 	texte.name = "Texte"
 	texte.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texte.mouse_filter = Control.MOUSE_FILTER_IGNORE

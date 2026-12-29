@@ -3,16 +3,20 @@ extends CanvasLayer
 ## menu_pause.gd — Échap : reprendre, changer de carte ou quitter
 ## =============================================================================
 ## Créé par main.gd. Écrit aussi le nom de la carte, en petit, sous la minimap.
+## Avec le système « themes_interface », une page Options : le style de l'interface.
 ## Échap n'ouvre le menu que s'il n'a rien d'autre à faire : ni panneau, ni
 ## dialogue, ni carte, ni boutique ouverte, ni cible à lâcher. Le jeu est en
 ## pause tant qu'il est là.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 
 var _carte: String
 var _fond: ColorRect
 var _reprendre: Button
+var _page: VBoxContainer     # reprendre, changer de carte, quitter
+var _options: VBoxContainer  # null sans le système « themes_interface »
 
 
 func _init(carte := "jeu") -> void:
@@ -48,14 +52,53 @@ func _ready() -> void:
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fond.add_child(centre)
 	var cadre := PanelContainer.new()
+	cadre.theme_type_variation = &"FenetreMenu"
+	ThemeInterface.habiller(cadre, "menu")
 	centre.add_child(cadre)
+	_page = _colonne(cadre)
+	_reprendre = _bouton(_page, "Reprendre", fermer)
+	if ThemeInterface.actif():
+		_bouton(_page, "Options", montrer_les_options.bind(true))
+		_creer_les_options(cadre)
+	_bouton(_page, "Changer de carte", changer_de_carte)
+	_bouton(_page, "Quitter", _quitter)
+
+
+func _colonne(cadre: Control) -> VBoxContainer:
 	var colonne := VBoxContainer.new()
 	colonne.custom_minimum_size.x = 260
 	colonne.add_theme_constant_override("separation", 10)
 	cadre.add_child(colonne)
-	_reprendre = _bouton(colonne, "Reprendre", fermer)
-	_bouton(colonne, "Changer de carte", changer_de_carte)
-	_bouton(colonne, "Quitter", _quitter)
+	return colonne
+
+
+# Un bouton par style ; celui qui est en place reste enfoncé.
+func _creer_les_options(cadre: Control) -> void:
+	_options = _colonne(cadre)
+	_options.name = "Options"
+	_options.visible = false
+	var titre := Label.new()
+	titre.theme_type_variation = &"Titre"
+	titre.add_theme_font_size_override("font_size", 20)
+	titre.text = "Style de l'interface"
+	titre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_options.add_child(titre)
+	var habillage: Node = get_parent().get_node("ThemeInterface")
+	var groupe := ButtonGroup.new()
+	for style: Dictionary in habillage.themes:
+		var bouton := _bouton(_options, style["nom"], habillage.choisir.bind(style["id"]))
+		bouton.name = "Style_" + style["id"]
+		bouton.toggle_mode = true
+		bouton.button_group = groupe
+		bouton.set_pressed_no_signal(style["id"] == habillage.actuel())
+		habillage.change.connect(func(id: String) -> void: bouton.set_pressed_no_signal(id == style["id"]))
+	_bouton(_options, "Retour", montrer_les_options.bind(false))
+
+
+func montrer_les_options(oui: bool) -> void:
+	_page.visible = not oui
+	_options.visible = oui
+	(_options.get_child(-1) if oui else _reprendre).grab_focus()
 
 
 func est_ouvert() -> bool:
@@ -70,6 +113,8 @@ func ouvrir() -> void:
 
 
 func fermer() -> void:
+	if _options != null and _options.visible:
+		montrer_les_options(false)
 	_fond.visible = false
 	get_tree().paused = false
 
@@ -89,7 +134,9 @@ func _quitter() -> void:
 func _input(evenement: InputEvent) -> void:
 	if not evenement.is_action_pressed("pause"):
 		return
-	if est_ouvert():
+	if est_ouvert() and _options != null and _options.visible:
+		montrer_les_options(false)
+	elif est_ouvert():
 		fermer()
 	elif _libre():
 		ouvrir()
