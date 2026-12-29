@@ -13,6 +13,8 @@ const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
 var _carte: String
 var _fond: ColorRect
 var _reprendre: Button
+var _avis: Label
+var _prevenu := false
 
 
 func _init(carte := "jeu") -> void:
@@ -53,6 +55,11 @@ func _ready() -> void:
 	colonne.custom_minimum_size.x = 260
 	colonne.add_theme_constant_override("separation", 10)
 	cadre.add_child(colonne)
+	_avis = Label.new()
+	_avis.name = "Avis"
+	_avis.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_avis.visible = false
+	colonne.add_child(_avis)
 	_reprendre = _bouton(colonne, "Reprendre", fermer)
 	_bouton(colonne, "Changer de carte", changer_de_carte)
 	_bouton(colonne, "Quitter", _quitter)
@@ -71,16 +78,33 @@ func ouvrir() -> void:
 
 func fermer() -> void:
 	_fond.visible = false
+	_avis.visible = false
+	_prevenu = false
 	get_tree().paused = false
 
 
+# Partir en plein siège le fait perdre (siege.gd) : le premier clic prévient seulement.
+func _prevenir() -> bool:
+	var siege := get_tree().get_first_node_in_group("siege")
+	if _prevenu or siege == null or not siege.en_cours():
+		return false
+	_prevenu = true
+	_avis.text = siege.avis_de_depart() + "\nClique encore pour partir."
+	_avis.visible = true
+	return true
+
+
 func changer_de_carte() -> void:
+	if _prevenir():
+		return
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().change_scene_to_file(Cartes.ACCUEIL)
 
 
 func _quitter() -> void:
+	if _prevenir():
+		return
 	fermer()
 	get_node("/root/Sauvegarde").conclure()
 	get_tree().quit()

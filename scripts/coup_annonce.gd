@@ -7,6 +7,9 @@ extends Node
 ## Jaune, le bouclier l'arrête ; rouge, il faut s'écarter. Un contrôle
 ## (controles_ennemi.gd) l'arrête avant, un coup simple non.
 ##
+## Un chef enchaîne : « suite » est la liste de ses coups, joués l'un après l'autre ;
+## chacun ne dit que ce qu'il change à la fiche. « puis_s » : secondes avant le suivant.
+##
 ## Ici, ce qui décide ; le cercle, le geste et les sons sont dans
 ## signes_coup_annonce.gd. Système « controles ».
 
@@ -21,13 +24,15 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 
-var fiche: Dictionary       ## « geste_annonce » de pnjs.json
+var fiche: Dictionary       ## « geste_annonce » de pnjs.json, ou le coup de la suite
 var annonce := 0.0          ## secondes avant que le coup s'abatte
 var centre := Vector3.ZERO  ## le milieu du cercle
 
 var _ennemi: CharacterBody3D
 var _repos := 0.0    # il reprend son souffle : c'est le moment de frapper
 var _attente := 0.0  # secondes avant le prochain gros coup
+var _suite: Array = []
+var _rang := 0       # dans la suite, du coup à venir
 
 
 ## Appelé par ennemi.gd. Sans gros coup dans sa fiche : rien.
@@ -42,6 +47,7 @@ static func poser(ennemi: Node) -> void:
 func _ready() -> void:
 	_ennemi = get_parent()
 	fiche = _ennemi.donnees["geste_annonce"]
+	_suite = fiche.get("suite", [])
 	_ennemi.gestes.append(self)
 	_ennemi.mort.connect(annuler)
 	add_child(Signes.new())
@@ -104,6 +110,9 @@ func _peut_commencer() -> bool:
 
 
 func _annoncer() -> void:
+	if not _suite.is_empty():
+		fiche = _ennemi.donnees["geste_annonce"].merged(_suite[_rang], true)
+		_rang = (_rang + 1) % _suite.size()
 	var vers: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
 	vers.y = 0.0
 	centre = _ennemi.global_position + vers.normalized() * float(fiche["devant_m"])
@@ -118,7 +127,7 @@ func _abattre() -> void:
 	remove_from_group(GROUPE)
 	_attente = fiche["recharge_s"]
 	_repos = fiche["repos_s"]
-	_ennemi._recharge = _ennemi.cadence_attaque
+	_ennemi._recharge = fiche.get("puis_s", _ennemi.cadence_attaque)
 	_ennemi.coup_donne.emit()
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var rarete: String = _ennemi.rarete_de_reference()
