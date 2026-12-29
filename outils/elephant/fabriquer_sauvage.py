@@ -360,8 +360,10 @@ for s in (1, -1):
 p = Vector(OEIL)
 for s in (1, -1):
     h, n = touche((s * 4, p.y, p.z), (-s, 0, 0))
+    if s == 1:   # où la lumière s'y reflète : vers le haut et l'avant
+        REFLET = h - n * 0.018 + (n + Vector((0, -0.35, 0.55))).normalized() * 0.062
     b = bmesh.new()
-    bmesh.ops.create_uvsphere(b, u_segments=10, v_segments=8, radius=0.055)
+    bmesh.ops.create_uvsphere(b, u_segments=10, v_segments=8, radius=0.062)
     b.verts.index_update()
     piece('Oeil', [v.co + h - n * 0.018 for v in b.verts], [[v.index for v in f.verts] for f in b.faces], 'oeil', 'Tete', True)
     b.free()
@@ -407,7 +409,7 @@ def craquelures(ech, tourne=0.0):
     t.projection = 'BOX'
     t.projection_blend = 0.35
     k.L.new(m.outputs[0], t.inputs[0])
-    return k.rampe(t.outputs[0], (0.2, 0.0), (0.72, 1.0))
+    return k.rampe(t.outputs[0], (0.36, 0.0), (0.47, 0.55), (0.6, 1.0))   # ce relief va de 0,38 à 0,70
 def tenu(nom):
     a = k.N.new('ShaderNodeAttribute')
     a.attribute_name = nom
@@ -438,15 +440,17 @@ for P_, l in SCARS:
         if P_[i] and P_[i + 1] and abs(P_[i].x - P_[i + 1].x) < 0.3:
             q = balafre(k, P_[i] + DEC, P_[i + 1] + DEC, l, i, 5)
             cicatrice = q if cicatrice is None else k.math('MAXIMUM', cicatrice, q)
-fines, larges = craquelures(1.25), craquelures(0.5, 0.6)
+fines, larges = craquelures(1.3), craquelures(0.48, 0.6)
 creux, ongle = tenu('creux'), tenu('ongle')
-grain = k.math('ADD', k.math('MULTIPLY', fines, 0.5), k.math('MULTIPLY', larges, 0.5))
-peau = k.rampe(k.math('ADD', k.math('MULTIPLY', k.bruit(1.3, 6, 0.65), 0.65), k.math('MULTIPLY', k.bruit(7, 5, 0.7), 0.35)), (0.3, '403b37'), (0.5, '5c5650'), (0.7, '766e64'))
-peau = k.mel(peau, k.rampe(grain, (0.1, '4d4640'), (0.45, 'c9c2ba'), (0.85, 'ffffff')), 0.95, 'MULTIPLY')
-peau = k.mel(peau, '2a231d', k.math('MULTIPLY', creux, 0.8))
+grain = k.math('MULTIPLY', fines, k.math('ADD', k.math('MULTIPLY', larges, 0.6), 0.4))
+peau = k.rampe(k.math('ADD', k.math('MULTIPLY', k.bruit(1.3, 6, 0.65), 0.65), k.math('MULTIPLY', k.bruit(7, 5, 0.7), 0.35)), (0.3, '2e2721'), (0.5, '423930'), (0.7, '544a3f'))
+peau = k.mel(peau, k.rampe(grain, (0.0, '97938e'), (0.45, 'd2ccc4'), (1.0, 'ffffff')), 0.95, 'MULTIPLY')
+peau = k.mel(peau, '1a1511', k.math('MULTIPLY', creux, 0.8))
 # La peau se décolore par taches, sur les oreilles et la trompe.
 rose = k.math('MULTIPLY', k.math('MULTIPLY', k.math('MAXIMUM', tenu('oreille'), tenu('trompe')), k.rampe(k.bruit(2.0, 3), (0.48, 0.0), (0.68, 1.0))), k.rampe(k.bruit(34, 3), (0.45, 0.0), (0.58, 0.32)))
 peau = k.mel(peau, '8a6a5c', rose)
+# Rose gris là où la peau est la plus fine : bord des oreilles, tour de l'œil, bout de la trompe.
+peau = k.mel(peau, '86675f', k.math('MULTIPLY', tenu('fine'), k.rampe(k.math('ADD', k.math('MULTIPLY', k.bruit(30, 4), 0.5), k.math('MULTIPLY', k.bruit(6, 4), 0.5)), (0.36, 0.12), (0.62, 0.75))))
 # Poussière claire sur le dessus, boue séchée jusqu'aux genoux.
 haut_ = k.N.new('ShaderNodeSeparateXYZ')
 k.L.new(k.g.outputs['Normal'], haut_.inputs[0])
@@ -455,9 +459,9 @@ peau = k.mel(peau, '5c4a35', k.math('MULTIPLY', k.rampe(k.Z, (0.0, 0.8), (0.4, 0
 peau = k.mel(peau, k.rampe(k.bruit(9, 4), (0.3, '5b4f40'), (0.7, '84765f')), k.math('MULTIPLY', ongle, 0.7))
 bordure = k.rampe(cicatrice, (0.0, 0.0), (0.25, 1.0), (0.6, 0.6), (1.0, 0.0))
 peau = k.mel(peau, '2b1a16', k.math('MULTIPLY', bordure, 0.7))
-peau = k.mel(peau, k.rampe(k.bruit(26, 4), (0.35, '5f4941'), (0.65, '8a7062')), k.rampe(cicatrice, (0.35, 0.0), (0.8, 0.85)))
-relief = k.math('ADD', k.math('MULTIPLY', grain, k.math('SUBTRACT', 1.0, k.math('MULTIPLY', ongle, 0.9))), k.math('MULTIPLY', k.bruit(40, 3), 0.06))
-k.finir(peau, k.math('SUBTRACT', relief, k.math('MULTIPLY', cicatrice, 0.6)), 1.0, 0.011)
+peau = k.mel(peau, k.rampe(k.bruit(26, 4), (0.35, '5a4239'), (0.65, '7d6254')), k.rampe(cicatrice, (0.35, 0.0), (0.8, 0.85)))
+relief = k.math('ADD', k.math('MULTIPLY', k.math('MULTIPLY', grain, 0.55), k.math('SUBTRACT', 1.0, k.math('MULTIPLY', ongle, 0.9))), k.math('MULTIPLY', k.bruit(40, 3), 0.06))
+k.finir(peau, k.math('SUBTRACT', relief, k.math('MULTIPLY', cicatrice, 0.6)), 1.0, 0.008)
 
 k = Matiere('ivoire')
 fil = k.bruit(6, 5, 0.65, k.etire(1, 0.35, 1))
@@ -488,7 +492,9 @@ k.finir(k.mel(k.mel(k.rampe(fil, (0.3, '20160f'), (0.6, '4d3a28'), (0.8, '6f573e
 k = Matiere('etendard')
 k.finir(k.mel(k.rampe(k.bruit(5, 6, 0.7), (0.3, '1c1210'), (0.6, '40221d'), (0.8, '5b3a30')), '110b0a', k.rampe(k.bruit(12, 5, 0.8), (0.56, 0.0), (0.66, 0.8))), k.bruit(22, 5), 0.5, 0.012)
 k = Matiere('oeil')
-k.finir(k.mel('120a05', '4a2a10', k.bruit(20)), k.bruit(1), 0, 0.001)
+ecarts = [k.math('POWER', k.math('SUBTRACT', a, b), 2.0) for a, b in zip((k.math('ABSOLUTE', k.X), k.Y, k.Z), REFLET)]
+loin_ = k.math('SQRT', k.math('ADD', k.math('ADD', ecarts[0], ecarts[1]), ecarts[2]))
+k.finir(k.mel(k.mel('120a05', '4a2a10', k.bruit(20)), 'b9b4aa', k.rampe(loin_, (0.009, 0.8), (0.02, 0.0))), k.bruit(1), 0, 0.001)
 
 # --- Squelette : les mêmes os que l'éléphant de fabriquer.py, tous vers le haut.
 j = lambda n: tuple(AOS[n])
@@ -660,7 +666,7 @@ def cuire_tout(nom, objets, taille, matiere_=None):
         L.new(sp.outputs[1], p.inputs['Roughness'])
         L.new(sp.outputs[2], p.inputs['Metallic'])
     return f
-METAL = {'fer': (0.52, 0.75), 'cuir': (0.68, 0), 'ivoire': (0.5, 0), 'oeil': (0.15, 0)}
+METAL = {'fer': (0.52, 0.75), 'cuir': (0.68, 0), 'ivoire': (0.5, 0), 'oeil': (0.08, 0)}
 for n_, k in MATS.items():
     k.orm = k.N.new('ShaderNodeEmission')
     ru, me_ = METAL.get(n_, (0.92, 0))
@@ -723,5 +729,5 @@ for nom_ in ('charge', 'sonne'):
 arm.animation_data.action = None
 if os.environ.get('BLEND'):
     bpy.ops.wm.save_as_mainfile(filepath=os.environ['BLEND'])
-bpy.ops.export_scene.gltf(filepath=SORTIE, export_format='GLB', export_animation_mode='ACTIONS', export_image_format='WEBP', export_optimize_animation_size=True, export_tangents=False)
+bpy.ops.export_scene.gltf(filepath=SORTIE, export_format='GLB', export_animation_mode='ACTIONS', export_image_format='WEBP', export_image_quality=90, export_optimize_animation_size=True, export_tangents=False)
 print('ECRIT', SORTIE, os.path.getsize(SORTIE))

@@ -233,6 +233,19 @@ def sculpter(p, n, z, os_, oeil):
     d += ongle * 0.009
     return d, np.clip(creux, 0, 1), ongle
 
+def peau_fine(p, n, z, os_, oeil):
+    """Où la peau est fine et rose : le bord des oreilles, le tour de l'œil, le bout de la trompe."""
+    o, att = z['oreille'], os_['Ear_1_L']
+    a, ro = np.arctan2(p[:, 2] - att[2], p[:, 1] - att[1]), np.hypot(p[:, 2] - att[2], p[:, 1] - att[1])
+    case = ((a + np.pi) / (2 * np.pi) * 48).astype(int) % 48
+    loin = np.zeros(48)
+    np.maximum.at(loin, case[o > 0.6], ro[o > 0.6])
+    bord = doux(o, 0.6, 0.9) * doux(ro - loin[case], -0.2, -0.03)
+    r = np.hypot(p[:, 1] - oeil[1], (p[:, 2] - oeil[2]) * 1.35)
+    tour = (1 - doux(r, 0.07, 0.2)) * doux(np.abs(n[:, 0]), 0.25, 0.6) * (z['tete'] > 0.3)
+    s, long_ = axe_trompe(p, os_)
+    return np.maximum.reduce([bord, tour * 0.8, doux(z['trompe'], 0.3, 0.8) * doux(s, long_ - 0.55, long_ - 0.05)])
+
 def corps(source, uv_oeil=(0.864, 0.814), niveau=5):
     ob, os_ = cage(source)
     bas = arrondi(ob, 2, 'Elephant')
@@ -250,7 +263,7 @@ def corps(source, uv_oeil=(0.864, 0.814), niveau=5):
             p, n, z = lire_points(o.data)
             d, creux, ongle = sculpter(p, n, z, os_, oeil)
             o.data.vertices.foreach_set('co', (p + n * d[:, None]).reshape(-1))
-            for nom, val in (('creux', creux), ('ongle', ongle)):
+            for nom, val in (('creux', creux), ('ongle', ongle), ('fine', peau_fine(p, n, z, os_, oeil))):
                 o.data.attributes.new(nom, 'FLOAT', 'POINT').data.foreach_set('value', val)
             o.data.update()
     bpy.data.objects.remove(ob, do_unlink=True)
