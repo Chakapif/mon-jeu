@@ -9,11 +9,14 @@ extends Node
 ## (rayon_corps), un ennemi non repoussable (repoussable()), un héros mort, en vol
 ## ou derrière son bouclier. Un ennemi qui a repousser() recule par lui-même.
 
+const SolGlissant := preload("res://scripts/mondes/sol_glissant.gd")
+
 const NOM := "Bousculade"
-const DUREE := 0.3  # secondes, quelle que soit la distance
+const DUREE := 0.3  # secondes, quelle que soit la distance (plus sur la glace vive)
 
 var _elan := Vector3.ZERO  # direction × distance
 var _temps := DUREE
+var _duree := DUREE
 
 
 static func bousculer(cible: Node3D, direction: Vector3, distance: float) -> bool:
@@ -28,7 +31,9 @@ static func bousculer(cible: Node3D, direction: Vector3, distance: float) -> boo
 		etat = (load("res://scripts/bousculade.gd") as GDScript).new()
 		etat.name = NOM
 		cible.add_child(etat)
-	etat._elan = sens * distance
+	var glisse := SolGlissant.facteur(cible)  # 1 partout ailleurs
+	etat._elan = sens * distance * glisse
+	etat._duree = DUREE * maxf(1.0, sqrt(glisse))
 	etat._temps = 0.0
 	etat.set_physics_process(true)
 	return true
@@ -47,17 +52,17 @@ static func _peut_partir(cible: Node3D) -> bool:
 
 func _physics_process(delta: float) -> void:
 	var avant := _avancee()
-	_temps = minf(_temps + delta, DUREE)
+	_temps = minf(_temps + delta, _duree)
 	var corps := get_parent() as CharacterBody3D
 	# Une pente, ou un mur pris de biais : il glisse le long.
 	var choc := corps.move_and_collide(_elan * (_avancee() - avant))
 	if choc != null:
 		corps.move_and_collide(choc.get_remainder().slide(choc.get_normal()))
-	if _temps >= DUREE:
+	if _temps >= _duree:
 		set_physics_process(false)
 
 
 # Part du trajet déjà faite : rapide au départ, freinée à la fin.
 func _avancee() -> float:
-	var reste := 1.0 - _temps / DUREE
+	var reste := 1.0 - _temps / _duree
 	return 1.0 - reste * reste
