@@ -139,8 +139,10 @@ func _tester_premier_dessin() -> void:
 	var temoin: Node3D = _beaux.get_node_or_null("PremierDessin")
 	var camera := root.get_camera_3d()
 	var formes := temoin.find_children("*", "GeometryInstance3D", true, false) if temoin != null else []
-	_verifier(formes.size() >= 15 and formes.all(func(forme: GeometryInstance3D) -> bool:
-		return camera.to_local(forme.global_position).z > 1.0),
+	_verifier(formes.size() >= 15 and formes.filter(func(forme: Node3D) -> bool: return forme.top_level).size() <= 1
+			and formes.all(func(forme: GeometryInstance3D) -> bool:
+		# Les étincelles de l'éclair sont dans le repère du monde : leur nœud reste à l'origine.
+		return forme.top_level or camera.to_local(forme.global_position).z > 1.0),
 		"premier dessin : les %d échantillons sont dans le dos de la caméra" % formes.size())
 	_verifier(formes.all(func(forme: GeometryInstance3D) -> bool: return forme.extra_cull_margin >= 100.0),
 		"et ils sont dessinés quand même")
