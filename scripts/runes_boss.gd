@@ -25,6 +25,7 @@ const LUEUR := Color(1.0, 0.3, 0.08)
 const ROCHE := "res://assets/matieres/roche.webp"
 const MATIERE := preload("res://scripts/rune_gravee.gdshader")
 const EN_L_AIR := 4.0  # m au-dessus du sol : le joueur vole
+const RETENUE := 0.2     # s : toutes allumées mais retenues, elles réessaient
 ## Les traits de chaque rune : [x, y, x, y], de -1 à 1.
 const TRAITS := [
 	[[-0.3, -0.8, -0.3, 0.8], [-0.3, 0.8, 0.4, 0.45], [-0.3, 0.2, 0.4, -0.1]],
@@ -54,6 +55,7 @@ var _tour := 0.0
 var _montrees := 0.0           # secondes d'affichage après un tir
 var _extinction := 0.0
 var _salve_dans := -1.0        # avant l'impact ; négatif : aucune salve
+var _retenue := 0.0
 var _but := Vector3.ZERO
 var _but_en_l_air := false
 var _zone: Node3D
@@ -106,6 +108,7 @@ func sur_tir(touche: Node, sort: String) -> void:
 			float(_reglages["alerte_db"]) if allumees >= _runes.size() - 1 else 0.0)
 	change.emit(allumees)
 	if allumees >= _runes.size():
+		_retenue = 0.0
 		_annoncer(joueur)
 
 
@@ -135,6 +138,13 @@ func _physics_process(delta: float) -> void:
 		if _salve_dans <= 0.0:
 			_frapper(joueur)
 		return
+	if allumees >= _runes.size():
+		_retenue += delta
+		if _retenue >= RETENUE:
+			_retenue = 0.0
+			_annoncer(joueur)
+			if _salve_dans >= 0.0:
+				return
 	if allumees == 0 or distance(joueur) > reglage("distance_m"):
 		_extinction = float(_reglages["extinction_s"])
 		return
@@ -174,16 +184,21 @@ func _oublier() -> void:
 
 # Là où il sera s'il continue ; un mur sur sa route l'aurait arrêté.
 func _annoncer(joueur: CharacterBody3D) -> void:
-	_salve_dans = float(_reglages["annonce_s"])
+	var annonce := float(_reglages["annonce_s"])
 	var ici := joueur.global_position
 	_but_en_l_air = _touche_le_decor(ici + Vector3.UP, ici + Vector3.DOWN * EN_L_AIR).is_empty()
-	var avance := _course.avance(_salve_dans, float(_reglages["avance_max_m"]), not _but_en_l_air)
+	var avance := _course.avance(annonce, float(_reglages["avance_max_m"]), not _but_en_l_air)
 	var mur := _touche_le_decor(ici + Vector3.UP, ici + Vector3.UP + avance)
 	_but = ici + avance if mur.is_empty() else mur["position"] - avance.normalized() * 0.5 + Vector3.DOWN
 	if not _but_en_l_air:
 		var sol := _touche_le_decor(_but + Vector3.UP * 3.0, _but + Vector3.DOWN * 8.0)
 		if not sol.is_empty():
 			_but = sol["position"]
+	# À deux dragons, elles attendent si elles fermaient la sortie d'une attaque déjà annoncée.
+	var duel := get_tree().get_first_node_in_group("duel_dragons")
+	if duel != null and duel.mene() and not duel.laisse_une_issue(dans_la_zone, annonce):
+		return
+	_salve_dans = annonce
 	_departs.clear()
 	for rune in _runes:
 		_departs.append(rune.global_position)
