@@ -20,6 +20,7 @@ static var _formes := {
 }
 
 static var _icones := {}
+static var _fond: StyleBoxFlat
 
 var _temoins: Array[Callable] = []
 
@@ -43,26 +44,32 @@ static func icone(nom: String) -> Texture2D:
 	return _icones[nom]
 
 
+## Enfoncé, ce bouton est doré.
+static func dorer(bouton: Button) -> void:
+	if _fond == null:
+		_fond = StyleBoxFlat.new()
+		_fond.bg_color = Color(OR)
+		_fond.border_color = Color(CLAIR)
+		_fond.set_border_width_all(2)
+		_fond.set_corner_radius_all(3)
+		_fond.content_margin_left = 10.0
+		_fond.content_margin_right = 10.0
+		_fond.content_margin_top = 4.0
+		_fond.content_margin_bottom = 4.0
+	for etat: String in ["pressed", "hover_pressed"]:
+		bouton.add_theme_stylebox_override(etat, _fond)
+	for couleur: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		bouton.add_theme_color_override(couleur, Color(SOMBRE))
+
+
 ## Les boutons de [param rangee] : un seul allumé, celui que nomme [param en_cours].
 func un_seul(rangee: Control, en_cours: Callable) -> void:
 	var groupe := ButtonGroup.new()
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(OR)
-	fond.border_color = Color(CLAIR)
-	fond.set_border_width_all(2)
-	fond.set_corner_radius_all(3)
-	fond.content_margin_left = 10.0
-	fond.content_margin_right = 10.0
-	fond.content_margin_top = 4.0
-	fond.content_margin_bottom = 4.0
 	for bouton: Button in rangee.get_children():
 		bouton.toggle_mode = true
 		bouton.button_group = groupe
 		bouton.icon = icone("rond_vide")
-		for etat: String in ["pressed", "hover_pressed"]:
-			bouton.add_theme_stylebox_override(etat, fond)
-		for couleur: String in ["font_pressed_color", "font_hover_pressed_color"]:
-			bouton.add_theme_color_override(couleur, Color(SOMBRE))
+		dorer(bouton)
 	_temoins.append(func() -> void:
 		var nom: String = en_cours.call()
 		for bouton: Button in rangee.get_children():

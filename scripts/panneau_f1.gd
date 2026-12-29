@@ -29,6 +29,7 @@ const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
 const ChoixAllume := preload("res://scripts/choix_allume.gd")
+const OngletLancer := preload("res://scripts/onglet_lancer.gd")
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
@@ -63,6 +64,7 @@ var _colonne: VBoxContainer
 var _reglages: VBoxContainer
 var _effacement_demande := false
 var _choix: ChoixAllume  # null : système « choix_allumes » éteint
+var _lancer: OngletLancer  # null : système « f1_lancer » éteint
 
 @onready var _joueur: Node = get_node("/root/Joueur")
 
@@ -81,7 +83,11 @@ func _ready() -> void:
 	var defilement := ScrollContainer.new()
 	defilement.custom_minimum_size = Vector2(620, 520)
 	defilement.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cadre.add_child(defilement)
+	if Catalogue.systeme_actif(OngletLancer.SYSTEME):
+		process_mode = PROCESS_MODE_ALWAYS  # la recherche met le jeu en pause
+		_lancer = OngletLancer.encadrer(self, cadre, defilement)
+	else:
+		cadre.add_child(defilement)
 	_colonne = VBoxContainer.new()
 	_colonne.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	defilement.add_child(_colonne)
@@ -499,13 +505,17 @@ func est_ouvert() -> bool:
 
 
 func _process(_delta: float) -> void:
-	if _corps() != null:
+	if _choix != null and _corps() != null:
 		_choix.relire()
+	if _lancer != null:
+		_lancer.relire()
 
 
 func basculer() -> void:
 	_fenetre.visible = not _fenetre.visible
-	set_process(_fenetre.visible and _choix != null)
+	if _lancer != null:
+		_lancer.montrer(_fenetre.visible)
+	set_process(_fenetre.visible and (_choix != null or _lancer != null))
 	if is_processing():
 		_process(0.0)
 	if _fenetre.visible:
@@ -517,6 +527,8 @@ func basculer() -> void:
 
 func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
+	if get_tree().paused and not est_ouvert():
+		return  # le menu, le chat
 	var f1 := touche != null and touche.pressed and not touche.echo and touche.physical_keycode == KEY_F1
 	if f1 or (est_ouvert() and evenement.is_action_pressed("pause")):
 		basculer()
