@@ -16,10 +16,10 @@ const COTES := 40
 ## De 0, fermé, à 1.
 var ouvert := 0.0
 var rayon := 2.6
+var se_comble := false
 
 var _habit: ShaderMaterial
 var _mottes: CPUParticles3D
-var _fini := false
 
 static var _formes := {}
 
@@ -45,9 +45,9 @@ func creuser(monde: Node3D, le_rayon: float) -> void:
 
 ## Le sable le comble, puis il disparaît.
 func combler() -> void:
-	if _fini:
+	if se_comble:
 		return
-	_fini = true
+	se_comble = true
 	_mottes.emitting = false
 	var fin := create_tween()
 	fin.tween_method(_regler, ouvert, 0.0, COMBLE_S).set_ease(Tween.EASE_IN)
