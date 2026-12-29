@@ -455,7 +455,9 @@ func _verifier_les_stats(scene: Node, hud: CanvasLayer, p: Personnage) -> void:
 # Le bonus de vie se gagne, se perd, et sert vraiment.
 func _verifier_les_pv(scene: Node, hud: CanvasLayer, joueur: Node) -> void:
 	var p: Personnage = joueur.personnage
-	var bonus: int = Catalogue.obtenir_objet(p.equipement.obtenir("cou"))["pv_max"]
+	# Sa vie, et son Endurance : 1 point, 1 point de vie.
+	var collier := Catalogue.obtenir_objet(p.equipement.obtenir("cou"))
+	var bonus: int = collier["pv_max"] + roundi(collier["caracteristiques"].get("endurance", 0.0))
 	p.restaurer_tout()
 	var plein := p.obtenir_pv_max()
 	var regeneration: Node = scene.get_node("Player/Regeneration")
