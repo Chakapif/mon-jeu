@@ -30,6 +30,7 @@ const DALLE := Vector2(1.6, 1.9)
 const AVANT := 2          # colonnes de pont plein comptées de chaque côté, pour les chemins
 const MARGE_M := 0.35     # on ne marche pas plus près du bord d'un trou
 const LOIN_M := 75.0      # au-delà, le pont en quelques grandes faces
+const FONT_OMBRE := ["Pierres", "Coeur"]  # le reste est à plat, ou caché dans la pierre
 const VOISINES := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 ## Les dalles tombées, ou qui vont tomber.
@@ -51,10 +52,9 @@ func _ready() -> void:
 	for maille: MeshInstance3D in _pont.find_children("*", "MeshInstance3D", true, false):
 		if maille.name.begins_with("Loin"):
 			maille.visibility_range_begin = LOIN_M
-			maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
 			maille.visibility_range_end = LOIN_M
-		if maille.name.begins_with("Flancs"):
+		if not str(maille.name) in FONT_OMBRE:
 			maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_chemins.region = Rect2i(-AVANT, 0, COLONNES + 2 * AVANT, RANGS)
 	_chemins.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -305,9 +305,8 @@ func _lacher_la_dalle(bloc: RigidBody3D, case: Vector2i) -> void:
 ## Trop loin pour en voir les détails : ni ombre, ni lampe.
 func alleger(loin: bool) -> void:
 	set_process(not loin)
-	for maille: MeshInstance3D in _pont.find_children("*", "MeshInstance3D", true, false):
-		if not maille.name.begins_with("Loin") and not maille.name.begins_with("Flancs"):
-			maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if loin else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for nom: String in FONT_OMBRE:
+		_pont.get_node(nom).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if loin else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if loin:
 		for feu in _feux:
 			feu.get_node("Lampe").visible = false
