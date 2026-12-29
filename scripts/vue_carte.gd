@@ -181,8 +181,7 @@ func _draw() -> void:
 	var debut := Time.get_ticks_usec()
 	_dessiner_fond()
 	if CarteParchemin.voulue():
-		for repere in reperes():
-			Marques.poser(self, repere)
+		Marques.poser_tous(self, reperes())
 		cout_dessin_us = Time.get_ticks_usec() - debut
 		return
 	for repere in reperes():
