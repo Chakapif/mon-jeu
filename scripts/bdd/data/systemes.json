@@ -18,6 +18,7 @@
 	"niveaux_perdus_a_la_mort": false,
 	"equipement_perdu_a_la_mort": false,
 	"terminal": false,
+	"chat_lisible": false,
 	"actions_essai": false,
 	"vagues": false,
 	"vagues_solides": false,

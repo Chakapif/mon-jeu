@@ -24,6 +24,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
+| Chat qui défile et aide par familles | jouable |
 | Le château se casse et se répare | en préparation |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
@@ -446,6 +447,23 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
+## Chat qui défile et aide par familles
+
+**État** : jouable (suivi : [#251](https://github.com/Chakapif/mon-jeu/issues/251))
+
+Le chat garde la même hauteur et ne sort plus de l'écran. Fermé, un long message se replie à trois lignes. /aide montre cinq familles ; /aide combats donne une ligne par commande, avec un exemple qu'on clique pour l'écrire. Une commande dont le système est éteint, comme /plateforme foudre, l'allume, recharge la carte et part toute seule. Une petite faute de frappe est comprise. Ce qui n'existe pas sur cette carte ne s'affiche pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /aide. Cliquer sur une famille, Entrée, puis cliquer sur une commande. Molette, Page haut et Page bas pour défiler. Chat fermé, Page haut rouvre le dernier message, même avec la longue-vue en main.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chat_lisible » de scripts/bdd/data/systemes_reserves.json, puis mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur du chat (pixels, fenêtre de 720 de haut) | 502 | 502 | `scripts/bdd/data/chat_lisible.json` |
+| Hauteur du chat ouvert | 340 | 340 | `scripts/bdd/data/chat_lisible.json` |
+| Hauteur des messages, chat fermé | 220 | 220 | `scripts/bdd/data/chat_lisible.json` |
+| Lignes montrées d'un long message, chat fermé | 3 | 3 | `scripts/bdd/data/chat_lisible.json` |
 
 ## Le château se casse et se répare
 
@@ -2154,7 +2172,7 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : commandes, messages et captures pour l'assistant. Les autres : des notes privées. Tout est gardé sur la machine du joueur.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. /immortel : les coups comptent mais la vie s'arrête à 1, pour essayer les boss ; la même commande l'éteint. F3 : capture d'écran, avec un commentaire si on veut.
+- **Comment l'essayer** : Entrée, puis /aide pour les commandes, par familles ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. /immortel : les coups comptent mais la vie s'arrête à 1, pour essayer les boss ; la même commande l'éteint. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

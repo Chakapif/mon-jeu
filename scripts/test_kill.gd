@@ -57,7 +57,7 @@ func _la_vague() -> void:
 	_verifier(_ev._corps_du_boss().est_vivant(), "le boss qui n'est pas entré en scène est épargné")
 	_verifier(await _attendre(func(): return vagues.numero == 2 and vagues.ennemis_vivants().size() > 0, 600), "la vague 2 arrive")
 	Commandes.executer("/vague stop")
-	_verifier("/kill : " in Commandes.executer("/aide") and Commandes.commencant_par("ki") == ["kill"], "dans /aide et la complétion")
+	_verifier("/kill : " in Commandes.executer("/aide combats") and Commandes.commencant_par("ki") == ["kill"], "dans /aide et la complétion")
 
 
 func _les_mannequins() -> void:
