@@ -20,7 +20,7 @@ extends Node
 ## par combat_joueur.gd. Code maison : Godot n'a rien de tel.
 
 ## Dans l'image du choc. [param par] : qui frappait ; [param sort] : l'esquive
-## (« dash », « roulade »...). Une fois par esquive au plus.
+## (« dash », « roulade », « volte »...). Une fois par esquive au plus.
 signal evite(par: Node, attaque: String, sort: String)
 
 const NOM := "CoupEvite"
@@ -62,7 +62,7 @@ func _ready() -> void:
 
 
 func _sur_capacite(capacite: Dictionary) -> void:
-	if capacite.get("effet", "") == "dash":
+	if capacite.get("effet", "") in ["dash", "volte"]:
 		_depart = _joueur.global_position
 		_depuis = 0.0
 		_sort = capacite["id"]
