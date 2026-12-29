@@ -17,6 +17,7 @@
 | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |
 | `boss_final/kraken` — tête tirée de « Octopus » (https://poly.pizza/m/26XWuxd1G4R), découpée, lissée, repeinte et animée ; tentacule de Quaternius (CC0) repeinte | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `boss_final/foudre/roche_noire*` — « Dark Rock 02 » (https://polyhaven.com/a/dark_rock_02), couleur changée, images réduites | Amal Kumar (Poly Haven) | CC0 | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 
 Les textures de `matieres/` et de `boss_final/neant` (Poly Haven) et le cristal de Quaternius sont en CC0.

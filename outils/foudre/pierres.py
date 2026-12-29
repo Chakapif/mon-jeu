@@ -6,7 +6,7 @@ ronde, une dalle et le mur du grand circuit. Avec Blender en module Python (bpy 
     python3 outils/foudre/pierres.py assets/boss_final/foudre/pierres.glb
 
 Une maille par modèle, légère : une pierre fait 100 à 200 triangles. Pas d'image : la
-matière est celle des portails (scripts/boss_final/decor/passage_pierre.gdshader).
+matière est la pierre mouillée (scripts/boss_final/foudre/monde/pierre_orage.gdshader).
   UV : la place sur la bande gravée (x : mètres le long ; y : de 0 à 1 en travers) ;
   y = -9 : pierre sans gravure.
   Couleur du sommet, rouge : un hasard par pierre.
@@ -228,7 +228,7 @@ def socle():
 
 
 def plateforme():
-    """Un rond de pavés de 8,5 m de rayon, posé sur un rocher arraché."""
+    """Un rond de pavés de 8,5 m de rayon. Le pic qui le porte : outils/monde_foudre/rochers.py."""
     for r0, r1, combien, tourne in ((0, 1.9, 5, .2), (1.93, 3.9, 9, .0), (3.93, 6.1, 15, .13), (6.13, 8.45, 21, .05)):
         for i in range(combien):
             a, pas = i * math.tau / combien + tourne, math.tau / combien
@@ -236,20 +236,6 @@ def plateforme():
             bord = r1 + (hasard(-.12, .16) if r1 > 8 else 0)
             secteur(r0, bord, a + joint, a + pas - joint, -.75 - hasard(0, .5) * (r1 > 8), -.004, usure=.09,
                     casse=.16 if r1 > 8 else .03, chanfrein=.035, coupe=1.1, plat=DESSUS)
-    # Le rocher : un cône tout bosselé, la pointe en bas.
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=False, segments=22, radius1=.25, radius2=7.9, depth=8.0)
-    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 3], cuts=5, use_grid_fill=True)
-    for s in bm.verts:
-        s.co.z -= 4.55
-        bas = (-.55 - s.co.z) / 8.0
-        s.co.x *= 1 - .35 * math.sin(bas * math.pi)
-        s.co.y *= 1 - .35 * math.sin(bas * math.pi)
-        bosse = noise.fractal(s.co * .45 + Vector((3, 8, 1)), .8, 2.2, 4)
-        s.co += Vector((s.co.x, s.co.y, 0)).normalized() * bosse * 1.5 * min(1, bas * 4) + Vector((0, 0, bosse * .9 * min(1, bas * 3)))
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    ajouter(bm)
 
 
 def dalle(cote, epais):
