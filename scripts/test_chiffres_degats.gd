@@ -195,8 +195,9 @@ func _tester_la_place() -> void:
 func _tester_la_secousse() -> void:
 	print("-- Quand l'écran tremble --")
 	var cible := _squelette(Vector3(0, 60, 0))
-	for loin in [6.0, 12.0]:
-		_regarder(Vector3(0, 62, loin), Vector3(0, 61, 0))
+	# À 3 m, la barre est presque en haut de l'écran : le bord retient le chiffre.
+	for loin in [3.0, 6.0, 12.0]:
+		_regarder(Vector3(0, 62, loin), Vector3(0, 61.2, 0))
 		await _images(2)
 		_frapper(cible, 100)
 		var ecarts: Array[float] = []
