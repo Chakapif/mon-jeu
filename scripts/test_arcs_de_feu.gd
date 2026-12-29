@@ -34,6 +34,7 @@ func _lancer() -> void:
 	print("=== Tests des arcs de feu ===")
 	var monde: Node3D = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(monde)
+	Catalogue.forcer_systeme("coups_plafonnes", false)  # la règle d'origine ; plafonnés : test_dragons_un_coup.gd
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	for i in 5:
 		await physics_frame

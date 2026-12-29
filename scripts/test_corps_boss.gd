@@ -34,6 +34,7 @@ func _lancer() -> void:
 	_ev.fichier_memoire = FICHIER
 	root.add_child(_carte)
 	current_scene = _carte
+	Catalogue.forcer_systeme("coups_plafonnes", false)  # la règle d'origine ; plafonnés : test_dragons_un_coup.gd
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	Catalogue.forcer_systeme("geants_vague", false)  # au hasard : voir test_geants_vague.gd
 	await _images(60)

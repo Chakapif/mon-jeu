@@ -41,6 +41,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
+| Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
 | Dégâts de chute | jouable |
 | Dégâts reçus, sur la barre de vie | pris dans le jeu |
@@ -290,7 +291,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
+Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; une grosse erreur coûte 25 % de la vie, une petite 15 %. À la manche 10, le sorcier s'en mêle.
 
 - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
 - **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps pour le fouiller.
@@ -714,6 +715,21 @@ Il reste 60 points de vie à l'ennemi et le coup en vaut 135 : on lit 135, pas 6
 - **Où** : Partout sur la carte d'essai. Ailleurs, on lit la vie qui restait.
 - **Comment l'essayer** : Tuer un squelette d'un seul coup : le nombre dépasse sa vie. Dans le journal de partie, la ligne [chiffres] donne le plus gros.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coup_mortel_entier » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+## Les deux dragons ne tuent plus d'un coup
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Le souffle, la charge et les météorites de Cethiel, le piqué, le mur de feu et les flammes du dragon volant prenaient toute la vie d'un coup. Ils prennent maintenant 25 % de la vie pour une grosse erreur, 15 % pour une petite, quels que soient le niveau et l'armure.
+
+- **Où** : Contre Cethiel et le dragon volant, au bord du lac et sur les îles.
+- **Comment l'essayer** : /vague 10, aller au lac, et rester une fois dans le souffle ou sous le piqué.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coups_plafonnes » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce que coûte chaque attaque | { "souffle": "majeure", "charge": "majeure", "météorite": "mineure", "piqué": "majeure", "mur de feu": "mineure", "flammes du piqué": "mineure" } | { "souffle": "majeure", "charge": "majeure", "météorite": "mineure", "piqué": "majeure", "mur de feu": "mineure", "flammes du piqué": "mineure" } | `scripts/bdd/data/coups_plafonnes.json` |
+| Rester dans le feu : un coup toutes les (s) | 1.5 | 1.5 | `scripts/bdd/data/coups_plafonnes.json` |
 
 ## Pointeur de la souris
 
@@ -1484,7 +1500,7 @@ De l'herbe, de la terre et de la roche au sol, de la pierre sur le château, des
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.
+Une attaque sur quatre : des zones rouges au sol, puis des météorites qui coûtent 15 % de la vie chacune.
 
 - **Où** : Contre Cethiel, au bord du lac.
 - **Comment l'essayer** : Attaquer Cethiel et sortir des zones rouges.
