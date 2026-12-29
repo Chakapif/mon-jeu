@@ -65,10 +65,11 @@ func _process(delta: float) -> void:
 			s.retard = 0.0
 			continue
 		# Un nouveau geste, ou le même repris du début : le temps de l'ancien n'est pas pour lui.
+		# Lancé à cette image, il montre d'abord sa première pose, comme un lecteur ordinaire.
 		if s.lecteur.current_animation != s.geste or s.lecteur.current_animation_position != s.moment:
 			s.geste = s.lecteur.current_animation
 			s.moment = s.lecteur.current_animation_position
-			s.retard = 0.0
+			s.retard = -delta if s.moment == 0.0 else 0.0
 		s.retard += delta
 		s.horloge += delta
 		if s.horloge + TOLERANCE >= _attente(s, camera, bords, cible):

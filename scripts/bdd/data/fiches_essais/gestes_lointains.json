@@ -1,0 +1,14 @@
+{
+	"id": "gestes_lointains",
+	"nom": "Gestes lointains moins souvent",
+	"description": "Pour gagner des images par seconde : loin de la caméra, un personnage qui attend, marche ou court bouge de 30 à 10 fois par seconde au lieu de chaque image. Hors de l'image, il attend, et il est déjà dans la bonne pose quand il y revient. Un coup, une blessure, une mort, la cible du héros et les boss restent à pleine cadence.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Regarder un groupe de squelettes à plus de 30 m, puis s'en approcher. Tourner la caméra d'un coup : personne ne doit être figé. F1 l'éteint et le rallume.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"gestes_lointains\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "gestes_lointains"
+}
