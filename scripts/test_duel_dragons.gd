@@ -284,9 +284,12 @@ func _calcul() -> void:
 ## la passe et on s'y bat là où elle est peu profonde, et le feu n'y tient pas.
 func _gue() -> void:
 	await _ouvrir()
-	var sec: Vector3 = _boss.global_position + Vector3(30.0, 0.0, 0.0)
-	_verifier(_attaques._peut_bruler(sec) and not _attaques._peut_bruler(Vector3(sec.x, -1.0, sec.z)),
-		"le feu tient au sec, jamais sur l'eau peu profonde")
+	var sec := Vector3(_boss.global_position.x, 1.0, _boss.global_position.z)
+	print("     avant le combat, étape « %s » : zone du lac %s, zone sûre %s" % [
+		_attaques.etape_courante(), _attaques.arrive(sec), _attaques.en_zone_sure(sec)])
+	_attaques.etape = 1  # avant, tout le tour du lac est sans feu
+	_verifier(_attaques._peut_bruler(sec), "le feu tient au sec, là où est Cethiel")
+	_verifier(not _attaques._peut_bruler(Vector3(sec.x, -1.0, sec.z)), "jamais sur l'eau peu profonde")
 	_verifier(is_equal_approx(_boss.reglages["niveau_eau"], -1.25), "Cethiel descend jusqu'à %.2f m" % _boss.reglages["niveau_eau"])
 	_scene.free()
 
