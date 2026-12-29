@@ -9,6 +9,7 @@ extends RefCounted
 
 const FEU := preload("res://scripts/effets_dragons/feu.gdshader")
 const FLAMMES := preload("res://scripts/effets_dragons/flammes.gdshader")
+const FLAMMES_DECOUPEES := preload("res://scripts/effets_dragons/flammes_decoupees.gdshader")
 const FUMEE := preload("res://scripts/effets_dragons/fumee.gdshader")
 const VAPEUR := preload("res://scripts/effets_dragons/vapeur.gdshader")
 const ETINCELLES := preload("res://scripts/effets_dragons/etincelles.gdshader")
@@ -20,6 +21,7 @@ const PLANCHE_FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const ROCHE := preload("res://assets/matieres/roche.webp")
 const TERRE := preload("res://assets/matieres/terre.webp")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const PAR_GRAIN := 16
 const JET := 0.07           # « etire » d'un feu craché : des traînées qui se rejoignent, pas des boules
 const PLEIN_JOUR := 1.2     # le soleil des cartes, quand rien ne l'assombrit
@@ -41,10 +43,15 @@ static func grain(grains: PackedFloat32Array, depart: Vector3, vitesse: Vector3,
 
 
 static func nuee(parent: Node3D, shader: Shader, forme: Mesh, grains: PackedFloat32Array, reglages := {}) -> MultiMeshInstance3D:
+	if shader == FLAMMES and EffetsDragons.legeres():
+		shader = FLAMMES_DECOUPEES
+		var regle: Dictionary = EffetsDragons.reglages()["flammes_legeres"]
+		reglages = reglages.merged({"seuil": regle["seuil"], "garde_loin": regle["garde_loin"],
+			"loin_m": Vector2(regle["loin_m"][0], regle["loin_m"][1])})
 	var nuage := MultiMesh.new()
 	nuage.transform_format = MultiMesh.TRANSFORM_3D
 	nuage.use_custom_data = true
-	nuage.mesh = rond() if shader == FUMEE else flamme() if shader == FLAMMES else forme
+	nuage.mesh = rond() if shader == FUMEE else flamme() if shader in [FLAMMES, FLAMMES_DECOUPEES] else forme
 	nuage.instance_count = grains.size() / PAR_GRAIN
 	if not grains.is_empty():
 		nuage.buffer = grains
@@ -78,7 +85,7 @@ static func matiere(shader: Shader, reglages := {}) -> ShaderMaterial:
 	nouvelle.set_shader_parameter("bruit", BRUIT)
 	match shader:
 		FEU: nouvelle.set_shader_parameter("planche", PLANCHE_FEU)
-		FLAMMES: nouvelle.set_shader_parameter("planche", PLANCHE_FLAMMES)
+		FLAMMES, FLAMMES_DECOUPEES: nouvelle.set_shader_parameter("planche", PLANCHE_FLAMMES)
 		FUMEE: nouvelle.set_shader_parameter("planche", PLANCHE_FUMEE)
 		PIERRES, PIQUES: nouvelle.set_shader_parameter("matiere", ROCHE)
 	for nom: String in reglages:

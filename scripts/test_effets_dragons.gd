@@ -53,6 +53,8 @@ func _lancer() -> void:
 	await _attaque_coupee()
 	_etape = "mur de feu"
 	_mur_de_feu()
+	_etape = "flammes légères"
+	_flammes_legeres()
 	_etape = "brèche dans un mur"
 	await _breche()
 	_etape = "rayon et griffes"
@@ -86,7 +88,7 @@ func _surveiller() -> void:
 func _autres_cartes() -> void:
 	for carte: String in ["", "jeanzantest"]:
 		Catalogue.choisir_reglages(carte)
-		for systeme: String in ["effets_dragons", "vol_naturel", "dragon_nomme"]:
+		for systeme: String in ["effets_dragons", "vol_naturel", "dragon_nomme", "flammes_legeres"]:
 			_verifier(not Catalogue.systeme_actif(systeme), "carte « %s » : %s éteint" % [carte, systeme])
 	_verifier(not ResourceLoader.has_cached("res://scripts/effets_dragons/nuees.gd"),
 		"les autres cartes ne chargent ni les planches ni les shaders")
@@ -387,6 +389,39 @@ func _mur_de_feu() -> void:
 	_verifier(apres.libre() and not apres.allure.visible, "mur éteint : plus rien à l'écran")
 	avant.queue_free()
 	apres.queue_free()
+
+
+# Moins de flammes, découpées, mais aux mêmes endroits ; ce qui brûle ne change pas (_mur_de_feu).
+func _flammes_legeres() -> void:
+	var points := PackedVector3Array()
+	var bords := PackedVector3Array()
+	var heures := PackedFloat32Array()
+	var fumee := PackedByteArray()
+	for i in 19:
+		var dehors := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 18.0)
+		points.append(dehors * 3.0)
+		bords.append(Vector3.ZERO)
+		bords.append(dehors * 6.0)
+		heures.append(1.0 + i * 0.01)
+		fumee.append(0)
+	var etait: bool = Catalogue.systeme_actif("flammes_legeres")
+	var pieds := {}
+	var shaders := {}
+	for legeres: bool in [false, true]:
+		Catalogue.forcer_systeme("flammes_legeres", legeres)
+		var arc := Arc.new()
+		arc.allure = (load("res://scripts/effets_dragons/mur.gd") as GDScript).new()
+		arc.allure.attaque = "flaque"
+		arc.add_child(arc.allure)
+		_scene.add_child(arc)
+		arc.poser(points, bords, heures, {}, fumee)
+		arc.avancer(2.0)
+		pieds[legeres] = _pieds_des_flammes(arc.allure)
+		shaders[legeres] = arc.allure._feux[2].material_override.shader.resource_path.get_file()
+		arc.free()
+	Catalogue.forcer_systeme("flammes_legeres", etait)
+	_verifier(shaders == {false: "flammes.gdshader", true: "flammes_decoupees.gdshader"}, "flammes légères : fondues, puis découpées")
+	_verifier(pieds[true].size() * 2 == pieds[false].size(), "flammes légères : %d au lieu de %d" % [pieds[true].size(), pieds[false].size()])
 
 
 func _meteorites() -> void:

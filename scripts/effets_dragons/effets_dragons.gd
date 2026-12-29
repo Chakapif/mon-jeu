@@ -27,6 +27,11 @@ static func actif() -> bool:
 	return Catalogue.systeme_actif(SYSTEME)
 
 
+## Les flammes au sol en moins cher (système « flammes_legeres »).
+static func legeres() -> bool:
+	return Catalogue.systeme_actif("flammes_legeres")
+
+
 static func reglages() -> Dictionary:
 	if _reglages.is_empty():
 		_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))

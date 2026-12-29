@@ -37,6 +37,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
+	"flammes_legeres": "Flammes des dragons, plus légères à dessiner",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"gobelin_voleur": "Gobelin voleur",
 	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
