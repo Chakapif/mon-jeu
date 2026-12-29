@@ -5,7 +5,9 @@ render_mode cull_back, diffuse_lambert, specular_disabled, shadows_disabled, fog
 
 #include "vague.gdshaderinc"
 
+uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec3 roche : source_color = vec3(0.055, 0.05, 0.075);
+uniform vec3 dessus : source_color = vec3(0.17, 0.16, 0.155);  // le sol, tel qu'il était
 uniform vec3 magie : source_color = vec3(0.7, 0.42, 1.0);
 uniform float rayon = 5.0;
 uniform float rayon_max = 9.0;
@@ -14,6 +16,9 @@ uniform float age = -1.0;
 uniform float reste_s = 0.8;
 
 varying float dessous;
+varying vec2 grain;     // où lire la roche sur cette face, en mètres
+varying float face;
+varying float au_jour;  // 1 : la face qui était le sol
 
 void vertex() {
 	float a = INSTANCE_CUSTOM.y;
@@ -45,6 +50,12 @@ void vertex() {
 	float tour = t * mix(5.0, 14.0, b) + a * 9.0;
 	mat3 roule = mat3(vec3(sens.x, 0.0, sens.y), vec3(0.0, 1.0, 0.0), vec3(-sens.y, 0.0, sens.x))
 			* mat3(vec3(cos(tour), sin(tour), 0.0), vec3(-sin(tour), cos(tour), 0.0), vec3(0.0, 0.0, 1.0));
+	// Chaque face est plate : elle prend l'image de la roche par le côté qu'elle regarde.
+	vec3 regarde = abs(NORMAL);
+	vec3 ici_m = VERTEX * mix(0.15, 0.7, a * a);
+	grain = (regarde.y > max(regarde.x, regarde.z) ? ici_m.xz : (regarde.x > regarde.z ? ici_m.zy : ici_m.xy)) * 1.1 + vec2(a, b) * 7.0;
+	au_jour = smoothstep(0.75, 0.9, NORMAL.y);
+	face = CUSTOM0.w;
 	// Des esquilles, pas des cailloux ronds.
 	VERTEX = roule * (VERTEX * vec3(1.7, mix(0.3, 0.6, b), 0.8)) * gros * la + vec3(sens.x * r, y, sens.y * r);
 	NORMAL = roule * NORMAL;
@@ -52,7 +63,10 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = roche * 1.2;
+	// La même roche que les dalles de la vague (vague.gdshader).
+	float n = texture(bruit, grain).r;
+	float fin = texture(bruit, grain * 3.7 + 0.2).b;
+	ALBEDO = mix(mix(roche, dessus, 0.35), dessus, 0.75 * au_jour) * mix(0.45, 1.7, 0.3 * face + 0.5 * n + 0.2 * fin);
 	ROUGHNESS = 1.0;
 	EMISSION = magie * dessous * 0.16;
 }
