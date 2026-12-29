@@ -1,38 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/matieres/roche.webp" id="roche"]
+; L'enclume du forgeron et son foyer. Modèles et licences : assets/metiers/SOURCES.md.
+
+[ext_resource type="PackedScene" path="res://assets/metiers/enclume.glb" id="enclume"]
+[ext_resource type="PackedScene" path="res://assets/metiers/foyer.glb" id="foyer"]
 [ext_resource type="Texture2D" path="res://assets/matieres/roche_relief.webp" id="relief"]
-
-[sub_resource type="StandardMaterial3D" id="Fer"]
-albedo_color = Color(0.2, 0.195, 0.19, 1)
-metallic = 0.2
-metallic_specular = 0.7
-roughness = 0.5
-normal_enabled = true
-normal_scale = 0.35
-normal_texture = ExtResource("relief")
-uv1_scale = Vector3(1.6, 1.6, 1.6)
-uv1_triplanar = true
-
-[sub_resource type="StandardMaterial3D" id="FerUse"]
-albedo_color = Color(0.42, 0.41, 0.4, 1)
-metallic = 0.3
-metallic_specular = 0.8
-roughness = 0.36
-normal_enabled = true
-normal_scale = 0.2
-normal_texture = ExtResource("relief")
-uv1_scale = Vector3(2, 2, 2)
-uv1_triplanar = true
-
-[sub_resource type="StandardMaterial3D" id="Pierre"]
-albedo_color = Color(0.55, 0.53, 0.5, 1)
-albedo_texture = ExtResource("roche")
-roughness = 0.95
-normal_enabled = true
-normal_texture = ExtResource("relief")
-uv1_scale = Vector3(1.2, 1.2, 1.2)
-uv1_triplanar = true
 
 [sub_resource type="Gradient" id="Rougeoiement"]
 offsets = PackedFloat32Array(0, 0.38, 0.6, 0.82, 1)
@@ -61,78 +33,19 @@ normal_texture = ExtResource("relief")
 uv1_scale = Vector3(1.5, 1.5, 1.5)
 uv1_triplanar = true
 
-[sub_resource type="CylinderMesh" id="Socle"]
-material = SubResource("Pierre")
-top_radius = 0.4
-bottom_radius = 0.47
-height = 0.62
-radial_segments = 9
-rings = 1
-
-[sub_resource type="BoxMesh" id="Pied"]
-material = SubResource("Fer")
-size = Vector3(0.52, 0.09, 0.32)
-
-[sub_resource type="CylinderMesh" id="Taille"]
-material = SubResource("Fer")
-top_radius = 0.17
-bottom_radius = 0.2
-height = 0.16
-radial_segments = 4
-rings = 1
-
-[sub_resource type="BoxMesh" id="Tete"]
-material = SubResource("Fer")
-size = Vector3(0.6, 0.15, 0.22)
-
-[sub_resource type="BoxMesh" id="Table"]
-material = SubResource("FerUse")
-size = Vector3(0.58, 0.02, 0.2)
-
-[sub_resource type="CylinderMesh" id="Corne"]
-material = SubResource("FerUse")
-top_radius = 0.018
-bottom_radius = 0.085
-height = 0.34
-radial_segments = 14
-rings = 1
-
-[sub_resource type="CylinderMesh" id="Vasque"]
-material = SubResource("Fer")
-top_radius = 0.42
-bottom_radius = 0.24
-height = 0.26
-radial_segments = 12
-rings = 1
-
-[sub_resource type="TorusMesh" id="Bord"]
-material = SubResource("Fer")
-inner_radius = 0.39
-outer_radius = 0.45
-rings = 12
-ring_segments = 6
-
-[sub_resource type="SphereMesh" id="Foyer"]
+[sub_resource type="SphereMesh" id="LitDeBraises"]
 material = SubResource("Braises")
-radius = 0.39
-height = 0.2
-radial_segments = 14
-rings = 6
-
-[sub_resource type="CylinderMesh" id="Jambe"]
-material = SubResource("Fer")
-top_radius = 0.03
-bottom_radius = 0.022
-height = 0.62
-radial_segments = 6
-rings = 1
+radius = 0.5
+height = 0.3
+radial_segments = 18
+rings = 8
 
 [sub_resource type="BoxShape3D" id="FormeEnclume"]
-size = Vector3(1, 1.02, 0.8)
+size = Vector3(0.76, 0.88, 0.5)
 
-[sub_resource type="CylinderShape3D" id="FormeBrasero"]
-height = 0.9
-radius = 0.45
+[sub_resource type="CylinderShape3D" id="FormeFoyer"]
+height = 0.4
+radius = 0.72
 
 [node name="Enclume" type="Node3D"]
 
@@ -140,67 +53,28 @@ radius = 0.45
 collision_mask = 0
 
 [node name="Forme" type="CollisionShape3D" parent="Corps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.51, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
 shape = SubResource("FormeEnclume")
 
-[node name="Socle" type="MeshInstance3D" parent="Corps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
-mesh = SubResource("Socle")
+[node name="Modele" parent="Corps" instance=ExtResource("enclume")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, 0)
 
-[node name="Pied" type="MeshInstance3D" parent="Corps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.665, 0)
-mesh = SubResource("Pied")
-
-[node name="Taille" type="MeshInstance3D" parent="Corps"]
-transform = Transform3D(0.92, 0, 0.92, 0, 1, 0, -0.55, 0, 0.55, 0, 0.78, 0)
-mesh = SubResource("Taille")
-
-[node name="Tete" type="MeshInstance3D" parent="Corps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 0.925, 0)
-mesh = SubResource("Tete")
-
-[node name="Table" type="MeshInstance3D" parent="Corps"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.02, 1.008, 0)
-mesh = SubResource("Table")
-
-[node name="Corne" type="MeshInstance3D" parent="Corps"]
-transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.44, 0.93, 0)
-mesh = SubResource("Corne")
-
-[node name="Brasero" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0, 0.9)
+[node name="Foyer" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 0, 0.95)
 collision_mask = 0
 
-[node name="Forme" type="CollisionShape3D" parent="Brasero"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
-shape = SubResource("FormeBrasero")
+[node name="Forme" type="CollisionShape3D" parent="Foyer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+shape = SubResource("FormeFoyer")
 
-[node name="Vasque" type="MeshInstance3D" parent="Brasero"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
-mesh = SubResource("Vasque")
+[node name="Modele" parent="Foyer" instance=ExtResource("foyer")]
 
-[node name="Bord" type="MeshInstance3D" parent="Brasero"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
-mesh = SubResource("Bord")
+[node name="Braises" type="MeshInstance3D" parent="Foyer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+mesh = SubResource("LitDeBraises")
 
-[node name="Foyer" type="MeshInstance3D" parent="Brasero"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.83, 0)
-mesh = SubResource("Foyer")
-
-[node name="Jambe1" type="MeshInstance3D" parent="Brasero"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.31, 0)
-mesh = SubResource("Jambe")
-
-[node name="Jambe2" type="MeshInstance3D" parent="Brasero"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.31, 0.208)
-mesh = SubResource("Jambe")
-
-[node name="Jambe3" type="MeshInstance3D" parent="Brasero"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.31, -0.208)
-mesh = SubResource("Jambe")
-
-[node name="Lueur" type="OmniLight3D" parent="Brasero"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+[node name="Lueur" type="OmniLight3D" parent="Foyer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 light_color = Color(1, 0.5, 0.2, 1)
 light_energy = 2.0
 distance_fade_enabled = true
