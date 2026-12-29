@@ -79,10 +79,16 @@ func _ouvrir(carte: String) -> void:
 	_vagues = get_first_node_in_group("vagues")
 	for noeud in get_nodes_in_group("postes_ennemis"):
 		noeud.set_physics_process(false)
-	for ennemi in get_nodes_in_group("ennemis"):
-		ennemi.free()
+	_retirer_tous()
 	var navigation := Navigation.pour(current_scene)
 	await _attendre(func() -> bool: return navigation.est_prete(), 60.0)
+
+
+# L'éléphant emporte ses archers avec lui : ils sont déjà partis quand vient leur tour.
+func _retirer_tous() -> void:
+	for ennemi: Variant in get_nodes_in_group("ennemis"):
+		if is_instance_valid(ennemi):
+			ennemi.free()
 
 
 func _images(n: int) -> void:
@@ -112,13 +118,14 @@ func _poser(id: String, ecart: Vector3) -> CharacterBody3D:
 # Un nécromancien neuf à 12 m, et des squelettes tombés à côté de lui.
 func _neuf(morts: int) -> Array:
 	_vagues._retirer_les_ennemis()
-	for ancien in get_nodes_in_group("ennemis"):
-		ancien.free()
+	_retirer_tous()
 	_personnage.restaurer_tout()
 	_heros.velocity = Vector3.ZERO
 	_fins.clear()
 	_lui = _poser("necromancien", Vector3(0, 0, -12))
 	_lui.sort_fini.connect(func(sort: int, abouti: bool) -> void: _fins.append([sort, abouti]))
+	if morts > 0:
+		_lui._crane_dans = 99.0  # seulement la relève : le crâne a son épreuve
 	var corps: Array = []
 	for i in morts:
 		var squelette := _poser("squelette_guerrier", Vector3(-4 + 3 * i, 0, -8))
@@ -145,7 +152,7 @@ func _tester_les_vagues() -> void:
 	var avec: Array = []
 	var bornees := true
 	var places := Catalogue.obtenir_pnj("necromancien")["poids_vague"] as int
-	for numero in range(1, 19):
+	for numero in range(1, 100):
 		var renforts := Renforts.de_la_vague(numero)
 		if not renforts.has("necromancien"):
 			continue
@@ -155,7 +162,9 @@ func _tester_les_vagues() -> void:
 		var prevus := 3 + numero - 1
 		bornees = bornees and renforts.count("necromancien") == 1 \
 			and renforts.size() + Renforts.petits(prevus, renforts) <= sans.size() + Renforts.petits(prevus, sans)
-	_verifier(avec == [6, 10, 14, 18], "il vient aux vagues %s, seul de son espèce" % [avec])
+	_verifier(avec.slice(0, 8) == [6, 10, 14, 18, 22, 26, 34, 38], "il vient aux vagues %s, seul de son espèce" % [avec])
+	_verifier(avec.all(func(n: int) -> bool: return Renforts.de_la_vague(n).count("squelette_golem") < 2),
+		"jamais avec deux golems")
 	_verifier(bornees, "la vague n'a jamais plus de monde avec lui que sans lui")
 	_verifier(places == 3 and Renforts.petits(8, ["necromancien"]) == mini(5, Renforts.petits(99, ["necromancien"])),
 		"il prend la place de %d petits squelettes" % places)
