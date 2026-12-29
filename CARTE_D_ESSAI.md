@@ -80,6 +80,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Infernal | jouable |
+| Les squelettes fuient le lac des dragons | jouable |
 | Longue-vue : voler et viser | jouable |
 | Lumière spatiale | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
@@ -1383,6 +1384,20 @@ Une grande créature de roche en feu, qui sort du cratère d'une météorite et 
 | Part de la vie perdue par seconde, collé à lui | 0.03 | 0.03 | `scripts/bdd/data/pnjs.json` |
 | Squelettes qu'il remplace dans une vague | 4 | 4 | `scripts/bdd/data/pnjs.json` |
 | Transparent quand il cache le héros (0 = jamais) | 0.7 | 0.7 | `scripts/bdd/data/reglages.json` |
+
+## Les squelettes fuient le lac des dragons
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Quand Cethiel et Vorndrak commencent à se battre, les squelettes postés autour du lac s'enfuient. Aucun ne disparaît sous tes yeux, et ils ne donnent rien. Le combat fini, ils retrouvent leur poste, jamais sur toi.
+
+- **Où** : Autour du lac, à moins de 75 m.
+- **Comment l'essayer** : S'approcher du lac pour voir les squelettes, puis taper /dragons.
+- **Pour le mettre dans le jeu** : Avec le combat à deux (fiche « Cethiel et Vorndrak ensemble »), ajouter "jeu" à la ligne « lac_deserte » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Centre, rayon et distance aux yeux du joueur (m) | { "centre": [100.0, -105.0], "rayon_m": 75.0, "loin_des_yeux_m": 25.0 } | { "centre": [100.0, -105.0], "rayon_m": 75.0, "loin_des_yeux_m": 25.0 } | `scripts/bdd/data/duel_dragons.json` |
 
 ## Longue-vue : voler et viser
 
