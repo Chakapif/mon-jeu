@@ -20,6 +20,8 @@ signal ejecte
 signal courant_pris(branche: int)
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const BULLE_FILANTE := preload("res://scripts/boss_final/eau/bulle_filante.gdshader")
+const FILET_D_EAU := preload("res://scripts/boss_final/eau/filet_d_eau.gdshader")
 const CLIP := "vol/Jump_Idle"
 
 var joueur: CharacterBody3D
@@ -378,16 +380,11 @@ void fragment() {
 	_bulle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bulle)
 	# Immobiles dans l'eau : c'est nous qui passons, d'où l'impression de vitesse.
-	var goutte := SphereMesh.new()
-	goutte.radius = 0.1
-	goutte.height = 0.2
-	goutte.radial_segments = 6
-	goutte.rings = 3
-	var blanc := StandardMaterial3D.new()
-	blanc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	blanc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	blanc.albedo_color = Color(0.9, 1.0, 1.0, 0.5)
-	goutte.material = blanc
+	var goutte := QuadMesh.new()
+	goutte.size = Vector2.ONE * 0.2
+	var air := ShaderMaterial.new()
+	air.shader = BULLE_FILANTE
+	goutte.material = air
 	_bulles_filantes = CPUParticles3D.new()
 	_bulles_filantes.mesh = goutte
 	_bulles_filantes.amount = 60
@@ -400,12 +397,16 @@ void fragment() {
 	add_child(_bulles_filantes)
 	# L'eau aspirée : de longs traits clairs, tous dans le même sens.
 	var filet := CylinderMesh.new()
-	filet.top_radius = 0.02
-	filet.bottom_radius = 0.07
+	filet.top_radius = 0.03
+	filet.bottom_radius = 0.1
 	filet.height = 3.2
-	filet.radial_segments = 4
+	filet.radial_segments = 8
 	filet.rings = 0
-	filet.material = blanc
+	filet.cap_top = false
+	filet.cap_bottom = false
+	var trainee := ShaderMaterial.new()
+	trainee.shader = FILET_D_EAU
+	filet.material = trainee
 	_filets = CPUParticles3D.new()
 	_filets.mesh = filet
 	_filets.amount = 70

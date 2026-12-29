@@ -1,0 +1,11 @@
+{
+	"_": "Le décor du combat du Kraken (scripts/boss_final/eau/monde_eau.gd) : une eau d'abysse, le jour loin au-dessus, un temple noyé au fond. Rien ici ne change les règles : la taille de la boule, les courants et la portée du regard (« brouillard_clair ») sont dans eau.json. Couleurs en rouge, vert, bleu de 0 à 1.",
+	"fond": [0.014, 0.062, 0.082],
+	"brouillard": [0.03, 0.125, 0.15],
+	"ambiante": { "couleur": [0.5, 0.72, 0.78], "energie": 0.75 },
+	"peau": { "profond": [0.012, 0.05, 0.068], "clair": [0.3, 0.52, 0.56], "ciel": [0.5, 0.57, 0.66] },
+	"roche": { "taille_m": 7.0, "dessus_m": 5.0, "teinte": [1.15, 1.32, 1.3], "creux": 0.45, "teinte_dessus": [1.15, 1.35, 1.3], "couvert": 0.55, "reflets": 1.4 },
+	"rayons": { "nombre": 11, "rayon_haut_m": 2.2, "rayon_bas_m": 7.0, "longueur_m": 92.0, "a_m": [8.0, 50.0], "couleur": [0.36, 0.6, 0.64], "force": 0.34, "penche_deg": 13.0 },
+	"neige": { "nombre": 520, "couleur": [0.62, 0.76, 0.76, 0.5], "eclat": 0.8, "boite_m": 26.0, "taille_m": 0.05, "vent": [0.12, -0.28, 0.08], "remous_m": 0.7 },
+	"voile": { "couleur": "0a2329", "bord": "9fc3c6", "duree_s": 1.1 }
+}

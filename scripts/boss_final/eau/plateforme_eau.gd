@@ -36,6 +36,7 @@ const Conduite := preload("res://scripts/boss_final/eau/conduite.gd")
 const Oursins := preload("res://scripts/boss_final/eau/oursins_a_frapper.gd")
 const Obstacles := preload("res://scripts/boss_final/eau/obstacles.gd")
 const BouleDEau := preload("res://scripts/boss_final/eau/boule_d_eau.gd")
+const Monde := preload("res://scripts/boss_final/eau/monde_eau.gd")
 const Kraken := preload("res://scripts/boss_final/eau/kraken.gd")
 const Encre := preload("res://scripts/boss_final/eau/encre.gd")
 const Coups := preload("res://scripts/boss_final/eau/coups.gd")
@@ -66,6 +67,7 @@ var conduites: Node3D
 var miroir := -1
 var hasard := RandomNumberGenerator.new()
 
+var monde: Monde  # le fond, les rayons : rien que pour l'œil
 var _boule: MeshInstance3D
 var _barre: CanvasLayer
 var _reprise := false
@@ -88,6 +90,8 @@ func _ready() -> void:
 		miroir = randi() % 2
 	_boule = BouleDEau.new(float(fiche["rayon_boule_m"]))
 	add_child(_boule)
+	monde = Monde.new()
+	add_child(monde)
 	_poser_les_courants(fiche["plan"])
 	kraken = Kraken.new()
 	add_child(kraken)
@@ -145,6 +149,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	coups.pare.connect(func(_joueur: Node3D) -> void: _noter("étreinte parée"))
 	for joueur in joueurs:
 		_embarquer(joueur)
+	monde.arriver()
 	_commencer_phase()
 
 
@@ -152,6 +157,7 @@ func arreter() -> void:
 	if not en_cours:
 		return
 	super()
+	monde.partir()
 	examen.annuler()
 	coups.tout_effacer()
 	obstacles.tout_effacer()
@@ -427,6 +433,7 @@ func _physics_process(delta: float) -> void:
 	if etat == Etat.SILENCE:
 		_se_crisper(delta)
 	encre.avancer(delta, reseau, 1.0 if etat == Etat.CONDUITE else 0.2)
+	monde.montrer(1.0 - encre.noir)
 	var premier := _premier()
 	if premier != null:
 		kraken.regarder(premier.joueur.global_position)
