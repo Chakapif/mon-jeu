@@ -78,6 +78,8 @@
 		{"des_s": 240, "vie": 1.0, "degats": 1.0, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "squelette_hache_bouclier": 1}}
 	],
 	"_grimpeurs": "Qui monte, dès cette heure de la nuit. vie, degats : multiplient ceux de leur fiche.",
+	"coups": {"ordinaire_part": 0.15, "tours_s": [1.4, 2.2], "entre_gros_coups_s": 3.0, "entre_parades_s": 5.0},
+	"_coups": "ordinaire_part : la part de vie que retire un coup ordinaire au héros équipé comme prévu ; les gros coups annoncés ont la leur dans pnjs.json (24 à 29 %). tours_s : deux ennemis au plus lèvent leur arme en même temps, et le temps avant que chaque tour serve à nouveau (tours_de_frappe.gd).",
 	"repere_m": 5.0,
 	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 3, "brute": {"pnj": "squelette_golem", "echelle": 1.0, "vie": 1.9, "degats": 1.0, "place": [16.6, 0, -9.4]}},
 	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",

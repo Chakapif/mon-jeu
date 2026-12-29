@@ -14,6 +14,8 @@ const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Armee := preload("res://scripts/grand_siege/armee.gd")
 const Ciel := preload("res://scripts/grand_siege/ciel.gd")
 const Tenue := preload("res://scripts/grand_siege/tenue.gd")
+const ToursDeFrappe := preload("res://scripts/tours_de_frappe.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Poste := preload("res://scripts/grand_siege/poste.gd")
 const Porte := preload("res://scripts/grand_siege/porte.gd")
 const Belier := preload("res://scripts/grand_siege/belier.gd")
@@ -74,6 +76,7 @@ var _attente_echelle := 0.0
 var _dernier := -1
 var _belier_dans := 0.0
 var _entrent := 0
+var _tours: ToursDeFrappe     # qui a le droit de frapper le héros, et quand
 var _entree_dans := 0.0
 var _dehors := 0.0
 var _poterne_ouverte := false
@@ -200,6 +203,8 @@ func hauteur(x: float, z: float) -> float:
 # --- Une nuit neuve --------------------------------------------------------------------
 
 func _installer() -> void:
+	var coups: Dictionary = reglages["coups"]
+	_tours = ToursDeFrappe.new(coups["tours_s"], float(coups["entre_gros_coups_s"]), float(coups["entre_parades_s"]))
 	var graine := int(reglages["graine"])
 	if graine != 0:
 		hasard.seed = graine
@@ -371,9 +376,18 @@ func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
 	ennemi.set_meta("poste_bulle", true)  # il ne réapparaît pas (ennemi.gd)
 	ennemi.set_meta("origine", "grand siège, %s" % origine)
 	_vif.add_child(ennemi)
+	ennemi.tours = _tours
+	ennemi.coup_final = _coup_ordinaire
 	_vivants.append(ennemi)
 	plus_grand_nombre = maxi(plus_grand_nombre, vivants().size())
 	return ennemi
+
+
+# Ce que retire un coup ordinaire au héros équipé comme prévu : une erreur se paie, sans tuer.
+# Les gros coups, annoncés, ont leur part dans la fiche de l'ennemi (« geste_annonce »).
+func _coup_ordinaire(ennemi: CharacterBody3D) -> int:
+	var part: float = float(reglages["coups"]["ordinaire_part"]) * ennemi.force
+	return roundi(get_node("/root/Joueur").personnage.pv_max_sans_equipement() * RegleDegats.avant_armure(part, ennemi.rarete_de_reference()))
 
 
 ## Un soldat de l'armée, tiré au sort parmi ceux de l'heure, avec leur force (« grimpeurs »).
@@ -415,6 +429,7 @@ func _passer(nouvel: Acte) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_tours.avancer(delta)
 	_coup_age += delta
 	match acte:
 		Acte.ATTENTE:

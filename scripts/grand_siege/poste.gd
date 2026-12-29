@@ -138,8 +138,7 @@ func _faire_grimper(delta: float) -> void:
 		# Sur l'échelle, c'est elle qui le porte : ni chute, ni poursuite.
 		ennemi.set_physics_process(false)
 		ennemi.rotation.y = 0.0
-		if ennemi.lecteur != null and ennemi.lecteur.has_animation("ennemi/Walking_A"):
-			ennemi.lecteur.play("ennemi/Walking_A")
+		ennemi._jouer(ennemi.anim_poursuite)
 		_grimpeurs.append({"ennemi": ennemi, "part": 0.0})
 	var montee := float(nuit.reglages["echelles"]["montee_s"])
 	for g: Dictionary in _grimpeurs.duplicate():
