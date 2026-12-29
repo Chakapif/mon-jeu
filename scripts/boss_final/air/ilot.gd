@@ -2,9 +2,9 @@ extends "res://scripts/iles_volantes.gd"
 ## =============================================================================
 ## ilot.gd — Un îlot du Griffon : le Roc, les Ruines ou le Nid
 ## =============================================================================
-## La roche, l'herbe et leur maillage viennent d'iles_volantes.gd ; ici, un seul
-## îlot, qui peut tourner avec les autres (AnimatableBody3D : le joueur posé
-## dessus est emporté), se fissurer, tomber et revenir.
+## Un seul îlot, qui peut tourner avec les autres (AnimatableBody3D : le joueur posé
+## dessus est emporté), se fissurer, tomber et revenir. On le voit par ilots.glb
+## (monde_air.gd) ; on le touche par des formes simples, aux mêmes places.
 ## Son centre est à l'origine du nœud, son sol à y = 0.
 
 ## Un piqué vient de le marquer ([param nombre] fissures).
@@ -14,11 +14,8 @@ signal condamne
 signal tombe
 signal revenu
 
-const GRIS := Color(0.58, 0.58, 0.63)
-const GRIS_SOMBRE := Color(0.36, 0.36, 0.42)
-const PIERRE_CLAIRE := Color(0.78, 0.74, 0.65)
-const PAILLE := Color(0.72, 0.5, 0.18)
-const PLUME := Color(1.0, 0.8, 0.25)
+const Monde := preload("res://scripts/boss_final/air/monde_air.gd")
+const PLUME := Color(0.62, 0.46, 0.2)
 const PROFONDEUR_CHUTE := 60.0
 
 ## « roc », « ruines » ou « nid ».
@@ -29,6 +26,7 @@ var fissures := 0
 var present := true
 
 var _fiche: Dictionary
+var _teinte := Color.WHITE
 var _socle: AnimatableBody3D
 var _tremble := -1.0   # secondes avant de tomber
 var _absent := -1.0    # secondes avant de revenir
@@ -42,27 +40,25 @@ func installer(nom: String, le_rayon: float, fiche_fissures: Dictionary, teinte 
 	name = nom.capitalize()
 	rayon = le_rayon
 	_fiche = fiche_fissures
-	_matiere.albedo_color = teinte
+	_teinte = teinte
 
 
 # Rien de l'archipel : ni groupe, ni carte des chemins, ni gardiens, ni arbres.
 func _ready() -> void:
 	_matiere.vertex_color_use_as_albedo = true
 	_matiere.roughness = 0.9
-	positions = [Vector4(0.0, 0.0, 0.0, rayon)]
-	_construire_ile(0)
-	get_node("Obstacle1").free()  # pour le dragon volant de la carte, pas ici
-	for corps in _corps:
-		corps.free()
-	_corps.clear()
+	_montrer("Ile1", usage.capitalize())
+	var flanc := MeshInstance3D.new()
+	flanc.name = "Flanc"
+	flanc.mesh = Monde.forme(usage.capitalize() + "Flanc")
+	flanc.material_override = Monde.matiere_de_flanc(_teinte)
+	get_node("Ile1").add_child(flanc)
 	_socle = AnimatableBody3D.new()
 	_socle.name = "Socle"
 	_socle.sync_to_physics = false  # c'est l'arène qui le fait tourner
 	add_child(_socle)
 	_solide(_dalle(), Vector3.ZERO)
 	match usage:
-		"roc":
-			_habiller_le_roc()
 		"ruines":
 			_habiller_les_ruines()
 		"nid":
@@ -183,36 +179,14 @@ func _dalle() -> ConvexPolygonShape3D:
 	return forme
 
 
-func _nouveau_dessin() -> SurfaceTool:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	return st
-
-
-# Un disque à plat, juste au-dessus de l'herbe.
-func _disque(st: SurfaceTool, r: float, y: float, couleur: Color) -> void:
-	for k in COTES:
-		var a := TAU * k / COTES
-		var b := TAU * (k + 1) / COTES
-		_triangle(st, Vector3(0, y, 0), Vector3(cos(a) * r, y, sin(a) * r),
-			Vector3(cos(b) * r, y, sin(b) * r), Vector3.UP, couleur)
-
-
-# Une dalle de pierre nue et des blocs dressés au bord : gris de loin.
-func _habiller_le_roc() -> void:
-	var st := _nouveau_dessin()
-	_disque(st, rayon - 0.4, 0.03, GRIS)
-	_disque(st, rayon - 3.0, 0.05, GRIS.lightened(0.15))
-	_maillage("Dalle", st)
-	# Des blocs qui dépassent sur le côté, à ras du sol : ils n'arrêtent personne.
-	var blocs := _nouveau_dessin()
-	for k in 16:
-		var angle := TAU * (k + 0.5) / 16.0
-		var taille := Vector3(2.2 + 0.6 * (k % 3), 1.6 + 0.9 * (k % 2), 1.8)
-		_boite(blocs, Transform3D(Basis(Vector3.UP, -angle + 0.3 * (k % 4)),
-			Vector3(cos(angle), 0.0, sin(angle)) * rayon + Vector3.UP * (0.12 - taille.y * 0.5)), taille,
-			GRIS_SOMBRE if k % 2 else GRIS)
-	_maillage("Blocs", blocs)
+# Une forme d'ilots.glb. [param noeud] : le nom qu'elle prend ici.
+func _montrer(noeud: String, forme: String, angle := 0.0) -> void:
+	var visuel := MeshInstance3D.new()
+	visuel.name = noeud
+	visuel.mesh = Monde.forme(forme)
+	visuel.material_override = Monde.matiere(forme, _teinte)
+	visuel.rotation.y = angle
+	add_child(visuel)
 
 
 # De hauts pans de mur face au centre de l'arène (d'où souffle le vent). Entre
@@ -220,61 +194,34 @@ func _habiller_le_roc() -> void:
 # s'abrite, et on peut encore tirer. L'arrière est ouvert : pas de détour quand il
 # faut partir vite.
 func _habiller_les_ruines() -> void:
-	var dallage := _nouveau_dessin()
-	_disque(dallage, rayon - 3.5, 0.03, PIERRE_CLAIRE.darkened(0.1))
-	_maillage("Dallage", dallage)
-	var murs := _nouveau_dessin()
 	var vers_le_centre := atan2(-position.z, -position.x)
-	# [angle depuis le centre de l'arène, largeur, hauteur]
+	# Dans ilots.glb, le centre de l'arène est du côté des x positifs.
+	_montrer("Dallage", "Dallage", -vers_le_centre)
+	_montrer("Murs", "Murs", -vers_le_centre)
+	# [angle depuis le centre de l'arène, largeur, hauteur] : les mêmes que dans
+	# outils/mondes/ilots.py, qui bâtit les pierres.
 	for mur: Array in [[0.0, 1.9, 6.4], [30.0, 1.9, 5.4], [-30.0, 1.9, 5.8], [75.0, 3.8, 4.8],
 			[-75.0, 3.8, 5.2], [118.0, 3.0, 3.2], [-118.0, 3.0, 3.8]]:
 		var angle := vers_le_centre + deg_to_rad(mur[0])
 		var place := Vector3(cos(angle), 0.0, sin(angle)) * (rayon - 3.2)
-		var base := Basis(Vector3.UP, -angle + PI / 2.0)
-		var taille := Vector3(mur[1], mur[2], 0.8)
-		_boite(murs, Transform3D(base, place + Vector3.UP * mur[2] * 0.5), taille, PIERRE_CLAIRE)
-		# Le haut est cassé : deux créneaux de hauteurs différentes.
-		_boite(murs, Transform3D(base, place + base.x * mur[1] * 0.3 + Vector3.UP * (mur[2] + 0.4)),
-			Vector3(mur[1] * 0.35, 0.8, 0.8), PIERRE_CLAIRE.darkened(0.12))
-		_boite(murs, Transform3D(base, place + Vector3.UP * 0.25), Vector3(mur[1] + 0.5, 0.5, 1.2),
-			PIERRE_CLAIRE.darkened(0.25))
 		var forme := BoxShape3D.new()
-		forme.size = taille
-		_solide(forme, place + Vector3.UP * mur[2] * 0.5, base.get_euler().y)
-	_maillage("Murs", murs)
+		forme.size = Vector3(mur[1], mur[2], 0.8)
+		_solide(forme, place + Vector3.UP * mur[2] * 0.5, Basis(Vector3.UP, -angle + PI / 2.0).get_euler().y)
 
 
-# Un anneau de paille, et des plumes dorées qui montent : on le voit de partout.
-# Au milieu, le pilier de l'autel (autel_air.gd).
+# Une aire de branches, et des plumes dorées qui montent : on le voit de partout.
+# Au milieu, le pilier de l'autel (autel_air.gd). La litière reste sombre : une zone
+# jaune, à parer, doit s'y voir du premier coup d'œil.
 func _habiller_le_nid() -> void:
 	var pilier := CylinderShape3D.new()
 	pilier.radius = 0.6
 	pilier.height = 2.4
 	_solide(pilier, Vector3.UP * 1.2)
-	var st := _nouveau_dessin()
-	# Un fond brun : une zone jaune, à parer, doit s'y voir du premier coup d'œil.
-	_disque(st, rayon - 2.0, 0.03, PAILLE.darkened(0.47))
-	for tour in 3:
-		for k in 26:
-			var angle := TAU * (k + 0.4 * tour) / 26.0
-			_boite(st, Transform3D(Basis(Vector3.UP, -angle + 1.2 + 0.25 * tour),
-				Vector3(cos(angle), 0.0, sin(angle)) * (rayon - 1.6 + 0.2 * tour) + Vector3.UP * 0.12 * tour),
-				Vector3(2.4, 0.16, 0.22), PAILLE.darkened(0.1 * tour))
-	for k in 14:
-		var angle := TAU * k / 14.0 + 0.2
-		_boite(st, Transform3D(Basis(Vector3.UP, -angle) * Basis(Vector3.BACK, 0.7),
-			Vector3(cos(angle), 0.0, sin(angle)) * (rayon - 1.3) + Vector3.UP * 0.7),
-			Vector3(1.5, 0.06, 0.4), PLUME)
-	_maillage("Paille", st)
-	var plume := PrismMesh.new()
-	plume.size = Vector3(0.18, 0.7, 0.04)
-	var or_pur := StandardMaterial3D.new()
-	or_pur.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	or_pur.albedo_color = PLUME
-	plume.material = or_pur
+	_montrer("Paille", "Paille")
+	_montrer("PlumesPosees", "PlumesPosees")
 	var plumes := CPUParticles3D.new()
 	plumes.name = "Plumes"
-	plumes.mesh = plume
+	plumes.mesh = _une_plume()
 	plumes.amount = 36
 	plumes.lifetime = 5.0
 	plumes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
@@ -287,14 +234,43 @@ func _habiller_le_nid() -> void:
 	plumes.gravity = Vector3(0.0, 0.25, 0.0)
 	plumes.initial_velocity_min = 0.8
 	plumes.initial_velocity_max = 1.8
+	plumes.angle_max = 360.0
+	plumes.particle_flag_rotate_y = true
 	plumes.angular_velocity_min = -120.0
 	plumes.angular_velocity_max = 120.0
+	plumes.scale_amount_min = 0.5
+	plumes.scale_amount_max = 1.2
 	add_child(plumes)
+
+
+# Une plume courbée, avec sa tige.
+func _une_plume() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const RANGS := 7
+	for i in RANGS + 1:
+		var t := float(i) / RANGS
+		var large := 0.012 + 0.085 * pow(sin(PI * clampf(t * 0.86 + 0.14, 0.0, 1.0)), 0.7) * (0.15 if i == 0 else 1.0)
+		for c in 3:
+			st.set_color(PLUME.darkened(0.45 * absf(c - 1.0) * (1.0 - t)))
+			st.add_vertex(Vector3((c - 1.0) * large, (t - 0.5) * 0.8, 0.12 * sin(t * 2.4) + (0.02 if c == 1 else 0.0)))
+			if i > 0 and c > 0:
+				var k := i * 3 + c
+				for rang: int in [k - 4, k - 3, k - 1, k - 3, k, k - 1]:
+					st.add_index(rang)
+	st.generate_normals()
+	var matiere := StandardMaterial3D.new()
+	matiere.vertex_color_use_as_albedo = true
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	matiere.roughness = 1.0
+	st.set_material(matiere)
+	return st.commit()
 
 
 # Des éclairs sombres qui partent du point frappé.
 func _dessiner_les_fissures(point: Vector3) -> void:
-	var st := _nouveau_dessin()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var alea := RandomNumberGenerator.new()
 	alea.seed = 7
 	for coup in fissures:
