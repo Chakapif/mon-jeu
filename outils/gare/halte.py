@@ -22,10 +22,10 @@ v=points(pont)
 supprimer(pont,~((abs(v[:,2]-2.594)<.30)&(v[:,1]<-.9)&(v[:,1]>-3.5))); v=points(pont); print('PLANCHES',np.round(v.min(0),2),np.round(v.max(0),2),len(pont.data.polygons),flush=True)
 c=(v.min(0)+v.max(0))/2; T=v.max(0)-v.min(0); poser_points(pont,(v-[c[0],c[1],v[:,2].max()])*[LONG/6/T[0]*1.01,LARGE/4/T[1]*1.01,1])
 choisir([pont]); bpy.context.view_layer.objects.active=pont; q=pont.modifiers.new('a','DECIMATE'); q.ratio=min(1.,520/len(pont.data.polygons)); bpy.ops.object.modifier_apply(modifier='a')
-# les marches : deux planches voisines du même ponton, à la mesure d'une marche ; quatre paires, pour ne pas voir quatre fois la même
-il,nb=ilots(pont); p_=points(pont); L_=sorted((float(p_[il==k][:,0].mean()),k) for k in range(nb) if np.ptp(p_[il==k][:,1])>LARGE/4*.6); print('PLANCHES entières',len(L_),flush=True); PAIRES=[]
+# les marches : deux planches voisines du même ponton, tournées d'un quart et mises à la mesure d'une marche ; quatre paires, pour ne pas voir quatre fois la même
+il,nb=ilots(pont); p_=points(pont); tl=[np.ptp(p_[il==k],axis=0).round(2).tolist() for k in range(nb)]; L_=sorted((float(p_[il==k][:,1].mean()),k) for k in range(nb) if tl[k][0]>LONG/6*.6 and tl[k][1]<.6); print('PLANCHES entières',len(L_),'sur',nb,sorted(tl)[-12:],flush=True); PAIRES=[]
 for i in np.linspace(0,len(L_)-2,4).astype(int):
-    o=copie(pont,(0,0,0)); supprimer(o,~np.isin(il,[L_[i][1],L_[i+1][1]])); q=points(o); lo,hi=q.min(0),q.max(0); poser_points(o,(q-[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,hi[2]])*[(PAS+.03)/(hi[0]-lo[0]),1.84/(hi[1]-lo[1]),1]); PAIRES.append(o)
+    o=copie(pont,(0,0,0)); supprimer(o,~np.isin(il,[L_[i][1],L_[i+1][1]])); tourner(o,math.pi/2); q=points(o); lo,hi=q.min(0),q.max(0); poser_points(o,(q-[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,hi[2]])*[(PAS+.03)/(hi[0]-lo[0]),1.84/(hi[1]-lo[1]),1]); PAIRES.append(o)
 D_=[copie(pont,(-X+LONG/6*(i+.5),-Y+LARGE/4*(j+.5),HAUT+R.normal(0,.008)),180*R.integers(2)) for i in range(6) for j in range(4)]; bpy.data.objects.remove(pont)
 for j,y_ in enumerate((-Y+.12,-1.3,1.3,Y-.12)): rondin('quai',(-X-.25,y_,HAUT-.24),(X+.2,y_,HAUT-.24),.13)
 for i,x_ in enumerate(np.linspace(-X+.2,X-.2,7)):
