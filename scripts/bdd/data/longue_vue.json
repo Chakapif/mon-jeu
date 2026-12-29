@@ -6,6 +6,9 @@
 	"pas_vitesse_vol": 1.5,
 	"regard_bas_degres": -89.0,
 	"regard_haut_degres": 80.0,
+	"_appuis": "Secondes : Espace tenu avant de s'envoler (plus court : un saut), clic droit tenu avant de viser (plus court : le clic du jeu).",
+	"appui_envol": 0.4,
+	"attente_visee": 0.2,
 
 	"duree_visee": 0.2,
 	"pas_zoom": 1.2,
