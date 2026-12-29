@@ -22,6 +22,7 @@ func _sur_chute(joueur: Node3D) -> void:
 - Un esprit porte le nom de son élément : `air`, `eau`, `feu`, `terre`, `foudre` (pas « vent »).
 - `Punitions` tue le joueur qui n'a plus de quoi payer (15 % de vie, ou 25 %) : l'esprit ne sauve pas. Après `appliquer()`, vérifier qu'il est vivant avant de le reposer.
 - `Punitions` ne déplace personne. `appliquer()` renvoie faux si le joueur est mort, déjà puni ou protégé : rien n'est perdu, mais un joueur tombé doit quand même être reposé.
+- **Porté par la bascule de Sauron**, un joueur ne peut rien esquiver : `appliquer()` renvoie faux, le coup est perdu, et le journal de partie dit une fois « coup retenu, la bascule porte le joueur ». Un coup donné sans `appliquer()` doit le demander lui-même : `terrain.transporte(joueur)`.
 - `Punitions` fait parler l'esprit toute seule. Voir « Les voix », plus bas.
 - **Journal de combat** : une punition y laisse son nom toute seule (`air/chute`). Pour dire qui frappe : `appliquer(joueur, "air", "chute", griffon)`. Un coup qui n'est pas une punition s'annonce juste avant de blesser : `Punitions.annoncer(self, "brulure")`. Ne pas appeler `Debug.annoncer_attaque` soi-même.
 - **Journal de partie** : `Punitions.noter("examen raté")` écrit une ligne `[boss final]`. Jamais à chaque image.
