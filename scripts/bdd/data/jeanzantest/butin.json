@@ -1,6 +1,7 @@
 {
 	"_note": "boss : l'objet que laissent Cethiel et le dragon vert, en trois parts égales. Sept pour chaque classe, chevalier, elfe puis magicien : 4 l'arme, 1 la main gauche, 1 la tenue, 1 la coiffe. raretes_boss : leurs couleurs, orange une fois sur dix. categories : une potion pour 15 squelettes (7 / 105). armures : tout l'équipement d'un squelette, armes comprises, en trois parts égales. Dix pour chaque classe, chevalier, elfe puis magicien : 4 l'arme, 4 la coiffe, 2 la main gauche. En changeant un poids, garder dix par classe.",
-	"fournis": {"bois": ["hache_bucheron"]},
+	"fournis": {},
+	"retires": ["hache_bucheron"],
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.8,
 	"attente_potion_s": 0,

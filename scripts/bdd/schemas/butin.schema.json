@@ -244,6 +244,12 @@
   "fournis": {
    "type": "object"
   },
+  "retires": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
   "cuivre_par_argent": {
    "type": "integer"
   },

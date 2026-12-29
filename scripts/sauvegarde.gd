@@ -645,6 +645,9 @@ func charger(joueur: Joueur) -> Dictionary:
 
 	# Aucun objet ne dépasse le niveau maximum.
 	var donnees: Dictionary = _refaire_les_cles(contenu, Butin.cle_permise)
+	var retires: Array = Catalogue.reglages_butin().get("retires", [])
+	if not retires.is_empty():
+		donnees = _sans_les_retires(donnees, retires)
 	if Caracteristiques.actif():
 		var tendance := _tendance_de_l_arme(donnees)
 		donnees = _refaire_les_cles(donnees, func(cle: String) -> String: return Butin.avec_tendance(cle, tendance))
@@ -863,6 +866,28 @@ func _refaire_les_cles(valeur, refaire: Callable):
 		if copie.get(voulue) is float and lu is float:
 			lu += copie[voulue]
 		copie[voulue] = lu
+	return copie
+
+
+## Copie de [param valeur] sans les objets que cette carte n'a plus ("retires",
+## butin.json), où qu'ils soient rangés. Une case de la barre ou du coffre reste, vide.
+func _sans_les_retires(valeur, retires: Array):
+	var retire := func(cle) -> bool: return cle is String and cle.get_slice(":", 0) in retires
+	if valeur is String:
+		return "" if retire.call(valeur) else valeur
+	if valeur is Array:
+		return valeur.map(_sans_les_retires.bind(retires))
+	if not valeur is Dictionary:
+		return valeur
+	if retire.call(valeur.get("cle")):
+		return {}
+	var copie := {}
+	for cle in valeur:
+		if retire.call(cle):
+			continue
+		copie[cle] = _sans_les_retires(valeur[cle], retires)
+		if cle == "au_sol" and copie[cle] is Array:  # une fiche vide y passerait pour abîmée
+			copie[cle] = copie[cle].filter(func(fiche) -> bool: return not fiche is Dictionary or not fiche.is_empty())
 	return copie
 
 

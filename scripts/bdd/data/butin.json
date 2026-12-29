@@ -2,6 +2,8 @@
 	"_note": "PROVISOIRE : a regler par le game designer (issues #9, #10, #12).",
 	"cases_sac": 24,
 	"fournis": {"armes_a_distance": ["arbalete", "arc"], "bois": ["hache_bucheron"], "pierre": ["pioche"], "longue_vue": ["longue_vue"], "arbre_talents": ["cuirasse", "cape_elfe", "robe_magicien"]},
+	"_retires": "Ces objets n'existent plus sur cette carte : une sauvegarde qui en a les perd en s'ouvrant.",
+	"retires": [],
 	"cuivre_par_argent": 100,
 	"argent_par_or": 100,
 	"portee_fouille": 6.0,

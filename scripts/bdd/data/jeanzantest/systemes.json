@@ -18,6 +18,7 @@
 	"pique": false,
 	"longue_vue": false,
 	"textes_clic_droit": false,
+	"bois": false,
 	"pierre": false,
 	"outils_qualite": false,
 	"construction": false,

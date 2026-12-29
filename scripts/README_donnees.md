@@ -455,6 +455,8 @@ nulle part : sac, équipement, sol ou coffre.
 **Un système éteint n'efface rien** : hache, pioche, longue-vue, objets des emplacements
 éteints et maison restent dans la sauvegarde. Ils ne servent pas, et tout remarche quand le
 système est rallumé. Le cadeau de départ n'est pas redonné : l'outil n'est jamais parti.
+Pour qu'un objet disparaisse d'une carte, le nommer dans `retires` (`butin.json` de la
+carte) : toute sauvegarde qui en a le perd en s'ouvrant, où qu'il soit rangé.
 
 Un fichier refusé ou en partie abîmé est toujours gardé en copie `*.abime-*`.
 

@@ -88,7 +88,7 @@ func _lancer() -> void:
 		and carte.has_node("Player/Apparence") and carte.has_node("Player/CombatJoueur/Pouvoirs"), "les styles sont branchés")
 	_verifier(carte.has_node("Essais/CoffrePersonnel") and get_nodes_in_group("batiments_ouverts").size() == 2,
 		"le donjon et la tour sont ouverts, avec le coffre personnel (test_coffre_jeanzantest.gd)")
-	_verifier(_joueur.inventaire.possede("hache_bucheron"), "la hache de bûcheron est dans le sac")
+	_verifier(_joueur.inventaire.vers_dictionnaire().is_empty(), "le sac est vide au départ, sans hache de bûcheron (test_sans_hache.gd)")
 	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0, "le tremplin du donjon à sa hauteur d'avant")
 	_verifier(carte.has_node("Essais/Canon") and carte.has_node("Essais/Ambiance/Dome"), "le canon et le dôme sont là")
 	_verifier(not carte.has_node("Essais/Rochers"), "pas les gros rochers de la carte d'essai")
@@ -134,7 +134,7 @@ func _controler_ses_regles() -> void:
 	print("\n-- Ses règles, quoi que fasse la carte d'essai --")
 	var allumes := ["butin_a_niveau", "equipement_16", "deplacer_sorts", "regle_degats", "vie_en_secondes", "une_seule_fenetre",
 		"traverser_personnages", "attaque_1_zone", "pique", "longue_vue", "textes_clic_droit", "boss_final",
-		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
+		"bois", "pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
 		"meteorites", "chemins_ennemis", "elephants_guerre", "numeros_d_objets", "tours_du_dome", "camera_dos_au_mur",
 		"actions_essai", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
@@ -902,7 +902,7 @@ func _controler_gaspard() -> void:
 		"2 ou 3 objets verts différents à 1 or, parmi %d, et rien d'autre à porter %s %s" % [vus.size(), nombres.keys(), fautes.slice(0, 5)])
 	_verifier(absf(potions / 400.0 - 7.0) < 0.7 and Marchand.prix_achat("potion_vie") == 150 and Marchand.prix_achat("potion_mana") == 150,
 		"autant de potions qu'avant, au même prix (%.1f par stock)" % (potions / 400.0))
-	_verifier(marchand.stock.get("hache_bucheron", 0) == int(Catalogue.systeme_actif("bois")), "sa hache de bûcheron")
+	_verifier(not marchand.stock.has("hache_bucheron"), "pas de hache de bûcheron")
 	var rachats := []
 	for objet in Catalogue.lister_objets():
 		for rarete in Catalogue.lister_raretes():

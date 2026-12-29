@@ -159,7 +159,7 @@ func _tester_ancienne_sauvegarde() -> void:
 	await _ouvrir()
 	var perso: Personnage = _joueur.personnage
 	_verifier(perso.obtenir_niveau() == 3 and perso.equipement.vers_dictionnaire() == {"arme": "dague_rouillee", "torse": "cuirasse:rare"}
-		and _joueur.inventaire.vers_dictionnaire() == {POTION: 47, "hache_bucheron": 1}
+		and _joueur.inventaire.vers_dictionnaire() == {POTION: 47}
 		and _joueur.inventaire.pieces == 29601 and _joueur.ameliorations.nombre("vie") == 2,
 		"rien de perdu : %s, %s, %d" % [perso.equipement.vers_dictionnaire(), _joueur.inventaire.vers_dictionnaire(), _joueur.inventaire.pieces])
 	_verifier(_auto.coffre.cases().is_empty() and _auto.coffre.nombre_de_cases() == 100, "un coffre vide de 100 cases")
