@@ -20,6 +20,8 @@ const DecorMonde := preload("res://scripts/monde/decor_monde.gd")
 const PoserLieux := preload("res://scripts/monde/poser_lieux.gd")
 const Nature := preload("res://scripts/nature.gd")
 const SolLande := preload("res://scripts/sol_lande.gd")
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const CHEMINS := "res://assets/mondes/%s/chemins_ennemis.res"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/pays_voisin.json"
 const SYSTEME := "pays_du_nord"
 const GROUPE := &"pays_voisins"
@@ -63,6 +65,7 @@ func _ready() -> void:
 		queue_free()
 		return
 	add_to_group(GROUPE)
+	add_to_group(Navigation.CONSTRUCTIONS)  # pour cacher_aux_chemins()
 	nom = reglages["monde"]
 	position = Vector3(reglages["decalage"][0], reglages["decalage"][1], reglages["decalage"][2])
 	_porte = Vector2(reglages["porte"][0], reglages["porte"][1])
@@ -201,6 +204,8 @@ func _commencer() -> void:
 	_decor = DecorMonde.neuf()
 	_lieux = PoserLieux.neuf(nom)
 	_fichiers = _lieux.fichiers()
+	if ResourceLoader.exists(CHEMINS % nom):
+		_fichiers.append(CHEMINS % nom)
 	for fichier in _fichiers:
 		ResourceLoader.load_threaded_request(fichier)
 	_tache = WorkerThreadPool.add_task(func() -> void:
@@ -331,6 +336,9 @@ func _travailler(budget_ms: float) -> void:
 
 func _arrive() -> void:
 	etat = Etat.LA
+	if ResourceLoader.exists(CHEMINS % nom):
+		# Différé : le premier ennemi n'a peut-être pas encore créé la carte des chemins.
+		Navigation.pour(self).ajouter_un_pays.call_deferred(nom, load(CHEMINS % nom), position)
 	_gardes.clear()
 	_barriere.process_mode = Node.PROCESS_MODE_DISABLED
 	if not _ennemis_ajoutes:
@@ -344,6 +352,7 @@ func _arrive() -> void:
 func _retirer() -> void:
 	etat = Etat.RETIRE
 	_cacher_la_carte(false)
+	Navigation.pour(self).retirer_un_pays(nom)
 	_pire_ms = 0.0
 	_barriere.process_mode = Node.PROCESS_MODE_INHERIT
 	if _horizon != null:
@@ -381,6 +390,22 @@ func _fermer_la_porte() -> void:
 	_barriere.add_child(mur)
 	add_child(_barriere)
 	_barriere.position = Vector3(_porte.x, 25.0, _porte.y) - position
+
+
+## La carte des chemins de la carte d'essai se calcule sans le pays : il apporte la sienne.
+func cacher_aux_chemins(caches: bool) -> void:
+	for corps: StaticBody3D in find_children("*", "StaticBody3D", true, false):
+		if corps == _barriere:
+			continue
+		if caches:
+			corps.set_meta(&"calque", corps.collision_layer)
+			corps.collision_layer = 0
+		elif corps.has_meta(&"calque"):
+			corps.collision_layer = corps.get_meta(&"calque")
+
+
+func ajouter_aux_chemins(_geometrie: NavigationMeshSourceGeometryData3D) -> void:
+	pass
 
 
 func _noter(message: String) -> void:
