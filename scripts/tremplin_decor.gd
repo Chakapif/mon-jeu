@@ -8,7 +8,8 @@ extends Node3D
 ##   b : les mâts du vent, une couronne de mâts dont le souffle dresse les toiles.
 ## D'autres attendent un choix (« idees ») : c, la faille et son geyser ; d, le trébuchet ; e, la main
 ## du géant (outils/iles/tremplins_idees.py) ; f, le geyser entre des rochers numérisés
-## (outils/iles/tremplins_trouves.py). d et e bougent quand le héros part.
+## (outils/iles/tremplins_trouves.py) ; g, une catapulte ; h, un trébuchet (outils/iles/engins.py).
+## d, e, g et h bougent quand le héros part.
 ## Dans a, b et c, une colonne de poussière et de feuilles monte : on la voit de loin. Éteint,
 ## plus rien ne monte et les toiles pendent. Rien de solide.
 
@@ -23,7 +24,7 @@ var _feuilles: MeshInstance3D
 var _toiles: ShaderMaterial
 var _vapeur: CPUParticles3D
 var _mobile: Node3D  # ce qui bouge au départ du héros
-var _pendu: Node3D  # le contrepoids, toujours d'aplomb
+var _pendus := {}  # contrepoids et fronde, toujours d'aplomb : nom -> nœud
 var _idee := {}
 var _elan: Tween
 
@@ -78,9 +79,11 @@ func _poser_l_idee(tout: Dictionary, r: Dictionary) -> void:
 		_mobile = _morceau(base + "_mobile.glb")
 		_mobile.position = _vecteur(_idee["pivot"])
 		add_child(_mobile)
-	if _idee.has("pendu"):
-		_pendu = _morceau(base + "_pendu.glb")
-		add_child(_pendu)
+	for nom: String in ["pendu", "fronde"]:
+		if _idee.has(nom):
+			_pendus[nom] = _morceau(base + "_%s.glb" % nom)
+			add_child(_pendus[nom])
+	if _mobile != null:
 		_tourner(0.0)
 	if _idee["souffle"]:
 		_faire_monter_l_air(r)
@@ -93,13 +96,29 @@ static func _vecteur(v: Array) -> Vector3:
 	return Vector3(v[0], v[1], v[2])
 
 
-static func _morceau(chemin: String) -> MeshInstance3D:
+func _morceau(chemin: String) -> MeshInstance3D:
 	var noeud := MeshInstance3D.new()
 	noeud.mesh = Decor._lire(chemin)
 	for s in noeud.mesh.get_surface_count():
 		var origine := noeud.mesh.surface_get_material(s)
-		noeud.set_surface_override_material(s, _matieres[{"roche": "brute"}.get(origine.resource_name, origine.resource_name)])
+		var nom: String = {"roche": "brute"}.get(origine.resource_name, origine.resource_name)
+		noeud.set_surface_override_material(s, _matieres[nom] if _matieres.has(nom) else _assombrir(origine))
 	return noeud
+
+
+## La matière d'un modèle trouvé, mise dans la lumière des îles.
+func _assombrir(origine: BaseMaterial3D) -> BaseMaterial3D:
+	var matiere: BaseMaterial3D = origine.duplicate()
+	var t: Array = _idee["teinte"]
+	matiere.albedo_color = origine.albedo_color * Color(t[0], t[1], t[2])
+	matiere.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	matiere.metallic_specular = 0.2
+	matiere.emission_enabled = true
+	matiere.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	matiere.emission_texture = matiere.albedo_texture
+	matiere.emission = matiere.albedo_color
+	matiere.emission_energy_multiplier = 0.18
+	return matiere
 
 
 ## Des bouffées de vapeur, poussées par la pression.
@@ -163,8 +182,8 @@ func lancer() -> void:
 
 func _tourner(part: float) -> void:
 	_mobile.basis = Basis(_vecteur(_idee["axe"]), deg_to_rad(_idee["angle"]) * part)
-	if _pendu != null:
-		_pendu.position = _mobile.position + _mobile.basis * _vecteur(_idee["pendu"])
+	for nom: String in _pendus:
+		_pendus[nom].position = _mobile.position + _mobile.basis * _vecteur(_idee[nom])
 
 
 static func _preparer(tout: Dictionary) -> void:
