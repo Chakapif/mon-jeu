@@ -88,7 +88,8 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 - **Coup d'un ennemi** = 1 % de la vie du héros par seconde entre deux coups. Dans
   `pnjs.json`, `degats` vaut pour 1000 de vie et suit le niveau
   (`Personnage.degats_subis()`). Annoncé au sol (gardiens) : 40 % par seconde
-  d'annonce, × 0,667. Tuer d'un coup demande 2 s d'annonce au moins.
+  d'annonce, × 0,667 ; sur la carte d'essai, 25 % au plus (`degats_part` de
+  `gardiens_realistes.json`). Tuer d'un coup demande 2 s d'annonce au moins.
 - **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros ;
   avec l'équipement de référence, × 2 × ce que valent une seconde et l'arme de
   référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est `points_de_vie`. Une
@@ -728,8 +729,9 @@ compte depuis le plus haut des deux points du tronçon : elle est donc un minimu
 
 La seule carte d'essai. `gardiens_realistes.json` donne un nouveau corps à un gardien de
 `gardiens_iles.json` : le nom, le modèle et les gestes (`fiche`), la taille et l'allure de ses
-pas (`corps`). Attaques, durées, vie et vitesse restent dans `gardiens_iles.json` et
-`pnjs.json`. **Rendre l'ancien monstre** : enlever son entrée. **En ajouter un** : une entrée,
+pas (`corps`). `degats_part` donne ce que retire le coup de chaque gardien, ancien ou nouveau
+(`test_coups_des_gardiens.gd`). Attaques, durées, vie et vitesse restent dans
+`gardiens_iles.json` et `pnjs.json`. **Rendre l'ancien monstre** : enlever son entrée. **En ajouter un** : une entrée,
 et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
 
 - `repos`, `poursuite` et `tourne` (facultatif) tournent en boucle. `marche_m_s` et
