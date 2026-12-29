@@ -85,7 +85,7 @@ func apres_le_coup(capacite: Dictionary, cible: Node3D) -> void:
 	if capacite.has("rouvre_les_plaies"):
 		var combien := plaies_de(cible)
 		_plaies.erase(cible.get_instance_id())
-		EffetsSicaire.rouvrir(_joueur.get_parent(), _point_touche(cible), _vers(cible), combien, _en_os(cible))
+		EffetsSicaire.rouvrir(_joueur.get_parent(), _point_touche(cible), _vers(cible), combien, not _saigne(cible))
 		_noter("%d plaie%s sur %s%s" % [combien, "s rouvertes" if combien > 1 else " rouverte",
 			get_node("/root/Debug").id_de(cible), ", dans le dos" if de_dos else ""])
 	elif capacite.has("plaies"):
@@ -95,7 +95,7 @@ func apres_le_coup(capacite: Dictionary, cible: Node3D) -> void:
 				_regle("plaies_s")]
 		if de_dos:
 			_rendre(int(capacite["rend_de_dos"]))
-		EffetsSicaire.piquer(_joueur.get_parent(), _point_touche(cible), _vers(cible), _en_os(cible))
+		EffetsSicaire.piquer(_joueur.get_parent(), _point_touche(cible), _vers(cible), not _saigne(cible))
 
 
 # --- Le dos --------------------------------------------------------------------
@@ -264,8 +264,10 @@ func _point_touche(cible: Node3D) -> Vector3:
 	return _joueur.global_position + BUSTE + _vers(cible) * maxf(_combat._distance(cible), 0.3)
 
 
-static func _en_os(cible: Node3D) -> bool:
-	return "donnees" in cible and cible.donnees.get("famille", "") == "squelette"
+# Les autres n'ont pas de sang : os, pierre, bois. Il n'en sort que de la poussière.
+func _saigne(cible: Node3D) -> bool:
+	var qui: Dictionary = cible.donnees if "donnees" in cible else {}
+	return qui.get("famille", "") in fiche["regles"]["saignent"] or qui.get("id", "") in fiche["regles"]["saignent"]
 
 
 # Cinq gouttes sous la vie de la cible : pleines pour les plaies ouvertes.
