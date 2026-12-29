@@ -503,10 +503,7 @@ func _sauvegarder_partie() -> bool:
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours() and not get_node("/root/Joueur").personnage.est_vivant():
 			return false
-		# En vol, on reprendra au départ du vol, pas en plein ciel.
-		var vol := _vol_en_cours()
-		var position: Vector3 = _corps.global_position if vol == null else vol.point_de_depart
-		if sauvegarder(position, get_node("/root/Joueur")):
+		if sauvegarder(_ou_reprendre(), get_node("/root/Joueur")):
 			partie_ecrite.emit()
 			return true
 	return false
@@ -550,6 +547,16 @@ func _oter_les_vieilles_copies(suffixe: String, gardees: int) -> void:
 	copies.sort()
 	for ancienne in copies.slice(0, maxi(copies.size() - gardees, 0)):
 		DirAccess.remove_absolute(chemin.get_base_dir().path_join(ancienne))
+
+
+# Dans un autre monde, on reprendra là d'où on est parti, et en vol, au départ du vol :
+# ni hors de la carte, ni en plein ciel.
+func _ou_reprendre() -> Vector3:
+	var passage := _corps.get_parent().get_node_or_null("PassageMonde")
+	if passage != null and passage.ailleurs():
+		return passage.place_de_depart()
+	var vol := _vol_en_cours()
+	return _corps.global_position if vol == null else vol.point_de_depart
 
 
 func _vol_en_cours() -> Node:
