@@ -89,6 +89,7 @@ var heures := PackedFloat32Array()
 var demis := PackedFloat32Array()
 var _bords := PackedVector3Array()   # les deux bords dessinés de chaque point
 var _coupures := {}
+var _fumee := PackedByteArray()
 
 var _matieres: Array[ShaderMaterial] = []
 var _fondu := 0.4       ## secondes pour disparaître, après "fin"
@@ -113,6 +114,7 @@ func poser(les_points: PackedVector3Array, les_bords: PackedVector3Array,
 	heures = les_heures
 	fin = AUCUNE_FIN
 	_fondu = 0.4
+	_fumee = fumee
 	if points.is_empty():
 		return
 	debut = heures[0]
@@ -338,3 +340,35 @@ func _nuee(instances: Array, taille: Vector2, bas: Color, haut: Color, opacite: 
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(noeud)
 	_noeuds.append(noeud)
+
+
+## Une brèche : le feu disparaît à moins de [param rayon] mètres de [param centre]. Le
+## reste brûle comme avant, jusqu'à la même heure.
+func percer(centre: Vector3, rayon: float) -> void:
+	var gardes: Array[int] = []
+	for i in points.size():
+		if Vector2(points[i].x - centre.x, points[i].z - centre.z).length() > rayon:
+			gardes.append(i)
+	if gardes.size() == points.size():
+		return
+	if gardes.is_empty():
+		retirer()
+		return
+	var les_points := PackedVector3Array()
+	var les_bords := PackedVector3Array()
+	var les_heures := PackedFloat32Array()
+	var fumee := PackedByteArray()
+	var coupures := {}
+	for k in gardes.size():
+		var i := gardes[k]
+		if _coupures.has(i) or k > 0 and gardes[k - 1] != i - 1:
+			coupures[k] = true
+		les_points.append(points[i])
+		les_bords.append(_bords[i * 2])
+		les_bords.append(_bords[i * 2 + 1])
+		les_heures.append(heures[i])
+		fumee.append(_fumee[i])
+	var jusqu_a := fin
+	var fondu := _fondu
+	poser(les_points, les_bords, les_heures, coupures, fumee)
+	eteindre(jusqu_a, fondu)
