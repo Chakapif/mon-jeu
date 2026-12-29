@@ -1,0 +1,12 @@
+« Asian Female Elephant » par VapTor
+Page : https://sketchfab.com/3d-models/4745c4a7b42c467c91851c17de3c8fbe (consultee le 2026-12-28)
+Licence : Creative Commons Attribution 4.0 (CC-BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Credit obligatoire.
+
+Modifications : defenses ajoutees et cerclees de fer, cicatrices, touffes de crin,
+ecailles de fer, plaque de front a pointes, jambieres, tour de rondins, peaux,
+boucliers et etendards a cornes ; squelette du jeu et six gestes (attente, marche,
+annonce, charge, sonne, mort) (outils/elephant/fabriquer_sauvage.py, a lancer avec
+Blender en module Python).
