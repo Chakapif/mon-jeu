@@ -38,15 +38,7 @@ func _lancer() -> void:
 				and ("/plongeon " in " ".join(Commandes.lister())) == la, "carte %s : %s" % [carte, "là" if carte == "essai" else "ni plongeon, ni commande"])
 		if carte != "essai":
 			await _touche_1_ailleurs()
-	_scene = current_scene
-	_joueur = _scene.get_node("Player")
-	_vol = _joueur.get_node("VolPlane")
-	_combat = _joueur.get_node("CombatJoueur")
-	_perso = root.get_node("Joueur").personnage
-	_plongeon = _scene.get_node("Essais/Plongeon")
-	_reglages = Catalogue.reglages_plongeon()
-	_plongeon.choc.connect(func(_p: Vector3, _n: Vector3, force: float, touches: Array) -> void: _chocs.append([force, touches]))
-	_bloc(ARENE + Vector3(0.0, -0.5, 0.0), Vector3(200.0, 1.0, 200.0))
+	_prendre_la_scene()
 	_ouvrir_le_journal()
 
 	await _au_sol()
@@ -208,9 +200,14 @@ func _la_mort_en_route() -> void:
 	_perso.modifier_pv(-_perso.obtenir_pv_max() * 2)
 	await _images(5)
 	_verifier(not _plongeon.en_cours() and _plongeon.etat == 0, "mort en route : le plongeon s'arrête")
-	await _images(400)
+	for i in 900:  # la carte se recharge après une mort
+		await process_frame
+		if not is_instance_valid(_scene) and current_scene != null and current_scene.is_node_ready():
+			break
+	await _images(20)
+	_prendre_la_scene()
 	_perso.restaurer_tout()
-	_verifier(_joueur.is_physics_processing(), "et le héros revient, libre de ses gestes")
+	_verifier(_joueur.is_physics_processing() and _combat.est_vivant(), "et le héros revient, libre de ses gestes")
 
 
 func _la_commande() -> void:
@@ -228,6 +225,19 @@ func _la_commande() -> void:
 	await _jusqu_au_choc()
 	_verifier(_chocs.size() == 1 and not _chocs[0][1].is_empty(), "et le plongeon suivant touche %d ennemi(s) du groupe" % (_chocs[0][1].size() if not _chocs.is_empty() else 0))
 	await _finir()
+
+
+# La carte ouverte, son héros, et un grand sol nu très haut, loin de tout.
+func _prendre_la_scene() -> void:
+	_scene = current_scene
+	_joueur = _scene.get_node("Player")
+	_vol = _joueur.get_node("VolPlane")
+	_combat = _joueur.get_node("CombatJoueur")
+	_perso = root.get_node("Joueur").personnage
+	_plongeon = _scene.get_node("Essais/Plongeon")
+	_reglages = Catalogue.reglages_plongeon()
+	_plongeon.choc.connect(func(_p: Vector3, _n: Vector3, force: float, touches: Array) -> void: _chocs.append([force, touches]))
+	_bloc(ARENE + Vector3(0.0, -0.5, 0.0), Vector3(200.0, 1.0, 200.0))
 
 
 # --- Aides ---------------------------------------------------------------------
