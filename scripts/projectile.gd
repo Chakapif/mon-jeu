@@ -148,6 +148,8 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	arrive.emit(point)
 	if touche.has_method("subir_degats"):
 		touche_ennemi.emit()
+	if is_in_group("projectiles_joueur"):
+		get_tree().call_group("runes_boss", "sur_tir", touche, sort)
 	if acharnement > 0.0 and touche.has_method("provoquer"):
 		touche.provoquer(acharnement)
 	if sort != "":
