@@ -28,12 +28,14 @@ while reste:
                 if w_ in reste: reste.remove(w_); pile.append(w_); il.append(w_)
     ilots.append(il)
 ilots.sort(key=len,reverse=True); print('îlots',len(ilots),[len(i) for i in ilots[:4]]); bmesh.ops.delete(bm,geom=[v_ for il in ilots[1:] for v_ in il],context='VERTS'); bm.to_mesh(mod.data); bm.free()
-dd=mod.modifiers.new('d','DECIMATE'); dd.ratio=min(1,260/len(mod.data.polygons)); bpy.ops.object.modifier_apply(modifier='d')
+dd=mod.modifiers.new('d','DECIMATE'); dd.ratio=min(1,700/len(mod.data.polygons)); bpy.ops.object.modifier_apply(modifier='d')
 large_=max(mod.dimensions)
 for part in (.01,.02,.035,.05,.07):
-    if len(mod.data.polygons)<=420: break
+    if len(mod.data.polygons)<=900: break
     seul(mod); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=large_*part/max(mod.scale)); bpy.ops.object.mode_set(mode='OBJECT')
-    dd=mod.modifiers.new('d','DECIMATE'); dd.ratio=min(1,260/max(1,len(mod.data.polygons))); bpy.ops.object.modifier_apply(modifier='d')
+    dd=mod.modifiers.new('d','DECIMATE'); dd.ratio=min(1,700/max(1,len(mod.data.polygons))); bpy.ops.object.modifier_apply(modifier='d')
+seul(mod); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+print('images du coquillage',[l.name for l in mod.data.uv_layers]); mod.data.uv_layers.active.name='UV'
 bpy.ops.object.shade_smooth(); print('coquillage allégé',len(mod.data.polygons))
 im=[n.image for n in mod.data.materials[0].node_tree.nodes if n.type=='TEX_IMAGE'][0]; from PIL import Image as PI
 q=PI.open(bpy.path.abspath(im.filepath)).convert('RGB').resize((512,512)); a=np.asarray(q)*np.array([.75,.80,.80]); PI.fromarray(a.astype(np.uint8)).save(D+'coquillages.jpg',quality=88)
@@ -50,15 +52,15 @@ be=uni('bec',(.012,.010,.010),.34); vb,hb=W([-.25,-1,0]),W([1,0,0]); lieu=T(K['b
 haut=K['o']; autres=[bpy.data.objects[n] for n in ('bouchons',) if n in bpy.data.objects]; vh=points(haut); arbre=cKDTree(vh)
 def epaule(i,fin=6):
     p,a=K['P'][i],K['A'][i]; t=u(p-a); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=fin,radius=1); o=bpy.context.object; v=points(o); n=len(o.data.polygons); f=np.empty(n*3,np.int32); o.data.polygons.foreach_get('vertices',f); bpy.data.objects.remove(o)
-    b=1+.07*np.sin(v@np.array([5.1,3.3,2.2])+i)*np.sin(v@np.array([-2.4,6.2,3.1]))+.035*np.sin(v@np.array([13.,-9.,7.])+2*i)*np.sin(v@np.array([4.,11.,-12.])); v=v*b[:,None]; z=v[:,2]; et=1.5*np.where(z>0,1-.10*z,1); w=u(W(t)); x_=u(np.cross(w,[.3,.2,1.])); y_=np.cross(w,x_)
-    q=T(p-t*.30)+np.outer(v[:,0]*et,x_)+np.outer(v[:,1]*et,y_)+np.outer(z*2.1,w); f=f.reshape(-1,3); return maille(f'epaule{i}',q,f,(np.array([.35,.35])+.03*v[:,:2])[f],[K['mb'][0]])
+    b=1+.07*np.sin(v@np.array([5.1,3.3,2.2])+i)*np.sin(v@np.array([-2.4,6.2,3.1]))+.035*np.sin(v@np.array([13.,-9.,7.])+2*i)*np.sin(v@np.array([4.,11.,-12.])); v=v*b[:,None]; z=v[:,2]; et=1.12*np.where(z>0,1-.10*z,1); w=u(W(t)); x_=u(np.cross(w,[.3,.2,1.])); y_=np.cross(w,x_)
+    q=T(p-t*.30)+np.outer(v[:,0]*et,x_)+np.outer(v[:,1]*et,y_)+np.outer(z*1.7,w); f=f.reshape(-1,3); return maille(f'epaule{i}',q,f,(np.array([.35,.35])+.03*v[:,:2])[f],[K['mb'][0]])
 def copie(o): c=o.copy(); c.data=o.data.copy(); S.collection.objects.link(c); return c
 bas=[copie(o) for o in [haut,*autres,*pau]]; seul(*bas); bpy.ops.object.join(); bas=bpy.context.object; bas.name='Corps'; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 autres+=[epaule(i) for i in range(8)]+[incrustes]
 seul(haut,*autres,*pau); bpy.ops.object.join(); haut=bpy.context.object; bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); print('peau entière',len(haut.data.polygons),'triangles',points(haut).min(0).round(1),points(haut).max(0).round(1),flush=True)
 seul(bas); print('peau à alléger',len(bas.data.polygons),flush=True)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.004); bpy.ops.object.mode_set(mode='OBJECT')
-dd=bas.modifiers.new('d','DECIMATE'); dd.ratio=min(1,TRI/len(bas.data.polygons)); dd.use_collapse_triangulate=True; bpy.ops.object.modifier_apply(modifier='d'); print('peau seule',len(bas.data.polygons),flush=True); seul(bas,*[epaule(i,4) for i in range(8)]); bpy.ops.object.join(); bas=bpy.context.object; bas.name='Corps'; bpy.ops.object.shade_smooth()
+dd=bas.modifiers.new('d','DECIMATE'); dd.ratio=min(1,TRI/len(bas.data.polygons)); dd.use_collapse_triangulate=True; bpy.ops.object.modifier_apply(modifier='d'); print('peau seule',len(bas.data.polygons),flush=True); ep=[epaule(i,4) for i in range(8)]; EP=np.vstack([points(o) for o in ep]); seul(bas,*ep); bpy.ops.object.join(); bas=bpy.context.object; bas.name='Corps'; bpy.ops.object.shade_smooth()
 while bas.data.uv_layers: bas.data.uv_layers.remove(bas.data.uv_layers[0])
 bas.data.uv_layers.new(name='UV'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.003); bpy.ops.object.mode_set(mode='OBJECT'); print('peau allégée',len(bas.data.polygons),flush=True)
 def cuire(genre,nom,couleur,t=TAILLE):
@@ -88,7 +90,7 @@ def poids_corps(p):
         if i<4: h=np.where(x>c[i],np.interp(x,[c[i],c[i+1]],[1,0]),h)
         R[nom]=h
     return R
-pc=points(bas); R=poids_corps(pc); dl=np.linalg.norm(pc-lieu,axis=1); k=np.clip(1-(dl-1.2)/1.8,0,1); k=k*k*(3-2*k)*.85; R={n:p*(1-k) for n,p in R.items()}; R['bouche']=k; lier(bas,R); lier(coq,poids_corps(points(coq)))
+pc=points(bas); R=poids_corps(pc); dl=np.linalg.norm(pc-lieu,axis=1); k=np.clip(1-(dl-1.2)/1.8,0,1); k=k*k*(3-2*k)*.85; de_l_epaule=cKDTree(EP).query(pc)[0]<1e-3; k[de_l_epaule]=0; R={n:p*(1-k) for n,p in R.items()}; R['bouche']=k; [p.__setitem__(de_l_epaule,1. if n=='corps' else 0.) for n,p in R.items()]; print('sommets des épaules',int(de_l_epaule.sum())); lier(bas,R); lier(coq,poids_corps(points(coq)))
 lo=np.clip((av-np.quantile(av,.10))/(np.quantile(av,.45)-np.quantile(av,.10)),0,1); mi=np.median(ha); lier(bc,{'bouche':1-lo,'bec_haut':lo*(ha>=mi),'bec_bas':lo*(ha<mi)})
 seul(*yeux_)
 for o in yeux_: seul(o); bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); o.name=('Oeil' if 'iris' in o.data.materials[0].name else 'Pupille')+('_g' if points(o)[:,0].mean()>0 else '_d'); lier(o,{'tete':np.ones(len(o.data.vertices))})
