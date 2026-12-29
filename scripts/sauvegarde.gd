@@ -85,7 +85,7 @@ const FORME_JOUEUR := {
 		"points_de_vie": TYPE_FLOAT, "points_de_vie_max": TYPE_FLOAT,
 		"mana": TYPE_FLOAT, "mana_max": TYPE_FLOAT,
 		"equipement": {"*": TYPE_STRING},
-		"sorts": {"connus": [], "barre": []},
+		"sorts": {"connus": [], "barre": [], "hors_barre": []},
 	},
 	"inventaire": {"*": TYPE_FLOAT},
 	"pieces": TYPE_FLOAT,

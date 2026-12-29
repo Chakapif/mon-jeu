@@ -21,6 +21,12 @@ signal sort_declenche(emplacement: EmplacementSort)
 ## Émis quand le sort d'une autre case vient d'être lâché sur celle-ci.
 signal sort_pose(id_sort: String, emplacement: EmplacementSort)
 
+## Émis au clic droit sur une case pleine.
+signal vidage_demande(emplacement: EmplacementSort)
+
+## Émis quand le sort de cette case a été lâché ailleurs que dans la barre.
+signal glissement_rate(id_sort: String)
+
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 ## Opacité de la case dont le sort est au bout de la souris.
 const PALE := 0.35
@@ -38,6 +44,7 @@ var sort_actuel: Dictionary = {}
 var voile: VoileRecharge
 var etiquette_recharge: Label
 var _motifs := {}  # pourquoi la case brille
+var _glisse := ""  # le sort de cette case, au bout de la souris
 
 @onready var image_icone: TextureRect = $Icone
 @onready var etiquette_numero: Label = $EtiquetteNumero
@@ -143,6 +150,7 @@ func _get_drag_data(_position: Vector2) -> Variant:
 	if not sort_actuel.has("id") or not Catalogue.systeme_actif("deplacer_sorts"):
 		return null
 	set_drag_preview(GrilleSac.case_icone(sort_actuel))
+	_glisse = sort_actuel["id"]
 	modulate.a = PALE
 	return {"sort": sort_actuel["id"]}
 
@@ -158,6 +166,16 @@ func _drop_data(_position: Vector2, donnees: Variant) -> void:
 func _notification(quoi: int) -> void:
 	if quoi == NOTIFICATION_DRAG_END:
 		modulate.a = 1.0
+		if _glisse != "" and not is_drag_successful():
+			glissement_rate.emit(_glisse)
+		_glisse = ""
+
+
+func _gui_input(evenement: InputEvent) -> void:
+	if evenement is InputEventMouseButton and evenement.pressed and evenement.button_index == MOUSE_BUTTON_RIGHT \
+			and not sort_actuel.is_empty():
+		accept_event()
+		vidage_demande.emit(self)
 
 
 # Avec les styles, l'info-bulle a plusieurs lignes : le nom du sort en grand et en

@@ -3,14 +3,18 @@ extends Button
 ## case_talent.gd — Une case de l'arbre : icône, nom, rang et info-bulle
 ## =============================================================================
 ## Posée par panneau_talents.gd. Elle ne décide rien : elle montre ce que dit
-## talents.gd et annonce les clics. Un sort appris se glisse vers la barre.
+## talents.gd et annonce les clics. Un sort appris se met dans la barre : voir pose_de_sort.gd.
 ## Un sort que ce héros savait avant l'arbre (Talents.perdus) porte « À reprendre », et
 ## son info-bulle dit comment.
 
 ## Clic gauche : mettre un point.
 signal point_demande(id: String)
-## Clic droit : reprendre un point.
+## Clic droit : reprendre un point, là où c'est permis.
 signal reprise_demandee(id: String)
+## Clic droit sur un sort appris, quand son point ne se reprend pas ici : choisir sa case.
+signal pose_demandee(id_sort: String)
+signal survol_change(id_sort: String, dessus: bool)
+signal glissement_rate(id_sort: String, raison: String)
 
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 const TAILLE := Vector2(119, 46)
@@ -26,6 +30,10 @@ var _talents: RefCounted  # talents.gd
 var _donnees: Dictionary
 var _nom := Label.new()
 var _rang := Label.new()
+var _glisse := false
+
+## Ce qu'on peut faire d'un sort appris, écrit par panneau_talents.gd.
+var aide_du_sort := ""
 
 
 func _init(talents: RefCounted, donnees: Dictionary) -> void:
@@ -59,6 +67,16 @@ func _init(talents: RefCounted, donnees: Dictionary) -> void:
 	add_child(_rang)
 	tooltip_text = _nom.text  # le texte complet vient de _get_tooltip
 	pressed.connect(func() -> void: point_demande.emit(_donnees["id"]))
+	mouse_entered.connect(func() -> void: survol_change.emit(sort_a_poser(), true))
+	mouse_exited.connect(func() -> void: survol_change.emit(sort_a_poser(), false))
+
+
+## Le sort que ce talent a donné, "" : aucun, pas encore appris, ou sa branche dort.
+func sort_a_poser() -> String:
+	if not _donnees.has("debloque") or _talents.rang(_donnees["id"]) == 0 \
+			or not _talents.est_eveillee(_donnees["branche"]) or not Catalogue.systeme_actif("deplacer_sorts"):
+		return ""
+	return _donnees["debloque"]
 
 
 func rafraichir() -> void:
@@ -78,6 +96,8 @@ func rafraichir() -> void:
 	theme_type_variation = ASPECTS[couleur]
 	# Pâle : rien à y faire pour l'instant. Un point déjà mis reste lisible.
 	modulate.a = 1.0 if _a_reprendre() or eveillee and (pris > 0 or couleur == LIBRE) else paleur(self)
+	if is_hovered():  # appris sous la souris : la touche marche tout de suite
+		survol_change.emit(sort_a_poser(), true)
 
 
 static func paleur(ou: Control) -> float:
@@ -88,7 +108,10 @@ func _gui_input(evenement: InputEvent) -> void:
 	if evenement is InputEventMouseButton and evenement.pressed \
 			and evenement.button_index == MOUSE_BUTTON_RIGHT:
 		accept_event()
-		reprise_demandee.emit(_donnees["id"])
+		if sort_a_poser() != "" and _talents.refus_de_reprise(_donnees["id"]) != "":
+			pose_demandee.emit(sort_a_poser())
+		else:
+			reprise_demandee.emit(_donnees["id"])
 
 
 # Relue à chaque ouverture : toujours l'état du moment.
@@ -112,6 +135,8 @@ func _get_tooltip(_position: Vector2) -> String:
 				% _talents.nom_de_la_tenue(_donnees["branche"]))
 	var refus: String = _talents.refus(id)
 	lignes.append("Clic gauche : mettre un point" if refus == "" else refus)
+	if sort_a_poser() != "":
+		lignes.append(aide_du_sort)
 	if pris > 0 and _talents.refus_de_reprise(id) == "":
 		lignes.append("Clic droit : reprendre un point")
 	return "\n".join(lignes)
@@ -131,8 +156,17 @@ static func attend_une_place(tenue: String) -> bool:
 
 # Même contenu qu'une case de la barre de sorts : elle sait le recevoir.
 func _get_drag_data(_position: Vector2) -> Variant:
-	if not _donnees.has("debloque") or _talents.rang(_donnees["id"]) == 0 \
-			or not _talents.est_eveillee(_donnees["branche"]) or not Catalogue.systeme_actif("deplacer_sorts"):
+	if sort_a_poser() == "":
+		if _donnees.has("debloque"):
+			glissement_rate.emit(_donnees["debloque"], "pas encore appris" if _talents.rang(_donnees["id"]) == 0 else "sa branche dort")
 		return null
 	set_drag_preview(GrilleSac.case_icone(_donnees))
+	_glisse = true
 	return {"sort": _donnees["debloque"]}
+
+
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_DRAG_END:
+		if _glisse and not is_drag_successful():
+			glissement_rate.emit(_donnees["debloque"], "lâché hors de la barre")
+		_glisse = false
