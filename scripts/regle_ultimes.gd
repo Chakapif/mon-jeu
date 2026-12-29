@@ -9,13 +9,19 @@ extends RefCounted
 ## Chaque autre ennemi en prend « autres », et tous ensemble pas plus de « autres_au_plus ».
 ## Nombres : « ultimes », dans data/regle_degats.json.
 
+const CHEMIN := "res://scripts/bdd/data/regle_degats.json"
 const EFFETS := ["geant", "pluie_fleches", "pluie_meteores"]
 const AUTOMATIQUE := {true: ["tir_auto", "auto_attaque_degats_distance", "auto_attaque_intervalle_distance_s"],
 	false: ["frappe_auto", "auto_attaque_degats", "auto_attaque_intervalle_s"]}
 
+static var _nombres := {}
 
+
+# Lus ici : regle_degats.gd se sert de ce fichier, il ne peut pas s'en servir en retour.
 static func nombres() -> Dictionary:
-	return RegleDegats._nombres()["ultimes"]
+	if _nombres.is_empty():
+		_nombres = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["ultimes"]
+	return _nombres
 
 
 ## Vrai pour un coup ultime de l'arbre de talents. Ceux de Jeanzantest ont leur propre règle.

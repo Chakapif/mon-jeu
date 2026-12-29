@@ -9,6 +9,7 @@ extends "res://scripts/test_frappes_talents.gd"
 const MeteoreDuHeros := preload("res://scripts/meteore_du_heros.gd")
 const FICHE_ULTIMES := "res://scripts/bdd/data/fiches_essais/ultimes_talents.json"
 const ULTIMES := {"geant": "geant_chevalier", "pluie_fleches": "pluie_fleches_elfe", "pluie_meteores": "pluie_meteores_mage"}
+const Explosion := preload("res://scripts/explosion.gd")
 const REGLE := "res://scripts/regle_ultimes.gd"
 ## Arme, coup ultime, distance de la cible, secondes jusqu'à son dernier coup, sorts de base.
 const PUISSANCES := [["arc", "pluie_fleches_elfe", 9.0, 9.0, ["coup_puissant"]], ["baton", "pluie_meteores_mage", 12.0, 7.5, ["boule_de_feu", "foudre"]],

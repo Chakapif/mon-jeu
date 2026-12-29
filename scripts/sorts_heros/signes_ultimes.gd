@@ -8,6 +8,7 @@ extends Node
 ## (flot_de_fleches.gd). La corde de l'arc et la traînée de la main suivent son geste.
 
 const Effets := preload("res://scripts/sorts_heros/effets_sorts_heros.gd")
+const Calques := preload("res://scripts/calques.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 ## Les pas du géant : un tous les tant de mètres.
 const PAS_M := 2.6
