@@ -536,6 +536,20 @@ func recharge_restante(id: String) -> float:
 	return _recharges.get(id, 0.0)
 
 
+## Ce qui se recharge, ou va le faire à la fin du geste en cours, mettra [param fois]
+## autant de temps.
+func etirer_les_recharges(fois: float) -> void:
+	for id: String in _recharges:
+		_recharges[id] *= fois
+		_signaler_recharge(id)
+	for geste: Dictionary in [_blocage, _incantation]:
+		if geste.has("delai_recharge"):
+			geste["delai_recharge"] *= fois
+	var automatique := get_node_or_null("CoupAutomatique")
+	if automatique != null:
+		automatique.etirer_l_attente(fois)
+
+
 ## Annule l'action en cours : effet pas encore parti et dash.
 func interrompre() -> void:
 	_annuler_incantation("étourdi" if Etourdissement.est_etourdi(_joueur) else "vol")

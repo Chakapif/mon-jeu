@@ -73,6 +73,11 @@ func _sur_capacite_lancee(capacite: Dictionary) -> void:
 		engagee = true
 
 
+## Voir combat_joueur.gd, etirer_les_recharges().
+func etirer_l_attente(fois: float) -> void:
+	_attente *= fois
+
+
 func _physics_process(delta: float) -> void:
 	_attente = maxf(_attente - delta, 0.0)
 	if _impact >= 0.0:
@@ -87,8 +92,13 @@ func _physics_process(delta: float) -> void:
 	var rythme := {"delai_recharge": _talents().valeur(geste + ".intervalle",
 		Catalogue.reglage("auto_attaque_intervalle_s" if tir.is_empty() else "auto_attaque_intervalle_distance_s"))}
 	var joueur := get_node("/root/Joueur")
-	_attente = INTERVALLE_SANS_ATTENTE if _combat.sans_recharge \
-		else Styles.valeur(joueur, "cadence_arc", joueur.personnage.presser(rythme)["delai_recharge"])
+	rythme = joueur.personnage.presser(rythme)
+	if _combat.sans_recharge:
+		_attente = INTERVALLE_SANS_ATTENTE
+	elif _combat.pouvoirs != null:
+		_attente = _combat.pouvoirs.recharge(rythme.merged({"effet": "projectile"}))
+	else:
+		_attente = Styles.valeur(joueur, "cadence_arc", rythme["delai_recharge"])
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""),
 		DUREE_GESTE)

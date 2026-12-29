@@ -681,7 +681,7 @@
   "rarete": "commun",
   "degats": 0,
   "armure": 0,
-  "description": "Coup ultime chargé en {n} % de temps en moins (cape d'elfe : {sien} %)",
+  "description": "Toutes tes touches et ton coup ultime reviennent en {n} % de temps en moins (cape d'elfe : {sien} %)",
   "tags": [],
   "icone": "res://assets/icones/objets/anneau.svg",
   "modele": "",

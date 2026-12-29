@@ -58,6 +58,7 @@ var _donnees: Node            # l'autoload Joueur
 var _style := ""
 var _ultime := ""             # le coup ultime de ce qu'il porte
 var _style_de_jauge := ""     # comment elle se remplit
+var _part_de_recharge := 1.0  # celle que suivent les recharges en cours
 var _charge := {}             # la capacité « charge » en cours
 var _charge_direction := Vector3.ZERO
 var _charge_ici := Vector3.ZERO  # où il était à l'image d'avant
@@ -87,6 +88,7 @@ func _ready() -> void:
 	_style = Styles.style_de(_donnees.personnage.equipement)
 	_ultime = Styles.ultime_de(_donnees.personnage.equipement)
 	_style_de_jauge = Styles.style_de_la_jauge(_donnees.personnage.equipement)
+	_part_de_recharge = Styles.part_de_recharge(_donnees)
 	_donnees.style_change.connect(_sur_style_change)
 	ultimes = Ultimes.new()
 	ultimes.name = "Ultimes"
@@ -104,7 +106,7 @@ func _ready() -> void:
 func adapter(capacite: Dictionary) -> Dictionary:
 	var c := capacite.duplicate()
 	var arme := Styles.arme_du_coup(_donnees, capacite)
-	c["delai_recharge"] = Styles.recharge(_donnees, capacite)
+	c["delai_recharge"] = recharge(capacite)
 	match c.get("effet", ""):
 		"eventail", "hache_lancee":
 			var rythme := Styles.rythme(arme) * _valeur("recharge_melee", 1.0)
@@ -132,6 +134,20 @@ func adapter(capacite: Dictionary) -> Dictionary:
 		c["delai_impact"] = 0.1
 		c["instantanee"] = true
 	return c
+
+
+## La recharge de [param capacite] si elle partait maintenant.
+func recharge(capacite: Dictionary) -> float:
+	_suivre_l_equipement()
+	return Styles.recharge(_donnees, capacite)
+
+
+# Un anneau mis ou ôté en pleine recharge ne compte que pour le temps où il est porté.
+func _suivre_l_equipement() -> void:
+	var part := Styles.part_de_recharge(_donnees)
+	if part != _part_de_recharge:
+		_combat.etirer_les_recharges(part / _part_de_recharge)
+		_part_de_recharge = part
 
 
 ## Pourquoi cette capacité ne peut pas partir ("" : elle peut).
@@ -924,6 +940,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _sur_style_change() -> void:
+	_suivre_l_equipement()
 	var nouveau := Styles.style_de(_donnees.personnage.equipement)
 	if nouveau != _style:
 		_style = nouveau

@@ -133,7 +133,7 @@
 			"sans": "Avec une {tenue}, tu aurais aussi +{n} % de {dit}."
 		}
 	},
-	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. sens : 1 ajoute, -1 retire.",
+	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. bonus : ce que ce même pour cent change ; temps_recharge vaut pour toutes les touches et le tir automatique. sens : 1 ajoute, -1 retire.",
 	"accessoires": {
 		"pour_cent": {
 			"commun": 15,
@@ -146,12 +146,12 @@
 		"donne": {
 			"livre_magicien": {
 				"style": "mage",
-				"bonus": "experience",
+				"bonus": ["experience"],
 				"sens": 1
 			},
 			"anneau_elfique": {
 				"style": "elfe",
-				"bonus": "temps_ultime",
+				"bonus": ["temps_ultime", "temps_recharge"],
 				"sens": -1
 			}
 		}

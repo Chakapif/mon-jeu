@@ -278,9 +278,9 @@ func _la_parade() -> void:
 			var intact := _pv() >= pv
 			_combat.recevoir_degats(500)
 			if not parti or paye != bouclier["cout_mana"] or not intact or _pv() >= pv or absi(images - 120) > 2 or _garde_montree() \
-					or pose != "combat/" + str(parade["animation"]) or absf(_combat.recharge_restante(PARADE) - 36.0) > 0.1:
+					or pose != "combat/" + str(parade["animation"]) or absf(_combat.recharge_restante(PARADE) - (30.6 if gauche == "anneau_elfique" else 36.0)) > 0.1:
 				fautes.append("%s, %s : parti %s, %d mana, intact %s, %d images, « %s », recharge %.1f" % [arme, gauche, parti, paye, intact, images, pose, _combat.recharge_restante(PARADE)])
-	_verifier(fautes.is_empty(), "rien ne passe pendant 2 s, sans montrer de bouclier, puis 36 s de recharge %s" % [fautes.slice(0, 3)])
+	_verifier(fautes.is_empty(), "rien ne passe pendant 2 s, sans montrer de bouclier, puis 36 s de recharge, 30,6 avec l'anneau blanc %s" % [fautes.slice(0, 3)])
 
 	# Le mur de feu : la règle du bouclier levé, rien de plus.
 	var morts := []

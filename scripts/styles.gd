@@ -13,7 +13,7 @@ extends RefCounted
 ## recharge_melee, portee_melee, cadence_arc, incantation, rayon_magie,
 ## recharge_charge, degats_brutal, duree_geant, duree_pluie_fleches,
 ## portee_pluie_fleches, recharge_teleportation, nombre_meteores,
-## experience, temps_ultime, critique (une chance, 0.08 : 8 %).
+## experience, temps_ultime, temps_recharge, critique (une chance, 0.08 : 8 %).
 
 const Calques := preload("res://scripts/calques.gd")
 const SYSTEME := "styles"
@@ -166,8 +166,17 @@ static func rythme(cle_arme: String) -> float:
 	return float(reglages()["rythme"].get(sans_rarete(cle_arme), 1.0))
 
 
+## Ce que devient toute recharge avec ce qu'il porte : 0.85, 15 % de temps en moins.
+static func part_de_recharge(joueur: Node) -> float:
+	return valeur(joueur, "temps_recharge", 1.0)
+
+
 ## L'attente entre deux [param capacite], telle que ce héros la lance.
 static func recharge(joueur: Node, capacite: Dictionary) -> float:
+	return _recharge_du_sort(joueur, capacite) * part_de_recharge(joueur)
+
+
+static func _recharge_du_sort(joueur: Node, capacite: Dictionary) -> float:
 	var duree := float(capacite.get("delai_recharge", 0.0))
 	match capacite.get("effet", ""):
 		"eventail", "hache_lancee":
@@ -199,7 +208,10 @@ static func bonus_de(cle: String, style := "") -> Dictionary:
 		var part := float(accessoires["pour_cent"].get(rarete, 0.0))
 		if style == fiche["style"]:
 			part += float(accessoires["de_plus_avec_sa_tenue"])
-		return {fiche["bonus"]: [1.0 + float(fiche["sens"]) * part / 100.0, 0]}
+		var donne := {}
+		for nom: String in fiche["bonus"]:
+			donne[nom] = [1.0 + float(fiche["sens"]) * part / 100.0, 0]
+		return donne
 	var coiffes: Dictionary = reglages()["coiffes"]
 	if coiffes["donne"].has(id):
 		var coiffe: Dictionary = coiffes["donne"][id]

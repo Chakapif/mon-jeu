@@ -26,6 +26,7 @@ func _init(joueur: Node) -> void:
 	p.pv_change.connect(profil.unbind(2))
 	p.mana_change.connect(profil.unbind(2))
 	p.sorts.change.connect(_signaler_sorts)
+	joueur.style_change.connect(_signaler_sorts)  # leur recharge suit l'équipement
 	joueur.talents.change.connect(_signaler_sorts)
 	joueur.talents.change.connect(_signaler_profil)
 	joueur.barre_change.connect(_signaler_barre)
@@ -224,7 +225,8 @@ func obtenir_sorts() -> Array[Dictionary]:
 			emplacements.append({
 				"id": id_sort,
 				"nom": lancee["nom"], "cout_mana": lancee["cout_mana"],
-				"temps_recharge": lancee["delai_recharge"], "temps_recharge_restant": 0.0,
+				"temps_recharge": Styles.recharge(_joueur, lancee) if Styles.actif() else lancee["delai_recharge"],
+				"temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
 				"detail": _detail_du_sort.bind(id_sort),
 			})
