@@ -73,9 +73,11 @@ func _lancer() -> void:
 	await _attaques()
 	await _duree_par_niveau()
 	var repetitions := 0
-	for i in range(1, _tires.size()):
-		repetitions += int(_tires[i] == _tires[i - 1])
-	_verifier(repetitions == 0, "jamais deux fois de suite le même monstre %s" % [_tires])
+	# Un tirage pour toute la partie (gardiens_realistes.json) : une île rejouée garde sa créature.
+	var suite: Array = _tires if _gardiens.tirage.is_empty() else _gardiens.tirage.values()
+	for i in range(1, suite.size()):
+		repetitions += int(suite[i] == suite[i - 1])
+	_verifier(repetitions == 0, "jamais deux fois de suite le même monstre %s" % [suite])
 
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
