@@ -79,7 +79,7 @@ func _input(evenement: InputEvent) -> void:
 func _construire() -> void:
 	panneau = PanelContainer.new()
 	panneau.add_to_group("panneaux")
-	panneau.add_theme_stylebox_override("panel", ChoixRecompense.fond())
+	panneau.theme_type_variation = &"FenetrePleine"  # la liste ne se lit pas au travers
 	panneau.mouse_force_pass_scroll_events = false
 	add_child(panneau)
 	panneau.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -95,6 +95,7 @@ func _construire() -> void:
 	marge.add_child(contenu)
 	var titre := Label.new()
 	titre.text = "Ton ancien héros"
+	titre.theme_type_variation = &"Titre"
 	titre.add_theme_font_size_override("font_size", 20)
 	contenu.add_child(titre)
 	_message = Label.new()
