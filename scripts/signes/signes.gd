@@ -69,7 +69,9 @@ static func habiller(etiquette: Label3D, genre: String, couleur := Color.WHITE) 
 static func animer(signe: MeshInstance3D, duree: float, part_de_fin := 0.4) -> void:
 	if signe == null:
 		return
-	signe.material_override.set_shader_parameter("age", 0.0)
+	# Un réglage de shader n'existe pour une animation qu'une fois posé.
+	for reglage in ["age", "fin"]:
+		signe.material_override.set_shader_parameter(reglage, 0.0)
 	var vie := signe.create_tween()
 	vie.tween_property(signe.material_override, "shader_parameter/age", duree, duree)
 	vie.parallel().tween_property(signe.material_override, "shader_parameter/fin", 1.0,
