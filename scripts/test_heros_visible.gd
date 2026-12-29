@@ -22,6 +22,8 @@ const MEMBRES := ["upperarm", "lowerarm", "wrist", "hand", "index", "middle", "r
 ## Le corps contrôlé : sa clé dans heros.json, et le nombre de morceaux qui se voient.
 var _cle := "rodeur"
 var _morceaux := 4
+## Entre le bouclier rangé et le dos, au plus (m).
+var _vide_au_dos := 0.1
 var _nb := 0
 var _echecs := 0
 var _scene: Node
@@ -395,7 +397,7 @@ func _comparer_au_dos(nom: String, arme: String) -> void:
 				pire = dehors
 				ou = clip
 	print("        au plus près : %.3f m, pendant %s" % [pire, ou])
-	_verifier(pire < 0.0 and pire > -0.1, "%s : contre son dos, sans le traverser (%.2f m, %s)" % [nom, -pire, ou])
+	_verifier(pire < 0.0 and pire > -_vide_au_dos, "%s : contre son dos, sans le traverser (%.2f m, %s)" % [nom, -pire, ou])
 	_figer(false)
 	lecteur.remove_animation_library("dos")
 	await _images(20)

@@ -44,10 +44,11 @@ func _lancer() -> void:
 		await _tester_ce_qui_est_au_dos()
 		await _tester_la_course()
 		await _tester_un_arret_net()
+		await _tester_un_saut()
 		await _tester_une_teleportation()
 		await _tester_le_vol()
 		await _tester_la_mort()
-	await _tester_eteint()
+	await _tester_une_ancienne_partie()
 	for carte: String in ["jeu", "jeanzantest"]:
 		print("\n-- Carte « %s » --" % carte)
 		await _ouvrir(carte)
@@ -94,6 +95,7 @@ func _tester_le_corps() -> void:
 	var triangles := 0
 	for maille: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
 		_verifier(maille.is_visible_in_tree() and maille.layers == 1, "%s se voit" % maille.name)
+		_verifier(maille.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "%s fait son ombre" % maille.name)
 		for i in maille.mesh.get_surface_count():
 			triangles += maille.mesh.surface_get_array_index_len(i) / 3
 	_verifier(triangles > 10000 and triangles <= TRIANGLES_MAX, "%d triangles, %d au plus" % [triangles, TRIANGLES_MAX])
@@ -185,6 +187,24 @@ func _tester_un_arret_net() -> void:
 	await _images(60)
 
 
+func _tester_un_saut() -> void:
+	print("\n-- Le saut --")
+	Input.action_press("sauter")
+	await physics_frame
+	await physics_frame
+	Input.action_release("sauter")
+	var depart := _joueur.global_position.y
+	var haut := 0.0
+	var pire := -INF
+	for i in 120:
+		pire = maxf(pire, await _devant_le_buste())
+		haut = maxf(haut, _joueur.global_position.y - depart)
+		if i > 10 and _joueur.is_on_floor():
+			break
+	_verifier(haut > 0.5 and _joueur.is_on_floor(), "il saute et retombe (%.1f m)" % haut)
+	_verifier(pire < 0.1, "la cape ne passe pas à travers lui (%.2f m)" % pire)
+
+
 func _tester_une_teleportation() -> void:
 	print("\n-- La téléportation --")
 	var repos := await _bas()
@@ -245,6 +265,37 @@ func _tester_la_mort() -> void:
 	for i in 90:
 		pire = maxf(pire, await _devant_le_buste())
 	_verifier(pire < 0.1, "en tombant, sa cape ne traverse pas son buste (%.2f m)" % pire)
+
+
+# Une partie écrite avec l'autre corps, puis rouverte avec celui-ci.
+func _tester_une_ancienne_partie() -> void:
+	await _tester_eteint()
+	print("\n-- Une partie d'avant --")
+	var auto: Node = root.get_node("Sauvegarde")
+	var vrai: String = auto.chemin
+	auto.chemin = "user://test_heros_realiste.json"
+	_donnees.reinitialiser()
+	_donnees.personnage.ajouter_experience(Catalogue.experience_requise(1) + 7)
+	for piece: Array in [["arme", "epee"], ["bouclier", "ecu"], ["casque", "casque"], ["cape", "cape"]]:
+		_donnees.inventaire.ajouter(piece[1])
+		_donnees.equiper(piece[0], piece[1])
+	var avant: Dictionary = _donnees.vers_dictionnaire()
+	_verifier(auto.sauvegarder(_joueur.global_position, _donnees), "écrite avec l'autre rôdeur, équipé")
+	_donnees.reinitialiser()
+	Catalogue.forcer_systeme("heros_realiste", true)
+	var lue: Dictionary = auto.charger(_donnees)
+	DirAccess.remove_absolute(auto.chemin)
+	auto.chemin = vrai
+	var sac: Dictionary = _donnees.vers_dictionnaire()["inventaire"]
+	_verifier(sac == avant["inventaire"], "sac : gardé %s" % ("" if sac == avant["inventaire"] else "%s, avant %s" % [sac, avant["inventaire"]]))
+	await _ouvrir("essai")  # la carte y ajoute ses objets d'essai
+	_verifier(lue["reussite"] and _corps != null and _cape != null, "elle s'ouvre avec le héros réaliste")
+	var apres: Dictionary = _donnees.vers_dictionnaire()
+	for cle: String in ["niveau", "experience", "equipement"]:
+		_verifier(apres["personnage"][cle] == avant["personnage"][cle], "%s : gardé (%s)" % [cle, apres["personnage"][cle]])
+	for place: String in ["arme", "bouclier"]:
+		var attache := _pilote.get_node_or_null("Equipement_" + place)
+		_verifier(attache != null and attache.is_visible_in_tree() and attache.get_child_count() > 0, "%s : il le porte" % place)
 
 
 func _tester_eteint() -> void:

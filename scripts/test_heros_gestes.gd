@@ -16,6 +16,7 @@ func _lancer() -> void:
 	var fiches := HerosVisible._lire_fiches()
 	_cle = fiches["realiste"]
 	_morceaux = 2  # le corps et la cape
+	_vide_au_dos = 0.11  # la cape passe entre les deux : ses os ont 5 cm de rayon, il lui en faut 10
 	await _ouvrir("essai")
 	_verifier(Catalogue.systeme_actif("heros_realiste") and _est_note("corps visible : %s" % fiches[_cle]["nom"]),
 		"journal : le corps montré est « %s »" % fiches[_cle]["nom"])

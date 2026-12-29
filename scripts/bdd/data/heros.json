@@ -31,7 +31,7 @@
 		"outils_a_deux_mains": ["Pioche"],
 		"entre_les_mains": 0.13,
 		"penche_max": 0.2,
-		"avance_bouclier": 0.07,
+		"avance_bouclier": 0.11,
 		"bouclier_au_dos": {"place": [0.0, 0.06, -0.295], "degres": [0, 180, 0]},
 		"arme_au_dos": [0.0, 0.035, -0.28],
 		"paume": [0.09, 0.03],
