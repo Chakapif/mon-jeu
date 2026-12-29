@@ -13,6 +13,7 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
+const GivreDuRalenti := preload("res://scripts/givre_du_ralenti.gd")
 const GIVRE := Color(0.6, 0.85, 1.0, 0.55)
 const DUREE_TEXTE := 0.9
 const GRANDS_EFFETS := "grands_effets"
@@ -21,7 +22,7 @@ var _ennemi: CharacterBody3D
 var _controles: Node
 var _corps: Node3D       # le modèle : lui seul penche et vacille
 var _etoiles: Node3D
-var _givre: MeshInstance3D
+var _givre: Node3D       # sur le corps, ou l'ancien disque sans « effets_heros »
 var _temps := 0.0
 var _penche := 0.0       # inclinaison de l'envol, en radians
 
@@ -140,7 +141,9 @@ func _texte(mots: String, couleur: Color, plus_haut: float) -> void:
 	glisse.tween_callback(texte.queue_free)
 
 
-func _creer_givre() -> MeshInstance3D:
+func _creer_givre() -> Node3D:
+	if EffetsHeros.actifs():
+		return GivreDuRalenti.new()
 	var disque := CylinderMesh.new()
 	disque.top_radius = 0.75
 	disque.bottom_radius = 0.75
