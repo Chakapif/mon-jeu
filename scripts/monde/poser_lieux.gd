@@ -50,9 +50,27 @@ func _creer(fiche: Dictionary) -> Node3D:
 		for propriete: String in fiche.get("reglages", {}):
 			scene.set(propriete, fiche["reglages"][propriete])
 		noeud.add_child(scene)
+	elif fiche.has("cercle"):
+		_mettre_en_cercle(noeud, fiche)
 	elif fiche.has("modele"):
 		noeud.add_child(_modele(fiche))
 	return noeud
+
+
+# Le même modèle répété autour du lieu, chacun sur son sol, à sa taille, tourné vers le milieu.
+func _mettre_en_cercle(noeud: Node3D, fiche: Dictionary) -> void:
+	var r: Dictionary = fiche["cercle"]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash(fiche["id"])
+	for i in int(r["nombre"]):
+		var angle := TAU * (i + hasard.randf_range(-0.12, 0.12)) / float(r["nombre"])
+		var place := Vector3(sin(angle), 0.0, cos(angle)) * float(r["rayon_m"])
+		place.y = Monde.hauteur(nom, fiche["x"] + place.x, fiche["z"] + place.z) - noeud.position.y - float(r.get("enfoui_m", 0.0))
+		var modele := _modele(fiche)
+		modele.position = place
+		modele.rotation.y = angle + PI * float(hasard.randi() % 2)
+		modele.scale *= hasard.randf_range(r["tailles"][0], r["tailles"][1])
+		noeud.add_child(modele)
 
 
 # « y » s'ajoute au sol, ou à l'eau ; dans l'air, il compte depuis zéro.
@@ -67,6 +85,10 @@ func _hauteur(fiche: Dictionary) -> float:
 func _modele(fiche: Dictionary) -> Node3D:
 	var modele := (load(fiche["modele"]) as PackedScene).instantiate() as Node3D
 	modele.scale = Vector3.ONE * float(fiche.get("echelle", 1.0))
+	if fiche.has("piece"):  # un seul morceau d'un modèle qui en contient plusieurs
+		for morceau in modele.get_children():
+			if morceau.name != fiche["piece"]:
+				morceau.free()
 	if fiche.has("matiere"):
 		for dessin: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 			dessin.material_override = load(fiche["matiere"])
