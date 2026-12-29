@@ -16,6 +16,7 @@ const Chairs := preload("res://scripts/boss_final/terre/chairs_ver.gd")
 
 static var _fumee: StandardMaterial3D
 static var _matieres := {}
+static var _habit_goutte: ShaderMaterial
 
 
 static func reglages() -> Dictionary:
@@ -134,11 +135,12 @@ static func goutte(rayon: float) -> Node3D:
 	boule.rings = 20
 	boule.radius = 1.0
 	boule.height = 2.0
-	var habit := ShaderMaterial.new()
-	habit.shader = GOUTTE
-	habit.set_shader_parameter("bruit", BRUIT)
-	habit.set_shader_parameter("teinte", couleur("acide"))
-	var une := maille(boule, habit)
+	if _habit_goutte == null:  # une seule pour toutes : fondu_arbres.gd garde chaque matière qu'il règle
+		_habit_goutte = ShaderMaterial.new()
+		_habit_goutte.shader = GOUTTE
+		_habit_goutte.set_shader_parameter("bruit", BRUIT)
+		_habit_goutte.set_shader_parameter("teinte", couleur("acide"))
+	var une := maille(boule, _habit_goutte)
 	une.scale = Vector3.ONE * rayon
 	une.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	racine.add_child(une)

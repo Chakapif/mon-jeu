@@ -46,15 +46,16 @@ func _process(_delta: float) -> void:
 
 ## [param decor] ne bouchera plus la vue, lui non plus. Ses matières sont remplacées par
 ## une copie : les autres objets qui s'en servent ne changent pas. [param opacite] : ce qu'il
-## en reste devant le héros. Un danger devient transparent, il ne disparaît jamais.
+## en reste devant le héros. Un danger devient transparent, il ne disparaît jamais. Une matière
+## à shader suit aussi, si son shader a l'uniform « distance_fade_reste » et s'en sert.
 static func effacer_aussi(decor: Node3D, opacite := 0.0) -> void:
 	var maillages := decor.find_children("*", "MeshInstance3D", true, false)
 	if decor is MeshInstance3D:
 		maillages.append(decor)
 	for maillage: MeshInstance3D in maillages:
 		for surface in maillage.mesh.get_surface_count():
-			var origine := maillage.get_active_material(surface) as BaseMaterial3D
-			if origine == null or origine in _copies.values():
+			var origine := maillage.get_active_material(surface)
+			if not _sait_s_effacer(origine) or origine in _copies.values():
 				continue
 			var cle := [origine, opacite]
 			if not _copies.has(cle):
@@ -67,14 +68,23 @@ static func effacer_aussi(decor: Node3D, opacite := 0.0) -> void:
 
 # Ce qui reste est une seconde couche, de la même couleur : là où la première est entière,
 # elle ne se voit pas.
-static func _copier(origine: BaseMaterial3D, opacite: float) -> BaseMaterial3D:
-	var copie: BaseMaterial3D = origine.duplicate()
+static func _copier(origine: Material, opacite: float) -> Material:
+	var copie: Material = origine.duplicate()
+	if copie is ShaderMaterial:
+		copie.set_shader_parameter("distance_fade_reste", opacite)
+		return copie
 	if opacite > 0.0:
 		var reste: BaseMaterial3D = origine.duplicate()
 		reste.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		reste.albedo_color.a = opacite
 		copie.next_pass = reste
 	return copie
+
+
+static func _sait_s_effacer(matiere: Material) -> bool:
+	if matiere is ShaderMaterial:
+		return matiere.shader.get_shader_uniform_list().any(func(u: Dictionary) -> bool: return u["name"] == "distance_fade_reste")
+	return matiere is BaseMaterial3D
 
 
 func _chercher() -> void:

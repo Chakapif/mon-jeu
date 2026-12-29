@@ -425,9 +425,12 @@ func _s_efface(objet: Node3D, danger := false) -> bool:
 	if objet is MeshInstance3D:
 		mailles.append(objet)
 	return not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool:
+		if m.get_active_material(0) is ShaderMaterial:
+			var habit: ShaderMaterial = m.get_active_material(0)
+			var trace = habit.get_shader_parameter("distance_fade_reste")
+			return trace != null and (float(trace) >= 0.25) == danger \
+				and absf(float(habit.get_shader_parameter("distance_fade_max_distance")) - (bras.get_hit_length() - 0.3)) < 0.1
 		var matiere := m.get_active_material(0) as BaseMaterial3D
-		if matiere == null:  # un shader : il ne s'efface pas
-			return false
 		var reste := matiere.next_pass as BaseMaterial3D
 		return matiere.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER \
 			and (reste != null and reste.albedo_color.a >= 0.25 and reste.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_DISABLED) == danger \
