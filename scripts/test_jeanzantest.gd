@@ -12,6 +12,8 @@ const Tenues := preload("res://scripts/tenues.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CHEMIN := "user://test_jeanzantest.json"
+## Le Géant grandit et rapetisse en 0,35 s (ultimes.gd), la caméra avec lui.
+const CROISSANCE := 0.5
 ## Une partie écrite par le code du 28/12/2026 (a467a3cf), avant le lever de bouclier
 ## réservé au chevalier : un elfe de niveau 12 l'avait encore en case 5.
 const ANCIENNE_PARTIE := '{"compte": {}, "partie": {"joueur": {"ameliorations": {"acquises": {"cadence_arc": 1, "degats_arc": 1, "double_saut": 1, "duree_fleches": 1, "vie": 1}, "offerts": 0, "paliers_choisis": 2}, "barre_objets": ["", "", "", "", "", ""], "cadeaux": [], "inventaire": {"dague_rouillee": 1, "potion_vie": 7}, "marchand": {"cycle": 0, "rachats": [{"cle": "arc:epique", "prix": 440, "quantite": 1}], "stock": {"hache:legendaire": 1, "epee": 1, "dague:rare": 1, "potion_vie": 3}, "tenue_proposee": true}, "personnage": {"classe": "mj", "equipement": {"arme": "arbalete:rare", "bouclier": "ecu:peu_commun", "casque": "couronne_elfe:rare", "torse": "cape_elfe"}, "experience": 345, "gains_de_classe": true, "mana": 2100, "mana_de_classe": 1000, "mana_max": 2100, "niveau": 12, "nom": "Héros", "points_de_vie": 2645, "points_de_vie_max": 2645, "sorts": {"barre": ["tir_rapide", "tir_puissant", "", "", "blocage", "pluie_fleches"], "connus": ["tir_rapide", "tir_puissant", "blocage", "pluie_fleches"]}}, "pieces": 4321, "quetes": {}, "style": {"barre": true, "bisous": 1, "depart_donne": true, "recompenses_dues": 0, "tenue_trouvee": true}, "vague": 0}, "position": {"x": 1.0, "y": 0.0, "z": 2.0}}, "version": 5}'
@@ -33,6 +35,11 @@ func _verifier(condition: bool, texte: String) -> void:
 func _images(n: int) -> void:
 	for i in n:
 		await process_frame
+
+
+# Pour ce qui dure un temps, pas un nombre d'images : sans écran, elles passent plus vite.
+func _secondes(s: float) -> void:
+	await create_timer(s).timeout
 
 
 func _aller(carte: String) -> Node:
@@ -326,13 +333,24 @@ func _controler_le_canon(carte: Node) -> void:
 	heros.velocity = Vector3.ZERO
 	await _images(10)
 	ultimes.commencer(Catalogue.obtenir_capacite("geant"))
-	await _images(40)
+	await _secondes(CROISSANCE)
 	canon.entrer()
 	_verifier(canon.occupe and ultimes.en_cours() == "geant" and bras.spring_length > recul, "le Géant entre dans le canon")
 	ultimes.arreter()
-	await _images(40)
+	await _secondes(CROISSANCE)
 	canon.sortir()
 	_verifier(is_equal_approx(bras.spring_length, recul), "fini dedans, la caméra revient à sa place (%.1f m, avant %.1f)" % [bras.spring_length, recul])
+	# Sorti pendant qu'il rapetisse encore : elle finit son chemin dehors.
+	ultimes.commencer(Catalogue.obtenir_capacite("geant"))
+	await _secondes(CROISSANCE)
+	canon.entrer()
+	ultimes.arreter()
+	await _images(2)
+	canon.sortir()
+	var en_route := bras.spring_length
+	await _secondes(CROISSANCE)
+	_verifier(en_route > recul and is_equal_approx(bras.spring_length, recul),
+		"sorti en plein mouvement, elle revient aussi (%.1f m, puis %.1f, avant %.1f)" % [en_route, bras.spring_length, recul])
 	heros.global_position = place
 	await _images(5)
 
