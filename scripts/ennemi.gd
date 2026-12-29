@@ -337,6 +337,10 @@ func _variete() -> Dictionary:
 	return reglages if reglages.get("actif", false) else {}
 
 
+func _maniere_de_bouger() -> String:
+	return reglages_animation()["gestes_realistes"]["styles"].get(donnees.get("famille", ""), "")
+
+
 # La même image pour moins cher : une vague en montre des dizaines à la fois.
 func _installer_modele() -> void:
 	super()

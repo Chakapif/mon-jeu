@@ -21,6 +21,8 @@ var tenue := 0.0
 var bassin_tenue := Quaternion.IDENTITY
 var visee := 0.0
 var bassin_visee := Quaternion.IDENTITY
+## Les gestes réalistes en cours, du dessous vers le dessus : [leur bassin, leur part].
+var gestes := []
 
 
 func _process_modification_with_delta(_delta: float) -> void:
@@ -33,7 +35,10 @@ func _process_modification_with_delta(_delta: float) -> void:
 	# Les os au-dessus du bassin, dans le repère du squelette.
 	var socle := squelette.get_bone_global_pose(squelette.get_bone_parent(bassin)).basis.get_rotation_quaternion()
 	var hanches := socle * squelette.get_bone_pose_rotation(bassin)
-	var buste := hanches.slerp(bassin_tenue, tenue).slerp(bassin_visee, visee) * squelette.get_bone_pose_rotation(dos)
+	var appui := hanches.slerp(bassin_tenue, tenue).slerp(bassin_visee, visee)
+	for geste: Array in gestes:
+		appui = appui.slerp(geste[0], geste[1])
+	var buste := appui * squelette.get_bone_pose_rotation(dos)
 	buste = Quaternion(Vector3.UP, angle * part_buste) * buste
 	hanches = Quaternion(Vector3.UP, angle) * hanches
 	squelette.set_bone_pose_rotation(bassin, socle.inverse() * hanches)
