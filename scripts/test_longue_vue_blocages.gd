@@ -25,7 +25,7 @@ func _lancer() -> void:
 		_donnees.reinitialiser()
 	await _ouvrir("essai")
 	_utiliser()
-	_combat.intouchable = true
+	_donnees.personnage.invulnerable = true  # pas « intouchable » : il interdit l'envol
 	await _tester_sur_l_ile()
 	await _tester_fouille()
 	await _tester_ouverture()
