@@ -94,6 +94,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`)
 
 - Utilisé dans le jeu (glb) : `dragon`
 
+### `assets/gare`
+
+Licence : par fichier, voir `assets/gare/SOURCES.md`. 5 modèles, dont 5 utilisés.
+
+#### Objets (5)
+
+- Utilisé dans le jeu (glb) : `abri`, `caisses`, `lanterne`, `quai`, `tonneaux`
+
 ### `assets/kaykit/adventurers`
 
 Licence : CC0. 39 modèles, dont 18 utilisés.
@@ -269,6 +277,14 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 - Utilisé dans le jeu (glb) : `canon`
 
+### `assets/quaternius/chateau`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `cloche`, `grande_porte`
+
 ### `assets/quaternius/creatures`
 
 Licence : CC0. 16 modèles, dont 7 utilisés.
@@ -341,6 +357,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `sorcier`
+
+### `assets/quaternius/train`
+
+Licence : CC0. 4 modèles, dont 4 utilisés.
+
+#### Objets (4)
+
+- Utilisé dans le jeu (glb) : `chauffeur`, `locomotive`, `rail`, `wagon`
 
 ### `banque/polyhaven/ruines`
 
@@ -450,6 +474,14 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 
 - En réserve (glb) : `adventurer_5EGWBMpuXq`, `adventurer_ZwF0K7WBmu`, `animated-base-character_cwYvO5UauX`, `animated-human_c3Ibh9I3udk`, `animated-wizard_kttbFvCl2C`, `animated-woman_9kF7eTDbhO`, `animated-woman_nIItLV9nxS`, `animated-woman_qJ2gsTUBHL`, `anne_tZYaOQ4l94`, `beach-character_DojKLcO34E`, `casual-character_kZ3DmIoGip`, `henry_yEdSk8tRKc`, `hooded-adventurer_y9KWOVG21R`, `hoodie-character_gKLBoRsyKe`, `king_I1gTjmuK2m`, `king_mzMCEK25Cz`, `lightning-wizard_ZCGVHzSvQD`, `man_HMnuH5geEG`, `man_fjHyMd5Wxw`, `monk_P5FzFYgG5z`, `pirate-captain_sN18LyyHAU`, `punk_BTALZymknF`, `punk_djXoqejw6w`, `witch_QBEOV9ZUT8`, `wizard_o87Upt5uHX`, `wizard_tabnmuxQBl`, `woman-casual_jpKRgGDxhk`, `woman-in-dress_zMyPlQXBzq`, `woman_AQsd9ngvKU`, `worker_E8079Ahx7k`, `worker_Yg2bQZO6Hj`
 
+### `banque/quaternius/train`
+
+Licence : par fichier, voir `banque/quaternius/train/SOURCES.md`. 4 modèles, dont 0 utilisés.
+
+#### Objets (4)
+
+- En réserve (glb) : `rail-droit_huCpr8nhu0`, `vapeur-avant_WY84FHug9s`, `vapeur-voyageurs_woQPFlzPHM`, `vapeur-wagon_JCwr52pnuO`
+
 ## Sons, images et polices
 
 | Pack | Contenu | Utilisés | En réserve | Licence |
@@ -476,9 +508,10 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
+| `assets/gare` | images | 0 | 33 | par fichier, voir `assets/gare/SOURCES.md` |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/interface` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/objets` | images | 48 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
@@ -504,6 +537,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
 | `assets/polices/alegreya` | polices | 1 | 1 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 1 | 0 | SIL OFL 1.1 |
+| `assets/quaternius/chateau` | images | 1 | 0 | CC0 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |
