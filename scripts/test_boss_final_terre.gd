@@ -177,7 +177,7 @@ func _ou_est_il() -> String:
 		return ""
 	var dos: Node3D = _plateforme.phase
 	return "à %.1f m de la queue, %.1f du milieu, à %.1f m/s, le dos penche de %.2f, ruade « %s », %.2f s avant qu'elle tombe%s" % [
-		dos.distance_de(_joueur.global_position), dos.ecart_de(_joueur.global_position), _joueur.velocity.length(),
+		dos.distance_de(_joueur.global_position), dos.travers_de(_joueur.global_position), _joueur.velocity.length(),
 		dos.rodeo.penche, dos.rodeo.ruade, dos.rodeo.reste(), ", étourdi" if Etourdissement.est_etourdi(_joueur) else ""]
 
 
@@ -949,7 +949,7 @@ func _tester_les_petits_vers() -> void:
 		await _attendre(func() -> bool: return dos.rodeo.reste() < 0.9, 4.0)
 		ver = dos.petits_vers.vivants()[0]
 		ver.distance = dos.distance_de(_joueur.global_position) + 0.8
-		ver.ecart = dos.ecart_de(_joueur.global_position)
+		ver.ecart = dos.travers_de(_joueur.global_position)
 		ver.passer(ver.Pose.DRESSE)
 		_combat._recharges.clear()
 		await _attendre(func() -> bool: return dos.rodeo.etape == dos.rodeo.Etape.COUP, 1.5, func() -> void:
@@ -972,7 +972,7 @@ func _tester_les_petits_vers() -> void:
 	ver = dos.petits_vers.vivants()[0]
 	await _attendre(func() -> bool: return dos.rodeo.reste() < 0.62, 4.0)
 	ver.distance = dos.distance_de(_joueur.global_position) + 0.8
-	ver.ecart = dos.ecart_de(_joueur.global_position)
+	ver.ecart = dos.travers_de(_joueur.global_position)
 	ver.passer(ver.Pose.DRESSE)
 	ver.depuis = float(dos.reglages["petits_vers"]["dresse_s"])
 	await _attendre(func() -> bool: return dos.rodeo.etape == dos.rodeo.Etape.COUP, 1.5, func() -> void:

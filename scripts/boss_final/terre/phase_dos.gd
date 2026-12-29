@@ -322,6 +322,12 @@ func ecart_de(point: Vector3) -> float:
 	return float(reglages["rayon_piste"]) - Vector2(ici.x, ici.z).length()
 
 
+## Mètres depuis le milieu du dos, le long de sa peau. Quand le corps penche, il tourne
+## sous les pieds : c'est cette mesure qui dit de quel côté l'on est, pas ecart_de().
+func travers_de(point: Vector3) -> float:
+	return ((global_transform * repere_du_dos(distance_de(point))).affine_inverse() * point).x
+
+
 func longueur_totale() -> float:
 	return anneaux.size() * float(reglages["anneau_longueur"])
 
