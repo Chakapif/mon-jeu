@@ -58,6 +58,7 @@ func _montrer(grains: Dictionary) -> void:
 	_lumiere.light_color = Color(matiere["feu"])
 	_lumiere.omni_range = 16.0
 	_lumiere.light_energy = 0.0
+	_lumiere.light_specular = 0.0  # sinon une boule orange se reflète dans l'eau
 	add_child(_lumiere)
 
 
@@ -147,7 +148,7 @@ func _frapper() -> void:
 	_a_m = maxf(_jusqu_au_bord(devant) * 0.96, _de_m)
 	_rayon = Rayon.new()
 	add_child(_rayon)
-	_rayon.allumer(fiche["rayon"], feu)
+	_rayon.allumer(fiche["rayon"], matiere)
 	get_node("/root/Debug").noter("combat", "rayon de feu : touche le sol de %.0f à %.0f m, en %.2f s, brûle %.1f s" % [_de_m, _a_m, arrive_s, souffle_s])
 	nuee_du_coup(Nuees.FEU, Nuees.carre(), jet, feu.merged(teinter).merged({"image_1": 11.0, "etire": Nuees.JET, "clair": 1.0}))
 	nuee_du_coup(Nuees.ETINCELLES, Nuees.carre(), etincelles, feu)
