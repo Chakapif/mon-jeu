@@ -945,6 +945,20 @@ restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
 mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
 plus doux, sont éteints partout.
 
+## Habitants réalistes (système `habitants_realistes`, carte d'essai)
+
+`apparences_habitants.json` donne à un habitant de `pnjs.json` un autre modèle et ses gestes ;
+tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne dans ce fichier.
+
+- **Gestes** : `repos`, et `parler` (facultatif), joué tant que sa fenêtre est ouverte. Si le
+  modèle apporte un clip `Running_A`, il court avec ; sinon il prend celui de KayKit.
+- **Au loin** : une maille `X` qui a sa version simple `X_loin` lui laisse la place à 15 m
+  (`pnj_amical.gd`). La longue-vue montre toujours la vraie.
+- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles, 1,85 à 2,45 m, pieds
+  au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
+- **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.
+- Au journal, au chargement : `[habitant] Maëlle sous son nouveau modèle, maelle.glb`.
+
 ## Enchantements (système `enchantements`, carte d'essai)
 
 Mélusine (`scenes/enchanteresse.tscn`) enchante une pièce portée. Règles dans

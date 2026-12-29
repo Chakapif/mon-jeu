@@ -18,6 +18,7 @@ const COURSE := "Running_A"
 const ALLURE_COURSE := 5.0  # m/s où le clip est à sa cadence normale (player.gd)
 const CADENCE_MAX := 2.0
 const FONDU_GESTE := 0.3  # s
+const NOUVEAUX_MODELES := "res://assets/habitants/"
 ## Au-delà, une maille « X » qui a sa version simple « X_loin » lui laisse la place.
 const VERSION_SIMPLE := 15.0  # m, de la caméra
 const MARQUES := {"a_donner": "!", "a_rendre": "?", "": ""}
@@ -40,6 +41,8 @@ func _ready() -> void:
 	_quetes().change.connect(_actualiser_marque)
 	_actualiser_marque()
 	_simplifier_au_loin()
+	if Catalogue.systeme_actif("habitants_realistes") and chemin_modele.begins_with(NOUVEAUX_MODELES):
+		get_node("/root/Debug").noter("habitant", "%s sous son nouveau modèle, %s" % [donnees["nom"], chemin_modele.get_file()])
 	if _geste_parler() != "" and modele_racine.get_child_count() > 0:
 		_prendre_du_modele(modele_racine.get_child(0), _geste_parler(), "paroles")
 	if not donnees["rejoint"].is_empty():
