@@ -144,6 +144,14 @@ Licence : fabriquée par le projet (`outils/fabriquer_infernal.py`). 1 modèles,
 
 - Utilisé dans le jeu (glb) : `infernal`
 
+### `assets/creatures/infernal_lave`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/infernal_lave/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `infernal_lave`
+
 ### `assets/creatures/loup_gris`
 
 Licence : voir `assets/creatures/loup_gris/License.txt`. 1 modèles, dont 1 utilisés.
@@ -693,6 +701,7 @@ Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 
 | `assets/creatures/fleau` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/fleau/License.txt`) |
 | `assets/creatures/gobelin_voleur` | images | 0 | 6 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
+| `assets/creatures/infernal_lave` | images | 5 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/infernal_lave/License.txt`) |
 | `assets/creatures/loup_gris` | images | 0 | 3 | voir `assets/creatures/loup_gris/License.txt` |
 | `assets/creatures/ossuaire` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/ossuaire/License.txt`) |
 | `assets/creatures/passeur` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/passeur/License.txt`) |
