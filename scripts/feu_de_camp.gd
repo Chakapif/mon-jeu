@@ -3,9 +3,9 @@ extends Node3D
 ## feu_de_camp.gd — Un feu de camp : pierres, bûches noircies et vraies flammes
 ## =============================================================================
 ## Les flammes sont celles des torches et des braseros (scenes/effets/flamme_nord.tscn). Les
-## pierres et les bûches
-## sont des formes de Godot, dans les matières du décor. Groupe « feux » : ce qui a besoin
-## de chaleur (oeuf_de_la_carte.gd) les trouve là. On ne se cogne pas dedans.
+## pierres et les bûches sont des formes de Godot, dans les matières du décor. Groupe
+## « feux » : ce qui a besoin de chaleur (oeuf_de_la_carte.gd) les trouve là. On ne se cogne
+## pas dedans.
 
 const GROUPE := "feux"
 const FLAMMES := "res://scenes/effets/flamme_nord.tscn"

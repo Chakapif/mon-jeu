@@ -26,7 +26,6 @@
 	"lieu_sorcier": ["essai"],
 	"meteorites": ["essai", "jeanzantest?"],
 	"rochers_roulants": ["essai"],
-	"oeuf_dragon": ["essai"],
 	"chemins_ennemis": ["essai"],
 	"ennemis_dans_les_tours": ["essai"],
 	"elephants_guerre": ["essai", "jeanzantest?"],
@@ -67,5 +66,6 @@
 	"effets_dragons": ["essai"],
 	"vol_naturel": ["essai"],
 	"dragon_nomme": ["essai"],
-	"corps_vorndrak": ["essai"]
+	"corps_vorndrak": ["essai"],
+	"oeuf_dragon": ["essai"]
 }
