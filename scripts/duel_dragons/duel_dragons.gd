@@ -33,6 +33,7 @@ const Arc := preload("res://scripts/arc_de_feu.gd")
 const Boss := preload("res://scripts/boss.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Dragonnet := preload("res://scripts/dragonnet.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const CHEMIN := "res://scripts/bdd/data/duel_dragons.json"
 const EFFETS_DRAGONS := "res://scripts/effets_dragons/effets_dragons.gd"
@@ -164,6 +165,7 @@ func _adopter() -> void:
 			cethiel = candidat
 			cethiel.duel = self
 			cethiel.reglages = _fusion(cethiel.donnees["boss"], reglages["cethiel"])
+			cethiel.reglages["niveau_eau"] = Espace.fond_praticable(float(cethiel.reglages["niveau_eau"]))
 			cethiel._salve._reglages.merge(reglages["meteorites"], true)
 			espace = Espace.new(reglages["espace"], float(cethiel.reglages["niveau_eau"]))
 			return
@@ -689,6 +691,18 @@ func _tenir_la_roche(delta: float) -> void:
 	for i in 4:
 		(_braise.get_child(i) as Node3D).position = Vector3.UP * haut * 0.7 + cethiel.avant() \
 				* lerpf(cethiel.reglages["corps_arriere"], cethiel.reglages["corps_avant"], i / 3.0)
+
+
+## Les dernières météorites d'une salve en laissent un chacune ([param rang] : 1, la
+## dernière), si le système « dragonnets » est allumé.
+func lacher_un_dragonnet(rang: int, ou: Vector3) -> void:
+	var fiche: Dictionary = reglages["dragonnets"]
+	if not Catalogue.systeme_actif("dragonnets") or rang > int(fiche["par_salve"]):
+		return
+	var vivants := get_tree().get_nodes_in_group("dragonnets").filter(func(d: Node) -> bool: return d.est_vivant())
+	if vivants.size() < int(fiche["vivants_max"]):
+		Dragonnet.faire_surgir(cethiel, ou, fiche)
+		noter("un dragonnet sort d'une météorite, %d en vie" % (vivants.size() + 1))
 
 
 # --- Outils ---------------------------------------------------------------------------------------------

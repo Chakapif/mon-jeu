@@ -2,7 +2,7 @@
 	"_lisez_moi": "Le combat de Cethiel et Vorndrak ensemble (système « duel_dragons », carte d'essai seulement). Vorndrak réduit la place, Cethiel tue. Secondes, mètres, degrés ; une « part » est une part de 1. Ce qui est sous « cethiel », « vorndrak », « vol » et « meteorites » remplace, pendant ce combat, les valeurs de pnjs.json, dragon_attaques.json, dragon_combat.json et boss_meteores.json. Réglages provisoires : issue 131.",
 
 	"_vie_part": "Multiplie la vie de Cethiel calculée par vie_selon_niveau.json : sa roche arrête une partie des coups. Réglé pour que le pilote la fasse tomber en « duree_du_tour_s ».",
-	"vie_part": 0.6,
+	"vie_part": 1.1,
 	"duree_du_tour_s": 120.0,
 
 	"_espace": "Le terrain libre autour du joueur (espace_libre.gd) : « par_image » directions mesurées à chaque image.",
@@ -13,6 +13,9 @@
 		"par_image": 1,
 		"pente_max_deg": 45.0
 	},
+
+	"_gue": "L'eau peu profonde, jusqu'à « profondeur_m » sous la limite de l'eau : on y passe et on s'y bat, Cethiel aussi, mais aucun feu n'y tient. Plus profond (le lac) : interdit.",
+	"gue": { "profondeur_m": 0.7 },
 
 	"_visee": "Où sera le joueur : course_joueur.gd.",
 	"visee": { "lissage_s": 0.2, "avance_max_m": 25.0 },
@@ -62,11 +65,12 @@
 		"mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 },
 		"flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 },
 		"morsure": { "prix": "mineure", "entre_eux": 0.02 },
-		"crachat": { "prix": "mineure", "entre_eux": 0.02 }
+		"crachat": { "prix": "mineure", "entre_eux": 0.02 },
+		"runes": { "prix": "majeure", "entre_eux": 0.03 }
 	},
 
-	"_entre_eux": "« plancher_part » : un dragon ne tombe jamais sous cette part de sa vie par les coups de l'autre. « feu_tous_les_s » : à quel rythme on regarde si Cethiel traverse un feu. « breche_m » : rayon du trou qu'elle y fait. « blessure_s » : combien de temps sa plaie brûle.",
-	"entre_eux": { "plancher_part": 0.1, "feu_tous_les_s": 0.1, "breche_m": 5.0, "breche_en_charge_ouvre_s": 4.0, "blessure_s": 6.0 },
+	"_entre_eux": "« plancher_part » : un dragon ne tombe jamais sous cette part de sa vie par les coups de l'autre. « feu_tous_les_s » : à quel rythme on regarde si Cethiel traverse un feu. « breche_m » : rayon du trou qu'elle y fait. « blessure_s » : combien de temps sa plaie brûle. « meme_coup_s » : les flammes d'un piqué allumées sous elle depuis moins longtemps font partie du piqué.",
+	"entre_eux": { "plancher_part": 0.1, "feu_tous_les_s": 0.1, "breche_m": 5.0, "breche_en_charge_ouvre_s": 4.0, "blessure_s": 6.0, "meme_coup_s": 1.5 },
 
 	"_roche": "Hors ouverture, la roche de Cethiel ne laisse passer que cette part des coups du joueur. « choc_s » : étourdie après une charge finie dans un rocher ou un mur, roche ouverte « choc_ouvre_s ».",
 	"roche": { "part_fermee": 0.25, "choc_s": 2.5, "choc_ouvre_s": 4.0 },
@@ -95,5 +99,7 @@
 		"morsure": { "degats_part": 0.15, "annonce_s": 0.9, "intervalle_s": 4.0 },
 		"crachat": { "degats_part": 0.15, "intervalle_s": 4.0 }
 	},
+	"_dragonnets": "Système « dragonnets », ÉTEINT : à l'essai (F1). Les « par_salve » dernières météorites d'une salve en laissent un chacune, « vivants_max » à la fois. « vie_s » : secondes qu'un joueur moyen met à en abattre un. « degats_part » : part de la vie du joueur par morsure.",
+	"dragonnets": { "par_salve": 2, "vivants_max": 4, "vie_s": 2.0, "degats_part": 0.02, "echelle": 0.9, "hauteur_m": 0.4 },
 	"meteorites": { "crachat": 0.2, "annonce": 2.5, "intervalle": 0.5 }
 }

@@ -12,9 +12,10 @@ extends SceneTree
 
 const Pilote := preload("res://scripts/duel_dragons/pilote_dragons.gd")
 const Espace := preload("res://scripts/duel_dragons/espace_libre.gd")
+const Juge := preload("res://scripts/duel_dragons/juge_dragons.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Butin := preload("res://scripts/butin.gd")
-const PARTIES := ["cartes", "regles", "combats", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "gue", "combats", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -40,6 +41,7 @@ var _evenement: Node
 var _boss: Node3D
 var _duel: Node
 var _attaques: Node
+var _heure := 0.0
 var _releve := {}   # ce qui s'est passé pendant le tour
 
 
@@ -234,6 +236,61 @@ func _regles() -> void:
 	journal.free()
 
 
+## Une petite rivière d'essai : peu profonde en haut, profonde comme le lac en bas. On
+## la passe et on s'y bat là où elle est peu profonde, et le feu n'y tient pas.
+func _gue() -> void:
+	await _ouvrir()
+	_verifier(_attaques._peut_bruler(Vector3(0.0, 5.0, 0.0)) and not _attaques._peut_bruler(Vector3(0.0, -1.0, 0.0)),
+		"le feu tient au sec, jamais sur l'eau peu profonde")
+	_verifier(is_equal_approx(_boss.reglages["niveau_eau"], -1.25), "Cethiel descend jusqu'à %.2f m" % _boss.reglages["niveau_eau"])
+	_scene.free()
+
+	var monde := Node3D.new()
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	var relief := HeightMapShape3D.new()
+	relief.map_width = 101
+	relief.map_depth = 101
+	var hauteurs := PackedFloat32Array()
+	for z in range(-50, 51):
+		for x in range(-50, 51):
+			hauteurs.append(lerpf(-1.0 if z < 10 else -3.0, 0.5, clampf((absf(x) - 3.0) / 4.0, 0.0, 1.0)))
+	relief.map_data = hauteurs
+	forme.shape = relief
+	sol.add_child(forme)
+	monde.add_child(sol)
+	var passant := CharacterBody3D.new()
+	monde.add_child(passant)
+	root.add_child(monde)
+	_scene = monde
+	var fiche: Dictionary = _duel_lu()
+	var limite := Espace.fond_praticable(-0.55)
+	var espace := Espace.new(fiche["espace"], limite)
+	await _images(3)
+	passant.global_position = Vector3(-15.0, 0.5, -20.0)
+	espace.mesurer_tout(passant, [], 0.0)
+	_verifier(espace.longueur_vers(Vector3.RIGHT) >= 30.0, "la place compte l'autre rive du gué (%.0f m)" % espace.longueur_vers(Vector3.RIGHT))
+	passant.global_position = Vector3(-15.0, 0.5, 35.0)
+	espace.mesurer_tout(passant, [], 0.0)
+	_verifier(espace.longueur_vers(Vector3.RIGHT) < 15.0, "elle s'arrête au bord de l'eau profonde (%.0f m)" % espace.longueur_vers(Vector3.RIGHT))
+	var chemins: Node = load("res://scripts/navigation_ennemis.gd").pour_un_gros(passant, 3.0, 4.0, limite)
+	var fin := Time.get_ticks_msec() + 60000
+	while not chemins.est_prete() and Time.get_ticks_msec() < fin:
+		await physics_frame
+	for z: float in [-20.0, 35.0]:
+		var route: PackedVector3Array = chemins.chemin(Vector3(-20.0, 0.5, z), Vector3(20.0, 0.5, z))
+		var gue := not route.is_empty() and route[-1].distance_to(Vector3(20.0, 0.5, z)) < 4.0
+		var plus_haut := 1.0e9
+		for point in route:
+			plus_haut = minf(plus_haut, point.z)
+		_verifier(gue and (z < 0.0 or plus_haut < 12.0), "Cethiel passe la rivière, %s" % ("tout droit par le gué" if z < 0.0
+			else "en remontant jusqu'au gué (z %.0f)" % plus_haut))
+
+
+func _duel_lu() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/duel_dragons.json"))
+
+
 # --- Les combats --------------------------------------------------------------------------
 
 ## Trois tours d'affilée. [param conduire] : (pilote, delta) à chaque image ; null, il ne
@@ -246,11 +303,22 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 	pilote.rate = rate
 	pilote.hasard.seed = graine
 	_boss._salve.tirage.seed = graine
+	var juge := Juge.new(pilote, _duel)
 	var lignes := []
-	_duel.attaque_choisie.connect(func(a: String) -> void: _compter("choix", a))
-	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: _compter("pris", a))
+	_duel.attaque_choisie.connect(func(a: String) -> void:
+		_compter("choix", a)
+		_dire("choix : " + a))
+	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void:
+		_compter("pris", a)
+		var avis: Dictionary = juge.expliquer(a)
+		_dire("PRIS : %s, à %.1f m d'elle, %s" % [a, _boss.distance_bord(_heros.global_position), avis["texte"]])
+		if not avis["juste"]:
+			_releve["injustes"].append("%s à %.1f s (%s)" % [a, _heure, avis["texte"]]))
+	_attaques.attaque_annoncee.connect(func(a: String) -> void: _dire("Vorndrak annonce %s" % a))
 	_duel.coups.entre_eux.connect(func(v: String, _q: String, a: String) -> void: _compter("entre eux", a + " sur " + v))
-	_duel.roche_ouverte.connect(func(p: String) -> void: _compter("ouvertures", p))
+	_duel.roche_ouverte.connect(func(p: String) -> void:
+		_compter("ouvertures", p)
+		_dire("roche ouverte : " + p))
 	_duel.coups.dispute.connect(func() -> void: _compter("ouvertures", "disputes"))
 	for tour in tours:
 		_personnage().restaurer_tout()
@@ -267,34 +335,60 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			while _boss.phase == _boss.Phase.RELEVE:
 				await physics_frame
 		_boss.traquer()
-		_releve = {"choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0}
+		_releve = {"choix": {}, "pris": {}, "entre eux": {}, "ouvertures": {}, "ouverte": 0.0, "place": 0.0, "etourdi": 0.0,
+			"injustes": [], "suites": []}
+		juge.commencer()
 		var secondes := 0.0
+		_heure = 0.0
+		var etait_ouverte := false
 		var stats: Node = _heros.get_node("StatsVitales")
 		var bas: float = 1.0
+		var reste: float = 1.0  # la vie de Cethiel : elle se soigne à la mort du héros
 		while _boss.est_vivant() and stats.pv_courants > 0 and secondes < LIMITE_S:
+			juge.regarder(PAS)
 			if joue:
 				pilote.jouer(PAS)
+			reste = float(_boss.personnage.obtenir_pv()) / _boss.pv_max
 			await physics_frame
 			secondes += PAS
-			_releve["ouverte"] += PAS if _duel.est_ouverte() else 0.0
+			_heure = secondes
+			if _duel.est_ouverte():
+				_releve["ouverte"] += PAS
+				if not etait_ouverte:
+					_releve["suites"].append(0.0)
+				_releve["suites"][-1] += PAS
+			etait_ouverte = _duel.est_ouverte()
 			_releve["etourdi"] += PAS if Etourdissement.est_etourdi(_heros) else 0.0
 			_releve["place"] += _duel.espace.part() * PAS
 			bas = minf(bas, float(stats.pv_courants) / stats.pv_max)
 		Pilote.tout_relacher()
 		var gagne: bool = not _boss.est_vivant()
-		lignes.append({"s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes})
+		if gagne:
+			reste = 0.0
+		lignes.append({"s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
+			"ouvertures": _releve["suites"].size(), "zones_max": juge.zones_max, "injustes": _releve["injustes"].size()})
 		print("     %s %d, tour %d : %s en %.0f s, vie de Cethiel %d %%, vie du héros au plus bas %d %%" % [nom, graine, tour + 1,
 			"gagné" if gagne else ("perdu" if stats.pv_courants <= 0 else "trop long"), secondes,
-			roundi(100.0 * _boss.personnage.obtenir_pv() / _boss.pv_max), roundi(bas * 100.0)])
+			roundi(100.0 * reste), roundi(bas * 100.0)])
 		print("        roche ouverte %d %% du temps, étourdi %d %%, place libre %d %% en moyenne" % [
 			roundi(100.0 * _releve["ouverte"] / secondes), roundi(100.0 * _releve["etourdi"] / secondes),
 			roundi(100.0 * _releve["place"] / secondes)])
+		print("        %d ouvertures, en secondes : %s" % [_releve["suites"].size(),
+			_releve["suites"].map(func(d: float) -> String: return "%.1f" % d)])
+		print("        zones annoncées ou qui frappent en même temps : %.1f en moyenne, %d au plus ; feux allumés : %.1f en moyenne, %d au plus" % [
+			juge.zones_somme / secondes, juge.zones_max, juge.feux_somme / secondes, juge.feux_max])
+		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
 		for cle: String in ["choix", "pris", "entre eux", "ouvertures"]:
 			print("        %s : %s" % [cle, _releve[cle]])
 		if not gagne:
 			break
 		await _images(60)
 	return lignes
+
+
+func _dire(message: String) -> void:
+	if _bavard:
+		print("          %5.1f s  %s" % [_heure, message])
 
 
 func _compter(quoi: String, nom: String) -> void:
@@ -305,26 +399,35 @@ func _compter(quoi: String, nom: String) -> void:
 ## Un joueur appliqué : 2 minutes par tour pour Cethiel seule.
 func _combats() -> void:
 	var durees := [[], [], []]
+	var ouvertures := [[], [], []]
+	var injustes := 0
 	for graine in _graines:
 		var lignes := await _partie("appliqué", graine, 0.35, 0.0)
 		for i in lignes.size():
+			injustes += lignes[i]["injustes"]
 			if lignes[i]["gagne"]:
 				durees[i].append(lignes[i]["s"])
+				ouvertures[i].append(lignes[i]["ouvertures"])
 	var but: float = _duel.reglages["duree_du_tour_s"]
 	for i in 3:
 		var moyenne: float = durees[i].reduce(func(a: float, b: float) -> float: return a + b, 0.0) / maxf(durees[i].size(), 1.0)
 		_verifier(durees[i].size() == _graines and absf(moyenne - but) <= but * 0.2,
-			"tour %d : gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f)" % [i + 1, durees[i].size(), _graines, moyenne, but])
+			"tour %d : gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f) %s, ouvertures %s" % [i + 1, durees[i].size(),
+				_graines, moyenne, but, durees[i].map(func(d: float) -> int: return roundi(d)), ouvertures[i]])
+	_verifier(injustes == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % injustes)
 
 
 ## Il voit les zones tard et en rate un tiers : il doit pouvoir perdre.
 func _maladroit() -> void:
 	var perdus := 0
 	var gagnes := 0
+	var injustes := 0
 	for graine in _graines:
 		var lignes := await _partie("maladroit", graine, 0.7, 0.35)
 		perdus += 1 if not lignes[-1]["gagne"] else 0
+		injustes += lignes.reduce(func(n: int, l: Dictionary) -> int: return n + l["injustes"], 0)
 		gagnes += lignes.filter(func(l: Dictionary) -> bool: return l["gagne"]).size()
+	_verifier(injustes == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % injustes)
 	_verifier(perdus > 0, "maladroit : perd %d parties sur %d, %d tours gagnés" % [perdus, _graines, gagnes])
 
 

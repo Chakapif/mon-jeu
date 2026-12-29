@@ -41,6 +41,8 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Salve := preload("res://scripts/salve_meteores.gd")
 const Griffes := preload("res://scripts/boss_griffes.gd")
+const Runes := preload("res://scripts/runes_boss.gd")
+const EspaceLibre := preload("res://scripts/duel_dragons/espace_libre.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 ## Plus loin, il avance sans calculer de collisions (le circuit est vérifié).
@@ -115,7 +117,7 @@ func _ready() -> void:
 	reglages = donnees["boss"]
 	rayon_corps = reglages["rayon_corps"]
 	hauteur_visee = reglages["hauteur"]
-	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, reglages["niveau_eau"])
+	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, EspaceLibre.fond_praticable(reglages["niveau_eau"]))
 	_avant_halte = reglages["halte_tous_les"]
 	_cap = global_rotation.y
 	rotation.y = 0.0
@@ -128,6 +130,7 @@ func _ready() -> void:
 	add_child(griffes)
 	_orienter_le_corps()
 	add_child(_salve)
+	Runes.poser(self, id_pnj, en_combat)
 	_indice = 1 % maxi(circuit.size(), 1)
 
 

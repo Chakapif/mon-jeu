@@ -16,6 +16,7 @@ extends RefCounted
 ## chemins ne connaît pas les feux et répond moins vite.
 
 const Calques := preload("res://scripts/calques.gd")
+const CHEMIN := "res://scripts/bdd/data/duel_dragons.json"
 const HAUTEUR_CORPS := 1.0   # m : à cette hauteur, un obstacle arrête le joueur
 const MARCHABLE := 0.7       # composante verticale : au-dessus, c'est du sol
 const DEPASSE := 3.0         # m au-dessus du sol d'où l'on cherche le sol suivant
@@ -46,6 +47,14 @@ func _init(reglages: Dictionary, niveau_eau: float) -> void:
 	libre.resize(directions)
 	decor.fill(portee)
 	libre.fill(portee)
+
+
+## Jusqu'où Cethiel descend dans l'eau : [param niveau_eau] partout, un peu plus bas là
+## où les deux dragons se battent ensemble, pour passer les gués (« gue »).
+static func fond_praticable(niveau_eau: float) -> float:
+	if not Catalogue.systeme_actif("duel_dragons"):
+		return niveau_eau
+	return niveau_eau - float(JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))["gue"]["profondeur_m"])
 
 
 func suivre(joueur: CollisionObject3D, feux: Array, heure: float) -> void:

@@ -146,8 +146,8 @@ func _esquiver() -> bool:
 	_marcher_vers(_fuite)
 	var presse := dangers.any(func(z: Array) -> bool:
 		return z[1].call(ici) and z[2] < Bulle.distance_a_plat(_fuite, ici) / 10.0 + 0.1)
-	if presse or brule:
-		_combat.lancer("dash")
+	if (presse or brule) and not _combat.lancer("dash") and presse:
+		_combat.lancer("blocage")  # trop tard pour courir : il se protège
 	return true
 
 
@@ -183,7 +183,9 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 
 
 func _se_battre() -> void:
-	var boss: Node3D = _duel.cethiel
+	var boss: Node3D = _dragonnet_au_contact()
+	if boss == null:
+		boss = _duel.cethiel
 	var ciblage: Node = _heros.get_node("Ciblage")
 	if ciblage.cible_actuelle() != boss:
 		ciblage.attaquer(boss)
@@ -198,8 +200,16 @@ func _se_battre() -> void:
 		_faire_face(boss.global_position)
 	if bord <= 2.4:
 		_combat.lancer("coup_puissant")
-		_combat.lancer("coup_simple")
+		_combat.lancer("coup_rapide")
 	_combat.lancer("lancer_poignards")
+
+
+# Un petit dragon qui le mord passe avant elle.
+func _dragonnet_au_contact() -> Node3D:
+	for petit: Node3D in _heros.get_tree().get_nodes_in_group("dragonnets"):
+		if petit.est_vivant() and Bulle.distance_a_plat(petit.global_position, _heros.global_position) < 4.0:
+			return petit
+	return null
 
 
 # La direction la plus proche de [param vers] qui ne mène pas dans un feu ou un mur.

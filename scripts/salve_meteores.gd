@@ -301,6 +301,7 @@ func _exploser(i: int) -> bool:
 	if _boss.duel != null:
 		var brule: bool = _boss.duel.coups.frapper("cethiel", "météorite", func(p: Vector3) -> bool: return dans_la_zone(i, p))
 		_boss._noter_attaque("météorite", brule)
+		_boss.duel.lacher_un_dragonnet(zones.size() - i, centre)
 		return _joueur() == null
 	var touche := joueur != null and dans_la_zone(i, joueur.global_position) \
 			and not Styles.saute_par_dessus(joueur)

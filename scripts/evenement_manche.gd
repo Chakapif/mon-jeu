@@ -1274,7 +1274,7 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
-	# À deux, sa roche arrête une partie des coups : moins de vie, le même temps.
+	# À deux, sa roche arrête une partie des coups (duel_dragons.gd).
 	var duel := get_tree().get_first_node_in_group("duel_dragons")
 	if duel != null:
 		pv = roundi(pv * duel.part_de_vie())

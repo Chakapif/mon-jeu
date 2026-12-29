@@ -213,7 +213,9 @@ func _traverser(arc: Node3D, attaque: String, ou: Vector3) -> void:
 	var boss: Node3D = duel.cethiel
 	arc.percer(ou, float(duel.reglages["entre_eux"]["breche_m"]))
 	arc.avancer(duel.attaques._horloge)
-	if not _nouveau_passage(attaque, "cethiel"):
+	var passage := _nouveau_passage(attaque, "cethiel")
+	# Les flammes du piqué qui vient de la toucher : c'est le même coup.
+	if not passage or duel.attaques._horloge - arc.debut < float(duel.reglages["entre_eux"]["meme_coup_s"]):
 		return
 	duel.noter("brèche de Cethiel dans le feu")
 	if boss.phase == boss.Phase.CHARGE:
