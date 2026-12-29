@@ -326,18 +326,20 @@ func _se_redresser() -> void:
 func commande(_arguments: PackedStringArray) -> String:
 	if _joueur == null or not _combat.est_vivant() or _vol.actif() or en_cours():
 		return "Pas maintenant : pose-toi d'abord."
-	var ici := Vector3(reglages["essai_x"], _joueur.global_position.y, reglages["essai_z"])  # une plaine : du ciel, on y voit les ennemis
-	var proche: Node3D
-	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
-		if ennemi.get("personnage") == null or not ennemi.est_vivant() or Coulisses.y_est(ennemi) or not _est_au_sol(ennemi):
-			continue
-		if proche == null or ennemi.global_position.distance_to(ici) < proche.global_position.distance_to(ici):
-			proche = ennemi
-	if proche == null:
+	# La plaine : du ciel, on y voit les ennemis. Loin du héros ils n'existent pas encore
+	# (bulle_ennemis.gd) : on lit leurs postes.
+	var ici := Vector3(reglages["essai_x"], 0.0, reglages["essai_z"])
+	var la := Vector3.INF
+	for bulle in get_tree().get_nodes_in_group("postes_ennemis"):
+		for poste: Dictionary in bulle.obtenir_postes():
+			var place: Vector3 = poste["position"] * Vector3(1.0, 0.0, 1.0)
+			if poste["vivant"] and place.distance_to(ici) < la.distance_to(ici):
+				la = place
+	if la == Vector3.INF:
 		return "Aucun ennemi sur la carte."
-	var ecart := (ici - proche.global_position) * Vector3(1.0, 0.0, 1.0)
+	var ecart := ici - la
 	ecart = ecart.normalized() if ecart.length() > 1.0 else Vector3.BACK
-	var point := proche.global_position + ecart * float(reglages["essai_recul_m"])
+	var point := la + ecart * float(reglages["essai_recul_m"])
 	var sol := _rayon(point + Vector3.UP * 60.0, point + Vector3.DOWN * 30.0, Calques.OBSTACLES)
 	_joueur.global_position = (point if sol.is_empty() else sol["position"]) + Vector3.UP * 0.2
 	_joueur.velocity = Vector3.ZERO
@@ -346,12 +348,6 @@ func commande(_arguments: PackedStringArray) -> String:
 	_joueur.reset_physics_interpolation()
 	_vol.decoller({"hauteur_saut": reglages["essai_hauteur_m"]}, false, "/plongeon")
 	return "En haut : 1 pour plonger. L'épée brille : saute."
-
-
-# Le sol juste dessous, plutôt que is_on_floor(), qui dépend de son dernier mouvement.
-func _est_au_sol(ennemi: Node3D) -> bool:
-	var sol := _rayon(ennemi.global_position + Vector3.UP * 0.5, ennemi.global_position + Vector3.DOWN * 1.5, Calques.DECOR)
-	return not sol.is_empty()
 
 
 func _noter(message: String) -> void:
