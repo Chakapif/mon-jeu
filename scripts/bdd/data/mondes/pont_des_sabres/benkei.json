@@ -55,7 +55,7 @@
 			{ "geste": "fauche", "annonce_s": 0.6, "forme": "part", "angle_deg": 130.0, "m": 3.1, "avance_m": 1.0 },
 			{ "geste": "coupe", "annonce_s": 0.7, "forme": "part", "angle_deg": 80.0, "m": 3.8, "avance_m": 1.0 }] },
 		"masse": { "part": 0.25, "reprise_s": 1.1, "suite": [{ "geste": "ecrase", "annonce_s": 1.15, "forme": "rond", "m": 2.3, "devant_m": 3.0, "avance_m": 0.0 }],
-			"vague": { "part": 0.15, "vitesse": 8.0, "loin_m": 9.0, "haute_m": 0.7, "large_m": 0.8, "part_a_m": 1.6 } },
+			"vague": { "part": 0.15, "attend_s": 0.5, "vitesse": 8.0, "loin_m": 9.0, "haute_m": 0.7, "large_m": 0.8, "part_a_m": 0.6 } },
 		"hache": { "part": 0.25, "reprise_s": 0.4, "loin_de_m": 3.6, "suite": [{ "geste": "lance", "annonce_s": 1.0, "forme": "bande", "demi_m": 0.75, "m": 14.0, "avance_m": 0.0 }], "vol": 26.0 },
 		"taille": { "part": 0.15, "reprise_s": 0.9, "suite": [{ "geste": "coupe", "annonce_s": 0.85, "forme": "bande", "demi_m": 0.9, "m": 4.0, "avance_m": 0.4 }] },
 		"or": { "part": 0.15, "annonce_s": 1.05, "fixe_s": 0.15, "elan_s": 0.16, "portee_m": 2.3, "reprise_s": 0.8, "ouvert_s": 2.2, "tous_les_s": 7.5 },

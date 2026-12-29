@@ -65,7 +65,7 @@ func jouer(delta: float) -> void:
 # --- Répondre -----------------------------------------------------------------------
 
 func _sauter_la_vague() -> bool:
-	if not is_instance_valid(_benkei._vague) or _benkei._vague.is_queued_for_deletion():
+	if not is_instance_valid(_benkei._vague) or _benkei._vague.is_queued_for_deletion() or not _benkei._vague.en_route():
 		return false
 	var ici := _ici()
 	var pres: bool = _benkei._vague.fronts().any(func(x: float) -> bool: return absf(x - ici.x) < 2.0 and absf(x - ici.x) > 0.2)

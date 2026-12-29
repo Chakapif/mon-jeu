@@ -228,11 +228,11 @@ func _la_vague() -> void:
 		var passee := [false]
 		await _attendre(func() -> bool: return is_instance_valid(_benkei._vague), 3.0)
 		_benkei._vague.finie.connect(func() -> void: passee[0] = true)
-		for i in 120:
+		for i in 180:
 			if passee[0]:
 				break
 			var ici: float = _pont.to_local(_heros.global_position).x
-			if saute and _heros.is_on_floor() and _benkei._vague.fronts().any(func(x: float) -> bool: return absf(x - ici) < 1.6):
+			if saute and _benkei._vague.en_route() and _heros.is_on_floor() and _benkei._vague.fronts().any(func(x: float) -> bool: return absf(x - ici) < 1.6):
 				Input.action_press("sauter")
 			await physics_frame
 			if "trace" in OS.get_cmdline_user_args():
