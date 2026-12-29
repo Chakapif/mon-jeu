@@ -319,7 +319,30 @@ class Fabrique:
                     fautes.append("%s : à %.0f m de la voie" % (l["id"], loin))
                 elif l["genre"] != "gare" and loin < l.get("rayon_m", 9) + 5:
                     fautes.append("%s : la voie passe à %.0f m de son milieu" % (l["id"], loin))
+        for c in self.recette.get("vues", []):
+            for cote in (-0.45, 0.0, 0.45):
+                cache = self.cache(c, cote * c["large_m"])
+                if cache > 4:
+                    fautes.append("%s : le sol en cache %.0f m, à %+.0f m du milieu" % (c["_"], cache, cote * c["large_m"]))
         return fautes
+
+    @staticmethod
+    def dans_la_vue(c, x, z):
+        """Où tombe un point dans une vue à garder : 0 à l'œil, 1 au but ; puis l'écart de côté, en mètres."""
+        vers = np.array(c["vers"], float) - c["de"]
+        loin = np.hypot(*vers)
+        dx, dz = x - c["de"][0], z - c["de"][1]
+        return (dx * vers[0] + dz * vers[1]) / loin ** 2, (dz * vers[0] - dx * vers[1]) / loin
+
+    def cache(self, c, cote):
+        """Combien de mètres du but le sol cache à l'œil (2,2 m au-dessus du sol), « cote » mètres à côté du milieu."""
+        vers = np.array(c["vers"], float) - c["de"]
+        loin = np.hypot(*vers)
+        but = np.array(c["vers"]) + np.array([-vers[1], vers[0]]) / loin * cote
+        oeil = self.en(self.h, *c["de"]) + 2.2
+        pas = np.linspace(0.02, 0.9, 300)
+        sol = np.array([self.en(self.h, *(c["de"] + (but - c["de"]) * s)) for s in pas])
+        return ((sol - oeil) / pas).max() + oeil - self.en(self.h, *but)
 
     def fabriquer(self):
         h = np.full_like(self.X, self.recette.get("hauteur", 1.5))
@@ -388,6 +411,10 @@ class Fabrique:
             libre &= np.hypot(x - l["x"], z - l["z"]) > r
         for c in self.recette.get("clairieres", []):
             libre &= np.hypot(x - c["x"], z - c["z"]) > c["rayon"]
+        sans_arbre = np.zeros_like(libre)
+        for c in self.recette.get("vues", []):
+            long, cote = self.dans_la_vue(c, x, z)
+            sans_arbre |= (long > 0) & (long < 1) & (np.abs(cote) < c["large_m"] / 2 * np.maximum(long, 0.04))
         region = lire(self.region.astype(float), 0).astype(int)
         neige = lire(self.neige)
         tirage, choix, angle, taille = (hasard.uniform(size=x.size) for _ in range(4))
@@ -397,7 +424,7 @@ class Fabrique:
             for semis in r.get("semis", []):
                 chance = semis["par_hectare"] * pas * pas / 1e4 * np.clip(1 + semis.get("bosquets", 1.0) * touffes * 1.6, 0, 3)
                 if semis["noms"][0].startswith("Tree"):
-                    chance = chance * (1 - 0.8 * neige)
+                    chance = chance * (1 - 0.8 * neige) * ~sans_arbre
                 ici = libre & (region == i) & (tirage >= debut) & (tirage < debut + chance)
                 debut = debut + chance
                 a, b = semis.get("tailles", [0.8, 1.3])
