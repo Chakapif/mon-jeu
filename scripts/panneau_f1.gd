@@ -35,6 +35,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"heros_realiste": "Héros réaliste, à la cape de laine",
 	"loup_compagnon": "Un loup à sauver",
+	"vieux_poulpe": "Le Kraken : un vieux poulpe (sinon l'ancien modèle)",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",

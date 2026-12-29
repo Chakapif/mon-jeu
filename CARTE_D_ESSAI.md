@@ -152,6 +152,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
+| Le Kraken : le vieux poulpe | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
 | Vraie poussière | jouable |
@@ -2632,6 +2633,21 @@ La vie des boss et des gardiens suit le niveau du héros, pour que les combats g
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Durée visée contre Cethiel (s) | 120 | 120 | `scripts/bdd/data/vie_selon_niveau.json` |
+
+## Le Kraken : le vieux poulpe
+
+**État** : jouable (suivi : [#803](https://github.com/Chakapif/mon-jeu/issues/803))
+
+Dans le combat final, le Kraken a le corps et les bras d'un vrai poulpe géant, un bec qui s'ouvre et des yeux dorés. Blessé, il se contracte ; mort, ses bras retombent. Ses oursins ont de vraies épines, dont la pointe reste visible dans l'encre. Ses attaques ne changent pas.
+
+- **Où** : Dans la boule d'eau du combat final. Ailleurs, l'ancien Kraken reste.
+- **Comment l'essayer** : Allumer « boss_final » dans F1, recharger la carte, puis Entrée et /plateforme eau. Pour comparer : éteindre « vieux_poulpe » dans F1 et recommencer.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| taille de l'oursin (1 : 2,4 m de rayon, épines comprises) | 0.95 | 0.95 | `scripts/bdd/data/boss_final/eau.json` |
+| couleur de ses yeux allumés | ffd24a | ffd24a | `scripts/bdd/data/boss_final/eau.json` |
 
 ## Déplacement plus rapide
 

@@ -163,13 +163,13 @@ func _modele() -> void:
 	await _ouvrir()
 	var kraken = _p.kraken
 	var manque := []
-	for clip in ["Flying_Idle", "HitReact", "Headbutt", "Death"]:
+	for clip in ["Flying_Idle", "HitReact", "Headbutt", "Blessure", "Death"]:
 		if not Array(kraken._lecteur.get_animation_list()).any(func(nom: String) -> bool: return clip in nom):
 			manque.append(clip)
 	_verifier(manque.is_empty(), "toutes ses animations sont là %s" % [manque])
 	_verifier(kraken._tentacules.size() == 8, "huit tentacules")
 	var haut := 0.0
-	for maille: MeshInstance3D in kraken._corps.get_child(0).find_children("*", "MeshInstance3D", true, false):
+	for maille: MeshInstance3D in kraken._poulpe.find_children("Corps", "MeshInstance3D", true, false):
 		haut = maxf(haut, maille.mesh.get_aabb().size.y * maille.global_basis.get_scale().y)
 	_verifier(absf(haut - float(_p.kraken.fiche["hauteur_m"])) < 2.0, "sa tête fait %.1f m de haut" % haut)
 	_p.set_physics_process(false)  # sinon, c'est elle qui ouvre et ferme la gueule
@@ -179,6 +179,19 @@ func _modele() -> void:
 	kraken.ouvrir_gueule(true)
 	await _images(60)
 	_verifier(kraken._bouche.scale.y > 5.0 * fermee.y, "la gueule s'ouvre grand (%.2f → %.2f)" % [fermee.y, kraken._bouche.scale.y])
+	_verifier(kraken._poulpe._bec.ouvert > 0.9 and not kraken._poulpe._bec.os.has(-1), "son bec aussi")
+	# Ses bras partent de sa peau, sous ses yeux, et chacun de son côté.
+	var loin: Array = kraken._tentacules.map(func(t: Node3D) -> float: return t.accroche().distance_to(kraken.global_position))
+	_verifier(loin.max() < float(kraken.fiche["rayon_m"]) and loin.min() > 2.0, "ses bras tiennent au corps %s" % [loin.map(func(m: float) -> float: return snappedf(m, 0.1))])
+	kraken.cible.touchable = true
+	kraken.assomme = true
+	kraken.cible.blesse.emit(10)
+	_verifier("Blessure" in kraken._lecteur.current_animation, "blessé, il se contracte")
+	# Système éteint, l'ancien modèle revient, avec les mêmes huit bras.
+	Catalogue._systemes["vieux_poulpe"] = false
+	await _ouvrir()
+	_verifier(_p.kraken._poulpe == null and _p.kraken._tentacules.size() == 8, "système éteint : l'ancien Kraken, huit bras aussi")
+	Catalogue._systemes["vieux_poulpe"] = true
 
 
 # Le fichier commun, ossature/tentacule.gd : si la gravité se retourne, elle se dresse de
