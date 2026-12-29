@@ -24,6 +24,17 @@
 		"terre": { "poussiere": "#a3834f", "part_poussiere": 0.58, "brule": 0.0, "mousse": 0.0, "couleur": "#a3834f", "bout": "#b99a63" },
 		"foudre": { "poussiere": "#a19a78", "part_poussiere": 0.24, "brule": 0.6, "mousse": 0.0, "couleur": "#17161d", "bout": "#8f8148" }
 	},
+	"sol": {
+		"_": "Le sol du Néant : une pierre de cendre qui s'effrite. « couleur_bord » : le bord des trous ; « couleur_vide » : la lueur plus profonde entre les miettes. « couleur_roche » : le tour et le dessous, une roche noire. « couleur_abri » : le sol qui aura une dalle au-dessus, avant une bascule ; ni violet (le vide), ni or (parer), ni braise (dasher). « effrite_m » : jusqu'où un trou défait la pierre. « poussieres_par_m » : les grains qui tombent, par mètre de tour de la dalle.",
+		"pierre": "#66635f",
+		"couleur_roche": "#3a383e",
+		"couleur_bord": "#b36bff",
+		"couleur_vide": "#61389e",
+		"couleur_abri": "#b2d1ea",
+		"force_bord": 1.0,
+		"effrite_m": 1.45,
+		"poussieres_par_m": 2.0
+	},
 	"fumee": {
 		"_": "La fumée du portail d'entrée ; sa hauteur et son rayon au pied : « colonne_hauteur » et « colonne_rayon » de ossature.json. « evasement » : tant de fois plus large en haut. « noir » : son cœur. « argent » : son côté éclairé, qui la détache d'un ciel de nuit.",
 		"evasement": 2.2,

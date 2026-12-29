@@ -28,8 +28,10 @@ var haut: Dalle
 var monde := Node3D.new()
 var en_retournement := false
 var fois := 0
+## dalle -> la matière de la lueur quand cette dalle est en bas. Vide : le violet des réglages.
+var lueurs := {}
 
-var _lueur: MeshInstance3D    # violet : le sol qui a une dalle au-dessus
+var _lueur: MeshInstance3D    # le sol qui a une dalle au-dessus
 var _trace: MeshInstance3D    # rouge : le rayon annoncé
 var _zone: Array[Plane] = []  # ce qu'il va effacer, dans le repère de sa dalle
 var _dalle_visee: Dalle
@@ -113,10 +115,12 @@ static func entoure(dalle: Dalle, point: Vector3) -> bool:
 
 # --- La bascule ---------------------------------------------------------------
 
-## Le violet : le sol de la dalle du bas qui a du sol au-dessus de lui.
+## L'abri : le sol de la dalle du bas qui a du sol au-dessus de lui.
 func eclairer() -> void:
 	_lueur.mesh = Dalle.nappe(bas.en_face_de(haut), HAUTEUR_LUEUR)
 	_lueur.global_transform = bas.global_transform
+	if lueurs.has(bas):
+		_lueur.material_override = lueurs[bas]
 	_lueur.visible = true
 
 
@@ -189,8 +193,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _faire_battre(nappe: MeshInstance3D, force: float) -> void:
-	if nappe.visible:
-		(nappe.material_override as StandardMaterial3D).albedo_color.a = force
+	if not nappe.visible:
+		return
+	if nappe.material_override is ShaderMaterial:
+		nappe.material_override.set_shader_parameter("force", force)
+	else:
+		nappe.material_override.albedo_color.a = force
 
 
 # --- Le rayon qui efface ------------------------------------------------------

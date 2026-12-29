@@ -32,6 +32,7 @@ var _images := {}        # Vector2i -> MeshInstance3D
 var _formes := {}        # Vector2i -> ses formes de collision (shape owner)
 var _cachees := {}       # Vector2i -> true
 var _matieres := {}      # Color -> matière
+var _creer_la_matiere := _pierre  # Color -> une matière neuve
 
 
 ## Un disque. [param plan] : lignes de « # » (sol) et « . » (vide), étalées sur toute
@@ -78,11 +79,23 @@ func milieu(case: Vector2i) -> Vector3:
 
 func peindre(case: Vector2i, couleur: Color) -> void:
 	if not _matieres.has(couleur):
-		var matiere := StandardMaterial3D.new()
-		matiere.albedo_color = couleur
-		matiere.roughness = 1.0
-		_matieres[couleur] = matiere
+		_matieres[couleur] = _creer_la_matiere.call(couleur)
 	_images[case].material_override = _matieres[couleur]
+
+
+func _pierre(couleur: Color) -> Material:
+	var matiere := StandardMaterial3D.new()
+	matiere.albedo_color = couleur
+	matiere.roughness = 1.0
+	return matiere
+
+
+## Une autre allure. [param creer] : reçoit la couleur d'une case, rend sa matière.
+func changer_de_matiere(creer: Callable) -> void:
+	_creer_la_matiere = creer
+	_matieres.clear()
+	for case: Vector2i in _cases:
+		peindre(case, teintes[posmod(case.x + case.y, teintes.size())])
 
 
 # --- Ce qu'une attaque de zone casse -------------------------------------------
@@ -316,6 +329,10 @@ func tout_montrer() -> void:
 
 func nombre_de_cases_montrees() -> int:
 	return _cases.size() - _cachees.size()
+
+
+func montree(case: Vector2i) -> bool:
+	return not _cachees.has(case)
 
 
 func _montrer(case: Vector2i, oui: bool) -> void:
