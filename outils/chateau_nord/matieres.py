@@ -22,6 +22,8 @@ MATIERES = {
 	"ardoise": ("roof_slates_03", 0.4, (0.62, 0.66, 0.74), 1.1, (68, 1022)),  # sans la rangée du faîte
 	"bois": ("dark_wooden_planks", 0.7, (0.75, 0.68, 0.62), 1.1, None),
 	"sable": ("dry_mud_field_001", 0.8, (0.95, 0.86, 0.76), 1.1, None),
+	"toile": ("hessian_230", 0.6, (0.66, 0.60, 0.50), 1.1, None),
+	"cuir": ("brown_leather", 0.8, (0.62, 0.50, 0.40), 1.1, None),
 }
 
 

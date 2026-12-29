@@ -17,7 +17,8 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 from tours import *
 from cour import *
-from dedans import *
+from dome import *
+from etals import *
 
 ASSETS = os.path.abspath(os.path.join(ICI, "../../assets/chateau_nord"))
 SCENE = os.path.abspath(os.path.join(ICI, "../../scenes/chateau_nord.tscn"))
@@ -37,6 +38,12 @@ PIECES = {
 	"grande_salle": grande_salle,
 	"salle_du_guet": salle_du_guet,
 	"battant": battant,
+	"etal_armes": etal_armes,
+	"etal_armures": etal_armures,
+	"etal_potions": etal_potions,
+	"mannequin": mannequin,
+	"paves": paves,
+	"tour_du_dome": tour_du_dome,
 }
 
 DROIT, DEMI_TOUR = "1, 0, 0, 0, 1, 0, 0, 0, 1", "-1, 0, 0, 0, 1, 0, 0, 0, -1"

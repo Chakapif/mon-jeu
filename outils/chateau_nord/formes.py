@@ -17,8 +17,15 @@ R = random.Random(7)
 Q = R.uniform
 # Rapports à la couleur moyenne de la pierre (images déjà teintées, voir matieres.py).
 MOUSSE = Vector((0.47, 0.46, 0.27))  # le lichen ocre de la lande
-NOIRS = {"noir": (0.02, 0.02, 0.025), "fer": (0.20, 0.19, 0.19)}
-PORTE_PAR = {"noir": "pierre", "fer": "bois"}  # une couleur sombre suffit : pas de matière en plus
+NOIRS = {"noir": (0.02, 0.02, 0.025), "fer": (0.20, 0.19, 0.19),
+	"herbe": (0.34, 0.42, 0.18), "paille": (1.0, 0.82, 0.42), "corde": (0.75, 0.62, 0.42), "drap": (0.30, 0.13, 0.11),
+	"rouge": (0.42, 0.015, 0.02), "bleu": (0.02, 0.06, 0.40), "vert": (0.03, 0.22, 0.06), "ambre": (0.48, 0.20, 0.02),
+	"terre": (0.62, 0.36, 0.24), "cire": (0.80, 0.72, 0.55)}
+# Une couleur suffit : elle passe par l'image d'une matière déjà là.
+PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "paille": "toile", "corde": "toile", "drap": "toile",
+	"rouge": "verre", "bleu": "verre", "vert": "verre", "ambre": "verre", "terre": "verre", "cire": "verre"}
+ORDRE = ["pierre", "moellon", "bois", "ardoise", "sable", "braise", "toile", "cuir", "acier", "verre"]
+SANS_LICHEN = ("bois", "sable", "braise", "toile", "cuir", "acier", "verre")
 PLUS_CLAIR = 1.12
 
 
@@ -193,6 +200,20 @@ def tube(P, c, r0, r1, h, m, n=16, k=4, bruit=0.0, ton=1.0, mousse=0.0, taille=1
 			P.face(pts if dehors else pts[::-1], uv if dehors else uv[::-1], m, ton, mousse)
 
 
+def tourner(P, c, profil, m, n=14, ton=1.0, plat=1.0, M=None):
+	"""Une forme ronde, comme au tour : profil = (rayon, hauteur) de bas en haut. plat : ce qui reste en profondeur."""
+	B = Matrix.Translation(Vector(c)) if M is None else M
+	pt = lambda i, j: B @ Vector((math.sin(2 * math.pi * (i % n) / n) * profil[j][0], profil[j][1], math.cos(2 * math.pi * (i % n) / n) * profil[j][0] * plat))
+	long = [0.0]
+	for a, b in zip(profil, profil[1:]):
+		long.append(long[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+	tour = 2 * math.pi * max(r for r, _ in profil)
+	for i in range(n):
+		for j in range(len(profil) - 1):
+			coins = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+			P.face([pt(*b) for b in coins], [(tour * a / n, long[b]) for a, b in coins], m, ton)
+
+
 def toit(P, c, demi, h, n=4, k=5, releve=0.35, bruit=0.05, mousse=0.12):
 	"""Toit d'ardoise pointu, bas des pentes relevé. n = 4 : carré ; plus : rond."""
 	c = Vector(c)
@@ -316,7 +337,7 @@ def lier(P, rayons=20, portee=2.2, coulures=(), angle=38, y_sol=0.0, humide=1.0)
 		vraie = PORTE_PAR.get(m, m)
 		if vraie not in noms:
 			noms.append(vraie)
-	noms.sort(key=["pierre", "moellon", "bois", "ardoise", "sable", "braise"].index)  # la pierre d'abord : mur_cassable.gd la reprend
+	noms.sort(key=ORDRE.index)  # la pierre d'abord : mur_cassable.gd la reprend
 	for m in noms:
 		maille.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m))
 	uv = maille.uv_layers.new(name="UVMap")
@@ -360,7 +381,7 @@ def lier(P, rayons=20, portee=2.2, coulures=(), angle=38, y_sol=0.0, humide=1.0)
 			p = pts[k]
 			coulure = max([0.0] + [1 - (y - p.y) / h for y, h in coulures if p.y < y + .02 and abs(n.y) < .5])
 			mousse = P.mousses[numero] + max(0, n.y - .55) * .55 + max(0, 1 - (p.y - y_sol) / 1.7) * .62
-			c = _couleur(ombre(p, n) ** 1.3 * P.tons[numero], 0.0 if matiere in ("bois", "sable", "braise") else min(1, mousse * humide), max(0, coulure), p)
+			c = _couleur(ombre(p, n) ** 1.3 * P.tons[numero], 0.0 if matiere in SANS_LICHEN else min(1, mousse * humide), max(0, coulure), p)
 			couleurs.data[boucle].color = (*[max(0, min(1, a)) for a in c], 1)
 	maille.set_sharp_from_angle(angle=math.radians(angle))
 	maille.validate()

@@ -22,6 +22,13 @@ OBJETS = {
 	"brasero": ("cff29e53", 1.3, 1200, 512, "bas", 0, 1.0, 1.0),
 	"torche": ("77db436d", 0.95, 1000, 256, "mur", 1, 1.0, 1.0),
 	"crane": ("ebd6e5b5", 1.1, 1800, 512, "mur", 0, 0.3, 1.0),
+	# Les armes d'Isaure, posées debout ou à plat dans scenes/marche.tscn.
+	"epee": ("armes/antique_estoc", 1.15, 1400, 512, "milieu", 0, 1.0, 1.0),
+	"hache": ("armes/wooden_axe", 0.85, 1000, 512, "milieu", 0, 1.0, 1.0),
+	"hache_longue": ("armes/wooden_axe_03", 1.05, 1000, 512, "milieu", 0, 1.0, 1.0),
+	"dague": ("armes/ornate_medieval_dagger", 0.42, 1000, 512, "milieu", 0, 1.0, 1.0),
+	"marteau": ("armes/ornate_war_hammer", 1.15, 1200, 512, "milieu", 0, 1.0, 1.0),
+	"ecu": ("armes/kite_shield", 1.05, 1300, 512, "milieu", 0, 1.0, 1.0),
 	"tete_de_cerf": ("d28946e4", 1.35, 3000, 512, "mur", 0, 0.7, 1.0),
 }
 
@@ -54,6 +61,8 @@ def preparer(source, nom):
 	pied = Vector(((bas.x + haut.x) / 2, (bas.y + haut.y) / 2, bas.z))
 	if origine == "mur":  # le dos, à mi-hauteur ; le mur est derrière, vers +y de Blender
 		pied = Vector(((bas.x + haut.x) / 2, haut.y, (bas.z + haut.z) / 2))
+	elif origine == "milieu":
+		pied = (bas + haut) / 2
 	o.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation(-pied))
 	for autre in list(bpy.context.scene.objects):
 		if autre != o:
