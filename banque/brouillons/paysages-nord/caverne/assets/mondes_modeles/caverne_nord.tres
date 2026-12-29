@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/caverne_nord_couleur.webp" id="1"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/caverne_nord_relief.webp" id="2"]
+[ext_resource type="Texture2D" path="res://assets/mondes_modeles/caverne_nord_ombre.webp" id="3"]
+
+[resource]
+albedo_texture = ExtResource("1")
+roughness = 0.8
+normal_enabled = true
+normal_texture = ExtResource("2")
+ao_enabled = true
+ao_texture = ExtResource("3")
