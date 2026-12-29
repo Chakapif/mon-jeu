@@ -185,11 +185,11 @@ func _le_tremplin(iles: Node3D) -> void:
 	var decor: Node3D = tremplin._decor
 	_verifier(decor != null and not tremplin.get_node("Anneau").visible, "tremplin : plus d'anneau lumineux")
 	_verifier(decor.find_children("*", "CollisionObject3D", true, false).is_empty(), "tremplin : son dessin n'arrête personne")
-	_verifier(decor.get_node("Colonne").visible and decor.get_node("Feuilles").emitting, "tremplin allumé : le souffle monte")
+	_verifier(decor.get_node("Colonne").visible and decor.get_node("Feuilles").visible, "tremplin allumé : le souffle monte")
 	tremplin.eteint = true
-	_verifier(not decor.get_node("Colonne").visible and not decor.get_node("Feuilles").emitting, "tremplin éteint : plus rien ne monte")
+	_verifier(not decor.get_node("Colonne").visible and not decor.get_node("Feuilles").visible, "tremplin éteint : plus rien ne monte")
 	tremplin.eteint = false
-	_verifier(decor.get_node("Colonne").visible and decor.get_node("Feuilles").emitting, "tremplin rallumé : le souffle revient")
+	_verifier(decor.get_node("Colonne").visible and decor.get_node("Feuilles").visible, "tremplin rallumé : le souffle revient")
 	for version: String in ["a", "b"]:
 		var autre: Node3D = load("res://scripts/tremplin_decor.gd").new()
 		autre.version = version

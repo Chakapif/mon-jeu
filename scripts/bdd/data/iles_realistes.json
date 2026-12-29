@@ -23,7 +23,7 @@
 	"etoffe": { "teinte": [1.1, 1.0, 1.0] },
 	"_herbe": "« pas » : une touffe tous les tant de mètres ; « tremplin » : rayon sans herbe autour du tremplin ; « fin » : la distance où il n'y a plus de touffes. Elles s'éclaircissent peu à peu avant.",
 	"herbe": { "pas": 0.6, "taille": [0.55, 1.05], "teinte": [0.95, 0.86, 0.62], "verte": [0.70, 0.76, 0.46], "saturation": 0.45, "teinte_sol": [0.23, 0.215, 0.115], "fin": 34.0, "tremplin": 3.0 },
-	"_vegetation": "Quel modèle se dessine à la place de l'ancien. « ecart » : sa taille par rapport à celle de l'ancien. Un arbre est complet jusqu'à « pres » mètres, allégé jusqu'à « moyen », puis fait de deux images croisées. Une île ou un passage de pierre s'allège au-delà de « modeles » mètres.",
+	"_vegetation": "Quel modèle se dessine à la place de l'ancien. « ecart » : sa taille par rapport à celle de l'ancien. Un arbre est complet jusqu'à « pres » mètres, allégé jusqu'à « moyen », puis fait de deux images croisées. Au-delà de « modeles » mètres, une île ou un passage s'allège et ne fait plus d'ombre (celles du soleil s'arrêtent là).",
 	"vegetation": {
 		"Tree_1_A": { "modele": "pin_vieux", "ecart": 0.62 },
 		"Tree_2_A": { "modele": "pin_fin", "ecart": 0.62 },
@@ -35,7 +35,7 @@
 		"Rock_3_A": { "modele": "caillou_c", "ecart": 1.0 }
 	},
 	"arbres": ["pin_vieux", "pin_fin", "sapin_fin"],
-	"distances": { "pres": 26.0, "moyen": 60.0, "modeles": 80.0, "petits": 60.0, "ombres": 45.0 },
+	"distances": { "pres": 26.0, "moyen": 60.0, "modeles": 70.0, "petits": 60.0, "ombres": 45.0 },
 	"_fondu": "Une branche s'efface entre ces deux distances de la caméra (m) : jamais un mur de feuilles devant les yeux.",
 	"fondu": [1.2, 2.6],
 	"matieres": {
@@ -58,7 +58,7 @@
 	"_tremplin": "« version » : a, la pierre du vent (un disque gravé, une langue de pierre tournée vers le vide) ; b, les mâts du vent (une couronne de mâts dont le souffle dresse les toiles). « colonne » : rayon en bas, en haut, hauteur de la poussière qui monte (m).",
 	"tremplin": {
 		"version": "b", "colonne": [1.15, 2.6, 15.0], "poussiere": [0.74, 0.70, 0.62], "force": 1.0, "feuilles": 44,
-		"toiles": [3.3, 3.1, 2.75],
+		"toiles": [0.50, 0.45, 0.36],
 		"teintes_feuilles": [[0.30, 0.13, 0.05], [0.36, 0.22, 0.07], [0.22, 0.15, 0.08], [0.33, 0.27, 0.16]]
 	},
 	"_foudre": "La barrière qui ferme un pont ou l'escalier : blanc et bleu froid. Le violet reste au vide.",
