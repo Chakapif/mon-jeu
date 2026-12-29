@@ -17,9 +17,6 @@ const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## Place du bouclier rangé dans le dos du chevalier (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
-## Le bouclier au bras du chevalier, avancé d'autant : sa poignée est alors dans le poing.
-## À zéro, le poing et l'avant-bras ressortaient devant lui.
-const BOUCLIER_AU_BRAS := Vector3(0.0, 0.0, 0.22)
 ## Os du chevalier où s'accroche chaque emplacement visible.
 const OS_PAR_EMPLACEMENT := {"arme": "handslot.r", "bouclier": "handslot.l"}
 const DUREE_MESSAGE := 3.0
@@ -551,6 +548,8 @@ func _montrer_equipement() -> void:
 		elif au_dos:
 			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS)
 		elif emplacement == "bouclier" and objet.get("type", "") == "armure" and not HerosVisible.habille(_joueur):
-			modele.position += BOUCLIER_AU_BRAS  # le rôdeur a son propre écart (heros.json, "avance_bouclier")
+			# Avancé, sa poignée est dans le poing ; à zéro, le bras ressort devant lui. Le rôdeur
+			# a son propre écart (heros.json, "avance_bouclier").
+			modele.position.z += Catalogue.reglage("bouclier_au_bras_m")
 		attache.add_child(modele)
 		_attaches[emplacement] = attache

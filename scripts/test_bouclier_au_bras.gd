@@ -38,6 +38,7 @@ func _lancer() -> void:
 		for id: String in BOUCLIERS:
 			await _tester(id, "Jeanzantest, " + tenue)
 	await _tester_la_main_gauche()
+	await _tester_le_reglage()
 	await _ouvrir("jeu")
 	for id: String in BOUCLIERS:
 		await _tester(id, "carte de jeu")
@@ -128,6 +129,15 @@ func _tester_la_main_gauche() -> void:
 		await _images(2)
 		var attache := _os().get_node_or_null("Equipement_bouclier")
 		_verifier(attache == null or (attache.get_child(0) as Node3D).position == Vector3.ZERO, "%s : ne bouge pas" % id)
+
+
+# Une carte peut garder l'ancienne place.
+func _tester_le_reglage() -> void:
+	var avant := Catalogue.reglage("bouclier_au_bras_m")
+	Catalogue._reglages["bouclier_au_bras_m"] = 0.0
+	var bouclier := await _porter("ecu")
+	_verifier(bouclier.position == Vector3.ZERO, "réglage à 0 : l'ancienne place")
+	Catalogue._reglages["bouclier_au_bras_m"] = avant
 
 
 # Son écart est dans heros.json : les deux ne s'ajoutent pas.
