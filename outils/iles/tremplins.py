@@ -172,7 +172,7 @@ def mats_du_vent():
             p = np.array([np.interp(part, t, courbe[:, c]) for c in range(3)])
             bois.append(T.corde([p - HAUT * 0.07, p + HAUT * 0.07], 0.095 - 0.045 * part, 7))
         sommets.append(np.array([np.interp(0.55, t, courbe[:, c]) for c in range(3)]))
-        for part, l, w in ((0.99, 2.6, 0.34), (0.86, 1.7, 0.24), (0.68, 1.1, 0.18)):
+        for part, l, w in ((0.99, 3.1, 0.92), (0.84, 2.0, 0.62), (0.66, 1.2, 0.40)):
             p = np.array([np.interp(part, t, courbe[:, c]) for c in range(3)])
             rubans.append(ruban(p, d, l * hasard.uniform(0.8, 1.15), w, hasard))
         for _ in range(3):
@@ -185,7 +185,7 @@ def mats_du_vent():
         bois.append(T.corde(fil, 0.02, 4))
         for v in (0.3, 0.55, 0.78):
             rubans.append(ruban(np.array([np.interp(v, t, fil[:, c]) for c in range(3)]), (p + q) * [1, 0, 1] / np.linalg.norm((p + q) * [1, 0, 1]),
-                                hasard.uniform(0.35, 0.6), 0.12, hasard))
+                                hasard.uniform(0.5, 0.8), 0.24, hasard))
     return [('roche', M.reunir(pierres)), ('ouvrage', M.reunir(bois)), ('ruban', M.reunir(rubans))]
 
 

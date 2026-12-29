@@ -18,6 +18,6 @@ void vertex() {
 void fragment() {
 	ALBEDO = texture(image, UV).rgb * teinte * COLOR.r;
 	EMISSION = ALBEDO * lueur;
-	BACKLIGHT = ALBEDO * 0.5;
+	BACKLIGHT = ALBEDO * 0.8;
 	ROUGHNESS = 1.0;
 }

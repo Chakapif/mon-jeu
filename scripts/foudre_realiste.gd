@@ -7,7 +7,7 @@ extends Node3D
 ## arcs d'un côté à l'autre, et le sol qui brûle. Tout est calculé par la carte graphique.
 
 const CHEMIN := "res://scripts/bdd/data/iles_realistes.json"
-const POINTS := 14
+const POINTS := 30
 
 static var _matieres := {}
 

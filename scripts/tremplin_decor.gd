@@ -91,7 +91,7 @@ static func _colonne(bas: float, haut: float, hauteur: float) -> ArrayMesh:
 		for j in tours:
 			for c: Array in [[k, j], [k + 1, j + 1], [k, j + 1], [k, j], [k + 1, j], [k + 1, j + 1]]:
 				var part := float(c[0]) / rangs
-				var a := TAU * c[1] / tours
+				var a: float = TAU * c[1] / tours
 				var dehors := Vector3(cos(a), 0, sin(a))
 				st.set_normal(dehors)
 				st.set_uv(Vector2(float(c[1]) / tours, part))
