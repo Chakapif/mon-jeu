@@ -286,6 +286,8 @@ func _nouveau_semis(forme: Mesh, matiere: Material) -> MultiMeshInstance3D:
 	noeud.material_override = matiere
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	noeud.extra_cull_margin = 4.0
+	# Resemés à chaque rafale : interpolés, ils glisseraient de l'ancienne place à la nouvelle.
+	noeud.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(noeud)
 	return noeud
 
