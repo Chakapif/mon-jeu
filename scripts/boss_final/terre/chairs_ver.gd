@@ -238,8 +238,8 @@ static func acide(rayon: float) -> MeshInstance3D:
 	# Sa lueur verte monte avec lui sur la paroi : on le sent venir.
 	var lueur := OmniLight3D.new()
 	lueur.light_color = Formes.couleur("acide")
-	lueur.light_energy = 1.4
-	lueur.omni_range = rayon * 1.15
+	lueur.light_energy = 1.1
+	lueur.omni_range = rayon * 0.9
 	lueur.position.y = 1.5
 	nappe.add_child(lueur)
 	return nappe
