@@ -223,6 +223,8 @@ func _fermer_les_autres(zones: Array, nouvelle: String) -> void:
 
 
 func expliquer(attaque: String) -> Dictionary:
+	if attaque == "runes" and Catalogue.systeme_actif("runes_a_parer"):  # elle ne part que si on peut y répondre
+		return {"juste": true, "suite": false, "texte": "salve dorée, sans réponse"}
 	if attaque in ["mur de feu", "flammes du piqué"]:
 		return _expliquer_le_feu()
 	var zone := {}

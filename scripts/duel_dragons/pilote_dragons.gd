@@ -25,6 +25,7 @@ var reaction := 0.35
 var rate := 0.0
 var a_l_arc := false
 var pare_les_runes := false
+var _salve_vue: Node = null   # celle à laquelle il se prépare
 ## Il frappe aussi Vorndrak quand il est posé tout près.
 var frappe_les_deux := false
 var guide_la_rage := true    ## seule, il l'attire contre un rocher ou la rive
@@ -81,6 +82,7 @@ func voler(delta: float) -> void:
 	var vol: Node = _heros.get_node("VolPlane")
 	if Etourdissement.est_etourdi(_heros) or not vol.en_vol_de_combat() or not is_instance_valid(volant.cible):
 		return
+	_parer_les_runes()
 	var ici := _heros.global_position
 	var cible: Vector3 = volant.cible.global_position
 	var sol: Vector3 = _duel.attaques._sol(ici)
@@ -153,7 +155,7 @@ func _zones() -> Array:
 					and _ecart(p) < float(griffes.reglages["angle_deg"]) / 2.0 + 8.0, _duel._griffes._annonce])
 	for porteur: Node3D in [boss, _duel.combat.cible]:
 		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
-		if runes != null and runes.salve_en_cours():
+		if runes != null and runes.salve_en_cours() and runes.doree == null:
 			zones.append(["runes %s" % runes._but, func(p: Vector3) -> bool:
 				return Bulle.distance_a_plat(p, runes._but) < float(runes._reglages["rayon_m"]) + MARGE, runes._salve_dans])
 	var salve: Node = boss._salve
@@ -206,28 +208,22 @@ func _dangers() -> Array:
 # avant, à plus ou moins un dixième de seconde. S'il est trop loin, si autre chose le menace
 # ou si son bouclier n'est pas prêt, il esquive comme d'habitude.
 func _parer_les_runes() -> bool:
-	var runes: Node = _duel.cethiel.get_node_or_null("Runes")
-	if not pare_les_runes or runes == null or not runes.salve_en_cours():
-		_parade = -1.0
-		return false
-	var seule := _zones().all(func(z: Array) -> bool: return z[0].begins_with("runes") or not z[1].call(_heros.global_position))
-	if not seule:
-		_parade = 99.0  # autre chose le menace : il esquive
-	if _parade < 0.0:
-		var pret: bool = _combat.recharge_restante("blocage") <= 0.0 and not _combat.bouclier_leve()
-		var a_portee: bool = runes.distance(_heros) <= float(runes._reglages["renvoi_m"]) + 6.0
-		_parade = maxf(hasard.randfn(0.15, 0.1), 0.02) if pret and a_portee and hasard.randf() >= rate else 99.0
+	for runes: Node in _heros.get_tree().get_nodes_in_group(&"runes_boss"):
+		if not pare_les_runes or runes.doree == null or not runes.salve_en_cours():
+			continue
+		if _salve_vue != runes or runes._salve_dans > _vu_a:
+			_salve_vue = runes
+			tentees += 1
+			var fenetre: float = runes.doree.reglage("fenetre_s")
+			_parade = clampf(hasard.randfn(fenetre * 0.5, 0.05), 0.05, fenetre - 0.04) if hasard.randf() >= rate else -1.0
 		_vu_a = runes._salve_dans
-		tentees += int(_parade < 90.0)
-	if _parade > 90.0 or runes._salve_dans > _vu_a - reaction:
+		if runes._salve_dans <= _parade and not _combat.bouclier_leve() and not _combat.en_dash():
+			if not _combat.lancer("blocage"):
+				_combat.lancer("dash")
+			return true
 		return false
-	if runes._salve_dans <= _parade and not _combat.bouclier_leve():
-		_combat.lancer("blocage")
-	_faire_face(_duel.cethiel.global_position)
-	# Il s'arrête sous les runes, le plus près d'elle possible.
-	if _duel.cethiel.distance_bord(_heros.global_position) > 2.0 and Bulle.distance_a_plat(_heros.global_position, runes._but) > 0.8:
-		_marcher_vers(runes._but if runes.distance(_heros) <= float(runes._reglages["renvoi_m"]) else _duel.cethiel.global_position)
-	return true
+	_salve_vue = null
+	return false
 
 
 # --- Ce qu'il fait --------------------------------------------------------------------
@@ -418,10 +414,9 @@ func _ou_la_fracasser() -> Variant:
 	return _appat
 
 
-# Quand seules les runes parées ouvrent sa roche, il tire d'assez près pour les parer.
+# Les runes se parent de partout : rien ne l'oblige à s'approcher.
 func _distance_de_tir() -> float:
-	var moments: Node = _duel.moments
-	return 6.0 if moments.ouvre("runes renvoyées") and not moments.ouvre("piqué de Vorndrak") else TIR
+	return TIR
 
 
 # Avec un arc, les cases des coups tirent (Catalogue.capacite_selon_arme).

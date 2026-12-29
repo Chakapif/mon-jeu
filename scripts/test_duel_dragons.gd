@@ -22,7 +22,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "runes_en_vol", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "rochers", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -366,7 +366,7 @@ func _place() -> void:
 		debout, fausses.size(), coinces.size()])
 
 
-## Les runes de Cethiel se parent au dernier moment, tout près d'elle : elles lui reviennent.
+## La salve de runes suit le héros : un dash ou une parade pendant l'or plein, sinon touché.
 func _parade() -> void:
 	await _ouvrir()
 	await _placer(9.0)
@@ -376,7 +376,7 @@ func _parade() -> void:
 	_boss.traquer()
 	await _images(10)
 	_verifier(_duel.mene(), "à deux")
-	for noeud: Node in [_boss, _duel, _attaques]:
+	for noeud: Node in [_boss, _duel, _attaques, _duel.combat]:
 		noeud.set_physics_process(false)
 	for feu in _duel._feux():
 		feu.retirer()
@@ -384,36 +384,162 @@ func _parade() -> void:
 	_duel.moments.rang = 2  # le moment où les runes parées ouvrent sa roche
 	var runes: Node = _boss.get_node("Runes")
 	var combat: Node = _heros.get_node("CombatJoueur")
+	_verifier(is_equal_approx(Catalogue.obtenir_capacite("dash")["delai_recharge"], 2.0), "réglages de la carte d'essai : le dash revient en 2 s")
+	# [ce qu'il fait, à combien de m d'elle, le geste, secondes avant l'impact, vie perdue, renvoyée]
+	for cas: Array in [["parade, à 5 m", 5.0, "blocage", 0.18, 0.0, true], ["parade, à 15 m", 15.0, "blocage", 0.18, 0.0, true],
+			["parade, à 30 m", 30.0, "blocage", 0.18, 0.0, true], ["dash", 12.0, "dash", 0.18, 0.0, false],
+			["parade au début de l'or plein", 12.0, "blocage", 0.33, 0.0, true], ["bouclier levé trop tôt", 12.0, "blocage", 0.6, 0.25, false],
+			["dash trop tôt", 12.0, "dash", 0.55, 0.25, false], ["bouclier trop tard", 12.0, "blocage", -0.05, 0.25, false],
+			["dash trop tard", 12.0, "dash", -0.05, 0.25, false], ["immobile", 12.0, "", 0.0, 0.25, false],
+			["en course", 12.0, "avancer", 1.2, 0.25, false], ["en sautant", 12.0, "sauter", 0.3, 0.25, false], ["derrière un rocher", 9.0, "rocher", 0.0, 0.25, false]]:
+		var vu := await _une_salve(runes, cas)
+		_verifier(absf(vu["perte"] - float(cas[4])) < 0.02 and vu["renvoyee"] == cas[5] and (_duel.est_ouverte() and _duel.coups.compte == 1) == cas[5],
+			"%s (%.1f m) : %.0f %% de vie perdue, %s" % [cas[0], vu["loin"], vu["perte"] * 100.0, "renvoyée, roche ouverte" if vu["renvoyee"] else "rien de renvoyé"])
+	await _regles_de_la_salve(runes, combat)
+
+
+# Une salve, et ce que le héros y répond. Le temps est compté sur le vrai décompte.
+func _une_salve(runes: Node, cas: Array) -> Dictionary:
+	var combat: Node = _heros.get_node("CombatJoueur")
 	var stats: Node = _heros.get_node("StatsVitales")
-	var vers: Vector3 = ((_heros.global_position - _boss.global_position) * Vector3(1, 0, 1)).normalized()
-	# [ce qu'il fait, à combien de m d'elle, secondes avant l'impact où il lève (-1 : jamais), vie perdue, renvoyée]
-	for cas: Array in [["paré au dernier moment, près d'elle", 4.0, 0.15, 0.0, true], ["levé trop tôt", 4.0, 0.7, 0.0, false],
-			["paré au dernier moment, loin d'elle", 12.0, 0.15, 0.0, false], ["pas levé", 4.0, -1.0, 0.25, false]]:
+	Pilote.tout_relacher()
+	_personnage().restaurer_tout()
+	combat._recharges.clear()
+	combat._bouclier = 0.0
+	combat._dash_restant = 0.0
+	_duel._ouverte = 0.0
+	_duel.coups.compte = 0
+	_duel.coups.tout_oublier()
+	var vers := Vector3.BACK.rotated(Vector3.UP, 0.6)
+	var ou: Vector3 = _boss.global_position + vers * (_boss.rayon_corps + float(cas[1]))
+	if cas[2] == "rocher":
+		var rocher: Node3D = _scene.find_child("RocherAbri05", true, false)
+		_boss.global_position = _attaques._sol(rocher.global_position + Vector3(9.0, 12.0, 0.0))
+		ou = rocher.global_position + Vector3(-5.0, 0.0, 0.0)
+	_heros.global_position = _attaques._sol(ou + Vector3.UP * 12.0) + Vector3.UP * 0.05
+	_heros.velocity = Vector3.ZERO
+	_heros.reset_physics_interpolation()
+	await _images(20)
+	for autres: Node in get_nodes_in_group("runes_boss"):
+		if autres.doree != null:
+			autres.doree.depuis = INF
+			autres.doree.eteindre()
+	runes._montrees = 10.0
+	runes.allumees = 5
+	runes._annoncer(_heros)
+	var loin: float = runes.distance(_heros)
+	if not runes.salve_en_cours():
+		print("     la salve n'est pas partie : ", cas[0])
+	var recu := [false]
+	var ecouter := func() -> void: recu[0] = true
+	runes.salve_renvoyee.connect(ecouter)
+	var avant: int = stats.pv_courants
+	var fait := false
+	var apres := 0.0
+	for i in 60 * 4:
+		if runes.salve_en_cours():
+			if not fait and cas[2] != "" and cas[2] != "rocher" and cas[3] >= 0.0 and runes._salve_dans <= cas[3]:
+				fait = true
+				if cas[2] in ["avancer", "sauter"]:
+					Input.action_press(cas[2])
+				else:
+					combat.lancer(cas[2])
+		else:
+			apres += PAS
+			if not fait and cas[3] < 0.0 and apres >= -float(cas[3]):
+				fait = true
+				combat.lancer(cas[2])
+			if apres > 1.2:
+				break
+		await physics_frame
+	Pilote.tout_relacher()
+	runes.salve_renvoyee.disconnect(ecouter)
+	return {"perte": float(avant - int(stats.pv_courants)) / float(stats.pv_max), "renvoyee": recu[0], "loin": loin}
+
+
+# Elle ne part que si on peut y répondre.
+func _regles_de_la_salve(runes: Node, combat: Node) -> void:
+	var doree: Node = runes.doree
+	var remettre := func() -> void:
 		_personnage().restaurer_tout()
 		combat._recharges.clear()
 		combat._bouclier = 0.0
-		_duel._ouverte = 0.0
-		_duel.coups.compte = 0
-		_heros.global_position = _attaques._sol(_boss.global_position + vers * (_boss._avant_du_corps() + cas[1]) + Vector3.UP * 3.0) + Vector3.UP * 0.05
-		_heros.velocity = Vector3.ZERO
-		_heros.reset_physics_interpolation()
-		await _images(30)
-		runes.allumees = 5
-		runes._annoncer(_heros)
-		_verifier(runes.salve_en_cours(), "%s : la salve part, à %.1f m d'elle" % [cas[0], runes.distance(_heros)])
-		var avant: int = stats.pv_courants
-		var doree := false
-		for i in 120:
-			if cas[2] >= 0.0 and runes._salve_dans >= 0.0 and runes._salve_dans <= cas[2] and not combat.bouclier_leve() and combat.recharge_restante("blocage") <= 0.0:
-				combat.lancer("blocage")
-			doree = doree or is_instance_valid(runes._zone) and "geste" in runes._zone and runes._zone.geste == "parer"
-			await physics_frame
-			if not runes.salve_en_cours():
+		for autres: Node in get_nodes_in_group("runes_boss"):
+			if autres.doree != null:
+				autres.doree.depuis = INF
+	remettre.call()
+	_verifier(doree.peut_partir(_heros), "tout est prêt : elle peut partir")
+	combat._recharges["blocage"] = 5.0
+	_verifier(doree.peut_partir(_heros), "bouclier en recharge, dash prêt : elle part")
+	combat._recharges["dash"] = 2.0
+	_verifier(not doree.peut_partir(_heros), "ni l'un ni l'autre : elle attend")
+	combat._recharges["dash"] = 0.7
+	_verifier(doree.peut_partir(_heros), "le dash revient à temps : elle part")
+	remettre.call()
+	doree.depuis = 4.0
+	_verifier(not doree.peut_partir(_heros), "jamais deux salves à moins de 6 s")
+	remettre.call()
+	# Une autre attaque en même temps : un coup de pied annoncé, le héros dessous.
+	_heros.global_position = _attaques._sol(_boss.global_position + _boss.avant() * 1.0 + Vector3.UP * 12.0)
+	await _images(3)
+	_boss.preparer_coup_de_pied()
+	var menaces: Array = _duel.menaces_a_venir()
+	_verifier(not menaces.is_empty(), "le coup de pied est vu d'avance : %s" % [menaces])
+	combat._recharges["blocage"] = 5.0
+	_verifier(not doree.peut_partir(_heros), "un coup de pied tombe avec elle, sans bouclier : elle attend")
+	combat._recharges.clear()
+	_verifier(doree.peut_partir(_heros), "avec le bouclier et le dash : elle part")
+	_boss._annuler_attaque()
+
+
+## En vol, contre Vorndrak : la même salve. Le dash n'y répond que s'il marche en vol.
+func _runes_en_vol() -> void:
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	Commandes.executer("/dragons vol")
+	await _images(90)
+	_retrouver()
+	var volant: Node = _duel.combat
+	var vol: Node = _heros.get_node("VolPlane")
+	var combat: Node = _heros.get_node("CombatJoueur")
+	var stats: Node = _heros.get_node("StatsVitales")
+	var gestes := ["blocage", ""]
+	if vol.has_method("dash_permis"):
+		gestes.append("dash")
+	else:
+		print("     le dash en vol n'est pas dans cette version : pas essayé")
+	for geste: String in gestes:
+		if not vol.actif():
+			vol.decoller(_duel.vol.reglages_du_vol(), true, "test")
+		for i in 60 * 12:
+			if volant.en_vol_de_combat() and volant._transit >= 1.0:
 				break
+			await physics_frame
+		_duel.vol.arreter()
+		_duel.vol._avant_la_suivante = 60.0
+		_personnage().restaurer_tout()
+		combat._recharges.clear()
+		var runes: Node = volant.cible.get_node("Runes")
+		await _images(10)
+		runes._montrees = 10.0
+		runes.allumees = 5
+		for i in 60 * 10:
+			_duel.vol._avant_la_suivante = 60.0
+			if runes.salve_en_cours():
+				break
+			await physics_frame
+		var part: bool = runes.salve_en_cours()
+		var avant: int = stats.pv_courants
+		var pv: int = volant.cible.personnage.obtenir_pv()
+		for i in 60 * 3:
+			_duel.vol._avant_la_suivante = 60.0
+			if geste != "" and runes.salve_en_cours() and runes._salve_dans <= 0.18 and not combat.bouclier_leve() and not combat.en_dash():
+				combat.lancer(geste)
+			await physics_frame
 		var perte := float(avant - int(stats.pv_courants)) / float(stats.pv_max)
-		_verifier(absf(perte - float(cas[3])) < 0.02 and _duel.est_ouverte() == cas[4] and _duel.coups.compte == int(cas[4]),
-			"%s : %.0f %% de vie perdue, roche %s, %d coup entre eux" % [cas[0], perte * 100.0, "ouverte" if _duel.est_ouverte() else "fermée", _duel.coups.compte])
-		_verifier(doree == (cas[1] < 8.0), "%s : le bord %s l'or qui se pare" % [cas[0], "prend" if doree else "ne prend pas"])
+		var rendu: float = float(pv - volant.cible.personnage.obtenir_pv()) / volant.cible.personnage.obtenir_pv_max()
+		_verifier(part and absf(perte - (0.25 if geste == "" else 0.0)) < 0.03 and (rendu > 0.02) == (geste == "blocage"),
+			"en vol, %s : %.0f %% de vie perdue, Vorndrak en perd %.1f %%" % [geste if geste != "" else "sans réponse", perte * 100.0, rendu * 100.0])
 
 
 # Dix coups du sol, puis dix en volant, par le vrai chemin des coups : tous comptent, et en vol

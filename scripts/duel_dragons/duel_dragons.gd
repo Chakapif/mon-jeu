@@ -646,7 +646,8 @@ func _vorndrak_libre() -> bool:
 ## continue de s'approcher.
 func choisir() -> void:
 	cethiel._entrer(cethiel.Phase.PAUSE, 0.1)
-	if griffe() or cethiel._salve.en_cours() or _a_deux and (temps != Temps.ATTAQUER or _lancee) or not espace.pret:
+	# Une salve dorée demande déjà un dash ou une parade : rien d'autre ne part avant l'impact.
+	if _salve_doree_en_cours() or griffe() or cethiel._salve.en_cours() or _a_deux and (temps != Temps.ATTAQUER or _lancee) or not espace.pret:
 		return
 	if seule() and _rage_dans <= 0.0:
 		_charger_de_rage()
@@ -1320,7 +1321,7 @@ func _menaces() -> Array:
 			float(salve._reglages["annonce"]) + i * float(salve._reglages["intervalle"]) - salve.temps])
 	for porteur: Node3D in [cethiel, combat.cible]:
 		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
-		if runes != null and runes.salve_en_cours():
+		if runes != null and runes.salve_en_cours() and runes.doree == null:
 			zones.append([runes.dans_la_zone, runes._salve_dans])
 	return zones
 
@@ -1339,9 +1340,32 @@ func _reste_une_issue(zones: Array, secondes: float) -> bool:
 	return false
 
 
-## Ses propres runes, parées par le joueur au dernier moment (runes_boss.gd).
-func recevoir_ses_runes() -> void:
-	coups.toucher_un_dragon("cethiel", "cethiel", "runes renvoyées")
+## Ses propres runes, parées par le joueur (runes_boss.gd). Vorndrak y perd une part de sa
+## vie même en vol, où les coups de Cethiel ne comptent plus.
+func recevoir_ses_runes(qui := "cethiel") -> void:
+	if qui == "cethiel":
+		coups.toucher_un_dragon("cethiel", "cethiel", "runes renvoyées")
+	elif est_la("vorndrak"):
+		combat.cible.subir_degats(roundi(combat.cible.personnage.obtenir_pv_max() * float(coups.fiche("runes renvoyées")["entre_eux"])))
+		attaques._jouer_son("rugissement", combat.cible.global_position)
+		noter("Vorndrak reçoit ses propres runes")
+
+
+## Ce qui va frapper le joueur, runes à part : [dans combien de secondes, imparable].
+func menaces_a_venir() -> Array:
+	var ici := joueur.global_position
+	var liste := _menaces().filter(func(z: Array) -> bool: return z[0].call(ici)).map(func(z: Array) -> Array: return [z[1], false])
+	for feu: Arc in _feux():
+		if feu.debut > attaques._horloge and feu.menace(ici, feu.debut, 1.0):
+			liste.append([feu.debut - attaques._horloge, true])
+	return liste
+
+
+func _salve_doree_en_cours() -> bool:
+	for runes: Node in get_tree().get_nodes_in_group(&"runes_boss"):
+		if runes.doree != null and runes.salve_en_cours():
+			return true
+	return false
 
 
 # --- Les coups qu'ils se donnent -----------------------------------------------------------------

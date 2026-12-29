@@ -131,7 +131,7 @@
 		"crachat": { "prix": "mineure", "entre_eux": 0.02 },
 		"charge en vol": { "prix": "majeure", "entre_eux": 0.0 },
 		"coup de queue": { "prix": "mineure", "entre_eux": 0.0 },
-		"runes": { "prix": "majeure", "entre_eux": 0.03 },
+		"runes": { "prix": "majeure", "entre_eux": 0.03, "imparable": true },
 		"runes renvoyées": { "prix": "majeure", "entre_eux": 0.03, "ouvre_s": 2.5, "dit": "runes renvoyées" }
 	},
 
