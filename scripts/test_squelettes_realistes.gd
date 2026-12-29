@@ -17,6 +17,11 @@ const TAILLES := {
 	"squelette-archer": 2.1, "mage-draugr": 2.25, "brute-draugr": 3.0, "chef-draugr": 2.5,
 }
 const TRIANGLES_MAX := 15000
+## Gestes que le jeu joue par leur nom chez n'importe quel ennemi ; les quatre derniers
+## servent à la branche « combats plus vifs » (#464).
+const GESTES := ["Idle", "Idle_B", "Idle_Combat", "Walking_A", "Walking_Backwards", "Running_A", "Running_B", "Running_C",
+	"Hit_A", "Hit_B", "Death_A", "Death_B", "Death_C_Skeletons", "Cheer", "Taunt_Longer",
+	"1H_Melee_Attack_Jump_Chop", "Dodge_Backward", "Running_Strafe_Left", "Running_Strafe_Right"]
 
 var _echecs := 0
 
@@ -95,6 +100,9 @@ func _tester_modele(nom: String) -> void:
 	_verifier(triangles <= TRIANGLES_MAX, "%s : %d triangles" % [nom, triangles])
 	_verifier(absf(haut - TAILLES[nom]) < 0.2, "%s : %.2f m de haut (attendu %.2f)" % [nom, haut, TAILLES[nom]])
 	_verifier(modele.find_child("*Eyes*", true, false) != null, "%s : des yeux à part" % nom)
+	var lecteur: AnimationPlayer = modele.find_children("*", "AnimationPlayer", true, false)[0]
+	var manquants := GESTES.filter(func(geste: String) -> bool: return not lecteur.has_animation(geste))
+	_verifier(manquants.is_empty(), "%s : tous les gestes communs %s" % [nom, manquants])
 	modele.free()
 
 
