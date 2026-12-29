@@ -18,6 +18,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const BRAISE := Color(1.0, 0.42, 0.12, 0.85)
 const MODELES := "res://assets/nature/%s.glb"
+const NUEES := "res://scripts/effets_dragons/nuees.gd"
 const DEGAGE := 1.0  # m de vide voulus autour d'un rocher
 
 var duel: Node  # duel_dragons.gd
@@ -92,8 +93,39 @@ func _annoncer(combien: int) -> void:
 func _dessiner_l_annonce(place: Vector3, tour: PackedVector3Array, duree: float) -> Node3D:
 	var effets: GDScript = duel.effets_dragons()
 	if effets != null and effets.reglages()["attaques"].has("chute"):
-		return effets.annoncer(duel.cethiel, "chute", "cethiel", tour, place, duree)
+		# La fente est large et les mottes hautes : on la voit dans l'herbe. Pas de bord de
+		# braise, ce n'est pas un coup.
+		var fiche: Dictionary = effets.reglages()["attaques"]["chute"].duplicate(true)
+		fiche["bord"] = effets.reglages()["bords"][fiche["geste"]]
+		fiche["levees"] = 0.9
+		fiche["sol"].merge({"fend_m": 0.45, "leve_m": 0.75, "tremble": 1.0, "couve": 0.35}, true)
+		var zone: Node3D = effets.annoncer(duel.cethiel, "chute", "cethiel", tour, place, duree, {"fiche": fiche})
+		_faire_sauter_des_cailloux(zone, duree)
+		return zone
 	return Effets.lisere(duel.cethiel, tour, 0.4, BRAISE, duel.attaques.RECHERCHE_SOL)
+
+
+# Des cailloux qui sautent sur place et un peu de poussière, tant que la terre se fend.
+func _faire_sauter_des_cailloux(zone: Node3D, duree: float) -> void:
+	if zone == null or not ResourceLoader.exists(NUEES):
+		return
+	var nuees: GDScript = load(NUEES)
+	var pierres := PackedFloat32Array()
+	var poussiere := PackedFloat32Array()
+	for i in 46:
+		var ou := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * rayon() * sqrt(randf())
+		nuees.grain(pierres, ou, Vector3(randf_range(-0.8, 0.8), randf_range(2.0, 5.0), randf_range(-0.8, 0.8)), randf() * duree * 0.6,
+			0.8, randf_range(0.08, 0.28), Vector3(11.0, 0.0, randf_range(-7.0, 7.0)), randf())
+	for i in 14:
+		var ou := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * rayon() * randf()
+		nuees.grain(poussiere, ou, Vector3.UP * randf_range(0.6, 1.6), randf() * duree * 0.6, randf_range(0.9, 1.5),
+			randf_range(1.0, 2.0), Vector3(0.0, 0.6, randf_range(-0.8, 0.8)), randf(), 0.8)
+	var saute: Node3D = (load("res://scripts/duel_dragons/cailloux_qui_sautent.gd") as GDScript).new()
+	zone.add_child(saute)
+	var matiere: Dictionary = zone.matiere
+	saute.nuages = [nuees.nuee(saute, nuees.PIERRES, nuees.caillou(3), pierres, {"teinte": Color(String(matiere["roche"])), "boucle_s": 0.9}),
+		nuees.nuee(saute, nuees.FUMEE, nuees.carre(), poussiere, {"teinte": Color(String(matiere["poussiere"])), "boucle_s": 1.5, "opacite": 0.6})]
+	saute.reste = duree + 0.3
 
 
 # En relief, la terre éclate quand le rocher sort, puis se repose toute seule.
