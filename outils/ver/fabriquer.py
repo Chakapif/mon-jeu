@@ -83,12 +83,12 @@ def dent(f, base, vers, dehors, long, epais, casse, g, b, cotes=8, rangs=7, chai
     courbe = -.42 * long * T ** 2; p = base + vers * (T * long)[..., None] + y * courbe[..., None] + x * (np.cos(A) * r)[..., None] + y * (np.sin(A) * r * .72)[..., None]
     if casse < 1: p[-1] += vers * (.10 * long * b(np.stack([np.cos(a) * 3 + g, np.sin(a) * 3, a * 0], -1), 1.4, 2))[..., None]
     sale = np.clip(1.15 * T + .25 * b(np.stack([np.cos(A) + g * 9, np.sin(A), T * 3], -1), 1.5, 3), 0, 1); teinte = .48 + .60 * sale; col = np.stack([teinte, teinte * (.80 + .19 * sale), teinte * (.62 + .34 * sale)], -1)
-    f.grille(p, np.stack([T * .55 + g * 3, A / (2 * PI) * .6 + g], -1), col.reshape(-1, 3))
+    f.grille(p, np.stack([T * .55 + g * 3, A / (2 * PI) * .6 + g], -1), col.reshape(-1, 3), envers=True)
     if chair is not None:
         T2, A2 = np.meshgrid(np.array([-.12, .05, .15, .19]), a, indexing="ij"); gon = epais * np.interp(T2, [-.12, .05, .15, .19], [2.3, 1.75, 1.35, .98]) * (1 + .12 * np.sin(A2 * 2 + g * 20)); q = base + vers * (T2 * long)[..., None] + x * (np.cos(A2) * gon)[..., None] + y * (np.sin(A2) * gon * .85)[..., None]
-        chair.grille(q, np.stack([A2 / (2 * PI) * .4 + g, T2 * 1.8 + g], -1), np.repeat(np.interp(T2, [-.12, .19], [.35, .95]).reshape(-1, 1), 3, 1))
+        chair.grille(q, np.stack([A2 / (2 * PI) * .4 + g, T2 * 1.8 + g], -1), np.repeat(np.interp(T2, [-.12, .19], [.35, .95]).reshape(-1, 1), 3, 1), envers=True)
     if casse < 1:
-        m = p[-1, :-1].mean(0) - vers * .05 * long; k = cotes; q = np.vstack([p[-1, :-1], m]); tri = [[i, (i + 1) % k, k] for i in range(k)]
+        m = p[-1, :-1].mean(0) - vers * .05 * long; k = cotes; q = np.vstack([p[-1, :-1], m]); tri = [[(i + 1) % k, i, k] for i in range(k)]
         f.ajouter(q, np.stack([q @ x, q @ y], -1) * 1.5 + g, tri, np.tile([.5, .4, .3], (k + 1, 1)), np.tile(vers, (k + 1, 1)))
 
 def tete(nom, tour, fin, rangees):
@@ -148,7 +148,7 @@ def colonne(nom, graine, haut, penche=0.0):
             uv = q[..., [0, 2]] / 2.2; f.grille(q[:, ::-1], uv[:, ::-1], np.full((q.shape[0] * q.shape[1], 3), .92))
     # Le sable poussé contre le pied.
     n = 7; R, A = np.meshgrid(np.linspace(0, 1, n), a, indexing="ij"); large = 1.55 + .55 * np.cos(A - vent) + .25 * b(np.stack([np.cos(A), np.sin(A), A * 0], -1), 1.7, 3); r = .8 + (large - .8) * R; y = (.42 + .16 * np.cos(A - vent)) * (1 - R) ** 1.7 - .03 * R
-    s.grille(np.stack([np.cos(A) * r, y, np.sin(A) * r], -1)[:, ::-1], np.stack([np.cos(A) * r, np.sin(A) * r], -1)[:, ::-1] / 2.2, np.ones((r.size, 3))); glb(nom, {"pierre": f, "sable": s})
+    s.grille(np.stack([np.cos(A) * r, y, np.sin(A) * r], -1), np.stack([np.cos(A) * r, np.sin(A) * r], -1) / 2.2, np.ones((r.size, 3))); glb(nom, {"pierre": f, "sable": s})
 
 def tambour(nom, graine):
     """Un tambour tombé, couché dans le sable (axe sur X)."""
