@@ -35,6 +35,7 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ciblage.json"
 const Cadre := preload("res://scenes/cadre_cible.tscn")
 const Explosion := preload("res://scripts/explosion.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 
@@ -81,6 +82,13 @@ func _sur_personnage_clique(personnage: Node3D) -> void:
 
 
 func _sur_clic_dans_le_vide(point: Vector2) -> void:
+	# Un ennemi seulement à côté du curseur : le coffre, la porte ou l'arbre dessous
+	# passent d'abord, hors combat (butin_joueur.gd).
+	var butin := ToucheFouiller.butin_joueur(self)
+	if butin != null and Catalogue.systeme_actif(butin.SYSTEME_VISE) \
+			and butin.premier_sous(point) != butin.Vise.ENNEMI:
+		perdre()
+		return
 	attaquer(ennemi_sous(point))
 
 

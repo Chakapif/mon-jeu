@@ -77,6 +77,7 @@
 	"etourdi_sans_etoiles": true,
 	"zones_en_relief": true,
 	"textes_clic_droit": true,
+	"clic_ce_qui_est_vise": true,
 	"attaque_1_zone": true,
 	"roi_dechu": true,
 	"construction": true,

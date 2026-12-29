@@ -30,6 +30,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
+| Le clic droit va à ce qui est sous le curseur | jouable |
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
@@ -532,6 +533,21 @@ L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géa
 |---|---|---|---|
 | Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
 | Force de la nébuleuse | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+
+## Le clic droit va à ce qui est sous le curseur
+
+**État** : jouable (suivi : [#64](https://github.com/Chakapif/mon-jeu/issues/64))
+
+Un clic droit bref sert d'abord au personnage sous le curseur, puis au coffre, à la porte ou à l'arbre à portée, puis à l'ennemi ; le corps à fouiller vient en dernier, et seulement s'il est visé ou tout près du curseur. En combat, l'ennemi passe avant le coffre, la porte et l'arbre. Maëlle répond au premier clic, même juste après un combat. Un même message ne s'empile plus.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Finir la quête de Maëlle, tirer une flèche, puis cliquer sur elle aussitôt : elle répond. Cliquer à côté d'un corps, puis dessus.
+- **Pour le mettre dans le jeu** : Mettre "clic_ce_qui_est_vise": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Fouille : écart permis autour d'un corps à portée (pixels) | 120 | 120 | `scripts/bdd/data/butin.json` |
+| Fouille : écart permis autour d'un corps trop loin (pixels) | 45 | 45 | `scripts/bdd/data/butin.json` |
 
 ## Cibler au clic gauche
 
