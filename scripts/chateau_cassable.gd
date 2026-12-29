@@ -95,12 +95,15 @@ func _poser_une_porte(nom: String, fiche: Dictionary, chateau: Node) -> void:
 		murs[fiche["pan"]].ouvrir_une_arche(le_long,
 			Vector2(fiche["ouverture_m"][0], fiche["ouverture_m"][1]), fiche.get("arche_faite", false))
 		porte.mur_autour = murs[fiche["pan"]]
+	else:
+		porte.demi_pan = _demi_largeur(pan)
 	var repere := pan.global_transform.orthonormalized() * Transform3D(Basis.IDENTITY, Vector3(le_long, 0.0, 0.0))
 	var dehors := repere.origin - Vector3(reglages["centre"][0], 0.0, reglages["centre"][1])
 	if repere.basis.z.dot(dehors) < 0.0:
 		repere.basis = repere.basis.rotated(Vector3.UP, PI)
 	add_child(porte)
 	porte.global_transform = repere
+	porte.mur_a_ouvrir = porte.mur_autour if porte.mur_autour != null else _le_mur_le_plus_proche(repere.origin)
 	porte.ouvrir_les_chemins()
 	portes[nom] = porte
 	AReparer.poser(porte, Vector3(0.0, porte.ouverture.y / 2.0, -float(fiche["recul_m"])),
@@ -111,6 +114,23 @@ func _poser_une_porte(nom: String, fiche: Dictionary, chateau: Node) -> void:
 			"combien": func() -> int: return int(fiche["reparer"]) if porte.est_perce() else 0,
 			"reparer": porte.reparer,
 		})
+
+
+func _le_mur_le_plus_proche(point: Vector3) -> Node3D:
+	var choisi: Node3D = null
+	for mur: Node3D in murs.values():
+		if choisi == null or mur.pan.global_position.distance_to(point) < choisi.pan.global_position.distance_to(point):
+			choisi = mur
+	return choisi
+
+
+# Du milieu d'un pan à son bout, d'après ce qui y arrête un corps.
+func _demi_largeur(pan: Node3D) -> float:
+	var demi := 0.0
+	for forme: CollisionShape3D in pan.find_children("*", "CollisionShape3D", true, false):
+		var boite := pan.global_transform.affine_inverse() * forme.global_transform * forme.shape.get_debug_mesh().get_aabb()
+		demi = maxf(demi, maxf(-boite.position.x, boite.end.x))
+	return demi
 
 
 # --- La sauvegarde -------------------------------------------------------------------
