@@ -240,8 +240,7 @@ func attirer(homme: Mercenaire) -> void:
 	for ennemi: Node3D in siege.ennemis_vivants():
 		if ennemi.marche is Mission and ennemi.marche.cible == siege.cible() \
 				and ennemi.global_position.distance_to(homme.global_position) <= float(homme.fiche["attire_m"]):
-			ennemi.marche.suivante = func(_lui: Node) -> Node3D: return siege.cible()
-			ennemi.marche.viser(homme.cible)
+			ennemi.marche.viser(homme.cible)  # lui tombé, il revient au coffre (siege.gd)
 
 
 func blesser(ennemi: Node3D, part: float) -> void:

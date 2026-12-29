@@ -98,7 +98,7 @@ func _un_ennemi(pres_de: Node3D, ecart: float) -> CharacterBody3D:
 	ennemi.set_meta("chef", "")
 	ennemi.position = Navigation.pour(_joueur).au_plus_pres(pres_de.global_position + Vector3(ecart, 0, 0)) + Vector3.UP * 0.1
 	_siege.add_child(ennemi)
-	Mission.donner(ennemi, _siege.cible())
+	Mission.donner(ennemi, _siege.cible()).suivante = _siege._retour_au_coffre
 	_siege._vivants.append(ennemi)
 	return ennemi
 
@@ -152,6 +152,7 @@ func _tester_la_gardienne() -> void:
 	_presser()
 	_mettre_a_l_abri()
 	_siege.commencer(1)
+	_siege._attente = 1000.0  # aucune vague : elle garderait une autre porte, loin de ces trois-là
 	_payer_le_groupe()
 	_sac.pieces = int(_compagnie.en_plus()["prix"])
 	_compagnie.recruter_en_plus()
@@ -180,6 +181,12 @@ func _tester_la_gardienne() -> void:
 
 func _tester_suivre() -> void:
 	print("-- « Suivez-moi » --")
+	_presser()
+	_mettre_a_l_abri()
+	_siege.commencer(1)
+	_siege._attente = 1000.0
+	_payer_le_groupe()
+	await _images(3)
 	var bouclier: Node3D = _compagnie.membres[0]
 	var zone: Node3D = bouclier.get_node("ZoneACliquer")
 	_verifier(zone.texte.call().contains("Suivez-moi") and zone.clic_droit(), "clic droit sur le bouclier")
@@ -217,10 +224,10 @@ func _tester_mourir_avec_le_chef() -> void:
 	_payer_le_groupe()
 	var chef := func() -> Node3D:
 		for e: Node3D in _siege.ennemis_vivants():
-			if e.get_meta("chef") != "":
+			if e.get_meta("chef") != "" and (not e.has_method("est_sorti") or e.est_sorti()):  # sous terre, rien ne le blesse
 				return e
 		return null
-	await _attendre(func() -> bool: return chef.call() != null, 10.0)
+	await _attendre(func() -> bool: return chef.call() != null, 15.0)
 	_verifier(_compagnie.debout().size() == 5, "les cinq sont là")
 	chef.call().subir_degats(10000000)
 	_verifier(await _attendre(func() -> bool: return _compagnie.debout().is_empty(), 3.0) >= 0.0, "ils se jettent devant le héros, et tombent")
