@@ -28,16 +28,13 @@ void fragment() {
 	if (avant_la_limite(monde) < 0.0) {
 		discard;
 	}
-	float dedans;
-	float le_long;
-	mesurer_ou(place, vec2(0.0, lu.x), dedans, le_long);
 	float large = textureLod(bruit, vec2(lu.x * 0.10 + TIME * 0.012, 0.21), 1.0).r;
 	float fin = textureLod(bruit, vec2(lu.x * 0.31 - TIME * 0.02, 0.63), 0.5).b;
 	float rai = smoothstep(0.35, 0.75, large) * (0.35 + 0.9 * smoothstep(0.3, 0.75, fin));
 	// Chacun a sa hauteur, et se perd en montant.
 	float haut = mix(0.45, 1.0, large) * (0.4 + 0.6 * part);
 	float monte = pow(clamp(1.0 - lu.y / haut, 0.0, 1.0), 1.7);
-	float vif = rai * monte * smoothstep(0.0, 0.12, part) * tient() * mix(1.0, 0.35, devant) * step(dedans, 0.06);
+	float vif = rai * monte * smoothstep(0.0, 0.12, part) * tient() * mix(1.0, 0.35, devant) * (1.0 - entre_deux_zones(place));
 	vif = min(vif, 1.0) * smoothstep(3.5, 7.0, length(VERTEX));  // tout près de la caméra, ils voileraient l'image
 	vif = mix(vif, 1.0 - (1.0 - vif) * (1.0 - vif), clair);  // plus dense, là où la lumière ne suffit pas
 	// En plein jour, un rayon se voit à son cœur presque blanc, bordé d'or sombre : pas à un voile.
