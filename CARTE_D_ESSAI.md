@@ -49,6 +49,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
 | Éléphant de guerre | jouable |
+| Les ennemis entrent te chercher | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
@@ -105,7 +106,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
-| Vagues : moins d'ennemis, plus solides | en préparation |
+| Vagues : moins d'ennemis, plus solides | jouable |
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -725,10 +726,10 @@ Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. E
 
 **État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
 
-La grande tour du château a une vraie porte (un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m.
+La grande tour du château a une vraie porte (un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m. Un petit escalier relie les deux niveaux du toit.
 
 - **Où** : Dans la cour du château, en face de la porte.
-- **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes y entrent et montent te chercher.
 - **Pour le mettre dans le jeu** : Mettre "donjon_ouvert": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -799,6 +800,21 @@ Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, pu
 | archers : temps entre deux tirs, en fois le leur | 1.6 | 1.6 | `scripts/bdd/data/pnjs.json` |
 | secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
 
+## Les ennemis entrent te chercher
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les quatre tours du dôme, la tour de guet et le donjon, et montent jusqu'au toit. Ils montent tous en même temps. Une porte fermée les retient 2 secondes, moins s'ils sont plusieurs. Les vagues arrivent devant la porte. Les plus gros (boss, éléphants) restent dehors.
+
+- **Où** : Dans toutes les tours et le donjon ; « Y aller » mène devant la tour Sud.
+- **Comment l'essayer** : Attirer des squelettes, entrer, refermer la porte derrière soi (clic droit) et monter. Ou lancer une vague (/vague) et l'attendre sur le toit.
+- **Pour le mettre dans le jeu** : Avec des bâtiments ouverts (fiches « Donjon ouvert », « Tour de guet ouverte » ou « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « ennemis_dans_les_tours » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps pour forcer la porte, seul (s) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
+| Où ils marchent à l'intérieur (zone_des_ennemis, entree_dehors, entree_dedans) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
+
 ## Ennemis qui s'entraident
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
@@ -860,7 +876,7 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 
 **État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
-Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa matière et de la poussière en retombent, son souffle se voit. Une jauge claire se vide sous sa barre de vie : c'est le moment de frapper, jusqu'à ce qu'elle soit vide. Il se redresse peu à peu. Pour le héros, la même chose, avec la jauge au milieu de l'écran. Aucune durée ne change.
+Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa matière et de la poussière en retombent, son souffle court se voit : c'est le moment de frapper. Il relève la tête peu à peu, et quand plus rien ne tombe, il va se reprendre. Rien ne flotte au-dessus de lui. Pour le héros, la même chose, avec la vue qui se brouille un peu et une jauge fine au milieu de l'écran. Aucune durée ne change.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Lancer la foudre sur un squelette, ou en projeter un contre un mur avec 1.
@@ -870,9 +886,9 @@ Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa mati�
 |---|---|---|---|
 | Tête : tombe de (degrés) | 46 | 46 | `scripts/bdd/data/etourdi.json` |
 | Corps : balance de (degrés) | 7 | 7 | `scripts/bdd/data/etourdi.json` |
-| Souffle toutes les (s) | 1.1 | 1.1 | `scripts/bdd/data/etourdi.json` |
-| Squelette : morceaux qui tombent | 11 | 11 | `scripts/bdd/data/etourdi.json` |
-| Jauge : épaisseur (m) | 0.07 | 0.07 | `scripts/bdd/data/etourdi.json` |
+| Souffle toutes les (s) | 0.8 | 0.8 | `scripts/bdd/data/etourdi.json` |
+| Squelette : morceaux qui tombent | 18 | 18 | `scripts/bdd/data/etourdi.json` |
+| Héros : flou de la vue (0 : net) | 1.5 | 1.5 | `scripts/bdd/data/etourdi.json` |
 
 ## Gardiens des îles
 
@@ -1646,7 +1662,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
 - **Où** : Au sud-ouest de la cour du château, la tour ronde.
-- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes y entrent et montent te chercher.
 - **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1661,14 +1677,14 @@ La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme
 On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
 
 - **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
-- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis montent sur le perron et t'y attaquent, mais n'entrent pas ; de l'intérieur, tes coups ne les blessent pas non plus (« Bloqué »).
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis entrent et montent te chercher. Les plus gros (boss, éléphants) restent dehors : de l'intérieur, tes coups ne les blessent pas (« Bloqué »).
 - **Pour le mettre dans le jeu** : Avec le dôme (fiche « Dôme magique »), mettre aussi "tours_du_dome": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
 | Rayon du cristal, au plus large (m) | voir le fichier | voir le fichier | `scripts/tour_du_dome.gd` |
-| Coups donnés de l'intérieur sans effet sur les ennemis (abri_sans_tirs) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
+| Coups donnés de l'intérieur sans effet sur les ennemis qui n'entrent pas (abri_sans_tirs) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
 
 ## Tout perdu à la mort
 
@@ -1772,12 +1788,12 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 
 ## Vagues : moins d'ennemis, plus solides
 
-**État** : en préparation (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
 
-Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Éteint pour l'instant ; les modèles sont provisoires.
+Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Les modèles sont provisoires : les squelettes d'aujourd'hui, agrandis.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : L'allumer dans F1 (« Vagues : moins d'ennemis, plus solides »), puis Entrée et /vague 9.
+- **Comment l'essayer** : Entrée, puis /vague 9. F1 l'éteint (« Vagues : moins d'ennemis, plus solides »), pour comparer.
 - **Pour le mettre dans le jeu** : Mettre "vagues_solides": true dans scripts/bdd/data/systemes.json, avec « vagues ».
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
