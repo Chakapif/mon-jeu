@@ -61,6 +61,28 @@ static func a_plat(nom: String, sombre := false) -> StandardMaterial3D:
 	return _faites[cle]
 
 
+## L'os des côtes. Loin des flammes, il n'a que sa lueur : sans ombre dedans, il ferait une
+## plaque. Le tour de l'os est la hauteur de l'image : claire devant, noire contre la chair.
+static func os_rond() -> StandardMaterial3D:
+	if not _faites.has("os rond"):
+		var habit: StandardMaterial3D = matiere("os", true).duplicate()
+		_faites["os rond"] = habit
+		var image: Image = habit.albedo_texture.get_image()
+		if image == null:  # sans écran, pas d'image à ombrer
+			return habit
+		if image.is_compressed():
+			image.decompress()
+		image.clear_mipmaps()
+		image.resize(256, 64, Image.INTERPOLATE_LANCZOS)
+		for y in 64:
+			var devant := maxf(cos((y + 0.5) / 64.0 * TAU + 0.5), 0.0)  # un peu plus clair dessus
+			for x in 256:
+				image.set_pixel(x, y, image.get_pixel(x, y) * Color(devant, devant, devant))
+		image.generate_mipmaps()
+		habit.emission_texture = ImageTexture.create_from_image(image)
+	return _faites["os rond"]
+
+
 ## Donne à chaque surface d'un modèle la matière qui porte son nom.
 static func habiller(modele: Node3D, sombre := false) -> void:
 	for morceau: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
