@@ -64,6 +64,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
 - [ ] Carte d'essai : infernal (`Entrée`, puis `/infernal`) : voit-on venir son coup ? trop fort, trop long à tuer (environ 16 s de coups) ? sa chaleur gêne-t-elle à l'épée ?
 - [ ] Carte d'essai : météorites (`Entrée`, puis `/meteorite`) : 2,5 s suffisent pour sortir de la zone ? un quart de la vie et 5 m de recul, assez ? une toutes les 90 s, trop souvent ?
+- [ ] Carte d'essai : plonger depuis le vol plané (`Entrée`, puis `/plongeon`, puis touche 1) : le rebond est faisable ? on enchaîne combien de plongeons ? trop fort contre un groupe ?
 - [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
 - [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
 - [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat

@@ -1,0 +1,151 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "plongeon",
+ "type": "object",
+ "properties": {
+  "_lisez_moi": {
+   "type": "string"
+  },
+  "hauteur_min_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "hauteur_pleine_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "elan_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vitesse": {
+   "type": "number",
+   "minimum": 5
+  },
+  "virage_deg_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "pente_min_deg": {
+   "type": "number",
+   "minimum": 0
+  },
+  "portee_cible_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "duree_max_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "rayon_min_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "rayon_max_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "part_de_l_ennemi_min": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "part_de_l_ennemi_max": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "part_du_colosse_min": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "part_du_colosse_max": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "recul_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "fenetre_avant_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "fenetre_apres_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "rebond_touche": {
+   "type": "number",
+   "minimum": 0
+  },
+  "rebond_vide": {
+   "type": "number",
+   "minimum": 0
+  },
+  "rebond_min_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "rebond_max_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vitesse_du_rebond": {
+   "type": "number",
+   "minimum": 0
+  },
+  "repos_touche_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "repos_rate_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "trou_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "essai_recul_m": {
+   "type": "number",
+   "minimum": 0
+  },
+  "essai_hauteur_m": {
+   "type": "number",
+   "minimum": 0
+  }
+ },
+ "required": [
+  "hauteur_min_m",
+  "hauteur_pleine_m",
+  "elan_s",
+  "vitesse",
+  "virage_deg_s",
+  "pente_min_deg",
+  "portee_cible_m",
+  "duree_max_s",
+  "rayon_min_m",
+  "rayon_max_m",
+  "part_de_l_ennemi_min",
+  "part_de_l_ennemi_max",
+  "part_du_colosse_min",
+  "part_du_colosse_max",
+  "recul_m",
+  "fenetre_avant_s",
+  "fenetre_apres_s",
+  "rebond_touche",
+  "rebond_vide",
+  "rebond_min_m",
+  "rebond_max_m",
+  "vitesse_du_rebond",
+  "repos_touche_s",
+  "repos_rate_s",
+  "trou_s",
+  "essai_recul_m",
+  "essai_hauteur_m"
+ ]
+}
