@@ -2,9 +2,8 @@ extends RefCounted
 ## =============================================================================
 ## conduite.gd — Prendre la main sur le déplacement d'un joueur, puis la rendre
 ## =============================================================================
-## L'aimant et le rail portent le joueur : pendant ce temps player.gd ne calcule
-## plus rien. Le bouclier, les sorts et la mort marchent toujours.
-## Pourra servir aux courants du Kraken et au Griffon.
+## L'aimant porte le joueur : pendant ce temps player.gd ne calcule plus rien. Le
+## bouclier, les sorts et la mort marchent toujours.
 
 const SAUT := "kaykit/Jump_Full_Short"
 
@@ -41,6 +40,20 @@ static func libre(joueur: CharacterBody3D) -> bool:
 
 static func vivant(joueur) -> bool:
 	return is_instance_valid(joueur) and joueur.get_node("CombatJoueur").est_vivant()
+
+
+## Vrai pendant qu'il dashe.
+static func dashe(joueur: Node3D) -> bool:
+	return joueur.get_node("CombatJoueur")._dash_restant > 0.0
+
+
+## Dans combien de secondes sa capacité [param id] sera prête, bouclier baissé compris.
+static func prete_dans(joueur: Node3D, id: String) -> float:
+	var combat := joueur.get_node("CombatJoueur")
+	var fiche := Catalogue.obtenir_capacite(id)
+	if fiche.get("effet", "") == "blocage" and combat.bouclier_leve():
+		return combat._bouclier + float(fiche["delai_recharge"])
+	return combat.recharge_restante(id)
 
 
 ## Pose le joueur quelque part, sans glissade à l'écran.

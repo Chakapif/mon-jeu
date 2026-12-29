@@ -42,7 +42,7 @@ Un fichier par phrase : `assets/voix/boss_final/<esprit>/<nom>_<n>.ogg` (ou `.wa
 | Nom | Esprits | Moment | Qui l'appelle |
 |---|---|---|---|
 | `vaincu` | les cinq | son miniboss est vaincu | la plateforme : `punitions.voix.dire(element, "vaincu", 1)` |
-| `circuit` | air, eau, feu, terre | son morceau du circuit commence | la plateforme de la foudre |
+| `circuit` | air, eau, feu, terre | le passage de son thème commence | la plateforme de la foudre |
 | `detruit` | les cinq | son élément est détruit, la phrase est coupée net | l'ossature |
 | `appel` | les cinq | à la fin, il appelle son miniboss | l'ossature |
 
