@@ -43,6 +43,7 @@ func _lancer() -> void:
 	_tester_au_sol()
 	_tester_les_coffres()
 	await _tester_les_mannequins()
+	_tester_les_etals()
 	for carte: String in ["jeu", "jeanzantest"]:
 		await _ouvrir(carte)
 		_garder_les_anciens(carte)
@@ -191,6 +192,28 @@ func _tester_les_mannequins() -> void:
 	await _images(60)
 	_verifier(un._paille.basis.is_equal_approx(Basis()), "puis il revient droit")
 	_verifier(un.est_vivant(), "et ne meurt pas")
+
+
+# Les deux mannequins de Roland et les marchandises du marché : à la place des anciens,
+# avec la même collision, posés et jamais plus grands qu'un étal ne peut porter.
+func _tester_les_etals() -> void:
+	for cote: String in ["MannequinGauche", "MannequinDroit"]:
+		var mannequin: Node3D = current_scene.get_node("Essais/MaitreDArmes/" + cote)
+		var forme: CylinderShape3D = mannequin.get_node("Forme").shape
+		var boite := _boite(mannequin.get_node("Modele"))
+		_verifier(_vient_de(mannequin.get_node("Modele"), "mannequin") and forme.height == 1.9 and forme.radius == 0.4,
+			"%s de Roland : en paille, même collision" % cote)
+		_verifier(absf(boite.end.y - mannequin.global_position.y - 1.84) < 0.1, "%s : la taille de l'ancien (%.2f m)" % [cote, boite.end.y - mannequin.global_position.y])
+	var marche: Node3D = current_scene.find_child("EtalPotions", true, false).get_parent()
+	var etals: Dictionary = ObjetsRealistes.fiche()["etals"]
+	for chemin: String in etals:
+		var objet := marche.get_node_or_null(chemin) as Node3D
+		if etals[chemin]["modele"] == "":
+			_verifier(objet == null, chemin + " : parti")
+			continue
+		var bas := _boite(objet).position.y - (objet.get_parent() as Node3D).global_position.y
+		_verifier(objet.scene_file_path == etals[chemin]["modele"] and absf(bas - float(etals[chemin]["hauteur"])) < 0.03,
+			"%s : %s, posé à %.2f m" % [chemin, objet.scene_file_path.get_file(), bas])
 
 
 # --- Les autres cartes --------------------------------------------------------------
