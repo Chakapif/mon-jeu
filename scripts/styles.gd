@@ -189,7 +189,7 @@ static func avec_sa_tenue(coiffe: Dictionary, style: String) -> bool:
 
 ## Le bonus d'un objet, sa rareté comprise si elle compte pour lui. Le livre et
 ## l'anneau valent plus avec la tenue de leur [param style], le chapeau et la couronne
-## y ajoutent des dégâts à leur critique.
+## y ajoutent des dégâts à ce qu'ils donnent toujours.
 static func bonus_de(cle: String, style := "") -> Dictionary:
 	var id := sans_rarete(cle)
 	var rarete := str(Catalogue.obtenir_objet(cle).get("rarete", ""))
@@ -203,12 +203,18 @@ static func bonus_de(cle: String, style := "") -> Dictionary:
 	var coiffes: Dictionary = reglages()["coiffes"]
 	if coiffes["donne"].has(id):
 		var coiffe: Dictionary = coiffes["donne"][id]
-		var part := float(coiffes["pour_cent"].get(rarete, 0.0)) / 100.0
-		var resultat := {"critique": [1.0, part]}
-		if avec_sa_tenue(coiffe, style):
-			resultat[coiffe["bonus"]] = [1.0 + part, 0]
+		var part := _pour_cent_de_la_coiffe(cle) / 100.0
+		var resultat := {}
+		for quand in ["toujours", "avec_la_sienne"] if avec_sa_tenue(coiffe, style) else ["toujours"]:
+			for nom: String in coiffe[quand]:
+				var sens: Array = coiffe[quand][nom]
+				resultat[nom] = [1.0 + float(sens[0]) * part, float(sens[1]) * part]
 		return resultat
 	return reglages()["bonus"].get(id, {})
+
+
+static func _pour_cent_de_la_coiffe(cle: String) -> float:
+	return float(reglages()["coiffes"]["pour_cent"].get(Catalogue.obtenir_objet(cle).get("rarete", ""), 0.0))
 
 
 ## [param base] modifiée par ce que [param joueur] porte, puis par ses cartes.
@@ -275,7 +281,7 @@ static func description(objet: Dictionary, style := "") -> String:
 	var coiffe: Dictionary = reglages()["coiffes"]["donne"].get(sans_rarete(cle), {})
 	if not coiffe.is_empty():
 		var fin: String = reglages()["coiffes"]["textes"]["avec" if avec_sa_tenue(coiffe, style) else "sans"]
-		return texte.replace("{avec_sa_tenue}", fin.format(coiffe)).replace("{n}", nombre(bonus_de(cle, style)["critique"][1] * 100.0))
+		return texte.replace("{avec_sa_tenue}", fin.format(coiffe)).replace("{n}", nombre(_pour_cent_de_la_coiffe(cle)))
 	var son_style := str(reglages()["accessoires"]["donne"].get(sans_rarete(cle), {}).get("style", ""))
 	return texte.replace("{n}", _pour_cent(bonus_de(cle, style))).replace("{sien}", _pour_cent(bonus_de(cle, son_style)))
 

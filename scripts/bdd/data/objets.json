@@ -649,7 +649,7 @@
   "rarete": "commun",
   "degats": 0,
   "armure": 0,
-  "description": "+{n} % de critique : {n} % de chance de faire le double de dégâts. {avec_sa_tenue}",
+  "description": "Tu cours {n} % plus vite. {avec_sa_tenue}",
   "tags": [],
   "icone": "res://assets/icones/objets/gemme.svg",
   "modele": "",

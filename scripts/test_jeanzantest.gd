@@ -522,8 +522,8 @@ func _controler_les_raretes() -> void:
 			await _porter("casque", Butin.cle(cas[2], rarete["id"]))
 			facteurs.append("%.4f" % (Styles.degats(_joueur, 1000, capacite) / nu))
 		_verifier(facteurs == ["1.0500", "1.0600", "1.0800", "1.1100", "1.1500"], "%s, de commun à légendaire : %s" % [cas[2], facteurs])
-		_verifier(Styles.description(Catalogue.obtenir_objet(cas[2] + ":rare")).begins_with("+8 % ")
-			and Styles.description(Catalogue.obtenir_objet(cas[2])).begins_with("+5 % "), "« %s »" % Styles.description(Catalogue.obtenir_objet(cas[2] + ":rare")))
+		_verifier(Styles.description(Catalogue.obtenir_objet(cas[2] + ":rare")).contains("8 % ")
+			and Styles.description(Catalogue.obtenir_objet(cas[2])).contains("5 % "), "« %s »" % Styles.description(Catalogue.obtenir_objet(cas[2] + ":rare")))
 	var bonus: Dictionary = Styles.reglages()["bonus"]
 	_verifier(Styles.bonus_de("cape_elfe:rare") == bonus["cape_elfe"] and Styles.bonus_de("robe_magicien:legendaire") == bonus["robe_magicien"],
 		"la cape et la robe gardent leurs bonus à toutes les couleurs")

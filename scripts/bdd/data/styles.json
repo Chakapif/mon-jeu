@@ -103,7 +103,7 @@
 			]
 		}
 	},
-	"_coiffes": "Le chapeau et la couronne. pour_cent : selon leur rareté. Autant de critique avec toute tenue, et autant de « bonus » en plus avec celle de leur style (Styles.avec_sa_tenue()). textes : la fin de leur description, selon ce qu'il porte.",
+	"_coiffes": "Le chapeau et la couronne. pour_cent : selon leur rareté. toujours : ce qu'elles donnent avec toute tenue ; avec_la_sienne : ce qui s'y ajoute avec celle de leur style (Styles.avec_sa_tenue()). [1, 0] multiplie de ce pour cent, [0, 1] l'ajoute. textes : la fin de leur description, selon ce qu'il porte.",
 	"coiffes": {
 		"pour_cent": {
 			"commun": 5,
@@ -115,13 +115,15 @@
 		"donne": {
 			"chapeau_magicien": {
 				"style": "mage",
-				"bonus": "degats_magie",
+				"toujours": {"critique": [0, 1]},
+				"avec_la_sienne": {"degats_magie": [1, 0]},
 				"tenue": "robe de magicien",
 				"dit": "dégâts magiques"
 			},
 			"couronne_elfe": {
 				"style": "elfe",
-				"bonus": "degats_arc",
+				"toujours": {"vitesse": [1, 0]},
+				"avec_la_sienne": {"degats_arc": [1, 0]},
 				"tenue": "cape d'elfe",
 				"dit": "dégâts à l'arc"
 			}
