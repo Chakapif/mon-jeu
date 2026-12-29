@@ -93,7 +93,7 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("une_seule_fenetre"):
 		_une_seule_fenetre()
 	if Catalogue.systeme_actif("coffres"):
-		add_child(SCENE_COFFRES.instantiate())
+		_ajouter_au_decor(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.systeme_actif("tour_ouverte"):
@@ -216,6 +216,11 @@ func _changer_de_chateau() -> void:
 			etal.reparent(marche, false)
 		etals.free()
 	get_node("/root/Debug").noter("chateau", "Forteresse du Nord en place : %d bâtiments" % nouveau.get_child_count())
+
+
+## Un monde (scripts/monde/carte_monde.gd) y met chaque chose à sa place.
+func _ajouter_au_decor(ajout: Node3D) -> void:
+	add_child(ajout)
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.
