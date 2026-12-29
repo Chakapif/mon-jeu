@@ -20,6 +20,9 @@ const REACTION := 0.25
 const APPUI_S := 0.04
 const COTE_HAUT_M := 1.2     # jusqu'où il monte quand le Ver se tord
 const PAS_S := 0.1          # il regarde devant lui par dixièmes de seconde
+## Entre deux de ces pas, la pierre et lui se rapprochent de 1,8 m : à 0,25 m, elle le
+## frôlait et l'a touché une fois.
+const MARGE_PIERRE_M := 0.5
 const DETOUR_M := 2.2       # au-delà, il aime mieux attendre
 const TOURNE_RAD_S := 2.2   # la vue, pas plus vite qu'une main
 const SORTS := ["foudre", "boule_de_feu", "lancer_poignards"]
@@ -430,7 +433,7 @@ func _temps_sur(avance: float, ecart: float, allure: Montee, couloir: float) -> 
 			ecart += pas.y
 		for p: Dictionary in ventre.chutes.pierres:
 			if _a_plat_dans_la_pente(avance, ecart, p["avance"] - float(pierre["allure"]) * t, ventre.chutes.ecart_de_la_pierre(p)) \
-					< ventre.chutes.portee_pierre() + 0.25:
+					< ventre.chutes.portee_pierre() + MARGE_PIERRE_M:
 				return t
 		for g: Dictionary in ventre.chutes.gouttes:
 			if absf(g["reste"] - t) <= PAS_S and _a_plat_dans_la_pente(avance, ecart, g["avance"], g["ecart"]) < rayon_goutte:
