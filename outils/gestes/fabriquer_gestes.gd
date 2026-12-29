@@ -328,7 +328,7 @@ func _fabriquer(nom: String, recette: Dictionary, allure: float) -> Animation:
 		poses.reverse()
 	if recette.has("mele"):
 		_meler(poses, recette["mele"])
-	_retenir_sur_place(poses, recette.get("fixe", false))
+	_retenir_sur_place(poses, recette)
 	for pose: Dictionary in poses:
 		if recette.get("au_sol", false):
 			pose["bas"] = 0.0
@@ -475,14 +475,17 @@ static func _avancer_droit(poses: Array) -> void:
 		poses[i]["bassin"] -= Vector3(trajet.x, 0.0, trajet.z) * i / (poses.size() - 1)
 
 
-# Une prise qui avance est retenue image par image ([param fixe]) ; les autres gardent
-# le balancement de leur bassin.
-static func _retenir_sur_place(poses: Array, fixe: bool) -> void:
-	var milieu := Vector3.ZERO
+# Le corps ne doit pas sauter d'un pas quand le geste commence. Un geste joué une fois part
+# donc de la place du personnage (ou y finit : se relever) ; une boucle se balance autour.
+# Une prise qui avance (« fixe ») est retenue image par image.
+static func _retenir_sur_place(poses: Array, recette: Dictionary) -> void:
+	var place: Vector3 = poses[-1 if recette.get("finit_en_place", false) else 0]["bassin"]
+	if recette.get("boucle", false):
+		place = Vector3.ZERO
+		for pose: Dictionary in poses:
+			place += pose["bassin"] / poses.size()
 	for pose: Dictionary in poses:
-		milieu += pose["bassin"] / poses.size()
-	for pose: Dictionary in poses:
-		var retrait: Vector3 = pose["bassin"] if fixe else milieu
+		var retrait: Vector3 = pose["bassin"] if recette.get("fixe", false) else place
 		pose["bassin"] -= Vector3(retrait.x, 0.0, retrait.z)
 
 
