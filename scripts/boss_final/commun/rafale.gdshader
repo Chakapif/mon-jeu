@@ -13,6 +13,6 @@ void fragment() {
 	float a = texture(bruit, p * vec2(0.45, 0.9) - vec2(TIME * 0.9, TIME * 0.06)).r;
 	float b = texture(bruit, p * vec2(1.1, 2.6) - vec2(TIME * 1.9, 0.4)).g;
 	float n = a * 0.65 + b * 0.35;
-	ALBEDO = mix(ombre, teinte, smoothstep(0.3, 0.7, n));
+	ALBEDO = mix(ombre, teinte, smoothstep(0.05, 0.95, n));
 	ALPHA = smoothstep(0.0, 0.42, cache * 1.42 - (1.0 - n) * 0.9 * (1.0 - cache));
 }
