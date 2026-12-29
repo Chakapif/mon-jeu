@@ -640,13 +640,14 @@ func _point_de_chute(depuis: Vector3) -> Vector3:
 
 
 # Le terrain dégagé le plus proche, en s'éloignant rond après rond ; Vector3.INF s'il n'y
-# en a pas. Mourir au-dessus d'une île l'envoyait sur le toit d'une tour : le point à pied
-# le plus proche de l'île.
+# en a pas. Le chemin à pied part de là où le héros revient après sa mort : parti de sous
+# le héros en vol, donc d'une île ou d'un toit, il finissait toujours sur le toit d'une tour.
 func _terrain_libre(depuis: Vector3) -> Vector3:
 	var fiche: Dictionary = reglages["chute_au_sol"]
 	var pas: float = fiche["pas_m"]
 	var navigation := Navigation.pour(self)
-	var pieds: Vector3 = _attaques._sol(_joueur.global_position)
+	var pieds: Vector3 = _joueur.get_node("RetourAuSpawn")._point_de_depart()
+	var essais := int(fiche["chemins_max"])
 	for degage: float in fiche["degage_m"]:
 		for rond in int(float(fiche["loin_max_m"]) / pas) + 1:
 			var combien := maxi(1, rond * 6)
@@ -657,6 +658,9 @@ func _terrain_libre(depuis: Vector3) -> Vector3:
 				var chemin: PackedVector3Array = navigation.chemin(pieds, point)
 				if chemin.is_empty() or chemin[-1].distance_to(point) <= float(fiche["a_pied_m"]):
 					return point
+				essais -= 1  # chercher un chemin prend du temps
+				if essais <= 0:
+					return Vector3.INF
 	return Vector3.INF
 
 
