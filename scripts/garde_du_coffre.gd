@@ -12,7 +12,7 @@ signal detruit
 
 const Mission := preload("res://scripts/mission.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
-const Bulle := preload("res://scripts/bulle_ennemis.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const ENTRE_DEUX_EXAMENS := 0.5  # s
 
 var reglages: Dictionary
