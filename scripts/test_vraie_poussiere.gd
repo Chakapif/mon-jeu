@@ -34,19 +34,25 @@ func _lancer() -> void:
 		nuage.free()
 	Catalogue.choisir_reglages("essai")
 	for taille: float in [0.6, 6.0]:
-		var nuage := Effets.poussiere_ronde(lui, 0.5, 4.0, taille) as CPUParticles3D
-		_verifier(nuage != null and nuage.emitting and nuage.get_child_count() == 0, "essai, taille %.1f : de la vraie poussière" % taille)
-		if nuage == null:
-			continue
-		_verifier(nuage.name.begins_with("Poussiere") and nuage.global_position.distance_to(lui.global_position) < 0.5, "elle part de lui")
-		_verifier(nuage.mesh.material.albedo_color == Poussiere.TERRE, "couleur de terre")
-		# Freinée de façon constante : v² / 2a, la distance parcourue avant l'arrêt.
-		var course := nuage.initial_velocity_max ** 2 / (2.0 * nuage.damping_max)
-		_verifier(absf(course - 3.5) < 0.05, "elle s'étale de %.2f m, jusqu'au bord" % course)
-		await create_timer(Effets.DUREE_VRAIE * 2.5).timeout
-		_verifier(not is_instance_valid(nuage), "puis il n'en reste rien")
+		var couronne := Effets.poussiere_ronde(lui, 0.5, 4.0, taille)
+		var nuages := couronne.get_children()
+		_verifier(nuages.size() == 4 and nuages.all(func(n: Node) -> bool: return n is CPUParticles3D and n.emitting),
+			"essai, taille %.1f : de la vraie poussière, un nuage par quart de tour" % taille)
+		var bouffees := 0
+		for nuage: CPUParticles3D in nuages:
+			bouffees += nuage.amount
+			_verifier(nuage.mesh.material.albedo_color == Poussiere.TERRE, "couleur de terre")
+			# Freinée de façon constante : v² / 2a, la distance parcourue avant l'arrêt.
+			var course := nuage.initial_velocity_max ** 2 / (2.0 * nuage.damping_max)
+			_verifier(absf(course - 3.5) < 0.05, "elle s'étale de %.2f m, jusqu'au bord" % course)
+		_verifier(bouffees <= 16, "%d bouffées, pas plus de 16" % bouffees)
+		_verifier(couronne.name.begins_with("Poussiere") and Vector2(couronne.global_position.x - lui.global_position.x,
+			couronne.global_position.z - lui.global_position.z).length() < 0.01, "elle part de lui")
+		await create_timer(Effets.DUREE_VRAIE * 2.0).timeout
+		_verifier(not is_instance_valid(couronne), "puis il n'en reste rien")
 	var claire := Effets.poussiere(lui, PackedVector3Array([Vector3.ZERO]), PackedVector3Array([Vector3.RIGHT]),
-		1.0, Effets.POUSSIERE_CLAIRE) as CPUParticles3D
-	_verifier(claire != null and claire.mesh.material.albedo_color == Poussiere.PIERRE, "la poussière de pierre reste claire")
+		1.0, Effets.POUSSIERE_CLAIRE)
+	_verifier(claire.get_child_count() == 1 and claire.get_child(0).mesh.material.albedo_color == Poussiere.PIERRE,
+		"la poussière de pierre reste claire, même d'un seul point")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
