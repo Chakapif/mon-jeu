@@ -23,6 +23,7 @@
 | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `boss_final/roi_dechu` — « Deathknight » (https://sketchfab.com/3d-models/deathknight-50faa745d65741a08761f18b9df320b5), pris par Objaverse, images réduites, squelette et cape ajoutés, main refermée sur l'épée, animations de KayKit (CC0), matière changée | nagato9603 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `objets/` — potions, bombes, outils, armures, bijoux, coffres, mannequin : formes faites pour le jeu par `outils/objets/`, sauf `coffre_ferronnerie` (« Treasure Chest », https://polyhaven.com/a/treasure_chest, agrandi et éclairci) ; matières de Poly Haven (pages et auteurs dans `banque/polyhaven/objets/SOURCES.md`) | fait pour le jeu ; coffre et matières : Rob Tuytel, Dimitrios Savva, Rico Cilliers, Dario Barresi, Amal Kumar, colormass | coffre et matières : CC0 | aucune |
+| `creatures/garlon` — « Strong Knight » (https://sketchfab.com/3d-models/9d912e0fedb44b619fbd2a083bbf174f), allégé, images réduites, gestes et épée ajoutés | DJMaesen | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Medieval Wall Torch » (Kigha) : allégée, images réduites | page dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
@@ -39,7 +40,6 @@ La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages da
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
-Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi.
 Le décor de Gnipa (`lieux/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
