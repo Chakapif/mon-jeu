@@ -22,6 +22,8 @@
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
+	"esquive_parfaite": ["essai"],
+	"mise_a_mort": ["essai"],
 	"styles": ["jeanzantest"],
 	"ameliorations": ["jeanzantest"],
 	"blancs_en_or": ["jeanzantest"],

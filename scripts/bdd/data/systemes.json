@@ -77,6 +77,8 @@
 	"deux_qualites": false,
 	"caracteristiques": false,
 	"murs_cassables": false,
+	"esquive_parfaite": false,
+	"mise_a_mort": false,
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,
