@@ -207,7 +207,9 @@ func _garder_les_anciennes(carte: String) -> void:
 	for id: String in ARMES:
 		var avant := KAYKIT + String(ARMES[id][0]) + ".gltf"
 		_verifier(Catalogue.obtenir_objet(id)["modele"] == avant, "%s : %s inchangé" % [carte, id])
-	_verifier(Catalogue.lister_objets().all(func(o: Dictionary) -> bool: return not String(o["modele"]).begins_with(NOUVELLES)),
+	# L'épée à deux mains, la lance et le marteau n'ont jamais eu d'autre modèle : pas concernés.
+	_verifier(Catalogue.lister_objets().all(func(o: Dictionary) -> bool:
+		return String(o["id"]) in PRISES_EN_ATTENTE or not String(o["modele"]).begins_with(NOUVELLES)),
 		"%s : aucun objet n'a un nouveau modèle" % carte)
 	_verifier(Catalogue.lister_capacites().all(func(c: Dictionary) -> bool: return not String(c.get("modele", "")).begins_with(NOUVELLES)),
 		"%s : aucune capacité non plus" % carte)
