@@ -60,7 +60,9 @@ void fragment() {
 			NORMAL *= sign(dot(NORMAL, -VERTEX));
 		}
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bosse.xy, 0.0, 0.0)).xyz * 0.7);
-		ALBEDO = couleur_roche * (0.35 + 27.0 * dot(texture(roche, p * 0.42).rgb, vec3(1.0)));  // l'image est très sombre
+		// Ce rendu ne convertit les couleurs qu'après fragment() : l'image se lit telle quelle, et la
+		// somme de ses trois couleurs va de 0,26 à 0,46. La borne garde la roche noire.
+		ALBEDO = couleur_roche * clamp(2.8 * dot(texture(roche, p * 0.42).rgb, vec3(1.0)) - 0.15, 0.25, 1.4);
 		float veine = texture(bruit, vec2(ici.x + ici.z, ici.y) * vec2(0.09, 0.07)).b;
 		float fente = smoothstep(0.022, 0.004, abs(veine - 0.5)) * exp(ici.y * 0.45);
 		ALBEDO *= 1.0 - 0.7 * fente;
