@@ -32,6 +32,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"geants_vague": "Vagues : un géant au hasard",
+	"ennemis_debout": "Ennemis debout : moins de calculs",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
