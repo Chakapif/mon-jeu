@@ -124,6 +124,9 @@ func defier(id: int) -> bool:
 		_dire("Finis d'abord ce combat.")
 		_noter("n° %d : défi refusé, un autre se bat" % id)
 		return false
+	var abri: Node = get_tree().get_first_node_in_group("retour_sur")
+	if abri != null:
+		abri.lever("fantôme défié")  # sinon il croit le héros tombé, et renonce
 	var figure: Node3D = _figures[id]
 	combattant = Apparition.creer(ID)
 	combattant.fantome = figure.fantome

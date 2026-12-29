@@ -15,6 +15,7 @@
 	"tout_perdu_a_la_mort": true,
 	"terminal": true,
 	"chat_lisible": true,
+	"retour_sur": true,
 	"actions_essai": true,
 	"vagues": true,
 	"vagues_solides": true,

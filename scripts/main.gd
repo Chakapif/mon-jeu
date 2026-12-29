@@ -30,6 +30,7 @@ const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 const BeauxSorts := preload("res://scripts/beaux_sorts/beaux_sorts.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
 const BarreEffets := preload("res://scripts/barre_effets.gd")
 const EcranChoix := preload("res://scripts/ecran_choix.gd")
@@ -152,6 +153,8 @@ func _ready() -> void:
 		add_child(curseur)
 	if Catalogue.systeme_actif("degats_recus"):
 		$Hud.barre_pv.add_child(DegatsRecus.new($Player/StatsVitales))
+	if RetourSur.actif():
+		add_child(RetourSur.new())  # avant suivre(), qui lui demande une place sûre
 	get_node("/root/Sauvegarde").suivre($Player)
 	get_node("/root/Debug").regler_terminal(Catalogue.systeme_actif("terminal"))
 	get_node("/root/Debug").regler_porte(Catalogue.systeme_actif("actions_essai"))

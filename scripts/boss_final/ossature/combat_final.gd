@@ -216,6 +216,9 @@ func _dire_la_mort_en_quittant() -> void:
 func entrer() -> void:
 	if en_cours():
 		return
+	var abri: Node = get_tree().get_first_node_in_group("retour_sur")
+	if abri != null and not essai.en_essai:
+		abri.lever("vrai combat final")
 	regles.aller_a(0)
 	_preparer()
 	_poser_sur_la_dalle()

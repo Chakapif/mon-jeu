@@ -323,7 +323,9 @@ func _taper_et_recharger(ligne: String) -> String:
 	var avant := current_scene.get_instance_id()
 	var dossier: String = _terminal.dossier
 	await _demander(ligne)
-	var premiere := _derniere_reponse()
+	# La carte se charge pendant ces trois images : la commande a pu déjà répondre.
+	var messages: Array = _terminal._conversations.onglets[0]["messages"].slice(-3)
+	var premiere := " | ".join(messages.map(func(m: Dictionary) -> String: return m["texte"]))
 	var fin := Time.get_ticks_msec() + 40000
 	while (current_scene == null or current_scene.get_instance_id() == avant or not Terminal._a_lancer.is_empty()) and Time.get_ticks_msec() < fin:
 		await process_frame

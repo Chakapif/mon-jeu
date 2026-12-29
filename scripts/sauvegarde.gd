@@ -48,6 +48,7 @@ const Joueur := preload("res://scripts/joueur.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
 const Fantomes := preload("res://scripts/registre_fantomes.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
@@ -109,6 +110,8 @@ const FORME_JOUEUR := {
 const SUFFIXE_SECOURS := ".precedent"
 const SUFFIXE_COPIE := ".avant-assistant-"  # puis l'heure ; voir copier_la_partie()
 const COPIES_GARDEES := 10
+const SUFFIXE_AUTO := ".copie-"  # puis l'heure et la raison ; voir garder_une_copie()
+const COPIES_AUTO := 5
 const SAUVEGARDE_MAX_MS := 100
 
 ## Vrai si la partie se lit et s'écrit toute seule.
@@ -163,6 +166,7 @@ var _automatique := false  # vrai : ouvrir une carte lit et écrit sa partie
 var _autre_chemin := ""    # --sauvegarde=
 var _corps: CharacterBody3D
 var _position_relue = null  # Vector3 à rendre au joueur, ou null
+var _ou_il_volait := Vector3.INF  # carte rechargée en plein vol : là où il était
 var _demandee := false
 var _suspendue := false
 var _minuterie: Timer
@@ -229,6 +233,11 @@ func manche() -> int:
 func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	if not tout_perdu():
 		return false
+	var abri := RetourSur.de(self)
+	if abri != null and abri.mort_gratuite():
+		get_node("/root/Debug").noter("sécurité", "mort pendant un essai ou juste après : rien n'est perdu")
+		return false
+	garder_une_copie("mort")
 	var compte_d_avant := compte.duplicate()
 	Fantomes.retenir(compte, get_node("/root/Joueur"), lieu)  # s'écrit avec la partie neuve
 	if actif:
@@ -279,6 +288,7 @@ func _remplacer_le_secours() -> void:
 # le fichier garde sa marque et rien n'y échappe.
 func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 	mort_en_quittant = true
+	garder_une_copie("mort")
 	get_node("/root/Debug").noter("boss final", "combat quitté en route : c'est une mort")
 	Fantomes.retenir(compte, joueur, lieu)
 	joueur.noter_tout_perdu()
@@ -308,6 +318,7 @@ func recharger_carte() -> bool:
 		relue = _sauvegarder_partie()
 		if not relue:
 			return false
+	_ou_il_volait = _corps.global_position if is_instance_valid(_corps) and _vol_en_cours() != null else Vector3.INF
 	_corps = null
 	# Sans sauvegarde automatique, rien ne serait relu : le Joueur reste tel quel.
 	_recharger(relue and _automatique)
@@ -388,6 +399,9 @@ func demarrer() -> void:
 func suivre(corps: CharacterBody3D) -> void:
 	if not actif:
 		return
+	var abri := RetourSur.de(self)
+	if abri != null:
+		abri.proteger("carte ouverte")
 	if _position_relue != null:
 		# Une image physique : le décor doit exister pour juger la position.
 		await get_tree().physics_frame
@@ -398,6 +412,8 @@ func suivre(corps: CharacterBody3D) -> void:
 			corps.reset_physics_interpolation()  # pas de glissade depuis le départ
 		else:
 			push_warning("sauvegarde.gd : position enregistrée invalide %s, retour au départ" % _position_relue)
+		if abri != null:
+			_verifier_la_place.call_deferred(corps, abri)
 		_position_relue = null
 	_corps = corps
 	corps.tree_exiting.connect(_quitter_partie, CONNECT_ONE_SHOT)
@@ -410,6 +426,17 @@ func suivre(corps: CharacterBody3D) -> void:
 	if quetes.has_signal("quete_rendue") and not quetes.is_connected("quete_rendue", _sur_quete_rendue):
 		quetes.connect("quete_rendue", _sur_quete_rendue)
 	_minuterie.start()
+
+
+# Les ennemis de la carte n'arrivent que quelques images après elle (elephants_guerre.gd).
+# Protégé en attendant, le héros est déplacé s'il y en a trop près.
+func _verifier_la_place(corps: CharacterBody3D, abri: Node) -> void:
+	var voulue := _ou_il_volait
+	_ou_il_volait = Vector3.INF
+	for i in 5:
+		await get_tree().physics_frame
+	if is_instance_valid(corps) and corps.is_inside_tree() and is_instance_valid(abri):
+		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else corps.global_position)
 
 
 ## Vrai s'il y a du sol sous [param position] et que le décor n'y enferme pas.
@@ -467,11 +494,8 @@ func _sauvegarder_partie() -> bool:
 		if retour != null and retour.en_cours() and not get_node("/root/Joueur").personnage.est_vivant():
 			return false
 		# En vol, on reprendra au départ du vol, pas en plein ciel.
-		var position := _corps.global_position
-		for nom in ["VolPlane", "VolMJ"]:
-			var vol := _corps.get_node_or_null(nom)
-			if vol != null and vol.actif():
-				position = vol.point_de_depart
+		var vol := _vol_en_cours()
+		var position: Vector3 = _corps.global_position if vol == null else vol.point_de_depart
 		if sauvegarder(position, get_node("/root/Joueur")):
 			partie_ecrite.emit()
 			return true
@@ -486,13 +510,44 @@ func copier_la_partie() -> String:
 	var copie := "%s%s%d" % [chemin, SUFFIXE_COPIE, int(Time.get_unix_time_from_system())]
 	if DirAccess.copy_absolute(chemin, copie) != OK:
 		return ""
-	var debut := chemin.get_file() + SUFFIXE_COPIE
+	_oter_les_vieilles_copies(SUFFIXE_COPIE, COPIES_GARDEES)
+	return copie
+
+
+## Met de côté la partie telle qu'elle est écrite, avant un essai ou une mort. La vraie
+## sauvegarde est seulement lue : une copie ratée ne l'abîme pas, et n'arrête rien.
+## Pour revenir en arrière, jeu fermé : remettre la copie à la place du fichier.
+func garder_une_copie(raison: String) -> String:
+	if not actif or not RetourSur.actif() or _partie_reelle_interdite() or not FileAccess.file_exists(chemin):
+		return ""
+	var copie := "%s%d-%s" % [chemin + SUFFIXE_AUTO, int(Time.get_unix_time_from_system() * 1000.0), raison]
+	var provisoire := chemin + ".copie_en_cours"
+	if DirAccess.copy_absolute(chemin, provisoire) != OK \
+			or FileAccess.get_md5(provisoire) != FileAccess.get_md5(chemin) \
+			or DirAccess.rename_absolute(provisoire, copie) != OK:
+		DirAccess.remove_absolute(provisoire)
+		push_warning("sauvegarde.gd : copie avant « %s » impossible, la partie n'a pas bougé" % raison)
+		return ""
+	_oter_les_vieilles_copies(SUFFIXE_AUTO, COPIES_AUTO)
+	get_node("/root/Debug").noter("sécurité", "partie copiée avant : %s (%s)" % [raison, copie.get_file()])
+	return copie
+
+
+func _oter_les_vieilles_copies(suffixe: String, gardees: int) -> void:
+	var debut := chemin.get_file() + suffixe
 	var copies := Array(DirAccess.get_files_at(chemin.get_base_dir())).filter(
 		func(nom: String) -> bool: return nom.begins_with(debut))
 	copies.sort()
-	for ancienne in copies.slice(0, maxi(copies.size() - COPIES_GARDEES, 0)):
+	for ancienne in copies.slice(0, maxi(copies.size() - gardees, 0)):
 		DirAccess.remove_absolute(chemin.get_base_dir().path_join(ancienne))
-	return copie
+
+
+func _vol_en_cours() -> Node:
+	for nom in ["VolPlane", "VolMJ"]:
+		var vol := _corps.get_node_or_null(nom)
+		if vol != null and vol.actif():
+			return vol
+	return null
 
 
 func _quitter_partie() -> void:
