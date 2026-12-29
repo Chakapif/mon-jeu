@@ -50,6 +50,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Cethiel et Vorndrak ensemble | jouable |
+| L'eau du lac bout sous le feu de Vorndrak | jouable |
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
 | Éléphant de guerre, version sauvage | jouable |
@@ -857,6 +858,21 @@ Les deux dragons se battent à deux. Vorndrak ferme le terrain : ses murs et ses
 | Dispute (s) | 6 | 6 | `scripts/bdd/data/duel_dragons.json` |
 | Annonce du piqué (s) | 2.2 | 2.2 | `scripts/bdd/data/duel_dragons.json` |
 | Griffes : annonce et rythme | { "annonce_s": 0.8, "intervalle_s": 5.0 } | { "annonce_s": 0.8, "intervalle_s": 5.0 } | `scripts/bdd/data/duel_dragons.json` |
+
+## L'eau du lac bout sous le feu de Vorndrak
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Pendant le combat des deux dragons, un mur ou des flammes de Vorndrak au-dessus du lac font bouillir l'eau pendant 30 s, au lieu de s'éteindre. Y entrer coûte 15 % de la vie. Le lac n'est plus un abri pour un archer ; l'eau peu profonde reste sans feu.
+
+- **Où** : Au milieu du lac, pendant le combat de Cethiel et Vorndrak.
+- **Comment l'essayer** : /dragons, puis nager au milieu du lac et tirer de là : l'eau se ferme autour de toi, il faut changer de place.
+- **Pour le mettre dans le jeu** : Avec le combat à deux (fiche « Cethiel et Vorndrak ensemble »), ajouter "jeu" à la ligne « eau_qui_bout » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dégâts (« mur de feu », prix « mineure » : 15 %) | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", "entre_eux": 0.03 }, "piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 }, "mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 }, "flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 }, "morsure": { "prix": "mineure", "entre_eux": 0.02 }, "crachat": { "prix": "mineure", "entre_eux": 0.02 }, "runes": { "prix": "majeure", "entre_eux": 0.03 } } | { "coup de pied": { "prix": "mineure", "entre_eux": 0.02, "cloue_s": 3.0 }, "souffle": { "prix": "majeure", "entre_eux": 0.05, "cloue_s": 3.0 }, "charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 }, "griffes": { "prix": "mineure", "entre_eux": 0.01 }, "météorite": { "prix": "mineure", "entre_eux": 0.03 }, "piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 }, "mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 }, "flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 }, "morsure": { "prix": "mineure", "entre_eux": 0.02 }, "crachat": { "prix": "mineure", "entre_eux": 0.02 }, "runes": { "prix": "majeure", "entre_eux": 0.03 } } | `scripts/bdd/data/duel_dragons.json` |
+| Durée des feux (s) | 30 | 30 | `scripts/bdd/data/duel_dragons.json` |
 
 ## Squelettes en morceaux
 
