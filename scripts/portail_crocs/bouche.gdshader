@@ -3,7 +3,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 // Ce qu'on voit entre les crocs : le vide et ses étoiles (feu : 0), ou une fournaise sombre
 // sous la roche (feu : 1). Le passage est une ogive, large au sol ; il s'ouvre par le milieu.
 
-uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
+uniform sampler2D fumee : filter_linear_mipmap, repeat_enable;   // deux nuages, un par couleur
 uniform vec2 passage = vec2(2.5, 3.5);   // demi-largeur, demi-hauteur
 uniform float feu = 0.0;
 uniform float ouverture : hint_range(0.0, 1.0) = 1.0;
@@ -31,25 +31,25 @@ void fragment() {
 	float haut = passage.y * 2.0;
 	vec2 p = vec2(ici.x, ici.y + haut * 0.575);          // le quadrilatère est posé au sol
 	float t = TIME;
-	vec4 n = texture(bruit, p * 0.10 + vec2(t * 0.012, -t * 0.020));
-	vec4 m = texture(bruit, p * 0.19 + (n.ba - 0.5) * 0.35 - vec2(t * 0.008, t * 0.045));
+	vec2 n = texture(fumee, p * 0.10 + vec2(t * 0.012, -t * 0.020)).rg;
+	vec2 m = texture(fumee, p * 0.19 + (n - 0.5) * 0.35 - vec2(t * 0.008, t * 0.045)).rg;
 	float part = clamp(p.y / haut, 0.0, 1.0);
-	float bord = abs(p.x) - passage.x * 0.96 * sqrt(1.0 - pow(part, 1.7)) + (n.b - 0.5) * passage.x * 0.30;
+	float bord = abs(p.x) - passage.x * 0.96 * sqrt(1.0 - pow(part, 1.7)) + (n.r - 0.5) * passage.x * 0.30;
 	bord = max(bord, p.y - haut) + (1.0 - ouverture) * passage.x * 1.3;
 	float dedans = -bord / passage.x;                    // 0 au bord, près de 1 au milieu
 	vec3 d = ici - oeil;
 	vec2 loin = clamp(d.xy / max(abs(d.z), 0.4), -1.5, 1.5);
 
 	vec3 vide = coeur * (etoiles((p + loin * 1.5) * 1.6) + etoiles((p + loin * 3.5) * 1.1 + 7.0));
-	vide += autour * smoothstep(0.50, 0.85, m.b * 0.6 + n.a * 0.5) * smoothstep(0.9, 0.1, dedans) * 1.3;
-	vide += autour * exp(-dedans * 5.5) + fente * exp(-dedans * 30.0) * (0.6 + 1.6 * smoothstep(0.4, 0.7, m.a));
+	vide += autour * smoothstep(0.50, 0.85, m.r * 0.6 + n.g * 0.5) * smoothstep(0.9, 0.1, dedans) * 1.3;
+	vide += autour * exp(-dedans * 5.5) + fente * exp(-dedans * 30.0) * (0.6 + 1.6 * smoothstep(0.4, 0.7, m.g));
 
 	float bas = exp(-part * 4.2);
-	float flamme = m.b * 0.65 + m.a * 0.35;
-	vec3 four = fond * (0.15 + 1.1 * n.b * n.b);
-	four += fente * (smoothstep(0.46, 0.72, flamme) * (bas * 1.1 + 0.06) + 0.22 * bas * n.b);
+	float flamme = m.r * 0.65 + m.g * 0.35;
+	vec3 four = fond * (0.15 + 1.1 * n.r * n.r);
+	four += fente * (smoothstep(0.46, 0.72, flamme) * (bas * 1.1 + 0.06) + 0.22 * bas * n.r);
 	four += coeur * pow(smoothstep(0.58, 0.78, flamme), 2.0) * bas * 0.8;
-	four += fente * exp(-dedans * 8.0) * 0.8 * smoothstep(0.35, 0.65, n.a);
+	four += fente * exp(-dedans * 8.0) * 0.8 * smoothstep(0.35, 0.65, n.g);
 
 	float plein = smoothstep(0.02, -0.03, bord / passage.x);
 	float lueur = exp(-max(bord, 0.0) / passage.x * 3.5) * 0.30 * ouverture;

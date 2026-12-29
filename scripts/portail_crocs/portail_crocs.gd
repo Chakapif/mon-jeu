@@ -196,7 +196,7 @@ func _tendre_la_bouche(matiere: Dictionary) -> void:
 	_bouche = ShaderMaterial.new()
 	_bouche.shader = preload("res://scripts/portail_crocs/bouche.gdshader")
 	_bouche.set_shader_parameter("passage", Vector2(largeur, hauteur) / 2.0)
-	_bouche.set_shader_parameter("bruit", load(IMAGES + "bruit.png"))
+	_bouche.set_shader_parameter("fumee", preload("res://assets/portail_crocs/fumee.png"))
 	_bouche.set_shader_parameter("feu", float(matiere["feu"]))
 	for nom: String in ["fente", "coeur", "autour", "fond"]:
 		_bouche.set_shader_parameter(nom, Color(str(matiere[nom])))
@@ -294,6 +294,7 @@ func _matiere_des_grains(fiche: Dictionary) -> StandardMaterial3D:
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.billboard_keep_scale = true  # sinon un grain pas encore parti est un disque noir
 	matiere.vertex_color_use_as_albedo = true
 	matiere.albedo_texture = rond
 	if fiche["brille"]:
