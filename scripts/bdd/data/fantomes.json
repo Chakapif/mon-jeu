@@ -23,7 +23,9 @@
 		"souffle_s": [0.45, 1.0],
 		"distance_tireur_m": 11.0,
 		"trop_pres_tireur_m": 5.0,
-		"force_par_rarete": {"commun": 1.0, "peu_commun": 1.05, "rare": 1.1, "epique": 1.2, "legendaire": 1.3}
+		"force_par_rarete": {"commun": 1.0, "peu_commun": 1.05, "rare": 1.1, "epique": 1.2, "legendaire": 1.3},
+		"_part_max": "aucun coup ne retire plus que cette part de la vie, même avec une arme légendaire",
+		"part_max": 0.25
 	},
 	"parade": {
 		"_": "comme celle du héros : rien ne passe, mais il n'attaque pas, et il reste à découvert ensuite",

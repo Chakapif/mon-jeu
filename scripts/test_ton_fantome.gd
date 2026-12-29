@@ -351,8 +351,12 @@ func _tester_le_gros_coup() -> void:
 	await _pas(45)
 	var simple := _perdus(avant)
 	_verifier(simple > 0 and simple < touche, "son coup simple blesse moins : %d" % simple)
-	_verifier(lui._degats_de(sort) == roundi(lui._vie_du_niveau * lui.RegleDegats.avant_armure(sort["part"], lui.rarete_de_reference()) * 1.1),
-		"ses dégâts suivent son niveau et son épée rare : %d" % lui._degats_de(sort))
+	var plein := func(part: float) -> int: return roundi(lui._vie_du_niveau * lui.RegleDegats.avant_armure(part, lui.rarete_de_reference()))
+	_verifier(lui._degats_de(sort) == plein.call(sort["part"] * 1.1), "ses dégâts suivent son niveau et son épée rare : %d" % lui._degats_de(sort))
+	var la_sienne: Dictionary = lui.arme
+	lui.arme = la_sienne.merged({"rarete": "legendaire"}, true)
+	_verifier(lui._degats_de(sort) == plein.call(0.25), "même avec une arme légendaire, un coup ne retire pas plus d'un quart de la vie")
+	lui.arme = la_sienne
 	await _pas(50)
 	_verifier(get_node_count_in_group("annonces_fantome") == 0, "le givre est rentré dans le sol")
 

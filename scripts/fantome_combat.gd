@@ -403,11 +403,12 @@ func _blesser(sort: Dictionary) -> void:
 	_joueur.get_node("CombatJoueur").recevoir_degats(_degats_de(sort), false, personnage.obtenir_nom())
 
 
-# La part écrite, d'une vie du niveau du fantôme : un jeune héros la sent passer.
+# La part écrite, d'une vie du niveau du fantôme : un jeune héros la sent passer. Une
+# belle arme l'augmente, jamais au-delà de « part_max ».
 func _degats_de(sort: Dictionary) -> int:
-	var qualite := str(arme.get("rarete", "commun"))
-	return roundi(_vie_du_niveau * RegleDegats.avant_armure(sort["part"], rarete_de_reference())
-		* float(reglages["combat"]["force_par_rarete"].get(qualite, 1.0)))
+	var force := float(reglages["combat"]["force_par_rarete"].get(str(arme.get("rarete", "commun")), 1.0))
+	var part := minf(float(sort["part"]) * force, float(reglages["combat"]["part_max"]))
+	return roundi(_vie_du_niveau * RegleDegats.avant_armure(part, rarete_de_reference()))
 
 
 # --- Se garder ----------------------------------------------------------------
