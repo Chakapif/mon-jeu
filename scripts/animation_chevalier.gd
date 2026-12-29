@@ -85,7 +85,7 @@ func _ready() -> void:
 	_allures = donnees["allures"]
 	if Catalogue.systeme_actif("deplacements_fins"):
 		_fins = reglages["deplacements_fins"]
-	if CombatsDynamiques.actifs():
+	if false:
 		_suite = CombatsDynamiques.reglages()["coup_simple"]
 	_construire.call_deferred()
 
