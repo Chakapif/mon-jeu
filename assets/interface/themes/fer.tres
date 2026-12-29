@@ -1016,6 +1016,7 @@ TabContainer/styles/tab_focus = SubResource("StyleBoxEmpty_45o7w")
 TabContainer/styles/tab_hovered = SubResource("StyleBoxTexture_mohf7")
 TabContainer/styles/tab_selected = SubResource("StyleBoxTexture_sjigr")
 TabContainer/styles/tab_unselected = SubResource("StyleBoxTexture_7catc")
+Talent/constants/pale = 65
 Talent/styles/hover = SubResource("StyleBoxTexture_2sqt4")
 Talent/styles/normal = SubResource("StyleBoxTexture_2wk2l")
 Talent/styles/pressed = SubResource("StyleBoxTexture_2sqt4")

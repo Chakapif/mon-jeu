@@ -8,6 +8,7 @@ extends CanvasLayer
 signal ouverte
 
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
+const LegendeCarte := preload("res://scripts/legende_carte.gd")
 
 ## Vrai pendant le combat final : elle montrerait la forêt.
 var interdite := false:
@@ -22,6 +23,11 @@ var interdite := false:
 
 func _ready() -> void:
 	panneau.visible = false
+	if ThemeInterface.actif():
+		var ancienne: Control = $Panneau/Marge/Contenu/Legende
+		var encre := LegendeCarte.new()
+		encre.visibility_changed.connect(func() -> void: ancienne.visible = not encre.visible)
+		$Panneau/Marge/Contenu.add_child(encre)
 	ThemeInterface.habiller(panneau, "carte")
 
 

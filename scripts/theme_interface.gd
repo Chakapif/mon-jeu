@@ -52,6 +52,11 @@ static func habiller(fenetre: Control, sorte: String) -> void:
 	_poser_sur(fenetre)
 
 
+## La carte que veut le style en place (« carte » dans la liste) ; "" : l'image du monde.
+static func carte_voulue() -> String:
+	return _pose.get("carte", "")
+
+
 func _enter_tree() -> void:
 	name = "ThemeInterface"
 	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
@@ -89,6 +94,7 @@ func _entree(id: String) -> Dictionary:
 
 
 func _poser(entree: Dictionary) -> void:
+	_pose = entree  # d'abord : ceux que le signal prévient le lisent
 	var commun := ThemeDB.get_project_theme()
 	var neuf := Theme.new()
 	neuf.merge_with(d_origine())
@@ -103,7 +109,6 @@ func _poser(entree: Dictionary) -> void:
 	commun.default_font_size = choisi.default_font_size if choisi != null else -1
 	commun.set_block_signals(false)
 	commun.emit_changed()
-	_pose = entree
 
 
 func _habiller_les_fenetres() -> void:
