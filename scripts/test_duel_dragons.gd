@@ -717,7 +717,9 @@ func _pose() -> void:
 		_heros.get_node("CombatJoueur").intouchable = true
 		var volant: Node = _duel.combat
 		var cible: Node3D = volant.cible
-		cible.coup_dans_le_vide.connect(func() -> void: messages.append(rang) if not _duel.retire() else null)
+		cible.coup_dans_le_vide.connect(func() -> void:
+			if not _duel.retire():
+				messages.append(rang))
 		await _poser_vorndrak()
 		var pertes := []
 		for coup in 4:
