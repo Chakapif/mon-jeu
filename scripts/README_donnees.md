@@ -532,6 +532,21 @@ Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 
+## Le loup (`loup.json`)
+
+`loup_de_la_carte.gd` pose le sauvetage, ou le compagnon s'il est déjà dans la partie ;
+`loup.gd` le fait suivre, mordre, tomber et se relever. Dans `loup.json` :
+
+- `modele`, `taille`, `animations` : changer de loup ne touche pas au code ;
+- `sauvetage` : l'endroit et ceux qui le gardent (`pnjs.json`) ;
+- `suit` : sa place à côté du héros, ses allures, quand il réapparaît près de lui ;
+- `morsure` : sa part des dégâts du héros, et ce qu'il retient ;
+- `vie` : combien de coups avant de tomber.
+
+Il n'est pas dans le groupe « ennemis » et n'a aucun calque de collision : ni les
+ennemis, ni les sorts, ni la caméra ne le voient. Pour une autre carte : la ligne
+`loup_compagnon` de `systemes_reserves.json`, puis son `systemes.json`.
+
 ## L'éléphant de guerre (`elephant.gd`)
 
 Un ennemi de `pnjs.json` (`elephant_guerre`) : vie, butin et retour au poste sont
