@@ -9,7 +9,7 @@
 	"posees_max": 20,
 	"modeles": {
 		"maison": {"nom": "une maison", "noms": ["cabane", "maisonnette", "chaumiere"], "genre": "maison", "cases": [3, 3],
-			"meubles": [["res://scenes/coffre_personnel.tscn", -2.4, -2.6, 0, 1.0], ["res://assets/maison/lit.glb", 2.4, -2.0, 0, 1.0]]}
+			"meubles": [["res://scenes/coffre_personnel.tscn", -2.4, -2.6, 0, 1.0], ["res://scenes/lit_de_maison.tscn", 3.57, -2.75, 0, 1.0]]}
 	},
 	"_depart": "Déjà posé la première fois. Retiré, il ne revient pas. « cle » ne change jamais.",
 	"depart": [
