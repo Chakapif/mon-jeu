@@ -95,6 +95,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Le rocher qui roule | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
@@ -1637,6 +1638,28 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+
+## Le rocher qui roule
+
+**État** : jouable (suivi : [#618](https://github.com/Chakapif/mon-jeu/issues/618))
+
+En haut de quelques collines attend un rocher plus gros que le héros. Un coup, et il dévale : il écrase les ennemis, couche les arbres, creuse un sillon, et continue. Il écrase aussi le héros.
+
+- **Où** : En haut de la colline du sud-ouest, de la grande colline à l'ouest du départ, et de deux autres.
+- **Comment l'essayer** : Écrire /rocher dans le terminal (Entrée) pour arriver derrière un rocher, face à la pente ; /rocher encore pour le suivant, /rocher ici pour en poser un devant soi. Clic droit dessus : il part à l'opposé du héros, plus vite si l'on arrive en courant. On peut le rattraper et le frapper encore.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "rochers_roulants" dans scripts/bdd/data/systemes_reserves.json, mettre "rochers_roulants": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/rochers_roulants.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Vitesse donnée par le coup (m/s) | 10 | 10 | `scripts/bdd/data/rochers_roulants.json` |
+| Part de l'élan du héros ajoutée | 0.5 | 0.5 | `scripts/bdd/data/rochers_roulants.json` |
+| Taille : rayon (m) | 2 | 2 | `scripts/bdd/data/rochers_roulants.json` |
+| Pesanteur (1 : normale) | 3 | 3 | `scripts/bdd/data/rochers_roulants.json` |
+| Vitesse des pleins dégâts (m/s) | 14 | 14 | `scripts/bdd/data/rochers_roulants.json` |
+| Vie perdue par un ennemi, à cette vitesse | 1 | 1 | `scripts/bdd/data/rochers_roulants.json` |
+| Vie perdue par un colosse | 0.08 | 0.08 | `scripts/bdd/data/rochers_roulants.json` |
+| Vie perdue par le héros | 0.25 | 0.25 | `scripts/bdd/data/rochers_roulants.json` |
+| Retour à sa place (s) | 40 | 40 | `scripts/bdd/data/rochers_roulants.json` |
 
 ## Le sorcier des portails est le roi déchu
 
