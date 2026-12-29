@@ -37,6 +37,7 @@ func _tout() -> void:
 	await _marche()
 	await _fissures()
 	await _cape()
+	_etoffe()
 	await _fin()
 	print("test_boss_final_corps : %s" % ("OK" if _erreurs == 0 else "%d ERREURS" % _erreurs))
 	quit(0 if _erreurs == 0 else 1)
@@ -160,6 +161,31 @@ func _fissures() -> void:
 
 
 # Elle bouge, et reste hors de son corps.
+# De près, elle ne doit plus être un aplat : des plis profonds, et un bas en lambeaux.
+func _etoffe() -> void:
+	var cape: MeshInstance3D = _corps.find_children("cape", "MeshInstance3D", true, false)[0]
+	var maille := cape.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = maille[Mesh.ARRAY_VERTEX]
+	var places: PackedVector2Array = maille[Mesh.ARRAY_TEX_UV]
+	var couleurs: Variant = maille[Mesh.ARRAY_COLOR]
+	_verifier(couleurs != null and couleurs.size() == points.size(), "la cape sait où sont ses creux et ses bords")
+	_verifier(maille[Mesh.ARRAY_TEX_UV2] != null, "la cape garde sa place au repos (UV2)")
+	var rang := []  # une ligne en travers, à mi-hauteur, de gauche à droite
+	var bas := {}   # par dixième de largeur, jusqu'où elle descend
+	for i in points.size():
+		if absf(places[i].y - 0.4) < 0.009:
+			rang.append(Vector2(places[i].x, points[i].z))
+		var part := clampi(int(places[i].x * 10.0), 0, 9)
+		bas[part] = minf(bas.get(part, 9.0), points[i].y)
+	rang.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var plis := 0
+	for i in range(2, rang.size() - 2):
+		if rang[i].y < rang[i - 1].y and rang[i].y < rang[i + 1].y and minf(rang[i - 2].y, rang[i + 2].y) - rang[i].y > 0.002:
+			plis += 1
+	_verifier(plis >= 5, "à mi-hauteur, elle fait %d plis" % plis)
+	_verifier(bas.values().max() - bas.values().min() > 0.15, "son bas est déchiré : de %.2f à %.2f m du sol" % [bas.values().min(), bas.values().max()])
+
+
 func _cape() -> void:
 	_sorcier.elements = []
 	for taille: float in [2.0, 10.0]:
