@@ -37,6 +37,7 @@ var _etats: Array[Callable] = []
 var _nombres := {}          # commande -> combien
 var _en_pause := false      # la pause est la nôtre
 var _a_confirmer: Button
+var _je_plie := false       # la recherche plie ou déplie, pas le joueur
 
 
 ## Les boutons d'une commande : [{"ligne", "nom", "confirmer"}]. Vide : raison() dit pourquoi.
@@ -252,7 +253,7 @@ func _poser(section: Dictionary, commande: Dictionary) -> void:
 	for bouton: Dictionary in commande["boutons"]:
 		rangee.add_child(_bouton(commande["commande"], bouton))
 	section["lignes"].append({"noeud": bloc, "rangee": rangee,
-		"texte": Mots.simple("%s %s %s" % [commande["commande"], commande["phrase"], section["nom"]])})
+		"texte": Mots.simple("%s %s" % [commande["commande"], commande["phrase"]])})
 
 
 func _bouton(commande: String, voulu: Dictionary) -> Button:
@@ -347,19 +348,26 @@ func _filtrer() -> void:
 	for section: Dictionary in _sections:
 		var reste := false
 		for ligne: Dictionary in section["lignes"]:
-			var toute := _correspond(ligne["texte"], cherches)
-			var un := false
-			for bouton: Button in ligne["rangee"].get_children():
-				bouton.visible = toute or _correspond("%s %s" % [ligne["texte"],
-					Mots.simple("%s %s" % [bouton.get_meta("nom"), bouton.get_meta("ligne")])], cherches)
-				un = un or bouton.visible
+			var boutons: Array = ligne["rangee"].get_children()
+			# « éléphant » : ce bouton-là seulement. Aucun ne porte le mot : la phrase compte.
+			var trouves := boutons.filter(func(b: Button) -> bool: return _correspond(_texte_de(b), cherches))
+			if trouves.is_empty():
+				trouves = boutons.filter(func(b: Button) -> bool:
+					return _correspond("%s %s" % [ligne["texte"], _texte_de(b)], cherches))
+			for bouton: Button in boutons:
+				bouton.visible = bouton in trouves
+			var un := not trouves.is_empty()
 			ligne["noeud"].visible = un
 			reste = reste or un
 		section["groupe"].visible = reste
 		# Pendant une recherche, tout est déplié ; ensuite, chaque groupe reprend son pli.
-		section["groupe"].set_block_signals(true)
+		_je_plie = true
 		section["groupe"].folded = cherches.is_empty() and section["nom"] in _replies
-		section["groupe"].set_block_signals(false)
+		_je_plie = false
+
+
+static func _texte_de(bouton: Button) -> String:
+	return Mots.simple("%s %s" % [bouton.get_meta("nom"), bouton.get_meta("ligne").substr(1)])
 
 
 # Chaque mot cherché est dans le texte, à une petite faute près.
@@ -437,6 +445,8 @@ func _marquer_les_favoris() -> void:
 
 
 func _sur_repli(replie: bool, nom: String) -> void:
+	if _je_plie:
+		return
 	_replies.erase(nom)
 	if replie:
 		_replies.append(nom)
