@@ -75,7 +75,9 @@ func _tester_il_va_a_sa_cible() -> void:
 	var avant := coups.size()
 	await _images(roundi(_squelette.cadence_attaque * 60.0 * 3.0))
 	_verifier(absi(coups.size() - avant - 3) <= 1, "à sa cadence : %d coups en trois temps" % (coups.size() - avant))
-	_verifier(_squelette.lecteur.current_animation.ends_with(_squelette.anim_attaque), "et on le voit frapper")
+	# Entre deux gestes, le lecteur est vide le temps d'une image.
+	var vu := await _attendre(func() -> bool: return _squelette.lecteur.current_animation.ends_with(_squelette.anim_attaque), 0.2)
+	_verifier(vu >= 0.0, "et on le voit frapper")
 
 
 func _tester_le_heros_le_detourne() -> void:
@@ -111,7 +113,7 @@ func _tester_la_suivante() -> void:
 	await _neuf_en_mission(DANS_LA_COUR + Vector3(-6, 0, 0), LOIN, 5)
 	var autre := _boite(DANS_LA_COUR + Vector3(0, 0.4, 8), Vector3.ONE)
 	var seconde: Node3D = CibleDeMission.poser(autre, "un allié", 5, 0.5)
-	_squelette.marche.suivante = func(_lui: Node) -> Node3D: return seconde if seconde.est_debout() else null
+	_squelette.marche.suivante = func(_lui: Node) -> Node3D: return seconde if is_instance_valid(seconde) and seconde.est_debout() else null
 	var detruit := []
 	_cible.detruite.connect(func(de: Node3D) -> void: detruit.append(de))
 	var tombe := await _attendre(func() -> bool: return not _cible.est_debout(), 15.0)
