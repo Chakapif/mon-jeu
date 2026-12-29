@@ -105,9 +105,9 @@ func _tient() -> float:
 func _apprendre_ses_sorts() -> void:
 	var tire: bool = arme.get("combat", "") == "distance" and not ArmeEnMain.eteinte(arme)
 	var simple: Dictionary = reglages["tir_simple" if tire else "coup_simple"]
-	sorts.append(Catalogue.obtenir_capacite(str(simple.get("capacite", ""))).merged(simple, true).merged({"id": "coup simple"}, true))
+	sorts.append(Registre.en_vrai(Catalogue.obtenir_capacite(str(simple.get("capacite", "")))).merged(simple, true).merged({"id": "coup simple"}, true))
 	for id in fantome["sorts"]:
-		var fiche: Dictionary = Catalogue.capacite_selon_arme(id, fantome["equipement"].get("arme", ""))
+		var fiche: Dictionary = Registre.en_vrai(Catalogue.capacite_selon_arme(id, fantome["equipement"].get("arme", "")))
 		var regle: Dictionary = reglages["sorts"].get(fiche.get("id", id), {})
 		match regle.get("genre", ""):
 			"": continue

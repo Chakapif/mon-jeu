@@ -45,6 +45,7 @@ func _lancer() -> void:
 	_nettoyer()
 	_ouvrir_le_journal()
 	_tester_le_registre()
+	_tester_ses_armes()
 	await _tester_les_autres_cartes()
 	_auto._automatique = true
 	_auto._autre_chemin = FICHIER
@@ -134,6 +135,28 @@ func _tester_les_autres_cartes() -> void:
 			and _auto.compte == {"succes": ["a"]}, "système éteint : aucun fantôme retenu ni posé")
 		_auto.compte = {}
 		_moi.reinitialiser()
+
+
+# Celles du héros, en vrai ; sans arme, l'épée et le bouclier rond, qu'on ne reprend pas.
+func _tester_ses_armes() -> void:
+	print("-- Ses armes --")
+	var ancien := "res://assets/kaykit/"
+	for cle: String in ["epee:rare", "hache", "dague", "arc", "arbalete", "epee_neant"]:
+		var fiche := Registre.en_main(_entree(1, 5, cle), "arme")
+		var modele := str(fiche.get("modele", ""))
+		_verifier(fiche.get("id") == Catalogue.obtenir_objet(cle)["id"] and not modele.begins_with(ancien) and ResourceLoader.exists(modele),
+			"%s : la sienne, en vrai (%s)" % [cle, modele.get_file()])
+	_verifier(Registre.en_main(_entree(1, 5), "bouclier").is_empty(), "une arme sans bouclier : il n'en a pas non plus")
+	var nu := _entree(1, 5, "")
+	nu["equipement"]["casque"] = "casque"
+	_verifier(Registre.en_main(nu, "arme").get("modele") == "res://assets/armes_heros/epee.glb"
+		and Registre.en_main(nu, "bouclier").get("modele") == "res://assets/armes_heros/bouclier_rond.glb",
+		"mort sans arme : l'épée et le bouclier rond")
+	_verifier(",".join(Registre.objets(nu)) == "casque", "mais seul son casque se reprend : %s" % [Registre.objets(nu)])
+	nu["equipement"]["bouclier"] = "ecu"
+	_verifier(Registre.en_main(nu, "bouclier").get("id") == "ecu", "mort sans arme avec un écu : il garde son écu")
+	for id: String in ["tir_rapide", "lancer_poignards", "blocage"]:
+		_verifier(not str(Registre.en_vrai(Catalogue.obtenir_capacite(id)).get("modele", "")).begins_with(ancien), "%s : en vrai aussi" % id)
 
 
 # --- Mourir -------------------------------------------------------------------

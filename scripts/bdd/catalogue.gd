@@ -1145,6 +1145,7 @@ static func _charger_objets() -> Dictionary:
 			"tags": o.tags,
 			"icone": o.get("icone", ""),
 			"modele": o.get("modele", ""),
+			"modele_realiste": o.get("modele_realiste", ""),  # celui des armes du fantôme (registre_fantomes.gd)
 			"emplacement": o.get("emplacement", ""),  # "" = ne s'équipe pas
 			"pile_max": int(o.get("pile_max", 1)),
 			"rend_pv": int(o.get("rend_pv", 0)),
