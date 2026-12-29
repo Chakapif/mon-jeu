@@ -840,6 +840,18 @@ func _pose() -> void:
 			_verifier(absf(part - part_restante) < 0.005, "avec la vie qui lui restait : %.1f %% contre %.1f" % [part * 100.0, part_restante * 100.0])
 			loin = cible.global_position.distance_to(_heros.global_position)
 			_verifier(loin < 75.0, "il est de retour, à %.0f m" % loin)
+	# Mort avant elle (/kill) : le combat ne reste pas bloqué, sa mort à elle est la victoire.
+	Commandes.executer("/dragons 2")
+	await _images(100)
+	_retrouver()
+	_duel.combat.cible.plancher = 0
+	_duel.combat.cible.subir_degats(100000000)
+	await _images(120)
+	_verifier(not _duel.combat.cible.est_vivant() and _duel.seule() and "charge dans un mur" in _duel.moments.fiche()["ouvre"], "Vorndrak mort d'abord : elle se bat seule, et sa roche peut encore s'ouvrir")
+	_boss.personnage.definir_pv(1)
+	_boss.subir_degats(5000)
+	await _images(120)
+	_verifier(_evenement.memoire.etat.get("cycle_fini", false), "elle tombe : c'est la victoire")
 	# Un coup énorme, posé : il n'y meurt pas.
 	Commandes.executer("/dragons 2")
 	await _images(100)

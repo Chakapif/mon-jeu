@@ -32,10 +32,10 @@ func tous() -> Array:
 	return duel.reglages["moments"]
 
 
-## Vorndrak retiré, elle est seule : ce qu'elle fait de pire, celui de la fin, où rien ne
+## Vorndrak retiré ou mort, elle est seule : ce qu'elle fait de pire, celui de la fin, où rien ne
 ## demande Vorndrak pour ouvrir sa roche. Les seuils de vie ne changent pas.
 func fiche() -> Dictionary:
-	if not duel.retire():
+	if not duel.seule():
 		return tous()[rang]
 	if _seule.is_empty() or _seule["jusqu_a"] != tous()[rang]["jusqu_a"]:
 		_seule = tous().back().merged({"jusqu_a": tous()[rang]["jusqu_a"], "pique": false}, true)

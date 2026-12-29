@@ -412,9 +412,14 @@ func retire() -> bool:
 	return _retire
 
 
+## Cethiel se bat sans lui : il s'est retiré, ou il est mort (/kill).
+func seule() -> bool:
+	return est_la("cethiel") and (_retire or combat.situation != combat.Situation.VIVANT)
+
+
 ## C'est ici que Cethiel est menée, avec lui ou seule.
 func mene_cethiel() -> bool:
-	return _a_deux or _retire and est_la("cethiel")
+	return _a_deux or seule()
 
 
 func _se_retirer(delta: float) -> void:
