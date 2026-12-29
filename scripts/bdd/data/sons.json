@@ -46,6 +46,7 @@
 		"coup_de_pioche": {"fichiers": ["res://assets/sons/rpg/item_stone_02.ogg", "res://assets/sons/rpg/item_stone_03.ogg", "res://assets/sons/rpg/item_stone_04.ogg"], "volume_db": -2, "hauteur": 0.1, "portee": 30},
 		"rocher_casse": {"fichiers": ["res://assets/sons/rpg/stones_02.ogg", "res://assets/sons/rpg/stones_03.ogg"], "volume_db": -2, "hauteur": 0.05, "portee": 35},
 		"joueur_blesse": {"fichiers": ["res://assets/sons/rpg/metal_01.ogg", "res://assets/sons/rpg/metal_02.ogg", "res://assets/sons/rpg/metal_03.ogg"], "volume_db": -4, "hauteur": 0.08},
+		"battement_de_coeur": {"fichiers": ["res://assets/sons/coeur/battement.wav"], "volume_db": 0, "hauteur": 0},
 		"joueur_mort": {"fichiers": ["res://assets/sons/rpg/creature_die_01.ogg"], "volume_db": -3, "hauteur": 0},
 		"ennemi_pas": {"fichiers": ["res://assets/sons/kenney_rpg/footstep00.ogg", "res://assets/sons/kenney_rpg/footstep01.ogg", "res://assets/sons/kenney_rpg/footstep02.ogg", "res://assets/sons/kenney_rpg/footstep03.ogg", "res://assets/sons/kenney_rpg/footstep04.ogg", "res://assets/sons/kenney_rpg/footstep05.ogg", "res://assets/sons/kenney_rpg/footstep06.ogg", "res://assets/sons/kenney_rpg/footstep07.ogg", "res://assets/sons/kenney_rpg/footstep08.ogg", "res://assets/sons/kenney_rpg/footstep09.ogg"], "volume_db": -14, "hauteur": 0.15, "portee": 20},
 		"ennemi_coup": {"fichiers": ["res://assets/sons/sifflements/swish-4.wav", "res://assets/sons/sifflements/swish-5.wav", "res://assets/sons/sifflements/swish-6.wav"], "volume_db": -8, "hauteur": 0.1, "portee": 25},

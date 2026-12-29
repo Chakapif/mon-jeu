@@ -36,5 +36,6 @@
 	"styles": true,
 	"ameliorations": true,
 	"assauts": true,
-	"touche_5_etourdi": true
+	"touche_5_etourdi": true,
+	"alerte_de_vie": true
 }

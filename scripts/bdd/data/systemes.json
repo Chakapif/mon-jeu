@@ -79,5 +79,6 @@
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,
-	"touche_5_etourdi": false
+	"touche_5_etourdi": false,
+	"alerte_de_vie": false
 }
