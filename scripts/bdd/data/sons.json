@@ -101,6 +101,8 @@
 		"tir_lourd": {"fichiers": ["res://assets/sons/rpg/wood_03.ogg"], "volume_db": 3, "hauteur": 0.05, "ton": 0.65, "portee": 30},
 		"tir_lourd_impact": {"fichiers": ["res://assets/sons/kenney_rpg/chop.ogg"], "volume_db": -2, "hauteur": 0.08, "ton": 0.7, "portee": 30},
 		"arbalete_impact": {"fichiers": ["res://assets/sons/kenney_rpg/chop.ogg"], "volume_db": -6, "hauteur": 0.1, "portee": 30},
+		"gong": {"fichiers": ["res://assets/sons/gong/gong.wav"], "bus": "Master", "volume_db": 0, "hauteur": 0},
+		"gong_montee": {"fichiers": ["res://assets/sons/gong/gong_montee.wav"], "bus": "Master", "volume_db": -6, "hauteur": 0},
 		"vent_vol": {"fichiers": ["res://assets/sons/vent/vent_boucle.ogg"], "volume_db": -6, "portee": 40, "pique_db": 8, "pique_ton": 0.35},
 		"musique_exploration": {"fichiers": ["res://assets/musiques/exploration/exploration_theme.ogg"], "bus": "Musique", "volume_db": -6, "continue": true},
 		"musique_combat": {"fichiers": ["res://assets/musiques/combat/battle_theme_boucle.ogg"], "bus": "Musique", "volume_db": -6},

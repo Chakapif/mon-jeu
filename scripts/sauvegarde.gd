@@ -120,6 +120,10 @@ signal partie_ecrite
 ## encore ses valeurs.
 signal partie_perdue
 
+## Émis avant de quitter ou de recharger la carte : un essai en cours rend au
+## joueur son état d'avant (gestes_boss.gd).
+signal bientot_fermee
+
 ## Émis quand une nouvelle manche commence, après une partie perdue.
 signal manche_commencee(numero: int)
 
@@ -151,6 +155,7 @@ var _autre_chemin := ""    # --sauvegarde=
 var _corps: CharacterBody3D
 var _position_relue = null  # Vector3 à rendre au joueur, ou null
 var _demandee := false
+var _suspendue := false
 var _minuterie: Timer
 
 
@@ -267,6 +272,7 @@ func recommencer() -> void:
 ## Recharge la carte pour appliquer un choix, la partie gardée. Renvoie false,
 ## sans rien faire, si elle n'a pas pu être écrite.
 func recharger_carte() -> bool:
+	bientot_fermee.emit()
 	var relue := false
 	quitter_tue = false  # ce n'est pas le joueur qui fuit le combat
 	if actif:
@@ -410,8 +416,22 @@ func demander_sauvegarde() -> void:
 	_sauvegarder_partie.call_deferred()
 
 
+## Un essai commence (gestes_boss.gd) : la partie est écrite telle qu'elle est,
+## puis plus rien ne s'écrit jusqu'à reprendre(). Le fichier ne contient donc ni
+## position en l'air, ni perte, même si le jeu s'arrête net.
+func suspendre() -> void:
+	_sauvegarder_partie()
+	_suspendue = true
+
+
+func reprendre() -> void:
+	_suspendue = false
+
+
 func _sauvegarder_partie() -> bool:
 	_demandee = false
+	if _suspendue:
+		return false
 	if actif and is_instance_valid(_corps) and _corps.is_inside_tree():
 		# En pleine scène de mort, rien à écrire : ce sera au noir.
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
@@ -462,6 +482,7 @@ func _notification(quoi: int) -> void:
 ## _quitter_partie() il est trop tard : les enfants du joueur, dont RetourAuSpawn,
 ## sont déjà sortis de l'arbre.
 func conclure() -> void:
+	bientot_fermee.emit()
 	if is_instance_valid(_corps) and _corps.is_inside_tree():
 		var retour := _corps.get_node_or_null("RetourAuSpawn")
 		if retour != null and retour.en_cours():

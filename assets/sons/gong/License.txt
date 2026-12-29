@@ -1,0 +1,11 @@
+gong.wav et gong_montee.wav
+Auteur : Versilian Studios et contributeurs, Versilian Community Sample Library (VCSL)
+Source : https://github.com/sgossner/VCSL, fichier « Idiophones/Struck Idiophones/Gong 1/gong_f.wav »
+Mention CC0 lue dans le fichier LICENSE et le README de ce dépôt le 27/12/2026.
+Licence : CC0 1.0 Universal (domaine public).
+https://creativecommons.org/publicdomain/zero/1.0/
+Citation non obligatoire.
+
+C'est un vrai gong enregistré. Ce qui a été changé : lecture ralentie (55 %) pour
+qu'il soit plus grave, volume monté, et coupé en fondu pour s'éteindre à 2,5 s pile.
+gong_montee.wav est le même son, joué à l'envers.

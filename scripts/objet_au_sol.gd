@@ -23,6 +23,7 @@ var _visuel: Node3D
 ## [param apparence] : nom, icône et couleur, comme dans le sac.
 func _init(sa_fiche: Dictionary, apparence: Dictionary) -> void:
 	fiche = sa_fiche
+	add_to_group("objets_jetes")
 	var objet := Catalogue.obtenir_objet(fiche["cle"])
 	_visuel = Node3D.new()
 	add_child(_visuel)
