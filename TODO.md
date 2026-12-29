@@ -19,6 +19,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : hache et récolte de bois, chute de l'arbre, fumée et sons
 - [ ] Carte d'essai : la haute lande froide (arbres, rochers) : assez sombre et réaliste ? voit-on un arbre changer en s'approchant ?
 - [ ] Carte d'essai : le sol gris et l'herbe rousse : voit-on bien les annonces d'attaque dans l'herbe ? la plaine est-elle trop vide ?
+- [ ] Carte d'essai : la muraille autour de la carte : assez haute, assez vieille ? le chemin du château au lac est-il agréable ?
 - [ ] Carte d'essai : coup de hache de côté et pas de placement du bûcheron, hache de combat le tranchant en bas, squelette arbalétrier qui tient son arme pointée devant lui
 - [ ] Carte d'essai : miner un gros rocher (geste de la pioche, fente, poussière, sons), et s'en servir d'abri contre les arbalétriers : assez de rochers, bien placés ?
 - [ ] Carte d'essai : pioches et haches de bûcheron de cinq qualités (F1 en donne) : couleurs faciles à distinguer, vitesse agréable ?

@@ -1,0 +1,36 @@
+{
+	"id": "muraille",
+	"nom": "La muraille et le chemin du lac",
+	"description": "Une haute muraille de pierre, avec ses tours, entoure la carte à la place des montagnes. La rivière sort par une arche, la gare a sa porte. Un chemin plat va du château au lac, sans colline à monter.",
+	"ou": "Tout autour de la carte d'essai, et entre le château et le lac.",
+	"lieu": null,
+	"comment": "Sortir du château par la grande porte et suivre le chemin jusqu'au lac, puis marcher jusqu'au bord de la carte. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.",
+	"trace": "\\[reglage\\] Système « muraille »",
+	"reglages": [
+		{
+			"nom": "Place du mur (m du centre)",
+			"fichier": "scripts/bdd/data/muraille.json",
+			"cle": "ligne"
+		},
+		{
+			"nom": "Tours, le long de chaque côté (m)",
+			"fichier": "scripts/bdd/data/muraille.json",
+			"cle": "tours"
+		},
+		{
+			"nom": "Arche et porte",
+			"fichier": "scripts/bdd/data/muraille.json",
+			"cle": "ouvertures"
+		},
+		{
+			"nom": "Chemins aplanis",
+			"fichier": "scripts/bdd/data/muraille.json",
+			"cle": "relief.chemins"
+		}
+	],
+	"etat": "jouable",
+	"issue": null,
+	"passer_au_jeu": "Poser le nœud Muraille de scenes/essai.tscn dans scenes/main.tscn, avant Nature et SolLande, puis mettre \"muraille\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
+	"noeud": "Muraille",
+	"systeme": "muraille"
+}

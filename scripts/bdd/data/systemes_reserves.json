@@ -19,6 +19,7 @@
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
+	"muraille": ["essai"],
 	"nature_lande": ["essai"],
 	"sol_lande": ["essai"],
 	"styles": ["jeanzantest"],

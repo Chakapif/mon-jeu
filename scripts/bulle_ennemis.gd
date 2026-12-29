@@ -81,6 +81,13 @@ func _position_voulue(ailleurs: Dictionary, nom: StringName) -> Vector3:
 	return Vector3(p[0], p[1] + 0.05, p[2]) if p.size() == 3 else Vector3.INF
 
 
+## Change la place d'un poste avant que son ennemi existe (muraille.gd).
+func deplacer(nom: StringName, ou: Vector3) -> void:
+	for poste in _postes:
+		if poste.nom == nom and poste.noeud == null:
+			poste.transforme.origin = ou
+
+
 func _nouveau_poste(id_pnj: String, nom: StringName, transforme: Transform3D,
 		parent: Node) -> Poste:
 	var poste := Poste.new()
