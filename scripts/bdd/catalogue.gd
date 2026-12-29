@@ -61,6 +61,7 @@ const CHEMIN_COFFRES := "res://scripts/bdd/data/coffres.json"
 const CHEMIN_BUTIN := "res://scripts/bdd/data/butin.json"
 const CHEMIN_VAGUES := "res://scripts/bdd/data/vagues.json"
 const CHEMIN_CARACTERISTIQUES := "res://scripts/bdd/data/caracteristiques.json"
+const CHEMIN_ENCHANTEMENTS := "res://scripts/bdd/data/enchantements.json"
 const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
@@ -109,6 +110,7 @@ static var _vagues: Dictionary = {}
 static var _caracteristiques: Dictionary = {}
 static var _combats: Dictionary = {}
 static var _effets_heros: Dictionary = {}
+static var _enchantements: Dictionary = {}
 static var _controles: Dictionary = {}
 static var _adresse: Dictionary = {}
 static var _talents: Dictionary = {}
@@ -169,6 +171,7 @@ static func _assurer_chargement() -> void:
 	_caracteristiques = _lire_reglages(CHEMIN_CARACTERISTIQUES, "caracteristiques")
 	_combats = _lire_reglages(CHEMIN_COMBATS, "combats_dynamiques")
 	_effets_heros = _lire_reglages(CHEMIN_EFFETS_HEROS, "effets_heros")
+	_enchantements = _lire_reglages(CHEMIN_ENCHANTEMENTS, "enchantements")
 	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_adresse = _lire_reglages(CHEMIN_ADRESSE, "coups_d_adresse")
 	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
@@ -482,6 +485,8 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 ## "epee:rare:25:force" : il a en plus une tendance (caracteristiques.json). Le
 ## système « caracteristiques » allumé, la qualité donne alors des
 ## "caracteristiques" {id: points} et ne multiplie plus que l'armure et le prix.
+## "epee:rare:25:force:brulure" : il est enchanté (enchantements.gd). La tendance peut
+## alors manquer : "epee:commun:1::brulure".
 static func obtenir_objet(id: String) -> Dictionary:
 	_assurer_chargement()
 	if _objets.has(id):
@@ -491,13 +496,16 @@ static func obtenir_objet(id: String) -> Dictionary:
 	var morceaux := id.split(":")
 	if morceaux.size() == 2 and _objets.has(morceaux[0]) and _objets[morceaux[0]]["type"] == "outil":
 		return _outil_de_qualite(id, morceaux[0], morceaux[1])
-	if morceaux.size() not in [2, 3, 4] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+	if morceaux.size() not in [2, 3, 4, 5] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
 		return {}
 	var niveau := morceaux[2].to_int() if morceaux.size() > 2 else 1
 	if morceaux.size() > 2 and (niveau < (2 if morceaux.size() == 3 else 1) or morceaux[2] != str(niveau)):
 		return {}
-	var tendance := morceaux[3] if morceaux.size() == 4 else ""
+	var tendance := morceaux[3] if morceaux.size() > 3 else ""
 	if tendance != "" and not _caracteristiques.get("tendances", {}).has(tendance) or morceaux.size() == 4 and tendance == "":
+		return {}
+	var enchantement := morceaux[4] if morceaux.size() == 5 else ""
+	if morceaux.size() == 5 and not enchantement_possible(_objets[morceaux[0]], enchantement):
 		return {}
 	var objet: Dictionary = _objets[morceaux[0]].duplicate()
 	var facteur := float(_raretes[morceaux[1]]["multiplicateur"])
@@ -506,12 +514,16 @@ static func obtenir_objet(id: String) -> Dictionary:
 	objet["niveau"] = niveau
 	objet["valeur"] = roundi(objet["valeur"] * facteur)
 	objet["tendance"] = tendance
+	objet["enchantement"] = enchantement
 	var en_points := systeme_actif("caracteristiques") and systeme_actif("regle_degats")
 	for champ in ["degats", "armure", "pv_max", "mana_max"]:
 		var qualite := 1.0 if en_points and champ != "armure" else facteur
 		objet[champ] = roundi(objet[champ] * qualite * facteur_de_niveau(niveau))
 	if en_points and tendance != "":
 		objet["caracteristiques"] = _points_de(objet)
+	if en_points and enchantement != "" and objet["emplacement"] != "arme":
+		var siennes: Dictionary = objet.get_or_add("caracteristiques", {})
+		siennes[enchantement] = siennes.get(enchantement, 0) + points_d_enchantement(objet)
 	if _objets_composes.size() >= COMPOSES_MAX:
 		_objets_composes.clear()
 	_objets_composes[id] = objet
@@ -527,6 +539,21 @@ static func _points_de(objet: Dictionary) -> Dictionary:
 	for i in mini(ids.size(), valeurs.size()):
 		points[ids[i]] = roundi(valeurs[i] * poids * facteur_de_niveau(objet["niveau"]))
 	return points
+
+
+## Une arme reçoit un pouvoir, le reste de l'équipement une des six caractéristiques.
+static func enchantement_possible(objet: Dictionary, enchantement: String) -> bool:
+	var emplacement := str(objet.get("emplacement", ""))
+	if emplacement == "" or objet["type"] == "outil":
+		return false
+	var permis: Array = _enchantements.get("pouvoirs", []) if emplacement == "arme" else _caracteristiques.get("liste", [])
+	return permis.any(func(un: Dictionary) -> bool: return un["id"] == enchantement)
+
+
+## Les points que donne un enchantement sur cette pièce (pas une arme).
+static func points_d_enchantement(objet: Dictionary) -> int:
+	return roundi(float(_enchantements["points"]) * float(_caracteristiques["poids"].get(objet["emplacement"], 0.0))
+		* facteur_de_niveau(objet["niveau"]))
 
 
 # "pioche:cuivre" (outils.gd). La première qualité n'a qu'une clé, "pioche". Un outil
@@ -640,6 +667,12 @@ static func reglages_effets_heros() -> Dictionary:
 	return _effets_heros
 
 
+## Les enchantements (data/enchantements.json), voir enchantements.gd.
+static func reglages_enchantements() -> Dictionary:
+	_assurer_chargement()
+	return _enchantements
+
+
 static func reglages_controles() -> Dictionary:
 	_assurer_chargement()
 	return _controles
@@ -750,6 +783,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"essai": bool(p.get("essai", false)),
 		"marchand": bool(p.get("marchand", false)),
 		"maitre_d_armes": bool(p.get("maitre_d_armes", false)),
+		"enchanteur": bool(p.get("enchanteur", false)),
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
@@ -768,6 +802,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 			"recul": animations.get("recul", "Walking_Backwards"),
 			"mort": animations.get("mort", "Death_A"),
 		},
+		"gestes": p.get("gestes", {}),  # {"bonjour": clip, "travail": clip} (pnj_amical.gd)
 		# Objets portés : [{"modele": chemin, "os": nom de l'os}], et au besoin
 		# "position" (mètres) et "rotation_degres" par rapport à l'os.
 		"equipement": p.get("equipement", []),
