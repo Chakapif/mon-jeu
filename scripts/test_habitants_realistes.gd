@@ -6,6 +6,7 @@ extends SceneTree
 ## d'attente changent, tout le reste (nom, rôle, boutique, quêtes) non.
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_habitants_realistes.gd
 
+const Cartes := preload("res://scripts/cartes.gd")
 const DOSSIER := "res://assets/habitants/"
 ## Ce que la table des apparences a le droit de changer.
 const APPARENCE := ["modele", "animations"]
@@ -114,8 +115,8 @@ func _tester_habitant(id: String) -> void:
 		_verifier(pnj.lecteur.current_animation.ends_with(pnj.anim_repos), "%s : puis revient à son attente" % id)
 	for maille: MeshInstance3D in pnj.modele_racine.find_children("*_loin", "MeshInstance3D", true, false):
 		_verifier(maille.visibility_range_begin == pnj.VERSION_SIMPLE, "%s : sa version simple commence à %d m" % [id, pnj.VERSION_SIMPLE])
-		var autres := pnj.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return m != maille)
-		_verifier(autres.all(func(m: MeshInstance3D) -> bool: return m.visibility_range_end == pnj.VERSION_SIMPLE), "%s : et le reste s'arrête là" % id)
+		var pleine := maille.get_parent().get_node_or_null(maille.name.trim_suffix("_loin")) as MeshInstance3D
+		_verifier(pleine != null and pleine.visibility_range_end == pnj.VERSION_SIMPLE, "%s : et la complète s'arrête là" % id)
 	pnj.free()
 
 

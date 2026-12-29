@@ -18,7 +18,7 @@ const COURSE := "Running_A"
 const ALLURE_COURSE := 5.0  # m/s où le clip est à sa cadence normale (player.gd)
 const CADENCE_MAX := 2.0
 const FONDU_GESTE := 0.3  # s
-## Au-delà, un modèle qui apporte une version simple (maille « …_loin ») ne montre qu'elle.
+## Au-delà, une maille « X » qui a sa version simple « X_loin » lui laisse la place.
 const VERSION_SIMPLE := 15.0  # m, de la caméra
 const MARQUES := {"a_donner": "!", "a_rendre": "?", "": ""}
 
@@ -88,15 +88,11 @@ func tourner_vers(position_visee: Vector3) -> void:
 
 
 func _simplifier_au_loin() -> void:
-	var mailles := modele_racine.find_children("*", "MeshInstance3D", true, false)
-	var est_simple := func(maille: Node) -> bool: return maille.name.ends_with("_loin")
-	if not mailles.any(est_simple):
-		return
-	for maille: MeshInstance3D in mailles:
-		if est_simple.call(maille):
-			maille.visibility_range_begin = VERSION_SIMPLE
-		else:
-			maille.visibility_range_end = VERSION_SIMPLE
+	for simple: MeshInstance3D in modele_racine.find_children("*_loin", "MeshInstance3D", true, false):
+		var pleine := simple.get_parent().get_node_or_null(simple.name.trim_suffix("_loin")) as MeshInstance3D
+		if pleine != null:
+			simple.visibility_range_begin = VERSION_SIMPLE
+			pleine.visibility_range_end = VERSION_SIMPLE
 
 
 # Un modèle qui a sa propre course la garde, sinon il prend celle de KayKit.
@@ -125,7 +121,7 @@ func _geste_parler() -> String:
 func _parler(oui: bool) -> void:
 	var geste := "paroles/" + _geste_parler()
 	if lecteur != null and lecteur.has_animation(geste):
-		lecteur.play(geste if oui else bibliotheque_animations + "/" + anim_repos, 0.3)
+		lecteur.play(geste if oui else bibliotheque_animations + "/" + anim_repos, FONDU_GESTE)
 
 
 ## Passe de la course au repos, et retour (accompagnement.gd).
