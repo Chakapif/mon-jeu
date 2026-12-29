@@ -102,9 +102,7 @@ static func vie_pour(noeud: Node, duree_s: float, adversaire := ReglagesBossFina
 ## référence.
 static func degats_parfaits(personnage: Object, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS,
 		resistances := {}) -> float:
-	# Un examen est trop court pour que les critiques se compensent (caracteristiques.json).
-	var sans_chance := float(Caracteristiques.reglage("part_d_un_examen")) if Caracteristiques.actif() else 1.0
-	return sans_chance * _degats(personnage, duree_s, adversaire, 1.0, 1.0, resistances)
+	return _degats(personnage, duree_s, adversaire, 1.0, 1.0, resistances)
 
 
 static func _joueurs(noeud: Node) -> int:
