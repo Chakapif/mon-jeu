@@ -12,7 +12,8 @@ extends RefCounted
 ## Pendant un combat de boss, seuls restent la touche retenue et le fondu.
 
 const SYSTEME := "combats_dynamiques"
-## Les effets qui sont des esquives : leur geste garde sa durée.
+## Les effets qui sont des esquives : leur geste garde sa durée, et les combats finaux
+## les acceptent partout où ils demandent un dash.
 const ESQUIVES := ["dash", "volte"]
 
 

@@ -25,6 +25,7 @@ extends Node
 ## (« dash », « roulade », « volte »...). Une fois par esquive au plus.
 signal evite(par: Node, attaque: String, sort: String)
 
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const NOM := "CoupEvite"
 ## Partie trop tôt, mais de peu : écrit au journal, pour régler la fenêtre.
 const PRESQUE_S := 0.8
@@ -71,7 +72,7 @@ func _ready() -> void:
 
 
 func _sur_capacite(capacite: Dictionary) -> void:
-	if capacite.get("effet", "") in ["dash", "volte"]:
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES:
 		_depart = _joueur.global_position
 		_depuis = 0.0
 		_sort = capacite["id"]

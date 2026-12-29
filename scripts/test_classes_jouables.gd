@@ -272,7 +272,8 @@ func _piqure() -> void:
 	await _images(3)
 	_infliges = 0
 	await _jouer("piqure")
-	_verifier(_infliges == 36, "« attaque 1 en zone (test) » allumée : un seul ennemi touché quand même (%d)" % _infliges)
+	var un_seul: int = _perso.degats_portes(36, _combat.bonus_degats, _perso.caracteristique_de(Catalogue.obtenir_capacite("piqure")))
+	_verifier(_infliges == un_seul, "« attaque 1 en zone (test) » allumée : un seul ennemi touché quand même (%d)" % _infliges)
 	Catalogue.forcer_systeme("attaque_1_zone", false)
 	_donnees.personnage.equipement.equiper_objet("arme", "arc")
 	_verifier(not _combat.lancer("piqure"), "pas de piqûre avec un arc")
@@ -379,6 +380,16 @@ func _volte() -> void:
 	await _vider()
 	_verifier(_combat.lancer("dash") and _combat.recharge_restante("volte") > 1.5 and _combat.recharge_restante("dash") > 1.5,
 		"ce qui demande un dash (pilotes, salles des boss) fait une volte")
+
+	# Les combats finaux demandent un dash : sans la volte, le Sicaire y resterait bloqué.
+	await _vider()
+	var gestes: Node = load("res://scripts/boss_final/terre/gestes.gd").new()
+	_scene.add_child(gestes)
+	gestes.suivre([_joueur])
+	_combat.lancer("volte")
+	await _images(3)
+	_verifier(gestes.esquive(_joueur), "dans un combat final, la volte compte comme un dash")
+	gestes.free()
 
 	# Système « combats_dynamiques » : une touche peut être retenue 0,35 s, mais pas elle.
 	await _vider()
