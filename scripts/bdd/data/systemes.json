@@ -88,6 +88,7 @@
 	"textes_clic_droit": false,
 	"boss_final": false,
 	"roi_dechu": false,
+	"vieux_poulpe": false,
 	"attaque_1_zone": false,
 	"construction": false,
 	"esquive_parfaite": false,
