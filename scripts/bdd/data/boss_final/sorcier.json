@@ -69,8 +69,8 @@
 	},
 	"vide": {
 		"implosion": {
-			"_": "L'effondrement gravitationnel. « aspiration » : en m/s, la moitié de la course du joueur. Immobile à « portee_aspiration », il finit presque au centre avant la fin de l'annonce. « chute » : pris dedans, on tombe dans le trou, et rien d'autre.",
-			"couleur": "rouge", "efface": true, "chute": true, "rayon": 4.5, "rayon_par_metre": 0.42, "portee_aspiration": 14.0, "aspiration": 5.0, "erreur": ["terre", "implosion"]
+			"_": "L'effondrement gravitationnel. « aspiration » : en m/s, la moitié de la course du joueur. Immobile à « portee_aspiration », il finit presque au centre avant la fin de l'annonce. « chute » : pris dedans, on tombe dans le trou, et rien d'autre. « sol_souleve » (0 à 1) : 0, la pierre reste à plat, sinon elle crèverait la spirale.",
+			"couleur": "rouge", "efface": true, "chute": true, "sol_souleve": 0.0, "rayon": 4.5, "rayon_par_metre": 0.42, "portee_aspiration": 14.0, "aspiration": 5.0, "erreur": ["terre", "implosion"]
 		},
 		"orbe": { "couleur": "jaune", "rayon": 0.9, "lueur": 2.2, "avale_a": 1.6, "retour_s": 0.5, "part_de_vie": 0.01, "erreur": ["terre", "orbe"] }
 	},
