@@ -157,7 +157,7 @@ func _noter_la_perte(cause: String) -> void:
 func _revenir_sans_scene() -> void:
 	if _personnage.est_vivant() or has_node("EcranFin"):
 		return
-	if get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart()):
+	if get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort):
 		_noter_la_perte("mort, partie perdue")
 		add_child(EcranFin.new())
 		get_tree().paused = true
@@ -186,7 +186,7 @@ func _tomber() -> void:
 	_temps = 0.0
 	_pose = 0.0
 	_revenu = false
-	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart())
+	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort)
 	if _perdue:
 		_noter_la_perte("mort, partie perdue")
 	_fermer_les_fenetres()
