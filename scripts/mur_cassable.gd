@@ -137,10 +137,17 @@ func cote_de_l_arche() -> int:
 	return 1 if _arche["x"] >= 0.0 else -1
 
 
-## Au sol, à [param recul] mètres du mur, du même côté que [param depuis].
-func en_face_de_la_moitie_qui_casse(depuis: Vector3, recul: float) -> Vector3:
+## La moitié à ouvrir pour qui veut passer en [param point] : celle-ci, ou l'autre si une
+## porte y est percée.
+func moitie_a_ouvrir(point: Vector3) -> int:
+	return _cote(point) if casse_ici(point) else -cote_de_l_arche()
+
+
+## Au sol, en face de cette moitié, à [param recul] mètres du mur, du même côté que
+## [param depuis].
+func en_face(moitie: int, depuis: Vector3, recul: float) -> Vector3:
 	var devant := signf(pan.to_local(depuis).z) * recul
-	return milieu(-cote_de_l_arche()) + pan.global_basis.z.normalized() * devant
+	return milieu(moitie) + pan.global_basis.z.normalized() * devant
 
 
 ## [param force] coups d'un choc reçu en [param point], venant de [param direction].

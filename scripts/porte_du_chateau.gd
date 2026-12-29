@@ -35,6 +35,12 @@ var reglages: Dictionary
 ## Une porte de côté : le mur cassable où son arche est percée. L'éléphant s'en prend à lui.
 var mur_autour: Node3D
 
+## Le mur qu'un gros ouvre plutôt que de passer ici : le même, ou le plus proche.
+var mur_a_ouvrir: Node3D
+
+## De son milieu au bout de ce qui ne se casse pas autour : le pan de la grande porte.
+var demi_pan := 0.0
+
 var _coups := 0
 var _depuis_le_coup := 0.0
 var _pousse := 0.0  # secondes de frappe des ennemis depuis le dernier coup
@@ -122,6 +128,17 @@ func est_perce() -> bool:
 ## Un gros n'y passe pas : il ne la charge pas, il s'ouvre un mur.
 func assez_large_pour_un_gros() -> bool:
 	return false
+
+
+## Où l'on arrive sur elle en allant tout droit de [param a] à [param b], même ouverte ou
+## tombée ; null si on passe à côté.
+func sur_le_trajet(a: Vector3, b: Vector3) -> Variant:
+	var ici := to_local(a)
+	var la := to_local(b)
+	if ici.z * la.z >= 0.0:
+		return null
+	var part := ici.z / (ici.z - la.z)
+	return a.lerp(b, part) if absf(lerpf(ici.x, la.x, part)) < maxf(ouverture.x / 2.0, demi_pan) else null
 
 
 ## Vrai si elle vient de tomber. Ouverte, elle ne reçoit rien.

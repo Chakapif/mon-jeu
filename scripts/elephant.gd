@@ -26,6 +26,7 @@ const CorpsLong := preload("res://scripts/corps_long.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const MurCassable := preload("res://scripts/mur_cassable.gd")
+const PorteDuChateau := preload("res://scripts/porte_du_chateau.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
@@ -252,6 +253,7 @@ func _avancer(delta: float, cible: Vector3) -> void:
 # de l'élan : parti faire le tour, il verrait le héros avant d'avoir percé. Le héros
 # passé d'un autre côté, ou loin alors qu'un chemin mène à lui : il contourne. Une
 # brèche déjà ouverte sur son chemin : il la prend, plutôt que d'en percer une autre.
+# Une porte, même tombée, n'est pas un passage pour lui : il ouvre le mur d'à côté.
 func _assieger(cible: Vector3) -> bool:
 	var fiche: Dictionary = reglages["charge"]
 	var y_mene := not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) < CHEMIN_MENE
@@ -259,20 +261,25 @@ func _assieger(cible: Vector3) -> bool:
 			and (_chemin.is_empty() or y_mene) or y_mene and _navigation.par_un_passage(_chemin):
 		return false
 	var obstacle := MurCassable.en_travers(self, global_position, cible, float(fiche["siege_m"]), HAUTEUR_REGARD)
+	var devant: float = INF if obstacle.is_empty() else Bulle.distance_a_plat(global_position, obstacle["point"])
+	var porte := _porte_en_travers(cible, minf(devant, float(fiche["siege_m"])))
+	if porte != null and porte.mur_a_ouvrir != null and not porte.mur_a_ouvrir.est_perce():
+		obstacle = {"mur": porte.mur_a_ouvrir, "point": porte.global_position}
 	if obstacle.is_empty():
 		return false
 	var mur: Node3D = obstacle["mur"]
 	var point: Vector3 = obstacle["point"]
-	if not mur.casse_ici(point):
-		# Une porte de ce côté du mur : il va d'abord se mettre en face de l'autre.
-		var place: Vector3 = mur.en_face_de_la_moitie_qui_casse(global_position, PLACE_DE_CHARGE)
+	if porte != null or not mur.casse_ici(point):
+		# Il va d'abord se mettre en face de la moitié qui se casse.
+		var moitie: int = mur.moitie_a_ouvrir(point)
+		var place: Vector3 = mur.en_face(moitie, global_position, PLACE_DE_CHARGE)
 		if absf(mur.pan.to_local(global_position).x - mur.pan.to_local(place).x) > EN_FACE:
 			_regarder(place - global_position)
 			velocity.x = avant().x * vitesse
 			velocity.z = avant().z * vitesse
 			_jouer(anim_poursuite)
 			return true
-		point = mur.milieu(-mur.cote_de_l_arche())
+		point = mur.milieu(moitie)
 	var vers := point - global_position
 	var distance := Vector2(vers.x, vers.z).length()
 	_regarder(vers)
@@ -286,6 +293,17 @@ func _assieger(cible: Vector3) -> bool:
 	if _recharge <= 0.0 and absf(angle_difference(_cap, atan2(vers.x, vers.z))) <= ALIGNE:
 		charger(avant(), distance)
 	return true
+
+
+# La première porte sur sa ligne droite vers [param cible], à [param portee] mètres au plus.
+func _porte_en_travers(cible: Vector3, portee := INF) -> Node3D:
+	var trouvee: Node3D = null
+	for porte: Node3D in get_tree().get_nodes_in_group(PorteDuChateau.GROUPE_PORTES):
+		var point: Variant = porte.sur_le_trajet(global_position, cible)
+		if point != null and Bulle.distance_a_plat(global_position, point) < portee:
+			portee = Bulle.distance_a_plat(global_position, point)
+			trouvee = porte
+	return trouvee
 
 
 # Enfermé derrière un mur cassable, le héros n'est pas hors d'atteinte : l'éléphant va
@@ -335,8 +353,11 @@ func _tirer_et_garder_ses_distances(delta: float, vers_joueur: Vector3, a_portee
 		charger(avant(), Vector2(vers_joueur.x, vers_joueur.z).length())
 
 
-# À hauteur de poitrail : un muret ne lui cache pas le héros.
+# À hauteur de poitrail : un muret ne lui cache pas le héros. À travers une porte ouverte
+# ou tombée, il ne compte pas l'avoir vu : il le chargerait par là, et resterait coincé.
 func _voit_joueur() -> bool:
+	if _porte_en_travers(_joueur.global_position) != null:
+		return false
 	var depart := global_position + Vector3.UP * HAUTEUR_REGARD
 	var requete := PhysicsRayQueryParameters3D.create(depart,
 		_joueur.global_position + HAUTEUR_TIR, Calques.DECOR)
