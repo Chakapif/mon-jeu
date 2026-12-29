@@ -113,6 +113,20 @@ def montants(P, x0, demi, y0, y1, z, epais, larg=(.42, .56)):
 			y += h
 
 
+def joints(P, demi, pied, haut, larg, *bouts, x0=0.0, n=12):
+	"""Le mortier au cœur d'un passage : sans lui, on voit le jour entre les pierres. bouts : (z0, z1) de chaque arche."""
+	a, b = min(z for z, _ in bouts) + .02, max(z for _, z in bouts) - .02
+	for s in (-1, 1):
+		boite(P, (x0 + s * (demi + .012 + larg / 2), 0, (a + b) / 2), (larg, pied + .02, b - a), "pierre", ton=.55, faces="xXzZ")
+	point = lambda i, r: (x0 + math.cos(math.pi * i / n) * r, pied + math.sin(math.pi * i / n) * r * (haut - pied) / demi)
+	for z0, z1 in bouts:
+		for i in range(n):
+			A, B, C, D = point(i, demi + .012), point(i + 1, demi + .012), point(i + 1, demi + .012 + larg), point(i, demi + .012 + larg)
+			for f, z in (([A, D, C, B], z1 - .02), ([B, C, D, A], z0 + .02)):
+				P.face([(x, y, z) for x, y in f], f, "pierre", .55)
+			P.face([(*A, z0 + .02), (*A, z1 - .02), (*B, z1 - .02), (*B, z0 + .02)], [(0, 0), (1, 0), (1, .4), (0, .4)], "pierre", .55)
+
+
 def vers_le_bout(p):
 	"""Plus de bosse à 10 m du milieu : deux pans voisins se touchent sans fente."""
 	return max(0.0, min(1.0, (10 - abs(p.x)) / .9))
@@ -157,9 +171,9 @@ def moitie_percee(P, x0, x1, x):
 	"""Une moitié avec sa petite porte voûtée, sans battants : porte_du_chateau.gd les pose."""
 	d, D = PORTE_L / 2, EP / 2 + .13
 	naissance, dessus = PORTE_H - d * .95, PORTE_H + .62
-	nu(P, x0, x - d - .3)
-	nu(P, x + d + .3, x1)
-	nu(P, x - d - .3, x + d + .3, dessus)
+	nu(P, x0, x - d - .26)
+	nu(P, x + d + .26, x1)
+	nu(P, x - d - .3, x + d + .3, dessus - .12)  # les trois se recouvrent un peu : pas de jour au raccord
 	pied(P, x0, x - d - .4)
 	pied(P, x + d + .4, x1)
 	creneaux(P, x0, x1)
@@ -167,6 +181,7 @@ def moitie_percee(P, x0, x1, x):
 		au_dessus_de_l_arche(P, sens * (EP / 2 - .02), sens, d, naissance, PORTE_H, dessus, x)
 	arche(P, -D - .04, D + .04, d, naissance, PORTE_H, .5, x0=x)
 	montants(P, x, d, 0, naissance, 0, 2 * D)
+	joints(P, d, naissance, PORTE_H, .36, (-D - .04, D + .04), x0=x)
 
 
 def tour_carree(P):
@@ -280,19 +295,21 @@ def tour_ronde(P):
 
 
 def coin(nom, volee, graine=22):
-	"""Tour ronde et deux bras de 10 m, vers -x et -z : la cour est de ce côté. volee : un escalier."""
+	"""Tour ronde et deux bras de 10 m, vers -x et -z : la cour est de ce côté. volee : un escalier, le long du bras « x » ou « z »."""
 	R.seed(graine)
 	P = Piece(nom)
 	tour_ronde(P)
 	x, z = Piece("bras_x"), Piece("bras_z")
 	moitie(x, 2.9, 10, (5.2, 8.4))
 	x.choc("CollisionBrasX", (5, HM / 2, 0), (10, HM, EP))
-	coursive(x, 2.95, 10, (3.75 if volee else 2.82, 9.9))
-	if volee:
+	coursive(x, 2.95, 10, ({"x": 3.75, "z": 4.7}.get(volee, 2.82), 9.9))
+	if volee == "x":
 		escalier(x, 10.9, 3.7)
 	moitie(z, -10, -2.9, (-5.2, -8.4))
 	z.choc("CollisionBrasZ", (-5, HM / 2, 0), (10, HM, EP))
-	coursive(z, -10, -2.95, (-9.9, -4.7 if volee else -2.82))
+	coursive(z, -10, -2.95, (-9.9, {"x": -4.7, "z": -3.75}.get(volee, -2.82)))
+	if volee == "z":
+		escalier(z, -10.9, -3.7)
 	P.greffer(x, tourne_y(math.pi))
 	P.greffer(z, tourne_y(-math.pi / 2))
 	return lier(P, coulures=((HM, 2.6), (10.5, 3.4))), P
@@ -317,6 +334,7 @@ def porte_ouest(nom="porte_ouest", graine=23):
 		au_dessus_de_l_arche(P, sens * (D / 2 - .12), sens, dm, naissance, cle, h, n=10)
 	arche(P, -D / 2 - .12, -D / 2 + .75, dm, naissance, cle, .62)
 	arche(P, D / 2 - .75, D / 2 + .12, dm, naissance, cle, .62)
+	joints(P, dm, naissance, cle, .36, (-D / 2 - .12, -D / 2 + .75), (D / 2 - .75, D / 2 + .12))
 	voute = lambda i: (math.cos(math.pi * i / 10) * (dm + .1), naissance + math.sin(math.pi * i / 10) * (cle - naissance + .1))
 	for i in range(10):
 		A, B = voute(i), voute(i + 1)
