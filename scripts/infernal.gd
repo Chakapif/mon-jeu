@@ -90,7 +90,7 @@ func _passer_sous_les_arches(delta: float) -> void:
 	for porte: Node in get_tree().get_nodes_in_group(Navigation.OUVERTURES):
 		if porte.has_method("hauteur_ici") and porte.hauteur_ici(global_position, float(fiche["devant_m"])) < debout:
 			_arche = porte
-	var dessous := _arche != null and _arche.laisse_passer()
+	var dessous: bool = _arche != null and _arche.laisse_passer()
 	if not dessous and _penche.part <= 0.0:
 		return
 	_penche.part = move_toward(_penche.part, 1.0 if dessous else 0.0, delta / float(fiche["duree_s"]))
