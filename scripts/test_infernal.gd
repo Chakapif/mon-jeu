@@ -26,6 +26,17 @@ var _perso: Personnage
 var _ciel: Node3D
 var _reglages: Dictionary  # la clé « infernal » de sa fiche
 var _carnet: Node
+var _sans_chemin := SansChemin.new()
+
+
+## L'arène flotte à 60 m, hors de la carte des chemins : une fois celle-ci prête, il jugerait
+## le héros inaccessible et renoncerait. Le résultat dépendait de la vitesse de l'ordinateur.
+class SansChemin extends Node:
+	func est_prete() -> bool:
+		return false
+
+	func chemin(_depart: Vector3, _arrivee: Vector3) -> PackedVector3Array:
+		return PackedVector3Array()
 
 
 func _initialize() -> void:
@@ -64,6 +75,7 @@ func _lancer() -> void:
 	await _commande()
 	await _vague()
 
+	_sans_chemin.free()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -361,6 +373,7 @@ func _creer(lieu: Vector3) -> CharacterBody3D:
 	infernal.position = lieu
 	infernal.set_meta("poste_bulle", true)
 	_scene.add_child(infernal)
+	infernal._navigation = _sans_chemin
 	return infernal
 
 
