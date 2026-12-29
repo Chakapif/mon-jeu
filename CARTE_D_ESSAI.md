@@ -2205,7 +2205,7 @@ Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ : finesse « Légère », en attendant un jeu plus rapide. Le choix fait dans F1 reste d'une partie à l'autre.
+Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ : l'image entière. Le choix fait dans F1 reste d'une partie à l'autre.
 
 - **Où** : F1, partout sur la carte d'essai.
 - **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, F1 puis « Finesse du décor » : comparer Entière et Légère sur les branches et l'herbe. « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
@@ -2213,7 +2213,7 @@ Pour gagner des images par seconde dans une grande fenêtre : le décor peut se 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Choix du départ (celui de F1 passe avant) | { "finesses": "legere", "rythmes": "ecran" } | { "finesses": "legere", "rythmes": "ecran" } | `scripts/bdd/data/reglages_image.json` |
+| Choix du départ (celui de F1 passe avant) | { "finesses": "entiere", "rythmes": "ecran" } | { "finesses": "entiere", "rythmes": "ecran" } | `scripts/bdd/data/reglages_image.json` |
 | Largeurs proposées, en pixels | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | `scripts/bdd/data/reglages_image.json` |
 | Rythmes proposés | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | `scripts/bdd/data/reglages_image.json` |
 
