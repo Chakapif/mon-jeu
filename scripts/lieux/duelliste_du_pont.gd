@@ -187,7 +187,8 @@ func _economiser() -> void:
 # --- Le duel ------------------------------------------------------------------------------
 
 func _saluer() -> void:
-	add_to_group(MORT_GRATUITE)
+	if fiche["mort_gratuite"]:
+		add_to_group(MORT_GRATUITE)
 	var abri: Node = get_tree().get_first_node_in_group("retour_sur")
 	if abri != null:
 		abri.lever("duel du pont")  # sinon, arrivé par /lieu, ses coups ne compteraient pas

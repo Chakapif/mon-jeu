@@ -25,6 +25,8 @@
 	"rencontres": 4,
 	"pieces": [120, 180],
 	"hors_du_pont_s": 1.5,
+	"_mort_gratuite": "true : mourir pendant le duel ne fait perdre ni la partie ni les affaires (retour_sur.gd). false : une mort comme une autre.",
+	"mort_gratuite": true,
 	"_loin": "Au-delà de « ombres_m », ni ombre ni lampe ; au-delà de « dort_au_dela_m », il ne calcule plus rien.",
 	"ombres_m": 70,
 	"dort_au_dela_m": 110,
