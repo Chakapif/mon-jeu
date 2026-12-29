@@ -150,14 +150,19 @@ func _boite(d: Array, marge: int) -> StyleBoxFlat:
 
 func _composer(p: Dictionary) -> Theme:
 	var theme := Theme.new()
-	for type in ["Panel", "Fenetre", "FenetrePleine"]:
+	for type in ["Panel", "Fenetre"]:
 		theme.set_stylebox("panel", type, p["fenetre"])
+	var pleine: StyleBox = p["fenetre"].duplicate()  # la boutique tient au pixel près
+	pleine.set_content_margin_all(2)
+	theme.set_stylebox("panel", "FenetrePleine", pleine)
 	var menu: StyleBox = p["fenetre"].duplicate()  # ses boutons vont jusqu'au bord
 	menu.set_content_margin_all(14)
 	theme.set_stylebox("panel", "FenetreMenu", menu)
 	for type in ["PanelContainer", "Annonce"]:
 		theme.set_stylebox("panel", type, p["cadre"])
 	theme.set_stylebox("panel", "CadreCarte", p["carte"])
+	# Le message sous le cadre de la cible doit finir avant la barre du boss (barre_boss.gd).
+	theme.set_constant("separation", "PileCible", 0)
 	theme.set_stylebox("panel", "CaseObjet", p["case"])
 	theme.set_color("fond", "CaseObjet", RIEN)
 	theme.set_color("bord_vide", "CaseObjet", RIEN)
@@ -250,7 +255,7 @@ func _petites_pieces(theme: Theme, p: Dictionary) -> void:
 		theme.set_color("font_selected_color", type, p["titre"])
 		theme.set_color("font_hovered_color", type, p["titre"])
 		theme.set_color("font_unselected_color", type, p["texte"].darkened(0.2))
-	theme.set_stylebox("panel", "TabContainer", _boite([Color(0.0, 0.0, 0.0, 0.25), RIEN, 0, 2], 6))
+	theme.set_stylebox("panel", "TabContainer", _boite([Color(0.0, 0.0, 0.0, 0.25), RIEN, 0, 2], 0))
 	for axe in ["VScrollBar", "HScrollBar"]:
 		theme.set_stylebox("scroll", axe, _boite([Color(0.0, 0.0, 0.0, 0.4), RIEN, 0, 2], 4))
 		theme.set_stylebox("grabber", axe, _boite([p["rubrique"].darkened(0.5), RIEN, 0, 2], 4))

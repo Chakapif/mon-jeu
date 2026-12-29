@@ -390,6 +390,7 @@ LigneMieux/styles/hover = SubResource("mieux_hover")
 LigneMieux/styles/normal = SubResource("mieux_normal")
 LigneMieux/styles/pressed = SubResource("mieux_pressed")
 LigneObjet/base_type = &"Button"
+PileCible/base_type = &"VBoxContainer"
 Rubrique/base_type = &"Label"
 Rubrique/colors/font_color = Color(0.9098039, 0.7882353, 0.5294118, 1)
 Talent/base_type = &"Button"

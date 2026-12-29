@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## Grande barre de vie du boss, sous le cadre de cible (qui finit à y = 90).
 ## Remplie par boss.gd et dragon_combat.gd ; visible seulement pendant le combat.
-## À plusieurs, elles se rangent l'une sous l'autre dans l'ordre d'apparition.
+## À plusieurs, elles se rangent l'une sous l'autre dans l'ordre d'apparition. Un style
+## d'interface aux lettres plus hautes les agrandit : la suivante descend d'autant.
 
 const GROUPE := &"barres_boss"
 ## Textes du haut de l'écran à garder sous les barres : les mettre dans ce groupe.
@@ -44,6 +45,9 @@ func _init() -> void:
 	add_child(cadre)
 	add_to_group(GROUPE)
 	visibility_changed.connect(_sur_visibilite)
+	cadre.minimum_size_changed.connect(func() -> void:
+		if visible and is_inside_tree():
+			_ranger())
 
 
 ## Une autre couleur que le rouge des boss : la barre du château.
@@ -76,9 +80,10 @@ func _ranger(partie: CanvasLayer = null) -> void:
 	barres.sort_custom(func(a: CanvasLayer, b: CanvasLayer) -> bool: return a._rang < b._rang)
 	var haut := HAUT
 	for barre: CanvasLayer in barres:
+		var hauteur := maxf(HAUTEUR, barre.cadre.get_combined_minimum_size().y)
 		barre.cadre.offset_top = haut
-		barre.cadre.offset_bottom = haut + HAUTEUR
-		haut += HAUTEUR + ECART
+		barre.cadre.offset_bottom = haut + hauteur
+		haut += hauteur + ECART
 	for texte: Control in get_tree().get_nodes_in_group(GROUPE_DESSOUS):
 		if not texte.has_meta("place_sans_barre"):
 			texte.set_meta("place_sans_barre", texte.offset_top)

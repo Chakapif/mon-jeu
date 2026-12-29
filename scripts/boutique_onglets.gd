@@ -174,8 +174,12 @@ func _ouvrir_menu(cle: String) -> void:
 
 
 # La souris tombe au milieu de la première des deux lignes. Le menu reste dans l'écran.
+# Un cadre épais (le fer) entoure les lignes : un clic dessus ne choisirait rien.
 func _coin_du_menu(souris: Vector2) -> Vector2i:
-	var coin := souris - Vector2(POINTE_DANS_LE_MENU, menu.size.y / 4.0)
+	var cadre := menu.get_theme_stylebox("panel")
+	var lignes := menu.size.y - cadre.get_minimum_size().y
+	var coin := souris - Vector2(maxf(POINTE_DANS_LE_MENU, cadre.get_margin(SIDE_LEFT) + 2.0),
+		cadre.get_margin(SIDE_TOP) + lignes / 4.0)
 	return Vector2i(coin.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size - Vector2(menu.size)))
 
 
