@@ -20,7 +20,7 @@
 	"_visee": "Où sera le joueur : course_joueur.gd.",
 	"visee": { "lissage_s": 0.2, "avance_max_m": 25.0 },
 
-	"_fermer": "Le mur que Vorndrak pose du côté le plus ouvert. « garde_deg » : jamais à moins de cet angle de la direction de Cethiel. « sorties_min » directions doivent garder « sortie_m » mètres libres, sinon le plus vieux feu s'éteint d'abord. « brule_max » : part du terrain que les feux peuvent prendre.",
+	"_fermer": "Le mur que Vorndrak pose du côté le plus ouvert. « garde_deg » : jamais à moins de cet angle de la direction de Cethiel. « sorties_min » directions doivent garder « sortie_m » mètres libres, sinon le plus vieux feu s'éteint d'abord. « brule_max » : part du terrain que les feux peuvent prendre. « encore_si_part » : pendant que Cethiel attaque, il ferme une seconde fois s'il reste plus de place que ça (1 : jamais).",
 	"fermer": {
 		"duree_s": 30.0,
 		"brule_max": 0.6,
@@ -31,10 +31,12 @@
 		"sortie_m": 14.0,
 		"arcs": 8,
 		"flaques": 6,
-		"extinction_s": 1.5
+		"extinction_s": 1.5,
+		"encore_si_part": 0.45,
+		"encore_apres_s": 1.2
 	},
 
-	"_cadence": "Il ferme, elle attaque, ils frappent ensemble, et ça recommence, sans pause. « fermer_s » : ce qu'elle attend après le début du mur. « attaque_max_s » : sans attaque possible, elle s'approche jusque-là.",
+	"_cadence": "Il ferme, elle attaque, ils frappent ensemble, et ça recommence, sans pause : dès que son piqué a touché Cethiel, il ferme déjà pendant que le joueur la frappe. « fermer_s » : ce qu'elle attend après le début du mur. « attaque_max_s » : sans attaque possible, elle s'approche jusque-là.",
 	"cadence": { "fermer_s": 1.6, "attaque_max_s": 4.0 },
 
 	"_choix": "Comment Cethiel choisit : distance au bord de son corps et place du joueur. « poche_part » : en dessous, le joueur est dans une petite poche. Un joueur qui reste collé à elle : après « percee_apres » attaques au contact, elle charge à travers le terrain (« percee_min_m » à « percee_max_m »), de préférence sur lui et dans un feu, qu'elle perce. Il faut la suivre. 0 : jamais.",
@@ -61,7 +63,7 @@
 		"charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 },
 		"griffes": { "prix": "mineure", "entre_eux": 0.01 },
 		"météorite": { "prix": "mineure", "entre_eux": 0.03 },
-		"piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 3.0, "ouvre_s": 3.5 },
+		"piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 3.5 },
 		"mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 },
 		"flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 },
 		"morsure": { "prix": "mineure", "entre_eux": 0.02 },

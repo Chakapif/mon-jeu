@@ -59,6 +59,7 @@ var point_du_pique: Variant = null
 var _griffes := Griffes.new()
 var _depuis := 0.0            # depuis le début du temps en cours
 var _lancee := false          # l'attaque ou le coup à deux de ce temps est parti
+var _encore := false          # le second mur de ce temps est décidé
 var _derniere := {}           # usage -> la dernière attaque choisie
 var _prevu: Array = []        # [heure, Callable] : la suite du coup à deux
 var _a_deux := false
@@ -204,6 +205,7 @@ func _passer(suivant: Temps) -> void:
 	temps = suivant
 	_depuis = 0.0
 	_lancee = false
+	_encore = false
 	_combo = ""
 	_prevu.clear()
 	temps_commence.emit(Temps.keys()[temps])
@@ -222,6 +224,10 @@ func _diriger(delta: float) -> void:
 				_passer(Temps.ATTAQUER)
 				cethiel.temps = 0.0  # sans pause
 		Temps.ATTAQUER:
+			if _lancee and not _encore and _depuis >= float(reglages["fermer"]["encore_apres_s"]):
+				_encore = true
+				if espace.part() > float(reglages["fermer"]["encore_si_part"]):
+					fermer()
 			if _cethiel_libre() and (_lancee or _depuis > float(reglages["cadence"]["attaque_max_s"])):
 				_passer(Temps.ENSEMBLE)
 		Temps.ENSEMBLE:
@@ -677,6 +683,7 @@ func reagir(victime: String, fiche: Dictionary) -> void:
 		ouvrir_la_roche(float(fiche["ouvre_s"]), "piqué de Vorndrak")
 	if fiche.has("sonne_s") and not en_dispute():
 		_sonner(float(fiche["sonne_s"]))
+		_passer(Temps.FERMER)  # sans pause : il ferme pendant qu'on la frappe
 
 
 func _sonner(duree: float) -> void:

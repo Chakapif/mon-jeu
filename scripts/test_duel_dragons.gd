@@ -15,7 +15,7 @@ const Espace := preload("res://scripts/duel_dragons/espace_libre.gd")
 const Juge := preload("res://scripts/duel_dragons/juge_dragons.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Butin := preload("res://scripts/butin.gd")
-const PARTIES := ["cartes", "regles", "gue", "combats", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "gue", "combats", "moyen", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -383,6 +383,12 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			_releve["suites"].map(func(d: float) -> String: return "%.1f" % d)])
 		print("        zones annoncées ou qui frappent en même temps : %.1f en moyenne, %d au plus ; feux allumés : %.1f en moyenne, %d au plus" % [
 			juge.zones_somme / secondes, juge.zones_max, juge.feux_somme / secondes, juge.feux_max])
+		print("        sans aucune menace, hors dispute : %.1f s de suite au plus, %.0f %% du temps ; en la frappant : %.1f s de suite au plus" % [
+			juge.calme_max, 100.0 * juge.calme / secondes, juge.frappe_max])
+		print("        toutes les 5 s, terrain fermé par le feu (%%) : %s ; moyenne %.0f %%" % [juge.fermes,
+			juge.fermes.reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(juge.fermes.size(), 1.0)])
+		print("        toutes les 5 s, mètres parcourus : %s ; %.0f m en tout, dans un rectangle de %.0f m sur %.0f" % [juge.parcours,
+			juge.chemin, juge.coin_max.x - juge.coin_min.x, juge.coin_max.y - juge.coin_min.y])
 		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
 		print("        coups reçus encore étourdi du précédent : ", _releve["suivis"])
 		for cle: String in ["choix", "pris", "entre eux", "ouvertures"]:
@@ -422,6 +428,17 @@ func _combats() -> void:
 			"tour %d : gagné %d fois sur %d, Cethiel tombe en %.0f s (viser %.0f) %s, ouvertures %s" % [i + 1, durees[i].size(),
 				_graines, moyenne, but, durees[i].map(func(d: float) -> int: return roundi(d)), ouvertures[i]])
 	_verifier(injustes == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % injustes)
+
+
+## Il esquive une fois sur deux.
+func _moyen() -> void:
+	var injustes := 0
+	var fins := []
+	for graine in _graines:
+		var lignes := await _partie("moyen", graine, 0.5, 0.5)
+		injustes += lignes.reduce(func(n: int, l: Dictionary) -> int: return n + l["injustes"], 0)
+		fins.append("%d tours gagnés, fin en %.0f s" % [lignes.filter(func(l: Dictionary) -> bool: return l["gagne"]).size(), lignes[-1]["s"]])
+	_verifier(injustes == 0, "joueur moyen : chaque coup reçu avait une annonce et une sortie ; %s" % [fins])
 
 
 ## Il voit les zones tard et en rate un tiers : il doit pouvoir perdre.

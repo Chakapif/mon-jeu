@@ -24,7 +24,23 @@ var zones_max := 0
 var zones_somme := 0.0
 var feux_max := 0
 var feux_somme := 0.0
+## Secondes sans aucune menace (ni zone, ni geste d'attaque, ni feu qui s'annonce), hors
+## dispute : en tout, de suite au plus, et de suite au plus à portée d'épée d'elle.
+var calme := 0.0
+var calme_max := 0.0
+var frappe_max := 0.0
+## Toutes les 5 s : part du terrain fermée par le feu (%), mètres courus par le héros.
+var fermes: Array[int] = []
+var parcours: Array[int] = []
+var chemin := 0.0
+var coin_min := Vector2.INF
+var coin_max := -Vector2.INF
 
+var _calme_de_suite := 0.0
+var _frappe_de_suite := 0.0
+var _depuis_releve := 0.0
+var _pas := 0.0
+var _avant := Vector3.INF
 var _pilote                  # pilote_dragons.gd : il sait lire les zones
 var _duel: Node
 var _temps := 0.0
@@ -41,6 +57,19 @@ func commencer() -> void:
 	zones_somme = 0.0
 	feux_max = 0
 	feux_somme = 0.0
+	calme = 0.0
+	calme_max = 0.0
+	frappe_max = 0.0
+	fermes.clear()
+	parcours.clear()
+	chemin = 0.0
+	coin_min = Vector2.INF
+	coin_max = -Vector2.INF
+	_calme_de_suite = 0.0
+	_frappe_de_suite = 0.0
+	_depuis_releve = 0.0
+	_pas = 0.0
+	_avant = Vector3.INF
 	_vues.clear()
 
 
@@ -58,11 +87,45 @@ func regarder(delta: float) -> void:
 	zones_somme += (zones.size() + annonces) * delta
 	feux_max = maxi(feux_max, allumes)
 	feux_somme += allumes * delta
+	_mesurer_le_calme(zones.size() + annonces, delta)
+	_mesurer_l_espace(delta)
 	for zone: Array in zones:
 		if not _vues.has(zone[0]):
 			_fermer_les_autres(zones, zone[0])
 			_vues[zone[0]] = {"depuis": _temps, "sortie": _sortie(zones, zone[2]), "etourdi": _reste_etourdi() > 0.0}
 		_vues[zone[0]]["vue"] = _temps
+
+
+func _mesurer_le_calme(menaces: int, delta: float) -> void:
+	var boss: Node3D = _duel.cethiel
+	var attaques: Node = _duel.attaques
+	var geste: bool = boss.phase in [boss.Phase.PIED, boss.Phase.RECUL, boss.Phase.SOUFFLE, boss.Phase.BALANCE,
+			boss.Phase.CHARGE, boss.Phase.METEORES] or attaques.phase in [attaques.Phase.ANNONCE, attaques.Phase.PIQUE]
+	if menaces > 0 or geste or _duel.en_dispute():
+		_calme_de_suite = 0.0
+		_frappe_de_suite = 0.0
+		return
+	calme += delta
+	_calme_de_suite += delta
+	calme_max = maxf(calme_max, _calme_de_suite)
+	_frappe_de_suite = _frappe_de_suite + delta if boss.distance_bord(_duel.joueur.global_position) <= 2.4 else 0.0
+	frappe_max = maxf(frappe_max, _frappe_de_suite)
+
+
+func _mesurer_l_espace(delta: float) -> void:
+	var ici: Vector3 = _duel.joueur.global_position
+	if _avant != Vector3.INF:
+		_pas += Vector2(ici.x - _avant.x, ici.z - _avant.z).length()
+	_avant = ici
+	coin_min = coin_min.min(Vector2(ici.x, ici.z))
+	coin_max = coin_max.max(Vector2(ici.x, ici.z))
+	_depuis_releve += delta
+	if _depuis_releve >= 5.0:
+		_depuis_releve -= 5.0
+		fermes.append(roundi(_duel.espace.part_brulee() * 100.0))
+		parcours.append(roundi(_pas))
+		chemin += _pas
+		_pas = 0.0
 
 
 # Une zone de plus : ferme-t-elle la sortie d'une autre, qu'on pouvait encore fuir ?
