@@ -183,7 +183,7 @@ func _mettre_en_page() -> void:
 	_historique.custom_minimum_size.x = tailles["largeur"] if lisible else 0.0
 	_historique.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if lisible else Control.SIZE_FILL
 	_superposer(lisible)
-	_cadre.custom_minimum_size = Vector2(tailles["largeur"], tailles["hauteur_ouvert"]) if lisible else Vector2.ZERO
+	_cadre.custom_minimum_size = Vector2(tailles["largeur"], tailles["hauteur_des_douze" if Groupees.actif() else "hauteur_ouvert"]) if lisible else Vector2.ZERO
 	_journal.custom_minimum_size = Vector2.ZERO if lisible else TAILLE_JOURNAL
 	_journal.size_flags_vertical = Control.SIZE_EXPAND_FILL if lisible else Control.SIZE_FILL
 	# Cliquable pendant la saisie seulement : sinon il laisse passer les clics.
@@ -319,7 +319,7 @@ func _ajouter(onglet: int, auteur: String, texte: String, capture := false) -> v
 
 func _proposer(texte: String) -> void:
 	var lignes := _completions(texte).map(func(nom: String) -> String:
-		if Groupees.actif():
+		if Groupees.actif() and Groupees.phrase(nom) != "":
 			return "/%s : %s" % [nom, Groupees.phrase(nom)]
 		return "/%s : %s" % [nom, AideCommandes.description(nom)] if AideCommandes.actif() else Commandes.decrire(nom))
 	_propositions.text = "\n".join(lignes.slice(0, 6))
@@ -330,7 +330,9 @@ func _completions(texte: String) -> Array:
 	if not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
 		return []
 	if Groupees.actif():
-		return Groupees.visibles(texte.substr(1))
+		var visibles := Groupees.visibles(texte.substr(1))
+		if not visibles.is_empty():
+			return visibles
 	if AideCommandes.actif():
 		return AideCommandes.noms(texte.substr(1)).filter(AideCommandes.marche_ici)
 	return Commandes.commencant_par(texte.substr(1))

@@ -82,8 +82,14 @@ func _lancer() -> void:
 	var lignes := aide.split("\n")
 	_verifier(lignes.size() <= 13 and Array(lignes).all(func(l: String) -> bool: return l.begins_with("/") and " : " in l),
 		"/aide : %d lignes, toutes à cliquer" % lignes.size())
+	_terminal.ouvrir()
+	await _images()
+	var journal: RichTextLabel = _terminal._journal
+	var haut := journal.get_paragraph_offset(journal.get_paragraph_count() - 1) - journal.get_paragraph_offset(journal.get_paragraph_count() - 2)
+	_verifier(haut > 5.0 and haut * 14.0 <= journal.size.y, "les douze, la ligne tapée et « technique » tiennent sans défiler (%.0f pour %.0f)" % [haut * 14.0, journal.size.y])
+	_terminal.fermer()
 	_verifier("/ennemis_appeler" not in aide and "/plateforme" not in aide and "/etat : " in _dit("/aide technique"), "les anciens noms n'y sont pas, les outils sont dans /aide technique")
-	_verifier(_terminal._completions("/") == Groupees.visibles() and _terminal._completions("/pla").is_empty(), "la frappe ne propose que les douze")
+	_verifier(_terminal._completions("/") == Groupees.visibles() and _terminal._completions("/pla") == ["plateforme"], "la frappe propose les douze ; un ancien nom, seulement si on le commence")
 
 	print("\n-- Ce qui part --")
 	for tape: String in TRADUCTIONS:
@@ -118,9 +124,9 @@ func _lancer() -> void:
 	_verifier("lequel" in Groupees.traduire(self, "/appeler mage").get("dit", ""), "deux possibles : il demande lequel")
 
 	print("\n-- Les fautes --")
-	for faute: Array in [["/boos sauron", ["/phase 1"]], ["/vagues 5", ["/vague 5"]], ["/boss sorron 2", ["/phase 2"]], ["/apeler infernal", ["/infernal"]]]:
+	for faute: Array in [["/bos sauron", ["/phase 1"]], ["/vagues 5", ["/vague 5"]], ["/boss sauronn 2", ["/phase 2"]], ["/apeler infernal", ["/infernal"]]]:
 		_verifier(Groupees.traduire(self, faute[0]).get("lignes", []) == faute[1], "%s -> %s" % [faute[0], Groupees.traduire(self, faute[0])])
-	for doute: String in ["/kil", "/killl", "/klil", "/stopp", "/stpo", "/sort", "/sortss", "/srots", "/skill"]:
+	for doute: String in ["/boos sauron", "/kil", "/killl", "/klil", "/stopp", "/stpo", "/sort", "/sortss", "/srots", "/skill"]:
 		var compris: Dictionary = Groupees.traduire(self, doute)
 		_verifier(compris.has("dit") and not compris.has("lignes") and not compris.has("action"), "%s : propose, ne lance rien" % doute)
 	_verifier("/boss sauron" in Groupees.traduire(self, "/zzzz").get("dit", "") or "/lieu : " in Groupees.traduire(self, "/zzzz").get("dit", ""), "un nom inconnu : la liste")
@@ -161,8 +167,8 @@ func _lancer() -> void:
 
 	print("\n-- Jeanzantest --")
 	await _ouvrir("jeanzantest")
-	_verifier(not Groupees.actif() and "/aide combats : " in _dit("/aide") and "/style" in _dit("/aide personnage"), "les anciens noms et l'ancienne aide")
-	_verifier("n'existe pas" in _dit("/boss sauron"), "/boss n'y existe pas")
+	_verifier(not Groupees.actif() and "/style : " in _dit("/aide") and "/appeler" not in _dit("/aide"), "les anciens noms et l'ancienne aide")
+	_verifier("inconnue" in _dit("/boss sauron"), "/boss n'y existe pas")
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 

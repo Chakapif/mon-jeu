@@ -2,6 +2,8 @@
 	"_lisez_moi": "Le chat lisible (terminal_test.gd) et son aide (aide_commandes.gd), système « chat_lisible ». Tailles en pixels, pour une fenêtre de 720 de haut.",
 	"largeur": 502.0,
 	"hauteur_ouvert": 340.0,
+	"_hauteur_des_douze": "Avec les douze commandes : /aide tient en entier, sans défiler.",
+	"hauteur_des_douze": 452.0,
 	"_hauteur_ferme": "Chat fermé, les messages les plus anciens partent quand le texte dépasse cette hauteur.",
 	"hauteur_ferme": 220.0,
 	"_lignes_repliees": "Chat fermé, un message plus long est coupé à ce nombre de lignes.",
