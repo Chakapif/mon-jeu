@@ -12,7 +12,7 @@ const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
-const PARTIES := ["cartes", "seule", "loin", "ricoche", "revers", "plantee", "imprudent", "jette", "fente", "quitte", "calme", "mort", "combats", "fautifs"]
+const PARTIES := ["cartes", "seule", "loin", "ricoche", "revers", "touche", "plantee", "imprudent", "jette", "fente", "quitte", "calme", "mort", "combats", "fautifs"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -228,6 +228,25 @@ func _ricoche() -> void:
 	_verifier(_lui.fait_quoi == _lui.Gardien.MARCHE, "sa roche se referme")
 
 
+# La vraie touche F, dès la première lance : rien ne l'a préparée.
+func _touche() -> void:
+	await _engage()
+	_heros.global_position = _lieu.lances[0].global_position + Vector3(1.0, 0.4, 0.0)
+	await _attendre(0.2)
+	await _appuyer_sur_f()
+	_verifier(_lieu._en_main() == _lieu.lances[0], "F prend la première lance")
+	await _appuyer_sur_f()
+	_verifier(_lieu._en_main() == null and _lieu._plantee == _lieu.lances[0], "F la plante : la foudre la veut")
+
+
+func _appuyer_sur_f() -> void:
+	for presse: bool in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
+		touche.pressed = presse
+		Input.parse_input_event(touche)
+		await _attendre(0.1)
+
+
 func _plantee() -> void:
 	await _engage()
 	var pris := await _prendre(_lieu.lances[0])
@@ -381,6 +400,7 @@ func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dic
 			avant = _part_perdue()
 	Pilote.tout_relacher()
 	var gagne: bool = _lieu.etape == "calme"
+	regles["lances prises"] = pilote.prises
 	print("     %s, graine %d : %s en %.0f s, il lui restait %d %%, vie perdue au pire %d %% ; %s %s" % [style, graine,
 		"gagné" if gagne else "perdu" if not _combat.est_vivant() else "sans fin", duree,
 		roundi(_lui.part_de_vie() * 100.0), roundi(perdu * 100.0), regles, coups])
