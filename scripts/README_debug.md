@@ -598,6 +598,13 @@ sans dégât après un retour, une commande qui le déplace ou une carte ouverte
 pendant l'essai, ou dans les trente secondes, ne fait rien perdre. Au journal : `[sécurité]`.
 Un autre système lance un essai par `essai.commencer(point)` : `point` est le lieu du retour.
 
+`/lieu chateau` emmène le héros (`scripts/emmene_moi.gd`, noms dans `emmene_moi.json`) :
+au plus près, là où le sol est plat et sec, sans toit ni ennemi à moins de 25 m ; sinon il
+ne bouge pas, et le chat dit pourquoi. `/lieu` seul donne la liste. Un nom de boss lance son
+combat : `/lieu sauron`, ou `/sauron`. Accents et petites fautes compris. Une commande qui
+déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue rangée : fiches
+« hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
+
 Copies de la partie : `<sauvegarde>.copie-<heure>-essai` ou `-mort`, à côté de la sauvegarde,
 les cinq dernières (`Sauvegarde.garder_une_copie()`). Pour revenir en arrière : fermer le jeu,
 puis mettre la copie à la place du fichier de sauvegarde.
