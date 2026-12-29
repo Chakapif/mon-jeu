@@ -6,10 +6,17 @@ extends Node3D
 ##     var mur := MurCassable.de(corps_touche)
 ##     if mur != null: mur.encaisser(1, point, direction)
 ## Posé sur un pan droit du château (StaticBody3D de chateau.tscn : une courtine et
-## un contrefort au milieu). Chaque moitié du pan compte ses coups. L'entaille
+## une tour au milieu). Chaque moitié du pan compte ses coups. L'entaille
 ## grandit à chacun ; au dernier, elle descend jusqu'au sol : on passe, les tirs
 ## aussi, et les ennemis en tiennent compte (navigation_ennemis.gd, ouvrir_passage()).
-## Le contrefort et les pans voisins restent debout, aucune position ne change.
+##
+## Rien ne résiste sans raison, un pan est fait de sept morceaux (ORDRE) :
+##   les deux moitiés, où s'ouvrent les brèches ("coups") ;
+##   la tour du milieu, plus solide ("tour") : des fentes y montent à chaque coup, puis elle
+##     s'écroule. Entre deux brèches, plus rien ne l'épaule : moins de coups suffisent ;
+##   les bouts qui restent de chaque côté d'une brèche ("reste"). Trop petit pour tenir seul,
+##     un bout tombe avec ce qui le tenait : la tour, ou le bout du pan voisin.
+## Seule la moitié qui porte une porte tient toujours. Aucune position ne change.
 ##
 ## Un autre château peut faire son pan en plusieurs modèles, la courtine en premier : la
 ## cassure prend sa pierre. S'il est plus épais au pied, la métadonnée « profil_m » du
@@ -36,14 +43,32 @@ const Arche := preload("res://scripts/arche_chateau.gd")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := "murs_cassables"
 const NOM := "Cassable"
+## Le groupe d'une torche, d'une bannière : posée contre un mur, elle s'en va avec son morceau.
+const ACCROCHES := &"accroches_au_mur"
+const Eboulement := preload("res://scripts/eboulement.gd")
+const FentesDeTour := preload("res://scripts/fentes_de_tour.gd")
+const MILIEU := 0   # la tour, ou le milieu d'un pan sans tour
+const DEDANS := 2   # x -1 ou 1 : le bout entre la brèche et la tour
+const DEHORS := 3   # x -1 ou 1 : le bout entre la brèche et la fin du pan
+const ORDRE: Array[int] = [-DEHORS, -1, -DEDANS, MILIEU, DEDANS, 1, DEHORS]  # de gauche à droite
+const RIEN := 99
+const PARTOUT := 9
+const PORTEE := 1.2         # m : un choc abîme le morceau le plus proche, à ça près
+const ELARGIE := 0.7        # m : une brèche est plus large en haut, de chaque côté
 const AU_DESSUS := 3.0      # m de vide taillés plus haut que la courtine
+const CRENEAUX := 1.8       # m au-dessus de la courtine : plus haut, il n'y a que la tour
 const PROFIL := "profil_m"
 const IMAGE := "image_m"
 
 var reglages: Dictionary
 var pan: StaticBody3D
+## Faux pour un pan posé seul : rien ne tient ses deux bouts.
+var bouts_tenus := true
 
-var _coups := {-1: 0, 1: 0}  # par moitié : gauche et droite du contrefort
+var _coups := {-1: 0, 1: 0}  # par moitié : gauche et droite de la tour
+var _restes := {-DEHORS: 0, -DEDANS: 0, MILIEU: 0, DEDANS: 0, DEHORS: 0}  # les coups des autres morceaux
+var _tour := {}  # "pied" : demi-largeur et demi-profondeur ; "zone" ; "formes" : ses collisions
+var _eboulis := {}  # morceau tombé -> ses blocs par terre
 var _maille: MeshInstance3D  # la courtine, ou tout le pan
 var _entier: Mesh
 var _moyenne := Color(0, 0, 0, 0)  # ses couleurs par point ; transparente, pas encore calculée
@@ -69,10 +94,60 @@ static func rendre_cassable(corps: StaticBody3D, fiche: Dictionary) -> Node:
 	for maille: MeshInstance3D in mailles:
 		mur._morceaux[maille] = maille.mesh
 	mur._courtine = courtine
+	mur._trouver_la_tour()
 	corps.add_child(mur)
 	mur.add_to_group(GROUPE)
 	mur.add_to_group(Navigation.OUVERTURES)
 	return mur
+
+
+# Ce qui arrête un corps au milieu du pan, courtine à part : la tour, sa galerie, son toit.
+# Sans rien de tel, le milieu du pan est un morceau de courtine comme un autre.
+func _trouver_la_tour() -> void:
+	var taille := taille_courtine()
+	var dedans: float = float(reglages["centre_m"]) - float(reglages["largeur_m"]) / 2.0
+	_tour = {"pied": Vector2(dedans / 2.0, taille.z / 2.0), "formes": [] as Array[CollisionShape3D],
+		"zone": AABB(Vector3(-dedans / 2.0, 0.0, -taille.z / 2.0), Vector3(dedans, taille.y, taille.z))}
+	var pied := Vector2.ZERO
+	for forme: CollisionShape3D in pan.find_children("*", "CollisionShape3D", false, false):
+		var boite := forme.transform * _boite_de(forme.shape)
+		if forme == _courtine or absf(boite.get_center().x) > dedans:
+			continue
+		_tour["zone"] = boite if _tour["formes"].is_empty() else (_tour["zone"] as AABB).merge(boite)
+		_tour["formes"].append(forme)
+		if boite.position.y < 0.5:
+			pied = Vector2(maxf(pied.x, boite.end.x), maxf(pied.y, boite.end.z))
+	if pied != Vector2.ZERO:
+		_tour["pied"] = pied
+	_tour["toit"] = _debord_du_toit()
+
+
+# Ses avancées dessinées dépassent de ses collisions : coupées trop court, leur bord resterait
+# en l'air. Demi-largeur et demi-profondeur de tout ce qui est plus haut que les créneaux.
+func _debord_du_toit() -> Vector2:
+	var zone: AABB = _tour["zone"]
+	var toit := Vector2(zone.end.x, maxf(zone.end.z, -zone.position.z))
+	var haut := taille_courtine().y + CRENEAUX
+	for maille: MeshInstance3D in _morceaux:
+		var vers := pan.global_transform.affine_inverse() * maille.global_transform
+		if (vers * (_morceaux[maille] as Mesh).get_aabb()).end.y <= haut:
+			continue
+		for point in (_morceaux[maille] as Mesh).get_faces():
+			var ici := vers * point
+			if ici.y > haut:
+				toit = Vector2(maxf(toit.x, absf(ici.x)), maxf(toit.y, absf(ici.z)))
+	return toit
+
+
+static func _boite_de(forme: Shape3D) -> AABB:
+	if forme is BoxShape3D:
+		return AABB(-forme.size / 2.0, forme.size)
+	if forme is ConvexPolygonShape3D:
+		var boite := AABB(forme.points[0], Vector3.ZERO)
+		for point: Vector3 in forme.points:
+			boite = boite.expand(point)
+		return boite
+	return forme.get_debug_mesh().get_aabb()
 
 
 ## Ce qui se casse dans ce corps : le mur qu'il porte, ou lui-même ; sinon null.
@@ -101,11 +176,15 @@ static func en_travers(qui: Node3D, depuis: Vector3, vers: Vector3, portee: floa
 	var mur := de(touche.get("collider"))
 	if mur != null and not mur.assez_large_pour_un_gros():
 		mur = mur.get("mur_autour")  # une porte de côté : le mur où elle est percée
+	elif mur != null and mur.has_method("tient_en") and mur.casse_ici(touche["position"]) and mur.tient_en(touche["position"]):
+		return {"mur": mur, "point": touche["position"]}  # une tour, un reste : même à côté d'une brèche
+	# Sur un pan qui porte une porte, il lui faut l'autre moitié ; déjà ouverte, elle lui suffit.
 	if mur == null or mur.est_perce():
 		return {}
 	return {"mur": mur, "point": touche["position"]}
 
 
+## Une brèche est ouverte dans une moitié au moins : un gros y passe.
 func est_perce() -> bool:
 	return _coups.values().any(func(n: int) -> bool: return n >= int(reglages["coups"]))
 
@@ -119,6 +198,105 @@ func _cote(point: Vector3) -> int:
 	return 1 if pan.to_local(point).x >= 0.0 else -1
 
 
+## Vrai s'il reste ici de quoi arrêter quelqu'un, et qui se casse.
+func tient_en(point: Vector3) -> bool:
+	return _piece_en(pan.to_local(point).x) != RIEN
+
+
+## « le mur », « la tour » ou « un reste de mur » : ce qu'un choc en [param point] abîmerait.
+func nom_en(point: Vector3) -> String:
+	return _nom(_piece_en(pan.to_local(point).x))
+
+
+func _nom(piece: int) -> String:
+	return "le mur" if piece in _coups or piece == RIEN else "la tour" if piece == MILIEU else "un reste de mur"
+
+
+# Le morceau encore debout le plus proche de cet endroit du pan ; RIEN dans un trou, et sur
+# la moitié qui porte une porte. Tant qu'une moitié tient, ses deux bouts font corps avec elle.
+func _piece_en(x: float) -> int:
+	var choisie := RIEN
+	var ecart := PORTEE
+	for piece in ORDRE:
+		if _est_tombee(piece) or absi(piece) > 1 and not _est_tombee(signi(piece)):
+			continue
+		var la := _etendue(piece)
+		var a_cote := maxf(maxf(la.x - x, x - la.y), 0.0)
+		if a_cote < ecart:
+			ecart = a_cote
+			choisie = piece if piece == MILIEU or _arche.is_empty() or signi(piece) != cote_de_l_arche() else RIEN
+	return choisie
+
+
+func _est_tombee(piece: int) -> bool:
+	return _coups[piece] >= int(reglages["coups"]) if piece in _coups else _restes[piece] >= _solidite(piece)
+
+
+func _solidite(piece: int) -> int:
+	return int(reglages["tour" if piece == MILIEU else "reste"]["coups"])
+
+
+# Du bout gauche au bout droit du pan, là où chaque morceau d'ORDRE commence et finit.
+func _bornes() -> Array[float]:
+	var centre: float = reglages["centre_m"]
+	var demi: float = float(reglages["largeur_m"]) / 2.0
+	var bout := taille_courtine().x / 2.0
+	# En tombant, la tour emporte un peu du mur où elle était prise.
+	var tour := minf(_tour["pied"].x + (float(reglages["tour"]["marge_m"]) if _est_tombee(MILIEU) else 0.0), centre - demi)
+	return [-bout, -centre - demi, -centre + demi, -tour, tour, centre - demi, centre + demi, bout]
+
+
+# Ce que ce morceau occupe le long du pan ; une moitié entière compte ses deux bouts.
+func _etendue(piece: int) -> Vector2:
+	var bornes := _bornes()
+	var rang := ORDRE.find(piece)
+	if piece in _coups and not _est_tombee(piece):
+		return Vector2(bornes[rang - 1], bornes[rang + 2])
+	return Vector2(bornes[rang], bornes[rang + 1])
+
+
+func _milieu_de(piece: int) -> float:
+	if piece in _coups:
+		return piece * float(reglages["centre_m"])
+	var la := _etendue(piece)
+	return (la.x + la.y) / 2.0
+
+
+# Le pan qui continue celui-ci de ce côté, et duquel de ses côtés à lui ; [] s'il n'y en a pas.
+func _voisin(cote: int) -> Array:
+	var ici := pan.to_global(Vector3(cote * taille_courtine().x / 2.0, 0.0, 0.0))
+	for autre: Node in get_tree().get_nodes_in_group(GROUPE) if is_inside_tree() else []:
+		if autre == self or not autre.bouts_tenus:
+			continue
+		for son_cote: int in [-1, 1]:
+			if autre.pan.to_global(Vector3(son_cote * autre.taille_courtine().x / 2.0, 0.0, 0.0)).distance_to(ici) < 0.6:
+				return [autre, son_cote]
+	return []
+
+
+# Vrai si quelque chose tient encore debout juste après ce bout du pan.
+func _bout_tenu(cote: int) -> bool:
+	if not bouts_tenus:
+		return false
+	var voisin := _voisin(cote)
+	return voisin.is_empty() or not voisin[0]._est_tombee(DEHORS * voisin[1])
+
+
+# Les bouts trop petits pour tenir seuls tombent. Rend ceux qui viennent de tomber.
+func _tasser() -> Array[int]:
+	var tombes: Array[int] = []
+	for cote: int in _coups:
+		if not _est_tombee(cote):
+			continue
+		for piece: int in [cote * DEDANS, cote * DEHORS]:
+			var tenu := not _est_tombee(MILIEU) if absi(piece) == DEDANS else _bout_tenu(cote)
+			var la := _etendue(piece)
+			if not _est_tombee(piece) and not tenu and la.y - la.x < float(reglages["reste"]["tient_seul_m"]):
+				_restes[piece] = _solidite(piece)
+				tombes.append(piece)
+	return tombes
+
+
 ## Perce une arche pour une porte de côté (porte_du_chateau.gd). [param x] : le long du
 ## pan. Cette moitié-là ne se casse plus : c'est la porte qui cède. L'autre, si.
 ## [param deja_faite] : le modèle a déjà son arche, seules les collisions s'ouvrent.
@@ -129,9 +307,9 @@ func ouvrir_une_arche(x: float, ouverture: Vector2, deja_faite := false) -> void
 	_refaire()
 
 
-## Faux là où le pan porte une porte.
+## Faux là où le pan porte une porte, et devant sa tour : l'autre moitié cède plus vite.
 func casse_ici(point: Vector3) -> bool:
-	return _arche.is_empty() or _cote(point) != cote_de_l_arche()
+	return _arche.is_empty() or _cote(point) != cote_de_l_arche() and _piece_en(pan.to_local(point).x) != MILIEU
 
 
 func cote_de_l_arche() -> int:
@@ -141,7 +319,7 @@ func cote_de_l_arche() -> int:
 ## La moitié à ouvrir pour qui veut passer en [param point] : celle-ci, ou l'autre si une
 ## porte y est percée.
 func moitie_a_ouvrir(point: Vector3) -> int:
-	return _cote(point) if casse_ici(point) else -cote_de_l_arche()
+	return _cote(point) if _arche.is_empty() or _cote(point) != cote_de_l_arche() else -cote_de_l_arche()
 
 
 ## Au sol, en face de cette moitié, à [param recul] mètres du mur, du même côté que
@@ -152,46 +330,128 @@ func en_face(moitie: int, depuis: Vector3, recul: float) -> Vector3:
 
 
 ## [param force] coups d'un choc reçu en [param point], venant de [param direction].
-## Renvoie vrai si le mur vient de se percer.
+## Renvoie vrai si le morceau touché vient de tomber.
 func encaisser(force: int, point: Vector3, direction: Vector3) -> bool:
-	var cote := _cote(point)
-	var maximum := int(reglages["coups"])
-	if force <= 0 or _coups[cote] >= maximum or not casse_ici(point):
+	var piece := _piece_en(pan.to_local(point).x)
+	if force <= 0 or piece == RIEN:
 		return false
-	_coups[cote] = mini(_coups[cote] + force, maximum)
+	var encore := _frapper(piece, force)
+	var tombees: Array[int] = []
+	if encore == 0:
+		tombees.append(piece)
+	tombees.append_array(_tasser())
 	_refaire()
-	var ouvert: bool = _coups[cote] >= maximum
-	_eclats(cote, direction, ouvert)
-	get_node("/root/Debug").noter("combat", "%s : %s" % [pan.name,
-		"percé" if ouvert else "fissuré, encore %d coup(s)" % (maximum - _coups[cote])])
-	if ouvert:
-		perce.emit()
+	_eclats(piece, direction, encore == 0)
+	for tombee in tombees:
+		_ecrouler(tombee, direction)
+	if encore > 0:
+		_noter(piece, "fissurée" if piece == MILIEU else "fissuré", encore)
+		fissure.emit(encore)
 	else:
-		fissure.emit(maximum - _coups[cote])
+		perce.emit()
 	change.emit()
-	return ouvert
+	_prevenir_les_voisins(tombees)
+	return encore == 0
 
 
-## Le mur redevient entier, tout de suite. [param cote] : une moitié seulement, -1 à
-## gauche du contrefort, 1 à droite.
-func reparer(cote := 0) -> void:
+# Rend les coups que ce morceau supporte encore.
+func _frapper(piece: int, force: int) -> int:
+	if piece in _coups:
+		_coups[piece] = mini(_coups[piece] + force, int(reglages["coups"]))
+		return int(reglages["coups"]) - _coups[piece]
+	_restes[piece] = mini(_restes[piece] + force, _solidite(piece))
+	var maximum := int(reglages["tour"]["coups_isolee"]) if piece == MILIEU and est_isolee() else _solidite(piece)
+	if _restes[piece] >= maximum:
+		_restes[piece] = _solidite(piece)
+	return maxi(maximum - _restes[piece], 0)
+
+
+## Vrai si la tour est seule entre deux brèches.
+func est_isolee() -> bool:
+	return _est_tombee(-1) and _est_tombee(1)
+
+
+# Ce qui vient de tomber : ses blocs, son bruit, sa ligne au journal. Une moitié a déjà ses
+# gravats et ses éclats.
+func _ecrouler(piece: int, direction: Vector3) -> void:
+	_noter(piece, "percé" if piece in _coups else "écroulée" if piece == MILIEU else "écroulé")
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer("rocher_casse", pan.to_global(Vector3(_milieu_de(piece), 1.0, 0.0)))
+	if not piece in _coups:
+		_poser_les_blocs(piece, pan.global_basis.orthonormalized().inverse() * direction.normalized())
+
+
+func _noter(piece: int, quoi: String, encore := 0) -> void:
+	get_node("/root/Debug").noter("combat", "%s%s : %s%s" % [pan.name, "" if piece in _coups else ", " + _nom(piece),
+		quoi, ", encore %d coup(s)" % encore if encore > 0 else ""])
+
+
+# Le bout du pan d'à côté tenait peut-être à celui qui vient de tomber.
+func _prevenir_les_voisins(tombees: Array[int]) -> void:
+	for cote: int in _coups:
+		var voisin := _voisin(cote) if bouts_tenus and cote * DEHORS in tombees else []
+		if not voisin.is_empty():
+			voisin[0]._apres_le_voisin()
+
+
+func _apres_le_voisin() -> void:
+	var tombees := _tasser()
+	_refaire()
+	for tombee in tombees:
+		_ecrouler(tombee, Vector3.ZERO)
+	if not tombees.is_empty():
+		change.emit()
+		_prevenir_les_voisins(tombees)
+
+
+## Le mur redevient entier, tout de suite. [param cote] : une moitié et ses deux bouts
+## seulement (-1 à gauche de la tour, 1 à droite), ou la tour (MILIEU).
+func reparer(cote := PARTOUT) -> void:
 	for lequel: int in _coups:
-		if cote in [0, lequel]:
+		if cote in [PARTOUT, lequel]:
 			_coups[lequel] = 0
+	for piece: int in _restes:
+		if cote == PARTOUT or piece == cote or piece != MILIEU and signi(piece) == cote:
+			_restes[piece] = 0
 	_refaire()
 	change.emit()
+	if bouts_tenus:
+		for bout: int in _coups:
+			var voisin := _voisin(bout)
+			if not voisin.is_empty():
+				voisin[0]._refaire()  # la tranche entre eux deux
 
 
-## Les coups pris à gauche et à droite du contrefort.
+## Les coups pris à gauche et à droite de la tour ; si un autre morceau en a pris aussi, les
+## siens suivent, de gauche à droite.
 func etat() -> Array[int]:
-	return [_coups[-1], _coups[1]]
+	var coups: Array[int] = [_coups[-1], _coups[1]]
+	if _restes.values().any(func(n: int) -> bool: return n > 0):
+		for piece in ORDRE:
+			if not piece in _coups:
+				coups.append(_restes[piece])
+	return coups
 
 
 ## Comme si ces coups avaient déjà été donnés : sans bruit, ni éclats.
 func remettre(coups: Array) -> void:
 	for i in 2:
 		_coups[[-1, 1][i]] = clampi(int(coups[i]), 0, int(reglages["coups"]))
+	var rang := 2
+	for piece in ORDRE:
+		if not piece in _coups:
+			_restes[piece] = clampi(int(coups[rang]), 0, _solidite(piece)) if rang < coups.size() else 0
+			rang += 1
+	_tasser()
 	_refaire()
+
+
+## Ce qu'il faut refaire ici, en coups : [param cote] comme pour reparer().
+func coups_a_refaire(cote: int) -> int:
+	if cote == MILIEU:
+		return _restes[MILIEU]
+	return _coups[cote] + _restes[cote * DEDANS] + _restes[cote * DEHORS]
 
 
 ## Au sol, dans l'épaisseur du mur, au milieu de la brèche de ce côté.
@@ -212,25 +472,127 @@ func _refaire() -> void:
 		var demi: float = _arche["ouverture"].x / 2.0
 		trous.append(Vector2(_arche["x"] - demi, _arche["x"] + demi))
 	for cote: int in [-1, 1]:
-		if _coups[cote] == 0:
-			continue
 		var part: float = float(_coups[cote]) / int(reglages["coups"])
-		var profil := _profil(cote, part)
-		profils.append(profil)
-		_poser(_tranche(profil))
-		_poser(_pierres_arrachees(profil))
-		if part < 1.0:
-			_poser(_fissures(cote, part))
-		else:
-			var centre: float = cote * float(reglages["centre_m"])
-			var demi: float = float(reglages["largeur_m"]) / 2.0
-			trous.append(Vector2(centre - demi, centre + demi))
+		if part >= 1.0:
 			_poser(_gravats(cote))
+		elif part > 0.0:
+			var profil := _profil(cote, part)
+			profils.append(profil)
+			_poser(_tranche(profil))
+			_poser(_pierres_arrachees(profil))
+			_poser(_fissures(cote, part))
+	for trou in _trous():
+		var profil := PackedVector2Array()
+		for bord: Dictionary in trou["bords"]:
+			var points: PackedVector2Array = bord["points"]
+			profil.append_array(points)
+			if bord["pierre"]:
+				_poser(_tranche(points))
+			if bord["pierre"] and bord["arrache"]:
+				_poser(_pierres_arrachees(points))
+		profils.append(profil)
+		trous.append(trou["sol"])
+	if _restes[MILIEU] > 0 and not _est_tombee(MILIEU):
+		_poser(FentesDeTour.tracer(pan, _morceaux, _tour, taille_courtine().y,
+			float(_restes[MILIEU]) / _solidite(MILIEU), hash([pan.name, "tour"]), FISSURE, ARETE))
+	for forme: CollisionShape3D in _tour["formes"]:
+		forme.disabled = _est_tombee(MILIEU)
+	_cacher_ce_qui_ne_tient_plus()
+	for piece: int in _restes:
+		if not _est_tombee(piece) and _eboulis.has(piece):
+			remove_child(_eboulis[piece])
+			_eboulis[piece].queue_free()
+			_eboulis.erase(piece)
+		elif _est_tombee(piece) and not _eboulis.has(piece):
+			_poser_les_blocs(piece)
 	for maille: MeshInstance3D in _morceaux:
 		_tailler(maille, _morceaux[maille], profils)
 	trous.sort()
 	_ouvrir_les_collisions(trous)
 	ouvrir_les_chemins()
+
+
+# Une torche s'en va avec le morceau où elle est accrochée, et revient avec lui.
+func _cacher_ce_qui_ne_tient_plus() -> void:
+	var tour: AABB = (_tour["zone"] as AABB).grow(0.7)
+	var mur := AABB(Vector3(-taille_courtine().x, 0.0, -taille_courtine().z) / 2.0, taille_courtine()).grow(0.7)
+	var bornes := _bornes()
+	for accroche: Node3D in get_tree().get_nodes_in_group(ACCROCHES) if is_inside_tree() else []:
+		var ici := pan.to_local(accroche.global_position)
+		if tour.has_point(ici):
+			accroche.visible = not _est_tombee(MILIEU)
+		elif mur.has_point(ici):
+			var rang := clampi(bornes.bsearch(ici.x) - 1, 0, ORDRE.size() - 1)
+			accroche.visible = not _est_tombee(ORDRE[rang])
+
+
+# Les trous qui vont jusqu'au sol, de gauche à droite : "sol", de tant à tant le long du pan,
+# et les deux "bords", le gauche de haut en bas, le droit de bas en haut. "pierre" : faux au
+# bout du pan quand rien ne continue après ; "arrache" : faux contre une tour ou un pan entiers.
+func _trous() -> Array[Dictionary]:
+	var trous: Array[Dictionary] = []
+	var bornes := _bornes()
+	var debut := -1
+	for rang in ORDRE.size() + 1:
+		var ouvert := rang < ORDRE.size() and _est_tombee(ORDRE[rang])
+		if ouvert and debut < 0:
+			debut = rang
+		elif not ouvert and debut >= 0:
+			var gauche := _bord(debut, bornes[debut], -1)
+			var droite := _bord(rang - 1, bornes[rang], 1)
+			var points: PackedVector2Array = droite["points"]
+			points.reverse()
+			droite["points"] = points
+			trous.append({"sol": Vector2(bornes[debut], bornes[rang]), "bords": [gauche, droite]})
+			debut = -1
+	return trous
+
+
+# Le bord d'un trou, de haut en bas, vers [param sens] ; [param rang] : son dernier morceau.
+func _bord(rang: int, x: float, sens: int) -> Dictionary:
+	var haut := taille_courtine().y
+	var au_bout := rang + sens < 0 or rang + sens >= ORDRE.size()
+	if au_bout or ORDRE[rang + sens] == MILIEU:
+		return {"points": PackedVector2Array([Vector2(x, haut), Vector2(x, -0.1 * haut)]),
+			"pierre": not au_bout or _bout_tenu(sens), "arrache": false}
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash([pan.name, rang, sens])
+	var plus := ELARGIE
+	if ORDRE[rang] == MILIEU:  # la galerie et le toit dépassent de la tour
+		plus = maxf(plus, _tour["toit"].x + 0.1 - absf(x))
+	var points := PackedVector2Array([Vector2(x + sens * plus, haut)])
+	for hauteur: float in [0.62 + 0.04 * sens, 0.32, -0.1]:
+		points.append(Vector2(x + sens * (plus * maxf(hauteur, 0.0) + hasard.randf_range(0.0, 0.12)), haut * hauteur))
+	return {"points": points, "pierre": true, "arrache": true}
+
+
+# La tour, de son pied à la pointe de son toit.
+func _volumes_de_la_tour(vers: Transform3D) -> Array[Array]:
+	var zone: AABB = _tour["zone"]
+	var haut := taille_courtine().y
+	var pied: float = _tour["pied"].x + float(reglages["tour"]["marge_m"])
+	var large: float = _tour["toit"].x + 0.1
+	var fond: float = maxf(_tour["toit"].y, _demi_epaisseur(0.0)) + 0.4
+	return [Decoupe.boite(AABB(Vector3(-pied, -0.5, -fond), Vector3(pied * 2.0, haut + 0.6, fond * 2.0)), vers),
+		Decoupe.boite(AABB(Vector3(-large, haut - 0.05, -fond), Vector3(large * 2.0, zone.end.y - haut + 2.0, fond * 2.0)), vers)]
+
+
+# Les blocs d'un morceau tombé. [param elan] : le sens du coup ; null, ils sont déjà par terre.
+func _poser_les_blocs(piece: int, elan: Variant = null) -> void:
+	if _eboulis.has(piece):
+		remove_child(_eboulis[piece])
+		_eboulis[piece].queue_free()
+	var zone: AABB = _tour["zone"]
+	if piece == MILIEU:
+		var pied: Vector2 = _tour["pied"]
+		zone = AABB(Vector3(-pied.x, 0.0, -pied.y), Vector3(pied.x * 2.0, zone.end.y, pied.y * 2.0))
+	else:
+		var la := _etendue(piece)
+		var demi := _demi_epaisseur(0.0)
+		zone = AABB(Vector3(la.x, 0.0, -demi), Vector3(la.y - la.x, taille_courtine().y, demi * 2.0))
+	var pierre := _pierre(0.06)
+	pierre.uv1_world_triplanar = false  # l'image tourne avec la pierre qui tombe
+	_eboulis[piece] = Eboulement.poser(self, zone, _moellon(Vector3.ONE), pierre, hash([pan.name, piece]), elan)
 
 
 # Retire d'un modèle du pan l'arche et les entailles qui le touchent.
@@ -243,6 +605,8 @@ func _tailler(maille: MeshInstance3D, entier: Mesh, profils: Array[PackedVector2
 	for profil in profils:
 		if ici.end.x > profil[0].x and ici.position.x < profil[-1].x:
 			volumes.append_array(_volumes(profil, vers))
+	if _est_tombee(MILIEU):
+		volumes.append_array(_volumes_de_la_tour(vers))
 	if volumes.is_empty():
 		maille.mesh = entier
 		return
@@ -257,28 +621,21 @@ func _poser(piece: Node3D) -> void:
 
 
 ## Le bord de l'entaille, de gauche à droite : x le long du pan, y en hauteur.
-## [param part] : 1 quand elle atteint le sol.
+## [param part] : ce qu'elle a de sa taille, moins de 1 ; à 1, elle atteint le sol (_trous()).
 func _profil(cote: int, part: float) -> PackedVector2Array:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash([pan.name, cote])
 	var haut := taille_courtine().y
 	var centre: float = cote * float(reglages["centre_m"])
 	var demi: float = float(reglages["largeur_m"]) / 2.0
-	var bord := demi * (0.35 + 0.65 * part) if part < 1.0 else demi + 0.7
-	var fond := haut * (1.0 - 0.75 * part) if part < 1.0 else -0.5
+	var bord := demi * (0.35 + 0.65 * part)
+	var fond := haut * (1.0 - 0.75 * part)
 	var points := PackedVector2Array([Vector2(centre - bord, haut)])
-	if part >= 1.0:
-		# Jusqu'au sol sur toute la largeur du passage, les côtés en dents.
-		for hauteur: float in [0.62, 0.3, -0.1]:
-			points.append(Vector2(centre - demi - 0.7 * maxf(hauteur, 0.0) + hasard.randf_range(-0.12, 0.0), haut * hauteur))
-		for hauteur: float in [-0.1, 0.34, 0.7]:
-			points.append(Vector2(centre + demi + 0.7 * maxf(hauteur, 0.0) + hasard.randf_range(0.0, 0.12), haut * hauteur))
-	else:
-		var pas := 6
-		for i in range(1, pas):
-			var t := float(i) / pas * 2.0 - 1.0
-			var y := lerpf(fond, haut, absf(t)) + hasard.randf_range(-0.35, 0.35)
-			points.append(Vector2(centre + t * bord + hasard.randf_range(-0.12, 0.12), clampf(y, 0.6, haut - 0.1)))
+	var pas := 6
+	for i in range(1, pas):
+		var t := float(i) / pas * 2.0 - 1.0
+		var y := lerpf(fond, haut, absf(t)) + hasard.randf_range(-0.35, 0.35)
+		points.append(Vector2(centre + t * bord + hasard.randf_range(-0.12, 0.12), clampf(y, 0.6, haut - 0.1)))
 	points.append(Vector2(centre + bord, haut))
 	return points
 
@@ -286,6 +643,11 @@ func _profil(cote: int, part: float) -> PackedVector2Array:
 ## Longueur, hauteur et épaisseur de la courtine.
 func taille_courtine() -> Vector3:
 	return (_courtine.shape as BoxShape3D).size
+
+
+## Au sol : longueur et épaisseur ; sa hauteur jusqu'à la pointe du toit.
+func taille_de_la_tour() -> Vector3:
+	return Vector3(_tour["pied"].x * 2.0, (_tour["zone"] as AABB).end.y, _tour["pied"].y * 2.0)
 
 
 # De l'axe du mur à une face, à cette hauteur.
@@ -322,6 +684,8 @@ func _volumes(profil: PackedVector2Array, vers: Transform3D) -> Array[Array]:
 	for i in profil.size() - 1:
 		var a := profil[i]
 		var b := profil[i + 1]
+		if absf(b.x - a.x) < 0.001:
+			continue  # un bord droit : aucune largeur à retirer
 		volumes.append(Decoupe.prisme(PackedVector3Array([Vector3(a.x, a.y, 0), Vector3(b.x, b.y, 0),
 			Vector3(b.x, haut, 0), Vector3(a.x, haut, 0)]), Vector3.BACK, -epaisseur, epaisseur, vers))
 	return volumes
@@ -485,8 +849,8 @@ func _moellon(taille: Vector3) -> ArrayMesh:
 
 
 # Des pierres qui sautent dans le sens du coup, et de la poussière.
-func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
-	var ou := Vector3(cote * float(reglages["centre_m"]), taille_courtine().y * (0.45 if ouvert else 0.6), 0)
+func _eclats(piece: int, direction: Vector3, ouvert: bool) -> void:
+	var ou := Vector3(_milieu_de(piece), taille_courtine().y * (0.45 if ouvert else 0.6), 0)
 	var pousse := pan.global_basis.orthonormalized().inverse() * direction.normalized()
 	var large: float = float(reglages["largeur_m"]) * (0.5 if ouvert else 0.25)
 	var haut := taille_courtine().y
@@ -495,6 +859,7 @@ func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
 	if ouvert:
 		Poussiere.souffler(self, Vector3(ou.x, 0.7, 0), Vector3(large, 0.3, 1.4), 18, 2.2, pousse * 1.5, 3.4)
 	var pierres := CPUParticles3D.new()
+	pierres.name = "Eclats"
 	var bloc := _moellon(Vector3(0.45, 0.32, 0.38))
 	var pierre := _pierre(0.06)
 	pierre.uv1_world_triplanar = false  # l'image tourne avec la pierre qui vole
@@ -529,7 +894,8 @@ func _ouvrir_les_collisions(trous: Array[Vector2]) -> void:
 	var taille := taille_courtine()
 	var debut := -taille.x / 2.0
 	for trou: Vector2 in trous + [Vector2(taille.x / 2.0, taille.x / 2.0)]:
-		_bloc(Vector3((debut + trou.x) / 2.0, taille.y / 2.0, 0), Vector3(trou.x - debut, taille.y, taille.z))
+		if trou.x - debut > 0.05:
+			_bloc(Vector3((debut + trou.x) / 2.0, taille.y / 2.0, 0), Vector3(trou.x - debut, taille.y, taille.z))
 		debut = trou.y
 	if not _arche.is_empty():
 		var ouverture: Vector2 = _arche["ouverture"]
@@ -547,14 +913,20 @@ func _bloc(centre: Vector3, taille: Vector3) -> void:
 
 
 ## Pour les ennemis ordinaires et pour les gros. Une carte des chemins qui vient de
-## naître l'appelle aussi (navigation_ennemis.gd).
+## naître l'appelle aussi (navigation_ennemis.gd). Une brèche dont les bouts sont tombés est
+## plus large ; la tour tombée fait un passage de plus.
 func ouvrir_les_chemins() -> void:
-	var face := pan.global_basis * Vector3(0, 0, taille_courtine().z / 2.0)
-	var bord := pan.global_basis * Vector3(float(reglages["largeur_m"]) / 2.0, 0, 0)
 	for navigation: Node in get_tree().get_nodes_in_group(Navigation.GROUPE):
-		for cote: int in _coups:
-			var cle := "%s %d" % [pan.get_path(), cote]
-			if _coups[cote] >= int(reglages["coups"]):
-				navigation.ouvrir_passage(cle, milieu(cote), face, bord)
-			else:
+		for piece: int in [-1, MILIEU, 1]:
+			var cle := "%s %d" % [pan.get_path(), piece]
+			if not _est_tombee(piece):
 				navigation.fermer_passage(cle)
+				continue
+			var la := _etendue(piece)
+			for bout: int in [piece * DEDANS, piece * DEHORS] if piece != MILIEU else []:
+				if _est_tombee(bout):
+					var plus := _etendue(bout)
+					la = Vector2(minf(la.x, plus.x), maxf(la.y, plus.y))
+			navigation.ouvrir_passage(cle, pan.to_global(Vector3((la.x + la.y) / 2.0, 0, 0)),
+				pan.global_basis * Vector3(0, 0, _tour["pied"].y if piece == MILIEU else taille_courtine().z / 2.0),
+				pan.global_basis * Vector3((la.y - la.x) / 2.0, 0, 0))
