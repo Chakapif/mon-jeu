@@ -331,7 +331,7 @@ func _tester_longue_vue() -> void:
 	var vue: CanvasLayer = current_scene.get_node("LongueVue")
 	vue.ouvrir()
 	var terminal := get_first_node_in_group("terminal")
-	terminal.remove_from_group("terminal")  # sinon la saisie s'ouvre et met le jeu en pause
+	terminal.remove_from_group("terminal")  # sinon la saisie s'ouvre
 	vue._capturer()
 	terminal.add_to_group("terminal")
 	vue.fermer()
@@ -341,9 +341,10 @@ func _tester_longue_vue() -> void:
 	vol.eteindre()
 	await _attendre_que(func() -> bool: return not vol.actif(), 20.0)
 	var lignes := _lignes("[longue_vue] ")
-	_verifier(lignes.size() == 4 and lignes[1].begins_with("[longue_vue] remarque impossible sur ")
-		and lignes[2].begins_with("[longue_vue] envol en ") and lignes[3].begins_with("[longue_vue] posé en "),
-		"visée, remarque, envol, posé : %s" % [lignes])
+	_verifier(lignes.size() == 5 and lignes[1].begins_with("[longue_vue] remarque impossible sur ")
+		and lignes[2] == "[longue_vue] visée fermée : le jeu reprend"
+		and lignes[3].begins_with("[longue_vue] envol en ") and lignes[4].begins_with("[longue_vue] posé en "),
+		"visée, remarque, retour au jeu, envol, posé : %s" % [lignes])
 	_prouver(["longue_vue"])
 	_joueur.desequiper("arme")
 

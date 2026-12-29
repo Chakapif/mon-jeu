@@ -944,7 +944,10 @@ compte pour la force du joueur ; la longue-vue n'y change rien.
 - `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
   héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
 - `longue_vue.gd` : la visée, tant que le clic droit est tenu, avec une deuxième
-  caméra ; le jeu garde la sienne. `duree_visee` : le temps d'y aller et d'en
+  caméra ; le jeu garde la sienne. Le jeu entier est en pause, comme pendant la saisie
+  du terminal, et reprend au relâchement (ou à la fin de la remarque, si elle dure plus
+  longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,
+  immobiles, les ennemis du point visé. `duree_visee` : le temps d'y aller et d'en
   revenir. `crans_au_depart` : le zoom de la première visée ; il est ensuite gardé. Le
   zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
   caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
