@@ -25,11 +25,15 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
+    "par_sort",
     "par_geste",
     "autre",
     "forts"
    ],
    "properties": {
+    "par_sort": {
+     "type": "object"
+    },
     "par_geste": {
      "type": "object"
     },
