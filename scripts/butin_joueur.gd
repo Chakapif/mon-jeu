@@ -368,7 +368,9 @@ func utiliser(cle: String) -> void:
 			return
 		_donnees.inventaire.retirer(cle)
 		get_node("/root/Debug").noter_objet("bu", cle)
-		personnage.effets.commencer(cle)
+		for autre: String in personnage.effets.commencer(cle):
+			message("%s : remplacée" % Catalogue.obtenir_objet(autre)["nom"])
+			get_node("/root/Debug").noter("potion", "une seule à la fois : %s remplace %s" % [cle, autre])
 	else:
 		return
 	get_node("/root/Sauvegarde").demander_sauvegarde()

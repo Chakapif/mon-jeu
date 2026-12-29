@@ -1,0 +1,17 @@
+{
+	"id": "une_potion_a_la_fois",
+	"nom": "Une seule potion à effet à la fois",
+	"description": "Vitesse, résistance, force ou régénération : une seule agit à la fois. En boire une autre remplace celle en cours, et l'info-bulle le dit. Les potions qui rendent de la vie ou du mana d'un coup ne comptent pas. Système éteint, les quatre agissent ensemble.",
+	"ou": "Partout. Les potions sont chez Gaspard, dans la cour du château.",
+	"lieu": [63, 0.5, -10],
+	"comment": "Boire une potion de vitesse, puis une potion de force avant 20 secondes : l'icône de la première disparaît.",
+	"trace": "\\[potion\\] une seule à la fois : ",
+	"reglages": [
+		{"nom": "Durée de la potion de vitesse (s)", "fichier": "scripts/bdd/data/objets.json", "cle": "potion_vitesse.effet"}
+	],
+	"etat": "jouable",
+	"issue": 10,
+	"passer_au_jeu": "Avec « potions_en_plus ». Mettre \"une_potion_a_la_fois\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json.",
+	"noeud": "",
+	"systeme": "une_potion_a_la_fois"
+}

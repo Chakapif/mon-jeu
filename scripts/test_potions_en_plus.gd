@@ -8,6 +8,7 @@ extends SceneTree
 const Butin := preload("res://scripts/butin.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const SYSTEME := "potions_en_plus"
 const GRANDES := ["grande_potion_vie", "grande_potion_mana"]
@@ -41,12 +42,14 @@ func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
 	await _ouvrir("jeu")
 	_tester_carte_de_jeu()
+	_tester_carte_heritiere()
 	await _ouvrir("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	_tester_stock()
 	_tester_grandes()
 	var journal := _ouvrir_le_journal()
 	await _tester_boire()
+	await _tester_une_seule()
 	await _tester_ecran()
 	_tester_fin()
 	await _tester_vitesse()
@@ -119,6 +122,18 @@ func _tester_carte_de_jeu() -> void:
 		"Gaspard ne vend aucune des nouvelles potions")
 
 
+## Jeanzantest reprend les réglages de la carte d'essai : rien n'y change non plus.
+func _tester_carte_heritiere() -> void:
+	print("-- Carte qui reprend les réglages d'essai --")
+	CarteHeritiere.preparer()
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	_verifier(not Catalogue.systeme_actif(EffetsPotions.SYSTEME_UNE_SEULE) and not Catalogue.systeme_actif(SYSTEME)
+		and EffetsPotions.regle() == "", "la règle n'y est pas, les potions à effet non plus")
+	CarteHeritiere.ranger()
+	# Sinon la carte d'essai s'ouvrirait sans refaire le héros : pour elle, rien n'aurait changé.
+	Catalogue.choisir_reglages(Cartes.CARTES["jeu"]["reglages"])
+
+
 func _tester_stock() -> void:
 	print("-- Chez Gaspard --")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
@@ -166,7 +181,39 @@ func _tester_boire() -> void:
 	var attente: Vector2 = donnees._apparence("potion_vitesse")["recharge"].call()
 	_verifier(attente.x > 0.0 and attente.y == 20.0, "sa case est voilée jusqu'à la fin")
 	var bulle: String = donnees._detail(Catalogue.obtenir_objet("potion_resistance"))
-	_verifier(bulle == "Dégâts reçus -30 % (pendant 20 s)\nClic droit : boire", "info-bulle : %s" % bulle.replace("\n", " / "))
+	_verifier(bulle == "Dégâts reçus -30 % (pendant 20 s)\nUn seul effet à la fois : il remplace celui en cours\nClic droit : boire",
+		"info-bulle : %s" % bulle.replace("\n", " / "))
+	_verifier(donnees._detail(Catalogue.obtenir_objet("potion_vie")).count("\n") == 1, "rien de plus sur une potion de vie")
+
+
+## Celle qu'on boit remplace celle en cours ; les potions de vie ne comptent pas.
+func _tester_une_seule() -> void:
+	print("-- Une seule à la fois --")
+	_heros.avancer_effets(5.0)
+	_boire("potion_force")
+	_verifier(_heros.effets.en_cours() == ["potion_force"] and _heros.effets.restant("potion_force") == 20.0,
+		"force après vitesse : il ne reste que la force, pour 20 s entières")
+	_verifier(_heros.effets.facteur("vitesse") == 1.0 and is_equal_approx(_heros.effets.facteur("degats"), 1.25), "on court comme avant, on frappe plus fort")
+	_verifier("Potion de vitesse : remplacée" in _messages(), "et le jeu le dit : %s" % [_messages()])
+	await _attendre(0.1)
+	_verifier(_scene.get_node("BarreEffets").rangee.get_child_count() == 1, "une seule icône")
+	_heros.definir_pv(1)
+	_donnees.attente_potion = 0.0
+	_boire("potion_vie")
+	_verifier(_heros.obtenir_pv() > 1 and _heros.effets.en_cours() == ["potion_force"], "une potion de vie se boit en plus, et n'arrête rien")
+	_boire("potion_force")
+	_verifier(_donnees.inventaire.compter("potion_force") == 1, "la même ne se reboit toujours pas")
+	_donnees.inventaire.retirer("potion_force")
+	_heros.effets.vider()
+	_butin.utiliser("potion_vitesse")
+	_donnees.inventaire.ajouter("potion_vitesse")
+	# Le reste du test regarde les quatre effets ensemble : système éteint, comme avant.
+	Catalogue.forcer_systeme(EffetsPotions.SYSTEME_UNE_SEULE, false)
+	_verifier(not _info_bulle("potion_force").contains("Un seul effet"), "système éteint : l'info-bulle ne le dit plus")
+
+
+func _info_bulle(id: String) -> String:
+	return _scene.get_node("Hud").fournisseur_donnees._detail(Catalogue.obtenir_objet(id))
 
 
 func _tester_ecran() -> void:
@@ -175,7 +222,7 @@ func _tester_ecran() -> void:
 		_boire(id)
 	await _attendre(0.5)
 	var barre: CanvasLayer = _scene.get_node("BarreEffets")
-	_verifier(barre.rangee.get_child_count() == 4, "une icône par effet, quatre à la fois")
+	_verifier(barre.rangee.get_child_count() == 4, "une icône par effet, quatre à la fois (système éteint)")
 	var noms: Array = barre.rangee.get_children().map(func(c: Node) -> String: return c.get_child(1).text)
 	_verifier(noms == ["Vitesse", "Résistance", "Force", "Régénération"], "leurs noms : %s" % [noms])
 	var voile: Node = barre._voiles["potion_vitesse"]
@@ -290,4 +337,5 @@ func _tester_journal(texte: String) -> void:
 		_verifier(texte.contains("bu : %s (" % id) and texte.contains("[potion] effet commencé : %s, " % id)
 			and texte.contains("[potion] effet fini : %s" % id), "%s : bu, commencé et fini" % id)
 	_verifier(texte.contains("effet fini : potion_force, arrêté 20 s trop tôt"), "un effet perdu se voit")
+	_verifier(texte.contains("[potion] une seule à la fois : potion_force remplace potion_vitesse"), "un effet remplacé aussi")
 	_verifier(texte.count("[potion]") < 30, "pas une ligne par image (%d)" % texte.count("[potion]"))

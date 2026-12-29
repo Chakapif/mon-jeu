@@ -409,6 +409,11 @@ func _tester_objets() -> void:
 	hud._barre_objets.utiliser(0)
 	current_scene.get_node("Bucheron")._donner(1)
 	_prouver(["coffres", "ranger_sac", "barre_objets", "potions", "bois"])
+	for id: String in ["potion_vitesse", "potion_force"]:
+		_sac.ajouter(id)
+		current_scene.get_node("ButinJoueur").utiliser(id)
+	_prouver(["potions_en_plus", "une_potion_a_la_fois"])
+	_joueur.personnage.effets.vider()
 	_recues.clear()
 	var personnel: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
 	personnel.ouvrir()
