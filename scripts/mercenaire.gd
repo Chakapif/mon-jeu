@@ -24,6 +24,7 @@ const RECALCUL_CHEMIN := 0.4
 const REGARDE_S := 0.3   # entre deux recherches d'une proie
 const ARRIVE_M := 0.6
 const FLECHE_M_S := 26.0
+const VERSION_SIMPLE := 15.0  # m, de la caméra
 
 var fiche: Dictionary
 var compagnie: Node3D
@@ -40,13 +41,9 @@ var _chemin_perime_dans := 0.0
 
 
 func _lire_la_fiche() -> Dictionary:
-	var objets := []
-	if fiche["arme"] != "":
-		objets.append({"modele": fiche["arme"], "os": fiche.get("os", "handslot.r")})
-	if fiche["autre_main"] != "":
-		objets.append({"modele": fiche["autre_main"], "os": "handslot.l"})
+	# Ses armes sont dans son modèle : rien à lui mettre en main.
 	return Catalogue.completer_pnj({"id": "mercenaire", "nom": fiche["nom"], "attitude": "amical",
-		"modele": fiche["modele"], "equipement": objets, "points_de_vie": 1,
+		"modele": fiche["modele"], "points_de_vie": 1,
 		"animations": {"repos": fiche["repos"], "attaque": fiche["attaque"], "poursuite": COURSE, "mort": MORT}})
 
 
@@ -56,15 +53,22 @@ func _ready() -> void:
 	# Personne ne bute sur lui : ni le héros, ni un ennemi en route, ni un camarade.
 	collision_layer = 0
 	collision_mask = Calques.OBSTACLES
-	if modele_racine.get_child_count() > 0:
-		if not _reprendre_ses_animations(modele_racine.get_child(0)):
-			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "combat",
-				[anim_repos, COURSE, fiche["attaque"], MORT], [anim_repos, COURSE])
+	if modele_racine.get_child_count() > 0 and _reprendre_ses_animations(modele_racine.get_child(0)):
 		bibliotheque_animations = "combat"
 		_jouer(anim_repos)
+	simplifier_au_loin(modele_racine)
 
 
-# Un modèle qui apporte ses gestes, avec un autre squelette que KayKit (les magiciennes).
+## De loin, une maille « X » laisse la place à sa version simple « X_loin », si elle en a une.
+static func simplifier_au_loin(modele: Node) -> void:
+	for simple: MeshInstance3D in modele.find_children("*_loin", "MeshInstance3D", true, false):
+		var pleine := simple.get_parent().get_node_or_null(simple.name.trim_suffix("_loin")) as MeshInstance3D
+		if pleine != null:  # sa tête et ses cheveux, à part, restent
+			simple.visibility_range_begin = VERSION_SIMPLE
+			pleine.visibility_range_end = VERSION_SIMPLE
+
+
+# Chaque modèle apporte ses gestes, réglés pour son corps et ses armes.
 func _reprendre_ses_animations(modele: Node) -> bool:
 	for autre: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
 		if not autre.has_animation(fiche["attaque"]):
