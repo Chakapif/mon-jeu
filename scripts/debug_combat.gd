@@ -69,8 +69,6 @@ func _ready() -> void:
 	if _journal == null:
 		set_process(false)
 		return
-	if _journal.nb_logs_a_conserver > 0:
-		_journal.purger("combat_", ".jsonl", _journal.nb_logs_a_conserver - 1)
 	chemin = _journal.chemin_a_cote("combat_", ".jsonl")
 	_fichier = FileAccess.open(chemin, FileAccess.WRITE)
 	# Déferré : l'autoload Joueur arrive après Debug.

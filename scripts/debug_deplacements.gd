@@ -48,7 +48,6 @@ class Suivi:
 	var etat_note := ""
 
 
-var fichiers_gardes := 5             ## 0 : n'en efface aucun
 var taille_max := 20 * 1024 * 1024   ## octets ; au-delà, le relevé s'arrête
 var chemin := ""              ## le CSV, "" tant que rien n'est écrit
 var _suivis := {}             # identifiant d'instance -> Suivi
@@ -269,8 +268,6 @@ func _ecrire() -> void:
 		var log: Node = _debug.module("log")
 		if log == null:
 			return
-		if fichiers_gardes > 0:
-			log.purger("deplacements_", ".csv", fichiers_gardes - 1)
 		chemin = log.chemin_a_cote("deplacements_", ".csv")
 		_fichier = FileAccess.open(chemin, FileAccess.WRITE)
 		if _fichier == null:
