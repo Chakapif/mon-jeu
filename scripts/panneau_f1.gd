@@ -28,6 +28,9 @@ const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const AfficheFps := preload("res://scripts/affiche_fps.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
+## Degrés par seconde. 180 : la valeur de reglages.json (fins_rotation_clavier).
+const ROTATIONS := {"Lente : 120° par seconde": 120.0, "Normale : 180°": 180.0, "Vive : 240°": 240.0,
+	"Très vive : 320°": 320.0}
 const DUREE_ANNONCE := 6.0
 const ChoixAllume := preload("res://scripts/choix_allume.gd")
 const OngletLancer := preload("res://scripts/onglet_lancer.gd")
@@ -40,6 +43,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"heros_realiste": "Héros réaliste, à la cape de laine",
 	"armes_realistes": "Armes réalistes (sinon celles du chevalier)",
 	"loup_compagnon": "Un loup à sauver",
+	"a_d_tournent": "A et D tournent toujours, même souris tenue",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
@@ -131,6 +135,13 @@ func _ready() -> void:
 			_bouton(secousse, "Secousse_%d" % roundi(FORCES_DE_SECOUSSE[nom] * 100.0), nom,
 				force_de_secousse.bind(FORCES_DE_SECOUSSE[nom]))
 		_un_seul_choix(secousse, func() -> String: return "Secousse_%d" % roundi(SecousseCamera.force_choisie * 100.0))
+	if Catalogue.systeme_actif("a_d_tournent"):
+		var rotation_clavier := _rangee("Vitesse de rotation avec A et D (tout de suite)")
+		for nom: String in ROTATIONS:
+			_bouton(rotation_clavier, "Rotation_%d" % roundi(ROTATIONS[nom]), nom,
+				vitesse_de_rotation.bind(ROTATIONS[nom]))
+		_un_seul_choix(rotation_clavier, func() -> String:
+			return "Rotation_%d" % roundi(rad_to_deg(_corps().camera_rig.vitesse_pivot_clavier)))
 	if Catalogue.systeme_actif("reglages_image"):
 		_reglages_image()
 	if Catalogue.systeme_actif(AfficheFps.SYSTEME):
@@ -331,6 +342,12 @@ func taille_des_chiffres(taille: float) -> void:
 func force_de_secousse(force: float) -> void:
 	SecousseCamera.force_choisie = force
 	get_node("/root/Debug").noter("combat", "secousse de l'écran : x%.1f, panneau F1" % force)
+
+
+## [param degres] par seconde, jusqu'à la prochaine carte.
+func vitesse_de_rotation(degres: float) -> void:
+	_corps().camera_rig.vitesse_pivot_clavier = deg_to_rad(degres)
+	get_node("/root/Debug").noter("camera", "rotation avec A et D : %d° par seconde, panneau F1" % roundi(degres))
 
 
 # Finesse du décor et rythme des images : reglages_image.gd.
