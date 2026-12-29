@@ -24,6 +24,7 @@ enum Etape { ATTEND, ENTREE, GRONDE, ECOUTE, TRAQUE, REPOS, ASSOMME, EXAMEN }
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const RUINES := "res://assets/boss_final/ver/"
 const Corps := preload("res://scripts/boss_final/terre/corps_ver.gd")
+const Gerbe := preload("res://scripts/boss_final/terre/coup_gerbe.gd")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const Sillon := preload("res://scripts/boss_final/terre/sillon.gd")
@@ -37,6 +38,8 @@ const AU_SOL := 0.25  # plus haut, il est en l'air : ni trou ni sable
 const ALLURE_SOUS_TERRE := 9.0
 ## Part de l'attente à partir de laquelle les racines se montrent.
 const POUSSE_VISIBLE := 0.4
+const TRACE_S := 2.5     # après le coup, le sable reste creusé
+const QUEUE_TOMBE := 0.93  # la queue s'abat pendant la toute fin de l'annonce
 
 var etape := Etape.ATTEND
 var corps: Node3D
@@ -71,6 +74,7 @@ var _queue: Node3D
 var _dore: ShaderMaterial        # elle s'allume à mesure qu'elle va s'abattre
 var _sous_la_queue: Node3D       # le sable où elle va s'abattre, bordé d'or
 var _centre_queue := Vector3.ZERO
+var _enfouit: Tween              # après son coup, elle s'enfonce dans le sable
 var _depuis_fige := 0.0
 
 
@@ -194,6 +198,8 @@ func _gronder() -> void:
 	if _vise != null and _attaque == "sable":
 		_cracher(_vise.global_position)
 	elif _vise != null and _attaque == "queue":
+		if _enfouit != null:
+			_enfouit.kill()
 		_queue.visible = true
 	_passer(Etape.GRONDE)
 
@@ -270,7 +276,7 @@ func _surveiller_les_flaques(delta: float) -> void:
 		if not flaque["tombee"] and flaque["reste"] <= float(reglages["sable_reste_s"]):
 			# Tombé, il brûle encore : le sol reste creusé et son bord allumé jusqu'à la fin.
 			flaque["tombee"] = true
-			Formes.nuage(self, flaque["centre"], float(reglages["sable_rayon"]))
+			Gerbe.lancer(self, flaque["centre"], float(reglages["sable_rayon"]), 2.6)
 			plateforme.son("sable", flaque["centre"])
 		var bue: bool = flaque["reste"] <= 0.0
 		if flaque["tombee"] and not bue:
@@ -286,23 +292,35 @@ func _surveiller_les_flaques(delta: float) -> void:
 
 func _lever_la_queue(part: float) -> void:
 	var pied := _au_sol(_vise.global_position + Vector3(4.0, 0.0, 0.0))
-	_queue.global_transform = Transform3D(
-		Basis.looking_at(Vector3(0.35, -1.0, 0.0), Vector3.BACK), pied + Vector3.DOWN * 7.0 * (1.0 - part))
+	# Dressée, puis abattue d'un coup en travers du rond.
+	var tombe := pow(clampf((part - QUEUE_TOMBE) / (1.0 - QUEUE_TOMBE), 0.0, 1.0), 2.0)
+	var vers := Vector3(-0.35, 1.0, 0.0).normalized().slerp(Vector3(-1.0, 0.03, 0.0).normalized(), tombe)
+	_queue.global_transform = Transform3D(Basis.looking_at(-vers, Vector3.BACK),
+		pied + Vector3.DOWN * 7.0 * (1.0 - minf(part / QUEUE_TOMBE, 1.0)) + Vector3.UP * 0.45 * tombe)
 	_dore.set_shader_parameter("force", smoothstep(0.3, 0.8, part))
 	if _sous_la_queue == null:
-		_sous_la_queue = Annonces.rond(self, _centre_queue, float(reglages["queue_rayon"]), "parer")
+		_sous_la_queue = Annonces.rond(self, _centre_queue, float(reglages["queue_rayon"]), "parer", "ver", Callable(), TRACE_S)
 	_sous_la_queue.global_position = _centre_queue
 	_sous_la_queue.suivre(minf(part, 1.0))
 
 
 func _balayer() -> void:
 	plateforme.son("queue", _centre_queue)
-	Formes.nuage(self, _centre_queue, float(reglages["queue_rayon"]))
+	Gerbe.lancer(self, _centre_queue, float(reglages["queue_rayon"]), 3.2)
+	_enfouir_la_queue()
 	_retomber("_sous_la_queue")
 	for joueur in exposes():
 		if a_plat(joueur.global_position, _centre_queue) <= float(reglages["queue_rayon"]) \
 				and not Gestes.pare(joueur):
 			punir(joueur, "air", "queue")
+
+
+func _enfouir_la_queue() -> void:
+	_dore.set_shader_parameter("force", 0.0)
+	_enfouit = create_tween()
+	_enfouit.tween_interval(0.35)
+	_enfouit.tween_property(_queue, "global_position:y", _queue.global_position.y - 2.6, 0.7).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_enfouit.tween_callback(_queue.hide)
 
 
 # --- Il écoute : on ne bouge plus ------------------------------------------------------
@@ -415,7 +433,7 @@ func _viser(point: Vector3) -> void:
 	_depuis_fige = 0.0
 	_point = _dans_l_arene(point)
 	_annuler("_rond")
-	_rond = Annonces.rond(self, _point, float(reglages["jaillir_rayon"]))
+	_rond = Annonces.rond(self, _point, float(reglages["jaillir_rayon"]), "esquiver", "ver", Callable(), TRACE_S)
 	_rond.suivre(Annonces.court(0.0))
 
 
@@ -424,7 +442,7 @@ func _jaillir() -> void:
 	sillon.finir()
 	_sous_terre = _point
 	plateforme.son("jaillit", _point)
-	Formes.nuage(self, _point, float(reglages["jaillir_rayon"]))
+	Gerbe.lancer(self, _point, float(reglages["jaillir_rayon"]), 6.5)
 	for joueur in exposes():
 		if a_plat(joueur.global_position, _point) <= float(reglages["jaillir_rayon"]) \
 				and joueur.global_position.y - global_position.y < HAUTEUR_TOUCHEE \
@@ -645,7 +663,8 @@ func _annuler(nom: String) -> void:
 func _ranger_les_annonces() -> void:
 	_annuler("_rond")
 	_annuler("_sous_la_queue")
-	_queue.visible = false
+	if _enfouit == null or not _enfouit.is_running():
+		_queue.visible = false
 
 
 func _construire_l_ile() -> void:
