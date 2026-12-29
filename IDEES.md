@@ -417,7 +417,7 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **À construire** : les gestes de récolte et de fabrication, la liste des matières, l'enclume.
 - **Par quoi commencer** : l'équarrisseur et le forgeron.
 - **À trancher** : ce qu'un artisan sait reste-t-il après la mort ? Tous les métiers pour tout le monde, ou deux au choix ?
-- **État** : proposée. L'équarrisseur et le forgeron sont en préparation, pas encore jouables
+- **État** : en essai sur la carte d'essai (l'équarrisseur et le forgeron, [#856](https://github.com/Chakapif/mon-jeu/pull/856)) ; les autres restent proposés
 
 ## 36. Le grand siège : une nuit à tenir
 
