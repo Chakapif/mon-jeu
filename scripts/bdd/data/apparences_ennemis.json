@@ -1,0 +1,57 @@
+{
+	"_lisez_moi": "Système « squelettes_realistes » : à quoi ressemblent les ennemis de pnjs.json. Seuls le nom, la description, le modèle, les gestes et la fumée changent, jamais les règles. « armes_dans_le_modele » : ses armes sont sculptées avec lui. « fumee » : la fumée bleue des yeux, 1 pour le chef, moins pour les autres, 0 sans fumée. Un ennemi absent du jeu est ignoré : necromancien arrive avec la PR #481.",
+	"squelette_guerrier": {
+		"modele": "res://assets/creatures/squelettes/squelette-bouclier.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_bretteur": {
+		"description": "Une épée, pas de bouclier.",
+		"modele": "res://assets/creatures/squelettes/squelette-epee.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_hache": {
+		"modele": "res://assets/creatures/squelettes/squelette-hache.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_hache_bouclier": {
+		"modele": "res://assets/creatures/squelettes/squelette-briseur.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_arbaletrier": {
+		"nom": "Squelette archer",
+		"description": "Tire à l'arc et garde ses distances.",
+		"modele": "res://assets/creatures/squelettes/squelette-archer.glb",
+		"animations": {"attaque": "Tir_Arc"},
+		"armes_dans_le_modele": true
+	},
+	"squelette_mage_feu": {
+		"nom": "Draugr mage de feu",
+		"modele": "res://assets/creatures/squelettes/mage-draugr.glb",
+		"armes_dans_le_modele": true,
+		"fumee": 0.6
+	},
+	"squelette_mage_foudre": {
+		"nom": "Draugr mage de foudre",
+		"modele": "res://assets/creatures/squelettes/mage-draugr.glb",
+		"armes_dans_le_modele": true,
+		"fumee": 0.6
+	},
+	"necromancien": {
+		"modele": "res://assets/creatures/squelettes/mage-draugr.glb",
+		"armes_dans_le_modele": true,
+		"fumee": 0.6
+	},
+	"squelette_chevalier": {
+		"modele": "res://assets/creatures/squelettes/squelette-bouclier.glb",
+		"armes_dans_le_modele": true
+	},
+	"squelette_golem": {
+		"nom": "Brute draugr",
+		"description": "Un mort énorme et lent, avec une grande hache. Il résiste beaucoup aux sorts de zone ; son gros coup ne se pare pas.",
+		"modele": "res://assets/creatures/squelettes/brute-draugr.glb",
+		"taille_m": 3.0,
+		"animations": {"repos": "2H_Melee_Idle", "attaque": "2H_Melee_Attack_Chop"},
+		"armes_dans_le_modele": true,
+		"fumee": 0.6
+	}
+}
