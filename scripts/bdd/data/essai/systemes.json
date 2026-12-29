@@ -84,6 +84,7 @@
 	"mise_a_mort": true,
 	"heros_rodeur": true,
 	"heros_realiste": true,
+	"armes_realistes": true,
 	"meteorites": true,
 	"geants_vague": true,
 	"elephant_sauvage": true,
@@ -97,6 +98,5 @@
 	"deux_qualites": true,
 	"murs_cassables": true,
 	"objets_realistes": true,
-	"themes_interface": true,
-	"armes_realistes": true
+	"themes_interface": true
 }

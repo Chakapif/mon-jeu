@@ -277,7 +277,8 @@
 		"vitesse_projectile": 22.0,
 		"rayon": 1.5,
 		"degats": 80,
-		"modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf"
+		"modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
+		"modele_realiste": "res://assets/armes_heros/hache.glb"
 	},
 	{
 		"id": "tir_multiple",
@@ -298,7 +299,8 @@
 		"nombre": 30,
 		"degats": 50,
 		"vitesse_projectile": 30.0,
-		"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf"
+		"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf",
+		"modele_realiste": "res://assets/armes_heros/fleche.glb"
 	},
 	{
 		"id": "bond",
@@ -479,7 +481,8 @@
 		"facteur_cadence": 1.6,
 		"nombre": 8,
 		"vitesse_projectile": 34.0,
-		"modele": "res://assets/kaykit/adventurers/Assets/gltf/arrow_bow.gltf"
+		"modele": "res://assets/kaykit/adventurers/Assets/gltf/arrow_bow.gltf",
+		"modele_realiste": "res://assets/armes_heros/fleche.glb"
 	},
 	{
 		"_provisoire": "geste et portée à régler en jouant ; quand elle remplace la touche 1 : coups_d_adresse.json",
@@ -683,6 +686,7 @@
 		"meche_s": 3.0,
 		"vitesse_projectile": 30.0,
 		"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf",
+		"modele_realiste": "res://assets/armes_heros/fleche.glb",
 		"acharnement": 10.0
 	},
 	{
@@ -710,6 +714,7 @@
 		"ecart_degres": 10.0,
 		"vitesse_projectile": 30.0,
 		"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf",
+		"modele_realiste": "res://assets/armes_heros/fleche.glb",
 		"acharnement": 10.0
 	},
 	{
