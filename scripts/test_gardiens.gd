@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_gardiens.gd
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
-const Butin := preload("res://scripts/butin.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 
 var _echecs := 0
@@ -63,7 +63,7 @@ func _lancer() -> void:
 	await _barriere_infranchissable()
 	await _eclair_au_contact()
 	# Les gardiens sont réglés pour ce héros-là ; moins bien équipé, il met plus longtemps.
-	_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", _perso.obtenir_niveau()))
+	_porter_l_equipement_de_reference()
 	await _monter("première montée")
 	await _sommet()
 	await _apres_un_vol()
@@ -379,8 +379,21 @@ func _dessin_exact(monstre: Node3D, zone: Dictionary) -> bool:
 	return zone["noeud"].geste == "esquiver"
 
 
-# Chaque monstre dure une dizaine de secondes, à tout niveau, avec une arme rare.
+# Ce que porte le héros pour qui les gardiens sont réglés, à son niveau : seize pièces rares.
+func _porter_l_equipement_de_reference(arme := "epee") -> void:
+	var pieces := RegleDegats.objets_de_reference("rare", _perso.obtenir_niveau(), arme)
+	for place: String in pieces:
+		_perso.equipement.equiper_objet(place, pieces[place])
+
+
+# Chaque monstre dure une dizaine de secondes, à tout niveau, avec cet équipement. Au bâton,
+# il ne lance que des sorts. À l'épée, il frappe aussi : il lui faut une cible.
 func _duree_par_niveau() -> void:
+	for arme: String in ["baton", "epee"]:
+		await _duree_avec(arme)
+
+
+func _duree_avec(arme: String) -> void:
 	var tous: Dictionary = _gardiens.reglages["monstres"].duplicate()
 	for niveau: int in [1, 10, 30, 60]:
 		for id: String in tous:
@@ -388,7 +401,7 @@ func _duree_par_niveau() -> void:
 			# À chaque fois : le gardien d'avant l'a peut-être fait monter d'un niveau.
 			_perso.perdre_les_niveaux()
 			_perso.gagner_niveaux(niveau - 1)
-			_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", niveau))
+			_porter_l_equipement_de_reference(arme)
 			_gardiens.reglages["monstres"] = {id: tous[id]}
 			_gardiens.dernier = ""
 			_perso.restaurer_tout()
@@ -398,9 +411,11 @@ func _duree_par_niveau() -> void:
 			await _poser_sur(3)
 			await _arrivee()
 			var vie: int = _gardiens.gardien.pv_max
+			if arme == "epee":
+				_joueur.get_node("Ciblage").attaquer(_gardiens.gardien)
 			var duree := await _combattre()
-			_verifier(duree >= 8.0 and duree <= 13.0, "niveau %d, %s (%d PV, arme +%d) : mort en %.1f s" % [
-				niveau, id, vie, _perso.bonus_de_degats(), duree])
+			_verifier(duree >= 8.0 and duree <= 13.0, "niveau %d, %s, %s (%d PV, arme +%d) : mort en %.1f s" % [
+				niveau, arme, id, vie, _perso.bonus_de_degats(), duree])
 	_gardiens.reglages["monstres"] = tous
 
 

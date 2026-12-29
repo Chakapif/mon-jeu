@@ -119,9 +119,9 @@ si une attaque s'en écarte de plus de 5 %.
 
 ### Les six caractéristiques (système `caracteristiques`)
 
-**Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :
-une carte qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande
-aussi `regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
+**Allumé sur la carte d'essai**, et réservé à elle (`systemes_reserves.json`) : une carte
+qui en reprend les réglages, comme Jeanzantest, garde ses nombres d'avant. Demande aussi
+`regle_degats`. Nombres dans `bdd/data/caracteristiques.json`, calcul dans
 `caracteristiques.gd`. Il dit ce que valent le héros et ses objets ; la force des ennemis
 reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
 
@@ -138,10 +138,16 @@ reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
 - **Dégâts** = base × (caractéristique + arme) ÷ 1000, une arme commune valant 333 au
   niveau 1. L'arme en main décide de la caractéristique (`armes`), les sorts magiques
   prennent l'Intelligence, `attaques` donne les exceptions (les poignards).
+- **Rien de perdu** (`compensation_des_degats`, `Caracteristiques.compensation()`) : ces dégâts sont
+  multipliés pour qu'un héros dont les objets ont la tendance de son arme frappe en moyenne comme
+  avant, critiques et hâte compris, avec trois pièces ou seize, à l'arme comme aux sorts. Un objet
+  d'une autre tendance baisse les coups de l'arme et monte autre chose. À 0, seuls les points comptent.
+  Le héros de référence en profite aussi : les ennemis gardent leur vie d'avant.
 - **Objets** : la qualité donne 0, 1, 2, 3 ou 4 statistiques (`points`), multipliées par le
   poids de l'emplacement (`poids`) et le niveau. Lesquelles : la tendance de l'objet
   (`tendances`), quatrième partie de sa clé, `epee:rare:25:force`. La qualité ne multiplie
-  alors plus que l'armure : les caractéristiques remplacent cet écart, elles ne s'y ajoutent pas.
+  alors plus que l'armure, et une part de la vie et de la mana des bijoux (`qualite_des_bijoux`) :
+  les caractéristiques remplacent cet écart, elles ne s'y ajoutent pas.
 - **Le mélange** (`Butin.tirer_tendance()`) : trois fois sur quatre, un objet trouvé ou en
   vente a la tendance de l'arme en main (`tendance_selon_l_arme`), sinon une des six au
   hasard. Une arme a la sienne, sinon critique ou hâte. Ce qui est donné (`Butin.au_niveau()` :
@@ -149,7 +155,7 @@ reste l'affaire d'`equipement_de_reference`, qu'on allume ou éteint à part.
   (`Butin.cote()`) : un emplacement est « au maximum » avec un légendaire de niveau 60 et
   de la bonne tendance. La mauvaise ne demande jamais une rareté de plus.
 - **Héros de référence** (`RegleDegats.bilan_de_reference()`) : ses seize pièces comptent, de la
-  tendance de son arme, critique et hâte en moyenne. La vie des ennemis bouge de moins de 3 %.
+  tendance de son arme, critique et hâte en moyenne. La vie des ennemis reste celle d'avant.
   L'examen du dernier combat compte de la même façon.
 - **Journal** : `[butin] ramassé : …, tendance : force (arme en main)` ou `(au hasard)`, et
   `[stats] force 9108, …` à chaque objet équipé.
@@ -1090,9 +1096,11 @@ s'il peut être meilleur que ce qu'a le joueur. Sinon, elle prend un objet pour 
 retard : un emplacement vide, puis celui où ce qu'il a de mieux est le plus loin du
 légendaire de son niveau. À moins de 3 % d'écart, c'est le hasard. Un légendaire n'est
 visé que si plus rien d'autre n'améliore. Une arme donnée ainsi est du style de l'arme en
-main : arc ou arbalète, sinon épée, hache, dague ou bâton. Quand plus rien
-ne peut être amélioré, le joueur reçoit à la place une ligne de `tout_au_maximum`
-(`butin.json`, même format que `pieces`) : de l'or ou une potion sur la carte d'essai.
+main : arc ou arbalète, sinon épée, hache, dague ou bâton. Un équipement qui ne servirait
+à rien n'est pas donné : à la place, une ligne de `tout_au_maximum` (`butin.json`, même
+format que `pieces`), de l'argent ou une potion sur la carte d'essai. C'est le cas quand
+tout est au maximum, et neuf fois sur dix quand seul un légendaire serait meilleur
+(`chance_de_monter_en_legendaire`). Un progrès, même petit, reste un objet.
 Liste vide : l'objet tiré, sans changer. Gaspard, Maëlle et les boutons de `F1` n'y passent pas.
 
 Dans `categories` (`butin.json`) et `contenu` (`coffres.json`), une sorte peut avoir aussi un

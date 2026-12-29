@@ -41,6 +41,29 @@
   "tendance_selon_l_arme": {
    "type": "number"
   },
+  "compensation_des_degats": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "qualite_des_bijoux": {
+   "type": "object",
+   "properties": {
+    "pv_max": {
+     "type": "number",
+     "minimum": 0
+    },
+    "mana_max": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "pv_max",
+    "mana_max"
+   ],
+   "additionalProperties": false
+  },
   "incantation_min_s": {
    "type": "number"
   },
@@ -72,6 +95,8 @@
   "pour_cent_points",
   "critique_multiplie",
   "tendance_selon_l_arme",
+  "compensation_des_degats",
+  "qualite_des_bijoux",
   "incantation_min_s",
   "sans_hate",
   "points",

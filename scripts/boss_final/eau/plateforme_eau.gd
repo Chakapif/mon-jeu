@@ -670,8 +670,9 @@ func _avancer_les_gestes(delta: float) -> void:
 			if elan.cible.touchable and ecart <= portee + elan.cible.rayon_corps:
 				_gestes.erase(geste)
 				get_node("/root/Debug").annoncer_coup(attaque["id"])
-				CoupDonne.porter(elan.cible, get_node("/root/Joueur").personnage.degats_de(
-					int(attaque["degats"]), conduite.joueur.get_node("CombatJoueur").bonus_degats))
+				var heros: Personnage = get_node("/root/Joueur").personnage
+				CoupDonne.porter(elan.cible, heros.degats_de(int(attaque["degats"]),
+					conduite.joueur.get_node("CombatJoueur").bonus_degats, heros.caracteristique_de(attaque)))
 				break
 
 
