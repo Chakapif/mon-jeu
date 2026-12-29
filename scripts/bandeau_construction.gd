@@ -29,11 +29,7 @@ func _init() -> void:
 	panneau.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	panneau.offset_top = AU_DESSUS_DES_SORTS
 	panneau.offset_bottom = AU_DESSUS_DES_SORTS
-	var fond := StyleBoxFlat.new()
-	fond.bg_color = Color(0.0, 0.0, 0.0, 0.6)
-	fond.set_corner_radius_all(6)
-	fond.set_content_margin_all(10)
-	panneau.add_theme_stylebox_override("panel", fond)
+	panneau.theme_type_variation = &"BandeauConstruction"
 	add_child(panneau)
 	var colonne := VBoxContainer.new()
 	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE

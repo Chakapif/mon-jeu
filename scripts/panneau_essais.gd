@@ -99,7 +99,7 @@ func _creer_cadre() -> void:
 	_cadre.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_cadre.offset_left = -MARGE - LARGEUR
 	_cadre.offset_right = -MARGE
-	_cadre.add_theme_stylebox_override("panel", Suivi.fond())
+	_cadre.theme_type_variation = &"FondSuivi"
 	add_child(_cadre)
 	var colonne := VBoxContainer.new()
 	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE

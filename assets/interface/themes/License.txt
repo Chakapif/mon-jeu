@@ -1,4 +1,9 @@
-Thème de l'interface (commun.tres), fait pour ce jeu : couleurs, bordures et coins
-dessinés par Godot, aucune image ni police reprise d'un autre auteur.
+Thèmes de l'interface, faits pour ce jeu :
+- commun.tres, pierre.tres, bois.tres, bois_parchemin.tres : couleurs, bordures et coins
+  dessinés par Godot ;
+- fer.tres, fer_parchemin.tres et les images de fer/ : dessinées par outils/textures_fer.py,
+  aucune image reprise d'un autre auteur.
+Les polices de « Fer et parchemin » (Alegreya, Cinzel) sont dans assets/polices, avec leur
+licence (SIL OFL 1.1).
 
 Même licence que le code du jeu : AGPLv3 (fichier LICENSE, à la racine du dépôt).

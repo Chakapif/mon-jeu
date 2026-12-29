@@ -1,0 +1,28 @@
+{
+	"_": "Les habillages de l'interface (theme_interface.gd). Sans « theme » : l'aspect d'origine. « fenetres » : le papier d'une fenêtre à part (journal, sac, profil, talents, coffre, boutique, dialogue, carte, menu). « carte » : « parchemin » pour la grande carte et la minicarte dessinées à l'encre (carte_parchemin.json) ; sans lui, l'image du monde. En ajouter un : une ressource Theme et une entrée ici.",
+	"par_defaut": "fer",
+	"themes": [
+		{
+			"id": "fer",
+			"nom": "Fer et parchemin",
+			"theme": "res://assets/interface/themes/fer.tres",
+			"fenetres": {"journal": "res://assets/interface/themes/fer_parchemin.tres", "carte": "res://assets/interface/themes/fer_parchemin.tres"},
+			"carte": "parchemin"
+		},
+		{
+			"id": "bois",
+			"nom": "Bois et parchemin",
+			"theme": "res://assets/interface/themes/bois.tres",
+			"fenetres": {"journal": "res://assets/interface/themes/bois_parchemin.tres"}
+		},
+		{
+			"id": "pierre",
+			"nom": "Pierre et métal",
+			"theme": "res://assets/interface/themes/pierre.tres"
+		},
+		{
+			"id": "sobre",
+			"nom": "Sobre"
+		}
+	]
+}

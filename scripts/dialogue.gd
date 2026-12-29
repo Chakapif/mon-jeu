@@ -45,6 +45,7 @@ const Appui := preload("res://scripts/appui.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const APPUI_BREF := 250         # ms
 ## Pixels : au-delà, ce n'est plus un clic, la caméra tourne (camera_rig.gd).
 const MOUVEMENT_MAX := "souris_seuil_rotation_px"
@@ -82,6 +83,7 @@ var _libelles: Array[String] = []   # « Accepter » et « Refuser », tels que 
 
 
 func _ready() -> void:
+	ThemeInterface.habiller(panneau, "dialogue")
 	panneau.visible = false
 	invite.visible = false
 	_libelles = [bouton_accepter.text, bouton_refuser.text]
@@ -268,7 +270,7 @@ func _afficher() -> void:
 	bouton_prendre.visible = false
 	choix.visible = false
 	texte.remove_theme_color_override("font_color")
-	panneau.remove_theme_stylebox_override("panel")
+	panneau.theme_type_variation = &"Fenetre"
 
 
 func _sur_accepter() -> void:
@@ -340,7 +342,7 @@ func _montrer_le_choix() -> void:
 		cles.append(Butin.au_niveau(joueur, objet["id"], objet["rarete"]))
 	choix.proposer(cles, joueur.quetes.argent_au_choix(_quete))
 	choix.visible = true
-	panneau.add_theme_stylebox_override("panel", choix.fond())
+	panneau.theme_type_variation = &"FenetrePleine"  # la liste ne se lit pas au travers
 	bouton_rendre.visible = false
 	bouton_prendre.visible = true
 	_actualiser_prendre()
