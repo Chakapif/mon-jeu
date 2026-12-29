@@ -184,6 +184,8 @@ func _physics_process(delta: float) -> void:
 		porte_la[0].global_position = monde.to_global(pose)
 		if porte_la[0] is CharacterBody3D:
 			porte_la[0].velocity = Vector3.ZERO
+			# Porté, il ne tombe pas encore : sa chute se compte d'où le demi-tour le lâche.
+			get_tree().call_group("degats_de_chute", "se_rattraper", porte_la[0])
 	if _tour >= 1.0:
 		finir_le_tour()
 
