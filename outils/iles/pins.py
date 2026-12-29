@@ -16,7 +16,7 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label
 
 LARGE, HAUT = 2048, 1024
-DENSITE = 700  # points de l'image pour un mètre ; « densite » de la matière dans iles_realistes.json
+DENSITE = 700  # points de l'image pour un mètre
 COTES, ANNEAU = 16, 32  # un étage du tronc de la lande : deux anneaux de 16 points
 PINS = {"pin_vieux": ("pin", 40, 7), "pin_fin": ("pin", 38, 7), "sapin_fin": ("sapin", 48, 7)}
 
@@ -56,6 +56,8 @@ def ecrire(chemin, surfaces):
 
     for m in surfaces:
         p, n, uv, c, f = m.tout()
+        if m.nom != "rameaux":  # l'écorce lit sa couleur : l'ombre, en gris. Les rameaux y lisent ombre, vent et hasard.
+            c[:, :3] = c[:, :1]
         attributs = {"POSITION": ranger(p, 34962, "VEC3"), "NORMAL": ranger(n, 34962, "VEC3"),
                      "TEXCOORD_0": ranger(uv, 34962, "VEC2"), "COLOR_0": ranger(c, 34962, "VEC4")}
         parties.append({"attributes": attributs, "indices": ranger(f, 34963, "SCALAR"), "material": len(parties)})
@@ -167,8 +169,8 @@ def image_des_rameaux(sources, nues, sortie):
     pin = decouper(sources, "pine_tree_01", [(34, 42, 226, 454, 0), (664, 346, 962, 532, 1)], (1.02, 1.18, 1.05), 0.62)
     sapin = decouper(sources, "fir_tree_01", [(316, 408, 660, 800, 0), (650, 460, 985, 845, 0), (665, 40, 965, 382, 0)], (0.86, 0.90, 0.80), 0.72)
     familles = {
-        "pin": [rameau(alea, pin, 0.66, 0.47, n, 0.19, 0.95, (0.16, 0.12, 0.085)) for n in (9, 11, 10, 8)],
-        "sapin": [rameau(alea, sapin, 0.66, 0.47, n, 0.22, 0.85, (0.15, 0.105, 0.07)) for n in (6, 7, 6, 7)],
+        "pin": [rameau(alea, pin, 0.66, 0.47, n, 0.19, 0.95, (0.16, 0.12, 0.085)) for n in (6, 8, 7, 6)],
+        "sapin": [rameau(alea, sapin, 0.66, 0.47, n, 0.22, 0.85, (0.15, 0.105, 0.07)) for n in (5, 6, 5, 6)],
     }
     z = np.load(nues)
     familles["nu"] = []
@@ -308,7 +310,7 @@ def pin(nom, lande, places, sortie):
                     grand * (0.8 if nue else 1), ombre, 0.05 + 0.6 * x * x, np.array([0, pied(x)[1], 0]))
 
     for k in range(branches):
-        garnir(p[debut + k * 10:debut + k * 10 + 6], 0.036, 0.42)
+        garnir(p[debut + k * 10:debut + k * 10 + 6], 0.036, 0.25)
     fleche = debut + branches * 10
     for k in range(3):
         garnir(p[fleche + k * 6:fleche + k * 6 + 6], 0.016, 0.8)

@@ -38,12 +38,13 @@
 	"_mort": "Un arbre sur « un_sur » est mort, tordu par le vent. Il se touche comme celui dont il prend la place.",
 	"mort": { "modele": "mort_tordu", "un_sur": 6 },
 	"distances": { "tout_pres": 15.0, "pres": 26.0, "moyen": 60.0, "modeles": 70.0, "petits": 60.0, "ombres": 45.0 },
+	"_rameaux": "« densite » règle la découpe des feuillages : plus bas, les rameaux restent ajourés de loin ; plus haut, ils se remplissent.",
 	"_fondu": "Une branche s'efface entre ces deux distances de la caméra (m) : jamais un mur de feuilles devant les yeux.",
 	"fondu": [1.2, 2.6],
 	"matieres": {
-		"arbre": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.75, "ecorce": 0.5, "vent": 0.13 },
-		"rameaux": { "shader": "arbre", "lueur": 0.08, "image": "res://assets/iles/rameaux.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.75, "ecorce": 0.8, "vent": 0.10, "densite": 700.0 },
-		"loin": { "shader": "arbre", "lueur": 0.08, "image": "panneaux.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.7, "ecorce": 1.0, "vent": 0.0, "densite": 36.0 },
+		"arbre": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [0.94, 1.0, 0.86], "saturation": 0.85, "lumiere": 1.1, "ecorce": 0.5, "vent": 0.13 },
+		"rameaux": { "shader": "arbre", "lueur": 0.08, "image": "res://assets/iles/rameaux.webp", "teinte": [0.88, 1.02, 0.80], "saturation": 1.0, "lumiere": 1.0, "ecorce": 0.8, "vent": 0.10, "densite": 120.0 },
+		"loin": { "shader": "arbre", "lueur": 0.08, "image": "panneaux.webp", "teinte": [0.94, 1.0, 0.86], "saturation": 0.85, "lumiere": 1.1, "ecorce": 1.0, "vent": 0.0, "densite": 36.0 },
 		"buisson": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [0.95, 0.9, 0.82], "saturation": 0.8, "lumiere": 0.75, "ecorce": 1.0, "vent": 0.13 },
 		"caillou": { "shader": "roche", "lueur": 0.16, "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 }
 	},
