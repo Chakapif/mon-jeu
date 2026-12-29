@@ -67,6 +67,7 @@
 	"attaque_1_zone": false,
 	"construction": false,
 	"heros_rodeur": false,
+	"oeuf_dragon": false,
 	"meteorites": false,
 	"elephants_guerre": false,
 	"camera_dos_au_mur": false,

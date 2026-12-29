@@ -200,6 +200,10 @@ func _preparer_animation() -> void:
 
 ## Lance la capacité rangée dans la case [param index] de la barre.
 func lancer_case(index: int) -> bool:
+	# En selle, c'est la monture qui attaque, quelle que soit la touche.
+	var vol := _joueur.get_node_or_null("VolPlane")
+	if vol != null and is_instance_valid(vol.monture):
+		return vol.monture.attaquer()
 	var barre := _barre()
 	if index < 0 or index >= barre.size():
 		return false

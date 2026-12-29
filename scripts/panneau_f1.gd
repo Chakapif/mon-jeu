@@ -23,7 +23,7 @@ const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
-const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
+const NOMS := {"oeuf_dragon": "L'œuf de dragon", "attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"murs_cassables": "Murs qui se cassent", "heros_rodeur": "Héros rôdeur (sinon le chevalier)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
@@ -89,6 +89,9 @@ func _ready() -> void:
 		var maison := _rangee("Construire (H)")
 		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
 		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
+	if Catalogue.systeme_actif("oeuf_dragon"):
+		_bouton(_rangee("L'œuf de dragon"), "Oeuf_dragon", "L'avoir, puis l'étape suivante", func() -> void:
+			get_tree().call_group("oeuf_de_la_carte", "essayer"))
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))

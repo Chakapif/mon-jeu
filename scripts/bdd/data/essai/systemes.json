@@ -60,6 +60,7 @@
 	"attaque_1_zone": true,
 	"construction": true,
 	"heros_rodeur": true,
+	"oeuf_dragon": true,
 	"meteorites": true,
 	"elephants_guerre": true,
 	"camera_dos_au_mur": true,
