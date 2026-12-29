@@ -12,14 +12,14 @@ const EXPERIENCES := [300, 400, 550, 700, 900, 1100, 1350, 1650, 2000]
 const DERNIERS := [12.0, 14.0, 26.0, 30.0, 32.0, 42.0, 45.0, 48.0, 56.0]
 const SORTES := [
 	{"squelette_guerrier": 36},
-	{"squelette_guerrier": 28, "squelette_bretteur": 15},
-	{"squelette_guerrier": 38, "squelette_hache": 13, "brute": 1},
-	{"squelette_guerrier": 43, "squelette_hache": 13, "squelette_bretteur": 6},
-	{"squelette_guerrier": 41, "squelette_hache": 9, "squelette_bretteur": 25},
-	{"squelette_guerrier": 51, "squelette_hache": 13, "squelette_bretteur": 10, "squelette_hache_bouclier": 16},
-	{"squelette_guerrier": 68, "squelette_hache": 21, "squelette_bretteur": 14, "squelette_hache_bouclier": 3, "brute": 1},
-	{"squelette_guerrier": 80, "squelette_hache": 26, "squelette_bretteur": 15, "squelette_hache_bouclier": 7, "brute": 1},
-	{"squelette_guerrier": 101, "squelette_hache": 24, "squelette_bretteur": 16, "squelette_hache_bouclier": 12, "brute": 2},
+	{"squelette_bretteur": 6, "squelette_arbaletrier": 6, "squelette_guerrier": 31},
+	{"brute": 1, "squelette_hache_bouclier": 4, "squelette_hache": 13, "squelette_arbaletrier": 5, "squelette_mage_foudre": 4, "squelette_guerrier": 25},
+	{"squelette_bretteur": 50, "squelette_guerrier": 12},
+	{"brute": 1, "squelette_hache_bouclier": 4, "squelette_hache": 10, "squelette_bretteur": 9, "squelette_arbaletrier": 6, "squelette_mage_foudre": 4, "squelette_guerrier": 41},
+	{"brute": 2, "squelette_hache_bouclier": 22, "squelette_hache": 10, "squelette_arbaletrier": 10, "squelette_mage_foudre": 4, "squelette_guerrier": 42},
+	{"brute": 3, "squelette_hache_bouclier": 4, "squelette_hache": 18, "squelette_bretteur": 14, "squelette_arbaletrier": 4, "squelette_mage_foudre": 4, "squelette_guerrier": 60},
+	{"brute": 1, "squelette_hache_bouclier": 6, "squelette_hache": 18, "squelette_bretteur": 12, "squelette_arbaletrier": 4, "squelette_mage_feu": 14, "squelette_guerrier": 74},
+	{"brute": 3, "squelette_hache_bouclier": 10, "squelette_hache": 22, "squelette_bretteur": 16, "squelette_arbaletrier": 9, "squelette_mage_foudre": 5, "squelette_mage_feu": 4, "squelette_guerrier": 86},
 ]
 
 var _echecs := 0
@@ -96,7 +96,7 @@ func _trois_chemins(numeros: Array, graines: Array, petit: int) -> void:
 			var chemins := {}
 			for groupe: Dictionary in groupes:
 				departs.get_or_add(groupe["apres_s"], []).append(groupe["route"])
-				for id in ["brute", "squelette_hache_bouclier"]:
+				for id in ["brute", "squelette_hache_bouclier", "squelette_arbaletrier", "squelette_mage_foudre", "squelette_mage_feu"]:
 					if groupe["ennemis"].has(id):
 						chemins.get_or_add(id, {}).get_or_add(groupe["route"], 0)
 						chemins[id][groupe["route"]] += int(groupe["ennemis"][id])
@@ -114,7 +114,7 @@ func _trois_chemins(numeros: Array, graines: Array, petit: int) -> void:
 	_verifier(ensemble, "à chaque départ, un groupe par l'ouest, un par le nord, un par le sud")
 	_verifier(tailles.min() >= petit and tailles.max() <= 8, "de petits groupes, de %d à %d" % [tailles.min(), tailles.max()])
 	_verifier(trous.max() < 4.0, "jamais plus de %.1f s entre deux groupes à la porte" % trous.max())
-	_verifier(melanges, "Brutes et briseurs partagés entre les trois chemins")
+	_verifier(melanges, "Brutes, briseurs et tireurs partagés entre les trois chemins")
 
 
 func _les_donnees() -> void:
@@ -129,7 +129,7 @@ func _les_donnees() -> void:
 	_verifier(bonnes, "%s ennemis, routes et ennemis connus, expérience inchangée à 5 %% près (chacun en donne un nombre entier)" % [NOMBRES])
 	var montee: Array = range(1, 9).map(func(i: int) -> float: return float(_nombre(Assaut.composition(i + 1, 5))) / _nombre(Assaut.composition(i, 5)))
 	_verifier(montee.min() > 1.17 and montee.max() < 1.23, "un cinquième de plus à chaque vague (de %.2f à %.2f fois)" % [montee.min(), montee.max()])
-	_verifier(range(1, 10).map(func(i: int) -> Dictionary: return _sortes(Assaut.composition(i, 5))) == SORTES, "les mêmes sortes qu'avant, vague par vague")
+	_verifier(range(1, 10).map(func(i: int) -> Dictionary: return _sortes(Assaut.composition(i, 5))) == SORTES, "les sortes de la fiche, vague par vague")
 	_trois_chemins(range(1, 10), [5], 5)
 	_verifier(range(1, 10).map(func(i: int) -> float: return snappedf(_derniere_arrivee(Assaut.composition(i, 5)), 0.01)) == DERNIERS,
 		"les derniers arrivent %s s après les premiers, comme avant" % [DERNIERS])

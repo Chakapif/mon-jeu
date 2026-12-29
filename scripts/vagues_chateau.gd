@@ -404,7 +404,7 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	ennemi.set_meta("special", not special.is_empty())
 	ennemi.set_meta("sorte", id)
 	ennemi.peut_frapper = _prendre_une_place
-	if not ennemi.attaque.is_empty():
+	if ennemi.attaque.get("effet") == "projectile":
 		_meler_a_la_foule(ennemi)
 	ennemi.coup_final = _coup_final
 	ennemi.coup_subi = _coup_subi
@@ -512,6 +512,7 @@ func _prendre_un_tir(tireur: Node3D) -> bool:
 			or not tireur.coup_leve.degage():
 		return false
 	_tirs[tireur] = tireur.cadence_attaque
+	_places[tireur] = Danger.CADENCE  # un tir compte comme un coup : la foule ne fait pas plus mal
 	_avant_le_tir = tireur.cadence_attaque / a_la_fois * 0.9
 	return true
 

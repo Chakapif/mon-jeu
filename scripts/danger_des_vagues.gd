@@ -40,7 +40,7 @@ static func attaquants(numero: int) -> int:
 	return mini(int(fiche["attaquants"]) + de_plus, int(fiche["attaquants_max"]))
 
 
-## Combien de tireurs peuvent viser ou tirer en même temps, en plus des autres.
+## Combien de tireurs peuvent viser ou tirer en même temps, parmi ceux qui frappent.
 static func tirs_a_la_fois() -> int:
 	return int(Assaut.reglages()["tirs"]["a_la_fois"])
 

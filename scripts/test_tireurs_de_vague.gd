@@ -4,6 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_tireurs_de_vague.gd
 ## De vrais squelettes de vague autour du héros. Code de sortie 1 si un test échoue.
+## Éviter leurs tirs au milieu de la foule : test_esquive_des_tirs.gd.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Assaut := preload("res://scripts/assaut.gd")
@@ -55,6 +56,12 @@ func _lancer() -> void:
 		ennemi.free()
 	_joueur.ameliorations.charger_dictionnaire({"paliers_choisis": 12})  # aucune carte à choisir
 	_heros.definir_niveau(12)
+	await _tester()
+	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+func _tester() -> void:
 	await _meles()
 	await _les_sorts_les_touchent()
 	await _trois_a_la_fois()
@@ -62,9 +69,8 @@ func _lancer() -> void:
 	await _un_squelette_devant()
 	await _frappe_en_visant()
 	await _la_force_d_un_tir()
+	await _un_elephant_ne_vise_pas()
 	await _hors_des_vagues()
-	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
-	quit(1 if _echecs > 0 else 0)
 
 
 # --- Outils -----------------------------------------------------------------------
@@ -111,7 +117,7 @@ func _poser(ennemis: Dictionary, distance: float, en_cercle := false, numero := 
 
 
 func _tireurs(foule: Array) -> Array:
-	return foule.filter(func(e: Node3D) -> bool: return not e.attaque.is_empty())
+	return foule.filter(func(e: Node3D) -> bool: return e.attaque.get("effet") == "projectile")
 
 
 func _distance(ennemi: Node3D) -> float:
@@ -233,76 +239,12 @@ func _un_tir_se_voit_venir() -> void:
 				if temps[2] > 0.0 and temps[0] > temps[2] + 0.8:
 					break
 			var touche := _heros.obtenir_pv() < vie
-			_verifier(temps[1] > 0.0 and temps[2] - temps[1] >= 0.75 and touche == cas[2], "%s, %s : %s, héros %s" % [id, cas[0],
+			_verifier(temps[1] > 0.0 and temps[2] - temps[1] >= float(Assaut.reglages()["tirs"]["vise_s"]) - 0.05 and touche == cas[2], "%s, %s : %s, héros %s" % [id, cas[0],
 				"ligne vue %.2f s avant le tir" % (temps[2] - temps[1]) if temps[1] > 0.0 else "rien au sol", "touché" if touche else "indemne"])
-	await _dans_la_foule()
-
-
-# Au milieu des quinze, avec de vraies touches : immobile, puis en s'écartant de chaque ligne.
-func _dans_la_foule() -> void:
-	var pris := {}
-	for bouge in [false, true]:
-		var foule := await _poser(QUINZE, 14.0)
-		await _tenir(300)
-		var compte := {"tirs": 0, "touches": 0}
-		for tireur in _tireurs(foule):
-			tireur.coup_donne.connect(func() -> void: compte["tirs"] += 1)
-		var suivis := {}
-		for i in 1200:
-			for tir in get_nodes_in_group("projectiles_ennemis"):
-				if not suivis.has(tir.get_instance_id()):
-					suivis[tir.get_instance_id()] = true
-					tir.arrive.connect(_compter_la_touche.bind(compte))
-			_appuyer(_cote_libre() if bouge else "")
-			if not bouge:
-				_corps.global_position = _place
-				_corps.velocity = Vector3.ZERO
-			await _une_image()
-		_appuyer("")
-		pris[bouge] = compte
-	var part := func(c: Dictionary) -> float: return 100.0 * c["touches"] / maxf(c["tirs"], 1.0)
-	_verifier(pris[false]["tirs"] >= 6 and part.call(pris[true]) <= part.call(pris[false]) * 0.5, "dans la foule, 20 s : immobile %d touches sur %d tirs, en s'écartant des lignes %d sur %d" % [
-		pris[false]["touches"], pris[false]["tirs"], pris[true]["touches"], pris[true]["tirs"]])
-
-
-# Un tir s'arrête sur la peau du héros : à moins de 50 cm de son axe.
-func _compter_la_touche(point: Vector3, compte: Dictionary) -> void:
-	var ecart := (point - _corps.global_position) * Vector3(1, 0, 1)
-	compte["touches"] += int(ecart.length() < 0.5)
 
 
 func _lignes() -> Array:
 	return get_nodes_in_group("lignes_de_tir").filter(func(z: Node) -> bool: return not z.is_queued_for_deletion())
-
-
-var _touche := ""
-
-
-func _appuyer(touche: String) -> void:
-	if touche == _touche:
-		return
-	if _touche != "":
-		Input.action_release(_touche)
-	_touche = touche
-	if touche != "":
-		Input.action_press(touche)
-
-
-# Le pas de côté qui sort de la première ligne vue, "" si aucune ne passe sur lui.
-func _cote_libre() -> String:
-	for ligne: Node3D in _lignes():
-		if Engine.get_physics_frames() - int(ligne.get_meta("vue", Engine.get_physics_frames())) < REACTION_S * 60.0:
-			if not ligne.has_meta("vue"):
-				ligne.set_meta("vue", Engine.get_physics_frames())
-			continue
-		var tir: Node = ligne.get_meta("tir")
-		var ecart: Vector3 = (_corps.global_position - tir.depart()) * Vector3(1, 0, 1)
-		var sens: Vector3 = (tir.direction() * Vector3(1, 0, 1)).normalized()
-		var a_cote := sens.cross(Vector3.UP).dot(ecart)
-		if absf(a_cote) < 0.6 and ecart.dot(sens) > 0.0:
-			_regarder(tir.depart())
-			return "pas_droite" if a_cote < 0.0 else "pas_gauche"
-	return ""
 
 
 func _un_squelette_devant() -> void:
@@ -362,6 +304,17 @@ func _la_force_d_un_tir() -> void:
 			var coup: int = _vagues._coup_final(guerrier)
 			_verifier(absf(float(tir) / coup - 35.0 / 40.0) < 0.02 and tir * (1.0 - _heros.reduction_armure()) <= _heros.obtenir_pv_max() * 0.12 + 1.0,
 				"vague %d, %s : %d contre %d pour un guerrier" % [numero, id, tir, coup])
+
+
+# Sa charge est aussi une « attaque » dans sa fiche.
+func _un_elephant_ne_vise_pas() -> void:
+	print("\n-- Un éléphant dans la vague --")
+	var foule := await _poser({"elephant_guerre": 1, "squelette_arbaletrier": 1}, 14.0)
+	for ennemi: Node3D in foule:
+		var tireur: bool = ennemi.id_pnj == "squelette_arbaletrier"
+		_verifier(ennemi.has_node("TirDeVague") == tireur and (ennemi.approche > 0.0) == tireur,
+			"%s : %s" % [ennemi.id_pnj, "vise avant de tirer" if ennemi.has_node("TirDeVague") else "ne vise pas"])
+	_verifier(foule.size() == 2, "les deux sont là")
 
 
 func _hors_des_vagues() -> void:
