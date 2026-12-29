@@ -310,7 +310,7 @@ func _essayer_d_allumer() -> void:
 	_verifier(root.get_node("Joueur").personnage.immortel and current_scene.has_node("Player/Immortel"), "il est toujours immortel")
 	_verifier(_journal.any(func(l: String) -> bool: return l == "[terminal] système « boss_final » allumé pour /plateforme foudre"), "au journal de partie")
 	await _demander("/phase 0")
-	await _taper_et_recharger("/sorcier")
+	await _demander("/sorcier")  # allumé sur cette carte : rien à recharger
 	_verifier(Catalogue.systeme_actif("lieu_sorcier") and "Tu es devant" in _derniere_reponse(), "/sorcier mène au lieu du sorcier : %s" % _derniere_reponse())
 	await _demander("/lieu")
 	_verifier("sorcier : " in _derniere_reponse(), "/lieu les liste : %s" % _derniere_reponse())
