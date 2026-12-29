@@ -157,6 +157,15 @@ class Effondrement:
 	func morceaux() -> Array:
 		return dalle.morceaux_frappes(zones)
 
+	## Les mêmes, rangés par ce qui les porte : [[la dalle ou un îlot, ses morceaux], ...], le
+	## plus grand sol d'abord. Une annonce posée dessus bouge avec lui.
+	func par_porteur() -> Array:
+		if not dalle is DalleEnMorceaux:
+			return [[dalle, morceaux()]]
+		var sols: Array = dalle.par_repere(numeros)
+		sols.sort_custom(func(a: Array, b: Array) -> bool: return a[1].size() > b[1].size())
+		return sols
+
 
 func prevoir(zones: Array) -> Effondrement:
 	return Effondrement.new(bas, zones)

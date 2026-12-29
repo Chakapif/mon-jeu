@@ -298,18 +298,20 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 - 💡 Les zones s'étendent à chaque duel (`ampleur` dans `sorcier.json`), séparément de sa taille.
 
 ### Ses attaques
-**Toutes servent dans tous les duels, dès le premier**, une seule à la fois, annoncée 2,5 s avant. Rouge : on esquive. Jaune : on pare.
+**Toutes servent dans tous les duels, dès le premier**, une seule à la fois, annoncée 2,5 s avant. Rien n'est dessiné sur le sol : c'est lui qui prévient.
+- 💡 **Esquiver** : le sol se fend et s'ouvre sur du violet et du noir, les couleurs du vide. Une braise sombre court sur son bord : tout ce qui est dedans va tomber.
+- 💡 **Parer** : une lumière d'or pâle monte du sol, sous nos pieds, et nous suit.
 
 | Attaque | Magie | Ce qu'on fait |
 |---|---|---|
-| Les lances (zone) | ombre | s'écarter des trois lignes rouges |
+| Les lances (zone) | ombre | s'écarter des trois lignes où le sol se fend ; des lances de roche en sortent |
 | La croix (zone) | ombre | des lances sortent en croix sous nos pieds, puis en diagonale là où l'on vient d'aller : changer de place deux fois |
-| Le cercle | ombre | des lances basses se referment sur nous : sauter par-dessus |
-| La griffe | ombre | parer |
-| Les deux griffes | ombre | deux coups de suite : garder le même bouclier levé jusqu'au second |
-| L'effondrement gravitationnel (zone) | vide | un point noir nous aspire, puis fait un trou là où il est apparu : en sortir en courant, il nous ralentit de moitié |
-| L'orbe | vide | petite et jaune : la renvoyer en parant |
-| Le rayon (zone) | néant | s'écarter, et choisir où il passe ; il revient deux fois plus souvent que les autres zones, jamais deux fois de suite |
+| Le cercle | ombre | une vague de roche se referme sur nous : sauter par-dessus |
+| La griffe | ombre | de grandes griffes sortent du sol autour de nous et se referment : parer |
+| Les deux griffes | ombre | deux cercles de griffes, donc deux coups de suite : garder le même bouclier levé jusqu'au second |
+| L'effondrement gravitationnel (zone) | vide | une boule noire nous aspire, puis fait un trou là où il est apparu : en sortir en courant, il nous ralentit de moitié |
+| L'orbe | vide | une boule noire aux veines d'or : la renvoyer en parant |
+| Le rayon (zone) | néant | il part de la pointe de son épée : s'écarter, et choisir où il passe ; il revient deux fois plus souvent que les autres zones, jamais deux fois de suite |
 | Le sceau | néant | parer |
 
 ### Quand le frapper

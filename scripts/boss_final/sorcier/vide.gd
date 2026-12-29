@@ -7,10 +7,17 @@ extends "res://scripts/boss_final/sorcier/magie.gd"
 ## le Sorcier. Son grand sort, la BASCULE, revient tout le temps : c'est
 ## sorcier_neant.gd qui tient son horloge et terrain.gd qui retourne les dalles.
 
+const Orbe := preload("res://scripts/boss_final/sorcier/orbe.gd")
+
 var _centre: Vector3
-var _coeur: MeshInstance3D
+var _coeur: Orbe
+var _lueur: EffetZone  # au sol, sous celui qui doit parer
 var _depart: Vector3
-var _rendu: MeshInstance3D  # l'orbe paré, qui repart sur lui
+var _rendu: Orbe       # l'orbe parée, qui repart sur lui
+
+
+func _init() -> void:
+	allure = "vide"
 
 
 func interrompre() -> void:
@@ -28,13 +35,10 @@ func _zones_implosion(ici: Vector3) -> Array:
 func _annoncer_implosion() -> void:
 	annoncer_la_zone("implosion")
 	_centre = _vise
-	_coeur = dessiner(_boule(0.5), Color.BLACK)
-	_coeur.global_position = _centre + Vector3.UP
 	sorcier.jouer("grand_sort")
 
 
-func _suivre_implosion(part: float, delta: float) -> void:
-	_coeur.scale = Vector3.ONE * lerpf(0.5, 3.0, part)
+func _suivre_implosion(_part: float, delta: float) -> void:
 	_aspirer(delta)
 
 
@@ -47,18 +51,18 @@ func _aspirer(delta: float) -> void:
 
 
 func _frapper_implosion() -> void:
-	var fiche: Dictionary = reglages["implosion"]
-	EffetsSorts.explosion(sorcier.get_parent(), _centre, a_sa_taille(fiche, "rayon"))
 	sonner("implosion", _centre)
-	frapper_la_zone(fiche, "implosion")
+	frapper_la_zone(reglages["implosion"], "implosion")
 
 
 # --- Jaune : l'orbe ------------------------------------------------------------------
 
 func _annoncer_orbe() -> void:
 	_depart = sorcier.depart_des_sorts()
-	_coeur = dessiner(_boule(reglages["orbe"]["rayon"]), couleur("jaune"))
+	_coeur = Orbe.new(reglages["orbe"]["rayon"])
+	montrer(_coeur)
 	_coeur.global_position = _depart
+	_lueur = eclairer_la_visee(float(reglages["orbe"]["lueur"]))
 	sorcier.jouer("frappe")
 
 
@@ -66,25 +70,22 @@ func _suivre_orbe(part: float, _delta: float) -> void:
 	if OutilsJoueur.vivant(_visee):
 		# Il arrive toujours pile à la fin de l'annonce, où que coure le joueur.
 		_coeur.global_position = _depart.lerp(_visee.global_position + Vector3.UP, part * part)
+		_coeur.charger(part)
+		_lueur.global_position = au_sol(_visee)
+		_lueur.suivre(part)
 		_avaler_les_tirs()
-
-
-func _boule(rayon: float) -> SphereMesh:
-	var boule := SphereMesh.new()
-	boule.radius = rayon
-	boule.height = rayon * 2.0
-	return boule
 
 
 func _avaler_les_tirs() -> void:
 	for tir: Node3D in get_tree().get_nodes_in_group("projectiles_joueur"):
 		if tir.global_position.distance_to(_coeur.global_position) <= float(reglages["orbe"]["avale_a"]):
 			tir.queue_free()
-			_coeur.scale *= 1.15
+			_coeur.rayon *= 1.15
 
 
 func _frapper_orbe() -> void:
 	sonner("orbe", _coeur.global_position)
+	laisser_finir(_lueur)
 	if not OutilsJoueur.vivant(_visee):
 		effacer_les_dessins()
 	elif pare(_visee):
@@ -101,7 +102,7 @@ func _frapper_orbe() -> void:
 
 
 func _rendre_l_orbe() -> void:
-	EffetsSorts.explosion(sorcier.get_parent(), _rendu.global_position, sorcier.taille * 0.5)
-	_rendu.queue_free()
+	_rendu.eclater(sorcier.taille * 0.5)
+	_rendu = null
 	sorcier.jouer("touche")
 	sorcier.subir_degats(ceili(sorcier.personnage.obtenir_pv_max() * float(reglages["orbe"]["part_de_vie"])))

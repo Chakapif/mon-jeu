@@ -11,14 +11,17 @@ extends Node3D
 ## En plusieurs coups : « temps » dans sa fiche ; _frapper_nom() est appelée à chacun, et
 ## sorcier.coup dit lequel.
 ## Une attaque de zone (« efface ») détruit le sol où elle tombe : _zones_nom(ici) rend ses
-## zones, pour un joueur qui est là ; annoncer_la_zone() les fixe et les peint, frapper_la_zone() les fait tomber.
+## zones, pour un joueur qui est là ; annoncer_la_zone() les fixe et les montre, frapper_la_zone() les fait tomber.
+## Ce qu'on voit vient de scenes/effets_zone/ (mode d'emploi : effet_zone.gd). L'effet ne
+## décide de rien : la zone, l'instant et les dégâts restent ici.
 
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
 const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
 const Annonces := preload("res://scripts/boss_final/sorcier/annonces.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
-const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+const EFFETS := "res://scenes/effets_zone/%s.tscn"
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const AU_SOL := 0.08
 
@@ -26,8 +29,14 @@ const AU_SOL := 0.08
 var sorcier: Node3D
 var reglages: Dictionary
 
+## L'allure de ses zones : une scène de scenes/effets_zone/. La seconde, pour les îlots pris
+## dans la même zone : l'attaque, elle, n'a qu'une boule noire ou qu'un rayon.
+var allure := "annonce"
+var allure_des_ilots := "annonce"
+
 var _visee: CharacterBody3D  # celui que l'attaque vise
 var _dessins: Array = []
+var _au_sol: Array = []      # l'effet de chaque sol que la zone annoncée va emporter : [l'effet, ce qui porte ce sol]
 var _allumees: Array = []    # les dalles en morceaux qui annoncent ce qui va tomber
 var _plan: Terrain.Effondrement  # le sol que l'attaque annoncée va emporter
 var _vise := Vector3.ZERO        # où : sous le joueur, ou au plus près de lui
@@ -49,6 +58,10 @@ func annoncer(attaque: String) -> void:
 func suivre(attaque: String, part: float, delta: float) -> void:
 	if _plan != null and _plan.dalle is DalleEnMorceaux:
 		allumer(_plan.dalle, _plan.numeros, lerpf(0.4, 1.0, part))
+	for sol: Array in _au_sol:
+		if is_instance_valid(sol[1]):
+			sol[0].global_transform = sol[1].global_transform
+		sol[0].suivre(part)
 	if has_method("_suivre_" + attaque):
 		call("_suivre_" + attaque, part, delta)
 
@@ -114,12 +127,27 @@ func annoncer_la_zone(attaque: String) -> bool:
 	if sol != Vector3.INF:
 		_vise = Vector3(sol.x, _vise.y, sol.z)
 	_plan = sorcier.terrain.prevoir(zones(attaque, _vise))
-	if _plan.dalle is DalleEnMorceaux:
-		allumer(_plan.dalle, _plan.numeros, 0.4)
-		return true
-	var image := dessiner(Dalle.nappe(_plan.morceaux(), AU_SOL), Color(couleur("rouge"), 0.45))
-	image.global_transform = _plan.dalle.global_transform
+	_montrer_la_zone(float(reglages[attaque].get("hauteur", 0.0)))
 	return true
+
+
+# Le sol qui va partir se fend et se borde de braise : lui, et rien d'autre.
+func _montrer_la_zone(hauteur: float) -> void:
+	_au_sol.clear()
+	for sol: Array in _plan.par_porteur():
+		var effet := nouvel_effet(allure if _au_sol.is_empty() else allure_des_ilots, "esquiver")
+		effet.sol_casse_seul = _plan.dalle is DalleEnMorceaux
+		effet.hauteur = hauteur
+		effet.milieu = _vise
+		effet.annoncer_morceaux(sol[0].global_transform, _plan.zones, sol[1].map(_vu_de_dessus), sorcier.global_position)
+		_au_sol.append([effet, sol[0]])
+
+
+func _vu_de_dessus(contour: PackedVector3Array) -> PackedVector2Array:
+	var plat := PackedVector2Array()
+	for point in contour:
+		plat.append(Vector2(point.x, point.z))
+	return plat
 
 
 ## Ces morceaux de cette dalle s'éclairent, eux seuls : ils vont tomber. effacer_les_dessins() éteint.
@@ -133,16 +161,20 @@ func allumer(dalle: DalleEnMorceaux, numeros: PackedInt32Array, force: float) ->
 ## en plus. Avec « chute » dans sa fiche, ou sans « erreur », c'est l'inverse : il tombe
 ## dans le trou, et c'est la seule punition.
 func frapper_la_zone(fiche: Dictionary, cause := "sol_efface") -> void:
-	effacer_les_dessins()
 	var plan := _plan
 	_plan = null
 	if plan == null:
+		effacer_les_dessins()
 		return
 	# Étourdi entre-temps par autre chose, il ne peut plus s'écarter : le sol reste.
 	if vivants().any(func(joueur: Node3D) -> bool:
 			return Etourdissement.est_etourdi(joueur) and plan.emporte(joueur.global_position)):
 		sorcier.noter("le sol tient : le joueur est étourdi")
+		effacer_les_dessins()
 		return
+	for sol: Array in _au_sol:
+		laisser_finir(sol[0])
+	effacer_les_dessins()
 	var touches := vivants().filter(func(joueur: Node3D) -> bool:
 		return plan.touche(joueur.global_position) \
 			and joueur.global_position.y - sorcier.terrain.hauteur_du_sol(joueur.global_position) < float(fiche.get("hauteur", 100.0)))
@@ -231,12 +263,33 @@ func couleur(nom: String) -> Color:
 	return Color(sorcier.reglages["couleurs"][nom])
 
 
-func rond(rayon: float, teinte: Color) -> MeshInstance3D:
-	var disque := CylinderMesh.new()
-	disque.top_radius = rayon
-	disque.bottom_radius = rayon
-	disque.height = 0.02
-	return dessiner(disque, teinte)
+## Un effet de scenes/effets_zone/, à annoncer. [param geste] : « esquiver » ou « parer ».
+func nouvel_effet(style: String, geste: String) -> EffetZone:
+	var effet: EffetZone = load(EFFETS % style).instantiate()
+	effet.boss = "sorcier"
+	effet.geste = geste
+	montrer(effet)
+	return effet
+
+
+## La lumière à parer, sous celui qu'il vise. À chaque image : la reposer au_sol(), puis suivre().
+func eclairer_la_visee(rayon: float, style := "annonce") -> EffetZone:
+	var effet := nouvel_effet(style, "parer")
+	var rond := EffetZone.rond(rayon)
+	effet.annoncer(Transform3D(Basis.IDENTITY, au_sol(_visee)), rond[0], rond[1], sorcier.global_position)
+	return effet
+
+
+## Le coup est là : cet effet frappe, puis s'efface tout seul.
+func laisser_finir(effet: Node3D) -> void:
+	_dessins.erase(effet)
+	effet.frapper()
+
+
+## Retiré par effacer_les_dessins().
+func montrer(dessin: Node3D) -> void:
+	add_child(dessin)
+	_dessins.append(dessin)
 
 
 ## Une forme sans ombre ni lumière, retirée par effacer_les_dessins().
@@ -246,8 +299,7 @@ func dessiner(forme: Mesh, teinte: Color) -> MeshInstance3D:
 	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	image.material_override = Annonces.matiere(teinte)
 	image.top_level = true
-	add_child(image)
-	_dessins.append(image)
+	montrer(image)
 	return image
 
 
@@ -256,6 +308,7 @@ func effacer_les_dessins() -> void:
 		if is_instance_valid(image):
 			image.queue_free()
 	_dessins.clear()
+	_au_sol.clear()
 	for dalle: DalleEnMorceaux in _allumees:
 		if is_instance_valid(dalle):
 			dalle.allumer(PackedInt32Array(), 0.0)
@@ -263,6 +316,11 @@ func effacer_les_dessins() -> void:
 
 
 ## Le sol sous ce joueur, même s'il saute.
-func sous(joueur: Node3D) -> Vector3:
+func au_sol(joueur: Node3D) -> Vector3:
 	var ici := joueur.global_position
-	return Vector3(ici.x, sorcier.terrain.hauteur_du_sol(ici) + AU_SOL, ici.z)
+	return Vector3(ici.x, sorcier.terrain.hauteur_du_sol(ici), ici.z)
+
+
+## Juste au-dessus : là où l'on dessine.
+func sous(joueur: Node3D) -> Vector3:
+	return au_sol(joueur) + Vector3.UP * AU_SOL

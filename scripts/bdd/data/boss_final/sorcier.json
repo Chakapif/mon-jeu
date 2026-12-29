@@ -43,22 +43,22 @@
 	"cause_de_chute_s": 3.0,
 	"camera": { "_": "Plus il est grand, plus la vue recule, pour garder sa tête à l'écran, sous sa barre de vie. La molette et la souris restent libres.", "des_m": 5.0, "recul_par_metre": 1.8, "vitesse": 4.0 },
 	"a_terre": { "duree_s": 8.0 },
-	"couleurs": { "rouge": "#ff2a1f", "jaune": "#ffd21f", "ombre": "#1a0f2e", "vide": "#5b3dff" },
+	"couleurs": { "vide": "#5b3dff" },
 	"_attaques": "Une fiche avec une « couleur » est une attaque, tirée au sort parmi celles de sa couleur : elles sortent toutes avant de revenir, jamais deux fois de suite la même. « fois » : combien de fois elle sort alors (1 sans rien). En ajouter une : sa fiche ici, ses fonctions dans la magie (magie.gd). « temps » : les secondes avant chacun de ses coups (sinon un seul, après « annonce_s »). « immobile » : il ne marche pas pendant qu'il la prépare. « efface » : le sol part là où elle tombe. « …_par_metre » : grandit avec « ampleur ». « sans_le_ver » : jamais pendant que le fantôme du Ver écoute, car elle oblige à bouger.",
 	"ombre": {
-		"lances": { "couleur": "rouge", "efface": true, "nombre": 3, "ecart_deg": 24.0, "longueur": 12.0, "longueur_par_metre": 1.2, "largeur": 2.8, "largeur_par_metre": 0.2, "hauteur": 2.5, "pas": 1.6, "erreur": ["eau", "lances"] },
+		"lances": { "couleur": "rouge", "efface": true, "nombre": 3, "ecart_deg": 24.0, "longueur": 12.0, "longueur_par_metre": 1.2, "largeur": 2.8, "largeur_par_metre": 0.2, "hauteur": 2.5, "erreur": ["eau", "lances"] },
 		"croix": {
 			"_": "Sous le joueur, puis en diagonale là où il vient d'aller : on change de place deux fois.",
-			"couleur": "rouge", "efface": true, "temps": [2.5, 1.5], "longueur": 6.0, "longueur_par_metre": 1.0, "largeur": 2.8, "largeur_par_metre": 0.2, "hauteur": 2.5, "pas": 1.6, "sans_le_ver": true, "erreur": ["eau", "croix"]
+			"couleur": "rouge", "efface": true, "temps": [2.5, 1.5], "longueur": 6.0, "longueur_par_metre": 1.0, "largeur": 2.8, "largeur_par_metre": 0.2, "hauteur": 2.5, "sans_le_ver": true, "erreur": ["eau", "croix"]
 		},
 		"cercle": {
-			"_": "« rayon » : au départ. « hauteur » : celle des lances, à sauter. « epaisseur » : de part et d'autre du cercle.",
-			"couleur": "rouge", "rayon": 9.0, "hauteur": 0.8, "epaisseur": 0.4, "nombre": 28, "sans_le_ver": true, "erreur": ["eau", "cercle"]
+			"_": "« rayon » : au départ. « hauteur » : celle de la vague de roche, à sauter. « epaisseur » : de part et d'autre du cercle.",
+			"couleur": "rouge", "rayon": 9.0, "hauteur": 0.8, "epaisseur": 0.4, "sans_le_ver": true, "erreur": ["eau", "cercle"]
 		},
 		"griffe": { "couleur": "jaune", "portee": 17.0, "portee_par_metre": 1.5, "rayon": 2.2, "erreur": ["eau", "griffe"] },
 		"deux_griffes": {
-			"_": "Le même bouclier, tenu 2 s, arrête les deux. Levé plus d'une seconde trop tôt, il tombe avant la seconde.",
-			"couleur": "jaune", "temps": [2.5, 1.0], "portee": 17.0, "portee_par_metre": 1.5, "rayon": 2.8, "erreur": ["eau", "griffe"]
+			"_": "Le même bouclier, tenu 2 s, arrête les deux. Levé plus d'une seconde trop tôt, il tombe avant la seconde. « rayon » : du premier cercle de griffes ; « rayon_de_plus » : le second, derrière. Dessin seulement.",
+			"couleur": "jaune", "temps": [2.5, 1.0], "portee": 17.0, "portee_par_metre": 1.5, "rayon": 2.8, "rayon_de_plus": 1.6, "erreur": ["eau", "griffe"]
 		},
 		"ton_ombre": {
 			"_": "« part_sur_lui » : ce que ses coups font au Sorcier, par rapport à ceux du joueur. « coups_pour_tomber » : à ce nombre de coups reçus d'elle, il est à terre.",
@@ -70,7 +70,7 @@
 			"_": "L'effondrement gravitationnel. « aspiration » : en m/s, la moitié de la course du joueur. Immobile à « portee_aspiration », il finit presque au centre avant la fin de l'annonce. « chute » : pris dedans, on tombe dans le trou, et rien d'autre.",
 			"couleur": "rouge", "efface": true, "chute": true, "rayon": 4.5, "rayon_par_metre": 0.42, "portee_aspiration": 14.0, "aspiration": 5.0, "erreur": ["terre", "implosion"]
 		},
-		"orbe": { "couleur": "jaune", "rayon": 0.9, "avale_a": 1.6, "retour_s": 0.5, "part_de_vie": 0.01, "erreur": ["terre", "orbe"] }
+		"orbe": { "couleur": "jaune", "rayon": 0.9, "lueur": 2.2, "avale_a": 1.6, "retour_s": 0.5, "part_de_vie": 0.01, "erreur": ["terre", "orbe"] }
 	},
 	"neant": {
 		"rayon": { "couleur": "rouge", "efface": true, "fois": 2, "immobile": true, "longueur": 29.0, "largeur": 4.0, "largeur_par_metre": 0.12 },

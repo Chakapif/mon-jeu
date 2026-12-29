@@ -10,6 +10,7 @@ const DalleNeant := preload("res://scripts/boss_final/ossature/dalle_neant.gd")
 const Fantomes := preload("res://scripts/boss_final/ossature/fantomes.gd")
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const HAUT := Vector3(0.0, 900.0, 0.0)
 const JAMAIS := 100000.0
@@ -54,7 +55,7 @@ func _lancer() -> void:
 	_combat = _joueur.get_node("CombatJoueur")
 	_personnage = root.get_node("Joueur").personnage
 	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
-	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes",
+	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
 			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
 			"les_issues", "la_derniere_fuite", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "le_rythme", "les_fantomes",
 			"les_fantomes_attendent"]:
@@ -520,6 +521,52 @@ func _tester_les_deux_griffes() -> void:
 	_verifier(_erreurs == ["eau.griffe"], "sans parer : touché une seule fois, pas deux %s" % [_erreurs])
 
 
+## Ce qu'on voit vient de scenes/effets_zone/ : le bon effet, sur le sol qui va partir et sur
+## lui seul. Après le coup, ou si l'attaque est coupée, il n'en reste rien.
+func _tester_les_effets() -> void:
+	print("\n-- Ce qu'on voit des attaques --")
+	var attendus := {"lances": ["ombre", "esquiver", 1], "croix": ["ombre", "esquiver", 1], "implosion": ["vide", "esquiver", 1],
+		"rayon": ["neant", "esquiver", 1], "griffe": ["griffe", "parer", 1], "deux_griffes": ["griffe", "parer", 2],
+		"orbe": ["annonce", "parer", 1], "sceau": ["annonce", "parer", 1]}
+	for attaque: String in attendus:
+		await _dresser(1)
+		_sorcier._annoncer(attaque)
+		var magie: Node3D = _sorcier.magies[_sorcier._magie_en_cours]
+		var plan: Object = magie.plan_annonce()
+		var effets := _effets(magie)
+		await _secondes(1.0)
+		_verifier(effets.size() == attendus[attaque][2] and effets.all(func(effet: EffetZone) -> bool:
+			return effet.style == attendus[attaque][0] and effet.geste == attendus[attaque][1]), "%s : %s" % [attaque, attendus[attaque]])
+		if plan != null:
+			_verifier(effets[0]._entiers.size() == plan.numeros.size() and effets[0].sol_casse_seul,
+				"%s : les %d morceaux qui vont tomber, et eux seuls" % [attaque, plan.numeros.size()])
+		if attaque == "rayon":
+			_verifier(effets[0].foyer.distance_to(_sorcier.depart_des_sorts()) < 0.5, "le rayon se charge à la pointe de l'épée")
+		if attaque in ["griffe", "orbe", "sceau"]:
+			_poser(Vector3(4.0, 0.0, 9.0))
+			await _images(3)
+			_verifier(effets[0].global_position.distance_to(magie.au_sol(_joueur)) < 0.1, "%s : la lumière suit le joueur" % attaque)
+		await _secondes(7.0)
+		_verifier(_effets(magie).is_empty() and magie._dessins.is_empty(), "%s : plus rien ensuite" % attaque)
+	await _dresser(1)
+	_sorcier._annoncer("cercle")
+	await _secondes(1.0)
+	var ombre: Node3D = _sorcier.magies["ombre"]
+	_verifier(absf(ombre._vague._rayon - ombre._rayon) < 0.01, "la vague est à la distance qui blesse : %.2f m" % ombre._rayon)
+	for attaque: String in ["implosion", "rayon", "cercle"]:
+		await _dresser(1)
+		_sorcier._annoncer(attaque)
+		await _images(20)
+		_sorcier._tout_couper()
+		await _images(2)
+		_verifier(_sorcier.magies.values().all(func(magie: Node3D) -> bool: return magie._dessins.is_empty() and _effets(magie).is_empty()),
+			"%s coupé : l'annonce disparaît" % attaque)
+
+
+func _effets(magie: Node3D) -> Array:
+	return magie.get_children().filter(func(enfant: Node) -> bool: return enfant is EffetZone)
+
+
 func _tester_ton_ombre() -> void:
 	print("\n-- Ton ombre --")
 	await _dresser(0)
@@ -840,7 +887,8 @@ func _tester_l_effondrement() -> void:
 		await _images(3)
 		_sorcier._annoncer("implosion")
 		var plan: Object = magie.plan_annonce()
-		var decale: float = maxf((magie._centre - HAUT - ici).slide(Vector3.UP).length(), (magie._coeur.global_position - magie._centre).slide(Vector3.UP).length())
+		var effet: EffetZone = magie._au_sol[0][0]
+		var decale: float = maxf((magie._centre - HAUT - ici).slide(Vector3.UP).length(), (effet.to_global(effet.origine) - magie._centre).slide(Vector3.UP).length())
 		var rayon: float = magie.a_sa_taille(magie.reglages["implosion"], "rayon")
 		var dedans := []
 		var autour := []
@@ -1026,7 +1074,7 @@ func _tester_le_regard() -> void:
 			_joueur.cap += PI
 			_joueur.camera_rig.tourner(PI, 0.0, true)
 		await _secondes(1.75)
-		_verifier(neant._dessins.size() == 2 and terrain.parts() == [1.0, 1.0], "au gong, ce qui va tomber s'éclaire")
+		_verifier(neant._allumees.size() == 2 and terrain.parts() == [1.0, 1.0], "au gong, ce qui va tomber s'éclaire")
 		await _secondes(0.2)
 		var camera: Camera3D = _joueur.camera_rig.get_node("PitchPivot/SpringArm3D/Camera3D")
 		var vus := {}
@@ -1042,7 +1090,7 @@ func _tester_le_regard() -> void:
 		_verifier(terrain.porte(_joueur.global_position) == de_dos, "sous ses pieds, le sol %s" % ("tient" if de_dos else "part aussi"))
 		_verifier(terrain.tient(_sorcier.global_position, _sorcier.rayon_corps) and _sorcier.moment == _sorcier.Moment.COMBAT and _sorcier.touchable,
 			"lui ne tombe pas, et son morceau de sol tient")
-		_verifier(not neant.l_occupe() and neant._dessins.is_empty(), "il reprend aussitôt ses attaques")
+		_verifier(not neant.l_occupe() and neant._allumees.is_empty(), "il reprend aussitôt ses attaques")
 		await _secondes(0.5)
 		_verifier((_joueur.global_position.y > HAUT.y - 0.2) == de_dos, "le joueur %s" % ("reste debout" if de_dos else "tombe"))
 	# Ce que coûte un regard, selon la place et la hauteur de la vue.

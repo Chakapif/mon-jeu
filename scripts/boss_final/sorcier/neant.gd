@@ -11,9 +11,14 @@ const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
 
 var incantation: Incantation
 
-var _marque: MeshInstance3D
+var _marque: EffetZone      # la lumière du sceau, sous celui qui doit parer
 var _signe: MeshInstance3D
+var _rayon: EffetZone       # il part de la pointe de son épée, et y reste attaché après le coup
 var _dernier_sort := {}    # joueur -> la case de son dernier sort
+
+
+func _init() -> void:
+	allure = "neant"
 
 
 func _ready() -> void:
@@ -62,8 +67,14 @@ func _zones_rayon(ici: Vector3) -> Array:
 		a_sa_taille(fiche, "largeur"), float(fiche["longueur"]))]
 
 
+func _process(_delta: float) -> void:
+	if is_instance_valid(_rayon):
+		_rayon.foyer = sorcier.depart_des_sorts()
+
+
 func _annoncer_rayon() -> void:
-	annoncer_la_zone("rayon")
+	if annoncer_la_zone("rayon") and not _au_sol.is_empty():
+		_rayon = _au_sol[0][0]
 	sorcier.jouer("rayon")  # l'épée reculée, puis poussée d'estoc à l'instant où il part
 
 
@@ -75,23 +86,25 @@ func _frapper_rayon() -> void:
 # --- Jaune : le sceau --------------------------------------------------------------------
 
 func _annoncer_sceau() -> void:
-	_marque = rond(reglages["sceau"]["rayon"], Color(couleur("jaune"), 0.45))
+	_marque = eclairer_la_visee(float(reglages["sceau"]["rayon"]))
 	var anneau := TorusMesh.new()
 	anneau.inner_radius = 0.8
 	anneau.outer_radius = 1.0
-	_signe = dessiner(anneau, couleur("jaune"))
+	_signe = dessiner(anneau, EffetZone.couleur_du_geste("parer"))
 	_suivre_sceau(0.0, 0.0)
 	sorcier.jouer("sort")
 
 
 func _suivre_sceau(part: float, _delta: float) -> void:
 	if OutilsJoueur.vivant(_visee):
-		_marque.global_position = sous(_visee)
+		_marque.global_position = au_sol(_visee)
+		_marque.suivre(part)
 		_signe.global_position = _visee.global_position + Vector3.UP * lerpf(5.0, 1.0, part * part)
 		_signe.scale = Vector3.ONE * lerpf(2.0, 1.0, part)
 
 
 func _frapper_sceau() -> void:
+	laisser_finir(_marque)
 	effacer_les_dessins()
 	if not OutilsJoueur.vivant(_visee):
 		return

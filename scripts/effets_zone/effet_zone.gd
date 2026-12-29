@@ -73,6 +73,9 @@ var hauteur := 0.0
 ## Une arène ronde : son milieu dans le monde, puis son rayon. Au-delà, rien ne se dessine.
 ## Négatif : pas de limite.
 var limite := Vector4(0.0, 0.0, 0.0, -1.0)
+## « vers_le_centre » : le milieu du coup, dans le monde, quand l'attaque le connaît. Sinon,
+## celui du sol frappé, qui n'est pas le même au bord d'un trou.
+var milieu := Vector3.INF
 ## Vrai pour un sol qui se casse lui-même (gestes/dalle_en_morceaux.gd) : au coup, l'annonce
 ## s'efface et le laisse tomber, sans blocs à elle ni bord de trou.
 var sol_casse_seul := false
@@ -225,7 +228,7 @@ func _commencer(repere: Transform3D, zones: Array, morceaux: Array, depuis: Vect
 		geste = fiche["geste"]
 	origine = (repere.affine_inverse() * depuis) * Vector3(1, 0, 1)
 	if fiche["vers_le_centre"]:
-		origine = _centre(morceaux)
+		origine = (repere.affine_inverse() * milieu) * Vector3(1, 0, 1) if milieu.is_finite() else _centre(morceaux)
 	portee = 0.1
 	for morceau: PackedVector3Array in morceaux:
 		for point in morceau:
