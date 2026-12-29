@@ -273,7 +273,7 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 **Le néant : il efface.**
 - Son **rayon** efface une longue bande de sol.
 - Son **sceau** (jaune) efface un de nos sorts pendant 10 s. Paré, c'est lui qui perd une de ses magies pendant 10 s.
-- **Le regard** est son grand sort. Il retourne au milieu et son œil s'ouvre. Un **gong** lourd et grave résonne, et **tout ce que notre écran montre du sol tombe**, sur les deux dalles. Il faut donc lui tourner le dos, et regarder dehors. On n'y gagne rien : on survit.
+- **Le regard** est son grand sort. Il retourne au milieu, ou au plus près si le milieu est tombé ou flotte, et son œil s'ouvre. Un **gong** lourd et grave résonne, et **tout ce que notre écran montre du sol tombe**, sur les deux dalles. Il faut donc lui tourner le dos, et regarder dehors. On n'y gagne rien : on survit.
 
 💡 Les détails :
 - Le sceau vise le dernier sort utilisé, donc varier ses sorts protège. Il ne touche jamais le dash ni le bouclier.
@@ -285,6 +285,8 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 **Chaque attaque de zone détruit le sol là où elle tombe, pour tout le combat.** C'est au joueur de choisir ce qu'il perd, par la place qu'il prend. 💡 À la fin du cinquième duel, il devrait en rester entre un tiers, pour qui se place bien, et presque rien : c'est un calcul fait hors du jeu, à mesurer.
 
 - La zone se fixe à l'annonce, 2,5 s avant : on l'emmène exprès au bon endroit, puis on s'écarte. Tout ce qui est annoncé tombe, et rien d'autre.
+- **Le sol est fait de morceaux irréguliers**, d'environ 1,5 m. Un morceau touché tombe en entier : la cassure n'est jamais nette. Pendant l'annonce, ce sont les morceaux qui vont tomber qui s'allument, et eux seuls. Réglages : `morceaux` dans `sorcier.json`.
+- **Ce qui n'est plus relié au reste devient un îlot** : il flotte, dérive un peu et se balance, sans jamais tomber tout seul. Il s'enfonce et penche sous notre poids, puis remonte quand on le quitte. Sauron pèse bien plus lourd. 💡 Un îlot dérive de 30 cm au plus de chaque côté. Réglages : `ilots` et `poids_par_metre` dans `sorcier.json`.
 - Une zone qui tombe en partie sur un trou détruit moins de sol. Deux trous l'un au-dessus de l'autre ne coûtent qu'une place : c'est la stratégie à découvrir.
 - **Rien ne nous aide en cachette.** Aucune attaque n'est retenue pour sauver le sol. Mal placé, on finit sans place.
 - 💡 **Dur, mais toujours possible** : si le joueur ne peut plus sortir d'une zone à temps, il en lance une autre, moins large. **Une exception** : l'effondrement gravitationnel du dernier assaut, si large qu'on n'en sort presque plus. C'est le but.
