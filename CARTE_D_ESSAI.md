@@ -55,7 +55,6 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
-| Esquive parfaite | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | Gardiens des îles | jouable |
@@ -77,7 +76,6 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
-| Mise à mort | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
 | Un numéro par objet | jouable |
@@ -916,21 +914,6 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 | Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
 
-## Esquive parfaite
-
-**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
-
-Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Sans sort à incantation dans la barre, c'est la touche 1 qui est prête tout de suite. Partir trop tôt évite le coup, sans rien de plus.
-
-- **Où** : Contre tout coup annoncé : squelettes à hache, bonds, gardiens, éléphant, dragons.
-- **Comment l'essayer** : Attendre qu'un squelette lève sa hache : la terre se fend. Dasher hors du cercle juste avant le choc : un reflet d'acier, des filets clairs aux mains, et les cases des sorts cernées d'acier. Lancer alors la foudre ou la boule de feu en courant.
-- **Pour le mettre dans le jeu** : Mettre "esquive_parfaite": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Sans "effets_heros", seules les cases s'allument.
-
-| Réglage | Carte de jeu | Carte d'essai | Fichier |
-|---|---|---|---|
-| Dernier moment : au plus (s) entre le dash et le choc | 0.3 | 0.3 | `scripts/bdd/data/coups_d_adresse.json` |
-| Sort immédiat offert pendant (s) | 4 | 4 | `scripts/bdd/data/coups_d_adresse.json` |
-
 ## Étoiles rondes
 
 **État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
@@ -1289,23 +1272,6 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 | Vie gagnée par niveau | — | 100 | `scripts/bdd/data/classes.json` |
 | Mana gagné par niveau | — | 100 | `scripts/bdd/data/classes.json` |
 | Dégâts gagnés par niveau | — | 0.1 | `scripts/bdd/data/classes.json` |
-
-## Mise à mort
-
-**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
-
-Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche 1, tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.
-
-- **Où** : Contre les ennemis ordinaires, sur toute la carte d'essai.
-- **Comment l'essayer** : Choisir un squelette et le blesser : quand il s'effrite et que la touche 1 se cerne d'acier, appuyer sur 1 au contact. Avec un arc ou une arbalète, c'est un coup de pied.
-- **Pour le mettre dans le jeu** : Mettre "mise_a_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "combats_dynamiques", pour qu'un dash coupe le geste.
-
-| Réglage | Carte de jeu | Carte d'essai | Fichier |
-|---|---|---|---|
-| À bout : sous cette part de sa vie | 0.2 | 0.2 | `scripts/bdd/data/coups_d_adresse.json` |
-| À bout, étourdi : sous cette part de sa vie | 0.35 | 0.35 | `scripts/bdd/data/coups_d_adresse.json` |
-| Vie rendue (part du maximum) | 0.03 | 0.03 | `scripts/bdd/data/coups_d_adresse.json` |
-| Mana rendu (part du maximum) | 0.06 | 0.06 | `scripts/bdd/data/coups_d_adresse.json` |
 
 ## Mort du héros
 

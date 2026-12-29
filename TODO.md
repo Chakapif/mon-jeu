@@ -88,8 +88,6 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : combats dynamiques : coups assez vifs, arrêt et secousse ni trop forts ni trop faibles, dash qui coupe tout ? (#130)
 - [ ] Carte d'essai : squelettes plus vifs : bond assez lisible, second coup et esquive ni trop souvent ni trop rares ? (#130)
-- [ ] Carte d'essai : esquive parfaite : 0,3 s, est-ce bien « au dernier moment » ? Voit-on que le sort est immédiat ? Le journal garde chaque essai (#130)
-- [ ] Carte d'essai : mise à mort : ennemi à bout assez visible, geste assez fort, 20 % et 35 % de vie bien choisis ? (#130)
 - [ ] Carte d'essai : effets des coups du héros (lame, flèche, carreau, dash, parade, impact) : assez beaux, assez sobres ? (#130)
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : boule de feu et foudre (`5` et `6`) : beauté, couleurs des mages ennemis, images par seconde avec plusieurs explosions (F1 : « beaux_sorts »)
