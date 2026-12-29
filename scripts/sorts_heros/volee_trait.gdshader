@@ -5,7 +5,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 #include "volee.gdshaderinc"
 
 uniform vec3 teinte : source_color = vec3(0.80, 0.78, 0.72);
-uniform float opacite = 0.6;
+uniform float opacite = 0.45;
 
 varying float reste;
 
@@ -19,8 +19,10 @@ void vertex() {
 }
 
 void fragment() {
-	float bord = 1.0 - abs(UV.x * 2.0 - 1.0);
-	float a = opacite * reste * bord * pow(1.0 - UV.y, 1.4);
+	// En fuseau : il naît en pointe derrière la flèche, et finit en pointe.
+	float large = smoothstep(0.0, 0.25, UV.y) * (1.0 - UV.y);
+	float bord = clamp(1.0 - abs(UV.x * 2.0 - 1.0) / max(large, 0.001), 0.0, 1.0);
+	float a = opacite * reste * bord * smoothstep(0.0, 0.15, UV.y) * (1.0 - UV.y);
 	ALBEDO = teinte * a;
 	ALPHA = a * 0.8;
 }
