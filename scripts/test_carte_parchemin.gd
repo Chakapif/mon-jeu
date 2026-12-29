@@ -10,6 +10,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const CarteParchemin := preload("res://scripts/carte_parchemin.gd")
+const TestThemes := preload("res://scripts/test_themes_interface.gd")
 const REGLAGES := "user://test_carte_parchemin.cfg"
 const LAC := Vector2(100.0, -105.0)
 const FAUX_MUR := "extends Node3D\nvar pieces := {}\nvar reglages := {}\n"
@@ -30,7 +31,7 @@ func _lancer() -> void:
 	root.size = Vector2i(1280, 720)
 	root.get_node("Sauvegarde").actif = false
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _notees.append(ligne))
-	for carte: String in ["jeu", "jeanzantest"]:
+	for carte: String in TestThemes.sans_le_style():
 		await _tester_l_image_d_origine(carte)
 	_notees.clear()
 	await _ouvrir("essai")

@@ -48,7 +48,7 @@ func _lancer() -> void:
 	root.get_node("Sauvegarde").actif = false
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _notees.append(ligne))
 	_tester_la_liste()
-	for carte: String in ["jeu", "jeanzantest"]:
+	for carte: String in sans_le_style():
 		await _tester_sans_le_systeme(carte)
 	await _tester_les_options()
 	await _tester_le_choix_garde()
@@ -74,6 +74,16 @@ func _tester_la_liste() -> void:
 
 # --- Les deux autres cartes ------------------------------------------------------
 
+## Les cartes où ce style est éteint. Le jour où Jeanzantest l'allume (« true » dans
+## data/jeanzantest/systemes.json), elle sort de la liste. Sert aussi à test_carte_parchemin.
+static func sans_le_style() -> Array:
+	var dossiers := {"jeu": "", "jeanzantest": "jeanzantest/"}
+	return dossiers.keys().filter(func(carte: String) -> bool:
+		var systemes: Dictionary = JSON.parse_string(
+			FileAccess.get_file_as_string("res://scripts/bdd/data/%ssystemes.json" % dossiers[carte]))
+		return not systemes.get(ThemeInterface.SYSTEME, false))
+
+
 func _tester_sans_le_systeme(carte: String) -> void:
 	print("\n-- %s : rien ne change --" % carte)
 	await _ouvrir(carte)
@@ -95,12 +105,17 @@ func _verifier_l_origine(ou: String) -> void:
 				or (o[4] >= 0 and boite.border_width_top != o[4]) \
 				or (o[5] >= 0 and boite.corner_radius_top_left != o[5]):
 			ecarts.append("%s/%s : %s" % [o[0], o[1], boite.bg_color.to_html() if boite != null else "pas une boîte simple"])
+	# Un vrai Label de ce type, comme dans le jeu : demandée par son seul nom, une variation
+	# sans couleur à elle (« Titre ») répond noir, pas la couleur des Label qu'elle prend.
+	var texte := Label.new()
+	temoin.add_child(texte)
 	for type: String in TEXTES_D_ORIGINE:
 		var attendue: String = TEXTES_D_ORIGINE[type]
 		if attendue == "":
 			attendue = temoin.get_theme_color("font_color", "Label").to_html()
-		if temoin.get_theme_color("font_color", type).to_html() != attendue:
-			ecarts.append("texte %s : %s" % [type, temoin.get_theme_color("font_color", type).to_html()])
+		texte.theme_type_variation = type
+		if texte.get_theme_color("font_color").to_html() != attendue:
+			ecarts.append("texte %s : %s" % [type, texte.get_theme_color("font_color").to_html()])
 	_verifier(temoin.get_theme_default_font() == ThemeDB.fallback_font, "%s : la police d'origine" % ou)
 	_verifier(ecarts.is_empty(), "%s : les %d aspects d'origine %s" % [ou, ORIGINE.size() + TEXTES_D_ORIGINE.size(), ecarts])
 	temoin.free()

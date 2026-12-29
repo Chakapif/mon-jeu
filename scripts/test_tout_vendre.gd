@@ -283,7 +283,9 @@ func _tester_en_jeu() -> void:
 		"clic droit : un menu, rien n'est vendu : %s" % [textes])
 	_verifier(Rect2(menu.position, Vector2(menu.size.x, menu.size.y / 2.0)).has_point(ou), "« Vendre » est sous la souris")
 	var pointeur := float(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/curseurs.json"))["taille"])
-	_verifier(menu.position.x + menu.get_theme_constant("item_start_padding") >= ou.x + pointeur, "le pointeur ne cache pas le mot")
+	# Le mot commence après le bord du cadre et le retrait : le bord compte aussi, 11 pixels en fer.
+	_verifier(menu.position.x + menu.get_theme_stylebox("panel").get_margin(SIDE_LEFT) + menu.get_theme_constant("item_start_padding")
+		>= ou.x + pointeur, "le pointeur ne cache pas le mot")
 	var ecran := root.get_visible_rect()
 	_verifier([Vector2.ZERO, ecran.size, Vector2(ecran.size.x, 0.0), Vector2(0.0, ecran.size.y), ou].all(func(souris: Vector2) -> bool:
 		return ecran.encloses(Rect2(boutique._coin_du_menu(souris), menu.size))), "aux quatre coins aussi, le menu reste dans l'écran")
