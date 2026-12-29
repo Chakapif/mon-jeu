@@ -1,13 +1,13 @@
 # python3 outils/gare/loin.py assets/gare : les versions simples, vues de loin (« -loin.glb »), des gros modèles de la gare
 # gltfpack fond les pièces et enlève des triangles ; on retire ensuite les images : dans le jeu, vue_de_loin.gd leur donne les matières du modèle entier, par leur nom.
 import json,struct,subprocess,sys,os
-PART={'klamath':.05,'klamath-tender':.09,'wagon-1922':.08,'quai_planches':.09,'halle_chaume':.25}   # la part de triangles gardée
+PART={'klamath':.25,'klamath-tender':.35,'wagon-1922':.35,'quai_planches':.3,'halle_chaume':.5}   # la part de triangles visée ; gltfpack s'arrête à 1 % d'écart. Avec -sa et de .05 à .09, tout se froissait
 def lire(f):
     b=open(f,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; return json.loads(b[20:20+n]),b[28+n:]
 def triangles(g): return sum(g['accessors'][p['indices']]['count']//3 for m in g['meshes'] for p in m['primitives'])
 for nom,part in PART.items():
     entree,sortie=f'{sys.argv[1]}/{nom}.glb',f'{sys.argv[1]}/{nom}-loin.glb'
-    subprocess.run(['gltfpack','-i',entree,'-o',sortie,'-si',str(part),'-sa','-noq','-km'],check=True,stdout=subprocess.DEVNULL)
+    subprocess.run(['gltfpack','-i',entree,'-o',sortie,'-si',str(part),'-noq','-km'],check=True,stdout=subprocess.DEVNULL)
     g,corps=lire(sortie); avant,_=lire(entree)
     # Les images sont à la fin des données : on ne garde que les morceaux dont se servent les formes.
     neuf=b''; vues={}
