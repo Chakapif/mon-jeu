@@ -4,6 +4,7 @@
 	"description": "L'écu et le bouclier rond ont un modèle réaliste choisi par l'utilisateur dans la galerie, comme le bouclier qui apparaît pour parer quand on n'en porte pas. Ils restent droits au bras, et se lèvent devant lui quand il pare. Les armes suivront. Armure, parade et prix ne changent pas.",
 	"ou": "Partout sur la carte d'essai : en main, dans le dos et au sol.",
 	"lieu": null,
+	"commande": "/objet_donner epee",
 	"comment": "Équiper une épée, puis chaque bouclier ; parer. Pour comparer avec ceux d'avant : F1, décocher « Armes réalistes ».",
 	"reglages": [
 		{"nom": "Modèle de chaque arme", "fichier": "scripts/bdd/data/objets.json", "cle": "modele_realiste"},

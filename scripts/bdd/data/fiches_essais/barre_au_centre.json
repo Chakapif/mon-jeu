@@ -4,6 +4,7 @@
 	"description": "La barre des sorts, la barre d'objets et celle d'expérience sont au centre exact de l'écran. Les boutons sont répartis : Journal, Sac et Profil en bas à gauche, sous le chat ; Carte et Talents en bas à droite. Avant, cinq boutons à droite poussaient les sorts vers la gauche.",
 	"ou": "En bas de l'écran.",
 	"lieu": null,
+	"sans_bouton": "Elle est toujours à l'écran.",
 	"comment": "Agrandir et rétrécir la fenêtre, ouvrir le chat (Entrée) : les sorts restent au milieu, et rien ne se couvre.",
 	"reglages": [],
 	"etat": "jouable",

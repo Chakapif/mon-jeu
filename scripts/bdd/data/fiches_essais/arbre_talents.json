@@ -4,6 +4,7 @@
 	"description": "Un point par niveau, à dépenser dans trois branches et une partie commune. Les branches se mélangent : tous les talents appris agissent ensemble, quelle que soit la tenue. Un sort qui demande un arc ou une épée le dit dans son info-bulle. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).",
 	"ou": "Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.",
 	"lieu": null,
+	"commande": "/talents meilleurs",
 	"comment": "Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Mettre des points dans deux branches et se servir des deux.",
 	"trace": "\\[talents\\] (fenêtre ouverte|point mis)",
 	"reglages": [
