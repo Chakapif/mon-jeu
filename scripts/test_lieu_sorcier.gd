@@ -35,7 +35,6 @@ func _lancer() -> void:
 	if "cartes" in choix:
 		_cartes()
 	Catalogue.choisir_reglages("essai")
-	Catalogue.forcer_systeme("lieu_sorcier", true)  # éteint partout pour l'instant
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
 	root.get_node("Joueur").reinitialiser()
 	_monde = Node3D.new()
@@ -137,7 +136,6 @@ func _cartes() -> void:
 	for carte: String in ["", "essai", "jeanzantest"]:
 		Catalogue.choisir_reglages(carte)
 		_verifier(Catalogue.systeme_actif("portails_de_pierre") == (carte == "essai"), "crocs de pierre, carte « %s »" % (carte if carte != "" else "jeu"))
-		Catalogue.choisir_reglages(carte)
 		_verifier(Catalogue.systeme_actif("lieu_sorcier") == (carte == "essai"),
 			"carte « %s » : %s" % [carte if carte != "" else "jeu", "allumé" if carte == "essai" else "éteint"])
 
