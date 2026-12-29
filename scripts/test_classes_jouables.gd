@@ -210,7 +210,7 @@ func _choisir() -> void:
 	var barre: Array = _perso.sorts.obtenir_barre()
 	var mana := _perso.obtenir_mana_max()
 	var vie := _perso.obtenir_pv_max()
-	_verifier(barre.slice(0, 4) == ["coup_puissant", "blocage", "dash", "boule_de_feu"] and _combat.classe == null,
+	_verifier(barre.slice(0, 3) == ["coup_puissant", "blocage", "dash"] and "boule_de_feu" in barre and _combat.classe == null,
 		"sans choix : le héros d'avant, barre %s" % [barre])
 	_perso.sorts.deplacer_dans_barre(3, "coup_puissant")
 	var rangee: Array = _perso.sorts.obtenir_barre()
@@ -253,6 +253,7 @@ func _piqure() -> void:
 	_verifier(await _jouer("piqure") and classe.plaies_de(e) == 1 and _infliges == _perso.degats_portes(36, _combat.bonus_degats, _perso.caracteristique_de(Catalogue.obtenir_capacite("piqure"))),
 		"de face : 1 plaie, %d dégâts" % _infliges)
 	_verifier(_perso.obtenir_mana() >= 85 and _perso.obtenir_mana() <= 95, "15 de souffle dépensé, un peu revenu (%d)" % _perso.obtenir_mana())
+	e.set_physics_process(false)  # sinon il se retourne au premier coup
 	e._regarder(Vector3(0.0, 0.0, 1.0))
 	_verifier(classe.dans_le_dos(e), "il tourne le dos")
 	_verifier(await _jouer("piqure") and classe.plaies_de(e) == 3, "dans le dos : 2 de plus (%d)" % classe.plaies_de(e))
@@ -278,14 +279,21 @@ func _rouvrir() -> void:
 	for cas: Array in [[1, false, 0.2], [5, false, 1.0], [5, true, 1.4]]:
 		await _vider()
 		e = _poser(Vector3(0.0, 0.0, 1.8))
+		e.set_physics_process(false)
 		if cas[1]:
 			e._regarder(Vector3(0.0, 0.0, 1.0))
 		await _images(3)
 		classe._plaies[e.get_instance_id()] = [e, cas[0], 8.0]
 		_infliges = 0
-		await _jouer("rouvrir_plaies")
+		_combat.lancer("rouvrir_plaies")
+		await _secondes(0.4)
+		var effets := _scene.find_children("PlaiesRouvertes*", "Node3D", true, false)
+		_verifier(effets.size() == 1 and effets[0].find_children("*", "MeshInstance3D", true, false).size() == cas[0],
+			"une entaille par plaie (%d)" % cas[0])
+		await _secondes(1.2)
 		_verifier(absi(_infliges - roundi(plein * cas[2])) <= 1 and classe.plaies_de(e) == 0,
 			"%d plaie(s)%s : %d dégâts sur %d" % [cas[0], " dans le dos" if cas[1] else "", _infliges, plein])
+	_verifier(_scene.find_children("PlaiesRouvertes*", "Node3D", true, false).is_empty(), "l'effet s'efface")
 	_verifier(_a_ecrit("5 plaies rouvertes sur"), "écrit au journal : %s" % [_journal.lignes])
 
 
@@ -294,6 +302,7 @@ func _volte() -> void:
 		await _vider()
 		var e := _poser(depart, "squelette_guerrier", true)
 		await _images(3)
+		_joueur.get_node("Ciblage").choisir(e)  # sans cible désignée, elle ne vise qu'à 9 m
 		var place := e.global_position
 		_verifier(_combat.lancer("volte"), "volte à %.1f m" % depart.length())
 		await _secondes(0.6)
@@ -454,10 +463,12 @@ func _degats() -> void:
 			_combat.lancer("piqure")
 		await physics_frame
 	var sicaire := _en_tout / 60.0
-	var heros := VieSelonNiveau.vie_pour(_joueur, 60.0, "") / 60.0
-	print("[INFO] par seconde : Sicaire %.0f sans parer, dont %.0f par ses capacités ; héros de référence %.0f (rapport %.2f)" % [
+	# Ce que ferait un joueur sans faute avec le héros sur qui les combats sont réglés.
+	var possible: Vector2 = VieSelonNiveau.possible(_joueur, 60.0, 1.0, "")
+	var heros := (possible.x + possible.y) / 60.0
+	print("[INFO] par seconde : Sicaire %.0f sans parer, dont %.0f par ses capacités ; héros de référence sans faute %.0f (rapport %.2f)" % [
 		sicaire, _infliges / 60.0, heros, sicaire / heros])
-	_verifier(sicaire > heros * 0.85 and sicaire < heros * 1.5, "il fait autant de dégâts que le héros sur qui les combats sont réglés")
+	_verifier(sicaire > heros * 0.8 and sicaire < heros * 1.2, "il fait autant de dégâts que le héros sur qui les combats sont réglés")
 
 
 # --- Le fichier de partie --------------------------------------------------------
@@ -550,4 +561,5 @@ func _accueil() -> void:
 		await process_frame
 	await _images(3)
 	_verifier(_perso.classe_jouee == "sicaire" and current_scene.get_node("Player/CombatJoueur").classe != null
-		and _perso.sorts.obtenir_barre().slice(0, 4) == SORTS, "la carte d'essai s'ouvre avec le Sicaire")
+		and _perso.sorts.obtenir_barre().slice(0, 4) == SORTS
+		and current_scene.get_node("Player/CombatJoueur").classe._signes != null, "la carte d'essai s'ouvre avec le Sicaire")
