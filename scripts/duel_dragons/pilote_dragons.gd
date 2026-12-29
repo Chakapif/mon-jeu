@@ -153,6 +153,12 @@ func _esquiver() -> bool:
 
 # La place sûre la plus proche, de préférence près d'elle, sans traverser un feu.
 func _choisir_la_sortie(dangers: Array) -> Variant:
+	# La plus pressée d'abord ; ce qui frappe bien après, il en sortira ensuite.
+	var presse := INF
+	for z: Array in dangers:
+		if z[1].call(_heros.global_position):
+			presse = minf(presse, z[2])
+	dangers = dangers.filter(func(z: Array) -> bool: return z[2] < presse + 0.6)
 	var ici := _heros.global_position
 	var boss: Node3D = _duel.cethiel
 	var espace = _duel.espace

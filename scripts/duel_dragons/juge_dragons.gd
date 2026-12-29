@@ -16,6 +16,7 @@ const REACTION := 0.35       # s : le temps de voir
 const COURSE := 10.0         # m/s : le héros
 const ANNONCE_MIN := 0.6     # s : en dessous, on ne peut pas réagir
 const LOIN := 30.0           # m
+const ENSUITE := 0.6         # s : une zone qui frappe plus tard que ça après se fuit ensuite
 const NOMS := { "piqué": "pique", "météorite": "météorite", "griffes": "griffes",
 	"souffle": "cethiel", "charge": "cethiel", "coup de pied": "cethiel" }
 
@@ -115,7 +116,7 @@ func _sortie(zones: Array, secondes: float) -> float:
 		var loin := 0.0
 		while loin <= minf(libre, LOIN) and loin <= maxf(temps, 0.0) * COURSE:
 			var point: Vector3 = ici + espace.sens(i) * loin
-			if not zones.any(func(z: Array) -> bool: return z[1].call(point)):
+			if not zones.any(func(z: Array) -> bool: return z[2] < secondes + ENSUITE and z[1].call(point)):
 				if plus_pres < 0.0 or loin < plus_pres:
 					plus_pres = loin
 				break
