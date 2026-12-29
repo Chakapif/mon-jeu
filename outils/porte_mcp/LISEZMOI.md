@@ -48,6 +48,8 @@ comme sous Windows vu de WSL ; sinon, `--dossier <chemin>` ou la variable `MON_J
   Pour revenir en arrière : fermer le jeu, puis remettre la copie à la place.
   Prise en plein combat final, la copie compte comme une mort quand on la relit, comme si on
   avait quitté le combat.
+- `poser` ne prend qu'un nom de la liste fermée `maquette.json`, un point et un angle bornés. Ce qui
+  est posé s'écrit à part de la partie.
 - Une capture ne montre pas le chat, et aucune action ne lit ses onglets privés.
 - Chaque action s'affiche dans l'onglet 1 du chat, et au journal de partie avec `--debug`.
   Celles de la liste « à tester » y sont notées sans leurs paramètres : la liste lit ce

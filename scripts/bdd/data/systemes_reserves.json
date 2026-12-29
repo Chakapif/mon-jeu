@@ -64,6 +64,7 @@
 	"actions_essai": ["essai"],
 	"chat_lisible": ["essai", "jeanzantest?"],
 	"retour_sur": ["essai", "jeanzantest?"],
+	"maquette": ["essai", "jeanzantest?"],
 	"iles_realistes": ["essai"],
 	"potions_en_plus": ["essai"],
 	"une_potion_a_la_fois": ["essai"],
