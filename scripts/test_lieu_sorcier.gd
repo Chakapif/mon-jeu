@@ -157,6 +157,11 @@ func _deroulement() -> void:
 	var vues: Array[String] = [_lieu.etape]
 	_lieu.etape_changee.connect(func(_avant: String, apres: String) -> void: vues.append(apres))
 	_verifier(_lieu.etape == "bientot" and _lieu.sorcier == null, "d'abord, rien : il n'est pas là")
+	var pres := INF
+	for i in 300:
+		var ou: Vector3 = _lieu.ou_frapper(i / 300.0)
+		pres = minf(pres, Vector2(ou.x - _heros.global_position.x, ou.z - _heros.global_position.z).length())
+	_verifier(pres > 8.9, "sa foudre ne tombe jamais sur le héros : %.1f m au plus près" % pres)
 	_lieu.passer_a("signe")
 	var temps := await _jusqu_a(func() -> bool: return _lieu.etape == "vient", 20.0)
 	_verifier(temps > 8.0 and temps < 19.0, "la foudre prévient %.0f s avant lui" % temps)

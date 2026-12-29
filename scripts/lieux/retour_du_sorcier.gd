@@ -166,8 +166,22 @@ func _faire_tomber_la_foudre(delta: float) -> void:
 		return
 	var part := clampf(depuis / maxf(float(fiche["etapes"]["signe"]["dure_s"][1]), 0.1), 0.0, 1.0)
 	_eclair_dans = lerpf(float(fiche["eclairs_s"][0]), float(fiche["eclairs_s"][1]), part)
+	_foudre_sur(ou_frapper(part))
+
+
+## Autour de l'endroit où il va paraître, de plus en plus près. Jamais près du héros : cette
+## foudre annonce, elle ne l'attaque pas.
+func ou_frapper(part: float) -> Vector3:
 	var ecart := Vector2.from_angle(tirage.randf() * TAU) * lerpf(float(fiche["eclairs_a_m"]), 0.5, part)
-	_foudre_sur(to_global(Vector3(ecart.x, _au_sol(Vector3(ecart.x, 0.0, ecart.y)), ecart.y)))
+	var ici := to_global(_point(fiche["il_arrive_m"]) + Vector3(ecart.x, 0.0, ecart.y))
+	if heros != null:
+		var loin := (ici - heros.global_position) * Vector3(1, 0, 1)
+		var mini := float(fiche["eclairs_loin_du_heros_m"])
+		if loin.length() < mini:
+			var sens := loin if loin.length() > 0.1 else (global_position - heros.global_position) * Vector3(1, 0, 1)
+			ici = heros.global_position + (sens.normalized() if sens.length() > 0.1 else Vector3.BACK) * mini
+	var y: Variant = sol(ici)
+	return Vector3(ici.x, y if y != null else global_position.y, ici.z)
 
 
 func _foudre_sur(ou: Vector3) -> void:
