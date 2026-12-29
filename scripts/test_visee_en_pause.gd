@@ -184,9 +184,9 @@ func _tester_vol_fige() -> void:
 	Input.action_press("sauter")
 	await _physique(60)
 	var vitesse := _joueur.velocity
-	var haut := _joueur.global_position.y
 	_verifier(_vol.actif() and vitesse.y > 5.0, "témoin : il monte (%.0f m/s)" % vitesse.y)
-	await _viser()
+	await _viser()  # il monte encore tant que le clic n'est pas compté comme tenu
+	var haut := _joueur.global_position.y
 	await _physique(60)
 	var pendant := _joueur.global_position.y
 	_verifier(paused and pendant - haut < 1.0, "en plein vol, il reste en l'air (%.2f m)" % (pendant - haut))
