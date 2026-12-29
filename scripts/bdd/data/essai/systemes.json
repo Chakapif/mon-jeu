@@ -1,5 +1,6 @@
 {
 	"bois": true,
+	"galerie": true,
 	"pierre": true,
 	"outils_qualite": true,
 	"armes_a_distance": true,

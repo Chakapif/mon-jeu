@@ -34,6 +34,9 @@
    "enchanteur": {
     "type": "boolean"
    },
+   "montreur": {
+    "type": "boolean"
+   },
    "niveau": {
     "type": "integer"
    },

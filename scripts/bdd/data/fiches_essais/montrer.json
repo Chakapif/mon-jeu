@@ -6,6 +6,7 @@
 	"lieu": null,
 	"comment": "Entrée, puis /montrer cethiel vorndrak. Un geste au choix : /montrer vorndrak geste=vol. /montrer seule donne la liste, /montrer rien les enlève.",
 	"trace": "\\[montrer\\] ",
+	"commande": "/montrer cethiel vorndrak",
 	"reglages": [
 		{"nom": "Ce qu'on peut montrer", "fichier": "scripts/bdd/data/montrer.json", "cle": ""},
 		{"nom": "Vide entre deux modèles (m)", "fichier": "scripts/bdd/data/montrer.json", "cle": "vide_m"},

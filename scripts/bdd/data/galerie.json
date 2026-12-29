@@ -1,0 +1,30 @@
+{
+	"_lisez_moi": "La galerie dans le jeu (scripts/galerie/), système « galerie », carte d'essai. Les sujets, les modèles et les choix viennent de la galerie locale, qui tourne à côté du jeu : rien d'elle n'est ici.",
+	"rang_z_m": -4.0,
+	"_rang_z_m": "Où s'alignent les modèles, depuis le milieu de l'arène ; plus grand : plus près de l'entrée.",
+	"ecart_m": 1.4,
+	"_ecart_m": "Vide laissé entre deux candidats.",
+	"un_pas_m": 1.2,
+	"_un_pas_m": "De combien s'avance celui qu'on examine.",
+	"arene": {"x": 158.0, "z": 108.0, "sol_y": 1.0, "entree_deg": -90.0, "rayon_m": 30.0, "mur_m": 3.0, "mur_haut_m": 3.0, "entree_m": 8.0, "rampe_m": 7.0},
+	"_arene": "Sa place (centre), la hauteur de ses dalles, le côté de l'entrée (-90 : l'ouest). Le terrain va de -0,7 à 0,7 m sous elle : les dalles passent au-dessus. Changer sa place : changer aussi la zone « de l'arène » de construction.json et « lieu » de sa fiche d'essai.",
+	"vitrines": [
+		{"id": "dragons-du-jeu", "titre": "Cethiel et Vorndrak", "groupe": "Boss", "montrer": ["cethiel", "vorndrak"]}
+	],
+	"_vitrines": "Des modèles du jeu montrés ensemble (noms de montrer.json), à regarder sans rien choisir.",
+	"image_max_px": 2048,
+	"_image_max_px": "Côté des images d'un modèle, au plus : la carte graphique n'a que 2 Go.",
+	"tour_s": 14.0,
+	"_tour_s": "Secondes pour un tour complet, quand ils tournent.",
+	"tableau_m": 2.4,
+	"_tableau_m": "Largeur du tableau d'un candidat qui n'a pas de modèle.",
+	"lumieres": {
+		"jeu": {"nom": "Du jeu"},
+		"jour": {"nom": "Jour", "soleil": "#fff1dc", "force": 1.5, "hauteur_deg": 42.0, "cote_deg": 35.0, "haut": "#5f7f9f", "horizon": "#b9c2c6", "ambiante": "#aebccb", "ambiante_force": 0.7, "feux": 0.0},
+		"nuit": {"nom": "Nuit", "soleil": "#9db4e0", "force": 0.35, "hauteur_deg": 50.0, "cote_deg": -40.0, "haut": "#070b16", "horizon": "#141b2a", "ambiante": "#3c4a6b", "ambiante_force": 0.45, "feux": 0.0},
+		"torche": {"nom": "Torches", "soleil": "#9db4e0", "force": 0.06, "hauteur_deg": 50.0, "cote_deg": -40.0, "haut": "#04060c", "horizon": "#0c0f17", "ambiante": "#3a3f52", "ambiante_force": 0.25, "feux": 5.0}
+	},
+	"_lumieres": "« force » : le soleil ou la lune ; « feux » : deux feux de chaque côté du rang, 0 pour les éteindre. « jeu » : la lumière de la carte, telle quelle.",
+	"gestes": {"Idle": "Au repos", "Idle_B": "Au repos, autre", "Idle_Combat": "En garde", "2H_Melee_Idle": "En garde, à deux mains", "Walking_A": "Marche", "Walking_Backwards": "Recule", "Running_A": "Course", "Running_B": "Course, autre", "Running_C": "Course, encore une autre", "Running_Strafe_Left": "Pas à gauche", "Running_Strafe_Right": "Pas à droite", "Dodge_Backward": "Saute en arrière", "1H_Melee_Attack_Chop": "Frappe de haut", "1H_Melee_Attack_Slice_Diagonal": "Frappe de côté", "1H_Melee_Attack_Jump_Chop": "Frappe en sautant", "2H_Melee_Attack_Chop": "Frappe à deux mains", "Hit_A": "Touché", "Hit_B": "Touché, autre", "Cheer": "Crie victoire", "Taunt_Longer": "Provoque", "Death_A": "Meurt", "Death_B": "Meurt, autre", "Death_C_Skeletons": "Meurt, encore une autre", "attente": "Au repos", "veille": "Aux aguets", "marche": "Marche", "course": "Course", "garde": "En garde", "coupe": "Frappe de haut", "fauche": "Frappe large", "touche": "Touché", "mort": "Meurt"},
+	"_gestes": "Le nom montré pour chaque animation ; une animation absente d'ici garde le sien."
+}

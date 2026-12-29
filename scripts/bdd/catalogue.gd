@@ -819,6 +819,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"marchand": bool(p.get("marchand", false)),
 		"maitre_d_armes": bool(p.get("maitre_d_armes", false)),
 		"enchanteur": bool(p.get("enchanteur", false)),
+		"montreur": bool(p.get("montreur", false)),
 		"icone_carte": p.get("icone_carte", ""),  # son repère sur les cartes
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),

@@ -71,6 +71,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
+| L'arène du montreur de bêtes | jouable |
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
@@ -1225,6 +1226,23 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 | Mèche de la flèche explosive (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
 | Rayon de l'explosion (m) | 4 | 4 | `scripts/bdd/data/capacites.json` |
 | Recul de l'explosion (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+
+## L'arène du montreur de bêtes
+
+**État** : jouable (suivi : [#937](https://github.com/Chakapif/mon-jeu/issues/937))
+
+Une arène de pierre, ronde et à ciel ouvert. À l'entrée, Aldric demande ce que tu veux voir : d'abord les modèles qui attendent ton choix, puis ceux déjà choisis, puis ceux du jeu. Un clic les fait venir, à leur vraie taille. Un clic droit sur l'un d'eux ouvre son panneau : ses gestes, la vue de près, la lumière (du jeu, jour, nuit, torches), et ton choix. Dedans, rien ne te blesse, aucun ennemi n'entre, et les vagues attendent que tu sortes. Quand tu t'éloignes, l'arène se vide.
+
+- **Où** : À l'est de la carte, au-delà de la gare. On y entre à pied, par l'ouest.
+- **Comment l'essayer** : Entrée, /galerie : tu arrives devant Aldric, clic droit pour lui parler. La même commande te ramène où tu étais. Les modèles à choisir demandent que la galerie locale soit en marche ; sinon une phrase le dit, et ceux du jeu restent visibles.
+- **Pour le mettre dans le jeu** : Elle n'y passe pas : c'est un outil pour choisir les modèles pendant le développement.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place et mesures de l'arène (m) | { "x": 158.0, "z": 108.0, "sol_y": 1.0, "entree_deg": -90.0, "rayon_m": 30.0, "mur_m": 3.0, "mur_haut_m": 3.0, "entree_m": 8.0, "rampe_m": 7.0 } | { "x": 158.0, "z": 108.0, "sol_y": 1.0, "entree_deg": -90.0, "rayon_m": 30.0, "mur_m": 3.0, "mur_haut_m": 3.0, "entree_m": 8.0, "rampe_m": 7.0 } | `scripts/bdd/data/galerie.json` |
+| Vide entre deux modèles (m) | 1.4 | 1.4 | `scripts/bdd/data/galerie.json` |
+| Pas en avant de celui qu'on examine (m) | 1.2 | 1.2 | `scripts/bdd/data/galerie.json` |
+| Côté des images, au plus (pixels) | 2048 | 2048 | `scripts/bdd/data/galerie.json` |
 
 ## Gardiens des îles : le portail s'ouvre dès le pont
 

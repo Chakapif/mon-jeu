@@ -116,6 +116,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/particules_hors_de_vue.gd").new())
 	if Catalogue.systeme_actif("ton_fantome"):
 		add_child(load("res://scripts/fantomes_de_la_carte.gd").new())
+	if Catalogue.systeme_actif("galerie"):
+		add_child(load("res://scripts/galerie/arene.gd").new())  # avant la carte des chemins
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
