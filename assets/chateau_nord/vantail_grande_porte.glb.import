@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://c1b7xprx03m5y"
+path="res://.godot/imported/vantail_grande_porte.glb-d5fc802484d62ef2447b32192596d5a5.scn"
 
 [deps]
 
 source_file="res://assets/chateau_nord/vantail_grande_porte.glb"
+dest_files=["res://.godot/imported/vantail_grande_porte.glb-d5fc802484d62ef2447b32192596d5a5.scn"]
 
 [params]
 

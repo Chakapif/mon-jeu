@@ -32,11 +32,11 @@ Licence : voir `assets/boss_final/ver/License.txt`. 2 modèles, dont 2 utilisés
 
 ### `assets/chateau_nord`
 
-Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 20 modèles, dont 20 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 22 modèles, dont 22 utilisés.
 
-#### Objets (20)
+#### Objets (22)
 
-- Utilisé dans le jeu (glb) : `arene`, `battant`, `coin`, `coin_escalier`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `coin`, `coin_escalier`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `mannequin`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`, `vantail_grande_porte`, `vantail_porte_de_cote`
 
 ### `assets/chateau_nord/objets`
 
@@ -440,7 +440,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/chateau_nord` | images | 4 | 10 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
-| `assets/chateau_nord/objets` | images | 0 | 19 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
+| `assets/chateau_nord/objets` | images | 0 | 40 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 4 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
