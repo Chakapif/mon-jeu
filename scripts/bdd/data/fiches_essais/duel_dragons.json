@@ -1,10 +1,10 @@
 {
 	"id": "duel_dragons",
 	"nom": "Cethiel et Vorndrak ensemble",
-	"description": "Un seul long combat, sans répétition. Au lac, Cethiel et Vorndrak à deux, en cinq moments. À chacun, une seule chose ouvre la roche de Cethiel : 1, la faire charger dans un rocher ou dans le feu ; 2, attirer le piqué de Vorndrak sur elle ; 3, parer ses runes tout près d'elle ; 4, les faire se frapper entre eux jusqu'à la dispute ; 5, tout à la fois. Une fente de braise de plus dans son dos marque chaque moment. Elle morte, la montée des îles et ses six gardiens, puis un duel en vol : Vorndrak charge, puis brûle, et meurt en l'air.",
+	"description": "Un seul long combat, sans répétition. Au lac, Cethiel et Vorndrak à deux, en cinq moments. À chacun, une seule chose ouvre la roche de Cethiel : 1, la faire charger dans un rocher ou dans le feu ; 2, attirer le piqué de Vorndrak sur elle ; 3, parer ses runes tout près d'elle ; 4, les faire se frapper entre eux jusqu'à la dispute ; 5, tout à la fois. Une fente de braise de plus dans son dos marque chaque moment. Elle morte, la montée des îles et ses six gardiens, puis un duel en vol : morsure, coup de queue, charge et salve de boules dès le début, et il meurt en l'air. Vorndrak se blesse tout le temps, au sol comme en l'air ; quand tu voles toi aussi, chaque coup vaut six fois plus. Mis à bout de vie avant la mort de Cethiel, il se retire au loin, elle s'énerve et continue seule, et il revient ensuite.",
 	"ou": "Autour du lac. Tout de suite, au terminal (Entrée) : /dragons 1 à 5 pour un moment, /dragons montee, /dragons vol. Sinon /vague 10.",
 	"lieu": null,
-	"comment": "Hors ouverture, ses plaques arrêtent les trois quarts des coups : c'est l'ouverture qu'il faut provoquer. En vol, s'écarter de côté quand la ligne de braises s'allume, puis frapper Vorndrak quand il se retourne. Le vol fini sans l'avoir tué, un tremplin s'allume au bord du lac et sa vie reste où elle en est.",
+	"comment": "Hors ouverture, ses plaques arrêtent les trois quarts des coups : c'est l'ouverture qu'il faut provoquer. En vol : une ligne de braises, s'écarter de côté, puis le frapper quand il revient ; un arc de braises, monter ou descendre ; des boules, changer de direction. Le vol fini sans l'avoir tué, un tremplin s'allume au bord du lac et sa vie reste où elle en est.",
 	"trace": "\\[duel\\] ",
 	"reglages": [
 		{
@@ -21,6 +21,11 @@
 			"nom": "Le duel en vol",
 			"fichier": "scripts/bdd/data/duel_dragons.json",
 			"cle": "duel_en_vol"
+		},
+		{
+			"nom": "Vorndrak à bout de vie avant Cethiel",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "retrait"
 		},
 		{
 			"nom": "Durée des feux (s)",
