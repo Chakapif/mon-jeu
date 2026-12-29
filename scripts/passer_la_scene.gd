@@ -64,6 +64,7 @@ func _init() -> void:
 	name = "PasserLaScene"
 	layer = 90
 	process_priority = 1000
+	process_mode = Node.PROCESS_MODE_ALWAYS  # une pause ne doit jamais laisser le voile noir
 
 
 func _ready() -> void:
@@ -115,6 +116,11 @@ func _process(delta: float) -> void:
 	_chercher(reel)
 	if _hote == null:
 		return
+	if get_tree().paused:  # le menu, le chat
+		part = 0.0
+		_relachee = false
+		_rond.visible = false
+		return
 	var tenue := Input.is_action_pressed(TOUCHE) and not _ecrit()
 	if not tenue:
 		_relachee = true
@@ -138,6 +144,8 @@ func passer() -> void:
 		_hote.passer_d_un_coup()
 		_oublier()
 		return
+	# Dernier enfant, premier servi : une carte ouverte après lui recevrait Échap avant lui.
+	get_parent().move_child(self, -1)
 	passe = true
 	_reel = 0.0
 	_allure_d_avant = maxf(Engine.time_scale, 1.0)  # un ralenti ne reprendra pas

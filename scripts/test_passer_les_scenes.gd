@@ -121,8 +121,9 @@ func _cethiel() -> void:
 			_verifier(not _corps.can_process() and _passeur._voile.color.a > 0.0, "le héros est arrêté, derrière le voile")
 			_appuyer("pause")
 			await process_frame
+			await process_frame
 			_verifier(not paused, "Échap n'ouvre rien pendant ce temps")
-			var images := 0
+			var images := 2
 			while _passeur.passe and images < 600:
 				await process_frame
 				images += 1
