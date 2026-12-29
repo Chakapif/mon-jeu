@@ -143,7 +143,7 @@ func _tester_au_sol() -> void:
 			fautes["flotte"].append("%s (%.2f m)" % [objet["id"], boite.position.y])
 		if (str(objet["emplacement"]) != "" or objet["type"] == "outil") and boite.size.y > 0.75:
 			fautes["trop haut"].append("%s (%.2f m)" % [objet["id"], boite.size.y])
-		if _mailles(pose).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == null):
+		if _mailles(pose._visuel).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == null):
 			fautes["reflet"].append(objet["id"])
 		pose.free()
 	for faute: String in fautes:
