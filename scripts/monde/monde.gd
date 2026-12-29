@@ -17,7 +17,7 @@ const IMAGES := "res://assets/mondes/"
 const PREFIXE := "mondes/"
 ## Ce qu'un dossier de monde contient en plus des réglages.
 const FICHIERS := ["monde.json", "relief.json", "lieux.json", "decor.json"]
-const GENRES := ["depart", "groupe", "lieu", "portail", "camp", "recolte", "repere", "vide"]
+const GENRES := ["depart", "groupe", "lieu", "portail", "camp", "recolte", "repere", "gare", "vide"]
 
 
 ## Les hauteurs d'un monde : une grille, un point tous les [member pas] mètres.

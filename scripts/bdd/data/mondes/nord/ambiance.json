@@ -1,0 +1,35 @@
+{
+	"_": "La carte est deux fois plus large que celle de l'essai : le brouillard et le dôme aussi. Tours en mètres depuis le centre de la carte.",
+	"lumiere": {
+		"brouillard": {
+			"debut_m": 120.0,
+			"fin_m": 900.0
+		}
+	},
+	"dome": {
+		"tours": {
+			"Nord": [
+				60.0,
+				-352.0
+			],
+			"Est": [
+				330.0,
+				96.0
+			],
+			"Sud": [
+				-52.0,
+				398.0
+			],
+			"Ouest": [
+				-330.0,
+				-98.0
+			]
+		},
+		"forme": {
+			"demi_cote_m": 506.0,
+			"hauteur_m": 330.0
+		},
+		"attache_m": 190.0,
+		"arret_du_joueur_m": 150.0
+	}
+}
