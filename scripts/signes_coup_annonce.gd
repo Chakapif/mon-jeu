@@ -5,6 +5,7 @@ extends Node
 ## Posé par coup_annonce.gd, dont il suit les signaux. Le cercle a exactement la
 ## taille de ce qui touche ; il se remplit jusqu'à l'impact.
 
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
@@ -18,6 +19,7 @@ func _ready() -> void:
 	_ennemi = _coup.get_parent()
 	_coup.commence.connect(_sur_debut)
 	_coup.fini.connect(_sur_fin)
+	_coup.ouvert.connect(_sur_ouvert)
 
 
 func _sur_debut() -> void:
@@ -53,6 +55,18 @@ func _sur_fin(abattu: bool) -> void:
 		EffetsDanger.poussiere_ronde(_cercle, 0.4, _coup.fiche["rayon_m"], 0.8)
 	get_tree().create_timer(1.5, false, true).timeout.connect(_cercle.queue_free)
 	_son("coup_annonce_impact", _coup.centre)
+
+
+# Des étoiles tournent au-dessus de lui : c'est le moment de frapper fort.
+func _sur_ouvert(duree: float) -> void:
+	var etoiles: Node3D = Etourdissement.creer_etoiles(false)
+	etoiles.name = "Ouvert"
+	etoiles.position = Vector3.UP * (_ennemi.collision.position.y * 2.0 + 0.3)
+	etoiles.scale = Vector3.ONE * 1.6
+	_ennemi.add_child(etoiles)
+	var tourne := etoiles.create_tween()
+	tourne.tween_property(etoiles, "rotation:y", duree * 5.0, duree)
+	tourne.tween_callback(etoiles.queue_free)
 
 
 func _son(evenement: String, ou: Vector3) -> void:

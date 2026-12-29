@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ennemi.tscn" id="1_ennemi"]
+[ext_resource type="Script" path="res://scripts/infernal.gd" id="2_infernal"]
+[ext_resource type="Script" path="res://scripts/infernal_vue.gd" id="3_vue"]
+[ext_resource type="Script" path="res://scripts/geant_transparent.gd" id="4_transparent"]
+
+[node name="Infernal" instance=ExtResource("1_ennemi")]
+script = ExtResource("2_infernal")
+id_pnj = "infernal"
+
+[node name="Vue" type="Node3D" parent="."]
+script = ExtResource("3_vue")
+
+[node name="Transparent" type="Node" parent="."]
+script = ExtResource("4_transparent")
+rayon = 1.3

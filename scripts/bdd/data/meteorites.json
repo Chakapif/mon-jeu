@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Météorites (système « meteorites »). Une zone rouge de « rayon_m » m annonce le choc « annonce_s » s avant ; il enlève « part_de_vie » de la vie et repousse de « recul_m » m les vivants des groupes « blesse » qui sont dedans et à découvert ; le bouclier n'y peut rien. C'est moins que ce que permet la règle des dégâts pour une telle annonce (67 %). Le cratère fume « cratere_s » s, sans gêner personne. « toutes_les_s » : une météorite de temps en temps, entre « distance_min_m » et « distance_max_m » d'un joueur, jamais dans les cercles « a_l_ecart » ; 0 = jamais. Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Météorites (système « meteorites »). Une zone rouge de « rayon_m » m annonce le choc « annonce_s » s avant ; il enlève « part_de_vie » de la vie (armure de référence comptée, regle_degats.json) et repousse de « recul_m » m les vivants des groupes « blesse » qui sont dedans et à découvert ; le bouclier n'y peut rien. C'est moins que ce que permet la règle des dégâts pour une telle annonce (67 %). Le cratère fume « cratere_s » s, sans gêner personne. « toutes_les_s » : une météorite de temps en temps, entre « distance_min_m » et « distance_max_m » d'un joueur, jamais dans les cercles « a_l_ecart » ; 0 = jamais. Valeurs provisoires : le game designer tranche.",
 	"annonce_s": 2.5,
 	"rayon_m": 4.0,
 	"hauteur_m": 4.0,
