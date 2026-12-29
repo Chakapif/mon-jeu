@@ -57,6 +57,7 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 			_faire_venir()
 		"ouvre":
 			_annonce = false
+			_preparer_le_combat()
 			_lever_son_arme()
 			_ouvrir_le_portail()
 		"s_en_va":
@@ -65,6 +66,7 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 			_marcher_vers(Vector3.ZERO, float(fiche["etapes"]["s_en_va"]["dure_s"][0]))
 		"ouvert":
 			_retirer_le_sorcier()
+			_preparer_le_combat()
 			if not _ouvert:  # la commande /lieu y mène tout droit
 				_annonce = false
 				_ouvrir_le_portail()
@@ -137,13 +139,15 @@ func _partir() -> void:
 
 # --- Le combat derrière le portail ----------------------------------------------------
 
-# Le héros approche : on charge le combat sans arrêter le jeu, puis le sorcier se montre.
-func _guetter() -> void:
-	var reglage: Dictionary = fiche["combat_final"]
-	var loin := distance_du_heros()
-	if loin < float(reglage["charge_a_m"]):
+# Dès que le portail s'ouvre : le héros peut le franchir aussitôt.
+func _preparer_le_combat() -> void:
+	if vers_le_combat():
 		_combat.preparer()
-	if not _annonce and loin < float(reglage["annonce_a_m"]):
+
+
+# Le héros approche : le sorcier se montre.
+func _guetter() -> void:
+	if not _annonce and distance_du_heros() < float(fiche["combat_final"]["annonce_a_m"]):
 		_se_montrer()
 
 

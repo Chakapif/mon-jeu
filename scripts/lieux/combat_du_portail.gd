@@ -2,7 +2,7 @@ extends Node
 ## =============================================================================
 ## combat_du_portail.gd — Le combat contre Sauron, au bout d'un portail, en essai
 ## =============================================================================
-##     combat.preparer()                    le héros approche : on charge derrière lui
+##     combat.preparer()                    le portail s'ouvre : on lit le combat en tâche de fond
 ##     combat.lancer(heros, 1, retour)      comme /phase 1 ; faux si c'est refusé
 ##     signal fini(gagne)                   il est revenu
 ##
@@ -15,28 +15,34 @@ signal fini(gagne: bool)
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const LectureDeFond := preload("res://scripts/lecture_de_fond.gd")
 const CODE := "res://scripts/boss_final/ossature/combat_final.gd"
 const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const RANGE_S := 5.0  # l'écran blanc de la victoire s'efface d'abord
+const SUIVI_S := 3.0  # après l'entrée, le temps où l'on cherche l'image la plus longue
 
 var _combat: Node
 var _a_nous := false      # créé ici : c'est à nous de le retirer
 var _retour := Vector3.INF
-var _demandes: Array[String] = []
-var _gardes: Array[Resource] = []
+var _lecture: LectureDeFond
+var _entre_a := 0         # en ms, l'heure où il a franchi le portail ; 0 : rien à mesurer
+var _derniere_image := 0
+var _pire_ms := 0
+
+
+func _ready() -> void:
+	set_process(false)
 
 
 static func possible() -> bool:
 	return ResourceLoader.exists(CODE) and ResourceLoader.exists(SORCIER)
 
 
-## Charge le combat sans arrêter le jeu. L'appeler plusieurs fois ne fait rien de plus.
+## Lit le combat sans arrêter le jeu. L'appeler plusieurs fois ne fait rien de plus.
 func preparer() -> void:
-	if not _demandes.is_empty() or not _gardes.is_empty():
-		return
-	for chemin: String in [CODE, SORCIER]:
-		if ResourceLoader.load_threaded_request(chemin) == OK:
-			_demandes.append(chemin)
+	if _lecture == null:
+		var en_dernier: Array[String] = [CODE, SORCIER]
+		_lecture = LectureDeFond.pour(self, "sauron", en_dernier)
 
 
 func en_cours() -> bool:
@@ -47,7 +53,9 @@ func en_cours() -> bool:
 func lancer(heros: CharacterBody3D, phase: int, retour: Vector3) -> bool:
 	if not possible() or not OutilsJoueur.vivant(heros):
 		return false
-	_finir_de_charger()
+	var debut := Time.get_ticks_msec()
+	preparer()
+	var attendu := _lecture.attendre()
 	if not is_instance_valid(_combat):
 		_combat = get_tree().get_first_node_in_group("boss_final")
 	if _combat == null:
@@ -60,13 +68,27 @@ func lancer(heros: CharacterBody3D, phase: int, retour: Vector3) -> bool:
 	_combat.termine.connect(_sur_la_fin.bind(heros), CONNECT_ONE_SHOT)
 	_combat.essai.commencer(retour)
 	_combat.aller_a_la_phase(phase)
+	_mesurer(debut, attendu)
 	return true
 
 
-func _finir_de_charger() -> void:
-	for chemin in _demandes:
-		_gardes.append(ResourceLoader.load_threaded_get(chemin))
-	_demandes.clear()
+# Au journal : ce que l'entrée a coûté, puis l'image la plus longue des premières secondes, où tout
+# se dessine pour la première fois.
+func _mesurer(debut: int, attendu: int) -> void:
+	_entre_a = debut
+	_derniere_image = Time.get_ticks_msec()
+	_pire_ms = 0
+	set_process(true)
+	get_node("/root/Debug").noter("lecture", "combat contre Sauron ouvert en %d ms, dont %d à attendre la lecture" % [_derniere_image - debut, attendu])
+
+
+func _process(_delta: float) -> void:
+	var maintenant := Time.get_ticks_msec()
+	_pire_ms = maxi(_pire_ms, maintenant - _derniere_image)
+	_derniere_image = maintenant
+	if maintenant - _entre_a > SUIVI_S * 1000.0 + _pire_ms:
+		set_process(false)
+		get_node("/root/Debug").noter("lecture", "arrivée chez Sauron : image la plus longue %d ms" % _pire_ms)
 
 
 # Le retour est déjà fait (essai_mj.gd), sauf après une victoire : le combat mène alors au
@@ -75,7 +97,7 @@ func _sur_la_fin(gagne: bool, heros: CharacterBody3D) -> void:
 	if gagne and OutilsJoueur.vivant(heros):
 		var abri := RetourSur.de(self)
 		if abri != null:
-			abri.mettre_a_l_abri(heros, _retour)
+			abri.mettre_a_l_abri(heros, _retour, true)
 		else:
 			OutilsJoueur.poser(heros, Transform3D(Basis(Vector3.UP, heros.cap + PI), _retour))
 	if _a_nous:
