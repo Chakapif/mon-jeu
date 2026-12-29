@@ -111,6 +111,9 @@ func montrer(joueurs: Array) -> void:
 	if _environnement == null:
 		_environnement = _creer_l_environnement()
 	_ciel.poser(joueurs, _environnement, _jour, float(_r["vue_m"]))
+	# La liste des zones tues sert à tous les combats : sans cela, celui d'avant laisserait la pierre éteinte.
+	_tues = []
+	Courant.taire(_tues)
 	for i in range(1, _foyers.size()):
 		_deplacer_la_lueur(i)
 

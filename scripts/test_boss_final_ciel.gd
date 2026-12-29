@@ -107,6 +107,9 @@ func _un_monde(element: String) -> void:
 	_verifier(not is_instance_valid(ancienne) and _camera.environment != null and _camera.environment != ici
 		and _camera.environment != _boss.dalle.ciel.environnement and _soleils_d_ailleurs() == 0,
 		"relancée en plein combat : le ciel de la nouvelle, le soleil de la carte toujours éteint")
+	if element == "foudre":
+		const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
+		_verifier(Courant._image.get_pixel(0, 0).a == 0.0, "un nouveau combat : le courant est revenu avec l'orage")
 
 	_personnage.definir_pv(1)
 	await _secondes(0.3)
@@ -139,6 +142,9 @@ func _le_courant_se_tait() -> void:
 	_verifier(range(Courant.PLACES).all(func(i: int) -> bool:
 		var z := Courant._image.get_pixel(i, 0)
 		return Vector3(z.r, z.g, z.b).distance_to(ou) > 0.1 or z.a == 0.0), "elle est passée : il revient")
+	p.monde.degager(0.1)
+	await _secondes(0.2)
+	_verifier(Courant._image.get_pixel(0, 0).a > 100.0, "le tonnerre a chassé l'orage : plus de courant nulle part")
 
 
 # Les soleils qui éclairent sans appartenir à la plateforme.
