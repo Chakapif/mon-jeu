@@ -1,0 +1,18 @@
+{
+	"id": "themes_interface",
+	"nom": "Le style de l'interface : fer et parchemin",
+	"description": "Le sac, les bulles, la barre de sorts, la minicarte, le cadre de la cible, le journal, le profil, les talents, les marchands, le chat, la carte et les menus sont en fer sombre et en cuir usé ; le journal se lit sur du parchemin. La couleur de la rareté reste sur le bord des cases et sur les noms. Trois autres styles se choisissent dans les options : bois et parchemin, pierre et métal, et « Sobre », l'aspect d'avant. Le choix change tout de suite et reste d'une partie à l'autre.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Échap, « Options », puis un des quatre styles.",
+	"trace": "\\[interface\\] style choisi : ",
+	"reglages": [
+		{"nom": "Les styles proposés, et celui du premier lancement", "fichier": "scripts/bdd/data/themes_interface.json", "cle": "par_defaut"},
+		{"nom": "Couleurs, polices et marges de chaque style (puis relancer le script)", "fichier": "outils/generer_themes.gd"}
+	],
+	"etat": "jouable",
+	"issue": 64,
+	"passer_au_jeu": "Mettre \"themes_interface\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "themes_interface"
+}

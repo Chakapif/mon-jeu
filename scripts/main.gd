@@ -23,6 +23,7 @@ const VaguesChateau := preload("res://scripts/vagues_chateau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
@@ -57,6 +58,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if ThemeInterface.actif():
+		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
 	$Hud.definir_stats_vitales($Player/StatsVitales)
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)

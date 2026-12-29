@@ -46,17 +46,6 @@ func _ready() -> void:
 	add_child(_colonnes)
 
 
-## Le fond d'une fenêtre qui montre une telle liste : elle couvre les barres de vie,
-## les quêtes et la minimap, qui ne doivent pas se lire au travers.
-static func fond() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#15151a")
-	style.border_color = Color("#4a4436")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	return style
-
-
 ## [param cles] : les objets à montrer (clés de butin.gd). Renvoie false si la liste
 ## les montrait déjà.
 func montrer(cles: Array) -> bool:
@@ -143,7 +132,7 @@ func _entete(nom: String, sorte: String) -> HBoxContainer:
 	var titre := Label.new()
 	titre.text = nom
 	titre.add_theme_font_size_override("font_size", TAILLE_TITRE)
-	titre.add_theme_color_override("font_color", Color("#e8c987"))
+	titre.theme_type_variation = &"Rubrique"
 	titre.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	entete.add_child(titre)
 	var portes := VBoxContainer.new()
@@ -170,6 +159,7 @@ func _entete(nom: String, sorte: String) -> HBoxContainer:
 func ligne(cle: String, texte: String) -> Button:
 	var apparence := _donnees.montrer_objet(cle)
 	var bouton := Button.new()
+	bouton.theme_type_variation = &"LigneObjet"
 	bouton.set_meta("cle", cle)
 	bouton.text = texte
 	bouton.tooltip_text = "%s\n%s" % [apparence["rarete"], Catalogue.obtenir_objet(cle).get("description", "")]

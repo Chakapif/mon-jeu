@@ -5,9 +5,9 @@ extends TextureRect
 
 signal utilise(cle: String)
 
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const VoileRecharge := preload("res://scripts/voile_recharge.gd")
-const FOND := Color(1.0, 1.0, 1.0, 0.07)
-const BORD_VIDE := Color(0.62, 0.62, 0.66)
+const ASPECT := &"CaseObjet"  # dans le thème de l'interface
 const PALE := 0.35  # la case dont l'objet est au bout de la souris
 
 var cle := ""
@@ -21,6 +21,19 @@ var _voile: VoileRecharge
 
 func _ready() -> void:
 	set_process(recharge.is_valid())
+	if ThemeInterface.actif():
+		_poser_le_fond()
+
+
+# À part et non dans _draw : la couleur de rareté teinterait aussi le fond. Enfant
+# interne : get_child() ne le voit pas.
+func _poser_le_fond() -> void:
+	var fond := Panel.new()
+	fond.theme_type_variation = ASPECT
+	fond.show_behind_parent = true
+	fond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fond, false, Node.INTERNAL_MODE_FRONT)
+	fond.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 # Lue ici : la case suit son objet, même refaite pendant l'attente.
@@ -37,8 +50,8 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var cadre := Rect2(Vector2.ZERO, size)
-	draw_rect(cadre, FOND)
-	draw_rect(cadre.grow(-1.0), BORD_VIDE if texture == null else Color.WHITE, false, 2.0)
+	draw_rect(cadre, get_theme_color(&"fond", ASPECT))
+	draw_rect(cadre.grow(-1.0), get_theme_color(&"bord_vide", ASPECT) if texture == null else Color.WHITE, false, 2.0)
 
 
 func _gui_input(evenement: InputEvent) -> void:

@@ -7,6 +7,8 @@ extends CanvasLayer
 ## Émis à chaque ouverture (main.gd ferme alors les panneaux du HUD).
 signal ouverte
 
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
+
 ## Vrai pendant le combat final : elle montrerait la forêt.
 var interdite := false:
 	set(valeur):
@@ -20,6 +22,7 @@ var interdite := false:
 
 func _ready() -> void:
 	panneau.visible = false
+	ThemeInterface.habiller(panneau, "carte")
 
 
 func configurer(joueur: Node3D, depart: Vector2, chateau: Vector2) -> void:
