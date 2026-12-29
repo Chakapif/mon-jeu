@@ -1,7 +1,7 @@
 {
 	"id": "nage",
 	"nom": "Nager moins vite",
-	"description": "Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse.",
+	"description": "Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse. Les ennemis à pied font le tour du lac quand c'est plus rapide que de le traverser.",
 	"ou": "Le lac des îles, et toute eau profonde de la carte d'essai.",
 	"lieu": null,
 	"comment": "Entrer dans le lac en courant, aller vers le milieu, puis ressortir. Recommencer avec des squelettes à ses trousses : ils ralentissent aussi.",
