@@ -79,6 +79,9 @@ func _sur_capacite_lancee(capacite: Dictionary) -> void:
 	# Un coup simple déjà levé tuerait la proie avant la mise à mort.
 	if capacite.get("acheve", false):
 		_impact = -1.0
+	# Un coup lourd finit de tomber : sinon l'arme repartirait seule en plein élan.
+	if capacite.has("retombee_s"):
+		_attente = maxf(_attente, float(capacite.get("delai_impact", 0.0)) + float(capacite["retombee_s"]))
 	if capacite.get("type", "") == "physique" and capacite.has("degats") \
 			and _combat._cible_designee and _combat._cible == _combat._cible_du_clic():
 		engagee = true

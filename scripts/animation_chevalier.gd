@@ -664,6 +664,8 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	_jambes_prises = _esquive \
 		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5 \
 		or capacite.get("acheve", false)  # une mise à mort aussi
+	if _en_boucle and capacite.has("nombre"):  # un tour par passe : le clip en fait un
+		cadence = _lecteur.get_animation(BIBLIOTHEQUE + "/" + clip).length * int(capacite["nombre"]) / float(capacite["duree"])
 	_montrer_le_geste(BIBLIOTHEQUE + "/" + clip, cadence)
 
 
