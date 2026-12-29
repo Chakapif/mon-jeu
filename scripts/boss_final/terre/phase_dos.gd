@@ -418,10 +418,8 @@ func _creer_anneau(rang: int) -> Dictionary:
 		vu.transform = ici.rotated_local(Vector3.BACK, (rang * TRONCONS + k) * 5 % Formes.COTES * TAU / Formes.COTES)
 		for morceau: MeshInstance3D in vu.find_children("*", "MeshInstance3D", true, false):
 			morceau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vu.add_child(_creer_l_ombre(troncon))
 		habit.add_child(vu)
-		var ombre := _creer_l_ombre(troncon)
-		ombre.transform = ici.rotated_local(Vector3.RIGHT, PI / 2.0)
-		habit.add_child(ombre)
 	add_child(corps)
 	return {"corps": corps, "habit": habit, "noeuds": [], "sort": -1.0, "plonge": -1.0}
 
@@ -437,6 +435,7 @@ func _creer_l_ombre(troncon: float) -> MeshInstance3D:
 	tube.rings = 0
 	var ombre := MeshInstance3D.new()
 	ombre.mesh = tube
+	ombre.rotation.x = PI / 2.0
 	ombre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	return ombre
 
