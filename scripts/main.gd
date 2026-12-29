@@ -19,6 +19,7 @@ const Prechauffage := preload("res://scripts/prechauffage.gd")
 const MenuPause := preload("res://scripts/menu_pause.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Vagues := preload("res://scripts/vagues.gd")
+const GestesBoss := preload("res://scripts/gestes_boss.gd")
 const VaguesChateau := preload("res://scripts/vagues_chateau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
@@ -162,6 +163,10 @@ func _ready() -> void:
 			vagues.add_child(load("res://scripts/geants_vague.gd").new())
 	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
 		add_child(load("res://scripts/gobelin_voleur.gd").new())
+	if Catalogue.systeme_actif("gestes_boss"):
+		var gestes := GestesBoss.new()
+		gestes.name = "GestesBoss"
+		add_child(gestes)
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)

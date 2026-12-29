@@ -14,17 +14,23 @@ signal au_plancher
 
 const Modele := preload("res://scripts/sorcier.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const Fissures := preload("res://scripts/boss_final/commun/fissures.gd")
 
 ## Ceux qui se battent contre lui.
 var joueurs: Array = []
 ## Les éléments posés dans le Néant (la liste du combat, tenue à jour).
 var elements: Array = []
 var punitions: Punitions
-## En mètres : 2 au début, une quinzaine au dernier duel.
+## En mètres : 2 au début, 10 au dernier assaut.
 var taille := 2.0
 var se_bat := false
 
+## Ce que montre sa barre de vie quand elle est pleine ; 0 : toute sa vie.
+var barre_pleine := 0
+
 var _croissance: Tween
+var _fissures := Fissures.new()
+var _gonfle := 0.0
 
 
 func _init() -> void:
@@ -50,7 +56,7 @@ func preparer(les_joueurs: Array, vie: int, les_punitions: Punitions) -> void:
 ## Il se bat jusqu'à cesser().
 func se_battre() -> void:
 	se_bat = true
-	jouer("Idle_Attacking")
+	jouer("attente")
 
 
 func cesser() -> void:
@@ -67,11 +73,13 @@ func incanter() -> void:
 ## À terre après l'explosion parée ; se_battre() le relève.
 func tomber() -> void:
 	cesser()
-	jouer("Death")
+	jouer("a_terre")
 
 
-func jouer(nom: String) -> void:
-	apparence.jouer(nom)
+## Un geste de la liste « gestes » d'ossature.json. [param _dans] : secondes avant son moment
+## fort, pour un corps qui sait l'attendre.
+func jouer(geste: String, _dans := -1.0) -> void:
+	apparence.jouer(_fiche()["gestes"][geste])
 
 
 ## Change de taille en [param duree] secondes (0 : tout de suite).
@@ -85,7 +93,40 @@ func grandir(voulue: float, duree := 0.0) -> void:
 	_croissance.tween_method(_a_la_taille, taille, voulue, duree).set_trans(Tween.TRANS_BACK)
 
 
+## Il va exploser, [param avance] de 0 à 1 : il gonfle et se fend. Moins de 0 : c'est fini.
+## [param fiche] : « couleur » et « gonfle » ; sans elle, celles du dernier assaut.
+func menacer(avance: float, fiche: Dictionary = ReglagesBossFinal.lire("ossature")["assaut"]) -> void:
+	if avance < 0.0:
+		_fissures.retirer()
+	elif _gonfle == 0.0 and _fissures.vide():
+		_fissures.poser(apparence, Color(fiche["couleur"]))
+	_fissures.montrer(maxf(avance, 0.0))
+	_gonfle = maxf(avance, 0.0) * float(fiche["gonfle"])
+	_a_la_taille(taille)
+
+
+## Vaincu : il s'écroule et reste à genoux.
+func s_agenouiller() -> void:
+	apparence.figer(_fiche()["gestes"]["a_terre"], float(_fiche()["genoux"]))
+
+
 # --- À écrire dans le module --------------------------------------------------
+
+## Il a explosé en [param centre] : tout le sol se brise en [param duree] secondes. Rien
+## que l'image : personne ne tombe.
+func briser_le_sol(_centre: Vector3, _duree: float) -> void:
+	pass
+
+
+## La vue garde le recul qu'elle a, même s'il rapetisse ; faux : elle reprend sa place.
+func tenir_la_vue(_oui: bool) -> void:
+	pass
+
+
+## Ce que le journal de combat dit d'un joueur tombé du Néant sans l'Esprit du vent.
+func nom_de_la_chute(_joueur: Node3D) -> String:
+	return "chute mortelle"
+
 
 ## Appelée à chaque image tant qu'il se bat.
 func _attaquer(_delta: float) -> void:
@@ -113,7 +154,7 @@ static func _fiche() -> Dictionary:
 
 func _a_la_taille(metres: float) -> void:
 	taille = metres
-	apparence.scale = Vector3.ONE * metres / float(_fiche()["taille"])
+	apparence.scale = Vector3.ONE * metres / float(_fiche()["taille"]) * (1.0 + _gonfle)
 	grossir(metres * float(_fiche()["rayon_par_metre"]), metres * 0.85)
 
 
@@ -129,5 +170,5 @@ func _physics_process(delta: float) -> void:
 
 
 func _verifier_le_plancher() -> void:
-	if not sans_perte and personnage.obtenir_pv() <= plancher:
+	if personnage.obtenir_pv() <= plancher:
 		au_plancher.emit()

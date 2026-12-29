@@ -349,7 +349,9 @@ func _suivre() -> void:
 		_anneau.scale = Vector3.ONE * ampleur
 		_anneau.global_position = _cible.global_position + Vector3(0.0, 0.08, 0.0)
 	var modele: Personnage = _cible.personnage
-	_cadre.montrer(modele.obtenir_nom(), modele.obtenir_pv(), modele.obtenir_pv_max())
+	# Un boss peut montrer moins que toute sa vie, pour qu'on la voie bouger.
+	var pleine = _cible.get("barre_pleine")
+	_cadre.montrer(modele.obtenir_nom(), modele.obtenir_pv(), pleine if pleine else modele.obtenir_pv_max())
 
 
 func _creer_anneau() -> Node3D:
