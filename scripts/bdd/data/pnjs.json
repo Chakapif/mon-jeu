@@ -473,5 +473,20 @@
 			},
 			"sonne_s": {"heros": 1.2, "vide": 2.5, "mur": 4.0}
 		}
+	},
+	{
+		"id": "seigneur_draugr", "nom": "Le seigneur draugr", "famille": "draugr", "attitude": "hostile", "niveau": 10,
+		"description": "Chef de la dernière vague du siège. Deux coups d'épée qui se parent, puis un grand coup qu'il faut éviter. Ensuite il souffle : c'est le moment de le frapper.",
+		"modele": "res://assets/creatures/squelettes/chef-draugr.glb", "armes_dans_le_modele": true, "fumee": 1.0,
+		"animations": {"repos": "Idle", "poursuite": "Running_A", "attaque": "2H_Melee_Attack_Chop", "touche": "Hit_B", "mort": "Death_A"},
+		"points_de_vie": 600, "tient_s": 36.0, "degats": 26, "cadence_attaque": 1.8, "delai_impact": 0.8,
+		"portee_attaque": 2.6, "distance_detection": 25.0, "distance_abandon": 60.0, "vitesse": 5.5, "duree_reaction": 0.0,
+		"niveaux_donnes": 2, "experience_donnee": 0, "reapparition": 90.0, "duree_cadavre": 20.0,
+		"butin_table": [], "dialogue_id": "", "equipement": [],
+		"geste_annonce": {"devant_m": 2.0, "rayon_m": 2.8, "annonce_s": 0.9, "degats_part": 0.24, "etourdi_s": 0.8,
+			"repos_s": 0.0, "recharge_s": 0.0, "parable": true, "suite": [
+				{"puis_s": 0.3},
+				{"annonce_s": 0.65, "puis_s": 0.5},
+				{"annonce_s": 1.3, "devant_m": 1.0, "rayon_m": 4.5, "degats_part": 0.4, "parable": false, "repos_s": 2.5, "recharge_s": 2.0, "puis_s": 1.0}]}
 	}
 ]
