@@ -164,10 +164,11 @@ func _tonner() -> void:
 	_lueur.basis = Basis.looking_at(-Vector3(ou.x, maxf(ou.y, 0.55), ou.z).normalized())
 
 
-# La lumière d'un grand éclair : le nuage, la mer, la pluie, et les ombres qu'il jette.
+# La lumière d'un grand éclair : le nuage, la mer, la pluie, la pierre.
 func _eclairer(force: float) -> void:
 	_foyers[0].w = force * float(_r["eclairs"]["dans_les_nuages"])
-	_lueur.light_energy = float(_r["eclairs"]["energie"]) * force
+	# Godot (Compatibility) dessine à part une lumière qui a des ombres : à énergie égale, elle ne rend pas pareil.
+	_lueur.light_energy = float(_r["eclairs"]["energie" if _lueur.shadow_enabled else "energie_sans_ombres"]) * force
 	_lueur.visible = force > 0.02  # éteinte, elle ne coûte rien
 	if is_instance_valid(nuages):
 		nuages.eclairer(Vector3(_foyers[0].x, _foyers[0].y, _foyers[0].z), force)

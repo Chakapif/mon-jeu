@@ -12,9 +12,9 @@
 			"cle": "eclairs.toutes_les_s"
 		},
 		{
-			"nom": "Lumière d'un grand éclair",
+			"nom": "Lumière d'un grand éclair, sans ombres",
 			"fichier": "scripts/bdd/data/boss_final/monde_foudre.json",
-			"cle": "eclairs.energie"
+			"cle": "eclairs.energie_sans_ombres"
 		},
 		{
 			"nom": "Ombres des grands éclairs",

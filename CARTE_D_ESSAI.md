@@ -1675,8 +1675,8 @@ Chez l'esprit de la foudre : de grands éclairs dans le ciel, du courant dans le
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Un grand éclair toutes les (s, de - à) | [2.6, 5.5] | [2.6, 5.5] | `scripts/bdd/data/boss_final/monde_foudre.json` |
-| Lumière d'un grand éclair | 1.5 | 1.5 | `scripts/bdd/data/boss_final/monde_foudre.json` |
-| Ombres des grands éclairs | true | true | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Lumière d'un grand éclair, sans ombres | 2.0 | 2.0 | `scripts/bdd/data/boss_final/monde_foudre.json` |
+| Ombres des grands éclairs | false | false | `scripts/bdd/data/boss_final/monde_foudre.json` |
 | Force des arcs | 0.9 | 0.9 | `scripts/bdd/data/boss_final/monde_foudre.json` |
 
 ## Pioches et haches de bûcheron de cinq qualités
