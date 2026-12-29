@@ -1,29 +1,37 @@
-// L'air fendu derrière chaque flèche du flot : un trait court et fin, en pointe aux deux bouts.
-//   UV.y : 0 à la flèche, 1 au bout du trait
+// L'air fendu derrière chaque flèche du flot. Le trait garde un instant toute la courbe : de dos,
+// on voit le tir s'ouvrir des deux côtés du héros, puis se refermer sur sa cible.
+// Un ruban par instance, à plat : UV.x va du bout du trait (0) à la flèche (1).
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "flot.gdshaderinc"
 
-uniform vec3 teinte : source_color = vec3(0.80, 0.78, 0.72);
-uniform float opacite = 0.5;
-uniform float long_m = 2.2;
+uniform vec3 teinte : source_color = vec3(0.96, 0.93, 0.84);
+uniform float opacite = 0.8;
+uniform float dure_s = 0.17;    // ce que le trait garde derrière la flèche
+uniform float large_m = 0.05;   // la moitié de sa largeur
+uniform float large_vue = 0.0032;  // et jamais moins, vue d'ici, par mètre de distance
 
-varying float reste;
+varying float vif;
+varying float cote;
 
 void vertex() {
-	float t = age - INSTANCE_CUSTOM.x;
-	float loin = INSTANCE_CUSTOM.z;
-	float fait = parcouru(t, loin);
-	// Il ne passe jamais derrière l'arc, et meurt aussitôt la flèche plantée.
-	reste = step(0.0, t) * (1.0 - smoothstep(0.0, 0.08, t - loin / vitesse));
-	VERTEX.y = (fait - UV.y * min(long_m, fait)) / max(length(MODEL_MATRIX[1].xyz), 0.001);
-	VERTEX *= step(0.001, reste);
+	vec4 h = INSTANCE_CUSTOM;
+	float t = age - h.x;
+	float tete = parcouru(t, h.z);
+	float bout = parcouru(max(t - dure_s, 0.0), h.z);
+	float d = mix(bout, tete, UV.x);
+	float taille = max(length(MODEL_MATRIX[1].xyz), 0.001);
+	vec3 ici = (MODELVIEW_MATRIX * vec4(place(d, h) / taille, 1.0)).xyz;
+	vec3 apres = (MODELVIEW_MATRIX * vec4(place(d + 0.1, h) / taille, 1.0)).xyz;
+	vec3 travers = normalize(cross(apres - ici, ici) + vec3(0.0001));
+	cote = UV.y * 2.0 - 1.0;
+	float large = max(large_m, large_vue * length(ici)) * smoothstep(0.0, 0.5, UV.x);  // en pointe au bout
+	vif = step(0.0, t) * step(bout + 0.05, tete) * mix(0.15, 1.0, UV.x * UV.x) * smoothstep(0.6, 2.0, length(ici));
+	POSITION = PROJECTION_MATRIX * vec4(ici + travers * cote * large, 1.0);
 }
 
 void fragment() {
-	float large = smoothstep(0.0, 0.25, UV.y) * (1.0 - UV.y);
-	float bord = clamp(1.0 - abs(UV.x * 2.0 - 1.0) / max(large, 0.001), 0.0, 1.0);
-	float a = opacite * reste * bord * smoothstep(0.0, 0.15, UV.y) * (1.0 - UV.y);
+	float a = opacite * vif * (1.0 - cote * cote);
 	ALBEDO = teinte * a;
-	ALPHA = a * 0.8;
+	ALPHA = a * 0.85;
 }

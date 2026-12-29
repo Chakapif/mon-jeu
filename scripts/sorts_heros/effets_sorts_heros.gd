@@ -43,7 +43,6 @@ var _brin_debout: ArrayMesh
 var _fleur: ArrayMesh
 var _coque_lisse: ArrayMesh
 var _fleches_nues := {}  # chemin du modèle -> ses morceaux, voir _fleche_nue()
-var _trait: ArrayMesh   # celui d'une flèche qui vole
 var _ruban: ArrayMesh  # la traîne de la lame, pour un rayon de 1
 
 
@@ -621,7 +620,7 @@ func marcher(monde: Node3D, point: Vector3, fort := 1.0) -> Node3D:
 ## [param modele] : le chemin de la flèche du sort ; [param vitesse] : la sienne, en m/s.
 func ouvrir_le_flot(monde: Node3D, modele: String, vitesse: float) -> Flot:
 	var flot := Flot.new()
-	flot.regler(_fleche_nue(modele), _dresser_un_trait(), sorts["pluie_fleches"], vitesse)
+	flot.regler(_fleche_nue(modele), sorts["pluie_fleches"], vitesse)
 	monde.add_child(flot, true)
 	return flot
 
@@ -869,19 +868,6 @@ static func _dresser_un_ruban() -> ArrayMesh:
 			for coin in [0, 1, 3, 1, 4, 3]:
 				outil.add_index(ici + coin)
 	return outil.commit()
-
-
-# Deux bandes croisées derrière une flèche, visibles de partout.
-func _dresser_un_trait() -> ArrayMesh:
-	if _trait == null:
-		var outil := SurfaceTool.new()
-		outil.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for cote: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
-			for coin: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-				outil.set_uv(coin)
-				outil.add_vertex(cote * (coin.x - 0.5) * 0.11 + Vector3.DOWN * coin.y * 3.4)
-		_trait = outil.commit()
-	return _trait
 
 
 # Un brin debout, haut de 1, plié en trois.

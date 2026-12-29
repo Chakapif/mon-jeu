@@ -224,7 +224,8 @@ func _charger_les_clips() -> void:
 	AnimationsKayKit.charger(_lecteur, _chevalier, BIBLIOTHEQUE, uniques, boucles)
 	var clips := _lecteur.get_animation_library(BIBLIOTHEQUE)
 	if clips != null and clips.has_animation(Rafale.SOURCE):
-		clips.add_animation(Rafale.CLIP, Rafale.fabriquer(clips.get_animation(Rafale.SOURCE)))
+		clips.add_animation(Rafale.CLIP, Rafale.fabriquer(clips.get_animation(Rafale.SOURCE),
+			_chevalier.find_children("*", "Skeleton3D", true, false)[0]))
 
 
 # Avant, arrière et pas de côté, pour la marche ou pour la course.
