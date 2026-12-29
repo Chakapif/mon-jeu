@@ -264,6 +264,8 @@ func _sauter(delta: float) -> void:
 	_ennemi.velocity = trajet * (avance - avant) / delta
 	_ennemi.velocity.y = 4.0 * float(fiche["hauteur_m"]) * (avance * (1.0 - avance) - avant * (1.0 - avant)) / delta
 	_ennemi.move_and_slide()
+	# Il retombe parfois à côté du héros : tourné peu à peu, il ne pivote pas d'un coup au sol.
+	_ennemi._regarder(centre - _ennemi.global_position)
 	if annonce <= 0.0:
 		_retomber()
 
