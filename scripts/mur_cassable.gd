@@ -180,9 +180,9 @@ static func en_travers(qui: Node3D, depuis: Vector3, vers: Vector3, portee: floa
 	var mur := de(touche.get("collider"))
 	if mur != null and not mur.assez_large_pour_un_gros():
 		mur = mur.get("mur_autour")  # une porte de côté : le mur où elle est percée
-	elif mur != null and mur.has_method("tient_en") and mur.tient_en(touche["position"]):
+	elif mur != null and mur.has_method("tient_en") and mur.casse_ici(touche["position"]) and mur.tient_en(touche["position"]):
 		return {"mur": mur, "point": touche["position"]}  # une tour, un reste : même à côté d'une brèche
-	# La moitié qui porte une porte ne cède pas : il lui faut l'autre, sauf si elle est déjà ouverte.
+	# Sur un pan qui porte une porte, il lui faut l'autre moitié ; déjà ouverte, elle lui suffit.
 	if mur == null or mur.est_perce():
 		return {}
 	return {"mur": mur, "point": touche["position"]}
