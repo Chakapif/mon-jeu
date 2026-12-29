@@ -79,5 +79,6 @@
 	"une_potion_a_la_fois": true,
 	"deux_qualites": true,
 	"murs_cassables": true,
-	"themes_interface": true
+	"themes_interface": true,
+	"ton_fantome": true
 }
