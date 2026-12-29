@@ -419,7 +419,7 @@ func jouer_le_dos() -> void:
 				_frapper_en_courant(noeud["noeud"])
 				libre = false
 			if reste < 3.0:
-				_tenir(ecart)
+				_tenir(ecart, 1.0 if reste < RACINES_M else 0.0)
 				return
 	if libre and tuer:
 		_frapper_un_petit_ver(dos, ici)
@@ -508,14 +508,15 @@ func _frapper_un_petit_ver(dos: Node3D, ici: float) -> void:
 			return
 
 
-# Sur place un instant, à cet écart du milieu.
-func _tenir(ecart: float) -> void:
+# Sur place un instant, à cet écart du milieu. [param recule] : de tant de mètres, quand un
+# dash l'a posé au pied des racines.
+func _tenir(ecart: float, recule := 0.0) -> void:
 	var dos: Node3D = _p.phase
 	var la: float = dos.travers_de(_heros.global_position)
-	if absf(ecart - la) < 0.3:
+	if absf(ecart - la) < 0.3 and recule == 0.0:
 		s_arreter()
 	else:
-		courir_vers(dos.place_a(dos.distance_de(_heros.global_position), ecart))
+		courir_vers(dos.place_a(dos.distance_de(_heros.global_position) - recule, ecart))
 
 
 # --- Dans son ventre ---------------------------------------------------------------------------------
