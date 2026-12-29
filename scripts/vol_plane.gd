@@ -88,6 +88,8 @@ const Signes := preload("res://scripts/signes/signes.gd")
 const VolCombatVif := preload("res://scripts/vol_combat_vif.gd")
 ## Au-delà, en une image, le joueur a été déplacé par autre chose que le vol.
 const SAUT_DE_POSITION := 3.0
+## Moins de mètres à remonter que cela : « sauter » ne se verrait pas.
+const ELAN_UTILE := 0.5
 ## Ce que l'on peut parcourir par image pendant que le plongeon tient le vol à l'arrêt.
 const PAS_DU_PLONGEON := 1.5
 ## Moins que DEPLACEMENT_MINIMAL pendant DUREE_BLOCAGE : le joueur est coincé.
@@ -434,10 +436,14 @@ func avancer(delta: float) -> void:
 		_restant = maxf(_restant - delta, 0.0)
 	elif etat == Etat.RETOUR:
 		_piloter_la_descente(delta, elan)
+		if _vif != null:
+			_vif.expliquer("plus_de_montee")
 	else:
 		if _vif.double_appui(delta) if _vif != null else Input.is_action_just_pressed("sauter"):
 			arreter("voile fermée par le joueur")
 			return
+		if _vif != null and hauteur_en_reserve() < ELAN_UTILE:
+			_vif.expliquer("sans_elan")
 		var voulu := _allure
 		if _vif != null:
 			voulu *= _vif.facteur_des_touches()

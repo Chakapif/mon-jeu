@@ -246,6 +246,12 @@ func _tester_le_planeur() -> void:
 	await _images(60)
 	_verifier(_joueur.velocity.y <= -3.9 and _vol.actif(), "« sauter » sans élan : rien de gratuit, et la voile reste ouverte")
 	_lacher_les_touches()
+	_verifier(_nb_de_lignes("sans effet : Pique d'abord") == 1, "et on lui dit de piquer d'abord")
+	for i in 4:
+		await _images(40)
+		await _taper(20, 1, 2)
+	_verifier(_nb_de_lignes("sans effet : Pique d'abord") == 2, "deux fois au plus par vol")
+	_lacher_les_touches()
 	Input.action_press("descendre")
 	await _images(75)
 	_verifier(_joueur.velocity.y < -12.0 and _vol.jauge() > 0.4, "« descendre » : il descend à %.0f m/s et prend de l'élan" % -_joueur.velocity.y)
@@ -332,6 +338,7 @@ func _tester_fermer_la_voile() -> void:
 	await _taper(2, 2, 4)
 	await _images(30)
 	_verifier(_vol.etat == _vol.Etat.RETOUR and _vol._voile.visible, "pendant la descente aussi")
+	_verifier(_nb_de_lignes("sans effet : Le vol de combat est fini") == 2, "on lui dit qu'on ne remonte plus, une fois par appui")
 	_vol.arreter()
 
 

@@ -50,6 +50,7 @@ var _calme := 0.0           # secondes sans y toucher
 var _rappel: Label
 var _rappels := {}    # geste -> son texte, tant qu'il n'a pas servi
 var _rappel_reste := 0.0
+var _expliques := 0    # fois, pendant ce vol
 
 
 static func actif() -> bool:
@@ -134,6 +135,7 @@ func _demande_du_regard(angles: Dictionary) -> float:
 # --- Le planeur ordinaire ---------------------------------------------------------
 
 func commencer_le_planeur() -> void:
+	_expliques = 0
 	_appuis = -1
 	_calme = 0.0
 	var gestes := [PIQUER, MONTER].filter(func(geste: String) -> bool: return not _appris.has(geste))
@@ -188,9 +190,20 @@ func double_appui(delta: float) -> bool:
 	return false
 
 
+## La touche « sauter » ne peut pas le faire monter : on lui dit pourquoi, au plus
+## « explications_par_vol » fois. [param raison] : « sans_elan » ou « plus_de_montee ».
+func expliquer(raison: String) -> void:
+	if not Input.is_action_just_pressed("sauter") or _expliques >= int(_fiche["explications_par_vol"]):
+		return
+	_expliques += 1
+	_joueur.get_node("Ciblage").message(_fiche[raison])
+	_noter("« sauter » sans effet : %s" % _fiche[raison])
+
+
 # --- Le vol de combat -------------------------------------------------------------
 
 func commencer(reglages: Dictionary) -> void:
+	_expliques = 0
 	_normale = reglages["vitesse_combat"]
 	_libre = reglages["vitesse_verticale_combat"]
 	allure = _normale
