@@ -84,6 +84,7 @@ func _lancer() -> void:
 	await _les_chemins()
 	await _poser()
 	_refus()
+	await _le_decor()
 	await _le_coffre()
 	await _retirer()
 	await _rouvrir()
@@ -193,6 +194,73 @@ func _refus() -> void:
 	var milieu: Vector3 = _maisons()[-1].get_meta("milieu")
 	_poser_heros(milieu)
 	_verifier("dedans" in Commandes.executer("/retirer %d" % _maisons()[-1].get_meta("maquette")) and _maisons().size() == avant, "/retirer, le héros dedans : refusé")
+
+
+func _le_decor() -> void:
+	print("\n-- Le reste du décor --")
+	_poser_heros(_sol(0.0, 0.0))
+	await _images(5)
+	var ici := Vector2(-60.0, 140.0)
+	for essai in [Vector2(-60, 140), Vector2(-100, 130), Vector2(-120, 90), Vector2(150, 150), Vector2(170, 90), Vector2(-150, 60), Vector2(60, 200), Vector2(-40, 190)]:
+		if _maquette()._modele("puits") != "" and Commandes.executer("/poser puits %d %d 0" % [essai.x, essai.y]).begins_with("Voilà"):
+			ici = essai
+			break
+	var puits: Dictionary = _maquette().posees.back()
+	_verifier(puits["modele"] == "puits", "un puits en %s" % ici)
+	Commandes.executer("/retirer %d" % puits["id"])
+	for nom: String in _maquette().reglages["modeles"]:
+		if nom == "maison":
+			continue
+		var avant := _maisons().size()
+		var dit := Commandes.executer("/poser %s %d %d 30" % [nom, ici.x, ici.y])
+		if _maisons().size() == avant:
+			# Trop grand pour cet endroit : refusé en clair, c'est permis.
+			_verifier(dit.begins_with("Impossible ici : "), "%s : %s" % [nom, dit])
+			continue
+		var chose: Node3D = _maisons()[-1]
+		await _images(2)
+		var haut: float = chose.boite.end.y
+		var de := chose.global_transform * Vector3(chose.boite.get_center().x, 0.0, chose.boite.get_center().z)
+		var touches := 0
+		for i in 16:
+			var cote := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+			for h in [0.4, 1.0]:
+				var vers := de + Vector3.UP * h
+				touches += int(not _heros().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(vers + cote * 25.0, vers, 5)).is_empty())
+		_verifier(haut > 0.4 and haut < 60.0 and chose.boite.position.y > -3.0 and touches > 8, "%s : %.1f m de haut, solide (%d rayons sur 32)" % [nom, haut, touches])
+		Commandes.executer("/retirer %d" % chose.get_meta("maquette"))
+		await _images(1)
+	print("\n-- Déplacer, tourner, agrandir --")
+	Commandes.executer("/poser puits %d %d 10" % [ici.x, ici.y])
+	var n: int = _maquette().posees.back()["id"]
+	var dit := Commandes.executer("/tourner 45 %d" % n)
+	_verifier(_maquette()._numero(n)["angle"] == 55, "/tourner 45 : %s" % dit)
+	dit = Commandes.executer("/agrandir 1.5 %d" % n)
+	_verifier(is_equal_approx(_maquette()._numero(n)["taille"], 1.5) and is_equal_approx(_maisons()[-1].scale.x, 1.5), "/agrandir 1.5 : %s" % dit)
+	dit = Commandes.executer("/agrandir 5 %d" % n)
+	_verifier(is_equal_approx(_maquette()._numero(n)["taille"], 2.0), "/agrandir 5 : ramené à sa limite, 2 (%s)" % dit)
+	dit = Commandes.executer("/deplacer %d %d %d" % [n, ici.x + 6, ici.y])
+	_verifier(is_equal_approx(_maquette()._numero(n)["x"], ici.x + 6.0) and _maisons().filter(func(m: Node) -> bool: return m.get_meta("maquette") == n).size() == 1, "/deplacer : %s" % dit)
+	var avant: Dictionary = _maquette()._numero(n).duplicate()
+	dit = Commandes.executer("/deplacer %d 90 0" % n)
+	_verifier(dit.begins_with("Impossible") and _maquette()._numero(n) == avant and _maisons()[-1].get_child(1).collision_layer != 0, "déplacer dans le château : refusé, rien ne bouge, toujours solide (%s)" % dit)
+	_verifier("garde sa taille" in Commandes.executer("/agrandir 2 1") or _maquette()._numero(1).get("modele") != "maison", "une maison garde sa taille")
+	var reponse: Dictionary = await Commandes.appeler("poser_tourner", {"angle": 10.0, "numero": n})
+	_verifier(reponse["ok"] and _maquette()._numero(n)["angle"] == 65, "par la porte aussi : %s" % reponse["texte"])
+	_verifier(Commandes.refus_de("deplacer", {"numero": n}) == "" and not "poser_tourner" in Commandes.commencant_par("poser"), "la porte et le chat ont chacun la leur")
+	# Quelqu'un à l'endroit voulu.
+	var ennemi := Apparition.creer("squelette_guerrier")
+	current_scene.add_child(ennemi)
+	ennemi.set_physics_process(false)
+	ennemi.global_position = _sol(ici.x - 6.0, ici.y) + Vector3.UP * 0.1
+	await _images(3)
+	dit = Commandes.executer("/poser rocher %d %d" % [ici.x - 6, ici.y])
+	_verifier(dit.begins_with("Impossible ici"), "quelqu'un est là : %s" % dit)
+	ennemi.queue_free()
+	await _ouvrir()
+	var gardee: Array = _maquette().posees.filter(func(f: Dictionary) -> bool: return f["modele"] == "puits")
+	_verifier(gardee.size() == 1 and gardee[0]["angle"] == 65 and is_equal_approx(gardee[0]["taille"], 2.0) and is_equal_approx(gardee[0]["x"], ici.x + 6.0), "rouverte : le puits est là, tourné, agrandi, déplacé")
+	Commandes.executer("/retirer %d" % gardee[0]["id"])
 
 
 func _le_coffre() -> void:

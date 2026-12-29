@@ -1,15 +1,27 @@
 {
-	"_lisez_moi": "Ce que /poser sait poser (scripts/maquette.gd), carte d'essai. La liste est fermée. Un modèle de plus : une ligne dans « modeles ». « noms » : les autres façons de l'écrire, sans accent. « genre » maison : assemblée avec les pièces de la construction, « cases » de large et de long (une case : 2,67 m), deux nombres impairs égaux ; « meubles » : [scène ou modèle, x, z, angle, échelle] depuis le milieu du plancher, porte vers +z ; un fichier absent est sauté.",
+	"_lisez_moi": "Ce que /poser sait poser (scripts/maquette.gd), carte d'essai. La liste est fermée. Un modèle de plus : une ligne dans « modeles ». « noms » : les autres façons de l'écrire, sans accent. « genre » maison : assemblée avec les pièces de la construction, « cases » de large et de long (une case : 2,67 m), deux nombres impairs égaux ; « meubles » : [scène ou modèle, x, z, angle, échelle] depuis le milieu du plancher, porte vers +z ; un fichier absent est sauté. « genre » modele : « modele » est son dessin, sa collision est la sienne, ou un « tronc_m » (rayon) ; « tailles » : la plus petite et la plus grande ; « pente_m » : dénivelé permis dessous (1,5 si rien n'est dit).",
 	"portee_m": 80.0,
 	"_portee_m": "Jusqu'où viser.",
 	"devant_m": 10.0,
 	"_devant_m": "Rien de visé, ou trop près : à cette distance devant le héros.",
 	"denivele_max_m": 2.0,
 	"_denivele_max_m": "Au-delà, le terrain est trop en pente pour une maison.",
-	"posees_max": 20,
+	"posees_max": 40,
 	"modeles": {
 		"maison": {"nom": "une maison", "noms": ["cabane", "maisonnette", "chaumiere"], "genre": "maison", "cases": [3, 3],
-			"meubles": [["res://scenes/coffre_personnel.tscn", -2.4, -2.6, 0, 1.0], ["res://assets/maison/lit.glb", 2.4, -2.0, 0, 1.0]]}
+			"meubles": [["res://scenes/coffre_personnel.tscn", -2.4, -2.6, 0, 1.0], ["res://assets/maison/lit.glb", 2.4, -2.0, 0, 1.0]]},
+		"tour": {"nom": "une tour de guet", "noms": ["tour de guet", "tour ronde"], "genre": "modele", "modele": "res://assets/chateau_nord/tour_de_guet.glb", "tailles": [0.5, 1.5], "pente_m": 2.0},
+		"puits": {"nom": "un puits", "genre": "modele", "modele": "res://assets/chateau_nord/puits.glb", "tailles": [0.5, 2.0]},
+		"forge": {"nom": "une forge", "genre": "modele", "modele": "res://assets/chateau_nord/forge.glb", "tailles": [0.7, 1.5]},
+		"charrette": {"nom": "une charrette", "noms": ["chariot"], "genre": "modele", "modele": "res://assets/chateau_nord/charrette.glb", "tailles": [0.5, 2.0]},
+		"etal": {"nom": "un étal d'armes", "noms": ["etal armes", "etalage"], "genre": "modele", "modele": "res://assets/chateau_nord/etal_armes.glb", "tailles": [0.7, 1.5]},
+		"etal_armures": {"nom": "un étal d'armures", "genre": "modele", "modele": "res://assets/chateau_nord/etal_armures.glb", "tailles": [0.7, 1.5]},
+		"etal_potions": {"nom": "un étal de potions", "genre": "modele", "modele": "res://assets/chateau_nord/etal_potions.glb", "tailles": [0.7, 1.5]},
+		"mannequin": {"nom": "un mannequin de paille", "genre": "modele", "modele": "res://assets/objets/mannequin.glb", "tailles": [0.5, 2.0]},
+		"rocher": {"nom": "un rocher", "noms": ["bloc", "pierre"], "genre": "modele", "modele": "res://assets/nature/bloc_a.glb", "tailles": [0.3, 3.0], "pente_m": 4.0},
+		"menhir": {"nom": "un menhir", "noms": ["pierre levee"], "genre": "modele", "modele": "res://assets/nature/menhir_a.glb", "tailles": [0.3, 3.0], "pente_m": 4.0},
+		"arbre": {"nom": "un vieux pin", "noms": ["pin", "sapin"], "genre": "modele", "modele": "res://assets/nature/pin_vieux.glb", "tailles": [0.5, 2.0], "tronc_m": 0.45, "pente_m": 4.0},
+		"arbre_mort": {"nom": "un arbre mort", "genre": "modele", "modele": "res://assets/nature/mort_vieux.glb", "tailles": [0.5, 2.0], "tronc_m": 0.4, "pente_m": 4.0}
 	},
 	"_depart": "Déjà posé la première fois. Retiré, il ne revient pas. « cle » ne change jamais.",
 	"depart": [

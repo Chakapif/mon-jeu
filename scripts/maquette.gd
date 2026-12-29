@@ -17,6 +17,7 @@ extends Node3D
 
 const Plan := preload("res://scripts/plan_maison.gd")
 const Maison := preload("res://scripts/maison.gd")
+const ChosePosee := preload("res://scripts/chose_posee.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -64,14 +65,13 @@ func _ready() -> void:
 
 ## Pose [param modele] à [param point], tourné de [param angle] degrés (0 : sa porte vers
 ## +z). Renvoie {"ok", "texte", "id"}.
-func poser(modele: String, point: Vector3, angle: float, par: String) -> Dictionary:
+func poser(modele: String, point: Vector3, angle: float, par: String, taille := 1.0) -> Dictionary:
 	var nom := _modele(modele)
 	if nom == "":
 		return _non("Je ne sais pas poser « %s ». Je connais : %s." % [modele, ", ".join(reglages["modeles"].keys())])
 	if posees.size() >= int(reglages["posees_max"]):
 		return _non("Déjà %d choses posées, c'est le maximum : /retirer d'abord." % posees.size())
-	var fiche := {"id": _suivant(), "modele": nom, "x": snappedf(point.x, 0.01), "z": snappedf(point.z, 0.01),
-		"angle": posmod(roundi(angle / 90.0) * 90, 360), "par": par}
+	var fiche := _fiche(_suivant(), nom, point, angle, taille, par)
 	var refus := refus_de(fiche)
 	if refus == "":
 		refus = _monter(fiche)
@@ -80,15 +80,78 @@ func poser(modele: String, point: Vector3, angle: float, par: String) -> Diction
 		return _non("Impossible ici : %s." % refus)
 	posees.append(fiche)
 	var ecrit := _ecrire()
-	var place: Vector3 = _noeuds[fiche["id"]].get_meta("milieu")
-	_noter("n° %d, %s posé en %s, angle %d, taille 1, par %s%s" % [fiche["id"], nom, place.snappedf(0.1), fiche["angle"], par,
-		"" if ecrit else ", pas écrit"])
+	_noter("%s, par %s%s" % [_ligne(fiche, "posé"), par, "" if ecrit else ", pas écrit"])
 	return {"ok": true, "id": fiche["id"], "texte": "Voilà %s (n° %d), à %.0f m de toi. /retirer l'enlève.%s" % [
-		reglages["modeles"][nom]["nom"], fiche["id"], _loin(place), "" if ecrit else " Le fichier n'a pas pu être écrit : elle ne sera pas gardée."]}
+		reglages["modeles"][nom]["nom"], fiche["id"], _loin(_noeuds[fiche["id"]].get_meta("milieu")), "" if ecrit else " Le fichier n'a pas pu être écrit : ce ne sera pas gardé."]}
+
+
+## Déplace, tourne ou agrandit une chose posée. [param numero] : 0, celle qu'on vise, sinon
+## la dernière. [param change] : ce qui change parmi "x", "z", "taille" ; [param tourne] : degrés en plus. Refusé,
+## rien ne bouge.
+func changer(numero: int, corps_vise: Node, change: Dictionary, par: String, tourne := 0.0) -> Dictionary:
+	var ancienne := _posee_de(corps_vise) if numero == 0 else _numero(numero)
+	if ancienne.is_empty() and numero == 0 and not posees.is_empty():
+		ancienne = posees.back()
+	if ancienne.is_empty():
+		return _non("Rien de posé par /poser%s." % ("" if numero == 0 else " au n° %d" % numero))
+	var modele: Dictionary = reglages["modeles"][ancienne["modele"]]
+	if change.has("taille") and modele["genre"] == "maison":
+		return _non("Une maison garde sa taille.")
+	var voulue := ancienne.merged(change, true)
+	var fiche := _fiche(ancienne["id"], ancienne["modele"], Vector3(voulue["x"], 0.0, voulue["z"]), voulue["angle"] + tourne, voulue["taille"], ancienne["par"])
+	if _heros_dessus(ancienne):
+		return _non("Tu es dessus ou dedans (n° %d) : sors d'abord." % ancienne["id"])
+	# La sienne ne doit pas la gêner : sans calque le temps de regarder.
+	var corps: Array = _noeuds[ancienne["id"]].find_children("*", "StaticBody3D", true, false) if _noeuds.has(ancienne["id"]) else []
+	var calques := corps.map(func(c: StaticBody3D) -> int: return c.collision_layer)
+	for c: StaticBody3D in corps:
+		c.collision_layer = 0
+	var refus := refus_de(fiche)
+	if refus != "":
+		for i in corps.size():
+			corps[i].collision_layer = calques[i]
+		_noter("n° %d, changement refusé : %s" % [ancienne["id"], refus])
+		return _non("Impossible : %s. Rien n'a bougé." % refus)
+	_oter_le_noeud(ancienne)
+	_monter(fiche)
+	posees[posees.find(ancienne)] = fiche
+	Navigation.refaire(self)
+	var ecrit := _ecrire()
+	_noter("%s, avant %s, par %s" % [_ligne(fiche, "changé"), _ligne(ancienne, ""), par])
+	return {"ok": true, "id": fiche["id"], "texte": "C'est fait : %s (n° %d), angle %d, taille %s.%s" % [modele["nom"], fiche["id"],
+		fiche["angle"], fiche["taille"], "" if ecrit else " Le fichier n'a pas pu être écrit : ce ne sera pas gardé."]}
+
+
+# Une fiche aux valeurs permises : la maison au quart de tour, la taille dans ses bornes.
+func _fiche(id: int, nom: String, point: Vector3, angle: float, taille: float, par: String) -> Dictionary:
+	var modele: Dictionary = reglages["modeles"][nom]
+	var maison: bool = modele["genre"] == "maison"
+	return {"id": id, "modele": nom, "x": snappedf(point.x, 0.01), "z": snappedf(point.z, 0.01),
+		"angle": posmod(roundi(angle / 90.0) * 90 if maison else roundi(angle), 360),
+		"taille": 1.0 if maison else snappedf(clampf(taille, modele["tailles"][0], modele["tailles"][1]), 0.01), "par": par}
+
+
+func _ligne(fiche: Dictionary, fait: String) -> String:
+	return "n° %d, %s %s en (%.1f ; %.1f), angle %d, taille %s" % [fiche["id"], fiche["modele"], fait, fiche["x"], fiche["z"], fiche["angle"], fiche["taille"]]
+
+
+func _numero(numero: int) -> Dictionary:
+	for fiche: Dictionary in posees:
+		if int(fiche["id"]) == numero:
+			return fiche
+	return {}
+
+
+func _oter_le_noeud(fiche: Dictionary) -> void:
+	if _noeuds.has(fiche["id"]):
+		_noeuds[fiche["id"]].free()
+		_noeuds.erase(fiche["id"])
 
 
 ## Pourquoi [param fiche] ne peut pas être posée ; "" si elle peut.
 func refus_de(fiche: Dictionary) -> String:
+	if reglages["modeles"][fiche["modele"]]["genre"] == "modele":
+		return _refus_du_modele(fiche)
 	var construction := get_node_or_null("../Construction")
 	if construction != null:
 		for case: Vector2i in _cases(fiche):
@@ -97,6 +160,58 @@ func refus_de(fiche: Dictionary) -> String:
 				return raison.left(1).to_lower() + raison.substr(1)
 	var sol := _terrain(_cases(fiche))
 	return sol["refus"] if sol["refus"] != "" else _qui_gene(fiche, sol["y"])
+
+
+# --- Un modèle --------------------------------------------------------------------
+
+# Son repère dans la carte, posé au plus bas du terrain qu'il couvre : rien ne flotte.
+func _repere(fiche: Dictionary, chose: Node3D) -> Dictionary:
+	var tour := Basis(Vector3.UP, deg_to_rad(fiche["angle"])).scaled(Vector3.ONE * float(fiche["taille"]))
+	var ici := Vector3(fiche["x"], 0.0, fiche["z"])
+	var haut := -INF
+	var bas := INF
+	var gene := ""
+	for i in 5:
+		for j in 5:
+			var coin: Vector3 = chose.boite.position + chose.boite.size * Vector3(i / 4.0, 0.0, j / 4.0)
+			var point := ici + tour * Vector3(coin.x, 0.0, coin.z)
+			var touche := _rayon(point + Vector3.UP * 200.0, point + Vector3.DOWN * 40.0, Calques.OBSTACLES)
+			if touche.is_empty():
+				return {"refus": SANS_TERRAIN}
+			if gene == "" and not _est_le_terrain(touche["collider"]):
+				gene = _nom_de(touche["collider"])
+			haut = maxf(haut, touche["position"].y)
+			bas = minf(bas, touche["position"].y)
+	var refus := ""
+	if gene != "":
+		refus = "quelque chose gêne (%s)" % gene
+	elif bas < PlaceDeCombat.NIVEAU_EAU + 0.1:
+		refus = "c'est dans l'eau, ou trop près"
+	elif haut - bas > float(reglages["modeles"][fiche["modele"]].get("pente_m", 1.5)):
+		refus = "le terrain est trop en pente (%.1f m d'un bord à l'autre)" % (haut - bas)
+	return {"refus": refus, "place": Transform3D(tour, Vector3(ici.x, bas, ici.z))}
+
+
+func _refus_du_modele(fiche: Dictionary) -> String:
+	var construction := get_node_or_null("../Construction")
+	if construction != null:
+		var raison: String = construction._refus_du_lieu(Plan.sol(Plan.case_de(Vector3(fiche["x"], 0.0, fiche["z"]))))
+		if raison != "":
+			return raison.left(1).to_lower() + raison.substr(1)
+	var chose := ChosePosee.new(reglages["modeles"][fiche["modele"]])
+	var repere := _repere(fiche, chose)
+	if repere["refus"] != "":
+		chose.free()
+		return repere["refus"]
+	var forme := BoxShape3D.new()
+	forme.size = chose.boite.size * float(fiche["taille"]) + Vector3(0.4, 0.0, 0.4)
+	var demande := PhysicsShapeQueryParameters3D.new()
+	demande.shape = forme
+	var place: Transform3D = repere["place"]
+	demande.transform = Transform3D(place.basis.orthonormalized(), place * chose.boite.get_center() + Vector3.UP * 0.05)
+	demande.collision_mask = Calques.OBSTACLES | Calques.PERSONNAGES
+	chose.free()
+	return _qui_est_la(demande)
 
 
 # La hauteur du plancher, et ce qui empêche. [param cases] : tout ce que prend la maison.
@@ -135,6 +250,10 @@ func _qui_gene(fiche: Dictionary, y: float) -> String:
 	demande.transform = Transform3D(Basis.IDENTITY,
 		Plan.centre(Plan.sol(_case_du_milieu(fiche))) + Vector3.UP * (y + 0.05 + forme.size.y / 2.0))
 	demande.collision_mask = Calques.OBSTACLES | Calques.PERSONNAGES
+	return _qui_est_la(demande)
+
+
+func _qui_est_la(demande: PhysicsShapeQueryParameters3D) -> String:
 	for touche in get_world_3d().direct_space_state.intersect_shape(demande, 32):
 		if touche["collider"].is_in_group("joueur"):
 			return "tu es dessus, recule un peu"
@@ -147,6 +266,19 @@ func _qui_gene(fiche: Dictionary, y: float) -> String:
 
 # Construit le nœud. "" si c'est fait.
 func _monter(fiche: Dictionary) -> String:
+	if reglages["modeles"][fiche["modele"]]["genre"] == "modele":
+		var chose := ChosePosee.new(reglages["modeles"][fiche["modele"]])
+		var repere := _repere(fiche, chose)
+		if repere["refus"] == SANS_TERRAIN:
+			chose.free()
+			return SANS_TERRAIN
+		chose.name = "Posee%d" % fiche["id"]
+		chose.transform = repere["place"]
+		chose.set_meta("milieu", chose.position)
+		chose.set_meta("maquette", fiche["id"])
+		add_child(chose)
+		_noeuds[fiche["id"]] = chose
+		return ""
 	var modele: Dictionary = reglages["modeles"][fiche["modele"]]
 	var cases := _cases(fiche)
 	var sol := _terrain(cases)
@@ -216,7 +348,7 @@ func retirer(quoi: String, corps_vise: Node, par: String) -> Dictionary:
 			_noeuds[fiche["id"]].free()
 			_noeuds.erase(fiche["id"])
 		posees.erase(fiche)
-		_noter("n° %d, %s retiré de (%.1f ; %.1f), angle %d, taille 1, par %s" % [fiche["id"], fiche["modele"], fiche["x"], fiche["z"], fiche["angle"], par])
+		_noter("%s, par %s" % [_ligne(fiche, "retiré"), par])
 	Navigation.refaire(self)
 	var dit: String = "C'est retiré : %s, n° %d." % [reglages["modeles"][a_oter[0]["modele"]]["nom"], a_oter[0]["id"]]
 	if a_oter.size() > 1:
@@ -235,8 +367,16 @@ func _posee_de(noeud: Node) -> Dictionary:
 
 
 func _est_dedans(point: Vector3, fiche: Dictionary) -> bool:
-	var milieu: Vector3 = _noeuds[fiche["id"]].get_meta("milieu")
+	var noeud: Node3D = _noeuds[fiche["id"]]
+	if noeud is ChosePosee:
+		return noeud.boite.grow(0.3).has_point(noeud.global_transform.affine_inverse() * (point + Vector3.UP * 0.3))
+	var milieu: Vector3 = noeud.get_meta("milieu")
 	return Plan.case_de(point) in _cases(fiche) and point.y > milieu.y - 1.0 and point.y < milieu.y + 9.0
+
+
+func _heros_dessus(fiche: Dictionary) -> bool:
+	return _noeuds.has(fiche["id"]) and get_tree().get_nodes_in_group("joueur").any(func(joueur: Node3D) -> bool:
+		return _est_dedans(joueur.global_position, fiche))
 
 
 # --- Où -------------------------------------------------------------------------
@@ -356,8 +496,8 @@ func _lire() -> void:
 			_depart_vu = vu if vu is Array else []
 			for fiche in lecteur.data["posees"]:
 				if _fiche_saine(fiche):
-					posees.append({"id": _suivant(), "modele": fiche["modele"], "x": float(fiche["x"]), "z": float(fiche["z"]),
-						"angle": posmod(roundi(fiche["angle"] / 90.0) * 90, 360), "par": str(fiche.get("par", ""))})
+					posees.append(_fiche(_suivant(), fiche["modele"], Vector3(fiche["x"], 0.0, fiche["z"]), fiche["angle"],
+						fiche.get("taille", 1.0), str(fiche.get("par", ""))))
 				else:
 					_noter("une ligne illisible est laissée de côté")
 		else:
@@ -367,14 +507,15 @@ func _lire() -> void:
 	for fiche: Dictionary in reglages["depart"]:
 		if fiche["cle"] not in _depart_vu:
 			_depart_vu.append(fiche["cle"])
-			posees.append({"id": _suivant(), "modele": fiche["modele"], "x": float(fiche["x"]), "z": float(fiche["z"]),
-				"angle": int(fiche["angle"]), "par": "la maquette de départ"})
+			posees.append(_fiche(_suivant(), fiche["modele"], Vector3(fiche["x"], 0.0, fiche["z"]), fiche["angle"],
+				fiche.get("taille", 1.0), "la maquette de départ"))
 
 
 func _fiche_saine(fiche: Variant) -> bool:
 	return posees.size() < int(reglages["posees_max"]) and fiche is Dictionary and fiche.get("modele") is String \
-		and reglages["modeles"].has(fiche["modele"]) and ["x", "z", "angle"].all(func(cle: String) -> bool:
-			return (fiche.get(cle) is float or fiche.get(cle) is int) and is_finite(fiche[cle]) and absf(fiche[cle]) < 1000.0)
+		and reglages["modeles"].has(fiche["modele"]) and ["x", "z", "angle", "taille"].all(func(cle: String) -> bool:
+			var lu = fiche.get(cle, 1.0 if cle == "taille" else null)  # la première version n'avait pas de taille
+			return (lu is float or lu is int) and is_finite(lu) and absf(lu) < 1000.0)
 
 
 # D'abord à côté, puis à la place : une écriture coupée ne perd rien.
