@@ -8,7 +8,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const BancTalents := preload("res://scripts/banc_talents.gd")
 const TAILLES := [Vector2i(1280, 720), Vector2i(1024, 768), Vector2i(1920, 1017), Vector2i(2560, 1080)]
-const NEUVES := ["Sicaire", "Revenant", "Veilleur", "Chaman", "Fossoyeur", "Druide", "Sentinelle", "Duelliste", "Arpenteur"]
+const NEUVES := ["Rôdeur", "Revenant", "Veilleur", "Chaman", "Fossoyeur", "Druide", "Sentinelle", "Duelliste", "Arpenteur"]
 
 
 ## Tient la place du module de journal (debug_log.gd) et garde ses lignes.
@@ -57,7 +57,9 @@ func _lancer() -> void:
 	_joueur.reinitialiser()
 	_talents.relire_les_arbres({})
 	root.get_node("Sauvegarde").compte.erase("onglet_talents")
-	root.disable_3d = _dossier != ""  # des photos de la fenêtre seule : bien moins à dessiner
+	if _dossier != "":  # la fenêtre seule, dessinée pour les photos seulement
+		root.disable_3d = true
+		RenderingServer.render_loop_enabled = false
 	await _images(5)
 	var journal := FauxJournal.new()
 	root.add_child(journal)
@@ -104,7 +106,7 @@ func _cliquer_l_onglet(numero: int) -> void:
 func _tester_les_onglets(journal: FauxJournal) -> void:
 	print("-- Un onglet par branche --")
 	await _ouvrir()
-	_verifier(_titres() == ["Mon héros", "Pour tous", "Chevalier", "Elfe", "Magicien"], "onglets : %s" % [_titres()])
+	_verifier(_titres() == ["Mon héros", "Pour tous", "Chevalier", "Elfe", "Magicien", "Sicaire"], "onglets : %s" % [_titres()])
 	_verifier(_panneau.onglet() == "tous", "la première fois : %s" % _panneau.onglet())
 	journal.lignes.clear()
 	await _cliquer_l_onglet(4)
@@ -185,10 +187,10 @@ func _tester_beaucoup_de_branches() -> void:
 				if enfant.is_visible_in_tree() and not _panneau._heros.is_ancestor_of(enfant) and enfant != _panneau._heros \
 						and not fenetre.grow(-6.0).encloses(enfant.get_global_rect()):
 					fautes.append("%s dépasse %s" % [enfant.name, enfant.get_global_rect()])
-		_verifier(barre.tab_count == 14 and fautes.is_empty(), "%s : quatorze onglets, tous atteints, rien ne dépasse %s" % [taille, fautes.slice(0, 4)])
+		_verifier(barre.tab_count == 15 and fautes.is_empty(), "%s : quinze onglets, tous atteints, rien ne dépasse %s" % [taille, fautes.slice(0, 4)])
 	root.size = Vector2i(1920, 1017)
 	_panneau.montrer("druide")
-	await _photo("3_quatorze_onglets")
+	await _photo("3_quinze_onglets")
 	root.size = taille_d_avant
 	arbre["branches"] = avant
 	_hud._fermer_tous_les_panneaux()
@@ -199,6 +201,9 @@ func _photo(nom: String) -> void:
 	if _dossier == "":
 		return
 	await _images(4)
+	RenderingServer.render_loop_enabled = true
+	await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("%s/%s.png" % [_dossier, nom])
 	print("PHOTO %s" % nom)
+	RenderingServer.render_loop_enabled = false
