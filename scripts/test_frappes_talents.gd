@@ -289,11 +289,20 @@ func _les_gestes() -> void:
 	_combat.geste_joue.disconnect(noter)
 	await _armer("epee")
 	_combat.lancer("tourbillon_lames")
+	var corps: Skeleton3D = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
+	var main := corps.find_bone("handslot.r")
 	var debout := 0
-	for i in 18:
-		await _secondes(0.1)
-		debout += int(not arbre.get("parameters/action/active"))
-	_verifier(debout == 0, "il tourne tant que le tourbillon dure (%d instants sans geste)" % debout)
+	var avant := INF
+	var tours := 0.0
+	for i in 114:  # 1,9 s
+		await process_frame
+		debout += int(i > 2 and not arbre.get("parameters/action/active"))
+		var ou := corps.get_bone_global_pose(main).origin
+		var angle := atan2(ou.x, ou.z)
+		tours += angle_difference(avant, angle) / TAU if avant != INF else 0.0
+		avant = angle
+	_verifier(debout == 0, "il tourne tant que le tourbillon dure (%d images sans geste)" % debout)
+	_verifier(tours < -3.2 and tours > -4.2, "un tour par passe, dans le sens d'une montre (%.1f tours en 1,9 s)" % tours)
 	await _secondes(0.8)
 	_verifier(not arbre.get("parameters/action/active"), "et il s'arrête avec lui")
 
