@@ -169,11 +169,13 @@ func _planter_la_foret() -> void:
 	var arbres := MultiMesh.new()
 	arbres.transform_format = MultiMesh.TRANSFORM_3D
 	arbres.use_custom_data = true
+	arbres.use_colors = true  # sinon la couleur des points est fausse (voir traces.gd)
 	arbres.mesh = SapinCharge.maille(SapinCharge.ARBRE)
 	arbres.instance_count = places.size()
 	for i in places.size():
 		var taille := hasard.randf_range(fiche["taille"][0], fiche["taille"][1])
 		var base := Basis(Vector3.UP, hasard.randf() * TAU).scaled(Vector3(taille, taille * hasard.randf_range(0.9, 1.2), taille))
+		arbres.set_instance_color(i, Color.WHITE)
 		arbres.set_instance_transform(i, Transform3D(base, sol(places[i]) + Vector3.DOWN * 0.2))
 		arbres.set_instance_custom_data(i, Color(hasard.randf_range(fiche["neige"][0], fiche["neige"][1]), hasard.randf_range(0.8, 1.1), 0.0, 0.0))
 	var foret := MultiMeshInstance3D.new()
