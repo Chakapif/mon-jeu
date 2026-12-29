@@ -74,6 +74,8 @@ var _hors_vue_s := 0.0 # et combien de temps le Sorcier n'y est pas en entier
 var _vie_avant_la_fin := -1
 var _fin_s := 0.0      # du dernier coup au coffre
 var _coups_de_la_fin := 0  # la vie perdue pendant ce temps
+var _vie_vue := -1         # celle du Sorcier, à la dernière ligne de la trace
+var _sans_effet_s := 0     # secondes de trace sans qu'elle baisse
 var _perdus := 0           # éléments détruits par le Sorcier : un passage trop long
 var _faites := {}          # attaque du Sorcier -> combien de fois elle s'est annoncée
 var _coups := {}           # attaque du Sorcier -> combien de ses coups sont tombés
@@ -122,6 +124,7 @@ func _lancer() -> void:
 		_final.sorcier.set_physics_process(false)
 		await _tester_les_ronds_rouges()
 		await _tester_les_trous()
+		await _tester_les_arches_apres_les_zones()
 		await _tester_le_dash_en_sautant()
 		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 		quit(1 if _echecs > 0 else 0)
@@ -746,10 +749,42 @@ func _tracer(temps: float) -> void:
 		sorcier._magie_en_cours, sorcier._sorte, sorcier._reste, "incante " if _pilote._combat.incante() else "",
 		"court " if _joueur.en_deplacement else "", "bouclier " if _pilote._combat.bouclier_leve() else "",
 		sorcier.terrain.bas.surface()])
+	_dire_pourquoi_rien_ne_part(sorcier)
 	if is_instance_valid(_final.passage):
 		var lieu := _final.passage.global_position - _final.dalle.global_position
 		print("      passage (%.1f %.1f %.1f), au sec : %s, saut prévu %s, élan %s" % [lieu.x, lieu.y, lieu.z,
 			sorcier.terrain.porte(_final.passage.global_position), _pilote._saut_prevu, _pilote._elan])
+
+
+# Sa vie ne baisse plus : ce qui empêche de tirer, et, toutes les 10 s, le sol vu de dessus
+# (# du sol, S le Sorcier, J le joueur).
+func _dire_pourquoi_rien_ne_part(sorcier: Node3D) -> void:
+	var vie: int = sorcier.personnage.obtenir_pv()
+	_sans_effet_s = _sans_effet_s + 1 if vie == _vie_vue else 0
+	_vie_vue = vie
+	if _sans_effet_s < 3 or _final.etape != Etape.DUEL:
+		return
+	var combat: Node = _pilote._combat
+	var ciblage := _joueur.get_node("Ciblage")
+	print("      rien depuis %d s : cible %s, touchable %s, refus « %s », occupé %.1f, effet dans %.1f, retenu %s, à terre %s, Sorcier en %s, portée %s" % [
+		_sans_effet_s, ciblage.cible_actuelle(), sorcier.touchable, combat._refus_de_visee(sorcier, {"portee": 40.0}),
+		combat._occupe, combat._effet_dans, _pilote._retenu, _joueur.is_on_floor(),
+		sorcier.global_position - _final.dalle.global_position,
+		Pilote.SORTS.map(func(sort: String) -> float: return combat.recharge_restante(sort))])
+	if _sans_effet_s % 10 != 3:
+		return
+	var terrain: Node3D = sorcier.terrain
+	for z in range(-30, 31, 2):
+		var ligne := ""
+		for x in range(-30, 31, 1):
+			var point: Vector3 = terrain.global_position + Vector3(x, 0.0, z)
+			var signe := "#" if terrain.porte(point) else "."
+			for qui: Array in [[sorcier, "S"], [_joueur, "J"]]:
+				var ecart: Vector3 = (qui[0].global_position - point).abs()
+				if ecart.x <= 0.5 and ecart.z <= 1.0:
+					signe = qui[1]
+			ligne += signe
+		print("      ", ligne)
 
 
 func _vie() -> int:
