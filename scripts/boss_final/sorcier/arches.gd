@@ -46,6 +46,7 @@ func _dresser(dalle: Dalle, element: String) -> void:
 	var arche := Passage.new()
 	arche.name = "Arche_" + element
 	arche.couleur = Color(ReglagesBossFinal.lire("ossature")["couleurs"][element])
+	arche.lieu = element
 	arche.verrouille = true
 	dalle.add_child(arche)
 	arche.transform = Transform3D(Basis.looking_at(-pied, Vector3.UP, true), pied)
