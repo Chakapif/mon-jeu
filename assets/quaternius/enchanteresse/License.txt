@@ -1,0 +1,12 @@
+Livre ouvert et pied de pierre, par Quaternius (https://quaternius.com)
+
+livre_ouvert.glb et pied.glb : licence CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+  « Open Book », https://poly.pizza/m/1A07aI9j2d
+  « Pedestal », https://poly.pizza/m/wUeoDKnFBF
+  Modifications : fichiers renommes ; livre recolore en vieux cuir ; le pied prend
+  la matiere de roche du jeu a l'import (pierre.tres, image de assets/matieres/).
+
+Ce fichier a ete redige pour ce depot : les modeles viennent de notre banque
+(banque/quaternius/, voir ses SOURCES.md), telecharges sur https://poly.pizza.
+Les originaux restent dans la banque.
