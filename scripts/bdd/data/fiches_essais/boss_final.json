@@ -48,6 +48,16 @@
 			"cle": "terrain.reception.fenetre_s"
 		},
 		{
+			"nom": "Sol : taille d'un morceau (m)",
+			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
+			"cle": "terrain.morceaux.taille_m"
+		},
+		{
+			"nom": "Îlots : dérive de chaque côté (m)",
+			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
+			"cle": "terrain.ilots.derive_m"
+		},
+		{
 			"nom": "Dernier assaut (s)",
 			"fichier": "scripts/bdd/data/boss_final/ossature.json",
 			"cle": "assaut.duree_s"

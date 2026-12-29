@@ -271,6 +271,8 @@ Le combat final, en construction : tout l'enchaînement est là, avec le vrai So
 | Le haut et le bas s'inversent toutes les (s), duel par duel | [12.0, 11.0, 10.0, 9.0, 8.0, 0.0] | [12.0, 11.0, 10.0, 9.0, 8.0, 0.0] | `scripts/bdd/data/boss_final/sorcier.json` |
 | Effondrement gravitationnel : force de l'aspiration (m/s) | 5 | 5 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Dash qui annule la chute : secondes avant de toucher | 0.5 | 0.5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Sol : taille d'un morceau (m) | 1.5 | 1.5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Îlots : dérive de chaque côté (m) | 0.3 | 0.3 | `scripts/bdd/data/boss_final/sorcier.json` |
 | Dernier assaut (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
 | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 
