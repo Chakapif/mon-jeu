@@ -72,23 +72,26 @@ func _dessiner_si_voulue() -> void:
 func dessiner() -> void:
 	var debut := Time.get_ticks_msec()
 	var releve := relever()
+	if DisplayServer.get_name() != "headless":  # sans écran, rien ne se dessine jamais
+		await _encrer(releve)
+	get_node("/root/Debug").noter("carte", "parchemin dessiné : %d arbres et rochers, %d montagnes, %d tours, %d ms" % [
+		releve["decor"], releve["montagnes"], releve["tours"], Time.get_ticks_msec() - debut])
+
+
+func _encrer(releve: Dictionary) -> void:
 	var feuille := Feuille.new(releve, reglages())
 	size = Vector2i.ONE * int(reglages()["cote_px"])
 	add_child(feuille)
 	render_target_update_mode = UPDATE_ONCE
-	if DisplayServer.get_name() != "headless":  # sans écran, rien ne se dessine jamais
-		await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
 	# Une vraie image, avec ses réductions : lue de loin sur la grande carte, une
 	# texture de SubViewport scintille.
 	var prise := get_texture().get_image()
-	if prise != null and not prise.is_empty():  # rien à prendre en --headless
-		prise.convert(Image.FORMAT_RGB8)
-		prise.generate_mipmaps()
-		image = ImageTexture.create_from_image(prise)
+	prise.convert(Image.FORMAT_RGB8)
+	prise.generate_mipmaps()
+	image = ImageTexture.create_from_image(prise)
 	feuille.queue_free()
 	size = Vector2i(2, 2)  # rend la mémoire de l'écran caché
-	get_node("/root/Debug").noter("carte", "parchemin dessiné : %d arbres et rochers, %d montagnes, %d tours, %d ms" % [
-		releve["decor"], releve["montagnes"], releve["tours"], Time.get_ticks_msec() - debut])
 
 
 # --- Lire le monde ------------------------------------------------------------------
