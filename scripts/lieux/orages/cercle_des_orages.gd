@@ -214,12 +214,12 @@ func _oublier_les_lances() -> void:
 	_porte_depuis = 0.0
 
 
-# Le héros n'a un Porteur qu'à sa première lance.
+# Il l'a dès qu'il approche : sans lui, F ne prendrait pas la première lance.
 func _ecouter_le_porteur() -> void:
 	if is_instance_valid(_porteur) or heros == null:
 		return
-	_porteur = heros.get_node_or_null(Porteur.NOM)
-	if _porteur != null:
+	_porteur = Porteur.de(heros)
+	if not _porteur.pose.is_connected(_sur_pose):
 		_porteur.pose.connect(_sur_pose)
 
 

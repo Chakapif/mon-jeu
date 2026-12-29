@@ -14,6 +14,7 @@ const MARGE := 0.8
 var style := "lances"
 var rate := 0.0
 var hasard := RandomNumberGenerator.new()
+var prises := 0              # lances prises pendant ce combat
 
 var _heros: CharacterBody3D
 var _combat: Node
@@ -23,6 +24,7 @@ var _etat := -1
 var _vu_a := 0.0
 var _se_trompe := false
 var _appuye := 0.0
+var _tenait := false
 
 
 func _init(heros: CharacterBody3D, lieu: Node3D, comment := "lances") -> void:
@@ -40,6 +42,9 @@ static func tout_relacher() -> void:
 func jouer(delta: float) -> void:
 	_temps += delta
 	_appuye -= delta
+	var tient: bool = _lieu._en_main() != null
+	prises += 1 if tient and not _tenait else 0
+	_tenait = tient
 	tout_relacher()
 	if not _combat.est_vivant() or _lieu.etape == "calme":
 		return
@@ -113,8 +118,7 @@ func _chercher_une_lance() -> void:
 func _appuyer() -> void:
 	if _appuye <= 0.0:
 		_appuye = 0.3
-		var touche := InputEventAction.new()
-		touche.action = "fouiller"
+		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
 		touche.pressed = true
 		Input.parse_input_event(touche)
 
