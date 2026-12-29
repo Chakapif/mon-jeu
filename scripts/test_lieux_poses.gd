@@ -10,6 +10,7 @@ const FICHES := "res://scripts/bdd/data/fiches_essais/%s.json"
 ## nœud sous Essais -> sa fiche
 const POSES := {
 	"RetourDuSorcier": "retour_du_sorcier",
+	"EssaiGarm": "essai_garm",
 }
 
 var _echecs := 0
