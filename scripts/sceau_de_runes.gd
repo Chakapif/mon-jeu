@@ -12,15 +12,16 @@ extends Node3D
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const ROCHE := preload("res://assets/matieres/roche.webp")
 const RELIEF := preload("res://assets/matieres/roche_relief.webp")
-const FUMEE := preload("res://assets/effets/particules/smoke_04.png")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const OR := Color(1.0, 0.76, 0.32)
-const TEINTE := Color(0.42, 0.40, 0.38)  # la roche, sombre et froide
+const TEINTE := Color(0.40, 0.44, 0.50)  # la roche, sombre et froide
 const HAUTE := 0.42          # hauteur d'une pierre, en part du rayon
 const SORT_EN := 0.32        # s : une pierre sort de terre
 const MOTTES := 5            # de terre, entre deux pierres
 const PENCHE := 27.0         # degrés, une fois refermé
 const RUNE_ETEINTE := 0.0
-const RUNE_VIVE := 3.2       # énergie de sa lumière
+const RUNE_VIVE := 1.5       # énergie de sa lumière : plus haut, l'or vire au blanc
+const CREUX := Color(0.035, 0.032, 0.03)
 ## Le vieux futhark, en traits droits dans une boîte d'un sur deux, l'origine en bas.
 const RUNES := [
 	[[0, 0, 0, 2], [0, 2, 1, 1.5], [0, 1.4, 1, 0.9]],              # ansuz
@@ -82,7 +83,10 @@ func _dresser() -> void:
 		add_child(pivot)
 		_pierres.append(pivot)
 		_gravures.append(gravure)
-		_poussieres.append(_poussiere(pivot, large))
+		var nuage := Poussiere.preparer(Vector3(large * 0.5, 0.05, large * 0.3), 9, large * 1.7, Vector3.ZERO, 1.5, Poussiere.TERRE)
+		nuage.position.y = large * 0.3
+		pivot.add_child(nuage)
+		_poussieres.append(nuage)
 	_semer_les_mottes(hasard, roche)
 	_lueur = OmniLight3D.new()
 	_lueur.light_color = couleur
@@ -112,7 +116,7 @@ func _roche() -> StandardMaterial3D:
 
 func _or_de_la_rune() -> StandardMaterial3D:
 	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = Color(0.05, 0.045, 0.04)  # éteinte : un creux noir dans la pierre
+	matiere.albedo_color = CREUX  # éteinte, elle ne se voit pas dans son creux
 	matiere.emission_enabled = true
 	matiere.emission = couleur
 	matiere.emission_energy_multiplier = RUNE_ETEINTE
@@ -159,16 +163,32 @@ func _face(outil: SurfaceTool, coins: Array) -> void:
 		outil.add_vertex(coins[i])
 
 
-# Le même signe des deux côtés : on le lit de dehors comme de dedans.
+# Le même signe des deux côtés : on le lit de dehors comme de dedans. Un creux noir taillé
+# dans la pierre, et au fond un filet de lumière.
 func _graver(rune: Array, large: float, haute: float, epaisse: float, gravure: StandardMaterial3D) -> MeshInstance3D:
+	var creux := StandardMaterial3D.new()
+	creux.albedo_color = CREUX
+	creux.roughness = 1.0
+	creux.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var vue := MeshInstance3D.new()
+	var maille := ArrayMesh.new()
+	_tracer(maille, rune, Vector3(large, haute, epaisse / 2.0 + 0.004), large * 0.13)
+	_tracer(maille, rune, Vector3(large, haute, epaisse / 2.0 + 0.008), large * 0.055)
+	vue.mesh = maille
+	vue.set_surface_override_material(0, creux)
+	vue.set_surface_override_material(1, gravure)
+	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return vue
+
+
+# [param pierre] : sa largeur, sa hauteur, et la distance de son milieu à la gravure.
+func _tracer(maille: ArrayMesh, rune: Array, pierre: Vector3, trait_m: float) -> void:
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var trait_m := large * 0.1
 	for cote: float in [-1.0, 1.0]:
-		var z := cote * (epaisse / 2.0 + 0.006)
 		for t: Array in rune:
-			var a := Vector3((t[0] - 0.5) * cote * large * 0.46, haute * (0.3 + t[1] * 0.24), z)
-			var b := Vector3((t[2] - 0.5) * cote * large * 0.46, haute * (0.3 + t[3] * 0.24), z)
+			var a := Vector3((t[0] - 0.5) * cote * pierre.x * 0.46, pierre.y * (0.3 + t[1] * 0.24), cote * pierre.z)
+			var b := Vector3((t[2] - 0.5) * cote * pierre.x * 0.46, pierre.y * (0.3 + t[3] * 0.24), cote * pierre.z)
 			var long := (b - a).normalized() * trait_m / 2.0
 			var travers := long.cross(Vector3.BACK)
 			a -= long
@@ -176,11 +196,7 @@ func _graver(rune: Array, large: float, haute: float, epaisse: float, gravure: S
 			for sommet: Vector3 in [a - travers, a + travers, b + travers, a - travers, b + travers, b - travers]:
 				outil.set_normal(Vector3.BACK * cote)
 				outil.add_vertex(sommet)
-	var vue := MeshInstance3D.new()
-	vue.mesh = outil.commit()
-	vue.material_override = gravure
-	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return vue
+	outil.commit(maille)
 
 
 # La terre se soulève en suivant le bord : des mottes de roche, toutes différentes.
@@ -199,41 +215,6 @@ func _semer_les_mottes(hasard: RandomNumberGenerator, roche: Material) -> void:
 	_mottes.multimesh = lot
 	_mottes.material_override = roche
 	add_child(_mottes)
-
-
-func _poussiere(pivot: Node3D, large: float) -> CPUParticles3D:
-	var nuage := CPUParticles3D.new()
-	nuage.emitting = false
-	nuage.one_shot = true
-	nuage.amount = 7
-	nuage.lifetime = 0.9
-	nuage.explosiveness = 0.85
-	nuage.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	nuage.emission_sphere_radius = large * 0.6
-	nuage.direction = Vector3.UP
-	nuage.spread = 70.0
-	nuage.initial_velocity_min = 0.4
-	nuage.initial_velocity_max = 1.3
-	nuage.gravity = Vector3(0.0, -0.6, 0.0)
-	nuage.angle_max = 360.0
-	nuage.scale_amount_min = large * 0.9
-	nuage.scale_amount_max = large * 2.0
-	var fondu := Gradient.new()
-	fondu.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
-	fondu.colors = PackedColorArray([Color(0.36, 0.33, 0.3, 0.0), Color(0.36, 0.33, 0.3, 0.4), Color(0.36, 0.33, 0.3, 0.0)])
-	nuage.color_ramp = fondu
-	var image := QuadMesh.new()
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_texture = FUMEE
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.vertex_color_use_as_albedo = true
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	matiere.roughness = 1.0
-	image.material = matiere
-	nuage.mesh = image
-	nuage.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pivot.add_child(nuage)
-	return nuage
 
 
 func allumees() -> int:
@@ -277,7 +258,7 @@ func fermer(tient_s := 1.0) -> void:
 		_pierres[i].get_child(0).position.y = 0.0
 		_poussieres[i].restart()
 		fin.tween_property(_pierres[i], "rotation:x", -deg_to_rad(PENCHE), 0.16).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUART)
-		_gravures[i].emission_energy_multiplier = RUNE_VIVE * 2.5
+		_gravures[i].emission_energy_multiplier = RUNE_VIVE * 1.8
 		fin.tween_property(_gravures[i], "emission_energy_multiplier", RUNE_VIVE * 0.6, maxf(tient_s, 0.2))
 	_lueur.light_energy = 5.0
 	fin.tween_property(_lueur, "light_energy", 0.8, maxf(tient_s, 0.2)).set_ease(Tween.EASE_OUT)
