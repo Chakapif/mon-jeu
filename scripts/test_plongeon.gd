@@ -95,6 +95,9 @@ func _rate() -> void:
 	_verifier(images > 0 and images < 70, "il touche le sol en %.1f s" % (images / 60.0))
 	_verifier(_chocs.size() == 1 and _chocs[0][1].is_empty() and _chocs[0][0] > 0.3, "personne dessous : choc dans le vide")
 	_verifier("[plongeon] choc en (" in _journal(), "le journal garde le choc")
+	await _images(3)
+	var clip := String(_joueur.animation_player.current_animation)
+	_verifier(clip == "plongeon/" + _reglages["choc_geste"] and not _joueur.get_node("ArbreAnimation").active, "au choc, un genou à terre (%s)" % clip)
 	await _images(15)
 	var ici := _joueur.global_position
 	Input.action_press("avancer")
@@ -103,7 +106,7 @@ func _rate() -> void:
 	await _images(60)
 	Input.action_release("avancer")
 	_verifier(not _plongeon.en_cours() and _joueur.global_position.distance_to(ici) > 2.0, "puis il repart")
-	_verifier(absf(_joueur.knight.rotation.x) < 0.01, "debout")
+	_verifier(absf(_joueur.knight.rotation.x) < 0.01 and _joueur.get_node("ArbreAnimation").active, "debout")
 	# La règle de la carte, comptée depuis le départ du plongeon (au mètre près).
 	var perdu := pv - _perso.obtenir_pv()
 	_verifier(perdu >= Chute.degats(14.5, pv) and perdu <= Chute.degats(16.5, pv) and perdu > 0,
