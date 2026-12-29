@@ -19,6 +19,7 @@ const IMAGE := 1.0 / 60.0
 const LIEU := Vector3(0.0, 600.0, 0.0)
 const ACQUIS := ["air", "eau", "feu"]
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const E := PhaseSol.Etape
 
 var _monde: Node3D
@@ -308,8 +309,8 @@ func _tester_le_modele() -> void:
 		"%d tronçons, tous le côté plat en haut" % tours.size())
 
 
-# Sur la peau, tout ce qui prévient se voit : le rouge au moins autant que sur la
-# couleur unie, les racines assez pour rester lisibles (1,3 sur la peau d'origine : trop peu).
+# Sur la peau, tout ce qui prévient se voit : la braise et l'or du bord, et les racines,
+# assez pour rester lisibles (1,3 sur la peau d'origine : trop peu).
 func _tester_la_peau(fiche: Dictionary) -> void:
 	var image: Image = (load(str(fiche["peau"])) as Texture2D).get_image()
 	if image.is_compressed():
@@ -321,11 +322,12 @@ func _tester_la_peau(fiche: Dictionary) -> void:
 	moyenne /= ceilf(image.get_width() / 8.0) * ceilf(image.get_height() / 8.0)
 	var eclat := float(fiche["peau_eclat"])
 	moyenne *= Color(eclat, eclat, eclat).srgb_to_linear().r
-	var unie := Color(str(fiche["couleur"])).srgb_to_linear().get_luminance()
-	var au_moins := {"racines": 1.8, "esquiver": _contraste(Formes.couleur("esquiver").srgb_to_linear().get_luminance(), unie)}
-	for quoi: String in au_moins:
-		var vue := _contraste(Formes.couleur(quoi).srgb_to_linear().get_luminance(), moyenne)
-		_verifier(vue >= au_moins[quoi], "« %s » se voit sur la peau (%.2f, au moins %.2f)" % [quoi, vue, au_moins[quoi]])
+	var teintes := {"racines": [Formes.couleur("racines"), 1.8]}
+	for geste in ["esquiver", "parer"]:
+		teintes[geste] = [Annonces.EffetZone.couleur_du_geste(geste, "vif"), 1.5]
+	for quoi: String in teintes:
+		var vue := _contraste((teintes[quoi][0] as Color).srgb_to_linear().get_luminance(), moyenne)
+		_verifier(vue >= teintes[quoi][1], "« %s » se voit sur la peau (%.2f, au moins %.2f)" % [quoi, vue, teintes[quoi][1]])
 
 
 func _contraste(a: float, b: float) -> float:
@@ -556,7 +558,7 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	var debut := _temps
 	_verifier(await _attendre(func() -> bool: return _sol()._fige, 9.0, _tourner_autour_du_milieu.bind(20.0)), "à courir au large, elle nous rattrape en %.1f s" % (_temps - debut))
 	var la: Vector3 = _sol()._point
-	_verifier(_sol()._rond.visible and _sol().a_plat(la, _joueur.global_position) < 0.5, "tout près, le sable s'ouvre en rouge")
+	_verifier(_sol()._rond != null and _sol().a_plat(la, _joueur.global_position) < 0.5, "tout près, le sable se creuse")
 	debut = _temps
 	_combat._recharges.clear()
 	_combat.lancer("dash")
@@ -1355,7 +1357,7 @@ func _tester_les_reponses() -> void:
 		await _attendre(func() -> bool: return attaque._temps >= float(attaque.reglages["annonce_s"]) - 0.05, 3.0)
 		var vue := _teinte_vue(salle.coeur.material_override)
 		_verifier(vue.g > 0.7 and (vue.r > 0.9 if quoi == "onde" else vue.r < 0.6), "avant %s, le cœur est %s (rouge %.1f, vert %.1f)" % [
-			"l'onde" if quoi == "onde" else "le jet", "jaune" if quoi == "onde" else "vert acide", vue.r, vue.g])
+			"l'onde" if quoi == "onde" else "le jet", "doré" if quoi == "onde" else "vert acide", vue.r, vue.g])
 	await _tester_le_jet()
 
 

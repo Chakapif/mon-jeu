@@ -10,6 +10,8 @@ extends Node3D
 ## Le sable se soulève et se fend sur son passage ; la trace retombe peu à peu.
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
+const FENTE := preload("res://scripts/boss_final/terre/fente_du_sable.gdshader")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const PAS_M := 0.5       # entre deux points de la trace
 const TALUS_M := 1.5     # demi-largeur du sable soulevé
@@ -29,6 +31,7 @@ var _bosse: MeshInstance3D
 var _sable: MeshInstance3D
 var _fente: MeshInstance3D
 var _gerbe: CPUParticles3D
+var _brume: CPUParticles3D  # la poussière qu'elle traîne
 
 
 func preparer(reglages: Dictionary) -> void:
@@ -57,17 +60,19 @@ func preparer(reglages: Dictionary) -> void:
 	_gerbe.spread = 35.0
 	_gerbe.initial_velocity_min = 2.0
 	_gerbe.initial_velocity_max = 4.5
-	var grain := BoxMesh.new()
-	grain.size = Vector3.ONE * 0.14
-	grain.material = Formes.matiere(Formes.couleur("sable").darkened(0.25))
-	_gerbe.mesh = grain
+	_gerbe.mesh = Formes.grain(0.13, Formes.couleur("sable").darkened(0.25))
 	add_child(_gerbe)
+	_brume = Formes.poussiere(1.1, 26, 1.8)
+	add_child(_brume)
 	cacher()
 
 
-## La lueur de la fente, seule chose à changer pour lui donner un autre style.
+## La matière de la fente, seule chose à changer pour lui donner un autre style.
 static func lueur() -> Material:
-	return Formes.matiere(Formes.couleur("esquiver").darkened(0.35), 0.8)
+	var habit := ShaderMaterial.new()
+	habit.shader = FENTE
+	Annonces.teinter(habit, "esquiver")
+	return habit
 
 
 ## Il s'enfonce en [param depuis], tourné vers [param vers] : la ligne part de là.
@@ -79,6 +84,7 @@ func partir(depuis: Vector3, vers: Vector3) -> void:
 	_trace.clear()
 	_bosse.visible = true
 	_gerbe.emitting = true
+	_brume.emitting = true
 	_poser()
 	_bosse.reset_physics_interpolation()
 
@@ -102,6 +108,7 @@ func aller(but: Vector3, vite: float, delta: float) -> void:
 		cap = rotate_toward(cap, atan2(vers.x, vers.z), 6.0 * delta)
 	_bosse.visible = true
 	_gerbe.emitting = true
+	_brume.emitting = true
 	_glisser(vers.limit_length(vite * delta))
 
 
@@ -109,6 +116,7 @@ func aller(but: Vector3, vite: float, delta: float) -> void:
 func finir() -> void:
 	_bosse.visible = false
 	_gerbe.emitting = false
+	_brume.emitting = false
 
 
 func cacher() -> void:
@@ -137,6 +145,7 @@ func _poser() -> void:
 	_bosse.global_position = tete
 	_bosse.rotation.y = cap
 	_gerbe.global_position = tete
+	_brume.global_position = tete + Vector3.UP * 0.5
 
 
 # --- La trace ---------------------------------------------------------------------------
@@ -196,5 +205,7 @@ func _dessiner() -> void:
 
 static func _relier(outil: SurfaceTool, avant: Array[Vector3], ici: Array[Vector3]) -> void:
 	for k in avant.size() - 1:
-		for coin: Vector3 in [avant[k], ici[k], ici[k + 1], avant[k], ici[k + 1], avant[k + 1]]:
-			outil.add_vertex(coin)
+		var coins := [[avant, k], [ici, k], [ici, k + 1], [avant, k], [ici, k + 1], [avant, k + 1]]
+		for coin: Array in coins:
+			outil.set_uv(Vector2(float(coin[1]) / (ici.size() - 1), 0.0))
+			outil.add_vertex(coin[0][coin[1]])

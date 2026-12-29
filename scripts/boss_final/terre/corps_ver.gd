@@ -11,6 +11,8 @@ const ANNEAUX := 9
 ## Secondes pour sortir et pour rentrer.
 const SORTIE := 0.35
 const RENTREE := 0.6
+## Assommé, il titube : son corps roule de tant de degrés, d'un côté puis de l'autre.
+const TITUBE_DEG := 7.0
 
 var tete: Node3D
 
@@ -19,6 +21,9 @@ var _pas := 0.0           # entre deux anneaux
 var _courbe := Curve3D.new()
 var _avance := 0.0        # où est la tête sur la courbe
 var _geste: Tween
+var _titube := -1.0       # secondes depuis qu'il est assommé ; négatif : il ne l'est pas
+var _couches := {}        # morceau -> sa pose, sans le roulis
+var _pluie: CPUParticles3D  # le sable qui retombe de son dos
 
 
 func _init(rayon := 2.2) -> void:
@@ -29,6 +34,8 @@ func _init(rayon := 2.2) -> void:
 		var anneau := Formes.anneau(rayon * lerpf(1.0, 0.8, float(i) / ANNEAUX), _pas * 1.05)
 		_anneaux.append(anneau)
 		add_child(anneau)
+	_pluie = Formes.sable_qui_retombe(rayon * 1.3)
+	add_child(_pluie)
 	visible = false
 
 
@@ -57,6 +64,10 @@ func se_coucher(point: Vector3, depuis: Vector3) -> void:
 	var recul := _a_plat(depuis - point) * 9.0
 	_sortir([point + recul + Vector3.DOWN * 14.0, point + recul, point + recul * 0.6 + Vector3.UP * 3.2,
 		point + recul * 0.25 + Vector3.UP * 2.2, point + Vector3.UP * 0.9])
+	_titube = 0.0
+	_pluie.global_position = point + recul * 0.3 + Vector3.UP * 3.0
+	_pluie.reset_physics_interpolation()
+	_pluie.emitting = true
 
 
 func rentrer() -> void:
@@ -75,6 +86,18 @@ func cacher() -> void:
 func _a_plat(vers: Vector3) -> Vector3:
 	vers.y = 0.0
 	return vers.normalized() if vers.length() > 0.1 else Vector3.BACK
+
+
+# Le roulis, des anneaux jusqu'à la tête : il ne touche pas aux places, seulement aux poses.
+func _physics_process(delta: float) -> void:
+	if _titube < 0.0:
+		return
+	_titube += delta
+	var force := deg_to_rad(TITUBE_DEG) * smoothstep(SORTIE, SORTIE + 0.4, _titube)
+	for morceau: Node3D in _couches:
+		var rang := _anneaux.find(morceau) + 1
+		morceau.global_transform = _couches[morceau].rotated_local(Vector3.BACK, force * sin(_titube * 2.3 - rang * 0.45)) \
+			.rotated_local(Vector3.UP, force * 0.7 * sin(_titube * 1.5) * (1.0 if rang == 0 else 0.0))
 
 
 func _sortir(points: Array) -> void:
@@ -96,6 +119,8 @@ func _rentrer_ensuite() -> void:
 
 
 func _arreter_le_geste() -> void:
+	_titube = -1.0
+	_pluie.emitting = false
 	if _geste != null:
 		_geste.kill()
 
@@ -122,3 +147,4 @@ func _poser(morceau: Node3D, distance: float) -> void:
 		devant = Vector3.UP
 	var haut := Vector3.UP if absf(devant.y) < 0.95 else Vector3.BACK
 	morceau.global_transform = Transform3D(Basis.looking_at(-devant, haut), ici)
+	_couches[morceau] = morceau.global_transform

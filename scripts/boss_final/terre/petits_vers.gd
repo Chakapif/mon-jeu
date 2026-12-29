@@ -6,7 +6,7 @@ extends Node3D
 ## pour ressortir plus près. Un coup les tue. Ils attaquent aussi pendant les ruades,
 ## qui en éjectent parfois ; d'autres sortent peu après.
 ##
-## La morsure : l'un d'eux se dresse et jaunit, puis se jette. On la pare, on s'écarte ou
+## La morsure : l'un d'eux se dresse, bordé d'or, puis se jette. On la pare, on s'écarte ou
 ## on le tue. Elle étourdit : étourdi quand une ruade arrive, on est éjecté. Mais aucune
 ## ne tombe à l'instant où il faut sauter ou dasher : jamais deux gestes contraires.
 ## Réglages : terre.json, « dos », « petits_vers ».

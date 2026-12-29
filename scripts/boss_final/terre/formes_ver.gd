@@ -6,7 +6,8 @@ extends RefCounted
 ## (« modele_tete », « modele_anneau »). Ils font 1 m de rayon et l'anneau 1 m de
 ## long, centré ; l'avant vers +Z. Chemin vide : les formes simples d'ici.
 
-const FUMEE := preload("res://assets/effets/particules/smoke_04.png")
+## Une fumée filmée, en 8 images sur 8 (la même que les annonces, effets_zone/).
+const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 
 const COTES := 12
 
@@ -298,22 +299,134 @@ static func torrent(demi_largeur: float, longueur: float) -> Node3D:
 	return racine
 
 
-## Le sable soulevé : il s'écarte en rond, jusqu'à [param rayon] mètres, et retombe seul.
-static func nuage(parent: Node3D, point: Vector3, rayon: float, bouffees := 26) -> void:
+## Un paquet de sable qui vole, et la traîne qu'il laisse.
+static func paquet_de_sable(rayon: float) -> Node3D:
+	var racine := Node3D.new()
+	var sable := couleur("sable")
+	for traine: bool in [false, true]:
+		var bouffee := QuadMesh.new()
+		bouffee.size = Vector2.ONE * rayon * 1.7
+		bouffee.material = _de_fumee()
+		var nuee := CPUParticles3D.new()
+		nuee.mesh = bouffee
+		nuee.amount = 34 if traine else 16
+		nuee.anim_offset_max = 1.0
+		nuee.anim_speed_max = 0.4
+		nuee.lifetime = 0.9 if traine else 0.35
+		nuee.preprocess = 0.0 if traine else 0.35
+		nuee.local_coords = not traine
+		nuee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nuee.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		nuee.emission_sphere_radius = rayon * 0.45
+		nuee.spread = 180.0
+		nuee.initial_velocity_max = rayon * 0.5
+		nuee.gravity = Vector3.DOWN * (5.0 if traine else 0.0)
+		nuee.angle_max = 360.0
+		nuee.scale_amount_min = 0.5 if traine else 0.7
+		nuee.scale_amount_max = 1.0
+		var voile := Gradient.new()
+		voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.25), 0.5 if traine else 0.9), Color(sable, 0.0)]
+		voile.offsets = [0.0, 0.2, 1.0]
+		nuee.color_ramp = voile
+		racine.add_child(nuee)
+	return racine
+
+
+## Un grain de sable, de la taille d'un gravier : à quelques faces, jamais un cube.
+static func grain(taille: float, teinte: Color) -> SphereMesh:
+	var un := SphereMesh.new()
+	un.radius = taille / 2.0
+	un.height = taille
+	un.radial_segments = 5
+	un.rings = 1
+	un.material = matiere(teinte)
+	return un
+
+
+## La poussière qui flotte au ras du sol, sur [param rayon] mètres. Éteinte.
+static func poussiere(rayon: float, bouffees: int, taille: float) -> CPUParticles3D:
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2.ONE * taille
+	bouffee.material = _de_fumee()
+	var nuee := CPUParticles3D.new()
+	nuee.mesh = bouffee
+	nuee.amount = bouffees
+	nuee.anim_offset_max = 1.0
+	nuee.anim_speed_max = 0.4
+	nuee.lifetime = 1.2
+	nuee.emitting = false
+	nuee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nuee.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	nuee.emission_box_extents = Vector3(rayon, 0.1, rayon)
+	nuee.direction = Vector3.UP
+	nuee.spread = 60.0
+	nuee.initial_velocity_max = 1.2
+	nuee.gravity = Vector3.ZERO
+	nuee.angle_max = 360.0
+	nuee.scale_amount_min = 0.6
+	var sable := couleur("sable")
+	var voile := Gradient.new()
+	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.1), 0.32), Color(sable, 0.0)]
+	voile.offsets = [0.0, 0.3, 1.0]
+	nuee.color_ramp = voile
+	return nuee
+
+
+## Des filets de sable qui retombent d'un corps, sur [param rayon] mètres autour. Éteint.
+static func sable_qui_retombe(rayon: float) -> CPUParticles3D:
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2(0.35, 0.9)
+	bouffee.material = _de_fumee()
+	var pluie := CPUParticles3D.new()
+	pluie.mesh = bouffee
+	pluie.amount = 46
+	pluie.anim_offset_max = 1.0
+	pluie.anim_speed_max = 0.4
+	pluie.lifetime = 0.8
+	pluie.emitting = false
+	pluie.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pluie.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	pluie.emission_sphere_radius = rayon
+	pluie.spread = 8.0
+	pluie.direction = Vector3.DOWN
+	pluie.initial_velocity_max = 0.8
+	pluie.gravity = Vector3.DOWN * 7.0
+	pluie.scale_amount_min = 0.5
+	pluie.scale_amount_max = 1.4
+	var sable := couleur("sable")
+	var voile := Gradient.new()
+	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.15), 0.6), Color(sable, 0.0)]
+	voile.offsets = [0.0, 0.2, 1.0]
+	pluie.color_ramp = voile
+	return pluie
+
+
+static func _de_fumee() -> StandardMaterial3D:
 	if _fumee == null:
 		_fumee = StandardMaterial3D.new()
 		_fumee.albedo_texture = FUMEE
+		_fumee.albedo_color = Color(1.6, 1.6, 1.6)  # ses images sont grises
 		_fumee.vertex_color_use_as_albedo = true
 		_fumee.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_fumee.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_fumee.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		_fumee.billboard_keep_scale = true
+		_fumee.particles_anim_h_frames = 8
+		_fumee.particles_anim_v_frames = 8
+		_fumee.particles_anim_loop = true
+	return _fumee
+
+
+## Le sable soulevé : il s'écarte en rond, jusqu'à [param rayon] mètres, et retombe seul.
+static func nuage(parent: Node3D, point: Vector3, rayon: float, bouffees := 26) -> void:
 	var bouffee := QuadMesh.new()
 	bouffee.size = Vector2.ONE * rayon * 0.9
-	bouffee.material = _fumee
+	bouffee.material = _de_fumee()
 	var nuee := CPUParticles3D.new()
 	nuee.mesh = bouffee
 	nuee.amount = bouffees
+	nuee.anim_offset_max = 1.0
+	nuee.anim_speed_max = 0.4
 	nuee.lifetime = 1.5
 	nuee.one_shot = true
 	nuee.explosiveness = 0.95
