@@ -24,9 +24,12 @@ func poser(joueurs: Array, environnement: Environment, astre: DirectionalLight3D
 		if soleil != astre and soleil.visible and not soleil in _soleils:
 			soleil.visible = false
 			_soleils.append(soleil)
+	_noter("ciel de la plateforme posé : %d caméra(s), %d soleil(s) éteint(s), vue à %d m" % [_cameras.size(), _soleils.size(), roundi(vue_m)])
 
 
 func rendre() -> void:
+	if not _cameras.is_empty() or not _soleils.is_empty():
+		_noter("ciel de la carte rendu : %d caméra(s), %d soleil(s) rallumé(s)" % [_cameras.size(), _soleils.size()])
 	for camera in _cameras:
 		if is_instance_valid(camera):
 			camera.environment = _cameras[camera][0]
@@ -40,3 +43,10 @@ func rendre() -> void:
 
 func _exit_tree() -> void:
 	rendre()
+
+
+# Au journal de partie (README_debug.md).
+func _noter(message: String) -> void:
+	var debug := get_node_or_null("/root/Debug") if is_inside_tree() else null
+	if debug != null:
+		debug.noter("boss_final", message)
