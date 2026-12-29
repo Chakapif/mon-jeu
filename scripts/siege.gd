@@ -154,8 +154,12 @@ func commencer(a_la_vague := 1) -> bool:
 	return true
 
 
+# Celui de la grande tour. Un coffre posé par le joueur dans sa maison a la donnée « place ».
 func _coffre() -> Node3D:
-	return get_tree().get_first_node_in_group("coffre_personnel") as Node3D
+	for coffre: Node3D in get_tree().get_nodes_in_group("coffre_personnel"):
+		if not coffre.has_meta("place"):
+			return coffre
+	return null
 
 
 func _changer(voulu: Etat, attente := 0.0) -> void:
