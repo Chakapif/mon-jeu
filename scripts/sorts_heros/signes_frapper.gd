@@ -34,7 +34,8 @@ func _ready() -> void:
 		if capacite["id"] == _frappes.BRUTAL:
 			_image_du_brutal = Engine.get_physics_frames()
 		elif capacite["id"] == EVENTAIL:
-			_effets.decocher(_monde(), _joueur.global_position, Vector3(sin(_joueur.cap), 0.0, cos(_joueur.cap))))
+			_effets.decocher(_monde(), _joueur.global_position, Vector3(sin(_joueur.cap), 0.0, cos(_joueur.cap)),
+				int(capacite["nombre"]), deg_to_rad(float(capacite["ecart_degres"]))))
 	combat.coup_porte.connect(_sur_coup)
 	_monde().child_entered_tree.connect(_sur_arrivant)
 	get_node("/root/Joueur").coup_donne.connect(_sur_blessure)

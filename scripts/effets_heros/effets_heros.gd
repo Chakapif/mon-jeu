@@ -120,6 +120,8 @@ static func nom_du_tir(capacite: Dictionary) -> String:
 	if capacite.get("effet_visuel", "") != "":
 		return ""  # le feu et la foudre ont leur propre dessin
 	var fiche: Dictionary = reglages()["tirs"]
+	if fiche["par_sort"].has(capacite.get("id", "")):
+		return fiche["par_sort"][capacite["id"]]
 	var nom: String = fiche["par_geste"].get(capacite.get("animation", ""), fiche["autre"])
 	return nom + "_fort" if tir_fort(capacite) else nom
 

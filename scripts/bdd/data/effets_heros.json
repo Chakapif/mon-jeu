@@ -4,8 +4,8 @@
 	"maximum": 14,
 	"_matieres": "Ce qu'arrache un coup, selon le début de l'identifiant du personnage (pnjs.json) : effets « impact_… ». Sinon « corps » ; un mur ou un arbre : « decor ».",
 	"matieres": { "squelette": "os", "mannequin": "decor" },
-	"_tirs": "par_geste : la traînée selon le geste de tir de l'arme ; « _fort » s'ajoute pour les sorts de la liste.",
-	"tirs": { "par_geste": { "Ranged_Bow_Release": "fleche", "Throw": "lame_lancee" }, "autre": "carreau", "forts": ["tir_puissant", "tir_en_eventail"] },
+	"_tirs": "par_geste : la traînée selon le geste de tir de l'arme ; « _fort » s'ajoute pour les sorts de la liste. par_sort : une traînée à lui.",
+	"tirs": { "par_sort": { "tir_en_eventail": "eventail" }, "par_geste": { "Ranged_Bow_Release": "fleche", "Throw": "lame_lancee" }, "autre": "carreau", "forts": ["tir_puissant", "tir_en_eventail"] },
 	"_trainees": "couleur, force (éclat), voile (l'air remué autour du trait vif), finesse (plus haut : trait plus fin). Sans largeur_m, c'est une lame.",
 	"trainees": {
 		"lame": { "duree_s": 0.14, "couleur": "b4babf", "force": 0.7, "voile": 0.4 },
@@ -13,6 +13,7 @@
 		"fleche_fort": { "duree_s": 0.24, "largeur_m": 0.16, "couleur": "cbc6b8", "force": 0.7, "voile": 0.6, "finesse": 6.0 },
 		"carreau": { "duree_s": 0.12, "largeur_m": 0.08, "couleur": "b2b9be", "force": 0.8, "voile": 0.4, "finesse": 4.0 },
 		"carreau_fort": { "duree_s": 0.2, "largeur_m": 0.14, "couleur": "bfbeb6", "force": 0.75, "voile": 0.5, "finesse": 5.0 },
+		"eventail": { "duree_s": 0.36, "largeur_m": 0.26, "couleur": "d2cdbf", "force": 0.8, "voile": 0.85, "finesse": 7.0 },
 		"lame_lancee": { "duree_s": 0.09, "largeur_m": 0.1, "couleur": "b6bdc4", "force": 0.75, "voile": 0.5, "finesse": 4.0 },
 		"sort_immediat": { "duree_s": 0.3, "largeur_m": 0.05, "couleur": "b9cad6", "force": 0.75, "voile": 0.35, "finesse": 3.5 },
 		"vie_reprise": { "duree_s": 0.28, "largeur_m": 0.07, "couleur": "a3352b", "force": 0.9, "voile": 0.4, "finesse": 3.5 },

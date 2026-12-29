@@ -472,7 +472,7 @@ func finir_la_ronde(e: Node3D) -> void:
 func abattre(monde: Node3D, point: Vector3) -> Node3D:
 	var r: Dictionary = sorts["coup_brutal"]
 	var rayon: float = r["choc_m"]
-	_fendre(monde, point, rayon, "cratere")
+	_fendre(monde, point, rayon, "cratere", r["fente_m"])
 	var e := _ouvrir(monde, "CoupBrutal", point, rayon * 1.5, 3.6)
 	_onde_dans_l_air(e, rayon * 1.6, 0.35)
 	var mottes: Array[Dictionary] = []
@@ -504,23 +504,33 @@ func faire_sauter(monde: Node3D, point: Vector3, rayon: float) -> Node3D:
 
 ## L'éventail part : la corde claque, l'air cogne devant l'arc et couche la poussière et l'herbe
 ## sous les flèches.
-func decocher(monde: Node3D, pied: Vector3, devant: Vector3) -> Node3D:
+func decocher(monde: Node3D, pied: Vector3, devant: Vector3, fleches: int, ecart: float) -> Node3D:
 	var r: Dictionary = sorts["eventail"]
-	var e := _ouvrir(monde, "Decoche", pied, r["loin_m"], 2.4)
-	_onde_dans_l_air(e, 0.9, 0.22)
+	var loin: float = r["loin_m"]
+	var e := _ouvrir(monde, "Decoche", pied, loin, 2.4)
+	_onde_dans_l_air(e, 1.3, 0.25)
 	var claire := Color(str(sorts["poussiere"]))
 	var quoi: Array[Dictionary] = []
-	for i in int(r["bouffees"]):
-		var sens := devant.rotated(Vector3.UP, deg_to_rad(float(r["demi_angle"])) * (i % 3 - 1) + randf_range(-0.07, 0.07))
-		var ou := sens * randf_range(0.7, 2.2)
-		ou.y = _au_sol(e, ou) + 0.15
-		quoi.append(_bouffee(ou, sens * randf_range(1.5, float(r["loin_m"])) + Vector3.UP * randf_range(0.0, 0.3),
-			randf_range(0.5, 1.1), randf_range(0.45, 0.85), 0.05 * randf(), claire, 0.6))
-	_fumer(e, quoi, float(r["loin_m"]) * 1.6, {"arrive_s": 0.4, "monte": 0.15})
 	var mottes: Array[Dictionary] = []
-	for i in int(r["debris"]):
-		var sens := devant.rotated(Vector3.UP, randf_range(-0.6, 0.6))
-		mottes.append(_morceau(sens * randf_range(0.6, 1.8), sens * randf_range(2.0, 5.5) + Vector3.UP * randf_range(1.0, 2.6), randf_range(0.03, 0.10), 0.3))
+	for f in fleches:
+		var sens := devant.rotated(Vector3.UP, (f - (fleches - 1) * 0.5) * ecart)
+		# Couchée sous chaque flèche, l'une après l'autre : de dos, on voit trois sillages s'ouvrir.
+		for i in int(r["bouffees"]):
+			var part := (i + randf()) / float(r["bouffees"])
+			var ou := sens.rotated(Vector3.UP, randf_range(-0.05, 0.05)) * lerpf(0.8, loin, part)
+			ou.y = _au_sol(e, ou) + 0.12
+			quoi.append(_bouffee(ou, sens * randf_range(0.5, 1.2) + Vector3.UP * randf_range(0.1, 0.5),
+				lerpf(0.5, 1.0, part) * randf_range(0.8, 1.2), randf_range(0.5, 0.95), 0.18 * part, claire, 0.6))
+		for i in int(r["debris"]):
+			mottes.append(_morceau(sens * randf_range(0.6, loin * 0.6), sens * randf_range(2.0, 5.5) + Vector3.UP * randf_range(1.0, 2.8), randf_range(0.03, 0.10), 0.3))
+	# Le recul : ses pieds chassent la poussière de chaque côté.
+	for i in int(r["recul"]):
+		var sens := devant.rotated(Vector3.UP, (PI * 0.5 + randf_range(-0.5, 0.5)) * (1 - 2 * (i % 2)))
+		var ou := sens * 0.3
+		ou.y = _au_sol(e, ou) + 0.1
+		quoi.append(_bouffee(ou, sens * randf_range(0.7, 1.5) + Vector3.UP * randf_range(0.0, 0.25),
+			randf_range(0.4, 0.8), randf_range(0.5, 0.9), 0.0, claire, 0.5))
+	_fumer(e, quoi, loin * 1.4, {"arrive_s": 0.25, "monte": 0.2})
 	_repandre(e, mottes)
 	return e
 
@@ -794,7 +804,7 @@ func _marquer(e: EffetLance, monde: Node3D, valeurs: Dictionary, dessin: Shader 
 
 # Le sol qui casse, commun à tous les coups lourds du jeu (effets_zone/choc.gd). Il n'est
 # pas annoncé : c'est le héros qui frappe.
-func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String) -> void:
+func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String, fente := 0.0) -> void:
 	var choc: Node3D = CHOC.instantiate()
 	choc.boss = "pierre"
 	choc.geste = "aucun"
@@ -807,6 +817,8 @@ func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String) -> void
 	choc.annoncer(Transform3D(Basis.IDENTITY, sol.get("position", point)), zone[0], zone[1], point)
 	# Des fentes, sans le vide noir que laissent des dalles qui se lèvent : rien ne l'annonçait.
 	choc._nappe.material_override.set_shader_parameter("souleve", false)
+	if fente > 0.0:
+		choc._nappe.material_override.set_shader_parameter("fend_m", fente)
 	choc.suivre(1.0)
 	choc.frapper()
 
