@@ -96,6 +96,7 @@ func _tester_le_rappel() -> void:
 	_verifier(_combat.lancer("dash"), "un dash part")
 	await _images(3)
 	_verifier(not "Dash" in rappel.text and "Monter" in rappel.text, "le dash a servi, son rappel s'efface : « %s »" % rappel.text)
+	await _jusqu_a(func() -> bool: return not _combat.en_dash(), 2.0)  # pendant un dash, la hauteur ne bouge pas
 	Input.action_press("sauter")
 	await _images(3)
 	Input.action_release("sauter")
