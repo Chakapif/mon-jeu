@@ -82,8 +82,7 @@ func _zones_et_delais() -> void:
 	_verifier(boules >= 4 and _salve.etape == _salve.Etape.ANNONCE, "cinq boules crachées, puis l'annonce")
 	_verifier(depart.distance_to(_boss.global_position) < 0.1, "immobile pendant le crachat")
 	var zones: Array = _salve.zones.duplicate()
-	_verifier(zones.size() == 5 and _salve.get_children().filter(
-			func(n: Node) -> bool: return str(n.name).begins_with("ZoneMeteore")).size() == 5, "cinq zones dessinées")
+	_verifier(zones.size() == 5 and _salve._ancres.filter(is_instance_valid).size() == 5, "cinq zones dessinées")
 	_verifier(zones[0].distance_to(_joueur.global_position) < 0.5, "la première sous le joueur")
 	var justes := true
 	for i in zones.size():
