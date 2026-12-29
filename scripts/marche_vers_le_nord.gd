@@ -1,0 +1,49 @@
+extends RefCounted
+## =============================================================================
+## marche_vers_le_nord.gd — La carte d'essai refaite : on part du sud, vers le Nord
+## =============================================================================
+## Système « marche_vers_le_nord », carte d'essai. Éteint, la carte est celle d'avant.
+## Places : data/marche_vers_le_nord.json. main.gd appelle deplacer() avant que la carte
+## s'ouvre, donc avant la sauvegarde, les collisions et les chemins des ennemis.
+
+const SYSTEME := "marche_vers_le_nord"
+const CHEMIN := "res://scripts/bdd/data/marche_vers_le_nord.json"
+const LIEUX := "res://scripts/bdd/data/lieux.json"
+
+
+static func actif() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
+
+
+static func reglages() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+
+
+## Le départ et ce qui l'entoure vont à leur nouvelle place, sans tourner ni changer.
+static func deplacer(carte: Node3D) -> void:
+	var places: Dictionary = reglages()["places"]
+	for chemin: String in places:
+		var noeud := carte.get_node_or_null(chemin) as Node3D
+		if noeud != null:
+			noeud.position = Vector3(places[chemin][0], places[chemin][1], places[chemin][2])
+
+
+## Les lieux de lieux.json, à leur place d'aujourd'hui.
+static func lieux() -> Array:
+	var tous: Array = JSON.parse_string(FileAccess.get_file_as_string(LIEUX))
+	if actif():
+		var places: Dictionary = reglages()["lieux"]
+		for lieu: Dictionary in tous:
+			if places.has(lieu["id"]):
+				lieu["x"] = places[lieu["id"]][0]
+				lieu["z"] = places[lieu["id"]][1]
+	return tous
+
+
+## Les endroits où l'on ne bâtit pas : une zone du même nom que l'une des nôtres la suit.
+static func zones(anciennes: Array) -> Array:
+	if not actif():
+		return anciennes
+	var nouvelles: Array = reglages()["zones_interdites"]
+	var noms := nouvelles.map(func(zone: Dictionary) -> String: return zone["nom"])
+	return anciennes.filter(func(zone: Dictionary) -> bool: return not noms.has(zone["nom"])) + nouvelles
