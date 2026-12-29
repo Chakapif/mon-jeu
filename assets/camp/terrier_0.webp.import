@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ewic4v1tp1sk"
-path="res://.godot/imported/terrier_0.webp-9f732555b8e34a52f94c8c286473fb75.ctex"
+path.s3tc="res://.godot/imported/terrier_0.webp-9f732555b8e34a52f94c8c286473fb75.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "239e6d33f308726b7e4fb90aa400d2b9"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/camp/terrier_0.webp"
-dest_files=["res://.godot/imported/terrier_0.webp-9f732555b8e34a52f94c8c286473fb75.ctex"]
+dest_files=["res://.godot/imported/terrier_0.webp-9f732555b8e34a52f94c8c286473fb75.s3tc.ctex"]
 
 [params]
 

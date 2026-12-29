@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6wsgkaviyre1"
-path="res://.godot/imported/phenix_1.jpg-6b3a8f6b940d719f73213f1c0cc5a92b.ctex"
+path.s3tc="res://.godot/imported/phenix_1.jpg-6b3a8f6b940d719f73213f1c0cc5a92b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "92183d7fe8e787944b9b42882f3e68aa"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/boss_final/phenix/phenix_1.jpg"
-dest_files=["res://.godot/imported/phenix_1.jpg-6b3a8f6b940d719f73213f1c0cc5a92b.ctex"]
+dest_files=["res://.godot/imported/phenix_1.jpg-6b3a8f6b940d719f73213f1c0cc5a92b.s3tc.ctex"]
 
 [params]
 

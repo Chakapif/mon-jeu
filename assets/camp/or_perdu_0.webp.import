@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1runypvrvp2d"
-path="res://.godot/imported/or_perdu_0.webp-73cee08724f2a222b5f0bd1c740c402d.ctex"
+path.s3tc="res://.godot/imported/or_perdu_0.webp-73cee08724f2a222b5f0bd1c740c402d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "63a342e1ad554f717348d10bb80aea76"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/camp/or_perdu_0.webp"
-dest_files=["res://.godot/imported/or_perdu_0.webp-73cee08724f2a222b5f0bd1c740c402d.ctex"]
+dest_files=["res://.godot/imported/or_perdu_0.webp-73cee08724f2a222b5f0bd1c740c402d.s3tc.ctex"]
 
 [params]
 
