@@ -101,6 +101,7 @@ func reveiller(joueurs: Array) -> void:
 	cible = Cible.new({"nom": fiche["nom"], "niveau": niveau, "points_de_vie": vie,
 		"rayon_corps": fiche["rayon_corps_m"], "famille": "griffon"})
 	cible.touchable = true
+	cible.protection = _ce_qui_le_protege
 	cible.apparence = corps
 	add_child(cible)
 	cible.arrete.connect(corps.briller)
@@ -245,6 +246,16 @@ func _regler_la_cible() -> void:
 			cas = "pose" if _au_nid else "vol"
 	cible.au_sol = cas != "vol"
 	cible.facteur = reglages["griffon"]["facteurs"][cas]
+
+
+# Pour /kill. Refermé sur son Nid, rien ne passe tant que personne n'y monte.
+func _ce_qui_le_protege() -> String:
+	if cible.facteur > 0.0:
+		return ""
+	var defense := DESCENTE_S + float(reglages["nid"]["defense_s"])
+	if arene.disponibles().any(func(j: Node3D) -> bool: return arene.au_nid(j)):
+		return "ailes refermées sur son Nid, à refaire dans %d s" % maxi(ceili(defense - _temps), 1)
+	return "ailes refermées sur son Nid : monte sur le Nid, à refaire %d s après" % ceili(float(reglages["nid"]["defense_s"]))
 
 
 func _reprendre() -> void:

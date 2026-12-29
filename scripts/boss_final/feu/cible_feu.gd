@@ -14,6 +14,12 @@ func _init(fiche: Dictionary = {}) -> void:
 	toujours_ciblable = true
 
 
+func pourquoi_intouchable() -> String:
+	if touchable and par_coup:
+		return "chaque coup compte pour un, encore %d : à refaire tout de suite" % personnage.obtenir_pv()
+	return super()
+
+
 func subir_degats(montant: int) -> void:
 	if montant <= 0:
 		return
