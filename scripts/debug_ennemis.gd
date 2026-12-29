@@ -6,6 +6,7 @@ extends Node
 ## meurt, avec le même identifiant que toutes les autres lignes (Debug.id_de) :
 ##   [ennemi] apparu : squelette_hache#37, vie 60, arme Skeleton_Axe, en (…), vague 3
 ##   [ennemi] mort : squelette_hache#37 en (…), par boule_de_feu
+## Un corps réaliste, ses armes sculptées avec lui, ajoute son modèle après l'arme : « corps squelette-hache ».
 ## Rien à chaque image : seulement les signaux de l'arbre et des points de vie.
 ##
 ## D'où il vient : la meta "origine", posée par qui le crée avant add_child
@@ -60,10 +61,16 @@ func _apparaitre(ennemi: Node3D, origine := "") -> void:
 	ennemi.set_meta("apparu", true)
 	if origine == "":
 		origine = ennemi.get_meta("origine", "poste %s" % ennemi.name)
-	_debug.noter("ennemi", "apparu : %s, vie %d, arme %s, en %s, %s" % [_debug.id_de(ennemi),
-		ennemi.personnage.obtenir_pv(), _arme(ennemi), _debug.lieu(ennemi.global_position), origine])
+	_debug.noter("ennemi", "apparu : %s, vie %d, arme %s%s, en %s, %s" % [_debug.id_de(ennemi),
+		ennemi.personnage.obtenir_pv(), _arme(ennemi), _corps(ennemi), _debug.lieu(ennemi.global_position), origine])
 	if historique != null:
 		historique.ouvrir(ennemi, origine, _arme(ennemi))
+
+
+func _corps(ennemi: Node) -> String:
+	if not ennemi.donnees.get("armes_dans_le_modele", false):
+		return ""
+	return ", corps " + str(ennemi.donnees["modele"]).get_file().get_basename()
 
 
 func _arme(ennemi: Node) -> String:
