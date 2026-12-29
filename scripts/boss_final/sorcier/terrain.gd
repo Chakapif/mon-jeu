@@ -27,6 +27,7 @@ const A_COTE_M := 0.4      # à cette distance d'une zone, on n'est plus touché
 const DECALE := Vector2(0.25, 0.25)  # en pas : aucun de ses points n'est sur le joint de deux carreaux
 const TOUR_DU_CORPS := 12 # les points de son bord où l'on cherche du sol sous un grand corps
 const PART_SOMBRE := 0.55 # le milieu de la dalle n'est à aucun élément
+const FONDU_M := 9.0      # d'un secteur à l'autre, la couleur s'éteint sur cette largeur
 
 ## Ceux qui se battent, et les éléments posés, donnés par le Sorcier à chaque image.
 var joueurs: Array = []
@@ -458,6 +459,15 @@ func _arche_la_plus_proche(ici: Vector3) -> String:
 	return choisie
 
 
+# De combien de mètres cette arche est plus proche que la suivante.
+func _marge(ici: Vector3, element: String) -> float:
+	var suivante := INF
+	for autre: String in lieux[bas]:
+		if autre != element:
+			suivante = minf(suivante, _a_plat(lieux[bas][autre], ici))
+	return suivante - _a_plat(lieux[bas][element], ici)
+
+
 ## Le sol protégé d'une arche ne tombe pas, mais n'abrite personne : ce qui aurait dû l'y
 ## faire tomber le pousse dans le vide juste à côté.
 func pousser_dans_le_vide(joueur: CharacterBody3D) -> void:
@@ -509,14 +519,19 @@ func _repeindre() -> void:
 	_peints = elements.duplicate()
 	for case: Vector2i in haut.cases():
 		haut.peindre(case, haut.teintes[posmod(case.x + case.y, haut.teintes.size())])
-	var couleurs: Dictionary = ReglagesBossFinal.lire("ossature")["couleurs"]
+	var arches: Dictionary = ReglagesBossFinal.lire("decor")["arches"]
 	var rayon: float = reglages["rayon_dalle_m"]
 	for case: Vector2i in bas.cases():
 		var teinte: Color = bas.teintes[posmod(case.x + case.y, bas.teintes.size())]
 		var ici := bas.milieu(case)
 		var element := _arche_la_plus_proche(ici)
-		if element in elements and Vector2(ici.x, ici.z).length() > rayon * PART_SOMBRE:
-			teinte = teinte.lerp(Color(couleurs[element]), 0.45)
+		if element in elements:
+			# De plus en plus près de l'arche : ni ligne vers le milieu, ni ligne entre deux voisins.
+			var part := smoothstep(rayon * PART_SOMBRE, rayon * 0.85, Vector2(ici.x, ici.z).length())
+			part *= smoothstep(0.0, FONDU_M, _marge(ici, element))
+			# La même poussière que sur la pierre de l'arche : givre, sable, cendre.
+			var poussiere := Color(str(arches[element]["poussiere"]))
+			teinte = teinte.lerp(poussiere / maxf(poussiere.r, maxf(poussiere.g, poussiere.b)), 0.45 * part)
 		bas.peindre(case, teinte)
 	for element in elements:
 		var secteur := _neant.get_node_or_null("Secteur_" + element)
