@@ -3,6 +3,7 @@
 | Élément | Auteur | Licence | Obligation |
 |---|---|---|---|
 | `effets/pyrolux_fx`, `effets/glacilux_fx`, `effets/arcflux_fx` | gennai | MIT | garder `LICENSE` avec les fichiers |
+| `creatures/squelettes` — squelettes et draugrs, montés à partir de treize modèles Sketchfab : titres, pages et rôle de chacun dans `creatures/squelettes/License.txt` ; allégés, salis, assemblés, animés | soidev, Colin.Greenall, DJMaesen, DM-913, Blueprint Games, nordwar, Chuwakcz, Marcin.Kwiatkowski, nuFF3, TomHanssens1, rakutin, Michael Makivic, gabdore | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `effets/reeboo_vfx` | REEBOO Labs | MIT | garder `LICENSE` avec les fichiers |
 | `effets/buff_pickup_vfx_lite` | Sean Elovirta (selodev) | MIT | garder `LICENSE` avec les fichiers |
 | `polices/alegreya` | The Alegreya Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
@@ -12,7 +13,6 @@
 | `dragons/na3ee1` — « Dragon Rigged » (https://poly.pizza/m/WIOTISRjeX), animations de vol ajoutées, ailes symétrisées, double face | na3ee1 | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `quaternius/rodeur` — tenue de « Modular Character Outfits - Fantasy » et tête de « Universal Base Characters », réunies | Quaternius | CC0 | aucune |
 | `creatures/elephant_guerre` — « Elephant » (https://poly.pizza/m/a27MA0rXyyj), arrondi, repeint, armure, nacelle, squelette et animations ajoutés | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
-| `creatures/squelettes` — squelettes et draugrs, montés à partir de treize modèles Sketchfab : titres, pages et rôle de chacun dans `creatures/squelettes/License.txt` ; allégés, salis, assemblés, animés | soidev, Colin.Greenall, DJMaesen, DM-913, Blueprint Games, nordwar, Chuwakcz, Marcin.Kwiatkowski, nuFF3, TomHanssens1, rakutin, Michael Makivic, gabdore | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `quaternius/sorcier` — « Animated Wizard » (https://poly.pizza/m/kttbFvCl2C), fichier renommé | Quaternius | CC-BY 3.0 | citer auteur, titre, page et licence, aussi dans le jeu distribué |
 | `quaternius/maison-modulaire` — pièces du « Medieval Village MegaKit » (https://quaternius.com/packs/medievalvillagemegakit.html), images réduites | Quaternius | CC0 | aucune |
 | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |

@@ -66,6 +66,7 @@ const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
 const CHEMIN_PNJS := "res://scripts/bdd/data/pnjs.json"  # le vrai contenu
 const CHEMIN_PNJS_ESSAI := "res://scripts/bdd/data/pnjs_essai.json"  # entrées générées
 const ATTITUDES := ["hostile", "neutre", "amical"]
+const CHEMIN_APPARENCES := "res://scripts/bdd/data/apparences_ennemis.json"
 const CHEMIN_DIALOGUES := "res://scripts/bdd/data/dialogues.json"
 const CHEMIN_CLASSES := "res://scripts/bdd/data/classes.json"
 const CHEMIN_CAPACITES := "res://scripts/bdd/data/capacites.json"
@@ -81,7 +82,6 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
 const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
-const CHEMIN_APPARENCES := "res://scripts/bdd/data/apparences_ennemis.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 
