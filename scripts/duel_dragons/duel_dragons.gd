@@ -304,6 +304,7 @@ func arreter(raison: String) -> void:
 
 # Les dragons s'en vont, quelle que soit la raison : les squelettes du lac peuvent revenir.
 func _exit_tree() -> void:
+	_remettre_les_rochers()
 	var bulle := get_tree().get_first_node_in_group("postes_ennemis")
 	if _lac_desert and bulle != null:
 		bulle.laisser_revenir()
@@ -683,10 +684,6 @@ func _remettre_les_rochers() -> void:
 		if mineur != null and is_instance_valid(rocher):
 			mineur.remettre(rocher)
 	_brises.clear()
-
-
-func _exit_tree() -> void:
-	_remettre_les_rochers()
 
 
 # Le rocher qu'elle vient de percuter se fend et ne barre plus le chemin (mineur.gd).
