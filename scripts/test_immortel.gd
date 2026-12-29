@@ -67,6 +67,8 @@ func _lancer() -> void:
 		if pv <= 0:
 			_morts += 1)
 	await _ouvrir()
+	# Les coups qui tuent, comme sur les autres cartes ; plafonnés : test_dragons_un_coup.gd.
+	Catalogue.forcer_systeme("coups_plafonnes", false)
 	_verifier(not _perso.immortel and _signe() == null, "au lancement : éteint, aucun signe")
 	_verifier("/immortel : " in Commandes.executer("/aide personnage") and Commandes.commencant_par("im") == ["immortel"],
 		"dans /aide et la complétion")
