@@ -93,9 +93,9 @@
 		"du_bord_m": 2.7, "largeur_m": 4.6, "profondeur_m": 2.5, "pas_devant_m": 1.0
 	},
 	"terrain": {
-		"_": "« ecart_dalles_m » moins « sous_la_dalle_m » (la place de sa tête) : la chute à chaque bascule, 14,2 m. Ce qu'elle coûte : la règle commune (degats_de_chute.gd). « reception » : un dash dans les « fenetre_s » avant de toucher, et elle ne coûte rien ; l'anneau au sol se referme de « anneau_m[0] » à « anneau_m[1] » et prend « couleur_dash » quand c'est le moment. « plan_du_haut » vide : les deux dalles commencent entières, l'une en face de l'autre. « saut_sur_m » : le trou qu'un joueur saute sans peine. « jete_s » : le vol du joueur touché, jusqu'à la place sûre la plus proche.",
+		"_": "« ecart_dalles_m » moins « sous_la_dalle_m » (la place de sa tête) : la chute à chaque bascule, 14,2 m. « reception » : elle coûte « part_vie » (part de la vie, le prix d'une erreur majeure ; choix provisoire), quelle que soit la hauteur ; un dash dans les « fenetre_s » avant de toucher, et elle ne coûte rien ; l'anneau au sol se referme de « anneau_m[0] » à « anneau_m[1] » et prend « couleur_dash » quand c'est le moment. « plan_du_haut » vide : les deux dalles commencent entières, l'une en face de l'autre. « saut_sur_m » : le trou qu'un joueur saute sans peine. « jete_s » : le vol du joueur touché, jusqu'à la place sûre la plus proche.",
 		"ecart_dalles_m": 16.4, "sous_la_dalle_m": 2.2,
-		"reception": { "fenetre_s": 0.5, "anneau_m": [4.0, 0.9], "couleur": "#a44dff", "couleur_dash": "#ff2a1f" },
+		"reception": { "part_vie": 0.25, "fenetre_s": 0.5, "anneau_m": [4.0, 0.9], "couleur": "#a44dff", "couleur_dash": "#ff2a1f" },
 		"rayon_dalle_m": 30.0, "plan_du_haut": [],
 		"_morceaux": "Le sol casse par morceaux irréguliers (scripts/gestes/pavage.gd). « taille_m » : leur écart moyen, 1,5 m (décision du 28 décembre) ; « graine » : un autre nombre donne un autre sol. Sans « morceaux », le sol casse net, comme avant.",
 		"morceaux": { "taille_m": 1.5, "graine": 7, "desordre": 0.42, "absents": 0.2, "doubles": 0.14, "tordu": 0.12 },

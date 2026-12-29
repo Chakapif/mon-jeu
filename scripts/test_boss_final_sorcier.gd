@@ -14,7 +14,7 @@ const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
 const HAUT := Vector3(0.0, 900.0, 0.0)
 const JAMAIS := 100000.0
-# Tomber coûte cher : la règle choisie pour la carte d'essai.
+# La règle commune de la carte d'essai. Elle ne doit pas s'ajouter au prix d'une bascule.
 const CHUTE := {"chute_degats_par_m": 0.0, "chute_pv_part_par_m": 0.08, "chute_sans_danger_m": 10.0, "chute_sans_danger_comptee": 0.0}
 
 var _echecs := 0
@@ -722,14 +722,13 @@ func _tester_la_chute() -> void:
 		await _images(5)
 		var perdu := 100.0 * (avant - _personnage.obtenir_pv()) / pleine
 		if avance < 0.0:
-			_verifier(issue == [false] and perdu > 30.0 and perdu < 36.0, "sans dash, on tombe de %.1f m : %.0f %% de la vie" % [haut, perdu])
+			_verifier(issue == [false] and absf(perdu - 25.0) < 0.1, "sans dash, on tombe de %.1f m : %.0f %% de la vie" % [haut, perdu])
 		elif avance > 0.5:
-			_verifier(dash and issue == [false] and perdu > 30.0, "dash %.2f s avant de toucher, trop tôt : %.0f %% de la vie" % [avance, perdu])
+			_verifier(dash and issue == [false] and absf(perdu - 25.0) < 0.1, "dash %.2f s avant de toucher, trop tôt : %.0f %% de la vie" % [avance, perdu])
 		else:
 			_verifier(dash and issue == [true] and perdu == 0.0, "dash %.2f s avant de toucher : rien (%.0f %%)" % [avance, perdu])
 			_verifier(terrain.porte(_joueur.global_position) and _joueur.is_on_floor(), "et il reste sur le sol")
-	# Loin du centre et de côté, le demi-tour l'emporte bien plus haut que là d'où il tombe :
-	# seule la vraie chute compte.
+	# Loin du centre et de côté, le demi-tour l'emporte bien plus haut : même prix.
 	await _dresser(1)
 	var bord := Vector3.INF
 	for p: Vector3 in _sorcier.terrain.bas.places():
@@ -747,7 +746,7 @@ func _tester_la_chute() -> void:
 		await _images(1)
 		sommet = maxf(sommet, _joueur.global_position.y - HAUT.y)
 	var part := 100.0 * (vie - _personnage.obtenir_pv()) / pleine
-	_verifier(sommet > 18.0 and part > 30.0 and part < 36.0, "emporté jusqu'à %.1f m, il ne paie que sa chute : %.0f %% de la vie" % [sommet, part])
+	_verifier(sommet > 18.0 and absf(part - 25.0) < 0.1, "emporté jusqu'à %.1f m, il paie le même prix : %.0f %% de la vie" % [sommet, part])
 	# Sur un îlot plus petit que le dash : il s'arrête au bord.
 	await _dresser(1)
 	var terrain: Node3D = _sorcier.terrain
