@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Le chevalier du pont (scripts/lieux/duelliste_du_pont.gd, le combat : duelliste.gd). Sa place : « x », « z », « cap_deg » ; le pont va le long de son axe X. Étapes : voir lieu_vivant.gd. Temps en secondes, distances en mètres. Tout est un choix provisoire : le game designer tranche.",
+	"_lisez_moi": "Le chevalier du pont (scripts/lieux/duelliste_du_pont.gd, le combat : duelliste.gd). Sa place : « x », « z », « cap_deg » ; le pont va le long de son axe X. Étapes : voir lieu_vivant.gd. Temps en secondes, distances en mètres. Choix provisoires.",
 	"systeme": "lieu_duelliste",
 	"nom": "Le chevalier du pont",
 	"x": 132.8,
@@ -16,6 +16,7 @@
 		"garde": {},
 		"duel": {"reprise": "garde"},
 		"incline": {"dure_s": [5, 5], "puis": "part", "reprise": "absent"},
+		"tombe": {"dure_s": [4, 4], "puis": "absent", "reprise": "absent"},
 		"part": {"dure_s": [30, 30], "puis": "absent", "reprise": "absent"},
 		"epee_plantee": {},
 		"revanche": {"dure_s": [0.2, 0.2], "puis": "garde", "reprise": "garde"}
@@ -24,7 +25,12 @@
 	"rencontres": 4,
 	"pieces": [120, 180],
 	"hors_du_pont_s": 1.5,
+	"_loin": "Au-delà de « ombres_m », ni ombre ni lampe ; au-delà de « dort_au_dela_m », il ne calcule plus rien.",
+	"ombres_m": 70,
 	"dort_au_dela_m": 110,
+
+	"_pont": "Un grand coup manqué (« plante_s ») arrache la dalle où l'épée est entrée ; elle tremble « tremble_s » avant de tomber. Il reste toujours un passage. « trous_gardes » : à son retour, combien de dalles manquent encore, par défaite.",
+	"pont": {"tremble_s": 0.7, "trous_gardes": 2},
 
 	"_passants": "De temps en temps, un squelette errant veut passer. Il l'abat d'un coup : on voit la lueur, le geste, puis l'ouverture, avant de s'y risquer.",
 	"passants": {"toutes_les_s": [45, 80], "le_heros_a_moins_de_m": 60, "marche_m_s": 2.2, "id": "squelette_guerrier"},
@@ -58,6 +64,8 @@
 		"riposte": {"coup": "riposte", "apres_coups": 2, "en_s": 3.0},
 		"recul": {"coup": "fente", "au_dela_m": 6.5, "patience_s": 1.4},
 		"feinte": {"jusqu_a": 0.55, "souffle_s": 0.35},
+		"_chute": "Sous cette part de sa vie, ouvert, avec un trou à « derriere_m » dans son dos, ce coup le fait tomber du pont : duel gagné.",
+		"chute": {"sous": 0.3, "coup": "coup_puissant", "derriere_m": 1.5, "elan_m_s": 4.5},
 		"_phases": "« sous » : part de vie à partir de laquelle elle commence. « hate » multiplie ses temps d'annonce et de repos.",
 		"phases": [{"sous": 1.0, "hate": 1.0}, {"sous": 0.6, "hate": 0.84}, {"sous": 0.3, "hate": 0.72}],
 		"_enchainements": "Les coups d'une suite, dans l'ordre. « feinte:x » : il commence x et s'arrête. « des_la_phase » : 0, 1 ou 2.",

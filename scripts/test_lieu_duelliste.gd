@@ -13,7 +13,7 @@ const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const LIEU := "res://scenes/essais/duelliste_du_pont.tscn"
 const PARTIES := ["cartes", "pose", "bassin", "garde", "riposte", "tirs", "parade", "esquive", "recul", "feinte", "bouclier_vide",
-	"quitte", "mort", "passant", "victoire", "rencontres", "combats", "fautifs"]
+	"dalles", "contourne", "riviere", "bascule", "quitte", "mort", "passant", "victoire", "rencontres", "combats", "fautifs"]
 const DISTRAIT := 0.05  # un joueur appliqué se trompe quand même une fois sur vingt
 const PAS := 1.0 / 60.0
 
@@ -87,13 +87,15 @@ func _jusqu_a(condition: Callable, limite: float) -> float:
 
 func _poser_le_sol() -> void:
 	var fiche: Dictionary = load("res://scripts/lieux/lieu_vivant.gd").lire("duelliste")
-	var sol := StaticBody3D.new()
-	var forme := CollisionShape3D.new()
-	forme.shape = BoxShape3D.new()
-	forme.shape.size = Vector3(160.0, 2.0, 160.0)
-	sol.add_child(forme)
-	sol.position = Vector3(fiche["x"], -1.0, fiche["z"])
-	_monde.add_child(sol)
+	# Deux rives, et le lit de la rivière sous la grande arche.
+	for bloc: Array in [[-45.2, 0.0, 80.0], [45.2, 0.0, 80.0], [0.0, -2.6, 10.4]]:
+		var sol := StaticBody3D.new()
+		var forme := CollisionShape3D.new()
+		forme.shape = BoxShape3D.new()
+		forme.shape.size = Vector3(bloc[2], 2.0, 160.0)
+		sol.add_child(forme)
+		sol.position = Vector3(float(fiche["x"]) + bloc[0], bloc[1] - 1.0, fiche["z"])
+		_monde.add_child(sol)
 
 
 # Le héros de référence : du niveau 5, l'arme et l'armure pour lesquelles il est réglé.
@@ -327,6 +329,86 @@ func _bouclier_vide() -> void:
 		_lui._lacher_le_signe(false)
 
 
+func _trou_ici(x: float, z: float) -> Vector3:
+	return _lieu.to_global(Vector3(x, 2.2, z))
+
+
+func _dalles() -> void:
+	await _face_a_face(3.0)
+	_lui._suite = ["fendant"]
+	_lui._coup_suivant()
+	await _attendre(0.2)
+	_poser_le_heros(_lui._sens.cross(Vector3.UP) * 2.2)
+	await _jusqu_a(func() -> bool: return _lui.duel != _lui.Duel.LEVE, 3.0)
+	_verifier(_lieu.pont.trous.size() == 1, "manqué, son fendant arrache une dalle %s" % [_lieu.pont.trous])
+	var case: Vector2i = _lieu.pont.trous[0]
+	var forme: CollisionShape3D = _lieu.pont._pont.get_node("Dalle_%d_%d" % [case.x, case.y]).find_children("*", "CollisionShape3D", true, false)[0]
+	_verifier(not forme.disabled, "elle tremble d'abord : on a le temps d'en descendre")
+	await _attendre(0.9)
+	_verifier(forme.disabled, "puis elle tombe")
+	# Tout casser : il reste un passage.
+	for x in 6:
+		for z in 3:
+			_lieu.pont.casser(_trou_ici(-4.0 + 1.6 * x, -1.9 + 1.9 * z), 0.0)
+	_verifier(_lieu.pont.trous.size() >= 8 and _lieu.pont.trous.size() < 18
+		and _lieu.pont.chemin(_trou_ici(-7.0, 0.0), _trou_ici(7.0, 0.0)) != _trou_ici(-7.0, 0.0),
+		"%d dalles sur 18 au plus : le pont se traverse toujours" % _lieu.pont.trous.size())
+	_lieu.se_degager(_lieu.QUITTE)
+	await _attendre(0.1)
+	_verifier(_lieu.pont.trous.is_empty() and not forme.disabled, "duel quitté, les dalles sont remises")
+
+
+# Trois trous entre eux : il fait le tour, sans tomber.
+func _contourne() -> void:
+	await _face_a_face(3.0)
+	_lui.global_position = _trou_ici(5.6, 0.0) + Vector3.UP * 0.1
+	for ici: Vector2 in [Vector2(0.8, 0.0), Vector2(0.8, 1.9), Vector2(2.4, 0.0)]:
+		_lieu.pont.casser(_trou_ici(ici.x, ici.y), 0.0)
+	var plus_bas := [INF]
+	var temps := await _jusqu_a(func() -> bool:
+		_lui._loin = 0.0
+		_heros.global_position = _trou_ici(-3.2, 0.0) + Vector3.UP * 0.1
+		plus_bas[0] = minf(plus_bas[0], _lui.global_position.y)
+		return _lui.global_position.distance_to(_heros.global_position) < 3.8, 10.0)
+	_verifier(temps < 9.0 and plus_bas[0] > 1.8, "il contourne trois trous en %.1f s, au plus bas à %.1f m" % [temps, plus_bas[0]])
+
+
+func _riviere() -> void:
+	await _face_a_face(3.0)
+	var ici := _trou_ici(-2.4, 0.0)
+	_lieu.pont.casser(ici, 0.0)
+	await _attendre(0.2)
+	_heros.global_position = ici + Vector3.UP * 0.3
+	_heros.velocity = Vector3.ZERO
+	var temps := await _jusqu_a(func() -> bool: return not _lieu.engage, 6.0)
+	_verifier(temps < 5.0 and _lieu.etape == "garde", "tombé dans la rivière, le duel s'arrête après %.1f s" % temps)
+	_verifier(_part_perdue() < 0.001 and _combat.est_vivant() and _heros.global_position.y < 0.0, "sans une blessure, à %.1f m" % _heros.global_position.y)
+	_verifier(_lieu.pont.trous.is_empty(), "et le pont est remis en état")
+
+
+func _bascule() -> void:
+	for cas: Array in [["coup_puissant", 0.2, true], ["coup_puissant", 0.8, false], ["coup_rapide", 0.2, false]]:
+		await _face_a_face(2.0)
+		_lui.global_position = _trou_ici(-0.8, 0.0)
+		_poser_le_heros(Vector3(-2.0, 0.0, 0.0))
+		_lieu.pont.casser(_trou_ici(0.8, 0.0), 0.0)
+		_lui.personnage.modifier_pv(-roundi(_lui.pv_max * (1.0 - float(cas[1]))))
+		_lui._s_ouvrir(3.0)
+		await physics_frame
+		root.get_node("Debug").annoncer_coup(cas[0])
+		_lui.subir_degats(1)
+		await _attendre(0.5)
+		_verifier((_lieu.etape == "tombe") == cas[2], "le vide dans le dos, %s à %.0f %% de vie : %s" % [cas[0], float(cas[1]) * 100.0, _lieu.etape])
+		if cas[2]:
+			_verifier(_lui.global_position.y < 1.8 and _lieu.memoire["defaites"] == 1 and _lieu.memoire["trous"].size() == 1,
+				"il tombe, c'est gagné, et le pont reste cassé")
+			await _jusqu_a(func() -> bool: return _lieu.etape == "absent", 6.0)
+			_verifier(_lieu.chevalier == null and _lieu.pont.trous.size() == 1, "il est parti par la rivière")
+			_lieu.passer_a("arrive")
+			await _jusqu_a(func() -> bool: return _lieu.etape == "garde" and _lieu.chevalier.est_arrive(), 40.0)
+			_verifier(_lieu.etape == "garde" and _lieu.chevalier.global_position.y > 1.8, "il revient sur son pont abîmé, sans tomber")
+
+
 func _quitte() -> void:
 	await _face_a_face(3.0)
 	_lui.personnage.modifier_pv(-50)
@@ -338,10 +420,14 @@ func _quitte() -> void:
 
 func _mort() -> void:
 	await _face_a_face(3.0)
+	_verifier(_lieu.is_in_group("mort_gratuite"), "pendant le duel, une mort ne fait rien perdre (retour_sur.gd)")
 	_combat.tuer(true, "essai")
 	await _attendre(0.3)
+	_verifier(_lieu.is_in_group("mort_gratuite"), "encore, tant qu'il est à terre")
 	_verifier(not _lieu.engage and _lieu.etape == "garde", "le héros mort, il reprend sa garde")
 	await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
+	await _attendre(0.1)
+	_verifier(not _lieu.is_in_group("mort_gratuite"), "debout, la règle ordinaire revient")
 
 
 func _passant() -> void:

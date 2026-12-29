@@ -124,7 +124,7 @@ func _point_sur(lui: Node3D) -> Vector3:
 			var vers := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 24.0)
 			var point := avant + vers * loin
 			var ici := _lieu.to_local(point)
-			if absf(ici.z) > 2.9 or absf(ici.x) > 13.5 or loin >= court:
+			if absf(ici.z) > 2.9 or absf(ici.x) > 13.5 or loin >= court or not _lieu.pont.libre(avant, point):
 				continue
 			_heros.global_position = point
 			var sur: bool = not lui._est_dans_la_zone(_heros)
@@ -196,6 +196,10 @@ func _faire_face(point: Vector3) -> void:
 		_heros.cap = atan2(vers.x, vers.z)
 
 
+# Il voit les trous, et les contourne.
 func _marcher_vers(point: Vector3) -> void:
+	point = _lieu.pont.chemin(_heros.global_position, point)
+	if _a_plat(point - _heros.global_position).length() < 0.05:
+		return
 	_faire_face(point)
 	Input.action_press("avancer")

@@ -19,6 +19,7 @@ const JAMBES := ["hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperl
 const FONDU := 0.14         # secondes entre deux gestes
 const RETENUE := 0.05       # l'épée levée bouge à peine, le temps que le coup parte
 const TROP_VITE := 30.0     # m/s : au-delà il n'a pas marché, il a changé de place
+const VU_M := 130.0         # plus loin, il ne se dessine plus
 const ALLURE := 0.4         # m/s : à partir de là, il marche
 ## Ce que la cape ne traverse pas : [os, os, rayon].
 const CORPS := [["hips", "head", 0.21], ["upperleg.l", "lowerleg.l", 0.16], ["upperleg.r", "lowerleg.r", 0.16],
@@ -99,6 +100,12 @@ func marquer(part: float) -> void:
 	_marques.set_shader_parameter("part", part)
 	_fumee.emitting = part > 0.5
 	_fumee.visible = _fumee.emitting
+
+
+## De loin, il n'a plus d'ombre ; plus loin encore, il disparaît.
+func alleger(loin: bool) -> void:
+	for maille: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if loin else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## La pointe et la garde de son épée, dans le monde.
@@ -233,6 +240,7 @@ func _animer(modele: Node3D) -> void:
 # L'armure garde ses vraies matières, assombries ; la cape devient un drap noir.
 func _habiller(modele: Node3D) -> void:
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		maille.visibility_range_end = VU_M
 		maille.extra_cull_margin = 2.0  # l'épée et la cape sortent de la boîte du repos
 		var matiere := maille.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
 		var nom := maille.mesh.surface_get_material(0).resource_name

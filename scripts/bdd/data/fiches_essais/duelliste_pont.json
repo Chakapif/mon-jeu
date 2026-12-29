@@ -1,16 +1,26 @@
 {
 	"id": "duelliste_pont",
 	"nom": "Le chevalier du pont",
-	"description": "Un chevalier en armure noire barre un vieux pont de pierre. Un contre un : lame d'or, il faut parer ; lame de braise, il faut s'écarter. Lever le bouclier quand sa lame s'embrase l'ouvre en grand ; levé trop tôt, il arrête le coup, mais le duel continue. Parfois il retient son bras. En garde, il dévie tout, sorts compris. À chaque tiers de sa vie, il s'adapte à ce que tu fais le plus. Battu, il s'incline et laisse passer ; il revient avec un coup de plus.",
+	"description": "Un chevalier en armure noire barre un vieux pont de pierre. Un contre un : lame d'or, il faut parer ; lame de braise, il faut s'écarter. Lever le bouclier quand sa lame s'embrase l'ouvre en grand ; levé trop tôt, il arrête le coup, mais le duel continue. Parfois il retient son bras. En garde, il dévie tout, sorts compris. Ses grands coups manqués arrachent une dalle du pont : place-toi pour choisir laquelle. En fin de duel, un coup puissant quand il est ouvert avec un trou dans le dos l'y fait tomber. À chaque tiers de sa vie, il s'adapte à ce que tu fais le plus. Battu, il s'incline et laisse passer ; il revient avec un coup de plus. Tomber à l'eau ou quitter le pont arrête le duel sans rien coûter, et y mourir ne fait rien perdre.",
 	"ou": "À l'est de la carte, au nord, sur la rivière : deux colonnes de fumée noire.",
 	"lieu": [
 		110.8,
 		0.8,
 		-158.6
 	],
-	"comment": "Écrire /lieu duelliste dans le terminal (Entrée) pour y aller. Poser le pied sur le pont, il salue, et le duel commence. En ressortir l'arrête. /lieu duelliste garde le fait revenir tout de suite ; /lieu duelliste revanche mène à sa dernière rencontre, la plus dure.",
+	"comment": "Écrire /chevalier (ou /lieu duelliste) dans le terminal (Entrée) pour y aller. Poser le pied sur le pont, il salue, et le duel commence. En ressortir l'arrête. /lieu duelliste garde le fait revenir tout de suite ; /lieu duelliste revanche mène à sa dernière rencontre, la plus dure.",
 	"trace": "\\[lieu\\] duelliste : engagé",
 	"reglages": [
+		{
+			"nom": "Dalle fendue : secondes avant qu'elle tombe",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "pont.tremble_s"
+		},
+		{
+			"nom": "Dalles qui manquent encore à son retour, par défaite",
+			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",
+			"cle": "pont.trous_gardes"
+		},
 		{
 			"nom": "Le chevalier garde ses distances (m)",
 			"fichier": "scripts/bdd/data/lieux_vivants/duelliste.json",

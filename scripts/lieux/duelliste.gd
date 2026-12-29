@@ -16,15 +16,19 @@ extends "res://scripts/ennemi.gd"
 ## quand le bouclier du héros se recharge. Une feinte s'éteint avant le coup, et celui qui
 ## suit a toujours sa propre annonce entière.
 ##
+## Ses grands coups manqués arrachent une dalle là où l'épée est entrée (pont_pierre.gd) : c'est
+## le héros qui choisit où, en se plaçant. Lui contourne les trous, ou bondit par-dessus. En fin
+## de duel, ouvert et le vide dans le dos, un coup puissant l'y fait tomber.
+##
 ## Il ne meurt pas : à bout de vie, il met un genou à terre (vaincu). Le lieu décide de la suite.
 
 ## « pare », « evite », « touche », « devie », « punition », « feinte » : ce qui vient de se passer.
 signal fait(quoi: String, coup: String)
 signal vaincu
-## Sa lame vient d'entrer dans la pierre, à ce point du monde.
-signal pierre_frappee(ou: Vector3, sens: Vector3)
+## Sa lame vient d'entrer dans la pierre, à ce point du monde. [param manque] : elle n'a touché qu'elle.
+signal pierre_frappee(ou: Vector3, sens: Vector3, manque: bool)
 
-enum Duel { ATTEND, GARDE, LEVE, SOUFFLE, OUVERT, GENOU, S_EN_VA }
+enum Duel { ATTEND, GARDE, LEVE, SOUFFLE, OUVERT, GENOU, S_EN_VA, TOMBE }
 
 const Corps := preload("res://scripts/lieux/corps_duelliste.gd")
 const Signes := preload("res://scripts/lieux/signes_duel.gd")
@@ -33,11 +37,14 @@ const Bousculade := preload("res://scripts/bousculade.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
 const EPAULE := Vector3(0.0, 1.35, 0.0)
 const HAUTEUR_TOUCHEE := 2.2
+const COUP_MAX := 0.5         # part de la vie du héros, même sans armure
 
 var regles: Dictionary = LieuVivant.lire("duelliste")["duel"]
 ## Le pont : il n'en sort pas. Son repère, et la moitié de sa longueur et de sa largeur.
 var pont := Transform3D.IDENTITY
 var bornes := Vector2(13.0, 2.6)
+## Ses pierres (pont_pierre.gd) : où sont les trous. null : appelé seul, sans son lieu.
+var tablier: Node3D
 ## Les coups gagnés aux rencontres d'avant : des clés de « revanche ».
 var appris: Array = []
 ## Ce que le héros fait le plus depuis le début du duel (tenu par le lieu) : {habitude: fois}.
@@ -68,6 +75,7 @@ var _dernier := ""           # l'enchaînement d'avant : jamais deux fois le mê
 var _but := Vector3.INF      # où marcher hors du duel
 var _elan := Vector3.ZERO
 var _elan_reste := 0.0
+var _s_elance := false       # il fond sur sa cible : le vide ne l'arrête pas
 var _phase := 0
 
 
@@ -126,6 +134,11 @@ func s_en_aller(point: Vector3) -> void:
 	_but = point
 
 
+## Tant que le duel n'a pas commencé, il laisse passer les regards : on ne le vise qu'au clic droit.
+func est_neutre() -> bool:
+	return duel in [Duel.ATTEND, Duel.S_EN_VA]
+
+
 func en_duel() -> bool:
 	return duel in [Duel.GARDE, Duel.LEVE, Duel.SOUFFLE, Duel.OUVERT]
 
@@ -169,9 +182,13 @@ func _physics_process(delta: float) -> void:
 			if _reste <= 0.0:
 				_bonus = 1.0
 				_se_mettre_en_garde()
+		Duel.TOMBE:
+			velocity += _elan
 	if _elan_reste > 0.0:
 		_elan_reste -= delta
 		velocity += _elan
+	if duel != Duel.TOMBE:
+		_eviter_les_trous(delta)
 	vitesse_voulue = velocity
 	move_and_slide()
 	if en_duel():
@@ -193,6 +210,18 @@ func _rester_sur_le_pont() -> void:
 		global_position = pont * tenu
 
 
+# Il ne marche pas dans le vide, et un recul s'arrête au bord. Seul son élan passe par-dessus.
+func _eviter_les_trous(delta: float) -> void:
+	if _vide(global_position):
+		velocity.y = 0.0
+		return
+	var pas := Vector3(velocity.x, 0.0, velocity.z)
+	if not _s_elance and pas != Vector3.ZERO \
+			and _vide(global_position + pas * delta + pas.normalized() * 0.35):
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+
 func _aller_a_son_but(delta: float) -> void:
 	if _but == Vector3.INF:
 		return
@@ -200,8 +229,19 @@ func _aller_a_son_but(delta: float) -> void:
 	if vers.length() < 0.25:
 		_but = Vector3.INF
 		return
+	vers = _par_ou(_but)
 	_tourner_vers(vers, delta, regles["tourne_deg_s"])
 	_marcher(vers.normalized(), float(regles["marche_m_s"]))
+
+
+# Vers ce point, en contournant les trous.
+func _par_ou(point: Vector3) -> Vector3:
+	var ici: Vector3 = point if tablier == null else tablier.chemin(global_position, point)
+	return (ici - global_position) * Vector3(1, 0, 1)
+
+
+func _vide(point: Vector3) -> bool:
+	return tablier != null and tablier.est_un_trou(point)
 
 
 # À sa place, il suit des yeux celui qui approche.
@@ -222,7 +262,10 @@ func _tenir_la_garde(delta: float) -> void:
 	var vers := _vers_le_heros()
 	var ecart := vers.length() - float(regles["distance_m"])
 	if absf(ecart) > 0.4 and vers != Vector3.ZERO:
-		_marcher(vers.normalized() * signf(ecart), float(regles["approche_m_s"] if ecart > 0.0 else regles["marche_m_s"]))
+		if ecart > 0.0:
+			_marcher(_par_ou(_joueur.global_position).normalized(), float(regles["approche_m_s"]))
+		else:
+			_marcher(-vers.normalized(), float(regles["marche_m_s"]))
 	_loin = _loin + delta if vers.length() > float(regles["recul"]["au_dela_m"]) else maxf(_loin - delta, 0.0)
 	_reste -= delta
 	if _loin >= float(regles["recul"]["patience_s"]):
@@ -307,6 +350,8 @@ func _coup_suivant() -> void:
 	_depuis = 0.0
 	_annonce = float(fiche["annonce_s"]) * _hate() * (float(regles["retenu"]) if retenu else 1.0)
 	corps.jouer(fiche["geste"], _annonce)
+	if not _feinte:
+		get_node("/root/Debug").noter_attaque(self, nom, _annonce + 0.3)
 	_poser_le_signe()
 
 
@@ -368,12 +413,16 @@ func _lever(delta: float) -> void:
 
 # Il arrive sur sa cible au moment où il frappe, pas avant.
 func _s_elancer(delta: float) -> void:
+	_s_elance = false
 	var reste := _annonce - _depuis
 	if reste > float(coup.get("elan_s", 0.0)) or reste <= delta:
 		return
 	var but := _joueur.global_position if _se_pare() else _pied + _sens * float(coup.get("avance_m", 0.0))
 	if coup.get("sur_le_heros", false):
 		but = _pied
+	_s_elance = true
+	if tablier != null:
+		but = tablier.jusqu_au_bord(global_position, but)
 	var vers := (but - global_position) * Vector3(1, 0, 1)
 	var chemin := vers.length() - (float(regles["contact_m"]) if _se_pare() else 0.0)
 	if chemin > 0.05:
@@ -381,6 +430,7 @@ func _s_elancer(delta: float) -> void:
 
 
 func _frapper_le_heros() -> void:
+	_s_elance = false
 	var touche := _est_dans_la_zone(_joueur)
 	coup_donne.emit()
 	_lacher_le_signe(true)
@@ -428,7 +478,7 @@ func _blesser(combat: Node) -> void:
 	get_node("/root/Debug").annoncer_attaque(self, nom_du_coup)
 	var faute := float(regles["fautes"][coup["faute"]]) * force
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	var perdu := roundi(maximum * RegleDegats.avant_armure(faute, rarete_de_reference()))
+	var perdu := roundi(maximum * minf(RegleDegats.avant_armure(faute, rarete_de_reference()), COUP_MAX))
 	Bousculade.bousculer(_joueur, _vers_le_heros(), float(coup.get("recul_m", 0.0)))
 	combat.recevoir_degats(perdu, not _se_pare(), nom_du_coup)
 
@@ -455,8 +505,8 @@ func _etre_pare() -> void:
 
 # Son épée est entrée dans le pont : le temps de l'en sortir, il est à découvert.
 func _planter(touche: bool) -> void:
-	var bout := _pied + (_sens * float(coup["portee_m"]) * 0.75 if coup["forme"] == "bande" else Vector3.ZERO)
-	pierre_frappee.emit(bout + Vector3.UP * 0.1, _sens)
+	var bout := _pied + _sens * (float(coup["portee_m"]) * 0.75 if coup["forme"] == "bande" else 1.6)
+	pierre_frappee.emit(bout + Vector3.UP * 0.1, _sens, not touche)
 	get_node("/root/Sons").jouer("rocher_casse", bout)
 	corps.rester(float(coup["plante_s"]) if not touche else 0.3)
 	_s_ouvrir(float(coup["plante_s"]) if not touche else float(regles["ouvert_s"]["fin"]) * 0.5)
@@ -515,11 +565,14 @@ func part_qui_passe() -> float:
 
 
 func subir_degats(montant: int) -> void:
-	if etat == Etat.MORT or montant <= 0 or duel in [Duel.GENOU, Duel.S_EN_VA]:
+	if etat == Etat.MORT or montant <= 0 or duel in [Duel.GENOU, Duel.S_EN_VA, Duel.TOMBE]:
 		return
 	var passe := roundi(montant * part_qui_passe())
 	if passe <= 0:
 		_devier()
+		return
+	if _peut_basculer():
+		_basculer()
 		return
 	personnage.modifier_pv(-passe)
 	get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, "impact", "sur_coup", self)
@@ -579,6 +632,30 @@ func rejoindre(_duree: float) -> bool:
 
 func perdre_de_vue(_secondes: float) -> void:
 	pass
+
+
+# --- Le vide derrière lui ------------------------------------------------------------
+
+func _peut_basculer() -> bool:
+	var chute: Dictionary = regles["chute"]
+	var fuite := -_vers_le_heros().normalized() * float(chute["derriere_m"])
+	return duel == Duel.OUVERT and personnage.obtenir_pv() <= pv_max * float(chute["sous"]) \
+		and get_node("/root/Debug").coup_en_cours() == chute["coup"] and _vide(global_position + fuite)
+
+
+# Le coup l'envoie dans le trou qu'il a fait. Il a perdu, quoi qu'il lui reste de vie.
+func _basculer() -> void:
+	_lacher_le_signe(false)
+	_suite.clear()
+	duel = Duel.TOMBE
+	_elan = -_vers_le_heros().normalized() * float(regles["chute"]["elan_m_s"])
+	_elan_reste = 0.0
+	collision_mask = 0
+	corps.jouer("rejete")
+	fait.emit("bascule", nom_du_coup)
+	_changer_etat(Etat.MORT)
+	mort.emit()
+	vaincu.emit()
 
 
 # Un genou à terre, et l'épée pour s'appuyer. Pas de corps à fouiller, pas de retour.
