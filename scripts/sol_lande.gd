@@ -114,8 +114,10 @@ func _matiere(shader: Shader, r: Dictionary) -> ShaderMaterial:
 		if valeur is String:
 			valeur = load(reglages["dossier"] + valeur)
 		elif valeur is Array:
-			valeur = Vector4(valeur[0], valeur[1], valeur[2], valeur[3]) if valeur.size() == 4 \
-				else Vector3(valeur[0], valeur[1], valeur[2])
+			match valeur.size():
+				2: valeur = Vector2(valeur[0], valeur[1])
+				3: valeur = Vector3(valeur[0], valeur[1], valeur[2])
+				4: valeur = Vector4(valeur[0], valeur[1], valeur[2], valeur[3])
 		matiere.set_shader_parameter(cle, valeur)
 	return matiere
 
@@ -228,7 +230,8 @@ func _semer() -> void:
 	add_child(herbe)
 
 
-# Trois rectangles croisés, un peu penchés vers l'extérieur : six triangles.
+# Trois rectangles croisés, un peu penchés vers l'extérieur : six triangles. Leur rang (UV2)
+# permet au shader de n'en garder que deux, puis un, quand la touffe s'éloigne.
 func _touffe() -> ArrayMesh:
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -239,6 +242,7 @@ func _touffe() -> ArrayMesh:
 		for coin: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(-1, 1)]:
 			outil.set_normal(Vector3.UP)
 			outil.set_uv(Vector2(0.5 + coin.x * 0.5, 1.0 - coin.y))
+			outil.set_uv2(Vector2(k, 0.0))
 			outil.add_vertex(large * coin.x + penche * (1.0 + coin.y) + Vector3.UP * 0.62 * coin.y)
 	outil.index()
 	return outil.commit()

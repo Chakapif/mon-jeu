@@ -67,6 +67,9 @@ func _lancer() -> void:
 	_verifier(lande.herbe.is_in_group("pas_un_obstacle"), "la longue-vue regarde à travers l'herbe")
 	_verifier(lande.herbe.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "l'herbe ne fait pas d'ombre")
 	var matiere: ShaderMaterial = lande.herbe.material_override
+	var rangs: PackedVector2Array = lande.herbe.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	_verifier(matiere.get_shader_parameter("allegee") is Vector2 and [0.0, 1.0, 2.0].all(func(k: float) -> bool: return rangs.has(Vector2(k, 0.0))),
+		"une touffe qui s'éloigne perd un rectangle, puis deux")
 	var avant: Vector3 = matiere.get_shader_parameter("oeil")
 	carte.get_node("Player").global_position += Vector3(0.0, 0.0, 12.0)
 	for i in 10:

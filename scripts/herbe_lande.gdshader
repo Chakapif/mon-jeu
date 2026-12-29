@@ -19,6 +19,7 @@ uniform vec4 zone_relief = vec4(-251.25, -251.25, 502.5, 502.5); // de même pou
 uniform vec3 oeil;
 uniform float cote = 56.0;      // côté du tapis (m)
 uniform float taille = 0.95;
+uniform vec2 allegee = vec2(12.0, 20.0); // au-delà, une touffe n'a plus que deux rectangles sur trois, puis un (m)
 uniform vec3 teinte = vec3(1.0);
 uniform vec3 teinte_sol = vec3(0.1); // le pied prend la couleur de la terre
 uniform float couleur = 0.4;   // ce qui reste des couleurs de l'image : 0 gris, 1 tout
@@ -59,6 +60,8 @@ void vertex() {
 	presence = step(0.15 + c * 0.6, m.g) * step(smoothstep(cote * 0.2, cote * 0.49, loin), alea(cle + 9.1)) * fin;
 	// beaucoup de petites, quelques grandes
 	float ech = taille * mix(0.55, 1.45, a * a) * presence;
+	float de_la_vue = distance(p, CAMERA_POSITION_WORLD.xz) * mix(0.8, 1.2, b); // jamais toutes à la même distance
+	if (UV2.x > 1.5 && de_la_vue > allegee.x || UV2.x > 0.5 && de_la_vue > allegee.y) { ech = 0.0; }
 	float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
 	float d = alea(cle + 2.2);
 	COLOR.rgb *= d < part_verte * 2.0 * tache ? vert_gris : (d > 1.0 - part_rousse * 2.0 * (1.0 - tache) ? roux : paille);
