@@ -4,6 +4,8 @@ extends Button
 ## =============================================================================
 ## Posée par panneau_talents.gd. Elle ne décide rien : elle montre ce que dit
 ## talents.gd et annonce les clics. Un sort appris se glisse vers la barre.
+## Un sort que ce héros savait avant l'arbre (Talents.perdus) porte « À reprendre », et
+## son info-bulle dit comment.
 
 ## Clic gauche : mettre un point.
 signal point_demande(id: String)
@@ -64,11 +66,11 @@ func rafraichir() -> void:
 	if not _talents.est_pret(_donnees):
 		_rang.text = "Bientôt"
 	else:
-		_rang.text = "%d / %d" % [pris, _talents.rang_max(_donnees)]
+		_rang.text = "À reprendre" if _a_reprendre() else "%d / %d" % [pris, _talents.rang_max(_donnees)]
 	var couleur := FERME
 	if pris > 0:
 		couleur = OR
-	elif _talents.refus(id) == "":
+	elif _talents.refus(id) == "" or _a_reprendre():
 		couleur = LIBRE
 	_rang.add_theme_color_override("font_color", couleur)
 	for etat in ["normal", "hover", "pressed"]:
@@ -79,7 +81,7 @@ func rafraichir() -> void:
 		cadre.set_corner_radius_all(4)
 		add_theme_stylebox_override(etat, cadre)
 	# Pâle : rien à y faire pour l'instant. Un point déjà mis reste lisible.
-	modulate.a = 1.0 if eveillee and (pris > 0 or couleur == LIBRE) else PALE
+	modulate.a = 1.0 if _a_reprendre() or eveillee and (pris > 0 or couleur == LIBRE) else PALE
 
 
 func _gui_input(evenement: InputEvent) -> void:
@@ -102,11 +104,29 @@ func _get_tooltip(_position: Vector2) -> String:
 			lignes.append("Maintenant : " + _talents.texte_effet(_donnees, pris))
 		if pris < maximum:
 			lignes.append("Avec un point de plus : " + _talents.texte_effet(_donnees, pris + 1))
+	if _a_reprendre():
+		lignes.append("Tu savais ce sort : mets un point ici pour le reprendre.")
+		var tenue: String = _talents.branche(_donnees["branche"]).get("tenue", "")
+		if tenue != "" and attend_une_place(tenue):
+			lignes.append("Ton sac est plein : « %s » attend une place. Libère une case, puis rouvre la partie."
+				% _talents.nom_de_la_tenue(_donnees["branche"]))
 	var refus: String = _talents.refus(id)
 	lignes.append("Clic gauche : mettre un point" if refus == "" else refus)
 	if pris > 0 and _talents.refus_de_reprise(id) == "":
 		lignes.append("Clic droit : reprendre un point")
 	return "\n".join(lignes)
+
+
+func _a_reprendre() -> bool:
+	return _donnees in _talents.talents_perdus()
+
+
+## Vrai si [param tenue], donnée au départ (butin_joueur.gd), n'a pas encore été reçue.
+static func attend_une_place(tenue: String) -> bool:
+	var joueur := (Engine.get_main_loop() as SceneTree).root.get_node("Joueur")
+	return not (joueur.cadeaux != null and joueur.cadeaux.has(tenue)) \
+		and not joueur.inventaire.vers_dictionnaire().keys().any(
+			func(cle: String) -> bool: return cle.get_slice(":", 0) == tenue)
 
 
 # Même contenu qu'une case de la barre de sorts : elle sait le recevoir.
