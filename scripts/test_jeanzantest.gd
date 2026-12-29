@@ -91,6 +91,9 @@ func _lancer() -> void:
 	_verifier(_joueur.inventaire.possede("hache_bucheron"), "la hache de bûcheron est dans le sac")
 	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0, "le tremplin du donjon à sa hauteur d'avant")
 	_verifier(carte.has_node("Essais/Canon") and carte.has_node("Essais/Ambiance/Dome"), "le canon et le dôme sont là")
+	var ciel: ShaderMaterial = carte.get_node("WorldEnvironment").environment.sky.sky_material
+	_verifier(ciel.get_shader_parameter("etoiles").resource_path.ends_with("/etoiles.webp")
+		and ciel.get_shader_parameter("etoiles_rondes") != true, "son ciel garde ses étoiles d'avant")
 	_verifier(carte.get_node("Essais/Canon").position.is_equal_approx(Vector3(68.69, 18.5, 11.36)),
 		"le canon est resté à sa place : ici, les ennemis ne montent pas à la tour")
 	_verifier(not carte.has_node("Essais/Rochers"), "pas les gros rochers de la carte d'essai")
@@ -146,9 +149,6 @@ func _controler_ses_regles() -> void:
 		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
 	_verifier(["ciel_spatial", "lumiere_spatiale", "matieres_sobres", "dome_magique"].all(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s)), "l'ambiance spatiale et le dôme de la carte d'essai")
-	var ciel: ShaderMaterial = current_scene.get_node("WorldEnvironment").environment.sky.sky_material
-	_verifier(ciel.get_shader_parameter("etoiles").resource_path.ends_with("/etoiles.webp")
-		and ciel.get_shader_parameter("etoiles_rondes") != true, "son ciel garde ses étoiles d'avant")
 	var butin := Catalogue.reglages_butin()
 	_verifier(is_equal_approx(butin["reduction_par_point_armure"], 0.02) and butin["attente_potion_s"] == 0.0
 		and butin["categories"].map(func(c: Dictionary) -> String: return "%s %d" % [c["categorie"], c["poids"]])
@@ -1144,6 +1144,10 @@ func _controler_les_iles_fermees() -> void:
 		vol._au_canon = au_canon
 		vol._iles_defendues = true
 		vol._chute_surveillee = true
+		for i in 300:  # le temps de se poser, même sur une machine chargée
+			if not vol._chute_surveillee:
+				break
+			await physics_frame
 		await _images(60)
 		var ramene := heros.global_position.distance_to(depart) < 3.0
 		_verifier(not vol._chute_surveillee and ramene == au_canon and _joueur.personnage.obtenir_pv() == _joueur.personnage.obtenir_pv_max(),
