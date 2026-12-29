@@ -60,8 +60,7 @@ static func habiller(etiquette: Label3D, genre: String, couleur := Color.WHITE) 
 	# Il grandit dans son shader : Godot le croirait sinon hors de l'image.
 	signe.extra_cull_margin = 4.0
 	signe.set_meta("genre", genre)
-	etiquette.modulate.a = 0.0
-	etiquette.outline_modulate.a = 0.0
+	etiquette.layers = 0  # la lettre n'est plus dessinée ; ses enfants, si
 	etiquette.add_child(signe)
 	return signe
 
