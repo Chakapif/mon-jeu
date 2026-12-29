@@ -317,7 +317,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **Tout est dans** [`BOSS_FINAL.md`](./BOSS_FINAL.md).
 - **État** : retenue, pour la carte d'essai. En construction, pas encore jouable. Combat défini de notre côté
 
-## Fiches 32 à 38 : un monde plus grand et plus vivant
+## Fiches 32 à 39 : un monde plus grand et plus vivant
 
 Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé pour la carte d'essai : aucun chiffre n'a été essayé en jeu, et l'histoire, les récompenses et les liens entre les lieux reviennent au game designer.
 
@@ -461,6 +461,15 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 - **On réutilise** : la salle des trophées ([fiche 9](#9-la-salle-des-trophées)), le tremplin, le canon et le planeur ([fiche 6](#6-planer-ailleurs-monter-et-piquer)), l'esquive parfaite ([#476](https://github.com/Chakapif/mon-jeu/pull/476)).
 - **Par quoi commencer** : le rang de style, le plus petit à faire.
 - **État** : idée
+
+## 39. Une nouvelle grande carte : les terres du Nord
+
+- **En jeu** : une carte d'un kilomètre, en cercle autour d'un lac. Depuis la colline du départ, on voit déjà où aller : la forteresse, un arbre géant mort, un haut plateau enneigé. Chaque région a sa couleur, son repère et la porte d'un monde mythique.
+- **Pourquoi c'est amusant** : on choisit son chemin en regardant l'horizon, pas une liste. Le lac est à 20 secondes de course : après une mort, on revient vite au combat.
+- **On réutilise** : tous les systèmes de la carte d'essai, les lieux vivants ([fiche 32](#32-dix-lieux-vivants)), les portails ([fiche 33](#33-des-portails-vers-des-mondes-mythiques-avec-leur-boss)), le train ([#501](https://github.com/Chakapif/mon-jeu/pull/501)).
+- **À construire** : le pont, les portails et les lieux ont leur place, encore vide ; la voie du train est tracée, sans rails.
+- **État** : en essai ([#546](https://github.com/Chakapif/mon-jeu/pull/546), pas encore sur la branche principale)
+- **Issue** : [#539](https://github.com/Chakapif/mon-jeu/issues/539)
 
 ## Modèle de fiche
 
