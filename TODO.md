@@ -87,6 +87,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : squelettes plus vifs : bond assez lisible, second coup et esquive ni trop souvent ni trop rares ? (#130)
 - [ ] Carte d'essai : effets des coups du héros (lame, flèche, carreau, dash, parade, impact) : assez beaux, assez sobres ? (#130)
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
+- [ ] Carte d'essai : boule de feu et foudre (`5` et `6`) : beauté, couleurs des mages ennemis, images par seconde avec plusieurs explosions (F1 : « beaux_sorts »)
 - [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)
 - [ ] Carte d'essai, à essayer : `/geste lave` (fermer une boucle au clavier, le temps avant que les pierres fondent)
 - [ ] Carte d'essai : vent en vol : à écouter

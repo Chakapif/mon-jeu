@@ -3,6 +3,8 @@ extends RefCounted
 ## effets_sorts.gd — Ce qu'on voit d'un éclair et d'une explosion
 ## =========================================================================
 ## Purement visuel et très bref : aucun dégât ici (voir explosion.gd).
+## Système « beaux_sorts » actif : la boule de feu et la foudre passent par
+## scripts/beaux_sorts/beaux_sorts.gd ; tout le reste garde ces effets-ci.
 
 const DUREE_ECLAIR := 0.25
 const DUREE_EXPLOSION := 0.35
@@ -12,8 +14,12 @@ const COULEUR_EXPLOSION := Color(1.0, 0.5, 0.1, 0.7)
 
 
 ## Éclair en zigzag de [param depart] à [param arrivee], avec l'effet de la
-## capacité ([param chemin_effet]) au point d'impact.
-static func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin_effet := "") -> void:
+## capacité ([param chemin_effet]) au point d'impact. [param cible] : qui est touché.
+static func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin_effet := "",
+		cible: Node3D = null) -> void:
+	var beaux := beaux_sorts(monde)
+	if beaux != null and beaux.eclair(monde, depart, arrivee, chemin_effet, cible):
+		return
 	var racine := _racine(monde, "Eclair", DUREE_ECLAIR)
 	var matiere := _matiere(COULEUR_ECLAIR)
 	var avant := depart
@@ -35,8 +41,13 @@ static func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin_effe
 	_poser_effet(racine, arrivee, chemin_effet, 1.5)
 
 
-## Boule qui enfle jusqu'au rayon des dégâts, puis disparaît.
-static func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin_effet := "") -> void:
+## Boule qui enfle jusqu'au rayon des dégâts, puis disparaît. [param camp] :
+## "joueur" ou "ennemi", celui qui l'a lancée.
+static func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin_effet := "",
+		camp := "joueur") -> void:
+	var beaux := beaux_sorts(monde)
+	if beaux != null and beaux.explosion(monde, centre, rayon, chemin_effet, camp):
+		return
 	var racine := _racine(monde, "Explosion", DUREE_EXPLOSION)
 	var matiere := _matiere(COULEUR_EXPLOSION)
 	var sphere := SphereMesh.new()
@@ -56,12 +67,17 @@ static func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin_effet
 	_poser_effet(racine, centre, chemin_effet, rayon)  # à la taille de la zone
 
 
-# Nœud posé à l'origine du monde, qui s'efface tout seul.
+## Les effets réalistes de cette carte, ou null (système « beaux_sorts » coupé).
+static func beaux_sorts(monde: Node) -> Node:
+	return monde.get_tree().get_first_node_in_group("beaux_sorts")
+
+
 ## Une gerbe d'étincelles : un coup arrêté par le bouclier.
 static func etincelle(monde: Node3D, point: Vector3) -> void:
 	_eclats(_racine(monde, "Etincelle", 0.35), point, Color(1.0, 0.85, 0.4))
 
 
+# Nœud posé à l'origine du monde, qui s'efface tout seul.
 static func _racine(monde: Node3D, nom: String, duree: float) -> Node3D:
 	var racine := Node3D.new()
 	racine.name = nom
