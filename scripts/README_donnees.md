@@ -952,6 +952,9 @@ et le temps qui reste sont dans la partie (`joueur.gd`, `dragon`). Dans `oeuf_dr
 - `oeuf` : le temps devant le feu, la distance pour agir ;
 - `feux` : où sont les feux de camp ;
 - `grandit` : le temps, et l'envergure au début et à la fin ;
+- `modele` : la scène, son envergure et la hauteur du corps à l'échelle 1, l'os de la gueule, et
+  ses `gestes` (clip, vitesse) : `vol`, et `repos` s'il sait se tenir au sol (il se pose alors
+  quand le héros s'arrête) ;
 - `suit` : sa place à côté du héros ;
 - `monte` : vitesses, plafond, distance gardée avec les îles fermées, place du héros ;
 - `souffle` : sa part des dégâts du héros, son attente, sa portée.

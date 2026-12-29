@@ -198,6 +198,21 @@ func _tester_la_croissance() -> void:
 	_moi.dragon["reste_s"] = 0.05
 	await _pas(10)
 	_verifier(dragon.est_grand() and _moi.dragon == {"etape": "grand"}, "trois minutes plus tard, il est grand : %.0f m" % dragon.envergure())
+	# Un modèle qui sait se tenir au sol : le héros s'arrête, il se pose ; il repart, il décolle.
+	var gestes: Dictionary = dragon.reglages()["modele"]["gestes"]
+	var avait: Variant = gestes.get("repos")
+	if avait == null:
+		gestes["repos"] = ["plane", 1.0]
+	await _pas(400)
+	var haut: float = dragon.global_position.y - _corps.global_position.y
+	_verifier(dragon._pose_en != Vector3.INF and dragon._lecteur.assigned_animation == gestes["repos"][0],
+		"le héros s'arrête, il se pose, le corps à %.1f m du sol" % haut)
+	await _aller(_corps.global_position + Vector3(0, 0, 12))
+	_corps.velocity = Vector3(0, 0, 8)
+	dragon._choisir_de_se_poser(0.1)
+	_verifier(dragon._pose_en == Vector3.INF, "le héros repart, il décolle")
+	if avait == null:
+		gestes.erase("repos")
 
 
 func _monter() -> bool:
