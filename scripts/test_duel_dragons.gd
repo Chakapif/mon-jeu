@@ -1560,6 +1560,7 @@ func _rage() -> void:
 		if not place:
 			_verifier(false, "aucune place pour le cas « %s »" % cas)
 			continue
+		await _images(200)  # le vertige du choc d'avant est passé
 		_duel._ouverte = 0.0
 		_boss.personnage.restaurer_tout()
 		_duel._charger_de_rage()
