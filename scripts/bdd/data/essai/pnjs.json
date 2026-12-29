@@ -50,6 +50,7 @@
 			"charge": {"annonce": 3.0, "verrou_avant": 3.0, "multiple_vitesse": 4.0, "distance": 30.0, "depassement": 6.0, "distance_min": 10.0, "acceleration_s": 0.25, "freinage": 4.0, "marge_contact": 0.5, "essoufflement": 2.5},
 			"animations": {},
 			"pas_marche_m_s": 2.4,
+			"modele_resculpte": "res://scenes/boss_dragon_resculpte.tscn",
 			"sons": {"pied": "impact", "souffle": "boule_de_feu", "charge": "coup_puissant"},
 			"butin": {
 				"objets": [{"liste": "armes", "poids": 4}, {"objet": "ecu", "poids": 1}, {"objet": "cuirasse", "poids": 1}, {"objet": "casque", "poids": 1}],
