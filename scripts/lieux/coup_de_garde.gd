@@ -154,6 +154,7 @@ func _commencer() -> bool:
 	_ennemi._jouer(_ennemi.anim_attaque, true)
 	_ennemi.lecteur.speed_scale = float(regles["impact_s"]) / float(regles["annonce_s"])
 	get_node("/root/Sons").jouer("coup_annonce", _ennemi.global_position)
+	get_node("/root/Debug").noter_attaque(_ennemi, regles["nom"], _reste + 0.3)
 	annonce.emit(regles["nom"])
 	return true
 
