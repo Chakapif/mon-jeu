@@ -43,6 +43,8 @@ func _lancer() -> void:
 	_joueur = root.get_node("Joueur")
 	_perso = _joueur.personnage
 	_talents = _joueur.talents
+	# La règle d'avant, gardée dans les données ; la nouvelle : test_toutes_les_branches.gd.
+	Catalogue.arbre_talents()["toutes_les_branches"] = false
 	root.add_child(_journal)
 	await _ouvrir(Cartes.CARTES["jeu"]["scene"])
 	_verifier(_scene.find_child("Roland", true, false) == null and not Talents.s_enregistre(),
