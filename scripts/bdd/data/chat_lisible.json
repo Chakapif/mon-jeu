@@ -30,6 +30,7 @@
 		"ennemis_retirer": {"famille": "combats", "exemple": "/ennemis_retirer", "systeme": "actions_essai"},
 		"plongeon": {"famille": "combats", "exemple": "/plongeon", "systeme": "plongeon"},
 		"fantome": {"famille": "combats", "exemple": "/fantome", "systeme": "ton_fantome"},
+		"geste": {"famille": "combats", "exemple": "/geste regard", "systeme": "gestes_boss"},
 		"loup": {"famille": "combats", "exemple": "/loup", "systeme": "loup_compagnon"},
 		"kill": {"famille": "combats", "exemple": "/kill", "reglage": "kill_rayon_m"},
 		"degats": {"famille": "combats", "exemple": "/degats 30", "systeme": "regle_degats"},
