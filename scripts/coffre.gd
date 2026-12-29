@@ -7,6 +7,7 @@ extends StaticBody3D
 ## par tour_du_dome.gd (système "coffres_des_tours").
 
 const Butin := preload("res://scripts/butin.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
@@ -29,6 +30,10 @@ var butin := {}
 static var tirage := RandomNumberGenerator.new()
 ## Le dernier coffre ouvert, sur toute la carte, n'avait rien qui s'équipe.
 static var dernier_sans_equipement := false
+
+
+func _enter_tree() -> void:
+	ObjetsRealistes.remplacer(self, "coffre")
 
 
 func _ready() -> void:
