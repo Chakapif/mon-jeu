@@ -11,6 +11,7 @@ const Arbres := preload("res://scripts/arbres.gd")
 const Lance := preload("res://scripts/vieille_bete_lance.gd")
 
 var _echecs := 0
+var _au_bout := false  # une erreur de script arrête une étape sans compter d'échec
 var _scene: Node
 var _joueur: CharacterBody3D
 var _perso: Personnage
@@ -54,6 +55,7 @@ func _lancer() -> void:
 	await _arracher()
 	await _enfoncer()
 	await _son_tour()
+	_verifier(_au_bout, "le test est allé jusqu'au bout")
 
 	DirAccess.remove_absolute(_carnet._chemin_fichier)
 	print("=== %d échec(s) ===" % _echecs)
@@ -333,6 +335,7 @@ func _son_tour() -> void:
 	_verifier(victimes <= 1, "seul, il contourne les ennemis (%d écrasé)" % victimes)
 	var couches := debout.filter(func(a: Node) -> bool: return not Arbres.est_debout(a)).size()
 	print("arbres couchés : %d sur %d" % [couches, debout.size()])
+	_au_bout = true
 
 
 # --- Aides ---------------------------------------------------------------------
