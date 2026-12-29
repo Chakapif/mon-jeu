@@ -775,7 +775,8 @@ func _equiper_le_heros(joueur: Node) -> String:
 	var tendance := Caracteristiques.de_l_arme("arc")
 	var arc := Butin.cle("arc", rarete, 60, tendance)
 	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
-			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
+			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme",
+			"grimoire", "bouclier_rond"]:
 		joueur.inventaire.ajouter(Butin.cle(id, rarete, 60, tendance), 1)
 		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), Butin.cle(id, rarete, 60, tendance))
 	return arc
