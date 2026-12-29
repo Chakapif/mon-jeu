@@ -9,7 +9,7 @@
 	"multiplicateur_rachat": 0.4,
 	"rachats_max": 12,
 	"rayons": {},
-	"tout_vendre_garde": ["consommable", "outil", "quete"],
+	"tout_vendre_garde": ["consommable", "outil", "quete", "materiau"],
 	"toujours": {"bois": ["hache_bucheron"], "pierre": ["pioche"]},
 	"qualites_par_piece": {},
 	"_equipements": "Vide : l'équipement est tiré au sort dans stock, à son prix. Sinon, à sa place : nombre [min, max] objets différents de stock, tous de cette rarete, à ce prix chacun, en cuivre (10000 = 1 or).",

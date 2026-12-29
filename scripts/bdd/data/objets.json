@@ -811,6 +811,22 @@
   "pile_max": 20
  },
  {
+  "id": "fer_etoile",
+  "nom": "Fer d'étoile",
+  "type": "materiau",
+  "emplacement": "",
+  "valeur": 600,
+  "poids": 1.0,
+  "rarete": "epique",
+  "degats": 0,
+  "armure": 0,
+  "description": "Un métal froid tombé du ciel, repris au gardien d'une étoile. Une forge saura quoi en faire.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/minerai.svg",
+  "modele": "",
+  "pile_max": 20
+ },
+ {
   "id": "longue_vue",
   "nom": "Longue-vue",
   "type": "outil",

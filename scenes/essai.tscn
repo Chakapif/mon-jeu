@@ -23,6 +23,7 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/rochers_roulants.tscn" id="essai_rochers_roulants"]
 [ext_resource type="PackedScene" path="res://scenes/essais/retour_du_sorcier.tscn" id="essai_sorcier"]
 [ext_resource type="PackedScene" path="res://scenes/essais/plongeon.tscn" id="essai_plongeon"]
+[ext_resource type="PackedScene" path="res://scenes/essais/pluie_d_etoiles.tscn" id="essai_pluie_d_etoiles"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -78,6 +79,8 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 [node name="PanneauF1" parent="Essais" instance=ExtResource("essai_outils")]
 
 [node name="Meteorites" parent="Essais" instance=ExtResource("essai_meteorites")]
+
+[node name="PluieDEtoiles" parent="Essais" instance=ExtResource("essai_pluie_d_etoiles")]
 
 [node name="RochersRoulants" parent="Essais" instance=ExtResource("essai_rochers_roulants")]
 

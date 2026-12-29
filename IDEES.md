@@ -201,9 +201,9 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 ## 18. La pluie d'étoiles
 
 - **En jeu** : un météore tombe de temps en temps. À l'impact, on trouve un monstre rare et un métal que la forge peut utiliser.
-- **Modèles** : `banque/quaternius/objets/mineral_STixpWYaTd.glb` (le métal, non animé).
+- **Modèles** : `assets/creatures/damne/damne.glb` (le gardien). Le métal n'a qu'une icône.
 - **On réutilise** : les météores (sur la carte d'essai), les ennemis, la forge ([fiche 7](#7-la-forge)).
-- **État** : en partie en essai : la météorite tombe (`/meteorite`) ; le monstre et le métal restent à faire
+- **État** : en essai : l'étoile, son gardien et le fer d'étoile (`/etoile`, #985). Reste à faire : ce que la forge en tire
 
 ## 19. L'œuf de dragon
 
