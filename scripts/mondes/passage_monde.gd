@@ -30,6 +30,8 @@ signal revenu(heros: Node3D, nom: String)
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Portail := preload("res://scripts/boss_final/ossature/passage.gd")
+const PremiereVue := preload("res://scripts/premiere_vue.gd")
+const Barre := preload("res://scripts/barre_de_chargement.gd")
 
 const DONNEES := "res://scripts/bdd/data/mondes.json"
 const NOM := "PassageMonde"
@@ -128,6 +130,10 @@ func _aller(heros: CharacterBody3D, vers: String, fiche: Dictionary) -> void:
 	parti.emit(heros, nom)
 	# Le sol vient d'être posé : un pas de physique avant de montrer.
 	await get_tree().physics_frame
+	var barre := Barre.new()
+	_voile.add_child(barre)
+	await PremiereVue.decouvrir(monde, _camera(), barre.avancer)
+	barre.queue_free()
 	await _noircir(0.0)
 	_en_route = false
 

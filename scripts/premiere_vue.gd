@@ -6,6 +6,7 @@ extends SubViewport
 ## l'ouverture d'une carte, elles figeaient l'écran plus de dix secondes. Cette petite vue à
 ## part regarde le même monde, mais seulement quelques dessins par image : l'écran de
 ## chargement continue d'avancer. Posée par prechauffage_effets.gd, la vue du jeu éteinte.
+## Pour un monde qui s'ouvre derrière un écran noir : decouvrir().
 
 const LOT := 1 << 18         # calque d'affichage à elle seule
 const PARTOUT := 16384.0     # mètres de marge : dessiné où qu'il soit
@@ -46,6 +47,25 @@ func finir() -> void:
 	queue_free()
 
 
+## Dessine une fois tout ce qu'il y a sous [param racine], pendant qu'un écran noir cache la vue :
+## sans cela, l'image s'arrête au moment où il se lève. [param du_jeu] : la caméra du jeu, avec
+## déjà l'air et la lumière de ce monde. [param dire] : la part faite, de 0 à 1.
+static func decouvrir(racine: Node, du_jeu: Camera3D, dire := Callable()) -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # rien à préparer sans écran
+	var arbre := racine.get_tree()
+	var fenetre := du_jeu.get_viewport()
+	var eteinte := fenetre.disable_3d
+	fenetre.disable_3d = true
+	var vue := new(du_jeu)
+	arbre.current_scene.add_child(vue)
+	var debut := Time.get_ticks_msec()
+	await vue.montrer(dessins(racine), dire)
+	vue.finir()
+	fenetre.disable_3d = eteinte
+	arbre.root.get_node("Debug").noter("carte", "%s dessiné d'avance en %d ms" % [racine.name, Time.get_ticks_msec() - debut])
+
+
 ## Ce qui se dessine sous [param racine].
 static func dessins(racine: Node) -> Array[Node]:
 	return racine.find_children("*", "GeometryInstance3D", true, false).filter(
@@ -76,4 +96,5 @@ func montrer(quoi: Array[Node], dire: Callable) -> void:
 			taille = mini(taille * 2, LOT_MAX)
 		elif ms > LENT_MS:
 			taille = maxi(taille / 2, 1)
-		dire.call(minf(float(fait) / quoi.size(), 1.0))
+		if dire.is_valid():
+			dire.call(minf(float(fait) / quoi.size(), 1.0))
