@@ -1,9 +1,10 @@
 extends Node3D
 ## =============================================================================
-## necromanciens.gd — Dans quelle vague vient le nécromancien, et qui il relève
+## necromanciens.gd — Qui le nécromancien relève, et ce que fait sa mort
 ## =============================================================================
 ## Système « necromancien » (data/systemes.json), éteint par défaut. Réglages :
-## data/necromancien.json. Lui-même : necromancien.gd.
+## data/necromancien.json. Lui-même : necromancien.gd. Ses vagues : « renforts_vague »
+## dans data/vagues.json.
 ##
 ## Un relevé est un squelette neuf, posé là où l'autre est tombé, et attendu par la
 ## vague comme les siens. Sa mort est « en sursis » (ennemi.gd) et le reste : ni niveau,
@@ -17,7 +18,6 @@ const Controles := preload("res://scripts/controles_ennemi.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Signes := preload("res://scripts/signes_necromancien.gd")
-const Vagues := preload("res://scripts/vagues.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 
 const ID := "necromancien"
@@ -36,27 +36,8 @@ func _ready() -> void:
 	add_to_group("necromanciens")
 	_reglages = Catalogue.reglages_necromancien()
 	_vagues = get_tree().get_first_node_in_group("vagues")
-	if _vagues != null:
-		_vagues.vague_preparee.connect(_sur_vague_preparee)
 	if ResourceLoader.exists(Commandes):
 		(load(Commandes) as GDScript).ajouter("necromancien", "fait venir le nécromancien et trois squelettes", commande)
-
-
-## Vrai s'il vient dans cette vague.
-func vient(numero: int) -> bool:
-	var regle: Dictionary = _reglages["vagues"]
-	var depuis := numero - int(regle["premiere"])
-	return depuis >= 0 and depuis % int(regle["toutes_les"]) == 0
-
-
-# Il prend la place des derniers de la liste, et entre parmi les premiers.
-func _sur_vague_preparee(numero: int, composition: Array) -> void:
-	if not vient(numero) or ID in composition:
-		return
-	var regle: Dictionary = _reglages["vagues"]
-	for i in mini(int(regle["a_la_place_de"]) - 1, composition.size() - 1):
-		composition.pop_back()
-	composition[mini(int(regle["rang"]), composition.size() - 1)] = ID
 
 
 ## Appelé par tout nécromancien qui apparaît, d'où qu'il vienne.
@@ -84,7 +65,8 @@ func a_relever(ici: Vector3, rayon: float) -> Array:
 
 func _relevable(e: Node) -> bool:
 	return not e.est_vivant() and e.donnees["famille"] == FAMILLE and not e.is_queued_for_deletion() \
-		and not e.has_meta(DEJA) and not e.fouille and not e.retenir_mort
+		and not e.has_meta(DEJA) and not e.fouille and not e.retenir_mort \
+		and int(e.donnees["poids_vague"]) <= int(_reglages["relever"]["poids_max"])
 
 
 ## Relève ceux de [param corps] qui sont encore là. Renvoie combien.
@@ -102,17 +84,19 @@ func _relever_un(mort: Node3D, lui: CharacterBody3D) -> void:
 	mort.modele_racine.visible = false
 	var releve := Apparition.creer(mort.id_pnj)
 	releve.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
-	releve.set_meta("origine", "relevé")
 	releve.position = mort.global_position + Vector3.UP * 0.05
 	releve.retenir_mort = true  # et jamais achevé : sa mort ne rapporte rien
 	add_child(releve)
 	releve.renforcer(mort.renfort_vie * float(_reglages["relever"]["part_de_vie"]), mort.force)
 	releve.part_du_coup = mort.part_du_coup
+	releve.part_du_gros_coup = mort.part_du_gros_coup
+	releve.tours = mort.tours  # il attend son tour pour frapper, comme les autres
 	releve.distance_detection = 10000.0  # il vient chercher le héros, comme une vague
 	releve.distance_abandon = 0.0
 	_debout[lui].append(releve)
 	if _vagues != null:
-		_vagues.accueillir(releve)
+		_vagues.adopter(releve, lui)
+	releve.set_meta("origine", "relevé")
 	# Le temps de se mettre debout : il ne frappe pas encore.
 	releve._changer_etat(releve.Etat.TOUCHE)
 	releve._reaction = _reglages["relever"]["debout_s"]
@@ -167,13 +151,13 @@ func _poser(id: String, distance: float, angle: float) -> CharacterBody3D:
 			continue
 		var ennemi := Apparition.creer(id)
 		ennemi.set_meta("poste_bulle", true)
-		ennemi.set_meta("origine", "appelé")
 		ennemi.position = Vector3(point.x, sol + 0.05, point.z)
 		add_child(ennemi)
 		ennemi.distance_detection = 10000.0
 		ennemi.distance_abandon = 0.0
 		if _vagues != null:
-			_vagues.accueillir(ennemi)
+			_vagues.adopter(ennemi, ennemi)
+		ennemi.set_meta("origine", "appelé")
 		return ennemi
 	return null
 

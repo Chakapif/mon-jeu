@@ -641,14 +641,16 @@ Il reste à distance, derrière un des siens, et lance deux sorts annoncés : re
 squelettes tombés, et un crâne qui s'abat là où va le héros. Qui fait quoi :
 
 - `necromancien.gd` : ce qu'il décide (sa place, ses sorts, ce qui les coupe) ;
-- `necromanciens.gd` : dans quelle vague il vient, qui se relève, ce que fait sa mort ;
+- `necromanciens.gd` : qui se relève, ce que fait sa mort ;
 - `signes_necromancien.gd` : ce qu'on voit. Le sol prévient avec la ligne `necromancien`
   de `effets_zone.json`.
 
-Réglages : `necromancien.json` (vagues, durée et recharge des sorts, `maximum` de relevés) ;
+Ses vagues : sa ligne dans « renforts_vague » (`vagues.json`).
+
+Réglages : `necromancien.json` (durée et recharge des sorts, `maximum` de relevés) ;
 sa vie, sa vitesse et son modèle sont dans `pnjs.json`. Un relevé est un squelette neuf
 dont la mort reste « en sursis » (`retenir_mort`, `ennemi.gd`) : ni niveau, ni butin, ni
-quête. Un autre ennemi peut entrer ainsi dans une vague : `vagues.accueillir(ennemi)`.
+quête. Un autre ennemi peut entrer ainsi dans une vague : `vagues.adopter(ennemi, celui_qui_l_amène)`.
 
 Pour une carte : ajouter son nom à la ligne `necromancien` de `systemes_reserves.json`,
 puis allumer le système dans son `systemes.json`.

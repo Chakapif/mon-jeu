@@ -21,6 +21,7 @@ signal sort_fini(sort: Magie, abouti: bool)
 enum Magie { AUCUN, RELEVER, CRANE }
 
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const GESTES := {Magie.RELEVER: "Spellcast_Raise", Magie.CRANE: "Spellcast_Shoot"}
 const NOMS := {Magie.RELEVER: "relève les morts", Magie.CRANE: "crâne vert"}
 const HAUTEUR_TOUCHEE := 2.0  # m, comme coup_annonce.gd
@@ -124,7 +125,7 @@ func _choisir_un_sort(a_portee: bool) -> bool:
 				ou.append(corps.global_position)
 			_incanter(Magie.RELEVER, _reglages["relever"]["incante_s"], ou)
 			return true
-	if _crane_dans <= 0.0 and a_portee:
+	if _crane_dans <= 0.0 and a_portee and _son_tour(true):  # jamais collé au gros coup d'un autre
 		var ici: Array[Vector3] = [_la_ou_il_va()]
 		_incanter(Magie.CRANE, _reglages["crane"]["incante_s"], ici)
 		return true
@@ -230,17 +231,21 @@ func _abattre_le_crane() -> void:
 	var touches := 0
 	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := heros.get_node_or_null("CombatJoueur")
-		var ecart := heros.global_position - lieux[0]
-		if combat == null or not combat.est_vivant() or absf(ecart.y) > HAUTEUR_TOUCHEE \
-				or _a_plat(ecart).length() > float(fiche["rayon_m"]):
+		if combat == null or not combat.est_vivant() or not _sous_le_crane(heros.global_position):
 			continue
 		# La part écrite est celle que perd le héros de référence, son armure comptée.
 		var part := float(fiche["degats_part"]) if rarete == "" \
 			else force * RegleDegats.avant_armure(fiche["degats_part"], rarete)
 		get_node("/root/Debug").annoncer_attaque(self, "crâne vert")
-		combat.recevoir_degats(roundi(maximum * part), true, personnage.obtenir_nom())
+		combat.recevoir_degats(roundi(maximum * part_du_gros_coup * part), true, personnage.obtenir_nom())
 		touches += 1
 	_noter("crâne vert : %s" % ("touché" if touches > 0 else "esquivé"))
+	CoupEvite.juger(get_tree(), _sous_le_crane, self, "crâne vert")
+
+
+func _sous_le_crane(point: Vector3) -> bool:
+	var ecart := point - lieux[0]
+	return absf(ecart.y) <= HAUTEUR_TOUCHEE and _a_plat(ecart).length() <= float(_reglages["crane"]["rayon_m"])
 
 
 func _rester_sur_place(delta: float) -> void:

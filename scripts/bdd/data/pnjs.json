@@ -578,6 +578,7 @@
 		"modele": "res://assets/kaykit/skeletons/Characters/gltf/Skeleton_Mage.glb",
 		"animations": {"repos": "Idle", "poursuite": "Walking_D_Skeletons", "attaque": "Spellcast_Shoot", "touche": "Hit_B", "mort": "Death_C_Skeletons"},
 		"equipement": [{"modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Staff.gltf", "os": "handslot.r"}],
+		"poids_vague": 3,
 		"points_de_vie": 200,
 		"degats": 0,
 		"cadence_attaque": 5.0,
