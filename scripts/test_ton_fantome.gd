@@ -12,7 +12,8 @@ const Registre := preload("res://scripts/registre_fantomes.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Calques := preload("res://scripts/calques.gd")
 const FICHIER := "user://test_fantome.json"
-const PORTE := {"arme": "epee:rare", "bouclier": "ecu", "casque": "casque:peu_commun"}
+## Avec leur tendance : la relecture d'une partie n'y change rien, caractéristiques allumées ou non.
+const PORTE := {"arme": "epee:rare:1:force", "bouclier": "ecu", "casque": "casque:peu_commun:1:force"}
 
 var _echecs := 0
 var _auto: Node
@@ -196,6 +197,11 @@ func _fichier() -> Dictionary:
 	return lu if lu is Dictionary else {}
 
 
+# Rangée sans tendance, dans une ancienne partie : la relecture peut lui en donner une.
+func _epees_du_coffre() -> int:
+	return _auto.coffre.compter("epee:rare") + _auto.coffre.compter("epee:rare:1:force")
+
+
 func _tester_la_mort() -> void:
 	print("-- Mourir sur la carte d'essai --")
 	# Une partie d'avant les fantômes : elle s'ouvre sans perte.
@@ -204,7 +210,7 @@ func _tester_la_mort() -> void:
 	ancienne.close()
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	await _attendre_la_carte()
-	_verifier(_auto.actif and _auto.compte == {"succes": ["premier_boss"]} and _auto.coffre.compter("epee:rare") == 1
+	_verifier(_auto.actif and _auto.compte == {"succes": ["premier_boss"]} and _epees_du_coffre() == 1
 		and _figures().is_empty(), "une partie d'avant s'ouvre sans perte et sans fantôme")
 	_habiller()
 	var lieu := Vector3(60, 1, 30)
@@ -218,7 +224,7 @@ func _tester_la_mort() -> void:
 		"écrit dès la mort, avant même l'écran noir : %s" % [ecrits])
 	await _attendre_la_carte()
 	_verifier(_moi.personnage.obtenir_niveau() == 1 and _moi.personnage.equipement.obtenir("arme") == ""
-		and _auto.compte["succes"] == ["premier_boss"] and _auto.coffre.compter("epee:rare") == 1,
+		and _auto.compte["succes"] == ["premier_boss"] and _epees_du_coffre() == 1,
 		"le héros est neuf, le coffre et le compte sont là")
 	_verifier(_figures().size() == 1, "un fantôme sur la carte : %d" % _figures().size())
 	var figure: Node3D = _figures()[0]
