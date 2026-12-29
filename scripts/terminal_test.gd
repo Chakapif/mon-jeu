@@ -18,7 +18,8 @@ extends CanvasLayer
 ## Système « chat_lisible » (tailles : data/chat_lisible.json) : ouvert ou fermé, le chat
 ## a une taille fixe et ne sort pas de l'écran. Fermé, un long message se replie ; Entrée,
 ## la molette dessus ou Page haut le montrent depuis son début. Page haut et Page bas
-## font défiler. /aide laisse le chat ouvert, et ses commandes se cliquent. Curseur caché
+## font défiler. /aide, une faute de frappe ou une commande éteinte laissent le chat ouvert,
+## et les commandes de la réponse se cliquent. Curseur caché
 ## (longue-vue en main), la molette reste au zoom : c'est là que Page haut sert.
 ## Godot n'a pas de chat intégré, et l'extension trouvée (EasyChat) n'a pas
 ## d'onglets : TabBar, RichTextLabel, Label et LineEdit suffisent.
@@ -45,6 +46,7 @@ const ATTENTE_IMAGE_MAX := 2000  # ms : fenêtre réduite, plus rien ne se dessi
 const PAGES := {KEY_PAGEUP: -0.9, KEY_PAGEDOWN: 0.9}  # en hauteurs de chat
 const SUITE := "… la suite : Entrée, ou Page haut"
 const COUPURES := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE  # AUTOWRAP_WORD_SMART
+const FOND_PROPOSITIONS := Color(0.05, 0.06, 0.08, 0.96)  # le journal ne se lit pas au travers
 const GRIS := Color(0.65, 0.68, 0.72)
 const NOMS := {"moi": "Toi", "claude": "Claude", "jeu": "Jeu"}
 const COULEURS := {"moi": Color(0.55, 0.8, 1.0), "claude": Color(1.0, 0.72, 0.4), "jeu": Color(0.6, 0.9, 0.6)}
@@ -168,12 +170,35 @@ func _mettre_en_page() -> void:
 	var tailles := AideCommandes.donnees()
 	_historique.custom_minimum_size.x = tailles["largeur"] if lisible else 0.0
 	_historique.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if lisible else Control.SIZE_FILL
-	# Hauteur fixe : les propositions et le bouton prennent leur place sur le journal.
+	_superposer(lisible)
 	_cadre.custom_minimum_size = Vector2(tailles["largeur"], tailles["hauteur_ouvert"]) if lisible else Vector2.ZERO
 	_journal.custom_minimum_size = Vector2.ZERO if lisible else TAILLE_JOURNAL
 	_journal.size_flags_vertical = Control.SIZE_EXPAND_FILL if lisible else Control.SIZE_FILL
 	# Cliquable pendant la saisie seulement : sinon il laisse passer les clics.
 	_journal.mouse_filter = Control.MOUSE_FILTER_STOP if lisible and est_ouvert() else Control.MOUSE_FILTER_IGNORE
+
+
+# Le bouton et les propositions : par-dessus le bas du journal, et non dessous. S'il
+# changeait de hauteur, Godot décalerait la ligne qu'on lit.
+func _superposer(dessus: bool) -> void:
+	if (_plus_bas.get_parent() == _journal) == dessus:
+		return
+	var colonne := _ligne.get_parent()
+	_plus_bas.flat = not dessus
+	for noeud: Control in [_plus_bas, _propositions]:
+		noeud.reparent(_journal if dessus else colonne, false)
+		noeud.grow_vertical = Control.GROW_DIRECTION_BEGIN if dessus else Control.GROW_DIRECTION_END
+	if dessus:
+		var fond := StyleBoxFlat.new()
+		fond.bg_color = FOND_PROPOSITIONS
+		_propositions.add_theme_stylebox_override("normal", fond)
+		_plus_bas.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_plus_bas.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_propositions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	else:
+		_propositions.remove_theme_stylebox_override("normal")
+		colonne.move_child(_plus_bas, _journal.get_index() + 1)
+		colonne.move_child(_propositions, _journal.get_index() + 2)
 
 
 # --- Les onglets --------------------------------------------------------------
@@ -358,7 +383,7 @@ func _input(evenement: InputEvent) -> void:
 	elif entree:
 		if not touche.echo:
 			var texte := _ligne.text
-			if AideCommandes.actif() and AideCommandes.est_aide(texte) and _chez_l_assistant() and _commentee.is_empty():
+			if _chez_l_assistant() and _commentee.is_empty() and AideCommandes.se_lit(texte):
 				_aider(texte)
 				get_viewport().set_input_as_handled()
 				return
@@ -386,7 +411,7 @@ func _input(evenement: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-# Le chat reste ouvert, avec le curseur : l'aide se lit et se clique.
+# Le chat reste ouvert, avec le curseur : la réponse se lit et se clique.
 func _aider(texte: String) -> void:
 	_ligne.text = ""
 	_proposer("")
@@ -722,7 +747,9 @@ func envoyer(texte: String) -> void:
 	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
 	ligne["texte"] = texte
 	if texte.begins_with("/"):
-		var resultat := Commandes.executer(texte)
+		var resultat := AideCommandes.expliquer(texte) if AideCommandes.actif() else ""
+		if resultat == "":
+			resultat = Commandes.executer(texte)
 		ligne["resultat"] = resultat
 		get_node("/root/Debug").noter("terminal", "%s -> %s" % [texte, resultat.get_slice("\n", 0)])
 		_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
@@ -752,9 +779,8 @@ func noter(texte: String, couleur := Color.WHITE) -> void:
 func _alleger_l_historique() -> void:
 	if not _historique.visible or _historique.get_child_count() < 2 or not AideCommandes.actif():
 		return
-	var trop: float = _historique.size.y - AideCommandes.donnees()["hauteur_ferme"]
-	while trop > 0.0 and _historique.get_child_count() > 1:
-		trop -= _historique.get_child(0).size.y
+	while _historique.get_child_count() > 1 \
+			and _historique.get_combined_minimum_size().y > AideCommandes.donnees()["hauteur_ferme"]:
 		_oter_la_plus_ancienne()
 
 
@@ -762,6 +788,8 @@ func _oter_la_plus_ancienne() -> void:
 	var ancien := _historique.get_child(0)
 	_historique.remove_child(ancien)
 	ancien.queue_free()
+	if _historique.get_child_count() > 0 and _historique.get_child(0).text == SUITE:
+		_oter_la_plus_ancienne()  # « la suite » part avec son message
 
 
 func _poser_une_ligne(texte: String, couleur: Color) -> Label:
@@ -772,6 +800,7 @@ func _poser_une_ligne(texte: String, couleur: Color) -> Label:
 	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	message.add_theme_color_override("font_outline_color", Color.BLACK)
 	message.add_theme_constant_override("outline_size", 6)
+	message.size.x = _historique.custom_minimum_size.x  # sinon, une image à un mot par ligne
 	_historique.add_child(message)
 	if _historique.get_child_count() > LIGNES_AFFICHEES:
 		_oter_la_plus_ancienne()

@@ -14,7 +14,7 @@
 		{"id": "personnage", "nom": "vie, niveau, objets"},
 		{"id": "reglages", "nom": "systèmes, captures, liste à tester"}
 	],
-	"_commandes": "Dans l'ordre de l'affichage. « exemple » : ce qu'un clic écrit. « systeme » : la commande ne s'affiche que s'il est allumé ; « reglage » : que s'il vaut plus de 0. Une commande oubliée ici s'affiche dans « autres ».",
+	"_commandes": "Dans l'ordre de l'affichage. « exemple » : ce qu'un clic écrit. « systeme » : la commande ne s'affiche que s'il est allumé ; « reglage » : que s'il vaut plus de 0. Une commande oubliée ici s'affiche dans « autres ». « a_la_place » : ce qui fait la même chose sur les cartes où elle n'existe pas ; {mot} : ce qu'on avait tapé après.",
 	"commandes": {
 		"teleporter": {"famille": "deplacer", "exemple": "/teleporter lac", "systeme": "actions_essai"},
 		"monde": {"famille": "deplacer", "exemple": "/monde arene_vide", "systeme": "actions_essai"},
@@ -48,7 +48,7 @@
 		"objet_retirer": {"famille": "personnage", "exemple": "/objet_retirer potion_vie 5", "systeme": "actions_essai"},
 		"objets_plafonner": {"famille": "personnage", "exemple": "/objets_plafonner 60", "systeme": "actions_essai"},
 		"style": {"famille": "personnage", "exemple": "/style mage", "systeme": "styles"},
-		"niveau": {"famille": "personnage", "exemple": "/niveau 10", "systeme": "styles"},
+		"niveau": {"famille": "personnage", "exemple": "/niveau 10", "systeme": "styles", "a_la_place": "/heros niveau={mot}"},
 		"ulti": {"famille": "personnage", "exemple": "/ulti", "systeme": "styles"},
 
 		"systeme": {"famille": "reglages", "exemple": "/systeme vagues non"},

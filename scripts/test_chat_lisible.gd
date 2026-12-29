@@ -77,7 +77,8 @@ func _demander(ligne: String) -> void:
 
 
 func _oublier() -> void:
-	_touche(KEY_ESCAPE)
+	if _terminal.est_ouvert():  # sinon Échap ouvre le menu
+		_touche(KEY_ESCAPE)
 	_terminal._fin_relecture = 0
 	for ligne in _terminal._historique.get_children():
 		ligne.free()
@@ -96,11 +97,14 @@ func _lancer() -> void:
 		await _essayer_ferme()
 		await _essayer_longue_vue()
 		await _essayer_ouvert()
+	await _essayer_un_message_en_lisant()
 	await _essayer_l_aide()
+	await _essayer_les_refus()
 	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[terminal] défilement"))
 		and _journal.any(func(l: String) -> bool: return l == "[terminal] commande cliquée : /aide combats"),
 		"défilement et clic au journal de partie")
-	_touche(KEY_ESCAPE)
+	if _terminal.est_ouvert():
+		_touche(KEY_ESCAPE)
 	await _essayer_jeanzantest()
 	for fichier in DirAccess.get_files_at(_terminal.dossier):
 		DirAccess.remove_absolute(_terminal.dossier.path_join(fichier))
@@ -136,7 +140,8 @@ func _essayer_ferme() -> void:
 		_terminal._ajouter(0, "claude", "Un message de plusieurs lignes, écrit pendant le combat, numéro %d. " % i + "Encore des mots. ".repeat(12))
 	await _images(4)
 	_verifier(_dans_l_ecran(historique.get_global_rect()) and historique.size.y <= Aide.donnees()["hauteur_ferme"] + 1.0
-		and historique.get_child_count() >= 2, "huit longs messages : hauteur tenue, %.0f" % historique.size.y)
+		and historique.get_child_count() == 4 and historique.get_child(0).text != Terminal.SUITE,
+		"huit longs messages : hauteur tenue, %.0f, pas de « la suite » sans son message" % historique.size.y)
 
 
 ## Le cas du 29 décembre : curseur caché, la molette ne pouvait pas aller au chat.
@@ -186,10 +191,30 @@ func _essayer_ouvert() -> void:
 	_touche(KEY_ESCAPE)
 
 
+func _essayer_un_message_en_lisant() -> void:
+	await _oublier()
+	_trente_lignes()
+	_touche(KEY_ENTER)
+	await _images(3)
+	var lue := _barre().value
+	_terminal._ajouter(0, "claude", "arrivé pendant la lecture")
+	await _images(3)
+	_verifier(_barre().value == lue and _terminal._plus_bas.is_visible_in_tree(),
+		"un message arrive pendant la lecture : la ligne lue ne bouge pas, « Nouveaux messages » s'affiche")
+	_terminal._proposer("/")
+	await _images(3)
+	_verifier(_barre().value == lue and _terminal._propositions.is_visible_in_tree()
+		and _terminal._journal.get_global_rect().encloses(_terminal._propositions.get_global_rect()),
+		"les propositions se posent sur le bas du journal, sans le décaler")
+	_terminal._plus_bas.pressed.emit()
+	await _images(2)
+	_verifier(_terminal._en_bas() and not _terminal._plus_bas.visible, "le bouton mène en bas, puis s'en va")
+
+
 func _essayer_un_autre_onglet() -> void:
 	var avant := _barre().value
-	_touche(KEY_PAGEUP)
-	_verifier(_terminal._conversations.courant == 1 and _barre().value < avant and _terminal.est_ouvert(),
+	_touche(KEY_PAGEDOWN)
+	_verifier(_terminal._conversations.courant == 1 and _barre().value > avant and _terminal.est_ouvert(),
 		"un autre onglet défile pareil")
 
 
@@ -222,8 +247,9 @@ func _essayer_l_aide() -> void:
 	var fiches: Dictionary = Aide.donnees()["commandes"]
 	var oubliees := tout.filter(func(nom: String) -> bool: return not fiches.has(nom))
 	_verifier(oubliees.is_empty(), "chaque commande a sa famille et son exemple (chat_lisible.json) %s" % [oubliees])
-	_verifier(fiches.keys().all(func(nom: String) -> bool: return fiches[nom]["exemple"].get_slice(" ", 0) == "/" + nom
-		and fiches[nom]["famille"] in familles), "les exemples sont ceux de leur commande")
+	var fausses := fiches.keys().filter(func(nom: String) -> bool:
+		return fiches[nom]["exemple"].get_slice(" ", 0) != "/" + nom or not fiches[nom]["famille"] in familles)
+	_verifier(fausses.is_empty(), "les exemples sont ceux de leur commande %s" % [fausses])
 	var montrees := []
 	for famille: String in familles:
 		montrees.append_array(Aide.commandes_de(famille))
@@ -241,14 +267,58 @@ func _essayer_l_aide() -> void:
 	_verifier(not "/voleur" in combats and not "/kill" in combats and not "kill" in _terminal._completions("/ki")
 		and "/vague" in combats, "une commande éteinte ne s'affiche pas")
 	Catalogue.recharger()
+	var sans_reponse := tout.filter(func(nom: String) -> bool: return Commandes.a_une_fonction(nom) and not Aide.allumee(nom))
+	_verifier(sans_reponse.is_empty(), "aucune commande qui marche n'est cachée %s" % [sans_reponse])
+
+
+func _derniere_reponse() -> String:
+	return _terminal._conversations.onglets[0]["messages"].back()["texte"]
+
+
+## Ce qu'il a tapé le 29 décembre, et ce que le chat lui répond maintenant.
+func _essayer_les_refus() -> void:
+	print("\n-- Commandes éteintes, ailleurs ou mal écrites --")
+	for cas in [["/platforme foudre", ["n'existe pas", "/plateforme", "\n/systeme boss_final oui : ", "\n/plateforme foudre : "]],
+			["/plateforme foudre", ["éteinte ici", "\n/systeme boss_final oui : ", "\n/plateforme foudre : "]],
+			["/lieu sorcier", ["éteinte ici", "\n/systeme lieu_sorcier oui : ", "\n/lieu sorcier : "]],
+			["/sorcier", ["n'existe pas", "\n/systeme lieu_sorcier oui : ", "\n/lieu sorcier : "]],
+			["/niveau 60", ["que sur : Jeanzantest", "\n/heros niveau=60 : "]],
+			["/utli", ["/ulti", "que sur : Jeanzantest"]],
+			["/klil", ["n'existe pas", "\n/kill : "]], ["/imortel", ["\n/immortel : "]],
+			["/vagues 5", ["\n/vague 5 : "]], ["/zzzz", ["n'existe pas", "\n/aide combats : "]], ["/", ["\n/aide combats : "]]]:
+		await _demander(cas[0])
+		var reponse := _derniere_reponse()
+		_verifier(_terminal.est_ouvert() and cas[1].all(func(mot: String) -> bool: return mot in reponse),
+			"« %s » : %s" % [cas[0], reponse.replace("\n", " | ")])
+	var niveau: int = root.get_node("Joueur").personnage.obtenir_niveau()
+	await _demander("/heros niveau=%d" % (niveau + 3))
+	_verifier(root.get_node("Joueur").personnage.obtenir_niveau() == niveau + 3 and not _terminal.est_ouvert(),
+		"la commande donnée à la place de /niveau marche, et le chat se ferme")
+
+	# Le conseil est vrai : une fois le système allumé, la commande répond.
+	Catalogue.forcer_systeme("boss_final", true)
+	Catalogue.forcer_systeme("lieu_sorcier", true)
+	await _ouvrir_encore("essai")
+	_verifier(Aide.expliquer("/plateforme foudre") == "" and Aide.expliquer("/lieu sorcier") == ""
+		and "/plateforme" in Commandes.executer("/aide combats") + Commandes.executer("/aide deplacer")
+		and Commandes.executer("/lieu sorcier").begins_with("Tu es devant"), "boss_final et lieu_sorcier allumés : elles marchent, et /aide les montre")
+	Catalogue._forces.clear()
+	Catalogue.recharger()
+	await _ouvrir_encore("essai")
+	_verifier(not "/plateforme" in Commandes.executer("/aide deplacer"), "rééteint : /plateforme quitte /aide")
+
+
+# Une autre carte : le terminal est refait, son dossier d'essai est à redire.
+func _ouvrir_encore(carte: String) -> void:
+	var dossier: String = _terminal.dossier
+	await _ouvrir(carte)
+	_terminal.dossier = dossier
 
 
 ## Rien ne change pour Jeanzantest.
 func _essayer_jeanzantest() -> void:
 	print("\n-- Jeanzantest --")
-	var dossier: String = _terminal.dossier
-	await _ouvrir("jeanzantest")
-	_terminal.dossier = dossier
+	await _ouvrir_encore("jeanzantest")
 	_verifier(not Aide.actif(), "système éteint")
 	_trente_lignes()
 	await _images(3)
@@ -256,6 +326,8 @@ func _essayer_jeanzantest() -> void:
 		"chat fermé : comme avant")
 	await _demander("/aide")
 	_verifier(not _terminal.est_ouvert() and "/vague : " in _terminal._historique.get_children().back().text, "/aide : la liste d'avant")
+	await _demander("/utli")
+	_verifier(not _terminal.est_ouvert() and "Commande inconnue : /utli" in _derniere_reponse(), "une faute : la réponse d'avant")
 	_touche(KEY_ENTER)
 	await _images(3)
 	_verifier(_terminal._journal.custom_minimum_size == Terminal.TAILLE_JOURNAL

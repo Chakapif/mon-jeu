@@ -41,9 +41,9 @@ static func description(nom: String) -> String:
 	return _table[nom]["description"]
 
 
-## Faux si le système qui l'a ajoutée est parti avec sa carte.
+## Faux si personne ne l'a ajoutée, ou si le système qui l'a fait est parti avec sa carte.
 static func a_une_fonction(nom: String) -> bool:
-	return _table[nom]["fonction"].is_valid()
+	return _table.has(nom) and _table[nom]["fonction"].is_valid()
 
 
 ## Les noms de commandes qui commencent par [param debut], dans l'ordre.

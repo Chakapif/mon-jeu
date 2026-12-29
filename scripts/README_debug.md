@@ -543,7 +543,9 @@ trois lignes ; Entrée, la molette dessus ou `Page haut` le rouvrent à son déb
 haut` et `Page bas` font défiler, même longue-vue en main : le curseur est alors caché, et
 la molette reste au zoom. `/aide` montre cinq familles et laisse le chat ouvert, `/aide
 combats` donne une ligne par commande, avec un exemple ; un clic l'écrit dans la ligne.
-Une commande éteinte sur la carte ne s'affiche pas. Code : `scripts/aide_commandes.gd`.
+Une commande éteinte sur la carte ne s'affiche pas ; tapée quand même, elle dit comment
+l'allumer (`/systeme boss_final oui`), sur quelle carte elle existe, ou ce qui la remplace
+ici. Une faute de frappe propose la commande la plus proche. Code : `scripts/aide_commandes.gd`.
 Test : `scripts/test_chat_lisible.gd`. Au journal de partie : `[terminal] défilement` et
 `[terminal] commande cliquée`.
 
