@@ -8,6 +8,9 @@ const LIBRE_M := 25.0  # aucun ennemi plus près du départ
 ## Où le tremplin doit mener : le sorcier et le loup, sur le chemin du nord.
 const BUTS := {"le sorcier": Vector3(-8, 0, 118), "la clairière du loup": Vector3(25, 0, 40)}
 
+const LIMITE_S := 280  # secondes de vraie horloge
+
+var _etape := "l'ouverture"
 var _nb := 0
 var _echecs := 0
 var _carte: Node
@@ -30,6 +33,20 @@ func _lancer() -> void:
 	await _tester_le_tremplin()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
+
+
+# Bloqué, il s'arrête tout seul et dit où il en était.
+func _process(_delta: float) -> bool:
+	if Time.get_ticks_msec() > LIMITE_S * 1000:
+		print("[ECHEC] bloqué plus de %d s, pendant : %s" % [LIMITE_S, _etape])
+		quit(1)
+		return true
+	return false
+
+
+func _titre(texte: String) -> void:
+	_etape = texte
+	print("\n-- %s --" % texte)
 
 
 func _verifier(condition: bool, intitule: String) -> void:
@@ -67,7 +84,7 @@ func _lieu(id: String) -> Vector2:
 
 
 func _tester_le_depart() -> void:
-	print("\n-- Le départ --")
+	_titre("Le départ")
 	var ici := _joueur.global_position
 	var voulu := Vector2(-20, 184)
 	_verifier(_plat(ici).distance_to(voulu) < 1.0 and _joueur.is_on_floor(), "le héros est au sud, sur le sol (%s)" % ici)
@@ -97,7 +114,7 @@ func _sol(point: Vector3, noeud: Node3D) -> float:
 
 
 func _tester_la_mort() -> void:
-	print("\n-- Mourir --")
+	_titre("Mourir")
 	_joueur.global_position = Vector3(-60, 1, 120)
 	await _images(10)
 	var retour := _joueur.get_node("RetourAuSpawn")
@@ -105,7 +122,7 @@ func _tester_la_mort() -> void:
 
 
 func _tester_le_tremplin() -> void:
-	print("\n-- Le tremplin --")
+	_titre("Le tremplin")
 	for nom in ["Ennemis", "BulleEnnemis"]:
 		var noeud := _carte.get_node_or_null(nom)
 		if noeud != null:
