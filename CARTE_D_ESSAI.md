@@ -29,6 +29,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
+| Choisir sa classe : le Sicaire | jouable |
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
@@ -491,6 +492,16 @@ L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géa
 |---|---|---|---|
 | Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
 | Force de la nébuleuse | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+
+## Choisir sa classe : le Sicaire
+
+**État** : jouable (suivi : [#530](https://github.com/Chakapif/mon-jeu/issues/530))
+
+Une première classe à côté du héros actuel, qui ne change pas. Le Sicaire n'a pas de mana mais du souffle : 100, toujours, qui revient surtout quand il pare et quand il frappe dans le dos. Piqûre ouvre des plaies (cinq au plus, montrées sous la vie de la cible), Rouvrir les plaies les dépense toutes d'un coup, Détourner pare tout pendant un court instant, Volte le fait passer derrière l'ennemi. Après une parade ou une volte, ses coups comptent un instant comme dans le dos, même contre un boss.
+
+- **Où** : Partout. Le choix se fait sur l'écran d'accueil, sous la carte d'essai, ou en jouant.
+- **Comment l'essayer** : À l'accueil, sous « Carte d'essai » : choisir Sicaire, puis Jouer. En jeu : Entrée, puis /classe sicaire (ou /classe heros pour revenir). Clic droit sur un squelette, 3 pour passer derrière, 1 plusieurs fois, 4 quand les cinq gouttes sont pleines ; 2 juste avant un coup.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : comme l'arbre de talents, qu'il demande, il reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json). Les classes sont dans scripts/bdd/data/classes_jouables.json, leurs capacités dans scripts/bdd/data/capacites.json.
 
 ## Cibler au clic gauche
 
