@@ -1,28 +1,31 @@
 extends Node3D
 ## =============================================================================
-## train.gd — La locomotive à vapeur et ses wagons, toujours tirés vers l'avant
+## train.gd — La locomotive à vapeur et ses wagons
 ## =============================================================================
-## Posé sur une courbe (placer()), ou sur du plat dans le tunnel du voyage. Le wagon du
-## voyageur avance le long de la voie ; chaque voiture la suit pour elle-même, posée sur
-## ses deux essieux. Ne décide de rien : gare.gd et voyage.gd le font rouler. Solide à
-## l'arrêt seulement : en route le voyageur y est tenu, et la caméra ne doit pas buter
-## dessus.
+## Posé sur une courbe (placer()), ou sur du plat dans le tunnel du voyage. Son milieu
+## avance ; chaque voiture suit la voie pour elle-même, posée sur ses deux essieux. Ne
+## décide de rien : gare.gd et voyage.gd le font rouler. Solide à l'arrêt seulement : en
+## route le voyageur y est tenu, et la caméra ne doit pas buter dessus.
 ##
 ## Les modèles sont dans gare.json (« train »), de la tête à la queue : chaque carte peut
-## avoir les siens. Leur taille se mesure ici.
+## avoir les siens. Leur taille et leur place se mesurent ici, sauf si la fiche les donne
+## (corps_m, place_m : du milieu du train au point zéro du modèle).
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Tunnel := preload("res://scripts/tunnel.gd")
 ## La part de la longueur entre le milieu d'une voiture et chacun de ses essieux.
 const ESSIEUX := 0.3
 
-## Du wagon du voyageur au bout de la locomotive, et à l'arrière du dernier wagon (m).
+## 1 : la locomotive est vers le bout de la voie ; -1 : vers son début.
+var sens := 1.0
+## Du milieu du train au bout de la locomotive, et à l'arrière du dernier wagon (m).
 var devant_m := 0.0
 var derriere_m := 0.0
 
 var _voitures: Array[Dictionary] = []  # {noeud, place, essieu}
 var _wagon: Node3D
 var _plancher := 0.0
+var _place_du_wagon := 0.0
 var _roues: Array[Dictionary] = []  # {noeud, repos, centre, rayon}
 var _parcouru := 0.0
 var _formes: Array[CollisionShape3D] = []
@@ -36,15 +39,22 @@ func _init(reglages: Dictionary) -> void:
 		var voiture := Node3D.new()
 		add_child(voiture)
 		var taille := _installer(voiture, fiche)
-		_voitures.append({"noeud": voiture, "place": bout - taille.z / 2.0, "essieu": taille.z * ESSIEUX})
+		var place: float = fiche.get("place_m", bout - taille.z / 2.0)
+		_voitures.append({"noeud": voiture, "place": place, "essieu": taille.z * ESSIEUX})
 		if fiche.has("plancher_m"):
 			_wagon = voiture
 			_plancher = float(fiche["plancher_m"])
-			devant_m = taille.z / 2.0 - bout
+			_place_du_wagon = place
+		devant_m = maxf(devant_m, place + taille.z / 2.0)
+		derriere_m = maxf(derriere_m, taille.z / 2.0 - place)
 		bout -= taille.z + float(reglages["attelage_m"])
-	derriere_m = -(bout + float(reglages["attelage_m"])) - devant_m
-	for voiture in _voitures:
-		voiture["place"] += devant_m
+	if not reglages["voitures"][0].has("place_m"):  # comptées depuis l'avant : on ramène au milieu
+		var demi := derriere_m / 2.0
+		for voiture in _voitures:
+			voiture["place"] += demi
+		_place_du_wagon += demi
+		devant_m = demi
+		derriere_m = demi
 	placer(null, 0.0)
 
 
@@ -57,11 +67,15 @@ func _installer(voiture: Node3D, fiche: Dictionary) -> Vector3:
 		.scaled(Vector3.ONE * echelle), Vector3.ZERO)
 	voiture.add_child(modele)
 	var place := boite_de(modele)
-	modele.position = -Vector3(place.get_center().x, place.position.y, place.get_center().z)
+	if not fiche.has("place_m"):
+		modele.position = -Vector3(place.get_center().x, place.position.y, place.get_center().z)
 	var taille := place.size
 	if fiche.has("coupe"):
 		_couper(modele, fiche)
 		taille.y = float(fiche["coupe"]["haut"]) * echelle
+	if fiche.has("corps_m"):
+		taille = Vector3(fiche["corps_m"][0], fiche["corps_m"][1], fiche["corps_m"][2])
+	if fiche.has("coupe"):
 		_amenager(voiture, taille, float(fiche["plancher_m"]))
 	if fiche.has("roues"):
 		for piece: MeshInstance3D in modele.find_children(fiche["roues"], "MeshInstance3D", true, false):
@@ -128,10 +142,10 @@ func _couper(modele: Node3D, fiche: Dictionary) -> void:
 
 # Un plancher et deux bancs, dans le fourgon coupé.
 func _amenager(voiture: Node3D, taille: Vector3, plancher: float) -> void:
-	Tunnel.boite(voiture, Vector3(taille.x * 0.9, 0.1, taille.z * 0.93), Vector3(0.0, plancher - 0.05, 0.0), Tunnel.bois())
+	Tunnel.boite(voiture, Vector3(taille.x - 0.3, 0.1, taille.z - 0.9), Vector3(0.0, plancher - 0.05, 0.0), Tunnel.bois())
 	for cote: float in [-1.0, 1.0]:
-		Tunnel.boite(voiture, Vector3(0.4, 0.45, taille.z * 0.7),
-			Vector3(cote * (taille.x * 0.45 - 0.25), plancher + 0.22, 0.0), Tunnel.bois())
+		Tunnel.boite(voiture, Vector3(0.5, 0.45, taille.z - 3.9),
+			Vector3(cote * (taille.x / 2.0 - 0.45), plancher + 0.22, 0.0), Tunnel.bois())
 
 
 func _vapeur() -> CPUParticles3D:
@@ -174,26 +188,40 @@ func _vapeur() -> CPUParticles3D:
 
 
 ## Place les voitures. [param voie] : la courbe, ou null sur du plat, à l'origine et vers
-## +Z ; [param milieu] : la distance, le long d'elle, du milieu du wagon du voyageur.
+## +Z ; [param milieu] : la distance, le long d'elle, du milieu du train.
 func placer(voie: Curve3D, milieu: float) -> void:
 	for voiture in _voitures:
-		var ici: float = milieu + voiture["place"]
+		var ici: float = milieu + voiture["place"] * sens
 		var essieu: float = voiture["essieu"]
 		var arriere := Vector3(0.0, 0.0, ici - essieu)
 		var avant := Vector3(0.0, 0.0, ici + essieu)
 		if voie != null:
 			arriere = voie.sample_baked(ici - essieu)
 			avant = voie.sample_baked(ici + essieu)
-		voiture["noeud"].transform = Transform3D(Basis.looking_at(avant - arriere), (avant + arriere) / 2.0)
+		voiture["noeud"].transform = Transform3D(Basis.looking_at((avant - arriere) * sens), (avant + arriere) / 2.0)
 
 
-## Fait tourner les roues : [param metres] parcourus.
+## Fait tourner les roues : [param metres] parcourus vers le bout de la voie.
 func rouler(metres: float) -> void:
-	_parcouru += metres
+	_parcouru += metres * sens
 	for roue in _roues:
 		var tour := Basis(Vector3.BACK, _parcouru / float(roue["rayon"]))
 		var centre: Vector3 = roue["centre"]
 		roue["noeud"].transform = Transform3D(tour, centre - tour * centre) * roue["repos"]
+
+
+## Du milieu du train à ses deux extrémités : vers le bout de la voie, vers son début.
+func vers_le_bout() -> float:
+	return devant_m if sens > 0.0 else derriere_m
+
+
+func vers_le_debut() -> float:
+	return derriere_m if sens > 0.0 else devant_m
+
+
+## Le milieu du train quand le wagon du voyageur est à [param distance].
+func milieu_pour_le_wagon(distance: float) -> float:
+	return distance - _place_du_wagon * sens
 
 
 ## Où se tient le voyageur, debout au milieu de son wagon.
