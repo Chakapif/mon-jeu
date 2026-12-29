@@ -44,7 +44,7 @@ const PieceDeMaison := preload("res://scripts/piece_de_maison.gd")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := "murs_cassables"
 const NOM := "Cassable"
-## Une torche, une bannière : posée contre la tour d'un mur, elle disparaît avec elle.
+## Le groupe d'une torche, d'une bannière : posée contre un mur, elle s'en va avec son morceau.
 const ACCROCHES := &"accroches_au_mur"
 const Eboulement := preload("res://scripts/eboulement.gd")
 const FentesDeTour := preload("res://scripts/fentes_de_tour.gd")
@@ -481,10 +481,7 @@ func _refaire() -> void:
 			float(_restes[MILIEU]) / _solidite(MILIEU), hash([pan.name, "tour"]), FISSURE, ARETE))
 	for forme: CollisionShape3D in _tour["formes"]:
 		forme.disabled = _est_tombee(MILIEU)
-	var contre: AABB = (_tour["zone"] as AABB).grow(0.7)
-	for accroche: Node3D in get_tree().get_nodes_in_group(ACCROCHES) if is_inside_tree() else []:
-		if contre.has_point(pan.to_local(accroche.global_position)):
-			accroche.visible = not _est_tombee(MILIEU)
+	_cacher_ce_qui_ne_tient_plus()
 	for piece: int in _restes:
 		if not _est_tombee(piece) and _eboulis.has(piece):
 			remove_child(_eboulis[piece])
@@ -497,6 +494,20 @@ func _refaire() -> void:
 	trous.sort()
 	_ouvrir_les_collisions(trous)
 	ouvrir_les_chemins()
+
+
+# Une torche s'en va avec le morceau où elle est accrochée, et revient avec lui.
+func _cacher_ce_qui_ne_tient_plus() -> void:
+	var tour: AABB = (_tour["zone"] as AABB).grow(0.7)
+	var mur := AABB(Vector3(-taille_courtine().x, 0.0, -taille_courtine().z) / 2.0, taille_courtine()).grow(0.7)
+	var bornes := _bornes()
+	for accroche: Node3D in get_tree().get_nodes_in_group(ACCROCHES) if is_inside_tree() else []:
+		var ici := pan.to_local(accroche.global_position)
+		if tour.has_point(ici):
+			accroche.visible = not _est_tombee(MILIEU)
+		elif mur.has_point(ici):
+			var rang := clampi(bornes.bsearch(ici.x) - 1, 0, ORDRE.size() - 1)
+			accroche.visible = not _est_tombee(ORDRE[rang])
 
 
 # Les trous qui vont jusqu'au sol, de gauche à droite : "sol", de tant à tant le long du pan,
