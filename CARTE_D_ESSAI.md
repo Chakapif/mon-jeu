@@ -845,16 +845,16 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 
 **État** : pris dans le jeu (suivi : [#257](https://github.com/Chakapif/mon-jeu/issues/257))
 
-Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à l'autre carte. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. La voie est une boucle : la locomotive est toujours devant, à l'arrivée comme au départ. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu.
+Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à l'autre carte. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. Sur la carte d'essai, la voie est une boucle : la locomotive est toujours devant, à l'arrivée comme au départ. Sur la carte de jeu, c'est encore une impasse, et le train y repart en reculant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu.
 
-- **Où** : Au sud du château, sur les deux cartes : sortir par la nouvelle porte du mur sud, le quai est à droite.
-- **Comment l'essayer** : Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Espace fait descendre en route, tant que le train n'est pas dans la galerie ; il revient alors tout seul à quai. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train ressort de la galerie et revient à quai.
-- **Pour le mettre dans le jeu** : C'est fait : accord du game designer (issue 257). Reste à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde. Pour l'éteindre partout : "gare": false dans scripts/bdd/data/systemes.json.
+- **Où** : Au sud du château, sur les deux cartes : sortir par la nouvelle porte du mur sud. Le quai est à droite sur la carte d'essai, droit devant sur la carte de jeu.
+- **Comment l'essayer** : Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Tant que le train n'est pas dans la galerie, Espace fait descendre en route, et le train revient tout seul à quai. Sur la carte de jeu, Espace ramène au quai. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train revient à quai.
+- **Pour le mettre dans le jeu** : C'est fait : accord du game designer (issue 257). Reste à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde ; et la boucle, proposée pour la carte de jeu (recopier « trace », « train » et « decor » de essai/gare.json dans gare.json). Pour l'éteindre partout : "gare": false dans scripts/bdd/data/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | où il mène, et ce que dit le chauffeur | [{ "carte": "essai", "nom": "La carte d'essai", "texte": "Ce train mène à la carte d'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d'ici ne bouge pas, elle t'attend sur le quai." }] | [{ "carte": "jeu", "nom": "La carte de jeu", "texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Celui-ci t'attend sur le quai, rien n'est mélangé." }] | `scripts/bdd/data/gare.json` |
-| vitesse du train (m/s) | 14 | 14 | `scripts/bdd/data/gare.json` |
+| vitesse du train (m/s) | 12 | 14 | `scripts/bdd/data/gare.json` |
 | temps passé dans le tunnel, au moins (s) | 6 | 6 | `scripts/bdd/data/gare.json` |
 | pas de départ après un coup reçu (s) | 5 | 5 | `scripts/bdd/data/gare.json` |
 

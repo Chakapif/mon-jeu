@@ -602,9 +602,9 @@ Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dan
 
 `gare.json` : `destinations` (la carte, son nom, ce que dit le chauffeur ; `{etat}` y
 devient l'état de la partie de l'autre carte), vitesses en m/s, durées en secondes.
-`train` : les voitures, de la tête à la queue, avec leur modèle ; leur taille se mesure
-toute seule. `decor` : les objets du quai. `essai/gare.json` remplace la liste des
-destinations, et peut remplacer de même `train` et `decor`. Une seule destination :
+`trace` : la voie et le quai. `train` : les voitures, de la tête à la queue, avec leur
+modèle ; leur taille se mesure toute seule. `decor` : les objets du quai. Chacun se
+remplace en entier dans `essai/gare.json`. Une seule destination :
 son avertissement s'affiche tout de suite ; plusieurs : d'abord la liste. Le chauffeur
 est le PNJ `pnj_chauffeur` (`"chauffeur": true` dans `pnjs.json`).
 
@@ -612,13 +612,15 @@ est le PNJ `pnj_chauffeur` (`"chauffeur": true` dans `pnjs.json`).
 `sauvegarde.gd` écrit, pas la place dans le wagon. Au départ c'est le quai ; à
 l'arrivée, l'ancienne place, jusqu'à la descente.
 
-La voie est une boucle (`voie.gd`, points et hauteurs dans `POINTS`) : le train n'y va que
-dans un sens, la locomotive devant. Les rails sont partout au-dessus du sol des deux
-cartes : à revoir si le terrain change au sud du château.
+Deux sortes de voie (`voie.gd`). `"boucle": false`, carte de jeu : une impasse, le train
+arrive la locomotive devant et repart en reculant. `"boucle": true`, carte d'essai : il
+n'y va que dans un sens. Les rails sont partout au-dessus du sol : à revoir si le terrain
+change au sud du château. La gare de la carte de jeu ne change qu'avec l'accord du game
+designer : `test_gare.gd` vérifie ses nombres.
 
 Dans le journal de partie : `[train]` départ vers, départ refusé, descente en route,
-retour à la gare (l'autre carte ne s'ouvre pas), carte changée (avec la durée du tunnel),
-à quai.
+retour au quai (demandé, ou l'autre carte ne s'ouvre pas), carte changée (avec la durée du
+tunnel), à quai.
 
 ## Boss, créatures neutres, étourdissement
 
