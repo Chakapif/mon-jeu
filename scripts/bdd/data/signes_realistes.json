@@ -40,5 +40,7 @@
 		"ennemi": { "image": "res://assets/interface/signes/pointeur_epee.png", "pointe": [0.055, 0.05] },
 		"fouille": { "image": "res://assets/interface/signes/pointeur_main.png", "pointe": [0.23, 0.17] }
 	},
+	"mort": { "_": "L'écran « Tu es mort ». « haut » et « bas » : la braise des lettres.", "graisse": 700, "taille": 68, "haut": "e2562a", "bas": "5e0f08" },
+	"niveau": { "_": "Monter de niveau. « couleur » et « pied » : les volutes en haut et au ras du sol. L'or vif est réservé aux coups à parer.", "duree_s": 1.8, "volutes": 26, "taille_volute": 0.62, "grains": 34, "couleur": "f2e6c9", "pied": "c9672a", "lumiere": 1.6 },
 	"textes": { "couleur": "e8ddc4", "contour": "120c07", "graisse": 650 }
 }

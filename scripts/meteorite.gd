@@ -17,6 +17,7 @@ const Explosion := preload("res://scripts/explosion.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Vue := preload("res://scripts/meteorite_vue.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 
 enum Etape { ANNONCE, CRATERE }
 
@@ -38,7 +39,7 @@ static func lancer(monde: Node3D, centre: Vector3, options := {}) -> Node3D:
 
 
 func _ready() -> void:
-	add_child(Vue.new())
+	add_child(Signes.vue_de_meteorite(get_tree(), Vue).new())
 	_noter("annonce en %s, choc dans %.1f s" % [get_node("/root/Debug").lieu(global_position), float(reglages["annonce_s"])])
 
 
