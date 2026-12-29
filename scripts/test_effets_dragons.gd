@@ -235,8 +235,10 @@ func _breche() -> void:
 	var seul := float(EffetsDragons.reglages()["attaques"]["mur"]["fumee_opacite"])
 	var dernier: Node3D = murs[7][0].allure
 	var ensemble: float = dernier._fumee_voulue
-	var montrees: float = dernier._serrees_voulues * dernier._combien * 8.0
-	_verifier(montrees <= maxf(float(EffetsDragons.reglages()["flammes_en_tout"]), 0.3 * dernier._combien * 8.0) + 1.0, "huit murs : %d flammes montrées en tout" % montrees)
+	# Les murs ouverts d'une brèche ont moins de flammes que les autres : on les compte toutes.
+	var semees: int = murs.reduce(func(somme: int, mur: Array) -> int: return somme + mur[0].allure._combien, 0)
+	var montrees: float = dernier._serrees_voulues * semees
+	_verifier(montrees <= maxf(float(EffetsDragons.reglages()["flammes_en_tout"]), 0.3 * semees) + 1.0, "huit murs : %d flammes montrées en tout" % montrees)
 	for k in 7:
 		murs[k][0].allure.retirer()
 	_verifier(is_equal_approx(dernier._serrees_voulues, 1.0), "un mur seul montre toutes ses flammes")
