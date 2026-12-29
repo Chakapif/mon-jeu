@@ -19,7 +19,7 @@ const SEUIL := 0.04  # m : le bas du trou, juste au-dessus du sol de la salle
 const FENTES_LIBRES := 0.5  # m autour du trou où quelqu'un gênerait la réparation
 
 var batiment: Node3D  ## batiment_ouvert.gd
-var _tour: StaticBody3D  # le bâtiment, dehors
+var _batisse: StaticBody3D  # la grande tour, dehors
 var _fermees: Array[CollisionShape3D] = []  # remplacées tant que le trou est là
 
 
@@ -43,7 +43,8 @@ static func ouvrir_a(le_batiment: Node3D, fiche: Dictionary) -> Node3D:
 	mur.reglages = fiche
 	mur.pan = repere
 	mur.batiment = le_batiment
-	mur._tour = tour
+	mur._batisse = tour
+	mur.bouts_tenus = false
 	mur._entier = mur._pierre_de(tour)
 	for maille: MeshInstance3D in tour.find_children("*", "MeshInstance3D", true, false):
 		if maille.mesh != null and maille.is_visible_in_tree():
@@ -84,6 +85,28 @@ func _pierre_de(tour: Node3D) -> Mesh:
 
 # --- Un seul endroit cède ----------------------------------------------------------------
 
+# Un seul morceau, la moitié 1 : ni tour au milieu, ni bouts de mur qui tombent avec elle.
+func _piece_en(_x: float) -> int:
+	return RIEN if est_perce() else 1
+
+
+func _est_tombee(piece: int) -> bool:
+	return piece == 1 and est_perce()
+
+
+func _solidite(_piece: int) -> int:
+	return int(reglages["coups"])
+
+
+func _tasser() -> Array[int]:
+	return []
+
+
+## Un choc ailleurs sur la tour ne lui fait rien.
+func encaisser(force: int, point: Vector3, direction: Vector3) -> bool:
+	return casse_ici(point) and super(force, point, direction)
+
+
 func _cote(_point: Vector3) -> int:
 	return 1
 
@@ -109,7 +132,7 @@ func se_contourne() -> bool:
 
 
 ## Personne ne reste pris dedans : qui est dans le trou est remis à côté, du côté où il est.
-func reparer(cote := 0) -> void:
+func reparer(cote := PARTOUT) -> void:
 	super(cote)
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var ici := pan.to_local(joueur.global_position)
@@ -122,6 +145,21 @@ func reparer(cote := 0) -> void:
 
 
 # --- Ce qu'on voit -----------------------------------------------------------------------
+
+# Percé : un seul trou, son tour entier d'un trait.
+func _trous() -> Array[Dictionary]:
+	if not est_perce():
+		return []
+	var demi: float = float(reglages["largeur_m"]) / 2.0
+	return [{"sol": Vector2(-demi, demi), "bords": [{"points": _profil(1, 1.0), "pierre": true, "arrache": true}]}]
+
+
+# Une torche contre ce mur s'en va quand il s'ouvre.
+func _cacher_ce_qui_ne_tient_plus() -> void:
+	for accroche: Node3D in get_tree().get_nodes_in_group(ACCROCHES) if is_inside_tree() else []:
+		if _zone().grow(0.5).has_point(pan.to_local(accroche.global_position)):
+			accroche.visible = not est_perce()
+
 
 func taille_courtine() -> Vector3:
 	return Vector3(float(reglages["largeur_m"]) + 2.0, float(reglages["hauteur_m"]), _demi_epaisseur(0.0) * 2.0)
@@ -142,7 +180,7 @@ func _zone() -> AABB:
 ## reste entier.
 func _profil(cote: int, part: float) -> PackedVector2Array:
 	var hasard := RandomNumberGenerator.new()
-	hasard.seed = hash([_tour.name, cote])
+	hasard.seed = hash([_batisse.name, cote])
 	var haut := float(reglages["hauteur_m"])
 	var demi: float = float(reglages["largeur_m"]) / 2.0
 	var points := PackedVector2Array()
@@ -163,7 +201,7 @@ func _profil(cote: int, part: float) -> PackedVector2Array:
 # En étoile autour de son milieu : chaque morceau est un triangle, donc convexe.
 func _volumes(profil: PackedVector2Array, vers: Transform3D) -> Array[Array]:
 	var volumes: Array[Array] = []
-	var centre := _milieu_de(profil)
+	var centre := _centre_du_trou(profil)
 	var epaisseur := _demi_epaisseur(0.0) + 0.4
 	for i in profil.size() - 1:
 		volumes.append(Decoupe.prisme(PackedVector3Array([Vector3(centre.x, centre.y, 0),
@@ -171,7 +209,7 @@ func _volumes(profil: PackedVector2Array, vers: Transform3D) -> Array[Array]:
 	return volumes
 
 
-static func _milieu_de(profil: PackedVector2Array) -> Vector2:
+static func _centre_du_trou(profil: PackedVector2Array) -> Vector2:
 	var somme := Vector2.ZERO
 	for i in profil.size() - 1:  # le dernier point est le premier
 		somme += profil[i] / (profil.size() - 1)
@@ -180,14 +218,14 @@ static func _milieu_de(profil: PackedVector2Array) -> Vector2:
 
 # Tout autour, vers l'extérieur du trou.
 func _cap_de_fente(bord: PackedVector2Array, i: int) -> float:
-	return (bord[i] - _milieu_de(bord)).angle()
+	return (bord[i] - _centre_du_trou(bord)).angle()
 
 
 # Les pierres tombées, en pente jusqu'à la cour : de gros morceaux dehors, quelques-uns dans
 # la salle. Seule la pente porte ; les pierres n'arrêtent personne.
 func _gravats(cote: int) -> MultiMeshInstance3D:
 	var hasard := RandomNumberGenerator.new()
-	hasard.seed = hash([_tour.name, cote, "gravats"])
+	hasard.seed = hash([_batisse.name, cote, "gravats"])
 	var demi: float = float(reglages["largeur_m"]) / 2.0
 	var bas := -float(reglages["sol_m"])
 	var bord := float(reglages["socle_m"])
@@ -224,7 +262,7 @@ func _ouvrir_les_collisions(trous: Array[Vector2]) -> void:
 	var haut: float = float(reglages["hauteur_m"]) * 0.88  # sous le cintre
 	# Juste au-dessus du sol de la salle : il n'est pas entamé, et il ne reste pas de marche.
 	var trou := AABB(Vector3(-demi, 0.015, -_demi_epaisseur(0.0) - 0.4), Vector3(demi * 2.0, haut, _demi_epaisseur(0.0) * 2.0 + 0.8))
-	for corps: StaticBody3D in [_tour, batiment.get_node("Corps")]:
+	for corps: StaticBody3D in [_batisse, batiment.get_node("Corps")]:
 		for forme: CollisionShape3D in corps.find_children("*", "CollisionShape3D", false, false):
 			if not forme.disabled:
 				_percer_une_forme(corps, forme, trou)
@@ -298,7 +336,7 @@ func _ajouter(corps: StaticBody3D, solide: Shape3D, place: Transform3D) -> void:
 func _bloc(centre: Vector3, taille: Vector3) -> void:
 	var boite := BoxShape3D.new()
 	boite.size = taille
-	_ajouter(_tour, boite, Transform3D(Basis.IDENTITY, centre))
+	_ajouter(_batisse, boite, Transform3D(Basis.IDENTITY, centre))
 
 
 # De la salle à la cour, sous les pierres.
@@ -311,7 +349,7 @@ func _poser_la_pente(demi: float) -> void:
 		coin.append_array([Vector3(x, 0, bord - 0.1), Vector3(x, bas - 0.1, pied), Vector3(x, bas - 0.1, bord - 0.1)])
 	var solide := ConvexPolygonShape3D.new()
 	solide.points = coin
-	_ajouter(_tour, solide, Transform3D.IDENTITY)
+	_ajouter(_batisse, solide, Transform3D.IDENTITY)
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	outil.set_smooth_group(-1)

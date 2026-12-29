@@ -67,13 +67,13 @@ func _tester_le_mur_entier() -> void:
 	_verifier(_tour.etat() == [0, 0] and not _tour.est_perce(), "aucun coup")
 	var fin := await _marcher(_ici(0, 0, -3), _ici(0, 0, PIED))
 	_verifier(fin.z < 0.0, "le mur arrête le héros (%s)" % fin.snappedf(0.1))
-	_verifier(MurDeTour.de(_tour._tour) == _tour, "un choc contre la tour est pour ce mur")
+	_verifier(MurDeTour.de(_tour._batisse) == _tour, "un choc contre la tour est pour ce mur")
 	_verifier(_tour.casse_ici(_ici(0, 1, 1)) and not _tour.casse_ici(_ici(0, 1, -13)) and not _tour.casse_ici(_ici(6, 1, 1)), "seulement à cet endroit-là")
 
 
 func _tester_le_trou() -> void:
 	print("-- Percée --")
-	var formes: int = _tour._tour.find_children("*", "CollisionShape3D", false, false).size()
+	var formes: int = _tour._batisse.find_children("*", "CollisionShape3D", false, false).size()
 	_joueur.global_position = _ici(0, 0.1, -2.5)
 	var vie := _personnage.obtenir_pv()
 	for i in int(_tour.reglages["coups"]):
@@ -93,7 +93,7 @@ func _tester_le_trou() -> void:
 	_verifier(Navigation.pour(_joueur).par_un_passage(route) and Navigation.longueur_de(route) < 16.0, "les ennemis ordinaires passent par là : %.0f m" % Navigation.longueur_de(route))
 	_tour.reparer()
 	await _images(5)
-	_verifier(_tour._tour.find_children("*", "CollisionShape3D", false, false).size() == formes, "réparée : rien ne reste en trop")
+	_verifier(_tour._batisse.find_children("*", "CollisionShape3D", false, false).size() == formes, "réparée : rien ne reste en trop")
 	fin = await _marcher(_ici(0, 0, -3), _ici(0, 0, PIED))
 	_verifier(fin.z < 0.0, "et le mur arrête de nouveau")
 
