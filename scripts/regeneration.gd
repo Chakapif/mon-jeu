@@ -74,8 +74,10 @@ func avancer_temps(duree: float) -> void:
 	# Seule la partie située après le délai est hors combat.
 	var hors_combat := maxf(_temps_calme - maxf(avant, DELAI_SANS_COMBAT), 0.0)
 
-	_cumul_mana += hors_combat * _vitesse_mana("") \
-		+ (duree - hors_combat) * _vitesse_mana("_en_combat")
+	if hors_combat > 0.0:
+		_cumul_mana += hors_combat * _vitesse_mana("")
+	if hors_combat < duree:
+		_cumul_mana += (duree - hors_combat) * _vitesse_mana("_en_combat")
 	_cumul_pv += hors_combat * Catalogue.reglage("vie_par_seconde")
 
 	# La petite marge évite qu'une erreur d'arrondi (0.9999999) retarde un point.
