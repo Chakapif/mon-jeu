@@ -7,6 +7,7 @@ extends SceneTree
 
 const Butin := preload("res://scripts/butin.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
+const TestThemes := preload("res://scripts/test_themes_interface.gd")
 const QUETE := "quete_squelettes"
 const NIVEAU := 60
 
@@ -103,7 +104,7 @@ func _tester_choix() -> void:
 		"les %d objets et l'argent se voient sans faire défiler" % boutons.size())
 	_verifier(tous.all(func(b: Button) -> bool: return _place_du_texte(b) >= 0.0),
 		"aucun texte coupé (la plus juste : %d pixels de reste)" % tous.map(_place_du_texte).min())
-	_verifier(_dialogue.panneau.get_theme_stylebox("panel").bg_color.a == 1.0, "le fond cache ce qu'il y a derrière")
+	_verifier(TestThemes.couleur_de(_dialogue.panneau.get_theme_stylebox("panel")).a > 0.99, "le fond cache ce qu'il y a derrière")
 	var fautes := boutons.filter(func(b: Button) -> bool:
 		var o := Catalogue.obtenir_objet(b.get_meta("cle"))
 		return b.text.contains("Dégâts") != (o["degats"] > 0) or b.text.contains("Armure") != (o["armure"] > 0) \
@@ -124,7 +125,7 @@ func _tester_choix() -> void:
 	var bague: Button = boutons.filter(func(b: Button) -> bool: return b.get_meta("cle").begins_with("anneau_esprit"))[0]
 	await _cliquer(bague)
 	_verifier(_dialogue.choix.choisi() == "anneau_esprit:legendaire:60" and not _dialogue.bouton_prendre.disabled, "clic : l'anneau est choisi")
-	_verifier(bague.get_theme_stylebox("pressed").bg_color.v > _dialogue.panneau.get_theme_stylebox("panel").bg_color.v + 0.1,
+	_verifier(TestThemes.couleur_de(bague.get_theme_stylebox("pressed")).v > TestThemes.couleur_de(_dialogue.panneau.get_theme_stylebox("panel")).v + 0.1,
 		"ce qui est choisi ressort sur le fond")
 	await _cliquer(_dialogue.bouton_prendre)
 	_verifier(_donnees.inventaire.compter("anneau_esprit:legendaire:60") == 1, "il est dans le sac")
@@ -133,7 +134,7 @@ func _tester_choix() -> void:
 	_verifier(ecrit.size() == 1 and RegEx.create_from_string("#\\d+").sub(ecrit[0], "").ends_with(  # sans son numéro
 		"[butin] reçu : anneau_esprit:legendaire:60 (Anneau d'esprit) ×1, récompense de pnj_villageoise"),
 		"une ligne au journal : %s" % [ecrit])
-	_verifier(_dialogue.panneau.size.x < 700.0 and not _dialogue.panneau.has_theme_stylebox_override("panel"),
+	_verifier(_dialogue.panneau.size.x < 700.0 and _dialogue.panneau.theme_type_variation == &"Fenetre",
 		"la fenêtre reprend sa taille et son fond pour la suite")
 	_dialogue.fermer()
 	await _tester_argent(journal)
@@ -258,8 +259,9 @@ func _tester_fenetres() -> void:
 	boutons.append_array(_dialogue.get_node("Panneau/Marge/Contenu/Boutons").get_children())
 	boutons.append_array(_scene.get_node("MenuPause/Fond").find_children("*", "Button", true, false))
 	var sans_bord: Array = boutons.filter(func(b: Button) -> bool:
-		return (b.get_theme_stylebox("normal") as StyleBoxFlat).border_width_top == 0)
-	_verifier(boutons.size() == 9 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons, sans bord : %s" % [boutons.size(), sans_bord])
+		var style := b.get_theme_stylebox("normal")
+		return style is StyleBoxFlat and style.border_width_top == 0)
+	_verifier(boutons.size() == 15 and sans_bord.is_empty(), "Maëlle, coffre et menu : %d boutons, sans bord : %s" % [boutons.size(), sans_bord])
 	var ordinaire := Button.new()
 	Catalogue.forcer_systeme(BoutonCadre.SYSTEME, false)
 	BoutonCadre.habiller([ordinaire])

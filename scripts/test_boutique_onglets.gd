@@ -8,6 +8,7 @@ extends SceneTree
 
 const Butin := preload("res://scripts/butin.gd")
 const Liste := preload("res://scripts/liste_par_emplacement.gd")
+const TestThemes := preload("res://scripts/test_themes_interface.gd")
 const NIVEAU := 60
 
 var _nb := 0
@@ -106,7 +107,7 @@ func _tester_acheter() -> void:
 	_verifier(ecran.encloses(_boutique.panneau.get_global_rect()), "la fenêtre tient en 1280 x 720")
 	var choix: Object = _boutique.get_node("../Dialogue").choix
 	_verifier(choix is Liste and rayon is Liste and rayon.get_script() != choix.get_script(), "la même base que la fenêtre de Maëlle")
-	_verifier(_boutique.panneau.get_theme_stylebox("panel").bg_color.a == 1.0, "le fond cache ce qu'il y a derrière")
+	_verifier(TestThemes.couleur_de(_boutique.panneau.get_theme_stylebox("panel")).a > 0.99, "le fond cache ce qu'il y a derrière")
 	_verifier(_boutique.rayon.boutons.size() == _joueur.marchand.stock.size(), "tout le stock est là (%d)" % _boutique.rayon.boutons.size())
 	var juste: Button = _boutique.rayon.boutons.reduce(func(a: Button, b: Button) -> Button: return b if _reste(b) < _reste(a) else a)
 	_verifier(_reste(juste) >= 0.0, "aucun texte coupé (le plus juste, %d pixels de reste : « %s »)" % [_reste(juste), juste.text])
