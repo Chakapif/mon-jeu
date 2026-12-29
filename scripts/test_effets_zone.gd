@@ -264,6 +264,14 @@ func _annonces() -> void:
 				return is_equal_approx(noeud.material_override.get_shader_parameter("part"), 0.4)), "tout avance avec le délai")
 		braise.annuler()
 		or_lisse.annuler()
+	var sur_sable: EffetZone = load("res://scenes/effets_zone/annonce.tscn").instantiate()
+	sur_sable.geste = "parer"
+	sur_sable.teinte_du_sol = Color("8a6d49")
+	_monde.add_child(sur_sable)
+	sur_sable.annoncer(Transform3D.IDENTITY, EffetZone.rond(1.0)[0], EffetZone.rond(1.0)[1], Vector3.ZERO)
+	_verifier((_reglage(sur_sable, "lisere") as Color).get_luminance() < 0.75 * EffetZone.couleur_du_geste("parer").get_luminance(),
+		"sur du sable clair, l'or fonce autour de son cœur blanc")
+	sur_sable.annuler()
 	var inconnu := _annoncer("squelette", "parer", EffetZone.rond(1.0), Vector3.ZERO)
 	_verifier(_reglage(inconnu, "fond") == Color(connus["pierre"]["fond"]), "sans ligne à son nom, un ennemi a la pierre")
 	inconnu.frapper()
