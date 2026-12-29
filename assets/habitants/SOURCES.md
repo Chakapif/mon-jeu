@@ -1,27 +1,40 @@
 # D'où viennent les habitants réalistes
 
-Roland est assemblé dans Blender 4.5 à partir de pièces libres, puis allégé pour le jeu : une
-planche pour le corps et les habits, une pour les poils. Les lignes de licence d'origine sont
-recopiées dans `LICENCES_LUES.txt` ; celle de Sketchfab a été contrôlée le 29/12/2026 : pas
-d'étiquette « NoAI ». Rien ne vient du site makehumancommunity.org.
+Maëlle et Roland sont assemblés dans Blender 4.5 à partir de pièces libres, puis allégés pour le jeu.
+Les lignes de licence d'origine sont recopiées dans `LICENCES_LUES.txt` ; celles de Sketchfab ont
+été contrôlées le 29/12/2026 : aucune ne porte l'étiquette « NoAI ». Rien ne vient du site
+makehumancommunity.org.
 
 ## À citer (CC-BY 4.0), aussi dans le jeu distribué
 
-L'épée a été modifiée : mise à la taille, repeinte, usée, réunie au personnage, et son image
-refaite. Licence : https://creativecommons.org/licenses/by/4.0/
+Toutes ces pièces ont été modifiées : mises à la taille, découpées, repeintes, usées, réunies au
+personnage, et leurs images refaites. Licence : https://creativecommons.org/licenses/by/4.0/
 
-| Pièce | Titre et page | Auteur |
-|---|---|---|
-| épée | « Longsword (Hand and A Half) », https://sketchfab.com/3d-models/e218c78b11c2417084b1e07328ff0d86 | iedalton |
+| Qui | Pièce | Titre et page | Auteur |
+|---|---|---|---|
+| Maëlle | robe | « Medieval Dress » (`punkduck_medieval_dress`), prise dans https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker | punkduck |
+| Maëlle | panier | « Wicker Basket Pack », https://sketchfab.com/3d-models/0783e48c8c71463582f4e0a4535aef9a | koss2712 |
+| Roland | épée | « Longsword (Hand and A Half) », https://sketchfab.com/3d-models/e218c78b11c2417084b1e07328ff0d86 | iedalton |
+
+## Sous licence MIT (texte et ligne de copyright à garder avec les fichiers)
+
+Tête de Maëlle (`Female_Adult_15`) : « Microsoft Rocketbox Avatar Library »,
+© 2020 Microsoft, https://github.com/microsoft/Microsoft-Rocketbox, commit
+`0943055db6ec570bcef9f2c8b41c9e5467c808f9`. Le README du dépôt dit que les personnages eux-mêmes
+sont sous MIT. Texte complet : `LICENCE_ROCKETBOX_MIT.txt`. Modifications : tête détachée de son
+corps, mise à la taille, clarté, teint et cheveux repris, images réduites.
 
 ## Libres de tout usage (CC0)
 
 | Pièce | Auteur | Dépôt |
 |---|---|---|
-| Corps et réglages du visage | Data Collection AB, Joel Palmius, Jonas Hauquier (équipe MakeHuman) | `makehumancommunity/mpfb2` |
-| Peau, yeux, sourcils | les mêmes | `Ismail-Bzk/Synthetic_Face_Generator` |
-| Tunique, bottes, barbe, moustache, crête (`tunic_viking`, `boots_viking`, `beard_viking`, `moustache_viking`, `scalp_viking`) | Rehman Polanski | `lohanidamodar/makehuman-threejs` |
-| Chausses (`toigo_wool_pants`) | MRT | même dépôt |
+| Corps et réglages des visages | Data Collection AB, Joel Palmius, Jonas Hauquier (équipe MakeHuman) | `makehumancommunity/mpfb2` |
+| Peaux, yeux, sourcils de Roland | les mêmes | `Ismail-Bzk/Synthetic_Face_Generator` |
+| Bottes (`boots_viking`), tunique (`tunic_viking`) | Rehman Polanski | `lohanidamodar/makehuman-threejs` |
+| Moustaches, barbes, crête de Roland (`beard_viking`, `moustache_viking`, `scalp_viking`) | Rehman Polanski | même dépôt |
+| Chausses (`toigo_wool_pants`) | MRT | `lohanidamodar/makehuman-threejs` |
 | Cuirs, laines et mailles (`Leather007`, `Leather036B`, `Leather037`, `Chainmail002`, `Fabric031`, `Fabric032`, `Fabric034`) | ambientCG | https://ambientcg.com |
+| Course de Maëlle | Mesh2Motion | `Mesh2Motion/mesh2motion-app`, commit `342da14956893dab0d2a4687588c2ce09f423e01` |
 
-Cape, fourrure, ceintures, sacoches et cicatrice sont faites pour ce jeu, comme sa respiration.
+Le reste (capes, tabliers, ceintures, fourrures, sacoches, lanterne, lance, herbes, cicatrices) est fait
+pour ce jeu, comme la respiration de chacun.
