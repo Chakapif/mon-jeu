@@ -51,6 +51,7 @@ const RECUL_CIEL := 10.0       # et pivot si l'on dézoome alors
 const PORTEE := 3000.0         # plus que la diagonale de la carte
 const TANGAGE_MAX := 89.0
 const PAS_MAX := 1.0 / 30.0    # une image lente (l'ouverture) ne fait pas sauter la vue
+const JAMAIS_VU := 1000000.0   # mètres : plus loin que tout
 const AIDE := "Molette : zoom   ·   Relâcher le clic droit : quitter"
 const AIDE_ENVOI := "Clic gauche : envoyer une remarque   ·   "  # avec le terminal
 
@@ -204,7 +205,7 @@ func ouvrir() -> void:
 	rig.vue_libre = true  # cache le curseur
 	var combat: Node = joueur.get_node("CombatJoueur")
 	_avant = {"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
-		"calques": [], "portees": [], "fondus": []}
+		"calques": [], "portees": [], "fondus": [], "ennemis": {}}
 	combat.intouchable = true
 	var carte := get_parent()
 	carte.move_child(self, -1)  # après le menu : son _input passe avant le sien
@@ -277,7 +278,8 @@ func fermer() -> void:
 			calque.visible = true
 	for portee: Array in _avant["portees"]:
 		if is_instance_valid(portee[0]):
-			portee[0].visibility_range_end = portee[1]
+			portee[0].visibility_range_begin = portee[1]
+			portee[0].visibility_range_end = portee[2]
 	for fondu: Array in _avant["fondus"]:
 		FonduArbres.poser_bornes(fondu[0], fondu[1])
 	_decor.clear()
@@ -298,10 +300,9 @@ func fermer() -> void:
 # Le décor ne s'efface plus : ni au loin (distance d'affichage, brouillard), ni
 # tout près (les arbres devant la caméra du jeu, fondu_arbres.gd).
 func _tout_montrer(carte: Node) -> void:
-	for dessin: GeometryInstance3D in carte.find_children("*", "GeometryInstance3D", true, false):
-		if dessin.visibility_range_end > 0.0:
-			_avant["portees"].append([dessin, dessin.visibility_range_end])
-			dessin.visibility_range_end = 0.0
+	_montrer_en_detail(carte)
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+		_avant["ennemis"][ennemi.get_instance_id()] = true
 	# Ces matériaux gardent leur mode : en changer recompilerait leur shader.
 	for matiere: Material in joueur.get_node("FonduArbres").materiaux:
 		_avant["fondus"].append([matiere, FonduArbres.bornes(matiere)])
@@ -312,6 +313,17 @@ func _tout_montrer(carte: Node) -> void:
 		camera.environment = monde.environment.duplicate()
 		camera.environment.fog_enabled = false
 		camera.environment.volumetric_fog_enabled = false
+
+
+# Grossi vingt fois, un corps lointain se voit de près : son détail reste, et la version simple
+# qui le remplace au loin (visibility_range_begin) ne se dessine plus.
+func _montrer_en_detail(racine: Node) -> void:
+	for dessin: GeometryInstance3D in racine.find_children("*", "GeometryInstance3D", true, false):
+		if dessin.visibility_range_end > 0.0 or dessin.visibility_range_begin > 0.0:
+			_avant["portees"].append([dessin, dessin.visibility_range_begin, dessin.visibility_range_end])
+			if dessin.visibility_range_begin > 0.0:
+				dessin.visibility_range_begin = JAMAIS_VU
+			dessin.visibility_range_end = 0.0
 
 
 func _process(delta: float) -> void:
@@ -580,6 +592,10 @@ func _montrer_les_ennemis() -> void:
 	var bulle := get_parent().get_node_or_null("BulleEnnemis")
 	if bulle != null:
 		bulle.montrer_autour(vise.get("position", joueur.global_position))
+	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
+		if not _avant["ennemis"].has(ennemi.get_instance_id()):
+			_avant["ennemis"][ennemi.get_instance_id()] = true
+			_montrer_en_detail(ennemi)
 
 
 # La caméra, quelque part entre celle du jeu et la visée : elle part et arrive en

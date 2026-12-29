@@ -289,7 +289,8 @@ func _etat_du_jeu() -> Dictionary:
 		"environnement": environnement, "brouillard": environnement.fog_enabled,
 		"calques": _carte.find_children("*", "CanvasLayer", true, false).map(func(c): return [c.get_path(), c.visible]),
 		"portees": _carte.find_children("*", "GeometryInstance3D", true, false).filter(
-			func(g): return g.visibility_range_end > 0.0).map(func(g): return [g.get_path(), g.visibility_range_end]),
+			func(g): return g.visibility_range_end > 0.0 or (g.visibility_range_begin > 0.0 and g.visibility_range_begin < 100000.0)
+			).map(func(g): return [g.get_path(), g.visibility_range_begin, g.visibility_range_end]),
 		"fondus": _joueur.get_node("FonduArbres").materiaux.map(
 			func(m): return [m.distance_fade_mode if m is BaseMaterial3D else null, FonduArbres.bornes(m)]),
 		"souris": _souris_du_jeu.mouse_mode, "vue_libre": rig.vue_libre,
