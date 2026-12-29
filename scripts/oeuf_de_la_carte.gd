@@ -122,7 +122,7 @@ func _devant_le_feu(feu: Node3D) -> Vector3:
 func _montrer_l_oeuf(ou: Vector3, chaleur: float) -> void:
 	if is_instance_valid(oeuf):
 		oeuf.queue_free()
-	oeuf = Oeuf.new(Allie.reglages()["oeuf"]["hauteur_m"])
+	oeuf = Oeuf.new(Allie.reglages()["oeuf"])
 	oeuf.position = ou
 	add_child(oeuf)
 	oeuf.chaleur = chaleur

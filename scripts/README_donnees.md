@@ -1008,7 +1008,8 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 `dragon_allie.gd` est le dragon qui en sort. L'étape (`porte`, `couve`, `petit`, `grand`)
 et le temps qui reste sont dans la partie (`joueur.gd`, `dragon`). Dans `oeuf_dragon.json` :
 
-- `oeuf` : le temps devant le feu, la distance pour agir ;
+- `oeuf` : le temps devant le feu, la distance pour agir, le modèle
+  (fabriqué par nous), sa hauteur et sa `lueur`, froid puis brûlant ;
 - `feux` : où sont les feux de camp ;
 - `grandit` : le temps, et l'envergure au début et à la fin ;
 - `modele` : la scène, son envergure et la hauteur du corps à l'échelle 1, l'os de la gueule, et
