@@ -463,8 +463,7 @@ func _tester_le_sol() -> void:
 	# déjà payé, un seul bruit ne coûte jamais deux punitions.
 	for faute: String in ["terre.trou", "eau.sable"]:
 		await _au_milieu(entendus, jaillis)
-		for colonne in _sol().colonnes:  # sans elles, la ligne va au bout
-			colonne["debout"] = false
+		_abattre_les_colonnes()  # sans elles, la ligne va au bout
 		await _attendre(func() -> bool: return _sol().etape == E.TRAQUE, 3.0, _pietiner)
 		_lacher()
 		var depart := _temps
@@ -477,8 +476,7 @@ func _tester_le_sol() -> void:
 				_sol().flaques[i]["reste"] = float(_sol().reglages["sable_reste_s"]) if i == 0 else 0.0
 		await _attendre(func() -> bool: return not jaillis.is_empty(), 12.0)
 		await _images(60)
-		for colonne in _sol().colonnes:
-			colonne["debout"] = true
+		_relever_les_colonnes()
 		_verifier(jaillis.size() == 1 and _punitions == [faute],
 			"%s pendant la traque : il sort, mais ne punit pas une deuxième fois (%s, à %s s de l'alerte)" % [faute, _punitions,
 			_instants.map(func(t: float) -> String: return "%.1f" % (t - depart))])
@@ -595,14 +593,19 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 
 	# Au large, sans piège, elle finit par nous rattraper ; au dash, on lui échappe.
 	await _au_milieu(entendus, jaillis)
-	for colonne in _sol().colonnes:  # vraiment par terre : debout, elles arrêteraient le héros
-		if colonne["noeud"] != null:
-			colonne["noeud"].queue_free()
-		colonne["noeud"] = null
-		colonne["debout"] = false
+	_abattre_les_colonnes()
 	await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner)
 	var debut := _temps
-	_verifier(await _attendre(func() -> bool: return _sol()._fige, 9.0, _tourner_autour_du_milieu.bind(20.0)), "à courir au large, elle nous rattrape en %.1f s" % (_temps - debut))
+	var suite := []
+	var rattrape := await _attendre(func() -> bool: return _sol()._fige, 9.0, func() -> void:
+		_tourner_autour_du_milieu(20.0)
+		if Engine.get_physics_frames() % 30 == 0:
+			suite.append("%.1f s héros %.0f/%.0f à %.0f m/s, ligne %.0f/%.0f à %.0f m/s, étape %d" % [_temps - debut,
+				_joueur.global_position.x - LIEU.x, _joueur.global_position.z - LIEU.z, _joueur.velocity.length(),
+				sillon.tete.x - LIEU.x, sillon.tete.z - LIEU.z, sillon.allure, _sol().etape]))
+	_verifier(rattrape, "à courir au large, elle nous rattrape en %.1f s" % (_temps - debut))
+	if not rattrape:
+		print("    " + "\n    ".join(suite))
 	var la: Vector3 = _sol()._point
 	_verifier(_sol()._rond != null and _sol().a_plat(la, _joueur.global_position) < 0.5, "tout près, le sable se creuse")
 	debut = _temps
@@ -614,8 +617,7 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	_verifier(absf(_temps - debut - 0.6) < 0.05 and _sol()._point == la, "il jaillit là, 0,6 s après, sans nous suivre (%.2f s)" % (_temps - debut))
 	_verifier(not "air.jaillissement" in _punitions, "au dash, on lui échappe")
 	_verifier(_sol().trous.size() == 1, "sa sortie laisse un trou")
-	for colonne in _sol().colonnes:
-		_sol()._dresser(colonne)
+	_relever_les_colonnes()
 
 	# Bouger, puis rester dessus.
 	await _au_milieu(entendus, jaillis)
@@ -670,6 +672,21 @@ func _au_milieu(entendus: Array, jaillis: Array) -> void:
 	_punitions.clear()
 	entendus.clear()
 	jaillis.clear()
+
+
+# Vraiment par terre : seulement marquées tombées, elles arrêteraient encore le héros.
+func _abattre_les_colonnes() -> void:
+	for colonne in _sol().colonnes:
+		if colonne["noeud"] != null:
+			colonne["noeud"].queue_free()
+		colonne["noeud"] = null
+		colonne["debout"] = false
+
+
+func _relever_les_colonnes() -> void:
+	for colonne in _sol().colonnes:
+		if not colonne["debout"]:
+			_sol()._dresser(colonne)
 
 
 # En rond autour du milieu ; à 7 m, on reste à l'intérieur des colonnes.
