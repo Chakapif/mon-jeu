@@ -22,8 +22,9 @@ const DISTANCE := 40.0
 const SOUS_LE_JOUEUR := 8.0
 
 
-## "modeles" : les acteurs dont les formes et les matières sont à préparer.
-func preparer(modeles: Array) -> void:
+## "modeles" : les acteurs dont les formes et les matières sont à préparer. "montrer" : qui
+## dessine les témoins, par petits lots (premiere_vue.gd) ; sinon, la caméra du jeu.
+func preparer(modeles: Array, montrer := Callable()) -> void:
 	await get_tree().process_frame
 	var camera := get_viewport().get_camera_3d()
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
@@ -44,8 +45,11 @@ func preparer(modeles: Array) -> void:
 	add_child(sorcier)
 	sorcier.scale = Vector3.ONE * 0.1
 	EffetsSorts.eclair(self, lieu, lieu + Vector3.RIGHT * 0.3)
-	for i in IMAGES:
-		await get_tree().process_frame
+	if montrer.is_valid():
+		await montrer.call(self)
+	else:
+		for i in IMAGES:
+			await get_tree().process_frame
 	# Les matières sont prêtes ; les lumières, elles, n'ont plus à exister.
 	for lampe in find_children("*", "OmniLight3D", true, false):
 		lampe.free()

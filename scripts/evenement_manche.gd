@@ -368,14 +368,15 @@ func _commencer() -> void:
 	_reprendre_le_cycle()
 
 
-## Derrière l'écran de chargement (prechauffage_effets.gd), pas en plein jeu.
-func preparer_d_avance() -> void:
+## Derrière l'écran de chargement (prechauffage_effets.gd), pas en plein jeu. [param montrer]
+## reçoit ce qu'il faut dessiner, et le dessine à son rythme.
+func preparer_d_avance(montrer: Callable) -> void:
 	if not _fiche.is_empty():
-		_prechauffer()
+		await _prechauffer(montrer)
 
 
 ## Pendant la chasse : tout ce qui paraîtra est dessiné une fois, hors de vue.
-func _prechauffer() -> void:
+func _prechauffer(montrer := Callable()) -> void:
 	if _prechauffage != null:
 		return
 	_prechauffage = PrechauffageEvenement.new()
@@ -385,7 +386,7 @@ func _prechauffer() -> void:
 		var acteur := _acteur(nom)
 		if acteur != null:
 			modeles.append(acteur)
-	_prechauffage.preparer(modeles)
+	await _prechauffage.preparer(modeles, montrer)
 
 
 ## Aucun repère sur les cartes pour les acteurs, le temps de l'évènement.

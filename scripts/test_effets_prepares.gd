@@ -60,7 +60,17 @@ func _preparer() -> void:
 	var camera := root.get_viewport().get_camera_3d()
 	var air := camera.environment
 	_chocs = 0
-	await Effets.preparer(pivot)
+	var decor := current_scene.find_children("*", "GeometryInstance3D", true, false)
+	var calques := decor.map(func(d: GeometryInstance3D) -> Array: return [d.layers, d.extra_cull_margin])
+	var soleils := current_scene.find_children("*", "DirectionalLight3D", true, false)
+	var ombres := soleils.map(func(s: DirectionalLight3D) -> int: return s.shadow_caster_mask)
+	var parts: Array[float] = []
+	Effets.deja_fait = false
+	await Effets.preparer(camera, func(part: float) -> void: parts.append(part))
+	_verifier(parts.size() > 10 and is_equal_approx(parts[-1], 1.0), "la barre avance par petits pas, jusqu'au bout (%d)" % parts.size())
+	_verifier(range(decor.size()).all(func(i: int) -> bool: return not is_instance_valid(decor[i])
+		or [decor[i].layers, decor[i].extra_cull_margin] == calques[i]), "le décor se dessine comme avant (%d dessins)" % decor.size())
+	_verifier(soleils.map(func(s: DirectionalLight3D) -> int: return s.shadow_caster_mask) == ombres, "et les soleils ont leurs ombres")
 	_verifier(_deja_prets().size() == 1, "la vague 10 est préparée")
 	_verifier(_chocs == 4, "une zone par gardien (%d)" % _chocs)
 	for i in 3:

@@ -10,13 +10,16 @@ extends CanvasLayer
 ##
 ## Ne couvre que ce qui est visible depuis le point de départ : un effet qui
 ## n'existe pas encore (sort, montée de niveau) se compile à sa première vue.
-## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie.
+## Sur la carte d'essai, prechauffage_effets.gd en prépare une partie, et le décor avant ce
+## tour : par petits lots, avec une barre qui avance.
 
 ## Quarts de tour : le champ horizontal dépasse 90°, ils couvrent tout.
 const DIRECTIONS := 4
 const Effets := preload("res://scripts/prechauffage_effets.gd")
+const Barre := preload("res://scripts/barre_de_chargement.gd")
 
 var pivot: Node3D
+var _barre: Barre
 
 
 func _ready() -> void:
@@ -34,6 +37,10 @@ func _ready() -> void:
 	fond.color = Color.BLACK
 	fond.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(fond)
+	if Catalogue.systeme_actif(Effets.SYSTEME):
+		_barre = Barre.new("Chargement…")
+		add_child(_barre)
+		return
 	var texte := Label.new()
 	texte.text = "Chargement…"
 	texte.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -47,6 +54,10 @@ func _prechauffer() -> void:
 	get_viewport().disable_3d = true
 	for i in 2:
 		await get_tree().process_frame
+	if Catalogue.systeme_actif(Effets.SYSTEME):
+		await Effets.preparer(get_viewport().get_camera_3d(), func(part: float) -> void:
+			if _barre != null:
+				_barre.avancer(part))
 	get_viewport().disable_3d = false
 	var depart := pivot.rotation.y
 	for i in DIRECTIONS:
@@ -55,6 +66,4 @@ func _prechauffer() -> void:
 		for j in 2:
 			await get_tree().process_frame
 	pivot.rotation.y = depart
-	if Catalogue.systeme_actif(Effets.SYSTEME):
-		await Effets.preparer(pivot)
 	queue_free()

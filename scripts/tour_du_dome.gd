@@ -24,6 +24,8 @@ const SCENE_COFFRE := preload("res://scenes/coffre.tscn")
 
 ## Les quatre tours sont la même : le modèle et le mur ne sont percés qu'une fois.
 static var _deja_perces := {}
+## Leur cristal aussi : son enveloppe est longue à calculer. [maillage, étirement, hauteur] -> points.
+static var _cristaux := {}
 
 
 # Avant tout le monde : la porte construit son battant dès qu'elle est prête.
@@ -92,11 +94,11 @@ func _amincir_le_cristal() -> void:
 	var haut := (sommet - pied) / taille.size.y
 	cristal.scale = Vector3(rayon_cristal / large, haut, rayon_cristal / large)
 	cristal.position.y = pied - taille.position.y * haut
-	var forme := cristal.mesh.create_convex_shape(true, true)
-	var points := forme.points
-	for i in points.size():
-		points[i] = cristal.transform * points[i]
-	forme.points = points
+	var cle := [cristal.mesh, cristal.transform]
+	if not _cristaux.has(cle):
+		_cristaux[cle] = cristal.transform * cristal.mesh.create_convex_shape(true, true).points
+	var forme := ConvexPolygonShape3D.new()
+	forme.points = _cristaux[cle]
 	var collision := CollisionShape3D.new()
 	collision.name = "CollisionCristal"  # voir collisions_gardees
 	collision.shape = forme

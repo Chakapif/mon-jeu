@@ -9,6 +9,8 @@ extends Control
 ## sur la carte de jeu.
 
 const Cartes := preload("res://scripts/cartes.gd")
+const ChargementCarte := preload("res://scripts/chargement_carte.gd")
+const Barre := preload("res://scripts/barre_de_chargement.gd")
 
 ## Le saut ne vaut qu'au lancement : ensuite, on revient ici pour choisir.
 static var _saut_fait := false
@@ -118,4 +120,9 @@ func choisir(carte: String) -> void:
 	# Le texte doit s'afficher avant le long chargement de la carte.
 	for i in 2:
 		await get_tree().process_frame
+	if not ChargementCarte.liste(carte).is_empty():
+		var barre := Barre.new()
+		chargement.add_child(barre)
+		barre.position.y += 40.0  # sous le texte
+		await ChargementCarte.lire(get_tree(), carte, barre.avancer)
 	get_tree().change_scene_to_file(Cartes.CARTES[carte]["scene"])
