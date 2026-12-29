@@ -227,6 +227,19 @@ func _jusqu_a(etape: int, attaque := "") -> bool:
 		_sans_faute)
 
 
+## Le début d'un tour [param attaque], ou de son écoute : île neuve, héros ni puni ni
+## protégé. En chemin, le pilote prend parfois le sable : on attend alors le tour d'après.
+func _tour_propre(attaque: String, etape := E.GRONDE) -> void:
+	for essai in 4:
+		await _repartir_propre()
+		await _jusqu_a(E.GRONDE, attaque)
+		if etape != E.GRONDE:
+			await _jusqu_a(etape)
+		if _punitions.is_empty():
+			break
+	_reboucher_tout()
+
+
 # Obéir au Ver : courir quand il gronde, se figer quand il écoute, fuir le rond.
 func _sans_faute() -> void:
 	if _plateforme.rang != 0:
@@ -442,10 +455,7 @@ func _tester_le_sol() -> void:
 
 	# Bouger et rester dessus. Ni vieux trou ni sable sous ses pas : une autre faute,
 	# avant celle-ci, le laisserait protégé quand le Ver sort.
-	await _repartir_propre()
-	await _jusqu_a(E.GRONDE, "rien")
-	await _jusqu_a(E.ECOUTE)
-	_reboucher_tout()
+	await _tour_propre("rien", E.ECOUTE)
 	jaillis.clear()
 	var haut := [0.0]
 	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
@@ -465,10 +475,7 @@ func _tester_le_sol() -> void:
 		"il a choisi où retomber, à côté du trou")
 
 	# Le même, qui ne fait rien en l'air : jamais dans le trou d'où il vient.
-	await _repartir_propre()
-	await _jusqu_a(E.GRONDE, "rien")
-	await _jusqu_a(E.ECOUTE)
-	_reboucher_tout()
+	await _tour_propre("rien", E.ECOUTE)
 	jaillis.clear()
 	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
 		if _sol().etape == E.ECOUTE:
@@ -485,13 +492,11 @@ func _tester_le_sol() -> void:
 	# Entendu, puis pris par un trou ou par le sable pendant que le Ver arrive : il a
 	# déjà payé, un seul bruit ne coûte jamais deux punitions.
 	for faute: String in ["terre.trou", "eau.sable"]:
-		await _repartir_propre()
-		await _jusqu_a(E.GRONDE, "rien")
-		await _jusqu_a(E.ECOUTE)
-		_reboucher_tout()
+		await _tour_propre("rien", E.ECOUTE)
 		await _attendre(func() -> bool: return _sol().etape == E.TRAQUE, 3.0, _pietiner)
 		_lacher()
 		jaillis.clear()
+		var depart := _temps
 		var ici: Vector3 = _sol()._au_sol(_joueur.global_position)
 		if faute == "terre.trou":
 			_sol()._creuser(ici)
@@ -502,18 +507,17 @@ func _tester_le_sol() -> void:
 		await _attendre(func() -> bool: return not jaillis.is_empty(), 4.0)
 		await _images(60)
 		_verifier(jaillis.size() == 1 and _punitions == [faute],
-			"%s pendant la traque : il sort, mais ne punit pas une deuxième fois (%s)" % [faute, _punitions])
+			"%s pendant la traque : il sort, mais ne punit pas une deuxième fois (%s, à %s s de l'alerte)" % [faute, _punitions,
+			_instants.map(func(t: float) -> String: return "%.1f" % (t - depart))])
 
 	# Rester sur place pendant le grondement.
-	await _repartir_propre()
-	await _jusqu_a(E.GRONDE, "rien")
+	await _tour_propre("rien")
 	_lacher()
 	await _attendre(func() -> bool: return not _punitions.is_empty(), 2.4)
 	_verifier(_punitions == ["feu.racines"], "immobile pendant le grondement : les racines (%s)" % [_punitions])
 
 	# Le sable.
-	await _repartir_propre()
-	await _jusqu_a(E.GRONDE, "sable")
+	await _tour_propre("sable")
 	await _attendre(func() -> bool: return not _punitions.is_empty(), 5.0, func() -> void:
 		var flaque: Dictionary = _sol().flaques[0] if not _sol().flaques.is_empty() else {}
 		if flaque.is_empty():
@@ -527,23 +531,19 @@ func _tester_le_sol() -> void:
 	_verifier(_plateforme.gestes.etourdi(_joueur), "englué : 2 s étourdi")
 
 	# La queue, parée puis non.
-	await _repartir_propre()
-	await _jusqu_a(E.GRONDE, "queue")
+	await _tour_propre("queue")
 	await _attendre(func() -> bool: return _sol().etape == E.ECOUTE, 4.0, func() -> void:
 		_courir_sans_risque()
 		if _sol()._temps > 1.6:
 			_combat.lancer("blocage"))
 	_verifier(_punitions.is_empty(), "la queue, bouclier levé : rien")
 	_lacher()
-	await _repartir_propre()
-	await _jusqu_a(E.GRONDE, "queue")
+	await _tour_propre("queue")
 	await _attendre(func() -> bool: return _sol().etape == E.ECOUTE, 4.0, _courir_sans_risque)
 	_verifier(_punitions == ["air.queue"], "la queue, sans parer (%s)" % [_punitions])
 
 	# Tomber dans un trou.
-	await _repartir_propre()
-	await _jusqu_a(E.GRONDE, "rien")
-	_reboucher_tout()
+	await _tour_propre("rien")
 	_sol()._creuser(_sol()._au_sol(LIEU + Vector3(0.0, 0.0, -6.0)))
 	var trou: Dictionary = _sol().trous[-1]
 	await _attendre(func() -> bool: return not _punitions.is_empty(), 5.0, func() -> void:
