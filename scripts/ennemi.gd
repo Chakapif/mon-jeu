@@ -334,6 +334,13 @@ func _variete() -> Dictionary:
 	return reglages if reglages.get("actif", false) else {}
 
 
+# Sculpté avec ses armes, il garde les gestes où ses deux mains les tiennent : ils sont réglés sur elles.
+func _garde_son_geste(nom: String) -> bool:
+	return donnees.get("armes_dans_le_modele", false) \
+		and reglages_animation()["gestes_realistes"]["gestes_du_modele"].any(func(debut: String) -> bool:
+			return nom.begins_with(debut))
+
+
 func _maniere_de_bouger() -> String:
 	return reglages_animation()["gestes_realistes"]["styles"].get(donnees.get("famille", ""), "")
 

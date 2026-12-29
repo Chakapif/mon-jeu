@@ -138,12 +138,19 @@ func _mettre_a_la_taille(taille: float) -> void:
 
 # Le geste d'une vraie personne si le système l'a, sinon celui de son modèle. null : aucun.
 func _geste_du_corps(nom: String, autre: AnimationPlayer) -> Animation:
+	if autre.has_animation(nom) and _garde_son_geste(nom):
+		return autre.get_animation(nom)
 	var racine := autre.get_node(autre.root_node)
 	var squelettes := racine.find_children("*", "Skeleton3D", true, false)
 	var geste: Animation = null
 	if not squelettes.is_empty():
 		geste = GestesRealistes.pour(nom, squelettes[0], str(racine.get_path_to(squelettes[0])), _maniere_de_bouger())
 	return geste if geste != null or not autre.has_animation(nom) else autre.get_animation(nom)
+
+
+# Vrai : ce geste reste celui du modèle.
+func _garde_son_geste(_nom: String) -> bool:
+	return false
 
 
 # Sa manière de bouger : les morts-vivants se tiennent voûtés (animations.json).
