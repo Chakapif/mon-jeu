@@ -25,11 +25,18 @@ func _lancer() -> void:
 	await _tester_les_armes_du_heros()
 	await _tester_les_armes_des_pnj()
 	_scene.free()
+	# Sur la carte de jeu, seuls la hache de combat et le sabre sont redressés (#254).
+	print("\n== Carte de jeu ==")
+	await _ouvrir("res://scenes/main.tscn")
+	await _tester_les_armes_du_heros(["hache", "epee"])
+	await _tester_les_armes_des_pnj(["squelette_guerrier", "squelette_bretteur"])
+	_scene.free()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
 
-func _tester_les_armes_du_heros() -> void:
+# [param seulement] : les identifiants à regarder ; vide : tous.
+func _tester_les_armes_du_heros(seulement := []) -> void:
 	print("\n-- Le héros --")
 	(_joueur.get_node("ArbreAnimation") as AnimationTree).active = false
 	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
@@ -40,6 +47,8 @@ func _tester_les_armes_du_heros() -> void:
 		if place == "bouclier" and objet["type"] != "armure":
 			continue  # le livre du magicien ne se lève pas
 		var id: String = objet["id"]
+		if not seulement.is_empty() and not id in seulement:
+			continue
 		var pareilles := true
 		for rarete: Dictionary in Catalogue.lister_raretes():
 			var fiche := Catalogue.obtenir_objet("%s:%s" % [id, rarete["id"]])
@@ -62,10 +71,10 @@ func _tester_les_armes_du_heros() -> void:
 		await _images(1)
 
 
-func _tester_les_armes_des_pnj() -> void:
+func _tester_les_armes_des_pnj(seulement := []) -> void:
 	print("\n-- Les PNJ --")
 	for pnj: Dictionary in Catalogue.lister_pnjs():
-		if pnj["equipement"].is_empty():
+		if pnj["equipement"].is_empty() or not seulement.is_empty() and not pnj["id"] in seulement:
 			continue
 		var e := _ennemi(pnj["id"])
 		await _images(3)
