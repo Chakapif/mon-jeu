@@ -558,13 +558,13 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
   dans un paquet d'`assauts.json` (`"ennemis": {"squelette_guerrier": 5, "infernal": 1}`),
   ou `Apparition.creer("infernal")` dans un script. Il arrive alors à pied. Pareil pour
   `"elephant_guerre"`. Essayé par `test_geants_par_nom.gd`.
-- L'infernal se règle dans sa fiche (`pnjs.json`, clé `infernal`) : sa zone, son coup,
-  son recul, sa chaleur. Son modèle sort de `outils/fabriquer_infernal.py`.
-  Sur la carte d'essai, c'est un autre corps (`outils/infernal_lave/`), et la clé `feu`
+- L'infernal de la carte d'essai a un autre corps (`outils/infernal_lave/`), et la clé `feu`
   de `essai/pnjs.json` choisit la couleur de ses fentes et de ses flammes : `"couleur": "vert"` ou `"orange"` ;
   `selon_l_origine` en donne une autre selon d'où il vient (`"vague": "orange"`).
   `flammes.nombre` (72), `etincelles`, `fumees` et `lueur_m` règlent ce qu'il coûte à dessiner.
   `geste_porte` nomme le geste en boucle de son modèle pour franchir une porte.
+- L'infernal se règle dans sa fiche (`pnjs.json`, clé `infernal`) : sa zone, son coup,
+  son recul, sa chaleur. Son modèle sort de `outils/fabriquer_infernal.py`.
 - Sa vitesse et sa vie de la carte d'essai (`essai/pnjs.json`) y restent, comme celles du
   chevalier mort et du golem d'os : `"pnjs.infernal": ["essai"]` dans
   `systemes_reserves.json`. Une carte qui reprend ses réglages, comme Jeanzantest, lit la
