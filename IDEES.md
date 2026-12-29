@@ -317,6 +317,148 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **Tout est dans** [`BOSS_FINAL.md`](./BOSS_FINAL.md).
 - **État** : retenue, pour la carte d'essai. En construction, pas encore jouable. Combat défini de notre côté
 
+## Fiches 32 à 38 : un monde plus grand et plus vivant
+
+Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé pour la carte d'essai : aucun chiffre n'a été essayé en jeu, et l'histoire, les récompenses et les liens entre les lieux reviennent au game designer.
+
+## 32. Dix lieux vivants
+
+- **En jeu** : dix endroits où il se passe quelque chose, même quand le joueur n'y est pas. On les repère de loin à un nuage, une fumée ou une ombre, jamais à une icône ni à un texte. Chacun se gagne par sa règle, pas en frappant plus longtemps.
+- **Pourquoi c'est amusant** : on est curieux avant d'être attaqué. Un lieu gagné ne se vide pas, il devient autre chose, et cela change les autres.
+
+| Lieu | De loin | Ce qui s'y passe | La règle du combat |
+|---|---|---|---|
+| **Le chevalier du pont** | une cape noire, une rangée de casques | il tue en duel ceux qui veulent passer | ses grands coups manqués cassent le pont : on choisit où ; à chaque revanche, il a un coup de plus contre nos habitudes |
+| **Le cercle des orages** | un nuage qui ne bouge jamais | la foudre frappe des lances de fer plantées | planter une lance près du gardien de pierre pour que la foudre le fende |
+| **Le tumulus** | une lueur bleue qui respire | des pillards y descendent, et n'en remontent pas | le roi mort ne suit que sa couronne : elle sert d'appât, et il écrase ses propres gardes |
+| **Les feux d'alarme** | une seule fumée sur sept collines | des ombres éteignent ce qui brûle | une course, torche en main, avant que les gardiens éteignent tout |
+| **Le convoi** | un chariot blindé tiré par une brute enchaînée | il livre un camp ennemi | l'arrêter par un rocher, un mur posé ou une roue cassée ; libérer la brute |
+| **La carcasse du géant** | des côtes de 12 m, des corbeaux | un troll et des loups se disputent la viande | leur lancer la viande pour qu'ils se battent entre eux |
+| **La vieille bête** | des arbres qui tombent | un éléphant de guerre échappé fait le tour de la carte | trois rencontres ; chaque blessure reste et lui retire une attaque |
+| **La bataille dans la brume** | des centaines de lueurs qui se heurtent | deux armées de fantômes rejouent leur défaite | planter une bannière rend les fantômes réels autour d'elle : on choisit où se battre |
+| **L'aire du grand rapace** | une aiguille de roche, une ombre au sol | il enlève des squelettes et les lâche | se laisser enlever, le frapper au bon moment et planer jusqu'au nid |
+| **Le hameau** | de la lumière aux fenêtres | les habitants se cachent quand un danger approche | la hache de la brute se plante dans le bois ; le hameau montre ce qu'on a fait ailleurs |
+
+- **Le point commun** : torche, couronne, lance, viande et bannière prennent la main du bouclier. Porter, c'est ne plus pouvoir parer ; on peut poser ou lancer. La règle s'apprend une fois et sert dans cinq lieux.
+- **Ils se répondent** : les feux allumés amènent des secours dans la brume et au siège du château ; le camp de l'ouest pris, plus de convoi ; les loups aidés, plus de loups contre nous.
+- **On réutilise** : le seigneur draugr ([#512](https://github.com/Chakapif/mon-jeu/pull/512)) et les draugrs ([#511](https://github.com/Chakapif/mon-jeu/pull/511)), l'éléphant ([#510](https://github.com/Chakapif/mon-jeu/pull/510)), le camp ([#475](https://github.com/Chakapif/mon-jeu/pull/475)), le combat du fantôme ([#489](https://github.com/Chakapif/mon-jeu/pull/489)), la foudre ([#452](https://github.com/Chakapif/mon-jeu/pull/452)), les objets à lancer.
+- **À construire** : porter un objet ; deux ennemis qui se battent entre eux ; un ennemi qui suit une route ; un seul lieu actif à la fois ; puis chaque lieu. Il manque des modèles réalistes : le chevalier, le troll, le rapace, les maisons du hameau.
+- **Où** : presque tous dans la plaine vide autour de la forêt, à 12 à 18 secondes de course du départ.
+- **Par quoi commencer** : le pont, les orages, le tumulus, les feux.
+- **Liens** : [fiche 18](#18-la-pluie-détoiles), [fiche 20](#20-un-compagnon--le-loup), [fiche 25](#25-le-décor-comme-arme).
+- **État** : proposée. Le chevalier du pont est en préparation, pas encore jouable
+
+## 33. Des portails vers des mondes mythiques, avec leur boss
+
+- **En jeu** : le sorcier réapparaît, ouvre un portail et s'en va. Derrière, un petit monde tiré d'une vieille légende, qui se joue en 8 à 12 minutes. On apprend la règle du lieu en se battant, on affronte son boss, et le passage du retour s'ouvre.
+- **Pourquoi c'est amusant** : une seule idée de jeu par monde, qu'on quitte avant de s'en lasser.
+
+| Monde | La règle du lieu | Son boss | Comment on le bat |
+|---|---|---|---|
+| **La porte de Gnipa** (nordique) | sur la glace, tout ce qu'on pousse glisse | **Garm**, le chien enchaîné | lui faire faire le tour des pierres : sa chaîne s'enroule et l'étrangle |
+| **La plaine des mille sabres** (Japon) | chaque lame plantée sert une seule fois | **Benkei**, le moine aux mille sabres | il ramasse l'arme la plus proche : on choisit laquelle |
+| **La tombe du Livre** (Égypte) | un mort ne se blesse que dans la lumière | **Naneferkaptah**, le prince au Livre | courir avec le rayon et le forcer à y entrer |
+| **La forêt de cèdres** (Mésopotamie) | un arbre abattu fait un pont et change le combat | **Humbaba**, le gardien | se placer devant l'arbre qu'on veut lui faire abattre : il y perd une attaque |
+| **Ys, la ville sous la mer** (Bretagne) | la marée monte et descend | **le Passeur** du bateau de nuit | son pont penche vers lui : détacher une charge, elle roule sur lui |
+| **Le Labyrinthe** (Grèce) | les murs bougent, sauf là où passe le fil | **Talos**, le géant de bronze | rester sous lui : son talon se découvre quand il lève l'autre pied |
+| **La Terre Gaste** (légende arthurienne), en réserve | l'ennemi est invisible, pas ses traces | **Garlon**, le chevalier invisible | lire la neige, et lui faire tomber un sapin enneigé dessus |
+| **L'île de l'Immortel** (contes slaves), en réserve | personne ne meurt tant qu'on n'a pas trouvé où est cachée sa mort | **Popiel**, le roi dévoré par les rats | traverser la marée de rats : quand elle frappe, le roi est à découvert |
+
+- **Encore en réserve** : Arachné, l'Hydre, le Premier Empereur.
+- **Règle suivie** : des créatures, des héros et des rois de légende, jamais un dieu encore prié.
+- **On réutilise** : les draugrs, le recul contre un mur, la coupe des arbres, l'arche du retour du combat final.
+- **À construire** : le voyage par le portail, un format commun pour toutes les cartes, puis chaque monde. Un modèle de loup crédible est repéré pour Garm ; presque tous les autres boss sont à trouver ou à fabriquer.
+- **Par quoi commencer** : Gnipa et Garm, puis la plaine des mille sabres et Benkei.
+- **Liens** : [fiche 12](#12-les-portails), [fiche 17](#17-dautres-gares), [fiche 31](#31-le-boss-final--le-sorcier-et-le-néant).
+- **État** : proposée
+
+## 34. Des classes
+
+- **En jeu** : on choisit qui on est, et chaque classe a un geste que les autres n'auront jamais. La barre bleue change de nom et de règle : elle se remplit en jouant bien, pas en attendant.
+
+| Classe | Ce qu'elle seule fait | Sa ressource |
+|---|---|---|
+| **Chevalier** | projette les ennemis contre les murs et les uns contre les autres | la rage |
+| **Elfe** | tire en courant, plus fort de loin | la concentration |
+| **Magicien** | s'arrête pour incanter, puis frappe plus fort que tous | le mana |
+| **Sicaire** | ouvre des plaies, passe derrière, puis les rouvre toutes d'un coup | le souffle |
+| **Revenant** | paie ses coups avec sa vie, puis la reprend | sa vie |
+| **Veilleur** | ne gagne sa force qu'en parant bien | trois flammes |
+| **Chaman** | dresse des pierres et frappe tout ce qui est entre elles | trois pierres |
+| **Fossoyeur** | se bat par ses morts et change de place avec eux | des ossements |
+| **Druide** | change de corps, donc de sorts, en plein combat | la sève |
+
+- **Règles** : parer et esquiver restent gratuits pour tous, donc chaque boss reste possible avec chaque classe. Les dégâts suivent la règle commune.
+- **On réutilise** : les sorts de l'arbre de talents, déjà écrits pour les trois premières.
+- **À construire** : le choix de la classe, une ressource par classe, puis leurs gestes. Le druide demande un modèle de bête, le fossoyeur des alliés qui savent se battre.
+- **Par quoi commencer** : le Sicaire, le plus différent du héros actuel sans nouveau modèle.
+- **À trancher** : le lien avec les classes de Jeanzantest, qui ne changent pas.
+- **État** : proposée. Le Sicaire est en préparation, pas encore jouable
+
+## 35. Des métiers de récolte et de fabrication
+
+- **En jeu** : récolter demande un petit geste d'adresse de 2 à 4 secondes, souvent au milieu du danger. Fabriquer ne donne pas une épée de plus : cela améliore ce qu'on porte déjà.
+
+| Métiers | L'idée | Complète |
+|---|---|---|
+| **L'équarrisseur et le forgeron** | la façon d'achever un ennemi décide de l'os qu'il laisse (brûlé, foudroyé, tué étourdi, boss) ; à l'enclume, ces os font gagner une couleur à la pièce qu'on porte | [4](#4-que-faire-du-bois-), [7](#7-la-forge) |
+| **Le prospecteur et le bûcheron d'orage** | faire éclater un filon pour le double, au risque de l'explosion ; un arbre frappé par sa propre foudre donne un bois spécial | [4](#4-que-faire-du-bois-), [18](#18-la-pluie-détoiles), [25](#25-le-décor-comme-arme) |
+| **L'herboriste et l'alchimiste** | les plantes poussent là où il s'est passé quelque chose (feu, morts, foudre) ; une fiole se fabrique une fois, puis se remplit au feu | [11](#11-la-taverne) |
+| **Le passeur d'essences et le graveur de runes** | parer un coup avec une fiole en main capture son élément ; la rune se grave sur un geste du héros (esquive, parade, saut) | [22](#22-la-parade-parfaite) |
+| **Le doubleur et le charpentier de guerre** | une doublure de cape contre un seul adversaire ; pieux, palissade et baliste avant une vague | [30](#30-construire-une-maison) |
+
+- **On réutilise** : le sac, les cinq raretés, le bois, la pierre, les outils de cinq qualités.
+- **À construire** : les gestes de récolte et de fabrication, la liste des matières, l'enclume.
+- **Par quoi commencer** : l'équarrisseur et le forgeron.
+- **À trancher** : ce qu'un artisan sait reste-t-il après la mort ? Tous les métiers pour tout le monde, ou deux au choix ?
+- **État** : proposée. L'équarrisseur et le forgeron sont en préparation, pas encore jouables
+
+## 36. Le grand siège : une nuit à tenir
+
+- **En jeu** : une carte à part. Une forteresse au fond d'une gorge, de nuit, sous la pluie, et une armée de morts aux feux froids. On ne gagne pas en tuant l'armée : il faut être encore debout à l'aube, 13 minutes plus tard.
+- **Pourquoi c'est amusant** : on se demande sans cesse où courir. Perdre le mur ne fait pas perdre la partie, mais il faudra tenir plus longtemps derrière.
+- **La nuit** : cinq préparatifs et du temps pour trois ; les échelles ; le bélier ; le mur qui tombe ; le repli de cour en cour ; le dernier carré dans la grande salle ; l'aube et les secours.
+- **Au contact** : cinq ennemis au plus, solides. Les milliers d'autres sont un décor, au loin.
+- **On réutilise** : les draugrs et leur seigneur, les murs et les portes qui se cassent ([#467](https://github.com/Chakapif/mon-jeu/pull/467)), les ennemis qui visent autre chose que le héros ([#470](https://github.com/Chakapif/mon-jeu/pull/470)).
+- **À construire** : la gorge et la forteresse, la foule, la pluie, les échelles, le bélier. Les images par seconde sont à mesurer avant tout le reste.
+- **À ne pas confondre** avec le siège du château de la carte d'essai (#470), plus court et lancé par le joueur.
+- **À trancher** : la durée, ce qui se passe si l'on meurt, la récompense.
+- **État** : proposée, en préparation, pas encore jouable
+
+## 37. Des surprises
+
+- **En jeu** : de petites choses inattendues, à essayer sans rien expliquer.
+
+| Idée | Ce qui se passe |
+|---|---|
+| **Le rocher qui roule** | on frappe un gros rocher en équilibre : il dévale la colline, écrase les ennemis, et nous avec |
+| **Tomber du ciel** | en vol plané, on plonge sur un ennemi ; plus on vient de haut, plus ça cogne, et bien rythmé on rebondit |
+| **Le colosse qui marche** | une montagne sur pattes traverse la carte ; ses pas écrasent tout, et on peut se poser sur son dos |
+| **Renvoyer la météorite** | la frapper juste avant l'impact l'envoie sur l'ennemi choisi |
+| **Glisser sur son bouclier** | dans une pente, et frapper en arrivant |
+| **Le choc des lames** | frapper en même temps que l'ennemi arrête les deux coups ; le premier qui repart gagne |
+| **La querelle** | un ennemi blessé par un autre se retourne contre lui |
+
+- **On réutilise** : le vol plané, les météorites, les gros rochers, les collines de la carte.
+- **À construire** : chaque idée est petite, sauf le colosse, qui peut partager sa marche avec la vieille bête de la [fiche 32](#32-dix-lieux-vivants).
+- **Par quoi commencer** : le rocher, le plongeon, puis le colosse.
+- **État** : proposée. Le rocher qui roule est en préparation, pas encore jouable
+
+## 38. Se mesurer à soi-même
+
+- **En jeu** : de quoi rejouer un combat qu'on sait déjà gagner.
+
+| Idée | Ce qui se passe |
+|---|---|
+| **Le rang de style** | une lettre monte quand on varie ses coups, pare et esquive ; elle descend quand on encaisse ou qu'on se répète. Elle donne plus de butin, jamais plus de dégâts |
+| **Le contrat de boss** | avant le combat, on choisit de le rendre plus dur (il frappe plus vite, aucune potion) contre un meilleur butin |
+| **La salle des souvenirs** | toucher la tête d'un boss dans la salle des trophées relance son combat, sans rien gagner ni perdre |
+| **La course en vol** | des anneaux, un chrono, et le fantôme de son meilleur passage |
+
+- **On réutilise** : la salle des trophées ([fiche 9](#9-la-salle-des-trophées)), le tremplin, le canon et le planeur ([fiche 6](#6-planer-ailleurs-monter-et-piquer)), l'esquive parfaite ([#476](https://github.com/Chakapif/mon-jeu/pull/476)).
+- **Par quoi commencer** : le rang de style, le plus petit à faire.
+- **État** : idée
+
 ## Modèle de fiche
 
 Copier ce bloc au-dessus de ce titre et remplir ce qu'on sait. Une case vide ne gêne pas.
