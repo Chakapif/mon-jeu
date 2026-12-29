@@ -20,16 +20,16 @@ func _semer() -> Dictionary:
 		var devant := (p * Vector3(1, 0, 1)).normalized()
 		var cote := devant.cross(Vector3.UP) * hasard.randf_range(-1.0, 1.0)
 		Nuees.grain(lances, p, devant * hasard.randf_range(1.0, 5.0) + cote * 5.0 + Vector3.UP * hasard.randf_range(3.0, 8.0),
-			_heure(p), hasard.randf_range(2.0, 4.5), pierre[1], Vector3(16.0, 0, hasard.randf_range(4, 12)), pierre[2])
+			_quand(p), hasard.randf_range(2.0, 4.5), pierre[1], Vector3(16.0, 0, hasard.randf_range(4, 12)), pierre[2])
 	for i in int(fiche["nuage"]):
 		var p := un_point()
 		Nuees.grain(nuage, p + Vector3.UP * 0.4, Vector3(hasard.randf_range(-1.5, 1.5), hasard.randf_range(0.8, 2.6), hasard.randf_range(-1.5, 1.5)),
-			_heure(p) + hasard.randf() * 0.12, hasard.randf_range(1.0, 2.4), hasard.randf_range(1.5, 3.2), Vector3(0, 1.6, hasard.randf_range(-1, 1)), hasard.randf(), 0.8)
+			_quand(p) + hasard.randf() * 0.12, hasard.randf_range(1.0, 2.4), hasard.randf_range(1.5, 3.2), Vector3(0, 1.6, hasard.randf_range(-1, 1)), hasard.randf(), 0.8)
 	return {"gravats": gravats, "lances": lances, "nuage": nuage, "poussieres": semer_la_poussiere(int(fiche["poussieres"]))}
 
 
 # Quand il passe ici, compté de son départ.
-func _heure(p: Vector3) -> float:
+func _quand(p: Vector3) -> float:
 	var depart := float(fiche["sol"].get("depart_m", 0.0))
 	return clampf((Vector2(p.x, p.z).length() - depart) / maxf(_portee - depart, 0.1), 0.0, 1.0) * course_s
 

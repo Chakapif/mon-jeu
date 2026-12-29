@@ -28,6 +28,7 @@ const DEHORS := 1.1       # le sol abîmé dépasse la zone et se perd dans l'he
 const MOTTE_DEHORS := 0.3 # une motte à cheval sur le bord se lève si elle ne sort pas plus
 const POSEE := 0.26       # le tirage d'un morceau qui ne se lève jamais, pour « levees » sous 0,98
 const RANGS := 4          # zones qui se croisent : la dernière annoncée se dessine au-dessus
+const VAPEUR := Color(0.7, 0.75, 0.76)
 const GESTES := ["esquiver", "parer", "aucun"]  # comme dans lisere.gdshaderinc
 
 static var _annoncees := 0
@@ -50,12 +51,14 @@ var _gros := PackedFloat32Array()  # hauteurs, tous les PAS_SOL
 var _gros_cotes := Vector2i.ONE
 var _releve: ImageTexture
 var eau := -1000.0        # hauteur de l'eau, dans le monde : le bord et les flammes restent dessus
+var _surface := -1000.0    # la même hauteur, par rapport au nœud
 var _tache := -1
 var _fait := {}
 var _du_sol: Array[ShaderMaterial] = []   # matières qui lisent terre.gdshaderinc
 var _nuees: Array[MultiMeshInstance3D] = []      # de l'annonce : elles lisent « temps »
 var _du_coup: Array[MultiMeshInstance3D] = []    # du coup : elles lisent « age »
 var _finies := false
+var _vapeur := {}
 
 
 func _init() -> void:
@@ -94,6 +97,8 @@ func frapper() -> void:
 		nuage.material_override.set_shader_parameter("boucle_s", 0.0)
 		nuage.material_override.set_shader_parameter("force", 0.0)
 	_frapper()
+	if not _vapeur.is_empty():
+		nuee_du_coup(Nuees.FUMEE, Nuees.carre(), _vapeur["jaillit"], {"teinte": VAPEUR, "opacite": 0.5})
 	_suivre()
 
 
@@ -146,6 +151,11 @@ func _avancer(_part: float) -> void:
 	pass
 
 
+## Secondes entre le coup et son passage en ce point.
+func _quand(_p: Vector3) -> float:
+	return 0.0
+
+
 # --- Le terrain ------------------------------------------------------------------------------
 
 func _relever_le_sol() -> void:
@@ -162,6 +172,7 @@ func _relever_le_sol() -> void:
 		for corps in get_tree().get_nodes_in_group(groupe):
 			if corps is CollisionObject3D:
 				exclus.append(corps.get_rid())
+	_surface = eau + 0.03 - global_position.y
 	var monde := get_world_3d().direct_space_state
 	var requete := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.DOWN, 1, exclus)
 	for z in _gros_cotes.y:
@@ -170,7 +181,7 @@ func _relever_le_sol() -> void:
 			requete.from = p + Vector3.UP * 5.0
 			requete.to = p + Vector3.DOWN * 12.0
 			var touche := monde.intersect_ray(requete)
-			_gros[z * _gros_cotes.x + x] = maxf(0.0 if touche.is_empty() else touche.position.y - global_position.y, eau + 0.03 - global_position.y)
+			_gros[z * _gros_cotes.x + x] = maxf(0.0 if touche.is_empty() else touche.position.y - global_position.y, _surface)
 
 
 ## Le sol sous ce point, par rapport au nœud.
@@ -210,6 +221,7 @@ func _travailler() -> void:
 	_fait["mottes"] = SolBrise.blocs(morceaux.filter(func(piece: Array) -> bool:
 		return fposmod(piece[2] * 3.77, 1.0) < levees), float(fiche["epaisseur_m"]), Color.WHITE)
 	_fait["grains"] = _semer()
+	_fait["vapeur"] = _semer_la_vapeur()
 
 
 # Le sol dessiné, plus large que la zone : les mêmes morceaux, sans les couper à son bord. Ceux
@@ -252,6 +264,9 @@ func _recevoir() -> void:
 	if fiche["geste"] != "aucun":
 		_poser(nappe, BORD_DEVANT, 1 + rang)
 	_montrer(_fait["grains"])
+	_vapeur = _fait["vapeur"]
+	if not _vapeur.is_empty():
+		nuee(Nuees.FUMEE, Nuees.carre(), _vapeur["monte"], {"teinte": VAPEUR, "boucle_s": 1.5, "opacite": 0.34})
 	_fait = {}
 
 
@@ -293,7 +308,7 @@ static func donner_le_bord(m: ShaderMaterial, geste: String, bord: Dictionary) -
 
 func donner_le_releve(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("releve", _releve)
-	m.set_shader_parameter("eau", eau + 0.03 - global_position.y)
+	m.set_shader_parameter("eau", _surface)
 	# Le premier point du relevé est au milieu de son pixel.
 	var pas := Vector2.ONE * PAS_FIN
 	var taille := Vector2(_cotes) * pas
@@ -350,6 +365,25 @@ func semer_la_poussiere(combien: int) -> PackedFloat32Array:
 		Nuees.grain(grains, un_point() + Vector3.UP * 0.1, Vector3(0, hasard.randf_range(0.3, 0.8), 0), hasard.randf_range(0.1, 1.0),
 			hasard.randf_range(0.7, 1.2), hasard.randf_range(0.7, 1.4), Vector3(0, 0.4, hasard.randf_range(-0.6, 0.6)), hasard.randf(), 0.8)
 	return grains
+
+
+# Sur l'eau, ni mottes ni fentes : elle fume, puis le coup la fait jaillir en vapeur.
+func _semer_la_vapeur() -> Dictionary:
+	var mouilles := pieces.filter(func(piece: Array) -> bool: return sol(piece[1]) < _surface + 0.02)
+	var combien := roundi(float(fiche.get("vapeur", 0)) * mouilles.size() / maxi(pieces.size(), 1))
+	if combien == 0:
+		return {}
+	var monte := PackedFloat32Array()
+	var jaillit := PackedFloat32Array()
+	for i in combien:
+		var p: Vector2 = mouilles[hasard.randi() % mouilles.size()][1]
+		p += Vector2.from_angle(hasard.randf() * TAU) * hasard.randf() * float(fiche["morceau_m"]) * 0.5
+		var ici := Vector3(p.x, sol(p) + 0.1, p.y)
+		Nuees.grain(monte, ici, Vector3(0, hasard.randf_range(0.5, 1.4), 0), hasard.randf() * 1.0, hasard.randf_range(0.9, 1.5),
+			hasard.randf_range(0.9, 2.0), Vector3(0, 0.3, hasard.randf_range(-0.6, 0.6)), hasard.randf(), 0.9)
+		Nuees.grain(jaillit, ici, Vector3(hasard.randf_range(-1, 1), hasard.randf_range(2.5, 6.5), hasard.randf_range(-1, 1)), _quand(ici) + hasard.randf() * 0.15,
+			hasard.randf_range(1.6, 3.2), hasard.randf_range(1.6, 3.4), Vector3(0, 1.3, hasard.randf_range(-0.8, 0.8)), hasard.randf(), 1.1)
+	return {"monte": monte, "jaillit": jaillit}
 
 
 ## Une nuée de l'annonce : elle suit « temps » et s'efface avec l'annonce.

@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Les effets des attaques de dragons (système « effets_dragons », carte d'essai seulement). Rien ici ne change une zone, un délai ou un dégât : seulement ce qu'on voit. « matieres » : une par dragon ; « sol » y règle ce que devient l'herbe (voir terre.gdshader et mottes.gdshader). « attaques » : une ligne par attaque, par-dessus sa matière. « morceau_m » : taille des mottes ; « levees » : part de celles qui se soulèvent ; « reste_s » : la trace s'efface. Les nombres de grains sont à baisser d'abord si le jeu ralentit. Violet et noir : réservés au boss final. « lampes_en_tout » : partagées entre tous les murs et flaques allumés.",
+	"_lisez_moi": "Les effets des attaques de dragons (système « effets_dragons », carte d'essai seulement). Rien ici ne change une zone, un délai ou un dégât : seulement ce qu'on voit. « matieres » : une par dragon ; « sol » y règle ce que devient l'herbe (voir terre.gdshader et mottes.gdshader). « attaques » : une ligne par attaque, par-dessus sa matière. « morceau_m » : taille des mottes ; « levees » : part de celles qui se soulèvent ; « reste_s » : la trace s'efface. « vapeur » : bouffées si toute la zone était sur l'eau. Les nombres de grains sont à baisser d'abord si le jeu ralentit. Violet et noir : réservés au boss final. « lampes_en_tout » : partagées entre tous les murs et flaques allumés.",
 	"lampes_en_tout": 12,
 	"matieres": {
 		"cethiel": {
@@ -19,14 +19,14 @@
 		"souffle": {
 			"scene": "souffle", "geste": "esquiver", "morceau_m": 1.15, "epaisseur_m": 0.5, "levees": 0.3, "reste_s": 8.0,
 			"sol": { "roussit": 1.0, "couve": 1.0, "fend_m": 0.13, "leve_m": 0.3, "penche": 0.5, "tremble": 0.5, "onde_s": 0.45, "refroidit_s": 6.0, "retombe_s": 0.8, "pose_s": 4.5 },
-			"fumees": 46, "braises": 130, "brins": 60,
+			"fumees": 46, "vapeur": 90, "braises": 130, "brins": 60,
 			"jet": 150, "roule": 60, "flammes": 95, "panache": 44, "etincelles": 130, "traine_s": 0.35
 		},
 		"souffle_long": {
 			"_": "Le souffle étroit : un rayon. « serre » : de 0 à 1, le feu tient au milieu. « sillon » : la roche qui gicle le long de sa ligne.",
 			"scene": "souffle", "geste": "esquiver", "morceau_m": 1.05, "epaisseur_m": 0.55, "levees": 0.4, "reste_s": 8.0,
 			"sol": { "roussit": 1.0, "couve": 1.0, "fend_m": 0.17, "leve_m": 0.34, "penche": 0.55, "tremble": 0.8, "onde_s": 0.4, "refroidit_s": 7.0, "retombe_s": 0.8, "pose_s": 5.0 },
-			"fumees": 40, "braises": 110, "brins": 40,
+			"fumees": 40, "vapeur": 100, "braises": 110, "brins": 40,
 			"serre": 0.85, "sillon": { "blocs": 34, "tiennent_s": 5.0 },
 			"jet": 240, "roule": 40, "flammes": 80, "panache": 50, "etincelles": 120, "traine_s": 0.4
 		},
@@ -43,7 +43,7 @@
 		"pique": {
 			"scene": "pique", "geste": "esquiver", "morceau_m": 1.0, "epaisseur_m": 0.8, "levees": 0.5, "reste_s": 9.0,
 			"sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.25, "chauffe_du_coup": 0.3, "fend_m": 0.2, "leve_m": 0.35, "penche": 0.7, "tremble": 0.7, "onde_s": 0.1, "refroidit_s": 2.0, "projette": 6.0, "pose_s": 5.0 },
-			"vent": 60, "brins": 110, "pierres": 90, "dalles": 26, "dalles_tiennent_s": 4.0, "nuage": 80
+			"vent": 60, "vapeur": 60, "brins": 110, "pierres": 90, "dalles": 26, "dalles_tiennent_s": 4.0, "nuage": 80
 		},
 		"mur": {
 			"_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes. « fumee_opacite » : pour un seul mur ; à plusieurs, chacun fume moins.",
@@ -56,7 +56,7 @@
 		"meteore": {
 			"scene": "meteore", "geste": "esquiver", "morceau_m": 0.8, "epaisseur_m": 0.5, "levees": 0.4, "reste_s": 6.5,
 			"sol": { "roussit": 1.0, "couve": 0.8, "fend_m": 0.12, "leve_m": 0.14, "penche": 0.5, "tremble": 0.4, "onde_s": 0.06, "refroidit_s": 5.0, "projette": 5.0, "pose_s": 3.5 },
-			"braises": 40, "fumees": 12, "gerbe": 26, "flammes": 16, "pierres": 34, "dalles": 11, "nuage": 22
+			"braises": 40, "fumees": 12, "vapeur": 24, "gerbe": 26, "flammes": 16, "pierres": 34, "dalles": 11, "nuage": 22
 		},
 		"chute": {
 			"_": "Le corps de Vorndrak s'écrase : personne n'est blessé, donc pas de bord.",
