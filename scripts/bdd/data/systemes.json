@@ -83,6 +83,7 @@
 	"pique": false,
 	"gardiens_realistes": false,
 	"longue_vue": false,
+	"nage": false,
 	"etourdi_sans_etoiles": false,
 	"zones_en_relief": false,
 	"textes_clic_droit": false,
