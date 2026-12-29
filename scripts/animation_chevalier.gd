@@ -214,6 +214,7 @@ func _construire() -> void:
 
 func _charger_les_clips() -> void:
 	var boucles := [reglages["repos"], reglages["garde"]]
+	boucles.append_array(_realistes.get("gardes", {}).values())
 	boucles.append_array(reglages["marche"].values())
 	for suite in reglages["course"].values():
 		boucles.append_array(suite)
@@ -227,9 +228,6 @@ func _charger_les_clips() -> void:
 		noms.append(capacite.get("animation", ""))
 		if capacite.get("effet", "") == "blocage" or capacite.get("geste_en_boucle", false):
 			boucles.append(capacite["animation"])
-	for garde: String in _realistes.get("gardes", {}).values():
-		noms.append(garde)
-		boucles.append(garde)
 	noms.append_array(Catalogue.clips_de_tir())
 	var uniques := []
 	for nom in noms:
@@ -393,6 +391,17 @@ func _part_de_la_tenue(garde: bool) -> float:
 	return part
 
 
+# De 0 à 1, comme AnimationNodeOneShot le calcule lui-même.
+func _part_du_coup(couche: String) -> float:
+	var ici := "parameters/%s/" % couche
+	if not get(ici + "active"):
+		return 0.0
+	var noeud := (tree_root as AnimationNodeBlendTree).get_node(couche) as AnimationNodeOneShot
+	if not get(ici + "internal_active"):
+		return clampf(float(get(ici + "fade_out_remaining")) / maxf(noeud.fadeout_time, 0.001), 0.0, 1.0)
+	return clampf(1.0 - float(get(ici + "fade_in_remaining")) / maxf(noeud.fadein_time, 0.001), 0.0, 1.0)
+
+
 # Un vrai coup part des hanches : son bassin tourne beaucoup. Quand les jambes courent,
 # le dos doit rattraper cet écart, sinon l'arme frapperait de côté.
 func _bassins_des_gestes(garde: bool) -> Array:
@@ -404,17 +413,6 @@ func _bassins_des_gestes(garde: bool) -> Array:
 			var noeud := (tree_root as AnimationNodeBlendTree).get_node(clip) as AnimationNodeAnimation
 			gestes.append([_bassin_du_clip(noeud.animation, float(get("parameters/%s/current_position" % clip))), part])
 	return gestes
-
-
-# De 0 à 1, comme AnimationNodeOneShot le calcule lui-même.
-func _part_du_coup(couche: String) -> float:
-	var ici := "parameters/%s/" % couche
-	if not get(ici + "active"):
-		return 0.0
-	var noeud := (tree_root as AnimationNodeBlendTree).get_node(couche) as AnimationNodeOneShot
-	if not get(ici + "internal_active"):
-		return clampf(float(get(ici + "fade_out_remaining")) / maxf(noeud.fadeout_time, 0.001), 0.0, 1.0)
-	return clampf(1.0 - float(get(ici + "fade_in_remaining")) / maxf(noeud.fadein_time, 0.001), 0.0, 1.0)
 
 
 # L'arme ne monte en joue qu'avec un tir, et redescend "duree_visee" secondes
