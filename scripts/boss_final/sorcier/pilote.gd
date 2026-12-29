@@ -40,7 +40,7 @@ const DEMI_TOUR_RAD_S := 14.0
 const DEVANT_LE_COFFRE_S := 1.5  # il le regarde avant de l'ouvrir
 const MARGE_M := 0.7         # autour du coup d'un fantôme
 const PLONGEE_DEG := -30.0
-const COIN := Vector2i(-11, 0)  # la case de terrain.gd qu'il protège : la même en bas et en haut
+const COIN_M := 4.0         # son coin est à cette distance de l'arche qui servira en dernier
 const CHEMIN_M := 4.0       # de part et d'autre du chemin qu'il garde vers la prochaine arche
 const RETENUE := 0.03        # si près de la barrière (part de la vie du Sorcier), il regarde où est l'arche
 const RETENUE_MAX_S := 60.0 # il ne se retient pas plus longtemps que ça dans un duel
@@ -71,6 +71,7 @@ var _atterrissage := Vector3.INF
 var _but := Vector3.INF
 var _avant_choix := 0.0
 var _avant_place := 0.0
+var _coin := Vector3.INF     # la place qu'il protège
 var _pesees: Array = []     # [[une place, ce qu'elle vaut pour lui], ...]
 var _retenu := false        # il garde ses derniers coups : l'arche est hors d'atteinte
 var _retenu_s := 0.0
@@ -291,6 +292,7 @@ func _prix_des_zones(sorcier: Node3D, ici: Vector3) -> float:
 # arche ; et plus s'il y a du sol en face.
 func _peser_le_sol() -> void:
 	var terrain := _terrain()
+	_coin = _mon_coin()
 	var arche := _prochaine_arche()
 	var en_face := terrain.cases_sures(terrain.haut)
 	_pesees.clear()
@@ -302,7 +304,15 @@ func _peser_le_sol() -> void:
 
 # De 1, au milieu de son coin, à 0, loin de lui.
 func _dans_son_coin(point: Vector3) -> float:
-	return exp(-_plat(point - _terrain()._au_pas(COIN)).length() / 6.0)
+	return exp(-_plat(point - _coin).length() / 6.0)
+
+
+# Devant la dernière des cinq arches : on les voit toutes dès le début, et c'est là qu'il
+# finira, quand il ne restera presque plus de sol.
+func _mon_coin() -> Vector3:
+	var arches: Node = _final.sorcier.arches
+	var devant: Vector3 = arches.seuil(arches.de(_terrain().bas, ReglagesBossFinal.ELEMENTS[-1]))
+	return devant + _plat(_terrain().global_position - devant).normalized() * COIN_M
 
 
 # Devant l'arche qui s'allumera à la fin de ce duel : les esprits viennent toujours dans le
@@ -317,7 +327,7 @@ func _prochaine_arche() -> Vector3:
 func _sur_le_chemin(point: Vector3, arche: Vector3) -> float:
 	if arche == Vector3.INF:
 		return 0.0
-	var pres := Geometry3D.get_closest_point_to_segment(point, _terrain()._au_pas(COIN), arche)
+	var pres := Geometry3D.get_closest_point_to_segment(point, _coin, arche)
 	return exp(-_plat(point - pres).length() / CHEMIN_M)
 
 
