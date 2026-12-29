@@ -69,6 +69,8 @@ func _croiser(obstacle: Dictionary, joueur: CharacterBody3D) -> void:
 			reussi = Conduite.dashe(joueur)
 		"jaune":
 			reussi = joueur.get_node("CombatJoueur").bloque_le_coup()
+			if reussi:
+				p.punitions.payer_la_parade(joueur, "air", "obstacle_jaune")
 		"saut":
 			reussi = to_local(joueur.global_position).y > float(_r["saut_m"])
 	if reussi:
