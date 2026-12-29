@@ -367,7 +367,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 ### À regarder en essayant
 
 - [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
-- [ ] Le Kraken (`/plateforme eau`) : voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir
+- [ ] Le Kraken (`/plateforme eau`) : frapper un oursin au rythme de ses recharges, reconnaître de loin le courant fort, voir les courants changer quand ses tentacules frappent, résister quand il aspire, conduire de mémoire dans l'encre
 - [ ] Le Phénix (`/plateforme feu`) : les trois gestes se lisent-ils (rouge au dash, jaune au bouclier, ras du sol en sautant) ? Voit-on d'où il viendra avant son coup d'aile ? 4 s pour l'enfermer après la parade, est-ce assez ? Le vrai parmi les trois, l'aile en feu à sauter, les flammes autour de l'œuf
 - [ ] L'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
 
