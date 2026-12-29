@@ -14,7 +14,6 @@ const Aide := preload("res://scripts/aide_commandes.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
-const Immortel := preload("res://scripts/immortel.gd")
 const ChoixAllume := preload("res://scripts/choix_allume.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const SYSTEME := "f1_lancer"
@@ -58,7 +57,7 @@ static func boutons_de(arbre: SceneTree, nom: String) -> Array:
 	var ligne: String = Aide.fiche_de("/" + nom).get("exemple", "/" + nom)
 	if ligne == "/" + nom and parametres.values().any(func(p: Dictionary) -> bool: return not p.has("defaut")):
 		return []  # il lui faut une valeur, et personne ne dit laquelle
-	return [{"nom": _titre(ligne.get_slice(" ", 1)) if " " in ligne else "Lancer", "ligne": ligne, "confirmer": ""}]
+	return [{"nom": _titre(ligne.get_slice(" ", 1)) if " " in ligne else _titre(nom), "ligne": ligne, "confirmer": ""}]
 
 
 ## Pourquoi une commande n'a pas de bouton, dit dans chat_lisible.json. "" : rien n'est dit.
@@ -270,18 +269,15 @@ func _bouton(commande: String, voulu: Dictionary) -> Button:
 	return bouton
 
 
-# L'état réel, et d'où il vient.
+# L'état réel, et non le dernier clic.
 func _montrer_l_immortel(bouton: Button) -> void:
 	bouton.toggle_mode = true
 	ChoixAllume.dorer(bouton)
 	_etats.append(func() -> void:
-		var heros := get_tree().get_first_node_in_group("joueur")
-		var par_commande := heros != null and heros.has_node(Immortel.NOM)
 		var immortel: bool = get_node("/root/Joueur").personnage.immortel
 		bouton.set_pressed_no_signal(immortel)
 		bouton.icon = ChoixAllume.icone("carre_coche" if immortel else "carre_vide")
-		bouton.text = "Immortel : " + ("éteint" if not immortel
-			else "allumé, par /immortel" if par_commande else "allumé, par ce que tu portes"))
+		bouton.text = "Immortel : allumé" if immortel else "Immortel : éteint")
 
 
 # « nombre » ou « quantite » déclaré par la commande : 1, 3, 5 ou 10 au plus.
@@ -487,6 +483,7 @@ static func encadrer(panneau: Node, cadre: Control, reglages: Control) -> VBoxCo
 	onglets.get_tab_bar().focus_mode = Control.FOCUS_NONE
 	cadre.add_child(onglets)
 	var lancer: VBoxContainer = load("res://scripts/onglet_lancer.gd").new(panneau)
+	lancer.custom_minimum_size = reglages.custom_minimum_size  # un onglet caché ne tient pas la place
 	onglets.add_child(lancer)
 	reglages.name = "Reglages"
 	onglets.add_child(reglages)

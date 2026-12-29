@@ -87,6 +87,8 @@ func _lancer() -> void:
 	await _images()
 	var onglets: TabContainer = _onglet.get_parent()
 	_verifier(onglets.current_tab == 0 and onglets.get_tab_title(0) == "Lancer" and _onglet.is_visible_in_tree(), "« Lancer » est le premier onglet")
+	var defile: Control = _onglet._groupes.get_parent()
+	_verifier(defile.size.y > 400.0 and defile.size.x > 600.0, "les boutons ont de la place à l'écran : %s" % defile.size)
 	_verifier(_bouton("/zz_simple") != null, "la commande nouvelle est là")
 	for ligne: String in ["/vague 5", "/lieu lac", "/phase 1", "/kill", "/immortel", "/ennemis_appeler squelette_guerrier", "/monde arene_vide", "/cethiel"]:
 		_verifier(_bouton(ligne) != null, "un bouton pour %s" % ligne)
@@ -144,13 +146,13 @@ func _lancer() -> void:
 	_verifier(_bouton("/immortel").text == "Immortel : éteint", "éteint")
 	personnage.immortel = true
 	await _images()
-	_verifier(_bouton("/immortel").text.contains("par ce que tu portes") and _bouton("/immortel").button_pressed, "allumé par autre chose que la commande : il le dit")
+	_verifier(_bouton("/immortel").text == "Immortel : allumé" and _bouton("/immortel").button_pressed, "il suit l'état réel")
 	personnage.immortel = false
 	_bouton("/immortel").pressed.emit()
 	await _images()
 	_panneau.basculer()
 	await _images()
-	_verifier(personnage.immortel and _bouton("/immortel").text.contains("par /immortel"), "allumé par la commande")
+	_verifier(personnage.immortel and _bouton("/immortel").text == "Immortel : allumé", "allumé par la commande")
 	_bouton("/immortel").pressed.emit()
 	await _images()
 
