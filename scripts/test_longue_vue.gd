@@ -827,8 +827,16 @@ func _tester_ennemis() -> void:
 	_verifier(ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE], "témoin : il attaque un joueur à pied")
 	await _s_envoler()
 	var pv: int = _joueur.get_node("StatsVitales").pv_courants
+	_verifier(_vol.actif(), "le joueur s'envole")
 	await _physique(5)
-	_verifier(ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS], "le joueur s'envole, il renonce")
+	# Un coup déjà levé se finit d'abord (ennemi.gd, coup_leve) ; il ne touche personne.
+	var leve: bool = ennemi.coup_leve != null and ennemi.coup_leve.leve()
+	for i in 300:
+		if not leve or not ennemi.coup_leve.leve():
+			break
+		await physics_frame
+	await _physique(2)
+	_verifier(ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS], "il renonce%s (état %d)" % [", son coup levé fini" if leve else "", ennemi.etat])
 	_combat.recevoir_degats(50)
 	_combat.tuer(true)
 	_verifier(_joueur.get_node("StatsVitales").pv_courants >= pv, "aucun coup ne porte pendant ce vol")
