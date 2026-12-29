@@ -1,0 +1,34 @@
+{
+	"_lisez_moi": "Allure des cinq objets à lancer (scripts/effets_lances/). Rien ici ne change le jeu : dégâts, rayons et durées sont dans objets.json. Ces effets se servent de ceux de la boule de feu : ils suivent le système « beaux_sorts » (F1) et s'éteignent avec lui. Tailles en mètres, durées en secondes, couleurs en hexadécimal. PROVISOIRE.",
+	"air": true,
+	"_air": "L'air qui se tord (aimant) et l'onde qui passe (choc). Relit l'image déjà dessinée : à mettre à false d'abord sur une carte graphique lente.",
+	"heros_degage_m": 1.7,
+	"_heros_degage_m": "La fumée s'ouvre autour du héros, vu de la caméra, sur ce rayon.",
+	"vent": [0.9, 0.0, 0.35],
+	"degats": {
+		"onde_s": 0.26, "braises_s": 3.0, "marque_s": 8.0,
+		"flammes": 11, "flammes_s": 1.9, "etincelles": 46, "debris": 30,
+		"lumiere": 8.0, "lumiere_s": 0.7,
+		"fumee": "2b2826", "terre": "6b5f50"
+	},
+	"repousser": {
+		"onde_s": 0.3, "marque_s": 6.5, "debris": 46, "brins": 60,
+		"poussiere": "a59d8f", "terre": "7f7567"
+	},
+	"givre": {
+		"gagne_s": 0.75, "fond_s": 2.4, "cristaux": 54, "eclats": 24,
+		"pics": 17, "pics_haut_m": 2.5, "morceaux": 38,
+		"_pics": "Les grands pics de glace qui jaillissent à l'impact, et leur hauteur la plus grande. « morceaux » : ce qu'ils laissent en se brisant.",
+		"lumiere": 4.0, "lumiere_s": 0.9,
+		"brume": "c3d3da", "verre": "9fc0c8"
+	},
+	"fumee": {
+		"bouffees": 34, "jets": 7, "part_s": 1.8,
+		"claire": "a5a39c", "sombre": "6f6d68", "opacite": 0.8
+	},
+	"attirer": {
+		"cailloux": 62, "mottes": 20, "voyage_s": 0.55, "rassemble_s": 0.9, "reste_s": 3.2, "hauteur": 2.1,
+		"_mottes": "Les grosses mottes de terre, avec leur herbe. « rassemble_s » : l'instant du choc, quand tout est arrivé au cœur.",
+		"poussiere": "9c8f7a", "terre": "6b5f50", "air_m": 3.8
+	}
+}
