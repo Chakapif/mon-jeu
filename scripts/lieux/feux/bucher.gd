@@ -9,12 +9,17 @@ extends Node3D
 const Flamme := preload("res://scripts/lieux/flamme.gd")
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
 const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
+const COLONNE := preload("res://scripts/lieux/feux/colonne.gdshader")
 const TRONC := "res://assets/nature/tronc_fin.glb"
 const Calques := preload("res://scripts/calques.gd")
 const HAUT := 1.5       # m : le dessus du tas
 const LONG := 3.04      # m : le tronc du modèle
 ## Au-delà, le tas n'est plus que de simples rondins, sans ombre : 260 triangles, pas 3 400.
 const DETAIL_M := 45.0
+const FLAMME := 3.4     # la taille du grand feu
+const COLONNE_M := Vector2(20.0, 60.0)
+## La petite fumée ne sert que de près ; au-delà, la colonne la remplace.
+const FUMEE_M := 34.0
 
 var allume := false
 ## De 0 à 1 : où en est le bois qu'on allume.
@@ -27,16 +32,20 @@ var reste := 0.0
 var _flamme: Node3D
 var _amorce: Node3D     # la petite flamme du bois qui prend
 var _fumee := CPUParticles3D.new()
+var _colonne := MeshInstance3D.new()
+var _force := 0.0      # celle de la colonne
+var _change: Tween
 static var _bois: StandardMaterial3D
 static var _gris: ShaderMaterial
 
 
 func _ready() -> void:
 	_empiler()
-	_flamme = Flamme.poser(self, Vector3.UP * HAUT * 0.75, 2.6, 17.0)
+	_flamme = Flamme.poser(self, Vector3.UP * HAUT * 0.75, FLAMME, 17.0)
 	_flamme.energie = 2.6
 	_amorce = Flamme.poser(self, Vector3(0.55, 0.35, 0.0), 0.7, 5.0)
 	_monter_la_fumee()
+	_dresser_la_colonne()
 	eteindre(0.0)
 	_amorce.eteindre(0.0)
 
@@ -47,7 +56,7 @@ func allumer(duree := 1.2) -> void:
 	_flamme.allumer(duree)
 	_amorce.eteindre(0.6)
 	_fumee.emitting = true
-	_fumee.speed_scale = 1.0
+	_vers(1.0, duree * 2.0)
 
 
 func eteindre(duree := 0.8) -> void:
@@ -55,6 +64,7 @@ func eteindre(duree := 0.8) -> void:
 	prise = 0.0
 	_flamme.eteindre(duree)
 	_fumee.emitting = false
+	_vers(0.0, duree * 2.0)
 
 
 ## Le bois prend tant que la torche est contre lui, et refroidit sinon. Vrai : il est pris.
@@ -65,6 +75,7 @@ func chauffer(delta: float, duree: float, dessus: bool) -> bool:
 			_amorce.allumer(0.3)
 		else:
 			_amorce.eteindre(0.3)
+	_amorce.scale = Vector3.ONE * lerpf(0.7, 2.2, prise)  # on voit où il en est
 	return prise >= 1.0
 
 
@@ -72,6 +83,8 @@ func chauffer(delta: float, duree: float, dessus: bool) -> bool:
 func faiblir(part: float) -> void:
 	_flamme.energie = 2.6 * lerpf(0.25, 1.0, part)
 	_flamme.scale = Vector3.ONE * lerpf(0.45, 1.0, part)
+	if allume and (_change == null or not _change.is_running()):
+		_montrer_la_colonne(lerpf(0.35, 1.0, part))
 
 
 # --- L'image ---------------------------------------------------------------------------------
@@ -163,8 +176,9 @@ func _monter_la_fumee() -> void:
 	_fumee.mesh = QuadMesh.new()
 	_fumee.material_override = _gris
 	_fumee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fumee.amount = 12  # peu de grands carrés transparents : ils coûtent cher
-	_fumee.lifetime = 11.0
+	_fumee.amount = 10
+	_fumee.lifetime = 3.6
+	_fumee.visibility_range_end = FUMEE_M
 	_fumee.position.y = HAUT + 1.6
 	_fumee.direction = Vector3.UP
 	_fumee.spread = 6.0
@@ -174,8 +188,8 @@ func _monter_la_fumee() -> void:
 	_fumee.angle_max = 360.0
 	_fumee.anim_speed_min = 1.0
 	_fumee.anim_speed_max = 1.0
-	_fumee.scale_amount_min = 5.0
-	_fumee.scale_amount_max = 6.5
+	_fumee.scale_amount_min = 1.8
+	_fumee.scale_amount_max = 2.6
 	var courbe := Curve.new()
 	courbe.max_value = 1.6
 	for point: Vector2 in [Vector2(0.0, 0.22), Vector2(0.4, 0.8), Vector2(1.0, 1.6)]:
@@ -185,5 +199,38 @@ func _monter_la_fumee() -> void:
 	fondu.offsets = PackedFloat32Array([0.0, 0.08, 0.6, 1.0])
 	fondu.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
 	_fumee.color_ramp = fondu
-	_fumee.visibility_aabb = AABB(Vector3(-15, -2, -15), Vector3(45, 60, 40))
+	_fumee.visibility_aabb = AABB(Vector3(-4, -2, -4), Vector3(9, 18, 9))
 	add_child(_fumee)
+
+
+# Une bande, un dessin : elle passe au-dessus des arbres et se voit de toute la carte.
+func _dresser_la_colonne() -> void:
+	var bande := QuadMesh.new()
+	bande.subdivide_depth = 8  # le vent la courbe
+	_colonne.mesh = bande
+	var matiere := ShaderMaterial.new()
+	matiere.shader = COLONNE
+	matiere.set_shader_parameter("large", COLONNE_M.x)
+	matiere.set_shader_parameter("haut", COLONNE_M.y)
+	matiere.set_shader_parameter("graine", randf() * 40.0)
+	_colonne.material_override = matiere
+	_colonne.position.y = HAUT
+	_colonne.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_colonne.custom_aabb = AABB(Vector3(-20, -2, -20), Vector3(40, COLONNE_M.y + 4.0, 40))
+	add_child(_colonne)
+
+
+func _montrer_la_colonne(force: float) -> void:
+	_force = force
+	_colonne.visible = force > 0.01
+	(_colonne.material_override as ShaderMaterial).set_shader_parameter("force", force)
+
+
+func _vers(force: float, duree: float) -> void:
+	if _change != null:
+		_change.kill()
+	if duree <= 0.0:
+		_montrer_la_colonne(force)
+		return
+	_change = create_tween()
+	_change.tween_method(_montrer_la_colonne, _force, force, duree)
