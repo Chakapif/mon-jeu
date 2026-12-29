@@ -1,0 +1,23 @@
+Melusine, l'enchanteresse, assemblee pour ce jeu (Blender) a partir de pieces libres.
+
+Corps, peau, yeux, sourcils, cils et bottes : equipe MakeHuman, CC0 1.0 (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+  corps : MPFB 2.0.18, https://github.com/makehumancommunity/mpfb2
+  peau, sourcils, cils, bottes : copies prises dans https://github.com/Ismail-Bzk/Synthetic_Face_Generator
+  Modifications : visage regle, iris et peau repeints, parties cachees enlevees.
+
+Robe : « Medieval Dress » par punkduck, CC-BY 4.0, auteur a citer
+https://creativecommons.org/licenses/by/4.0/
+  copie prise dans https://github.com/RavinMaddHatter/Madhatters-Table-Top-RPG-Mini-Maker
+  Modifications : couleurs changees, decoupee, allegee.
+
+Cheveux : « Elv's Hazel Hair » par Elvaerwyn, CC-BY (version non precisee par l'auteur), auteur a citer
+https://creativecommons.org/licenses/by/4.0/
+  copie prise dans https://github.com/Ismail-Bzk/Synthetic_Face_Generator
+  Modifications : couleur changee, alleges.
+
+Cape, manches, bijoux, baton, runes, squelette des lueurs et gestes : faits pour ce jeu.
+Aucun fichier ne vient du site de MakeHuman.
+
+pierre_a_runes.glb : faite pour ce jeu (forme calculee) ; sa roche est la matiere du jeu,
+assets/matieres/roche.webp (voir assets/matieres/SOURCES.md).

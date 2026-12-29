@@ -86,6 +86,7 @@ func _installer_modele() -> void:
 		noms += [anim_poursuite, anim_attaque, anim_touche, anim_mort]
 		if not donnees["attaque"].is_empty():
 			noms.append(donnees["animations"]["recul"])
+	if donnees["attitude"] in ["hostile", "amical"]:
 		for nom in _clips_en_plus():
 			if not nom in noms:
 				noms.append(nom)

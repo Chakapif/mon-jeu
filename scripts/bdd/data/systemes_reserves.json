@@ -33,6 +33,7 @@
 	"effets_heros": ["essai"],
 	"ennemis_agressifs": ["essai"],
 	"caracteristiques": ["essai"],
+	"enchantements": ["essai"],
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
 	"coffres_des_tours": ["essai"],
