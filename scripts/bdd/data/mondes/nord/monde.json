@@ -18,6 +18,8 @@
 	"retirer": ["Essais/RochersRoulants", "Essais/RetourDuSorcier"],
 	"terrain": { "centre": [-170, 0], "cote_m": 1024, "pas_m": 2.0, "niveau_eau": -0.6, "marge_m": 6 },
 	"matieres": {
+		"_contraste_r": "Les ombres creusées dans la roche (sol_lande.gdshader). Celle d'ici est déjà éclaircie : plus haut, elle blanchit par taches.",
+		"contraste_r": 0.25,
 		"base": { "image": "res://assets/matieres/herbe.webp", "relief": "res://assets/matieres/herbe_relief.webp", "taille_m": 5.0, "teinte": [0.62, 0.6, 0.52, 0.45] },
 		"terre": { "image": "res://assets/matieres/terre.webp", "taille_m": 4.0, "teinte": [0.72, 0.68, 0.62, 0.5] },
 		"roche": { "image": "res://assets/matieres/roche_sombre.webp", "relief": "res://assets/matieres/roche_sombre_relief.webp", "taille_m": 11.0, "teinte": [1.9, 2.0, 2.2, 0.4] },
