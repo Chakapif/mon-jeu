@@ -193,18 +193,26 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 
 **Le geste : tracer son chemin.** Un lac de lave dans un cratère. Le manteau d'eau **durcit la lave sous nos pas**, mais chaque pierre refond en 2,5 s. **Fermer une boucle** avec ses pas durcit tout l'intérieur : une île qui tient 8 s, et un jet de vapeur qui **piège le Phénix** s'il est à cet endroit.
 
+**Une seule chose à la fois**, toutes les 2 à 2,5 s, et toujours les trois mêmes réponses : **rouge, on dashe ; jaune, on pare ; au ras du sol, on saute.** Jamais deux jaunes à moins de 5 s, le temps que le bouclier revienne.
+
+**Il faut parer pour avoir le droit de l'enfermer.** Il vole trop haut, et attaque plusieurs fois de suite. Si on pare son coup d'aile, il perd l'équilibre et vole bas pendant 4 s : c'est là qu'on ferme la boucle. Sinon, il reprend son vol, refait les deux premières attaques de son ouverture, puis recommence : chaque occasion manquée coûte une quinzaine de secondes, et le temps est compté.
+
+**Tout est affaire de place.** Avant son coup d'aile, il **tourne autour de nous**, et paré, il repart **d'où il venait** : on suit des yeux d'où il viendra, et on se place pour qu'il tombe là où la boucle est facile à fermer, loin du bord et des flammes. Il reste toujours au moins une place libre, à portée de dash.
+
 **Trois vies, trois oiseaux.** Une fois piégé : examen des 80 %. Ensuite il devient un œuf, et on a **8 secondes pour aller le briser**. Trop tard, il renaît avec un tiers de sa vie.
 
-| Vie | Ce qui change | L'œuf |
-|---|---|---|
-| **Orange**, le feu | il traverse l'arène en flammes (rouge) et laisse un mur de feu ; coup d'aile (jaune) ; ses plumes plantées au sol explosent | immobile, près du bord |
-| **Bleu**, la plongée | il nage **sous** la lave, on ne voit que sa lueur ; des geysers et une vague de lave | emporté par la lave, une boucle l'arrête |
-| **Blanc**, les mirages | trois Phénix, mais un seul a un **reflet** dans la lave | trois œufs, un seul a un reflet |
+| Vie | Ce qui change | Sa suite d'attaques | L'œuf |
+|---|---|---|---|
+| **Orange**, le feu | il traverse le lac **trois fois, dans trois directions** (dash), et chaque passage laisse un **mur de feu** qui brûle 12 s : on choisit de quel côté dasher pour garder de quoi fermer sa boucle. Ses plumes plantées au sol explosent | il traverse encore (dash), une vague basse (saut), l'aile (parade) | immobile, près du bord |
+| **Bleu**, la plongée | il nage **sous** la lave, on ne voit que sa lueur. Elle fonce sous nos pieds (dash), il **jaillit**, et sa chute fait partir une vague ronde (saut) : quatre fois, de plus en plus vite. Puis une grande vague avec un passage | une vague basse (saut), il traverse (dash), l'aile (parade) | emporté par la lave, une boucle l'arrête |
+| **Blanc**, les mirages | trois Phénix, mais un seul a un **reflet** dans la lave | une vague basse (saut), puis **les trois foncent l'un après l'autre** : les faux en rouge (dash), le vrai en jaune (parade), dans un ordre différent à chaque tour | trois œufs, un seul a un reflet |
 
-- **Punitions mineures** : le vent (un coup d'aile non paré nous projette, on choisit où retomber) ; l'eau (touché, le manteau éclate ; 2 s étourdi, sur une pierre neuve).
-- **Punition majeure, le feu** : une plume, un mur de flammes ou la lave. On brûle 5 s sans pouvoir attaquer. Fermer une boucle n'éteint pas les flammes. Si on tombe dans la lave, l'Esprit du feu nous recrache très haut, et on dirige sa chute.
+**Même à terre, il se défend.** Pendant qu'on le frappe, une aile en feu fait le tour de l'île au ras du sol, toutes les 4 s, puis toutes les 2,5 s chez le blanc : on la saute sans arrêter d'attaquer. Autour de l'œuf, deux lignes de flammes tournent : on passe entre les deux, ou on dashe au travers.
 
-**Rythme** : environ 2 min 15.
+- **Punitions mineures** : le vent (un coup d'aile non paré nous projette, on choisit où retomber) ; l'eau (une aile au ras du sol, un faux oiseau : le manteau éclate ; 2 s étourdi, sur une pierre neuve).
+- **Punition majeure, le feu** : une plume, un mur de flammes, une vague basse, les flammes de l'œuf ou la lave. On brûle 5 s sans pouvoir attaquer. Fermer une boucle n'éteint pas les flammes. Si on tombe dans la lave, l'Esprit du feu nous recrache très haut, et on dirige sa chute.
+
+**Rythme** : environ 2 minutes.
 
 - 💡 Fermer une boucle doit pardonner : se recouper à 1,5 m près suffit.
 - 💡 Les sorts de feu lui font moitié moins de dégâts, mais ne le soignent pas.
@@ -347,7 +355,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 
 - [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
 - [ ] Le Kraken (`/plateforme eau`) : voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir
-- [ ] Le Phénix (`/plateforme feu`) : fermer la boucle autour de lui, reconnaître le vrai à son reflet, suivre la lueur de la vie bleue
+- [ ] Le Phénix (`/plateforme feu`) : les trois gestes se lisent-ils (rouge au dash, jaune au bouclier, ras du sol en sautant) ? Voit-on d'où il viendra avant son coup d'aile ? 4 s pour l'enfermer après la parade, est-ce assez ? Le vrai parmi les trois, l'aile en feu à sauter, les flammes autour de l'œuf
 - [ ] L'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
 
 **Les modèles**
