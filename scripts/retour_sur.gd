@@ -140,7 +140,8 @@ func pourquoi_pas_sur(corps: CharacterBody3D, point: Vector3) -> String:
 # suffit de la distance qui permet d'y dormir (lit_de_maison.gd) : on en repart après une mort.
 func _assez_loin(point: Vector3) -> float:
 	for maison: Node in get_tree().get_nodes_in_group(&"constructions"):
-		if maison.porte(point) and not (maison.has_method("se_force") and maison.se_force(point)):
+		# Un décor posé (un puits, une tour) est aussi dans ce groupe, sans être une maison.
+		if maison.has_method("porte") and maison.porte(point) and not (maison.has_method("se_force") and maison.se_force(point)):
 			return 0.0
 	for lit: Node3D in get_tree().get_nodes_in_group(&"lit_de_maison"):
 		if lit.global_position.distance_to(point) < 2.5:
