@@ -106,6 +106,7 @@ func _tester_chute_de_l_elephant() -> void:
 	await _attendre(_phase(_elephant.Charge.ANNONCE), 5.0)
 	var archers := _debout()
 	archers[0].subir_degats(archers[0].pv_max)
+	archers[1]._recharge = archers[1].cadence_attaque  # le pire : il vient de tirer
 	_elephant.subir_degats(_elephant.pv_max)
 	await _images(90)
 	var survivants := archers.slice(1)
