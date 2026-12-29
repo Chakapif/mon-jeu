@@ -18,7 +18,7 @@ var _boule: Node3D
 
 func _ready() -> void:
 	super()
-	_corps = Elementaire.new("bleu", 1)
+	_corps = Elementaire.new(Formes.UN, 1)
 	_corps.collision_layer = 0
 	_corps.remove_from_group("ennemis")  # un fantôme ne se vise pas
 	add_child(_corps)

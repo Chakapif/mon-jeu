@@ -7,7 +7,7 @@ extends Node3D
 ## Le tonnerre de la mort de l'Élémentaire les chasse (souffler).
 
 const NUAGE := preload("res://scripts/boss_final/foudre/nuages.gdshader")
-const AVANT_TOUT := -20  # sous le rail, les cercles et les cases, transparents aussi
+const AVANT_TOUT := -20  # sous les cercles et les cases, transparents aussi
 
 var _r: Dictionary = ReglagesBossFinal.lire("foudre")["nuages_d_orage"]
 var _matieres: Array[ShaderMaterial] = []
@@ -30,7 +30,7 @@ func _ready() -> void:
 	_poser(mer, float(_r["mer_m"]), bruit, {"a_plat": 1.0})
 
 
-## La texture de tous les nuages : le ciel, et ceux où l'on saute (phase_circuit.gd).
+## La texture commune à la mer et aux rideaux.
 static func creer_bruit() -> NoiseTexture2D:
 	var relief := FastNoiseLite.new()
 	relief.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH

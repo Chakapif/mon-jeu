@@ -2,50 +2,50 @@ extends PlateformeElement
 ## =============================================================================
 ## plateforme.gd (foudre) — Le combat contre l'Élémentaire de foudre
 ## =============================================================================
-## Le joueur est un aimant (aimant.gd). Trois phases, chacune close par un examen
-## des dégâts pendant qu'il est à terre :
-##   1 les pylônes, 2 les deux moitiés, 3 le circuit ; puis sa mort et l'autel.
-## Un examen raté : les coups restent acquis, on ne refait qu'une petite partie de
-## la phase. Tous les nombres sont dans scripts/bdd/data/boss_final/foudre.json.
+## Thème : logique et résolution de problème. Tout tient en deux signes : une boule
+## pleine (1) et un anneau vide (0).
+##   1 sept portes à ouvrir, et derrière chacune un passage (phase_portes.gd) ;
+##   2 au sanctuaire, ses quatre morceaux à faire se percuter deux par deux ; à chaque
+##     fois il tombe, et c'est l'examen des dégâts (phase_morceaux.gd) ;
+##   3 toutes les portes ensemble : en faire sortir un 1 (phase_assemblage.gd) ;
+## puis sa mort et l'autel. Tous les nombres sont dans boss_final/foudre.json.
 ##
 ## Ici : qui est là, qui est puni, et l'enchaînement. Les phases décident du reste.
-## Toute punition passe par punir(), et toute parade change la charge.
+## Toute punition passe par punir(), et toute parade change la charge portée.
 
-## Pour les tests et le journal.
-signal phase_commencee(rang: int, rappel: bool)
-signal examen_ouvert(rang: int)
+## Pour les tests, le pilote et le journal.
+signal phase_commencee(rang: int)
+signal examen_ouvert
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
+const Chemin := preload("res://scripts/boss_final/foudre/chemin.gd")
 const Arene := preload("res://scripts/boss_final/foudre/arene.gd")
 const Aimant := preload("res://scripts/boss_final/foudre/aimant.gd")
 const Attaques := preload("res://scripts/boss_final/foudre/attaques.gd")
 const Ciel := preload("res://scripts/boss_final/foudre/eclairs_du_ciel.gd")
-const Pylone := preload("res://scripts/boss_final/foudre/pylone.gd")
 const Elementaire := preload("res://scripts/boss_final/foudre/elementaire.gd")
 const Tonnerre := preload("res://scripts/boss_final/foudre/tonnerre.gd")
 const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const Etincelle := preload("res://scripts/boss_final/foudre/etincelle.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const PHASES := [
-	preload("res://scripts/boss_final/foudre/phase_pylones.gd"),
-	preload("res://scripts/boss_final/foudre/phase_moities.gd"),
-	preload("res://scripts/boss_final/foudre/phase_circuit.gd"),
+	preload("res://scripts/boss_final/foudre/phase_portes.gd"),
+	preload("res://scripts/boss_final/foudre/phase_morceaux.gd"),
+	preload("res://scripts/boss_final/foudre/phase_assemblage.gd"),
 ]
-const ESPRITS_DU_CIRCUIT := ["air", "eau", "feu", "terre"]
-const HAUTEUR_D_ENTREE := 9.0
-const PLACE_LIBRE := 5.5
+const EXAMENS := 2       # un par paire de morceaux
 const A_COTE := 2.2
-const PERCHE := 2.0  # plus haut que ça au-dessus de l'arène, on est sur un socle
+const DEVANT_L_AUTEL := 6.0
 
 var arene: Node3D
+var chemin: Node3D   # les sept plateformes autour
 var attaques: Node3D
-var ciel: Node3D  # les éclairs qui en tombent
+var ciel: Node3D     # les éclairs qui en tombent
 var elementaire: CharacterBody3D
-var pylones: Array = []
-var aimants := {}  # joueur -> aimant
+var aimants := {}    # joueur -> aimant
 var phase: Node3D
-var rang := 0      # 1 à 3 ; 0 avant le début
+var rang := 0        # 1 à 3 ; 0 avant le début
 var examen: ExamenDegats
 var tonnerre: Node3D
 var autel: Node3D
@@ -59,19 +59,14 @@ func _ready() -> void:
 	arene = Arene.new()
 	add_child(arene)
 	arene.electrocute.connect(punir.bind("terre", "case"))
-	for i in 4:
-		var pylone := Pylone.new(_r["pylones"]["couleurs"][i])
-		var place: Vector3 = Arene.COINS[i] * float(_r["pylones"]["place_m"])
-		pylone.position = place - arene.morceaux[i].position
-		pylone.aimants = aimants
-		pylone.fige = true
-		pylone.electrocute.connect(punir.bind("feu", "etincelles"))
-		pylone.eteint.connect(func() -> void: noter("pylône %s éteint" % pylone.couleur))
-		arene.morceaux[i].add_child(pylone)
-		pylones.append(pylone)
+	chemin = Chemin.new()
+	add_child(chemin)
+	# On arrive sur la première plateforme, tourné vers sa porte.
+	var arrive := find_child(ARRIVEE, true, false) as Node3D
+	arrive.transform = chemin.reperes[0].translated_local(Vector3(0.0, 0.1, chemin.rayon() * 0.5))
 	elementaire = Elementaire.new()
 	add_child(elementaire)
-	elementaire.placer(arene.to_global(Vector3(0, HAUTEUR_D_ENTREE, -6)))
+	elementaire.placer(chemin.centre(0) + Vector3.UP * 9.0)
 	attaques = Attaques.new()
 	attaques.arene = arene
 	attaques.epargne = en_eclair
@@ -102,22 +97,19 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	attaques.joueurs = joueurs
 	ciel.joueurs = joueurs
 	for joueur: CharacterBody3D in joueurs:
-		var aimant := Aimant.new(joueur, arene)
-		aimant.poles = pylones
-		aimant.accroche.connect(_sur_accroche.bind(joueur))
-		aimant.repousse.connect(func(_pole: Node3D) -> void: punir(joueur, "air", "meme_couleur"))
-		aimant.couleur_changee.connect(func(couleur: String) -> void: noter("charge " + couleur))
+		var aimant := Aimant.new(joueur)
+		aimant.charge_changee.connect(func(charge: int) -> void: noter("charge %s" % ["aucune", "0", "1"][charge + 1]))
 		add_child(aimant)
 		aimants[joueur] = aimant
 		# De l'énergie : on passe au travers. Solide, il tombe sur le joueur et
 		# l'enfonce dans le sol.
 		elementaire.add_collision_exception_with(joueur)
-	# Sa vie, c'est trois examens réussis tout juste : la barre dit où on en est.
-	elementaire.personnage.definir_pv_max(ceili(3.0 * ExamenDegats.seuil_pour(self, float(_r["examen_s"]))))
+	# Sa vie, c'est deux examens réussis tout juste : la barre dit où on en est.
+	elementaire.personnage.definir_pv_max(ceili(EXAMENS * ExamenDegats.seuil_pour(self, float(_r["examen_s"]))))
 	elementaire.personnage.restaurer_tout()
 	Formes.son(self, "cri", elementaire.global_position)
 	get_tree().create_timer(float(_r["entree_s"]), false, true).timeout.connect(func() -> void:
-		if en_cours:
+		if en_cours and rang == 0:
 			commencer_phase(1))
 
 
@@ -130,7 +122,7 @@ func arreter() -> void:
 		tonnerre.queue_free()
 		tonnerre = null
 	attaques.effacer()
-	_calmer_le_ciel()
+	calmer_le_ciel()
 	examen.annuler()
 	arene.tout_eteindre()
 	elementaire.touchable = false
@@ -143,54 +135,50 @@ func _exit_tree() -> void:
 
 # --- L'enchaînement -------------------------------------------------------------
 
-## [param rappel] : après un examen raté. Sert aussi à essayer une phase seule.
-func commencer_phase(nouveau: int, rappel := false) -> void:
+## Sert aussi à essayer une phase seule.
+func commencer_phase(nouveau: int) -> void:
 	if phase != null:
 		phase.queue_free()
+	attaques.effacer()
+	calmer_le_ciel()
+	arene.tout_eteindre()
 	rang = nouveau
 	phase = PHASES[rang - 1].new()
 	phase.p = self
 	add_child(phase)
-	phase.finie.connect(_sur_phase_finie)
-	if rang == 1:
-		phase.pare.connect(_sur_parade)
-	elif rang == 3:
-		phase.morceau_commence.connect(func(morceau: int) -> void:
-			punitions.voix.dire(ESPRITS_DU_CIRCUIT[morceau], "circuit", 1))
-	noter("commence" + (", après un examen raté" if rappel else ""))
-	phase.commencer(rappel)
-	phase_commencee.emit(rang, rappel)
+	phase.finie.connect(_sur_phase_finie, CONNECT_DEFERRED)
+	if rang == 2:
+		phase.percussion.connect(_ouvrir_l_examen)
+	noter("commence")
+	phase.commencer()
+	phase_commencee.emit(rang)
 
 
 func _sur_phase_finie() -> void:
-	phase.suspendre()
-	attaques.effacer()
-	_calmer_le_ciel()
-	arene.tout_eteindre()
-	var point: Vector3 = elementaire.global_position
-	match rang:
-		2:
-			point = phase.point_du_choc
-		3:
-			point = phase.borne.move_toward(arene.morceaux[0].global_position, 4.0)
-	point = _ou_tomber(point)
-	if rang < 3:  # le circuit, lui, reste jusqu'à la fin
-		phase.queue_free()
-		phase = null
+	if not en_cours or vaincu:
+		return
+	if rang < PHASES.size():
+		commencer_phase(rang + 1)
+	else:
+		_mourir()
+
+
+# Deux morceaux viennent de se percuter : il est à terre, c'est le moment de frapper.
+func _ouvrir_l_examen(point: Vector3) -> void:
 	elementaire.montrer(true)
-	elementaire.tomber(point)
-	elementaire.plancher = roundi(elementaire.personnage.obtenir_pv_max() * (3 - rang) / 3.0)
-	# Bouclier levé, on ne peut pas attaquer : il retombe, sinon la parade qui vient
-	# de le mettre à terre coûterait deux des huit secondes.
+	elementaire.tomber(_ou_tomber(point))
+	elementaire.plancher = roundi(elementaire.personnage.obtenir_pv_max() * (phase.paires() - 1) / float(EXAMENS))
+	# Bouclier levé, on ne peut pas attaquer : il retombe, sinon il coûterait deux des
+	# huit secondes.
 	for joueur: Node3D in joueurs_debout():
 		if joueur.get_node("CombatJoueur").bouclier_leve():
 			joueur.get_node("CombatJoueur").interrompre()
 		viser(joueur, elementaire)  # à terre : pas de temps perdu à le désigner
 	examen.ouvrir(elementaire, float(_r["examen_s"]))
-	examen_ouvert.emit(rang)
+	examen_ouvert.emit()
 
 
-# Au sol, à côté du joueur et jamais dans un socle : il faut pouvoir l'approcher.
+# Au sol, à côté du joueur : il faut pouvoir l'approcher.
 func _ou_tomber(point: Vector3) -> Vector3:
 	point.y = arene.global_position.y
 	var proche := le_plus_proche(point)
@@ -199,13 +187,7 @@ func _ou_tomber(point: Vector3) -> Vector3:
 		if loin.length() < 0.1:
 			loin = arene.global_position - point + Vector3(0.1, 0.0, 0.1)
 		point += loin.normalized() * A_COTE
-	for pylone: Node3D in pylones:
-		if Formes.a_plat(point, pylone.global_position) < PLACE_LIBRE:
-			var pied := Vector3(pylone.global_position.x, point.y, pylone.global_position.z)
-			var milieu: Vector3 = arene.morceaux[pylones.find(pylone)].global_position if rang == 3 \
-				else arene.global_position
-			point = pied + (milieu - pied).normalized() * PLACE_LIBRE
-	return point
+	return arene.ramener(point, A_COTE)
 
 
 # Assez de dégâts : on n'attend pas la fin du temps.
@@ -219,21 +201,22 @@ func _sur_examen(reussi: bool) -> void:
 	reussi = reussi or elementaire.au_plancher()
 	noter("examen %s, %d %% du seuil" % ["réussi" if reussi else "raté", roundi(examen.avance() * 100.0)])
 	elementaire.se_relever()
-	if not reussi:
-		expliquer("examen")
-		commencer_phase(rang, true)
-	elif rang < 3:
-		# Ce qui manquait encore part avec la phase : la barre reste juste.
+	elementaire.montrer(false)
+	perdre_de_vue()
+	if reussi:
+		# Ce qui manquait encore part avec la paire : la barre reste juste.
 		elementaire.personnage.definir_pv(elementaire.plancher)
-		commencer_phase(rang + 1)
 	else:
-		_mourir()
+		expliquer("examen")
+	phase.suite(reussi)
 
 
 # --- Sa mort, puis l'autel ---------------------------------------------------------
 
 func _mourir() -> void:
 	vaincu = true
+	attaques.effacer()
+	calmer_le_ciel()
 	elementaire.etat = elementaire.Etat.MORT
 	_retirer_les_aimants()
 	tonnerre = Tonnerre.new()
@@ -246,12 +229,11 @@ func _mourir() -> void:
 	miniboss_vaincu.emit()
 
 
-# L'écran est noir : l'arène se referme, le fil et les pylônes ne servent plus.
+# L'écran est noir : le circuit ne sert plus, l'autel est au milieu du sanctuaire.
 func _montrer_l_autel() -> void:
 	phase.queue_free()
 	phase = null
 	elementaire.montrer(false)
-	arene.reunir(0.0)
 	autel = Autel.new()
 	autel.couleur = Formes.couleur("case")
 	autel.touche.connect(_sur_autel)
@@ -260,7 +242,7 @@ func _montrer_l_autel() -> void:
 	autel.ouvrir()
 	for i in joueurs.size():
 		if is_instance_valid(joueurs[i]) and Conduite.vivant(joueurs[i]):
-			Conduite.poser(joueurs[i], arrivee().origin + Vector3.RIGHT * 1.5 * i)
+			Conduite.poser(joueurs[i], arene.to_global(Vector3(1.5 * i, 0.1, DEVANT_L_AUTEL)))
 
 
 # Son énergie n'est pas perdue : elle passe dans le joueur.
@@ -274,15 +256,12 @@ func _sur_autel(joueur: Node3D) -> void:
 
 # --- Les éclairs du ciel ------------------------------------------------------------
 
-# Tout le temps, sauf quand le joueur ne peut pas les éviter, et pendant l'examen :
-# son seuil est calculé pour huit secondes d'attaque sans esquive.
-func _ou_frapper(joueur: Node3D, secondes: float) -> Dictionary:
-	if not en_cours or vaincu or phase == null or examen.ouvert() or _sans_defense(joueur) \
-			or not aimants.has(joueur) or aimants[joueur].etat != Aimant.Etat.LIBRE:
+# Jamais quand le joueur ne peut pas les éviter, ni pendant l'examen : son seuil est
+# calculé pour huit secondes d'attaque sans esquive.
+func _ou_frapper(joueur: Node3D) -> Dictionary:
+	if not en_cours or vaincu or phase == null or examen.ouvert() or _sans_defense(joueur):
 		return {}
-	if rang < 3 and arene.to_local(joueur.global_position).y > PERCHE:
-		return {}
-	return phase.ou_frapper(joueur, secondes)
+	return phase.ou_frapper(joueur)
 
 
 ## Porté par le courant, puni ou étourdi : il ne peut rien éviter.
@@ -290,14 +269,14 @@ func _sans_defense(joueur: Node3D) -> bool:
 	return en_eclair(joueur) or a_l_abri(joueur) or Etourdissement.est_etourdi(joueur)
 
 
-func _calmer_le_ciel() -> void:
+func calmer_le_ciel() -> void:
 	ciel.effacer()
 	var comptes: Array = ciel.bilan()
 	if comptes[0] > 0:
 		noter("éclairs du ciel : %d évités, %d reçus" % [comptes[0] - comptes[1], comptes[1]])
 
 
-## Une ligne dans le journal de partie : « [boss final] foudre, phase 2 : examen réussi ».
+## Une ligne dans le journal de partie : « [boss final] foudre, phase 2 : percussion ».
 ## Les punitions s'y écrivent toutes seules.
 func noter(texte: String) -> void:
 	Punitions.noter("foudre, phase %d : %s" % [rang, texte])
@@ -322,7 +301,12 @@ func le_plus_proche(point: Vector3, filtre := Callable()) -> Node3D:
 	return choisi
 
 
-## Tiré par un pôle : rien ne le touche.
+## Sa vitesse de course, bonus compris (m/s).
+func allure(joueur: Node3D) -> float:
+	return joueur.vitesse * get_node("/root/Joueur").personnage.effets.facteur("vitesse")
+
+
+## Tiré en éclair : rien ne le touche.
 func en_eclair(joueur: Node3D) -> bool:
 	return aimants.has(joueur) and aimants[joueur].intouchable()
 
@@ -349,12 +333,6 @@ func _sur_parade(joueur: Node3D) -> void:
 		aimants[joueur].changer()
 
 
-# Arrivé sur un pylône : il devient la cible, un seul coup suffit.
-func _sur_accroche(pole: Node3D, joueur: Node3D) -> void:
-	if pole in pylones:
-		viser(joueur, pole)
-
-
 func viser(joueur: Node3D, cible: Node3D) -> void:
 	var ciblage := joueur.get_node_or_null("Ciblage")
 	if ciblage != null:
@@ -378,13 +356,15 @@ func _sur_punition(joueur: Node3D, _esprit: String, _erreur: String, majeure: bo
 
 func _sur_fin_de_punition(joueur: Node3D) -> void:
 	arene.laisser_au_repos(joueur.global_position)
+	if phase != null:
+		phase.fin_de_punition(joueur)
 
 
-# L'esprit de la foudre le ramène en un éclair.
+# L'esprit de la foudre le ramène en un éclair, au dernier endroit sûr.
 func _ramener(joueur: CharacterBody3D) -> void:
 	if aimants.has(joueur):
 		aimants[joueur].lacher()
-	var point: Vector3 = arrivee().origin
+	var point: Vector3 = arene.to_global(Vector3(0.0, 0.1, DEVANT_L_AUTEL)) if vaincu else arrivee().origin
 	if phase != null and not vaincu:
 		point = phase.point_de_retour(joueur) + Vector3.UP * 0.1
 		phase.apres_retour(joueur)
