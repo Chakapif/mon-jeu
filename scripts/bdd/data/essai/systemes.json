@@ -36,7 +36,7 @@
 	"animations_vivantes": true,
 	"deplacements_fins": true,
 	"impact": true,
-	"combats_dynamiques": true,
+	"combats_dynamiques": false,
 	"effets_heros": true,
 	"chemins_ennemis": true,
 	"ennemis_dans_les_tours": true,
