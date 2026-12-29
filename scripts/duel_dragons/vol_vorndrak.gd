@@ -28,6 +28,7 @@ signal attaque_lancee(nom: String)
 const FEU := preload("res://scenes/effets/feu.tscn")
 const TREMPLIN := preload("res://scenes/tremplin_combat.tscn")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const Trace := preload("res://scripts/duel_dragons/trace_de_braises.gd")
 const ATTAQUE := "charge en vol"
 const QUEUE := "coup de queue"
 
@@ -41,8 +42,7 @@ var _enchaine := false          # la prochaine suit celle-ci de près
 var _touche := false
 var _pose_avant := Transform3D.IDENTITY
 var _braises: Array[Node3D] = []   # sans « effets_dragons »
-var _couloirs: Array[Node3D] = []  # avec : effets_dragons/couloir.gd, un par bout droit
-var _bouts := PackedFloat32Array()  # leurs longueurs
+var _trace: Node3D                 # avec : trace_de_braises.gd, les deux bords du passage
 # La charge.
 var _depart := Vector3.ZERO     # d'où il part
 var _sens := Vector3.FORWARD    # où il fonce
@@ -122,7 +122,8 @@ func mener(delta: float) -> bool:
 			var avant := _fait
 			_fait = minf(_fait + reglage("vitesse_m_s") * delta, _longueur)
 			combat._pose.origin = _depart + _sens * _fait - combat._pose.basis * combat._tete_locale
-			_souffler_les_couloirs(_fait)
+			if is_instance_valid(_trace):
+				_trace.passer(_fait)
 			_frapper_en_passant(avant)
 			if _fait >= _longueur:
 				_revenir()
@@ -138,7 +139,8 @@ func mener(delta: float) -> bool:
 		Pas.BALAIE:
 			var tour := minf(_temps / reglage("queue_s"), 1.0)
 			combat._pose = Transform3D(Basis(Vector3.UP, lerpf(-0.7, TAU, tour)) * _pose_avant.basis, _centre)
-			_souffler_les_couloirs(clampf((tour - 0.25) * 2.0, 0.0, 1.0) * _somme_des_bouts())
+			if is_instance_valid(_trace) and tour >= 0.25:
+				_trace.passer(clampf((tour - 0.25) * 2.0, 0.0, 1.0) * _trace.longueur())
 			if not _touche and tour >= 0.25 and tour <= 0.75 and dans_la_queue(joueur.global_position):
 				_touche = true
 				duel.coups.toucher_le_joueur("vorndrak", QUEUE)
@@ -251,12 +253,14 @@ func _se_ramasser() -> void:
 	var vers: Vector3 = (ici - _centre) * Vector3(1, 0, 1)
 	_vers = vers.normalized() if vers.length() > 0.5 else _pose_avant.basis.z
 	_haut = ici.y + 1.0
-	# Un arc de braises, là où la queue passera. En relief : trois bouts droits.
+	# Un arc de braises, là où la queue passera : il passe entre les deux, on sort au-dessus
+	# ou au-dessous.
 	var rayon := minf(vers.length(), reglage("queue_m") - 1.0)
 	var arc := PackedVector3Array()
-	for i in 4:
-		arc.append(Vector3(_centre.x, _haut, _centre.z) + _vers.rotated(Vector3.UP, deg_to_rad(lerpf(-1.0, 1.0, i / 3.0) * reglage("queue_deg"))) * rayon)
-	for i in (15 if not _tracer(arc, reglage("queue_haut_m"), arc[0].distance_to(arc[1]) * 6.0 / reglage("queue_s")) else 0):
+	for i in 13:
+		arc.append(Vector3(_centre.x, _haut, _centre.z) + _vers.rotated(Vector3.UP, deg_to_rad(lerpf(-1.0, 1.0, i / 12.0) * reglage("queue_deg"))) * rayon)
+	_trace = Trace.poser(self, arc, Vector3.UP, reglage("queue_haut_m"), reglage("queue_annonce_s"), arc[0].distance_to(arc[1]) * 24.0 / reglage("queue_s"))
+	for i in (15 if _trace == null else 0):
 		var sens := _vers.rotated(Vector3.UP, deg_to_rad(lerpf(-1.0, 1.0, i / 14.0) * reglage("queue_deg")))
 		_poser_une_braise(Vector3(_centre.x, _haut, _centre.z) + sens * rayon)
 	_noter_au_journal(QUEUE, reglage("queue_annonce_s") + reglage("queue_s"))
@@ -318,8 +322,9 @@ func _annoncer() -> void:
 	_sens = (but - _depart).normalized()
 	_longueur = _depart.distance_to(but) + reglage("depasse_m")
 	duel.combat._pose = Transform3D(_face(_sens), _depart - _face(_sens) * duel.combat._tete_locale)
-	var trace := PackedVector3Array([_depart, _depart + _sens * _longueur])
-	for i in (ceili(_longueur / 4.0) if not _tracer(trace, reglage("rayon_m"), reglage("vitesse_m_s")) else 0):
+	# Il file entre deux bords de braise : on sort à gauche ou à droite.
+	_trace = Trace.poser(self, PackedVector3Array([_depart, _depart + _sens * _longueur]), Vector3.ZERO, reglage("rayon_m"), reglage("annonce_s"), reglage("vitesse_m_s"))
+	for i in (ceili(_longueur / 4.0) if _trace == null else 0):
 		_poser_une_braise(_depart + _sens * (i + 0.5) * 4.0)
 	duel.attaques._jouer_son("dragon_feu", _depart)
 	_noter_au_journal(ATTAQUE, reglage("annonce_s") + _longueur / reglage("vitesse_m_s"))
@@ -346,35 +351,6 @@ func _revenir() -> void:
 	_fini(0.4, float(combat.reglages["vol"]["rejoint_en_s"]))
 
 
-# --- Les annonces en relief ----------------------------------------------------------------
-
-# Un couloir d'éclats par bout de ce trajet. Faux si les effets des dragons manquent.
-func _tracer(points: PackedVector3Array, rayon: float, vitesse: float) -> bool:
-	var effets: GDScript = duel.effets_dragons("couloir")
-	if effets == null:
-		return false
-	for i in points.size() - 1:
-		var long := points[i].distance_to(points[i + 1])
-		_couloirs.append(effets.couloir(self, points[i], (points[i + 1] - points[i]).normalized(), long, rayon, vitesse))
-		_bouts.append(long)
-	return true
-
-
-func _somme_des_bouts() -> float:
-	var somme := 0.0
-	for bout in _bouts:
-		somme += bout
-	return somme
-
-
-# Ce qu'il vient de traverser, [param metres] depuis le début, vole derrière lui.
-func _souffler_les_couloirs(metres: float) -> void:
-	for i in _couloirs.size():
-		if metres > 0.0 and is_instance_valid(_couloirs[i]):
-			_couloirs[i].passer(minf(metres, _bouts[i]))
-		metres -= _bouts[i]
-
-
 # --- Les braises d'une annonce -------------------------------------------------------------
 
 func _poser_une_braise(ou: Vector3) -> void:
@@ -388,8 +364,6 @@ func _poser_une_braise(ou: Vector3) -> void:
 
 
 func _allumer(part: float) -> void:
-	for couloir in _couloirs:
-		couloir.annoncer(part)
 	for i in _braises.size():
 		_braises[i].visible = i < part * 1.6 * _braises.size()
 
@@ -400,11 +374,9 @@ func _eteindre() -> void:
 		if is_instance_valid(braise):
 			braise.queue_free()
 	_braises.clear()
-	for couloir in _couloirs:
-		if is_instance_valid(couloir):
-			couloir.finir()
-	_couloirs.clear()
-	_bouts.clear()
+	if is_instance_valid(_trace):
+		_trace.finir()
+	_trace = null
 
 
 func arreter() -> void:
