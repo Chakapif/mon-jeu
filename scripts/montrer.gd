@@ -1,0 +1,183 @@
+extends Node3D
+## =============================================================================
+## montrer.gd — /montrer : des modèles du jeu, posés devant le héros pour les regarder
+## =============================================================================
+##     /montrer cethiel vorndrak          l'un à côté de l'autre, tournés vers le héros
+##     /montrer vorndrak geste=vol
+##     /montrer rien                      les enlève
+## Ce ne sont que des corps à voir : ni vie, ni attaque, ni collision, dans aucun groupe
+## du combat. Rien n'est enregistré ; ils partent avec la carte.
+## La liste est fermée : data/montrer.json. Déclaré par actions_essai.gd.
+
+const Mots := preload("res://scripts/mots_proches.gd")
+const Calques := preload("res://scripts/calques.gd")
+const PNJ := "res://scenes/pnj.tscn"  # chargé à l'emploi
+const CHEMIN := "res://scripts/bdd/data/montrer.json"
+const GROUPE := &"montres"
+const RIEN := "rien"
+const RECONNU := 0.7
+const PENTE := 0.6             # jusqu'où le sol peut monter ou descendre, par mètre d'écart
+const PART_DE_RECUL := 0.4     # de la largeur du rang : il tient tout entier à l'écran
+## Gestes d'un personnage de pnjs.json -> clé de ses « animations ».
+const GESTES_PNJ := {"repos": "repos", "marche": "poursuite", "attaque": "attaque", "mort": "mort"}
+
+static var _donnees := {}
+
+
+static func donnees() -> Dictionary:
+	if _donnees.is_empty():
+		_donnees = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	return _donnees
+
+
+## La fiche de ce nom, avec ou sans accents et petites fautes ; {} s'il n'y en a pas.
+static func trouver(nom: String) -> Dictionary:
+	var voulu := Mots.simple(nom)
+	var trouvee := {}
+	var mieux := RECONNU
+	for fiche: Dictionary in donnees()["modeles"]:
+		for sien: String in [fiche["id"]] + fiche.get("noms", []):
+			var ressemble := Mots.ressemblance(Mots.simple(sien), voulu)
+			if ressemble > mieux:
+				trouvee = fiche
+				mieux = ressemble
+	return trouvee
+
+
+## Enlève ce qui est montré, puis pose [param noms]. Rend {"ok", "texte"}.
+static func commande(heros: Node3D, noms: Array, geste: String) -> Dictionary:
+	if noms.is_empty():
+		return _dire(true, "Que veux-tu voir ? Clique, puis Entrée :\n" + _liste())
+	if Mots.simple(noms[0]) == RIEN:
+		return _dire(true, "Enlevé." if enlever(heros.get_tree()) > 0 else "Rien n'était montré.")
+	var fiches := []
+	for nom: String in noms:
+		var fiche := trouver(nom)
+		if fiche.is_empty():
+			return _dire(false, "Je ne sais pas montrer « %s ». Il y a :\n%s" % [nom, _liste()])
+		fiches.append(fiche)
+	enlever(heros.get_tree())
+	var rang: Node3D = (load("res://scripts/montrer.gd") as GDScript).new()
+	heros.get_parent().add_child(rang)
+	return rang._montrer(heros, fiches, geste)
+
+
+static func enlever(arbre: SceneTree) -> int:
+	var montres := arbre.get_nodes_in_group(GROUPE)
+	for rang in montres:
+		rang.free()
+	return montres.size()
+
+
+static func _liste() -> String:
+	return "\n".join(donnees()["modeles"].map(func(f: Dictionary) -> String: return "/montrer %s : %s" % [f["id"], f["nom"]]))
+
+
+static func _dire(ok: bool, texte: String) -> Dictionary:
+	return {"ok": ok, "texte": texte}
+
+
+func _init() -> void:
+	name = "Montres"
+	add_to_group(GROUPE)
+
+
+# De gauche à droite, vus par le héros.
+func _montrer(heros: Node3D, fiches: Array, geste: String) -> Dictionary:
+	var places := []
+	var x := 0.0
+	for i in fiches.size():
+		var large: float = fiches[i]["largeur_m"]
+		if i > 0:
+			x += maxf(_vide(fiches[i - 1]), _vide(fiches[i]))
+		places.append(x + large / 2.0)
+		x += large
+	var plus_gros: float = fiches.map(func(f: Dictionary) -> float: return f["largeur_m"]).max()
+	var recul := maxf(float(donnees()["devant_m"]) + plus_gros / 2.0, x * PART_DE_RECUL)
+	var devant := Vector3(sin(heros.cap), 0.0, cos(heros.cap))
+	var droite := devant.cross(Vector3.UP)
+	var dits := []
+	for i in fiches.size():
+		var ou: Vector3 = heros.global_position + devant * recul + droite * (places[i] - x / 2.0)
+		ou.y = _sol(heros, ou)
+		var fait := _poser(fiches[i], geste)
+		if fait.is_empty():
+			dits.append("%s (son modèle manque)" % fiches[i]["nom"])
+			continue
+		var corps: Node3D = fait["corps"]
+		corps.global_position = ou + Vector3.UP * float(fait.get("monte_m", 0.0))
+		corps.rotation.y = heros.cap + PI
+		dits.append(fiches[i]["nom"] + fait["dit"])
+	var texte := "Voilà, de gauche à droite : %s." % ", ".join(dits) if dits.size() > 1 else "Voilà : %s." % dits[0]
+	get_node("/root/Debug").noter("montrer", "%s, à %.0f m" % [", ".join(dits), recul])
+	return _dire(true, texte + "\n/montrer rien : pour l'enlever")
+
+
+static func _vide(fiche: Dictionary) -> float:
+	return fiche.get("vide_m", donnees()["vide_m"])
+
+
+# {"corps", "dit", "monte_m"} ; {} si aucun fichier n'est là.
+func _poser(fiche: Dictionary, geste: String) -> Dictionary:
+	if fiche.has("pnj"):
+		return _poser_un_pnj(fiche["pnj"], geste)
+	if fiche.has("corps"):
+		var fait: Node3D = (load(fiche["corps"]) as GDScript).new()
+		fait.entier = true
+		fait.scale = Vector3.ONE * float(fiche["echelle"])
+		add_child(fait)
+		return {"corps": fait, "dit": ""}
+	for version: Dictionary in fiche["modeles"]:
+		if ResourceLoader.exists(version["fichier"]):
+			var corps: Node3D = (load(version["fichier"]) as PackedScene).instantiate()
+			corps.scale *= float(version.get("echelle", 1.0))
+			add_child(corps)
+			return {"corps": corps, "monte_m": version.get("monte_m", 0.0),
+				"dit": _jouer(corps, version.get("gestes", {}), geste)}
+	return {}
+
+
+# Le personnage tel que le jeu l'habille ; il ne garde ni corps, ni place parmi les autres.
+func _poser_un_pnj(id: String, geste: String) -> Dictionary:
+	var corps: CharacterBody3D = (load(PNJ) as PackedScene).instantiate()
+	corps.id_pnj = id
+	add_child(corps)
+	corps.remove_from_group("pnj")
+	corps.collision_layer = 0
+	corps.collision_mask = 0
+	if corps.donnees["taille_m"] > 0.0:
+		corps._mettre_a_la_taille(corps.donnees["taille_m"])
+	var clip: String = corps.donnees["animations"].get(GESTES_PNJ.get(geste, ""), "")
+	var sait: bool = corps.lecteur.has_animation(corps.bibliotheque_animations + "/" + clip)
+	if sait:
+		corps._jouer(clip)
+	return {"corps": corps, "dit": "" if sait or geste == "" else " (il n'a pas ce geste)"}
+
+
+# En boucle, sauf la mort. Rend ce qu'il faut en dire.
+func _jouer(corps: Node3D, gestes: Dictionary, geste: String) -> String:
+	if gestes.is_empty():
+		return ""
+	var lecteurs := corps.find_children("*", "AnimationPlayer", true, false)
+	var su := gestes.has(geste)
+	var clip: String = gestes[geste] if su else gestes.values()[0]
+	if not lecteurs.is_empty() and lecteurs[0].has_animation(clip):
+		if geste != "mort" and lecteurs[0].get_animation(clip).loop_mode == Animation.LOOP_NONE:
+			_en_boucle(lecteurs[0], clip)
+		else:
+			lecteurs[0].play(clip)
+	return "" if su or geste == "" else " (gestes : %s)" % ", ".join(gestes.keys())
+
+
+# Sans toucher à l'animation : le vrai dragon joue la même.
+func _en_boucle(lecteur: AnimationPlayer, clip: String) -> void:
+	lecteur.play(clip)
+	lecteur.animation_finished.connect(func(_fini: StringName) -> void: lecteur.play(clip))
+
+
+# Le sol sous ce point, ou la hauteur du héros s'il n'y en a pas.
+static func _sol(heros: Node3D, ou: Vector3) -> float:
+	var ecart := 2.5 + PENTE * Vector2(ou.x - heros.global_position.x, ou.z - heros.global_position.z).length()
+	var touche := heros.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		ou + Vector3.UP * ecart, ou + Vector3.DOWN * ecart, Calques.DECOR, [heros.get_rid()]))
+	return touche["position"].y if not touche.is_empty() else heros.global_position.y

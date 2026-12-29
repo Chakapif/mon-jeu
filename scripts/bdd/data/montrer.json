@@ -1,0 +1,31 @@
+{
+	"_lisez_moi": "Ce que /montrer sait poser devant le héros (scripts/montrer.gd), carte d'essai. Liste fermée : rien d'autre ne se charge. « noms » : les autres façons de l'écrire, sans accent. « modeles » : le premier fichier présent est pris ; un nouveau modèle se met donc en tête, l'ancien reste derrière. « echelle » : sa taille dans le jeu ; « monte_m » : au-dessus du sol. « pnj » : un personnage de pnjs.json, tel qu'il est dans le jeu. « largeur_m » : la place qu'il prend, ailes comprises. « vide_m » : à laisser autour de lui. « gestes » : nom à taper -> animation ; le premier est celui qu'il fait seul.",
+	"vide_m": 1.5,
+	"_vide_m": "Entre deux modèles, si aucun ne demande plus.",
+	"devant_m": 4.0,
+	"_devant_m": "Entre le héros et le bord du plus gros.",
+	"modeles": [
+		{"id": "cethiel", "noms": ["dragon du lac", "cetiel"], "nom": "Cethiel", "largeur_m": 14.0, "vide_m": 15.0, "modeles": [
+			{"fichier": "res://scenes/boss_dragon_resculpte.tscn", "gestes": {"repos": "attente", "marche": "marche", "souffle": "crache", "charge": "charge", "griffes": "attaque", "pied": "coup_de_pied", "mort": "mort"}},
+			{"fichier": "res://scenes/boss_dragon.tscn", "gestes": {"repos": "attente", "marche": "marche", "souffle": "crache", "charge": "charge", "griffes": "attaque", "pied": "coup_de_pied", "mort": "mort"}}]},
+		{"id": "cethiel_ancien", "noms": ["ancien cethiel", "ancienne cethiel"], "nom": "Cethiel, l'ancien modèle", "largeur_m": 14.0, "vide_m": 15.0, "modeles": [
+			{"fichier": "res://scenes/boss_dragon.tscn", "gestes": {"repos": "attente", "marche": "marche", "souffle": "crache", "charge": "charge", "griffes": "attaque", "pied": "coup_de_pied", "mort": "mort"}}]},
+		{"id": "vorndrak", "noms": ["dragon volant", "dragon vert"], "nom": "Vorndrak", "largeur_m": 28.0, "vide_m": 15.0, "modeles": [
+			{"fichier": "res://assets/dragons/vorndrak/dragon.glb", "echelle": 11.2, "gestes": {"repos": "sol", "vol": "vol", "plane": "plane", "souffle": "souffle", "pique": "pique", "mort": "mort"}},
+			{"fichier": "res://assets/dragons/na3ee1/dragon.glb", "echelle": 1.918, "monte_m": 4.0, "gestes": {"repos": "plane", "vol": "vol"}}]},
+		{"id": "sorcier", "noms": ["sauron", "roi dechu"], "nom": "le Sorcier", "largeur_m": 3.0, "corps": "res://scripts/boss_final/sorcier/corps_sorcier.gd", "echelle": 1.5},
+		{"id": "infernal", "nom": "l'infernal", "largeur_m": 5.0, "pnj": "infernal"},
+		{"id": "elephant", "noms": ["elephant de guerre"], "nom": "l'éléphant de guerre", "largeur_m": 7.0, "pnj": "elephant_guerre"},
+		{"id": "gobelin", "noms": ["voleur", "gobelin voleur"], "nom": "le gobelin voleur", "largeur_m": 1.4, "pnj": "gobelin_voleur"},
+		{"id": "squelette", "noms": ["squelette guerrier"], "nom": "un squelette guerrier", "largeur_m": 1.4, "pnj": "squelette_guerrier"},
+		{"id": "chevalier", "noms": ["squelette chevalier"], "nom": "le chevalier mort", "largeur_m": 2.0, "pnj": "squelette_chevalier"},
+		{"id": "golem", "noms": ["brute"], "nom": "la brute", "largeur_m": 2.6, "pnj": "squelette_golem"},
+		{"id": "maelle", "nom": "Maëlle", "largeur_m": 1.2, "pnj": "pnj_villageoise"},
+		{"id": "gaspard", "nom": "Gaspard", "largeur_m": 1.2, "pnj": "pnj_marchand"},
+		{"id": "isaure", "nom": "Isaure", "largeur_m": 1.2, "pnj": "pnj_marchande_armes"},
+		{"id": "thibault", "nom": "Thibault", "largeur_m": 1.2, "pnj": "pnj_marchand_armures"},
+		{"id": "roland", "nom": "Roland", "largeur_m": 1.2, "pnj": "pnj_maitre_d_armes"},
+		{"id": "melusine", "nom": "Mélusine", "largeur_m": 1.2, "pnj": "pnj_enchanteresse"},
+		{"id": "brasero", "nom": "un brasero", "largeur_m": 1.4, "modeles": [{"fichier": "res://assets/chateau_nord/objets/brasero.glb"}]}
+	]
+}
