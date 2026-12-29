@@ -77,7 +77,7 @@ static func pic(nom: String) -> MeshInstance3D:
 	pierre.set_shader_parameter("relief", load(IMAGES + "roche_noire_relief.webp"))
 	pierre.set_shader_parameter("carreau", 5.5)
 	# Son image est plus claire que celle des pavés : même pierre, un ton plus sombre.
-	var ton := Formes.couleur("pierre").srgb_to_linear() * 0.40
+	var ton := Formes.couleur("pierre").srgb_to_linear() * 0.27
 	pierre.set_shader_parameter("pierre", Color(ton, 1.0).linear_to_srgb())
 	Courant.mettre(pierre, "pics")
 	rocher.material_override = pierre
@@ -116,6 +116,10 @@ func degager(duree: float) -> void:
 	_attente = INF
 	_forces.fill(0.0)
 	_eclairs.hide()
+	# L'électricité s'en va avec lui : le courant de la pierre et les arcs se taisent.
+	dangers = func() -> Array[Vector4]: return [Vector4(global_position.x, global_position.y, global_position.z, 900.0)]
+	if has_node("Arcs"):
+		get_node("Arcs").eteindre()
 	create_tween().tween_method(func(part: float) -> void:
 		_habit.set_shader_parameter("degage", part), 0.0, 1.0, duree * 1.5)
 

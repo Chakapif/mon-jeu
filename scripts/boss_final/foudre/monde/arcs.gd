@@ -41,6 +41,12 @@ func planter(demi: float, reperes: Array[Transform3D], rayon: float) -> void:
 	_dessiner()
 
 
+## Plus d'arcs ni d'étincelles ; les pointes de fer restent.
+func eteindre() -> void:
+	get_node("Arcs").hide()
+	get_node("Etincelles").hide()
+
+
 func _autour_du_carre(demi: float, entree: Vector3) -> void:
 	var par_cote := int(_r["pointes_par_cote"])
 	var avant := []
