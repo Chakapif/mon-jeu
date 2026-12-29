@@ -17,7 +17,7 @@ const Dalle := preload("res://scripts/gestes/dalle.gd")
 const VERS_L_ARCHE := 3.0    # une case d'où l'on rejoint l'arche, par rapport à une case perdue
 const COUPE := 60.0          # en cases : se retrouver soi-même du mauvais côté
 const SORTIE_M := [6.5, 8.0] # hors du coup le plus large, atteint à la course avant qu'il tombe
-const TROU_M := 6.0          # ce qu'un saut passe sans dash
+const TROU_M := 4.5          # ce qu'un saut pressé passe sans risque, plein élan ou presque
 
 var terrain: Terrain
 var _reliees := {}           # dalle -> [ses changements, l'arche, les cases d'où l'on y va]
@@ -84,19 +84,20 @@ func _d_ou(cases: Dictionary, devant: Vector3) -> Dictionary:
 	return trouvees
 
 
-## Combien de côtés, sur douze, où courir ou sauter si un coup tombe ici.
-func sorties(ici: Vector3) -> int:
+## Combien de côtés, sur douze, où courir, ou sauter un trou de [param trou] m au plus, si un
+## coup tombe ici.
+func sorties(ici: Vector3, trou := TROU_M) -> int:
 	var total := 0
 	for i in 12:
 		var sens := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 12.0)
 		if SORTIE_M.any(func(loin: float) -> bool:
-				return _debout(ici + sens * loin) and droit(ici, ici + sens * loin)):
+				return _debout(ici + sens * loin) and droit(ici, ici + sens * loin, trou)):
 			total += 1
 	return total
 
 
-## Vrai si l'on y va tout droit, en sautant les trous du chemin.
-func droit(depart: Vector3, fin: Vector3) -> bool:
+## Vrai si l'on y va tout droit, en sautant les trous du chemin, de [param trou_max] m au plus.
+func droit(depart: Vector3, fin: Vector3, trou_max := TROU_M) -> bool:
 	var pas := ceili(Terrain._a_plat(depart, fin) / 0.5)
 	var trou := 0.0
 	for i in range(1, pas + 1):
@@ -104,7 +105,7 @@ func droit(depart: Vector3, fin: Vector3) -> bool:
 			trou = 0.0
 		else:
 			trou += Terrain._a_plat(depart, fin) / pas
-			if trou > TROU_M:
+			if trou > trou_max:
 				return false
 	return trou == 0.0
 
