@@ -15,14 +15,20 @@ func _init(allure: Dictionary) -> void:
 	_allure = _allure.merged(allure, true)
 
 
-# Noir partout, quelle que soit la matière d'origine. Le liseré passe derrière.
+# Noir partout, quelle que soit la matière d'origine : il n'en reste que les trous (des
+# cheveux, une cape effilochée). Le liseré passe derrière.
 func _palie(origine: Material, au_sol: bool) -> ShaderMaterial:
-	var cle := [null, au_sol]
+	var trous: Texture2D = null
+	if origine is BaseMaterial3D and origine.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		trous = origine.albedo_texture
+	var cle := [trous, au_sol]
 	if _matieres.has(cle):
 		return _matieres[cle]
 	var lisere := _matiere(LISERE)
 	lisere.set_shader_parameter("epaisseur_m", _allure["contour_m"])
 	var noir := _matiere(NOIR)
+	noir.set_shader_parameter("trous", trous)
+	lisere.set_shader_parameter("trous", trous)
 	noir.next_pass = lisere
 	_matieres[cle] = noir
 	_matieres[[lisere, au_sol]] = lisere  # il paraît et se défait avec le corps

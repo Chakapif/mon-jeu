@@ -30,7 +30,7 @@ var coups_sur_lui := 0
 var coups_dores := 0       ## combien elle en a annoncé, pour que le pilote les distingue
 
 var _magie: Node3D
-var _fiche: Dictionary     # « ton_ombre » de sorcier.json
+var _regles: Dictionary     # « ton_ombre » de sorcier.json
 var _pas := Vector3.INF    # le prochain point de son chemin
 var _avant_chemin := 0.0
 var _plan: RefCounted      # la zone qu'elle a vue s'annoncer
@@ -43,7 +43,7 @@ static func de(magie: Node3D, joueur: CharacterBody3D, fiche: Dictionary, rang: 
 	var ombre: CharacterBody3D = load(SCENE).instantiate()
 	var heros: Personnage = joueur.get_node("/root/Joueur").personnage
 	ombre._magie = magie
-	ombre._fiche = fiche
+	ombre._regles = fiche
 	ombre._joueur = joueur
 	ombre.fantome = {
 		"id": rang,
@@ -66,7 +66,7 @@ func _ready() -> void:
 	degagement_escalier = 0.0
 	_navigation = SansChemins.new()
 	add_child(_navigation)
-	_souffle = float(_fiche["naissance_s"])
+	_souffle = float(_regles["naissance_s"])
 
 
 class SansChemins:
@@ -78,11 +78,20 @@ class SansChemins:
 
 # Assez pour « tue_en_s » secondes de coups d'un joueur moyen de son niveau.
 func _sa_vie(_niveau: int) -> float:
-	return ExamenDegats.vie_pour(self, float(_fiche["tue_en_s"]), ReglagesBossFinal.SORCIER)
+	return ExamenDegats.vie_pour(self, float(_regles["tue_en_s"]), ReglagesBossFinal.SORCIER)
+
+
+# Rien n'est figé ici : elle part du modèle que le joueur a en ce moment, et prend comme lui le
+# corps de heros.json (heros_visible.gd). Un nouveau héros lui va donc sans rien changer.
+func _installer_modele() -> void:
+	var sien: String = _joueur.knight.scene_file_path
+	if sien != "":
+		chemin_modele = sien
+	super()
 
 
 func _equiper(modele: Node) -> void:
-	corps = CorpsOmbre.new(_fiche["allure"])
+	corps = CorpsOmbre.new(_regles["allure"])
 	corps.habiller(modele, fantome)
 
 
@@ -93,7 +102,7 @@ func _apprendre_ses_sorts() -> void:
 	var tenue := str(fantome["equipement"].get("arme", ""))
 	for id: String in fantome["sorts"]:
 		var fiche: Dictionary = Catalogue.capacite_selon_arme(id, tenue)
-		var regle: Dictionary = _fiche["par_effet"].get(fiche.get("effet", ""), {})
+		var regle: Dictionary = _regles["par_effet"].get(fiche.get("effet", ""), {})
 		if not regle.is_empty() and not reglages["sorts"].has(fiche.get("id", id)):
 			sorts.append(fiche.merged(regle))
 		match str(fiche.get("effet", "")):
@@ -106,7 +115,7 @@ func _apprendre_ses_sorts() -> void:
 		sort["recharge_s"] = float(sort.get("delai_recharge", sort.get("recharge_s", 2.0)))
 		sort["portee_m"] = float(sort.get("portee", sort.get("portee_m", 2.4)))
 		if sort["genre"] == "coup_annonce":
-			sort["rayon_m"] = float(sort["portee_m"]) + float(_fiche["allonge_m"])
+			sort["rayon_m"] = float(sort["portee_m"]) + float(_regles["allonge_m"])
 
 
 # --- Chaque image -------------------------------------------------------------
@@ -156,7 +165,7 @@ func _tombee() -> bool:
 	if ici.y > _terrain().hauteur_du_sol(ici) - TOMBEE_M:
 		return false
 	_tout_lacher("tombée")
-	personnage.modifier_pv(-ceili(pv_max * float(_fiche["part_d_une_chute"])))
+	personnage.modifier_pv(-ceili(pv_max * float(_regles["part_d_une_chute"])))
 	_noter("tombe")
 	if not personnage.est_vivant():
 		_mourir()
@@ -289,7 +298,7 @@ func _peut_partir(sort: Dictionary, distance: float) -> bool:
 # que les attaques jaunes entre elles, et rien d'elle ne tombe avec l'une d'elles.
 func _trop_pres_d_une_jaune(sort: Dictionary) -> bool:
 	var sorcier: Node3D = _magie.sorcier
-	if sorcier.pare_dans() < INF and absf(sorcier.pare_dans() - float(sort["annonce_s"])) < float(_fiche["retient_s"]):
+	if sorcier.pare_dans() < INF and absf(sorcier.pare_dans() - float(sort["annonce_s"])) < float(_regles["retient_s"]):
 		return true
 	return sort["genre"] == "coup_annonce" and not sorcier.jaune_permise()
 
@@ -315,7 +324,7 @@ func _blesser(sort: Dictionary) -> void:
 	if sort["genre"] != "coup_annonce":
 		super(sort)
 	elif not _magie.pare(_joueur):
-		_magie.punir(_joueur, _fiche["erreur"])
+		_magie.punir(_joueur, _regles["erreur"])
 
 
 func _frapper(sort: Dictionary, vers: Vector3) -> void:
@@ -367,7 +376,7 @@ func _jusqu_au_sorcier() -> float:
 	var a_plat := Vector3(1, 0, 1)
 	var proche := Geometry3D.get_closest_point_to_segment(sorcier.global_position * a_plat,
 		global_position * a_plat, _joueur.global_position * a_plat)
-	if proche.distance_to(sorcier.global_position * a_plat) > sorcier.rayon_corps + float(_fiche["largeur_du_tir"]) / 2.0:
+	if proche.distance_to(sorcier.global_position * a_plat) > sorcier.rayon_corps + float(_regles["largeur_du_tir"]) / 2.0:
 		return INF
 	return proche.distance_to(global_position * a_plat)
 
@@ -379,7 +388,7 @@ func _toucher_le_sorcier(sort: Dictionary) -> void:
 	coups_sur_lui += 1
 	sorcier.noter("ton ombre le frappe (%d)" % coups_sur_lui)
 	sorcier.subir_degats(_degats_sur_lui(sort))
-	if coups_sur_lui >= int(_fiche["coups_pour_tomber"]):
+	if coups_sur_lui >= int(_regles["coups_pour_tomber"]):
 		coups_sur_lui = 0
 		sorcier.se_coucher()
 
@@ -388,7 +397,7 @@ func _degats_sur_lui(sort: Dictionary) -> int:
 	var coup: Dictionary = sort if sort.has("degats") else Catalogue.obtenir_capacite("coup_rapide")
 	var du_joueur: int = get_node("/root/Joueur").personnage.degats_au_niveau(int(coup["degats"])) \
 		+ _joueur.get_node("CombatJoueur").bonus_degats
-	return maxi(roundi(du_joueur * float(_fiche["part_sur_lui"])), 1)
+	return maxi(roundi(du_joueur * float(_regles["part_sur_lui"])), 1)
 
 
 # --- Mourir -------------------------------------------------------------------
@@ -396,4 +405,4 @@ func _degats_sur_lui(sort: Dictionary) -> int:
 func _mourir() -> void:
 	super()
 	_noter("tuée")
-	get_tree().create_timer(float(_fiche["allure"]["disparition_s"])).timeout.connect(queue_free)
+	get_tree().create_timer(float(_regles["allure"]["disparition_s"])).timeout.connect(queue_free)
