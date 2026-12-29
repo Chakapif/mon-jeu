@@ -334,8 +334,8 @@ func _tester_un_pan_en_morceaux() -> void:
 	forme.shape.size = Vector3(20, 6.2, 1.9)
 	forme.position.y = 3.1
 	pan.add_child(forme)
-	var courtine := _boite(Vector3(20, 6.2, 2.6), Color.RED)
-	var tour := _boite(Vector3(4.3, 11.0, 4.3), Color.BLUE)
+	var courtine := _bloc_colore(Vector3(20, 6.2, 2.6), Color.RED)
+	var tour := _bloc_colore(Vector3(4.3, 11.0, 4.3), Color.BLUE)
 	pan.add_child(courtine)
 	pan.add_child(tour)
 	current_scene.add_child(pan)
@@ -374,7 +374,7 @@ func _tester_un_pan_en_morceaux() -> void:
 		"et seule l'autre moitié se casse")
 
 
-func _boite(taille: Vector3, couleur: Color) -> MeshInstance3D:
+func _bloc_colore(taille: Vector3, couleur: Color) -> MeshInstance3D:
 	var modele := BoxMesh.new()
 	modele.size = taille
 	var tableaux := modele.surface_get_arrays(0)
