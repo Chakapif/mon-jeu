@@ -39,6 +39,9 @@
 | `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Medieval Wall Torch » (Kigha) : allégée, images réduites | page dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `armes_heros/epee_deux_mains` — « Zweihänder sword » (https://sketchfab.com/3d-models/a5dbfd4e49c44e1e8fac6652e064042b), mise à la taille, images réduites | Lisov1k | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `armes_heros/lance` — « Medieval Spear » (https://sketchfab.com/3d-models/f61070945153418fa11c4abae286b292), mise à la taille, images réduites | iedalton | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `armes_heros/marteau` — « War hammer » (https://sketchfab.com/3d-models/a93db43f956f440b840b5c93708f0281), mis à la taille, images réduites, acier refait (martelé, sombre) avec une matière de Poly Haven (CC0) par `outils/armes/marteler.py` | Danila (danila_) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.

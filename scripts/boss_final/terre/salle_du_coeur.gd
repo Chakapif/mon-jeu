@@ -168,6 +168,8 @@ func juger(joueur: Node3D, quoi: String, sauve: String) -> void:
 		comment = "touché"
 	else:
 		_phase.plateforme.noter("%s : %s" % [reglages[quoi]["nom"], sauve])
+		if sauve == "parée":
+			_phase.plateforme.punitions.payer_une_part(joueur, float(reglages[quoi]["part"]), str(reglages[quoi]["nom"]))
 	jugee.emit(joueur, quoi, comment)
 
 

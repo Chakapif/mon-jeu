@@ -4,7 +4,9 @@
 		"_": "Esprit déjà acquis : mineure. Pas encore acquis : majeure. « etourdi_s » : secondes sans pouvoir agir. « protection_s » : après une punition, aucune autre ne peut tomber.",
 		"mineure": { "part_vie": 0.15, "duree_s": 2.0, "etourdi_s": 0.0 },
 		"majeure": { "part_vie": 0.25, "duree_s": 5.0, "etourdi_s": 5.0 },
-		"protection_s": 2.5
+		"protection_s": 2.5,
+		"_part_deux_mains": "Parer avec une arme à deux mains laisse passer cette part du prix. Voulu : un joueur sans faute y perd un quart de sa vie en deux minutes, un tiers au plus.",
+		"part_deux_mains": 0.12
 	},
 	"reference": {
 		"_": "En attendant « equipement_de_reference » de regle_degats.json, qui passe avant dès qu'il existe. Équipement complet, du niveau du héros, que le combat attend : il fixe la vie des combattants et le seuil des examens. Mieux équipé, le combat est plus court.",

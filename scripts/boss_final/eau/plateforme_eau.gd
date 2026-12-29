@@ -105,8 +105,10 @@ func _ready() -> void:
 	add_child(obstacles)
 	obstacles.preparer(fiche["obstacles"], self)
 	obstacles.hasard = hasard
-	obstacles.passe.connect(func(_joueur: Node3D, sorte: String) -> void:
-		_noter("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé"))
+	obstacles.passe.connect(func(joueur: Node3D, sorte: String) -> void:
+		_noter("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé")
+		if sorte == "jaune":
+			punitions.payer_une_part(joueur, float(fiche["choc"]["part_vie"]), "eau/obstacle"))
 	obstacles.cogne.connect(_sur_obstacle)
 	conduites = Node3D.new()
 	conduites.name = "Conduites"
@@ -142,7 +144,9 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	kraken.cible.personnage.pv_change.connect(func(pv: int, _max: int) -> void: _barre.actualiser(pv))
 	punitions.commencee.connect(func(_joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
 		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
-	coups.pare.connect(func(_joueur: Node3D) -> void: _noter("étreinte parée"))
+	coups.pare.connect(func(joueur: Node3D) -> void:
+		_noter("étreinte parée")
+		punitions.payer_la_parade(joueur, "air", "etreinte"))
 	for joueur in joueurs:
 		_embarquer(joueur)
 	_commencer_phase()

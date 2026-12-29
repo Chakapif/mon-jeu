@@ -329,6 +329,7 @@ func expliquer(erreur: String) -> void:
 
 
 func _sur_parade(joueur: Node3D) -> void:
+	punitions.payer_la_parade(joueur, "eau", "boule", elementaire)
 	if aimants.has(joueur):
 		aimants[joueur].changer()
 
