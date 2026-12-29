@@ -16,7 +16,7 @@ extends SceneTree
 const COUPS := [
 	"\\.recevoir_degats\\(", "\\.recevoir_part_de_vie\\(", "\\.tuer\\(",
 	"(?i)stats\\w*(\"\\))?\\.blesser\\(",
-	"\\bAutoAttaque\\.frapper\\(", "\\bExplosion\\.(blesser|declencher|blesser_autour)\\(",
+	"\\b(AutoAttaque|CoupsPlafonnes)\\.frapper\\(", "\\bExplosion\\.(blesser|declencher|blesser_autour)\\(",
 	# Par un nom écrit en texte : call_group("…", "tuer").
 	"\"(recevoir_degats|recevoir_part_de_vie)\"", "call\\w*\\([^)]*\"tuer\"",
 ]
@@ -31,6 +31,7 @@ const TRANSMET := {
 	"combat_joueur.gd:recevoir_part_de_vie": "la porte d'entrée des coups : l'appelant a annoncé",
 	"encaisse.gd:encaisser": "appelée par tuer(), qui a déjà reçu le nom",
 	"auto_attaque.gd:frapper": "ses appelants sont contrôlés",
+	"coups_plafonnes.gd:frapper": "ses appelants sont contrôlés",
 	"explosion.gd:blesser": "ses appelants sont contrôlés",
 	"stats_vitales_joueur.gd:blesser": "ses appelants sont contrôlés",
 	"punitions.gd:appliquer": "elle appelle sa propre fonction annoncer(), juste avant",
