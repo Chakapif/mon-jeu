@@ -11,6 +11,8 @@ const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 ## Une main serre la barre si le creux de sa paume en est à moins de tant (m).
 const PRISE := 0.09
+## La toile commence à cette hauteur au-dessus de la barre (fabriquer_planeur.py, QUEUE).
+const TOILE := 1.10
 
 var _nb := 0
 var _echecs := 0
@@ -22,6 +24,10 @@ var _donnees: Node
 var _pilote: Skeleton3D
 var _corps: Skeleton3D
 var _journal: Node
+## La cape du héros réaliste, au pire depuis _surveiller_la_cape() : de combien elle passe
+## devant le buste, et sa hauteur au-dessus de la barre (m).
+var _cape_devant := -INF
+var _cape_haute := -INF
 
 
 func _initialize() -> void:
@@ -169,6 +175,33 @@ func _degres() -> float:
 	return rad_to_deg(_chevalier.rotation.x)
 
 
+func _surveiller_la_cape() -> void:
+	_cape_devant = -INF
+	_cape_haute = -INF
+	if not _corps.skeleton_updated.is_connected(_regarder_la_cape):
+		_corps.skeleton_updated.connect(_regarder_la_cape)
+
+
+# Lue pendant l'image : Godot remet ensuite les os à la place d'avant les ressorts.
+func _regarder_la_cape() -> void:
+	var rang := _corps.find_bone("chest")
+	var buste := _corps.get_bone_global_pose(rang)
+	var face := (buste.basis * _corps.get_bone_global_rest(rang).basis.inverse() * Vector3.BACK).normalized()
+	var bassin := _corps.get_bone_global_pose(_corps.find_bone("hips")).origin
+	for bande in range(1, 6):
+		for i in range(2, 7):
+			var os := _corps.get_bone_global_pose(_corps.find_bone("cape_%d_%d" % [bande, i])).origin
+			if bande == 3:
+				_cape_devant = maxf(_cape_devant, (os - Geometry3D.get_closest_point_to_segment(os, bassin, buste.origin)).dot(face))
+			if _vol._planeur.tenu():
+				_cape_haute = maxf(_cape_haute, (_vol._planeur.global_transform.affine_inverse() * _corps.global_transform * os).y)
+
+
+func _verifier_la_cape(quand: String) -> void:
+	_verifier(_cape_devant > -INF and _cape_devant < 0.1, "%s : la cape ne traverse pas le corps (%.2f m)" % [quand, _cape_devant])
+	_verifier(_cape_haute < TOILE - 0.05, "%s : la cape reste sous la toile (%.2f m au-dessus de la barre, toile à %.2f)" % [quand, _cape_haute, TOILE])
+
+
 func _tester_le_modele() -> void:
 	print("\n-- Le modèle --")
 	_verifier(Catalogue.systeme_actif("planeur") and _vol._planeur != null, "le planeur est sur la carte d'essai")
@@ -212,15 +245,18 @@ func _tester_le_vol_plane() -> void:
 	_verifier(_milieu(_attache("arme")).y < _milieu(_vol._planeur).y - 0.2, "l'épée ne touche pas l'aile")
 	_verifier(_nb_de_lignes("[planeur] ouvert : deux mains sur la barre, armes dans le dos") == 1, "journal : planeur ouvert, une seule ligne")
 	var barre: Vector3 = _vol._planeur.position
+	_surveiller_la_cape()
 	var bouge := 0.0
 	for i in 60:
 		await physics_frame
 		bouge = maxf(bouge, _vol._planeur.position.distance_to(barre))
 	_verifier(bouge < 0.05, "l'aile ne tremble pas (%.3f m en une seconde)" % bouge)
+	_verifier_la_cape("en vol")
 
 
 func _tester_le_virage() -> void:
 	print("\n-- Le virage --")
+	_surveiller_la_cape()
 	Input.action_press("pas_droite")
 	await _images(20)
 	var aile: float = _vol._planeur.global_basis.x.normalized().y
@@ -229,11 +265,13 @@ func _tester_le_virage() -> void:
 	_verifier(_ecart("l") < PRISE and _ecart("r") < PRISE, "les mains restent sur la barre")
 	Input.action_release("pas_droite")
 	await _images(30)
+	_verifier_la_cape("en virage")
 
 
 func _tester_le_pique() -> void:
 	print("\n-- Le piqué --")
 	await _planer()
+	_surveiller_la_cape()
 	var regard: Node3D = _joueur.camera_rig.pitch_pivot
 	regard.rotation.x = deg_to_rad(-55.0)
 	Input.action_press("avancer")
@@ -242,10 +280,13 @@ func _tester_le_pique() -> void:
 	_verifier(_os("head").y < _pied().y - 0.6, "la tête la première")
 	_verifier(_ecart("l") < PRISE and _ecart("r") < PRISE, "les mains restent sur la barre")
 	_verifier(_au_dos(), "l'épée reste dans le dos")
+	_verifier_la_cape("en piqué")
+	_surveiller_la_cape()
 	regard.rotation.x = deg_to_rad(18.0)
 	await _images(65)
 	_verifier(_joueur.velocity.y > 3.0 and _degres() < 75.0, "il remonte, le nez levé (%.0f°, %.1f m/s)" % [_degres(), _joueur.velocity.y])
 	_verifier(_ecart("l") < PRISE and _ecart("r") < PRISE, "les mains restent sur la barre")
+	_verifier_la_cape("en remontée")
 	Input.action_release("avancer")
 	regard.rotation.x = 0.0
 
@@ -264,12 +305,14 @@ func _tester_l_atterrissage() -> void:
 	_verifier(absf(_degres() - 80.0) < 6.0, "à 7 m du sol, encore à plat (%.0f°)" % _degres())
 	var replies := _nb_de_lignes("[planeur] replié : arme en main")
 	var dernier := 90.0
+	_surveiller_la_cape()
 	while _vol.actif():
 		dernier = _degres()
 		await physics_frame
 	_verifier(_joueur.is_on_floor(), "il s'est posé sur le sol")
 	_verifier(dernier < 45.0, "les pieds vers le sol au moment de le toucher (%.0f°)" % dernier)
 	await _images(20)
+	_verifier_la_cape("à l'atterrissage")
 	# Au sol, impact_joueur.gd le penche de côté tant qu'il finit de tourner.
 	for i in 120:
 		if absf(_chevalier.rotation.z) < deg_to_rad(0.1):
