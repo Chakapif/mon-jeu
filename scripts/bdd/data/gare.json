@@ -7,7 +7,7 @@
 			"texte": "Ce train mène à la carte d'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d'ici ne bouge pas, elle t'attend sur le quai."
 		}
 	],
-	"_trace": "voie : ses points [x, hauteur, z], de la gare à la galerie. boucle : false, une impasse, où le train repart en reculant ; true, il ne recule jamais (voie.gd). milieu_au_quai_m : où s'arrête le milieu du train, depuis le début de la voie. marches : le côté par où l'on monte (nord ou est) ; modele : un quai déjà fait, à ces mesures (sans lui : des blocs de pierre). chauffeur et descente : [x, z] sur le quai.",
+	"_trace": "voie : ses points [x, hauteur, z], de la gare à la galerie. boucle : false, une impasse, où le train repart en reculant ; true, il ne recule jamais (voie.gd). milieu_au_quai_m : où s'arrête le milieu du train, depuis le début de la voie. marches : le côté par où l'on monte (nord ou est) ; modele : un quai déjà fait, à ces mesures (sans lui : des blocs de pierre). chauffeur et descente : [x, z] sur le quai. Sur la carte d'essai, neuf nombres par point : le point, sa poignée d'arrivée, sa poignée de départ ; les 52 premiers et derniers mètres sont la même voie ; la hauteur est celle du dessus des rails, au-dessus du sol partout (outils/terrain_source.csv), à revoir si le terrain change ; wagon_au_quai_m : où s'arrête le wagon du voyageur.",
 	"trace": {
 		"boucle": false,
 		"voie": [[104.5, 0.95, 34], [104.5, 0.95, 80], [104.5, 0.75, 100], [104.5, 0.3, 120], [104.5, 0.1, 138], [104.5, 0.25, 156], [104.5, 0.25, 198]],
@@ -17,7 +17,7 @@
 		"chauffeur_cap_deg": -90,
 		"descente": [100.0, 42.0]
 	},
-	"_train": "Les voitures, de la tête à la queue. echelle ; tourne_deg : pour mettre l'avant du modèle vers -Z ; roues : les pièces qui tournent ; cheminee : d'où sort la fumée (à droite, en haut, en arrière, m) ; plancher_m : la hauteur où se tient le voyageur, dans un seul wagon ; coupe : le haut à enlever, dans le modèle. place_m et corps_m : du milieu du train au zéro du modèle, et la taille de ce qui bute ; sans eux, tout se mesure. rails : le modèle des rails d'une impasse. Une boucle a ses propres rails : ecartement_m, d'un rail à l'autre.",
+	"_train": "Les voitures, de la tête à la queue. echelle ; tourne_deg : pour mettre l'avant du modèle vers -Z ; roues : les pièces qui tournent ; cheminee : d'où sort la fumée (à droite, en haut, en arrière, m) ; plancher_m : la hauteur où se tient le voyageur, dans un seul wagon ; coupe : le haut à enlever, dans le modèle. place_m et corps_m : du milieu du train au zéro du modèle, et la taille de ce qui bute ; sans eux, tout se mesure. rails : le modèle des rails d'une impasse. Une boucle a ses propres rails : ecartement_m, d'un rail à l'autre. Carte d'essai : PROVISOIRE, les anciens modèles, un quart plus petits pour ses virages de 13 m, en attendant le train que l'utilisateur choisira.",
 	"train": {
 		"rails": "res://assets/quaternius/train/rail.glb",
 		"attelage_m": 0.0,
@@ -26,7 +26,7 @@
 			{"modele": "res://assets/quaternius/train/wagon.glb", "echelle": 1.6, "tourne_deg": -90, "place_m": -6.6, "corps_m": [3.3, 2.3, 12.9], "roues": "*Wheel*", "plancher_m": 1.15, "coupe": {"piece": "Locomotive_Wagon*", "haut": 1.45}}
 		]
 	},
-	"_decor": "Les objets du quai. place : x et z sur la carte, au milieu la hauteur au-dessus du quai (m) ; modele (sans lui : un poteau de bois et sa lanterne) ; cap_deg ; echelle ; lumiere : une lueur, à cet endroit de l'objet ; solide : on bute dessus (oui, sauf si false) ; butees : à la place, les seuls endroits où l'on bute, [x, y, z, largeur, hauteur, profondeur] dans l'objet (un abri où l'on entre).",
+	"_decor": "Les objets du quai. place : x et z sur la carte, au milieu la hauteur au-dessus du quai (m) ; modele (sans lui : un poteau de bois et sa lanterne) ; cap_deg ; echelle ; lumiere : une lueur, à cet endroit de l'objet ; solide : on bute dessus (oui, sauf si false) ; butees : à la place, les seuls endroits où l'on bute, [x, y, z, largeur, hauteur, profondeur] dans l'objet (un abri où l'on entre). Carte d'essai : la gare de pierre et de vieux bois (assets/gare/SOURCES.md, outils/gare/fabriquer.py).",
 	"decor": [
 		{"place": [92.4, 0, 37.0]},
 		{"place": [92.4, 0, 60.0]}

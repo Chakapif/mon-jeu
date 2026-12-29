@@ -134,7 +134,8 @@ static func _texte(v) -> String:
 		return "voir le fichier"
 	if v is float and v == floorf(v):
 		return str(int(v))
-	return str(v)
+	# Un tracé de train ou un quai meublé : le début suffit, le fichier dit le reste.
+	return str(v) if str(v).length() <= 800 else str(v).left(300) + "… (la suite dans le fichier)"
 
 
 ## Le contenu de CARTE_D_ESSAI.md.
