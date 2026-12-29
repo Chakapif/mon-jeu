@@ -11,7 +11,7 @@ extends Node3D
 ## pierre, un mètre de rayon et tomber(vers), qui la couche en 0,7 s dans cette direction.
 ## Il pose Garm au repère [param boss], tient sa barre de vie, la durée et le journal. Tout ce
 ## que Garm sème (sa chaîne, les annonces, la glace) est sous ce nœud et part avec lui.
-## « mort_gratuite » (garm.json) : y mourir ne fait rien perdre (groupe lu par retour_sur.gd).
+## Y mourir coûte comme partout, sauf si « mort_gratuite » (garm.json) dit le contraire.
 
 const GarmScene := preload("res://scenes/mondes/garm.tscn")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
@@ -47,7 +47,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if duree == 0.0:
 		_monde.retenir()
-		_ouvrir_la_mort_gratuite()
+		_lever_la_protection()
 		barre.definir(garm.personnage.obtenir_nom(), garm.pv_max)
 		barre.actualiser(garm.personnage.obtenir_pv())
 		barre.visible = true
@@ -56,7 +56,7 @@ func _physics_process(delta: float) -> void:
 
 
 # Il s'est levé : la protection de l'arrivée tombe, sinon ses premiers coups ne compteraient pas.
-func _ouvrir_la_mort_gratuite() -> void:
+func _lever_la_protection() -> void:
 	if garm.regles["mort_gratuite"]:
 		add_to_group(MORT_GRATUITE)
 	var abri: Node = get_tree().get_first_node_in_group("retour_sur")
