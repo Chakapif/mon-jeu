@@ -61,6 +61,8 @@ func suivre(cible: Node3D, ampleur: float) -> void:
 	_but = cible.get_global_transform_interpolated().origin
 	var rayon: float = reglages()["rayon_m"] * ampleur
 	if cible.get_instance_id() != _qui or not is_equal_approx(rayon, _rayon):
+		if cible.get_instance_id() != _qui:  # dans le fichier de partie, une fois par ennemi choisi
+			get_node("/root/Debug").noter("cible", "couronne : %s, %.2f m de rayon" % [matiere_de(cible), rayon])
 		_qui = cible.get_instance_id()
 		_rayon = rayon
 		_ne = 0.0
