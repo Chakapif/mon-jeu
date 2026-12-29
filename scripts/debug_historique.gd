@@ -87,6 +87,8 @@ func _suivre(ennemi: Node3D, id: String) -> void:
 	var fiche: Fiche = _fiches[id]
 	fiche.noeud = ennemi.get_instance_id()
 	fiche.vie = ennemi.personnage.obtenir_pv()
+	if ennemi.tree_exiting.is_connected(_sortir.bind(id)):
+		return  # revenu sans avoir été recréé : il est déjà suivi
 	ennemi.tree_exiting.connect(_sortir.bind(id))
 	if ennemi.has_signal("etat_change"):
 		ennemi.etat_change.connect(_sur_etat.bind(ennemi))
