@@ -69,7 +69,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": 0,
+	"issue": 634,
 	"passer_au_jeu": "Ajouter \"jeu\" à \"vieille_bete\" dans scripts/bdd/data/systemes_reserves.json, mettre \"vieille_bete\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/vieille_bete.tscn dans la carte.",
 	"noeud": "VieilleBete",
 	"systeme": "vieille_bete"

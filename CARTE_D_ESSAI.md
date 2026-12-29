@@ -117,6 +117,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
+| La vieille bête | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
 
@@ -1999,6 +2000,31 @@ La vie des boss et des gardiens suit le niveau du héros, pour que les combats g
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Durée visée contre Cethiel (s) | 120 | 120 | `scripts/bdd/data/vie_selon_niveau.json` |
+
+## La vieille bête
+
+**État** : jouable (suivi : [#634](https://github.com/Chakapif/mon-jeu/issues/634))
+
+Un éléphant de guerre haut comme une tour, échappé, trois lances dans le dos, fait le tour de la carte. Ses pieds écrasent tout, les arbres tombent devant lui. On grimpe par la corde de son flanc. Il se secoue ; on tient bon à une lance, et on choisit : l'enfoncer, ou l'arracher.
+
+- **Où** : À l'ouest et au nord de la carte, toujours en marche.
+- **Comment l'essayer** : Écrire /bete dans le terminal (Entrée) pour arriver sur son dos. Dès qu'elle s'arrête et frémit : clic droit sur une lance pour la tenir. Clic droit encore pour l'enfoncer, ou reculer pour l'arracher, mais jamais pendant la secousse. Trois lances enfoncées, elle meurt ; trois arrachées, elle est apaisée et va où l'on regarde depuis sa nuque. Tout de suite apaisée : /bete amie. La voir venir : /bete devant. Recommencer : /bete neuve.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "vieille_bete" dans scripts/bdd/data/systemes_reserves.json, mettre "vieille_bete": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/vieille_bete.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Taille (fois un éléphant) | 4 | 4 | `scripts/bdd/data/vieille_bete.json` |
+| Vitesse (m/s) | 3.6 | 3.6 | `scripts/bdd/data/vieille_bete.json` |
+| Vitesse en fuite (m/s) | 8 | 8 | `scripts/bdd/data/vieille_bete.json` |
+| Temps avant la première secousse (s) | 5 | 5 | `scripts/bdd/data/vieille_bete.json` |
+| Temps entre deux secousses (s) | 6 | 6 | `scripts/bdd/data/vieille_bete.json` |
+| Annonce de la secousse (s) | 1.1 | 1.1 | `scripts/bdd/data/vieille_bete.json` |
+| Coups pour enfoncer une lance | 4 | 4 | `scripts/bdd/data/vieille_bete.json` |
+| Temps pour arracher une lance (s) | 5 | 5 | `scripts/bdd/data/vieille_bete.json` |
+| Vie perdue par un ennemi sous son pied | 1 | 1 | `scripts/bdd/data/vieille_bete.json` |
+| Vie perdue par un boss ou un gardien | 0.15 | 0.15 | `scripts/bdd/data/vieille_bete.json` |
+| Vie perdue par le héros | 0.25 | 0.25 | `scripts/bdd/data/vieille_bete.json` |
+| Expérience à sa mort | 250 | 250 | `scripts/bdd/data/vieille_bete.json` |
 
 ## Déplacement plus rapide
 
