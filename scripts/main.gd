@@ -134,6 +134,8 @@ func _ready() -> void:
 		add_child(vagues)
 		if Assaut.actif() and has_node("SuiviQuetes"):
 			$SuiviQuetes.ajouter_source(vagues)
+	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
+		add_child(load("res://scripts/gobelin_voleur.gd").new())
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)

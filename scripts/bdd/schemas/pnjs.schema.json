@@ -554,6 +554,33 @@
    "scene": {
     "type": "string"
    },
+   "voleur": {
+    "type": "object",
+    "properties": {
+     "sac": {
+      "type": "string"
+     },
+     "os": {
+      "type": "string"
+     },
+     "position": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "rotation_degres": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "taille": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false
+   },
    "elephant": {
     "type": "object",
     "properties": {

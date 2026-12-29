@@ -473,5 +473,37 @@
 			},
 			"sonne_s": {"heros": 1.2, "vide": 2.5, "mur": 4.0}
 		}
+	},
+	{
+		"id": "gobelin_voleur",
+		"nom": "Gobelin voleur",
+		"famille": "gobelin",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Il ne se bat pas : il prend l'objet le plus cher du sac et s'enfuit. Le tuer le fait rendre.",
+		"scene": "res://scenes/gobelin_voleur.tscn",
+		"modele": "res://assets/creatures/gobelin_voleur/gobelin_voleur.glb",
+		"animations": {"repos": "guet", "poursuite": "course", "attaque": "vol", "touche": "", "mort": "mort"},
+		"points_de_vie": 100,
+		"degats": 0,
+		"cadence_attaque": 1.0,
+		"delai_impact": 0.0,
+		"portee_attaque": 1.6,
+		"distance_detection": 0.0,
+		"distance_abandon": 0.0,
+		"vitesse": 4.0,
+		"duree_reaction": 0.2,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 0.0,
+		"duree_cadavre": 8.0,
+		"voleur": {
+			"_": "Le sac sur son dos quand il a volé (signes_voleur.gd) : accroché à cet os, position en mètres.",
+			"sac": "res://assets/quaternius/marchands/sac_a_dos.glb",
+			"os": "Chest_03",
+			"position": [0.0, -0.02, -0.22],
+			"rotation_degres": [12.0, 180.0, 0.0],
+			"taille": 0.42
+		}
 	}
 ]

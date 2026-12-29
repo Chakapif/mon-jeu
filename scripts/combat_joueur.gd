@@ -335,6 +335,11 @@ func bouclier_leve() -> bool:
 	return _bouclier > 0.0
 
 
+## Vrai pendant le dash.
+func en_dash() -> bool:
+	return _dash_restant > 0.0
+
+
 ## Vrai si le bouclier arrête ce coup (étincelle et choc). Le seul contrôle.
 func bloque_le_coup() -> bool:
 	if not bouclier_leve():
