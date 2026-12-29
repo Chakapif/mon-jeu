@@ -16,6 +16,7 @@
 	"etat": "jouable",
 	"issue": 130,
 	"passer_au_jeu": "Il n'y passe pas : c'est un outil d'essai. Sur la carte de jeu, « kill_rayon_m » vaut 0 et la commande est éteinte.",
+	"sans_bouton": "/kill tue ce qui est autour : à taper quand on est devant un ennemi",
 	"noeud": "",
 	"systeme": "terminal"
 }
