@@ -40,7 +40,9 @@
 		"gardes": {"parade": "Parade_Haute"},
 		"styles": {"squelette": "Mort"},
 		"_gestes_du_modele": "Débuts de noms. Un ennemi sculpté avec ses armes (« armes_dans_le_modele ») garde ces gestes-là : ses deux mains y sont réglées sur l'arme.",
-		"gestes_du_modele": ["2H_", "Ranged_Bow_", "Tir_"]
+		"gestes_du_modele": ["2H_", "Ranged_Bow_", "Tir_"],
+		"_attente_du_modele": "Ceux-là gardent aussi leur attente : un mage tient son bâton droit.",
+		"attente_du_modele": ["squelette_mage_feu", "squelette_mage_foudre", "necromancien"]
 	},
 	"squelettes": {
 		"actif": true,

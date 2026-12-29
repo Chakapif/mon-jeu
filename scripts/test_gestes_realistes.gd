@@ -432,6 +432,9 @@ func _tester_les_autres_corps() -> void:
 	brute.donnees["armes_dans_le_modele"] = true
 	_verifier(brute._garde_son_geste("2H_Melee_Idle") and not brute._garde_son_geste("Running_B"),
 		"sculpté avec sa hache, il garde ses gestes à deux mains, et prend la course réaliste")
+	_verifier(not brute._garde_son_geste("Idle"), "et l'attente réaliste")
+	brute.id_pnj = "squelette_mage_feu"
+	_verifier(brute._garde_son_geste("Idle_B") and not brute._garde_son_geste("Running_B"), "un mage garde son attente, le bâton droit")
 	brute.free()
 
 
