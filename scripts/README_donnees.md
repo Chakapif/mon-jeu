@@ -696,6 +696,21 @@ Mesurer : `outils/mesurer_combats.gd` (`-- sans` pour comparer). Tester :
 `scripts/test_combats_dynamiques.gd`. Réservé à la carte d'essai : une carte qui reprend
 ses réglages ne l'a pas.
 
+## Squelettes plus vifs (système `ennemis_agressifs`)
+
+`scripts/conduite_vive.gd`, réglé par « ennemis » dans `combats_dynamiques.json`. C'est un
+« geste » d'`ennemi.gd`, posé sur la famille « squelette ».
+- **Bond** : de loin, annoncé au sol (`signes_coup_annonce.gd`), que le
+  bouclier arrête. Il partage la limite de deux cercles à la fois avec les gros coups.
+- **Tour** : entre deux coups, il tourne autour du héros. Celui qui est visé reste devant,
+  les autres passent sur les flancs, jamais dans le dos.
+- **Second coup** : un coup sur deux en appelle un autre, puis il souffle plus longtemps.
+  Le nombre de coups par minute change à peine.
+- **Esquive** : devant un coup simple à l'épée seulement ; un gros coup touche toujours.
+
+Tester : `scripts/test_ennemis_agressifs.gd`. Mesurer : `outils/mesurer_combats.gd`.
+Réservé à la carte d'essai.
+
 ## Effets des coups du héros (système `effets_heros`)
 
 Ce qu'on voit d'un coup d'épée, d'une flèche, d'un carreau, d'un dash, d'une parade et
