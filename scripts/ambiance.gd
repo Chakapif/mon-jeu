@@ -122,9 +122,10 @@ func _poser_les_reflets(e: Environment, r: Dictionary) -> void:
 		matiere.set_shader_parameter("reflet_" + nom, Vector3(c[0], c[1], c[2]) * float(r["force"]))
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# L'eau lisse pâlirait et perdrait ses fonds. Une copie : l'originale sert aux autres cartes.
-	var eau: MeshInstance3D = get_node(environnement).get_parent().get_node("Terrain/Eau")
-	eau.material_override = eau.material_override.duplicate()
-	eau.material_override.set_shader_parameter("part_du_ciel", float(r["part_eau"]))
+	var eau := get_node(environnement).get_parent().get_node_or_null("Terrain/Eau") as MeshInstance3D
+	if eau != null:  # les photos de modèles reprennent cette lumière, sans la carte
+		eau.material_override = eau.material_override.duplicate()
+		eau.material_override.set_shader_parameter("part_du_ciel", float(r["part_eau"]))
 
 
 ## Le ciel spatial. [param r] : « ciel » dans ambiance.json. [param vers_soleil] : la
