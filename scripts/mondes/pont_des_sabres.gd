@@ -213,6 +213,12 @@ static func piece(fichier: String) -> Mesh:
 	return maille
 
 
+## La même en deux fois moins de triangles, pour les centaines qui sont plantées : la tresse du
+## manche ne se voit que dans une main. Pas encore fabriquée : la pièce entière.
+static func piece_legere(fichier: String) -> Mesh:
+	return piece(fichier + "_leger" if ResourceLoader.exists(IMAGES + fichier + "_leger.glb") else fichier)
+
+
 func _poser_le_pont() -> void:
 	var vue := MeshInstance3D.new()
 	vue.name = "Bois"

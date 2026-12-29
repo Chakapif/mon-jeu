@@ -129,8 +129,8 @@ def pont():
     return t
 
 
-def sabre(courbe, lame, manche, large, coupes=12):
-    """Une lame plantée : la pointe en bas, à l'origine."""
+def sabre(courbe, lame, manche, large, coupes=12, leger=False):
+    """Une lame plantée : la pointe en bas, à l'origine. « leger » : sans la tresse, pour les centaines du décor."""
     t = Tas()
     s = np.linspace(0, 1, coupes) ** 1.3
     s[1] = 0.03
@@ -141,16 +141,16 @@ def sabre(courbe, lame, manche, large, coupes=12):
     v = np.concatenate([np.stack([axe + q[0] * w / 2, q[1] * e / 2, s * lame], -1)[:, None] for q in coupe], 1).reshape(-1, 3)
     k = len(coupe)
     t.poser(v, [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(coupes - 1) for j in range(k)], 1.0)
-    v, f = tourne([(0.006, -0.004), (0.036, -0.004), (0.039, 0), (0.036, 0.004), (0.006, 0.004)], 20)
+    v, f = tourne([(0.006, -0.004), (0.036, -0.004), (0.039, 0), (0.036, 0.004), (0.006, 0.004)], 10 if leger else 20)
     t.poser(v * [1, 0.92, 1] + [0, 0, lame], f, 0.55)
     # La tresse du manche : des losanges en relief.
-    hauteurs = np.linspace(0, manche, max(4, int(manche / 0.0125)))
-    v, f = tourne([(0.0162, h) for h in hauteurs] + [(0.012, manche + 0.012), (0.0, manche + 0.013)], 12)
+    hauteurs = np.linspace(0, manche, 5 if leger else max(4, int(manche / 0.0125)))
+    v, f = tourne([(0.0162, h) for h in hauteurs] + [(0.012, manche + 0.012), (0.0, manche + 0.013)], 7 if leger else 12)
     h = v[:, 2]
     tour = np.arctan2(v[:, 1], v[:, 0]) / math.pi
     tresse = np.maximum(np.abs((tour + h * 21) % 1 - 0.5), np.abs((tour - h * 21) % 1 - 0.5))
     corps = (h > 0.02) & (h < manche * 0.94)
-    v[:, :2] *= (1 + np.where(corps & (tresse > 0.33), 0.16, 0))[:, None]
+    v[:, :2] *= (1 + np.where(corps & (tresse > (2 if leger else 0.33)), 0.16, 0))[:, None]
     v[:, 1] *= 0.78
     v[:, 0] -= courbe * 0.9 * h
     t.poser(v + [0, 0, lame + 0.004], f, np.where(tresse > 0.33, 0.0, 0.25))
@@ -212,3 +212,6 @@ sortir("sabre_a", sabre(0.055, 0.74, 0.27, 0.031), 0.02)
 sortir("sabre_b", sabre(0.085, 0.86, 0.30, 0.034), 0.02)
 sortir("sabre_c", sabre(0.02, 0.62, 0.20, 0.030), 0.02)
 sortir("naginata", naginata(), 0.02)
+sortir("sabre_a_leger", sabre(0.055, 0.74, 0.27, 0.031, 7, True), 0.02)
+sortir("sabre_b_leger", sabre(0.085, 0.86, 0.30, 0.034, 7, True), 0.02)
+sortir("sabre_c_leger", sabre(0.02, 0.62, 0.20, 0.030, 7, True), 0.02)
