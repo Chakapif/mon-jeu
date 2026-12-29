@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_reglages_image.gd — Finesse et rythme de l'image : rien au départ, puis au choix
+## test_reglages_image.gd — Finesse et rythme de l'image : ceux du départ, puis au choix
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_reglages_image.gd
 
@@ -43,8 +43,11 @@ func _lancer() -> void:
 	Reglages.chemin_reglages = FICHIER
 	var images := Engine.max_fps
 	var image := await _ouvrir("essai")
-	_verifier(image != null and root.scaling_3d_scale == 1.0 and Engine.max_fps == images,
-		"au départ, rien ne change : échelle %.2f" % root.scaling_3d_scale)
+	_verifier(image != null and image.choisi("finesses") == "legere" and _largeur() == 1280 and Engine.max_fps == images,
+		"au départ : finesse légère dès l'ouverture, %d de large, même rythme" % _largeur())
+	_verifier(root.content_scale_factor == 1.0 and Vector2i(root.get_visible_rect().size) == GRANDE,
+		"textes et barres : dessinés à la taille de la fenêtre (%s)" % root.get_visible_rect().size)
+	_verifier(not FileAccess.file_exists(FICHIER), "le départ ne s'écrit pas comme un choix du joueur")
 	if image != null:
 		await _essayer(image, images)
 	for carte: String in ["jeu", "jeanzantest"]:
@@ -52,6 +55,10 @@ func _lancer() -> void:
 			"%s : image entière, système absent" % Cartes.CARTES[carte]["nom"])
 	image = await _ouvrir("essai")
 	_verifier(image != null and image.choisi("finesses") == "moyenne" and _largeur() == 1480, "de retour, le choix est gardé (%d de large)" % _largeur())
+	image.choisir("finesses", "entiere")
+	await _ouvrir("jeu")
+	image = await _ouvrir("essai")
+	_verifier(image.choisi("finesses") == "entiere" and root.scaling_3d_scale == 1.0, "le joueur a choisi « Entière » : elle passe avant le départ")
 	DirAccess.remove_absolute(FICHIER)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -72,7 +79,7 @@ func _essayer(image: Node, images: int) -> void:
 	image.choisir("rythmes", "ecran")
 	_verifier(Engine.max_fps == images, "suivre l'écran : la limite d'avant")
 	image.choisir("finesses", "inconnue")
-	_verifier(image.choisi("finesses") == "entiere", "un choix inconnu : celui du départ")
+	_verifier(image.choisi("finesses") == "legere", "un choix inconnu : celui du départ")
 	var bouton: Button = current_scene.get_node("Essais/PanneauF1").find_child("Image_moyenne", true, false)
 	_verifier(bouton != null, "F1 a ses boutons")
 	if bouton != null:
