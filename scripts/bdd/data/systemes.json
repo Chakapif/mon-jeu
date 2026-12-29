@@ -82,6 +82,7 @@
 	"construction": false,
 	"heros_rodeur": false,
 	"meteorites": false,
+	"loup_compagnon": false,
 	"elephants_guerre": false,
 	"camera_dos_au_mur": false,
 	"potions_en_plus": false,

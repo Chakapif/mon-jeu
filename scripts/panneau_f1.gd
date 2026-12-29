@@ -27,6 +27,7 @@ const DUREE_ANNONCE := 6.0
 ## Un nom plus clair que celui du système, dans la liste des cases.
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
+	"loup_compagnon": "Un loup à sauver",
 	"murs_cassables": "Murs qui se cassent", "heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"geants_vague": "Vagues : un géant au hasard",
@@ -103,6 +104,9 @@ func _ready() -> void:
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
+	if Catalogue.systeme_actif("loup_compagnon"):
+		_bouton(appels, "Appeler_loup", "Un loup à tes côtés", func() -> void:
+			get_tree().call_group("loup_de_la_carte", "essayer"))
 	if Catalogue.systeme_actif("elephants_guerre"):
 		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
 	var lieux := _rangee("Aller à")

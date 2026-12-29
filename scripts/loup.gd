@@ -1,0 +1,424 @@
+extends CharacterBody3D
+## =============================================================================
+## loup.gd — Le loup qu'on a sauvé court à côté du héros et mord ce qu'il combat
+## =============================================================================
+## Il aide sans jouer à la place du joueur : il ne mord que l'ennemi que le héros a
+## choisi et déjà réveillé, pour un dixième de ses dégâts, et le retient par moments.
+## Il n'attaque ni boss ni gardien. Dès qu'une barre de boss s'affiche, en vol ou là où
+## aucun chemin ne mène, il s'assied et attend.
+##
+## Il ne gêne personne : aucun calque de collision, donc ni le héros, ni les ennemis, ni
+## la caméra ne butent sur lui, et sa place est sur le côté, hors de la vue.
+##
+## L'ennemi qu'il mord peut le toucher. Après « coups_avant_de_tomber » coups, il reste
+## couché jusqu'à ce qu'on lui donne une potion de vie. Il n'en meurt pas ; mais quand le
+## héros meurt, il est perdu avec le reste (joueur.gd, « compagnon »).
+## Réglages : data/loup.json. Posé par loup_de_la_carte.gd.
+
+## Le héros veut le soigner (clic droit ou F).
+signal appele
+signal tombe
+signal a_mordu(cible: Node3D, degats: int)
+
+const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Explosion := preload("res://scripts/explosion.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Calques := preload("res://scripts/calques.gd")
+const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const CHEMIN := "res://scripts/bdd/data/loup.json"
+const GROUPE := "loup"
+const BARRES_DE_BOSS := &"barres_boss"
+const RECALCUL_S := 0.3
+const GRAVITE := 18.0
+const COINCE_S := 0.6
+const ALLURE_MARCHE := 1.6   # m/s de ses clips joués à vitesse normale
+const ALLURE_COURSE := 7.0
+
+enum Etat { BLESSE, SUIT, MORD, TOMBE, ATTEND }
+
+static var _reglages := {}
+
+var etat := Etat.BLESSE
+var vie := 1.0               ## part, de 0 à 1
+var cible: Node3D
+
+var _navigation: Node
+var _joueur: CharacterBody3D
+var _combat: Node
+var _modele: Node3D
+var _lecteur: AnimationPlayer
+var _invite: Label3D
+var _chemin := PackedVector3Array()
+var _point := 0
+var _but := Vector3.INF
+var _recalcul := 0.0
+var _coince := 0.0
+var _perdu := 0.0            # secondes loin du héros, ou sans chemin vers lui
+var _recharge := 0.0
+var _retient_dans := 0.0
+var _impact_dans := -1.0
+var _tranquille := 0.0       # secondes sans recevoir de coup
+var _cote := 1.0
+var _f_a_servi := false
+
+
+static func reglages() -> Dictionary:
+	if _reglages.is_empty():
+		_reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	return _reglages
+
+
+func _ready() -> void:
+	name = "Loup"
+	add_to_group(GROUPE)
+	add_to_group(ToucheFouiller.GROUPE)
+	collision_layer = 0
+	collision_mask = Calques.DECOR
+	var forme := CollisionShape3D.new()
+	forme.shape = SphereShape3D.new()
+	forme.shape.radius = 0.35
+	forme.position.y = 0.36
+	add_child(forme)
+	_navigation = Navigation.pour(self)
+	_joueur = get_tree().get_first_node_in_group("joueur")
+	_combat = _joueur.get_node("CombatJoueur")
+	_installer_le_modele()
+	_poser_l_invite()
+	_changer(etat)
+
+
+func debout() -> bool:
+	return etat in [Etat.SUIT, Etat.MORD, Etat.ATTEND]
+
+
+## Il se relève et suit le héros. [param part] : sa vie.
+func relever(part := 1.0) -> void:
+	vie = part
+	_tranquille = 0.0
+	_changer(Etat.SUIT)
+
+
+## Couché là où il est : il faut une potion.
+func coucher() -> void:
+	vie = 0.0
+	_lacher()
+	_changer(Etat.TOMBE)
+
+
+func _changer(nouvel_etat: Etat) -> void:
+	etat = nouvel_etat
+	velocity = Vector3.ZERO
+	match etat:
+		Etat.BLESSE, Etat.TOMBE:
+			_jouer("couche")
+		Etat.ATTEND:
+			_jouer("assis")
+	_invite.text = ToucheFouiller.invite("soigner le loup avec une potion de vie")
+
+
+# --- Son corps ----------------------------------------------------------------
+
+func _installer_le_modele() -> void:
+	_modele = (load(reglages()["modele"]) as PackedScene).instantiate()
+	_modele.scale = Vector3.ONE * float(reglages()["taille"])
+	_modele.rotation_degrees.y = reglages()["tourne_degres"]
+	add_child(_modele)
+	_lecteur = _modele.find_children("*", "AnimationPlayer", true, false)[0]
+	_lecteur.playback_default_blend_time = 0.18
+	for quoi: String in ["repos", "assis", "marche", "course"]:
+		_lecteur.get_animation(reglages()["animations"][quoi]).loop_mode = Animation.LOOP_LINEAR
+
+
+func _jouer(quoi: String, vitesse := 1.0) -> void:
+	var clip: String = reglages()["animations"][quoi]
+	_lecteur.speed_scale = vitesse
+	if _lecteur.current_animation != clip and _lecteur.assigned_animation != clip or quoi == "mord":
+		_lecteur.play(clip)
+
+
+func _poser_l_invite() -> void:
+	_invite = Label3D.new()
+	_invite.position.y = 1.5
+	_invite.pixel_size = 0.001
+	_invite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_invite.no_depth_test = true
+	_invite.fixed_size = true
+	_invite.font_size = 32
+	_invite.outline_size = 8
+	_invite.visible = false
+	add_child(_invite)
+	var zone := Area3D.new()
+	zone.name = "Clic"
+	zone.collision_layer = Calques.CLIC_PNJ
+	zone.collision_mask = 0
+	zone.monitoring = false
+	var forme := CollisionShape3D.new()
+	forme.shape = SphereShape3D.new()
+	forme.shape.radius = 0.8
+	forme.position.y = 0.5
+	zone.add_child(forme)
+	add_child(zone)
+
+
+# --- Chaque image -------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	_invite.visible = a_portee()
+	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITE * delta
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if debout():
+		_vivre(delta)
+	move_and_slide()
+
+
+func _vivre(delta: float) -> void:
+	_recharge = maxf(_recharge - delta, 0.0)
+	_retient_dans = maxf(_retient_dans - delta, 0.0)
+	_recalcul -= delta
+	_tranquille += delta
+	if _tranquille > float(reglages()["vie"]["se_remet_apres_s"]):
+		vie = minf(vie + float(reglages()["vie"]["se_remet_par_s"]) * delta, 1.0)
+	if doit_attendre():
+		if etat != Etat.ATTEND:
+			_lacher()
+			_changer(Etat.ATTEND)
+		return
+	if etat == Etat.ATTEND:
+		_changer(Etat.SUIT)
+	_choisir_sa_cible()
+	if cible != null:
+		_mordre(delta)
+	else:
+		_suivre(delta)
+
+
+## Un boss se bat, ou le héros est en vol : ce n'est pas son combat.
+func doit_attendre() -> bool:
+	if not _combat.est_vivant() or _combat.plane() or _joueur.get_node("VolPlane").actif():
+		return true
+	return get_tree().get_nodes_in_group(BARRES_DE_BOSS).any(func(b: CanvasLayer) -> bool: return b.visible)
+
+
+# --- Suivre -------------------------------------------------------------------
+
+func _suivre(delta: float) -> void:
+	var regle: Dictionary = reglages()["suit"]
+	var loin := global_position.distance_to(_joueur.global_position)
+	_perdu = _perdu + delta if loin > float(regle["rejoint_au_dela_m"]) or _coince > 1.5 else 0.0
+	if _perdu > float(regle["rejoint_apres_s"]):
+		_rejoindre()
+		return
+	var place := _sa_place()
+	var reste := Vector2(place.x - global_position.x, place.z - global_position.z).length()
+	# Arrivé, il ne repart que si le héros s'est vraiment éloigné.
+	if etat == Etat.SUIT and _but == Vector3.INF and reste < float(regle["repart_m"]) and not _gene_la_vue():
+		_jouer("repos" if loin < 12.0 else "assis")
+		return
+	if reste < 0.5:
+		_but = Vector3.INF
+		_jouer("repos")
+		return
+	_aller(place, float(regle["course_m_s"] if loin > float(regle["court_au_dela_m"]) else regle["marche_m_s"]), delta)
+
+
+# À côté du héros, un peu devant : jamais entre lui et la caméra.
+func _sa_place() -> Vector3:
+	var regle: Dictionary = reglages()["suit"]
+	var devant: Vector3 = _joueur.devant()
+	var droite := devant.cross(Vector3.UP).normalized()
+	var ecart := (global_position - _joueur.global_position).dot(droite)
+	if absf(ecart) > 1.0:
+		_cote = signf(ecart)  # il reste du côté où il court déjà
+	return _navigation.point_praticable(_joueur.global_position
+		+ droite * _cote * float(regle["cote_m"]) + devant * float(regle["devant_m"]))
+
+
+func _gene_la_vue() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	var tete := _joueur.global_position + Vector3.UP * 1.2
+	var moi := global_position + Vector3.UP * 0.6
+	return moi.distance_to(Geometry3D.get_closest_point_to_segment(moi, camera.global_position, tete)) \
+		< float(reglages()["suit"]["loin_de_la_camera_m"]) and moi.distance_to(tete) > 1.0
+
+
+# Trop loin, ou bloqué : il réapparaît derrière le héros, hors de sa vue.
+func _rejoindre() -> void:
+	_perdu = 0.0
+	_coince = 0.0
+	var derriere: Vector3 = _joueur.global_position - _joueur.devant() * 9.0
+	var route: PackedVector3Array = _navigation.chemin(_joueur.global_position, _navigation.point_praticable(derriere))
+	if route.is_empty() or absf(route[-1].y - _joueur.global_position.y) > 6.0:
+		return  # le héros est là où il ne peut pas venir : une île, un toit
+	global_position = route[-1] + Vector3.UP * 0.1
+	reset_physics_interpolation()
+	_but = Vector3.INF
+	_chemin = PackedVector3Array()
+	_noter("rejoint le héros")
+
+
+func _aller(but: Vector3, allure: float, delta: float) -> void:
+	if _recalcul <= 0.0 and (_but == Vector3.INF or _but.distance_to(but) > 0.8 or _point >= _chemin.size()):
+		_recalcul = RECALCUL_S
+		_but = but
+		_chemin = _navigation.chemin(global_position, but)
+		_point = 1
+	while _point < _chemin.size() and Vector2(_chemin[_point].x - global_position.x,
+			_chemin[_point].z - global_position.z).length() < 0.45:
+		_point += 1
+	var vers := (_chemin[_point] if _point < _chemin.size() else but) - global_position
+	vers.y = 0.0
+	if vers.length() < 0.05:
+		return
+	var sens := vers.normalized()
+	velocity.x = sens.x * allure
+	velocity.z = sens.z * allure
+	_tourner(sens, delta)
+	var fait := Vector2(get_real_velocity().x, get_real_velocity().z).length()
+	_coince = _coince + delta if fait < allure * 0.2 else 0.0
+	if allure > ALLURE_MARCHE * 3.0:
+		_jouer("course", allure / ALLURE_COURSE)
+	else:
+		_jouer("marche", allure / ALLURE_MARCHE)
+
+
+func _tourner(sens: Vector3, delta: float) -> void:
+	rotation.y = rotate_toward(rotation.y, atan2(sens.x, sens.z), delta * 9.0)
+
+
+# --- Mordre -------------------------------------------------------------------
+
+# Celui que le héros a choisi, et qui se bat déjà : le loup ne réveille personne.
+func _choisir_sa_cible() -> void:
+	var voulue: Node3D = _joueur.get_node("Ciblage").cible_actuelle()
+	if voulue != null and not _peut_mordre(voulue):
+		voulue = null
+	if voulue == cible and (cible == null or is_instance_valid(cible)):
+		return
+	_lacher()
+	cible = voulue
+	if cible != null:
+		_changer(Etat.MORD)
+		cible.coup_donne.connect(_sur_coup_de_la_cible)
+	else:
+		_changer(Etat.SUIT)
+
+
+func _peut_mordre(ennemi: Node3D) -> bool:
+	if not is_instance_valid(ennemi) or not ennemi.is_in_group("ennemis") or not ennemi.has_signal("coup_donne") \
+			or not ennemi.est_vivant() or ennemi.is_in_group("boss") or ennemi.get("donnees") == null:
+		return false
+	if ennemi.donnees.get("famille", "") in ["gardien", "mannequin", "fantome"] or not ennemi.repoussable():
+		return false
+	return ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE, ennemi.Etat.TOUCHE] \
+		and ennemi.global_position.distance_to(_joueur.global_position) < float(reglages()["morsure"]["loin_du_heros_m"]) \
+		and (ennemi == cible or _navigation.mene_a(global_position, ennemi.global_position))
+
+
+func _lacher() -> void:
+	if is_instance_valid(cible) and cible.coup_donne.is_connected(_sur_coup_de_la_cible):
+		cible.coup_donne.disconnect(_sur_coup_de_la_cible)
+	cible = null
+	_impact_dans = -1.0
+	_but = Vector3.INF
+
+
+func _mordre(delta: float) -> void:
+	var regle: Dictionary = reglages()["morsure"]
+	var vers := cible.global_position - global_position
+	vers.y = 0.0
+	var bord: float = cible.distance_bord(global_position)
+	if _impact_dans >= 0.0:
+		_impact_dans -= delta
+		_tourner(vers.normalized(), delta)
+		if _impact_dans < 0.0 and bord <= float(regle["portee_m"]) + 0.6:
+			_planter_les_crocs()
+		return
+	if bord > float(regle["portee_m"]):
+		_aller(_son_flanc(), float(reglages()["suit"]["course_m_s"]), delta)
+		return
+	_tourner(vers.normalized(), delta)
+	if _recharge > 0.0:
+		_jouer("repos")
+		return
+	_recharge = regle["recharge_s"]
+	_impact_dans = regle["annonce_s"]
+	_jouer("mord")
+
+
+# Par le côté de l'ennemi, à l'opposé du héros : il ne se met pas entre les deux.
+func _son_flanc() -> Vector3:
+	var sens := (cible.global_position - _joueur.global_position).slide(Vector3.UP).normalized()
+	var cote := sens.cross(Vector3.UP) * _cote
+	return _navigation.point_praticable(cible.global_position + (cote + sens * 0.5).normalized() * 1.3)
+
+
+# Un dixième de ce que fait le héros en autant de temps, à son niveau et avec son arme.
+func _planter_les_crocs() -> void:
+	var regle: Dictionary = reglages()["morsure"]
+	var base := RegleDegats.reglage("budget_par_seconde") * float(regle["recharge_s"]) * float(regle["part_du_heros"])
+	var degats: int = maxi(get_node("/root/Joueur").personnage.degats_portes(roundi(base * 100.0), 0) / 100, 1)
+	var mordu := cible
+	get_node("/root/Debug").annoncer_coup("morsure du loup")
+	Explosion.blesser(mordu, degats, false)
+	a_mordu.emit(mordu, degats)
+	if _retient_dans > 0.0 or not is_instance_valid(mordu) or not mordu.est_vivant():
+		return
+	var controles := Controles.de(mordu)
+	if controles != null and controles.ralentir(regle["retient_part"], regle["retient_s"]):
+		_retient_dans = regle["retient_recharge_s"]
+		_noter("mord et retient %s" % get_node("/root/Debug").id_de(mordu))
+
+
+# L'ennemi frappe : à sa portée et devant lui, le loup prend le coup aussi.
+func _sur_coup_de_la_cible() -> void:
+	var vers := global_position - cible.global_position
+	vers.y = 0.0
+	if vers.length() > float(reglages()["vie"]["portee_des_coups_m"]) \
+			or vers.normalized().dot(cible.modele_racine.global_basis.z) < 0.2:
+		return
+	encaisser()
+
+
+func encaisser() -> void:
+	_tranquille = 0.0
+	vie -= 1.0 / float(reglages()["vie"]["coups_avant_de_tomber"])
+	if vie > 0.01:
+		return
+	coucher()
+	_noter("tombé en %s" % global_position.snappedf(0.1))
+	tombe.emit()
+
+
+# --- Le soigner ---------------------------------------------------------------
+
+func a_portee() -> bool:
+	return not debout() and _combat.est_vivant() \
+		and _joueur.global_position.distance_to(global_position) <= float(reglages()["vie"]["soigne_m"])
+
+
+func clic_droit() -> bool:
+	if debout():
+		return false
+	appele.emit()
+	return true
+
+
+func _shortcut_input(evenement: InputEvent) -> void:
+	if evenement.is_action_pressed("fouiller"):
+		_f_a_servi = a_portee()
+		if _f_a_servi:
+			appele.emit()
+
+
+func _unhandled_key_input(evenement: InputEvent) -> void:
+	if _f_a_servi and evenement.is_action_pressed("fouiller"):
+		_f_a_servi = false
+		ToucheFouiller.absorber(self)
+
+
+func _noter(message: String) -> void:
+	get_node("/root/Debug").noter("loup", message)
