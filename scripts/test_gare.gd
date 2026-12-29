@@ -148,13 +148,13 @@ func _tester_la_porte() -> void:
 	var dessus := _genants(Vector3(97.0, 4.1, 48.5), Vector3(10.0, 5.0, 25.0))
 	if _gare.boucle:
 		devant = _genants(Vector3(94.0, 1.6, 36.8), Vector3(5.0, 2.4, 9.5))
-		dessus = _genants(Vector3(83.5, 3.8, 38.3), Vector3(14.0, 5.0, 7.4))
+		dessus = _genants(Vector3(110.2, _gare._haut + 2.6, 59.5), Vector3(7.4, 5.0, 14.0))
 	_verifier(devant.is_empty() and dessus.is_empty(), "rien du décor devant la porte ni sur le quai %s %s" % [devant, dessus])
 	await _de_la_cour_au_quai()
 
 
 # À pied, touche « avancer » tenue : tout droit par la porte. Le quai est droit devant, ou à
-# droite pour une boucle.
+# gauche pour une boucle : on longe le mur, puis on monte par le nord.
 func _de_la_cour_au_quai() -> void:
 	_heros.get_node("CombatJoueur").intouchable = true
 	_heros.global_position = Vector3(93.7, 0.5, 20.0)
@@ -165,9 +165,12 @@ func _de_la_cour_au_quai() -> void:
 	Input.action_press("avancer")
 	var arrive := await _jusqu_a(func() -> bool: return _heros.global_position.z > (38.0 if _gare.boucle else 40.0), 12.0)
 	if _gare.boucle:
-		_heros.cap = -PI / 2.0
-		_heros.camera_rig.rotation.y = PI / 2.0
-		arrive = arrive and await _jusqu_a(func() -> bool: return _heros.global_position.x < 88.0, 12.0)
+		_heros.cap = PI / 2.0
+		_heros.camera_rig.rotation.y = -PI / 2.0
+		arrive = arrive and await _jusqu_a(func() -> bool: return _heros.global_position.x > 109.5, 12.0)
+		_heros.cap = 0.0
+		_heros.camera_rig.rotation.y = PI
+		arrive = arrive and await _jusqu_a(func() -> bool: return _heros.global_position.z > 53.5, 12.0)
 	Input.action_release("avancer")
 	await _images(20)
 	_verifier(arrive and absf(_heros.global_position.y - _gare._haut) < 0.15,
@@ -236,8 +239,9 @@ func _tester_la_voie() -> void:
 	var fiche: Dictionary = _gare.reglages["trace"]["quai"]
 	var trou := 0.0  # le plus large, entre le bord solide du quai et les voitures qui sont devant
 	for forme in train._formes:
-		if forme.global_position.x > float(fiche["x"][0]):
-			trou = maxf(trou, forme.global_position.z - (forme.shape as BoxShape3D).size.x / 2.0 - float(fiche["z"][1]) - float(fiche["bord_m"]))
+		var ici: Vector3 = _gare.get_node("Quai").to_local(forme.global_position)
+		if absf(ici.z) < 7.0:
+			trou = maxf(trou, ici.x - (forme.shape as BoxShape3D).size.x / 2.0 - 3.7 - float(fiche["bord_m"]))
 	_verifier(trou < 0.7, "personne ne tombe entre le quai et le train (%.2f m)" % trou)
 	# On passe la voie à pied : les bords du talus ne sont pas plus raides que ce qu'on monte.
 	var bord: Vector2 = Voie.TALUS[1] - Voie.TALUS[0]

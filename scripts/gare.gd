@@ -180,38 +180,44 @@ func _poser_la_voie(trace: Dictionary) -> void:
 	Voie.poser_les_rails(self, _voie, 0.0, fin, float(reglages["train"]["ecartement_m"]))
 
 
-# Construit tourné vers le nord, les marches au nord, puis tourné si on y monte par l'est.
+# Construit les marches au nord et la voie à l'est, puis tourné d'un bloc.
 func _poser_le_quai(fiche: Dictionary) -> void:
-	_haut = float(fiche["haut_m"])
+	var haut := float(fiche["haut_m"])
+	var sol := float(fiche.get("sol_m", 0.0))
+	_haut = sol + haut
 	var place := Rect2(fiche["x"][0], fiche["z"][0], fiche["x"][1] - fiche["x"][0], fiche["z"][1] - fiche["z"][0])
-	var par_l_est: bool = fiche["marches"] == "est"
-	var large := place.size.y if par_l_est else place.size.x
-	var long := place.size.x if par_l_est else place.size.y
+	var tour: float = {"nord": 0.0, "est": -PI / 2.0, "sud": PI}[fiche["marches"]]
+	var en_long: bool = fiche["marches"] == "est"
+	var large := place.size.y if en_long else place.size.x
+	var long := place.size.x if en_long else place.size.y
 	var quai := StaticBody3D.new()
 	quai.name = "Quai"
-	quai.position = Vector3(place.get_center().x, 0.0, place.get_center().y)
-	quai.rotation.y = -PI / 2.0 if par_l_est else 0.0
+	quai.position = Vector3(place.get_center().x, sol, place.get_center().y)
+	quai.rotation.y = tour
 	add_child(quai)
-	var dalle := Vector3(large, _haut + 1.0, long)
-	var milieu := Vector3(0.0, (_haut - 1.0) / 2.0, 0.0)
+	var dalle := Vector3(large, haut + 1.0, long)
+	var milieu := Vector3(0.0, (haut - 1.0) / 2.0, 0.0)
 	if fiche.has("modele"):
-		# Un modèle à ces mesures, déjà tourné comme sur la carte : il ne fait que se voir.
+		# Un modèle à ces mesures, dessiné pour des marches à l'est : il ne fait que se voir.
 		var modele: Node3D = load(fiche["modele"]).instantiate()
 		modele.position = quai.position
+		modele.rotation.y = tour + PI / 2.0
 		add_child(modele)
 		VueDeLoin.alleger(modele, fiche)
 	else:
-		_dessiner_le_quai(quai, dalle, milieu)
+		_dessiner_le_quai(quai, dalle, milieu, haut)
 	# Du côté de la voie, son bord solide dépasse un peu : sinon on tomberait entre le quai et
 	# le train, et un ennemi, qui ne saute pas, n'en sortirait plus.
 	var bord := float(fiche.get("bord_m", 0.0))
 	_collision(quai, dalle + Vector3.RIGHT * bord, Transform3D(Basis.IDENTITY, milieu + Vector3.RIGHT * bord / 2.0))
-	# Une pente pour monter : un CharacterBody3D ne grimpe pas une marche.
+	# Une pente pour monter : un CharacterBody3D ne grimpe pas une marche. Sur un terrain
+	# inégal, elle descend sous le sol.
+	var dessous := 1.0 if sol != 0.0 else 0.0
 	for bout: float in ([1.0, -1.0] if fiche.get("deux_bouts", false) else [1.0]):
-		var montee := Vector3(0.0, _haut, PROFONDEUR_MARCHE * MARCHES * bout)
+		var montee := Vector3(0.0, haut, PROFONDEUR_MARCHE * MARCHES * bout)
 		var pente := Transform3D(Basis.looking_at(montee), Vector3(0.0, 0.0, -long / 2.0 * bout - montee.z) + montee / 2.0)
-		pente.origin -= pente.basis.y * 0.25
-		_collision(quai, Vector3(large, 0.5, montee.length()), pente)
+		pente.origin += pente.basis.z * dessous / 2.0 - pente.basis.y * 0.25
+		_collision(quai, Vector3(large, 0.5, montee.length() + dessous), pente)
 	var objets := StaticBody3D.new()
 	objets.name = "Objets"
 	add_child(objets)
@@ -220,12 +226,12 @@ func _poser_le_quai(fiche: Dictionary) -> void:
 
 
 # Le quai le plus simple : des blocs de pierre.
-func _dessiner_le_quai(quai: Node3D, dalle: Vector3, milieu: Vector3) -> void:
+func _dessiner_le_quai(quai: Node3D, dalle: Vector3, milieu: Vector3, dessus: float) -> void:
 	var pierre := Tunnel.matiere(Tunnel.PIERRE)
 	Tunnel.boite(quai, dalle, milieu, pierre)
 	# Des marches à voir (la pente à monter est dans _poser_le_quai).
 	for i in MARCHES:
-		var haut := _haut * (i + 1) / (MARCHES + 1.0)
+		var haut := dessus * (i + 1) / (MARCHES + 1.0)
 		Tunnel.boite(quai, Vector3(dalle.x, haut + 1.0, PROFONDEUR_MARCHE),
 			Vector3(0.0, (haut - 1.0) / 2.0, -dalle.z / 2.0 - PROFONDEUR_MARCHE * (MARCHES - i - 0.5)), pierre)
 

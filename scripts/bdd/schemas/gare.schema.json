@@ -95,11 +95,15 @@
        "type": "number",
        "minimum": 0
       },
+      "sol_m": {
+       "type": "number"
+      },
       "marches": {
        "type": "string",
        "enum": [
         "nord",
-        "est"
+        "est",
+        "sud"
        ]
       },
       "deux_bouts": {
