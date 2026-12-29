@@ -10,7 +10,7 @@ const Calques := preload("res://scripts/calques.gd")
 const Metiers := preload("res://scripts/metiers.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const FenetreForge := preload("res://scripts/fenetre_forge.gd")
-const LA_SIENNE := "res://scenes/essais/enclume.tscn"  # faite des formes de Godot, en attendant
+const LA_SIENNE := "res://scenes/essais/enclume.tscn"
 const FORME := Vector3(1.3, 1.15, 0.9)
 
 var forgeron: Node
