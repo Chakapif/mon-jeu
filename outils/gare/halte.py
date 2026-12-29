@@ -22,6 +22,10 @@ v=points(pont)
 supprimer(pont,~((abs(v[:,2]-2.594)<.30)&(v[:,1]<-.9)&(v[:,1]>-3.5))); v=points(pont); print('PLANCHES',np.round(v.min(0),2),np.round(v.max(0),2),len(pont.data.polygons),flush=True)
 c=(v.min(0)+v.max(0))/2; T=v.max(0)-v.min(0); poser_points(pont,(v-[c[0],c[1],v[:,2].max()])*[LONG/6/T[0]*1.01,LARGE/4/T[1]*1.01,1])
 choisir([pont]); bpy.context.view_layer.objects.active=pont; q=pont.modifiers.new('a','DECIMATE'); q.ratio=min(1.,520/len(pont.data.polygons)); bpy.ops.object.modifier_apply(modifier='a')
+# les marches : deux planches voisines du même ponton, à la mesure d'une marche ; quatre paires, pour ne pas voir quatre fois la même
+il,nb=ilots(pont); p_=points(pont); L_=sorted((float(p_[il==k][:,0].mean()),k) for k in range(nb) if np.ptp(p_[il==k][:,1])>LARGE/4*.6); print('PLANCHES entières',len(L_),flush=True); PAIRES=[]
+for i in np.linspace(0,len(L_)-2,4).astype(int):
+    o=copie(pont,(0,0,0)); supprimer(o,~np.isin(il,[L_[i][1],L_[i+1][1]])); q=points(o); lo,hi=q.min(0),q.max(0); poser_points(o,(q-[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,hi[2]])*[(PAS+.03)/(hi[0]-lo[0]),1.84/(hi[1]-lo[1]),1]); PAIRES.append(o)
 D_=[copie(pont,(-X+LONG/6*(i+.5),-Y+LARGE/4*(j+.5),HAUT+R.normal(0,.008)),180*R.integers(2)) for i in range(6) for j in range(4)]; bpy.data.objects.remove(pont)
 for j,y_ in enumerate((-Y+.12,-1.3,1.3,Y-.12)): rondin('quai',(-X-.25,y_,HAUT-.24),(X+.2,y_,HAUT-.24),.13)
 for i,x_ in enumerate(np.linspace(-X+.2,X-.2,7)):
@@ -30,10 +34,10 @@ for i,x_ in enumerate(np.linspace(-X+.2,X-.2,7)):
     if i<6: pave('quai',(x_+1.1,-Y+.05,HAUT*.45),(2.7,.06,.16),Euler((0,(-1)**i*.42,0)),'bois',.012,.004)
 for i in [(k,s) for k in range(MARCHES) for s in(1,-1)]:   # des marches aux deux bouts
     i,s=i; z=HAUT*(i+1)/(MARCHES+1); xc=s*(X+PAS*(MARCHES-i-.5))
-    for y_ in np.arange(-Y+.95,Y,1.86): pave('quai',(xc,y_+R.normal(0,.02),z-.04),(PAS+.03,1.84,.08),Euler(R.normal(0,.006,3)),'bois',.014,.005)
+    for y_ in np.arange(-Y+.95,Y,1.86): D_.append(copie(PAIRES[R.integers(4)],(xc,y_+R.normal(0,.02),z+R.normal(0,.006)),180*R.integers(2)))
     for y_ in(-Y+.15,0,Y-.15): rondin('quai',(xc,y_,-1.),(xc,y_,z-.08),.09,n=8)
 rondin('quai',(-X,Y-.05,HAUT+.68),(X-2.4,Y-.05,HAUT+.68),.055,n=8)   # la rambarde du fond
-ecrire('quai_planches',[fondre([objet('quai')]+D_,'quai_planches')])
+[bpy.data.objects.remove(o) for o in PAIRES]; ecrire('quai_planches',[fondre([objet('quai')]+D_,'quai_planches')])
 # --- la halle de chaume : redressée, le sol du relevé coupé
 h=ouvrir(f'{OBJ}/duppel_12.glb','halle'); p=points(h); s_=p[(p[:,2]>3.1)&(p[:,2]<4.6)]   # au-dessus de tout ce qui traîne autour
 meilleur=min(np.radians(np.arange(-45,45,.5)),key=lambda t:np.ptp(np.quantile(s_[:,0]*math.sin(t)+s_[:,1]*math.cos(t),[.03,.97]))); tourner(h,meilleur); p=points(h); s_=p[(p[:,2]>3.1)&(p[:,2]<4.6)]; print('HALLE tournée de',round(math.degrees(meilleur),1),np.round(np.quantile(s_,[.01,.99],0),2),flush=True)
