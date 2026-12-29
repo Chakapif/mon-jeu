@@ -233,12 +233,9 @@ func _ready() -> void:
 	degagement_escalier = Catalogue.reglage("degagement_escalier")
 	if PassageLibre.ouvert():
 		ecart_heros = Catalogue.reglage("ecart_heros_m")
-	# Entre ennemis, pas de collision (voir _s_ecarter) ; les murs, si ; le joueur,
-	# selon la carte (passage_libre.gd).
-	for autre: Node in get_tree().get_nodes_in_group("ennemis"):
-		if autre != self and autre is PhysicsBody3D:
-			add_collision_exception_with(autre)
-			(autre as PhysicsBody3D).add_collision_exception_with(self)
+	# Entre ennemis, pas de collision : leur masque ne regarde pas leur couche (calques.gd,
+	# MASQUE_ENNEMI ; voir _s_ecarter). Les murs, si ; le joueur, selon la carte
+	# (passage_libre.gd).
 	if donnees["attitude"] == "amical":
 		push_warning("ennemi.gd : '%s' est amical dans le catalogue" % id_pnj)
 	pv_max = donnees["points_de_vie"]

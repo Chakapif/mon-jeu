@@ -29,6 +29,18 @@ static func ouvrir(pnj: PhysicsBody3D) -> void:
 		if joueur is PhysicsBody3D:
 			pnj.add_collision_exception_with(joueur)
 			(joueur as PhysicsBody3D).add_collision_exception_with(pnj)
+			_oublier_au_depart(pnj, joueur)
+
+
+# Un corps disparu restait dans la liste du héros jusqu'à la fin de la partie. S'il quitte
+# la carte un instant (un archer qui descend de sa nacelle), il y revient avec elle.
+static func _oublier_au_depart(pnj: PhysicsBody3D, joueur: PhysicsBody3D) -> void:
+	pnj.tree_exiting.connect(func() -> void:
+		if is_instance_valid(joueur):
+			joueur.remove_collision_exception_with(pnj))
+	pnj.tree_entered.connect(func() -> void:
+		if is_instance_valid(joueur):
+			joueur.add_collision_exception_with(pnj))
 
 
 ## Vrai tant que [param joueur] est dans le corps de [param pnj]. Son entrée est

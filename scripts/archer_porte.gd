@@ -141,7 +141,7 @@ func _quitter_la_monture() -> void:
 	cadence_attaque = donnees["cadence_attaque"]
 	reparent(elephant.get_parent())
 	poste = elephant.poste
-	collision_mask = Calques.OBSTACLES | Calques.PERSONNAGES
+	collision_mask = Calques.MASQUE_ENNEMI
 	reset_physics_interpolation()
 
 

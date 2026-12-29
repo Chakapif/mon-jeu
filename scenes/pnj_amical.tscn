@@ -8,6 +8,7 @@ radius = 0.6
 height = 2.3
 
 [node name="PnjAmical" instance=ExtResource("1_pnj")]
+collision_layer = 66
 script = ExtResource("2_amical")
 
 [node name="Marque" type="Label3D" parent="."]
