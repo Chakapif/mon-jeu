@@ -244,6 +244,8 @@ func _tester_la_maison_posee() -> void:
 	_verifier(_auto.perdre_la_partie(_heros().get_node("RetourAuSpawn")._point_de_depart()), "la partie est perdue")
 	await _ouvrir()
 	await _images(30)
-	_verifier(_heros().global_position.distance_to(lever) < 1.0, "la partie suivante commence à côté du lit (%s, lit %s)" % [_heros().global_position.snappedf(0.1), lever.snappedf(0.1)])
+	var pose: Array = _lignes.filter(func(l: String) -> bool: return l.contains("[sécurité] posé"))
+	_verifier(_heros().global_position.distance_to(lever) < 1.0, "la partie suivante commence à côté du lit (%s, lit %s ; %s)" % [
+		_heros().global_position.snappedf(0.1), lever.snappedf(0.1), pose.back() if not pose.is_empty() else "pas déplacé"])
 	_perso.modifier_pv(-5)
 	_verifier(_heros().is_on_floor(), "debout sur le plancher")
