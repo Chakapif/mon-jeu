@@ -20,6 +20,8 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 const ETAGE := 3.0
 const COUVERCLE_OUVERT := -105.0  # degrés
 const DUREE_COUVERCLE := 0.35
+## Le modèle entier de près : Godot le simplifie trop tôt, et le fond du couvercle disparaît.
+const DETAIL_DE_PRES := 8.0
 
 signal butin_pris
 
@@ -47,6 +49,8 @@ func _enter_tree() -> void:
 	if _couvercle == null and has_node("Modele") and ObjetsRealistes.actif():
 		_couvercle = $Modele.find_child("couvercle", true, false)
 		_ferme = _couvercle.rotation_degrees.x
+		for maille: MeshInstance3D in $Modele.find_children("*", "MeshInstance3D", true, false):
+			maille.lod_bias = DETAIL_DE_PRES
 
 
 func _ready() -> void:
