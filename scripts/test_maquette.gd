@@ -220,12 +220,12 @@ func _le_decor() -> void:
 		var chose: Node3D = _maisons()[-1]
 		await _images(2)
 		var haut: float = chose.boite.end.y
-		var de := chose.global_transform * Vector3(chose.boite.get_center().x, 0.0, chose.boite.get_center().z)
+		var de: Vector3 = chose.global_transform * Vector3(chose.boite.get_center().x, 0.0, chose.boite.get_center().z)
 		var touches := 0
 		for i in 16:
 			var cote := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
 			for h in [0.4, 1.0]:
-				var vers := de + Vector3.UP * h
+				var vers: Vector3 = de + Vector3.UP * float(h)
 				touches += int(not _heros().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(vers + cote * 25.0, vers, 5)).is_empty())
 		_verifier(haut > 0.4 and haut < 60.0 and chose.boite.position.y > -3.0 and touches > 8, "%s : %.1f m de haut, solide (%d rayons sur 32)" % [nom, haut, touches])
 		Commandes.executer("/retirer %d" % chose.get_meta("maquette"))
