@@ -944,7 +944,7 @@
 		},
 		"Throw": {
 			"duree": 1.3667,
-			"dos": 0.5,
+			"dos": 0.75,
 			"prises": [
 				{
 					"prise": "mesh2motion/gestes/overhandthrow.glb",
