@@ -45,8 +45,12 @@ func _lancer() -> void:
 	var image := await _ouvrir("essai")
 	_verifier(image != null and image.choisi("finesses") == "entiere" and _largeur() == GRANDE.x and Engine.max_fps == images,
 		"au départ : qualité haute dès l'ouverture, %d de large, même rythme" % _largeur())
-	_verifier(root.content_scale_factor == 1.0 and Vector2i(root.get_visible_rect().size) == GRANDE,
-		"textes et barres : dessinés à la taille de la fenêtre (%s)" % root.get_visible_rect().size)
+	# L'interface compte en unités de 720 de haut (project.godot) : 1359 sur 720 ici. Elle est
+	# dessinée aux points de la fenêtre si l'agrandissement est le même que celui des deux tailles.
+	var agrandi := root.get_final_transform().get_scale()
+	_verifier(root.content_scale_factor == 1.0 and root.size == GRANDE and is_equal_approx(agrandi.x, agrandi.y)
+		and absf(root.get_visible_rect().size.x * agrandi.x - GRANDE.x) < 2.0 and absf(root.get_visible_rect().size.y * agrandi.y - GRANDE.y) < 2.0,
+		"textes et barres : dessinés à la taille de la fenêtre, sans déformation (%s × %.3f)" % [root.get_visible_rect().size, agrandi.x])
 	_verifier(not FileAccess.file_exists(FICHIER), "le départ ne s'écrit pas comme un choix du joueur")
 	if image != null:
 		await _essayer(image, images)
