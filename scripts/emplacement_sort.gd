@@ -104,7 +104,7 @@ func definir_recharge(restant: float) -> void:
 	if sort_actuel.is_empty():
 		return
 	sort_actuel["temps_recharge_restant"] = restant
-	_rafraichir_affichage()
+	_voiler()  # à chaque image : le reste de la case ne change pas
 
 func _rafraichir_affichage() -> void:
 	if etiquette_nom == null:
@@ -112,8 +112,7 @@ func _rafraichir_affichage() -> void:
 	var chemin := String(sort_actuel.get("icone", ""))
 	image_icone.texture = load(chemin) if chemin != "" else null
 	disabled = sort_actuel.is_empty()
-	voile.definir(float(sort_actuel.get("temps_recharge_restant", 0.0)),
-		float(sort_actuel.get("temps_recharge", 0.0)))
+	_voiler()
 	if sort_actuel.is_empty():
 		etiquette_nom.visible = true
 		etiquette_nom.text = "Vide"
@@ -124,6 +123,13 @@ func _rafraichir_affichage() -> void:
 	etiquette_nom.visible = image_icone.texture == null
 	tooltip_text = etiquette_nom.text
 	etiquette_info.text = "%d mana" % int(sort_actuel.get("cout_mana", 0))
+
+func _voiler() -> void:
+	if voile == null:
+		return
+	voile.definir(float(sort_actuel.get("temps_recharge_restant", 0.0)),
+		float(sort_actuel.get("temps_recharge", 0.0)))
+
 
 ## Déclenche l'emplacement (no-op si vide). Appelé par le clic (signal
 ## `pressed`) et par le raccourci clavier correspondant (touches 1 à 4,

@@ -98,9 +98,11 @@ func tirage_en_cours(combien: int) -> Array:
 
 ## Combien de choix le joueur doit encore faire.
 func choix_dus() -> int:
-	if not Catalogue.systeme_actif("ameliorations") or possibles().is_empty():
+	# Demandé à chaque image : la liste des cartes n'est parcourue que s'il en est dû une.
+	var dus := _paliers_dus() + _offerts
+	if dus == 0 or not Catalogue.systeme_actif("ameliorations") or possibles().is_empty():
 		return 0
-	return _paliers_dus() + _offerts
+	return dus
 
 
 ## Le palier de niveau du prochain choix, ou 0 si c'est un cadeau.

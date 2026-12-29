@@ -85,17 +85,22 @@ func _process(delta: float) -> void:
 	if pouvoirs.ultime_en_cours() != "":
 		var temps: Vector2 = pouvoirs.ultimes.temps()
 		_barre.value = temps.x / maxf(temps.y, 0.1)
-		_remplissage.bg_color = ROUGE
+		_teinter(ROUGE)
 		_texte.text = "%s : %d s" % [nom, ceili(temps.x)]
 	elif pouvoirs.jauge >= 1.0:
 		_barre.value = 1.0
-		_remplissage.bg_color = OR.lerp(Color.WHITE, 0.35 + 0.35 * sin(_temps * 7.0))
+		_teinter(OR.lerp(Color.WHITE, 0.35 + 0.35 * sin(_temps * 7.0)))
 		_texte.text = "Touche %d : %s !" % [TOUCHE, nom]
 	else:
 		_barre.value = pouvoirs.jauge
-		_remplissage.bg_color = OR.darkened(0.25)
+		_teinter(OR.darkened(0.25))
 		_texte.text = "%s  %d %%" % [nom, floori(pouvoirs.jauge * 100.0)]
 
+
+# Même la même couleur referait toute la mise en page de la barre.
+func _teinter(couleur: Color) -> void:
+	if _remplissage.bg_color != couleur:
+		_remplissage.bg_color = couleur
 
 
 func _montrer_le_coup_brutal(barre: Array) -> void:
