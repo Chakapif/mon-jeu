@@ -9,10 +9,10 @@ extends Node3D
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const Annonce := preload("res://scenes/effets_zone/annonce.tscn")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
-const CRANE := preload("res://assets/kaykit/halloween/Assets/gltf/skull.gltf")
+const SQUELETTE := preload("res://assets/creatures/squelettes/squelette-archer.glb")
 const VERT := Color(0.42, 0.62, 0.33)
 const RAYON_TOMBE := 0.9       # m
-const TAILLE_CRANE := 1.1
+const HAUTEUR_CRANE := 0.9     # m
 const HAUTEUR_MAIN := 2.0      # m : d'où part le crâne
 const SOMMET := 3.5            # m : le haut de sa course
 const SOUS_TERRE := 1.7        # m
@@ -78,10 +78,8 @@ func _sur_debut(sort: int, duree: float, lieux: Array[Vector3]) -> void:
 	if releve:
 		return
 	_depart = _lui.global_position + Vector3.UP * HAUTEUR_MAIN
-	_crane = CRANE.instantiate()
-	_crane.scale = Vector3.ONE * TAILLE_CRANE
+	_crane = _tete_en_feu()
 	_crane.top_level = true
-	_enflammer(_crane)
 	_lui.add_child(_crane)
 	_crane.global_position = _depart
 
@@ -102,19 +100,36 @@ func _sur_fin(_sort: int, abouti: bool) -> void:
 	create_tween().tween_property(_lampe, "light_energy", 0.0, 0.4)
 
 
-func _enflammer(crane: Node3D) -> void:
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = Color(0.55, 0.52, 0.44)
-	matiere.emission_enabled = true
-	matiere.emission = VERT
-	matiere.emission_energy_multiplier = 1.4
-	for maille: MeshInstance3D in crane.find_children("*", "MeshInstance3D", true, false):
-		maille.material_override = matiere
+# Une vraie tête de squelette, sans casque, prise sur le corps de l'archer. Elle garde sa
+# couleur d'os ; le feu vert couve dessous et brille dans les orbites.
+static func _tete_en_feu() -> Node3D:
+	var crane := Node3D.new()
+	var corps := SQUELETTE.instantiate()
+	var tete: Mesh = (corps.find_children("Head", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	var boite := tete.get_aabb()
+	crane.scale = Vector3.ONE * HAUTEUR_CRANE / boite.size.y
+	for nom: String in ["Head", "Eyes"]:
+		var maille := MeshInstance3D.new()
+		maille.mesh = (corps.find_children(nom, "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		maille.position = -boite.get_center()
+		crane.add_child(maille)
+		if nom == "Eyes":
+			_verdir(maille)
+			continue
+		var os := (maille.mesh.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
+		os.emission_enabled = true
+		os.emission = VERT
+		os.emission_texture = os.albedo_texture
+		os.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		os.emission_energy_multiplier = 0.9
+		maille.material_override = os
+	corps.free()
 	var lampe := OmniLight3D.new()
 	lampe.light_color = VERT
 	lampe.light_energy = 2.0
 	lampe.omni_range = 5.0
 	crane.add_child(lampe)
+	return crane
 
 
 ## Il sort de terre en [param duree] secondes, les yeux verts.
@@ -128,16 +143,38 @@ static func lever(releve: CharacterBody3D, duree: float) -> void:
 ## Marche aussi si les morceaux du corps sont réunis et cachés : les yeux se remontrent,
 ## un rien devant ceux du corps.
 static func yeux_verts(ennemi: CharacterBody3D) -> void:
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = VERT
-	matiere.emission_enabled = true
-	matiere.emission = VERT
-	matiere.emission_energy_multiplier = 2.5
-	matiere.grow = true
-	matiere.grow_amount = 0.004
 	for yeux: MeshInstance3D in ennemi.modele_racine.find_children("*Eyes*", "MeshInstance3D", true, false):
-		yeux.material_override = matiere
+		_verdir(yeux)
 		yeux.visible = true
+
+
+# Des yeux, et parfois leur halo : une seconde surface, à plat devant eux.
+static func _verdir(yeux: MeshInstance3D) -> void:
+	var oeil := StandardMaterial3D.new()
+	oeil.albedo_color = VERT
+	oeil.emission_enabled = true
+	oeil.emission = VERT
+	oeil.emission_energy_multiplier = 2.5
+	oeil.grow = true
+	oeil.grow_amount = 0.004
+	yeux.set_surface_override_material(0, oeil)
+	if yeux.mesh.get_surface_count() < 2:
+		return
+	var fondu := Gradient.new()
+	fondu.set_color(0, Color(VERT, 0.6))
+	fondu.set_color(1, Color(VERT, 0.0))
+	var lueur := GradientTexture2D.new()
+	lueur.gradient = fondu
+	lueur.fill = GradientTexture2D.FILL_RADIAL
+	lueur.fill_from = Vector2(0.5, 0.5)
+	lueur.fill_to = Vector2(1.0, 0.5)
+	var halo := StandardMaterial3D.new()
+	halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	halo.cull_mode = BaseMaterial3D.CULL_DISABLED
+	halo.albedo_texture = lueur
+	yeux.set_surface_override_material(1, halo)
 
 
 ## Sa mort : une onde de cendre s'écarte de lui, et la lueur quitte les siens.

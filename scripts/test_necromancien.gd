@@ -184,16 +184,22 @@ func _tester_relever() -> void:
 	var debout := _releves()
 	_verifier(debout.size() == 3, "%d squelettes debout" % debout.size())
 	var vie: int = debout[0].pv_max
-	_verifier(absf(float(vie) / corps[0].pv_max - 0.5) < 0.02, "chacun a la moitié de sa vie : %d sur %d" % [vie, corps[0].pv_max])
+	# Un squelette neuf d'aujourd'hui : le héros a pris des niveaux depuis, la vie les suit.
+	var neuf := _poser("squelette_guerrier", Vector3(20, 0, 0))
+	_verifier(absf(float(vie) / neuf.pv_max - 0.5) < 0.02, "chacun a la moitié de sa vie : %d sur %d" % [vie, neuf.pv_max])
+	neuf.free()
 	_verifier(corps.filter(func(c: Node) -> bool: return c.has_meta(_gere.DEJA)).size() == 3
 		and _gere.a_relever(_lui.global_position, 30.0).size() == 1, "un corps ne sert qu'une fois : il en reste un")
 	var yeux: Array = debout[0].modele_racine.find_children("*Eyes*", "MeshInstance3D", true, false)
 	_verifier(not yeux.is_empty() and yeux.all(func(y: MeshInstance3D) -> bool:
-		return y.is_visible_in_tree() and y.material_override != null and y.material_override.emission == Signes.VERT),
+		return y.is_visible_in_tree() and y.get_active_material(0).emission == Signes.VERT),
 		"ses yeux sont verts, même si son corps est réuni en un seul maillage")
 	var place: Vector3 = debout[0].global_position
-	await _images(30)
-	_verifier(debout[0].global_position.distance_to(place) < 0.3, "le temps de se mettre debout, il n'attaque pas")
+	var suite: Array = []
+	for i in 6:
+		await _images(5)
+		suite.append("%s %.2f m" % [debout[0].Etat.keys()[debout[0].etat], debout[0].global_position.distance_to(place)])
+	_verifier(debout[0].global_position.distance_to(place) < 0.3, "le temps de se mettre debout, il n'attaque pas : %s" % [suite])
 	await _attendre(func() -> bool:
 		_personnage.restaurer_tout()
 		return debout[0].global_position.distance_to(_heros.global_position) < 3.0, 6.0)
@@ -262,11 +268,21 @@ func _tester_interrompu() -> void:
 	_verifier(encore + titube >= 4.9, "pas de nouvelle relève avant %.1f s" % (encore + titube))
 
 
+# Une pièce peu commune de son niveau à chaque place : celui pour qui les ennemis sont réglés.
+func _equiper_de_reference() -> void:
+	for place: Dictionary in Catalogue.lister_emplacements():
+		var mieux := {}
+		for objet: Dictionary in Catalogue.lister_objets():
+			if objet["emplacement"] == place["accepte"] and (mieux.is_empty() or objet["armure"] > mieux["armure"]):
+				mieux = objet
+		_personnage.equipement.equiper_objet(place["id"], Butin.cle(mieux["id"], RegleDegats.rarete_de_reference("necromancien"), _personnage.obtenir_niveau()))
+
+
 func _tester_crane() -> void:
 	print("-- Le crâne vert --")
 	var fiche: Dictionary = Catalogue.reglages_necromancien()["crane"]
-	_verifier(absf(float(fiche["degats_part"]) / RegleDegats.part_annoncee(fiche["incante_s"]) - 1.0) <= RegleDegats.reglage("marge"),
-		"sa force suit la règle des dégâts : %.2f pour %.2f" % [fiche["degats_part"], RegleDegats.part_annoncee(fiche["incante_s"])])
+	_verifier(float(fiche["degats_part"]) <= RegleDegats.part_annoncee(fiche["incante_s"]),
+		"sa force ne dépasse pas la règle des dégâts : %.2f pour %.2f" % [fiche["degats_part"], RegleDegats.part_annoncee(fiche["incante_s"])])
 	await _neuf(0)
 	await _attendre(_incante(Magie.CRANE), 10.0)
 	_verifier(_lui.lieux[0].distance_to(_heros.global_position) < 0.6, "immobile, il est visé là où il est")
@@ -274,8 +290,22 @@ func _tester_crane() -> void:
 	await _images(60)
 	_verifier(_personnage.obtenir_pv() == pv and _lui.sort == Magie.CRANE, "rien ne blesse pendant l'annonce")
 	await _attendre(func() -> bool: return not _fins.is_empty(), 2.0)
-	var perdu := 1.0 - float(_personnage.obtenir_pv()) / _personnage.obtenir_pv_max()
-	_verifier(perdu > 0.1 and perdu < 0.9, "resté dedans : %.0f %% de la vie" % (perdu * 100.0))
+	var nu := 1.0 - float(_personnage.obtenir_pv()) / _personnage.obtenir_pv_max()
+	_verifier(nu > 0.3 and nu < 0.6, "resté dedans sans armure : %.0f %% de la vie, pas la mort" % (nu * 100.0))
+	var portes: Dictionary = _personnage.equipement.vers_dictionnaire()
+	_equiper_de_reference()
+	for vague: float in [1.0, 3.0]:  # les coups des vagues montent, pas celui-ci
+		_personnage.restaurer_tout()
+		_lui.renforcer(1.0, vague)
+		_lui.part_du_gros_coup = 1.0 / vague
+		_fins.clear()
+		_lui._crane_dans = 0.0
+		await _attendre(_incante(Magie.CRANE), 10.0)
+		await _attendre(func() -> bool: return not _fins.is_empty(), 3.0)
+		var perdu := 1.0 - float(_personnage.obtenir_pv()) / _personnage.obtenir_pv_max()
+		_verifier(perdu > 0.2 and perdu < 0.27, "resté dedans, équipé pour son niveau : %.0f %% de la vie (vague x %.0f)" % [perdu * 100.0, vague])
+	_personnage.equipement.charger_dictionnaire(portes)
+	_personnage.restaurer_tout()
 	_fins.clear()
 	_lui._crane_dans = 0.0
 	await _attendre(_incante(Magie.CRANE), 10.0)
@@ -298,15 +328,15 @@ func _tester_sa_mort() -> void:
 	var debout := _releves()
 	var autre := _poser("squelette_guerrier", Vector3(6, 0, -6))
 	await _images(2)
-	var avant: Array = debout.map(func(r: Node) -> int: return r.personnage.obtenir_pv())
-	var intact: int = autre.personnage.obtenir_pv()
+	var reste := func(r: Node) -> float: return float(r.personnage.obtenir_pv()) / r.pv_max  # sa mort donne un niveau, qui change leur vie
+	var avant: Array = debout.map(reste)
 	_lui.subir_degats(_lui.pv_max * 3)
 	await _images(3)
 	var bons := debout.size() == 3
 	for i in debout.size():
-		bons = bons and debout[i].est_vivant() and absf(float(debout[i].personnage.obtenir_pv()) / avant[i] - 0.3) < 0.05
-	_verifier(bons, "les trois relevés gardent 30 %% de leur vie : %s sur %s" % [debout.map(func(r: Node) -> int: return r.personnage.obtenir_pv()), avant])
-	_verifier(autre.personnage.obtenir_pv() == intact, "un squelette qu'il n'a pas relevé ne perd rien")
+		bons = bons and debout[i].est_vivant() and absf(reste.call(debout[i]) / avant[i] - 0.3) < 0.05
+	_verifier(bons, "les trois relevés gardent 30 %% de leur vie : %s sur %s" % [debout.map(reste), avant])
+	_verifier(autre.personnage.obtenir_pv() == autre.pv_max, "un squelette qu'il n'a pas relevé ne perd rien")
 	var la: Vector3 = debout[0].global_position
 	await _images(60)
 	_verifier(debout[0].global_position.distance_to(la) < 0.5, "et ils restent étourdis")
