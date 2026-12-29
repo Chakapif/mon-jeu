@@ -34,7 +34,7 @@ void fragment() {
 		// Posée : elle ne bouge plus.
 		float n = texture(bruit, place * 0.21).r;
 		float fin = texture(bruit, place * 0.9).b;
-		voile = vif * smoothstep(0.35, 0.7, n) * (0.18 + 0.3 * fin);
+		voile = vif * smoothstep(0.35, 0.7, n) * (0.30 + 0.35 * fin);
 	}
 	ALBEDO = poudre * voile;
 	ALPHA = voile;

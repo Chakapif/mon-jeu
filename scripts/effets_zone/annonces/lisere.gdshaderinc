@@ -10,6 +10,7 @@ uniform int geste = 0;
 uniform vec3 lisere : source_color = vec3(0.45, 0.06, 0.01);
 uniform vec3 lisere_vif : source_color = vec3(0.75, 0.22, 0.07);
 uniform float epais_m = 0.12;    // au plus large
+uniform float epais_min_m = 0.012;  // esquiver : et au plus mince, là où la braise s'éteint presque
 uniform float eclaire_m = 0.9;   // parer : jusqu'où il éclaire la pierre, vers le dedans
 uniform float brise = 0.0;       // parer : 0, un trait d'un seul tenant ; 1, des éclats de trait
 uniform float veines_or = 0.0;   // parer : la lumière est dans les fentes du sol (sol.gdshader)
@@ -43,7 +44,7 @@ void poser_le_lisere(float dedans, float le_long, float pixel, inout vec3 lumier
 		} else {
 			float n = textureLod(bruit, vec2(le_long * 0.11, 0.3), 1.0).r;
 			float net = textureLod(bruit, vec2(le_long * 0.47, 0.7), 0.0).b;
-			float large = max(0.012 + (epais_m - 0.012) * net * net * smoothstep(0.25, 0.6, n), pixel * 1.1);
+			float large = max(epais_min_m + (epais_m - epais_min_m) * net * net * smoothstep(0.25, 0.6, n), pixel * 1.1);
 			float trait = 1.0 - smoothstep(large, large + max(pixel, 0.015), dedans);
 			float vif = smoothstep(0.35, 0.7, textureLod(bruit, vec2(le_long * 0.23, TIME * 0.06), 0.5).r);
 			// Une ombre serrée le détache d'un sol clair, et de la lumière du boss.
