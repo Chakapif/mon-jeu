@@ -6,6 +6,9 @@ extends "res://scripts/test_donjon_ouvert.gd"
 
 ## Les quatre tours au bord de la carte : le canon doit aider à les rejoindre.
 const TOURS := {"Nord": Vector2(0, -172), "Est": Vector2(172, 0), "Sud": Vector2(0, 172), "Ouest": Vector2(-172, 0)}
+## Les angles qui y mènent par-dessus le château, mesurés sur la carte d'essai. Sans ces tours,
+## _viser() choisit un tir rasant, que le bord d'un toit peut arrêter.
+const PAR_DESSUS := {"Nord": 60.0, "Est": 48.0, "Sud": 65.0, "Ouest": 62.0}
 
 var _canon: Node3D
 var _vol: Node3D
@@ -23,7 +26,8 @@ func _lancer() -> void:
 	var ici := _canon.global_transform
 	_calmer()
 	await _tester_entrer_sortir()
-	await _tester_tirs()
+	await _tester_tirs(PAR_DESSUS)
+	await _mesurer_un_tir_rasant()
 	await _tester_bord()
 
 	print("\n-- Carte d'essai --")
@@ -179,12 +183,28 @@ func _tester_portee() -> void:
 	_canon.sortir()
 
 
-func _tester_tirs() -> void:
+## Un tir au ras des toits : la courbe est un trait, le héros est plus large. Seulement mesuré.
+func _mesurer_un_tir_rasant() -> void:
+	await _entrer()
+	await _viser(TOURS["Est"])
+	var angle: float = _canon.angle
+	var prevue: Vector3 = _canon.courbe[-1]
+	_canon.permis = true
+	await _clic()
+	var lu := await _voler()
+	print("MESURE tir rasant vers l'est, angle %.0f° : anneau en %s, posé en %s" % [angle, prevue.snappedf(0.1), lu["fin"].snappedf(0.1)])
+
+
+func _tester_tirs(angles := {}) -> void:
 	print("\n-- Tirer --")
 	root.get_node("Joueur").personnage.invulnerable = false
 	for nom: String in ["Sud", "Nord", "Est", "Ouest"]:
 		await _entrer()
 		await _viser(TOURS[nom])
+		if angles.has(nom):
+			_canon.angle = angles[nom]
+			_canon._orienter()
+			await _images(3)
 		var prevue: Vector3 = _canon.courbe[-1]
 		var pv: int = root.get_node("Joueur").personnage.obtenir_pv()
 		_canon.permis = true
