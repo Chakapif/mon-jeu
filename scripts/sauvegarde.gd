@@ -151,6 +151,9 @@ var chateau := {}
 ## Où en est chaque lieu vivant (lieux/lieu_vivant.gd) : id -> {"etape", "memoire"}. Dans
 ## la partie, donc perdu avec elle.
 var lieux: Dictionary = {}
+## Les coffres vidés (coffre.gd) : chemin du coffre -> secondes avant qu'il se remplisse. Dans
+## la partie, donc perdu avec elle.
+var coffres: Dictionary = {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
@@ -245,6 +248,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 		var jetes := au_sol
 		var degats := chateau
 		var visites := lieux
+		var vides := coffres
 		_vider_la_carte()
 		var neuf := Joueur.new()
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
@@ -260,6 +264,7 @@ func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 			au_sol = jetes
 			chateau = degats
 			lieux = visites
+			coffres = vides
 			compte = compte_d_avant
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
@@ -275,6 +280,7 @@ func _vider_la_carte() -> void:
 	au_sol = []
 	chateau = {}
 	lieux = {}
+	coffres = {}
 
 
 # Le secours est encore la partie perdue.
@@ -610,6 +616,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["chateau"] = chateau
 	if not lieux.is_empty():
 		partie["lieux"] = lieux
+	if not coffres.is_empty():
+		partie["coffres"] = coffres
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
@@ -774,6 +782,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
 	chateau = _lire_chateau(partie.get("chateau", {}), abimes)
 	lieux = _lire_lieux(partie.get("lieux", {}), abimes)
+	coffres = _lire_coffres(partie.get("coffres", {}), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -833,6 +842,17 @@ func _lire_lieux(lus, abimes: Array) -> Dictionary:
 			bons[id] = lus[id]
 	if not lus is Dictionary or bons.size() < lus.size():
 		abimes.append("lieux")
+	return bons
+
+
+# Un coffre illisible est plein.
+func _lire_coffres(lus, abimes: Array) -> Dictionary:
+	var bons := {}
+	for cle in (lus if lus is Dictionary else {}):
+		if lus[cle] is float and lus[cle] > 0.0 and lus[cle] < 86400.0:
+			bons[cle] = lus[cle]
+	if not lus is Dictionary or bons.size() < lus.size():
+		abimes.append("coffres")
 	return bons
 
 

@@ -384,6 +384,8 @@ func fouiller(corps: Node3D) -> bool:
 			get_node("/root/Debug").noter("butin", "%s : trop loin pour fouiller, à %.1f m" % [
 				get_node("/root/Debug").id_et_lieu(corps), _distance(corps)])
 		return false
+	if corps.has_method("s_ouvrir"):
+		corps.s_ouvrir(_joueur)
 	if corps.butin.has(Larcin.VOLE):
 		return _reprendre_l_objet_vole(corps)
 	var trouve: Dictionary = corps.butin
