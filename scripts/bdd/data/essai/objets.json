@@ -13,8 +13,8 @@
 		"degats": 10
 	},
 	{ "id": "epee", "rythme": 1.0, "balayage": 0.15 },
-	{ "id": "hache", "degats": 10, "rythme": 1.5, "balayage": 0.3 },
-	{ "id": "dague", "degats": 10, "rythme": 0.6 },
+	{ "id": "hache", "degats": 10, "rythme": 1.5, "balayage": 0.3, "recul_coup": 0.5 },
+	{ "id": "dague", "degats": 10, "rythme": 0.6, "force": 1.05, "portee_coup": 2.0 },
 	{ "id": "baton", "degats": 10 },
 	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },
 	{ "id": "bouclier_rond", "armure": 38 },

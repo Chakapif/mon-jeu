@@ -31,6 +31,21 @@
 			"nom": "Hache : part du coup aux voisins",
 			"fichier": "scripts/bdd/data/objets.json",
 			"cle": "hache.balayage"
+		},
+		{
+			"nom": "Dague : portée du coup (m)",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "dague.portee_coup"
+		},
+		{
+			"nom": "Hache : recul de chaque coup (m)",
+			"fichier": "scripts/bdd/data/objets.json",
+			"cle": "hache.recul_coup"
+		},
+		{
+			"nom": "Recul de la touche 1 : au plus tant de fois celui de l'épée",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "rythme_recul_max"
 		}
 	],
 	"etat": "jouable",
