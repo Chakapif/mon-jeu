@@ -106,6 +106,8 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 		_combat._occupe = 0.0
 		_combat._effet_dans = -1.0
 		_combat._recharges.clear()
+		if not _ennemi.est_vivant():  # un sort d'avant l'a tué
+			_ennemi = _ennemi_vivant()
 		_ennemi.personnage.restaurer_tout()
 		_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -_a_quelle_distance(capacite))
 		await _attendre(0.1)
@@ -342,12 +344,12 @@ func _tester_capacites() -> void:
 		if capacite.get("incantation_s", 0.0) > 0.0:  # le son vient quand le sort part
 			await _attendre(capacite["incantation_s"] + 0.1)
 		_verifier(capacite.get("son", capacite["id"]) in _entendus(), "capacité %s" % capacite["id"])
-		await _attendre(1.2)
-		_combat.interrompre()  # un bouclier encore levé arrêterait la suite
-		if capacite.get("cible_obligatoire", false):  # la suite le retrouve comme avant
-			_ennemi.personnage.restaurer_tout()
+		if capacite.get("cible_obligatoire", false):  # coupé avant le coup : la suite retrouve l'ennemi vivant, à sa place
+			_combat.interrompre()
 			_ennemi.global_position = place
 			_joueur.get_node("Ciblage").choisir(null)
+		await _attendre(1.2)
+		_combat.interrompre()  # un bouclier encore levé arrêterait la suite
 	personnage.definir_mana(0)
 	_combat._recharges.clear()
 	_entendus()
