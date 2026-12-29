@@ -43,8 +43,8 @@
 			},
 			"brume": {
 				"debut_m": 14.0,
-				"fin_m": 270.0,
-				"courbe": 0.7,
+				"fin_m": 560.0,
+				"courbe": 0.8,
 				"opacite": 0.96,
 				"soleil": 0.22
 			},
@@ -85,7 +85,7 @@
 				"opacite": 0.3,
 				"embruns": 0.5
 			},
-			"gres": "9c9286"
+			"gres": "7d7265"
 		},
 		"nuit": {
 			"_": "La nuit claire et froide : la lune rase les dunes, le mur de sable est encore loin.",

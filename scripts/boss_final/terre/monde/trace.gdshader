@@ -32,6 +32,6 @@ void fragment() {
 	vec2 p = (UV - 0.5) * vec2(1.05, 1.45);
 	float h = fond(p);
 	vec2 g = vec2(fond(p + vec2(0.03, 0.0)) - h, fond(p + vec2(0.0, 0.03)) - h) / 0.03;
-	float ombre = clamp(dot(g, lumiere) * 0.16, 0.0, 0.5);  // la paroi du côté du soleil ne le voit pas
+	float ombre = clamp(dot(g, lumiere) * 0.10, 0.0, 0.3);  // la paroi du côté du soleil ne le voit pas
 	ALBEDO = vec3(1.0 - (0.16 * -h + ombre) * frais * smoothstep(0.75, 0.5, max(abs(p.x), abs(p.y))));
 }

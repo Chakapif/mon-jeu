@@ -22,6 +22,7 @@ const SABLE := preload("res://scripts/boss_final/terre/monde/sable.gdshader")
 const VOILE := preload("res://scripts/boss_final/terre/monde/voile.gdshader")
 const COUPOLE := preload("res://scripts/boss_final/terre/monde/ciel.gdshader")
 const TROUS := 8  # comme dans sable.gdshader
+const GRIS_DU_GRAIN := 0.244  # moyenne de sable_grain.webp, en lumière linéaire
 
 static var _simple: StandardMaterial3D
 static var _lointaine := {}  # matière -> la même, passée par la distance
@@ -62,7 +63,10 @@ static func sable_simple() -> StandardMaterial3D:
 	if _simple == null:
 		_simple = StandardMaterial3D.new()
 		_simple.albedo_texture = load(DOSSIER + "sable_grain.webp")
-		_simple.albedo_color = couleur_du_sable().lightened(0.25)
+		# L'image est un gris moyen : on le retire, pour retomber sur la couleur du sol.
+		var voulue := couleur_du_sable().srgb_to_linear() / GRIS_DU_GRAIN
+		voulue.a = 1.0
+		_simple.albedo_color = voulue.linear_to_srgb()
 		_simple.normal_enabled = true
 		_simple.normal_texture = load(DOSSIER + "sable_meuble.webp")
 		_simple.normal_scale = 2.0
@@ -98,7 +102,7 @@ static func bosse(rayon: float, haut: float) -> ArrayMesh:
 			var angle := float(j % cotes) / cotes * TAU
 			var r := rayon * 1.4 * part * (1.0 + 0.10 * bruit.get_noise_2d(sin(angle) * 2.0, cos(angle) * 2.0) * part)
 			var ici := Vector3(sin(angle) * r, 0.0, cos(angle) * r)
-			var y := pow(0.5 + 0.5 * cos(minf(part, 1.0) * PI), 0.8) * haut
+			var y := pow(0.5 + 0.5 * cos(minf(part, 1.0) * PI), 0.65) * haut * 0.94
 			y += (0.30 * bruit.get_noise_2d(ici.x * 1.3, ici.z * 1.3) + 0.10 * bruit.get_noise_2d(ici.x * 4.0, ici.z * 4.0)) * haut * (1.0 - part)
 			outil.set_smooth_group(0)
 			outil.add_vertex(ici + Vector3.UP * (y - 0.05 * part))
