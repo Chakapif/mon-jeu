@@ -1,7 +1,8 @@
 [
 	{
 		"id": "boule_de_feu",
-		"explication": "Explose et touche aussi les ennemis autour. Se prépare même en fuyant.",
+		"explication": "Part là où tu regardes, explose et touche aussi les ennemis autour. Se prépare même en fuyant.",
+		"visee": "camera",
 		"annulee_en_bougeant": false,
 		"degats": 280,
 		"degats_explosion": 120,

@@ -16,7 +16,8 @@ extends Node
 ##   effet          "frappe" | "dash" | "projectile" | "eclair" | "blocage"
 ##   duree_blocage  (blocage) secondes pendant lesquelles tous les dégâts sont
 ##                  arrêtés ; la recharge commence à la fin
-##   visee          "ennemi_proche" (se tourne vers lui) | "devant"
+##   visee          "ennemi_proche" (se tourne vers lui) | "devant" | "camera" (là où
+##                  elle regarde quand le sort part, ou l'ennemi cliqué : viseur.gd)
 ##   cible_obligatoire  sans ennemi désigné (et à portée), la capacité ne part
 ##                  pas : ni geste, ni recharge, ni mana
 ##   marge_impact   (frappe) un coup lancé à portée touche encore si la cible
@@ -268,7 +269,7 @@ func lancer(id: String) -> bool:
 			_joueur.get_node("Ciblage").message("Trop loin")
 			capacite_refusee.emit(capacite)
 			return _refuser(capacite, "trop loin")
-	if designee != null and _a_distance(capacite):
+	if designee != null and _a_distance(capacite) and capacite.get("visee", "") != "camera":
 		var refus := _refus_de_visee(designee, capacite)
 		if refus != "":
 			_joueur.get_node("Ciblage").message(refus)
@@ -783,7 +784,14 @@ func _tirer() -> void:
 	var direction := _devant()
 	if _en_vol_de_combat():
 		direction = -get_viewport().get_camera_3d().global_basis.z
-	if is_instance_valid(_cible) and _cible.est_vivant():
+	var a_la_camera: bool = pouvoirs != null and _en_cours.get("visee", "") == "camera"
+	if a_la_camera:
+		var visee: Dictionary = pouvoirs.viseur.viser(_en_cours)
+		direction = visee["direction"]
+		_cible = visee["cible"]
+		_cible_designee = _cible != null
+		regarder(direction)
+	elif is_instance_valid(_cible) and _cible.est_vivant():
 		_tourner_vers(_cible.global_position - _joueur.global_position)
 		direction = (_cible.global_position + HAUTEUR_TIR - depart).normalized()
 	var projectile := Projectile.new()
@@ -806,7 +814,9 @@ func _tirer() -> void:
 		projectile.atteignables = pouvoirs.ennemis_atteignables
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
-	if is_instance_valid(_cible):
+	if a_la_camera and not _cible_designee:
+		projectile.portee = _en_cours["portee"] + 1.0  # jusqu'au sol, où le rond l'annonce
+	elif is_instance_valid(_cible):
 		projectile.portee += _epaisseur(_cible)
 	projectile.degats = _degats("degats")
 	projectile.fiche = _en_cours

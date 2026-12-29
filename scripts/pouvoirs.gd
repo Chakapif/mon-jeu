@@ -34,6 +34,7 @@ const HacheVolante := preload("res://scripts/hache_volante.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Tourbillon := preload("res://scripts/tourbillon.gd")
 const Ultimes := preload("res://scripts/ultimes.gd")
+const Viseur := preload("res://scripts/viseur.gd")
 const BOULE := "boule_de_feu"
 ## La hache part et revient à hauteur de poitrine.
 const HAUTEUR := Vector3(0.0, 1.1, 0.0)
@@ -51,6 +52,7 @@ const CLIGNOTEMENT_S := 0.2
 var jauge := 0.0
 var _en_retard := 0.0  # part de jauge gagnée sur un boss énorme, pas encore versée
 var ultimes: Node
+var viseur: Node
 var encaisse: Node
 
 var _combat: Node
@@ -98,6 +100,8 @@ func _ready() -> void:
 	ultimes = Ultimes.new()
 	ultimes.name = "Ultimes"
 	add_child(ultimes)
+	viseur = Viseur.new()
+	add_child(viseur)
 	add_child(ElanCharge.new())
 	encaisse = Encaisse.new()
 	add_child(encaisse)
