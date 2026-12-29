@@ -29,6 +29,8 @@ uniform vec4 reglage_r = vec4(1.0);
 uniform float part_b = 0.5;
 uniform float relief = 0.9;
 uniform vec3 herbe_loin = vec3(0.17, 0.13, 0.08); // couleur moyenne de l'herbe
+uniform vec3 paille = vec3(1.0);    // les mêmes que l'herbe (sol_lande.gd les recopie)
+uniform vec3 vert_gris = vec3(1.0);
 uniform float herbe_fin = 28.0; // là où s'arrête le tapis d'herbe (m)
 uniform float niveau_eau = -1000.0; // l'eau mouille le sol jusqu'à « berge » mètres au-dessus
 uniform float berge = 0.38;
@@ -132,10 +134,16 @@ void fragment() {
 	// au-delà du tapis d'herbe, le sol prend la couleur de l'herbe : la plaine ne change pas de teinte
 	float au_loin = smoothstep(herbe_fin * 0.45, herbe_fin, length(VERTEX)) * m.g * (1.0 - m.r);
 	if (monde_de_donnees) { au_loin *= 1.0 - smoothstep(0.15, 0.30, pente); } // pas sur une paroi
-	col = mix(col, herbe_loin * region * mix(0.7, 1.3, large * 0.5 + large2 * 0.5), au_loin * 0.8);
+	if (au_loin > 0.01) { // mêmes taches de paille et de vert gris que l'herbe, et des touffes serrées
+		float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
+		vec2 touffes = texture(variation, tourne * p / 9.0).rg;
+		vec3 loin = herbe_loin * region * mix(paille, vert_gris, smoothstep(0.2, 0.8, tache + touffes.g - 0.5));
+		loin *= mix(0.45, 1.5, touffes.r) * mix(0.75, 1.25, large * 0.5 + large2 * 0.5) * mix(0.6, 1.5, smoothstep(0.03, 0.32, hb));
+		col = mix(col, loin, au_loin * 0.92);
+	}
 	// la berge : terre gorgée d'eau, bord irrégulier
 	float sec = smoothstep(0.03, berge, monde.y - niveau_eau - (large - 0.5) * 0.10);
-	col *= mix(0.42, 1.0, sec);
+	col *= mix(0.65, 1.0, sec);
 	ALBEDO = col;
 	EMISSION = col * lueur;
 	ROUGHNESS = 1.0;

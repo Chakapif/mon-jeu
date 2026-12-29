@@ -1,7 +1,7 @@
 {
 	"id": "sol_lande",
-	"nom": "Sol gris et herbe rousse",
-	"description": "Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe sèche et rousse que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.",
+	"nom": "Sol gris et herbe sèche",
+	"description": "Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.",
 	"ou": "Partout sur la carte d'essai, sauf dans la cour du château, sur les chemins et dans l'eau.",
 	"lieu": null,
 	"comment": "Marcher dans la plaine puis au bord du lac. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.",
