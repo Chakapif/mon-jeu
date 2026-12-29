@@ -200,10 +200,10 @@ func _tester_la_morsure() -> void:
 		loup.vie = 1.0
 		ralenti[0] = ralenti[0] or loup._retient_dans > 0.0
 	var regle: Dictionary = Loup.reglages()["morsure"]
-	_verifier(morsures.size() >= 3 and morsures.size() <= 6, "%d morsures en 12 s" % morsures.size())
+	_verifier(morsures.size() >= 3 and morsures.size() <= 6, "%d morsures en 12 s (la proie finit à l'état %d)" % [morsures.size(), ennemi.etat])
 	_verifier(ralenti[0], "il retient sa proie")
 	var heros: float = loup.RegleDegats.reglage("budget_par_seconde") * _moi.personnage.degats_portes(100, 0) / 100.0
-	var part: float = morsures[0] / float(regle["recharge_s"]) / heros
+	var part: float = (morsures[0] if not morsures.is_empty() else 0.0) / float(regle["recharge_s"]) / heros
 	_verifier(part > 0.07 and part < 0.13, "il fait %.0f %% des dégâts du héros" % (part * 100.0))
 	ennemi.queue_free()
 	await _pas(5)
