@@ -1,0 +1,49 @@
+{
+	"_": "Le labyrinthe de l'île (scripts/mondes/labyrinthe.gd). Mètres, secondes, degrés. x vers l'est, z vers le sud, 0,0 sous la tour. Tout est provisoire.",
+	"terrain": { "centre": [0, 0], "cote_m": 320, "pas_m": 1.0, "niveau_eau": 0.0 },
+	"matieres": {
+		"base": { "image": "res://assets/lieux/labyrinthe/sable.webp", "relief": "res://assets/lieux/labyrinthe/sable_relief.webp", "taille_m": 2.5, "teinte": [0.62, 0.56, 0.48, 0.9] },
+		"terre": { "image": "res://assets/lieux/labyrinthe/paves.webp", "relief": "res://assets/lieux/labyrinthe/paves_relief.webp", "taille_m": 3.0, "teinte": [0.86, 0.80, 0.72, 0.85] },
+		"roche": { "image": "res://assets/lieux/labyrinthe/gres.webp", "relief": "res://assets/lieux/labyrinthe/gres_relief.webp", "taille_m": 7.0, "teinte": [0.72, 0.66, 0.58, 0.9] },
+		"vegetation": { "image": "res://assets/matieres/herbe.webp", "taille_m": 3.0, "teinte": [0.52, 0.47, 0.30, 0.35] },
+		"force_relief": 1.3, "nuances": 0.16, "lueur": 0.05
+	},
+	"eau": { "eau_claire": [0.10, 0.26, 0.30, 0.86], "eau_profonde": [0.03, 0.10, 0.16, 0.97] },
+	"_plan": "Le quadrillage : « large » cases d'ouest en est, « long » du nord au sud, une tous les « pas_m ». L'entrée est au milieu du bord sud, la sortie au milieu du bord nord. « salles » : des cases réunies, [colonne, rang, largeur, longueur] depuis le coin nord-ouest.",
+	"plan": {
+		"pas_m": 9.0, "large": 11, "long": 13, "sol_m": 12.0, "epais_m": 1.9, "haut_m": 7.0,
+		"salles": {
+			"tour": [4, 5, 3, 3],
+			"colonnes": [1, 9, 2, 2],
+			"bassin": [8, 9, 2, 2],
+			"statues": [8, 2, 2, 2],
+			"jardin": [1, 2, 2, 2]
+		},
+		"_pleine": "La case de la tour : on en fait le tour.",
+		"pleine": [5, 6],
+		"_fermee": "Cette salle se ferme entièrement un mugissement sur deux, sauf si le fil y passe.",
+		"fermee": "bassin"
+	},
+	"_murs": "« toutes_les_s » : d'un mugissement à l'autre. « annonce_s » : la poussière monte au pied des murs qui vont bouger. « bouge_s » : le temps d'un mur pour sortir de terre ou y rentrer. « boucles » : part de passages ouverts en plus du strict nécessaire.",
+	"murs": { "toutes_les_s": 24.0, "annonce_s": 1.6, "bouge_s": 2.6, "boucles": 0.12 },
+	"_fil": "« long_m » : ce que le héros déroule ; au-delà, le bout le plus ancien se détache. « pas_m » : d'un point à l'autre. « reprend_m » : à cette distance d'un ancien point du fil, il se rembobine.",
+	"fil": { "long_m": 60.0, "pas_m": 0.5, "reprend_m": 2.0 },
+	"_mer": "Tombé de l'île, on est remis au bord ; « part » : ce que ça coûte de sa vie.",
+	"mer": { "y": -1.2, "part": 0.1 },
+	"_zone_des_chemins": "Où marchent les ennemis : coin x, y, z, puis largeur, hauteur, longueur (m).",
+	"zone_des_chemins": [-52, 9, -100, 104, 8, 162],
+	"_boss": "Le script du combat du parvis (voir monde_visite.gd). Vide : personne n'y attend.",
+	"boss": "",
+	"message": "Le fil retient les murs. Là où il ne passe pas, ils bougent.",
+	"_ennemis": "Peu nombreux et solides : vie et force multiplient la fiche de pnjs.json. Au milieu d'une case, jamais sous un mur.",
+	"ennemis": [
+		{ "groupe": "colonnes", "id": "squelette_hache_bouclier", "x": -31, "z": 33, "vie": 2.2, "force": 1.3 },
+		{ "groupe": "colonnes", "id": "squelette_arbaletrier", "x": -27, "z": 25, "vie": 1.8, "force": 1.2 },
+		{ "groupe": "tour", "id": "squelette_chevalier", "x": -9, "z": 0, "vie": 1.6, "force": 1.2 },
+		{ "groupe": "tour", "id": "squelette_hache_bouclier", "x": 9, "z": 3, "vie": 2.4, "force": 1.4 },
+		{ "groupe": "jardin", "id": "squelette_bretteur", "x": -31, "z": -31, "vie": 2.6, "force": 1.4 },
+		{ "groupe": "statues", "id": "squelette_guerrier", "x": 32, "z": -27, "vie": 2.6, "force": 1.4 },
+		{ "groupe": "couloirs", "id": "squelette_guerrier", "x": 0, "z": -36, "vie": 2.6, "force": 1.4 },
+		{ "groupe": "couloirs", "id": "squelette_arbaletrier", "x": 18, "z": -45, "vie": 1.8, "force": 1.2 }
+	]
+}
