@@ -32,6 +32,7 @@ const Espace := preload("res://scripts/duel_dragons/espace_libre.gd")
 const Griffes := preload("res://scripts/duel_dragons/griffes_annoncees.gd")
 const Moments := preload("res://scripts/duel_dragons/moments_dragons.gd")
 const Vol := preload("res://scripts/duel_dragons/vol_vorndrak.gd")
+const Arbres := preload("res://scripts/arbres.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
@@ -92,6 +93,11 @@ var _pique_du_duel: Dictionary
 var _pique_en_route: Dictionary  # seul, sur le chemin du lac et d'île en île
 var _braise: Node3D
 var _a_commence := false      # l'essai a vu l'évènement ouvert
+var _rage := false            # la charge en cours est sa charge rageuse
+var _rage_dans := 0.0         # secondes avant la prochaine
+var _dernier_mur: Object = null  # ce que _mur_devant() a vu de plus proche
+var _butoir: Object = null    # ce que la charge en cours va percuter ; null : la rive
+var _brises: Array[StaticBody3D] = []  # les rochers qu'elle a brisés : ils reviennent au combat suivant
 var _retire := false          # Vorndrak s'est retiré au loin
 var _retire_s := 0.0          # depuis combien de temps
 var _au_large := Vector3.ZERO  # où il se tient alors, depuis le joueur
@@ -159,6 +165,7 @@ func _physics_process(delta: float) -> void:
 		attaques.reglages["pique"] = _pique_du_duel if _a_deux else _pique_en_route
 	if mene_cethiel():
 		moments.suivre()
+	_rage_dans = maxf(_rage_dans - delta, 0.0) if seule() else float(reglages["rage"]["premiere_s"])
 	if _a_deux:
 		_diriger(delta)
 
@@ -492,6 +499,11 @@ func _adopter() -> void:
 
 func _commencer() -> void:
 	noter("Cethiel et Vorndrak se battent ensemble")
+	for rocher in _brises:
+		var mineur := get_tree().get_first_node_in_group("mineur")
+		if mineur != null and is_instance_valid(rocher):
+			mineur.remettre(rocher)
+	_brises.clear()
 	cethiel.add_to_group(SignesControles.SANS_MOT)  # rien d'écrit au-dessus d'elle ; Vorndrak n'a pas de contrôles
 	attaques._prevus.clear()
 	espace.mesurer_tout(joueur, _feux(), attaques._horloge)
@@ -637,8 +649,43 @@ func choisir() -> void:
 	cethiel._entrer(cethiel.Phase.PAUSE, 0.1)
 	if griffe() or cethiel._salve.en_cours() or _a_deux and (temps != Temps.ATTAQUER or _lancee) or not espace.pret:
 		return
-	if _attaquer(moments.garder(_selon_l_espace()), "attaque"):
+	if seule() and _rage_dans <= 0.0:
+		_charger_de_rage()
+	elif _attaquer(moments.garder(_selon_l_espace()), "attaque"):
 		_lancee = true
+
+
+## Seule, elle n'a plus Vorndrak pour ouvrir sa roche : c'est le joueur qui l'ouvre. Elle
+## charge loin derrière lui ; s'il l'attire contre un grand rocher, un mur ou la rive, elle
+## s'y fracasse et le rocher se brise. Dans le vide, rien ne s'ouvre.
+func _charger_de_rage() -> void:
+	_rage_dans = float(reglages["rage"]["tous_les_s"])
+	_preparer_la_charge()
+	_rage = true
+	noter("Cethiel, seule : charge rageuse")
+	attaque_choisie.emit("charge rageuse")
+
+
+## Va-t-elle charger de rage d'ici [param secondes] ?
+func rage_bientot(secondes: float) -> bool:
+	return seule() and (_rage or _rage_dans <= secondes)
+
+
+## Mètres que son museau ferait dans cette direction avant de se fracasser ; INF : rien.
+func jusqu_au_butoir(devant: Vector3, longueur: float) -> float:
+	var eau: float = cethiel._avant_l_eau(devant, longueur)
+	return minf(_mur_devant(longueur, devant), eau if eau < longueur else INF)
+
+
+# Le rocher qu'elle vient de percuter se fend et ne barre plus le chemin (mineur.gd).
+func _briser_le_rocher() -> void:
+	var rocher := _butoir as StaticBody3D
+	if not is_instance_valid(rocher) or not Arbres.est_un_arbre(rocher, Arbres.ROCHER):
+		return
+	var mineur := get_tree().get_first_node_in_group("mineur")
+	if mineur != null and mineur.renverser(rocher, cethiel.avant(), false):
+		_brises.append(rocher)
+		noter("un rocher se brise")
 
 
 # --- Vorndrak ferme ---------------------------------------------------------------------
@@ -885,6 +932,7 @@ func _souffler(variante: String) -> bool:
 func _preparer_la_charge() -> void:
 	cethiel._annuler_attaque()
 	_choc = false
+	_rage = false
 	_percee = null
 	var duree := _duree("charge")
 	cethiel._entrer(cethiel.Phase.BALANCE, duree)
@@ -993,7 +1041,9 @@ func _figer_le_souffle() -> void:
 func _figer_la_charge(loin: float) -> void:
 	var charge: Dictionary = cethiel.reglages["charge"]
 	var voulue := maxf(float(charge["distance_min"]), loin + float(charge["depassement"]))
-	if _percee != null:
+	if _rage:
+		voulue = maxf(voulue, loin + float(reglages["rage"]["depasse_m"]))
+	elif _percee != null:
 		voulue = loin - cethiel._avant_du_corps()
 		_percee = null
 	elif traque() or moments.fiche().get("traverse", false):
@@ -1003,9 +1053,17 @@ func _figer_la_charge(loin: float) -> void:
 			voulue = maxf(voulue, loin + feu + float(reglages["vorndrak"]["mur_boss"]["largeur_m"]))
 	var jusqu_au_mur := _mur_devant(voulue)
 	_choc = jusqu_au_mur < voulue and jusqu_au_mur >= float(reglages["roche"]["elan_m"]) and cethiel._avant_l_eau(cethiel.avant(), jusqu_au_mur) >= jusqu_au_mur
+	if _rage and not _choc:
+		# La rive l'arrête comme un mur.
+		var rive: float = cethiel._avant_l_eau(cethiel.avant(), voulue)
+		if rive < minf(voulue, jusqu_au_mur) and rive >= float(reglages["roche"]["elan_m"]):
+			_choc = true
+			jusqu_au_mur = rive
+			_dernier_mur = null
+	_butoir = _dernier_mur if _choc else null
 	cethiel._longueur = jusqu_au_mur if _choc else minf(cethiel._course_libre(voulue), jusqu_au_mur)
 	noter("charge de %.0f m, premier feu à %.0f m%s" % [cethiel._longueur, maxf(espace.jusqu_au_feu(cethiel.global_position,
-			cethiel.avant(), _feux(), attaques._horloge) - cethiel._avant_du_corps(), 0.0), ", jusqu'à un mur" if _choc else ""])
+			cethiel.avant(), _feux(), attaques._horloge) - cethiel._avant_du_corps(), 0.0), (", jusqu'à un mur" if _butoir != null else ", jusqu'à la rive") if _choc else ""])
 	var cote: Vector3 = cethiel.avant().cross(Vector3.UP).normalized() * cethiel._demi_couloir()
 	var depart: Vector3 = cethiel.global_position + cethiel.avant() * cethiel._avant_du_corps()
 	var bout: Vector3 = depart + cethiel.avant() * cethiel._longueur
@@ -1019,11 +1077,15 @@ func _mur_devant(longueur: float, devant: Vector3 = cethiel.avant()) -> float:
 	var cote: Vector3 = devant.cross(Vector3.UP).normalized() * cethiel.rayon_corps * 0.8
 	var museau: float = cethiel._avant_du_corps()
 	var plus_pres := INF
+	_dernier_mur = null
 	for k: float in [-1.0, 0.0, 1.0]:
 		var depart: Vector3 = cethiel.global_position + Vector3.UP * 1.5 + cote * k
 		var mur := Effets._rayon(cethiel, depart, depart + devant * (museau + longueur))
 		if not mur.is_empty() and mur["normal"].y < Espace.MARCHABLE:
-			plus_pres = minf(plus_pres, maxf(Bulle.distance_a_plat(depart, mur["position"]) - museau, 0.0))
+			var loin := maxf(Bulle.distance_a_plat(depart, mur["position"]) - museau, 0.0)
+			if loin < plus_pres:
+				plus_pres = loin
+				_dernier_mur = mur["collider"]
 	return plus_pres
 
 
@@ -1067,7 +1129,15 @@ func _reprendre_son_souffle() -> void:
 
 ## La charge vient de finir (boss.gd). Contre un rocher, elle s'assomme.
 func fin_de_charge() -> void:
-	if _choc:
+	var rage := _rage
+	_rage = false
+	if _choc and rage:
+		_choc = false
+		attaques._jouer_son("dragon_impact", cethiel.global_position)
+		ouvrir_la_roche(float(reglages["rage"]["ouvre_s"]), "charge rageuse")
+		_sonner(float(reglages["rage"]["sonne_s"]))
+		_briser_le_rocher()
+	elif _choc:
 		_choc = false
 		attaques._jouer_son("dragon_impact", cethiel.global_position)
 		ouvrir_la_roche(float(reglages["roche"]["choc_ouvre_s"]), "charge dans un mur")
@@ -1281,6 +1351,7 @@ func reagir(victime: String, fiche: Dictionary) -> void:
 
 
 func _sonner(duree: float) -> void:
+	_rage = false
 	cethiel._annuler_attaque()
 	cethiel._entrer(cethiel.Phase.SONNEE, duree)
 	cethiel._geste("essouffle")

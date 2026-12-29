@@ -51,6 +51,9 @@
 	"_retrait": "Si Vorndrak tombe à « envol_part » de sa vie avant la mort de Cethiel : il se retire à « loin_m », « haut_m » plus haut, à « vitesse_m_s ». Les coups déjà partis comptent encore « encore_touchable_s ». Cethiel, seule, s'énerve aussitôt et se bat comme au dernier moment.",
 	"retrait": { "loin_m": 110.0, "haut_m": 12.0, "vitesse_m_s": 25.0, "encore_touchable_s": 1.5 },
 
+	"_rage": "Sa charge rageuse, quand elle est seule (Vorndrak retiré ou mort). Toutes les « tous_les_s », la première après « premiere_s », jusqu'à « depasse_m » derrière le joueur. Contre un grand rocher, un mur ou la rive, avec assez d'élan (« elan_m » de « roche ») : roche ouverte « ouvre_s », étourdie « sonne_s », et le rocher se brise jusqu'au combat suivant. Dans le vide : rien.",
+	"rage": { "premiere_s": 3.0, "tous_les_s": 12.0, "depasse_m": 14.0, "ouvre_s": 7.0, "sonne_s": 2.5 },
+
 	"_espace": "Le terrain libre autour du joueur (espace_libre.gd) : « par_image » directions mesurées à chaque image.",
 	"espace": {
 		"directions": 16,

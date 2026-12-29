@@ -27,6 +27,9 @@ var a_l_arc := false
 var pare_les_runes := false
 ## Il frappe aussi Vorndrak quand il est posé tout près.
 var frappe_les_deux := false
+var guide_la_rage := true    ## seule, il l'attire contre un rocher ou la rive
+var _appat: Variant = null   # où il l'attend alors
+var _appat_a := -1.0
 var vise_vorndrak := false   ## à l'arc : lui d'abord, tant qu'il est là
 var tentees := 0          # parades de runes tentées
 var hasard := RandomNumberGenerator.new()
@@ -317,6 +320,18 @@ func _se_battre() -> void:
 	if ciblage.cible_actuelle() != boss:
 		ciblage.attaquer(boss)
 	var bord: float = boss.distance_bord(_heros.global_position)
+	var butoir: Variant = _ou_la_fracasser() if boss == _duel.cethiel else null
+	if butoir != null:
+		if Bulle.distance_a_plat(butoir, _heros.global_position) > 1.5:
+			var pas := _voie_vers((butoir - _heros.global_position) * Vector3(1, 0, 1))
+			if pas != Vector3.ZERO:
+				_marcher_vers(_heros.global_position + pas * 5.0)
+		if a_l_arc:
+			_tirer()
+		else:
+			_faire_face(boss.global_position)
+			_combat.lancer("lancer_poignards")
+		return
 	if a_l_arc and poste != null:
 		if Bulle.distance_a_plat(poste, _heros.global_position) > 3.0:
 			var sens := _voie_vers((poste - _heros.global_position) * Vector3(1, 0, 1))
@@ -374,6 +389,33 @@ func _ou_l_attirer() -> Variant:
 			meilleur = loin
 			choisie = point
 	return choisie
+
+
+# Seule, elle va charger : la place la plus proche d'où sa course finit contre un rocher, un
+# mur ou la rive. Il l'y attend, puis s'écarte. null : aucune, ou ce n'est pas l'heure.
+func _ou_la_fracasser() -> Variant:
+	if not guide_la_rage or not _duel.rage_bientot(4.0) or _duel.est_ouverte():
+		_appat = null
+		_appat_a = -1.0
+		return null
+	if _appat_a >= 0.0 and _temps - _appat_a < 0.5:
+		return _appat
+	_appat_a = _temps
+	_appat = null
+	var boss: Node3D = _duel.cethiel
+	var museau: float = boss._avant_du_corps()
+	var meilleur := 25.0
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var course: float = _duel.jusqu_au_butoir(sens, 30.0)
+		if course < float(_duel.reglages["roche"]["elan_m"]) + 1.0 or course > 30.0:
+			continue
+		var point: Vector3 = boss.global_position + sens * (museau + clampf(course - 3.0, 3.0, 12.0))
+		var loin := Bulle.distance_a_plat(point, _heros.global_position)
+		if course - 12.0 < float(_duel.reglages["rage"]["depasse_m"]) - 2.0 and loin < meilleur and not _dans_le_feu(point, 1.0):
+			meilleur = loin
+			_appat = point
+	return _appat
 
 
 # Quand seules les runes parées ouvrent sa roche, il tire d'assez près pour les parer.

@@ -106,7 +106,7 @@ func coup_a_deux(voulus: Array, dernier: String) -> String:
 
 
 func ouvre(evenement: String) -> bool:
-	return evenement in fiche()["ouvre"]
+	return evenement in fiche()["ouvre"] or evenement == "charge rageuse"
 
 
 ## Vorndrak plonge-t-il en ce moment ?

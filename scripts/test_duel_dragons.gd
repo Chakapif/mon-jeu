@@ -21,7 +21,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "feu_avant", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "en_route", "sur_lui_", "rage", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -38,6 +38,7 @@ var _bavard := false
 var _tours_a_l_arc := 1
 var _vie_au_vol := 1.0
 var _les_deux := false  # le pilote frappe aussi Vorndrak posé
+var _guide := true      # « sans_guide » : il n'attire jamais Cethiel contre un rocher
 var _sur_lui := false   # l'archer ne vise que Vorndrak tant qu'il est là
 var _ultime := false    # en vol, un coup ultime par vol, valant « ULTIME_S » secondes de ses coups
 var _avec := PackedStringArray()   # systèmes allumés en plus
@@ -77,6 +78,7 @@ func _lancer() -> void:
 		_bavard = _bavard or argument == "bavard"
 		_les_deux = _les_deux or argument == "les_deux"
 		_ultime = _ultime or argument == "ultime"
+		_guide = _guide and argument != "sans_guide"
 		_ennemis = _ennemis or argument == "ennemis"  # la vraie partie : ceux de la carte aussi
 	if _bavard:
 		root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
@@ -1190,6 +1192,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 	pilote.poste = _poste
 	pilote.frappe_les_deux = _les_deux
 	pilote.vise_vorndrak = _sur_lui
+	pilote.guide_la_rage = _guide
 	pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
 	pilote.hasard.seed = graine
 	_boss._salve.tirage.seed = graine
@@ -1497,6 +1500,84 @@ func _archer_au_lac() -> void:
 
 func _milieu_du_lac() -> Vector3:
 	return Vector3(100.0, -3.0, -105.0)
+
+
+## Cethiel seule charge de rage : contre un rocher, contre la rive, dans le vide.
+func _rage() -> void:
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	Commandes.executer("/dragons 1")
+	await _images(100)
+	_retrouver()
+	_heros.get_node("CombatJoueur").intouchable = true
+	var lui: Personnage = _duel.combat.cible.personnage
+	lui.definir_pv(roundi(lui.obtenir_pv_max() * 0.04))
+	for i in 60 * 12:
+		await physics_frame
+		if _duel.seule() and _attaques.phase == _attaques.Phase.REPOS:
+			break
+	_verifier(_duel.seule(), "elle est seule")
+	var rocher: StaticBody3D = _scene.find_child("RocherAbri05", true, false)
+	var mineur: Node = get_first_node_in_group("mineur")
+	_verifier(rocher != null and mineur != null, "le grand rocher du lac, et ce qui sait le briser")
+	for cas: String in ["rocher", "rive", "vide"]:
+		var place := await _placer_pour_la_rage(cas, rocher)
+		if not place:
+			_verifier(false, "aucune place pour le cas « %s »" % cas)
+			continue
+		_duel._ouverte = 0.0
+		_duel._charger_de_rage()
+		var ouverte := 0.0
+		var choc := false
+		for i in 60 * 8:
+			_boss.personnage.restaurer_tout()
+			await physics_frame
+			choc = choc or _duel._choc
+			ouverte = maxf(ouverte, _duel._ouverte)
+			if i > 60 and not _duel._rage:
+				break
+		var ouvre := ouverte >= _duel.reglages["rage"]["ouvre_s"] * 0.9
+		_verifier(ouvre == (cas != "vide") and choc == ouvre, "contre « %s » : roche ouverte %.1f s" % [cas, ouverte])
+		if cas == "rocher":
+			await _images(20)
+			var libre := PhysicsRayQueryParameters3D.create(_heros.global_position + Vector3.UP, rocher.global_position + Vector3.UP, 0xFFFFFFFF, [_heros.get_rid(), _boss.get_rid()])
+			var touche := _heros.get_world_3d().direct_space_state.intersect_ray(libre)
+			_verifier(not load("res://scripts/arbres.gd").est_debout(rocher) and (touche.is_empty() or touche["collider"] != rocher), "le rocher est brisé, on passe à travers")
+			_verifier(mineur._coupes.has(rocher) and mineur._coupes[rocher]["reste"] == INF, "il ne revient pas pendant ce combat")
+	_heros.global_position = _attaques._sol(Vector3(60.0, 12.0, -85.0))
+	Commandes.executer("/dragons 1")
+	await _images(260)
+	_retrouver()
+	_verifier(load("res://scripts/arbres.gd").est_debout(rocher), "au combat suivant, le rocher est revenu")
+
+
+# Elle et le joueur en ligne : contre le rocher, vers l'eau, ou sans rien derrière lui.
+func _placer_pour_la_rage(cas: String, rocher: StaticBody3D) -> bool:
+	var museau: float = _boss._avant_du_corps()
+	for essai in 48:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, essai * TAU / 16.0)
+		var elle := Vector3(45.0 + 8.0 * (essai / 16), 12.0, -90.0)
+		if cas == "rocher":
+			elle = rocher.global_position - sens * (museau + 14.0) + Vector3.UP * 12.0
+		_boss.global_position = _attaques._sol(elle)
+		_boss._annuler_attaque()
+		await _images(2)
+		var course: float = _duel.jusqu_au_butoir(sens, 45.0)
+		var mur: Object = _duel._dernier_mur
+		var bon := false
+		match cas:
+			"rocher":
+				bon = mur == rocher and course > 7.0 and _boss._avant_l_eau(sens, course) >= course
+			"rive":
+				bon = mur == null and course > 8.0 and course < 25.0
+			"vide":
+				bon = course == INF
+		if bon:
+			_heros.global_position = _attaques._sol(_boss.global_position + sens * (museau + minf(course - 3.0, 9.0)) + Vector3.UP * 3.0)
+			_boss._tourner_vers(sens)
+			await _images(30)
+			return true
+	return false
 
 
 ## Un archer qui ne vise que Vorndrak dès le début. « vie_au_vol=0.3 » : il commence plus bas.
