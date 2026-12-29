@@ -38,7 +38,7 @@ void fragment() {
 	float haut = mix(0.45, 1.0, large) * (0.4 + 0.6 * part);
 	float monte = pow(clamp(1.0 - lu.y / haut, 0.0, 1.0), 1.7);
 	float vif = rai * monte * smoothstep(0.0, 0.12, part) * tient() * mix(1.0, 0.35, devant) * step(dedans, 0.06);
-	vif = min(vif, 1.0);
+	vif = min(vif, 1.0) * smoothstep(3.5, 7.0, length(VERTEX));  // tout près de la caméra, ils voileraient l'image
 	vif = mix(vif, 1.0 - (1.0 - vif) * (1.0 - vif), clair);  // plus dense, là où la lumière ne suffit pas
 	ALBEDO = lisere * vif;
 	ALPHA = clamp(vif * rais_couvre, 0.0, 1.0);

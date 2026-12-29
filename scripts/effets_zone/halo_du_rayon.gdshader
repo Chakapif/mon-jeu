@@ -21,8 +21,10 @@ void vertex() {
 void fragment() {
 	vec3 regard = normalize(VIEW - long_vue * dot(VIEW, long_vue) + vec3(0.0001));
 	float face = clamp(abs(dot(NORMAL, regard)), 0.0, 1.0);
+	// Vu dans son axe, comme depuis le héros qu'il vise, le tuyau ferait un anneau : il s'éteint.
+	float de_cote = 1.0 - smoothstep(0.55, 0.85, abs(dot(VIEW, long_vue)));
 	float n = texture(bruit, vec2(UV.x + TIME * 0.2, metres * 0.04 - TIME * 1.3)).r;
 	// Rien là où le tuyau s'évase, ni tout au front : on en verrait la forme.
 	float bouts = smoothstep(0.08, 0.34, UV.y) * smoothstep(0.0, 0.25, age / part_s - UV.y);
-	ALBEDO = magie * smoothstep(0.1, 1.0, face) * face * (0.3 + 0.6 * n) * ouverture(UV.y) * bouts;
+	ALBEDO = magie * smoothstep(0.1, 1.0, face) * face * (0.3 + 0.6 * n) * ouverture(UV.y) * bouts * de_cote;
 }
