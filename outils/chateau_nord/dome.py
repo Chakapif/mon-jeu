@@ -2,7 +2,7 @@
 
 Mesures à garder, lues par scenes/tour_du_dome.tscn : la porte est vers +z, son cadre à
 z = 8,07 ; rien en deçà de 5,9 m de l'axe ; la terrasse à 33,6 m, entre six murs droits qui
-se rejoignent à 6,65 m de l'axe ; le haut des merlons à 36 m. Le cristal reste celui du jeu.
+se rejoignent à 6,65 m de l'axe ; le haut des merlons à 36 m, aux six coins. Le cristal reste celui du jeu.
 """
 from tours import *
 
@@ -82,12 +82,14 @@ def _couronne(P, r, h):
 			pts.append(((math.sin(a) * G, PARAPET, math.cos(a) * G), (math.sin(a) * k, PARAPET, math.cos(a) * k)))
 		f = [pts[0][0], pts[1][0], pts[1][1], pts[0][1]]
 		P.face(f, [(p[0], p[2]) for p in f], "pierre", .95, .25)
+	# Un merlon à chaque coin, en deux blocs : le héros saute par-dessus les six côtés, qui
+	# gardent 4 m de libre (_tester_saut de test_tour_du_dome.gd).
 	for i in range(12):
-		a = 2 * math.pi * (i + .5) / 12
+		a = math.pi / 3 * (i // 2) + (.105 if i % 2 else -.105)
 		m = (math.sin(a) * 7.55, PARAPET - .03, math.cos(a) * 7.55)
 		H = SOMMET - PARAPET - .13 if i == 0 else (SOMMET - PARAPET - .13) * Q(.9, 1)
-		boite(P, m, (2.35, H, 1.05), "pierre", tourne=a, sub=(3, 2, 1), bruit=.04, desordre=.03, taille=.6, ton=Q(.88, 1.05), faces="xXzZ")
-		boite(P, (m[0], m[1] + H - .02, m[2]), (2.5, .18, 1.2), "pierre", tourne=a, desordre=.03, ton=Q(.8, 1), fruit=.05, mousse=.4)
+		boite(P, m, (1.58, H, 1.05), "pierre", tourne=a, sub=(2, 2, 1), bruit=.04, desordre=.03, taille=.6, ton=Q(.88, 1.05), faces="xXzZ")
+		boite(P, (m[0], m[1] + H - .02, m[2]), (1.66, .18, 1.2), "pierre", tourne=a, desordre=.03, ton=Q(.8, 1), fruit=.05, mousse=.4)
 
 
 def _entree_de_la_tour(P):
