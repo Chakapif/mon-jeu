@@ -20,3 +20,4 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `opengameart/vent` | boucle de vent |
+| `objaverse/draugrs` | armure nordique réaliste, l'autre idée pour le chef des draugrs, CC-BY |
