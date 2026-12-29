@@ -40,7 +40,7 @@ func _la_cape() -> void:
 	for couleur: String in COULEURS:
 		await _style(Butin.cle("cape_elfe", couleur), "arc")
 		var course := await _courir()
-		_pouvoirs._fleches = 0
+		_pouvoirs._fleches.clear()
 		var rangs := range(1, 61).filter(func(_rang: int) -> bool: return _pouvoirs.compter_un_tir(Catalogue.obtenir_capacite("tir_puissant")))
 		var une_sur: int = COULEURS[couleur][1]
 		_verifier(absf(course - COURSE * (1.0 + COULEURS[couleur][0] / 100.0)) < 0.05 and Styles.valeur(_donnees, "nombre_sauts", 1.0) == 2.0
@@ -124,7 +124,7 @@ func _changer_de_couleur() -> void:
 	print("\n-- Changer de couleur en route --")
 	await _style("cape_elfe", "arc")
 	await _preparer()
-	_pouvoirs._fleches = 2
+	_pouvoirs._fleches = {"tir_puissant": 2}
 	var allures := []
 	Input.action_press("avancer")
 	await _temps(0.3)
@@ -136,7 +136,7 @@ func _changer_de_couleur() -> void:
 	Input.action_release("avancer")
 	_verifier(allures == [11.5, 12.5, 11.9, 12.5, 11.5], "la vitesse suit aussitôt, dans les deux sens %s" % [allures])
 	await _mettre("torse", CAPE)
-	_verifier(_pouvoirs._fleches == 2 and _pouvoirs.compter_un_tir(Catalogue.obtenir_capacite("tir_puissant")), "les flèches déjà tirées comptent encore : la troisième est dorée")
+	_verifier(_pouvoirs._fleches == {"tir_puissant": 2} and _pouvoirs.compter_un_tir(Catalogue.obtenir_capacite("tir_puissant")), "les flèches déjà tirées comptent encore : la troisième est dorée")
 
 	await _style("robe_magicien", "baton")
 	_pouvoirs._instantanee_dans = 5.0
@@ -169,7 +169,7 @@ func _ce_qu_on_lit() -> void:
 	var fautes := []
 	for couleur: String in COULEURS:
 		var valeurs: Array = COULEURS[couleur]
-		for cas in [["cape_elfe", "Elfe : +%d %% de vitesse, double saut. Avec un arc ou une arbalète, une flèche sur %d est dorée et fait le double de dégâts." % [valeurs[0], valeurs[1]]],
+		for cas in [["cape_elfe", "Elfe : +%d %% de vitesse, double saut. Une flèche ou une boule de feu sur %d est dorée et fait le double de dégâts au premier ennemi touché." % [valeurs[0], valeurs[1]]],
 				["robe_magicien", "Magicien : une boule de feu instantanée toutes les %d s, les autres préparées %d %% plus vite, +%d %% de mana." % [valeurs[2], valeurs[0], valeurs[0]]
 					+ ("" if couleur == "commun" else " Téléportation, tourbillon et bouclier magique : %d %% d'attente en moins." % DE_SES_SORTS[couleur])]]:
 			var cle := Butin.cle(cas[0], couleur)

@@ -414,7 +414,7 @@ func _hache() -> void:
 	_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "elle est revenue")
 
 
-# +50 % aux dragons et aux gardiens, avec la cuirasse et une arme de mêlée.
+# +50 % aux dragons et aux gardiens, avec la cuirasse.
 func _contre_les_boss() -> void:
 	print("\n-- Le chevalier contre les dragons et les gardiens --")
 	for cas in [["coup_simple", "epee", 65], ["coup_brutal", "epee", 240], ["charge", "epee", 90], ["lancer_hache", "hache", 256]]:
@@ -439,7 +439,7 @@ func _contre_les_boss() -> void:
 			await _porter("torse", cas[0])
 		await _porter("arme", cas[1])
 		facteurs[" ".join(cas)] = Styles.facteur_contre(_donnees, boss)
-	_verifier(facteurs.values() == [1.5, 1.0, 1.0, 1.0, 1.1, 1.0, 1.25, 1.0, 1.0], "contre Cethiel, il faut un set complet %s" % [facteurs])
+	_verifier(facteurs.values() == [1.5, 1.5, 1.5, 1.5, 1.1, 1.1, 1.25, 1.25, 1.0], "contre Cethiel, la tenue compte avec toute arme %s" % [facteurs])
 	_donnees.equiper("torse", "cuirasse")
 	_donnees.desequiper("arme")
 	_verifier(not Styles.set_complet(_donnees), "à mains nues, pas de bonus de set")

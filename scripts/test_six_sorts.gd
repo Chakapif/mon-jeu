@@ -608,7 +608,7 @@ func _seul_face_a_un_dragon() -> void:
 	# « ile » : le dragon vert posé sur l'île aura 60 000 points de vie au niveau 1.
 	var orange := "anneau_elfique:legendaire"
 	for cas in [["cethiel", "commun", "", [31.0, 62.0, 58.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
-			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 15.5, 15.0, 28.0]]]:
+			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 15.5, 16.0, 16.5]]]:
 		var vie: int = _donnees.personnage.degats_au_niveau(60000) if cas[0] == "ile" else VieSelonNiveau.vie_du_final(_joueur, cas[0])
 		boss.pv_max = vie
 		boss.personnage.definir_pv_max(vie)

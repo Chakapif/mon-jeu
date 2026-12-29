@@ -430,13 +430,21 @@ func _fleche_doree() -> void:
 		_pouvoirs.compter_un_tir(tir)
 	await _porter("torse", "cuirasse")
 	await _porter("torse", "cape_elfe")
-	_verifier(_pouvoirs._fleches == 0, "la cape ôtée puis remise, le compte repart de zéro")
+	_verifier(_pouvoirs._fleches.is_empty(), "la cape ôtée puis remise, le compte repart de zéro")
 	var dorees := {}
 	for cas in [["cape_elfe", "epee"], ["cuirasse", "arc"], ["robe_magicien", "baton"]]:
 		await _style(cas[0], cas[1])
 		var sort := Catalogue.obtenir_capacite(Styles.sorts_de(cas[1], "", 1)[0])
 		dorees[" ".join(cas)] = range(10).any(func(_i: int) -> bool: return _pouvoirs.compter_un_tir(sort))
 	_verifier(not true in dorees.values(), "il faut la cape, et un arc ou un bâton %s" % [dorees])
+	await _style("cape_elfe:legendaire", "arc")
+	_pouvoirs._fleches.clear()  # l'arc a pu tirer seul entre-temps
+	var comptes := {"tir_puissant": [], "auto_attaque": []}
+	for i in 3:  # une touche 1, puis deux tirs automatiques
+		for id: String in ["tir_puissant", "auto_attaque", "auto_attaque"]:
+			comptes[id].append(_pouvoirs.compter_un_tir(tir.merged({"id": id}, true)))
+	_verifier(comptes == {"tir_puissant": [false, false, true], "auto_attaque": [false, false, true, false, false, true]},
+		"la touche 1 et les tirs automatiques comptent chacun pour soi %s" % [comptes])
 	await _style("cape_elfe", "arc")
 	_donnees.ameliorations.charger_dictionnaire({"acquises": {"cadence_arc": 1}})
 	await _temps(0.1)
@@ -446,7 +454,7 @@ func _fleche_doree() -> void:
 	await _preparer()
 	fleches.clear()
 	await _poser(Vector3(0.0, 0.0, 9.0), 500000)
-	var avant: int = _pouvoirs._fleches
+	var avant: Dictionary = _pouvoirs._fleches.duplicate()
 	_pouvoirs.remplir_la_jauge()
 	_combat.lancer("pluie_fleches")
 	await _temps(8.1)
@@ -458,9 +466,8 @@ func _fleche_doree() -> void:
 func _boule_doree() -> void:
 	print("\n-- Avec la cape, une boule de feu sur cinq est dorée --")
 	await _style("cape_elfe", "arc")
-	_pouvoirs._fleches = 4
+	_pouvoirs._fleches = {"tir_puissant": 4, "auto_attaque": 4}
 	await _porter("arme", "baton")
-	_verifier(_pouvoirs._fleches == 0, "les flèches tirées avant ne comptent pas pour elle")
 	await _preparer()
 	var cible := await _poser(Vector3(0.0, 0.0, 9.0), 50000)
 	var voisin := await _poser(Vector3(1.5, 0.0, 9.0), 50000)
@@ -476,7 +483,7 @@ func _boule_doree() -> void:
 		await _temps(2.8)
 		pertes.append([_perdu(cible) - avant[0], _perdu(voisin) - avant[1]])
 	var attendues := range(6).map(func(i: int) -> Array: return [2 * simple if i == 4 else simple, autour])
-	_verifier(pertes == attendues, "la cinquième fait le double sur sa cible, autant qu'avant autour %s" % [pertes])
+	_verifier(pertes == attendues, "la cinquième fait le double sur sa cible, rien de plus autour, et les flèches tirées avant ne comptent pas %s" % [pertes])
 
 
 # Hauteur la plus haute et secondes en l'air d'un bond lancé maintenant.
@@ -1246,7 +1253,8 @@ func _montants(id: String, famille: String) -> Array:
 			recus[i][ennemi.get_meta("pv", 900000) - pv] = true
 			ennemi.set_meta("pv", pv))
 	for visee in 2:
-		_pouvoirs._fleches = Styles.fleche_doree_toutes_les("cape_elfe") - 1
+		for sort: String in ["auto_attaque", "tir_puissant", "tir_rapide"]:
+			_pouvoirs._fleches[sort] = Styles.fleche_doree_toutes_les("cape_elfe") - 1
 		_combat._recharges.clear()
 		_combat._occupe = 0.0
 		_pouvoirs._instantanee_dans = 99.0
@@ -1270,7 +1278,7 @@ func _contre_les_dragons() -> void:
 			["cape_elfe", "arc", ["auto", "tir_puissant", "tir_multiple", "coup_dague", "pluie_fleches"], 1.1],
 			["cape_elfe", "arbalete", ["tir_rapide", "tir_multiple"], 1.1],
 			["cuirasse", "epee", ["coup_simple", "coup_brutal", "charge", "lancer_hache"], 1.5],
-			["cuirasse", "arbalete", ["tir_rapide", "tir_multiple"], 1.0], ["", "baton", ["boule_de_feu", "baiser_dragon"], 1.0]]:
+			["cuirasse", "arbalete", ["tir_rapide", "tir_multiple"], 1.5], ["cape_elfe", "epee", ["coup_simple"], 1.1], ["", "baton", ["boule_de_feu", "baiser_dragon"], 1.0]]:
 		await _style(cas[0], cas[1])
 		for id: String in cas[2]:
 			var recus := await _montants(id, "dragon")
@@ -1281,7 +1289,7 @@ func _contre_les_dragons() -> void:
 			var attendus: Array = bases.map(func(m: float) -> int: return roundi(m * cas[3]))
 			if recus[0].is_empty() or recus[1].is_empty() or recus[1].any(func(m: int) -> bool: return not attendus.any(func(a: int) -> bool: return absi(a - m) <= 1)):
 				fautes.append("%s %s, %s : %s au lieu de %s" % [cas[0], cas[1], id, recus[1], attendus])
-	_verifier(fautes.is_empty(), "chaque sort une seule fois : magicien × 1,25, elfe × 1,1, chevalier × 1,5, mélange × 1 %s" % [fautes])
+	_verifier(fautes.is_empty(), "chaque sort une seule fois : magicien × 1,25, elfe × 1,1, chevalier × 1,5, avec toute arme %s" % [fautes])
 	var evenement := get_first_node_in_group("evenement_manche")
 	await evenement._presenter("boss", true)
 	var vert: Node3D = load("res://scripts/dragon_cible.gd").new(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/dragon_combat.json")))
@@ -1292,7 +1300,7 @@ func _contre_les_dragons() -> void:
 		var contre := Styles.contre(_donnees)
 		facteurs[cas[0] + " " + cas[1]] = [Explosion.force_contre(get_first_node_in_group("boss"), 1000, contre), Explosion.force_contre(vert, 1000, contre), roundi(1000 * float(contre.get(gardien["famille"], 1.0)))]
 	vert.free()
-	_verifier(facteurs == {"robe_magicien baton": [1250, 1250, 1000], "cape_elfe arc": [1100, 1100, 1000], "cuirasse epee": [1500, 1500, 1500], "cape_elfe epee": [1000, 1000, 1000]},
+	_verifier(facteurs == {"robe_magicien baton": [1250, 1250, 1000], "cape_elfe arc": [1100, 1100, 1000], "cuirasse epee": [1500, 1500, 1500], "cape_elfe epee": [1100, 1100, 1000]},
 		"Cethiel, le dragon vert, un gardien %s" % [facteurs])
 	var dit := {}
 	for id in ["robe_magicien", "cape_elfe", "cuirasse"]:

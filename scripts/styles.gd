@@ -62,10 +62,10 @@ static func set_complet(joueur: Node) -> bool:
 	return style != "" and arme != "" and famille(arme) == famille(reglages()["arme_du_style"][style])
 
 
-## Par combien le set de [param joueur] multiplie ses dégâts, selon la famille de
-## l'ennemi. {} sans set complet. À lire au départ du coup, à compter une seule fois.
+## Par combien la tenue de [param joueur] multiplie ses dégâts, avec toute arme, selon la
+## famille de l'ennemi. À lire au départ du coup, à compter une seule fois.
 static func contre(joueur: Node) -> Dictionary:
-	return reglages()["contre"].get(style_de(joueur.personnage.equipement), {}) if set_complet(joueur) else {}
+	return reglages()["contre"].get(style_de(joueur.personnage.equipement), {}) if actif() else {}
 
 
 static func facteur_contre(joueur: Node, ennemi: Node) -> float:

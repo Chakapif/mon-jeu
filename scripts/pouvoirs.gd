@@ -78,7 +78,7 @@ var _bond := -1.0             # secondes depuis le départ du bond, -1 : aucun
 var _dague_dans := 0.0        # avant de ranger la dague
 var _dague_en_main: BoneAttachment3D
 var _arme_cachee: Node3D
-var _fleches := 0             # tirées depuis la dernière dorée
+var _fleches := {}            # par sort, tirées depuis sa dernière dorée
 var _instantanee_dans := 0.0
 var _vies := {}               # ennemi -> [pv, pv_max] vus la dernière fois
 
@@ -270,7 +270,7 @@ func tout_arreter() -> void:
 	ranger_la_dague()
 	_finir_l_esquive()
 	_baisser_la_bulle()
-	_fleches = 0
+	_fleches.clear()
 	encaisse.finir()
 	ultimes.arreter()
 	_vider_la_jauge()
@@ -675,15 +675,17 @@ func _cercler(centre: Vector3, rayon: float) -> void:
 # --- La flèche dorée ----------------------------------------------------------------
 
 ## À appeler pour chaque flèche ou boule de feu tirée une à une, touchée ou non : vrai
-## si c'est une dorée. Il faut la cape.
+## si c'est une dorée. Il faut la cape. Chaque sort a son compte : sinon les tirs
+## automatiques de l'arc décideraient si la touche 1 est dorée toujours, ou jamais.
 func compter_un_tir(capacite: Dictionary) -> bool:
 	var une_sur := Styles.un_tir_dore_sur(_donnees, capacite)
 	if une_sur == 0:
 		return false
-	_fleches += 1
-	if _fleches < une_sur:
+	var id: String = capacite["id"]
+	_fleches[id] = _fleches.get(id, 0) + 1
+	if _fleches[id] < une_sur:
 		return false
-	_fleches = 0
+	_fleches[id] = 0
 	return true
 
 
@@ -987,7 +989,6 @@ func _sur_style_change() -> void:
 	var ultime := Styles.ultime_de(_donnees.personnage.equipement)
 	if ultime != _ultime:
 		_ultime = ultime
-		_fleches = 0
 		ultimes.arreter()
 		_vider_la_jauge()
 	_style_de_jauge = Styles.style_de_la_jauge(_donnees.personnage.equipement)

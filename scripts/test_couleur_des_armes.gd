@@ -4,13 +4,17 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_couleur_des_armes.gd
 ## Jeanzantest, par le calcul : ce que vaut par seconde le premier sort de chaque arme,
-## tenu sur un seul ennemi, tirs automatiques de l'arc compris. Pour chaque tenue dans
-## chaque couleur, toute arme bat toutes celles de la couleur en dessous.
+## tenu sur un seul ennemi, tirs automatiques de l'arc compris. Avec chaque tenue, chaque
+## coiffe et l'anneau, contre chaque sorte d'ennemi, toute arme bat toutes celles de la
+## couleur en dessous. Les cartes de niveau n'en font pas partie.
 
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const COULEURS := ["commun", "peu_commun", "rare", "epique", "legendaire"]
 const ARMES := ["epee", "dague", "hache", "arc", "arbalete", "baton"]
 const TENUES := ["cuirasse", "cape_elfe", "robe_magicien"]
+const COIFFES := ["", "chapeau_magicien", "chapeau_magicien:legendaire", "couronne_elfe", "couronne_elfe:legendaire"]
+const FAMILLES := ["squelette", "dragon", "gardien"]
 const EN_BLANC := [80.0, 95.0]
 
 var _echecs := 0
@@ -32,21 +36,20 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	_joueur.relire_donnees()
 	_en_blanc()
-	_chaque_tenue()
+	_chaque_equipement()
 	_le_tir_dore()
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
 
 func _porter(emplacement: String, cle: String) -> void:
-	_joueur.inventaire.vider()
-	_joueur.desequiper(emplacement)
-	if cle != "":
-		_joueur.inventaire.ajouter(cle)
-		_joueur.equiper(emplacement, cle)
+	if cle == "":
+		_joueur.personnage.equipement.retirer_objet(emplacement)
+	else:
+		_joueur.personnage.equipement.equiper_objet(emplacement, cle)
 
 
-# Dégâts par seconde de ce qu'il porte.
+# Dégâts par seconde de ce qu'il porte, sur un squelette. Un tir doré n'est jamais critique.
 func _par_seconde() -> float:
 	var arme: String = _joueur.personnage.equipement.obtenir("arme")
 	var tenue: String = _joueur.personnage.equipement.obtenir("torse")
@@ -60,7 +63,9 @@ func _par_seconde() -> float:
 		total = coup * _boules_par_seconde(Styles.valeur(_joueur, "incantation", sort["incantation_s"]), attente,
 			Styles.boule_instantanee_s(tenue) if Styles.style_de_la_tenue(tenue) == "mage" else 0.0)
 	var une_sur := Styles.un_tir_dore_sur(_joueur, sort)
-	return total * (1.0 + (float(Styles.reglages()["fleche_doree"]["facteur"]) - 1.0) / une_sur if une_sur > 0 else 1.0)
+	var dores := 1.0 / une_sur if une_sur > 0 else 0.0
+	var critique := 1.0 + Styles.valeur(_joueur, "critique", 0.0) * (float(Caracteristiques.reglage("critique_multiplie")) - 1.0)
+	return total * ((1.0 - dores) * critique + dores * float(Styles.reglages()["fleche_doree"]["facteur"]))
 
 
 # Entre deux touches 1, dès que son geste est fini, l'arc tire seul.
@@ -100,37 +105,55 @@ func _en_blanc() -> void:
 	_verifier(rouillee < 0.6 * valeurs.values().min(), "la dague rouillée reste loin derrière : %.1f" % rouillee)
 
 
-func _chaque_tenue() -> void:
-	print("\n-- Avec chaque tenue --")
+func _chaque_equipement() -> void:
+	print("\n-- Avec chaque équipement --")
 	var tenues := [""]
 	for tenue: String in TENUES:
 		tenues.append_array(COULEURS.map(func(couleur: String) -> String: return Butin.cle(tenue, couleur)))
-	var fautes := []
-	var serre := [INF, ""]
+	var anneaux := [""] + COULEURS.map(func(couleur: String) -> String: return Butin.cle("anneau_elfique", couleur))
+	var vus := 0
+	var fautes := {}
+	var pires := {}
 	for tenue: String in tenues:
-		_porter("torse", tenue)
+		for coiffe: String in COIFFES:
+			for anneau: String in anneaux:
+				_porter("torse", tenue)
+				_porter("casque", coiffe)
+				_porter("bouclier", anneau)
+				vus += 1
+				var porte := " + ".join([tenue, coiffe, anneau].filter(func(cle: String) -> bool: return cle != ""))
+				for famille: String in FAMILLES:
+					var serre := _le_plus_serre(famille)
+					if serre[0] <= 1.0:
+						fautes[famille] = fautes.get(famille, 0) + 1
+					if not pires.has(famille) or serre[0] < pires[famille][0]:
+						pires[famille] = [serre[0], "%s : %s" % [porte if porte != "" else "rien", serre[1]]]
+	_verifier(vus == 480 and fautes.is_empty(), "%d équipements, la couleur au-dessus gagne toujours ; fautes : %s" % [vus, fautes])
+	for famille: String in pires:
+		print("  le plus serré, %s, %+.1f %% : %s" % [famille, 100.0 * pires[famille][0] - 100.0, pires[famille][1]])
+
+
+# La moins bonne arme de chaque couleur contre la meilleure de celle d'en dessous.
+func _le_plus_serre(famille: String) -> Array:
+	var serre := [INF, ""]
+	var dessous := [INF, ""]
+	for couleur: String in COULEURS:
 		var valeurs := {}
 		for arme: String in ARMES:
-			for couleur: String in COULEURS:
-				_porter("arme", Butin.cle(arme, couleur))
-				valeurs[[arme, couleur]] = _par_seconde()
-		for mieux: Array in valeurs:
-			for moins: Array in valeurs:
-				if COULEURS.find(mieux[1]) <= COULEURS.find(moins[1]):
-					continue
-				var rapport: float = valeurs[mieux] / valeurs[moins]
-				var texte := "%s : %s %.0f, %s %.0f" % [tenue if tenue != "" else "sans tenue",
-					" ".join(mieux), valeurs[mieux], " ".join(moins), valeurs[moins]]
-				if rapport <= 1.0:
-					fautes.append(texte)
-				if rapport < serre[0]:
-					serre = [rapport, texte]
-	_verifier(fautes.is_empty(), "%d tenues, la couleur au-dessus gagne toujours ; %d faute(s) %s" % [tenues.size(), fautes.size(), fautes.slice(0, 6)])
-	print("  le plus serré, %.1f %% : %s" % [100.0 * serre[0] - 100.0, serre[1]])
+			_porter("arme", Butin.cle(arme, couleur))
+			valeurs[_par_seconde() * float(Styles.contre(_joueur).get(famille, 1.0))] = arme
+		var moindre: float = valeurs.keys().min()
+		if dessous[1] != "" and moindre / dessous[0] < serre[0]:
+			serre = [moindre / dessous[0], "%s %s %.0f, %s %.0f" % [valeurs[moindre], couleur, moindre, dessous[1], dessous[0]]]
+		var meilleure: float = valeurs.keys().max()
+		dessous = [meilleure, "%s %s" % [valeurs[meilleure], couleur]]
+	return serre
 
 
 func _le_tir_dore() -> void:
 	print("\n-- Un tir doré sur combien --")
+	_porter("casque", "")
+	_porter("bouclier", "")
 	var lus := {}
 	for couleur: String in COULEURS:
 		_porter("torse", Butin.cle("cape_elfe", couleur))

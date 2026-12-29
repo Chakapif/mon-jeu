@@ -118,7 +118,7 @@
 		},
 		"ses_sorts": " Téléportation, tourbillon et bouclier magique : {n} % d'attente en moins."
 	},
-	"_coiffes": "Le chapeau et la couronne. pour_cent : selon leur rareté. toujours : ce qu'elles donnent avec toute tenue ; avec_la_sienne : ce qui s'y ajoute avec celle de leur style (Styles.avec_sa_tenue()). [1, 0] multiplie de ce pour cent, [0, 1] l'ajoute. textes : la fin de leur description, selon ce qu'il porte.",
+	"_coiffes": "Le chapeau et la couronne. pour_cent : selon leur rareté. toujours : ce qu'elles donnent avec toute tenue ; avec_la_sienne : ce qui s'y ajoute avec celle de leur style (Styles.avec_sa_tenue()), avec toute arme. [1, 0] multiplie de ce pour cent, [0, 1] l'ajoute. textes : la fin de leur description, selon ce qu'il porte.",
 	"coiffes": {
 		"pour_cent": {
 			"commun": 5,
@@ -131,24 +131,22 @@
 			"chapeau_magicien": {
 				"style": "mage",
 				"toujours": {"critique": [0, 1]},
-				"avec_la_sienne": {"degats_magie": [1, 0]},
-				"tenue": "robe de magicien",
-				"dit": "dégâts magiques"
+				"avec_la_sienne": {"degats_melee": [1, 0], "degats_arc": [1, 0], "degats_magie": [1, 0]},
+				"tenue": "robe de magicien"
 			},
 			"couronne_elfe": {
 				"style": "elfe",
 				"toujours": {"vitesse": [1, 0]},
-				"avec_la_sienne": {"degats_arc": [1, 0]},
-				"tenue": "cape d'elfe",
-				"dit": "dégâts à l'arc"
+				"avec_la_sienne": {"degats_melee": [1, 0], "degats_arc": [1, 0], "degats_magie": [1, 0]},
+				"tenue": "cape d'elfe"
 			}
 		},
 		"textes": {
-			"avec": "Ta {tenue} ajoute +{n} % de {dit}.",
-			"sans": "Avec une {tenue}, tu aurais aussi +{n} % de {dit}."
+			"avec": "Ta {tenue} ajoute +{n} % de dégâts avec toute arme.",
+			"sans": "Avec une {tenue}, tu aurais aussi +{n} % de dégâts avec toute arme."
 		}
 	},
-	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. bonus : ce que ce même pour cent change ; temps_recharge vaut pour toutes les touches et le tir automatique. sens : 1 ajoute, -1 retire.",
+	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. bonus : ce que ce même pour cent change ; temps_recharge vaut pour toutes les touches et le tir automatique, incantation pour la préparation de la boule de feu. sens : 1 ajoute, -1 retire.",
 	"accessoires": {
 		"pour_cent": {
 			"commun": 15,
@@ -166,12 +164,12 @@
 			},
 			"anneau_elfique": {
 				"style": "elfe",
-				"bonus": ["temps_ultime", "temps_recharge"],
+				"bonus": ["temps_ultime", "temps_recharge", "incantation"],
 				"sens": -1
 			}
 		}
 	},
-	"_set": "Le bonus de set demande la tenue et une arme du même style. contre : ce qui multiplie les dégâts, selon la famille de l'ennemi. encaisse : une attaque mortelle de dragon ne prend que part_de_vie de la vie maximale, puis les suivantes ne touchent plus pendant repit_s (sauf le mur de feu).",
+	"_set": "contre : ce que la tenue multiplie comme dégâts, avec toute arme, selon la famille de l'ennemi. encaisse : demande la tenue et une arme du même style. Une attaque mortelle de dragon ne prend que part_de_vie de la vie maximale, puis les suivantes ne touchent plus pendant repit_s (sauf le mur de feu).",
 	"contre": {
 		"guerrier": {
 			"dragon": 1.5,
@@ -207,11 +205,11 @@
 			"repit_s": 1.5
 		}
 	},
-	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus contre les dragons du set de cette tenue, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier.",
+	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus de cette tenue contre les dragons, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier.",
 	"precisions": {
-		"cuirasse": "Avec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)\n+{contre} % de dégâts contre les dragons et les gardiens",
-		"cape_elfe": "Avec un arc ou une arbalète : +{contre} % de dégâts contre les dragons",
-		"robe_magicien": "Avec un bâton : +{contre} % de dégâts contre les dragons",
+		"cuirasse": "+{contre} % de dégâts contre les dragons et les gardiens, avec toute arme\nAvec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)",
+		"cape_elfe": "+{contre} % de dégâts contre les dragons, avec toute arme",
+		"robe_magicien": "+{contre} % de dégâts contre les dragons, avec toute arme",
 		"bouclier_rond": "Chevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s",
 		"ecu": "Chevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s"
 	},
@@ -232,7 +230,7 @@
 		"epique": 7,
 		"legendaire": 6
 	},
-	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Le tir multiple et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
+	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Chaque sort a son compte, le tir automatique de l'arc aussi. Le tir multiple et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
 	"fleche_doree": {
 		"toutes_les": {
 			"commun": 5,

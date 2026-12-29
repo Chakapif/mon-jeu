@@ -13,8 +13,8 @@ const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
 const POUR_CENT := {"commun": 5, "peu_commun": 6, "rare": 8, "epique": 11, "legendaire": 15}
-## Coiffe : [sa tenue, ce qu'elle augmente avec].
-const COIFFES := {"chapeau_magicien": ["robe_magicien", "degats_magie"], "couronne_elfe": ["cape_elfe", "degats_arc"]}
+## Coiffe : la tenue avec laquelle elle augmente tous les dégâts.
+const COIFFES := {"chapeau_magicien": "robe_magicien", "couronne_elfe": "cape_elfe"}
 const ARMES := ["dague_rouillee", "dague", "epee", "hache", "arc", "arbalete", "baton"]
 const COURSE := 10.0  # m/s, sans rien
 const COUR_DU_CHATEAU := Vector3(90.0, 0.0, 0.0)  # ses murs sont à 30 m tout autour
@@ -77,9 +77,8 @@ func _la_regle() -> void:
 					await _mettre("torse", tenue)
 					vus += 1
 					var part: float = POUR_CENT[rarete] / 100.0
-					var voulus := {"degats_magie": 1.0, "degats_arc": 1.0, "degats_melee": 1.0, "vitesse": 1.15 if tenue == "cape_elfe" else 1.0}
-					if tenue == COIFFES[coiffe][0]:
-						voulus[COIFFES[coiffe][1]] = 1.0 + part
+					var degats := 1.0 + part if tenue == COIFFES[coiffe] else 1.0
+					var voulus := {"degats_magie": degats, "degats_arc": degats, "degats_melee": degats, "vitesse": 1.15 if tenue == "cape_elfe" else 1.0}
 					if coiffe == "couronne_elfe":
 						voulus["vitesse"] *= 1.0 + part
 					for nom: String in voulus:
@@ -108,12 +107,12 @@ func _les_textes() -> void:
 		lus["%s, %s" % cas] = fournisseur._effets(Catalogue.obtenir_objet(cas[0]))[0]
 	var critique := "+%d %% de critique : %d %% de chance de faire le double de dégâts."
 	_verifier(lus == {
-		"chapeau_magicien:rare, robe_magicien": critique % [8, 8] + " Ta robe de magicien ajoute +8 % de dégâts magiques.",
-		"chapeau_magicien:rare, cuirasse": critique % [8, 8] + " Avec une robe de magicien, tu aurais aussi +8 % de dégâts magiques.",
-		"chapeau_magicien, ": critique % [5, 5] + " Avec une robe de magicien, tu aurais aussi +5 % de dégâts magiques.",
-		"couronne_elfe:legendaire, cape_elfe": "Tu cours 15 % plus vite. Ta cape d'elfe ajoute +15 % de dégâts à l'arc.",
-		"couronne_elfe:peu_commun, cuirasse": "Tu cours 6 % plus vite. Avec une cape d'elfe, tu aurais aussi +6 % de dégâts à l'arc.",
-		"couronne_elfe, ": "Tu cours 5 % plus vite. Avec une cape d'elfe, tu aurais aussi +5 % de dégâts à l'arc.",
+		"chapeau_magicien:rare, robe_magicien": critique % [8, 8] + " Ta robe de magicien ajoute +8 % de dégâts avec toute arme.",
+		"chapeau_magicien:rare, cuirasse": critique % [8, 8] + " Avec une robe de magicien, tu aurais aussi +8 % de dégâts avec toute arme.",
+		"chapeau_magicien, ": critique % [5, 5] + " Avec une robe de magicien, tu aurais aussi +5 % de dégâts avec toute arme.",
+		"couronne_elfe:legendaire, cape_elfe": "Tu cours 15 % plus vite. Ta cape d'elfe ajoute +15 % de dégâts avec toute arme.",
+		"couronne_elfe:peu_commun, cuirasse": "Tu cours 6 % plus vite. Avec une cape d'elfe, tu aurais aussi +6 % de dégâts avec toute arme.",
+		"couronne_elfe, ": "Tu cours 5 % plus vite. Avec une cape d'elfe, tu aurais aussi +5 % de dégâts avec toute arme.",
 	}, "elle suit la tenue portée\n    %s" % "\n    ".join(lus.values()))
 
 
@@ -316,7 +315,7 @@ func _coups_de(sort: String, chance: float) -> Array:
 	await _poser(Vector3(0.0, 0.0, 2.2), 900000)
 	await _poser(Vector3(0.6, 0.0, 8.5), 900000)
 	_combat._charges = 4
-	_pouvoirs._fleches = 0
+	_pouvoirs._fleches.clear()
 	_pouvoirs.remplir_la_jauge()
 	_donnees.personnage.definir_critique(chance)
 	_portes.clear()
@@ -351,7 +350,7 @@ func _le_coup_automatique() -> void:
 	await _preparer()
 	var cible := await _poser(Vector3(0.0, 0.0, 8.0), 900000)
 	_joueur.get_node("Ciblage").choisir(cible)
-	_pouvoirs._fleches = 0
+	_pouvoirs._fleches.clear()
 	_donnees.personnage.definir_critique(1.0)
 	_portes.clear()
 	await _temps(3.0)
@@ -407,7 +406,7 @@ func _la_fleche_doree() -> void:
 		_donnees.personnage.definir_critique(chance)
 		var toutes_les := Styles.fleche_doree_toutes_les("cape_elfe")
 		for rang in [0, toutes_les - 1]:
-			_pouvoirs._fleches = rang
+			_pouvoirs._fleches = {"tir_puissant": rang}
 			_combat._recharges.clear()
 			_combat.interrompre()
 			_donnees.personnage.restaurer_tout()

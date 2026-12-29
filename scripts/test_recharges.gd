@@ -86,7 +86,8 @@ func _entre_deux(id: String) -> float:
 func _chronometre() -> void:
 	print("\n-- Chronométré en jeu, la touche tenue --")
 	for cas in [["epee", "cuirasse", "coup_simple", 0.7], ["epee", "cuirasse", "coup_brutal", 1.0], ["dague", "cuirasse", "coup_simple", 0.42], ["hache", "cuirasse", "coup_simple", 1.12],
-			["epee", "cuirasse", "charge", 8.0], ["arc", "cuirasse", "tir_puissant", 2.5], ["arbalete", "cape_elfe", "tir_rapide", 2.0], ["arc", "cape_elfe", "bond", 10.0], ["baton", "robe_magicien", "baiser_dragon", 6.0]]:
+			["epee", "cuirasse", "charge", 8.0], ["arc", "cuirasse", "tir_puissant", 2.5], ["arbalete", "cape_elfe", "tir_rapide", 2.0], ["arc", "cape_elfe", "bond", 10.0], ["baton", "robe_magicien", "baiser_dragon", 6.0],
+			["baton", "cuirasse", "boule_de_feu", 3.5]]:  # 1,5 s de préparation, puis 2 s
 		_s_equiper({"arme": cas[0], "torse": cas[1], "bouclier": ""})
 		var sans := await _entre_deux(cas[2])
 		_s_equiper({"bouclier": ANNEAU})
@@ -180,8 +181,8 @@ func _a_l_ecran() -> void:
 	for tenue in ["cuirasse", "cape_elfe"]:
 		_s_equiper({"torse": tenue})
 		textes.append(fournisseur._effets(Catalogue.obtenir_objet(ANNEAU))[0])
-	_verifier(textes == ["Toutes tes touches et ton coup ultime reviennent en 25 % de temps en moins (cape d'elfe : 30 %)",
-		"Toutes tes touches et ton coup ultime reviennent en 30 % de temps en moins (cape d'elfe : 30 %)"], "l'info-bulle : « %s »" % "\n    ".join(textes))
+	_verifier(textes == ["Toutes tes touches et ton coup ultime reviennent en 25 % de temps en moins, et la boule de feu se prépare aussi plus vite (cape d'elfe : 30 %)",
+		"Toutes tes touches et ton coup ultime reviennent en 30 % de temps en moins, et la boule de feu se prépare aussi plus vite (cape d'elfe : 30 %)"], "l'info-bulle : « %s »" % "\n    ".join(textes))
 	_s_equiper({"torse": "cuirasse"})
 	await _temps(0.1)
 	var case: Control = current_scene.get_node("Hud").emplacements_sorts[2]
