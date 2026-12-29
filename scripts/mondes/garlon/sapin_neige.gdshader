@@ -6,10 +6,10 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, vertex_light
 uniform sampler2D image : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D bruit : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec3 teinte = vec3(0.86, 0.95, 0.98);
-uniform vec3 neige_teinte : source_color = vec3(0.86, 0.90, 0.97);
+uniform vec3 neige_teinte : source_color = vec3(0.76, 0.81, 0.89);
 uniform float charge = 1.0;
 uniform float secoue = 0.0;     // m : il tremble
-uniform float lumiere = 1.35;
+uniform float lumiere = 1.15;
 uniform float vent = 0.06;
 uniform float efface_de = 0.6;  // m de la caméra : les branches devant l'objectif disparaissent
 uniform float efface_a = 2.4;
@@ -37,10 +37,11 @@ void fragment() {
 	float trame = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	// La neige bouche les trous entre les aiguilles : la coupe se relâche sous elle.
 	float n = texture(bruit, p.xz * 0.45 + p.y * 0.21).r * 0.6 + texture(bruit, p.zy * 1.3).r * 0.4;
-	float blanc = smoothstep(1.02 - tenue * 0.95, 1.22 - tenue * 0.95, n * 0.75 + haut * 0.6);
+	// Pleine charge : le dessus des branches est blanc, le dessous et le tronc restent sombres.
+	float blanc = smoothstep(1.02 - tenue * 0.42, 1.14 - tenue * 0.42, n * 0.75 + haut * 0.6);
 	if (c.a < mix(0.40, 0.24, blanc) || net < trame) { discard; }
 	vec3 vert = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.6) * teinte;
-	ALBEDO = mix(vert * ton, neige_teinte * mix(0.72, 1.0, ton * 0.7), blanc);
-	EMISSION = ALBEDO * 0.07;
+	ALBEDO = mix(vert * ton, neige_teinte * mix(0.5, 1.0, clamp(ton * 0.8, 0.0, 1.0)), blanc);
+	EMISSION = ALBEDO * 0.03;
 	ROUGHNESS = 1.0;
 }

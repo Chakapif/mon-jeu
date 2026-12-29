@@ -18,8 +18,12 @@ const Poudre := preload("res://scripts/mondes/garlon/poudre.gd")
 const Feu := preload("res://scripts/mondes/feu.gd")
 
 const BRUIT := "res://assets/lieux/gnipa/bruit.webp"
-const NEIGE := "res://assets/lieux/gnipa/neige.webp"
-const NEIGE_RELIEF := "res://assets/lieux/gnipa/neige_relief.webp"
+const NEIGE := "res://assets/lieux/clairiere/neige.webp"
+const NEIGE_RELIEF := "res://assets/lieux/clairiere/neige_relief.webp"
+const ROCHERS := "res://assets/lieux/gnipa/"
+const SCAN := preload("res://scripts/mondes/scan_neige.gdshader")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const HALO := preload("res://scripts/boss_final/decor/passage_halo.gdshader")
 const DUREE_TEMPETE := 4.0  # s pour que le temps tourne
 
 var sapins: Array[SapinCharge] = []
@@ -43,6 +47,7 @@ func _ready() -> void:
 	_force_du_soleil = _soleil.light_energy
 	_planter_les_sapins()
 	_planter_la_foret()
+	_dresser_les_rochers()
 	traces = Traces.new()
 	var teinte: Array = _donnees["matieres"]["base"]["teinte"]
 	traces.material_override.set_shader_parameter("neige", load(NEIGE))
@@ -56,7 +61,18 @@ func entrer(heros: CharacterBody3D) -> void:
 	_heros = heros
 	_sur = heros.global_position
 	_brume = _ambiance().fog_density
+	_eteindre_le_halo()
 	_accueillir_le_boss()
+
+
+# La lueur du portail s'ajoute à l'image, brume comprise : ici, elle dessinait un grand carré
+# blanc derrière l'arche. La clairière est petite, le portail se voit sans elle.
+func _eteindre_le_halo() -> void:
+	var portail: Node = PassageMonde.de(self).portail
+	for maille: MeshInstance3D in portail.find_children("*", "MeshInstance3D", true, false):
+		var m := maille.material_override as ShaderMaterial
+		if m != null and m.shader == HALO:
+			maille.visible = false
 
 
 # --- Pour le combat -------------------------------------------------------------
@@ -118,7 +134,7 @@ func _planter_les_sapins() -> void:
 	var fiche: Dictionary = _donnees["sapin"]
 	var du_tas := StandardMaterial3D.new()
 	du_tas.albedo_texture = load(NEIGE)
-	du_tas.albedo_color = Color(0.86, 0.9, 0.97)
+	du_tas.albedo_color = Color(0.72, 0.77, 0.86)
 	du_tas.normal_enabled = true
 	du_tas.normal_texture = load(NEIGE_RELIEF)
 	du_tas.uv1_triplanar = true
@@ -166,6 +182,39 @@ func _planter_la_foret() -> void:
 	foret.material_override = _matiere_de_sapin()
 	foret.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(foret)
+
+
+# La paroi du tour, en roches scannées, de face vers le milieu. Leur ombre couvrirait la
+# clairière, et la sienne avec : elles n'en font pas.
+func _dresser_les_rochers() -> void:
+	for fiche: Dictionary in _donnees["rochers"]:
+		var modele := (load(ROCHERS + fiche["modele"] + ".glb") as PackedScene).instantiate() as Node3D
+		var ou := Vector2.from_angle(deg_to_rad(fiche["angle"])) * float(fiche["loin_m"])
+		var t: Array = fiche["taille"]
+		modele.name = "Rocher"
+		modele.position = Vector3(ou.x, float(fiche["y"]), ou.y)
+		modele.basis = Basis(Vector3.UP, atan2(-ou.x, -ou.y)).scaled_local(Vector3(t[0], t[1], t[2]))
+		add_child(modele)
+		for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+			maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var d_origine := maille.mesh.surface_get_material(0) as BaseMaterial3D
+			var m := ShaderMaterial.new()
+			m.shader = SCAN
+			m.set_shader_parameter("couleur", d_origine.albedo_texture)
+			m.set_shader_parameter("relief", d_origine.normal_texture)
+			m.set_shader_parameter("neige", load(NEIGE))
+			m.set_shader_parameter("bruit", load(BRUIT))
+			m.set_shader_parameter("dessus", 0.55)
+			maille.material_override = m
+			# Les faces déjà à leur taille : Godot déconseille d'étirer une forme qui bloque.
+			var corps := StaticBody3D.new()
+			corps.name = "Paroi"
+			var porte := CollisionShape3D.new()
+			var forme := ConcavePolygonShape3D.new()
+			forme.set_faces((global_transform.affine_inverse() * maille.global_transform) * maille.mesh.get_faces())
+			porte.shape = forme
+			corps.add_child(porte)
+			add_child(corps)
 
 
 # La neige suit le héros, comme à Gnipa.

@@ -18,7 +18,9 @@ void vertex() {
 	reste = INSTANCE_CUSTOM.y <= 0.0 ? 0.0 : 1.0 - smoothstep(INSTANCE_CUSTOM.y * 0.55, INSTANCE_CUSTOM.y, age);
 	sang = INSTANCE_CUSTOM.w;
 	fond = COLOR.r;
-	VERTEX.y *= INSTANCE_CUSTOM.z * reste * smoothstep(-0.01, 0.07, age);
+	float haut = INSTANCE_CUSTOM.z * reste * smoothstep(-0.01, 0.07, age);
+	VERTEX.y *= haut;
+	NORMAL = normalize(vec3(NORMAL.x * haut, max(NORMAL.y, 0.02), NORMAL.z * haut));  // la pente suit la hauteur
 	VERTEX *= step(0.02, reste);
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }

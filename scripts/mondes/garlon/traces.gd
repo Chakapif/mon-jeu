@@ -63,8 +63,8 @@ func _process(delta: float) -> void:
 # Un creux entouré d'un bourrelet cassé, large de 1 m, haut de 1 : à mettre à l'échelle.
 # Couleur rouge : la part du creux.
 static func _empreinte() -> ArrayMesh:
-	var anneaux := [[0.0, 0.0, 1.0], [0.17, 0.0, 1.0], [0.24, 0.62, 0.55], [0.31, 1.0, 0.0], [0.40, 0.45, 0.0], [0.5, -0.12, 0.0]]
-	var cotes := 14
+	var anneaux := [[0.2, 0.0, 1.0], [0.27, 0.06, 1.0], [0.31, 0.7, 0.45], [0.36, 1.0, 0.0], [0.42, 0.45, 0.0], [0.5, -0.12, 0.0]]
+	var cotes := 18
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var hasard := RandomNumberGenerator.new()
@@ -77,11 +77,18 @@ static func _empreinte() -> ArrayMesh:
 			var angle := TAU * i / cotes
 			var bosse := bosses[i]
 			outil.set_color(Color(anneau[2], 0.0, 0.0))
-			outil.add_vertex(Vector3(cos(angle) * anneau[0] * lerpf(1.0, bosse, 0.18), anneau[1] * bosse, sin(angle) * anneau[0]))
+			var long: float = sin(angle) * anneau[0]
+			var cambre := 1.0 - 0.3 * exp(-pow((sin(angle) + 0.25) / 0.3, 2.0))  # une semelle, pas un rond
+			outil.add_vertex(Vector3(cos(angle) * anneau[0] * cambre * lerpf(1.0, bosse, 0.18), anneau[1] * bosse, long))
 	for a in anneaux.size() - 1:
 		for i in cotes:
 			var j := (i + 1) % cotes
 			for point: int in [a * cotes + i, (a + 1) * cotes + i, a * cotes + j, a * cotes + j, (a + 1) * cotes + i, (a + 1) * cotes + j]:
 				outil.add_index(point)
+	outil.set_color(Color(1.0, 0.0, 0.0))
+	outil.add_vertex(Vector3.ZERO)
+	for i in cotes:
+		for point: int in [anneaux.size() * cotes, i, (i + 1) % cotes]:
+			outil.add_index(point)
 	outil.generate_normals()
 	return outil.commit()
