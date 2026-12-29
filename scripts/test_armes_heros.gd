@@ -24,6 +24,10 @@ const ARMES := {
 	"arc": ["bow_withString", "arme", 1.2, 1.5], "arc_neant": ["bow_withString", "arme", 1.2, 1.5],
 	"ecu": ["shield_badge", "bouclier", 0.6, 1.0], "bouclier_rond": ["shield_round", "bouclier", 0.5, 0.75],
 }
+## Une prise vaut pour un outil (le nom de son nœud) ou pour un modèle (le nom de son fichier).
+const OUTILS := ["Pioche", "HacheBucheron"]
+## Prises réglées d'avance, sans modèle encore : les armes à deux mains d'Isaure, un nouveau bâton.
+const PRISES_EN_ATTENTE := ["epee_deux_mains", "lance", "marteau", "baton"]
 ## Ce qu'une capacité montre : ce qui part de sa main, et le bouclier de garde.
 const LANCES := {"lancer_poignards": "dague", "tir_rapide": "fleche", "tir_puissant": "fleche", "blocage": "bouclier_rond"}
 
@@ -49,6 +53,7 @@ func _lancer() -> void:
 		_comparer(id, ARMES[id][0])
 	_comparer_les_lances()
 	_verifier_les_lignes()
+	_verifier_les_prises()
 	for id: String in ARMES:
 		await _tenir(id, ARMES[id][1])
 	_donnees.desequiper("bouclier")
@@ -181,6 +186,13 @@ func _verifier_les_lignes() -> void:
 		var ligne: Dictionary = lignes.get(nom.trim_suffix("_neant"), {})
 		_verifier(FileAccess.file_exists("res://" + String(ligne.get("modele", "-"))), "%s : sa ligne et son modèle de départ" % nom)
 		_verifier(not nom.ends_with("_neant") or ligne.get("neant", true), "%s : sa ligne fait aussi celle du Néant" % nom)
+
+
+# Une faute dans un nom de prise ne se verrait pas : l'arme se tiendrait comme avant.
+func _verifier_les_prises() -> void:
+	for nom: String in JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["prises"]:
+		_verifier(nom in OUTILS or nom in PRISES_EN_ATTENTE or ResourceLoader.exists(NOUVELLES + nom + ".glb"),
+			"prise « %s » : un outil, un modèle, ou une arme attendue" % nom)
 
 
 func _garder_les_anciennes(carte: String) -> void:
