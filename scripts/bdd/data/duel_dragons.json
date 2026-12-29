@@ -8,11 +8,11 @@
 
 	"_moments": "Les cinq moments de son seul combat, dans l'ordre (moments_dragons.gd). Chacun va jusqu'à « jusqu_a », part de sa vie. « attaques » : les siennes, seule. « ensemble » : les coups à deux permis, tirés au hasard selon la distance et la place. « pique » : Vorndrak plonge-t-il ? « ouvre » : ce qui ouvre sa roche, donc ce que le joueur doit provoquer. « ouvre_fois » multiplie la durée des ouvertures. « roche » : part des coups qui passe roche fermée. « traverse » : ses charges vont jusqu'au feu derrière le joueur. « runes_s » : elle allume elle-même une rune toutes les tant de secondes. « percee_apres » : attaques au contact avant qu'elle parte en perçant (voir « choix »). « passage_s » : elle se dresse et rugit en y entrant, pendant que Vorndrak ferme déjà.",
 	"moments": [
-		{ "nom": "le terrain", "jusqu_a": 0.89, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1,
+		{ "nom": "le terrain", "jusqu_a": 0.87, "pique": false, "roche": 0.25, "ouvre_fois": 1.6, "traverse": true, "percee_apres": 1,
 			"attaques": ["charge", "percée", "coup de pied", "souffle"],
 			"ensemble": ["mur et charge", "mur et souffle"],
 			"ouvre": ["charge dans un mur", "charge dans le feu"] },
-		{ "nom": "le piqué", "jusqu_a": 0.6, "pique": true, "roche": 0.25, "ouvre_fois": 1.3, "percee_apres": 2,
+		{ "nom": "le piqué", "jusqu_a": 0.58, "pique": true, "roche": 0.25, "ouvre_fois": 1.3, "percee_apres": 2,
 			"attaques": ["souffle", "souffle long", "coup de pied", "percée"],
 			"ensemble": ["piqué puis Cethiel", "souffle et piqué", "coup de pied et piqué"],
 			"ouvre": ["piqué de Vorndrak"] },
@@ -20,7 +20,7 @@
 			"attaques": ["météorites", "souffle long", "percée", "coup de pied"],
 			"ensemble": ["météorites et mur", "mur et souffle"],
 			"ouvre": ["runes renvoyées"] },
-		{ "nom": "la dispute", "jusqu_a": 0.12, "pique": true, "roche": 0.25, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1,
+		{ "nom": "la dispute", "jusqu_a": 0.11, "pique": true, "roche": 0.25, "ouvre_fois": 1.0, "traverse": true, "percee_apres": 1,
 			"attaques": ["charge", "souffle", "souffle long", "coup de pied", "percée"],
 			"ensemble": ["piqué puis Cethiel", "souffle et piqué", "mur et charge"],
 			"ouvre": ["dispute"] },

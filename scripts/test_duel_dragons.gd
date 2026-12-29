@@ -367,6 +367,7 @@ func _parade() -> void:
 	for feu in _duel._feux():
 		feu.retirer()
 	_boss._annuler_attaque()
+	_duel.moments.rang = 2  # le moment où les runes parées ouvrent sa roche
 	var runes: Node = _boss.get_node("Runes")
 	var combat: Node = _heros.get_node("CombatJoueur")
 	var stats: Node = _heros.get_node("StatsVitales")
@@ -869,6 +870,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 			_heure = secondes
 			var calcul: float = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 			_releve["calcul"] += calcul * PAS
+			if secondes < 2.0:
+				calcul = 0.0  # l'ouverture de la carte pèse encore sur cette mesure
 			if calcul > 100.0 and calcul > _releve["calcul_max"]:
 				_dire("À-COUP de %.0f ms" % calcul)
 			_releve["calcul_max"] = maxf(_releve["calcul_max"], calcul)
