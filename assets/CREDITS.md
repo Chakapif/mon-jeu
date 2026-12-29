@@ -19,6 +19,9 @@
 | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `boss_final/ver/rocher_a, b, c` — « Namaqualand Boulder 03, 04, 05 » (https://polyhaven.com/a/namaqualand_boulder_03), allégés | Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
 | `boss_final/ver/pierre_*` — « Sandstone Cracks » (https://polyhaven.com/a/sandstone_cracks), images réduites | Rob Tuytel (Poly Haven) | CC0 | aucune |
+| `boss_final/terre/sable_rides, sable_meuble` — « Ground 055 S » (https://ambientcg.com/a/Ground055S) et « Ground 093 C » (https://ambientcg.com/a/Ground093C), images réunies et réduites | Lennart Demes (ambientCG) | CC0 | aucune |
+| `boss_final/terre/sable_grain` — « Sand 03 » (https://polyhaven.com/a/sand_03), image réduite | Charlotte Baglioni (Poly Haven) | CC0 | aucune |
+| `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 
 Les textures de `matieres/` (Poly Haven) et le cristal de Quaternius sont en CC0.

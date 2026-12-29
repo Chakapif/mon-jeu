@@ -369,3 +369,9 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 | Griffon | en place : `assets/boss_final/griffon/griffon.glb` |
 | Ver | en place, réaliste : écailles, chair et os, dans `assets/boss_final/ver/` ; les colonnes et les rochers de son île aussi. Matières : « matieres » de `terre.json`. Ce qu'on voit de son dos et de son ventre est posé sur les obstacles d'avant, qui n'ont pas changé. L'ancien est dans `banque/boss/ver_dessine/` |
 | Phénix | en place, provisoire : des formes simples (`phenix.gd`). 💡 Ensuite, un faucon libre (CC-BY) qui sait voler, avec un effet de feu |
+
+**Les mondes autour des combats** (ce qu'on voit seulement ; aucune règle n'en dépend)
+
+| Plateforme | Où on en est |
+|---|---|
+| Terre | un désert : des dunes, des buttes de grès et des ruines géantes à l'horizon, un mur de sable qui approche, un soleil bas et froid. Le sable a son grain, ses rides, le vent qui file dessus, les pas qui s'effacent et des trous qui s'effritent. Sur le dos du Ver, c'est tout le désert qui tourne. Deux versions, « tempete » et « nuit » : `monde_terre.json`. Code : `scripts/boss_final/terre/monde/` |

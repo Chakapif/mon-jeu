@@ -1,0 +1,149 @@
+{
+	"_lisez_moi": "Le désert autour du Ver géant (scripts/boss_final/terre/monde/monde_terre.gd) : ce qu'on voit, jamais une règle du combat. « version » choisit l'une des « versions ». Distances en mètres, angles en degrés (0 = nord, 90 = est), couleurs en hexadécimal.",
+	"version": "tempete",
+	"vue_m": 560.0,
+	"vent": {
+		"_": "D'où souffle le vent, dans le repère du terrain : les dunes ont été calculées pour cet angle (outils/monde_terre/terrain.py).",
+		"deg": 24.0
+	},
+	"mer": {
+		"_": "La mer de sable du rodéo. « jusqu_ou » : son bord, en fois le rayon de la ronde. « dunes_baissees_m » : les dunes descendent d'autant, pour ne sortir qu'autour.",
+		"jusqu_ou": 1.75,
+		"dunes_baissees_m": 1.5
+	},
+	"_lointains": "Buttes et ruines au loin : [modèle, angle, distance, taille, hauteur du pied, penche en avant, tourne, penche de côté].",
+	"lointains": [
+		["assets/boss_final/ver/colonne_a.glb", 36, 104, 4.2, -3, 4, 20, -3],
+		["assets/boss_final/ver/colonne_b.glb", 45, 111, 4.2, -5, 0, 80, 2],
+		["assets/boss_final/ver/colonne_a.glb", 55, 118, 4.2, -1, 17, 200, 9],
+		["assets/boss_final/ver/colonne_basse.glb", 41, 86, 4.0, 3.0, 0, 10, 6],
+		["assets/boss_final/ver/tambour.glb", 50, 88, 4.0, 4.5, 64, 30, 20],
+		["assets/boss_final/ver/colonne_b.glb", 221, 128, 5.0, -6, -3, 40, 4],
+		["assets/boss_final/ver/colonne_a.glb", 229, 137, 5.0, -9, 2, 120, -6],
+		["assets/boss_final/ver/colonne_basse.glb", 213, 119, 5.0, 2, 0, 60, -8],
+		["Butte1", 148, 228, 1.15, 2, 0, 30, 0],
+		["Butte0", 12, 262, 1.2, 0, 0, 160, 0],
+		["Butte2", 288, 196, 1.25, 3, 0, 80, 0],
+		["Butte0", 196, 300, 1.4, 0, 0, 250, 0],
+		["Butte1", 92, 285, 1.3, 0, 0, 140, 0],
+		["Butte2", 330, 250, 1.6, 2, 0, 10, 0]
+	],
+	"versions": {
+		"tempete": {
+			"_": "Le jour, la tempête approche : un soleil bas et pâle dans la poussière, un mur de sable à l'horizon.",
+			"astre": {
+				"azimut_deg": 292.0,
+				"hauteur_deg": 15.0,
+				"couleur": "e6e5e4",
+				"energie": 1.45
+			},
+			"ambiante": {
+				"couleur": "8a93a4",
+				"energie": 0.62
+			},
+			"brume": {
+				"debut_m": 14.0,
+				"fin_m": 270.0,
+				"courbe": 0.7,
+				"opacite": 0.96,
+				"soleil": 0.22
+			},
+			"brume_du_dos": {
+				"debut_m": 10.0,
+				"fin_m": 150.0,
+				"courbe": 0.7,
+				"opacite": 0.98,
+				"soleil": 0.2
+			},
+			"ciel": {
+				"haut": "44474f",
+				"horizon": "857b6d",
+				"nuage": "57514b",
+				"mur": "2b241e",
+				"mur_clair": "7c6d5b",
+				"astre": "fff1dc",
+				"astre_force": 1.4,
+				"astre_deg": 1.3,
+				"halo": 0.55,
+				"couvert": 0.75,
+				"force_etoiles": 0.0,
+				"mur_azimut_deg": 120.0,
+				"mur_haut": 0.36,
+				"mur_large": 1.35
+			},
+			"sable": {
+				"clair": "a8977e",
+				"sombre": "675a4a",
+				"poussiere": "a89a84",
+				"envol": "b3a58f",
+				"relief": 1.0
+			},
+			"vent": {
+				"force": 1.0,
+				"allure_m_s": 10.0,
+				"nappes": 34,
+				"opacite": 0.3,
+				"embruns": 0.5
+			},
+			"gres": "9c9286"
+		},
+		"nuit": {
+			"_": "La nuit claire et froide : la lune rase les dunes, le mur de sable est encore loin.",
+			"astre": {
+				"azimut_deg": 292.0,
+				"hauteur_deg": 19.0,
+				"couleur": "b4c6ea",
+				"energie": 1.15
+			},
+			"ambiante": {
+				"couleur": "4d5b78",
+				"energie": 0.75
+			},
+			"brume": {
+				"debut_m": 40.0,
+				"fin_m": 420.0,
+				"courbe": 0.9,
+				"opacite": 0.92,
+				"soleil": 0.12
+			},
+			"brume_du_dos": {
+				"debut_m": 12.0,
+				"fin_m": 170.0,
+				"courbe": 0.7,
+				"opacite": 0.96,
+				"soleil": 0.1
+			},
+			"ciel": {
+				"haut": "0a0d15",
+				"horizon": "2a303c",
+				"nuage": "1b2029",
+				"mur": "0c0d11",
+				"mur_clair": "3b414d",
+				"astre": "dfe8fb",
+				"astre_force": 1.5,
+				"astre_deg": 1.0,
+				"halo": 0.35,
+				"couvert": 0.45,
+				"force_etoiles": 0.9,
+				"mur_azimut_deg": 120.0,
+				"mur_haut": 0.24,
+				"mur_large": 1.2
+			},
+			"sable": {
+				"clair": "8d867b",
+				"sombre": "514d49",
+				"poussiere": "98938b",
+				"envol": "8b93a3",
+				"relief": 1.0
+			},
+			"vent": {
+				"force": 0.75,
+				"allure_m_s": 7.0,
+				"nappes": 24,
+				"opacite": 0.22,
+				"embruns": 0.34
+			},
+			"gres": "8f8f94"
+		}
+	}
+}
