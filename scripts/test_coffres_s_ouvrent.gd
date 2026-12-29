@@ -70,6 +70,12 @@ func _angle(coffre: Node3D) -> float:
 	return coffre._couvercle.rotation_degrees.x
 
 
+# Aussi grand ouvert que le mur de derrière le permet ; en plein champ, tout à fait.
+func _leve(coffre: Node3D) -> bool:
+	return absf(_angle(coffre) - coffre._angle_libre()) < 0.5 and _angle(coffre) < -54.0 \
+		and (coffre.name != "CoffrePlaine" or _angle(coffre) < -104.0)
+
+
 func _touche_f() -> InputEventKey:
 	var touche := InputEventKey.new()
 	touche.physical_keycode = KEY_F
@@ -110,7 +116,7 @@ func _tester_un_coffre(modele: String, coffre: Node3D, par_f: bool) -> void:
 	_butin.fouiller(coffre)
 	_verifier(_fait_le_geste(), "le héros fait le geste")
 	await _images(30)
-	_verifier(coffre.est_ouvert() and _angle(coffre) < -100.0 and coffre.butin.get("id", "") == "hache"
+	_verifier(coffre.est_ouvert() and _leve(coffre) and coffre.butin.get("id", "") == "hache"
 		and _donnees.inventaire.compter("hache:legendaire") == 0, "sac plein : ouvert (%.0f degrés), et rien n'est perdu" % _angle(coffre))
 	for objet: String in bourrage:
 		_donnees.inventaire.retirer(objet, 1)
@@ -121,7 +127,7 @@ func _tester_un_coffre(modele: String, coffre: Node3D, par_f: bool) -> void:
 		_clic_droit(coffre)
 	await _images(30)
 	_verifier(_donnees.inventaire.compter("hache:legendaire") == 1 and coffre.butin.is_empty(), "la hache est dans le sac, une fois")
-	_verifier(coffre.est_ouvert() and _angle(coffre) < -100.0, "vidé, il reste ouvert")
+	_verifier(coffre.est_ouvert() and _leve(coffre), "vidé, il reste ouvert, à %.0f degrés" % _angle(coffre))
 	_verifier(_sauvegarde.coffres.has(str(coffre.get_path())), "la partie le sait vide")
 	coffre.remplir()
 	await _images(30)
@@ -136,7 +142,7 @@ func _tester_un_coffre(modele: String, coffre: Node3D, par_f: bool) -> void:
 	else:
 		_clic_droit(coffre)
 	await _images(30)
-	_verifier(_donnees.inventaire.pieces == avant + 100 and coffre.est_ouvert() and _angle(coffre) < -100.0, "d'un seul geste : ouvert et vidé")
+	_verifier(_donnees.inventaire.pieces == avant + 100 and coffre.est_ouvert() and _leve(coffre), "d'un seul geste : ouvert et vidé")
 
 
 func _tester_le_coffre_personnel() -> void:
@@ -191,7 +197,7 @@ func _tester_la_partie_rouverte() -> void:
 	var pleins := get_nodes_in_group("coffres").filter(func(c: Node) -> bool: return c != vide)
 	_verifier(pleins.all(func(c: Node) -> bool: return not c.est_ouvert() and not c.butin.is_empty()), "les %d autres sont fermés et pleins" % pleins.size())
 	if vide.butin.is_empty():
-		_verifier(vide.est_ouvert() and _angle(vide) < -100.0, "le coffre vidé est ouvert, et vide")
+		_verifier(vide.est_ouvert() and _leve(vide), "le coffre vidé est ouvert, et vide")
 		_butin.fouiller(vide)
 	else:
 		_verifier(false, "le coffre vidé est déjà plein")
