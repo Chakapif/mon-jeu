@@ -41,14 +41,14 @@
 			"os": ["cape_%d_1", "cape_%d_6"],
 			"rayon": 0.05, "raideur": 1.2, "freinage": 0.5, "poids": 6.0,
 			"corps": [
-				{"de": "hips", "a": "chest", "rayon": 0.13, "cote": 0.075, "avant": -0.005},
-				{"de": "hips", "a": "chest", "rayon": 0.13, "cote": -0.075, "avant": -0.005},
-				{"de": "chest", "a": "neck_01", "rayon": 0.125, "cote": 0.07, "avant": -0.02},
-				{"de": "chest", "a": "neck_01", "rayon": 0.125, "cote": -0.07, "avant": -0.02},
-				{"de": "upperleg.l", "a": "lowerleg.l", "rayon": 0.105},
-				{"de": "upperleg.r", "a": "lowerleg.r", "rayon": 0.105},
-				{"de": "lowerleg.l", "a": "foot.l", "rayon": 0.085},
-				{"de": "lowerleg.r", "a": "foot.r", "rayon": 0.085}
+				{"de": "hips", "a": "chest", "rayon": 0.22, "cote": 0.06, "avant": 0.085},
+				{"de": "hips", "a": "chest", "rayon": 0.22, "cote": -0.06, "avant": 0.085},
+				{"de": "chest", "a": "neck_01", "rayon": 0.2, "cote": 0.06, "avant": 0.055},
+				{"de": "chest", "a": "neck_01", "rayon": 0.2, "cote": -0.06, "avant": 0.055},
+				{"de": "upperleg.l", "a": "lowerleg.l", "rayon": 0.15, "avant": 0.045},
+				{"de": "upperleg.r", "a": "lowerleg.r", "rayon": 0.15, "avant": 0.045},
+				{"de": "lowerleg.l", "a": "foot.l", "rayon": 0.12, "avant": 0.035},
+				{"de": "lowerleg.r", "a": "foot.r", "rayon": 0.12, "avant": 0.035}
 			],
 			"dos": {"rayon": 0.25, "epaisseur": 0.03, "sous_le_bord": 0.04}
 		}

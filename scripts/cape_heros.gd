@@ -13,12 +13,20 @@ extends SpringBoneSimulator3D
 const OS_DU_DOS := "chest"
 ## Au-delà, ce n'est plus un déplacement mais une téléportation : la cape repart de zéro.
 const SAUT := 5.0
+## La fin d'un élan : au-dessus de cette allure (m/s), le héros ralentit d'un coup et se
+## redresse. La cape, qui avançait de 30 cm par image, passerait à travers lui : le temps
+## de quelques images, elle perd sa vitesse et devient raide, collée à la pose du dos.
+const ALLURE_ELAN := 14.0
+const IMAGES_RAIDES := 9
+const RAIDEUR_FIN_D_ELAN := 15.0
 
 var _pilote: Skeleton3D
 var _fiche: Dictionary
 var _retenues: Array[SpringBoneCollisionCapsule3D] = []
 var _a_refaire := false
 var _avant := Vector3.INF
+var _allure := 0.0
+var _raides := 0
 
 
 ## Règle la cape de [param corps]. [param pilote] : le chevalier, qui porte les objets.
@@ -43,10 +51,9 @@ func _regler(corps: Skeleton3D, pilote: Skeleton3D, fiche: Dictionary) -> void:
 		set_root_bone_name(i, os[0] % (i + 1))
 		set_end_bone_name(i, os[1] % (i + 1))
 		set_radius(i, cape["rayon"])
-		set_stiffness(i, cape["raideur"])
-		set_drag(i, cape["freinage"])
 		set_gravity(i, cape["poids"])
 		set_enable_all_child_collisions(i, true)
+	_assouplir(cape["raideur"], cape["freinage"])
 	for membre: Dictionary in cape["corps"]:
 		var place := corps.get_bone_global_rest(corps.find_bone(membre["de"]))
 		var cote := Vector3(membre.get("cote", 0.0), 0.0, membre.get("avant", 0.0))
@@ -58,10 +65,28 @@ func _regler(corps: Skeleton3D, pilote: Skeleton3D, fiche: Dictionary) -> void:
 	_bientot()
 
 
-func _physics_process(_delta: float) -> void:
-	if _avant != Vector3.INF and global_position.distance_to(_avant) > SAUT:
-		reset()
+func _physics_process(delta: float) -> void:
+	var pas := 0.0 if _avant == Vector3.INF else global_position.distance_to(_avant)
 	_avant = global_position
+	if pas > SAUT:
+		reset()
+		pas = 0.0
+	var allure := pas / delta
+	if _allure > ALLURE_ELAN and allure < ALLURE_ELAN:
+		_raides = IMAGES_RAIDES
+		_assouplir(RAIDEUR_FIN_D_ELAN, 1.0)
+	elif _raides > 0:
+		_raides -= 1
+		if _raides == 0:
+			_assouplir(_fiche["cape"]["raideur"], _fiche["cape"]["freinage"])
+	_allure = allure
+
+
+# [param freinage] à 1 : la cape ne garde rien de sa vitesse.
+func _assouplir(raideur: float, freinage: float) -> void:
+	for i in setting_count:
+		set_stiffness(i, raideur)
+		set_drag(i, freinage)
 
 
 # Une capsule de [param debut] à [param fin], dans le repère de [param os].
@@ -116,9 +141,10 @@ func _retenir(objet: Node3D) -> void:
 	var vers_l_os := corps.get_bone_global_rest(corps.find_bone(OS_DU_DOS)).basis.orthonormalized().inverse() \
 		* _pilote.get_bone_global_rest(_pilote.find_bone(OS_DU_DOS)).basis.orthonormalized()
 	var mince := boite.size.min_axis_index()
-	# Un bouclier se couvre de trois rouleaux debout ; une arme, d'un seul le long d'elle.
-	var large: bool = boite.size[(mince + 1) % 3] > 0.5 and boite.size[(mince + 2) % 3] > 0.5
 	var long := boite.size.max_axis_index()
+	# Un bouclier se couvre de trois rouleaux debout ; une arme, longue et étroite, d'un
+	# seul le long d'elle.
+	var large := boite.size[3 - long - mince] > boite.size[long] * 0.55
 	if large:
 		long = (mince + 1) % 3 if absf(objet.basis[(mince + 1) % 3].normalized().y) > 0.7 else (mince + 2) % 3
 	var travers := 3 - long - mince
