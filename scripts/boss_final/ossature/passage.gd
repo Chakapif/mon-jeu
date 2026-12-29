@@ -12,6 +12,8 @@ const Fumee := preload("res://scripts/boss_final/decor/fumee_noire.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Bouffee := preload("res://scripts/boss_final/sorcier/bouffee.gd")
 
+const FUMEE_A := 0.75  # part de la durée où il part en fumée
+
 var couleur := Color.WHITE
 ## Où il mène : un élément, ou « neant ». C'est ce qu'on voit au travers.
 var lieu := "neant"
@@ -70,18 +72,24 @@ func fermer() -> void:
 	visible = false
 
 
-## Il se brise et disparaît, en [param duree] secondes.
+## Il se brise et disparaît, en [param duree] secondes. Il s'effondre surtout à la fin : c'est là
+## que part sa fumée. À la fin du combat, l'écran est encore blanc pendant la première seconde.
 func briser(duree: float) -> void:
-	if not ouvert:
+	if not visible:
 		queue_free()
 		return
 	ouvert = false
-	Bouffee.souffler(get_parent(), global_position + Vector3.UP * hauteur / 2.0, hauteur, ReglagesBossFinal.lire("sorcier")["bouffee"])
 	var fin := create_tween()
 	fin.tween_property(self, "scale", Vector3(0.02, 1.15, 0.02), duree).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	fin.tween_callback(fermer)
+	fin.parallel().tween_callback(_souffler).set_delay(duree * FUMEE_A)
+	fin.tween_callback(_portail.fermer)  # fermer() ne ferait rien : il n'est plus « ouvert »
+	fin.tween_callback(hide)
 	fin.tween_interval(2.0)  # le temps que son dernier son s'entende
 	fin.tween_callback(queue_free)
+
+
+func _souffler() -> void:
+	Bouffee.souffler(get_parent(), global_position + Vector3.UP * hauteur / 2.0, hauteur, ReglagesBossFinal.lire("sorcier")["bouffee"])
 
 
 func _physics_process(_delta: float) -> void:
