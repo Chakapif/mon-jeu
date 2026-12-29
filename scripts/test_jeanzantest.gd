@@ -1173,16 +1173,17 @@ func _controler_les_iles_fermees() -> void:
 	barriere.ouvrir(true)
 
 
-# Sur la carte d'essai, les info-bulles restent mot pour mot celles d'avant.
+# Sur la carte d'essai, les info-bulles : la part de l'attaque et les dégâts, sans rien des styles.
 func _controler_l_essai_au_survol() -> void:
 	var lues: Array = _barre().filter(func(id: String) -> bool: return id != "").map(func(id: String) -> String: return _infobulle(current_scene, id))
-	var vaut := func(id: String) -> int: return _joueur.personnage.degats_de(_degats_de_l_essai(id), _joueur.personnage.bonus_de_degats())
-	var boule: int = vaut.call("boule_de_feu")
-	# Les sorts de départ de l'arbre de talents.
-	var attendues := ["Coup puissant\nDégâts : %d" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash",
-		"Boule de feu\nDégâts : %d\nExplosion : %d" % [boule, boule]]
-	_verifier(lues == attendues, "essai : les info-bulles des sorts n'ont pas changé %s" % [lues])
 	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_joueur)
+	var vaut := func(id: String) -> String: return fournisseur._en_part_de_l_attaque(
+		_joueur.degats_du_sort(int(_joueur.capacite(id)["degats"]), _joueur.capacite(id), _joueur.personnage.bonus_de_degats()), 1)
+	var boule: String = vaut.call("boule_de_feu")
+	# Les sorts de départ de l'arbre de talents.
+	var attendues := ["Coup puissant\nDégâts : %s" % vaut.call("coup_puissant"), "Lever de bouclier", "Dash",
+		"Boule de feu\nDégâts : %s\nExplosion : %s" % [boule, boule]]
+	_verifier(lues == attendues and "de ton attaque" in boule, "essai : les info-bulles disent la part de l'attaque %s" % [lues])
 	_verifier(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")) == ["Armure 30"] and fournisseur._effets(Catalogue.obtenir_objet("ecu")) == ["Armure 38"],
 		"ni celles de la cuirasse et du bouclier")
 	_verifier(current_scene.get_node("Hud/Racine").theme == null and current_scene.get_node("Hud").emplacements_sorts[0]._make_custom_tooltip("Dash") == null,
