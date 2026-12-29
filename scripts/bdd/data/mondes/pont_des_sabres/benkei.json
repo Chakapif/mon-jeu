@@ -3,7 +3,7 @@
 	"benkei": {
 		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau, retire en tant de secondes. « facteurs » : par combien les dégâts qu'il reçoit sont multipliés, selon qu'il est sans défense, en garde, ou à mains nues. « arme_volee » : en plus, tant qu'il tient l'arme du héros. « reveil_x » : il se réveille quand le héros est sur le pont, à moins de tant du milieu. « bout_m » et « bord_m » : jusqu'où il va, en long et en travers.",
 		"nom": "Benkei",
-		"vie_s": 42.0,
+		"vie_s": 60.0,
 		"rayon_m": 0.5,
 		"facteurs": { "ouvert": 1.0, "garde": 0.25, "mains_nues": 0.6, "arme_volee": 0.5 },
 		"reveil_x": 14.0,
@@ -14,6 +14,7 @@
 		"course": 9.5,
 		"tourne_deg_s": 540.0
 	},
+	"lampe": { "_": "Une lumière de lune sur le duel, sans ombre : de ce côté du pont, la vraie est derrière lui.", "couleur": "8fb4ff", "force": 1.6, "portee_m": 9.0, "haut_m": 3.4 },
 	"_moments": "Le combat, dans l'ordre. « plancher » : sa vie ne descend pas plus bas pendant ce moment. « pause_s » : entre deux coups. « enchaine » : le coup doré arrive au milieu d'une série. Les deux moments « choix » se battent avec l'arme la plus proche quand la sienne casse.",
 	"moments": [
 		{ "nom": "lance", "plancher": 0.82, "pause_s": [0.7, 1.0], "enchaine": false },
@@ -29,10 +30,10 @@
 	},
 	"_familles": "Une arme par famille ne sert qu'une fois : cassée, les autres de la même famille volent en éclats au premier coup de la suivante. « garde_m » : à quelle distance il se tient. « tient » : l'usure qu'elle supporte. « or » : le geste de son coup doré.",
 	"familles": {
-		"lance": { "garde_m": 2.7, "tient": 6.0, "coups": ["cercle"], "or": "coupe" },
-		"sabre": { "garde_m": 2.4, "tient": 5.0, "coups": ["trois_coups"], "or": "coupe" },
-		"masse": { "garde_m": 2.8, "tient": 5.0, "coups": ["masse"], "or": "ecrase" },
-		"hache": { "garde_m": 5.2, "tient": 5.0, "coups": ["hache", "taille"], "or": "coupe" },
+		"lance": { "garde_m": 2.7, "tient": 9.0, "coups": ["cercle"], "or": "coupe" },
+		"sabre": { "garde_m": 2.4, "tient": 8.0, "coups": ["trois_coups"], "or": "coupe" },
+		"masse": { "garde_m": 2.8, "tient": 8.0, "coups": ["masse"], "or": "ecrase" },
+		"hache": { "garde_m": 5.2, "tient": 9.0, "coups": ["hache", "taille"], "or": "coupe" },
 		"mains": { "garde_m": 3.2, "tient": 1000.0, "coups": ["saisie", "pietine"], "or": "coupe" },
 		"volee": { "garde_m": 2.4, "tient": 1000.0, "coups": ["ta_lame"], "or": "coupe" }
 	},

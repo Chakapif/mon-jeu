@@ -99,6 +99,7 @@ var _semees := false
 var _volee_depuis := 0.0
 var _neuve := false                # sa nouvelle arme n'a pas encore frappé
 var _coups_de_l_arme := 0
+var _lampe: OmniLight3D
 
 
 ## Par pont_des_sabres.gd, quand le héros arrive.
@@ -126,6 +127,12 @@ func installer(monde: Node3D) -> void:
 	barre = BarreBoss.new()
 	add_child(barre)
 	barre.definir(fiche["nom"], cible.personnage.obtenir_pv_max())
+	var lampe: Dictionary = reglages["lampe"]
+	_lampe = OmniLight3D.new()
+	_lampe.light_color = Color(str(lampe["couleur"]))
+	_lampe.light_energy = lampe["force"]
+	_lampe.omni_range = lampe["portee_m"]
+	add_child(_lampe)
 	essai = Essai.new(self)
 	add_child(essai)
 	essai.vaincu.connect(func() -> void: _reprendre_le_combat.call_deferred())
@@ -1034,6 +1041,7 @@ func _plan(noeud: Node3D) -> Vector2:
 func _se_poser() -> void:
 	position = Vector3(_ici.x, _monde.tablier(_ici.x), _ici.y)
 	rotation.y = PI / 2.0 - _cap  # le corps regarde vers +Z
+	_lampe.position = Vector3(0.8, float(reglages["lampe"]["haut_m"]), 2.0)  # devant lui, au-dessus du héros
 
 
 func _regler_la_cible() -> void:
