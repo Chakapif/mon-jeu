@@ -35,8 +35,8 @@ const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
-const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 const SignesAdresse := preload("res://scripts/signes_adresse.gd")
+const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
 @export var carte := "jeu"

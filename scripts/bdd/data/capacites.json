@@ -478,29 +478,6 @@
 		"modele": "res://assets/kaykit/adventurers/Assets/gltf/arrow_bow.gltf"
 	},
 	{
-		"id": "pluie_meteores",
-		"nom": "Pluie de météores",
-		"explication": "Des météores tombent devant toi.",
-		"icone": "res://assets/icones/capacites/boule_de_feu.svg",
-		"type": "magique",
-		"systeme": "styles",
-		"cout_mana": 0,
-		"delai_recharge": 1.0,
-		"animation": "Spellcast_Raise",
-		"effet": "pluie_meteores",
-		"visee": "devant",
-		"ultime": true,
-		"delai_impact": 0.0,
-		"duree_action": 0.6,
-		"duree": 5.0,
-		"distance": 12.0,
-		"rayon": 7.0,
-		"nombre": 16,
-		"degats": 130,
-		"rayon_explosion": 3.0,
-		"effet_visuel": "res://scenes/effets/feu.tscn"
-	},
-	{
 		"_provisoire": "geste et portée à régler en jouant ; quand elle remplace la touche 1 : coups_d_adresse.json",
 		"id": "mise_a_mort",
 		"nom": "Mise à mort",
@@ -545,5 +522,28 @@
 		"marge_impact": 4.0,
 		"hauteur_max": 4.0,
 		"degats": 80
+	},
+	{
+		"id": "pluie_meteores",
+		"nom": "Pluie de météores",
+		"explication": "Des météores tombent devant toi.",
+		"icone": "res://assets/icones/capacites/boule_de_feu.svg",
+		"type": "magique",
+		"systeme": "styles",
+		"cout_mana": 0,
+		"delai_recharge": 1.0,
+		"animation": "Spellcast_Raise",
+		"effet": "pluie_meteores",
+		"visee": "devant",
+		"ultime": true,
+		"delai_impact": 0.0,
+		"duree_action": 0.6,
+		"duree": 5.0,
+		"distance": 12.0,
+		"rayon": 7.0,
+		"nombre": 16,
+		"degats": 130,
+		"rayon_explosion": 3.0,
+		"effet_visuel": "res://scenes/effets/feu.tscn"
 	}
 ]

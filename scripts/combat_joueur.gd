@@ -88,14 +88,14 @@ const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
-const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
-const CoupEvite := preload("res://scripts/coup_evite.gd")
 const EsquiveParfaite := preload("res://scripts/esquive_parfaite.gd")
 const MiseAMort := preload("res://scripts/mise_a_mort.gd")
-const Pouvoirs := preload("res://scripts/pouvoirs.gd")
-const RegleDegats := preload("res://scripts/regle_degats.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const TouchesRetenues := preload("res://scripts/touches_retenues.gd")
+const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
+const Pouvoirs := preload("res://scripts/pouvoirs.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
@@ -177,14 +177,20 @@ func _ready() -> void:
 		var automatique := CoupAutomatique.new()
 		automatique.name = "CoupAutomatique"
 		add_child(automatique)
-	if CombatsDynamiques.actifs():
-		_touches = TouchesRetenues.new()
-		_touches.name = "TouchesRetenues"
-		add_child(_touches)
 	if CoupEvite.voulu():
 		var evite := CoupEvite.new()
 		evite.name = CoupEvite.NOM
 		add_child(evite)
+	if Styles.actif():
+		pouvoirs = Pouvoirs.new()
+		pouvoirs.name = "Pouvoirs"
+		add_child(pouvoirs)
+	if RegleDegats.active():
+		RegleDegats.declarer_la_commande()
+	if CombatsDynamiques.actifs():
+		_touches = TouchesRetenues.new()
+		_touches.name = "TouchesRetenues"
+		add_child(_touches)
 	if EsquiveParfaite.active():
 		_esquive_parfaite = EsquiveParfaite.new()
 		_esquive_parfaite.name = EsquiveParfaite.NOM
@@ -193,12 +199,6 @@ func _ready() -> void:
 		_mise_a_mort = MiseAMort.new()
 		_mise_a_mort.name = MiseAMort.NOM
 		add_child(_mise_a_mort)
-	if Styles.actif():
-		pouvoirs = Pouvoirs.new()
-		pouvoirs.name = "Pouvoirs"
-		add_child(pouvoirs)
-	if RegleDegats.active():
-		RegleDegats.declarer_la_commande()
 	if RegleDegats.zone_touche_1() > 0.0:
 		get_node("/root/Debug").noter("combat", "attaque 1 en zone (test) : allumée, %.1f m" % RegleDegats.zone_touche_1())
 
@@ -617,14 +617,14 @@ func interrompre() -> void:
 		pouvoirs.ranger_la_dague()
 
 
-## Vrai pendant la mise à mort : ni pas ni saut, seule une esquive en sort (player.gd).
-func met_a_mort() -> bool:
-	return _mise_a_mort != null and _mise_a_mort.en_cours()
-
-
 ## Vrai pendant le bond de géant : il n'est pas perché, il va retomber.
 func en_bond() -> bool:
 	return pouvoirs != null and pouvoirs.en_bond()
+
+
+## Vrai pendant la mise à mort : ni pas ni saut, seule une esquive en sort (player.gd).
+func met_a_mort() -> bool:
+	return _mise_a_mort != null and _mise_a_mort.en_cours()
 
 
 ## Vrai quand il redescend doucement après un bond.
