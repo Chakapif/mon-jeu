@@ -38,6 +38,14 @@ Licence : CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License
 
 - Utilisé dans le jeu (glb) : `roi_dechu`
 
+### `assets/boss_final/terre`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `buttes`, `dunes`
+
 ### `assets/boss_final/ver`
 
 Licence : CC0. 10 modèles, dont 10 utilisés.
@@ -342,6 +350,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 
 - Utilisé dans le jeu (glb) : `sorcier`
 
+### `banque/boss/ver_dessine`
+
+Licence : par fichier, voir `banque/boss/ver_dessine/SOURCES.md`. 2 modèles, dont 0 utilisés.
+
+#### Objets (2)
+
+- En réserve (glb) : `anneau`, `tete`
+
 ### `banque/polyhaven/ruines`
 
 Licence : par fichier, voir `banque/polyhaven/ruines/SOURCES.md`. 6 modèles, dont 0 utilisés.
@@ -353,13 +369,6 @@ Licence : par fichier, voir `banque/polyhaven/ruines/SOURCES.md`. 6 modèles, do
 #### Objets (2)
 
 - En réserve (glb) : `gothic_statue`, `modular_fort_01`
-### `banque/boss/ver_dessine`
-
-Licence : par fichier, voir `banque/boss/ver_dessine/SOURCES.md`. 2 modèles, dont 0 utilisés.
-
-#### Objets (2)
-
-- En réserve (glb) : `anneau`, `tete`
 
 ### `banque/polypizza/creatures`
 
@@ -463,9 +472,10 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 |---|---|---|---|---|
 | `assets/boss_final/griffon` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
+| `assets/boss_final/monde` | images | 1 | 0 | voir `assets/boss_final/monde/License.txt` |
 | `assets/boss_final/neant` | images | 10 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
 | `assets/boss_final/roi_dechu` | images | 1 | 10 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`) |
-| `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
+| `assets/boss_final/terre` | images | 6 | 0 | CC0 |
 | `assets/boss_final/ver` | images | 21 | 0 | CC0 |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/carte/parchemin` | images | 2 | 0 | à vérifier (pas de fichier de licence dans le pack) |
