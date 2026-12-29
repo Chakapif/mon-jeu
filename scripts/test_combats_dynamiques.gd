@@ -439,10 +439,33 @@ func _boss() -> void:
 	_verifier(await _suivre_la_camera(20) == 0.0, "ni secousse")
 	var ecart := await _entre_deux_coups(e)
 	_verifier(absf(ecart - 1.0) < 0.05, "un coup simple toutes les %.2f s, comme avant" % ecart)
+	await _dash_contre_un_boss()
 	barre.d_un_boss = false
+	e = await _face()
+	_banc.choisir(e, true)
 	ecart = await _entre_deux_coups(e)
 	_verifier(absf(ecart - 0.6) < 0.05, "la barre du château n'est pas un boss : %.2f s" % ecart)
 	barre.free()
+
+
+## Il ne coupe pas une attaque : pressé trop tôt, il est refusé ; à la fin du geste, retenu.
+## Une incantation, elle, se coupe comme avant.
+func _dash_contre_un_boss() -> void:
+	var combat := _banc.combat
+	var e := await _face()
+	var pv := _pv(e)
+	_banc.appuyer("coup_puissant")
+	await _banc.images(3)
+	_verifier(not _banc.appuyer("dash") and combat._en_cours.get("id", "") == "coup_puissant", "le dash ne coupe pas l'attaque")
+	await _banc.secondes(0.2)
+	_verifier(_banc.appuyer("dash") and combat.recharge_restante("dash") == 0.0, "pressé à la fin du geste : retenu")
+	await _banc.secondes(0.4)
+	_verifier(_pv(e) < pv and combat.recharge_restante("dash") > 0.0, "le coup porte, puis le dash part")
+	e = await _face(6.0)
+	_banc.appuyer("boule_de_feu")
+	await _banc.secondes(1.3)
+	_verifier(combat.incante() and _banc.appuyer("dash") and not combat.incante() and combat.recharge_restante("dash") > 0.0,
+		"mais il coupe une incantation, même presque finie")
 
 
 # Le temps entre deux coups simples, une fois celui en route porté.

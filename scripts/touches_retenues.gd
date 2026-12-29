@@ -9,6 +9,7 @@ extends Node
 ## [param attente] : secondes entre la touche et le départ.
 signal partie(id: String, attente: float)
 
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 ## Au-delà de ce qui était prévu (il recule, il saute...), on oublie.
 const MARGE := 0.15
@@ -57,7 +58,10 @@ func _attente(id: String) -> float:
 	var etat := _combat.get_parent().get_node_or_null(Etourdissement.NOM)
 	if etat != null:
 		attente = maxf(attente, etat.restant)
-	# Le bouclier coupe tout ; l'esquive aussi, bouclier levé ou non.
+	# Le bouclier coupe tout ; l'esquive aussi, bouclier levé ou non. Contre un boss, elle ne
+	# coupe pas une attaque : elle attend la fin du geste.
 	if effet != "blocage" and effet != "dash":
 		attente = maxf(attente, _combat.reste_du_geste())
+	elif effet == "dash" and not CombatsDynamiques.rythme_vif(get_tree()):
+		attente = maxf(attente, _combat.reste_de_l_attaque())
 	return attente

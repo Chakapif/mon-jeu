@@ -243,7 +243,7 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, "mana")
 	if incante() and (deplace or urgent) and recharge_restante(id) == 0.0:
 		_annuler_incantation(id if urgent else "dash")  # l'esquive passe avant
-	elif _touches != null and capacite.get("effet", "") == "dash" and (_occupe > 0.0 or _effet_dans >= 0.0) \
+	elif CombatsDynamiques.rythme_vif(get_tree()) and capacite.get("effet", "") == "dash" and (_occupe > 0.0 or _effet_dans >= 0.0) \
 			and recharge_restante(id) == 0.0 and stats.mana_courante >= capacite["cout_mana"]:
 		_couper_l_attaque()
 	# La charge du chevalier coupe le coup simple : en martelant 1, un appui sur deux
@@ -343,7 +343,7 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	return true
 
 
-# L'esquive coupe l'attaque en cours. Pas encore portée, elle est rendue : mana,
+# L'esquive coupe l'attaque en cours, sauf contre un boss (rythme_vif()). Pas encore portée, elle est rendue : mana,
 # recharge et tirs chargés.
 func _couper_l_attaque() -> void:
 	var portee := _effet_dans < 0.0
@@ -563,6 +563,12 @@ func vise_un_ennemi() -> bool:
 func regarder(direction: Vector3) -> void:
 	_regard = direction
 	_tourner_vers(direction)
+
+
+## Secondes avant la fin de l'attaque en cours, pour l'esquive : une incantation et le bouclier
+## ne la retiennent jamais.
+func reste_de_l_attaque() -> float:
+	return 0.0 if incante() else maxf(_occupe, _effet_dans)
 
 
 ## Secondes avant que le geste, l'incantation ou le bouclier en cours finisse.
