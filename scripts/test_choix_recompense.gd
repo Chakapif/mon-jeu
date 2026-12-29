@@ -112,6 +112,8 @@ func _tester_choix() -> void:
 		return b.text.contains("Dégâts") != (o["degats"] > 0) or b.text.contains("Armure") != (o["armure"] > 0) \
 			or b.text.contains("PV maximum") != (o["pv_max"] > 0) or b.text.contains("Mana maximum") != (o["mana_max"] > 0))
 	_verifier(fautes.is_empty(), "chaque objet dit ce qu'il apporte, et rien d'autre")
+	_verifier(boutons.all(_dit_tout), "sa principale caractéristique est sur la ligne, tout le reste et le niveau dans l'info-bulle : %s"
+		% boutons[0].tooltip_text.replace("\n", " / "))
 	var portes := {}
 	for entete in _dialogue.choix.find_children("*", "HBoxContainer", true, false):
 		if entete.has_meta("sorte"):
@@ -139,11 +141,51 @@ func _tester_choix() -> void:
 	_verifier(_dialogue.panneau.size.x < 700.0 and _dialogue.panneau.theme_type_variation == &"Fenetre",
 		"la fenêtre reprend sa taille et son fond pour la suite")
 	_dialogue.fermer()
+	await _tester_le_plus_long()
 	await _tester_argent(journal)
 	root.get_node("Debug")._modules.erase("log")
 	var fichier: String = journal._chemin_fichier
 	journal.free()
 	DirAccess.remove_absolute(fichier)
+
+
+func _dit_tout(bouton: Button) -> bool:
+	var cle: String = bouton.get_meta("cle")
+	var effets: Array = _dialogue.choix._donnees.effets_de(cle)
+	return effets.size() == 5 and effets.slice(0, 2).all(func(e: String) -> bool: return bouton.text.contains(e)) \
+		and effets.all(func(e: String) -> bool: return bouton.tooltip_text.contains(e)) \
+		and bouton.tooltip_text.contains("niveau %d" % NIVEAU)
+
+
+# Avec un bâton, tout donne de l'intelligence : le mot le plus long.
+func _tester_le_plus_long() -> void:
+	print("\n-- Le même choix, un bâton en main --")
+	var equipement: Equipement = _donnees.personnage.equipement
+	var arme := equipement.obtenir("arme")
+	equipement.equiper_objet("arme", "baton:legendaire:60:intelligence")
+	_donnees.quetes.accepter(QUETE)
+	for i in 10:
+		_donnees.quetes.noter_mort("squelette")
+	_dialogue._ouvrir(_maelle)
+	_dialogue.bouton_rendre.pressed.emit()
+	await _images()
+	var tous: Array = _dialogue.choix.boutons
+	var longs := tous.filter(func(b: Button) -> bool: return b.text.contains("Intelligence +"))
+	var juste: Button = tous.reduce(func(a: Button, b: Button) -> Button: return b if _place_du_texte(b) < _place_du_texte(a) else a)
+	_verifier(longs.size() > 10 and _place_du_texte(juste) >= 0.0,
+		"aucun texte coupé (la plus juste : « %s », %d pixels de reste)" % [juste.text, _place_du_texte(juste)])
+	# Pas la place : le bijou garde sa mana sur la ligne, et l'intelligence dans l'info-bulle.
+	var portes := tous.filter(func(b: Button) -> bool:
+		return Catalogue.obtenir_objet(b.get_meta("cle")).get("emplacement", "") not in ["", "arme"])
+	_verifier(portes.size() > 10 and portes.all(func(b: Button) -> bool:
+		return b.tooltip_text.contains("Intelligence +") and (b in longs or b.text.contains("Mana maximum +"))),
+		"une ligne trop longue s'arrête à un effet entier, l'info-bulle dit le reste")
+	_verifier(root.get_visible_rect().encloses(_dialogue.panneau.get_global_rect()), "la fenêtre tient encore en 1280 x 720")
+	_dialogue.fermer()
+	if arme == "":
+		equipement.retirer_objet("arme")
+	else:
+		equipement.equiper_objet("arme", arme)
 
 
 func _tester_argent(journal: Node) -> void:

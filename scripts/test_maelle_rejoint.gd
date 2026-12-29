@@ -219,8 +219,9 @@ func _choisir_un_objet() -> void:
 	var niveau: int = _donnees.personnage.obtenir_niveau()
 	var hache: String = Butin.au_niveau(_donnees, "hache", "legendaire")
 	_verifier(hache == "hache:legendaire:12:force"
-		and _dialogue.choix.choisi() == hache and _bouton("hache").text.begins_with(Butin.nom(hache) + " — "),
-		"au niveau du joueur (%d) : « %s »" % [niveau, _bouton("hache").text])
+		and _dialogue.choix.choisi() == hache and _bouton("hache").text.begins_with("Hache — Dégâts +")
+		and _bouton("hache").tooltip_text.contains(Butin.nom(hache) + "\n"),
+		"au niveau du joueur (%d) : « %s », et « %s » dans l'info-bulle" % [niveau, _bouton("hache").text, Butin.nom(hache)])
 	await _cliquer(_dialogue.bouton_prendre)
 	_verifier(recus == [hache] and _donnees.inventaire.compter(hache) == 1
 		and _donnees.personnage.obtenir_niveau() == niveau + 1, "reçu : %s, et 1 niveau" % [recus])
