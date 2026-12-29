@@ -91,6 +91,7 @@ var _sauts := {}            # portée -> les sauts d'une case à l'autre, par-de
 var _dash_au_vol := false   # le trou est trop large pour un saut seul
 var _pilote_sol: PiloteSol
 var _presse := false        # il fuit : droit devant, en sautant et en dashant par-dessus un trou
+var _dash_permis := false   # rien ne le menace : il peut le dépenser en l'air pour passer un trou
 var _mes_tirs: Array = []   # [d'où, vers où, quand, combien de bascules] : son ombre les refera
 var _mes_pas: Array = []    # [où, quand, combien de bascules] : elle repassera par là
 var _retenu := false        # il garde ses derniers coups : l'arche est hors d'atteinte
@@ -139,6 +140,7 @@ func jouer(delta: float) -> void:
 		return
 	_depuis_la_fin = 0.0
 	_presse = false
+	_dash_permis = false
 	if _pilote_sol == null or _pilote_sol.terrain != _terrain():
 		_pilote_sol = PiloteSol.new(_terrain())  # un nouvel essai a de nouvelles dalles
 	var regarde := Vector3.INF
@@ -259,7 +261,7 @@ func _se_battre(delta: float) -> void:
 # le faut. Vrai tant qu'il y va.
 func _rejoindre_le_bon_sol(delta: float) -> bool:
 	_avant_retour -= delta
-	if not se_place or _combat.incante() or not _joueur.is_on_floor() or _terrain().parts()[0] > ISOLE_A:
+	if not se_place or _combat.incante() or not _joueur.is_on_floor() or _terrain().parts()[0] > ISOLE_A or _trou_permis() <= 0.0:
 		_retour = Vector3.INF
 		return false
 	if _avant_retour <= 0.0:
@@ -267,7 +269,7 @@ func _rejoindre_le_bon_sol(delta: float) -> bool:
 		_retour = _bon_sol_le_plus_proche()
 	if _retour == Vector3.INF or _plat(_retour - _joueur.global_position).length() < 0.8:
 		return false
-	_presse = true
+	_dash_permis = true
 	_aller(_retour)
 	return true
 
@@ -405,7 +407,7 @@ func _place_a_offrir(sorcier: Node3D) -> Vector3:
 	for rayon: float in [5.0, 10.0]:
 		for i in 8:
 			var point := ici + Vector3.BACK.rotated(Vector3.UP, TAU * (i + rayon / 10.0) / 8.0) * rayon
-			if not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)) or not _pilote_sol.droit(ici, point):
+			if not Terrain.entoure(terrain.bas, terrain.bas.to_local(point)) or not _pilote_sol.droit(ici, point, _trou_permis()):
 				continue
 			var prix := _prix_d_une_place(sorcier, point) + rayon * 0.8
 			if prix < moindre:
@@ -425,7 +427,7 @@ func _prix_d_une_place(sorcier: Node3D, ici: Vector3) -> float:
 	prix += _ecart_du_bon_sol(ici)
 	prix += maxf(_plat(terrain.place_sure(ici) - ici).length() - 6.0, 0.0) * 10.0  # la prochaine bascule n'attend pas
 	prix += maxf(_plat(ici - sorcier.global_position).length() - _assez_pres(), 0.0) * 4.0
-	prix += maxi(PEU_DE_SORTIES - _pilote_sol.sorties(ici), 0) * 12.0
+	prix += maxi(PEU_DE_SORTIES - _pilote_sol.sorties(ici, _trou_permis()), 0) * 12.0
 	return prix
 
 
@@ -780,7 +782,7 @@ func _meilleure_place(dangers: Array, large := 0.0) -> Vector3:
 			var point := ici + Vector3.BACK.rotated(Vector3.UP, TAU * i / 20.0) * rayon
 			var cout := _cout(point, dangers, large)
 			if cout < moindre:  # un îlot d'où l'on ne peut plus fuir ne vaut rien
-				cout += maxi(PEU_DE_SORTIES - _pilote_sol.sorties(point), 0) * 15.0
+				cout += maxi(PEU_DE_SORTIES - _pilote_sol.sorties(point, _trou_permis()), 0) * 15.0
 			if cout < moindre:
 				moindre = cout
 				choisie = point
@@ -804,7 +806,7 @@ func _cout(point: Vector3, dangers: Array, large := 0.0) -> float:
 	if large > 0.0 and not terrain.tient(point, large):
 		cout += 40.0
 	var sans_saut := _chemin_libre(ici, point)
-	var tout_droit := sans_saut or _pilote_sol.droit(ici, point)
+	var tout_droit := sans_saut or _pilote_sol.droit(ici, point, _trou_permis())
 	for danger: Array in dangers:
 		# Le coup le plus proche compte le plus : on a le temps d'éviter les autres ensuite.
 		var poids := 2500.0 / maxf(float(danger[1]), 0.5)
@@ -814,8 +816,8 @@ func _cout(point: Vector3, dangers: Array, large := 0.0) -> float:
 			cout += poids / 2.0  # risqué (par où fera-t-il le tour ?), mais mieux que d'y rester
 	if not tout_droit:
 		cout += 60.0
-	elif not sans_saut:  # l'effondrement tire aussi celui qui est en l'air : il manquerait le bord
-		cout += 60.0 if _final.sorcier._sorte == "rouge" and _final.sorcier._attaque == "implosion" else 10.0
+	elif not sans_saut:
+		cout += 10.0
 	return cout
 
 
@@ -913,7 +915,13 @@ func _aller(but: Vector3, pres := 0.5) -> bool:
 	if _plat(but - ici).length() <= pres:
 		_arreter()
 		return true
-	var etape := but if _chemin_libre(ici, but) or _presse and _pilote_sol.droit(ici, but) else _contourner(ici, but)
+	if not _joueur.is_on_floor():  # il a sauté sur place : pas un pas au-dessus du vide
+		if _sol(ici + _plat(but - ici).limit_length(1.5)):
+			_courir(but, 0.1)
+		else:
+			_tenir("avancer", false)
+		return false
+	var etape := but if _chemin_libre(ici, but) or _presse and _pilote_sol.droit(ici, but, _trou_permis()) else _contourner(ici, but)
 	var sens := _plat(etape - ici).normalized()
 	if _joueur.is_on_floor() and not _sol(ici + sens * minf(1.2, _plat(etape - ici).length())):
 		var bords := range(2, floori(_portees()[-1] * 2.0) + 1).map(func(i: int) -> float: return i * 0.5).filter(
@@ -947,6 +955,14 @@ func _arreter(oublier := true) -> void:
 	_tenir("avancer", false)
 	if oublier:
 		_but = Vector3.INF
+
+
+# Le trou qu'il ose sauter en se battant. Aucun tant que tomber tue (sans l'Esprit du vent), ni
+# pendant l'effondrement : il aspire aussi celui qui est en l'air, qui manque alors le bord.
+func _trou_permis() -> float:
+	if not "air" in _final.regles.poses or _final.sorcier._sorte == "rouge" and _final.sorcier._attaque == "implosion":
+		return 0.0
+	return PiloteSol.TROU_M
 
 
 # Le point le plus loin sur le chemin que l'on peut rejoindre en ligne droite. Sans
@@ -1017,9 +1033,9 @@ func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) 
 
 
 # Jusqu'où il saute : sans dash d'abord. Il le dépense en l'air, pour passer un trou plus large,
-# quand il fuit un coup ou quand la barrière est levée : plus rien n'attaque.
+# quand rien ne le menace ou quand la barrière est levée : plus rien n'attaque.
 func _portees() -> Array:
-	var dash := OutilsJoueur.elan_du_dash(_joueur, INF) if _final.etape == Etape.BARRIERE or _presse else 0.0
+	var dash := OutilsJoueur.elan_du_dash(_joueur, INF) if _final.etape == Etape.BARRIERE or _dash_permis else 0.0
 	return [SAUT_M, SAUT_M + dash] if dash > 0.0 else [SAUT_M]
 
 
