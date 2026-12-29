@@ -3,7 +3,8 @@ extends Node
 ## mise_a_terre.gd — Projeté en l'air, à terre, puis relevé
 ## =============================================================================
 ## Une suite de controles_ennemi.gd, qui le crée à la première projection :
-##     controles.projeter(direction, metres, force)   # force : 1 au centre, 0 au bord
+##     controles.projeter(direction, metres, force)   # force, de 0 à 1 : la hauteur
+##     Controles.souffler(touches, point, metres, rayon)   # une explosion
 ## Selon le corps touché :
 ## - un ennemi ordinaire s'envole, retombe, reste au sol, puis se relève. Pendant ce
 ##   temps il ne frappe pas, et prend les coups comme debout ;
@@ -85,12 +86,11 @@ func est_grand() -> bool:
 
 # --- Un ennemi ordinaire -------------------------------------------------------
 
-## [param force] : 1 au centre du choc, 0 au bord. La hauteur et la distance en dépendent.
 func projeter(direction: Vector3, metres: float, force: float) -> void:
 	var hauteur := lerpf(_regles["hauteur_m"][0], _regles["hauteur_m"][1], force)
 	_ennemi.velocity.y = sqrt(2.0 * _ennemi.gravite * hauteur)
 	var en_l_air: float = 2.0 * _ennemi.velocity.y / _ennemi.gravite
-	_elan = direction * metres * lerpf(_regles["part_au_bord"], 1.0, force) / en_l_air
+	_elan = direction * metres / en_l_air
 	_parti_de = _ennemi.global_position.y
 	_mur_touche = false
 	_passer(Etape.EN_L_AIR, en_l_air)

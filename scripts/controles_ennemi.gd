@@ -41,6 +41,7 @@ const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const SolGlissant := preload("res://scripts/mondes/sol_glissant.gd")
 ## Il reste de quoi diviser et comparer : ralenti à zéro, il est arrêté.
 const PRESQUE_ARRETE := 0.001
+const PAR_IMAGE := 4         # projetés par image : le souffle va du centre au bord, sans figer le jeu
 const PRESQUE_AU_SOL := 1.5  # m d'écart en hauteur : la carte des chemins est grossière
 const CHUTE_MAX := 3.0       # secondes en l'air avant d'être reposé
 ## « suite » d'immobiliser() : temps permis après la fin du ralentissement.
@@ -108,6 +109,34 @@ static func appliquer(ennemi: Node, fiche: Dictionary, direction: Vector3) -> vo
 	controles.etourdir(etourdit)
 
 
+## Un souffle parti de [param point] : chacun de [param touches] ([ennemi, dégâts,
+## distance]) s'envole, d'autant plus haut et plus loin qu'il était près. [param sinon] :
+## le sens de celui qui était en plein dessus. Système « mise_a_terre ».
+static func souffler(touches: Array, point: Vector3, metres: float, rayon: float, sinon := Vector3.ZERO) -> void:
+	var regles: Dictionary = Catalogue.reglages_controles()["a_terre"]
+	var du_centre_au_bord := touches.duplicate()
+	du_centre_au_bord.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+	for rang in du_centre_au_bord.size():
+		var ennemi: Node3D = du_centre_au_bord[rang][0]
+		var controles := de(ennemi) if ennemi.est_vivant() else null
+		if controles == null:
+			continue
+		var sens := ennemi.global_position - point
+		sens.y = 0.0
+		if sens.length() <= 0.1:
+			sens = sinon
+		# Deux voisins ne retombent pas l'un sur l'autre.
+		sens = sens.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * float(regles["ecart_degres"])))
+		var force := 1.0 - clampf(du_centre_au_bord[rang][2] / rayon, 0.0, 1.0)
+		var envol: Callable = controles.projeter.bind(sens, metres * lerpf(regles["part_au_bord"], 1.0, force), force)
+		var images := rang / PAR_IMAGE
+		if images == 0:
+			envol.call()
+		else:  # lié à l'ennemi : la suite disparaît avec lui
+			ennemi.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS) \
+				.tween_callback(envol).set_delay(images / 60.0)
+
+
 ## Vrai si une blessure ne doit pas l'arrêter : il est déjà tenu, ou son coup est
 ## parti. Seul un contrôle l'arrête alors.
 static func encaisse_sans_broncher(ennemi: Node) -> bool:
@@ -148,8 +177,8 @@ func repousser(direction: Vector3, metres: float, choc_permis := true) -> bool:
 	return true
 
 
-## Projeté en l'air, puis à terre ; un grand chancelle, un boss tressaille. [param force] :
-## 1 au centre du choc, 0 au bord. Faux : rien n'a pris.
+## Projeté en l'air à [param metres] de là, puis à terre ; un grand chancelle, un boss
+## tressaille. [param force], de 0 à 1 : la hauteur. Faux : rien n'a pris.
 func projeter(direction: Vector3, metres: float, force: float) -> bool:
 	if not _ennemi.est_vivant() or a_terre():
 		return false
@@ -167,7 +196,7 @@ func projeter(direction: Vector3, metres: float, force: float) -> bool:
 		_terre.chanceler()
 		return true
 	if _terre.en_repit():
-		return repousser(direction, metres * force)
+		return repousser(direction, metres)
 	_noter_le_sol_sur()
 	_oublier_le_reste()
 	_direction = direction

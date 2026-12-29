@@ -9,6 +9,10 @@
 	  "incantation_s": 2.0, "delai_impact": 0.0, "duree_action": 0.2, "annulee_en_bougeant": true,
 	  "etourdit_s": 1.5, "interrompt": true },
 	{ "id": "coup_rapide", "degats": 32 },
+	{ "id": "charge_chevalier", "met_a_terre": true,
+	  "explication": "Fonce sur {distance} m, blesse et renverse tout. Un mur fait plus mal à l'ennemi. S'arrête au bord d'un vide." },
+	{ "id": "fleche_explosive", "met_a_terre": true,
+	  "explication": "Se plante, puis explose après {meche_s} s et renverse tout à {rayon_explosion} m. Rappuie pour la faire sauter tout de suite." },
 	{ "id": "tir_puissant", "degats": 60, "delai_recharge": 2.0,
 	  "recul": 2.0, "interrompt": true }
 ]

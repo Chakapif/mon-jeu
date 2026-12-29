@@ -246,7 +246,8 @@ func _au_bord(direction: Vector3, pas: float) -> bool:
 	return ArriveeTeleportation.sol_sous(_joueur, _joueur.global_position + direction * (pas + MARGE_DU_BORD)).is_empty()
 
 
-# Repoussé contre un mur, un arbre ou un autre ennemi, il est étourdi : c'est la règle
+# « met_a_terre » : il tombe, et un mur lui fait plus mal (mise_a_terre.gd). Sinon,
+# repoussé contre un mur, un arbre ou un autre ennemi, il est étourdi : c'est la règle
 # commune (controles_ennemi.gd). Un boss résiste, et arrête la charge.
 func _heurter(ennemi: Node3D, sens: Vector3) -> void:
 	var capacite := _course.fiche
@@ -260,7 +261,10 @@ func _heurter(ennemi: Node3D, sens: Vector3) -> void:
 		return
 	if not controles.choc.is_connected(_sur_choc):
 		controles.choc.connect(_sur_choc.bind(controles).unbind(1))
-	controles.repousser(sens, float(capacite["recul"]))
+	if capacite.get("met_a_terre", false) and Controles.MiseATerre.actif():
+		controles.projeter(sens, float(capacite["recul"]), 0.0)  # au ras du sol : le mur vient vite
+	else:
+		controles.repousser(sens, float(capacite["recul"]))
 
 
 # Différé : le signal part juste avant l'étourdissement, que la répétition peut refuser.
@@ -269,7 +273,8 @@ func _sur_choc(controles: Node) -> void:
 
 
 func _compter_le_choc(controles: Node) -> void:
-	if not en_charge() and _choc_dans <= 0.0 or not is_instance_valid(controles) or not controles.etourdi():
+	if not en_charge() and _choc_dans <= 0.0 or not is_instance_valid(controles) \
+			or not (controles.etourdi() or controles.a_terre()):
 		return
 	_chocs += 1
 	if _chocs == 1 and _donnees.talents.permet("charge_enchainee"):
