@@ -7,6 +7,7 @@ extends Node3D
 ##   un liseré de braise au bord : il ne bouge plus, il faut en sortir (dash) ;
 ##   une lumière pâle qui monte du sol : il suit jusqu'au bout, il faut parer (« jaune »).
 ## La matière est « griffon », dans scripts/effets_zone/ ; la zone touchée est celle qu'on voit.
+## Au coup, le sol en garde la trace : un cratère, ou trois entailles pour ses serres.
 ## Elle dit qui est touché (signal abattue) ; celui qui l'a créée décide de la
 ## suite. Enfant de ce qui bouge (les îlots qui tournent) : fixée, elle tourne avec.
 
@@ -16,7 +17,7 @@ signal coloree(frappe: Node3D)
 signal abattue(frappe: Node3D, touches: Array)
 
 const Annonce := preload("res://scripts/effets_zone/annonce.gd")
-const ANNONCE := preload("res://scenes/effets_zone/annonce.tscn")
+const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const HAUTEUR_TOUCHEE := 3.0  # un saut (1,6 m) n'évite rien
 
 var cible: Node3D
@@ -50,7 +51,8 @@ func _ready() -> void:
 	add_to_group("annonce_sol")
 	_suivre()
 	reset_physics_interpolation()
-	_zone = ANNONCE.instantiate()
+	_zone = CHOC.instantiate()
+	_zone.forme = "entailles" if griffes else "cratere"
 	_zone.boss = "griffon_serres" if griffes else "griffon"
 	_zone.geste = "aucun"
 	add_child(_zone)

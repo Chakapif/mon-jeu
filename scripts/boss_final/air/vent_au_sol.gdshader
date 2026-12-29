@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
-uniform vec3 poudre : source_color = vec3(0.66, 0.66, 0.62);
+uniform vec3 poudre : source_color = vec3(0.60, 0.57, 0.51);
 uniform vec3 ilots[3];       // milieu (x, z) et rayon ; 0 : il n'est pas là
 uniform float force = 0.0;   // de 0 à 1
 
@@ -37,7 +37,10 @@ void fragment() {
 	float coup = 0.75 + 0.25 * sin(r * 0.55 - TIME * 11.0);
 	// Contre un abri, la poussière qui ne peut pas y entrer s'épaissit.
 	float bourrelet = contre * contre * smoothstep(abri - 0.5, abri + 0.5, r);
-	float voile = force * sol * clamp((0.2 + 0.6 * claire + 0.3 * sombre) * coup + 0.45 * bourrelet, 0.0, 0.92);
+	// Par paquets, qui courent avec le vent : de la poussière, pas des rayures.
+	float paquet = textureLod(bruit, vec2(a * 22.0, r * 0.045 - TIME * 0.75), max(flou - 1.0, 0.0)).r;
+	float dense = 0.3 + 0.95 * smoothstep(0.3, 0.65, paquet);
+	float voile = force * sol * clamp((0.14 + 0.55 * claire + 0.3 * sombre) * coup * dense + 0.45 * bourrelet, 0.0, 0.85);
 	ALBEDO = poudre * mix(0.95, 0.35, sombre) * (0.7 + 0.45 * claire + 0.25 * bourrelet) * voile;
 	ALPHA = voile;
 }
