@@ -8,6 +8,7 @@ extends SceneTree
 const Joueur := preload("res://scripts/joueur.gd")
 const Sauvegarde := preload("res://scripts/sauvegarde.gd")
 const Butin := preload("res://scripts/butin.gd")
+const TestThemes := preload("res://scripts/test_themes_interface.gd")
 const FICHIER := "user://test_tout_vendre.json"
 
 var _nb := 0
@@ -283,14 +284,16 @@ func _tester_en_jeu() -> void:
 		"clic droit : un menu, rien n'est vendu : %s" % [textes])
 	_verifier(Rect2(menu.position, Vector2(menu.size.x, menu.size.y / 2.0)).has_point(ou), "« Vendre » est sous la souris")
 	var pointeur := float(JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/curseurs.json"))["taille"])
-	_verifier(menu.position.x + menu.get_theme_constant("item_start_padding") >= ou.x + pointeur, "le pointeur ne cache pas le mot")
+	# Le mot commence après le bord du cadre et le retrait : le bord compte aussi, 11 pixels en fer.
+	_verifier(menu.position.x + menu.get_theme_stylebox("panel").get_margin(SIDE_LEFT) + menu.get_theme_constant("item_start_padding")
+		>= ou.x + pointeur, "le pointeur ne cache pas le mot")
 	var ecran := root.get_visible_rect()
 	_verifier([Vector2.ZERO, ecran.size, Vector2(ecran.size.x, 0.0), Vector2(0.0, ecran.size.y), ou].all(func(souris: Vector2) -> bool:
 		return ecran.encloses(Rect2(boutique._coin_du_menu(souris), menu.size))), "aux quatre coins aussi, le menu reste dans l'écran")
 	for controle: Control in [_case(boutique.grille_sac, hache), boutique.rayon.boutons[0]]:
-		var fond := controle.get_theme_stylebox("panel", "TooltipPanel") as StyleBoxFlat
+		var fond := controle.get_theme_stylebox("panel", "TooltipPanel")
 		var ecart: Vector2 = ProjectSettings.get_setting("display/mouse_cursor/tooltip_position_offset")
-		_verifier(fond.bg_color.a == 1.0 and ecart.x + fond.content_margin_left >= pointeur, "info-bulle : fond opaque, texte à côté du pointeur")
+		_verifier(TestThemes.couleur_de(fond).a > 0.99 and ecart.x + fond.content_margin_left >= pointeur, "info-bulle : fond opaque, texte à côté du pointeur")
 	await create_timer(0.6).timeout
 	await _clic(ou, MOUSE_BUTTON_LEFT)
 	_verifier(not menu.visible and not sac.possede(hache) and boutique.message.text.begins_with("Vendu : Hache"),
@@ -363,11 +366,11 @@ func _tester_en_jeu() -> void:
 		and lignes.call().size() == notees, "une deuxième fois : bouton gris, « %s »" % boutique.bouton_tout_vendre.text)
 	# Un vrai bouton : un fond et un bord à lui, différents dans chaque état.
 	for bouton: Button in [boutique.bouton_tout_vendre, boutique.bouton_plus, boutique.bouton_fermer]:
-		var fonds := {boutique.panneau.get_theme_stylebox("panel").bg_color: true}
+		var fonds := {TestThemes.couleur_de(boutique.panneau.get_theme_stylebox("panel")): true}
 		for etat in ["normal", "hover", "pressed", "disabled"]:
-			var style := bouton.get_theme_stylebox(etat) as StyleBoxFlat
-			if style.border_width_top > 0 and style.content_margin_left >= 12.0:
-				fonds[style.bg_color] = true
+			var style := bouton.get_theme_stylebox(etat)
+			if (style is StyleBoxTexture or style.border_width_top > 0) and style.content_margin_left >= 12.0:
+				fonds[TestThemes.couleur_de(style)] = true
 		_verifier(fonds.size() == 5, "« %s » : un bord, et un fond par état" % bouton.text)
 
 	# Le pire cas : douze grandes ventes gardées.

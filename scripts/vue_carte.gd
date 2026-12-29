@@ -12,10 +12,15 @@ extends Control
 ## Groupes lus : "ennemis" (est_vivant()) et "pnj_amicaux" (etat_quete(), qui
 ## renvoie "a_donner", "a_rendre" ou ""). Les deux méthodes sont facultatives.
 ## Un personnage peut avoir son icône (icone_carte(), un chemin d'image).
+##
+## Avec le style « Fer et parchemin », le fond est la carte à l'encre
+## (carte_parchemin.gd) et les repères sont de cire et d'encre (marques_parchemin.gd).
 ## Sur la grande carte, les squelettes non chargés viennent en plus du nœud du
 ## groupe "postes_ennemis" : obtenir_postes() -> [{position, vivant, charge}].
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const CarteParchemin := preload("res://scripts/carte_parchemin.gd")
+const Marques := preload("res://scripts/marques_parchemin.gd")
 const IMAGE := preload("res://assets/carte/carte_monde.png")
 const DEMI_MONDE := 250.0
 
@@ -83,8 +88,8 @@ func monde_vers_ecran(monde: Vector2) -> Vector2:
 	return (monde - zone.position) * size / zone.size
 
 
-static func monde_vers_image(monde: Vector2) -> Vector2:
-	return (monde + Vector2.ONE * DEMI_MONDE) * IMAGE.get_width() / (2.0 * DEMI_MONDE)
+static func monde_vers_image(monde: Vector2, image: Texture2D = IMAGE) -> Vector2:
+	return (monde + Vector2.ONE * DEMI_MONDE) * image.get_width() / (2.0 * DEMI_MONDE)
 
 
 static func au_sol(noeud: Node3D) -> Vector2:
@@ -175,6 +180,10 @@ func _ajouter(liste: Array[Dictionary], zone: Rect2, genre: String, monde: Vecto
 func _draw() -> void:
 	var debut := Time.get_ticks_usec()
 	_dessiner_fond()
+	if CarteParchemin.voulue():
+		Marques.poser_tous(self, reperes())
+		cout_dessin_us = Time.get_ticks_usec() - debut
+		return
 	for repere in reperes():
 		var p: Vector2 = repere["ecran"]
 		match repere["genre"]:
@@ -210,16 +219,19 @@ func _draw() -> void:
 
 
 func _dessiner_fond() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), COULEUR_HORS_MONDE)
+	var image: Texture2D = CarteParchemin.image if CarteParchemin.voulue() else IMAGE
+	draw_rect(Rect2(Vector2.ZERO, size), COULEUR_HORS_MONDE if image == IMAGE else CarteParchemin.couleur("papier"))
+	if image == null:
+		return  # l'encre n'est pas encore posée
 	var monde := _zone_visible().intersection(
 		Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE))
 	if not monde.has_area():
 		return
-	var source := Rect2(monde_vers_image(monde.position),
-		monde_vers_image(monde.end) - monde_vers_image(monde.position))
+	var source := Rect2(monde_vers_image(monde.position, image),
+		monde_vers_image(monde.end, image) - monde_vers_image(monde.position, image))
 	var cible := Rect2(monde_vers_ecran(monde.position),
 		monde_vers_ecran(monde.end) - monde_vers_ecran(monde.position))
-	draw_texture_rect_region(IMAGE, cible, source)
+	draw_texture_rect_region(image, cible, source)
 
 
 ## Point de couleur entouré de blanc puis de noir : visible sur l'herbe comme
