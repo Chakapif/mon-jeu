@@ -109,6 +109,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : les ennemis entrent dans les tours et le donjon : à plusieurs dans l'escalier, assez dur ? la porte forcée en 2 s, bon délai ? leur geste contre la porte se voit-il bien ? (#252)
 - [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte au clic droit, vue du sommet (#245)
 - [ ] Carte d'essai : tours du dôme ouvertes : porte orange, grande salle, caméra dans l'escalier, cristal aminci vu de loin et d'en haut (#252)
+- [ ] Carte d'essai : tours du dôme en vieille pierre : belles de loin et de près, cristal sombre assez visible, intérieur assez éclairé ? (#447)
 - [ ] Carte d'essai : un coffre en haut de chaque tour du dôme : toujours un équipement, un légendaire sur dix, plein à nouveau après 30 s comme les autres : bien ? (#9)
 - [ ] Carte d'essai : entouré par une vague, sortir du groupe en marchant : assez libre ? Voit-on encore bien les gestes des squelettes quand on se tient au milieu d'eux ? (#146)
 - [ ] Carte d'essai : un géant au hasard dès la vague 3 (`/geant`, puis `/vague 5`) : assez souvent ? trop dur avec les squelettes ? l'éléphant arrive-t-il d'assez loin ? (#352)
