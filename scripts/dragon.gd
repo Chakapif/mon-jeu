@@ -74,6 +74,7 @@ var _cote := int(2.0 * DEMI_CARTE / CASE)
 var _penche := Node3D.new()
 var _pose_imposee := Transform3D.IDENTITY
 var _poids_pose := 0.0
+var _naturel: SkeletonModifier3D  # système « vol_naturel »
 
 
 func _ready() -> void:
@@ -124,6 +125,18 @@ func _construire_dragon() -> void:
 	_penche.add_child(dragon)
 	_animation = dragon.find_children("*", "AnimationPlayer", true, false)[0]
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
+	if Catalogue.systeme_actif("vol_naturel"):
+		_rendre_naturel(dragon)
+
+
+# Pour l'œil seulement : virages penchés, battements irréguliers, tête et queue.
+func _rendre_naturel(dragon: Node3D) -> void:
+	_naturel = (load("res://scripts/vol_naturel.gd") as GDScript).new()
+	_naturel.corps = _penche
+	_naturel.modele = dragon
+	_naturel.animation = _animation
+	_naturel.battement = _fiche["battement"]
+	_naturel.preparer(dragon.find_children("*", "Skeleton3D", true, false)[0])
 
 
 func _process(delta: float) -> void:
@@ -151,6 +164,8 @@ func _process(delta: float) -> void:
 		global_position = _centre
 
 	_appliquer_pose()
+	if _naturel != null:
+		_naturel.avancer(delta)
 
 
 ## Permet aux attaques de sortir le corps du cercle : poids 0 = sur le cercle,
