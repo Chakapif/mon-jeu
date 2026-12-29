@@ -1369,11 +1369,13 @@ func _tester_le_rythme(graine := 7) -> void:
 		var grands := {}
 		var cycles: Array = [""]  # une lettre par attaque, coupé après chaque jaune
 		var bascules := []    # quand la dalle se pose
+		var yeux := []        # quand l'œil s'ouvre
 		var zones := []       # quand il casse le sol
 		var noms_zones := []  # et avec quoi
 		var suite := []       # toutes, dans l'ordre
 		var de_trop := []     # l'écart, quand il a cassé la dalle déjà la plus usée
 		var tournait := false
+		var oeil := false
 		var nom_avant := ""
 		var suivait := false
 		var suites := []      # une jaune annoncée pendant une zone : [depuis quand on voit la zone, l'écart entre les deux coups]
@@ -1415,7 +1417,10 @@ func _tester_le_rythme(graine := 7) -> void:
 			if _sorcier.magies["ombre"].ton_ombre != null:
 				grands["ombre"] = true
 			if _sorcier.magies["neant"].l_occupe():
+				if not oeil:
+					yeux.append(i / 60.0)
 				grands["neant"] = true
+			oeil = _sorcier.magies["neant"].l_occupe()
 			var occupe: bool = sorte != "" or eclaire or _sorcier.terrain.en_retournement or _sorcier.magies["neant"].l_occupe() \
 				or _sorcier.moment != _sorcier.Moment.COMBAT
 			vide = 0 if occupe else vide + 1
@@ -1436,13 +1441,17 @@ func _tester_le_rythme(graine := 7) -> void:
 		_verifier(lueurs.is_empty() if _sorcier.bascule_s() == 0.0 else lueurs.size() >= 2 and ecarts.all(func(ecart: float) -> bool:
 			return ecart >= _sorcier.bascule_s() - 0.1), "bascule toutes les %.0f s au moins : %s" % [_sorcier.bascule_s(), ecarts])
 		_verifier(pendant_la_lueur == 0, "aucune attaque pendant la lueur")
-		var passages := range(1, bascules.size()).map(func(k: int) -> int:
-			return zones.filter(func(z: float) -> bool: return z >= bascules[k - 1] and z < bascules[k]).size())
+		# Un passage pris par l'œil ne compte pas : c'est lui qui casse le sol, une zone n'a plus la place.
+		var dedans := func(k: int, t: float) -> bool: return t >= bascules[k - 1] and t < bascules[k]
+		var sans_oeil := range(1, bascules.size()).filter(func(k: int) -> bool:
+			return not yeux.any(func(t: float) -> bool: return dedans.call(k, t)))
+		var passages := sans_oeil.map(func(k: int) -> int:
+			return zones.filter(func(t: float) -> bool: return dedans.call(k, t)).size())
 		var permis: Array = _sorcier.reglages["rythme"]["zones_par_passage"][phase]
 		var voulu: float = permis.reduce(func(total: float, n: float) -> float: return total + n, 0.0) / permis.size()
 		var fait: float = float(passages.reduce(func(total: int, n: int) -> int: return total + n, 0)) / maxi(passages.size(), 1)
 		_verifier(passages.all(func(n: int) -> bool: return n <= 2) and (passages.is_empty() or fait >= voulu * 0.7 and fait <= voulu * 1.3),
-			"zones entre deux bascules : %s, soit %.2f en moyenne (%.2f voulu)" % [passages, fait, voulu])
+			"zones entre deux bascules : %s, soit %.2f en moyenne (%.2f voulu) ; %d passage(s) pris par l'œil" % [passages, fait, voulu, yeux.size()])
 		_verifier(_sorcier.bascule_s() == 0.0 or de_trop.is_empty(), "il ne casse jamais la dalle déjà la plus usée %s ; à la fin, en %% : %s" % [de_trop,
 			_sorcier.terrain.parts().map(func(part: float) -> int: return roundi(part * 100.0))])
 		var attentes := range(1, zones.size()).map(func(k: int) -> float: return snappedf(zones[k] - zones[k - 1], 0.1))
