@@ -13,9 +13,6 @@ extends Node
 ## Il montre aussi que c'est actif, à droite de la barre de vie, et dit quand un
 ## coup aurait tué. Une chute hors de la carte : voir hors_carte.gd.
 ##
-## Deux causes, qui s'additionnent sans se gêner : la commande, et un objet porté à sa place
-## (par_objet()). Tant qu'il en reste une, il dure.
-##
 ## Réglage (data/reglages.json) : « immortel_permis » (0, comme sur la carte de
 ## jeu : commande éteinte).
 
@@ -29,8 +26,6 @@ const ENTRE_DEUX_COUPS := 0.5  # s : dans le feu, un coup part à chaque image
 ## Vrai depuis « activé » jusqu'à « désactivé », d'une carte à l'autre.
 static var voulu := false
 
-## Allumé par /immortel. Faux : seulement par l'objet.
-var commande := false
 var _joueur: CharacterBody3D
 var _personnage: Personnage
 var _signe: Label
@@ -38,21 +33,7 @@ var _message := 0.0  # temps restant de la phrase
 var _repos := 0.0    # avant de rejouer le bruit et le geste
 
 
-## Vrai si un objet porté à sa place rend immortel (« immortel » d'objets.json : la
-## longue-vue divine). Réglage « immortel_par_objet » : carte d'essai seulement.
-static func par_objet(personnage: Personnage) -> bool:
-	return Catalogue.reglage("immortel_par_objet") > 0.0 and Catalogue.lister_emplacements_a_part().any(
-		func(e: Dictionary) -> bool: return Catalogue.obtenir_objet(personnage.equipement.obtenir(e["id"])).get("immortel", false))
-
-
-## Vrai si /immortel est allumé ; l'objet, lui, se lit avec par_objet().
-static func par_la_commande(arbre: SceneTree) -> bool:
-	var joueur := arbre.get_first_node_in_group("joueur")
-	var etat: Node = joueur.get_node_or_null(NOM) if joueur != null else null
-	return etat != null and etat.commande
-
-
-## Réponse à /immortel : allume, ou éteint si c'était allumé. L'objet ne change rien ici.
+## Réponse à /immortel : allume, ou éteint si c'était allumé.
 static func executer(arbre: SceneTree) -> String:
 	if Catalogue.reglage("immortel_permis") <= 0.0:
 		return "/immortel est éteint sur cette carte"
@@ -61,64 +42,33 @@ static func executer(arbre: SceneTree) -> String:
 	if not personnage.est_vivant():
 		return "Trop tard, tu es mort : réessaie une fois revenu"
 	var ancien := joueur.get_node_or_null(NOM)
-	if ancien != null and ancien.commande:
-		voulu = false
-		if par_objet(personnage):
-			ancien.commande = false
-			ancien._dire("")
-			return "Immortel (commande) désactivé. Ta longue-vue te garde immortel : enlève-la de sa place pour pouvoir mourir"
+	if ancien != null:
 		ancien.free()
+		voulu = false
 		return "Immortel désactivé : tu peux mourir (vie : %d sur %d)" \
 			% [personnage.obtenir_pv(), personnage.obtenir_pv_max()]
-	_poser(joueur, true)
+	_poser(joueur)
 	voulu = true
 	return "Immortel activé : les coups comptent, mais ta vie s'arrête à 1"
 
 
-## L'objet est mis à sa place, ou enlevé (longue_vue.gd). La commande ne change pas.
-static func suivre_l_objet(arbre: SceneTree) -> void:
-	var joueur := arbre.get_first_node_in_group("joueur")
-	if joueur == null:
-		return
-	var etat := joueur.get_node_or_null(NOM)
-	var personnage: Personnage = arbre.root.get_node("Joueur").personnage
-	var porte := par_objet(personnage)
-	if porte and etat == null:
-		_poser(joueur, false)
-		arbre.root.get_node("Debug").noter("sécurité", "immortel : la longue-vue est à sa place")
-	elif not porte and etat != null and not etat.commande:
-		etat.free()
-		arbre.root.get_node("Debug").noter("sécurité", "plus immortel : la longue-vue est enlevée")
-	elif etat != null:
-		personnage.immortel = personnage.immortel or porte  # une partie relue l'a éteint
-		etat._dire("")
-
-
-## Le remet s'il était allumé, ou si l'objet est là, et que quelque chose l'a éteint.
+## Le remet s'il était allumé et que quelque chose l'a éteint.
 static func reprendre(arbre: SceneTree) -> void:
 	var joueur := arbre.get_first_node_in_group("joueur")
 	var personnage: Personnage = arbre.root.get_node("Joueur").personnage
-	if joueur == null or personnage.immortel and joueur.has_node(NOM):
-		return
-	var commande := voulu and Catalogue.systeme_actif("retour_sur") and Catalogue.reglage("immortel_permis") > 0.0
-	if not commande and not par_objet(personnage):
+	if not voulu or joueur == null or personnage.immortel and joueur.has_node(NOM) \
+			or not Catalogue.systeme_actif("retour_sur") or Catalogue.reglage("immortel_permis") <= 0.0:
 		return
 	if joueur.has_node(NOM):
 		personnage.immortel = true
 	else:
-		_poser(joueur, commande)
-	arbre.root.get_node("Debug").noter("sécurité", "/immortel est remis" if commande else "immortel remis : la longue-vue")
+		_poser(joueur)
+	arbre.root.get_node("Debug").noter("sécurité", "/immortel est remis")
 
 
-static func _poser(joueur: Node, par_commande: bool) -> void:
-	var etat: Node = joueur.get_node_or_null(NOM)
-	if etat != null:
-		etat.commande = etat.commande or par_commande
-		etat._dire("")
-		return
-	etat = (load("res://scripts/immortel.gd") as GDScript).new()
+static func _poser(joueur: Node) -> void:
+	var etat: Node = (load("res://scripts/immortel.gd") as GDScript).new()
 	etat.name = NOM
-	etat.commande = par_commande
 	joueur.add_child(etat)
 
 
@@ -158,20 +108,8 @@ func _physics_process(delta: float) -> void:
 			_dire("")
 
 
-# Là où un objet peut aussi rendre immortel, le signe dit pourquoi.
-func _nom() -> String:
-	if Catalogue.reglage("immortel_par_objet") <= 0.0:
-		return "Immortel"
-	var causes: Array = []
-	if par_objet(_personnage):
-		causes.append("longue-vue")
-	if commande:
-		causes.append("commande")
-	return "Immortel (%s)" % " et ".join(causes)
-
-
 func _dire(quoi: String) -> void:
-	_signe.text = _nom() if quoi == "" else "Immortel : " + quoi
+	_signe.text = "Immortel" if quoi == "" else "Immortel : " + quoi
 	_signe.add_theme_color_override("font_color", COULEUR if quoi == "" else COULEUR_COUP)
 	_message = 0.0 if quoi == "" else DUREE_MESSAGE
 

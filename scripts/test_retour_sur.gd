@@ -135,7 +135,6 @@ func _la_scene() -> void:
 	_perso().gagner_niveaux(59)
 	_donnees.inventaire.ajouter("epee")
 	_donnees.inventaire.gagner_pieces(777)
-	Catalogue.ecarter("reglages.json", "immortel_par_objet", true)  # ici, seul /immortel compte
 	_perso().equipement.equiper_objet("longue_vue", "longue_vue")
 	_poser(DERNIER_SOL)
 	await _images(3)

@@ -1,6 +1,6 @@
 extends "res://scripts/test_cadeaux_de_depart.gd"
 ## =============================================================================
-## test_longue_vue_a_sa_place.gd — Son emplacement, sa touche, et l'immortalité qu'elle donne
+## test_longue_vue_a_sa_place.gd — Son emplacement, sa touche, et les parties d'avant
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_longue_vue_a_sa_place.gd
 ## Chaque relecture ferme le jeu et le rouvre : tout repasse par le fichier.
@@ -21,7 +21,7 @@ func _lancer() -> void:
 	await _tester_partie_neuve()
 	await _tester_la_touche()
 	await _tester_lacher()
-	await _tester_immortel()
+	await _tester_mortel()
 	await _tester_partie_d_avant()
 	await _tester_version_d_avant()
 	await _tester_les_autres_cartes()
@@ -68,7 +68,7 @@ func _tester_partie_neuve() -> void:
 	print("\n-- Une partie neuve --")
 	await _rouvrir({"version": 5, "compte": {}})
 	_verifier(_joueur.inventaire.compter(VUE) == 1 and _porte(VUE) == "", "elle est dans le sac, pas à sa place")
-	_verifier(not _perso().immortel and _signe() == "", "et le héros est mortel")
+
 	_joueur.inventaire.ajouter("epee")
 	_joueur.equiper("arme", "epee")
 	var arme := _porte("arme")
@@ -78,8 +78,8 @@ func _tester_partie_neuve() -> void:
 	_hud.bouton_profil.pressed.emit()
 	await _images()
 	var ligne: Node = _hud.panneau_equipement.find_child(VUE, true, false)
-	_verifier(ligne != null and ligne.get_child(0).texture != null and "immortel" in ligne.get_child(0).tooltip_text
-		and "V maintenu" in ligne.get_child(0).tooltip_text, "le profil la montre, sa bulle dit son pouvoir et sa touche")
+	_verifier(ligne != null and ligne.get_child(0).texture != null
+		and "V maintenu" in ligne.get_child(0).tooltip_text, "le profil la montre, sa bulle dit sa touche")
 	_verifier(_hud.panneau_profil.get_global_rect().encloses(_hud.panneau_equipement.get_global_rect()), "tout tient dans le profil")
 	_hud._fermer_tous_les_panneaux()
 
@@ -117,41 +117,32 @@ func _tester_lacher() -> void:
 	_joueur.equiper(VUE, VUE)
 
 
-func _tester_immortel() -> void:
-	print("\n-- Immortel, deux causes --")
-	await _images()
-	_verifier(_perso().immortel and _signe() == "Immortel (longue-vue)", "à sa place : « %s »" % _signe())
-	_perso().modifier_pv(-100000)
-	_verifier(_perso().est_vivant() and _perso().obtenir_pv() == 1, "un coup mortel : la vie s'arrête à 1")
-	_perso().restaurer_tout()
-	_joueur.desequiper(VUE)
-	await _images()
-	_verifier(not _perso().immortel and _signe() == "", "enlevée : mortel aussitôt")
+## À sa place ou en main, elle ne protège de rien. /immortel marche seul, comme sans elle.
+func _tester_mortel() -> void:
+	print("\n-- Elle ne protège pas --")
+	var combat: Node = _scene.get_node("Player/CombatJoueur")
+	for en_main: bool in [false, true]:
+		_perso().restaurer_tout()
+		_joueur.tenir_la_longue_vue(en_main)
+		await _images()
+		_verifier(_porte(VUE) == VUE and _joueur.longue_vue_en_main == en_main and not _perso().immortel and _signe() == "", "témoin : %s, aucun signe" % ("en main" if en_main else "à sa place"))
+		var avant := _perso().obtenir_pv()
+		combat.recevoir_degats(50, true)
+		await _images()
+		_verifier(_perso().obtenir_pv() < avant, "%s : un coup lui prend %d points de vie" % ["en main" if en_main else "à sa place", avant - _perso().obtenir_pv()])
 	Immortel.executer(self)
 	await _images()
-	_verifier(_perso().immortel and _signe() == "Immortel (commande)", "/immortel seul : « %s »" % _signe())
-	_joueur.equiper(VUE, VUE)
-	await _images()
-	_verifier(_signe() == "Immortel (longue-vue et commande)", "les deux : « %s »" % _signe())
+	_verifier(_perso().immortel and _signe() == "Immortel", "/immortel l'allume : « %s »" % _signe())
 	_joueur.desequiper(VUE)
-	await _images()
-	_verifier(_perso().immortel and _signe() == "Immortel (commande)" and Immortel.par_la_commande(self), "elle s'enlève : la commande reste")
 	_joueur.equiper(VUE, VUE)
-	var dit := Immortel.executer(self)
 	await _images()
-	_verifier(_perso().immortel and _signe() == "Immortel (longue-vue)" and not Immortel.par_la_commande(self) and "longue-vue" in dit, "la commande s'éteint : elle reste (« %s »)" % dit)
-	# Une partie relue, comme à la fin d'un essai.
-	_joueur.charger_dictionnaire(_joueur.vers_dictionnaire())
-	for i in 5:
-		await physics_frame
-	_verifier(_perso().immortel and _signe() == "Immortel (longue-vue)", "la partie relue pendant le jeu : toujours immortel")
-	await _rouvrir()
-	_verifier(_perso().immortel and _porte(VUE) == VUE and _signe() == "Immortel (longue-vue)", "la carte rouverte : toujours")
-	Catalogue.ecarter("reglages.json", "immortel_par_objet", true)
-	_joueur.equiper("arme", "arc")
+	_verifier(_perso().immortel, "enlever et remettre la longue-vue n'y change rien")
+	_perso().modifier_pv(-100000)
+	_verifier(_perso().obtenir_pv() == 1, "un coup mortel : la vie s'arrête à 1")
+	Immortel.executer(self)
 	await _images()
-	_verifier(not _perso().immortel, "le réglage de F1 éteint : sans effet")
-	Catalogue.ecarter("reglages.json", "immortel_par_objet", false)
+	_verifier(not _perso().immortel and _signe() == "", "/immortel l'éteint, longue-vue à sa place")
+	_perso().restaurer_tout()
 
 
 ## Elle tenait la place de l'arme, et l'arme attendait dans un sac plein.
@@ -165,8 +156,8 @@ func _tester_partie_d_avant() -> void:
 		"sac plein : l'arme d'avant est en main, elle est à sa place, rien d'autre n'a bougé (%s)" % _voir(_joueur.inventaire))
 	await create_timer(1.6).timeout
 	var chat := get_first_node_in_group("terminal")
-	var dit := func() -> Array: return chat.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return "sa place à elle" in l.text and "immortel" in l.text)
-	_verifier(dit.call().size() == 1, "un message le dit, avec l'immortalité")
+	var dit := func() -> Array: return chat.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return "sa place à elle" in l.text)
+	_verifier(dit.call().size() == 1, "un message le dit")
 	await _rouvrir()
 	await create_timer(1.6).timeout
 	_verifier(_combien() == 1 and _porte("arme") == "epee:rare:20" and dit.call().is_empty(), "rouverte : pareil, sans message")
@@ -206,4 +197,3 @@ func _tester_les_autres_cartes() -> void:
 		await _rouvrir(partie, carte)
 		_verifier(Catalogue.lister_emplacements_a_part().is_empty() and _joueur.inventaire.compter(VUE) == 1 and not _joueur.equiper(VUE, VUE),
 			"pas d'emplacement, elle reste dans le sac")
-		_verifier(not _perso().immortel and _signe() == "" and Catalogue.reglage("immortel_par_objet") == 0.0, "et elle ne rend pas immortel")

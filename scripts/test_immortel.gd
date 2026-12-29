@@ -159,21 +159,21 @@ func _allumer() -> void:
 
 func _signe_a_l_ecran() -> void:
 	var signe := _signe()
-	_verifier(signe != null and signe.is_visible_in_tree() and signe.text == "Immortel (commande)", "un signe est affiché")
+	_verifier(signe != null and signe.is_visible_in_tree() and signe.text == "Immortel", "un signe est affiché")
 	if signe == null:
 		return
 	var barre: Rect2 = _scene.get_node("Hud/Racine/ZoneVitales/BarrePV").get_global_rect()
 	_perso.modifier_pv(-ENORME)
 	await _images(2)
 	var place := signe.get_global_rect()  # avec sa phrase la plus longue
-	_verifier(signe.text != "Immortel (commande)", "un coup mortel se lit : « %s »" % signe.text)
+	_verifier(signe.text != "Immortel", "un coup mortel se lit : « %s »" % signe.text)
 	_verifier(place.position.x >= barre.end.x and place.position.x < barre.end.x + 20.0
 		and absf(place.get_center().y - barre.get_center().y) < 6.0, "à droite de la barre de vie : %s" % place)
 	# Le cadre de cible commence à 510 sur 1280, le suivi des quêtes à y = 76.
 	_verifier(place.end.x < 510.0 and place.end.y < 76.0 and signe.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 		"ne couvre rien et laisse passer la souris")
 	await _images(120)
-	_verifier(signe.text == "Immortel (commande)", "puis le signe redevient discret")
+	_verifier(signe.text == "Immortel", "puis le signe redevient discret")
 
 
 # --- Les façons de mourir -----------------------------------------------------
@@ -288,7 +288,7 @@ func _au_dernier_point() -> void:
 	_perso.definir_pv(1)
 	_combat.recevoir_degats(5)
 	await _images(2)
-	_verifier(_perso.obtenir_pv() == 1 and pv >= 1 and _signe().text != "Immortel (commande)", "à 1 point de vie : le signe dit le coup")
+	_verifier(_perso.obtenir_pv() == 1 and pv >= 1 and _signe().text != "Immortel", "à 1 point de vie : le signe dit le coup")
 	_verifier(arbre.get("parameters/recu/active"), "à 1 point de vie : le héros accuse le coup")
 	_verifier(sons._lecteurs.any(func(l): return l.playing and "metal" in str(l.stream.resource_path) + l.stream.resource_name),
 		"à 1 point de vie : le bruit du coup")

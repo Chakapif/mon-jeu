@@ -818,7 +818,6 @@
   "valeur": 1,
   "poids": 0.0,
   "rarete": "divin",
-  "immortel": true,
   "degats": 0,
   "armure": 0,
   "description": "Outil de MJ, à sa place dans le profil, à côté de l'arme : elle permet de voler et de viser un point de la carte. Elle n'attaque pas.",

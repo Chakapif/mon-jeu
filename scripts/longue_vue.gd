@@ -42,7 +42,6 @@ const FonduArbres := preload("res://scripts/fondu_arbres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
-const Immortel := preload("res://scripts/immortel.gd")
 const OBJET := "longue_vue"
 const ACTION := "longue_vue"  # la touche
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/longue_vue.json"
@@ -201,8 +200,6 @@ func _dire_la_place(donnees: Node) -> void:
 		return
 	donnees.longue_vue_deplacee = false
 	var phrase := "Ta longue-vue a maintenant sa place à elle, dans ton profil (C) : ton arme reste équipée. %s : regarder." % touche()
-	if Immortel.par_objet(donnees.personnage):
-		phrase += " Tant qu'elle y est, tu es immortel ; clic droit dessus pour l'enlever."
 	_noter("passée de l'emplacement de l'arme au sien")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	await get_tree().create_timer(1.0).timeout  # la carte finit de s'ouvrir
@@ -222,7 +219,6 @@ func _suivre_la_main() -> void:
 	if not is_inside_tree():  # la carte se ferme
 		return
 	var donnees := get_node("/root/Joueur")
-	Immortel.suivre_l_objet(get_tree())
 	if _tenue == donnees.longue_vue_en_main:
 		return
 	_tenue = donnees.longue_vue_en_main

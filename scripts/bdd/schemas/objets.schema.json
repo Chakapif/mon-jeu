@@ -33,9 +33,6 @@
    "armure": {
     "type": "integer"
    },
-   "immortel": {
-    "type": "boolean"
-   },
    "chute_moins_pct": {
     "type": "integer",
     "minimum": 0,

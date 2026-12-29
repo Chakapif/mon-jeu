@@ -296,8 +296,6 @@ func _effets(objet: Dictionary) -> Array:
 	elif int(objet.get("armure", 0)) > 0:
 		lignes.append("Armure %d" % objet["armure"])
 	if objet.get("id", "") == _joueur.LONGUE_VUE and Equipement.a_part(_joueur.PLACE_LONGUE_VUE):
-		if objet.get("immortel", false) and Catalogue.reglage("immortel_par_objet") > 0.0:
-			lignes.append("À sa place, elle te rend immortel : les coups comptent, ta vie s'arrête à 1")
 		lignes.append("%s : regarder, voler" % LongueVue.touche())
 	if Styles.precision(objet) != "":
 		lignes.append(Styles.precision(objet))
