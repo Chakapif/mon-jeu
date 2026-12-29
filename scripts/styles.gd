@@ -362,14 +362,15 @@ static func ultime_de(equipement: Equipement) -> String:
 	return ""
 
 
-## Le style qui dit comment sa jauge se remplit : celui de sa tenue, sinon de son arme.
+## Le style qui dit comment sa jauge se remplit : celui de son arme, comme le coup
+## ultime. L'épée se charge dans la foule et par ses coups, l'arc et le bâton par les
+## dégâts, quelle que soit la tenue.
 static func style_de_la_jauge(equipement: Equipement) -> String:
-	var style := style_de(equipement)
 	var armes: Dictionary = reglages()["arme_du_style"]
-	for possible: String in armes:
-		if style == "" and famille(armes[possible]) == famille(equipement.obtenir("arme")):
-			return possible
-	return style
+	for style: String in armes:
+		if famille(armes[style]) == famille(equipement.obtenir("arme")):
+			return style
+	return ""
 
 
 ## Vrai si l'arme ou la tenue portée apporte ce sort, à n'importe quel niveau.

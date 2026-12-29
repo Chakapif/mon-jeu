@@ -843,7 +843,7 @@ func _vider_la_jauge() -> void:
 	jauge_change.emit(jauge)
 
 
-# Le chevalier : la foule autour de lui la fait monter, plus vite si elle est dense.
+# Épée, hache ou dague : la foule autour de lui la fait monter, plus vite si elle est dense.
 func _monter_dans_la_foule(delta: float) -> void:
 	if _style_de_jauge != "guerrier" or jauge >= 1.0 or not _combat.est_vivant():
 		return
@@ -855,7 +855,7 @@ func _monter_dans_la_foule(delta: float) -> void:
 		_remplir(float(reglages["par_ennemi_s"]) * proches * delta)
 
 
-# L'elfe et le magicien : chaque point de vie retiré compte, en part de la vie de
+# Arc, arbalète ou bâton : chaque point de vie retiré compte, en part de la vie de
 # l'ennemi. Un squelette en vaut un peu, le dragon plusieurs jauges.
 func _observer_les_ennemis() -> void:
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):

@@ -221,7 +221,7 @@
 		"dague_rouillee"
 	],
 	"bisou_part_de_vie": 0.15,
-	"_jauge": "guerrier : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : elfe et mage, part de jauge pour toute la vie d'un ennemi, selon sa famille.",
+	"_jauge": "Selon l'arme (Styles.style_de_la_jauge()). Mêlée : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : arc, arbalète et bâton, part de jauge pour toute la vie d'un ennemi, selon sa famille.",
 	"jauge": {
 		"rayon_m": 8.0,
 		"nombre": 5,

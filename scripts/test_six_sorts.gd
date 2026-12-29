@@ -21,6 +21,7 @@ const DE_LA_TENUE := {"cuirasse": ["charge", "lancer_hache", "blocage"], "cape_e
 	"robe_magicien": ["teleportation", "tourbillon", "bouclier_magique"]}
 const BOUCLIERS := ["bouclier_rond", "ecu"]
 const PARADE := "parade"
+const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const NIVEAUX := [1, 2, 4, 6, 8, 10]
 
 var _lances := []
@@ -42,7 +43,8 @@ func _lancer() -> void:
 	await _la_parade_a_l_ecran()
 	await _la_parade_sous_les_fleches()
 	await _l_ulti_suit_l_arme()
-	await _la_jauge_sans_tenue()
+	await _la_jauge_suit_l_arme()
+	await _seul_face_a_un_dragon()
 	await _la_commande_ulti()
 	await _une_partie_d_avant()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
@@ -480,22 +482,86 @@ func _l_ulti_suit_l_arme() -> void:
 	await _au_niveau(10)
 
 
-func _la_jauge_sans_tenue() -> void:
-	print("\n-- Sans tenue, l'ulti se charge selon l'arme --")
-	_s_equiper({"arme": "epee", "torse": "", "bouclier": ""})
-	await _preparer()
-	for i in 5:
-		await _poser(Vector3(cos(i * 1.2) * 5.0, 0.0, sin(i * 1.2) * 5.0))
+func _la_jauge_suit_l_arme() -> void:
+	print("\n-- L'ulti se charge selon l'arme, avec toute tenue --")
+	await _au_niveau(10)
+	var fautes := []
+	for tenue: String in TENUES + [""]:
+		for arme: String in ARMES:
+			_s_equiper({"arme": arme, "torse": tenue, "bouclier": ""})
+			await _preparer()
+			for i in 5:
+				await _poser(Vector3(cos(i * 1.2) * 5.0, 0.0, sin(i * 1.2) * 5.0))
+			await _temps(0.5)
+			var foule: float = _pouvoirs.jauge
+			_pouvoirs._vider_la_jauge()
+			_ennemis[0].subir_degats(2500)
+			var blessures := snappedf(_pouvoirs.jauge, 0.001)
+			if DE_L_ARME[arme] == MELEE and (foule < 0.01 or blessures != 0.0) or DE_L_ARME[arme] != MELEE and (foule != 0.0 or blessures != 0.025):
+				fautes.append("%s, %s : foule %.3f, dégâts %.3f" % [arme, tenue, foule, blessures])
+	_verifier(fautes.is_empty(), "épée, hache et dague : la foule ; arc, arbalète et bâton : les dégâts %s" % [fautes.slice(0, 5)])
+
+
+# Sa première touche tenue contre un dragon qui ne bouge pas : le temps qu'il faut pour
+# remplir la jauge, compté du premier gain au dernier. Les deux dragons du combat final.
+func _seul_face_a_un_dragon() -> void:
+	print("\n-- Seul face à un dragon, la jauge finit par se remplir --")
+	await _au_niveau(10)
+	await get_first_node_in_group("evenement_manche")._presenter("boss", true)
 	await _temps(1.0)
-	var foule: float = _pouvoirs.jauge
-	var blessures := []
-	for arme in ["arc", "baton"]:
-		_s_equiper({"arme": arme})
-		await _preparer()
-		var cible := await _poser(Vector3(0.0, 0.0, 6.0))
-		cible.subir_degats(2500)
-		blessures.append(snappedf(_pouvoirs.jauge, 0.001))
-	_verifier(foule > 0.02 and blessures == [0.025, 0.025], "épée : la foule ; arc et bâton : les dégâts (%.3f, %s)" % [foule, blessures])
+	var boss: Node3D = get_first_node_in_group("boss")
+	for quoi in ["set_physics_process", "set_process"]:
+		boss.propagate_call(quoi, [false])
+	_donnees.personnage.invulnerable = true
+	var jamais := []
+	for dragon in ["cethiel", "dragon"]:
+		var vie := VieSelonNiveau.vie_du_final(_joueur, dragon)
+		boss.pv_max = vie
+		boss.personnage.definir_pv_max(vie)
+		print("  %s, %d points de vie" % [dragon, vie])
+		for tenue: String in TENUES + [""]:
+			var lus: PackedStringArray = []
+			for arme: String in ARMES:
+				_s_equiper({"arme": arme, "torse": tenue, "bouclier": ""})
+				var secondes := await _temps_de_la_jauge(boss, 9.0)
+				lus.append("%s %s" % [arme, "jamais" if secondes == INF else "%.0f s" % secondes])
+				if secondes == INF:
+					jamais.append("%s, %s" % [arme, tenue])
+			print("    %s : %s" % [tenue if tenue != "" else "sans tenue", ", ".join(lus)])
+	_verifier(jamais.is_empty(), "les 28 couples d'arme et de tenue ; jamais : %s" % [jamais])
+	_s_equiper({"arme": "arc", "torse": "cuirasse"})
+	await _temps_de_la_jauge(boss, 90.0)
+	await _temps(1.0)  # la fin du tir en cours
+	_verifier(_pouvoirs.jauge == 1.0 and _combat.lancer("pluie_fleches"), "cuirasse et arc, jusqu'au bout : l'ulti part (%.2f)" % _pouvoirs.jauge)
+	_pouvoirs.tout_arreter()
+	_donnees.personnage.invulnerable = false
+
+
+# [param sorts] : aussi ses autres sorts qui blessent, dès qu'ils sont prêts.
+func _temps_de_la_jauge(boss: Node3D, secondes: float, sorts := false) -> float:
+	await _preparer()
+	boss.personnage.definir_pv(boss.pv_max)
+	_joueur.global_position = boss.global_position + Vector3(0.0, 0.5, -7.5)
+	_joueur.get_node("Ciblage").choisir(boss)
+	await _temps(0.3)
+	_pouvoirs._vider_la_jauge()
+	var gains := []
+	for image in roundi(secondes * 60.0):
+		var avant: float = _pouvoirs.jauge
+		if boss.personnage.obtenir_pv() < boss.pv_max / 2:  # il ne meurt pas en pleine mesure
+			boss.personnage.definir_pv(boss.pv_max)
+		for case in [1, 2, 3] if sorts else []:
+			if Catalogue.obtenir_capacite(_barre()[case]).has("degats"):
+				_combat.lancer_case(case)
+		_combat.lancer_case(0)
+		await physics_frame
+		if _pouvoirs.jauge > avant:
+			gains.append([image / 60.0, _pouvoirs.jauge])
+		if _pouvoirs.jauge >= 1.0:
+			break
+	if gains.size() < 2:
+		return INF
+	return (1.0 - gains[0][1]) * (gains[-1][0] - gains[0][0]) / (gains[-1][1] - gains[0][1]) + gains[0][0]
 
 
 func _la_commande_ulti() -> void:
