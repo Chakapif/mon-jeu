@@ -101,7 +101,7 @@ func reflet() -> Node3D:
 	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var lueur := ShaderMaterial.new()
 	lueur.shader = PLUMES_REFLET
-	for nom in ["braises", "couleur", "bord"]:
+	for nom in ["plumage", "braises", "couleur", "bord"]:
 		lueur.set_shader_parameter(nom, _matiere.get_shader_parameter(nom))
 	lueur.set_shader_parameter("opacite", float(_fiche["force_du_reflet"]))
 	image.material_override = lueur

@@ -56,8 +56,10 @@ void fragment() {
 	float c = chaleur(texture(braises, UV).rgb);
 	// La chaleur de l'air trouble l'image : elle se défait par taches, jamais en entier.
 	float trouble = nuage(ici.xz * 1.6 + vec2(TIME * 0.5, -TIME * 0.4)) * 0.65 + nuage(ici.xz * 5.0 - TIME * 0.7) * 0.35;
-	ALBEDO = mix(mix(bord, couleur, 0.55), mix(couleur, vec3(1.0), 0.35), clamp(c * 1.4, 0.0, 1.0));
-	ALPHA = opacite * (0.38 + 0.45 * smoothstep(0.25, 0.7, trouble) + 0.35 * c);
+	// Le dessin des plumes, repris en braise : sans lui, ce serait une silhouette découpée.
+	float plume = smoothstep(0.02, 0.34, dot(texture(plumage, UV).rgb, vec3(0.33)));
+	ALBEDO = mix(bord * 0.35, mix(bord, couleur, 0.75), plume) + mix(couleur, vec3(1.0), 0.3) * c;
+	ALPHA = clamp(opacite * (0.30 + 0.34 * plume + 0.32 * smoothstep(0.25, 0.7, trouble) + 0.5 * c), 0.0, 1.0);
 }
 #else
 void fragment() {
