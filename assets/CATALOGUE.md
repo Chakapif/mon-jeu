@@ -47,6 +47,14 @@ Licence : par fichier, voir `assets/boss_final/neant/SOURCES.md`. 1 modèles, do
 
 - Utilisé dans le jeu (glb) : `portail`
 
+### `assets/boss_final/phenix`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/phenix/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `phenix`
+
 ### `assets/boss_final/roi_dechu`
 
 Licence : CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`). 1 modèles, dont 1 utilisés.
@@ -604,6 +612,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
 | `assets/boss_final/monde` | images | 1 | 0 | CC0 |
 | `assets/boss_final/neant` | images | 10 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
+| `assets/boss_final/phenix` | images | 0 | 2 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/phenix/License.txt`) |
 | `assets/boss_final/roi_dechu` | images | 1 | 10 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`) |
 | `assets/boss_final/terre` | images | 6 | 0 | CC0 |
 | `assets/boss_final/ver` | images | 21 | 0 | CC0 |

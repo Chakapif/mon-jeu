@@ -46,6 +46,7 @@
 	"controles": true,
 	"particules_hors_de_vue": true,
 	"coup_mortel_entier": true,
+	"phenix_aigle": true,
 	"curseur": true,
 	"donjon_ouvert": true,
 	"regle_degats": true,

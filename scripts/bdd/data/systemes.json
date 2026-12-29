@@ -87,6 +87,7 @@
 	"zones_en_relief": false,
 	"textes_clic_droit": false,
 	"boss_final": false,
+	"phenix_aigle": false,
 	"roi_dechu": false,
 	"attaque_1_zone": false,
 	"construction": false,

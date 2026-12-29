@@ -34,6 +34,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"geants_vague": "Vagues : un géant au hasard",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
+	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"gobelin_voleur": "Gobelin voleur",
 	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",

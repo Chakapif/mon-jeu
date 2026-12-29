@@ -1,0 +1,128 @@
+{
+	"_": "Le corps du Phénix sur la carte d'essai (corps_phenix.gd, système « phenix_aigle ») : son allure seulement. Ses attaques, son envergure et ses couleurs sont dans feu.json.",
+	"modele": "res://assets/boss_final/phenix/phenix.glb",
+	"gestes_prets": "res://assets/boss_final/phenix/gestes.res",
+	"_taille": "« envergure_du_modele » : d'un bout d'aile à l'autre dans le fichier. « taille » : 1, ses ailes ont juste l'envergure de feu.json. « centre » : le milieu de son corps dans le modèle, là où on le vise ; en parts d'envergure. « a_terre_m » : de combien le relever ou l'enfoncer, cloué au sol.",
+	"envergure_du_modele": 2.4,
+	"taille": 1.0,
+	"centre": [0.0, -0.14, 0.0],
+	"a_terre_m": 0.2,
+	"_attaches": "Où partent le feu du bec et les braises : un os, et une place autour de lui, en parts d'envergure, vers l'avant, le haut et la droite de l'oiseau.",
+	"attaches": {
+		"bec": {"os": "jaw_6", "devant": 0.03, "haut": -0.01, "droite": 0.0}
+	},
+	"force_des_braises": 2.2,
+	"_vol": "Il bat des ailes « battements » fois, puis plane « plane_s ». Plus lent que « surplace_m_s », ou s'il monte plus vite que « grimpe_m_s », il bat sans arrêt ; sur place il se redresse de « surplace_deg ». « bat_par_s » : lent, puis à « vite_m_s ».",
+	"vol": {"battements": 3, "plane_s": 2.0, "surplace_m_s": 3.0, "surplace_deg": 24, "grimpe_m_s": 2.0, "vite_m_s": 24.0, "bat_par_s": [0.95, 1.7]},
+	"_coup_recu": "Son corps recule comme un ressort lourd : « raideur », « frein ». « part_forte » : la part de sa vie qui le secoue le plus. « entre_s » : au moins autant entre deux sursauts du cou et des ailes.",
+	"coup_recu": {"raideur": 90.0, "frein": 9.0, "deg": 14.0, "part_forte": 0.05, "entre_s": 0.9},
+	"_depart": "Il se consume : tombé, puis quand il s'échappe du piège et file vers le haut. « sol_m » : mort en plein vol, il tombe jusque-là.",
+	"depart": {"sol_m": 0.8, "tombe_s": 1.5, "echappe_s": 0.8, "echappe_m_s": 16.0},
+	"_attaques": "Le geste qu'il fait pendant l'annonce d'une attaque ; son moment fort tombe à la fin de l'annonce.",
+	"attaques": {"vague_rase": "souffle", "vague": "souffle", "plumes": "souffle"},
+	"_os": "Le nom des os du modèle. Ceux qui vont par deux : le gauche, puis le droit.",
+	"os": {
+		"bassin": "hips_2", "poitrail": "chest_3", "cou": "neck_4", "tete": "head_5", "bec": "jaw_6",
+		"queue": "tail_01_7", "queue_bout": "tail_02_8", "eventail": ["tail_fan_L_9", "tail_fan_R_10"],
+		"bras": ["wing_upper_L_11", "wing_upper_R_21"], "avant_bras": ["wing_forearm_L_12", "wing_forearm_R_22"],
+		"main": ["wing_hand_L_13", "wing_hand_R_23"],
+		"plumes_avant": ["wing_primaries_front_L_14", "wing_primaries_front_R_24"],
+		"plumes_arriere": ["wing_primaries_rear_L_15", "wing_primaries_rear_R_25"],
+		"plumes_bras": ["wing_secondaries_L_16", "wing_secondaries_R_26"],
+		"cuisse": ["thigh_L_17", "thigh_R_27"], "patte": ["tarsus_L_18", "tarsus_R_28"]
+	},
+	"_retard": "Le poids : ces os refont le mouvement de l'épaule ou du corps avec un peu de retard, en parts de « traine_s » du geste.",
+	"retard": {"avant_bras": 1.0, "main": 2.0, "plumes_avant": 3.0, "plumes_arriere": 3.0, "plumes_bras": 2.0, "tete": 1.0, "queue": 1.0, "queue_bout": 2.0, "eventail": 2.0},
+	"_gestes": "Après un changement ici, relancer outils/gestes_phenix.gd. « clip » : un geste du modèle, gardé tel quel. Sinon « cles » : à chaque instant t, de combien tourner chaque os par rapport au vol plané, en degrés. Os du milieu : [nez en l'air, tourne à gauche, penche]. Os par deux : [bord d'attaque levé, vers l'avant, vers le haut] ; avec _g ou _d, un seul côté. « va » : comment on arrive à cette clé (doux, tombe : de plus en plus vite, freine : de moins en moins vite). « impact_s » : le moment fort. « fondu_s » : le passage du geste d'avant à celui-ci.",
+	"gestes": {
+		"bat": {"clip": "Fly", "boucle": true, "fondu_s": 0.35},
+		"plane": {"clip": "Glide", "boucle": true, "fondu_s": 0.5},
+		"pique": {
+			"boucle": true, "duree_s": 0.4, "traine_s": 0.02, "fondu_s": 0.14,
+			"cles": [
+				{"t": 0.0, "os": {"bassin": [-6, 0, 0], "cou": [10, 0, 0], "tete": [6, 0, 0], "bras": [0, -50, -4], "avant_bras": [0, 12, 0], "main": [0, -40, 1], "plumes_avant": [0, -14, 1], "plumes_arriere": [0, -10, 0], "plumes_bras": [0, -16, 0], "eventail": [0, -10, 0], "queue": [4, 0, 0]}},
+				{"t": 0.2, "os": {"bassin": [-6, 0, 0], "cou": [10, 0, 0], "tete": [6, 0, 0], "bras": [0, -49, -2], "avant_bras": [0, 12, 0], "main": [0, -38, -2], "plumes_avant": [0, -14, -4], "plumes_arriere": [0, -10, -3], "plumes_bras": [0, -16, 0], "eventail": [0, -10, 0], "queue": [2, 0, 0]}},
+				{"t": 0.4, "os": {"bassin": [-6, 0, 0], "cou": [10, 0, 0], "tete": [6, 0, 0], "bras": [0, -50, -4], "avant_bras": [0, 12, 0], "main": [0, -40, 1], "plumes_avant": [0, -14, 1], "plumes_arriere": [0, -10, 0], "plumes_bras": [0, -16, 0], "eventail": [0, -10, 0], "queue": [4, 0, 0]}}
+			]
+		},
+		"frappe": {
+			"duree_s": 0.9, "traine_s": 0.03, "fondu_s": 0.05, "impact_s": 0.14,
+			"cles": [
+				{"t": 0.0, "os": {"bassin": [22, 0, 0], "cou": [16, 0, 0], "bec": [-24, 0, 0], "bras": [8, -20, 46], "main": [0, -14, 14], "eventail": [0, 12, 0], "queue": [-14, 0, 0], "cuisse": [70, 0, 0], "patte": [20, 0, 0]}},
+				{"t": 0.14, "va": "tombe", "os": {"bassin": [30, 0, 0], "cou": [-8, 0, 0], "bec": [-34, 0, 0], "bras": [-14, 34, -40], "avant_bras": [0, 8, -8], "main": [0, 12, -12], "eventail": [0, 16, 0], "queue": [-22, 0, 0], "cuisse": [105, 0, 0], "patte": [10, 0, 0]}},
+				{"t": 0.38, "va": "freine", "os": {"bassin": [24, 0, 0], "cou": [-12, 0, 0], "bec": [-14, 0, 0], "bras": [-10, 26, -46], "avant_bras": [0, 6, -10], "main": [0, 6, -10], "eventail": [0, 14, 0], "queue": [-12, 0, 0], "cuisse": [70, 0, 0]}},
+				{"t": 0.9, "os": {}}
+			]
+		},
+		"souffle": {
+			"duree_s": 2.3, "traine_s": 0.04, "fondu_s": 0.3, "impact_s": 1.6,
+			"cles": [
+				{"t": 0.0, "os": {}},
+				{"t": 0.9, "os": {"bassin": [26, 0, 0], "poitrail": [6, 0, 0], "cou": [16, 0, 0], "tete": [-8, 0, 0], "bras": [8, -10, 34], "avant_bras": [0, 6, 0], "eventail": [0, 12, 0], "queue": [-14, 0, 0], "cuisse": [30, 0, 0]}},
+				{"t": 1.45, "os": {"bassin": [34, 0, 0], "poitrail": [12, 0, 0], "cou": [30, 0, 0], "tete": [4, 0, 0], "bec": [-6, 0, 0], "bras": [12, -18, 47], "avant_bras": [0, 8, 4], "main": [0, 0, 6], "eventail": [0, 16, 0], "queue": [-20, 0, 0], "cuisse": [44, 0, 0]}},
+				{"t": 1.6, "va": "tombe", "os": {"bassin": [12, 0, 0], "poitrail": [0, 0, 0], "cou": [-4, 0, 0], "tete": [-4, 0, 0], "bec": [-38, 0, 0], "bras": [-10, 24, -34], "avant_bras": [0, 6, -6], "main": [0, 6, -10], "eventail": [0, 16, 0], "queue": [6, 0, 0], "cuisse": [30, 0, 0]}},
+				{"t": 1.9, "va": "freine", "os": {"bassin": [10, 0, 0], "poitrail": [-2, 0, 0], "cou": [-8, 0, 0], "tete": [-4, 0, 0], "bec": [-34, 0, 0], "bras": [-8, 20, -38], "avant_bras": [0, 4, -8], "main": [0, 4, -6], "eventail": [0, 12, 0], "queue": [4, 0, 0], "cuisse": [16, 0, 0]}},
+				{"t": 2.3, "os": {}}
+			]
+		},
+		"touche": {
+			"duree_s": 0.6, "traine_s": 0.02, "fondu_s": 0.05,
+			"cles": [
+				{"t": 0.0, "os": {}},
+				{"t": 0.08, "va": "freine", "os": {"poitrail": [12, 6, 0], "cou": [24, 14, 0], "tete": [12, 10, 8], "bec": [-26, 0, 0], "bras": [0, -16, 16], "avant_bras": [0, 10, 0], "main": [0, -14, 6], "queue": [-12, 0, 0]}},
+				{"t": 0.26, "os": {"poitrail": [-5, -2, 0], "cou": [-10, -4, 0], "tete": [-4, 0, 0], "bec": [-10, 0, 0], "bras": [0, 6, -10], "queue": [4, 0, 0]}},
+				{"t": 0.6, "os": {}}
+			]
+		},
+		"sonne": {
+			"boucle": true, "duree_s": 1.6, "traine_s": 0.05, "fondu_s": 0.18,
+			"cles": [
+				{"t": 0.0, "os": {"bassin": [14, 0, 6], "cou": [-14, 18, 0], "tete": [-8, 12, 14], "bec": [-20, 0, 0], "bras_g": [6, -8, 34], "bras_d": [-4, 4, 4], "main_g": [0, -16, 0], "cuisse": [55, 0, 0], "eventail": [0, 12, 0]}},
+				{"t": 0.35, "va": "tombe", "os": {"bassin": [8, 0, -4], "cou": [-22, 4, 0], "tete": [-10, 0, -8], "bec": [-12, 0, 0], "bras_g": [-6, 14, -30], "bras_d": [6, -10, 30], "main_d": [0, -16, 0], "cuisse": [65, 0, 0], "eventail": [0, 8, 0]}},
+				{"t": 0.8, "va": "tombe", "os": {"bassin": [18, 0, -8], "cou": [6, -18, 0], "tete": [-4, -14, -12], "bec": [-24, 0, 0], "bras_g": [4, -10, 14], "bras_d": [-6, 14, -32], "cuisse": [50, 0, 0], "eventail": [0, 14, 0]}},
+				{"t": 1.15, "os": {"bassin": [10, 0, 0], "cou": [-18, -6, 0], "tete": [-10, 0, 6], "bec": [-10, 0, 0], "bras_g": [8, -12, 40], "bras_d": [8, -12, 28], "main": [0, -10, 0], "cuisse": [62, 0, 0], "eventail": [0, 10, 0]}},
+				{"t": 1.6, "va": "tombe", "os": {"bassin": [14, 0, 6], "cou": [-14, 18, 0], "tete": [-8, 12, 14], "bec": [-20, 0, 0], "bras_g": [6, -8, 34], "bras_d": [-4, 4, 4], "main_g": [0, -16, 0], "cuisse": [55, 0, 0], "eventail": [0, 12, 0]}}
+			]
+		},
+		"chute": {
+			"duree_s": 1.0, "traine_s": 0.03, "fondu_s": 0.08, "impact_s": 0.32,
+			"cles": [
+				{"t": 0.0, "os": {"bassin": [16, 0, 8], "cou": [20, 0, 0], "bec": [-30, 0, 0], "bras": [6, -10, 30], "main": [0, -10, 16], "cuisse": [50, 0, 0]}},
+				{"t": 0.32, "va": "tombe", "os": {"bassin": [-4, 0, -4], "cou": [12, 0, 0], "bec": [-34, 0, 0], "bras": [4, -4, 40], "avant_bras": [0, 0, 14], "main": [0, -8, 26], "cuisse": [20, 0, 0]}},
+				{"t": 0.46, "va": "tombe", "os": {"bassin": [2, 0, 0], "poitrail": [-6, 0, 0], "cou": [-16, 0, 0], "tete": [-4, 0, 0], "bras": [0, 8, -20], "avant_bras": [0, 0, -22], "main": [0, 0, -12], "queue": [-10, 0, 0]}},
+				{"t": 0.62, "va": "freine", "os": {"bassin": [6, 0, 0], "cou": [-8, 0, 0], "bras": [0, 6, -4], "avant_bras": [0, 0, -14], "main": [0, 0, -2]}},
+				{"t": 1.0, "os": {"bassin": [4, 0, 0], "poitrail": [0, 0, 0], "cou": [0, 0, 0], "tete": [-2, 0, 0], "bras": [0, 6, -10], "avant_bras": [0, 0, -18], "main": [0, 0, -8], "eventail": [0, 10, 0], "queue": [4, 0, 0]}}
+			]
+		},
+		"a_terre": {
+			"boucle": true, "duree_s": 2.6, "traine_s": 0.05, "fondu_s": 0.2,
+			"cles": [
+				{"t": 0.0, "os": {"bassin": [4, 0, 0], "cou": [0, 0, 0], "tete": [-2, 0, 0], "bras": [0, 6, -10], "avant_bras": [0, 0, -18], "main": [0, 0, -8], "eventail": [0, 10, 0], "queue": [4, 0, 0]}},
+				{"t": 0.6, "os": {"bassin": [6, 0, 0], "poitrail": [5, 0, 0], "cou": [6, 8, 0], "tete": [4, 10, 0], "bec": [-16, 0, 0], "bras": [0, 4, -7], "avant_bras": [0, 0, -18], "main": [0, 0, -8], "eventail": [0, 12, 0], "queue": [0, 0, 0]}},
+				{"t": 1.0, "va": "freine", "os": {"bassin": [10, 0, 5], "poitrail": [8, 0, 0], "cou": [18, 4, 0], "tete": [4, 0, 0], "bec": [-30, 0, 0], "bras_g": [0, 0, 14], "bras_d": [0, 2, 2], "avant_bras": [0, 0, -14], "main": [0, 0, -12], "eventail": [0, 14, 0], "queue": [-6, 0, 0]}},
+				{"t": 1.3, "va": "tombe", "os": {"bassin": [2, 0, 0], "poitrail": [-4, 0, 0], "cou": [-8, 0, 0], "tete": [-2, 0, 0], "bec": [-8, 0, 0], "bras": [0, 8, -14], "avant_bras": [0, 0, -20], "main": [0, 0, -6], "eventail": [0, 10, 0], "queue": [6, 0, 0]}},
+				{"t": 1.9, "os": {"bassin": [5, 0, 0], "poitrail": [4, 0, 0], "cou": [-2, -10, 0], "tete": [0, -10, 0], "bec": [-14, 0, 0], "bras": [0, 5, -8], "avant_bras": [0, 0, -18], "main": [0, 0, -8], "eventail": [0, 12, 0], "queue": [2, 0, 0]}},
+				{"t": 2.6, "os": {"bassin": [4, 0, 0], "cou": [0, 0, 0], "tete": [-2, 0, 0], "bras": [0, 6, -10], "avant_bras": [0, 0, -18], "main": [0, 0, -8], "eventail": [0, 10, 0], "queue": [4, 0, 0]}}
+			]
+		},
+		"tombe": {
+			"duree_s": 1.5, "traine_s": 0.05, "fondu_s": 0.1,
+			"cles": [
+				{"t": 0.0, "os": {"bassin": [4, 0, 0], "cou": [0, 0, 0], "bras": [0, 6, -10], "avant_bras": [0, 0, -18], "main": [0, 0, -8]}},
+				{"t": 0.3, "va": "freine", "os": {"bassin": [16, 0, 0], "poitrail": [10, 0, 0], "cou": [32, 0, 0], "tete": [10, 0, 0], "bec": [-36, 0, 0], "bras": [0, -6, 24], "avant_bras": [0, 0, -4], "main": [0, 0, 4], "queue": [-10, 0, 0]}},
+				{"t": 0.75, "va": "tombe", "os": {"bassin": [2, 0, 4], "poitrail": [-2, 0, 0], "cou": [-14, 14, 0], "tete": [-6, 10, 12], "bec": [-6, 0, 0], "bras": [0, 12, -18], "avant_bras": [0, 6, -18], "main": [0, -20, -6], "queue": [8, 0, 0]}},
+				{"t": 1.5, "va": "freine", "os": {"bassin": [2, 0, 6], "poitrail": [-2, 0, 0], "cou": [-16, 20, 0], "tete": [-8, 14, 16], "bec": [-6, 0, 0], "bras": [0, 14, -20], "avant_bras": [0, 8, -18], "main": [0, -34, -4], "queue": [10, 0, 0]}}
+			]
+		},
+		"renait": {
+			"duree_s": 1.4, "traine_s": 0.04, "fondu_s": 0.0, "impact_s": 0.62,
+			"cles": [
+				{"t": 0.0, "os": {"bassin": [46, 0, 0], "poitrail": [-14, 0, 0], "cou": [-44, 0, 0], "tete": [-34, 0, 0], "bras": [0, 34, -52], "avant_bras": [0, 30, -16], "main": [0, 34, -14], "queue": [-34, 0, 0], "eventail": [0, -12, 0], "cuisse": [50, 0, 0]}},
+				{"t": 0.42, "os": {"bassin": [40, 0, 0], "poitrail": [-20, 0, 0], "cou": [-50, 0, 0], "tete": [-36, 0, 0], "bras": [0, 38, -58], "avant_bras": [0, 32, -18], "main": [0, 38, -16], "queue": [-40, 0, 0], "eventail": [0, -12, 0], "cuisse": [56, 0, 0]}},
+				{"t": 0.62, "va": "tombe", "os": {"bassin": [30, 0, 0], "poitrail": [12, 0, 0], "cou": [28, 0, 0], "tete": [8, 0, 0], "bec": [-36, 0, 0], "bras": [8, -12, 40], "avant_bras": [0, 4, 0], "main": [0, 0, 8], "queue": [-10, 0, 0], "eventail": [0, 18, 0], "cuisse": [40, 0, 0]}},
+				{"t": 0.92, "va": "freine", "os": {"bassin": [32, 0, 0], "poitrail": [10, 0, 0], "cou": [30, 0, 0], "tete": [6, 0, 0], "bec": [-30, 0, 0], "bras": [8, -14, 45], "avant_bras": [0, 4, 0], "main": [0, 0, 6], "queue": [-14, 0, 0], "eventail": [0, 18, 0], "cuisse": [34, 0, 0]}},
+				{"t": 1.4, "os": {}}
+			]
+		}
+	}
+}
