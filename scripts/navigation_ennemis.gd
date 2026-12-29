@@ -567,6 +567,11 @@ func par_un_passage(route: PackedVector3Array) -> bool:
 	return _passages.values().any(_passe_par.bind(route))
 
 
+## Les clés de ces ouvertures : le nom d'une porte (porte_du_chateau.gd) ou d'une brèche.
+func passages_sur(route: PackedVector3Array) -> Array:
+	return _passages.keys().filter(func(cle: String) -> bool: return _passe_par(_passages[cle], route))
+
+
 func _passe_par(passage: Dictionary, route: PackedVector3Array) -> bool:
 	return range(route.size() - 1).any(func(i: int) -> bool: return _traverse(passage, route[i], route[i + 1]))
 
