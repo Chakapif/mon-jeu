@@ -11,6 +11,7 @@ const ECART := 1.0
 
 ## Ce qui se parcourt, dans le repère du monde : la montagne autour n'est pas calculée.
 var zone := AABB()
+var ecart := ECART
 
 
 func _init(monde: Node3D, sa_zone: AABB) -> void:
@@ -21,7 +22,7 @@ func _init(monde: Node3D, sa_zone: AABB) -> void:
 
 func _calculer() -> void:
 	_maillage.filter_baking_aabb = zone
-	_maillage.agent_radius = ECART
+	_maillage.agent_radius = ecart
 	_futur = _maillage.duplicate()
 	_futur.clear()
 	_debut_calcul = Time.get_ticks_msec()

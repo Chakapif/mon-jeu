@@ -17,6 +17,7 @@ const Sorcier := preload("res://scripts/sorcier.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
+const Chemins := preload("res://scripts/chemins_des_iles.gd")
 const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite d'ennemi.gd
 const CHEMIN_REALISTE := "res://scripts/gardien_realiste.gd"  # système « gardiens_realistes »
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
@@ -33,6 +34,7 @@ var dernier := ""          ## le monstre tiré la dernière fois
 var en_garde := true       ## faux : plus de monstre, plus de barrière
 var renfort_vie := 1.0     ## multiplie la vie des prochains monstres
 var force := 1.0           ## et leurs dégâts
+var chemins: Chemins       ## leur carte des chemins ; null : ils vont tout droit
 
 var _iles: Node3D
 var _portail: Portail
@@ -67,6 +69,9 @@ func _ready() -> void:
 	for t in range(premier, _iles.trajets.size()):
 		var rang := t - premier
 		_barrer(ponts[rang].x if not ponts.is_empty() else rang, _iles.trajets[t])
+	if Catalogue.systeme_actif("chemins_des_iles"):
+		chemins = Chemins.new(_iles)
+		add_child(chemins)
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv)
 
 
@@ -199,6 +204,7 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.centre_ile = _iles.to_global(_iles.centre(ile))
 	noeud.rayon_ile = _iles.positions[ile].w
 	noeud.marge_bord = reglages["marge_bord_m"]
+	noeud.chemins = chemins
 	noeud.sol_ile = Color(str(reglages["sol"]))
 	noeud.gains = reglages["butin"]
 	noeud.duree_corps = reglages["duree_cadavre_s"]

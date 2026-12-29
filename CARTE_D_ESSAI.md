@@ -25,6 +25,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Le château se casse et se répare | en préparation |
+| Gardiens qui contournent les arbres | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
 | Cibler avec Tab | jouable |
@@ -462,6 +463,16 @@ Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Troi
 | le même temps, pour la porte de droite (s) | 12 | 12 | `scripts/bdd/data/chateau_cassable.json` |
 | une porte abîmée se remet seule après (s) | 20 | 20 | `scripts/bdd/data/chateau_cassable.json` |
 | coups pour percer un mur | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
+
+## Gardiens qui contournent les arbres
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Sur les îles volantes, le monstre ne reste plus bloqué contre un arbre ou un rocher : il en fait le tour, avec le même calcul de chemin que les autres ennemis.
+
+- **Où** : Sur les îles volantes ; le plus net : la quatrième, la plus grande avant le sommet.
+- **Comment l'essayer** : Monter jusqu'à la quatrième île et garder un arbre ou un rocher entre le monstre et toi. Éteint avec F1, puis la carte rouverte, il va de nouveau tout droit.
+- **Pour le mettre dans le jeu** : Avec les gardiens des îles, ajouter "jeu" à la ligne « chemins_des_iles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
 ## Ennemis qui trouvent leur chemin
 
