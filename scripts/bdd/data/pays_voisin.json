@@ -12,7 +12,9 @@
 	"_decor_visible_m": "Pour la vitesse. Côté carte d'essai, plus loin de la porte que cela, seul l'horizon du pays se dessine. Côté pays, au-delà, c'est la carte d'essai qui ne se dessine plus : le défilé et ses crêtes la cachent.",
 	"decor_visible_m": { "avant_la_porte": 45.0, "apres_la_porte": 140.0 },
 	"_carte_cachee": "Ce qui ne se dessine plus depuis le pays. Rien ne s'arrête et rien ne cesse de bloquer.",
-	"carte_cachee": ["Terrain", "Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Chateau", "Essais/Nature", "Essais/Rochers", "Essais/Muraille", "Essais/IlesVolantes", "Essais/Marche"],
+	"carte_cachee": ["Terrain", "Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Chateau", "Essais/Nature", "Essais/Rochers", "Essais/Muraille", "Essais/IlesVolantes", "Essais/Marche", "Essais/Ambiance/Dome"],
+	"_horizon": "La roche de l'horizon : image, relief, et combien de mètres couvre une image.",
+	"horizon": { "image": "res://assets/matieres/roche_sombre.webp", "relief": "res://assets/matieres/roche_sombre_relief.webp", "taille_m": 34.0 },
 	"_par_image_ms": "Temps pris à chaque image pour poser ou retirer. Un morceau commencé se finit : une image peut donc dépasser.",
 	"par_image_ms": 4.0
 }
