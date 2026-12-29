@@ -182,7 +182,9 @@ func _toucher_le_sorcier(degats: int) -> void:
 		_magie.sorcier.se_coucher()
 
 
+# Restée la tête en bas sur l'autre dalle, elle est juste au-dessus de celui que la bascule
+# vient de lâcher : elle ne le touche pas. Pendant le demi-tour, punitions.gd retient ses coups.
 func _toucher_au_contact() -> void:
 	for joueur in _magie.vivants():
-		if joueur.global_position.distance_to(_copie.global_position) <= float(_reglages["contact"]):
+		if sur_la_dalle_de(joueur) and joueur.global_position.distance_to(_copie.global_position) <= float(_reglages["contact"]):
 			_magie.punir(joueur, _reglages["erreur"])

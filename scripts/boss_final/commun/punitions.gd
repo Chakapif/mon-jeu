@@ -32,10 +32,15 @@ var acquis: Array = []:
 		if voix != null:
 			voix.acquis = valeur
 var voix: VoixEsprits
+## (joueur) -> bool : quelque chose le porte et il ne peut rien esquiver (la bascule de
+## Sauron). Aucune punition ne tombe alors : le coup est perdu, pas remis à plus tard.
+## Vide : personne n'est jamais porté.
+var emporte := Callable()
 
 var _etats := {}          # joueur -> {"reste": s, "protection": s}
 var _fois := {}           # "air.chute" -> nombre d'erreurs
 var _particulieres := {}  # "eau.touche" -> réglages qui remplacent les communs
+var _retenus := {}        # joueur -> les coups retenus depuis qu'il est porté, déjà au journal
 
 
 ## Celles du combat en cours ; sinon de nouvelles, posées sous [param noeud].
@@ -63,8 +68,8 @@ func regler(esprit: String, erreur: String, reglages: Dictionary) -> void:
 
 
 ## Punit [param joueur], jusqu'à le tuer s'il n'a plus de quoi payer (15 % de vie
-## pour une mineure, 25 % pour une majeure). Faux, sans rien faire, s'il est mort, déjà puni ou
-## encore protégé.
+## pour une mineure, 25 % pour une majeure). Faux, sans rien faire, s'il est mort, déjà puni,
+## encore protégé, ou porté sans pouvoir esquiver (« emporte »).
 ##
 ## Au journal de combat, l'attaque s'appelle « air/chute ». [param qui] : le nœud qui
 ## frappe, ou un nom.
@@ -74,6 +79,9 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 		return false
 	var combat := joueur.get_node("CombatJoueur")
 	if not combat.est_vivant() or en_cours(joueur) or protege(joueur):
+		return false
+	if emporte.is_valid() and emporte.call(joueur):
+		_noter_le_retenu(joueur, nom_de(esprit, erreur))
 		return false
 	# Le bouclier magique (sorts_talents.gd) prend la punition à sa place, et éclate.
 	if combat.sorts_talents != null:
@@ -129,6 +137,14 @@ static func noter(message: String) -> void:
 		debug.noter("boss final", message)
 
 
+# Une fois par coup et par bascule : un contact dure plusieurs images.
+func _noter_le_retenu(joueur: Node3D, nom: String) -> void:
+	var deja: Array = _retenus.get_or_add(joueur, [])
+	if not nom in deja:
+		deja.append(nom)
+		noter("coup retenu, la bascule porte le joueur : %s" % nom)
+
+
 func en_cours(joueur: Node3D) -> bool:
 	return _etats.has(joueur) and _etats[joueur]["reste"] > 0.0
 
@@ -154,6 +170,9 @@ func _fiche(esprit: String, erreur: String, majeure: bool) -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
+	for joueur in _retenus.keys():
+		if not is_instance_valid(joueur) or not emporte.is_valid() or not emporte.call(joueur):
+			_retenus.erase(joueur)
 	for joueur in _etats.keys():
 		if not is_instance_valid(joueur):
 			_etats.erase(joueur)
