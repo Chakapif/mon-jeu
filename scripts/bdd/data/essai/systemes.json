@@ -32,6 +32,7 @@
 	"arbre_talents": true,
 	"maitre_d_armes": true,
 	"enchantements": true,
+	"habitants_realistes": false,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
 	"barre_objets": true,

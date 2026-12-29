@@ -92,6 +92,7 @@ const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
 const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
 const CHEMIN_VOLEUR := "res://scripts/bdd/data/gobelin_voleur.json"
+const CHEMIN_HABITANTS := "res://scripts/bdd/data/apparences_habitants.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 
@@ -208,6 +209,7 @@ static func _assurer_chargement() -> void:
 				objet["rarete"] = _qualites.keys()[0]
 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
+	_habiller_les_habitants()
 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
 	_deplacements = _lire_valeurs(CHEMIN_DEPLACEMENTS, "deplacements", [TYPE_ARRAY])
@@ -1204,6 +1206,19 @@ static func _charger_pnjs() -> Dictionary:
 	for p in _lire_json(CHEMIN_PNJS):
 		dict[p.id] = completer_pnj(p)
 	return dict
+
+
+## Système « habitants_realistes » : les mêmes habitants sous d'autres modèles.
+## Rôle, quêtes et boutique restent ceux de pnjs.json.
+static func _habiller_les_habitants() -> void:
+	if not _systemes.get("habitants_realistes", false):
+		return
+	var apparences := _lire_reglages(CHEMIN_HABITANTS, "apparences_habitants")
+	for id in apparences:
+		if not _pnjs.has(id):
+			continue  # « _lisez_moi »
+		_pnjs[id]["modele"] = apparences[id]["modele"]
+		_pnjs[id]["animations"].merge(apparences[id]["animations"], true)
 
 
 static func _charger_dialogues() -> Dictionary:
