@@ -34,6 +34,8 @@ const ROUSSIS := "effets_sorts_heros_roussis"
 const COUPES_DE_PLAQUE := 5  # par côté
 const COUPES := 22  # d'un filet de lumière
 const SONDES := 32  # où le sol se cherche, autour du cercle des météores
+const MAIN := "handslot.r"  # l'os qui tient l'arme
+const TRAINE := TAU * 0.62   # l'air fendu derrière la lame, en radians
 
 var sorts := {}
 var _filet: ArrayMesh
@@ -426,7 +428,7 @@ func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
 	# L'air fendu : deux rubans, un peu penchés l'un par rapport à l'autre.
 	if _ruban == null:
 		_ruban = _dresser_un_ruban()
-	var lame := _matiere(LAME, {"nuages": NUAGES, "vitesse": r["lame_vitesse"], "opacite": r["lame_opacite"]})
+	var lame := _matiere(LAME, {"nuages": NUAGES, "opacite": r["lame_opacite"]})
 	for i in 2:
 		var ruban := MeshInstance3D.new()
 		ruban.name = "Lame"
@@ -439,6 +441,10 @@ func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
 		e.add_child(ruban, true)
 	e.suivre(lame)
 	e.set_meta("lame", lame)
+	for corps: Skeleton3D in heros.get_node("Knight").find_children("*", "Skeleton3D", true, false):
+		if corps.find_bone(MAIN) >= 0:
+			e.set_meta("corps", corps)
+			break
 	# La poussière tourne aussi, plus lente ; son front est le bord de la zone.
 	var claire := Color(str(sorts["poussiere"]))
 	var bouffees: Array[Dictionary] = []
@@ -451,10 +457,15 @@ func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
 	return e
 
 
-## Il avance en tournant : la poussière part du sol où il est.
+## Il avance en tournant : la poussière part du sol où il est, et l'air se fend derrière sa lame.
 func suivre_la_ronde(e: Node3D) -> void:
 	for fumee: ShaderMaterial in e._fumees:
 		fumee.set_shader_parameter("pied", e.global_position)
+	var corps: Skeleton3D = e.get_meta("corps") if e.has_meta("corps") else null
+	if is_instance_valid(corps):
+		# La pointe d'une lame d'un mètre, dans l'axe de la main : elle tourne en avance sur la main.
+		var pointe := e.to_local(corps.global_transform * corps.get_bone_global_pose(corps.find_bone(MAIN)) * Vector3.UP)
+		(e.get_meta("lame") as ShaderMaterial).set_shader_parameter("tour", atan2(pointe.z, pointe.x) - TRAINE)
 
 
 ## Il s'arrête : ce qui tournait file droit et retombe, là où il était.
@@ -501,14 +512,51 @@ func faire_sauter(monde: Node3D, point: Vector3, rayon: float) -> Node3D:
 	return montrer(monde, {"effet": "degats", "rayon": rayon}, point, MES_EFFETS + "_joues")
 
 
+## L'éventail part : la corde claque, l'air cogne devant l'arc et couche la poussière et l'herbe
+## sous les flèches.
+func decocher(monde: Node3D, pied: Vector3, devant: Vector3, fleches: int, ecart: float) -> Node3D:
+	var r: Dictionary = sorts["eventail"]
+	var loin: float = r["loin_m"]
+	var e := _ouvrir(monde, "Decoche", pied, loin, 2.4)
+	_onde_dans_l_air(e, 1.3, 0.25)
+	var claire := Color(str(sorts["poussiere"]))
+	var quoi: Array[Dictionary] = []
+	var mottes: Array[Dictionary] = []
+	for f in fleches:
+		var sens := devant.rotated(Vector3.UP, (f - (fleches - 1) * 0.5) * ecart)
+		# Couchée sous chaque flèche, l'une après l'autre : de dos, on voit trois sillages s'ouvrir.
+		for i in int(r["bouffees"]):
+			var part := (i + randf()) / float(r["bouffees"])
+			var ou := sens.rotated(Vector3.UP, randf_range(-0.05, 0.05)) * lerpf(0.8, loin, part)
+			ou.y = _au_sol(e, ou) + 0.12
+			quoi.append(_bouffee(ou, sens * randf_range(0.5, 1.2) + Vector3.UP * randf_range(0.1, 0.5),
+				lerpf(0.5, 1.0, part) * randf_range(0.8, 1.2), randf_range(0.5, 0.95), 0.18 * part, claire, 0.6))
+		for i in int(r["debris"]):
+			mottes.append(_morceau(sens * randf_range(0.6, loin * 0.6), sens * randf_range(2.0, 5.5) + Vector3.UP * randf_range(1.0, 2.8), randf_range(0.03, 0.10), 0.3))
+	# Le recul : ses pieds chassent la poussière de chaque côté.
+	for i in int(r["recul"]):
+		var sens := devant.rotated(Vector3.UP, (PI * 0.5 + randf_range(-0.5, 0.5)) * (1 - 2 * (i % 2)))
+		var ou := sens * 0.3
+		ou.y = _au_sol(e, ou) + 0.1
+		quoi.append(_bouffee(ou, sens * randf_range(0.7, 1.5) + Vector3.UP * randf_range(0.0, 0.25),
+			randf_range(0.4, 0.8), randf_range(0.5, 0.9), 0.0, claire, 0.5))
+	_fumer(e, quoi, loin * 1.4, {"arrive_s": 0.25, "monte": 0.2})
+	_repandre(e, mottes)
+	return e
+
+
 ## Une flèche ordinaire vient de partir : si le décor l'arrête, elle y reste.
-func suivre_la_fleche(monde: Node3D, fleche: Node3D) -> void:
+## [param eclate] : dans un corps, elle éclate (l'éventail).
+func suivre_la_fleche(monde: Node3D, fleche: Node3D, eclate := false) -> void:
 	var dans_un_corps := [false]
 	fleche.touche_ennemi.connect(func() -> void: dans_un_corps[0] = true)
 	fleche.arrive.connect(func(point: Vector3) -> void:
 		# « touche_ennemi » vient juste après : on attend la fin de l'image.
 		(func() -> void:
-			if not dans_un_corps[0] and is_instance_valid(fleche) and fleche.get_child_count() > 0:
+			if dans_un_corps[0]:
+				if eclate:
+					_beaux.eclater(monde, point, float(sorts["eventail"]["eclat_m"]))
+			elif is_instance_valid(fleche) and fleche.get_child_count() > 0:
 				planter(monde, fleche.get_child(0), point, fleche.direction)).call_deferred())
 
 
@@ -801,6 +849,8 @@ func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String) -> void
 	choc._nappe.material_override.set_shader_parameter("souleve", false)
 	choc.suivre(1.0)
 	choc.frapper()
+	if choc._blocs != null:  # le sol soulevé d'un bloc : sa tranche noire se voyait quelques images
+		choc._blocs.visible = false
 
 
 func _morceau(place: Vector3, elan: Vector3, taille: float, pierres: float) -> Dictionary:
@@ -871,7 +921,7 @@ static func _dresser_un_ruban() -> ArrayMesh:
 	var coupes := 40
 	for i in coupes + 1:
 		var part := float(i) / coupes
-		var sens := Vector3.RIGHT.rotated(Vector3.UP, -part * TAU * 0.62)
+		var sens := Vector3.RIGHT.rotated(Vector3.UP, -part * TRAINE)
 		for cote in 3:  # creusé, comme le trajet d'une lame qui penche
 			outil.set_uv(Vector2(part, cote / 2.0))
 			outil.set_normal(Vector3.UP)

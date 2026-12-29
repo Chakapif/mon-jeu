@@ -11,6 +11,7 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Effets := preload("res://scripts/sorts_heros/effets_sorts_heros.gd")
 const FlecheExplosive := preload("res://scripts/fleche_explosive.gd")
 const TIRS := "projectiles_joueur"
+const EVENTAIL := "tir_en_eventail"
 
 var _frappes: Node
 var _joueur: CharacterBody3D
@@ -31,7 +32,10 @@ func _ready() -> void:
 		float(Catalogue.obtenir_capacite(_frappes.FLECHE)["rayon_explosion"])))
 	combat.capacite_appliquee.connect(func(capacite: Dictionary) -> void:
 		if capacite["id"] == _frappes.BRUTAL:
-			_image_du_brutal = Engine.get_physics_frames())
+			_image_du_brutal = Engine.get_physics_frames()
+		elif capacite["id"] == EVENTAIL:
+			_effets.decocher(_monde(), _joueur.global_position, Vector3(sin(_joueur.cap), 0.0, cos(_joueur.cap)),
+				int(capacite["nombre"]), deg_to_rad(float(capacite["ecart_degres"]))))
 	combat.coup_porte.connect(_sur_coup)
 	_monde().child_entered_tree.connect(_sur_arrivant)
 	get_node("/root/Joueur").coup_donne.connect(_sur_blessure)
@@ -73,7 +77,7 @@ func _sur_arrivant(noeud: Node) -> void:
 			if noeud._porteur == null:
 				_effets.planter(_monde(), null, noeud.global_position, noeud.direction))
 	elif "chemin_effet" in noeud and noeud.chemin_effet == "" and noeud.chemin_modele != "":  # ni un météore, ni un sort du Sorcier
-		_effets.suivre_la_fleche(_monde(), noeud)
+		_effets.suivre_la_fleche(_monde(), noeud, noeud.sort == EVENTAIL)
 
 
 # La flèche explosive n'est pas du feu dans capacites.json, mais sa flamme roussit.
