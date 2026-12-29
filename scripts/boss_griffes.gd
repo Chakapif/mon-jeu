@@ -6,6 +6,7 @@ extends Node
 signal a_griffe(degats: int)
 
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CHEMIN := "res://scripts/bdd/data/boss_griffes.json"
 
@@ -38,6 +39,7 @@ func _physics_process(delta: float) -> void:
 	# Hors des gestes libres, l'annonce du souffle reste bien visible.
 	if libre:
 		_montrer(boss)
+	EffetsDragons.griffer(boss, joueur.global_position, 1.0 if _main % 2 == 0 else -1.0)
 	get_node("/root/Debug").annoncer_attaque(boss, "griffe")
 	a_griffe.emit(AutoAttaque.frapper(joueur, boss.rarete_de_reference(), -1.0, boss.force,
 		"griffes de %s" % boss.personnage.obtenir_nom()))

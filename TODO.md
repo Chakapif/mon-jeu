@@ -32,6 +32,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Profil (`C`) : la qualité et les effets de chaque objet, la ligne du total (dégâts, armure) : lisible ? Pareil pour la qualité dans le sac
 - [ ] Carte d'essai : abords du château dégagés, assez de place ?
 - [ ] Dragon volant : battements d'ailes sans pause
+- [ ] Carte d'essai : effets de Cethiel et de Vorndrak : voit-on assez tôt où ça tombe, même dans l'herbe et à l'ombre ? Le jeu reste-t-il fluide au premier souffle et au mur de feu ?
+- [ ] Carte d'essai : vol de Vorndrak : assez naturel dans les virages ?
 - [ ] Caméra, arbres qui s'effacent et marche avec Maj, sur les deux cartes
 - [ ] Souris, sur les deux cartes : fouiller ou cibler ne déplace plus le curseur ; après une rotation, il revient où il était (aussi en plein écran, avec Alt+Tab ou une fenêtre ouverte pendant l'appui)
 - [ ] Squelettes en groupe : allure quand ils se traversent (#146)
@@ -124,11 +126,7 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 ### Plus tard
 
-- [ ] Dragon volant : rendre ses mouvements plus naturels (`scripts/dragon.gd`)
-  - le corps monte et descend avec les battements
-  - des virages plus penchés, sur un trajet moins régulier que le cercle parfait actuel
-  - le cou et la queue suivent le virage avec un léger retard
-  - le rythme des ailes change selon la montée ou la descente
+- [ ] Dragon volant : un trajet moins régulier que le cercle parfait actuel (`scripts/dragon.gd`)
 
 ## Jeu
 

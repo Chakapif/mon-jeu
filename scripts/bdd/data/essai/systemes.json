@@ -66,6 +66,7 @@
 	"potions_en_plus": true,
 	"deux_qualites": true,
 	"murs_cassables": true,
+	"effets_dragons": true,
 	"vol_naturel": true,
 	"dragon_nomme": true
 }
