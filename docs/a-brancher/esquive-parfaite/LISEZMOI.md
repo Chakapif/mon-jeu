@@ -6,12 +6,12 @@ Le but : un dash au tout dernier moment y rend aussi le prochain sort immédiat 
 
 ## Mettre en place
 
-Une fois #476 et la PR du combat dans `main` : nouvelle branche depuis `main`, puis `git cherry-pick f2fd5b51c 9186daa6e` (le Griffon, et les coups que le dash traverse), puis `git apply <fichier>`.
+Une fois #476 et la PR du combat dans `main` : nouvelle branche depuis `main`, puis `git cherry-pick f2fd5b51c 9186daa6e` (le Griffon, et les coups que le dash traverse), puis `git apply -C1 <fichier>` (`-C1` : deux lignes voisines ont changé avec le Ver réaliste, #515).
 
 | Fichier | Après la PR | Écrit sur |
 |---|---|---|
 | `1-sorcier.patch` | #486 | `cb0e39244` |
-| `2-ver.patch` | #482 | `5e45076cb` |
+| `2-ver.patch` | #482, puis #515 | `5e45076cb` |
 | `3-kraken.patch` | #466 | `59878190e` |
 | `4-phenix.patch` | #458 | `ceda6fd7b` |
 | `5-foudre.patch` | #485 | `5c7008628` |
