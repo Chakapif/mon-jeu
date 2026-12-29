@@ -92,6 +92,17 @@ func _ecrire() -> void:
 	await _images(10)
 	scene.free()  # quitter la carte écrit la partie
 	await process_frame
+	# Relue et requittée une fois par ce même jeu : la relecture recalcule la vie, et ce qui
+	# était en l'air se pose. Ce qui changerait ensuite viendrait d'un jeu plus récent.
+	sauvegarde.demarrer()
+	scene = load("res://scenes/essai.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	for ennemi in get_nodes_in_group("ennemis"):
+		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	await _images(60)
+	scene.free()
+	await process_frame
 	var ecrite = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 	_exiger(ecrite is Dictionary and ecrite["partie"]["joueur"]["personnage"]["niveau"] == 30, "partie écrite en quittant")
 	var sortie := "res://partie_d_avant.json"
