@@ -14,5 +14,9 @@
 	"ciblage_tab_libre_m": 60.0,
 	"anticipation_ennemis_s": 1.0,
 	"kill_rayon_m": 30.0,
-	"immortel_permis": 1.0
+	"immortel_permis": 1.0,
+	"chute_degats_par_m": 0.0,
+	"chute_pv_part_par_m": 0.08,
+	"chute_sans_danger_m": 10.0,
+	"chute_sans_danger_comptee": 0.0
 }

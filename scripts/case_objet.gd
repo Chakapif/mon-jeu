@@ -4,6 +4,8 @@ extends TextureRect
 ## glisse vers la barre d'objets ou vers une autre case (grille_sac.gd).
 
 signal utilise(cle: String)
+## Maj + clic droit, dans une grille qui protège (grille_sac.gd).
+signal protection_demandee(cle: String)
 
 const VoileRecharge := preload("res://scripts/voile_recharge.gd")
 const FOND := Color(1.0, 1.0, 1.0, 0.07)
@@ -45,7 +47,10 @@ func _gui_input(evenement: InputEvent) -> void:
 	var clic := evenement as InputEventMouseButton
 	if clic != null and clic.button_index == MOUSE_BUTTON_RIGHT and clic.pressed and cle != "":
 		accept_event()
-		utilise.emit(cle)
+		if clic.shift_pressed and grille != null and grille.protege_avec_maj:
+			protection_demandee.emit(cle)
+		else:
+			utilise.emit(cle)
 
 
 func _get_drag_data(_position: Vector2) -> Variant:

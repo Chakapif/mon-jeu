@@ -74,10 +74,15 @@ func _lancer() -> void:
 
 	print("-- Rien à signaler --")
 	_seuil_sous_le_terrain()
+	# Le sujet est le bord de la carte : du haut d'une île, la chute seule tuerait.
+	var protege: bool = _perso.invulnerable
+	_perso.invulnerable = true
 	await _sous_les_iles()
 	await _tremplins()
 	await _canon()
 	await _longue_vue()
+	_perso.invulnerable = protege
+	_verifier(_morts == 0 and not _perso.invulnerable, "aucune mort en route, et la suite se joue avec un héros mortel")
 	_verifier(_chutes().is_empty(), "aucun de ces trajets n'est pris pour une sortie : %s" % [_chutes()])
 
 	print("-- Le héros --")
