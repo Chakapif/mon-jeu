@@ -161,8 +161,8 @@ func _tester_protection() -> void:
 func _tester_sauvegarde() -> void:
 	print("-- Rechargement --")
 	var joueur := Joueur.new()
-	joueur.inventaire.charger_dictionnaire({"hache:commun:60": 1, "cape:rare:12": 1, "epee": 1})
-	joueur.inventaire.proteges = ["cape:rare:12", "hache:commun:60"]
+	joueur.inventaire.charger_dictionnaire({"hache:commun:60": 1, "cape:rare:12:force": 1, "epee": 1})
+	joueur.inventaire.proteges = ["cape:rare:12:force", "hache:commun:60"]
 	var sauvegarde := Sauvegarde.new()
 	sauvegarde.chemin = FICHIER
 	sauvegarde.sauvegarder(Vector3.ZERO, joueur)
@@ -172,10 +172,10 @@ func _tester_sauvegarde() -> void:
 	lu["partie"]["joueur"]["proteges"].append("hache:commun:203")
 	FileAccess.open(FICHIER, FileAccess.WRITE).store_string(JSON.stringify(lu))
 	var relu := Joueur.new()
-	_verifier(sauvegarde.charger(relu)["reussite"] and relu.inventaire.proteges == ["cape:rare:12", "hache:commun:60"],
+	_verifier(sauvegarde.charger(relu)["reussite"] and relu.inventaire.proteges == ["cape:rare:12:force", "hache:commun:60"],
 		"la protection revient, et suit un niveau ramené à 60 : %s" % [relu.inventaire.proteges])
 	relu.marchand.vendre_tout(relu.inventaire)
-	_verifier(relu.inventaire.vers_dictionnaire() == {"hache:commun:60": 2, "cape:rare:12": 1}, "seul le reste se vend : %s" % relu.inventaire.vers_dictionnaire())
+	_verifier(relu.inventaire.vers_dictionnaire() == {"hache:commun:60": 2, "cape:rare:12:force": 1}, "seul le reste se vend : %s" % relu.inventaire.vers_dictionnaire())
 	lu["partie"]["joueur"]["proteges"] = {"abime": 3}
 	FileAccess.open(FICHIER, FileAccess.WRITE).store_string(JSON.stringify(lu))
 	_verifier(sauvegarde.charger(relu)["reussite"] and relu.inventaire.proteges.is_empty(), "liste abîmée : ignorée, la partie se charge")
@@ -188,16 +188,16 @@ func _tester_sauvegarde() -> void:
 # La partie est perdue, le coffre personnel reste.
 func _tester_mort() -> void:
 	var vrai := root.get_node("Joueur")
-	vrai.inventaire.proteges = ["cape:rare:12", "epee"]
+	vrai.inventaire.proteges = ["cape:rare:12:force", "epee"]
 	var sauvegarde := Sauvegarde.new()
 	root.add_child(sauvegarde)
 	sauvegarde.chemin = FICHIER
 	sauvegarde.actif = true
-	sauvegarde.coffre.ajouter("cape:rare:12")
+	sauvegarde.coffre.ajouter("cape:rare:12:force")
 	var perdue: bool = sauvegarde.perdre_la_partie(Vector3.ZERO)
 	var relu := Joueur.new()
 	sauvegarde.charger(relu)
-	_verifier(perdue and relu.inventaire.proteges == ["cape:rare:12"],
+	_verifier(perdue and relu.inventaire.proteges == ["cape:rare:12:force"],
 		"après une mort : ce qui est au coffre reste protégé, le reste est oublié : %s" % [relu.inventaire.proteges])
 	_effacer()
 	sauvegarde.free()
