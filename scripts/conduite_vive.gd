@@ -28,9 +28,14 @@ const SYSTEME := "ennemis_agressifs"
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const Reglages := preload("res://scripts/combats_dynamiques.gd")
+const Voisinage := preload("res://scripts/voisinage.gd")
 const CLIP_BOND := "1H_Melee_Attack_Jump_Chop"
 const CLIPS_COTE := {-1: "Running_Strafe_Left", 1: "Running_Strafe_Right"}
 const HAUTEUR_TOUCHEE := 2.0
+## Il retombe à cette distance au moins d'un autre squelette, dans l'une de ces directions.
+const PLACE_LIBRE := 0.6
+const ANGLES_DE_CHUTE := [0.0, 45.0, -45.0, 90.0, -90.0]
+const RETENTER := 0.4       # secondes, quand la place manque
 
 var fiche: Dictionary       ## ce que lit signes_coup_annonce.gd : rayon, durée, couleur
 var annonce := 0.0          ## secondes avant qu'il retombe
@@ -86,7 +91,15 @@ func _ready() -> void:
 	_ennemi.mort.connect(annuler)
 	_ennemi.coup_donne.connect(_apres_un_coup)
 	add_child(Signes.new())
+	set_physics_process(false)
 	_guetter.call_deferred()
+
+
+# Seulement pendant un bond. Son ennemi figé en l'air (une mise en scène) ne le finira pas :
+# il rend sa place, sinon les autres n'annonceraient plus rien.
+func _physics_process(_delta: float) -> void:
+	if not _ennemi.is_physics_processing():
+		annuler()
 
 
 # Il voit partir les coups simples de chaque joueur.
@@ -136,6 +149,7 @@ func annuler() -> bool:
 	annonce = 0.0
 	_attente_bond = fiche["recharge_s"]
 	remove_from_group(CoupAnnonce.GROUPE)
+	set_physics_process(false)
 	fini.emit(false)
 	return true
 
@@ -150,24 +164,47 @@ func touche(point: Vector3) -> bool:
 
 func _peut_bondir() -> bool:
 	if _attente_bond > 0.0 or not _ennemi.attaque.is_empty() or _ennemi.etat != _ennemi.Etat.POURSUITE \
-			or not _ennemi.is_on_floor() or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
+			or not _au_contact() or not _ennemi.is_on_floor() \
+			or not is_instance_valid(_ennemi._joueur) or not _ennemi._joueur_vivant():
 		return false
 	var ecart: Vector3 = _ennemi._joueur.global_position - _ennemi.global_position
 	var loin := Vector2(ecart.x, ecart.z).length()
 	return loin >= fiche["de_m"] and loin <= fiche["a_m"] and absf(ecart.y) < 1.0 \
 		and get_tree().get_node_count_in_group(CoupAnnonce.GROUPE) < int(Catalogue.reglages_controles()["annonces"]["a_la_fois"]) \
-		and _ennemi._voit_joueur()
+		and _ennemi._voit_joueur() and _trouver_ou_retomber(ecart)
+
+
+# Celui à qui on a demandé une autre place (route_ennemi.gd) la garde.
+func _au_contact() -> bool:
+	return _ennemi.route == null or _ennemi.route.va_au_contact()
+
+
+# Juste devant le milieu du cercle : son arme, elle, l'atteint. Jamais sur un autre
+# squelette : la place prise, il retombe à côté ; tout autour, il ne saute pas.
+func _trouver_ou_retomber(vers_joueur: Vector3) -> bool:
+	var but: Vector3 = _ennemi._joueur.global_position
+	centre = Vector3(but.x, _ennemi.global_position.y, but.z)
+	var devant := (vers_joueur * Vector3(1.0, 0.0, 1.0)).normalized() * float(fiche["devant_m"])
+	for angle: float in ANGLES_DE_CHUTE:
+		_arrivee = centre - devant.rotated(Vector3.UP, deg_to_rad(angle))
+		if not Voisinage.occupe(_ennemi, _arrivee, PLACE_LIBRE) and not _visee_par_un_autre(_arrivee):
+			return true
+	_attente_bond = RETENTER
+	return false
+
+
+# Un autre est déjà en l'air pour retomber là.
+func _visee_par_un_autre(place: Vector3) -> bool:
+	return get_tree().get_nodes_in_group(CoupAnnonce.GROUPE).any(func(autre: Node) -> bool:
+		return autre.name == NOM and autre._arrivee.distance_to(place) < PLACE_LIBRE)
 
 
 func _annoncer() -> void:
-	var but: Vector3 = _ennemi._joueur.global_position
-	var vers := (but - _ennemi.global_position) * Vector3(1.0, 0.0, 1.0)
-	centre = Vector3(but.x, _ennemi.global_position.y, but.z)
+	var vers := (centre - _ennemi.global_position) * Vector3(1.0, 0.0, 1.0)
 	_depart = _ennemi.global_position
-	# Il retombe juste devant le milieu du cercle : son arme, elle, l'atteint.
-	_arrivee = centre - vers.normalized() * float(fiche["devant_m"])
 	annonce = fiche["annonce_s"]
 	add_to_group(CoupAnnonce.GROUPE)
+	set_physics_process(true)
 	_ennemi._regarder(vers)
 	_noter("bond", "annoncé")
 	commence.emit()
@@ -194,6 +231,7 @@ func _sauter(delta: float) -> void:
 
 func _retomber() -> void:
 	remove_from_group(CoupAnnonce.GROUPE)
+	set_physics_process(false)
 	_attente_bond = float(fiche["recharge_s"]) * randf_range(0.8, 1.3)
 	_repos = fiche["repos_s"]
 	_ennemi._recharge = maxf(_ennemi._recharge, float(fiche["repos_s"]))
@@ -221,14 +259,21 @@ func tourner(delta: float, vers_joueur: Vector3) -> void:
 	# Le geste du coup d'avant est fini, le suivant n'est pas parti.
 	var libre: bool = _ennemi._impact_dans < 0.0 and _ennemi._recharge > 0.05 and not _enchaine \
 		and _ennemi._recharge < _ennemi.cadence_attaque - _ennemi.delai_impact - float(regle["apres_coup_s"]) \
-		and _ennemi.etat == _ennemi.Etat.ATTAQUE
+		and _ennemi.etat == _ennemi.Etat.ATTAQUE and _au_contact()
 	if not libre:
 		_cesser()
 		return
 	var a_plat := Vector3(vers_joueur.x, 0.0, vers_joueur.z)
 	var loin := maxf(a_plat.length(), 0.1)
 	var travers := a_plat.cross(Vector3.UP) / loin
-	if _trop_derriere(-a_plat / loin, travers):
+	var trop_derriere := _trop_derriere(-a_plat / loin)
+	if trop_derriere and (travers * _cote).dot(_ennemi._joueur.devant()) <= 0.0:
+		_cote = -_cote
+	# Un voisin de ce côté : il part de l'autre. Serré des deux côtés, il garde sa place.
+	if _cote_pris(travers):
+		if trop_derriere or _cote_pris(-travers):
+			_cesser()
+			return
 		_cote = -_cote
 	var allure: float = _ennemi.vitesse * float(regle["part_vitesse"])
 	# Il garde sa distance : ni collé, ni hors de portée.
@@ -238,18 +283,19 @@ func tourner(delta: float, vers_joueur: Vector3) -> void:
 	_marcher_de_cote(allure)
 
 
+func _cote_pris(travers: Vector3) -> bool:
+	var demi: float = _ennemi.ECART_VOISINS * 0.5
+	return Voisinage.occupe(_ennemi, _ennemi.global_position + travers * _cote * demi, demi)
+
+
 # Celui que le héros regarde reste devant lui ; les autres passent sur ses flancs, sans
 # jamais finir dans son dos.
-func _trop_derriere(du_heros: Vector3, travers: Vector3) -> bool:
+func _trop_derriere(du_heros: Vector3) -> bool:
 	var joueur: Node3D = _ennemi._joueur
-	var devant: Vector3 = joueur.devant()
 	var ciblage := joueur.get_node_or_null("Ciblage")
 	var vise: bool = ciblage != null and ciblage.cible_actuelle() == _ennemi
 	var limite := deg_to_rad(float(_regles["tour"]["angle_vise_degres" if vise else "angle_degres"]))
-	if devant.angle_to(du_heros) < limite:
-		return false
-	# S'il revient déjà vers l'avant, on le laisse faire.
-	return (travers * _cote).dot(devant) <= 0.0
+	return joueur.devant().angle_to(du_heros) >= limite
 
 
 func _marcher_de_cote(allure: float) -> void:
@@ -309,19 +355,34 @@ func _faire_un_pas_de_cote(delta: float, vers_joueur: Vector3) -> void:
 		_tourne = false
 		return
 	var regle: Dictionary = _regles["pas_de_cote"]
-	if _pas <= 0.0:
-		_cesser()
-		if _attente_pas > 0.0 or _ennemi._recharge < regle["duree_s"]:
-			return
-		_attente_pas = float(regle["recharge_s"]) * randf_range(0.8, 1.2)
-		_pas = regle["duree_s"]
-		_cote = -_cote
-	_pas -= delta
 	var travers := (vers_joueur * Vector3(1.0, 0.0, 1.0)).normalized().cross(Vector3.UP)
 	var allure: float = _ennemi.vitesse * float(regle["part_vitesse"])
+	if _pas <= 0.0:
+		_cesser()
+		# Trop près du héros, il recule d'abord (ennemi.gd).
+		if _attente_pas > 0.0 or _ennemi._recharge < regle["duree_s"] \
+				or Vector2(vers_joueur.x, vers_joueur.z).length() < _ennemi.distance_min:
+			return
+		var chemin := travers * allure * float(regle["duree_s"])
+		_cote = -_cote
+		if not _garde_sa_ligne(chemin * _cote):
+			_cote = -_cote
+			if not _garde_sa_ligne(chemin * _cote):
+				_attente_pas = RETENTER
+				return
+		_attente_pas = float(regle["recharge_s"]) * randf_range(0.8, 1.2)
+		_pas = regle["duree_s"]
+	_pas -= delta
 	_ennemi.velocity.x = travers.x * _cote * allure
 	_ennemi.velocity.z = travers.z * _cote * allure
 	_marcher_de_cote(allure)
+
+
+# Tout au long du pas, il voit encore sa cible : derrière un arbre, il devrait revenir
+# vers le héros pour tirer.
+func _garde_sa_ligne(chemin: Vector3) -> bool:
+	return [0.4, 0.7, 1.0].all(func(part: float) -> bool:
+		return _ennemi._verrait_joueur(_ennemi.global_position + chemin * part))
 
 
 # --- Outils ---------------------------------------------------------------------------

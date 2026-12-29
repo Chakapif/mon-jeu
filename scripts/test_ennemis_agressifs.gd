@@ -9,6 +9,7 @@ extends SceneTree
 const BancCombat := preload("res://scripts/banc_combat.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const RouteEnnemi := preload("res://scripts/route_ennemi.gd")
 const NOM := "ConduiteVive"
 
 var _echecs := 0
@@ -34,7 +35,7 @@ func _lancer() -> void:
 		await _ailleurs()
 	await _banc.ouvrir("essai")
 	_regles = Catalogue.reglages_combats()["ennemis"]
-	for partie: Array in [["bond", _bond], ["limite", _limite], ["tour", _tour], ["suite", _enchainement],
+	for partie: Array in [["bond", _bond], ["limite", _limite], ["places", _places], ["tour", _tour], ["suite", _enchainement],
 			["esquive", _esquive], ["tireur", _tireur]]:
 		if demandees.is_empty() or partie[0] in demandees:
 			await partie[1].call()
@@ -150,6 +151,39 @@ func _limite() -> void:
 		await physics_frame
 		plus = maxi(plus, get_node_count_in_group(CoupAnnonce.GROUPE))
 	_verifier(plus == 2, "%d cercles au plus, pour cinq squelettes" % plus)
+
+
+# La place où il retombe, celle qu'on lui a demandée, et un bond que le jeu fige.
+func _places() -> void:
+	print("-- Chacun sa place --")
+	_seulement("bond")
+	await _banc.vider()
+	var plante := _banc.poser(Vector3(0.0, 0.0, 0.9), "squelette_guerrier", false)
+	plante.set_physics_process(false)
+	var e := _venir(5.0)
+	var conduite: Node = e.get_node(NOM)
+	conduite._attente_bond = 0.0
+	_verifier(await _attendre(func() -> bool: return conduite.annonce > 0.0, 2.0), "la place devant le héros est prise : il bondit quand même")
+	await _attendre(func() -> bool: return conduite.annonce <= 0.0, 2.0)
+	var entre_eux := e.global_position.distance_to(plante.global_position)
+	_verifier(entre_eux > 0.5 and _banc.loin(e) < e.portee_attaque, "à côté de l'autre (%.2f m), pas dessus" % entre_eux)
+
+	await _banc.vider()
+	e = _venir(5.0)
+	conduite = e.get_node(NOM)
+	conduite._attente_bond = 0.0
+	e.route.demander_place(RouteEnnemi.Place.A_DISTANCE, 5.0)
+	await _banc.secondes(2.0)
+	_verifier(absf(_banc.loin(e) - 5.0) < 0.6 and conduite.annonce <= 0.0, "on lui demande de rester à 5 m : il y reste (%.1f m)" % _banc.loin(e))
+
+	await _banc.vider()
+	e = _venir(5.0)
+	conduite = e.get_node(NOM)
+	conduite._attente_bond = 0.0
+	await _attendre(func() -> bool: return conduite.annonce > 0.0, 2.0)
+	e.set_physics_process(false)
+	await _banc.images(3)
+	_verifier(get_node_count_in_group(CoupAnnonce.GROUPE) == 0, "figé en plein bond, il rend sa place aux autres")
 
 
 func _tour() -> void:

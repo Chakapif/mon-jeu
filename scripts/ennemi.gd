@@ -784,7 +784,12 @@ func _degats_du_coup() -> int:
 
 
 func _voit_joueur() -> bool:
-	var requete := PhysicsRayQueryParameters3D.create(global_position + HAUTEUR_TIR,
+	return _verrait_joueur(global_position)
+
+
+## De [param ici], le verrait-il ?
+func _verrait_joueur(ici: Vector3) -> bool:
+	var requete := PhysicsRayQueryParameters3D.create(ici + HAUTEUR_TIR,
 		_joueur.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	return touche.is_empty() or touche.collider == _joueur
