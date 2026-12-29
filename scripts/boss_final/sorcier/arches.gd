@@ -89,3 +89,56 @@ func acces(element: String, depuis: Vector3, elan := 0.0) -> String:
 		if place != Vector3.INF and place.distance_to(la) < Terrain.PAS_M * 1.5:
 			return facon[0]
 	return "hors d'atteinte"
+
+
+## Reste-t-il un moyen, même difficile, d'aller de là à cette arche ? [param trou_max] : le plus
+## large trou que ce joueur passe. Dans le doute, oui : le moindre éclat de sol compte comme un
+## appui. Non : personne ne pourrait plus la rejoindre.
+func chemin_possible(element: String, depuis: Vector3, trou_max: float) -> bool:
+	var sol := _appuis()
+	var la := _case(seuil(de(_terrain.bas, element)))
+	var suite := [_case(depuis)]
+	var vus := {suite[0]: true}
+	var sauts: Array[Vector2i] = []
+	var loin := ceili(trou_max) + 1  # d'un bord de case à l'autre
+	for x in range(-loin, loin + 1):
+		for z in range(-loin, loin + 1):
+			if Vector2(x, z).length() <= trou_max + 1.0:
+				sauts.append(Vector2i(x, z))
+	while not suite.is_empty():
+		var ici: Vector2i = suite.pop_back()
+		if Vector2(ici - la).length() <= 1.5:
+			return true
+		var au_bord := false
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				var voisine := ici + Vector2i(x, z)
+				au_bord = au_bord or not sol.has(voisine)
+				if sol.has(voisine) and not vus.has(voisine):
+					vus[voisine] = true
+					suite.append(voisine)
+		if not au_bord:
+			continue
+		for saut in sauts:
+			if sol.has(ici + saut) and not vus.has(ici + saut):
+				vus[ici + saut] = true
+				suite.append(ici + saut)
+	return false
+
+
+# Les cases d'un mètre de notre dalle où il reste du sol, même un peu.
+func _appuis() -> Dictionary:
+	var sol := {}
+	var demi := ceili(float(_terrain.reglages["rayon_dalle_m"]))
+	for x in range(-demi, demi + 1):
+		for z in range(-demi, demi + 1):
+			var ici := _terrain.global_position + Vector3(x, 0.0, z)
+			if _terrain.porte(ici) or range(4).any(func(i: int) -> bool:
+					return _terrain.porte(ici + Vector3(0.35, 0.0, 0.35).rotated(Vector3.UP, i * PI / 2.0))):
+				sol[Vector2i(x, z)] = true
+	return sol
+
+
+func _case(point: Vector3) -> Vector2i:
+	var ici := point - _terrain.global_position
+	return Vector2i(roundi(ici.x), roundi(ici.z))
