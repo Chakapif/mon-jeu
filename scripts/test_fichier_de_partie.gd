@@ -418,6 +418,7 @@ func _tester_jet() -> void:
 		await physics_frame
 	var ou: String = _debug.lieu(sol._objets()[0].global_position)
 	moi.global_position = sol._objets()[0].global_position
+	_nouvelles()  # des ennemis ont pu apparaître pendant l'attente
 	_verifier(sol.fouiller(sol._objets()[0]), "repris")
 	_attendre(["[butin] ramassé : potion_vie (%s) ×3, au sol en %s" % [_nom("potion_vie"), ou]], "objet repris au sol")
 	_vider()
