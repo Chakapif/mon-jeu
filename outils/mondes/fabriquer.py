@@ -250,6 +250,8 @@ class Fabrique:
             y = np.maximum(ndimage.gaussian_filter1d(y, 10.0 / self.pas, mode="nearest"), self.eau + 0.5)
             # Elle part de la hauteur d'une route déjà tracée, et reste de niveau dans un lieu plat.
             fixes = [(i, self.en(h, *c[i][:2])) for i in (0, len(c) - 1) if self.en(self.routes, *c[i][:2]) < 1]
+            if "depart_m" in route:  # elle entre par le bord de la carte, à une hauteur imposée
+                fixes.append((0, route["depart_m"]))
             if self.voie is not None:  # et passe la voie ferrée à niveau
                 fixes += [(i, self.en(h, *c[i][:2])) for i in range(len(c)) if self.en(self.rails, *c[i][:2]) < 2]
             de_niveau, touches = np.zeros(len(c), bool), []
