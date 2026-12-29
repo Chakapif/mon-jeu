@@ -14,6 +14,7 @@ uniform float leve_m = 0.0;
 uniform float part_autre = 0.0;
 uniform float fentes = 0.0;
 uniform float pied = 0.0;
+uniform float clarte = 0.0;     // ce qu'il garde de sa couleur dans le noir
 uniform vec3 couleur : source_color = vec3(0.4);
 uniform vec3 autre : source_color = vec3(0.8);
 uniform vec3 lueur : source_color = vec3(0.0);
@@ -82,6 +83,6 @@ void fragment() {
 	float veine = exp(-max(texture(bruit, peau * 0.55).g + (grain - 0.5) * 0.15, 0.0) * 13.0);
 	float souffle = 0.85 + 0.15 * sin(TIME * 2.2 + repos.x * 9.0);
 	EMISSION = lueur * fentes * veine * souffle * 1.3;
-	EMISSION += teinte * en_l_air * 0.22;  // contre un ciel noir, on la devine encore
+	EMISSION += teinte * max(clarte, en_l_air * 0.22);  // la nuit, on la lit encore
 	EMISSION += lueur * pied * pow(clamp(1.0 - UV.y * 2.2, 0.0, 1.0), 2.0) * 0.8 * souffle;
 }

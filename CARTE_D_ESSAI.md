@@ -860,7 +860,7 @@ L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont cha
 | Lame : combien de temps sa trace reste (s) | 0.14 | 0.14 | `scripts/bdd/data/effets_heros.json` |
 | Flèche : largeur de la traînée (m) | 0.09 | 0.09 | `scripts/bdd/data/effets_heros.json` |
 | Parade : nombre d'étincelles | 60 | 60 | `scripts/bdd/data/effets_heros.json` |
-| Ennemi choisi : rayon de la couronne (m) | 0.68 | 0.68 | `scripts/bdd/data/marqueur_cible.json` |
+| Ennemi choisi : rayon de la couronne (m) | 0.85 | 0.85 | `scripts/bdd/data/marqueur_cible.json` |
 
 ## Éléphant de guerre, version sauvage
 

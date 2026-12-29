@@ -819,6 +819,8 @@ Rien n'y touche au jeu.
 - **Ennemi choisi** (`marqueur_cible.json`, `marqueur_cible.gd`) : une couronne en relief à
   ses pieds, à la place du cercle rouge. Une ligne par `famille` de `pnjs.json` donne sa
   matière (`os`, `sol_tasse`, `cendre`, `vent`, `vide`) ; sans ligne, `neutre`.
+  `clarte` : ce qu'elle garde de sa couleur la nuit. `elargit` : pour un corps plus long que
+  large, comme l'éléphant, sinon elle reste cachée sous son ventre.
   Elle ne grandit pas et n'a ni braise ni or : ce n'est jamais une annonce.
 - **Traînée d'un tir** : selon le geste de l'arme (`tirs.par_geste`), « `_fort` » pour le
   tir puissant. Feu et foudre gardent leur propre dessin.

@@ -11,6 +11,7 @@ uniform float tour_m = 4.3;
 uniform float large_m = 0.5;
 uniform float ouvre = 0.1;       // largeur des fentes
 uniform float rayonne = 0.0;
+uniform float clarte = 0.0;      // ce qu'il garde de sa couleur dans le noir
 uniform vec3 terre : source_color = vec3(0.1);
 uniform vec3 lueur : source_color = vec3(0.0);
 const float DESSUS_M = 0.05;
@@ -43,5 +44,6 @@ void fragment() {
 	float luit = motif(fil_motif, p * 2.0, UV.x * tour_m, travers, pres, pixel) * fil_force;
 	ALBEDO = mix(mix(terre * (0.7 + 0.6 * fin), depot, pose * 0.7), fond, fente);
 	EMISSION = (lueur * rayonne * (fente * 1.1 + 0.25 * pres) + fil * luit) * pris;
+	EMISSION += ALBEDO * clarte * 0.6;
 	ALPHA = la * clamp(pris * max(0.72 + 0.2 * pose, fente), 0.0, 1.0);
 }

@@ -56,9 +56,17 @@ static func reglages() -> Dictionary:
 
 ## Le nom de la matière de cet ennemi, d'après sa famille.
 static func matiere_de(cible: Node) -> String:
+	return reglages()["familles"].get(_famille(cible), "neutre")
+
+
+static func _famille(cible: Node) -> String:
 	var fiche: Variant = cible.get("donnees")
-	var famille: String = str(fiche.get("famille", "")) if fiche is Dictionary else ""
-	return reglages()["familles"].get(famille, "neutre")
+	return str(fiche.get("famille", "")) if fiche is Dictionary else ""
+
+
+# Un corps plus long que large cacherait la couronne sous son ventre.
+static func _elargit(cible: Node) -> float:
+	return reglages()["elargit"].get(_famille(cible), 1.0)
 
 
 func _init() -> void:
@@ -77,7 +85,7 @@ func suivre(cible: Node3D, ampleur: float) -> void:
 	var sol := _sol_sous(cible, pieds)
 	var vole := is_nan(sol)
 	var voulu := _au_dessus(cible, pieds, nouveau) if vole else Vector3(pieds.x, sol, pieds.z)
-	var rayon: float = clampf(_corps * 0.34, 0.4, 1.1) if vole else reglages()["rayon_m"] * ampleur
+	var rayon: float = clampf(_corps * 0.34, 0.4, 1.1) if vole else reglages()["rayon_m"] * ampleur * _elargit(cible)
 	_but = voulu
 	if nouveau or vole != _vole or not is_equal_approx(rayon, _rayon):
 		if nouveau or vole != _vole:  # dans le fichier de partie, pas à chaque image
@@ -237,6 +245,7 @@ func _ajouter(dessin: GeometryInstance3D, shader: Shader, fiche: Dictionary, zon
 	peau.shader = shader
 	peau.set_shader_parameter("bruit", EffetZone.BRUIT)
 	peau.set_shader_parameter("large_m", reglages()["large_m"])
+	peau.set_shader_parameter("clarte", reglages()["clarte"])
 	for couche in ["depot", "fil"]:
 		peau.set_shader_parameter(couche + "_motif", EffetZone.MOTIFS.find(zone[couche][0]))
 		peau.set_shader_parameter(couche, Color(str(zone[couche][1])))

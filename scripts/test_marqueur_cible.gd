@@ -125,6 +125,8 @@ func _suivi() -> void:
 	_verifier(marqueur.matiere == "sol_tasse" and marqueur._rayon > gros.rayon_corps, "sous l'éléphant : sol tassé, plus large que lui (%.2f m)" % marqueur._rayon)
 	await process_frame
 	_verifier(marqueur.get_child_count() <= 3, "l'ancienne matière est partie")
+	var etroit: float = marqueur.reglages()["rayon_m"] * gros.rayon_corps / 0.6
+	_verifier(marqueur._rayon > etroit * 1.2, "il est plus long que large : elle sort de sous son ventre")
 	gros.donnees = {}
 	_verifier(Marqueur.matiere_de(gros) == "neutre" and Marqueur.matiere_de(Node3D.new()) == "neutre", "un inconnu : pierre neutre")
 	marqueur.visible = false
