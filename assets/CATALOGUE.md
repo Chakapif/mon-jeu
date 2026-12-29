@@ -435,6 +435,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
+| `assets/interface/signes` | images | 3 | 5 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/kaykit/adventurers` | images | 5 | 30 | CC0 |
 | `assets/kaykit/dungeon` | images | 0 | 203 | CC0 |
 | `assets/kaykit/forest` | images | 1 | 4 | CC0 |
@@ -451,8 +452,8 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
-| `assets/polices/alegreya` | polices | 0 | 2 | SIL OFL 1.1 |
-| `assets/polices/cinzel` | polices | 0 | 1 | SIL OFL 1.1 |
+| `assets/polices/alegreya` | polices | 1 | 1 | SIL OFL 1.1 |
+| `assets/polices/cinzel` | polices | 1 | 0 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
 | `assets/quaternius/maison-modulaire` | images | 12 | 0 | CC0 |

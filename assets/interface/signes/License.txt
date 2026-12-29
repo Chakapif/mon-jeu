@@ -1,0 +1,2 @@
+Signes et pointeurs en fer forge, faits pour ce jeu par outils/signes_fer.py et outils/pointeurs_fer.py.
+Aucune image d'un autre auteur. Meme licence que le jeu (AGPLv3, voir LICENSE a la racine).
