@@ -34,6 +34,8 @@
 	"mana_par_seconde": 5.0,
 	"vent_vol": 0.0,
 	"retenu_message_s": 3.0,
+	"_glisse_des_toits": "En haut du donjon et de la tour de guet, là où aucun ennemi ne peut frapper le héros (créneaux, toits des tourelles), il glisse vers le toit après tant de secondes. 0 : jamais.",
+	"glisse_des_toits_s": 1.0,
 	"_tremplin_donjon": "Hauteur (m) du saut sur le toit du donjon ouvert. 0 : pas de tremplin.",
 	"tremplin_donjon_hauteur_m": 0.0,
 	"_messages_butin": "Les messages en haut de l'écran (objet trouvé, sac plein...) : taille de l'écriture et nombre de lignes au plus. Le contour suit la taille.",

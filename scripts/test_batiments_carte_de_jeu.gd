@@ -91,8 +91,41 @@ func _tester_aucun_abri(nom: String, lieu: Dictionary) -> void:
 			abris.append("%s (à %.1f m, %.1f m plus haut)" % [place.snappedf(0.1), Vector2(ecart.x, ecart.z).length(), ecart.y])
 	print("MESURE %s : %d places debout en haut, %d où l'on va, la plus haute à %.1f m du sol ; coups portés à %.1f m" % [
 		nom, places.size(), atteints.size(), plus_haut, portee])
-	_verifier(atteints.size() > 40 and abris.is_empty(), "%d places, hors d'atteinte : %d %s" % [atteints.size(), abris.size(), abris.slice(0, 12)])
+	print("MESURE %s : %d places à pied hors de portée %s" % [nom, abris.size(), abris.slice(0, 6)])
+	_verifier(atteints.size() > 40, "on se déplace en haut")
+	await _tester_glissade(nom, noeud, lieu["buts"].values()[0], places, portee)
 	await physics_frame
+
+
+## Partout où l'on tient debout en haut, à pied, en sautant ou par les airs : là où aucun
+## ennemi ne peut frapper, le héros glisse jusqu'à un endroit où on l'atteint.
+func _tester_glissade(nom: String, noeud: Node3D, depart: Vector3, places: Array[Vector3], portee: float) -> void:
+	var hors := places.filter(func(p: Vector3) -> bool: return _hors_d_atteinte(noeud.to_global(p), depart, portee))
+	var essayees := 0
+	var restees: Array = []
+	var plus_long := 0.0
+	var pas := maxi(hors.size() / 40, 1)
+	for k in range(0, hors.size(), pas):
+		_poser(noeud.to_global(hors[k]) + Vector3.UP * 0.05)
+		essayees += 1
+		var images := 0
+		while images < 8 * 60:
+			await physics_frame
+			images += 1
+			if images % 15 == 0 and _joueur.is_on_floor() and not _hors_d_atteinte(_joueur.global_position, depart, portee):
+				break
+		plus_long = maxf(plus_long, images / 60.0)
+		if images >= 8 * 60:
+			restees.append("%s -> %s" % [hors[k].snappedf(0.1), noeud.to_local(_joueur.global_position).snappedf(0.1)])
+	_verifier(restees.is_empty(), "%s : %d places hors d'atteinte, %d essayées ; il en part toujours, en %.1f s au plus %s" % [
+		nom, hors.size(), essayees, plus_long, restees.slice(0, 8)])
+
+
+
+func _hors_d_atteinte(la: Vector3, depart: Vector3, portee: float) -> bool:
+	var route: PackedVector3Array = _navigation.chemin(depart, la)
+	var ecart := la - route[-1]
+	return Vector2(ecart.x, ecart.z).length() > maxf(portee, 2.0) or ecart.y >= COUP
 
 
 ## Du plus haut créneau du donjon jusqu'à la cour : sur cette carte, tomber ne blesse pas.

@@ -12,6 +12,11 @@
 	"trace": "\\[tour\\] ennemi entré : ",
 	"reglages": [
 		{
+			"nom": "Secondes avant de glisser d'un créneau ou d'une tourelle hors de portée (0 : jamais)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "glisse_des_toits_s"
+		},
+		{
 			"nom": "Temps pour forcer la porte, seul (s)",
 			"fichier": "scripts/porte_battante.gd",
 			"cle": "resistance_s"

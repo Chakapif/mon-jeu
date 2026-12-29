@@ -1083,6 +1083,7 @@ Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
+| Secondes avant de glisser d'un créneau ou d'une tourelle hors de portée (0 : jamais) | 1 | 0 | `scripts/bdd/data/reglages.json` |
 | Temps pour forcer la porte, seul (s) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
 | Où ils marchent à l'intérieur (zone_des_ennemis, entree_dehors, entree_dedans) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
 
