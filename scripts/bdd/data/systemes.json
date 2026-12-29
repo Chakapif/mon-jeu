@@ -80,6 +80,8 @@
 	"roi_dechu": false,
 	"attaque_1_zone": false,
 	"construction": false,
+	"esquive_parfaite": false,
+	"mise_a_mort": false,
 	"heros_rodeur": false,
 	"meteorites": false,
 	"elephants_guerre": false,
