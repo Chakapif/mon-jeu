@@ -1735,7 +1735,10 @@ func _rage() -> void:
 		if not place:
 			_verifier(false, "aucune place pour le cas « %s »" % cas)
 			continue
-		await _images(200)  # le vertige du choc d'avant est passé
+		var signe: Node = _boss.get_node_or_null(load("res://scripts/signe_etourdi.gd").NOM)  # le vertige du choc d'avant
+		if signe != null:
+			_boss.remove_child(signe)
+			signe.queue_free()
 		_duel._ouverte = 0.0
 		_boss.personnage.restaurer_tout()
 		_duel._charger_de_rage()
