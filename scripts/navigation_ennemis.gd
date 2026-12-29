@@ -32,6 +32,8 @@ const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
 ## d'un ennemi (sa capsule : 1,7 m) sous les planchers, qui passent à 2,1 m des marches.
 const CASE_DEDANS := 0.125
 const HAUTEUR_DEDANS := 1.75
+## Le temps de lire un bâtiment : lui, et ce qui est posé dedans.
+const LUS_DEDANS := &"lus_dedans"
 
 var duree_lecture_ms := 0  # lecture des collisions (bloque le jeu)
 var duree_calcul_ms := 0   # calcul de la carte (en tâche de fond)
@@ -257,7 +259,8 @@ func delier(cle: Variant) -> void:
 ## Les ennemis entrent dans [param batiment] : son intérieur a sa propre carte, plus
 ## fine, que la porte relie à la grande. [param zone] : ce qu'elle couvre ; [param dehors]
 ## et [param dedans] : les deux côtés de l'entrée ; tout est dans le repère du bâtiment.
-## Les bâtiments de même [param sorte] partagent un seul calcul.
+## Les bâtiments de même [param sorte] partagent un seul calcul : ce qui n'est posé que
+## dans l'un d'eux n'est vu que s'il est ouvert le premier.
 func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector3, dedans: Vector3) -> void:
 	var region := NavigationServer3D.region_create()
 	# Par défaut, Godot met une région en place en tâche de fond, et oublie la carte
@@ -285,13 +288,28 @@ func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector
 	_dedans[sorte] = {"maillage": maillage, "regions": [region], "pret": false}
 	var geometrie := NavigationMeshSourceGeometryData3D.new()
 	var debut := Time.get_ticks_msec()
+	maillage.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	maillage.geometry_source_group_name = LUS_DEDANS
+	var lus := _poses_dedans(batiment, zone)
+	lus.append(batiment)
+	for noeud in lus:
+		noeud.add_to_group(LUS_DEDANS)
 	NavigationServer3D.parse_source_geometry_data(maillage, geometrie, batiment)
+	for noeud in lus:
+		noeud.remove_from_group(LUS_DEDANS)
 	duree_dedans_ms += Time.get_ticks_msec() - debut
 	# Rendu peut-être hors du fil principal : on repasse par lui.
 	debut = Time.get_ticks_msec()
 	NavigationServer3D.bake_from_source_geometry_data_async(maillage, geometrie, func() -> void:
 		duree_calcul_dedans_ms = maxi(duree_calcul_dedans_ms, Time.get_ticks_msec() - debut)
 		_poser_dedans.call_deferred(sorte))
+
+
+# Ce que la carte pose dans le bâtiment sans le ranger dessous : le canon au sommet de la
+# tour de guet, un coffre. Sans eux, la route les traverse et l'ennemi reste contre.
+func _poses_dedans(batiment: Node3D, zone: AABB) -> Array[Node]:
+	return _racine.find_children("*", "StaticBody3D", true, false).filter(func(corps: StaticBody3D) -> bool:
+		return zone.has_point(batiment.to_local(corps.global_position)) and not batiment.is_ancestor_of(corps))
 
 
 ## Vrai quand les cartes de tous les bâtiments ouverts sont calculées.
