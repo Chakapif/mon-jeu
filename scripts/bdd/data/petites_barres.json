@@ -1,0 +1,12 @@
+{
+	"_lisez_moi": "Système « petites_barres » (carte d'essai, barre_boss.gd) : la vie de ces boss se lit dans une petite barre, à droite du cadre de la cible, au lieu d'une grande au milieu de l'écran. « qui » : leur id (pnjs.json, ou « dragon_volant »). Tailles en pixels, pour une fenêtre de 720 de haut : « a_droite_px » du cadre de la cible, « haut_px » du bord de l'écran, « ecart_px » entre deux barres. « bord_vise » : son bord quand il est la cible. Valeurs provisoires : issue 131.",
+	"qui": ["dragon_boss", "dragon_volant"],
+	"a_droite_px": 8.0,
+	"haut_px": 12.0,
+	"largeur_px": 190.0,
+	"hauteur_px": 24.0,
+	"ecart_px": 4.0,
+	"texte_px": 13,
+	"bord": "5a4a38",
+	"bord_vise": "f0c860"
+}

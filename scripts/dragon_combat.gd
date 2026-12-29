@@ -113,6 +113,7 @@ func _ready() -> void:
 	add_child(_ancre)
 	_barre = BarreBoss.new()
 	add_child(_barre)
+	_barre.rapetisser(reglages["id"], func() -> Node3D: return cible)
 	_creer_la_cible()
 	_trouver_la_tete()
 	# La gueule qui rougeoie avant un crachat.

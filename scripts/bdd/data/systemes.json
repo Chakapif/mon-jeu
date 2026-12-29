@@ -134,5 +134,6 @@
 	"touche_5_etourdi": false,
 	"planeur": false,
 	"chute_au_sol": false,
-	"signes_realistes": false
+	"signes_realistes": false,
+	"petites_barres": false
 }
