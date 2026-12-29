@@ -269,6 +269,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/nature`
+
+Licence : par fichier, voir `assets/nature/SOURCES.md`. 6 modèles, dont 0 utilisés.
+
+#### Objets (6)
+
+- En réserve (glb) : `bloc_a`, `bloc_b`, `bloc_c`, `menhir_a`, `menhir_b`, `menhir_c`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -519,6 +527,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
+| `assets/nature` | images | 3 | 0 | par fichier, voir `assets/nature/SOURCES.md` |
 | `assets/polices/alegreya` | polices | 1 | 1 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 1 | 0 | SIL OFL 1.1 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |

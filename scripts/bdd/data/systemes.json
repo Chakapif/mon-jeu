@@ -84,6 +84,7 @@
 	"heros_rodeur": false,
 	"meteorites": false,
 	"elephants_guerre": false,
+	"lieu_tumulus": false,
 	"camera_dos_au_mur": false,
 	"potions_en_plus": false,
 	"une_potion_a_la_fois": false,

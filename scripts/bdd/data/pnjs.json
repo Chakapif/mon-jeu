@@ -613,5 +613,35 @@
 			"sonne_s": {"heros": 1.2, "vide": 2.5, "mur": 4.0},
 			"equipage": {"pnj": "squelette_arbaletrier", "nombre": 2, "a_pied": true, "places_m": [[0.5, 0.22, 0.75], [-0.5, 0.22, 0.75], [0.0, 0.22, -0.65]], "cadence": 1.6}
 		}
+	},
+	{
+		"id": "roi_du_tumulus", "nom": "Le roi du tumulus", "famille": "draugr", "attitude": "hostile", "niveau": 10,
+		"description": "Il dort sous sa butte, sa couronne sur les genoux. On la lui prend, il se lève. Son combat : lieux_vivants/tumulus.json.",
+		"modele": "res://assets/creatures/squelettes/chef-draugr.glb", "armes_dans_le_modele": true, "fumee": 1.0,
+		"animations": {"repos": "2H_Melee_Idle", "poursuite": "Running_A", "attaque": "2H_Melee_Attack_Chop", "touche": "Hit_B", "mort": "Death_A"},
+		"points_de_vie": 600, "tient_s": 40.0, "degats": 26, "cadence_attaque": 1.8, "delai_impact": 0.8,
+		"portee_attaque": 2.6, "distance_detection": 0.0, "distance_abandon": 0.0, "vitesse": 5.2, "duree_reaction": 0.0,
+		"niveaux_donnes": 2, "experience_donnee": 0, "reapparition": 0.0, "duree_cadavre": 20.0,
+		"butin_table": [], "dialogue_id": "", "equipement": []
+	},
+	{
+		"id": "garde_du_tumulus", "nom": "Garde du tumulus", "famille": "draugr", "attitude": "hostile", "niveau": 8,
+		"description": "Il dort dans un tombeau et se lève quand son roi faiblit : une épée rouillée.",
+		"modele": "res://assets/creatures/squelettes/squelette-epee.glb", "armes_dans_le_modele": true,
+		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "1H_Melee_Attack_Chop", "touche": "Hit_A", "mort": "Death_A"},
+		"points_de_vie": 120, "tient_s": 7.0, "degats": 12, "cadence_attaque": 2.4, "delai_impact": 0.6,
+		"portee_attaque": 2.2, "distance_detection": 25.0, "distance_abandon": 0.0, "vitesse": 5.0, "duree_reaction": 0.3,
+		"niveaux_donnes": 0, "experience_donnee": 20, "reapparition": 0.0, "duree_cadavre": 12.0,
+		"butin_table": [], "dialogue_id": "", "equipement": []
+	},
+	{
+		"id": "garde_du_tumulus_hache", "nom": "Garde du tumulus", "famille": "draugr", "attitude": "hostile", "niveau": 8,
+		"description": "Il dort dans un tombeau et se lève quand son roi faiblit : hache et bouclier, les mêmes forces que l'autre.",
+		"modele": "res://assets/creatures/squelettes/squelette-briseur.glb", "armes_dans_le_modele": true,
+		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "1H_Melee_Attack_Chop", "touche": "Hit_A", "mort": "Death_A"},
+		"points_de_vie": 120, "tient_s": 7.0, "degats": 12, "cadence_attaque": 2.4, "delai_impact": 0.6,
+		"portee_attaque": 2.2, "distance_detection": 25.0, "distance_abandon": 0.0, "vitesse": 5.0, "duree_reaction": 0.3,
+		"niveaux_donnes": 0, "experience_donnee": 20, "reapparition": 0.0, "duree_cadavre": 12.0,
+		"butin_table": [], "dialogue_id": "", "equipement": []
 	}
 ]

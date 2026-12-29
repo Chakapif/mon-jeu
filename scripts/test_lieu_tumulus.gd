@@ -1,0 +1,654 @@
+extends SceneTree
+## =============================================================================
+## test_lieu_tumulus.gd — Le tumulus : la couronne, le roi, l'appât, la fin et l'après
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_lieu_tumulus.gd
+##   … -- --seulement=pilote,maladroit --trace
+## Le lieu entier est sur la vraie carte d'essai. Un pilote le gagne avec les vraies touches,
+## un joueur maladroit y meurt parfois. Code 1 si échec.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const Calques := preload("res://scripts/calques.gd")
+const Lieu := preload("res://scripts/lieux/lieu_vivant.gd")
+const Porteur := preload("res://scripts/lieux/porteur.gd")
+const Roi := preload("res://scripts/lieux/tumulus/roi.gd")
+const Tombeau := preload("res://scripts/lieux/tumulus/tombeau.gd")
+const Pilote := preload("res://scripts/lieux/tumulus/pilote_tumulus.gd")
+const Butin := preload("res://scripts/butin.gd")
+const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_tumulus.json"
+const PARTIES := ["autres_cartes", "place", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "voute",
+	"coiffe", "rendre", "mort", "pilleur", "pilote", "maladroit", "journal"]
+const NIVEAU := 10
+const ARMES := {"arme": "epee", "bouclier": "ecu"}
+const ESSAIS_DU_MALADROIT := 10
+## Règle de l'utilisateur : un combat dure deux minutes pour le pilote.
+const DUREE_S := [100.0, 150.0]
+const GRAINES_DU_PILOTE := [11, 7, 5, 3]
+## Plus longtemps immobile, le roi n'est plus qu'une statue qu'on tape.
+const ARRET_MAX_S := 9.0
+
+var _joueur: CharacterBody3D
+var _combat: Node
+var _perso: Personnage
+var _lieu: Node3D
+var _plus_long_arret := 0.0
+var _pas_du_roi := 0.0
+var _arret_fait_de := ""
+var _debout := 0
+var _ensemble := 0       # images où le roi et un garde annonçaient tous les deux un coup
+var _temps_des_actes: PackedStringArray = []
+var _porteur: Node
+var _debug: Node
+var _journal: Node
+var _trace := false
+var _echecs := 0
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(ok: bool, texte: String) -> void:
+	print("[OK]    " if ok else "[ECHEC] ", texte)
+	if not ok:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	var parties: Array = PARTIES
+	for argument in OS.get_cmdline_user_args():
+		_trace = _trace or argument == "--trace"
+		if argument.begins_with("--seulement="):
+			parties = Array(argument.get_slice("=", 1).split(","))
+	root.get_node("Sauvegarde").actif = false
+	_perso = root.get_node("Joueur").personnage
+	_ouvrir_le_journal()
+	if "autres_cartes" in parties:
+		await _tester_autres_cartes()
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	await _ouvrir("essai")
+	_lieu = Lieu.trouver(self, "tumulus")
+	_verifier(_lieu != null, "carte d'essai : le tumulus existe")
+	if _lieu != null:
+		_verifier(await _attendre(func() -> bool: return _lieu._pret, 5.0), "il est taillé au chargement")
+		_equiper()
+		_porteur = Porteur.de(_joueur)
+		for partie: String in parties:
+			if partie != "autres_cartes":
+				print("-- ", partie, " --")
+				await call("_tester_" + partie)
+	_fermer_le_journal()
+	print("=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+# --- Outils -----------------------------------------------------------------------------------
+
+func _ouvrir(carte: String) -> void:
+	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	await _images(60)
+	_joueur = current_scene.get_node("Player")
+	_combat = _joueur.get_node("CombatJoueur")
+	_joueur.collision_mask &= ~Calques.DOME
+	for groupe in ["postes_ennemis", "vagues"]:
+		for noeud in get_nodes_in_group(groupe):
+			noeud.set_physics_process(false)
+
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		await physics_frame
+
+
+func _attendre(quoi: Callable, secondes: float) -> bool:
+	for i in roundi(secondes * 60.0):
+		if quoi.call():
+			return true
+		await physics_frame
+	return false
+
+
+# Le héros pour lequel les ennemis sont réglés (equipement_de_reference) : une pièce
+# peu commune à son niveau à chaque emplacement, la plus solide.
+func _equiper() -> void:
+	var joueur := root.get_node("Joueur")
+	_perso.gagner_niveaux(NIVEAU - _perso.obtenir_niveau())
+	for emplacement in Catalogue.lister_emplacements():
+		var id: String = ARMES.get(emplacement["id"], "")
+		if id == "":
+			var pieces := Catalogue.filtrer_objets(func(o) -> bool:
+				return o["emplacement"] == emplacement["accepte"] and int(o["armure"]) > 0)
+			if pieces.is_empty():
+				continue
+			pieces.sort_custom(func(a, b) -> bool: return int(a["armure"]) > int(b["armure"]))
+			id = pieces[0]["id"]
+		var cle := Butin.cle(id, "peu_commun", NIVEAU)
+		joueur.inventaire.ajouter(cle, 1)
+		_verifier(joueur.equiper(emplacement["id"], cle), "équipé : %s" % id)
+
+
+func _dans_la_salle(ou: Vector3) -> bool:
+	var ici := _lieu.to_local(ou)
+	return Vector2(ici.x, ici.z).length() < float(_lieu.fiche["butte"]["salle_m"]) and absf(ici.y) < 1.0
+
+
+func _poser(x: float, z: float) -> void:
+	_joueur.velocity = Vector3.ZERO
+	var ou := _lieu.to_global(Vector3(x, 0.1, z))
+	# Loin de la butte, le terrain monte : posé dessus, pas dedans.
+	if Vector2(x, z).length() > 25.0:
+		var rayon := PhysicsRayQueryParameters3D.create(ou + Vector3.UP * 60.0, ou + Vector3.DOWN * 60.0, Calques.DECOR)
+		ou = _joueur.get_world_3d().direct_space_state.intersect_ray(rayon).get("position", ou) + Vector3.UP * 0.1
+	_joueur.global_position = ou
+	_joueur.reset_physics_interpolation()
+
+
+## Tout reprend sa place, le héros devant le trône et en pleine forme.
+func _neuf(x := 0.0, z := -4.6) -> void:
+	_perso.restaurer_tout()
+	_combat._recharges.clear()
+	_combat._bouclier = 0.0
+	if _lieu.engage:
+		_lieu.se_degager(Lieu.QUITTE)
+	_lieu.memoire.clear()
+	_lieu.passer_a("dort")
+	_poser(x, z)
+	await _images(20)
+
+
+func _voler() -> void:
+	_lieu.couronne.zone.clic_droit()
+	await _images(2)
+
+
+func _attendre_un_coup() -> bool:
+	return await _attendre(func() -> bool: return _lieu.cerveau.coup != "", 8.0)
+
+
+func _gardes() -> Array:
+	return get_nodes_in_group(Roi.GARDES).filter(func(g: Node) -> bool: return g.est_vivant())
+
+
+func _feux_allumes() -> int:
+	return _lieu._feux_dehors.filter(func(f: Node3D) -> bool: return f.visible).size()
+
+
+# --- Ce qui ne change pas -----------------------------------------------------------------------
+
+func _tester_autres_cartes() -> void:
+	print("-- autres_cartes --")
+	for carte: String in ["jeu", "jeanzantest"]:
+		Catalogue.choisir_reglages(Cartes.CARTES[carte].get("reglages", ""))
+		await _ouvrir(carte)
+		_verifier(not Catalogue.systeme_actif("lieu_tumulus"), "%s : système éteint" % carte)
+		_verifier(Lieu.trouver(self, "tumulus") == null and _joueur.get_node_or_null("Porteur") == null,
+			"%s : ni tumulus, ni porteur" % carte)
+		_perso.restaurer_tout()
+		_verifier(_combat.lancer("blocage") and _combat.bouclier_leve(), "%s : le bouclier se lève comme avant" % carte)
+
+
+# --- La place -------------------------------------------------------------------------------------
+
+func _tester_place() -> void:
+	await _neuf()
+	_verifier(_lieu.etape == "dort" and _lieu.cerveau.temps == Roi.Temps.ASSIS, "il dort, assis")
+	print("  son geste : %s" % _lieu.roi.lecteur.current_animation)
+	_verifier(_lieu.couronne.libre() and _lieu.couronne.zone.a_portee(), "sa couronne se prend depuis le pied du trône")
+	_verifier(_joueur.is_on_floor(), "le héros tient sur le sol de la salle, à %.2f m" % _lieu.to_local(_joueur.global_position).y)
+	var pv: int = _lieu.roi.personnage.obtenir_pv()
+	_lieu.roi.subir_degats(100)
+	_verifier(_lieu.roi.personnage.obtenir_pv() == pv, "endormi, rien ne le blesse")
+	var arbres := current_scene.find_children("Tree*", "StaticBody3D", true, false).filter(func(a: Node3D) -> bool:
+		return a.visible and Vector2(a.global_position.x - _lieu.global_position.x,
+			a.global_position.z - _lieu.global_position.z).length() < 16.0)
+	_verifier(arbres.is_empty(), "aucun arbre dans la butte")
+	# Du dehors jusqu'au trône, à pied.
+	_lieu.amener_le_heros()
+	await _images(30)
+	var pilote := Pilote.new(_joueur, _lieu)
+	var arrive := await _attendre(func() -> bool: return pilote.aller_vers(_lieu.to_global(Vector3(0.0, 0.0, -4.6)), 1.0), 12.0)
+	pilote.lacher_tout()
+	_verifier(arrive, "on y entre à pied par le couloir, il est en %s" % _lieu.to_local(_joueur.global_position))
+
+
+func _tester_porter() -> void:
+	await _neuf()
+	await _voler()
+	_verifier(_porteur.porte() == _lieu.couronne and _lieu.engage and _lieu.etape == "eveille", "la couronne prise réveille le lieu")
+	var bouclier := _joueur.find_child("Equipement_bouclier", true, false) as Node3D
+	_verifier(bouclier != null and not bouclier.is_visible_in_tree(), "le bouclier n'est plus à son bras")
+	var ici := _joueur.global_position
+	_joueur.cap = _lieu.global_rotation.y  # vers l'entrée
+	_verifier(_combat.lancer("blocage") and not _combat.bouclier_leve(), "la touche du bouclier ne le lève plus")
+	_verifier(_porteur.porte() == null and _lieu.couronne.en_vol, "elle lance la couronne")
+	await _attendre(func() -> bool: return _lieu.couronne.libre(), 3.0)
+	var loin: float = _lieu.couronne.global_position.distance_to(ici)
+	_verifier(_lieu.couronne.libre() and loin > 5.0 and loin < 11.0, "elle retombe à %.1f m" % loin)
+	_verifier(absf(_lieu.to_local(_lieu.couronne.global_position).y) < 0.3, "elle est au sol")
+	_verifier(_combat.recharge_restante("blocage") <= 0.0 and _combat.lancer("blocage") and _combat.bouclier_leve(),
+		"la main libre, le bouclier se lève, sans recharge perdue")
+	_verifier(bouclier != null and bouclier.is_visible_in_tree(), "et il est revenu à son bras")
+	_combat._bouclier = 0.0
+	var la: Vector3 = _lieu.to_local(_lieu.couronne.global_position)
+	_poser(la.x, la.z + 1.0)
+	await _images(4)
+	_verifier(_porteur.prendre(_lieu.couronne), "on la ramasse")
+	_porteur.poser()
+	_verifier(_lieu.couronne.libre() and _lieu.couronne.global_position.distance_to(_joueur.global_position) < 1.6, "F la pose à ses pieds")
+	_verifier(await _attendre(func() -> bool: return absf(_lieu._dalle.position.y) < 0.02, 3.0) and _lieu._dalle.visible, "la dalle est tombée")
+	_verifier(await _attendre(func() -> bool: return _lieu._feux_dedans.all(
+		func(f: Node) -> bool: return not f.get_meta("flamme").allumee), 4.0), "les feux sont morts")
+
+
+func _tester_esquive() -> void:
+	await _neuf()
+	await _voler()
+	_poser(0.0, 1.0)
+	_verifier(await _attendre_un_coup(), "il se lève, vient, et annonce : %s" % _lieu.cerveau.coup)
+	var quoi: String = _lieu.cerveau.coup
+	if quoi != "":
+		var pv := _perso.obtenir_pv()
+		var voulu: float = _lieu.fiche["roi"][quoi]["degats_part"]
+		_verifier(_lieu.cerveau.touche(_joueur.global_position), "le héros est dans la zone")
+		await _attendre(func() -> bool: return _lieu.cerveau.temps != Roi.Temps.ANNONCE, 2.0)
+		var perdu := float(pv - _perso.obtenir_pv()) / _perso.obtenir_pv_max()
+		_verifier(perdu > voulu * 0.55 and perdu < voulu * 1.4,
+			"resté dessous, il perd %.0f %% de sa vie (écrit : %.0f %%)" % [perdu * 100.0, voulu * 100.0])
+		_verifier(_porteur.porte() == null, "et la couronne lui échappe")
+	await _neuf()
+	await _voler()
+	_poser(0.0, 1.0)
+	await _attendre_un_coup()
+	var avant := _perso.obtenir_pv()
+	_poser(0.0, 7.4)
+	await _attendre(func() -> bool: return _lieu.cerveau.temps != Roi.Temps.ANNONCE, 3.0)
+	_verifier(_perso.obtenir_pv() == avant and _lieu.regles.has("esquivé"), "sorti à temps, il ne perd rien")
+
+
+func _tester_face_et_dos() -> void:
+	await _neuf()
+	await _voler()
+	await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.CHERCHE, 6.0)
+	_porteur.poser(_lieu.to_global(Vector3(0.0, 0.0, 7.0)))
+	await _images(20)
+	var roi: CharacterBody3D = _lieu.roi
+	var pris := []
+	for cote: float in [1.0, -1.0]:
+		_joueur.global_position = roi.global_position + roi.modele_racine.global_basis.z.normalized() * 2.0 * cote
+		await physics_frame
+		var pv: int = roi.personnage.obtenir_pv()
+		roi.subir_degats(100)
+		pris.append(pv - roi.personnage.obtenir_pv())
+	_verifier(pris[0] == roundi(100 * float(_lieu.fiche["roi"]["de_face_part"])), "de face, 100 en font %d" % pris[0])
+	_verifier(pris[1] == 100, "dans le dos, 100 en font %d" % pris[1])
+
+
+# « Il va où est sa couronne » : partout dans la salle, même derrière un tombeau.
+func _tester_marche() -> void:
+	await _neuf()
+	await _voler()
+	var manques := []
+	for i in 12:
+		var angle := deg_to_rad(150.0 * i)  # presque en face à chaque fois
+		var loin := 4.5 if i % 2 == 0 else 8.0
+		_poser(sin(angle) * loin, cos(angle) * loin)
+		var images := 0
+		while _lieu.cerveau.temps == Roi.Temps.ANNONCE or images < 5:
+			images += 1
+			await physics_frame
+		if not await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.ANNONCE, 7.0):
+			manques.append("%s, resté en %s" % [_lieu.to_local(_joueur.global_position).snappedf(0.1),
+				_lieu.to_local(_lieu.roi.global_position).snappedf(0.1)])
+	_verifier(manques.is_empty(), "il rejoint sa couronne aux 12 coins de la salle %s" % [manques])
+	_verifier(_porteur.porte() != null, "et le héros l'a gardée")
+
+
+func _tester_tombeau() -> void:
+	await _neuf()
+	await _voler()
+	var tombeau: Node3D = _lieu.tombeaux[0]
+	_joueur.global_position = tombeau.to_global(Vector3(2.2, 0.1, 0.0))
+	await _images(3)
+	_verifier(_porteur.support_a_portee() == tombeau, "le tombeau attend la couronne")
+	tombeau.recevoir(_porteur.porte())
+	_poser(0.0, -4.0)
+	_verifier(_lieu.tombeau_sous(_lieu.couronne) == tombeau, "elle y est posée")
+	var pv := _perso.obtenir_pv()
+	_verifier(await _attendre(func() -> bool: return tombeau.etat == Tombeau.Etat.CASSE, 9.0), "le roi va à elle et écrase le tombeau")
+	_verifier(_lieu.cerveau.temps == Roi.Temps.COINCE and _lieu.cerveau._reste > 2.0, "son arme y reste prise %.1f s" % _lieu.cerveau._reste)
+	_verifier(_perso.obtenir_pv() == pv, "le héros, à côté, n'a rien")
+	await _attendre(func() -> bool: return _lieu.couronne.libre(), 2.0)
+	_verifier(_lieu.couronne.libre() and _lieu.couronne.prenable, "la couronne a roulé par terre, à reprendre")
+	_lieu.roi.subir_degats(roundi(_lieu.roi.pv_max * 0.3))
+	await _images(3)
+	var ouverts: Array = _lieu.tombeaux.filter(func(t: Node3D) -> bool: return t.etat == Tombeau.Etat.OUVERT)
+	_verifier(ouverts.size() == 1 and ouverts[0] != tombeau, "sous 75 %%, un tombeau intact s'ouvre (%d)" % ouverts.size())
+	_verifier(await _attendre(func() -> bool: return _gardes().any(
+		func(g: Node) -> bool: return g.etat == g.Etat.POURSUITE or g.etat == g.Etat.ATTAQUE), 5.0), "son garde se lève et attaque")
+	_verifier(_gardes().all(func(g: Node) -> bool: return _dans_la_salle(g.global_position)), "il est dans la salle, pas ailleurs")
+	# Le roi frappe sans regarder qui est dessous. Le garde est amené sous son prochain coup.
+	if _gardes().size() == 1 and await _attendre_un_coup():
+		var garde: CharacterBody3D = _gardes()[0]
+		var vie: int = garde.personnage.obtenir_pv()
+		_poser(0.0, 7.5)
+		await _attendre(func() -> bool:
+			garde.global_position = _lieu.cerveau.centre + Vector3.UP * 0.1
+			return _lieu.cerveau.temps != Roi.Temps.ANNONCE, 2.0)
+		_verifier(garde.personnage.obtenir_pv() < vie, "le coup du roi blesse aussi son garde")
+
+
+# Le deuxième temps, atteint comme en jouant : le roi perd la moitié de sa vie.
+func _appeler_la_garde() -> void:
+	await _neuf(0.0, 6.0)
+	_porteur.prendre(_lieu.couronne)
+	await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.CHERCHE, 6.0)
+	_porteur.poser(_lieu.to_global(Vector3(0.0, 0.0, 7.0)))
+	_lieu.roi.personnage.definir_pv(roundi(_lieu.roi.pv_max * 0.49))
+	await _attendre(func() -> bool: return _lieu.cerveau.acte == 2, 6.0)
+
+
+func _tester_garde() -> void:
+	await _appeler_la_garde()
+	var cerveau: Node = _lieu.cerveau
+	_verifier(cerveau.acte == 2 and cerveau.temps == Roi.Temps.APPELLE, "à moitié de sa vie, il appelle sa garde")
+	_verifier(_lieu.tombeaux.all(func(t: Node3D) -> bool: return t.etat == Tombeau.Etat.OUVERT), "les dalles s'ouvrent")
+	_verifier(_lieu._feux_dedans.all(func(f: Node3D) -> bool: return not f.get_meta("flamme").allumee), "les feux sont morts")
+	_poser(0.0, 0.0)
+	_verifier(await _attendre(func() -> bool: return _gardes().size() == 1, 6.0), "un premier garde se relève")
+	_perso.restaurer_tout()
+	var coup: Node = _gardes()[0].get_node("CoupDeGarde")
+	_verifier(await _attendre(func() -> bool: return coup.tombe_dans() < 0.06, 9.0), "il annonce sa fente")
+	_verifier(coup.touche(_joueur.global_position), "le héros est dedans")
+	_perso.restaurer_tout()
+	var vie := _perso.obtenir_pv()
+	await _attendre(func() -> bool: return coup.tombe_dans() == INF, 1.0)
+	_verifier(absf(float(vie - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - 0.15) < 0.02, "resté dedans, il perd %.0f %% (écrit : 15 %%)" % [
+		100.0 * (vie - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()])
+	_verifier(await _attendre(func() -> bool:
+		_perso.restaurer_tout()
+		return _gardes().size() == 2, 9.0), "puis un deuxième")
+	var plus := 0
+	for i in 60 * 10:
+		_perso.restaurer_tout()
+		plus = maxi(plus, _gardes().size())
+		await physics_frame
+	_verifier(plus == 2, "jamais plus de deux debout avec lui (%d)" % plus)
+	var pv: int = _lieu.roi.personnage.obtenir_pv()
+	await _attendre(func() -> bool: return cerveau.temps != Roi.Temps.APPELLE and not cerveau.a_decouvert(), 4.0)
+	_lieu.roi.subir_degats(100)
+	_verifier(pv - _lieu.roi.personnage.obtenir_pv() == 10, "sa garde le protège : 100 en font %d" % (pv - _lieu.roi.personnage.obtenir_pv()))
+	# Garde debout, le roi épargne sa tombe. Couché : elle se brise, et il ne se relève plus.
+	var tombeau: Node3D = _lieu.tombeaux.filter(func(t: Node3D) -> bool: return t.garde_debout())[0]
+	_verifier(not _lieu.frappe_ici(tombeau.global_position, 2.9) and tombeau.tient(), "garde debout, le roi épargne sa tombe")
+	_coucher_les_gardes()
+	_verifier(not tombeau.garde_debout(), "un garde tombe")
+	for autre in _lieu.tombeaux:
+		if autre != tombeau:
+			_lieu.frappe_ici(autre.global_position, 2.9)
+	_verifier(await _attendre(func() -> bool:
+		_perso.restaurer_tout()
+		return tombeau.garde_debout(), 13.0), "sa tombe tient encore : il se relève")
+	_coucher_les_gardes()
+	_verifier(_lieu.frappe_ici(tombeau.global_position, 2.9) and tombeau.etat == Tombeau.Etat.CASSE, "couché, sa tombe se brise")
+	_verifier(_lieu._feu_pres_de(tombeau).allumee, "et le feu d'à côté reprend")
+	_verifier(not tombeau.peut_lever(), "il ne se relèvera plus")
+
+
+func _coucher_les_gardes() -> void:
+	for garde in _gardes():
+		garde.subir_degats(garde.pv_max * 10)
+
+
+# De loin, il fend le sol ; seul, il ébranle la voûte. Rien n'est inévitable.
+func _tester_voute() -> void:
+	await _appeler_la_garde()
+	var cerveau: Node = _lieu.cerveau
+	_lieu.fiche["gardes"]["debout_au_plus"] = 0  # seulement lui, pour mesurer ses coups
+	_porteur.poser(_joueur.global_position)
+	_porteur.prendre(_lieu.couronne)
+	var loin := func() -> void:
+		var de_lui: Vector3 = _lieu.to_local(_lieu.roi.global_position)
+		var en_face := -Vector2(de_lui.x, de_lui.z).normalized() * 6.0
+		_poser(en_face.x, en_face.y)
+	loin.call()
+	_verifier(await _attendre(func() -> bool: return cerveau.coup == "fendre", 9.0), "de loin, il fend le sol")
+	var bord: Vector3 = _lieu.to_local(cerveau.centre + cerveau._sens * cerveau._longueur)
+	_verifier(absf(Vector2(bord.x, bord.z).length() - (float(_lieu.fiche["butte"]["salle_m"]) - 0.4)) < 0.1, "jusqu'au mur, pas au-delà")
+	_verifier(cerveau.touche(_joueur.global_position), "le héros est dessus")
+	_verifier(not cerveau.touche(_joueur.global_position + cerveau._sens.cross(Vector3.UP) * 1.3), "un pas de côté suffit")
+	_perso.restaurer_tout()
+	var pv := _perso.obtenir_pv()
+	await _attendre(func() -> bool: return cerveau.coup == "", 2.0)
+	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - 0.25) < 0.02, "resté dessus, il perd 25 %")
+	_coucher_les_gardes()
+	for tombeau in _lieu.tombeaux:
+		_lieu.frappe_ici(tombeau.global_position, 2.9)
+	_perso.restaurer_tout()
+	_verifier(await _attendre(func() -> bool: return cerveau.acte == 3, 8.0), "plus de tombeau : il est seul")
+	var pierres := 0
+	var ensemble := 0
+	var avant := 0
+	for i in 60 * 14:
+		_perso.restaurer_tout()
+		var maintenant: int = cerveau.voute._pierres.size()
+		pierres += maxi(maintenant - avant, 0)
+		avant = maintenant
+		ensemble += int(maintenant > 0 and cerveau.coup != "")
+		await physics_frame
+	_verifier(pierres >= 5, "la voûte lâche ses pierres une à une (%d)" % pierres)
+	_verifier(ensemble == 0, "jamais un coup du roi pendant qu'elles tombent")
+	_verifier(await _attendre(func() -> bool:
+		_perso.restaurer_tout()
+		return cerveau.voute.tombe_dans() < 0.05, 14.0), "une pierre arrive")
+	pv = _perso.obtenir_pv()
+	_verifier(cerveau.voute.touche(_joueur.global_position), "le héros est resté dessous")
+	await _images(5)
+	_verifier(absf(float(pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement() - 0.15) < 0.02, "il perd 15 %%, pas plus (%.0f %%)" % [
+		100.0 * (pv - _perso.obtenir_pv()) / _perso.pv_max_sans_equipement()])
+	_lieu.fiche["gardes"]["debout_au_plus"] = 2
+
+
+func _tester_coiffe() -> void:
+	await _neuf()
+	await _voler()
+	_porteur.poser()
+	_poser(0.0, 5.0)
+	_verifier(await _attendre(func() -> bool: return _lieu.cerveau.coiffe, 9.0), "laissée par terre, il la remet")
+	_verifier(not _lieu.couronne.prenable, "elle ne se prend plus")
+	_verifier(await _attendre_un_coup() and _lieu.cerveau.se_pare(), "il attaque le héros d'un coup à parer")
+	await _attendre(func() -> bool: return _lieu.cerveau.tombe_dans() < 0.4, 2.0)
+	var pv := _perso.obtenir_pv()
+	_verifier(_combat.lancer("blocage"), "le bouclier se lève")
+	_verifier(await _attendre(func() -> bool: return not _lieu.cerveau.coiffe, 1.5), "paré, sa couronne tombe")
+	_verifier(_perso.obtenir_pv() == pv, "et le héros n'a rien")
+	await _attendre(func() -> bool: return _lieu.couronne.libre(), 2.0)
+	_verifier(_lieu.couronne.libre() and _lieu.couronne.prenable, "on peut la reprendre")
+
+
+func _tester_rendre() -> void:
+	await _neuf()
+	await _voler()
+	await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.CHERCHE, 6.0)
+	_poser(1.0, -5.6)
+	await _images(2)
+	var genoux: Node = _lieu.get_node("Genoux")
+	_verifier(genoux.accepte(_lieu.couronne), "ses genoux l'attendent")
+	genoux.recevoir(_lieu.couronne)
+	_verifier(await _attendre(func() -> bool: return not _lieu.engage, 8.0), "rendue, il se rassoit et tout s'arrête")
+	_verifier(int(_lieu.memoire.get("morts", 0)) == 0, "ce n'est pas un échec")
+	_verifier(await _attendre(func() -> bool: return _lieu.etape == "dort", 6.0), "la dalle remonte, il se rendort")
+	_verifier(not _lieu._dalle.visible, "le passage est ouvert")
+
+
+func _tester_mort() -> void:
+	await _neuf()
+	var avant := _feux_allumes()
+	await _voler()
+	await _images(60)
+	_combat.tuer(true, "test")
+	_verifier(await _attendre(func() -> bool: return not _lieu.engage, 2.0), "le héros mort, c'est perdu")
+	_verifier(await _attendre(func() -> bool: return _lieu.etape == "dort", 7.0), "le lieu revient à lui")
+	await _images(5)
+	_verifier(_feux_allumes() == avant + 1, "un feu de plus brûle devant : %d puis %d" % [avant, _feux_allumes()])
+	_verifier(_lieu.couronne.get_parent() == _lieu._dedans and _lieu.couronne.libre(), "la couronne est revenue sur ses genoux")
+	await _se_relever()
+
+
+func _se_relever() -> void:
+	await _attendre(_combat.est_vivant, 20.0)
+	await _images(30)
+	_perso.restaurer_tout()
+
+
+func _tester_pilleur() -> void:
+	await _neuf(0.0, 60.0)
+	_lieu.passer_a("pilleur")
+	await _images(60 * 5)
+	_verifier(_lieu._torche != null and _lieu._torche.position.z < 16.0, "de loin, une torche entre dans le couloir")
+	await _images(60 * 11)
+	_verifier(_lieu.etape == "dort" and int(_lieu.memoire.get("voleurs", 0)) == 1, "le noir, puis plus rien : un voleur de moins")
+	await _neuf(0.0, 10.0)
+	_lieu.passer_a("pilleur")
+	await _images(5)
+	_verifier(_lieu.etape == "dort" and _lieu._torche == null, "le héros tout près, la scène n'a pas lieu")
+
+
+# --- Le jouer en entier -----------------------------------------------------------------------------
+
+## Renvoie [issue, secondes, part de vie qui reste, règles servies].
+func _jouer(maladresse: float, graine: int) -> Array:
+	await _neuf(0.0, 6.0)
+	_lieu.tirage.seed = graine
+	var pilote := Pilote.new(_joueur, _lieu)
+	pilote.maladresse = maladresse
+	pilote.tirage.seed = graine
+	var issue := ["temps écoulé"]
+	var sur_fin := func(engage: bool, comment: String) -> void:
+		if not engage:
+			issue[0] = comment
+	_lieu.engage_change.connect(sur_fin)
+	var images := 0
+	var immobile := 0
+	var fait: PackedStringArray = []
+	_plus_long_arret = 0.0
+	_pas_du_roi = 0.0
+	_debout = 0
+	_ensemble = 0
+	_temps_des_actes.clear()
+	var acte := 1
+	while issue[0] == "temps écoulé" and images < 420 * 60:
+		var avant: Vector3 = _lieu.roi.global_position
+		pilote.jouer()
+		await physics_frame
+		images += 1
+		var pas := avant.distance_to(_lieu.roi.global_position)
+		_pas_du_roi += pas
+		_debout = maxi(_debout, _gardes().size())
+		_ensemble += int(_lieu.cerveau.tombe_dans() < INF and _lieu.un_garde_annonce())
+		if _lieu.cerveau.acte != acte:
+			acte = _lieu.cerveau.acte
+			_temps_des_actes.append("acte %d à %.0f s, roi à %.0f %%, héros à %.0f %%" % [acte, images / 60.0,
+				100.0 * _lieu.roi.personnage.obtenir_pv() / _lieu.roi.pv_max, 100.0 * _perso.obtenir_pv() / _perso.obtenir_pv_max()])
+		if _trace and images % 60 == 0:
+			_tracer(images / 60)
+		if pas >= 0.01:
+			immobile = 0
+			fait.clear()
+			continue
+		immobile += 1
+		var geste: String = Roi.Temps.keys()[_lieu.cerveau.temps] + " " + _lieu.cerveau.coup
+		if fait.is_empty() or fait[-1] != geste:
+			fait.append(geste)
+		if immobile / 60.0 > _plus_long_arret:
+			_plus_long_arret = immobile / 60.0
+			_arret_fait_de = "à %.0f s : %s" % [images / 60.0, ", ".join(fait)]
+	pilote.lacher_tout()
+	_lieu.engage_change.disconnect(sur_fin)
+	return [issue[0], images / 60.0, float(_perso.obtenir_pv()) / _perso.obtenir_pv_max(), _lieu.regles.duplicate()]
+
+
+func _tracer(t: int) -> void:
+	var c: Node = _lieu.cerveau
+	var pas := Vector3.ONE * 0.1
+	print("  %3d héros %s vie %d | roi %s %s%s %s vie %d/%d | couronne %s porté=%s vol=%s | gardes %s" % [t,
+		_lieu.to_local(_joueur.global_position).snapped(pas), _perso.obtenir_pv(),
+		_lieu.to_local(_lieu.roi.global_position).snapped(pas), Roi.Temps.keys()[c.temps],
+		" coiffé" if c.coiffe else "", c.coup, _lieu.roi.personnage.obtenir_pv(), _lieu.roi.pv_max,
+		_lieu.to_local(_lieu.couronne.global_position).snapped(pas), _porteur.porte() != null, _lieu.couronne.en_vol,
+		_gardes().map(func(g: Node) -> String: return "%s %s vie %d" % [
+			_lieu.to_local(g.global_position).snapped(pas), g.Etat.keys()[g.etat], g.personnage.obtenir_pv()])])
+
+
+func _tester_pilote() -> void:
+	var r: Array
+	# Plusieurs tirages : une seule partie gagnée peut être un coup de chance.
+	for graine: int in GRAINES_DU_PILOTE:
+		r = await _jouer(0.0, graine)
+		print("  pilote, tirage %d : " % graine, r, " ", " | ".join(_temps_des_actes))
+		_verifier(r[0] == Lieu.GAGNE, "tirage %d : le pilote gagne en %.0f s, il lui reste %.0f %% de sa vie" % [graine, r[1], r[2] * 100.0])
+		_verifier(r[1] > DUREE_S[0] and r[1] < DUREE_S[1], "tirage %d : deux minutes environ" % graine)
+		_verifier(_debout < 5, "tirage %d : cinq ennemis debout au plus (%d)" % [graine, _debout + 1])
+		_verifier(_ensemble == 0, "tirage %d : jamais deux coups annoncés à la fois" % graine)
+		_verifier(_plus_long_arret < ARRET_MAX_S, "tirage %d : le roi ne reste jamais planté : %.1f s au plus, %.0f m de marche (%s)" % [
+			graine, _plus_long_arret, _pas_du_roi, _arret_fait_de])
+		if r[0] != Lieu.GAGNE:
+			await _se_relever()
+	if r[0] != Lieu.GAGNE:
+		return
+	_verifier(_lieu.etape == "ouvert", "la tombe est ouverte")
+	await _images(180)
+	_verifier(_lieu._jour.visible and _lieu._faite.position.y < 1.0, "la pierre du faîte est tombée, le jour entre")
+	_verifier(not _lieu._dalle.visible, "on peut ressortir")
+	_verifier(_lieu._offrandes.size() == 3, "trois offrandes")
+	var id: String = _lieu.fiche["recompense"]["choix"][1]
+	_verifier(_lieu._choisir_l_offrande(id), "on en prend une")
+	_verifier(id in str(root.get_node("Joueur").inventaire.cases()), "elle est dans le sac")
+	_verifier(_lieu._offrandes.is_empty() and _lieu.memoire.get("choisi", false), "les deux autres s'en vont")
+	_verifier(root.get_node("Sauvegarde").lieux["tumulus"]["etape"] == "ouvert", "la partie s'en souvient")
+
+
+# La part de coups vus trop tard : un joueur moyen doit pouvoir gagner, un maladroit y mourir.
+func _tester_maladroit() -> void:
+	var moyen := await _victoires("moyen", 0.3)
+	_verifier(moyen > 0, "un joueur moyen peut gagner : %d réussites sur %d" % [moyen, ESSAIS_DU_MALADROIT])
+	var maladroit := await _victoires("maladroit", 0.55)
+	_verifier(maladroit < ESSAIS_DU_MALADROIT, "un joueur maladroit y meurt : %d réussites sur %d" % [maladroit, ESSAIS_DU_MALADROIT])
+
+
+func _victoires(qui: String, maladresse: float) -> int:
+	var gagne := 0
+	for i in ESSAIS_DU_MALADROIT:
+		var r: Array = await _jouer(maladresse, 100 + i)
+		print("  %s %d : " % [qui, i], r, " arrêt %.1f s | %s" % [_plus_long_arret, " | ".join(_temps_des_actes)])
+		gagne += int(r[0] == Lieu.GAGNE)
+		await _se_relever()
+	return gagne
+
+
+# --- Le journal ------------------------------------------------------------------------------------------
+
+func _ouvrir_le_journal() -> void:
+	_debug = root.get_node("Debug")
+	_journal = load("res://scripts/debug_log.gd").new()
+	_journal.nb_logs_a_conserver = 0  # n'efface aucun ancien fichier
+	_journal.verbosite = "minimal"
+	root.add_child(_journal)
+	_debug._modules["log"] = _journal
+
+
+func _tester_journal() -> void:
+	var texte := FileAccess.get_file_as_string(_journal._chemin_fichier)
+	for quoi: String in ["tumulus : étape « eveille »", "tumulus : engagé", "couronne"]:
+		_verifier(quoi in texte, "le fichier de partie dit : %s" % quoi)
+	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FICHE))
+	var trouve := RegEx.create_from_string(fiche["trace"]).search(texte)
+	_verifier(trouve != null, "la ligne annoncée par sa fiche y est : %s" % ("" if trouve == null else trouve.get_string()))
+
+
+func _fermer_le_journal() -> void:
+	var fichiers := [_journal._premier_fichier, _journal._chemin_fichier]
+	_debug._modules.clear()
+	_journal.free()
+	for fichier: String in fichiers:
+		DirAccess.remove_absolute(fichier)

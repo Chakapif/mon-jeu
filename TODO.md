@@ -43,6 +43,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 ### Arrivés ensuite
 
 - [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ? deux archers sur son dos : trop de tirs à la fois ? doivent-ils mourir avec lui ?
+- [ ] Carte d'essai : le tumulus (`/lieu tumulus`) : comprend-on seul que le roi va où est sa couronne ? voit-on assez dans le noir pour s'écarter ? la lancer sert-elle à quelque chose ?
 - [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
 - [ ] Carte d'essai : les squelettes restent à 25 m au moins de l'escalier des îles : la montée est-elle tranquille ?
 - [ ] Carte d'essai : barrière de foudre au pied de l'escalier des îles : fermée, elle tient bien ? Les murs invisibles sur les rampes surprennent-ils ? Se poser sur l'escalier en volant ramène devant elle : assez doux (8 m/s) ?

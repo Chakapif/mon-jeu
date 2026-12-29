@@ -1,0 +1,633 @@
+extends Node
+## =============================================================================
+## roi.gd — Le roi du tumulus : il ne suit que sa couronne
+## =============================================================================
+## Posé sur un ennemi ordinaire, il le tient à la place de son comportement (« gestes »
+## d'ennemi.gd). Il marche vers sa couronne et frappe là où elle est : dans la main d'un
+## voleur, sur un tombeau. De face il encaisse presque tout ; de dos, ou l'arme prise dans
+## la pierre, plus rien ne le protège. S'il la trouve par terre, il la remet : il s'en
+## prend alors au héros, coup d'épée à parer puis coup à esquiver. Une parade, ou assez de
+## coups, et elle tombe de nouveau.
+##
+## Trois temps (« acte ») : seul contre son voleur ; puis sa garde se relève et le protège
+## tant qu'un tombeau tient ; puis seul de nouveau, il fait tomber la voûte (voute.gd).
+##
+## Réglages : « roi » de data/lieux_vivants/tumulus.json.
+
+## Sa couronne est revenue sur ses genoux : il s'est rassis.
+signal rassis
+
+const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+const Annonce := preload("res://scripts/effets_zone/annonce.gd")
+const Effets := preload("res://scripts/effets_sorts.gd")
+const GestesRepris := preload("res://scripts/lieux/gestes_repris.gd")
+const Porteur := preload("res://scripts/lieux/porteur.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Voute := preload("res://scripts/lieux/tumulus/voute.gd")
+const GARDES := &"gardes_du_tumulus"
+const ASSISE := "trone/Sit_Chair_Idle"
+const DETOUR_S := 0.55
+
+enum Temps { ASSIS, SE_LEVE, CHERCHE, ANNONCE, COINCE, RAMASSE, RENTRE, RECULE, APPELLE, EBRANLE }
+
+## Il change de temps de combat : 2, sa garde se relève ; 3, il est seul.
+signal acte_change(acte: int)
+
+var temps := Temps.ASSIS
+var acte := 1
+var acte_du := 1         # celui où il passera dès qu'il aura les mains libres
+var voute := Voute.new()
+var coiffe := false      # sa couronne est sur sa tête
+var regles: Dictionary
+## Le combat lui-même, pour les tests : ce qu'il annonce en ce moment, "" sinon.
+var coup := ""
+var centre := Vector3.ZERO
+
+var _roi: CharacterBody3D
+var _couronne: Node3D
+var _lieu: Node3D
+var _trone: Transform3D
+var _reste := 0.0
+var _annonce_s := 1.0
+var _sens := Vector3.BACK
+var _effet: Node3D
+var _attache: BoneAttachment3D
+var _double := false
+var _dernier := ""
+var _suite := 0          # où il en est de ses coups, couronne en tête
+var _vise: Node3D        # celui que suit un coup à parer
+var _perdu := 0.0        # part de vie perdue depuis qu'il l'a remise
+var _place := Vector3.INF  # d'où il a donné son dernier coup
+var _sur_place := 0        # coups donnés de là
+var _ouvert := false     # arme prise dans un tombeau, ou sonné : rien ne le protège
+var _fendre_dans := 0.0
+var _ebranler_dans := 0.0
+var _longueur := 0.0     # de la fente annoncée, jusqu'au mur
+var _bloque := 0.0
+var _detour := 0.0
+var _cote := 1.0
+
+
+func preparer(roi: CharacterBody3D, couronne: Node3D, lieu: Node3D, trone: Transform3D) -> void:
+	_roi = roi
+	_couronne = couronne
+	_lieu = lieu
+	_trone = trone
+	regles = lieu.fiche["roi"]
+	name = "Cerveau"
+	roi.add_child(self)
+	roi.gestes.insert(0, self)
+	roi.inebranlable = true
+	roi.route = null  # la salle est ronde et vide : tout droit
+	roi.vitesse = regles["vitesse"]
+	roi.coup_subi = _encaisser
+	roi.mort.connect(_sur_mort)
+	GestesRepris.charger(roi.lecteur, roi.modele_racine, "trone", ["Sit_Chair_Idle", "Sit_Chair_StandUp", "PickUp"], ["Sit_Chair_Idle"])
+	_prendre_ses_gestes(["2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal", "Dodge_Backward", "Taunt_Longer"])
+	voute.salle_m = lieu.fiche["butte"]["salle_m"]
+	voute.blesser = _blesser_les_heros.bind(false, "voûte")
+	lieu.add_child(voute)
+	roi.tree_exiting.connect(voute.queue_free)
+	_s_asseoir()
+
+
+# Des gestes de son propre fichier, qu'ennemi.gd ne charge pas.
+func _prendre_ses_gestes(noms: Array) -> void:
+	var siens := AnimationLibrary.new()
+	for autre: AnimationPlayer in _roi.modele_racine.find_children("*", "AnimationPlayer", true, false):
+		for nom: String in noms:
+			if autre.has_animation(nom) and not siens.has_animation(nom):
+				siens.add_animation(nom, autre.get_animation(nom))
+	_roi.lecteur.add_animation_library("roi", siens)
+
+
+# --- Ce que le lieu lui demande ----------------------------------------------------------
+
+func se_lever() -> void:
+	if temps != Temps.ASSIS:
+		return
+	_passer(Temps.SE_LEVE, regles["se_leve_s"])
+	_geste("trone/Sit_Chair_StandUp", 1.0)
+	_aviver(1.2)
+
+
+## On lui a rendu sa couronne : il retourne s'asseoir et n'attaque plus.
+func rentrer() -> void:
+	_annuler()
+	_passer(Temps.RENTRE)
+
+
+## Ce que le coup annoncé touche : le même calcul que les dégâts.
+func touche(point: Vector3) -> bool:
+	var ecart := point - centre
+	if coup == "" or absf(ecart.y) > 2.5:
+		return false
+	ecart.y = 0.0
+	var r: Dictionary = regles[coup]
+	match coup:
+		"fendre":
+			var devant := ecart.dot(_sens)
+			return devant >= 0.0 and devant <= _longueur and (ecart - _sens * devant).length() <= float(r["largeur_m"]) / 2.0
+		"faucher":
+			return ecart.length() <= float(r["rayon_m"]) and rad_to_deg(_sens.angle_to(ecart)) <= float(r["angle_deg"]) / 2.0
+	return ecart.length() <= float(r["rayon_m"])
+
+
+## Vrai si le coup annoncé se pare au bouclier.
+func se_pare() -> bool:
+	return coup == "trancher"
+
+
+## Secondes avant que le coup tombe, INF s'il n'annonce rien.
+func tombe_dans() -> float:
+	return _reste if temps == Temps.ANNONCE else INF
+
+
+## Vrai quand rien ne le protège : son arme est prise dans un tombeau, ou il est sonné.
+func a_decouvert() -> bool:
+	return temps == Temps.COINCE and _ouvert
+
+
+# --- À chaque image ------------------------------------------------------------------------
+
+## Appelé par ennemi.gd. Toujours vrai : il ne décide de rien lui-même.
+func tenir(delta: float) -> bool:
+	_roi.velocity = Vector3(0.0, 0.0 if _roi.is_on_floor() else _roi.velocity.y - _roi.gravite * delta, 0.0)
+	_reste = maxf(_reste - delta, 0.0)
+	_fendre_dans = maxf(_fendre_dans - delta, 0.0)
+	_ebranler_dans = maxf(_ebranler_dans - delta, 0.0)
+	match temps:
+		Temps.ASSIS:
+			return true
+		Temps.EBRANLE:
+			# L'arme touche le sol : elle y reste, et la voûte lâche ses pierres une à une.
+			if _reste <= 0.0 and _roi.lecteur.speed_scale > 0.0:
+				_roi.lecteur.speed_scale = 0.0
+				get_node("/root/Sons").jouer("coup_annonce_impact", _roi.global_position)
+				voute.s_ebranler(regles["ebranler"], _lieu.heros)
+			elif _reste <= 0.0 and not voute.en_cours():
+				_roi.lecteur.speed_scale = 1.0
+				_passer(Temps.CHERCHE)
+		Temps.SE_LEVE, Temps.COINCE, Temps.APPELLE:
+			if _reste <= 0.0:
+				_roi.lecteur.speed_scale = 1.0
+				_passer(Temps.CHERCHE)
+		Temps.CHERCHE:
+			_chercher(delta)
+		Temps.ANNONCE:
+			if se_pare():
+				centre = _roi.global_position
+				_effet.accompagner(_vise, 1.0 - _reste / _annonce_s)
+				_roi._regarder(_vise.global_position - centre)
+			else:
+				_effet.suivre(1.0 - _reste / _annonce_s)
+			_avancer_dans_le_coup()
+			if _reste <= 0.0:
+				_abattre()
+		Temps.RAMASSE:
+			if not _couronne.libre():
+				_passer(Temps.CHERCHE)  # on la lui a prise sous le nez
+			elif _reste <= 0.0:
+				_se_coiffer()
+		Temps.RECULE:
+			_roi.velocity.x = _sens.x * float(regles["recul_vitesse"])
+			_roi.velocity.z = _sens.z * float(regles["recul_vitesse"])
+			if _reste <= 0.0:
+				_roi.lecteur.speed_scale = 1.0
+				_passer(Temps.CHERCHE)
+		Temps.RENTRE:
+			_marcher(delta, _trone.origin)
+			if _a_plat(_trone.origin) < 0.5:
+				_s_asseoir()
+				rassis.emit()
+				return true
+	_roi.move_and_slide()
+	return true
+
+
+# Pour controles_ennemi.gd, comme coup_annonce.gd.
+func tient() -> bool:
+	return true
+
+
+func annuler() -> bool:
+	return false
+
+
+func _chercher(delta: float) -> void:
+	if acte_du > acte:
+		_changer_d_acte()
+		return
+	if acte == 3 and _ebranler_dans <= 0.0 and _lieu.heros != null:
+		if _sur_place > 0:
+			_reculer()  # d'abord prendre du champ
+		else:
+			_ebranler()
+		return
+	if _sur_place >= int(regles["coups_sur_place"]):
+		_reculer()
+		return
+	if coiffe:
+		_poursuivre(delta)
+		return
+	var but := _couronne.global_position
+	if _couronne.porteur != null:
+		but = _couronne.porteur.get_parent().global_position
+	var loin := _a_plat(but)
+	if _lieu.un_garde_annonce():
+		_approcher(delta, but)
+		return
+	var portee: float = regles["portee_m"]
+	if _couronne.en_vol:
+		_marcher(delta, but)
+	elif _couronne.porteur != null:
+		if loin > portee:
+			_fendre_ou_marcher(delta, but)
+		elif _dernier != "faucher" and _lieu.tirage.randf() < 0.4:
+			_annoncer("faucher", _roi.global_position, but)
+		else:
+			_annoncer("abattre", but, but)
+	elif _lieu.tombeau_a_ecraser(_couronne) != null:
+		if loin > portee:
+			_marcher(delta, but)
+		else:
+			_annoncer("abattre", but, but)
+	elif loin > float(regles["pres_de_la_couronne_m"]):
+		_marcher(delta, but)
+	else:
+		_passer(Temps.RAMASSE, regles["ramasse_s"])
+		_geste("trone/PickUp", regles["ramasse_s"])
+
+
+# Il a sa couronne : c'est au voleur qu'il en veut.
+func _poursuivre(delta: float) -> void:
+	var heros: Node3D = _lieu.heros
+	if heros == null:
+		return
+	if _lieu.un_garde_annonce():
+		_approcher(delta, heros.global_position)
+		return
+	var suite: Array = regles["suite_coiffe"]
+	var prochain: String = suite[_suite % suite.size()]
+	if _a_plat(heros.global_position) > float(regles[prochain]["part_a_m"]):
+		_fendre_ou_marcher(delta, heros.global_position)
+		return
+	_suite += 1
+	_vise = heros
+	_annoncer(prochain, heros.global_position, heros.global_position)
+
+
+# Un garde a levé son arme : lui s'avance sans frapper, un seul coup à la fois.
+func _approcher(delta: float, but: Vector3) -> void:
+	if _a_plat(but) > float(regles["pas_s_arrete_a_m"]):
+		_marcher(delta, but)
+	else:
+		_roi._regarder(but - _roi.global_position)
+		_roi._jouer(_roi.anim_repos)
+
+
+# Dès le deuxième temps, fuir ne suffit plus : de loin, il fend le sol jusqu'au mur.
+func _fendre_ou_marcher(delta: float, but: Vector3) -> void:
+	if acte >= 2 and _fendre_dans <= 0.0 and _a_plat(but) > float(regles["fendre"]["des_m"]):
+		_fendre_dans = regles["fendre"]["tous_les_s"]
+		_annoncer("fendre", but, but)
+	else:
+		_marcher(delta, but)
+
+
+func _changer_d_acte() -> void:
+	acte = acte_du
+	_sur_place = 0
+	_ebranler_dans = regles["ebranler"]["d_abord_s"]
+	_passer(Temps.APPELLE, regles["appel_s"])
+	_geste("roi/Taunt_Longer", regles["appel_s"])
+	_aviver(regles["appel_s"])
+	_noter("temps %d" % acte)
+	acte_change.emit(acte)
+
+
+func _ebranler() -> void:
+	var r: Dictionary = regles["ebranler"]
+	_ebranler_dans = r["tous_les_s"]
+	_passer(Temps.EBRANLE, r["leve_s"])
+	_geste("ennemi/2H_Melee_Attack_Chop", 0.0, float(r["impact_s"]) / float(r["leve_s"]))
+	_aviver(r["leve_s"])
+	get_node("/root/Sons").jouer("coup_annonce", _roi.global_position)
+	_noter("ébranle la voûte")
+
+
+# Du roi au mur de la salle, dans la direction [param sens].
+func _jusqu_au_mur(sens: Vector3) -> float:
+	var ici: Vector3 = _roi.global_position - _lieu.global_position
+	ici.y = 0.0
+	var rayon := float(_lieu.fiche["butte"]["salle_m"]) - 0.4
+	var devant := ici.dot(sens)
+	return -devant + sqrt(maxf(devant * devant - ici.length_squared() + rayon * rayon, 0.0))
+
+
+func _marcher(delta: float, but: Vector3) -> void:
+	var vers := but - _roi.global_position
+	vers.y = 0.0
+	var sens := vers.normalized()
+	_detour = maxf(_detour - delta, 0.0)
+	if _detour > 0.0:
+		sens = sens.rotated(Vector3.UP, _cote * 1.25)
+	_roi.velocity.x = sens.x * _roi.vitesse
+	_roi.velocity.z = sens.z * _roi.vitesse
+	_roi._regarder(sens)
+	_roi._jouer(_roi.anim_poursuite)
+	# Un tombeau en travers : il le contourne, une fois par la droite, une fois par la gauche.
+	var reelle := _roi.get_real_velocity()
+	_bloque = _bloque + delta if Vector2(reelle.x, reelle.z).length() < _roi.vitesse * 0.35 else 0.0
+	if _bloque > 0.3:
+		_bloque = 0.0
+		_detour = DETOUR_S
+		_cote = -_cote
+
+
+# --- Ses coups --------------------------------------------------------------------------------
+
+# On reste collé à lui : il se dégage, face au héros, du côté où la place est libre.
+func _reculer() -> void:
+	_sur_place = 0
+	_place = Vector3.INF
+	var heros: Node3D = _lieu.heros
+	if heros == null:
+		return
+	var loin_de_lui := _roi.global_position - heros.global_position
+	loin_de_lui.y = 0.0
+	loin_de_lui = loin_de_lui.normalized() if loin_de_lui.length() > 0.1 else -_roi.modele_racine.global_basis.z
+	var saut: float = regles["recul_vitesse"] * regles["recul_s"]
+	var mieux := -1.0
+	for angle: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.0, -2.0]:
+		var sens := loin_de_lui.rotated(Vector3.UP, angle)
+		var libre := _place_libre(sens, saut)
+		if libre > mieux + 0.3:
+			mieux = libre
+			_sens = sens
+		if libre >= saut * 0.8:
+			break
+	_roi._regarder(-loin_de_lui)
+	_passer(Temps.RECULE, regles["recul_s"])
+	_geste("roi/Dodge_Backward", regles["recul_s"])
+
+
+# Mètres avant le premier obstacle, dans cette direction.
+func _place_libre(sens: Vector3, au_plus: float) -> float:
+	var choc := KinematicCollision3D.new()
+	var d_ici := _roi.global_transform.translated(Vector3.UP * 0.1)
+	return choc.get_travel().length() if _roi.test_move(d_ici, sens * au_plus, choc) else au_plus
+
+
+# Il entre dans son coup : sans ce pas, il frapperait sur place tant qu'on revient à sa portée.
+func _avancer_dans_le_coup() -> void:
+	if coup != "abattre" and coup != "trancher":
+		return
+	var vers := (_vise.global_position if se_pare() else centre) - _roi.global_position
+	vers.y = 0.0
+	var reste := vers.length() - float(regles["pas_s_arrete_a_m"])
+	if reste > 0.0:
+		var pas := vers.normalized() * minf(reste / maxf(_reste, 0.05), float(regles["pas_vitesse"]))
+		_roi.velocity.x = pas.x
+		_roi.velocity.z = pas.z
+
+
+func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
+	coup = quoi
+	_dernier = quoi
+	_sur_place = _sur_place + 1 if _place.distance_to(_roi.global_position) < 1.0 else 1
+	_place = _roi.global_position
+	var r: Dictionary = regles[quoi]
+	_annonce_s = regles["double_annonce_s"] if vite else r["annonce_s"]
+	_sens = vers - _roi.global_position
+	_sens.y = 0.0
+	_sens = _sens.normalized() if _sens.length() > 0.1 else _roi.modele_racine.global_basis.z
+	_roi._regarder(_sens)
+	if quoi != "abattre":
+		ou = _roi.global_position  # il balaie autour de lui
+	centre = Vector3(ou.x, _lieu.sol_de_la_salle(), ou.z)
+	_longueur = _jusqu_au_mur(_sens)
+	if quoi == "trancher":
+		_effet = Annonce.sous(_lieu, "pierre", _vise, _roi.global_position)
+	else:
+		_montrer_la_zone(quoi, r)
+	_passer(Temps.ANNONCE, _annonce_s)
+	_geste(("ennemi/" if String(r["clip"]) == _roi.anim_attaque else "roi/") + String(r["clip"]), 0.0, float(r["impact_s"]) / _annonce_s)
+	_aviver(_annonce_s)
+	get_node("/root/Sons").jouer("coup_annonce", _roi.global_position)
+	_noter("%s annoncé" % quoi)
+
+
+func _montrer_la_zone(quoi: String, r: Dictionary) -> void:
+	_effet = CHOC.instantiate()
+	_effet.boss = "pierre"
+	_effet.geste = "esquiver"
+	_effet.forme = {"abattre": "cratere", "faucher": "sillons", "fendre": "entailles"}[quoi]
+	_effet.relief = _effet.relief_du_monde(_lieu)
+	_lieu.add_child(_effet)
+	var forme: Array
+	match quoi:
+		"abattre": forme = _effet.rond(float(r["rayon_m"]))
+		"faucher": forme = _effet.cone(Vector3.ZERO, _sens, r["angle_deg"], r["rayon_m"])
+		"fendre": forme = _effet.bande(Vector3.ZERO, _sens, r["largeur_m"], _longueur)
+	_effet.annoncer(Transform3D(Basis.IDENTITY, centre), forme[0], forme[1], _roi.global_position)
+
+
+func _abattre() -> void:
+	var r: Dictionary = regles[coup]
+	_effet.frapper()
+	_effet = null
+	_roi.coup_donne.emit()
+	get_node("/root/Sons").jouer("coup_annonce_impact", centre)
+	if _blesser_les_heros(touche, float(r["degats_part"]), se_pare(), coup) and coiffe:
+		coup = ""
+		_perdre_sa_couronne()
+		return
+	for garde: Node3D in get_tree().get_nodes_in_group(GARDES):
+		if garde.est_vivant() and touche(garde.global_position):
+			garde.subir_degats(roundi(garde.pv_max * float(_lieu.fiche["gardes"]["coup_du_roi_part"])))
+			_noter("%s : son garde est dessous" % coup)
+	var casse: bool = coup == "abattre" and _lieu.frappe_ici(centre, r["rayon_m"])
+	# Affaibli, il redouble une fois avant de souffler.
+	if coup == "abattre" and not casse and not _double and _vie() < float(regles["double_sous"]) and _couronne.porteur != null:
+		_double = true
+		var voleur: Node3D = _couronne.porteur.get_parent()
+		if _a_plat(voleur.global_position) <= float(regles["portee_m"]) + 2.0:
+			_annoncer("abattre", voleur.global_position, voleur.global_position, true)
+			return
+	_double = false
+	var fige := coup == "abattre" or coup == "fendre"
+	coup = ""
+	_ouvert = casse
+	_passer(Temps.COINCE, regles["coince_s"] if casse else float(r["repos_s"]) * (float(regles["seul_repos"]) if acte == 3 else 1.0))
+	if fige:
+		_roi.lecteur.speed_scale = 0.0  # l'arme plantée
+	if casse:
+		_noter("arme prise dans le tombeau")
+
+
+# [param dessous] dit qui est pris. Vrai si le bouclier d'un héros a arrêté le coup.
+func _blesser_les_heros(dessous: Callable, part: float, parable: bool, quoi: String) -> bool:
+	var rarete: String = _roi.rarete_de_reference()
+	var touches := 0
+	var pare := false
+	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
+		var combat := heros.get_node_or_null("CombatJoueur")
+		if combat == null or not combat.est_vivant() or not dessous.call(heros.global_position):
+			continue
+		pare = pare or parable and combat.bouclier_leve()
+		touches += 1
+		var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+		get_node("/root/Debug").annoncer_attaque(_roi, quoi)
+		combat.recevoir_degats(roundi(maximum * _roi.force * RegleDegats.avant_armure(part, rarete)), not parable, _roi.personnage.obtenir_nom())
+		var porteur := heros.get_node_or_null("Porteur")
+		if porteur != null and porteur.porte() == _couronne:
+			porteur.lacher(_sens * 2.0)
+	_lieu.regle("paré" if pare else "touché" if touches > 0 else "esquivé")
+	return pare
+
+
+# --- Sa couronne -----------------------------------------------------------------------------
+
+func _se_coiffer() -> void:
+	_couronne.prenable = false
+	_attache = BoneAttachment3D.new()
+	_attache.bone_name = "head"
+	_roi.modele_racine.find_children("*", "Skeleton3D", true, false)[0].add_child(_attache)
+	_couronne.reparent(_attache, false)
+	_couronne.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, regles["tete_m"], 0.03))
+	_perdu = 0.0
+	_roi.lecteur.speed_scale = 1.0
+	coiffe = true
+	_suite = 0
+	_passer(Temps.CHERCHE)
+	_aviver(1.0)
+	_lieu.regle("coiffé")
+	_noter("a remis sa couronne")
+
+
+func _perdre_sa_couronne() -> void:
+	if not coiffe or not _roi.est_vivant():
+		return
+	_annuler()
+	coiffe = false
+	var heros: Node3D = _lieu.heros
+	var vers := Vector3.BACK if heros == null else heros.global_position - _roi.global_position
+	vers.y = 0.0
+	_lieu.faire_rouler_la_couronne(_roi.global_position + vers.normalized() * float(regles["couronne_vole_m"]))
+	_attache.queue_free()
+	_ouvert = true
+	_passer(Temps.COINCE, regles["sonne_s"])
+	_geste("ennemi/" + _roi.anim_touche, regles["sonne_s"])
+	_lieu.regle("décoiffé")
+	_noter("sa couronne tombe")
+
+
+# --- Ce qu'il encaisse --------------------------------------------------------------------------
+
+func _encaisser(_ennemi: Node, montant: int) -> int:
+	if temps in [Temps.ASSIS, Temps.SE_LEVE, Temps.RENTRE, Temps.APPELLE]:
+		_aviver(0.4)
+		return 0
+	var part := _part_encaissee()
+	if part < 1.0:
+		var point: Vector3 = _roi.global_position + Vector3.UP * 1.5 + _roi.modele_racine.global_basis.z.normalized() * 0.6
+		Effets.etincelle(_lieu, point)
+		get_node("/root/Sons").jouer("blocage", point)
+	var pris := maxi(roundi(montant * part), 1)
+	if coiffe:
+		_perdu += float(pris) / _roi.pv_max
+		if _perdu >= float(regles["decoiffe_apres_part"]) and pris < _roi.personnage.obtenir_pv():
+			_perdre_sa_couronne.call_deferred()
+	_lieu.regle("à découvert" if part == 1.0 else "protégé" if acte == 2 else "de face")
+	return pris
+
+
+# Dans le deuxième temps, sa garde le protège de partout : il faut lui prendre son arme.
+func _part_encaissee() -> float:
+	if a_decouvert():
+		return 1.0
+	if acte == 2:
+		return regles["garde_part"]
+	if temps == Temps.COINCE or temps == Temps.RAMASSE:
+		return regles["repos_part"] if acte == 1 else regles["seul_part"]
+	if coiffe:
+		return regles["coiffe_part"]
+	return regles["de_face_part"] if _de_face() else 1.0
+
+
+func _de_face() -> bool:
+	if _lieu.heros == null:
+		return false
+	var vers: Vector3 = _lieu.heros.global_position - _roi.global_position
+	vers.y = 0.0
+	return rad_to_deg(_roi.modele_racine.global_basis.z.angle_to(vers)) < float(regles["face_deg"])
+
+
+# --- Outils --------------------------------------------------------------------------------------
+
+func _passer(nouveau: Temps, duree := 0.0) -> void:
+	temps = nouveau
+	_reste = duree
+	_bloque = 0.0
+	if nouveau == Temps.CHERCHE and _roi.etat == _roi.Etat.REPOS:
+		_roi._changer_etat(_roi.Etat.POURSUITE)
+
+
+func _s_asseoir() -> void:
+	_annuler()
+	coiffe = false
+	acte = 1
+	acte_du = 1
+	_roi.global_transform = _trone
+	_roi.modele_racine.rotation = Vector3.ZERO
+	_roi.reset_physics_interpolation()
+	_roi.velocity = Vector3.ZERO
+	_sur_place = 0
+	_place = Vector3.INF
+	_roi._changer_etat(_roi.Etat.REPOS)
+	_roi.lecteur.speed_scale = 1.0
+	_roi.lecteur.play(ASSISE)
+	_passer(Temps.ASSIS)
+
+
+## [param duree] : le geste y tient tout entier. Sinon, à [param allure].
+func _geste(clip: String, duree := 0.0, allure := 1.0) -> void:
+	if not _roi.lecteur.has_animation(clip):
+		return
+	_roi.lecteur.stop()
+	_roi.lecteur.play(clip, 0.12)
+	_roi.lecteur.speed_scale = _roi.lecteur.get_animation(clip).length / duree if duree > 0.0 else allure
+
+
+func _annuler() -> void:
+	coup = ""
+	voute.annuler()
+	_double = false
+	if is_instance_valid(_effet):
+		_effet.annuler()
+	_effet = null
+
+
+func _aviver(duree: float) -> void:
+	for fumee in _roi.modele_racine.find_children("FumeeDuCasque", "", true, false):
+		fumee.aviver(duree)
+
+
+func _a_plat(point: Vector3) -> float:
+	return Vector2(point.x - _roi.global_position.x, point.z - _roi.global_position.z).length()
+
+
+func _vie() -> float:
+	return float(_roi.personnage.obtenir_pv()) / _roi.pv_max
+
+
+func _sur_mort() -> void:
+	_annuler()
+	if coiffe:
+		coiffe = false
+		_lieu.faire_rouler_la_couronne(_roi.global_position + _roi.modele_racine.global_basis.z * 1.5)
+
+
+func _noter(quoi: String) -> void:
+	get_node("/root/Debug").noter("combat", "roi du tumulus : %s" % quoi)
