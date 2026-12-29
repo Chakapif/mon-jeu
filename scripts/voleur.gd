@@ -370,7 +370,7 @@ func garde_l_objet_vole() -> bool:
 	return butin.has(Larcin.VOLE) and get_node("/root/Joueur").larcin.est_sur(self)
 
 
-# L'objet volé se reconnaît de loin : son nom au-dessus du corps, dans sa couleur.
+# L'objet volé se reconnaît en approchant : son nom au-dessus du corps, dans sa couleur.
 func _marquer_butin(hauteur: float) -> void:
 	if not butin.has(Larcin.VOLE):
 		super(hauteur)
