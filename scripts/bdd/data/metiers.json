@@ -1,10 +1,10 @@
 {
 	"_lisez_moi": "Les métiers (système « metiers », carte d'essai) : l'équarrisseur dépèce les corps, le forgeron retrempe ce qu'on porte. PROVISOIRE : tous les nombres sont à régler par le game designer. Les matières sont dans objets.json.",
 	"equarrisseur": {
-		"_facons": "La dernière frappe décide de la matière. L'élément d'un sort vient de capacites.json ; « coups » : les autres (objets lancés, météorite). « etourdi » : tué par un autre coup alors qu'il était étourdi.",
+		"_facons": "La dernière frappe décide de la matière. L'élément d'un sort vient de capacites.json ; « coups » : les autres (objets lancés, météores, armes enchantées). « etourdi » : tué par un autre coup alors qu'il était étourdi.",
 		"facons": {
-			"feu": {"matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon"]},
-			"foudre": {"matiere": "os_foudroye", "dit": "foudroyé", "coups": []},
+			"feu": {"matiere": "os_calcine", "dit": "brûlé", "coups": ["bombe_feu", "météorite", "baiser_dragon", "fleche_explosive", "pluie_meteores", "bonus_feu", "enchantement_brulure"]},
+			"foudre": {"matiere": "os_foudroye", "dit": "foudroyé", "coups": ["enchantement_eclair"]},
 			"etourdi": {"matiere": "crane_intact", "dit": "tué étourdi", "coups": []},
 			"normal": {"matiere": "os_long", "dit": "tué à l'arme", "coups": []}
 		},

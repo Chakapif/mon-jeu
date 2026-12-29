@@ -194,6 +194,7 @@ func _tester_les_facons() -> void:
 	print("\n-- La dernière frappe décide --")
 	await _place()
 	for cas: Array in [["boule_de_feu", false, "os_calcine"], ["bombe_feu", false, "os_calcine"],
+			["enchantement_brulure", false, "os_calcine"], ["enchantement_eclair", false, "os_foudroye"],
 			["foudre", false, "os_foudroye"], ["foudre", true, "os_foudroye"], ["coup_rapide", true, "crane_intact"],
 			["auto_attaque", false, "os_long"]]:
 		var ennemi := _ennemi()
@@ -209,6 +210,14 @@ func _tester_les_facons() -> void:
 	tombe.free()
 	var mannequin := {"famille": "mannequin"}
 	_verifier(mannequin["famille"] in Metiers.reglages("equarrisseur")["sans_os"], "un mannequin ne se dépèce pas")
+	var sbire := _ennemi()
+	await _images(2)
+	_achever(sbire, "coup_rapide")
+	sbire.butin = {}
+	_verifier(_equarrisseur.a_depecer(sbire), "témoin : un corps vide se dépèce")
+	sbire.add_to_group("hors_carte")
+	_verifier(not _equarrisseur.a_depecer(sbire), "un corps du combat final, non")
+	sbire.free()
 
 
 func _droit(enfonce: bool) -> void:
@@ -219,9 +228,13 @@ func _droit(enfonce: bool) -> void:
 	root.push_input(clic, true)
 
 
+func _viser(corps: Node3D) -> void:
+	root.get_camera_3d().look_at(corps.global_position + Vector3.UP * 0.5)
+
+
 func _clic_sur(corps: Node3D) -> void:
 	var camera := root.get_camera_3d()
-	camera.look_at(corps.global_position + Vector3.UP * 0.5)
+	_viser(corps)
 	_scene.get_node("Dialogue").clic_dans_le_vide.emit(camera.unproject_position(corps.global_position + Vector3.UP * 0.5))
 
 
@@ -253,6 +266,10 @@ func _tester_un_depecage() -> void:
 	await _secondes(0.4)
 	_verifier(ennemi.has_node("SigneButin") and "dépecer (brûlé)" in ennemi.get_node("SigneButin/Invite").text
 		and ennemi.get_node("SigneButin/Invite").visible, "fouillé, le corps dit : dépecer (brûlé)")
+	_viser(ennemi)
+	var butin: Node = _scene.get_node("ButinJoueur")
+	var ou := root.get_camera_3d().unproject_position(ennemi.global_position + Vector3.UP * 0.5)
+	_verifier(butin.premier_sous(ou) == butin.Vise.DEPOUILLE, "le clic est pour lui (%d)" % butin.premier_sous(ou))
 	var avant_long := _sac.compter("os_long")
 	var avant_noir := _sac.compter("os_calcine")
 	_recues.clear()
@@ -300,6 +317,9 @@ func _tester_les_arrets() -> void:
 	_donnees.personnage.modifier_pv(-1)
 	await _images(2)
 	_verifier(not _equarrisseur.au_travail() and "touché" in _trace("[metier] dépeçage arrêté"), "être touché l'arrête")
+	_equarrisseur.depecer(ennemi)
+	_equarrisseur.interrompre()
+	_verifier("autre chose à faire" in _trace("[metier] dépeçage arrêté"), "arrêté par un autre métier : au journal aussi")
 	_verifier(_sac.vers_dictionnaire() == avant, "arrêté : rien de gagné, rien de perdu")
 	_joueur.global_position += Vector3(12.0, 0.0, 0.0)
 	await _images(3)

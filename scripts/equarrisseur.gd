@@ -81,12 +81,13 @@ func est_unique(corps: Node3D) -> bool:
 
 # --- Les corps à dépecer ------------------------------------------------------------
 
-# Sans type : le corps a pu être effacé depuis le dernier recensement.
+# Sans type : le corps a pu être effacé depuis le dernier recensement. Pas ceux du combat
+# final (« hors_carte ») : un sbire tombé n'est pas une carcasse, et le combat continue.
 func a_depecer(corps) -> bool:
 	return is_instance_valid(corps) and corps.is_inside_tree() and not corps.is_queued_for_deletion() \
 		and corps.has_method("est_vivant") and not corps.est_vivant() and corps.get("butin") is Dictionary \
 		and corps.butin.is_empty() and corps.get("donnees") is Dictionary and not corps.has_meta(DEPECE) \
-		and corps.donnees.get("famille", "") not in reglages["sans_os"]
+		and corps.donnees.get("famille", "") not in reglages["sans_os"] and not corps.is_in_group("hors_carte")
 
 
 func a_portee(corps: Node3D) -> bool:
@@ -141,21 +142,22 @@ func corps_sous(point: Vector2) -> Node3D:
 	return meilleur
 
 
-## Le clic revient à un corps à dépecer : butin_joueur.gd ne va pas chercher plus loin.
-func clic_pour_un_arbre(point: Vector2) -> bool:
-	return corps_sous(point) != null
-
-
+# Avec le système « clic_ce_qui_est_vise », butin_joueur.gd dit à qui revient le clic.
 func _sur_clic(point: Vector2) -> void:
-	if au_travail() or _ciblage != null and _ciblage.ennemi_sous(point) != null \
-			or _messages.clic_pour_un_corps(point) or ToucheFouiller.sous(self, point) != null:
+	if au_travail() or _pris_par_un_autre(point):
 		return
-	for autre in get_tree().get_nodes_in_group(Bucheron.GROUPE):
-		if autre != self and autre._joueur == _joueur and autre.clic_pour_un_arbre(point):
-			return
 	var corps := corps_sous(point)
 	if corps != null:
 		depecer(corps)
+
+
+func _pris_par_un_autre(point: Vector2) -> bool:
+	if Catalogue.systeme_actif(_messages.SYSTEME_VISE):
+		return _messages.premier_sous(point) != _messages.Vise.DEPOUILLE
+	var arbre := get_tree().get_nodes_in_group(Bucheron.GROUPE).any(func(autre: Node) -> bool:
+		return autre._joueur == _joueur and autre.clic_pour_un_arbre(point))
+	return arbre or _ciblage != null and _ciblage.ennemi_sous(point) != null \
+		or _messages.clic_pour_un_corps(point) or ToucheFouiller.sous(self, point) != null
 
 
 # --- Le geste ------------------------------------------------------------------------
@@ -193,13 +195,16 @@ func _physics_process(delta: float) -> void:
 		return
 	var pourquoi := _derange()
 	if pourquoi != "":
-		get_node("/root/Debug").noter("metier", "dépeçage arrêté : %s, %s" % [_lieu, pourquoi])
-		interrompre()
+		interrompre(pourquoi)
 		return
 	_faire_un_pas(delta)
 	geste.avancer(delta)
 	if geste.fini():
 		_recolter()
+
+
+func _dire_l_arret(pourquoi: String) -> String:
+	return "dépeçage arrêté : %s, %s" % [_lieu, pourquoi]
 
 
 func _sur_tranche(note: String) -> void:
@@ -230,6 +235,7 @@ func _recolter() -> void:
 			continue
 		var fiche := Catalogue.obtenir_objet(id)
 		if not _donnees.inventaire.ramasser(id, gain[id]):
+			debug.noter_objet("perdu", id, gain[id], "sac plein")
 			_messages.message("Sac plein : %s perdu" % fiche["nom"], RATE)
 			continue
 		debug.noter_objet("dépecé", id, gain[id])

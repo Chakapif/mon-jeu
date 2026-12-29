@@ -1203,6 +1203,9 @@ enclume du décor ; si la carte n'en a pas, le jeu pose la sienne à `place`.
 Les points sont dans `Sauvegarde.compte["metiers"]` : la mort ne les efface pas. Les matières sont
 des objets de type `materiau`, que « Tout vendre » laisse dans le sac. Un corps à dépecer reste `corps_reste_s`.
 
+Le clic : `butin_joueur.gd` (`premier_sous`) répond `DEPOUILLE` quand rien d'autre n'est visé. Les corps du
+combat final (groupe `hors_carte`) ne se dépècent pas.
+
 ## Qualités des outils (`outils.gd`, `qualites_outils.json`)
 
 Système `outils_qualite`, sur la seule carte d'essai. La pioche et la hache de
