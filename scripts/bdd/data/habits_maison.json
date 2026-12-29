@@ -9,6 +9,13 @@
 			"poteau": "rondins/poteau",
 			"sol": "sol",
 			"battant": "battant",
+			"abimes": {
+				"rondins/mur_1": ["rondins/mur_1_fendu", "rondins/mur_1_perce"],
+				"rondins/mur_2": ["rondins/mur_2_fendu", "rondins/mur_2_perce"],
+				"rondins/mur_3": ["rondins/mur_3_fendu", "rondins/mur_3_perce"],
+				"battant": ["battant_fendu", "battant_perce"]
+			},
+			"eclat": "eclat",
 			"toit": {"dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2, "frange": 0.0, "mousse": 0.6,
 				"faite": "rondins/faite", "pointe": "", "arete": "rondins/arete"},
 			"teintes": {"bois": [1.0, 0.95, 0.89]}

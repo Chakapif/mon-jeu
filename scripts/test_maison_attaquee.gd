@@ -3,7 +3,7 @@ extends "res://scripts/test_construction.gd"
 ## test_maison_attaquee.gd — Les ennemis cassent la maison pour atteindre le héros
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_maison_attaquee.gd
-## Carte d'essai, « maison_attaquee » forcé. La même maison que test_construction.gd :
+## Carte d'essai. La même maison que test_construction.gd :
 ## 4 sols, 7 murs, une porte au sud, 4 toits. Code 1 si échec.
 
 const Cartes := preload("res://scripts/cartes.gd")
@@ -25,8 +25,7 @@ func _lancer() -> void:
 	auto.demarrer()
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _lignes.append(ligne))
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
-	_verifier(not Catalogue.systeme_actif("maison_attaquee"), "éteint sur la carte d'essai jusqu'à la vidéo")
-	Catalogue.forcer_systeme("maison_attaquee", true)
+	_verifier(Catalogue.systeme_actif("maison_attaquee"), "allumé sur la carte d'essai")
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_reperer()
 	if not _verifier_le_terrain():
@@ -153,11 +152,14 @@ func _tester_se_remettre() -> void:
 		await _images(3)
 		temps += 0.05
 	_verifier(temps < 15.0, "il frappe la porte (%.1f s)" % temps)
-	_verifier(_attaque._fissures.has(_porte) and _lignes.any(func(l: String) -> bool: return l.contains("la porte se fend (1 sur 3)")),
-		"elle se fend, et le journal le dit")
+	var battant: MeshInstance3D = _maison._corps[_porte].get_node("Battant")._battants[0].get_child(0)
+	var habits: RefCounted = _maison.habits
+	_verifier(battant.mesh == habits.maillage("battant_fendu") and _lignes.any(func(l: String) -> bool: return l.contains("la porte se fend (1 sur 3)")),
+		"ses planches se fendent, et le journal le dit")
 	squelette.free()
 	await _secondes(float(_attaque.reglages["se_refait_s"]) + 0.5)
-	_verifier(_attaque.solidite(_porte) == 1.0 and not _attaque._fissures.has(_porte), "laissée tranquille, elle se remet seule")
+	_verifier(_attaque.solidite(_porte) == 1.0 and battant.mesh == habits.maillage("battant")
+		and _lignes.any(func(l: String) -> bool: return l.contains("la porte se remet")), "laissée tranquille, elle se remet seule")
 
 
 func _tester_la_porte_cede() -> void:
@@ -191,13 +193,21 @@ func _tester_un_mur_cede() -> void:
 	var pieces: int = _maison.plan.pieces.size()
 	var temps := 0.0
 	var touche: Array = []
+	var vus := {}  # les modèles abîmés dessinés pendant qu'il frappe
+	var traverse := false
 	while _maison.plan.pieces.size() == pieces and temps < 45.0:
+		traverse = traverse or _maison.contient(squelette.global_position)
+		for modele: String in _maison._dessins:
+			if (modele.ends_with("_fendu") or modele.ends_with("_perce")) and _maison._dessins[modele].multimesh.instance_count > 0:
+				vus[modele] = true
 		await _images(3)
 		temps += 0.05 if not _attaque._usure.is_empty() else 0.0
 		touche = _attaque._usure.keys() if not _attaque._usure.is_empty() else touche
 		if squelette.etat == squelette.Etat.RETOUR:
 			break
 	_verifier(temps > 17.0 and temps < 28.0 and touche.size() == 1, "un seul mur frappé, il tient %.1f s" % temps)
+	_verifier(vus.size() == 2, "ses rondins se fendent, puis se rompent %s" % [vus.keys()])
+	_verifier(not traverse, "tant qu'il est debout, l'ennemi reste dehors")
 	squelette.free()
 
 
@@ -238,6 +248,6 @@ func _tester_ailleurs() -> void:
 	Catalogue.revenir_aux_differences()
 	for carte: String in Cartes.CARTES:
 		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
-		_verifier(not Catalogue.systeme_actif("maison_attaquee"), "%s : éteint" % carte)
+		_verifier(Catalogue.systeme_actif("maison_attaquee") == (carte == "essai"), "%s : %s" % [carte, "allumé" if carte == "essai" else "éteint"])
 	Catalogue.revenir_aux_differences()
 	await process_frame

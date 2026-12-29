@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 
-from formes import Piece, bruit, ecrire
+from formes import Hasard, Piece, bruit, ecrire
 
 CASE = 8 / 3
 D = CASE / 2          # d'un bout du mur à son milieu
@@ -242,16 +242,78 @@ def poteau_torchis():
 MURET = 1.02
 
 
+# Une pièce frappée : (où en x, en y, cran). Au premier cran les troncs se fendent, au
+# second deux ou trois sont rompus et l'on voit à travers.
+IMPACTS = {"mur_1": (0.12, 1.85), "mur_2": (-0.90, 2.05), "mur_3": (0.48, 1.90), "battant": (0.05, 1.05)}
+PORTEE = (0, 0.36, 0.50)   # jusqu'où, en hauteur, selon le cran
+BOIS_FRAIS = 1.55          # le cœur du bois, plus clair que sa peau
+
+
+def echardes(p, bout, vers, rayon, combien):
+	"""Des éclats de bois frais au bout d'un tronc ou d'une planche rompus."""
+	bout, vers = np.asarray(bout, float), np.asarray(vers, float)
+	for _ in range(combien):
+		d = p.h.normal(size=3)
+		d -= vers * np.dot(d, vers)
+		depart = bout + d / max(np.linalg.norm(d), 1e-6) * rayon * p.h.entre(0.1, 0.8) - vers * 0.03
+		long = p.h.entre(0.07, 0.24)
+		p.rondin("bois", depart, depart + vers * long + p.h.normal(size=3) * 0.02, rayon * p.h.entre(0.12, 0.26), 4, 1, BOIS_FRAIS, 0.0, False, 0.93)
+
+
+def rompre(p, a, b, ici, vide, rayon, dessiner):
+	"""Remplace ce qui va de a à b par ses deux moitiés, écartées de vide autour de ici (0 à 1)."""
+	a, b = np.asarray(a, float), np.asarray(b, float)
+	axe = (b - a) / np.linalg.norm(b - a)
+	coupe = a + (b - a) * ici
+	for bout, sens in ((a, 1), (b, -1)):
+		fin = coupe - axe * sens * vide * p.h.entre(0.35, 0.65)
+		fin = fin + np.array([0, -0.10 * vide, -0.16 * vide])  # le coup vient de dehors
+		dessiner(bout, fin)
+		echardes(p, fin, axe * sens, rayon, 7)
+
+
+def abimer(p, depuis, graine, casse):
+	"""Efface ce qui vient d'être dessiné et le refait cassé, avec un autre hasard : le reste
+	de la pièce ne change pas."""
+	del p.morceaux[depuis:]
+	garde, p.h = p.h, Hasard(graine)
+	casse()
+	p.h = garde
+
+
 def rondins(p, x0, x1, y0, y1, bouts=False):
 	n = max(1, round((y1 - y0) / 0.31))
 	h = (y1 - y0) / n
+	x, haut, cran = getattr(p, "coup", (0, 0, 0))
+	touche = cran > 0 and x0 < x < x1
+	perces = []
 	for k in range(n):
 		y = y0 + (k + 0.5) * h
 		a, b = (x0, x1) if (k + p.nom.count("x")) % 2 else (x1, x0)
+		depuis = len(p.morceaux)
 		p.rondin("bois", (a, y, MILIEU), (b, y, MILIEU), h * 0.53, 10, 0.55, None, 0.012, bouts, 0.05)
+		loin = abs(y - haut) / PORTEE[cran] if touche else 1
+		if loin < 1:
+			vide = 0.05 if cran == 1 else 0.62 - 0.34 * loin
+			ici = (x - a) / (b - a)
+			abimer(p, depuis, 1000 + k * 7 + int(100 * haut), lambda: rompre(p, (a, y, MILIEU), (b, y, MILIEU), ici + p.h.entre(-0.05, 0.05), vide, h * 0.5,
+				lambda u, v: p.rondin("bois", u, v, h * 0.53, 10, 0.3, None, 0.014, True, 0.03)))
+			if cran == 2:
+				perces.append(k)
 	for z, s in ((-0.095, 1), (-0.235, -1)):  # la mousse et la terre entre les troncs
-		a, b = (x0, x1) if s > 0 else (x1, x0)
-		p.plaque("terre", (a, y0, z), (b - a, 0, 0), (0, y1 - y0, 0), 6, n, ton=0.45)
+		def terre(g, d, bas, sommet, rangs):
+			a, b = (g, d) if s > 0 else (d, g)
+			p.plaque("terre", (a, bas, z), (b - a, 0, 0), (0, sommet - bas, 0), 6, rangs, ton=0.45)
+		if not perces:
+			terre(x0, x1, y0, y1, n)
+			continue
+		k0, k1 = perces[0], perces[-1] + 1
+		if k0 > 0:
+			terre(x0, x1, y0, y0 + k0 * h, k0)
+		if k1 < n:
+			terre(x0, x1, y0 + k1 * h, y1, n - k1)
+		terre(x0, max(x - 0.42, x0 + 0.02), y0 + k0 * h, y0 + k1 * h, k1 - k0)
+		terre(min(x + 0.42, x1 - 0.02), x1, y0 + k0 * h, y0 + k1 * h, k1 - k0)
 
 
 def pierres_seches(p, x0, x1, y1, face=1):
@@ -261,8 +323,9 @@ def pierres_seches(p, x0, x1, y1, face=1):
 	p.plaque("muret", (x0, y1, 0.0), (x1 - x0, 0, 0), (0, 0, -0.36), max(2, round((x1 - x0) / 0.3)), 1, p.h.random(2), lambda P: 0.012 * bruit(P, 0.2, 9))
 
 
-def mur_rondins(variante):
+def mur_rondins(variante, cran=0):
 	p = Piece("Mur", 60 + variante)
+	p.coup = (*IMPACTS[f"mur_{variante}"], cran)
 	voisins(p)
 	pierres_seches(p, -D, D, MURET)
 	montants(p, -0.335, 0.11)
@@ -322,15 +385,23 @@ def sol():
 	return p
 
 
-def battant():
-	"""Le vantail, son origine au milieu du bas : la charnière sera à gauche ou à droite."""
+def battant(cran=0):
+	"""Le vantail, son origine au milieu du bas : la charnière sera à gauche ou à droite.
+	Frappé, ses planches se rompent entre les ferrures, qui tiennent."""
 	p = Piece("Battant", 95)
+	coup, haut = IMPACTS["battant"]
 	L, H = PASSAGE[0] - 0.02, PASSAGE[1] - 0.03
 	n = 6
 	l = L / n
 	for k in range(n):
 		x = -L / 2 + (k + 0.5) * l
+		depuis = len(p.morceaux)
 		p.poutre("bois", (x, 0.015, 0), (x, H, 0), l - 0.006, 0.055, arete=0.008, tordu=0.004, pas=0.36)
+		loin = abs(x - coup) / (0, 0.27, 0.45)[cran] if cran else 1
+		if loin < 1:
+			vide = 0.07 if cran == 1 else 0.60 - 0.30 * loin
+			abimer(p, depuis, 2000 + k, lambda: rompre(p, (x, 0.015, 0), (x, H, 0), (haut + p.h.entre(-0.12, 0.12)) / H, vide, 0.05,
+				lambda u, v: p.poutre("bois", u, v, l - 0.006, 0.055, arete=0.008, tordu=0.004, pas=0.36)))
 	for y in (0.38, 1.42, 2.46):
 		for z in (0.036,):
 			p.poutre("fer", (-L / 2, y, z), (L / 2 - 0.16, y, z), 0.075, 0.016, arete=0.005, tordu=0.003, pas=0.6, ton=1.0)
@@ -346,6 +417,15 @@ def battant():
 		for a in range(8):
 			p.rondin("fer", c + [0.075 * np.sin(w[a]), 0.075 * np.cos(w[a]) - 0.07, s * 0.012], c + [0.075 * np.sin(w[a + 1]), 0.075 * np.cos(w[a + 1]) - 0.07, s * 0.012], 0.011, 5, 1, 1.2, 0, False)
 		p.pierre("fer", c, (0.11, 0.11, 0.03), 0, 1, 0.2, 0, 1.0, "xXyYzZ", 0)
+	return p
+
+
+def eclat():
+	"""Un morceau de tronc rompu aux deux bouts : ce qui vole quand un mur cède."""
+	p = Piece("Eclat", 111)
+	p.rondin("bois", (-0.24, 0, 0), (0.24, 0.01, 0), 0.085, 7, 0.3, 0.95, 0.012, True, 0.1)
+	for s in (-1, 1):
+		echardes(p, (s * 0.24, 0, 0), (s, 0, 0), 0.08, 6)
 	return p
 
 
@@ -437,10 +517,12 @@ def arete():
 
 
 PIECES = {
-	"sol": sol, "battant": battant, "lanterne": lanterne,
+	"sol": sol, "battant": battant, "lanterne": lanterne, "eclat": eclat,
+	"battant_fendu": lambda: battant(1), "battant_perce": lambda: battant(2),
 	"torchis/mur_1": lambda: mur_torchis(1), "torchis/mur_2": lambda: mur_torchis(2), "torchis/mur_3": lambda: mur_torchis(3),
 	"torchis/porte": porte_torchis, "torchis/poteau": poteau_torchis, "torchis/faite": faite_chaume, "torchis/epi": epi_chaume,
 	"rondins/mur_1": lambda: mur_rondins(1), "rondins/mur_2": lambda: mur_rondins(2), "rondins/mur_3": lambda: mur_rondins(3),
+	**{f"rondins/mur_{v}_{nom}": (lambda v=v, cran=cran: mur_rondins(v, cran)) for v in (1, 2, 3) for cran, nom in ((1, "fendu"), (2, "perce"))},
 	"rondins/porte": porte_rondins, "rondins/poteau": poteau_rondins, "rondins/faite": faite_planches, "rondins/arete": arete,
 }
 

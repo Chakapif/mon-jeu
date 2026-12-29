@@ -116,6 +116,12 @@ func porte(point: Vector3) -> bool:
 	return (_fermees.has(case) and hauteur > -1.0) or (plan.a_un_toit(case) and hauteur > 3.0)
 
 
+## Vrai sur le plancher de la maison, close ou non.
+func contient(point: Vector3) -> bool:
+	var case := Plan.case_de(point)
+	return plan.a_un_sol(case) and absf(point.y - plan.niveau(Plan.sol(case))) < 1.0
+
+
 ## Vrai si les ennemis cassent pour entrer là, au lieu de renoncer : dans une pièce close,
 ## sous le toit.
 func se_force(point: Vector3) -> bool:
@@ -138,6 +144,32 @@ func repere_du_bord(ou: Vector3i) -> Transform3D:
 
 func porte_ouverte(ou: Vector3i) -> bool:
 	return _corps.has(ou) and _corps[ou].has_node("Battant") and _corps[ou].get_node("Battant").ouverte
+
+
+## De combien cette pièce s'est abîmée : 0, 1 ou 2.
+func cran_de(ou: Vector3i) -> int:
+	return attaque.cran(ou) if attaque != null else 0
+
+
+## Une pièce s'est abîmée ou remise : seul son dessin change. Faux si le kit n'a pas de
+## modèle abîmé : des fentes le remplacent (fissures.gd).
+func montrer_l_usure(ou: Vector3i) -> bool:
+	if habits == null:
+		return false
+	_dessiner_les_pieces()
+	if _corps.has(ou) and _corps[ou].has_node("Battant"):
+		_corps[ou].get_node("Battant").habiller(habits.maillage(habits.abime(habits.fiche["battant"], cran_de(ou))))
+	return true
+
+
+## Ce qui vole quand une pièce cède.
+func debris() -> Mesh:
+	if habits != null:
+		return habits.maillage(habits.fiche["eclat"])
+	var bloc := BoxMesh.new()
+	bloc.size = Vector3(0.42, 0.24, 0.3)
+	bloc.material = pierre()
+	return bloc
 
 
 static func pierre() -> Material:
@@ -213,7 +245,7 @@ func _dessiner_les_pieces() -> void:
 		if ou.z == Plan.TOIT:
 			continue
 		var y: float = plan.niveau(ou)
-		for modele: String in [habits.modele_de(piece["piece"], ou)] if habits != null else MODELES[piece["piece"]]:
+		for modele: String in [habits.modele_de(piece["piece"], ou, cran_de(ou))] if habits != null else MODELES[piece["piece"]]:
 			reperes[modele].append(repere(ou, piece["tour"], y))
 		if ou.z != Plan.SOL:
 			for bout: Vector2i in [Vector2i.ZERO, Vector2i.DOWN if ou.z == Plan.BORD_X else Vector2i.RIGHT]:

@@ -87,6 +87,11 @@ func _construire() -> void:
 		_battants.append(gond)
 
 
+## Le même battant, abîmé ou remis à neuf (maison.gd). Pas pour deux battants.
+func habiller(maillage: Mesh) -> void:
+	(_battants[0].get_child(0) as MeshInstance3D).mesh = maillage
+
+
 # Le battant se clique là où il se voit : ouverte, la porte n'a plus de forme.
 func _zone_de_clic(vue: MeshInstance3D) -> Area3D:
 	var boite := BoxShape3D.new()

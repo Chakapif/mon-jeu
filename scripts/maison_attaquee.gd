@@ -19,7 +19,7 @@ signal tombee(piece: String, perdues: int)
 const Plan := preload("res://scripts/plan_maison.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
-const Effets := preload("res://scripts/effets_danger.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Fissures := preload("res://scripts/fissures.gd")
 const CRANS := 3          # une pièce se fend deux fois, puis tombe
 const NOMS := {"mur": "un mur", "porte": "la porte"}
@@ -83,6 +83,11 @@ func solidite(ou: Vector3i) -> float:
 	return 1.0 - _usure.get(ou, 0.0)
 
 
+## De combien elle s'est abîmée : de 0 (rien ne se voit) à CRANS - 1.
+func cran(ou: Vector3i) -> int:
+	return mini(floori(_usure.get(ou, 0.0) * CRANS), CRANS - 1)
+
+
 func _heros() -> Node3D:
 	return get_tree().get_first_node_in_group("joueur") as Node3D
 
@@ -99,9 +104,18 @@ func _heros_tout_pres(ou: Vector3i) -> bool:
 
 func _fendre(ou: Vector3i) -> void:
 	_effacer_les_fissures(ou)
+	if not maison.montrer_l_usure(ou):
+		_tracer_les_fissures(ou)
+	var repere: Transform3D = maison.repere_du_bord(ou)
+	_son("coup_de_pioche", repere.origin)
+	_poussiere(repere, 1.0, 6)
+	_eclats(repere, -repere.basis.z, 7)
+	_noter("%s se fend (%d sur %d)" % [_nom(ou), cran(ou), CRANS])
+
+
+func _tracer_les_fissures(ou: Vector3i) -> void:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash(ou)
-	var cran := floori(_usure[ou] * CRANS)
 	# Une porte se fend sur son battant, plus mince que le mur.
 	var porte: bool = maison.plan.pieces[ou]["piece"] == "porte"
 	var demi: float = maison.PASSAGE.x / 2.0 if porte else Plan.CASE / 2.0 - 0.15
@@ -110,14 +124,11 @@ func _fendre(ou: Vector3i) -> void:
 	var depart := PackedVector2Array()  # huit fentes, toutes du même point
 	depart.resize(10)
 	depart.fill(Vector2(hasard.randf_range(-0.5, 0.5), haut))
-	var vue := Fissures.tracer(hasard, depart, Fissures.eventail, Vector2(1.7, 3.6) * (0.5 + 0.4 * cran),
+	var vue := Fissures.tracer(hasard, depart, Fissures.eventail, Vector2(1.7, 3.6) * (0.5 + 0.4 * cran(ou)),
 		Rect2(-demi, 0.1, demi * 2.0, haut + 0.3), func(_hauteur: float) -> float: return epaisseur)
 	add_child(vue)
 	vue.global_transform = maison.repere_du_bord(ou)
 	_fissures[ou] = vue
-	_son("coup_de_pioche", vue.global_position)
-	_poussiere(maison.repere_du_bord(ou), 1.0, 6)
-	_noter("%s se fend (%d sur %d)" % [_nom(ou), cran, CRANS])
 
 
 # Pas tout de suite : l'ennemi regarde encore ce qui l'arrête.
@@ -133,7 +144,7 @@ func _tomber(ou: Vector3i, vers: Vector3) -> void:
 	var nom := _nom(ou)
 	var piece: String = maison.plan.pieces[ou]["piece"]
 	var repere: Transform3D = maison.repere_du_bord(ou)
-	_eclats(repere, vers)
+	_eclats(repere, vers, 34)
 	_poussiere(repere, 2.0, 12)
 	_son("arbre_tombe", repere.origin)
 	_trous[ou] = _passage(ou, piece)
@@ -145,9 +156,13 @@ func _tomber(ou: Vector3i, vers: Vector3) -> void:
 
 
 func _oublier(ou: Vector3i) -> void:
+	var se_voyait := cran(ou) > 0
 	_usure.erase(ou)
 	_calme.erase(ou)
 	_effacer_les_fissures(ou)
+	if se_voyait and maison.plan.pieces.has(ou):
+		maison.montrer_l_usure(ou)
+		_noter("%s se remet" % _nom(ou))
 
 
 func _effacer_les_fissures(ou: Vector3i) -> void:
@@ -171,22 +186,15 @@ func _son(evenement: String, ou: Vector3) -> void:
 
 
 func _poussiere(repere: Transform3D, large: float, bouffees: int) -> void:
-	var debut := PackedVector3Array()
-	var fin := PackedVector3Array()
-	for i in bouffees:
-		debut.append(repere * Vector3(randf_range(-1.0, 1.0), randf_range(0.2, 2.8), 0.0) - global_position)
-		fin.append(debut[i] + Vector3(randf_range(-1, 1), randf_range(-0.2, 0.4), randf_range(-1, 1)) * large)
-	Effets.poussiere(self, debut, fin, large * 0.6, Effets.POUSSIERE_CLAIRE)
+	var nuage := Poussiere.souffler(self, Vector3.ZERO, Vector3(1.1, 1.3, 0.3), bouffees, large, Vector3.ZERO, 2.0, Poussiere.TERRE)
+	nuage.global_transform = repere.translated_local(Vector3.UP * 1.5)
 
 
-# Des pierres du mur, dans le sens du coup.
-func _eclats(repere: Transform3D, vers: Vector3) -> void:
-	var bloc := BoxMesh.new()
-	bloc.size = Vector3(0.42, 0.24, 0.3)
-	bloc.material = maison.pierre()
+# Des morceaux du mur, dans le sens du coup.
+func _eclats(repere: Transform3D, vers: Vector3, combien: int) -> void:
 	var pierres := CPUParticles3D.new()
-	pierres.mesh = bloc
-	pierres.amount = 34
+	pierres.mesh = maison.debris()
+	pierres.amount = combien
 	pierres.lifetime = 1.4
 	pierres.one_shot = true
 	pierres.explosiveness = 0.95

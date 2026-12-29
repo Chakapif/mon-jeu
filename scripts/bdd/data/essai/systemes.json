@@ -98,5 +98,6 @@
 	"objets_realistes": true,
 	"themes_interface": true,
 	"maison_realiste": true,
-	"canon_realiste": true
+	"canon_realiste": true,
+	"maison_attaquee": true
 }
