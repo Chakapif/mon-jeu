@@ -947,7 +947,7 @@ L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont cha
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Ni sa vie, ni ses dégâts, ni sa vitesse ne changent.
+Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Avant sa charge, plus de couloir rouge : la terre tremble, se fend et se soulève devant lui, avec des pierres et de la poussière, exactement là où il va passer. Sa charge enlève 25 % de la vie au plus, même dans une vague avancée. Ni sa vie, ni sa vitesse, ni le temps d'annonce ne changent.
 
 - **Où** : Tous les éléphants de la carte d'essai. Celui de Jeanzantest garde son allure d'avant, sauf si « elephant_sauvage » est allumé dans le dossier de cette carte : c'est permis.
 - **Comment l'essayer** : Se placer devant un mur, attendre sa charge, s'écarter, puis le frapper tant qu'il a les genoux pliés.
@@ -957,7 +957,9 @@ Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fe
 |---|---|---|---|
 | sonné contre un mur (s) | 6 | 6 | `scripts/bdd/data/pnjs.json` |
 | distance de sa tête au mur (m) | 0.2 | 0.2 | `scripts/bdd/data/pnjs.json` |
+| part de la vie que sa charge enlève au plus | 0.25 | 0.25 | `scripts/bdd/data/pnjs.json` |
 | son modèle | res://assets/creatures/elephant_sauvage/elephant_sauvage.glb | res://assets/creatures/elephant_sauvage/elephant_sauvage.glb | `scripts/bdd/data/pnjs.json` |
+| hauteur des mottes qui se lèvent devant lui (m) | 0.3 | 0.3 | `scripts/bdd/data/effets_zone.json` |
 
 ## Éléphant de guerre
 
