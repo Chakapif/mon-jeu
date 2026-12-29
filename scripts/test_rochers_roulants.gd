@@ -40,6 +40,7 @@ func _lancer() -> void:
 		else:
 			_verifier(la == 0 and not Catalogue.systeme_actif("rochers_roulants")
 					and not "/rocher " in " ".join(Commandes.lister()), "carte %s : ni rocher, ni commande" % carte)
+	_verifier(current_scene.scene_file_path == "res://scenes/essai.tscn", "la suite se joue sur la carte d'essai")
 	_scene = current_scene
 	_joueur = _scene.get_node("Player")
 	_perso = root.get_node("Joueur").personnage
