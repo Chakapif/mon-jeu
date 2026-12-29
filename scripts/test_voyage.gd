@@ -127,6 +127,7 @@ func _voyager(de: String, vers: String, chemin: String) -> void:
 	_verifier(vu and heros.global_position.distance_to(gare.train.place_du_voyageur()) < 0.6
 		and heros.global_position.z > Gare.ENTREE, "le héros arrive dans le wagon, du fond de la galerie")
 	_verifier(heros.get_node("CombatJoueur").intouchable, "encore à l'abri")
+	_verifier(gare.train._voitures[0]["noeud"].global_position.z < heros.global_position.z, "la locomotive sort la première")
 	var arrive := await _jusqu_a(func() -> bool: return gare.etat == Gare.Etat.A_QUAI, 40.0)
 	process_frame.disconnect(compter)
 	await _images(60)
@@ -149,7 +150,7 @@ func _tester_la_voie_bloquee() -> void:
 	var rentre := await _jusqu_a(func() -> bool: return gare.etat == Gare.Etat.A_QUAI, 60.0)
 	await _images(60)
 	var heros: CharacterBody3D = carte.get_node("Player")
-	_verifier(parti and rentre and current_scene == carte, "le train fait demi-tour, la carte n'a pas changé")
+	_verifier(parti and rentre and current_scene == carte, "le train revient, la carte n'a pas changé")
 	_verifier("La voie est bloquée, retour à la gare." in messages, "et le dit")
 	_verifier(heros.global_position.distance_to(Gare.DESCENTE) < 0.5 and not heros.get_node("CombatJoueur").intouchable,
 		"le héros est sur le quai, comme avant")

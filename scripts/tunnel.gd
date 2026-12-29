@@ -100,6 +100,10 @@ static func lanterne(parent: Node3D, ou: Vector3) -> void:
 		_matieres["flamme"] = m
 	boite(parent, Vector3(0.22, 0.32, 0.22), ou, _matieres["flamme"])
 	boite(parent, Vector3(0.32, 0.08, 0.32), ou + Vector3.UP * 0.2, bois())
+	lueur(parent, ou)
+
+
+static func lueur(parent: Node3D, ou: Vector3) -> void:
 	var feu := OmniLight3D.new()
 	feu.light_color = FLAMME
 	feu.light_energy = 1.6
