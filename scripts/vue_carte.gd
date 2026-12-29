@@ -21,6 +21,7 @@ extends Control
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CarteParchemin := preload("res://scripts/carte_parchemin.gd")
 const Marques := preload("res://scripts/marques_parchemin.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const IMAGE := preload("res://assets/carte/carte_monde.png")
 const DEMI_MONDE := 250.0
 
@@ -41,6 +42,9 @@ const RAYON_ICONE := 10.0
 ## Rayon, en pixels, du point d'un ennemi ou d'un PNJ.
 @export var rayon_point: float = 4.0
 
+## Ce que montre l'image (x, z). Un monde a la sienne (carte.webp).
+var etendue := Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE)
+var image: Texture2D = IMAGE
 var joueur: Node3D
 var position_depart := Vector2.ZERO
 var position_chateau := Vector2.ZERO
@@ -59,6 +63,12 @@ var _icones := {}  # chemin -> image ; gardée ici, sinon elle est libérée ava
 
 func _ready() -> void:
 	clip_contents = true
+	if Monde.ouvert != "":
+		etendue = Monde.etendue(etendue)
+		var carte := Monde.image(Monde.ouvert, "carte.webp")
+		if carte != null:
+			carte.generate_mipmaps()
+			image = ImageTexture.create_from_image(carte)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
@@ -80,7 +90,7 @@ func _process(delta: float) -> void:
 
 ## Partie du monde montrée, en mètres.
 func _zone_visible() -> Rect2:
-	return Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE)
+	return etendue
 
 
 func monde_vers_ecran(monde: Vector2) -> Vector2:
@@ -88,8 +98,8 @@ func monde_vers_ecran(monde: Vector2) -> Vector2:
 	return (monde - zone.position) * size / zone.size
 
 
-static func monde_vers_image(monde: Vector2, image: Texture2D = IMAGE) -> Vector2:
-	return (monde + Vector2.ONE * DEMI_MONDE) * image.get_width() / (2.0 * DEMI_MONDE)
+func monde_vers_image(monde: Vector2, fond: Texture2D = image) -> Vector2:
+	return (monde - etendue.position) * fond.get_width() / etendue.size.x
 
 
 static func au_sol(noeud: Node3D) -> Vector2:
@@ -219,19 +229,19 @@ func _draw() -> void:
 
 
 func _dessiner_fond() -> void:
-	var image: Texture2D = CarteParchemin.image if CarteParchemin.voulue() else IMAGE
-	draw_rect(Rect2(Vector2.ZERO, size), COULEUR_HORS_MONDE if image == IMAGE else CarteParchemin.couleur("papier"))
-	if image == null:
+	var parchemin := CarteParchemin.voulue()
+	var fond: Texture2D = CarteParchemin.image if parchemin else image
+	draw_rect(Rect2(Vector2.ZERO, size), CarteParchemin.couleur("papier") if parchemin else COULEUR_HORS_MONDE)
+	if fond == null:
 		return  # l'encre n'est pas encore posée
-	var monde := _zone_visible().intersection(
-		Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE))
+	var monde := _zone_visible().intersection(etendue)
 	if not monde.has_area():
 		return
-	var source := Rect2(monde_vers_image(monde.position, image),
-		monde_vers_image(monde.end, image) - monde_vers_image(monde.position, image))
+	var source := Rect2(monde_vers_image(monde.position, fond),
+		monde_vers_image(monde.end, fond) - monde_vers_image(monde.position, fond))
 	var cible := Rect2(monde_vers_ecran(monde.position),
 		monde_vers_ecran(monde.end) - monde_vers_ecran(monde.position))
-	draw_texture_rect_region(image, cible, source)
+	draw_texture_rect_region(fond, cible, source)
 
 
 ## Point de couleur entouré de blanc puis de noir : visible sur l'herbe comme

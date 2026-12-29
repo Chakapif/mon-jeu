@@ -20,6 +20,7 @@ extends Node3D
 signal pan_change(nom: String, allume: bool)
 
 const Calques := preload("res://scripts/calques.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const PAN := preload("res://scripts/dome_magique.gdshader")
 const RAYON := preload("res://scripts/dome_rayon.gdshader")
 const INTERIEUR := "res://scenes/tour_du_dome.tscn"
@@ -31,7 +32,7 @@ const COLONNES := 24
 const RANGS := 20
 
 var reglages: Dictionary
-## Le sol, pour poser les tours dessus.
+## Le sol, pour poser les tours dessus. Dans un monde, c'est monde.gd qui le donne.
 var sol: MeshInstance3D
 
 var _allumes := {}
@@ -135,6 +136,12 @@ func _hauteurs_du_sol() -> Array[float]:
 	var bas: Array[float] = [INF, INF, INF, INF]
 	var rayon: float = reglages["rayon_tour_m"]
 	var places := COTES.map(place_de_la_tour)
+	if sol == null:
+		for i in 4:
+			for angle in 16:
+				var p: Vector2 = places[i] + Vector2.from_angle(angle * TAU / 16.0) * rayon + Vector2(position.x, position.z)
+				bas[i] = minf(bas[i], Monde.hauteur(Monde.ouvert, p.x, p.y))
+		return bas
 	for sommet: Vector3 in sol.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		for i in 4:
 			if absf(sommet.x - places[i].x) <= rayon and absf(sommet.z - places[i].y) <= rayon:

@@ -11,6 +11,7 @@ extends Node3D
 ## La grande carte lit obtenir_postes() (nœud du groupe "postes_ennemis").
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const SCENE_ENNEMI := preload("res://scenes/ennemi.tscn")
 const CHEMIN_POSTES := "res://scripts/bdd/data/postes_ennemis.json"
 ## Un mort ne revient pas tant que le joueur est plus près (reapparition.gd).
@@ -56,16 +57,19 @@ func _charger_postes() -> void:
 			var poste := _nouveau_poste(noeud.id_pnj, noeud.name, noeud.transform, poses)
 			poste.noeud = noeud
 			_suivre(poste)
-	var liste = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_POSTES))
+	var fichier := Monde.fichier(CHEMIN_POSTES)
+	var liste = JSON.parse_string(FileAccess.get_file_as_string(fichier))
 	if liste == null:
-		push_error("bulle_ennemis.gd : impossible de lire " + CHEMIN_POSTES)
+		push_error("bulle_ennemis.gd : impossible de lire " + fichier)
 		return
 	for i in liste.size():
 		var p: Dictionary = liste[i]
-		var nom := "Poste%03d" % i
+		# Les déplacements de la carte d'essai visent ses postes, pas ceux d'un monde.
+		var nom := ("Poste%03d" if fichier == CHEMIN_POSTES else "Garde%03d") % i
 		var ici := _position_voulue(ailleurs, nom)
 		if ici == Vector3.INF:
-			ici = Vector3(p["x"], p["y"] + 0.05, p["z"])
+			var y: float = p["y"] if p.has("y") else Monde.hauteur(Monde.ouvert, p["x"], p["z"])
+			ici = Vector3(p["x"], y + 0.05, p["z"])
 		_nouveau_poste(p["pnj"], nom, Transform3D(Basis(Vector3.UP, p["angle"]), ici), self)
 	var renforts := Catalogue.renforts_ennemis()
 	for i in renforts.size():
