@@ -73,10 +73,16 @@ tests partagent ce dossier-là et passent l'un après l'autre.
 - un code de sortie différent de 0 ;
 - une ligne `SCRIPT ERROR:` dans son journal, même si le code de sortie est 0
   (une erreur de script saute des contrôles sans les compter) ;
+- une ligne `ERROR:` qui n'est pas permise : le moteur a refusé ce que le jeu lui
+  demandait, puis a continué ;
 - une limite de temps dépassée (le test n'a jamais appelé `quit()`).
 
-Une ligne `ERROR:` seule ne fait pas échouer un test : certains en provoquent
-exprès (`test_donnees.gd` lit un JSON volontairement cassé).
+Les erreurs permises sont dans `outils/erreurs_permises.txt`, une par ligne, avec leur
+raison : celles qu'un test provoque exprès, le bruit du moteur à la fermeture, et les
+défauts connus, que le résultat rappelle tant qu'ils ne sont pas corrigés. Pour contrôler
+un journal à part : `outils/erreurs_de_test.sh scripts/test_x.gd journal.log`.
+
+Un test qui provoque une erreur exprès ajoute sa ligne à ce fichier.
 
 Chaque lancement de Godot est limité à 600 s. Sur une machine lente :
 
