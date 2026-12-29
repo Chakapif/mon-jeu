@@ -4,6 +4,8 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_ciel.gd
 ## Code de sortie 1 si un test échoue.
 
+const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
+const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const Etape := CombatFinal.Etape
 
@@ -108,7 +110,6 @@ func _un_monde(element: String) -> void:
 		and _camera.environment != _boss.dalle.ciel.environnement and _soleils_d_ailleurs() == 0,
 		"relancée en plein combat : le ciel de la nouvelle, le soleil de la carte toujours éteint")
 	if element == "foudre":
-		const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
 		_verifier(Courant._image.get_pixel(0, 0).a == 0.0, "un nouveau combat : le courant est revenu avec l'orage")
 
 	_personnage.definir_pv(1)
@@ -126,8 +127,6 @@ func _un_monde(element: String) -> void:
 
 # Toute annonce au sol, d'où qu'elle vienne, éteint le courant du décor autour d'elle.
 func _le_courant_se_tait() -> void:
-	const Courant := preload("res://scripts/boss_final/foudre/monde/courant.gd")
-	const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
 	var p := _boss.plateforme
 	var ou := _joueur.global_position + Vector3(3, 0, 0)
 	var annonce := Annonce.new(2.5)
