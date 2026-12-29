@@ -62,6 +62,7 @@ func _lancer() -> void:
 	await _tester_a_l_identique()
 	for arme: String in HEROS:
 		await _tester_les_talents(arme)
+		_tester_soixante_points(arme)
 	_verifier(["barre", "talents", "sort_ranger", "talent_mettre", "talents_lire"].all(AideCommandes.marche_ici), "toutes sont dans /aide")
 	root.get_node("Debug")._modules.erase("log")
 	scene.free()
@@ -180,7 +181,8 @@ func _tester_un_point() -> void:
 	rendu = await Commandes.appeler("talent_mettre", {"talent": "fleche_explosive"})
 	_verifier(not rendu["ok"] and "Déjà au maximum" in rendu["texte"], "refus du jeu : %s" % rendu["texte"])
 	rendu = await Commandes.appeler("talent_mettre", {"talent": "tourbillon"})
-	_verifier(not rendu["ok"] and "Il faut porter" in rendu["texte"], "refus du jeu : %s" % rendu["texte"])
+	_verifier(not rendu["ok"] and _joueur.talents.refus("tourbillon") != "" and _joueur.talents.refus("tourbillon") in rendu["texte"],
+		"refus du jeu, avec ses mots : %s" % rendu["texte"])
 	var dit := Commandes.executer("/barre annuler")
 	_verifier(_joueur.talents.rang("fleche_explosive") == 0 and _joueur.talents.points_restants() == restants and _barre() == avant, "annulé, le point est rendu : %s" % dit)
 	_verifier(not _joueur.talents.chez_le_maitre and _joueur.talents.refus_de_reprise("roulade") != "", "les autres points ne se reprennent toujours que chez le maître")
@@ -226,6 +228,29 @@ func _tester_les_talents(arme: String) -> void:
 		_verifier(t.points_mis() == 26, "sans sa tenue, sur une carte où elle ne compte plus : les points sont mis « %s »" % dit.replace("\n", " / "))
 		return
 	_verifier("porte d'abord" in dit and t.points_mis() == 0, "sans sa tenue, rien n'est dépensé : « %s »" % dit)
+
+
+# Niveau 60, 60 points : rien n'est laissé sans le dire, et tout se rend.
+func _tester_soixante_points(arme: String) -> void:
+	print("-- soixante points, ", arme)
+	var t: RefCounted = _joueur.talents
+	_debutant(arme, 60)
+	var barre := _barre()
+	var toutes: bool = ["guerrier", "elfe", "mage"].all(t.est_eveillee)
+	var dit := Commandes.executer("/talents meilleurs")
+	var reste: int = t.points_restants()
+	print("     toutes les branches agissent : %s ; %d mis, %d gardés ; %s" % [toutes, t.points_mis(), reste, dit.replace("\n", " / ")])
+	_verifier("J'ai mis %d points" % t.points_mis() in dit, "ce qui a été pris est dit")
+	_verifier("Il ne t'en reste aucun" in dit if reste == 0 else "%d points gardés : " % reste in dit, "ce qui reste est dit, avec la raison")
+	var utiles: Array = RangementSorts.reglages()["talents"][arme].filter(func(v: Array) -> bool: return t.rang(v[0]) < int(v[1]) and t.refus(v[0]) == "")
+	_verifier(utiles.is_empty(), "plus un talent de la liste ne peut recevoir de point %s" % [utiles])
+	if toutes:
+		_verifier(t.points_mis() >= 45, "toutes branches comprises, les points servent : %d sur 60" % t.points_mis())
+	_verifier(t._tient(t._rangs), "dans les règles du jeu")
+	dit = Commandes.executer("/talents meilleurs")
+	_verifier(("aucun point libre" if reste == 0 else "%d points gardés : " % reste) in dit, "redemandé : « %s »" % dit)
+	Commandes.executer("/talents annuler")
+	_verifier(t.points_mis() == 0 and t.points_restants() == 60 and _barre() == barre, "annulé : 60 points et la barre d'avant")
 
 
 # Des rangements, la partie fermée puis rouverte, tout défait : le même fichier.
