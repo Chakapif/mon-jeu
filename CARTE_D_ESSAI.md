@@ -1926,10 +1926,10 @@ Le sorcier qui ouvre les portails devient le roi déchu : une armure noire bord�
 
 **État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
 
-Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.
+Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montagnes de roche grise où la neige tient sur les replats et dans les creux, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.
 
 - **Où** : Partout sur la carte d'essai, sauf dans la cour du château, sur les chemins et dans l'eau.
-- **Comment l'essayer** : Marcher dans la plaine puis au bord du lac. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Comment l'essayer** : Marcher dans la plaine puis au bord du lac, et monter sur une montagne du bord : vu de près comme de haut, aucun dessin ne doit revenir en carreaux. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
 - **Pour le mettre dans le jeu** : Poser le nœud SolLande de scenes/essai.tscn dans scenes/main.tscn, puis mettre "sol_lande": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1939,6 +1939,8 @@ Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe s�
 | Taille des touffes | 0.85 | 0.85 | `scripts/bdd/data/sol_lande.json` |
 | Couleur de l'herbe | [0.92, 0.86, 0.66] | [0.92, 0.86, 0.66] | `scripts/bdd/data/sol_lande.json` |
 | Couleur de la lande | [0.39, 0.395, 0.345, 0.28] | [0.39, 0.395, 0.345, 0.28] | `scripts/bdd/data/sol_lande.json` |
+| Couleur de la roche des montagnes | [0.44, 0.45, 0.47, 0.12] | [0.44, 0.45, 0.47, 0.12] | `scripts/bdd/data/sol_lande.json` |
+| Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
 | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
 
 ## Sorts de l'arbre : bouger et survivre

@@ -116,7 +116,7 @@ func _matiere(shader: Shader, r: Dictionary) -> ShaderMaterial:
 	for cle: String in r:
 		var valeur: Variant = r[cle]
 		if valeur is String:
-			valeur = load(reglages["dossier"] + valeur)
+			valeur = load(valeur if valeur.begins_with("res://") else reglages["dossier"] + valeur)
 		elif valeur is Array:
 			match valeur.size():
 				2: valeur = Vector2(valeur[0], valeur[1])

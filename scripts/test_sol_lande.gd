@@ -79,6 +79,12 @@ func _lancer() -> void:
 	_verifier(carte.scene_file_path == Cartes.CARTES["essai"]["scene"], "le nœud SolLande de la carte d'essai est là")
 	_verifier(sol.material_override.get_shader_parameter("vert_gris") == matiere.get_shader_parameter("vert_gris")
 		and matiere.get_shader_parameter("vert_gris") is Vector3, "au-delà du tapis, le sol a les teintes de l'herbe")
+	var texte := SolLande.SOL.code
+	_verifier(lande.reglages["sol"].keys().all(func(cle: String) -> bool: return RegEx.create_from_string("uniform \\w+ %s\\b" % cle).search(texte) != null),
+		"chaque réglage du sol existe dans son dessin")
+	_verifier(RegEx.create_from_string("texture\\((sol_a|sol_b|terre|roche|relief_a|relief_r)\\b").search(texte) == null,
+		"les images répétées du sol passent toutes par les plaques, qui cassent les carreaux")
+	_verifier(sol.material_override.get_shader_parameter("roche") is Texture2D, "la roche des montagnes vient d'un autre dossier")
 
 	print("\n-- Ni herbe ni touffe là où il n'en faut pas --")
 	var zone: Array = lande.reglages["zone"]

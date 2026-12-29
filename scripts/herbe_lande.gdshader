@@ -3,8 +3,8 @@ shader_type spatial;
 // (chemins, château, eau) se lisent dans deux images ; rien n'est stocké par touffe.
 // Les marques (sol_lande.gd) la couchent sous une annonce d'attaque, ou la brûlent.
 // La même lumière que le sol (diffuse_lambert, normale vers le haut) : sous un autre soleil, l'herbe et le
-// sol lointain gardent la même clarté.
-render_mode cull_disabled, diffuse_lambert, specular_disabled, shadows_disabled;
+// sol lointain gardent la même clarté. Elle se calcule par coin : la normale est la même partout.
+render_mode cull_disabled, diffuse_lambert, specular_disabled, shadows_disabled, vertex_lighting;
 uniform sampler2D image : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D hauteurs : filter_linear, repeat_disable;
 uniform sampler2D masque : filter_linear, repeat_disable;
@@ -74,7 +74,11 @@ void vertex() {
 		couchee = max(couchee, dedans * marques[i].w);
 		brulee = max(brulee, dedans * -marques[i].w);
 	}
-	vec3 v = VERTEX * vec3(1.0, 1.0 - 0.9 * couchee - 0.6 * brulee, 1.0);
+	// Le rectangle s'arrête au plus haut brin de la plante : le vide au-dessus coûtait sans se voir.
+	float plante = floor(e * 3.999);
+	float vide = plante < 0.5 ? 0.17 : (plante < 1.5 ? 0.09 : (plante < 2.5 ? 0.43 : 0.05));
+	vec3 v = VERTEX * vec3(1.0, 1.0 - 0.9 * couchee - 0.6 * brulee, 1.0) * (UV.y < 0.5 ? vec3(1.0, 1.0 - vide, 1.0) : vec3(1.0));
+	UV.y = max(UV.y, vide);
 	v.xz = r * v.xz;
 	v *= ech;
 	pied = UV.y;
@@ -84,8 +88,8 @@ void vertex() {
 	h = textureLod(hauteurs, (p + v.xz - zone_relief.xy) / zone_relief.zw, 0.0).r;
 	vec3 w = vec3(p.x, h - 0.02 - 0.085 * ech, p.y) + v;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
-	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * normalize(vec3(v.x * 0.5, 1.0, v.z * 0.5)));
-	UV.x = (floor(e * 3.999) + UV.x) * 0.25;
+	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * vec3(0.0, 1.0, 0.0)); // comme le sol
+	UV.x = (plante + UV.x) * 0.25;
 	COLOR.rgb *= mix(0.75, 1.2, m.a) * mix(0.85, 1.15, b);
 }
 void fragment() {
@@ -99,7 +103,5 @@ void fragment() {
 	v = mix(v, teinte_sol, smoothstep(0.45, 0.95, pied) * 0.7);
 	ALBEDO = v * (1.0 - 0.9 * brulee);
 	EMISSION = ALBEDO * lueur;
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	BACKLIGHT = v * 0.2 * (1.0 - pied);
 	ROUGHNESS = 1.0;
 }
