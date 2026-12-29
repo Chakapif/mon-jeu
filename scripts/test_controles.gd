@@ -693,20 +693,19 @@ func _parades() -> void:
 			_verifier(is_equal_approx(hache.fragilite, 1.5), "et parer rapporte : il reste ouvert, chaque coup compte %.1f fois" % hache.fragilite)
 			await _secondes(1.0)
 			_verifier(is_equal_approx(hache.fragilite, 1.5), "encore ouvert une seconde plus tard")
-			# Touché ou esquivé, il ne s'ouvre pas et ne ralentit pas.
-			for geste: String in ["touché", "esquivé"]:
+			# Touché : il enchaîne. Esquivé : une seconde d'arrêt, sans être plus fragile.
+			for cas: Array in [["touché", 0.0], ["esquivé", 1.0]]:
 				await _vider()
 				hache = _poser(Vector3(0.0, 0.0, 3.0), "squelette_hache", true)
 				coup = hache.get_node("CoupAnnonce")
 				await _attendre_l_annonce(hache)
-				if geste == "esquivé":
+				if cas[0] == "esquivé":
 					_joueur.global_position += Vector3(0.0, 0.0, -7.0)
 				for i in 120:
 					await physics_frame
 					if coup.annonce <= 0.0:
 						break
-				await _images(2)
-				_verifier(is_equal_approx(hache.fragilite, 1.0) and coup._repos <= 0.5, "%s : pas ouvert, il repart en %.1f s" % [geste, coup._repos])
+				_verifier(hache.fragilite == 1.0 and absf(coup._repos - cas[1]) < 0.1, "%s : arrêté %.1f s, pas plus fragile" % [cas[0], coup._repos])
 		else:
 			_verifier(couleur.g < 0.4 and couleur.r > 0.6 and _combat.stats.pv_courants < pv, "rouge ou braise : le bouclier n'y peut rien")
 
