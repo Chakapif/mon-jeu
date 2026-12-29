@@ -5,8 +5,8 @@ extends Node
 ## Posé par coup_annonce.gd, dont il suit les signaux. Le cercle a exactement la
 ## taille de ce qui touche ; il se remplit jusqu'à l'impact.
 
-const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const EffetsDanger := preload("res://scripts/effets_danger.gd")
 
 var _ennemi: CharacterBody3D
 var _coup: Node
