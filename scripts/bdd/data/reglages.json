@@ -13,6 +13,8 @@
 	"iles_fermees_tuent": 1.0,
 	"degagement_escalier": 0.0,
 	"vitesse_joueur": 5.0,
+	"nage_part_vitesse": 0.4,
+	"nage_profondeur_m": 1.0,
 	"fins_rotation_heros": 30.0,
 	"fins_rotation_clavier": 3.14,
 	"fins_accroche_sol": 0.3,
