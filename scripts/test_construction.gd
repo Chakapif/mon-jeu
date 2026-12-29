@@ -295,7 +295,8 @@ func _tester_les_lieux_interdits() -> void:
 		return _chantier._refus_du_lieu(Plan.place("sol", p["position"])) != ""), "sur aucun des %d postes d'ennemis" % postes.size())
 	var pnj: Node3D = get_nodes_in_group("pnj_amicaux")[0]
 	for lieu: Array in [["le départ", Vector3(1, 0, 1), "départ"], ["la cour du château", Vector3(90, 0, 10), "château"],
-			["la voie du train", Vector3(104, 0, 120), "train"], ["près de " + pnj.name, pnj.global_position, "Trop près"]]:
+			["la voie du train, à l'aller", Vector3(104, 0, 90), "train"], ["et au retour", Vector3(67, 0, 90), "train"],
+			["près de " + pnj.name, pnj.global_position, "Trop près"]]:
 		var raison: String = _chantier._refus_du_lieu(Plan.place("sol", lieu[1]))
 		_verifier(raison.contains(lieu[2]), "%s : « %s »" % [lieu[0], raison])
 	var ici := _joueur.global_position
