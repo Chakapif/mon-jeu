@@ -11,6 +11,8 @@ uniform float teinter = 0.45;  // 0 : les couleurs de la planche
 uniform float energie = 1.35;
 uniform float image_0 = 3.0;   // de quelle image à quelle image
 uniform float image_1 = 17.0;
+uniform float etire = 0.0;     // un jet : chaque bouffée s'allonge dans le sens de sa course, d'autant plus qu'elle va vite
+uniform float pres_m = 5.0;    // plus près de la caméra que cela, il s'efface
 
 varying float vie;
 varying float image;
@@ -25,10 +27,13 @@ void vertex() {
 	float grand = t < 0.0 ? 0.0 : y.z * mix(0.22, 1.0, 1.0 - pow(1.0 - vie, 2.0)) * (1.0 + INSTANCE_CUSTOM.y * vie);
 	float angle = tirage * TAU + MODEL_MATRIX[2].z * t;
 	vec2 coin = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle))) * VERTEX.xy;
+	vec2 file = (VIEW_MATRIX * vec4(MODEL_MATRIX[0].xyz, 0.0)).xy * etire * (1.0 - vie);
+	coin += file * dot(coin, file) / max(length(file), 0.001);
 	vec3 vue = (VIEW_MATRIX * vec4(ou, 1.0)).xyz;
-	voile = smoothstep(0.6, 2.5, -vue.z);
+	voile = smoothstep(pres_m * 0.3, pres_m, -vue.z);
+	voile *= etire > 0.0 ? 1.0 : smoothstep(0.0, 0.2, vie);  // hors d'un jet, une bouffée toute neuve serait une bille
 	float rapproche = clamp(1.0 - grand * 0.3 / max(-vue.z, 0.1), 0.4, 1.0);
-	VERTEX = (vue + vec3(coin * grand, 0.0)) * rapproche;
+	VERTEX = (vue + vec3(coin * grand, 0.0)) * rapproche * step(0.002, voile);
 	image = mix(image_0 + 2.0 * INSTANCE_CUSTOM.z, image_1, pow(vie, 0.8));
 }
 
