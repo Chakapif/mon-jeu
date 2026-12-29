@@ -85,6 +85,7 @@ func _donner(critique: float, hate: float) -> void:
 
 
 func _tester_eteint() -> void:
+	Catalogue.forcer_systeme("caracteristiques", false)
 	_donner(1.0, 1.0)
 	var fiche := Catalogue.obtenir_capacite("coup_puissant")
 	_verifier(_heros.hate() == 0.0 and _heros.presser(fiche) == fiche

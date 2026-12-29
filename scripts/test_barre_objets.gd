@@ -99,14 +99,14 @@ func _tester_place(scene: Node) -> void:
 
 func _tester_glisser() -> void:
 	_joueur.inventaire.ajouter(POTION, 3)
-	_joueur.inventaire.ajouter("epee:rare")
+	_joueur.inventaire.ajouter("epee:rare:1:force")
 	_hud.bouton_sac.pressed.emit()
 	await _images()
 	await _glisser(_centre(_case_du_sac(POTION)), _centre(_case(0)))
 	_verifier(_joueur.barre_objets[0] == POTION, "du sac vers la barre : %s" % [_joueur.barre_objets])
-	await _glisser(_centre(_case_du_sac("epee:rare")), _centre(_case(1)))
+	await _glisser(_centre(_case_du_sac("epee:rare:1:force")), _centre(_case(1)))
 	await _glisser(_centre(_case(0)), _centre(_case(1)))
-	_verifier(_joueur.barre_objets.slice(0, 2) == ["epee:rare", POTION],
+	_verifier(_joueur.barre_objets.slice(0, 2) == ["epee:rare:1:force", POTION],
 		"une case sur l'autre : elles s'échangent %s" % [_joueur.barre_objets])
 	await _glisser(_centre(_case(1)), _centre(_case(0)))
 	await _glisser(_centre(_case_du_sac(POTION)), _centre(_case(3)))
@@ -169,12 +169,12 @@ func _tester_epuise() -> void:
 
 
 func _tester_equipement() -> void:
-	_joueur.poser_dans_barre(2, "epee:rare")
+	_joueur.poser_dans_barre(2, "epee:rare:1:force")
 	await _images()
 	var bleu := Color(Catalogue.obtenir_rarete("rare")["couleur"])
 	_verifier(_case(2)._image.self_modulate.is_equal_approx(bleu), "cadre à la couleur de sa qualité")
 	await _touche(KEY_3, true)
-	_verifier(_joueur.personnage.equipement.obtenir("arme") == "epee:rare", "un équipement s'équipe")
+	_verifier(_joueur.personnage.equipement.obtenir("arme") == "epee:rare:1:force", "un équipement s'équipe")
 
 
 func _tester_clics(scene: Node) -> void:
@@ -218,25 +218,25 @@ func _tester_sauvegarde() -> void:
 func _tester_mort() -> void:
 	_joueur.reinitialiser()
 	_joueur.inventaire.ajouter(POTION, 2)
-	_joueur.inventaire.ajouter("epee:rare")
+	_joueur.inventaire.ajouter("epee:rare:1:force")
 	_joueur.inventaire.ajouter("epee")
 	_joueur.poser_dans_barre(0, POTION)
-	_joueur.poser_dans_barre(1, "epee:rare")
+	_joueur.poser_dans_barre(1, "epee:rare:1:force")
 	_joueur.poser_dans_barre(2, "epee")
 	_joueur.poser_dans_barre(3, "potion_mana")  # épuisée
-	_joueur.equiper("arme", "epee:rare")
+	_joueur.equiper("arme", "epee:rare:1:force")
 	await _images()
-	_verifier(_joueur.barre_objets.slice(0, 4) == [POTION, "epee:rare", "epee", "potion_mana"],
+	_verifier(_joueur.barre_objets.slice(0, 4) == [POTION, "epee:rare:1:force", "epee", "potion_mana"],
 		"équipé ou dans le sac : chaque case reste %s" % [_joueur.barre_objets])
 	_joueur.equiper("arme", "epee")
 	await _images()
-	_verifier(_joueur.barre_objets[1] == "epee:rare" and _joueur.barre_objets[2] == "epee",
+	_verifier(_joueur.barre_objets[1] == "epee:rare:1:force" and _joueur.barre_objets[2] == "epee",
 		"changer d'arme ne vide aucune case")
 	if _joueur.has_method("perdre_l_equipement"):
 		_joueur.perdre_l_equipement()
 	else:  # la même perte, tant que cette fonction n'est pas là
 		_joueur.personnage.equipement.retirer_objet("arme")
-		_joueur.inventaire.retirer("epee:rare")
+		_joueur.inventaire.retirer("epee:rare:1:force")
 	await _images()
 	_verifier(_joueur.barre_objets == [POTION, "", "", "potion_mana", "", ""],
 		"mort : les potions restent, l'équipement perdu part %s" % [_joueur.barre_objets])

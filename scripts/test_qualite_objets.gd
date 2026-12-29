@@ -7,6 +7,7 @@ extends SceneTree
 ## Avec une fenêtre et `-- --image=/chemin.png`, enregistre aussi le profil.
 
 const Butin := preload("res://scripts/butin.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 var _echecs := 0
 
@@ -93,19 +94,19 @@ func _lancer() -> void:
 	await _images()
 	hud = scene.get_node("Hud")
 	joueur.personnage.definir_niveau(17)
-	for objet in [["arme", "arc:peu_commun"], ["bouclier", "ecu:rare"], ["casque", "casque:rare"], ["torse", "cuirasse"]]:
+	for objet in [["arme", "arc:peu_commun:1:agilite"], ["bouclier", "ecu:rare:1:agilite"], ["casque", "casque:rare:1:agilite"], ["torse", "cuirasse"]]:
 		joueur.personnage.equipement.equiper_objet(objet[0], objet[1])
 	hud.bouton_profil.pressed.emit()
 	await _images()
-	_verifier(hud.etiquette_stats_profil.text.contains("\nDégâts : ×"), "carte d'essai : le niveau multiplie")
-	_verifier_les_totaux(scene, "tir_puissant")
+	_verifier(_ligne_du_profil(hud, "Agilité").to_int() > 2600, "carte d'essai : le niveau et les objets donnent de l'Agilité (%s)" % _ligne_du_profil(hud, "Agilité"))
+	_verifier_les_caracteristiques(scene, "tir_puissant", "Agilité")
 	_verifier_la_place(hud)
 	# Le plus long à écrire : niveau maximum, tout en légendaire.
 	joueur.personnage.definir_niveau(Catalogue.niveau_max())
 	for objet in [["arme", "hache"], ["bouclier", "ecu"], ["casque", "casque"], ["torse", "cuirasse"]]:
-		joueur.personnage.equipement.equiper_objet(objet[0], Butin.cle(objet[1], Butin.LEGENDAIRE))
+		joueur.personnage.equipement.equiper_objet(objet[0], Butin.cle(objet[1], Butin.LEGENDAIRE, 1, "force"))
 	await _images()
-	_verifier_les_totaux(scene, "coup_puissant")
+	_verifier_les_caracteristiques(scene, "coup_puissant", "Force")
 	_verifier_la_place(hud)
 
 	for i in 5:  # la carte finit de se préparer avant d'être quittée
@@ -146,20 +147,51 @@ func _verifier_les_totaux(scene: Node, capacite: String) -> void:
 	_verifier(lecture != null, "totaux : « %s »" % ligne)
 	if lecture == null:
 		return
-	var combat: Node = scene.get_node("Player/CombatJoueur")
 	var facteur := 1.0 if lecture.get_string(1) == "" else lecture.get_string(1).replace(",", ".").to_float()
 	var fiche := Catalogue.obtenir_capacite(capacite)
-	combat._en_cours = fiche
-	var coup: int = combat._degats("degats")
-	combat._en_cours = {}
+	var coup := _un_coup(scene, fiche)
 	# Le facteur est écrit avec deux décimales : un point d'écart au plus sur un gros coup.
 	_verifier(absi(coup - roundi(fiche["degats"] * facteur) - lecture.get_string(2).to_int()) <= (0 if lecture.get_string(1) == "" else 1),
 		"%s : %d dégâts donnés, comme annoncé" % [fiche["nom"], coup])
+	_verifier_l_armure(scene, lecture.get_string(4).to_int())
+
+
+# Avec les caractéristiques, le profil a une ligne pour chacune : 1000 points valent les
+# dégâts du niveau 1, et l'arme s'y ajoute (regle_degats.gd).
+func _verifier_les_caracteristiques(scene: Node, capacite: String, nom: String) -> void:
+	var hud: CanvasLayer = scene.get_node("Hud")
+	var points := _ligne_du_profil(hud, nom).to_int()
+	var fiche := Catalogue.obtenir_capacite(capacite)
+	var coup := _un_coup(scene, fiche)
+	var arme: int = root.get_node("Joueur").personnage.bonus_de_degats()
+	_verifier(arme > 0 and absf(coup - fiche["degats"] * (points / 1000.0 + arme / RegleDegats.reglage("budget_par_seconde"))) <= 1.0,
+		"%s : %d dégâts donnés, comme l'annonce « %s %d »" % [fiche["nom"], coup, nom, points])
+	_verifier_l_armure(scene, _ligne_du_profil(hud, "Armure").to_int())
+
+
+# « Armure », « −48 % » -> « 48 » ; « Force », « 6900 » -> « 6900 ».
+func _ligne_du_profil(hud: CanvasLayer, nom: String) -> String:
+	var liste: Node = hud._caracteristiques
+	for i in (liste.get_child_count() / 2 if liste != null else 0):
+		if liste.get_child(i * 2).text == nom:
+			return liste.get_child(i * 2 + 1).text.trim_prefix("−").trim_suffix(" %")
+	return ""
+
+
+func _un_coup(scene: Node, fiche: Dictionary) -> int:
+	var combat: Node = scene.get_node("Player/CombatJoueur")
+	combat._en_cours = fiche
+	var coup: int = combat._degats("degats")
+	combat._en_cours = {}
+	return coup
+
+
+func _verifier_l_armure(scene: Node, annoncee: int) -> void:
 	var p: Personnage = root.get_node("Joueur").personnage
 	p.definir_pv_max(1000)
 	p.definir_pv(1000)
-	combat.recevoir_degats(100)
-	_verifier(1000 - p.obtenir_pv() == 100 - lecture.get_string(4).to_int(),
+	scene.get_node("Player/CombatJoueur").recevoir_degats(100)
+	_verifier(annoncee > 0 and 1000 - p.obtenir_pv() == 100 - annoncee,
 		"100 dégâts reçus : %d perdus, comme annoncé" % (1000 - p.obtenir_pv()))
 
 
