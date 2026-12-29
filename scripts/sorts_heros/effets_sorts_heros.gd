@@ -892,7 +892,7 @@ func _dresser_un_trait() -> ArrayMesh:
 		for cote: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
 			for coin: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
 				outil.set_uv(coin)
-				outil.add_vertex(cote * (coin.x - 0.5) * 0.15 + Vector3.DOWN * coin.y * 3.4)
+				outil.add_vertex(cote * (coin.x - 0.5) * 0.11 + Vector3.DOWN * coin.y * 3.4)
 		_trait = outil.commit()
 	return _trait
 
