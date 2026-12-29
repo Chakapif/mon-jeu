@@ -6,6 +6,7 @@ Les questions de game design sont dans les [issues](https://github.com/Chakapif/
 
 Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
+- [ ] Les terres du Nord (nouvelle carte, à l'accueil) : l'agencement plaît-il, voit-on où aller depuis le départ, manque-t-il un lieu ? (#539)
 - [ ] Combat : gestes, lisibilité des coups, difficulté, esquive des tirs
 - [ ] Cible au clic droit : facile à prendre sur un squelette qui bouge ?
 - [ ] Arc et arbalète (`1` et tir automatique, 40 m), carte d'essai : tenue des armes, visée, portée (issue #157)

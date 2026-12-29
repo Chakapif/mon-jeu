@@ -53,7 +53,7 @@ func _deplacer(noeud: Node3D, groupe: Dictionary) -> void:
 			var trajet: PackedVector3Array = element.circuit
 			for i in trajet.size():
 				trajet[i] = Monde.ici(trajet[i])
-				trajet[i].y = maxf(trajet[i].y, Monde.hauteur(carte, trajet[i].x, trajet[i].z))
+				trajet[i].y = Monde.hauteur(carte, trajet[i].x, trajet[i].z)
 			element.circuit = trajet
 
 

@@ -82,8 +82,10 @@ func _controler_les_places(carte: Node) -> void:
 	var fautes := 0
 	var fond: float = boss.reglages["niveau_eau"]
 	_verifier(fond < -0.6, "ses gués lui sont permis (sol à %.2f au plus bas)" % fond)
-	for p: Vector3 in boss.circuit:
-		if Vector2(p.x - lac["x"], p.z - lac["z"]).length() > 75.0 or Monde.hauteur("nord", p.x, p.z) < fond or absf(p.y - Monde.hauteur("nord", p.x, p.z)) > 1.5:
+	for i: int in boss.circuit.size():
+		var p: Vector3 = boss.circuit[i]
+		var milieu := p.lerp(boss.circuit[i - 1], 0.5) if i > 0 else p
+		if Monde.hauteur("nord", milieu.x, milieu.z) < fond or Vector2(p.x - lac["x"], p.z - lac["z"]).length() > 75.0 or Monde.hauteur("nord", p.x, p.z) < fond or absf(p.y - Monde.hauteur("nord", p.x, p.z)) > 0.1:
 			fautes += 1
 			print("  hors circuit : ", p, ", sol à ", Monde.hauteur("nord", p.x, p.z))
 	_verifier(fautes == 0, "le circuit de Cethiel fait le tour du lac, sans nager (%d points sur %d en faute)" % [fautes, boss.circuit.size()])

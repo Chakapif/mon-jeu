@@ -19,10 +19,9 @@ func appliquer(carte: Node, reglages: Dictionary) -> void:
 	if Monde.ouvert == "":  # un monde a ses propres matières (terrain_monde.gd)
 		_texturer_le_sol(carte.get_node("Terrain/Sol/Mesh"), reglages["sol"])
 		_assombrir_l_eau(carte.get_node("Terrain/Eau"), reglages["eau"])
-	for nom: String in VEGETATION:
-		if carte.has_node(nom):
-			for matiere in _matieres(carte.get_node(nom)):
-				_adoucir_l_image(matiere, reglages["vegetation"])
+	for nom: String in VEGETATION.filter(func(n: String) -> bool: return carte.has_node(n)):
+		for matiere in _matieres(carte.get_node(nom)):
+			_adoucir_l_image(matiere, reglages["vegetation"])
 	for matiere in _matieres(carte.get_node("Chateau")):
 		if matiere.resource_name.begins_with("Stone"):
 			_poser_la_pierre(matiere, reglages["pierre"])

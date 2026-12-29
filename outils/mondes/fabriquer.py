@@ -329,6 +329,8 @@ class Fabrique:
         for l in self.lieux:
             if l.get("sol") == "plat":
                 h = self.aplanir(h, l)
+        # Au bord de l'eau, une marche se verrait en dents de scie : la berge est adoucie.
+        h = h + (ndimage.gaussian_filter(h, 3.0 / self.pas) - h) * fondu(1.6 - np.abs(self.lits - 1) / 6)
         self.h = self.tracer(h)
         if self.voie is not None:  # en dernier : rien ne la soulève
             self.h = self._poser_la_voie(self.h, {**self.recette["voie"], "largeur": 3.0})
