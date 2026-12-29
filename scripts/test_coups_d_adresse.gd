@@ -187,6 +187,14 @@ func _fenetre() -> void:
 	_verifier(_evites.is_empty(), "parti 0,45 s avant : trop tôt")
 	await _esquiver(2.5, 0.05)
 	_verifier(_evites.is_empty(), "parti 0,05 s avant : encore dans le cercle, rien")
+	var a_travers := func(_joueur: Node3D) -> bool: return true
+	await _esquiver(9.0, 0.2)
+	_verifier(_evites.is_empty(), "un cercle trop grand pour en sortir : rien")
+	var la: Vector3 = _banc.joueur.global_position
+	CoupEvite.juger(self, func(point: Vector3) -> bool: return point.distance_to(la) < 0.5, _banc.scene, "essai", a_travers)
+	_verifier(_evites.is_empty(), "foncer dans un coup qui tombait ailleurs : rien")
+	CoupEvite.juger(self, func(_point: Vector3) -> bool: return true, _banc.scene, "essai", a_travers)
+	_verifier(_evites == [["essai", "dash"]], "le même grand cercle, que le dash traverse : de justesse")
 	await _esquiver(1.0, 0.2, BancCombat.SOL + Vector3(4.0, 0.0, 0.0))
 	_verifier(_evites.is_empty(), "un coup qui ne le touchait pas : rien")
 	await _banc.vider()

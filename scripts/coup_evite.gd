@@ -15,7 +15,9 @@ extends Node
 ##     CoupEvite.juger(get_tree(), touche, self, "gros coup")
 ## « touche » est la fonction qui a décidé qui est blessé. Un coup simple ou un tir ne
 ## la pose pas. Une attaque qui dure (souffle, charge) la pose à chaque image.
-## Là où l'esquive passe À TRAVERS un coup sans en sortir, c'est l'attaque qui le dit :
+## Là où l'esquive passe À TRAVERS le coup, elle compte même sans en sortir :
+##     CoupEvite.juger(get_tree(), touche, self, "jet", gestes.esquive)
+## Et quand « d'où elle est partie » n'a pas de sens (tout bouge), l'attaque le dit :
 ##     CoupEvite.traverser(joueur, self, "balayage")
 ##
 ## Ici, ce qui décide ; rien ne se montre. Réglages : data/coups_d_adresse.json. Posé
@@ -49,11 +51,12 @@ static func de(joueur: Node) -> Node:
 
 
 ## [param touche] : func(point: Vector3) -> bool, vrai là où ce coup blesse.
-static func juger(arbre: SceneTree, touche: Callable, par: Node, attaque: String) -> void:
+## [param a_travers] : func(joueur) -> bool, vrai si son esquive le protège dans le coup.
+static func juger(arbre: SceneTree, touche: Callable, par: Node, attaque: String, a_travers := Callable()) -> void:
 	for joueur: Node3D in arbre.get_nodes_in_group("joueur"):
 		var ici := de(joueur)
 		if ici != null:
-			ici._juger(touche, par, attaque)
+			ici._juger(touche, par, attaque, a_travers)
 
 
 ## [param joueur] était dans le coup, mais son esquive l'a traversé.
@@ -82,10 +85,12 @@ func _physics_process(delta: float) -> void:
 	_depuis += delta
 
 
-func _juger(touche: Callable, par: Node, attaque: String) -> void:
-	# Encore dans le coup, il n'a rien évité : blessé, ou à l'abri de son bouclier.
-	if not _compte and _depuis <= PRESQUE_S and not touche.call(_joueur.global_position) \
-			and touche.call(_depart):
+func _juger(touche: Callable, par: Node, attaque: String, a_travers: Callable) -> void:
+	if _compte or _depuis > PRESQUE_S or not touche.call(_depart):
+		return
+	# Encore dans le coup, il n'a rien évité (blessé, ou à l'abri de son bouclier), sauf si
+	# l'esquive passe à travers.
+	if not touche.call(_joueur.global_position) or a_travers.is_valid() and a_travers.call(_joueur):
 		_evaluer(par, attaque)
 
 
