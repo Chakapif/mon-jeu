@@ -6,7 +6,7 @@
 	"familles": {
 		"squelette": "os",
 		"elephant": "sol_tasse",
-		"infernal": "roche_en_fusion",
+		"infernal": "cendre",
 		"dragon": "vent",
 		"sorcier": "vide"
 	},
@@ -15,7 +15,7 @@
 		"neutre": {"zone": "pierre", "forme": "roche", "nombre": 20, "haut_m": 0.26, "large": 2.4, "penche": 0.45, "leve_m": 0.0, "tourne": 0.0, "couleur": "7d766b", "part_autre": 0.0, "autre": "7d766b", "fentes": 0.0, "pied": 0.0, "terre": "2a241d", "ouvre": 0.12},
 		"os": {"zone": "pierre", "forme": "roche", "nombre": 26, "haut_m": 0.3, "large": 2.2, "penche": 0.6, "leve_m": 0.0, "tourne": 0.0, "couleur": "5a4837", "part_autre": 0.45, "autre": "d9cfb4", "fentes": 0.0, "pied": 0.0, "terre": "241b13", "ouvre": 0.16, "grains": {"nombre": 14, "teinte": "cfc4a6", "brille": 0.0, "monte_m": 0.35, "file_m": 0.15, "taille_m": 0.03, "etire": 2.2}},
 		"sol_tasse": {"zone": "ver", "forme": "roche", "nombre": 24, "haut_m": 0.2, "large": 4.2, "penche": 0.25, "leve_m": 0.07, "tourne": 0.0, "couleur": "857868", "part_autre": 0.0, "autre": "857868", "fentes": 0.0, "pied": 0.0, "terre": "3a2f22", "ouvre": 0.1, "grains": {"nombre": 30, "teinte": "a8926e", "brille": 0.0, "monte_m": 0.3, "file_m": 0.5, "taille_m": 0.06, "etire": 1.0}},
-		"roche_en_fusion": {"zone": "phenix", "forme": "roche", "nombre": 24, "haut_m": 0.28, "large": 2.8, "penche": 0.5, "leve_m": 0.0, "tourne": 0.0, "couleur": "231c1a", "part_autre": 0.0, "autre": "231c1a", "fentes": 1.0, "pied": 0.7, "terre": "120c0a", "ouvre": 0.2, "lueur": "c22a0c", "fil": "a32009", "grains": {"nombre": 24, "teinte": "cf3f16"}},
+		"cendre": {"zone": "pierre", "forme": "roche", "nombre": 24, "haut_m": 0.28, "large": 2.8, "penche": 0.5, "leve_m": 0.0, "tourne": 0.0, "couleur": "c2bdb6", "part_autre": 0.35, "autre": "2a2422", "fentes": 0.0, "pied": 0.0, "terre": "6b6661", "ouvre": 0.2, "grains": {"nombre": 30, "teinte": "d6d2cb", "brille": 0.0, "monte_m": 0.9, "file_m": 0.3, "taille_m": 0.035, "etire": 1.4}},
 		"vent": {"zone": "griffon", "forme": "plume", "nombre": 18, "haut_m": 0.34, "large": 1.0, "penche": 1.2, "leve_m": 0.18, "tourne": 0.22, "couleur": "e4e2da", "part_autre": 0.4, "autre": "6d6a5e", "fentes": 0.0, "pied": 0.0, "terre": "59584f", "ouvre": 0.0, "grains": {"nombre": 26, "file_m": 0.3, "monte_m": 0.7}},
 		"vide": {"zone": "sorcier", "forme": "roche", "nombre": 24, "haut_m": 0.34, "large": 2.0, "penche": 0.35, "leve_m": 0.1, "tourne": 0.03, "couleur": "1b1822", "part_autre": 0.0, "autre": "1b1822", "fentes": 0.55, "pied": 1.0, "terre": "0a0812", "ouvre": 0.22, "grains": {"nombre": 26, "monte_m": 0.9}}
 	}

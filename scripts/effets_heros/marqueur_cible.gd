@@ -2,7 +2,7 @@ extends Node3D
 ## =============================================================================
 ## marqueur_cible.gd — Sous l'ennemi choisi : une couronne en relief, dans sa matière
 ## =============================================================================
-## Terre fendue et éclats d'os sous un squelette, roche en fusion sous la créature de feu…
+## Terre fendue et éclats d'os sous un squelette, cendre claire sous la créature de feu…
 ## Une ligne par famille d'ennemi dans bdd/data/marqueur_cible.json ; sinon, de la pierre.
 ## Ce n'est jamais une annonce : ni liseré braise ni or, et elle ne grandit pas.
 ## Trois dessins en tout, et un seul marqueur à la fois. Tout bouge dans les shaders ; ici,

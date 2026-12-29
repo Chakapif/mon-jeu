@@ -661,7 +661,7 @@ Rien n'y touche au jeu.
   exact de ce qui touche : une lumière or pâle, parer ; une braise déchirée, s'écarter.
 - **Ennemi choisi** (`marqueur_cible.json`, `marqueur_cible.gd`) : une couronne en relief à
   ses pieds, à la place du cercle rouge. Une ligne par `famille` de `pnjs.json` donne sa
-  matière (`os`, `sol_tasse`, `roche_en_fusion`, `vent`, `vide`) ; sans ligne, `neutre`.
+  matière (`os`, `sol_tasse`, `cendre`, `vent`, `vide`) ; sans ligne, `neutre`.
   Elle ne grandit pas et n'a ni braise ni or : ce n'est jamais une annonce.
 - **Traînée d'un tir** : selon le geste de l'arme (`tirs.par_geste`), « `_fort` » pour le
   tir puissant. Feu et foudre gardent leur propre dessin.
