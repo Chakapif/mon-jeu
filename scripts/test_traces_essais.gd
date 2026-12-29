@@ -401,6 +401,7 @@ func _tester_objets() -> void:
 		coffre.butin = {"id": "hache", "rarete": "rare", "quantite": 1}
 		fouille.fouiller(coffre)
 		coffre.free()
+	_prouver(["coffres_des_tours"])
 	_sac.ajouter("potion_vie", 3)
 	var hud: Node = current_scene.get_node("Hud")
 	hud.grille_objets.poser(hud.grille_objets.prise(_rang(_sac, "potion_vie"), "potion_vie"), 9)
@@ -409,7 +410,7 @@ func _tester_objets() -> void:
 	_joueur.personnage.definir_pv(1)
 	hud._barre_objets.utiliser(0)
 	current_scene.get_node("Bucheron")._donner(1)
-	_prouver(["coffres", "coffres_des_tours", "ranger_sac", "barre_objets", "potions", "bois"])
+	_prouver(["coffres", "ranger_sac", "barre_objets", "potions", "bois"])
 	_recues.clear()
 	var personnel: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
 	personnel.ouvrir()
