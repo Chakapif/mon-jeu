@@ -3,9 +3,10 @@ extends SceneTree
 ## test_vagues_solides.gd — Moins d'ennemis, plus solides, chacun son tour
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vagues_solides.gd
-## Système « vagues_solides », éteint par défaut. D'abord les calculs, puis la vraie
-## carte d'essai : la vague 9, deux attaquants à la fois, la résistance aux zones,
-## l'expérience, la fouille, et les gros coups annoncés : parer, s'écarter, punir.
+## Système « vagues_solides », allumé sur la carte d'essai seulement. D'abord les
+## calculs, puis la vraie carte d'essai : la vague 9, deux attaquants à la fois, la
+## résistance aux zones, l'expérience, la fouille, et les gros coups annoncés : parer,
+## s'écarter, punir.
 
 const Vagues := preload("res://scripts/vagues.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
@@ -55,8 +56,8 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	_ailleurs("une carte qui reprend les réglages d'essai (Jeanzantest)")
 	CarteHeritiere.ranger()
-	_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
-		"carte d'essai : dans la liste de F1, éteint par défaut")
+	_verifier(Catalogue.lister_systemes().has(SYSTEME) and Catalogue.systeme_actif(SYSTEME),
+		"carte d'essai : dans la liste de F1, allumé (accord de l'utilisateur, 28/12)")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_les_tours()
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
@@ -162,6 +163,7 @@ func _compositions() -> void:
 	var vues := {}
 	var noter := func(n: int, composition: Array) -> void: vues[n] = composition.duplicate()
 	_vagues.vague_preparee.connect(noter)
+	Catalogue.forcer_systeme(SYSTEME, false)
 	for n: int in [5, 9, 15]:
 		_vagues.lancer(n)
 		await _images(75)
@@ -346,6 +348,9 @@ func _gros_coup(id: String) -> void:
 	geste._attente = 0.0
 	solide.tours = null
 	solide._recharge = 0.0
+	if "_vif" in solide and solide._vif != null:
+		solide._vif.annuler()
+		solide._vif._attente_bond = 1e6  # ni en bondissant : test_ennemis_agressifs.gd le vérifie
 	solide.global_position = _moi.global_position + Vector3(0.0, 0.0, fiche["debut_m"] + 0.5)
 	await _attendre(func() -> bool: return geste.annonce > 0.0, 3.0)
 	var distance: float = solide.global_position.distance_to(_moi.global_position)

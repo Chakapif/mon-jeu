@@ -5,6 +5,7 @@ extends "res://scripts/test_elephant.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_archers_elephant.gd
 ## Sur la même dalle dans le ciel que test_elephant.gd. Code 1 si échec.
 
+const Renforts := preload("res://scripts/renforts_vague.gd")
 const PLACES := 2
 
 
@@ -184,8 +185,11 @@ func _tester_vague() -> void:
 		return
 	_elephant = vagues.ennemis_vivants()[0]
 	var archers := _debout()
-	_verifier(archers.all(func(a: Node) -> bool: return a.part_du_coup == Catalogue.reglages_vagues()["part_du_coup"]),
-		"leurs tirs valent ceux des autres squelettes d'une vague")
+	# Des vagues solides (système « vagues_solides ») ont leur propre part : voir vagues.gd.
+	var part := float(Renforts.reglages().get("part_du_coup", Catalogue.reglages_vagues()["part_du_coup"]))
+	_verifier(archers.size() == PLACES and archers.all(func(a: Node) -> bool: return is_equal_approx(a.part_du_coup, part)),
+		"leurs tirs valent ceux des autres squelettes d'une vague : %.2f, %s" % [
+			part, archers.map(func(a: Node) -> float: return a.part_du_coup)])
 	_elephant.subir_degats(_elephant.pv_max)
 	await _images(5)
 	_verifier(vagues.restants() == PLACES, "l'éléphant mort, il reste %d archers à battre" % vagues.restants())
