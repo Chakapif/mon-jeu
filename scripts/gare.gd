@@ -201,10 +201,11 @@ func _poser_le_quai(fiche: Dictionary) -> void:
 		_dessiner_le_quai(quai, dalle, milieu)
 	_collision(quai, dalle, Transform3D(Basis.IDENTITY, milieu))
 	# Une pente pour monter : un CharacterBody3D ne grimpe pas une marche.
-	var montee := Vector3(0.0, _haut, PROFONDEUR_MARCHE * MARCHES)
-	var pente := Transform3D(Basis.looking_at(montee), Vector3(0.0, 0.0, -long / 2.0 - montee.z) + montee / 2.0)
-	pente.origin -= pente.basis.y * 0.25
-	_collision(quai, Vector3(large, 0.5, montee.length()), pente)
+	for bout: float in ([1.0, -1.0] if fiche.get("deux_bouts", false) else [1.0]):
+		var montee := Vector3(0.0, _haut, PROFONDEUR_MARCHE * MARCHES * bout)
+		var pente := Transform3D(Basis.looking_at(montee), Vector3(0.0, 0.0, -long / 2.0 * bout - montee.z) + montee / 2.0)
+		pente.origin -= pente.basis.y * 0.25
+		_collision(quai, Vector3(large, 0.5, montee.length()), pente)
 	var objets := StaticBody3D.new()
 	objets.name = "Objets"
 	add_child(objets)
