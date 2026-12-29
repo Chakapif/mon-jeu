@@ -54,6 +54,7 @@ func _lancer() -> void:
 	await _tester_l_ilot()
 	await _tester_deux_ilots()
 	await _tester_les_deux_dalles()
+	await _tester_le_dessin()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -93,7 +94,7 @@ func _tester_la_dalle() -> void:
 	var debut := Time.get_ticks_usec()
 	var dalle := _poser_une_dalle()
 	print("  créée en %.0f ms, %d morceaux, %d sommets" % [(Time.get_ticks_usec() - debut) / 1000.0, dalle.combien(),
-		dalle._dessin.mesh.surface_get_array_len(0)])
+		dalle._dessin.sommets()])
 	await _images(3)
 	_verifier(dalle.combien() > 800 and dalle.combien() < 1700, "environ mille morceaux (%d)" % dalle.combien())
 	_verifier(absf(dalle.surface() - PI * RAYON * RAYON) < 60.0, "la surface d'un disque de 60 m (%.0f m²)" % dalle.surface())
@@ -127,6 +128,7 @@ func _tester_la_dalle() -> void:
 		var doit: bool = i >= 0 and (not frappes.has(i) or dalle._sous_une_arche.has(i))
 		if dalle.a_du_sol(point) != doit or (_sol_reel(dalle, point) != doit and not _au_bord(dalle, point)):
 			faux += 1
+			print("  faux en %s : morceau %d, doit porter %s, a_du_sol %s, sol réel %s" % [point, i, doit, dalle.a_du_sol(point), _sol_reel(dalle, point)])
 	_verifier(faux == 0, "ce qui s'est allumé ne porte plus, le reste oui (%d faux sur 3000)" % faux)
 	_verifier(dalle.a_du_sol(Vector3(20, 0, 0)) and dalle._sous_une_arche.size() > 1, "le pied d'une arche tient")
 	_verifier(dalle.casser(zones) == 0.0, "la même attaque ne casse rien de plus")
@@ -242,7 +244,8 @@ func _tester_deux_ilots() -> void:
 	print("\n=== Deux voisins ===")
 	var dalle := _poser_une_dalle()
 	dalle.casser(_cadre(Vector3.ZERO, 10.0, 2.0))
-	dalle.casser([Dalle.rectangle(Vector3.ZERO, Vector3.BACK, 0.1, 16.0)])
+	# Plus mince, elle ne ferait qu'effleurer des morceaux, qui tiendraient encore les deux moitiés.
+	dalle.casser([Dalle.rectangle(Vector3.ZERO, Vector3.BACK, 0.5, 16.0)])
 	_verifier(dalle.ilots.size() == 2, "deux îlots côte à côte (%d)" % dalle.ilots.size())
 	var ilots: Array = dalle.ilots.values()
 	var bords := ilots.map(func(ilot: Node3D) -> Array: return _bord_de(dalle, ilot))
@@ -308,3 +311,67 @@ func _tester_les_deux_dalles() -> void:
 	await _images(3)
 	_verifier(_sol_reel(dalles.bas, ilot.transform * Vector3(-6, 0, -6)), "deux bascules plus tard, on y marche encore")
 	dalles.free()
+
+
+# Ce que la carte graphique dessine : les tranches qui se voient, toutes et elles seules,
+# tournées vers l'extérieur (à l'envers, elles seraient invisibles).
+func _tester_le_dessin() -> void:
+	for miroir: bool in [false, true]:
+		var nom := "dalle d'en face" if miroir else "dalle du bas"
+		var dalle := DalleEnMorceaux.new({"taille_m": 1.5}, {}, miroir)
+		root.add_child(dalle)
+		dalle.remplir(RAYON)
+		var annonces := []
+		dalle.menaces.connect(func(numeros: PackedInt32Array) -> void: annonces.append(numeros.size()))
+		dalle._dessin.sommets()  # attend la fin du dessin, fait à côté
+		await _images(3)
+		_verifier_les_tranches(dalle, nom + ", entière")
+		_verifier(dalle._dessin._dessus.mesh.surface_get_array_len(0) == dalle._dessin._dessous.mesh.surface_get_array_len(0),
+			nom + " : un dessus et un dessous par morceau")
+		var plan: PackedInt32Array = dalle.numeros_frappes([_rond(Vector3(4, 0, 2), 5.0)])
+		for i in 3:
+			dalle.allumer(plan, 0.3 + 0.3 * i)
+			await _images(1)
+		_verifier(annonces == [plan.size()], "%s : une annonce se dit une fois, pas à chaque image (%s)" % [nom, annonces])
+		await _images(2)
+		var annoncees := _tranches(dalle)
+		_verifier(plan.size() > 10 and Array(plan).all(func(i: int) -> bool: return annoncees[1].has(i)),
+			"%s : les %d morceaux annoncés montrent leurs tranches" % [nom, plan.size()])
+		dalle.casser_ceux(plan)
+		dalle.allumer(PackedInt32Array(), 0.0)
+		await _images(2)
+		_verifier(is_equal_approx(dalle._etat.get_pixelv(dalle._point(plan[0]) + Vector2i(0, 2)).r, 0.9),
+			nom + " : un morceau tombe comme il était, soulevé et brûlant")
+		for i in 400:
+			if dalle._dessin._tombent.is_empty():
+				break
+			await _images(1)
+		await _images(2)
+		_verifier_les_tranches(dalle, nom + ", trouée")
+		dalle.queue_free()
+		await _images(1)
+
+
+# [combien de bouts de tranche, les morceaux à qui ils sont, combien sont à l'envers]
+func _tranches(dalle: Node3D) -> Array:
+	var maillage: ArrayMesh = dalle._dessin._tranches.mesh
+	if maillage.get_surface_count() == 0:
+		return [0, {}, 0]
+	var tableaux := maillage.surface_get_arrays(0)
+	var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
+	var normales: PackedVector3Array = tableaux[Mesh.ARRAY_NORMAL]
+	var qui: PackedVector2Array = tableaux[Mesh.ARRAY_TEX_UV2]
+	var a_qui := {}
+	var envers := 0
+	for k in range(0, points.size(), 3):
+		a_qui[int(qui[k].x + 0.5)] = true
+		if (points[k + 2] - points[k]).cross(points[k + 1] - points[k]).dot(normales[k]) <= 0.0:
+			envers += 1
+	return [points.size() / 6, a_qui, envers]
+
+
+func _verifier_les_tranches(dalle: Node3D, nom: String) -> void:
+	var vues := _tranches(dalle)
+	var attendues: int = dalle.bords_libres().size()
+	_verifier(vues[0] == attendues and attendues > 300, "%s : %d bouts de bord, %d tranches dessinées" % [nom, attendues, vues[0]])
+	_verifier(vues[2] == 0, "%s : aucune tranche à l'envers (%d)" % [nom, vues[2]])

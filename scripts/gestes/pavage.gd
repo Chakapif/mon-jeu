@@ -20,6 +20,9 @@ extends RefCounted
 const DEFAUTS := {"taille_m": 1.5, "graine": 7, "desordre": 0.42, "absents": 0.2, "doubles": 0.14, "tordu": 0.12}
 const COURT := 0.14          # un côté plus court que ça (en part de la taille) disparaît
 const PASSES := 8
+const CREUX_M := 0.15         # sans_creux() : un creux moins profond est bouché
+
+static var _connus := {}
 
 var morceaux: Array[PackedVector2Array] = []
 var voisins: Array[PackedInt32Array] = []
@@ -33,6 +36,15 @@ var _sommets := PackedVector2Array()      # un par triangle : le milieu de son c
 var _garde := PackedInt32Array()          # triangle -> le sommet qui le remplace
 var _cotes := {}                          # Vector2i(sommet, sommet), le petit d'abord -> ses points tordus
 var _cellules := {}                       # graine -> ses sommets, dans l'ordre
+
+
+## Le pavage de ce rayon et de ces réglages, calculé une seule fois : les deux dalles ont le même.
+static func pour(rayon: float, les_reglages := {}) -> RefCounted:
+	var cle := hash([rayon, DEFAUTS.merged(les_reglages, true)])
+	if not _connus.has(cle):
+		_connus.clear()  # un combat n'en demande qu'un
+		_connus[cle] = new(rayon, les_reglages)
+	return _connus[cle]
 
 
 func _init(rayon: float, les_reglages := {}) -> void:
@@ -74,7 +86,6 @@ func _former_les_cellules(rayon: float) -> void:
 			autour.get_or_add(coins[j], []).append(i)
 			par_cote.get_or_add(_paire(coins[j], coins[(j + 1) % 3]), []).append(i)
 	_effacer_les_cotes_courts(par_cote.values())
-	var limite := rayon - 0.25 * float(reglages["taille_m"])
 	for graine: int in autour:
 		var ici := _graines[graine]
 		if ici.length() > rayon + float(reglages["taille_m"]):
@@ -87,8 +98,16 @@ func _former_les_cellules(rayon: float) -> void:
 			var sommet := _racine(triangle)
 			if tour.is_empty() or (tour[-1] != sommet and tour[0] != sommet):
 				tour.append(sommet)
-		if tour.size() >= 3 and _moyenne(tour).length() < limite:
+		# Le milieu dans le disque : autant de sol en plus qu'en moins. Mais aucune longue pointe.
+		if tour.size() >= 3 and _moyenne(tour).length() < rayon and _plus_loin(tour) < rayon + float(reglages["taille_m"]):
 			_cellules[graine] = tour
+
+
+func _plus_loin(tour: PackedInt32Array) -> float:
+	var loin := 0.0
+	for sommet in tour:
+		loin = maxf(loin, _sommets[sommet].length())
+	return loin
 
 
 # Deux sommets presque au même endroit n'en font plus qu'un, pour toutes les cellules à la fois.
@@ -163,6 +182,51 @@ static func _se_voit_en_entier(points: PackedVector2Array) -> bool:
 		if (points[i] - milieu).cross(points[(i + 1) % points.size()] - milieu) <= 0.0001:
 			return false
 	return true
+
+
+## Des formes sans creux qui couvrent ce morceau, pour la physique : une, ou deux ou trois.
+## Bouché d'un bloc, un creux porterait jusqu'à 50 cm au-dessus du vide : au-delà de CREUX_M,
+## on coupe là, jusqu'au milieu, qui voit tous les coins.
+static func sans_creux(points: PackedVector2Array) -> Array[PackedVector2Array]:
+	var coque := Geometry2D.convex_hull(points)
+	var n := points.size()
+	var coins := range(n).filter(func(i: int) -> bool: return points[i] in coque)
+	var coupes := PackedInt32Array()      # le point le plus profond de chaque creux
+	for c in coins.size():
+		var fin: int = coins[(c + 1) % coins.size()]
+		var a := points[coins[c]]
+		var bord := points[fin] - a
+		var fond := -1
+		var profond := CREUX_M
+		var i: int = (coins[c] + 1) % n
+		while i != fin:
+			var creux := absf(bord.cross(points[i] - a)) / maxf(bord.length(), 0.001)
+			if creux > profond:
+				profond = creux
+				fond = i
+			i = (i + 1) % n
+		if fond >= 0:
+			coupes.append(fond)
+	if coupes.is_empty():
+		return [coque]
+	var milieu := milieu_de(points)
+	if coupes.size() == 1:                # de part en part
+		var vers := (points[coupes[0]] - milieu).normalized()
+		var en_face := coupes[0]
+		for i in n:
+			if (points[i] - milieu).normalized().dot(vers) < (points[en_face] - milieu).normalized().dot(vers):
+				en_face = i
+		coupes.append(en_face)
+	var parts: Array[PackedVector2Array] = []
+	for c in coupes.size():
+		var fin := coupes[(c + 1) % coupes.size()]
+		var part := PackedVector2Array([milieu, points[fin]])
+		var i := coupes[c]
+		while i != fin:
+			part.append(points[i])
+			i = (i + 1) % n
+		parts.append(Geometry2D.convex_hull(part))
+	return parts
 
 
 static func milieu_de(points: PackedVector2Array) -> Vector2:

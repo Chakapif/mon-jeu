@@ -21,8 +21,8 @@ uniform vec3 pierre : source_color = vec3(0.40, 0.39, 0.375);
 uniform vec3 couleur_bord : source_color = vec3(0.70, 0.42, 1.0);
 uniform vec3 couleur_vide : source_color = vec3(0.38, 0.22, 0.62);
 uniform vec3 couleur_roche : source_color = vec3(0.16, 0.155, 0.17);
-uniform vec3 couleur_annonce : source_color = vec3(0.56, 0.235, 0.94);   // un morceau qui va tomber
-uniform vec3 couleur_braise : source_color = vec3(0.847, 0.337, 0.11);   // et le fil qui l'entoure
+uniform vec3 couleur_annonce : source_color = vec3(0.56, 0.235, 0.94);   // tout au fond des fentes, avant la chute
+uniform vec3 couleur_braise : source_color = vec3(0.847, 0.337, 0.11);   // et plus haut
 uniform float force_bord = 1.0;
 uniform float effrite_m = 1.45;          // jusqu'où un trou défait la pierre
 // La lumière du secteur d'un élément ; noir : aucun élément ici. Une dalle en morceaux la donne
@@ -30,7 +30,9 @@ uniform float effrite_m = 1.45;          // jusqu'où un trou défait la pierre
 uniform vec3 element : source_color = vec3(0.0);
 
 const float COTE = 52.0;                 // l'image du sol, en mètres : elle se répète sans couture, quelle que soit la dalle
-const float CARREAU_SABLE = 3.2;
+const float CARREAU_SABLE = 2.3;
+const float COTE_FIN = 11.0;             // la même image, cinq fois plus serrée et de travers : les fissures fines
+const mat2 TRAVERS = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
 
 varying vec3 ici;
 varying vec3 normale_ici;
@@ -67,6 +69,13 @@ void fragment() {
 		float fente = smoothstep(0.022, 0.004, abs(veine - 0.5)) * exp(ici.y * 0.45);
 		ALBEDO *= 1.0 - 0.7 * fente;
 		EMISSION = couleur_bord * force_bord * (0.55 * fente + 0.5 * smoothstep(-0.05, 0.0, ici.y) * (1.0 - step(0.5, cote.y)));
+		// Il va tomber : dans la fente qui s'ouvre, la braise, puis le vide tout au fond.
+		if (allume > 0.0) {
+			float chaud = smoothstep(0.1, 0.7, allume) * exp(-2.5 * tombe_depuis);
+			float couve = texture(bruit, vec2(ici.x + ici.z, ici.y * 0.5) * 0.35 + vec2(0.0, TIME * 0.05)).b;
+			vec3 feu = mix(couleur_braise, couleur_annonce * 0.8, smoothstep(0.55, 1.25, -ici.y));
+			EMISSION = mix(EMISSION, feu * (0.30 + 1.2 * couve * couve), chaud * smoothstep(0.02, 0.22, -ici.y) * (1.0 - 0.8 * step(0.5, cote.y)));
+		}
 	} else {
 		vec2 m = ici.xz;
 		float clair = dot(texture(sable, m / CARREAU_SABLE).rgb, vec3(0.3, 0.5, 0.2));
@@ -74,6 +83,10 @@ void fragment() {
 		vec4 c = texture(sol, uv);
 		vec4 q = texture(relief, uv);
 		vec2 grain = texture(sable_relief, m / CARREAU_SABLE).rg * 2.0 - 1.0;
+		// De près : des fissures fines, des éclats partis, et le relief d'une roche.
+		vec4 fin = texture(sol, TRAVERS * m / COTE_FIN);
+		vec2 roc = (texture(roche_relief, TRAVERS * m * 0.31).rg * 2.0 - 1.0) * TRAVERS;
+		float parti = smoothstep(0.74, 0.80, fin.g) * smoothstep(0.04, 0.16, fin.r);
 		float d = distance_au_vide(m);
 		// Vers le vide : la pente de la distance au bord.
 		float e = 0.35;
@@ -94,11 +107,13 @@ void fragment() {
 		float cede = smoothstep(c.g * 1.15 - 0.10, c.g * 1.15 + 0.12, usure + 0.02 * sin(TIME * 0.6 + c.g * 60.0));
 		float fente = (1.0 - smoothstep(0.02, 0.10 + 0.25 * cede, c.r)) * smoothstep(0.0, 0.25, usure);
 		vec2 pente = (q.rg - 0.5) * 2.0;
-		vec2 penche = vec2(sin(c.g * 91.0), cos(c.g * 57.0)) * 0.55 * smoothstep(0.0, 0.4, usure) + fuite * 0.35 * cede;
-		vec3 face = normalize(vec3(pente.x * 1.7 + grain.x * 1.1 + penche.x, 1.0, pente.y * 1.7 - grain.y * 1.1 + penche.y));
+		float casse_en = smoothstep(0.1, 0.9, allume);         // il va tomber : il se fend en miettes, chacune de travers
+		vec2 penche = vec2(sin(c.g * 91.0), cos(c.g * 57.0)) * max(0.55 * smoothstep(0.0, 0.4, usure), 0.42 * casse_en) + fuite * 0.35 * cede;
+		penche += vec2(sin(fin.g * 83.0), cos(fin.g * 61.0)) * 0.22 * parti;
+		vec3 face = normalize(vec3(pente.x * 1.7 + grain.x * 1.3 + roc.x * 0.9 + penche.x, 1.0, pente.y * 1.7 - grain.y * 1.3 - roc.y * 0.9 + penche.y));
 		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(tourner(tourne, face), 0.0)).xyz);
 		vec3 teinte = pierre * clair * (0.76 + 0.44 * c.a) * (0.72 + 0.46 * smoothstep(0.2, 0.8, q.b));
-		teinte *= 1.0 - 0.50 * c.b;
+		teinte *= (1.0 - 0.50 * c.b) * (1.0 - 0.45 * fin.b) * (0.88 + 0.24 * fin.g) * (1.0 - 0.30 * parti);
 		teinte *= (1.0 - 0.72 * cede) * (1.0 - 0.85 * fente);
 		// Des filets de poussière glissent vers le trou.
 		float coule = texture(bruit, m * 0.16 - fuite * TIME * 0.05).r;
@@ -112,13 +127,15 @@ void fragment() {
 		float casse = d + (0.5 - brut) * 0.34;
 		EMISSION = couleur_vide * (0.05 * fente + 0.10 * cede * (1.0 - fente) * clair) + lueur * 0.25 * c.b
 			+ couleur_bord * force_bord * luit * (smoothstep(0.20, 0.05, casse) * (0.30 + 0.90 * brut) + exp(-d * 4.5) * 0.20);
-		// Il va tomber : ses joints s'ouvrent, violets, et un fil de braise en fait le tour.
+		// La braise monte dans ses fissures, pas partout, et chauffe à peine la pierre autour.
 		if (allume > 0.0) {
-			float loin = UV2.y + 0.05 * (c.g - 0.5);
-			float braise = smoothstep(0.055, 0.02, loin) * smoothstep(0.25, 0.6, texture(bruit, m * 0.31 + TIME * 0.02).b + 0.2);
-			ALBEDO *= 1.0 - 0.55 * allume;
-			EMISSION = mix(EMISSION, couleur_annonce * (0.10 + 0.55 * exp(-loin * 7.0) + 0.35 * fente + 0.25 * (1.0 - smoothstep(0.02, 0.12, c.r))), allume);
-			EMISSION = mix(EMISSION, couleur_braise, braise * allume);
+			float chaud = casse_en * exp(-2.5 * tombe_depuis);
+			float couve = smoothstep(0.42, 0.62, texture(bruit, m * 0.31 + TIME * 0.02).b);
+			float large = 0.05 + 0.11 * casse_en;
+			float creux = 1.0 - smoothstep(large * 0.45, large, c.r);
+			float fond = 1.0 - smoothstep(0.0, large * 0.55, c.r);
+			ALBEDO *= (1.0 - 0.85 * creux * casse_en) * (1.0 - 0.25 * casse_en);
+			EMISSION += couleur_braise * chaud * (fond * couve + 0.16 * exp(-UV2.y * 9.0) + 0.10 * couve * exp(-c.r * 9.0));
 		}
 	}
 }
