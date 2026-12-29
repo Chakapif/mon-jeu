@@ -11,6 +11,7 @@ const JOUEUR := "res://scenes/player.tscn"
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Pilote := preload("res://scripts/boss_final/feu/pilote_phenix.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 const LIEU := Vector3(0.0, 600.0, 0.0)
 const GRAINES := [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
@@ -769,11 +770,13 @@ func _combats() -> void:
 	var personnage: Personnage = joueur.personnage
 	personnage.gagner_niveaux(60 - personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
 	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
-	var arc := Butin.cle("arc", rarete, 60)
+	# Comme en jeu : un objet épique a toujours une tendance, ici celle de l'arc.
+	var tendance := Caracteristiques.de_l_arme("arc")
+	var arc := Butin.cle("arc", rarete, 60, tendance)
 	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
-		joueur.inventaire.ajouter(Butin.cle(id, rarete, 60), 1)
-		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), Butin.cle(id, rarete, 60))
+		joueur.inventaire.ajouter(Butin.cle(id, rarete, 60, tendance), 1)
+		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), Butin.cle(id, rarete, 60, tendance))
 	var bonus := Bonus.new()
 	_monde.add_child(bonus)
 	bonus.suivre([_joueur])
