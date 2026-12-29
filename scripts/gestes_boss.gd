@@ -18,7 +18,9 @@ extends Node3D
 ##   revenir(joueur: Node3D)        remet le joueur debout après une chute ou une
 ##                                  mort (sinon il revient là où demarrer() l'a mis) ;
 ##   dans data/gestes/<nom>.json : "chute_m" (chute au-delà de laquelle on
-##   revient) et "vide" (ciel noir et vue courte, pour ne plus voir la carte).
+##   revient) et "vide" (ciel noir et vue courte, pour ne plus voir la carte) ;
+##   "eteint" : pourquoi on ne le propose plus. Rien n'est effacé : sans cette ligne,
+##   il revient.
 ##
 ## Rien ne se perd : l'état du joueur est retenu au départ et rendu à la fin, la
 ## sauvegarde est suspendue (Sauvegarde.suspendre), et la mort est remplacée par un
@@ -73,10 +75,17 @@ func en_cours() -> bool:
 static func disponibles() -> Array:
 	var noms := []
 	for fichier in ResourceLoader.list_directory(SCENES):
-		if fichier.get_extension() == "tscn":
+		if fichier.get_extension() == "tscn" and pourquoi_eteint(fichier.get_basename()) == "":
 			noms.append(fichier.get_basename())
 	noms.sort()
 	return noms
+
+
+## Pourquoi ce geste n'est plus proposé (« eteint » dans ses réglages), "" s'il l'est.
+static func pourquoi_eteint(choix: String) -> String:
+	if not FileAccess.file_exists(REGLAGES + choix + ".json"):
+		return ""
+	return str(lire_reglages(choix).get("eteint", ""))
 
 
 ## Réponse à /geste.
@@ -88,6 +97,10 @@ func commande(arguments: PackedStringArray) -> String:
 		arreter("/geste stop")
 		return "Geste arrêté : tu es revenu où tu étais."
 	if choix not in disponibles():
+		var raison := pourquoi_eteint(choix) if choix.is_valid_identifier() else ""
+		if raison != "":
+			get_node("/root/Debug").noter("gestes", "%s refusé : éteint" % choix)
+			return raison
 		return "Usage : /geste nom, ou /geste stop. Gestes : %s." % ", ".join(disponibles())
 	var refus := lancer(choix)
 	return refus if refus != "" else "Geste « %s » lancé (/geste stop pour arrêter)." % choix

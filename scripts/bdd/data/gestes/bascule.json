@@ -1,5 +1,6 @@
 {
-	"_": "Le geste « bascule » (/geste bascule) : deux dalles face à face, le haut et le bas s'inversent.",
+	"_": "Le geste « bascule » (/geste bascule) : deux dalles face à face, le haut et le bas s'inversent. « eteint » : /geste ne le propose plus, et répond cette phrase ; sans cette ligne, il revient. Le combat final lit aussi ce fichier.",
+	"eteint": "Le geste « bascule » est éteint : le combat final l'a repris, avec son vrai sol.",
 	"phrase": "Le sol luit en violet là où il y a une dalle au-dessus de toi : cours dessus avant que tout se retourne. Le rouge efface le sol pour de bon : écarte-toi, saute les trous (Espace). Tiens 6 minutes.",
 	"phrase_chute": "Il n'y avait rien au-dessus de toi.",
 	"phrase_trou": "Tu es tombé dans le vide.",
