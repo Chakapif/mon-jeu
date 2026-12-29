@@ -3,11 +3,13 @@
    python3 outils/squelettes/loin.py assets/creatures/squelettes/*.glb
 Règle aussi l'import de chaque modèle (distances, ombres), s'il a déjà son fichier .import."""
 import json, os, re, sys
-import bmesh, bpy, numpy as np
+import bpy, bmesh, numpy as np   # bpy d'abord : c'est lui qui apporte bmesh
 
 TRIANGLES = 2500
 DISTANCE = 15.0      # m : en deçà, le corps détaillé
-MARGE = 0.5          # m : on ne change pas sans cesse à la limite
+ENSEMBLE = 0.3       # m : juste avant la limite, les deux se voient. Godot mesure jusqu'au milieu de chaque maillage, à quelques
+                     # centimètres près : sans cela, l'ennemi disparaîtrait entre les deux. Pas de « margin », pour la même raison :
+                     # un ennemi apparu dans cette marge resterait invisible.
 A_PART = ('Eyes', 'Loin', 'Ombre')
 T = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}
 C = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
@@ -107,8 +109,8 @@ def regler_l_import(f, j):
     for n in j['nodes']:
         if 'mesh' not in n: continue
         nom = n['name']; r = {'mesh_instance/cast_shadow': {'Ombre': 3, 'Loin': 1}.get(nom, 0)}
-        if nom == 'Loin': r.update({'mesh_instance/visibility_range_begin': DISTANCE, 'mesh_instance/visibility_range_begin_margin': MARGE})
-        elif nom != 'Eyes': r.update({'mesh_instance/visibility_range_end': DISTANCE, 'mesh_instance/visibility_range_end_margin': MARGE})
+        if nom == 'Loin': r.update({'mesh_instance/visibility_range_begin': DISTANCE - ENSEMBLE})
+        elif nom != 'Eyes': r.update({'mesh_instance/visibility_range_end': DISTANCE})
         noeuds['PATH:Rig/Skeleton3D/' + nom] = r
     s = open(f + '.import').read(); t = '_subresources=' + json.dumps({'nodes': noeuds}, indent=0, ensure_ascii=False)
     s, k = re.subn(r'^_subresources=.*?(?=^\w[\w/]*=|\Z)', lambda _: t + '\n', s, flags=re.M | re.S); assert k == 1, f

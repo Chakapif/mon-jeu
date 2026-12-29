@@ -17,6 +17,12 @@ const TAILLES := {
 	"squelette-archer": 2.1, "mage-draugr": 2.25, "brute-draugr": 3.0, "chef-draugr": 2.5,
 }
 const TRIANGLES_MAX := 15000
+## La version simple, « Loin » (outils/squelettes/loin.py), et la distance (m) où elle prend la place du corps.
+const TRIANGLES_LOIN := 2800
+const DISTANCE := 15.0
+const ENSEMBLE := 0.3  # m avant la limite où les deux se voient : jamais un ennemi invisible entre les deux
+const CorpsReuni := preload("res://scripts/corps_reuni.gd")
+const ANCIENS := "res://assets/kaykit/skeletons/"
 const DUREES := {"Running_C": 0.8, "Hit_B": 0.87}  # secondes
 ## Gestes que le jeu joue par leur nom chez n'importe quel ennemi ; les quatre derniers
 ## servent à la branche « combats plus vifs » (#464).
@@ -85,6 +91,10 @@ func _tester_regles() -> void:
 		des[1].seed = 5
 		_verifier(range(40).all(func(_i: int) -> bool:
 			return Butin.butin_de(avant[id], des[0]) == Butin.butin_de(apres, des[1])), "%s : le même butin" % id)
+	# Postes, vagues, îles : tout ennemi vient de cette table. Le mannequin d'entraînement n'en est pas un.
+	var restes := Catalogue.lister_pnjs().filter(func(pnj: Dictionary) -> bool:
+		return pnj["id"] != "mannequin" and str(pnj["modele"]).begins_with(ANCIENS))
+	_verifier(restes.is_empty(), "plus aucun ancien squelette %s" % [restes.map(func(pnj: Dictionary) -> String: return pnj["id"])])
 
 
 func _tester_modele(nom: String) -> void:
@@ -93,13 +103,21 @@ func _tester_modele(nom: String) -> void:
 	var mailles: Array = modele.find_children("*", "MeshInstance3D", true, false)
 	var triangles := 0
 	var haut := 0.0
+	var simples := {}
 	for maille: MeshInstance3D in mailles:
+		var compte := 0
 		for surface in maille.mesh.get_surface_count():
-			triangles += maille.mesh.surface_get_array_index_len(surface) / 3
+			compte += maille.mesh.surface_get_array_index_len(surface) / 3
+		if String(maille.name) in ["Loin", "Ombre"]:
+			simples[String(maille.name)] = compte
+			_verifier(maille.mesh.get_surface_count() == 1 and compte <= TRIANGLES_LOIN, "%s : %s, %d triangles, une matière" % [nom, maille.name, compte])
+			continue
+		triangles += compte
 		if String(maille.name) in ["Head", "Helmet"]:
 			haut = maille.get_aabb().end.y
 	_verifier(os.size() == 1 and os[0].find_bone("head") >= 0 and os[0].find_bone("handslot.r") >= 0, "%s : un seul squelette KayKit" % nom)
 	_verifier(triangles <= TRIANGLES_MAX, "%s : %d triangles" % [nom, triangles])
+	_verifier(simples.size() == 2 and mailles.all(_bien_regle), "%s : le corps jusqu'à %d m, la version simple au-delà, une seule ombre" % [nom, DISTANCE])
 	_verifier(absf(haut - TAILLES[nom]) < 0.2, "%s : %.2f m de haut (attendu %.2f)" % [nom, haut, TAILLES[nom]])
 	_verifier(modele.find_child("*Eyes*", true, false) != null, "%s : des yeux à part" % nom)
 	var lecteur: AnimationPlayer = modele.find_children("*", "AnimationPlayer", true, false)[0]
@@ -110,6 +128,21 @@ func _tester_modele(nom: String) -> void:
 	var manquants := GESTES.filter(func(geste: String) -> bool: return not lecteur.has_animation(geste))
 	_verifier(manquants.is_empty(), "%s : tous les gestes communs %s" % [nom, manquants])
 	modele.free()
+
+
+# Chaque morceau se voit du bon côté de la limite, et l'ombre ne vient que des versions simples.
+func _bien_regle(maille: MeshInstance3D) -> bool:
+	var debut := maille.visibility_range_begin
+	var fin := maille.visibility_range_end
+	if maille.visibility_range_begin_margin != 0.0 or maille.visibility_range_end_margin != 0.0:
+		return false  # apparu dans la marge, il resterait invisible
+	match String(maille.name):
+		"Loin":
+			return is_equal_approx(debut, DISTANCE - ENSEMBLE) and fin == 0.0 and maille.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		"Ombre":
+			return debut == 0.0 and fin == DISTANCE and maille.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	var toujours_vu := "Eyes" in maille.name  # les yeux brillent de loin
+	return debut == 0.0 and fin == (0.0 if toujours_vu else DISTANCE) and maille.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _poser(id: String) -> CharacterBody3D:
@@ -132,6 +165,12 @@ func _tester_ennemi(id: String) -> void:
 		return not ennemi.lecteur.has_animation("ennemi/" + clip) and not clip in variete["repos"])
 	_verifier(manquants.is_empty(), "%s : tous ses gestes sont là %s" % [id, manquants])
 	_verifier(ennemi.lecteur.has_animation("ennemi/" + ennemi.anim_repos) and ennemi.lecteur.is_playing(), "%s : il respire (%s)" % [id, ennemi.anim_repos])
+	var reunis: Array = ennemi.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
+		func(m: Node) -> bool: return String(m.name).begins_with(CorpsReuni.NOM))
+	_verifier(reunis.size() == 1 and reunis[0].visibility_range_end == DISTANCE, "%s : son corps est dessiné en une fois, de près seulement" % id)
+	var simple: MeshInstance3D = ennemi.modele_racine.find_child("Loin", true, false)
+	var ecart: float = simple.get_aabb().get_center().distance_to(reunis[0].get_aabb().get_center()) if reunis.size() == 1 else INF
+	_verifier(ecart < ENSEMBLE, "%s : les deux versions ont le même milieu, à %.2f m" % [id, ecart])
 	var accroches: Array = ennemi.modele_racine.find_children("*", "BoneAttachment3D", true, false).filter(
 		func(a: Node) -> bool: return a.name != "FumeeDuCasque")
 	_verifier(accroches.is_empty(), "%s : pas d'arme en double" % id)
