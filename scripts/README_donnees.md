@@ -538,6 +538,7 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 `loup.gd` le fait suivre, mordre, tomber et se relever. Dans `loup.json` :
 
 - `modele`, `taille`, `animations` : changer de loup ne touche pas au code ;
+- `allure_des_clips_m_s` : la vitesse pour laquelle ses pas sont faits (au-delà, ils s’accélèrent) ;
 - `sauvetage` : l'endroit et ceux qui le gardent (`pnjs.json`) ;
 - `suit` : sa place à côté du héros, ses allures, quand il réapparaît près de lui ;
 - `morsure` : sa part des dégâts du héros, et ce qu'il retient ;

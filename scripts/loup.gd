@@ -32,8 +32,6 @@ const BARRES_DE_BOSS := &"barres_boss"
 const RECALCUL_S := 0.3
 const GRAVITE := 18.0
 const COINCE_S := 0.6
-const ALLURE_MARCHE := 1.6   # m/s de ses clips joués à vitesse normale
-const ALLURE_COURSE := 7.0
 
 enum Etat { BLESSE, SUIT, MORD, TOMBE, ATTEND }
 
@@ -112,6 +110,8 @@ func _changer(nouvel_etat: Etat) -> void:
 	match etat:
 		Etat.BLESSE, Etat.TOMBE:
 			_jouer("couche")
+			if reglages()["animations"].has("allonge"):  # il respire, une fois à terre
+				_lecteur.queue(reglages()["animations"]["allonge"])
 		Etat.ATTEND:
 			_jouer("assis")
 	_invite.text = ToucheFouiller.invite("soigner le loup avec une potion de vie")
@@ -126,8 +126,9 @@ func _installer_le_modele() -> void:
 	add_child(_modele)
 	_lecteur = _modele.find_children("*", "AnimationPlayer", true, false)[0]
 	_lecteur.playback_default_blend_time = 0.18
-	for quoi: String in ["repos", "assis", "marche", "course"]:
-		_lecteur.get_animation(reglages()["animations"][quoi]).loop_mode = Animation.LOOP_LINEAR
+	for quoi: String in ["repos", "assis", "marche", "course", "allonge"]:
+		if reglages()["animations"].has(quoi):
+			_lecteur.get_animation(reglages()["animations"][quoi]).loop_mode = Animation.LOOP_LINEAR
 
 
 func _jouer(quoi: String, vitesse := 1.0) -> void:
@@ -279,10 +280,9 @@ func _aller(but: Vector3, allure: float, delta: float) -> void:
 	_tourner(sens, delta)
 	var fait := Vector2(get_real_velocity().x, get_real_velocity().z).length()
 	_coince = _coince + delta if fait < allure * 0.2 else 0.0
-	if allure > ALLURE_MARCHE * 3.0:
-		_jouer("course", allure / ALLURE_COURSE)
-	else:
-		_jouer("marche", allure / ALLURE_MARCHE)
+	# Les pattes suivent le sol : chaque clip a l'allure pour laquelle il est fait.
+	var quoi := "course" if allure > float(reglages()["suit"]["marche_m_s"]) * 1.2 else "marche"
+	_jouer(quoi, allure / float(reglages()["allure_des_clips_m_s"][quoi]))
 
 
 func _tourner(sens: Vector3, delta: float) -> void:
