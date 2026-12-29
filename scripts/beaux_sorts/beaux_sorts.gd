@@ -26,6 +26,7 @@ const Charge := preload("res://scripts/beaux_sorts/charge.gd")
 const Eclair := preload("res://scripts/beaux_sorts/eclair.gd")
 const ArcsCorps := preload("res://scripts/beaux_sorts/arcs_corps.gd")
 const Sol := preload("res://scripts/beaux_sorts/sol.gd")
+const Souffle := preload("res://scripts/beaux_sorts/souffle.gd")
 
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
 const Barres := preload("res://scripts/beaux_sorts/barres.gd")
@@ -88,7 +89,7 @@ func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin: String, cam
 	if famille(chemin) != "feu":
 		return false
 	var au_sol := exploser(monde, centre, rayon, camp)
-	noter("boule de feu (%s) : nouvelle explosion, zone de %.1f m, anneau au sol %s" % [
+	noter("boule de feu (%s) : nouvelle explosion, zone de %.1f m, trace au sol %s" % [
 		camp, rayon, "de %.1f m" % au_sol if au_sol > 0.0 else "absent (trop haut)"])
 	return true
 
@@ -121,7 +122,7 @@ func famille(chemin: String) -> String:
 # --- Les effets ---------------------------------------------------------------
 
 ## Explosion de feu, à la taille exacte de sa zone de dégâts. Renvoie le rayon
-## de l'anneau au sol (0 : pas de sol sous l'explosion).
+## de sa trace au sol (0 : pas de sol sous l'explosion).
 func exploser(monde: Node3D, centre: Vector3, rayon: float, camp := "joueur") -> float:
 	var r: Dictionary = reglages["feu"]["explosion"]
 	var racine := racine_effet(monde, "BelleExplosion", centre, r["marque_s"])
@@ -130,6 +131,8 @@ func exploser(monde: Node3D, centre: Vector3, rayon: float, camp := "joueur") ->
 	var marqueur := Node3D.new()  # l'explosion ne compte que le temps du feu
 	racine.add_child(marqueur)
 	marqueur.create_tween().tween_callback(marqueur.queue_free).set_delay(r["boule_s"])
+	_partager_la_lumiere(racine, centre, rayon)
+	marqueur.set_meta(&"zone", [centre, rayon])
 	_explosions.append(marqueur)
 
 	# La boule d'abord ; le reste suit, image après image.
@@ -148,31 +151,82 @@ func exploser(monde: Node3D, centre: Vector3, rayon: float, camp := "joueur") ->
 	if pied.is_empty():
 		return 0.0
 	var au_sol := Sol.rayon_au_sol(rayon, centre.y - pied.position.y)
-	_poser_ensuite(3, racine, marquer.bind(racine, monde, centre, au_sol, "brulure", "feu", camp, {
-		"rayon_marque": au_sol * r["part_marque"], "duree_onde": r["onde_s"], "duree_anneau": r["anneau_s"],
-		"duree_braises": r["braises_s"], "duree_marque": r["marque_s"]}))
+	_poser_ensuite(3, racine, _trace_du_souffle.bind(racine, monde, centre, au_sol, camp, complete))
 	return au_sol
+
+
+# Plusieurs boules au même endroit : chacune éclaire moins, sinon l'image devient blanche.
+# Une boule seule garde toute sa lumière. Celles qui brûlent déjà baissent aussi.
+func _partager_la_lumiere(racine: Node3D, centre: Vector3, rayon: float) -> void:
+	var voisines := _explosions.filter(func(e: Node3D) -> bool:
+		var zone: Array = e.get_meta(&"zone")
+		return centre.distance_to(zone[0]) < (rayon + zone[1]) * 1.5)
+	var part := 1.0 / (1.0 + float(reglages["feu"]["explosion"]["ensemble"]) * mini(voisines.size(), 4))
+	racine.set_meta(&"part", part)
+	for voisine: Node3D in voisines:
+		var autre := voisine.get_parent()
+		autre.set_meta(&"part", minf(part, autre.get_meta(&"part")))
+		for feu: Array in autre.get_meta(&"feux", []):
+			if is_instance_valid(feu[0]):
+				feu[0].material_override = matiere(feu[1], "feu", feu[2], feu[3], feu[4] * autre.get_meta(&"part"))
+
+
+# Ce qui brûle dans une explosion, pour pouvoir le baisser ensuite.
+func _feu(racine: Node3D, texture: String, camp: String, opacite: float, energie: float,
+		options: Dictionary, allure: String) -> void:
+	var avec := matiere(texture, "feu", camp, opacite, energie * racine.get_meta(&"part"))
+	var p := particules(racine, avec, options, allure, true)
+	racine.set_meta(&"feux", racine.get_meta(&"feux", []) + [[p, texture, camp, opacite, energie]])
+
+
+# La zone se lit au sol : herbe roussie, brins couchés et braises jusqu'au bord exact,
+# fumée basse. Aucun anneau de couleur : le doré est réservé à la parade.
+func _trace_du_souffle(racine: Node3D, monde: Node3D, centre: Vector3, rayon: float, camp: String, complete: bool) -> void:
+	var r: Dictionary = reglages["feu"]["explosion"]
+	var t: Dictionary = r["trace"]
+	var braise := couleur("feu", camp, "milieu")
+	var sol: ArrayMesh = await marquer(racine, monde, centre, rayon, "brulure", "feu", camp, {
+		"rayon_marque": rayon * r["part_marque"], "duree_onde": r["onde_s"], "coeur": braise,
+		"duree_braises": r["braises_s"], "duree_marque": r["marque_s"], "graine": randf() * 50.0})
+	if sol == null:
+		return
+	var m := Souffle.poser(racine, sol, rayon, {"herbe": Color(t["herbe"]), "cendre": Color(t["cendre"]),
+		"braise": braise, "braise_mourante": couleur("feu", camp, "sombre"), "duree_onde": r["onde_s"],
+		"duree_braises": r["braises_s"], "duree": r["marque_s"]})
+	racine.create_tween().tween_method(func(age: float) -> void:
+		m.set_shader_parameter("age", age), 0.0, float(r["marque_s"]), r["marque_s"])
+	var points := Souffle.points_du_bord(sol, rayon, t["fumee_m"] * 0.45)
+	if not complete or points.is_empty():
+		return
+	var fumee := particules(racine, matiere("fumee", "", camp, 1.0, 1.0), {
+		"amount": clampi(roundi(t["fumees"] * rayon / Souffle.RAYON_D_UNE_COPIE), 4, 30),
+		"lifetime": t["fumee_s"], "lifetime_randomness": 0.4, "explosiveness": 0.75,
+		"emission_shape": CPUParticles3D.EMISSION_SHAPE_POINTS, "emission_points": points,
+		"scale_amount_min": t["fumee_m"] * 0.65, "scale_amount_max": t["fumee_m"], "angle_max": 360.0,
+		"direction": Vector3.UP, "spread": 40.0, "initial_velocity_min": 0.15, "initial_velocity_max": 0.45,
+		"color": Color(0.2, 0.19, 0.18, t["fumee_opacite"])}, "fumee", true)
+	fumee.sorting_offset = -2.0  # derrière le feu, devant le sol
 
 
 # Une grande explosion au centre et sa lumière. Tout reste dans la zone.
 func _coeur_d_explosion(racine: Node3D, rayon: float, camp: String) -> void:
 	var r: Dictionary = reglages["feu"]["explosion"]
-	_halo(racine, "feu", camp, rayon * r["part_eclair"], r["eclair_s"])
+	_feu(racine, "halo", camp, 0.0, 1.6, _eclat(rayon * r["part_eclair"], r["eclair_s"]), "eteint")
 	var boule: float = rayon * r["part_boule"]
-	particules(racine, matiere("explosion", "feu", camp, 1.0, 2.0), {
+	_feu(racine, "explosion", camp, 1.0, 2.0, {
 		"amount": 1, "lifetime": r["boule_s"], "scale_amount_min": boule * 2.0,
-		"scale_amount_max": boule * 2.0, "angle_max": 360.0}, "gonfle", true)
-	eclairer(racine, "feu", camp, r["lumiere"], rayon * 2.2, r["lumiere_s"])
+		"scale_amount_max": boule * 2.0, "angle_max": 360.0}, "gonfle")
+	eclairer(racine, "feu", camp, r["lumiere"] * pow(racine.get_meta(&"part"), 2.0), rayon * 2.2, r["lumiere_s"])
 
 
 func _petites_explosions(racine: Node3D, rayon: float, camp: String, complete: bool) -> void:
 	var r: Dictionary = reglages["feu"]["explosion"]
-	particules(racine, matiere("explosion_sombre", "feu", camp, 1.0, 1.5), {
+	_feu(racine, "explosion_sombre", camp, 1.0, 1.5, {
 		"amount": 7 if complete else 3, "lifetime": r["boule_s"] * 0.9, "lifetime_randomness": 0.35,
 		"scale_amount_min": rayon * 0.55, "scale_amount_max": rayon * 0.85, "angle_max": 360.0,
 		"direction": Vector3.UP, "spread": 100.0, "initial_velocity_min": rayon * 0.9,
 		"initial_velocity_max": rayon * 1.7, "damping_min": rayon * 2.2, "damping_max": rayon * 2.6,
-		"gravity": Vector3.UP}, "gonfle", true)
+		"gravity": Vector3.UP}, "gonfle")
 
 
 func _etincelles(racine: Node3D, rayon: float, camp: String, complete: bool) -> void:
@@ -257,7 +311,7 @@ func frapper(monde: Node3D, depart: Vector3, arrivee: Vector3, camp := "joueur",
 		"tache": 0.22, "epaisseur": 0.55, "duree_braises": 0.9, "energie": 2.2}, false)
 
 
-## Fin de course d'un tir sans zone : petit, et sans anneau.
+## Fin de course d'un tir sans zone : petit, et sans trace au sol.
 func petit_impact(monde: Node3D, point: Vector3, genre: String, camp: String) -> void:
 	var r: Dictionary = reglages[genre]["petit_impact"]
 	var racine := racine_effet(monde, "PetitImpact", point, 1.2)
@@ -394,20 +448,20 @@ func eclairer(racine: Node3D, genre: String, camp: String, force: float, portee:
 	t.tween_callback(l.queue_free)
 
 
-## Onde, braises et marque au sol. [param coupee] : la forme est une zone de
-## dégâts, coupée par les murs.
+## Herbe roussie, braises et marque au sol. [param coupee] : la forme est une zone de
+## dégâts, coupée par les murs. Renvoie le maillage posé, ou null.
 func marquer(racine: Node3D, monde: Node3D, centre: Vector3, rayon: float, texture: String,
-		genre: String, camp: String, valeurs: Dictionary, coupee := true) -> void:
+		genre: String, camp: String, valeurs: Dictionary, coupee := true) -> ArrayMesh:
 	# Un seul calcul par image : cinq boules au même instant feraient une saccade.
 	_tour_du_sol = maxi(_tour_du_sol + 1, Engine.get_process_frames())
 	var tour := _tour_du_sol
 	while Engine.get_process_frames() < tour:
 		await get_tree().process_frame
 	if not is_instance_valid(racine):
-		return
+		return null
 	var forme := Sol.maille(monde, centre, rayon, coupee)
 	if forme == null:
-		return
+		return null
 	var m := ShaderMaterial.new()
 	m.shader = SOL
 	m.set_shader_parameter("marque", _textures[texture])
@@ -426,6 +480,7 @@ func marquer(racine: Node3D, monde: Node3D, centre: Vector3, rayon: float, textu
 	var duree: float = valeurs["duree_marque"]
 	trace.create_tween().tween_method(func(age: float) -> void:
 		m.set_shader_parameter("age", age), 0.0, duree, duree)
+	return forme
 
 
 func noter(message: String) -> void:
@@ -435,9 +490,11 @@ func noter(message: String) -> void:
 
 
 func _halo(racine: Node3D, genre: String, camp: String, taille: float, duree: float) -> void:
-	particules(racine, matiere("halo", genre, camp, 0.0, 1.6), {
-		"amount": 1, "lifetime": duree, "scale_amount_min": taille * 2.0,
-		"scale_amount_max": taille * 2.0}, "eteint", true)
+	particules(racine, matiere("halo", genre, camp, 0.0, 1.6), _eclat(taille, duree), "eteint", true)
+
+
+func _eclat(taille: float, duree: float) -> Dictionary:
+	return {"amount": 1, "lifetime": duree, "scale_amount_min": taille * 2.0, "scale_amount_max": taille * 2.0}
 
 
 func _rectangle(forme: Vector2) -> QuadMesh:
@@ -603,6 +660,11 @@ func _prechauffer() -> void:
 		carre.mesh = _rectangle(Vector2.ONE * 0.2)
 		carre.material_override = m
 		temoin.add_child(carre)
+	var brins := MeshInstance3D.new()
+	brins.mesh = Souffle.modele()
+	brins.material_override = ShaderMaterial.new()
+	brins.material_override.shader = Souffle.SOUFFLE
+	temoin.add_child(brins)
 	var barre := MeshInstance3D.new()
 	barre.mesh = _rectangle(Vector2.ONE * 0.1)
 	var devant := ShaderMaterial.new()

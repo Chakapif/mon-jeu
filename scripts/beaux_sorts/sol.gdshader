@@ -1,5 +1,6 @@
-// Tout ce qu'un sort laisse au sol, en un seul dessin : l'onde qui court
+// Ce qu'un sort laisse au sol, en un seul dessin : l'herbe roussie en langues
 // jusqu'au bord exact de la zone, les braises, puis la marque qui s'efface.
+// Le relief du bord (brins couchés, mottes) est dans souffle.gdshader.
 // Le maillage suit le relief (scripts/beaux_sorts/sol.gd). UV : mètres depuis le
 // centre. COLOR.a : 0 là où la zone est coupée par un mur ou n'a pas de sol.
 shader_type spatial;
@@ -10,14 +11,14 @@ uniform vec3 couleur : source_color = vec3(1.0, 0.45, 0.1);
 uniform vec3 coeur : source_color = vec3(1.0, 0.9, 0.6);
 uniform float rayon = 1.0;          // bord de la zone, en mètres
 uniform float rayon_marque = 1.0;
-uniform float duree_onde = 0.0;     // 0 : pas d'onde (sort sans zone)
-uniform float duree_anneau = 1.0;   // le bord reste visible ce temps-là
+uniform float duree_onde = 0.0;     // le temps que le feu coure jusqu'au bord ; 0 : pas de zone
 uniform float duree_braises = 1.5;
 uniform float duree_marque = 6.0;
 uniform float noirceur = 0.75;
 uniform float tache = 0.0;          // roussi doux sous la marque
 uniform float epaisseur = 1.0;      // moins de 1 : les traits fins se voient de loin
 uniform float energie = 1.6;
+uniform float graine = 0.0;         // deux explosions ne roussissent pas pareil
 uniform float age = 0.0;
 
 void vertex() {
@@ -33,20 +34,34 @@ float grain(float angle, float d) {
 	return texture(marque, 0.3 + 0.4 * abs(fract(p) * 2.0 - 1.0)).r;
 }
 
+float alea(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float nuage(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(alea(i), alea(i + vec2(1.0, 0.0)), f.x),
+			mix(alea(i + vec2(0.0, 1.0)), alea(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void fragment() {
 	float d = length(UV) / rayon;
 	vec3 lumiere = vec3(0.0);
+	float brule = 0.0;
 	if (duree_onde > 0.0) {
 		float avance = clamp(age / duree_onde, 0.0, 1.0);
 		float front = 1.0 - (1.0 - avance) * (1.0 - avance);
-		float reste = 1.0 - smoothstep(duree_onde, duree_onde + duree_anneau, age);
-		float fin = max(fwidth(d), 0.004);
-		float dedans = 1.0 - smoothstep(front - fin, front, d);
-		float bord = smoothstep(front - 0.05, front - 0.015, d) * dedans;
-		float voile = smoothstep(front - mix(0.55, 0.22, avance), front, d) * dedans;
-		float feu = 0.55 + 0.9 * grain(atan(UV.y, UV.x) / PI, d);
-		lumiere = (mix(couleur, coeur, 0.55) * bord * mix(1.0, feu, 0.6)
-				+ couleur * voile * voile * 0.6 * feu) * reste * reste;
+		float gros = 0.6 * nuage(UV * 2.1 + graine) + 0.4 * nuage(UV * 5.3 + graine);
+		float fin = nuage(UV * 13.0 + graine);
+		// Des langues : la plupart vont jusqu'au bord, aucune ne le dépasse.
+		float bout = min(front, mix(0.84, 1.0, smoothstep(0.3, 0.55, gros)));
+		float dedans = 1.0 - smoothstep(bout - max(fwidth(d), 0.02), bout, d);
+		float pres_du_bord = smoothstep(0.55, 0.95, d);
+		brule = dedans * (0.25 + 0.35 * gros + 0.6 * pres_du_bord * smoothstep(0.25, 0.7, fin));
+		float couve = 1.0 - smoothstep(duree_braises * 0.2, duree_braises, age);
+		lumiere = couleur * dedans * pres_du_bord * smoothstep(0.62, 0.85, fin * 0.6 + gros * 0.4 + 0.12 * couve) * couve * couve;
 	}
 	vec4 m = texture(marque, UV / rayon_marque * 0.5 + 0.5);
 	float dans = step(max(abs(UV.x), abs(UV.y)), rayon_marque);
@@ -55,7 +70,7 @@ void fragment() {
 	roussi = tache * smoothstep(0.0, 0.6, roussi) * (0.6 + 0.8 * grain(atan(UV.y, UV.x) / PI, d));
 	float chaud = 1.0 - smoothstep(0.0, duree_braises, age);
 	lumiere += mix(couleur, coeur, trace * chaud * 0.6) * trace * trace * chaud * chaud;
-	float noir = max(pow(trace, epaisseur), min(roussi, 1.0)) * noirceur * (1.0 - smoothstep(duree_marque * 0.5, duree_marque, age));
+	float noir = max(max(pow(trace, epaisseur), min(roussi, 1.0)), min(brule, 1.0)) * noirceur * (1.0 - smoothstep(duree_marque * 0.5, duree_marque, age));
 	ALBEDO = (lumiere * energie + vec3(0.012, 0.010, 0.009) * noir) * COLOR.a;
 	ALPHA = noir * COLOR.a;
 }

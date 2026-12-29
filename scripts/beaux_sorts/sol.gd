@@ -31,7 +31,8 @@ static func sous(monde: Node3D, point: Vector3, descente := DESCENTE) -> Diction
 
 ## Maillage rond autour de [param centre] (repère du monde, centré sur
 ## l'origine : poser le nœud en [param centre]). null sans sol dessous.
-## [param coupee] : faux pour une simple marque, qui n'a pas de zone.
+## [param coupee] : faux pour une simple marque, qui n'a pas de zone. Une zone garde
+## aussi son relevé du sol (« pied », « releve », « herbe »), pour souffle.gd.
 static func maille(monde: Node3D, centre: Vector3, rayon: float, coupee := true) -> ArrayMesh:
 	var pied := sous(monde, centre, maxf(DESCENTE, rayon))
 	if pied.is_empty() or rayon <= 0.0:
@@ -46,9 +47,11 @@ static func maille(monde: Node3D, centre: Vector3, rayon: float, coupee := true)
 	regard.from = centre
 	var tranches := TRANCHES if coupee else 12
 	var anneaux := ANNEAUX if coupee else 2
+	var releve := PackedVector4Array()  # par tranche : trois hauteurs, puis les anneaux atteints
 	for i in tranches:
 		var direction := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / tranches)
 		var libre := true  # rien ne coupe encore cette direction
+		var ligne := Vector4.ZERO
 		for k in range(1, anneaux + 1):
 			var a_plat := direction * rayon * k / anneaux
 			var haut := Vector3(centre.x, pied.position.y, centre.z) + a_plat
@@ -66,6 +69,11 @@ static func maille(monde: Node3D, centre: Vector3, rayon: float, coupee := true)
 			points.append(point - centre + Vector3.UP * 0.05)
 			places.append(Vector2(a_plat.x, a_plat.z))
 			couleurs.append(Color(1, 1, 1, 1.0 if visible_ici and libre else 0.0))
+			if coupee:
+				ligne[k - 1] = point.y - centre.y
+				if visible_ici and libre:
+					ligne.w = k
+		releve.append(ligne)
 	var indices := PackedInt32Array()
 	for i in tranches:
 		var ici := 1 + i * anneaux
@@ -82,7 +90,20 @@ static func maille(monde: Node3D, centre: Vector3, rayon: float, coupee := true)
 	donnees[Mesh.ARRAY_INDEX] = indices
 	var forme := ArrayMesh.new()
 	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, donnees)
+	if coupee:
+		forme.set_meta("pied", pied.position.y - centre.y)
+		forme.set_meta("releve", releve)
+		forme.set_meta("herbe", _en_herbe(pied.collider))
 	return forme
+
+
+## Le terrain et les îles sont en herbe ; les dalles, les planchers et la pierre, non.
+static func _en_herbe(corps: Node) -> bool:
+	while corps != null:
+		if corps.name == &"Terrain" or corps.is_in_group("iles_volantes"):
+			return true
+		corps = corps.get_parent()
+	return false
 
 
 static func _rayon(monde: Node3D, depuis: Vector3, vers: Vector3) -> Dictionary:

@@ -249,12 +249,31 @@ func _tester_zone_exacte() -> void:
 			bord = maxf(bord, Vector2(point.x, point.z).length())
 		var annonce: float = trace.material_override.get_shader_parameter("rayon")
 		_verifier(absf(bord - annonce) < 0.01 and absf(bord - rayon) < 0.01,
-			"zone de %.1f m : anneau de %.2f m" % [rayon, bord])
+			"zone de %.1f m : trace de %.2f m" % [rayon, bord])
+		_verifier_souffle(_dernier("BelleExplosion"), rayon)
 		_verifier(dedans in blesses and not dehors in blesses,
 			"zone de %.1f m : blessé 0,15 m dedans, épargné 0,15 m dehors" % rayon)
 	_verifier(is_equal_approx(Sol.rayon_au_sol(5.0, 1.0), 5.0)
 		and is_equal_approx(Sol.rayon_au_sol(5.0, 5.0), 4.0) and Sol.rayon_au_sol(5.0, 8.0) == 0.0,
-		"explosion en l'air : l'anneau rétrécit comme la zone")
+		"explosion en l'air : la trace rétrécit comme la zone")
+
+
+# Brins et mottes vont jusqu'au bord exact, et pas plus loin. Mêmes calculs que souffle.gdshader.
+func _verifier_souffle(explosion: Node, rayon: float) -> void:
+	var souffle := explosion.get_node_or_null("Souffle") as MultiMeshInstance3D
+	_verifier(souffle != null, "zone de %.1f m : l'herbe se couche au bord" % rayon)
+	if souffle == null:
+		return
+	var donnees := souffle.multimesh.mesh.surface_get_arrays(0)
+	var loin := 0.0
+	var haut := 0.0
+	for i in donnees[Mesh.ARRAY_VERTEX].size():
+		var p: Vector3 = donnees[Mesh.ARRAY_VERTEX][i]
+		loin = maxf(loin, Vector2(rayon - donnees[Mesh.ARRAY_TEX_UV][i].y + p.x, p.z).length())
+		haut = maxf(haut, p.y)
+	_verifier(loin <= rayon + 0.01 and loin > rayon - 0.05, "zone de %.1f m : les brins s'arrêtent à %.2f m" % [rayon, loin])
+	_verifier(haut > 0.1, "la trace a du relief (%.2f m)" % haut)
+	_verifier(is_equal_approx(souffle.material_override.get_shader_parameter("rayon"), rayon), "le souffle a le rayon de la zone")
 
 
 func _tester_mur() -> void:
@@ -280,6 +299,12 @@ func _tester_mur() -> void:
 			caches += 1
 			faux += int(montre)
 	_verifier(caches > 5 and faux == 0, "derrière un mur, la zone n'est pas dessinée (%d points)" % caches)
+	var releve: PackedVector4Array = Sol.maille(_scene, centre, 5.0).get_meta("releve")
+	var passes := 0
+	for i in releve.size():
+		var vers := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / releve.size())
+		passes += int(vers.x * 5.0 > 1.2 and releve[i].w >= 3.0)
+	_verifier(releve.size() == Sol.TRANCHES and passes == 0, "derrière un mur, aucun brin ni aucune braise au bord")
 	mur.free()
 
 
@@ -379,7 +404,7 @@ func _tester_camps() -> void:
 		tir._frapper(_scene, tir.global_position)
 		await _images(2)
 		_verifier(_compter("PetitImpact") >= 1 and _compter("BelleExplosion") == 0,
-			"tir ennemi %s : petit impact, aucun anneau de zone" % chemin.get_file())
+			"tir ennemi %s : petit impact, aucune trace de zone" % chemin.get_file())
 
 
 func _tester_lumieres() -> void:
@@ -389,6 +414,8 @@ func _tester_lumieres() -> void:
 	_beaux._lampes = _beaux._lampes.filter(func(l) -> bool: return is_instance_valid(l))
 	_verifier(_beaux._lampes.size() <= int(_beaux.reglages["lumieres_max"]),
 		"6 explosions : %d lampes au plus" % _beaux._lampes.size())
+	var parts := _nommes("BelleExplosion").map(func(e: Node) -> float: return e.get_meta(&"part"))
+	_verifier(parts.max() < 0.6, "ensemble, chacune éclaire moins (%.2f au plus)" % parts.max())
 	# Étalées sur quelques images, elles finissent toutes, avec leur zone au sol.
 	var debut: int = _beaux._a_poser.size()
 	_verifier(debut > 20 and _premier("BelleExplosion").find_children("*", "CPUParticles3D", true, false).size() == 2,
