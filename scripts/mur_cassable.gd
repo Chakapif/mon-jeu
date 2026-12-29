@@ -33,6 +33,7 @@ const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Fissures := preload("res://scripts/fissures.gd")
 const Arche := preload("res://scripts/arche_chateau.gd")
+const PieceDeMaison := preload("res://scripts/piece_de_maison.gd")
 const Calques := preload("res://scripts/calques.gd")
 const GROUPE := "murs_cassables"
 const NOM := "Cassable"
@@ -75,10 +76,13 @@ static func rendre_cassable(corps: StaticBody3D, fiche: Dictionary) -> Node:
 	return mur
 
 
-## Ce qui se casse dans ce corps : le mur qu'il porte, ou lui-même ; sinon null.
+## Ce qui se casse dans ce corps : le mur qu'il porte, lui-même, ou la pièce de maison dont il
+## est le battant ; sinon null.
 static func de(corps: Node) -> Node:
 	if corps == null or corps.has_method("est_perce"):
 		return corps
+	if corps.get_parent() is PieceDeMaison:
+		return corps.get_parent()
 	return corps.get_node_or_null(NOM)
 
 
