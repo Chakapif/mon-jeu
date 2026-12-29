@@ -71,7 +71,11 @@ static func declarer(arbre: SceneTree) -> void:
 	_ajouter(arbre, "essais_lire", "la liste « à tester » du joueur : ce qui est coché, quand et comment",
 		_liste.bind(func(liste: Node, _recus: Dictionary) -> Dictionary: return liste.lire()), {}, LECTURE)
 	_ajouter(arbre, "essai_ajouter", "ajoute une ligne à la liste « à tester », ou remplace celle du même id",
-		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary: return liste.ajouter(recus)), {
+		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary:
+			for cle in ["commande", "lieu"]:
+				if recus[cle] == "":
+					recus.erase(cle)
+			return liste.ajouter(recus)), {
 		"texte": texte.call("ce que le joueur doit essayer ; facultatif avec une fiche", ""),
 		"fiche": texte.call("l'identifiant d'une fiche d'essai (scripts/bdd/data/fiches_essais/)", ""),
 		"id": texte.call("pour retrouver la ligne ensuite", ""),

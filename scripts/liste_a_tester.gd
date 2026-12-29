@@ -313,6 +313,9 @@ func _ecrire(chemin: String, contenu: String) -> bool:
 func _montrer() -> Array:
 	return lignes.map(func(ligne: Dictionary) -> Dictionary:
 		var montree := ligne.duplicate()
+		for cle in ["commande", "lieu"]:
+			if montree[cle].is_empty():
+				montree.erase(cle)  # une ligne sans bouton garde sa forme
 		montree["coche"] = false
 		montree.merge(_etats.get(ligne["id"], {}), true)
 		return montree)
