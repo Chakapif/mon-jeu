@@ -25,3 +25,4 @@ dans `assets/creatures/squelettes`.
 | `gestes_kk.py` | relève les gestes de KayKit une fois pour toutes (gestes.json) |
 | `verif.py` | relit un .glb fini et le photographie dans plusieurs gestes |
 | `prendre.py` | télécharge les modèles de départ |
+| `photo_jeu.gd` | photographie les sept ennemis dans le vrai jeu |
