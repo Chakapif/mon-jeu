@@ -116,5 +116,6 @@
 	"ameliorations": false,
 	"assauts": false,
 	"touche_5_etourdi": false,
-	"planeur": false
+	"planeur": false,
+	"chute_au_sol": false
 }
