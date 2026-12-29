@@ -45,6 +45,7 @@
 	"impact": false,
 	"combats_dynamiques": false,
 	"effets_heros": false,
+	"ennemis_agressifs": false,
 	"chemins_ennemis": false,
 	"ennemis_dans_les_tours": false,
 	"controles": false,

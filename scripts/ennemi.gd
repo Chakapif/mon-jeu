@@ -62,6 +62,7 @@ const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
 const CorpsReuni := preload("res://scripts/corps_reuni.gd")
@@ -153,6 +154,7 @@ var etat: Etat = Etat.REPOS:
 		etat = nouveau
 		if nouveau != ancien:
 			etat_change.emit(ancien, nouveau)
+var _vif: Node  # conduite_vive.gd (système « ennemis_agressifs »), ou null
 var _abandon := false  # RETOUR parce qu'il s'est trop éloigné de son poste
 var _patiente := false # à sa place, il attend debout (route_ennemi.gd)
 var _renonce := false  # RETOUR parce que le joueur était inaccessible
@@ -246,6 +248,7 @@ func _ready() -> void:
 	if donnees["taille_m"] > 0.0:
 		_prendre_du_volume(donnees["taille_m"])
 	CoupAnnonce.poser(self)
+	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
 	if Catalogue.systeme_actif("chemins_ennemis"):
 		route = RouteEnnemi.new(self)
@@ -359,7 +362,7 @@ func _clips_en_plus() -> Array:
 	var variete := _variete()
 	if variete.is_empty():
 		return danses
-	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses
+	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses + ConduiteVive.clips()
 	if anim_recul != "":
 		clips.append(anim_recul)
 	return clips
@@ -369,7 +372,7 @@ func _boucles_en_plus() -> Array:
 	var variete := _variete()
 	if variete.is_empty():
 		return []
-	return variete["repos"] + variete["poursuite"] + [anim_recul]  # le recul boucle
+	return variete["repos"] + variete["poursuite"] + ConduiteVive.boucles() + [anim_recul]  # le recul boucle
 
 
 ## Change le poste : il y revient après une poursuite et y réapparaît.
@@ -503,6 +506,8 @@ func _physics_process(delta: float) -> void:
 					_attaquer(delta, vers_joueur, a_portee)
 				else:
 					_tirer_et_garder_ses_distances(delta, vers_joueur, a_portee)
+				if _vif != null:
+					_vif.tourner(delta, vers_joueur)
 			Etat.TOUCHE:
 				_reaction -= delta
 				if _reaction <= 0.0:
@@ -855,7 +860,12 @@ func _degats_du_coup() -> int:
 
 
 func _voit_joueur() -> bool:
-	var requete := PhysicsRayQueryParameters3D.create(global_position + HAUTEUR_TIR,
+	return _verrait_joueur(global_position)
+
+
+## De [param ici], le verrait-il ?
+func _verrait_joueur(ici: Vector3) -> bool:
+	var requete := PhysicsRayQueryParameters3D.create(ici + HAUTEUR_TIR,
 		_joueur.global_position + HAUTEUR_TIR, Projectile.MASQUE_ENNEMI)
 	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
 	return touche.is_empty() or touche.collider == _joueur
