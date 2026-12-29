@@ -7,7 +7,8 @@ Avec Blender en module Python (bpy 5), environ 2 minutes :
     python3 outils/chateau_nord/forteresse.py            # tout, scène comprise
     python3 outils/chateau_nord/forteresse.py pan coin   # ces pièces-là seulement
 
-Les images viennent de matieres.py. La scène est réécrite en entier.
+Les images viennent de matieres.py. La scène est réécrite en entier : ce qui se règle à
+la main va ailleurs (scenes/chateau_nord/*.tscn).
 """
 import os
 import sys
@@ -15,6 +16,8 @@ import sys
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 from tours import *
+from cour import *
+from dedans import *
 
 ASSETS = os.path.abspath(os.path.join(ICI, "../../assets/chateau_nord"))
 SCENE = os.path.abspath(os.path.join(ICI, "../../scenes/chateau_nord.tscn"))
@@ -29,6 +32,11 @@ PIECES = {
 	"grande_tour": grande_tour,
 	"tour_de_guet": tour_de_guet,
 	"puits": puits,
+	"forge": forge,
+	"arene": arene,
+	"grande_salle": grande_salle,
+	"salle_du_guet": salle_du_guet,
+	"battant": battant,
 }
 
 DROIT, DEMI_TOUR = "1, 0, 0, 0, 1, 0, 0, 0, 1", "-1, 0, 0, 0, 1, 0, 0, 0, -1"
@@ -37,6 +45,15 @@ PROFIL = {"profil_m": "PackedVector2Array(0, 1.3, 1.4, 1.26, 1.5, 0.95, 6.2, 0.9
 PORTE_DE_COTE = '{"arche_faite": true, "ouverture_m": [2.4, 3.4], "gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.18, "demi_passage_m": 1.25}'
 GRANDE_PORTE = '{"ouverture_m": [3.0, 4.7], "gond_m": 1.55, "battant_m": 4.85, "recul_m": 2.7, "demi_passage_m": 2.75}'
 CREUX = {"deja_creux": "true"}
+
+
+def interieur(salle, matieres=""):
+	"""Ce que batiment_ouvert.gd met à la place des pièces KayKit de l'intérieur."""
+	return {**CREUX, "interieur": '{"scene": "res://scenes/chateau_nord/%s.tscn", "battant": "res://assets/chateau_nord/battant.glb", '
+		'"torche": "res://scenes/chateau_nord/torche.tscn"%s}' % (salle, matieres)}
+
+
+MARCHES = ', "matieres": {"Salle/Escalier": {"matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres"}}'
 # nom : pièce, orientation, x, z, modèle retourné (le dehors est alors vers +z), métadonnées
 PLACES = {
 	"Corner_NW": ("coin_escalier", DEMI_TOUR, 60, -30, False, {}),
@@ -51,8 +68,8 @@ PLACES = {
 	"Mur_Est_2": ("pan", VERS_EST, 120, 10, True, PROFIL),
 	"Mur_Ouest": ("pan", VERS_EST, 60, 10, False, PROFIL),
 	"Porte_Ouest": ("porte_ouest", VERS_EST, 60, -10, False, {"porte": GRANDE_PORTE}),
-	"Donjon": ("grande_tour", DROIT, 105, 0, False, CREUX),
-	"Tour_Guet": ("tour_de_guet", DROIT, 70, 16, False, CREUX),
+	"Donjon": ("grande_tour", DROIT, 105, 0, False, interieur("grande_salle")),
+	"Tour_Guet": ("tour_de_guet", DROIT, 70, 16, False, interieur("salle_du_guet", MARCHES)),
 	"Puits": ("puits", DROIT, 70, -20, False, {}),
 }
 
