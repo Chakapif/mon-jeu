@@ -11,7 +11,7 @@
 		},
 		"vorndrak": {
 			"_": "Tout son feu est vert-de-gris : sa signature (choix de l'utilisateur, 28 décembre). Suie et vent.",
-			"feu": "26785a", "coeur": "93d6b6", "braise": "2c8a66", "fumee": "1d2420", "couve": "7f8d80", "poussiere": "675c46", "roche": "77756a", "brin": "5e5a2a",
+			"feu": "26785a", "coeur": "93d6b6", "braise": "2c8a66", "fumee": "1d2420", "couve": "7f8d80", "poussiere": "675c46", "roche": "77756a", "brin": "5e5a2a", "eau": "24484a", "ecume": "c9ddd4", "vapeur": "b4c2bb",
 			"teinter": 1.0,
 			"sol": { "teinte_herbe": "8f9a76", "teinte_terre": "8f7d62", "seche": "6c5f2c", "suie": "0a0c0a", "braise": "2c8a66", "vive": "6fd0a4" }
 		}
@@ -50,11 +50,13 @@
 		},
 		"mur": {
 			"_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes ; « flamme_large » : leur largeur, pour une hauteur de 1. « fumee_opacite » : pour un seul mur ; à plusieurs, chacun fume moins.",
-			"leve_m": 1.5, "fumees_par_point": 6, "fumee_opacite": 0.42, "gravats_par_point": 3, "flammes_par_point": 4, "flamme_m": [7.0, 11.5], "flamme_large": [0.5, 0.72], "roule_par_point": 0, "energie": 1.1, "lampe": 1.2, "jet": 150, "rayon": { "bouche_m": 0.4, "bout_m": 1.5 }
+			"leve_m": 1.5, "fumees_par_point": 6, "fumee_opacite": 0.42, "gravats_par_point": 3, "flammes_par_point": 4, "flamme_m": [7.0, 11.5], "flamme_large": [0.5, 0.72], "roule_par_point": 0, "energie": 1.1, "lampe": 1.2, "jet": 150, "rayon": { "bouche_m": 0.4, "bout_m": 1.5 },
+			"eau": { "vapeurs_par_point": 3, "gouttes_par_point": 4, "opacite": 0.5, "bouillon_m": 0.4 }
 		},
 		"flaque": {
 			"_": "Le feu que laisse un piqué : le même dessin, plus bas.",
-			"leve_m": 0.25, "fumees_par_point": 0, "fumee_opacite": 0.0, "gravats_par_point": 2, "flammes_par_point": 6, "flamme_m": [2.2, 4.6], "flamme_large": [0.6, 0.85], "roule_par_point": 0, "energie": 1.1, "lampe": 0.4
+			"leve_m": 0.25, "fumees_par_point": 0, "fumee_opacite": 0.0, "gravats_par_point": 2, "flammes_par_point": 6, "flamme_m": [2.2, 4.6], "flamme_large": [0.6, 0.85], "roule_par_point": 0, "energie": 1.1, "lampe": 0.4,
+			"eau": { "vapeurs_par_point": 5, "gouttes_par_point": 6, "opacite": 0.5, "bouillon_m": 0.4 }
 		},
 		"meteore": {
 			"scene": "meteore", "geste": "esquiver", "morceau_m": 0.8, "epaisseur_m": 0.5, "levees": 0.4, "reste_s": 6.5,
