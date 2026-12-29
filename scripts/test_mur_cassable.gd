@@ -124,6 +124,20 @@ func _longueur(route: PackedVector3Array) -> float:
 	return total
 
 
+# Godot refait la carte en tâche de fond : elle change 2 à 20 images plus tard, selon la
+# charge de la machine. On attend qu'elle ait changé depuis [param avant], puis se taise.
+func _carte_a_jour(navigation: Node, avant: int) -> void:
+	var tour := avant
+	var calme := 0
+	for i in 600:
+		await process_frame
+		var ici: int = NavigationServer3D.map_get_iteration_id(navigation._carte)
+		calme = calme + 1 if ici == tour else 0
+		tour = ici
+		if tour != avant and calme >= 10:
+			return
+
+
 func _tester_les_chemins() -> void:
 	print("-- Les ennemis en tiennent compte --")
 	for gros in [false, true]:
@@ -135,12 +149,14 @@ func _tester_les_chemins() -> void:
 		var a := _pres(COTE, 0, 9)
 		var b := _pres(COTE, 0, -9)
 		var ouvert := _longueur(navigation.chemin(a, b))
+		var tour: int = NavigationServer3D.map_get_iteration_id(navigation._carte)
 		_mur.reparer()
-		await _images(5)
+		await _carte_a_jour(navigation, tour)
 		var ferme := _longueur(navigation.chemin(a, b))
+		tour = NavigationServer3D.map_get_iteration_id(navigation._carte)
 		for i in int(_mur.reglages["coups"]):
 			_mur.encaisser(1, _pres(COTE, 2, 1), -_mur.pan.global_basis.z)
-		await _images(5)
+		await _carte_a_jour(navigation, tour)
 		var nom := "un gros" if gros else "un ennemi ordinaire"
 		_verifier(navigation.est_prete() and ouvert > 15.0 and ouvert < 21.0 and ferme > ouvert + 1.0,
 			"%s : %.1f m par la brèche, %.1f m quand le mur est entier" % [nom, ouvert, ferme])
