@@ -17,10 +17,10 @@ from allees import _distance
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "chateau_nord")
 N, COTE, CX, CZ = 1024, 68.0, 90.0, 0.0
 PASSAGES = [(60, -10, 5.0), (93.7, -30, 4.0), (93.7, 30, 4.0)]  # portes : la terre déborde dehors (m)
-# x, z, rayon, allongement, angle (degrés) : hors des étals et de ce qui se casse.
-FLAQUES = [(65.6, -8.2, 1.5, 1.6, 20), (71.5, -8.6, .9, 1.4, -30), (72.6, -17.6, 1.3, 1.3, 60), (88.4, -7.4, 1.6, 1.9, 12),
-	(90.8, 5.6, 1.4, 1.5, -40), (84.6, 12.6, 1.8, 1.7, 25), (75.2, 7.2, 1.2, 1.5, -15), (94.6, 16.8, 1.0, 1.8, 80),
-	(94.4, -13.6, .9, 1.4, 70), (66.6, 5.2, 1.0, 1.5, 40), (109.5, 18.5, 1.5, 1.4, 10), (99.5, 12.2, 1.1, 1.6, -20)]
+# x, z, rayon, allongement, angle (degrés) : cinq en tout, de deux tailles, hors des étals et de ce qui se casse.
+GRANDE, PETITE = 1.05, .62
+FLAQUES = [(66.3, -7.0, GRANDE, 1.3, 20), (88.6, -7.6, GRANDE, 1.5, 12), (84.6, 12.6, GRANDE, 1.4, 25),
+	(75.2, 6.6, PETITE, 1.5, -15), (95.4, 13.4, PETITE, 1.4, 70)]
 PAILLES = [(64.8, -20.4, 2.6), (66.0, -17.0, 1.2), (99.0, 18.4, 2.4), (80.6, -14.4, 1.8), (74.4, -11.6, 1.2), (86.4, -12.2, 1.4),
 	(63.8, -5.6, 1.3), (65.0, -13.8, 1.4), (92.6, -15.2, 1.6), (92.4, -19.0, 1.4)]
 ORNIERES = [[(54, -10), (66, -10), (67.4, -14), (65.4, -17.5)], [(66, -10), (74, -7.5), (82, -1), (89, 8), (97, 16), (99, 19)]]
@@ -57,7 +57,7 @@ def _segments(points, x, z):
 def masque():
 	u = (np.arange(N) + .5) / N * COTE - COTE / 2
 	x, z = np.meshgrid(CX + u, CZ + u)
-	taches, fin = bruit(90, 1), bruit(22, 2)
+	taches, fin, bord = bruit(90, 1), bruit(22, 2), bruit(13, 7, etages=5)
 	dedans = np.minimum(30 - np.abs(x - 90), 30 - np.abs(z))
 	for px, pz, r in PASSAGES:
 		dedans = np.maximum(dedans, r - np.hypot(x - px, z - pz) + (fin - .5) * 3.0)
@@ -67,17 +67,17 @@ def masque():
 		a = math.radians(angle)
 		dx, dz = x - px, z - pz
 		d = np.hypot((dx * math.cos(a) + dz * math.sin(a)) / long, -dx * math.sin(a) + dz * math.cos(a)) / r
-		eau = np.maximum(eau, np.clip(1.45 - d + (fin - .5) * .9 + (taches - .5) * .8, 0, 1))
+		eau = np.maximum(eau, np.clip(1.30 - d * .8 + (bord - .5) * 2.6, 0, 1) * (1 - seuil(1.5, 2.1, d)))  # des langues et des îlots
 	for points in ORNIERES:
 		d = np.abs(_segments(points, x, z) - .82)
-		eau = np.maximum(eau, (1 - seuil(.03, .17, d)) * (.24 + .3 * seuil(.45, .75, taches)))
+		eau = np.maximum(eau, (1 - seuil(.03, .17, d)) * (.20 + .16 * seuil(.45, .75, taches)))
 	pas = 4  # la distance aux allées, un point sur quatre
 	gros = np.array([[_distance(float(x[j, i]), float(z[j, i])) for i in range(0, N, pas)] for j in range(0, N, pas)])
 	allee = np.asarray(Image.fromarray(gros.astype("float32")).resize((N, N), Image.BILINEAR))
 	passage = np.clip((1 - seuil(-.2, 5.0, allee)) * .8 + taches * .45 - .1, 0, 1)
 	paille = np.zeros((N, N))
 	for px, pz, r in PAILLES:
-		paille = np.maximum(paille, 1 - seuil(.25, 1.15, np.hypot(x - px, z - pz) / r + (fin - .5) * .5))
+		paille = np.maximum(paille, 1 - seuil(.25, 1.15, np.hypot(x - px, z - pz) / r + (bord - .5) * 1.5))
 	image = np.stack([eau, passage, paille, terre], -1)
 	Image.fromarray((image * 255 + .5).astype("uint8"), "RGBA").save(f"{SORTIE}/sol_masque.webp", quality=90, method=6)
 	print("masque : %.1f %% d'eau" % (100 * (eau > .5).mean()))

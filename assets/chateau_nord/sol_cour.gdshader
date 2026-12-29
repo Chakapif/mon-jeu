@@ -10,7 +10,8 @@ uniform sampler2D brindilles : source_color, filter_linear_mipmap_anisotropic, r
 uniform vec4 place = vec4(90.0, 0.0, 68.0, 68.0); // milieu x et z, côtés (m), dans le monde
 uniform vec3 teinte : source_color = vec3(0.70, 0.66, 0.62);
 uniform vec3 teinte_paille : source_color = vec3(0.72, 0.69, 0.64);
-uniform vec3 ciel : source_color = vec3(0.25, 0.235, 0.32); // ce que l'eau renvoie, vue de loin : le ciel violet, grisé
+uniform vec3 boue : source_color = vec3(0.25, 0.22, 0.18); // l'eau trouble, là où elle est profonde
+uniform vec3 ciel : source_color = vec3(0.265, 0.25, 0.28); // ce que l'eau renvoie, vue de loin : le ciel violet, grisé
 uniform float traces = 1.0;  // force des traces de pas
 uniform float eau = 1.0;     // 0 : cour sèche
 varying vec2 monde;
@@ -43,14 +44,16 @@ void fragment() {
 	float brins = smoothstep(0.0, 0.12, brin.a - 1.02 + m.b * 0.95);
 	col = mix(col, brin.rgb * teinte_paille, brins);
 	// L'eau remplit d'abord les creux ; autour, la terre reste sombre et mouillée.
-	float niveau = m.r * eau - (haut - 0.35) * 0.35 + p.b * marque * 0.12;
-	float mouille = smoothstep(0.12, 0.48, niveau);
-	float flaque = smoothstep(0.50, 0.58, niveau);
-	col *= 1.0 - 0.52 * mouille;
+	float niveau = m.r * eau - (haut - 0.35) * 0.9 + p.b * marque * 0.20;
+	float mouille = smoothstep(0.18, 0.50, niveau);
+	float flaque = smoothstep(0.50, 0.60, niveau);
+	float fond = smoothstep(0.55, 1.0, niveau);
+	col *= 1.0 - 0.38 * mouille;
 	float rasant = pow(1.0 - clamp(dot(VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0, 1.0), 3.0);
-	col = mix(col, mix(col * 0.55, ciel, 0.10 + 0.80 * rasant), flaque);
+	// On devine la terre au fond, de moins en moins vers le milieu et vue de loin.
+	col = mix(col, mix(mix(col, boue, 0.15 + 0.38 * fond), ciel, 0.55 * rasant), flaque);
 	ALBEDO = col;
-	SPECULAR = mix(0.25, 0.6, flaque);
+	SPECULAR = mix(0.25, 0.5, flaque);
 	ROUGHNESS = mix(mix(0.95, 0.55, mouille), 0.09, flaque);
 	vec3 droit = normalize(vec3(n.x, 1.0, -n.y) * vec3(1.0 - flaque, 1.0, 1.0 - flaque));
 	NORMAL = normalize((VIEW_MATRIX * vec4(droit, 0.0)).xyz);
