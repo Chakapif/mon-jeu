@@ -45,6 +45,21 @@ vec3 teinte(float c) {
 	return mix(t, mix(couleur, vec3(1.0), 0.15), clamp((c - 0.66) / 0.34, 0.0, 1.0));
 }
 
+#ifdef REFLET
+varying vec3 ici;
+
+void vertex() {
+	ici = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	float c = chaleur(texture(braises, UV).rgb);
+	// La chaleur de l'air trouble l'image : elle se défait par taches, jamais en entier.
+	float trouble = nuage(ici.xz * 1.6 + vec2(TIME * 0.5, -TIME * 0.4)) * 0.65 + nuage(ici.xz * 5.0 - TIME * 0.7) * 0.35;
+	ALBEDO = mix(mix(bord, couleur, 0.55), mix(couleur, vec3(1.0), 0.35), clamp(c * 1.4, 0.0, 1.0));
+	ALPHA = opacite * (0.38 + 0.45 * smoothstep(0.25, 0.7, trouble) + 0.35 * c);
+}
+#else
 void fragment() {
 	float c = chaleur(texture(braises, UV).rgb);
 	// Le vent court sur les braises : elles rougissent et retombent, jamais toutes ensemble.
@@ -65,3 +80,4 @@ void fragment() {
 	ALPHA = opacite;
 #endif
 }
+#endif

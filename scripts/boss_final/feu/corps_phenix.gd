@@ -14,6 +14,7 @@ extends Node3D
 const Phenix := preload("res://scripts/boss_final/feu/phenix.gd")
 const PLUMES := preload("res://scripts/boss_final/feu/plumes_brulees.gdshader")
 const PLUMES_FANTOME := preload("res://scripts/boss_final/feu/plumes_fantome.gdshader")
+const PLUMES_REFLET := preload("res://scripts/boss_final/feu/plumes_reflet.gdshader")
 
 var _fiche: Dictionary = ReglagesBossFinal.lire("corps_phenix")
 var _envergure := 9.0
@@ -98,12 +99,12 @@ func reflet() -> Node3D:
 	image.skin = _peau.skin
 	image.transform = _modele.transform * _dans(_modele, _peau)
 	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var pale := StandardMaterial3D.new()
-	pale.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pale.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-	pale.cull_mode = BaseMaterial3D.CULL_DISABLED
-	pale.albedo_color = Color(1.0, 0.95, 0.75, 0.55)
-	image.material_override = pale
+	var lueur := ShaderMaterial.new()
+	lueur.shader = PLUMES_REFLET
+	for nom in ["braises", "couleur", "bord"]:
+		lueur.set_shader_parameter(nom, _matiere.get_shader_parameter(nom))
+	lueur.set_shader_parameter("opacite", float(_fiche["force_du_reflet"]))
+	image.material_override = lueur
 	racine.add_child(image)
 	# Une fois dans l'arbre : le chemin vers le squelette n'existe pas avant.
 	image.tree_entered.connect(func() -> void: image.skeleton = image.get_path_to(_squelette), CONNECT_DEFERRED)
