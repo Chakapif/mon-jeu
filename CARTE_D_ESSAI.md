@@ -26,6 +26,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cascades | jouable |
 | Chat qui défile et aide par familles | jouable |
 | Le château se casse et se répare | en préparation |
+| Gardiens qui contournent les arbres | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
 | Le dragon volant mort tombe par terre | jouable |
@@ -55,11 +56,13 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
+| Effets préparés pendant le chargement | jouable |
 | Éléphant de guerre, version sauvage | jouable |
 | Éléphant de guerre | jouable |
 | Mélusine l'enchanteresse | jouable |
 | Squelettes plus vifs | jouable |
 | Les ennemis entrent te chercher | jouable |
+| Ennemis debout : moins de calculs | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
@@ -84,6 +87,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sensation d'impact | jouable |
 | Infernal | jouable |
 | Longue-vue : voler et viser | jouable |
+| Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
@@ -119,10 +123,12 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Reflets sur le métal | jouable |
+| Finesse et rythme de l'image | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Le retour du sorcier | jouable |
 | Le rocher qui roule | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
+| Signes en fer forgé | jouable |
 | Sol gris et herbe sèche | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
@@ -131,6 +137,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les textes parlent du clic droit, plus de F | jouable |
 | Le style de l'interface : fer et parchemin | jouable |
 | Tireurs à distance | jouable |
+| Ton fantôme | jouable |
 | Tour de guet ouverte, on monte au sommet | jouable |
 | Tours du dôme ouvertes, on monte au cristal | jouable |
 | Tours du dôme en vieille pierre | jouable |
@@ -147,6 +154,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
+| Vraie poussière | jouable |
 | Attaques des gardiens : le sol se fend | jouable |
 
 ## Changer la partie sans fermer le jeu
@@ -488,6 +496,16 @@ Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Troi
 | le même temps, pour la porte de droite (s) | 12 | 12 | `scripts/bdd/data/chateau_cassable.json` |
 | une porte abîmée se remet seule après (s) | 20 | 20 | `scripts/bdd/data/chateau_cassable.json` |
 | coups pour percer un mur | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
+
+## Gardiens qui contournent les arbres
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Sur les îles volantes, le monstre ne reste plus bloqué contre un arbre ou un rocher : il en fait le tour, avec le même calcul de chemin que les autres ennemis.
+
+- **Où** : Sur les îles volantes ; le plus net : la quatrième, la plus grande avant le sommet.
+- **Comment l'essayer** : Monter jusqu'à la quatrième île et garder un arbre ou un rocher entre le monstre et toi. Éteint avec F1, puis la carte rouverte, il va de nouveau tout droit.
+- **Pour le mettre dans le jeu** : Avec les gardiens des îles, ajouter "jeu" à la ligne « chemins_des_iles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
 
 ## Ennemis qui trouvent leur chemin
 
@@ -918,10 +936,10 @@ Les os volent quand un squelette meurt.
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont chacun leur traînée, plus forte pour le tir puissant. Au point touché : un éclat bref, des étincelles étirées, des morceaux d'os et de la poussière. Le dash fend l'air et soulève la poussière, au départ et là où il freine. Un coup paré fait jaillir une gerbe d'étincelles. Un ennemi projeté soulève la terre. Sous un gros coup annoncé, le sol noircit et se fend ; un mince liseré remplace le disque jaune : or, le bouclier l'arrête ; braise, il faut s'écarter. Rien ne change aux dégâts ni aux portées.
+L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont chacun leur traînée, plus forte pour le tir puissant. Au point touché : un éclat bref, des étincelles étirées, des morceaux d'os et de la poussière. Le dash fend l'air et soulève la poussière, au départ et là où il freine. Un coup paré fait jaillir une gerbe d'étincelles. Un ennemi projeté soulève la terre. Sous un gros coup annoncé, le sol noircit et se fend, à la place du disque jaune. Une lumière or pâle en monte : le bouclier l'arrête ; un bord de braise : il faut s'écarter. À la place du cercle rouge, l'ennemi choisi a une couronne en relief à ses pieds, dans sa matière : terre et éclats d'os sous un squelette, sol tassé sous l'éléphant, plumes et vent sous un dragon. Rien ne change aux dégâts ni aux portées.
 
 - **Où** : Partout sur la carte d'essai, contre un boss aussi.
-- **Comment l'essayer** : Frapper un squelette à l'épée puis à l'arc, avec 1 pour le gros coup. Faire un dash avec 3. Lever le bouclier avec 2 juste avant qu'il frappe.
+- **Comment l'essayer** : Frapper un squelette à l'épée puis à l'arc, avec 1 pour le gros coup. Faire un dash avec 3. Lever le bouclier avec 2 juste avant qu'il frappe. Choisir un ennemi avec Tab, puis un autre.
 - **Pour le mettre dans le jeu** : Mettre "effets_heros": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "impact".
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -930,12 +948,23 @@ L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont cha
 | Lame : combien de temps sa trace reste (s) | 0.14 | 0.14 | `scripts/bdd/data/effets_heros.json` |
 | Flèche : largeur de la traînée (m) | 0.09 | 0.09 | `scripts/bdd/data/effets_heros.json` |
 | Parade : nombre d'étincelles | 60 | 60 | `scripts/bdd/data/effets_heros.json` |
+| Ennemi choisi : rayon de la couronne (m) | 0.85 | 0.85 | `scripts/bdd/data/marqueur_cible.json` |
+
+## Effets préparés pendant le chargement
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Contre les arrêts de l'image en plein combat : les portails et les acteurs de la vague 10, les zones d'attaque des gardiens des îles et le décor vu à la longue-vue sont dessinés une première fois derrière l'écran « Chargement… ». Le chargement dure un peu plus longtemps.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Dès le début de la partie, ouvrir la longue-vue, puis taper /vague 10 : l'image ne doit plus s'arrêter plusieurs secondes. F1 l'éteint ; à comparer après avoir fermé puis relancé le jeu, car une matière déjà vue reste prête.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "effets_prepares" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Éléphant de guerre, version sauvage
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Ni sa vie, ni ses dégâts, ni sa vitesse ne changent.
+Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Avant sa charge, plus de couloir rouge : la terre tremble, se fend et se soulève devant lui, avec des pierres et de la poussière, exactement là où il va passer. Sa charge enlève 25 % de la vie au plus, même dans une vague avancée. Ni sa vie, ni sa vitesse, ni le temps d'annonce ne changent.
 
 - **Où** : Tous les éléphants de la carte d'essai. Celui de Jeanzantest garde son allure d'avant, sauf si « elephant_sauvage » est allumé dans le dossier de cette carte : c'est permis.
 - **Comment l'essayer** : Se placer devant un mur, attendre sa charge, s'écarter, puis le frapper tant qu'il a les genoux pliés.
@@ -945,7 +974,9 @@ Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fe
 |---|---|---|---|
 | sonné contre un mur (s) | 6 | 6 | `scripts/bdd/data/pnjs.json` |
 | distance de sa tête au mur (m) | 0.2 | 0.2 | `scripts/bdd/data/pnjs.json` |
+| part de la vie que sa charge enlève au plus | 0.25 | 0.25 | `scripts/bdd/data/pnjs.json` |
 | son modèle | res://assets/creatures/elephant_sauvage/elephant_sauvage.glb | res://assets/creatures/elephant_sauvage/elephant_sauvage.glb | `scripts/bdd/data/pnjs.json` |
+| hauteur des mottes qui se lèvent devant lui (m) | 0.3 | 0.3 | `scripts/bdd/data/effets_zone.json` |
 
 ## Éléphant de guerre
 
@@ -1024,6 +1055,16 @@ Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les 
 |---|---|---|---|
 | Temps pour forcer la porte, seul (s) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
 | Où ils marchent à l'intérieur (zone_des_ennemis, entree_dehors, entree_dedans) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
+
+## Ennemis debout : moins de calculs
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : un ennemi immobile ne cherche plus de murs ni de pentes à chaque pas de physique. Le sol sous ses pieds est regardé dix fois par seconde. Poussé, déplacé ou dès qu'il repart : tout de suite.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Rien ne doit se voir : se battre contre un groupe, le pousser, le faire tomber d'un mur. F1 l'éteint pour les ennemis qui apparaissent ensuite.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "ennemis_debout" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Ennemis qui s'entraident
 
@@ -1182,26 +1223,30 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
-| Ogre : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Tisseuse : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Élémentaire : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
-| Géant : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Portail : distance voulue avec un pont (m) | 9 | 9 | `scripts/bdd/data/gardiens_realistes.json` |
+| Frappe au sol (Brute) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Bond (Tisseuse) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Balayage (Fléau, Ossuaire) : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
 **État** : jouable (suivi : [#657](https://github.com/Chakapif/mon-jeu/issues/657))
 
-Le yéti laisse sa place à la Tisseuse, une bête à dix pattes griffues. Elle marche et se tourne sans glisser, se dresse pattes levées avant de bondir, sursaute quand on la touche, et ses pattes se replient quand elle meurt. Ses attaques, sa vie et ses durées sont celles du yéti. Les trois autres gardiens attendent leur nouveau corps.
+Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l'Ossuaire balaient devant eux, le Cerf écorché et le Passeur d'âmes font pleuvoir le feu, la Brute enchaînée frappe le sol. Leurs pieds ne glissent pas, leur geste montre toute l'annonce, un coup les secoue sans les arrêter. Attaques, vies et durées sont celles des anciens monstres.
 
 - **Où** : Sur les îles volantes.
-- **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île : elle sort une fois sur quatre environ.
+- **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île : chacune a sa créature, dans un ordre tiré au sort à chaque nouvelle partie.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "gardiens_realistes" dans scripts/bdd/data/systemes_reserves.json et mettre "gardiens_realistes": true dans scripts/bdd/data/systemes.json (il faut aussi "gardiens_iles").
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Tisseuse : taille (m) | 2.3 | 2.3 | `scripts/bdd/data/gardiens_realistes.json` |
-| Tisseuse : se tourne à (rad/s) | 6 | 6 | `scripts/bdd/data/gardiens_realistes.json` |
-| Tisseuse : durée de sa chute (s) | 1.5 | 1.5 | `scripts/bdd/data/gardiens_realistes.json` |
+| Fléau : taille (m) | 3.5 | 3.5 | `scripts/bdd/data/gardiens_realistes.json` |
+| Cerf : taille (m) | 3.4 | 3.4 | `scripts/bdd/data/gardiens_realistes.json` |
+| Brute : taille (m) | 3.4 | 3.4 | `scripts/bdd/data/gardiens_realistes.json` |
+| Passeur : taille (m) | 3 | 3 | `scripts/bdd/data/gardiens_realistes.json` |
+| Ossuaire : taille (m) | 4 | 4 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Un géant au hasard dans les vagues
 
@@ -1367,7 +1412,7 @@ Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est r
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
 
-Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs. On marche, on saute et on se cogne exactement aux mêmes endroits.
+Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs, tendus d'un pilier à l'autre. On marche, on saute et on se cogne exactement aux mêmes endroits.
 
 - **Où** : Sur les îles volantes, autour du lac ; aussi le tremplin du départ et celui du donjon.
 - **Comment l'essayer** : Monter l'escalier des îles jusqu'au sommet. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
@@ -1379,6 +1424,7 @@ Les îles volantes en vraie roche brisée, avec des racines qui pendent et des p
 | Épaisseur de la brume | 0.42 | 0.42 | `scripts/bdd/data/iles_realistes.json` |
 | Pierres qui tombent, par île | 4 | 4 | `scripts/bdd/data/iles_realistes.json` |
 | Force des éclairs | 1.1 | 1.1 | `scripts/bdd/data/iles_realistes.json` |
+| Barrière d'un pont : passage, chapiteau, voûte et tige (m) | { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5] } | { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5] } | `scripts/bdd/data/iles_realistes.json` |
 | Couleur de la roche | [2.7, 2.65, 2.6, 0.5] | [2.7, 2.65, 2.6, 0.5] | `scripts/bdd/data/iles_realistes.json` |
 
 ## Îles volantes
@@ -1453,6 +1499,26 @@ Un outil de MJ, donné au début de chaque partie, qui se prend en main à la pl
 | zoom de la première visée (crans de molette) | 4 | 4 | `scripts/bdd/data/longue_vue.json` |
 | effet d'un cran de molette sur le zoom | 1.2 | 1.2 | `scripts/bdd/data/longue_vue.json` |
 | inclinaison de la vue reculée (degrés) | 60 | 60 | `scripts/bdd/data/longue_vue.json` |
+
+## Un loup à sauver
+
+**État** : jouable (suivi : [#465](https://github.com/Chakapif/mon-jeu/issues/465))
+
+Trois squelettes s'acharnent sur un loup. Eux battus, une potion de vie le relève, et il te suit. Il mord l'ennemi que tu as choisi, pour un dixième de tes dégâts, et le ralentit par moments. Il ne se mêle pas des boss : il s'assied et attend.
+
+- **Où** : En forêt, à une cinquantaine de mètres du départ, au sud du chemin du château.
+- **Comment l'essayer** : Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il est perdu. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « loup_compagnon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir l'endroit du sauvetage pour cette carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| endroit du sauvetage | [25.0, 0.0, 40.0] | [25.0, 0.0, 40.0] | `scripts/bdd/data/loup.json` |
+| qui le garde | ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur"] | ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur"] | `scripts/bdd/data/loup.json` |
+| part des dégâts du héros | 0.1 | 0.1 | `scripts/bdd/data/loup.json` |
+| attente entre deux morsures (s) | 2.4 | 2.4 | `scripts/bdd/data/loup.json` |
+| vitesse de la proie retenue | 0.5 | 0.5 | `scripts/bdd/data/loup.json` |
+| coups avant de tomber | 7 | 7 | `scripts/bdd/data/loup.json` |
+| vitesse de course (m/s) | 12 | 12 | `scripts/bdd/data/loup.json` |
 
 ## Lumière spatiale
 
@@ -1641,15 +1707,16 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 
 **État** : jouable (suivi : [#719](https://github.com/Chakapif/mon-jeu/issues/719))
 
-Dans l'eau profonde, le héros avance à 40 % de son allure. Moins profond, il a pied et rien ne change. Les ennemis, eux, ne ralentissent pas.
+Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse.
 
 - **Où** : Le lac des îles, et toute eau profonde de la carte d'essai.
-- **Comment l'essayer** : Entrer dans le lac en courant, aller vers le milieu, puis ressortir.
+- **Comment l'essayer** : Entrer dans le lac en courant, aller vers le milieu, puis ressortir. Recommencer avec des squelettes à ses trousses : ils ralentissent aussi.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à "nage" dans scripts/bdd/data/systemes_reserves.json, mettre "nage": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Part de l'allure gardée dans l'eau | 0.4 | 0.4 | `scripts/bdd/data/reglages.json` |
+| Part de leur vitesse gardée par les ennemis | 0.4 | 0.4 | `scripts/bdd/data/nage.json` |
 | Profondeur à partir de laquelle il nage (m) | 1 | 1 | `scripts/bdd/data/reglages.json` |
 
 ## Haute lande froide
@@ -2059,6 +2126,21 @@ Le métal sortait noir : il n'avait rien à refléter. Il reflète maintenant un
 |---|---|---|---|
 | Force des reflets | 1 | 1 | `scripts/bdd/data/ambiance.json` |
 
+## Finesse et rythme de l'image
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ, rien ne change. Le choix reste d'une partie à l'autre.
+
+- **Où** : F1, partout sur la carte d'essai.
+- **Comment l'essayer** : Agrandir la fenêtre, aller en forêt, F1 puis « Finesse du décor » : comparer Entière et Légère sur les branches et l'herbe. « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "reglages_image" dans scripts/bdd/data/systemes_reserves.json, le mettre à true dans scripts/bdd/data/systemes.json, et déplacer les deux rangées de F1 vers Échap > Options.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeurs proposées, en pixels | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | [{ "id": "entiere", "nom": "Entière", "largeur": 0.0 }, { "id": "fine", "nom": "Fine", "largeur": 1680.0 }, { "id": "moyenne", "nom": "Moyenne", "largeur": 1480.0 }, { "id": "legere", "nom": "Légère", "largeur": 1280.0 }] | `scripts/bdd/data/reglages_image.json` |
+| Rythmes proposés | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | [{ "id": "ecran", "nom": "Suivre l\'écran", "synchro": true, "au_plus": 0.0 }, { "id": "libre_60", "nom": "Sans attendre, 60 au plus", "synchro": false, "au_plus": 60.0 }, { "id": "libre", "nom": "Sans attendre, sans limite", "synchro": false, "au_plus": 0.0 }] | `scripts/bdd/data/reglages_image.json` |
+
 ## Une seule règle pour les dégâts
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
@@ -2143,6 +2225,22 @@ Le sorcier qui ouvre les portails devient le roi déchu : une armure noire bord�
 | Sa taille au lac (m) | 5.8 | 5.8 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 | Sa taille sur les îles (m) | 3.9 | 3.9 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 | Épée levée après l'éclair (s) | 2.6 | 2.6 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+
+## Signes en fer forgé
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Les signes qui flottent n'ont plus l'air d'un dessin animé : « ! », « ? » et marques de quête en fer où la braise reste, butin en pierre taillée de la couleur de sa rareté, chiffres de dégâts gravés, barre de vie dans un cadre de fer, pointeurs en gantelet et en épée. Monter de niveau soulève des volutes de lumière, une météorite est une vraie pierre que la terre annonce en se fendant, et l'écran de mort se referme en fumée. Rien ne change dans les règles : même place, même durée, mêmes tailles, même zone.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Blesser un squelette près d'un autre (« ! »), jeter un fumigène (« ? »), tuer et fouiller, parler à Maëlle, monter de niveau. F1 : l'interrupteur « signes_realistes » remet les anciens signes.
+- **Pour le mettre dans le jeu** : Mettre "signes_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. La météorite et la montée de niveau demandent aussi « beaux_sorts ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Allure : « fer » ou « fumee » | fer | fer | `scripts/bdd/data/signes_realistes.json` |
+| Taille du « ! » (m) | 0.95 | 0.95 | `scripts/bdd/data/signes_realistes.json` |
+| Taille du signe de butin (part de l'écran) | 0.064 | 0.064 | `scripts/bdd/data/signes_realistes.json` |
 
 ## Sol gris et herbe sèche
 
@@ -2279,6 +2377,30 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 | Mage de foudre : recule sous (m) | 6 | 5 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : voit à (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
 | Mage de foudre : portée du tir (m) | 15 | 25 | `scripts/bdd/data/pnjs.json` |
+
+## Ton fantôme
+
+**État** : jouable (suivi : [#7](https://github.com/Chakapif/mon-jeu/issues/7))
+
+Quand ton héros meurt, il attend là où il est tombé, avec son niveau, son équipement et ses sorts : une silhouette pâle, à demi transparente. Il te regarde passer sans t'attaquer. Si tu le défies, il se bat comme un joueur : il dashe, lève son bouclier, frappe et lance ses sorts. Le battre rend un seul de ses objets, à choisir.
+
+- **Où** : Là où tu es mort, à 20 m au moins du départ. Un crâne pâle le montre sur la carte. Trois fantômes au plus : le plus faible s'efface.
+- **Comment l'essayer** : Mourir en portant au moins un objet, puis revenir sur place : clic droit sur le fantôme pour le défier. Sans mourir : F1, « Ton fantôme », ou « /fantome » dans le terminal. Quand son bouclier est levé, rien ne passe : attendre, puis frapper pendant qu'il est à découvert. Son gros coup fait sortir des pointes de givre, avec un bord doré : lever le bouclier ou reculer. Derrière un mur, sa foudre n'arrive pas.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « ton_fantome » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il n'a de sens que là où la mort fait tout perdre (« tout_perdu_a_la_mort »).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| fantômes gardés au plus | 3 | 3 | `scripts/bdd/data/fantomes.json` |
+| écart avec le départ (m) | 20 | 20 | `scripts/bdd/data/fantomes.json` |
+| secondes de coups pour l'abattre | 32 | 32 | `scripts/bdd/data/fantomes.json` |
+| vitesse (m/s) | 8 | 8 | `scripts/bdd/data/fantomes.json` |
+| pause entre deux actions (s) | [0.45, 1.0] | [0.45, 1.0] | `scripts/bdd/data/fantomes.json` |
+| bouclier levé (s) | 1.6 | 1.6 | `scripts/bdd/data/fantomes.json` |
+| attente avant de le relever (s) | 6 | 6 | `scripts/bdd/data/fantomes.json` |
+| chances de parer un coup, un tir, un sort | { "coup": 0.35, "tir": 0.45, "sort": 0.65 } | { "coup": 0.35, "tir": 0.45, "sort": 0.65 } | `scripts/bdd/data/fantomes.json` |
+| attente entre deux dashs (s) | 4 | 4 | `scripts/bdd/data/fantomes.json` |
+| dégâts du gros coup, en part de la vie | 0.22 | 0.22 | `scripts/bdd/data/fantomes.json` |
+| niveaux gagnés en le battant | 2 | 2 | `scripts/bdd/data/pnjs.json` |
 
 ## Tour de guet ouverte, on monte au sommet
 
@@ -2553,6 +2675,16 @@ Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'alti
 | Descente (m par seconde) | 4 | 4 | `scripts/bdd/data/vol.json` |
 | Après un vol de combat, secondes sans pouvoir se poser avant le retour au sol (0 : jamais) | 5 | 5 | `scripts/bdd/data/vol.json` |
 | Durée du message « Impossible de se poser ici » (s ; 0 : aucun, comme sur la carte d'essai) | 0 | 0 | `scripts/bdd/data/essai/reglages.json` |
+
+## Vraie poussière
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+La terre soulevée par un coup, un choc ou une chute est de la vraie poussière, éclairée comme le décor, à la place des boules orange unies. Elle s'étale au même endroit. Aucune règle ne change.
+
+- **Où** : Partout sur la carte d'essai : chocs des boss, des gardiens et des dragons, météores, sorts du héros, ennemis projetés.
+- **Comment l'essayer** : Projeter un squelette avec 1, ou écrire /infernal au terminal. F1 l'éteint, pour comparer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "vraie_poussiere" dans scripts/bdd/data/systemes_reserves.json et mettre "vraie_poussiere": true dans scripts/bdd/data/systemes.json.
 
 ## Attaques des gardiens : le sol se fend
 

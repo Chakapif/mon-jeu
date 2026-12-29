@@ -83,6 +83,8 @@ var _exclus: Array[RID] = []
 var _decor: Array[Dictionary] = []  # ce qui se voit : {noeud, indice, maillage, repere}
 var _centres := PackedVector3Array()
 var _rayons := PackedFloat32Array()
+var _a_relever := []        # le décor qui reste à relever, le dernier d'abord
+var _arbre_suivant := 0           # où l'on en est dans un paquet d'arbres
 var _avant := {}            # ce que la visée change, à remettre
 var _texte: Label
 var _fenetre_active := true
@@ -283,6 +285,7 @@ func fermer() -> void:
 	_decor.clear()
 	_centres.clear()
 	_rayons.clear()
+	_a_relever.clear()
 	if is_instance_valid(joueur):
 		joueur.knight.visible = _avant["chevalier"]
 		joueur.get_node("CombatJoueur").intouchable = _avant["intouchable"]
@@ -328,6 +331,7 @@ func _process(delta: float) -> void:
 		_suivre_l_appui(delta)
 	_part = move_toward(_part, float(est_ouverte()), minf(delta, PAS_MAX) / float(reglages["duree_visee"]))
 	if est_ouverte():
+		_poursuivre_le_releve()
 		_placer()
 		_montrer_les_ennemis()
 	elif camera.current:
@@ -456,6 +460,7 @@ func _ecrit() -> bool:
 
 func _capturer() -> void:
 	_part = 1.0  # l'image montre la visée, pas le chemin vers elle
+	_poursuivre_le_releve(true)  # le nom envoyé est le bon, même cliqué aussitôt
 	_placer()
 	var terminal := _terminal()
 	var prise: bool = terminal != null and terminal.capturer_et_commenter({}, true)
@@ -644,21 +649,48 @@ func _relever_le_decor(carte: Node) -> void:
 	_decor.clear()
 	_centres.clear()
 	_rayons.clear()
-	for noeud: MeshInstance3D in carte.find_children("*", "MeshInstance3D", true, false):
-		if noeud.mesh != null and noeud.skin == null and not _a_part(noeud, carte):
+	_arbre_suivant = 0
+	_a_relever = carte.find_children("*", "MultiMeshInstance3D", true, false) \
+		+ carte.find_children("*", "MeshInstance3D", true, false)
+	# Vue de haut : la caméra tourne autour du point visé dès l'ouverture, il le faut juste.
+	_poursuivre_le_releve(_cran < 0.0)
+
+
+# Un peu par image (« releve_ms_par_image ») : la carte entière d'un coup arrêtait l'image à
+# chaque ouverture. En attendant, le point rouge connaît déjà tout ce qui a un corps.
+func _poursuivre_le_releve(tout := false) -> void:
+	var fin := Time.get_ticks_usec() + int(float(reglages["releve_ms_par_image"]) * 1000.0)
+	while not _a_relever.is_empty() and (tout or Time.get_ticks_usec() < fin):
+		if _relever_un_noeud(_a_relever[-1], INF if tout else float(fin)):
+			_a_relever.pop_back()
+			_arbre_suivant = 0
+
+
+# Faux : un paquet d'arbres pas fini à l'heure dite, à reprendre à l'arbre suivant.
+func _relever_un_noeud(noeud: Variant, fin: float) -> bool:
+	if not is_instance_valid(noeud):
+		return true  # parti entre deux images
+	if noeud is MeshInstance3D:
+		if noeud.mesh != null and noeud.skin == null and not _a_part(noeud, get_parent()):
 			_relever(noeud, -1, noeud.mesh, noeud.global_transform)
-	for paquet: MultiMeshInstance3D in carte.find_children("*", "MultiMeshInstance3D", true, false):
-		if paquet.multimesh == null or paquet.multimesh.mesh == null \
-				or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
-				or paquet.is_in_group(Dome.PAS_UN_OBSTACLE):
-			continue
-		# Vide en --headless pour un paquet fabriqué en jeu (les îles).
-		var tampon := paquet.multimesh.buffer
-		var instances := paquet.multimesh.instance_count
-		if not tampon.is_empty():
-			for i in instances:
-				_relever(paquet, i, paquet.multimesh.mesh,
-					paquet.global_transform * Arbres.lire_dans(tampon, instances, i))
+		return true
+	var paquet := noeud as MultiMeshInstance3D
+	if paquet.multimesh == null or paquet.multimesh.mesh == null \
+			or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+			or paquet.is_in_group(Dome.PAS_UN_OBSTACLE):
+		return true
+	# Vide en --headless pour un paquet fabriqué en jeu (les îles).
+	var tampon := paquet.multimesh.buffer
+	var instances := paquet.multimesh.instance_count
+	if tampon.is_empty():
+		return true
+	while _arbre_suivant < instances:
+		_relever(paquet, _arbre_suivant, paquet.multimesh.mesh,
+			paquet.global_transform * Arbres.lire_dans(tampon, instances, _arbre_suivant))
+		_arbre_suivant += 1
+		if _arbre_suivant % 32 == 0 and Time.get_ticks_usec() >= fin:
+			return _arbre_suivant >= instances
+	return true
 
 
 # Le sol a une collision identique à son dessin ; les personnages ont leur corps. On

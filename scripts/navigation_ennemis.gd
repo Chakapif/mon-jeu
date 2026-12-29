@@ -65,6 +65,8 @@ var _dedans := {}  # sorte de bâtiment -> {maillage, regions} : voir ouvrir_bat
 var _passages := {}  # clé -> ouverture faite depuis le calcul, voir ouvrir_passage()
 var _futur: NavigationMesh  # en cours de calcul ; null : aucun calcul
 var _a_refaire := false
+var _confiee := -1  # numéro de la région quand Godot a reçu la carte ; -1 : elle est en service
+var _a_confier := false  # une carte plus récente attend : voir _confier()
 
 
 ## Renvoie le nœud de la scène qui contient "noeud", en le créant au besoin.
@@ -140,6 +142,7 @@ func _ready() -> void:
 	NavigationServer3D.map_set_merge_rasterizer_cell_scale(_carte, 0.1 if _gabarit.is_empty() else 0.01)
 	NavigationServer3D.map_set_link_connection_radius(_carte, PRISE_LIEN)
 	NavigationServer3D.map_set_active(_carte, true)
+	NavigationServer3D.map_changed.connect(_mise_en_service, CONNECT_DEFERRED)
 	add_to_group(GROUPE)
 	get_tree().call_group(OUVERTURES, "ouvrir_les_chemins")
 
@@ -246,7 +249,6 @@ func _poser() -> void:
 	if not _region.is_valid():
 		_region = NavigationServer3D.region_create()
 		NavigationServer3D.region_set_map(_region, _carte)
-	NavigationServer3D.region_set_navigation_mesh(_region, _maillage)
 	_posee = true
 	_base.clear()
 	_rustines.clear()
@@ -450,15 +452,45 @@ func _proche(sommet: Vector3, centre: Vector3, portee: float) -> bool:
 
 
 func _appliquer() -> void:
-	if _base.is_empty():
+	if not _base.is_empty():
+		_maillage.clear_polygons()
+		for polygone in _base:
+			_maillage.add_polygon(polygone)
+		for cle in _rustines:
+			for triangle in _rustines[cle]:
+				_maillage.add_polygon(triangle)
+	_confier()
+
+
+# Godot met une carte en service en tâche de fond, sur plusieurs images, et oublie celle
+# qu'on lui donne pendant ce temps (nav_region_3d.cpp, 4.8) : les ennemis gardaient
+# l'ancienne et poussaient contre un mur neuf. La plus récente attend donc son tour.
+func _confier() -> void:
+	if not is_inside_tree():
+		return  # la carte s'est fermée pendant le calcul
+	if _confiee >= 0:
+		if not _a_confier:
+			get_node("/root/Debug").noter("chemins", "%s : nouvelle carte pendant la mise en service de l'ancienne, elle attend" % name)
+		_a_confier = true
 		return
-	_maillage.clear_polygons()
-	for polygone in _base:
-		_maillage.add_polygon(polygone)
-	for cle in _rustines:
-		for triangle in _rustines[cle]:
-			_maillage.add_polygon(triangle)
+	_confiee = NavigationServer3D.region_get_iteration_id(_region)
 	NavigationServer3D.region_set_navigation_mesh(_region, _maillage)
+
+
+func _mise_en_service(carte: RID) -> void:
+	# Un lien ajouté prévient aussi : seul le numéro de la région dit si la nôtre est arrivée.
+	if carte != _carte or _confiee < 0 or NavigationServer3D.region_get_iteration_id(_region) == _confiee:
+		return
+	_confiee = -1
+	if _a_confier:
+		_a_confier = false
+		_confier()
+
+
+## Vrai quand les chemins tiennent compte de tout ce qui a été demandé : ni calcul, ni
+## mise en service en cours.
+func est_a_jour() -> bool:
+	return _posee and _futur == null and _confiee < 0
 
 
 ## Vrai quand la carte est calculée et interrogeable.

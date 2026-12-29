@@ -73,9 +73,11 @@ func _lancer() -> void:
 	await _attaques()
 	await _duree_par_niveau()
 	var repetitions := 0
-	for i in range(1, _tires.size()):
-		repetitions += int(_tires[i] == _tires[i - 1])
-	_verifier(repetitions == 0, "jamais deux fois de suite le même monstre %s" % [_tires])
+	# Un tirage pour toute la partie (gardiens_realistes.json) : une île rejouée garde sa créature.
+	var suite: Array = _tires if _gardiens.tirage.is_empty() else _gardiens.tirage.values()
+	for i in range(1, suite.size()):
+		repetitions += int(suite[i] == suite[i - 1])
+	_verifier(repetitions == 0, "jamais deux fois de suite le même monstre %s" % [suite])
 
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -116,8 +118,8 @@ func _monter(titre: String) -> void:
 		_tires.append(_gardiens.dernier)
 		var monstres := get_nodes_in_group("ennemis").filter(func(e) -> bool:
 			# L'éléphant de guerre a son poste dans la plaine, loin des îles, et ses
-			# archers aussi (« monture » : archer_porte.gd).
-			return e.est_vivant() and not "monture" in e \
+			# archers aussi (« monture » : archer_porte.gd). Le loup à sauver a trois squelettes.
+			return e.est_vivant() and not "monture" in e and e.get_meta("origine", "") != "gardien du loup" \
 				and not e.get("id_pnj") in ["mannequin", "elephant_guerre"]).map(func(e) -> String: return str(e.get("id_pnj")))
 		var duree := await _combattre()
 		combat_s += images / 60.0 + duree

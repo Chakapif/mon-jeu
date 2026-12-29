@@ -98,8 +98,7 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
-	if Catalogue.systeme_actif(Nage.SYSTEME):
-		_nage = Nage.new()
+	_nage = Nage.du_heros()
 	if Catalogue.systeme_actif("deplacements_fins"):
 		vitesse_rotation = Catalogue.reglage("fins_rotation_heros")
 		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")

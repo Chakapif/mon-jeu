@@ -38,9 +38,11 @@ N=500; gx,gz=np.meshgrid(np.arange(N)-249.5,np.arange(N)-249.5); ch=np.zeros((N,
 bruit=lambda s,g: (lambda a:(a-a.min())/(a.max()-a.min()))(gaussian_filter(np.random.default_rng(g).random((N,N)),s,mode='wrap'))
 b1,b2,b3=bruit(1.2,1),bruit(5,2),bruit(22,3)
 for L,w in CH+[(OUEST,1.1)]: d=dist(gx,gz,L)+(b1-.5)*3.2+(b2-.5)*2.0; ch=np.maximum(ch,1-liss(w*.75,w+1.0,d))
-v=zoom(COUL[...,:3].astype(float),(N/201,N/201,1),order=1)/255; s=v.sum(2)+1e-3; vert=(v[...,1]-v[...,0])/s; he=liss(.08,.2,vert); mm=np.maximum(np.abs(gx),np.abs(gz)); he=np.where(mm>192,np.where(mm<198,1.,0.),he)
+v=zoom(COUL[...,:3].astype(float),(N/201,N/201,1),order=1)/255; s=v.sum(2)+1e-3; vert=(v[...,1]-v[...,0])/s; he=liss(.08,.2,vert); mm=np.maximum(np.abs(gx),np.abs(gz)); he=np.where(mm>192,liss(0,1.5,198-np.maximum(b2-.3,0)*9-(b1-.3)*2-mm),he) # le tapis finit en bord déchiqueté, pas en ligne droite
 h1=zoom(H2,N/201,order=1); he*=np.where((gx>60)&(gz<-70),liss(-.35,.0,h1),1.)
-chat=(gx>58)&(gx<122)&(gz>-33)&(gz<33); gare=(gx>90)&(gx<112)&(gz>33)&(gz<200); he*=~(chat|gare)
+chat=(gx>58)&(gx<122)&(gz>-33)&(gz<33); he*=~chat
+# la voie de la gare, sans herbe ; le bord mord dans la plaine, jamais dans la voie
+voie=np.maximum(np.maximum(90-gx,gx-112),np.maximum(33-gz,gz-200)); he*=liss(0,5,voie-np.maximum(0,(b3-.3)*16+(b2-.5)*12+(b1-.5)*4))
 # la cour du château : gravier et terre battue, sans une touffe ; le gravier s'use au pied des murs
 cour=np.minimum(np.minimum(gx-61,119-gx),np.minimum(gz+29,29-gz)); dedans=liss(-.4,.6,cour); ch=np.maximum(ch,dedans*(.55+.45*liss(.3,.62,b2*.6+b3*.4))*liss(-.2,2.6,cour+(b1-.5)*2))
 usure=np.zeros((N,N))

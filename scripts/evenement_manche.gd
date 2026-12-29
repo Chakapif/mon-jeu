@@ -368,6 +368,12 @@ func _commencer() -> void:
 	_reprendre_le_cycle()
 
 
+## Derrière l'écran de chargement (prechauffage_effets.gd), pas en plein jeu.
+func preparer_d_avance() -> void:
+	if not _fiche.is_empty():
+		_prechauffer()
+
+
 ## Pendant la chasse : tout ce qui paraîtra est dessiné une fois, hors de vue.
 func _prechauffer() -> void:
 	if _prechauffage != null:
@@ -590,6 +596,9 @@ func _tourner_le_sorcier(direction: Vector3) -> void:
 func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	var tour := _tour
 	var corps := _corps(noeud)
+	# Avant qu'on puisse le frapper : au portail et pendant son rugissement, il l'est déjà.
+	if not _est_mort(_cycle().get("boss", "boss")) and not corps.has_meta("vie_reglee"):
+		_regler_la_vie(corps)
 	if d_un_coup or _scene.is_empty():
 		noeud.visible = true
 		var lieu: Array = memoire.etat.get("lieu_boss", [])
@@ -605,7 +614,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	memoire.etat["lieu_boss"] = [fin.x, fin.y, fin.z]
 	var taille: Array = _fiche.get("scene", {}).get("portail_boss_taille", [10.0, 11.0])
 	await _repere("portail_boss")
-	if tour != _tour:
+	if tour != _tour or not is_inside_tree():
 		return
 	var porte: Portail = PortailCrocs.nouveau("braise")
 	porte.sons_ouverture = ["portail_grave_ouverture"] as Array[String]
@@ -623,7 +632,7 @@ func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 		_tourner_le_sorcier(porte.global_position - _sorcier.global_position)
 	_dire("neant")
 	await _repere("sortie_boss")
-	if tour != _tour:
+	if tour != _tour or not is_inside_tree():
 		porte.queue_free()
 		return
 	noeud.visible = true

@@ -12,6 +12,8 @@ extends Node
 ## L'effet à jouer : remplaçable dans l'Inspecteur, sans toucher au code.
 @export var scene_effet: PackedScene
 
+const Signes := preload("res://scripts/signes/signes.gd")
+
 # Par son chemin, comme progression_joueur.gd.
 @onready var _personnage: Personnage = get_node("/root/Joueur").personnage
 
@@ -37,5 +39,5 @@ func _jouer() -> void:
 	if is_instance_valid(_effet):
 		_effet.get_parent().remove_child(_effet)
 		_effet.queue_free()
-	_effet = scene_effet.instantiate()
+	_effet = Signes.scene_de_niveau(get_tree(), scene_effet).instantiate()
 	get_parent().add_child(_effet)

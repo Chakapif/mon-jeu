@@ -33,6 +33,7 @@ signal au_noir
 
 const EcranFin := preload("res://scripts/ecran_fin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const GROUPE := &"retour_au_spawn"
 ## L'écran noir de la mort, tant qu'il existe (voir aussi prechauffage.gd).
 const GROUPE_ECRAN := &"ecran_mort"
@@ -157,7 +158,7 @@ func _noter_la_perte(cause: String) -> void:
 func _revenir_sans_scene() -> void:
 	if _personnage.est_vivant() or has_node("EcranFin"):
 		return
-	if get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart()):
+	if get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort):
 		_noter_la_perte("mort, partie perdue")
 		add_child(EcranFin.new())
 		get_tree().paused = true
@@ -186,7 +187,7 @@ func _tomber() -> void:
 	_temps = 0.0
 	_pose = 0.0
 	_revenu = false
-	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart())
+	_perdue = get_node("/root/Sauvegarde").perdre_la_partie(_point_de_depart(), _lieu_de_la_mort)
 	if _perdue:
 		_noter_la_perte("mort, partie perdue")
 	_fermer_les_fenetres()
@@ -337,6 +338,7 @@ func _creer_voile() -> void:
 	_texte.modulate.a = 0.0
 	_texte.visible = Catalogue.reglage("mort_noir_s") > 0.0  # sinon, pas le temps de le lire
 	_voile.add_child(_texte)
+	Signes.habiller_la_mort(_voile, _texte)
 	get_tree().root.add_child(calque)
 
 

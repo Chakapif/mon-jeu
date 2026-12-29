@@ -6,12 +6,14 @@ extends Node
 ## taille de ce qui touche ; il se remplit jusqu'à l'impact.
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
 var _ennemi: CharacterBody3D
 var _coup: Node
 var _cercle: Node3D
+var _relief: Node3D  # le sol qui cède, avec « effets_heros »
 
 
 func _ready() -> void:
@@ -32,7 +34,7 @@ func _sur_debut() -> void:
 	_cercle.global_position = _coup.centre
 	var zone: MeshInstance3D = EffetsDanger.disque(_cercle, fiche["rayon_m"], Color(couleur, 0.2))
 	if EffetsHeros.actifs():
-		EffetsHeros.annoncer(zone, _coup.centre, fiche["rayon_m"], fiche["annonce_s"], fiche["parable"])
+		_relief = EffetsHeros.annoncer(zone, _coup.centre, fiche["rayon_m"], fiche["annonce_s"], fiche["parable"])
 	else:
 		zone.create_tween().tween_property(zone.material_override, "albedo_color:a", 0.75, fiche["annonce_s"])
 	# L'arme retombe à l'instant de l'impact.
@@ -44,8 +46,13 @@ func _sur_debut() -> void:
 
 func _sur_fin(abattu: bool) -> void:
 	for zone in _cercle.get_children():
+		if zone == _relief:
+			continue
 		zone.remove_from_group("annonce_sol")
 		zone.queue_free()
+	if _relief != null:
+		_relief.frapper() if abattu else _relief.annuler()
+		_relief = null
 	if not abattu:
 		_cercle.queue_free()
 		return
@@ -57,16 +64,22 @@ func _sur_fin(abattu: bool) -> void:
 	_son("coup_annonce_impact", _coup.centre)
 
 
-# Des étoiles tournent au-dessus de lui : c'est le moment de frapper fort.
+# Il a manqué son coup : c'est le moment de frapper fort. Il titube ; sans
+# « etourdi_sans_etoiles », des étoiles tournent au-dessus de lui.
 func _sur_ouvert(duree: float) -> void:
-	var etoiles: Node3D = Etourdissement.creer_etoiles(false)
-	etoiles.name = "Ouvert"
-	etoiles.position = Vector3.UP * (_ennemi.collision.position.y * 2.0 + 0.3)
-	etoiles.scale = Vector3.ONE * 1.6
-	_ennemi.add_child(etoiles)
-	var tourne := etoiles.create_tween()
-	tourne.tween_property(etoiles, "rotation:y", duree * 5.0, duree)
-	tourne.tween_callback(etoiles.queue_free)
+	var titube := SigneEtourdi.actif()
+	var signe: Node3D = Node3D.new() if titube else Etourdissement.creer_etoiles(false)
+	signe.name = "Ouvert"  # là tant que le moment dure
+	_ennemi.add_child(signe)
+	var dure := signe.create_tween()
+	if titube:
+		SigneEtourdi.montrer(_ennemi, duree)
+		dure.tween_interval(duree)
+	else:
+		signe.position = Vector3.UP * (_ennemi.collision.position.y * 2.0 + 0.3)
+		signe.scale = Vector3.ONE * 1.6
+		dure.tween_property(signe, "rotation:y", duree * 5.0, duree)
+	dure.tween_callback(signe.queue_free)
 
 
 func _son(evenement: String, ou: Vector3) -> void:

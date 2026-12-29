@@ -87,6 +87,22 @@ Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 1 modèles,
 
 - Utilisé dans le jeu (glb) : `torche`
 
+### `assets/creatures/brute_enchainee`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/brute_enchainee/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `brute_enchainee`
+
+### `assets/creatures/cerf_ecorche`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/cerf_ecorche/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `cerf_ecorche`
+
 ### `assets/creatures/elephant_guerre`
 
 Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`). 1 modèles, dont 1 utilisés.
@@ -103,6 +119,14 @@ Licence : CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voi
 
 - Utilisé dans le jeu (glb) : `elephant_sauvage`
 
+### `assets/creatures/fleau`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/fleau/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `fleau`
+
 ### `assets/creatures/gobelin_voleur`
 
 Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`). 1 modèles, dont 1 utilisés.
@@ -118,6 +142,30 @@ Licence : fabriquée par le projet (`outils/fabriquer_infernal.py`). 1 modèles,
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `infernal`
+
+### `assets/creatures/loup_gris`
+
+Licence : voir `assets/creatures/loup_gris/License.txt`. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `loup_gris`
+
+### `assets/creatures/ossuaire`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/ossuaire/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `ossuaire`
+
+### `assets/creatures/passeur`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/passeur/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `passeur`
 
 ### `assets/creatures/tisseuse`
 
@@ -621,10 +669,16 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/chateau_nord` | images | 4 | 4 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
 | `assets/chateau_nord/objets` | images | 0 | 3 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
+| `assets/creatures/brute_enchainee` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/brute_enchainee/License.txt`) |
+| `assets/creatures/cerf_ecorche` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/cerf_ecorche/License.txt`) |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/creatures/elephant_sauvage` | images | 0 | 5 | CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `assets/creatures/elephant_sauvage/License.txt`) |
+| `assets/creatures/fleau` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/fleau/License.txt`) |
 | `assets/creatures/gobelin_voleur` | images | 0 | 6 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
+| `assets/creatures/loup_gris` | images | 0 | 3 | voir `assets/creatures/loup_gris/License.txt` |
+| `assets/creatures/ossuaire` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/ossuaire/License.txt`) |
+| `assets/creatures/passeur` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/passeur/License.txt`) |
 | `assets/creatures/tisseuse` | images | 0 | 11 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/tisseuse/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
@@ -648,6 +702,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
+| `assets/interface/signes` | images | 3 | 5 | voir `assets/interface/signes/License.txt` |
 | `assets/interface/themes` | images | 18 | 0 | voir `assets/interface/themes/License.txt` |
 | `assets/kaykit/adventurers` | images | 5 | 30 | CC0 |
 | `assets/kaykit/dungeon` | images | 0 | 203 | CC0 |

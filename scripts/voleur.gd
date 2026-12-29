@@ -59,6 +59,7 @@ var _sans_zigzag := 0.0
 var _releve_dans := RELEVE_S
 var _releve := Vector3.INF
 var _depuis_coince := 0.0
+var _perdu_dans_l_eau_s := 0.0  # depuis le début de la phase : l'eau ne le presse pas
 var _or_dans := 0.0
 var _hors_de_portee := 0.0
 var _emporte := false
@@ -105,6 +106,8 @@ func _physics_process(delta: float) -> void:
 			Phase.FUITE: _fuir(delta)
 	if phase == Phase.PARTI:
 		return
+	_ralentir_dans_l_eau()
+	_perdu_dans_l_eau_s += delta * (1.0 - _part_dans_l_eau)
 	vitesse_voulue = velocity
 	move_and_slide()
 	if phase != Phase.GUETTE and etat != Etat.TOUCHE:
@@ -133,7 +136,7 @@ func _approcher(delta: float) -> void:
 		return
 	# Sur une île, un toit, ou trop longtemps insaisissable : il renonce.
 	_hors_de_portee = _hors_de_portee + delta if _hors_d_atteinte(delta) else 0.0
-	if _hors_de_portee > 1.0 or _phase_s > float(_reglages["approche_max_s"]):
+	if _hors_de_portee > 1.0 or _phase_s - _perdu_dans_l_eau_s > float(_reglages["approche_max_s"]):
 		_fuir_les_mains_vides()
 		return
 	_avancer(delta, _joueur.global_position)
@@ -180,6 +183,7 @@ func _fuir_les_mains_vides() -> void:
 func _passer_a(nouvelle: Phase) -> void:
 	phase = nouvelle
 	_phase_s = 0.0
+	_perdu_dans_l_eau_s = 0.0
 	_but = Vector3.INF
 	_dernier = false
 	_releve = Vector3.INF
@@ -193,7 +197,7 @@ func _fuir(delta: float) -> void:
 	var fuite: Dictionary = _reglages["fuite"]
 	fuite_s += delta
 	var duree := float(fuite["duree_s"]) if _emporte else float(fuite["duree_bredouille_s"])
-	if fuite_s > duree + RETARD_MAX_S:
+	if fuite_s - _perdu_dans_l_eau_s > duree + RETARD_MAX_S:
 		_disparaitre()
 		return
 	var facteur := float(fuite["facteur_vitesse"])
@@ -274,7 +278,7 @@ func _verifier_qu_il_avance(delta: float) -> void:
 	_releve_dans = RELEVE_S
 	var parcouru := INF if _releve == Vector3.INF else _a_plat(_releve).length()
 	_releve = global_position
-	if parcouru > vitesse * RELEVE_S * PART_AVANCE:
+	if parcouru > vitesse * _part_dans_l_eau * RELEVE_S * PART_AVANCE:
 		_depuis_coince = 0.0
 		return
 	_depuis_coince += RELEVE_S

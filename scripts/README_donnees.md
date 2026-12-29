@@ -536,6 +536,22 @@ Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 
+## Le loup (`loup.json`)
+
+`loup_de_la_carte.gd` pose le sauvetage, ou le compagnon s'il est déjà dans la partie ;
+`loup.gd` le fait suivre, mordre, tomber et se relever. Dans `loup.json` :
+
+- `modele`, `taille`, `animations` : changer de loup ne touche pas au code ;
+- `allure_des_clips_m_s` : la vitesse pour laquelle ses pas sont faits (au-delà, ils s’accélèrent) ;
+- `sauvetage` : l'endroit et ceux qui le gardent (`pnjs.json`) ;
+- `suit` : sa place à côté du héros, ses allures, quand il réapparaît près de lui ;
+- `morsure` : sa part des dégâts du héros, et ce qu'il retient ;
+- `vie` : combien de coups avant de tomber.
+
+Il n'est pas dans le groupe « ennemis » et n'a aucun calque de collision : ni les
+ennemis, ni les sorts, ni la caméra ne le voient. Pour une autre carte : la ligne
+`loup_compagnon` de `systemes_reserves.json`, puis son `systemes.json`.
+
 ## Météorites et infernal (`meteorites.gd`, `infernal.gd`, système `meteorites`)
 
 - Une carte s'en sert quand trois choses sont faites : son nom est à la ligne
@@ -647,10 +663,31 @@ Pour une carte :
 Système `elephant_sauvage` (carte d'essai ; Jeanzantest a le droit de l'allumer) : la clé
 `"sauvage"` de la même fiche remplace ces réglages, un par un. C'est son corps
 (`modele`), l'étourdissement contre un mur (6 s) et la distance où il s'arrête devant la
-pierre (`marge_mur_m`).
-`elephant_sauvage_vue.gd` montre le reste : la terre qu'il gratte, la poussière et les
-éclats de pierre au lieu des étoiles.
+pierre (`marge_mur_m`), et le plafond de sa charge (`degats_part_max`, 25 % de la vie,
+force de la vague comprise).
+`elephant_sauvage_vue.gd` montre le reste : la terre qui se fend devant lui au lieu du
+couloir rouge (matière `terre` d'`effets_zone.json`), la poussière et les éclats de
+pierre au lieu des étoiles.
 Le modèle sort de `outils/elephant/fabriquer_sauvage.py`.
+
+## Ton fantôme (`fantomes.json`)
+
+Le héros mort attend là où il est tombé. `registre_fantomes.gd` le note dans le
+`compte` de la sauvegarde, que la mort n'efface pas ; `fantomes_de_la_carte.gd` le
+pose et suit le défi ; `fantome_combat.gd` le fait combattre. Dans `fantomes.json` :
+
+- `combien_max` : au-delà, le plus faible s'efface (niveau, puis qualité) ;
+- `place`, `attente` : où il se tient, de quelle distance on le défie ;
+- `combat`, `parade`, `dash` : sa vie en secondes de coups, ses pauses, ses réactions ;
+- `sorts` : ce qu'il sait faire de chaque sort du héros. `part` est la part de la vie
+  d'un héros de son niveau que le coup enlève. Un sort absent d'ici, il ne le lance pas :
+  un nouveau sort du héros demande donc une ligne ;
+- `allure` : sa couleur et sa brume.
+
+Il n'existe que là où la mort fait tout perdre (`tout_perdu_a_la_mort`). Pour une autre
+carte : son nom à la ligne `ton_fantome` de `systemes_reserves.json`, et le système
+allumé dans son `systemes.json`.
+
 ## Les murs qui se cassent (`mur_cassable.gd`)
 
 Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite
@@ -730,12 +767,24 @@ compte depuis le plus haut des deux points du tronçon : elle est donc un minimu
 
 ## Le corps des gardiens des îles (système `gardiens_realistes`)
 
-La seule carte d'essai. `gardiens_realistes.json` donne un nouveau corps à un gardien de
-`gardiens_iles.json` : le nom, le modèle et les gestes (`fiche`), la taille et l'allure de ses
-pas (`corps`). `degats_part` donne ce que retire le coup de chaque gardien, ancien ou nouveau
-(`test_coups_des_gardiens.gd`). Attaques, durées, vie et vitesse restent dans
-`gardiens_iles.json` et `pnjs.json`. **Rendre l'ancien monstre** : enlever son entrée. **En ajouter un** : une entrée,
-et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
+La seule carte d'essai. `gardiens_realistes.json` remplace les monstres de `gardiens_iles.json` :
+
+- `emplacements` : qui peut sortir. `gardien` est une créature du fichier, un ancien monstre
+  (`gardien_ogre`…) ou `""`. `ile` vaut `null` (tirée au sort) ou le numéro de l'île qu'il garde.
+  Un tirage par partie : six îles gardées, six créatures, jamais deux fois la même. Il est gardé
+  dans la sauvegarde (`Sauvegarde.lieux`) et écrit au journal (`[gardiens] nouveau tirage : …`).
+- `gardiens` : les créatures. `comme` dit de quel ancien monstre elle reprend le combat, `sans`
+  ce qu'elle n'en garde pas, `fiche` son nom, son modèle et ses gestes, `corps` sa taille et
+  l'allure de ses pas. Deux créatures peuvent reprendre le même combat.
+- `apparition` : où s'ouvre leur portail, loin des ponts et hors des arbres
+  (`apparition_gardien.gd`, `test_apparition_gardiens.gd`).
+- `poursuite` : le joueur tombé de l'île, le gardien saute après lui et se bat en bas
+  (`poursuite_gardien.gd`, `test_gardien_qui_suit.gd`).
+- `degats_part` : ce que retire le coup de chaque combat, armure comptée
+  (`test_coups_des_gardiens.gd`). Une créature a celui de son ancien monstre.
+
+Attaques, durées, vie et vitesse restent dans `gardiens_iles.json` et `pnjs.json`. **En ajouter
+une** : une entrée, un emplacement, et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
 
 - `repos`, `poursuite` et `tourne` (facultatif) tournent en boucle. `marche_m_s` et
   `tourne_rad_s` disent pour quelle allure ils sont faits : le jeu les accélère ou les
@@ -745,7 +794,9 @@ et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
   (`sursaut.gd`), sans l'arrêter. N'y mettre que les os qui sursautent, jamais les pieds.
 - `mort` dure `mort_s`.
 
-Code : `gardien_realiste.gd`. Test : `test_gardiens_realistes.gd`.
+Pour le test, un os `appui_p…` ou `appui_m…` marque chaque point qui touche le sol.
+
+Code : `gardien_realiste.gd`. Tests : `test_gardiens_realistes.gd`, `test_tirage_gardiens.gd`.
 
 ## Contrôles des ennemis (système `controles`)
 
@@ -760,7 +811,7 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
 - **Petit recul** (`petit_recul_m`) : jamais refusé, il ne compte pas comme un
   contrôle.
 - **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
-  `scripts/coup_annonce.gd`). `parable` : cercle jaune (liseré doré avec `effets_heros`), le bouclier l'arrête ;
+  `scripts/coup_annonce.gd`). `parable` : cercle jaune (lumière or pâle avec `effets_heros`), le bouclier l'arrête ;
   sinon rouge, il faut s'écarter.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
@@ -818,16 +869,22 @@ Rien n'y touche au jeu.
 - **Matière touchée** : `matieres` relie le début d'un identifiant de `pnjs.json` à
   `impact_os`, `impact_decor`... Sinon `impact_corps`. Un boss frappé de près le montre
   aussi, par le signal `coup_donne` : il n'a rien à brancher.
-- **Gros coup annoncé** (`annonce`, `annonce_sol`) : la terre noircit et se fend, sans zone
-  de couleur vive. Un mince liseré au bord exact de ce qui touche dit quoi faire : or,
-  parer ; braise, s'écarter.
+- **Gros coup annoncé** (`annoncer()`) : la même annonce en relief que celle des boss, en
+  pierre (`scenes/effets_zone/annonce.tscn`, réglages dans `effets_zone.json`). Au bord
+  exact de ce qui touche : une lumière or pâle, parer ; une braise déchirée, s'écarter.
+- **Ennemi choisi** (`marqueur_cible.json`, `marqueur_cible.gd`) : une couronne en relief à
+  ses pieds, à la place du cercle rouge. Une ligne par `famille` de `pnjs.json` donne sa
+  matière (`os`, `sol_tasse`, `cendre`, `vent`, `vide`) ; sans ligne, `neutre`.
+  `clarte` : ce qu'elle garde de sa couleur la nuit. `elargit` : pour un corps plus long que
+  large, comme l'éléphant, sinon elle reste cachée sous son ventre.
+  Elle ne grandit pas et n'a ni braise ni or : ce n'est jamais une annonce.
 - **Traînée d'un tir** : selon le geste de l'arme (`tirs.par_geste`), « `_fort` » pour le
   tir puissant. Feu et foudre gardent leur propre dessin.
 - **Coût** : chaque morceau est un seul dessin, animé par la carte graphique
   (`scripts/effets_heros/*.gdshader`) ; jamais plus de `maximum` effets à la fois. Les
   shaders se compilent à l'arrivée du héros (`prechauffer()`).
 
-Tester : `scripts/test_effets_heros.gd`. Réservé à la carte d'essai.
+Tester : `scripts/test_effets_heros.gd`, `scripts/test_marqueur_cible.gd`. Réservé à la carte d'essai.
 
 ## Coups d'adresse (systèmes `esquive_parfaite` et `mise_a_mort`)
 
@@ -1240,6 +1297,8 @@ compte pour la force du joueur ; la longue-vue n'y change rien.
   zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
   caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
   `noms` associe un bout de nom de nœud au nom affiché.
+  À l'ouverture, la carte est relevée peu à peu pour nommer ce que touche le point rouge :
+  `releve_ms_par_image`, le temps que ce travail prend au plus sur chaque image.
 
 Le clic gauche ouvre la saisie du terminal ; Échap n'envoie rien. Pendant la visée,
 chaque message du terminal reçoit `point_vise` (x, y, z),

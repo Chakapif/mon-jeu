@@ -64,6 +64,8 @@ func _ready() -> void:
 	if ThemeInterface.actif():
 		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
+	if Catalogue.systeme_actif("reglages_image"):
+		add_child(load("res://scripts/reglages_image.gd").new())
 	$Hud.definir_stats_vitales($Player/StatsVitales)
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))
 	$Hud.sort_demande.connect($Player/CombatJoueur.lancer_case)
@@ -102,14 +104,20 @@ func _ready() -> void:
 		add_child(load("res://scripts/chateau_cassable.gd").new())
 	if Catalogue.systeme_actif("gestes_lointains"):
 		add_child(load("res://scripts/gestes_lointains.gd").new())
+	if Catalogue.systeme_actif("loup_compagnon"):
+		add_child(load("res://scripts/loup_de_la_carte.gd").new())
 	if Catalogue.systeme_actif("elephants_guerre"):
 		add_child(load("res://scripts/elephants_guerre.gd").new())
 	if Catalogue.systeme_actif("particules_hors_de_vue"):
 		add_child(load("res://scripts/particules_hors_de_vue.gd").new())
+	if Catalogue.systeme_actif("ton_fantome"):
+		add_child(load("res://scripts/fantomes_de_la_carte.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
 		add_child(BeauxSorts.new())
+	if Catalogue.systeme_actif("signes_realistes"):
+		add_child(load("res://scripts/signes/premier_dessin.gd").new())
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)

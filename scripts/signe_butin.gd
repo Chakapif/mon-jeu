@@ -2,6 +2,8 @@ extends RefCounted
 ## Le signe au-dessus de ce qui porte un butin (corps d'ennemi, coffre) : de
 ## taille constante à l'écran, il grossit et dit quoi faire à portée.
 
+const Signes := preload("res://scripts/signes/signes.gd")
+
 const TAILLE := 64
 const TAILLE_PROCHE := 104
 ## Au-delà, en mètres, un nom d'objet ne s'écrit plus : le signe et la minimap suffisent.
@@ -20,6 +22,7 @@ static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.
 		signe.modulate = signe.modulate.lerp(Color(1.0, 0.85, 0.3), 0.4)
 	signe.position = Vector3(0.0, hauteur, 0.0)
 	_regler(signe)
+	Signes.habiller(signe, "butin", Color(qualite["couleur"]))
 	sur.add_child(signe)
 	var invite := Label3D.new()
 	invite.name = "Invite"
@@ -29,6 +32,7 @@ static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.
 	invite.offset = Vector2(0.0, -64.0)
 	invite.visible = false
 	_regler(invite)
+	Signes.ecrire(invite)
 	signe.add_child(invite)
 
 
@@ -45,6 +49,7 @@ static func nommer(sur: Node3D, nom: String, rarete: String) -> void:
 	etiquette.modulate = Color(Catalogue.obtenir_rarete(rarete)["couleur"])
 	etiquette.offset = Vector2(0.0, 72.0)
 	_regler(etiquette)
+	Signes.ecrire(etiquette, true)
 	signe.add_child(etiquette)
 
 
@@ -61,6 +66,7 @@ static func montrer_portee(sur: Node3D, a_portee: bool) -> void:
 	if signe == null:
 		return
 	signe.font_size = TAILLE_PROCHE if a_portee else TAILLE
+	Signes.grandir(signe, a_portee)
 	signe.get_node("Invite").visible = a_portee
 
 

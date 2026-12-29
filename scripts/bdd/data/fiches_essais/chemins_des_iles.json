@@ -1,0 +1,14 @@
+{
+	"id": "chemins_des_iles",
+	"nom": "Gardiens qui contournent les arbres",
+	"description": "Sur les îles volantes, le monstre ne reste plus bloqué contre un arbre ou un rocher : il en fait le tour, avec le même calcul de chemin que les autres ennemis.",
+	"ou": "Sur les îles volantes ; le plus net : la quatrième, la plus grande avant le sommet.",
+	"lieu": null,
+	"comment": "Monter jusqu'à la quatrième île et garder un arbre ou un rocher entre le monstre et toi. Éteint avec F1, puis la carte rouverte, il va de nouveau tout droit.",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 126,
+	"passer_au_jeu": "Avec les gardiens des îles, ajouter \"jeu\" à la ligne « chemins_des_iles » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "chemins_des_iles"
+}

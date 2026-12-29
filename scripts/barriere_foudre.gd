@@ -24,6 +24,9 @@ const RAYON_JOUEUR := 0.35
 ## Longueur des murs invisibles posés sur les rampes, derrière le rideau : on
 ## n'entre pas en sautant par le côté (0 : pas de murs).
 @export var profondeur := 0.0
+## Vrai : dessinée entre les deux piliers d'un pont des îles, dans leur forme (foudre_realiste.gd).
+## Le mur invisible garde sa taille.
+@export var entre_piliers := false
 ## Ce qu'elle arrête : Calques.DECOR (tout) ou Calques.FEU (le joueur seul).
 @export_flags_3d_physics var calque := Calques.DECOR
 

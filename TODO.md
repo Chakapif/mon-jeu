@@ -42,6 +42,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 
 ### Arrivés ensuite
 
+- [ ] Carte d'essai : ton fantôme, là où tu es mort (ou `/fantome`) : reconnaît-on son équipement ? trop dur, trop facile ? voit-on bien quand il lève et baisse son bouclier ? (#7)
+- [ ] Carte d'essai : le loup (`/loup`, ou à sauver au sud du chemin du château) : aide-t-il assez, ou trop ? gêne-t-il la vue ou le passage ?
 - [ ] Carte d'essai : éléphant de guerre, derrière le château : la charge s'esquive-t-elle bien ? assez de temps pour le frapper quand il est sonné ? deux archers sur son dos : trop de tirs à la fois ? doivent-ils mourir avec lui ?
 - [ ] Carte d'essai : l'éléphant en bête de guerre (`elephant_sauvage`) : 6 s sonné contre un mur, est-ce le bon temps ? sa tête reste-t-elle hors de la pierre ? (#352)
 - [ ] Carte d'essai : mur d'essai près de l'éléphant (ou `/mur`) : la brèche se voit-elle venir, trois coups est-ce le bon nombre ?
@@ -64,7 +66,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : clic gauche pour choisir, clic droit pour attaquer, tir automatique toutes les 2 s : naturel ? (#157, #213)
 - [ ] Carte d'essai : mort : chute, écran noir, partie neuve et carte rechargée : assez court ?
 - [ ] Carte d'essai : gardiens des îles : environ 10 s par combat, attaques assez claires ? marche, coups et chute à voir ; plus aucun monstre une fois le dragon volant vaincu ?
-- [ ] Carte d'essai : la Tisseuse, à la place du yéti des îles : fait-elle peur ? voit-on venir son bond ?
+- [ ] Carte d'essai : les six gardiens réalistes des îles (Tisseuse, Fléau, Cerf écorché, Brute enchaînée, Passeur d'âmes, Ossuaire) : voit-on venir chaque attaque ? une créature à changer ? quelle créature sur quelle île (#657) ?
 - [ ] Carte d'essai : le retour du sorcier (`Entrée`, puis `/lieu sorcier signe`) : la foudre donne-t-elle envie d'aller voir ? le portail reste-t-il assez longtemps ? l'arène vide plaît-elle ?
 - [ ] Carte d'essai : infernal (`Entrée`, puis `/infernal`) : voit-on venir son coup ? trop fort, trop long à tuer (environ 16 s de coups) ? sa chaleur gêne-t-elle à l'épée ?
 - [ ] Carte d'essai : météorites (`Entrée`, puis `/meteorite`) : 2,5 s suffisent pour sortir de la zone ? un quart de la vie et 5 m de recul, assez ? une toutes les 90 s, trop souvent ?
@@ -83,7 +85,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : objets à lancer : l'arc et le rond, le geste, les cinq effets et leurs sons ; 4 s entre deux et une trouvaille sur cinq (une sur dix dans les coffres), est-ce bien ? (#285)
 - [ ] Carte d'essai : étourdi sans étoiles : voit-on assez qu'il faut frapper, et quand il va se reprendre ? La vue du héros se brouille-t-elle trop ? (#291)
 - [ ] Carte d'essai : coups qui repoussent et étourdissent : force des reculs, étoiles, sons (#291)
-- [ ] Carte d'essai : gros coup du squelette à la hache : sol qui se fend et liseré doré assez lisibles, 0,9 s pour réagir ? (#130)
+- [ ] Carte d'essai : gros coup du squelette à la hache : sol qui se fend et lumière or pâle assez lisibles, 0,9 s pour réagir ? (#130)
+- [ ] Carte d'essai : couronne sous l'ennemi choisi : on la voit assez, sans la prendre pour une attaque ? (#130)
 - [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#12)
 - [ ] Carte d'essai : les quatre potions à effet, 20 s chacune, une seule à la fois : effet assez sensible, icônes assez visibles en combat ? (#10)

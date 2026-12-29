@@ -23,6 +23,7 @@ const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Forte": 1.6}
 const Outils := preload("res://scripts/outils.gd")
+const ReglagesImage := preload("res://scripts/reglages_image.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
@@ -33,15 +34,19 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"murs_cassables": "Murs qui se cassent", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"heros_realiste": "Héros réaliste, à la cape de laine",
+	"loup_compagnon": "Un loup à sauver",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
+	"ennemis_debout": "Ennemis debout : moins de calculs",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
+	"effets_prepares": "Effets préparés pendant le chargement",
 	"gobelin_voleur": "Gobelin voleur",
 	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
 	"elephant_sauvage": "Éléphant : bête de guerre sauvage",
-	"planeur": "Vrai planeur (sinon la voile rouge)"}
+	"planeur": "Vrai planeur (sinon la voile rouge)",
+	"ton_fantome": "Ton fantôme"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -101,6 +106,8 @@ func _ready() -> void:
 		for nom: String in FORCES_DE_SECOUSSE:
 			_bouton(secousse, "Secousse_%d" % roundi(FORCES_DE_SECOUSSE[nom] * 100.0), nom,
 				force_de_secousse.bind(FORCES_DE_SECOUSSE[nom]))
+	if Catalogue.systeme_actif("reglages_image"):
+		_reglages_image()
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
@@ -115,11 +122,17 @@ func _ready() -> void:
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
+	if Catalogue.systeme_actif("loup_compagnon"):
+		_bouton(appels, "Appeler_loup", "Un loup à tes côtés", func() -> void:
+			get_tree().call_group("loup_de_la_carte", "essayer"))
 	if Catalogue.systeme_actif("elephants_guerre"):
 		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
 	if Catalogue.systeme_actif("gobelin_voleur"):
 		_bouton(appels, "Appeler_gobelin_voleur", "Gobelin voleur", func() -> void:
 			get_tree().call_group("gobelin_voleur", "envoyer"))
+	if Catalogue.systeme_actif("ton_fantome"):
+		_bouton(appels, "Appeler_fantome", "Ton fantôme", func() -> void:
+			get_tree().call_group("fantomes_de_la_carte", "essayer"))
 	var lieux := _rangee("Aller à")
 	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))
@@ -278,6 +291,16 @@ func taille_des_chiffres(taille: float) -> void:
 func force_de_secousse(force: float) -> void:
 	SecousseCamera.force_choisie = force
 	get_node("/root/Debug").noter("combat", "secousse de l'écran : x%.1f, panneau F1" % force)
+
+
+# Finesse du décor et rythme des images : reglages_image.gd.
+func _reglages_image() -> void:
+	for sorte: Array in [["finesses", "Finesse du décor dans une grande fenêtre (tout de suite)"],
+			["rythmes", "Rythme des images (tout de suite)"]]:
+		var rangee := _rangee(sorte[1])
+		for entree: Dictionary in ReglagesImage.listes[sorte[0]]:
+			_bouton(rangee, "Image_" + entree["id"], entree["nom"], func() -> void:
+				get_tree().call_group(ReglagesImage.GROUPE, "choisir", sorte[0], entree["id"]))
 
 
 func reputation() -> void:

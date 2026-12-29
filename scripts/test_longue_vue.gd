@@ -73,6 +73,7 @@ func _lancer() -> void:
 	await _tester_vol_decor()
 	await _tester_ennemis()
 	await _tester_visee()
+	await _tester_releve_etale()
 	await _tester_zoom()
 	await _tester_regard_recule()
 	await _tester_noms()
@@ -201,7 +202,7 @@ func _viser(crans := 0.0) -> void:
 	_droit(true)
 	for i in 600:
 		await process_frame
-		if _vue._part == 1.0:
+		if _vue._part == 1.0 and _vue._a_relever.is_empty():
 			return
 
 
@@ -852,6 +853,28 @@ func _tester_ennemis() -> void:
 
 
 # --- La longue-vue ------------------------------------------------------------
+
+# Le décor se relève un peu par image ; à la fin, c'est le même que relevé d'un coup.
+func _tester_releve_etale() -> void:
+	var ordinaire: float = _vue.reglages["releve_ms_par_image"]
+	_vue.reglages["releve_ms_par_image"] = 0.5
+	_vue._cran = 0.0
+	_droit(true)
+	for i in 120:
+		await process_frame
+		if _vue.est_ouverte():
+			break
+	var au_debut: int = _vue._decor.size()
+	_verifier(_vue.est_ouverte() and not _vue._a_relever.is_empty(), "la visée est ouverte avant la fin du relevé (%d dessins)" % au_debut)
+	await _viser()
+	var centres: PackedVector3Array = _vue._centres.duplicate()
+	_vue._relever_le_decor(_carte)
+	_vue._poursuivre_le_releve(true)
+	_verifier(centres.size() > au_debut and centres == _vue._centres, "relevé par morceaux ou d'un coup : les mêmes %d dessins" % centres.size())
+	await _lacher()
+	_verifier(_vue._a_relever.is_empty() and _vue._decor.is_empty(), "fermée : plus rien à relever")
+	_vue.reglages["releve_ms_par_image"] = ordinaire
+
 
 func _tester_visee() -> void:
 	await _placer_le_joueur(ICI)

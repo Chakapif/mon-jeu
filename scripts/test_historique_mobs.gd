@@ -7,6 +7,15 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 
+## Compte les liaisons que Godot refuse de faire deux fois.
+class Doubles extends Logger:
+	var vues := 0
+
+	func _log_error(_fonction: String, _fichier: String, _ligne: int, code: String, raison: String,
+			_notifier: bool, _sorte: int, _piles: Array[ScriptBacktrace]) -> void:
+		vues += int("already connected" in code + raison)
+
+
 var _nb := 0
 var _echecs := 0
 var _debug: Node
@@ -36,6 +45,7 @@ func _lancer() -> void:
 	await _ouvrir("jeu")
 	await _tester_un_combat()
 	await _tester_la_bulle()
+	await _tester_un_retour()
 	await _ouvrir("essai")
 	_tester_la_fermeture("jeu")
 	await _tester_un_combat()
@@ -234,6 +244,23 @@ func _tester_la_bulle() -> void:
 	poste.noeud.process_mode = Node.PROCESS_MODE_DISABLED
 	_verifier(_debug.id_de(poste.noeud) != premier and _fiches._fiche(poste.noeud) != null,
 		"réapparu : une nouvelle fiche, %s" % _debug.id_de(poste.noeud))
+
+
+# Sorti de la carte puis remis, sans être recréé : ses liaisons ne se font pas deux fois.
+func _tester_un_retour() -> void:
+	var oreille := Doubles.new()
+	var ennemi := _faire_venir("squelette_guerrier", Vector3(4.0, 0.0, 0.0))
+	await _attendre(0.2)
+	OS.add_logger(oreille)
+	current_scene.remove_child(ennemi)
+	await _attendre(0.2)
+	current_scene.add_child(ennemi)
+	await _attendre(0.2)
+	OS.remove_logger(oreille)
+	_verifier(oreille.vues == 0, "un ennemi remis sur la carte : aucune liaison faite deux fois (%d)" % oreille.vues)
+	_verifier(ennemi.etat_change.get_connections().filter(
+		func(l: Dictionary) -> bool: return l["callable"].get_object() == _fiches).size() == 1, "et sa fiche le suit une seule fois")
+	ennemi.free()
 
 
 ## La carte s'est fermée : tous ceux qui y sont apparus ont leur fiche, une fois.

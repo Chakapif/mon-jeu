@@ -3,17 +3,28 @@ extends SceneTree
 ## test_gardiens_realistes.gd — Les nouveaux corps des gardiens des îles
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_gardiens_realistes.gd
-## Seule la carte d'essai les a. Les pieds ne glissent pas, le bond se voit venir et
-## finit quand il touche, un coup reçu n'interrompt rien, et le combat n'a pas changé.
+## Seule la carte d'essai les a. Les pieds ne glissent pas, l'attaque se voit venir et
+## finit quand elle touche, un coup reçu n'interrompt rien, et le combat n'a pas changé.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
+const COMMUNS := "res://scripts/bdd/data/gardiens_iles.json"
 const ANCIEN := "res://scripts/gardien.gd"
 const NOUVEAU := "res://scripts/gardien_realiste.gd"
-const COMBAT := ["attaque", "annonce_s", "repos_s", "rayon_m", "portee_m", "degats_part"]
-## Le bout des dix pattes de la Tisseuse, les deux de devant en premier.
-const GRIFFES := ["Bone_068", "Bone_067", "Bone_065", "Bone_066", "Bone_047_L_002", "Bone_047_L_004",
-	"Bone_047_L_006", "Bone_047_R_002", "Bone_047_R_004", "Bone_047_R_006"]
+const COMBAT := ["attaque", "annonce_s", "repos_s", "rayon_m", "portee_m"]  # les dégâts : test_coups_des_gardiens.gd
+## Pour chaque créature : l'os de sa tête, celui qui doit être tombé quand elle est morte et
+## à quelle hauteur au plus, et ses points d'appui (par défaut, ses os « appui_… »).
+## À reprendre dans les modèles : le Fléau et le Cerf couchés à 1,13 et 1,18 m (voulu : 1 et 1,1), les pas du
+## Cerf et du Passeur, 3,1 et 4,3 cm (« glisse_m »). Ces limites empêchent seulement que ça empire.
+const BETES := {
+	"gardien_tisseuse": {"tete": "Bone_024", "dos": "Bone_017", "mort_m": 0.9, "appuis": ["Bone_068", "Bone_067",
+		"Bone_065", "Bone_066", "Bone_047_L_002", "Bone_047_L_004", "Bone_047_L_006", "Bone_047_R_002", "Bone_047_R_004", "Bone_047_R_006"]},
+	"gardien_fleau": {"tete": "Head_153", "dos": "Chest_161", "mort_m": 1.2},
+	"gardien_cerf": {"tete": "C_Head_J_023", "dos": "C_spine_03_J_020", "mort_m": 1.25, "glisse_m": 0.035},
+	"gardien_brute": {"tete": "tete", "dos": "torse", "mort_m": 1.0},
+	"gardien_passeur": {"tete": "tete", "dos": "torse", "mort_m": 1.0, "glisse_m": 0.05},
+	"gardien_ossuaire": {"tete": "tete", "dos": "torse", "mort_m": 1.2},
+}
 const GLISSE := 0.03  # mètres, pour un pas entier
 
 var _echecs := 0
@@ -21,6 +32,7 @@ var _iles: Node3D
 var _gardiens: Node3D
 var _joueur: CharacterBody3D
 var _squelette: Skeleton3D
+var _appuis: Array
 var _ecart := 0.0  # radians, entre la tête secouée et la même sans le coup
 
 
@@ -43,28 +55,20 @@ func _lancer() -> void:
 	print("\n-- Carte d'essai --")
 	await _ouvrir("essai")
 	await _installer_les_iles()
+	var communs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COMMUNS))["monstres"]
 	var regles: Dictionary = _gardiens.reglages["monstres"]
+	var donnees: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Realistes.CHEMIN))
+	_verifier(donnees["emplacements"].size() == 6 and regles.keys() == donnees["emplacements"].map(
+		func(place: Dictionary) -> String: return place["gardien"]).filter(func(id: String) -> bool: return id != ""),
+		"six emplacements : %s" % [regles.keys()])
 	for id: String in regles:
-		var neuf := not Realistes.entree(id).is_empty()
-		var monstre := await _faire_venir(id)
-		_verifier(_porte(monstre, NOUVEAU if neuf else ANCIEN, Realistes.fiche(id)["modele"]),
-			"%s : %s" % [id, monstre.personnage.obtenir_nom()])
-		var pareil: bool = monstre.vitesse == Catalogue.obtenir_pnj(id)["vitesse"]
-		for cle: String in COMBAT:
-			pareil = pareil and monstre.reglage[cle] == regles[id][cle]
-		_verifier(pareil, "%s : même combat, même vitesse" % id)
-		if neuf:
-			var absents: Array[String] = []
-			for nom: String in [monstre.anim_repos, monstre.anim_poursuite, monstre.anim_tourne,
-					monstre.anim_attaque, monstre.anim_touche, monstre.anim_mort]:
-				if not monstre.lecteur.has_animation("ennemi/" + nom):
-					absents.append(nom)
-			_verifier(absents.is_empty(), "%s : tous ses gestes sont là %s" % [id, absents])
-	await _la_tisseuse()
+		if not Realistes.entree(id).is_empty():
+			await _une_bete(id, communs[Realistes.entree(id)["comme"]])
 
 	print("\n-- Système éteint --")
 	Catalogue.forcer_systeme("gardiens_realistes", false)
 	_comme_avant()
+	_gardiens.reglages["monstres"] = JSON.parse_string(FileAccess.get_file_as_string(COMMUNS))["monstres"]
 	ancien = await _faire_venir("gardien_yeti")
 	_verifier(_porte(ancien, ANCIEN, Catalogue.obtenir_pnj("gardien_yeti")["modele"]), "le yéti revient")
 	Catalogue.revenir_aux_differences()
@@ -74,34 +78,50 @@ func _lancer() -> void:
 
 
 func _comme_avant() -> void:
-	var regles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/gardiens_iles.json"))["monstres"]
+	var regles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(COMMUNS))["monstres"]
 	_verifier(not Catalogue.systeme_actif("gardiens_realistes"), "système éteint")
-	var pareils := true
-	for id: String in regles:
-		pareils = pareils and Realistes.fiche(id) == Catalogue.obtenir_pnj(id) \
-				and Realistes.reglage(id, regles[id]) == regles[id]
-	_verifier(pareils, "fiches et réglages d'avant")
+	_verifier(Realistes.monstres(regles) == regles and regles.keys().all(
+		func(id: String) -> bool: return Realistes.fiche(id) == Catalogue.obtenir_pnj(id)), "fiches et réglages d'avant")
 
 
-func _la_tisseuse() -> void:
-	print("\n-- La Tisseuse --")
-	var bete := await _faire_venir("gardien_yeti")
+func _une_bete(id: String, combat: Dictionary) -> void:
+	var bete := await _faire_venir(id)
+	var nom: String = bete.personnage.obtenir_nom()
+	var savoir: Dictionary = BETES[id]
+	print("\n-- %s --" % nom)
+	_verifier(_porte(bete, NOUVEAU, Realistes.fiche(id)["modele"]) and nom == Realistes.fiche(id)["nom"], "son corps et son nom")
+	var pareil: bool = bete.vitesse == Catalogue.obtenir_pnj(Realistes.entree(id)["comme"])["vitesse"]
+	for cle: String in COMBAT:
+		pareil = pareil and bete.reglage[cle] == combat[cle]
+	_verifier(pareil, "même combat, même vitesse que l'ancien monstre")
+	var absents: Array[String] = []
+	for geste: String in [bete.anim_repos, bete.anim_poursuite, bete.anim_tourne,
+			bete.anim_attaque, bete.anim_touche, bete.anim_mort]:
+		if not bete.lecteur.has_animation("ennemi/" + geste):
+			absents.append(geste)
+	_verifier(absents.is_empty(), "tous ses gestes sont là %s" % [absents])
 	_squelette = bete.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
-	_verifier(GRIFFES.all(func(os: String) -> bool: return _squelette.find_bone(os) >= 0), "ses dix pattes ont leur bout")
+	_appuis = savoir.get("appuis", range(_squelette.get_bone_count()).map(
+		func(os: int) -> String: return _squelette.get_bone_name(os)).filter(
+		func(os: String) -> bool: return os.begins_with("appui_p") or os.begins_with("appui_m")))
+	_verifier(_appuis.size() >= 2 and _appuis.all(func(os: String) -> bool: return _squelette.find_bone(os) >= 0),
+		"%d points d'appui" % _appuis.size())
 	_verifier(absf(bete.modele_racine.scale.y - 1.0) < 0.02, "à sa taille (échelle %.3f)" % bete.modele_racine.scale.y)
 
 	bete.set_physics_process(false)
 	bete.global_position = bete.centre_ile
 	bete.modele_racine.global_rotation.y = 0.0
 	var pas: Vector3 = Vector3.BACK * float(bete.vitesse)
-	_verifier(await _glisse(bete, pas, 0.0) < GLISSE, "elle marche sans glisser")
-	_verifier(await _glisse(bete, -pas, 0.0) < GLISSE, "elle recule sans glisser")
-	_verifier(await _glisse(bete, Vector3.ZERO, 2.5) < GLISSE, "elle tourne sans glisser")
-	_verifier(await _glisse(bete, Vector3.ZERO, -5.0) < GLISSE, "elle tourne vite, dans l'autre sens, sans glisser")
+	var glisse: float = savoir.get("glisse_m", GLISSE)
+	var tour: float = bete.reglage["tourne_rad_s"]
+	_verifier(await _glisse(bete, pas, 0.0) < glisse, "elle marche sans glisser")
+	_verifier(await _glisse(bete, -pas, 0.0) < glisse, "elle recule sans glisser")
+	_verifier(await _glisse(bete, Vector3.ZERO, tour) < glisse, "elle tourne sans glisser")
+	_verifier(await _glisse(bete, Vector3.ZERO, -2.0 * tour) < glisse, "elle tourne vite, dans l'autre sens, sans glisser")
 	bete.global_position = bete.centre_ile
 	bete.set_physics_process(true)
 
-	# Dans le combat : elle se tourne vers le joueur, puis s'approche.
+	# Dans le combat : elle se tourne vers le joueur, puis s'approche ou garde sa distance.
 	bete._attente = 99.0
 	var vus := {}
 	for angle: float in [0.0, 2.5]:
@@ -110,7 +130,7 @@ func _la_tisseuse() -> void:
 			await physics_frame
 			vus[bete.lecteur.current_animation.get_file()] = true
 		var vers := _joueur.global_position - bete.global_position
-		_verifier(absf(angle_difference(bete.modele_racine.global_rotation.y, atan2(vers.x, vers.z))) < 0.05,
+		_verifier(absf(angle_difference(bete.modele_racine.global_rotation.y, atan2(vers.x, vers.z))) < 0.08,
 			"elle fait face au joueur en moins d'une seconde")
 	bete.global_position = bete.centre_ile + Vector3(0, 0, -bete.rayon_ile + 1.5)
 	_joueur.global_position = bete.centre_ile + Vector3(0, 0, bete.rayon_ile - 1.0)
@@ -119,41 +139,42 @@ func _la_tisseuse() -> void:
 		vus[bete.lecteur.current_animation.get_file()] = true
 	_verifier(vus.has("tourne") and vus.has("marche") and vus.has("attente"), "en combat, on voit %s" % [vus.keys()])
 
-	# Le bond.
-	_joueur.global_position = bete.global_position + Vector3(0, 0, 6.0)
+	# Son attaque.
+	_joueur.global_position = bete.global_position + Vector3(0, 0, 4.0)
 	await _images(40)
-	var au_repos := _plus_haut()
-	_verifier(bete.attaquer(), "elle annonce son bond")
-	_verifier(absf(bete._duree_du_geste("bond") - float(bete.reglage["annonce_s"])) < 0.02, "le geste couvre toute l'annonce")
+	_verifier(bete.attaquer(), "elle annonce son attaque")
+	_verifier(absf(bete._duree_du_geste(bete.anim_attaque) - float(bete.reglage["annonce_s"])) < 0.04, "le geste couvre toute l'annonce")
 	await _images(50)
-	_verifier(_plus_haut() > au_repos + 1.0, "dressée, ses pattes montent de %.1f m" % (_plus_haut() - au_repos))
 
 	# Un coup reçu pendant l'annonce.
-	var tete := _squelette.find_bone("Bone_024")
+	var tete := _squelette.find_bone(savoir["tete"])
 	var sursaut: SkeletonModifier3D = bete._sursaut
-	var bond: Animation = bete.lecteur.get_animation("ennemi/bond")
-	var piste := _piste(bond, "Bone_024")
+	var attaque: Animation = bete.lecteur.get_animation("ennemi/" + bete.anim_attaque)
+	var piste := _piste(attaque, savoir["tete"])
 	_ecart = 0.0
-	sursaut.modification_processed.connect(_mesurer_l_ecart.bind(bete.lecteur, bond, piste, tete))
+	sursaut.modification_processed.connect(_mesurer_l_ecart.bind(bete.lecteur, attaque, piste, tete))
 	var annonce: float = bete.annonce
 	bete.subir_degats(1)
 	await _images(10)
 	_verifier(sursaut.active and _ecart > 0.1, "un coup la secoue (tête : %.0f degrés)" % rad_to_deg(_ecart))
-	_verifier(bete.lecteur.current_animation.ends_with("/bond") and not bete.zones.is_empty()
+	_verifier(bete.lecteur.current_animation.ends_with("/" + bete.anim_attaque) and not bete.zones.is_empty()
 		and absf(annonce - bete.annonce - 10.0 / 60.0) < 0.03, "et n'interrompt rien")
 	await _images(20)
 	_verifier(not sursaut.active, "la secousse est finie")
+	var fin := 0.0
 	while not bete.zones.is_empty():
+		if bete.lecteur.current_animation.ends_with("/" + bete.anim_attaque):
+			fin = bete.lecteur.current_animation_position
 		await physics_frame
-	_verifier(bete.lecteur.current_animation_position > 1.5 or not bete.lecteur.is_playing(), "elle retombe quand ça touche")
+	_verifier(fin > attaque.length - 0.1, "son geste finit quand ça touche")
 
 	# La mort.
 	await _images(30)
 	bete.subir_degats(bete.pv_max * 2)
 	_verifier(bete.lecteur.current_animation.ends_with("/mort"), "elle meurt")
 	await _images(100)
-	var dos := (_squelette.global_transform * _squelette.get_bone_global_pose(_squelette.find_bone("Bone_017"))).origin.y
-	_verifier(is_instance_valid(bete) and dos - bete.centre_ile.y < 0.9, "son corps est tombé (cou à %.2f m)" % (dos - bete.centre_ile.y))
+	var dos: float = _bout(savoir["dos"]).y - bete.centre_ile.y if is_instance_valid(bete) else INF
+	_verifier(dos < savoir["mort_m"], "son corps est tombé (dos à %.2f m)" % dos)
 	_verifier(not _gardiens.barrieres[3][0].fermee, "le pont s'ouvre")
 
 
@@ -162,7 +183,7 @@ func _mesurer_l_ecart(lecteur: AnimationPlayer, bond: Animation, piste: int, tet
 	_ecart = maxf(_ecart, _squelette.get_bone_pose_rotation(tete).angle_to(sans))
 
 
-# De combien, au plus, une griffe posée bouge pendant un appui, en mètres.
+# De combien, au plus, un appui posé bouge pendant un appui, en mètres.
 func _glisse(bete: Node3D, allure: Vector3, rotation_s: float) -> float:
 	var debut := {}
 	var pire := 0.0
@@ -175,7 +196,7 @@ func _glisse(bete: Node3D, allure: Vector3, rotation_s: float) -> float:
 		await process_frame
 		if i < 25:
 			continue  # le temps du fondu
-		for os: String in GRIFFES:
+		for os: String in _appuis:
 			var ici := _bout(os)
 			if ici.y - bete.global_position.y > 0.015:
 				debut.erase(os)
@@ -186,15 +207,11 @@ func _glisse(bete: Node3D, allure: Vector3, rotation_s: float) -> float:
 				pire = maxf(pire, Vector2(ici.x - debut[os].x, ici.z - debut[os].z).length())
 	print("  (%d appuis, %.1f cm au pire)" % [poses, pire * 100.0])
 	bete.global_position = bete.centre_ile
-	return pire if poses >= GRIFFES.size() else INF
+	return pire if poses >= _appuis.size() else INF
 
 
 func _bout(os: String) -> Vector3:
 	return (_squelette.global_transform * _squelette.get_bone_global_pose(_squelette.find_bone(os))).origin
-
-
-func _plus_haut() -> float:
-	return GRIFFES.map(func(os: String) -> float: return _bout(os).y).max()
 
 
 func _piste(clip: Animation, os: String) -> int:

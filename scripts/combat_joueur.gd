@@ -626,6 +626,11 @@ func cible_du_sort() -> Node3D:
 	return cible if is_instance_valid(cible) else null
 
 
+## Secondes avant que le sort en préparation parte ; 0 : il n'en prépare pas.
+func reste_a_incanter() -> float:
+	return float(_incantation.get("incantation_s", 0.0)) - _incante if incante() else 0.0
+
+
 ## Vrai pendant une préparation que la course n'annule pas (la boule de feu avec les styles).
 func prepare_en_bougeant() -> bool:
 	return _se_prepare_en_bougeant(_incantation)

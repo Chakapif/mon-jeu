@@ -9,6 +9,7 @@ const ANGLES := [0, 10, -10, 20, -20, 30, -30, 40, -40]
 const SORTIE_BOSS := 9.0
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const COUPE := "
 shader_type spatial;
 render_mode cull_disabled;
@@ -117,6 +118,8 @@ func top_depart() -> void:
 func jusqu_a(secondes: float) -> void:
 	while _horloge < secondes * allure:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return  # la carte s'est refermée en pleine scène
 
 
 func attendre(secondes: float) -> void:
@@ -311,7 +314,7 @@ func _ruissellement(copie: MeshInstance3D) -> void:
 	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	matiere.albedo_color = Color(0.7, 0.85, 1.0)
 	goutte.material = matiere
-	eau.mesh = goutte
+	eau.mesh = Signes.goutte() if Signes.actif() else goutte
 	eau.amount = 60
 	eau.lifetime = 1.6
 	eau.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

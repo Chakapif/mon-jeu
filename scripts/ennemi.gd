@@ -58,6 +58,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const Nage := preload("res://scripts/nage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -81,6 +82,9 @@ const RECALCUL_EN_MARCHE := 2.0  # en foule, le but ne bouge pas
 ## porte), il est remis à son poste. Il a bougé quand il s'est éloigné d'autant de mètres.
 const RETOUR_BLOQUE_S := 10.0
 const RETOUR_BLOQUE_M := 2.0
+## Système "ennemis_debout" : debout sur place, pas de physique entre deux regards au sol
+## sous ses pieds, au plus tant de pas.
+const PAS_SANS_BOUGER := 5
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 # Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
 const ECART_VOISINS := 1.0
@@ -190,6 +194,9 @@ var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
 var _recharge := 0.0      # temps restant avant de pouvoir refrapper
+var _debout_ici := Vector3.INF  # où il était après son dernier pas, s'il ne marchait pas
+var _dernier_pas := 0     # numéro du pas de physique où il l'a fait
+var _debout_leger := false
 var _impact_dans := -1.0  # temps restant avant que le coup parti touche (-1 = aucun)
 var _reaction := 0.0
 var _poussee := Vector3.ZERO    # vitesse du recul en cours
@@ -198,6 +205,8 @@ var _etoiles_sonne: Label3D           # au-dessus d'un ennemi sonné
 var _bloque := 0.0           # depuis combien de temps il n'avance plus
 var _detour := Vector3.ZERO  # direction suivie pour contourner un obstacle
 var _detour_restant := 0.0
+var _nage: Nage              # null : l'eau ne le ralentit pas
+var _part_dans_l_eau := 1.0  # de sa vitesse, là où il est
 var _force_la_porte := false
 var _heros_a_l_interieur := false  # dans un bâtiment où il va le chercher
 var _retour_ici := Vector3.INF    # là où il est peut-être coincé en rentrant
@@ -257,9 +266,11 @@ func _ready() -> void:
 	_navigation = Navigation.pour(self)
 	if donnees["taille_m"] > 0.0:
 		_prendre_du_volume(donnees["taille_m"])
+	_nage = Nage.d_un_ennemi(donnees)
 	CoupAnnonce.poser(self)
 	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
+	_debout_leger = Catalogue.systeme_actif("ennemis_debout")
 	if Catalogue.systeme_actif("chemins_ennemis"):
 		route = RouteEnnemi.new(self)
 	if _vole_en_eclats():
@@ -527,19 +538,29 @@ func _physics_process(delta: float) -> void:
 		_s_ecarter(_joueur.global_position - global_position)
 	if ecart_heros > 0.0 and _joueur != null:
 		_traverse = PassageLibre.traverse(self, _joueur, _traverse)
+	_ralentir_dans_l_eau()
 	if etat == Etat.POURSUITE or etat == Etat.RETOUR or etat == Etat.MARCHE:
 		vitesse_voulue = velocity
 	if _poussee_restante > 0.0:
 		_poussee_restante -= delta
 		velocity.x = _poussee.x
 		velocity.z = _poussee.z
-	move_and_slide()
+	_faire_son_pas()
 	if etat == Etat.MARCHE:
 		_contourner(delta, _prochain_point(marche.but()))
 	elif etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position if marche == null else _prochain_point(_joueur.global_position))
 	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
+
+
+# À pied seulement : une chute garde sa vitesse, et le recul d'un coup vient après.
+func _ralentir_dans_l_eau() -> void:
+	if _nage == null:
+		return
+	_part_dans_l_eau = _nage.facteur(self)
+	velocity.x *= _part_dans_l_eau
+	velocity.z *= _part_dans_l_eau
 
 
 ## Vrai s'il attend à sa place, le héros encore loin de sa vue : rien ne peut changer tant
@@ -560,6 +581,19 @@ func _chercher_dans_la_fumee(delta: float, du_poste: float) -> void:
 	if donnees["attitude"] != "hostile" or _joueur == null \
 			or Bulle.distance_a_plat(global_position, _joueur.global_position) > distance_detection:
 		_changer_etat(Etat.RETOUR)
+
+
+# Debout au même endroit, il n'y a ni mur ni pente à chercher : le résultat est connu. Le sol
+# est regardé de temps en temps, au cas où il partirait. Déplacé ou poussé : tout de suite.
+func _faire_son_pas() -> void:
+	var debout := velocity == Vector3.ZERO and get_platform_velocity() == Vector3.ZERO
+	var pas := Engine.get_physics_frames()
+	if _debout_leger and debout and is_on_floor() and global_position == _debout_ici \
+			and pas - _dernier_pas <= PAS_SANS_BOUGER:
+		return
+	_dernier_pas = pas
+	move_and_slide()
+	_debout_ici = global_position if debout else Vector3.INF
 
 
 ## Le héros est tombé : il s'arrête et danse, tourné vers lui (vagues_chateau.gd).
@@ -766,7 +800,7 @@ func _vers_prochain_point(delta: float, cible: Vector3) -> Vector3:
 ## Si un obstacle le freine, repart un court instant le long de celui-ci.
 func _contourner(delta: float, cible: Vector3) -> void:
 	var reelle := get_real_velocity()
-	if Vector2(reelle.x, reelle.z).length() > vitesse * 0.5:
+	if Vector2(reelle.x, reelle.z).length() > vitesse * _part_dans_l_eau * 0.5:
 		_bloque = 0.0
 		if _force_la_porte:
 			_force_la_porte = false
