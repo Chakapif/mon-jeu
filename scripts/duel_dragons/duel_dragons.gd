@@ -703,29 +703,36 @@ func _frapper_ensemble() -> void:
 	noter("ensemble : %s, à %.0f m, place libre %d %%" % [_combo, bord, roundi(espace.part() * 100.0)])
 	var ecarts: Dictionary = reglages["ensemble"]
 	var pique: float = _pique_du_duel["annonce_s"]
+	var impact := 0.0  # quand tombe le piqué
 	match _combo:
 		"coup de pied et piqué":
 			cethiel.preparer_coup_de_pied()
-			_dans(float(cethiel.reglages["pied"]["annonce"]) + float(ecarts["pied_puis_pique_s"]) - pique, _piquer)
+			impact = float(cethiel.reglages["pied"]["annonce"]) + float(ecarts["pied_puis_pique_s"])
+			_dans(impact - pique, _piquer)
 		"souffle et piqué":
 			if _souffler("souffle"):
-				_dans(_duree("souffle") + float(ecarts["souffle_puis_pique_s"]) - pique, _piquer_la_sortie)
+				impact = _duree("souffle") + float(ecarts["souffle_puis_pique_s"])
+				_dans(impact - pique, _piquer_la_sortie)
 			else:
+				impact = pique
 				_piquer()
 		"mur et charge":
 			fermer(_derriere_lui() if traque() else attaques._a_plat(joueur.global_position - cethiel.global_position).normalized())
 			_dans(float(reglages["vorndrak"]["mur_boss"]["annonce_s"]) + float(ecarts["mur_puis_charge_s"]) - _duree("charge"),
 					_attaquer.bind(["charge", "souffle long", "souffle"], "avec Vorndrak"))
 			if traque():
-				_dans(float(reglages["vorndrak"]["mur_boss"]["annonce_s"]) + float(ecarts["mur_puis_pique_s"]), _piquer)
+				impact = float(reglages["vorndrak"]["mur_boss"]["annonce_s"]) + float(ecarts["mur_puis_pique_s"]) + pique
+				_dans(impact - pique, _piquer)
 		"météorites et mur":
 			if not cethiel._salve.lancer():
 				_attaquer(["souffle long", "souffle"], "avec Vorndrak")
 			_dans(0.5, fermer)
 		"piqué puis Cethiel":
+			impact = pique
 			_piquer()
-			# Assez tard pour que celui qui a esquivé le piqué puisse aussi l'esquiver, elle.
-			_dans(pique + float(ecarts["apres_pique_s"]) - _duree("souffle"), _enchainer.bind(loin))
+	# Assez tard pour que celui qui a esquivé le piqué puisse aussi l'esquiver, elle.
+	if impact > 0.0:
+		_dans(impact + float(ecarts["apres_pique_s"]) - _duree("souffle"), _enchainer.bind(loin))
 
 
 # Étourdie par ce même piqué, elle n'enchaîne pas. Occupée ou sans attaque possible, elle
