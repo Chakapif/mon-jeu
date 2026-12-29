@@ -6,6 +6,7 @@ extends SceneTree
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Butin := preload("res://scripts/butin.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 
 var _echecs := 0
 var _scene: Node
@@ -26,8 +27,13 @@ func _lancer() -> void:
 	var cartes: GDScript = load("res://scripts/cartes.gd")
 	await _ouvrir(cartes.CARTES["jeu"]["scene"])
 	_verifier(not Catalogue.systeme_actif("gardiens_iles"), "carte de jeu : pas de gardiens")
+	_verifier(not Catalogue.systeme_actif("zones_en_relief"), "carte de jeu : leurs zones comme avant")
+	Catalogue.choisir_reglages(cartes.CARTES["jeanzantest"]["reglages"])
+	_verifier(Catalogue.systeme_actif("gardiens_iles") and not Catalogue.systeme_actif("zones_en_relief"),
+			"Jeanzantest : ses gardiens gardent leurs zones rouges")
 	await _ouvrir(cartes.CARTES["essai"]["scene"])
-	_verifier(Catalogue.systeme_actif("gardiens_iles"), "carte d'essai : gardiens allumés")
+	_verifier(Catalogue.systeme_actif("gardiens_iles") and Catalogue.systeme_actif("zones_en_relief"),
+			"carte d'essai : gardiens allumés, le sol se fend sous leurs attaques")
 	_scene = current_scene
 	for nom in ["EvenementManche", "Essais/IlesVolantes", "Essais/DragonVolant", "Essais/BossDragon", "Ennemis", "BulleEnnemis"]:
 		var noeud := _scene.get_node_or_null(nom)
@@ -247,6 +253,8 @@ func _attaques() -> void:
 		var zone: Dictionary = monstre.zones[0]
 		var dehors: Vector3 = zone["centre"] - zone["devant"] * (float(zone["rayon"]) + 0.05)
 		_verifier(not monstre.touche(zone, dehors), "%s : rien hors du dessin" % id)
+		_verifier(monstre.zones.all(func(une: Dictionary) -> bool: return _dessin_exact(monstre, une)),
+				"%s : le sol qui travaille est exactement celui qui touche" % id)
 		var avant := _perso.obtenir_pv()
 		var vu := INF  # secondes entre la fin du geste et le coup
 		while not monstre.zones.is_empty():
@@ -255,6 +263,35 @@ func _attaques() -> void:
 			await physics_frame
 		_verifier(vu < 0.1, "%s : son geste finit quand ça touche (%.2f s avant)" % [id, vu])
 		_verifier(_perso.obtenir_pv() < avant and _combat.est_vivant(), "%s : touché, pas tué" % id)
+	await _comme_ailleurs()
+
+
+# Sans « zones_en_relief », comme sur Jeanzantest : l'ancienne zone rouge, et le même coup.
+func _comme_ailleurs() -> void:
+	Catalogue.forcer_systeme("zones_en_relief", false)
+	_perso.restaurer_tout()
+	var monstre: Node3D = _gardiens.gardien
+	_joueur.global_position = monstre.global_position + Vector3(3.0, 0.1, 0.0)
+	monstre._annuler()
+	var avant := _perso.obtenir_pv()
+	var rouge: bool = monstre.attaquer()
+	for zone: Dictionary in monstre.zones:
+		rouge = rouge and not (zone["noeud"] is EffetZone) and zone["noeud"].get_child_count() > 0
+	_verifier(rouge, "ailleurs : la zone rouge")
+	while not monstre.zones.is_empty():
+		await physics_frame
+	_verifier(_perso.obtenir_pv() < avant and _combat.est_vivant(), "ailleurs : touché, pas tué")
+	Catalogue.forcer_systeme("zones_en_relief", true)
+
+
+# Partout autour, loin du bord de plus de 3 cm : dessiné si et seulement si ça touche.
+func _dessin_exact(monstre: Node3D, zone: Dictionary) -> bool:
+	for i in 400:
+		var ici := Vector3(randf_range(-1.2, 1.2), 0.0, randf_range(-1.2, 1.2)) * float(zone["rayon"])
+		var bord: float = zone["noeud"].jusqu_au_bord(ici)
+		if absf(bord) > 0.03 and (bord > 0.0) != monstre.touche(zone, zone["centre"] + ici):
+			return false
+	return zone["noeud"].geste == "esquiver"
 
 
 # Chaque monstre dure une dizaine de secondes, à tout niveau, avec une arme rare.
