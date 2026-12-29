@@ -56,8 +56,9 @@ func _init(fiches: Dictionary) -> void:
 			if ResourceLoader.exists(fiche["modele"]):
 				_corps[nom] = _batir(fiche)
 				break
-	_souffle = Poudre.jet(14, 1.1, 0.42, 0.9)
-	_souffle.explosiveness = 0.85
+	_souffle = Poudre.jet(20, 1.2, 0.2, 1.3)
+	_souffle.explosiveness = 0.6
+	_souffle.color = Color(1.0, 1.0, 1.0, 0.32)  # une buée, pas une boule
 	_souffle.emission_sphere_radius = 0.06
 	_souffle.gravity = Vector3(0.0, 0.5, 0.0)
 	_souffle.spread = 16.0

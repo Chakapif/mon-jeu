@@ -17,7 +17,7 @@ void vertex() {
 	float age = mod(maintenant - INSTANCE_CUSTOM.x + tour_s, tour_s);
 	reste = INSTANCE_CUSTOM.y <= 0.0 ? 0.0 : 1.0 - smoothstep(INSTANCE_CUSTOM.y * 0.55, INSTANCE_CUSTOM.y, age);
 	sang = INSTANCE_CUSTOM.w;
-	fond = COLOR.r;
+	fond = UV.x;
 	float haut = INSTANCE_CUSTOM.z * reste * smoothstep(-0.01, 0.07, age);
 	VERTEX.y *= haut;
 	NORMAL = normalize(vec3(NORMAL.x * haut, max(NORMAL.y, 0.02), NORMAL.z * haut));  // la pente suit la hauteur
