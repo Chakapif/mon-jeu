@@ -8,7 +8,7 @@ extends Node3D
 ## entre deux pour réparer. Chaque groupe annonce sa porte avant d'arriver.
 ##
 ## Gagné : la dernière vague est battue, et un coffre attend près de la cloche
-## ("recompense", CHOIX PROVISOIRE). Perdu : le coffre personnel est détruit, le
+## ("recompense", une par carte : essai/siege.json). Perdu : le coffre personnel est détruit, le
 ## joueur tombe, ou le jeu est quitté (le siège commencé est écrit dans la partie ; relu
 ## sans être fini, il compte comme une défaite).
 ##
@@ -31,7 +31,6 @@ const BarreBoss := preload("res://scripts/barre_boss.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
-const DONNEES := "res://scripts/bdd/data/siege.json"
 const GROUPE := &"siege"
 const OR := Color("#c9a24a")
 const PAR_RANG := 4
@@ -67,7 +66,7 @@ func _init(le_chateau: Node3D) -> void:
 
 func _ready() -> void:
 	add_to_group(GROUPE)
-	reglages = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
+	reglages = Catalogue.reglages_siege().duplicate(true)
 	_barre = BarreBoss.new()
 	_barre.colorer(OR)
 	add_child(_barre)

@@ -34,6 +34,7 @@ func _tout_tester() -> void:
 	await _tester_la_cloche()
 	await _tester_les_dix_vagues()
 	await _tester_la_recompense()
+	_tester_la_recompense_du_jeu()
 	await _tester_une_vraie_vague()
 	await _tester_le_coffre_detruit()
 	await _tester_le_heros_tombe()
@@ -199,6 +200,28 @@ func _tester_la_recompense() -> void:
 	coffre._donner(propose[0])
 	_verifier(not _sauvegarde.chateau.has("recompense") and not coffre.a_portee()
 		and root.get_node("Joueur").inventaire.compter(propose[0]) == 1, "un objet pris, le coffre est vide pour de bon")
+
+
+# La décision du game designer, dans les données communes : très rarement un légendaire.
+func _tester_la_recompense_du_jeu() -> void:
+	var commune: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalogue.CHEMIN_SIEGE))["recompense"]
+	var coffre: StaticBody3D = load("res://scripts/coffre_de_camp.gd").new()
+	coffre.reglages = commune
+	root.add_child(coffre)
+	var avec := 0
+	var faux := []
+	for graine in 600:
+		coffre.graine = graine
+		coffre._objets.clear()
+		var propose: Array[String] = coffre.objets()
+		var rares := propose.filter(func(cle: String) -> bool: return cle.contains(":legendaire")).size()
+		var epiques := propose.filter(func(cle: String) -> bool: return cle.contains(":epique")).size()
+		avec += int(rares > 0)
+		if propose.size() != 3 or rares + epiques != 3:
+			faux.append(propose.duplicate())
+	coffre.free()
+	_verifier(faux.is_empty(), "carte de jeu : trois équipements, épiques ou légendaires %s" % [faux.slice(0, 3)])
+	_verifier(avec >= 4 and avec <= 40, "très rarement un légendaire : %d coffres sur 600" % avec)
 
 
 func _tester_une_vraie_vague() -> void:

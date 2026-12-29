@@ -9,8 +9,8 @@
 	"coffre_rayon_m": 1.1,
 	"defaite": {"coffre": true, "mort": false, "quitter": false},
 	"_defaite": "Dans quels cas une défaite vide le coffre personnel. mort : le joueur est tombé pendant le siège.",
-	"recompense": {"choix": 3, "raretes": {"epique": 1}, "place": [67.5, -17.5]},
-	"_recompense": "CHOIX PROVISOIRE, au game designer de décider (#423). Siège gagné : un coffre apparaît là, avec autant d'équipements au choix, au niveau du héros ; il en garde un. raretes : leurs parts.",
+	"recompense": {"choix": 3, "raretes": {"epique": 99, "legendaire": 1}, "place": [67.5, -17.5]},
+	"_recompense": "Décidé par le game designer (#423) : trois équipements épiques, au niveau du héros, il en garde un ; très rarement, l'un d'eux est légendaire. Siège gagné, le coffre apparaît là. raretes : leurs parts, pour chaque équipement (99 et 1 : un coffre sur trente-trois en a un légendaire). La carte d'essai a la sienne dans essai/siege.json.",
 	"montee": {"vie": 0.12, "degats": 0.05},
 	"_montee": "Ce que chaque vague ajoute à la vie et aux dégâts, après la première.",
 	"entrees": {
