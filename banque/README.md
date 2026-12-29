@@ -26,3 +26,4 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |
 | `effets/cercle_de_lances` | un effet remplacé dans le combat de Sauron, prêt à resservir : script, dessins, réglages |
 | `boss/ver_dessine` | le premier Ver géant du combat final : tête, anneau et peau dessinée |
+| `boss/benkei` | Benkei, boss du pont des mille sabres, prêt pour son combat : squelette, douze gestes, huit armes (corps en CC-BY) |
