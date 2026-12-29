@@ -19,6 +19,9 @@ const REUSSI := Color(0.93, 0.86, 0.7)
 const DORE := Color(1.0, 0.85, 0.3)
 ## À quelle distance de son point de départ le héros compte comme parti (m).
 const BOUGE := 0.15
+## En commençant, il fait un pas vers son ouvrage : au plus ces mètres, en ces secondes.
+const PAS := 1.2
+const DUREE_DU_PAS := 0.3
 
 var metier := ""
 var reglages := {}
@@ -34,6 +37,7 @@ var _calque: CanvasLayer
 var _outil: Node3D
 var _depart := Vector3.ZERO
 var _pv := 0
+var _pas := Vector3.ZERO  # ce qu'il en reste à faire
 
 
 func configurer(joueur: CharacterBody3D, _dialogue: Node, messages: Node) -> void:
@@ -76,7 +80,9 @@ func _se_mettre_au_travail(nouveau: RefCounted, panneau: Control, vers: Vector3,
 	_pv = _donnees.personnage.obtenir_pv()
 	var chevalier := _joueur.get_node("Knight") as Node3D
 	var ecart := vers - _joueur.global_position
-	if Vector2(ecart.x, ecart.z).length() > 0.1:
+	ecart.y = 0.0
+	_pas = ecart.normalized() * clampf(ecart.length() - float(reglages["distance_m"]), 0.0, PAS)
+	if ecart.length() > 0.1:
 		chevalier.rotation.y = atan2(ecart.x, ecart.z)
 		# Le cap aussi, sinon player.gd l'y ramène pendant le geste.
 		_joueur.cap = chevalier.rotation.y - _joueur.decalage_orientation
@@ -101,6 +107,17 @@ func _ranger() -> void:
 	if _lecteur != null and String(_lecteur.current_animation).begins_with(BIBLIOTHEQUE + "/"):
 		_lecteur.stop()
 	_joueur.reprendre_animation()
+
+
+# Un mur ou le corps l'arrêtent. Ce pas-là n'interrompt pas le geste.
+func _faire_un_pas(delta: float) -> void:
+	if _pas.length() < 0.01:
+		return
+	var avant := _joueur.global_position
+	var bout := _pas.limit_length(PAS / DUREE_DU_PAS * delta)
+	_pas -= bout
+	_joueur.move_and_collide(bout)
+	_depart += _joueur.global_position - avant
 
 
 # Bouger, sauter, être touché, mourir ou lancer une capacité.
@@ -134,13 +151,13 @@ func _clic_droit(_enfonce: bool) -> void:
 
 # --- Le héros --------------------------------------------------------------------
 
-func _animer(depuis_le_debut := false) -> void:
+# [param vitesse] à 0 : il tient la première pose du clip.
+func _animer(vitesse := 1.0, fondu := 0.15) -> void:
 	var clip := "%s/%s" % [BIBLIOTHEQUE, reglages["animation"]]
 	if _lecteur == null or not _lecteur.has_animation(clip):
 		return
-	if depuis_le_debut:
-		_lecteur.stop()
-	_lecteur.play(clip, 0.15)
+	_lecteur.play(clip, fondu, vitesse)
+	_lecteur.seek(0.0)
 
 
 func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:
