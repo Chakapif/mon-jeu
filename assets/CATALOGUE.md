@@ -8,11 +8,11 @@ Les noms sont ceux des fichiers, sans extension. Le classement par type est déd
 
 ### `assets/boss_final/foudre`
 
-Licence : par fichier, voir `assets/boss_final/foudre/SOURCES.md`. 1 modèles, dont 1 utilisés.
+Licence : par fichier, voir `assets/boss_final/foudre/SOURCES.md`. 2 modèles, dont 2 utilisés.
 
-#### Objets (1)
+#### Objets (2)
 
-- Utilisé dans le jeu (glb) : `pierres`
+- Utilisé dans le jeu (glb) : `pierres`, `rochers`
 
 ### `assets/boss_final/griffon`
 
@@ -600,6 +600,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 
 | Pack | Contenu | Utilisés | En réserve | Licence |
 |---|---|---|---|---|
+| `assets/boss_final/foudre` | images | 3 | 0 | par fichier, voir `assets/boss_final/foudre/SOURCES.md` |
 | `assets/boss_final/griffon` | images | 0 | 6 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
 | `assets/boss_final/monde` | images | 1 | 0 | CC0 |
