@@ -7,6 +7,8 @@ const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const SolBrise := preload("res://scripts/effets_zone/sol_brise.gd")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
 const SOLS := ["ombre", "vide", "neant", "griffe"]
+const MONSTRES := {"feu": "phenix", "givre": "kraken", "vide": "sorcier"}  # comme qui
+const FORMES_DU_CHOC := ["cratere", "onde", "gerbe", "sillons", "entailles"]
 const BOSS := ["sorcier", "phenix", "kraken", "ver", "griffon", "foudre", "pierre", "ton_fantome", "necromancien"]
 
 var _echecs := 0
@@ -33,6 +35,7 @@ func _lancer() -> void:
 	await _bord_de_l_effondrement()
 	await _bord_dore()
 	await _terrain()
+	await _choc()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -248,7 +251,10 @@ func _annonces() -> void:
 	_verifier(ecrits.size() == EffetZone.MOTIFS.size() and ecrits.all(func(ligne: RegExMatch) -> bool:
 		return EffetZone.MOTIFS[int(ligne.get_string(2))] == ligne.get_string(1).to_lower()), "%d motifs, au même rang dans le shader" % ecrits.size())
 	var connus: Dictionary = EffetZone._lire("matieres")
-	_verifier(BOSS.all(func(nom: String) -> bool: return connus.has(nom)) and connus.size() == BOSS.size() + 1, "une ligne par ennemi")
+	_verifier(BOSS.all(func(nom: String) -> bool: return connus.has(nom)) and connus.size() == BOSS.size() + MONSTRES.size() + 1, "une ligne par ennemi")
+	_verifier(MONSTRES.keys().all(func(nom: String) -> bool:
+		return EffetZone.matiere_de(nom)["lueur"] == connus[MONSTRES[nom]]["lueur"] and EffetZone.matiere_de(nom)["nom"] == connus[nom]["nom"]),
+		"feu, givre et vide reprennent la matière d'un boss, et changent ce qu'ils disent")
 	for nom: String in BOSS:
 		var braise := _annoncer(nom, "esquiver", EffetZone.rond(3.0), Vector3(5, 0, 0))
 		var or_lisse := _annoncer(nom, "parer", EffetZone.rond(3.0), Vector3(5, 0, 0))
@@ -386,6 +392,41 @@ func _terrain() -> void:
 
 static func _reglage(effet: EffetZone, nom: String) -> Variant:
 	return effet._nappe.material_override.get_shader_parameter(nom)
+
+
+# Un coup qui a du poids : le sol se dresse, rien ne sort de la zone, la trace reste puis part.
+func _choc() -> void:
+	print("\n-- Le choc --")
+	for forme: String in FORMES_DU_CHOC:
+		var choc: EffetZone = load("res://scenes/effets_zone/choc.tscn").instantiate()
+		choc.boss = "pierre"
+		choc.geste = "aucun"
+		choc.forme = forme
+		_monde.add_child(choc)
+		var zone: Array = EffetZone.cone(Vector3(0, 0, -4), Vector3.BACK, 100.0, 6.0) if forme == "sillons" else EffetZone.rond(3.0)
+		choc.annoncer(Transform3D.IDENTITY, zone[0], zone[1], Vector3(0, 0, -4))
+		choc._recevoir()
+		choc.suivre(0.9)
+		_verifier((choc._rocher != null and choc._rocher.visible) == (forme == "gerbe"), "%s : %s" % [forme, "la roche tombe" if forme == "gerbe" else "rien ne tombe"])
+		var dalles: Array = choc._places()
+		var dehors := 0.0
+		for dalle: Array in dalles:
+			var ou: Vector3 = (dalle[0] as Transform3D).origin
+			dehors = maxf(dehors, float(dalle[1].a) / 2.0 - choc.jusqu_au_bord(ou * Vector3(1, 0, 1)))
+		_verifier(dalles.size() > 8 and dehors < 0.001, "%s : %d dalles, aucune ne dépasse (%.3f m)" % [forme, dalles.size(), dehors])
+		var avant: int = choc._grains.size()
+		choc.suivre(1.0)
+		choc.frapper()
+		_verifier(choc._grains.size() > avant and choc._nappe.visible, "%s : au coup, dalles et poussière, et le sol garde sa trace" % forme)
+		var attente := 0.0
+		while is_instance_valid(choc) and attente < 8.0:
+			attente += await _une_image()
+		_verifier(attente > 1.0 and attente < 8.0, "%s : tout s'efface en %.1f s" % [forme, attente])
+	var marque := _annoncer("ver", "esquiver", EffetZone.rond(2.0), Vector3.ZERO)
+	marque.trace_s = 2.5
+	_verifier(is_equal_approx(marque.duree_apres(), 2.5), "une annonce peut garder sa trace plus longtemps")
+	marque.annuler()
+
 
 
 func _annoncer(boss: String, geste: String, forme: Array, depuis: Vector3) -> EffetZone:
