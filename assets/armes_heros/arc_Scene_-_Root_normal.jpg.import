@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6jkue5g4345c"
-path="res://.godot/imported/arc_Scene_-_Root_normal.jpg-f945cef8c5bf89c526c8e2589e9bea89.ctex"
+path.s3tc="res://.godot/imported/arc_Scene_-_Root_normal.jpg-f945cef8c5bf89c526c8e2589e9bea89.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2d07a59f2e7521a8436407acd861ef35"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/arc_Scene_-_Root_normal.jpg"
-dest_files=["res://.godot/imported/arc_Scene_-_Root_normal.jpg-f945cef8c5bf89c526c8e2589e9bea89.ctex"]
+dest_files=["res://.godot/imported/arc_Scene_-_Root_normal.jpg-f945cef8c5bf89c526c8e2589e9bea89.s3tc.ctex"]
 
 [params]
 

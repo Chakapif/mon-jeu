@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c86w71f10l1s4"
-path="res://.godot/imported/ecu_kite_shield_body_nor_gl_1k.jpg-fd1eff24856c219b8f38feb6f245f9a2.ctex"
+path.s3tc="res://.godot/imported/ecu_kite_shield_body_nor_gl_1k.jpg-fd1eff24856c219b8f38feb6f245f9a2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "13dad5b62808338bb001993caea3f569"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/ecu_kite_shield_body_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/ecu_kite_shield_body_nor_gl_1k.jpg-fd1eff24856c219b8f38feb6f245f9a2.ctex"]
+dest_files=["res://.godot/imported/ecu_kite_shield_body_nor_gl_1k.jpg-fd1eff24856c219b8f38feb6f245f9a2.s3tc.ctex"]
 
 [params]
 

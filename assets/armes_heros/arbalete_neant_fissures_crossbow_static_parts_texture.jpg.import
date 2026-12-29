@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0qog44mxcke6"
-path="res://.godot/imported/arbalete_neant_fissures_crossbow_static_parts_texture.jpg-8f6ba6b0225e1505fbaf4621def6ce97.ctex"
+path.s3tc="res://.godot/imported/arbalete_neant_fissures_crossbow_static_parts_texture.jpg-8f6ba6b0225e1505fbaf4621def6ce97.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4e3c413a129b07e7d2b031451834990e"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/arbalete_neant_fissures_crossbow_static_parts_texture.jpg"
-dest_files=["res://.godot/imported/arbalete_neant_fissures_crossbow_static_parts_texture.jpg-8f6ba6b0225e1505fbaf4621def6ce97.ctex"]
+dest_files=["res://.godot/imported/arbalete_neant_fissures_crossbow_static_parts_texture.jpg-8f6ba6b0225e1505fbaf4621def6ce97.s3tc.ctex"]
 
 [params]
 
