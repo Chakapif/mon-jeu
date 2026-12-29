@@ -652,17 +652,17 @@ func _traverser(limite: float) -> float:
 	return INF
 
 
-## Trois fois le bon geste, puis courir tout droit sans rien faire. Le pilote peut être
+## Neuf fois le bon geste, puis courir tout droit sans rien faire. Le pilote peut être
 ## touché, mais il passe ; sans geste, on n'arrive jamais.
 func _verifier_un_passage(nom: String, limite: float) -> void:
 	var durees := []
 	var touches := 0
-	for essai in 3:
+	for essai in 9:  # moins, et le hasard des tirages déciderait
 		await _ouvrir(nom)
 		durees.append(snappedf(await _traverser(limite), 0.1))
 		touches += _punitions.size()
-	_verifier(durees.all(func(s: float) -> bool: return s < limite), "« %s » : le bon geste passe, trois fois sur trois (%s s, touché %d fois)" % [nom, durees, touches])
-	_verifier(touches <= 2, "        et sans être touché presque à chaque fois : %s" % [_punitions])
+	_verifier(durees.all(func(s: float) -> bool: return s < limite), "« %s » : le bon geste passe, neuf fois sur neuf (%s s, touché %d fois)" % [nom, durees, touches])
+	_verifier(touches <= 6, "        et sans être touché plus de deux fois sur trois : %d fois en neuf essais" % touches)
 	var passage := await _ouvrir(nom)
 	var etape: int = _p.phase.etape
 	var arrive := false
@@ -853,7 +853,9 @@ func _tester_morceaux() -> void:
 	await _secondes(9.0)
 	_verifier(["eau.corde", false] in _punitions, "sans sauter, une corde le prend : %s" % [_punitions])
 	_neuf()
+	# La chasse a déjà commencé toute seule : plus de tir, et la boule en vol s'efface.
 	phase._suite = []
+	_p.attaques.effacer()
 	phase._chasser()
 	_verifier(not _combat.lancer("dash") or phase.temps == phase.Temps.CHASSE, "un dash sans paire à portée ne fait rien")
 	await _secondes(4.0)
