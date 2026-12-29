@@ -35,9 +35,8 @@
 		"pics": {"hauteur": 3.4, "par_m2": 0.6, "max": 100, "eclats": 3, "plein_a_m": 1.2, "roche": "2b2833", "affleure": 0.46, "jaillit": 1.0, "tient_s": 0.45, "defait_s": 0.6, "veine_force": 1.4}
 	},
 	"cercle": {
-		"_": "Les lances basses à sauter : hauteur, rayon et épaisseur viennent de l'attaque.",
-		"couleur": "6a2fe0", "clair": "ff9448", "magie": "7a4fe0", "roche": "2b2833", "nombre": 170
-	},
+		"_": "La vague de roche à sauter : hauteur, rayon et épaisseur viennent de l'attaque. « au_loin_m » : ce qu'elle atteint loin du héros ; à ses pieds, toujours la hauteur à sauter. « secousse_m » : de combien la caméra tremble, 0 pour rien. « dessus » : la couleur du sol avant qu'il casse. « pas_m » : d'une dalle à l'autre ; plus petit, c'est plus cher. « eclats », « bouffees » : combien. « reste_s » : le temps que tout retombe après le coup. « lampe » : force de sa lumière, qui monte quand elle se referme.",
+		"au_loin_m": 5.5, "secousse_m": 0.06, "pas_m": 0.6, "dessus": "2b2927", "roche": "121116", "magie": "8f3cf0", "poudre": "1f1a26", "eclats": 300, "bouffees": 110, "reste_s": 0.9, "lampe": 0.7},
 	"vide": {
 		"allure": 2, "geste": "esquiver", "couleur": "8f3cf0", "magie": "9a3cff", "casse": true, "vers_le_centre": true,
 		"morceau_m": 1.0, "onde_s": 0.16, "chute_s": 1.4, "reste_s": 1.4,
