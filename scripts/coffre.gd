@@ -15,13 +15,15 @@ const SigneButin := preload("res://scripts/signe_butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const Calques := preload("res://scripts/calques.gd")
 
 ## Plus haut ou plus bas que cela (m), il est à un autre étage : hors de portée.
 const ETAGE := 3.0
 const COUVERCLE_OUVERT := -105.0  # degrés
 const DUREE_COUVERCLE := 0.35
-## Le modèle entier de près : Godot le simplifie trop tôt, et le fond du couvercle disparaît.
-const DETAIL_DE_PRES := 8.0
+## Contre un mur, il s'ouvre moins : de tant de degrés en tant, jamais moins que ça.
+const PAS_DU_COUVERCLE := 5.0
+const COUVERCLE_AU_MOINS := -55.0
 
 signal butin_pris
 
@@ -49,8 +51,6 @@ func _enter_tree() -> void:
 	if _couvercle == null and has_node("Modele") and ObjetsRealistes.actif():
 		_couvercle = $Modele.find_child("couvercle", true, false)
 		_ferme = _couvercle.rotation_degrees.x
-		for maille: MeshInstance3D in $Modele.find_children("*", "MeshInstance3D", true, false):
-			maille.lod_bias = DETAIL_DE_PRES
 
 
 func _ready() -> void:
@@ -72,6 +72,8 @@ func _poser_au_sol() -> void:
 	var touche := get_world_3d().direct_space_state.intersect_ray(rayon)
 	if not touche.is_empty():
 		global_position = touche["position"]
+	if _ouvert:  # la partie rouverte : le mur de derrière n'était pas encore là
+		_couvercle.rotation_degrees.x = _angle_libre()
 
 
 # Son nom dans la partie enregistrée.
@@ -140,7 +142,7 @@ func _lever(oui: bool, duree := DUREE_COUVERCLE) -> void:
 	_ouvert = oui
 	if _mouvement != null:
 		_mouvement.kill()
-	var angle := COUVERCLE_OUVERT if oui else _ferme
+	var angle := _angle_libre() if oui else _ferme
 	if duree > 0.0:
 		_mouvement = create_tween()
 		_mouvement.tween_property(_couvercle, "rotation_degrees:x", angle, duree) \
@@ -149,6 +151,39 @@ func _lever(oui: bool, duree := DUREE_COUVERCLE) -> void:
 		_couvercle.rotation_degrees.x = angle
 	var debug := get_node("/root/Debug")
 	debug.noter("coffre", "%s : %s" % [debug.id_et_lieu(self), "ouvert" if oui else "refermé"])
+
+
+# Le plus grand angle où le couvercle n'entre pas dans le mur de derrière.
+func _angle_libre() -> float:
+	var charniere := _couvercle.global_position
+	var arriere := -global_basis.z.normalized()
+	var libre := INF  # m, de la charnière au mur
+	for cote: float in [-0.4, 0.0, 0.4]:
+		for haut: float in [0.1, 0.3, 0.5]:
+			var depart := charniere + global_basis.x.normalized() * cote + Vector3.UP * haut
+			var rayon := PhysicsRayQueryParameters3D.create(depart - arriere * 0.3, depart + arriere, Calques.OBSTACLES, [get_rid()])
+			var touche := get_world_3d().direct_space_state.intersect_ray(rayon)
+			if not touche.is_empty():
+				libre = minf(libre, (touche["position"] - depart).dot(arriere))
+	if libre == INF:
+		return COUVERCLE_OUVERT
+	var points := PackedVector3Array()
+	for maille: MeshInstance3D in [_couvercle] + _couvercle.find_children("*", "MeshInstance3D", true, false):
+		var vers := _couvercle.global_transform.affine_inverse() * maille.global_transform
+		var faces := maille.mesh.get_faces()
+		for i in range(0, faces.size(), 7):
+			points.append(vers * faces[i])
+	var echelle := (_couvercle.get_parent() as Node3D).global_basis.get_scale().z
+	var angle := COUVERCLE_OUVERT
+	while angle < COUVERCLE_AU_MOINS:
+		var tourne := Basis(Vector3.RIGHT, deg_to_rad(angle))
+		var recul := 0.0
+		for point in points:
+			recul = minf(recul, (tourne * point).z)
+		if -recul * echelle < libre:
+			break
+		angle += PAS_DU_COUVERCLE
+	return angle
 
 
 func prendre_butin() -> void:
