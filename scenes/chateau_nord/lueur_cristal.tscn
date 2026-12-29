@@ -21,7 +21,7 @@ size = Vector2(26, 26)
 
 [node name="Lumiere" type="OmniLight3D" parent="."]
 light_color = Color(0.6, 0.34, 1, 1)
-light_energy = 5.0
+light_energy = 8.0
 light_specular = 0.3
 omni_range = 15.0
 omni_attenuation = 0.8
