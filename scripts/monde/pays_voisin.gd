@@ -53,6 +53,7 @@ var _attente := 0.0
 var _debut := 0
 var _pire_ms := 0.0
 var _y_est := false        # le héros est de l'autre côté de la porte
+var _caches: Array[Node3D] = []  # ce qu'on a caché de la carte
 var _feuille: ImageTexture  # sa carte, lue au premier passage
 
 
@@ -104,8 +105,37 @@ func avancer(ici: Vector3) -> void:
 		Etat.LA:
 			if chez_lui(ici) != _y_est:
 				_passer_la_porte(not _y_est)
+			_dessiner_le_necessaire(ici)
 			if not _y_est and _de_la_porte(ici) > float(reglages["retire_m"]):
 				_retirer()
+
+
+# La carte graphique est déjà à sa limite : jamais les deux pays en entier dans la même image.
+func _dessiner_le_necessaire(ici: Vector3) -> void:
+	var loin := _de_la_porte(ici)
+	var limites: Dictionary = reglages["decor_visible_m"]
+	var pays := _y_est or loin < float(limites["avant_la_porte"])
+	for noeud: Node3D in [_terrain, _decor, _lieux, _nature]:
+		if noeud != null:
+			noeud.visible = pays
+	_horizon.visible = not pays
+	_cacher_la_carte(_y_est and loin > float(limites["apres_la_porte"]))
+
+
+func _cacher_la_carte(cachee: bool) -> void:
+	if cachee == not _caches.is_empty():
+		return
+	if not cachee:
+		for noeud in _caches:
+			if is_instance_valid(noeud):
+				noeud.visible = true
+		_caches.clear()
+		return
+	for chemin: String in reglages["carte_cachee"]:
+		var noeud := get_parent().get_node_or_null(chemin) as Node3D
+		if noeud != null and noeud.visible:  # ce qui l'était déjà le reste
+			noeud.visible = false
+			_caches.append(noeud)
 
 
 # La minimap et la grande carte montrent le pays où l'on est.
@@ -148,6 +178,7 @@ func etre_pret(point: Vector3) -> void:
 				_commencer()
 			Etat.PREPARE: _poser()
 			_: _travailler(INF)
+	avancer(point)
 
 
 func _finir_la_tache() -> void:
@@ -301,8 +332,6 @@ func _travailler(budget_ms: float) -> void:
 func _arrive() -> void:
 	etat = Etat.LA
 	_gardes.clear()
-	if _horizon != null:
-		_horizon.visible = false
 	_barriere.process_mode = Node.PROCESS_MODE_DISABLED
 	if not _ennemis_ajoutes:
 		_ennemis_ajoutes = true
@@ -314,6 +343,7 @@ func _arrive() -> void:
 
 func _retirer() -> void:
 	etat = Etat.RETIRE
+	_cacher_la_carte(false)
 	_pire_ms = 0.0
 	_barriere.process_mode = Node.PROCESS_MODE_INHERIT
 	if _horizon != null:

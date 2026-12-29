@@ -47,6 +47,10 @@ func _lancer() -> void:
 	var vue: Control = preload("res://scripts/vue_carte.gd").new()
 	root.add_child(vue)
 	var avant: Rect2 = vue.etendue
+	pays.avancer(porte + Vector3(0, 0, 120))
+	_verifier(not pays.get_node("Terrain").visible and pays.get_node("Horizon").visible, "vu de loin, posé ou non, il ne coûte que son horizon")
+	pays.avancer(porte + Vector3(0, 0, 30))
+	_verifier(pays.get_node("Terrain").visible and not pays.get_node("Horizon").visible, "près de la porte, on le voit")
 	pays.avancer(porte + Vector3(0, 0, -400))
 	_verifier(vue.etendue.has_point(Vector2(porte.x, porte.z - 400.0)) and vue.image != null, "la carte montre le pays")
 	_verifier(pays.etat == pays.Etat.LA, "le héros est loin dedans : le pays reste")

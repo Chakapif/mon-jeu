@@ -76,7 +76,7 @@ Une liste. Obligatoires : `id`, `genre`, `x`, `z`.
 - `nom`, `cap_deg` (0 : tourné vers le sud ; celui du `depart` est le premier regard du joueur), `rayon_m` (place prise : deux lieux ne se chevauchent pas ; `dans` : l'`id` du
   lieu où il est posé exprès), `y` (en plus du sol), `sol` (`suivre`, `eau` : posé sur l'eau, `air` : `y` depuis zéro, et le lieu peut être hors du terrain, comme une montagne au loin, `plat` : le relief a été aplani).
 - `scene` et ses `reglages`, ou `modele` avec `echelle`, `matiere` (elle remplace celles du modèle)
-  et `collision` (`aucune`, `boite`, `maillage`). `piece` ne garde qu'un morceau du modèle ;
+  et `collision` (`aucune`, `boite`, `maillage`), ou `corps`, un modèle plus simple qui bloque à sa place. `piece` ne garde qu'un morceau du modèle ;
   `cercle` (`nombre`, `rayon_m`, `tailles`, `enfoui_m`) le répète tout autour du lieu. Sans rien, le lieu est un simple repère, à retrouver par son groupe : `lieux`,
   `lieux_portail`, `lieux_camp`…
 - Pour la vitesse : `vu_m`, la distance (m) au-delà de laquelle le lieu ne se dessine plus (un
