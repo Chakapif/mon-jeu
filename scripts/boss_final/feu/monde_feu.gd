@@ -47,6 +47,7 @@ func _ready() -> void:
 
 ## Le monde s'ouvre devant [param joueurs].
 func arriver(joueurs: Array) -> void:
+	get_node("/root/Debug").noter("decor", "monde du feu : le décor s'ouvre")
 	var carte := get_world_3d().environment
 	var e: Environment = carte.duplicate() if carte != null else Environment.new()
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -70,6 +71,7 @@ func arriver(joueurs: Array) -> void:
 
 func partir() -> void:
 	if is_inside_tree():
+		get_node("/root/Debug").noter("decor", "monde du feu : le décor se referme")
 		_ciel.rendre()
 		_eclairer(false)
 		Voile.passer(self, _r["voile"])
