@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/fantome_combat.gd" id="1_fantome"]
+[ext_resource type="PackedScene" path="res://scenes/barre_vie_ennemi.tscn" id="2_barre"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_fantome"]
+radius = 0.4
+height = 1.7
+
+[node name="Fantome" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 7
+script = ExtResource("1_fantome")
+id_pnj = "fantome_heros"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_fantome")
+
+[node name="Modele" type="Node3D" parent="."]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="BarreVie" parent="." instance=ExtResource("2_barre")]

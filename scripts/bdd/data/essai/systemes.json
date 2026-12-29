@@ -96,5 +96,6 @@
 	"deux_qualites": true,
 	"murs_cassables": true,
 	"objets_realistes": true,
-	"themes_interface": true
+	"themes_interface": true,
+	"ton_fantome": true
 }

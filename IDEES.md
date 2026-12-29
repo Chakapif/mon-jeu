@@ -187,8 +187,9 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
 - **Pourquoi c'est amusant** : la mort laisse une revanche à prendre.
 - **Modèles** : celui du héros, rendu transparent.
 - **On réutilise** : l'équipement perdu à la mort (sur la carte d'essai, voir [#7](https://github.com/Chakapif/mon-jeu/issues/7)), les ennemis.
-- **À construire** : retenir le lieu et l'équipement, faire combattre le fantôme comme un joueur.
-- **État** : retenue, pour la carte d'essai
+- **Fait** : on le défie d'un clic droit, sinon il nous regarde passer. Il dashe, pare et lance les sorts de l'ancien héros. Trois fantômes au plus, le plus faible s'efface.
+- **À construire** : d'autres sorts à lui apprendre, quand le héros en aura de nouveaux.
+- **État** : en essai, sur la carte d'essai
 
 ## 17. D'autres gares
 
