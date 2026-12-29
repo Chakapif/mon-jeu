@@ -34,7 +34,8 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"geants_vague": "Vagues : un géant au hasard",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
-	"particules_hors_de_vue": "Feux hors de vue éteints"}
+	"particules_hors_de_vue": "Feux hors de vue éteints",
+	"gobelin_voleur": "Gobelin voleur"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
@@ -109,6 +110,9 @@ func _ready() -> void:
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
 	if Catalogue.systeme_actif("elephants_guerre"):
 		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
+	if Catalogue.systeme_actif("gobelin_voleur"):
+		_bouton(appels, "Appeler_gobelin_voleur", "Gobelin voleur", func() -> void:
+			get_tree().call_group("gobelin_voleur", "envoyer"))
 	var lieux := _rangee("Aller à")
 	for lieu in JSON.parse_string(FileAccess.get_file_as_string(LIEUX)):
 		_bouton(lieux, "Lieu_" + lieu["id"], lieu["nom"], aller.bind(Vector2(lieu["x"], lieu["z"])))

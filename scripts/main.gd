@@ -152,6 +152,8 @@ func _ready() -> void:
 			$SuiviQuetes.ajouter_source(vagues)
 		if Catalogue.systeme_actif("geants_vague"):
 			vagues.add_child(load("res://scripts/geants_vague.gd").new())
+	if Catalogue.systeme_actif("gobelin_voleur"):  # après les vagues : il vient dans l'une d'elles
+		add_child(load("res://scripts/gobelin_voleur.gd").new())
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)

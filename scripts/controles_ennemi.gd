@@ -204,6 +204,10 @@ func etourdi() -> bool:
 	return _etourdi > 0.0
 
 
+func ralenti() -> bool:
+	return _ralenti > 0.0
+
+
 func repousse() -> bool:
 	return _pousse > 0.0 and not _petit
 

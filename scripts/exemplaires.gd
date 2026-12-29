@@ -72,7 +72,7 @@ func numero_porte(emplacement: String) -> int:
 
 
 ## Les numéros des objets de cette clé ("" : toutes) dans ce lieu ("" : partout) :
-## "sac", "coffre", "sol", "marchand", ou PORTE + emplacement.
+## "sac", "coffre", "sol", "marchand", "voleur", ou PORTE + emplacement.
 func numeros(cle := "", lieu := "") -> Array:
 	var trouves: Array = []
 	for fiches: Array in ([_fiches.get(cle, [])] if cle != "" else _fiches.values()):
@@ -214,6 +214,8 @@ func _places() -> Dictionary:
 		compter.call(pile["cle"], "sol", pile["quantite"])
 	for vente: Dictionary in _joueur.marchand.rachats:
 		compter.call(vente["cle"], "marchand", vente["quantite"])
+	if _joueur.larcin.cle != "":
+		compter.call(_joueur.larcin.cle, "voleur", _joueur.larcin.quantite)
 	return vues
 
 
