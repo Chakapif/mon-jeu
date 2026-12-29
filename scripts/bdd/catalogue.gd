@@ -49,6 +49,7 @@ extends RefCounted
 
 const Validateur := preload("res://scripts/bdd/validateur.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const DOSSIER_SCHEMAS := "res://scripts/bdd/schemas"
 const ENTREES_MAX := 10000
 const COMPOSES_MAX := 4000  # au-delà, la mémoire des objets calculés se vide
@@ -194,6 +195,8 @@ static func _assurer_chargement() -> void:
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
 	_systemes.merge(_forces, true)
+	if _systemes.get("objets_realistes", false):
+		ObjetsRealistes.habiller(_objets, _pnjs)
 	# Un outil sans qualité dans sa clé est de la première. Un outil qui se tient (la
 	# longue-vue) n'en a pas.
 	if _systemes.get("outils_qualite", false) and not _qualites.is_empty():

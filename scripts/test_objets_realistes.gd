@@ -1,0 +1,223 @@
+extends SceneTree
+## =============================================================================
+## test_objets_realistes.gd — Objets, coffres et mannequins de la carte d'essai
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_objets_realistes.gd
+## Sur la carte d'essai : chaque objet a un modèle, posé par terre et non flottant, à la
+## hauteur de l'ancien ; le couvercle du coffre personnel s'ouvre ; le mannequin de paille
+## bouge quand on le frappe. La carte de jeu, Jeanzantest et une carte qui hérite de
+## l'essai gardent tout comme avant.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+const ObjetAuSol := preload("res://scripts/objet_au_sol.gd")
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
+const NOUVEAUX := "res://assets/objets/"
+const DONNEES := "res://scripts/bdd/data/"
+## Les anciens modèles : [largeur, hauteur] en m, mesurés dans leur fichier.
+const TAILLES := {"potion_vie": [0.37, 0.89], "grande_potion_vie": [0.37, 0.89], "potion_mana": [0.37, 0.89],
+	"grande_potion_mana": [0.37, 0.89], "potion_vitesse": [0.37, 0.89], "potion_resistance": [0.37, 0.89],
+	"potion_force": [0.37, 0.89], "potion_regeneration": [0.37, 0.89],
+	"fiole_givre": [0.74, 0.91], "bombe_feu": [0.38, 0.42], "bombe_choc": [0.38, 0.42], "piece": [0.36, 0.13],
+	"livre_magicien": [0.42, 0.58]}
+## Une fiole ronde est plus large que l'ancienne, toute droite : c'est sa forme qui la fait
+## reconnaître. Elle garde sa hauteur (à 10 cm près) et ne dépasse pas cette largeur, en m.
+const LARGE_AU_PLUS := 0.65
+## Les outils se tiennent au même endroit : la même longueur au-dessus et au-dessous de la main.
+const OUTILS := {"hache_bucheron": [-0.27, 0.97], "pioche": [-0.32, 1.40]}
+
+var _echecs := 0
+var _joueur: CharacterBody3D
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _lancer() -> void:
+	root.get_node("Sauvegarde").actif = false
+	await _ouvrir("essai")
+	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
+	_tester_les_fichiers()
+	_tester_les_tailles()
+	_tester_au_sol()
+	_tester_les_coffres()
+	await _tester_les_mannequins()
+	for carte: String in ["jeu", "jeanzantest"]:
+		await _ouvrir(carte)
+		_garder_les_anciens(carte)
+	CarteHeritiere.preparer()
+	await _ouvrir("essai")
+	_garder_les_anciens("carte qui hérite de l'essai")
+	CarteHeritiere.ranger()
+	print("\n=== %d échec(s) ===" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _ouvrir(carte: String) -> void:
+	print("\n-- Carte : %s --" % carte)
+	var chemin: String = Cartes.CARTES[carte]["scene"]
+	change_scene_to_file(chemin)
+	for i in 900:
+		await process_frame
+		if current_scene != null and current_scene.scene_file_path == chemin and current_scene.is_node_ready():
+			break
+	await _images(20)
+	_joueur = get_first_node_in_group("joueur")
+
+
+# --- La carte d'essai -------------------------------------------------------------
+
+func _tester_les_fichiers() -> void:
+	var fiche := ObjetsRealistes.fiche()
+	var chemins: Array = fiche["modeles"].values() + fiche["decors"].values() + fiche["projectiles"].values() \
+		+ fiche["projectiles"].keys() + fiche["au_sol"].values().map(func(p: Dictionary) -> String: return p["modele"])
+	var absents := chemins.filter(func(c: String) -> bool: return not ResourceLoader.exists(c))
+	_verifier(absents.is_empty(), "%d modèles, tous là %s" % [chemins.size(), absents])
+	var inconnus: Array = (fiche["modeles"].keys() + fiche["au_sol"].keys()).filter(
+		func(id: String) -> bool: return Catalogue.obtenir_objet(id).is_empty())
+	_verifier(inconnus.is_empty(), "chacun pour un objet qui existe %s" % [inconnus])
+	var plats := Catalogue.lister_objets().filter(func(o: Dictionary) -> bool:
+		return str(ObjetsRealistes.au_sol(o).get("modele", o["modele"])) == "").map(func(o: Dictionary) -> String: return o["id"])
+	_verifier(plats.is_empty(), "plus aucun objet n'est une icône plate par terre %s" % [plats])
+	var dessines := Catalogue.lister_objets().filter(func(o: Dictionary) -> bool:
+		if str(o["emplacement"]) in ["arme", "bouclier"]:
+			return false  # les armes ont leur propre système
+		var chemin := str(ObjetsRealistes.au_sol(o).get("modele", o["modele"]))
+		return "kaykit" in chemin or "quaternius" in chemin).map(func(o: Dictionary) -> String: return o["id"])
+	_verifier(dessines.is_empty(), "plus aucun n'a un modèle de dessin animé %s" % [dessines])
+	var tireurs := Catalogue.lister_pnjs().filter(func(p: Dictionary) -> bool: return "Skeleton_Arrow" in str(p["attaque"].get("modele", "")))
+	_verifier(tireurs.is_empty(), "les ennemis tirent la vraie flèche")
+	for id: String in ["casque", "anneau_elfique", "longue_vue"]:
+		_verifier(Catalogue.obtenir_objet(id)["modele"] == "", "%s : rien de plus en main" % id)
+
+
+func _tester_les_tailles() -> void:
+	for id: String in TAILLES:
+		var scene := (load(Catalogue.obtenir_objet(id)["modele"]) as PackedScene).instantiate() as Node3D
+		root.add_child(scene)
+		var boite := _boite(scene)
+		var large := maxf(boite.size.x, boite.size.z)
+		var avant: Array = TAILLES[id]
+		_verifier(large > float(avant[0]) * 0.75 and large < maxf(float(avant[0]) * 1.25, LARGE_AU_PLUS) and absf(boite.size.y - float(avant[1])) < 0.1,
+			"%s : %.2f m de large, %.2f m de haut (avant : %.2f et %.2f)" % [id, large, boite.size.y, avant[0], avant[1]])
+		scene.free()
+	for id: String in OUTILS:
+		var outil := (load(Catalogue.obtenir_objet(id)["modele"]) as PackedScene).instantiate() as Node3D
+		root.add_child(outil)
+		var boite := _boite(outil)
+		_verifier(absf(boite.position.y - float(OUTILS[id][0])) < 0.08 and absf(boite.end.y - float(OUTILS[id][1])) < 0.08
+			and boite.position.x < -boite.end.x * 0.95, "%s : de %.2f à %.2f m de la main, le fer du même côté" % [id, boite.position.y, boite.end.y])
+		outil.free()
+
+
+# Chaque objet, dans une rareté : posé (à 5 cm près), pas debout sur la tranche, avec son reflet.
+func _tester_au_sol() -> void:
+	var fautes := {"flotte": [], "icône": [], "reflet": [], "trop haut": []}
+	for objet: Dictionary in Catalogue.lister_objets():
+		var pose := ObjetAuSol.new({"cle": objet["id"], "quantite": 1, "position": Vector3.ZERO},
+			{"nom": objet["nom"], "icone": objet["icone"], "couleur": "#ffffff"})
+		root.add_child(pose)
+		if not pose.find_children("*", "Sprite3D", true, false).is_empty():
+			fautes["icône"].append(objet["id"])
+		var boite := _boite(pose)
+		if absf(boite.position.y) > 0.05:
+			fautes["flotte"].append("%s (%.2f m)" % [objet["id"], boite.position.y])
+		if (str(objet["emplacement"]) != "" or objet["type"] == "outil") and boite.size.y > 0.75:
+			fautes["trop haut"].append("%s (%.2f m)" % [objet["id"], boite.size.y])
+		if pose.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == null):
+			fautes["reflet"].append(objet["id"])
+		pose.free()
+	for faute: String in fautes:
+		_verifier(fautes[faute].is_empty(), "par terre, aucun objet en faute : %s %s" % [faute, fautes[faute]])
+
+
+func _tester_les_coffres() -> void:
+	var coffres := get_nodes_in_group("coffres")
+	_verifier(coffres.size() >= 3 and coffres.all(func(c: Node) -> bool: return _vient_de(c.get_node("Modele"), "coffre")),
+		"%d coffres de butin, tous refaits" % coffres.size())
+	var personnel := current_scene.get_node("Essais/CoffrePersonnel")
+	_verifier(_vient_de(personnel.get_node("Modele"), "coffre_personnel"), "le coffre personnel aussi")
+	var couvercle: Node3D = personnel._couvercle
+	_verifier(couvercle != null and is_equal_approx(couvercle.rotation_degrees.x, personnel.COUVERCLE_AU_REPOS), "il reste entrouvert : on voit l'or")
+	var ferme := _boite(couvercle).size.y
+	couvercle.rotation_degrees.x = personnel.COUVERCLE_OUVERT
+	_verifier(_boite(couvercle).end.y > _boite(personnel.get_node("Modele/coffre_personnel") if personnel.has_node("Modele/coffre_personnel") else personnel).position.y + ferme,
+		"ouvert, le couvercle se dresse derrière")
+	couvercle.rotation_degrees.x = personnel.COUVERCLE_AU_REPOS
+	# Ce qu'on touche n'a pas changé, et le modèle le remplit.
+	for cas: Array in [[coffres[0], Vector3(1.2, 0.9, 0.9)], [personnel, Vector3(1.92, 1.2, 1.5)]]:
+		var forme: BoxShape3D = cas[0].get_node("Forme").shape
+		var boite := _boite(cas[0].get_node("Modele"))
+		_verifier(forme.size == cas[1], "%s : la même collision, %s" % [cas[0].name, forme.size])
+		_verifier(maxf(boite.size.x, boite.size.z) > forme.size.x * 0.85 and boite.size.y > forme.size.y * 0.85,
+			"%s : le modèle la remplit, %s" % [cas[0].name, boite.size.snappedf(0.01)])
+
+
+func _tester_les_mannequins() -> void:
+	var tous := current_scene.get_node("Essais/Mannequins").get_children()
+	_verifier(tous.size() == 3 and tous.all(func(m: Node) -> bool: return m._paille != null), "trois mannequins de paille")
+	var un: Node3D = tous[0]
+	var os: Array = un.modele_racine.find_children("*", "Skeleton3D", true, false)
+	_verifier(os.all(func(s: Skeleton3D) -> bool: return s.find_children("*", "MeshInstance3D", true, false).all(
+		func(m: MeshInstance3D) -> bool: return not m.is_visible_in_tree())), "le squelette ne se voit plus")
+	un.subir_degats(12)
+	var penche := 0.0
+	for i in 40:
+		await process_frame
+		penche = maxf(penche, rad_to_deg(un._paille.basis.y.angle_to(Vector3.UP)))
+	_verifier(penche > 2.0 and penche < 12.0, "frappé, il penche de %.1f degrés" % penche)
+	await _images(60)
+	_verifier(un._paille.basis.is_equal_approx(Basis()), "puis il revient droit")
+	_verifier(un.est_vivant(), "et ne meurt pas")
+
+
+# --- Les autres cartes --------------------------------------------------------------
+
+# Les données lues sans le catalogue : ce que la carte avait avant ce chantier.
+func _garder_les_anciens(carte: String) -> void:
+	_verifier(not ObjetsRealistes.actif(), "%s : système éteint" % carte)
+	var avant := {}
+	for objet: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(DONNEES + "objets.json")):
+		avant[objet["id"]] = str(objet.get("modele", ""))
+	var changes := Catalogue.lister_objets().filter(func(o: Dictionary) -> bool: return o["modele"] != avant.get(o["id"], "")).map(
+		func(o: Dictionary) -> String: return o["id"])
+	_verifier(changes.is_empty(), "%s : aucun objet n'a changé de modèle %s" % [carte, changes])
+	_verifier(Catalogue.lister_pnjs().all(func(p: Dictionary) -> bool: return not NOUVEAUX in str(p["attaque"].get("modele", ""))),
+		"%s : les ennemis gardent leur flèche" % carte)
+	var intrus := current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.scene_file_path.begins_with(NOUVEAUX))
+	_verifier(intrus.is_empty(), "%s : aucun nouveau modèle posé %s" % [carte, intrus])
+	for coffre: Node in get_nodes_in_group("coffres"):
+		_verifier(coffre.get_node("Modele").scene_file_path.ends_with("chest.glb"), "%s : %s garde son modèle" % [carte, coffre.name])
+	var casque := ObjetAuSol.new({"cle": "casque", "quantite": 1, "position": Vector3.ZERO},
+		{"nom": "Casque", "icone": Catalogue.obtenir_objet("casque")["icone"], "couleur": "#ffffff"})
+	root.add_child(casque)
+	_verifier(casque.find_children("*", "Sprite3D", true, false).size() == 1, "%s : un casque par terre garde son icône" % carte)
+	casque.free()
+
+
+# --- Outils ---------------------------------------------------------------------------
+
+func _vient_de(noeud: Node, quoi: String) -> bool:
+	return noeud.scene_file_path == ObjetsRealistes.fiche()["decors"][quoi]
+
+
+# La boîte des maillages visibles, dans le monde, au plus juste.
+func _boite(noeud: Node) -> AABB:
+	var boite := AABB()
+	for maille: MeshInstance3D in noeud.find_children("*", "MeshInstance3D", true, false) + ([noeud] if noeud is MeshInstance3D else []):
+		for point in maille.mesh.get_faces():
+			var ici := maille.global_transform * point
+			boite = AABB(ici, Vector3.ZERO) if boite == AABB() else boite.expand(ici)
+	return boite

@@ -1,0 +1,118 @@
+{
+	"_lisez_moi": "Les modèles réalistes de la carte d'essai pour ce qu'on ramasse et ce qu'on ouvre. Lu seulement quand le système « objets_realistes » est allumé : sur les deux autres cartes, ce fichier ne sert à rien. Fabrication : outils/objets/fabriquer.py.",
+	"_modeles": "Remplace le champ « modele » de l'objet : en main, lancé, et par terre.",
+	"modeles": {
+		"potion_vie": "res://assets/objets/potion_vie.glb",
+		"grande_potion_vie": "res://assets/objets/grande_potion_vie.glb",
+		"potion_mana": "res://assets/objets/potion_mana.glb",
+		"grande_potion_mana": "res://assets/objets/grande_potion_mana.glb",
+		"potion_vitesse": "res://assets/objets/potion_vitesse.glb",
+		"potion_resistance": "res://assets/objets/potion_resistance.glb",
+		"potion_force": "res://assets/objets/potion_force.glb",
+		"potion_regeneration": "res://assets/objets/potion_regeneration.glb",
+		"fiole_givre": "res://assets/objets/fiole_givre.glb",
+		"bombe_feu": "res://assets/objets/bombe_feu.glb",
+		"bombe_choc": "res://assets/objets/bombe_choc.glb",
+		"bombe_fumigene": "res://assets/objets/bombe_fumigene.glb",
+		"aimant": "res://assets/objets/aimant.glb",
+		"piece": "res://assets/objets/piece.glb",
+		"livre_magicien": "res://assets/objets/livre_magicien.glb",
+		"hache_bucheron": "res://assets/objets/hache_bucheron.glb",
+		"pioche": "res://assets/objets/pioche.glb"
+	},
+	"_au_sol": "Seulement par terre, sans rien changer en main. « tourne » (degrés) : comment le poser à plat.",
+	"au_sol": {
+		"casque": {
+			"modele": "res://assets/objets/casque.glb"
+		},
+		"cuirasse": {
+			"modele": "res://assets/objets/cuirasse.glb"
+		},
+		"robe_magicien": {
+			"modele": "res://assets/objets/robe_magicien.glb"
+		},
+		"cape_elfe": {
+			"modele": "res://assets/objets/cape_elfe.glb"
+		},
+		"collier": {
+			"modele": "res://assets/objets/collier.glb"
+		},
+		"pendentif": {
+			"modele": "res://assets/objets/pendentif.glb"
+		},
+		"epaulieres": {
+			"modele": "res://assets/objets/epaulieres.glb"
+		},
+		"cape": {
+			"modele": "res://assets/objets/cape.glb"
+		},
+		"brassards": {
+			"modele": "res://assets/objets/brassards.glb"
+		},
+		"gantelets": {
+			"modele": "res://assets/objets/gantelets.glb"
+		},
+		"ceinturon": {
+			"modele": "res://assets/objets/ceinturon.glb"
+		},
+		"jambieres": {
+			"modele": "res://assets/objets/jambieres.glb"
+		},
+		"bottes": {
+			"modele": "res://assets/objets/bottes.glb"
+		},
+		"anneau_vie": {
+			"modele": "res://assets/objets/anneau_vie.glb"
+		},
+		"anneau_esprit": {
+			"modele": "res://assets/objets/anneau_esprit.glb"
+		},
+		"gemme": {
+			"modele": "res://assets/objets/gemme.glb"
+		},
+		"grimoire": {
+			"modele": "res://assets/objets/grimoire.glb"
+		},
+		"buche": {
+			"modele": "res://assets/objets/buche.glb"
+		},
+		"chapeau_magicien": {
+			"modele": "res://assets/objets/chapeau_magicien.glb"
+		},
+		"couronne_elfe": {
+			"modele": "res://assets/objets/couronne_elfe.glb"
+		},
+		"anneau_elfique": {
+			"modele": "res://assets/objets/anneau_elfique.glb"
+		},
+		"pierre": {
+			"modele": "res://assets/objets/pierre.glb"
+		},
+		"longue_vue": {
+			"modele": "res://assets/objets/longue_vue.glb"
+		},
+		"livre_magicien": {
+			"modele": "res://assets/objets/livre_magicien.glb",
+			"tourne": [
+				0,
+				20,
+				90
+			]
+		}
+	},
+	"_projectiles": "Ce que tirent les ennemis : l'ancien modèle, puis le nouveau.",
+	"projectiles": {
+		"res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf": "res://assets/objets/fleche.glb"
+	},
+	"_decors": "Le coffre de butin : trois modèles prêts, coffre_ferronnerie.glb, coffre_chene.glb et coffre_fer.glb.",
+	"decors": {
+		"coffre": "res://assets/objets/coffre_ferronnerie.glb",
+		"coffre_personnel": "res://assets/objets/coffre_personnel.glb",
+		"mannequin": "res://assets/objets/mannequin.glb"
+	},
+	"_reflet": "Le reflet d'un objet par terre, de la couleur de sa rareté : sa force (0 à 1), et le temps entre deux éclats.",
+	"reflet": {
+		"force": 0.5,
+		"periode_s": 4.0
+	}
+}

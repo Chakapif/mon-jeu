@@ -1,0 +1,106 @@
+extends RefCounted
+## =============================================================================
+## objets_realistes.gd — Ce qu'on ramasse et ce qu'on ouvre, sans allure de dessin animé
+## =============================================================================
+## Système « objets_realistes », réservé à la carte d'essai. Quel modèle pour quoi :
+## data/objets_realistes.json, un fichier à part, lu seulement quand le système est
+## allumé. Les deux autres cartes gardent donc leurs modèles. Rien d'autre ne change :
+## collisions, touches et butin restent les mêmes.
+
+const SYSTEME := "objets_realistes"
+const CHEMIN := "res://scripts/bdd/data/objets_realistes.json"
+const REFLET := preload("res://scripts/reflet_rarete.gdshader")
+
+static var _fiche := {}
+static var _reflets := {}  # une matière par couleur, partagée
+
+
+static func actif() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
+
+
+static func fiche() -> Dictionary:
+	if _fiche.is_empty():
+		_fiche = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
+	return _fiche
+
+
+## Appelé par le catalogue, une fois les systèmes connus : le modèle des objets, en main
+## comme lancés, et celui des flèches des ennemis.
+static func habiller(objets: Dictionary, pnjs: Dictionary) -> void:
+	var modeles: Dictionary = fiche()["modeles"]
+	for id: String in modeles:
+		if objets.has(id):
+			objets[id]["modele"] = modeles[id]
+	var projectiles: Dictionary = fiche()["projectiles"]
+	for pnj: Dictionary in pnjs.values():
+		var attaque: Dictionary = pnj.get("attaque", {})
+		if projectiles.has(attaque.get("modele", "")):
+			attaque["modele"] = projectiles[attaque["modele"]]
+
+
+## Comment [param objet] se pose par terre : {"modele", "tourne" (degrés)}, {} s'il se
+## couche comme avant. Un casque ou un anneau n'ont de modèle que là : on ne les tient pas.
+static func au_sol(objet: Dictionary) -> Dictionary:
+	if not actif():
+		return {}
+	return fiche()["au_sol"].get(str(objet["id"]).get_slice(":", 0), {})
+
+
+## Couche [param modele] à plat, sur son côté le plus mince : une arme, un bouclier, un outil.
+## Un quart de tour toujours dans le même sens laissait debout les arcs et les arbalètes.
+static func coucher(modele: Node3D) -> void:
+	match _boite(modele, Transform3D()).size.min_axis_index():
+		Vector3.AXIS_X:
+			modele.rotation.z = PI / 2.0
+		Vector3.AXIS_Z:
+			modele.rotation.x = PI / 2.0
+
+
+# La boîte des mailles de [param noeud], dans son propre repère (vide s'il n'y en a pas).
+static func _boite(noeud: Node3D, repere: Transform3D) -> AABB:
+	var boite := AABB()
+	if noeud is MeshInstance3D:
+		boite = repere * (noeud as MeshInstance3D).get_aabb()
+	for enfant in noeud.get_children():
+		if enfant is Node3D:
+			var autre := _boite(enfant, repere * (enfant as Node3D).transform)
+			if autre.size != Vector3.ZERO:
+				boite = autre if boite.size == Vector3.ZERO else boite.merge(autre)
+	return boite
+
+
+## Une copie du modèle de [param quoi] (« coffre », « mannequin »…).
+static func decor(quoi: String) -> Node3D:
+	return (load(fiche()["decors"][quoi]) as PackedScene).instantiate() as Node3D
+
+
+## Remplace l'enfant « Modele » de [param parent]. À appeler dans _enter_tree() : ce qui
+## est cherché dedans au démarrage (un couvercle) l'est alors dans le nouveau.
+static func remplacer(parent: Node3D, quoi: String) -> void:
+	var ancien := parent.get_node_or_null("Modele") as Node3D
+	if ancien == null or not actif() or ancien.scene_file_path == fiche()["decors"][quoi]:
+		return
+	var rang := ancien.get_index()
+	parent.remove_child(ancien)
+	ancien.queue_free()
+	var nouveau := decor(quoi)
+	nouveau.name = "Modele"
+	parent.add_child(nouveau)
+	parent.move_child(nouveau, rang)
+	parent.get_node("/root/Debug").noter("objets", "%s : modèle %s" % [parent.name, nouveau.scene_file_path.get_file()])
+
+
+## Un reflet discret de [param couleur] : le bord de l'objet, et un éclat qui passe.
+static func refleter(noeud: Node3D, couleur: Color) -> void:
+	if not actif():
+		return
+	if not _reflets.has(couleur):
+		var matiere := ShaderMaterial.new()
+		matiere.shader = REFLET
+		matiere.set_shader_parameter("couleur", couleur)
+		for reglage: String in ["force", "periode_s"]:
+			matiere.set_shader_parameter(reglage, float(fiche()["reflet"][reglage]))
+		_reflets[couleur] = matiere
+	for maille: MeshInstance3D in noeud.find_children("*", "MeshInstance3D", true, false):
+		maille.material_overlay = _reflets[couleur]

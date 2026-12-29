@@ -1,8 +1,10 @@
 extends Node3D
-## Un objet jeté, posé au sol : son modèle couché, ou son icône s'il n'en a pas.
+## Un objet jeté, posé au sol : son modèle couché, ou son icône s'il n'en a pas. Sur la
+## carte d'essai, tous ont un modèle, et un reflet de la couleur de leur rareté.
 ## Créé par objets_au_sol.gd, qui le ramasse comme un corps : mêmes fonctions
 ## que coffre.gd. Il n'a pas de collision et ne gêne donc personne.
 
+const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 
@@ -26,13 +28,20 @@ func _init(sa_fiche: Dictionary, apparence: Dictionary) -> void:
 	var objet := Catalogue.obtenir_objet(fiche["cle"])
 	_visuel = Node3D.new()
 	add_child(_visuel)
-	var chemin := str(objet.get("modele", ""))
+	var pose := ObjetsRealistes.au_sol(objet)
+	var chemin := str(pose.get("modele", objet.get("modele", "")))
 	if chemin != "":
 		var modele := (load(chemin) as PackedScene).instantiate() as Node3D
-		if str(objet.get("emplacement", "")) != "":
+		if not pose.is_empty():
+			var tourne: Array = pose.get("tourne", [0, 0, 0])
+			modele.rotation_degrees = Vector3(tourne[0], tourne[1], tourne[2])
+		elif ObjetsRealistes.actif() and (str(objet.get("emplacement", "")) != "" or objet["type"] == "outil"):
+			ObjetsRealistes.coucher(modele)
+		elif str(objet.get("emplacement", "")) != "":
 			modele.rotation.x = PI / 2.0  # une arme ou un bouclier se couche
 		_visuel.add_child(modele)
 		modele.position.y = 0.02 - _bas(modele, Transform3D(modele.basis))
+		ObjetsRealistes.refleter(_visuel, Color(Catalogue.obtenir_rarete(objet["rarete"])["couleur"]))
 	else:
 		var icone := Sprite3D.new()
 		icone.texture = load(apparence["icone"])

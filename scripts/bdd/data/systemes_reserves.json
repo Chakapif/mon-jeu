@@ -48,6 +48,7 @@
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
 	"chateau_cassable": ["essai"],
+	"objets_realistes": ["essai"],
 	"coffres_des_tours": ["essai"],
 	"tours_du_nord": ["essai"],
 	"gestes_lointains": ["essai", "jeanzantest?"],

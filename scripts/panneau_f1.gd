@@ -29,6 +29,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
 	"murs_cassables": "Murs qui se cassent", "chateau_cassable": "Château qui se casse et se répare",
 	"gobelin_voleur": "Gobelin voleur", "heros_rodeur": "Héros rôdeur (sinon le chevalier)",
+	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"geants_vague": "Vagues : un géant au hasard",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
