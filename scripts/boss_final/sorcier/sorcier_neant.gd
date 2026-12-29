@@ -283,7 +283,7 @@ func tenir_le_geste() -> void:
 func _physics_process(delta: float) -> void:
 	if terrain != null:
 		terrain.elements = elements  # aussi pendant un passage, quand un élément se pose
-		terrain.lourds = [] if moment == Moment.RETOMBE or has_method("en_saut") and call("en_saut") else [[self, taille * float(reglages["terrain"]["poids_par_metre"])]]
+		terrain.lourds = [] if moment == Moment.RETOMBE or saut.en_l_air() else [[self, taille * float(reglages["terrain"]["poids_par_metre"])]]
 		_reculer_les_vues(delta)
 	super(delta)
 	if terrain != null:
@@ -688,11 +688,11 @@ func largeur_au_sol() -> float:
 
 ## Il se met à la place la plus proche de [param but] où il tient tout entier, à
 ## [param ecart] m des joueurs si c'est possible. S'il n'y en a plus à sa taille, là où il
-## dépasse le moins.
-func se_placer(but: Vector3, ecart := 0.0) -> void:
+## dépasse le moins. [param fixe] : pas sur un îlot qui flotte.
+func se_placer(but: Vector3, ecart := 0.0, fixe := false) -> void:
 	for essai: Array in [[largeur_au_sol(), ecart], [largeur_au_sol(), 0.0], [rayon_corps, 0.0],
 			[rayon_corps * 0.7, 0.0], [rayon_corps * 0.4, 0.0], [0.0, 0.0]]:
-		var place := terrain.place_du_corps(but, essai[0], essai[1])
+		var place := terrain.place_du_corps(but, essai[0], essai[1], Vector3.INF, fixe)
 		if place != Vector3.INF:
 			_reparaitre(place)
 			return

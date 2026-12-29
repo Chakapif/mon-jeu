@@ -191,6 +191,12 @@ func hauteur_du_sol(point: Vector3) -> float:
 	return global_position.y + bas.hauteur(bas.to_local(point))
 
 
+## Ce qui porte ce point du monde : la dalle, ou l'îlot qui flotte là.
+func porteur(point: Vector3) -> Node3D:
+	var i: int = bas.morceau_sous(bas.to_local(point)) if bas is DalleEnMorceaux else -1
+	return bas.repere_de(i) if i >= 0 else bas
+
+
 # Un corps posé sans moteur physique suit l'îlot qui le porte, et pèse dessus.
 func _porter_les_lourds() -> void:
 	if not bas is DalleEnMorceaux:
@@ -292,8 +298,9 @@ func cases_sures(dalle: Dalle) -> Dictionary:
 					sous.append(dalle.morceau_sous(dalle.transform.affine_inverse() * _dans_le_monde(case) + Vector3(PIEDS, 0.0, 0.0).rotated(Vector3.UP, i * PI / 2.0)))
 				_appuis[dalle][case] = sous
 		for case: Vector2i in candidates:
-			if dalle.tous_debout(_appuis[dalle][case]):
-				sures[case] = true
+			var tenue: int = dalle.tenus_par(_appuis[dalle][case])
+			if tenue >= 0:
+				sures[case] = tenue
 		_sures[dalle] = [dalle.changements, sures]
 		return sures
 	for case: Vector2i in candidates:
@@ -318,8 +325,8 @@ func tient(point: Vector3, rayon: float) -> bool:
 
 ## La place la plus proche de [param but] où un corps de ce rayon tient tout entier, à
 ## [param ecart] m au moins de chaque joueur. INF : aucune. [param chez] : seulement sur le
-## morceau de sol de ce point, là où l'on va de lui sans sauter.
-func place_du_corps(but: Vector3, rayon: float, ecart := 0.0, chez := Vector3.INF) -> Vector3:
+## morceau de sol de ce point, là où l'on va de lui sans sauter. [param fixe] : pas sur un îlot.
+func place_du_corps(but: Vector3, rayon: float, ecart := 0.0, chez := Vector3.INF, fixe := false) -> Vector3:
 	but.y = hauteur_du_sol(but)
 	var loin_d_eux := func(point: Vector3) -> bool:
 		return joueurs.all(func(joueur: Node3D) -> bool:
@@ -328,7 +335,7 @@ func place_du_corps(but: Vector3, rayon: float, ecart := 0.0, chez := Vector3.IN
 	if chez != Vector3.INF:
 		var depart: Variant = _la_plus_proche(cases, chez)
 		cases = _ilot_de(depart).keys() if depart != null else []
-	elif loin_d_eux.call(but) and tient(but, rayon):
+	elif loin_d_eux.call(but) and tient(but, rayon) and not (fixe and porteur(but) != bas):
 		return but
 	var rangees := PackedVector3Array()  # [sa distance, sa case], pour que sort() les range
 	var la_bas := monde.to_local(but)
@@ -337,7 +344,7 @@ func place_du_corps(but: Vector3, rayon: float, ecart := 0.0, chez := Vector3.IN
 	rangees.sort()
 	for rangee in rangees:
 		var point := _au_pas(Vector2i(roundi(rangee.y), roundi(rangee.z)))
-		if loin_d_eux.call(point) and tient(point, rayon):
+		if loin_d_eux.call(point) and tient(point, rayon) and not (fixe and porteur(point) != bas):
 			return point
 	return Vector3.INF
 
@@ -384,7 +391,7 @@ func _carte_du_corps(rayon: float) -> AStarGrid2D:
 				autour.append(Vector2i(x, z))
 	var sures := cases_sures(bas)
 	for case: Vector2i in sures:
-		if autour.all(func(ecart: Vector2i) -> bool: return sures.has(case + ecart)):
+		if autour.all(func(ecart: Vector2i) -> bool: return sures.has(case + ecart) and sures[case + ecart] == sures[case]):
 			_carte.set_point_solid(case, false)
 	return _carte
 
@@ -426,6 +433,9 @@ func _groupe_de(restantes: Dictionary, depart: Vector2i, a_pied := false, elan :
 		for x in range(-1, 2):
 			for z in range(-1, 2):
 				var voisine := case + Vector2i(x, z)
+				# D'un îlot à son voisin, même tout près, il faut sauter.
+				if a_pied and toutes.has(voisine) and toutes[voisine] != toutes[case]:
+					continue
 				if restantes.erase(voisine):
 					trouvees.append(voisine)
 				elif not toutes.has(voisine):
