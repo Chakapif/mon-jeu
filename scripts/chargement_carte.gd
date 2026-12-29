@@ -12,9 +12,10 @@ extends RefCounted
 
 const DOSSIER := "res://scripts/chargements/"
 const ENSEMBLE := 6          # fichiers lus en même temps
-const GARDER_S := 20.0       # ensuite, la carte tient ce dont elle se sert
 
+## Gardés tant qu'on joue sur cette carte : la recharger (mort, /lieu, F1) ne relit rien.
 static var _gardes: Array[Resource] = []
+static var _carte := ""
 
 
 static func liste(carte: String) -> PackedStringArray:
@@ -28,6 +29,9 @@ static func liste(carte: String) -> PackedStringArray:
 ## Lit tout, puis rend la main. [param dire] reçoit la part déjà lue, de 0 à 1.
 static func lire(arbre: SceneTree, carte: String, dire: Callable) -> void:
 	var debut := Time.get_ticks_msec()
+	if carte != _carte:
+		_gardes.clear()
+		_carte = carte
 	var a_lire := Array(liste(carte)).filter(func(c: String) -> bool:
 		return not ResourceLoader.has_cached(c) and ResourceLoader.exists(c))
 	var total := a_lire.size()
@@ -50,9 +54,4 @@ static func lire(arbre: SceneTree, carte: String, dire: Callable) -> void:
 			en_cours.erase(chemin)
 			finis += 1
 		dire.call(float(finis) / total)
-	arbre.create_timer(GARDER_S).timeout.connect(relacher)
 	arbre.root.get_node("Debug").noter("carte", "%d fichiers lus d'avance en %d ms" % [total, Time.get_ticks_msec() - debut])
-
-
-static func relacher() -> void:
-	_gardes.clear()
