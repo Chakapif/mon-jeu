@@ -33,7 +33,7 @@ func cracher(matiere: Dictionary, combien: int, gueules: PackedVector3Array, sol
 			Nuees.grain(braises, depart, (vise - depart) / CHUTE_S * randf_range(0.5, 0.9) + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2)), naissance,
 				randf_range(0.7, 1.3), randf_range(0.06, 0.13), Vector3(3.0, 0.5, 1.0), randf(), 0.0, 0.0, 2.2)
 	var teintes := {"teinte": Color(matiere["feu"]), "coeur": Color(matiere["coeur"])}
-	_nuees = [Nuees.nuee(self, Nuees.FEU, Nuees.carre(), feu, teintes.merged({"teinter": matiere["teinter"], "image_0": 1.0, "image_1": 11.0})),
+	_nuees = [Nuees.nuee(self, Nuees.FEU, Nuees.carre(), feu, teintes.merged({"teinter": matiere["teinter"], "image_0": 1.0, "image_1": 11.0, "etire": Nuees.JET})),
 		Nuees.nuee(self, Nuees.ETINCELLES, Nuees.carre(), braises, teintes)]
 
 

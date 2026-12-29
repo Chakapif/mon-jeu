@@ -127,7 +127,7 @@ func _frapper() -> void:
 	nuee_du_coup(Nuees.FUMEE, Nuees.carre(), panache, teintes({"teinte": "fumee", "lueur": "feu"}).merged({"braise": 0.9, "opacite": 0.62}))
 	nuee_du_coup(Nuees.FLAMMES, Nuees.carre(), flammes, feu.merged(teinter))
 	nuee_du_coup(Nuees.FEU, Nuees.carre(), roule, feu.merged(teinter).merged({"image_1": 13.0}))
-	nuee_du_coup(Nuees.FEU, Nuees.carre(), jet, feu.merged(teinter).merged({"image_1": 11.0}))
+	nuee_du_coup(Nuees.FEU, Nuees.carre(), jet, feu.merged(teinter).merged({"image_1": 11.0, "etire": Nuees.JET}))
 	nuee_du_coup(Nuees.ETINCELLES, Nuees.carre(), etincelles, feu)
 	_lumiere.position = Vector3(devant.x, 0.0, devant.y) * _portee * 0.45
 

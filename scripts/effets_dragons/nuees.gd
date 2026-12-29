@@ -21,6 +21,7 @@ const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const ROCHE := preload("res://assets/matieres/roche.webp")
 const TERRE := preload("res://assets/matieres/terre.webp")
 const PAR_GRAIN := 16
+const JET := 0.07           # « etire » d'un feu craché : des traînées qui se rejoignent, pas des boules
 const PLEIN_JOUR := 1.2     # le soleil des cartes, quand rien ne l'assombrit
 const NUIT_NOIRE := 0.28
 const TOUJOURS := 100000.0  # secondes : jusqu'à ce qu'on l'éteigne
