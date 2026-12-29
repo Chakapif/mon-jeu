@@ -107,6 +107,7 @@
 	"planeur": true,
 	"chute_au_sol": true,
 	"portails_de_pierre": true,
+	"effets_dragons": true,
 	"vol_naturel": true,
 	"dragon_nomme": true
 }

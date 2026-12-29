@@ -1,0 +1,113 @@
+extends RefCounted
+## =============================================================================
+## nuees.gd — Des centaines de grains en un seul dessin (MultiMesh)
+## =============================================================================
+## Feu, fumée, étincelles, pierres, pics : on donne à chaque grain son départ, sa vitesse,
+## sa naissance et sa durée ; la carte graphique fait le reste (nuee.gdshaderinc). Rien à
+## déplacer ensuite, à part « temps ». grain() ne touche pas à la scène : il peut remplir
+## son tableau dans un fil.
+
+const FEU := preload("res://scripts/effets_dragons/feu.gdshader")
+const FLAMMES := preload("res://scripts/effets_dragons/flammes.gdshader")
+const FUMEE := preload("res://scripts/effets_dragons/fumee.gdshader")
+const ETINCELLES := preload("res://scripts/effets_dragons/etincelles.gdshader")
+const PIERRES := preload("res://scripts/effets_dragons/pierres.gdshader")
+const PIQUES := preload("res://scripts/effets_dragons/piques.gdshader")
+const PLANCHE_FEU := preload("res://assets/effets/unity_labs/explosion_5x5.webp")
+const PLANCHE_FLAMMES := preload("res://assets/effets/unity_labs/flamme_16x4.webp")
+const PLANCHE_FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
+const ROCHE := preload("res://assets/matieres/roche.webp")
+const TERRE := preload("res://assets/matieres/terre.webp")
+const PAR_GRAIN := 16
+const TOUJOURS := 100000.0  # secondes : jusqu'à ce qu'on l'éteigne
+
+static var _carre: QuadMesh
+static var _cailloux := {}
+
+
+## Ajoute un grain. [param z] : chute (m/s²), frein, tour (rad/s, ou angle d'un pic).
+static func grain(grains: PackedFloat32Array, depart: Vector3, vitesse: Vector3, naissance: float,
+		duree: float, taille: float, z := Vector3.ZERO, tirage := 0.0, gonfle := 0.0, retard := 0.0, etire := 1.0) -> void:
+	grains.append_array([vitesse.x, naissance, z.x, depart.x, vitesse.y, duree, z.y, depart.y,
+		vitesse.z, taille, z.z, depart.z, tirage, gonfle, retard, etire])
+
+
+static func nuee(parent: Node3D, shader: Shader, forme: Mesh, grains: PackedFloat32Array, reglages := {}) -> MultiMeshInstance3D:
+	var nuage := MultiMesh.new()
+	nuage.transform_format = MultiMesh.TRANSFORM_3D
+	nuage.use_custom_data = true
+	nuage.mesh = forme
+	nuage.instance_count = grains.size() / PAR_GRAIN
+	if not grains.is_empty():
+		nuage.buffer = grains
+	var noeud := MultiMeshInstance3D.new()
+	noeud.multimesh = nuage
+	noeud.material_override = matiere(shader, reglages)
+	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	noeud.custom_aabb = AABB(Vector3(-40, -8, -40), Vector3(80, 30, 80))
+	parent.add_child(noeud)
+	return noeud
+
+
+static func matiere(shader: Shader, reglages := {}) -> ShaderMaterial:
+	var nouvelle := ShaderMaterial.new()
+	nouvelle.shader = shader
+	nouvelle.set_shader_parameter("bruit", BRUIT)
+	match shader:
+		FEU: nouvelle.set_shader_parameter("planche", PLANCHE_FEU)
+		FLAMMES: nouvelle.set_shader_parameter("planche", PLANCHE_FLAMMES)
+		FUMEE: nouvelle.set_shader_parameter("planche", PLANCHE_FUMEE)
+		PIERRES, PIQUES: nouvelle.set_shader_parameter("matiere", ROCHE)
+	for nom: String in reglages:
+		nouvelle.set_shader_parameter(nom, reglages[nom])
+	return nouvelle
+
+
+static func carre() -> QuadMesh:
+	if _carre == null:
+		_carre = QuadMesh.new()
+	return _carre
+
+
+## Une pierre anguleuse de 1 m : une boîte aux coins tirés au hasard, à facettes.
+static func caillou(graine := 1) -> ArrayMesh:
+	if _cailloux.has(graine):
+		return _cailloux[graine]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = graine * 131
+	var points := PackedVector3Array()
+	for i in 14:
+		var haut := 1.0 - 2.0 * (i + 0.5) / 14.0
+		var tour := i * 2.39996 + hasard.randf() * 0.7
+		var large := sqrt(1.0 - haut * haut)
+		points.append(Vector3(cos(tour) * large, haut * 0.7, sin(tour) * large) * hasard.randf_range(0.36, 0.56))
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	outil.set_smooth_group(-1)
+	for face in _enveloppe(points):
+		for i: int in face:
+			outil.add_vertex(points[i])
+	outil.generate_normals()
+	_cailloux[graine] = outil.commit()
+	return _cailloux[graine]
+
+
+# Les faces de l'enveloppe convexe : trois points dont tous les autres sont du même côté.
+static func _enveloppe(points: PackedVector3Array) -> Array:
+	var faces := []
+	for a in points.size():
+		for b in range(a + 1, points.size()):
+			for c in range(b + 1, points.size()):
+				var plan := Plane(points[a], points[b], points[c])
+				var devant := 0
+				var derriere := 0
+				for i in points.size():
+					if i != a and i != b and i != c:
+						if plan.distance_to(points[i]) > 0.0: devant += 1
+						else: derriere += 1
+				if devant == 0:
+					faces.append([a, b, c])
+				elif derriere == 0:
+					faces.append([a, c, b])
+	return faces
