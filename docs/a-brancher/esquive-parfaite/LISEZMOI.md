@@ -2,11 +2,11 @@
 
 Écrit, relu, jamais lancé. Le jeu ne lit pas ce dossier : ce sont des changements prêts à appliquer, un fichier par adversaire, en attendant que leurs combats soient dans `main`.
 
-Le but : un dash au tout dernier moment y rend aussi le prochain sort immédiat ([#476](https://github.com/Chakapif/mon-jeu/pull/476)). Aucune règle des combats ne change.
+Le but : un dash au tout dernier moment y rend aussi le prochain sort immédiat ([#536](https://github.com/Chakapif/mon-jeu/pull/476)). Aucune règle des combats ne change.
 
 ## Mettre en place
 
-Une fois #476 et la PR du combat dans `main` : nouvelle branche depuis `main`, puis `git cherry-pick f87e4a62e 2261d4a25` (le Griffon, et les coups que le dash traverse), puis `git apply -C1 <fichier>` (`-C1` : deux lignes voisines ont changé avec le Ver réaliste, #515).
+Une fois #536 et la PR du combat dans `main` : nouvelle branche depuis `main`, puis `git cherry-pick f87e4a62e 2261d4a25` (le Griffon, et les coups que le dash traverse), puis `git apply -C1 <fichier>` (`-C1` : deux lignes voisines ont changé avec le Ver réaliste, #515).
 
 | Fichier | Après la PR | Écrit sur |
 |---|---|---|
