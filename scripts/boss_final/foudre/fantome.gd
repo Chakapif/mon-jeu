@@ -35,6 +35,8 @@ func _annoncer(joueur: Node3D) -> void:
 	_boule.lancer(global_position + Vector3.UP * (_corps.position.y + 1.5), joueur,
 		float(Formes.reglages()["attaques"]["annonce_s"]) + _trajet(joueur))
 	_corps.geste(_corps.COUP, _boule.part_dans())
+	get_node("/root/Debug").noter_attaque(self, "eau/fantome_foudre",
+		_boule.part_dans() + float(Formes.reglages()["attaques"]["boule"]["vie_s"]) + 0.5)
 
 
 # Elle part à la fin de l'annonce commune, pas avant.

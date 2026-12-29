@@ -13,8 +13,12 @@ signal paree(joueur: Node3D)
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Boule := preload("res://scripts/boss_final/foudre/boule.gd")
 
+const MARGE_S := 0.5  # pour que le journal ne juge pas l'attaque avant qu'elle tombe
+
 var joueurs: Array = []
 var arene: Node3D
+## Celui que nomme le journal de partie, quel que soit le morceau qui tire.
+var auteur: Node3D
 ## Rend vrai pour un joueur que rien ne touche.
 var epargne := Callable()
 
@@ -28,6 +32,7 @@ func lancer(nom: String, source: Node3D, cible: Node3D) -> void:
 		"cases":
 			_parite = 1 - _parite
 			arene.allumer(arene.damier(_parite))
+			_au_journal("terre/case", float(_r["annonce_s"]))
 		"boule":
 			var lancee := boule(source.global_position + Vector3.UP * 2.0, cible)
 			if source.has_method("geste"):
@@ -54,4 +59,11 @@ func boule(depuis: Vector3, cible: Node3D) -> Node3D:
 	nouvelle.touche.connect(func(joueur: Node3D) -> void: touche.emit(joueur, "eau", "boule"))
 	add_child(nouvelle)
 	nouvelle.lancer(depuis, cible, float(_r["annonce_s"]))
+	_au_journal("eau/boule", nouvelle.part_dans() + float(_r["boule"]["vie_s"]))
 	return nouvelle
+
+
+# « lancée », puis « touchée » ou « évitée ». Le nom est celui de la punition.
+func _au_journal(nom: String, dans_s: float) -> void:
+	if auteur != null:
+		get_node("/root/Debug").noter_attaque(auteur, nom, dans_s + MARGE_S)

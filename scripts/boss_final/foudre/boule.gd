@@ -49,10 +49,9 @@ func _ready() -> void:
 		forme.rings = 10
 		_corps.add_child(Formes.maille(forme, Formes.lumineuse(couche[1])))
 	var trainee := CPUParticles3D.new()
-	var grain := BoxMesh.new()
-	grain.size = Vector3.ONE * 0.16
-	grain.material = Formes.lumineuse(jaune)
-	trainee.mesh = grain
+	trainee.mesh = Formes.grain(jaune, 0.4)
+	trainee.color_ramp = Gradient.new()
+	trainee.color_ramp.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
 	trainee.amount = GRAINS
 	trainee.lifetime = 0.5
 	trainee.local_coords = false

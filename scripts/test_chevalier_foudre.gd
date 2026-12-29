@@ -25,6 +25,8 @@ func _lancer() -> void:
 	await _les_gestes()
 	await _a_terre_puis_debout()
 	await _les_morceaux()
+	await _le_lien()
+	await _le_journal()
 	await _les_autres_cartes()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -117,6 +119,75 @@ func _les_morceaux() -> void:
 		_verifier(morceau._animations.current_animation in ["course", "garde"], "morceau %d : il court ou se tient en garde" % morceau.charge)
 	_verifier(teintes.size() == 2 and teintes[Formes.UN] != teintes[Formes.ZERO], "les deux charges n'ont pas la même couleur")
 	_verifier(courent > 0 or _p.phase.morceaux.all(func(m: Node3D) -> bool: return m._allure < 2.0), "ceux qui poursuivent courent (%d)" % courent)
+
+
+## La foudre qui dit « un dash, maintenant » relie les deux contraires, et eux seuls.
+func _le_lien() -> void:
+	var phase: Node3D = _p.phase
+	var centre: Vector3 = _p.arene.global_position
+	phase.set_physics_process(false)
+	for morceau: Node3D in phase.morceaux:
+		morceau.global_position = centre + Vector3(10.0 if morceau.charge == Formes.UN else -10.0, 0.0, 0.0)
+	phase._dessiner()
+	_verifier(not phase._lien.visible, "loin l'un de l'autre : aucun lien")
+	var deux := [phase.morceaux[0], phase.morceaux[2]]
+	deux[0].global_position = centre + Vector3(1.0, 0.0, 0.0)
+	deux[1].global_position = centre + Vector3(-1.0, 0.0, 0.0)
+	phase._dessiner()
+	var arc: Transform3D = phase._lien.multimesh.get_instance_transform(0)
+	_verifier(phase._lien.visible and is_equal_approx(arc.basis.x.length(), 2.0), "deux contraires à 2 m : la foudre les relie")
+	phase.set_physics_process(true)
+	await _secondes(0.1)
+
+
+## Chaque attaque lancée laisse sa ligne, au nom de la punition qu'elle donne.
+func _le_journal() -> void:
+	var debug: Node = root.get_node("Debug")
+	var avant: Variant = debug._modules.get("sorts")
+	var espion := Espion.new()
+	debug._modules["sorts"] = espion
+	await _preparer()
+	_p.commencer_phase(1)
+	_p.phase._suite = []
+	_p.phase.aller_a(1)
+	_p.attaques.lancer("boule", _p.elementaire, _joueur)
+	_p.attaques.lancer("cases", _p.elementaire, _joueur)
+	_p.ciel.annoncer(_joueur.global_position + Vector3.RIGHT * 2.0)
+	for nom: String in ["eau/boule", "terre/case", "foudre/éclair du ciel"]:
+		_verifier(espion.lancees.get(nom, 0.0) >= 2.5, "journal : « %s » lancée, avec son annonce" % nom)
+	_p._sur_parade(_joueur)
+	_verifier(espion.touchees == ["eau/boule"], "journal : une boule parée compte comme arrivée")
+	_p.attaques.effacer()
+	_p.ciel.effacer()
+	_p.commencer_phase(2)
+	_p.phase._chasser()
+	_verifier(espion.lancees.has("eau/corde") and espion.lancees.has("eau/morceau"), "journal : les cordes, puis la poursuite")
+	if avant == null:
+		debug._modules.erase("sorts")
+	else:
+		debug._modules["sorts"] = avant
+	espion.free()
+
+
+## À la place de debug_sorts.gd : retient ce qu'on lui dit.
+class Espion extends Node:
+	var lancees := {}
+	var touchees := []
+
+	func annoncer(_id: String, nom: String, dans_s: float) -> void:
+		lancees[nom] = dans_s
+
+	func toucher(_id: String, nom: String) -> void:
+		touchees.append(nom)
+
+	func noter_refus(_sort: String, _pourquoi: String, _reste := 0.0) -> void:
+		pass
+
+	func noter_coupure(_pourquoi: String) -> void:
+		pass
+
+	func noter_effet(_qui, _nom: String, _actif: bool) -> void:
+		pass
 
 
 ## Le combat final, et donc ce corps, n'existe que sur la carte d'essai.

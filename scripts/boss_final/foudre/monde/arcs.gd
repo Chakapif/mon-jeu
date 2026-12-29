@@ -108,12 +108,12 @@ func _arc(de: Vector3, a: Vector3, courbe: Vector3, large: float, force: float) 
 
 
 func _dessiner() -> void:
-	var fers := _lot(_forme_de_pointe(), _pointes.size(), false)
+	var fers := lot(_forme_de_pointe(), _pointes.size(), false)
 	for i in _pointes.size():
 		fers.set_instance_transform(i, _pointes[i])
 	_poser("Pointes", fers, Formes.fer())
 
-	var arcs := _lot(_forme_d_arc(), _arcs.size(), true)
+	var arcs := lot(forme_d_arc(), _arcs.size(), true)
 	for i in _arcs.size():
 		var a: Array = _arcs[i]
 		arcs.set_instance_transform(i, Transform3D(Basis(a[1], a[2], (a[1] as Vector3).cross(a[2])), a[0]))
@@ -122,7 +122,7 @@ func _dessiner() -> void:
 
 	var carre := QuadMesh.new()
 	var par_pointe := int(_r["etincelles_par_pointe"])
-	var etincelles := _lot(carre, _bouts.size() * par_pointe, true)
+	var etincelles := lot(carre, _bouts.size() * par_pointe, true)
 	for i in etincelles.instance_count:
 		etincelles.set_instance_transform(i, Transform3D(Basis.IDENTITY, _bouts[i / par_pointe]))
 		# Celles d'une même pointe partent presque ensemble : une gerbe, puis plus rien.
@@ -139,19 +139,19 @@ func _matiere(shader: Shader) -> ShaderMaterial:
 	return matiere
 
 
-func _lot(forme: Mesh, nombre: int, tirages: bool) -> MultiMesh:
-	var lot := MultiMesh.new()
-	lot.transform_format = MultiMesh.TRANSFORM_3D
-	lot.use_custom_data = tirages
-	lot.mesh = forme
-	lot.instance_count = nombre
-	return lot
+static func lot(forme: Mesh, nombre: int, tirages: bool) -> MultiMesh:
+	var nouveau := MultiMesh.new()
+	nouveau.transform_format = MultiMesh.TRANSFORM_3D
+	nouveau.use_custom_data = tirages
+	nouveau.mesh = forme
+	nouveau.instance_count = nombre
+	return nouveau
 
 
-func _poser(nom: String, lot: MultiMesh, matiere: Material) -> void:
+func _poser(nom: String, le_lot: MultiMesh, matiere: Material) -> void:
 	var noeud := MultiMeshInstance3D.new()
 	noeud.name = nom
-	noeud.multimesh = lot
+	noeud.multimesh = le_lot
 	noeud.material_override = matiere
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	noeud.custom_aabb = AABB(Vector3(-110, -40, -110), Vector3(220, 60, 220))
@@ -181,7 +181,7 @@ static func _cone(outil: SurfaceTool, ou: Transform3D, bas: float, haut: float, 
 
 
 # Un ruban, et ses branches : le shader les place.
-func _forme_d_arc() -> ArrayMesh:
+static func forme_d_arc() -> ArrayMesh:
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for rang in BRANCHES + 1:
