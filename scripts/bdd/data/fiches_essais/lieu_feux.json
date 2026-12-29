@@ -17,7 +17,7 @@
 		{"nom": "récompense provisoire (pièces)", "fichier": "lieux_vivants/feux.json", "cle": "recompense.pieces"}
 	],
 	"etat": "jouable",
-	"issue": 0,
+	"issue": 848,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « lieu_feux » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il lui faut sept hauteurs autour du départ : leurs places sont dans scripts/bdd/data/lieux_vivants/feux.json.",
 	"noeud": "",
 	"systeme": "lieu_feux"
