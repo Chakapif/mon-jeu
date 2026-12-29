@@ -4,7 +4,7 @@
 	"description": "Le chat garde la même hauteur et ne sort plus de l'écran. Fermé, un long message se replie à trois lignes. /aide montre les familles, les combats de boss d'abord ; /aide combats donne une ligne par commande, avec un exemple qu'on clique pour l'écrire. Une commande dont le système est éteint, comme /plateforme foudre, l'allume, recharge la carte et part toute seule. Une petite faute de frappe est comprise. Ce qui n'existe pas sur cette carte ne s'affiche pas.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"commande": "/aide",
+	"commande": "/lieu",
 	"comment": "Entrée, puis /lieu : la liste des lieux, on en clique un. /sauron et /cethiel lancent leur combat. Entrée, puis /aide. Cliquer sur une famille, Entrée, puis cliquer sur une commande. Molette, Page haut et Page bas pour défiler. Chat fermé, Page haut rouvre le dernier message, même avec la longue-vue en main.",
 	"trace": "\\[terminal\\] (défilement|commande cliquée)",
 	"reglages": [
