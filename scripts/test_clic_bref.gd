@@ -42,6 +42,7 @@ func _tester(nom: String, bouton: MouseButton, ou: Callable, compte: Callable, r
 		["deux images lentes pendant le clic", _figer.bind(2, LENTE_MS), true],
 		["vrai appui long", _attendre.bind(TENU_S), false],
 		["vrai appui long à 5 images par seconde", _figer.bind(8, LENTE_MS), false],
+		["image figée pendant qu'on tourne la vue", _tourner_fige, false],
 	]:
 		remettre.call()
 		var la: Vector2 = ou.call()
@@ -64,6 +65,16 @@ func _figer(images: int, ms: int) -> void:
 		OS.delay_msec(ms)
 
 
+# La souris bouge et le bouton est tenu, le tout dans une seule image figée.
+func _tourner_fige() -> void:
+	var geste := InputEventMouseMotion.new()
+	geste.position = root.get_final_transform() * MONDE
+	geste.relative = Vector2(40.0, 0.0)
+	Input.parse_input_event(geste)
+	OS.delay_msec(FIGE_MS)
+	await process_frame
+
+
 # La règle seule, image par image.
 func _tester_la_duree() -> void:
 	var appui := Appui.new()
@@ -81,3 +92,6 @@ func _tester_la_duree() -> void:
 	for i in 16:
 		appui.avancer(1.0 / 60.0)
 	_verifier(not appui.bref(250.0) and not appui.bref(250.0), "16 images : long, et l'appui est fini")
+	appui.commencer()
+	appui.bouger(40.0)
+	_verifier(appui.bref(250.0, 6.0), "un clic rapide pendant que la souris glisse reste un clic")

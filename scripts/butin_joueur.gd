@@ -106,9 +106,15 @@ func message(texte: String, couleur := Color.WHITE) -> void:
 	ligne.create_tween().tween_callback(ligne.queue_free).set_delay(DUREE_MESSAGE)
 
 
+func _input(evenement: InputEvent) -> void:
+	if evenement is InputEventMouseMotion:
+		_appui.bouger(evenement.relative.length())
+
+
 # Ni le clic droit ni F ne sont marqués comme traités : la caméra, le ciblage
-# et le dialogue les reçoivent aussi. Le clic se juge à sa seule durée : la
-# souris peut bouger un peu (caméra) sans que la fouille soit perdue.
+# et le dialogue les reçoivent aussi. Le clic se juge à sa durée : la souris peut
+# bouger un peu (caméra) sans que la fouille soit perdue. Son chemin ne compte que
+# si l'image s'est figée : on ne sait plus si le bouton a été tenu.
 func _unhandled_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("fouiller"):
 		fouiller_autour()
@@ -120,7 +126,7 @@ func _unhandled_input(evenement: InputEvent) -> void:
 		_appui.commencer()
 		_point_appui = clic.position
 		return
-	if _appui.bref(Catalogue.reglages_butin()["appui_fouille_max_ms"]):
+	if _appui.bref(Catalogue.reglages_butin()["appui_fouille_max_ms"], Catalogue.reglage("souris_seuil_rotation_px")):
 		_sur_clic(_point_appui)
 
 
