@@ -177,6 +177,9 @@ func _poser_la_voie() -> void:
 	var morceau := MultiMesh.new()
 	morceau.transform_format = MultiMesh.TRANSFORM_3D
 	morceau.mesh = Decoupe.retirer(modele.mesh, en_trop)
+	# Le modèle n'a pas de couleur : deux surfaces blanches, les rails puis les traverses.
+	morceau.mesh.surface_set_material(0, Tunnel.acier())
+	morceau.mesh.surface_set_material(1, Tunnel.bois())
 	morceau.instance_count = floori(_voie.get_baked_length() / pas)
 	for i in morceau.instance_count:
 		var d := pas * (i + 0.5)
