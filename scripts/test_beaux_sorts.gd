@@ -50,6 +50,7 @@ func _lancer() -> void:
 	_verifier(_beaux != null, "système actif sur la carte d'essai")
 	var apres := await _mesurer_les_sorts()
 	_verifier(avant == apres, "dégâts, mana et recharge identiques : %s = %s" % [avant, apres])
+	await _tester_premier_dessin()
 	await _tester_charge()
 	await _tester_boule()
 	await _tester_barres()
@@ -129,6 +130,22 @@ func _mesurer_les_sorts() -> Array:
 		bilan.append([id, lance, pv - cible.personnage.obtenir_pv(), mana - reste, snappedf(recharge, 0.1)])
 		_placer(0, 120.0, 120.0)
 	return bilan
+
+
+# Compiler les matières à l'avance ne doit jamais se voir, même sans l'écran « Chargement… ».
+func _tester_premier_dessin() -> void:
+	_beaux._prechauffer()
+	await _images(3)
+	var temoin: Node3D = _beaux.get_node_or_null("PremierDessin")
+	var camera := root.get_camera_3d()
+	var formes := temoin.find_children("*", "GeometryInstance3D", true, false) if temoin != null else []
+	_verifier(formes.size() >= 15 and formes.all(func(forme: GeometryInstance3D) -> bool:
+		return camera.to_local(forme.global_position).z > 1.0),
+		"premier dessin : les %d échantillons sont dans le dos de la caméra" % formes.size())
+	_verifier(formes.all(func(forme: GeometryInstance3D) -> bool: return forme.extra_cull_margin >= 100.0),
+		"et ils sont dessinés quand même")
+	await _images(12)
+	_verifier(_beaux.get_node_or_null("PremierDessin") == null, "puis ils s'en vont")
 
 
 func _tester_charge() -> void:
