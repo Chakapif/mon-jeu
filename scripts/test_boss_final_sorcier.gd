@@ -1,0 +1,1354 @@
+extends SceneTree
+## Tests headless du Sorcier dans le Néant (ombre, vide, néant).
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_sorcier.gd
+## Le combat final n'est pas lancé : une dalle, des punitions, un Sorcier. Chaque
+## attaque est demandée à la main, sauf dans « Le rythme », où il joue seul.
+
+const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const Cartes := preload("res://scripts/cartes.gd")
+const DalleNeant := preload("res://scripts/boss_final/ossature/dalle_neant.gd")
+const Fantomes := preload("res://scripts/boss_final/ossature/fantomes.gd")
+const Dalle := preload("res://scripts/gestes/dalle.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const SORCIER := "res://scenes/boss_final/sorcier/sorcier.tscn"
+const HAUT := Vector3(0.0, 900.0, 0.0)
+const JAMAIS := 100000.0
+# Tomber coûte cher : la règle choisie pour la carte d'essai.
+const CHUTE := {"chute_degats_par_m": 0.0, "chute_pv_part_par_m": 0.08, "chute_sans_danger_m": 10.0, "chute_sans_danger_comptee": 0.0}
+
+var _echecs := 0
+var _joueur: CharacterBody3D
+var _combat: Node
+var _personnage: Personnage
+var _neant: Node3D
+var _sorcier: Node3D
+var _punitions: Punitions
+var _erreurs: Array = []
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, intitule: String) -> void:
+	if not condition:
+		_echecs += 1
+	print(("[OK]    " if condition else "[ECHEC] ") + intitule)
+
+
+func _images(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _secondes(s: float) -> void:
+	await _images(roundi(s * 60.0))
+
+
+func _lancer() -> void:
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	await _images(60)
+	root.get_node("Sauvegarde").actif = false
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # mourir rechargerait la carte
+	_joueur = current_scene.get_node("Player")
+	_combat = _joueur.get_node("CombatJoueur")
+	_personnage = root.get_node("Joueur").personnage
+	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
+	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes",
+			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
+			"les_issues", "la_derniere_fuite", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "le_rythme", "les_fantomes",
+			"les_fantomes_attendent"]:
+		if seuls.is_empty() or nom in seuls:
+			await call("_tester_" + nom)
+	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+## Un combat neuf, à la phase voulue. Rien ne part tout seul.
+func _dresser(phase: int, seul := false) -> void:
+	if _neant != null:
+		_neant.free()
+	_personnage.definir_pv_max(100000)
+	_personnage.restaurer_tout()
+	_combat.interrompre()
+	_combat._recharges.clear()
+	_neant = DalleNeant.new()
+	current_scene.add_child(_neant)
+	_neant.global_position = HAUT
+	_punitions = Punitions.new()
+	_neant.add_child(_punitions)
+	_punitions.commencee.connect(func(_j, esprit: String, erreur: String, _m) -> void: _erreurs.append(esprit + "." + erreur))
+	_sorcier = (load(SORCIER) as PackedScene).instantiate()
+	_neant.add_child(_sorcier)
+	_sorcier.preparer([_joueur], 100000, _punitions)
+	_sorcier.elements = ReglagesBossFinal.ELEMENTS.slice(0, phase)
+	_punitions.acquis = ReglagesBossFinal.ELEMENTS.duplicate()
+	_sorcier.touchable = true
+	_poser(Vector3(0.0, 0.0, 12.0))
+	await _images(5)
+	_sorcier.se_battre()
+	if not seul:
+		_figer()
+	_oublier()
+
+
+func _figer() -> void:
+	_sorcier._attente = JAMAIS
+	_sorcier._avant_grand = JAMAIS
+	_sorcier._avant_bascule = JAMAIS
+	_sorcier.reglages = _sorcier.reglages.duplicate(true)
+	_sorcier.reglages["deplacement"]["vitesse"] = 0.0
+	for fiche: Dictionary in _sorcier.reglages["phases"]:
+		fiche["souffle_s"] = 500.0  # une attaque finie, la suivante ne part pas
+
+
+func _oublier() -> void:
+	_punitions.tout_lever()
+	_erreurs.clear()
+
+
+## Un point de la dalle, tourné vers le Sorcier.
+func _poser(point: Vector3) -> void:
+	_joueur.global_position = HAUT + point + Vector3.UP * 0.05
+	_joueur.velocity = Vector3.ZERO
+	var vers: Vector3 = (_sorcier.global_position if _sorcier != null else HAUT) - _joueur.global_position
+	_joueur.cap = atan2(vers.x, vers.z)
+	_joueur.knight.rotation.y = _joueur.cap
+	_joueur.camera_rig.rotation.y = _joueur.cap + PI
+	_joueur.reset_physics_interpolation()
+
+
+func _parer() -> void:
+	_combat._recharges.clear()
+	_combat.lancer("blocage")
+
+
+func _tester_le_terrain() -> void:
+	print("\n-- Le terrain --")
+	await _dresser(3)
+	await _images(20)
+	_verifier(_joueur.is_on_floor() and absf(_joueur.global_position.y - HAUT.y) < 0.1, "on marche sur la nouvelle dalle, à la même hauteur")
+	_verifier(_neant.collision_layer == 0, "le disque de l'ossature ne porte plus")
+	var bas: Dalle = _sorcier.terrain.bas
+	var peintes := {}
+	for case in bas.cases():
+		peintes[bas._images[case].material_override.albedo_color] = true
+	_verifier(peintes.size() >= 5, "les secteurs des trois éléments sont peints sur le sol (%d teintes)" % peintes.size())
+	# Posé au-dessus d'un trou par le combat : décalé.
+	bas.effacer(Dalle.rectangle(Vector3(0.0, 0.0, -18.0), Vector3.RIGHT, 6.0, 6.0))
+	_poser(Vector3(0.0, 0.0, -18.0))
+	await _images(20)
+	_verifier(_joueur.is_on_floor() and _joueur.global_position.distance_to(HAUT + Vector3(0, 0, -18)) < 12.0,
+		"posé au-dessus d'un trou : mis à côté")
+	# Une bande de 4 m se saute ; de 8 m, non.
+	var ici := HAUT + Vector3(0, 0, -10)
+	var la := HAUT + Vector3(0, 0, 18)
+	bas.effacer(Dalle.rectangle(Vector3.ZERO, Vector3.RIGHT, 4.0, 60.0))
+	_verifier(_sorcier.terrain.place_a_portee(la, ici).distance_to(la) < 2.0, "un trou de 4 m : on peut aller de l'autre côté")
+	bas.effacer(Dalle.rectangle(Vector3(0, 0, 4), Vector3.RIGHT, 4.0, 60.0))
+	var place: Vector3 = _sorcier.terrain.place_a_portee(la, ici)
+	_verifier(place.z < HAUT.z - 1.0 and place.distance_to(la) < 24.0, "un trou de 8 m : on reste de notre côté %s" % (place - HAUT))
+
+
+## Les cinq arches : là dès le début, sur les deux dalles, jamais cassées, toujours accessibles.
+func _tester_les_arches() -> void:
+	print("\n-- Les cinq arches des esprits --")
+	await _dresser(4)
+	var terrain: Node3D = _sorcier.terrain
+	var arches: Node3D = _sorcier.arches
+	var tout := [Plane(Vector3.RIGHT, 100.0), Plane(Vector3.LEFT, 100.0)] as Array[Plane]
+	_verifier(ReglagesBossFinal.ELEMENTS.all(func(element: String) -> bool:
+		var en_bas: Node3D = arches.de(terrain.bas, element)
+		var en_haut: Node3D = arches.de(terrain.haut, element)
+		return (en_bas.visible and en_haut.visible and en_bas.verrouille and en_haut.verrouille
+			and (en_bas.global_position - en_haut.global_position).slide(Vector3.UP).length() < 0.05
+			and en_bas.global_basis.y.y > 0.99 and en_haut.global_basis.y.y < -0.99
+			and en_bas.global_basis.z.dot(HAUT - en_bas.global_position) > 20.0)),
+		"cinq en bas, debout, cinq en haut, à l'envers, aux mêmes endroits, éteintes et tournées vers le milieu")
+	var entiere: float = terrain.bas.surface()
+	for dalle: Dalle in [terrain.bas, terrain.haut]:
+		terrain.effacer(dalle, [tout])
+	_verifier(terrain.bas.surface() < 90.0 and absf(terrain.bas.surface() - terrain.haut.surface()) < 0.5 and arches.de(terrain.bas, "feu").visible,
+		"tout le reste détruit, leur sol tient : %.0f m² par dalle, %.1f %%" % [terrain.bas.surface(), 100.0 * terrain.bas.surface() / entiere])
+	# Leur sol n'abrite personne.
+	for attaque: String in ["implosion", "rayon", "lances", "croix"]:
+		await _secondes(5.2)  # la punition d'avant l'a étourdi
+		await _dresser(4)
+		terrain = _sorcier.terrain
+		var pied: Vector3 = _sorcier.arches.de(terrain.bas, "eau").global_position - HAUT
+		_sorcier.global_position = HAUT + pied * 0.5
+		_poser(pied)
+		await _images(3)
+		_sorcier._annoncer(attaque)
+		await _secondes(2.5 + 1.5)
+		_verifier(_erreurs.size() >= 1 and terrain.porte(HAUT + pied), "%s : au pied d'une arche, on est puni comme ailleurs %s, et le sol y tient" % [attaque, _erreurs])
+	# À nous de garder un chemin : coupée, rien ne l'arrange.
+	await _secondes(5.2)
+	for cas: Array in [[0.0, "à pied"], [4.5, "en sautant"], [12.0, "hors d'atteinte"]]:
+		await _dresser(4)
+		terrain = _sorcier.terrain
+		_sorcier.arches.eteindre()
+		var arche: Node3D = _sorcier.arches.allumer("feu")
+		if cas[0] > 0.0:  # un trou en travers, large de tant, entre elle et le reste
+			terrain.effacer(terrain.bas, [_sorcier.magies["vide"].zone_droite(HAUT + Vector3(35.0, 0.0, -22.5 + cas[0] / 2.0), Vector3.LEFT, cas[0], 70.0)])
+		_poser(Vector3.ZERO)
+		await _secondes(2.0)
+		var acces: String = _sorcier.arches.acces("feu", _joueur.global_position)
+		_verifier(acces == cas[1] and terrain.porte(HAUT) and terrain.porte(HAUT + Vector3(0.0, 0.0, -22.5 + cas[0] / 2.0)) == (cas[0] == 0.0),
+			"un trou de %.1f m devant l'arche : %s, et rien ne le comble" % [cas[0], acces])
+		if cas[0] == 0.0:
+			var passe := [false]
+			arche.traverse.connect(func(_j: Node3D) -> void: passe[0] = true)
+			Input.action_press("avancer")
+			for i in 6 * 60:
+				var vers := (arche.global_position - _joueur.global_position).slide(Vector3.UP)
+				_joueur.cap = atan2(vers.x, vers.z)
+				await physics_frame
+				if passe[0]:
+					break
+			Input.action_release("avancer")
+			_verifier(passe[0], "allumée, on la franchit en marchant")
+			_sorcier.arches.eteindre()
+			_verifier(arche.verrouille and arche.visible, "éteinte, elle reste là")
+	# Après une bascule, c'est celle de la dalle où l'on est.
+	await _dresser(1)
+	_sorcier._avant_bascule = 0.05
+	await _secondes(4.0)
+	var la: Node3D = _sorcier.arches.allumer("terre")
+	_verifier(la.global_basis.y.y > 0.99 and absf(la.global_position.y - HAUT.y) < 0.1, "après une bascule, on franchit celle de notre dalle")
+	_sorcier.arches.eteindre()
+
+
+## Entières et symétriques : la première bascule est sans danger, le reste vient des attaques.
+func _tester_le_depart() -> void:
+	print("\n-- Les deux dalles au départ --")
+	await _dresser(0)
+	var terrain: Node3D = _sorcier.terrain
+	var pareil := 0
+	for i in 2000:
+		var point := HAUT + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * 30.5
+		pareil += int(terrain.bas.porte(terrain.bas.to_local(point)) == terrain.couvert(point))
+	_verifier(terrain.parts() == [1.0, 1.0] and absf(terrain.bas.surface() - terrain.haut.surface()) < 0.1 and terrain.bas.surface() > 2815.0 and 2.0 * float(terrain.reglages["rayon_dalle_m"]) == float(ReglagesBossFinal.lire("ossature")["dalle"]["diametre"]),
+		"entières : %.0f m² en bas, %.0f m² en haut" % [terrain.bas.surface(), terrain.haut.surface()])
+	_verifier(pareil == 2000, "l'une est le miroir de l'autre (%d points sur 2000)" % pareil)
+	_sorcier._avant_bascule = 0.05
+	await _secondes(4.0)
+	_verifier(terrain.fois == 1 and _joueur.is_on_floor() and _sorcier.moment == _sorcier.Moment.COMBAT, "la première bascule est sans danger (%d, joueur %s, lui %s)"
+		% [terrain.fois, _joueur.global_position - HAUT, _sorcier.moment])
+
+
+# --- Sa place ----------------------------------------------------------------------
+
+# Il vit [param secondes], pendant que [param joueur] dit où est le joueur. Rend le plus
+# grand nombre d'images de suite passées sans sol sous tout son corps. Une seule est
+# permise : celle où le sol part.
+func _hors_du_sol(secondes: float, joueur: Callable) -> int:
+	var de_suite := 0
+	var pire := 0
+	for i in roundi(secondes * 60.0):
+		joueur.call(i / 60.0)
+		await physics_frame
+		var pose: bool = not _sorcier.terrain.en_retournement and not _sorcier.en_saut() \
+			and _sorcier.moment in [_sorcier.Moment.COMBAT, _sorcier.Moment.A_TERRE]
+		de_suite = de_suite + 1 if pose and not _sorcier.terrain.tient(_sorcier.global_position, _sorcier.rayon_corps) else 0
+		pire = maxi(pire, de_suite)
+	return pire
+
+
+## Ni au-delà du bord, ni au-dessus d'un trou, corps entier. Et on ne se cache pas de lui.
+func _tester_sa_place() -> void:
+	print("\n-- Sa place : toujours sur du sol --")
+	for taille: float in [2.0, 3.8, 7.25, 10.0]:
+		# On le mène exprès au bord, tout autour de la dalle.
+		await _dresser(2)
+		_sorcier.reglages["deplacement"]["vitesse"] = 6.0
+		_sorcier.grandir(taille)
+		var pire: int = await _hors_du_sol(12.0, func(temps: float) -> void:
+			_poser(Vector3(0.0, 0.0, 29.2).rotated(Vector3.UP, temps * 0.9)))
+		_verifier(pire <= 1, "haut de %.0f m, mené au bord : jamais dehors (%d image)" % [taille, pire])
+		# Une tranchée de 8 m entre lui et le joueur : il passe, et jamais au-dessus.
+		await _dresser(2)
+		_sorcier.reglages["deplacement"]["vitesse"] = 6.0
+		_sorcier.grandir(taille)
+		_sorcier.global_position = HAUT + Vector3(-12.0, 0.0, 0.0)
+		_sorcier.terrain.bas.effacer(Dalle.rectangle(Vector3(0.0, 0.0, 0.0), Vector3.BACK, 8.0, 60.0))
+		pire = await _hors_du_sol(3.0, func(_t: float) -> void: _poser(Vector3(19.0, 0.0, 0.0)))
+		_verifier(pire <= 1 and _sorcier.global_position.x > HAUT.x, "derrière un trou de 8 m, on n'est pas caché : il est à %.0f m" % _joueur.global_position.distance_to(_sorcier.global_position))
+		# Un mur de vide avec un passage au bout : il fait le tour à pied.
+		await _dresser(2)
+		_sorcier.reglages["deplacement"]["vitesse"] = 6.0
+		_sorcier._annoncer("griffe")
+		_sorcier._reste = JAMAIS  # en pleine attaque, il ne saute pas
+		_sorcier.grandir(taille)
+		_sorcier.global_position = HAUT + Vector3(-9.0, 0.0, 0.0)
+		_sorcier.terrain.bas.effacer(Dalle.rectangle(Vector3(0.0, 0.0, -10.5), Vector3.BACK, 5.0, 45.0))
+		pire = await _hors_du_sol(12.0, func(_t: float) -> void: _poser(Vector3(19.0, 0.0, 0.0)))
+		_verifier(pire == 0 and _sorcier.global_position.x > HAUT.x, "un trou à contourner : il en fait le tour (il est en %s)" % (_sorcier.global_position - HAUT))
+		_sorcier._interrompre_l_attaque()
+		# Poussé dehors, ou au-dessus d'un trou : il ne tombe pas.
+		_sorcier.global_position = HAUT + Vector3(31.0, 0.0, 3.0)
+		pire = await _hors_du_sol(0.5, func(_t: float) -> void: pass)
+		_sorcier.global_position = HAUT + Vector3(0.0, 0.0, -8.0)
+		pire = maxi(pire, await _hors_du_sol(0.5, func(_t: float) -> void: pass))
+		_verifier(pire <= 1 and _sorcier.moment == _sorcier.Moment.COMBAT, "poussé au-dessus du vide, il est aussitôt sur du sol")
+		# Le sol part sous lui.
+		await _dresser(2)
+		_sorcier.grandir(taille)
+		await _images(3)
+		_sorcier.terrain.bas.effacer(Dalle.rectangle(Vector3(0.0, 0.0, 0.0), Vector3.BACK, 6.0, 6.0))
+		pire = await _hors_du_sol(1.0, func(_t: float) -> void: pass)
+		_verifier(pire <= 1 and _sorcier.global_position.distance_to(HAUT) < 9.0, "le sol part sous lui : il est aussitôt à côté, à %.1f m" % _sorcier.global_position.distance_to(HAUT))
+		# Le milieu manque : l'œil s'ouvre au plus près, et la barrière est autour de lui.
+		_sorcier.global_position = HAUT + Vector3(15.0, 0.0, 0.0)
+		_poser(Vector3(0.0, 0.0, 14.0))
+		_sorcier.magies["neant"].lancer_le_grand()
+		pire = await _hors_du_sol(0.5, func(_t: float) -> void: pass)
+		_verifier(pire == 0 and _sorcier.global_position.distance_to(HAUT) < 9.0, "un trou au milieu : son œil s'ouvre à %.1f m de là" % _sorcier.global_position.distance_to(HAUT))
+
+
+# Il rejoint les îlots en sautant : jamais à l'abri, jamais par surprise, et sans blesser.
+func _tester_le_saut() -> void:
+	print("\n-- Le saut : d'un morceau de sol à l'autre --")
+	# Un îlot large de 3 m autour du joueur : lui y tient à 2 m de haut, pas à 7.
+	for cas: Array in [[2.0, true], [7.25, false]]:
+		await _dresser(2)
+		_sorcier.grandir(cas[0])
+		_isoler_un_ilot()
+		var vie: int = _personnage.obtenir_pv()
+		var avant := _joueur.global_position.distance_to(_sorcier.global_position)
+		var accroupi := 0
+		var vol := 0
+		var tete := 0.0
+		var bouge := 0.0
+		var depart: Vector3 = _sorcier.global_position
+		for i in 240:
+			await physics_frame
+			if _sorcier.en_saut():
+				vol += 1
+				tete = maxf(tete, _sorcier.global_position.y - HAUT.y + _sorcier.taille)
+			elif _sorcier.saut.en_cours() and vol == 0:
+				accroupi += 1
+				bouge = maxf(bouge, _sorcier.global_position.distance_to(depart))
+		var terrain: Node3D = _sorcier.terrain
+		var ici: Vector3 = _sorcier.global_position
+		var meme_ilot: bool = terrain.place_a_portee(ici, _joueur.global_position, true).distance_to(ici) < 1.5
+		var annonce := float(_sorcier.reglages["deplacement"]["saut"]["annonce_s"])
+		_verifier(absf(accroupi / 60.0 - annonce) < 0.05 and bouge < 0.01, "haut de %.0f m : accroupi %.2f s sans bouger, puis il part" % [cas[0], accroupi / 60.0])
+		_verifier(vol > 0 and not _sorcier.saut.en_cours() and terrain.tient(ici, _sorcier.rayon_corps) and absf(ici.y - terrain.hauteur_du_sol(ici)) < 0.01,
+			"il vole %.2f s et se pose sur du sol plein, en %s" % [vol / 60.0, ici - HAUT])
+		_verifier(meme_ilot == cas[1] and _joueur.global_position.distance_to(ici) < avant - 2.0,
+			"il est %s, à %.0f m au lieu de %.0f" % ["sur notre îlot" if meme_ilot else "au plus près de notre îlot, trop petit pour lui", _joueur.global_position.distance_to(ici), avant])
+		_verifier(tete < terrain.sous_le_plafond(), "sa tête reste sous l'autre dalle : %.1f m sur %.1f" % [tete, terrain.sous_le_plafond()])
+		_verifier(_personnage.obtenir_pv() == vie and _erreurs.is_empty(), "son arrivée ne blesse pas")
+	# Ni pendant une attaque, ni pendant l'œil, ni juste avant une bascule.
+	for quand: String in ["une attaque", "l'œil", "l'attente d'une bascule proche"]:
+		await _dresser(2)
+		match quand:
+			"une attaque":
+				_sorcier._annoncer("griffe")
+				_sorcier._reste = JAMAIS
+			"l'œil":
+				_verifier(_sorcier.magies["neant"].lancer_le_grand(), "l'œil s'ouvre")
+			"l'attente d'une bascule proche":
+				_sorcier._avant_bascule = 4.0
+		_isoler_un_ilot()
+		_verifier(await _compter_les_sauts(0.75) == 0, "il ne saute pas pendant %s" % quand)
+	# Il peut s'approcher à pied, et nulle part de mieux en sautant : il marche.
+	await _dresser(2)
+	_sorcier.grandir(7.25)
+	_isoler_un_ilot(false)
+	_sorcier.reglages["deplacement"]["vitesse"] = 6.0
+	_verifier(await _compter_les_sauts(4.0) == 0 and _sorcier.global_position.x > HAUT.x + 4.0,
+		"sans trou devant lui, il va au plus près à pied : il est en %s" % (_sorcier.global_position - HAUT))
+	# Arrêté en plein vol, il ne reste pas en l'air.
+	await _dresser(2)
+	_isoler_un_ilot()
+	for i in 180:
+		await physics_frame
+		if _sorcier.en_saut() and _sorcier.global_position.y > HAUT.y + 1.0:
+			break
+	_verifier(_sorcier.en_saut(), "il est en plein vol")
+	_sorcier.se_coucher()
+	_verifier(not _sorcier.saut.en_cours() and _sorcier.terrain.tient(_sorcier.global_position, _sorcier.rayon_corps)
+		and absf(_sorcier.global_position.y - HAUT.y) < 0.01, "mis à terre en plein vol : il est aussitôt sur du sol")
+
+
+# Le joueur sur un îlot de 3 m sur 14, au bord, derrière 8 m de vide ; lui de l'autre côté.
+# [param tranchee] : encore 8 m de vide devant lui, et un morceau de 6 m entre les deux.
+func _isoler_un_ilot(tranchee := true) -> void:
+	var dalle: Dalle = _sorcier.terrain.bas
+	dalle.effacer(Dalle.rectangle(Vector3(12.0, 0.0, 0.0), Vector3.BACK, 8.0, 60.0))
+	for cote: float in [-1.0, 1.0]:
+		dalle.effacer(Dalle.rectangle(Vector3(23.0, 0.0, 8.0 * cote), Vector3.BACK, 16.0, 13.0))
+	if tranchee:
+		dalle.effacer(Dalle.rectangle(Vector3(-2.0, 0.0, 0.0), Vector3.BACK, 8.0, 60.0))
+	_sorcier.global_position = HAUT + Vector3(-12.0, 0.0, 0.0)
+	_poser(Vector3(19.0, 0.0, 0.0))
+
+
+# Pendant combien d'images il est en train de sauter.
+func _compter_les_sauts(secondes: float) -> int:
+	var sauts := 0
+	for i in roundi(secondes * 60.0):
+		await physics_frame
+		sauts += int(_sorcier.saut.en_cours())
+	return sauts
+
+
+func _tester_l_ombre() -> void:
+	print("\n-- L'ombre : lances et griffe --")
+	await _dresser(0)
+	_sorcier._annoncer("lances")
+	await _secondes(2.3)
+	_verifier(_erreurs.is_empty(), "rien avant 2,5 s")
+	await _secondes(0.3)
+	_verifier(_erreurs == ["eau.lances"], "resté devant : touché par les lances %s" % [_erreurs])
+	_oublier()
+	_sorcier._annoncer("lances")
+	await _secondes(1.0)
+	_poser(Vector3(12.0, 0.0, 0.0))
+	await _secondes(1.8)
+	_verifier(_erreurs.is_empty(), "écarté : rien")
+	_poser(Vector3(0.0, 0.0, 12.0))
+	_sorcier._annoncer("griffe")
+	await _secondes(2.0)
+	_parer()
+	await _secondes(0.7)
+	_verifier(_erreurs.is_empty(), "griffe parée : rien")
+	_combat.interrompre()
+	_sorcier._annoncer("griffe")
+	await _secondes(2.7)
+	_verifier(_erreurs == ["eau.griffe"], "griffe sans parer : touché %s" % [_erreurs])
+	# Le joueur et lui exactement au même endroit, après une bascule par exemple.
+	for attaque: Array in [["ombre", "lances"], ["ombre", "croix"], ["vide", "implosion"], ["neant", "rayon"]]:
+		await _dresser(0)
+		var bas: Dalle = _sorcier.terrain.bas
+		var pleine := bas.surface()
+		for zone: Array[Plane] in _sorcier.magies[attaque[0]].zones(attaque[1], _sorcier.global_position):
+			bas.effacer(zone)
+		var part := 1.0 - bas.surface() / pleine
+		_verifier(part > 0.01 and part < 0.2, "%s, le joueur juste sous lui : %.0f %% du sol part, pas tout, et rien ne revient" % [attaque[1], part * 100.0])
+
+
+func _attaques_possibles() -> Array:
+	return _sorcier._magie_de.keys().filter(_sorcier._possible)
+
+
+func _tester_la_croix() -> void:
+	print("\n-- L'ombre : la croix, puis la diagonale --")
+	await _dresser(1)
+	_sorcier._annoncer("croix")
+	await _secondes(2.3)
+	_verifier(_erreurs.is_empty(), "rien avant 2,5 s")
+	await _secondes(0.3)
+	_verifier(_erreurs == ["eau.croix"], "resté sur place : touché par la croix %s" % [_erreurs])
+	# Écarté une fois seulement : la diagonale le trouve là où il est allé.
+	await _dresser(1)
+	_sorcier._annoncer("croix")
+	await _secondes(1.0)
+	_poser(Vector3(2.7, 0.0, 14.7))
+	await _secondes(1.6)
+	_verifier(_erreurs.is_empty() and _sorcier._sorte == "rouge", "écarté : rien, et la diagonale s'annonce")
+	await _secondes(1.5)
+	_verifier(_erreurs == ["eau.croix"], "sans changer de place une seconde fois : touché %s" % [_erreurs])
+	# Écarté deux fois.
+	await _dresser(1)
+	_sorcier._annoncer("croix")
+	await _secondes(1.0)
+	_poser(Vector3(2.7, 0.0, 14.7))
+	await _secondes(2.0)
+	_poser(Vector3(2.7, 0.0, 18.7))  # de l'autre côté, la première croix a laissé un trou
+	await _secondes(1.2)
+	_verifier(_erreurs.is_empty() and _sorcier._sorte == "", "écarté deux fois : rien, et c'est fini %s" % [_erreurs])
+
+
+func _tester_le_cercle() -> void:
+	print("\n-- L'ombre : le cercle de lances basses --")
+	await _dresser(1)
+	_sorcier._annoncer("cercle")
+	await _secondes(2.2)
+	_verifier(_erreurs.is_empty(), "rien avant qu'il arrive")
+	await _secondes(0.4)
+	_verifier(_erreurs == ["eau.cercle"], "resté au sol : touché %s" % [_erreurs])
+	for avance: float in [0.55, 0.45, 0.35]:
+		await _dresser(1)
+		_sorcier._annoncer("cercle")
+		await _secondes(2.5 - avance)
+		await _sauter()
+		await _secondes(1.2)
+		_verifier(_erreurs.is_empty(), "sauté %.2f s avant : rien" % avance)
+	await _dresser(1)
+	_sorcier._annoncer("cercle")
+	await _secondes(1.4)
+	await _sauter()
+	await _secondes(1.3)
+	_verifier(_erreurs == ["eau.cercle"], "sauté une seconde trop tôt : touché %s" % [_erreurs])
+	# Courir ne sert à rien, il suit.
+	await _dresser(1)
+	_sorcier._annoncer("cercle")
+	await _secondes(1.5)
+	_poser(Vector3(10.0, 0.0, 12.0))
+	await _secondes(1.1)
+	_verifier(_erreurs == ["eau.cercle"], "parti plus loin sans sauter : touché %s" % [_erreurs])
+
+
+func _sauter() -> void:
+	Input.action_press("sauter")
+	await _images(4)
+	Input.action_release("sauter")
+
+
+func _tester_les_deux_griffes() -> void:
+	print("\n-- L'ombre : deux griffes de suite --")
+	await _dresser(1)
+	_sorcier._annoncer("deux_griffes")
+	await _secondes(2.2)
+	_parer()
+	await _secondes(1.6)
+	_verifier(_erreurs.is_empty() and _sorcier._sorte == "", "bouclier tenu jusqu'à la seconde : rien")
+	await _dresser(1)
+	_sorcier._annoncer("deux_griffes")
+	await _secondes(1.2)
+	_parer()
+	await _secondes(1.5)
+	_verifier(_erreurs.is_empty(), "levé trop tôt : il arrête encore la première")
+	await _secondes(1.0)
+	_verifier(_erreurs == ["eau.griffe"], "mais il est retombé pour la seconde : touché %s" % [_erreurs])
+	await _dresser(1)
+	_sorcier._annoncer("deux_griffes")
+	await _secondes(3.7)
+	_verifier(_erreurs == ["eau.griffe"], "sans parer : touché une seule fois, pas deux %s" % [_erreurs])
+
+
+func _tester_ton_ombre() -> void:
+	print("\n-- Ton ombre --")
+	await _dresser(0)
+	_sorcier.magies["ombre"].lancer_le_grand()
+	await _secondes(1.0)
+	var trace := _joueur.global_position
+	_poser(Vector3(4.0, 0.0, 12.0))
+	var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
+	_verifier(not ombre.est_la(), "elle n'est pas là tout de suite")
+	await _secondes(2.3)
+	_verifier(ombre.est_la() and ombre._copie.global_position.distance_to(trace) < 0.3, "2,5 s plus tard, elle est où tu étais")
+	await _secondes(0.4)
+	_verifier(ombre._copie.global_position.distance_to(_joueur.global_position) < 0.3 and _erreurs == ["feu.ombre"],
+		"resté sur place : elle te rejoint et te touche %s" % [_erreurs])
+	# Un coup rejoué : le joueur frappe le Sorcier, puis s'en va.
+	await _dresser(0)
+	_sorcier.magies["ombre"].lancer_le_grand()
+	_poser(Vector3(0.0, 0.0, 2.0))
+	await _secondes(1.0)
+	_combat._recharges.clear()
+	_joueur.get_node("Ciblage").choisir(_sorcier)
+	_verifier(_combat.lancer("coup_puissant"), "le joueur frappe")
+	await _secondes(1.0)
+	_joueur.get_node("Ciblage").perdre()
+	var vie: int = _sorcier.personnage.obtenir_pv()
+	_poser(Vector3(10.0, 0.0, 10.0))
+	await _secondes(1.0)
+	_verifier(_sorcier.personnage.obtenir_pv() == vie, "le coup n'est pas encore rejoué")
+	await _secondes(1.6)
+	var perdu: int = vie - _sorcier.personnage.obtenir_pv()
+	_verifier(perdu > 0 and _sorcier.magies["ombre"].ton_ombre.coups_sur_lui == 1, "l'ombre refait le coup : le Sorcier perd %d" % perdu)
+	for i in 2:
+		_sorcier.magies["ombre"].ton_ombre._toucher_le_sorcier(1)
+	_verifier(_sorcier.moment == _sorcier.Moment.A_TERRE and _sorcier.examen.ouvert(), "au troisième coup d'elle, il est à terre")
+	await _secondes(8.1)
+	_verifier(_sorcier.moment == _sorcier.Moment.COMBAT and not _sorcier.examen.ouvert(), "8 s plus tard, il se relève")
+
+
+func _tester_le_vide() -> void:
+	print("\n-- Le vide : implosion et orbe --")
+	await _dresser(1)
+	_sorcier._annoncer("implosion")
+	await _images(2)
+	_poser(Vector3(8.0, 0.0, 12.0))
+	var avant := _joueur.global_position
+	await _secondes(0.5)
+	_verifier(avant.distance_to(_joueur.global_position) > 1.0 and _joueur.is_on_floor(),
+		"le point aspire (%.1f m en une demi-seconde)" % avant.distance_to(_joueur.global_position))
+	_poser(Vector3(0.0, 0.0, 12.0))
+	await _secondes(2.9)
+	_verifier(_erreurs == ["air.implosion"], "resté dedans : il tombe dans le trou %s" % [_erreurs])
+	_verifier(Punitions.nom_de("terre", "implosion") == "Effondrement gravitationnel" and _sorcier.nom_lisible("implosion") == Punitions.nom_de("terre", "implosion")
+		and _sorcier.nom_lisible("griffe") == "griffe", "le joueur lit « %s »" % _sorcier.nom_lisible("implosion"))
+	# Où finit un joueur immobile, juste avant que ça éclate ; il ne doit pas en réchapper.
+	for loin: float in [13.5, 9.0, 6.0]:
+		await _dresser(1)
+		_sorcier._annoncer("implosion")
+		var magie: Node3D = _sorcier.magies["vide"]
+		_poser(magie._centre - HAUT + Vector3(0.0, 0.0, -loin))
+		await _secondes(2.4)
+		var reste := Vector2(_joueur.global_position.x - magie._centre.x, _joueur.global_position.z - magie._centre.z).length()
+		await _secondes(1.0)
+		_verifier(reste < 2.0 and _erreurs == ["air.implosion"], "immobile à %.1f m du centre : entraîné jusqu'à %.1f m, et il tombe dans le trou" % [loin, reste])
+	await _dresser(1)
+	_sorcier._annoncer("orbe")
+	await _secondes(1.5)
+	var tir := Node3D.new()
+	tir.add_to_group("projectiles_joueur")
+	current_scene.add_child(tir)
+	tir.global_position = _sorcier.magies["vide"]._coeur.global_position
+	await _images(3)
+	_verifier(not is_instance_valid(tir), "l'orbe avale les tirs")
+	await _secondes(0.6)
+	_parer()
+	var vie: int = _sorcier.personnage.obtenir_pv()
+	await _secondes(1.2)
+	_verifier(_erreurs.is_empty() and _sorcier.personnage.obtenir_pv() == vie - 1000, "paré, il repart sur le Sorcier")
+	_combat.interrompre()
+	_sorcier._annoncer("orbe")
+	await _secondes(2.7)
+	_verifier(_erreurs == ["terre.orbe"], "sans parer : touché %s" % [_erreurs])
+
+
+# Un point sous la dalle du haut, ou sous un de ses trous.
+func _place(couvert: bool) -> Vector3:
+	var terrain: Node3D = _sorcier.terrain
+	if not couvert:  # au départ, la dalle du haut est entière
+		terrain.haut.effacer(Dalle.rectangle(Vector3(-10.0, 0.0, 10.0), Vector3.BACK, 10.0, 10.0))
+	for p in terrain.bas.places():
+		var monde: Vector3 = terrain.bas.to_global(p)
+		if p.length() < 18.0 and p.length() > 4.0 and terrain.couvert(monde) == couvert \
+				and terrain.entoure(terrain.haut, terrain.haut.to_local(monde)) == couvert:
+			return monde
+	return Vector3.INF
+
+
+func _tester_la_bascule() -> void:
+	print("\n-- La bascule --")
+	for couvert in [true, false]:
+		await _dresser(1)
+		var terrain: Node3D = _sorcier.terrain
+		_sorcier.global_position = _place(couvert)
+		_poser(_place(true) - HAUT)
+		_sorcier._avant_bascule = 2.55
+		await _images(5)
+		_verifier(terrain.eclaire(), "le violet s'allume 2,5 s avant")
+		await _secondes(4.0)
+		_verifier(terrain.fois == 1 and not terrain.en_retournement, "les dalles sont retournées")
+		await _secondes(1.5)
+		_verifier(_sorcier.moment == _sorcier.Moment.COMBAT and absf(_sorcier.global_position.y - HAUT.y) < 0.05
+			and terrain.tient(_sorcier.global_position, _sorcier.rayon_corps), "%s, le Sorcier se pose sur du sol" % ("sous une dalle" if couvert else "rien au-dessus de lui"))
+		_verifier(_joueur.is_on_floor() and absf(_joueur.global_position.y - HAUT.y) < 0.2, "le joueur aussi")
+
+
+## Chaque bascule fait tomber de haut : un dash juste avant de toucher, et rien.
+func _tester_la_chute() -> void:
+	print("\n-- La bascule : la chute --")
+	for cle: String in CHUTE:
+		Catalogue._reglages[cle] = CHUTE[cle]
+	var pleine := 100000
+	for avance: float in [-1.0, 0.9, 0.45, 0.3, 0.1]:  # secondes avant de toucher ; -1 : jamais
+		await _dresser(1)
+		var terrain: Node3D = _sorcier.terrain
+		var issue := []
+		terrain.reception.touche_le_sol.connect(func(_j: Node3D, a_temps: bool) -> void: issue.append(a_temps))
+		_sorcier.global_position = _place(true)
+		_poser(_place(true) - HAUT)
+		await _images(5)
+		var avant := _personnage.obtenir_pv()
+		_sorcier._avant_bascule = 0.05
+		var dash := false
+		var haut := 0.0
+		for i in 240:
+			await _images(1)
+			haut = maxf(haut, _joueur.global_position.y - HAUT.y)
+			if avance > 0.0 and not dash and terrain.reception.avant_de_toucher(_joueur) <= avance:
+				dash = _combat.lancer("dash")
+			if not issue.is_empty():
+				break
+		await _images(5)
+		var perdu := 100.0 * (avant - _personnage.obtenir_pv()) / pleine
+		if avance < 0.0:
+			_verifier(issue == [false] and perdu > 30.0 and perdu < 36.0, "sans dash, on tombe de %.1f m : %.0f %% de la vie" % [haut, perdu])
+		elif avance > 0.5:
+			_verifier(dash and issue == [false] and perdu > 30.0, "dash %.2f s avant de toucher, trop tôt : %.0f %% de la vie" % [avance, perdu])
+		else:
+			_verifier(dash and issue == [true] and perdu == 0.0, "dash %.2f s avant de toucher : rien (%.0f %%)" % [avance, perdu])
+			_verifier(terrain.porte(_joueur.global_position) and _joueur.is_on_floor(), "et il reste sur le sol")
+	# Loin du centre et de côté, le demi-tour l'emporte bien plus haut que là d'où il tombe :
+	# seule la vraie chute compte.
+	await _dresser(1)
+	var bord := Vector3.INF
+	for p: Vector3 in _sorcier.terrain.bas.places():
+		var monde: Vector3 = _sorcier.terrain.bas.to_global(p)
+		if p.length() > 14.0 and p.length() < 20.0 and _sorcier.terrain.entoure(_sorcier.terrain.haut, _sorcier.terrain.haut.to_local(monde)):
+			bord = monde
+			break
+	_poser(bord - HAUT)
+	_joueur.camera_rig.rotation.y = atan2(bord.x, bord.z) + PI / 2.0
+	await _images(5)
+	var vie := _personnage.obtenir_pv()
+	var sommet := 0.0
+	_sorcier._avant_bascule = 0.05
+	for i in 300:
+		await _images(1)
+		sommet = maxf(sommet, _joueur.global_position.y - HAUT.y)
+	var part := 100.0 * (vie - _personnage.obtenir_pv()) / pleine
+	_verifier(sommet > 18.0 and part > 30.0 and part < 36.0, "emporté jusqu'à %.1f m, il ne paie que sa chute : %.0f %% de la vie" % [sommet, part])
+	# Sur un îlot plus petit que le dash : il s'arrête au bord.
+	await _dresser(1)
+	var terrain: Node3D = _sorcier.terrain
+	var ilot := _place(true)
+	_sorcier.global_position = ilot
+	for i in 4:  # il ne reste, en face, que 4 m sur 4
+		var sens := Vector3.BACK.rotated(Vector3.UP, i * PI / 2.0)
+		terrain.haut.effacer(Dalle.rectangle(terrain.haut.to_local(ilot) * Vector3(1, 0, 1) + sens * 27.0, sens, 100.0, 50.0))
+	_poser(ilot - HAUT)
+	await _images(5)
+	_sorcier._avant_bascule = 0.05
+	while terrain.fois == 0:
+		await _images(1)
+	while terrain.reception.avant_de_toucher(_joueur) > 0.3:
+		await _images(1)
+	_combat.lancer("dash")
+	await _secondes(1.0)
+	_verifier(_joueur.is_on_floor() and absf(_joueur.global_position.y - HAUT.y) < 0.1 and _erreurs.is_empty(), "sur un îlot de 4 m, le dash s'arrête au bord")
+	_verifier(_personnage.obtenir_pv() == _personnage.obtenir_pv_max(), "et la chute ne coûte rien")
+
+
+## Tombé une fois faute de dalle, il court lui aussi vers le violet, un moment.
+func _tester_l_ombre_a_la_bascule() -> void:
+	print("\n-- La bascule : ton ombre --")
+	# Elle reste sur l'autre dalle, puis passe à son tour.
+	await _dresser(1)
+	var terrain: Node3D = _sorcier.terrain
+	_sorcier.global_position = _place(true)
+	_poser(_place(true) - HAUT + Vector3(0.0, 0.0, 1.0))
+	await _images(5)
+	_sorcier.magies["ombre"].lancer_le_grand()
+	_sorcier._avant_bascule = 4.0
+	await _secondes(6.9)  # le temps de tomber
+	var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
+	_verifier(terrain.fois == 1 and ombre != null and ombre.est_la() and not ombre.sur_la_dalle_de(_joueur), "à la bascule, ton ombre reste sur l'autre dalle")
+	await _secondes(3.2)  # le même retard que toujours, puis sa propre chute
+	_verifier(ombre.sur_la_dalle_de(_joueur) and ombre._copie.global_basis.y.y > 0.9, "puis elle passe aussi, debout (elle à %.1f m, lui à %.1f m, %s)"
+		% [ombre._copie.global_position.y - HAUT.y, _joueur.global_position.y - HAUT.y, _erreurs])
+
+
+func _tester_le_neant() -> void:
+	print("\n-- Le néant : le rayon --")
+	await _dresser(2)
+	var terrain: Node3D = _sorcier.terrain
+	var bas: Dalle = terrain.bas
+	var pleine := bas.surface()
+	_sorcier._annoncer("rayon")
+	await _secondes(1.0)
+	_verifier(_sorcier.magies["neant"].plan_annonce() != null and bas.porte(bas.to_local(_joueur.global_position)), "annoncé en rouge, le sol est encore là")
+	_poser(Vector3(8.0, 0.0, 12.0))
+	await _secondes(1.7)
+	var perdu := pleine - bas.surface()
+	var fiche: Dictionary = _sorcier.magies["neant"].reglages["rayon"]
+	var large: float = _sorcier.magies["neant"].a_sa_taille(fiche, "largeur")
+	_verifier(absf(perdu - float(fiche["longueur"]) * large) < 4.0, "une bande de %.1f m sur %.0f m est effacée (%.0f m²)" % [large, fiche["longueur"], perdu])
+	_verifier(not bas.porte(Vector3(0.0, 0.0, 12.0)) and not bas.porte(Vector3(0.0, 0.0, 1.0)), "du Sorcier jusque là où était le joueur")
+	_verifier(_sorcier.cause_de_chute(_joueur) == "sol_efface", "esquivé : une chute, ensuite, viendrait d'un trou")
+	_poser(Vector3(0.0, 0.0, -14.0))
+	_sorcier._annoncer("rayon")
+	await _secondes(2.6)
+	_verifier(_sorcier.cause_de_chute(_joueur) == "rayon", "resté dessous : il tombe à cause du rayon")
+	await _secondes(0.5)
+	_verifier(_erreurs == ["air.rayon"], "l'Esprit du vent le dit %s" % [_erreurs])
+	_poser(Vector3(14.0, 0.0, 0.0))
+	await _secondes(3.1)
+	_oublier()
+	_poser(Vector3(32.0, -1.3, 0.0))  # plus haut, on le croirait posé là par le combat
+	await _secondes(0.6)
+	_verifier(_erreurs == ["air.bord"], "plus loin que la dalle : tombé du bord %s" % [_erreurs])
+	_sorcier.elements = []
+	_oublier()
+	_poser(Vector3(0.0, 0.0, 14.0))
+	await _images(3)
+	_poser(Vector3(32.0, -1.3, 0.0))  # plus haut, on le croirait posé là par le combat
+	await _secondes(0.6)
+	_verifier(_erreurs.is_empty(), "sans l'air, aucun esprit ne parle")
+	perdu = pleine - bas.surface()
+	_sorcier.cesser()
+	_sorcier.se_battre()
+	_figer()
+	_verifier(is_equal_approx(pleine - bas.surface(), perdu), "une barrière plus tard, le sol manque toujours")
+
+
+## Les attaques de zone détruisent le sol là où elles tombent.
+func _tester_les_zones() -> void:
+	print("\n-- Les zones : le sol part là où elles tombent --")
+	for attaque: String in ["lances", "croix", "implosion", "rayon"]:
+		await _dresser(1)
+		var magie: Node3D = _sorcier.magies[_sorcier._magie_de[attaque]]
+		var bas: Dalle = _sorcier.terrain.bas
+		var pleine := bas.surface()
+		_sorcier._annoncer(attaque)
+		var plan: Object = magie.plan_annonce()
+		var rouges := {}
+		for i in 400:
+			var point := HAUT + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf() * 29.0
+			if bas.porte(bas.to_local(point)):
+				rouges[point] = plan.emporte(point)
+		await _secondes(1.0)
+		_poser(Vector3(-13.0, 0.0, -13.0))  # loin : la zone, elle, ne bouge plus
+		await _secondes(1.6)
+		_verifier(rouges.values().any(func(oui: bool) -> bool: return oui) and rouges.keys().all(func(point: Vector3) -> bool:
+			return bas.porte(bas.to_local(point)) != rouges[point]), "%s : tout ce qui était rouge à l'annonce est parti, rien d'autre (%.0f m²)" % [attaque, pleine - bas.surface()])
+		_verifier(_erreurs.is_empty(), "%s : loin de là, rien" % attaque)
+	# Au même endroit, sur le trou déjà fait : rien de plus.
+	await _dresser(1)
+	var sol: Dalle = _sorcier.terrain.bas
+	var ici := _joueur.global_position
+	var une_fois: Object = _sorcier.terrain.prevoir(_sorcier.magies["vide"].zones("implosion", ici))
+	_verifier(_sorcier.terrain.effondrer(une_fois) > 0.0, "une implosion creuse un trou")
+	var restait := sol.surface()
+	une_fois = _sorcier.terrain.prevoir(_sorcier.magies["vide"].zones("implosion", ici))
+	_sorcier.terrain.effondrer(une_fois)
+	_verifier(absf(restait - sol.surface()) < 0.5, "une autre au même endroit ne détruit rien de plus")
+	# Touché : blessé une fois, jeté à côté du trou, pas tombé.
+	for attaque: String in ["lances", "croix"]:
+		await _secondes(5.2)  # la punition d'avant l'a étourdi
+		await _dresser(1)
+		_punitions.acquis = []  # comme au premier duel, où tomber tue
+		_sorcier._annoncer(attaque)
+		await _secondes(3.2)
+		_verifier(_erreurs.size() == 1 and _joueur.is_on_floor() and absf(_joueur.global_position.y - HAUT.y) < 0.1,
+			"%s : resté dessous, il est touché et jeté sur du sol %s" % [attaque, _erreurs])
+	# Étourdi par autre chose pendant l'annonce : le sol sous lui reste.
+	await _dresser(2)
+	var pleine: float = _sorcier.terrain.bas.surface()
+	_sorcier._annoncer("rayon")
+	await _secondes(1.0)
+	Etourdissement.appliquer(_joueur, 3.0)
+	await _secondes(1.8)
+	_verifier(is_equal_approx(_sorcier.terrain.bas.surface(), pleine) and _joueur.is_on_floor(), "un joueur étourdi ne tombe pas à cause du rayon")
+	_verifier(["lances", "croix", "implosion", "rayon"].all(func(nom: String) -> bool: return not _sorcier._possible(nom))
+		and not _sorcier.magies["neant"].lancer_le_grand(), "et tant qu'il l'est, ni zone ni regard")
+	_sorcier._avant_bascule = 2.4
+	await _secondes(1.0)
+	_verifier(_sorcier.terrain.eclaire() and _sorcier._avant_bascule > 2.3, "la bascule aussi l'attend")
+	_sorcier._avant_bascule = JAMAIS
+	await _secondes(2.0)
+
+
+## L'effondrement gravitationnel : un trou net, là où le point noir est apparu, que ce soit
+## au milieu d'un carreau de 5 m, entre quatre, ou au bord. Pris dedans, on paie une fois.
+func _tester_l_effondrement() -> void:
+	print("\n-- L'effondrement gravitationnel : son trou --")
+	for ici: Vector3 in [Vector3(2.5, 0, 7.5), Vector3(5, 0, 10), Vector3(5, 0, 7.5), Vector3(-7, 0, 9), Vector3(0, 0, 27), Vector3(28, 0, 0), Vector3(-19, 0, -19)]:
+		await _dresser(1)
+		var bas: Dalle = _sorcier.terrain.bas
+		var magie: Node3D = _sorcier.magies["vide"]
+		_poser(ici)
+		await _images(3)
+		_sorcier._annoncer("implosion")
+		var plan: Object = magie.plan_annonce()
+		var decale: float = maxf((magie._centre - HAUT - ici).slide(Vector3.UP).length(), (magie._coeur.global_position - magie._centre).slide(Vector3.UP).length())
+		var rayon: float = magie.a_sa_taille(magie.reglages["implosion"], "rayon")
+		var dedans := []
+		var autour := []
+		for i in 240:
+			var point: Vector3 = magie._centre + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24.0) * rayon * (0.18 * (i % 5 + 1) if i < 120 else 1.1 + 0.1 * (i % 5))
+			if bas.porte(bas.to_local(point)):
+				(dedans if i < 120 else autour).append([point, plan.emporte(point)])
+		var pleine := bas.surface()
+		var vie := _personnage.obtenir_pv()
+		_sorcier._reste = 0.02
+		await _images(3)
+		var parti := pleine - bas.surface()
+		_verifier(decale < 0.1 and dedans.size() > 30 and dedans.all(func(p: Array) -> bool: return p[1] and not bas.porte(bas.to_local(p[0])))
+			and autour.all(func(p: Array) -> bool: return bas.porte(bas.to_local(p[0])) != p[1]) and not bas.porte(bas.to_local(magie._centre)),
+			"en %s : un trou de %.0f m², centré sur le point noir (à %.2f m), et rien d'autre que le rouge" % [ici, parti, decale])
+		await _secondes(1.5)
+		_verifier(_erreurs == ["air.implosion"] and absf(1.0 - _personnage.obtenir_pv() / float(vie) - 0.15) < 0.01,
+			"resté au centre, il tombe et paie une seule fois : %s, %.0f %% de sa vie" % [_erreurs, 100.0 - 100.0 * _personnage.obtenir_pv() / vie])
+
+
+## Aucune aide cachée : une zone emporte toujours tout ce qu'elle montre, jusqu'au dernier
+## morceau, et ne touche jamais l'autre dalle. Sans sol, personne ne se bloque.
+func _tester_rien_ne_sauve_le_sol() -> void:
+	print("\n-- Rien ne sauve le sol --")
+	for graine in 3:
+		seed(graine)
+		await _dresser(0)
+		var terrain: Node3D = _sorcier.terrain
+		var vides := 0
+		var ailleurs := 0
+		var dehors := 0
+		var parts := []
+		var lent := 0
+		var passees := 0
+		while terrain.parts().max() > 0.04 and passees < 300:
+			_sorcier.elements = ReglagesBossFinal.ELEMENTS.slice(0, mini(passees / 12, 4))
+			_sorcier.grandir(2.0 * pow(1.3797, _sorcier.phase()))
+			var attaque: String = ["lances", "croix", "implosion", "rayon"][passees % 4]
+			var ici: Vector3 = terrain.sol_le_plus_proche(HAUT + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf() * 28.0)
+			if ici != Vector3.INF:
+				_joueur.global_position = ici
+				_sorcier.se_placer(ici + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * (5.0 + 0.5 * _sorcier.taille))
+				var en_haut: float = terrain.haut.surface()
+				var avant := Time.get_ticks_usec()
+				vides += int(terrain.effondrer(terrain.prevoir(_sorcier.magies[_sorcier._magie_de[attaque]].zones(attaque, ici))) <= 0.0)
+				lent = maxi(lent, Time.get_ticks_usec() - avant)
+				ailleurs += int(terrain.haut.surface() != en_haut)
+				_sorcier.moment = _sorcier.Moment.COMBAT  # rien ne tourne ici : la retombée est finie
+				_sorcier._garder_du_sol(1.0)
+				dehors += int(terrain.place_du_corps(HAUT, _sorcier.rayon_corps) != Vector3.INF and not terrain.tient(_sorcier.global_position, _sorcier.rayon_corps))
+			passees += 1
+			if passees % 2 == 0:
+				terrain.basculer([], Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU))
+				terrain.finir_le_tour()
+			if passees % 12 == 0:
+				parts.append(terrain.parts().map(func(part: float) -> int: return roundi(part * 100.0)))
+		_verifier(vides == 0 and ailleurs == 0, "%d zones : chacune a cassé du sol, là où elle tombait seulement. Le reste, en %%, toutes les 12 : %s" % [passees, parts])
+		_verifier(dehors == 0, "et lui est toujours sur du sol plein, tant qu'il a la place")
+		print("        le calcul le plus long : %.0f ms" % (lent / 1000.0))
+		await _images(30)
+
+
+## Dur, mais toujours possible : pas de zone dont le joueur ne pourrait pas sortir.
+func _tester_les_issues() -> void:
+	print("\n-- Les zones : toujours une issue --")
+	# [largeur du vide autour de son îlot de 6 m, l'effondrement reste-t-il possible]
+	for cas: Array in [[0.0, true], [4.0, true], [12.0, false]]:
+		await _dresser(4)
+		_sorcier.global_position = HAUT + Vector3(0.0, 0.0, -20.0)
+		_poser(Vector3(0.0, 0.0, 8.0))
+		await _images(5)
+		var bas: Dalle = _sorcier.terrain.bas
+		var vide: float = cas[0]
+		if vide > 0.0:
+			for i in 4:
+				var sens := Vector3.BACK.rotated(Vector3.UP, i * PI / 2.0)
+				bas.effacer(Dalle.rectangle(Vector3(0.0, 0.0, 8.0) + sens * (3.0 + vide / 2.0), sens, 6.0 + vide * 2.0, vide))
+		var debut := Time.get_ticks_usec()
+		var possible: bool = _sorcier._possible("implosion")
+		var ms := (Time.get_ticks_usec() - debut) / 1000.0
+		_verifier(possible == cas[1] and _sorcier.sans_issue.has("implosion") != cas[1],
+			"%.0f m de vide autour de lui : l'effondrement est %s (calcul : %.0f ms)" % [vide, "lancé" if possible else "remplacé", ms])
+		_verifier(_sorcier._possible("griffe"), "les attaques qui ne cassent rien restent possibles")
+	# Avec son dash, il saute plus loin.
+	_combat._recharges.clear()
+	var elan := OutilsJoueur.elan_du_dash(_joueur, 2.0)
+	_combat._recharges["dash"] = 5.0
+	_verifier(elan > 0.0 and OutilsJoueur.elan_du_dash(_joueur, 2.0) == 0.0, "le dash lui fait gagner %.1f m, seulement s'il est prêt" % elan)
+	# Au dernier assaut, l'effondrement tombe quand même : c'est le but.
+	await _dresser(5)
+	_poser(Vector3(0.0, 0.0, 8.0))
+	await _images(5)
+	_verifier(_sorcier._possible("implosion") and _sorcier.sans_issue.is_empty(), "au dernier assaut, l'effondrement n'est jamais remplacé")
+
+
+## Au dernier assaut, l'effondrement s'évite de justesse, et seulement avec un dash prêt.
+func _tester_la_derniere_fuite() -> void:
+	print("\n-- Le dernier effondrement : combien de temps pour réagir ? --")
+	for avec_dash: bool in [true, false]:
+		var au_plus := -1.0  # le plus long retard dont on se sort, en partant du centre
+		for dixiemes in 16:
+			await _dresser(5)
+			_sorcier.global_position = HAUT + Vector3(0.0, 0.0, -20.0)
+			_poser(Vector3.ZERO)
+			await _images(5)
+			_sorcier._annoncer("implosion")
+			await _secondes(dixiemes / 10.0)
+			_joueur.cap = 0.0  # droit devant, dos à lui, sur 29 m de sol
+			Input.action_press("avancer")
+			await _images(1)
+			if avec_dash:
+				_combat.lancer("dash")
+			await _secondes(3.0 - dixiemes / 10.0)
+			Input.action_release("avancer")
+			if not _erreurs.is_empty() or not _joueur.is_on_floor():
+				break
+			au_plus = dixiemes / 10.0
+		_verifier(au_plus >= 0.6 and au_plus <= 1.0 if avec_dash else au_plus <= 0.4,
+			"%s : on en sort en partant au plus tard %.1f s après l'annonce" % ["avec un dash" if avec_dash else "sans dash", au_plus])
+
+
+func _tester_le_sceau() -> void:
+	print("\n-- Le néant : le sceau --")
+	await _dresser(2)
+	_poser(Vector3(0.0, 0.0, 9.0))
+	_verifier(_combat.lancer("lancer_poignards"), "le joueur lance un sort")
+	await _secondes(1.0)
+	_combat._recharges.erase("dash")
+	_combat.lancer("dash")
+	await _secondes(1.0)
+	_sorcier._annoncer("sceau")
+	await _secondes(2.6)
+	_verifier(_combat.recharge_restante("lancer_poignards") > 9.5, "touché : ce sort est effacé 10 s (%.1f)" % _combat.recharge_restante("lancer_poignards"))
+	_verifier(_combat.recharge_restante("dash") < 5.0 and _erreurs.is_empty(), "ni le dash, ni la vie")
+	_sorcier._annoncer("lances")
+	_poser(Vector3(12.0, 0.0, 0.0))
+	await _secondes(2.6)
+	_sorcier.magies["ombre"].lancer_le_grand()
+	_sorcier._annoncer("sceau")
+	await _secondes(2.0)
+	_parer()
+	await _secondes(0.6)
+	_verifier(_sorcier._scelles.has("ombre") and not _sorcier._scelles.has("neant"), "paré : il perd la magie d'avant %s" % [_sorcier._scelles])
+	_verifier(_sorcier.magies["ombre"].ton_ombre == null and _attaques_possibles().all(func(nom: String) -> bool: return _sorcier._magie_de[nom] != "ombre"), "ton ombre disparaît, plus de lances")
+	_sorcier.sceller("vide")
+	_sorcier._avant_bascule = 2.6
+	await _secondes(1.0)
+	_verifier(not _sorcier.terrain.eclaire() and _sorcier._avant_bascule > 9.0, "vide effacé : la bascule prévue n'a pas lieu")
+	await _secondes(9.5)
+	_verifier(_sorcier._scelles.is_empty(), "10 s plus tard, tout lui revient")
+
+
+## Le joueur en [param place], qui regarde vers le milieu ou lui tourne le dos ; l'œil
+## s'ouvre, le gong sonne. Rend la part de chaque dalle qui est tombée.
+func _un_regard(place: Vector3, de_dos: bool, plongee := -20.0, demi_tour_s := 2.4) -> Array:
+	_poser(place)
+	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(plongee)
+	await _images(20)
+	var avant: Array = _sorcier.terrain.parts()
+	_sorcier.magies["neant"].lancer_le_grand()
+	await _secondes(demi_tour_s)
+	if de_dos:
+		_joueur.cap += PI
+		_joueur.camera_rig.tourner(PI, 0.0, true)
+	await _secondes(3.0 - demi_tour_s + 0.05)
+	var apres: Array = _sorcier.terrain.parts()
+	return [avant[0] - apres[0], avant[1] - apres[1]]
+
+
+## Un peu après le gong, tout ce que montre l'écran tombe, et rien d'autre.
+func _tester_le_regard() -> void:
+	print("\n-- Le néant : le regard --")
+	for de_dos: bool in [false, true]:
+		await _dresser(2)
+		var neant: Node3D = _sorcier.magies["neant"]
+		var terrain: Node3D = _sorcier.terrain
+		_poser(Vector3(0.0, 0.0, 12.0))
+		await _images(20)
+		neant.lancer_le_grand()
+		await _secondes(1.0)
+		_verifier(terrain.parts() == [1.0, 1.0], "pendant que l'œil s'ouvre, le sol tient")
+		if de_dos:
+			_joueur.cap += PI
+			_joueur.camera_rig.tourner(PI, 0.0, true)
+		await _secondes(1.75)
+		_verifier(neant._dessins.size() == 2 and terrain.parts() == [1.0, 1.0], "au gong, ce qui va tomber s'éclaire")
+		await _secondes(0.2)
+		var camera: Camera3D = _joueur.camera_rig.get_node("PitchPivot/SpringArm3D/Camera3D")
+		var vus := {}
+		for dalle: Dalle in [terrain.bas, terrain.haut]:
+			for i in 600:
+				var point: Vector3 = (terrain.global_position if dalle == terrain.bas else terrain.global_position + Vector3.UP * 16.4) \
+					+ Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * 29.0
+				if _joueur.global_position.distance_to(point) > 2.5 and _sorcier.global_position.distance_to(point) > 2.5:
+					vus[[dalle, point]] = camera.is_position_in_frustum(point)
+		await _secondes(0.12)
+		var justes := vus.keys().filter(func(cle: Array) -> bool: return cle[0].porte(cle[0].to_local(cle[1])) != vus[cle]).size()
+		_verifier(justes >= vus.size() - 12, "%s : tout ce qui se voit tombe, rien d'autre (%d points sur %d)" % ["de dos" if de_dos else "de face", justes, vus.size()])
+		_verifier(terrain.porte(_joueur.global_position) == de_dos, "sous ses pieds, le sol %s" % ("tient" if de_dos else "part aussi"))
+		_verifier(terrain.tient(_sorcier.global_position, _sorcier.rayon_corps) and _sorcier.moment == _sorcier.Moment.COMBAT and _sorcier.touchable,
+			"lui ne tombe pas, et son morceau de sol tient")
+		_verifier(not neant.l_occupe() and neant._dessins.is_empty(), "il reprend aussitôt ses attaques")
+		await _secondes(0.5)
+		_verifier((_joueur.global_position.y > HAUT.y - 0.2) == de_dos, "le joueur %s" % ("reste debout" if de_dos else "tombe"))
+	# Ce que coûte un regard, selon la place et la hauteur de la vue.
+	var couts := {}
+	for taille: float in [2.0, 7.25]:
+		for place: float in [6.0, 14.0, 28.5]:
+			for plongee: float in [-20.0, 10.0]:
+				await _dresser(2)
+				_sorcier.grandir(taille)
+				await _secondes(4.0)  # la vue recule
+				couts[[taille, place, plongee]] = await _un_regard(Vector3(0.0, 0.0, place), true, plongee)
+				print("        de dos à %.0f m du milieu, lui haut de %.0f m, vue à %+.0f° : %.1f %% en bas, %.1f %% en haut"
+					% [place, taille, plongee, couts[[taille, place, plongee]][0] * 100.0, couts[[taille, place, plongee]][1] * 100.0])
+		await _dresser(2)
+		_sorcier.grandir(taille)
+		await _secondes(4.0)
+		var face: Array = await _un_regard(Vector3(0.0, 0.0, 14.0), false)
+		print("        de face à 14 m, lui haut de %.0f m : %.1f %% en bas, %.1f %% en haut" % [taille, face[0] * 100.0, face[1] * 100.0])
+		_verifier(couts[[taille, 28.5, -20.0]][0] < couts[[taille, 6.0, -20.0]][0] / 2.0 and face[0] > couts[[taille, 14.0, -20.0]][0],
+			"haut de %.0f m : au bord et de dos, on perd bien moins" % taille)
+	# Une demi-seconde après le gong, pas plus.
+	for essai: Array in [[0.44, "reussi", "retourné 0,44 s après le gong : à temps"], [0.58, "trop_tard", "retourné 0,58 s après le gong : trop tard"], [-1.5, "reussi", "retourné bien avant : à temps"]]:
+		await _dresser(2)
+		var issues := []
+		_sorcier.magies["neant"].incantation.issue.connect(func(nom: String) -> void: issues.append(nom))
+		_poser(Vector3(0.0, 0.0, 12.0))
+		await _images(5)
+		_sorcier.magies["neant"].lancer_le_grand()
+		await _secondes(2.5 + float(essai[0]))
+		_joueur.camera_rig.tourner(PI, 0.0, true)
+		await _secondes(maxf(1.0, 0.7 - float(essai[0])))
+		_verifier(issues == [essai[1]], "%s %s" % [essai[2], issues])
+	# On lui tourne le dos, même tout contre lui ou quand il est au milieu avec nous.
+	for place: Vector3 in [Vector3(0.0, 0.0, 3.0), Vector3.ZERO]:
+		for taille: float in [2.0, 7.25]:
+			await _dresser(2)
+			_sorcier.grandir(taille)
+			_sorcier.global_position = HAUT + Vector3(-9.0, 0.0, 4.0)
+			_poser(place)
+			await _images(5)
+			_sorcier.magies["neant"].lancer_le_grand()
+			var milieu := (_sorcier.global_position - HAUT).length()
+			_joueur.cap = atan2(_joueur.global_position.x - _sorcier.global_position.x, _joueur.global_position.z - _sorcier.global_position.z)
+			_joueur.camera_rig.rotation.y = _joueur.cap + PI
+			await _secondes(3.6)
+			_verifier(_joueur.global_position.y > HAUT.y - 0.2 and milieu < 6.5,
+				"à %.0f m du milieu, lui haut de %.0f m et à %.1f m du milieu : lui tourner le dos suffit" % [place.length(), taille, milieu])
+	_joueur.camera_rig.pitch_pivot.rotation.x = deg_to_rad(-20.0)
+
+
+func _tester_la_coupure() -> void:
+	print("\n-- La barrière coupe tout --")
+	await _dresser(4)
+	_sorcier.global_position = HAUT + Vector3(6.0, 0.0, 0.0)
+	_sorcier.magies["ombre"].lancer_le_grand()
+	_sorcier._annoncer("griffe")
+	await _secondes(1.0)
+	_sorcier.incanter()
+	await _images(3)
+	_verifier(_sorcier.magies["ombre"].ton_ombre == null and _sorcier.magies["ombre"].get_child_count() == 0, "ni attaque, ni ombre")
+	_verifier(_sorcier.global_position.distance_to(HAUT) < 0.1, "il est revenu au milieu")
+	await _secondes(3.0)
+	_verifier(_erreurs.is_empty(), "rien ne touche plus")
+	_sorcier.se_battre()
+	_figer()
+	_sorcier._avant_bascule = 0.05
+	await _secondes(0.5)
+	_sorcier.cesser()
+	await _images(2)
+	_verifier(not _sorcier.terrain.en_retournement and _sorcier.terrain.bas.global_basis.y.y > 0.999, "une bascule en cours se finit d'un coup, d'aplomb")
+
+
+func _tester_la_vue() -> void:
+	print("\n-- La vue recule quand il grandit --")
+	await _dresser(4)
+	var vue: Node3D = _joueur.camera_rig
+	var avant: float = vue.spring_arm.spring_length
+	_sorcier.grandir(10.0)
+	await _secondes(5.0)
+	var recul := (10.0 - float(_sorcier.reglages["camera"]["des_m"])) * float(_sorcier.reglages["camera"]["recul_par_metre"])
+	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant + recul), "à 10 m de haut, la vue est %.0f m plus loin" % recul)
+	# Un joueur qui n'a rien réglé : 5 m derrière, 20° de plongée. La barre finit à 8 % du haut.
+	vue.spring_arm.spring_length = 5.0 + recul
+	vue.pitch_pivot.rotation.x = deg_to_rad(-20.0)
+	for taille: float in [5.25, 7.25]:
+		_sorcier.grandir(taille)
+		await _secondes(4.0)
+		var loin: Dictionary = _sorcier.reglages["deplacement"]
+		_sorcier.global_position = _joueur.global_position - vue.global_basis.z * Vector3(1, 0, 1) * (float(loin["distance"]) + float(loin["distance_par_metre"]) * taille)
+		await _images(3)
+		var camera: Camera3D = vue.get_node("PitchPivot/SpringArm3D/Camera3D")
+		var tete := camera.unproject_position(_sorcier.global_position + Vector3.UP * taille)
+		var part := tete.y / camera.get_viewport().get_visible_rect().size.y
+		_verifier(part > 0.08 and part < 0.5, "haut de %.0f m, sa tête est sous sa barre de vie (à %.0f %% du haut)" % [taille, part * 100.0])
+	_sorcier.grandir(10.0)
+	await _secondes(5.0)
+	avant = vue.spring_arm.spring_length - recul
+	vue._zoomer(-vue.zoom_pas)
+	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant + recul - vue.zoom_pas), "la molette marche toujours")
+	_neant.free()
+	_neant = null
+	_verifier(is_equal_approx(vue.spring_arm.spring_length, avant - vue.zoom_pas) and is_zero_approx(vue.recul_ajoute), "combat fini : la vue du joueur est rendue")
+
+
+## Il joue seul une minute à chaque phase. On note chaque attaque et chaque bascule.
+# Le premier duel apprend les règles : quel que soit le tirage, en 20 s le rayon a effacé
+# du sol et la gravité s'est retournée.
+func _tester_l_ouverture() -> void:
+	print("\n-- L'ouverture du premier duel --")
+	for graine in 4:
+		seed(graine)
+		await _dresser(0, true)
+		var terrain: Node3D = _sorcier.terrain
+		var pleine: float = terrain.bas.surface()
+		var rayon := [JAMAIS, 0.0]  # quand, et combien de m² il a effacés
+		var bascule := JAMAIS
+		for i in 45 * 60:
+			await _images(1)
+			_personnage.restaurer_tout()
+			if _joueur.global_position.y < HAUT.y - 1.0:
+				_poser(terrain.place_sure(HAUT) - HAUT)
+			if terrain.fois == 0 and rayon[0] == JAMAIS and terrain.bas.surface() < pleine - 1.0:
+				rayon = [i / 60.0 if _sorcier.attaque_en_cours() == "rayon" else JAMAIS, pleine - terrain.bas.surface()]
+			if terrain.fois > 0 and bascule == JAMAIS:
+				bascule = i / 60.0
+		_verifier(rayon[0] < 20.0 and rayon[1] > 40.0 and bascule < 20.0 and terrain.fois >= 2,
+			"tirage %d : le rayon efface %.0f m² à %.1f s, la gravité se retourne à %.1f s, %d fois en 45 s" % [
+				graine, rayon[1], rayon[0], bascule, terrain.fois])
+
+
+func _tester_le_rythme() -> void:
+	print("\n-- Le rythme --")
+	seed(7)
+	await _dresser(0, false)
+	for magie: Node3D in _sorcier.magies.values():
+		for attaque: String in magie.attaques("rouge") + magie.attaques("jaune"):
+			_verifier(magie.has_method("_annoncer_" + attaque) and magie.has_method("_frapper_" + attaque), "%s sait s'annoncer et frapper" % attaque)
+	for phase in 5:
+		await _dresser(phase)
+		_verifier(_sorcier._attaques("zone").size() == 4 and _sorcier._attaques("rouge").size() == 1 and _sorcier._attaques("jaune").size() == 4
+			and _sorcier.reglages["phases"][phase]["grands"].size() == 2, "duel %d : ses neuf attaques et ses deux grands sorts" % (phase + 1))
+	_sorcier._sacs.clear()
+	var tirees := []
+	for i in 100:
+		tirees.append(_sorcier._tirer_une("zone")[0])
+	_verifier(_sorcier._attaques("zone").all(func(nom: String) -> bool: return absi(tirees.count(nom) - (40 if nom == "rayon" else 20)) <= 2),
+		"le rayon sort deux fois plus que les trois autres qui cassent le sol : %d fois sur 100" % tirees.count("rayon"))
+	_verifier(range(1, 100).all(func(k: int) -> bool: return tirees[k] != tirees[k - 1]), "jamais deux fois de suite le même")
+	for phase in 6:
+		await _dresser(phase, true)
+		var fiche: Dictionary = _sorcier.reglages["phases"][phase]
+		var vues := {}
+		var jaunes: Array = []
+		var lueurs := []  # quand le violet s'allume
+		var pendant_la_lueur := 0
+		var vide := 0
+		var plus_long_vide := 0
+		var avant := ""
+		var eclairait := false
+		var grands := {}
+		var cycles: Array = [""]  # une lettre par attaque, coupé après chaque jaune
+		var bascules := []    # quand la dalle se pose
+		var zones := []       # quand il casse le sol
+		var noms_zones := []  # et avec quoi
+		var suite := []       # toutes, dans l'ordre
+		var de_trop := []     # l'écart, quand il a cassé la dalle déjà la plus usée
+		var tournait := false
+		for i in 62 * 60:
+			await _images(1)
+			if i % 6 == 0:  # il court en rond : ni chute, ni place fixe
+				_personnage.restaurer_tout()
+				var angle := i / 60.0 * 0.5
+				if _joueur.global_position.y < HAUT.y - 1.0 or not _sorcier.terrain.porte(_joueur.global_position):
+					_poser(_sorcier.terrain.place_sure(HAUT) - HAUT)
+				elif not _sorcier.terrain.en_retournement and _joueur.is_on_floor() and not _sorcier.magies["neant"].l_occupe():
+					var but: Vector3 = _sorcier.terrain.place_sure(HAUT + Vector3(cos(angle), 0.0, sin(angle)) * 12.0)
+					_joueur.global_position = _joueur.global_position.move_toward(but, 1.0)
+			var sorte: String = _sorcier._sorte
+			var eclaire: bool = _sorcier.terrain.eclaire()
+			if sorte != "" and avant == "":
+				vues[_sorcier._attaque] = vues.get(_sorcier._attaque, 0) + 1
+				cycles[-1] += _sorcier._attaque + " "
+				if _sorcier.sorte_de(_sorcier._attaque) == "zone":
+					zones.append(i / 60.0)
+					noms_zones.append(_sorcier._attaque)
+					var restes: Array = _sorcier.terrain.parts()
+					if restes[1] - restes[0] > 0.021:
+						de_trop.append(restes)
+				suite.append(_sorcier._attaque)
+				if sorte == "jaune":
+					cycles.append("")
+					jaunes.append(i / 60.0)
+			pendant_la_lueur += int(sorte != "" and eclaire)
+			if eclaire and not eclairait:
+				lueurs.append(i / 60.0)
+			if _sorcier.magies["ombre"].ton_ombre != null:
+				grands["ombre"] = true
+			if _sorcier.magies["neant"].l_occupe():
+				grands["neant"] = true
+			var occupe: bool = sorte != "" or eclaire or _sorcier.terrain.en_retournement or _sorcier.magies["neant"].l_occupe() \
+				or _sorcier.moment != _sorcier.Moment.COMBAT
+			vide = 0 if occupe else vide + 1
+			plus_long_vide = maxi(plus_long_vide, vide)
+			if tournait and not _sorcier.terrain.en_retournement:
+				bascules.append(i / 60.0)
+			tournait = _sorcier.terrain.en_retournement
+			avant = sorte
+			eclairait = eclaire
+		print("        phase %d : %s, jaunes à %s, %d bascule(s), sol %s, grands %s, plus long calme %.1f s" % [
+			phase + 1, vues, jaunes, lueurs.size(), _sorcier.terrain.parts(), grands.keys(), plus_long_vide / 60.0])
+		_verifier(vues.keys().all(func(nom: String) -> bool: return _sorcier._magie_de[nom] in fiche["magies"]) and vues.size() >= 6,
+			"phase %d : %d attaques différentes en une minute" % [phase + 1, vues.size()])
+		_verifier(range(1, jaunes.size()).all(func(k: int) -> bool: return jaunes[k] - jaunes[k - 1] >= 7.49), "au moins 7,5 s entre deux jaunes")
+		_verifier(range(1, cycles.size()).all(func(k: int) -> bool: return cycles[k] != cycles[k - 1]), "jamais deux cycles pareils de suite %s" % [cycles])
+		var ecarts := range(1, lueurs.size()).map(func(k: int) -> float: return snappedf(lueurs[k] - lueurs[k - 1], 0.1))
+		_verifier(lueurs.is_empty() if _sorcier.bascule_s() == 0.0 else lueurs.size() >= 2 and ecarts.all(func(ecart: float) -> bool:
+			return ecart >= _sorcier.bascule_s() - 0.1), "bascule toutes les %.0f s au moins : %s" % [_sorcier.bascule_s(), ecarts])
+		_verifier(pendant_la_lueur == 0, "aucune attaque pendant la lueur")
+		var passages := range(1, bascules.size()).map(func(k: int) -> int:
+			return zones.filter(func(z: float) -> bool: return z >= bascules[k - 1] and z < bascules[k]).size())
+		var permis: Array = _sorcier.reglages["rythme"]["zones_par_passage"][phase]
+		var voulu: float = permis.reduce(func(total: float, n: float) -> float: return total + n, 0.0) / permis.size()
+		var fait: float = float(passages.reduce(func(total: int, n: int) -> int: return total + n, 0)) / maxi(passages.size(), 1)
+		_verifier(passages.all(func(n: int) -> bool: return n <= 2) and (passages.is_empty() or fait >= voulu * 0.7 and fait <= voulu * 1.3),
+			"zones entre deux bascules : %s, soit %.2f en moyenne (%.2f voulu)" % [passages, fait, voulu])
+		_verifier(_sorcier.bascule_s() == 0.0 or de_trop.is_empty(), "il ne casse jamais la dalle déjà la plus usée %s ; à la fin, en %% : %s" % [de_trop,
+			_sorcier.terrain.parts().map(func(part: float) -> int: return roundi(part * 100.0))])
+		var attentes := range(1, zones.size()).map(func(k: int) -> float: return snappedf(zones[k] - zones[k - 1], 0.1))
+		_verifier(attentes.all(func(t: float) -> bool: return t < 30.0), "il casse le sol %d fois en une minute, à %s s d'écart" % [zones.size(), attentes])
+		_verifier(range(1, noms_zones.size()).all(func(k: int) -> bool: return noms_zones[k] != noms_zones[k - 1]), "jamais deux rayons de suite, même avec une autre attaque entre les deux %s" % [noms_zones])
+		var repetees := range(1, suite.size()).filter(func(k: int) -> bool: return suite[k] == suite[k - 1]).size()
+		print("        %d attaques : %d qui cassent, %d à esquiver sans casse, %d à parer ; %d répétition(s) immédiate(s)" % [
+			suite.size(), zones.size(), suite.count("cercle"), jaunes.size(), repetees])
+		_verifier(plus_long_vide <= 155, "jamais plus de 2,5 s de calme")
+		_verifier(fiche["grands"].size() == 0 or not grands.is_empty(), "un grand sort au moins %s" % [grands.keys()])
+
+
+## Ce que le Sorcier regarde dans combat_final.gd.
+class FauxCombat extends Node3D:
+	var fantomes: Fantomes
+
+
+# Trois fantômes, dont celui du Phénix : son attaque se pare aussi.
+func _tester_les_fantomes() -> void:
+	print("\n-- Avec les fantômes --")
+	seed(7)
+	await _dresser(3, true)
+	var combat := _ajouter_des_fantomes(["air", "eau", "feu"])
+	var phenix: Fantome = combat.fantomes.de("feu")
+	var coups := []  # [seconde où il faut parer, par qui]
+	var avant := ""
+	var attaquait := false
+	for i in 90 * 60:
+		await _images(1)
+		_personnage.restaurer_tout()
+		if _joueur.global_position.y < HAUT.y - 1.0 or not _sorcier.terrain.porte(_joueur.global_position):
+			_poser(_sorcier.terrain.place_sure(HAUT) - HAUT)
+		if _sorcier._sorte == "jaune" and avant != "jaune":
+			coups.append([i / 60.0 + 2.5, "lui"])
+		if phenix.en_attaque() and not attaquait:
+			coups.append([i / 60.0 + 2.5, "fantôme"])
+		avant = _sorcier._sorte
+		attaquait = phenix.en_attaque()
+	print("        à parer : ", coups)
+	var nombre := func(qui: String) -> int: return coups.filter(func(coup: Array) -> bool: return coup[1] == qui).size()
+	# Selon le tirage, lui demande deux ou trois parades en 90 s.
+	_verifier(nombre.call("fantôme") >= 2 and nombre.call("lui") >= 2, "le Sorcier et le fantôme demandent tous deux de parer")
+	_verifier(range(1, coups.size()).all(func(k: int) -> bool: return coups[k][0] - coups[k - 1][0] >= 7.4),
+		"toujours le temps de relever le bouclier entre deux")
+
+
+## Pendant le demi-tour, le joueur est emporté : il ne pourrait rien esquiver.
+func _tester_les_fantomes_attendent() -> void:
+	print("\n-- Les fantômes attendent la fin d'un demi-tour --")
+	for element: String in ReglagesBossFinal.ELEMENTS:
+		var duree: float = await _tour_avant_un_demi_tour(element, true, 0.1)
+		_verifier(duree > 0.0 and duree < 7.0, "%s : son tour vient trop tard, il attaque après le demi-tour (%.1f s plus tard)" % [element, duree])
+	_verifier(await _tour_avant_un_demi_tour("air", true, -0.1) < 0.1, "s'il a le temps de finir avant, il n'attend pas")
+	_verifier(await _tour_avant_un_demi_tour("air", false, 0.1) < 0.1, "réglage « fantomes_attendent » à false : il attaque sans attendre")
+
+
+# Son tour vient quand il manque [param manque] s avant la bascule pour finir son attaque.
+# Rend les secondes attendues, ou -1 s'il attaquait pendant le demi-tour.
+func _tour_avant_un_demi_tour(element: String, attendent: bool, manque: float) -> float:
+	await _dresser(2)
+	var fantomes := _ajouter_des_fantomes([element]).fantomes
+	_sorcier.reglages["bascule"]["fantomes_attendent"] = attendent
+	_sorcier._avant_bascule = float(_sorcier.reglages["bascule"]["fantomes_s"][element]) - manque
+	fantomes._attente = 0.0
+	for i in 10 * 60:
+		await _images(1)
+		if fantomes.de(element).en_attaque():
+			return -1.0 if _sorcier.terrain.en_retournement else i / 60.0
+	return INF
+
+
+func _ajouter_des_fantomes(elements: Array) -> FauxCombat:
+	var combat := FauxCombat.new()
+	combat.add_to_group("boss_final")
+	combat.fantomes = Fantomes.new()
+	combat.fantomes.mannequins = true
+	combat.fantomes.joueurs = [_joueur]
+	combat.add_child(combat.fantomes)
+	_neant.add_child(combat)
+	for element: String in elements:
+		combat.fantomes.ajouter(element, HAUT + Vector3(0.0, 5.0, -20.0))
+	combat.fantomes.activer(true)
+	combat.fantomes.permis = _sorcier._fantome_permis  # dans le vrai combat : à se_battre()
+	return combat
