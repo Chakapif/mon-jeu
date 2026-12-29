@@ -105,7 +105,7 @@ func _triangles(dessins: Array) -> int:
 
 # Une bande de 4 m, à hauteur d'homme, tout le long : rien de l'abbaye ne la touche.
 func _controler_le_chemin_de_la_tombe() -> void:
-	var espace := current_scene.get_world_3d().direct_space_state
+	var espace: PhysicsDirectSpaceState3D = (current_scene as Node3D).get_world_3d().direct_space_state
 	var demande := PhysicsShapeQueryParameters3D.new()
 	var homme := CylinderShape3D.new()
 	homme.radius = 2.0
