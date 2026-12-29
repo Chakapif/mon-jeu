@@ -12,6 +12,7 @@ extends Node
 const Bords := preload("res://scripts/boss_final/decor/bords_dalle.gd")
 const Poussiere := preload("res://scripts/boss_final/decor/poussiere_dalle.gd")
 const Eclats := preload("res://scripts/boss_final/decor/eclats_dalle.gd")
+const PoussiereAnnonce := preload("res://scripts/boss_final/decor/poussiere_annonce.gd")
 const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
 const DOSSIER := "res://assets/boss_final/neant/"
 const IMAGES := {"sol": "sol.webp", "relief": "sol_relief.webp", "sable": "sable.webp",
@@ -41,6 +42,7 @@ static func habiller_une(dalle: Node3D) -> Node:
 	dalle.add_child(Poussiere.new(dalle, matiere._reglages))
 	if dalle is DalleEnMorceaux:
 		dalle.add_child(Eclats.new(dalle, matiere._reglages))
+		dalle.add_child(PoussiereAnnonce.new(dalle, matiere._reglages))
 	return matiere
 
 
