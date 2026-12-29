@@ -7,6 +7,8 @@ extends "res://scripts/test_vagues_chateau.gd"
 ## lignes à ajouter pour l'y mettre (README_donnees.md), dans une copie des données.
 
 const Styles_ := preload("res://scripts/styles.gd")
+const PlaceDeCombat_ := preload("res://scripts/place_de_combat.gd")
+const Projectile_ := preload("res://scripts/projectile.gd")
 const DONNEES := "res://scripts/bdd/data/"
 const ELEPHANT := "elephant_guerre"
 const INFERNAL := "infernal"
@@ -21,6 +23,7 @@ const LIGNES := {
 		{"id": INFERNAL, "niveaux_donnes": 0, "experience_donnee": 200, "points_de_vie": 800},
 	],
 }
+const PASSE_A_M := 9.0  # plus près que la portée des tireurs de Jeanzantest : 12 m
 const FORCE := {"vie": 1.0, "vie_par_niveau": 0.1, "vie_au_plus": 1.0, "vie_au_plus_par_niveau": 0.1,
 	"degats": 1.0, "degats_par_niveau": 0.0}
 
@@ -133,9 +136,16 @@ func _tetu() -> void:
 	var elephant := _le_geant()
 	if elephant == null:
 		return
-	_poser(elephant.global_position + Vector3(-14.0, 0.5, 0.0))
-	await _secondes(3.0)
-	_verifier(elephant.etat == elephant.Etat.MARCHE, "le héros passe à 14 m, il ne s'en occupe pas")
+	_poser(_a_decouvert(elephant))
+	var tirs := [0]
+	var noter := func(noeud: Node) -> void:
+		if noeud.is_in_group("projectiles_ennemis"):
+			tirs[0] += 1
+	node_added.connect(noter)
+	await _secondes(6.0)
+	node_added.disconnect(noter)
+	_verifier(elephant.etat == elephant.Etat.MARCHE, "le héros passe à %.0f m, il ne s'en occupe pas" % PASSE_A_M)
+	_verifier(tirs[0] > 0, "mais ses archers tirent (%d fois en 6 s)" % tirs[0])
 	var charges := [0]
 	var compter := func(_resultat: String, _contre: Node) -> void: charges[0] += 1
 	elephant.charge_finie.connect(compter)
@@ -149,14 +159,37 @@ func _tetu() -> void:
 	_verifier(elephant.marche.arrive(), "le héros parti, il retourne devant la porte")
 
 
+# À PASSE_A_M de lui, là où ses archers voient le héros : un arbre ou un mur les
+# arrêterait, comme tous les tireurs.
+func _a_decouvert(elephant: Node3D) -> Vector3:
+	var archers: Array = elephant.equipage.filter(func(a: Variant) -> bool: return is_instance_valid(a) and a.est_vivant())
+	var espace := elephant.get_world_3d().direct_space_state
+	for i in 16:
+		var ici := elephant.global_position + Vector3.LEFT.rotated(Vector3.UP, TAU * i / 16.0) * PASSE_A_M
+		var sol: Variant = PlaceDeCombat_.terrain(elephant, ici + Vector3.UP * 2.0)
+		if sol == null:
+			continue
+		ici.y = sol
+		if archers.all(func(archer: Node3D) -> bool: return espace.intersect_ray(PhysicsRayQueryParameters3D.create(
+				archer.global_position + archer.HAUTEUR_TIR, ici + archer.HAUTEUR_TIR, Projectile_.MASQUE_ENNEMI)).is_empty()):
+			return ici + Vector3.UP * 0.5
+	_verifier(false, "une place à découvert, à %.0f m de l'éléphant" % PASSE_A_M)
+	return elephant.global_position + Vector3(-PASSE_A_M, 0.5, 0.0)
+
+
 func _sa_mort(numero: int) -> void:
 	var elephant := _le_geant()
 	if elephant == null:
 		_vagues.commande(PackedStringArray(["stop"]))
 		return
+	var en_haut: int = elephant.reglages["equipage"]["nombre"]
 	_tuer(elephant)
+	await _secondes(2.0)
+	var archers: Array = _geants._chateau._debout.duplicate()
+	_verifier(archers.size() == en_haut and _vagues.en_cours(), "lui mort, ses %d archers restent à battre" % archers.size())
+	archers.map(_tuer)
 	await _secondes(0.5)
-	_verifier(_repoussee(numero), "lui mort, la vague est repoussée")
+	_verifier(_repoussee(numero), "tous morts, la vague est repoussée")
 
 
 # --- L'infernal, et les arrêts ---------------------------------------------------------
@@ -185,7 +218,7 @@ func _arrets() -> void:
 	await _vague_avec("elephant", ELEPHANT, 5)
 	_vagues.commande(PackedStringArray(["stop"]))
 	await _secondes(0.5)
-	_verifier(_aucun_geant() and _vagues._retenues.is_empty(), "/vague stop : il s'en va")
+	_verifier(_aucun_geant() and _vagues._retenues.is_empty(), "/vague stop : il s'en va, avec ses archers")
 	await _vague_avec("elephant", ELEPHANT, 5)
 	_increvable = false
 	_corps.get_node("CombatJoueur").tuer(true, "essai")
@@ -240,7 +273,7 @@ func _suivi_compte_les_petits() -> bool:
 # Les corps de ceux des vagues d'avant ne comptent pas.
 func _aucun_geant() -> bool:
 	return get_nodes_in_group("ennemis").all(func(e: Node) -> bool:
-		return e.is_queued_for_deletion() or not e.est_vivant() or e.get("id_pnj") not in [ELEPHANT, INFERNAL])
+		return e.is_queued_for_deletion() or not e.est_vivant() or e.get("id_pnj") not in [ELEPHANT, INFERNAL] and not "monture" in e)
 
 
 func _copier(sous: String) -> void:
