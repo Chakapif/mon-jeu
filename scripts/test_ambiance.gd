@@ -11,6 +11,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const CielNeant := preload("res://scripts/boss_final/decor/ciel_neant.gd")
 const SYSTEMES := ["ciel_spatial", "lumiere_spatiale", "matieres_sobres", "dome_magique"]
 const COTES := ["Nord", "Est", "Sud", "Ouest"]
 
@@ -95,6 +96,7 @@ func _lancer() -> void:
 	# s'en passe.
 	Catalogue.forcer_systeme("donjon_ouvert", false)
 	Catalogue.forcer_systeme("tour_ouverte", false)
+	Catalogue.forcer_systeme("reflets_du_ciel", false)
 	for systeme in SYSTEMES:
 		Catalogue.forcer_systeme(systeme, false)
 	var rien := _etat(await _ouvrir("essai"))
@@ -109,6 +111,9 @@ func _lancer() -> void:
 		var dome := not get_nodes_in_group("dome_magique").is_empty()
 		_verifier([ciel, soleil, sol, dome] == SYSTEMES.map(func(s) -> bool: return s == systeme),
 			"« %s » allumé seul ne change que sa partie" % systeme)
+		if systeme == "ciel_spatial":
+			_verifier(carte.get_node("WorldEnvironment").environment.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED,
+				"« reflets_du_ciel » éteint : le ciel d'avant, sans reflets")
 		Catalogue.forcer_systeme(systeme, false)
 	Catalogue.revenir_aux_differences()
 
@@ -132,6 +137,19 @@ func _controler_essai(carte: Node) -> void:
 		"ombres du soleil dessinées sur %d pixels" % cote)
 	_verifier(soleil.directional_shadow_max_distance >= 70.0, "elles vont aussi loin qu'avant (%.0f m)" % soleil.directional_shadow_max_distance)
 	var env: Environment = carte.get_node("WorldEnvironment").environment
+	_verifier(env.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and ciel.get_shader_parameter("reflets") == true
+		and ciel.get_shader_parameter("reflet_horizon").length() > 0.1, "le métal a un ciel à refléter")
+	_verifier(env.sky.process_mode != Sky.PROCESS_MODE_REALTIME
+		and not RegEx.create_from_string("//[^\\n]*").sub(ciel.shader.code, "", true).contains("TIME"), "ce reflet n'est calculé qu'une fois : rien ne bouge dans le ciel")
+	var terrain: Node = load("res://scenes/terrain.tscn").instantiate()
+	_verifier(carte.get_node("Terrain/Eau").material_override.get_shader_parameter("part_du_ciel") == 0.0
+		and terrain.get_node("Eau").material_override.get_shader_parameter("part_du_ciel") != 0.0,
+		"l'eau ne reflète pas ce ciel-là : elle garde sa couleur, et celle des autres cartes n'a pas bougé")
+	terrain.free()
+	var neant := CielNeant.new()
+	_verifier(neant.environnement.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED
+		and neant.environnement.sky.sky_material.get_shader_parameter("reflets") != true, "le Néant garde sa lumière, sans reflets")
+	neant.free()
 	var portee := 0.0
 	for id in Catalogue.lister_capacites():
 		portee = maxf(portee, float(id.get("portee", 0.0)))
