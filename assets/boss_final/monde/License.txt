@@ -8,7 +8,7 @@ Le feu
     « Namaqualand Boulder 03 », Poly Haven, CC0 1.0 (https://polyhaven.com/a/<nom>)
   basalte, basalte_relief : « Rock 031 », Lennart Demes, ambientCG, CC0 1.0
     https://ambientcg.com/a/Rock031
-  croute, croute_relief : fabriqués par outils/mondes/matieres_feu.py.
+  croute, scories et leurs reliefs : fabriqués par outils/mondes/matieres_feu.py, avec basalte.
 
 L'eau
   roche_noyee, roche_noyee_relief : « Mossy Rock », Poly Haven, CC0 1.0
