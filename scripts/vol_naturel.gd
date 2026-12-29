@@ -21,7 +21,7 @@ const SOUVENIRS := 90
 var corps: Node3D            # le corps à frapper : on lit sa pose, on ne la change pas
 var modele: Node3D           # ce qu'on voit
 var animation: AnimationPlayer
-var battement := ""
+var battements: Array = []   # les gestes où il bat des ailes
 var penche_max := deg_to_rad(42.0)
 var regard_s := 0.45         # la tête regarde où il sera dans ce temps
 var retard_s := 0.075        # d'un os de la queue au suivant
@@ -74,7 +74,7 @@ func avancer(delta: float) -> void:
 	_place = pose.origin
 	_cap = cap
 	_se_souvenir(delta, cap, asin(clampf(devant.y, -1.0, 1.0)))
-	var vole := animation.current_animation == battement
+	var vole := battements.has(animation.current_animation)
 	# Comme un oiseau : l'inclinaison qui équilibre le virage, un peu forcée.
 	var voulu := clampf(-atan(_taux * maxf(_plat(_vitesse), 8.0) / GRAVITE) * 1.4, -penche_max, penche_max) if vole else 0.0
 	voulu += deg_to_rad(4.0) * _hasard.get_noise_1d(_temps * 0.31) if vole else 0.0
@@ -123,7 +123,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var squelette := get_skeleton()
 	# Les axes du dragon, vus de son squelette.
 	var vers := (squelette.global_basis.inverse() * modele.get_parent_node_3d().global_basis).orthonormalized()
-	var part := 1.0 if animation.current_animation == battement else 0.35
+	var part := 1.0 if battements.has(animation.current_animation) else 0.35
 	var vire := clampf(_taux * regard_s / _os_cou.size(), -0.16, 0.16) * part
 	var droit := -0.6 * (roulis + asin(clampf(corps.global_basis.orthonormalized().x.y, -1.0, 1.0))) / _os_cou.size()
 	for i in _os_cou.size():
