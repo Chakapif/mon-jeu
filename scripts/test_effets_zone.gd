@@ -11,7 +11,7 @@ const SOLS := ["ombre", "vide", "neant", "griffe"]
 const MONSTRES := {"feu": "phenix", "givre": "kraken", "vide": "sorcier"}  # comme qui
 const FORMES_DU_CHOC := ["cratere", "onde", "gerbe", "sillons", "entailles"]
 const BOSS := ["sorcier", "phenix", "kraken", "ver", "griffon", "foudre", "pierre", "ton_fantome", "necromancien"]
-const VARIANTES := ["ventre", "griffon_serres", "foudre_case", "terre"]  # la même matière, pour une attaque ou un lieu
+const VARIANTES := ["ventre", "griffon_serres", "foudre_case", "terre", "meteorite"]  # la même matière, pour une attaque ou un lieu
 
 var _echecs := 0
 var _monde: Node3D
