@@ -32,6 +32,8 @@ func _semer() -> Dictionary:
 	for i in int(fiche["dalles"]):
 		var sens := Vector2.RIGHT.rotated((i + hasard.randf() * 0.6) * TAU / int(fiche["dalles"]))
 		var p := sens * _portee * hasard.randf_range(0.72, 0.9)
+		if dans_le_vide(p):
+			continue
 		Nuees.grain(dalles[i % 3], Vector3(p.x, sol(p) - 0.1, p.y), Vector3(sens.x, 0, sens.y) * hasard.randf_range(0.25, 0.7), hasard.randf() * 0.06,
 			float(fiche["dalles_tiennent_s"]) * hasard.randf_range(0.8, 1.0), hasard.randf_range(1.2, 2.6), Vector3(0, 0, hasard.randf() * TAU), hasard.randf(), 0, 0, hasard.randf_range(1.6, 2.6))
 	var terre := PackedFloat32Array()
@@ -39,6 +41,8 @@ func _semer() -> Dictionary:
 		var sens := Vector2.RIGHT.rotated(hasard.randf() * TAU)
 		var haut := hasard.randf() < 0.4
 		var p := sens * _portee * hasard.randf_range(0.1, 0.8)
+		if dans_le_vide(p):
+			continue
 		Nuees.grain(terre, Vector3(p.x, sol(p) + 0.5, p.y), Vector3(sens.x, 0, sens.y) * (1.0 if haut else hasard.randf_range(4, 9)) + Vector3.UP * (hasard.randf_range(5, 11) if haut else hasard.randf_range(0.5, 2.0)),
 			hasard.randf() * 0.12, hasard.randf_range(1.6, 3.4), hasard.randf_range(2.0, 4.2), Vector3(0, 1.8, hasard.randf_range(-1, 1)), hasard.randf(), 0.8)
 	return {"vent": vent, "brins": brins, "pierres": pierres, "dalles": dalles, "terre": terre}
