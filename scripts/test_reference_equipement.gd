@@ -14,6 +14,7 @@ const Regle := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const NIVEAUX := [10, 30, 60]
 const RARETES := ["commun", "peu_commun", "rare", "epique", "legendaire"]
@@ -80,7 +81,8 @@ func _table() -> void:
 
 
 # Un objet de cette rareté à chaque emplacement : la protection la plus forte, et
-# aux emplacements sans armure celui qui donne le plus de vie.
+# aux emplacements sans armure celui qui donne le plus de vie. Comme en jeu, tout a la
+# tendance de son arme (sans les caractéristiques, elle ne change rien).
 func _tout_equiper(rarete: String, niveau: int) -> void:
 	for emplacement in Catalogue.lister_emplacements():
 		if rarete == "":
@@ -91,8 +93,9 @@ func _tout_equiper(rarete: String, niveau: int) -> void:
 			if mieux.is_empty() or objet["armure"] + objet["pv_max"] > mieux["armure"] + mieux["pv_max"]:
 				mieux = objet
 		if emplacement["id"] == "arme":
-			mieux = Catalogue.obtenir_objet("arc")
-		_perso.equipement.equiper_objet(emplacement["id"], Butin.cle(mieux["id"], rarete, niveau))
+			mieux = Catalogue.obtenir_objet("epee")
+		_perso.equipement.equiper_objet(emplacement["id"],
+			Butin.cle(mieux["id"], rarete, niveau, Caracteristiques.de_l_arme("epee")))
 
 
 func _un_niveau(niveau: int) -> void:
@@ -110,10 +113,12 @@ func _un_niveau(niveau: int) -> void:
 		var vert := VieSelonNiveau.vie_dragon(_joueur, Regle.rarete_de_reference("dragon_volant", "dragon"))
 		vies[[guerrier.pv_max, hache.pv_max, cethiel, vert]] = true
 		if rarete != "":
-			_verifier(absf(_perso.bonus_de_degats() - Regle.arme_de_reference(rarete, niveau)) <= 0.5
+			# Son équipement entier, compté comme si l'arme faisait tout : voir arme_de_reference().
+			var tout_compris := (_facteur() - Regle.facteur_du_niveau(niveau)) * Regle.reglage("budget_par_seconde")
+			_verifier(absf(tout_compris - Regle.arme_de_reference(rarete, niveau)) <= 0.5
 				and absf(_perso.reduction_armure() - Regle.armure_de_reference(rarete)) < 0.01,
 				"%s : la référence est bien ce que donne l'équipement complet (arme %d, armure %.0f %%)" % [
-					rarete, _perso.bonus_de_degats(), _perso.reduction_armure() * 100.0])
+					rarete, tout_compris, _perso.reduction_armure() * 100.0])
 		var ligne := {"rarete": rarete, "guerrier": guerrier.pv_max / _par_seconde(), "hache": hache.pv_max / _par_seconde(),
 			"cethiel": cethiel / _contre_un_boss(), "vert": vert / _en_vol(), "survie": _survie(guerrier)}
 		durees.append(ligne)
@@ -147,10 +152,11 @@ func _coups_pour_tuer(niveau: int) -> void:
 			"squelette_hache_bouclier", "squelette_hache"]:
 		var pnj := Catalogue.obtenir_pnj(id)
 		var vie := roundi(Regle.vie(pnj["tient_s"], niveau, Regle.rarete_de_reference(id, pnj["famille"])))
-		var bases := ["boule_de_feu", "foudre", "tir_puissant"].map(func(sort) -> int:
-			return int(Catalogue.obtenir_capacite(sort)["degats"])) + [int(Catalogue.reglage("auto_attaque_degats_distance"))]
+		var coups := ["boule_de_feu", "foudre", "tir_puissant"].map(func(sort) -> float:
+			return _coup(int(Catalogue.obtenir_capacite(sort)["degats"]), Catalogue.obtenir_capacite(sort)))
+		coups.append(_coup(int(Catalogue.reglage("auto_attaque_degats_distance"))))
 		print("| %s | %d | %s |" % [pnj["nom"], vie, " | ".join(PackedStringArray(
-			bases.map(func(base) -> String: return str(ceili(vie / _coup(base))))))])
+			coups.map(func(coup) -> String: return str(ceili(vie / coup)))))])
 
 
 func _squelette(id: String) -> CharacterBody3D:
@@ -164,11 +170,21 @@ func _squelette(id: String) -> CharacterBody3D:
 	return ennemi
 
 
-func _coup(base: int) -> float:
-	return _perso.degats_de(base, _perso.bonus_de_degats())
+# Un vrai coup de cette attaque (« {} » : l'arme), critiques et hâte comptés en moyenne.
+func _coup(base: int, attaque := {}) -> float:
+	var coup := float(_perso.degats_de(base, _perso.bonus_de_degats(), _perso.caracteristique_de(attaque)))
+	if not Caracteristiques.actif():
+		return coup
+	return coup * (1.0 + _perso.caracteristique(Caracteristiques.CRITIQUE)
+		* (float(Caracteristiques.reglage("critique_multiplie")) - 1.0)) * (1.0 + _perso.hate())
 
 
-# À l'arc, sur une cible : la touche 1 dès qu'elle est prête et l'arme qui tire seule.
+# Par combien il multiplie la base d'un coup de son arme. Sans l'arrondi d'un petit coup.
+func _facteur() -> float:
+	return _coup(1000000) / 1000000.0
+
+
+# Au rythme de l'arc, sur une cible : la touche 1 dès qu'elle est prête et l'arme qui tire seule.
 func _par_seconde() -> float:
 	var tir := Catalogue.obtenir_capacite("tir_puissant")
 	return _coup(int(tir["degats"])) / float(tir["delai_recharge"]) \
@@ -196,7 +212,7 @@ func _portes(duree: float, contact: float) -> Vector2:
 	for id: String in VieSelonNiveau._reglages()["barre_de_reference"]:
 		var fiche := Catalogue.obtenir_capacite(id).duplicate()
 		if fiche.has("degats"):
-			fiche["degats"] = _coup(int(fiche["degats"]))
+			fiche["degats"] = _coup(int(fiche["degats"]), fiche)
 			fiches.append(fiche)
 	var auto := int(_coup(int(Catalogue.reglage("auto_attaque_degats"))))
 	var intervalle := Catalogue.reglage("auto_attaque_intervalle_s")
