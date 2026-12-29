@@ -29,6 +29,7 @@
 	"maitre_d_armes": true,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
+	"squelettes_realistes": true,
 	"barre_objets": true,
 	"objets_a_lancer": true,
 	"ranger_sac": true,

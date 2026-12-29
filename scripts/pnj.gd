@@ -9,6 +9,7 @@ extends CharacterBody3D
 ## scenes/ennemi.tscn : PNJ hostile, ennemi.gd ajoute le combat par-dessus.
 
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
+const FumeeDuCasque := preload("res://scripts/fumee_du_casque.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 
 ## Identifiant de l'entrée dans pnjs.json.
@@ -80,6 +81,8 @@ func _installer_modele() -> void:
 	var modele := scene.instantiate()
 	modele_racine.add_child(modele)
 	_equiper(modele)
+	if donnees.get("fumee", 0.0) > 0.0:
+		FumeeDuCasque.poser(modele, donnees["fumee"], lecteur)
 	var noms := [anim_repos]
 	# Un PNJ sans combat n'a besoin que de son animation de repos.
 	if donnees["attitude"] == "hostile":
@@ -135,6 +138,8 @@ func _mettre_a_la_taille(taille: float) -> void:
 
 # Le clip qui tient son arme en joue, "" pour une arme tenue au bout du bras.
 func _visee() -> String:
+	if donnees.get("armes_dans_le_modele", false):
+		return ""
 	for objet: Dictionary in donnees["equipement"]:
 		var tenue := ArmeEnMain.tenue(_fiche(objet))
 		var clip := str(tenue.get("visee", tenue.get("haut", "")))
@@ -163,6 +168,8 @@ func _tenir_l_arme(bibliotheque: AnimationLibrary, visee: String) -> void:
 ## Accroche armes et boucliers aux os : ils suivent ainsi les animations. Une
 ## arme qui a un "objet" se tient comme lui dans les mains du héros.
 func _equiper(modele: Node) -> void:
+	if donnees.get("armes_dans_le_modele", false):
+		return
 	var squelettes := modele.find_children("*", "Skeleton3D", true, false)
 	for objet: Dictionary in donnees["equipement"]:
 		var scene := load(objet["modele"]) as PackedScene
