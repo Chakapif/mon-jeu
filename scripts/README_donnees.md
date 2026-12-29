@@ -816,7 +816,8 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
   mettant ou en enlevant un objet, la vie et la mana gardent leur part du maximum.
 - `effet` (`objets.json`) fait d'un consommable une potion à effet : `duree_s`, `nom` (sous l'icône), puis
   `vitesse`, `degats`, `degats_recus` (des multiplicateurs) ou `pv_part_par_s`. Aucun code à changer pour une
-  potion de plus. Les effets ne sont pas sauvegardés, et la mort les arrête (`effets_potions.gd`).
+  potion de plus. Les effets ne sont pas sauvegardés, et la mort les arrête (`effets_potions.gd`). Un seul à la
+  fois avec le système `une_potion_a_la_fois` : le nouveau remplace l'ancien.
 - Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
   bijou de vie ne protégerait de rien.
 - Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.

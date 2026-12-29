@@ -14,6 +14,7 @@ extends ScrollContainer
 
 const Butin := preload("res://scripts/butin.gd")
 const FournisseurJoueur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
+const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const COLONNES := ["gauche", "droite", "bas"]
 const ECART := 12
 const TAILLE_ICONE := 22
@@ -173,6 +174,8 @@ func ligne(cle: String, texte: String) -> Button:
 	bouton.set_meta("cle", cle)
 	bouton.text = texte
 	bouton.tooltip_text = "%s\n%s" % [apparence["rarete"], Catalogue.obtenir_objet(cle).get("description", "")]
+	if EffetsPotions.duree(cle) > 0.0 and EffetsPotions.regle() != "":
+		bouton.tooltip_text += "\n" + EffetsPotions.regle()
 	bouton.focus_mode = Control.FOCUS_NONE
 	bouton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	bouton.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
