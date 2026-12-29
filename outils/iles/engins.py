@@ -148,7 +148,7 @@ def catapulte(archive, dossier):
     ecrire([bras], dossier + '/tremplin_g_mobile.glb')
     ecrire(fixes, dossier + '/tremplin_g.glb')
     return dict(souffle=False, pivot=p.round(3).tolist(), axe=pose.sens([1, 0, 0]).round(4).tolist(), angle=-81.0,
-                monte=0.35, reste=1.5, retour=4.0, teinte=[0.62, 0.62, 0.62])
+                monte=0.35, reste=1.5, retour=4.0, teinte=[1.0, 0.98, 0.94])
 
 
 def trebuchet(archive, dossier):
@@ -189,7 +189,7 @@ def trebuchet(archive, dossier):
         bouger(x, lambda P: autour_x(P, axe, arme))
     bouger(poids, lambda P: P - crochet + c2)
     taille = 0.85
-    pose = Pose([b2[0], sol + 0.06, b2[2]], taille, 85.0)
+    pose = Pose([b2[0], sol + 0.06, b2[2]], taille, 66.0)
     p, pb, pc = pose(axe), pose(b2), pose(c2)
     print('poche : %s m ; bout de la perche à %.2f m' % (((haut - bas) * k * taille).round(2), pb[1]))
     fixes = [o[n] for n in ('Object_11', 'Object_12', 'Object_13', 'Object_15', 'Object_16')] + treuil + [essieu]
@@ -204,7 +204,7 @@ def trebuchet(archive, dossier):
     ecrire([poids], dossier + '/tremplin_h_pendu.glb')
     ecrire(fixes, dossier + '/tremplin_h.glb')
     return dict(souffle=False, pivot=p.round(3).tolist(), axe=pose.sens([1, 0, 0]).round(4).tolist(), angle=108.0,
-                monte=0.55, reste=1.5, retour=4.5, teinte=[0.72, 0.72, 0.72],
+                monte=0.55, reste=1.5, retour=4.5, teinte=[0.80, 0.80, 0.80],
                 pendu=(pc - p).round(3).tolist(), fronde=(pb - p).round(3).tolist())
 
 
