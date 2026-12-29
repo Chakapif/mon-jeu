@@ -76,6 +76,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Esquive parfaite | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
+| F1 : tout lancer d'un clic | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
@@ -1297,6 +1298,16 @@ Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa mati�
 | Souffle toutes les (s) | 0.8 | 0.8 | `scripts/bdd/data/etourdi.json` |
 | Squelette : morceaux qui tombent | 18 | 18 | `scripts/bdd/data/etourdi.json` |
 | Héros : flou de la vue (0 : net) | 1.5 | 1.5 | `scripts/bdd/data/etourdi.json` |
+
+## F1 : tout lancer d'un clic
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Le premier onglet de F1 a un bouton pour chaque commande du chat : aller à un lieu, lancer une vague ou un boss, appeler des ennemis, recevoir un objet. Les boutons sont rangés comme /aide, avec une recherche et des favoris. Un clic ferme le panneau et lance. Tant qu'un essai ou une vague tourne, un bouton l'arrête. Ce que F1 montrait déjà est dans le deuxième onglet, « Réglages ».
+
+- **Où** : F1, partout sur la carte d'essai.
+- **Comment l'essayer** : F1, puis un bouton, par exemple « Vague 3 ». Rouvrir F1 : « Arrêter » est en haut. « Choisir mes favoris », puis un clic sur un bouton : il se range en haut.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai, et la carte de jeu n'a pas de panneau F1.
 
 ## Sorts de l'arbre : frapper au bon moment
 
