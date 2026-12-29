@@ -31,6 +31,7 @@ var herbe: MultiMeshInstance3D
 var _matiere_herbe: ShaderMaterial
 var _etendue := AABB()  # du relief, en mètres
 var _marques: Array[Dictionary] = []  # {place: Vector4, reste: secondes}
+var _monde: Node3D  # le terrain d'une carte décrite par des données, à qui on a donné notre sol
 var _habilles: Array[MeshInstance3D] = []  # le sol et l'eau, à qui on a donné une matière
 
 
@@ -63,6 +64,9 @@ func _exit_tree() -> void:
 		if is_instance_valid(maillage):
 			maillage.material_override = null
 	_habilles.clear()
+	if is_instance_valid(_monde):
+		_monde.habiller(_monde.matiere)
+	_monde = null
 
 
 ## Couche l'herbe dans ce cercle (m) pendant [param duree] secondes : on y lit
@@ -159,6 +163,7 @@ func _lire_un_monde(terrain: Node3D, matiere_sol: ShaderMaterial) -> void:
 	_reprendre_la_roche(terrain.matiere, matiere_sol)
 	_donner_les_hauteurs(relief.hauteurs)
 	terrain.habiller(matiere_sol)
+	_monde = terrain
 
 
 # Ses montagnes gardent leur roche : la nôtre est faite pour des talus.

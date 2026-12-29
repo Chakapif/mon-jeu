@@ -162,4 +162,6 @@ func _poser_sur_un_monde() -> void:
 		and matiere.get_shader_parameter("zone_relief") == Vector4(-8.0, 8.0, 36.0, 36.0), "l'herbe pousse sur son relief")
 	_verifier(eau.material_override.shader == SolLande.EAU and eau.material_override.get_shader_parameter("par_couleur") == true,
 		"l'eau lit la profondeur et le courant dans son maillage")
+	root.remove_child(monde)
+	_verifier(terrain.habit == terrain.matiere and eau.material_override == null, "la carte s'en va : le sol et l'eau rendent leur matière")
 	monde.free()
