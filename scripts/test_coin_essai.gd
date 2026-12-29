@@ -228,7 +228,8 @@ func _lancer() -> void:
 	var terminal: Node = root.get_children().filter(func(n: Node) -> bool: return n.has_method("envoyer"))[0]
 	terminal.dossier = MESSAGES
 	terminal.envoyer("/systeme")
-	_verifier("bois : non" in terminal._historique.get_children().back().text, "/systeme les liste")
+	# Une longue réponse est suivie de la ligne « la suite » : pas forcément la dernière.
+	_verifier(terminal._historique.get_children().any(func(l: Label) -> bool: return "bois : non" in l.text), "/systeme les liste")
 	for faux in ["/systeme lune oui", "/systeme bois peut-etre"]:
 		terminal.envoyer(faux)
 	_verifier("Usage" in terminal._historique.get_children().back().text and current_scene == essai,
