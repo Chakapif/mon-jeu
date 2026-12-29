@@ -18,6 +18,7 @@ const CASE := 128.0        # m
 const VUS_JUSQU_A := 420.0 # m : plus loin, le brouillard et le relief suffisent
 const RAYON_TRONC := 0.22  # m, pour un modèle à sa taille d'origine
 const HAUTEUR_TRONC := 3.5
+const PIERRE_BASSE := 0.6  # une pierre plus petite que cette taille ne bloque rien : on marche dessus
 
 var _maillages := {}
 var _formes := {}
@@ -45,7 +46,8 @@ func _semer(nom: String) -> void:
 		if not paquets.has(case):
 			paquets[case] = [modele, []]
 		paquets[case][1].append(t)
-		_poser_le_corps(modele, t)
+		if modele.begins_with(Arbres.ARBRE) or taille >= PIERRE_BASSE:
+			_poser_le_corps(modele, t)
 	for case: String in paquets:
 		_poser_le_paquet(case, paquets[case][0], paquets[case][1])
 

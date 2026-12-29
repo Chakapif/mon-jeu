@@ -176,7 +176,23 @@ func _matiere_du_sol() -> ShaderMaterial:
 	if teintes != null:
 		m.set_shader_parameter("teintes", ImageTexture.create_from_image(teintes))
 		m.set_shader_parameter("force_teintes", 1.0)
+	var chemins := Monde.image(nom, "chemins.png")
+	if chemins != null:
+		chemins.generate_mipmaps()
+		m.set_shader_parameter("chemins", ImageTexture.create_from_image(chemins))
+		m.set_shader_parameter("chemins_zone", Vector4(relief.coin.x, relief.coin.y, relief.largeur(), relief.largeur()))
+	_poser_la_brume(m)
 	return m
+
+
+# Sa couleur suit celle du ciel : elle se règle avec la lumière, dans l'ambiance.json du monde.
+func _poser_la_brume(m: ShaderMaterial) -> void:
+	var r: Dictionary = Monde.lire(nom, "ambiance.json").get("lumiere", {}).get("brume_au_pied", {})
+	if r.is_empty():
+		return
+	var c := Color(r["couleur"][0], r["couleur"][1], r["couleur"][2]).srgb_to_linear()
+	m.set_shader_parameter("brume", Vector4(c.r, c.g, c.b, r["force"]))
+	m.set_shader_parameter("brume_ou", Vector4(r["debut_m"], r["fin_m"], r["pleine_sous_m"], r["nulle_a_m"]))
 
 
 # L'eau ne se dessine que là où le sol passe dessous. La couleur de ses sommets sert à son

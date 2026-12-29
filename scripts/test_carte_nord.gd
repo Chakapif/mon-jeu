@@ -81,6 +81,7 @@ func _controler_les_places(carte: Node) -> void:
 		var p := noeud.global_position
 		_verifier(p.distance_to(heros.global_position) < 20.0 and absf(p.y - Monde.hauteur("nord", p.x, p.z)) < 0.5, "%s est près de lui, au sol (%s)" % [chemin, p])
 	_verifier(carte.get_node("Terrain").morceaux.size() <= 64, "le sol se dessine en %d morceaux" % carte.get_node("Terrain").morceaux.size())
+	_controler_les_sentiers(carte)
 	var lac := Monde.lieu("nord", "lac")
 	var iles: Node3D = carte.get_node("Essais/IlesVolantes")
 	var premiere: Vector3 = iles.to_global(Vector3(iles.positions[0].x, iles.positions[0].z, iles.positions[0].y))
@@ -104,6 +105,29 @@ func _controler_les_places(carte: Node) -> void:
 	for poste: Dictionary in postes:
 		premier = minf(premier, poste["position"].distance_to(heros.global_position))
 	_verifier(premier < 90.0, "le premier ennemi est à %.0f m du départ" % premier)
+
+
+# La terre nue fait moins de 3 m de large, et les pierres du bord ne barrent pas le passage.
+func _controler_les_sentiers(carte: Node) -> void:
+	var image := Monde.image("nord", "chemins.png")
+	var zone: Vector4 = carte.get_node("Terrain").matiere.get_shader_parameter("chemins_zone")
+	var lire := func(p: Vector2) -> float:
+		var ici := (p - Vector2(zone.x, zone.y)) / Vector2(zone.z, zone.w) * Vector2(image.get_size())
+		return image.get_pixelv(Vector2i(ici)).r * 4.0
+	var fautes := 0
+	for route: Dictionary in Monde.lire("nord", "relief.json", {})["routes"]:
+		var p := Vector2(route["points"][1][0], route["points"][1][1])
+		var autour := 0
+		for i in 16:
+			autour += 1 if lire.call(p + Vector2.from_angle(i * TAU / 16.0) * 1.7) > 1.0 else 0
+		if lire.call(p) > 0.5 or autour < 10:
+			fautes += 1
+			print("  chemin mal tracé : %s (%.2f sur l'axe, %d points d'herbe autour)" % [route["_"], lire.call(p), autour])
+	_verifier(fautes == 0, "les chemins suivent leur tracé, étroits (%d en faute)" % fautes)
+	var gros := 0
+	for corps: StaticBody3D in carte.get_node("Decors").get_children().filter(func(n: Node) -> bool: return n is StaticBody3D):
+		gros += 1 if corps.scale.x >= 0.6 else 0
+	_verifier(gros == carte.get_node("Decors").find_children("*", "StaticBody3D", false, false).size(), "les petites pierres ne bloquent pas")
 
 
 func _controler_l_horizon(carte: Node) -> void:

@@ -11,6 +11,7 @@ portail, par exemple). Aucun code à écrire pour en faire un nouveau : copier `
 | `mondes/<nom>/reglages.json`, `systemes.json`… | pour une carte : seulement ce qui diffère de la carte d'essai |
 | `assets/mondes/<nom>/relief.exr` | les hauteurs, en mètres (32 bits, un canal) |
 | `assets/mondes/<nom>/matieres.png` | quelle matière va où |
+| `assets/mondes/<nom>/chemins.png` | facultatif : la distance au milieu d'un chemin, en demi-largeurs (0 : noir, 4 et plus : blanc). Bords rongés, ornières et flaques viennent de `scripts/monde/chemins.gdshaderinc` |
 | `assets/mondes/<nom>/teintes.png` | facultatif : la couleur de chaque région, 128 = neutre |
 
 Le nord est en haut des images et vers -z ; l'ouest est à gauche et vers -x. Les images sont lues
@@ -56,6 +57,8 @@ quand elle s'ouvre : ces appels se font donc dans `_ready` ou un `@onready`, pas
   `matieres.png` : rouge = terre et chemins, vert = roche, bleu = végétation, alpha = spéciale
   (neige, cendre, sable…), rien = base. Les pentes prennent la roche seules : `pente_roche`,
   `pente_fondu`. Aussi : `force_relief`, `nuances`, `lueur`.
+- La brume basse au loin se règle dans l'`ambiance.json` du monde : `lumiere`, `brume_au_pied`
+  (`couleur`, `force`, `debut_m`, `fin_m`, `pleine_sous_m`, `nulle_a_m`).
 - `eau` : les réglages de `scripts/eau.gdshader`. L'eau est plate, et ne se dessine que là où le sol
   passe dessous. `courant.png` (facultatif, rouge et vert, 0,5 = immobile) dit où elle va.
 - `carte` : `nom`, `explication`, `menu`, `sauvegarde`, `comme` (« essai » : mêmes systèmes

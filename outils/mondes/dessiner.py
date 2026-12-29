@@ -22,7 +22,9 @@ def dessiner_carte(f, cote=1024):
     h = grand(f.h, 3)
     teinte = np.stack([grand(f.teinte[..., i]) for i in range(3)], -1)
     image = HERBE * teinte
-    for masque, couleur in ((f.vegetation, SOUS_BOIS), (f.terre, TERRE), (f.roche, ROCHE), (f.neige, NEIGE)):
+    # Un chemin de 2 m ne se verrait pas à cette échelle : deux fois sa largeur.
+    chemins = np.clip(2.4 - ndimage.zoom(f.sentiers, f.n / len(f.sentiers), order=1), 0, 1)
+    for masque, couleur in ((f.vegetation, SOUS_BOIS), (np.maximum(f.terre, chemins), TERRE), (f.roche, ROCHE), (f.neige, NEIGE)):
         m = np.clip(grand(masque), 0, 1)[..., None]
         image = image * (1 - m) + couleur * m
     pas = f.cote / (cote - 1)

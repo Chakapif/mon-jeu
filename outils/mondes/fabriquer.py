@@ -48,6 +48,9 @@ def courbe(points, pas=3.0):
     return np.vstack(morceaux + [p[-2:-1]])
 
 
+PIERRES = ["Rock_1_A", "Rock_2_A", "Rock_3_A"]
+
+
 class Fabrique:
     def __init__(self, nom):
         self.nom = nom
@@ -70,6 +73,7 @@ class Fabrique:
         self.terre = np.zeros_like(self.X)
         self.lits = np.full_like(self.X, 1e9)  # distance à l'eau douce
         self.routes = np.full_like(self.X, 1e9)
+        self.sentiers = np.full((min(2048, int(self.cote * 2)),) * 2, 4.0)  # chemins.png : un point tous les 50 cm
         self.voie, self.lignes = None, []
         self.niveaux = {}  # lieux plats : leur hauteur
 
@@ -269,9 +273,24 @@ class Fabrique:
             # Plus la tranchée est profonde, plus ses bords s'écartent : une gorge, pas une fente.
             bords = largeur * 1.6 + 4 + 0.7 * np.abs(h - plus[..., 0])
             h = h + (plus[..., 0] - h) * fondu(1 - (d - largeur * 0.8) / bords) * tenue
-            self.terre = np.maximum(self.terre, fondu(1.25 - cote / (largeur * 0.8)) * route.get("trace", 1.0))
+            chemin = route.get("chemin", largeur)
+            self.terre = np.maximum(self.terre, fondu(1.25 - cote / (chemin * 0.8)) * route.get("trace", 1.0))
+            self.tracer_le_chemin(self.lignes[-1][1][:, :2], chemin, route.get("trace", 1.0))
             self.routes = np.minimum(self.routes, d - largeur / 2)
         return h
+
+    def tracer_le_chemin(self, ligne, largeur, trace):
+        """La distance à l'axe, en demi-largeurs, de 0 à 4 : le nuanceur en tire bords, ornières et flaques."""
+        n = len(self.sentiers)
+        pas = self.cote / n
+        portee = 2.0 * largeur
+        fine = courbe(ligne, 0.2)
+        i0, j0 = (np.floor((fine.min(0) - portee - [self.x0, self.z0]) / pas).astype(int)).clip(0, n)
+        i1, j1 = (np.ceil((fine.max(0) + portee - [self.x0, self.z0]) / pas).astype(int)).clip(0, n)
+        x, z = np.meshgrid(self.x0 + (np.arange(i0, i1) + 0.5) * pas, self.z0 + (np.arange(j0, j1) + 0.5) * pas)
+        d, _ = cKDTree(fine).query(np.column_stack([x.ravel(), z.ravel()]), distance_upper_bound=portee)
+        d = np.minimum(d.reshape(x.shape) / (largeur / 2), 4.0) + 0.6 * (1 - trace)
+        self.sentiers[j0:j1, i0:i1] = np.minimum(self.sentiers[j0:j1, i0:i1], d)
 
     def _poser_la_voie(self, h, voie):
         """La voie ferrée, une boucle : presque plate, et bien au-dessus de l'eau qu'elle passe."""
@@ -431,7 +450,25 @@ class Fabrique:
                 for k in np.flatnonzero(ici):
                     self.decor.append([semis["noms"][int(choix[k] * len(semis["noms"]))], round(x[k], 2), round(z[k], 2),
                                        round(angle[k] * 360), round(a + (b - a) * taille[k], 2)])
+        self.border_les_chemins()
         return self
+
+    def border_les_chemins(self):
+        """Des pierres au bord des chemins, par poignées : celles qu'on a ôtées du passage."""
+        hasard = np.random.default_rng(self.graine + 7)
+        for route, (_, ligne) in zip(self.recette.get("routes", []), self.lignes):
+            demi = route.get("chemin", route.get("largeur", 4.0)) / 2
+            fine = courbe(ligne[:, :2], 1.0)
+            sens = np.gradient(fine, axis=0)
+            sens /= np.linalg.norm(sens, axis=1, keepdims=True) + 1e-9
+            for i in np.flatnonzero(hasard.uniform(size=len(fine)) < route.get("pierres", 0.1)):
+                cote = hasard.choice([-1, 1])
+                for _ in range(hasard.integers(1, 5)):
+                    ecart = cote * demi * hasard.uniform(0.85, 1.9)
+                    x, z = fine[i] + [-sens[i][1] * ecart, sens[i][0] * ecart] + sens[i] * hasard.normal(0, 0.7)
+                    if self.en(self.h, x, z) > self.eau + 0.2:
+                        self.decor.append([str(hasard.choice(PIERRES)), round(x, 2), round(z, 2), int(hasard.integers(360)),
+                                           round(0.18 + 0.4 * hasard.uniform() ** 2, 2)])
 
     def ecrire(self):
         d = IMAGES / self.nom
@@ -444,6 +481,7 @@ class Fabrique:
             (DONNEES / self.nom / "voie.json").write_text(json.dumps({
                 "_": "Écrit par outils/mondes/fabriquer.py : la voie ferrée, une boucle, [x, hauteur, z] tous les 12 m.",
                 "boucle": True, "points": [[round(x, 1), round(y, 2), round(z, 1)] for x, z, y in v.tolist()]}, ensure_ascii=False) + "\n")
+        Image.fromarray(np.uint8(self.sentiers.clip(0, 4) * 63.75 + 0.5)).save(d / "chemins.png", optimize=True)
         Image.fromarray(np.uint8(np.clip(self.teinte * 127.5, 0, 255))).resize((256, 256), Image.LANCZOS).save(d / "teintes.png")
 
 
