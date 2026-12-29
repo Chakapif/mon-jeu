@@ -93,8 +93,9 @@ func _un_siege(graine: int) -> void:
 	var vie_du_coffre := 1.0
 	var vie_en_tout := [0]
 	var compter := func(noeud: Node) -> void:
-		if noeud.is_in_group("ennemis"):
-			(func() -> void: vie_en_tout[0] += noeud.personnage.obtenir_pv_max()).call_deferred()
+		(func() -> void:  # une fois préparé : son groupe et sa vie
+			if noeud.is_in_group("ennemis"):
+				vie_en_tout[0] += noeud.personnage.obtenir_pv_max()).call_deferred()
 	_siege.child_entered_tree.connect(compter)
 	var images := 0
 	var vague := 0
@@ -168,6 +169,8 @@ func _jouer(delta: float) -> void:
 
 # Celui qui frappe le coffre d'abord, sinon le plus près, s'il n'est pas trop loin.
 func _qui_presse(debout: Array) -> Node3D:
+	if not is_instance_valid(_siege.cible()):  # le siège vient de finir
+		return null
 	var choisi: Node3D = null
 	var au_mieux := VOIT
 	for ennemi: Node3D in debout:
