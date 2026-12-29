@@ -12,6 +12,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 
 var _echecs := 0
+var _au_bout := false  # une erreur de script arrête une étape sans compter d'échec
 var _scene: Node
 var _joueur: CharacterBody3D
 var _perso: Personnage
@@ -58,6 +59,7 @@ func _lancer() -> void:
 	await _un_arbre()
 	await _la_colline()
 	await _le_retour()
+	_verifier(_au_bout, "le test est allé jusqu'au bout")
 
 	DirAccess.remove_absolute(_carnet._chemin_fichier)
 	print("=== %d échec(s) ===" % _echecs)
@@ -219,6 +221,7 @@ func _un_arbre() -> void:
 
 
 func _la_colline() -> void:
+	_perso.immortel = true  # les squelettes d'en bas viennent le frapper pendant qu'il regarde
 	var reponse := Commandes.executer("/rocher")
 	await _images(20)
 	var rocher: Node3D = _rochers.rochers[0]
@@ -254,6 +257,8 @@ func _le_retour() -> void:
 	await _poser(Vector3(60.0, 0.0, 60.0))
 	await _images(70)
 	_verifier(rocher.a_sa_place(), "loin de lui, il retrouve le haut de la colline")
+	_perso.immortel = false
+	_au_bout = true
 
 
 # --- Aides ---------------------------------------------------------------------
