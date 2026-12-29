@@ -18,10 +18,12 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/sol_lande.json"
 const SOL := preload("res://scripts/sol_lande.gdshader")
 const HERBE := preload("res://scripts/herbe_lande.gdshader")
 const EAU := preload("res://scripts/eau_lande.gdshader")
+const Dome := preload("res://scripts/dome_magique.gd")
 ## Autant que dans herbe_lande.gdshader. Au-delà, la plus ancienne s'efface.
 const MARQUES := 16
 
-@export var carte: NodePath = ^"../.."
+## La carte à couvrir. Vide : la scène où ce nœud est posé.
+@export var carte: NodePath
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 var herbe: MultiMeshInstance3D
@@ -35,7 +37,7 @@ func _ready() -> void:
 	set_process(false)
 	if not Catalogue.systeme_actif(SYSTEME):
 		return
-	var racine := get_node(carte)
+	var racine := owner if carte.is_empty() else get_node(carte)
 	var terrain := racine.get_node("Terrain")
 	var matiere_sol := _matiere(SOL, reglages["sol"])
 	_matiere_herbe = _matiere(HERBE, reglages["herbe"])
@@ -207,6 +209,7 @@ func _semer() -> void:
 	herbe.custom_aabb = _etendue.grow(20.0)  # la vraie place de chaque touffe est dans le shader
 	herbe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	herbe.material_override = _matiere_herbe
+	herbe.add_to_group(Dome.PAS_UN_OBSTACLE)  # la longue-vue regarde à travers
 	add_child(herbe)
 
 
