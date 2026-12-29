@@ -12,8 +12,7 @@
 		"tenue": {"repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "visee": "Ranged_Bow_Aiming_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true},
 		"degats": 10
 	},
-	{ "id": "epee", "rotation_degres": [0, 180, 0] },
-	{ "id": "hache", "rotation_degres": [0, 150, 0], "degats": 10 },
+	{ "id": "hache", "degats": 10 },
 	{ "id": "dague", "degats": 10 },
 	{ "id": "baton", "degats": 10 },
 	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },

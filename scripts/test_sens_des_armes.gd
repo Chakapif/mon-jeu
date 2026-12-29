@@ -25,11 +25,18 @@ func _lancer() -> void:
 	await _tester_les_armes_du_heros()
 	await _tester_les_armes_des_pnj()
 	_scene.free()
+	# Sur la carte de jeu, seuls la hache de combat et le sabre sont redressés (#254).
+	print("\n== Carte de jeu ==")
+	await _ouvrir("res://scenes/main.tscn")
+	await _tester_les_armes_du_heros(["hache", "epee"])
+	await _tester_les_armes_des_pnj(["squelette_guerrier", "squelette_bretteur"])
+	_scene.free()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
 
 
-func _tester_les_armes_du_heros() -> void:
+# [param seulement] : les identifiants à regarder ; vide : tous.
+func _tester_les_armes_du_heros(seulement := []) -> void:
 	print("\n-- Le héros --")
 	(_joueur.get_node("ArbreAnimation") as AnimationTree).active = false
 	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
@@ -40,6 +47,8 @@ func _tester_les_armes_du_heros() -> void:
 		if place == "bouclier" and objet["type"] != "armure":
 			continue  # le livre du magicien ne se lève pas
 		var id: String = objet["id"]
+		if not seulement.is_empty() and not id in seulement:
+			continue
 		var pareilles := true
 		for rarete: Dictionary in Catalogue.lister_raretes():
 			var fiche := Catalogue.obtenir_objet("%s:%s" % [id, rarete["id"]])
@@ -51,21 +60,25 @@ func _tester_les_armes_du_heros() -> void:
 		await _images(2)
 		var piece: Node3D = _squelette(_joueur).get_node("Equipement_" + place).get_child(0)
 		var visee: String = objet["tenue"].get("visee", "")
-		var clips := ["vie/1H_Melee_Attack_Chop", "vie/1H_Melee_Attack_Slice_Diagonal", "vie/2H_Melee_Attack_Chop"]
+		# Sans « animations_vivantes » (carte de jeu), combat_joueur.gd joue lui-même les
+		# gestes : les deux coups des capacités, sans l'enchaînement.
+		var vivant := Catalogue.systeme_actif("animations_vivantes")
+		var clips := ["vie/1H_Melee_Attack_Chop", "vie/1H_Melee_Attack_Slice_Diagonal", "vie/2H_Melee_Attack_Chop"] \
+			if vivant else ["combat/1H_Melee_Attack_Chop", "combat/2H_Melee_Attack_Chop"]
 		if visee != "":
-			clips = ["vie/" + visee]
+			clips = [("vie/" if vivant else "combat/") + visee]
 		elif place == "bouclier":
-			clips = ["vie/Blocking"]
+			clips = ["vie/Blocking" if vivant else "combat/Blocking"]
 		for clip: String in clips:
 			_verifier_le_sens(id, piece, lecteur, clip)
 		_donnees.desequiper(place)
 		await _images(1)
 
 
-func _tester_les_armes_des_pnj() -> void:
+func _tester_les_armes_des_pnj(seulement := []) -> void:
 	print("\n-- Les PNJ --")
 	for pnj: Dictionary in Catalogue.lister_pnjs():
-		if pnj["equipement"].is_empty():
+		if pnj["equipement"].is_empty() or not seulement.is_empty() and not pnj["id"] in seulement:
 			continue
 		var e := _ennemi(pnj["id"])
 		await _images(3)
@@ -82,6 +95,9 @@ func _verifier_le_sens(qui: String, piece: Node3D, lecteur: AnimationPlayer, cli
 	var modele := piece.scene_file_path.get_file().get_basename()
 	var nom := "%s, %s, %s" % [qui, modele, clip.get_file()]
 	var geste := clip.get_file()
+	if not lecteur.has_animation(clip):  # sinon on mesurerait une autre pose
+		_verifier(false, "%s : le geste %s n'existe pas ici" % [nom, clip])
+		return
 	if AVANTS.has(modele):
 		var avant: Vector3 = AVANTS[modele]
 		var tir := avant != Vector3.BACK or modele.contains("rossbow")
