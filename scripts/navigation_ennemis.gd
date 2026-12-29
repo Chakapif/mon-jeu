@@ -252,8 +252,7 @@ func _poser() -> void:
 	_posee = true
 	_base.clear()
 	_rustines.clear()
-	for cle in _trous.keys():
-		_combler(cle)
+	_combler(_trous.keys())
 	_appliquer()
 	if _a_refaire and is_inside_tree():  # la carte a pu se fermer pendant le calcul
 		_a_refaire = false
@@ -264,9 +263,14 @@ func _poser() -> void:
 ## trou qu'il avait laissé, sans recalculer la carte. [param centre] est son
 ## pied, [param rayon] le sien. Sa collision doit déjà être désactivée.
 func ouvrir(cle: Variant, centre: Vector3, rayon: float) -> void:
-	_trous[cle] = {"centre": centre, "rayon": rayon}
-	if _posee:
-		_combler(cle)
+	ouvrir_ensemble({cle: {"centre": centre, "rayon": rayon}})
+
+
+## Pareil pour plusieurs à la fois : la carte n'est parcourue qu'une fois.
+func ouvrir_ensemble(trous: Dictionary) -> void:
+	_trous.merge(trous, true)
+	if _posee and not trous.is_empty():
+		_combler(trous.keys())
 		_appliquer()
 
 
@@ -403,27 +407,38 @@ func fermer_passage(cle: String) -> void:
 
 # Le bord du trou (arêtes d'un seul polygone, près du tronc) est relié au centre
 # par des triangles. Une arête qu'un autre obstacle sépare du centre reste telle.
-func _combler(cle: Variant) -> void:
+func _combler(cles: Array) -> void:
+	if cles.is_empty():
+		return
 	if _base.is_empty():
 		for i in _maillage.get_polygon_count():
 			_base.append(_maillage.get_polygon(i))
+	var aretes := {}  # [petit, grand] -> [de, vers], seulement celles d'un bord
+	for i in _maillage.get_polygon_count():
+		_compter_les_aretes(_maillage.get_polygon(i), aretes)
+	for cle in cles:
+		_combler_un_trou(cle, aretes)
+
+
+# Une arête vue deux fois est entre deux polygones : elle n'est au bord de rien.
+static func _compter_les_aretes(polygone: PackedInt32Array, aretes: Dictionary) -> void:
+	for j in polygone.size():
+		var a := polygone[j]
+		var b := polygone[(j + 1) % polygone.size()]
+		var paire := Vector2i(mini(a, b), maxi(a, b))
+		if not aretes.erase(paire):
+			aretes[paire] = [a, b]
+
+
+func _combler_un_trou(cle: Variant, aretes: Dictionary) -> void:
 	var centre: Vector3 = _trous[cle]["centre"]
 	var portee: float = _trous[cle]["rayon"] + _maillage.agent_radius + 2.0 * CASE
 	var sommets := _maillage.get_vertices()
-	var aretes := {}  # [petit, grand] -> [de, vers], ou [] si partagée
-	for i in _maillage.get_polygon_count():
-		var polygone := _maillage.get_polygon(i)
-		for j in polygone.size():
-			var a := polygone[j]
-			var b := polygone[(j + 1) % polygone.size()]
-			var paire := Vector2i(mini(a, b), maxi(a, b))
-			aretes[paire] = [] if aretes.has(paire) else [a, b]
 	var bord: Array = []
 	var hauteur := 0.0
 	var espace := (_racine as Node3D).get_world_3d().direct_space_state
 	for arete in aretes.values():
-		if arete.is_empty() or not (_proche(sommets[arete[0]], centre, portee)
-				and _proche(sommets[arete[1]], centre, portee)):
+		if not (_proche(sommets[arete[0]], centre, portee) and _proche(sommets[arete[1]], centre, portee)):
 			continue
 		var milieu: Vector3 = (sommets[arete[0]] + sommets[arete[1]]) / 2.0
 		var rayon := PhysicsRayQueryParameters3D.create(centre + Vector3.UP,
@@ -445,6 +460,7 @@ func _combler(cle: Variant) -> void:
 	# Posés tout de suite : un trou voisin doit voir ce bord-ci comme fermé.
 	for triangle in triangles:
 		_maillage.add_polygon(triangle)
+		_compter_les_aretes(triangle, aretes)
 
 
 func _proche(sommet: Vector3, centre: Vector3, portee: float) -> bool:
