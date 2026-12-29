@@ -133,6 +133,7 @@ func _tester_le_voleur() -> void:
 	_verifier(voleur != null, "essai : le gobelin voleur arrive")
 	if voleur == null:
 		return
+	voleur.fuite_s = -60.0  # les mains vides, sa fuite ne dure que quelques secondes
 	voleur._passer_a(voleur.Phase.FUITE)
 	await _physique(70)  # son élan du départ passé
 	voleur.global_position = AU_FOND + Vector3.UP * 0.3

@@ -145,8 +145,9 @@ static func vue_de_meteorite(arbre: SceneTree, ancienne: GDScript) -> GDScript:
 	return load("res://scripts/signes/meteorite_relief.gd")
 
 
+## [param arbre] : null quand le héros gagne un niveau hors de la carte, pendant qu'elle change.
 static func scene_de_niveau(arbre: SceneTree, ancienne: PackedScene) -> PackedScene:
-	if not actif() or arbre.get_first_node_in_group("beaux_sorts") == null:
+	if not actif() or arbre == null or arbre.get_first_node_in_group("beaux_sorts") == null:
 		return ancienne
 	return load("res://scenes/effets/montee_niveau_volutes.tscn")
 

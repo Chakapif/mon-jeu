@@ -12,6 +12,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
 const ObjetAuSol := preload("res://scripts/objet_au_sol.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const NOUVEAUX := "res://assets/objets/"
 const DONNEES := "res://scripts/bdd/data/"
 ## Les anciens modèles : [largeur, hauteur] en m, mesurés dans leur fichier.
@@ -142,7 +143,7 @@ func _tester_au_sol() -> void:
 			fautes["flotte"].append("%s (%.2f m)" % [objet["id"], boite.position.y])
 		if (str(objet["emplacement"]) != "" or objet["type"] == "outil") and boite.size.y > 0.75:
 			fautes["trop haut"].append("%s (%.2f m)" % [objet["id"], boite.size.y])
-		if pose.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == null):
+		if _mailles(pose).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == null):
 			fautes["reflet"].append(objet["id"])
 		pose.free()
 	for faute: String in fautes:
@@ -254,10 +255,16 @@ func _vient_de(noeud: Node, quoi: String) -> bool:
 	return noeud.scene_file_path == ObjetsRealistes.fiche()["decors"].get(quoi, "")
 
 
+# Ses maillages, sans le signe qui flotte au-dessus (signes_realistes).
+func _mailles(noeud: Node) -> Array:
+	return (noeud.find_children("*", "MeshInstance3D", true, false) + ([noeud] if noeud is MeshInstance3D else [])) \
+		.filter(func(maille: Node) -> bool: return maille.name != Signes.NOM)
+
+
 # La boîte des maillages visibles, dans le monde, au plus juste.
 func _boite(noeud: Node) -> AABB:
 	var boite := AABB()
-	for maille: MeshInstance3D in noeud.find_children("*", "MeshInstance3D", true, false) + ([noeud] if noeud is MeshInstance3D else []):
+	for maille: MeshInstance3D in _mailles(noeud):
 		for point in maille.mesh.get_faces():
 			var ici := maille.global_transform * point
 			boite = AABB(ici, Vector3.ZERO) if boite == AABB() else boite.expand(ici)

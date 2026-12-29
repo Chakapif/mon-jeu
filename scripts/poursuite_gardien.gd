@@ -70,10 +70,11 @@ func au_sec(point: Vector3) -> bool:
 	return y != null and y > PlaceDeCombat.NIVEAU_EAU
 
 
-## Vrai si, en bas, il peut se battre contre qui se tient là.
+## Vrai si, en bas, il peut se battre contre qui se tient là. Mesuré du sol, pas de son corps :
+## la Tisseuse bondit à 4 m, et son attaque s'annulait en plein saut.
 func a_portee(point: Vector3) -> bool:
 	return Bulle.distance_a_plat(point, _g.global_position) <= float(_reglages["lache_m"]) \
-		and absf(point.y - _g.global_position.y) < PLUS_BAS and au_sec(point)
+		and absf(point.y - _g.centre_ile.y) < PLUS_BAS and au_sec(point)
 
 
 func _guetter(delta: float, joueur: CharacterBody3D) -> bool:
