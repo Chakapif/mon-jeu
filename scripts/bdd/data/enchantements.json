@@ -1,0 +1,32 @@
+{
+	"_lisez_moi": "Les enchantements de Mélusine (système « enchantements », carte d'essai). Un seul par pièce ; il reste sur elle, écrit à la fin de sa clé : « epee:rare:25:force:brulure ». ARMURES ET BIJOUX : « points » d'une des six caractéristiques, multipliés par le « poids » de l'emplacement (caracteristiques.json) et par le niveau de la pièce. ARMES : un pouvoir, déclenché par les coups qui touchent. PRIX : « part_du_prix » du prix d'achat de la pièce, plus un objet du sac sacrifié. Valeurs provisoires : le game designer tranche.",
+	"points": 6,
+	"part_du_prix": 0.5,
+	"_pouvoirs": "« effet » : le texte montré, où %s reprend « montre ». Réglés pour ne presque pas raccourcir un combat de boss : contre un seul ennemi, seule la brûlure ajoute des dégâts.",
+	"pouvoirs": [
+		{
+			"id": "brulure", "nom": "Braise", "couleur": "#ff8a3c",
+			"icone": "res://assets/icones/talents/feu_ardent.svg",
+			"effet": "Chaque coup met le feu : %s %% de ses dégâts en plus, en 3 secondes.", "montre": "3",
+			"part_degats": 0.03, "duree_s": 3.0, "pas_s": 0.5
+		},
+		{
+			"id": "givre", "nom": "Givre", "couleur": "#7fd4ff",
+			"icone": "res://assets/icones/objets/fiole_givre.svg",
+			"effet": "Un coup ralentit l'ennemi de %s %% pendant 2 secondes. Un boss résiste.", "montre": "40",
+			"part_vitesse": 0.6, "duree_s": 2.0, "repos_s": 8.0
+		},
+		{
+			"id": "soif", "nom": "Soif", "couleur": "#e0455e",
+			"icone": "res://assets/icones/objets/potion_vie.svg",
+			"effet": "Un coup rend %s %% de la vie maximale, une fois toutes les 2 secondes.", "montre": "0,5",
+			"part_vie": 0.005, "repos_s": 2.0
+		},
+		{
+			"id": "eclair", "nom": "Éclair", "couleur": "#a9cdff",
+			"icone": "res://assets/icones/capacites/foudre.svg",
+			"effet": "Un coup saute sur deux autres ennemis proches : %s %% de ses dégâts chacun.", "montre": "25",
+			"part_degats": 0.25, "ennemis": 2, "portee_m": 7.0, "repos_s": 2.0
+		}
+	]
+}
