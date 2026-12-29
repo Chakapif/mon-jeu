@@ -166,11 +166,6 @@ func _ready() -> void:
 		_raccorder_les_styles()
 
 
-## Un monde (scripts/monde/carte_monde.gd) y met chaque chose à sa place.
-func _ajouter_au_decor(ajout: Node3D) -> void:
-	add_child(ajout)
-
-
 # Chevalier, elfe et magicien (#239) : voir styles.gd.
 func _raccorder_les_styles() -> void:
 	var combat := $Player/CombatJoueur
@@ -190,6 +185,11 @@ func _exit_tree() -> void:
 		get_node("/root/Debug").regler_terminal(false)
 		get_node("/root/Debug").regler_porte(false)
 	get_node("/root/Exemplaires").fermer()  # après Player, qui vient d'écrire la partie
+
+
+## Un monde (scripts/monde/carte_monde.gd) y met chaque chose à sa place.
+func _ajouter_au_decor(ajout: Node3D) -> void:
+	add_child(ajout)
 
 
 ## La boutique et les talents du maître d'armes s'ouvrent depuis le dialogue ; un

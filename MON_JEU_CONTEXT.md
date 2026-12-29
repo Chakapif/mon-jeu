@@ -126,19 +126,6 @@ Ce qui s'allume par système est dans `scripts/bdd/data/essai/systemes.json`, le
 
 Limites connues : Cethiel n'atteint pas un joueur perché sur l'escalier ou les îles ; la durée de 2 minutes contre lui est un calcul, pas une mesure.
 
-### Les terres du Nord : la nouvelle grande carte, en essai
-
-`scenes/mondes/nord.tscn` hérite de la carte d'essai : mêmes systèmes, mêmes réglages, sans copie. Tout ce qui lui est propre est dans des données (`scripts/bdd/data/mondes/`, mode d'emploi : `LISEZMOI.md` ; relief : `outils/mondes/README.md`).
-
-- 1024 x 1024 m, en cercle autour du lac. Le départ est sur une colline au sud ; le lac est à 20 s de course, une région à chaque horizon. 112 m autour du lac restent sans arbre, pour les combats de dragons.
-- La forteresse et la gare n'ont pas bougé. Le reste de la carte d'essai s'est déplacé par groupes (`lieux.json`, genre `groupe`) : `Monde.ici(point)` traduit une ancienne place.
-- `carte_monde.gd` retire l'ancien terrain et ses ennemis, puis construit : `terrain_monde.gd` (sol, eau, bords), `decor_monde.gd` (arbres et rochers), `poser_lieux.gd` (lieux).
-- Les 97 ennemis sont dans `postes_ennemis.json` du monde, sans hauteur : ils se posent sur le sol.
-- `troupeau.gd` : la harde du lac fuit le héros, et s'en va dès qu'un boss se bat à moins de 170 m.
-- `voie.json` : une voie ferrée de ceinture et sept arrêts, tracés et terrassés. Il n'y a encore ni rails ni train.
-- `Navigation.chemin()` s'arrête après 4096 polygones : assez pour un ennemi. Pour un trajet d'un bout à l'autre, `chemin_complet()`.
-- Test : `test_carte_nord.gd`. Il ouvre aussi les trois autres cartes, pour prouver qu'elles ne changent pas.
-
 ### Jeanzantest : chevalier, elfe et magicien ([#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
 Toute la carte d'essai (vague 10, sorcier, îles, Cethiel), plus quatre systèmes : `styles`, `ameliorations`, `assauts` (les vagues du château) et `touche_5_etourdi`. Ses réglages sont dans `scripts/bdd/data/jeanzantest/`, appliqués par-dessus ceux de l'essai (`"reglages": "essai+jeanzantest"` dans `cartes.gd`). Chiffres provisoires dans `styles.json`, `ameliorations.json` et `capacites.json`.

@@ -48,6 +48,18 @@ float bord(float poids, vec3 c) {
 	return smoothstep(0.35, 0.65, poids + (dot(c, vec3(0.333)) - 0.4) * 0.5);
 }
 
+// De loin, la même image répétée ferait un damier : deux grandes tailles la remplacent.
+vec3 lire_roche(vec2 q, float loin) {
+	vec3 c = vec3(0.0);
+	if (loin < 1.0) {
+		c += texture(roche, q).rgb * (1.0 - loin);
+	}
+	if (loin > 0.0) {
+		c += texture(roche, q * 0.19).rgb * (0.5 + 3.5 * texture(roche, q.yx * 0.047).g) * loin;
+	}
+	return c;
+}
+
 void fragment() {
 	vec2 p = local.xz;
 	vec3 n = normalize(n_local);
@@ -68,11 +80,22 @@ void fragment() {
 	}
 	if (r > 0.02) {
 		// Sur une paroi, l'image se lit de côté : vue du dessus, elle s'étirerait.
-		vec2 q = mix(p, vec2(abs(n.x) > abs(n.z) ? local.z : local.x, -local.y), step(0.75, raide)) / roche_taille;
-		vec3 c = texture(roche, q).rgb;
+		vec3 cotes = max(pow(abs(n), vec3(4.0)) - 0.03, 0.0);
+		cotes /= cotes.x + cotes.y + cotes.z;
+		float loin = smoothstep(50.0, 190.0, -VERTEX.z);
+		vec3 c = vec3(0.0);
+		vec3 rr = vec3(0.0);
+		for (int i = 0; i < 3; i++) {
+			if (cotes[i] <= 0.0) {
+				continue;
+			}
+			vec2 q = (i == 1 ? p : vec2(i == 0 ? local.z : local.x, -local.y)) / roche_taille;
+			c += cotes[i] * lire_roche(q, loin);
+			rr += cotes[i] * (texture(roche_relief, q).xyz * 2.0 - 1.0);
+		}
 		float k = bord(r, c) * (1.0 - m.r);
 		col = mix(col, teinter(c, roche_teinte), k);
-		rel = mix(rel, texture(roche_relief, q).xyz * 2.0 - 1.0, k);
+		rel = mix(rel, rr * (1.0 - loin * 0.85), k);
 	}
 	if (m.a > 0.02) {
 		vec3 c = texture(speciale, p / speciale_taille).rgb;
