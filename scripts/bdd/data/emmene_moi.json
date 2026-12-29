@@ -28,6 +28,7 @@
 		{"id": "pont", "noms": ["pont des iles"], "nom": "au premier pont des îles", "pont": 1, "iles": true},
 		{"id": "camp", "noms": ["squelettes", "camp des squelettes"], "nom": "en vue du camp des squelettes", "noeud": "Ennemis/SqueletteGauche1", "de_m": 26.0},
 		{"id": "terriers", "noms": ["terrier", "gobelin", "terriers du gobelin"], "nom": "près d'un terrier du gobelin", "groupe": "terriers"},
-		{"id": "sorcier", "noms": ["portail", "portail du sorcier"], "nom": "devant le lieu du sorcier", "vivant": "sorcier"}
+		{"id": "sorcier", "noms": ["portail", "portail du sorcier"], "nom": "devant le lieu du sorcier", "vivant": "sorcier"},
+		{"id": "orages", "noms": ["orage", "cercle", "cercle des orages", "gardien des orages"], "nom": "devant le cercle des orages", "vivant": "orages"}
 	]
 }
