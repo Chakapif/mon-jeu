@@ -7,7 +7,8 @@ extends SceneTree
 ## vraie mort. Le jeu est voulu dur : l'habile tient souvent la nuit, le moyen environ une fois sur
 ## deux, le maladroit presque jamais. Chaque nuit a son propre tirage. Code 1 si échec.
 ## Le héros a la tenue que reçoit une partie neuve (grand_siege/tenue.gd), et sa barre d'essai.
-## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun. « -- jusqua=200 » : on arrête à cette
+## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun ;
+## « -- graine=20 » : d'autres tirages. « -- jusqua=200 » : on arrête à cette
 ## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- coup=0.2 vie=1.5
 ## tours=0.8 entrent=5 grimpe=5 mort=0.2 » : pour doser, sans toucher aux données (voir _doser).
 
@@ -39,9 +40,12 @@ func _tout() -> void:
 	Catalogue.choisir_reglages("essai+mondes/grand_siege")
 	var demandes := OS.get_cmdline_user_args()
 	var nuits := NUITS
+	var premiere := 11
 	for d in demandes:
 		if d.begins_with("nuits="):
 			nuits = d.trim_prefix("nuits=").to_int()
+		if d.begins_with("graine="):
+			premiere = d.trim_prefix("graine=").to_int()
 		if d.begins_with("jusqua="):
 			_jusqua = d.trim_prefix("jusqua=").to_float()
 		for quoi in ["coup", "vie", "tours", "entrent", "grimpe", "mort"]:
@@ -53,7 +57,7 @@ func _tout() -> void:
 			continue
 		bilans[nom] = []
 		for k in nuits:
-			bilans[nom].append(await _une_nuit(nom, 11 + k))
+			bilans[nom].append(await _une_nuit(nom, premiere + k))
 	if _jusqua == INF:
 		_juger(bilans, nuits)
 	else:
