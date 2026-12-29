@@ -127,11 +127,15 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	cible.blesse.connect(func(_degats: int) -> void:
 		if etat == Etat.VOL and cible.personnage.obtenir_pv() <= 1:
 			_devenir_un_oeuf())
+	cible.blesse.connect(func(degats: int) -> void:
+		if not oiseaux.is_empty():
+			oiseaux[0].corps.encaisser(float(degats) / cible.personnage.obtenir_pv_max()))
 	punitions.commencee.connect(func(_joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
 		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
 	attaques.pare.connect(_sur_parade)
 	for joueur in joueurs:
 		_accueillir(joueur)
+	_noter("corps du Phénix : %s" % ("l'aigle brûlé" if Catalogue.systeme_actif(Phenix.SYSTEME) else "formes simples"))
 	_commencer_vie()
 
 
@@ -198,6 +202,7 @@ func _joueur_au_hasard() -> Node3D:
 func _sur_touche(joueur: Node3D, quoi: String) -> void:
 	match quoi:
 		"aile":
+			oiseaux[0].corps.geste("frappe")
 			if _punir(joueur, "air", "aile"):
 				# Projeté : il dirige sa chute, et retombe sur une pierre neuve.
 				Attaques.projeter(joueur, float(fiche["attaques"]["aile"]["projette"]))
@@ -309,7 +314,7 @@ func _s_envoler(ouverture := []) -> void:
 	_jaillis = 0
 	_pare = false
 	_bas = 0.0
-	_oublier_les_oiseaux()
+	_oublier_les_oiseaux("echappe")
 	for n in 1 + int(reglage()["mirages"]):
 		var o := Oiseau.new()
 		o.vrai = n == 0
@@ -321,13 +326,15 @@ func _s_envoler(ouverture := []) -> void:
 		var place := _place_au_hasard()
 		o.corps.position = Vector3(place.x, _hauteur(o), place.y)
 		o.but = _place_au_hasard()
+		o.corps.geste("renait")
 		oiseaux.append(o)
 	cible.apparence = oiseaux[0].corps
 
 
-func _oublier_les_oiseaux() -> void:
+# [param comment] : ce qu'on voit de son départ (phenix.gd, quitter()).
+func _oublier_les_oiseaux(comment: String) -> void:
 	for o in oiseaux:
-		o.corps.queue_free()
+		o.corps.quitter(comment)
 	oiseaux.clear()
 
 
@@ -464,6 +471,15 @@ func _attaquer() -> void:
 	if oiseau != null:
 		oiseau.sous_la_lave = sorte == "jaillit"
 	attaques.lancer(sorte, joueur, oiseau, annonce)
+	_accompagner(sorte)
+
+
+# L'aigle fait un geste pendant l'annonce, et son moment fort tombe avec l'attaque.
+func _accompagner(sorte: String) -> void:
+	var gestes: Dictionary = ReglagesBossFinal.lire("corps_phenix")["attaques"]
+	if gestes.has(sorte) and not oiseaux[0].corps.sous_la_lave:
+		oiseaux[0].corps.geste(gestes[sorte], attaques.en_cours[-1].annonce)
+		_noter("geste « %s » pour %s, le coup dans %.1f s" % [gestes[sorte], sorte, attaques.en_cours[-1].annonce])
 
 
 # Le choc le renvoie d'où il venait, au ras de la lave : c'est en se plaçant avant le
@@ -529,6 +545,7 @@ func _pieger() -> void:
 	var corps := oiseaux[0].corps
 	corps.sous_la_lave = false
 	corps.pose = Phenix.Pose.A_TERRE
+	corps.lacher(corps.position.y - 0.6)
 	corps.position.y = 0.6
 	cible.touchable = true
 	cible.facteur = 1.0
@@ -570,7 +587,7 @@ func _devenir_un_oeuf() -> void:
 	etat = Etat.OEUF
 	attaques.tout_effacer()
 	cible.touchable = false
-	_oublier_les_oiseaux()
+	_oublier_les_oiseaux("tombe")
 	_restant = float(fiche["oeuf"]["duree_s"])
 	var places: Array = reglage()["oeufs"].duplicate()
 	var vrai := hasard.randi() % places.size()

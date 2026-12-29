@@ -88,6 +88,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Jeter un objet | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
+| Le Phénix : l'aigle brûlé | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
 | Porte du château dégagée | jouable |
@@ -1486,6 +1487,22 @@ La pioche et la hache de bûcheron existent en pierre, en cuivre, en fer, en or 
 | Chance d'en trouver un en plus sur un corps (0,04 : 4 %) | 0.04 | 0.04 | `scripts/bdd/data/qualites_outils.json` |
 | Chance d'en trouver un en plus dans un coffre | 0.15 | 0.15 | `scripts/bdd/data/qualites_outils.json` |
 | Part de chaque qualité dans ce qu'on trouve | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | { "cuivre": 60.0, "fer": 25.0, "or": 12.0, "cristal": 3.0 } | `scripts/bdd/data/qualites_outils.json` |
+
+## Le Phénix : l'aigle brûlé
+
+**État** : jouable (suivi : [#662](https://github.com/Chakapif/mon-jeu/issues/662))
+
+Dans le combat final, le Phénix a le corps d'un vrai aigle, plumes de charbon et braises. Il bat des ailes puis plane, pique, souffle, encaisse, tombe, se consume et renaît. Ses attaques ne changent pas.
+
+- **Où** : Sur le lac de lave du combat final. Ailleurs, le Phénix garde ses formes simples.
+- **Comment l'essayer** : Allumer « boss_final » dans F1, recharger la carte, puis Entrée et /plateforme feu. Pour comparer : éteindre « phenix_aigle » dans F1 et recommencer.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| taille (1 : l'envergure du combat) | 1 | 1 | `scripts/bdd/data/boss_final/corps_phenix.json` |
+| force des braises | 2.2 | 2.2 | `scripts/bdd/data/boss_final/corps_phenix.json` |
+| secondes à planer entre deux séries de battements | 2 | 2 | `scripts/bdd/data/boss_final/corps_phenix.json` |
 
 ## Miner les gros rochers à la pioche
 
