@@ -30,6 +30,7 @@
 | `boss_final/terre/sable_rides, sable_meuble` — « Ground 055 S » (https://ambientcg.com/a/Ground055S) et « Ground 093 C » (https://ambientcg.com/a/Ground093C), images réunies et réduites | Lennart Demes (ambientCG) | CC0 | aucune |
 | `boss_final/terre/sable_grain` — « Sand 03 » (https://polyhaven.com/a/sand_03), image réduite | Charlotte Baglioni (Poly Haven) | CC0 | aucune |
 | `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
+| `creatures/garlon` — « Strong Knight » (https://sketchfab.com/3d-models/9d912e0fedb44b619fbd2a083bbf174f), allégé, images réduites, gestes et épée ajoutés | DJMaesen | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Medieval Wall Torch » (Kigha) : allégée, images réduites | page dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
@@ -49,5 +50,6 @@ viennent de Poly Haven, en CC0.
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
+Le décor de Gnipa (`lieux/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
