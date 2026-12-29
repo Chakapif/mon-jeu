@@ -61,6 +61,8 @@ func _lancer() -> void:
 	await _rayon_et_griffes()
 	_etape = "pont"
 	await _sur_un_pont()
+	_etape = "eau qui bout"
+	await _eau_qui_bout()
 	_etape = "vapeur"
 	await _sur_l_eau()
 	_etape = "plaie et roche ouverte"
@@ -279,6 +281,50 @@ func _rayon_et_griffes() -> void:
 		_verifier(is_instance_valid(zone) and zone.age > 0.0, "%s : le coup est montré" % attaque[0])
 		zone.queue_free()
 		await _images(2)
+
+
+# Un mur à moitié sur l'herbe, à moitié posé à la surface du lac : l'eau bout sans flamme, l'herbe
+# brûle, et la bande dessinée reste entière.
+func _eau_qui_bout() -> void:
+	const NIVEAU := -0.6
+	const LOIN := Vector3(0.0, 0.0, 9000.0)  # aucun sol sous ces points
+	var mur := Arc.new()
+	mur.allure = (load("res://scripts/effets_dragons/mur.gd") as GDScript).new()
+	mur.allure.niveau_eau = NIVEAU
+	mur.add_child(mur.allure)
+	_scene.add_child(mur)
+	var places := PackedVector3Array()
+	var cotes := PackedVector3Array()
+	var instants := PackedFloat32Array()
+	var fume := PackedByteArray()
+	for i in 20:
+		var p := LOIN + Vector3(i, NIVEAU + 0.05 if i >= 10 else 0.6, 0.0)
+		places.append(p)
+		cotes.append(p + Vector3(0, 0, -2))
+		cotes.append(p + Vector3(0, 0, 2))
+		instants.append(2.0 + i * 0.05)
+		fume.append(1)
+	mur.poser(places, cotes, instants, {}, fume)
+	mur.avancer(1.0)
+	var dessin: Node3D = mur.allure
+	var tuiles: int = dessin._bande.multimesh.instance_count
+	var nappe: int = dessin._nappe.multimesh.instance_count
+	_verifier(nappe == 9 and tuiles == 10, "mur au bord du lac : %d tronçons d'eau, %d de terre, aucun trou" % [nappe, tuiles])
+	_verifier(dessin._vapeur.multimesh.instance_count == 10 * int(dessin.fiche["eau"]["vapeurs_par_point"]), "la vapeur monte dès l'annonce, sur l'eau seulement")
+	var avant: float = dessin._vapeur.material_override.get_shader_parameter("force")
+	mur.avancer(6.0)
+	var mouillees := 0
+	for pied: Vector3 in _pieds_des_flammes(dessin):
+		mouillees += int(pied.x > 9.5 + LOIN.x)
+	_verifier(mouillees == 0 and dessin._combien > 0, "pas une flamme sur l'eau")
+	_verifier(dessin._vapeur.material_override.get_shader_parameter("force") > avant and dessin._nappe.material_override.get_shader_parameter("force") == 1.0, "puis elle bout")
+	mur.eteindre(6.0, 1.0)
+	mur.avancer(6.5)
+	_verifier(is_equal_approx(dessin._nappe.material_override.get_shader_parameter("force"), 0.5), "elle retombe avec le feu")
+	mur.avancer(8.0)
+	_verifier(not dessin.visible, "et disparaît")
+	mur.queue_free()
+	await _images(2)
 
 
 # Le même souffle au sec, puis comme si l'eau couvrait tout.
