@@ -19,6 +19,7 @@ const ORDRES := ["dash", "blocage", "coup_rapide", "coup_puissant", "frappe_auto
 ## Un geste a commencé quand un os a tourné d'autant (degrés).
 const PARTI := 6.0
 const NET := 30.0  # et se voit franchement à partir de là
+const A_PEU_PRES := 3  # images : un vingtième de seconde
 
 var _nb := 0
 var _echecs := 0
@@ -79,6 +80,8 @@ func _ouvrir(carte: String) -> void:
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 		if ennemi.donnees.get("famille", "") == "squelette":
 			_ennemi = ennemi
+	_ennemi.personnage.definir_pv_max(1000000)  # il doit survivre à toutes les mesures
+	_ennemi.personnage.definir_pv(1000000)
 	_ciblage = _joueur.get_node("Ciblage")
 	_automatique = _combat.get_node_or_null("CoupAutomatique")
 	var pilote: Skeleton3D = _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)[0]
@@ -166,6 +169,8 @@ func _mesurer_le_heros() -> Dictionary:
 	for touche in ["", "avancer"]:
 		await _poser()
 		mesures["lame " + touche] = await _trois_coups(touche)
+	await _poser()
+	mesures["puissant"] = await _coup_puissant()
 	return mesures
 
 
@@ -173,7 +178,7 @@ func _mettre_l_ennemi_devant() -> void:
 	_ennemi.global_position = _joueur.global_position + _joueur.devant() * 1.8
 
 
-# L'arme frappe seule, trois fois : où est sa pointe à l'instant où le coup porte ?
+# L'arme frappe seule, trois fois : la lame est-elle sur l'ennemi à l'image où le coup porte ?
 func _trois_coups(touche: String) -> Array:
 	if touche != "":
 		Input.action_press(touche)
@@ -183,23 +188,54 @@ func _trois_coups(touche: String) -> Array:
 	_ciblage.attaquer(_ennemi)
 	var lames := []
 	for coup in 3:
-		var parti := false
 		for i in 150:
+			if _automatique._impact >= 0.0:
+				break
 			await _images(1)
 			_mettre_l_ennemi_devant()
-			if _automatique._impact >= 0.0:
-				parti = true
-			elif parti:
-				break
-		var pointe := _corps.global_transform * _corps.get_bone_global_pose(_corps.find_bone("handslot.r")) * Vector3(0, 0.7, 0) \
-			- _joueur.global_position
-		var devant: Vector3 = _joueur.devant()
-		var avance := pointe.dot(devant)
-		var cote := pointe.dot(devant.cross(Vector3.UP))
-		lames.append({"parti": parti, "avance": avance, "angle": rad_to_deg(atan2(cote, avance))})
-		print("  coup %d%s : pointe à %.2f m devant, %.0f° de côté" % [coup + 1, " en courant" if touche != "" else "", avance, lames[-1]["angle"]])
+		var parti: bool = _automatique._impact >= 0.0
+		lames.append((await _passage(func() -> bool: return _automatique._impact < 0.0)).merged({"parti": parti}))
+		_dire_la_lame("coup %d%s" % [coup + 1, " en courant" if touche != "" else ""], lames[-1])
 	_ciblage.perdre()
 	return lames
+
+
+# Le coup puissant se donne à deux mains.
+func _coup_puissant() -> Dictionary:
+	_combat.rendre_les_sorts()
+	_mettre_l_ennemi_devant()
+	_ciblage.choisir(_ennemi)
+	var parti: bool = _combat.lancer("coup_puissant")
+	var delai := roundi(float(Catalogue.obtenir_capacite("coup_puissant")["delai_impact"]) * 60.0)
+	var debut := Engine.get_physics_frames()
+	var lame := (await _passage(func() -> bool: return Engine.get_physics_frames() - debut >= delai)).merged({"parti": parti})
+	_dire_la_lame("coup puissant", lame)
+	_ciblage.perdre()
+	return lame
+
+
+func _dire_la_lame(coup: String, lame: Dictionary) -> void:
+	print("  %s : la lame passe %+d images après le coup, à %.2f m de l'ennemi ; au coup, %.2f m, pointe à %.2f m devant" % [
+		coup, lame["ecart"], lame["au_plus_pres"], lame["au_coup"], lame["avance"]])
+
+
+# Suit la lame jusqu'à un cinquième de seconde après le coup ([param porte] : vrai dès qu'il porte).
+func _passage(porte: Callable) -> Dictionary:
+	var distances := []
+	var au_coup := -1
+	var avance := 0.0
+	while distances.size() < 90 and (au_coup < 0 or distances.size() < au_coup + 13):
+		await _images(1)
+		_mettre_l_ennemi_devant()
+		var main := _corps.global_transform * _corps.get_bone_global_pose(_corps.find_bone("handslot.r"))
+		var pointe := main * Vector3(0, 0.7, 0)
+		var buste := _ennemi.global_position + Vector3.UP
+		distances.append(Geometry3D.get_closest_point_to_segment(buste, main.origin, pointe).distance_to(buste))
+		if au_coup < 0 and porte.call():
+			au_coup = distances.size() - 1
+			avance = (pointe - _joueur.global_position).dot(_joueur.devant())
+	return {"ecart": distances.find(distances.min()) - au_coup, "au_plus_pres": distances.min(),
+		"au_coup": distances[au_coup], "avance": avance}
 
 
 # À quelle vitesse le pied posé glisse-t-il sur le sol (m/s, médiane) ?
@@ -286,9 +322,14 @@ func _comparer(avant: Dictionary, apres: Dictionary) -> void:
 			and apres[id]["net"] <= avant[id]["net"], "%s : bouge dès l'image %d, contre %d avant ; net à la %d, contre %d" % [
 				id, apres[id]["depart"], avant[id]["depart"], apres[id]["net"], avant[id]["net"]])
 	for touche in ["", "avancer"]:
-		_verifier(apres["lame " + touche].all(func(l: Dictionary) -> bool:
-			return l["parti"] and l["avance"] > 0.7 and absf(l["angle"]) < 40.0),
-			"les trois coups portent devant lui%s" % (", même en courant" if touche != "" else ""))
+		_verifier(apres["lame " + touche].all(_au_bon_moment),
+			"les trois coups : la lame passe à l'image où ils portent, à %d près%s" % [A_PEU_PRES, " (en courant)" if touche != "" else ""])
+	_verifier(_au_bon_moment(apres["puissant"]), "le coup puissant, à deux mains : pareil")
+
+
+# La lame passe sur l'ennemi quand le coup porte, et elle est devant le héros.
+static func _au_bon_moment(lame: Dictionary) -> bool:
+	return lame["parti"] and absi(lame["ecart"]) <= A_PEU_PRES and lame["avance"] > 0.7
 
 
 # La suite de trois coups, et la lame devant à l'instant du coup.
