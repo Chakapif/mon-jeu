@@ -124,6 +124,8 @@ var incantation_en_moins := 0.0
 ## Vrai : un courant l'emporte (boss_final/eau/conduite.gd). Il monte et descend avec lui :
 ## ses coups se mesurent dans les trois dimensions, comme en vol.
 var porte := false
+## Mètres de plus pour ses coups de près, tant que ce courant l'emporte.
+var allonge := 0.0
 ## Vrai : lutter contre ce courant ne coupe pas un sort.
 var incante_en_tournant := false
 ## Vrai : le bouclier et le dash suspendent un sort au lieu de le couper. Il reprend après,
@@ -1128,7 +1130,7 @@ func _a_portee(ennemi: Node3D, portee: float, hauteur := HAUTEUR_MELEE) -> bool:
 	# En vol, l'épée se mesure dans les trois dimensions.
 	if _en_vol_de_combat() or porte:
 		return _joueur.global_position.distance_to(ennemi.global_position) \
-			- _epaisseur(ennemi) <= portee
+			- _epaisseur(ennemi) <= portee + allonge
 	return _distance(ennemi) <= portee \
 		and absf(ennemi.global_position.y - _joueur.global_position.y) < hauteur
 

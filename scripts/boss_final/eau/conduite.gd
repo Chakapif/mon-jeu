@@ -153,6 +153,7 @@ func direction() -> Vector3:
 func dire_porte(oui: bool) -> void:
 	var combat := joueur.get_node("CombatJoueur")
 	combat.porte = oui
+	combat.allonge = float(reglages.get("allonge_m", 0.0)) if oui else 0.0
 	combat.incante_en_tournant = oui and reglages.get("sort_en_tournant", false)
 	combat.reprend_son_sort = oui and reglages.get("sort_suspendu_par_un_geste", false)
 
