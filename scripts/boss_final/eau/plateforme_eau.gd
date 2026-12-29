@@ -656,9 +656,10 @@ func _avancer_les_gestes(delta: float) -> void:
 			continue
 		if geste["age"] < float(fiche["oursins"]["lame_apres_s"]):
 			continue
+		var portee: float = float(attaque["portee"]) + conduite.joueur.get_node("CombatJoueur").allonge
 		for elan in oursins.elans:
 			var ecart: float = conduite.joueur.global_position.distance_to(elan.cible.global_position)
-			if elan.cible.touchable and ecart <= float(attaque["portee"]) + elan.cible.rayon_corps:
+			if elan.cible.touchable and ecart <= portee + elan.cible.rayon_corps:
 				_gestes.erase(geste)
 				get_node("/root/Debug").annoncer_coup(attaque["id"])
 				CoupDonne.porter(elan.cible, get_node("/root/Joueur").personnage.degats_de(
