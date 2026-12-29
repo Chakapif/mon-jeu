@@ -8,7 +8,6 @@ extends "res://scripts/liste_par_emplacement.gd"
 ## Un autre objet vient d'être choisi.
 signal change
 
-
 var _groupe: ButtonGroup
 var _argent := 0
 
