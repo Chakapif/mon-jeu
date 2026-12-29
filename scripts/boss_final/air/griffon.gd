@@ -51,6 +51,7 @@ const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Frappe := preload("res://scripts/boss_final/air/frappe.gd")
 ## Du milieu du corps à ses pattes, posé.
 const HAUTEUR_POSE := 1.9
+const ALLURE_DRESSE := 5.0  # mètres par seconde
 const MONTEE_S := 1.4  # le temps de prendre de la hauteur, bien visible
 const DESCENTE_S := 1.4  # du ciel au Nid
 ## Marge pour que l'ombre du piqué passe avant les serres si tout tombe ensemble.
@@ -78,6 +79,7 @@ var _proie: Node3D       # celui qu'il griffe
 var _au_nid := false     # il griffe pour défendre son Nid
 var _soin := 0.0         # fraction de point de vie pas encore reprise
 var _tour := 0.0
+var _dresse := 0.0       # de combien il est dressé au-dessus de sa pose
 var _mi_vie_passee := false
 var _accelere := false
 var _annonce_s := 0.0    # celle de l'attaque en cours
@@ -221,6 +223,7 @@ func _passer(nouvel: Etat) -> void:
 	corps.montrer_le_soin(false)
 	_regler_la_cible()
 	if etat == Etat.VOL or etat == Etat.ENDORMI:
+		_dresse = 0.0
 		corps.poser("vol", 0.6)
 
 
@@ -320,7 +323,10 @@ func _renoncer() -> void:
 
 
 func _rester_pose() -> void:
-	global_position = arene.manege.to_global(_point) + Vector3.UP * HAUTEUR_POSE
+	# Pour griffer il se dresse sur ses pattes de derrière : plus bas, elles s'enfonceraient.
+	var voulue := float(reglages["serres"]["dresse_m"]) if etat == Etat.SERRES else 0.0
+	_dresse = move_toward(_dresse, voulue, ALLURE_DRESSE * get_physics_process_delta_time())
+	global_position = arene.manege.to_global(_point) + Vector3.UP * (HAUTEUR_POSE + _dresse)
 
 
 # --- Au Nid ---------------------------------------------------------------------
@@ -333,7 +339,7 @@ func _couver(delta: float) -> void:
 		global_position = arene.to_global(_depart).lerp(pose, part) + Vector3.UP * sin(part * PI) * 3.0
 		_regarder(delta)
 		return
-	global_position = pose
+	_rester_pose()
 	_regarder(delta)
 	if not _presse:
 		_presse = true
