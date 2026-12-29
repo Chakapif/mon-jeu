@@ -64,7 +64,7 @@ Licence : CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`).
 
 #### Objets (1)
 
-- Utilisé dans le jeu (glb) : `cristaux`
+- Utilisé dans le jeu (glb) : `pierre_a_runes`
 
 ### `assets/kaykit/adventurers`
 
@@ -435,7 +435,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/particules` | images | 7 | 73 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
-| `assets/enchanteresse` | images | 0 | 17 | CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`) |
+| `assets/enchanteresse` | images | 0 | 18 | CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`) |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
