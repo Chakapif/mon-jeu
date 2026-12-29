@@ -138,7 +138,8 @@ func _chauffer(ennemi: Node3D) -> void:
 func _pieces(ennemi: Node3D) -> Array:
 	return ennemi.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
 			func(p): return p.mesh != null and (p.visible or p.has_meta(CorpsReuni.MARQUE)) \
-				and p.name != CorpsReuni.NOM and not ("Eyes" in p.name or "Cloak" in p.name))
+				and p.name != CorpsReuni.NOM and not ("Eyes" in p.name or "Cloak" in p.name) \
+				and not CorpsReuni.version_simple(p))
 
 
 # --- Os et morceaux ---------------------------------------------------------

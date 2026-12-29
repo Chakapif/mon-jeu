@@ -3,7 +3,8 @@ extends SceneTree
 ## et images par seconde avec vingt à l'écran, nouveaux corps puis anciens. Photos dans
 ## photos_squelettes/. Lancé par FILM_SANS_VIDEO=1 filmer <copie> squelettes-photos ; « -- --lent » sans
 ## carte graphique : ne dessine que les photos, ne mesure rien ; « --silhouette=<fichier.glb> » : un homme
-## de 1,80 m à côté d'eux, sur la photo de groupe.
+## de 1,80 m à côté d'eux, sur la photo de groupe ; « --compte » : vingt à l'écran, de 12 à 30 m, combien de
+## triangles et de dessins, et la version simple à côté de la détaillée (marche aussi sans carte graphique).
 const DOSSIER := "res://photos_squelettes/"
 const MODELES := "res://assets/creatures/squelettes/"
 const CINQ := ["squelette_bretteur", "squelette_hache", "squelette_guerrier", "squelette_arbaletrier", "squelette_mage_feu"]
@@ -84,6 +85,12 @@ func _lancer() -> void:
 	_droite = Vector3.UP.cross(_avant)
 	_joueur.global_position = _place(0.0, 24.0) + Vector3.UP * 0.05
 	_joueur.set_physics_process(false)
+	if OS.get_cmdline_user_args().has("--compte"):
+		RenderingServer.render_loop_enabled = true
+		await _compter()
+		print("[OK] compte fini")
+		quit()
+		return
 	_ajouter("photo_brute", "brute-draugr", 0.6)
 	_ajouter("photo_chef", "chef-draugr", 1.0)
 	var x := -5.4
@@ -134,20 +141,11 @@ func _mesurer() -> void:
 	for id: String in _tous:
 		_tous[id].visible = false
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	var groupes := {}
-	for quoi: String in ["nouveaux", "anciens"]:
-		Catalogue.forcer_systeme("squelettes_realistes", quoi == "nouveaux")
-		Catalogue.choisir_reglages("essai")
-		groupes[quoi] = []
-		for i in 20:
-			var e := _creer(CINQ[i % 5], _place((i % 5 - 2) * 1.8, -(i / 5) * 1.8 + 4.0))
-			groupes[quoi].append(e)
-		print("MESURE %s : %s" % [quoi, groupes[quoi][0].donnees["modele"].get_file()])
+	var groupes := _vingt()
 	_cam.fov = 70.0
 	_cam.look_at_from_position(_place(0.0, 12.0) + Vector3.UP * 3.0, _place(0.0, 0.0) + Vector3.UP * 1.2)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	print("ECRAN %s, %s" % [root.size, RenderingServer.get_video_adapter_name()])
-	groupes["personne"] = []
 	var temps := {}
 	var carte := {}
 	var rendu := {}
@@ -193,6 +191,60 @@ func _mesurer() -> void:
 		var n: int = temps[quoi].size()
 		print("BILAN IPS vingt %s : médiane %.1f images/s, au plus lent (1 %%) %.1f, carte graphique %.2f ms, %d dessins, %d triangles, %d Mo d'images" % [quoi,
 			1000000.0 / temps[quoi][n / 2], 1000000.0 / temps[quoi][int(n * 0.99)], carte[quoi][n / 2], dessins[quoi][0], dessins[quoi][1], dessins[quoi][2]])
+
+
+# Vingt nouveaux et vingt anciens, aux mêmes places ; « personne » pour ce que coûte le décor seul.
+func _vingt() -> Dictionary:
+	var groupes := {"personne": []}
+	for quoi: String in ["nouveaux", "anciens"]:
+		Catalogue.forcer_systeme("squelettes_realistes", quoi == "nouveaux")
+		Catalogue.choisir_reglages("essai")
+		groupes[quoi] = []
+		for i in 20:
+			groupes[quoi].append(_creer(CINQ[i % 5], _place((i % 5 - 2) * 1.8, -(i / 5) * 1.8 + 4.0)))
+		print("MESURE %s : %s" % [quoi, groupes[quoi][0].donnees["modele"].get_file()])
+	return groupes
+
+
+# Triangles et dessins de vingt ennemis, décor et ombres compris, puis le décor retiré.
+func _compter() -> void:
+	var groupes := _vingt()
+	print("ECRAN %s, %s" % [root.size, RenderingServer.get_video_adapter_name()])
+	_cam.fov = 70.0
+	for loin: float in [12.0, 17.0, 22.0, 30.0]:   # du milieu du groupe
+		_cam.look_at_from_position(_place(0.0, loin + 1.3) + Vector3.UP * 3.0, _place(0.0, 0.0) + Vector3.UP * 1.2)
+		var vus := {}
+		for quoi: String in ["personne", "anciens", "nouveaux"]:
+			for autre: String in groupes:
+				for e: Node3D in groupes[autre]:
+					e.visible = autre == quoi
+			for i in 6:
+				await RenderingServer.frame_post_draw
+			vus[quoi] = [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
+			if quoi != "personne":
+				root.get_texture().get_image().save_png(DOSSIER + "%s-%dm.png" % [quoi, loin])
+		if loin == 17.0:   # les mêmes, sans la version simple : le passage doit être invisible
+			for e: Node3D in groupes["nouveaux"]:
+				for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
+					if m.visibility_range_begin > 0.0:
+						m.visible = false
+					elif m.visibility_range_end > 0.0:
+						m.visibility_range_end = 100.0
+			for i in 6:
+				await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(DOSSIER + "nouveaux-17m-detailles.png")
+			for e: Node3D in groupes["nouveaux"]:
+				for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
+					if m.visibility_range_begin > 0.0:
+						m.visible = true
+					elif m.visibility_range_end > 0.0:
+						m.visibility_range_end = 15.0
+		var a: Array = vus["anciens"]
+		var n: Array = vus["nouveaux"]
+		var p: Array = vus["personne"]
+		print("COMPTE à %d m : triangles anciens %d, nouveaux %d, décor %d, rapport %.2f (sans le décor %.2f) ; dessins anciens %d, nouveaux %d, décor %d" % [
+			loin, a[0], n[0], p[0], float(n[0]) / a[0], float(n[0] - p[0]) / maxi(a[0] - p[0], 1), a[1], n[1], p[1]])
 
 
 func _milieu(valeurs: Array) -> float:
