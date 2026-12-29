@@ -15,6 +15,7 @@ const Outils := preload("res://scripts/outils.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Larcin := preload("res://scripts/larcin.gd")
 ## Place du bouclier rangé dans le dos du chevalier (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
@@ -264,6 +265,8 @@ func fouiller(corps: Node3D) -> bool:
 	if not a_portee(corps):
 		message("Trop loin pour fouiller")
 		return false
+	if corps.butin.has(Larcin.VOLE):
+		return _reprendre_l_objet_vole(corps)
 	var trouve: Dictionary = corps.butin
 	# Gardé sur le corps : sac plein, le même objet attend au prochain essai.
 	var tire: String = trouve["id"]
@@ -319,6 +322,38 @@ func fouiller(corps: Node3D) -> bool:
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 	if not corps.butin.is_empty():
 		fouiller(corps)  # un second objet : grande vague
+	return true
+
+
+# Le corps d'un voleur : l'objet du joueur (larcin.gd), le même, et sa bourse. Sac plein,
+# la bourse vient, l'objet attend et le corps reste.
+func _reprendre_l_objet_vole(corps: Node3D) -> bool:
+	var attendait: bool = corps.garde_l_objet_vole()
+	var pris: Dictionary = _donnees.larcin.reprendre(_donnees) if attendait else {"cle": "", "pieces": 0}
+	var debug := get_node("/root/Debug")
+	var source: String = "sur " + debug.id_et_lieu(corps)
+	if pris["pieces"] > 0:
+		debug.noter("butin", "bourse du voleur : %s, %s" % [Butin.texte_monnaie(pris["pieces"]), source])
+		JournalObjets.noter({Butin.MONNAIE: pris["pieces"]}, "corps de " + corps.personnage.obtenir_nom())
+		message("Sa bourse : + " + Butin.texte_monnaie(pris["pieces"]), Color(1.0, 0.85, 0.3))
+		get_node("/root/Sauvegarde").demander_sauvegarde()
+	if attendait and corps.garde_l_objet_vole():
+		var reste: String = _donnees.larcin.cle
+		debug.noter("butin", "sac plein : %s reste, %s" % [reste, source])
+		message("Sac plein : %s reste sur le corps" % Butin.nom(reste), Color(1.0, 0.5, 0.4))
+		return false
+	var cle: String = pris["cle"]
+	if cle != "":
+		var rarete := Catalogue.obtenir_rarete(Catalogue.obtenir_objet(cle)["rarete"])
+		debug.noter_objet("rendu", cle, 1, source)
+		JournalObjets.noter({cle: 1}, "repris au voleur")
+		message("Tu récupères : %s (%s)" % [Butin.nom(cle), rarete["nom"].to_lower()], Color(rarete["couleur"]))
+	debug.raconter(corps, "fouillé", {"objet": cle if cle != "" else Butin.MONNAIE, "quantite": 1 if cle != "" else pris["pieces"]})
+	corps.prendre_butin()
+	get_node("/root/Sons").jouer("butin")
+	get_node("/root/Sauvegarde").demander_sauvegarde()
+	if not corps.butin.is_empty():
+		fouiller(corps)
 	return true
 
 

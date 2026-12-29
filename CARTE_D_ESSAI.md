@@ -1188,10 +1188,10 @@ Pour gagner des images par seconde : loin de la caméra, un personnage qui atten
 
 **État** : jouable (suivi : [#453](https://github.com/Chakapif/mon-jeu/issues/453))
 
-Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Le tuer rend l'objet, avec une bourse. S'il s'échappe, Gaspard revend l'objet à moitié prix. Il ne prend jamais l'or, ni un objet verrouillé par le cadenas, porté sur soi ou de quête.
+Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Tué, on fouille son corps : l'objet volé, dont le nom flotte au-dessus, et sa bourse ; le corps reste tant que l'objet n'est pas repris. S'il s'échappe, Gaspard revend l'objet à moitié prix. Il ne prend jamais l'or, ni un objet verrouillé par le cadenas, porté sur soi ou de quête.
 
 - **Où** : Dans une vague sur quatre, à partir de la deuxième, si le sac contient un objet rare ou mieux. Ses terriers sont répartis sur la carte.
-- **Comment l'essayer** : Écrire /voleur au terminal, ou F1, « Appeler un squelette ». Lever le bouclier ou dasher quand il arrive : le vol échoue. Ensuite, le suivre sur la minimap (le sac dans un rond rouge) et l'étourdir ou le ralentir pour le rattraper.
+- **Comment l'essayer** : Écrire /voleur au terminal, ou F1, « Appeler un squelette ». Lever le bouclier ou dasher quand il arrive : le vol échoue. Ensuite, le suivre sur la minimap (le sac dans un rond rouge) et le rattraper : il court moins vite que le héros. Puis fouiller son corps.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « gobelin_voleur » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les terriers dans scripts/bdd/data/gobelin_voleur.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1200,10 +1200,10 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | temps où il guette avant de courir (s) | 3 | 3 | `scripts/bdd/data/gobelin_voleur.json` |
 | rareté qui l'intéresse, au moins | rare | rare | `scripts/bdd/data/gobelin_voleur.json` |
 | durée de sa fuite (s) | 25 | 25 | `scripts/bdd/data/gobelin_voleur.json` |
-| sa vitesse, par rapport au héros | 1.1 | 1.1 | `scripts/bdd/data/gobelin_voleur.json` |
+| sa vitesse, par rapport au héros | 0.77 | 0.77 | `scripts/bdd/data/gobelin_voleur.json` |
 | prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
-| sa course de base (m/s) | 4 | 9 | `scripts/bdd/data/pnjs.json` |
+| sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
 | ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 2.0, "z": 74.0 }, { "x": 42.0, "z": -70.0 }, { "x": 82.0, "z": -22.0 }, { "x": -62.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 114.0, "z": 18.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 

@@ -422,7 +422,8 @@ func noter_tout_perdu() -> void:
 	var sac := inventaire.vers_dictionnaire()
 	for cle: String in sac:
 		_noter("perdu", cle, sac[cle])
-	_noter("perdu", larcin.cle, 1, "emporté par le voleur")
+	if larcin.corps == 0:  # sur le corps d'un voleur tué, il n'est pas perdu
+		_noter("perdu", larcin.cle, 1, "emporté par le voleur")
 	if inventaire.pieces > 0:
 		get_node("/root/Debug").noter("butin", "perdu : " + Butin.texte_monnaie(inventaire.pieces))
 

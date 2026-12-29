@@ -624,9 +624,11 @@ Il ne se bat pas : il guette, court au héros, prend un objet du sac et s'enfuit
 fait quoi :
 
 - `voleur.gd` : ce qu'il décide (guetter, voler, fuir, ne jamais rester coincé) ;
-- `gobelin_voleur.gd` : dans quelle vague il vient, les messages, la bourse, le journal ;
+- `gobelin_voleur.gd` : dans quelle vague il vient, les messages, le journal ;
 - `larcin.gd` (`Joueur.larcin`) : l'objet volé. Le voleur ne porte rien lui-même : l'objet
-  est au sac, dans le larcin, ou chez le marchand, jamais à deux endroits ;
+  est au sac, dans le larcin, ou chez le marchand, jamais à deux endroits. Le voleur tué,
+  il reste dans le larcin (`larcin.corps`) jusqu'à la fouille (`butin_joueur.gd`), et le
+  corps attend avec lui. Partie quittée ou héros mort avant : il retourne au sac ;
 - `signes_voleur.gd`, `terrier.gd`, `or_au_sol.gd` : ce qu'on voit.
 
 Réglages : `gobelin_voleur.json` (quand il vient, ce qu'il prend, sa fuite, la bourse) ;

@@ -30,6 +30,20 @@ static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.
 	signe.add_child(invite)
 
 
+## Écrit [param nom] au-dessus du signe, visible de loin, dans la vraie couleur de sa rareté.
+static func nommer(sur: Node3D, nom: String, rarete: String) -> void:
+	var signe := sur.get_node("SigneButin") as Label3D
+	var etiquette := Label3D.new()
+	etiquette.name = "Nom"
+	etiquette.text = nom
+	etiquette.font_size = 40
+	etiquette.outline_size = 12
+	etiquette.modulate = Color(Catalogue.obtenir_rarete(rarete)["couleur"])
+	etiquette.offset = Vector2(0.0, 72.0)
+	_regler(etiquette)
+	signe.add_child(etiquette)
+
+
 # Même taille de près comme de loin, et visible à travers le décor.
 static func _regler(etiquette: Label3D) -> void:
 	etiquette.pixel_size = 0.001

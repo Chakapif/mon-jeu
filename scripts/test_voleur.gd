@@ -9,6 +9,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Kill := preload("res://scripts/commande_kill.gd")
 const Larcin := preload("res://scripts/larcin.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
@@ -54,7 +55,11 @@ func _lancer() -> void:
 	await _tester_les_terriers()
 	await _tester_le_vol()
 	await _tester_vol_manque()
+	await _tester_sa_vitesse()
 	await _tester_tue()
+	await _tester_tue_les_mains_vides()
+	await _tester_autres_morts()
+	await _tester_objet_en_plus()
 	await _tester_sac_plein()
 	await _tester_etourdi()
 	await _tester_la_fuite()
@@ -238,39 +243,130 @@ func _tester_vol_manque() -> void:
 		_verifier(_joueur.marchand.rachats.is_empty(), "rien chez Gaspard")
 
 
-func _tester_tue() -> void:
-	print("-- Tué pendant sa fuite --")
+# Le héros vient au bord du corps, et le fouille comme avec la touche F.
+func _fouiller(corps: CharacterBody3D) -> bool:
+	var ici := _heros.global_position
+	_heros.global_position = corps.global_position + Vector3(0.6, 0.1, 0.0)
+	var pris: bool = current_scene.get_node("ButinJoueur").fouiller(corps)
+	_heros.global_position = ici
+	return pris
+
+
+# Un voleur tué pendant sa fuite, avec l'objet, au corps encore plein.
+func _tue_en_fuite(tuer := Callable()) -> CharacterBody3D:
 	var voleur := await _neuf([_cher])
+	voleur._reglages = voleur._reglages.duplicate(true)
+	voleur._reglages["prime"]["objet_en_plus"] = 0.0
 	await _jusqu_au_vol(voleur)
 	await _images(60)
-	var pieces: int = _joueur.inventaire.pieces
-	voleur.subir_degats(voleur.pv_max * 2)
+	if tuer.is_valid():
+		tuer.call(voleur)
+	else:
+		voleur.subir_degats(voleur.pv_max * 2)
+		voleur.subir_degats(voleur.pv_max * 2)
+	await _images(3)
+	return voleur
+
+
+func _tester_sa_vitesse() -> void:
+	print("-- Sa vitesse --")
+	var allure: float = _heros.vitesse
+	var fuite: Dictionary = Catalogue.reglages_voleur()["fuite"]
+	_verifier(is_equal_approx(float(Catalogue.reglages_voleur()["approche_m_s"]), 6.3), "il approche à 6,3 m/s")
+	var voleur := await _neuf([_cher])
+	await _jusqu_au_vol(voleur)
+	await _images(90)
+	_verifier(voleur.vitesse < allure and is_equal_approx(voleur.vitesse, allure * float(fuite["facteur_vitesse"])),
+		"il fuit à %.1f m/s, le héros court à %.1f : on le rattrape" % [voleur.vitesse, allure])
+
+
+func _tester_tue() -> void:
+	print("-- Tué pendant sa fuite : on fouille son corps --")
+	var bourses: int = _joueur.inventaire.pieces
+	var corps := await _tue_en_fuite()
+	_verifier(_fin.size() == 2 and _fin[0] == "tue" and _joueur.inventaire.compter(_cher) == 0 and _total(_cher) == 1,
+		"tué deux fois : rien ne va seul dans le sac, l'objet attend sur le corps")
+	_verifier(_joueur.inventaire.pieces == bourses, "sa bourse non plus")
+	var signe := corps.get_node_or_null("SigneButin")
+	_verifier(signe != null and signe.has_node("Nom") and signe.get_node("Nom").text == Butin.nom("cuirasse")
+		and "reprendre" in signe.get_node("Invite").text, "le nom de l'objet volé est au-dessus du corps")
+	var minimap: Control = current_scene.get_node("Minimap/ZoneMinimap/Cadre/Bord/Vue")
+	_verifier(minimap.reperes().any(func(r: Dictionary) -> bool: return r["genre"] == "voleur"), "la minimap montre où il est")
+	_venue._corps[corps] = 0.1
+	await _images(120)
+	_verifier(is_instance_valid(corps) and corps.garde_l_objet_vole(), "le corps ne disparaît pas tant que l'objet y est")
+	_verifier(_venue.envoyer() == null, "pas de second voleur avant la fouille")
+	_verifier(_fouiller(corps) and _joueur.inventaire.compter(_cher) == 1 and _total(_cher) == 1 and _joueur.larcin.est_vide(),
+		"fouillé : l'objet revient, le même, une fois")
+	var gagne: int = _joueur.inventaire.pieces - bourses
+	_verifier(gagne >= 150 and gagne <= 400, "avec sa bourse : %d cuivre" % gagne)
+	_verifier(not _fouiller(corps) and _total(_cher) == 1 and _joueur.inventaire.pieces == bourses + gagne, "fouillé deux fois : rien de plus")
+	var numero := corps.get_instance_id()
+	await _attendre(func() -> bool: return not is_instance_id_valid(numero), 15.0)
+	_verifier(not is_instance_id_valid(numero), "vide, le corps s'en va")
+
+
+func _tester_tue_les_mains_vides() -> void:
+	print("-- Tué sans avoir rien volé --")
+	for cas: String in ["avant le vol", "sac sans rien de précieux"]:
+		var voleur := await _neuf([_cher] if cas == "avant le vol" else [])
+		if cas != "avant le vol":
+			await _jusqu_au_vol(voleur)
+		voleur.subir_degats(voleur.pv_max * 2)
+		await _images(3)
+		var avant: int = _joueur.inventaire.pieces
+		_verifier(voleur.butin.get("id", "") == Butin.MONNAIE and not voleur.garde_l_objet_vole() and voleur.has_node("SigneButin"),
+			"%s : sa bourse est sur son corps" % cas)
+		_verifier(_fouiller(voleur) and _joueur.inventaire.pieces - avant >= 150 and _joueur.inventaire.pieces - avant <= 400,
+			"%s : fouillée, %d cuivre" % [cas, _joueur.inventaire.pieces - avant])
+		_verifier(_total(_cher) == (1 if cas == "avant le vol" else 0), "%s : rien ne change dans le sac" % cas)
+
+
+# Un allié et un piège passent tous par subir_degats(), sans que le héros y soit pour rien.
+func _tester_autres_morts() -> void:
+	print("-- Tué par /kill, ou loin du héros --")
+	var kill := func(voleur: CharacterBody3D) -> void:
+		_heros.global_position = voleur.global_position + Vector3(2.0, 0.1, 0.0)
+		print("        /kill : ", Kill.executer(self))
+	var ailleurs := func(voleur: CharacterBody3D) -> void:
+		_heros.global_position += Vector3(0.0, 0.0, 30.0)
+		voleur.subir_degats(voleur.personnage.obtenir_pv())
+	var ici := _heros.global_position
+	for cas: Array in [["/kill", kill], ["un allié ou un piège", ailleurs]]:
+		var corps := await _tue_en_fuite(cas[1])
+		_heros.global_position = ici
+		_heros.velocity = Vector3.ZERO
+		_verifier(not corps.est_vivant() and corps.garde_l_objet_vole() and _total(_cher) == 1, "%s : l'objet attend sur le corps" % cas[0])
+		_verifier(_fouiller(corps) and _joueur.inventaire.compter(_cher) == 1, "%s : il se reprend" % cas[0])
+
+
+func _tester_objet_en_plus() -> void:
+	print("-- L'objet en plus --")
+	var voleur := await _neuf([_cher])
+	voleur._reglages = voleur._reglages.duplicate(true)
+	voleur._reglages["prime"]["objet_en_plus"] = 1.0
+	await _jusqu_au_vol(voleur)
 	voleur.subir_degats(voleur.pv_max * 2)
 	await _images(3)
-	_verifier(_fin.size() == 2 and _fin[0] == "tue" and _joueur.inventaire.compter(_cher) == 1 and _total(_cher) == 1,
-		"tué : l'objet revient au sac, une fois")
-	var gagne: int = _joueur.inventaire.pieces - pieces
-	_verifier(gagne >= 150 and gagne <= 400, "sa bourse : %d cuivre" % gagne)
-	voleur = await _neuf([_cher])
-	voleur.subir_degats(voleur.pv_max * 2)
-	await _images(3)
-	_verifier(_total(_cher) == 1 and _joueur.inventaire.possede(_cher), "tué avant le vol : rien ne change dans le sac")
+	_verifier(voleur.butin.has(Larcin.VOLE) and voleur.autres_butins.size() == 1 and voleur.autres_butins[0]["rarete"] == "epique",
+		"l'objet volé d'abord, puis un objet épique en plus")
+	var avant: int = _joueur.inventaire.vers_dictionnaire().size()
+	_verifier(_fouiller(voleur) and _joueur.inventaire.compter(_cher) >= 1 and voleur.butin.is_empty()
+		and _joueur.inventaire.vers_dictionnaire().size() > avant, "une seule fouille prend tout")
 
 
 func _tester_sac_plein() -> void:
-	print("-- Sac plein au moment où il le rend --")
-	var voleur := await _neuf([_cher])
-	await _jusqu_au_vol(voleur)
+	print("-- Sac plein au moment de fouiller --")
+	var corps := await _tue_en_fuite()
 	while _joueur.inventaire.ramasser(Butin.cle("casque", "commun", 1)):
 		pass
-	voleur.subir_degats(voleur.pv_max * 2)
-	await _images(3)
-	var ventes: Array = _joueur.marchand.rachats
-	_verifier(ventes.size() == 1 and ventes[0]["cle"] == _cher and ventes[0]["prix"] == 0 and _total(_cher) == 1,
-		"sac plein : il attend chez Gaspard, gratuit")
+	var pieces: int = _joueur.inventaire.pieces
+	_verifier(not _fouiller(corps) and corps.garde_l_objet_vole() and _total(_cher) == 1, "sac plein : l'objet reste sur le corps")
+	_verifier(_joueur.inventaire.pieces - pieces >= 150, "sa bourse vient quand même")
+	pieces = _joueur.inventaire.pieces
+	_verifier(not _fouiller(corps) and _joueur.inventaire.pieces == pieces, "et une seule fois")
 	_joueur.inventaire.retirer(Butin.cle("casque", "commun", 1))
-	_verifier(_joueur.marchand.reprendre(0, _joueur.inventaire) == "" and _joueur.inventaire.compter(_cher) == 1
-		and _total(_cher) == 1, "repris, une fois")
+	_verifier(_fouiller(corps) and _joueur.inventaire.compter(_cher) == 1 and _total(_cher) == 1, "une place libre : repris, une fois")
 
 
 func _tester_etourdi() -> void:
@@ -369,7 +465,8 @@ func _tester_l_or() -> void:
 		"un cinquième de la bourse, aucun objet")
 	voleur.subir_degats(voleur.pv_max * 2)
 	await _images(3)
-	_verifier(_joueur.inventaire.pieces >= 1000 and _joueur.larcin.est_vide(), "tué, il le rend")
+	_verifier(_joueur.inventaire.pieces == 800 and voleur.garde_l_objet_vole(), "tué : l'or attend sur son corps")
+	_verifier(_fouiller(voleur) and _joueur.inventaire.pieces >= 1150 and _joueur.larcin.est_vide(), "fouillé, il le rend, avec sa bourse")
 
 
 # --- Quitter pendant la fuite --------------------------------------------------------
@@ -442,7 +539,32 @@ func _tester_quitter_pendant_la_fuite() -> void:
 	_verifier(_total(_cher) == 1 and _joueur.marchand.rachats.any(func(v: Dictionary) -> bool:
 		return v["cle"] == _cher and v["prix"] == 0), "sac plein au chargement : gratuit chez Gaspard, un seul")
 
-	# 8. Une note abîmée ne multiplie rien.
+	# 8. Tué, pas encore fouillé, puis quitté : l'objet et la bourse reviennent, une fois.
+	voleur = await _tue_en_fuite()
+	var bourse: int = _joueur.larcin.pieces
+	var avant: int = _joueur.inventaire.pieces
+	_auto.conclure()
+	await _relancer()
+	_verifier(_joueur.inventaire.compter(_cher) == 1 and _total(_cher) == 1 and _joueur.larcin.est_vide()
+		and _joueur.inventaire.pieces == avant + bourse and bourse >= 150,
+		"tué mais pas fouillé, quitté puis relancé : l'objet au sac et %d cuivre" % bourse)
+
+	# 9. Fouillé, puis quitté : rien de plus.
+	voleur = await _tue_en_fuite()
+	_fouiller(voleur)
+	_auto.conclure()
+	await _relancer()
+	_verifier(_total(_cher) == 1, "fouillé puis relancé : un seul")
+
+	# 10. Tué, puis le héros meurt et perd tout : ce qui attendait sur le corps lui reste.
+	voleur = await _tue_en_fuite()
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	_verifier(_auto.perdre_la_partie(Vector3.UP), "la partie est perdue")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	await _relancer()
+	_verifier(_joueur.inventaire.compter(_cher) == 1 and _total(_cher) == 1, "mort avant la fouille : l'objet l'attend dans son sac")
+
+	# 11. Une note abîmée ne multiplie rien.
 	var abimee: Dictionary = JSON.parse_string(pendant)
 	abimee["partie"]["joueur"]["larcin"]["quantite"] = 99
 	_remettre(JSON.stringify(abimee))
@@ -473,6 +595,10 @@ func _tester_mort_du_heros() -> void:
 	_joueur.personnage.modifier_pv(-999999)
 	await _images(3)
 	_verifier(_joueur.larcin.est_vide() and _total(_cher) == 0, "ce qu'il emportait est perdu")
+	var corps := await _tue_en_fuite()
+	_joueur.personnage.modifier_pv(-999999)
+	await _images(3)
+	_verifier(corps.garde_l_objet_vole() and _total(_cher) == 1, "le voleur déjà tué : l'objet attend toujours sur son corps")
 	_joueur.personnage.restaurer_tout()
 
 
@@ -495,7 +621,10 @@ func _tester_le_journal() -> void:
 			["vole", "\\[butin\\] volé : \\S+ \\(.+\\) ×1, par gobelin_voleur#\\d+"],
 			["manqué", "\\[voleur\\] .+ : vol manqué : bouclier ou dash"],
 			["tué", "\\[voleur\\] .+ : tué après [\\d.]+ s de fuite"],
-			["rendu", "\\[butin\\] rendu : .+ par le voleur, au sac"],
+			["rendu", "\\[butin\\] rendu : .+ sur gobelin_voleur#\\d+"],
+			["sur le corps", "\\[voleur\\] .+ : son corps porte : volé cuirasse ×1"],
+			["bourse", "\\[butin\\] bourse du voleur : .+ sur gobelin_voleur#\\d+"],
+			["sac plein", "\\[butin\\] sac plein : cuirasse\\S* reste"],
 			["échappé", "\\[voleur\\] .+ : échappé après [\\d.]+ s de fuite"],
 			["vendu", "\\[butin\\] vendu : .+ au marchand par le voleur"],
 			["perdu", "\\[butin\\] perdu : .+ mort pendant la fuite"]]:

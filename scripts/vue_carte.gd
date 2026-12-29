@@ -130,6 +130,9 @@ func reperes() -> Array[Dictionary]:
 				_ajouter(liste, zone, "boss", au_sol(ennemi), "neutre" if ennemi.est_neutre() else "")
 			else:
 				_ajouter(liste, zone, "ennemi", au_sol(ennemi))
+	for voleur in get_tree().get_nodes_in_group("voleurs"):  # tué, l'objet volé attend sur lui
+		if not voleur.est_vivant() and voleur.garde_l_objet_vole():
+			_ajouter_au_bord(liste, zone, "voleur", au_sol(voleur))
 	if montrer_postes:
 		_ajouter_postes(liste, zone)
 	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
@@ -151,8 +154,12 @@ func reperes() -> Array[Dictionary]:
 func _ajouter_le_voleur(liste: Array[Dictionary], zone: Rect2, ou: Vector2) -> void:
 	for terrier: Node3D in get_tree().get_nodes_in_group("terriers"):
 		_ajouter(liste, zone, "terrier", au_sol(terrier))
+	_ajouter_au_bord(liste, zone, "voleur", ou)
+
+
+func _ajouter_au_bord(liste: Array[Dictionary], zone: Rect2, genre: String, ou: Vector2) -> void:
 	var bord := zone.grow(-RAYON_ICONE * zone.size.x / maxf(size.x, 1.0))
-	_ajouter(liste, zone, "voleur", ou.clamp(bord.position, bord.end))
+	_ajouter(liste, zone, genre, ou.clamp(bord.position, bord.end))
 
 
 # Sur la grande carte, des marchands voisins se couvriraient : celui de droite est
