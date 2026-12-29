@@ -12,7 +12,8 @@
   "description": "Une lame droite et bien équilibrée.",
   "tags": [],
   "icone": "res://assets/icones/objets/epee.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/epee.glb"
  },
  {
   "id": "hache",
@@ -27,7 +28,8 @@
   "description": "Lourde, mais elle fend les os.",
   "tags": [],
   "icone": "res://assets/icones/objets/hache.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/hache.glb"
  },
  {
   "id": "dague",
@@ -42,7 +44,8 @@
   "description": "Courte et vive.",
   "tags": [],
   "icone": "res://assets/icones/objets/dague.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
+  "modele_realiste": "res://assets/armes_heros/dague.glb"
  },
  {
   "id": "arbalete",
@@ -58,6 +61,7 @@
   "tags": [],
   "icone": "res://assets/icones/objets/arbalete.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/crossbow_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/arbalete.glb",
   "combat": "distance",
   "tenue": {"repos": "2H_Ranged_Aiming", "haut": "2H_Ranged_Aiming", "tir": "2H_Ranged_Shoot", "deux_mains": true}
  },
@@ -94,7 +98,8 @@
   "description": "Un bâton de voyageur qui sent la magie.",
   "tags": [],
   "icone": "res://assets/icones/objets/baton.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf",
+  "modele_realiste": "res://assets/armes_heros/baton.glb"
  },
  {
   "id": "bouclier_rond",
@@ -124,7 +129,8 @@
   "description": "Un bouclier de chevalier.",
   "tags": [],
   "icone": "res://assets/icones/objets/bouclier.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_badge.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_badge.gltf",
+  "modele_realiste": "res://assets/armes_heros/ecu.glb"
  },
  {
   "id": "casque",
@@ -840,6 +846,7 @@
   ],
   "icone": "res://assets/icones/objets/epee.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/sword_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/epee_neant.glb",
   "systeme": "boss_final",
   "rotation_degres": [
    0,
@@ -863,6 +870,7 @@
   ],
   "icone": "res://assets/icones/objets/hache.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/axe_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/hache_neant.glb",
   "systeme": "boss_final",
   "rotation_degres": [
    0,
@@ -886,6 +894,7 @@
   ],
   "icone": "res://assets/icones/objets/dague.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/dagger.gltf",
+  "modele_realiste": "res://assets/armes_heros/dague_neant.glb",
   "systeme": "boss_final"
  },
  {
@@ -904,6 +913,7 @@
   ],
   "icone": "res://assets/icones/objets/baton.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf",
+  "modele_realiste": "res://assets/armes_heros/baton_neant.glb",
   "systeme": "boss_final"
  },
  {
@@ -954,6 +964,7 @@
   ],
   "icone": "res://assets/icones/objets/arbalete.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/crossbow_1handed.gltf",
+  "modele_realiste": "res://assets/armes_heros/arbalete_neant.glb",
   "combat": "distance",
   "tenue": {
    "repos": "2H_Melee_Idle",

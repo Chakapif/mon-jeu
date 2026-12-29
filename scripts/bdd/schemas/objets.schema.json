@@ -59,6 +59,9 @@
    "modele": {
     "type": "string"
    },
+   "modele_realiste": {
+    "type": "string"
+   },
    "pile_max": {
     "type": "integer"
    },

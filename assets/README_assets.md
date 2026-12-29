@@ -15,6 +15,7 @@ Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack conti
 | `kaykit/resources` | 64 modèles : lingots et pépites (or, argent, fer, cuivre), bois, pierre, tissus, palettes, engrenages |
 | `ciel` | images du ciel spatial (NASA, à citer) et nébuleuse calculée : `ciel/SOURCES.md` |
 | `matieres` | textures de sol et de mur de Poly Haven, CC0 : `matieres/SOURCES.md` |
+| `armes_heros` | armes réalistes du héros sur la carte d'essai et leurs versions du Néant, faites avec `outils/armes/fabriquer.py` à partir de la banque ; auteurs à citer : `CREDITS.md` |
 | `kaykit/weapons` | 31 modèles : épées, dagues, haches, marteaux, lances, arcs, flèches, bâtons, armes de poing, boucliers |
 
 Sources de `skeletons` et `dungeon` (copie du glTF seulement, sans FBX ni OBJ) :

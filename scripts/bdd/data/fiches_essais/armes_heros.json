@@ -1,0 +1,17 @@
+{
+	"id": "armes_heros",
+	"nom": "De vraies armes pour le héros",
+	"description": "L'épée, la hache, la dague, l'arbalète, le bâton et l'écu, et leurs versions du Néant, ont un modèle réaliste : acier usé, bois, cuir, os. L'arc et le bouclier rond gardent l'ancien pour l'instant. Le bâton se porte droit et se pointe devant pour un sort, la hache se tient par le bas du manche, l'arbalète à deux mains, la crosse à l'épaule. Dégâts, portée et vitesse ne changent pas.",
+	"ou": "Partout sur la carte d'essai : en main, dans le dos et au sol.",
+	"lieu": null,
+	"comment": "Ouvrir le sac et équiper chaque arme. Pour comparer avec celles d'avant : F1, décocher « Armes réalistes ».",
+	"reglages": [
+		{"nom": "Modèle de chaque arme", "fichier": "scripts/bdd/data/objets.json", "cle": "modele_realiste"},
+		{"nom": "Comment il tient chaque arme", "fichier": "scripts/bdd/data/heros.json", "cle": "rodeur.prises"}
+	],
+	"etat": "jouable",
+	"issue": 323,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"armes_realistes\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "armes_realistes"
+}

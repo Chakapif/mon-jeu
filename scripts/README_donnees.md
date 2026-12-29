@@ -852,8 +852,10 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `echelle_objets` | taille de ce qu'il porte, par rapport au chevalier |
 | `echelle_tete` | rapproche les étoiles de l'étourdissement de la tête |
 | `portee_outils` | il se place plus près du tronc que le chevalier (part de `distance_au_tronc`) |
-| `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
-| `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
+| `prises` | comment il tient ce qu'il a en main droite, si ce n'est pas comme le chevalier. Clé : le nom de l'outil, ou celui du modèle de l'arme (`hache` vaut aussi pour `hache_neant`) |
+| `prises` : `repos`, `visee`, `sort` | sa pose quand l'arme est portée, en joue, ou quand il lance un sort. `main` : place de la main depuis l'épaule droite (m : gauche, haut, avant). `vers` : où pointe le manche. `balance` : part du balancement du bras qui reste (0 à 1) |
+| `prises` : `gauche`, `paume` | place de la main gauche sur l'arme, depuis la droite (m, axes du modèle), et vers où se tourne son creux (Y : vers le haut, pour soutenir) |
+| `prises` : `penche` | il se penche pour frapper |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
 | `bouclier_au_dos` | place du bouclier rangé, quelle que soit l'arme : `place` en mètres depuis le buste (côté, haut, arrière négatif), `degres` |
 | `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |

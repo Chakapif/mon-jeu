@@ -341,6 +341,19 @@ func _part_de_la_tenue(garde: bool) -> float:
 	return part
 
 
+## Ce que fait l'arme en main, de 0 à 1 : "repos" (portée), "visee" (en joue), "sort"
+## (il en lance un). heros_visible.gd y règle ses mains.
+func etat_de_l_arme() -> Dictionary:
+	if not active:  # une incantation, un vol, un étourdissement : l'AnimationPlayer seul
+		return {"repos": 0.0, "visee": 0.0, "sort": 1.0 if _lecteur.current_animation.contains("Spellcast") else 0.0}
+	var coup := _part_du_coup("action")
+	return {
+		"repos": (1.0 - coup) * (1.0 - _visee),
+		"visee": _visee * _part_de_la_tenue(float(get("parameters/garde/blend_amount")) > 0.0),
+		"sort": coup if String(_geste.animation).contains("Spellcast") else 0.0,
+	}
+
+
 # De 0 à 1, comme AnimationNodeOneShot le calcule lui-même.
 func _part_du_coup(couche: String) -> float:
 	var ici := "parameters/%s/" % couche

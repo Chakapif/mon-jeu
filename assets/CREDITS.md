@@ -18,6 +18,10 @@
 | `boss_final/kraken` — tête tirée de « Octopus » (https://poly.pizza/m/26XWuxd1G4R), découpée, lissée, repeinte et animée ; tentacule de Quaternius (CC0) repeinte | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
+| `armes_heros/epee`, `epee_neant` — épées de « Historical Swords set » (https://sketchfab.com/3d-models/3e2ceaa963f54f3aadc475e1940a2728), mises à la taille, élargies, acier assombri ; lueur ajoutée pour le Néant | clintbellanger | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `armes_heros/arbalete`, `arbalete_neant` — « Medieval Crossbow » (https://sketchfab.com/3d-models/cc36ed347db340d59bd2ec7b06ae0d63), mise à la taille ; noircie, lueur ajoutée pour le Néant | iedalton | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `armes_heros/baton`, `baton_neant` — « Skull Staff » (https://sketchfab.com/3d-models/0dfda2514e4849cdb60b153808b5f65c), mis à la taille ; noirci, lueurs ajoutées pour le Néant | Devin Eggleston | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `armes_heros/hache`, `hache_neant`, `dague`, `dague_neant`, `ecu` — modèles de Poly Haven (pages dans `banque/polyhaven/armes/SOURCES.md`), retouchés | Ulan Cabanilla, Sofia Pahaoja | CC0 | aucune |
 
 Les textures de `matieres/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
