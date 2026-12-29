@@ -125,6 +125,8 @@ func _controler_essai(carte: Node) -> void:
 		"le soleil dessiné est là d'où vient la lumière")
 	for nom in ["etoiles", "nebuleuse", "geante", "lune"]:
 		_verifier(ciel.get_shader_parameter(nom) is Texture2D, "image du ciel : %s" % nom)
+	_verifier(ciel.get_shader_parameter("etoiles_rondes") == true
+		and ciel.get_shader_parameter("etoiles").resource_path.ends_with("/voie_lactee.webp"), "étoiles rondes, sur une Voie lactée sans étoiles")
 	var env: Environment = carte.get_node("WorldEnvironment").environment
 	var portee := 0.0
 	for id in Catalogue.lister_capacites():
