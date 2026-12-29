@@ -86,6 +86,9 @@ var _conseils := {}          # erreur sans prix -> combien de fois
 var _sol_parti := ""
 var _depuis_sol_parti := JAMAIS
 var _pose: Tween
+# Le sien : chaque nuage de particules de Godot tire dans le hasard commun. Sans lui, une
+# retouche d'allure changerait ses attaques.
+var _hasard := RandomNumberGenerator.new()
 var _chemin: Array = []       # les points par où il passe pour contourner les trous
 var _chemin_de := []         # [la dalle, ses changements] : le sol de ce chemin
 var _avant_chemin := 0.0     # il le refait quand le joueur a bougé
@@ -94,6 +97,11 @@ var _place_vue := []         # [la dalle, ses changements, son rayon, sa place] 
 var _sans_sol_s := 0.0
 var _reculs := {}            # joueur -> mètres ajoutés à sa caméra
 var _vue_m := 0.0            # la vue recule au moins comme s'il avait cette taille
+
+
+func _init() -> void:
+	_hasard.seed = randi()  # avant super() : son corps a des particules
+	super()
 
 
 func _ready() -> void:
@@ -406,7 +414,7 @@ func _prevoir_la_suite() -> void:
 	var sac: Array = _sacs.get_or_add("jaune", [])
 	if sac.is_empty():
 		sac.append_array(_attaques("jaune"))
-		sac.shuffle()
+		_melanger(sac)
 	var pres: bool = Terrain._a_plat(global_position, joueur.global_position) <= float(fiche["pres_m"])
 	var d_abord: Array = fiche["de_pres" if pres else "de_loin"]
 	var ensuite: Array = fiche["de_loin" if pres else "de_pres"]
@@ -550,7 +558,7 @@ func _choisir() -> void:
 # plus, à leur heure : _doit_casser().
 func _tirer_un_cycle() -> Array:
 	var cycle := [_tirer_une("rouge"), _tirer_une("jaune")]
-	cycle.shuffle()
+	_melanger(cycle)
 	return cycle
 
 
@@ -591,12 +599,20 @@ func _tirer_une(sorte: String) -> Array:
 	return [_derniere[sorte], sorte]
 
 
+func _melanger(liste: Array) -> void:
+	for i in range(liste.size() - 1, 0, -1):
+		var j := _hasard.randi_range(0, i)
+		var lui: Variant = liste[i]
+		liste[i] = liste[j]
+		liste[j] = lui
+
+
 # Au sort, sans remise : tout sort avant de revenir. Pas deux fois de suite la même
 # chose : s'il ne reste qu'elle dans le sac, on le remplit déjà.
 func _tirer(sac: Array, contenu: Array, avant: Variant) -> Variant:
 	if not sac.any(func(chose: Variant) -> bool: return chose != avant):
 		var neufs := contenu.duplicate()
-		neufs.shuffle()
+		_melanger(neufs)
 		sac.append_array(neufs)
 	for i in sac.size():
 		if sac[i] != avant:
@@ -723,7 +739,7 @@ func _ver_loin(duree: float) -> bool:
 # le moins servi.
 func _une_autre(sorte: String) -> String:
 	var autres := _attaques(sorte)
-	autres.shuffle()
+	_melanger(autres)
 	autres.sort_custom(func(a: String, b: String) -> bool: return _faites.get(a, 0) < _faites.get(b, 0))
 	var derniere: String = _lancee.get(sorte, "")
 	autres.erase(derniere)
@@ -740,7 +756,7 @@ func _lancer_un_grand() -> bool:
 		if not _scelles.has(nom) and magies[nom].lancer_le_grand():
 			_rang_grand += i + 1
 			_retenir_la_bascule(magies[nom].duree_du_grand())
-			_avant_grand = randf_range(reglages["rythme"]["grand_toutes_les_s"][0], reglages["rythme"]["grand_toutes_les_s"][1])
+			_avant_grand = _hasard.randf_range(reglages["rythme"]["grand_toutes_les_s"][0], reglages["rythme"]["grand_toutes_les_s"][1])
 			_retenir(nom)
 			noter("grand sort : %s" % nom)
 			return true
