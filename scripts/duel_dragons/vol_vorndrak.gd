@@ -28,7 +28,8 @@ var _longueur := 0.0
 var _fait := 0.0
 var _touche := false
 var _pose_avant := Transform3D.IDENTITY
-var _braises: Array[Node3D] = []
+var _braises: Array[Node3D] = []   # sans « effets_dragons »
+var _couloir: Node3D            # avec : effets_dragons/couloir.gd
 var _boules := 0                # déjà crachées dans la salve en cours
 var _plaie: Node3D
 var _tremplin: Node3D
@@ -106,6 +107,8 @@ func mener(delta: float) -> bool:
 			var avant := _fait
 			_fait = minf(_fait + reglage("vitesse_m_s") * delta, _longueur)
 			combat._pose.origin = _depart + _sens * _fait - combat._pose.basis * combat._tete_locale
+			if is_instance_valid(_couloir):
+				_couloir.passer(_fait)
 			_frapper(avant)
 			if _fait >= _longueur:
 				_finir()
@@ -136,7 +139,7 @@ func _reculer() -> void:
 	_depart.y = maxf(_depart.y, sol.y + 4.0)
 
 
-# Le trajet est fixé ici : il ne tournera plus. Des braises tombent sur toute sa longueur.
+# Le trajet est fixé ici : il ne tournera plus. Son couloir se dessine d'un bout à l'autre.
 func _annoncer() -> void:
 	pas = Pas.ANNONCE
 	_temps = 0.0
@@ -144,7 +147,10 @@ func _annoncer() -> void:
 	_sens = (but - _depart).normalized()
 	_longueur = _depart.distance_to(but) + reglage("depasse_m")
 	duel.combat._pose = Transform3D(_face(_sens), _depart - _face(_sens) * duel.combat._tete_locale)
-	for i in ceili(_longueur / 4.0):
+	var effets: GDScript = duel.effets_dragons("couloir")
+	if effets != null:
+		_couloir = effets.couloir(self, _depart, _sens, _longueur, reglage("rayon_m"), reglage("vitesse_m_s"))
+	for i in (ceili(_longueur / 4.0) if _couloir == null else 0):
 		var braise := FEU.instantiate() as Node3D
 		braise.scale = Vector3.ONE * 1.6
 		braise.visible = false
@@ -159,6 +165,8 @@ func _annoncer() -> void:
 
 
 func _allumer(part: float) -> void:
+	if is_instance_valid(_couloir):
+		_couloir.annoncer(part)
 	for i in _braises.size():
 		_braises[i].visible = i < part * 1.6 * _braises.size()
 
@@ -187,6 +195,9 @@ func _finir() -> void:
 func arreter() -> void:
 	pas = Pas.RIEN
 	_boules = 0
+	if is_instance_valid(_couloir):
+		_couloir.finir()
+	_couloir = null
 	for braise in _braises:
 		if is_instance_valid(braise):
 			braise.queue_free()

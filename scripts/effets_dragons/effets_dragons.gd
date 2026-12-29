@@ -100,6 +100,16 @@ static func jet(parent: Node3D, gueules: PackedVector3Array, sols: PackedVector3
 	return feu
 
 
+## Le couloir d'une charge en vol, de [param depart] dans le sens [param sens] : voir couloir.gd.
+static func couloir(parent: Node, depart: Vector3, sens: Vector3, longueur: float, rayon: float, vitesse: float) -> Node3D:
+	if not actif():
+		return null
+	var zone: Node3D = (load("res://scripts/effets_dragons/couloir.gd") as GDScript).new()
+	parent.add_child(zone)
+	zone.preparer(depart, sens, longueur, rayon, vitesse, reglages()["attaques"]["charge_en_vol"], matiere_de("vorndrak"), reglages()["bords"]["esquiver"])
+	return zone
+
+
 ## Le coup de griffe sans annonce, au moment où il touche : [param main] vaut 1 ou -1. Avec une
 ## annonce, annoncer("griffes") fait tout.
 static func griffer(dragon: Node3D, but: Vector3, main: float) -> void:

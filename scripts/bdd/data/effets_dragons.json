@@ -52,6 +52,10 @@
 			"_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes ; « flamme_large » : leur largeur, pour une hauteur de 1. « fumee_opacite » : pour un seul mur ; à plusieurs, chacun fume moins.",
 			"leve_m": 1.5, "fumees_par_point": 6, "fumee_opacite": 0.42, "gravats_par_point": 3, "flammes_par_point": 4, "flamme_m": [7.0, 11.5], "flamme_large": [0.5, 0.72], "roule_par_point": 0, "energie": 1.1, "lampe": 1.2, "jet": 150, "rayon": { "bouche_m": 0.4, "bout_m": 1.5 }
 		},
+		"charge_en_vol": {
+			"_": "Le couloir où Vorndrak va passer en vol (couloir.gd) ; sa largeur, sa durée et ses dégâts sont dans duel_dragons.json. « traits_par_m » : éclats de braise par mètre ; « file_m_s » : leur vitesse, vers où il va ; « anneaux_m » : un anneau de dents de roche tous les tant de mètres.",
+			"traits_par_m": 5.0, "file_m_s": 14.0, "anneaux_m": 6.0, "dents_par_anneau": 12
+		},
 		"flaque": {
 			"_": "Le feu que laisse un piqué : le même dessin, plus bas.",
 			"leve_m": 0.25, "fumees_par_point": 0, "fumee_opacite": 0.0, "gravats_par_point": 2, "flammes_par_point": 6, "flamme_m": [2.2, 4.6], "flamme_large": [0.6, 0.85], "roule_par_point": 0, "energie": 1.1, "lampe": 0.4

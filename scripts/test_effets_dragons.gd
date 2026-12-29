@@ -55,6 +55,8 @@ func _lancer() -> void:
 	_mur_de_feu()
 	_etape = "flaque"
 	_flaque_variee()
+	_etape = "charge en vol"
+	await _couloir_de_charge()
 	_etape = "brèche dans un mur"
 	await _breche()
 	_etape = "rayon et griffes"
@@ -417,6 +419,28 @@ func _flaque_variee() -> void:
 		tirages[grains[i + 12]] = true
 	_verifier(tirages.size() == grains.size() / 16, "flaque : %d flammes, %d formes" % [grains.size() / 16, tirages.size()])
 	arc.free()
+
+
+# Le couloir de la charge en vol : posé d'un bout à l'autre, opaque, léger, et il s'en va tout seul,
+# qu'il soit allé au bout ou qu'on l'ait arrêté.
+func _couloir_de_charge() -> void:
+	var depart := Vector3(0.0, 60.0, 0.0)
+	var sens := Vector3(1.0, -0.1, 0.6).normalized()
+	for passe: bool in [true, false]:
+		var zone: Node3D = EffetsDragons.couloir(_scene, depart, sens, 36.0, 3.0, 28.0)
+		var bout: Vector3 = zone.global_transform * Vector3(0.0, 0.0, 36.0)
+		_verifier(zone.global_position.distance_to(depart) < 0.01 and bout.distance_to(depart + sens * 36.0) < 0.05, "couloir : du dragon au bout de sa course")
+		var eclats: int = zone.eclats.multimesh.instance_count
+		_verifier(eclats > 100 and eclats < 400, "couloir : %d éclats" % eclats)
+		zone.annoncer(1.0)
+		await _images(3)
+		if passe:
+			zone.passer(36.0)
+		zone.finir()
+		await _images(60)
+		_verifier(not is_instance_valid(zone), "couloir %s : plus rien" % ("traversé" if passe else "arrêté avant le passage"))
+	var code := FileAccess.get_file_as_string("res://scripts/effets_dragons/couloir.gdshader")
+	_verifier(not RegEx.create_from_string("\\bALPHA\\b|blend_|discard").search(code), "couloir : opaque, rien n'est peint deux fois")
 
 
 func _meteorites() -> void:
