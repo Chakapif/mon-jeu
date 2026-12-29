@@ -128,6 +128,7 @@ func _ready() -> void:
 	$Modele.global_rotation.y = _cap + decalage_orientation
 	_barre = BarreBoss.new()
 	add_child(_barre)
+	_barre.rapetisser(id_pnj, func() -> Node3D: return self)
 	_barre.definir(personnage.obtenir_nom(), pv_max)
 	Runes.poser(self, id_pnj, en_combat)
 	var griffes := Griffes.new()
