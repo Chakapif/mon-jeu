@@ -1,0 +1,17 @@
+{
+	"_": "Rythme et impact des combats : système « combats_dynamiques », scripts/combats_dynamiques.gd. Secondes, mètres, degrés. Provisoire. Ne change ni les dégâts par seconde, ni les recharges, ni les coups annoncés.",
+	"_touches": "retenue_s : une touche de sort pressée jusqu'à tant de secondes trop tôt part dès que possible.",
+	"touches": { "retenue_s": 0.35 },
+	"_coup_simple": "part_epee, part_distance : intervalle du coup simple, en part de celui de reglages.json ; chaque coup fait la même part des dégâts. fondu_s : le geste d'un coup se fond dans le suivant, sans revenir au repos.",
+	"coup_simple": { "part_epee": 0.6, "part_distance": 0.5, "fondu_s": 0.09 },
+	"_sorts": "recuperation_s : après l'effet, le geste ne retient plus que tant de secondes. delai_impact_s : secondes entre la touche et l'effet, à la place de capacites.json.",
+	"sorts": { "recuperation_s": 0.12, "delai_impact_s": { "lancer_poignards": 0.35 } },
+	"_arret": "Arrêt sur image quand le coup touche. Le héros peut toujours bouger, attaquer et esquiver.",
+	"arret": { "leger_s": 0.05, "fort_s": 0.09 },
+	"_forts": "Les coups forts ; tous les autres sont légers.",
+	"forts": ["coup_puissant", "tir_puissant", "boule_de_feu", "foudre"],
+	"_secousse": "Tremblement de l'écran, en mètres devant la caméra. De loin, il faiblit jusqu'à portee_m. F1 le règle.",
+	"secousse": { "leger_m": 0.02, "fort_m": 0.07, "heros_touche_m": 0.04, "duree_s": 0.25, "par_s": 16.0, "portee_m": 20.0 },
+	"_reaction": "L'ennemi touché bascule dans le sens du coup.",
+	"reaction": { "leger_degres": 11.0, "fort_degres": 20.0, "duree_s": 0.22 }
+}

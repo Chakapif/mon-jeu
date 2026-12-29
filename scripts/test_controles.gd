@@ -600,8 +600,8 @@ func _gros_coup() -> void:
 	await _images(2)
 	var zones := get_nodes_in_group("annonce_sol")
 	_verifier(zones.size() == 1, "un cercle au sol")
-	var couleur: Color = zones[0].material_override.albedo_color if not zones.is_empty() else Color.BLACK
-	_verifier(couleur.r > 0.8 and couleur.g > 0.6 and couleur.b < 0.4, "jaune : on peut le parer (%s)" % couleur)
+	var couleur := _couleur(zones[0]) if not zones.is_empty() else Color.BLACK
+	_verifier(couleur.r > 0.6 and couleur.g > 0.45 and couleur.b < couleur.g - 0.2, "jaune ou or : on peut le parer (%s)" % couleur)
 	var pv: int = _combat.stats.pv_courants
 	var ici := hache.global_position
 	await _secondes(0.8)
@@ -659,6 +659,12 @@ func _gros_coup() -> void:
 	_verifier(ensemble == 2, "trois porteurs de hache : jamais plus de deux gros coups à la fois (%d)" % ensemble)
 
 
+# Un disque de couleur, ou le liseré du système « effets_heros ».
+func _couleur(zone: Node3D) -> Color:
+	var matiere: Material = zone.material_override
+	return matiere.get_shader_parameter("couleur") if matiere is ShaderMaterial else matiere.albedo_color
+
+
 func _parades() -> void:
 	print("-- Le bouclier contre le gros coup --")
 	for parable in [true, false]:
@@ -671,16 +677,16 @@ func _parades() -> void:
 		coup.fiche = coup.fiche.merged({"parable": parable}, true)
 		await _attendre_l_annonce(hache)
 		await _images(2)
-		var couleur: Color = get_nodes_in_group("annonce_sol")[0].material_override.albedo_color
+		var couleur := _couleur(get_nodes_in_group("annonce_sol")[0])
 		var pv: int = _combat.stats.pv_courants
 		await _touche(KEY_2)
 		_verifier(_combat.bouclier_leve(), "bouclier levé")
 		await _secondes(1.0)
 		if parable:
-			_verifier(couleur.g > 0.6 and _combat.stats.pv_courants >= pv and not Etourdissement.est_etourdi(_joueur),
-				"jaune : le bouclier arrête tout")
+			_verifier(couleur.g > 0.45 and _combat.stats.pv_courants >= pv and not Etourdissement.est_etourdi(_joueur),
+				"jaune ou or : le bouclier arrête tout")
 		else:
-			_verifier(couleur.g < 0.3 and _combat.stats.pv_courants < pv, "rouge : le bouclier n'y peut rien")
+			_verifier(couleur.g < 0.4 and couleur.r > 0.6 and _combat.stats.pv_courants < pv, "rouge ou braise : le bouclier n'y peut rien")
 
 
 func _heros() -> void:

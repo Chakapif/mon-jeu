@@ -12,6 +12,7 @@ const GRAVITE := 16.0
 ## l'emporte (plusieurs morts ensemble ne s'ajoutent pas).
 const SECOUSSE_MORT := 0.05
 const PORTEE_SECOUSSE := 12.0
+const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 
 var secousse := 0.0
 
@@ -54,7 +55,8 @@ static func faire_voler(ennemi: Node3D) -> void:
 	effets.exploser(ennemi, elan * 5.0)
 	ennemi.modele_racine.visible = false
 	if joueur != null and joueur.global_position.distance_to(ennemi.global_position) <= PORTEE_SECOUSSE:
-		effets.secousse = maxf(effets.secousse, SECOUSSE_MORT)
+		if not SecousseCamera.secouer(ennemi.get_tree(), SECOUSSE_MORT):
+			effets.secousse = maxf(effets.secousse, SECOUSSE_MORT * SecousseCamera.force_choisie)
 
 
 func _ready() -> void:

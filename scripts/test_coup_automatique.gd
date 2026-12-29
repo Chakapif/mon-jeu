@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_coup_automatique.gd
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const BancCombat := preload("res://scripts/banc_combat.gd")
 const ESSAI := "res://scenes/essai.tscn"
 const JEU := "res://scenes/main.tscn"
 const PLAINE := Vector3(30, 0, -20)
@@ -24,6 +25,7 @@ func _initialize() -> void:
 func _lancer() -> void:
 	await _charger(JEU)
 	_verifier(not _combat.has_node("CoupAutomatique"), "carte de jeu : pas d'arme qui frappe seule")
+	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
 	await _charger(ESSAI)
 	var auto: Node = _combat.get_node("CoupAutomatique")
 	var coup := _coup("auto_attaque_degats")
