@@ -906,6 +906,11 @@ func _reste_une_issue(zones: Array, secondes: float) -> bool:
 	return false
 
 
+## Ses propres runes, parées par le joueur au dernier moment (runes_boss.gd).
+func recevoir_ses_runes() -> void:
+	coups.toucher_un_dragon("cethiel", "cethiel", "runes renvoyées")
+
+
 # --- Les coups qu'ils se donnent -----------------------------------------------------------------
 
 ## Celui qui vient d'être touché réagit (coups_dragons.gd).
@@ -916,7 +921,7 @@ func reagir(victime: String, fiche: Dictionary) -> void:
 			attaques.clouer(float(fiche["cloue_s"]))
 		return
 	if fiche.has("ouvre_s"):
-		ouvrir_la_roche(float(fiche["ouvre_s"]), "piqué de Vorndrak")
+		ouvrir_la_roche(float(fiche["ouvre_s"]), fiche.get("dit", "piqué de Vorndrak"))
 	if fiche.has("sonne_s") and not en_dispute():
 		_sonner(float(fiche["sonne_s"]))
 		_passer(Temps.FERMER)  # sans pause : il ferme pendant qu'on la frappe

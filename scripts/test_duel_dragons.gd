@@ -20,7 +20,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -352,6 +352,55 @@ func _place() -> void:
 		debout, fausses.size(), coinces.size()])
 
 
+## Les runes de Cethiel se parent au dernier moment, tout près d'elle : elles lui reviennent.
+func _parade() -> void:
+	await _ouvrir()
+	await _placer(9.0)
+	_attaques.etape = 1
+	_attaques.reprendre(0.0)
+	_evenement._regler_la_vie(_boss)
+	_boss.traquer()
+	await _images(10)
+	_verifier(_duel.mene(), "à deux")
+	for noeud: Node in [_boss, _duel, _attaques]:
+		noeud.set_physics_process(false)
+	for feu in _duel._feux():
+		feu.retirer()
+	_boss._annuler_attaque()
+	var runes: Node = _boss.get_node("Runes")
+	var combat: Node = _heros.get_node("CombatJoueur")
+	var stats: Node = _heros.get_node("StatsVitales")
+	var vers: Vector3 = ((_heros.global_position - _boss.global_position) * Vector3(1, 0, 1)).normalized()
+	# [ce qu'il fait, à combien de m d'elle, secondes avant l'impact où il lève (-1 : jamais), vie perdue, renvoyée]
+	for cas: Array in [["paré au dernier moment, près d'elle", 4.0, 0.15, 0.0, true], ["levé trop tôt", 4.0, 0.7, 0.0, false],
+			["paré au dernier moment, loin d'elle", 12.0, 0.15, 0.0, false], ["pas levé", 4.0, -1.0, 0.25, false]]:
+		_personnage().restaurer_tout()
+		combat._recharges.clear()
+		combat._bouclier = 0.0
+		_duel._ouverte = 0.0
+		_duel.coups.compte = 0
+		_heros.global_position = _attaques._sol(_boss.global_position + vers * (_boss._avant_du_corps() + cas[1]) + Vector3.UP * 3.0) + Vector3.UP * 0.05
+		_heros.velocity = Vector3.ZERO
+		_heros.reset_physics_interpolation()
+		await _images(30)
+		runes.allumees = 5
+		runes._annoncer(_heros)
+		_verifier(runes.salve_en_cours(), "%s : la salve part, à %.1f m d'elle" % [cas[0], runes.distance(_heros)])
+		var avant: int = stats.pv_courants
+		var doree := false
+		for i in 120:
+			if cas[2] >= 0.0 and runes._salve_dans >= 0.0 and runes._salve_dans <= cas[2] and not combat.bouclier_leve() and combat.recharge_restante("blocage") <= 0.0:
+				combat.lancer("blocage")
+			doree = doree or is_instance_valid(runes._zone) and "geste" in runes._zone and runes._zone.geste == "parer"
+			await physics_frame
+			if not runes.salve_en_cours():
+				break
+		var perte := float(avant - int(stats.pv_courants)) / float(stats.pv_max)
+		_verifier(absf(perte - float(cas[3])) < 0.02 and _duel.est_ouverte() == cas[4] and _duel.coups.compte == int(cas[4]),
+			"%s : %.0f %% de vie perdue, roche %s, %d coup entre eux" % [cas[0], perte * 100.0, "ouverte" if _duel.est_ouverte() else "fermée", _duel.coups.compte])
+		_verifier(doree == (cas[1] < 8.0), "%s : le bord %s l'or qui se pare" % [cas[0], "prend" if doree else "ne prend pas"])
+
+
 ## Les squelettes postés au bord du lac fuient quand le combat commence, à la vue du joueur,
 ## sans rien lui donner, et reviennent après, jamais sur lui.
 func _fuite() -> void:
@@ -616,10 +665,12 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 	pilote.rate = rate
 	pilote.a_l_arc = _arme == "arc"
 	pilote.poste = _poste
+	pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
 	pilote.hasard.seed = graine
 	_boss._salve.tirage.seed = graine
 	var juge := Juge.new(pilote, _duel)
 	var lignes := []
+	var tentees := 0
 	_duel.attaque_choisie.connect(func(a: String) -> void:
 		_compter("choix", a)
 		_dire("choix : " + a))
@@ -656,6 +707,9 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		runes.change.connect(func(n: int) -> void: _releve["runes_max"] = maxi(_releve.get("runes_max", 0), n))
 		runes.salve_jugee.connect(func(touche: bool) -> void:
 			_compter("salves de runes", "reçue" if touche else "évitée"))
+		runes.salve_renvoyee.connect(func() -> void:
+			_compter("salves de runes", "renvoyée")
+			_dire("RUNES RENVOYÉES"))
 	for tour in tours:
 		_personnage().restaurer_tout()
 		_heros.get_node("CombatJoueur")._recharges.clear()
@@ -746,6 +800,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		print("        calcul du jeu par image : %.1f ms en moyenne, %.1f au plus (16,7 disponibles)" % [
 			_releve["calcul"] / secondes, _releve["calcul_max"]])
 		print("        dragonnets en vie : %d au plus ; runes allumées : %d au plus" % [_releve["petits"], _releve.get("runes_max", 0)])
+		print("        parades de runes : %d tentées, %d réussies" % [pilote.tentees - tentees, _releve["salves de runes"].get("renvoyée", 0)])
+		tentees = pilote.tentees
 		for cle: String in ["choix", "pris", "entre eux", "ouvertures", "salves de runes"]:
 			print("        %s : %s" % [cle, _releve[cle]])
 		if not gagne:

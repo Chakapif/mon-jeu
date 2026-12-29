@@ -77,7 +77,8 @@
 		"flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 },
 		"morsure": { "prix": "mineure", "entre_eux": 0.02 },
 		"crachat": { "prix": "mineure", "entre_eux": 0.02 },
-		"runes": { "prix": "majeure", "entre_eux": 0.03 }
+		"runes": { "prix": "majeure", "entre_eux": 0.03 },
+		"runes renvoyées": { "prix": "majeure", "entre_eux": 0.03, "ouvre_s": 2.5, "dit": "runes renvoyées" }
 	},
 
 	"_entre_eux": "« plancher_part » : un dragon ne tombe jamais sous cette part de sa vie par les coups de l'autre. « feu_tous_les_s » : à quel rythme on regarde si Cethiel traverse un feu. « breche_m » : rayon du trou qu'elle y fait. « blessure_s » : combien de temps sa plaie brûle. « meme_coup_s » : les flammes d'un piqué allumées sous elle depuis moins longtemps font partie du piqué.",

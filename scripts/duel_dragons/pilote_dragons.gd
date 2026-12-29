@@ -24,6 +24,8 @@ const LOIN_DU_LAC := 70.0
 var reaction := 0.35
 var rate := 0.0
 var a_l_arc := false
+var pare_les_runes := false
+var tentees := 0          # parades de runes tentées
 var hasard := RandomNumberGenerator.new()
 ## À l'arc : l'endroit où il revient toujours tirer. null : il suit Cethiel.
 var poste: Variant = null
@@ -34,6 +36,8 @@ var _duel: Node
 var _temps := 0.0
 var _vues := {}           # zone -> [instant où elle a paru, vue ou non]
 var _fuite: Variant = null    # où il court
+var _parade := -1.0       # secondes avant l'impact où il lèvera son bouclier ; -1 : pas décidé, 99 : non
+var _vu_a := 0.0
 var _devant := ""         # les zones pour lesquelles il a choisi cette place
 
 
@@ -53,7 +57,7 @@ func jouer(delta: float) -> void:
 	tout_relacher()
 	if Etourdissement.est_etourdi(_heros) or not is_instance_valid(_duel.cethiel):
 		return
-	if not _esquiver():
+	if not _parer_les_runes() and not _esquiver():
 		_se_battre()
 	if not Input.is_action_pressed("avancer"):
 		var rig: Node3D = _heros.camera_rig
@@ -136,6 +140,36 @@ func _dangers() -> Array:
 		if _vues[zone[0]][1] and _temps - _vues[zone[0]][0] >= reaction:
 			dangers.append(zone)
 	return dangers
+
+
+# --- Les runes de Cethiel -------------------------------------------------------------
+
+# Il court vers elle et pare juste avant l'impact, comme une main humaine : il vise 0,15 s
+# avant, à plus ou moins un dixième de seconde. S'il est trop loin, si autre chose le menace
+# ou si son bouclier n'est pas prêt, il esquive comme d'habitude.
+func _parer_les_runes() -> bool:
+	var runes: Node = _duel.cethiel.get_node_or_null("Runes")
+	if not pare_les_runes or runes == null or not runes.salve_en_cours():
+		_parade = -1.0
+		return false
+	var seule := _zones().all(func(z: Array) -> bool: return z[0].begins_with("runes") or not z[1].call(_heros.global_position))
+	if not seule:
+		_parade = 99.0  # autre chose le menace : il esquive
+	if _parade < 0.0:
+		var pret: bool = _combat.recharge_restante("blocage") <= 0.0 and not _combat.bouclier_leve()
+		var a_portee: bool = runes.distance(_heros) <= float(runes._reglages["renvoi_m"]) + 6.0
+		_parade = maxf(hasard.randfn(0.15, 0.1), 0.02) if pret and a_portee and hasard.randf() >= rate else 99.0
+		_vu_a = runes._salve_dans
+		tentees += int(_parade < 90.0)
+	if _parade > 90.0 or runes._salve_dans > _vu_a - reaction:
+		return false
+	if runes._salve_dans <= _parade and not _combat.bouclier_leve():
+		_combat.lancer("blocage")
+	_faire_face(_duel.cethiel.global_position)
+	# Il s'arrête sous les runes, le plus près d'elle possible.
+	if _duel.cethiel.distance_bord(_heros.global_position) > 2.0 and Bulle.distance_a_plat(_heros.global_position, runes._but) > 0.8:
+		_marcher_vers(runes._but if runes.distance(_heros) <= float(runes._reglages["renvoi_m"]) else _duel.cethiel.global_position)
+	return true
 
 
 # --- Ce qu'il fait --------------------------------------------------------------------

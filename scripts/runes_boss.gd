@@ -25,6 +25,7 @@ const LUEUR := Color(1.0, 0.3, 0.08)
 const ROCHE := "res://assets/matieres/roche.webp"
 const MATIERE := preload("res://scripts/rune_gravee.gdshader")
 const EN_L_AIR := 4.0  # m au-dessus du sol : le joueur vole
+const ANNONCE_A_PARER := "res://scenes/effets_zone/annonce.tscn"
 const RETENUE := 0.2     # s : toutes allumées mais retenues, elles réessaient
 ## Les traits de chaque rune : [x, y, x, y], de -1 à 1.
 const TRAITS := [
@@ -39,6 +40,8 @@ const TRAITS := [
 signal change(allumees: int)
 ## La salve est tombée.
 signal salve_jugee(touche: bool)
+## Parée au dernier moment tout près de Cethiel : la salve repart sur elle.
+signal salve_renvoyee
 
 var allumees := 0
 
@@ -135,6 +138,7 @@ func _physics_process(delta: float) -> void:
 	if _salve_dans >= 0.0:
 		_salve_dans = maxf(_salve_dans - delta, 0.0)
 		_lancer_les_runes()
+		_dire_de_parer(joueur)
 		if _salve_dans <= 0.0:
 			_frapper(joueur)
 		return
@@ -216,8 +220,46 @@ func _lancer_les_runes() -> void:
 		_runes[i].global_position = _departs[i].lerp(_but + Vector3.UP * 0.5, part * part)
 
 
+# --- La parade -------------------------------------------------------------------
+
+## Assez près de Cethiel pour les lui renvoyer (« renvoi_m »), dans le combat à deux ?
+func se_renvoie(joueur: Node3D) -> bool:
+	var duel := get_tree().get_first_node_in_group("duel_dragons")
+	return duel != null and duel.mene() and _porteur == duel.cethiel and Catalogue.systeme_actif("runes_a_parer") \
+			and distance(joueur) <= float(_reglages["renvoi_m"])
+
+
+# Bouclier levé dans la zone, et depuis pas plus longtemps qu'une esquive de justesse
+# (coups_d_adresse.json). Levé plus tôt, il protège comme partout, sans rien renvoyer.
+func _est_paree(joueur: CharacterBody3D) -> bool:
+	var combat: Node = joueur.get_node("CombatJoueur")
+	if not se_renvoie(joueur) or not dans_la_zone(joueur.global_position) or not combat.bouclier_leve():
+		return false
+	var leve_depuis: float = float(combat._blocage["duree_blocage"]) - combat._bouclier
+	return leve_depuis <= float(Catalogue.reglages_adresse()["coup_evite"]["fenetre_s"])
+
+
+# L'annonce avance ; à la fin, s'il est assez près d'elle, son bord devient l'or qui se pare.
+func _dire_de_parer(joueur: CharacterBody3D) -> void:
+	if not is_instance_valid(_zone) or not _zone.has_method("reveler"):
+		return
+	_zone.suivre(1.0 - _salve_dans / float(_reglages["annonce_s"]))
+	var doree := _salve_dans <= float(_reglages["or_s"]) and se_renvoie(joueur)
+	if doree != (_zone.geste == "parer"):
+		_zone.reveler("parer" if doree else "esquiver")
+
+
+func _renvoyer(joueur: CharacterBody3D) -> void:
+	joueur.get_node("CombatJoueur").bloque_le_coup()  # les étincelles et le son de toute parade
+	EffetsSorts.explosion(joueur.get_parent(), _porteur.global_position + Vector3.UP * 2.0, float(_reglages["rayon_m"]), FEU)
+	get_node("/root/Debug").noter("combat", "salve de runes parée et renvoyée sur %s" % _porteur.personnage.obtenir_nom())
+	get_tree().get_first_node_in_group("duel_dragons").recevoir_ses_runes()
+	salve_renvoyee.emit()
+
+
 func _frapper(joueur: CharacterBody3D) -> void:
 	_salve_dans = -1.0
+	var paree := _est_paree(joueur)
 	if is_instance_valid(_zone) and _zone.has_method("frapper"):
 		_zone.frapper()  # la terre saute, puis la zone s'efface seule
 		_zone = null
@@ -228,6 +270,9 @@ func _frapper(joueur: CharacterBody3D) -> void:
 	allumees = 0
 	_peindre()
 	change.emit(0)
+	if paree:
+		_renvoyer(joueur)
+		return
 	# Contre les deux dragons, l'autre aussi peut être dessous (duel_dragons/coups_dragons.gd).
 	var duel := get_tree().get_first_node_in_group("duel_dragons")
 	var touche := false
@@ -253,6 +298,16 @@ func dans_la_zone(point: Vector3) -> bool:
 
 func _dessiner() -> void:
 	var duel := get_tree().get_first_node_in_group("duel_dragons")
+	if duel != null and duel.mene() and not _but_en_l_air and _porteur == duel.cethiel and Catalogue.systeme_actif("runes_a_parer"):
+		var effet: Node3D = (load(ANNONCE_A_PARER) as PackedScene).instantiate()
+		effet.boss = "pierre"
+		effet.geste = "esquiver"
+		effet.relief = effet.relief_du_monde(self)
+		_porteur.get_parent().add_child(effet)
+		var rond: Array = effet.rond(float(_reglages["rayon_m"]))
+		effet.annoncer(Transform3D(Basis(), _but), rond[0], rond[1], _porteur.global_position)
+		_zone = effet
+		return
 	if duel != null and not _but_en_l_air and is_instance_valid(duel.cethiel):
 		var tour := PackedVector3Array()
 		for i in 28:
