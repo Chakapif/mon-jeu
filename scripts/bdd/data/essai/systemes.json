@@ -16,6 +16,7 @@
 	"terminal": true,
 	"actions_essai": true,
 	"vagues": true,
+	"vagues_solides": true,
 	"ciblage_tab": true,
 	"mort_animee": true,
 	"degats_de_chute": true,

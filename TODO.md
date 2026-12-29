@@ -107,7 +107,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : un coffre en haut de chaque tour du dôme : toujours un équipement, un légendaire sur dix, plein à nouveau après 30 s comme les autres : bien ? (#9)
 - [ ] Carte d'essai : entouré par une vague, sortir du groupe en marchant : assez libre ? Voit-on encore bien les gestes des squelettes quand on se tient au milieu d'eux ? (#146)
 - [ ] Carte d'essai : un géant au hasard dès la vague 3 (`/geant`, puis `/vague 5`) : assez souvent ? trop dur avec les squelettes ? l'éléphant arrive-t-il d'assez loin ? (#352)
-- [ ] Carte d'essai : vagues avec moins d'ennemis, plus solides (F1, éteint) : juger sur la vidéo de la vague 9 avant de l'allumer (#169)
+- [x] Carte d'essai : vagues avec moins d'ennemis, plus solides : allumées (#169)
 - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#123)
 - [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)
 - [ ] Carte d'essai : boss final, en construction (système `boss_final`, éteint) : la liste de ce qu'il faut regarder est dans [`BOSS_FINAL.md`](./BOSS_FINAL.md#à-regarder-en-essayant)

@@ -107,13 +107,16 @@ func _monter(titre: String) -> void:
 		arrivees += 1
 		_tires.append(_gardiens.dernier)
 		var monstres := get_nodes_in_group("ennemis").filter(func(e) -> bool:
-			# L'éléphant de guerre a son poste dans la plaine, loin des îles.
-			return e.est_vivant() and not e.get("id_pnj") in ["mannequin", "elephant_guerre"]).size()
+			# L'éléphant de guerre a son poste dans la plaine, loin des îles, et ses
+			# archers aussi (« monture » : archer_porte.gd).
+			return e.est_vivant() and not "monture" in e \
+				and not e.get("id_pnj") in ["mannequin", "elephant_guerre"]).map(func(e) -> String: return str(e.get("id_pnj")))
 		var duree := await _combattre()
 		combat_s += images / 60.0 + duree
 		var barriere: Node = _gardiens.barrieres[i][0]
-		_verifier(monstres == 1 and not barriere.fermee,
-				"île %d : un seul monstre (%s), mort en %.0f s, pont ouvert" % [i, _gardiens.dernier, duree])
+		_verifier(monstres.size() == 1 and not barriere.fermee,
+				"île %d : un seul monstre (%s), mort en %.0f s, pont ouvert ; vivants à son arrivée : %s" % [
+					i, _gardiens.dernier, duree, monstres])
 	var longueur := 0.0
 	for trajet: Array in _iles.trajets:
 		longueur += trajet[0].distance_to(trajet[3])
