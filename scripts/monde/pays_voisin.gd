@@ -333,6 +333,10 @@ func _travailler(budget_ms: float) -> void:
 	if not _a_faire.is_empty():
 		return
 	if etat == Etat.POSE:
+		if not _terrain.has_node("Sol/Collision"):  # une erreur en route : la porte reste fermée
+			set_process(false)
+			push_error("pays_voisin.gd : « %s » n'a pas pu se poser" % nom)
+			return
 		_arrive()
 	else:
 		etat = Etat.LOIN
