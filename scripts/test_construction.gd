@@ -482,7 +482,17 @@ func _chemins_refaits() -> Node:
 		await _images(10)
 		if _maison._attente < 0.0 and nav._futur == null:
 			break
-	await _images(5)
+	# Le calcul fini, Godot met la carte en service en tâche de fond : le temps d'une vraie
+	# horloge, pas d'un nombre d'images, qui filent ici sans attendre. On lui laisse la main
+	# jusqu'à ce que rien n'ait changé pendant une demi-seconde.
+	var version := -1
+	var calme := 0
+	while calme < 10:
+		OS.delay_msec(50)
+		await _images(1)
+		var ici := NavigationServer3D.map_get_iteration_id(nav._carte)
+		calme = calme + 1 if ici == version else 0
+		version = ici
 	return nav
 
 
