@@ -1295,9 +1295,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 			roundi(100.0 * lui.obtenir_pv() / lui.obtenir_pv_max()), lui.obtenir_pv_max() - lui.obtenir_pv()])
 		if retire_a >= 0.0:
 			print("     Vorndrak s'est retiré à %.0f s ; Cethiel, seule, a tenu %.0f s de plus" % [retire_a, secondes - retire_a])
-		lignes.append({"retire_a": retire_a, "moments": par_moment, "s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
 		print("     feux éteints après coup : %d, soit %.1f par minute" % [_duel.corrections, _duel.corrections * 60.0 / secondes])
-		lignes.append({"moments": par_moment, "s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
+		lignes.append({"retire_a": retire_a, "moments": par_moment, "s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
 			"ouvertures": _releve["suites"].size(), "zones_max": juge.zones_max, "injustes": _releve["injustes"].size(),
 			"traque": _releve["traque"] / secondes, "trop_ferme": juge.trop_ferme,
 			"sorties": juge.sorties_min, "ferme": juge.fermes.reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(juge.fermes.size(), 1.0),
