@@ -13,7 +13,7 @@ extends RefCounted
 ## recharge_melee, portee_melee, cadence_arc, incantation, rayon_magie,
 ## recharge_charge, degats_brutal, duree_geant, duree_pluie_fleches,
 ## portee_pluie_fleches, recharge_teleportation, nombre_meteores,
-## experience, temps_ultime.
+## experience, temps_ultime, temps_recharge, critique (une chance, 0.08 : 8 %).
 
 const Calques := preload("res://scripts/calques.gd")
 const SYSTEME := "styles"
@@ -147,13 +147,53 @@ static func meilleure_dague(joueur: Node) -> String:
 	return meilleure
 
 
+## La dague du sac dont il se sert sans la porter : celle du coup de dague de l'elfe.
+## "" s'il n'en a pas besoin, s'il la porte, ou si celle du départ la vaut.
+static func dague_du_sac(joueur: Node) -> String:
+	if not actif():
+		return ""
+	var equipement: Equipement = joueur.personnage.equipement
+	var sorts: Array = reglages()["sorts"]["tenue"].get(style_de(equipement), [])
+	var dague := meilleure_dague(joueur)
+	if dague == reglages()["arme_de_depart"] or dague == equipement.obtenir("arme") \
+			or not sorts.any(func(id: String) -> bool: return Catalogue.obtenir_capacite(id).get("avec_la_dague", false)):
+		return ""
+	return dague
+
+
 ## Attente entre deux coups : 0,6 pour la dague, 1,5 pour la hache.
 static func rythme(cle_arme: String) -> float:
 	return float(reglages()["rythme"].get(sans_rarete(cle_arme), 1.0))
 
 
+## Ce que devient toute recharge avec ce qu'il porte : 0.85, 15 % de temps en moins.
+static func part_de_recharge(joueur: Node) -> float:
+	return valeur(joueur, "temps_recharge", 1.0)
+
+
 ## L'attente entre deux [param capacite], telle que ce héros la lance.
 static func recharge(joueur: Node, capacite: Dictionary) -> float:
+	return _recharge_du_sort(joueur, capacite) * part_de_recharge(joueur) \
+		* part_du_sort(str(capacite.get("id", "")), joueur.personnage.equipement.objets_actifs())
+
+
+## Ce que ces objets portés changent à la recharge de ce seul sort : 0.85, 15 % de temps
+## en moins. La robe de magicien presse les sorts qu'elle donne, pas ceux de l'arme.
+static func part_du_sort(id: String, portes: Array) -> float:
+	var part := 1.0
+	for cle: String in portes:
+		if id in reglages()["sorts"]["tenue"].get(style_de_la_tenue(cle), []):
+			part *= 1.0 - _attente_de_ses_sorts(cle) / 100.0
+	return part
+
+
+# Pour cent d'attente en moins pour les sorts que donne cette tenue, selon sa couleur.
+static func _attente_de_ses_sorts(cle: String) -> float:
+	var table: Dictionary = reglages()["tenues_en_couleur"]["attente_de_ses_sorts"].get(sans_rarete(cle), {})
+	return 0.0 if table.is_empty() else selon_la_couleur(table, cle)
+
+
+static func _recharge_du_sort(joueur: Node, capacite: Dictionary) -> float:
 	var duree := float(capacite.get("delai_recharge", 0.0))
 	match capacite.get("effet", ""):
 		"eventail", "hache_lancee":
@@ -167,8 +207,15 @@ static func recharge(joueur: Node, capacite: Dictionary) -> float:
 	return duree
 
 
+## Vrai si une coiffe (« coiffes », styles.json) donne tout, avec la tenue de ce
+## [param style]. La seule condition : une carte qui s'en passerait se lirait ici.
+static func avec_sa_tenue(coiffe: Dictionary, style: String) -> bool:
+	return style == coiffe["style"]
+
+
 ## Le bonus d'un objet, sa rareté comprise si elle compte pour lui. Le livre et
-## l'anneau valent plus avec la tenue de leur [param style].
+## l'anneau valent plus avec la tenue de leur [param style], le chapeau et la couronne
+## y ajoutent des dégâts à ce qu'ils donnent toujours.
 static func bonus_de(cle: String, style := "") -> Dictionary:
 	var id := sans_rarete(cle)
 	var rarete := str(Catalogue.obtenir_objet(cle).get("rarete", ""))
@@ -178,15 +225,44 @@ static func bonus_de(cle: String, style := "") -> Dictionary:
 		var part := float(accessoires["pour_cent"].get(rarete, 0.0))
 		if style == fiche["style"]:
 			part += float(accessoires["de_plus_avec_sa_tenue"])
-		return {fiche["bonus"]: [1.0 + float(fiche["sens"]) * part / 100.0, 0]}
-	var bonus: Dictionary = reglages()["bonus"].get(id, {})
-	if not id in reglages()["bonus_selon_rarete"]:
-		return bonus
-	var facteur := float(Catalogue.obtenir_rarete(rarete).get("multiplicateur", 1.0))
-	var resultat := {}
-	for nom in bonus:
-		resultat[nom] = [1.0 + roundi((float(bonus[nom][0]) - 1.0) * 100.0 * facteur) / 100.0, bonus[nom][1]]
-	return resultat
+		var donne := {}
+		for nom: String in fiche["bonus"]:
+			donne[nom] = [1.0 + float(fiche["sens"]) * part / 100.0, 0]
+		return donne
+	var coiffes: Dictionary = reglages()["coiffes"]
+	if coiffes["donne"].has(id):
+		var coiffe: Dictionary = coiffes["donne"][id]
+		var part := _pour_cent_de_la_coiffe(cle) / 100.0
+		var resultat := {}
+		for quand in ["toujours", "avec_la_sienne"] if avec_sa_tenue(coiffe, style) else ["toujours"]:
+			for nom: String in coiffe[quand]:
+				var sens: Array = coiffe[quand][nom]
+				resultat[nom] = [1.0 + float(sens[0]) * part, float(sens[1]) * part]
+		return resultat
+	var de_la_tenue: Dictionary = reglages()["bonus"].get(id, {}).duplicate()
+	var tenues: Dictionary = reglages()["tenues_en_couleur"]
+	for nom: String in tenues["donne"].get(id, {}):
+		de_la_tenue[nom] = [1.0 + float(tenues["donne"][id][nom]) * selon_la_couleur(tenues["pour_cent"], cle) / 100.0, 0]
+	return de_la_tenue
+
+
+## Ce que dit cette [param table] (une valeur par couleur) pour cet objet.
+static func selon_la_couleur(table: Dictionary, cle: String) -> float:
+	return float(table[Catalogue.obtenir_objet(cle)["rarete"]])
+
+
+## Avec cette cape, une flèche sur combien est dorée.
+static func fleche_doree_toutes_les(cle_tenue: String) -> int:
+	return int(selon_la_couleur(reglages()["fleche_doree"]["toutes_les"], cle_tenue))
+
+
+## Avec cette robe, les secondes entre deux boules de feu instantanées.
+static func boule_instantanee_s(cle_tenue: String) -> float:
+	return selon_la_couleur(reglages()["boule_instantanee_s"], cle_tenue)
+
+
+static func _pour_cent_de_la_coiffe(cle: String) -> float:
+	return float(reglages()["coiffes"]["pour_cent"].get(Catalogue.obtenir_objet(cle).get("rarete", ""), 0.0))
 
 
 ## [param base] modifiée par ce que [param joueur] porte, puis par ses cartes.
@@ -244,12 +320,23 @@ static func nombre(quantite: float) -> String:
 
 
 ## La description d'un objet du catalogue. {n} : ce qu'il donne en ce moment, en pour
-## cent, à qui porte la tenue de ce [param style] ; {sien} : avec la tenue qui lui va.
+## cent, à qui porte la tenue de ce [param style] ; {sien} : avec la tenue qui lui va ;
+## {fleche} et {boule} : la flèche dorée et la boule instantanée d'une cape, d'une robe.
 static func description(objet: Dictionary, style := "") -> String:
 	var texte := str(objet.get("description", ""))
 	if not texte.contains("{"):
 		return texte
 	var cle: String = objet["id"]
+	var coiffe: Dictionary = reglages()["coiffes"]["donne"].get(sans_rarete(cle), {})
+	if not coiffe.is_empty():
+		var fin: String = reglages()["coiffes"]["textes"]["avec" if avec_sa_tenue(coiffe, style) else "sans"]
+		return texte.replace("{avec_sa_tenue}", fin.format(coiffe)).replace("{n}", nombre(_pour_cent_de_la_coiffe(cle)))
+	var tenues: Dictionary = reglages()["tenues_en_couleur"]
+	if tenues["donne"].has(sans_rarete(cle)):
+		var en_moins := _attente_de_ses_sorts(cle)
+		return texte.format({"n": nombre(selon_la_couleur(tenues["pour_cent"], cle)),
+			"ses_sorts": tenues["ses_sorts"].format({"n": nombre(en_moins)}) if en_moins > 0.0 else "",
+			"fleche": fleche_doree_toutes_les(cle), "boule": nombre(boule_instantanee_s(cle))})
 	var son_style := str(reglages()["accessoires"]["donne"].get(sans_rarete(cle), {}).get("style", ""))
 	return texte.replace("{n}", _pour_cent(bonus_de(cle, style))).replace("{sien}", _pour_cent(bonus_de(cle, son_style)))
 
@@ -330,14 +417,15 @@ static func ultime_de(equipement: Equipement) -> String:
 	return ""
 
 
-## Le style qui dit comment sa jauge se remplit : celui de sa tenue, sinon de son arme.
+## Le style qui dit comment sa jauge se remplit : celui de son arme, comme le coup
+## ultime. L'épée se charge dans la foule et par ses coups, l'arc et le bâton par les
+## dégâts, quelle que soit la tenue.
 static func style_de_la_jauge(equipement: Equipement) -> String:
-	var style := style_de(equipement)
 	var armes: Dictionary = reglages()["arme_du_style"]
-	for possible: String in armes:
-		if style == "" and famille(armes[possible]) == famille(equipement.obtenir("arme")):
-			return possible
-	return style
+	for style: String in armes:
+		if famille(armes[style]) == famille(equipement.obtenir("arme")):
+			return style
+	return ""
 
 
 ## Vrai si l'arme ou la tenue portée apporte ce sort, à n'importe quel niveau.

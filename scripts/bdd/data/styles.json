@@ -80,42 +80,75 @@
 	"armes_automatiques": [
 		"arc"
 	],
-	"_bonus": "Ce que donne un objet porté : [multiplie, ajoute].",
+	"_bonus": "Ce que donne un objet porté, dans toutes les couleurs : [multiplie, ajoute].",
 	"bonus": {
 		"cape_elfe": {
-			"vitesse": [
-				1.15,
-				0
-			],
 			"nombre_sauts": [
 				1,
 				1
 			]
-		},
-		"robe_magicien": {
-			"mana_max": [
-				1.15,
-				0
-			],
-			"incantation": [
-				0.85,
-				0
-			]
-		},
-		"chapeau_magicien": {
-			"degats_magie": [
-				1.05,
-				0
-			]
-		},
-		"couronne_elfe": {
-			"degats_arc": [
-				1.05,
-				0
-			]
 		}
 	},
-	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. sens : 1 ajoute, -1 retire.",
+	"_tenues_en_couleur": "Ce que la couleur de la cape et de la robe change. donne : ce qui bouge de ce pour cent ; 1 ajoute, -1 retire. La flèche dorée et la boule de feu instantanée ont aussi une valeur par couleur, plus bas. attente_de_ses_sorts : ce que perdent, en pour cent, les seules recharges des sorts que cette tenue donne, avec toute arme ; ses_sorts le dit dans sa description quand ce n'est pas zéro.",
+	"tenues_en_couleur": {
+		"pour_cent": {
+			"commun": 15,
+			"peu_commun": 17,
+			"rare": 19,
+			"epique": 22,
+			"legendaire": 25
+		},
+		"donne": {
+			"cape_elfe": {
+				"vitesse": 1
+			},
+			"robe_magicien": {
+				"mana_max": 1,
+				"incantation": -1
+			}
+		},
+		"attente_de_ses_sorts": {
+			"robe_magicien": {
+				"commun": 0,
+				"peu_commun": 4,
+				"rare": 8,
+				"epique": 11,
+				"legendaire": 15
+			}
+		},
+		"ses_sorts": " Téléportation, tourbillon et bouclier magique : {n} % d'attente en moins."
+	},
+	"_coiffes": "Le chapeau et la couronne. pour_cent : selon leur rareté. toujours : ce qu'elles donnent avec toute tenue ; avec_la_sienne : ce qui s'y ajoute avec celle de leur style (Styles.avec_sa_tenue()). [1, 0] multiplie de ce pour cent, [0, 1] l'ajoute. textes : la fin de leur description, selon ce qu'il porte.",
+	"coiffes": {
+		"pour_cent": {
+			"commun": 5,
+			"peu_commun": 6,
+			"rare": 8,
+			"epique": 11,
+			"legendaire": 15
+		},
+		"donne": {
+			"chapeau_magicien": {
+				"style": "mage",
+				"toujours": {"critique": [0, 1]},
+				"avec_la_sienne": {"degats_magie": [1, 0]},
+				"tenue": "robe de magicien",
+				"dit": "dégâts magiques"
+			},
+			"couronne_elfe": {
+				"style": "elfe",
+				"toujours": {"vitesse": [1, 0]},
+				"avec_la_sienne": {"degats_arc": [1, 0]},
+				"tenue": "cape d'elfe",
+				"dit": "dégâts à l'arc"
+			}
+		},
+		"textes": {
+			"avec": "Ta {tenue} ajoute +{n} % de {dit}.",
+			"sans": "Avec une {tenue}, tu aurais aussi +{n} % de {dit}."
+		}
+	},
+	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. bonus : ce que ce même pour cent change ; temps_recharge vaut pour toutes les touches et le tir automatique. sens : 1 ajoute, -1 retire.",
 	"accessoires": {
 		"pour_cent": {
 			"commun": 15,
@@ -128,21 +161,16 @@
 		"donne": {
 			"livre_magicien": {
 				"style": "mage",
-				"bonus": "experience",
+				"bonus": ["experience"],
 				"sens": 1
 			},
 			"anneau_elfique": {
 				"style": "elfe",
-				"bonus": "temps_ultime",
+				"bonus": ["temps_ultime", "temps_recharge"],
 				"sens": -1
 			}
 		}
 	},
-	"_bonus_selon_rarete": "Ceux-là donnent plus quand ils sont rares : leur pour cent est multiplié comme dans raretes.json, puis arrondi.",
-	"bonus_selon_rarete": [
-		"couronne_elfe",
-		"chapeau_magicien"
-	],
 	"_set": "Le bonus de set demande la tenue et une arme du même style. contre : ce qui multiplie les dégâts, selon la famille de l'ennemi. encaisse : une attaque mortelle de dragon ne prend que part_de_vie de la vie maximale, puis les suivantes ne touchent plus pendant repit_s (sauf le mur de feu).",
 	"contre": {
 		"guerrier": {
@@ -196,10 +224,23 @@
 	"noms_des_emplacements": {
 		"bouclier": "Main gauche"
 	},
-	"boule_instantanee_s": 10.0,
-	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les est dorée et fait facteur fois ses dégâts. Le tir multiple et la pluie de flèches ne comptent pas.",
+	"_boule_instantanee_s": "Avec la robe, une boule de feu part sans préparation toutes les tant de secondes, selon la couleur de la robe.",
+	"boule_instantanee_s": {
+		"commun": 10,
+		"peu_commun": 9,
+		"rare": 8,
+		"epique": 7,
+		"legendaire": 6
+	},
+	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Le tir multiple et la pluie de flèches ne comptent pas.",
 	"fleche_doree": {
-		"toutes_les": 5,
+		"toutes_les": {
+			"commun": 5,
+			"peu_commun": 5,
+			"rare": 4,
+			"epique": 4,
+			"legendaire": 3
+		},
 		"facteur": 2.0
 	},
 	"_dagues": "Ce qui sert au coup de dague de l'elfe : la meilleure du sac, sinon arme_de_depart.",
@@ -208,7 +249,7 @@
 		"dague_rouillee"
 	],
 	"bisou_part_de_vie": 0.15,
-	"_jauge": "guerrier : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : elfe et mage, part de jauge pour toute la vie d'un ennemi, selon sa famille.",
+	"_jauge": "Selon l'arme (Styles.style_de_la_jauge()). Mêlée : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : arc, arbalète et bâton, part de jauge pour toute la vie d'un ennemi, selon sa famille. vie_comptee_max : par famille, au-delà de cette vie (au niveau 1, elle monte avec le héros), un ennemi compte comme s'il n'en avait pas plus ; elfe pour l'arc et l'arbalète, mage pour le bâton. Une famille absente compte toute sa vie. Contre un ennemi qui la dépasse, la jauge met au moins secondes_min à se remplir, selon la couleur de l'arme (l'anneau raccourcit encore) : le chevalier, à 31 s, reste devant. Ce qui est gagné en trop attend, retard_max au plus (part de jauge).",
 	"jauge": {
 		"rayon_m": 8.0,
 		"nombre": 5,
@@ -219,7 +260,21 @@
 			"gardien": 0.6,
 			"dragon": 3.0
 		},
-		"par_vie_defaut": 0.05
+		"par_vie_defaut": 0.05,
+		"vie_comptee_max": {
+			"dragon": {
+				"elfe": 27500,
+				"mage": 14500
+			}
+		},
+		"secondes_min": {
+			"commun": 55,
+			"peu_commun": 54,
+			"rare": 52,
+			"epique": 50,
+			"legendaire": 40
+		},
+		"retard_max": 0.15
 	},
 	"_vie": "Vie du dragon et des gardiens : dégâts par seconde d'un joueur moyen au niveau 1 avec une arme commune. Une meilleure arme raccourcit donc le combat.",
 	"degats_par_seconde": 170.0,

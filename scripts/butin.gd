@@ -21,7 +21,8 @@ const RARETE_COMMUNE := "commun"
 const SEPARATEUR := ":"
 const MONNAIE := "piece"  # va dans la bourse (inventaire.pieces), pas dans le sac
 const LINGOT := "lingot_or"  # de l'or aussi : sa valeur va droit à la bourse
-const LEGENDAIRE := "legendaire"  # rareté qu'aucun corps ne laisse
+const LEGENDAIRE := "legendaire"
+const LISTE_BOSS := "boss"
 const SYSTEME_OR := "blancs_en_or"  # un objet blanc inutile se change en pièces
 ## Système (data/systemes.json) : le niveau du joueur fait celui des trouvailles.
 const SYSTEME_NIVEAU := "butin_a_niveau"
@@ -265,22 +266,19 @@ static func _pour_le_plus_en_retard(joueur: Node, objets: Array, a_battre: Dicti
 	return choix[rng.randi() % choix.size()]["id"]
 
 
-## Vrai pour un objet blanc trouvé alors que [param joueur] porte une meilleure
-## couleur au même emplacement : il ne vaut plus que son or. Jamais une tenue d'un
-## autre style ni une arme d'une autre famille (mêlée, tir, magie) que les siennes :
-## elles servent aux mélanges.
+## Vrai pour un objet blanc trouvé alors que [param joueur] porte le même objet dans une
+## meilleure couleur : il ne vaut plus que son or. Un objet différent se garde toujours,
+## même moins bon : il sert aux mélanges.
 static func ne_vaut_que_l_or(joueur: Node, cle_objet: String) -> bool:
 	var objet := Catalogue.obtenir_objet(cle_objet)
 	var emplacement := str(objet.get("emplacement", ""))
 	if emplacement == "" or objet["rarete"] != RARETE_COMMUNE or not Catalogue.systeme_actif(SYSTEME_OR):
 		return false
 	var porte: String = joueur.personnage.equipement.obtenir(emplacement)
-	if porte == "" or objet_possede(porte)["rarete"] == RARETE_COMMUNE:
+	if porte == "":
 		return false
-	if emplacement == "arme":
-		return Styles.famille(cle_objet) == Styles.famille(porte)
-	var style := Styles.style_de_la_tenue(cle_objet)
-	return style == "" or style == Styles.style_de_la_tenue(porte)
+	var sien := objet_possede(porte)
+	return sien["rarete"] != RARETE_COMMUNE and sien["id"] == objet_possede(cle_objet)["id"]
 
 
 ## Prix d'un exemplaire, en cuivre (0 pour un objet inconnu).
@@ -346,6 +344,16 @@ static func lignes(nom_liste: String) -> Array:
 		return Catalogue.lister_equipements().map(
 			func(o: Dictionary) -> Dictionary: return {"objet": o["id"], "poids": 1})
 	return Catalogue.reglages_butin().get(nom_liste, [])
+
+
+## Ce que laisse un boss : un objet. [param gains] : le "butin" de ses données, avec ses
+## "objets" et ses "raretes". Une carte peut avoir les siens pour tous ses boss, dans
+## butin.json : la liste « boss » et les chances « raretes_boss ».
+static func du_boss(gains: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var objets := lignes(LISTE_BOSS)
+	var raretes: Dictionary = Catalogue.reglages_butin().get("raretes_boss", {})
+	return tirer(gains["objets"] if objets.is_empty() else objets, rng,
+		(gains["raretes"] if raretes.is_empty() else raretes).duplicate())
 
 
 ## Ce que laisse un ennemi (entrée de pnjs.json) : un objet, tiré d'abord par

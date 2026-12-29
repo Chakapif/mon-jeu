@@ -26,6 +26,7 @@ func _init(joueur: Node) -> void:
 	p.pv_change.connect(profil.unbind(2))
 	p.mana_change.connect(profil.unbind(2))
 	p.sorts.change.connect(_signaler_sorts)
+	joueur.style_change.connect(_signaler_sorts)  # leur recharge suit l'équipement
 	joueur.talents.change.connect(_signaler_sorts)
 	joueur.talents.change.connect(_signaler_profil)
 	joueur.barre_change.connect(_signaler_barre)
@@ -193,7 +194,7 @@ func _apparence(cle: String) -> Dictionary:
 		"couleur": rarete.get("couleur", "#ffffff"), "rarete": rarete.get("nom", ""),
 	}
 	if _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
-		apparence["recharge"] = _attente_des_potions
+		apparence["recharge"] = _joueur.attente_de.bind(objet)
 	elif EffetsPotions.duree(cle) > 0.0:
 		apparence["recharge"] = _reste_de_l_effet.bind(cle)
 	elif not LancerObjets.fiche(cle).is_empty():
@@ -203,9 +204,6 @@ func _apparence(cle: String) -> Dictionary:
 # Une potion à effet se reboit quand il est fini.
 func _reste_de_l_effet(cle: String) -> Vector2:
 	return Vector2(_joueur.personnage.effets.restant(cle), EffetsPotions.duree(cle))
-
-func _attente_des_potions() -> Vector2:
-	return Vector2(_joueur.attente_potion, float(Catalogue.reglages_butin().get("attente_potion_s", 0.0)))
 
 func _attente_des_objets() -> Vector2:
 	return Vector2(_joueur.attente_objet, float(LancerObjets.reglages()["recharge_s"]))
@@ -224,7 +222,8 @@ func obtenir_sorts() -> Array[Dictionary]:
 			emplacements.append({
 				"id": id_sort,
 				"nom": lancee["nom"], "cout_mana": lancee["cout_mana"],
-				"temps_recharge": lancee["delai_recharge"], "temps_recharge_restant": 0.0,
+				"temps_recharge": Styles.recharge(_joueur, lancee) if Styles.actif() else lancee["delai_recharge"],
+				"temps_recharge_restant": 0.0,
 				"icone": Catalogue.obtenir_objet(arme).get("icone", "") if change else lancee.get("icone", ""),
 				"detail": _detail_du_sort.bind(id_sort),
 			})
@@ -304,8 +303,12 @@ func _effets(objet: Dictionary) -> Array:
 	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
 	if rendu.x > 0:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
+	if objet.get("rend_les_sorts", false):
+		lignes.append("Tous tes sorts reviennent d'un coup,\nsauf la touche 5 et le coup ultime")
 	if rendu.y > 0:
 		lignes.append("Rend %d de mana%s" % [rendu.y, _part_du_maximum(objet, "rend_mana_part")])
+	if objet.get("attente_s", 0.0) > 0.0:
+		lignes.append("Une seule toutes les %s s" % Styles.nombre(objet["attente_s"]))
 	if not LancerObjets.fiche(str(objet.get("id", ""))).is_empty():
 		var degats := EffetObjet.degats(_joueur.personnage, objet["lancer"])
 		if degats > 0:

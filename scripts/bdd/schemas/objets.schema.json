@@ -74,6 +74,12 @@
    "rend_mana": {
     "type": "integer"
    },
+   "rend_les_sorts": {
+    "type": "boolean"
+   },
+   "attente_s": {
+    "type": "number"
+   },
    "combat": {
     "type": "string"
    },

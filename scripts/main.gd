@@ -110,7 +110,7 @@ func _ready() -> void:
 	for metier: Node in [Bucheron.new(), Mineur.new()]:
 		add_child(metier)
 		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
-	if Catalogue.systeme_actif("chiffres_degats"):
+	if Catalogue.systeme_actif("chiffres_degats") or Styles.actif():
 		add_child(ChiffresDegats.new())
 	if Catalogue.systeme_actif("construction"):
 		var construction: Node = load("res://scripts/construction.gd").new()

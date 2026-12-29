@@ -78,6 +78,7 @@ var _part_pv_style := 1.0
 var _part_mana_style := 1.0
 # Ce que vaut un point d'expérience gagné, et la fraction de point pas encore donnée.
 var _part_experience := 1.0
+var _critique_du_style := 0.0  # la chance que donne sa coiffe (styles.gd)
 var _reste_experience := 0.0
 # (points de vie, mana) à rendre dès que les maximums seront complets.
 var _a_rendre := RIEN_A_RENDRE
@@ -549,9 +550,19 @@ func presser(capacite: Dictionary) -> Dictionary:
 	return pressee
 
 
+## La chance de critique que donne ce qu'il porte avec les styles (0.08 : 8 %).
+func definir_critique(chance: float) -> void:
+	_critique_du_style = chance
+
+
+## Celle de la caractéristique, si elles sont allumées, et celle des styles.
+func chance_de_critique() -> float:
+	return _critique_du_style + (caracteristique(Caracteristiques.CRITIQUE) if Caracteristiques.actif() else 0.0)
+
+
 ## Un tirage : ce coup est-il critique ? (coup_donne.gd)
 func reussit_un_critique() -> bool:
-	return Caracteristiques.actif() and randf() < caracteristique(Caracteristiques.CRITIQUE)
+	return (Caracteristiques.actif() or _critique_du_style > 0.0) and randf() < chance_de_critique()
 
 
 ## Ses dégâts, sa vie, son armure avec ce qu'il porte (Caracteristiques.bilan).
@@ -754,6 +765,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	_part_pv_style = 1.0
 	_part_mana_style = 1.0
 	_part_experience = 1.0
+	_critique_du_style = 0.0
 	_reste_experience = 0.0
 	definir_nom(String(donnees.get("nom", _nom)))
 	definir_niveau(int(donnees.get("niveau", _niveau)))

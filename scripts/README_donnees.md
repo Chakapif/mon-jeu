@@ -690,6 +690,9 @@ liste repart de zéro avec la partie, à la mort. Allumé sur la seule carte d'e
   vend d'un coup. Restent dans le sac les objets protégés et les types d'objets de
   `tout_vendre_garde` (`marchand.json`). Un outil en main (la longue-vue), l'arme d'avant
   est dans le sac : `joueur.arme_en_attente()` la désigne, et elle reste aussi.
+- `Marchand.blancs_a_vendre(sac, gardes)` ne prend que l'équipement blanc, et laisse un
+  exemplaire de chaque clé de `gardes` : c'est le bouton de Gaspard sur Jeanzantest
+  (système `vendre_les_blancs`, `fenetre_marchand.gd`).
 - Dans `rachats`, les lignes d'une même grande vente portent le même `lot` : elles comptent
   pour une seule des `rachats_max` ventes, donc aucune ne pousse les autres dehors.
 - La protection vaut pour une clé (`epee:rare:25`), pas pour un exemplaire :

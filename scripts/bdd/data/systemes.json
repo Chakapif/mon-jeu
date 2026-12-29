@@ -11,6 +11,7 @@
 	"suivi_quetes": false,
 	"butin_a_niveau": false,
 	"blancs_en_or": false,
+	"vendre_les_blancs": false,
 	"equipement_16": false,
 	"clic_gauche_cible": false,
 	"tout_perdu_a_la_mort": false,

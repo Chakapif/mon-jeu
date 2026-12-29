@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_blancs_en_or.gd — Un objet blanc moins bien que le sien devient de l'or
+## test_blancs_en_or.gd — Un objet blanc déjà porté en mieux devient de l'or
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_blancs_en_or.gd
 ## Sur Jeanzantest seulement, en fouillant un corps ou un coffre. De vrais corps,
@@ -126,7 +126,7 @@ func _lancer() -> void:
 	print("\n-- Les deux autres cartes ne changent pas --")
 	for carte: String in ["jeu", "essai"]:
 		await _aller(carte)
-		_porter({"arme": "epee:rare"})
+		_porter({"arme": "hache:rare"})
 		_fouiller(await _un_mort(_objet("hache")))
 		_verifier(_sac().size() == 1 and _sac().keys()[0].begins_with("hache") and _joueur.inventaire.pieces == 0,
 			"%s : la hache blanche va dans le sac, %s" % [carte, _sac()])
@@ -136,7 +136,7 @@ func _lancer() -> void:
 	await _devient_de_l_or()
 	await _reste_un_objet()
 	await _les_tenues()
-	await _les_armes()
+	await _un_objet_different()
 	await _plusieurs_corps()
 	await _ce_qui_ne_se_fouille_pas()
 	await _une_partie_d_avant()
@@ -145,15 +145,17 @@ func _lancer() -> void:
 
 
 func _devient_de_l_or() -> void:
-	print("\n-- Un objet blanc, et mieux au même endroit --")
+	print("\n-- Un objet blanc, et le même porté en mieux --")
 	var hache := _prix_chez_gaspard("hache")
 	_verifier(hache > 0, "Gaspard achète la hache blanche %d cuivre" % hache)
 	for rarete: String in ["peu_commun", "rare", "epique", "legendaire"]:
-		await _cas("épée %s portée, hache blanche" % rarete, {"arme": "epee:" + rarete}, _objet("hache"), {}, hache)
-	await _cas("casque bleu porté, couronne blanche", {"casque": "casque:rare"}, _objet("couronne_elfe"), {},
-		_prix_chez_gaspard("couronne_elfe"))
+		await _cas("hache %s portée, hache blanche" % rarete, {"arme": "hache:" + rarete}, _objet("hache"), {}, hache)
+	for id: String in ["couronne_elfe", "chapeau_magicien", "casque"]:
+		await _cas("la même coiffe en mieux, %s" % id, {"casque": id + ":rare"}, _objet(id), {}, _prix_chez_gaspard(id))
+	for id: String in ["livre_magicien", "anneau_elfique", "ecu"]:
+		await _cas("la même main gauche en mieux, %s" % id, {"arme": "epee:rare", "bouclier": id + ":rare"}, _objet(id), {}, _prix_chez_gaspard(id))
 
-	_porter({"arme": "epee:rare"})
+	_porter({"arme": "hache:rare"})
 	var sons: Node = root.get_node("Sons")
 	sons._dernier.clear()  # le même son vient de partir, au même instant
 	for lecteur: AudioStreamPlayer in sons._lecteurs:
@@ -168,32 +170,37 @@ func _devient_de_l_or() -> void:
 		"au journal : %s" % [_oreille.lignes])
 
 	var coffre: Node3D = current_scene.find_child("CoffreChateau", true, false)
-	_porter({"arme": "epee:rare"})
+	_porter({"arme": "hache:rare"})
 	coffre.butin = _objet("hache")
 	_fouiller(coffre)
 	_verifier(_sac().is_empty() and _joueur.inventaire.pieces == hache and coffre.butin.is_empty()
 		and _oreille.lignes.size() == 1 and _oreille.lignes[0].contains(", coffre CoffreChateau, "), "dans un coffre aussi : %s" % [_oreille.lignes])
 
-	_porter({"arme": "epee:rare"})
+	_porter({"arme": "hache:rare"})
 	_joueur.inventaire.ajouter("dague", 60)
 	var plein := _sac()
 	_fouiller(await _un_mort(_objet("hache")))
 	_verifier(_sac() == plein and _joueur.inventaire.pieces == hache, "sac plein : l'or entre quand même")
+	var mort := await _un_mort(_objet("couronne_elfe"))
+	_verifier(not _fouiller(mort) and mort.butin["id"] == "couronne_elfe" and _sac() == plein and _joueur.inventaire.pieces == hache
+		and _messages().back() == "Sac plein : Couronne d'elfe reste sur le corps", "sac plein : un objet différent attend sur le corps, %s" % [_messages().back()])
+	_joueur.inventaire.retirer("dague", 60)
+	_verifier(_fouiller(mort) and _sac() == {"couronne_elfe": 1}, "une place se libère : il entre")
 
 
 func _reste_un_objet() -> void:
 	print("\n-- Donné comme avant --")
 	await _cas("rien en main", {}, _objet("hache"), {"hache": 1})
-	await _cas("épée blanche portée", {"arme": "epee"}, _objet("hache"), {"hache": 1})
-	await _cas("épée orange portée, hache verte", {"arme": "epee:legendaire"}, _objet("hache", "peu_commun"), {"hache:peu_commun": 1})
+	await _cas("hache blanche portée", {"arme": "hache"}, _objet("hache"), {"hache": 1})
+	await _cas("épée orange portée, épée verte", {"arme": "epee:legendaire"}, _objet("epee", "peu_commun"), {"epee:peu_commun": 1})
 	await _cas("mieux ailleurs seulement", {"arme": "epee:epique", "torse": "cuirasse:epique"}, _objet("casque"), {"casque": 1})
 	await _cas("une potion", {"arme": "epee:epique"}, _objet("potion_vie"), {"potion_vie": 1})
 	await _cas("des pièces", {"arme": "epee:epique"}, {"id": Butin.MONNAIE, "rarete": "commun", "quantite": 30}, {}, 30)
 	# Le bon objet est dans le sac, pas sur lui.
 	_porter({"arme": "dague_rouillee"})
-	_joueur.inventaire.ajouter("epee:epique")
+	_joueur.inventaire.ajouter("hache:epique")
 	_fouiller(await _un_mort(_objet("hache")))
-	_verifier(_sac() == {"epee:epique": 1, "hache": 1} and _joueur.inventaire.pieces == 0, "mieux dans le sac seulement : %s" % [_sac()])
+	_verifier(_sac() == {"hache:epique": 1, "hache": 1} and _joueur.inventaire.pieces == 0, "mieux dans le sac seulement : %s" % [_sac()])
 
 
 func _les_tenues() -> void:
@@ -209,34 +216,32 @@ func _les_tenues() -> void:
 		_objet("cape_elfe", "commun", ["arc"]), {"arc": 1}, _prix_chez_gaspard("cape_elfe"))
 
 
-func _les_armes() -> void:
-	print("\n-- Les armes d'une autre famille servent aux mélanges --")
-	for cas: Array in [["epee:rare", "arc"], ["epee:rare", "baton"], ["arc:rare", "epee"], ["arbalete:rare", "baton"],
-			["baton:legendaire", "dague"], ["baton:rare", "arbalete"]]:
-		await _cas("%s en main, %s blanc gardé" % cas, {"arme": cas[0]}, _objet(cas[1]), {cas[1]: 1})
-	for cas: Array in [["epee:rare", "dague"], ["hache:rare", "epee"], ["arc:rare", "arbalete"], ["arbalete:epique", "arc"],
-			["baton:rare", "baton"]]:
-		await _cas("%s en main, %s blanc, même famille" % cas, {"arme": cas[0]}, _objet(cas[1]), {}, _prix_chez_gaspard(cas[1]))
+# Une couleur au même endroit ne suffit plus : un objet différent se garde toujours.
+func _un_objet_different() -> void:
+	print("\n-- Un objet différent se garde --")
+	for cas: Array in [["arme", "epee:rare", "hache"], ["arme", "epee:rare", "dague"], ["arme", "epee:rare", "arc"], ["arme", "epee:rare", "baton"],
+			["arme", "arc:peu_commun", "arbalete"], ["arme", "arbalete:epique", "arc"], ["arme", "baton:legendaire", "dague"],
+			["casque", "chapeau_magicien:peu_commun", "couronne_elfe"], ["casque", "casque:rare", "couronne_elfe"], ["casque", "casque:rare", "chapeau_magicien"],
+			["bouclier", "ecu:rare", "livre_magicien"], ["bouclier", "livre_magicien:epique", "anneau_elfique"], ["bouclier", "ecu:rare", "bouclier_rond"]]:
+		await _cas("%s sur lui, %s blanc gardé" % [cas[1], cas[2]], {cas[0]: cas[1]}, _objet(cas[2]), {cas[2]: 1})
 	await _cas("même tenue en blanc, épée en main : son arc est gardé", {"arme": "epee:rare", "torse": "cape_elfe:rare"},
 		_objet("cape_elfe", "commun", ["arc"]), {"arc": 1}, _prix_chez_gaspard("cape_elfe"))
-	await _cas("coiffe d'une autre classe", {"arme": "epee:rare", "casque": "casque:rare"}, _objet("chapeau_magicien"), {},
-		_prix_chez_gaspard("chapeau_magicien"))
-	await _cas("main gauche d'une autre classe", {"arme": "epee:rare", "bouclier": "ecu:rare"}, _objet("livre_magicien"), {},
-		_prix_chez_gaspard("livre_magicien"))
+	await _cas("même tenue en blanc, arbalète en main : son arc est gardé aussi", {"arme": "arbalete:rare", "torse": "cape_elfe:rare"},
+		_objet("cape_elfe", "commun", ["arc"]), {"arc": 1}, _prix_chez_gaspard("cape_elfe"))
 
 
 func _plusieurs_corps() -> void:
 	print("\n-- Plusieurs corps d'un coup --")
 	_porter({"arme": "epee:rare", "casque": "casque"})
-	var contenus := [_objet("hache"), _objet("casque"), _objet("arc", "peu_commun"), _objet("dague"), _objet("potion_vie")]
+	var contenus := [_objet("epee"), _objet("casque"), _objet("arc", "peu_commun"), _objet("dague"), _objet("potion_vie")]
 	for contenu: Dictionary in contenus:
 		await _un_mort(contenu)
 	_butin.fouiller_autour()
-	_verifier(_sac() == {"casque": 1, "arc:peu_commun": 1, "potion_vie": 1}
-		and _joueur.inventaire.pieces == _prix_chez_gaspard("hache") + _prix_chez_gaspard("dague"),
+	_verifier(_sac() == {"casque": 1, "arc:peu_commun": 1, "dague": 1, "potion_vie": 1}
+		and _joueur.inventaire.pieces == _prix_chez_gaspard("epee"),
 		"chacun pour soi : %s, %d cuivre" % [_sac(), _joueur.inventaire.pieces])
 	var notes := Array(_oreille.lignes).filter(func(ligne: String) -> bool: return ligne.contains(" objet"))
-	_verifier(notes.size() == 5 and notes.filter(func(ligne: String) -> bool: return ligne.contains("objet changé en or")).size() == 2,
+	_verifier(notes.size() == 5 and notes.filter(func(ligne: String) -> bool: return ligne.contains("objet changé en or")).size() == 1,
 		"une ligne par objet au journal (%d)" % notes.size())
 	var ligne: Label = _butin._messages.get_child(-1)
 	_verifier(_messages().size() == 3 and ligne.get_theme_font_size("font_size") == 16 and ligne.get_theme_constant("outline_size") == 4,
@@ -259,7 +264,7 @@ func _ce_qui_ne_se_fouille_pas() -> void:
 		offerts += int(Butin.objet_possede(arme)["rarete"] == "commun" and _joueur.inventaire.possede(arme))
 	_verifier(offerts > 0 and _joueur.inventaire.pieces == 0, "%d cadeaux blancs sur 40, aucun changé en or" % offerts)
 
-	_porter({"arme": "epee:legendaire"})
+	_porter({"arme": "hache:legendaire"})
 	var boutique: Node = current_scene.get_node("Boutique")
 	var gaspard: Node3D = current_scene.get_node("Pnjs/Gaspard")
 	_corps.global_position = gaspard.global_position + Vector3(1.5, 0.2, 0.0)
@@ -272,7 +277,7 @@ func _ce_qui_ne_se_fouille_pas() -> void:
 
 	var rangement: Inventaire = root.get_node("Sauvegarde").coffre
 	rangement.charger_dictionnaire({"hache": 1})
-	_porter({"arme": "epee:legendaire"})
+	_porter({"arme": "hache:legendaire"})
 	rangement.envoyer(0, _joueur.inventaire)
 	_verifier(_sac() == {"hache": 1} and _joueur.inventaire.pieces == 0, "repris au coffre personnel : %s" % [_sac()])
 
@@ -291,9 +296,9 @@ func _une_partie_d_avant() -> void:
 	print("\n-- Une partie d'avant --")
 	_joueur.charger_dictionnaire(JSON.parse_string(PARTIE_D_AVANT))
 	_verifier(_sac() == {"hache": 2, "casque": 1} and _joueur.inventaire.pieces == 50, "son sac et sa bourse n'ont pas bougé : %s" % [_sac()])
-	_fouiller(await _un_mort(_objet("hache")))
-	_verifier(_sac() == {"hache": 2, "casque": 1} and _joueur.inventaire.pieces == 50 + _prix_chez_gaspard("hache"),
-		"la hache suivante devient de l'or : %d cuivre" % _joueur.inventaire.pieces)
+	_fouiller(await _un_mort(_objet("epee")))
+	_verifier(_sac() == {"hache": 2, "casque": 1} and _joueur.inventaire.pieces == 50 + _prix_chez_gaspard("epee"),
+		"l'épée blanche suivante devient de l'or : %d cuivre" % _joueur.inventaire.pieces)
 	var relue: Dictionary = JSON.parse_string(JSON.stringify(_joueur.vers_dictionnaire()))
 	_joueur.charger_dictionnaire(relue)
-	_verifier(_sac() == {"hache": 2, "casque": 1} and _joueur.inventaire.pieces == 50 + _prix_chez_gaspard("hache"), "enregistrée et relue")
+	_verifier(_sac() == {"hache": 2, "casque": 1} and _joueur.inventaire.pieces == 50 + _prix_chez_gaspard("epee"), "enregistrée et relue")

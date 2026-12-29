@@ -85,6 +85,34 @@
     "additionalProperties": false
    }
   },
+  "boss": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "objet": {
+      "type": "string"
+     },
+     "poids": {
+      "type": "number"
+     },
+     "quantite": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     }
+    },
+    "required": [
+     "objet",
+     "poids"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "raretes_boss": {
+   "type": "object"
+  },
   "armures": {
    "type": "array",
    "items": {

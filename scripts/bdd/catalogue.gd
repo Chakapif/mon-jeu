@@ -1004,6 +1004,8 @@ static func _charger_objets() -> Dictionary:
 			# Part du maximum (0,3 : 30 %) ; remplace alors le nombre fixe.
 			"rend_pv_part": float(o.get("rend_pv_part", 0.0)),
 			"rend_mana_part": float(o.get("rend_mana_part", 0.0)),
+			"rend_les_sorts": bool(o.get("rend_les_sorts", false)),  # leur recharge finit d'un coup
+			"attente_s": float(o.get("attente_s", 0.0)),  # la sienne, entre deux ; 0 : celle de toutes
 			"effet": o.get("effet", {}),  # d'une potion, pour un temps : effets_potions.gd
 			"combat": o.get("combat", ""),    # "distance" : 1 et 2 tirent
 			"main": o.get("main", "handslot.r"),  # os qui tient une arme

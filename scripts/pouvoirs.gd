@@ -49,6 +49,7 @@ const DERNIERS_INSTANTS_S := 1.0
 const CLIGNOTEMENT_S := 0.2
 
 var jauge := 0.0
+var _en_retard := 0.0  # part de jauge gagnée sur un boss énorme, pas encore versée
 var ultimes: Node
 var encaisse: Node
 
@@ -58,6 +59,8 @@ var _donnees: Node            # l'autoload Joueur
 var _style := ""
 var _ultime := ""             # le coup ultime de ce qu'il porte
 var _style_de_jauge := ""     # comment elle se remplit
+var _part_de_recharge := 1.0  # celle que suivent les recharges en cours
+var _portes: Array = []       # les objets qu'elles suivent, sort par sort
 var _charge := {}             # la capacité « charge » en cours
 var _charge_direction := Vector3.ZERO
 var _charge_ici := Vector3.ZERO  # où il était à l'image d'avant
@@ -87,6 +90,8 @@ func _ready() -> void:
 	_style = Styles.style_de(_donnees.personnage.equipement)
 	_ultime = Styles.ultime_de(_donnees.personnage.equipement)
 	_style_de_jauge = Styles.style_de_la_jauge(_donnees.personnage.equipement)
+	_part_de_recharge = Styles.part_de_recharge(_donnees)
+	_portes = _donnees.personnage.equipement.objets_actifs()
 	_donnees.style_change.connect(_sur_style_change)
 	ultimes = Ultimes.new()
 	ultimes.name = "Ultimes"
@@ -104,7 +109,7 @@ func _ready() -> void:
 func adapter(capacite: Dictionary) -> Dictionary:
 	var c := capacite.duplicate()
 	var arme := Styles.arme_du_coup(_donnees, capacite)
-	c["delai_recharge"] = Styles.recharge(_donnees, capacite)
+	c["delai_recharge"] = recharge(capacite)
 	match c.get("effet", ""):
 		"eventail", "hache_lancee":
 			var rythme := Styles.rythme(arme) * _valeur("recharge_melee", 1.0)
@@ -132,6 +137,27 @@ func adapter(capacite: Dictionary) -> Dictionary:
 		c["delai_impact"] = 0.1
 		c["instantanee"] = true
 	return c
+
+
+## La recharge de [param capacite] si elle partait maintenant.
+func recharge(capacite: Dictionary) -> float:
+	_suivre_l_equipement()
+	return Styles.recharge(_donnees, capacite)
+
+
+# Un anneau ou une robe de couleur mis ou ôté en pleine recharge ne compte que pour le
+# temps où il est porté.
+func _suivre_l_equipement() -> void:
+	var part := Styles.part_de_recharge(_donnees)
+	if part != _part_de_recharge:
+		_combat.etirer_les_recharges(part / _part_de_recharge)
+		_part_de_recharge = part
+	var portes: Array = _donnees.personnage.equipement.objets_actifs()
+	if portes != _portes:
+		var avant := _portes
+		_portes = portes
+		_combat.etirer_chaque_recharge(func(id: String) -> float:
+			return Styles.part_du_sort(id, portes) / Styles.part_du_sort(id, avant))
 
 
 ## Pourquoi cette capacité ne peut pas partir ("" : elle peut).
@@ -654,16 +680,18 @@ func compter_une_fleche() -> bool:
 	if _style != "elfe" or not Styles.set_complet(_donnees):
 		return false
 	_fleches += 1
-	if _fleches < int(Styles.reglages()["fleche_doree"]["toutes_les"]):
+	if _fleches < Styles.fleche_doree_toutes_les(_donnees.personnage.equipement.obtenir("torse")):
 		return false
 	_fleches = 0
 	return true
 
 
 ## Plus grosse, en or, avec une traînée et un éclat à l'impact : on la reconnaît d'un
-## coup d'œil. À appeler avant de la poser dans la scène.
+## coup d'œil. Elle fait déjà le double, donc jamais de critique en plus. À appeler avant
+## de la poser dans la scène.
 func dorer(fleche: Node3D) -> void:
 	fleche.degats = roundi(fleche.degats * float(Styles.reglages()["fleche_doree"]["facteur"]))
+	fleche.critiquable = false
 	fleche.add_to_group("fleches_dorees")
 	fleche.ready.connect(func() -> void:
 		for maillage: MeshInstance3D in fleche.find_children("*", "MeshInstance3D", true, false):
@@ -818,7 +846,7 @@ func noter_le_depart(capacite: Dictionary) -> void:
 	if capacite.get("avec_la_dague", false):
 		_sortir_la_dague(float(capacite["duree_action"]))
 	if capacite.get("instantanee", false):
-		_instantanee_dans = float(Styles.reglages()["boule_instantanee_s"])
+		_instantanee_dans = Styles.boule_instantanee_s(_donnees.personnage.equipement.obtenir("torse"))
 		instantanee_change.emit(false)
 
 
@@ -838,10 +866,11 @@ func remplir_la_jauge() -> void:
 
 func _vider_la_jauge() -> void:
 	jauge = 0.0
+	_en_retard = 0.0
 	jauge_change.emit(jauge)
 
 
-# Le chevalier : la foule autour de lui la fait monter, plus vite si elle est dense.
+# Épée, hache ou dague : la foule autour de lui la fait monter, plus vite si elle est dense.
 func _monter_dans_la_foule(delta: float) -> void:
 	if _style_de_jauge != "guerrier" or jauge >= 1.0 or not _combat.est_vivant():
 		return
@@ -853,8 +882,9 @@ func _monter_dans_la_foule(delta: float) -> void:
 		_remplir(float(reglages["par_ennemi_s"]) * proches * delta)
 
 
-# L'elfe et le magicien : chaque point de vie retiré compte, en part de la vie de
-# l'ennemi. Un squelette en vaut un peu, le dragon plusieurs jauges.
+# Arc, arbalète ou bâton : chaque point de vie retiré compte, en part de la vie de
+# l'ennemi (« vie_comptee_max » au plus). Un squelette en vaut un peu, le dragon
+# plusieurs jauges.
 func _observer_les_ennemis() -> void:
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		_observer(ennemi)
@@ -896,7 +926,30 @@ func _sur_pv_ennemi(pv: int, pv_max: int, id: int, famille: String) -> void:
 		return
 	var reglages: Dictionary = Styles.reglages()["jauge"]
 	var poids := float(reglages["par_vie"].get(famille, reglages["par_vie_defaut"]))
-	_remplir(poids * (avant.x - pv) / maxf(pv_max, 1.0))
+	# Un boss énorme demanderait des minutes de tir pour un seul coup ultime.
+	var plafonds: Dictionary = reglages["vie_comptee_max"].get(famille, {})
+	var comptee := pv_max
+	if plafonds.has(_style_de_jauge):
+		comptee = mini(pv_max, _donnees.personnage.degats_au_niveau(int(plafonds[_style_de_jauge])))
+	var part := poids * (avant.x - pv) / maxf(comptee, 1.0)
+	if comptee < pv_max:
+		_en_retard = minf(_en_retard + part, float(reglages["retard_max"]))
+	else:
+		_remplir(part)
+
+
+# Contre un boss énorme, ni une arme orange, ni les cartes, ni un critique ne font
+# passer la jauge devant celle du chevalier : elle reçoit ses gains peu à peu.
+func _verser_le_retard(delta: float) -> void:
+	if _en_retard <= 0.0:
+		return
+	if jauge >= 1.0 or ultimes.en_cours() != "":
+		_en_retard = 0.0
+		return
+	var couleur: String = Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))["rarete"]
+	var part := minf(_en_retard, delta / float(Styles.reglages()["jauge"]["secondes_min"][couleur]))
+	_en_retard -= part
+	_remplir(part)
 
 
 # --- Le temps qui passe ---------------------------------------------------------
@@ -919,9 +972,11 @@ func _physics_process(delta: float) -> void:
 		if _instantanee_dans <= 0.0 and _style == "mage":
 			instantanee_change.emit(true)
 	_monter_dans_la_foule(delta)
+	_verser_le_retard(delta)
 
 
 func _sur_style_change() -> void:
+	_suivre_l_equipement()
 	var nouveau := Styles.style_de(_donnees.personnage.equipement)
 	if nouveau != _style:
 		_style = nouveau

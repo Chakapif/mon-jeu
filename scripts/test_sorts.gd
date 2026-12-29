@@ -1213,7 +1213,7 @@ func _montants(id: String, famille: String) -> Array:
 			recus[i][ennemi.get_meta("pv", 900000) - pv] = true
 			ennemi.set_meta("pv", pv))
 	for visee in 2:
-		_pouvoirs._fleches = int(Styles.reglages()["fleche_doree"]["toutes_les"]) - 1
+		_pouvoirs._fleches = Styles.fleche_doree_toutes_les("cape_elfe") - 1
 		_combat._recharges.clear()
 		_combat._occupe = 0.0
 		_pouvoirs._instantanee_dans = 99.0

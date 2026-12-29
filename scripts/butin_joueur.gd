@@ -336,18 +336,28 @@ func utiliser(cle: String) -> void:
 	elif rendu != Vector2i.ZERO:
 		var utile: bool = (rendu.x > 0 and personnage.obtenir_pv() < personnage.obtenir_pv_max()) \
 			or (rendu.y > 0 and personnage.obtenir_mana() < personnage.obtenir_mana_max())
+		var combat := _joueur.get_node_or_null("CombatJoueur")
+		var rend_les_sorts: bool = objet.get("rend_les_sorts", false) and combat != null
+		# Un sort de sa barre. Le coup de base se recharge sans cesse : il ne vaut pas une
+		# potion à lui seul.
+		utile = utile or rend_les_sorts and combat.sorts_a_rendre().any(func(id: String) -> bool:
+			return id in personnage.sorts.obtenir_barre() and not Styles.est_un_coup_de_base(id))
 		if not utile:
-			message("Déjà au maximum")
+			message("Tes sorts sont prêts et ton mana est plein" if rend_les_sorts else "Déjà au maximum")
 			return
-		if _donnees.attente_potion > 0.0:
-			message("Prochaine potion dans %d s" % ceili(_donnees.attente_potion))
+		var attente: float = _donnees.attente_de(objet).x
+		if attente > 0.0:
+			var laquelle: String = objet["nom"].to_lower() if objet["attente_s"] > 0.0 else "potion"
+			message("Prochaine %s dans %d s" % [laquelle, ceili(attente)])
 			return
-		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
+		_donnees.commencer_l_attente(objet)
 		_donnees.inventaire.retirer(cle)
 		get_node("/root/Debug").noter_objet("bu", cle)
 		get_node("/root/Debug").annoncer_soin(personnage, cle)
 		personnage.modifier_pv(rendu.x)
 		personnage.modifier_mana(rendu.y)
+		if rend_les_sorts:
+			combat.rendre_les_sorts()
 	elif EffetsPotions.duree(cle) > 0.0:
 		if personnage.effets.restant(cle) > 0.0:
 			message("%s agit encore %d s" % [objet["nom"], ceili(personnage.effets.restant(cle))])

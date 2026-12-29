@@ -1,5 +1,5 @@
 {
-	"_note": "armes : seulement pour le corps des boss, l'épée et la hache comme avant. categories : une potion pour 15 squelettes (7 / 105). armures : tout l'équipement d'un squelette, armes comprises, en trois parts égales. Dix pour chaque classe, chevalier, elfe puis magicien : 4 l'arme, 4 la coiffe, 2 la main gauche. En changeant un poids, garder dix par classe.",
+	"_note": "boss : l'objet que laissent Cethiel et le dragon vert, en trois parts égales. Sept pour chaque classe, chevalier, elfe puis magicien : 4 l'arme, 1 la main gauche, 1 la tenue, 1 la coiffe. raretes_boss : leurs couleurs, orange une fois sur dix. categories : une potion pour 15 squelettes (7 / 105). armures : tout l'équipement d'un squelette, armes comprises, en trois parts égales. Dix pour chaque classe, chevalier, elfe puis magicien : 4 l'arme, 4 la coiffe, 2 la main gauche. En changeant un poids, garder dix par classe.",
 	"fournis": {"bois": ["hache_bucheron"]},
 	"reduction_par_point_armure": 0.02,
 	"reduction_armure_max": 0.8,
@@ -10,16 +10,23 @@
 		{"categorie": "potion", "poids": 7},
 		{"categorie": "pieces", "poids": 33}
 	],
-	"armes": [
-		{
-			"objet": "epee",
-			"poids": 1
-		},
-		{
-			"objet": "hache",
-			"poids": 1
-		}
+	"boss": [
+		{"objet": "epee", "poids": 2},
+		{"objet": "hache", "poids": 2},
+		{"objet": "ecu", "poids": 1},
+		{"objet": "cuirasse", "poids": 1},
+		{"objet": "casque", "poids": 1},
+		{"objet": "arc", "poids": 2},
+		{"objet": "arbalete", "poids": 2},
+		{"objet": "anneau_elfique", "poids": 1},
+		{"objet": "cape_elfe", "poids": 1},
+		{"objet": "couronne_elfe", "poids": 1},
+		{"objet": "baton", "poids": 4},
+		{"objet": "livre_magicien", "poids": 1},
+		{"objet": "robe_magicien", "poids": 1},
+		{"objet": "chapeau_magicien", "poids": 1}
 	],
+	"raretes_boss": {"rare": 67.5, "epique": 22.5, "legendaire": 10},
 	"armures": [
 		{"objet": "epee", "poids": 2},
 		{"objet": "hache", "poids": 2},
