@@ -32,24 +32,38 @@ def lisser(profil, pas=3):
 
 # --- Les fioles --------------------------------------------------------------------------
 
-def fiole(nom, corps, niveau, liquide, lueur, habit=None, verre=(150, 165, 150), n=28, plat=1., alpha=.26, bouchon="liege", haut=.89):
-	"""corps : le profil du verre, du fond au goulot. niveau : hauteur du liquide. habit(p, rayon) l'habille."""
+def fiole(nom, corps, niveau, liquide, lueur, habit=None, verre=(116, 128, 104), n=28, plat=1., crasse=.5, bouchon="liege", haut=.89):
+	"""corps : le profil du verre, du fond au goulot. niveau : hauteur du liquide. habit(p, rayon) l'habille.
+	Le liquide est trouble, sombre au fond ; le verre est épais, et sale là où personne n'essuie."""
 	p = Piece(nom)
 	profil = lisser(corps, 4)
 	k = haut / (profil[-1][1] + .055)
 	profil = [(r * k, y * k) for r, y in profil]
 	niveau *= k
 	epais = .016
-	rayon = lambda y: max((r for r, h in profil if abs(h - y) < .03), default=.05)
-	unie(nom + "_liquide", liquide, .16, 0, lueur)
-	unie("verre_" + nom, verre, .06, 0, 0, alpha)
+	def rayon(y):
+		return max([r for r, h in profil if abs(h - y) < .02] + [r0 + (r1 - r0) * (y - h0) / (h1 - h0) for (r0, h0), (r1, h1) in zip(profil, profil[1:]) if h0 <= y < h1])
+	unie(nom + "_liquide", liquide, .22, 0, lueur)
+	unie("verre_" + nom, verre, .16, 0, 0, .95)
 	dedans = [(max(r - epais, 0), max(y, epais * 1.8)) for r, y in profil if y < niveau]
 	dedans = [(0, epais * 1.8)] + dedans + [(max(dedans[-1][0], .01), niveau), (0, niveau + .001)]
-	p.tourner(nom + "_liquide", dedans, n, plat=plat)
+	for i in p.tourner(nom + "_liquide", dedans, n, plat=plat):
+		v = p.sommets[i]
+		t = min(1, v.y / niveau)
+		volute = noise.fractal(Vector((v.x * 7, v.y * 4.5 + v.x * 3, v.z * 7)) + p.decalage, .7, 2., 4)
+		c = .16 + .50 * t ** 1.4 + .30 * volute + (.35 if t > .985 else 0)  # le dépôt, les volutes, la surface
+		p.nuances[i] = (c, c * (.9 + .1 * t), c, 1.)
 	r0, y0 = profil[-1]
-	p.tourner("verre_" + nom, [(0, 0)] + profil + [(r0 + .012, y0 + .004), (r0 + .014, y0 + .018), (r0, y0 + .024), (r0 - .012, y0 + .016)], n, plat=plat)
+	bague = [(r0 + .012, y0 + .004), (r0 + .014, y0 + .018), (r0, y0 + .024), (r0 - .012, y0 + .016)]
+	for i in p.tourner("verre_" + nom, [(0, 0)] + profil + bague, n, plat=plat):
+		v = p.sommets[i]
+		sale = noise.fractal(v * 9 + p.decalage, .8, 2., 4) * .5 + .5
+		fond = math.exp(-v.y / .05) + math.exp(-((v.y - y0) / .035) ** 2)  # l'épaisseur du fond et du col
+		a = .13 + crasse * sale ** 2 + .35 * min(1, fond)
+		c = .55 + .45 * sale
+		p.nuances[i] = (c, c, c * .92, a)
 	if bouchon:
-		p.tourner("bois_brut", [(r0 - .014, y0 - .035), (r0 - .010, y0 + .02), (r0 + .002, y0 + .05), (r0 - .006, y0 + .058), (0, y0 + .056)], 12, .12)
+		p.tourner("bois_brut", [(r0 - .014, y0 - .035), (r0 - .010, y0 + .02), (r0 + .002, y0 + .05), (r0 - .006, y0 + .058), (0, y0 + .056)], 12, .12, ton=.8)
 	if habit:
 		habit(p, rayon, k, r0, y0, plat)
 	return finir(p, [nom + "_liquide", "verre_" + nom])
@@ -89,25 +103,26 @@ def etiquette(p, rayon, y, h, larg, plat=1.):
 		yy = y + (v - .5) * h + .004 * math.sin(u * 9)
 		rr = rayon(yy) + .004
 		return Vector((rr * math.cos(a), yy, rr * math.sin(a) * plat))
-	p.surface("parchemin", f, 8, 4, .2, envers=True)
+	p.surface("parchemin", f, 8, 4, .2, envers=True, ton=.8)
 
 
 def potion_vie():
 	corps = [(.13, 0), (.165, .02), (.20, .10), (.205, .20), (.17, .32), (.09, .40), (.062, .46), (.058, .62), (.064, .72)]
 	def habit(p, rayon, k, r0, y0, plat):
-		unie("cire_rouge", (92, 16, 14), .45)
+		unie("cire_rouge", (74, 17, 15), .55)
 		cire(p, r0, y0, "cire_rouge")
 		lien(p, rayon(.45 * k), .45 * k, 3)
-	return fiole("potion_vie", corps, .30, (128, 6, 8), .55, habit)
+		etiquette(p, rayon, .15 * k, .10, .85)
+	return fiole("potion_vie", corps, .30, (150, 12, 16), .10, habit)
 
 
 def grande_potion_vie():
 	corps = [(.15, 0), (.21, .03), (.265, .14), (.27, .26), (.22, .39), (.12, .48), (.078, .54), (.074, .66), (.082, .74)]
 	def habit(p, rayon, k, r0, y0, plat):
-		unie("cire_rouge", (92, 16, 14), .45)
+		unie("cire_rouge", (74, 17, 15), .55)
 		cire(p, r0, y0, "cire_rouge")
 		armature(p, rayon, k, [.05, .30], "fer_noir")
-	return fiole("grande_potion_vie", corps, .37, (128, 6, 8), .55, habit)
+	return fiole("grande_potion_vie", corps, .37, (150, 12, 16), .10, habit)
 
 
 def armature(p, rayon, k, hauteurs, mat, montants=4, col=.52):
@@ -133,14 +148,15 @@ def potion_mana():
 	corps = [(.20, 0), (.212, .02), (.20, .07), (.155, .22), (.10, .38), (.066, .48), (.06, .62), (.066, .72)]
 	def habit(p, rayon, k, r0, y0, plat):
 		lien(p, rayon(.52 * k), .52 * k, 5, mat="cuir_noir")
-	return fiole("potion_mana", corps, .27, (8, 34, 150), .7, habit, (140, 158, 172))
+		etiquette(p, rayon, .13 * k, .10, .80)
+	return fiole("potion_mana", corps, .27, (30, 62, 150), .12, habit, (104, 118, 124))
 
 
 def grande_potion_mana():
 	corps = [(.25, 0), (.268, .025), (.25, .09), (.19, .27), (.12, .43), (.082, .52), (.076, .66), (.084, .74)]
 	def habit(p, rayon, k, r0, y0, plat):
 		armature(p, rayon, k, [.05, .27], "argent", 5, .54)
-	return fiole("grande_potion_mana", corps, .36, (8, 34, 150), .7, habit, (140, 158, 172))
+	return fiole("grande_potion_mana", corps, .36, (30, 62, 150), .12, habit, (104, 118, 124))
 
 
 def potion_vitesse():
@@ -149,7 +165,7 @@ def potion_vitesse():
 		lien(p, rayon(.62 * k), .62 * k, 4)
 		plume(p, Vector((.04, .66 * k, .085)), Vector((.10, -.36, .035)))
 		plume(p, Vector((.0, .66 * k, .09)), Vector((-.04, -.30, .05)))
-	return fiole("potion_vitesse", corps, .44, (190, 126, 8), .6, habit, (165, 160, 130), 20)
+	return fiole("potion_vitesse", corps, .44, (196, 136, 30), .10, habit, (124, 120, 92), 20)
 
 
 def plume(p, pied, vers):
@@ -176,7 +192,7 @@ def potion_resistance():
 				p.rivet("fer", d * (rayon(y * k) + .014) + Vector((0, y * k, 0)), d, .013)
 		p.boite("fer", (0, .225 * k, rayon(.225 * k) + .006), (.11, .13, .02), None, .012, .2)
 		p.rivet("fer", (0, .225 * k, rayon(.225 * k) + .014), (0, 0, 1), .028, .5)
-	return fiole("potion_resistance", corps, .40, (112, 122, 134), .3, habit, (128, 134, 140))
+	return fiole("potion_resistance", corps, .40, (150, 158, 166), .04, habit, (104, 108, 110))
 
 
 def potion_force():
@@ -192,7 +208,7 @@ def potion_force():
 			p.tube("os", pts, [.018, .021, .019, .014, .008, .001], 8)
 			p.tube("cuir_noir", [o + Vector((0, .02, 0)) - d * .01, o + d * .006, o + Vector((0, -.02, 0))], .008, 6)
 		lien(p, rayon(.58 * k), .58 * k, 4, mat="cuir_noir")
-	return fiole("potion_force", corps, .46, (196, 66, 6), .75, habit, (150, 120, 90))
+	return fiole("potion_force", corps, .46, (184, 78, 22), .12, habit, (122, 106, 82))
 
 
 def potion_regeneration():
@@ -211,14 +227,14 @@ def potion_regeneration():
 			ton = tirer(.7, 1.2)
 			p.surface("feuille", f, 2, 5, ton=ton)
 			p.surface("feuille", f, 2, 5, ton=ton * .8, envers=True)
-	return fiole("potion_regeneration", corps, .24, (28, 104, 22), .55, habit, (140, 168, 130))
+	return fiole("potion_regeneration", corps, .24, (74, 118, 42), .10, habit, (108, 126, 98))
 
 
 def fiole_givre():
 	"""Un gros ballon de verre givré, les épaules prises dans la glace."""
 	corps = [(.13, 0), (.23, .03), (.33, .15), (.345, .28), (.29, .42), (.17, .52), (.095, .58), (.085, .68), (.095, .76)]
 	def habit(p, rayon, k, r0, y0, plat):
-		unie("glace", (176, 208, 224), .22, 0, .18, 1., (90, 160, 210))
+		unie("glace", (150, 176, 190), .18, 0, .06, 1., (90, 160, 210))
 		for i in range(34):
 			a, y = tirer(0, TAU), (tirer(.40, .60) if i % 3 else tirer(.02, .10)) * k
 			d = Vector((math.cos(a), tirer(-.1, .9), math.sin(a))).normalized()
@@ -231,7 +247,7 @@ def fiole_givre():
 			F = [[j, (j + 1) % 5, 5 + (j + 1) % 5, 5 + j] for j in range(5)] + [[5 + j, 5 + (j + 1) % 5, 10] for j in range(5)]
 			p.poser("glace", V, F, [[(0, 0)] * len(f) for f in F], tirer(.75, 1.1))
 		lien(p, rayon(.66 * k), .66 * k, 3)
-	return fiole("fiole_givre", corps, .40, (88, 168, 214), .6, habit, (190, 214, 226), 30, alpha=.42, haut=.906)
+	return fiole("fiole_givre", corps, .40, (132, 178, 200), .16, habit, (168, 184, 192), 30, crasse=.6, haut=.906)
 
 
 # --- Les bombes --------------------------------------------------------------------------
@@ -239,8 +255,8 @@ def fiole_givre():
 def meche(p, pied, vers, r=.011):
 	pts = [pied + vers * t + Vector((.02 * math.sin(t * 5), 0, .015 * math.sin(t * 4 + 1))) for t in (0, .25, .5, .75, 1)]
 	p.corde("toile", pts, r, brins=3)
-	unie("braise", (60, 14, 4), .9, 0, 2.2, 1., (255, 96, 20))
-	p.caillou("braise", pts[-1], r * 1.25, .3, sub=1)
+	unie("braise", (44, 14, 8), .9, 0, 1.6, 1., (210, 62, 12))
+	p.caillou("braise", pts[-1], r * .95, .5, sub=2, etirer=(1, 1.5, 1))
 
 
 def filet(p, rayon, y0, y1, n=7, r=.006, mat="paille"):
@@ -551,7 +567,7 @@ def boucle(p, o, n, haut, taille=.04, mat="laiton"):
 
 def cuirasse():
 	"""Un plastron et sa dossière, posés debout : arête, bords roulés, tassettes, sangles."""
-	p = Piece("cuirasse", 256)
+	p = Piece("cuirasse")
 	H = .56
 	def coupe(t):  # largeur et profondeur selon la hauteur
 		tours = [(0, .205, .150), (.18, .185, .135), (.42, .215, .165), (.68, .235, .178), (.86, .215, .150), (1, .175, .115)]
@@ -769,7 +785,7 @@ def chapeau_magicien():
 def couronne_elfe():
 	"""Deux fils d'argent tressés, des feuilles, une pierre pâle."""
 	p = Piece("couronne_elfe")
-	unie("pierre_de_lune", (176, 196, 204), .1, 0, .3, 1., (120, 170, 200))
+	unie("pierre_de_lune", (150, 164, 170), .14, .2, .03, 1., (120, 170, 200))
 	R0 = .165
 	haut = lambda a: .075 + .035 * max(0, math.cos(a - math.pi / 2)) ** 3
 	for s in range(3):
@@ -814,6 +830,12 @@ def napperon(p, taille=.19, mat="cuir_use"):
 	p.tube(mat, bords, .004, 5, .2, True, ton=.7)
 
 
+def eclats(p, mat, V, F):
+	"""Chaque facette à part, plus ou moins sombre : la lumière ne passe pas partout pareil."""
+	for f in F:
+		p.poser(mat, [V[i] for i in f], [list(range(len(f)))], [[(0, 0)] * len(f)], tirer(.35, 1.))
+
+
 def pierre_taillee(p, mat, o, n, r, metal, griffes=4):
 	n = Vector(n).normalized()
 	t = n.orthogonal().normalized()
@@ -823,7 +845,7 @@ def pierre_taillee(p, mat, o, n, r, metal, griffes=4):
 	for rr, h in ((.55, -.35), (1, .0), (.72, .38), (.42, .48)):
 		V += [Vector(o) + (t * math.cos(a) + s * math.sin(a)) * r * rr + n * r * h for a in (i * TAU / k for i in range(k))]
 	F = [[a * k + i, a * k + (i + 1) % k, (a + 1) * k + (i + 1) % k, (a + 1) * k + i] for a in range(3) for i in range(k)] + [[3 * k + i for i in range(k)]]
-	p.poser(mat, V, F, [[(0, 0)] * len(f) for f in F])
+	eclats(p, mat, V, F)
 	p.tube(metal, [Vector(o) + (t * math.cos(a) + s * math.sin(a)) * r * .98 - n * r * .12 for a in (i * TAU / 18 for i in range(18))], r * .16, 6, ferme=True)
 	for i in range(griffes):
 		a = i * TAU / griffes + .4
@@ -832,9 +854,9 @@ def pierre_taillee(p, mat, o, n, r, metal, griffes=4):
 
 
 def pierres():
-	unie("rubis", (120, 6, 14), .06, 0, .45)
-	unie("saphir", (12, 34, 120), .06, 0, .5)
-	unie("emeraude", (10, 88, 40), .06, 0, .45)
+	unie("rubis", (128, 12, 22), .12, .5, .03)
+	unie("saphir", (22, 46, 124), .12, .5, .03)
+	unie("emeraude", (20, 92, 50), .12, .5, .03)
 
 
 def anneau(nom, metal, gemme, feuilles=False):
@@ -926,14 +948,14 @@ def pendentif():
 def gemme():
 	"""Un rubis brut, gros comme le poing, pris dans des griffes de fer."""
 	p = Piece("gemme")
-	unie("rubis_brut", (116, 8, 16), .12, 0, .5)
+	unie("rubis_brut", (112, 14, 24), .16, .45, .03)
 	n, h = 7, .19
 	p.repere = Matrix.Translation((0, .085, 0)) @ Matrix.Rotation(.5, 4, "Z") @ Matrix.Rotation(.3, 4, "X")
 	ray = [tirer(.062, .082) for _ in range(n)]
 	V = [Vector((ray[i] * math.cos(i * TAU / n) * k, y, ray[i] * math.sin(i * TAU / n) * k)) for y, k in ((-h * .5, .55), (-h * .30, 1), (h * .28, 1), (h * .44, .5)) for i in range(n)] + [Vector((.01, h * .56, .006)), Vector((0, -h * .55, 0))]
 	F = [[a * n + i, (a + 1) * n + i, (a + 1) * n + (i + 1) % n, a * n + (i + 1) % n] for a in range(3) for i in range(n)]
 	F += [[3 * n + i, 4 * n, 3 * n + (i + 1) % n] for i in range(n)] + [[i, (i + 1) % n, 4 * n + 1] for i in range(n)]
-	p.poser("rubis_brut", V, F, [[(0, 0)] * len(f) for f in F])
+	eclats(p, "rubis_brut", V, F)
 	for f in range(5):
 		a = f * TAU / 5
 		d = Vector((math.cos(a), 0, math.sin(a)))
@@ -962,42 +984,44 @@ def cape():
 	"""Roulée et sanglée, comme derrière une selle."""
 	p = Piece("cape")
 	r = rouleau(p, "laine_brune", .46, 3.6, .024, .018)
+	fin = 3.6 * TAU
+	serre = lambda a: r - .024 * ((fin - a) % TAU) / TAU + .004  # le rouleau est une spirale
 	for x in (-.13, .13):
-		c = [Vector((x, (r + .008) * math.sin(a), (r + .008) * math.cos(a))) for a in (i * TAU / 26 for i in range(26))]
+		c = [Vector((x, serre(a) * math.sin(a), serre(a) * math.cos(a))) for a in (i * TAU / 26 for i in range(26))]
 		p.ruban("cuir_noir", c, [Vector((0, v.y, v.z)) for v in c], .032, .007, .2, True)
 		boucle(p, c[5] + Vector((0, .004, .004)), (0, c[5].y, c[5].z), Vector((0, c[6].y - c[4].y, c[6].z - c[4].z)), .036)
 	return au_sol(p)
 
 
 def pliee(p, mat, L, W, plis, epais=.030, y0=0., ton=1.):
-	"""Une étoffe pliée en accordéon : on voit les tranches rondes devant."""
-	n = 6
-	def f(u, v):
-		s = v * plis
-		k = min(int(s), plis - 1)
-		t = s - k
-		sens = 1 if k % 2 == 0 else -1
-		droit = .86
-		if t < droit:
-			z = sens * (t / droit - .5) * W
-			y = k * epais
-		else:
-			a = (t - droit) / (1 - droit) * math.pi
-			z = sens * (.5 * W + math.sin(a) * epais * .55)
-			y = k * epais + (1 - math.cos(a)) * epais * .5
-		bombe = .016 * (1 - (2 * u - 1) ** 2) * k / plis
-		q = Vector(((u - .5) * L * (1 - .018 * k), y0 + y + bombe, z * (1 - .015 * k)))
-		return q + noise.noise_vector(q * 8 + Vector((0, k * 3, 0))) * .011
-	p.surface(mat, f, 12, plis * n * 2, .2, ton=ton)
-	p.surface(mat, lambda u, v: f(u, v) - Vector((0, .006, 0)), 12, plis * n * 2, .2, envers=True, ton=ton * .75)
+	"""Une étoffe pliée en pile : des plis épais, serrés les uns sur les autres, aux tranches rondes."""
+	for k in range(plis):
+		dx, dz, tourne = tirer(-.008, .008), tirer(-.010, .010), tirer(-.03, .03)
+		l, w = L * (1 - .02 * k) * tirer(.97, 1.02), W * (1 - .02 * k) * tirer(.96, 1.02)
+		def f(u, v, k=k):
+			a = -u * TAU
+			c, d = math.cos(a), math.sin(a)
+			x = (v - .5) * l
+			bout = 1 - .35 * abs(2 * v - 1) ** 10
+			z = w * .5 * math.copysign(abs(c) ** .30, c) + .006 * math.sin(v * 9 + k)
+			y = y0 + (k + .5 + .56 * bout * math.copysign(abs(d) ** .55, d)) * epais
+			y += .014 * (1 - (2 * v - 1) ** 2) * k / plis - .010 * k / plis * (2 * z / w) ** 2
+			q = Vector((x * math.cos(tourne) - z * math.sin(tourne) + dx, y, x * math.sin(tourne) + z * math.cos(tourne) + dz))
+			return q + noise.noise_vector(q * 7 + Vector((k * 2., 0, 0))) * .009
+		n, m = 26, 12
+		p.surface(mat, f, n, m, .2, True, ton=ton * tirer(.88, 1.05))
+		for v in (0, 1):  # la tranche
+			V = [f(i / n, v) for i in range(n)]
+			F = [list(range(n)) if v == 0 else list(range(n))[::-1]]
+			p.poser(mat, V, F, [[(V[i].z / .2, V[i].y / .2) for i in g] for g in F], ton * .7)
 
 
 def cape_elfe():
 	"""Pliée, une feuille d'argent en broche."""
 	p = Piece("cape_elfe")
-	pliee(p, "laine_verte", .38, .28, 6)
-	haut = .175
-	o = Vector((.05, haut + .018, .05))
+	pliee(p, "laine_verte", .38, .28, 5)
+	haut = .150
+	o = Vector((.05, haut + .004, .05))
 	def f(u, v):
 		w = (v - .5) * .13
 		return o + Vector((w * .8 + (u - .5) * .06 * math.sin(math.pi * (v * .94 + .03)) * .6, .004 + .012 * (1 - (2 * u - 1) ** 2), w * .6 - (u - .5) * .06 * math.sin(math.pi * (v * .94 + .03)) * .8))
@@ -1010,10 +1034,10 @@ def cape_elfe():
 def robe_magicien():
 	"""Pliée, sa cordelière et ses deux glands posés dessus."""
 	p = Piece("robe_magicien")
-	pliee(p, "laine_nuit", .40, .30, 7, .028)
-	haut = .19
+	pliee(p, "laine_nuit", .40, .30, 6, .028)
+	haut = .176
 	pts = [Vector((.13 * math.cos(a) * (1 + .25 * math.sin(a * 2)), haut + .016, .075 * math.sin(a))) for a in (.9 + i / 40 * TAU * 1.6 for i in range(41))]
-	pts += [Vector((.0, haut + .012, .11)), Vector((-.02, haut - .02, .165)), Vector((-.03, .10, .182)), Vector((-.03, .05, .18))]
+	pts += [Vector((.0, haut + .012, .11)), Vector((-.02, haut - .012, .158)), Vector((-.03, .10, .170)), Vector((-.03, .05, .170))]
 	p.corde("paille", pts, .010)
 	o = pts[-1]
 	for i in range(9):
@@ -1069,7 +1093,7 @@ def cernes():
 	an = .5 + .5 * np.sin(r * 95 + 2.5 * np.sin(r * 11))
 	g = .60 + .16 * an - .12 * (r > .86) - .22 * np.exp(-(r / .05) ** 2)
 	g -= .30 * (np.abs(np.sin(a * 2.5 + 1.2 * r)) < .02 * (1.2 - r)) + .05 * rng.random((c, c))
-	coul = np.dstack([g * .86, g * .68, g * .46])
+	coul = np.dstack([g * .66, g * .54, g * .39])
 	mat = bpy.data.materials.new("cernes")
 	mat.use_nodes = True
 	b = mat.node_tree.nodes["Principled BSDF"]

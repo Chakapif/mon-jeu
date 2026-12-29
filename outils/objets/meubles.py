@@ -133,12 +133,33 @@ def coffre(nom, bois, fer, clous, L=1.46, P=.90, H=.62, fleche=.30, bandes=(-.50
 
 def coffre_de_butin():
 	"""Vieux chêne et fer forgé."""
-	return coffre("coffre", "bois_sombre", "fer_noir", "fer")
+	return coffre("coffre", "bois", "fer_noir", "fer")
 
 
 def coffre_de_fer():
 	"""Bas et large, presque tout en fer : cinq bandes, couvercle presque plat."""
 	return coffre("coffre", "bois", "fer_rouille", "fer_noir", 1.5, .92, .66, .15, (-.72, -.36, 0, .36, .72), planches=6)
+
+
+def coffre_ferre():
+	"""Le « Treasure Chest » de Poly Haven, agrandi à la taille des nôtres : planches usées, ferrures plates."""
+	import os
+
+	import bpy
+	bpy.ops.import_scene.gltf(filepath=os.path.join(forge.MATIERES, "..", "treasure_chest.glb"))
+	morceaux = {o.name.replace("treasure_chest_", "").split(".")[0]: o for o in bpy.context.scene.objects if o.type == "MESH"}
+	caisse = morceaux.pop("bottom")
+	for o in [caisse] + list(morceaux.values()):  # plus large que haut, comme l'ancien
+		o.matrix_world = Matrix.Diagonal((1.54, 1.62, 1.52, 1)) @ o.matrix_world
+	caisse.name, morceaux["lid"].name = "coffre", "couvercle"
+	bpy.context.view_layer.update()
+	for o in morceaux.values():
+		parent = morceaux["lid"] if o.name.startswith("treasure_chest_lock") else caisse
+		if o is not parent:
+			ici = o.matrix_world.copy()
+			o.parent = parent
+			o.matrix_world = ici
+	return [caisse] + list(morceaux.values())
 
 
 def coffre_personnel():
@@ -150,20 +171,20 @@ def coffre_du_neant():
 	"""Le même, brûlé et noir ; une lueur violette filtre du dedans."""
 	forge.RECETTES["bois_neant"] = ("old_planks_02", (26, 23, 28), .1, 0, .6, 1.4, 1.6)
 	forge.RECETTES["fer_neant"] = ("rust_coarse_01", (44, 40, 52), .1, .9, .42, 1., 1.6)
-	unie("lueur_neant", (40, 8, 80), .9, 0, 3.2, 1., (118, 40, 255))
+	unie("lueur_neant", (40, 8, 80), .9, 0, 2.4, 1., (96, 30, 220))
 	def gouffre(p, l, w, y0, y1):
 		p.boite("lueur_neant", (0, y1 - .055, 0), (l - .01, .02, w - .01), None, 0)
 		for i in range(26):  # des éclats de cristal noir sortent de la lueur
 			o = Vector((tirer(-l * .42, l * .42), y1 - .06, tirer(-w * .36, w * .36)))
 			p.tube("fer_neant", [o, o + Vector((tirer(-.02, .02), tirer(.05, .13), tirer(-.02, .02)))], [tirer(.012, .03), .001], 5)
-	return coffre("coffre_du_neant", "bois_neant", "fer_neant", "fer_neant", garnir=gouffre, plein=("lueur_neant",), ouvert=-14)
+	return coffre("coffre_du_neant", "bois_neant", "fer_neant", "fer_neant", garnir=gouffre, plein=("lueur_neant",), ouvert=-24)
 
 
 # --- Le mannequin -------------------------------------------------------------------------
 
 def mannequin():
 	"""Un homme de paille : toile bourrée et ficelée sur un poteau, vieux cuir au torse. Il regarde vers +z."""
-	p = Piece("mannequin", 512)
+	p = Piece("mannequin")
 	q = p.tube("bois_brut", [Vector((.0, -.12, -.02)), Vector((.008, .5, -.02)), Vector((0, 1.2, -.02)), Vector((-.01, 2.02, -.03))], [.065, .058, .054, .045], 9, .5)
 	p.bosseler(q, .012, .2)
 	for i in range(4):  # le pied : quatre jambes de force
@@ -203,9 +224,9 @@ def mannequin():
 			o = Vector((s * x, 1.44 - abs(x - .2) * .10, -.01))
 			r = .098 if x < .3 else .080
 			p.corde("paille", [o + Vector((0, r * math.sin(a), r * math.cos(a))) for a in (i * TAU / 16 for i in range(16))], .011, ferme=True, ton=.8)
-		meches_de_paille(p, Vector((s * .64, 1.395, -.01)), Vector((s, -.1, 0)), .06, 46, .17)
-	meches_de_paille(p, Vector((0, .74, 0)), Vector((0, -1, 0)), .15, 70, .24)
-	meches_de_paille(p, Vector((0, 1.60, .0)), Vector((0, -.2, 1)), .06, 16, .09)
+		meches_de_paille(p, Vector((s * .64, 1.395, -.01)), Vector((s, -.1, 0)), .065, 80, .19)
+	meches_de_paille(p, Vector((0, .74, 0)), Vector((0, -1, 0)), .16, 130, .27)
+	meches_de_paille(p, Vector((0, 1.60, .0)), Vector((0, -.2, 1)), .07, 34, .11)
 	# un plastron de vieux cuir, balafré, sanglé par-dessus
 	def cuir(u, v):
 		a = math.pi / 2 + (u - .5) * 2.3
@@ -242,7 +263,7 @@ def mannequin():
 
 def lutrin():
 	"""Un lutrin de bois noir et son grimoire ouvert. Le bas du pupitre est vers -z, comme l'ancien."""
-	p = Piece("lutrin", 512)
+	p = Piece("lutrin")
 	b, noir = "bois_sombre", "fer_noir"
 	for i in range(4):  # quatre pattes griffues
 		a = i * TAU / 4 + TAU / 8
@@ -388,4 +409,4 @@ def grimoire_ouvert(p, y0):
 	p.ruban("signet", pts, [(0, 1, 0), (0, 1, 0), (0, 1, -.4), (0, .2, -1), (0, 0, -1)], .018, .002, .2)
 
 
-GRANDS = [("coffre", coffre_de_butin), ("coffre_b", coffre_de_fer), ("coffre_personnel", coffre_personnel), ("coffre_du_neant", coffre_du_neant), ("mannequin", mannequin), ("lutrin", lutrin)]
+GRANDS = [("coffre_chene", coffre_de_butin), ("coffre_fer", coffre_de_fer), ("coffre_ferronnerie", coffre_ferre), ("coffre_personnel", coffre_personnel), ("coffre_du_neant", coffre_du_neant), ("mannequin", mannequin), ("lutrin", lutrin)]

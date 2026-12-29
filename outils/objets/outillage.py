@@ -59,14 +59,14 @@ def forge_a_plat(p, mat, coupes, n=16, ech=.3, ton=1., debut=0., fin=1.):
 
 def hache_bucheron():
 	"""La main est à l'origine, le manche monte, le tranchant regarde -x : comme l'ancienne."""
-	p = Piece("hache_bucheron", 512)
+	p = Piece("hache_bucheron")
 	S = manche(p, [(.045, -.273, 0, .034), (.030, -.235, 0, .033), (.006, -.15, 0, .024), (-.004, 0, 0, .023), (-.004, .30, 0, .023), (.004, .62, 0, .025), (0, .80, 0, .027), (0, .93, 0, .026), (0, .965, 0, .023)])
 	prise_de_cuir(p, S, -.12, .10)
 	h = .825
 	coupes = [(.100, h, .050, .034, 0, 0), (.092, h, .058, .040, 0, 0), (.040, h, .062, .044, 0, 0), (-.010, h, .064, .042, 0, 0), (-.060, h - .002, .056, .027, 0, 0),
 		(-.130, h - .012, .070, .016, .004, 0), (-.210, h - .030, .115, .010, .012, 0), (-.285, h - .052, .165, .0055, .030, 0), (-.335, h - .062, .188, .0012, .058, 0)]
-	forge_a_plat(p, "fer_noir", coupes, 22, .3, fin=.84)
-	forge_a_plat(p, "acier", coupes, 22, .3, debut=.84)
+	forge_a_plat(p, "fer_noir", coupes, 22, .3, fin=.72)
+	forge_a_plat(p, "acier", coupes, 22, .3, debut=.72)
 	k = 22  # le talon, carré
 	bout = [Vector((.1005, h + .050 * math.copysign(abs(math.cos(a)) ** .55, math.cos(a)), .034 * math.copysign(abs(math.sin(a)) ** .75, math.sin(a)))) for a in (i * TAU / k for i in range(k))]
 	p.poser("fer", bout, [list(range(k))], [[(v.y * 3, v.z * 3) for v in bout]])
@@ -80,7 +80,7 @@ def hache_bucheron():
 
 def pioche():
 	"""Un pic d'un côté, un ciseau large de l'autre."""
-	p = Piece("pioche", 512)
+	p = Piece("pioche")
 	S = manche(p, [(0, -.316, 0, .032), (0, -.28, 0, .034), (0, -.20, 0, .027), (0, 0, 0, .025), (0, .40, 0, .026), (0, .90, 0, .029), (0, 1.16, 0, .034), (0, 1.34, 0, .040), (0, 1.372, 0, .037)], "bois_brut", .82)
 	prise_de_cuir(p, S, -.16, .12)
 	y0 = 1.285
@@ -111,7 +111,7 @@ def pioche():
 
 def fleche():
 	"""La même longueur que l'ancienne. La pointe finit vers +y : c'est ce bout que le jeu lance devant."""
-	p = Piece("fleche", 128)
+	p = Piece("fleche")
 	p.tube("bois_brut", [Vector((0, y, 0)) for y in (-.31, -.1, .1, .355)], [.0085, .0095, .0095, .0085], 7, .3)
 	pointe = [(-.383, 0), (-.352, .013), (-.318, .023), (-.304, .021), (-.300, .009), (-.262, .0095)]
 	for k in range(2):  # deux ailerons en croix
@@ -132,12 +132,12 @@ def fleche():
 		d = Vector((math.cos(k * TAU / 3), 0, math.sin(k * TAU / 3)))
 		cote = Vector((-d.z, 0, d.x))
 		def f(u, v, d=d, cote=cote, k=k):
-			haut = .045 * min(1, v / .28) ** .8 * (1 - max(0, v - .86) / .14 * .55)
+			haut = .024 * min(1, v / .28) ** .8 * (1 - max(0, v - .86) / .14 * .55)
 			dent = .004 * noise.noise(Vector((v * 22, k, 1))) * u
-			return d * (.008 + haut * u + dent) + Vector((0, .205 + v * .145 - .022 * u * (1 - v), 0)) + cote * .006 * math.sin(v * 3) * u
+			return d * (.008 + haut * u + dent) + Vector((0, .165 + v * .185 - .022 * u * (1 - v), 0)) + cote * .004 * math.sin(v * 3) * u
 		for envers in (False, True):
 			p.surface("plume_noire" if k == 0 else "plume_grise", f, 2, 9, .1, envers=envers, ton=tirer(.8, 1.1))
-	for y in (.196, .345):
+	for y in (.156, .345):
 		p.tube("paille", cercle(.0105, y, 9) + cercle(.0105, y + .006, 9), .0022, 4, ton=.7)
 	p.deformer(range(len(p.sommets)), lambda v: Vector((-v.x, -v.y, v.z)))
 	return finir(p, ombre=.5)
@@ -194,6 +194,7 @@ def bottes():
 		chemin = [(0, .43, -.040, .074), (0, .36, -.042, .073), (0, .26, -.050, .066), (0, .17, -.052, .054), (0, .115, -.040, .057), (0, .080, .000, .060), (0, .064, .060, .054), (0, .055, .115, .052), (0, .047, .160, .044), (0, .043, .192, .028), (0, .042, .205, .010)]
 		S = doux(chemin, 3)
 		q = p.tube("cuir", [Vector(k[:3]) for k in S], [k[3] for k in S], 18, .24, bouts=False)
+		p.caillou("cuir", (0, .040, .200), .016, 0, sub=1)  # le bout du pied
 		p.deformer(q, lambda v, M=p.repere: M @ plis_de_botte(M.inverted() @ v))
 		for y, r in ((.425, .068), (.31, .062)):
 			p.poser("noir", [Vector((k.x, y, k.z - .040)) for k in cercle(r, 0, 16)], [list(range(16))[::-1]], [[(0, 0)] * 16])
@@ -231,10 +232,10 @@ def plis_de_botte(v):
 
 def pierre():
 	"""Un bloc éclaté et deux morceaux : ce que rend un rocher sous la pioche."""
-	p = Piece("pierre", 512)
+	p = Piece("pierre")
 	for o, r, e in (((0, .10, 0), .15, (1.15, .78, .95)), ((.17, .045, .09), .068, (1, .75, 1.2)), ((-.13, .035, .12), .05, (1.2, .8, .9))):
-		p.caillou("pierre_grise", o, r, .16, .7, 3 if r > .1 else 2, .35, tirer(.9, 1.08), 9, e)
-	return au_sol(p, angle=26.)
+		p.caillou("pierre_grise", o, r, .20, .7, 4 if r > .1 else 3, .35, tirer(.9, 1.08), 9, e)
+	return au_sol(p, angle=38.)
 
 
 OUTILS = [hache_bucheron, pioche, fleche, gantelets, bottes, pierre]

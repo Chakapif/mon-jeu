@@ -22,37 +22,41 @@ R = random.Random()
 
 # nom : (photo, couleur moyenne voulue en sRVB, part de la teinte d'origine, métal, rugosité moyenne, relief, contraste)
 RECETTES = {
-	"cuir": ("brown_leather", (92, 60, 40), .35, 0, .62, 1, 1.2),
+	"cuir": ("brown_leather", (74, 50, 36), .35, 0, .62, 1, 1.2),
 	"cuir_noir": ("fabric_leather_02", (46, 38, 35), .2, 0, .58, 1, 1.2),
-	"cuir_use": ("fabric_leather_02", (112, 80, 52), .4, 0, .66, 1.1, 1.15),
+	"cuir_use": ("fabric_leather_02", (88, 66, 46), .4, 0, .66, 1.1, 1.15),
 	"cuir_bleu": ("brown_leather", (42, 48, 62), .15, 0, .6, 1, 1.2),
-	"cuir_rouge": ("fabric_leather_02", (84, 34, 28), .4, 0, .6, 1, 1.2),
-	"toile": ("hessian_380", (134, 116, 88), .5, 0, .95, 1.4, 1.5),
+	"cuir_rouge": ("fabric_leather_02", (70, 32, 27), .4, 0, .6, 1, 1.2),
+	"toile": ("hessian_380", (122, 106, 82), .5, 0, .95, 1.4, 1.5),
 	"toile_sale": ("hessian_230", (108, 92, 68), .5, 0, .97, 1.5, 1.2),
-	"toile_suie": ("hessian_380", (62, 58, 54), .3, 0, .97, 1.4, 1.5),
-	"laine_brune": ("poly_wool_herringbone", (74, 62, 50), .1, 0, .96, 1.4, 1.3),
-	"laine_verte": ("poly_wool_herringbone", (62, 70, 52), .1, 0, .96, 1.4, 1.3),
-	"laine_nuit": ("caban", (50, 56, 70), .05, 0, .95, 1.2, 1.4),
-	"laine_grise": ("caban", (86, 82, 78), .05, 0, .95, 1.2, 1.4),
+	"toile_suie": ("hessian_230", (60, 55, 50), .3, 0, .97, 1.6, 1.5),
+	"laine_brune": ("hessian_380", (74, 60, 47), .2, 0, .96, 1.6, 1.7),
+	"laine_verte": ("poly_wool_herringbone", (56, 62, 46), .1, 0, .96, 1.6, 1.9),
+	"laine_nuit": ("poly_wool_herringbone", (44, 49, 61), .05, 0, .95, 1.6, 1.9),
+	"laine_grise": ("hessian_380", (62, 58, 54), .1, 0, .96, 1.6, 1.7),
 	"velours": ("caban", (70, 26, 28), .1, 0, .9, 1, 1.4),
 	"bois": ("weathered_planks", (88, 70, 54), .5, 0, .82, 1.2, 1.1),
 	"bois_sombre": ("old_planks_02", (66, 50, 38), .5, 0, .78, 1.2, 1.1),
-	"bois_brut": ("rough_wood", (112, 96, 76), .5, 0, .9, 1.2, 1.1),
+	"bois_brut": ("rough_wood", (100, 86, 68), .5, 0, .9, 1.2, 1.1),
 	"bois_poli": ("fine_grained_wood", (86, 58, 38), .5, 0, .55, .8, 1.3),
 	"ecorce": ("pine_bark", (86, 70, 58), .5, 0, .95, 1.5, 1.1),
 	"paille": ("thatch_roof_angled", (168, 142, 88), .2, 0, .95, 1.4, 1.2),
-	"parchemin": ("decrepit_wallpaper", (186, 164, 126), .5, 0, .9, .5, 1.0),
-	"argile": ("clay_plaster", (124, 80, 58), .3, 0, .88, 1.0, 1.4),
-	"fer": ("rust_coarse_01", (92, 88, 84), .12, .82, .56, 1.0, 1.5),
-	"fer_noir": ("rust_coarse_01", (52, 50, 50), .15, .8, .58, 1.0, 1.5),
-	"fer_rouille": ("rusty_metal_04", (96, 72, 58), .5, .55, .74, 1.2, 1.1),
-	"acier": ("rust_coarse_01", (150, 148, 146), .08, .92, .40, .8, 1.5),
-	"laiton": ("rust_coarse_01", (158, 118, 60), .25, .9, .44, .8, 1.5),
-	"or": ("rust_coarse_01", (206, 154, 66), .25, .95, .36, .8, 1.3),
-	"argent": ("rust_coarse_01", (184, 184, 186), .05, .95, .34, .7, 1.4),
-	"pierre_grise": ("rust_coarse_01", (104, 101, 96), .06, 0, .95, 1.6, 1.0),
-	"bronze": ("rust_coarse_01", (116, 84, 52), .3, .85, .5, .9, 1.4),
+	"parchemin": ("decrepit_wallpaper", (158, 136, 100), .5, 0, .9, .5, 1.0),
+	"argile": ("clay_plaster", (108, 72, 54), .3, 0, .88, 1.0, 1.4),
+	"fer": ("rust_coarse_01", (92, 88, 84), .12, 0.7, .56, 1.0, 1.5),
+	"fer_noir": ("rust_coarse_01", (58, 56, 55), .15, 0.65, .58, 1.0, 1.5),
+	"fer_rouille": ("rusty_metal_04", (84, 64, 52), .5, 0.4, .78, 1.2, .8),
+	"acier": ("rust_coarse_01", (138, 137, 136), .08, 0.8, .40, .8, 1.5),
+	"laiton": ("rust_coarse_01", (134, 102, 56), .25, 0.7, 0.5, .8, 1.8),
+	"or": ("rust_coarse_01", (164, 122, 60), .25, 0.75, .42, .8, 1.8),
+	"argent": ("rust_coarse_01", (160, 160, 162), .05, 0.75, .34, .7, 1.4),
+	"pierre_grise": ("rust_coarse_01", (82, 80, 77), .06, 0, .95, 1.6, 1.0),
+	"bronze": ("rust_coarse_01", (116, 84, 52), .3, 0.7, .5, .9, 1.4),
 }
+# Étoffes : (trame agrandie, part de saleté). Au vrai grain, une laine vue à deux mètres est lisse comme du plastique.
+TRAMES = {"laine_brune": (2.6, .5), "laine_verte": (2.2, .5), "laine_nuit": (2.2, .5), "laine_grise": (2.6, .5), "toile_suie": (2., .55), "toile": (1.4, .35),
+	"toile_sale": (1.4, .35)}
+SALETE = .28  # les autres matières
 
 
 def b(p):
@@ -76,7 +80,7 @@ def _image(nom, tableau, couleur=True):
 	return image
 
 
-def matiere(nom, cote=256):
+def matiere(nom, cote=512):
 	"""La matière [nom] des RECETTES, faite une fois."""
 	if nom in bpy.data.materials:
 		return bpy.data.materials[nom]
@@ -149,10 +153,11 @@ def tirer(a, b_):
 class Piece:
 	"""Des formes réunies en un seul maillage. `repere` se compose avec chaque forme posée."""
 
-	def __init__(self, nom, cote=256, graine=None):
+	def __init__(self, nom, cote=512, graine=None):
 		self.nom, self.cote = nom, cote
 		self.sommets, self.faces, self.uv, self.mats, self.tons = [], [], [], [], []
 		self.noms = []
+		self.nuances = {}  # sommet -> (r, v, b, a), à la place de son ombre
 		self.repere = Matrix.Identity(4)
 		R.seed(graine if graine is not None else nom)
 		self.decalage = Vector((tirer(0, 50), tirer(0, 50), tirer(0, 50)))
@@ -163,10 +168,11 @@ class Piece:
 			self.noms.append(mat)
 		i = self.noms.index(mat)
 		n = len(self.sommets)
+		trame = TRAMES.get(mat, (1.,))[0]
 		self.sommets += [self.repere @ Vector(v) for v in V]
 		for f, u in zip(F, UV):
 			self.faces.append([n + k for k in f])
-			self.uv.append(u)
+			self.uv.append([(c[0] / trame, c[1] / trame) for c in u])
 			self.mats.append(i)
 			self.tons.append(ton)
 		return range(n, len(self.sommets))
@@ -417,11 +423,18 @@ class Piece:
 		uv = maille.uv_layers.new(name="UVMap")
 		uv.data.foreach_set("uv", [c for f in self.uv for q in f for c in q])
 		vues = 1 - ombre * (1 - self._ombres(set(brillantes)))
+		# Des taches larges comme la main : rien n'est d'une seule couleur.
+		sales = [min(max(noise.fractal(v * 9 + self.decalage, .8, 2., 3) * .8 + .5, 0), 1) for v in self.sommets]
 		couleurs = maille.color_attributes.new("ombre", "FLOAT_COLOR", "CORNER")
 		valeurs = []
 		for f, m, ton in zip(self.faces, self.mats, self.tons):
 			for i in f:
-				c = ton if self.noms[m] in brillantes else ton * vues[i]
+				if i in self.nuances:
+					valeurs += [min(max(c, 0.), 1.) for c in self.nuances[i]]
+					continue
+				c = ton
+				if self.noms[m] not in brillantes:
+					c *= vues[i] * (1.05 - TRAMES.get(self.noms[m], (1, SALETE))[1] * sales[i])
 				valeurs += [min(c, 1.), min(c, 1.), min(c, 1.), 1.]
 		couleurs.data.foreach_set("color", valeurs)
 		maille.color_attributes.active_color = couleurs
