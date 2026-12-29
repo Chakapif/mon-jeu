@@ -48,6 +48,7 @@ func lancer(joueur: Node3D) -> void:
 		Coups.son(joueur, reglages["sons"]["cri_serres"])
 		parties.emit(joueur, jaune))
 	_frappe.abattue.connect(_sur_coup)
+	get_node("/root/Debug").noter_attaque(griffon, "serres", float(fiche["annonce_s"]) + 0.5)
 
 
 func tout_oublier() -> void:

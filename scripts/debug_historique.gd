@@ -301,11 +301,8 @@ func _partie() -> String:
 
 func _ecrire(donnees: Dictionary) -> void:
 	if _fichier == null:
-		var log: Node = _debug.module("log")
 		if chemin == "":
-			if log.nb_logs_a_conserver > 0:
-				log.purger("mobs_", ".jsonl", log.nb_logs_a_conserver - 1)
-			chemin = log.chemin_a_cote("mobs_", ".jsonl")
+			chemin = _debug.module("log").chemin_a_cote("mobs_", ".jsonl")
 			_fichier = FileAccess.open(chemin, FileAccess.WRITE)
 		if _fichier == null:
 			return

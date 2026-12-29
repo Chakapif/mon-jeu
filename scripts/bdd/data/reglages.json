@@ -19,6 +19,8 @@
 	"fins_mur_bloquant_deg": 15.0,
 	"releve_deplacements_s": 0.0,
 	"historique_ennemis": 1.0,
+	"_journaux": "Place (Mo) pour tous les journaux de partie de user://logs (jeu lancé avec --debug). Au-delà, les parties les plus anciennes s'effacent, entières. Environ 20 Mo par heure de jeu. 0 : ne rien effacer.",
+	"journaux_max_mo": 500.0,
 	"souris_seuil_rotation_px": 6.0,
 	"camera_bras_court_m": 1.8,
 	"camera_montee_m": 2.2,

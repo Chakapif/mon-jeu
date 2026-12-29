@@ -29,7 +29,6 @@ func _lancer() -> void:
 	root.add_child(_journal)
 	_debug._modules["log"] = _journal
 	_releve = load("res://scripts/debug_deplacements.gd").new()
-	_releve.fichiers_gardes = 0
 	root.add_child(_releve)
 	_debug._modules["deplacements"] = _releve
 	await _ouvrir("jeu")
@@ -44,7 +43,7 @@ func _lancer() -> void:
 	_tester_trajets()
 	await _mesurer()
 	_tester_plafond()
-	_tester_purge()
+	_tester_bascule()
 	var fichiers: Array = [_journal._premier_fichier, _journal._chemin_fichier, _releve.chemin]
 	_debug._modules.clear()
 	_releve.free()
@@ -284,15 +283,8 @@ func _tester_plafond() -> void:
 	_verifier(texte.count("x".repeat(200)) == 1, "plafond atteint : plus rien n'est écrit")
 
 
-func _tester_purge() -> void:
-	for i in 7:
-		FileAccess.open("user://logs/essaipurge_%d.csv" % i, FileAccess.WRITE).store_line("x")
-	_journal.purger("essaipurge_", ".csv", 5)
-	var restent := Array(DirAccess.get_files_at("user://logs")).filter(
-		func(f: String) -> bool: return f.begins_with("essaipurge_"))
-	_verifier(restent.size() == 5 and "essaipurge_6.csv" in restent and not "essaipurge_1.csv" in restent,
-		"les 5 plus récents sont gardés : %s" % [restent])
-	_journal.purger("essaipurge_", ".csv", 0)
+# La place totale des journaux : test_journal_complet.gd.
+func _tester_bascule() -> void:
 	var avant: String = _journal.chemin_a_cote("deplacements_", ".csv")
 	_journal._basculer_fichier()
 	_verifier(_journal.chemin_a_cote("deplacements_", ".csv") == avant and _journal._chemin_fichier != _journal._premier_fichier,
