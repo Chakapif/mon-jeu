@@ -1581,7 +1581,7 @@ Chaque arme, armure ou outil a son numéro et sa fiche : d'où il vient, où il 
 
 **État** : jouable (suivi : [#285](https://github.com/Chakapif/mon-jeu/issues/285))
 
-Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : un fil clair et un trait au sol montrent où l'objet va tomber et jusqu'où il agit, il part au relâchement. On peut lancer en courant. Cinq secondes entre deux objets. Chaque effet montre la zone exacte : flammes et sol noirci, terre soulevée, givre et cristaux, banc de fumée qui s'ouvre autour du héros, pierres aspirées par l'aimant.
+Bombe de feu, bombe de choc, fiole de givre, bombe fumigène et aimant. Appui bref : vers la cible. Touche gardée : un fil clair et un trait au sol montrent où l'objet va tomber et jusqu'où il agit, il part au relâchement. On peut lancer en courant. Cinq secondes entre deux objets. Chaque effet montre la zone exacte : flammes et sol noirci, terre soulevée, banc de fumée qui s'ouvre autour du héros, pierres aspirées par l'aimant. La fiole de givre garde encore son ancien effet.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Fouiller des squelettes ou ouvrir un coffre (clic droit) jusqu'à trouver un de ces objets : une trouvaille sur cinq dans les corps, une sur dix dans les coffres. Ouvrir le sac (B), le glisser sur la barre d'objets, puis Alt + 1 à 6. À essayer : l'aimant au milieu d'un groupe, puis la boule de feu dans le tas. F1, « beaux_sorts » : remet les anciens effets.

@@ -44,6 +44,7 @@ func _tout() -> void:
 	await _ouvrir("essai", true)
 	_verifier(_lances != null, "« beaux_sorts » actif : les nouveaux effets sont là")
 	if _lances != null:
+		await _en_attente()
 		var apres := await _mesurer()
 		_verifier(avant == apres, "mêmes dégâts, mêmes touchés avec et sans eux : %s" % [apres])
 		await _zone_exacte()
@@ -167,6 +168,16 @@ func _sans_beaux_sorts() -> void:
 	EffetsObjets.montrer(_scene, _lancer("fiole_givre"), SOL, 4)
 	var effet := get_nodes_in_group(EffetsObjets.GROUPE)[-1] as Node3D
 	_verifier(effet != null and not "age" in effet, "    l'ancien givre se montre toujours")
+
+
+# Un effet « attend » : l'objet garde l'ancien. La suite vérifie tous les nouveaux.
+func _en_attente() -> void:
+	for effet: String in _lances.reglages["attend"]:
+		var cle: String = OBJETS.filter(func(c: String) -> bool: return _lancer(c)["effet"] == effet)[0]
+		EffetsObjets.montrer(_scene, _lancer(cle), SOL, 4)
+		_verifier(not "age" in get_nodes_in_group(EffetsObjets.GROUPE)[-1], "%s : pas encore prêt, l'ancien effet" % cle)
+		await _vider()
+	_lances.reglages["attend"] = []
 
 
 # [touchés, dégâts] de chaque objet, sur les quatre mêmes ennemis.

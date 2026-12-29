@@ -21,7 +21,7 @@ static func montrer(monde: Node3D, lancer: Dictionary, point: Vector3, maximum: 
 	while en_cours.size() >= maxi(maximum, 1):
 		en_cours.pop_front().queue_free()
 	var beaux := monde.get_tree().get_first_node_in_group("effets_lances")
-	if beaux != null:
+	if beaux != null and beaux.montre(lancer["effet"]):
 		beaux.montrer(monde, lancer, point, GROUPE)
 		return
 	var rayon: float = lancer["rayon"]
