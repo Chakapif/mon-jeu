@@ -626,6 +626,7 @@ shape = SubResource("ConvexPolygonShape3D_23")
 [node name="Donjon" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 105, 0, 0)
 metadata/deja_creux = true
+metadata/tour_cassable = {"place_m": [-6.095, 0.96, 1.0], "epaisseur_m": 0.41, "socle_m": 0.91, "image_m": 3.0}
 metadata/interieur = {"scene": "res://scenes/chateau_nord/grande_salle.tscn", "battant": "res://assets/chateau_nord/battant.glb", "torche": "res://scenes/chateau_nord/torche.tscn"}
 
 [node name="Mesh" parent="Donjon" instance=ExtResource("grande_tour")]
