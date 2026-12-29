@@ -17,7 +17,7 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `lichen*` | https://polyhaven.com/a/lichen_rock | WebP |
 | `sous_bois*` | https://polyhaven.com/a/withered_grass | WebP, 1024 points |
 | `lande` | https://polyhaven.com/a/aerial_rocks_04 | idem |
-| `chemin` | https://polyhaven.com/a/rock_ground_02 | idem |
+| `terre_battue` | https://polyhaven.com/a/rocky_trail | idem |
 | `herbe` | https://polyhaven.com/a/grass_medium_01, https://polyhaven.com/a/grass_medium_02 | quatre touffes réunies dans une image, couleurs séchées |
 | `masque.png` | fait pour ce jeu | un point par mètre de carte : chemins, herbe, usure, distance aux arbres |
 
