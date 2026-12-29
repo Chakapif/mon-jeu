@@ -29,6 +29,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	for cas: Array in [["vide", 5.0, 7.0, 0.7], ["braise", 10.0, 11.0, 2.5], ["vide", 3.5, 4.5, 0.7]]:
 		await _tester_un_portail(cas[0], Vector2(cas[1], cas[2]), cas[3])
+	await _tester_une_pente()
 	await _tester_un_depart_rapide()
 	await _tester_le_prechauffage()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -58,6 +59,7 @@ func _tester_un_portail(genre: String, taille: Vector2, duree: float) -> void:
 	_verifier(not porte.visible and _sorties(porte).max() == 0.0, "invisible, ses crocs sous terre")
 	_verifier(porte._bouche.get_shader_parameter("passage") * 2.0 == taille, "le passage garde sa taille")
 	_verifier(porte.find_children("*", "CollisionObject3D", true, false).is_empty(), "rien où se cogner")
+	_verifier(porte._gravats.size() == 8 and porte._gravats.all(func(g: Node3D) -> bool: return not g.visible), "aucun gravat avant l'heure")
 	var compte := {"ouvert": 0, "ferme": 0}
 	porte.ouvert.connect(func() -> void: compte["ouvert"] += 1)
 	porte.ferme.connect(func() -> void: compte["ferme"] += 1)
@@ -83,6 +85,7 @@ func _tester_un_portail(genre: String, taille: Vector2, duree: float) -> void:
 	_verifier(not trop_tot, "le passage attend que les crocs soient sortis")
 	_verifier(absf(temps - duree) < 0.1, "ouvert en %.2f s, comme l'ovale (%.1f)" % [temps, duree])
 	_verifier(_ouverture(porte) == 1.0 and _sorties(porte).min() == 1.0 and porte._lumiere.light_energy > 1.0, "ouvert en grand, il éclaire")
+	_verifier(porte._gravats.all(func(g: Node3D) -> bool: return g.visible and absf(g.position.y) < 0.01), "la terre est soulevée au pied de chaque croc")
 	_verifier(porte._souffle.all(func(g: CPUParticles3D) -> bool: return g.emitting), "il souffle")
 	porte.fermer()
 	trop_tot = false
@@ -92,8 +95,39 @@ func _tester_un_portail(genre: String, taille: Vector2, duree: float) -> void:
 		temps += root.get_process_delta_time()
 		trop_tot = trop_tot or (_sorties(porte).min() < 0.9 and _ouverture(porte) > 0.5)
 	_verifier(compte == {"ouvert": 1, "ferme": 1} and not porte.visible, "fermé en %.2f s, plus rien à voir" % temps)
-	_verifier(not trop_tot and _sorties(porte).max() == 0.0, "le passage d'abord, puis les crocs rentrent")
+	_verifier(not trop_tot and _sorties(porte).max() == 0.0 and porte._gravats.all(func(g: Node3D) -> bool: return not g.visible), "le passage d'abord, puis les crocs rentrent")
 	porte.queue_free()
+	await process_frame
+
+
+# Sur une pente, chaque tas de terre suit le sol.
+func _tester_une_pente() -> void:
+	print("\n=== Sur une pente ===")
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(40.0, 1.0, 40.0)
+	sol.add_child(forme)
+	root.add_child(sol)
+	sol.rotation.z = 0.15
+	sol.position = Vector3(50.0, -0.5, 0.0)
+	var porte: Ovale = PortailCrocs.nouveau("vide")
+	porte.sons_ouverture = []
+	porte.sons_crepitement = []
+	porte.sons_fermeture = []
+	root.add_child(porte)
+	porte.global_position = Vector3(50.0, 0.0, 0.0)
+	porte.rotation.y = 0.7
+	for i in 3:
+		await physics_frame
+	porte.ouvrir()
+	await porte.ouvert
+	var ecarts: Array = porte._gravats.map(func(g: Node3D) -> float:
+		var ici: Vector3 = g.global_position
+		return absf(ici.y - ((ici.x - 50.0) * tan(0.15) - 0.5 + 0.5 / cos(0.15))))
+	_verifier(ecarts.max() < 0.02, "les tas sont posés sur la pente (%.3f m au pire)" % ecarts.max())
+	porte.queue_free()
+	sol.queue_free()
 	await process_frame
 
 
