@@ -4,11 +4,14 @@ extends StaticBody3D
 ## =============================================================================
 ## Un disque de 50 m dans le noir, coupé en cinq secteurs. poser(element) allume le
 ## sien (couleur, lumière, éclats qui flottent au bord), retirer(element) l'éteint.
-## Le ciel noir et la nuit qui cache la carte en font partie. Le dessus de la dalle
-## est à l'origine du nœud.
+## Son ciel en fait partie (boss_final/decor/ciel_neant.gd). Le dessus de la dalle est à
+## l'origine du nœud.
 
 const Calques := preload("res://scripts/calques.gd")
+const Ciel := preload("res://scripts/boss_final/decor/ciel_neant.gd")
 const VIOLET := Color(0.45, 0.15, 0.9)
+
+var ciel := Ciel.new()
 
 var _secteurs := {}  # élément -> nœud
 var _reglages: Dictionary = ReglagesBossFinal.lire("ossature")
@@ -42,18 +45,8 @@ func _ready() -> void:
 	lisere.rings = 48
 	lisere.material = _lueur(VIOLET, 1.0)
 	_maille(self, lisere, Vector3.ZERO)
-	_poser_la_nuit()
-
-
-## Le ciel du Néant, à donner à la caméra d'un joueur (Camera3D.environment).
-func ciel() -> Environment:
-	var noir := Environment.new()
-	noir.background_mode = Environment.BG_COLOR
-	noir.background_color = Color(0.01, 0.0, 0.02)
-	noir.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	noir.ambient_light_color = Color(0.62, 0.55, 0.8)
-	noir.ambient_light_energy = 0.8
-	return noir
+	ciel.name = "Ciel"
+	add_child(ciel)
 
 
 func poser(element: String) -> void:
@@ -155,32 +148,6 @@ func _part(rang: int, couleur: Color) -> ArrayMesh:
 	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
 	outil.set_material(matiere)
 	return outil.commit()
-
-
-# Une grande sphère noire vue du dedans : la carte, 900 m plus bas, disparaît.
-func _poser_la_nuit() -> void:
-	var boule := SphereMesh.new()
-	boule.radius = float(_reglages["lieu"]["nuit_rayon"])
-	boule.height = boule.radius * 2.0
-	boule.flip_faces = true
-	var noir := StandardMaterial3D.new()
-	noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	noir.albedo_color = Color(0.01, 0.0, 0.02)
-	boule.material = noir
-	_maille(self, boule, Vector3.ZERO)
-	var poussiere := BoxMesh.new()
-	poussiere.size = Vector3.ONE * 0.25
-	poussiere.material = _lueur(VIOLET, 0.8)
-	var particules := CPUParticles3D.new()
-	particules.mesh = poussiere
-	particules.amount = 80
-	particules.lifetime = 12.0
-	particules.preprocess = 12.0
-	particules.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	particules.emission_sphere_radius = 70.0
-	particules.gravity = Vector3.ZERO
-	particules.initial_velocity_max = 1.0
-	add_child(particules)
 
 
 static func _lueur(couleur: Color, alpha: float) -> StandardMaterial3D:

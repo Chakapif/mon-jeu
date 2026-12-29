@@ -1,7 +1,7 @@
 {
 	"_lisez_moi": "Le combat final du début à la fin (scripts/boss_final/ossature/). Durées en secondes, distances en mètres, « part » : part de 1. Valeurs de départ, à régler en jouant.",
 	"lieu": {
-		"_": "Tout est haut au-dessus de la carte. Les plateformes sont en cercle autour du Néant, à « ecart ».",
+		"_": "Tout est haut au-dessus de la carte. Les plateformes sont en cercle autour du Néant, à « ecart ». « nuit_rayon » : plus loin du Néant, on est remis sur la dalle.",
 		"neant": [0.0, 900.0, 0.0],
 		"plateformes_y": 700.0,
 		"ecart": 600.0,
@@ -21,7 +21,7 @@
 		"largeur": 3.6,
 		"hauteur": 5.0,
 		"colonne_hauteur": 500.0,
-		"colonne_rayon": 1.8
+		"colonne_rayon": 1.1
 	},
 	"combat": {
 		"part_par_phase": 0.2,

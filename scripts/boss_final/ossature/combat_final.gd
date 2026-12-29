@@ -323,6 +323,7 @@ func _ouvrir_le_passage() -> void:
 	passage = Passage.new()
 	passage.name = "Passage"
 	passage.couleur = Color(_reglages["couleurs"][element])
+	passage.lieu = element
 	dalle.add_child(passage)
 	var lieu := dalle.lieu(element)
 	passage.global_transform = Transform3D(Basis.looking_at(lieu - dalle.global_position), lieu)
@@ -773,8 +774,8 @@ func _retirer_la_plateforme() -> void:
 		plateforme = null
 
 
-# Depuis une plateforme, sa nuit serait un grand disque noir dans le ciel, et le
-# Sorcier une cible toujours trop loin : on ne le voit plus, on ne le vise plus.
+# Depuis une plateforme, sa dalle flotterait dans le ciel, et le Sorcier serait une
+# cible toujours trop loin : on ne le voit plus, on ne le vise plus.
 func _montrer_le_neant(oui: bool) -> void:
 	dalle.visible = oui
 	if not oui:
@@ -787,13 +788,13 @@ func _poser_sur_la_dalle() -> void:
 	_montrer_le_neant(true)
 	for joueur in _vivants():
 		OutilsJoueur.poser(joueur, dalle.arrivee())
-		(joueur.camera_rig.spring_arm.get_node("Camera3D") as Camera3D).environment = dalle.ciel()
+		dalle.ciel.montrer(joueur.camera_rig.spring_arm.get_node("Camera3D"))
 
 
 func _rendre_le_ciel() -> void:
 	for joueur in joueurs:
 		if is_instance_valid(joueur):
-			(joueur.camera_rig.spring_arm.get_node("Camera3D") as Camera3D).environment = null
+			Dalle.Ciel.rendre(joueur.camera_rig.spring_arm.get_node("Camera3D"))
 
 
 func _vivants() -> Array:
