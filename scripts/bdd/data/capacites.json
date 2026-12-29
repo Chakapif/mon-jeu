@@ -797,6 +797,8 @@
 		"degats": 150,
 		"degats_explosion": 150,
 		"par_ennemi": 2,
+		"_max_par_ennemi": "un corps énorme serait sous tous les météores à la fois",
+		"max_par_ennemi": 3,
 		"rayon_explosion": 3.0,
 		"etourdit_s": 1.0,
 		"cratere_s": 6.0

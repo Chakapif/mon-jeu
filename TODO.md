@@ -55,6 +55,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : arbre de talents (N) : fenêtre lisible ? icônes claires ? commencer sans poignards ni foudre, est-ce gênant ? (#239)
 - [ ] Carte d'essai : charge, téléportation, bouclier magique, roulade, soin : les distances, les attentes et les effets conviennent-ils ? Pas de côté, Fonceur et Souplesse se comprennent-ils ? (#239)
 - [ ] Carte d'essai : tourbillon, coup brutal, tir en éventail, flèche explosive : trouve-t-on le bon moment pour chacun ? La mèche de 3 s est-elle trop longue ? (#239)
+- [ ] Carte d'essai : Géant, pluie de flèches, pluie de météores : assez forts pour 90 s d'attente ? Voit-on bien les points de chute ? Le Géant gêne-t-il la caméra dans les tours ? (#239)
 - [ ] Carte d'essai : Roland, le maître d'armes : sa place dans la cour, son allure, les trois arbres, l'arbre qui revient après une mort (#239)
 - [ ] Carte d'essai : diriger la descente après le vol de combat, jusqu'au sol. Insister pour se poser sur une île ramène au sol après 5 s : bon délai ? (#123)
 - [ ] Carte d'essai : 1000 PV et mana, dégâts par niveau, arme qui frappe seule : le rythme des combats

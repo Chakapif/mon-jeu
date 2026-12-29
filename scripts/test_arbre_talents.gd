@@ -411,8 +411,15 @@ func _tester_tenues() -> void:
 	_joueur.reinitialiser()
 
 
+# Tous les talents sont faits : l'un d'eux redevient « Bientôt » le temps du test.
+func _annoncer_bientot(id: String, oui: bool) -> void:
+	_talents.talent(id)["pret"] = not oui
+
+
 func _tester_bientot() -> void:
 	print("-- « Bientôt » --")
+	_verifier(_talents.talents().all(Talents.est_pret), "tous les talents de l'arbre sont dans le jeu")
+	_annoncer_bientot("geant", true)
 	_perso.gagner_niveaux(59)
 	_fournir()
 	var refuses := 0
@@ -440,6 +447,7 @@ func _tester_bientot() -> void:
 			prets += Talents.rang_max(t) if Talents.est_pret(t) else 0
 		_verifier(mis == prets, "%s : les %d points des talents prêts se mettent tous (%d)" % [b, prets, mis])
 		_talents.vider()
+	_annoncer_bientot("geant", false)
 	_joueur.reinitialiser()
 
 
@@ -621,6 +629,7 @@ func _tester_sauvegarde() -> void:
 	relu.free()
 
 	var neuf: Dictionary = _joueur.vers_dictionnaire()
+	_annoncer_bientot("geant", true)
 	for cas in [["d'avant les talents", null], ["abîmés", "?"], ["d'un talent disparu", {"rangs": {"inconnu": 3.0}}],
 			["d'un talent « Bientôt »", {"rangs": {"geant": 1.0}}],
 			["dans une rangée fermée", {"rangs": {"pied_leger": 1.0}}], ["mal écrits", {"rangs": 3, "barres": [1]}]]:
@@ -631,6 +640,7 @@ func _tester_sauvegarde() -> void:
 		_joueur.charger_dictionnaire(donnees)
 		_verifier(_talents.points_mis() == 0 and _talents.points_restants() == 20 and "blocage" in _barre(),
 			"points %s : arbre vide, 20 points à placer" % cas[0])
+	_annoncer_bientot("geant", false)
 	_joueur.reinitialiser()
 	_perso.gagner_niveaux(3)
 	_talents.charger_dictionnaire({"rangs": {"vigueur": 99.0}})

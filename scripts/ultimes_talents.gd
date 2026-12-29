@@ -41,6 +41,7 @@ const SABLE := Color(0.86, 0.79, 0.62, 0.2)
 const CRAIE := Color(0.95, 0.89, 0.74, 0.7)
 
 var _centre := Vector3.ZERO  # du cercle des météores
+var _pris := {}              # combien de météores chacun a déjà pris
 var _file: Array = []        # ceux qui attendent leur flèche de cette salve ; null : perdue
 var _entre_deux := 0.0       # secondes entre deux flèches de cette salve
 
@@ -75,6 +76,7 @@ func commencer(capacite: Dictionary) -> void:
 			_retenir_l_arme(_restant)
 		METEORES:
 			_centre = _devant_lui(_capacite)
+			_pris = {}
 	_noter("%s : %.0f s" % [NOMS[en_cours()], _restant])
 	commence.emit(en_cours())
 
@@ -211,6 +213,7 @@ func _point_de_chute() -> Vector3:
 func _lacher(but: Vector3) -> void:
 	var meteore := Meteore.new()
 	meteore.fiche = _capacite
+	meteore.pris = _pris
 	meteore.force = _pouvoirs.degats(int(_capacite["degats"]), _capacite)
 	meteore.coup_porte.connect(_combat.coup_porte.emit)
 	meteore.position = but

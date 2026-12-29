@@ -1,0 +1,292 @@
+extends "res://scripts/test_frappes_talents.gd"
+## =============================================================================
+## test_ultimes_talents.gd — Les sorts de l'arbre : les coups ultimes (#239)
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_ultimes_talents.gd
+## Mêmes outils que test_frappes_talents.gd. Après « -- », le nom d'une ou plusieurs
+## parties : seulement celles-là.
+
+const MeteoreDuHeros := preload("res://scripts/meteore_du_heros.gd")
+const FICHE_ULTIMES := "res://scripts/bdd/data/fiches_essais/ultimes_talents.json"
+const ULTIMES := {"geant": "geant_chevalier", "pluie_fleches": "pluie_fleches_elfe", "pluie_meteores": "pluie_meteores_mage"}
+const BRANCHES := {"guerrier": "geant", "elfe": "pluie_fleches", "mage": "pluie_meteores"}
+## Talent de rang 4 : la fiche et le nombre qu'il change, puis ce que ce nombre devient.
+const RANGS := {"geant_tenace": ["geant_chevalier", "duree", 14.0], "tempete": ["pluie_fleches_elfe", "duree", 12.0],
+	"ciel_en_feu": ["pluie_meteores_mage", "nombre", 10.0]}
+
+var _coups := {}  # ennemi -> sort -> nombre de coups
+
+
+func _lancer() -> void:
+	print("=== Les sorts de l'arbre : les coups ultimes ===")
+	root.get_node("Joueur").coup_donne.connect(_compter)
+	await _derouler(FICHE_ULTIMES, 4, [["jeu", _nulle_part_ailleurs], ["jeanzantest", _nulle_part_ailleurs],
+		["donnees", _les_talents], ["geant", _geant], ["fleches", _pluie_de_fleches], ["pendant", _pendant_les_fleches],
+		["meteores", _pluie_de_meteores], ["cercle", _le_cercle], ["mort", _mort_en_plein_ultime], ["reste", _plus_rien]])
+
+
+func _compter(cible: Node3D, sort: String, _voulu: int, _pris: int, _evite: String, _critique: bool) -> void:
+	var siens: Dictionary = _coups.get_or_add(cible.get_instance_id(), {})
+	siens[sort] = siens.get(sort, 0) + 1
+
+
+func _recus(e: Node3D, sort: String) -> int:
+	return _coups.get(e.get_instance_id(), {}).get(sort, 0)
+
+
+## À [param metres] de lui, là où regarde la caméra, écarté de [param degres].
+func _face_a_lui(metres: float, degres := 0.0) -> Vector3:
+	return _sorts.direction_de_coup().rotated(Vector3.UP, deg_to_rad(degres)) * metres
+
+
+func _ultime() -> String:
+	return _sorts.ultimes.en_cours()
+
+
+# --- Les autres cartes, et l'arbre ----------------------------------------------------
+
+func _nulle_part_ailleurs() -> void:
+	print("-- %s : rien ne change --" % ("Jeanzantest" if Styles.actif() else "Carte de jeu"))
+	await _vider()
+	_verifier(_combat.sorts_talents == null, "aucun sort de l'arbre")
+	var connus := ULTIMES.values().filter(func(id: String) -> bool:
+		return _donnees.personnage.sorts.connait(id) or id in _donnees.personnage.sorts.obtenir_barre())
+	_verifier(connus.is_empty(), "le héros n'en connaît aucun %s" % [connus])
+	_verifier(_donnees.personnage.force_du_moment == 1.0, "ses coups ont leur force d'avant")
+
+
+func _les_talents() -> void:
+	print("-- L'arbre les donne --")
+	Catalogue.forcer_systeme("maitre_d_armes", false)
+	var talents: RefCounted = _donnees.talents
+	_donnees.reinitialiser()
+	_donnees.personnage.gagner_niveaux(59)
+	for branche: String in BRANCHES:
+		talents.vider()
+		_donnees.inventaire.ajouter(TENUES[branche])
+		_donnees.equiper("torse", TENUES[branche])
+		for tour in 30:
+			for t: Dictionary in talents.talents("tous") + talents.talents(branche):
+				talents.mettre(t["id"])
+		var id: String = ULTIMES[BRANCHES[branche]]
+		_verifier(_donnees.personnage.sorts.connait(id), "%s : %s se lance" % [branche, Catalogue.obtenir_capacite(id)["nom"]])
+		for bonus: String in RANGS:
+			if talents.talent(bonus)["branche"] == branche:
+				var voulu: Array = RANGS[bonus]
+				var lu: float = _donnees.capacite(voulu[0])[voulu[1]]
+				_verifier(talents.rang(bonus) == 4 and is_equal_approx(lu, voulu[2]),
+					"%s au rang 4 : %s vaut %.0f (%.1f)" % [talents.talent(bonus)["nom"], voulu[1], voulu[2], lu])
+	_donnees.reinitialiser()
+	Catalogue.forcer_systeme("maitre_d_armes", true)
+	for id: String in ["pluie_fleches_elfe", "pluie_meteores_mage"]:
+		var fiche := Catalogue.obtenir_capacite(id)
+		_verifier(RegleDegats.dans_la_regle(fiche), "%s : dans la règle des dégâts (%d, attendu %.0f)" % [id, fiche["degats"], RegleDegats.attendu(fiche)])
+
+
+# --- Géant ------------------------------------------------------------------------------
+
+func _force() -> int:
+	return _donnees.personnage.degats_portes(1000, 0)
+
+
+func _vie_perdue(coup: Callable) -> int:
+	var avant: int = _combat.stats.pv_courants
+	coup.call()
+	return avant - _combat.stats.pv_courants
+
+
+func _geant() -> void:
+	print("-- Géant --")
+	await _armer("epee")
+	var chevalier: Node3D = _joueur.get_node("Knight")
+	var bras: SpringArm3D = _joueur.get_node("CameraPivot").spring_arm
+	var recul := bras.spring_length
+	var force := _force()
+	var recus := _vie_perdue(func() -> void: _combat.recevoir_degats(200, true))
+	var part := _vie_perdue(func() -> void: _combat.recevoir_part_de_vie(0.2))
+	var mana: int = _combat.stats.mana_courante
+	_verifier(_combat.lancer("geant_chevalier") and _ultime() == "geant", "il part")
+	_verifier(mana - _combat.stats.mana_courante == 100 and is_equal_approx(_combat.recharge_restante("geant_chevalier"), 90.0),
+		"100 de mana, 90 s d'attente")
+	_au_journal("géant : 10 s")
+	await _secondes(0.6)
+	_verifier(chevalier.scale.x > 1.3 and bras.spring_length > recul, "il grandit, la caméra recule (%.2f)" % chevalier.scale.x)
+	_verifier(absi(_force() - roundi(force * 1.5)) <= 1, "dégâts × 1,5 (%d au lieu de %d)" % [_force(), force])
+	var moins := _vie_perdue(func() -> void: _combat.recevoir_degats(200, true))
+	_verifier(absi(moins * 2 - recus) <= 2, "dégâts reçus divisés par 2 (%d au lieu de %d)" % [moins, recus])
+	moins = _vie_perdue(func() -> void: _combat.recevoir_part_de_vie(0.2))
+	_verifier(absi(moins * 2 - part) <= 2, "une part de vie aussi (%d au lieu de %d)" % [moins, part])
+	_verifier(not _combat.lancer("dash") and not _combat.lancer("charge_chevalier") and _combat._dash_restant <= 0.0,
+		"trop lourd pour le dash et la charge")
+	_verifier(_combat.lancer("blocage"), "il lève encore son bouclier")
+	await _secondes(9.6)
+	_verifier(_ultime() == "" and _force() == force, "10 s, puis il reprend sa force")
+	await _secondes(0.5)
+	_verifier(is_equal_approx(chevalier.scale.x, 1.0) and absf(bras.spring_length - recul) < 0.01, "et sa taille")
+	_verifier(_combat.lancer("dash"), "le dash repart")
+	_verifier(not _combat.lancer("geant_chevalier"), "pas deux fois de suite")
+	await _secondes(0.5)
+
+
+# --- Pluie de flèches ---------------------------------------------------------------------
+
+func _pluie_de_fleches() -> void:
+	print("-- Pluie de flèches --")
+	await _armer("epee")
+	_verifier(not _combat.lancer("pluie_fleches_elfe") and _combat.recharge_restante("pluie_fleches_elfe") == 0.0,
+		"à l'épée : refusée, sans rien payer")
+	for cas: Array in [["un ennemi seul", [0.0]], ["trois ennemis", [-20.0, 0.0, 20.0]]]:
+		await _armer("arc")
+		var devant: Array = cas[1].map(func(degres: float) -> Node3D: return _poser(_face_a_lui(9.0, degres)))
+		var derriere := _poser(_face_a_lui(9.0, 180.0))
+		var loin := _poser(_face_a_lui(26.0))
+		await _images(5)
+		var mana: int = _combat.stats.mana_courante
+		_verifier(_combat.lancer("pluie_fleches_elfe"), "%s : elle part" % cas[0])
+		_verifier(mana - _combat.stats.mana_courante == 100 and is_equal_approx(_combat.recharge_restante("pluie_fleches_elfe"), 90.0),
+			"100 de mana, 90 s d'attente")
+		await _secondes(0.5)
+		_verifier(_sorts.ultimes._zone.size() == 2, "le cône se voit au sol")
+		await _secondes(8.5)
+		var nombres := devant.map(func(e: Node3D) -> int: return _recus(e, "pluie_fleches_elfe"))
+		_verifier(nombres.all(func(n: int) -> bool: return n == 10), "dix flèches chacun, pas plus %s" % [nombres])
+		_verifier(_perdus(derriere) == 0 and _perdus(loin) == 0, "rien derrière lui, ni à 26 m")
+		_verifier(_ultime() == "" and _sorts.ultimes._zone.is_empty() and _combat.regard_tenu == Vector3.ZERO, "8 s, puis tout s'arrête")
+	_au_journal("pluie de flèches : 8 s")
+
+
+func _pendant_les_fleches() -> void:
+	print("-- Pendant la pluie de flèches --")
+	await _armer("arc")
+	var vise := _poser(_face_a_lui(9.0))
+	await _images(5)
+	_joueur.get_node("Ciblage").choisir(vise)
+	_combat.get_node("CoupAutomatique").engagee = true
+	_combat.lancer("pluie_fleches_elfe")
+	await _secondes(1.0)
+	var seuls := _recus(vise, "auto_attaque")
+	_verifier(not _combat.lancer("tir_en_eventail") and not _combat.lancer("fleche_explosive"), "aucun autre tir")
+	_verifier(_combat.lancer("dash"), "il esquive")
+	await _secondes(0.6)
+	var avant := _recus(vise, "pluie_fleches_elfe")
+	_verifier(_combat.lancer("blocage"), "il pare")
+	await _secondes(1.0)
+	_verifier(_recus(vise, "pluie_fleches_elfe") > avant, "les flèches continuent")
+	_verifier(_recus(vise, "auto_attaque") == seuls, "l'arc ne tire pas en plus tout seul")
+	Etourdissement.appliquer(_joueur, 1.0)
+	await _secondes(0.5)
+	avant = _recus(vise, "pluie_fleches_elfe")
+	await _secondes(0.4)
+	_verifier(_recus(vise, "pluie_fleches_elfe") == avant, "étourdi, plus aucune flèche")
+	await _secondes(0.5)
+	_donnees.equiper("arme", "epee")
+	await _secondes(1.0)
+	_verifier(_ultime() == "", "l'arc rangé, elle s'arrête")
+
+
+# --- Pluie de météores ------------------------------------------------------------------------
+
+func _meteores() -> Array:
+	return get_nodes_in_group("projectiles_joueur").filter(func(n: Node) -> bool: return n is MeteoreDuHeros)
+
+
+func _pluie_de_meteores() -> void:
+	print("-- Pluie de météores --")
+	await _armer("baton")
+	var dedans := _poser(_face_a_lui(12.0))
+	var loin := _poser(_face_a_lui(30.0))
+	await _images(5)
+	var vie: int = _combat.stats.pv_courants
+	var mana: int = _combat.stats.mana_courante
+	_verifier(_combat.lancer("pluie_meteores_mage") and _combat.incante(), "elle se prépare")
+	await _secondes(1.0)
+	_verifier(_sorts.ultimes._zone.size() == 2 and _ultime() == "", "le cercle se voit déjà")
+	_verifier(_combat.stats.mana_courante >= mana, "rien n'est encore payé")
+	await _secondes(0.7)
+	_verifier(_ultime() == "pluie_meteores" and _combat.recharge_restante("pluie_meteores_mage") > 89.0 \
+		and mana - _combat.stats.mana_courante > 90, "1,5 s, puis elle part : 100 de mana, 90 s d'attente")
+	_verifier(_meteores().size() >= 1 and _recus(dedans, "pluie_meteores_mage") == 0, "le premier est annoncé, pas encore tombé")
+	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "sa marque n'est pas un danger pour le héros")
+	var vus := {}
+	var sonne := false
+	for i in 300:
+		await physics_frame
+		for m: Node in _meteores():
+			vus[m.get_instance_id()] = true
+		sonne = sonne or ControlesEnnemi.de(dedans).etourdi()
+	_verifier(vus.size() == 6, "six météores (%d)" % vus.size())
+	var recus := _recus(dedans, "pluie_meteores_mage")
+	_verifier(recus >= 2 and recus <= 3, "celui qui reste au milieu en prend deux ou trois, pas plus (%d)" % recus)
+	_verifier(sonne, "et il est étourdi")
+	_verifier(_perdus(loin) == 0 and _combat.stats.pv_courants >= vie, "rien à 30 m, et rien pour le héros")
+	_au_journal("pluie de météores : 3 s")
+	_au_journal("sort pluie_meteores_mage")
+	await _secondes(5.0)
+	_verifier(_meteores().is_empty(), "les cratères s'effacent")
+
+
+func _le_cercle() -> void:
+	print("-- Le cercle --")
+	await _armer("baton")
+	var pivot: Node3D = _joueur.get_node("CameraPivot")
+	_combat.lancer("pluie_meteores_mage")
+	await _secondes(0.3)
+	var avant: Vector3 = _sorts.ultimes._centre
+	pivot.rotation.y += 0.5
+	await _secondes(0.3)
+	var tourne: Vector3 = _sorts.ultimes._centre
+	_verifier(_a_plat(avant, tourne) > 3.0 and absf(_a_plat(tourne, _joueur.global_position) - 12.0) < 0.5,
+		"pendant l'incantation, il suit la caméra (%.1f m)" % _a_plat(avant, tourne))
+	await _secondes(1.2)
+	pivot.rotation.y -= 0.5
+	await _secondes(0.3)
+	_verifier(_ultime() == "pluie_meteores" and _a_plat(tourne, _sorts.ultimes._centre) < 0.5, "ensuite, il ne bouge plus")
+
+	await _armer("baton")
+	var mana: int = _combat.stats.mana_courante
+	_combat.lancer("pluie_meteores_mage")
+	await _secondes(0.5)
+	Input.action_press("avancer")
+	await _secondes(0.2)
+	Input.action_release("avancer")
+	await _images(3)
+	_verifier(not _combat.incante() and _ultime() == "" and _sorts.ultimes._zone.is_empty() and _combat.stats.mana_courante >= mana,
+		"il bouge : tout s'annule, sans rien payer")
+
+
+# --- La mort, la carte quittée --------------------------------------------------------------------
+
+func _mort_en_plein_ultime() -> void:
+	print("-- La mort --")
+	for cas: Array in [["epee", "geant_chevalier"], ["arc", "pluie_fleches_elfe"]]:
+		await _armer(cas[0])
+		_combat.lancer(cas[1])
+		await _secondes(0.5)
+		_verifier(_ultime() != "", "%s : en cours" % cas[1])
+		_sorts.tout_arreter()
+		_verifier(_ultime() == "" and _donnees.personnage.force_du_moment == 1.0 and _combat.regard_tenu == Vector3.ZERO, "tout s'arrête")
+		await _secondes(0.5)
+		_verifier(is_equal_approx(_joueur.get_node("Knight").scale.x, 1.0), "il a sa taille")
+
+
+func _plus_rien() -> void:
+	print("-- Rien ne traîne --")
+	await _armer("arc")
+	await _secondes(3.0)
+	var avant := get_node_count()
+	_combat.lancer("pluie_fleches_elfe")
+	await _secondes(9.0)
+	_donnees.inventaire.ajouter("baton")
+	_donnees.equiper("arme", "baton")
+	await _images(3)
+	_combat.lancer("pluie_meteores_mage")
+	await _secondes(14.0)
+	_combat.lancer("geant_chevalier")
+	await _secondes(13.0)
+	_verifier(get_node_count() <= avant, "tous les effets se sont retirés (%d nœuds, puis %d)" % [avant, get_node_count()])
+	_combat._recharges.clear()
+	_combat.lancer("geant_chevalier")
+	await _secondes(0.3)
+	_scene.free()  # carte quittée en plein Géant : aucune erreur de script ne doit suivre
+	await _images(5)
+	_verifier(_donnees.personnage.force_du_moment == 1.0, "la carte quittée en plein Géant : sa force ne le suit pas")
