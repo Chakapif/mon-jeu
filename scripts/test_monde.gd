@@ -11,6 +11,7 @@ const Monde := preload("res://scripts/monde/monde.gd")
 const TerrainMonde := preload("res://scripts/monde/terrain_monde.gd")
 const PoserLieux := preload("res://scripts/monde/poser_lieux.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const Catalogue := preload("res://scripts/bdd/catalogue.gd")
 const AILLEURS := Vector3(3000.0, 1600.0, -500.0)
 
 var _echecs := 0
@@ -38,6 +39,9 @@ func _lancer() -> void:
 	_controler_le_sol(terrain)
 	_controler_les_lieux(lieux)
 	ici.free()
+
+	print("--- Les droits d'un monde ---")
+	_controler_les_droits()
 
 	print("--- Les mondes du dépôt ---")
 	for nom in Monde.liste():
@@ -87,6 +91,23 @@ func _controler_le_sol(terrain: Node3D) -> void:
 	_verifier(not terrain.get_node("Eau").mesh.get_aabb().has_point(Vector3(-38, -0.6, -44)), "pas d'eau sous la colline")
 	_verifier(terrain.get_node("MursInvisibles").get_child_count() == 4, "quatre bords")
 	_verifier(terrain.duree_ms < 2000, "construit en %d ms" % terrain.duree_ms)
+
+
+# systemes_reserves.json : un monde a les droits de la carte qu'il cite dans « comme ».
+func _controler_les_droits() -> void:
+	Catalogue.choisir_reglages("essai")
+	var essai := [Catalogue.systeme_actif("beaux_sorts"), Catalogue.obtenir_pnj("infernal")]
+	Catalogue.choisir_reglages("")
+	var commun := [Catalogue.systeme_actif("beaux_sorts"), Catalogue.obtenir_pnj("infernal")]
+	_verifier(essai[0] != commun[0] and essai[1] != commun[1], "la carte d'essai a son système et sa fiche à elle")
+	var reglages := Monde.reglages("temoin")
+	for comme in ["", "essai"]:
+		reglages["carte"] = {"comme": comme}
+		Catalogue.choisir_reglages("essai+" + Monde.PREFIXE + "temoin")
+		_verifier([Catalogue.systeme_actif("beaux_sorts"), Catalogue.obtenir_pnj("infernal")] == (commun if comme == "" else essai),
+			"un monde sans « comme » n'a rien de réservé" if comme == "" else "un monde « comme : essai » a tout ce qui lui est réservé")
+		Catalogue.choisir_reglages("")
+	reglages.erase("carte")
 
 
 func _controler_les_lieux(lieux: Node3D) -> void:
