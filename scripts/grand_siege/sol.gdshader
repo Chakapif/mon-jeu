@@ -53,17 +53,32 @@ vec2 ronds(vec2 p, float t) {
 	return somme;
 }
 
-// Une image posée selon trois côtés ; un côté qui ne compte presque pas n'est pas lu.
-vec3 trois(sampler2D image, vec3 p, vec3 dx, vec3 dy, vec3 poids) {
+// La roche, posée selon trois côtés ; un côté qui ne compte presque pas n'est pas lu. Deux
+// fonctions : Godot refuse qu'une seule lise deux images réglées différemment.
+vec3 couleur_de_roche(vec3 p, vec3 dx, vec3 dy, vec3 poids) {
 	vec3 somme = vec3(0.0);
 	if (poids.x > 0.03) {
-		somme += textureGrad(image, p.zy, dx.zy, dy.zy).rgb * poids.x;
+		somme += textureGrad(roche, p.zy, dx.zy, dy.zy).rgb * poids.x;
 	}
 	if (poids.y > 0.03) {
-		somme += textureGrad(image, p.xz, dx.xz, dy.xz).rgb * poids.y;
+		somme += textureGrad(roche, p.xz, dx.xz, dy.xz).rgb * poids.y;
 	}
 	if (poids.z > 0.03) {
-		somme += textureGrad(image, p.xy, dx.xy, dy.xy).rgb * poids.z;
+		somme += textureGrad(roche, p.xy, dx.xy, dy.xy).rgb * poids.z;
+	}
+	return somme;
+}
+
+vec3 relief_de_roche(vec3 p, vec3 dx, vec3 dy, vec3 poids) {
+	vec3 somme = vec3(0.0);
+	if (poids.x > 0.03) {
+		somme += textureGrad(roche_relief, p.zy, dx.zy, dy.zy).rgb * poids.x;
+	}
+	if (poids.y > 0.03) {
+		somme += textureGrad(roche_relief, p.xz, dx.xz, dy.xz).rgb * poids.y;
+	}
+	if (poids.z > 0.03) {
+		somme += textureGrad(roche_relief, p.xy, dx.xy, dy.xy).rgb * poids.z;
 	}
 	return somme;
 }
@@ -92,8 +107,8 @@ void fragment() {
 		}
 	}
 	if (k_roche > 0.02) {
-		couleur += trois(roche, monde * 0.11, dx * 0.11, dy * 0.11, poids) * mix(0.6, 1.1, gros) * k_roche;
-		pente += trois(roche_relief, monde * 0.11, dx * 0.11, dy * 0.11, poids) * k_roche;
+		couleur += couleur_de_roche(monde * 0.11, dx * 0.11, dy * 0.11, poids) * mix(0.6, 1.1, gros) * k_roche;
+		pente += relief_de_roche(monde * 0.11, dx * 0.11, dy * 0.11, poids) * k_roche;
 	}
 	pente = pente * 2.0 - 1.0;
 
