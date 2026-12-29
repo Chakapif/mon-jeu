@@ -40,6 +40,7 @@ func _lancer() -> void:
 				and ("/plongeon " in " ".join(Commandes.lister())) == la, "carte %s : %s" % [carte, "là" if carte == "essai" else "ni plongeon, ni commande"])
 		if carte != "essai":
 			await _touche_1_ailleurs()
+	_verifier(current_scene.scene_file_path == "res://scenes/essai.tscn", "la suite se joue sur la carte d'essai")
 	_prendre_la_scene()
 	_ouvrir_le_journal()
 
