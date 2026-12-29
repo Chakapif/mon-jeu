@@ -14,6 +14,7 @@ extends Node3D
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Tunnel := preload("res://scripts/tunnel.gd")
 const RouesEtBielles := preload("res://scripts/roues_et_bielles.gd")
+const VueDeLoin := preload("res://scripts/vue_de_loin.gd")
 ## La part de la longueur entre le milieu d'une voiture et chacun de ses essieux.
 const ESSIEUX := 0.3
 ## De la paroi d'une voiture à celui qu'on pose à côté (m).
@@ -72,6 +73,7 @@ func _installer(voiture: Node3D, fiche: Dictionary) -> Vector3:
 	var place := boite_de(modele)
 	if not fiche.has("place_m"):
 		modele.position = -Vector3(place.get_center().x, place.position.y, place.get_center().z)
+	VueDeLoin.alleger(modele, fiche)
 	var taille := place.size
 	if fiche.has("coupe"):
 		_couper(modele, fiche)

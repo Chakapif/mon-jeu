@@ -764,6 +764,11 @@ n'y va que dans un sens. Les rails sont partout au-dessus du sol : à revoir si 
 change au sud du château. La gare de la carte de jeu ne change qu'avec l'accord du game
 designer : `test_gare.gd` vérifie ses nombres.
 
+Pour ne presque rien coûter de loin (`vue_de_loin.gd`) : `loin` et `loin_m` donnent à une
+voiture, au quai ou à un objet une version simple et sans ombre au-delà de cette distance ;
+`visible_m` cache un petit objet. Un modèle changé : refaire sa version simple avec
+`python3 outils/gare/loin.py assets/gare`. Galerie fermée, son intérieur ne se dessine pas.
+
 Dans le journal de partie : `[train]` départ vers, départ refusé, descente en route,
 retour au quai (demandé, ou l'autre carte ne s'ouvre pas), carte changée (avec la durée du
 tunnel), à quai, et qui se tenait sur la voie quand le train s'est arrêté (il est posé à côté).

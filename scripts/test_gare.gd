@@ -62,6 +62,7 @@ func _lancer() -> void:
 			_tester_la_gare_du_jeu()
 		else:
 			_verifier(_gare.boucle, "la voie est une boucle")
+			_tester_les_vues_de_loin()
 		await _tester_la_porte()
 		_tester_la_voie()
 		await _tester_le_chauffeur(nom)
@@ -101,6 +102,21 @@ func _tester_la_gare_du_jeu() -> void:
 		and _gare.get_node("Objets").find_children("*", "MeshInstance3D", true, false).size() == 6, "deux poteaux et leurs lanternes, rien d'autre")
 	_verifier(_gare.chauffeur.global_position.is_equal_approx(Vector3(100.6, 1.5, 55.0))
 		and _gare.descente.is_equal_approx(Vector3(100.0, 1.55, 42.0)), "le chauffeur, et l'endroit où l'on descend")
+
+
+# De loin, le train, le quai et la halle ont une version simple : ses matières sont celles
+# du modèle entier, elle ne fait pas d'ombre, et l'autre se cache derrière elle.
+func _tester_les_vues_de_loin() -> void:
+	print("\n-- De loin --")
+	var vues := _gare.find_children("*_loin", "MeshInstance3D", true, false)
+	_verifier(vues.size() == 5, "trois voitures, le quai et la halle ont leur version simple (%d)" % vues.size())
+	for vue: MeshInstance3D in vues:
+		var matieres := range(vue.mesh.get_surface_count()).map(func(s: int) -> Material: return vue.get_surface_override_material(s))
+		var entier: Node3D = vue.get_parent().get_node(String(vue.name).trim_suffix("_loin"))
+		_verifier(not matieres.has(null) and vue.visibility_range_begin > 0.0
+			and vue.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			and entier.get_node_or_null(entier.visibility_parent) == vue, "%s : %d matières" % [vue.name, matieres.size()])
+	_verifier(not _gare._cadres.visible, "la galerie fermée n'éclaire rien")
 
 
 # Aucune gare sur Jeanzantest : la carte est celle de `main`.
