@@ -191,7 +191,7 @@ func _tester_les_arches() -> void:
 		_verifier(_erreurs.size() >= 1 and terrain.porte(HAUT + pied), "%s : au pied d'une arche, on est puni comme ailleurs %s, et le sol y tient" % [attaque, _erreurs])
 	# À nous de garder un chemin : coupée, rien ne l'arrange.
 	await _secondes(5.2)
-	for cas: Array in [[0.0, "à pied"], [4.5, "en sautant"], [12.0, "hors d'atteinte"]]:
+	for cas: Array in [[0.0, "à pied"], [4.5, "en sautant"], [7.5, "avec un dash"], [12.0, "hors d'atteinte"]]:
 		await _dresser(4)
 		terrain = _sorcier.terrain
 		_sorcier.arches.eteindre()
@@ -200,7 +200,7 @@ func _tester_les_arches() -> void:
 			terrain.effacer(terrain.bas, [_sorcier.magies["vide"].zone_droite(HAUT + Vector3(35.0, 0.0, -22.5 + cas[0] / 2.0), Vector3.LEFT, cas[0], 70.0)])
 		_poser(Vector3.ZERO)
 		await _secondes(2.0)
-		var acces: String = _sorcier.arches.acces("feu", _joueur.global_position)
+		var acces: String = _sorcier.arches.acces("feu", _joueur.global_position, OutilsJoueur.elan_du_dash(_joueur, INF))
 		_verifier(acces == cas[1] and terrain.porte(HAUT) and terrain.porte(HAUT + Vector3(0.0, 0.0, -22.5 + cas[0] / 2.0)) == (cas[0] == 0.0),
 			"un trou de %.1f m devant l'arche : %s, et rien ne le comble" % [cas[0], acces])
 		if cas[0] == 0.0:

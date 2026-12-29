@@ -90,6 +90,7 @@ func _lancer() -> void:
 		_final.sorcier.set_physics_process(false)
 		await _tester_les_ronds_rouges()
 		await _tester_les_trous()
+		await _tester_le_dash_en_sautant()
 		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 		quit(1 if _echecs > 0 else 0)
 		return
@@ -179,14 +180,15 @@ func _jouer(depart: int) -> float:
 			if _phase < avant:
 				_perdus += 1
 			if etape == Etape.BARRIERE and "arches" in _final.sorcier:
-				_acces[_phase] = _final.sorcier.arches.acces(_final.regles.suivant(), _joueur.global_position)
+				_acces[_phase] = _final.sorcier.arches.acces(_final.regles.suivant(), _joueur.global_position,
+					OutilsJoueur.elan_du_dash(_joueur, INF))
 			print("%s  %s, phase %d, vie %d %%, mana %d %%, Sorcier %.0f %%" % [_minutes(temps), Etape.keys()[etape], _phase,
 				_vie(), _mana(), _vie_du_sorcier()])
 		if etape in [Etape.DUEL, Etape.A_TERRE, Etape.DERNIER_DUEL]:
 			_durees[_phase] = _durees.get(_phase, 0.0) + PAS_S
 			_a_sec[_phase] = _a_sec.get(_phase, 0.0) + (PAS_S if _personnage.obtenir_mana() < MANA_D_UN_SORT else 0.0)
 		_noter_l_attaque()
-		_surveiller_le_sol()
+		_surveiller_le_sol(temps)
 		if etape == Etape.FIN:
 			_regarder_la_fin()
 		if _trace and fmod(temps, 1.0) < PAS_S:
@@ -215,7 +217,7 @@ func _tester_un_nouvel_essai(depart: int) -> void:
 
 
 # Une image dehors est permise : celle où le sol part sous lui.
-func _surveiller_le_sol() -> void:
+func _surveiller_le_sol(temps: float) -> void:
 	var sorcier: Node3D = _final.sorcier
 	if sorcier == null or not "terrain" in sorcier or _final.etape == Etape.FIN:
 		return
@@ -228,6 +230,13 @@ func _surveiller_le_sol() -> void:
 	var pose: bool = not terrain.en_retournement and sorcier.moment != sorcier.Moment.RETOMBE
 	_hors_du_sol = _hors_du_sol + 1 if pose and not sorcier.en_saut() and not terrain.tient(sorcier.global_position, sorcier.rayon_corps * 0.98) else 0
 	_hors_du_sol_max = maxi(_hors_du_sol_max, _hors_du_sol)
+	if _hors_du_sol == 2:
+		var tenu := 0.0
+		while terrain.tient(sorcier.global_position, tenu + 0.1):
+			tenu += 0.1
+		print("      SOL %s, phase %d : Sorcier de %.1f m, corps de %.2f m, tenu sur %.1f m, en %s, « %s » ; la place la plus proche à sa taille : %s" % [
+			_minutes(temps), _phase, sorcier.taille, sorcier.rayon_corps, tenu, sorcier.global_position - terrain.global_position,
+			sorcier._magie_en_cours, terrain.place_du_corps(sorcier.global_position, sorcier.rayon_corps) - terrain.global_position])
 
 
 func _dire_le_sol() -> void:
@@ -313,6 +322,33 @@ func _tester_les_trous() -> void:
 		print("        ", rate)
 	_verifier(rates.is_empty(), "%d trajets réussis entre les trous, %d hors d'atteinte, %d ratés (il reste %.0f m² de sol)" % [
 		faits, hors_d_atteinte, rates.size(), terrain.bas.surface()])
+
+
+# La barrière levée, un trou trop large pour un saut : il dashe en l'air. Pendant un duel, il
+# garde son dash pour esquiver.
+func _tester_le_dash_en_sautant() -> void:
+	Commandes.executer("/phase 1")
+	_final.set_physics_process(false)
+	_final.sorcier.set_physics_process(false)
+	var terrain: Node3D = _final.sorcier.terrain
+	var milieu := terrain.global_position
+	terrain.effacer(terrain.bas, [_final.sorcier.magies["vide"].zone_droite(milieu + Vector3.RIGHT * 35.0, Vector3.LEFT, 7.5, 70.0)])
+	for etape: int in [Etape.DUEL, Etape.BARRIERE]:
+		_final.etape = etape
+		OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, milieu + Vector3(4.0, 0.1, -10.0)))
+		_pilote.lacher_tout()
+		var arrive := false
+		var bas := INF
+		for i in 8 * 60:
+			arrive = _pilote._aller(milieu + Vector3(4.0, 0.0, 10.0))
+			_pilote._relacher_le_saut()
+			await physics_frame
+			bas = minf(bas, _joueur.global_position.y - milieu.y)
+			if arrive:
+				break
+		_pilote.lacher_tout()
+		_verifier(arrive == (etape == Etape.BARRIERE) and bas > -0.5, "un trou de 7,5 m, %s : %s, sans tomber (au plus bas %.1f m)" % [
+			"la barrière levée" if etape == Etape.BARRIERE else "en plein duel", "il le passe en dashant" if arrive else "il reste au bord", bas])
 
 
 func _au_hasard(rayon: float) -> Vector3:

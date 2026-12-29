@@ -168,12 +168,12 @@ func sous_le_plafond() -> float:
 
 ## La place sûre la plus proche de [param but] où un joueur, en [param depuis], peut
 ## aller à pied et en sautant (« saut_sur_m » au plus). INF : il n'y en a pas.
-## [param a_pied] : sans jamais sauter.
-func place_a_portee(but: Vector3, depuis: Vector3, a_pied := false) -> Vector3:
+## [param a_pied] : sans jamais sauter. [param elan] : les mètres qu'un dash ajoute à un saut.
+func place_a_portee(but: Vector3, depuis: Vector3, a_pied := false, elan := 0.0) -> Vector3:
 	var depart: Variant = _la_plus_proche(cases_sures(bas), depuis)
 	if depart == null:
 		return Vector3.INF
-	return _au_pas(_la_plus_proche(_groupe_de(cases_sures(bas).duplicate(), depart, a_pied), but))
+	return _au_pas(_la_plus_proche(_groupe_de(cases_sures(bas).duplicate(), depart, a_pied, elan), but))
 
 
 ## Vrai si ce joueur a de quoi sortir de ce qui va tomber : du sol sauf, qu'il rejoint à pied et

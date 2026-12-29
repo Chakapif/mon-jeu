@@ -81,12 +81,12 @@ func seuil(arche: Passage) -> Vector3:
 	return arche.to_global(Vector3(0.0, 0.0, (float(_reglages["profondeur_m"]) + float(_reglages["pas_devant_m"])) / 2.0))
 
 
-## Comment aller de là à cette arche, sur notre dalle : « à pied », « en sautant » ou « hors
-## d'atteinte ».
-func acces(element: String, depuis: Vector3) -> String:
+## Comment aller de là à cette arche, sur notre dalle : « à pied », « en sautant », « avec un
+## dash » ou « hors d'atteinte ». [param elan] : les mètres que le dash du joueur ajoute à un saut.
+func acces(element: String, depuis: Vector3, elan := 0.0) -> String:
 	var la := seuil(de(_terrain.bas, element))
-	for facon: Array in [["à pied", true], ["en sautant", false]]:
-		var place := _terrain.place_a_portee(la, depuis, facon[1])
+	for facon: Array in [["à pied", true, 0.0], ["en sautant", false, 0.0], ["avec un dash", false, elan]]:
+		var place := _terrain.place_a_portee(la, depuis, facon[1], facon[2])
 		if place != Vector3.INF and place.distance_to(la) < Terrain.PAS_M * 1.5:
 			return facon[0]
 	return "hors d'atteinte"
