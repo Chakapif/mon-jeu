@@ -172,9 +172,12 @@ def statue(entree, sortie):
         for p in j['meshes'][n['mesh']]['primitives'] if 'mesh' in n else []:
             a = p['attributes']; V, Q, U = (loin.acces(j, o, a[c]).astype(float) for c in ('POSITION', 'NORMAL', 'TEXCOORD_0')); R = M[i][:3, :3]; Q = Q @ np.linalg.inv(R)
             L.append((V @ R.T + M[i][:3, 3], Q / np.linalg.norm(Q, axis=1, keepdims=True), U, loin.acces(j, o, p['indices']).reshape(-1, 3).astype(int) + k)); k += len(V)
-    V, Q, U, F = (np.concatenate(x) for x in zip(*L)); m = j['materials'][0]; p = m['pbrMetallicRoughness']; s.j['materials'].append(m)
+    V, Q, U, F = (np.concatenate(x) for x in zip(*L)); m = j['materials'][0]; p = m['pbrMetallicRoughness']; s.j['materials'].append(m); faites = {}
     for ou, cle, nom, q in ((p, 'baseColorTexture', 'couleur', 90), (p, 'metallicRoughnessTexture', 'matiere', 90), (m, 'normalTexture', 'relief', 92), (m, 'occlusionTexture', 'ombre', 90)):
-        if cle in ou: ou[cle] = {**ou[cle], **s.image(image(j, o, j['textures'][ou[cle]['index']]['source']), 'statue_' + nom, q)}
+        if cle not in ou: continue
+        i = j['textures'][ou[cle]['index']]['source']   # la même image sert parfois deux fois
+        if i not in faites: faites[i] = s.image(image(j, o, i), 'statue_' + nom, q)
+        ou[cle] = {**ou[cle], **faites[i]}
     m['name'] = 'statue'; s.j['nodes'].append(dict(name='Statue', mesh=s.maillage('Statue', V, Q, U, F)))
     v, f, u, n, _ = loin.simplifier(V, F, U, np.ones((len(V), 1)), STATUE_LOIN, True); assert max(np.abs(V.min(0) - v.min(0)).max(), np.abs(V.max(0) - v.max(0)).max()) < .1, 'une partie a disparu'
     simple = s.maillage('Loin', v, n, u, f); s.j['nodes'] += [dict(name=x, mesh=simple) for x in ('Loin', 'Ombre')]; s.j['scenes'][0]['nodes'] = [0, 1, 2]
