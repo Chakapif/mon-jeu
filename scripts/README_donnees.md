@@ -632,7 +632,7 @@ Pour en poser sur une carte :
 1. ajouter le nom de la carte à la ligne `elephants_guerre` de `systemes_reserves.json` ;
 2. allumer le système `elephants_guerre` (`systemes.json` du dossier de la carte) ;
 3. écrire `elephants_guerre.json` dans ce même dossier, par exemple
-   `{"postes": [{"x": 115, "z": 55, "cap_degres": -90}]}`.
+   `{"postes": [{"x": 178, "z": 40, "cap_degres": -90}]}`.
 
 Ses archers sont sous `"equipage"` : quel tireur de `pnjs.json`, leur `nombre` (0 : aucun ;
 trois places dans la nacelle, `places_m`, en mètres : côté, hauteur, avant), et le temps
