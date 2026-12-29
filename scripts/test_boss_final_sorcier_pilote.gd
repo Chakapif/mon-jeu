@@ -497,6 +497,7 @@ func _preparer_le_bord() -> void:
 	_final.fantomes.activer(false)
 	_final.sorcier._avant_bascule = 1000.0
 	_final.sorcier._attente = 1000.0
+	_final.sorcier._avant_grand = 1000.0
 	_personnage.restaurer_tout()
 	await _un_moment(6.0)  # la punition d'avant est passée
 
@@ -521,7 +522,9 @@ func _basculer_a(loin: float, sans_sol_en_face: bool) -> Array:
 	await _un_moment(0.3)
 	var recues := _punitions_recues()
 	_final.sorcier._avant_bascule = 0.02
-	await _un_moment(5.0)
+	for i in 5 * 60:
+		_final.sorcier._attente = 1000.0  # à chaque bascule il attaquerait aussitôt : ce n'est pas ce qu'on mesure
+		await physics_frame
 	return recues
 
 
