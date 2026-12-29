@@ -11,7 +11,7 @@ extends Node3D
 ## visuel : coups.gd dit qui est touché.
 
 const TORD := preload("res://scripts/boss_final/eau/remous.gdshader")
-const BULLES := preload("res://scripts/boss_final/eau/bulles.gdshader")
+const BULLES := preload("res://scripts/boss_final/eau/bulles_du_remous.gdshader")
 const ECUME := preload("res://scripts/boss_final/eau/ecume.gdshader")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")

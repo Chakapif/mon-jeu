@@ -1,61 +1,91 @@
-// L'eau d'un remous, vue du dehors : elle tord ce qui est derrière elle. À esquiver, elle
-// noircit et un liseré de braise court au bord. À parer, l'or coule dessus. Après le coup, il
-// ne reste que le front du choc, qui grandit et se perd.
+// L'eau d'un remous, dans toute son épaisseur : chaque pixel traverse la boule de part en
+// part et ramasse ce qu'il y trouve. À esquiver, de l'encre qui s'enroule, et de la braise qui
+// couve tout au bord. À parer, une eau claire où danse une lumière d'or. Après le coup, il ne
+// reste que le front du choc, qui grandit et se perd.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 #include "remous.gdshaderinc"
 
 uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform sampler2D ecran : hint_screen_texture, repeat_disable, filter_linear;
+uniform sampler2D profond : hint_depth_texture, repeat_disable, filter_nearest;
+
+const int PAS = 12;
 
 varying vec3 dessus;
+varying vec3 oeil;
 
 void vertex() {
 	dessus = VERTEX;
-	float n = textureLod(bruit, VERTEX.xy * 0.37 + VERTEX.z * 0.21 + cours * 0.13, 1.0).r - 0.5;
-	VERTEX += NORMAL * n * (geste == 2 ? 0.06 : 0.16) * (0.4 + 0.6 * part);
+	oeil = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
+
+// L'encre en ce point : l'eau tourne d'autant plus vite qu'on est près du milieu.
+float encre(vec3 p, out float fin) {
+	float r = length(p);
+	vec3 q = tourner(p, -cours * 0.7 - (1.0 - r) * (1.2 + 2.6 * part));
+	float gros = textureLod(bruit, q.xz * 0.36 + q.y * vec2(0.23, -0.31) + 0.1, 1.0).r;
+	fin = textureLod(bruit, q.xy * 0.62 + q.z * vec2(0.41, 0.17) - vec2(0.0, cours * 0.05), 0.0).b;
+	return gros * 0.75 + fin * 0.35 - 0.12 * r;
 }
 
 void fragment() {
 	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	// Des filets qui tournent autour de l'axe, de plus en plus serrés.
-	float tour = atan(dessus.z, dessus.x) / TAU;
-	vec2 coule = vec2(tour * 4.0 + cours * 0.35 + dessus.y * 0.35, dessus.y * 0.55 - cours * 0.08);
-	float gros = textureLod(bruit, coule * 0.5, 0.0).r;
-	float fin = textureLod(bruit, coule * vec2(1.0, 2.6) + (gros - 0.5) * 0.25, 0.0).b;
-	float pli = gros * 0.6 + fin * 0.4 - 0.5;
-	float choc = 0.0;
-	float force = part;
 	if (age >= 0.0) {
-		choc = exp(-age * 5.0) * (1.0 - smoothstep(0.0, 0.75, face));
-		force = choc * 1.6;
-	}
-	vec2 pousse = (vec2(pli, fin - 0.5) * 0.055 + NORMAL.xy * 0.03) * force * smoothstep(0.0, 0.35, face + choc);
-	vec3 vu = textureLod(ecran, clamp(SCREEN_UV + pousse, 0.001, 0.999), 0.0).rgb;
-
-	float filet = smoothstep(0.10, 0.02, abs(pli)) * (0.4 + 0.6 * smoothstep(0.35, 0.7, fin));
-	float bord = pow(1.0 - face, 3.0);
-	vec3 teinte;
-	float a = smoothstep(0.0, 0.12, face);
-	if (age >= 0.0) {
-		teinte = vu + (geste == 2 ? couleur * 1.3 : vec3(0.7, 0.92, 0.96)) * choc * (0.35 + 0.9 * filet) * smoothstep(0.0, 0.2, face);
-		a *= clamp(choc * 3.0, 0.0, 1.0);
-	} else if (geste == 2) {
-		// L'or : des veines vives qui coulent, un bord brûlant, et une lueur entre les deux.
-		float veine = filet * (0.35 + 0.65 * part);
-		teinte = mix(vu, couleur * 0.45, 0.22 * part) + couleur * (veine * 0.9 + 0.12 * part)
-			+ mix(couleur, vec3(1.0, 0.97, 0.88), 0.6) * smoothstep(0.55, 0.95, bord * (0.8 + 0.6 * fin)) * (0.5 + 0.5 * part);
-		a = 1.0;
+		// Le front du choc : l'eau se plie en grand, un éclat blanc sur sa tranche.
+		float n = textureLod(bruit, dessus.xy * 0.4 + dessus.z * 0.3, 0.0).b - 0.5;
+		float choc = exp(-age * 5.0) * (1.0 - smoothstep(0.0, 0.7, face + n * 0.3)) * smoothstep(0.0, 0.2, face);
+		vec3 derriere = textureLod(ecran, clamp(SCREEN_UV + NORMAL.xy * 0.09 * choc, 0.001, 0.999), 0.0).rgb;
+		vec3 eclat = geste == 2 ? couleur : vec3(0.55, 0.78, 0.82);
+		ALBEDO = derriere + eclat * choc * (0.35 + 0.8 * max(n, 0.0));
+		ALPHA = clamp(choc * 4.0, 0.0, 1.0);
 	} else {
-		// Le creux : l'eau s'assombrit, l'écume dessine le courant.
-		teinte = vu * mix(1.0, 0.38 + 0.5 * gros, part * smoothstep(0.1, 0.8, face))
-			+ vec3(0.42, 0.62, 0.66) * filet * (0.12 + 0.35 * part);
-		// Un liseré mince, déchiré par le courant.
-		float mince = smoothstep(0.30, 0.20, face) * smoothstep(0.02, 0.10, face) * smoothstep(0.42, 0.6, fin * 0.6 + gros * 0.5);
-		teinte += couleur * mince * (0.5 + 0.7 * part) * 1.6;
-		a = max(a, mince);
+		vec3 va = normalize(dessus - oeil);
+		float milieu = -dot(oeil, va);
+		float demi = sqrt(max(1.0 - dot(oeil, oeil) + milieu * milieu, 0.0));
+		float entre = max(milieu - demi, 0.0);
+		// Une tentacule ou un nageur s'y enfonce : on s'arrête sur lui.
+		vec4 fond = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, textureLod(profond, SCREEN_UV, 0.0).r) * 2.0 - 1.0, 1.0);
+		float bute = length(fond.xyz / fond.w) / max(length(VERTEX), 0.001) * length(dessus - oeil);
+		float sort = min(milieu + demi, bute);
+		float pas = max(sort - entre, 0.0) / float(PAS);
+		float grain = fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584))));
+		float passe = 1.0;
+		vec3 recu = vec3(0.0);
+		vec2 plie = vec2(0.0);
+		for (int i = 0; i < PAS; i++) {
+			vec3 p = oeil + va * (entre + pas * (float(i) + grain));
+			float r = length(p);
+			float fin;
+			float n = encre(p, fin);
+			float seuil = mix(0.62, 0.40, part);
+			// Le bord s'effiloche, mais ne sort jamais de la boule.
+			float dense = smoothstep(seuil, seuil + 0.22, n) * (1.0 - smoothstep(0.78, 0.99, r + (0.5 - fin) * 0.22));
+			float bord = smoothstep(0.80, 0.93, r) * (1.0 - smoothstep(0.95, 1.0, r));
+			plie += (vec2(n, fin) - 0.5) * pas;
+			if (geste == 2) {
+				// Des reflets de soleil au fond de l'eau : deux nappes qui se croisent.
+				float autre = textureLod(bruit, p.zy * 0.7 - vec2(cours * 0.09, 0.3), 0.0).b;
+				float danse = pow(clamp(min(fin, autre) * 1.55, 0.0, 1.0), 6.0);
+				recu += couleur * (danse * (1.2 + 3.0 * part) + bord * (0.5 + 1.4 * part)) * pas * smoothstep(0.35, 0.95, r);
+				passe *= exp(-0.25 * pas * part);
+			} else {
+				// La lumière vient d'en haut : le dessous de chaque volute est noir.
+				float plus_haut;
+				float ombre = clamp(n - encre(p + vec3(0.05, 0.16, 0.0), plus_haut) + 0.10, 0.0, 0.35);
+				vec3 eau = mix(vec3(0.004, 0.012, 0.020), vec3(0.16, 0.34, 0.38), ombre * 2.4);
+				eau *= geste == 0 ? 1.8 : 1.0;
+				float prend = 1.0 - exp(-dense * pas * mix(3.0, 9.0, part));
+				recu += eau * prend * passe;
+				passe *= 1.0 - prend;
+				// La braise couve dans les volutes du bord, jamais en cercle parfait.
+				float couve = geste == 1 ? bord * smoothstep(0.52, 0.80, fin) * smoothstep(0.36, 0.5, n) : 0.0;
+				recu += couleur * couve * pas * (3.0 + 9.0 * part) * passe;
+			}
+		}
+		vec3 vu = textureLod(ecran, clamp(SCREEN_UV + plie * 0.05 * part, 0.001, 0.999), 0.0).rgb;
+		ALBEDO = vu * passe + recu;
+		// De tout près, il s'efface : traversé au dash, il ne remplit pas l'écran.
+		ALPHA = reste * smoothstep(0.0, 0.10, face) * (geste == 2 ? 1.0 : smoothstep(2.0, 7.0, length(VERTEX)));
 	}
-	ALBEDO = teinte;
-	// De tout près, il s'efface : traversé au dash, il ne remplit pas l'écran.
-	ALPHA = a * reste * (geste == 2 ? 1.0 : smoothstep(2.0, 7.0, length(VERTEX)));
 }
