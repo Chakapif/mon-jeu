@@ -1,0 +1,26 @@
+{
+	"id": "zones_en_relief",
+	"nom": "Attaques des gardiens : le sol se fend",
+	"description": "Plus de disque rouge sous les attaques des gardiens des îles. C'est le sol qui prévient : il se fend et se soulève de plus en plus, exactement là où le coup va porter, avec un mince bord de braise. Au coup, chaque attaque a sa forme : un cratère, une onde, une gerbe ou des sillons, et des débris qui retombent. La matière dépend du monstre : pierre, feu ou givre. Taille, durée et dégâts ne changent pas.",
+	"ou": "Sur les îles volantes.",
+	"lieu": null,
+	"comment": "Monter l'escalier des îles et se laisser attaquer par le gardien.",
+	"trace": "(-> gardien_\\w+#|gardien_\\w+#\\d+ -> joueur)",
+	"reglages": [
+		{
+			"nom": "Ogre : sa matière",
+			"fichier": "scripts/bdd/data/gardiens_iles.json",
+			"cle": "monstres.gardien_ogre.matiere"
+		},
+		{
+			"nom": "Couleur du sol des îles",
+			"fichier": "scripts/bdd/data/gardiens_iles.json",
+			"cle": "sol"
+		}
+	],
+	"etat": "jouable",
+	"issue": 126,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"zones_en_relief\" dans scripts/bdd/data/systemes_reserves.json et mettre \"zones_en_relief\": true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "zones_en_relief"
+}
