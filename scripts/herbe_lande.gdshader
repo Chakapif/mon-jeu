@@ -57,7 +57,7 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(image, UV);
 	if (c.a < 0.36) { discard; }
-	ALBEDO = mix(min(c.rgb * teinte * COLOR.rgb * lumiere, vec3(0.30, 0.29, 0.22)), teinte_sol * COLOR.r, smoothstep(0.35, 0.9, pied) * 0.9) * (1.0 - 0.9 * brulee);
+	ALBEDO = mix(min(c.rgb * teinte * COLOR.rgb * lumiere, vec3(0.42, 0.33, 0.21)), teinte_sol * COLOR.r, smoothstep(0.35, 0.9, pied) * 0.9) * (1.0 - 0.9 * brulee);
 	EMISSION = ALBEDO * lueur;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	BACKLIGHT = c.rgb * teinte * 0.35 * (1.0 - pied);
