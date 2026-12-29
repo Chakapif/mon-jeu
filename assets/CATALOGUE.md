@@ -367,6 +367,14 @@ Licence : par fichier, voir `assets/objets/SOURCES.md`. 46 modèles, dont 46 uti
 
 - Utilisé dans le jeu (glb) : `aimant`, `anneau_elfique`, `anneau_esprit`, `anneau_vie`, `bombe_choc`, `bombe_feu`, `bombe_fumigene`, `bottes`, `brassards`, `buche`, `cape`, `cape_elfe`, `casque`, `ceinturon`, `chapeau_magicien`, `coffre_chene`, `coffre_fer`, `coffre_ferronnerie`, `coffre_personnel`, `collier`, `couronne_elfe`, `cuirasse`, `epaulieres`, `fiole_givre`, `fleche`, `gantelets`, `gemme`, `grande_potion_mana`, `grande_potion_vie`, `grimoire`, `hache_bucheron`, `jambieres`, `livre_magicien`, `longue_vue`, `mannequin`, `pendentif`, `piece`, `pierre`, `pioche`, `potion_force`, `potion_mana`, `potion_regeneration`, `potion_resistance`, `potion_vie`, `potion_vitesse`, `robe_magicien`
 
+### `assets/planeur`
+
+Licence : à vérifier (pas de fichier de licence dans le pack). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `planeur`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -422,11 +430,12 @@ Licence : CC0. 5 modèles, dont 5 utilisés.
 
 ### `assets/quaternius/maitre_d_armes`
 
-Licence : CC0. 2 modèles, dont 2 utilisés.
+Licence : CC0. 2 modèles, dont 1 utilisés.
 
 #### Personnages (2)
 
-- Utilisé dans le jeu (glb) : `maitre_d_armes`, `mannequin_de_bois`
+- Utilisé dans le jeu (glb) : `maitre_d_armes`
+- En réserve (glb) : `mannequin_de_bois`
 
 ### `assets/quaternius/marchands`
 
@@ -661,6 +670,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/objets/matieres` | images | 87 | 0 | par fichier, voir `assets/objets/matieres/SOURCES.md` |
 | `assets/polices/alegreya` | polices | 1 | 1 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 1 | 0 | SIL OFL 1.1 |
+| `assets/portail_crocs` | images | 1 | 0 | par fichier, voir `assets/portail_crocs/SOURCES.md` |
 | `assets/quaternius/chateau` | images | 1 | 0 | CC0 |
 | `assets/quaternius/creatures` | images | 0 | 3 | CC0 |
 | `assets/quaternius/cristal` | images | 0 | 1 | CC0 |
