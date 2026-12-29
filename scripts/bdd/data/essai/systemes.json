@@ -117,6 +117,7 @@
 	"murs_cassables": true,
 	"chateau_cassable": true,
 	"objets_realistes": true,
+	"gestes_realistes": true,
 	"themes_interface": true,
 	"planeur": true,
 	"chute_au_sol": true,
