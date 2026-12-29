@@ -1,0 +1,88 @@
+{
+	"_lisez_moi": "La vieille bête (système « vieille_bete ») : un éléphant « echelle » fois plus grand que nature, qui marche à « vitesse » m/s de point en point (« parcours », x et z), sans jamais entrer dans l'eau, un bâtiment ou un cercle « interdits » (le château, la voie du train…), ni passer « bord_m ». Seule, elle passe à plus de « evite_m » des ennemis ; dirigée ou en fuite, non. « modeles » : le premier qui existe ; « sans » : les morceaux qu'on n'y montre pas. Un pied écrase à moins de « pied_m » × l'échelle, et repousse jusqu'à « souffle » fois plus loin ; « part_ » : part de la vie perdue (ennemi, gros, héros), un bouclier n'y peut rien. Quelqu'un sur son dos : « premiere_secousse_s » s plus tard elle frémit « annonce_s » s, puis se secoue « secousse_s » s et jette à « jete_m » m qui ne tient pas une lance ; ensuite toutes les « entre_secousses_s » s, moitié plus long par lance arrachée. « lances » : x, y, z à l'échelle 1, puis inclinaison vers l'avant et de côté (degrés). « coups_par_lance » coups de « coup_s » s pour l'enfoncer, ou « arracher_s » s pour l'arracher. Lance au fond : elle fuit « fuite_s » s à « vitesse_fuite ». Au-delà de « nuque_z » (× l'échelle) vers la tête, le héros la dirige, une fois apaisée. Valeurs provisoires : le game designer tranche.",
+	"modeles": [
+		"res://assets/creatures/elephant_sauvage/elephant_sauvage.glb",
+		"res://assets/creatures/elephant_guerre/elephant_guerre.glb"
+	],
+	"sans": [
+		"NacelleBois"
+	],
+	"echelle": 4.0,
+	"vitesse": 3.6,
+	"foulee_m_s": 2.1,
+	"virage_deg_s": 11.0,
+	"vitesse_fuite": 8.0,
+	"virage_fuite_deg_s": 22.0,
+	"elan_m_s2": 4.0,
+	"attente_s": 4.0,
+	"pied_leve": 0.15,
+	"pied_pose": 0.06,
+	"pied_m": 0.45,
+	"souffle": 2.2,
+	"recul_m": 3.0,
+	"part_de_l_ennemi": 1.0,
+	"part_du_gros": 0.15,
+	"part_du_heros": 0.6,
+	"premiere_secousse_s": 5.0,
+	"annonce_s": 1.1,
+	"secousse_s": 1.5,
+	"entre_secousses_s": 6.0,
+	"reaction_s": 0.2,
+	"part_secousse": 0.08,
+	"jete_m": 9.0,
+	"lances": [
+		[0.55, 4.6, 1.05, -14.0, -10.0],
+		[-0.6, 4.58, -0.45, -8.0, 14.0],
+		[0.45, 4.5, -1.75, 12.0, -8.0]
+	],
+	"lance_portee_m": 2.4,
+	"coups_par_lance": 4,
+	"coup_s": 0.7,
+	"arracher_s": 5.0,
+	"fuite_s": 12.0,
+	"chute_allure": 0.45,
+	"experience": 250,
+	"nuque_z": 0.5,
+	"empreinte_s": 25.0,
+	"corde_du_sol_m": 1.0,
+	"corde_portee_m": 3.0,
+	"corde_vitesse": 7.0,
+	"regarde_m": [16.0, 28.0],
+	"etape_atteinte_m": 14.0,
+	"bord_m": 175.0,
+	"evite_m": 14.0,
+	"niveau_eau": -0.4,
+	"interdits": [
+		{
+			"nom": "le château",
+			"x": 90.0,
+			"z": 0.0,
+			"rayon": 62.0
+		},
+		{
+			"nom": "le départ",
+			"x": 0.0,
+			"z": 0.0,
+			"rayon": 24.0
+		},
+		{
+			"nom": "la voie du train",
+			"x": 88.0,
+			"z": 80.0,
+			"rayon": 36.0
+		},
+		{
+			"nom": "la voie du train",
+			"x": 88.0,
+			"z": 128.0,
+			"rayon": 38.0
+		},
+		{
+			"nom": "la voie du train",
+			"x": 104.0,
+			"z": 185.0,
+			"rayon": 28.0
+		}
+	],
+	"parcours": [[-95.0, 60.0], [-95.0, 125.0], [-30.0, 125.0], [35.0, 125.0], [45.0, 75.0], [-15.0, 40.0], [-70.0, -30.0], [-60.0, -95.0], [-122.0, -82.0], [-128.0, 0.0]]
+}

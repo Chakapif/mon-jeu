@@ -374,7 +374,27 @@ func _abattre(vers: Vector3) -> void:
 
 func _au_sol(arbre: StaticBody3D, buches: int) -> void:
 	_son(bruits["coup"], arbre.global_position)
-	_donner(buches)
+	if buches > 0:
+		_donner(buches)
+
+
+## Un choc couche cet arbre vers [param vers], sans hache et sans donner de bois ; il
+## repousse comme un arbre coupé, sauf si [param repousse] est faux. Faux s'il n'est plus debout.
+func renverser(arbre: StaticBody3D, vers: Vector3, repousse := true) -> bool:
+	if _coupes.has(arbre) or not Arbres.est_debout(arbre):
+		return false
+	if arbre == _arbre:
+		interrompre()
+	var rayon := Arbres.rayon_tronc(arbre)
+	var taille := Arbres.hauteur(arbre)
+	var pivot := Arbres.detacher(arbre, _joueur.get_parent())
+	Arbres.activer_collision(arbre, false)
+	_coupes[arbre] = {"reste": float(reglages["repousse"]) if repousse else INF, "pivot": pivot,
+		"caches": pivot.get_meta("caches"), "souche": _souche(arbre)}
+	_ouvrir_chemin.call_deferred(arbre, rayon)
+	_son(bruits["fin"], arbre.global_position)
+	_tomber(arbre, pivot, (vers * Vector3(1.0, 0.0, 1.0)).normalized(), taille, 0)
+	return true
 
 
 # Ce qui n'entre pas (sac rempli pendant la coupe) attend qu'une place se libère.

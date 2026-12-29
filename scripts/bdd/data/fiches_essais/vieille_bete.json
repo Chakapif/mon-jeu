@@ -1,0 +1,76 @@
+{
+	"id": "vieille_bete",
+	"nom": "La vieille bête",
+	"description": "Un éléphant de guerre haut comme une tour, échappé, trois lances dans le dos, fait le tour de la carte. Ses pieds écrasent tout, les arbres tombent devant lui. On grimpe par la corde de son flanc. Il se secoue ; on tient bon à une lance, et on choisit : l'enfoncer, ou l'arracher.",
+	"ou": "À l'ouest et au nord de la carte, toujours en marche.",
+	"lieu": null,
+	"comment": "Écrire /bete dans le terminal (Entrée) pour arriver sur son dos. Dès qu'elle s'arrête et frémit : clic droit sur une lance pour la tenir. Clic droit encore pour l'enfoncer, ou reculer pour l'arracher, mais jamais pendant la secousse. Trois lances enfoncées, elle meurt ; trois arrachées, elle est apaisée et va où l'on regarde depuis sa nuque. Tout de suite apaisée : /bete amie. La voir venir : /bete devant. Recommencer : /bete neuve.",
+	"trace": "\\[bete\\] (le héros grimpe|le héros est sur son dos|le héros tient une lance|lance |secousse |pied posé en )",
+	"reglages": [
+		{
+			"nom": "Taille (fois un éléphant)",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "echelle"
+		},
+		{
+			"nom": "Vitesse (m/s)",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "vitesse"
+		},
+		{
+			"nom": "Vitesse en fuite (m/s)",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "vitesse_fuite"
+		},
+		{
+			"nom": "Temps avant la première secousse (s)",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "premiere_secousse_s"
+		},
+		{
+			"nom": "Temps entre deux secousses (s)",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "entre_secousses_s"
+		},
+		{
+			"nom": "Annonce de la secousse (s)",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "annonce_s"
+		},
+		{
+			"nom": "Coups pour enfoncer une lance",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "coups_par_lance"
+		},
+		{
+			"nom": "Temps pour arracher une lance (s)",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "arracher_s"
+		},
+		{
+			"nom": "Vie perdue par un ennemi sous son pied",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "part_de_l_ennemi"
+		},
+		{
+			"nom": "Vie perdue par un boss ou un gardien",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "part_du_gros"
+		},
+		{
+			"nom": "Vie perdue par le héros",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "part_du_heros"
+		},
+		{
+			"nom": "Expérience à sa mort",
+			"fichier": "scripts/bdd/data/vieille_bete.json",
+			"cle": "experience"
+		}
+	],
+	"etat": "jouable",
+	"issue": 0,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"vieille_bete\" dans scripts/bdd/data/systemes_reserves.json, mettre \"vieille_bete\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/vieille_bete.tscn dans la carte.",
+	"noeud": "VieilleBete",
+	"systeme": "vieille_bete"
+}
