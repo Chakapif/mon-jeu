@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/outils.tscn" id="essai_outils"]
 [ext_resource type="PackedScene" path="res://scenes/marche.tscn" id="marche"]
 [ext_resource type="Script" path="res://scripts/ambiance.gd" id="ambiance"]
+[ext_resource type="Script" path="res://scripts/nature.gd" id="nature"]
 [ext_resource type="PackedScene" path="res://scenes/maitre_d_armes.tscn" id="maitre_d_armes"]
 [ext_resource type="PackedScene" path="res://scenes/enchanteresse.tscn" id="enchanteresse"]
 [ext_resource type="PackedScene" path="res://scenes/essais/meteorites.tscn" id="essai_meteorites"]
@@ -28,6 +29,9 @@ carte = "essai"
 script = ExtResource("ambiance")
 environnement = NodePath("../../WorldEnvironment")
 soleil = NodePath("../../Sun")
+
+[node name="Nature" type="Node3D" parent="Essais"]
+script = ExtResource("nature")
 
 [node name="IlesVolantes" parent="Essais" instance=ExtResource("essai_iles")]
 

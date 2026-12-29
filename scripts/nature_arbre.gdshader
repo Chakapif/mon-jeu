@@ -11,6 +11,7 @@ uniform float vent = 0.10;
 uniform float lumiere = 1.0;
 uniform float ecorce = 0.5;
 uniform float lueur = 0.0; // part de la couleur gardée à l'ombre
+uniform float douceur = 2.5; // retient les branches en plein soleil, sans les aplatir
 uniform float densite = 150.0; // points de l'image pour un mètre d'arbre
 // Les noms et le calcul du « fondu selon la distance » des matières de Godot : fondu_arbres.gd les règle.
 uniform float distance_fade_min_distance = 0.0;
@@ -34,9 +35,10 @@ void vertex() {
 }
 void fragment() {
 	if (fondu < 0.999 && (fondu < 0.001 || fondu < fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))))) { discard; }
-	vec4 c = texture(image, UV);
+	vec4 c = texture(image, UV, -0.8); // un peu plus net que ce que Godot choisirait
 	if (c.a < coupe) { discard; }
 	ALBEDO = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, saturation) * ton;
+	ALBEDO /= 1.0 + douceur * dot(ALBEDO, vec3(0.3, 0.59, 0.11));
 	EMISSION = ALBEDO * lueur;
 	ROUGHNESS = 1.0;
 }

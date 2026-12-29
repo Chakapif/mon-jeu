@@ -494,6 +494,16 @@ func _souche(arbre: StaticBody3D) -> Node3D:
 	souche.name = "Souche"
 	_joueur.get_parent().add_child(souche)
 	souche.global_position = arbre.global_position
+	var restes := Arbres.restes(arbre)
+	if not restes.is_empty():
+		var vieille := MeshInstance3D.new()
+		vieille.mesh = restes[0]
+		var boite := vieille.mesh.get_aabb()
+		# Aussi large que le tronc, racines comprises ; le pied un peu enterré.
+		vieille.scale = Vector3.ONE * Arbres.rayon_tronc(arbre) * 2.6 / maxf(boite.size.x, boite.size.z)
+		vieille.position.y = -boite.position.y * vieille.scale.y - 0.05
+		souche.add_child(vieille)
+		return souche
 	for partie in [[rayon, rayon * 1.3, haut, haut / 2.0, bois],
 			[rayon * 0.85, rayon * 0.85, 0.04, haut + 0.02, coeur]]:
 		var forme := CylinderMesh.new()

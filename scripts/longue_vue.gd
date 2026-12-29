@@ -32,6 +32,7 @@ extends CanvasLayer
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Calques := preload("res://scripts/calques.gd")
+const FonduArbres := preload("res://scripts/fondu_arbres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const OBJET := "longue_vue"
@@ -265,8 +266,7 @@ func fermer() -> void:
 		if is_instance_valid(portee[0]):
 			portee[0].visibility_range_end = portee[1]
 	for fondu: Array in _avant["fondus"]:
-		fondu[0].distance_fade_min_distance = fondu[1]
-		fondu[0].distance_fade_max_distance = fondu[2]
+		FonduArbres.poser_bornes(fondu[0], fondu[1])
 	_decor.clear()
 	_centres.clear()
 	_rayons.clear()
@@ -290,11 +290,9 @@ func _tout_montrer(carte: Node) -> void:
 			_avant["portees"].append([dessin, dessin.visibility_range_end])
 			dessin.visibility_range_end = 0.0
 	# Ces matériaux gardent leur mode : en changer recompilerait leur shader.
-	for matiere: BaseMaterial3D in joueur.get_node("FonduArbres").materiaux:
-		_avant["fondus"].append([matiere, matiere.distance_fade_min_distance,
-			matiere.distance_fade_max_distance])
-		matiere.distance_fade_min_distance = 0.0
-		matiere.distance_fade_max_distance = 0.001
+	for matiere: Material in joueur.get_node("FonduArbres").materiaux:
+		_avant["fondus"].append([matiere, FonduArbres.bornes(matiere)])
+		FonduArbres.poser_bornes(matiere, Vector2(0.0, 0.001))
 	camera.environment = null
 	var monde := carte.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if monde != null and (monde.environment.fog_enabled or monde.environment.volumetric_fog_enabled):
@@ -576,7 +574,9 @@ func _relever_le_decor(carte: Node) -> void:
 		if noeud.mesh != null and noeud.skin == null and not _a_part(noeud, carte):
 			_relever(noeud, -1, noeud.mesh, noeud.global_transform)
 	for paquet: MultiMeshInstance3D in carte.find_children("*", "MultiMeshInstance3D", true, false):
-		if paquet.multimesh == null or paquet.multimesh.mesh == null:
+		if paquet.multimesh == null or paquet.multimesh.mesh == null \
+				or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+				or paquet.is_in_group(Dome.PAS_UN_OBSTACLE):
 			continue
 		# Vide en --headless pour un paquet fabriqué en jeu (les îles).
 		var tampon := paquet.multimesh.buffer
@@ -640,6 +640,11 @@ func _dessin_touche(depuis: Vector3, regard: Vector3, distance_max: float) -> Di
 func _nommer(touche: Node, indice: int, pied: Vector3) -> Dictionary:
 	var carte := get_parent()
 	if indice >= 0:
+		# Dessiné par nature.gd à la place d'un objet de la carte : c'est lui qu'on nomme.
+		if touche.get_parent().has_method("objet_de_la_carte"):
+			var objet: Array = touche.get_parent().objet_de_la_carte(pied)
+			if not objet.is_empty():
+				return _nommer(objet[0], objet[1], pied)
 		# Un arbre d'un paquet : le corps de son tronc, s'il en a un, a un nom à lui.
 		for voisin in touche.get_parent().get_children():
 			if voisin is StaticBody3D and Vector2(voisin.global_position.x - pied.x,
