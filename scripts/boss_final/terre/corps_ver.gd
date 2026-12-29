@@ -117,7 +117,8 @@ func _a_plat(vers: Vector3) -> Vector3:
 
 
 # Son corps est creux : la caméra dedans, on n'en verrait que les anneaux, l'un derrière
-# l'autre. Dès qu'il coupe le trajet de la caméra au héros, il s'efface tout entier.
+# l'autre. Dès qu'il coupe le trajet de la caméra au héros, il s'efface tout entier. Un bout
+# qui est derrière le héros ne coupe rien : on peut s'en approcher jusqu'à le toucher.
 func _process(delta: float) -> void:
 	if not visible and _efface == 0.0:
 		return
@@ -130,12 +131,14 @@ func _process(delta: float) -> void:
 		for morceau: Node3D in [tete] + _anneaux:
 			if morceau.visible:
 				var centre := morceau.global_position
-				var loin := Geometry3D.get_closest_point_to_segment(centre, ici, heros).distance_to(centre)
-				voulu = maxf(voulu, 1.0 - smoothstep(_rayon * 0.92, _rayon * 1.12, loin))
+				var proche := Geometry3D.get_closest_point_to_segment(centre, ici, heros)
+				var bord := _rayon * (1.0 if bras != null and proche.is_equal_approx(heros) else 1.12)
+				voulu = maxf(voulu, 1.0 - smoothstep(bord - _rayon * 0.2, bord, proche.distance_to(centre)))
 	var avant := _efface
 	_efface = move_toward(_efface, voulu, EFFACE * delta)
 	if _efface != avant:
 		Fondu.effacer_en_entier(self, _efface)
+		_pluie.color.a = 1.0 - _efface  # sinon son sable tomberait de rien, devant nos yeux
 
 
 # Le roulis, des anneaux jusqu'à la tête : il ne touche pas aux places, seulement aux poses.

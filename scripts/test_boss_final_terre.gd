@@ -414,6 +414,10 @@ func _tester_la_vue() -> void:
 		var os: Vector3 = corps._fourreau.to_global(corps._fourreau.get_bone_global_pose(i).origin)
 		return os.distance_to(corps._anneaux[i].global_position) > 0.05)
 	_verifier(decousus.is_empty(), "sous chaque anneau, la peau qui bouche les trous (%s)" % [decousus])
+	# À le toucher, la tête devant le héros : elle ne coupe rien, il ne s'efface pas.
+	corps.se_coucher(ici - derriere * (corps._rayon + 0.6), ici - derriere * 20.0, 5.0)
+	await _images(60)
+	_verifier(corps._efface == 0.0, "au contact, il reste entier (%.1f)" % corps._efface)
 	corps.cacher()
 
 	var ventre := await _sur_la_pente(30.0, 0.0)
