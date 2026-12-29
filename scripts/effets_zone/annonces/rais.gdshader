@@ -40,6 +40,8 @@ void fragment() {
 	float vif = rai * monte * smoothstep(0.0, 0.12, part) * tient() * mix(1.0, 0.35, devant) * step(dedans, 0.06);
 	vif = min(vif, 1.0) * smoothstep(3.5, 7.0, length(VERTEX));  // tout près de la caméra, ils voileraient l'image
 	vif = mix(vif, 1.0 - (1.0 - vif) * (1.0 - vif), clair);  // plus dense, là où la lumière ne suffit pas
-	ALBEDO = lisere * vif;
-	ALPHA = clamp(vif * rais_couvre, 0.0, 1.0);
+	// En plein jour, un rayon se voit à son cœur presque blanc, bordé d'or sombre : pas à un voile.
+	float fil = smoothstep(0.25, 0.8, vif * (0.55 + 0.9 * fin));
+	ALBEDO = mix(lisere, mix(lisere, vec3(1.0, 0.90, 0.68), fil), clair) * vif;
+	ALPHA = clamp(vif * mix(rais_couvre, 0.62, clair), 0.0, 1.0);
 }
