@@ -26,6 +26,7 @@ func _ouvrir(carte: String) -> void:
 		await process_frame
 		if current_scene != null and current_scene.scene_file_path == Cartes.CARTES[carte]["scene"] and i > 10:
 			break
+	Catalogue.forcer_systeme("geants_vague", false)  # au hasard : voir test_geants_vague.gd
 	for i in 10:
 		await physics_frame
 
