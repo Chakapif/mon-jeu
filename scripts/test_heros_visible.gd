@@ -54,6 +54,8 @@ func _lancer() -> void:
 	OS.add_logger(_erreurs)
 	_donnees = root.get_node("Joueur")
 	_ouvrir_un_journal()
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("heros_realiste", false)  # l'autre corps : test_heros_realiste.gd
 	await _ouvrir("essai")
 	_verifier(_est_note("corps visible : Rôdeur encapuchonné"), "journal : le corps montré est écrit")
 	_tester_le_corps()
