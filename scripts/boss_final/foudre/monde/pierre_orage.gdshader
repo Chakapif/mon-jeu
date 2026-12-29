@@ -1,6 +1,6 @@
 // La vieille pierre du sanctuaire, sous l'orage : la roche et les gravures des portails
 // (decor/passage_pierre.gdshader), et ce que le temps lui a fait. Grandes taches, coulures
-// sous les bords, dessus mouillé, flaques. Deux échelles mêlées : le motif ne se répète pas.
+// sous les bords, dessus mouillé, flaques. Chaque pierre lit l'image à un autre endroit.
 // UV.x : mètres le long de la bande gravée ; UV.y : 0 dedans, 1 dehors, -9 : sans gravure.
 shader_type spatial;
 
@@ -37,13 +37,10 @@ void fragment() {
 	vec3 poids = pow(abs(n), vec3(6.0));
 	poids /= poids.x + poids.y + poids.z;
 	vec3 tache = texture(bruit, monde.xz * 0.031 + monde.y * vec2(0.021, 0.013)).rgb;
-	// La même image, deux fois plus grande et décalée : par plaques.
-	float autre = smoothstep(0.44, 0.58, tache.g);
-	vec3 q = mix(p, p.zxy * 0.47 + 0.31, step(0.5, autre + (tache.b - 0.5) * 0.4));
-	vec3 c = texture(roche, q.zy).rgb * poids.x + texture(roche, q.xz).rgb * poids.y + texture(roche, q.xy).rgb * poids.z;
-	vec3 rx = texture(relief, q.zy).rgb * 2.0 - 1.0;
-	vec3 ry = texture(relief, q.xz).rgb * 2.0 - 1.0;
-	vec3 rz = texture(relief, q.xy).rgb * 2.0 - 1.0;
+	vec3 c = texture(roche, p.zy).rgb * poids.x + texture(roche, p.xz).rgb * poids.y + texture(roche, p.xy).rgb * poids.z;
+	vec3 rx = texture(relief, p.zy).rgb * 2.0 - 1.0;
+	vec3 ry = texture(relief, p.xz).rgb * 2.0 - 1.0;
+	vec3 rz = texture(relief, p.xy).rgb * 2.0 - 1.0;
 	vec3 grain = vec3(0.0, rx.y, rx.x) * poids.x + vec3(ry.x, 0.0, -ry.y) * poids.y + vec3(rz.x, rz.y, 0.0) * poids.z;
 	float clair = pow(dot(c, vec3(0.35, 0.45, 0.2)), 0.6);
 	vec3 couleur = pierre * clair * (0.62 + 0.55 * COLOR.r) * (0.62 + 0.85 * tache.r);
@@ -73,7 +70,7 @@ void fragment() {
 
 	// La pluie : tout ce qui regarde le ciel est trempé, et l'eau dort dans les creux.
 	float dessus = smoothstep(0.55, 0.95, nm.y);
-	float flaque = dessus * smoothstep(0.54, 0.66, tache.r * 0.45 + petit.r * 0.60 - clair * 0.22) * mouille;
+	float flaque = dessus * smoothstep(0.52, 0.70, tache.r * 0.45 + petit.r * 0.60 - clair * 0.22) * mouille;
 	couleur *= 1.0 - (0.22 * dessus + 0.38 * flaque) * mouille;
 	vec3 norme = normalize(n + grain * mix(1.5, 0.12, flaque) + vec3(pente.x * 0.9, pente.y * 0.6, 0.0));
 	ALBEDO = couleur;

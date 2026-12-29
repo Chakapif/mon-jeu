@@ -5,23 +5,23 @@
 		"_": "Le jour pâle qui tombe par l'œil de l'orage. Azimut : 0 = nord, 90 = est.",
 		"azimut_deg": 318.0,
 		"hauteur_deg": 38.0,
-		"couleur": "c3d2e6",
-		"energie": 1.25
+		"couleur": "d2d7dc",
+		"energie": 1.9
 	},
 	"ambiante": {
-		"couleur": "55617a",
-		"energie": 0.8
+		"couleur": "67707c",
+		"energie": 1.05
 	},
 	"brume": {
 		"debut_m": 30.0,
-		"fin_m": 300.0,
+		"fin_m": 460.0,
 		"courbe": 0.85,
 		"opacite": 0.94
 	},
 	"ciel": {
 		"sombre": "0d1016",
-		"moyen": "2b303a",
-		"clair": "8b95a3",
+		"moyen": "353a43",
+		"clair": "a3abb5",
 		"horizon": "2f3642",
 		"plafond_m": 150.0
 	},
