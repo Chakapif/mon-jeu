@@ -7,6 +7,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Essai | État |
 |---|---|
 | Changer la partie sans fermer le jeu | jouable |
+| Images par seconde à l'écran | jouable |
 | Animations | jouable |
 | Arbre de talents | jouable |
 | Arc et arbalète | jouable |
@@ -184,6 +185,16 @@ Donner, retirer ou changer un objet, régler le niveau, la vie ou les pièces, s
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Entrée, puis /objets_plafonner 60, /heros niveau=12 ou /objet_donner epee rarete=rare ; /aide donne la liste. Pour l'assistant : outils/porte_mcp/LISEZMOI.md.
 - **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai. "actions_essai" reste à false dans scripts/bdd/data/systemes.json.
+
+## Images par seconde à l'écran
+
+**État** : jouable (suivi : [#907](https://github.com/Chakapif/mon-jeu/issues/907))
+
+Une petite ligne au-dessus de la minimap dit combien d'images le jeu dessine par seconde, et à côté, plus petit, combien de temps a duré la pire image de la dernière seconde. Au-dessus de 17 ms, un à-coup peut se voir. Allumée au départ ; le choix reste d'une partie à l'autre.
+
+- **Où** : En haut à droite, partout sur la carte d'essai.
+- **Comment l'essayer** : Échap > Options, ou F1 : décocher « Images par seconde au-dessus de la minimap ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "affiche_fps" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Animations
 
