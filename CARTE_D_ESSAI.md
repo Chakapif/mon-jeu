@@ -155,6 +155,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
 | Vagues : moins d'ennemis, plus solides | jouable |
+| Changer un ennemi ou la lumière en jouant | jouable |
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -2690,6 +2691,23 @@ Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; 
 | Golem d'os : force du gros coup (0.24 = 24 % de la vie) | 0.293 | 0.293 | `scripts/bdd/data/essai/pnjs.json` |
 | Golem d'os : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
 | Golem d'os : son gros coup part à cette distance (m) | 4.5 | 4.5 | `scripts/bdd/data/essai/pnjs.json` |
+
+## Changer un ennemi ou la lumière en jouant
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+/ennemi vie 2 double la vie de l'ennemi que tu as choisi ; /ennemi vitesse 0.5 squelettes ralentit tous les squelettes, et ceux qui viendront. On change la vie, la vitesse et les dégâts. /lumiere 0.5 assombrit la carte. Rien n'est gardé après la partie. L'assistant peut faire la même chose pendant que tu joues.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Clique sur un ennemi, puis Entrée, /ennemi vie 2. /ennemi seul dit ce qui est changé, /ennemi normal remet tout comme avant, /lumiere 1 aussi.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : c'est un outil d'essai. Une valeur qui plaît se recopie dans pnjs.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Vie : combien de fois au plus | 10 | 10 | `scripts/bdd/data/valeurs_en_direct.json` |
+| Vitesse : combien de fois au plus | 3 | 3 | `scripts/bdd/data/valeurs_en_direct.json` |
+| Dégâts : combien de fois au plus | 5 | 5 | `scripts/bdd/data/valeurs_en_direct.json` |
+| Lumière : combien de fois au plus | 2.5 | 2.5 | `scripts/bdd/data/valeurs_en_direct.json` |
 
 ## Vent en vol
 

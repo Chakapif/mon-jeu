@@ -614,6 +614,17 @@ Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maqu
 partie ; effacer ce fichier, jeu fermé, remet la maquette de départ. Un modèle de plus : une
 ligne dans `maquette.json`. Au journal : `[maquette]`. Test : `scripts/test_maquette.gd`.
 
+### Changer une valeur en jouant
+
+Système `valeurs_en_direct`, carte d'essai (`scripts/valeurs_en_direct.gd`, bornes dans `data/valeurs_en_direct.json`).
+`/ennemi vie 2` double la vie de l'ennemi choisi, `/ennemi vitesse 0.5 squelettes` ralentit une sorte, y compris ceux qui
+viendront (`tous` : tous les ennemis). On change `vie`, `vitesse` et `degats`, toujours en nombre de fois la valeur
+d'origine. `/ennemi` dit ce qui est changé, `/ennemi normal` remet tout. `/lumiere 0.5` assombrit la carte, `/lumiere 1` la
+remet. Par la porte : `ennemi` et `lumiere`. Le journal garde l'ancienne et la nouvelle valeur (catégorie `valeurs`) ; rien
+d'autre n'est écrit, et tout redevient normal au chargement de la carte.
+Ni la vitesse ni les dégâts ne se changent pour tous : Cethiel et le fantôme gardent la force de leurs coups, le gobelin
+voleur son allure ; le chat le dit.
+
 Copies de la partie : `<sauvegarde>.copie-<heure>-essai` ou `-mort`, à côté de la sauvegarde,
 les cinq dernières (`Sauvegarde.garder_une_copie()`). Pour revenir en arrière : fermer le jeu,
 puis mettre la copie à la place du fichier de sauvegarde.

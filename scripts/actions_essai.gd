@@ -68,6 +68,12 @@ static func declarer(arbre: SceneTree) -> void:
 		"nombre": entier.call("combien", 1, 10, 1)})
 	_ajouter(arbre, "ennemis_retirer", "enlève sans butin les ennemis appelés par ces outils (pour les autres : kill)",
 		_ennemis_retirer)
+	_ajouter(arbre, "ennemi", "change un ennemi en jouant, ou une sorte : /ennemi vie 2, /ennemi vitesse 0.5 squelettes ; /ennemi normal remet tout", _ennemi, {
+		"quoi": texte.call("vie, vitesse ou degats ; normal : tout comme avant ; vide : ce qui est changé", ""),
+		"facteur": _regle("nombre", "combien de fois la valeur d'origine ; 1 : comme avant ; bornes dans valeurs_en_direct.json", {"min": -1000, "max": 1000}, 0.0),
+		"qui": texte.call("une sorte (squelettes, golem, tous) ; vide : l'ennemi choisi", "")}, {"lire": _lire_ennemi})
+	_ajouter(arbre, "lumiere", "éclaircit ou assombrit la carte : /lumiere 0.5 ; 1 : comme avant", _lumiere, {
+		"facteur": _regle("nombre", "combien de fois la lumière d'origine ; bornes dans valeurs_en_direct.json", {"min": -1000, "max": 1000}, 1.0)}, {"lire": _lire_ennemi})
 	_ajouter(arbre, "poser", "pose un décor sur la carte, gardé d'une partie à l'autre", _poser, {
 		"modele": texte.call("nom dans maquette.json : maison"),
 		"largeur": _regle("nombre", "d'une maison, de façade, en mètres ; 0 : la petite", {"min": 0, "max": 24}, 0.0),
@@ -533,6 +539,53 @@ static func _ennemis_retirer(arbre: SceneTree, _recus: Dictionary) -> Dictionary
 		ennemi.queue_free()
 	return _oui("%d ennemi%s retiré%s" % [appeles.size(), "s" if appeles.size() > 1 else "",
 		"s" if appeles.size() > 1 else ""], {"retires": appeles.size()})
+
+
+# --- Les valeurs changées en jouant ----------------------------------------------------
+
+# « vie 2 golem d'os », « x0,5 vitesse squelettes », « normal » : un nombre, puis le mot
+# qui dit quoi, et le reste nomme la sorte.
+static func _lire_ennemi(mots: PackedStringArray) -> Dictionary:
+	var recus := {}
+	var reste := []
+	for mot in mots:
+		var egal := mot.find("=")
+		var nombre := mot.to_lower().trim_prefix("x").trim_prefix("×").replace(",", ".")
+		if egal > 0:
+			recus[mot.left(egal)] = mot.substr(egal + 1)
+		elif nombre.is_valid_float() and not recus.has("facteur"):
+			recus["facteur"] = nombre
+		else:
+			reste.append(mot)
+	if not reste.is_empty() and not recus.has("quoi"):
+		recus["quoi"] = reste.pop_front()
+	if not reste.is_empty():
+		recus["qui"] = " ".join(reste)
+	return recus
+
+
+static func _ennemi(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var valeurs := arbre.get_first_node_in_group("valeurs_en_direct")
+	if valeurs == null:
+		return _non("On ne change pas les ennemis sur cette carte")
+	var ciblage := arbre.get_first_node_in_group("ciblage")
+	var vise: Node3D = ciblage.cible_actuelle() if ciblage != null else null
+	var fait: Dictionary
+	if recus["quoi"] == "":
+		fait = valeurs.montrer(vise)
+	elif Mots.simple(recus["quoi"]) in ["normal", "normaux", "retour", "avant"]:
+		fait = valeurs.remettre("une commande")
+	else:
+		fait = valeurs.changer(recus["quoi"], recus["facteur"], recus["qui"], vise, "une commande")
+	return Commandes.reponse(fait["ok"], fait["texte"])
+
+
+static func _lumiere(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var valeurs := arbre.get_first_node_in_group("valeurs_en_direct")
+	if valeurs == null:
+		return _non("On ne change pas la lumière sur cette carte")
+	var fait: Dictionary = valeurs.eclairer(recus["facteur"], "une commande")
+	return Commandes.reponse(fait["ok"], fait["texte"])
 
 
 # --- Les réglages --------------------------------------------------------------------
