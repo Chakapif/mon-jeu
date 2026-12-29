@@ -50,7 +50,7 @@ void fragment() {
 	float face = FRONT_FACING ? 1.0 : -1.0;
 	// Le ciel dans l'eau : presque rien vu d'en haut, beaucoup en rasant.
 	float rase = 1.0 - clamp(dot(n * face, vers_l_oeil), 0.0, 1.0);
-	float miroir = 0.02 + 0.70 * rase * rase * rase * rase * rase;
+	float miroir = 0.04 + 0.80 * rase * rase * rase;
 	vec3 r = reflect(-vers_l_oeil, n);
 	vec3 ciel = mix(reflet_bas, reflet_haut, smoothstep(0.02, 0.55, abs(r.y)));
 	// Le bord monte et descend de quelques centimètres sur la berge.

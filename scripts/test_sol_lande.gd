@@ -1,6 +1,6 @@
 extends SceneTree
 ## =============================================================================
-## test_sol_lande.gd — Le sol gris, l'herbe rousse, et les deux autres cartes intactes
+## test_sol_lande.gd — Le sol gris, l'herbe sèche, et les deux autres cartes intactes
 ## =============================================================================
 ##   godot --headless --path . -s res://scripts/test_sol_lande.gd
 ## Sans écran, on ne juge pas l'image.
@@ -72,6 +72,10 @@ func _lancer() -> void:
 	for i in 10:
 		await physics_frame
 	_verifier(avant.distance_to(matiere.get_shader_parameter("oeil")) > 5.0, "le tapis d'herbe suit la vue")
+
+	_verifier(carte.scene_file_path == Cartes.CARTES["essai"]["scene"], "le nœud SolLande de la carte d'essai est là")
+	_verifier(sol.material_override.get_shader_parameter("vert_gris") == matiere.get_shader_parameter("vert_gris")
+		and matiere.get_shader_parameter("vert_gris") is Vector3, "au-delà du tapis, le sol a les teintes de l'herbe")
 
 	print("\n-- Ni herbe ni touffe là où il n'en faut pas --")
 	var zone: Array = lande.reglages["zone"]

@@ -1,6 +1,6 @@
 extends Node3D
 ## =============================================================================
-## sol_lande.gd — Le sol gris et l'herbe rousse de la haute lande froide
+## sol_lande.gd — Le sol gris et l'herbe sèche de la haute lande froide
 ## =============================================================================
 ## Posé sur la carte d'essai seulement (scenes/essai.tscn, nœud Essais/SolLande),
 ## éteint par le système « sol_lande ». Le relief et ce qui bloque ne changent pas.
@@ -41,6 +41,8 @@ func _ready() -> void:
 	var terrain := racine.get_node("Terrain")
 	var matiere_sol := _matiere(SOL, reglages["sol"])
 	_matiere_herbe = _matiere(HERBE, reglages["herbe"])
+	for teinte: String in ["paille", "vert_gris"]:  # au-delà du tapis, le sol continue l'herbe
+		matiere_sol.set_shader_parameter(teinte, _matiere_herbe.get_shader_parameter(teinte))
 	var monde_de_donnees := terrain.has_method("habiller")
 	if monde_de_donnees:
 		_lire_un_monde(terrain, matiere_sol)

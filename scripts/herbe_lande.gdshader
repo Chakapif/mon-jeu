@@ -18,7 +18,14 @@ uniform vec3 oeil;
 uniform float cote = 56.0;      // côté du tapis (m)
 uniform float taille = 0.95;
 uniform vec3 teinte = vec3(1.0);
-uniform vec3 teinte_sol = vec3(0.1);
+uniform vec3 teinte_sol = vec3(0.1); // le pied prend la couleur de la terre
+uniform float couleur = 0.4;   // ce qui reste des couleurs de l'image : 0 gris, 1 tout
+// Trois plantes mêlées, par taches : la paille, le vert gris, le roux.
+uniform vec3 paille = vec3(1.0);
+uniform vec3 vert_gris = vec3(1.0);
+uniform vec3 roux = vec3(1.0);
+uniform float part_verte = 0.35;
+uniform float part_rousse = 0.15;
 uniform float lumiere = 1.0;
 uniform float lueur = 0.0;      // part de la couleur gardée à l'ombre
 const int MARQUES = 16;
@@ -46,8 +53,13 @@ void vertex() {
 	}
 	float loin = length(p - oeil.xz);
 	float fin = 1.0 - smoothstep(cote * 0.34, cote * 0.49, loin);
-	presence = step(0.02 + c * 0.72, m.g) * fin;
-	float ech = taille * mix(0.7, 1.35, a) * presence;
+	// plus rare vers le bord du tapis : pas de ligne nette où l'herbe s'arrête ; aucune touffe perdue sur un chemin
+	presence = step(0.15 + c * 0.6, m.g) * step(smoothstep(cote * 0.2, cote * 0.49, loin), alea(cle + 9.1)) * fin;
+	// beaucoup de petites, quelques grandes
+	float ech = taille * mix(0.55, 1.45, a * a) * presence;
+	float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
+	float d = alea(cle + 2.2);
+	COLOR.rgb *= d < part_verte * 2.0 * tache ? vert_gris : (d > 1.0 - part_rousse * 2.0 * (1.0 - tache) ? roux : paille);
 	float an = b * 6.283;
 	mat2 r = mat2(vec2(cos(an), sin(an)), vec2(-sin(an), cos(an)));
 	float couchee = 0.0;
@@ -70,11 +82,15 @@ void vertex() {
 	COLOR.rgb *= mix(0.75, 1.2, m.a) * mix(0.85, 1.15, b);
 }
 void fragment() {
-	vec4 c = texture(image, UV);
-	if (c.a < 0.36) { discard; }
-	ALBEDO = mix(min(c.rgb * teinte * COLOR.rgb * lumiere, vec3(0.42, 0.33, 0.21)), teinte_sol * COLOR.r, smoothstep(0.35, 0.9, pied) * 0.9) * (1.0 - 0.9 * brulee);
+	vec4 c = texture(image, UV, -1.0); // un peu plus net que ce que Godot choisirait
+	if (c.a < 0.46 + 0.35 * smoothstep(0.70, 1.0, pied)) { discard; } // au pied, les brins restent séparés : pas de barre
+	float g = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+	vec3 v = mix(vec3(g), c.rgb, couleur) * teinte * COLOR.rgb * lumiere * mix(0.45, 1.15, smoothstep(0.03, 0.30, g));
+	v /= 1.0 + 1.5 * dot(v, vec3(0.3, 0.59, 0.11)); // retient les brins clairs, sans les aplatir
+	v = mix(v, teinte_sol, smoothstep(0.40, 0.95, pied) * 0.9);
+	ALBEDO = v * (1.0 - 0.9 * brulee);
 	EMISSION = ALBEDO * lueur;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	BACKLIGHT = c.rgb * teinte * 0.35 * (1.0 - pied);
+	BACKLIGHT = v * 0.2 * (1.0 - pied);
 	ROUGHNESS = 1.0;
 }
