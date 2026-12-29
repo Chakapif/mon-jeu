@@ -66,7 +66,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : météorites (`Entrée`, puis `/meteorite`) : 2,5 s suffisent pour sortir de la zone ? un quart de la vie et 5 m de recul, assez ? une toutes les 90 s, trop souvent ?
 - [ ] Carte d'essai : squelettes qui tirent à 20 m : esquivables ? assez d'arbalétriers dans les vagues ?
 - [ ] Carte d'essai : ennemis qui s'entraident à 8 m : trop, pas assez ? le « ! » rouge se voit-il ?
-- [ ] Carte d'essai : Cethiel : météorites, souffle, charge et durée réelle du combat
+- [ ] Carte d'essai : Cethiel et Vorndrak à deux (`/dragons`, `/dragons 2`, `/dragons 3`) : les attaques se lisent-elles, la place manque-t-elle, le tour est-il trop long ?
 - [ ] Carte d'essai : dragon vert au contact : l'épée le touche-t-elle bien ?
 - [ ] Carte d'essai : ranger le sac et le coffre personnel à la souris : taille des cases, modèle du coffre, lisibilité (#7)
 - [ ] Carte d'essai : jeter un objet hors du sac : le geste, la chute, l'objet au sol, la question avant un légendaire (#12)
@@ -153,7 +153,6 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 ## Limites connues
 
 - Joueur perché sur l'escalier ou les îles : aucune attaque de Cethiel ne l'atteint, il attend au sol (#131).
-- La durée de 2 minutes contre Cethiel est un calcul, pas une mesure.
 
 ## Technique
 
