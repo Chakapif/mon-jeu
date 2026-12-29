@@ -1389,7 +1389,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 
 **État** : jouable (suivi : [#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
-Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Doré : le bouclier l'arrête, et l'ennemi reste ouvert 2,5 s, chaque coup compte une fois et demie. Braise : il faut s'écarter.
+Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s avant l'impact. Resté dedans, on perd un quart de sa vie et on vacille 0,8 s au plus, jamais deux fois en 6 s. Doré : le bouclier l'arrête, et l'ennemi reste alors ouvert 2,5 s, chaque coup compte une fois et demie. Esquivé, il repart aussitôt. Braise : il faut s'écarter.
 
 - **Où** : Tous les squelettes à la hache de la carte d'essai, et les vagues.
 - **Comment l'essayer** : Laisser venir un squelette à la hache : reculer, lever le bouclier (2), ou le repousser (1) pendant qu'il lève son arme, « Interrompu ».

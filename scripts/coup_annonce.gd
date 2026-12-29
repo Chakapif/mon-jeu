@@ -138,6 +138,7 @@ func _abattre() -> void:
 	var rarete: String = _ennemi.rarete_de_reference()
 	var suites := PackedStringArray()
 	var blesse := false
+	var arrete := false  # un bouclier l'a paré
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		var combat := joueur.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not touche(joueur.global_position):
@@ -150,10 +151,16 @@ func _abattre() -> void:
 		var pare: bool = fiche["parable"] and combat.bouclier_leve()
 		suites.append("paré" if pare else "touché")
 		blesse = blesse or not pare
+		arrete = arrete or pare
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
 		combat.recevoir_degats(degats, not fiche["parable"], _ennemi.personnage.obtenir_nom())
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
-	if not blesse and fiche.get("ouvert_x", 1.0) > 1.0:
+	# « ouvert_si_pare_s » : seul un parer l'ouvre, tant de secondes ; touché ou esquivé, il
+	# repart après « repos_s », comme avant.
+	var au_parer: bool = fiche.has("ouvert_si_pare_s")
+	if au_parer and arrete and not blesse:
+		_repos = fiche["ouvert_si_pare_s"]
+	if not blesse and (arrete or not au_parer) and fiche.get("ouvert_x", 1.0) > 1.0:
 		_ennemi.fragilite = fiche["ouvert_x"]
 		ouvert.emit(_repos)
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
