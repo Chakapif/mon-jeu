@@ -145,10 +145,15 @@ func _tester_les_sortes() -> void:
 	_verifier(vus["gros"][0] == "300" and vus["gros"][1] > vus["sort"][1], "un quart de sa vie d'un coup : plus gros encore")
 	_verifier(vus["mort"][0] == "80" and vus["mort"][1] == vus["gros"][1],
 		"coup qui tue : gros, et toute sa force (80, pas les 60 qui restaient)")
+	# Un autre squelette : celui-ci est mort, lui rendre sa vie ne le relève pas et
+	# plus aucun coup ne lui en prend.
+	cible.queue_free()
 	Catalogue.forcer_systeme("coup_mortel_entier", false)
-	cible.personnage.definir_pv(60)
+	cible = _squelette(Vector3(0, 60, 0), 60)
+	await _images(2)
 	_frapper(cible, 80)
-	_verifier(_actifs()[0].texte == "60", "système éteint : la vie qui restait")
+	var lu: String = _actifs()[0].texte if not _actifs().is_empty() else "rien"
+	_verifier(lu == "60", "système éteint : la vie qui restait, « %s »" % lu)
 	await _vider()
 	Catalogue.revenir_aux_differences()
 	cible.queue_free()
