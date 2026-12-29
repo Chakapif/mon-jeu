@@ -4,6 +4,7 @@
 	"description": "Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le vide, il la lâche.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/lieu camp",
 	"comment": "Cliquer brièvement sur un squelette, puis dans le vide.",
 	"trace": "\\[cible\\] clic gauche",
 	"reglages": [],

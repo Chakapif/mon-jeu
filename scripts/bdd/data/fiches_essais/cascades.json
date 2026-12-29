@@ -4,6 +4,7 @@
 	"description": "De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et bruit.",
 	"ou": "Sous les îles volantes.",
 	"lieu": null,
+	"commande": "/lieu lac",
 	"comment": "Les regarder depuis le lac ou les ponts.",
 	"reglages": [
 		{

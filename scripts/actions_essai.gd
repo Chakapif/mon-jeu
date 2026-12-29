@@ -75,7 +75,9 @@ static func declarer(arbre: SceneTree) -> void:
 		"texte": texte.call("ce que le joueur doit essayer ; facultatif avec une fiche", ""),
 		"fiche": texte.call("l'identifiant d'une fiche d'essai (scripts/bdd/data/fiches_essais/)", ""),
 		"id": texte.call("pour retrouver la ligne ensuite", ""),
-		"trace": texte.call("expression régulière cherchée dans « [categorie] message » du journal de partie", "")},
+		"trace": texte.call("expression régulière cherchée dans « [categorie] message » du journal de partie", ""),
+		"commande": texte.call("ce que lance le bouton « Y aller », par exemple /dragons 1 ; une commande déclarée du jeu", ""),
+		"lieu": texte.call("où le bouton pose le héros d'abord : « x y z » en mètres", "")},
 		HORS_PARTIE)
 	_ajouter(arbre, "essai_cocher", "coche ou décoche une ligne de la liste « à tester »",
 		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary: return liste.cocher(recus["id"], recus["coche"])), {
