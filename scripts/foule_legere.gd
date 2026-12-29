@@ -14,6 +14,7 @@ extends RefCounted
 ## Appelé par ennemi.gd.
 
 const SYSTEME := "foule_legere"
+const PAS_MAX := 0.15  # mètres ; plus vite que ça, il cherche les murs à chaque pas
 
 static var _pas := -1
 static var _eveilles := 0   # comptés pendant le pas en cours
@@ -52,6 +53,17 @@ func temps(delta: float) -> float:
 	_attendu = 0.0
 	_plein = false
 	return ecoule
+
+
+## Entre deux décisions, il avance sans chercher de mur, si son dernier vrai pas n'en a pas
+## touché : au plus deux pas de suite, moins que l'épaisseur de son corps. Il suit la pente, et
+## son prochain vrai pas le repose au sol. Faux : à lui de faire un vrai pas.
+func glisser(delta: float) -> bool:
+	if _ennemi.velocity == Vector3.ZERO or _ennemi.is_on_wall() \
+			or _ennemi.velocity.length_squared() * delta * delta > PAS_MAX * PAS_MAX:
+		return false
+	_ennemi.global_position += _ennemi.velocity.slide(_ennemi.get_floor_normal()) * delta
+	return true
 
 
 ## Un geste (coup annoncé, bond, contrôle) tient l'ennemi : il décide aussi au prochain pas.

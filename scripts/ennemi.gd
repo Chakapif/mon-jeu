@@ -474,11 +474,13 @@ func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 
 func _physics_process(delta: float) -> void:
 	if _foule != null:
+		var delta_du_pas := delta
 		delta = _foule.temps(delta)
 		if delta < 0.0:
 			if etat == Etat.ATTAQUE and is_instance_valid(_joueur):
 				_regarder(_joueur.global_position - global_position)
-			_faire_son_pas()  # entre deux décisions, sur sa lancée
+			if not _foule.glisser(delta_du_pas):
+				_faire_son_pas()  # entre deux décisions, sur sa lancée
 			return
 	_recharge = maxf(_recharge - delta, 0.0)
 	_acharne = maxf(_acharne - delta, 0.0)
