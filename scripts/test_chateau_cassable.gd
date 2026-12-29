@@ -13,6 +13,8 @@ const FICHIER := "user://test_chateau_cassable.json"
 const SYSTEME := "chateau_cassable"
 const FICHE_CHATEAU := "res://scripts/bdd/data/fiches_essais/chateau_cassable.json"
 
+const PLACES_DEVANT := 15  # celles de _arretes_devant()
+
 var _chateau: Node3D
 var _porte: Node3D   # celle qu'on essaie
 var _recul: float    # m, du milieu de son mur à ses battants
@@ -262,6 +264,8 @@ func _tester_les_chemins_de_la_porte() -> void:
 	await _fermer()
 	await _carte_a_jour(navigation, tour)
 	_verifier(_chemin_par_la_porte(navigation) < 16.0, "fermée, ils y viennent encore : ils la casseront")
+	var perdus := _arretes_devant(navigation, 9.0)
+	_verifier(perdus.is_empty(), "arrêtés contre ses battants, ils la poussent encore, sans se croire perdus (%s)" % [perdus.slice(0, 3)])
 	var voisin: Node = _porte.mur_autour if _porte.mur_autour != null else _chateau.murs["Mur_Ouest"]
 	tour = _tour(navigation)
 	for cote: int in [-1, 1]:
@@ -269,6 +273,7 @@ func _tester_les_chemins_de_la_porte() -> void:
 	await _carte_a_jour(navigation, tour)
 	longueur = _chemin_par_la_porte(navigation)
 	_verifier(longueur > 16.0 and longueur < INF, "une brèche à côté : ils la prennent plutôt (%.0f m)" % longueur)
+	_verifier(_arretes_devant(navigation, 9.0).size() == PLACES_DEVANT, "même ceux qui la poussaient déjà")
 	var gros := Navigation.pour_un_gros(_porte, 1.35, 4.6, -0.5)
 	await _attendre(gros.est_prete, 120.0)
 	tour = _tour(navigation)
@@ -278,6 +283,20 @@ func _tester_les_chemins_de_la_porte() -> void:
 	await _carte_a_jour(navigation, tour)
 	_verifier(_chemin_par_la_porte(navigation) < 16.0 and _chemin_par_la_porte(gros) == INF,
 		"rouverte, ils reviennent ; un éléphant, lui, n'y passe jamais")
+
+
+# D'où, sous l'arche fermée, côté rue, le chemin vers la cour ne va pas droit dans ses battants.
+func _arretes_devant(navigation: Node, dedans: float) -> Array[Vector2]:
+	var rates: Array[Vector2] = []
+	var but := _devant_la_porte(0, 0, -dedans)
+	for pas_x: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for pas_z: float in [1.2, 1.6, 2.0]:
+			var ici := Vector2(pas_x * _demi, pas_z - _recul)
+			var de := _devant_la_porte(ici.x, 0, ici.y)
+			var route: PackedVector3Array = navigation.chemin(de, but)
+			if route.size() < 2 or route[-1].distance_to(but) > 1.5 or _porte.to_local(_prochain(de, route)).z > ici.y:
+				rates.append(ici)
+	return rates
 
 
 func _tester_ouvrir_et_fermer() -> void:
