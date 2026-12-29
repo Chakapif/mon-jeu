@@ -197,6 +197,7 @@ func _changer_de_chateau() -> void:
 				if vieux is not CollisionShape3D:
 					vieux.free()
 		endroit.add_child(load(lieu[2]).instantiate())
+	get_node("/root/Debug").noter("chateau", "Forteresse du Nord en place : %d bâtiments" % nouveau.get_child_count())
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.

@@ -1,7 +1,7 @@
 extends SceneTree
 ## La Forteresse du Nord (carte d'essai) : elle remplace l'ancien château, à la même
 ## place et sous les mêmes noms ; ses trois portes laissent passer, ses escaliers
-## mènent aux murs. Carte de jeu inchangée.
+## mènent aux murs. Carte de jeu et Jeanzantest inchangées.
 ##   godot --headless --path . -s res://scripts/test_chateau_nord.gd
 ## Code de sortie 1 si un test échoue.
 
@@ -24,7 +24,7 @@ const ESCALIERS := {
 }
 ## Ce qu'on rejoint à pied depuis chaque porte (x, z), et la distance d'arrivée (m).
 const LIEUX := {
-	"l'armurier": Vector2(84, -15), "la marchande d'armes": Vector2(77, -15), "Gaspard": Vector2(65, -6),
+	"l'armurier": Vector2(84, -15), "la marchande d'armes": Vector2(77, -15), "Gaspard": Vector2(65, -6), "Mélusine": Vector2(70, -12.6),
 	"le coffre": Vector2(85, -24), "le puits": Vector2(70, -20), "la forge": Vector2(99.6, 19),
 	"l'arène": Vector2(106, -17), "la porte de la grande tour": Vector2(95.5, 0), "la tour de guet": Vector2(70, 22),
 }
@@ -57,10 +57,13 @@ func _ouvrir(carte: String) -> void:
 
 
 func _lancer() -> void:
-	print("\n-- Carte de jeu : inchangée --")
-	await _ouvrir("jeu")
-	_verifier(current_scene.get_node("Chateau").scene_file_path == ANCIEN, "l'ancien château est là")
-	_verifier(not Catalogue.systeme_actif("chateau_nord"), "la Forteresse du Nord est éteinte")
+	for carte: String in ["jeu", "jeanzantest"]:
+		print("\n-- %s : inchangée --" % Cartes.CARTES[carte]["nom"])
+		await _ouvrir(carte)
+		_verifier(current_scene.get_node("Chateau").scene_file_path == ANCIEN, "l'ancien château est là")
+		_verifier(not Catalogue.systeme_actif("chateau_nord"), "la Forteresse du Nord est éteinte")
+		_verifier(not current_scene.has_node("CourChateauNord") and current_scene.find_children("AllureDuNord", "", true, false).is_empty(),
+			"ni sa cour, ni ses étals")
 
 	print("\n-- Carte d'essai --")
 	await _ouvrir("essai")

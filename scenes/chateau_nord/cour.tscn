@@ -289,7 +289,7 @@ transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 96.6, 0, -
 transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 80.8, 0, -11.6)
 
 [node name="Brasero4" parent="." instance=ExtResource("brasero")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.7, 0, -13.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 73.8, 0, -12.7)
 
 [node name="Brasero5" parent="." instance=ExtResource("brasero")]
 transform = Transform3D(0.6428, 0, 0.766, 0, 1, 0, -0.766, 0, 0.6428, 69.9, 0, -4.4)
