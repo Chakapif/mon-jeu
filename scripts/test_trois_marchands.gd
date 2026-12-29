@@ -243,7 +243,7 @@ func _tester_places() -> void:
 	for etal: StaticBody3D in marche.find_children("Etal*", "StaticBody3D", false, false):
 		for forme: CollisionShape3D in etal.find_children("*", "CollisionShape3D", false, false):
 			requete.shape = BoxShape3D.new()
-			requete.shape.size = forme.shape.size + Vector3(2.4, -0.4, 2.4)  # 1,2 m autour
+			requete.shape.size = forme.shape.get_debug_mesh().get_aabb().size + Vector3(2.4, -0.4, 2.4)  # 1,2 m autour
 			requete.transform = forme.global_transform.translated(Vector3.UP * 0.3)
 			requete.exclude = [_joueur.get_rid()]
 			for touche in espace.intersect_shape(requete, 32):
