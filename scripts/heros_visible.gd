@@ -52,11 +52,11 @@ var _appuis_corps: Array = []
 var _appuis_tronc: Array = []
 var _membres: Array = []          # [os du pivot, ses appuis]
 var _prises := {}   # comment il tient chaque arme : la même table pour tous les corps
+var _etats := {"repos": 0.0, "visee": 0.0, "sort": 0.0, "garde": 0.0}  # AnimationChevalier.etat_de_l_arme(), adouci
+var _animations: Node
 var _mains := {}    # "l"/"r" -> ce qui ne change pas d'une image à l'autre
 var _places := {}   # os du chevalier -> sa place sur le corps visible
 var _serrees := {}  # "l"/"r" -> la main tient quelque chose
-var _etats := {"repos": 0.0, "visee": 0.0, "sort": 0.0, "garde": 0.0}  # AnimationChevalier.etat_de_l_arme(), adouci
-var _animations: Node
 
 
 ## Habille [param chevalier] du rôdeur. Système éteint, ou modèle introuvable : il
