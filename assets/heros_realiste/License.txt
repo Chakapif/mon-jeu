@@ -7,5 +7,5 @@ Controle du 2026-12-29 : pas d'etiquette NoAI.
 Credit obligatoire.
 
 Modifications : allege de 388 670 a 46 000 triangles, couleur, matiere et relief
-recuits sur un nouveau depliage, traits blancs eteints, peau halee, mis bras en
-croix, squelette au nom des os KayKit et os de la cape ajoutes.
+recuits sur un nouveau depliage, traits blancs eteints, couleurs eclaircies, peau
+halee, mis bras en croix, squelette au nom des os KayKit et os de la cape ajoutes.
