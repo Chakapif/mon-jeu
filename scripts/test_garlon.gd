@@ -3,7 +3,7 @@ extends SceneTree
 ## test_garlon.gd — Garlon : ses traces, ses coups, et un duel mené par un pilote
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_garlon.gd
-## Après « -- », une ou plusieurs parties : entree, attaques, cheval, sapin, essai, combat.
+## Après « -- », une ou plusieurs parties : ailleurs, entree, attaques, cheval, sapin, essai, combat.
 ## « cheval » joue sa charge et sa lance, débranchées tant que le cheval n'est pas prêt.
 ## « -- combat 5 0.2 » : cinq duels, un geste raté sur cinq. « trace » : le détail.
 
@@ -31,9 +31,11 @@ func _lancer() -> void:
 	print("=== Garlon ===")
 	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: _lignes.append(ligne))
 	var recus := OS.get_cmdline_user_args()
-	var parties := ["entree", "attaques", "cheval", "sapin", "essai", "combat"]
+	var parties := ["ailleurs", "entree", "attaques", "cheval", "sapin", "essai", "combat"]
 	var veut := func(partie: String) -> bool:
 		return partie in recus or not parties.any(func(p: String) -> bool: return p in recus)
+	if veut.call("ailleurs"):
+		await _rien_ailleurs()
 	await _aller_a_la_clairiere()
 	for partie: Array in [["entree", _entree], ["attaques", _attaques], ["cheval", _cheval], ["sapin", _sapin], ["essai", _essai]]:
 		if veut.call(partie[0]):
@@ -65,15 +67,31 @@ func _attendre(condition: Callable, secondes: float) -> bool:
 	return condition.call()
 
 
-# --- Y aller, en revenir -------------------------------------------------------------
-
-func _aller_a_la_clairiere() -> void:
-	var chemin: String = Cartes.CARTES["essai"]["scene"]
+func _ouvrir(carte: String) -> void:
+	var chemin: String = Cartes.CARTES[carte]["scene"]
 	change_scene_to_file(chemin)
 	while current_scene == null or current_scene.scene_file_path != chemin:
 		await process_frame
 	await _pas(10)
 	_heros = current_scene.get_node("Player")
+
+
+# --- La carte de jeu et Jeanzantest ---------------------------------------------------
+
+# À faire avant la carte d'essai : la liste des commandes survit au changement de carte.
+func _rien_ailleurs() -> void:
+	print("-- Les cartes du game designer")
+	for carte: String in ["jeu", "jeanzantest"]:
+		await _ouvrir(carte)
+		_verifier("inconnue" in Commandes.executer("/garlon"), "%s : /garlon n'existe pas" % carte)
+		await _pas(90)
+		_verifier(current_scene.get_node_or_null(PassageMonde.NOM) == null, "%s : aucun passage, le héros n'a pas bougé de carte" % carte)
+
+
+# --- Y aller, en revenir -------------------------------------------------------------
+
+func _aller_a_la_clairiere() -> void:
+	await _ouvrir("essai")
 	var passage := PassageMonde.de(_heros)
 	_sauvegardait = root.get_node("Sauvegarde").actif
 	Commandes.executer("/garlon")
@@ -273,12 +291,13 @@ func _combats(combien: int, rate: float) -> void:
 		pilote.rate = rate
 		pilote.hasard.seed = 100 + k
 		var temps := 0.0
+		var duree := [0.0]  # la même, lue par sur_phase
 		var plus_bas := 1.0
 		var phases := []
 		var prises := {}
 		var reprises := 0
 		var vu_s := 0.0
-		var sur_phase := func(n: int) -> void: phases.append("phase %d à %d s" % [n + 1, roundi(temps)])
+		var sur_phase := func(n: int) -> void: phases.append("phase %d à %d s" % [n + 1, roundi(duree[0])])
 		var sur_coup := func(nom: String, touche: bool, _p: bool) -> void:
 			if touche:
 				prises[nom] = int(prises.get(nom, 0)) + 1
@@ -288,6 +307,7 @@ func _combats(combien: int, rate: float) -> void:
 			pilote.jouer(1.0 / 60.0)
 			await physics_frame
 			temps += 1.0 / 60.0
+			duree[0] = temps
 			vu_s += 1.0 / 60.0 if _garlon.corps.vu else 0.0
 			plus_bas = minf(plus_bas, _part_de_vie())
 			var tombes := _lignes.filter(func(l: String) -> bool: return "duel recommence" in l).size()
