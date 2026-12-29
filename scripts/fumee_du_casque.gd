@@ -35,6 +35,8 @@ const REGLAGES := {
 	"halo": 0.16,
 	"devant": 0.06,  # m : elle sort devant l'œil, sinon le casque la cache
 	"suit": 0.7,  # part de sa vitesse de course qu'elle garde : à 0, elle se coupe en petits nuages
+	"souffle": 1.6,  # un coup de tête la disperse plus vite : à 0, elle traîne loin derrière lui
+	"souffle_max": 7.0,
 }
 
 var _fumee: ShaderMaterial
@@ -44,6 +46,8 @@ var _lecteur: AnimationPlayer
 var _filets: Array[CPUParticles3D] = []
 var _avant := Vector3.INF  # où était le corps à l'image précédente
 var _vitesse := Vector3.ZERO
+var _tete_avant := Vector3.INF
+var _souffle := 1.0
 
 
 ## Pose la fumée sur la tête de [param modele]. [param force] : 1 pour le chef, moins
@@ -142,7 +146,8 @@ func _filet(place: Vector3, grains: int, poussee: Vector3, force: float) -> void
 
 
 # Un grain garde une part de la vitesse du corps : quand il court, la traînée reste d'un
-# seul tenant. Les coups de tête, eux, la font toujours traîner.
+# seul tenant. Un coup de tête (il frappe) use les grains plus vite : la fumée reste
+# courte et serrée au lieu de le suivre de loin.
 func _process(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -153,9 +158,16 @@ func _process(delta: float) -> void:
 			vitesse = Vector3.ZERO
 		_vitesse = _vitesse.lerp(vitesse, minf(1.0, delta * 15.0))
 		var elan: Vector3 = global_basis.inverse() * _vitesse * REGLAGES["suit"]
+		var tete := ((global_position - _tete_avant) / delta - vitesse).length()
+		if tete > 25.0:
+			tete = 0.0
+		var voulu: float = clampf(1.0 + tete * REGLAGES["souffle"], 1.0, REGLAGES["souffle_max"])
+		_souffle = maxf(voulu, lerpf(_souffle, voulu, minf(1.0, delta * 6.0)))
 		for f in _filets:
 			_souffler(f, elan)
+			f.speed_scale = _souffle
 	_avant = ici
+	_tete_avant = global_position
 
 
 func _souffler(f: CPUParticles3D, elan: Vector3) -> void:

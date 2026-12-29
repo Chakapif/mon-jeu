@@ -61,7 +61,31 @@ def atlas(p,cote=2048):
         for o,V,W in S:
             me=o.data; me.calc_loop_triangles(); uv=np.empty(len(me.loops)*2); me.uv_layers[0].data.foreach_get('uv',uv); uv=uv.reshape(-1,2); T=np.array([x.vertices[:] for x in me.loop_triangles]); Lp=np.array([x.loops[:] for x in me.loop_triangles]); u=uv[Lp]; u=u-np.floor(u.mean(1,keepdims=True)); u=np.clip(u,mg,1-mg); u=(u*t+[x,y])/cote
             VV.append(V); WW.append(W); FF.append(T+n); UU.append(u); MM.append(np.full(len(T),int(trou))); PP+=piece(o,W,T); n+=len(V)
-    return np.concatenate(VV),np.concatenate(FF),np.concatenate(UU),np.concatenate(WW),np.concatenate(MM),X,np.array(PP)
+    V,F,U,W,M,P=np.concatenate(VV),np.concatenate(FF),np.concatenate(UU),np.concatenate(WW),np.concatenate(MM),np.array(PP)
+    if ROLE=='brute': assert len(L)<=6,len(L); peau_des_bras(V,F,U,W,X,len(VV[0]))
+    return V,F,U,W,M,X,P
+def peau_des_bras(V,F,U,W,X,nb,larg=1024,haut=512):
+    """Les bras gonflés de la brute étirent l'image du corps. Chacun reçoit sa part d'image, déroulée autour de l'os : l'ancienne couleur, plus des tendons, des veines, des plis et des pores calculés dans l'espace, donc jamais étirés."""
+    from scipy.ndimage import map_coordinates as mc, distance_transform_edt as edt, spline_filter
+    g=spline_filter(np.random.default_rng(31).random((48,48,48)),order=3,mode='grid-wrap').astype('f4'); cote=X[0].shape[0]
+    n3=lambda P,k: mc(g,(P*np.asarray(k,float)).T%48,order=3,mode='grid-wrap',prefilter=False)
+    fbm=lambda P,k: (n3(P,k)+.5*n3(P+3.1,2*np.asarray(k,float))+.25*n3(P+7.7,4*np.asarray(k,float)))/1.75
+    lis=lambda im,uv: np.stack([mc(im[...,i],((uv[:,1]*cote-.5),(uv[:,0]*cote-.5)),order=1,mode='nearest') for i in range(im.shape[2])],1)
+    for c,x0 in (('r',0),('l',larg)):
+        ids=[IX['upperarm.'+c],IX['lowerarm.'+c]]; k=np.nonzero((F<nb).all(1)&(W[F][:,:,ids].sum(2)>.5).all(1))[0]; T=F[k]; q=np.unique(T); ax=np.abs(V[:,0]); a0,a1=ax[q].min(),ax[q].max(); B=np.linspace(a0,a1,15); C=[]
+        for i in range(14): m=q[(ax[q]>=B[i]-1e-6)&(ax[q]<=B[i+1]+1e-6)]; C.append((V[m,1:].min(0)+V[m,1:].max(0))/2 if len(m)>2 else (C[-1] if C else V[q,1:].mean(0)))
+        C=np.array(C); mi=(B[1:]+B[:-1])/2; cy,cz=np.interp(ax,mi,C[:,0]),np.interp(ax,mi,C[:,1]); an=(np.arctan2(V[:,1]-cy,V[:,2]-cz)/(2*np.pi)+.5)[T]; large=np.ptp(an,axis=1)>.5; an[large]=np.where(an[large]<.5,an[large]+1,an[large]); s=(ax[T]-a0)/(a1-a0)
+        N=np.stack([4+s*(larg-8),3+an*(haut-6)/1.45],2); PO=np.zeros((haut,larg,3),'f4'); UV=np.zeros((haut,larg,2),'f4'); vu=np.zeros((haut,larg),bool); print('BRAS',c,len(k),'triangles, tour au plus',round(float(an.max()),2),flush=True); assert an.max()<1.45
+        for t in range(len(k)):
+            A,b,d=N[t]; lo=np.maximum(np.floor(N[t].min(0)-1),0).astype(int); hi=np.minimum(np.ceil(N[t].max(0)+1),[larg-1,haut-1]).astype(int); xs,ys=np.meshgrid(np.arange(lo[0],hi[0]+1)+.5,np.arange(lo[1],hi[1]+1)+.5); e1,e2=b-A,d-A; D=e1[0]*e2[1]-e1[1]*e2[0]
+            if abs(D)<1e-9: continue
+            v=((xs-A[0])*e2[1]-(ys-A[1])*e2[0])/D; w=((ys-A[1])*e1[0]-(xs-A[0])*e1[1])/D; m=(v>-.02)&(w>-.02)&(v+w<1.02); K=np.stack([1-v-w,v,w],2)[m]; yy,xx=np.nonzero(m); yy+=lo[1]; xx+=lo[0]; PO[yy,xx]=K@V[T[t]]; UV[yy,xx]=K@U[k[t]]; vu[yy,xx]=True
+        ii=edt(~vu,return_distances=False,return_indices=True); PO=PO[ii[0],ii[1]].reshape(-1,3).astype(float); UV=UV[ii[0],ii[1]].reshape(-1,2); sx=((np.arange(larg)+.5-4)/(larg-8))[None].repeat(haut,0).ravel(); fondu=np.clip(np.minimum(sx,1-sx)/.07,0,1); fondu=fondu*fondu*(3-2*fondu); tour=((np.arange(haut)+.5-3)*1.45/(haut-6))[:,None].repeat(larg,1).ravel()
+        coul=lis(X[0],UV); mat=lis(X[1],UV); avant=np.clip((sx-.45)*4,.35,1)
+        onde=.5+.5*np.sin(2*np.pi*(tour*11+1.5*fbm(PO,(14,60,60)))); tendon=onde**1.6*avant*(.4+.9*fbm(PO+1,(9,30,30))); r=1-np.abs(2*fbm(PO+5,(26,60,60))-1); veine=np.clip((r-.93)/.06,0,1)*np.clip((fbm(PO+9,20)-.42)*6,0,1); p_=np.abs(np.sin(np.pi*(np.abs(PO[:,0])*115+6.5*fbm(PO+2,(16,34,34))))); pli=.75*np.clip(1-p_/.30,0,1)*np.clip((fbm(PO+4,(20,34,34))-.50)*7,0,1); pore=fbm(PO+6,420); tache=fbm(PO+8,34)
+        h=(.55*tendon+.45*veine-.55*pli+.30*(pore-.5)+.5*(fbm(PO+3,120)-.5)).reshape(haut,larg)*fondu.reshape(haut,larg); gy,gx=np.gradient(h); gx,gy=gx*3.2,gy*3.2; l=np.sqrt(gx*gx+gy*gy+1); nor=np.stack([-gx/l,-gy/l,1/l],2)*.5+.5
+        f=(1-.42*pli)*(.80+.40*pore)*(.68+.64*tache)*(.86+.24*tendon); f=1+(f-1)*fondu; coul[:,:3]=np.clip(coul[:,:3]*f[:,None],0,1); v=(veine*.38*fondu)[:,None]; coul[:,:3]=coul[:,:3]*(1-v)+np.array([.21,.25,.27])*v
+        y0=cote-haut; X[0][y0:,x0:x0+larg]=coul.reshape(haut,larg,4); X[1][y0:,x0:x0+larg]=mat.reshape(haut,larg,3); X[2][y0:,x0:x0+larg]=nor; U[k]=(N+[x0,y0])/cote
 def image(nom,a,couleur):
     h,w=a.shape[:2]; im=bpy.data.images.new(nom,w,h,alpha=a.shape[2]==4); im.colorspace_settings.name='sRGB' if couleur else 'Non-Color'; b=np.ones((h,w,4),'f4'); b[...,:a.shape[2]]=a; im.pixels.foreach_set(b.ravel()); im.update(); im.pack(); return im
 def materiau(nom,I,trou):
@@ -104,7 +128,17 @@ def avec_baton(c,I,hz):
         if g<50 or g>130: n=a-(a@f)*f; n=unit(n) if np.linalg.norm(n)>.05 else unit(np.cross(f,[1,0,0])); q=math.radians(50 if g<50 else 130); a=math.cos(q)*f+math.sin(q)*n
         poser_bras(Rm,'r',f=(f,a),main=repere(f-(f@a)*a,a)@AD.T); J_.append((Rm,h))
     return J_
-def deux_mains(c,I,J,places,ecart):
+def avec_arc(c,I):
+    """L'archer, hors du tir : le bras gauche le long du corps, l'avant-bras plié devant lui, l'arc debout. KayKit le tient à plat, comme une arbalète."""
+    if not c.startswith(('Idle','Walking','Running','Hit','Taunt','Dodge')): return I
+    S=[(Rm['upperarm.l']@[1,0,0])[1] for Rm,_ in I]; m=float(np.mean(S)); J_=[]; T0=repere([1,0,0],[0,0,1]).T
+    for (Rm,h),s in zip(I,S):
+        Rm=dict(Rm); C=Rm['chest']; s=.30*(s-m); av=C@[0,-1,0]; t=math.atan2(av[0],-av[1]); Y=rot((0,0,1),math.degrees(t)); u=unit(C@np.array([.24,.05+s,-.96])); f=unit(C@np.array([.05,-.78+.3*s,-.60])); d=unit(Y@np.array([-.10,-.95,-.24])); H=repere(d,HAUT)@T0
+        Ru=aligner(Rm['upperarm.l']@[1,0,0],u)@Rm['upperarm.l']; Rn=aligner(u,f)@Ru; Rh=aligner(d,f)@H; D=Rh@Rn.T; q=math.degrees(math.atan2(f@np.array([D[2,1]-D[1,2],D[0,2]-D[2,0],D[1,0]-D[0,1]])/2,(np.trace(D)-1)/2)); Rm['upperarm.l']=Ru; Rm['lowerarm.l']=rot(f,q/2)@Rn   # la torsion se partage entre le coude et le poignet
+        for b in ('wrist.l','hand.l','handslot.l'): Rm[b]=H
+        J_.append((Rm,h))
+    return J_
+def deux_mains(c,I,J,places,ecart,essai=False):
     """La main gauche rejoint vraiment le manche : ses proportions ne sont pas celles de KayKit."""
     a,b=np.linalg.norm(J['lowerarm.l']-J['upperarm.l']),np.linalg.norm(J['hand.l']-J['lowerarm.l']); g=J['handslot.l']-J['hand.l']; gr=J['handslot.r']-J['hand.r']; J_,D,K=[],[],[]
     for Rm,h in I:
@@ -112,6 +146,7 @@ def deux_mains(c,I,J,places,ecart):
         for _ in range(6):
             d=H-S; L=min(np.linalg.norm(d),(a+b)*.998); d=unit(d); x=(a*a-b*b+L*L)/(2*L); y=math.sqrt(max(a*a-x*x,0)); po=p0-(p0@d)*d; E=S+d*x+unit(po if np.linalg.norm(po)>1e-4 else [0,1,0])*y; f=unit(S+d*L-E); h1=f-(f@ax)*ax; Rg=repere(h1 if np.linalg.norm(h1)>.2 else -(S-T)+1e-3,ax)@AG.T; H=T-Rg@g
         K.append(np.linalg.norm(S+d*L+Rg@g-T)); poser_bras(Rm,'l',u=(E-S,Rm['upperarm.l']@[0,-1,0]),f=(f,ax),main=Rg); J_.append((Rm,h))
+    if essai: return K
     print('DEUX MAINS',c,'KayKit à',round(float(np.median(D)),3),'m du poing droit ; voulu',round(ecart,3),'; reste au pire',round(max(K),3),'m',flush=True); return J_
 def tir(c,I,J,places):
     """La corde et la flèche, image par image : (place de la corde, place de la flèche, son orientation, sa taille)."""
@@ -215,8 +250,11 @@ def exporter(r):
         return N
     if arc: D_,L_=R['Ranged_Bow_Draw'],R['Ranged_Bow_Release']; R['Tir_Arc']=[D_[int(round(i))] for i in np.linspace(0,len(D_)-1,11)]+L_[1:]   # le jeu lâche la flèche 0,35 s après le début du geste
     R={c:allure(r,I_,par) for c,I_ in R.items()}
+    if arc: R={c:avec_arc(c,I_) for c,I_ in R.items()}
     if r=='mage': R={c:avec_baton(c,I_,hz) for c,I_ in R.items()}
-    if r in ('brute','seigneur','hache'): R={c:deux_mains(c,I_,J,places,{'brute':.17,'seigneur':-.045,'hache':.13}[r]*taille/2) if c.startswith('2H') else I_ for c,I_ in R.items()}
+    if r=='brute':   # où sa main gauche atteint vraiment le manche : on essaie plusieurs places
+        essais={x:[float(np.percentile(deux_mains(c,R[c],J,places,x*taille/2,True),90)) for c in ('2H_Melee_Idle','2H_Melee_Attack_Chop','2H_Melee_Attack_Slice')] for x in np.arange(.17,.50,.03).round(2)}; print('PRISE GAUCHE',{float(x):np.round(v,3).tolist() for x,v in essais.items()},flush=True); bon=min(essais,key=lambda x:sum(essais[x])+essais[x][0]); print('CHOISIE',bon,flush=True)
+    if r in ('brute','seigneur','hache'): R={c:deux_mains(c,I_,J,places,{'brute':bon if r=='brute' else 0,'seigneur':-.045,'hache':.13}[r]*taille/2) if c.startswith('2H') else I_ for c,I_ in R.items()}
     for c,Im in R.items():
         TIR=tir(c,Im,J,places) if arc else None
         act=bpy.data.actions.new(c); arm.animation_data.action=act; P=[]; bas=[]

@@ -13,7 +13,7 @@ Modifications : pose, mâchoire de travers et dents perdues ; tendons secs et pe
 
 2. Les draugrs, les armes, les casques et les haillons : douze modèles de Sketchfab, copies prises dans Objaverse (Allen Institute for AI).
 Licence, titre et auteur confirmés le 29/12/2026 par l’API publique de Sketchfab.
-Modifications : allégés, salis, assemblés, reliés aux os et aux gestes de KayKit (CC0). Fourrure, cape, pagne, bâton du mage, corde de l’arc et flèche : faits pour le jeu.
+Modifications : allégés, salis, assemblés, reliés aux os et aux gestes de KayKit (CC0). Fourrure, cape, pagne et sangles de cuir, bâton du mage, corde de l’arc et flèche : faits pour le jeu.
 
 - « ZOMBIE CORPSE », par Colin.Greenall : corps du mage et de la brute. https://sketchfab.com/3d-models/zombie-corpse-bb2ebca80471423a93a60a6552928abe
 - « Skeleton Lord », par DJMaesen : chef draugr (armure, casque, épée, fourreau). https://sketchfab.com/3d-models/skeleton-lord-a3f7b44275cf4c489ad62c535268ac16

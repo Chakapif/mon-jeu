@@ -2,7 +2,8 @@ extends SceneTree
 ## Squelettes et draugrs réalistes, dans la vraie carte d'essai : photos (jour, nuit, de près, à 20 m)
 ## et images par seconde avec vingt à l'écran, nouveaux corps puis anciens. Photos dans
 ## photos_squelettes/. Lancé par FILM_SANS_VIDEO=1 filmer <copie> squelettes-photos ; « -- --lent » sans
-## carte graphique : ne dessine que les photos, ne mesure rien.
+## carte graphique : ne dessine que les photos, ne mesure rien ; « --silhouette=<fichier.glb> » : un homme
+## de 1,80 m à côté d'eux, sur la photo de groupe.
 const DOSSIER := "res://photos_squelettes/"
 const MODELES := "res://assets/creatures/squelettes/"
 const CINQ := ["squelette_bretteur", "squelette_hache", "squelette_guerrier", "squelette_arbaletrier", "squelette_mage_feu"]
@@ -16,6 +17,27 @@ var _origine: Vector3
 var _avant: Vector3
 var _droite: Vector3
 var _lent := OS.get_cmdline_user_args().has("--lent")
+
+
+# Un homme de 1,80 m, gris, pour l'échelle : seulement si on donne son fichier.
+func _silhouette(ici: Vector3) -> Node3D:
+	for mot in OS.get_cmdline_user_args():
+		if not mot.begins_with("--silhouette="):
+			continue
+		var document := GLTFDocument.new()
+		var etat := GLTFState.new()
+		if document.append_from_file(mot.get_slice("=", 1), etat) != OK:
+			return null
+		var homme: Node3D = document.generate_scene(etat)
+		var gris := StandardMaterial3D.new()
+		gris.albedo_color = Color(0.16, 0.16, 0.17)
+		for m: MeshInstance3D in homme.find_children("*", "MeshInstance3D", true, false):
+			m.material_override = gris
+		_carte.add_child(homme)
+		homme.global_position = ici
+		homme.look_at(ici - _avant, Vector3.UP)
+		return homme
+	return null
 
 
 func _initialize() -> void:
@@ -69,8 +91,11 @@ func _lancer() -> void:
 		x += cas[1]
 		_tous[cas[0]] = _creer(cas[0], _place(x, 0.0))
 	await _attendre(60)
-	await _photo("jour-sept", _place(-0.6, 0.0) + Vector3.UP * 1.45, Vector3(0, 0.3, 9.0), 40.0)
-	for cas in [[CINQ[0], "epee", 1.0, -0.15], [CINQ[1], "hache", 1.0, -0.15], [CINQ[3], "archer", 2.4, -0.5], [CINQ[4], "mage", 2.7, -0.45], ["photo_brute", "brute", 1.9, -0.4]]:
+	var homme := _silhouette(_place(-6.9, 0.0))
+	await _photo("jour-sept", _place(-1.1, 0.0) + Vector3.UP * 1.45, Vector3(0, 0.3, 9.9), 40.0)
+	if homme != null:
+		homme.queue_free()
+	for cas in [[CINQ[0], "epee", 1.0, -0.15], [CINQ[1], "hache", 1.0, -0.15], [CINQ[3], "archer", 2.4, -0.5], [CINQ[4], "mage", 2.7, -0.45], ["photo_brute", "brute", 1.9, -0.4], ["photo_brute", "brute-mains", 1.5, -1.15]]:
 		await _photo("pres-" + cas[1], _tete(_tous[cas[0]]) + Vector3.UP * cas[3], Vector3(0.32, 0.04, 1.0).normalized() * cas[2] * 1.35, 40.0)
 	for id: String in _tous:   # en course, tous ensemble : le tissu, la fumée, la posture
 		_geste(_tous[id], "Running_B")
@@ -125,8 +150,10 @@ func _mesurer() -> void:
 	groupes["personne"] = []
 	var temps := {}
 	var carte := {}
+	var rendu := {}
+	var par_tour := {}
 	var dessins := {}
-	for tour in 15:
+	for tour in 21:
 		var quoi: String = ["nouveaux", "anciens", "personne"][tour % 3]
 		for autre: String in groupes:
 			for e: Node3D in groupes[autre]:
@@ -135,23 +162,43 @@ func _mesurer() -> void:
 		for i in 20:
 			await process_frame
 		var debut := Time.get_ticks_usec()
+		var premiere: int = temps.get(quoi, []).size()
 		var avant := debut
 		while avant - debut < 3000000:
 			await process_frame
 			var t := Time.get_ticks_usec()
 			temps.get_or_add(quoi, []).append(t - avant)
 			carte.get_or_add(quoi, []).append(RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid()))
+			rendu.get_or_add(quoi, []).append(RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid())
+				+ RenderingServer.get_frame_setup_time_cpu())
 			avant = t
+		par_tour.get_or_add(quoi, []).append([_milieu(temps[quoi].slice(premiere)) / 1000.0, _milieu(carte[quoi].slice(premiere)),
+			_milieu(rendu[quoi].slice(premiere))])
 		dessins[quoi] = [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576]
 		if tour < 2:
 			root.get_texture().get_image().save_png(DOSSIER + "vingt-%s.png" % quoi)
+	# Perte en millisecondes, tour par tour : image entière, carte graphique, dessin côté processeur.
+	for contre: String in ["anciens", "personne"]:
+		for k in 3:
+			var pertes := []
+			for i in par_tour["nouveaux"].size():
+				pertes.append(par_tour["nouveaux"][i][k] - par_tour[contre][i][k])
+			print("PERTE nouveaux contre %s, %s : milieu %.2f ms, au pire %.2f ms, tours %s" % [contre,
+				["image entière", "carte graphique", "dessin processeur"][k], _milieu(pertes), pertes.max(),
+				", ".join(pertes.map(func(p: float) -> String: return "%.2f" % p))])
 	for quoi: String in temps:
 		temps[quoi].sort()
 		carte[quoi].sort()
 		var n: int = temps[quoi].size()
 		print("BILAN IPS vingt %s : médiane %.1f images/s, au plus lent (1 %%) %.1f, carte graphique %.2f ms, %d dessins, %d triangles, %d Mo d'images" % [quoi,
 			1000000.0 / temps[quoi][n / 2], 1000000.0 / temps[quoi][int(n * 0.99)], carte[quoi][n / 2], dessins[quoi][0], dessins[quoi][1], dessins[quoi][2]])
+
+
+func _milieu(valeurs: Array) -> float:
+	var triees := valeurs.duplicate()
+	triees.sort()
+	return triees[triees.size() / 2]
 
 
 func _nuit() -> void:
