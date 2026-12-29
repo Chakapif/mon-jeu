@@ -72,6 +72,7 @@ var _trop := 0.0              # secondes de suite avec plus de feu que la limite
 var _au_loin := 0.0           # secondes que le joueur passe loin d'elle
 var _collees := 0             # attaques choisies de suite avec le joueur au contact
 var _percee: Variant = null   # où finit la charge en préparation, si elle ne le vise pas lui
+var _lac_desert := false      # les squelettes du bord du lac ont fui
 var _choc := false            # la charge en cours finira dans un mur
 var _combo := ""
 var _pique_origine: Dictionary
@@ -114,6 +115,7 @@ func _physics_process(delta: float) -> void:
 		espace.suivre(joueur, _feux(), attaques._horloge)
 	coups.vivre(delta)
 	_tenir_la_roche(delta)
+	_tenir_le_lac_desert(ensemble)
 	if ensemble != _a_deux:
 		_a_deux = ensemble
 		if ensemble:
@@ -244,6 +246,26 @@ func _arreter() -> void:
 	_choc = false
 	for feu: Arc in _feux():
 		feu.eteindre(attaques._horloge, float(reglages["fermer"]["extinction_s"]))
+
+
+# Les squelettes du bord du lac fuient quand les deux dragons se battent, et ne reviennent
+# qu'une fois tout fini : ni pendant la montée, ni pendant le vol.
+func _tenir_le_lac_desert(ensemble: bool) -> void:
+	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	var engage: bool = ensemble or _lac_desert and evenement != null and evenement._cycle_ouvert()
+	if engage == _lac_desert:
+		return
+	_lac_desert = engage
+	var bulle := get_tree().get_first_node_in_group("postes_ennemis")
+	if bulle == null or not Catalogue.systeme_actif("lac_deserte"):
+		return
+	var fiche: Dictionary = reglages["alentours"]
+	if engage:
+		noter("%d squelettes en vue fuient le lac" % bulle.faire_fuir(
+				Vector3(fiche["centre"][0], 0.0, fiche["centre"][1]), float(fiche["rayon_m"]), float(fiche["loin_des_yeux_m"])))
+	else:
+		bulle.laisser_revenir()
+		noter("les squelettes peuvent revenir au lac")
 
 
 # --- Les trois temps ------------------------------------------------------------------

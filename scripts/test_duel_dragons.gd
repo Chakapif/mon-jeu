@@ -20,7 +20,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -36,6 +36,7 @@ var _bavard := false
 var _tours_a_l_arc := 1
 var _avec := PackedStringArray()   # systèmes allumés en plus
 var _arme := "epee"
+var _ennemis := false
 var _poste: Variant = null    # pilote_dragons.gd, « poste »
 var _scene: Node
 var _heros: CharacterBody3D
@@ -66,6 +67,7 @@ func _lancer() -> void:
 		elif argument.begins_with("avec="):
 			_avec = argument.trim_prefix("avec=").split(",")
 		_bavard = _bavard or argument == "bavard"
+		_ennemis = _ennemis or argument == "ennemis"  # la vraie partie : ceux de la carte aussi
 	if _bavard:
 		root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
 			if "[duel]" in ligne:
@@ -115,8 +117,9 @@ func _ouvrir() -> void:
 	_evenement.reprise_imposee = true
 	_evenement._rendre("boss")
 	_evenement._rendre("dragon_volant")
-	for nom in ["Ennemis", "BulleEnnemis"]:
-		_scene.get_node(nom).process_mode = Node.PROCESS_MODE_DISABLED
+	if not _ennemis:
+		for nom in ["Ennemis", "BulleEnnemis"]:
+			_scene.get_node(nom).process_mode = Node.PROCESS_MODE_DISABLED
 	await _images(10)
 	_heros = get_first_node_in_group("joueur")
 	_boss = get_first_node_in_group("boss")
@@ -347,6 +350,60 @@ func _place() -> void:
 		print("     vraiment coincé : ", texte)
 	_verifier(debout > 1000 and fausses.is_empty(), "la place, sur %d endroits où l'on tient debout : %d où la mesure dit « rien de libre » à tort, %d où l'on est coincé" % [
 		debout, fausses.size(), coinces.size()])
+
+
+## Les squelettes postés au bord du lac fuient quand le combat commence, à la vue du joueur,
+## sans rien lui donner, et reviennent après, jamais sur lui.
+func _fuite() -> void:
+	var avant := _ennemis
+	_ennemis = true
+	await _ouvrir()
+	_ennemis = avant
+	var bulle: Node = get_first_node_in_group("postes_ennemis")
+	var centre := Vector3(100.0, 0.0, -105.0)
+	var rayon: float = _duel.reglages["alentours"]["rayon_m"]
+	var plats := func(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
+	var du_lac: Array = bulle._postes.filter(func(p) -> bool: return plats.call(p.transforme.origin, centre) < rayon)
+	_heros.global_position = _attaques._sol(Vector3(128.0, 5.0, -78.0)) + Vector3.UP * 0.1
+	_heros.reset_physics_interpolation()
+	for i in 240:
+		_personnage().restaurer_tout()
+		await physics_frame
+	var la: Array = du_lac.filter(func(p) -> bool: return is_instance_valid(p.noeud))
+	_verifier(du_lac.size() >= 3 and la.size() >= 3, "%d squelettes postés au bord du lac, %d en vue" % [du_lac.size(), la.size()])
+	var joueur := root.get_node("Joueur")
+	var experience: Variant = [joueur.personnage.niveau, joueur.personnage.experience, joueur.inventaire.pieces]
+	_attaques.etape = 1
+	_attaques.reprendre(0.0)
+	_evenement._regler_la_vie(_boss)
+	_boss.traquer()
+	var disparus_pres := 0
+	var suivis := {}
+	for i in 1500:
+		_personnage().restaurer_tout()
+		for p in la:
+			if is_instance_valid(p.noeud):
+				suivis[p.nom] = plats.call(p.noeud.global_position, _heros.global_position)
+			elif suivis.has(p.nom):
+				disparus_pres += int(suivis[p.nom] < float(_duel.reglages["alentours"]["loin_des_yeux_m"]) - 1.0)
+				suivis.erase(p.nom)
+		await physics_frame
+	var restent: Array = du_lac.filter(func(p) -> bool: return is_instance_valid(p.noeud) and plats.call(p.noeud.global_position, centre) < rayon)
+	_verifier(_duel.mene() and restent.is_empty(), "25 s après, plus aucun squelette à moins de %d m du lac (%d)" % [rayon, restent.size()])
+	_verifier(disparus_pres == 0, "aucun n'a disparu sous les yeux du joueur (%d)" % disparus_pres)
+	_verifier(du_lac.all(func(p) -> bool: return p.vivant), "aucun n'est compté comme mort")
+	_verifier(experience == [joueur.personnage.niveau, joueur.personnage.experience, joueur.inventaire.pieces], "ils ne laissent ni expérience ni argent")
+	# Le combat s'arrête : ils reviennent, mais pas sur le joueur.
+	_boss.subir_degats(100000000)
+	_heros.global_position = la[0].transforme.origin + Vector3.UP * 0.2
+	_heros.reset_physics_interpolation()
+	await _images(240)
+	var sur_lui: Array = du_lac.filter(func(p) -> bool: return is_instance_valid(p.noeud) and plats.call(p.transforme.origin, _heros.global_position) < 24.0)
+	_verifier(not du_lac.any(func(p) -> bool: return p.fuit) and sur_lui.is_empty(), "le combat fini, aucun ne réapparaît sur lui (%d)" % sur_lui.size())
+	_heros.global_position = _attaques._sol(Vector3(128.0, 5.0, -60.0)) + Vector3.UP * 0.1
+	await _images(300)
+	var revenus: int = du_lac.filter(func(p) -> bool: return is_instance_valid(p.noeud)).size()
+	_verifier(revenus >= 3, "il s'éloigne : %d sont revenus à leur poste" % revenus)
 
 
 ## Un coin de mur contre son flanc : elle voit le joueur à côté, mais ne charge pas sur place.
