@@ -1071,6 +1071,11 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `paume` | place du manche : vers les doigts, puis vers le creux de la main |
 | `doigts_degres` | pli des doigts, main pleine ou vide |
 | `appuis` | par os, distance jusqu'au bord du corps : il ne flotte ni ne s'enfonce |
+| `arme_au_dos` | où une arme rangée touche le dos (m, depuis le buste) ; sans elle, comme le chevalier |
+| `cape` | os de la cape et réglages de ses ressorts (`raideur`, `freinage`, `poids`), `corps` : ce qu'elle ne traverse pas, `dos` : comment un objet rangé la retient (`cape_heros.gd`) |
+
+Deux corps au choix : `rodeur`, et celui que nomme la clé `realiste` quand le système
+`heros_realiste` est allumé (carte d'essai seulement).
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 

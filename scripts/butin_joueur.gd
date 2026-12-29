@@ -523,7 +523,7 @@ func _montrer_equipement() -> void:
 		squelettes[0].add_child(attache)
 		var modele := ArmeEnMain.modele(objet)
 		if au_dos and emplacement == "arme":
-			ArmeEnMain.coucher_au_dos(modele)
+			ArmeEnMain.coucher_au_dos(modele, HerosVisible.arme_au_dos(_joueur, ArmeEnMain.PLACE_AU_DOS))
 		elif au_dos:
 			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS)
 		attache.add_child(modele)
