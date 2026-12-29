@@ -6,7 +6,7 @@
 	"lieu": null,
 	"commande": "/etoile",
 	"comment": "Écrire /etoile dans le terminal (Entrée), puis suivre la lumière jusqu'au cratère. Lever le bouclier quand le bord brille en or pâle ; sortir de la zone quand il rougeoie ; bouger sans arrêt sous les étoiles. Frapper quand il reste ouvert, après un coup paré ou un fracas manqué. Puis fouiller son corps.",
-	"trace": "\\[étoile\\] (tombe en|gardien vaincu)",
+	"trace": "\\[étoile\\] gardien (réveillé|vaincu)",
 	"reglages": [
 		{"nom": "Secondes entre deux étoiles, [0, 0] = jamais", "fichier": "scripts/bdd/data/pluie_d_etoiles.json", "cle": "entre_s"},
 		{"nom": "À quelle distance du héros elle tombe (m)", "fichier": "scripts/bdd/data/pluie_d_etoiles.json", "cle": "distance_m"},

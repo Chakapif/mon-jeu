@@ -125,7 +125,7 @@ func _point_sur(zones: Array) -> Vector3:
 
 
 func _frapper() -> void:
-	var loin := _a_plat(_lui.global_position - _heros.global_position).length() - _lui.rayon_corps
+	var loin: float = _a_plat(_lui.global_position - _heros.global_position).length() - _lui.rayon_corps
 	_regarder(_lui.global_position)
 	if loin > CONTACT:
 		Input.action_press("avancer")
