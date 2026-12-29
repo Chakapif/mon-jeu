@@ -359,10 +359,14 @@ func _variete() -> Dictionary:
 
 
 # Sculpté avec ses armes, il garde les gestes où ses deux mains les tiennent : ils sont réglés sur elles.
+# Un mage garde aussi son attente, le bâton droit devant lui.
 func _garde_son_geste(nom: String) -> bool:
-	return donnees.get("armes_dans_le_modele", false) \
-		and reglages_animation()["gestes_realistes"]["gestes_du_modele"].any(func(debut: String) -> bool:
-			return nom.begins_with(debut))
+	if not donnees.get("armes_dans_le_modele", false):
+		return false
+	var reglages: Dictionary = reglages_animation()["gestes_realistes"]
+	if nom.begins_with("Idle") and id_pnj in reglages["attente_du_modele"]:
+		return true
+	return reglages["gestes_du_modele"].any(func(debut: String) -> bool: return nom.begins_with(debut))
 
 
 func _maniere_de_bouger() -> String:
