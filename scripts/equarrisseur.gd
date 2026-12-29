@@ -19,7 +19,6 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const FACON := &"facon_de_mort"
 const DEPECE := &"depece"
-const GROUPE_A_ELLE := &"equarrisseur"
 const RECENSEMENT := 0.2  # s entre deux recherches de corps
 
 var _corps_proches: Array = []  # à dépecer, à moins de « vue_m »
@@ -38,7 +37,6 @@ func _init() -> void:
 
 func configurer(joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void:
 	super(joueur, dialogue, messages)
-	add_to_group(GROUPE_A_ELLE)
 	_tirage.randomize()
 	_donnees.coup_donne.connect(_sur_coup)
 	if dialogue != null:
@@ -83,7 +81,8 @@ func est_unique(corps: Node3D) -> bool:
 
 # --- Les corps à dépecer ------------------------------------------------------------
 
-func a_depecer(corps: Node) -> bool:
+# Sans type : le corps a pu être effacé depuis le dernier recensement.
+func a_depecer(corps) -> bool:
 	return is_instance_valid(corps) and corps.is_inside_tree() and not corps.is_queued_for_deletion() \
 		and corps.has_method("est_vivant") and not corps.est_vivant() and corps.get("butin") is Dictionary \
 		and corps.butin.is_empty() and corps.get("donnees") is Dictionary and not corps.has_meta(DEPECE) \
@@ -129,9 +128,9 @@ func corps_sous(point: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	var meilleur: Node3D = null
 	var ecart := float(reglages["rayon_clic_pixels"])
-	for corps: Node3D in _corps_proches:
+	for corps: Node3D in _corps_proches.filter(a_depecer):
 		var milieu := corps.global_position + Vector3.UP * 0.5
-		if camera == null or not a_depecer(corps) or not a_portee(corps) or camera.is_position_behind(milieu):
+		if camera == null or not a_portee(corps) or camera.is_position_behind(milieu):
 			continue
 		var rayon := camera.unproject_position(milieu).distance_to(
 			camera.unproject_position(milieu + camera.global_basis.x * corps.rayon_corps))

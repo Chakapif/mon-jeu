@@ -27,7 +27,8 @@ var _mot: Label
 
 
 static func habiller(noeud: Control, aspect: StringName) -> void:
-	if aspect in ThemeDB.get_project_theme().get_type_variation_list(noeud.get_class()):
+	var theme_du_jeu := ThemeDB.get_project_theme()
+	if theme_du_jeu != null and String(aspect) in theme_du_jeu.get_type_variation_list(noeud.get_class()):
 		noeud.theme_type_variation = aspect
 	elif noeud is PanelContainer:
 		var fond := StyleBoxFlat.new()

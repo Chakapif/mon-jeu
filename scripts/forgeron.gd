@@ -16,9 +16,6 @@ const PanneauChauffe := preload("res://scripts/panneau_chauffe.gd")
 const Butin := preload("res://scripts/butin.gd")
 const PORTE := "porté/"  # exemplaires.gd
 
-## [param reussie] : faux si la pièce n'a pas changé.
-signal terminee(emplacement: String, reussie: bool)
-
 var _place := ""      # emplacement de la pièce sur l'enclume
 var _piece := ""      # sa clé quand on a commencé
 var _recette := {}
@@ -143,9 +140,7 @@ func interrompre() -> void:
 	if not au_travail():
 		return
 	if geste.notes.is_empty():
-		var place := _place
 		_ranger()
-		terminee.emit(place, false)
 	else:
 		_finir(false)
 
@@ -168,7 +163,6 @@ func _finir(reussie: bool) -> void:
 	if not reussie:
 		debug.noter("metier", "forge ratée : %s (%s), coups %s" % [_piece, place, notes])
 		_messages.message("Raté : la moitié des matières est perdue, la pièce est intacte", RATE)
-		terminee.emit(place, false)
 		return
 	var neuve := apres(_piece, une)
 	_changer(place, neuve)
@@ -180,7 +174,6 @@ func _finir(reussie: bool) -> void:
 	_son("butin", _enclume)
 	_annoncer_le_rang(Metiers.gagner(self, metier, int(une["points"])))
 	get_node("/root/Sauvegarde").demander_sauvegarde()
-	terminee.emit(place, true)
 
 
 func _payer(id: String, nombre: int) -> void:
