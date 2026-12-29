@@ -94,11 +94,11 @@
 			"astre": {
 				"azimut_deg": 292.0,
 				"hauteur_deg": 19.0,
-				"couleur": "b4c6ea",
+				"couleur": "cbd0d6",
 				"energie": 1.15
 			},
 			"ambiante": {
-				"couleur": "4d5b78",
+				"couleur": "565d69",
 				"energie": 0.75
 			},
 			"brume": {
@@ -134,8 +134,8 @@
 				"mur_large": 1.2
 			},
 			"sable": {
-				"clair": "8d867b",
-				"sombre": "514d49",
+				"clair": "96876f",
+				"sombre": "574b3e",
 				"poussiere": "98938b",
 				"envol": "8b93a3",
 				"relief": 1.0
