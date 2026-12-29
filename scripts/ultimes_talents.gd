@@ -10,6 +10,7 @@ extends "res://scripts/ultimes.gd"
 ##                        ennemi du cône, jamais plus : seul face à un boss, elle ne fait
 ##                        pas trois fois plus mal ;
 ##                        ni autre attaque ni autre sort, mais il court, pare et esquive
+##                        Dégâts des deux pluies : regle_ultimes.gd
 ##   pluie_meteores_mage  le cercle se place pendant l'incantation, puis ne bouge plus ;
 ##                        chaque point de chute se voit avant (meteore_du_heros.gd)
 ## Ce qu'on voit d'autre est dans signes_ultimes.gd, qui suit les signaux.
@@ -23,6 +24,7 @@ const Meteore := preload("res://scripts/meteore_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Rafale := preload("res://scripts/geste_de_rafale.gd")
 const Signes := preload("res://scripts/signes_ultimes.gd")
+const RegleUltimes := preload("res://scripts/regle_ultimes.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 ## En réaliste, là où beaux_sorts.gd est en place. Chargé seulement là.
 const SIGNES_REELS := "res://scripts/sorts_heros/signes_ultimes.gd"
@@ -47,8 +49,12 @@ const SABLE := Color(0.86, 0.79, 0.62, 0.2)
 const CRAIE := Color(0.95, 0.89, 0.74, 0.7)
 
 var _centre := Vector3.ZERO  # du cercle des météores
+var _rayon_du_cercle := 0.0  # gardé : les derniers tombent après la fin du sort
+var _force := 0.0            # dégâts d'un coup sur la cible principale, fixés au lancement
+var _principale: Node3D      # elle prend tout ; les autres, une part
 var _pris := {}              # combien de météores chacun a déjà pris
 var _file: Array = []        # ceux qui attendent leur flèche de cette salve ; null : perdue
+var _servis: Array = []      # les ennemis de cette salve
 var _entre_deux := 0.0       # secondes entre deux flèches de cette salve
 var _en_rafale := false      # son geste de tir tourne
 
@@ -90,9 +96,14 @@ func commencer(capacite: Dictionary) -> void:
 			_donnees.personnage.force_du_moment = facteur_degats()
 		FLECHES:
 			_retenir_l_arme(_restant)
+			_force = RegleUltimes.total(_combat) / int(_capacite["par_ennemi"])
+			_principale = null
 		METEORES:
 			_centre = _devant_lui(_capacite)
+			_rayon_du_cercle = float(_capacite["rayon"])
 			_pris = {}
+			_force = RegleUltimes.total(_combat) / int(_capacite["par_ennemi"])
+			_principale = null
 	_noter("%s : %.0f s" % [NOMS[en_cours()], _restant])
 	commence.emit(en_cours())
 
@@ -148,6 +159,7 @@ func _une_fleche(direction: Vector3) -> void:
 		return
 	if _file.is_empty():
 		_file = _dans_le_cone(direction)
+		_servis = _file.duplicate()
 		while _file.size() < FLECHES_MIN:
 			_file.append(null)
 		_entre_deux = float(_capacite["salve_s"]) / _file.size()
@@ -165,7 +177,7 @@ func _decocher(direction: Vector3, cible: Node3D) -> void:
 	if cible != null:
 		fleche.cible = cible
 		fleche.distance_guidee = float(_capacite["portee"]) * 2.0
-		fleche.degats = _pouvoirs.degats(int(_capacite["degats"]), _capacite)
+		fleche.degats = roundi(_force * _part_de(cible, _servis))
 		fleche.sort = _capacite["id"]
 		fleche.coup_porte.connect(_combat.coup_porte.emit)
 		direction = (cible.global_position + Vector3.UP - depart).normalized()
@@ -258,10 +270,30 @@ func _lacher(but: Vector3) -> void:
 	var meteore := Meteore.new()
 	meteore.fiche = _capacite
 	meteore.pris = _pris
-	meteore.force = _pouvoirs.degats(int(_capacite["degats"]), _capacite)
+	meteore.force = _force
+	meteore.part_de = _part_sous_le_cercle
 	meteore.coup_porte.connect(_combat.coup_porte.emit)
 	meteore.position = but
 	_joueur.get_parent().add_child(meteore, true)
+
+
+# --- Ce que chacun prend ----------------------------------------------------------------
+
+# 1 pour la cible principale : celle du joueur si elle est de [param tous], sinon la première.
+func _part_de(ennemi: Node3D, tous: Array) -> float:
+	if not is_instance_valid(_principale) or not _principale.est_vivant() or not _principale in tous:
+		var choisie: Node3D = _combat._cible_du_clic()
+		_principale = choisie if choisie in tous else (tous[0] if not tous.is_empty() else ennemi)
+	return 1.0 if ennemi == _principale else RegleUltimes.part_d_un_autre(tous.size() - 1)
+
+
+# Dans le cercle des météores, du plus près du milieu au plus loin.
+func _part_sous_le_cercle(ennemi: Node3D) -> float:
+	var dedans: Array = get_tree().get_nodes_in_group("ennemis").filter(func(e: Node3D) -> bool:
+		return e == ennemi or e.est_vivant() and Explosion.distance_au_corps(_centre + Vector3.UP, e) <= float(_rayon_du_cercle))
+	dedans.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(_centre) < b.global_position.distance_squared_to(_centre))
+	return _part_de(ennemi, dedans)
 
 
 # --- Ce qu'on voit au sol ------------------------------------------------------------

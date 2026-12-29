@@ -9,6 +9,10 @@ extends "res://scripts/test_frappes_talents.gd"
 const MeteoreDuHeros := preload("res://scripts/meteore_du_heros.gd")
 const FICHE_ULTIMES := "res://scripts/bdd/data/fiches_essais/ultimes_talents.json"
 const ULTIMES := {"geant": "geant_chevalier", "pluie_fleches": "pluie_fleches_elfe", "pluie_meteores": "pluie_meteores_mage"}
+const REGLE := "res://scripts/regle_ultimes.gd"
+## Arme, coup ultime, distance de la cible, secondes jusqu'à son dernier coup, sorts de base.
+const PUISSANCES := [["arc", "pluie_fleches_elfe", 9.0, 9.0, ["coup_puissant"]], ["baton", "pluie_meteores_mage", 12.0, 7.5, ["boule_de_feu", "foudre"]],
+	["epee", "geant_chevalier", 2.0, 10.0, ["coup_puissant"]]]
 const BRANCHES := {"guerrier": "geant", "elfe": "pluie_fleches", "mage": "pluie_meteores"}
 ## Talent de rang 4 : la fiche et le nombre qu'il change, puis ce que ce nombre devient.
 const RANGS := {"geant_tenace": ["geant_chevalier", "duree", 14.0], "tempete": ["pluie_fleches_elfe", "duree", 4.8],
@@ -22,7 +26,8 @@ func _lancer() -> void:
 	root.get_node("Joueur").coup_donne.connect(_compter)
 	await _derouler(FICHE_ULTIMES, 4, [["jeu", _nulle_part_ailleurs], ["jeanzantest", _nulle_part_ailleurs],
 		["donnees", _les_talents], ["geant", _geant], ["fleches", _pluie_de_fleches], ["pendant", _pendant_les_fleches], ["coupee", _la_rafale_coupee],
-		["meteores", _pluie_de_meteores], ["cercle", _le_cercle], ["mort", _mort_en_plein_ultime], ["reste", _plus_rien]])
+		["meteores", _pluie_de_meteores], ["cercle", _le_cercle], ["mort", _mort_en_plein_ultime], ["puissance", _puissance],
+		["groupe", _contre_un_groupe], ["reste", _plus_rien]])
 
 
 func _compter(cible: Node3D, sort: String, _voulu: int, _pris: int, _evite: String, _critique: bool) -> void:
@@ -111,7 +116,7 @@ func _geant() -> void:
 	_au_journal("géant : 10 s")
 	await _secondes(0.6)
 	_verifier(chevalier.scale.x > 1.3 and bras.spring_length > recul, "il grandit, la caméra recule (%.2f)" % chevalier.scale.x)
-	_verifier(absi(_force() - roundi(force * 1.5)) <= 1, "dégâts × 1,5 (%d au lieu de %d)" % [_force(), force])
+	_verifier(absi(_force() - roundi(force * 2.2)) <= 1, "dégâts × 2,2 (%d au lieu de %d)" % [_force(), force])
 	var moins := _vie_perdue(func() -> void: _combat.recevoir_degats(200, true))
 	_verifier(absi(moins * 2 - recus) <= 2, "dégâts reçus divisés par 2 (%d au lieu de %d)" % [moins, recus])
 	moins = _vie_perdue(func() -> void: _combat.recevoir_part_de_vie(0.2))
@@ -335,6 +340,72 @@ func _le_cercle() -> void:
 	await _images(3)
 	_verifier(not _combat.incante() and _ultime() == "" and _des_talents.ultimes._zone.is_empty() and _combat.stats.mana_courante >= mana,
 		"il bouge : tout s'annule, sans rien payer")
+
+
+# --- Ce qu'ils valent (regle_ultimes.gd) ----------------------------------------------------------
+
+# Douze secondes d'attaques normales, puis le coup ultime, sur la même cible qui ne meurt pas.
+func _puissance() -> void:
+	print("-- Ce que vaut un coup ultime, en secondes d'attaques normales --")
+	for cas: Array in PUISSANCES:
+		await _armer(cas[0])
+		var vise := _poser(_face_a_lui(cas[2]))
+		await _images(5)
+		var normal := await _en_attaquant(vise, 12.0, cas[4]) / 12.0
+		_combat.get_node("CoupAutomatique").engagee = false
+		await _secondes(1.5)
+		_combat._recharges.clear()
+		_donnees.personnage.restaurer_tout()
+		var avant := _perdus(vise)
+		_combat.lancer(cas[1])
+		var gagne := 0.0
+		if cas[1] == "geant_chevalier":
+			gagne = await _en_attaquant(vise, 10.0, cas[4]) - normal * 10.0
+		else:
+			await _secondes(cas[3])
+			gagne = _perdus(vise) - avant
+		var fiche := Catalogue.obtenir_capacite(cas[1])
+		print("MESURE %s : attaques normales %.0f par seconde ; coup ultime %.0f en %.1f s, soit %.0f par seconde ; il vaut %.1f s d'attaques normales" % [
+			fiche["nom"], normal, gagne, fiche["duree"], gagne / float(fiche["duree"]), gagne / maxf(normal, 1.0)])
+		if ResourceLoader.exists(REGLE):
+			var secondes: float = load(REGLE).nombres()["secondes"]
+			_verifier(gagne / normal > secondes * 0.7 and gagne / normal < secondes * 1.5, "%s : à peu près %.0f s d'attaques normales (%.1f)" % [fiche["nom"], secondes, gagne / normal])
+
+
+# Ce que perd [param vise] en tant de secondes, tout lancé dès que c'est prêt.
+func _en_attaquant(vise: Node3D, secondes: float, sorts: Array) -> float:
+	_joueur.get_node("Ciblage").choisir(vise)
+	_combat.get_node("CoupAutomatique").engagee = true
+	var avant := _perdus(vise)
+	for i in roundi(secondes * 60.0):
+		if i % 60 == 0:
+			_combat.stats.restaurer_mana(1000)
+		if not _combat.en_action() and not _combat.incante():
+			for id: String in sorts:
+				if _combat.recharge_restante(id) <= 0.0 and _combat.lancer(id):
+					break
+		await physics_frame
+	return float(_perdus(vise) - avant)
+
+
+# La cible choisie prend tout ; les autres, une part, et tous ensemble pas plus que la limite.
+func _contre_un_groupe() -> void:
+	print("-- Contre un groupe --")
+	var regle: GDScript = load(REGLE)
+	for degres: Array in [[0.0, 15.0, -15.0], [0.0, 8.0, -8.0, 16.0, -16.0, 24.0, -24.0, 31.0]]:
+		await _armer("arc")
+		var tous: Array = degres.map(func(d: float) -> Node3D: return _poser(_face_a_lui(9.0, d)))
+		await _images(5)
+		_joueur.get_node("Ciblage").choisir(tous[1])
+		_combat.lancer("pluie_fleches_elfe")
+		await _secondes(4.2)
+		var part: float = regle.part_d_un_autre(tous.size() - 1)
+		var plein := float(_perdus(tous[1]))
+		var autres := 0.0
+		for e: Node3D in tous:
+			autres += 0.0 if e == tous[1] else _perdus(e) / maxf(plein, 1.0)
+		_verifier(plein > 0.0 and absf(autres - part * (tous.size() - 1)) < 0.35 * part * (tous.size() - 1),
+			"%d ennemis : les autres prennent %.0f %% chacun (%.2f fois la cible en tout, %.2f voulu)" % [tous.size(), part * 100.0, autres, part * (tous.size() - 1)])
 
 
 # --- La mort, la carte quittée --------------------------------------------------------------------
