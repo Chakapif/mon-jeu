@@ -15,7 +15,7 @@ const Pilote := preload("res://scripts/lieux/feux/pilote_feux.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_feux.json"
-const PARTIES := ["autres_cartes", "place", "torche", "bois", "etouffe", "gardes", "brule", "ronde", "mort", "pilote", "moyen", "maladroit", "journal"]
+const PARTIES := ["autres_cartes", "place", "touche", "torche", "bois", "etouffe", "gardes", "brule", "ronde", "mort", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
 const COUP := 400  # un vrai coup, avant son armure
@@ -201,6 +201,27 @@ func _tester_place() -> void:
 	var gardes: Array = _lieu.buchers.filter(func(b: Node3D) -> bool: return b.garde != null)
 	_verifier(gardes.size() == 3 and gardes.all(func(b: Node3D) -> bool:
 		return b.garde.is_on_floor() and b.garde.global_position.distance_to(b.global_position) < 5.0), "trois gardes, debout près de leur feu")
+
+
+# La vraie touche F, dès la première torche : le test n'a rien préparé, c'est au lieu de le faire.
+func _tester_touche() -> void:
+	await _neuf()
+	_sans_gardes()
+	_joueur.get_node("Porteur").free()
+	await _images(10)
+	await _appuyer_sur_f()
+	_porteur = Porteur.de(_joueur)
+	_verifier(_porteur.porte() == _lieu.torche and _lieu.etape == "course", "F prend la toute première torche")
+	await _appuyer_sur_f()
+	_verifier(_porteur.porte() == null and _lieu.torche.libre(), "F la pose")
+
+
+func _appuyer_sur_f() -> void:
+	for presse: bool in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
+		touche.pressed = presse
+		Input.parse_input_event(touche)
+		await _images(6)
 
 
 func _tester_torche() -> void:

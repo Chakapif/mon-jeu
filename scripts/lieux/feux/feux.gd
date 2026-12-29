@@ -43,7 +43,8 @@ func _preparer() -> void:
 		bucher.global_position = _au_sol(to_global(Vector3(place["x"], 0.0, place["z"])))
 		buchers.append(bucher)
 		_ouvrir_une_clairiere(bucher.global_position)
-		ZoneACliquer.poser(bucher, Vector3(3.4, 3.4, 3.4), 4.4, _ce_qu_on_lit.bind(bucher), _prendre_une_torche.bind(bucher))
+		ZoneACliquer.poser(bucher, Vector3(3.4, 3.4, 3.4), 4.4, _ce_qu_on_lit.bind(bucher), _prendre_une_torche.bind(bucher)) \
+			.add_to_group(Porteur.SOURCES)
 	Navigation.refaire(self)
 	_image = Torche.new()
 	torche = ObjetPorte.creer("torche", _image)
@@ -150,6 +151,8 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 
 
 func _vivre(delta: float) -> void:
+	if heros != null:
+		Porteur.de(heros)  # dès qu'il est là : sans lui, F ne prendrait pas la première torche
 	_oublier_les_disparus()
 	match etape:
 		"ronde":
