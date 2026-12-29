@@ -605,6 +605,9 @@ combat : `/lieu sauron`, ou `/sauron`. Accents et petites fautes compris. Une co
 déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue rangée : fiches
 « hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
 
+`/souris` prend, déplace et tourne (molette) ce qui est posé, avec un aperçu vert ou rouge (`scripts/souris_maquette.gd`,
+test : `scripts/test_souris_maquette.gd`).
+
 Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maquette.json`) :
 `/poser maison` au point visé, `/poser maison 24 16 2` (façade, profondeur, étages, en mètres, 24 m et deux
 étages au plus), `/poser maison max`, `/poser maison x=26 z=159 angle=90` à un endroit précis, `/retirer`
