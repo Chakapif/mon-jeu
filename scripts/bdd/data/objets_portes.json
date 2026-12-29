@@ -1,0 +1,20 @@
+{
+	"_lisez_moi": "Ce qui se porte à la main du bouclier (scripts/lieux/porteur.gd et objet_porte.gd), carte d'essai. « commun » : le geste et le vol. Un objet par ligne : « nom » pour le texte du clic, « lancer_m » la distance d'un appui bref, « vers_la_cible » : cet appui bref vise l'ennemi désigné, « main » sa place dans la main, « pose » sa tenue une fois au sol (m et degrés). Valeurs provisoires : le game designer tranche.",
+	"commun": {
+		"portee_m": 2.8,
+		"appui_long_s": 0.2,
+		"portee_du_lancer_m": 16.0,
+		"vitesse": 20.0,
+		"gravite": 22.0,
+		"duree_min_s": 0.35,
+		"hauteur_depart": 1.6,
+		"geste_s": 0.4,
+		"chute_s": 0.25,
+		"apercu_rayon_m": 0.6
+	},
+	"couronne": {
+		"nom": "la couronne", "lancer_m": 9.0, "vers_la_cible": false,
+		"main": {"position": [0.0, 0.06, 0.0], "rotation_degres": [70.0, 0.0, 0.0]},
+		"pose": {"hauteur_m": 0.03, "rotation_degres": [0.0, 0.0, 0.0]}
+	}
+}
