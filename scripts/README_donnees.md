@@ -1124,6 +1124,27 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 Deux corps au choix : `rodeur`, et celui que nomme la clé `realiste` quand le système
 `heros_realiste` est allumé (carte d'essai seulement).
 
+## L'œuf de dragon (`oeuf_dragon.json`)
+
+`oeuf_de_la_carte.gd` suit l'œuf, de la chute du dragon volant à l'éclosion ;
+`dragon_allie.gd` est le dragon qui en sort. L'étape (`porte`, `couve`, `petit`, `grand`)
+et le temps qui reste sont dans la partie (`joueur.gd`, `dragon`). Dans `oeuf_dragon.json` :
+
+- `oeuf` : le temps devant le feu, la distance pour agir, le modèle
+  (fabriqué par nous), sa hauteur et sa `lueur`, froid puis brûlant ;
+- `feux` : où sont les feux de camp ;
+- `grandit` : le temps, et l'envergure au début et à la fin ;
+- `modele` : la scène, son envergure et la hauteur du corps à l'échelle 1, l'os de la gueule, et
+  ses `gestes` (clip, vitesse) : `vol`, et `repos` s'il sait se tenir au sol (il se pose alors
+  quand le héros s'arrête) ;
+- `suit` : sa place à côté du héros ;
+- `monte` : vitesses, plafond, distance gardée avec les îles fermées, place du héros ;
+- `souffle` : sa part des dégâts du héros, son attente, sa portée.
+
+En selle, `vol_plane.gd` est dans l'état `MONTURE` : c'est la monture qui déplace le héros
+(`conduire`), et `combat_joueur.gd` lui passe toutes les touches de sorts (`attaquer`).
+Une autre monture n'a qu'à répondre à ces fonctions et appeler `enfourcher(self)`.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
