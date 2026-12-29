@@ -11,7 +11,7 @@ const DOSSIER := "res://assets/habitants/"
 ## Ce que la table des apparences a le droit de changer.
 const APPARENCE := ["modele", "animations", "lueur"]
 const TRIANGLES_MAX := 33000
-## Gaspard, voulu comme sur l'image choisie, en fait 38 559 : on ne le simplifie pas de près. Il a sa version simple au loin.
+## Gaspard, voulu comme sur l'image choisie, en fait 39 758 : on ne le simplifie pas de près. Il a sa version simple au loin.
 const TRIANGLES_MAX_DE := {"pnj_marchand": 40000}
 ## Taille d'un habitant, de la terre au sommet (m) : le héros en fait 2,16.
 const TAILLE := Vector2(1.85, 2.45)
