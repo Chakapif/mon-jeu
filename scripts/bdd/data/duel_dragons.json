@@ -79,8 +79,8 @@
 	"_entre_eux": "« plancher_part » : un dragon ne tombe jamais sous cette part de sa vie par les coups de l'autre. « feu_tous_les_s » : à quel rythme on regarde si Cethiel traverse un feu. « breche_m » : rayon du trou qu'elle y fait. « blessure_s » : combien de temps sa plaie brûle. « meme_coup_s » : les flammes d'un piqué allumées sous elle depuis moins longtemps font partie du piqué.",
 	"entre_eux": { "plancher_part": 0.1, "feu_tous_les_s": 0.1, "breche_m": 5.0, "breche_en_charge_ouvre_s": 3.0, "blessure_s": 6.0, "meme_coup_s": 1.5 },
 
-	"_roche": "Hors ouverture, la roche de Cethiel ne laisse passer que cette part des coups du joueur. « choc_s » : étourdie après une charge finie dans un rocher ou un mur, roche ouverte « choc_ouvre_s ».",
-	"roche": { "part_fermee": 0.25, "choc_s": 2.5, "choc_ouvre_s": 4.0 },
+	"_roche": "Hors ouverture, la roche de Cethiel ne laisse passer que cette part des coups du joueur. « choc_s » : étourdie après une charge finie dans un rocher ou un mur, roche ouverte « choc_ouvre_s ». Il lui faut « elan_m » mètres d'élan : collée au mur, rien ne s'ouvre.",
+	"roche": { "part_fermee": 0.25, "choc_s": 2.5, "choc_ouvre_s": 4.0, "elan_m": 5.0 },
 
 	"_griffes": "Entre deux attaques, au contact et devant elle. « annonce_s » : le geste et la trace au sol avant le coup.",
 	"griffes": { "annonce_s": 0.8, "intervalle_s": 5.0 },
