@@ -217,6 +217,7 @@ func _raccorder_boutique() -> void:
 func _une_seule_fenetre() -> void:
 	$Dialogue.conversation_ouverte.connect(_fermer_les_autres.bind($Dialogue))
 	$Dialogue.commerce_demande.connect(_fermer_les_autres.bind($Boutique).unbind(1))
+	$Dialogue.enchanteur_demande.connect(_fermer_les_autres.bind(null).unbind(1))
 	$Carte.ouverte.connect(_fermer_les_autres.bind($Carte))
 	$Hud.panneau_ouvert_change.connect(func() -> void:
 		if $Hud.panneau_ouvert != null:
@@ -233,7 +234,7 @@ func _fermer_les_autres(ouverte: Node) -> void:
 	for fenetre in get_tree().get_nodes_in_group("fenetres_ouvertes"):
 		if fenetre.has_method("fermer"):
 			fenetre.fermer()
-		elif ouverte in [$Dialogue, $Boutique]:  # F1 et F2 : au même endroit de l'écran
+		elif ouverte not in [$Carte, $Hud]:  # F1 et F2 : au même endroit de l'écran
 			fenetre.basculer()
 
 
