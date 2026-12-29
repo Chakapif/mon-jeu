@@ -34,7 +34,11 @@ const Moments := preload("res://scripts/duel_dragons/moments_dragons.gd")
 const Vol := preload("res://scripts/duel_dragons/vol_vorndrak.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
+<<<<<<< HEAD
 const CoupDonne := preload("res://scripts/coup_donne.gd")
+=======
+const Calques := preload("res://scripts/calques.gd")
+>>>>>>> chantier-dragons-une-boucle-3
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const RochersDeRage := preload("res://scripts/duel_dragons/rochers_de_rage.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
@@ -435,6 +439,30 @@ func mene_cethiel() -> bool:
 	return _a_deux or seule()
 
 
+# Où il se tient, retiré : là où rien, ni île ni pont ni tour, ne le cache au joueur pendant
+# qu'il tourne. À égalité, vers le milieu de la carte.
+func _ciel_degage() -> Vector3:
+	var fiche: Dictionary = reglages["retrait"]
+	var dragon: Node3D = attaques._dragon
+	var oeil := joueur.global_position + Vector3.UP * 2.0
+	var dedans := (joueur.global_position * Vector3(-1, 0, -1)).normalized()
+	var choisi := Vector3.ZERO
+	var meilleur := -INF
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var ecart := sens * float(fiche["loin_m"]) + Vector3.UP * float(fiche["haut_m"])
+		var vus := 0
+		for k in 8:
+			var ici := oeil + ecart + Vector3.UP * dragon.hauteur + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 8.0) * dragon.rayon
+			vus += int(joueur.get_world_3d().direct_space_state.intersect_ray(
+					PhysicsRayQueryParameters3D.create(oeil, ici, Calques.OBSTACLES, [joueur.get_rid()])).is_empty())
+		var note := vus + sens.dot(dedans) * 0.5
+		if note > meilleur:
+			meilleur = note
+			choisi = ecart
+	return choisi
+
+
 func _se_retirer(delta: float) -> void:
 	var la: bool = combat.situation == combat.Situation.VIVANT and is_instance_valid(combat.cible)
 	var fiche: Dictionary = reglages["retrait"]
@@ -448,8 +476,7 @@ func _se_retirer(delta: float) -> void:
 				attaques._entrer(attaques.Phase.REMONTEE)
 			_retire = true
 			_retire_s = 0.0
-			var loin := joueur.global_position * Vector3(-1, 0, -1)  # vers le milieu de la carte
-			_au_large = (loin.normalized() if loin.length() > 1.0 else Vector3.BACK) * float(fiche["loin_m"]) + Vector3.UP * float(fiche["haut_m"])
+			_au_large = _ciel_degage()
 			attaques._jouer_son("rugissement", attaques._dragon.corps().global_position)
 			noter("Vorndrak se retire, blessé : Cethiel est seule")
 			if est_la("cethiel"):

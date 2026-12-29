@@ -35,6 +35,7 @@ var _bouclier := JAMAIS
 var _dashait := false
 var _parait := false
 var _phase := 0.0
+var _de_pres := false             # au corps à corps : des pierres deux fois plus petites
 var _suite := Suite.RIEN
 var _temps := 0.0
 var _depuis_ou: Array[Vector3] = []
@@ -165,7 +166,10 @@ func eventail(joueur: Node3D) -> Array[Vector3]:
 		if devant:
 			postes.append(but + vers * reglage("approche_m") + cote * rang * 1.5 + Vector3.UP * (1.6 - absf(rang) * 0.35))
 		else:
-			postes.append(but + cote * rang * 1.1 + Vector3.UP * (2.6 - absf(rang) * 0.45))
+			# Écartées sur les côtés : entre elles, on voit la tête et les pattes du dragon.
+			var large := rang * 0.7 + signf(rang) * 1.7
+			postes.append(but + cote * large + Vector3.UP * (3.0 if rang == 0.0 else 2.3 - absf(rang) * 0.5))
+	_de_pres = not devant
 	return postes
 
 
@@ -256,19 +260,21 @@ func _dorer(force: float, plein: bool) -> void:
 	var milieu := Vector3.ZERO
 	for i in runes._runes.size():
 		var gravure: ShaderMaterial = runes._gravures[i]
+		# C'est le signe qui brille, pas la pierre : l'or reste de l'or, et la rune se lit.
 		gravure.set_shader_parameter("braise", _or)
-		gravure.set_shader_parameter("coeur", _vif)
-		gravure.set_shader_parameter("chaud", lerpf(0.5, 3.2, force) + (1.6 if plein else 0.0))
-		runes._runes[i].scale = Vector3.ONE * float(runes._reglages["taille_m"]) * (lerpf(1.2, 1.5, force) if not plein else 1.75)
+		gravure.set_shader_parameter("coeur", _or.lerp(_vif, 0.35))
+		gravure.set_shader_parameter("chaud", lerpf(reglage("or_eteint"), reglage("or_vif"), force))
+		var grandeur := (lerpf(1.15, 1.35, force) if not plein else 1.5) * (0.5 if _de_pres else 1.0)
+		runes._runes[i].scale = Vector3.ONE * float(runes._reglages["taille_m"]) * grandeur
 		var halo: MeshInstance3D = runes._halos[i]
 		halo.visible = true
-		halo.material_override.albedo_color = Color(_or, lerpf(0.12, 0.75, force) if not plein else 1.0)
+		halo.material_override.albedo_color = Color(_or, lerpf(0.05, 0.22, force) if not plein else 0.35)
 		runes._braises[i].emitting = true
 		runes._braises[i].mesh.material.albedo_color = Color(_vif, 0.95)
 		milieu += runes._runes[i].global_position / runes._runes.size()
 	_lampe.visible = true
 	_lampe.global_position = milieu
-	_lampe.light_energy = reglage("lampe") * (force if not plein else 1.4)
+	_lampe.light_energy = reglage("lampe") * force
 
 
 ## La braise revient, et le dragon garde ses runes éteintes.
