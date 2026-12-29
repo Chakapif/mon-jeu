@@ -12,7 +12,7 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ##
 ## Selon la distance du héros : au-delà de « loin_m », la foudre tombe encore, sans annonce au
 ## sol ; au-delà de « dort_au_dela_m », plus rien ne se calcule, il ne reste que le nuage. Y
-## mourir en combat ne fait rien perdre (« mort_gratuite », lu par retour_sur.gd).
+## mourir coûte comme partout, sauf si « mort_gratuite » (orages.json) dit le contraire.
 ##
 ## Ce que la foudre choisit, dans l'ordre : la lance dans sa fente ; celui qui la porte, à la
 ## fin ; la dernière plantée ; sinon une lance ou une pierre, chacune son tour.
@@ -126,7 +126,7 @@ func _entrer_dans(nouvelle: String, avant: String) -> void:
 			_barre.definir(gardien.personnage.obtenir_nom(), gardien.pv_max)
 			_barre.actualiser(gardien.personnage.obtenir_pv())
 			_barre.visible = true
-			_ouvrir_la_mort_gratuite()
+			_lever_la_protection()
 			gardien.commencer(heros)
 		"calme":
 			_retirer_l_annonce()
@@ -139,7 +139,7 @@ func _entrer_dans(nouvelle: String, avant: String) -> void:
 
 
 # Il se réveille : la protection de l'arrivée tombe, sinon ses premiers coups ne compteraient pas.
-func _ouvrir_la_mort_gratuite() -> void:
+func _lever_la_protection() -> void:
 	if fiche["mort_gratuite"]:
 		add_to_group(MORT_GRATUITE)
 	var abri: Node = get_tree().get_first_node_in_group("retour_sur")

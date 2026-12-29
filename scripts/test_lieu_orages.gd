@@ -12,7 +12,7 @@ const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const LIEU := "res://scenes/essais/cercle_des_orages.tscn"
-const PARTIES := ["cartes", "seule", "loin", "ricoche", "revers", "plantee", "imprudent", "jette", "fente", "quitte", "calme", "combats", "fautifs"]
+const PARTIES := ["cartes", "seule", "loin", "ricoche", "revers", "plantee", "imprudent", "jette", "fente", "quitte", "calme", "mort", "combats", "fautifs"]
 const PAS := 1.0 / 60.0
 
 var _nb := 0
@@ -310,7 +310,6 @@ func _quitte() -> void:
 		"parti : il redevient pierre, entier")
 	await _attendre(1.0)
 	_verifier(_lieu._en_main() == null, "la lance ne sort pas du cercle")
-	_verifier(not _lieu.is_in_group("mort_gratuite"), "hors du combat, la mort redevient ordinaire")
 
 
 # Gagné une fois, le lieu reste changé.
@@ -322,6 +321,39 @@ func _calme() -> void:
 	_lieu.passer_a("orage")
 	await _attendre(5.0)
 	_verifier(is_instance_valid(_lieu.gardien) and _lieu.etape == "orage", "la commande remet l'orage et son gardien")
+
+
+# Mourir ici coûte exactement ce que coûte une mort loin de tout, et ramène au même endroit.
+func _mort() -> void:
+	var depart := Marker3D.new()
+	depart.name = "SpawnPoint"
+	depart.position = Vector3(LieuVivant.lire("orages")["x"], 0.1, LieuVivant.lire("orages")["z"] + 60.0)
+	_monde.add_child(depart)
+	var abri: Node = load("res://scripts/retour_sur.gd").new()
+	_monde.add_child(abri)
+	var retour := _heros.get_node("RetourAuSpawn")
+	for en_combat: bool in [false, true]:
+		var ou := "en combat" if en_combat else "loin de tout"
+		if en_combat:
+			await _neuf()
+			abri.proteger("test")
+			_heros.global_position = _lui.global_position + Vector3(0.0, 0.1, 6.0)
+			await _jusqu_a(func() -> bool: return _lieu.engage, 5.0)
+			_verifier(_lieu.engage and not root.get_node("Joueur").personnage.repit, "il se réveille : la protection de l'arrivée tombe")
+		else:
+			await _neuf()
+		Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+		root.get_node("Joueur").personnage.modifier_pv(-1000000)
+		await _attendre(0.2)
+		_verifier(retour._perdue and not abri.mort_gratuite(), "%s : la mort fait perdre la partie" % ou)
+		retour._perdue = false  # la carte se rechargerait ; ici, seul le retour nous intéresse
+		Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+		await _jusqu_a(func() -> bool: return _combat.est_vivant() and not retour.en_cours(), 20.0)
+		await _attendre(0.5)
+		_verifier(_heros.global_position.distance_to(depart.position) < 1.5,
+			"%s : il revient au départ (à %.1f m)" % [ou, _heros.global_position.distance_to(depart.position)])
+	abri.free()
+	depart.free()
 
 
 func _un_combat(style: String, graine: int, rate := 0.0, limite := 360.0) -> Dictionary:
