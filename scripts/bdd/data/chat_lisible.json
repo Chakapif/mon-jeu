@@ -73,6 +73,7 @@
 		"chateau": {"famille": "lieux", "exemple": "/chateau 10", "systeme": "assauts"},
 		"rocher": {"famille": "lieux", "hors_essai": true, "au_sol": true, "exemple": "/rocher", "systeme": "rochers_roulants"},
 		"meteorite": {"famille": "lieux", "exemple": "/meteorite ici", "systeme": "meteorites"},
+		"etoile": {"famille": "lieux", "exemple": "/etoile", "systeme": "pluie_d_etoiles", "phrase": "fait tomber une étoile près de toi : son gardien laisse du fer d'étoile", "groupe": "appeler", "mots": {"etoile": "/etoile"}},
 
 		"etat": {"famille": "personnage", "exemple": "/etat", "systeme": "actions_essai"},
 		"heros": {"famille": "personnage", "exemple": "/heros niveau=12", "systeme": "actions_essai"},

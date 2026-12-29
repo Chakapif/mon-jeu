@@ -838,5 +838,33 @@
 		"portee_attaque": 2.2, "distance_detection": 25.0, "distance_abandon": 0.0, "vitesse": 5.0, "duree_reaction": 0.3,
 		"niveaux_donnes": 0, "experience_donnee": 20, "reapparition": 0.0, "duree_cadavre": 12.0,
 		"butin_table": [], "dialogue_id": "", "equipement": []
+	},
+	{
+		"id": "gardien_etoile",
+		"nom": "Le Damné de l'étoile",
+		"famille": "miniboss",
+		"attitude": "hostile",
+		"niveau": 1,
+		"description": "Il sort du cratère d'une étoile. Sa taille se pare, son fracas s'évite, et des étoiles tombent quand il lève son épée. Ses coups : pluie_d_etoiles.json.",
+		"scene": "res://scenes/gardien_etoile.tscn",
+		"modele": "res://assets/creatures/damne/damne.glb",
+		"taille_m": 3.4,
+		"animations": {"repos": "2H_Melee_Idle", "poursuite": "Walking_A", "attaque": "2H_Melee_Attack_Slice", "touche": "Hit_A", "mort": "Death_A"},
+		"points_de_vie": 1500,
+		"tient_s": 45.0,
+		"degats": 0,
+		"cadence_attaque": 1.0,
+		"delai_impact": 0.9,
+		"portee_attaque": 16.0,
+		"distance_detection": 30.0,
+		"distance_abandon": 45.0,
+		"vitesse": 5.0,
+		"duree_reaction": 0.0,
+		"niveaux_donnes": 3,
+		"experience_donnee": 0,
+		"reapparition": 0.0,
+		"duree_cadavre": 8.0,
+		"tirages_butin": 2,
+		"resiste_zone": 0.3
 	}
 ]

@@ -49,7 +49,7 @@ func _ready() -> void:
 	for i in TRANCHES:
 		bord.append(global_position + _autour(i) * _rayon)
 	_marques.append(Effets.lisere(self, bord, 0.6, _teinte, RECHERCHE_SOL))
-	_depart = global_position + _d_ou_elle_vient() * LOIN + Vector3.UP * HAUT
+	_depart = _place_de_depart()
 	_chute = CHUTE.instantiate()
 	_chute.top_level = true
 	_chute.position = _depart
@@ -71,6 +71,12 @@ func _physics_process(_delta: float) -> void:
 	_pierres.visible = presence > 0.0
 	_pierres.position.y = (presence - 1.0) * 0.6  # elles s'enfoncent
 	_fumee.emitting = reste > FONDU
+
+
+# « loin_m » et « haut_m » : pour une chute qui doit se voir de plus loin (pluie_d_etoiles.gd).
+func _place_de_depart() -> Vector3:
+	return global_position + _d_ou_elle_vient() * float(_meteorite.reglages.get("loin_m", LOIN)) \
+			+ Vector3.UP * float(_meteorite.reglages.get("haut_m", HAUT))
 
 
 # Elle tombe vers le joueur le plus proche : il la voit donc arriver de face.
