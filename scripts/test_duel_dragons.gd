@@ -17,7 +17,7 @@ const Juge := preload("res://scripts/duel_dragons/juge_dragons.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
-const PARTIES := ["cartes", "regles", "commande", "gue", "combats", "moyen", "archer", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "combats", "moyen", "archer", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -254,6 +254,30 @@ func _commande() -> void:
 		_personnage().restaurer_tout()
 	_verifier(Commandes.executer("/dragons 7").begins_with("Usage"), "un tour qui n'existe pas est refusé")
 	root.get_node("Debug").ligne_notee.disconnect(ecouter)
+
+
+## Ce que le combat à deux ajoute au calcul de chaque image, sans le pilote ni le juge.
+func _calcul() -> void:
+	await _ouvrir()
+	await _placer(12.0)
+	_attaques.etape = 1
+	_attaques.reprendre(0.0)
+	_boss.traquer()
+	await _images(600)
+	_duel.set_physics_process(false)
+	var total := 0
+	var pire := 0
+	for i in 600:
+		_personnage().restaurer_tout()
+		var debut := Time.get_ticks_usec()
+		_duel._physics_process(PAS)
+		var duree := Time.get_ticks_usec() - debut
+		total += duree
+		pire = maxi(pire, duree)
+		await physics_frame
+	_duel.set_physics_process(true)
+	_verifier(total / 600.0 < 1500.0, "le duel : %.2f ms par image en moyenne, %.2f au plus, avec %d feux" % [
+		total / 600000.0, pire / 1000.0, _duel._feux().size()])
 
 
 ## Une petite rivière d'essai : peu profonde en haut, profonde comme le lac en bas. On
