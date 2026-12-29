@@ -410,11 +410,13 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
+| `assets/effets/beaux_sorts` | images | 1 | 0 | voir `assets/effets/beaux_sorts/License.txt` |
 | `assets/effets/buff_pickup_vfx_lite` | images | 1 | 2 | MIT |
 | `assets/effets/glacilux_fx` | images | 0 | 3 | MIT |
-| `assets/effets/particules` | images | 7 | 73 | CC0 |
+| `assets/effets/particules` | images | 8 | 72 | CC0 |
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
+| `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |

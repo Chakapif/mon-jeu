@@ -77,20 +77,21 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)
 - [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#12)
-- [ ] Carte d'essai : les quatre potions à effet, 20 s chacune : effet assez sensible, icônes assez visibles en combat ? (#10)
+- [ ] Carte d'essai : les quatre potions à effet, 20 s chacune, une seule à la fois : effet assez sensible, icônes assez visibles en combat ? (#10)
 - [ ] Carte d'essai : seize emplacements (`C`) : profil lisible ? Casque et cape ne se voient que sur le chevalier (`F1`), le rôdeur garde sa capuche (#9)
 - [ ] Carte d'essai : butin à ton niveau : chaque trouvaille est meilleure tant que c'est possible, est-ce trop ? Quand tout est légendaire, assez d'or et de potions ? Assez de légendaires dans les coffres (5 %) ? (#9)
 - [ ] Carte d'essai : le héros rôdeur : taille, armes en main, course, saut, vol, mort ; images par seconde comparées au chevalier avec `F1`
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
+- [ ] Carte d'essai : boule de feu et foudre (`5` et `6`) : beauté, couleurs des mages ennemis, images par seconde avec plusieurs explosions (F1 : « beaux_sorts »)
 - [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)
 - [ ] Carte d'essai, à essayer : `/geste lave` (fermer une boucle au clavier, le temps avant que les pierres fondent)
 - [ ] Carte d'essai : vent en vol : à écouter
 - [ ] Toutes les cartes : chiffres de dégâts : bonne taille, lisibles de loin et dans une mêlée ? Le coup qui tue écrit la vie qui restait, pas toute sa force (`F1` pour la taille, #316)
 - [ ] Carte d'essai : pointeur de la souris : assez visible, bonne taille ? (#241)
 - [ ] Carte d'essai : `F3` en plein combat, et le chat à onglets : place, taille, lisibilité
-- [ ] Carte d'essai : longue-vue en main : vol (vitesse, traversée du décor, retombée), touches affichées, vue tournée par la souris seule, clic droit maintenu pour viser, point rouge, zoom gardé, remarque envoyée (#243)
+- [ ] Carte d'essai : longue-vue en main : vol (vitesse, traversée du décor, retombée), touches affichées, vue tournée par la souris seule, clic droit maintenu pour viser (tout le jeu en pause), point rouge, zoom gardé, remarque envoyée (#243)
 - [ ] Carte d'essai : `/immortel` : le signe à droite de la barre de vie est-il assez visible, sans gêner ?
 - [ ] Sorti de la carte (toutes les cartes) : si ça arrive, le retour au départ est-il clair ? Noter où (journal : « hors de la carte »)
 - [ ] Carte d'essai : dégâts de chute, 1 point de vie par mètre : se sent-il assez ? Fermer sa voile trop haut doit-il blesser ?
@@ -101,6 +102,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : ambiance spatiale : ciel, ombres, sol et dôme : est-ce beau, et voit-on bien les ennemis ? (issue #252)
 - [ ] Carte d'essai : tour de guet ouverte : caméra dans le colimaçon, porte au clic droit, vue du sommet (#245)
 - [ ] Carte d'essai : tours du dôme ouvertes : porte orange, grande salle, caméra dans l'escalier, cristal aminci vu de loin et d'en haut (#252)
+- [ ] Carte d'essai : un coffre en haut de chaque tour du dôme : toujours un équipement, un légendaire sur dix, plein à nouveau après 30 s comme les autres : bien ? (#9)
 - [ ] Carte d'essai : entouré par une vague, sortir du groupe en marchant : assez libre ? Voit-on encore bien les gestes des squelettes quand on se tient au milieu d'eux ? (#146)
 - [ ] Carte d'essai : canon : visée à la souris, courbe et anneau, fumée et son du tir, portée (#123)
 - [ ] Carte d'essai : piquer et remonter en vol plané : sensations, jauge, vue élargie, vent (#123)

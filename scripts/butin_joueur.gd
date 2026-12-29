@@ -14,7 +14,7 @@ const Outils := preload("res://scripts/outils.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
-## Place du bouclier rangé dans le dos (os "chest").
+## Place du bouclier rangé dans le dos du chevalier (os "chest").
 const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0.36))
 ## Os du chevalier où s'accroche chaque emplacement visible.
 const OS_PAR_EMPLACEMENT := {"arme": "handslot.r", "bouclier": "handslot.l"}
@@ -29,6 +29,7 @@ var _appui := -1  # instant de l'appui droit, -1 sinon
 var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
 var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
+var _en_garde := false  # il pare : une arme à deux mains et le bouclier échangent leur place
 var _tirage := RandomNumberGenerator.new()
 
 
@@ -51,6 +52,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	var dialogue := joueur.get_parent().get_node_or_null("Dialogue")
 	if dialogue != null:
 		dialogue.clic_dans_le_vide.connect(_ouvrir_sous)
+	joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite_lancee)
 	hud.objet_utilise.connect(utiliser)
 	hud.objet_retire.connect(enlever)
 	_tirage.randomize()
@@ -72,6 +74,8 @@ func _process(_delta: float) -> void:
 	for c in corps:
 		c.signaler_butin(a_portee(c))
 	_garder_un_texte(corps.filter(a_portee))
+	if _en_garde and not _joueur.get_node("CombatJoueur").bouclier_leve():
+		_se_mettre_en_garde(false)
 
 
 # Un clic droit n'ouvre qu'un corps : lui seul le dit. Curseur loin de tous : le plus
@@ -364,7 +368,9 @@ func utiliser(cle: String) -> void:
 			return
 		_donnees.inventaire.retirer(cle)
 		get_node("/root/Debug").noter_objet("bu", cle)
-		personnage.effets.commencer(cle)
+		for autre: String in personnage.effets.commencer(cle):
+			message("%s : remplacée" % Catalogue.obtenir_objet(autre)["nom"])
+			get_node("/root/Debug").noter("potion", "une seule à la fois : %s remplace %s" % [cle, autre])
 	else:
 		return
 	get_node("/root/Sauvegarde").demander_sauvegarde()
@@ -456,6 +462,22 @@ func _montrer_les_pieces() -> void:
 				piece.visible = _donnees.personnage.equipement.obtenir(emplacement["id"]) != ""
 
 
+# Avec une arme à deux mains, il pare : l'arme passe dans son dos et le bouclier au
+# bras, puis tout revient. Le coup, lui, est paré dès l'appui (combat_joueur.gd) :
+# rien n'attend ce geste. Le chevalier ne change rien.
+func _sur_capacite_lancee(capacite: Dictionary) -> void:
+	if capacite.get("effet", "") == "blocage" and HerosVisible.habille(_joueur):
+		_se_mettre_en_garde(true)
+
+
+func _se_mettre_en_garde(oui: bool) -> void:
+	_en_garde = oui
+	if _tenue().get("deux_mains", false):
+		_montrer_equipement()
+		get_node("/root/Debug").noter("heros", "il pare : l'arme au dos, le bouclier au bras" if oui
+			else "parade finie : l'arme en main")
+
+
 func _montrer_equipement() -> void:
 	_montrer_les_pieces()
 	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
@@ -467,11 +489,11 @@ func _montrer_equipement() -> void:
 		var objet := Catalogue.obtenir_objet(cle)
 		var chemin := str(objet.get("modele", ""))
 		var os: String = OS_PAR_EMPLACEMENT[emplacement]
-		var au_dos: bool = emplacement == "bouclier" and _tenue().get("deux_mains", false)
-		if emplacement == "arme":
+		var au_dos: bool = _tenue().get("deux_mains", false) and emplacement == ("arme" if _en_garde else "bouclier")
+		if emplacement == "arme" and not au_dos:
 			os = objet.get("main", os)
 		elif au_dos:
-			os = "chest"  # les deux mains tirent ; ses effets restent
+			os = "chest"  # les deux mains tirent, ou il pare ; ses effets restent
 		if cle == "" or chemin == "" or squelettes.is_empty():
 			continue
 		var attache := BoneAttachment3D.new()
@@ -479,7 +501,9 @@ func _montrer_equipement() -> void:
 		attache.bone_name = os
 		squelettes[0].add_child(attache)
 		var modele := ArmeEnMain.modele(objet)
-		if au_dos:
-			modele.transform = BOUCLIER_AU_DOS
+		if au_dos and emplacement == "arme":
+			ArmeEnMain.coucher_au_dos(modele)
+		elif au_dos:
+			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS)
 		attache.add_child(modele)
 		_attaches[emplacement] = attache

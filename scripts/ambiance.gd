@@ -95,6 +95,19 @@ func _eclairer(e: Environment, r: Dictionary) -> void:
 
 
 func _poser_le_ciel(e: Environment, r: Dictionary) -> void:
+	var lumiere := get_node(soleil) as DirectionalLight3D
+	e.sky = creer_le_ciel(r, lumiere.global_basis.z, lumiere.light_color)
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	if e.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
+		# Sans « lumiere_spatiale », la lumière ambiante d'avant reste : la
+		# couleur moyenne de l'ancien ciel, et non le noir de l'espace.
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = couleur(r["ambiante_seul"])
+
+
+## Le ciel spatial. [param r] : « ciel » dans ambiance.json. [param vers_soleil] : la
+## direction du soleil. Sert aussi au combat final (boss_final/decor/ciel_neant.gd).
+static func creer_le_ciel(r: Dictionary, vers_soleil: Vector3, couleur_soleil: Color) -> Sky:
 	var matiere := ShaderMaterial.new()
 	matiere.shader = CIEL
 	for nom: String in ["etoiles", "nebuleuse", "geante", "lune"]:
@@ -107,9 +120,8 @@ func _poser_le_ciel(e: Environment, r: Dictionary) -> void:
 	matiere.set_shader_parameter("force_nebuleuse", r["force_nebuleuse"])
 	for i in 3:
 		matiere.set_shader_parameter("couleur_" + "abc"[i], couleur(r["couleurs_nebuleuse"][i]))
-	var lumiere := get_node(soleil) as DirectionalLight3D
-	matiere.set_shader_parameter("vers_soleil", lumiere.global_basis.z)
-	matiere.set_shader_parameter("couleur_soleil", lumiere.light_color)
+	matiere.set_shader_parameter("vers_soleil", vers_soleil)
+	matiere.set_shader_parameter("couleur_soleil", couleur_soleil)
 
 	var astres := PackedVector4Array()
 	var teintes := PackedVector3Array()
@@ -133,10 +145,4 @@ func _poser_le_ciel(e: Environment, r: Dictionary) -> void:
 	var ciel := Sky.new()
 	ciel.sky_material = matiere
 	ciel.radiance_size = Sky.RADIANCE_SIZE_32
-	e.sky = ciel
-	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	if e.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
-		# Sans « lumiere_spatiale », la lumière ambiante d'avant reste : la
-		# couleur moyenne de l'ancien ciel, et non le noir de l'espace.
-		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		e.ambient_light_color = couleur(r["ambiante_seul"])
+	return ciel

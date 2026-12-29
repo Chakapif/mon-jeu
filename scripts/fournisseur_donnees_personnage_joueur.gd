@@ -335,7 +335,11 @@ func _detail(objet: Dictionary) -> String:
 		lignes.append(Styles.ses_sorts(objet))
 	if str(objet.get("emplacement", "")) != "":
 		lignes.append("Clic droit : équiper")
-	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO or not objet.get("effet", {}).is_empty():
+	elif _joueur.personnage.effet_de_potion(objet) != Vector2i.ZERO:
+		lignes.append("Clic droit : boire")
+	elif not objet.get("effet", {}).is_empty():
+		if EffetsPotions.regle() != "":
+			lignes.append(EffetsPotions.regle())
 		lignes.append("Clic droit : boire")
 	return "\n".join(lignes)
 

@@ -13,6 +13,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
+| Boule de feu et foudre réalistes | jouable |
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Boss final : le Sorcier dans le Néant | en préparation |
@@ -31,6 +32,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
+| Un coffre en haut de chaque tour | jouable |
 | Coin d'essai | jouable |
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
@@ -95,6 +97,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
 | Trois marchands : armes, armures, potions | jouable |
+| Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
 | Vent en vol | jouable |
@@ -201,6 +204,22 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.
 - **Pour le mettre dans le jeu** : Mettre "barre_objets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Boule de feu et foudre réalistes
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
+- **Pour le mettre dans le jeu** : Mettre "beaux_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. Pour l'allumer sur une seule autre carte : ajouter le nom de cette carte à cette ligne.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Couleurs, tailles et durées des effets | 7 | 7 | `scripts/bdd/data/beaux_sorts.json` |
+| Fumée de l'explosion (0 : aucune, 1 : opaque, elle cache les ennemis) | 0.25 | 0.25 | `scripts/bdd/data/beaux_sorts.json` |
+| Lampes allumées en même temps (moins : plus fluide) | 4 | 4 | `scripts/bdd/data/beaux_sorts.json` |
 
 ## Couper du bois à la hache
 
@@ -501,6 +520,22 @@ Trois coffres (départ, plaine, château) : équipement de rareté tirée au sor
 | Légendaires possibles (« equipements » : tout ce qui s'équipe) |  | equipements | `scripts/bdd/data/coffres.json` |
 | Jamais deux coffres de suite sans équipement | false | true | `scripts/bdd/data/coffres.json` |
 | Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "liste": "equipements", "poids": 1.0 }] | `scripts/bdd/data/coffres.json` |
+
+## Un coffre en haut de chaque tour
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+En haut de chacune des quatre tours du dôme, un coffre contre les créneaux, de l'autre côté du cristal. Il contient toujours un équipement, légendaire une fois sur dix, et se remplit à nouveau comme les autres coffres.
+
+- **Où** : Au sommet des tours du dôme ; « Y aller » mène devant la tour Sud.
+- **Comment l'essayer** : Monter l'escalier, faire le tour du cristal, clic droit sur le coffre. D'en bas, il est hors de portée.
+- **Pour le mettre dans le jeu** : Avec les tours ouvertes (fiche « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « coffres_des_tours » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json et recopier « sortes » dans scripts/bdd/data/coffres.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps de remplissage, le même pour tous les coffres (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
+| Tout ce qui change dans ces coffres (« tour »), contenu compris | {  } | { "tour": { "contenu": [{ "categorie": "legendaire", "poids": 10.0 }, { "categorie": "equipement", "poids": 90.0 }] } } | `scripts/bdd/data/coffres.json` |
+| Place du coffre (nœud PlaceCoffre) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
 
 ## Coin d'essai
 
@@ -947,7 +982,7 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 Un outil de MJ, donné au début de chaque partie, qui se prend en main à la place de l'arme. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. Espace : s'envoler et monter, Maj : descendre et se poser, 1 et 2 : vol moins vite ou plus vite. La souris tourne la vue sans rien maintenir. Maintenir clic droit : viser, la vue se rapproche ; molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant.
+- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. Espace : s'envoler et monter, Maj : descendre et se poser, 1 et 2 : vol moins vite ou plus vite. La souris tourne la vue sans rien maintenir. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
 - **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1330,7 +1365,7 @@ La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximu
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
 
-Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. On peut en avoir plusieurs à la fois, mais la même ne se reboit qu'une fois finie. La mort les arrête.
+Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. La même ne se reboit qu'une fois finie. La mort les arrête.
 
 - **Où** : Chez Gaspard, dans la cour du château, près de la porte.
 - **Comment l'essayer** : Clic droit sur Gaspard, acheter une potion, puis clic droit dessus dans le sac (B). On peut aussi la glisser dans la barre d'objets et la boire avec Alt + 1 à 6.
@@ -1588,6 +1623,20 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 | Qui vend quoi (emplacements, « equipement » ou « tout » ; le premier qui veut l'objet le vend) | {  } | { "pnj_marchande_armes": ["arme", "bouclier"], "pnj_marchand_armures": ["equipement"], "pnj_marchand": ["tout"] } | `scripts/bdd/data/marchand.json` |
 | Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
 | Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
+
+## Une seule potion à effet à la fois
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Vitesse, résistance, force ou régénération : une seule agit à la fois. En boire une autre remplace celle en cours, et l'info-bulle le dit. Les potions qui rendent de la vie ou du mana d'un coup ne comptent pas. Système éteint, les quatre agissent ensemble.
+
+- **Où** : Partout. Les potions sont chez Gaspard, dans la cour du château.
+- **Comment l'essayer** : Boire une potion de vitesse, puis une potion de force avant 20 secondes : l'icône de la première disparaît.
+- **Pour le mettre dans le jeu** : Avec « potions_en_plus ». Mettre "une_potion_a_la_fois": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durée de la potion de vitesse (s) | { "duree_s": 20.0, "nom": "Vitesse", "vitesse": 1.3 } | { "duree_s": 20.0, "nom": "Vitesse", "vitesse": 1.3 } | `scripts/bdd/data/objets.json` |
 
 ## Une seule fenêtre à la fois
 

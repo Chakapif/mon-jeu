@@ -331,7 +331,7 @@ func _tester_longue_vue() -> void:
 	var vue: CanvasLayer = current_scene.get_node("LongueVue")
 	vue.ouvrir()
 	var terminal := get_first_node_in_group("terminal")
-	terminal.remove_from_group("terminal")  # sinon la saisie s'ouvre et met le jeu en pause
+	terminal.remove_from_group("terminal")  # sinon la saisie s'ouvre
 	vue._capturer()
 	terminal.add_to_group("terminal")
 	vue.fermer()
@@ -341,9 +341,10 @@ func _tester_longue_vue() -> void:
 	vol.eteindre()
 	await _attendre_que(func() -> bool: return not vol.actif(), 20.0)
 	var lignes := _lignes("[longue_vue] ")
-	_verifier(lignes.size() == 4 and lignes[1].begins_with("[longue_vue] remarque impossible sur ")
-		and lignes[2].begins_with("[longue_vue] envol en ") and lignes[3].begins_with("[longue_vue] posé en "),
-		"visée, remarque, envol, posé : %s" % [lignes])
+	_verifier(lignes.size() == 5 and lignes[1].begins_with("[longue_vue] remarque impossible sur ")
+		and lignes[2] == "[longue_vue] visée fermée : le jeu reprend"
+		and lignes[3].begins_with("[longue_vue] envol en ") and lignes[4].begins_with("[longue_vue] posé en "),
+		"visée, remarque, retour au jeu, envol, posé : %s" % [lignes])
 	_prouver(["longue_vue"])
 	_joueur.desequiper("arme")
 
@@ -393,12 +394,15 @@ func _tester_objets() -> void:
 	fouille.utiliser(ramasse[0].trim_prefix("[butin] ramassé : ").get_slice(" ", 0).get_slice("#", 0))  # sans son numéro
 	_prouver(["butin_a_niveau", "equipement_16", "eclats_os", "vie_en_secondes"])
 	_recues.clear()
-	var coffre: Node3D = load("res://scripts/coffre.gd").new()
-	current_scene.add_child(coffre)
-	coffre.global_position = _moi.global_position
-	coffre.butin = {"id": "hache", "rarete": "rare", "quantite": 1}
-	fouille.fouiller(coffre)
-	coffre.free()
+	for sorte in ["", "tour"]:
+		var coffre: Node3D = load("res://scripts/coffre.gd").new()
+		coffre.sorte = sorte
+		current_scene.add_child(coffre)
+		coffre.global_position = _moi.global_position
+		coffre.butin = {"id": "hache", "rarete": "rare", "quantite": 1}
+		fouille.fouiller(coffre)
+		coffre.free()
+	_prouver(["coffres_des_tours"])
 	_sac.ajouter("potion_vie", 3)
 	var hud: Node = current_scene.get_node("Hud")
 	hud.grille_objets.poser(hud.grille_objets.prise(_rang(_sac, "potion_vie"), "potion_vie"), 9)
@@ -408,6 +412,11 @@ func _tester_objets() -> void:
 	hud._barre_objets.utiliser(0)
 	current_scene.get_node("Bucheron")._donner(1)
 	_prouver(["coffres", "ranger_sac", "barre_objets", "potions", "bois"])
+	for id: String in ["potion_vitesse", "potion_force"]:
+		_sac.ajouter(id)
+		current_scene.get_node("ButinJoueur").utiliser(id)
+	_prouver(["potions_en_plus", "une_potion_a_la_fois"])
+	_joueur.personnage.effets.vider()
 	_recues.clear()
 	var personnel: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
 	personnel.ouvrir()

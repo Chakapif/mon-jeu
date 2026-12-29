@@ -626,7 +626,8 @@ dans `reglages.json`). Sa `tenue` passe par `changer_de_tenue` de
 `repos` et `haut` sont la pose basse, sans combat ; `visee` la remplace pendant
 un `tir` et `duree_visee` secondes après (`animations.json`). Un PNJ, lui, reste
 toujours en `visee`. Avec `deux_mains`, le bouclier équipé garde ses
-effets et se range dans le dos. `charges_requises` (`capacites.json`, 0 =
+effets et se range dans le dos. Quand le rôdeur pare, les deux échangent leur place :
+l'arme au dos, le bouclier au bras (`butin_joueur.gd`) ; le chevalier ne bouge rien. `charges_requises` (`capacites.json`, 0 =
 éteint) : tirs au but avant le tir puissant. Allumé sur la seule carte d'essai.
 
 `explication` (`capacites.json`) : la phrase de l'info-bulle, montrée avec le système
@@ -828,7 +829,8 @@ montrées quand l'emplacement est occupé). Un objet désigne une sorte (`"empla
   mettant ou en enlevant un objet, la vie et la mana gardent leur part du maximum.
 - `effet` (`objets.json`) fait d'un consommable une potion à effet : `duree_s`, `nom` (sous l'icône), puis
   `vitesse`, `degats`, `degats_recus` (des multiplicateurs) ou `pv_part_par_s`. Aucun code à changer pour une
-  potion de plus. Les effets ne sont pas sauvegardés, et la mort les arrête (`effets_potions.gd`).
+  potion de plus. Les effets ne sont pas sauvegardés, et la mort les arrête (`effets_potions.gd`). Un seul à la
+  fois avec le système `une_potion_a_la_fois` : le nouveau remplace l'ancien.
 - Un coup qui prend une part de la vie part de `pv_max_sans_equipement()` : sinon un
   bijou de vie ne protégerait de rien.
 - Un emplacement ne mélange pas armure et vie : `Butin.force` y compare les objets.
@@ -867,6 +869,7 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `outils_a_deux_mains` | outils que les deux mains tiennent : il se penche pour frapper, la main gauche va sur le manche |
 | `entre_les_mains` | distance entre ses deux mains sur ce manche (m) |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
+| `bouclier_au_dos` | place du bouclier rangé, quelle que soit l'arme : `place` en mètres depuis le buste (côté, haut, arrière négatif), `degres` |
 | `avance_bouclier` | le bouclier est tenu devant l'avant-bras, à cette distance (m) |
 | `paume` | place du manche : vers les doigts, puis vers le creux de la main |
 | `doigts_degres` | pli des doigts, main pleine ou vide |
@@ -952,7 +955,10 @@ compte pour la force du joueur ; la longue-vue n'y change rien.
 - `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
   héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
 - `longue_vue.gd` : la visée, tant que le clic droit est tenu, avec une deuxième
-  caméra ; le jeu garde la sienne. `duree_visee` : le temps d'y aller et d'en
+  caméra ; le jeu garde la sienne. Le jeu entier est en pause, comme pendant la saisie
+  du terminal, et reprend au relâchement (ou à la fin de la remarque, si elle dure plus
+  longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,
+  immobiles, les ennemis du point visé. `duree_visee` : le temps d'y aller et d'en
   revenir. `crans_au_depart` : le zoom de la première visée ; il est ensuite gardé. Le
   zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
   caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
