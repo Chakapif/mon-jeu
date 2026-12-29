@@ -7,7 +7,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shado
 uniform sampler2D nuages : filter_linear_mipmap, repeat_enable;
 uniform vec3 teinte : source_color = vec3(0.71, 0.73, 0.75);
 uniform float age = 0.0;
-uniform float tour = 0.0;       // en radians, pour que UV.x = 1 soit sur la main qui tient la lame
+uniform float tour = 0.0;       // en radians, pour que UV.x = 1 soit à la pointe de la lame
 uniform float fin_a = 1000.0;
 uniform float opacite = 0.55;
 

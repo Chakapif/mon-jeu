@@ -457,14 +457,15 @@ func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
 	return e
 
 
-## Il avance en tournant : la poussière part du sol où il est, et l'air se fend derrière sa main.
+## Il avance en tournant : la poussière part du sol où il est, et l'air se fend derrière sa lame.
 func suivre_la_ronde(e: Node3D) -> void:
 	for fumee: ShaderMaterial in e._fumees:
 		fumee.set_shader_parameter("pied", e.global_position)
 	var corps: Skeleton3D = e.get_meta("corps") if e.has_meta("corps") else null
 	if is_instance_valid(corps):
-		var main := e.to_local(corps.global_transform * corps.get_bone_global_pose(corps.find_bone(MAIN)).origin)
-		(e.get_meta("lame") as ShaderMaterial).set_shader_parameter("tour", atan2(main.z, main.x) - TRAINE)
+		# La pointe d'une lame d'un mètre, dans l'axe de la main : elle tourne en avance sur la main.
+		var pointe := e.to_local(corps.global_transform * corps.get_bone_global_pose(corps.find_bone(MAIN)) * Vector3.UP)
+		(e.get_meta("lame") as ShaderMaterial).set_shader_parameter("tour", atan2(pointe.z, pointe.x) - TRAINE)
 
 
 ## Il s'arrête : ce qui tournait file droit et retombe, là où il était.
@@ -850,6 +851,8 @@ func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String, fente :
 		choc._nappe.material_override.set_shader_parameter("fend_m", fente)
 	choc.suivre(1.0)
 	choc.frapper()
+	if choc._blocs != null:  # le sol soulevé d'un bloc : sa tranche noire se voyait quelques images
+		choc._blocs.visible = false
 
 
 func _morceau(place: Vector3, elan: Vector3, taille: float, pierres: float) -> Dictionary:
