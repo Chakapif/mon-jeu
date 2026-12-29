@@ -42,7 +42,7 @@
 	"decor": [
 		{"modele": "res://assets/gare/halle_chaume.glb", "loin": "res://assets/gare/halle_chaume-loin.glb", "loin_m": 60, "place": [80.9, 0, 37.85], "lumiere": [2.6, 2.0, 0], "butees": [
 			[0, 0.8, 2.55, 8.0, 1.6, 0.9], [0, 0.8, -2.55, 8.0, 1.6, 0.9], [0, 2.3, 1.75, 8.0, 1.4, 0.9], [0, 2.3, -1.75, 8.0, 1.4, 0.9],
-			[1.2, 1.2, 0, 0.4, 2.4, 4.2], [-3.6, 1.2, 0, 0.4, 2.4, 4.2]]},
+			[0, 3.6, 0, 8.0, 1.4, 2.8], [1.2, 1.2, 0, 0.4, 2.4, 4.2], [-3.6, 1.2, 0, 0.4, 2.4, 4.2]]},
 		{"modele": "res://assets/gare/panneau.glb", "visible_m": 110, "place": [89.2, 0, 35.8], "cap_deg": 115, "butees": [[0, 1.4, 0, 1.9, 2.8, 0.3]]},
 		{"modele": "res://assets/gare/lanterne.glb", "visible_m": 110, "place": [85.4, 0, 35.2], "lumiere": [0.65, 2.5, 0], "butees": [[0, 1.6, 0, 0.4, 3.2, 0.4]]},
 		{"modele": "res://assets/gare/lanterne.glb", "visible_m": 110, "place": [90.0, 0, 41.3], "cap_deg": 180, "lumiere": [0.65, 2.5, 0], "butees": [[0, 1.6, 0, 0.4, 3.2, 0.4]]},
