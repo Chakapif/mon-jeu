@@ -45,7 +45,7 @@ func _lancer() -> void:
 	_bete.pas.connect(func(point: Vector3, touches: Array) -> void: _pas.append([point, touches]))
 	_ouvrir_le_journal()
 	await _images(int(float(_reglages["attente_s"]) * 60.0) + 10)
-	_verifier(_bete.mailles.size() == 2 and _bete.mailles.all(func(m: MeshInstance3D) -> bool: return m.material_override != null), "sa peau et ses défenses ont leur matière")
+	_verifier(_bete.mailles.size() == 3 and _bete.mailles.all(func(m: MeshInstance3D) -> bool: return m.material_override != null), "sa peau, ses défenses et ses yeux ont leur matière")
 	_verifier(_bete.dos != null and _bete.corde != null, "son corps est là : quatre jambes, un dos, une corde")
 
 	await _ses_pas()
