@@ -99,6 +99,37 @@ static func remplacer(parent: Node3D, quoi: String) -> void:
 	parent.get_node("/root/Debug").noter("objets", "%s : modèle %s" % [parent.name, nouveau.scene_file_path.get_file()])
 
 
+## Remplace les marchandises des étals de [param marche]. À appeler avant que ses enfants
+## n'entrent dans la carte. Un objet absent de la scène est passé.
+static func garnir(marche: Node3D) -> void:
+	if not actif():
+		return
+	var etals: Dictionary = fiche()["etals"]
+	var poses := 0
+	for chemin: String in etals:
+		var ancien := marche.get_node_or_null(chemin) as Node3D
+		if ancien == null:
+			continue
+		var pose: Dictionary = etals[chemin]
+		var etal := ancien.get_parent()
+		var nom := ancien.name
+		var place := ancien.position
+		etal.remove_child(ancien)
+		ancien.free()
+		if pose["modele"] == "":
+			continue
+		var nouveau := (load(pose["modele"]) as PackedScene).instantiate() as Node3D
+		var tourne: Array = pose.get("tourne", [0, 0, 0])
+		nouveau.rotation_degrees = Vector3(tourne[0], tourne[1], tourne[2])
+		nouveau.scale = Vector3.ONE * float(pose["echelle"])
+		place.y = float(pose["hauteur"]) - _boite(nouveau, Transform3D(nouveau.basis)).position.y
+		nouveau.position = place
+		nouveau.name = nom
+		etal.add_child(nouveau)
+		poses += 1
+	marche.get_node("/root/Debug").noter("objets", "étals du marché : %d marchandises refaites" % poses)
+
+
 ## Un reflet discret de [param couleur] : le bord de l'objet, et un éclat qui passe.
 static func refleter(noeud: Node3D, couleur: Color) -> void:
 	if not actif():
