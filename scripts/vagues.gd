@@ -401,7 +401,7 @@ func _regler(ennemi: Node) -> void:
 ## Un point au sol, sans mur entre lui et le joueur, et hors de la vue de la
 ## caméra si [param cache]. null s'il n'a rien trouvé cette fois.
 func _lieu_libre(cache: bool) -> Variant:
-	var ici := _joueur.global_position
+	var ici := _ou_arriver()
 	var distance_voulue := float(Catalogue.reglages_vagues()["distance_arrivee"])
 	var espace := get_world_3d().direct_space_state
 	var camera := get_viewport().get_camera_3d()
@@ -431,13 +431,26 @@ func _lieu_libre(cache: bool) -> Variant:
 ## La place d'un gros, à [param loin] mètres environ : au sec, dégagée, et rien de haut
 ## ni de creux entre elle et le joueur. null s'il n'a rien trouvé cette fois.
 func _lieu_d_un_gros(loin: float) -> Variant:
-	var ici := _joueur.global_position
+	var ici := _ou_arriver()
 	for essai in 4:  # chacun coûte plus cher qu'une place de petit
 		var point := ici + Vector3.FORWARD.rotated(HAUT, randf() * TAU) * loin * randf_range(0.8, 1.2)
 		if _distance_escalier(point) >= degagement and PlaceDeCombat.libre(self, point) \
 				and PlaceDeCombat.accessible(self, point, ici):
 			point.y = PlaceDeCombat.terrain(self, point + HAUT * 4.0) + 0.05
 			return point
+	return null
+
+
+# Autour du héros ; devant la porte s'il est dans un bâtiment où les ennemis entrent.
+func _ou_arriver() -> Vector3:
+	var batiment := _batiment_du_heros()
+	return batiment.devant() if batiment != null and batiment.get("ennemis_entrent") == true else _joueur.global_position
+
+
+func _batiment_du_heros() -> Node3D:
+	for batiment: Node3D in get_tree().get_nodes_in_group("batiments_ouverts"):
+		if batiment.porte(_joueur.global_position):
+			return batiment
 	return null
 
 
@@ -454,12 +467,15 @@ func _ramener_les_perdus() -> void:
 	# Joueur perché : ils rentrent d'eux-mêmes, on ne les ramène pas sous lui.
 	if degagement > 0.0 and iles != null and iles.porte(_joueur.global_position):
 		return
-	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if batiment.porte(_joueur.global_position):
-			return
+	var batiment := _batiment_du_heros()
+	if batiment != null and batiment.get("ennemis_entrent") != true:
+		return
+	var ici := _ou_arriver()
 	var semee := float(reglages["distance_semee"]) + degagement
 	var espace := get_world_3d().direct_space_state
 	for ennemi in _vivants:
+		if batiment != null and batiment.porte(ennemi.global_position):
+			continue  # il monte : ni semé, ni coincé
 		var vue := PhysicsRayQueryParameters3D.create(_joueur.global_position + HAUT,
 			ennemi.global_position + HAUT, 1, [_joueur.get_rid(), ennemi.get_rid()])
 		var cache: float = 0.0 if espace.intersect_ray(vue).is_empty() \
@@ -467,8 +483,9 @@ func _ramener_les_perdus() -> void:
 		var loin: float = ennemi.get_meta("loin_m", 0.0)  # 0 : un petit
 		if loin > 0.0 and ennemi.has_method("occupe") and ennemi.occupe():
 			continue
-		if cache > float(reglages["delai_retour"]) * (PATIENCE_D_UN_GROS if loin > 0.0 else 1.0) \
-				or ennemi.global_position.distance_to(_joueur.global_position) > semee + loin:
+		var patience := float(reglages["delai_retour"]) * (PATIENCE_D_UN_GROS if loin > 0.0 else 1.0)
+		if cache > patience and batiment == null \
+				or ennemi.global_position.distance_to(ici) > semee + loin:
 			var lieu = _lieu_d_un_gros(loin) if loin > 0.0 else _lieu_libre(true)
 			if lieu != null:
 				ennemi.global_position = lieu

@@ -69,6 +69,9 @@ func _lancer() -> void:
 		"donjon plein, non tourné, collisions d'origine")
 
 	print("\n-- Carte d'essai --")
+	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
+	Catalogue.choisir_reglages("essai")  # oublie ce qui était forcé
+	Catalogue.forcer_systeme("ennemis_dans_les_tours", false)
 	await _ouvrir("essai")
 	var ouvert: Node3D = _donjon.get_node_or_null("DonjonOuvert")
 	_verifier(ouvert != null and ouvert.ouvert, "le donjon est ouvert")

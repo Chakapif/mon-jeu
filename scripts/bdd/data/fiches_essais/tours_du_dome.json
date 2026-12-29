@@ -8,7 +8,7 @@
 		1.5,
 		154
 	],
-	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis montent sur le perron et t'y attaquent, mais n'entrent pas ; de l'intérieur, tes coups ne les blessent pas non plus (« Bloqué »).",
+	"comment": "Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis entrent et montent te chercher. Les plus gros (boss, éléphants) restent dehors : de l'intérieur, tes coups ne les blessent pas (« Bloqué »).",
 	"trace": "\\[tour\\] arrivé en haut : tour \\w+ du dôme",
 	"reglages": [
 		{
@@ -22,7 +22,7 @@
 			"cle": "rayon_cristal"
 		},
 		{
-			"nom": "Coups donnés de l'intérieur sans effet sur les ennemis (abri_sans_tirs)",
+			"nom": "Coups donnés de l'intérieur sans effet sur les ennemis qui n'entrent pas (abri_sans_tirs)",
 			"fichier": "scenes/tour_du_dome.tscn",
 			"cle": ""
 		}

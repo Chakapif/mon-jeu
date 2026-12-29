@@ -21,7 +21,9 @@ func _lancer() -> void:
 	_verifier(not Catalogue.systeme_actif("tours_du_dome") and get_nodes_in_group("dome_magique").is_empty(), "ni dôme, ni tours")
 
 	print("\n-- Carte d'essai, système éteint --")
-	Catalogue.choisir_reglages("essai")
+	# Ici, ils restent dehors. Quand ils entrent : test_ennemis_dans_les_tours.gd.
+	Catalogue.choisir_reglages("essai")  # oublie ce qui était forcé
+	Catalogue.forcer_systeme("ennemis_dans_les_tours", false)
 	Catalogue.forcer_systeme("tours_du_dome", false)
 	await _ouvrir("essai")
 	var avant := _releve()
