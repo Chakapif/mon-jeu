@@ -391,8 +391,9 @@ static func _monde(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var mondes := PassageMonde.mondes().keys().filter(func(nom: String) -> bool: return not nom.begins_with("_"))
 	if not recus["nom"] in mondes:
 		return _inconnu("Monde", recus["nom"], mondes)
+	var refus: String = passage._refus(corps, PassageMonde.mondes()[recus["nom"]])
 	return _oui("En route vers " + recus["nom"]) if passage.partir(corps, recus["nom"]) \
-		else _non("Impossible maintenant : la raison est dans le journal de partie")
+		else _non("Impossible maintenant : %s" % refus)
 
 
 # --- Les ennemis -------------------------------------------------------------------

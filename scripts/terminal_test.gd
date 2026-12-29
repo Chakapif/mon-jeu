@@ -30,6 +30,7 @@ const CommandeKill := preload("res://scripts/commande_kill.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
 const LignesAjoutees := preload("res://scripts/lignes_ajoutees.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
+const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const Conversations := preload("res://scripts/conversations.gd")
@@ -785,7 +786,9 @@ func _executer(ligne: String) -> String:
 func _lancer_la_commande(ligne: String) -> String:
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
 	var avant := heros.global_position if heros != null else Vector3.ZERO
-	var dit := Commandes.executer(ligne)
+	var dit := EmmeneMoi.avant(get_tree(), AideCommandes.fiche_de(ligne)) if AideCommandes.actif() else ""
+	if dit == "":
+		dit = Commandes.executer(ligne)
 	var abri := RetourSur.de(self)
 	if abri != null and is_instance_valid(heros) and heros.is_inside_tree() \
 			and heros.global_position.distance_to(avant) > DEPLACE_M:

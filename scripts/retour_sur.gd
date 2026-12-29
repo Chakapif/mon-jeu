@@ -16,6 +16,8 @@ const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.g
 const Immortel := preload("res://scripts/immortel.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Mannequin := preload("res://scripts/mannequin.gd")
+const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
+const COMMANDES := "res://scripts/commandes_terminal.gd"
 const SYSTEME := "retour_sur"
 const CHEMIN := "res://scripts/bdd/data/retour_sur.json"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
@@ -45,9 +47,15 @@ func _init() -> void:
 func _ready() -> void:
 	# Le joueur et l'écran de la carte neuve doivent être prêts.
 	Immortel.reprendre.call_deferred(get_tree())
+	# Après les nœuds de la carte : lieu_vivant.gd a une commande du même nom, moins complète.
+	if ResourceLoader.exists(COMMANDES):
+		load(COMMANDES).ajouter("lieu", "t'emmène où tu veux, en lieu sûr (seule : la liste des lieux)",
+			func(mots: PackedStringArray) -> String: return EmmeneMoi.commande(get_tree(), mots))
 
 
 func _exit_tree() -> void:
+	if ResourceLoader.exists(COMMANDES):
+		load(COMMANDES).oublier("lieu")
 	_personnage().repit = false
 
 

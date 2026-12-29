@@ -41,6 +41,11 @@ static func description(nom: String) -> String:
 	return _table[nom]["description"]
 
 
+## La commande part avec la carte qui l'a ajoutée.
+static func oublier(nom: String) -> void:
+	_table.erase(nom)
+
+
 static func existe(nom: String) -> bool:
 	return _table.has(nom)
 
