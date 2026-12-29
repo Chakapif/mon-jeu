@@ -205,7 +205,7 @@ func _moyennes(chance: float) -> Array:
 				var cle: String = Butin.au_niveau(joueur, id, trouve["rarete"]) if chance < 0.0 \
 					else Butin.creer_objet(joueur, id, trouve["rarete"], rng)
 				legendaires += int(Butin.objet_possede(cle)["rarete"] == Butin.LEGENDAIRE)
-				var mieux: bool = Butin.force(cle) > joueur.meilleure_force(sorte)
+				var mieux: bool = Butin.cote(joueur, cle) > joueur.meilleure_force(sorte)
 				if mieux:
 					joueur.inventaire.ajouter(cle)
 					joueur.equiper(sorte, cle)
