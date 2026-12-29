@@ -16,6 +16,7 @@ extends Control
 ## groupe "postes_ennemis" : obtenir_postes() -> [{position, vivant, charge}].
 
 const Coulisses := preload("res://scripts/coulisses.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const IMAGE := preload("res://assets/carte/carte_monde.png")
 const DEMI_MONDE := 250.0
 
@@ -36,6 +37,9 @@ const RAYON_ICONE := 10.0
 ## Rayon, en pixels, du point d'un ennemi ou d'un PNJ.
 @export var rayon_point: float = 4.0
 
+## Ce que montre l'image (x, z). Un monde a la sienne (carte.webp).
+var etendue := Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE)
+var image: Texture2D = IMAGE
 var joueur: Node3D
 var position_depart := Vector2.ZERO
 var position_chateau := Vector2.ZERO
@@ -54,6 +58,12 @@ var _icones := {}  # chemin -> image ; gardée ici, sinon elle est libérée ava
 
 func _ready() -> void:
 	clip_contents = true
+	if Monde.ouvert != "":
+		etendue = Monde.etendue(etendue)
+		var carte := Monde.image(Monde.ouvert, "carte.webp")
+		if carte != null:
+			carte.generate_mipmaps()
+			image = ImageTexture.create_from_image(carte)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
@@ -75,7 +85,7 @@ func _process(delta: float) -> void:
 
 ## Partie du monde montrée, en mètres.
 func _zone_visible() -> Rect2:
-	return Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE)
+	return etendue
 
 
 func monde_vers_ecran(monde: Vector2) -> Vector2:
@@ -83,8 +93,8 @@ func monde_vers_ecran(monde: Vector2) -> Vector2:
 	return (monde - zone.position) * size / zone.size
 
 
-static func monde_vers_image(monde: Vector2) -> Vector2:
-	return (monde + Vector2.ONE * DEMI_MONDE) * IMAGE.get_width() / (2.0 * DEMI_MONDE)
+func monde_vers_image(monde: Vector2) -> Vector2:
+	return (monde - etendue.position) * image.get_width() / etendue.size.x
 
 
 static func au_sol(noeud: Node3D) -> Vector2:
@@ -211,15 +221,14 @@ func _draw() -> void:
 
 func _dessiner_fond() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), COULEUR_HORS_MONDE)
-	var monde := _zone_visible().intersection(
-		Rect2(-DEMI_MONDE, -DEMI_MONDE, 2.0 * DEMI_MONDE, 2.0 * DEMI_MONDE))
+	var monde := _zone_visible().intersection(etendue)
 	if not monde.has_area():
 		return
 	var source := Rect2(monde_vers_image(monde.position),
 		monde_vers_image(monde.end) - monde_vers_image(monde.position))
 	var cible := Rect2(monde_vers_ecran(monde.position),
 		monde_vers_ecran(monde.end) - monde_vers_ecran(monde.position))
-	draw_texture_rect_region(IMAGE, cible, source)
+	draw_texture_rect_region(image, cible, source)
 
 
 ## Point de couleur entouré de blanc puis de noir : visible sur l'herbe comme

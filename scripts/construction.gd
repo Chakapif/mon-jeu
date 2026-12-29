@@ -22,6 +22,7 @@ const Maison := preload("res://scripts/maison.gd")
 const Bandeau := preload("res://scripts/bandeau_construction.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const REGLAGES := "res://scripts/bdd/data/construction.json"
 const CLE_COMPTE := "maison"
 const GROUPE := &"fenetres_ouvertes"  # Échap ferme le mode, pas le jeu
@@ -32,7 +33,7 @@ const COULEUR_OUI := Color(0.3, 1.0, 0.4, 0.45)
 const COULEUR_NON := Color(1.0, 0.25, 0.2, 0.45)
 const COULEUR_REFUS := Color(1.0, 0.5, 0.4)
 
-var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(REGLAGES))
+var reglages := Monde.donnees(REGLAGES)
 var piece := "sol"
 var tour := 0
 var maison := Maison.new()

@@ -81,7 +81,7 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("une_seule_fenetre"):
 		_une_seule_fenetre()
 	if Catalogue.systeme_actif("coffres"):
-		add_child(SCENE_COFFRES.instantiate())
+		_ajouter_au_decor(SCENE_COFFRES.instantiate())
 	if Catalogue.systeme_actif("donjon_ouvert"):
 		$Chateau/Donjon.add_child(load("res://scenes/donjon_ouvert.tscn").instantiate())
 	if Catalogue.systeme_actif("tour_ouverte"):
@@ -154,6 +154,11 @@ func _ready() -> void:
 		add_child(EcranChoix.new())  # après le menu, pour arrêter son Échap
 	if Styles.actif():
 		_raccorder_les_styles()
+
+
+## Un monde (scripts/monde/carte_monde.gd) y met chaque chose à sa place.
+func _ajouter_au_decor(ajout: Node3D) -> void:
+	add_child(ajout)
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.

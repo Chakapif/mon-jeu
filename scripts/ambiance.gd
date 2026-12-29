@@ -13,12 +13,14 @@ const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
 const CIEL := preload("res://scripts/ambiance_ciel.gdshader")
 const Matieres := preload("res://scripts/ambiance_matieres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 
 ## Le ciel et le soleil de la carte.
 @export var environnement: NodePath
 @export var soleil: NodePath
 
-var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+# Au moment d'entrer dans la carte : c'est elle qui dit quel monde est ouvert.
+@onready var reglages := Monde.donnees(CHEMIN_REGLAGES)
 var _matieres := Matieres.new()
 
 
@@ -37,7 +39,11 @@ func _ready() -> void:
 		var dome := Dome.new()
 		dome.name = "Dome"
 		dome.reglages = reglages["dome"]
-		dome.sol = monde.get_parent().get_node("Terrain/Sol/Mesh")
+		if Monde.ouvert == "":
+			dome.sol = monde.get_parent().get_node("Terrain/Sol/Mesh")
+		else:
+			var milieu := Monde.etendue(Rect2()).get_center()
+			dome.position = Vector3(milieu.x, 0.0, milieu.y)
 		add_child(dome)
 
 

@@ -8,6 +8,7 @@ extends Node3D
 ## peut pas mourir), "actions". Une étape finie est retenue : en reprenant la
 ## partie, ses effets durables sont rejoués d'un coup.
 
+const Monde := preload("res://scripts/monde/monde.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Assaut := preload("res://scripts/assaut.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
@@ -82,7 +83,7 @@ func _ready() -> void:
 	if Assaut.actif():  # vagues de Luthien : quitter en plein combat ne sauve de rien
 		reprise_imposee = true
 	add_to_group("evenement_manche")
-	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
+	var table = Monde.donnees(CHEMIN_DONNEES)
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
 		push_warning("evenement_manche.gd : « %s » absent des données" % identifiant)
