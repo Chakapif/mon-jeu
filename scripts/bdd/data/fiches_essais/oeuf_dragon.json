@@ -1,0 +1,23 @@
+{
+	"id": "oeuf_dragon",
+	"nom": "L'œuf de dragon",
+	"description": "Le dragon volant vaincu laisse un œuf. Une minute devant un feu de camp, et il éclot : le petit te suit, grandit, puis te porte. En selle, tes touches de sorts lancent son souffle, aussi fort que toi, pas plus. Il n'approche pas des îles encore fermées par la foudre, et il se pose dès qu'un boss se bat.",
+	"ou": "L'œuf : là où le dragon volant s'écrase. Les deux feux de camp : près du départ et de l'autre côté de la carte.",
+	"lieu": [-6, 0.5, -9],
+	"comment": "Abattre le dragon volant, clic droit sur l'œuf, puis clic droit devant un feu de camp. Attendre une minute, puis trois minutes que le petit grandisse. Clic droit sur lui pour monter : les touches de course dirigent, Espace monte, X descend, Maj accélère. Redescendre jusqu'au sol, ou F, pour mettre pied à terre. Si tu meurs, il est perdu. Sans attendre : F1, « L'avoir, puis l'étape suivante », ou « /oeuf » dans le terminal, plusieurs fois.",
+	"trace": "\\[dragon allié\\] monté en",
+	"reglages": [
+		{"nom": "temps devant le feu (s)", "fichier": "oeuf_dragon.json", "cle": "oeuf.attente_devant_le_feu_s"},
+		{"nom": "temps pour grandir (s)", "fichier": "oeuf_dragon.json", "cle": "grandit.dure_s"},
+		{"nom": "vitesse en vol (m/s)", "fichier": "oeuf_dragon.json", "cle": "monte.vitesse_m_s"},
+		{"nom": "vitesse avec Maj (m/s)", "fichier": "oeuf_dragon.json", "cle": "monte.vitesse_rapide_m_s"},
+		{"nom": "plafond (m)", "fichier": "oeuf_dragon.json", "cle": "monte.plafond_m"},
+		{"nom": "part des dégâts du héros", "fichier": "oeuf_dragon.json", "cle": "souffle.part_du_heros"},
+		{"nom": "attente entre deux souffles (s)", "fichier": "oeuf_dragon.json", "cle": "souffle.recharge_s"}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « oeuf_dragon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir où poser les feux de camp sur cette carte.",
+	"noeud": "",
+	"systeme": "oeuf_dragon"
+}
