@@ -10,7 +10,7 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/murs_cassables.json"
-const COTE := 6.3  # m, du contrefort au milieu de la brèche
+const COTE := 6.3  # m, de la tour au milieu de la brèche
 
 ## Une carte des chemins où tout chemin s'arrête sur place : le héros est enfermé.
 class Impasse extends Node:
@@ -49,7 +49,11 @@ func _tout_tester() -> void:
 	await _tester_reparer()
 	await _tester_la_charge()
 	await _tester_contourner()
+	await _tester_tout_abattre()
+	await _tester_la_tour_seule()
+	await _tester_rien_ne_resiste()
 	await _tester_un_pan_du_chateau()
+	await _tester_deux_pans_voisins()
 	await _tester_un_pan_en_morceaux()
 
 
@@ -97,12 +101,13 @@ func _tester_les_etats() -> void:
 	_verifier(not _plein(COTE, 0.5) and not _plein(COTE, 5.0) and _mur.est_perce(), "au dernier coup, percé jusqu'au sol")
 	_verifier(_libre(COTE, 1.0) and _libre(COTE - 2.5, 1.0) and _libre(COTE + 2.5, 1.0), "on y passe sur 5 m au moins")
 	_verifier(_plein(0.0, 3.0) and not _libre(0.0, 1.0) and _plein(-COTE, 3.0) and not _libre(-COTE, 1.0),
-		"le contrefort et l'autre moitié tiennent")
+		"la tour et l'autre moitié tiennent")
 	_tester_la_pierre()
 	_verifier(signaux == range(coups - 1, 0, -1) + ["percé"], "annoncés un par un : %s" % [signaux])
 	var trace := RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(FICHE))["trace"])
 	lignes = lignes.filter(func(ligne: String) -> bool: return trace.search(ligne) != null)
-	_verifier(lignes.size() == coups, "la trace de sa fiche les retrouve tous dans le journal : %s" % [lignes])
+	_verifier(lignes.size() == coups + 1 and "un reste de mur : écroulé" in lignes[-1],
+		"la trace de sa fiche les retrouve tous dans le journal, et le bout trop petit tombé avec : %s" % [lignes])
 	_verifier(not _mur.encaisser(1, _pres(COTE, 2, 1), Vector3.FORWARD), "percé, il n'encaisse plus")
 
 
@@ -110,7 +115,7 @@ func _tester_les_etats() -> void:
 # et les débris sortent tout blancs.
 func _tester_la_pierre() -> void:
 	var mur: BaseMaterial3D = _mur._entier.surface_get_material(0)
-	var eclats: CPUParticles3D = _mur.find_children("*", "CPUParticles3D", true, false)[-1]
+	var eclats: CPUParticles3D = _mur.find_children("Eclats*", "CPUParticles3D", false, false)[-1]
 	var pieces := {"intérieur": _mur.get_node("Tranche").material_override,
 		"gravats": _mur.get_node("Gravats").material_override, "éclats": eclats.mesh.surface_get_material(0)}
 	_verifier(mur.albedo_texture != null, "le mur a son image de pierre")
@@ -356,6 +361,136 @@ func _tester_contourner() -> void:
 	_personnage.restaurer_tout()
 
 
+# Une vraie charge, droit dans le mur, à [param x] mètres de la tour. Rend son résultat.
+func _charger_en(x: float) -> Array:
+	_elephant._annuler_la_charge()
+	_elephant.global_position = _sol(x, 8.5)
+	_elephant.velocity = Vector3.ZERO
+	_elephant.reset_physics_interpolation()
+	await _images(2)
+	_fins.clear()
+	_elephant.charger((_pres(x, 0, 0) - _pres(x, 0, 8.5)).normalized(), 9.0)
+	await _attendre(func() -> bool: return not _fins.is_empty(), 10.0)
+	return _fins[0] if not _fins.is_empty() else ["rien", null]
+
+
+# Combien de charges au même endroit avant que ce morceau tombe.
+func _abattre_en(x: float, piece: int, au_plus := 8) -> int:
+	for i in au_plus:
+		var fin: Array = await _charger_en(x)
+		if fin != ["mur", _mur.pan]:
+			print("   en %.1f m, charge %d : %s" % [x, i + 1, fin])
+			return -1
+		await _images(2)
+		if _mur._est_tombee(piece):
+			return i + 1
+	return -1
+
+
+func _un_elephant_pour_charger() -> void:
+	_mur.reparer()
+	_personnage.restaurer_tout()
+	_joueur.global_position = _sol(0, 40)
+	_joueur.reset_physics_interpolation()
+	_elephant = Apparition.creer(ID)
+	_elephant.position = _sol(0, 8.5)
+	_elephant.set_meta("poste_bulle", true)
+	current_scene.add_child(_elephant)
+	_elephant.charge_finie.connect(func(resultat: String, contre: Node) -> void: _fins.append([resultat, contre]))
+	await _images(5)
+
+
+# Jusqu'où les fentes de la tour montent, en mètres.
+func _haut_des_fentes() -> float:
+	var fentes := _mur.get_node_or_null("FentesDeLaTour") as MeshInstance3D
+	return fentes.get_aabb().end.y if fentes != null else 0.0
+
+
+func _tester_tout_abattre() -> void:
+	print("-- L'éléphant abat la tour, puis chaque reste --")
+	await _un_elephant_pour_charger()
+	var tour: Dictionary = _mur.reglages["tour"]
+	var hauteurs := []
+	var fissure := func(_reste: int) -> void: hauteurs.append(_haut_des_fentes())
+	_mur.fissure.connect(fissure)
+	var charges := await _abattre_en(0.0, MurCassable.MILIEU)
+	_mur.fissure.disconnect(fissure)
+	_verifier(charges == int(tour["coups"]), "la tour tombe en %d charges (réglé à %d)" % [charges, tour["coups"]])
+	_verifier(hauteurs.size() == charges - 1 and range(1, hauteurs.size()).all(func(i: int) -> bool: return hauteurs[i] > hauteurs[i - 1] + 0.3),
+		"à chaque charge les fentes montent plus haut : %s m" % [hauteurs.map(func(h: float) -> float: return snappedf(h, 0.1))])
+	_verifier(_libre(0.0, 1.0) and _libre(0.0, 7.0) and not _plein(0.0, 2.0) and not _plein(0.0, 9.0), "plus rien au milieu, du sol au toit")
+	_verifier(_libre(1.5, 1.0) and _libre(-1.5, 1.0) and not _libre(COTE, 1.0) and not _libre(-COTE, 1.0), "les deux moitiés tiennent encore")
+	var blocs: MultiMeshInstance3D = _mur._eboulis[MurCassable.MILIEU]
+	_verifier(blocs.multimesh.instance_count > 40 and blocs.find_children("*", "CollisionObject3D", true, false).is_empty(),
+		"%d blocs par terre, aucun n'arrête personne" % blocs.multimesh.instance_count)
+	await _attendre(func() -> bool: return not blocs.is_processing(), 5.0)
+	var pire := 0.0
+	for i in blocs.multimesh.instance_count:
+		pire = maxf(pire, blocs.multimesh.get_instance_transform(i).origin.y)
+	_verifier(pire < 1.5 and not blocs.is_processing(), "tous retombés (le plus haut à %.1f m), et plus aucun calcul" % pire)
+	for cote: int in [1, -1]:
+		var pour_lui := await _abattre_en(cote * COTE, cote)
+		_verifier(pour_lui == int(_mur.reglages["coups"]), "la moitié de %s : %d charges" % ["droite" if cote > 0 else "gauche", pour_lui])
+		_verifier(_mur._est_tombee(cote * MurCassable.DEDANS) and _mur._est_tombee(cote * MurCassable.DEHORS),
+			"ses deux bouts, trop petits pour tenir seuls, tombent avec elle")
+	var debout := range(-19, 20).filter(func(i: int) -> bool: return not _libre(i / 2.0, 1.0) or _plein(i / 2.0, 1.0) or _plein(i / 2.0, 4.0))
+	_verifier(debout.is_empty(), "tout le mur d'essai est ouvert, d'un bout à l'autre (%s)" % [debout])
+	var fin: Array = await _charger_en(3.0)
+	_verifier(fin[0] == "vide", "une charge de plus traverse sans rien toucher")
+	var coups: Array = _mur.etat()
+	_mur.reparer()
+	_mur.remettre(coups)
+	await _images(3)
+	_verifier(coups.size() == 7 and _mur.etat() == coups and _libre(0.0, 1.0) and _mur._eboulis.size() == 5
+		and _mur._eboulis.values().all(func(b: Node) -> bool: return not b.is_processing()), "relu d'une partie : pareil, déjà par terre")
+	_mur.reparer()
+	await _images(3)
+	_verifier(_mur.etat() == [0, 0] and _mur._eboulis.is_empty() and _plein(0.0, 9.0) and _plein(9.5, 1.0)
+		and range(-19, 20).all(func(i: int) -> bool: return not _libre(i / 2.0, 1.0)), "réparé : entier partout, sans un bloc")
+	_elephant.free()
+
+
+# L'autre ordre : les deux brèches d'abord. La tour n'est plus épaulée, ses bouts non plus.
+func _tester_la_tour_seule() -> void:
+	print("-- La tour seule entre deux brèches --")
+	await _un_elephant_pour_charger()
+	for cote: int in [1, -1]:
+		_mur.encaisser(99, _pres(cote * COTE, 2, 1), Vector3.FORWARD)
+	await _images(3)
+	_verifier(not _libre(2.6, 1.0) and not _libre(-2.6, 1.0) and _mur._est_tombee(3) and _mur._est_tombee(-3),
+		"les bouts pris dans la tour tiennent, ceux du dehors sont tombés")
+	_verifier(await _abattre_en(2.6, MurCassable.DEDANS) == 1 and _libre(2.6, 1.0) and not _libre(1.0, 1.0),
+		"un reste : une seule charge, la brèche s'élargit jusqu'à la tour")
+	var charges := await _abattre_en(0.0, MurCassable.MILIEU)
+	_verifier(charges == int(_mur.reglages["tour"]["coups_isolee"]), "la tour seule : %d charges" % charges)
+	_verifier(_mur._est_tombee(-MurCassable.DEDANS) and _libre(-2.6, 1.0), "le dernier bout tombe avec elle")
+	_elephant.free()
+	_mur.reparer()
+	await _images(3)
+
+
+# Partout où ses défenses seraient arrêtées, quelque chose s'abîme, quoi qu'il reste du mur.
+func _tester_rien_ne_resiste() -> void:
+	print("-- Ce qui arrête un éléphant s'abîme toujours --")
+	var espace := _joueur.get_world_3d().direct_space_state
+	for deja: Array in [[], [COTE], [-COTE], [COTE, -COTE], [0.0], [0.0, COTE], [COTE, 2.6], [-COTE, COTE, -2.6]]:
+		_mur.reparer()
+		for x: float in deja:
+			_mur.encaisser(99, _pres(x, 2, 1), Vector3.FORWARD)
+		await _images(3)
+		var fautes := []
+		for pas in range(-40, 41):
+			var x := pas / 4.0
+			for ecart: float in [-0.5, 0.0, 0.5]:  # ses deux défenses et sa tête (elephant.gd)
+				for face: float in [4.0, -4.0]:
+					var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(_pres(x + ecart, 2.4, face), _pres(x + ecart, 2.4, 0), Calques.DECOR))
+					if touche.get("collider") == _mur.pan and not _mur.tient_en(_pres(x, 2.4, 0)):
+						fautes.append(x)
+		_verifier(fautes.is_empty(), "déjà tombé en %s : rien ne l'arrête sans s'abîmer (%s)" % [deja, fautes])
+	_mur.reparer()
+	await _images(3)
+
+
 # Ce que fera une carte qui nomme des pans du château.
 func _tester_un_pan_du_chateau() -> void:
 	print("-- Un pan du château --")
@@ -375,6 +510,36 @@ func _tester_un_pan_du_chateau() -> void:
 	current_scene.add_child(murs)
 	_verifier([murs.get_child(0), current_scene.get_node("Chateau/Mur_Sud_1")].all(func(pan: Node) -> bool:
 		return MurCassable.de(pan) != null and MurCassable.de(pan).pan == pan), "Mur_Sud_1 et sa copie à part : chacun son mur")
+
+
+# Deux pans qui se suivent : leurs bouts se tiennent l'un l'autre.
+func _tester_deux_pans_voisins() -> void:
+	print("-- Deux pans qui se suivent --")
+	var murs := []
+	for nom: String in ["Mur_Est_1", "Mur_Est_2"]:
+		var pan: StaticBody3D = current_scene.get_node("Chateau/" + nom)
+		murs.append(MurCassable.de(pan) if MurCassable.de(pan) != null else MurCassable.rendre_cassable(pan, Catalogue.reglages_murs()))
+	var cotes := []  # de chacun, le côté qui touche l'autre
+	for mur: Node3D in murs:
+		mur.reparer()
+	for cote: int in [-1, 1]:
+		var voisin: Array = murs[0]._voisin(cote)
+		if not voisin.is_empty() and voisin[0] == murs[1]:
+			cotes = [cote, voisin[1]]
+	_verifier(cotes.size() == 2, "chacun sait qui le continue")
+	if cotes.size() < 2:
+		return
+	for i in 2:
+		murs[i].encaisser(99, murs[i].milieu(cotes[i]), Vector3.RIGHT)
+	await _images(3)
+	_verifier(range(2).all(func(i: int) -> bool: return not murs[i]._est_tombee(MurCassable.DEHORS * cotes[i])),
+		"une brèche de chaque côté : le poteau entre les deux tient")
+	var bout: Vector3 = murs[0].pan.to_global(Vector3(cotes[0] * 9.7, 2, 0))
+	_verifier(murs[0].tient_en(bout) and murs[0].encaisser(1, bout, Vector3.RIGHT), "un choc dessus : il casse")
+	_verifier(range(2).all(func(i: int) -> bool: return murs[i]._est_tombee(MurCassable.DEHORS * cotes[i])), "et l'autre bout, que rien ne tient plus, tombe aussi")
+	for mur: Node3D in murs:
+		mur.reparer()
+	await _images(3)
 
 
 # Le pan d'un autre château : une courtine plus haute, élargie au pied, colorée par point,
