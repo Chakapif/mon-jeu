@@ -531,9 +531,13 @@ func _tester_f1() -> void:
 	Catalogue.forcer_systeme("planeur", false)
 	for allume in [false, true]:
 		var ancienne := current_scene.get_instance_id()
-		var coche := current_scene.get_node("Essais/PanneauF1").find_child("Systeme_heros_rodeur", true, false) as CheckBox
+		var onglets: Node = current_scene.get_node("Essais/PanneauF1")._onglets
+		onglets.montrer(true)
+		onglets.choisir("heros")
+		var coche := onglets.find_child("Systeme_heros_rodeur", true, false) as CheckBox
 		_verifier(coche.button_pressed != allume, "la case dit ce que l'on voit")
 		coche.button_pressed = allume
+		onglets.appliquer()
 		for i in 1200:
 			await physics_frame
 			if current_scene != null and current_scene.get_instance_id() != ancienne and current_scene.is_node_ready():
