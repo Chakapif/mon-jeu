@@ -237,6 +237,10 @@ func _descendre() -> void:
 		if not _vol.actif():
 			break
 	Input.action_release("descendre")
+	for i in 60:  # le dragon est sous lui : il descend encore d'un bon mètre
+		await physics_frame
+		if _corps.is_on_floor():
+			break
 	await _pas(10)
 
 
@@ -247,7 +251,8 @@ func _tester_le_vol() -> void:
 	var sol := _corps.global_position
 	_verifier(await _monter() and dragon.en_selle and _vol.actif(), "clic droit : le héros est dessus")
 	await _pas(60)
-	_verifier(_corps.global_position.y > sol.y + 2.0, "il décolle : %.1f m" % (_corps.global_position.y - sol.y))
+	var monte := _corps.global_position.y - sol.y
+	_verifier(monte > 2.0 and monte < 14.0, "il décolle sans être projeté : %.1f m" % monte)
 	Input.action_press("sauter")
 	await _pas(120)
 	Input.action_release("sauter")
@@ -315,8 +320,18 @@ func _tester_le_souffle() -> void:
 
 func _tester_les_iles() -> void:
 	print("-- Les îles fermées --")
-	var iles: Node3D = get_first_node_in_group("iles_volantes")
-	_verifier(iles != null and _vol._iles_fermees(), "la foudre les ferme")
+	var iles: Node3D = current_scene.get_node("Essais/IlesVolantes")
+	var evenement := current_scene.get_node("Essais/EvenementManche")
+	iles.faire_surgir()
+	for i in 1200:
+		if iles.presentes:
+			break
+		await physics_frame
+	evenement._presenter("iles", true)
+	await _pas(5)
+	evenement._fermer_le_chemin()
+	await _pas(3)
+	_verifier(iles.presentes and _vol._iles_fermees(), "la foudre les ferme")
 	await _aller(current_scene.get_node("SpawnPoint").global_position)
 	await _monter()
 	await _pas(40)
@@ -337,6 +352,7 @@ func _tester_les_iles() -> void:
 		dedans = dedans or iles.pose_dessus(_corps.global_position, 1.0, 40.0)
 	_verifier(not dedans and _vol.actif(), "il fonce dessus : le dragon s'écarte, à %.0f m" % (ile - _corps.global_position).slide(Vector3.UP).length())
 	_vol.arreter("test")
+	get_first_node_in_group("barriere_des_iles").ouvrir(true)
 	await _aller(current_scene.get_node("SpawnPoint").global_position)
 
 

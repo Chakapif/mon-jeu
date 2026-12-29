@@ -337,7 +337,9 @@ func conduire(delta: float) -> void:
 	_vitesse = _loin_des_iles_fermees(_vitesse)
 	_joueur.velocity = _vitesse
 	_joueur.move_and_slide()
-	_vitesse = _joueur.get_real_velocity()
+	# Jamais plus vite que demandé : au départ, le sol repousse d'un coup le corps élargi (_grossir_le_corps),
+	# et cet élan l'emportait à plus de cent mètres.
+	_vitesse = _joueur.get_real_velocity().limit_length(_vitesse.length())
 	var a_plat := Vector3(_vitesse.x, 0.0, _vitesse.z)
 	var cap: float = atan2(a_plat.x, a_plat.z) if a_plat.length() > 2.0 else _joueur.cap
 	_orienter(cap, clampf(-_vitesse.y * 0.03, -0.45, 0.45), delta)
