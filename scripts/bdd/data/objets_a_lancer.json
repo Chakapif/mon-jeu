@@ -3,7 +3,7 @@
 	"recharge_s": 5.0,
 	"_recharge_s": "Secondes entre deux objets lancés, tous ensemble. Choix de l'utilisateur (28 décembre) : 5 s au lieu de 4. La bombe de feu garde ses 80 dégâts, soit 4 s de la règle des dégâts (30 par seconde × 4 s × 0,667 pour la zone) ; 5 s en permettraient 100.",
 	"appui_long_s": 0.2,
-	"_appui_long_s": "Touche gardée plus longtemps : l'arc et le rond d'arrivée se montrent.",
+	"_appui_long_s": "Touche gardée plus longtemps : le fil et le trait d'arrivée se montrent.",
 	"portee": 20.0,
 	"sans_cible": 12.0,
 	"_sans_cible": "Appui bref sans cible : mètres devant le héros.",
