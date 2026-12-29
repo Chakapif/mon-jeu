@@ -312,10 +312,14 @@ func _le_chateau() -> void:
 	_verifier(absf(_joueur.assaut.vie - 0.907) < 0.012, "6 dedans pendant 10 s : %.3f" % _joueur.assaut.vie)
 	_verifier(_vagues._barre.valeur() < 925, "et la barre le montre (%d)" % _vagues._barre.valeur())
 	foule.map(_tuer)
+	_joueur.assaut.vie = 0.58
 	await _vider_la_vague()
-	var reste: float = _joueur.assaut.vie
-	await _secondes(5.0)
-	_verifier(_joueur.assaut.vie == reste and not _vagues._barre.visible, "vague finie : il ne se répare pas, et sa barre s'en va")
+	_verifier(is_equal_approx(_joueur.assaut.vie, 0.73) and "73 %" in _vagues._sous_titre.text, "vague finie à 58 %% : « %s »" % _vagues._sous_titre.text)
+	var debut: int = _vagues._barre.valeur()
+	await _secondes(2.5)
+	_verifier(debut < 650 and _vagues._barre.visible and _vagues._barre.valeur() == 730, "sa barre reste et remonte de %d à %d" % [debut, _vagues._barre.valeur()])
+	await _secondes(4.0)
+	_verifier(is_equal_approx(_joueur.assaut.vie, 0.73) and not _vagues._barre.visible, "puis elle s'en va, et il ne se répare plus")
 
 
 func _luthien_atteinte() -> void:

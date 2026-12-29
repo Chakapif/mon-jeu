@@ -228,12 +228,13 @@ func graine_de_la_partie() -> int:
 	return _graine
 
 
-## La vague est repoussée. La vie du château ne bouge pas.
+## La vague est repoussée : le château regagne un peu de sa vie.
 func reussir() -> void:
 	if prochaine == derniere():
 		gagnee = true
 	else:
 		prochaine += 1
+		vie = minf(vie + float(reglages()["chateau"]["repare_par_vague"]), 1.0)
 	change.emit()
 
 

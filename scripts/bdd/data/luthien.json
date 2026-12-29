@@ -117,6 +117,11 @@
 	"repoussee_9": [
 		"Te voilà. J'avais quelque chose dans l'œil. De la poussière d'os, sûrement."
 	],
+	"repare": [
+		"J'ai fait reboucher les trous. Le château est à {vie} %.",
+		"Château à {vie} %. Les maçons te détestent, au fait.",
+		"Un peu de mortier, beaucoup de mépris. Château à {vie} %."
+	],
 	"trop_tard": [
 		"J'ai fini dans la cave, avec un balai. Devine qui n'a pas de cadeau.",
 		"Ils m'ont couru après pendant que tu prenais l'air. Rien pour toi.",

@@ -1,6 +1,6 @@
 {
 	"_": "Les vagues de Luthien. PROVISOIRE. Distances en mètres, durées en secondes, points en [x, z].",
-	"chateau": {"vie": 1000, "perte_s": 2.8, "perte_par_squelette_s": 1.08, "perte_max_s": 22.2, "cour": [60.94, -29.06, 119.06, 29.06]},
+	"chateau": {"vie": 1000, "perte_s": 2.8, "perte_par_squelette_s": 1.08, "perte_max_s": 22.2, "repare_par_vague": 0.15, "cour": [60.94, -29.06, 119.06, 29.06]},
 	"luthien": {"place": [92, -4], "atteinte_m": 2.0},
 	"introduction": true,
 	"reprise_s": 3,

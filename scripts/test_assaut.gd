@@ -178,9 +178,13 @@ func _la_partie() -> void:
 	for i in 3:
 		assaut.reussir()
 	_verifier(assaut.prochaine == 4 and assaut.vague_pour_la_chance() == 4, "trois vagues repoussées : la quatrième")
-	assaut.vie = 0.6
+	assaut.vie = 0.58
 	assaut.reussir()
-	_verifier(is_equal_approx(assaut.vie, 0.6), "le château garde ses dégâts d'une vague à l'autre")
+	_verifier(is_equal_approx(assaut.vie, 0.73), "une vague repoussée : le château à 58 % regagne 15 %")
+	assaut.vie = 0.9
+	assaut.reussir()
+	_verifier(is_equal_approx(assaut.vie, 1.0), "à 90 %, il s'arrête à 100")
+	assaut.vie = 0.6
 	var changes := [0]
 	assaut.change.connect(func() -> void: changes[0] += 1)
 	assaut.soigner(0.15)
@@ -276,7 +280,7 @@ func _toutes_les_phrases(noeud, chemin := "") -> Array:
 
 func _les_phrases() -> void:
 	print("\n-- Les phrases --")
-	var valeurs := {"nombre": 90, "route": Assaut.d_ou(Assaut.composition(6, 5)), "vague": 34}  # le nombre le plus long
+	var valeurs := {"nombre": 90, "route": Assaut.d_ou(Assaut.composition(6, 5)), "vague": 34, "vie": 100}  # le nombre le plus long
 	var longues := []
 	var repetees := []
 	var vides := []

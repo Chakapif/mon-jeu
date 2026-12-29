@@ -51,6 +51,7 @@ var _rythme := 0.0
 var _barre: BarreBoss
 var _luthien: Node3D
 var _sous_titre: Label
+var _reparation: Tween  # la barre du château remonte, après une vague
 var _quittee := {}       # la foule d'une partie rouverte, avant d'être remise en place
 var _a_remettre := []
 var _attente := 0.0      # secondes avant qu'elle reparte
@@ -348,6 +349,8 @@ func _finir_la_vague() -> void:
 	numero = 0
 	_au_calme()
 	_annoncer("VAGUE %d REPOUSSÉE" % finie)
+	_sous_titre.text = ""
+	var vie_avant := _assaut.vie
 	if Assaut.boss_de(finie).get("genre", "") == "cethiel":
 		_garder_le_trophee()
 	_assaut.reussir()
@@ -356,6 +359,8 @@ func _finir_la_vague() -> void:
 		_faire_le_bilan(true)
 		_avant_l_ecran = 2.0
 	serie_arretee.emit(finie)  # après vague_finie : il remet le combat du lac à zéro
+	if _assaut.vie > vie_avant:
+		_montrer_la_reparation(vie_avant)
 	_noter(0)
 
 
@@ -758,12 +763,28 @@ func _luthien_atteinte() -> bool:
 func _montrer_le_chateau() -> void:
 	if _barre == null:
 		return
+	if _reparation != null:
+		_reparation.kill()
+		_reparation = null
 	var de_vie := int(Assaut.reglages()["chateau"]["vie"])
 	_barre.definir("Château", de_vie)
 	_barre.actualiser(ceili(_assaut.vie * de_vie))
 	_barre.visible = en_cours() and _total > 0
 	if not en_cours():
 		remove_meta("entres")
+
+
+# Sa barre reste quelques secondes après la vague, le temps de la voir remonter.
+func _montrer_la_reparation(avant: float) -> void:
+	_sous_titre.text = "« %s »" % Assaut.phrase("repare", {"vie": roundi(_assaut.vie * 100.0)})
+	_barre.visible = true
+	var points := float(Assaut.reglages()["chateau"]["vie"])
+	var remplir := func(part: float) -> void: _barre.actualiser(roundi(part * points))
+	remplir.call(avant)
+	_reparation = create_tween()
+	_reparation.tween_method(remplir, avant, _assaut.vie, 1.5).set_delay(0.5)
+	_reparation.tween_interval(2.5)
+	_reparation.tween_callback(_montrer_le_chateau)
 
 
 func _dire(texte: String, couleur := Color.WHITE) -> void:
