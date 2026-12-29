@@ -10,7 +10,7 @@ extends MultiMeshInstance3D
 ##     fil.suivre(point)       à chaque image, où est le héros (x, z du monde)
 ##     fil.cases(murs)         les cases qu'il traverse : leurs murs ne bougent pas
 
-const EPAISSEUR := 0.028
+const EPAISSEUR := 0.022
 const MOU := 1.2              # m de détour avant qu'il se rembobine
 
 var points := PackedVector2Array()
@@ -38,7 +38,7 @@ func preparer(reglages: Dictionary, hauteur_du_sol: Callable) -> void:
 	laine.roughness = 0.9
 	laine.emission_enabled = true
 	laine.emission = Color(0.75, 0.03, 0.03)
-	laine.emission_energy_multiplier = 0.9
+	laine.emission_energy_multiplier = 0.3
 	brin.material = laine
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D

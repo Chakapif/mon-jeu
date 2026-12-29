@@ -286,7 +286,7 @@ func _traversee() -> void:
 	for ennemi: CharacterBody3D in _monde.ennemis:
 		ennemi.collision_layer = 0  # une marche, pas un combat : il ne bouche pas le couloir
 	_monde.fil.couper()
-	_placer(Vector2(0, 107))
+	_placer(Vector2(0, 106))
 	_monde._avant = 3.0
 	var debut: int = _murs.tour
 	var images := 0

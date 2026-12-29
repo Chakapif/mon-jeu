@@ -1,5 +1,5 @@
 [
-	{ "id": "arrivee", "nom": "La terrasse", "genre": "depart", "x": 0, "z": 107, "rayon_m": 5 },
+	{ "id": "arrivee", "nom": "La terrasse", "genre": "depart", "x": 0, "z": 106, "rayon_m": 5 },
 	{ "id": "entree", "nom": "La porte au fil", "genre": "repere", "x": 0, "z": 58.5 },
 	{ "id": "labyrinthe", "nom": "Le labyrinthe", "genre": "lieu", "x": 0, "z": 0, "rayon_m": 50 },
 	{ "id": "tour", "nom": "La tour", "genre": "lieu", "x": 0, "z": 0, "rayon_m": 4, "dans": "labyrinthe" },

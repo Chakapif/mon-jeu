@@ -27,8 +27,8 @@ PLAN = MONDE["plan"]
 SORTIE = RACINE + "/assets/lieux/labyrinthe/"
 SOL, PAS = PLAN["sol_m"], PLAN["pas_m"]
 DEMI_X, DEMI_Z = PLAN["large"] * PAS / 2, PLAN["long"] * PAS / 2
-TERRASSE = SOL + 9.0
-BAS_RAMPE, HAUT_RAMPE = DEMI_Z + 4.0, DEMI_Z + 33.0
+TERRASSE = SOL + PLAN["terrasse_m"]
+BAS_RAMPE, HAUT_RAMPE = DEMI_Z + 4.0, DEMI_Z + 4.0 + PLAN["rampe_m"]
 
 
 # --- bruit ---------------------------------------------------------------------------
@@ -126,12 +126,15 @@ class Tas:
         # Godot et glTF : la face visible tourne dans le sens inverse des aiguilles.
         self.i.append(np.stack([a, a + 1, a + k + 1, a, a + k + 1, a + k], 1).ravel())
         self.p.append(points.reshape(-1, 3)); self.n.append(normales.reshape(-1, 3))
-        self.u.append(uv.reshape(-1, 2)); self.c.append(np.asarray(ombre).reshape(-1)); self.total += m * k
+        ombre = np.asarray(ombre, float)
+        if ombre.ndim == 2:  # un gris : même valeur pour les trois couleurs
+            ombre = np.repeat(ombre[..., None], 3, 2)
+        self.u.append(uv.reshape(-1, 2)); self.c.append(ombre.reshape(-1, 3)); self.total += m * k
 
     def ecrire(self, nom):
         p, n, u = (np.concatenate(x).astype("<f4") for x in (self.p, self.n, self.u))
         c = np.clip(np.concatenate(self.c), 0, 1)
-        c = (np.stack([c, c, c, np.ones_like(c)], 1) * 255).astype("u1")
+        c = (np.concatenate([c, np.ones_like(c[:, :1])], 1) * 255).astype("u1")
         i = np.concatenate(self.i).astype("<u4")
         morceaux, vues, corps = [p, n, u, c, i], [], b""
         for m in morceaux:
@@ -149,11 +152,12 @@ class Tas:
 
 
 TUILE = 2.6     # m couverts par une image de pierre
-JOINT = 0.11    # m de creux entre deux blocs
+JOINT = 0.17    # m de creux entre deux blocs
 
 
-def face(tas, origine, droite, haut, large, long, rng, fin=True, ton=1.0, pied=None):
-    """Un bloc vu de face : bords rentrés, surface bosselée. droite × haut sort du mur."""
+def face(tas, origine, droite, haut, large, long, rng, fin=True, ton=1.0, pied=None, travers=0.0):
+    """Un bloc vu de face : bords rentrés, surface bosselée. droite × haut sort du mur.
+    « travers » : de combien ses coins rentrent au plus, chacun au hasard (m)."""
     origine, droite, haut = (np.array(v, float) for v in (origine, droite, haut))
     dehors = np.cross(droite, haut)
     b = min(0.09, large * 0.2, long * 0.2)
@@ -164,13 +168,28 @@ def face(tas, origine, droite, haut, large, long, rng, fin=True, ton=1.0, pied=N
     bosse = rng.uniform(-0.035, 0.075, U.shape) + rng.uniform(-0.05, 0.10)
     # Un bloc n'est jamais bien droit.
     U = U + (1 - creux) * rng.uniform(-0.03, 0.03, U.shape); V = V + (1 - creux) * rng.uniform(-0.03, 0.03, U.shape)
+    if travers:
+        s, t = U / large, V / long
+        g, d, b_, h_ = (rng.uniform(0, travers, 2) for _ in range(4))
+        U = U + (1 - s) * (g[0] * (1 - t) + g[1] * t) - s * (d[0] * (1 - t) + d[1] * t)
+        V = V + (1 - t) * (b_[0] * (1 - s) + b_[1] * s) - t * (h_[0] * (1 - s) + h_[1] * s)
+        bosse = bosse + rng.uniform(-0.05, 0.10)
     D = np.where(creux > 0, -JOINT, bosse)
     P = origine + U[..., None] * droite + V[..., None] * haut + D[..., None] * dehors
     uv = np.stack([U, long - V], 2) / TUILE + rng.uniform(0, 1, 2)
     ombre = np.where(creux > 0, 0.22, ton * rng.uniform(0.82, 1.0))
     if pied is not None:
         ombre = ombre * (0.55 + 0.45 * np.clip((P[..., 1] - pied) / 1.1, 0, 1))
-    tas.grille(P, uv, ombre)
+    # Aucune pierre n'a tout à fait la couleur de sa voisine.
+    tas.grille(P, uv, ombre[..., None] * np.array([1.0, rng.uniform(0.92, 1.0), rng.uniform(0.80, 1.0)]))
+
+
+def fond(tas, origine, droite, haut, large, long):
+    """Le noir derrière les joints."""
+    origine, droite, haut = (np.array(v, float) for v in (origine, droite, haut))
+    U, V = np.meshgrid([0, large], [0, long])
+    P = origine + U[..., None] * droite + V[..., None] * haut - (JOINT + 0.01) * np.cross(droite, haut)
+    tas.grille(P, np.stack([U, V], 2) / TUILE, np.full(U.shape, 0.10))
 
 
 def rangs(rng, haut, mini, maxi):
@@ -184,26 +203,28 @@ def rangs(rng, haut, mini, maxi):
 
 def mur(nom, graine, long, haut, epais, ruine=0.25):
     rng, tas = np.random.default_rng(graine), Tas()
-    ys = rangs(rng, haut, 1.0, 1.65)
+    ys = rangs(rng, haut, 1.15, 2.3)
+    for cote in (1, -1):
+        fond(tas, (-cote * long / 2, 0, cote * epais / 2), (cote, 0, 0), (0, 1, 0), long, haut - ruine - 0.3)
     for k in range(len(ys) - 1):
         for cote in (1, -1):
             x = -long / 2 - rng.uniform(0, 0.9)
             while x < long / 2 - 0.05:
-                l = rng.uniform(1.2, 2.9)
+                l = rng.uniform(1.5, 3.9)
                 a, b = max(x, -long / 2), min(x + l, long / 2)
                 x += l
                 if b - a < 0.25:
                     continue
                 h = ys[k + 1] - ys[k] - (rng.uniform(0, ruine) if k == len(ys) - 2 else 0)
                 o = (a, ys[k], epais / 2) if cote > 0 else (b, ys[k], -epais / 2)
-                face(tas, o, (cote, 0, 0), (0, 1, 0), b - a, h, rng, True, rng.uniform(0.85, 1.0), 0.0)
+                face(tas, o, (cote, 0, 0), (0, 1, 0), b - a, h, rng, True, rng.uniform(0.68, 1.0), 0.0, 0.10)
                 if k == len(ys) - 2:  # le dessus, un demi-mur par côté
                     o = (a, ys[k] + h - JOINT, epais / 2 - JOINT) if cote > 0 else (b, ys[k] + h - JOINT, -epais / 2 + JOINT)
                     face(tas, o, (cote, 0, 0), (0, 0, -cote), b - a, epais / 2, rng, False, 1.0)
     tas.ecrire(nom)
 
 
-def pilier(nom, graine, cote, haut, large_rang=(1.1, 1.7), chapeau=True, parts=1):
+def pilier(nom, graine, cote, haut, large_rang=(1.1, 1.7), chapeau=True, parts=1, dessous=False):
     rng, tas = np.random.default_rng(graine), Tas()
     ys, d = rangs(rng, haut, *large_rang), cote / 2
     for k in range(len(ys) - 1):
@@ -212,7 +233,9 @@ def pilier(nom, graine, cote, haut, large_rang=(1.1, 1.7), chapeau=True, parts=1
             depart = np.array([dx, 0, dz], float) * d - droite * d + [0, ys[k], 0]
             coupes = np.concatenate([[0], np.sort(rng.uniform(0.25, 0.75, parts - 1)) if parts == 2 else np.arange(1, parts) / parts + rng.uniform(-0.06, 0.06, parts - 1), [1]]) * cote
             for a, b in zip(coupes, coupes[1:]):
-                face(tas, depart + droite * a, droite, (0, 1, 0), b - a, ys[k + 1] - ys[k], rng, False, rng.uniform(0.85, 1.0), 0.0)
+                face(tas, depart + droite * a, droite, (0, 1, 0), b - a, ys[k + 1] - ys[k], rng, False, rng.uniform(0.75, 1.0), 0.0)
+    if dessous:
+        face(tas, (-d + JOINT, JOINT, -d + JOINT), (1, 0, 0), (0, 0, 1), cote - 2 * JOINT, cote - 2 * JOINT, rng, False, 0.6)
     if chapeau:
         face(tas, (-d + JOINT, haut - JOINT, d - JOINT), (1, 0, 0), (0, 0, -1), cote - 2 * JOINT, cote - 2 * JOINT, rng, False)
     tas.ecrire(nom)
@@ -237,9 +260,11 @@ def pieces():
     for k in range(3):
         mur("mur-%d" % (k + 1), 40 + k, entre, h, e)
     pilier("pilier", 50, e + 0.6, h + 0.7)
-    pilier("tour", 60, 7.0, 21.0, (1.2, 1.8), True, 4)
+    pilier("tour", 60, 7.0, PLAN["tour_m"], (1.2, 2.2), True, 4)
     pilier("socle", 61, 0.86, 1.35, (0.35, 0.65))
-    pilier("margelle", 62, 1.0, 0.55, (0.5, 0.6))
+    global JOINT
+    JOINT = 0.05  # de petites pièces, taillées de près
+    pilier("margelle", 62, 1.0, 0.55, (0.5, 0.6), dessous=True)
     # La colonne de Cnossos : plus large en haut qu'en bas, un coussin noir, une dalle.
     fut = [(0.62, 0.0, 0.5), (0.62, 0.24, 0.6), (0.40, 0.26, 0.4)] + [(0.40 + 0.13 * t, 0.26 + 4.5 * t, 0.75 + 0.25 * t) for t in np.linspace(0, 1, 6)]
     t = Tas(); tournee(t, fut, 20, 0.008, 1); t.ecrire("colonne-fut")
@@ -248,8 +273,41 @@ def pieces():
     for dx, dz in ((1, 0), (0, 1), (-1, 0), (0, -1)):
         droite = np.array([dz, 0, -dx], float)
         face(t, np.array([dx, 0, dz]) * 0.88 - droite * 0.88 + [0, 5.42, 0], droite, (0, 1, 0), 1.76, 0.42, rng, False)
-    face(t, (-0.8, 5.74, 0.8), (1, 0, 0), (0, 0, -1), 1.6, 1.6, rng, False); t.ecrire("colonne-dalle")
+    face(t, (-0.84, 5.80, 0.84), (1, 0, 0), (0, 0, -1), 1.68, 1.68, rng, False)
+    face(t, (-0.84, 5.46, -0.84), (1, 0, 0), (0, 0, 1), 1.68, 1.68, rng, False, 0.6); t.ecrire("colonne-dalle")
+    coffret(); gravats()
     t = Tas(); tournee(t, [(0.0, 0.02, 0.4), (0.5, 0.0, 0.5), (0.95, 0.25, 0.8), (1.25, 0.7, 1), (1.32, 0.78, 1), (1.2, 0.80, 0.8), (1.0, 0.55, 0.35), (0.0, 0.35, 0.2)], 24, 0.01, 4); t.ecrire("vasque")
+
+
+def coffret():
+    """Un coffre de bronze : une cuve et son couvercle débordant."""
+    rng, t = np.random.default_rng(8), Tas()
+    for x, z, bas, haut in ((1.20, 0.76, 0.0, 0.60), (1.32, 0.88, 0.58, 0.78)):
+        for dx, dz in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+            droite, large = np.array([dz, 0, -dx], float), z if dx else x
+            depart = np.array([dx * x / 2, bas, dz * z / 2]) - droite * large / 2
+            for k in range(3 if large > 0.9 else 2):
+                l = large / (3 if large > 0.9 else 2)
+                face(t, depart + droite * k * l, droite, (0, 1, 0), l, haut - bas, rng, False)
+        face(t, (-x / 2 + .04, haut - .04, z / 2 - .04), (1, 0, 0), (0, 0, -1), x - .08, z - .08, rng, False)
+        face(t, (-x / 2 + .04, bas + .04, -z / 2 + .04), (1, 0, 0), (0, 0, 1), x - .08, z - .08, rng, False, 0.5)
+    t.ecrire("coffret")
+
+
+def gravats():
+    """Une poignée d'éclats tombés des murs."""
+    rng, t = np.random.default_rng(9), Tas()
+    for k in range(7):
+        r = rng.uniform(0.07, 0.30) if k else 0.42
+        a = np.linspace(0, 2 * math.pi, 8)
+        forme = rng.uniform(0.75, 1.15, (4, 7)); forme = np.concatenate([forme, forme[:, :1]], 1)
+        rayon = np.array([0.0, 0.85, 1.0, 0.0])[:, None] * forme * r
+        y = np.array([0.72, 0.60, 0.0, -0.3])[:, None] * r + rng.uniform(-0.1, 0.1, (4, 1)) * r
+        ou = np.array([rng.uniform(-1.5, 1.5), 0, rng.uniform(-0.5, 0.5)]) * (1 if k else 0.3)
+        P = np.stack([np.sin(-a) * rayon * rng.uniform(1.0, 1.5), np.broadcast_to(y, rayon.shape), np.cos(-a) * rayon], 2) + ou
+        ombre = np.broadcast_to(np.array([1.0, 0.9, 0.35, 0.2])[:, None], rayon.shape) * rng.uniform(0.6, 0.95)
+        t.grille(P, np.stack(np.broadcast_arrays(a * r / TUILE * 2, y / TUILE), 2) + rng.uniform(0, 1, 2), ombre)
+    t.ecrire("gravats")
 
 
 # --- les images ------------------------------------------------------------------------
@@ -288,7 +346,16 @@ def images(originaux):
     ciel = lire_hdr(originaux + "/ciel.hdr")
     print("ciel %s, médiane %.3f, maximum %.0f" % (ciel.shape, np.median(ciel), ciel.max()))
     # Le soleil est une lumière à part : ici, le ciel seul, ramené entre 0 et 1.
-    ciel = 1 - np.exp(-ciel / np.percentile(ciel, 97) * 1.9)
+    # Sombre et saturé : c'est la fin du jour, et le monde se lit contre lui.
+    gris = ciel.mean(2, keepdims=True)
+    # Près du soleil, la couleur d'origine suffit : poussée, elle vire au jaune cru.
+    pousse = 1 + 0.75 * np.clip(1 - gris / np.percentile(gris, 95), 0, 1)
+    ciel = np.maximum(gris + (ciel - gris) * pousse, gris * 0.25)
+    # On assombrit la clarté, pas chaque couleur : la teinte reste juste.
+    clair = 1 - np.exp(-gris / np.percentile(gris, 97) * 0.72)
+    ciel = ciel / np.maximum(gris, 1e-6) * clair
+    trop = np.maximum(ciel.max(2, keepdims=True), 1)
+    ciel = ciel / trop + (1 - 1 / trop) * 0.55 * np.array([1.0, 0.86, 0.66])
     vue = np.where(ciel <= 0.0031308, ciel * 12.92, 1.055 * ciel ** (1 / 2.4) - 0.055)
     Image.fromarray((np.clip(vue, 0, 1) * 255).astype("u1")).save(SORTIE + "ciel.webp", quality=88, method=6)
 

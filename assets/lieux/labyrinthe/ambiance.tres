@@ -4,7 +4,7 @@
 
 [sub_resource type="PanoramaSkyMaterial" id="Panorama"]
 panorama = ExtResource("1_ciel")
-energy_multiplier = 0.85
+energy_multiplier = 0.8
 
 [sub_resource type="Sky" id="Voute"]
 sky_material = SubResource("Panorama")
@@ -13,11 +13,11 @@ radiance_size = 1
 [resource]
 background_mode = 2
 sky = SubResource("Voute")
-sky_rotation = Vector3(0, 3.49066, 0)
+sky_rotation = Vector3(0, 3.892, 0)
 ambient_light_source = 3
-ambient_light_color = Color(0.62, 0.6, 0.72, 1)
+ambient_light_color = Color(0.56, 0.5, 0.62, 1)
 ambient_light_sky_contribution = 0.5
-ambient_light_energy = 0.7
+ambient_light_energy = 0.8
 reflected_light_source = 2
 tonemap_mode = 3
 tonemap_exposure = 1.05
@@ -26,8 +26,8 @@ glow_intensity = 0.4
 glow_bloom = 0.03
 glow_hdr_threshold = 1.1
 fog_enabled = true
-fog_light_color = Color(0.66, 0.55, 0.46, 1)
-fog_density = 0.0028
+fog_light_color = Color(0.46, 0.36, 0.33, 1)
+fog_density = 0.0042
 fog_sky_affect = 0.1
 fog_height = 12.0
 fog_height_density = 0.0
