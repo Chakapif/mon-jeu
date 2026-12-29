@@ -87,6 +87,9 @@ func _tester_les_meubles() -> void:
 	_verifier(_chantier.piece == "coffre", "la touche 6 choisit le coffre")
 	_verifier(_chantier.poser("lit", Plan.meuble(_coin + Vector2i(1, 0))) and _chantier.poser("coffre", Plan.meuble(_coin)),
 		"un lit et un coffre posés")
+	var tissus: Array = _maison._corps[Plan.meuble(_coin + Vector2i(1, 0))].find_children("Couverture", "MeshInstance3D", true, false)
+	_verifier(tissus.size() == 1 and range(tissus[0].mesh.get_surface_count()).all(func(i: int) -> bool:
+		return tissus[0].get_surface_override_material(i).albedo_texture != null), "une couverture de laine sur le lit")
 	_verifier(_sac.compter("buche") == 0 and _sac.compter("pierre") == 0, "payés : 8 bûches et 2 pierres")
 	await _touche(KEY_H)
 	await _images(5)
