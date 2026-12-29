@@ -81,7 +81,11 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	_verifier(Catalogue.systeme_actif(SYSTEME), "carte d'essai : décor réaliste allumé")
 
+	var journal: Array[String] = []
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: journal.append(ligne))
 	var neuves := await _iles_neuves(monde)
+	_verifier(journal.filter(func(l: String) -> bool: return "décor réaliste posé" in l).size() == 1,
+		"journal de partie : une seule ligne pour le décor posé")
 	_verifier(neuves._decor != null, "la disposition est celle des modèles")
 	var solide := _solide(neuves)
 	_la_roche_suit_la_forme(neuves)
@@ -102,6 +106,7 @@ func _lancer() -> void:
 
 	var deplacees := await _iles_neuves(monde, func(iles: Node3D) -> void: iles.positions[1].x += 3.0)
 	_verifier(deplacees._decor == null and deplacees.presentes, "une île déplacée dans la scène : l'ancien dessin, sans erreur")
+	_verifier(journal.any(func(l: String) -> bool: return "disposition changée" in l), "journal de partie : l'ancien dessin est signalé")
 	deplacees.free()
 	monde.free()
 

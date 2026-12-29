@@ -38,12 +38,19 @@ static func pour(iles: Node3D) -> RefCounted:
 	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 	if not _meme_disposition(iles, r["disposition"]):
 		push_warning("Îles volantes : la disposition a changé, l'ancien dessin reste. Refaire les modèles : outils/iles/fabriquer.py")
+		_noter(iles, "disposition changée : l'ancien dessin reste")
 		return null
 	var decor := new()
 	decor.reglages = r
 	decor._iles = iles
 	decor._charger()
 	return decor
+
+
+## Une ligne au journal de partie.
+static func _noter(iles: Node3D, message: String) -> void:
+	if iles.is_inside_tree():
+		iles.get_node("/root/Debug").noter("iles", message)
 
 
 static func _meme_disposition(iles: Node3D, voulue: Dictionary) -> bool:
@@ -184,12 +191,19 @@ func _habiller_les_modeles() -> void:
 
 ## L'écorce d'un arbre vu de près : une image qui se répète, avec son relief. Son nom reste sur la
 ## matière : c'est par lui qu'une partie suivante la retrouve.
-func _ecorce(nom: String, teinte: Array) -> StandardMaterial3D:
+func _ecorce(nom: String, r: Dictionary) -> StandardMaterial3D:
 	var matiere := StandardMaterial3D.new()
 	matiere.resource_name = nom
 	matiere.albedo_texture = load(reglages["dossier"] + "ecorce.webp")
-	matiere.albedo_color = Color(teinte[0], teinte[1], teinte[2])
+	matiere.albedo_color = Color(r["teinte"][0], r["teinte"][1], r["teinte"][2])
 	matiere.vertex_color_use_as_albedo = true
+	# À l'ombre, le bois garde une part de sa couleur, comme la roche et l'herbe autour.
+	matiere.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	matiere.emission_enabled = true
+	matiere.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	matiere.emission_texture = matiere.albedo_texture
+	matiere.emission = matiere.albedo_color
+	matiere.emission_energy_multiplier = r["lueur"]
 	matiere.normal_enabled = true
 	matiere.normal_texture = load(reglages["dossier"] + "ecorce_relief.webp")
 	matiere.normal_scale = 1.4
@@ -283,6 +297,7 @@ func planter(plantations: Dictionary) -> void:
 	var d: Dictionary = reglages["distances"]
 	var mort: Dictionary = reglages["mort"]
 	var rang := 0
+	var morts := 0
 	for ancien: String in plantations:
 		var fiche: Dictionary = reglages["vegetation"][ancien]
 		var modele: String = fiche["modele"]
@@ -294,6 +309,7 @@ func planter(plantations: Dictionary) -> void:
 			rang += int(modele in reglages["arbres"])
 			if modele in reglages["arbres"] and rang % int(mort["un_sur"]) == 0:
 				var nom: String = mort["modele"]
+				morts += 1
 				_un(parent, nom, ici, 0.0, d["pres"])
 				_un(parent, nom + "_leger", ici, d["pres"], 0.0)
 				var ombre := _un(parent, nom + "_leger", ici, 0.0, d["ombres"])
@@ -309,6 +325,7 @@ func planter(plantations: Dictionary) -> void:
 				var petit := _un(parent, modele, ici, 0.0, d["petits"])
 				if modele.begins_with("caillou"):
 					petit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_noter(_iles, "décor réaliste posé : %d arbres, dont %d morts, tremplin version « %s »" % [rang, morts, reglages["tremplin"]["version"]])
 
 
 func _un(parent: Node3D, modele: String, place: Transform3D, de: float, a: float) -> MeshInstance3D:

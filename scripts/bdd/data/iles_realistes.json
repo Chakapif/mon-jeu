@@ -48,7 +48,11 @@
 		"buisson": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [0.95, 0.9, 0.82], "saturation": 0.8, "lumiere": 0.75, "ecorce": 1.0, "vent": 0.13 },
 		"caillou": { "shader": "roche", "lueur": 0.16, "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 }
 	},
-	"ecorces": { "ecorce": [0.62, 0.52, 0.45], "bois_mort": [0.95, 0.92, 0.88] },
+	"_ecorces": "« lueur » : la part de sa couleur que le bois garde à l'ombre.",
+	"ecorces": {
+		"ecorce": { "teinte": [0.62, 0.52, 0.45], "lueur": 0.2 },
+		"bois_mort": { "teinte": [0.95, 0.92, 0.88], "lueur": 0.2 }
+	},
 	"eau": { "eau": [0.05, 0.10, 0.125], "blanche": [0.62, 0.66, 0.68], "lueur": 0.25, "bouffees": 0.45 },
 	"embruns": { "teinte": [0.62, 0.66, 0.7, 0.3], "taille": 4.5, "loin": 160.0 },
 	"_brume": "Un voile par ligne : x, hauteur, z, largeur, hauteur du voile (m), force. Loin des ponts : on ne marche jamais dedans.",
