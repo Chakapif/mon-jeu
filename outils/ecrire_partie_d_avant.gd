@@ -8,6 +8,9 @@ extends SceneTree
 ##   godot --headless --path . -s res://outils/ecrire_partie_d_avant.gd -- --sortie=partie.json
 ## Un héros inventé, niveau 30, avec un peu de tout : équipement, pièce enchantée, coffre,
 ## talents, maison, quête, objet jeté, objets protégés. test_partie_d_avant.gd la relit.
+## Un seul nombre a été changé ensuite, la vie : 4087 au lieu de 4904. C'est ce que ce même
+## jeu écrit quand il la relit après un nouveau lancement : la vie que donne un talent n'y est
+## pas encore comptée.
 
 const Butin := preload("res://scripts/butin.gd")
 const Enchantements := preload("res://scripts/enchantements.gd")

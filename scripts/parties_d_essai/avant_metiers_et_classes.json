@@ -19,33 +19,33 @@
 				"bas": -0.3,
 				"piece": "sol",
 				"place": [
-					-4,
-					2,
-					0
+					-4.0,
+					2.0,
+					0.0
 				],
-				"tour": 0,
+				"tour": 0.0,
 				"y": 0.3
 			},
 			{
 				"bas": -0.3,
 				"piece": "sol",
 				"place": [
-					2,
-					-4,
-					0
+					2.0,
+					-4.0,
+					0.0
 				],
-				"tour": 0,
+				"tour": 0.0,
 				"y": 0.3
 			},
 			{
 				"bas": -0.3,
 				"piece": "sol",
 				"place": [
-					3,
-					2,
-					0
+					3.0,
+					2.0,
+					0.0
 				],
-				"tour": 0,
+				"tour": 0.0,
 				"y": 0.3
 			}
 		],
@@ -95,7 +95,7 @@
 				"cle": "potion_vie",
 				"position": [
 					4.0,
-					0.2,
+					0.000000119209289550781,
 					4.0
 				],
 				"quantite": 2
@@ -165,8 +165,8 @@
 				"mana_max": 3900,
 				"niveau": 30,
 				"nom": "Héros",
-				"points_de_vie": 3824,
-				"points_de_vie_max": 3000,
+				"points_de_vie": 4087,
+				"points_de_vie_max": 3900,
 				"sorts": {
 					"barre": [
 						"blocage",
@@ -315,7 +315,7 @@
 		],
 		"position": {
 			"x": 0.0,
-			"y": 1.14512073993683,
+			"y": 0.000180460512638092,
 			"z": 0.0
 		}
 	},
