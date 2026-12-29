@@ -117,7 +117,9 @@ func _foule_lisible(lue: Dictionary) -> Dictionary:
 func lancer(depart := 1) -> void:
 	_retirer_les_ennemis()
 	numero = maxi(depart, 1)
-	_suite_dans = 0.01  # à l'image suivante, une fois le dialogue refermé
+	# Au deuxième pas de calcul : le dialogue est refermé, et le lac a fini d'apprendre
+	# l'arrêt de la vague d'avant. Plus tôt, Cethiel serait battu sans combat.
+	_suite_dans = 1.5 * get_physics_process_delta_time()
 
 
 func arreter() -> void:
@@ -941,7 +943,8 @@ func phrase_pour(situation: String) -> String:
 		return Assaut.phrase("nouvelle_partie")
 	if n <= 10:
 		return Assaut.phrase_de_vague("avant.%d" % n, n, graine, valeurs)
-	for cle in ["sans_fin.%d" % n, "sans_fin." + str(Assaut.boss_de(n).get("genre", "-"))]:
+	var boss: String = Assaut.boss_de(n).get("genre", "")
+	for cle in ["sans_fin.%d" % n] if boss == "" else ["sans_fin.%s_%d" % [boss, n], "sans_fin." + boss]:
 		var dite := Assaut.phrase(cle, valeurs)
 		if dite != "":
 			return dite

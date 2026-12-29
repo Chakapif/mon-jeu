@@ -21,6 +21,12 @@ const SORTES := [
 	{"brute": 1, "squelette_hache_bouclier": 6, "squelette_hache": 18, "squelette_bretteur": 12, "squelette_arbaletrier": 4, "squelette_mage_feu": 14, "squelette_guerrier": 74},
 	{"brute": 3, "elephant_guerre": 1, "squelette_hache_bouclier": 10, "squelette_hache": 22, "squelette_bretteur": 16, "squelette_arbaletrier": 9, "squelette_mage_foudre": 5, "squelette_mage_feu": 4, "squelette_guerrier": 85},
 ]
+# Vagues 11 à 19 : guerriers, rapides, haches, briseurs, arbalétriers, mages, Brutes, éléphant.
+const APRES_CETHIEL := [
+	[89, 17, 22, 10, 9, 9, 3, 0], [90, 17, 23, 10, 9, 9, 3, 0], [90, 17, 23, 11, 9, 9, 3, 1],
+	[91, 17, 23, 11, 10, 10, 3, 0], [90, 18, 23, 12, 10, 10, 4, 0], [91, 18, 24, 12, 10, 10, 4, 0],
+	[89, 18, 24, 13, 11, 11, 4, 1], [92, 18, 24, 13, 11, 11, 4, 0], [92, 18, 25, 14, 11, 11, 4, 0],
+]
 
 var _echecs := 0
 
@@ -71,6 +77,15 @@ func _sortes(groupes: Array) -> Dictionary:
 		for id: String in groupe["ennemis"]:
 			sortes[id] = sortes.get(id, 0) + int(groupe["ennemis"][id])
 	return sortes
+
+
+# Une ligne du tableau APRES_CETHIEL.
+func _ligne(numero: int) -> Array:
+	var sortes := _sortes(Assaut.composition(numero, 5))
+	var mages: int = sortes.get("squelette_mage_foudre", 0) + sortes.get("squelette_mage_feu", 0)
+	return ["squelette_guerrier", "squelette_bretteur", "squelette_hache", "squelette_hache_bouclier",
+		"squelette_arbaletrier"].map(func(id: String) -> int: return sortes.get(id, 0)) \
+		+ [mages, sortes.get("brute", 0), sortes.get("elephant_guerre", 0)]
 
 
 # L'heure où un groupe est à la porte, comptée depuis le premier.
@@ -145,9 +160,12 @@ func _la_formule() -> void:
 		var bonne := true
 		for graine in range(1, 51):
 			var groupes := Assaut.composition(cas[0], graine)
-			bonne = bonne and _nombre(groupes) == cas[1] and _bien_formee(groupes) \
-					and _sortes(groupes).get("brute", 0) == mini(cas[0] / 10, 4)
+			bonne = bonne and _nombre(groupes) == cas[1] and _bien_formee(groupes)
 		_verifier(bonne, "vague %d : %d ennemis, 50 graines" % cas)
+	_verifier(range(11, 20).map(_ligne) == APRES_CETHIEL, "de la 11 à la 19, les sortes du tableau %s" % [range(11, 20).map(_ligne)])
+	var loin := _ligne(499)
+	_verifier(loin.slice(3) == [20, 14, 14, 4, 0] and loin[0] > 108, "très loin, encore une moitié de guerriers %s" % [loin])
+	_verifier(range(21, 40).filter(func(n: int) -> bool: return _ligne(n)[7] == 1) == [21, 25, 29, 33, 37], "un éléphant toutes les quatre vagues")
 	_verifier(Assaut.composition(34, 7) == Assaut.composition(34, 7), "même graine, même foule")
 	var foules := {}
 	for graine in range(1, 21):
@@ -164,8 +182,11 @@ func _les_boss() -> void:
 	var genres := []
 	for numero in [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]:
 		genres.append(Assaut.boss_de(numero).get("genre", ""))
-	_verifier(genres == ["cethiel", "gardiens", "cethiel", "gardiens", "cethiel", "gardiens", "cethiel",
-		"gardiens", "cethiel", "gardiens", "cethiel"], "Cethiel et les gardiens à tour de rôle")
+	_verifier(genres.all(func(genre: String) -> bool: return genre == "cethiel"), "Cethiel à chaque fois, en attendant les gardiens")
+	var forces := [10, 20, 30, 40, 50, 60, 70].map(func(n: int) -> Array: return [Assaut.boss_de(n)["vie"], Assaut.boss_de(n)["degats"]])
+	_verifier(range(1, 7).all(func(i: int) -> bool: return forces[i][0] > forces[i - 1][0] and forces[i][1] > forces[i - 1][1]),
+		"toujours plus fort jusqu'à la 70 %s" % [forces])
+	_verifier([20, 30, 40, 60, 90].all(func(n: int) -> bool: return Assaut.composition(n, 5).is_empty()), "aucune foule avec lui")
 	_verifier(Assaut.boss_de(90) == Assaut.boss_de(70) and Assaut.boss_de(80) == Assaut.boss_de(60),
 		"après la dernière ligne, les deux dernières reviennent")
 	var sans := [0, -10, 1, 9, 11, 25, 98].all(func(n: int) -> bool: return Assaut.boss_de(n).is_empty())

@@ -60,8 +60,11 @@ func _la_force_des_coups() -> void:
 		_verifier(absf(part - cas[1]) <= 0.1, "vague %d : un coup prend %.1f %% de la vie" % [cas[0], part])
 	var montent := true
 	for n in range(2, 100):
-		montent = montent and Danger.coup(n, 12, 40) > Danger.coup(n - 1, 12, 40)
+		montent = montent and (Danger.coup(n, 12, 40) > Danger.coup(n - 1, 12, 40) or n in [10, 11])
 	_verifier(montent, "chaque vague frappe plus fort que la précédente, jusqu'à la 99")
+	var neuf := Danger.coup(9, 14, 40)
+	var hausses := [10, 11, 12, 13, 19].map(func(n: int) -> float: return snappedf(Danger.coup(n, 14, 40) / neuf, 0.01))
+	_verifier(hausses == [1.0, 1.0, 1.06, 1.12, 1.59], "la 11 frappe comme la 9, puis 6 %% de plus par vague %s" % [hausses])
 	_verifier(is_equal_approx(Danger.coup(5, 7, 50), Danger.coup(5, 7, 40) * 1.25), "la hache garde ses 25 % de plus")
 
 

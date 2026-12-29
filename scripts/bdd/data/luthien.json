@@ -208,16 +208,16 @@
 			"{nombre}, {route}. J'ai caché tes potions. Non, je plaisante. Vérifie quand même.",
 			"{nombre}, {route}. Ils ont marché toute la nuit. Sois poli, reçois-les."
 		],
-		"20": [
+		"gardiens_20": [
 			"Deux gardiens ont quitté leurs îles. Ils ont vu ce que tu as fait à leur dragon."
 		],
-		"30": [
+		"cethiel_30": [
 			"Cethiel est revenu, plus gros, et vexé. J'avais bien dit de brûler les restes."
 		],
-		"40": [
+		"gardiens_40": [
 			"Trois gardiens. Un pour chaque fois où j'ai cru te perdre. Non, je n'ai rien dit."
 		],
-		"50": [
+		"cethiel_50": [
 			"Encore Cethiel. À ce stade, vous devriez vous marier."
 		],
 		"gardiens": [

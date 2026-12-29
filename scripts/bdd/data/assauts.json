@@ -31,20 +31,25 @@
 	"_derniere_vague": "0 : sans fin, la partie ne finit qu'à la mort ou au château tombé. Un nombre : cette vague repoussée donne la victoire.",
 	"boss": {
 		"10": {"genre": "cethiel", "vie": 1, "degats": 1},
-		"20": {"genre": "gardiens", "nombre": 2, "garde": 12},
+		"20": {"genre": "cethiel", "vie": 2.2, "degats": 1.15},
 		"30": {"genre": "cethiel", "vie": 3.5, "degats": 1.3},
-		"40": {"genre": "gardiens", "nombre": 3, "garde": 12},
+		"40": {"genre": "cethiel", "vie": 3.75, "degats": 1.45},
 		"50": {"genre": "cethiel", "vie": 4, "degats": 1.6},
-		"60": {"genre": "gardiens", "nombre": 3, "garde": 12},
+		"60": {"genre": "cethiel", "vie": 4.25, "degats": 1.8},
 		"70": {"genre": "cethiel", "vie": 4.5, "degats": 2}
 	},
-	"_boss": "Au-delà de la dernière ligne, les deux dernières reviennent à tour de rôle.",
+	"_boss": "Au-delà de la dernière ligne, les deux dernières reviennent à tour de rôle. Aux 20, 40 et 60, Cethiel tient la place des gardiens, pas encore faits.",
+	"_sans_fin": "des : la première vague calculée ; degats_par_vague et les « depart » se comptent depuis elle. Le reste de la foule, ce sont des guerriers. elephant : une vague sur combien, depuis la dernière écrite.",
 	"sans_fin": {
+		"des": 11,
 		"nombre": {"depart": 155, "par_vague": 2, "maximum": 217}, "entre_groupes_s": 2.8,
 		"vie_par_vague": 0.15, "vie_apres_40": 1.04, "vie_max": 1000, "degats_par_vague": 1.06,
-		"part_hache": 0.2, "part_bretteur": 0.2,
-		"briseurs": {"depart": 1, "un_toutes_les": 8, "maximum": 8},
-		"brutes": {"une_toutes_les": 10, "maximum": 4}
+		"part_hache": 0.14, "part_bretteur": 0.105,
+		"briseurs": {"depart": 10, "un_toutes_les": 2, "maximum": 20},
+		"arbaletriers": {"depart": 9, "un_toutes_les": 3, "maximum": 14},
+		"mages": {"depart": 9, "un_toutes_les": 3, "maximum": 14},
+		"brutes": {"depart": 3, "un_toutes_les": 4, "maximum": 4},
+		"elephant": {"une_vague_sur": 4}
 	},
 	"maximum_vivants": 72,
 	"_maximum_vivants": "Le plus de squelettes en même temps ; les autres attendent leur tour, par groupes entiers. 72 : au moins 90 images par seconde, 60 pendant une pluie (mesuré le 2026-12-28). Un groupe doit tenir dedans.",

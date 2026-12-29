@@ -24,7 +24,8 @@ static func coup(numero: int, niveau: int, base: int) -> float:
 	var secondes: Array = fiche["secondes"]
 	var i := clampi(numero, 1, secondes.size()) - 1
 	var part := float(fiche["force_du_heros"][i]) / (float(secondes[i]) * float(fiche["attaquants"]) / CADENCE)
-	var monte := pow(float(Assaut.reglages()["sans_fin"]["degats_par_vague"]), maxi(numero - secondes.size(), 0))
+	var suite: Dictionary = Assaut.reglages()["sans_fin"]
+	var monte := pow(float(suite["degats_par_vague"]), maxi(numero - int(suite["des"]), 0))
 	return _vie_du_niveau(niveau) * part * monte * base / DEGATS_DU_GUERRIER
 
 

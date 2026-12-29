@@ -166,7 +166,10 @@ func _la_suite() -> void:
 	_verifier(_joueur.personnage.obtenir_niveau() >= 14 and _vagues._barre.visible, "le héros garde son niveau, le château sa barre")
 	_vagues.commande(PackedStringArray(["20"]))
 	await _images(60)
-	_verifier(_vagues.numero == 20 and not _ev.est_la_manche(), "vague 20 : Cethiel ne revient pas")
+	_verifier(_vagues.numero == 20 and _ev.est_la_manche() and _vagues.ennemis_vivants().is_empty(), "vague 20 : Cethiel, en attendant les gardiens")
+	_joueur.assaut.prochaine = 20
+	var dite: String = _vagues.phrase_pour("a_donner")
+	_verifier("Cethiel" in dite and not "ardien" in dite, "Luthien annonce celui qui vient : « %s »" % dite)
 	_vagues.commande(PackedStringArray(["stop"]))
 	await _images(30)
 	_joueur.assaut.essai = false

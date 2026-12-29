@@ -149,25 +149,33 @@ static func _espacer(groupes: Array, intervalle: float) -> void:
 		groupes[i]["recul_m"] = i % routes * intervalle * float(reglages()["marche"]["allure"])
 
 
+# Le compte de « depart », et un de plus toutes les quelques vagues.
+static func _combien(sorte: String, numero: int) -> int:
+	var fiche: Dictionary = reglages()["sans_fin"][sorte]
+	var depuis := maxi(numero - int(reglages()["sans_fin"]["des"]), 0)
+	return mini(int(fiche["depart"]) + depuis / int(fiche["un_toutes_les"]), int(fiche["maximum"]))
+
+
 static func _calculer(numero: int, graine: int) -> Array:
 	var fiche: Dictionary = reglages()["sans_fin"]
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash([graine, numero])
 	var total := _nombre_de(numero)
-	var brutes := mini(numero / int(fiche["brutes"]["une_toutes_les"]), int(fiche["brutes"]["maximum"]))
-	var briseurs := mini(int(fiche["briseurs"]["depart"]) + numero / int(fiche["briseurs"]["un_toutes_les"]),
-			int(fiche["briseurs"]["maximum"]))
-	var reste := total - brutes - briseurs
-	var haches := roundi(reste * float(fiche["part_hache"]))
-	var bretteurs := roundi(reste * float(fiche["part_bretteur"]))
+	var mages := _combien("mages", numero)
+	var ennemis: Array[String] = []
+	_ajouter(ennemis, "brute", _combien("brutes", numero))
+	_ajouter(ennemis, "elephant_guerre", int((numero - ecrites()) % int(fiche["elephant"]["une_vague_sur"]) == 0))
+	_ajouter(ennemis, "squelette_hache_bouclier", _combien("briseurs", numero))
+	_ajouter(ennemis, "squelette_arbaletrier", _combien("arbaletriers", numero))
+	_ajouter(ennemis, "squelette_mage_foudre", mages - mages / 2)
+	_ajouter(ennemis, "squelette_mage_feu", mages / 2)
+	var haches := roundi(total * float(fiche["part_hache"]))
+	var bretteurs := roundi(total * float(fiche["part_bretteur"]))
 	var ordinaires: Array[String] = []
 	_ajouter(ordinaires, "squelette_hache", haches)
 	_ajouter(ordinaires, "squelette_bretteur", bretteurs)
-	_ajouter(ordinaires, "squelette_guerrier", reste - haches - bretteurs)
+	_ajouter(ordinaires, "squelette_guerrier", total - ennemis.size() - haches - bretteurs)
 	_melanger(ordinaires, hasard)
-	var ennemis: Array[String] = []
-	_ajouter(ennemis, "brute", brutes)
-	_ajouter(ennemis, "squelette_hache_bouclier", briseurs)
 	ennemis.append_array(ordinaires)
 	var groupes := _en_groupes(ennemis)
 	_espacer(groupes, float(fiche["entre_groupes_s"]))
