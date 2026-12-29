@@ -265,22 +265,19 @@ static func _pour_le_plus_en_retard(joueur: Node, objets: Array, a_battre: Dicti
 	return choix[rng.randi() % choix.size()]["id"]
 
 
-## Vrai pour un objet blanc trouvé alors que [param joueur] porte une meilleure
-## couleur au même emplacement : il ne vaut plus que son or. Jamais une tenue d'un
-## autre style ni une arme d'une autre famille (mêlée, tir, magie) que les siennes :
-## elles servent aux mélanges.
+## Vrai pour un objet blanc trouvé alors que [param joueur] porte le même objet dans une
+## meilleure couleur : il ne vaut plus que son or. Un objet différent se garde toujours,
+## même moins bon : il sert aux mélanges.
 static func ne_vaut_que_l_or(joueur: Node, cle_objet: String) -> bool:
 	var objet := Catalogue.obtenir_objet(cle_objet)
 	var emplacement := str(objet.get("emplacement", ""))
 	if emplacement == "" or objet["rarete"] != RARETE_COMMUNE or not Catalogue.systeme_actif(SYSTEME_OR):
 		return false
 	var porte: String = joueur.personnage.equipement.obtenir(emplacement)
-	if porte == "" or objet_possede(porte)["rarete"] == RARETE_COMMUNE:
+	if porte == "":
 		return false
-	if emplacement == "arme":
-		return Styles.famille(cle_objet) == Styles.famille(porte)
-	var style := Styles.style_de_la_tenue(cle_objet)
-	return style == "" or style == Styles.style_de_la_tenue(porte)
+	var sien := objet_possede(porte)
+	return sien["rarete"] != RARETE_COMMUNE and sien["id"] == objet_possede(cle_objet)["id"]
 
 
 ## Prix d'un exemplaire, en cuivre (0 pour un objet inconnu).
