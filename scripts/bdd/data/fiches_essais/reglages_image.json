@@ -1,12 +1,17 @@
 {
 	"id": "reglages_image",
 	"nom": "Finesse et rythme de l'image",
-	"description": "Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ, rien ne change. Le choix reste d'une partie à l'autre.",
+	"description": "Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Au départ : finesse « Légère », en attendant un jeu plus rapide. Le choix fait dans F1 reste d'une partie à l'autre.",
 	"ou": "F1, partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Agrandir la fenêtre, aller en forêt, F1 puis « Finesse du décor » : comparer Entière et Légère sur les branches et l'herbe. « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.",
 	"trace": "\\[image\\] (finesse|rythme) :",
 	"reglages": [
+		{
+			"nom": "Choix du départ (celui de F1 passe avant)",
+			"fichier": "scripts/bdd/data/reglages_image.json",
+			"cle": "depart"
+		},
 		{
 			"nom": "Largeurs proposées, en pixels",
 			"fichier": "scripts/bdd/data/reglages_image.json",

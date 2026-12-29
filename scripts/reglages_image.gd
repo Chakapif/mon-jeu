@@ -4,7 +4,7 @@ extends Node
 ## =============================================================================
 ## Système « reglages_image », créé par main.gd ; les choix sont dans F1 et dans
 ## bdd/data/reglages_image.json. Ils restent dans user://reglages.cfg, à côté des volumes,
-## d'une partie à l'autre. Au départ : rien ne change.
+## d'une partie à l'autre. Qui n'a rien choisi a ceux de « depart ».
 ##
 ## Finesse : l'échelle de rendu 3D de Godot (Viewport.scaling_3d_scale). Dans une grande
 ## fenêtre, la carte graphique a bien plus de pixels à remplir ; le décor en dessine moins, puis
@@ -67,11 +67,12 @@ func choisi(sorte: String) -> String:
 	return _choisis[sorte]["id"]
 
 
-# Un choix disparu de la liste : celui du départ.
+# Aucun choix, ou un choix disparu de la liste : celui du départ.
 func _entree(sorte: String, id: String) -> Dictionary:
-	for entree: Dictionary in listes[sorte]:
-		if entree["id"] == id:
-			return entree
+	for voulu: String in [id, listes["depart"][sorte]]:
+		for entree: Dictionary in listes[sorte]:
+			if entree["id"] == voulu:
+				return entree
 	return listes[sorte][0]
 
 
