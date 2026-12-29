@@ -219,10 +219,11 @@ func _sol() -> Node3D:
 	return _plateforme.phase
 
 
-## Mène à l'étape voulue sans faute : on court quand il gronde, on se fige après.
+## Mène au début de l'étape voulue sans faute : on court quand il gronde, on se fige
+## après. Au début seulement : une étape déjà entamée finirait au milieu de l'essai.
 func _jusqu_a(etape: int, attaque := "") -> bool:
 	return await _attendre(func() -> bool:
-		return _sol().etape == etape and (attaque == "" or _sol()._attaque == attaque), 40.0,
+		return _sol().etape == etape and _sol()._temps < 0.1 and (attaque == "" or _sol()._attaque == attaque), 40.0,
 		_sans_faute)
 
 
@@ -439,9 +440,12 @@ func _tester_le_sol() -> void:
 	_verifier(not "air.jaillissement" in _punitions, "au dash, on lui échappe")
 	_verifier(_sol().trous.size() == 1, "sa sortie laisse un trou")
 
-	# Bouger et rester dessus.
+	# Bouger et rester dessus. Ni vieux trou ni sable sous ses pas : une autre faute,
+	# avant celle-ci, le laisserait protégé quand le Ver sort.
 	await _repartir_propre()
+	await _jusqu_a(E.GRONDE, "rien")
 	await _jusqu_a(E.ECOUTE)
+	_reboucher_tout()
 	jaillis.clear()
 	var haut := [0.0]
 	await _attendre(func() -> bool: return not jaillis.is_empty(), 6.0, func() -> void:
@@ -477,6 +481,28 @@ func _tester_le_sol() -> void:
 	await _images(20)
 	_verifier(_punitions == ["air.jaillissement"] and absf(_joueur.global_position.y - LIEU.y) < 0.2,
 		"projeté sans rien faire : le trou est rebouché sous lui (%s, %.2f m)" % [_punitions, _joueur.global_position.y - LIEU.y])
+
+	# Entendu, puis pris par un trou ou par le sable pendant que le Ver arrive : il a
+	# déjà payé, un seul bruit ne coûte jamais deux punitions.
+	for faute: String in ["terre.trou", "eau.sable"]:
+		await _repartir_propre()
+		await _jusqu_a(E.GRONDE, "rien")
+		await _jusqu_a(E.ECOUTE)
+		_reboucher_tout()
+		await _attendre(func() -> bool: return _sol().etape == E.TRAQUE, 3.0, _pietiner)
+		_lacher()
+		jaillis.clear()
+		var ici: Vector3 = _sol()._au_sol(_joueur.global_position)
+		if faute == "terre.trou":
+			_sol()._creuser(ici)
+		else:
+			_sol()._cracher(ici)
+			for i in _sol().flaques.size():  # la première tombe sur lui, les autres disparaissent
+				_sol().flaques[i]["reste"] = float(_sol().reglages["sable_reste_s"]) if i == 0 else 0.0
+		await _attendre(func() -> bool: return not jaillis.is_empty(), 4.0)
+		await _images(60)
+		_verifier(jaillis.size() == 1 and _punitions == [faute],
+			"%s pendant la traque : il sort, mais ne punit pas une deuxième fois (%s)" % [faute, _punitions])
 
 	# Rester sur place pendant le grondement.
 	await _repartir_propre()
