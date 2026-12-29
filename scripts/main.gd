@@ -90,6 +90,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
 	if Catalogue.systeme_actif("murs_cassables"):
 		add_child(load("res://scripts/murs_cassables.gd").new())
+	if Catalogue.systeme_actif("loup_compagnon"):
+		add_child(load("res://scripts/loup_de_la_carte.gd").new())
 	if Catalogue.systeme_actif("elephants_guerre"):
 		add_child(load("res://scripts/elephants_guerre.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
