@@ -155,6 +155,8 @@ func _ennemi_derriere_elle() -> void:
 	await _attendre(0.3)
 	var ennemi: Node3D = _scene.get_node("Ennemis/SqueletteGauche1")
 	var place := ennemi.global_position
+	# Le test met les ennemis en pause, ce qui les retire aussi des rayons de la souris.
+	ennemi.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	var ou := _camera.unproject_position(_maelle.global_position + Vector3.UP * 1.0)
 	var rayon := _camera.project_ray_normal(ou)
 	var a_plat := Vector3(rayon.x, 0.0, rayon.z).normalized()
@@ -168,6 +170,7 @@ func _ennemi_derriere_elle() -> void:
 		var vu: Node3D = _dialogue.personnage_sous(ou)
 		_verifier(vu == (ennemi if combat else _maelle), "%s : le clic est pour %s" % [
 			"en combat" if combat else "au calme", vu.name if vu != null else &"personne"])
+	ennemi.disable_mode = CollisionObject3D.DISABLE_MODE_REMOVE
 	ennemi.global_position = place
 
 
@@ -208,6 +211,16 @@ func _les_autres_personnages() -> void:
 					break
 			_verifier(not paused, "fenêtre fermée")
 			_dialogue.fermer()
+		# Le corps tombé à côté de lui se fouille aussi, en cliquant dessus.
+		await _poser_a(pnj.global_position + devant * 2.5)
+		_tourner_vers(pnj.global_position)
+		_poser_le_corps(pnj.global_position + pnj.modele_racine.global_basis.x.normalized() * 1.5 + devant * 0.5)
+		await _attendre(0.4)
+		_effacer_textes()
+		cliques.clear()
+		await _clic(_camera.unproject_position(_corps.global_position + Vector3.UP * 0.4), MOUSE_BUTTON_RIGHT)
+		_verifier(cliques.is_empty() and _corps.butin.is_empty(), "%s : clic sur le corps à côté, il est fouillé %s" % [
+			pnj.donnees["nom"], _textes()])
 
 
 func _les_coffres() -> void:
@@ -232,9 +245,20 @@ func _les_coffres() -> void:
 func _corps_et_arbre() -> void:
 	print("-- Un arbre et un corps --")
 	var arbre: Node3D = _scene.get_node("DecorsForest/Tree_01")
+	_pivot.spring_arm.spring_length = 4.0
 	await _poser_a(arbre.global_position + Vector3(1.6, 0.0, 0.0))
-	_tourner_vers(arbre.global_position)
 	await _attendre(5.5)
+	# En forêt, d'un côté ou de l'autre, un tronc voisin peut cacher celui-ci.
+	var devant := ""
+	for angle in range(0, 360, 45):
+		await _poser_a(arbre.global_position + Vector3(1.6, 0.0, 0.0).rotated(Vector3.UP, deg_to_rad(angle)))
+		_tourner_vers(arbre.global_position)
+		await _attendre(0.5)
+		devant = _ce_qui_cache(arbre.global_position + Vector3.UP * 1.2)
+		print("     à %d degrés, sous le curseur : %s" % [angle, devant])
+		if devant == String(arbre.name):
+			break
+	_verifier(devant == String(arbre.name), "témoin : le tronc est visible")
 	var ou := _camera.unproject_position(arbre.global_position + Vector3.UP * 1.2)
 	var vers := arbre.global_position - _joueur.global_position
 	vers.y = 0.0
@@ -252,6 +276,14 @@ func _corps_proche_ou_non() -> void:
 	await _poser(CHAMP)
 	_pivot.rotation.y = 0.0
 	await _attendre(5.5)
+	_poser_le_corps(_joueur.global_position + Vector3(0.0, 0.0, -2.5))
+	await _attendre(0.2)
+	var sous: Node3D = _dialogue.personnage_sous(
+		_camera.unproject_position(_corps.global_position + Vector3.UP * 0.4) + Vector2(100.0, 0.0))
+	print("     Maëlle à %.1f m du héros ; à 100 pixels du corps : %s" % [_loin(), sous.name if sous != null else &"personne"])
+	# Elle suit le héros et peut se tenir sous le curseur : ici, elle reste au loin.
+	_suite.process_mode = Node.PROCESS_MODE_DISABLED
+	_maelle.global_position += Vector3(0.0, 0.0, 40.0)
 	for cas: Array in [[2.5, 100.0, true], [2.5, 200.0, false], [2.5, 0.0, true]]:
 		_poser_le_corps(_joueur.global_position + Vector3(0.0, 0.0, -cas[0]))
 		await _attendre(0.2)

@@ -248,10 +248,10 @@ func _tester_priorite() -> void:
 	await _images(2)
 	_verifier(not butin.clic_pour_un_corps(camera.unproject_position(visee)), "un corps au loin ne gêne pas la coupe")
 
-	# Le même corps, loin derrière le tronc : le clic est pour l'arbre, rien à dire du corps.
-	var vers := (visee - camera.global_position) * Vector3(1.0, 0.0, 1.0)
-	ennemi.global_position = arbre.global_position + vers.normalized() * 12.0
+	# Le même corps, loin derrière le tronc, sur la ligne de vue : trop loin, il ne compte
+	# que s'il est vraiment visé. Le clic est pour l'arbre, rien à dire du corps.
 	camera.look_at(visee)
+	ennemi.global_position = visee + (visee - camera.global_position).normalized() * 12.0 + Vector3.DOWN * 0.5
 	await _images(2)
 	point = camera.unproject_position(visee)
 	_verifier(butin.corps_sous(point) == ennemi, "un corps loin derrière l'arbre, sous le clic")
