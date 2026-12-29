@@ -54,6 +54,7 @@ func _lancer() -> void:
 	await _ouvrir("jeu")
 	_verifier(_personnage(MELUSINE) == null and not Enchantements.actif(), "carte de jeu : ni Mélusine, ni système")
 	await _ouvrir("essai")
+	Catalogue.forcer_systeme("caracteristiques", true)  # changer de carte l'a éteint
 	_tester_sa_place()
 	_tester_les_refus()
 	_tester_le_paiement()
@@ -276,9 +277,18 @@ func _tester_sans_les_caracteristiques() -> void:
 
 # --- Les pouvoirs ---------------------------------------------------------------------
 
+# La carte n'en a pas toujours assez de vivants : les autres sont ajoutés, figés comme eux.
 func _squelettes(nombre: int) -> Array:
-	return get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+	var trouves := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.est_vivant() and str(e.get("id_pnj")).begins_with("squelette_")).slice(0, nombre)
+	while trouves.size() < nombre:
+		var neuf: Node3D = load("res://scenes/ennemi.tscn").instantiate()
+		neuf.id_pnj = "squelette_guerrier"
+		neuf.set_meta("poste_bulle", true)
+		current_scene.add_child(neuf)
+		neuf.process_mode = Node.PROCESS_MODE_DISABLED
+		trouves.append(neuf)
+	return trouves
 
 
 # L'arme porte ce pouvoir ; repos et brûlures à zéro.
