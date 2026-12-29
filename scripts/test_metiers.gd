@@ -335,7 +335,8 @@ func _tester_unique_et_rangs() -> void:
 
 func _remplir(recette: Dictionary) -> void:
 	for id: String in recette["matieres"]:
-		_sac.retirer(id, _sac.compter(id)) if _sac.compter(id) > 0 else false
+		if _sac.compter(id) > 0:
+			_sac.retirer(id, _sac.compter(id))
 		_sac.ajouter(id, int(recette["matieres"][id]))
 
 

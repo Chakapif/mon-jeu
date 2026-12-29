@@ -2,7 +2,7 @@ extends "res://scripts/panneau_metier.gd"
 ## Le dessin du geste de l'équarrisseur (geste_coupe.gd) : l'os, sa jointure, la lame.
 ## La couleur de l'os dit ce qu'il donne.
 
-const OS := {
+const TEINTES := {
 	"os_long": [Color("#cfc2a3"), Color("#7d7058")],
 	"os_calcine": [Color("#4a3d35"), Color("#e0672c")],
 	"os_foudroye": [Color("#aeb8c2"), Color("#6fbcff")],
@@ -19,8 +19,8 @@ func _init(quel: RefCounted, matiere: String) -> void:
 	geste = quel
 	essais = quel.coupes
 	consigne = "Clic droit quand la lame passe sur la jointure"
-	_os = OS.get(matiere, OS["os_long"])[0]
-	_felure = OS.get(matiere, OS["os_long"])[1]
+	_os = TEINTES.get(matiere, TEINTES["os_long"])[0]
+	_felure = TEINTES.get(matiere, TEINTES["os_long"])[1]
 
 
 func _dessiner(sur: Control) -> void:
