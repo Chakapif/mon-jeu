@@ -736,7 +736,7 @@ recruteur près de la cloche vend un groupe de cinq, `prix` en cuivre, pour un s
   route vers le coffre s'arrêtent pour lui), `soin`.
 - Chaque `modele` apporte ses armes et ses gestes (`Idle`, `Running_A`, `Death_A`, et `attaque`) ;
   `delai_s` est l'instant du coup dans ce geste. `plante` : l'arme seule, qui reste debout là où il
-  tombe. Une maille `X_loin` remplace `X` à plus de 15 m. Pièces et licences :
+  tombe. Une maille `X_loin` remplace `X` à plus de 15 m ; `X_poils` disparaît à 25 m. Pièces et licences :
   `assets/creatures/mercenaires/SOURCES.md`.
 - Ils tiennent la porte annoncée, ou suivent le héros (clic droit sur le bouclier).
 - Leurs coups passent par `Mission.blesser()` : l'ennemi ne se retourne pas contre le héros.

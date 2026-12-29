@@ -25,6 +25,7 @@ const REGARDE_S := 0.3   # entre deux recherches d'une proie
 const ARRIVE_M := 0.6
 const FLECHE_M_S := 26.0
 const VERSION_SIMPLE := 15.0  # m, de la caméra
+const SANS_POILS := 25.0      # m : fourrure, barbe et mèches ne se voient plus, les cheveux peints suffisent
 
 var fiche: Dictionary
 var compagnie: Node3D
@@ -63,9 +64,11 @@ func _ready() -> void:
 static func simplifier_au_loin(modele: Node) -> void:
 	for simple: MeshInstance3D in modele.find_children("*_loin", "MeshInstance3D", true, false):
 		var pleine := simple.get_parent().get_node_or_null(simple.name.trim_suffix("_loin")) as MeshInstance3D
-		if pleine != null:  # sa tête et ses cheveux, à part, restent
+		if pleine != null:  # sa tête, à part, reste
 			simple.visibility_range_begin = VERSION_SIMPLE
 			pleine.visibility_range_end = VERSION_SIMPLE
+	for poils: MeshInstance3D in modele.find_children("*_poils", "MeshInstance3D", true, false):
+		poils.visibility_range_end = SANS_POILS
 
 
 # Chaque modèle apporte ses gestes, réglés pour son corps et ses armes.
