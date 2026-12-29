@@ -1241,10 +1241,10 @@ func _hater_la_scene() -> void:
 
 ## Retour du vol : le sorcier relève le boss.
 func _sur_atterrissage(_position := Vector3.ZERO) -> void:
-	if _vol_refuse or not _boss_vaincu():
-		return
 	# Tuée par /kill, elle ne se relève pas : il ne reste que le dragon volant.
 	if memoire.etat.get("tues_d_office", false) and not _est_mort(_cycle().get("dragon", "dragon_volant")):
+		return
+	if _vol_refuse or not _boss_vaincu():
 		return
 	# Troisième vol : le dragon volant est mort, pas de dernier boss. Le cycle
 	# conclut sur la victoire.
