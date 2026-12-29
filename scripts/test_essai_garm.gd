@@ -457,6 +457,14 @@ func _commande() -> void:
 	_cour.free()
 	_combat.interrompre()
 	root.get_node("Joueur").personnage.restaurer_tout()
+	# Le sol de la carte : sans lui, le héros tombe pendant le fondu et on le croit mal rendu.
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(40.0, 2.0, 40.0)
+	sol.position.y = -1.0
+	sol.add_child(forme)
+	_monde.add_child(sol)
 	var essai: Node = load("res://scenes/essais/essai_garm.tscn").instantiate()
 	_monde.add_child(essai)
 	var depart := Vector3(3.0, 0.2, 5.0)
@@ -480,11 +488,12 @@ func _commande() -> void:
 	_verifier(get_nodes_in_group("mort_gratuite").is_empty(), "hors du combat, la règle ordinaire")
 	passage.revenir(_heros)
 	await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 10.0)
-	_verifier(_heros.global_position.distance_to(depart) < 1.5, "le retour ramène d'où il venait")
+	_verifier(_heros.global_position.distance_to(depart) < 1.5, "le retour ramène d'où il venait (à %.1f m)" % _heros.global_position.distance_to(depart))
 	await _attendre(0.2)
 	_verifier(get_nodes_in_group("blocs_de_garm").is_empty() and _monde.find_children("*", "MultiMeshInstance3D", true, false).filter(
 		func(n: Node) -> bool: return n.get_script() == load("res://scripts/mondes/garm/chaine.gd")).is_empty(), "il ne reste rien de lui sur la carte")
 	essai.free()
+	sol.free()
 
 
 # Mourir pendant le combat : la règle « rien à perdre » tient jusqu'au retour.
