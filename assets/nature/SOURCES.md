@@ -14,7 +14,12 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `caillou_*`, `caillou*` | https://polyhaven.com/a/rock_moss_set_02 | allégés |
 | `souche*` | https://polyhaven.com/a/tree_stump_01 | allégée |
 | `tronc_fin`, `tronc*` | https://polyhaven.com/a/dead_tree_trunk | allégé |
-| `lichen` | https://polyhaven.com/a/lichen_rock | WebP |
+| `lichen*` | https://polyhaven.com/a/lichen_rock | WebP |
+| `sous_bois*` | https://polyhaven.com/a/withered_grass | WebP, 1024 points |
+| `lande` | https://polyhaven.com/a/aerial_rocks_04 | idem |
+| `chemin` | https://polyhaven.com/a/rock_ground_02 | idem |
+| `herbe` | https://polyhaven.com/a/grass_medium_01, https://polyhaven.com/a/grass_medium_02 | quatre touffes réunies dans une image, couleurs séchées |
+| `masque.png` | fait pour ce jeu | un point par mètre de carte : chemins, herbe, usure, distance aux arbres |
 
 `*_leger` : la version vue de plus loin ; `*_loin` : deux panneaux croisés ; `*_ombre` : une silhouette
 pleine, jamais vue, qui fait l'ombre. Les distances sont dans

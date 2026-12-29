@@ -20,6 +20,7 @@
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
 	"nature_lande": ["essai"],
+	"sol_lande": ["essai"],
 	"styles": ["jeanzantest"],
 	"ameliorations": ["jeanzantest"],
 	"blancs_en_or": ["jeanzantest"],

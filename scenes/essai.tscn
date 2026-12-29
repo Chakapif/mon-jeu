@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/marche.tscn" id="marche"]
 [ext_resource type="Script" path="res://scripts/ambiance.gd" id="ambiance"]
 [ext_resource type="Script" path="res://scripts/nature.gd" id="nature"]
+[ext_resource type="Script" path="res://scripts/sol_lande.gd" id="sol_lande"]
 [ext_resource type="PackedScene" path="res://scenes/maitre_d_armes.tscn" id="maitre_d_armes"]
 [ext_resource type="PackedScene" path="res://scenes/essais/meteorites.tscn" id="essai_meteorites"]
 
@@ -31,6 +32,9 @@ soleil = NodePath("../../Sun")
 
 [node name="Nature" type="Node3D" parent="Essais"]
 script = ExtResource("nature")
+
+[node name="SolLande" type="Node3D" parent="Essais"]
+script = ExtResource("sol_lande")
 
 [node name="IlesVolantes" parent="Essais" instance=ExtResource("essai_iles")]
 
