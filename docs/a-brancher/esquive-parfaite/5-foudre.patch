@@ -1,0 +1,66 @@
+--- a/scripts/boss_final/foudre/eclairs_du_ciel.gd
++++ b/scripts/boss_final/foudre/eclairs_du_ciel.gd
+@@ -14,6 +14,7 @@
+ const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
+ const Conduite := preload("res://scripts/boss_final/foudre/conduite.gd")
+ const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const HAUTEUR_DU_CIEL := 40.0
+ 
+ var joueurs: Array = []
+@@ -103,6 +104,7 @@
+ 			continue
+ 		touches += 1
+ 		_blesser(joueur)
++	CoupEvite.juger(get_tree(), func(ici: Vector3) -> bool: return _dans(annonce, ici), self, "éclair du ciel")
+ 	if touches > 0:
+ 		recus += 1
+ 	tombe.emit(point, touches)
+--- a/scripts/boss_final/foudre/passages/mur.gd
++++ b/scripts/boss_final/foudre/passages/mur.gd
+@@ -9,6 +9,7 @@
+ ## Réglages : « mur » dans foudre.json.
+ 
+ const Annonce := preload("res://scripts/boss_final/foudre/annonce.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ 
+ ## Rang dans la liste -> mur encore debout ({"devant", "corps"}).
+ var murs: Array[Dictionary] = []
+@@ -79,8 +80,12 @@
+ 	Formes.EffetsSorts.explosion(p, cercle + Vector3.UP, _rayon)
+ 	Formes.son(self, "choc", cercle)
+ 	var amorti := false
++	var touche := func(point: Vector3) -> bool:
++		return Formes.a_plat(point, cercle) <= _rayon and absf(to_local(point).y) < 3.0
++	# Avant la punition, qui le projette hors du cercle.
++	CoupEvite.juger(get_tree(), touche, p.elementaire, "plongeon")
+ 	for joueur: CharacterBody3D in p.joueurs_debout():
+-		if Formes.a_plat(joueur.global_position, cercle) <= _rayon and absf(to_local(joueur.global_position).y) < 3.0:
++		if touche.call(joueur.global_position):
+ 			p.punir(joueur, "terre", "plongeon")
+ 			amorti = true
+ 	var la := ou(cercle).y
+--- a/scripts/boss_final/foudre/arene.gd
++++ b/scripts/boss_final/foudre/arene.gd
+@@ -12,6 +12,7 @@
+ 
+ const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
+ const Nuages := preload("res://scripts/boss_final/foudre/nuages.gd")
++const CoupEvite := preload("res://scripts/coup_evite.gd")
+ const HORS := Vector2i(-1, -1)
+ 
+ var joueurs: Array = []
+@@ -146,9 +147,11 @@
+ 		_eteignent[case] = float(_r["decharge_s"])
+ 	Formes.son(self, "decharge", global_position)
+ 	dechargee.emit(cases)
++	var touche := func(point: Vector3) -> bool:
++		return case_sous(point) in cases and absf(to_local(point).y) < float(_r["hauteur_touchee_m"])
++	CoupEvite.juger(get_tree(), touche, self, "case électrique")
+ 	for joueur: Node3D in joueurs:
+-		if is_instance_valid(joueur) and case_sous(joueur.global_position) in cases \
+-				and absf(to_local(joueur.global_position).y) < float(_r["hauteur_touchee_m"]):
++		if is_instance_valid(joueur) and touche.call(joueur.global_position):
+ 			electrocute.emit(joueur)
+ 
+ 
