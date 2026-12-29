@@ -11,7 +11,7 @@
 			2,
 			3
 		],
-		"prix": 30000
+		"prix": 10000
 	},
 	"_legendaires": "Aucun pour l'instant, à la demande du game designer (28/12). Pour en remettre un par stock, ajouter ici : \"legendaires\": [\"epee\", \"hache\", \"dague\", \"arc\", \"baton\"], et augmenter edition.",
 	"niveau_des_tenues": 10,

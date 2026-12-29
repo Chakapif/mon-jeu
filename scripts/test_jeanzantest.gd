@@ -895,11 +895,11 @@ func _controler_gaspard() -> void:
 		for cle: String in pieces:
 			vus[cle] = true
 			if Butin.objet_possede(cle)["rarete"] != "peu_commun" or marchand.stock[cle] != 1 \
-					or Butin.monnaie(Marchand.prix_achat(cle)) != {"or": 3, "argent": 0, "cuivre": 0}:
+					or Butin.monnaie(Marchand.prix_achat(cle)) != {"or": 1, "argent": 0, "cuivre": 0}:
 				fautes.append(cle)
 		potions += marchand.stock.get("potion_vie", 0) + marchand.stock.get("potion_mana", 0)
 	_verifier(fautes.is_empty() and nombres.size() == 2 and nombres.has(2) and nombres.has(3) and vus.size() == 13,
-		"2 ou 3 objets verts différents à 3 or, parmi %d, et rien d'autre à porter %s %s" % [vus.size(), nombres.keys(), fautes.slice(0, 5)])
+		"2 ou 3 objets verts différents à 1 or, parmi %d, et rien d'autre à porter %s %s" % [vus.size(), nombres.keys(), fautes.slice(0, 5)])
 	_verifier(absf(potions / 400.0 - 7.0) < 0.7 and Marchand.prix_achat("potion_vie") == 150 and Marchand.prix_achat("potion_mana") == 150,
 		"autant de potions qu'avant, au même prix (%.1f par stock)" % (potions / 400.0))
 	_verifier(marchand.stock.get("hache_bucheron", 0) == int(Catalogue.systeme_actif("bois")), "sa hache de bûcheron")
@@ -917,12 +917,36 @@ func _controler_gaspard() -> void:
 	marchand.proposer_une_tenue(_joueur, rng)
 	var tenues: Array = marchand.stock.keys().filter(tenue)
 	_verifier(tenues.size() == 1 and Marchand.prix_achat(tenues[0]) >= 2000, "une tenue très chère au niveau 10 %s" % [tenues])
+	_controler_les_reventes(marchand, rng)
 	_joueur.personnage.definir_niveau(1)
 	# La vie du dragon ne suit plus l'arme : bien s'équiper raccourcit le combat.
 	var player := get_first_node_in_group("joueur")
 	var avant := VieSelonNiveau.vie_pour(player, 120.0, "")
 	_joueur.personnage.equipement.equiper_objet("arme", "epee:legendaire")
 	_verifier(VieSelonNiveau.vie_pour(player, 120.0, "") == avant, "le dragon n'a pas plus de vie face à une meilleure arme (%d)" % avant)
+
+
+# Acheter puis revendre coûte toujours, tenues comprises.
+func _controler_les_reventes(marchand: Marchand, rng: RandomNumberGenerator) -> void:
+	var gains := []
+	var essayes := {}
+	for i in 200:
+		marchand.cycle = -1
+		marchand.renouveler_si_besoin(_joueur.quetes, rng)
+		marchand.proposer_une_tenue(_joueur, rng)
+		for cle: String in marchand.stock.keys():
+			var bourse := Inventaire.new()
+			bourse.pieces = 100000
+			essayes[cle] = true
+			if marchand.acheter(cle, bourse) != "":
+				gains.append(cle + " refusé")
+				continue
+			# Un outil unique ne se revend pas : rien à gagner.
+			marchand.vendre(cle, bourse)
+			if bourse.pieces >= 100000:
+				gains.append(cle)
+	_verifier(gains.is_empty() and essayes.keys().any(func(c: String) -> bool: return Styles.style_de_la_tenue(c) != ""),
+		"acheter puis revendre ne rapporte jamais, %d articles essayés %s" % [essayes.size(), gains.slice(0, 5)])
 
 
 func _equipement_en_vente(marchand: Marchand) -> Array:
