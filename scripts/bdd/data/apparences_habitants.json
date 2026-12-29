@@ -3,7 +3,7 @@
 	"pnj_villageoise": {
 		"modele": "res://assets/habitants/maelle.glb",
 		"animations": {"repos": "Idle"},
-		"lueur": {"place": [-0.35, 1.35, 0.5], "couleur": "#ffb46b", "energie": 0.65, "portee_m": 2.8}
+		"lueur": {"place": [-0.35, 1.35, 0.5], "couleur": "#ffb46b", "energie": 0.9, "portee_m": 2.8}
 	},
 	"pnj_marchande_armes": {
 		"modele": "res://assets/habitants/isaure.glb",
