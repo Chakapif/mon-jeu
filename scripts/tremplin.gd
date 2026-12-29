@@ -5,6 +5,8 @@ extends Area3D
 ## À poser au niveau du sol (origine au sol). Quand le joueur y entre,
 ## vol_plane.gd le projette en l'air. Hauteur et vitesses : bdd/data/vol.json.
 
+const Decor := preload("res://scripts/tremplin_decor.gd")
+
 ## Quelqu'un entre dans l'anneau éteint : celui qui l'a éteint dit pourquoi.
 signal refuse(corps: Node3D)
 
@@ -32,10 +34,17 @@ signal refuse(corps: Node3D)
 @export var matiere_eteinte: Material
 
 @onready var _matiere_allumee: Material = $Anneau.material_override
+var _decor: Decor  # le dessin réaliste, ou null : l'anneau
 
 
 func _ready() -> void:
 	add_to_group("tremplin")
+	if Catalogue.systeme_actif("iles_realistes"):
+		_decor = Decor.new()
+		_decor.name = "Decor"
+		add_child(_decor)
+		$Anneau.visible = false
+		$Souffle.visible = false
 	body_entered.connect(_sur_entree)
 	_montrer()
 
@@ -58,3 +67,5 @@ func _lequel() -> String:
 func _montrer() -> void:
 	$Anneau.material_override = matiere_eteinte if eteint else _matiere_allumee
 	$Souffle.emitting = not eteint
+	if _decor != null:
+		_decor.montrer(not eteint)
