@@ -27,6 +27,7 @@
 		"feu": {"comme": "phenix", "nom": "braise, pour un monstre de feu", "sol": {"leve_m": 0.2, "noircit": 0.85, "lueur_m": 0.6, "fend_m": 0.14, "gravats_par_m2": 0.7}, "terrain": "4a4038"},
 		"givre": {"comme": "kraken", "nom": "givre, pour un monstre des neiges", "fil": ["fentes", "8fd6f0", 0.7]},
 		"vide": {"comme": "sorcier", "nom": "le vide, pour ce qui vient de Sauron", "terrain": "3b3842"},
+		"meteorite": {"nom": "la terre sèche et fume sous ce qui tombe", "fond": "070403", "depot": ["poussiere", "1c1713", 0.75], "fil": ["rien", "000000", 0.0], "poudre": "7d6c58", "lueur": "c2501c", "autour": "5a2410", "rayonne": 0.45, "sol": {"fend_m": 0.13, "leve_m": 0.16, "tremble": 0.5, "noircit": 0.75, "saute_m": 0.22, "gravats_par_m2": 1.6, "poussiere_par_m2": 0.45, "lueur_m": 0.35}, "colonnes": {"par_m2": 0.22, "max": 12, "hauteur_m": 2.0, "large_m": 1.0, "teinte": "6f6050", "opacite": 0.5, "tourbillon": 0.25}, "grains": {"nombre": 60, "teinte": "ff8a3c", "brille": 1.0, "monte_m": -3.2, "file_m": 0.7, "taille_m": 0.04, "etire": 2.4}, "terrain": "3f362c", "cassure": "241d18"},
 		"pierre": {"nom": "pierre neutre, pour les ennemis ordinaires", "fond": "0a0a0c", "depot": ["poussiere", "4c4a48", 0.3], "fil": ["rien", "000000", 0.0], "poudre": "9c9384", "lueur": "000000", "sol": {"leve_m": 0.12}, "blocs": {"par_m2": 0.5, "max": 24, "bloc_m": 0.4, "monte_m": 0.5, "roche": "5a554e", "dessous": "000000"}, "grains": {"nombre": 0, "teinte": "7a756c", "brille": 0.0, "monte_m": 1.0, "file_m": 0.2, "taille_m": 0.03, "etire": 1.2}, "terrain": "57534c", "cassure": "544d44"}
 	},
 	"ombre": {
@@ -73,6 +74,12 @@
 			"sillons": {"pas_m": 0.48, "dalle_m": [0.4, 0.95], "leve_m": [0.05, 0.5], "penche": [0.35, 1.0], "onde_s": 0.22, "tient_s": 1.2, "defait_s": 0.8, "poussiere": {"nombre": 40, "taille_m": 1.9, "haut_m": 1.1, "opacite": 0.6, "vie_s": 1.5}},
 			"entailles": {"pas_m": 0.36, "dalle_m": [0.3, 0.75], "leve_m": [0.0, 0.32], "penche": [0.35, 0.9], "onde_s": 0.1, "tient_s": 1.2, "defait_s": 0.8, "poussiere": {"nombre": 22, "taille_m": 1.5, "haut_m": 0.9, "opacite": 0.5, "vie_s": 1.3}}
 		}
+	},
+	"meteorite": {
+		"_": "Une météorite de la carte d'essai (scripts/signes/meteorite_relief.gd). « magie » : la couleur de sa poussière.",
+		"allure": 0, "geste": "esquiver", "couleur": "ff7a2a", "magie": "a8906f", "casse": false, "vers_le_centre": false,
+		"morceau_m": 1.3, "onde_s": 0.12, "chute_s": 0.4, "reste_s": 1.8,
+		"eclats": {"nombre": 110, "taille": 0.26, "vie_s": 1.4}, "fumee": {"nombre": 22, "taille": 3.6, "vie_s": 2.2, "opacite": 0.55}
 	},
 	"griffe": {
 		"allure": 4, "geste": "parer", "couleur": "8a4dff", "magie": "6a3cff", "casse": false, "vers_le_centre": true,
