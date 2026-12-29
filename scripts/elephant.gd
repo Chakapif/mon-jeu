@@ -244,7 +244,8 @@ func _faire_descendre_les_archers() -> void:
 	var de_la_vague: bool = vagues != null and self in vagues.ennemis_vivants()
 	for archer in _a_bord():
 		if not reglages["equipage"]["a_pied"]:
-			archer.subir_degats(archer.pv_max)
+			archer.mourir_dans_la_chute()
+			_noter("sa chute tue %s" % get_node("/root/Debug").id_de(archer))
 			continue
 		archer.descendre()
 		if de_la_vague:
