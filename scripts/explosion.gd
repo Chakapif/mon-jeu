@@ -26,6 +26,12 @@ const HAUTEUR_TETE := Vector3(0.0, 1.7, 0.0)
 static func declencher(monde: Node3D, centre: Vector3, rayon: float, degats: int,
 		groupe_cibles: String, epargne: Node = null, chemin_effet := "", contre := {}) -> Array:
 	Effets.explosion(monde, centre, rayon, chemin_effet)
+	return blesser_autour(monde, centre, rayon, degats, groupe_cibles, epargne, contre)
+
+
+## La même sans l'effet visuel, pour qui montre le sien.
+static func blesser_autour(monde: Node3D, centre: Vector3, rayon: float, degats: int,
+		groupe_cibles: String, epargne: Node = null, contre := {}) -> Array:
 	var blesses: Array = []
 	for cible in monde.get_tree().get_nodes_in_group(groupe_cibles):
 		if cible == epargne:
