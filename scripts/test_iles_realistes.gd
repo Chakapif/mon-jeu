@@ -239,7 +239,7 @@ func _ancien_tremplin(iles: Node3D, quand: String) -> void:
 			_verifier(n._decor == null and n.get_node("Anneau").visible, "%s : le tremplin garde son anneau" % quand)
 
 
-## Le dessin couvre toute la surface qui arrête.
+## Le dessin ferme le passage d'un pilier à l'autre, sans dépasser ; le mur invisible, lui, reste entier.
 func _la_barriere(iles: Node3D) -> void:
 	var gardiens := iles.get_node_or_null("Gardiens")
 	_verifier(gardiens != null, "les gardiens sont là")
@@ -250,8 +250,10 @@ func _la_barriere(iles: Node3D) -> void:
 	_verifier(dessin != null and barriere._eclairs.get_surface_count() == 0, "la barrière est faite de vrais éclairs")
 	if dessin != null:
 		var voile: AABB = dessin.get_node("Voile").mesh.get_aabb()
-		_verifier(voile.size.x >= barriere.largeur - 0.01 and voile.end.y >= barriere.hauteur - 1.01 and voile.position.y <= 0.0,
-			"son voile couvre le passage : %.1f m de large, %.1f m de haut" % [voile.size.x, voile.end.y])
+		_verifier(voile.size.x >= iles.LARGEUR and voile.end.y >= 3.0 and voile.position.y <= 0.0,
+			"son voile ferme le passage : %.1f m de large, %.1f m de haut" % [voile.size.x, voile.end.y])
+		_verifier(voile.end.x <= 2.76 and voile.end.y <= 4.65, "il ne dépasse ni les piliers ni leur tige")
+	_verifier(barriere._murs[0].shape.size.y == barriere.hauteur, "le mur invisible garde sa hauteur")
 	_verifier(barriere.fermee and barriere.visible, "fermée, on la voit")
 	barriere.ouvrir(true)
 	_verifier(not barriere.visible, "ouverte, elle disparaît")

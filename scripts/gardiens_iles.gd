@@ -94,6 +94,7 @@ func _barrer(depart: int, trajet: Array) -> void:
 	# Le mur invisible déborde : on ne le contourne pas en sautant depuis le bord.
 	barriere.largeur_mur = 2.0 * _iles.positions[depart].w + 4.0
 	barriere.hauteur = 14.0
+	barriere.entre_piliers = true
 	barriere.sons_fermeture = [] as Array[String]
 	barriere.position = trajet[1] + sens * 0.5
 	barriere.rotation.y = atan2(-sens.x, -sens.z)
