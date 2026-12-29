@@ -27,6 +27,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const Runes := preload("res://scripts/runes_boss.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
@@ -48,6 +49,7 @@ var tirage := RandomNumberGenerator.new()
 
 var _dragon: Path3D
 var _attaques: Node
+var duel: Node             ## le combat à deux avec Cethiel (duel_dragons.gd), ou null
 var _joueur: CharacterBody3D
 var _barre: CanvasLayer
 var _ancre := Node3D.new()
@@ -140,6 +142,7 @@ func _creer_la_cible() -> void:
 		if en_vol_de_combat():
 			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
+	Runes.poser(cible, "dragon_volant", func() -> bool: return en_vol_de_combat() or _attaques.est_au_sol())
 	if not _attaques.attaque_annoncee.is_connected(_raconter_l_annonce):
 		_attaques.attaque_annoncee.connect(_raconter_l_annonce)
 	cible.add_collision_exception_with(_joueur)
@@ -444,6 +447,11 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
+	if duel != null:
+		var avant: int = _joueur.get_node("StatsVitales").pv_courants
+		duel.coups.toucher_le_joueur("vorndrak", genre)
+		coup_porte.emit(genre, avant - _joueur.get_node("StatsVitales").pv_courants)
+		return
 	annoncer_attaque(genre)
 	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, _reference(), float(fiche.get("degats_part", -1.0)), force,
 		genre + " du dragon vert"))

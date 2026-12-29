@@ -19,7 +19,7 @@ func _physics_process(delta: float) -> void:
 	_attente = maxf(_attente - delta, 0.0)
 	var boss := get_parent()
 	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
-	if joueur == null or not boss.en_combat():
+	if joueur == null or not boss.en_combat() or boss.duel != null:  # griffes_annoncees.gd
 		return
 	var etourdi: bool = Etourdissement.est_etourdi(joueur)
 	if etourdi and not _etait_etourdi:
