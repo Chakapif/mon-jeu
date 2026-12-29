@@ -78,5 +78,6 @@
 	"ameliorations": false,
 	"assauts": false,
 	"touche_5_etourdi": false,
-	"armes_realistes": false
+	"armes_realistes": false,
+	"planeur": false
 }

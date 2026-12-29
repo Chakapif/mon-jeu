@@ -472,8 +472,9 @@ func _tester_le_vol() -> void:
 			break
 	await _images(40)
 	var tete := _place("head")
-	_verifier(vol._voile.visible and tete.y + 0.2 < vol._voile.global_position.y,
-		"en vol : la voile est au-dessus de sa tête (%.2f m)" % (vol._voile.global_position.y - tete.y))
+	var aile: MeshInstance3D = _dessins(vol._voile)[0]
+	var haut := (aile.global_transform * aile.get_aabb().get_center()).y - tete.y
+	_verifier(vol._voile.visible and haut > 0.2, "en vol : l'aile est au-dessus de sa tête (%.2f m)" % haut)
 	_verifier((tete - _place("foot.l")).normalized().y < 0.95, "en vol : il est penché")
 	vol.arreter()
 	for i in 600:
@@ -515,6 +516,8 @@ func _tester_la_mort() -> void:
 
 func _tester_f1() -> void:
 	print("\n-- F1 --")
+	# Le planeur s'accroche au chevalier : on le retire pour comparer celui-ci à son fichier.
+	Catalogue.forcer_systeme("planeur", false)
 	for allume in [false, true]:
 		var ancienne := current_scene.get_instance_id()
 		var coche := current_scene.get_node("Essais/PanneauF1").find_child("Systeme_heros_rodeur", true, false) as CheckBox

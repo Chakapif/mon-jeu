@@ -75,6 +75,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
+| Un vrai planeur, tenu à deux mains | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
@@ -1248,6 +1249,23 @@ En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et
 | Vitesse la plus grande, jauge pleine (m/s) | 35 | 35 | `scripts/bdd/data/vol.json` |
 | Part de la hauteur regagnée au plus en remontant | 0.7 | 0.7 | `scripts/bdd/data/vol.json` |
 | Vitesse perdue par seconde en planant (m/s) | 3 | 3 | `scripts/bdd/data/vol.json` |
+
+## Un vrai planeur, tenu à deux mains
+
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
+
+En vol plané, le héros est à plat ventre dans le vent, les deux mains sur la barre d'un planeur de toile et de bois. Son arme et son bouclier passent dans son dos. En piqué, il plonge la tête la première ; près du sol, il se relève pour se poser sur ses pieds. En vol de combat, l'aile est fixée dans son dos et l'arme revient en main. Vitesse, chute et commandes ne changent pas.
+
+- **Où** : En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.
+- **Comment l'essayer** : Marcher dans l'anneau. En vol, tourner la caméra autour de lui avec le clic gauche. Piquer : tenir le clic droit, avancer et regarder vers le bas.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "planeur" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Inclinaison du corps en vol (degrés, 90 : à plat) | 80 | 80 | `scripts/bdd/data/planeur.json` |
+| Hauteur où il se relève avant de se poser (m) | 5 | 5 | `scripts/bdd/data/planeur.json` |
+| Inclinaison quand il se bat en vol (degrés) | 20 | 20 | `scripts/bdd/data/planeur.json` |
+| Battement des jambes dans le vent (degrés) | 4 | 4 | `scripts/bdd/data/planeur.json` |
 
 ## Porte du château dégagée
 

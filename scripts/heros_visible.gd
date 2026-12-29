@@ -54,6 +54,7 @@ var _places := {}   # os du chevalier -> sa place sur le corps visible
 var _serrees := {}  # "l"/"r" -> la main tient quelque chose
 var _etats := {"repos": 0.0, "visee": 0.0, "sort": 0.0}  # AnimationChevalier.etat_de_l_arme(), adouci
 var _animations: Node
+var _poings := false  # les deux mains serrées sur ce qui n'est pas accroché à elles
 
 
 ## Habille [param chevalier] du rôdeur. Système éteint, ou modèle introuvable : il
@@ -114,6 +115,14 @@ static func bouclier_au_dos(joueur: Node, du_chevalier: Transform3D) -> Transfor
 	var degres: Array = fiche["degres"]
 	return Transform3D(Basis.from_euler(Vector3(degres[0], degres[1], degres[2]) * PI / 180.0),
 		Vector3(place[0], place[1], place[2]) / float(heros._fiche["echelle_objets"]))
+
+
+## Ferme les deux mains sur quelque chose qui n'est pas accroché à elles (la barre
+## du planeur), ou les rouvre. Sans effet avec le chevalier, qui n'a pas de doigts.
+static func serrer(pilote: Skeleton3D, oui: bool) -> void:
+	var heros := pilote.get_node_or_null("HerosVisible") as HerosVisible
+	if heros != null:
+		heros._poings = oui
 
 
 static func _noter(noeud: Node, message: String) -> void:
@@ -334,7 +343,7 @@ func _placer_la_main(pilote: Skeleton3D, cote: String, serree := false) -> void:
 		# Le bras derrière lui, au lieu de le traverser.
 		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
 	_poser_os(pilote, "handslot." + cote, place)
-	var tient := objet != null or serree
+	var tient := objet != null or serree or _poings
 	if tient != _serrees.get(cote, false):
 		_plier_les_doigts(cote, tient)
 

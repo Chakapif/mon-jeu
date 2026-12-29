@@ -66,5 +66,6 @@
 	"potions_en_plus": true,
 	"deux_qualites": true,
 	"murs_cassables": true,
-	"armes_realistes": true
+	"armes_realistes": true,
+	"planeur": true
 }

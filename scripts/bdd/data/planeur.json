@@ -1,0 +1,17 @@
+{
+	"_": "Le planeur du vol plané (scripts/planeur.gd), système « planeur ». Angles en degrés, longueurs en mètres. « vol » remplace ces valeurs de vol.json. inclinaison_mains_libres : le corps quand il se bat, l'aile dans le dos. Près du sol (hauteur_pose), le corps se relève jusqu'à inclinaison_pose. centre_du_corps : le point autour duquel il se couche. nez_releve_max : l'aile ne se cabre pas plus. attache_dos : où l'armature se fixe, depuis le buste (haut, arrière). pose : par os, [vers l'avant, vers l'intérieur], depuis les bras en croix ; battement : les jambes dans le vent.",
+	"vol": {"inclinaison_degres": 80, "inclinaison_pique_degres": 50},
+	"inclinaison_mains_libres": 20,
+	"inclinaison_pose": 25,
+	"hauteur_pose": 5.0,
+	"centre_du_corps": 1.0,
+	"nez_releve_max": 25,
+	"attache_dos": [0.28, 0.17],
+	"secondes_prise": 0.25,
+	"pose": {
+		"spine": [-4, 0], "chest": [-10, 0], "head": [-52, 0],
+		"upperarm": [-20, -62], "lowerarm": [-48, -100], "hand": [-30, -95],
+		"upperleg": [4, 0], "lowerleg": [14, 0], "foot": [52, 0], "toes": [60, 0]
+	},
+	"battement": {"degres": 4, "secondes": 1.6}
+}
