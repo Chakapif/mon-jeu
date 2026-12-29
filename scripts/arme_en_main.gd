@@ -23,8 +23,8 @@ static func modele(objet: Dictionary) -> Node3D:
 
 ## Place [param piece], déjà redressée, en travers du dos (os « chest ») : à plat, le
 ## haut derrière l'épaule droite, le bout vers la hanche gauche. Épée, arc ou arbalète :
-## le plus long suit le dos, le plus mince est contre lui.
-static func coucher_au_dos(piece: Node3D) -> void:
+## le plus long suit le dos, le plus mince est contre lui, à [param place_au_dos].
+static func coucher_au_dos(piece: Node3D, place_au_dos := PLACE_AU_DOS) -> void:
 	var boite := AABB()
 	for maille: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false) + ([piece] if piece is MeshInstance3D else []):
 		var place := Transform3D.IDENTITY
@@ -43,7 +43,7 @@ static func coucher_au_dos(piece: Node3D) -> void:
 	if a_plat.determinant() < 0.0:
 		a_plat[3 - long - mince] = Vector3.LEFT
 	var tour := Basis(Vector3.BACK, deg_to_rad(ANGLE_AU_DOS)) * a_plat
-	var milieu := PLACE_AU_DOS + Vector3.FORWARD * boite.size[mince] / 2.0
+	var milieu := place_au_dos + Vector3.FORWARD * boite.size[mince] / 2.0
 	piece.transform = Transform3D(tour, milieu - tour * boite.get_center()) * piece.transform
 
 
