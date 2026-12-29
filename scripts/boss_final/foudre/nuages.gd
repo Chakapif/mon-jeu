@@ -15,6 +15,7 @@ const AVANT_TOUT := -20  # sous les cercles et les cases, transparents aussi
 
 var _r: Dictionary = ReglagesBossFinal.lire("monde_foudre")
 var _mer: ShaderMaterial
+var _nappe: MeshInstance3D
 var _lambeaux: ShaderMaterial
 var _pluie: ShaderMaterial
 var _sous_la_pluie: MultiMeshInstance3D
@@ -36,15 +37,14 @@ func eclairer(ou: Vector3, force: float) -> void:
 ## Ils s'éloignent et se dissipent en [param duree] secondes : le ciel est dégagé.
 func souffler(duree: float) -> void:
 	_sous_la_pluie.hide()
+	# La mer de nuages reste, plus bas, sous les étoiles : sans elle, on verrait le pied des pics.
+	_nappe.reparent(get_parent())
+	create_tween().tween_property(_nappe, "position:y", _nappe.position.y - 4.0, duree * 2.0).set_ease(Tween.EASE_OUT)
 	var souffle := create_tween()
 	souffle.tween_property(self, "scale", Vector3(1.6, 1.0, 1.6), duree).set_ease(Tween.EASE_OUT)
-	souffle.parallel().tween_method(_densite, 1.0, 0.0, duree)
+	souffle.parallel().tween_method(func(part: float) -> void:
+		_lambeaux.set_shader_parameter("densite", part), 1.0, 0.0, duree)
 	souffle.tween_callback(hide)
-
-
-func _densite(part: float) -> void:
-	_mer.set_shader_parameter("densite", part)
-	_lambeaux.set_shader_parameter("densite", part)
 
 
 func _matiere(shader: Shader, rang: int) -> ShaderMaterial:
@@ -80,14 +80,14 @@ func _poser_la_mer() -> void:
 	_mer.set_shader_parameter("fin_m", fin)
 	_mer.set_shader_parameter("vagues_m", float(_r["mer"]["vagues_m"]))
 	_mer.set_shader_parameter("vers_jour", Ambiance.direction(float(_r["jour"]["azimut_deg"]), float(_r["jour"]["hauteur_deg"])))
-	var mer := MeshInstance3D.new()
-	mer.name = "Mer"
-	mer.mesh = outil.commit()
-	mer.material_override = _mer
-	mer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mer.position.y = float(_r["mer"]["hauteur_m"])
-	mer.extra_cull_margin = 20.0
-	add_child(mer)
+	_nappe = MeshInstance3D.new()
+	_nappe.name = "Mer"
+	_nappe.mesh = outil.commit()
+	_nappe.material_override = _mer
+	_nappe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_nappe.position.y = float(_r["mer"]["hauteur_m"])
+	_nappe.extra_cull_margin = 20.0
+	add_child(_nappe)
 
 
 # Entre les pics, autour du sanctuaire et sous lui.
