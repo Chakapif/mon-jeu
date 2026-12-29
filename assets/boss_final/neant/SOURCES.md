@@ -1,6 +1,6 @@
 # boss_final/neant
 
-Les portails du Néant : l'arche, sa pierre et les lieux qu'on devine au travers.
+Les portails du Néant (l'arche, sa pierre et les lieux qu'on devine au travers) et son sol.
 
 | Fichier | D'où il vient | Licence |
 |---|---|---|
@@ -14,6 +14,8 @@ Les portails du Néant : l'arche, sa pierre et les lieux qu'on devine au travers
 | `lieu_eau.jpg` | « Seal Point Rocks », recoloré : https://polyhaven.com/a/seal_point_rocks | CC0 |
 | `lieu_terre.jpg` | « Goegap », recoloré : https://polyhaven.com/a/goegap | CC0 |
 | `roche.webp`, `roche_relief.webp` | « Dark Rock » d'Amal Kumar, réduit à 1024 points : https://polyhaven.com/a/dark_rock | CC0 |
+| `sol.webp`, `sol_relief.webp` | calculés par `outils/neant/sol.py` | celle du projet |
+| `sable.webp`, `sable_relief.webp` | « Moon Meteor 02 » de Greg Zaal, Rico Cilliers et Jenelle van Heerden, réduit à 1024 points : https://polyhaven.com/a/moon_meteor_02 | CC0 |
 
 CC0 1.0 : https://creativecommons.org/publicdomain/zero/1.0/ (crédit non obligatoire). Pris sur
 Poly Haven le 2026-12-28.
