@@ -35,6 +35,7 @@ func _lancer() -> void:
 		_tester_le_corps()
 		await _tester_ce_qui_est_au_dos()
 		await _tester_la_course()
+		await _tester_un_arret_net()
 		await _tester_une_teleportation()
 	await _tester_eteint()
 	for carte: String in ["jeu", "jeanzantest"]:
@@ -129,8 +130,10 @@ func _tester_ce_qui_est_au_dos() -> void:
 	await _images(5)
 
 
-# Le bas de chaque bande, dans le repère du corps.
+# Le bas de chaque bande, dans le repère du corps. Lu pendant l'image : Godot remet
+# ensuite les os à la place d'avant les ressorts.
 func _bas() -> Array:
+	await _corps.skeleton_updated
 	return range(1, _cape.setting_count + 1).map(func(i: int) -> Vector3:
 		return _corps.get_bone_global_pose(_corps.find_bone("cape_%d_6" % i)).origin)
 
@@ -138,27 +141,44 @@ func _bas() -> Array:
 func _tester_la_course() -> void:
 	print("\n-- La course --")
 	await _images(60)
-	var repos := _bas()
+	var repos := await _bas()
 	_verifier(repos.all(func(p: Vector3) -> bool: return p.is_finite()), "au repos : cape en place")
 	var recul := 0.0
 	for i in 90:
 		_joueur.global_position += _joueur.get_node("Knight").global_basis.z.normalized() * 10.0 / 60.0
 		await physics_frame
-		await process_frame
-		recul = maxf(recul, repos[2].z - _bas()[2].z)
+		var bas := await _bas()
+		recul = maxf(recul, repos[2].z - bas[2].z)
 	_verifier(recul > 0.15, "à 10 m/s, le milieu de la cape part en arrière (%.2f m)" % recul)
 	await _images(120)
-	var fin := _bas()
+	var fin := await _bas()
 	var ecart: float = range(repos.size()).map(func(i: int) -> float: return repos[i].distance_to(fin[i])).max()
 	_verifier(ecart < 0.15, "arrêté, elle retombe à sa place (%.2f m)" % ecart)
 
 
+# Un élan à 20 m/s, arrêté d'un coup : la cape ne traverse pas le corps.
+func _tester_un_arret_net() -> void:
+	print("\n-- L'arrêt net --")
+	for i in 20:
+		_joueur.global_position += _joueur.get_node("Knight").global_basis.z.normalized() * 20.0 / 60.0
+		await physics_frame
+	var pire := -INF
+	for i in 30:
+		var bas := await _bas()
+		var jambes := (_corps.get_bone_global_pose(_corps.find_bone("lowerleg.l")).origin.z
+			+ _corps.get_bone_global_pose(_corps.find_bone("lowerleg.r")).origin.z) / 2.0
+		pire = maxf(pire, bas[2].z - jambes)
+		await physics_frame
+	_verifier(pire < 0.05, "après un élan à 20 m/s, elle reste derrière les jambes (%.2f m)" % pire)
+	await _images(60)
+
+
 func _tester_une_teleportation() -> void:
 	print("\n-- La téléportation --")
-	var repos := _bas()
+	var repos := await _bas()
 	_joueur.global_position += Vector3(0, CapeHeros.SAUT + 25.0, 0)
 	await _images(3)
-	var apres := _bas()
+	var apres := await _bas()
 	var ecart: float = range(repos.size()).map(func(i: int) -> float: return repos[i].distance_to(apres[i])).max()
 	_verifier(apres.all(func(p: Vector3) -> bool: return p.is_finite()) and ecart < 0.8,
 		"30 m plus haut d'un coup : la cape suit, sans s'étirer (%.2f m)" % ecart)
