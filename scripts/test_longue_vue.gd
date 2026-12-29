@@ -9,6 +9,7 @@ const Joueur := preload("res://scripts/joueur.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Calques := preload("res://scripts/calques.gd")
+const FonduArbres := preload("res://scripts/fondu_arbres.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const OBJET := "longue_vue"
 const CHEMIN := "user://test_longue_vue.json"
@@ -218,17 +219,26 @@ func _temoin() -> Dictionary:
 		depuis, depuis + devant * 5000.0, Calques.OBSTACLES | Calques.PERSONNAGES, _vue._exclus))
 
 
-# Distance de la caméra au premier triangle d'un dessin.
-func _temoin_dessin(noeud: MeshInstance3D) -> float:
-	var faces := noeud.mesh.get_faces()
+# Distance de la caméra au premier triangle d'un dessin ; d'un paquet, au premier
+# triangle de ceux de ses arbres dont la boîte est sur la ligne de visée.
+func _temoin_dessin(noeud: GeometryInstance3D) -> float:
 	var depuis: Vector3 = _vue.camera.global_position
 	var devant: Vector3 = -_vue.camera.global_basis.z
+	var maillage: Mesh = noeud.mesh if noeud is MeshInstance3D else noeud.multimesh.mesh
+	var reperes := [noeud.global_transform]
+	if noeud is MultiMeshInstance3D:
+		reperes = _vue._decor.filter(func(d: Dictionary) -> bool: return d["noeud"] == noeud).map(
+			func(d: Dictionary) -> Transform3D: return d["repere"])
+	var faces := maillage.get_faces()
 	var distance := INF
-	for i in range(0, faces.size(), 3):
-		var choc = Geometry3D.ray_intersects_triangle(depuis, devant, noeud.global_transform * faces[i],
-			noeud.global_transform * faces[i + 1], noeud.global_transform * faces[i + 2])
-		if choc != null:
-			distance = minf(distance, depuis.distance_to(choc))
+	for repere: Transform3D in reperes:
+		if noeud is MultiMeshInstance3D and (repere * maillage.get_aabb()).intersects_ray(depuis, devant) == null:
+			continue
+		for i in range(0, faces.size(), 3):
+			var choc = Geometry3D.ray_intersects_triangle(depuis, devant,
+				repere * faces[i], repere * faces[i + 1], repere * faces[i + 2])
+			if choc != null:
+				distance = minf(distance, depuis.distance_to(choc))
 	return distance
 
 
@@ -259,7 +269,7 @@ func _etat_du_jeu() -> Dictionary:
 		"portees": _carte.find_children("*", "GeometryInstance3D", true, false).filter(
 			func(g): return g.visibility_range_end > 0.0).map(func(g): return [g.get_path(), g.visibility_range_end]),
 		"fondus": _joueur.get_node("FonduArbres").materiaux.map(
-			func(m): return [m.distance_fade_mode, m.distance_fade_min_distance, m.distance_fade_max_distance]),
+			func(m): return [m.distance_fade_mode if m is BaseMaterial3D else null, FonduArbres.bornes(m)]),
 		"souris": _souris_du_jeu.mouse_mode, "vue_libre": rig.vue_libre,
 	}
 
@@ -825,7 +835,7 @@ func _tester_visee() -> void:
 		if noeud is CollisionObject3D:
 			corps += 1
 			pire = maxf(pire, _vue.vise["position"].distance_to(temoin["position"]) if noeud == temoin.get("collider") else INF)
-		elif noeud is MeshInstance3D:
+		elif noeud is GeometryInstance3D:
 			dessins += 1
 			var distance := _temoin_dessin(noeud)
 			pire = maxf(pire, absf(distance - _vue.vise["distance"]))
@@ -1010,8 +1020,8 @@ func _tester_noms() -> void:
 		"donjon du château": _carte.get_node("Chateau/Donjon"),
 	}
 	for nom in cas:
-		_viser_de_pres(cas[nom].global_position + Vector3.UP * (0.3 if nom in ["rocher", "buisson"] else 1.0))
 		var chemin := String(_carte.get_path_to(cas[nom]))
+		_viser_de_pres(cas[nom].global_position + Vector3.UP * (0.3 if nom in ["rocher", "buisson"] else 1.0), chemin)
 		_verifier(_vue.vise.get("nom") == nom and (_vue.vise["chemin"] + "/").begins_with(chemin + "/"),
 			"%s : %s" % [nom, _vue.vise])
 	# Dans le donjon ouvert, une dalle (« Sol5 ») n'est pas le terrain.
@@ -1022,13 +1032,25 @@ func _tester_noms() -> void:
 	_verifier(_vue.vise.get("nom") == "donjon du château", "dalle du donjon : %s" % [_vue.vise])
 	# Ce qui n'a pas de corps physique : feuillage, rocher des collines, eau.
 	var loin: Node3D = _carte.get_node("ForestFar").find_children("TreeFar_*", "StaticBody3D", false, false)[3]
-	_viser_de_pres(loin.global_position + Vector3.UP * 4.6)
+	# À côté du tronc, qui a un corps, lui : les branches seules.
+	for i in 48:
+		_viser_de_pres(loin.global_position + Vector3(cos(TAU * i / 8.0), 4.0 + floorf(i / 8.0) * 0.6, sin(TAU * i / 8.0)),
+			String(_carte.get_path_to(loin)))
+		if _vue.vise.get("noeud") is MultiMeshInstance3D and _vue.vise["chemin"] == String(_carte.get_path_to(loin)):
+			break
 	_verifier(_vue.vise.get("nom") == "arbre" and _vue.vise["chemin"] == String(_carte.get_path_to(loin))
 		and _vue.vise["noeud"] is MultiMeshInstance3D, "feuillage : le bon arbre (%s)" % [_vue.vise])
-	var paquet: MultiMeshInstance3D = _carte.get_node("DecorsCollines").find_children("Rochers_*", "", false, false)[0]
-	var repere: Transform3D = paquet.global_transform * load("res://scripts/arbres.gd")._lire(paquet.multimesh, 2)
-	_viser_de_pres(repere * paquet.multimesh.mesh.get_aabb().get_center())
-	_verifier(_vue.vise.get("nom") == "rocher" and _vue.vise["chemin"].ends_with("[2]"), "rocher des collines : %s" % [_vue.vise])
+	# Assez gros pour être dessiné de loin (nature.gd, « petits ») : les autres n'y sont plus.
+	var paquet: MultiMeshInstance3D = _carte.get_node("DecorsCollines/Rochers_Rock_3_A")
+	var attendu := ""
+	for i in paquet.multimesh.instance_count:
+		var repere: Transform3D = paquet.global_transform * load("res://scripts/arbres.gd")._lire(paquet.multimesh, i)
+		attendu = "DecorsCollines/Rochers_Rock_3_A[%d]" % i
+		_viser_de_pres(repere * paquet.multimesh.mesh.get_aabb().get_center(), attendu)
+		if _vue.vise.get("chemin") == attendu:
+			break
+	_verifier(_vue.vise.get("nom") == "rocher" and _vue.vise["chemin"] == attendu,
+		"rocher des collines (%s) : %s" % [attendu, _vue.vise])
 	var lac: Array = _carte.get_node("Essais/EvenementManche")._lac["centre"]
 	_vue._origine = Vector3(lac[0], 12.0, lac[1])
 	_vue._tangage = deg_to_rad(-89.0)
@@ -1056,13 +1078,15 @@ func _tester_noms() -> void:
 		"fermée, elle ne garde plus d'ennemis au loin")
 
 
-# Pose l'œil à quelques mètres, dans une direction dégagée, et vise.
-func _viser_de_pres(point: Vector3) -> void:
+# Pose l'œil à quelques mètres, dans une direction dégagée, et vise. [param chemin] : ce
+# qu'on veut toucher, quand autre chose peut se trouver devant.
+func _viser_de_pres(point: Vector3, chemin := "") -> void:
 	for i in 16:
 		var depuis := point + Vector3(cos(TAU * i / 16.0) * 6.0, 1.5, sin(TAU * i / 16.0) * 6.0)
 		_vue._origine = depuis
 		_regarder(point)
-		if not _vue.vise.is_empty() and _vue.vise["position"].distance_to(point) < 3.0 and _vue.vise["nom"] != "terrain":
+		if not _vue.vise.is_empty() and _vue.vise["position"].distance_to(point) < 3.0 and _vue.vise["nom"] != "terrain" \
+				and (_vue.vise["chemin"] + "/").begins_with(chemin + "/" if chemin != "" else ""):
 			return
 
 
@@ -1186,6 +1210,7 @@ func _tester_message() -> void:
 	_verifier(not terminal.est_ouvert() and _lignes(dossier) == envoyees and DirAccess.get_files_at(dossier).size() == fichiers,
 		"Échap : rien n'est envoyé, ni gardé")
 	_verifier(_vue.est_ouverte() and _curseur_cache(), "clic droit toujours tenu : on vise encore")
+	_vue._origine += Vector3.UP * 40.0  # au-dessus des arbres
 	_vue._tangage = deg_to_rad(80.0)
 	_vue._placer()
 	terminal.envoyer("le ciel")
