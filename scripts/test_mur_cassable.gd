@@ -7,6 +7,7 @@ extends "res://scripts/test_elephant.gd"
 
 const MurCassable := preload("res://scripts/mur_cassable.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/murs_cassables.json"
 const COTE := 6.3  # m, du contrefort au milieu de la brèche
@@ -203,15 +204,40 @@ func _nouvelle_carte_des_chemins(gros: bool) -> Node:
 func _demi_tours(passage: Node3D, navigation: Node, milieu: float, large: float) -> Array[Vector2]:
 	var rates: Array[Vector2] = []
 	for sens: int in [1, -1]:
-		for but: float in [-4.0, 0.0, 4.0]:
+		var buts := _buts_droit_devant(passage, navigation, milieu, sens)
+		if buts.is_empty():
+			print("   rien d'accessible à 9 m, de ce côté : ", passage.name, " ", milieu, " ", -sens)
+			rates.append(Vector2(0.0, -9.0 * sens))
+		for but: Vector3 in buts:
 			for pas_z in range(-6, 7):
 				for pas_x in range(-4, 5):
 					var ici := Vector3(milieu + pas_x * large / 4.0, 0, pas_z * 0.4)
-					var route: PackedVector3Array = navigation.chemin(passage.to_global(ici),
-						passage.to_global(Vector3(milieu + but, 0, -9.0 * sens)))
-					if route.size() < 2 or (passage.to_local(route[1]).z - ici.z) * sens > 0.05:
+					var route: PackedVector3Array = navigation.chemin(passage.to_global(ici), but)
+					if route.size() < 2 or (passage.to_local(_prochain(passage.to_global(ici), route)).z - ici.z) * sens > 0.05:
 						rates.append(Vector2(ici.x - milieu, ici.z))
 	return rates
+
+
+# À 9 m de l'autre côté, en face ou de biais, là où l'on va tout droit en sortant. Derrière
+# une forge ou un étal, faire le tour par une autre brèche est parfois le plus court.
+func _buts_droit_devant(passage: Node3D, navigation: Node, milieu: float, sens: int) -> Array[Vector3]:
+	var buts: Array[Vector3] = []
+	var sortie := passage.to_global(Vector3(milieu, 0, -4.5 * sens))
+	for de_biais: float in [-4.0, 0.0, 4.0]:
+		var but := passage.to_global(Vector3(milieu + de_biais, 0, -9.0 * sens))
+		var route: PackedVector3Array = navigation.chemin(sortie, but)
+		if not route.is_empty() and Bulle.distance_a_plat(route[-1], but) < 1.5 \
+				and _longueur(route) < Bulle.distance_a_plat(sortie, but) * 1.3 + 1.0:
+			buts.append(but)
+	return buts
+
+
+# Le point que l'ennemi suit : il saute les plus proches (_vers_prochain_point, ennemi.gd).
+func _prochain(ici: Vector3, route: PackedVector3Array) -> Vector3:
+	for i in range(1, route.size()):
+		if Bulle.distance_a_plat(ici, route[i]) > 0.3:
+			return route[i]
+	return route[-1]
 
 
 func _tester_le_passage() -> void:
