@@ -16,6 +16,8 @@ const Tunnel := preload("res://scripts/tunnel.gd")
 const RouesEtBielles := preload("res://scripts/roues_et_bielles.gd")
 ## La part de la longueur entre le milieu d'une voiture et chacun de ses essieux.
 const ESSIEUX := 0.3
+## De la paroi d'une voiture à celui qu'on pose à côté (m).
+const A_COTE := 1.1
 
 ## 1 : la locomotive est vers le bout de la voie ; -1 : vers son début.
 var sens := 1.0
@@ -121,6 +123,25 @@ func _corps(voiture: Node3D, taille: Vector3) -> void:
 func solide(oui: bool) -> void:
 	for forme in _formes:
 		forme.set_deferred("disabled", not oui)
+
+
+## Les personnages qui se tiennent là où les voitures vont redevenir pleines : {corps, a_cote},
+## la place libre à leur droite.
+func pris_dedans(calques: int) -> Array[Dictionary]:
+	var pris: Array[Dictionary] = []
+	for forme in _formes:
+		var requete := PhysicsShapeQueryParameters3D.new()
+		requete.shape = forme.shape
+		requete.transform = forme.global_transform
+		requete.collision_mask = calques
+		for touche: Dictionary in get_world_3d().direct_space_state.intersect_shape(requete, 64):
+			var corps := touche["collider"] as CharacterBody3D
+			if corps == null or pris.any(func(deja: Dictionary) -> bool: return deja["corps"] == corps):
+				continue
+			var ici := forme.global_transform.affine_inverse() * corps.global_position
+			ici.x = (forme.shape as BoxShape3D).size.x / 2.0 + A_COTE
+			pris.append({"corps": corps, "a_cote": forme.global_transform * ici})
+	return pris
 
 
 # Un fourgon dont on enlève le haut, pour voir le voyageur.

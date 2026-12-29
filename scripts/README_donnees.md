@@ -766,7 +766,7 @@ designer : `test_gare.gd` vérifie ses nombres.
 
 Dans le journal de partie : `[train]` départ vers, départ refusé, descente en route,
 retour au quai (demandé, ou l'autre carte ne s'ouvre pas), carte changée (avec la durée du
-tunnel), à quai.
+tunnel), à quai, et qui se tenait sur la voie quand le train s'est arrêté (il est posé à côté).
 
 ## Boss, créatures neutres, étourdissement
 

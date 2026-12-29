@@ -490,9 +490,26 @@ func _physics_process(delta: float) -> void:
 	elif etat in [Etat.ARRIVEE, Etat.RETOUR] and _milieu == au_quai:
 		etat = Etat.A_QUAI
 		_vitesse = 0.0
+		_degager_la_voie()
 		train.solide(true)
 		_debarquer(descente)
 		_noter("à quai")
+
+
+# En route, le train traverse tout. À l'arrêt il redevient plein : qui se tenait là
+# (le héros, un ennemi) serait pris dedans. On le pose à côté, du côté du quai.
+func _degager_la_voie() -> void:
+	for coince: Dictionary in train.pris_dedans(Calques.DECOR | Calques.PERSONNAGES):
+		var corps: CharacterBody3D = coince["corps"]
+		if corps == _passager:
+			continue
+		var depuis: Vector3 = coince["a_cote"]
+		var requete := PhysicsRayQueryParameters3D.create(depuis + Vector3.UP * 3.0, depuis + Vector3.DOWN * 8.0,
+			Calques.DECOR, [corps.get_rid()])
+		var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+		corps.global_position = (touche["position"] if touche.has("position") else depuis) + Vector3.UP * 0.05
+		corps.reset_physics_interpolation()
+		_noter("%s était sur la voie, posé à côté en %s" % [corps.name, corps.global_position.snappedf(0.1)])
 
 
 # Le plus loin qu'il aille dans la galerie.
