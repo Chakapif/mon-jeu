@@ -1,0 +1,450 @@
+extends Node
+## =============================================================================
+## sorts_talents.gd — Les sorts de l'arbre de talents : bouger et survivre (#239)
+## =============================================================================
+## Posé sous CombatJoueur par combat_joueur.gd quand l'arbre de talents est allumé
+## (carte d'essai). CombatJoueur garde les recharges, la mana et les gestes ; ici, ce
+## que font la charge, la téléportation, le bouclier magique, le soin et la roulade, et
+## les trois talents qui changent la façon de s'en servir (« permet » dans talents.json) :
+##   retour             Pas de côté : rappuyer ramène là d'où il est parti
+##   charge_enchainee   Fonceur : prête tout de suite si elle a étourdi quelqu'un
+##   roulade_enchainee  Souplesse : prête tout de suite si elle évite un coup de justesse
+##
+## La course, l'arrivée et la protection sont partagées avec pouvoirs.gd (Jeanzantest).
+## Tous les nombres sont dans capacites.json. Ici, ce qui décide ; ce qu'on voit est
+## dans signes_talents.gd, qui suit les signaux.
+##
+## Aucun de ces sorts ne franchit un vide : la téléportation et la charge s'arrêtent au
+## bord. Pendant le combat final, le bouclier magique n'arrête qu'un coup.
+
+signal charge_commencee
+signal charge_finie
+## Il en a heurté un : [param point], et vers où il l'envoie.
+signal heurte(point: Vector3, sens: Vector3)
+signal teleporte(depart: Vector3, arrivee: Vector3, retour: bool)
+## Rappuyer ramène au départ, ou plus.
+signal retour_change(possible: bool)
+signal bulle_levee
+signal bulle_touchee
+## [param eclatee] : par un coup, pendant le combat final.
+signal bulle_finie(eclatee: bool)
+signal roule(depart: Vector3)
+signal soigne
+
+const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
+const Calques := preload("res://scripts/calques.gd")
+const Controles := preload("res://scripts/controles_ennemi.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
+const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
+const Projectile := preload("res://scripts/projectile.gd")
+const ProtectionTotale := preload("res://scripts/protection_totale.gd")
+const Signes := preload("res://scripts/signes_talents.gd")
+
+const CHARGE := "charge_chevalier"
+const TELEPORTATION := "teleportation_mage"
+const BULLE := "bouclier_mage"
+const ROULADE := "roulade"
+## Le système qui les allume, et le groupe présent tant que dure le combat final.
+const SYSTEME := "arbre_talents"
+const COMBAT_FINAL := &"punitions_boss_final"
+## Plus près, une téléportation ne part pas : elle coûterait pour rien.
+const SAUT_MIN := 1.5
+## Au-dessus du sol de moins que cela, il a encore les pieds par terre.
+const PAS_AU_SOL := 0.6
+## La charge s'arrête au moins à cette distance d'un vide.
+const MARGE_DU_BORD := 0.6
+## Un ennemi poussé par la charge se cogne au plus tard ce temps après elle.
+const CHOC_MAX_S := 1.0
+## Il a bougé de plus que cela en une image : quelque chose d'autre l'a déplacé.
+const EMPORTE := 3.0
+## Dans le feu, la bulle arrête un coup à chaque image : un signe suffit.
+const ENTRE_DEUX_SIGNES := 10
+
+var _combat: Node
+var _joueur: CharacterBody3D
+var _donnees: Node            # l'autoload Joueur
+var _course: CourseDeCharge
+var _protection: ProtectionTotale
+var _force := 0               # dégâts de la charge en cours
+var _touches: Array = []      # [ennemi, dégâts, distance], pour le journal
+var _chocs := 0               # ennemis étourdis par cette charge
+var _choc_dans := 0.0         # secondes pendant lesquelles un choc vient encore d'elle
+var _bulle := 0.0
+var _eclate := false          # un coup l'a touchée pendant le combat final
+var _dernier_signe := -100
+var _depart := Vector3.ZERO   # d'où la dernière téléportation est partie
+var _retour := 0.0            # secondes pour y revenir
+var _ici := Vector3.ZERO      # où il était à l'image d'avant, pendant ce temps
+
+
+static func actifs() -> bool:
+	return Catalogue.systeme_actif(SYSTEME)
+
+
+func _ready() -> void:
+	_combat = get_parent()
+	_joueur = _combat.get_parent()
+	_donnees = get_node("/root/Joueur")
+	_course = CourseDeCharge.new(_combat)
+	_protection = ProtectionTotale.new(_joueur, _donnees.personnage)
+	_donnees.personnage.coup_arrete.connect(_sur_coup_arrete)
+	_combat.capacite_appliquee.connect(_sur_capacite)
+	var evite := CoupEvite.de(_joueur)
+	if evite != null:
+		evite.evite.connect(_sur_coup_evite)
+	add_child(Signes.new())
+
+
+# --- Ce que CombatJoueur demande ----------------------------------------------
+
+## Pourquoi cette capacité ne peut pas partir ("" : elle peut).
+func refus(capacite: Dictionary) -> String:
+	match capacite["effet"]:
+		"charge":
+			if _porte():
+				return "Pas ici"
+			if ArriveeTeleportation.sol_sous(_joueur, _joueur.global_position, PAS_AU_SOL).is_empty():
+				return "Les pieds au sol"
+			var pas := float(capacite["distance"]) / float(capacite["duree"]) * get_physics_process_delta_time()
+			if _au_bord(_direction_de_course(), pas):
+				return "Pas de chemin libre"
+		"teleportation":
+			if _porte():
+				return "Pas ici"
+			if _arrivee(capacite).distance_to(_joueur.global_position) < SAUT_MIN:
+				return "Pas de chemin libre"
+		"soin":
+			if _donnees.personnage.obtenir_pv() >= _donnees.personnage.obtenir_pv_max():
+				return "Vie déjà pleine"
+	return ""
+
+
+## Fait l'effet de [param capacite]. Renvoie false s'il n'est pas d'ici.
+func appliquer(capacite: Dictionary) -> bool:
+	match capacite["effet"]:
+		"charge":
+			_charger(capacite)
+		"teleportation":
+			_se_teleporter(capacite)
+		"bulle":
+			_lever_la_bulle(capacite)
+		"soin":
+			_soigner(capacite)
+		_:
+			return false
+	return true
+
+
+## Vrai si ce sort coupe un geste ou une préparation, comme le bouclier levé.
+func urgent(capacite: Dictionary) -> bool:
+	return capacite["effet"] == "bulle"
+
+
+func protege() -> bool:
+	return _bulle > 0.0
+
+
+func reste_de_bulle() -> float:
+	return _bulle
+
+
+## Un coup arrive : vrai s'il est arrêté. Pendant le combat final, le premier la fait
+## éclater, à la fin de l'image : ce qui va avec ce coup (étourdir) est arrêté aussi.
+func arrete_le_coup() -> bool:
+	if not protege():
+		return false
+	_sur_coup_arrete()
+	return true
+
+
+## Vrai quand elle n'arrête qu'un coup.
+func un_seul_coup() -> bool:
+	return get_tree().get_first_node_in_group(COMBAT_FINAL) != null
+
+
+## La fin du temps ou la chute dans le vide, pendant le combat final : ce ne sont pas
+## des coups, elle n'y peut rien.
+func ceder() -> void:
+	if protege() and un_seul_coup():
+		_baisser_la_bulle(true)
+
+
+## Pour ElanCharge et l'annulation d'un geste.
+func en_charge() -> bool:
+	return _course.en_cours()
+
+
+func capacite_de_charge() -> Dictionary:
+	return _course.fiche
+
+
+func finir_la_charge() -> void:
+	if not en_charge():
+		return
+	_course.finir()
+	_choc_dans = CHOC_MAX_S
+	_noter("charge : %d touché%s" % [_touches.size(), "s" if _touches.size() > 1 else ""])
+	Projectile.journaliser(get_tree(), CHARGE, null, _touches)
+	charge_finie.emit()
+
+
+## Mort ou carte quittée : plus rien ne reste en cours.
+func tout_arreter() -> void:
+	finir_la_charge()
+	_choc_dans = 0.0
+	if protege():
+		_baisser_la_bulle(false)
+	_oublier_le_retour()
+
+
+# --- La charge ----------------------------------------------------------------
+
+func _charger(capacite: Dictionary) -> void:
+	_force = _combat._degats("degats")
+	_touches = []
+	_chocs = 0
+	_choc_dans = 0.0
+	_course.partir(capacite, _direction_de_course())
+	charge_commencee.emit()
+
+
+func _avancer_la_charge(delta: float) -> void:
+	if _au_bord(_course.direction, _combat._dash_vitesse.length() * delta) \
+			or not _course.avancer(delta, _atteignables(), _heurter):
+		finir_la_charge()
+
+
+# Un vide juste après le [param pas] de cette image : il s'arrête avant, pas dessus.
+func _au_bord(direction: Vector3, pas: float) -> bool:
+	return ArriveeTeleportation.sol_sous(_joueur, _joueur.global_position + direction * (pas + MARGE_DU_BORD)).is_empty()
+
+
+# Repoussé contre un mur, un arbre ou un autre ennemi, il est étourdi : c'est la règle
+# commune (controles_ennemi.gd). Un boss résiste, et arrête la charge.
+func _heurter(ennemi: Node3D, sens: Vector3) -> void:
+	var capacite := _course.fiche
+	get_node("/root/Debug").annoncer_coup(CHARGE)
+	var donnes := CoupDonne.porter(ennemi, _force)
+	_touches.append([ennemi, donnes, _combat._distance(ennemi)])
+	_combat.coup_porte.emit(ennemi, donnes)
+	heurte.emit(ennemi.global_position, sens)
+	var controles := Controles.de(ennemi)
+	if controles == null or not ennemi.est_vivant():
+		return
+	if not controles.choc.is_connected(_sur_choc):
+		controles.choc.connect(_sur_choc.bind(controles).unbind(1))
+	controles.repousser(sens, float(capacite["recul"]))
+
+
+# Différé : le signal part juste avant l'étourdissement, que la répétition peut refuser.
+func _sur_choc(controles: Node) -> void:
+	_compter_le_choc.call_deferred(controles)
+
+
+func _compter_le_choc(controles: Node) -> void:
+	if not en_charge() and _choc_dans <= 0.0 or not is_instance_valid(controles) or not controles.etourdi():
+		return
+	_chocs += 1
+	if _chocs == 1 and _donnees.talents.permet("charge_enchainee"):
+		_rendre(CHARGE, "Fonceur")
+
+
+# --- Téléportation et Pas de côté ---------------------------------------------
+
+func _se_teleporter(capacite: Dictionary) -> void:
+	var depart := _joueur.global_position
+	var arrivee := _arrivee(capacite)
+	var direction := _direction_de_course()
+	_poser(arrivee)
+	_combat.regarder(direction)
+	_noter("téléportation de %.1f m" % depart.distance_to(arrivee))
+	teleporte.emit(depart, arrivee, false)
+	if _donnees.talents.permet("retour"):
+		_depart = depart
+		_ici = arrivee
+		_retour = float(capacite["retour_s"])
+		retour_change.emit(true)
+
+
+func _arrivee(capacite: Dictionary) -> Vector3:
+	return ArriveeTeleportation.chercher(_joueur, _direction_de_course(), float(capacite["distance"]))
+
+
+## Vrai si relancer [param id] ramène au départ au lieu d'attendre la recharge.
+func peut_revenir(id: String) -> bool:
+	return id == TELEPORTATION and _retour > 0.0
+
+
+## Il revient d'où il est parti, sans rien payer. Faux si la place n'est plus sûre.
+func revenir() -> bool:
+	if _porte() or not _place_libre(_depart):
+		_joueur.get_node("Ciblage").message("Ton départ n'est plus libre")
+		_noter("pas de côté refusé : départ plus libre")
+		return false
+	var ici := _joueur.global_position
+	_poser(_depart)
+	_noter("pas de côté : retour au départ, %.1f m" % ici.distance_to(_depart))
+	teleporte.emit(ici, _depart, true)
+	_oublier_le_retour()
+	return true
+
+
+# Emmené ailleurs (un portail, une chute rattrapée), il ne revient plus.
+func _attendre_le_retour(delta: float) -> void:
+	_retour = maxf(_retour - delta, 0.0)
+	if _retour == 0.0 or _joueur.global_position.distance_to(_ici) > EMPORTE:
+		_retour = 0.0
+		retour_change.emit(false)
+	_ici = _joueur.global_position
+
+
+func _oublier_le_retour() -> void:
+	if _retour > 0.0:
+		_retour = 0.0
+		retour_change.emit(false)
+
+
+# Encore un sol dessous (la dalle du Néant se défait), et rien de solide à sa place.
+func _place_libre(point: Vector3) -> bool:
+	if ArriveeTeleportation.sol_sous(_joueur, point).is_empty():
+		return false
+	var collision: CollisionShape3D = _joueur.get_node("Collision")
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = collision.shape
+	# Un peu au-dessus : le sol lui-même n'est pas un obstacle.
+	requete.transform = Transform3D(Basis.IDENTITY, point + collision.position + Vector3.UP * 0.1)
+	requete.collision_mask = (_joueur.collision_mask | Calques.OBSTACLES) & ~Calques.PERSONNAGES
+	requete.exclude = [_joueur.get_rid()]
+	return _joueur.get_world_3d().direct_space_state.intersect_shape(requete, 1).is_empty()
+
+
+func _poser(point: Vector3) -> void:
+	_joueur.global_position = point
+	_joueur.velocity = Vector3.ZERO
+	_joueur.reset_physics_interpolation()
+
+
+# --- Bouclier magique ---------------------------------------------------------
+
+func _lever_la_bulle(capacite: Dictionary) -> void:
+	_bulle = float(capacite["duree"])
+	_eclate = false
+	_protection.commencer()
+	_noter("bouclier magique levé%s" % (" : un seul coup" if un_seul_coup() else ""))
+	bulle_levee.emit()
+
+
+func _baisser_la_bulle(eclatee: bool) -> void:
+	_bulle = 0.0
+	_eclate = false
+	_protection.finir()
+	_combat._signaler_recharge(BULLE)
+	_noter("bouclier magique %s" % ("éclaté" if eclatee else "fini"))
+	bulle_finie.emit(eclatee)
+
+
+func _faire_vivre_la_bulle(delta: float) -> void:
+	_bulle -= delta
+	if _eclate or _bulle <= 0.0:
+		_baisser_la_bulle(_eclate)
+		return
+	_protection.tenir()
+	# Après la recharge, que CombatJoueur vient d'écrire : la case dit ce qui reste.
+	_combat._signaler_case(BULLE, _bulle)
+
+
+# Tous les coups passent ici : ceux que CombatJoueur annonce, et ceux qui retirent la vie
+# sans prévenir (Personnage.coup_arrete).
+func _sur_coup_arrete() -> void:
+	if not protege():
+		return
+	_eclate = _eclate or un_seul_coup()
+	var image := Engine.get_physics_frames()
+	if image - _dernier_signe >= ENTRE_DEUX_SIGNES:
+		_dernier_signe = image
+		get_node("/root/Debug").noter_parade()
+		_noter("bouclier magique : coup arrêté")
+		bulle_touchee.emit()
+
+
+# --- Soin -----------------------------------------------------------------------
+
+func _soigner(capacite: Dictionary) -> void:
+	var personnage: Personnage = _donnees.personnage
+	var avant := personnage.obtenir_pv()
+	get_node("/root/Debug").annoncer_soin(personnage, capacite["id"])
+	personnage.modifier_pv(roundi(personnage.obtenir_pv_max() * float(capacite["rend_part"])))
+	_noter("soin : %d de vie" % (personnage.obtenir_pv() - avant))
+	soigne.emit()
+
+
+# --- Roulade ----------------------------------------------------------------------
+
+# Le recul lui-même est un dash à distance négative (combat_joueur.gd). Ici, ceux qui
+# étaient sur lui sont ralentis, à l'instant où il part.
+func _sur_capacite(capacite: Dictionary) -> void:
+	if capacite["id"] != ROULADE:
+		return
+	var ralentis := 0
+	for ennemi: Node3D in _atteignables():
+		if _combat._a_portee(ennemi, float(capacite["rayon"]), CourseDeCharge.HAUTEUR):
+			var controles := Controles.de(ennemi)
+			if controles != null and controles.ralentir(float(capacite["ralentit_part"]), float(capacite["ralentit_s"])):
+				ralentis += 1
+	_noter("roulade : %d ralenti%s" % [ralentis, "s" if ralentis > 1 else ""])
+	roule.emit(_joueur.global_position)
+
+
+func _sur_coup_evite(_par: Node, _attaque: String, sort: String) -> void:
+	if sort == ROULADE and _donnees.talents.permet("roulade_enchainee"):
+		_rendre(ROULADE, "Souplesse")
+
+
+# --- Outils -------------------------------------------------------------------------
+
+# Le sort est prêt tout de suite.
+func _rendre(id: String, talent: String) -> void:
+	_combat._recharges[id] = 0.0
+	_combat._signaler_recharge(id)
+	_noter("%s : %s prête" % [talent, Catalogue.obtenir_capacite(id)["nom"].to_lower()])
+
+
+# Là où le héros court ; sinon devant lui.
+func _direction_de_course() -> Vector3:
+	var demandee: Vector3 = _joueur.direction_demandee()
+	return demandee if demandee != Vector3.ZERO else _joueur.devant()
+
+
+# Un rail, un courant ou un aimant le porte : ce n'est plus lui qui décide où il va.
+func _porte() -> bool:
+	return not _joueur.is_physics_processing()
+
+
+# Une créature neutre ne se heurte que si on l'a désignée : foncer ne réveille pas le dragon.
+func _atteignables() -> Array:
+	var designe: Node3D = _combat._cible_du_clic()
+	return get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
+		return e.est_vivant() and not Coulisses.y_est(e) \
+			and not (e.has_method("hors_d_atteinte") and e.hors_d_atteinte()) \
+			and (e == designe or not (e.has_method("est_neutre") and e.est_neutre())))
+
+
+func _noter(message: String) -> void:
+	get_node("/root/Debug").noter("combat", message)
+
+
+func _physics_process(delta: float) -> void:
+	if en_charge():
+		_avancer_la_charge(delta)
+	_choc_dans = maxf(_choc_dans - delta, 0.0)
+	if _bulle > 0.0:
+		_faire_vivre_la_bulle(delta)
+	if _retour > 0.0:
+		_attendre_le_retour(delta)
+
+
+# La carte quittée sous la bulle : la protection ne suit pas le héros.
+func _exit_tree() -> void:
+	_donnees.personnage.protege = false
