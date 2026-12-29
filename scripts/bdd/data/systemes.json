@@ -91,6 +91,7 @@
 	"une_potion_a_la_fois": false,
 	"deux_qualites": false,
 	"caracteristiques": false,
+	"particules_hors_de_vue": false,
 	"murs_cassables": false,
 	"themes_interface": false,
 	"chateau_cassable": false,
