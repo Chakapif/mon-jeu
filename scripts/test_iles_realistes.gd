@@ -148,17 +148,25 @@ func _les_ponts_suivent_les_trajets(iles: Node3D) -> void:
 		var formes: TriangleMesh = modeles[t].mesh.generate_triangle_mesh()
 		var a: Vector3 = iles.trajets[t][1]
 		var b: Vector3 = iles.trajets[t][2]
-		var cote := (b - a).cross(Vector3.UP).normalized()
+		var avant := (b - a).normalized()
+		var cote := avant.cross(Vector3.UP).normalized()
 		var trous := 0
 		for k in range(1, 40):
 			var p := a.lerp(b, k / 40.0)
 			if p.y < 0.5:
 				continue
 			for x: float in [-1.6, 0.0, 1.6]:
-				var touche := formes.intersect_ray(p + cote * x + Vector3.UP * 2.0, Vector3.DOWN)
+				# Un pied, pas un point : entre deux planches il y a un jour de 12 cm.
+				var porte := false
+				var faux := false
+				for pas: float in [-0.15, 0.0, 0.15]:
+					var q := p + avant * pas
+					var touche := formes.intersect_ray(q + cote * x + Vector3.UP * 2.0, Vector3.DOWN)
+					if not touche.is_empty():
+						porte = true
+						faux = faux or absf(touche["position"].y - q.y) > 0.3
 				# Une planche peut manquer d'un bout ; le sol, jamais plus de 0,3 m plus bas.
-				if touche.is_empty() or absf(touche["position"].y - p.y) > 0.3:
-					trous += 1
+				trous += int(faux or not porte)
 		if trous > 6:
 			fautes.append("passage %d : %d trous" % [t, trous])
 	_verifier(modeles.size() == iles.trajets.size() and fautes.is_empty(), "l'escalier et les ponts : on marche sur ce que l'on voit %s" % [fautes])
