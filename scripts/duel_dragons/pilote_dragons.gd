@@ -215,11 +215,15 @@ func _parer_les_runes() -> bool:
 			_salve_vue = runes
 			tentees += 1
 			var fenetre: float = runes.doree.reglage("fenetre_s")
-			_parade = clampf(hasard.randfn(fenetre * 0.5, 0.05), 0.05, fenetre - 0.04) if hasard.randf() >= rate else -1.0
+			_parade = clampf(hasard.randfn(fenetre * 0.75, 0.04), 0.1, fenetre - 0.03) if hasard.randf() >= rate else -1.0
 		_vu_a = runes._salve_dans
 		if runes._salve_dans <= _parade and not _combat.bouclier_leve() and not _combat.en_dash():
 			if not _combat.lancer("blocage"):
 				_combat.lancer("dash")
+			return true
+		# Il garde ses mains libres juste avant : un coup en cours ferait lever le bouclier trop tard.
+		if _parade > 0.0 and runes._salve_dans <= runes.doree.reglage("fenetre_s") + 0.25:
+			_esquiver()
 			return true
 		return false
 	_salve_vue = null
