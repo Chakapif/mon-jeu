@@ -283,7 +283,8 @@ def grain(long_, large):
 haut_ = np.linspace(0, 1, 1024)[:, None]
 sale = np.clip(0.42 + 0.16 * grain(70, 2) + 0.2 * grain(40, 26) + 0.45 * doux(haut_, 0.3, 0.0), 0, 1)[..., None]
 ivoire = np.array([158.0, 141.0, 108.0]) * (1 - sale) + np.array([74.0, 57.0, 37.0]) * sale
-fentes = np.maximum(doux(np.abs(grain(90, 5)), 0.05, 0.0), 0.6 * doux(np.abs(grain(8, 60)), 0.03, 0.0) * (grain(20, 20) > 0.8))
+# Des fentes le long de la défense, par endroits seulement : entières, elles feraient des boucles.
+fentes = doux(np.abs(grain(120, 6)), 0.06, 0.0) * doux(grain(55, 9), 0.5, 1.3)
 ivoire *= (1 - 0.65 * gaussian_filter(fentes, 0.7))[..., None]
 cassure = (np.array([112.0, 95.0, 66.0]) * (1 + 0.13 * grain(3, 3))[..., None])
 ecrire(np.where((haut_ > 0.93)[..., None], cassure, ivoire), 'vieille_bete_defenses.webp')
