@@ -108,6 +108,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/particules_hors_de_vue.gd").new())
 	if Catalogue.systeme_actif("lieu_feux"):
 		add_child(load("res://scenes/lieux/feux.tscn").instantiate())
+	if Catalogue.systeme_actif("lieu_tumulus"):
+		add_child(load("res://scenes/lieux/tumulus.tscn").instantiate())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
 	if Catalogue.systeme_actif("beaux_sorts"):
