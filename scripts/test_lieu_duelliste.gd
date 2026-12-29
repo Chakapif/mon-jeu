@@ -489,16 +489,22 @@ func _un_duel(style: String, graine: int, rate := 0.0, reaction := 0.35, memoire
 		pilote.jouer(PAS)
 		perdu[0] += _part_perdue()
 		_personnage().restaurer_tout()  # rendue à mesure : on compte ce qu'il aurait perdu
-		return _lieu.etape == "incline", 360.0)
+		return _lieu.etape in ["incline", "tombe"] or "l'eau" in _fin_du_duel(), 360.0)
 	Pilote.tout_relacher()
-	var fin := {"gagne": _lieu.etape == "incline", "duree": _lieu.duree, "perdu": perdu[0]}
+	var fin := {"gagne": _lieu.etape in ["incline", "tombe"], "duree": _lieu.duree, "perdu": perdu[0]}
 	var compte := {}
 	for f in _faits:
 		var quoi := f.get_slice(" ", 0)
 		compte[quoi] = compte.get(quoi, 0) + 1
-	print("     %s %d : %s en %.0f s, %.0f %% de vie perdue, %s" % [style, graine, "gagné" if fin["gagne"] else "PAS FINI",
+	print("     %s %d : %s en %.0f s, %.0f %% de vie perdue, %s" % [style, graine, _fin_du_duel(),
 		fin["duree"], fin["perdu"] * 100.0, compte])
 	return fin
+
+
+func _fin_du_duel() -> String:
+	if _lieu.etape in ["incline", "tombe"]:
+		return "gagné" + (", jeté dans son trou" if _lieu.etape == "tombe" else "")
+	return "tombé à l'eau" if _heros.global_position.y < -1.0 else "pas fini"
 
 
 func _combats() -> void:

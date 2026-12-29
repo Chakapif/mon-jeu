@@ -12,6 +12,7 @@ extends RefCounted
 const REACTION := 0.35
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const PARE_AVANT := 0.42   # il lève son bouclier quand le coup arrive dans ce temps
+const DASH_M := 4.5        # ce que son dash parcourt : jamais vers un trou
 const MARGE := 0.7         # m : jusqu'où il s'écarte du bord d'une zone
 
 var reaction := REACTION
@@ -58,6 +59,8 @@ func jouer(delta: float) -> void:
 		if _lieu.etape == "garde":
 			_marcher_vers(_lieu.to_global(Vector3.UP * 2.0))
 		return
+	if _descendre_de_la_dalle():
+		return
 	if lui.historique.size() != _vu:
 		_vu = lui.historique.size()
 		_vu_a = _temps
@@ -75,6 +78,16 @@ func jouer(delta: float) -> void:
 			_frapper(lui)
 		_:
 			_se_battre(delta, lui)
+
+
+# Elle tremble sous lui : il file sur la plus proche qui tient.
+func _descendre_de_la_dalle() -> bool:
+	var ici := _heros.global_position
+	if not _lieu.pont.est_un_trou(ici, 0.2):
+		return false
+	_faire_face(_lieu.pont.solide_pres_de(ici))
+	Input.action_press("avancer")
+	return true
 
 
 func _se_battre(delta: float, lui: Node3D) -> void:
@@ -105,7 +118,8 @@ func _sortir_de_la_zone(lui: Node3D) -> bool:
 	_marcher_vers(_sortie)
 	var reste: float = lui._annonce - lui._depuis
 	var chemin := _a_plat(_sortie - _heros.global_position).length()
-	if chemin / 10.0 > reste - 0.12 and _combat.recharge_restante("dash") == 0.0:
+	var bout := _heros.global_position + _a_plat(_sortie - _heros.global_position).normalized() * DASH_M
+	if chemin / 10.0 > reste - 0.12 and _lieu.pont.libre(_heros.global_position, bout) and _combat.recharge_restante("dash") == 0.0:
 		_combat.lancer("dash")
 	return true
 
@@ -174,7 +188,7 @@ func _tourner_autour(delta: float, lui: Node3D) -> void:
 		_pas = 0.8
 		_sens = -signf(_lieu.to_local(_heros.global_position).z)
 	if ecart > 4.0:
-		Input.action_press("avancer")
+		_marcher_vers(lui.global_position)
 	elif absf(_lieu.to_local(_heros.global_position).z) > 1.5:
 		_marcher_vers(_lieu.to_global(_lieu.to_local(_heros.global_position) * Vector3(1.0, 1.0, 0.0)))
 
