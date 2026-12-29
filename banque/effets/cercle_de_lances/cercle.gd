@@ -11,8 +11,8 @@ extends Node3D
 
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
-const LANCE := preload("res://scripts/effets_zone/lance_basse.gdshader")
-const VOILE := preload("res://scripts/effets_zone/cercle.gdshader")
+const LANCE := preload("lance_basse.gdshader")
+const VOILE := preload("cercle.gdshader")
 const PARUTION_S := 0.3
 
 var _matieres: Array[ShaderMaterial] = []
