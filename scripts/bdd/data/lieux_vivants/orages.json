@@ -17,7 +17,7 @@
 	"loin_m": 60,
 	"dort_au_dela_m": 120,
 	"_mort_gratuite": "true : mourir pendant le combat ne fait perdre ni la partie ni les affaires (retour_sur.gd). false : une mort comme une autre.",
-	"mort_gratuite": true,
+	"mort_gratuite": false,
 	"reveil_m": 8.0,
 	"pierres_m": 17.0,
 	"lances_m": 10.5,
