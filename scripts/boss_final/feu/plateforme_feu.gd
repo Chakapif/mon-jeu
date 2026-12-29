@@ -123,6 +123,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 		"niveau": get_node("/root/Joueur").personnage.obtenir_niveau(),
 		"rayon_corps": float(fiche["phenix"]["rayon_m"])})
 	cible.plancher = 1  # à 1, il devient un œuf : c'est la plateforme qui le tue
+	cible.protection = _ce_qui_le_protege
 	add_child(cible)
 	cible.blesse.connect(func(_degats: int) -> void:
 		if etat == Etat.VOL and cible.personnage.obtenir_pv() <= 1:
@@ -565,6 +566,18 @@ func _sur_examen_fini(_reussi: bool) -> void:
 
 
 # --- L'œuf --------------------------------------------------------------------
+
+# Pour /kill : pourquoi il ne meurt pas, et quand recommencer.
+func _ce_qui_le_protege() -> String:
+	if etat == Etat.OEUF:
+		return "il est dans son œuf : brise le vrai, sinon il renaît dans %d s" % maxi(ceili(_restant), 1)
+	if etat == Etat.VOL and not cible.touchable:
+		var reste := 0.0
+		for a in attaques.en_cours:
+			reste = maxf(reste, a.restant)
+		return "sous la lave, à refaire dans %d s" % maxi(ceili(reste), 1)
+	return ""
+
 
 func _devenir_un_oeuf() -> void:
 	etat = Etat.OEUF

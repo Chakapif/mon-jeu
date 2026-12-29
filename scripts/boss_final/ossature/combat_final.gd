@@ -252,6 +252,9 @@ func _preparer() -> void:
 	sorcier.preparer(joueurs, maxi(roundi(ExamenDegats.vie_pour(self, float(_reglages["sorcier"]["morceau_s"]),
 		ReglagesBossFinal.SORCIER) / _part_par_phase()), 10), punitions)
 	sorcier.au_plancher.connect(_sur_plancher)
+	if "protection" in sorcier:
+		sorcier.protection = func() -> String:  # pour /kill
+			return "derrière sa barrière, à refaire quand elle tombe" if etape == Etape.BARRIERE else ""
 	barriere = Barriere.new()
 	dalle.add_child(barriere)
 	for element: String in regles.poses:

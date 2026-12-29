@@ -4,7 +4,7 @@ extends RefCounted
 ## =============================================================================
 ## La cible choisie, sinon tous les ennemis à « kill_rayon_m » du joueur
 ## (data/reglages.json ; 0, comme sur la carte de jeu : commande éteinte).
-## Chacun reçoit un coup égal à sa vie par subir_degats(), comme une arme :
+## Chacun reçoit un coup assez fort pour sa vie par subir_degats(), comme une arme :
 ## animation, butin, expérience, quêtes et vagues suivent. Ce qui arrête un vrai
 ## coup arrête aussi /kill (paliers du dragon volant, boss qui se relève), pour ne
 ## jamais sauter une étape d'un combat. La réponse dit alors pourquoi, et quand recommencer.
@@ -27,7 +27,7 @@ static func executer(arbre: SceneTree) -> String:
 			if "coup_subi" in ennemi:
 				ennemi.coup_subi = Callable()  # os ensorcelés : un coup ne suffirait pas
 			arbre.root.get_node("Debug").annoncer_coup("/kill")
-			ennemi.subir_degats(ennemi.personnage.obtenir_pv())
+			ennemi.subir_degats(_coup_fatal(ennemi))
 		if ennemi.est_vivant():
 			debout["%s (%s)" % [ennemi.personnage.obtenir_nom(), _raison(ennemi)]] = true
 		else:
@@ -49,6 +49,14 @@ static func _ennemis_autour(arbre: SceneTree) -> Array:
 		return e.est_vivant() and not e is Mannequin and not Coulisses.y_est(e) \
 			and not (e.has_method("est_neutre") and e.est_neutre()) \
 			and ici.distance_to(e.global_position) <= rayon)
+
+
+# Certains n'encaissent qu'une part des coups (« facteur » : le Griffon ou le Phénix en vol).
+# Rien ne les protège pour autant : le coup est grossi d'autant.
+static func _coup_fatal(ennemi: Node) -> int:
+	var pv: int = ennemi.personnage.obtenir_pv()
+	var facteur: float = ennemi.facteur if "facteur" in ennemi else 1.0
+	return ceili(pv / facteur) + 1 if facteur > 0.0 and facteur < 1.0 else pv
 
 
 # Pourquoi il est encore debout, et quand recommencer. Un ennemi intouchable un moment le

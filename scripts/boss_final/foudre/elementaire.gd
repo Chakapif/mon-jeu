@@ -117,6 +117,11 @@ func se_relever() -> void:
 	jouer(REPOS)
 
 
+## Pour /kill : pourquoi il ne meurt pas, et quand recommencer.
+func pourquoi_intouchable() -> String:
+	return "" if touchable else "il n'encaisse qu'à terre, à refaire quand ses deux morceaux se percutent"
+
+
 ## Rapetisse jusqu'à une étincelle (part de 1 à 0).
 func rapetisser(part: float) -> void:
 	apparence.scale = Vector3.ONE * maxf(part, 0.02)

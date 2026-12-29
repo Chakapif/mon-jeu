@@ -39,6 +39,9 @@ var au_sol := false
 var plancher := 0
 ## Quand ce palier descendra, pour /kill (tenu à jour par dragon_combat.gd).
 var prochaine_etape := "à la prochaine étape du combat"
+## Ce qui le protège en ce moment, "" si rien : une phrase et un délai. Posée par le combat,
+## qui seul les connaît (boss final).
+var protection := Callable()
 
 
 func _init(fiche: Dictionary = {}) -> void:
@@ -84,6 +87,9 @@ func distance_reelle(depuis: Vector3) -> float:
 
 ## Pour /kill : ce qui le protège en ce moment, "" si rien (un palier n'en est pas : voir « plancher »).
 func pourquoi_intouchable() -> String:
+	var dit: String = protection.call() if protection.is_valid() else ""
+	if dit != "":
+		return dit
 	return "" if touchable else "hors d'atteinte, à refaire quand on peut le frapper"
 
 

@@ -62,6 +62,11 @@ func hors_d_atteinte() -> bool:
 	return not touchable
 
 
+## Pour /kill : pourquoi il ne meurt pas, et quand recommencer.
+func pourquoi_intouchable() -> String:
+	return "" if touchable else "caché, il n'encaisse rien : à refaire dès qu'il se montre"
+
+
 func distance_bord(point: Vector3) -> float:
 	return Vector2(global_position.x - point.x, global_position.z - point.z).length() - rayon_corps
 
