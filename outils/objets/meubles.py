@@ -106,6 +106,7 @@ def coffre(nom, bois, fer, clous, L=1.46, P=.90, H=.62, fleche=.30, bandes=(-.50
 		k = m + 1
 		F = [[i for i in range(k)], [k + i for i in range(k)][::-1]]
 		F = [f[::-1] for f in F] if s > 0 else F
+		F.append([0, m, k + m, k] if s > 0 else [0, k, k + m, m])  # la tranche, qu'on voit le couvercle ouvert
 		p.poser(bois, V, F, [[(V[i].z / .55, V[i].y / .55) for i in f] for f in F], .85)
 		pts = [arc(k / m * 2 - 1, .001)[0] + Vector((s * (L / 2 - .035), 0, 0)) for k in range(m + 1)]
 		nor = [arc(k / m * 2 - 1)[1] for k in range(m + 1)]
