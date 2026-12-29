@@ -81,4 +81,6 @@ func _sur_coup(cible: Node3D, degats: int) -> void:
 		var personnage: Personnage = get_node("/root/Joueur").personnage
 		if personnage.est_vivant():
 			get_node("/root/Debug").annoncer_soin(personnage, "bonus_eau")
-			personnage.modifier_pv(roundi(total * float(_reglages["eau"]["vie_rendue"])))
+			# Un coup qui porte peu (le Phénix en vol) rend aussi peu de vie.
+			var part: float = cible.facteur if "facteur" in cible else 1.0
+			personnage.modifier_pv(roundi(total * part * float(_reglages["eau"]["vie_rendue"])))
