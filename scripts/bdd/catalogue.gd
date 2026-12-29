@@ -65,6 +65,7 @@ const CHEMIN_CARACTERISTIQUES := "res://scripts/bdd/data/caracteristiques.json"
 const CHEMIN_ENCHANTEMENTS := "res://scripts/bdd/data/enchantements.json"
 const CHEMIN_METEORITES := "res://scripts/bdd/data/meteorites.json"
 const CHEMIN_ROCHERS_ROULANTS := "res://scripts/bdd/data/rochers_roulants.json"
+const CHEMIN_NECROMANCIEN := "res://scripts/bdd/data/necromancien.json"
 const CHEMIN_RARETES := "res://scripts/bdd/data/raretes.json"
 const CHEMIN_QUALITES_OUTILS := "res://scripts/bdd/data/qualites_outils.json"
 const CHEMIN_SORTS := "res://scripts/bdd/data/sorts.json"
@@ -120,6 +121,7 @@ static var _adresse: Dictionary = {}
 static var _talents: Dictionary = {}
 static var _meteorites: Dictionary = {}
 static var _rochers_roulants: Dictionary = {}
+static var _necromancien: Dictionary = {}
 static var _marchand: Dictionary = {}
 static var _outils: Dictionary = {}
 static var _qualites: Dictionary = {}  # celles des outils, par identifiant
@@ -182,6 +184,7 @@ static func _assurer_chargement() -> void:
 	_adresse = _lire_reglages(CHEMIN_ADRESSE, "coups_d_adresse")
 	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_rochers_roulants = _lire_reglages(CHEMIN_ROCHERS_ROULANTS, "rochers_roulants")
+	_necromancien = _lire_reglages(CHEMIN_NECROMANCIEN, "necromancien")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
 	_outils = _lire_reglages(CHEMIN_QUALITES_OUTILS, "qualites_outils")
 	_qualites = {}
@@ -708,6 +711,12 @@ static func reglages_meteorites() -> Dictionary:
 static func reglages_rochers_roulants() -> Dictionary:
 	_assurer_chargement()
 	return _rochers_roulants
+
+
+## Le nécromancien : ses vagues, ses sorts, sa mort (necromancien.gd).
+static func reglages_necromancien() -> Dictionary:
+	_assurer_chargement()
+	return _necromancien
 
 
 static func lister_objets() -> Array:
