@@ -6,7 +6,9 @@ extends Node3D
 ## bdd/data/iles_realistes.json, « tremplin / version » :
 ##   a : la pierre du vent, un disque gravé et sa langue de pierre tournée vers le vide ;
 ##   b : les mâts du vent, une couronne de mâts dont le souffle dresse les toiles.
-## Dans les deux, une colonne de poussière et de feuilles monte : on la voit de loin. Éteint,
+## Trois autres attendent un choix (« idees », outils/iles/tremplins_idees.py) : c, la faille et son
+## geyser ; d, le trébuchet ; e, la main du géant. Les deux derniers bougent quand le héros part.
+## Dans a, b et c, une colonne de poussière et de feuilles monte : on la voit de loin. Éteint,
 ## plus rien ne monte et les toiles pendent. Rien de solide.
 
 const CHEMIN := "res://scripts/bdd/data/iles_realistes.json"
@@ -18,6 +20,11 @@ var version := ""  # vide : celle des réglages
 var _souffle: MeshInstance3D
 var _feuilles: MeshInstance3D
 var _toiles: ShaderMaterial
+var _vapeur: CPUParticles3D
+var _mobile: Node3D  # ce qui bouge au départ du héros
+var _pendu: Node3D  # le contrepoids, toujours d'aplomb
+var _idee := {}
+var _elan: Tween
 
 
 func _ready() -> void:
@@ -26,6 +33,10 @@ func _ready() -> void:
 	if version == "":
 		version = r["version"]
 	_preparer(tout)
+	_idee = r["idees"].get(version, {})
+	if not _idee.is_empty():
+		_poser_l_idee(tout, r)
+		return
 	var modele := MeshInstance3D.new()
 	modele.name = "Modele"
 	modele.mesh = Decor._lire(tout["dossier"] + "tremplin_%s.glb" % version)
@@ -38,6 +49,10 @@ func _ready() -> void:
 		modele.set_surface_override_material(s, matiere)
 	modele.extra_cull_margin = 1.0
 	add_child(modele)
+	_faire_monter_l_air(r)
+
+
+func _faire_monter_l_air(r: Dictionary) -> void:
 	_souffle = MeshInstance3D.new()
 	_souffle.name = "Colonne"
 	_souffle.mesh = _colonne(r["colonne"][0], r["colonne"][1], r["colonne"][2])
@@ -52,6 +67,103 @@ func _ready() -> void:
 	_feuilles.custom_aabb = AABB(Vector3(-3, 0, -3), Vector3(6, r["colonne"][2], 6))
 	_feuilles.visibility_range_end = 90.0
 	add_child(_feuilles)
+
+
+## c, d ou e : un modèle fixe et, pour les deux derniers, ce qui tourne autour d'un pivot.
+func _poser_l_idee(tout: Dictionary, r: Dictionary) -> void:
+	var base: String = tout["dossier"] + "tremplin_%s" % version
+	add_child(_morceau(base + ".glb"))
+	if _idee.has("pivot"):
+		_mobile = _morceau(base + "_mobile.glb")
+		_mobile.position = _vecteur(_idee["pivot"])
+		add_child(_mobile)
+	if _idee.has("pendu"):
+		_pendu = _morceau(base + "_pendu.glb")
+		add_child(_pendu)
+		_tourner(0.0)
+	if _idee["souffle"]:
+		_faire_monter_l_air(r)
+	if _idee.has("vapeur"):
+		_vapeur = _geyser(tout["dossier"], _idee["vapeur"])
+		add_child(_vapeur)
+
+
+static func _vecteur(v: Array) -> Vector3:
+	return Vector3(v[0], v[1], v[2])
+
+
+static func _morceau(chemin: String) -> MeshInstance3D:
+	var noeud := MeshInstance3D.new()
+	noeud.mesh = Decor._lire(chemin)
+	for s in noeud.mesh.get_surface_count():
+		var origine := noeud.mesh.surface_get_material(s)
+		noeud.set_surface_override_material(s, _matieres[{"roche": "brute"}.get(origine.resource_name, origine.resource_name)])
+	return noeud
+
+
+## Des bouffées de vapeur, poussées par la pression.
+static func _geyser(dossier: String, r: Dictionary) -> CPUParticles3D:
+	var matiere := StandardMaterial3D.new()
+	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	matiere.vertex_color_use_as_albedo = true
+	matiere.albedo_texture = load(dossier + "vapeur.webp")
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.billboard_keep_scale = true
+	matiere.particles_anim_h_frames = 2
+	matiere.particles_anim_v_frames = 2
+	var carre := QuadMesh.new()
+	carre.material = matiere
+	var jet := CPUParticles3D.new()
+	jet.name = "Geyser"
+	jet.mesh = carre
+	jet.amount = int(r["nombre"])
+	jet.lifetime = r["duree"]
+	jet.preprocess = r["duree"]
+	jet.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	jet.emission_box_extents = Vector3(0.35, 0.1, 1.7)
+	jet.position = Vector3(0, -0.1, -0.7)
+	jet.direction = Vector3.UP
+	jet.spread = 7.0
+	jet.gravity = Vector3(0, -1.0, 0)
+	jet.damping_min = 1.5
+	jet.damping_max = 3.0
+	jet.initial_velocity_min = r["vitesse"][0]
+	jet.initial_velocity_max = r["vitesse"][1]
+	jet.angle_max = 360.0
+	jet.angular_velocity_min = -30.0
+	jet.angular_velocity_max = 30.0
+	jet.anim_offset_max = 1.0
+	jet.scale_amount_min = r["taille"][0]
+	jet.scale_amount_max = r["taille"][1]
+	var grossit := Curve.new()
+	grossit.add_point(Vector2(0, 0.25))
+	grossit.add_point(Vector2(1, 1))
+	jet.scale_amount_curve = grossit
+	var teinte := Color(r["teinte"][0], r["teinte"][1], r["teinte"][2])
+	var passage := Gradient.new()
+	passage.offsets = PackedFloat32Array([0.0, 0.08, 0.45, 1.0])
+	passage.colors = PackedColorArray([Color(teinte, 0.0), Color(teinte, r["teinte"][3]), Color(teinte * 0.85, r["teinte"][3] * 0.55), Color(teinte * 0.7, 0.0)])
+	jet.color_ramp = passage
+	return jet
+
+
+## Le héros part : la machine ou le géant donne le coup, attend, puis revient lentement.
+func lancer() -> void:
+	if _mobile == null:
+		return
+	if _elan != null:
+		_elan.kill()
+	_elan = create_tween()
+	_elan.tween_method(_tourner, 0.0, 1.0, _idee["monte"]).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_elan.tween_interval(_idee["reste"])
+	_elan.tween_method(_tourner, 1.0, 0.0, _idee["retour"]).set_trans(Tween.TRANS_SINE)
+
+
+func _tourner(part: float) -> void:
+	_mobile.basis = Basis(_vecteur(_idee["axe"]), deg_to_rad(_idee["angle"]) * part)
+	if _pendu != null:
+		_pendu.position = _mobile.position + _mobile.basis * _vecteur(_idee["pendu"])
 
 
 static func _preparer(tout: Dictionary) -> void:
@@ -69,6 +181,12 @@ static func _preparer(tout: Dictionary) -> void:
 		"reglage_terre": Decor._quatre(r["terre"]), "mousse": Decor._rvb(r["mousse"]),
 		"lueur": tout["lueur"], "taillee": 1.0,
 	})
+	_matieres["brute"] = _matieres["pierre"].duplicate()
+	_matieres["brute"].set_shader_parameter("taillee", 0.0)
+	var gouffre := StandardMaterial3D.new()
+	gouffre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gouffre.albedo_color = Color(0.006, 0.007, 0.010)
+	_matieres["gouffre"] = gouffre
 	_matieres["ouvrage"] = usine._shader("ouvrage", {
 		"image": ouvrages, "relief": load(dossier + "ouvrages_relief.webp"),
 		"teinte": Decor._rvb(tout["ouvrage"]["teinte"]), "lueur": tout["lueur"],
@@ -131,7 +249,10 @@ static func _des_feuilles(r: Dictionary) -> ArrayMesh:
 
 ## Le souffle monte, ou non.
 func montrer(allume: bool) -> void:
-	_souffle.visible = allume
-	_feuilles.visible = allume
+	if _souffle != null:
+		_souffle.visible = allume
+		_feuilles.visible = allume
+	if _vapeur != null:
+		_vapeur.emitting = allume
 	if _toiles != null:
 		_toiles.set_shader_parameter("souffle", 1.0 if allume else 0.0)

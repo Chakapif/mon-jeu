@@ -58,6 +58,8 @@ func _sur_entree(corps: Node3D) -> void:
 		refuse.emit(corps)
 	else:
 		vol.decoller(reglages_propres, vol_de_combat, "tremplin, " + _lequel())
+		if _decor != null:
+			_decor.lancer()
 
 
 func _lequel() -> String:
