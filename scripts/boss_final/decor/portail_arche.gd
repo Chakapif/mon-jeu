@@ -8,6 +8,7 @@ extends "res://scripts/boss_final/decor/portail_ancien.gd"
 ## Réglages : « arches » dans decor.json.
 
 const RANGS := ["air", "eau", "feu", "terre", "foudre"]     # comme dans emblemes.png
+const ENFOUIE_M := 0.17        # le seuil a disparu sous la cendre, et les socles dépassent à peine
 const PART_PIERRES := 0.65     # la part de l'allumage où les gravures s'embrasent
 
 var _fiche: Dictionary = ReglagesBossFinal.lire("decor")["arches"]
@@ -59,14 +60,16 @@ func _dresser_le_cadre() -> void:
 	_pierre.set_shader_parameter("part_mousse", propre["mousse"])
 	_pierre.set_shader_parameter("montage", 1.0)
 	_pierre.set_shader_parameter("veille", Color(str(_fiche["veille"])))
+	_pierre.set_shader_parameter("enfouie", ENFOUIE_M)
+	_pierre.set_shader_parameter("cendre", Color(str(ReglagesBossFinal.lire("decor")["sol"]["pierre"])))
 	_depot = _faire("arche_depot", {"genre": RANGS.find(lieu), "bruit": load(DOSSIER + "bruit.png"),
 		"veille": Color(str(_fiche["veille"])),
 		"couleur": Color(str(propre["couleur"])), "bout": Color(str(propre["bout"]))})
 	var loin: float = _fiche["loin_m"]
-	_poser(_maillage("portail"), _pierre, Vector3.ZERO).visibility_range_end = loin
-	_poser(_maillage("portail_loin"), _pierre, Vector3.ZERO).visibility_range_begin = loin
-	_poser(_maillage("portail_loin"), _pierre, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	_poser(_maillage("depot_" + lieu), _depot, Vector3.ZERO)
+	_poser(_maillage("portail"), _pierre, Vector3.DOWN * ENFOUIE_M).visibility_range_end = loin
+	_poser(_maillage("portail_loin"), _pierre, Vector3.DOWN * ENFOUIE_M).visibility_range_begin = loin
+	_poser(_maillage("portail_loin"), _pierre, Vector3.DOWN * ENFOUIE_M).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_poser(_maillage("depot_" + lieu), _depot, Vector3.DOWN * ENFOUIE_M)
 
 
 # Les gravures d'abord, des pieds jusqu'à la clef, puis la nappe s'ouvre.
