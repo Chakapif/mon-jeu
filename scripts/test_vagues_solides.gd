@@ -163,6 +163,7 @@ func _compositions() -> void:
 	var vues := {}
 	var noter := func(n: int, composition: Array) -> void: vues[n] = composition.duplicate()
 	_vagues.vague_preparee.connect(noter)
+	Catalogue.forcer_systeme(SYSTEME, false)
 	for n: int in [5, 9, 15]:
 		_vagues.lancer(n)
 		await _images(75)
@@ -347,6 +348,9 @@ func _gros_coup(id: String) -> void:
 	geste._attente = 0.0
 	solide.tours = null
 	solide._recharge = 0.0
+	if "_vif" in solide and solide._vif != null:
+		solide._vif.annuler()
+		solide._vif._attente_bond = 1e6  # ni en bondissant : test_ennemis_agressifs.gd le vérifie
 	solide.global_position = _moi.global_position + Vector3(0.0, 0.0, fiche["debut_m"] + 0.5)
 	await _attendre(func() -> bool: return geste.annonce > 0.0, 3.0)
 	var distance: float = solide.global_position.distance_to(_moi.global_position)
