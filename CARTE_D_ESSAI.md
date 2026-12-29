@@ -52,6 +52,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
+| Gestes du boss final | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
@@ -254,7 +255,7 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 
 **État** : en préparation (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
 
-Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
+Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un sol qui part en morceaux, un dernier assaut, le Sorcier que les cinq esprits font exploser, puis un coffre avec une arme légendaire au choix.
 
 - **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.
 - **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.
@@ -265,8 +266,12 @@ Le combat final, en construction : tout l'enchaînement est là, avec des manneq
 | Niveau pour entrer | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
 | Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
-| Durée d'un cinquième de sa vie, joueur moyen (s) | 120 | 120 | `scripts/bdd/data/boss_final/ossature.json` |
-| Dernier duel (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
+| Durée d'un cinquième de sa vie, joueur moyen (s) | 165 | 165 | `scripts/bdd/data/boss_final/ossature.json` |
+| Le Sorcier annonce chaque attaque (s) | 2.5 | 2.5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Le haut et le bas s'inversent toutes les (s), duel par duel | [12.0, 11.0, 10.0, 9.0, 8.0, 0.0] | [12.0, 11.0, 10.0, 9.0, 8.0, 0.0] | `scripts/bdd/data/boss_final/sorcier.json` |
+| Effondrement gravitationnel : force de l'aspiration (m/s) | 5 | 5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Dash qui annule la chute : secondes avant de toucher | 0.5 | 0.5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Dernier assaut (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
 | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 
 ## Bouclier sur la touche 2
@@ -857,6 +862,25 @@ Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis f
 | Largeur d'une pierre (m) | 1.8 | 1.8 | `scripts/bdd/data/gestes/lave.json` |
 | Largeur en retombant d'un saut (m) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
 | Vitesse de la lueur (m/s) | 1.6 | 1.6 | `scripts/bdd/data/gestes/lave.json` |
+
+## Gestes du boss final
+
+**État** : jouable (suivi : [#312](https://github.com/Chakapif/mon-jeu/issues/312))
+
+Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « bascule » : le haut et le bas s'inversent, un rayon efface le sol. « regard » : se retourner au gong. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.
+
+- **Où** : Très haut au-dessus de la carte : la commande y emmène, et ramène à la fin.
+- **Comment l'essayer** : Entrée, puis /geste bascule ou /geste regard ; /geste stop pour arrêter.
+- **Pour le mettre dans le jeu** : Rien à passer : ces essais servent à choisir. Le boss final reprendra les gestes gardés.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Bascule : secondes entre deux | 30 | 30 | `scripts/bdd/data/gestes/bascule.json` |
+| Bascule : durée du demi-tour (0 : d'un coup) | 1.4 | 1.4 | `scripts/bdd/data/gestes/bascule.json` |
+| Rayon : secondes entre deux | 20 | 20 | `scripts/bdd/data/gestes/bascule.json` |
+| Rayon : largeur du trou, en mètres | 4 | 4 | `scripts/bdd/data/gestes/bascule.json` |
+| Regard : tolérance autour du gong, en secondes | 0.4 | 0.4 | `scripts/bdd/data/gestes/regard.json` |
+| Regard : réussites pour finir | 3 | 3 | `scripts/bdd/data/gestes/regard.json` |
 
 ## Le gros coup du porteur de hache
 

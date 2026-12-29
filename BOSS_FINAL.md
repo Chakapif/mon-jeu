@@ -1,7 +1,7 @@
 # Boss final : le Sorcier et le Néant
 
-Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, pour la carte d'essai.**
-Le combat est en construction et reste éteint. Les cinq esprits et le Sorcier **restent seulement sur la carte d'essai**. Aucune autre carte ne peut les allumer, même si elle reprend ses réglages (`scripts/bdd/data/systemes_reserves.json`).
+Ce document raconte le dernier combat du jeu. **Combat défini de notre côté, d'abord pour la carte d'essai.**
+Le combat est en construction et reste éteint. Une fois fini, il pourra aussi aller sur **Jeanzantest** ([#297](https://github.com/Chakapif/mon-jeu/issues/297)) : Chakapif le branchera, et les règles restent les nôtres. Avant de l'allumer là-bas, il faudra vérifier que l'examen des dégâts reste faisable avec les sorts de chaque classe. D'ici là, aucune autre carte que la carte d'essai ne peut l'allumer, même si elle reprend ses réglages (`scripts/bdd/data/systemes_reserves.json`).
 
 **Comment lire ce document**
 - Dans le récit, les règles et les combats, ce qui n'a pas de marque est **décidé**.
@@ -65,13 +65,15 @@ Dès que la barrière se lève, le Sorcier prépare un sort de **3 minutes**. C'
 - Avec ses 20 % rendus, le Sorcier revient juste à la barrière d'avant. Exemple : le temps s'écoule chez le Phénix (barrière à 40 %), et l'eau est détruite. Le Sorcier remonte à 60 % et lève sa barrière. On refait le Kraken, on combat le Sorcier de 60 à 40 %, puis on retourne chez le Phénix.
 - Le miniboss qu'on était en train de combattre reprend toute sa vie.
 - L'élément perdu emporte son bonus et son esprit, mais son fantôme quitte aussi le Sorcier.
-- Le nombre d'échecs n'est pas limité par un compteur : le sol détruit par le Sorcier ne revient jamais ([voir plus bas](#ses-trois-magies)), et après deux ou trois échecs il n'en reste presque plus.
+- Le nombre d'échecs n'est pas limité par un compteur, mais le sol détruit par le Sorcier ne revient jamais ([voir plus bas](#ses-trois-magies)) : chaque échec laisse un peu moins de place.
 
 ### Mourir
 Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre personnel, et la partie recommence. Aucune exception pour ce combat. Quitter le jeu avant la fin, c'est mourir aussi.
 
 ### La durée
 **Environ 23 minutes bien jouées** : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
+
+💡 Bien joué, chacun des cinq duels contre le Sorcier dure environ **2 minutes** (de 1 min 40 à 2 min 20, mesuré avec un pilote automatique en équipement épique). Sa vie se règle avec `morceau_s`, dans `scripts/bdd/data/boss_final/ossature.json`.
 
 ## Les règles générales
 
@@ -258,59 +260,111 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 
 **L'ombre : il nous copie.** Notre ombre se détache et refait tous nos gestes 2,5 s plus tard, coups compris. Elle nous blesse, mais elle peut aussi le frapper : il faut se placer pour qu'il se trouve entre elle et nous.
 
-**Le vide : il n'y a plus ni haut ni bas.** Une seconde dalle flotte au-dessus, à l'envers et en morceaux. Régulièrement, **tout se retourne** et on tombe dessus. Il faut être sous un morceau de dalle au bon moment, sinon on tombe dans le vide.
+**Le vide : il n'y a plus ni haut ni bas.** Une seconde dalle flotte au-dessus, à l'envers. Au début, les deux sont entières et symétriques. Régulièrement, **tout se retourne** et on tombe dessus. Il faut être sous un morceau de dalle au bon moment, sinon on tombe dans le vide.
 - 💡 Le sol luit en violet là où il y a une dalle au-dessus, pour ne pas devoir lever la caméra.
-- 💡 Le Sorcier obéit à la même règle : attiré là où rien ne luit, il tombe aussi.
-- 💡 À partir de 80 %, la dalle se retourne environ toutes les 30 s.
+- **Lui ne tombe jamais** : il se pose toujours sur du sol plein, corps entier, et contourne les trous. Sans chemin, **il saute** : on n'est à l'abri sur aucun îlot. Il va sur le nôtre s'il y tient, sinon au plus près.
+- 💡 Son saut s'annonce par son geste : accroupi, cape levée, pendant 0,8 s. Il saute entre deux attaques, jamais pendant l'œil ni juste avant une bascule. Son arrivée ne blesse pas (choix provisoire). Réglages : `saut` dans `sorcier.json`.
+- Tout se retourne **souvent, dès le premier duel** : 💡 toutes les 12 s, puis de plus en plus vite, jusqu'à 8 s au cinquième. Le violet s'allume 2,5 s avant.
+- **On tombe alors de 14 mètres** sur l'autre dalle. La chute coûte environ un tiers de la vie, comme partout sur la carte d'essai. **Un dash juste avant de toucher le sol, et elle ne coûte rien** : 💡 dans la dernière demi-seconde. L'anneau au sol se referme pendant la chute, et rougit quand c'est le moment.
+- 💡 Ce dash-là s'arrête au bord du sol : il ne jette pas dans un trou. Et aucune attaque n'oblige à dasher juste avant : il est toujours prêt.
+- 💡 Tomber dans un trou garde sa punition à elle. La hauteur ne compte pas en plus.
+- 💡 Un joueur étourdi ne peut pas courir : la dalle attend qu'il se relève.
 
 **Le néant : il efface.**
-- Son **rayon** efface une bande de sol, **pour tout le combat**. Un trou se saute toujours, mais la place diminue, et des deux côtés : ce qui manque en bas manquera aussi quand tout se retournera. Bien choisir où l'on fait passer le rayon est le cœur du combat.
+- Son **rayon** efface une longue bande de sol.
 - Son **sceau** (jaune) efface un de nos sorts pendant 10 s. Paré, c'est lui qui perd une de ses magies pendant 10 s.
-- **Le regard** est son grand sort : pendant qu'il l'incante, le sol n'existe que là où l'on regarde. Un **gong** lourd et grave résonne : on se retourne et on ne le regarde plus. Il perd son propre sol et tombe.
+- **Le regard** est son grand sort. Il retourne au milieu et son œil s'ouvre. Un **gong** lourd et grave résonne, et **tout ce que notre écran montre du sol tombe**, sur les deux dalles. Il faut donc lui tourner le dos, et regarder dehors. On n'y gagne rien : on survit.
 
 💡 Les détails :
-- Le rayon part vers l'endroit où se trouve le joueur, annoncé 2,5 s avant. On peut donc le gâcher en l'emmenant vers un bord ou vers un trou déjà fait.
-- Deux trous l'un au-dessus de l'autre ne coûtent qu'une place : c'est la stratégie à découvrir.
 - Le sceau vise le dernier sort utilisé, donc varier ses sorts protège. Il ne touche jamais le dash ni le bouclier.
-- Le gong résonne exactement 2,5 s, le temps de rester retourné. Se retourner trop tôt ne sert à rien, trop tard fait tomber.
-- Chaque magie a aussi deux petites attaques. Ombre : des lances au sol (rouge) et une griffe (jaune). Vide : un point qui aspire puis éclate (rouge) et un orbe à renvoyer (jaune).
+- L'œil s'ouvre pendant 2,5 s, puis le gong sonne : il faut s'être retourné au plus tard **0,5 s après**. Entre les deux, ce qui va tomber s'éclaire et suit la vue. Se retourner plus tôt ne change rien : seul compte ce qu'on voit à la fin.
+- S'il est à l'écran, le sol tombe aussi sous nos pieds : au premier duel, sans l'esprit du vent, on en meurt. Si on lui tourne le dos, un rond de 2 m tient sous nous. Le sol tient aussi sous lui.
+- Tout près du bord, tourné vers le vide, on ne perd presque rien. Au milieu, on en perd bien plus.
+
+### Le sol disparaît : le cœur du combat
+**Chaque attaque de zone détruit le sol là où elle tombe, pour tout le combat.** C'est au joueur de choisir ce qu'il perd, par la place qu'il prend. À la fin du cinquième duel, il ne reste qu'environ **10 % du sol**.
+
+- La zone se fixe à l'annonce, 2,5 s avant : on l'emmène exprès au bon endroit, puis on s'écarte. Tout ce qui est annoncé tombe, et rien d'autre.
+- Une zone qui tombe en partie sur un trou détruit moins de sol. Deux trous l'un au-dessus de l'autre ne coûtent qu'une place : c'est la stratégie à découvrir.
+- **Rien ne nous aide en cachette.** Aucune attaque n'est retenue pour sauver le sol. Mal placé, on finit sans place.
+- 💡 **Dur, mais toujours possible** : si le joueur ne peut plus sortir d'une zone à temps, il en lance une autre, moins large. **Une exception** : l'effondrement gravitationnel du dernier assaut, si large qu'on n'en sort presque plus. C'est le but.
+- 💡 Entre deux bascules, il casse le sol une fois, parfois deux dans les premiers duels, d'habitude dès qu'on arrive sur la dalle. **Les deux dalles s'usent autant** : si celle où l'on est a déjà perdu plus de sol que l'autre, il attend la bascule, et la prochaine zone tombe sur l'autre.
+- 💡 Chaque dalle fait **60 m de large** (`rayon_dalle_m` dans `sorcier.json`, et `diametre` dans `ossature.json`). Du bord, on reste à portée de toutes ses attaques.
+- **Cinq arches de pierre, une par esprit, sont au bord de chaque dalle dès le début**, éteintes, aux mêmes endroits en haut et en bas. Rien ne les casse, ni le peu de sol qui les porte. Mais ce sol n'abrite personne : les attaques y blessent comme ailleurs. À la fin d'un duel, celle de l'esprit suivant s'allume, et on la traverse.
+- **Si des trous coupent le chemin jusqu'à elle, personne ne nous aide** : on saute, on dashe, ou on tombe. On voit les cinq arches dès le début, donc c'est à nous de garder un chemin.
+- 💡 Touché par une zone, on est jeté sur le sol le plus proche : l'erreur coûte de la vie, pas une chute en plus. Sauf le rayon et l'effondrement gravitationnel : on tombe dans leur trou, et c'est la seule punition.
+- 💡 Les zones s'étendent à chaque duel (`ampleur` dans `sorcier.json`), séparément de sa taille.
+
+### Ses attaques
+**Toutes servent dans tous les duels, dès le premier**, une seule à la fois, annoncée 2,5 s avant. Rouge : on esquive. Jaune : on pare.
+
+| Attaque | Magie | Ce qu'on fait |
+|---|---|---|
+| Les lances (zone) | ombre | s'écarter des trois lignes rouges |
+| La croix (zone) | ombre | des lances sortent en croix sous nos pieds, puis en diagonale là où l'on vient d'aller : changer de place deux fois |
+| Le cercle | ombre | des lances basses se referment sur nous : sauter par-dessus |
+| La griffe | ombre | parer |
+| Les deux griffes | ombre | deux coups de suite : garder le même bouclier levé jusqu'au second |
+| L'effondrement gravitationnel (zone) | vide | un point noir nous aspire, puis fait un trou là où il est apparu : en sortir en courant, il nous ralentit de moitié |
+| L'orbe | vide | petite et jaune : la renvoyer en parant |
+| Le rayon (zone) | néant | s'écarter, et choisir où il passe ; il revient deux fois plus souvent que les autres zones, jamais deux fois de suite |
+| Le sceau | néant | parer |
 
 ### Quand le frapper
-💡 Chaque grand sort retourné contre lui le met à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+💡 Trois coups de ton ombre le mettent à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
 
 ### Il grandit
-Le Sorcier **grandit de 50 % à chaque phase**, et cela s'accumule : 2 m au départ, puis 3, 4,5, 6,8, 10 et enfin 15 m. Il frappe plus loin et prend de la place sur un sol qui rétrécit, mais il est plus facile à toucher.
-- 💡 Son rayon ne grandit pas (4 m de large), pour qu'un trou se saute toujours. Les annonces restent à 2,5 s.
+Le Sorcier **grandit de 38 % à chaque phase**, et cela s'accumule : 2 m au départ, puis 2,8, 3,8, 5,3, 7,2 et enfin **10 m, son maximum**. Il frappe plus loin et prend de la place sur un sol qui rétrécit, mais il est plus facile à toucher.
+- 💡 Ses zones s'allongent, mais leurs bandes restent assez étroites pour être sautées (4 à 5 m). Les annonces restent à 2,5 s.
 - 💡 Après un échec, il rapetisse d'un cran : sa taille montre où l'on en est.
 
 ### Ses fantômes
 Un de plus à chaque retour, et ils restent. Le combat est donc de plus en plus difficile, sans règle nouvelle.
 - 💡 Chacun n'a qu'une attaque, déjà apprise sur sa plateforme et annoncée par son cri : le piqué du Griffon, la tentacule du Kraken, le coup d'aile du Phénix, le Ver qui jaillit sous celui qui bouge, la boule de l'Élémentaire.
 - 💡 Chacun attaque toutes les 20 s, à tour de rôle, jamais deux ensemble.
+- 💡 Aucun ne frappe pendant que tout se retourne, car on ne peut alors rien esquiver : celui dont c'est le tour attend la fin (`fantomes_attendent` dans `sorcier.json`).
 
-### Les six morceaux
-💡 Une chose nouvelle à la fois :
+### Les six duels
+Ses attaques ne changent pas : ce sont sa taille, ses fantômes et son rythme qui montent.
 
-| Vie du Sorcier | Ses magies | Fantômes |
-|---|---|---|
-| 100 à 80 % | ombre | aucun |
-| 80 à 60 % | vide | Griffon |
-| 60 à 40 % | néant | + Kraken |
-| 40 à 20 % | ombre et vide | + Phénix |
-| 20 à 0 % | les trois | + Ver géant |
-| 0 %, dernier duel | le Néant se déchire | + Élémentaire |
+| Vie du Sorcier | Taille | Fantômes | 💡 Répit entre deux attaques | 💡 Tout se retourne toutes les |
+|---|---|---|---|---|
+| 100 à 80 % | 2 m | aucun | 1 s | 12 s |
+| 80 à 60 % | 2,8 m | Griffon | 0,75 s | 11 s |
+| 60 à 40 % | 3,8 m | + Kraken | 0,5 s | 10 s |
+| 40 à 20 % | 5,3 m | + Phénix | 0,25 s | 9 s |
+| 20 à 0 % | 7,2 m | + Ver géant | aucun | 8 s |
+| 1 %, dernier assaut | 10 m | + Élémentaire | aucun | jamais |
+
+**Le premier duel montre les règles tout de suite.** Il commence toujours par le rayon qui efface le sol, puis tout se retourne : les deux en moins de 20 secondes (`ouverture` dans `sorcier.json`).
+
+💡 Pendant le dernier assaut, ni bascule, ni grand sort, ni néant : il ne dure que 10 secondes.
 
 ### Se tromper contre lui
-Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau.
+Au début, **aucun esprit n'est là : tomber de la plateforme tue**. Dès le premier duel, il faut donc se méfier du rayon et du gong. Une fois l'air rapporté, l'Esprit du vent rattrape toutes les chutes, contre 15 % de vie. Si le Sorcier détruit l'air, tomber tue de nouveau.
 
 💡 Les autres esprits font pareil avec une sorte d'erreur chacun : l'eau quand on est touché, le feu contre notre propre ombre, la terre contre les points qui aspirent. Tant que l'esprit n'est pas acquis, l'erreur coûte 25 % de vie.
 
 ## La fin et la récompense
 
-La foudre déchire le Néant, et le Sorcier redevient mortel. Commence un **dernier duel de 10 secondes** : nos cinq bonus contre ses cinq fantômes.
-Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes se retournent contre le Sorcier et l'emportent.
+La foudre déchire le Néant, et le Sorcier redevient mortel. Commence un **dernier assaut de 10 secondes** : nos cinq bonus contre ses cinq fantômes.
+- Il est à **1 % de vie et se soigne sans arrêt**. Chaque coup l'y ramène, jamais plus bas.
+- S'il remonte trop, ou s'il n'est pas à 1 % à la fin, **il explose et nous tue**. Rien ne pare cette explosion.
+- 💡 On le voit venir sans un mot : sa barre remonte, il gonfle et se fend de rouge.
+- 💡 Il se soigne aussi vite que 80 % des dégâts d'un joueur parfait. Il explose à 5 %.
 
-**Récompense : une arme légendaire du Néant**, au choix parmi les six sortes d'armes. Une ombre répète chacun de ses coups 2,5 s plus tard.
+Puis **il meurt sous nos yeux**, en une dizaine de secondes, sans un mot :
+1. Il tombe à genoux, et la vue se tourne vers lui.
+2. Les cinq esprits se placent en cercle autour de lui, sous la forme de leurs anciens gardiens.
+3. Ils lancent un sort ensemble : cinq rayons, chacun de sa couleur. Le Sorcier se fend de lumière et gonfle.
+4. **Il explose, et le Néant avec lui.** Les deux dalles se brisent et partent dans l'espace, l'écran devient blanc.
+5. On se retrouve au sommet de l'île la plus haute, debout devant un coffre. Le portail noir se brise derrière nous.
+
+Pendant toute la scène, rien ne peut nous blesser. L'explosion est blanche ; celle du dernier assaut perdu, qui tue, est rouge.
+
+**Récompense : une arme légendaire du Néant.** Un clic droit ouvre le coffre : les six sortes d'armes en sortent, on en prend une. Une ombre répète chacun de ses coups 2,5 s plus tard.
+- 💡 Le coffre reste là tant qu'il n'est pas vidé : sac plein, jeu quitté, même pendant la scène. Après une mort, il attend le retour des îles.
+- 💡 Refaire le combat donne une arme de plus. Un essai (`/phase`) montre le même coffre, mais ne donne rien. Si les îles ne sont pas encore apparues, il est posé devant nous.
 - **Aucun niveau gagné** : on entre déjà au niveau 60, le plus haut.
 - 💡 L'ombre frappe à moitié force. À pleine force, l'arme doublerait les dégâts.
 
@@ -318,7 +372,7 @@ Puis les esprits, enfin réunis, appellent leurs anciens gardiens. Les fantômes
 
 ## La réalisation
 
-Carte d'essai seulement. Tout le combat dépend d'un seul interrupteur, `boss_final`, éteint tant que tout n'est pas prêt. On commence avec des formes simples, les vrais modèles viennent après.
+Sur la carte d'essai d'abord, puis sur Jeanzantest une fois fini. Tout le combat dépend d'un seul interrupteur, `boss_final`, éteint tant que tout n'est pas prêt. On commence avec des formes simples, les vrais modèles viennent après.
 
 Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches marquées « à venir » n'existaient pas encore quand ce document a été écrit, leur nom peut changer.
 
@@ -326,7 +380,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 |---|---|---|
 | 1. Les gestes | quatre petits essais séparés : la dalle qui se retourne et le regard ; le courant et la lave | `chantier-gestes-neant`, `chantier-gestes-eau-feu` |
 | 2. L'ossature | tout le combat du début à la fin, avec des mannequins à la place des minibosses | `chantier-boss-ossature` |
-| 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | à venir |
+| 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | `chantier-boss-sorcier` ([#370](https://github.com/Chakapif/mon-jeu/pull/370)) |
 | 4. Le Griffon | | `chantier-boss-air` |
 | 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
 | 6. Le Phénix | la lave, la boucle, les trois vies, l'œuf et son fantôme | `chantier-boss-feu` |
@@ -340,12 +394,14 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 
 **Ce qui peut mal tourner**
 - La dalle qui se retourne peut donner la nausée, le regard dépend de la caméra, et le dos du Ver bouge sous les pieds. Les deux premiers font partie des essais de l'étape 1. Chacun aura une solution de repli.
-- Cinq fantômes et un Sorcier de 15 m : il faudra mesurer les images par seconde.
+- Cinq fantômes et un Sorcier de 10 m : il faudra mesurer les images par seconde.
 - La mana doit suffire à esquiver, parer et incanter à ce rythme. À vérifier.
 
 ### À regarder en essayant
 
 - [ ] L'ossature, avec des mannequins : le portail noir se voit-il de loin ? Le Néant, les cinq secteurs, l'explosion à parer, la taille du Sorcier (#300)
+- [ ] Le Sorcier (`/phase 1` à `/phase 6`) : chaque attaque se comprend-elle du premier coup, surtout la croix, le cercle à sauter et les deux griffes ? Neuf attaques dès le premier duel, est-ce trop ? Peut-on vraiment retourner ton ombre contre lui ? Le sol part-il au bon rythme, sur les deux dalles ? Trop dense, trop calme ?
+- [ ] La fin (`/phase 6`, puis le garder à 1 % pendant 10 s) : comprend-on qu'il meurt ? La scène est-elle trop longue ? Trouve-t-on le coffre tout de suite ? Sait-on quelle arme on prend ?
 - [ ] Le Kraken (`/plateforme eau`) : voir la gueule s'ouvrir, se repérer dans l'encre, sentir l'entonnoir
 - [ ] Le Phénix (`/plateforme feu`) : fermer la boucle autour de lui, reconnaître le vrai à son reflet, suivre la lueur de la vie bleue
 - [ ] L'Élémentaire de foudre (`/plateforme foudre`) : sent-on l'aimant ? Voit-on sa charge, les pylônes, les cases, la corde ? Le rail et les nuages se comprennent-ils ? Les éclairs du ciel s'évitent-ils, les gardiens tombent-ils en 5 s ? L'orage autour est-il beau ?
