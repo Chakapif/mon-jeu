@@ -60,6 +60,7 @@
 	"recompenses_des_vagues": false,
 	"ciel_spatial": false,
 	"etoiles_rondes": false,
+	"ombres_legeres": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
 	"dome_magique": false,
