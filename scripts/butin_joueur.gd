@@ -727,7 +727,7 @@ func _montrer_equipement() -> void:
 		if au_dos and emplacement == "arme":
 			ArmeEnMain.coucher_au_dos(modele, HerosVisible.arme_au_dos(_joueur, ArmeEnMain.PLACE_AU_DOS))
 		elif au_dos:
-			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS)
+			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS, chemin)
 		elif emplacement == "bouclier" and objet.get("type", "") == "armure" and not HerosVisible.habille(_joueur):
 			# Avancé, sa poignée est dans le poing ; à zéro, le bras ressort devant lui. Le rôdeur
 			# a son propre écart (heros.json, "avance_bouclier").

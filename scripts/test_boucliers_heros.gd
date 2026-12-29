@@ -13,7 +13,7 @@ const NOUVELLES := "res://assets/armes_heros/"
 const KAYKIT := "res://assets/kaykit/adventurers/Assets/gltf/"
 const TAILLE := 0.7  # "echelle_objets" du héros
 ## bouclier : [ce qu'il remplace, hauteur sur le héros (m, au moins et au plus)]
-const BOUCLIERS := {"ecu": ["shield_badge", 0.6, 1.0], "bouclier_rond": ["shield_round", 0.5, 0.75]}
+const BOUCLIERS := {"ecu": ["shield_badge", 1.3, 1.45], "bouclier_rond": ["shield_round", 0.5, 0.75]}
 const LEGENDAIRE := ":legendaire:60"
 
 var _nb := 0
