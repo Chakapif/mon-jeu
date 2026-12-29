@@ -81,11 +81,12 @@ func _lancer() -> void:
 	_sauvegarde.actif = true
 	_sauvegarde.suivre(_joueur)
 	_verifier(_geste("nimporte").begins_with("Usage"), "un nom inconnu : l'usage")
-	for nom in ["bascule", "regard"]:
-		_verifier(nom in _gestes.disponibles(), "%s est proposé" % nom)
+	_verifier("regard" in _gestes.disponibles(), "regard est proposé")
+	_verifier("bascule" not in _gestes.disponibles(), "bascule, éteint, ne l'est plus")
+	_verifier(_geste("bascule").contains("éteint") and not _gestes.en_cours(), "/geste bascule dit pourquoi, et rien ne part")
 	_verifier(_geste("stop") == "Aucun geste en cours.", "stop sans geste en cours")
 	_donnees.vague = 3
-	_verifier(_geste("bascule").contains("/vague stop") and not _gestes.en_cours(), "refusé pendant les vagues")
+	_verifier(_geste("regard").contains("/vague stop") and not _gestes.en_cours(), "refusé pendant les vagues")
 	_donnees.vague = 0
 
 	root.get_node("Debug")._modules["log"] = _journal
@@ -195,7 +196,7 @@ func _essayer(nom: String) -> void:
 func _fermer_en_plein_essai() -> void:
 	print("\n-- Quitter en plein essai --")
 	var ici := _joueur.global_position
-	_geste("bascule")
+	_geste("regard")
 	await _images(10)
 	_donnees.inventaire.retirer(POTION, 1)
 	var potions: int = _donnees.inventaire.vers_dictionnaire()[POTION] + 1
