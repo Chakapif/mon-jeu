@@ -1,4 +1,4 @@
-// Ce que partagent flammes.gdshader (fondues) et flammes_decoupees.gdshader (« DECOUPEES »).
+// Ce que partagent flammes.gdshader et flammes_legeres.gdshader (« LEGERES »).
 #include "nuee.gdshaderinc"
 
 uniform sampler2D planche : source_color, filter_linear_mipmap, repeat_disable;  // 16 × 4 images
@@ -11,8 +11,8 @@ uniform float couvre = 0.4;    // ce qu'elle cache derrière elle ; plus haut, e
 uniform vec3 vent = vec3(0.5, 0.0, 0.25);
 uniform float pres_m = 8.0;    // plus près de la caméra que cela, elle s'efface : on voit le combat, pas un rideau
 
-#ifdef DECOUPEES
-uniform float seuil = 0.3;       // en dessous, rien n'est peint
+#ifdef LEGERES
+uniform float seuil = 0.02;      // plus pâle que cela, rien n'est peint
 uniform vec2 loin_m = vec2(14.0, 40.0);  // entre ces distances, de moins en moins de flammes…
 uniform float garde_loin = 0.4;  // … jusqu'à cette part, plus larges d'autant
 #endif
@@ -33,7 +33,7 @@ void vertex() {
 	vec3 vers = INV_VIEW_MATRIX[2].xyz;
 	vec3 cote = normalize(cross(vec3(0.0, 1.0, 0.0), vers));
 	float sens = fract(tirage * 5.0) > 0.5 ? 1.0 : -1.0;
-#ifdef DECOUPEES
+#ifdef LEGERES
 	float recul = smoothstep(loin_m.x, loin_m.y, distance(CAMERA_POSITION_WORLD, MODEL_MATRIX[3].xyz));
 	float garde = mix(1.0, garde_loin, recul);
 	vive *= step(fract(tirage * 7.13), garde);
@@ -58,6 +58,11 @@ vec4 lire(float n, vec2 uv) {
 
 void fragment() {
 	vec4 t = mix(lire(image, UV), lire(image + 1.0, UV), fract(image));
+#ifdef LEGERES
+	if (t.a * ici < seuil) {
+		discard;
+	}
+#endif
 	// Un bruit qui monte avec elle : des filets plus fins que l'image n'en a.
 	vec4 n = texture(bruit, vec2(UV.x * 1.1 + tirage * 3.0, UV.y * 0.9 + tirage * 9.0 + temps * 0.8));
 	// Le pied et les côtés s'y perdent : ni le sol ni l'image ne la coupe droit.
@@ -68,14 +73,6 @@ void fragment() {
 	float bas = mix(0.45, 1.0, smoothstep(0.2, 0.75, UV.y));
 	vec3 couleur = mix(teinte * pow(f.r, 1.4) * 1.3 * bas, coeur, f.g * (0.45 + 0.55 * f.b) * bas);
 	vec3 feu = mix(t.rgb, couleur, teinter) * clarte;
-#ifdef DECOUPEES
-	// Pleine ou absente : la carte graphique ne peint pas ce qu'une autre flamme cache. Le bord rougit.
-	if (a * ici < seuil) {
-		discard;
-	}
-	ALBEDO = feu * energie * mix(0.45, 1.0, smoothstep(seuil, seuil + 0.4, a * ici));
-#else
 	ALBEDO = feu * energie * a * ici;
 	ALPHA = a * couvre * ici;
-#endif
 }
