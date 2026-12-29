@@ -13,3 +13,4 @@ obligatoire). Pages consultées le 2026-12-28. L'utilisateur a choisi la « haut
 | `herbe_rase` | https://polyhaven.com/a/sparse_grass |
 | `terre_cailloux` | https://polyhaven.com/a/rocks_ground_03 |
 | `roche_moussue*` | https://polyhaven.com/a/mossy_rock |
+| `gravier` | https://polyhaven.com/a/rock_ground_02 (essayé pour les chemins, remplacé par une terre battue) |

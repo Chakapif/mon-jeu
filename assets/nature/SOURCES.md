@@ -14,7 +14,14 @@ de triangles : ils sont refaits ici en versions légères, avec nos outils.
 | `caillou_*`, `caillou*` | https://polyhaven.com/a/rock_moss_set_02 | allégés |
 | `souche*` | https://polyhaven.com/a/tree_stump_01 | allégée |
 | `tronc_fin`, `tronc*` | https://polyhaven.com/a/dead_tree_trunk | allégé |
-| `lichen` | https://polyhaven.com/a/lichen_rock | WebP |
+| `lichen*` | https://polyhaven.com/a/lichen_rock | WebP |
+| `sous_bois*` | https://polyhaven.com/a/withered_grass | WebP, 1024 points |
+| `lande` | https://polyhaven.com/a/aerial_rocks_04 | idem |
+| `terre_battue` | https://polyhaven.com/a/rocky_trail | idem |
+| `herbe` | https://polyhaven.com/a/grass_medium_01, https://polyhaven.com/a/grass_medium_02 | quatre touffes réunies dans une image, couleurs séchées |
+| `variation.png` | calculé par `outils/nature/variation.py`, sans original | larges taches claires et sombres, répétées tous les 128 m |
+| `masque.png` | calculé par `outils/nature/masque.py`, sans original | un point par mètre de carte : chemins, herbe, usure, distance aux arbres |
+| `rides.png` | calculée par `outils/nature/rides.py`, sans original | les rides du vent sur l'eau |
 
 `*_leger` : la version vue de plus loin (celle des rochers est faite par `outils/nature/legers.py`) ; `*_loin` : deux panneaux croisés ; `*_ombre` : une
 silhouette pleine, jamais vue, qui fait l'ombre. Les distances sont dans
@@ -32,6 +39,7 @@ python3 segmenter.py fir_tree_01 0 && python3 segmenter.py pine_tree_01 0       
 python3 cuire.py fir_tree_01 0 62 16 150 && python3 cuire.py pine_tree_01 0 40 10 130     # les dessine à plat
 python3 nues.py                                                                         # les branches mortes
 python3 arbres.py '[1,2,3,4,8,9]' '[2,3,4,9]' && python3 ombres.py                      # arbres, image commune, ombres
+python3 herbe.py && python3 eclaircir_herbe.py <entrée> <sortie>                        # les quatre touffes d'herbe
 python3 petits.py && python3 rochers.py                                                 # rochers, souche, tronc (module bpy de Blender)
 GLTFPACK=<chemin de gltfpack> python3 legers.py                                         # les gros rochers vus de loin
 ```
