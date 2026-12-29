@@ -29,7 +29,9 @@ func lancer(nom: String, source: Node3D, cible: Node3D) -> void:
 			_parite = 1 - _parite
 			arene.allumer(arene.damier(_parite))
 		"boule":
-			boule(source.global_position + Vector3.UP * 2.0, cible)
+			var lancee := boule(source.global_position + Vector3.UP * 2.0, cible)
+			if source.has_method("geste"):
+				source.geste("coupe", lancee.part_dans())
 		_:
 			push_warning("attaques.gd : attaque inconnue « %s »" % nom)
 
@@ -44,7 +46,7 @@ func boules() -> Array:
 	return get_children().filter(func(n: Node) -> bool: return n is Boule and not n.is_queued_for_deletion())
 
 
-func boule(depuis: Vector3, cible: Node3D) -> void:
+func boule(depuis: Vector3, cible: Node3D) -> Node3D:
 	var nouvelle := Boule.new()
 	nouvelle.joueurs = joueurs
 	nouvelle.epargne = epargne
@@ -52,3 +54,4 @@ func boule(depuis: Vector3, cible: Node3D) -> void:
 	nouvelle.touche.connect(func(joueur: Node3D) -> void: touche.emit(joueur, "eau", "boule"))
 	add_child(nouvelle)
 	nouvelle.lancer(depuis, cible, float(_r["annonce_s"]))
+	return nouvelle

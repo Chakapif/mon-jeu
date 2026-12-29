@@ -77,6 +77,11 @@ func lancer(depuis: Vector3, la_cible: Node3D, annonce_s: float) -> void:
 	Formes.son(self, "boule", depuis)
 
 
+## Dans combien de secondes elle quitte celui qui la lance.
+func part_dans() -> float:
+	return maxf(_duree_charge - _charge, 0.0)
+
+
 func _physics_process(delta: float) -> void:
 	if cible == null:
 		return

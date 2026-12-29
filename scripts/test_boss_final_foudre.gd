@@ -231,7 +231,7 @@ func _tester_donnees() -> void:
 	_verifier(_p is PlateformeElement and _p.element == "foudre", "la racine est une PlateformeElement « foudre »")
 	_verifier(_joueur.is_on_floor() and Formes.a_plat(_joueur.global_position, _p.chemin.centre(0)) < _p.chemin.rayon(),
 		"on arrive debout sur la première plateforme")
-	_verifier(_p.elementaire._animations != null, "le modèle Hywirl est là, avec ses animations")
+	_verifier(_p.elementaire._animations != null, "le chevalier sans tête est là, avec ses gestes")
 	var avant: int = _p.elementaire.personnage.obtenir_pv()
 	_p.elementaire.subir_degats(500)
 	_verifier(_p.elementaire.personnage.obtenir_pv() == avant, "debout, il est intouchable")

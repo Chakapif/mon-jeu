@@ -27,7 +27,6 @@ func _ready() -> void:
 
 func _annoncer(joueur: Node3D) -> void:
 	Formes.son(self, "cri", global_position)
-	_corps.jouer(_corps.COUP)
 	_corps.regarder(joueur.global_position)
 	_boule = Boule.new()
 	_boule.paree.connect(boule_paree.emit)
@@ -35,6 +34,7 @@ func _annoncer(joueur: Node3D) -> void:
 	add_child(_boule)
 	_boule.lancer(global_position + Vector3.UP * (_corps.position.y + 1.5), joueur,
 		float(Formes.reglages()["attaques"]["annonce_s"]) + _trajet(joueur))
+	_corps.geste(_corps.COUP, _boule.part_dans())
 
 
 # Elle part à la fin de l'annonce commune, pas avant.
