@@ -5,6 +5,7 @@ extends Node3D
 ## Appeler fermer() et ouvrir().
 
 const Calques := preload("res://scripts/calques.gd")
+const Realiste := preload("res://scripts/foudre_realiste.gd")
 const EPAISSEUR := 0.6
 const EPAISSEUR_RAMPE := 0.3
 const RAYON_JOUEUR := 0.35
@@ -32,6 +33,7 @@ var _dedans := false  # le joueur est dans le passage : rien ne le retient
 var _passe := false   # il est allé plus loin que le rideau, et pas encore ressorti
 var _eclairs := ImmediateMesh.new()
 var _lumiere := OmniLight3D.new()
+var _realiste := false  # dessinée par foudre_realiste.gd, et non par _eclairs
 var _attente := 0.0
 var _crepitement := 0.0
 
@@ -59,6 +61,9 @@ func _ready() -> void:
 	_lumiere.omni_range = largeur * 1.5
 	_lumiere.position = Vector3(0.0, 3.0, 1.0)
 	add_child(_lumiere)
+	_realiste = Catalogue.systeme_actif("iles_realistes")
+	if _realiste:
+		add_child(Realiste.pour(self, _lumiere))
 	visible = false
 
 
@@ -143,7 +148,7 @@ func _process(delta: float) -> void:
 		_crepitement = 0.9
 		_jouer(["barriere_boucle"] as Array[String])
 	_attente -= delta
-	if _attente > 0.0:
+	if _attente > 0.0 or _realiste:
 		return
 	_attente = 0.08
 	_eclairs.clear_surfaces()

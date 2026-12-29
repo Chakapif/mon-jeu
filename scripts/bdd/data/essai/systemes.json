@@ -21,6 +21,7 @@
 	"mort_animee": true,
 	"degats_de_chute": true,
 	"gardiens_iles": true,
+	"iles_realistes": true,
 	"meteores_boss": true,
 	"vie_selon_niveau": true,
 	"cible_libre": true,

@@ -1,0 +1,68 @@
+{
+	"_": "Le décor réaliste des îles volantes, carte d'essai (scripts/iles_decor.gd, système iles_realistes) : roche arrachée à la terre, passages de pierre et de corde, pins, herbe, cascades, brume. Rien de ce que l'on touche ne change. Teintes en rouge, vert, bleu ; un quatrième nombre est la saturation. « lueur » : la part de sa couleur que chaque chose garde à l'ombre.",
+	"_disposition": "Les îles, l'escalier et les ponts sont des modèles fabriqués pour ces places-là (outils/iles/fabriquer.py). Si la scène est réglée autrement, le jeu garde l'ancien dessin et le dit dans la console.",
+	"disposition": {
+		"positions": [[106, -104, 16, 10], [138, -80, 21, 7], [150, -125, 25, 8], [132, -152, 28, 13], [96, -142, 31, 7], [64, -140, 34, 8], [10, -160, 47, 14]],
+		"liaisons": [],
+		"ile_escalier": 0
+	},
+	"dossier": "res://assets/iles/",
+	"nature": "res://assets/nature/",
+	"lueur": 0.2,
+	"roche": {
+		"roche": [1.5, 1.6, 1.75, 0.4],
+		"taillee": [1.75, 1.8, 1.85, 0.3],
+		"terre": [0.36, 0.33, 0.29, 0.6],
+		"chemin": [0.48, 0.475, 0.46, 0.5],
+		"herbe": [0.36, 0.37, 0.355, 0.4],
+		"mousse": [0.10, 0.095, 0.05],
+		"herbe_loin": [0.17, 0.13, 0.08],
+		"herbe_fin": 45.0
+	},
+	"ouvrage": { "teinte": [1.45, 1.42, 1.36] },
+	"etoffe": { "teinte": [1.1, 1.0, 1.0] },
+	"_herbe": "« pas » : une touffe tous les tant de mètres ; « tremplin » : rayon sans herbe autour du tremplin.",
+	"herbe": { "pas": 0.62, "taille": [0.55, 1.05], "teinte": [0.9, 0.66, 0.4], "teinte_sol": [0.105, 0.09, 0.072], "fin": 45.0, "tremplin": 3.0 },
+	"_vegetation": "Quel modèle se dessine à la place de l'ancien. « ecart » : sa taille par rapport à celle de l'ancien. Un arbre est complet jusqu'à « pres » mètres, allégé jusqu'à « moyen », puis fait de deux images croisées.",
+	"vegetation": {
+		"Tree_1_A": { "modele": "pin_vieux", "ecart": 0.62 },
+		"Tree_2_A": { "modele": "pin_fin", "ecart": 0.62 },
+		"Tree_3_A": { "modele": "pin_vieux", "ecart": 0.58 },
+		"Tree_4_A": { "modele": "sapin_fin", "ecart": 0.66 },
+		"Bush_1_A": { "modele": "buisson_nu", "ecart": 0.55 },
+		"Bush_2_A": { "modele": "buisson_nu", "ecart": 0.6 },
+		"Rock_1_A": { "modele": "caillou_a", "ecart": 1.0 },
+		"Rock_3_A": { "modele": "caillou_c", "ecart": 1.0 }
+	},
+	"arbres": ["pin_vieux", "pin_fin", "sapin_fin"],
+	"distances": { "pres": 30.0, "moyen": 75.0, "petits": 60.0, "ombres": 45.0 },
+	"_fondu": "Une branche s'efface entre ces deux distances de la caméra (m) : jamais un mur de feuilles devant les yeux.",
+	"fondu": [1.2, 2.6],
+	"matieres": {
+		"arbre": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.75, "ecorce": 0.5, "vent": 0.13 },
+		"loin": { "shader": "arbre", "lueur": 0.08, "image": "panneaux.webp", "teinte": [1.02, 1.0, 0.92], "saturation": 0.7, "lumiere": 1.7, "ecorce": 1.0, "vent": 0.0, "densite": 36.0 },
+		"buisson": { "shader": "arbre", "lueur": 0.08, "image": "arbres.webp", "teinte": [0.95, 0.9, 0.82], "saturation": 0.8, "lumiere": 0.75, "ecorce": 1.0, "vent": 0.13 },
+		"caillou": { "shader": "roche", "lueur": 0.16, "image": "caillou.webp", "relief": "caillou_relief.webp", "detail": "lichen.webp", "teinte": [0.56, 0.555, 0.52], "teinte_mousse": [0.6, 0.58, 0.4], "mousse": 0.35, "saturation": 0.25, "ech_detail": 1.1, "moyenne": 0.052 }
+	},
+	"eau": { "eau": [0.06, 0.085, 0.09], "blanche": [0.62, 0.66, 0.68], "lueur": 0.25 },
+	"embruns": { "teinte": [0.62, 0.66, 0.7, 0.3], "taille": 4.5, "loin": 160.0 },
+	"_brume": "Un voile par ligne : x, hauteur, z, largeur, hauteur du voile (m), force. Loin des ponts : on ne marche jamais dedans.",
+	"brume": {
+		"teinte": [0.36, 0.40, 0.47], "force": 0.42, "pres": 16.0, "loin": 220.0, "passage": 7.0,
+		"voiles": [
+			[104, 6, -104, 34, 10, 1.0], [124, 9, -92, 30, 9, 0.8], [139, 10, -80, 26, 9, 0.9], [150, 14, -124, 30, 10, 0.9],
+			[131, 16, -152, 44, 13, 1.0], [114, 18, -148, 34, 10, 0.8], [96, 20, -142, 28, 9, 0.9], [80, 21, -143, 32, 10, 0.8],
+			[64, 23, -140, 28, 9, 0.9], [40, 27, -150, 40, 12, 0.9], [10, 34, -160, 48, 14, 1.0], [120, 2, -122, 60, 14, 0.7]
+		]
+	},
+	"_tremplin": "« version » : a, la pierre du vent (un disque gravé, une langue de pierre tournée vers le vide) ; b, les mâts du vent (une couronne de mâts dont le souffle dresse les toiles). « colonne » : rayon en bas, en haut, hauteur de la poussière qui monte (m).",
+	"tremplin": {
+		"version": "b", "colonne": [1.15, 2.6, 15.0], "poussiere": [0.52, 0.49, 0.43], "force": 0.5, "feuilles": 44,
+		"toiles": [1.5, 1.35, 1.1],
+		"teintes_feuilles": [[0.30, 0.13, 0.05], [0.36, 0.22, 0.07], [0.22, 0.15, 0.08], [0.33, 0.27, 0.16]]
+	},
+	"_foudre": "La barrière qui ferme un pont ou l'escalier : blanc et bleu froid. Le violet reste au vide.",
+	"foudre": { "coeur": [0.92, 0.96, 1.0], "halo": [0.32, 0.5, 0.95], "force": 1.1, "voile": [0.30, 0.46, 0.85], "force_voile": 0.45 },
+	"_pierres": "Des pierres se détachent et tombent : combien par île, toutes les combien de secondes, leur taille (m).",
+	"pierres": { "par_ile": 4, "periode": [7.0, 19.0], "taille": [0.10, 0.34], "teinte": [0.12, 0.115, 0.105] }
+}
