@@ -34,6 +34,8 @@ func _tout_tester() -> void:
 	print("-- Carte d'essai --")
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	# Les murs du château ont leur propre test (test_chateau_cassable.gd).
+	Catalogue.forcer_systeme("chateau_cassable", false)
 	await _ouvrir("essai")
 	var murs := get_nodes_in_group(MurCassable.GROUPE)
 	_verifier(murs.size() == 1 and murs[0].pan.name == "MurIsole", "un seul mur cassable, à part")
