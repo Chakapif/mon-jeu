@@ -153,7 +153,9 @@ func _vitesse_du_geste() -> float:
 	var reste := maxf(_coup_dans - _depuis, 0.001)
 	if au_coup - _fait >= reste * vitesse:
 		return (au_coup - _fait) / reste  # pressé : il accélère pour tomber juste
-	return vitesse if _fait < leve else RETENUE
+	if _fait < leve:
+		return vitesse
+	return RETENUE if _fait < (leve + au_coup) / 2.0 else 0.0  # un geste court n'atteint pas le coup trop tôt
 
 
 # Il marche s'il avance, quel que soit son geste ; ses jambes suivent sa taille.
