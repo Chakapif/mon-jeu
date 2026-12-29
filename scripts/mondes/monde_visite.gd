@@ -118,10 +118,10 @@ func repecher(part: float, cause: String) -> void:
 
 func _faire_naitre_les_ennemis() -> void:
 	for fiche: Dictionary in _donnees["ennemis"]:
-		var ennemi := Apparition.creer(fiche["id"])
+		var ennemi := _creer(fiche["id"])
 		var x: float = fiche["x"]
 		var z: float = fiche["z"]
-		ennemi.position = Vector3(x, terrain.hauteur(x, z) + 0.1, z)
+		ennemi.position = Vector3(x, hauteur(x, z) + 0.1, z)
 		add_child(ennemi)
 		ennemi._navigation = navigation
 		ennemi.renforcer(float(fiche["vie"]), float(fiche["force"]))
@@ -131,6 +131,16 @@ func _faire_naitre_les_ennemis() -> void:
 		_groupes[groupe] = int(_groupes.get(groupe, 0)) + 1
 		ennemi.mort.connect(_sur_mort.bind(groupe))
 		_ennemi_ne(ennemi)
+
+
+## Pour un monde qui a ses propres ennemis.
+func _creer(id: String) -> CharacterBody3D:
+	return Apparition.creer(id)
+
+
+## Là où l'on marche, à cet endroit du monde. Un monde qui a un pont y répond autrement.
+func hauteur(x: float, z: float) -> float:
+	return terrain.hauteur(x, z)
 
 
 ## Pour la règle du lieu.

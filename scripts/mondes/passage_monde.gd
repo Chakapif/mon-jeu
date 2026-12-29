@@ -12,7 +12,8 @@ extends Node
 ## coûte plus rien à dessiner.
 ##
 ## Les mondes sont dans data/mondes.json : « scene », « place » (où la poser),
-## « ambiance » (ressource Environment : ciel, brume), « portail » (couleur du retour).
+## « ambiance » (ressource Environment : ciel, brume), « portail » (couleur du retour),
+## « systeme » (au choix : éteint, ce monde n'existe pas sur la carte).
 ##
 ## Ce que la scène d'un monde contient, en enfants directs de sa racine :
 ##   Marker3D « Arrivee » et « Retour » (obligatoires, avant = -Z, au sol), « Boss » ;
@@ -66,7 +67,12 @@ static func de(noeud: Node) -> Node:
 
 static func mondes() -> Dictionary:
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
-	return lu if lu is Dictionary else {}
+	if not lu is Dictionary:
+		return {}
+	for cle: String in lu.keys():
+		if lu[cle] is Dictionary and lu[cle].has("systeme") and not Catalogue.systeme_actif(lu[cle]["systeme"]):
+			lu.erase(cle)
+	return lu
 
 
 func ailleurs() -> bool:
