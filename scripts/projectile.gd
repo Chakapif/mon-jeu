@@ -112,9 +112,14 @@ func _physics_process(delta: float) -> void:
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
-		_annoncer_l_attaque()
-		journaliser(get_tree(), sort, cible, [])
-		queue_free()
+		_au_bout()
+
+
+# Rien touché, sa portée est finie.
+func _au_bout() -> void:
+	_annoncer_l_attaque()
+	journaliser(get_tree(), sort, cible, [])
+	queue_free()
 
 
 # Le héros se tient dans un ennemi (passage_libre.gd) : un rayon parti de

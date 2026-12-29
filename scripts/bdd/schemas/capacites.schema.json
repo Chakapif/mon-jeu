@@ -147,6 +147,27 @@
    "retour_s": {"type": "number", "minimum": 0},
    "rend_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
    "ralentit_part": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+   "meche_s": {
+    "type": "number",
+    "exclusiveMinimum": 0
+   },
+   "ecart_degres": {
+    "type": "number"
+   },
+   "etourdit_annonce_s": {
+    "type": "number",
+    "minimum": 0
+   },
+   "geste_en_boucle": {
+    "type": "boolean"
+   },
+   "demande_arme": {
+    "type": "string",
+    "enum": [
+     "distance",
+     "contact"
+    ]
+   },
    "ralentit_s": {"type": "number", "minimum": 0}
   },
   "additionalProperties": false,
