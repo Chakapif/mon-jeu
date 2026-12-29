@@ -73,7 +73,7 @@ func _sur_cible_changee(ennemi: Node3D) -> void:
 
 func _sur_capacite_lancee(capacite: Dictionary) -> void:
 	# Coupé par une esquive, le coup simple repart juste après elle.
-	if _impact >= 0.0 and capacite.get("effet", "") == "dash" and CombatsDynamiques.actifs():
+	if _impact >= 0.0 and capacite.get("effet", "") == "dash" and CombatsDynamiques.rythme_vif(get_tree()):
 		_impact = -1.0
 		_attente = 0.0
 	if capacite.get("type", "") == "physique" and capacite.has("degats") \
