@@ -17,6 +17,8 @@ const LARGEUR_REFERENCE := 5.0   # les mètres des réglages valent pour un pass
 const LONG := 12.0               # la longueur du croc taillé, pour un rayon de 1
 const ANNEAUX := 22
 const COTES := 10
+const Roche := preload("res://scripts/effets_zone/roche.gd")
+const Relief := preload("res://scripts/effets_zone/terrain.gd")
 
 static var _fiche := {}
 static var _taille: ArrayMesh    # un seul croc taillé : chaque portail le plie à sa façon
@@ -25,6 +27,8 @@ var genre := "vide"
 
 var _pierres: Array[ShaderMaterial] = []
 var _mottes: Array[CPUParticles3D] = []
+var _gravats: Array[MultiMeshInstance3D] = []  # la terre soulevée au pied de chaque croc
+var _sols: Array[float] = []                   # la hauteur du sol à ce pied
 var _bouche: ShaderMaterial
 var _souffle: Array[CPUParticles3D] = []
 var _animation: Tween
@@ -70,6 +74,7 @@ func _ready() -> void:
 
 func ouvrir() -> void:
 	visible = true
+	_mesurer_le_sol()
 	set_process(true)
 	_jouer(sons_ouverture)
 	_animer(1.0, duree_ouverture)
@@ -112,7 +117,10 @@ func _montrer(avance: float) -> void:
 		if avance > _avance and part > 0.0 and _sortie(i) == 0.0:
 			_mottes[i].restart()
 			_mottes[i].emitting = true
-		_pierres[i].set_shader_parameter("sortie", 1.0 - pow(1.0 - part, 3.0))
+		var sortie := 1.0 - pow(1.0 - part, 3.0)
+		_pierres[i].set_shader_parameter("sortie", sortie)
+		_gravats[i].visible = sortie > 0.0
+		_gravats[i].position.y = _sols[i] - (1.0 - sortie) * _gravats[i].get_meta("haut")
 	var ouverture := smoothstep(part_crocs, 1.0, avance)
 	_bouche.set_shader_parameter("ouverture", ouverture)
 	for grains in _souffle:
@@ -159,7 +167,58 @@ func _dresser(croc: Dictionary, cote: float, matiere: Dictionary) -> void:
 	# Plié par la carte graphique : sa vraie place n'est pas celle du modèle.
 	piece.custom_aabb = AABB(Vector3(-largeur * 1.3, -hauteur * 0.7, -largeur * 0.3), Vector3(largeur * 2.6, hauteur * 2.0, largeur * 0.9))
 	_corps.add_child(piece)
-	_mottes.append(_creer_les_mottes(Vector3(points[0].x, 0.1, float(croc["avance_m"]) * echelle), echelle, matiere))
+	var ici := Vector3(points[0].x, 0.0, float(croc["avance_m"]) * echelle)
+	var terre := _matiere_de_la_terre(matiere)
+	_mottes.append(_creer_les_mottes(ici + Vector3.UP * 0.1, echelle, terre))
+	_gravats.append(_creer_les_gravats(ici, float(croc["rayon_m"]) * echelle, terre))
+	_sols.append(0.0)
+
+
+# Des blocs arrachés au sol, en couronne autour du croc : ils se soulèvent avec lui et cachent
+# l'endroit où il perce. Pas de collision, comme le reste.
+func _creer_les_gravats(lieu: Vector3, rayon: float, terre: Material) -> MultiMeshInstance3D:
+	var fiche: Dictionary = reglages()["gravats"]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = _pierres.size() * 31 + 5
+	var tas := MultiMesh.new()
+	tas.transform_format = MultiMesh.TRANSFORM_3D
+	tas.mesh = Roche.bloc(_pierres.size() % Roche.FORMES)
+	tas.instance_count = int(fiche["nombre"])
+	for i in tas.instance_count:
+		var sens := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + hasard.randf_range(-0.3, 0.3)) / tas.instance_count)
+		var taille := rayon * hasard.randf_range(float(fiche["taille"][0]), float(fiche["taille"][1]))
+		# Penchés vers dehors, comme repoussés par la pierre qui monte.
+		var pose := Basis(Vector3.UP.cross(sens), hasard.randf_range(0.2, 0.8)) * Basis(Vector3.UP, hasard.randf() * TAU)
+		tas.set_instance_transform(i, Transform3D(pose.scaled(Vector3.ONE * taille),
+			sens * rayon * hasard.randf_range(float(fiche["ecart"][0]), float(fiche["ecart"][1])) + Vector3.UP * taille * 0.12))
+	var gravats := MultiMeshInstance3D.new()
+	gravats.name = "Gravats%d" % _gravats.size()
+	gravats.multimesh = tas
+	gravats.material_override = terre
+	gravats.position = lieu
+	gravats.set_meta("haut", rayon * float(fiche["taille"][1]) * 1.2)
+	_corps.add_child(gravats)
+	return gravats
+
+
+# Sur une pente, chaque tas se pose à la hauteur du sol sous lui.
+func _mesurer_le_sol() -> void:
+	var hauteur_du_sol := Relief.du_monde(self, 1, hauteur * 0.5)
+	for i in _gravats.size():
+		var lieu := Vector3(_gravats[i].position.x, 0.0, _gravats[i].position.z)
+		_sols[i] = to_local(Vector3(0.0, hauteur_du_sol.call(to_global(lieu)), 0.0) + to_global(lieu) * Vector3(1, 0, 1)).y
+
+
+func _matiere_de_la_terre(matiere: Dictionary) -> StandardMaterial3D:
+	var terre := StandardMaterial3D.new()
+	terre.albedo_color = Color(str(matiere["claire"]))
+	terre.albedo_texture = load(IMAGES + "roche.webp")
+	terre.normal_enabled = true
+	terre.normal_texture = load(IMAGES + "roche_relief.webp")
+	terre.uv1_triplanar = true
+	terre.uv1_scale = Vector3.ONE * 0.9
+	terre.roughness = 1.0
+	return terre
 
 
 # Un cône cabossé, debout, de rayon 1 au pied, qui finit en pointe.
@@ -224,15 +283,10 @@ func _semer(matiere: Dictionary) -> void:
 
 
 # La terre qui saute quand un croc perce.
-func _creer_les_mottes(lieu: Vector3, echelle: float, matiere: Dictionary) -> CPUParticles3D:
-	var motte := BoxMesh.new()
-	motte.size = Vector3(0.22, 0.15, 0.18) * echelle
-	var terre := StandardMaterial3D.new()
-	terre.albedo_color = Color(str(matiere["sombre"]))
-	terre.roughness = 1.0
-	motte.material = terre
+func _creer_les_mottes(lieu: Vector3, echelle: float, terre: Material) -> CPUParticles3D:
 	var grains := CPUParticles3D.new()
-	grains.mesh = motte
+	grains.mesh = Roche.bloc(_mottes.size() % Roche.FORMES)
+	grains.material_override = terre
 	grains.amount = 9
 	grains.lifetime = 0.9
 	grains.one_shot = true
@@ -244,8 +298,8 @@ func _creer_les_mottes(lieu: Vector3, echelle: float, matiere: Dictionary) -> CP
 	grains.initial_velocity_max = 6.5 * echelle
 	grains.angular_velocity_min = -360.0
 	grains.angular_velocity_max = 360.0
-	grains.scale_amount_min = 0.4
-	grains.scale_amount_max = 1.3
+	grains.scale_amount_min = 0.09 * echelle
+	grains.scale_amount_max = 0.30 * echelle
 	grains.position = lieu
 	_corps.add_child(grains)
 	return grains
