@@ -791,7 +791,7 @@ func _tirer() -> void:
 	projectile.sort = _en_cours.get("id", "")
 	projectile.coup_porte.connect(coup_porte.emit)
 	projectile.add_to_group("projectiles_joueur")
-	if pouvoirs != null and Styles.famille_de_capacite(_en_cours) == "arc" and pouvoirs.compter_une_fleche():
+	if pouvoirs != null and pouvoirs.compter_un_tir(_en_cours):
 		pouvoirs.dorer(projectile)
 	# Position fixée avant l'ajout : le parent est à l'origine de la scène.
 	projectile.position = depart

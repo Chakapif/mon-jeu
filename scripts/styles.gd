@@ -161,7 +161,7 @@ static func dague_du_sac(joueur: Node) -> String:
 	return dague
 
 
-## Attente entre deux coups : 0,6 pour la dague, 1,5 pour la hache.
+## Attente entre deux coups : 0,6 pour la dague, 1,6 pour la hache.
 static func rythme(cle_arme: String) -> float:
 	return float(reglages()["rythme"].get(sans_rarete(cle_arme), 1.0))
 
@@ -254,6 +254,15 @@ static func selon_la_couleur(table: Dictionary, cle: String) -> float:
 ## Avec cette cape, une flèche sur combien est dorée.
 static func fleche_doree_toutes_les(cle_tenue: String) -> int:
 	return int(selon_la_couleur(reglages()["fleche_doree"]["toutes_les"], cle_tenue))
+
+
+## Avec la cape, une flèche ou une boule de feu sur combien est dorée. 0 : jamais.
+static func un_tir_dore_sur(joueur: Node, capacite: Dictionary) -> int:
+	var tenue: String = joueur.personnage.equipement.obtenir("torse")
+	if style_de_la_tenue(tenue) != "elfe":
+		return 0
+	var fleche := set_complet(joueur) and famille_de_capacite(capacite) == "arc"
+	return fleche_doree_toutes_les(tenue) if fleche or capacite.get("id", "") in reglages()["fleche_doree"]["aussi"] else 0
 
 
 ## Avec cette robe, les secondes entre deux boules de feu instantanées.

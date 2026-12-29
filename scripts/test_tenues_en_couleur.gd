@@ -41,7 +41,7 @@ func _la_cape() -> void:
 		await _style(Butin.cle("cape_elfe", couleur), "arc")
 		var course := await _courir()
 		_pouvoirs._fleches = 0
-		var rangs := range(1, 61).filter(func(_rang: int) -> bool: return _pouvoirs.compter_une_fleche())
+		var rangs := range(1, 61).filter(func(_rang: int) -> bool: return _pouvoirs.compter_un_tir(Catalogue.obtenir_capacite("tir_puissant")))
 		var une_sur: int = COULEURS[couleur][1]
 		_verifier(absf(course - COURSE * (1.0 + COULEURS[couleur][0] / 100.0)) < 0.05 and Styles.valeur(_donnees, "nombre_sauts", 1.0) == 2.0
 			and rangs == range(une_sur, 61, une_sur), "%s : %.2f m/s, double saut, une flèche dorée sur %d" % [couleur, course, une_sur])
@@ -136,7 +136,7 @@ func _changer_de_couleur() -> void:
 	Input.action_release("avancer")
 	_verifier(allures == [11.5, 12.5, 11.9, 12.5, 11.5], "la vitesse suit aussitôt, dans les deux sens %s" % [allures])
 	await _mettre("torse", CAPE)
-	_verifier(_pouvoirs._fleches == 2 and _pouvoirs.compter_une_fleche(), "les flèches déjà tirées comptent encore : la troisième est dorée")
+	_verifier(_pouvoirs._fleches == 2 and _pouvoirs.compter_un_tir(Catalogue.obtenir_capacite("tir_puissant")), "les flèches déjà tirées comptent encore : la troisième est dorée")
 
 	await _style("robe_magicien", "baton")
 	_pouvoirs._instantanee_dans = 5.0

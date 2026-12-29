@@ -3,7 +3,7 @@
 		"id": "boule_de_feu",
 		"explication": "Explose et touche aussi les ennemis autour. Se prépare même en fuyant.",
 		"annulee_en_bougeant": false,
-		"degats": 120,
+		"degats": 280,
 		"degats_explosion": 120,
 		"delai_recharge": 2.0,
 		"cout_mana": 20
@@ -41,7 +41,7 @@
 		"traverse": 1.2,
 		"rapproche": "tir_multiple",
 		"rapproche_s": 1.0,
-		"degats": 150,
+		"degats": 122,
 		"delai_recharge": 2.0,
 		"cout_mana": 0,
 		"icone": "res://assets/icones/objets/arbalete.svg"
@@ -52,7 +52,7 @@
 		"traverse": 1.2,
 		"rapproche": "tir_multiple",
 		"rapproche_s": 1.0,
-		"degats": 120,
+		"degats": 110,
 		"delai_recharge": 2.5,
 		"cout_mana": 10,
 		"recul": 0.0,

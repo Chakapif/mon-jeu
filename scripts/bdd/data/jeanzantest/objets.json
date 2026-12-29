@@ -39,7 +39,7 @@
 		"id": "cape_elfe",
 		"valeur": 2400,
 		"armure": 0,
-		"description": "Elfe : +{n} % de vitesse, double saut. Avec un arc ou une arbalète, une flèche sur {fleche} est dorée et fait le double de dégâts.",
+		"description": "Elfe : +{n} % de vitesse, double saut. Une flèche ou une boule de feu sur {fleche} est dorée et fait le double de dégâts à sa cible.",
 		"systeme": "styles"
 	},
 	{

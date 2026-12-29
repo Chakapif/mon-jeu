@@ -85,7 +85,7 @@ func _entre_deux(id: String) -> float:
 
 func _chronometre() -> void:
 	print("\n-- Chronométré en jeu, la touche tenue --")
-	for cas in [["epee", "cuirasse", "coup_simple", 0.7], ["epee", "cuirasse", "coup_brutal", 1.0], ["dague", "cuirasse", "coup_simple", 0.42], ["hache", "cuirasse", "coup_simple", 1.05],
+	for cas in [["epee", "cuirasse", "coup_simple", 0.7], ["epee", "cuirasse", "coup_brutal", 1.0], ["dague", "cuirasse", "coup_simple", 0.42], ["hache", "cuirasse", "coup_simple", 1.12],
 			["epee", "cuirasse", "charge", 8.0], ["arc", "cuirasse", "tir_puissant", 2.5], ["arbalete", "cape_elfe", "tir_rapide", 2.0], ["arc", "cape_elfe", "bond", 10.0], ["baton", "robe_magicien", "baiser_dragon", 6.0]]:
 		_s_equiper({"arme": cas[0], "torse": cas[1], "bouclier": ""})
 		var sans := await _entre_deux(cas[2])

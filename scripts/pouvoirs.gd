@@ -674,21 +674,22 @@ func _cercler(centre: Vector3, rayon: float) -> void:
 
 # --- La flèche dorée ----------------------------------------------------------------
 
-## À appeler pour chaque flèche tirée une à une, touchée ou non : vrai si c'est une
-## dorée. Il faut la cape et un arc ou une arbalète.
-func compter_une_fleche() -> bool:
-	if _style != "elfe" or not Styles.set_complet(_donnees):
+## À appeler pour chaque flèche ou boule de feu tirée une à une, touchée ou non : vrai
+## si c'est une dorée. Il faut la cape.
+func compter_un_tir(capacite: Dictionary) -> bool:
+	var une_sur := Styles.un_tir_dore_sur(_donnees, capacite)
+	if une_sur == 0:
 		return false
 	_fleches += 1
-	if _fleches < Styles.fleche_doree_toutes_les(_donnees.personnage.equipement.obtenir("torse")):
+	if _fleches < une_sur:
 		return false
 	_fleches = 0
 	return true
 
 
 ## Plus grosse, en or, avec une traînée et un éclat à l'impact : on la reconnaît d'un
-## coup d'œil. Elle fait déjà le double, donc jamais de critique en plus. À appeler avant
-## de la poser dans la scène.
+## coup d'œil. Elle fait déjà le double, donc jamais de critique en plus. L'explosion
+## d'une boule de feu ne change pas. À appeler avant de la poser dans la scène.
 func dorer(fleche: Node3D) -> void:
 	fleche.degats = roundi(fleche.degats * float(Styles.reglages()["fleche_doree"]["facteur"]))
 	fleche.critiquable = false
@@ -983,10 +984,10 @@ func _sur_style_change() -> void:
 		tout_arreter()
 	elif not Styles.set_complet(_donnees):
 		encaisse.finir()
-		_fleches = 0
 	var ultime := Styles.ultime_de(_donnees.personnage.equipement)
 	if ultime != _ultime:
 		_ultime = ultime
+		_fleches = 0
 		ultimes.arreter()
 		_vider_la_jauge()
 	_style_de_jauge = Styles.style_de_la_jauge(_donnees.personnage.equipement)

@@ -68,7 +68,7 @@
 		"dague_rouillee": 0.6,
 		"dague": 0.6,
 		"epee": 1.0,
-		"hache": 1.5
+		"hache": 1.6
 	},
 	"familles": {
 		"baton": "magie"
@@ -232,7 +232,7 @@
 		"epique": 7,
 		"legendaire": 6
 	},
-	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Le tir multiple et la pluie de flèches ne comptent pas.",
+	"_fleche_doree": "Le bonus de set de l'elfe : une flèche tirée sur toutes_les, selon la couleur de la cape, est dorée et fait facteur fois ses dégâts. Le tir multiple et la pluie de flèches ne comptent pas. aussi : les autres sorts dorés de la même façon, sur leur cible seulement, avec leur propre arme.",
 	"fleche_doree": {
 		"toutes_les": {
 			"commun": 5,
@@ -241,6 +241,7 @@
 			"epique": 4,
 			"legendaire": 3
 		},
+		"aussi": ["boule_de_feu"],
 		"facteur": 2.0
 	},
 	"_dagues": "Ce qui sert au coup de dague de l'elfe : la meilleure du sac, sinon arme_de_depart.",

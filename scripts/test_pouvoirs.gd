@@ -172,7 +172,7 @@ func _coups_de_melee() -> void:
 	var avant := devant.global_position
 	_combat.lancer("coup_simple")
 	await _temps(0.6)
-	_verifier(_perdu(devant) == 60 and _perdu(a_cote) == 60 and _perdu(derriere) == 0,
+	_verifier(_perdu(devant) == 65 and _perdu(a_cote) == 65 and _perdu(derriere) == 0,
 		"il touche tous ceux de devant, pas derrière (%d, %d, %d)" % [_perdu(devant), _perdu(a_cote), _perdu(derriere)])
 	_verifier(devant.global_position.distance_to(avant) > 1.0, "il les repousse (%.1f m)" % devant.global_position.distance_to(avant))
 	_verifier(not _combat.lancer("coup_brutal"), "coup brutal pas encore chargé")
@@ -417,7 +417,7 @@ func _hache() -> void:
 # +50 % aux dragons et aux gardiens, avec la cuirasse et une arme de mêlée.
 func _contre_les_boss() -> void:
 	print("\n-- Le chevalier contre les dragons et les gardiens --")
-	for cas in [["coup_simple", "epee", 60], ["coup_brutal", "epee", 240], ["charge", "epee", 90], ["lancer_hache", "hache", 256]]:
+	for cas in [["coup_simple", "epee", 65], ["coup_brutal", "epee", 240], ["charge", "epee", 90], ["lancer_hache", "hache", 256]]:
 		await _style("cuirasse", cas[1])
 		var pertes := {}
 		for famille in ["squelette", "dragon", "gardien"]:
@@ -585,7 +585,7 @@ func _geant() -> void:
 	var cible := await _poser(Vector3(0.0, 0.0, 2.0))
 	_combat.lancer("coup_simple")
 	await _temps(0.5)
-	_verifier(_perdu(cible) == 180, "dégâts x3 (%d)" % _perdu(cible))
+	_verifier(_perdu(cible) == 195, "dégâts x3 (%d)" % _perdu(cible))
 	_verifier(is_equal_approx(_pouvoirs.part_recue(), 0.5), "dégâts reçus divisés par deux")
 	_verifier(_pouvoirs.jauge == 0.0, "la jauge ne se remplit pas pendant")
 	await _temps(17.0)
