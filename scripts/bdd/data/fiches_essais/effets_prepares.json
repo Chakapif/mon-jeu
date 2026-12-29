@@ -1,14 +1,15 @@
 {
 	"id": "effets_prepares",
-	"nom": "Effets préparés pendant le chargement",
-	"description": "Contre les arrêts de l'image en plein combat : les portails et les acteurs de la vague 10, les zones d'attaque des gardiens des îles et le décor vu à la longue-vue sont dessinés une première fois derrière l'écran « Chargement… ». Le chargement dure un peu plus longtemps.",
+	"nom": "Ouverture qui avance, effets préparés",
+	"description": "Contre l'écran figé à l'ouverture, puis les arrêts de l'image en plein combat : les fichiers se lisent en tâche de fond, le décor se dessine une première fois par petits lots, et les portails de la vague 10, les zones des gardiens et la vue de la longue-vue aussi. Une barre avance pendant ce temps.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Dès le début de la partie, ouvrir la longue-vue, puis taper /vague 10 : l'image ne doit plus s'arrêter plusieurs secondes. F1 l'éteint ; à comparer après avoir fermé puis relancé le jeu, car une matière déjà vue reste prête.",
+	"comment": "À l'accueil, choisir la carte d'essai : la barre doit avancer presque tout le temps. Puis ouvrir la longue-vue et taper /vague 10 : l'image ne doit plus s'arrêter plusieurs secondes. F1 l'éteint ; à comparer après avoir fermé puis relancé le jeu, car une matière déjà vue reste prête.",
 	"reglages": [],
 	"etat": "jouable",
 	"issue": 130,
 	"passer_au_jeu": "Ajouter \"jeu\" à \"effets_prepares\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
-	"systeme": "effets_prepares"
+	"systeme": "effets_prepares",
+	"trace": "\\[carte\\] effets préparés d'avance"
 }

@@ -120,6 +120,9 @@ func _prechauffer() -> void:
 	add_child(temoins)
 	for i in 30:
 		await get_tree().process_frame
+	# Dessinés par petits lots, leur tour peut venir plus tard (premiere_vue.gd).
+	while get_tree().get_first_node_in_group("prechauffage") != null:
+		await get_tree().process_frame
 	temoins.queue_free()
 
 
