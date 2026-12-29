@@ -1,0 +1,45 @@
+{
+	"id": "gestes_boss",
+	"nom": "Gestes du boss final",
+	"description": "Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « bascule » : le haut et le bas s'inversent, un rayon efface le sol. « regard » : se retourner au gong. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.",
+	"ou": "Très haut au-dessus de la carte : la commande y emmène, et ramène à la fin.",
+	"lieu": null,
+	"comment": "Entrée, puis /geste bascule ou /geste regard ; /geste stop pour arrêter.",
+	"reglages": [
+		{
+			"nom": "Bascule : secondes entre deux",
+			"fichier": "scripts/bdd/data/gestes/bascule.json",
+			"cle": "bascule_toutes_les_s"
+		},
+		{
+			"nom": "Bascule : durée du demi-tour (0 : d'un coup)",
+			"fichier": "scripts/bdd/data/gestes/bascule.json",
+			"cle": "retournement_s"
+		},
+		{
+			"nom": "Rayon : secondes entre deux",
+			"fichier": "scripts/bdd/data/gestes/bascule.json",
+			"cle": "rayon_toutes_les_s"
+		},
+		{
+			"nom": "Rayon : largeur du trou, en mètres",
+			"fichier": "scripts/bdd/data/gestes/bascule.json",
+			"cle": "rayon_largeur_m"
+		},
+		{
+			"nom": "Regard : tolérance autour du gong, en secondes",
+			"fichier": "scripts/bdd/data/gestes/regard.json",
+			"cle": "tolerance_gong_s"
+		},
+		{
+			"nom": "Regard : réussites pour finir",
+			"fichier": "scripts/bdd/data/gestes/regard.json",
+			"cle": "reussites_pour_finir"
+		}
+	],
+	"etat": "jouable",
+	"issue": 312,
+	"passer_au_jeu": "Rien à passer : ces essais servent à choisir. Le boss final reprendra les gestes gardés.",
+	"noeud": "",
+	"systeme": "gestes_boss"
+}

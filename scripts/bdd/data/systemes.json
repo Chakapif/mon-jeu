@@ -87,6 +87,7 @@
 	"boss_final": false,
 	"roi_dechu": false,
 	"attaque_1_zone": false,
+	"gestes_boss": false,
 	"construction": false,
 	"esquive_parfaite": false,
 	"mise_a_mort": false,
