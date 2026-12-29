@@ -23,6 +23,8 @@ const PAS := 1.0            # m entre deux tranches
 const HAUT_DU_RAIL := 0.14
 const LARGE_DU_RAIL := 0.07
 const PAS_TRAVERSES := 0.75
+## La terre de la galerie est claire ; dehors, sur la lande, elle est plus sombre.
+const TEINTE_DU_TALUS := Color(0.42, 0.4, 0.39)
 ## Le talus, coupé en travers : des bords en pente, qu'on passe à pied (34 degrés).
 const TALUS := [Vector2(-4.0, -1.75), Vector2(-1.7, -0.2), Vector2(1.7, -0.2), Vector2(4.0, -1.75)]
 
@@ -107,7 +109,9 @@ static func poser_le_talus(parent: Node3D, voie: Curve3D, de: float, a: float) -
 	parent.add_child(talus)
 	var dessin := MeshInstance3D.new()
 	dessin.mesh = balayer(voie, de, a, PackedVector2Array(TALUS))
-	dessin.material_override = Tunnel.matiere(Tunnel.TERRE)
+	var terre: StandardMaterial3D = Tunnel.matiere(Tunnel.TERRE).duplicate()
+	terre.albedo_color = TEINTE_DU_TALUS
+	dessin.material_override = terre
 	dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # bas et en pente : elle ne se verrait pas
 	talus.add_child(dessin)
 	var collision := CollisionShape3D.new()
