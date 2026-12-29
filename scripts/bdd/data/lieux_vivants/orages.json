@@ -1,0 +1,52 @@
+{
+	"_lisez_moi": "Le cercle des orages (scripts/lieux/orages/cercle_des_orages.gd ; le gardien : gardien_orages.gd). Sa place : « x », « z ». Temps en secondes, distances en mètres. Étapes : voir lieu_vivant.gd. Choix provisoires : le game designer tranche.",
+	"systeme": "lieu_orages",
+	"nom": "Le cercle des orages",
+	"x": -108,
+	"z": 75,
+	"cap_deg": 0,
+	"rayon_m": 24,
+	"arrivee_m": [0, 0, 27],
+	"depart": "orage",
+	"etapes": {
+		"orage": {},
+		"combat": {"reprise": "orage"},
+		"calme": {}
+	},
+	"_loin": "Au-delà de « loin_m », la foudre tombe toutes les « loin_s » (foudre), sans annonce ; au-delà de « dort_au_dela_m », il ne reste que le nuage, simplifié.",
+	"loin_m": 60,
+	"dort_au_dela_m": 120,
+	"_mort_gratuite": "true : mourir pendant le combat ne fait perdre ni la partie ni les affaires (retour_sur.gd). false : une mort comme une autre.",
+	"mort_gratuite": true,
+	"reveil_m": 8.0,
+	"pierres_m": 17.0,
+	"lances_m": 10.5,
+	"pieces": [120, 180],
+	"nuage": {"rayon_m": 34, "haut_m": 30},
+	"_foudre": "« annonce_s » : entre le crépitement et l'éclair. « fend_s » : le gardien reste ouvert. « brule_s » : avant de reprendre une lance foudroyée. « porteur_... » : au dernier tiers, sur celui qui porte la lance.",
+	"foudre": {"rayon_m": 4.0, "annonce_s": 2.0, "seule_s": 2.6, "loin_s": 7.0, "combat_s": 5.0, "fend_s": 6.0, "brule_s": 2.5, "porteur_apres_s": 1.0, "porteur_s": 3.0, "fente_s": 1.2},
+	"_fente": "Sous « fente_sous » de sa vie, une lance lancée à moins de « fente_m » de lui reste fichée : « fente_coups » éclairs de suite.",
+	"fente_sous": 0.34,
+	"fente_m": 2.8,
+	"fente_coups": 2,
+	"gardien": {
+		"_lisez_moi": "« tient_s » (pnjs.json, « gardien_orages ») : sa vie en secondes de coups pleins. « de_m », « a_m » : à quelle distance il donne ce coup. « impact_du_geste_s » : quand le poing touche le sol dans l'animation.",
+		"corps_m": 1.1,
+		"eveil_s": 2.4,
+		"marche_m_s": 4.4,
+		"approche_m": 2.8,
+		"tourne_deg_s": 150,
+		"entre_deux_s": 0.9,
+		"impact_du_geste_s": 1.3,
+		"fautes": {"majeure": 0.25, "mineure": 0.15},
+		"_revers": "Le seul qui se pare, si le bouclier est prêt « reaction_s » avant et la main libre. Paré, il titube « pare_s » : le temps d'aller planter une lance.",
+		"reaction_s": 0.35,
+		"coups": {
+			"revers": {"geste_du_heros": "parer", "forme": "rond", "de_m": 0.0, "a_m": 4.0, "portee_m": 4.6, "annonce_s": 1.0, "apres_s": 0.8, "pare_s": 2.4, "faute": "mineure", "recul_m": 2.5},
+			"poings": {"forme": "rond", "de_m": 0.0, "a_m": 5.0, "devant_m": 2.6, "portee_m": 3.0, "annonce_s": 1.1, "apres_s": 1.0, "faute": "majeure", "recul_m": 3.0},
+			"onde": {"forme": "bande", "de_m": 5.0, "a_m": 13.0, "devant_m": 1.0, "portee_m": 13.0, "largeur_m": 2.6, "annonce_s": 1.2, "apres_s": 0.9, "faute": "mineure", "recul_m": 2.0}
+		},
+		"jette_sous": 0.5,
+		"lance": {"forme": "bande", "portee_m": 15.0, "largeur_m": 1.8, "annonce_s": 1.2, "apres_s": 0.9, "toutes_les_s": 9.0, "faute": "majeure", "recul_m": 2.0}
+	}
+}
