@@ -60,11 +60,15 @@ func _tester_les_armes_du_heros(seulement := []) -> void:
 		await _images(2)
 		var piece: Node3D = _squelette(_joueur).get_node("Equipement_" + place).get_child(0)
 		var visee: String = objet["tenue"].get("visee", "")
-		var clips := ["vie/1H_Melee_Attack_Chop", "vie/1H_Melee_Attack_Slice_Diagonal", "vie/2H_Melee_Attack_Chop"]
+		# Sans « animations_vivantes » (carte de jeu), combat_joueur.gd joue lui-même les
+		# gestes : les deux coups des capacités, sans l'enchaînement.
+		var vivant := Catalogue.systeme_actif("animations_vivantes")
+		var clips := ["vie/1H_Melee_Attack_Chop", "vie/1H_Melee_Attack_Slice_Diagonal", "vie/2H_Melee_Attack_Chop"] \
+			if vivant else ["combat/1H_Melee_Attack_Chop", "combat/2H_Melee_Attack_Chop"]
 		if visee != "":
-			clips = ["vie/" + visee]
+			clips = [("vie/" if vivant else "combat/") + visee]
 		elif place == "bouclier":
-			clips = ["vie/Blocking"]
+			clips = ["vie/Blocking" if vivant else "combat/Blocking"]
 		for clip: String in clips:
 			_verifier_le_sens(id, piece, lecteur, clip)
 		_donnees.desequiper(place)
@@ -91,6 +95,9 @@ func _verifier_le_sens(qui: String, piece: Node3D, lecteur: AnimationPlayer, cli
 	var modele := piece.scene_file_path.get_file().get_basename()
 	var nom := "%s, %s, %s" % [qui, modele, clip.get_file()]
 	var geste := clip.get_file()
+	if not lecteur.has_animation(clip):  # sinon on mesurerait une autre pose
+		_verifier(false, "%s : le geste %s n'existe pas ici" % [nom, clip])
+		return
 	if AVANTS.has(modele):
 		var avant: Vector3 = AVANTS[modele]
 		var tir := avant != Vector3.BACK or modele.contains("rossbow")
