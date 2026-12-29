@@ -33,6 +33,7 @@ var _suivent := false
 var _porte: Node3D
 var _souvenirs: Node3D      # les armes plantées
 var _finit := false
+var _bilan := {}            # ce qu'ils ont fait depuis leur recrutement, pour le journal
 
 
 func _init(le_siege: Node3D) -> void:
@@ -104,6 +105,7 @@ func recruter() -> bool:
 		_dire("Il te faut %s." % Butin.texte_monnaie(int(reglages["prix"])))
 		return false
 	_vider()
+	_bilan = {"degats": 0, "battus": 0, "soins": 0, "soins_heros": 0, "sceaux": 0}
 	defendre(_porte if _porte != null else siege.chateau.portes.values()[0])
 	for fiche: Dictionary in reglages["membres"]:
 		_faire_venir(fiche)
@@ -217,6 +219,7 @@ func au_milieu_des_autres(elle: Mercenaire) -> Node3D:
 ## n'ébranle (chef, éléphant) sont seulement blessés.
 func sceller(ou: Vector3, fiche: Dictionary) -> void:
 	var pris := 0
+	_bilan["sceaux"] += 1
 	for ennemi: Node3D in siege.ennemis_vivants():
 		var vers := ennemi.global_position - ou
 		if Vector2(vers.x, vers.z).length() > float(fiche["sceau"]["rayon_m"]) or absf(vers.y) > 3.0:
@@ -247,7 +250,10 @@ func blesser(ennemi: Node3D, part: float) -> void:
 		return
 	if ennemi.donnees.get("elephant", {}) != {} or ennemi.has_meta("geant"):
 		part *= float(reglages["part_geant"])
+	var avant: int = ennemi.personnage.obtenir_pv()
 	Mission.blesser(ennemi, maxi(roundi(ennemi.pv_max * part), 1))
+	_bilan["degats"] += avant - ennemi.personnage.obtenir_pv()
+	_bilan["battus"] += 0 if ennemi.est_vivant() else 1
 
 
 ## Le plus blessé du groupe, ou le héros. null : tout le monde va bien.
@@ -267,19 +273,34 @@ func a_soigner(soigneur: Mercenaire) -> Node3D:
 
 func soigner(qui: Node3D, part: float, part_heros: float) -> void:
 	if qui is Mercenaire:
+		var avant: int = qui.cible.pv
 		qui.cible.soigner(roundi(qui.cible.pv_max * part))
+		_bilan["soins"] += qui.cible.pv - avant
 		return
 	var personnage: Personnage = get_node("/root/Joueur").personnage
 	if personnage.est_vivant():
+		var avant := personnage.obtenir_pv()
 		personnage.modifier_pv(roundi(personnage.obtenir_pv_max() * part_heros))
+		_bilan["soins_heros"] += personnage.obtenir_pv() - avant
 
 
 # --- La fin --------------------------------------------------------------------------------
 
 func _noter_un_mort(homme: Mercenaire) -> void:
 	get_node("/root/Debug").noter("château", "siège : %s est %s" % [homme.fiche["nom"].to_lower(), "tombée" if homme.fiche.get("femme", false) else "tombé"])
+	if debout().is_empty():
+		_noter_le_bilan()
 	_planter(homme)
 	homme.get_tree().create_timer(6.0, false).timeout.connect(homme.hide)
+
+
+func bilan() -> Dictionary:
+	return _bilan
+
+
+func _noter_le_bilan() -> void:
+	get_node("/root/Debug").noter("château", "siège : les mercenaires sont tous morts à la vague %d : %d ennemis battus, %d dégâts, %d vie rendue entre eux, %d au héros, %d sceau(x)" % [
+		siege.numero, _bilan["battus"], _bilan["degats"], _bilan["soins"], _bilan["soins_heros"], _bilan["sceaux"]])
 
 
 ## Le chef vient de mourir : ceux qui restent se jettent entre lui et le héros, et tombent.
@@ -289,6 +310,7 @@ func mourir_avec_le_chef(chef: Node3D) -> void:
 	if restent.is_empty():
 		return
 	_finit = true
+	get_node("/root/Debug").noter("château", "siège : les mercenaires se jettent entre le chef et le héros (%d debout)" % restent.size())
 	var heros := (get_tree().get_first_node_in_group("joueur") as Node3D).global_position
 	var vers := heros - ou
 	vers.y = 0.0

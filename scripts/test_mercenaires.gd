@@ -34,7 +34,9 @@ func _tout_tester() -> void:
 	await _tester_mourir_avec_le_chef()
 	await _tester_mourir_avec_le_coffre()
 	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("cinq mercenaires recrutés"))
-		and _lignes.any(func(l: String) -> bool: return l.contains("est tombé")), "le journal dit le recrutement et les morts")
+		and _lignes.any(func(l: String) -> bool: return l.contains("est tombé"))
+		and _lignes.any(func(l: String) -> bool: return l.contains("tous morts à la vague")), "le journal dit le recrutement, les morts et leur bilan")
+	_verifier(_lignes.any(func(l: String) -> bool: return l.contains("se jettent entre le chef et le héros")), "et leur dernière défense")
 
 
 func _zone() -> Node3D:
@@ -141,6 +143,10 @@ func _tester_le_soigneur() -> void:
 	_mettre_a_l_abri()
 
 
+func _intact(ennemi: Node3D) -> bool:
+	return ennemi.personnage.obtenir_pv() == ennemi.personnage.obtenir_pv_max()
+
+
 func _tester_la_gardienne() -> void:
 	print("-- La gardienne du grimoire et son sceau --")
 	_presser()
@@ -164,10 +170,10 @@ func _tester_la_gardienne() -> void:
 	elle.cible.recevoir(10, null)
 	_verifier(not is_instance_valid(elle._sceau), "frappée, elle le perd")
 	await _images(60)
-	_verifier(pris[0].pv == pris[0].pv_max and not is_instance_valid(sceau), "brisé : personne n'est blessé, il s'efface")
-	_verifier(await _attendre(func() -> bool: return pris[0].pv < pris[0].pv_max, 12.0) >= 0.0, "laissée tranquille, elle le ferme")
-	_verifier(pris.all(func(e: Node3D) -> bool: return e.pv < e.pv_max and e.etat == e.Etat.TOUCHE), "ceux qui sont dedans sont blessés et tenus")
-	_verifier(dehors.pv == dehors.pv_max and dehors.etat != dehors.Etat.TOUCHE, "celui d'à côté, non")
+	_verifier(_intact(pris[0]) and not is_instance_valid(sceau), "brisé : personne n'est blessé, il s'efface")
+	_verifier(await _attendre(func() -> bool: return not _intact(pris[0]), 12.0) >= 0.0, "laissée tranquille, elle le ferme")
+	_verifier(pris.all(func(e: Node3D) -> bool: return not _intact(e) and e.etat == e.Etat.TOUCHE), "ceux qui sont dedans sont blessés et tenus")
+	_verifier(_intact(dehors) and dehors.etat != dehors.Etat.TOUCHE, "celui d'à côté, non")
 	_siege.commande(["stop"])
 	await _images(3)
 
