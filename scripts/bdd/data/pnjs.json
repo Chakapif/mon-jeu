@@ -685,5 +685,26 @@
 			"rotation_degres": [12.0, 180.0, 0.0],
 			"taille": 0.42
 		}
+	},
+	{
+		"id": "garm",
+		"nom": "Garm",
+		"famille": "gardien",
+		"attitude": "hostile",
+		"niveau": 5,
+		"description": "Le chien enchaîné. Sa chaîne s'enroule autour des pierres et l'étrangle. Son combat : data/garm.json.",
+		"scene": "res://scenes/mondes/garm.tscn",
+		"modele": "",
+		"points_de_vie": 800,
+		"tient_s": 30.0,
+		"degats": 0,
+		"distance_detection": 0.0,
+		"distance_abandon": 0.0,
+		"vitesse": 12.0,
+		"duree_reaction": 0.0,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 0.0,
+		"duree_cadavre": 0.0
 	}
 ]
