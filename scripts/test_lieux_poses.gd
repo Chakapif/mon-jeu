@@ -9,6 +9,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const FICHES := "res://scripts/bdd/data/fiches_essais/%s.json"
 ## nœud sous Essais -> sa fiche
 const POSES := {
+	"CercleDesOrages": "cercle_des_orages",
 	"RetourDuSorcier": "retour_du_sorcier",
 	"DuellisteDuPont": "duelliste_pont",
 }

@@ -1,0 +1,421 @@
+extends "res://scripts/lieux/lieu_vivant.gd"
+## =============================================================================
+## cercle_des_orages.gd — La foudre n'obéit qu'au fer
+## =============================================================================
+## Un nuage noir ne bouge jamais, au-dessus de neuf pierres et de quatre lances de fer. La
+## foudre tombe sur l'une, puis sur l'autre, même sans personne : c'est la leçon. Au milieu,
+## un gardien de pierre (gardien_orages.gd) : nos coups ricochent, elle seule le fend.
+##
+## On arrache une lance (porteur.gd : plus de bouclier), on la plante près de lui, on
+## s'écarte, elle tombe. À la moitié, il arrache les lances et les jette. Au dernier tiers,
+## la foudre cherche celui qui porte la lance : il faut la lui lancer, elle reste dans sa fente.
+##
+## Ce que la foudre choisit, dans l'ordre : la lance dans sa fente ; celui qui la porte, à la
+## fin ; la dernière plantée ; sinon une lance ou une pierre, chacune son tour.
+
+signal annoncee(zone: Dictionary)
+signal tombee(zone: Dictionary, touches: Array)
+
+const GardienScene := preload("res://scenes/lieux/gardien_orages.tscn")
+const Gardien := preload("res://scripts/lieux/orages/gardien_orages.gd")
+const Nuage := preload("res://scripts/lieux/orages/nuage_orage.gd")
+const PierreLevee := preload("res://scripts/lieux/pierre_levee.gd")
+const ObjetPorte := preload("res://scripts/lieux/objet_porte.gd")
+const Porteur := preload("res://scripts/lieux/porteur.gd")
+const Matieres := preload("res://scripts/lieux/matieres_pierre.gd")
+const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
+const Signes := preload("res://scripts/lieux/signes_duel.gd")
+const BarreBoss := preload("res://scripts/barre_boss.gd")
+const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const Effets := preload("res://scripts/effets_sorts.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
+const LANCE := "res://assets/lieux/orages/lance.glb"
+const BLEU := Color(0.62, 0.74, 1.0)
+const PIERRES := 9
+const LANCES := 4
+const HAUT_DE_LANCE := 2.35
+
+var gardien: Gardien
+var lances: Array[Node3D] = []
+## L'éclair qui se prépare : {point, rayon, sur, reste}, {} s'il n'y en a pas.
+var zone := {}
+## La lance fichée dans le gardien, ou null.
+var fichee: Node3D
+
+var _nuage: Nuage
+var _barre: BarreBoss
+var _pierres: Array[Node3D] = []
+var _prochaine := 2.0
+var _rang := 0
+var _plantee: Node3D         # la dernière plantée par le héros : la foudre la veut
+var _froid := {}             # lance -> secondes avant qu'on puisse la reprendre
+var _porte_depuis := 0.0
+var _coups_restants := 0     # ceux qui tomberont encore dans la fente
+var _signe: Node3D
+var _cailloux: CPUParticles3D
+var _porteur: Node
+
+
+func _preparer() -> void:
+	for i in PIERRES:
+		var pierre := PierreLevee.new()
+		pierre.haut_m = 3.4 + 2.2 * fmod(i * 0.62, 1.0)
+		_poser(pierre, Vector2.from_angle(i * TAU / PIERRES + 0.2) * float(fiche["pierres_m"]))
+		pierre.rotation.y = i * 1.7
+		_pierres.append(pierre)
+	for i in LANCES:
+		var lance := ObjetPorte.creer("lance_orage", _forger())
+		add_child(lance)
+		lances.append(lance)
+	_replanter()
+	_barre = BarreBoss.new()
+	add_child(_barre)
+	_cailloux = _soulever_les_cailloux()
+	_lever_l_orage()
+
+
+# Le gardien de pierre et son nuage. Refait par la commande d'essai après une victoire.
+func _lever_l_orage() -> void:
+	for ancien in [gardien, _nuage]:
+		if is_instance_valid(ancien):
+			ancien.queue_free()
+	gardien = GardienScene.instantiate()
+	_poser(gardien, Vector2.ZERO)
+	gardien.centre = gardien.global_position
+	gardien.chercher_une_lance = _lance_a_arracher
+	gardien.fait.connect(_sur_un_fait)
+	gardien.vaincu.connect(_sur_victoire)
+	gardien.personnage.pv_change.connect(func(pv: int, _maximum: int) -> void: _barre.actualiser(pv))
+	_nuage = Nuage.new()
+	_nuage.rayon_m = float(fiche["nuage"]["rayon_m"])
+	_nuage.position.y = float(fiche["nuage"]["haut_m"])
+	add_child(_nuage)
+
+
+func _forger() -> Node3D:
+	var modele: Node3D = (load(LANCE) as PackedScene).instantiate()
+	Matieres.habiller(modele)
+	return modele
+
+
+func _entrer_dans(nouvelle: String, avant: String) -> void:
+	match nouvelle:
+		"orage":
+			_retirer_l_annonce()
+			if avant == "calme":
+				_lever_l_orage()
+				_replanter()
+		"combat":
+			_barre.definir(gardien.personnage.obtenir_nom(), gardien.pv_max)
+			_barre.actualiser(gardien.personnage.obtenir_pv())
+			_barre.visible = true
+			gardien.commencer(heros)
+		"calme":
+			_retirer_l_annonce()
+			_barre.visible = false
+			_nuage.pleuvoir(false)
+			_nuage.se_dechirer(8.0 if avant == "combat" else 0.0)
+			if avant != "combat":
+				gardien.queue_free()
+				gardien = null  # déjà vaincu dans cette partie
+
+
+func _vivre(delta: float) -> void:
+	if etape == "calme":
+		return
+	for lance: Node3D in _froid.keys():
+		_froid[lance] -= delta
+		if _froid[lance] <= 0.0:
+			_froid.erase(lance)
+			lance.prenable = true
+	_ecouter_le_porteur()
+	_nuage.pleuvoir(distance_du_heros() < float(fiche["nuage"]["rayon_m"]) * 1.6)
+	if etape == "orage" and heros != null and (distance_du_heros() < float(fiche["reveil_m"]) or _en_main() != null) \
+			and distance_du_heros() < float(fiche["rayon_m"]) and s_engager():
+		passer_a("combat")
+	_porte_depuis = _porte_depuis + delta if _en_main() != null else 0.0
+	_faire_l_orage(delta)
+
+
+func _se_relacher(issue: String) -> void:
+	_barre.visible = false
+	_oublier_les_lances()
+	if issue == GAGNE:
+		passer_a("calme")
+		return
+	gardien.cesser()
+	_replanter()
+	passer_a("orage")
+
+
+func _sur_victoire() -> void:
+	_nuage.luire()
+	CorpsBoss.recompenser(gardien, gardien.personnage.obtenir_nom(), fiche["pieces"], tirage)
+	se_degager(GAGNE)
+
+
+func _sur_un_fait(quoi: String, coup: String) -> void:
+	regle(("%s %s" % [coup, quoi]).strip_edges() if quoi in ["touche", "evite"] else quoi)
+
+
+# --- Les lances -----------------------------------------------------------------------
+
+func _replanter() -> void:
+	for i in lances.size():
+		var ou := Vector2.from_angle(i * TAU / LANCES + 0.55) * float(fiche["lances_m"])
+		lances[i].se_poser(to_global(Vector3(ou.x, _au_sol(ou), ou.y)), i * 1.9)
+		lances[i].prenable = true
+	_froid.clear()
+
+
+func _oublier_les_lances() -> void:
+	if _en_main() != null:
+		_porteur.lacher()
+	if fichee != null:
+		_faire_tomber_de_la_fente()
+	_plantee = null
+	_porte_depuis = 0.0
+
+
+# Le héros n'a un Porteur qu'à sa première lance.
+func _ecouter_le_porteur() -> void:
+	if is_instance_valid(_porteur) or heros == null:
+		return
+	_porteur = heros.get_node_or_null(Porteur.NOM)
+	if _porteur != null:
+		_porteur.pose.connect(_sur_pose)
+
+
+func _en_main() -> Node3D:
+	if not is_instance_valid(_porteur):
+		return null
+	var objet: Node3D = _porteur.porte()
+	return objet if objet in lances else null
+
+
+# Plantée ou lancée : la foudre la veut. À la fin, lancée sur lui, elle reste dans sa fente.
+func _sur_pose(objet: Node3D, point: Vector3) -> void:
+	if not objet in lances:
+		return
+	if etape == "combat" and _a_plat(point, gardien.global_position) < float(fiche["fente_m"]) and sa_roche_est_fendue():
+		_ficher(objet)
+		return
+	_plantee = objet
+	if etape == "combat":
+		_retirer_l_annonce()
+		_prochaine = 0.0
+
+
+## Au dernier tiers, sa roche ne se referme plus tout à fait.
+func sa_roche_est_fendue() -> bool:
+	return gardien.part_de_vie() <= float(fiche["fente_sous"])
+
+
+func _ficher(lance: Node3D) -> void:
+	fichee = lance
+	lance.prenable = false
+	lance.reparent(gardien.modele_racine)
+	lance.global_position = gardien.global_position + Vector3.UP * 3.1
+	lance.global_basis = Basis(Vector3.UP, tirage.randf() * TAU) * Basis(Vector3.RIGHT, 0.5)
+	_coups_restants = int(fiche["fente_coups"])
+	_retirer_l_annonce()
+	_prochaine = 0.0
+	regle("lance dans la fente")
+
+
+func _faire_tomber_de_la_fente() -> void:
+	var lance := fichee
+	fichee = null
+	lance.reparent(self)
+	var cote := Vector2.from_angle(tirage.randf() * TAU) * 3.0
+	var ici := to_local(gardien.global_position) + Vector3(cote.x, 0.0, cote.y)
+	lance.se_poser(to_global(Vector3(ici.x, _au_sol(Vector2(ici.x, ici.z)), ici.z)), tirage.randf() * TAU)
+	lance.prenable = true
+
+
+# Celle qui est la plus près de lui, si personne ne la tient.
+func _lance_a_arracher() -> Node3D:
+	var choisie: Node3D = null
+	for lance in lances:
+		if lance.libre() and lance.prenable and lance != zone.get("sur") and (choisie == null
+				or lance.global_position.distance_to(gardien.global_position) < choisie.global_position.distance_to(gardien.global_position)):
+			choisie = lance
+	return choisie
+
+
+# --- L'orage --------------------------------------------------------------------------
+
+func _faire_l_orage(delta: float) -> void:
+	if not zone.is_empty():
+		_preparer_l_eclair(delta)
+		return
+	_prochaine -= delta
+	if _prochaine > 0.0 and not _elle_le_cherche():
+		return
+	var sur := _choisir()
+	if sur == null:
+		return
+	var orage: Dictionary = fiche["foudre"]
+	var annonce := float(orage["annonce_s"])
+	if sur == fichee:
+		annonce = float(orage["fente_s"])
+	elif sur == heros:
+		annonce = float(orage["porteur_s"])
+	zone = {"sur": sur, "point": _pied_de(sur), "rayon": float(orage["rayon_m"]), "reste": annonce, "annonce": annonce}
+	_signe = Signes.esquiver(self, {"forme": "rond", "portee_m": zone["rayon"]}, zone["point"], Vector3.FORWARD)
+	_cailloux.emitting = true
+	annoncee.emit(zone)
+
+
+# Au dernier tiers, porter la lance attire la foudre sans attendre son tour.
+func _elle_le_cherche() -> bool:
+	return etape == "combat" and _porte_depuis > float(fiche["foudre"]["porteur_apres_s"]) and sa_roche_est_fendue()
+
+
+func _choisir() -> Node3D:
+	if fichee != null:
+		return fichee
+	if etape == "combat" and _en_main() != null and sa_roche_est_fendue():
+		return heros if _elle_le_cherche() else null
+	if _plantee != null and _plantee.libre():
+		return _plantee
+	# Chacune son tour : les lances d'abord, elles dépassent en fer ; les pierres entre deux.
+	var toutes: Array[Node3D] = []
+	for i in PIERRES:
+		if i < lances.size() and lances[i].libre() and lances[i].prenable:
+			toutes.append(lances[i])
+		if etape == "orage":
+			toutes.append(_pierres[i])
+	if toutes.is_empty():
+		return null
+	_rang = (_rang + 1) % toutes.size()
+	return toutes[_rang]
+
+
+func _pied_de(sur: Node3D) -> Vector3:
+	var ici := gardien.global_position if sur == fichee else sur.global_position
+	var y: Variant = sol(ici)
+	return Vector3(ici.x, y if y != null else ici.y, ici.z)
+
+
+# L'air crépite, les cailloux se soulèvent. Sur celui qui la porte, l'annonce le suit jusqu'à
+# la dernière demi-seconde : il a le temps de lancer, puis de s'écarter.
+func _preparer_l_eclair(delta: float) -> void:
+	var sur: Variant = zone["sur"]
+	if not is_instance_valid(sur) or sur == heros and _en_main() == null or sur in lances and sur != fichee and not sur.libre():
+		_retirer_l_annonce()
+		_prochaine = 0.6
+		return
+	zone["reste"] -= delta
+	if sur == fichee or sur == heros and zone["reste"] > 0.5:
+		zone["point"] = _pied_de(sur)
+		if is_instance_valid(_signe):
+			_signe.global_position = zone["point"]
+	_cailloux.global_position = zone["point"]
+	if is_instance_valid(_signe):
+		_signe.suivre(1.0 - zone["reste"] / zone["annonce"])
+	if tirage.randf() < delta * 9.0:
+		var bout := _haut_de(sur)
+		Effets.etincelle(self, bout)
+	if zone["reste"] <= 0.0:
+		_tomber()
+
+
+func _haut_de(sur: Node3D) -> Vector3:
+	if sur in _pierres:
+		return sur.global_position + Vector3.UP * sur.haut_m
+	if sur == fichee:
+		return gardien.global_position + Vector3.UP * 4.6
+	return sur.global_position + Vector3.UP * (2.2 if sur == heros else HAUT_DE_LANCE)
+
+
+func _tomber() -> void:
+	var sur: Node3D = zone["sur"]
+	var finie := zone
+	var touches := []
+	var ou: Vector3 = zone["point"]
+	FoudreDuCiel.tomber(self, _nuage.global_position + Vector3(tirage.randf_range(-6.0, 6.0), -2.0, tirage.randf_range(-6.0, 6.0)), ou, BLEU)
+	_nuage.luire()
+	get_node("/root/Sons").jouer("foudre", ou)
+	if etape == "combat" and _a_plat(ou, gardien.global_position) < zone["rayon"] + gardien.rayon_corps:
+		touches.append(gardien)
+		gardien.foudroyer(float(fiche["foudre"]["fend_s"]))
+	if heros != null and _a_plat(ou, heros.global_position) < zone["rayon"] and absf(heros.global_position.y - ou.y) < 4.0:
+		touches.append(heros)
+		_foudroyer_le_heros()
+	_retirer_l_annonce(true)
+	_prochaine = float(fiche["foudre"]["combat_s" if etape == "combat" else "seule_s"])
+	if sur in lances:
+		if sur == _plantee:
+			_plantee = null
+		if sur == fichee:
+			_coups_restants -= 1
+			_prochaine = float(fiche["foudre"]["fente_s"])
+			if _coups_restants <= 0:
+				_faire_tomber_de_la_fente()
+		if sur != fichee:
+			sur.prenable = false
+			_froid[sur] = float(fiche["foudre"]["brule_s"])
+	tombee.emit(finie, touches)
+
+
+func _foudroyer_le_heros() -> void:
+	var combat := heros.get_node("CombatJoueur")
+	get_node("/root/Debug").annoncer_attaque(gardien if is_instance_valid(gardien) else self, "la foudre")
+	regle("foudre reçue")
+	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
+	combat.recevoir_degats(roundi(maximum * RegleDegats.avant_armure(float(gardien.regles["fautes"]["majeure"]),
+		gardien.rarete_de_reference())), true, "la foudre")
+
+
+func _retirer_l_annonce(elle_tombe := false) -> void:
+	zone = {}
+	if _cailloux != null:
+		_cailloux.emitting = false
+	if is_instance_valid(_signe):
+		_signe.lacher(self, elle_tombe)
+	_signe = null
+
+
+func _soulever_les_cailloux() -> CPUParticles3D:
+	var grains := CPUParticles3D.new()
+	grains.emitting = false
+	grains.amount = 40
+	grains.lifetime = 1.4
+	grains.local_coords = false
+	grains.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	grains.emission_sphere_radius = float(fiche["foudre"]["rayon_m"]) * 0.8
+	grains.direction = Vector3.UP
+	grains.spread = 8.0
+	grains.gravity = Vector3(0.0, 0.5, 0.0)
+	grains.initial_velocity_min = 0.3
+	grains.initial_velocity_max = 1.0
+	grains.angular_velocity_max = 120.0
+	grains.scale_amount_min = 0.4
+	grains.scale_amount_max = 1.4
+	var caillou := BoxMesh.new()
+	caillou.size = Vector3(0.09, 0.06, 0.08)
+	var gris := StandardMaterial3D.new()
+	gris.albedo_color = Color(0.3, 0.29, 0.28)
+	gris.roughness = 1.0
+	caillou.material = gris
+	grains.mesh = caillou
+	add_child(grains)
+	return grains
+
+
+# --- Places ---------------------------------------------------------------------------
+
+func _poser(noeud: Node3D, ou: Vector2) -> void:
+	add_child(noeud)
+	noeud.position = Vector3(ou.x, _au_sol(ou), ou.y)
+
+
+# La hauteur du sol à cette place du lieu, dans son repère.
+func _au_sol(ou: Vector2) -> float:
+	var y: Variant = sol(to_global(Vector3(ou.x, 0.0, ou.y)))
+	return 0.0 if y == null else y - global_position.y
+
+
+static func _a_plat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()

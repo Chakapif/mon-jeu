@@ -83,6 +83,7 @@
 	"heros_rodeur": true,
 	"heros_realiste": true,
 	"meteorites": true,
+	"lieu_orages": true,
 	"lieu_duelliste": true,
 	"lieu_sorcier": true,
 	"geants_vague": true,
