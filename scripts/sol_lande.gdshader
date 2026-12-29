@@ -19,6 +19,8 @@ uniform vec4 reglage_c = vec4(1.0);  // chemin : la même image que la terre, pl
 uniform vec4 reglage_r = vec4(1.0);
 uniform float part_b = 0.5;
 uniform float relief = 0.9;
+uniform vec3 herbe_loin = vec3(0.17, 0.13, 0.08); // couleur moyenne de l'herbe
+uniform float herbe_fin = 28.0; // là où s'arrête le tapis d'herbe (m)
 uniform float lueur = 0.0;     // part de la couleur gardée à l'ombre
 varying vec3 monde;
 varying vec3 nm;
@@ -66,6 +68,9 @@ void fragment() {
 		col = mix(col, regler(ir, reglage_r) * mix(0.7, 1.25, large), kr);
 		rel = mix(rel, (texture(relief_r, pr).xyz * 2.0 - 1.0) * 1.3, kr);
 	}
+	// au-delà du tapis d'herbe, le sol prend la couleur de l'herbe : la plaine ne change pas de teinte
+	float au_loin = smoothstep(herbe_fin * 0.45, herbe_fin, length(VERTEX)) * m.g * (1.0 - m.r);
+	col = mix(col, herbe_loin * mix(0.7, 1.3, large * 0.5 + large2 * 0.5), au_loin * 0.8);
 	ALBEDO = col;
 	EMISSION = col * lueur;
 	ROUGHNESS = 1.0;
