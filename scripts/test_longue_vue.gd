@@ -174,7 +174,7 @@ func _droit(enfonce: bool, ou := Vector2(640, 300)) -> void:
 	Input.flush_buffered_events()
 
 
-# Vise au grossissement demandé, et attend que la caméra soit arrivée et le décor relevé.
+# Vise au grossissement demandé, et attend que la caméra soit arrivée.
 func _viser(crans := 0.0) -> void:
 	_vue._cran = crans
 	_droit(true)
@@ -817,7 +817,10 @@ func _tester_releve_etale() -> void:
 	_vue.reglages["releve_ms_par_image"] = 0.5
 	_vue._cran = 0.0
 	_droit(true)
-	await process_frame
+	for i in 120:
+		await process_frame
+		if _vue.est_ouverte():
+			break
 	var au_debut: int = _vue._decor.size()
 	_verifier(_vue.est_ouverte() and not _vue._a_relever.is_empty(), "la visée est ouverte avant la fin du relevé (%d dessins)" % au_debut)
 	await _viser()
