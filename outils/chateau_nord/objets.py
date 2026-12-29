@@ -33,7 +33,7 @@ OBJETS = {
 }
 
 # nom : la couleur du cuir qui remplace la peinture ; les images dont le nom contient « trim » sont du fer.
-REPEINTS = {"ecu": (0.28, 0.20, 0.145)}
+REPEINTS = {"ecu": (0.21, 0.17, 0.135)}
 
 
 def preparer(source, nom):
@@ -79,7 +79,7 @@ def preparer(source, nom):
 			gris = pixels[:, :3] @ np.array([0.3, 0.59, 0.11])
 			pixels[:, :3] = (gris[:, None] + (pixels[:, :3] - gris[:, None]) * couleur) * clarte
 			if nom in REPEINTS and "trim" not in image.name:
-				pixels[:, :3] = np.array(REPEINTS[nom]) * (0.55 + 0.75 * gris[:, None])
+				pixels[:, :3] = np.array(REPEINTS[nom]) * (0.7 + 0.3 * gris[:, None])
 			image.pixels[:] = pixels.ravel()
 			image.update()
 	bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE, nom + ".glb"), export_format="GLB", use_selection=False,
