@@ -152,6 +152,33 @@ def un_seul_halo(f):
     assert all(q['index']<len(j['textures']) for m in j['materials'] for q in (*[v for v in m.values() if isinstance(v,dict) and 'index' in v],*[v for v in m.get('pbrMetallicRoughness',{}).values() if isinstance(v,dict) and 'index' in v]))
     m.pop('emissiveFactor',None); m.pop('emissiveTexture',None); m['extensions']={'KHR_materials_unlit':{}}; m['pbrMetallicRoughness']={'baseColorFactor':[1,1,1,1],'baseColorTexture':{'index':m['pbrMetallicRoughness']['baseColorTexture']['index']},'metallicFactor':0,'roughnessFactor':1}; j['extensionsUsed']=sorted({*j['extensionsUsed'],'KHR_materials_unlit'})   # une lueur : ni ombre ni reflet du ciel
     s=json.dumps(j,separators=(',',':')).encode(); s+=b' '*(-len(s)%4); r=b[20+k:]; open(f,'wb').write(b'glTF'+(2).to_bytes(4,'little')+(20+len(s)+len(r)).to_bytes(4,'little')+len(s).to_bytes(4,'little')+b'JSON'+s+r)
+def centrer(f):
+    """Certains gestes de KayKit posent tout le corps à côté de sa place. Sur ces grands corps, il glisserait d'un coup au changement de geste : chaque geste part du même endroit que la pose de repos."""
+    import json
+    b=bytearray(open(f,'rb').read()); k=int.from_bytes(b[12:16],'little'); j=json.loads(b[20:20+k]); o=20+k+8; N=j['nodes']; P={c:i for i,n in enumerate(N) for c in n.get('children',[])}; h=next(i for i,n in enumerate(N) if n.get('name')=='hips'); chaine=[h]; vus={}
+    while chaine[-1] in P: chaine.append(P[chaine[-1]])
+    def mat(q): x,y,z,w=q; return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
+    def cles(a,i,quoi):   # les valeurs d'un os dans un geste : on écrit directement dans le fichier
+        s=next((a['samplers'][c['sampler']] for c in a['channels'] if c['target'].get('node')==i and c['target']['path']==quoi),None)
+        if s is None: return None,None
+        q=j['accessors'][s['output']]; v=j['bufferViews'][q['bufferView']]; assert q['componentType']==5126 and s.get('interpolation')!='CUBICSPLINE' and 'byteStride' not in v; n=3 if quoi=='translation' else 4
+        return s['output'],np.frombuffer(b,'<f4',q['count']*n,o+v.get('byteOffset',0)+q.get('byteOffset',0)).reshape(-1,n)
+    def depart(a):   # place du bassin à la première image, et le tour de chaque parent
+        v=np.zeros(3); tours={}
+        for i in chaine:
+            t=r=None
+            if a: t,r=cles(a,i,'translation')[1],cles(a,i,'rotation')[1]
+            v=mat(N[i].get('rotation',(0,0,0,1)) if r is None else r[0])@v+np.array(N[i].get('translation',(0,0,0)) if t is None else t[0])
+        M=np.eye(3)
+        for i in chaine[:0:-1]: r=cles(a,i,'rotation')[1] if a else None; M=M@mat(N[i].get('rotation',(0,0,0,1)) if r is None else r[0])
+        return v,M
+    repos=depart(None)[0]
+    for a in j['animations']:
+        v,M=depart(a); d=(v-repos)*[1,0,1]; s,K=cles(a,h,'translation')
+        if np.hypot(d[0],d[2])<.005 or K is None: continue
+        assert s not in vus,(a['name'],vus.get(s)); vus[s]=a['name']; q=j['accessors'][s]; K=(K-M.T@d).astype('<f4'); p=o+j['bufferViews'][q['bufferView']].get('byteOffset',0)+q.get('byteOffset',0); b[p:p+K.nbytes]=K.tobytes(); print('CENTRE',a['name'],(d*100).round().tolist())
+        if 'min' in q: q['min'],q['max']=K.min(0).tolist(),K.max(0).tolist()
+    s=json.dumps(j,separators=(',',':')).encode(); s+=b' '*(-len(s)%4); r=bytes(b[20+k:]); open(f,'wb').write(b'glTF'+(2).to_bytes(4,'little')+(20+len(s)+len(r)).to_bytes(4,'little')+len(s).to_bytes(4,'little')+b'JSON'+s+r)
 def exporter(r):
     global ROLE; ROLE=r
     t0=time.time(); arc=r=='archer'; rep,par,hz,R=releve(KKS,COMMUN+([] if arc else CLIPS[r]))
@@ -211,7 +238,7 @@ def exporter(r):
         tr.mute=True
     for pb in arm.pose.bones: pb.rotation_quaternion=(1,0,0,0); pb.location=(0,0,0); pb.scale=(1,1,1)
     s=R_+f'sorties/{NOMS[r]}.glb'; bpy.ops.export_scene.gltf(filepath=s,export_format='GLB',export_animations=True,export_animation_mode='NLA_TRACKS',export_image_format='WEBP',export_image_quality=88,export_optimize_animation_size=True,export_yup=True,export_def_bones=False,export_all_influences=False)
-    un_seul_halo(s); B=V*taille; print('BOITE pose T',B.min(0).round(2),B.max(0).round(2)); print('EXPORTE',s,os.path.getsize(s)//1024,'Ko','triangles',len(F),'taille',taille,round(time.time()-t0),'s',flush=True)
+    un_seul_halo(s); centrer(s); B=V*taille; print('BOITE pose T',B.min(0).round(2),B.max(0).round(2)); print('EXPORTE',s,os.path.getsize(s)//1024,'Ko','triangles',len(F),'taille',taille,round(time.time()-t0),'s',flush=True)
 for r in ARG:
     try: exporter(r)
     except Exception: print('RATE',r); traceback.print_exc()
