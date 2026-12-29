@@ -372,7 +372,7 @@ func _fuite() -> void:
 	var la: Array = du_lac.filter(func(p) -> bool: return is_instance_valid(p.noeud))
 	_verifier(du_lac.size() >= 3 and la.size() >= 3, "%d squelettes postés au bord du lac, %d en vue" % [du_lac.size(), la.size()])
 	var joueur := root.get_node("Joueur")
-	var experience: Variant = [joueur.personnage.niveau, joueur.personnage.experience, joueur.inventaire.pieces]
+	var experience: Variant = [joueur.personnage.obtenir_niveau(), joueur.personnage.obtenir_experience(), joueur.inventaire.pieces]
 	_attaques.etape = 1
 	_attaques.reprendre(0.0)
 	_evenement._regler_la_vie(_boss)
@@ -392,7 +392,7 @@ func _fuite() -> void:
 	_verifier(_duel.mene() and restent.is_empty(), "25 s après, plus aucun squelette à moins de %d m du lac (%d)" % [rayon, restent.size()])
 	_verifier(disparus_pres == 0, "aucun n'a disparu sous les yeux du joueur (%d)" % disparus_pres)
 	_verifier(du_lac.all(func(p) -> bool: return p.vivant), "aucun n'est compté comme mort")
-	_verifier(experience == [joueur.personnage.niveau, joueur.personnage.experience, joueur.inventaire.pieces], "ils ne laissent ni expérience ni argent")
+	_verifier(experience == [joueur.personnage.obtenir_niveau(), joueur.personnage.obtenir_experience(), joueur.inventaire.pieces], "ils ne laissent ni expérience ni argent")
 	# Le combat s'arrête : ils reviennent, mais pas sur le joueur.
 	_boss.subir_degats(100000000)
 	_heros.global_position = la[0].transforme.origin + Vector3.UP * 0.2
