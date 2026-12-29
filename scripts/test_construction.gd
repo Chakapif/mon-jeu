@@ -360,9 +360,14 @@ func _tester_la_pose() -> void:
 		await _clic(_vers(case))
 	_verifier(_maison.plan.pieces.size() == 16 and _sac.compter("buche") == 0, "4 toits, le sac est vide")
 	_verifier(_maison.plan.fermees().size() == 4, "la maison est close")
-	_verifier(_maison._dessins[Maison.MUR].multimesh.instance_count == 7
-		and _maison._dessins[Maison.POTEAU].multimesh.instance_count == 8 and _maison._toit.mesh.get_surface_count() == 2,
-		"tout est dessiné : murs, poteaux, toit")
+	# Les murs ont plusieurs formes (habits_maison.json) : on les compte ensemble.
+	var fiche: Dictionary = _maison.habits.fiche
+	var murs := 0
+	for modele: String in _maison._dessins:
+		murs += _maison._dessins[modele].multimesh.instance_count if modele in fiche["mur"] else 0
+	_verifier(murs == 7 and _maison._dessins[fiche["porte"]].multimesh.instance_count == 1
+		and _maison._dessins[fiche["poteau"]].multimesh.instance_count == 8 and _maison._toit.mesh.get_surface_count() == 3,
+		"tout est dessiné : murs, porte, poteaux, toit")
 	var plein: float = _chantier.reglages["pieces_max"]
 	_sac.ajouter("buche", 2)
 	_chantier.reglages["pieces_max"] = 16

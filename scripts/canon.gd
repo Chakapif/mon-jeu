@@ -12,6 +12,8 @@ extends Node3D
 
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/canon.json"
+## Le modèle réaliste (habits_canon.gd), posé si son système est allumé.
+const HABITS := "res://scenes/canon_realiste.tscn"
 ## Le dessus du canon (m), où le héros caché reste assis.
 const SELLE := 1.65
 ## Tant qu'un nœud est dans ce groupe, Échap n'ouvre pas le menu (menu_pause.gd).
@@ -42,6 +44,7 @@ var permis := false
 var _joueur: CharacterBody3D
 var _zoom := 0.0
 var _f_a_servi := false
+var _habits: Node3D  # null : le modèle d'origine
 
 @onready var _tourelle: Node3D = $Tourelle
 @onready var _fut: Node3D = $Tourelle/Fut
@@ -62,6 +65,11 @@ func _ready() -> void:
 	_points.multimesh = _points.multimesh.duplicate()
 	_points.multimesh.instance_count = int(reglages["points_max"])
 	_montrer(false)
+	if Catalogue.systeme_actif("canon_realiste"):
+		_habits = (load(HABITS) as PackedScene).instantiate()
+		_tourelle.add_child(_habits)
+		_habits.position.y = -_tourelle.position.y
+		_fut.get_node("Modele").visible = false
 	_orienter()
 
 
@@ -159,8 +167,11 @@ func tirer() -> void:
 	vol.tirer(vitesse)
 	if place != Vector3.INF:
 		vol.point_de_depart = place  # sur le sol, pas dans le fût
-	for effet: CPUParticles3D in [$Tourelle/Fut/Bouche/Fumee, $Tourelle/Fut/Bouche/Eclats]:
-		effet.restart()
+	if _habits != null:
+		_habits.tirer()
+	else:
+		for effet: CPUParticles3D in [$Tourelle/Fut/Bouche/Fumee, $Tourelle/Fut/Bouche/Eclats]:
+			effet.restart()
 	_jouer("canon")
 	var recul := create_tween()
 	recul.tween_property(_fut, "position:z", -0.25, 0.06)
@@ -199,6 +210,8 @@ func _sensibilite() -> float:
 func _orienter() -> void:
 	_tourelle.global_rotation = Vector3(0.0, lacet, 0.0)
 	_fut.rotation.x = -deg_to_rad(angle)
+	if _habits != null:
+		_habits.orienter(angle)
 
 
 func _process(_delta: float) -> void:

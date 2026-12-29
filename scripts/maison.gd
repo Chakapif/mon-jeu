@@ -5,13 +5,15 @@ extends Node3D
 ## Elle montre les pièces, arrête les gens et les tirs, et prévient la carte des
 ## chemins des ennemis. Qui a le droit de poser quoi : construction.gd.
 ##
-## Pièces : kit « maison-modulaire » de Quaternius (assets/), agrandi 4/3 fois. Le
+## Pièces : kit « maison-modulaire » de Quaternius (assets/), agrandi 4/3 fois, ou
+## celles de habits_maison.gd sur la carte d'essai : même grille, mêmes collisions. Le
 ## toit et le soubassement prennent la forme de la maison : ils sont calculés ici,
 ## car les toits du kit ne vont qu'avec des maisons de tailles fixes.
 
 const Plan := preload("res://scripts/plan_maison.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Habits := preload("res://scripts/habits_maison.gd")
 const PORTE := preload("res://scenes/porte_battante.tscn")
 const SOL := "res://assets/quaternius/maison-modulaire/Floor_WoodDark.gltf"
 const MUR := "res://assets/quaternius/maison-modulaire/Wall_UnevenBrick_Straight.gltf"
@@ -41,11 +43,14 @@ const EVASEMENT := 1.43        # 35°
 const ATTENTE_CHEMINS := 1.0   # s sans changement avant de refaire les chemins
 
 var plan := Plan.new()
+## Null : le kit de Quaternius.
+var habits: Habits = Habits.choisir()
 
 static var _maillages := {}
 
 var _dessins := {}  # modèle -> MultiMeshInstance3D
 var _toit: MeshInstance3D
+var _toit_dessine := 0  # empreinte de ses triangles
 var _soubassement: MeshInstance3D
 var _corps := {}    # place -> StaticBody3D
 var _fermees := {}
@@ -59,19 +64,23 @@ func _init() -> void:
 func _ready() -> void:
 	add_to_group("batiments_ouverts")  # ennemi.gd et vagues.gd appellent porte()
 	add_to_group("constructions")      # navigation_ennemis.gd
-	for modele: String in [SOL, MUR, MUR_PORTE, CADRE, POTEAU]:
+	for modele: String in habits.modeles() if habits != null else [SOL, MUR, MUR_PORTE, CADRE, POTEAU]:
 		var dessin := MultiMeshInstance3D.new()
 		dessin.multimesh = MultiMesh.new()
 		dessin.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		dessin.multimesh.mesh = maillage(modele)
+		dessin.multimesh.mesh = habits.maillage(modele) if habits != null else maillage(modele)
 		add_child(dessin)
 		_dessins[modele] = dessin
-	var tuiles := StandardMaterial3D.new()
-	tuiles.normal_enabled = true
-	for texture: String in TUILES:
-		tuiles.set(texture, load(TUILES[texture]))
-	_toit = _surface([tuiles, _matiere("MI_WoodTrim")])
-	_soubassement = _surface([_matiere("MI_UnevenBrick")])
+	if habits != null:
+		_toit = _surface(habits.matieres_du_toit())
+		_soubassement = _surface([habits.matiere("muret")])
+	else:
+		var tuiles := StandardMaterial3D.new()
+		tuiles.normal_enabled = true
+		for texture: String in TUILES:
+			tuiles.set(texture, load(TUILES[texture]))
+		_toit = _surface([tuiles, _matiere("MI_WoodTrim")])
+		_soubassement = _surface([_matiere("MI_UnevenBrick")])
 	redessiner()
 
 
@@ -151,9 +160,14 @@ static func _matiere(nom: String) -> Material:
 
 
 ## Où se dessine une pièce posée à cette place, sur un sol à la hauteur [param y].
-static func repere(ou: Vector3i, tour: int, y: float) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, tour * PI / 2.0).scaled(Vector3.ONE * ECHELLE),
+func repere(ou: Vector3i, tour: int, y: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, tour * PI / 2.0).scaled(Vector3.ONE * (1.0 if habits != null else ECHELLE)),
 		Plan.centre(ou) + Vector3.UP * y)
+
+
+## Le dessin de ce mur ou de cette porte à cette place, pour l'aperçu.
+func apercu(piece: String, ou: Vector3i) -> Mesh:
+	return habits.maillage(habits.modele_de(piece, ou)) if habits != null else maillage(MODELES[piece][0])
 
 
 func _dessiner_les_pieces() -> void:
@@ -166,13 +180,16 @@ func _dessiner_les_pieces() -> void:
 		if ou.z == Plan.TOIT:
 			continue
 		var y: float = plan.niveau(ou)
-		for modele: String in MODELES[piece["piece"]]:
+		for modele: String in [habits.modele_de(piece["piece"], ou)] if habits != null else MODELES[piece["piece"]]:
 			reperes[modele].append(repere(ou, piece["tour"], y))
 		if ou.z != Plan.SOL:
 			for bout: Vector2i in [Vector2i.ZERO, Vector2i.DOWN if ou.z == Plan.BORD_X else Vector2i.RIGHT]:
 				poteaux[Vector2i(ou.x, ou.y) + bout] = y
 	var gros := Vector3(GROSSEUR_POTEAU, 1.0, GROSSEUR_POTEAU) * ECHELLE
 	for coin: Vector2i in poteaux:
+		if habits != null:
+			reperes[habits.fiche["poteau"]].append(habits.repere_poteau(coin, poteaux[coin]))
+			continue
 		reperes[POTEAU].append(Transform3D(Basis.from_scale(gros),
 			Vector3(coin.x * Plan.CASE, poteaux[coin], coin.y * Plan.CASE)))
 	for modele: String in _dessins:
@@ -229,6 +246,9 @@ func _soubassement_de(st: SurfaceTool, case: Vector2i, piece: Dictionary, dessus
 		if plan.a_un_sol(case + cotes[i]):
 			continue
 		var j := (i + 1) % 4
+		if habits != null and not dessus_aussi:
+			habits.pente(st, [p[i], p[j]], [p[4 + i], p[4 + j]])
+			continue
 		var vers := Vector3(cotes[i].x, 0.5, cotes[i].y)
 		var long := Vector3(absf(cotes[i].y), 0.0, absf(cotes[i].x))
 		var uv := func(q: Vector3) -> Vector2: return Vector2(q.dot(long), -q.y * 1.75) / 2.7
@@ -243,6 +263,8 @@ func _finir(vue: MeshInstance3D, surfaces: Array) -> void:
 	var forme := ArrayMesh.new()
 	for i in surfaces.size():
 		var st: SurfaceTool = surfaces[i]
+		if habits != null:
+			st.generate_normals()
 		st.generate_tangents()
 		st.commit(forme)
 		forme.surface_set_material(i, vue.get_meta("matieres")[i])
@@ -314,6 +336,13 @@ static func _debord(autour: Array) -> Vector2:
 
 
 func _dessiner_le_toit() -> void:
+	if habits != null:
+		var triangles := _toit_en_place()
+		if triangles.hash() != _toit_dessine:  # poser un mur ne refait pas le toit
+			_toit_dessine = triangles.hash()
+			var surfaces := habits.dessiner_le_toit(triangles, self)
+			_finir(_toit, surfaces if not triangles.is_empty() else [])
+		return
 	var tuiles := SurfaceTool.new()
 	var planches := SurfaceTool.new()
 	tuiles.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -405,6 +434,10 @@ func _poser_les_corps() -> void:
 				var battant := PORTE.instantiate()
 				battant.ouverture = PASSAGE
 				battant.position.z = -EPAISSEUR_MUR / 2.0
+				if habits != null:
+					battant.battant = habits.maillage(habits.fiche["battant"])
+					battant.epaisseur = 1.0
+					corps.add_child(habits.lanterne())
 				battant.set_meta("place", ou)
 				corps.add_child(battant)
 		add_child(corps)
