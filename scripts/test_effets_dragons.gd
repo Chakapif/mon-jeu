@@ -53,6 +53,8 @@ func _lancer() -> void:
 	await _attaque_coupee()
 	_etape = "mur de feu"
 	_mur_de_feu()
+	_etape = "flaque"
+	_flaque_variee()
 	_etape = "brèche dans un mur"
 	await _breche()
 	_etape = "rayon et griffes"
@@ -387,6 +389,34 @@ func _mur_de_feu() -> void:
 	_verifier(apres.libre() and not apres.allure.visible, "mur éteint : plus rien à l'écran")
 	avant.queue_free()
 	apres.queue_free()
+
+
+# Une flaque prend d'un coup : ses flammes ne sont pas pour autant toutes pareilles.
+func _flaque_variee() -> void:
+	var arc := Arc.new()
+	arc.allure = (load("res://scripts/effets_dragons/mur.gd") as GDScript).new()
+	arc.allure.attaque = "flaque"
+	arc.add_child(arc.allure)
+	_scene.add_child(arc)
+	var points := PackedVector3Array()
+	var bords := PackedVector3Array()
+	var heures := PackedFloat32Array()
+	var fumee := PackedByteArray()
+	for i in 18:
+		var dehors := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 18.0)
+		points.append(dehors * 3.0)
+		bords.append(Vector3.ZERO)
+		bords.append(dehors * 6.0)
+		heures.append(1.0)
+		fumee.append(0)
+	arc.poser(points, bords, heures, {}, fumee)
+	arc.avancer(2.0)
+	var tirages := {}
+	var grains: PackedFloat32Array = arc.allure._feux[2].multimesh.buffer
+	for i in range(0, grains.size(), 16):
+		tirages[grains[i + 12]] = true
+	_verifier(tirages.size() == grains.size() / 16, "flaque : %d flammes, %d formes" % [grains.size() / 16, tirages.size()])
+	arc.free()
 
 
 func _meteorites() -> void:
