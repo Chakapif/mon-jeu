@@ -11,9 +11,11 @@ const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 const Regle := preload("res://scripts/regle_degats.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Fournisseur := preload("res://scripts/fournisseur_donnees_personnage_joueur.gd")
-## Un coup automatique au niveau 60, arme légendaire, sans talent. Trois rangs de Bras sûr ou
-## d'Œil d'aigle (5 % chacun) en font 299 et 377.
-const ATTAQUES := {"epee": 260, "baton": 230, "arc": 328, "arbalete": 328}
+## Un coup automatique au niveau 60, arme légendaire, sans talent et sans les six
+## caractéristiques (elles comptent la qualité autrement).
+const ATTAQUES := {"epee": 309, "baton": 273, "arc": 390, "arbalete": 390}
+## Écart permis : les bases des sorts sont des nombres entiers.
+const MARGE := 0.015
 
 var _echecs := 0
 var _joueur: Node
@@ -34,6 +36,7 @@ func _lancer() -> void:
 	for carte: String in ["", "essai+jeanzantest"]:
 		_ailleurs(carte)
 	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("caracteristiques", false)
 	_joueur.reinitialiser()
 	for arme: String in ["epee", "baton", "arc", "arbalete"]:
 		_les_nombres_choisis(arme)
@@ -79,11 +82,11 @@ func _les_nombres_choisis(arme: String) -> void:
 	print("\n-- %s : les nombres choisis --" % arme)
 	_tenir(arme, 60, "legendaire")
 	var attaque: int = _joueur.attaque_automatique()
-	_verifier(absf(attaque - ATTAQUES[arme]) <= ATTAQUES[arme] * 0.01, "un coup de %d, sans talent (voulu : %d)" % [attaque, ATTAQUES[arme]])
+	_verifier(absf(attaque - ATTAQUES[arme]) <= ATTAQUES[arme] * MARGE, "un coup de %d, sans talent (voulu : %d)" % [attaque, ATTAQUES[arme]])
 	for id: String in _sorts():
 		var fiche := Catalogue.capacite_selon_arme(id, _joueur.personnage.equipement.obtenir("arme"))
 		var part := ForceDesSorts.pour_cent(fiche["id"], _joueur.colonne_de_l_arme())
-		_verifier(part > 0.0 and absf(_force(id) - attaque * part / 100.0) <= maxf(attaque * part / 100.0 * 0.01, 1.0),
+		_verifier(part > 0.0 and absf(_force(id) - attaque * part / 100.0) <= maxf(attaque * part / 100.0 * MARGE, 1.0),
 			"%s : %d %% de l'attaque, soit %d" % [fiche["nom"], part, _force(id)])
 
 
