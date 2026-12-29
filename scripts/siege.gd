@@ -25,6 +25,7 @@ const Mission := preload("res://scripts/mission.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const OuvreurDeMurs := preload("res://scripts/ouvreur_de_murs.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const DONNEES := "res://scripts/bdd/data/siege.json"
@@ -33,6 +34,7 @@ const OR := Color("#c9a24a")
 const PAR_RANG := 4
 const ECART := 1.5          # m entre deux ennemis au départ
 const COINCE_S := 8.0       # sans avancer : replacé sur la carte des chemins
+const CHOIX_S := 1.0         # entre deux regards d'un infernal sur son chemin
 const CORPS_S := 60.0        # le siège fini, le temps de les fouiller
 
 var etat := Etat.CALME
@@ -51,6 +53,8 @@ var _barre: BarreBoss
 var _titre: Label
 var _annonce: Tween
 var _confirmer := 0.0       # secondes pour le second clic sur la cloche
+var _ouvreur: OuvreurDeMurs
+var _choix_dans := 0.0
 var _tues := 0
 var _duree := 0.0
 
@@ -63,6 +67,7 @@ func _init(le_chateau: Node3D) -> void:
 func _ready() -> void:
 	add_to_group(GROUPE)
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
+	_ouvreur = OuvreurDeMurs.new(chateau, reglages["ouvre_les_murs"])
 	_barre = BarreBoss.new()
 	_barre.colorer(OR)
 	add_child(_barre)
@@ -201,6 +206,10 @@ func _mener_la_vague(delta: float) -> void:
 	elif _en_approche.is_empty() and _a_venir.is_empty() and _vivants.is_empty():
 		_finir_la_vague()
 	_debloquer()
+	_choix_dans -= delta
+	if _choix_dans <= 0.0:
+		_choix_dans = CHOIX_S
+		_ouvrir_des_murs()
 
 
 func _debout_max() -> int:
@@ -257,7 +266,7 @@ func _faire_entrer(approche: Dictionary) -> void:
 	ennemi.set_meta("poste_bulle", true)          # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "siège, vague %d" % numero)
 	add_child(ennemi)
-	_preparer(ennemi, id, fiche)
+	_preparer(ennemi, id, fiche, groupe)
 	if groupe.has("tombe") and ennemi.has_method("sortir"):
 		ennemi.sortir()  # infernal.gd
 	_vivants.append(ennemi)
@@ -283,7 +292,7 @@ func marques() -> Array[Vector2]:
 	return liste
 
 
-func _preparer(ennemi: CharacterBody3D, id: String, special: Dictionary) -> void:
+func _preparer(ennemi: CharacterBody3D, id: String, special: Dictionary, groupe: Dictionary) -> void:
 	var role: Dictionary = reglages["roles"].get(id, {}).merged(special)
 	ennemi.renforcer((1.0 + float(reglages["montee"]["vie"]) * (numero - 1)) * float(special.get("vie", 1.0)),
 		(1.0 + float(reglages["montee"]["degats"]) * (numero - 1)) * float(special.get("degats", 1.0)))
@@ -296,10 +305,17 @@ func _preparer(ennemi: CharacterBody3D, id: String, special: Dictionary) -> void
 	ennemi.set_meta("porte_x", float(role.get("porte_x", 1.0)))  # porte_du_chateau.gd
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	if role.get("vise", "coffre") == "coffre":
-		Mission.donner(ennemi, _cible, role)
+		Mission.donner(ennemi, _cible, role).suivante = _retour_au_coffre
+		if role.get("ouvre_les_murs", false):
+			ennemi.set_meta("ouvre_un_mur", groupe.get("ouvre_un_mur", false))
 	else:
 		ennemi.distance_detection = 10000.0
 		ennemi.rejoindre(0.0)
+
+
+# Le mur ouvert, il revient au coffre ; null une fois le coffre détruit : au héros.
+func _retour_au_coffre(_ennemi: Node3D) -> Node3D:
+	return _cible if Mission.tient(_cible) else null
 
 
 func _sur_mort(ennemi: Node) -> void:
@@ -325,6 +341,26 @@ func _debloquer() -> void:
 			ennemi.global_position = Navigation.pour(self).au_plus_pres(ennemi.global_position) + Vector3.UP * 0.05
 			ennemi.marche.coince = 0.0
 			get_node("/root/Debug").noter("château", "siège : %s était coincé, replacé" % get_node("/root/Debug").id_et_lieu(ennemi))
+
+
+# Un infernal garde le chemin des portes tant qu'il vaut mieux qu'un mur à abattre.
+func _ouvrir_des_murs() -> void:
+	for ennemi: Node in _vivants:
+		if not ennemi.has_meta("ouvre_un_mur") or ennemi.marche == null or ennemi.marche.cible != _cible \
+				or ennemi.marche.en_poursuite():
+			continue
+		var choix := _ouvreur.choisir(ennemi, _cible.global_position, ennemi.get_meta("ouvre_un_mur"))
+		if choix.is_empty():
+			continue
+		ennemi.marche.viser(choix["cible"])
+		_noter("vague %d, un infernal s'en prend à %s (%s)" % [numero, choix["nom"], choix["pourquoi"]])
+		_annoncer("", "Un infernal attaque le mur %s" % _cote_du_mur(choix["nom"]))
+		chateau.cloche.sonner()
+
+
+# « Mur_Nord_1 » : « du nord ».
+static func _cote_du_mur(nom: String) -> String:
+	return {"Nord": "du nord", "Sud": "du sud", "Est": "de l'est", "Ouest": "de l'ouest"}.get(nom.get_slice("_", 1), "")
 
 
 func _finir_la_vague() -> void:

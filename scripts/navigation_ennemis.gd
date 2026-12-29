@@ -511,12 +511,13 @@ func _route(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 		return route
 	var autre := NavigationServer3D.map_get_path(_carte, depart, arrivee, true, COUCHE_OUVERTE)
 	if autre.is_empty() or autre[-1].distance_to(arrivee) > route[-1].distance_to(arrivee) + _maillage.cell_size \
-			or _longueur(autre) > _longueur(route) + detour:
+			or longueur_de(autre) > longueur_de(route) + detour:
 		return route
 	return autre
 
 
-static func _longueur(route: PackedVector3Array) -> float:
+## En mètres, le long du chemin.
+static func longueur_de(route: PackedVector3Array) -> float:
 	var longueur := 0.0
 	for i in range(1, route.size()):
 		longueur += route[i - 1].distance_to(route[i])
@@ -551,7 +552,7 @@ func _par_le_bon_bout(passage: Dictionary, depart: Vector3, arrivee: Vector3) ->
 		# De cette sortie, la route revient dans l'ouverture : c'est l'autre qu'il lui faut.
 		if _passe_par(passage, route.slice(0 if sorti else 1)):
 			continue
-		var longueur := _longueur(route)
+		var longueur := longueur_de(route)
 		if ferme and sens != de_son_cote:
 			longueur += passage["detour"]
 		if longueur < la_plus_courte:
@@ -572,6 +573,11 @@ func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 ## Vrai si ce chemin passe par une ouverture faite depuis le calcul de la carte.
 func par_un_passage(route: PackedVector3Array) -> bool:
 	return _passages.values().any(_passe_par.bind(route))
+
+
+## Les clés de ces ouvertures : le nom d'une porte (porte_du_chateau.gd) ou d'une brèche.
+func passages_sur(route: PackedVector3Array) -> Array:
+	return _passages.keys().filter(func(cle: String) -> bool: return _passe_par(_passages[cle], route))
 
 
 func _passe_par(passage: Dictionary, route: PackedVector3Array) -> bool:
