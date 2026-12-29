@@ -117,6 +117,8 @@ func _ready() -> void:
 		add_child(ile)
 	set_physics_process(false)
 	await get_tree().process_frame
+	if ile != null:
+		_dragon.teindre(ile.reglages["couleurs"], ile.reglages["lueur"])
 	_joueur = get_tree().get_first_node_in_group(_dragon.GROUPE_JOUEUR) as CharacterBody3D
 	if _joueur == null:
 		return

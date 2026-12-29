@@ -129,6 +129,24 @@ func _construire_dragon() -> void:
 	_animation.play(_fiche["battement"], -1, vitesse_battement)
 
 
+## Repeint ce dragon seul : {matière du modèle : couleur}. [param lueur] : part de sa
+## couleur qu'il garde même à l'ombre. Le métal d'origine, lui, renvoie celle du ciel.
+func teindre(couleurs: Dictionary, lueur: float) -> void:
+	for forme: MeshInstance3D in _penche.find_children("*", "MeshInstance3D", true, false):
+		for i in forme.mesh.get_surface_count():
+			var origine: BaseMaterial3D = forme.mesh.surface_get_material(i)
+			if not couleurs.has(origine.resource_name):
+				continue
+			var matiere: BaseMaterial3D = origine.duplicate()
+			matiere.albedo_color = Color(str(couleurs[origine.resource_name]))
+			matiere.metallic = 0.0
+			matiere.roughness = 0.7
+			matiere.emission_enabled = true
+			matiere.emission = matiere.albedo_color
+			matiere.emission_energy_multiplier = lueur
+			forme.set_surface_override_material(i, matiere)
+
+
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.1)
 	_suiveur.progress_ratio = fposmod(_suiveur.progress_ratio + delta / duree_tour, 1.0)
