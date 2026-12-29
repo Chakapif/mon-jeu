@@ -45,6 +45,12 @@ func _lancer() -> void:
 	_conclure()
 
 
+# Changer de réglages oublie les systèmes forcés : sans ça, une mort rechargerait la carte.
+func _revenir_a_jeanzantest() -> void:
+	Catalogue.choisir_reglages("essai+jeanzantest")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+
+
 # À ce niveau, sans que l'écran des cartes s'ouvre et mette le jeu en pause.
 func _au_niveau(niveau: int) -> void:
 	_donnees.ameliorations.charger_dictionnaire({"paliers_choisis": niveau / 5})
@@ -902,6 +908,7 @@ func _trop_de_sons() -> void:
 	for carte in ["", "essai", "essai+jeanzantest"]:
 		Catalogue.choisir_reglages(carte)
 		ailleurs.append(int(Catalogue.reglage("sons_par_image")))
+	_revenir_a_jeanzantest()
 	_verifier(ailleurs == [0, 0, plafond], "aucune limite sur les deux autres cartes %s" % [ailleurs])
 	var tourbillon := Catalogue.obtenir_capacite("tourbillon")
 	var phrases := ["", "guerrier", "elfe", "mage"].map(func(style: String) -> String: return Styles.explication(tourbillon, style))
@@ -1070,7 +1077,7 @@ func _arbalete_lourde() -> void:
 	Catalogue.choisir_reglages("essai")
 	var ailleurs := Catalogue.obtenir_capacite("tir_rapide")
 	_verifier(ailleurs["nom"] == "Tir rapide" and ailleurs["delai_recharge"] == 0.8 and ailleurs["degats"] == 25, "la carte d'essai garde le sien")
-	Catalogue.choisir_reglages("essai+jeanzantest")
+	_revenir_a_jeanzantest()
 
 
 func _meteores_dans_la_foule() -> void:
@@ -1192,7 +1199,7 @@ func _armure() -> void:
 	for carte in ["", "essai"]:
 		Catalogue.choisir_reglages(carte)
 		ailleurs.append(is_equal_approx(_donnees.personnage.reduction_armure(), minf(_donnees.personnage.armure_portee() / (Catalogue.facteur_de_niveau(10) if Catalogue.systeme_actif("butin_a_niveau") else 1.0) * float(Catalogue.reglages_butin()["reduction_par_point_armure"]), float(Catalogue.reglages_butin()["reduction_armure_max"]))))
-	Catalogue.choisir_reglages("essai+jeanzantest")
+	_revenir_a_jeanzantest()
 	_verifier(ailleurs == [true, true], "les deux autres cartes gardent leur calcul")
 
 
