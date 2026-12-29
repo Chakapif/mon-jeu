@@ -84,6 +84,7 @@
 	"gardiens_realistes": false,
 	"longue_vue": false,
 	"etourdi_sans_etoiles": false,
+	"vraie_poussiere": false,
 	"zones_en_relief": false,
 	"textes_clic_droit": false,
 	"boss_final": false,
