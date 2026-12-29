@@ -230,6 +230,9 @@ func _le_montreur() -> void:
 	_verifier(await _jusqu_a(func() -> bool: return _expo.manque != ""), "éteinte : une phrase le dit")
 	_verifier(_ids("Boss").size() >= 4 and "jeu-maelle" in _ids("Habitants") and _ids(fenetre.A_CHOISIR).is_empty(), "les modèles du jeu sont là quand même, par groupes")
 	_verifier(_faux.demarrer(), "la fausse galerie écoute")
+	for sujet: Dictionary in _expo.sujets:
+		if not ResourceLoader.exists(sujet["image"]):
+			_verifier(false, "petite image absente : %s" % sujet["image"])
 	fenetre.fermer()
 	fenetre.ouvrir(_arene.montreur)
 	_verifier(await _jusqu_a(func() -> bool: return _ids(fenetre.A_CHOISIR).size() == 2), "ce qui attend un choix")
@@ -364,6 +367,11 @@ func _sur_la_vraie_carte() -> void:
 	for postes in get_nodes_in_group("postes_ennemis"):
 		for poste: Dictionary in postes.obtenir_postes():
 			pres = minf(pres, arene._loin_du_mur(poste["position"]))
+	var genes := []
+	for ou: Vector3 in arene.eloignes:
+		if not root.get_node("Sauvegarde").position_valide(_heros_de_la_carte(), ou) or Vector2(ou.x - 114.0, ou.z - 54.0).length() < 30.0:
+			genes.append(ou.snappedf(0.1))
+	_verifier(arene.eloignes.size() == 4 and genes.is_empty(), "les postes éloignés sont sur un sol libre, loin de la gare : %s" % [arene.eloignes.map(func(v: Vector3) -> Vector3: return v.snappedf(0.1))])
 	_verifier(pres > 13.0, "le poste d'ennemi le plus proche est à %.0f m du mur" % pres)
 	var chemins: Node = null
 	await _jusqu_a(func() -> bool: return get_nodes_in_group("navigations_ennemis").any(func(n: Node) -> bool: return n._posee), 60.0)
@@ -378,3 +386,7 @@ func _sur_la_vraie_carte() -> void:
 				dedans += 1
 		_verifier(dedans == 0, "aucun chemin d'ennemi n'entre dans l'arène (%d)" % dedans)
 	current_scene.free()
+
+
+func _heros_de_la_carte() -> CharacterBody3D:
+	return current_scene.get_node("Player")

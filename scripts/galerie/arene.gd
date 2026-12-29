@@ -16,6 +16,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Exposition := preload("res://scripts/galerie/exposition.gd")
 const Fenetre := preload("res://scripts/galerie/fenetre_montreur.gd")
+const SOL := preload("res://scripts/galerie/sol_arene.gdshader")
 const PNJ_AMICAL := preload("res://scenes/pnj_amical.tscn")
 const COMMANDES := "res://scripts/commandes_terminal.gd"  # manque aux versions publiées
 const REGLAGES := "res://scripts/bdd/data/galerie.json"
@@ -35,8 +36,10 @@ var exposition: Exposition
 var fenetre: Fenetre
 var montreur: Node3D
 var dedans := false
+var eloignes: Array[Vector3] = []  # où sont allés les postes d'ennemis trop proches
 
 var _corps: StaticBody3D
+var _sol: ShaderMaterial         # le même pour les dalles, le seuil et la rampe
 var _ronde := 0.0
 var _vagues: Node
 
@@ -180,6 +183,7 @@ func _eloigner_les_postes() -> void:
 				neuf + Vector3.UP * 30.0, neuf + Vector3.DOWN * 30.0, Calques.DECOR))
 			if not touche.is_empty():
 				poste.transforme.origin = touche["position"] + Vector3.UP * 0.05
+				eloignes.append(poste.transforme.origin)
 				_noter("poste éloigné : %s, à %.0f m du mur" % [poste.nom, _loin_du_mur(neuf)])
 
 
@@ -213,27 +217,30 @@ func _batir() -> void:
 	sol.height = SOUS_TERRE
 	sol.radial_segments = PARTS
 	sol.rings = 0
-	_poser("Sol", sol, "pave", Vector3(0.0, -SOUS_TERRE / 2.0, 0.0))
+	_poser("Sol", sol, "sol", Vector3(0.0, -SOUS_TERRE / 2.0, 0.0))
 	_poser("Gradins", _gradins(rayon), "mur", Vector3.ZERO)
 	var rampe := PrismMesh.new()  # monte vers -Z, une fois tournée
 	rampe.left_to_right = 1.0
 	rampe.size = Vector3(float(mesures["rampe_m"]), float(mesures["sol_y"]) + 1.0, float(mesures["entree_m"]))
 	var bout: float = rayon + float(mesures["mur_m"]) - 0.1  # le seuil finit là où la rampe commence : aucune marche
 	var ou := Vector3(0.0, -rampe.size.y / 2.0, bout + rampe.size.x / 2.0)
-	_poser("Rampe", rampe, "pave", ou, PI / 2.0)
+	_poser("Rampe", rampe, "sol", ou, PI / 2.0)
 	var seuil := BoxMesh.new()
 	seuil.size = Vector3(float(mesures["entree_m"]), SOUS_TERRE, bout - rayon + 0.4)
 	# Un demi-centimètre sous les dalles, pour ne pas scintiller avec elles.
-	_poser("Seuil", seuil, "pave", Vector3(0.0, -SOUS_TERRE / 2.0 - 0.005, bout - seuil.size.z / 2.0))
+	_poser("Seuil", seuil, "sol", Vector3(0.0, -SOUS_TERRE / 2.0 - 0.005, bout - seuil.size.z / 2.0))
 
 
 func _poser(nom: String, forme: Mesh, matiere: String, ou: Vector3, tour := 0.0) -> void:
 	var maille := MeshInstance3D.new()
 	maille.name = nom
 	maille.mesh = forme
-	maille.material_override = Matieres.pierre(matiere)
-	maille.material_override.vertex_color_use_as_albedo = false
-	maille.material_override.uv1_world_triplanar = true  # le même dallage d'un morceau à l'autre
+	if matiere == "sol":
+		maille.material_override = _matiere_du_sol()
+	else:
+		maille.material_override = Matieres.pierre(matiere)
+		maille.material_override.vertex_color_use_as_albedo = false
+		maille.material_override.uv1_world_triplanar = true
 	maille.position = ou
 	maille.rotation.y = tour
 	add_child(maille)
@@ -242,6 +249,17 @@ func _poser(nom: String, forme: Mesh, matiere: String, ou: Vector3, tour := 0.0)
 	collision.position = ou
 	collision.rotation.y = tour
 	_corps.add_child(collision)
+
+
+func _matiere_du_sol() -> ShaderMaterial:
+	if _sol == null:
+		_sol = ShaderMaterial.new()
+		_sol.shader = SOL
+		for paire: Array in [["sable", "terre"], ["dalle", "mur"]]:
+			_sol.set_shader_parameter(paire[0], load(Matieres.TEXTURES % paire[1]))
+			_sol.set_shader_parameter(paire[0] + "_relief", load(Matieres.TEXTURES % (paire[1] + "_relief")))
+		_sol.set_shader_parameter("centre", Vector2(mesures["x"], mesures["z"]))
+	return _sol
 
 
 # Trois marches vers le haut en s'éloignant du sol, un mur droit au dehors, deux bouts

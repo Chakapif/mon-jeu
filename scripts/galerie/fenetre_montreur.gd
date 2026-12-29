@@ -5,8 +5,9 @@ extends CanvasLayer
 ## S'ouvre au clic droit sur un personnage « montreur » (dialogue.gd). D'abord ce qui
 ## attend un choix, puis ce qui est choisi, puis ce que le jeu a déjà, par groupes. Un clic
 ## fait venir le sujet dans l'arène (exposition.gd) et ferme la fenêtre.
-## Aucun modèle n'est chargé ici. Les petites images viennent de la galerie, déjà réduites,
-## une par une et seulement pour les lignes qu'on voit ; sans image, un cadre vide.
+## Aucun modèle n'est chargé ici. Les petites images du jeu sont faites d'avance
+## (outils/vignettes_montreur.gd). Celles de la galerie arrivent déjà réduites, une par une et
+## seulement pour les lignes qu'on voit. Sans image, un cadre vide.
 ## Ferment aussi : Échap, l'éloignement, une autre fenêtre.
 
 const Mots := preload("res://scripts/mots_proches.gd")
@@ -22,6 +23,7 @@ const TEXTE := 14
 const ACCUEIL := "Bienvenue dans l'arène. Dis-moi ce que tu veux voir, je le fais venir. Rien ne te fera de mal ici."
 const A_CHOISIR := "À toi de choisir"
 const CHOISIS := "Déjà choisis"
+const RIEN_A_CHOISIR := "Rien à choisir pour l'instant. Tu peux revoir ce que tu as choisi, ou ce qui est déjà dans le jeu."
 const VIDE := Color("#2b2723")
 
 var panneau: PanelContainer
@@ -171,6 +173,8 @@ func _remplir() -> void:
 	var toutes := rubriques()
 	if toutes.is_empty():
 		_mot("Rien de ce nom.")
+	elif _arene.exposition.manque == "" and recherche.text == "" and toutes[0][0] != A_CHOISIR:
+		_mot(RIEN_A_CHOISIR)
 	for rubrique: Array in toutes:
 		var titre := _mot("%s (%d)" % [rubrique[0], rubrique[1].size()])
 		titre.theme_type_variation = &"Rubrique"
@@ -197,7 +201,10 @@ func _ligne(sujet: Dictionary) -> void:
 	bouton.icon = _cadre_vide()
 	bouton.text = "%s%s" % [sujet["titre"], _reponse(sujet)]
 	bouton.set_meta("sujet", sujet["id"])
-	if sujet.get("vignette", "") != "":
+	if sujet.has("image"):
+		if ResourceLoader.exists(sujet["image"]):
+			bouton.icon = load(sujet["image"])
+	elif sujet.get("vignette", "") != "":
 		bouton.set_meta("vignette", sujet["vignette"])
 		if _images.has(sujet["vignette"]):
 			bouton.icon = _images[sujet["vignette"]]

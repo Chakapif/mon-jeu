@@ -20,6 +20,7 @@ const Etal := preload("res://scripts/galerie/etal.gd")
 const Panneau := preload("res://scripts/galerie/panneau.gd")
 const ETEINTE := "La galerie ne répond pas : les modèles à choisir ne sont pas là. Ceux du jeu, si."
 const REPONSES := {"prends": "je prends", "peut-etre": "peut-être", "aucun": "aucun, cherche encore"}
+const VIGNETTES := "res://assets/interface/montreur/%s.webp"
 const DU_JEU := "jeu"        # la lumière de la carte, sans rien y changer
 
 var reglages: Dictionary
@@ -150,7 +151,8 @@ func _vitrine(id: String, titre: String, groupe: String, ids: Array) -> Dictiona
 			"explication": "Il est déjà dans le jeu.", "fiche": [], "auteur": "", "licence": "",
 			"reponse": null, "commentaire": ""})
 	return {"id": id, "titre": titre, "groupe": groupe, "vitrine": true, "complet": true, "aucun": false,
-		"question": "Rien à choisir : tourne autour, et fais jouer les gestes.", "candidats": candidats}
+		"image": VIGNETTES % ids[0], "question": "Rien à choisir : tourne autour, et fais jouer les gestes.",
+		"candidats": candidats}
 
 
 # Un sujet mal formé est passé : la page web, elle, le montre toujours.
@@ -199,20 +201,20 @@ func montrer(voulu: int) -> void:
 		add_child(etal)
 	_aligner()
 	_montrer_au_panneau()
-	var manquants := 0
+	var manquants: Array[String] = []
 	for i in etals.size():
 		_panneau.dire("Je pose le n° %s…" % etals[i].candidat["numero"])
 		if not await _remplir(etals[i], tour):
-			manquants += 1
+			manquants.append("n° %s, %s" % [etals[i].candidat["numero"], etals[i].candidat["nom"]])
 		if tour != _tour:
 			return
 	examiner(0)
 	await get_tree().process_frame
 	if tour != _tour:
 		return
-	_panneau.dire("" if manquants == 0 else "%d modèle n'a pas pu être montré : regarde-le sur la page." % manquants)
+	_panneau.dire("" if manquants.is_empty() else "Pas pu être montré en vrai : %s." % " ; ".join(manquants))
 	_noter("sujet %s : %d candidats, %d absents, posé en %.1f s, %.0f Mo d'images sur la carte graphique" % [
-		sujet["id"], etals.size(), manquants, (Time.get_ticks_msec() - debut) / 1000.0, _images_mo() - avant])
+		sujet["id"], etals.size(), manquants.size(), (Time.get_ticks_msec() - debut) / 1000.0, _images_mo() - avant])
 	sujet_montre.emit(sujet["id"])
 
 
@@ -329,6 +331,8 @@ func mettre_le_heros_a_cote() -> void:
 	OutilsJoueur.poser(_heros(), global_transform * Transform3D(Basis(Vector3.UP, PI),
 		etal.position + Vector3(etal.largeur / 2.0 + 0.7, 0.05, 0.0)))
 	voir("entier")
+	# Un peu de côté et de plus loin : les deux tiennent entre les panneaux.
+	_camera.position += Vector3(etal.largeur / 4.0 + 0.35, 0.0, maxf(etal.taille, 2.0) * 0.7)
 
 
 ## « jeu » : la lumière de la carte. Les autres ne touchent qu'au soleil de la carte et au
