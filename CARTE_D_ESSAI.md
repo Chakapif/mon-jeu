@@ -26,6 +26,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cascades | jouable |
 | Chat qui défile et aide par familles | jouable |
 | Le château se casse et se répare | en préparation |
+| La Forteresse du Nord | jouable |
 | Gardiens qui contournent les arbres | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
@@ -76,6 +77,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
+| Gestes du boss final | jouable |
 | Gestes lointains moins souvent | jouable |
 | Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
@@ -326,19 +328,26 @@ Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle d
 
 **État** : en préparation (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
 
-Le combat final, en construction : tout l'enchaînement est là, avec des mannequins à la place des minibosses pas encore faits et un Sorcier simple. Cinq barrières, cinq portails de couleur, cinq éléments à rapporter, une explosion à parer, un dernier duel, puis une arme légendaire au choix.
+Le combat final, en construction : tout l'enchaînement est là, avec le vrai Sorcier et des mannequins à la place des minibosses pas encore faits. Cinq barrières, cinq arches de pierre à traverser, cinq éléments à rapporter, une explosion à parer, un sol qui part en morceaux, un dernier assaut, le Sorcier que les cinq esprits font exploser, puis un coffre avec une arme légendaire au choix.
 
 - **Où** : Après la victoire sur le dragon volant : le portail noir, au sommet de l'île volante la plus haute, à côté du tremplin. Il ne s'ouvre qu'au niveau 60.
 - **Comment l'essayer** : L'allumer dans F1 (« boss_final »), puis recharger la carte. Sans attendre le portail : Entrée, puis /phase 1 à 6, /plateforme feu, /element eau, /chrono, et /phase 0 pour arrêter. Un essai lancé par commande ne coûte rien et n'est pas sauvegardé. Par le portail, c'est pour de vrai : mourir ou quitter le jeu fait tout perdre, sauf avec « Invincible » (F1) ou /immortel.
-- **Pour le mettre dans le jeu** : Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).
+- **Pour le mettre dans le jeu** : Pas prévu pour la carte de jeu. Sur Jeanzantest, une fois fini : ajouter "jeanzantest" à "boss_final" dans scripts/bdd/data/systemes_reserves.json, puis le mettre à true dans scripts/bdd/data/jeanzantest/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Niveau pour entrer | 60 | 60 | `scripts/bdd/data/boss_final/ossature.json` |
 | Nom du Sorcier à l'écran | Sauron | Sauron | `scripts/bdd/data/boss_final/ossature.json` |
 | Temps par passage (s) | 180 | 180 | `scripts/bdd/data/boss_final/ossature.json` |
-| Durée d'un cinquième de sa vie, joueur moyen (s) | 120 | 120 | `scripts/bdd/data/boss_final/ossature.json` |
-| Dernier duel (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
+| Durée d'un cinquième de sa vie, joueur moyen (s) | 165 | 165 | `scripts/bdd/data/boss_final/ossature.json` |
+| Le Sorcier annonce chaque attaque (s) | 2.5 | 2.5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Le haut et le bas s'inversent toutes les (s), duel par duel | [12.0, 11.0, 10.0, 9.0, 8.0, 0.0] | [12.0, 11.0, 10.0, 9.0, 8.0, 0.0] | `scripts/bdd/data/boss_final/sorcier.json` |
+| Effondrement gravitationnel : force de l'aspiration (m/s) | 5 | 5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Chute quand tout se retourne, sans dash (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Dash qui annule la chute : secondes avant de toucher | 0.5 | 0.5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Sol : taille d'un morceau (m) | 1.5 | 1.5 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Îlots : dérive de chaque côté (m) | 0.3 | 0.3 | `scripts/bdd/data/boss_final/sorcier.json` |
+| Dernier assaut (s) | 10 | 10 | `scripts/bdd/data/boss_final/ossature.json` |
 | Grosse erreur (part de la vie) | 0.25 | 0.25 | `scripts/bdd/data/boss_final/commun.json` |
 
 ## Bouclier sur la touche 2
@@ -499,6 +508,24 @@ Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Troi
 | une porte abîmée se remet seule après (s) | 20 | 20 | `scripts/bdd/data/chateau_cassable.json` |
 | coups pour percer un mur | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
 
+## La Forteresse du Nord
+
+**État** : jouable (suivi : [#447](https://github.com/Chakapif/mon-jeu/issues/447))
+
+Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois portes : une grande à l'ouest, une petite à gauche et une à droite. Trois escaliers de bois montent sur les murs. La cour, en terre battue, a une forge, une arène et une charrette de foin, la grande tour six places au mur pour les trophées : du décor pour l'instant. Les tours, les marchands et le puits sont à leur place d'avant.
+
+- **Où** : Le château, à l'est du départ.
+- **Comment l'essayer** : Entrer par la grande porte, faire le tour de la cour, monter sur un mur par un escalier d'angle, entrer dans la grande tour, ressortir par une petite porte.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chateau_nord » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Hauteur et épaisseur des murs (HM, EP, en m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py) | voir le fichier | voir le fichier | `outils/chateau_nord/murs.py` |
+| Place et taille des petites portes (PORTE_X, PORTE_L, PORTE_H, en m) | voir le fichier | voir le fichier | `outils/chateau_nord/murs.py` |
+| Place de la forge, de l'arène, de la charrette, des torches et des braseros (à déplacer dans Godot) | voir le fichier | voir le fichier | `scenes/chateau_nord/cour.tscn` |
+| Terre de la cour : couleur, force des traces de pas (traces), flaques (eau, 0 = cour sèche) | voir le fichier | voir le fichier | `assets/chateau_nord/sol_cour.tres` |
+| Force et couleur des feux (Lumieres : light_energy, light_color, omni_range) | voir le fichier | voir le fichier | `scenes/chateau_nord/cour.tscn` |
+
 ## Gardiens qui contournent les arbres
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -624,7 +651,7 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 
 Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
 
-- **Où** : Dans le donjon du château, au fond de la salle, face à la porte.
+- **Où** : Dans la grande tour du château, au fond de la salle, face à la porte.
 - **Comment l'essayer** : S'approcher, puis clic droit sur le coffre. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap ou s'éloigner le ferme.
 - **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
 
@@ -790,10 +817,10 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 
 **État** : jouable (suivi : [#347](https://github.com/Chakapif/mon-jeu/issues/347))
 
-Tomber de plus de 10 m blesse : 8 % de la vie maximale par mètre au-delà, du point le plus haut de la chute jusqu'au sol. L'armure n'y change rien. Du toit du donjon (14 m) : un tiers de la vie. De la tour de guet (20 m) : 82 %. Au-delà de 22,5 m, on meurt. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.
+Tomber de plus de 10 m blesse : 8 % de la vie maximale par mètre au-delà, du point le plus haut de la chute jusqu'au sol. L'armure n'y change rien. Du toit de la grande tour (14 m) : un tiers de la vie. De la tour de guet (20 m) : 82 %. Au-delà de 22,5 m, on meurt. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Sauter du toit du donjon ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».
+- **Comment l'essayer** : Sauter du toit de la grande tour ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».
 - **Pour le mettre dans le jeu** : Mettre "degats_de_chute": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -894,7 +921,7 @@ La grande tour du château a une vraie porte (un clic droit l'ouvre et la referm
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Orientation du donjon (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
+| Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
 | Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
 
 ## Dragon vert toujours ciblable
@@ -1309,6 +1336,21 @@ Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis f
 | Largeur en retombant d'un saut (m) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
 | Vitesse de la lueur (m/s) | 1.6 | 1.6 | `scripts/bdd/data/gestes/lave.json` |
 
+## Gestes du boss final
+
+**État** : jouable (suivi : [#312](https://github.com/Chakapif/mon-jeu/issues/312))
+
+Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « regard » : se retourner au gong. « bascule » est éteint : le combat final l'a repris. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.
+
+- **Où** : Très haut au-dessus de la carte : la commande y emmène, et ramène à la fin.
+- **Comment l'essayer** : Entrée, puis /geste regard ; /geste stop pour arrêter.
+- **Pour le mettre dans le jeu** : Rien à passer : ces essais servent à choisir. Le boss final reprendra les gestes gardés.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Regard : tolérance autour du gong, en secondes | 0.4 | 0.4 | `scripts/bdd/data/gestes/regard.json` |
+| Regard : réussites pour finir | 3 | 3 | `scripts/bdd/data/gestes/regard.json` |
+
 ## Gestes lointains moins souvent
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -1424,7 +1466,7 @@ Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est r
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
 
-Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs, tendus d'un pilier à l'autre. On marche, on saute et on se cogne exactement aux mêmes endroits.
+Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs, tendus d'un pilier à l'autre ; qui saute contre elle reçoit un éclair, sans dégâts, pour voir ce qui l'arrête. On marche, on saute et on se cogne exactement aux mêmes endroits.
 
 - **Où** : Sur les îles volantes, autour du lac ; aussi le tremplin du départ et celui du donjon.
 - **Comment l'essayer** : Monter l'escalier des îles jusqu'au sommet. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
@@ -1436,7 +1478,7 @@ Les îles volantes en vraie roche brisée, avec des racines qui pendent et des p
 | Épaisseur de la brume | 0.42 | 0.42 | `scripts/bdd/data/iles_realistes.json` |
 | Pierres qui tombent, par île | 4 | 4 | `scripts/bdd/data/iles_realistes.json` |
 | Force des éclairs | 1.1 | 1.1 | `scripts/bdd/data/iles_realistes.json` |
-| Barrière d'un pont : passage, chapiteau, voûte et tige (m) | { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5] } | { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5] } | `scripts/bdd/data/iles_realistes.json` |
+| Barrière d'un pont : passage, chapiteau, voûte et tige (m) | { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5], "claque_des_m": 1.0, "claque_s": 0.35 } | { "passage_m": 4.6, "chapiteau_m": 3.2, "voute_m": 0.9, "tige_m": [2.76, 4.5], "claque_des_m": 1.0, "claque_s": 0.35 } | `scripts/bdd/data/iles_realistes.json` |
 | Couleur de la roche | [2.7, 2.65, 2.6, 0.5] | [2.7, 2.65, 2.6, 0.5] | `scripts/bdd/data/iles_realistes.json` |
 
 ## Îles volantes
@@ -1446,7 +1488,7 @@ Les îles volantes en vraie roche brisée, avec des racines qui pendent et des p
 Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané. Des cascades tombent de trois îles dans le lac et la rivière.
 
 - **Où** : Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.
-- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent. Tant que la foudre ferme l'escalier, s'y poser en volant (tremplin du donjon, canon) tue.
+- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent. Tant que la foudre ferme l'escalier, s'y poser en volant (tremplin de la grande tour, canon) tue.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/iles_volantes.tscn en enfant de la racine de scenes/main.tscn et la retirer de scenes/essai.tscn ; il faut les PR #124, #140 et #134.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1473,15 +1515,14 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
 
-Un colosse de roche noire, haut de 4,6 m, tenu par le feu qui coule dans ses fentes. Il sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : le sol se fend et se soulève 1,3 seconde avant, là où il va frapper. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à lui brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.
+Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.
 
 - **Où** : Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).
-- **Comment l'essayer** : Écrire /infernal dans le terminal (Entrée). Sortir du sol qui se fend ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.
+- **Comment l'essayer** : Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.
 - **Pour le mettre dans le jeu** : Comme les météorites, dont il a besoin.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Couleur de son feu (vert ou orange) | vert | vert | `scripts/bdd/data/essai/pnjs.json` |
 | Combien de temps il tient (s) | — | 16 | `scripts/bdd/data/pnjs.json` |
 | Vitesse (m/s) | 3 | 5 | `scripts/bdd/data/pnjs.json` |
 | Temps pour esquiver son coup (s) | 1.3 | 1.3 | `scripts/bdd/data/pnjs.json` |
@@ -1922,7 +1963,7 @@ Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d
 
 En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et on prend de la vitesse. En regardant vers le haut, on dépense cette vitesse pour remonter, moins haut qu'avant. Une jauge sous la barre de mana montre la vitesse en réserve.
 
-- **Où** : En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.
+- **Où** : En vol plané : tremplin du départ, toit de la grande tour, sommet des îles, canon de la tour de guet.
 - **Comment l'essayer** : Sauter dans l'anneau. En vol, tenir le clic droit et avancer, ou les deux boutons de la souris : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Sans avancer, on regarde autour sans piquer. Se poser en plein piqué ne blesse pas.
 - **Pour le mettre dans le jeu** : Mettre "pique": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
@@ -2527,7 +2568,7 @@ Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maë
 
 Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les armures, les bijoux et le reste de l'équipement, Gaspard les potions, les outils et le reste. Chacun a son étal et son icône sur les cartes. Tous achètent tout, et ce qu'on a vendu à l'un se rachète chez les autres. Raretés, niveaux et prix : comme avant.
 
-- **Où** : Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers le donjon.
+- **Où** : Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers la grande tour.
 - **Comment l'essayer** : Clic droit sur chacun d'eux. Vendre un objet à l'un, puis le reprendre chez un autre.
 - **Pour le mettre dans le jeu** : Poser scenes/marche.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre "trois_marchands": true dans scripts/bdd/data/systemes.json ; reporter "rayons" dans scripts/bdd/data/marchand.json, et le nom et l'icône de Gaspard dans scripts/bdd/data/pnjs.json.
 
