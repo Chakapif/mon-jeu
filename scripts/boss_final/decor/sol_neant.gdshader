@@ -64,7 +64,8 @@ void fragment() {
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bosse.xy, 0.0, 0.0)).xyz * 0.7);
 		// Ce rendu ne convertit les couleurs qu'après fragment() : l'image se lit telle quelle, et la
 		// somme de ses trois couleurs va de 0,26 à 0,46. La borne garde la roche noire.
-		ALBEDO = couleur_roche * clamp(2.8 * dot(texture(roche, p * 0.42).rgb, vec3(1.0)) - 0.15, 0.25, 1.4);
+		float caillou = clamp(2.8 * dot(texture(roche, p * 0.42).rgb, vec3(1.0)) - 0.15, 0.25, 1.4);
+		ALBEDO = couleur_roche * caillou;
 		float veine = texture(bruit, vec2(ici.x + ici.z, ici.y) * vec2(0.09, 0.07)).b;
 		float fente = smoothstep(0.022, 0.004, abs(veine - 0.5)) * exp(ici.y * 0.45);
 		ALBEDO *= 1.0 - 0.7 * fente;
@@ -76,9 +77,14 @@ void fragment() {
 			vec3 feu = mix(couleur_braise, couleur_annonce * 0.8, smoothstep(0.55, 1.25, -ici.y));
 			EMISSION = mix(EMISSION, feu * (0.30 + 1.2 * couve * couve), chaud * smoothstep(0.02, 0.22, -ici.y) * (1.0 - 0.8 * step(0.5, cote.y)));
 			// Au contour, la braise monte jusqu'en haut du bord qui dépasse, à la place du trait
-			// violet : de loin et de côté, un fil inégal dit où ça s'arrête.
+			// violet : de loin et de côté, un fil inégal dit où ça s'arrête. De près, il s'affine, son
+			// bas se ronge, et la roche reparaît dessous : sinon c'est un ruban de couleur unie.
+			float de_loin = smoothstep(5.0, 15.0, length(VERTEX));
+			float ronge = texture(bruit, vec2(ici.x + ici.z, ici.y * 0.3) * 0.9 + vec2(0.0, TIME * 0.03)).r;
+			float haut = mix(0.05 + 0.22 * smoothstep(0.35, 0.65, ronge), 0.55, de_loin);
 			float vif = 0.35 + 0.65 * smoothstep(0.35, 0.60, couve + 0.25 * texture(bruit, vec2(ici.x - ici.z, ici.y) * 1.3).r);
-			float fil = smoothstep(0.1, 0.5, contour) * exp(-2.5 * tombe_depuis) * smoothstep(0.55, 0.10, -ici.y) * (1.0 - step(0.5, cote.y));
+			float fil = smoothstep(0.1, 0.5, contour) * exp(-2.5 * tombe_depuis) * smoothstep(haut, haut * 0.2, -ici.y) * (1.0 - step(0.5, cote.y));
+			EMISSION *= mix(mix(1.0, caillou, 0.85), 1.0, de_loin);
 			EMISSION = mix(EMISSION, couleur_braise * (1.0 + 1.1 * vif) + vec3(0.25, 0.13, 0.03) * vif * vif, fil * (0.35 + 0.65 * vif));
 		}
 	} else {
