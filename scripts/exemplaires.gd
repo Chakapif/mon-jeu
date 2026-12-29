@@ -314,8 +314,14 @@ func _lire(fichier: String) -> void:
 		var numero := _entier(une["numero"])
 		vus[numero] = true
 		_dernier = maxi(_dernier, numero)
-		_fiches.get_or_add(une["cle"], []).append({"numero": numero, "cle": une["cle"], "lieu": une["lieu"],
-			"histoire": une["histoire"], "coupees": _entier(une.get("coupees"))})
+		# La sauvegarde a refait sa clé (une tendance en plus) : c'est toujours le même objet.
+		var cle: String = _sauvegarde.cles_refaites.get(une["cle"], une["cle"])
+		var lue := {"numero": numero, "cle": cle, "lieu": une["lieu"],
+			"histoire": une["histoire"], "coupees": _entier(une.get("coupees"))}
+		_fiches.get_or_add(cle, []).append(lue)
+		if cle != une["cle"]:
+			_ajouter_etape(lue, "mis à jour", une["lieu"], "avant : " + une["cle"])
+			_a_ecrire = true
 	for fiches: Array in _fiches.values():
 		fiches.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["numero"] < b["numero"])
 
