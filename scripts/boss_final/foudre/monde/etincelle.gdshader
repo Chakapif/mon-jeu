@@ -13,7 +13,7 @@ void vertex() {
 	float age = fract(cycle) * 2.6;
 	force = smoothstep(0.0, 0.04, age) * (1.0 - smoothstep(0.35, 1.1, age));
 	if (force <= 0.0) {
-		POSITION = vec4(2.0, 2.0, 2.0, 1.0);
+		VERTEX = vec3(0.0, 0.0, 10.0);
 	} else {
 		float a = fract(INSTANCE_CUSTOM.z * 17.0 + floor(cycle) * 0.37) * TAU;
 		vec3 elan = vec3(cos(a) * 1.5, 1.0 + 2.2 * INSTANCE_CUSTOM.w, sin(a) * 1.5);

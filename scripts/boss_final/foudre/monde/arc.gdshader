@@ -49,7 +49,7 @@ void vertex() {
 	float vie = smoothstep(0.0, 0.08, f) * (1.0 - smoothstep(0.35, 1.0, f));
 	force = vie * INSTANCE_CUSTOM.w * mix(1.0, 0.55 * (1.0 - UV2.x), step(0.5, UV2.y));
 	if (vie <= 0.0) {
-		POSITION = vec4(2.0, 2.0, 2.0, 1.0);  // éteint : hors de l'écran, il ne coûte rien
+		VERTEX = vec3(0.0, 0.0, 10.0);  // éteint : derrière la caméra, réduit à un point
 	} else {
 		float g = floor(cycle) * 3.7 + INSTANCE_CUSTOM.x * 100.0;
 		vec3 aller = MODEL_MATRIX[0].xyz;
