@@ -20,6 +20,7 @@
 	"terminal": false,
 	"chat_lisible": false,
 	"retour_sur": false,
+	"maquette": false,
 	"actions_essai": false,
 	"vagues": false,
 	"vagues_solides": false,
