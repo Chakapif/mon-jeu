@@ -50,6 +50,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
+| Éléphant de guerre, version sauvage | jouable |
 | Éléphant de guerre | jouable |
 | Squelettes plus vifs | jouable |
 | Les ennemis entrent te chercher | jouable |
@@ -819,6 +820,22 @@ L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont cha
 | Lame : combien de temps sa trace reste (s) | 0.14 | 0.14 | `scripts/bdd/data/effets_heros.json` |
 | Flèche : largeur de la traînée (m) | 0.09 | 0.09 | `scripts/bdd/data/effets_heros.json` |
 | Parade : nombre d'étincelles | 60 | 60 | `scripts/bdd/data/effets_heros.json` |
+
+## Éléphant de guerre, version sauvage
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Ni sa vie, ni ses dégâts, ni sa vitesse ne changent.
+
+- **Où** : Tous les éléphants de la carte d'essai. Celui de Jeanzantest garde son allure d'avant, sauf si « elephant_sauvage » est allumé dans le dossier de cette carte : c'est permis.
+- **Comment l'essayer** : Se placer devant un mur, attendre sa charge, s'écarter, puis le frapper tant qu'il a les genoux pliés.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephant_sauvage » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il faut aussi « elephants_guerre ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| sonné contre un mur (s) | 6 | 6 | `scripts/bdd/data/pnjs.json` |
+| distance de sa tête au mur (m) | 0.2 | 0.2 | `scripts/bdd/data/pnjs.json` |
+| son modèle | res://assets/creatures/elephant_sauvage/elephant_sauvage.glb | res://assets/creatures/elephant_sauvage/elephant_sauvage.glb | `scripts/bdd/data/pnjs.json` |
 
 ## Éléphant de guerre
 

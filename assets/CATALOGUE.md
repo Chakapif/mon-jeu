@@ -70,6 +70,14 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/Li
 
 - Utilisé dans le jeu (glb) : `elephant_guerre`
 
+### `assets/creatures/elephant_sauvage`
+
+Licence : CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `assets/creatures/elephant_sauvage/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `elephant_sauvage`
+
 ### `assets/creatures/infernal`
 
 Licence : fabriquée par le projet (`outils/fabriquer_infernal.py`). 1 modèles, dont 1 utilisés.
@@ -465,6 +473,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/chateau_nord/objets` | images | 0 | 3 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
+| `assets/creatures/elephant_sauvage` | images | 0 | 5 | CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `assets/creatures/elephant_sauvage/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
 | `assets/effets/arcflux_fx` | images | 0 | 4 | MIT |
