@@ -23,6 +23,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Butin à ton niveau | jouable |
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
+| Le canon de fonte et de bois | jouable |
 | Cascades | jouable |
 | Le château se casse et se répare | en préparation |
 | Ennemis qui trouvent leur chemin | jouable |
@@ -80,6 +81,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Infernal | jouable |
 | Longue-vue : voler et viser | jouable |
 | Lumière spatiale | jouable |
+| La ferme de rondins et de pierre | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
 | Mana : remontée rapide | jouable |
 | Les marchands vendent de tout, selon la réputation | jouable |
@@ -428,6 +430,21 @@ Un canon au sommet de la tour de guet lance le héros à travers la carte. On vi
 | Puissance (m/s) | 45 | 45 | `scripts/bdd/data/canon.json` |
 | Angle le plus bas (degrés) | 5 | 5 | `scripts/bdd/data/canon.json` |
 | Angle le plus haut (degrés) | 65 | 65 | `scripts/bdd/data/canon.json` |
+
+## Le canon de fonte et de bois
+
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
+
+Le canon de la tour de guet devient un vrai canon ancien : fût de fonte, affût et plateau de bois usés, boulets. Le tir crache du feu, des étincelles et une fumée de poudre qui traîne. Rien d'autre ne change : on entre, on vise et on part comme avant.
+
+- **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
+- **Comment l'essayer** : Monter le colimaçon, tourner autour du canon, clic droit pour entrer, viser haut puis bas, clic gauche pour partir. Éteindre « canon_realiste » dans F1 remet l'ancien canon au prochain chargement de la carte.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" ou "jeanzantest" à la ligne « canon_realiste » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans les réglages de cette carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Feu, étincelles et fumée du tir : nœud Fut/Bouche | voir le fichier | voir le fichier | `scenes/canon_realiste.tscn` |
+| Taille du canon : LARGE, HAUT, LONG, puis refaire les modèles | voir le fichier | voir le fichier | `outils/canon/fabriquer_canon.py` |
 
 ## Cascades
 
@@ -1380,6 +1397,23 @@ Un soleil froid, des ombres moins noires, un léger halo sur ce qui brille et de
 | Lumière dans les ombres | 0.95 | 0.95 | `scripts/bdd/data/ambiance.json` |
 | Force du halo (0 = aucun) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
 | Vivacité des couleurs | 0.85 | 0.85 | `scripts/bdd/data/ambiance.json` |
+
+## La ferme de rondins et de pierre
+
+**État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
+
+La maison que l'on construit change d'allure : murs de rondins sur un pied de pierre, porte ferrée, plancher, lanterne à côté de la porte et toit de bardeaux moussus. Un mur prend une forme parmi trois selon sa place. Rien d'autre ne change : mêmes coûts, mêmes tailles, mêmes murs qui arrêtent. Une maison déjà construite prend la nouvelle allure toute seule. Un second habit, la chaumière de torchis, est rangé dans la banque.
+
+- **Où** : Partout où l'on construit (touche H).
+- **Comment l'essayer** : F1 donne des bûches et des pierres, H ouvre la construction. Poser des sols, des murs, une porte et des toits, puis tourner autour et entrer. Éteindre « maison_realiste » dans F1 remet l'ancienne maison au prochain chargement de la carte.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « maison_realiste » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json, avec "construction".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Quel habit de la liste « ensembles » | rondins | rondins | `scripts/bdd/data/habits_maison.json` |
+| Murs tirés au hasard, formes du toit et couleurs | { "rondins": { "nom": "Ferme de rondins et de pierre", "mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"], "porte": "rondins/porte", "poteau": "rondins/poteau", "sol": "sol", "battant": "battant", "toit": { "dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2.0, "frange": 0.0, "mousse": 0.6, "faite": "rondins/faite", "pointe": "", "arete": "rondins/arete" }, "teintes": { "bois": [1.0, 0.95, 0.89] } } } | { "rondins": { "nom": "Ferme de rondins et de pierre", "mur": ["rondins/mur_1", "rondins/mur_3", "rondins/mur_1", "rondins/mur_2"], "porte": "rondins/porte", "poteau": "rondins/poteau", "sol": "sol", "battant": "battant", "toit": { "dessus": "bardeaux", "dessous": "planches", "epaisseur": 0.14, "rentre": 0.0, "bosses": 0.022, "coupes": 2.0, "frange": 0.0, "mousse": 0.6, "faite": "rondins/faite", "pointe": "", "arete": "rondins/arete" }, "teintes": { "bois": [1.0, 0.95, 0.89] } } } | `scripts/bdd/data/habits_maison.json` |
+| Lanterne à côté de chaque porte, dedans | { "modele": "lanterne", "ou": [1.1, 2.45, -0.32], "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee": 4.8 } | { "modele": "lanterne", "ou": [1.1, 2.45, -0.32], "couleur": [1.0, 0.62, 0.32], "force": 1.6, "portee": 4.8 } | `scripts/bdd/data/habits_maison.json` |
+| Images des matières et leur taille (m) | { "bois": { "image": "bois", "metres": [0.9, 1.5], "relief": 1.0 }, "planches": { "image": "planches", "metres": [2.0, 2.0], "relief": 1.0 }, "bardeaux": { "image": "bardeaux", "metres": [2.6, 2.6], "relief": 1.2 }, "muret": { "image": "muret", "metres": [1.9, 1.9], "relief": 1.2 }, "roche": { "image": "roche", "metres": [1.1, 1.1], "relief": 1.0 }, "fer": { "couleur": [0.075, 0.07, 0.068], "metal": 0.7, "rugueux": 0.62 }, "cire": { "couleur": [0.62, 0.54, 0.4] }, "flamme": { "couleur": [1.0, 0.52, 0.14], "lumiere": 3.0 }, "terre": { "couleur": [0.11, 0.095, 0.07] }, "noir": { "couleur": [0.02, 0.018, 0.015] } } | { "bois": { "image": "bois", "metres": [0.9, 1.5], "relief": 1.0 }, "planches": { "image": "planches", "metres": [2.0, 2.0], "relief": 1.0 }, "bardeaux": { "image": "bardeaux", "metres": [2.6, 2.6], "relief": 1.2 }, "muret": { "image": "muret", "metres": [1.9, 1.9], "relief": 1.2 }, "roche": { "image": "roche", "metres": [1.1, 1.1], "relief": 1.0 }, "fer": { "couleur": [0.075, 0.07, 0.068], "metal": 0.7, "rugueux": 0.62 }, "cire": { "couleur": [0.62, 0.54, 0.4] }, "flamme": { "couleur": [1.0, 0.52, 0.14], "lumiere": 3.0 }, "terre": { "couleur": [0.11, 0.095, 0.07] }, "noir": { "couleur": [0.02, 0.018, 0.015] } } | `scripts/bdd/data/habits_maison.json` |
 
 ## Maître d'armes et arbres enregistrés
 
