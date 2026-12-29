@@ -76,6 +76,7 @@
 	"etoiles_rondes": false,
 	"reflets_du_ciel": false,
 	"ombres_legeres": false,
+	"limite_rattrapage": false,
 	"lumiere_spatiale": false,
 	"matieres_sobres": false,
 	"nature_lande": false,

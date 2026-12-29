@@ -95,6 +95,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Infernal | jouable |
 | Infernal : le sol se fend sous ses poings | jouable |
 | /kill tue vraiment, boss compris | jouable |
+| Au ralenti plutôt que saccadé | jouable |
 | Se reposer dans un lit | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
@@ -1629,6 +1630,20 @@ Un seul /kill tue la cible, même un boss au palier, caché, ou qui se relève. 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
+
+## Au ralenti plutôt que saccadé
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Quand l'ordinateur n'arrive plus à suivre, le jeu ralentit un instant au lieu de tomber à quelques images par seconde. Quand tout va bien, rien ne change.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Rien à faire : cela ne se sent que dans un gros combat ou quand l'ordinateur est très occupé.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "limite_rattrapage" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Pas de physique rattrapés par image, au plus (8 ailleurs) | 4 | 4 | `scripts/bdd/data/reglages.json` |
 
 ## Se reposer dans un lit
 
