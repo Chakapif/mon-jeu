@@ -10,6 +10,7 @@ extends RefCounted
 
 const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite"]
 const REACTION := 0.35
+const BORD_M := 22.0         # m : au-delà, le vide
 const TOUR_M := 3.0          # m du centre d'une pierre : il en fait le tour serré
 const ATTEND_A_M := 7.0      # m : plus loin que ça, il laisse le chien revenir sur lui
 const DE_JUSTESSE := 0.8     # m : il a vu à quelle distance le chien repart à l'envers
@@ -130,6 +131,11 @@ func _attend_a(lui: Node3D) -> float:
 	return minf(ATTEND_A_M, float(lui.regles["phases"][lui._phase].get("se_deroule_a_m", INF)) - DE_JUSTESSE)
 
 
+func _mal_place(point: Vector3) -> bool:
+	return _a_plat(point - _cour.global_position).length() > BORD_M \
+		or _garm.ficelle.pierres.values().any(func(centre: Vector2) -> bool: return centre.distance_to(Vector2(point.x, point.z)) < 1.7)
+
+
 func _tout_droit() -> void:
 	var ici := _cour.to_local(_heros.global_position)
 	if _but == Vector3.INF or ici.distance_to(_but) < 2.0:
@@ -147,12 +153,10 @@ func _sortir_de_la_zone(lui: Node3D) -> bool:
 		var cote: Vector3 = lui._sens.cross(Vector3.UP)
 		var ecart: float = (_heros.global_position - lui._pied).dot(cote)
 		var bord: float = float(lui.coup["largeur_m"]) / 2.0 + 1.2
-		# Le côté le plus court, sauf s'il finit dans une pierre.
+		# Le côté le plus court, sauf s'il finit dans une pierre ou dans le vide.
 		_sortie = _heros.global_position + cote * ((bord if ecart >= 0.0 else -bord) - ecart)
-		for centre: Vector2 in lui.ficelle.pierres.values():
-			if centre.distance_to(Vector2(_sortie.x, _sortie.z)) < 1.7:
-				_sortie = _heros.global_position + cote * ((-bord if ecart >= 0.0 else bord) - ecart)
-				break
+		if _mal_place(_sortie):
+			_sortie = _heros.global_position + cote * ((-bord if ecart >= 0.0 else bord) - ecart)
 	_vers(_sortie)
 	if lui._reste < 0.3 and lui._est_dans_la_zone(_heros) and _combat.recharge_restante("dash") == 0.0:
 		_combat.lancer("dash")
