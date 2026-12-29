@@ -206,6 +206,10 @@ static func _assurer_chargement() -> void:
 		for objet in _objets.values():
 			if objet["type"] == "outil" and objet["emplacement"] == "":
 				objet["rarete"] = _qualites.keys()[0]
+	if _systemes.get("armes_realistes", false):
+		for fiche: Dictionary in _objets.values() + _capacites.values():
+			if fiche.get("modele_realiste", "") != "":
+				fiche["modele"] = fiche["modele_realiste"]
 	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
@@ -1159,6 +1163,7 @@ static func _charger_objets() -> Dictionary:
 			"tags": o.tags,
 			"icone": o.get("icone", ""),
 			"modele": o.get("modele", ""),
+			"modele_realiste": o.get("modele_realiste", ""),  # le vrai modèle, là où un système le demande
 			"emplacement": o.get("emplacement", ""),  # "" = ne s'équipe pas
 			"pile_max": int(o.get("pile_max", 1)),
 			"rend_pv": int(o.get("rend_pv", 0)),
