@@ -9,6 +9,7 @@ extends "res://scripts/ennemi.gd"
 
 const Effets := preload("res://scripts/effets_danger.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const BOULE := "res://scenes/effets/feu.tscn"
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
 const HAUTEUR_TOUCHEE := 3.0
@@ -207,6 +208,8 @@ func _preparer_l_impact(delta: float) -> void:
 	if annonce > 0.0:
 		return
 	var atteint := _dans_une_zone(zones, _joueur.global_position)
+	CoupEvite.juger(get_tree(), func(point: Vector3) -> bool: return _dans_une_zone(zones, point),
+		self, reglage["attaque"])
 	for zone: Dictionary in zones:
 		var ancre: Node3D = zone["noeud"]
 		for enfant in ancre.get_children():

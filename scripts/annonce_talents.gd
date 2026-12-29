@@ -1,9 +1,10 @@
 extends PanelContainer
 ## =============================================================================
-## annonce_talents.gd — « Ces sorts s'apprennent maintenant dans l'arbre »
+## annonce_talents.gd — « 23 points de talents à placer, touche N »
 ## =============================================================================
 ## Une partie d'avant l'arbre de talents perd les sorts qui s'y apprennent : sans
-## un mot, le joueur les croirait disparus. Ce message les nomme, et dit quoi faire.
+## un mot, le joueur les croirait disparus. Une seule ligne ; les détails sont dans la
+## fenêtre, sur le sort à reprendre (case_talent.gd).
 ## Il revient à chaque ouverture de la carte, DUREE secondes, tant qu'ils ne sont
 ## pas repris et qu'il reste des points (Talents.perdus) ; puis plus jamais.
 ## Créé par hud.gd, au-dessus de la barre de sorts. Il ne prend jamais la souris.
@@ -47,7 +48,6 @@ func _init(talents: RefCounted, fenetre: Control) -> void:
 func _ready() -> void:
 	_talents.change.connect(rafraichir)
 	_fenetre.visibility_changed.connect(rafraichir)
-	get_node("/root/Joueur").inventaire.change.connect(rafraichir)
 	rafraichir()
 
 
@@ -64,7 +64,8 @@ func rafraichir() -> void:
 	visible = not perdus.is_empty() and _reste > 0.0 and not _fenetre.visible
 	if not visible:
 		return
-	texte.text = "\n".join(_lignes(perdus))
+	var points: int = _talents.points_restants()
+	texte.text = "%d point%s à placer, touche N" % [points, "s de talents" if points > 1 else " de talent"]
 	# Il rétrécit avec le texte, en restant posé au même endroit.
 	offset_left = 0.0
 	offset_right = 0.0
@@ -73,29 +74,4 @@ func rafraichir() -> void:
 	if not _note:
 		_note = true
 		get_node("/root/Debug").noter("talents", "sorts à reprendre dans l'arbre : %s, %d à placer" % [
-			", ".join(perdus.map(func(t: Dictionary) -> String: return t["debloque"])), _talents.points_restants()])
-
-
-func _lignes(perdus: Array) -> Array:
-	var noms := perdus.map(func(t: Dictionary) -> String: return t["nom"])
-	var points: int = _talents.points_restants()
-	var liste: String = noms[0] if noms.size() == 1 else ", ".join(noms.slice(0, -1)) + " et " + noms[-1]
-	var lignes := [
-		"%s s'appren%s maintenant dans l'arbre de talents." % [liste, "d" if noms.size() == 1 else "nent"],
-		"Touche N : %d point%s à placer." % [points, "s" if points > 1 else ""]]
-	for t: Dictionary in perdus:
-		if _talents.est_eveillee(t["branche"]):
-			continue
-		var tenue: String = _talents.nom_de_la_tenue(t["branche"])
-		lignes.append("%s : porte d'abord « %s », puis mets un point." % [t["nom"], tenue])
-		if _attend_une_place(_talents.branche(t["branche"])["tenue"]):
-			lignes.append("Ton sac est plein : « %s » attend une place. Libère une case, puis rouvre la partie." % tenue)
-	return lignes
-
-
-# Donnée au départ (butin_joueur.gd), mais pas encore reçue.
-func _attend_une_place(tenue: String) -> bool:
-	var joueur := get_node("/root/Joueur")
-	return not (joueur.cadeaux != null and joueur.cadeaux.has(tenue)) \
-		and not joueur.inventaire.vers_dictionnaire().keys().any(
-			func(cle: String) -> bool: return cle.get_slice(":", 0) == tenue)
+			", ".join(perdus.map(func(t: Dictionary) -> String: return t["debloque"])), points])
