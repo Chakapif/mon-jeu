@@ -1,0 +1,36 @@
+{
+	"_": "Allure de la boule de feu et de la foudre (système « beaux_sorts »). Aucun dégât, aucune portée ici : voir capacites.json. Tailles en mètres, durées en secondes, couleurs en hexadécimal.",
+	"effets": {
+		"res://scenes/effets/feu.tscn": "feu",
+		"res://scenes/effets/foudre.tscn": "foudre"
+	},
+	"lumieres_max": 4,
+	"explosions_completes_max": 3,
+	"couches_par_image": 2,
+	"feu": {
+		"charge": {"taille_debut": 0.18, "taille_fin": 0.75, "lumiere": 2.2, "portee_lumiere": 5.0},
+		"vol": {"taille": 1.15, "lumiere": 3.0, "portee_lumiere": 8.0, "trainee_s": 0.5},
+		"explosion": {"eclair_s": 0.14, "onde_s": 0.26, "anneau_s": 0.9, "braises_s": 1.8, "marque_s": 7.0,
+			"part_eclair": 1.0, "part_marque": 0.6, "part_boule": 1.12, "boule_s": 1.15, "fumee_s": 1.6, "fumee_opacite": 0.25, "etincelles": 34,
+			"lumiere": 7.0, "lumiere_s": 0.45},
+		"petit_impact": {"taille": 1.5, "etincelles": 10, "lumiere": 2.5}
+	},
+	"foudre": {
+		"charge": {"taille_debut": 0.2, "taille_fin": 0.55, "lumiere": 1.8, "portee_lumiere": 5.0},
+		"vol": {"taille": 0.6, "lumiere": 2.2, "portee_lumiere": 6.0},
+		"coup": {"largeur": 0.3, "irregularite": 0.22, "branches": 6.0, "braise_s": 0.4, "eclat": 2.6,
+			"lumiere": 5.0, "portee_lumiere": 10.0, "lumiere_s": 0.22, "arcs_s": 0.9,
+			"etincelles": 16, "marque": 1.8, "marque_s": 6.0},
+		"petit_impact": {"taille": 1.0, "etincelles": 8, "lumiere": 2.0}
+	},
+	"palettes": {
+		"joueur": {
+			"feu": {"recolore": 0, "sombre": "5a1002", "milieu": "ff7a18", "clair": "fff2c4", "lumiere": "ff8a3a"},
+			"foudre": {"sombre": "12306e", "milieu": "3d86ff", "clair": "dcedff", "lumiere": "8cb8ff"}
+		},
+		"ennemi": {
+			"feu": {"recolore": 1, "sombre": "06301a", "milieu": "25d07a", "clair": "dcffe6", "lumiere": "4ce08c"},
+			"foudre": {"sombre": "3a0a5e", "milieu": "b13cff", "clair": "f3dcff", "lumiere": "c07aff"}
+		}
+	}
+}
