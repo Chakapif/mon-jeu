@@ -43,7 +43,7 @@ static func nuee(parent: Node3D, shader: Shader, forme: Mesh, grains: PackedFloa
 	var nuage := MultiMesh.new()
 	nuage.transform_format = MultiMesh.TRANSFORM_3D
 	nuage.use_custom_data = true
-	nuage.mesh = rond() if shader == FUMEE else forme
+	nuage.mesh = rond() if shader == FUMEE else flamme() if shader == FLAMMES else forme
 	nuage.instance_count = grains.size() / PAR_GRAIN
 	if not grains.is_empty():
 		nuage.buffer = grains

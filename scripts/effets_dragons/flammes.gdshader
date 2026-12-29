@@ -35,7 +35,7 @@ void vertex() {
 	ou += vent * p.y * (0.6 + 0.6 * sin(t * 4.0 + tirage * 20.0));
 	vec3 vue = (VIEW_MATRIX * vec4(ou, 1.0)).xyz;
 	VERTEX = vue * 0.985;
-	clarte = mix(0.45, 1.15, fract(tirage * 11.3));
+	clarte = mix(0.4, 1.25, fract(tirage * 11.3));
 	image = mod(tirage * 64.0 + t * 26.0, 64.0);
 	ici = smoothstep(0.0, 0.25, vive) * smoothstep(0.7, 2.0, -vue.z);
 }
@@ -47,13 +47,15 @@ vec4 lire(float n, vec2 uv) {
 
 void fragment() {
 	vec4 t = mix(lire(image, UV), lire(image + 1.0, UV), fract(image));
-	float vif = max(t.r, max(t.g, t.b));
-	// Le pied et les côtés se perdent dans un bruit : ni le sol ni l'image ne la coupe droit.
-	float n = texture(bruit, vec2(UV.x * 0.7 + tirage * 7.0, UV.y * 0.5 + tirage)).r;
-	float a = t.a * smoothstep(0.95, 0.74, UV.y + 0.16 * (n - 0.45)) * smoothstep(0.12, 0.2, 0.5 - abs(UV.x - 0.5));
-	// Teinte à teinter : presque noire sur les bords et en haut, vive au cœur et au pied.
-	float chaud = smoothstep(0.3, 1.0, vif) * mix(0.35, 1.0, smoothstep(0.25, 0.75, UV.y));
-	vec3 couleur = mix(teinte * mix(0.05, 1.25, chaud), coeur, smoothstep(0.93, 1.0, t.g) * smoothstep(0.5, 0.8, UV.y));
+	// Un bruit qui monte avec elle : des filets plus fins que l'image n'en a.
+	vec4 n = texture(bruit, vec2(UV.x * 1.1 + tirage * 3.0, UV.y * 0.9 + tirage * 9.0 + temps * 0.8));
+	// Le pied et les côtés s'y perdent : ni le sol ni l'image ne la coupe droit.
+	float a = t.a * smoothstep(0.95, 0.74, UV.y + 0.16 * (n.r - 0.45)) * smoothstep(0.12, 0.2, 0.5 - abs(UV.x - 0.5));
+	// Un feu passe du rouge au jaune puis au blanc. On garde ce passage, dans une autre teinte :
+	// un seuil sur la lumière découperait des formes nettes.
+	vec3 f = clamp(t.rgb * (1.0 + 0.7 * (n.r + n.b - 0.9)), 0.0, 1.0);
+	float bas = mix(0.45, 1.0, smoothstep(0.2, 0.75, UV.y));
+	vec3 couleur = mix(teinte * pow(f.r, 1.4) * 1.3 * bas, coeur, f.g * (0.45 + 0.55 * f.b) * bas);
 	vec3 feu = mix(t.rgb, couleur, teinter) * clarte;
 	ALBEDO = feu * energie * a * ici;
 	ALPHA = a * couvre * ici;

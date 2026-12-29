@@ -10,7 +10,7 @@
 		},
 		"vorndrak": {
 			"_": "Tout son feu est vert-de-gris : sa signature (choix de l'utilisateur, 28 décembre). Suie et vent.",
-			"feu": "2f9670", "coeur": "6fd0a4", "braise": "2c8a66", "fumee": "1d2420", "couve": "7f8d80", "poussiere": "675c46", "roche": "77756a", "brin": "5e5a2a",
+			"feu": "26785a", "coeur": "93d6b6", "braise": "2c8a66", "fumee": "1d2420", "couve": "7f8d80", "poussiere": "675c46", "roche": "77756a", "brin": "5e5a2a",
 			"teinter": 1.0,
 			"sol": { "teinte_herbe": "8f9a76", "teinte_terre": "8f7d62", "seche": "6c5f2c", "suie": "0a0c0a", "braise": "2c8a66", "vive": "6fd0a4" }
 		}
@@ -46,12 +46,12 @@
 			"vent": 60, "vapeur": 60, "brins": 110, "pierres": 90, "dalles": 26, "dalles_tiennent_s": 4.0, "nuage": 80
 		},
 		"mur": {
-			"_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes. « fumee_opacite » : pour un seul mur ; à plusieurs, chacun fume moins.",
-			"leve_m": 1.5, "fumees_par_point": 6, "fumee_opacite": 0.42, "gravats_par_point": 3, "flammes_par_point": 3, "flamme_m": [6.5, 10.5], "roule_par_point": 0, "energie": 0.9, "lampe": 1.2, "jet": 150
+			"_": "Pas de zone : la bande suit le joueur (effets_dragons/mur.gd). « flamme_m » : hauteur des flammes ; « flamme_large » : leur largeur, pour une hauteur de 1. « fumee_opacite » : pour un seul mur ; à plusieurs, chacun fume moins.",
+			"leve_m": 1.5, "fumees_par_point": 6, "fumee_opacite": 0.42, "gravats_par_point": 3, "flammes_par_point": 4, "flamme_m": [7.0, 11.5], "flamme_large": [0.5, 0.72], "roule_par_point": 0, "energie": 1.1, "lampe": 1.2, "jet": 150
 		},
 		"flaque": {
 			"_": "Le feu que laisse un piqué : le même dessin, plus bas.",
-			"leve_m": 0.25, "fumees_par_point": 0, "fumee_opacite": 0.0, "gravats_par_point": 2, "flammes_par_point": 5, "flamme_m": [2.2, 4.6], "roule_par_point": 0, "energie": 0.9, "lampe": 0.4
+			"leve_m": 0.25, "fumees_par_point": 0, "fumee_opacite": 0.0, "gravats_par_point": 2, "flammes_par_point": 6, "flamme_m": [2.2, 4.6], "flamme_large": [0.6, 0.85], "roule_par_point": 0, "energie": 1.1, "lampe": 0.4
 		},
 		"meteore": {
 			"scene": "meteore", "geste": "esquiver", "morceau_m": 0.8, "epaisseur_m": 0.5, "levees": 0.4, "reste_s": 6.5,
