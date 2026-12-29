@@ -16,7 +16,8 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const HAUTEUR := Vector3(0.0, 1.0, 0.0)
 const DEVANT := 0.4        # cosinus : un coup d'épée porte devant elle
 const MEME_DALLE_M := 4.0  # plus haut ou plus bas, elle est sur l'autre
-const CONTOUR := Color(0.72, 0.78, 0.92)
+const CORPS := preload("res://scripts/boss_final/sorcier/ombre_vivante.gdshader")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 
 var coups_sur_lui := 0
 
@@ -46,17 +47,9 @@ func _init(magie: Node3D, joueur: CharacterBody3D, reglages: Dictionary) -> void
 func _ready() -> void:
 	_copie = _joueur.knight.duplicate(0)
 	_copie.visible = false
-	var noir := StandardMaterial3D.new()
-	noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	noir.albedo_color = Color.BLACK
-	# Un trait clair autour : noire sur noir, on ne la verrait pas.
-	var trait_clair := StandardMaterial3D.new()
-	trait_clair.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	trait_clair.albedo_color = CONTOUR
-	trait_clair.cull_mode = BaseMaterial3D.CULL_FRONT
-	trait_clair.grow = true
-	trait_clair.grow_amount = 0.03
-	noir.next_pass = trait_clair
+	var noir := ShaderMaterial.new()
+	noir.shader = CORPS
+	noir.set_shader_parameter("bruit", BRUIT)
 	for maille: MeshInstance3D in _copie.find_children("*", "MeshInstance3D", true, false):
 		maille.material_override = noir
 		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

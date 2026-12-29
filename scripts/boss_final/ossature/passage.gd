@@ -10,7 +10,7 @@ signal traverse(joueur: Node3D)
 const Portail := preload("res://scripts/boss_final/decor/portail_ancien.gd")
 const Fumee := preload("res://scripts/boss_final/decor/fumee_noire.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
-const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+const Bouffee := preload("res://scripts/boss_final/sorcier/bouffee.gd")
 
 var couleur := Color.WHITE
 ## Où il mène : un élément, ou « neant ». C'est ce qu'on voit au travers.
@@ -76,7 +76,7 @@ func briser(duree: float) -> void:
 		queue_free()
 		return
 	ouvert = false
-	EffetsSorts.explosion(get_parent(), global_position + Vector3.UP * hauteur / 2.0, hauteur * 0.6)
+	Bouffee.souffler(get_parent(), global_position + Vector3.UP * hauteur / 2.0, hauteur, ReglagesBossFinal.lire("sorcier")["bouffee"])
 	var fin := create_tween()
 	fin.tween_property(self, "scale", Vector3(0.02, 1.15, 0.02), duree).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	fin.tween_callback(fermer)
