@@ -41,6 +41,7 @@ extends Node
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
+##   acheve         (frappe) tue l'ennemi à bout de vie (mise_a_mort.gd)
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans
@@ -89,6 +90,8 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const BarreIncantation := preload("res://scripts/barre_incantation.gd")
 const CoupAutomatique := preload("res://scripts/coup_automatique.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
+const EsquiveParfaite := preload("res://scripts/esquive_parfaite.gd")
+const MiseAMort := preload("res://scripts/mise_a_mort.gd")
 const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
@@ -145,6 +148,8 @@ var _bouclier := 0.0       # temps de bouclier levé restant
 var _blocage := {}         # la capacité qui l'a levé
 var _bouclier_montre: BoneAttachment3D  # bouclier simple, s'il n'en porte pas
 var _touches: Node         # touches_retenues.gd (système « combats_dynamiques »)
+var _esquive_parfaite: Node  # esquive_parfaite.gd, null si le système est éteint
+var _mise_a_mort: Node       # mise_a_mort.gd, de même
 var _bouclier_au_dos: BoneAttachment3D  # le sien, caché tant qu'il est devant
 ## Ce qui a porté le dernier coup, "" si ce n'est pas dit (journal de la partie).
 var derniere_attaque := ""
@@ -180,6 +185,14 @@ func _ready() -> void:
 		var evite := CoupEvite.new()
 		evite.name = CoupEvite.NOM
 		add_child(evite)
+	if EsquiveParfaite.active():
+		_esquive_parfaite = EsquiveParfaite.new()
+		_esquive_parfaite.name = EsquiveParfaite.NOM
+		add_child(_esquive_parfaite)
+	if MiseAMort.active():
+		_mise_a_mort = MiseAMort.new()
+		_mise_a_mort.name = MiseAMort.NOM
+		add_child(_mise_a_mort)
 	if Styles.actif():
 		pouvoirs = Pouvoirs.new()
 		pouvoirs.name = "Pouvoirs"
@@ -217,7 +230,8 @@ func lancer_case(index: int) -> bool:
 	var barre := _barre()
 	if index < 0 or index >= barre.size():
 		return false
-	return lancer(barre[index]) if _touches == null else _touches.presser(barre[index])
+	var id: String = barre[index] if _mise_a_mort == null else _mise_a_mort.a_la_place_de(barre[index])
+	return lancer(id) if _touches == null else _touches.presser(id)
 
 
 ## Lance la capacité [param id]. Renvoie false, sans rien dépenser, si elle
@@ -276,6 +290,9 @@ func lancer(id: String) -> bool:
 			_joueur.get_node("Ciblage").message("Trop loin")
 			capacite_refusee.emit(capacite)
 			return _refuser(capacite, "trop loin")
+	# Retenue un instant (touches_retenues.gd), la touche vise peut-être un autre ennemi.
+	if capacite.get("acheve", false) and (_mise_a_mort == null or not _mise_a_mort.a_bout(designee)):
+		return _refuser(capacite, "pas à bout")
 	if designee != null and _a_distance(capacite):
 		var refus := _refus_de_visee(designee, capacite)
 		if refus != "":
@@ -287,6 +304,8 @@ func lancer(id: String) -> bool:
 		_joueur.get_node("Ciblage").message("Pas chargé : %d / %d" % [_charges, requises])
 		capacite_refusee.emit(capacite)
 		return _refuser(capacite, "pas chargé")
+	if _esquive_parfaite != null:
+		capacite = _esquive_parfaite.offrir(capacite)
 	if capacite.get("incantation_s", 0.0) > 0.0 and not sans_recharge:
 		if capacite.get("annulee_en_bougeant", false) and _touche_de_deplacement():
 			return _refuser(capacite, "mouvement")
@@ -598,6 +617,11 @@ func interrompre() -> void:
 		pouvoirs.ranger_la_dague()
 
 
+## Vrai pendant la mise à mort : ni pas ni saut, seule une esquive en sort (player.gd).
+func met_a_mort() -> bool:
+	return _mise_a_mort != null and _mise_a_mort.en_cours()
+
+
 ## Vrai pendant le bond de géant : il n'est pas perché, il va retomber.
 func en_bond() -> bool:
 	return pouvoirs != null and pouvoirs.en_bond()
@@ -745,6 +769,8 @@ func _appliquer_effet() -> void:
 
 func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
+	if _en_cours.get("acheve", false):  # mise_a_mort.gd : il n'y survit pas
+		degats = maxi(degats, cible.personnage.obtenir_pv())
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	var donnes := CoupDonne.porter(cible, degats)

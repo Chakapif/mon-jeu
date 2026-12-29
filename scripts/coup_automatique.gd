@@ -76,6 +76,9 @@ func _sur_capacite_lancee(capacite: Dictionary) -> void:
 	if _impact >= 0.0 and capacite.get("effet", "") == "dash" and CombatsDynamiques.actifs():
 		_impact = -1.0
 		_attente = 0.0
+	# Un coup simple déjà levé tuerait la proie avant la mise à mort.
+	if capacite.get("acheve", false):
+		_impact = -1.0
 	if capacite.get("type", "") == "physique" and capacite.has("degats") \
 			and _combat._cible_designee and _combat._cible == _combat._cible_du_clic():
 		engagee = true

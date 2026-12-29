@@ -653,9 +653,9 @@ func _sur_capacite(capacite: Dictionary) -> void:
 		+ float(reglages["duree_apres_geste"])
 	if frappes.has(clip) and delai > 0.0:
 		cadence = float(frappes[clip]) / delai if _suite.is_empty() else _cadencer(clip, delai, _fin_geste)
-	# Debout, le geste prend tout le corps ; une esquive aussi, même lancée.
+	# Debout, le geste prend tout le corps ; une esquive et une mise à mort aussi, même lancées.
 	_esquive = capacite.get("effet", "") == "dash"
-	_jambes_prises = _esquive \
+	_jambes_prises = _esquive or capacite.get("acheve", false) \
 		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
 	_montrer_le_geste(BIBLIOTHEQUE + "/" + clip, cadence)
 
