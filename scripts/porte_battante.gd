@@ -189,4 +189,5 @@ func _sur_le_seuil() -> bool:
 
 func _process(_delta: float) -> void:
 	_invite.visible = a_portee()
-	_invite.text = ToucheFouiller.invite("fermer la porte" if ouverte else "ouvrir la porte")
+	if _invite.visible:
+		_invite.text = ToucheFouiller.invite("fermer la porte" if ouverte else "ouvrir la porte")

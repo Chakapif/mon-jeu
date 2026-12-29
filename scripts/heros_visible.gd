@@ -217,7 +217,9 @@ func _poser_au_sol(pilote: Skeleton3D) -> void:
 	if couche > 0.0:  # le dos à plat, du bassin aux épaules
 		_lever(_bassins.y, buste, _bas(_corps, _appuis_tronc[0]) - _bas(_corps, _appuis_tronc[1]), couche)
 	var bassin := _corps.get_bone_global_pose(_bassins.y)
-	var bas := lerpf(_plus_bas(_corps, _appuis_corps), _plus_bas(_corps, _appuis_tronc), couche)
+	var bas := _plus_bas(_corps, _appuis_corps)
+	if couche > 0.0:
+		bas = lerpf(bas, _plus_bas(_corps, _appuis_tronc), couche)
 	_corps.set_bone_pose_position(_bassins.y, _repere_du_parent(_bassins.y).affine_inverse()
 		* Vector3(voulu.x, bassin.origin.y + sol - bas, voulu.z))
 	if couche > 0.0:

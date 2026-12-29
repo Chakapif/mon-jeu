@@ -57,10 +57,21 @@ func _cache_le_heros() -> bool:
 	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if heros.is_ancestor_of(camera):  # une autre caméra (longue-vue, scène) montre tout
 			var oeil := camera.global_position
+			if _trop_loin(oeil, heros.global_position):
+				return false
 			var caches := POINTS.filter(func(hauteur: float) -> bool:
 				return _devant(oeil, heros.global_position + Vector3.UP * hauteur)).size()
 			return caches >= (1 if cache else 2)
 	return false
+
+
+# Le plus souvent, il n'est même pas entre les deux : inutile de regarder son corps. Aucun
+# point de son corps n'est plus loin de lui que sa longueur.
+func _trop_loin(oeil: Vector3, heros: Vector3) -> bool:
+	var axe := _axe()
+	var ici := axe[0]
+	var proche := Geometry3D.get_closest_point_to_segment(ici, oeil, heros + Vector3.UP * POINTS[1])
+	return ici.distance_to(proche) > axe[0].distance_to(axe[1]) + rayon + POINTS[1]
 
 
 func _devant(oeil: Vector3, point: Vector3) -> bool:
