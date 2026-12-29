@@ -994,6 +994,7 @@ func _habiller(arc: Arc, attaque := "mur") -> void:
 	if EffetsDragons.actif():
 		arc.allure = (load("res://scripts/effets_dragons/mur.gd") as GDScript).new()
 		arc.allure.attaque = attaque
+		arc.allure.niveau_eau = reglages["mur"]["niveau_eau_m"]
 		arc.add_child(arc.allure)
 
 
