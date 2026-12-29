@@ -870,7 +870,7 @@ func _tester_ses_attaques_avant_la_bascule() -> void:
 			_sorcier._lancer_un_grand()
 		else:
 			_sorcier._annoncer(attaque)
-		vu = await _une_bascule()
+		var vu: Dictionary = await _une_bascule()
 		_verifier(vu["fois"] == 1 and vu["pendant"].is_empty() and vu["vie"] == 0 and vu["retenus"].is_empty(), "« %s » juste avant : finie quand le sol se retourne %s, retenu %s"
 			% [attaque, vu["pendant"], vu["retenus"]])
 
