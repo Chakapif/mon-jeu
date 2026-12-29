@@ -3,7 +3,7 @@ extends StaticBody3D
 ## dalle_neant.gd — La dalle noire du Néant, qui se peuple d'éléments
 ## =============================================================================
 ## Un disque de 50 m dans le noir, coupé en cinq secteurs. poser(element) allume le
-## sien (couleur, lumière, grains de lumière qui flottent au bord), retirer(element) l'éteint.
+## sien (couleur, lumière, éclats qui flottent au bord), retirer(element) l'éteint.
 ## Son ciel en fait partie (boss_final/decor/ciel_neant.gd). Le dessus de la dalle est à
 ## l'origine du nœud.
 
