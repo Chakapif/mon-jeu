@@ -549,8 +549,9 @@ func _avancer_la_bascule(delta: float) -> void:
 		_noter("deux tentacules se lèvent sur les carrefours")
 
 
-## Il ne change pas les courants sous le nez du joueur : à l'impact, il a déjà passé le
-## carrefour, ou il lui reste « repit_s » secondes pour voir et choisir. Ni quand un
+## Il ne change pas les courants sous le nez du joueur : à l'impact, il a passé le carrefour
+## depuis « passe_s » (une parade ou l'aspiration peuvent le retarder d'ici là), ou il lui
+## reste « repit_s » secondes pour voir et choisir. Ni quand un
 ## oursin va déjà tout seul dans la gueule, ni pour en offrir deux dans le même tour.
 func bascule_permise() -> bool:
 	if oursins.en_chemin() or coups.bascule_en_cours() or not _suivis.keys().all(conduit):
@@ -561,7 +562,7 @@ func bascule_permise() -> bool:
 	for conduite in _suivis:
 		for route: Array in obstacles.routes(conduite, fin):
 			for etape: Array in route:
-				if etape[1] > annonce - 0.3 and etape[1] < fin and reseau.branches[etape[0]].de in carrefours:
+				if etape[1] > annonce - float(fiche["bascule"]["passe_s"]) and etape[1] < fin and reseau.branches[etape[0]].de in carrefours:
 					return false
 	return _depuis_avale + _prochain_avale((reseau.ouverte + 1) % reseau.bascules.size()) >= tour_s()
 

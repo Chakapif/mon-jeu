@@ -170,7 +170,7 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 **Le geste : conduire, en gardant un œil sur tout.** C'est un combat d'**observation**. Il se passe dans une immense boule d'eau suspendue dans le ciel, 150 m de large, avec la carte visible à travers. Grâce à la bulle, on se laisse porter par des **courants** visibles et très rapides, comme au volant : on en change quand on veut, et un carrefour arrive toutes les 2,5 s. Rien n'indique le bon courant : il faut lire le circuit, les oursins et la gueule.
 
-**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** **Deux oursins** attendent, immobiles, de part et d'autre de lui. On les **frappe** pour les faire avancer dans le courant, jusqu'à la gueule ; les toucher ou foncer dedans ne sert à rien. Chacun enlève **10 % de vie** au Kraken, puis revient à sa place 3 s après.
+**Le Kraken est intouchable, sauf quand il a avalé un oursin explosif.** **Deux oursins** attendent, immobiles, de part et d'autre de lui. On les **frappe** pour les faire avancer dans le courant, jusqu'à la gueule ; les toucher ou foncer dedans ne sert à rien. Chacun enlève **10 % de vie** au Kraken, puis revient à sa place 1,5 s après.
 
 **Garder un œil sur ses recharges.** Un coup donne de l'élan à l'oursin : il file devant, puis ralentit, et le joueur le rattrape juste quand **l'attaque qu'il vient d'utiliser** est de nouveau prête. On frappe, il repart. Toutes les armes et tous les sorts marchent, chacun à son rythme : un coup rapide le pousse pour une seconde, une foudre pour cinq. Coup raté ou en retard : on dépasse l'oursin, il retourne à sa place. C'est la seule punition. Le temps passé à parer ou à dasher ne compte pas : bien faits, ils ne font jamais perdre un oursin. Le coup automatique ne pousse rien.
 
@@ -186,7 +186,7 @@ Il lâche tout pour venir griffer celui qui reste immobile plus de 2,5 s, ou qui
 
 **Il aspire** chaque fois que sa gueule s'ouvre : l'eau et les bulles filent vers elle. Dans un courant, à pleine vitesse, on résiste. Si on ralentit, si on lance un sort ou si on sort des courants, on glisse vers elle ; un dash s'en arrache. La gueule s'ouvre 4 s toutes les 10 s, ses yeux allumés 2,5 s avant, et toujours quand un oursin arrive.
 
-**Des obstacles** apparaissent au hasard dans les courants, visibles 2,5 s avant : une bête ronde et **jaune** se pare, des cristaux pointus et **rouges** se traversent au dash. Sinon on se cogne : on ralentit une seconde et on perd 10 % de vie. Ils n'apparaissent que si le bouclier ou le dash sera revenu à temps.
+**Des obstacles** apparaissent au hasard dans les courants, visibles 2,5 s avant : une bête ronde et **jaune** se pare, des cristaux pointus et **rouges** se traversent au dash. Sinon on se cogne : on ralentit une seconde et on perd 15 % de vie. Ils n'apparaissent que si le bouclier ou le dash sera revenu à temps.
 
 Au troisième oursin, les courants s'arrêtent, tout devient silencieux : c'est l'examen des 80 %. Il dure 11 s : le temps de nager jusqu'à lui, puis de frapper. Si l'on était en train de tomber, il attend qu'on soit remonté. Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les coups du joueur pendant les silences. Examen raté : un seul oursin suffit pour en rouvrir un autre, et le Kraken ne regagne pas de vie.
 

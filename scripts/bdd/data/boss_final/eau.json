@@ -27,10 +27,10 @@
 	"silence": {"duree_s": 11, "a_frapper_s": 8, "recul_camera_m": 7, "camera_haut_m": 3, "vitesse_nage": 14, "freinage": 40, "crispation_toutes_les_s": 2.6, "crispation_m": 4},
 	"gueule": {"_": "Elle s'ouvre « ouverte_s » secondes toutes les « toutes_les_s », ses yeux allumés « yeux_s » avant ; et toujours quand un oursin arrive.", "toutes_les_s": 10, "yeux_s": 2.5, "ouverte_s": 4},
 	"courants": {"_": "Remplace data/gestes/courant.json pendant ce combat. Un courant faible porte à cette part de l'allure ; le fort emporte qui ne touche à rien, comme s'il était plus près d'autant de mètres.", "part_du_faible": 0.75, "attrait_du_fort_m": 3},
-	"bascule": {"_": "Deux tentacules frappent les carrefours, le courant de la gueule change de côté. « repit_s » : après l'impact, au moins ce temps avant que le joueur arrive à un des deux.", "repit_s": 2},
+	"bascule": {"_": "Deux tentacules frappent les carrefours, le courant de la gueule change de côté. « repit_s » : après l'impact, au moins ce temps avant que le joueur arrive à un des deux ; ou il l'a passé depuis « passe_s ».", "repit_s": 2.4, "passe_s": 1.0},
 	"oursins": {
 		"_": "Deux, de part et d'autre de lui ; leurs places sont dans chaque plan : [courant, mètres]. « touche_m » : leur grosseur pour une attaque. « lame_apres_s » : une épée ne touche pas dès le début du geste.",
-		"nom": "Oursin", "retour_s": 3, "rayon_m": 2, "touche_m": 2.5, "lame_apres_s": 0.15,
+		"nom": "Oursin", "retour_s": 1.5, "rayon_m": 2, "touche_m": 2.5, "lame_apres_s": 0.15,
 		"elan": {
 			"_": "Un coup : il bondit de « bond_m_s » de plus que le joueur, puis se laisse rejoindre, à « fin_m_s », pile quand l'attaque est prête plus « marge_s ». Dépassé de « depasse_m », il est perdu pour ce tour.",
 			"marge_s": 0.4, "bond_m_s": 14, "bond_min_m_s": 4, "fin_m_s": 3.5, "rejoint_au_plus_m_s": 10,
@@ -38,7 +38,7 @@
 		},
 		"aspire": {"acceleration": 25, "maximum": 60}
 	},
-	"choc": {"_": "Heurter un obstacle sans le bon geste : cette part de l'allure, pendant ce temps.", "allure": 0.4, "duree_s": 1.0, "part_vie": 0.1},
+	"choc": {"_": "Heurter un obstacle sans le bon geste : cette part de l'allure, pendant ce temps.", "allure": 0.4, "duree_s": 1.0, "part_vie": 0.15},
 	"aspiration": {
 		"_": "La force est dans chaque phase. Un courant pris à pleine allure en protège : il n'en reste que « dans_un_courant ». Ralentir ou lancer un sort la rend entière. Au dash, il ne tire plus.",
 		"dans_un_courant": 0.5, "plus_par_oursin": 0.25, "monte_en_s": 0.6,

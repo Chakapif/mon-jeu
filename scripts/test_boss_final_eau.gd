@@ -261,7 +261,7 @@ func _oursins() -> void:
 	var t := await _jusqu_a(func() -> bool: return _note("oursin dépassé"), 12.0)
 	_verifier(_note("oursin dépassé") and _punitions.is_empty(), "sans second coup, on le dépasse (%.1f s) : rien d'autre à payer" % t)
 	t = await _jusqu_a(func() -> bool: return _p.oursins.attend(0), 8.0)
-	_verifier(absf(t - 3.0) < 0.1 and _p.oursins.liste[0].noeud.position.distance_to(place) < 0.1,
+	_verifier(absf(t - 1.5) < 0.1 and _p.oursins.liste[0].noeud.position.distance_to(place) < 0.1,
 		"il revient à sa place en %.1f s" % t)
 	# Parer, dasher : ce temps-là ne lui compte pas.
 	for geste: String in ["blocage", "dash"]:
@@ -485,7 +485,8 @@ func _obstacles() -> void:
 				_verifier(allure > pleine.call() and perdu <= 0.0 and _note("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé"),
 					"%s, le bon geste : il éclate, on garde son allure (%.0f m/s)" % [sorte, allure])
 				continue
-			_verifier(allure < 13.0 and absf(perdu - 0.1) < 0.03 and _note("obstacle %s heurté" % sorte),
+			# 15 %, le prix d'une erreur mineure contre les boss.
+			_verifier(allure < 13.0 and absf(perdu - 0.15) < 0.03 and _note("obstacle %s heurté" % sorte),
 				"%s, sans rien faire : %.0f m/s et %.0f %% de vie en moins" % [sorte, allure, 100.0 * perdu])
 			await _images(100)
 			_verifier(_c().branche >= 0 and _c().elan.length() > pleine.call(),
@@ -535,7 +536,7 @@ func _tirages() -> void:
 		var avant := [-1, 0.0]
 		var dernier_jaune := -INF
 		var connu: Object = null
-		while t < 100.0:
+		while t < 130.0:
 			t += PAS
 			var allure: float = float(c.reglages["vitesse_courant"]) * _p.reseau.facteur(c.branche)
 			c.distance += allure * PAS
