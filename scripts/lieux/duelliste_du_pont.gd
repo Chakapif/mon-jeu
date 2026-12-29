@@ -188,6 +188,9 @@ func _economiser() -> void:
 
 func _saluer() -> void:
 	add_to_group(MORT_GRATUITE)
+	var abri: Node = get_tree().get_first_node_in_group("retour_sur")
+	if abri != null:
+		abri.lever("duel du pont")  # sinon, arrivé par /lieu, ses coups ne compteraient pas
 	habitudes = {}
 	for nom: String in HABITUDES:
 		habitudes[nom] = 0
