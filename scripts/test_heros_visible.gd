@@ -8,12 +8,15 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+const BUTIN := preload("res://scripts/butin_joueur.gd")
 const KNIGHT := "res://assets/kaykit/adventurers/Characters/gltf/Knight.glb"
 ## Des segments du corps, comparés entre le chevalier et le rôdeur.
 const SEGMENTS := [["upperarm.l", "lowerarm.l"], ["upperarm.r", "lowerarm.r"],
 	["lowerarm.l", "hand.l"], ["lowerarm.r", "hand.r"],
 	["upperleg.l", "lowerleg.l"], ["upperleg.r", "lowerleg.r"],
 	["lowerleg.l", "foot.l"], ["lowerleg.r", "foot.r"], ["hips", "head"]]
+const MEMBRES := ["upperarm", "lowerarm", "wrist", "hand", "index", "middle", "ring", "pinky", "thumb",
+	"upperleg", "lowerleg", "foot", "toes"]
 
 var _nb := 0
 var _echecs := 0
@@ -58,6 +61,7 @@ func _lancer() -> void:
 	await _tester_les_clips()
 	await _tester_les_armes()
 	await _tester_casque_et_cape()
+	await _tester_le_bouclier_range()
 	await _tester_la_hache_du_bucheron()
 	await _tester_un_long_travail()
 	await _tester_un_ajout_au_pilote()
@@ -69,7 +73,7 @@ func _lancer() -> void:
 	await _tester_corps_introuvable()
 	print("\n-- Carte de jeu --")
 	await _ouvrir("jeu")
-	_tester_le_chevalier()
+	await _tester_le_chevalier(false)
 	print("\n-- Une carte qui hérite de la carte d'essai --")
 	CarteHeritiere.preparer()
 	await _ouvrir("essai")
@@ -77,7 +81,7 @@ func _lancer() -> void:
 		"elle a les réglages de la carte d'essai, pas son héros")
 	_verifier(current_scene.get_node("Essais/PanneauF1").find_child("Systeme_heros_rodeur", true, false) == null,
 		"F1 ne propose pas le rôdeur")
-	_tester_le_chevalier()
+	await _tester_le_chevalier()
 	CarteHeritiere.ranger()
 	var fichier: String = _journal._chemin_fichier
 	root.get_node("Debug")._modules.erase("log")
@@ -293,6 +297,101 @@ func _tester_casque_et_cape() -> void:
 		_donnees.desequiper(piece)
 
 
+# Le tronc et la tête, vus du bouclier rangé, en mètres : z au-delà de 0, il est traversé.
+# Les bras, eux, passent derrière lui dans une esquive : aucune place ne l'évite.
+func _corps_vu_du_bouclier() -> Dictionary:
+	var bouclier: Node3D = _attache("bouclier").get_child(0)
+	var ici := bouclier.global_transform.orthonormalized().affine_inverse()
+	var boite: AABB = (bouclier.find_children("*", "MeshInstance3D", true, false) + [bouclier]).filter(
+		func(n: Node) -> bool: return n is MeshInstance3D)[0].get_aabb()
+	var bord := boite.size * bouclier.global_basis.get_scale() * 0.4
+	var dehors := -INF
+	for piece: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
+		var os := []
+		var du_tronc := []
+		for i in piece.skin.get_bind_count():
+			var nom := piece.skin.get_bind_name(i)
+			var numero := _corps.find_bone(nom) if nom != &"" else piece.skin.get_bind_bone(i)
+			du_tronc.append(not MEMBRES.any(func(m: String) -> bool: return _corps.get_bone_name(numero).begins_with(m)))
+			os.append(ici * _corps.global_transform * _corps.get_bone_global_pose(numero) * piece.skin.get_bind_pose(i))
+		for s in piece.mesh.get_surface_count():
+			var donnees := piece.mesh.surface_get_arrays(s)
+			var points: PackedVector3Array = donnees[Mesh.ARRAY_VERTEX]
+			var par_point: int = donnees[Mesh.ARRAY_BONES].size() / points.size()
+			for i in range(0, points.size(), 4):
+				var p := Vector3.ZERO
+				var tronc := 0.0
+				for j in par_point:
+					if du_tronc[donnees[Mesh.ARRAY_BONES][i * par_point + j]]:
+						tronc += donnees[Mesh.ARRAY_WEIGHTS][i * par_point + j]
+					p += os[donnees[Mesh.ARRAY_BONES][i * par_point + j]] * points[i] * donnees[Mesh.ARRAY_WEIGHTS][i * par_point + j]
+				if tronc > 0.5 and absf(p.x) < bord.x and absf(p.y) < bord.y:
+					dehors = maxf(dehors, p.z)
+	return {"dehors": dehors}
+
+
+# Arc et arbalète : le bouclier est contre son dos. Quand il pare, l'arme prend sa
+# place et lui passe au bras, dans l'image même de l'appui.
+func _tester_le_bouclier_range() -> void:
+	print("\n-- Le bouclier dans le dos --")
+	var combat: Node = _joueur.get_node("CombatJoueur")
+	combat.sans_recharge = true
+	for arme: String in ["arc", "arbalete"]:
+		for bouclier: String in ["ecu", "bouclier_rond", ""]:
+			_donnees.inventaire.ajouter(arme)
+			_donnees.equiper("arme", arme)
+			_donnees.desequiper("bouclier")
+			if bouclier != "":
+				_donnees.inventaire.ajouter(bouclier)
+				_donnees.equiper("bouclier", bouclier)
+			await _images(20)
+			var nom := "%s et %s" % [arme, bouclier if bouclier != "" else "aucun bouclier"]
+			var main := _attache("arme").bone_name
+			if bouclier != "":
+				_verifier(_attache("bouclier").bone_name == "chest" and _attache("bouclier").get_child(0).transform
+					== HerosVisible.bouclier_au_dos(_joueur, Transform3D.IDENTITY), "%s : rangé, à la place de heros.json" % nom)
+				await _comparer_au_dos(nom, arme)
+			combat.lancer("blocage")
+			var garde := _pilote.get_node_or_null("BouclierDeGarde") if bouclier == "" else _attache("bouclier")
+			_verifier(combat.bouclier_leve() and garde != null and garde.bone_name == "handslot.l"
+				and _attache("arme").bone_name == "chest", "%s : il pare, le bouclier est au bras et l'arme au dos, tout de suite" % nom)
+			await _images(10)
+			combat.interrompre()
+			await process_frame
+			await process_frame
+			_verifier(_attache("arme").bone_name == main and (bouclier == "" or _attache("bouclier").bone_name == "chest"),
+				"%s : la garde finie, tout revient" % nom)
+			_verifier(combat.lancer("coup_rapide"), "%s : il tire aussitôt après" % nom)
+			await _images(60)
+	_verifier(_est_note("il pare : l'arme au dos, le bouclier au bras") and _est_note("parade finie : l'arme en main"),
+		"journal : la parade range l'arme, puis la rend")
+	_donnees.desequiper("bouclier")
+	_donnees.desequiper("arme")
+	combat.sans_recharge = false
+
+
+func _comparer_au_dos(nom: String, arme: String) -> void:
+	var clips := ["Idle", "Running_A", "Running_Strafe_Left", "Running_Strafe_Right", "Walking_Backwards", "Dodge_Forward",
+		"Jump_Idle", Catalogue.obtenir_objet(arme)["tenue"]["visee"]]
+	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
+	AnimationsKayKit.charger(lecteur, _joueur.get_node("Knight"), "dos", clips, [])
+	_figer(true)
+	var pire := -INF
+	var ou := ""
+	for clip: String in clips:
+		for part in [0.1, 0.35, 0.6, 0.85]:
+			await _poser("dos/" + clip, lecteur.get_animation("dos/" + clip).length * part)
+			var dehors: float = _corps_vu_du_bouclier()["dehors"]
+			if dehors > pire:
+				pire = dehors
+				ou = clip
+	print("        au plus près : %.3f m, pendant %s" % [pire, ou])
+	_verifier(pire < 0.0 and pire > -0.1, "%s : contre son dos, sans le traverser (%.2f m, %s)" % [nom, -pire, ou])
+	_figer(false)
+	lecteur.remove_animation_library("dos")
+	await _images(20)
+
+
 # Au bout du coup, le fer touche l'écorce : ni devant, ni derrière le tronc.
 func _tester_la_hache_du_bucheron() -> void:
 	const Arbres := preload("res://scripts/arbres.gd")
@@ -430,7 +529,7 @@ func _tester_f1() -> void:
 		_verifier(_est_note("Système « heros_rodeur » %s" % ("allumé" if allume else "éteint"), "reglage"),
 			"journal : le choix est écrit")
 		if not allume:
-			_tester_le_chevalier()
+			await _tester_le_chevalier()
 
 
 func _tester_corps_introuvable() -> void:
@@ -452,7 +551,8 @@ func _tester_corps_introuvable() -> void:
 
 
 # Système éteint : le chevalier, comparé nœud par nœud à son fichier.
-func _tester_le_chevalier() -> void:
+func _tester_le_chevalier(range_son_bouclier := true) -> void:
+	await _tester_son_bouclier(range_son_bouclier)
 	_verifier(_corps == null and _pilote.get_node_or_null("HerosVisible") == null, "elle garde le chevalier")
 	var neuf: Node = load(KNIGHT).instantiate()
 	root.add_child(neuf)
@@ -471,6 +571,28 @@ func _tester_le_chevalier() -> void:
 			print("        écart : ", ligne)
 	_verifier(vu == attendu, "ses %d nœuds sont ceux de Knight.glb, sans rien de plus" % attendu.size())
 	neuf.free()
+
+
+# Le chevalier, l'arc en main, comme avant : son bouclier est dans son dos, ou à son
+# bras sur la carte de jeu. Quand il pare, ni l'un ni l'autre ne bouge.
+func _tester_son_bouclier(au_dos: bool) -> void:
+	for objet in ["arc", "ecu"]:
+		_donnees.inventaire.ajouter(objet)
+		_donnees.equiper(Catalogue.obtenir_objet(objet)["emplacement"], objet)
+	await _images(5)
+	var combat: Node = _joueur.get_node("CombatJoueur")
+	var arme := _attache("arme")
+	var bouclier := _attache("bouclier")
+	_verifier(arme.bone_name == "handslot.l" and bouclier.bone_name == ("chest" if au_dos else "handslot.l")
+		and (not au_dos or bouclier.get_child(0).transform == BUTIN.BOUCLIER_AU_DOS),
+		"l'arc en main, le bouclier est %s, comme avant" % ("dans son dos" if au_dos else "à son bras"))
+	combat.lancer("blocage")
+	_verifier(combat.bouclier_leve() and _attache("arme") == arme and _attache("bouclier") == bouclier,
+		"il pare : rien ne change de place")
+	combat.interrompre()
+	_donnees.desequiper("arme")
+	_donnees.desequiper("bouclier")
+	await _images(5)
 
 
 static func _est_accroche(noeud: Node) -> bool:
