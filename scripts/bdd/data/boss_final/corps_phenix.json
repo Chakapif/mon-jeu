@@ -12,8 +12,8 @@
 		"bec": {"os": "jaw_6", "devant": 0.03, "haut": -0.01, "droite": 0.0}
 	},
 	"force_des_braises": 2.2,
-	"_reflet": "La lueur qu'il laisse sur la lave : seul le vrai en a une, ses mirages non. Trop faible, on ne les distinguerait plus. « large » et « long » : en parts d'envergure.",
-	"reflet": {"force": 1.25, "large": 1.7, "long": 1.25},
+	"_reflet": "La lueur qu'il laisse sur la lave : seul le vrai en a une, ses mirages non. Trop faible, on ne les distinguerait plus. « large » et « long » : en parts d'envergure. « battements_s » : combien de fois par seconde elle bat.",
+	"reflet": {"force": 1.25, "large": 1.7, "long": 1.25, "battements_s": 0.9},
 	"_vol": "Il bat des ailes « battements » fois, puis plane « plane_s ». Plus lent que « surplace_m_s », ou s'il monte plus vite que « grimpe_m_s », il bat sans arrêt ; sur place il se redresse de « surplace_deg ». « bat_par_s » : lent, puis à « vite_m_s ».",
 	"vol": {"battements": 3, "plane_s": 2.0, "surplace_m_s": 3.0, "surplace_deg": 24, "grimpe_m_s": 2.0, "vite_m_s": 24.0, "bat_par_s": [0.95, 1.7]},
 	"_coup_recu": "Son corps recule comme un ressort lourd : « raideur », « frein ». « part_forte » : la part de sa vie qui le secoue le plus. « entre_s » : au moins autant entre deux sursauts du cou et des ailes.",

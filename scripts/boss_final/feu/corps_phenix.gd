@@ -97,7 +97,8 @@ func reflet() -> Node3D:
 	braise.shader = REFLET
 	for nom in ["couleur", "bord"]:
 		braise.set_shader_parameter(nom, _matiere.get_shader_parameter(nom))
-	braise.set_shader_parameter("force", float(_fiche["reflet"]["force"]))
+	for nom in ["force", "battements_s"]:
+		braise.set_shader_parameter(nom, float(_fiche["reflet"][nom]))
 	var plan := PlaneMesh.new()
 	plan.size = Vector2(_fiche["reflet"]["large"], _fiche["reflet"]["long"]) * _envergure
 	plan.material = braise
