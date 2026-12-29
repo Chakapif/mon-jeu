@@ -66,14 +66,8 @@ func _tester_visee_sans_vol() -> void:
 	await _viser()
 	var vue: Vector3 = _vue._pose.origin
 	var heros := _joueur.global_position
-	for action: String in ["sauter", "avancer", "marcher"]:
-		Input.action_press(action)
-	_touche(KEY_SPACE)
-	_touche(KEY_2)
-	await _physique(60)
+	await _presser_les_touches_de_vol()
 	_verifier(paused and _vue.est_ouverte() and _vue._pose.origin == vue and _joueur.global_position == heros, "la vue et le héros ne bougent pas")
-	for action: String in ["sauter", "avancer", "marcher"]:
-		Input.action_release(action)
 	await _lacher()
 	_verifier(not paused and not _vol.actif(), "rangée : le jeu repart, le héros au sol")
 
@@ -87,13 +81,44 @@ func _tester_zoom_borne() -> void:
 	_vue.zoomer(500.0)
 	_verifier(is_equal_approx(_vue.zoom(), bornes["zoom_max"]), "au plus fort : ×%.1f" % _vue.zoom())
 	_verifier(_vue._pose.origin.distance_to(_vue._origine) < 0.001, "la vue reste à l'œil du héros")
-	_vue.zoomer(-500.0)
-	_verifier(is_equal_approx(_vue.zoom(), bornes["zoom_min"]) and _vue._pose.origin.distance_to(_vue._origine) < 0.001, "au plus faible : ×%.1f, sans reculer" % _vue.zoom())
-	await _lacher()
+	await _tester_recul(bornes["zoom_min"])
 	_prendre(OBJET)
 	await _viser()
 	_vue.zoomer(500.0)
 	_verifier(_vue.zoom() > float(bornes["zoom_max"]) * 2.0, "témoin : la divine va plus loin (×%.0f)" % _vue.zoom())
 	_vue.zoomer(-500.0)
-	_verifier(_vue.zoom() < 0.5, "et recule")
+	_verifier(_vue.zoom() < float(bornes["zoom_min"]) / 2.0, "et recule plus loin (×%.6f)" % _vue.zoom())
 	await _lacher()
+
+
+# La molette recule jusqu'à la borne ; de là-haut, aucune touche ne déplace la vue.
+func _tester_recul(borne: float) -> void:
+	_vue.zoomer(-_vue._cran)
+	_verifier(is_equal_approx(_vue.zoom(), 1.0), "témoin : à l'œil nu")
+	var crans := 0
+	while crans < 200:
+		var avant: float = _vue.zoom()
+		_clic(MOUSE_BUTTON_WHEEL_DOWN)
+		if is_equal_approx(_vue.zoom(), avant):
+			break
+		crans += 1
+	_verifier(is_equal_approx(_vue.zoom(), borne) and crans > 5, "la molette recule %d crans, puis s'arrête à ×%.3f" % [crans, _vue.zoom()])
+	await _images(5)
+	var vue: Vector3 = _vue._pose.origin
+	_verifier(vue.distance_to(_vue._origine) > 5.0, "la vue a reculé de %.0f m" % vue.distance_to(_vue._origine))
+	await _presser_les_touches_de_vol()
+	_verifier(paused and _vue._pose.origin == vue and _vue.camera.global_position.distance_to(vue) < 0.01, "au plus loin, les touches de vol ne la déplacent pas")
+	await _lacher()
+	await _physique(5)
+	_verifier(not paused and not _vue.camera.current and root.get_camera_3d().global_position.distance_to(_joueur.global_position) < 12.0,
+		"rangée : la caméra revient derrière le héros, le jeu repart")
+
+
+func _presser_les_touches_de_vol() -> void:
+	for action: String in ["sauter", "avancer", "marcher"]:
+		Input.action_press(action)
+	_touche(KEY_SPACE)
+	_touche(KEY_2)
+	await _physique(60)
+	for action: String in ["sauter", "avancer", "marcher"]:
+		Input.action_release(action)
