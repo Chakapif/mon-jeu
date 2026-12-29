@@ -20,7 +20,7 @@
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Winterll), « Medieval Grindstone » (thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 
-Les textures de `matieres/` et de `chateau_nord/` (Poly Haven) et le cristal de Quaternius sont en CC0.
+Les textures de `matieres/` et de `chateau_nord/`, les armes de `chateau_nord/objets/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
 comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).

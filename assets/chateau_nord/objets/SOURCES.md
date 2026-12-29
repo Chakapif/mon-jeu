@@ -1,5 +1,20 @@
 # Objets de la cour de la Forteresse du Nord
 
+## Les armes de l'étal d'Isaure
+
+En CC0 1.0 (domaine public, crédit non obligatoire), de [Poly Haven](https://polyhaven.com).
+
+| Fichier | Page |
+|---|---|
+| `epee.glb` | https://polyhaven.com/a/antique_estoc |
+| `hache.glb` | https://polyhaven.com/a/wooden_axe |
+| `hache_longue.glb` | https://polyhaven.com/a/wooden_axe_03 |
+| `dague.glb` | https://polyhaven.com/a/ornate_medieval_dagger |
+| `marteau.glb` | https://polyhaven.com/a/ornate_war_hammer |
+| `ecu.glb` | https://polyhaven.com/a/kite_shield |
+
+## Les autres objets
+
 Tous sont en [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) : **l'auteur doit être crédité**
 (voir aussi `assets/CREDITS.md`). Les fichiers viennent du jeu de données
 [Objaverse](https://huggingface.co/datasets/allenai/objaverse), qui donne la licence de chaque
@@ -16,5 +31,5 @@ modèle de Sketchfab. Fichiers et fiches consultés le 2026-12-28.
 | `tete_de_cerf.glb` | Deerhead | ncassab | https://sketchfab.com/3d-models/d28946e401a5474a8d63f2184704b5db |
 
 Modifiés par `outils/chateau_nord/objets.py` : un seul maillage, moins de triangles pour la torche,
-le crâne et la tête de cerf, images réduites à 512 pixels (256 pour la torche), taille en mètres. Les
+le crâne, la tête de cerf et les armes, images réduites à 512 pixels (256 pour la torche), taille en mètres. Les
 couleurs du crâne et de la tête de cerf sont ternies.
