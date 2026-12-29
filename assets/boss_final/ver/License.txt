@@ -1,2 +1,10 @@
-La tête et l'anneau du Ver géant ont été faits pour ce jeu : formes et peau
-calculées, sans modèle ni image venus d'ailleurs. Aucun crédit à citer.
+Le Ver géant, son ventre et les ruines de son île.
+
+Faits pour ce jeu, par calcul, sans fichier venu d'ailleurs. Aucun crédit à citer :
+- tete, petite_tete, anneau, colonne_a, colonne_b, colonne_basse, tambour (.glb)
+- ecailles_*, chair_*, os_* (.webp)
+
+Poly Haven, licence CC0 (domaine public), https://polyhaven.com :
+- rocher_a, rocher_b, rocher_c : « Namaqualand Boulder 03, 04, 05 »,
+  Jenelle van Heerden et Dario Barresi, allégés.
+- pierre_* : « Sandstone Cracks », Rob Tuytel, images réduites.

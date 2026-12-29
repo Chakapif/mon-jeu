@@ -289,15 +289,17 @@ func _tester_le_modele() -> void:
 	var tete := _boite(Formes.tete(2.0))
 	_verifier(tete.size.x > 3.6 and tete.size.x < 6.0, "une tête de 2 m de rayon (%v)" % tete.size)
 	_verifier(tete.end.z > -tete.position.z, "la gueule vers +Z")
-	# Le dos où l'on court et la tête qu'on y voit par l'arrière restent en formes simples.
-	for simple: Node3D in [Formes.anneau(2.0, 3.0, 1.0), Formes.tete(2.0, false)]:
-		var mailles := simple.find_children("*", "MeshInstance3D", true, false)
-		_verifier(not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool: return m.mesh is PrimitiveMesh),
-			"sur son dos, forme simple (%d morceaux)" % mailles.size())
-		_verifier(mailles.any(func(m: MeshInstance3D) -> bool:
-			return (m.material_override as BaseMaterial3D).albedo_texture == load(str(fiche["peau"]))), "avec la peau du modèle")
-		simple.free()
-	_tester_la_peau(fiche)
+	# Le dos où l'on court : la même peau, et jamais plus de 20 cm au-dessus de l'obstacle.
+	var dos: Node3D = Formes.anneau(2.0, 3.0, true)
+	var vu := (dos.get_child(0) as MeshInstance3D)
+	var ecart := 0.0
+	for place: Vector3 in vu.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if place.y > 1.0:
+			ecart = maxf(ecart, place.y - Formes.dos_a(place.x, 2.0))
+	_verifier(ecart < 0.2, "sur son dos, les pieds touchent la peau (%.2f m au plus)" % ecart)
+	_verifier(vu.material_override == Formes.Chairs.matiere("ecailles"), "avec la peau du modèle")
+	dos.free()
+	_tester_la_peau()
 	# Chaque tronçon est tourné d'un nombre entier de côtés : le dos garde ses facettes.
 	await _monter(1)
 	var tours := []
@@ -311,8 +313,9 @@ func _tester_le_modele() -> void:
 
 # Sur la peau, tout ce qui prévient se voit : la braise et l'or du bord, et les racines,
 # assez pour rester lisibles (1,3 sur la peau d'origine : trop peu).
-func _tester_la_peau(fiche: Dictionary) -> void:
-	var image: Image = (load(str(fiche["peau"])) as Texture2D).get_image()
+func _tester_la_peau() -> void:
+	var peau: StandardMaterial3D = Formes.Chairs.matiere("ecailles")
+	var image := peau.albedo_texture.get_image()
 	if image.is_compressed():
 		image.decompress()
 	var moyenne := 0.0
@@ -320,8 +323,7 @@ func _tester_la_peau(fiche: Dictionary) -> void:
 		for y in range(0, image.get_height(), 8):
 			moyenne += image.get_pixel(x, y).srgb_to_linear().get_luminance()
 	moyenne /= ceilf(image.get_width() / 8.0) * ceilf(image.get_height() / 8.0)
-	var eclat := float(fiche["peau_eclat"])
-	moyenne *= Color(eclat, eclat, eclat).srgb_to_linear().r
+	moyenne *= peau.albedo_color.srgb_to_linear().get_luminance()
 	var teintes := {"racines": [Formes.couleur("racines"), 1.8]}
 	for geste in ["esquiver", "parer"]:
 		teintes[geste] = [Annonces.EffetZone.couleur_du_geste(geste, "vif"), 1.5]
@@ -368,7 +370,7 @@ func _tester_la_vue() -> void:
 	await _images(10)
 	var decor := [_sol().colonnes[0]["noeud"]]
 	decor.append_array(_sol().get_children().filter(func(n: Node) -> bool:
-		return PhaseSol.ROCHERS.has(n.scene_file_path)))
+		return PhaseSol.BORD.any(func(b: Array) -> bool: return b[0] == n.scene_file_path)))
 	_verifier(decor.size() == 27, "%d objets sur l'île : une colonne, le bord" % decor.size())
 	_verifier(decor.all(_s_efface), "de près, ils s'effacent devant la caméra")
 	_verifier([_sol().corps, _sol().sillon._bosse, _sol()._queue].all(_s_efface.bind(true)), "le Ver, sa bosse et sa queue aussi, mais il en reste une trace")

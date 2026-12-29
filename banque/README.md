@@ -21,3 +21,4 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `opengameart/vent` | boucle de vent |
 | `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |
+| `boss/ver_dessine` | le premier Ver géant du combat final : tête, anneau et peau dessinée |

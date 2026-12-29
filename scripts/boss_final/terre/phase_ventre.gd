@@ -9,6 +9,7 @@ extends "res://scripts/boss_final/terre/phase_ver.gd"
 
 signal au_sommet
 
+const Chairs := preload("res://scripts/boss_final/terre/chairs_ver.gd")
 const Pente := preload("res://scripts/boss_final/terre/pente_ventre.gd")
 const Chutes := preload("res://scripts/boss_final/terre/chutes_ventre.gd")
 const Salle := preload("res://scripts/boss_final/terre/salle_du_coeur.gd")
@@ -145,12 +146,7 @@ func examen_fini(reussi: bool) -> void:
 # --- Le décor -------------------------------------------------------------------------------------
 
 func _creer_le_coeur() -> void:
-	var disque := CylinderMesh.new()
-	disque.top_radius = float(reglages["rayon"])
-	disque.bottom_radius = disque.top_radius
-	disque.height = 0.2
-	disque.radial_segments = 32
-	_nappe = Formes.maille(disque, Formes.matiere(Formes.couleur("acide"), 1.2))
+	_nappe = Chairs.acide(float(reglages["rayon"]) + 0.6)
 	add_child(_nappe)
 	var boule := SphereMesh.new()
 	boule.radius = 2.2
