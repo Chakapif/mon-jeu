@@ -77,6 +77,8 @@ func _tester_les_armes_du_heros(seulement := []) -> void:
 
 func _tester_les_armes_des_pnj(seulement := []) -> void:
 	print("\n-- Les PNJ --")
+	# Les nouveaux corps ont leurs armes dans le modèle (test_squelettes_realistes.gd).
+	Catalogue.forcer_systeme("squelettes_realistes", false)
 	for pnj: Dictionary in Catalogue.lister_pnjs():
 		if pnj["equipement"].is_empty() or not seulement.is_empty() and not pnj["id"] in seulement:
 			continue

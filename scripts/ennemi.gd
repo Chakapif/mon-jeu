@@ -351,7 +351,9 @@ func _varier_les_animations() -> void:
 	var variete := _variete()
 	if variete.is_empty():
 		return
-	anim_repos = (variete["repos"] as Array).pick_random()
+	# Un repos choisi exprès pour lui (sa hache tenue à deux mains) reste le sien.
+	if anim_repos == "Idle":
+		anim_repos = (variete["repos"] as Array).pick_random()
 	if anim_recul != "":
 		anim_recul = variete["recul_a_l_envers"]
 		_recul_a_l_envers = true

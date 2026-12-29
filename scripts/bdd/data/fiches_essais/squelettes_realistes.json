@@ -1,0 +1,15 @@
+{
+	"id": "squelettes_realistes",
+	"nom": "Squelettes et draugrs réalistes",
+	"description": "Les squelettes ont de vrais os, des armes rouillées et des yeux bleus. Les mages deviennent des draugrs : un bâton à crâne cornu, et de la fumée bleue qui sort des yeux. Leur force, leur vitesse et leur butin ne changent pas.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Approcher d'un groupe de squelettes, ou écrire /vague 5 dans le terminal (Entrée). F1 pour l'éteindre et comparer avec les anciens.",
+	"trace": "\\[ennemi\\] apparu : squelette_",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 323,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"squelettes_realistes\" dans scripts/bdd/data/systemes_reserves.json, mettre \"squelettes_realistes\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "squelettes_realistes"
+}

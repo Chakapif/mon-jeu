@@ -3,6 +3,7 @@
 | Élément | Auteur | Licence | Obligation |
 |---|---|---|---|
 | `effets/pyrolux_fx`, `effets/glacilux_fx`, `effets/arcflux_fx` | gennai | MIT | garder `LICENSE` avec les fichiers |
+| `creatures/squelettes` — squelettes et draugrs, os de BodyParts3D (© The Database Center for Life Science, CC Attribution 4.0 International) et douze modèles Sketchfab : titres, pages et rôle de chacun dans `creatures/squelettes/License.txt` ; allégés, salis, assemblés, animés | The Database Center for Life Science (BodyParts3D), Colin.Greenall, DJMaesen, DM-913, Blueprint Games, nordwar, Chuwakcz, Marcin.Kwiatkowski, nuFF3, TomHanssens1, rakutin, Michael Makivic, gabdore | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `effets/reeboo_vfx` | REEBOO Labs | MIT | garder `LICENSE` avec les fichiers |
 | `effets/buff_pickup_vfx_lite` | Sean Elovirta (selodev) | MIT | garder `LICENSE` avec les fichiers |
 | `polices/alegreya` | The Alegreya Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |

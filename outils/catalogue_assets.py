@@ -102,7 +102,7 @@ def licence(nom_pack):
 
 def type_modele(chemin, nom):
     nom = nom.lower()
-    if "/skeletons/characters/" in chemin.lower():
+    if "/skeletons/characters/" in chemin.lower() or chemin.startswith("assets/creatures/"):
         return "Créatures"
     if re.search(r"/(characters|animations)/|/(marchande?|maitre)_", chemin, re.I):
         return "Personnages"
