@@ -375,7 +375,9 @@ func _marquer_butin(hauteur: float) -> void:
 	if not butin.has(Larcin.VOLE):
 		super(hauteur)
 		return
-	var nom := Butin.nom(butin["id"]) if butin["id"] != Butin.MONNAIE else "ton or"
+	# Sa clé entière : « id » seul ne dit pas son niveau.
+	var cle: String = get_node("/root/Joueur").larcin.cle
+	var nom := Butin.nom(cle) if cle != "" else "ton or"
 	SigneButin.poser(self, butin["rarete"], ToucheFouiller.invite("reprendre " + nom), hauteur)
 	SigneButin.nommer(self, nom, butin["rarete"])
 
