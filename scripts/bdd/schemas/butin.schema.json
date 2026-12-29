@@ -253,6 +253,12 @@
   "rayon_clic_fouille_pixels": {
    "type": "number"
   },
+  "rayon_clic_vise_pixels": {
+   "type": "number"
+  },
+  "rayon_clic_vise_trop_loin_pixels": {
+   "type": "number"
+  },
   "appui_fouille_max_ms": {
    "type": "number"
   }
@@ -275,6 +281,8 @@
   "cuivre_par_argent",
   "argent_par_or",
   "rayon_clic_fouille_pixels",
+  "rayon_clic_vise_pixels",
+  "rayon_clic_vise_trop_loin_pixels",
   "appui_fouille_max_ms"
  ],
  "additionalProperties": false

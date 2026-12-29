@@ -22,6 +22,9 @@ const MARQUES := {"a_donner": "!", "a_rendre": "?", "": ""}
 
 ## Vrai tant que sa fenêtre de dialogue est ouverte (dialogue.gd).
 var en_dialogue := false
+## Vrai pendant un combat à côté de lui : un clic sur lui prend d'abord l'ennemi qui
+## serait juste derrière (accompagnement.gd, dialogue.gd).
+var laisse_viser_derriere := false
 
 @onready var marque: Label3D = $Marque
 

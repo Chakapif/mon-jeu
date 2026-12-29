@@ -86,6 +86,7 @@
 	"etourdi_sans_etoiles": false,
 	"zones_en_relief": false,
 	"textes_clic_droit": false,
+	"clic_ce_qui_est_vise": false,
 	"boss_final": false,
 	"roi_dechu": false,
 	"attaque_1_zone": false,

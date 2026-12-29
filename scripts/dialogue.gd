@@ -136,7 +136,7 @@ func _process(delta: float) -> void:
 	# Pas de survol pendant qu'on tourne la caméra, ni à travers l'interface.
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
 			and get_viewport().gui_get_hovered_control() == null:
-		survole = _personnage_sous(_souris)
+		survole = personnage_sous(_souris)
 		if survole != null and not survole.is_in_group("pnj_amicaux"):
 			survole = null
 	invite.visible = _trop_loin > 0.0 or (survole != null and not est_ouvert())
@@ -166,7 +166,7 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	if clic.pressed:
-		_vise = _personnage_sous(clic.position)
+		_vise = personnage_sous(clic.position)
 		_point_appui = clic.position
 		_appui.commencer()
 		_mouvement = 0.0
@@ -189,7 +189,7 @@ func _unhandled_input(evenement: InputEvent) -> void:
 
 func _suivre_clic_gauche(clic: InputEventMouseButton) -> void:
 	if clic.pressed:
-		_gauche_vise = _personnage_sous(clic.position)
+		_gauche_vise = personnage_sous(clic.position)
 		_gauche_point = clic.position
 		_gauche_appui.commencer()
 		_gauche_mouvement = 0.0
@@ -209,8 +209,8 @@ func _unhandled_key_input(evenement: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# Le personnage sous ce point de l'écran, ou null. Les murs arrêtent le rayon.
-func _personnage_sous(point: Vector2) -> Node3D:
+## Le personnage sous ce point de l'écran, ou null. Les murs arrêtent le rayon.
+func personnage_sous(point: Vector2) -> Node3D:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or point.x < 0.0:
 		return null
@@ -223,10 +223,21 @@ func _personnage_sous(point: Vector2) -> Node3D:
 	if joueur != null:
 		requete.exclude = [joueur.get_rid()]
 	var touche := camera.get_world_3d().direct_space_state.intersect_ray(requete)
+	var vise := _personnage_touche(touche)
+	# Pendant un combat, elle est là sans gêner : l'ennemi juste derrière elle d'abord.
+	if vise != null and vise.get("laisse_viser_derriere"):
+		requete.exclude += [touche.rid]
+		var derriere := _personnage_touche(camera.get_world_3d().direct_space_state.intersect_ray(requete))
+		if derriere != null and derriere.is_in_group("ennemis"):
+			return derriere
+	return vise
+
+
+# Une zone de clic désigne son parent ; un corps, lui-même. Seuls les personnages (PNJ
+# et ennemis) ont un "id_pnj".
+func _personnage_touche(touche: Dictionary) -> Node3D:
 	if touche.is_empty():
 		return null
-	# Une zone de clic désigne son parent ; un corps, lui-même. Seuls les
-	# personnages (PNJ et ennemis) ont un "id_pnj".
 	var vise: Node = touche.collider.get_parent() if touche.collider is Area3D else touche.collider
 	return vise as Node3D if "id_pnj" in vise else null
 

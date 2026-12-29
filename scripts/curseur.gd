@@ -95,6 +95,15 @@ func _changer(voulue: String) -> void:
 func forme_pour(point: Vector2) -> String:
 	if _ciblage == null or _butin == null:
 		return "normal"
+	if Catalogue.systeme_actif(_butin.SYSTEME_VISE):
+		match _butin.premier_sous(point):
+			_butin.Vise.ENNEMI:
+				return "ennemi"
+			_butin.Vise.CORPS:
+				return "fouille" if _butin.a_portee(_butin.corps_sous(point)) else "normal"
+			_butin.Vise.OBJET:
+				return "fouille" if ToucheFouiller.sous(_butin, point).a_portee() else "normal"
+		return "normal"
 	if _ciblage.ennemi_sous(point) != null:
 		return "ennemi"
 	var corps: Node3D = _butin.corps_sous(point)

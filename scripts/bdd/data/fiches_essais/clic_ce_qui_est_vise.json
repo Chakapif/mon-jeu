@@ -1,0 +1,26 @@
+{
+	"id": "clic_ce_qui_est_vise",
+	"nom": "Le clic droit va à ce qui est sous le curseur",
+	"description": "Un clic droit bref sert d'abord au personnage sous le curseur, puis au coffre, à la porte ou à l'arbre à portée, puis à l'ennemi ; le corps à fouiller vient en dernier, et seulement s'il est visé ou tout près du curseur. En combat, l'ennemi passe avant le coffre, la porte et l'arbre. Maëlle répond au premier clic, même juste après un combat. Un même message ne s'empile plus.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Finir la quête de Maëlle, tirer une flèche, puis cliquer sur elle aussitôt : elle répond. Cliquer à côté d'un corps, puis dessus.",
+	"trace": "\\[clic_droit\\] ",
+	"reglages": [
+		{
+			"nom": "Fouille : écart permis autour d'un corps à portée (pixels)",
+			"fichier": "scripts/bdd/data/butin.json",
+			"cle": "rayon_clic_vise_pixels"
+		},
+		{
+			"nom": "Fouille : écart permis autour d'un corps trop loin (pixels)",
+			"fichier": "scripts/bdd/data/butin.json",
+			"cle": "rayon_clic_vise_trop_loin_pixels"
+		}
+	],
+	"etat": "jouable",
+	"issue": 64,
+	"passer_au_jeu": "Mettre \"clic_ce_qui_est_vise\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "clic_ce_qui_est_vise"
+}
