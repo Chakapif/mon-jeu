@@ -108,6 +108,8 @@ func _rien_ne_change(carte: String) -> void:
 func _aller() -> void:
 	print("-- Aller")
 	_verifier("inconnu" in Commandes.executer("/monde nullepart"), "un monde inconnu est refusé, avec les noms proches")
+	# Il apparaît à un mètre du sol : on attend qu'il y soit pour noter d'où il part.
+	_verifier(await _attendre(func() -> bool: return _heros.is_on_floor(), 5.0), "il est posé avant de partir")
 	var avant := _heros.global_position
 	var visible_avant: bool = _scene.get_node("Chateau").visible
 	_passage = PassageMonde.de(_heros)
@@ -125,7 +127,7 @@ func _aller() -> void:
 	await _pas(60)
 	_verifier(_heros.is_on_floor() and _heros.global_position.distance_to(_gnipa.get_node("Arrivee").global_position) < 1.5,
 		"il est debout sur le sol, à l'arrivée")
-	_verifier(_passage._sortie.origin.distance_to(avant) < 1.0, "le point de retour est retenu")
+	_verifier(_passage._sortie.origin.distance_to(avant) < 1.0, "le point de retour est retenu (à %.2f m)" % _passage._sortie.origin.distance_to(avant))
 	_verifier(not Commandes.executer("/monde gnipa").contains("En route"), "on ne part pas deux fois")
 	_verifier(_gnipa.ennemis.size() == _gnipa._donnees["ennemis"].size(), "les %d ennemis sont là" % _gnipa.ennemis.size())
 	for nom in ["Arrivee", "Retour", "Boss"]:
