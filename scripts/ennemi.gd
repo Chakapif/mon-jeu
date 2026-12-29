@@ -53,6 +53,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Reapparition := preload("res://scripts/reapparition.gd")
 const RouteEnnemi := preload("res://scripts/route_ennemi.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
+const AbriDuHeros := preload("res://scripts/abri_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
@@ -627,15 +628,11 @@ func _hors_d_atteinte(delta := 0.0) -> bool:
 
 func _est_perche(delta: float) -> bool:
 	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
-	if degagement_escalier > 0.0:
-		var iles := get_tree().get_first_node_in_group("iles_volantes")
-		if iles != null and iles.porte(_joueur.global_position):
-			return true
+	if degagement_escalier > 0.0 and AbriDuHeros.sur_les_iles(_joueur):
+		return true
 	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer.
 	_heros_a_l_interieur = false
-	for batiment in get_tree().get_nodes_in_group("batiments_ouverts"):
-		if not batiment.porte(_joueur.global_position):
-			continue
+	for batiment in AbriDuHeros.batiments(_joueur):
 		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)):
 			return true
 		_heros_a_l_interieur = true
