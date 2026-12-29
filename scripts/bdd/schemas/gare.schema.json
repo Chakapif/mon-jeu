@@ -102,6 +102,9 @@
         "est"
        ]
       },
+      "deux_bouts": {
+       "type": "boolean"
+      },
       "modele": {
        "type": "string"
       }
