@@ -30,6 +30,7 @@
 	"cible_libre": true,
 	"deplacer_sorts": true,
 	"arbre_talents": true,
+	"classes_jouables": true,
 	"maitre_d_armes": true,
 	"enchantements": true,
 	"habitants_realistes": true,

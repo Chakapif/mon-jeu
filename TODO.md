@@ -16,6 +16,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Vitesse doublée, sur la carte d'essai : trop rapide ? (issue #2)
 - [ ] Carte d'essai : cibler avec Tab (et Maj+Tab), facile à prendre en main ?
 - [ ] Carte d'essai : remontée de la mana, trop ou pas assez ? (#7)
+- [ ] Carte d'essai : le Sicaire (choix sous la carte à l'accueil) : passer derrière avec `3` est-il facile à suivre, les gouttes sous la vie de la cible assez visibles, la garde de 0,8 s trop courte ? (#239)
 - [ ] Carte d'essai : hache et récolte de bois, chute de l'arbre, fumée et sons
 - [ ] Carte d'essai : coup de hache de côté et pas de placement du bûcheron, hache de combat le tranchant en bas, squelette arbalétrier qui tient son arme pointée devant lui
 - [ ] Carte d'essai : miner un gros rocher (geste de la pioche, fente, poussière, sons), et s'en servir d'abri contre les arbalétriers : assez de rochers, bien placés ?
