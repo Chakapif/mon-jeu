@@ -22,8 +22,6 @@ const NEIGE := "res://assets/lieux/clairiere/neige.webp"
 const NEIGE_RELIEF := "res://assets/lieux/clairiere/neige_relief.webp"
 const ROCHERS := "res://assets/lieux/gnipa/"
 const SCAN := preload("res://scripts/mondes/scan_neige.gdshader")
-const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
-const HALO := preload("res://scripts/boss_final/decor/passage_halo.gdshader")
 const DUREE_TEMPETE := 4.0  # s pour que le temps tourne
 
 var sapins: Array[SapinCharge] = []
@@ -61,18 +59,7 @@ func entrer(heros: CharacterBody3D) -> void:
 	_heros = heros
 	_sur = heros.global_position
 	_brume = _ambiance().fog_density
-	_eteindre_le_halo()
 	_accueillir_le_boss()
-
-
-# La lueur du portail s'ajoute à l'image, brume comprise : ici, elle dessinait un grand carré
-# blanc derrière l'arche. La clairière est petite, le portail se voit sans elle.
-func _eteindre_le_halo() -> void:
-	var portail: Node = PassageMonde.de(self).portail
-	for maille: MeshInstance3D in portail.find_children("*", "MeshInstance3D", true, false):
-		var m := maille.material_override as ShaderMaterial
-		if m != null and m.shader == HALO:
-			maille.visible = false
 
 
 # --- Pour le combat -------------------------------------------------------------
@@ -122,10 +109,11 @@ func _ambiance() -> Environment:
 
 # --- Les arbres -----------------------------------------------------------------
 
-func _matiere_de_sapin() -> ShaderMaterial:
+# [param image] : celle des branches, ou celle des panneaux du lointain.
+func _matiere_de_sapin(image := SapinCharge.IMAGE) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SapinCharge.NUANCIER
-	m.set_shader_parameter("image", load("res://assets/nature/arbres.webp"))
+	m.set_shader_parameter("image", load(image))
 	m.set_shader_parameter("bruit", load(BRUIT))
 	return m
 
@@ -152,7 +140,8 @@ func _planter_les_sapins() -> void:
 		sapins.append(sapin)
 
 
-# Les arbres du tour : un seul dessin pour tous, tirés au sort toujours pareils.
+# Les arbres du tour, tirés au sort toujours pareils. Deux dessins pour tous : les premiers rangs en
+# version légère, le reste en panneaux croisés, comme la lande au loin (assets/nature/SOURCES.md).
 func _planter_la_foret() -> void:
 	var fiche: Dictionary = _donnees["foret"]
 	var hasard := RandomNumberGenerator.new()
@@ -166,11 +155,24 @@ func _planter_la_foret() -> void:
 		if places.all(func(p: Vector2) -> bool: return p.distance_to(ou) > float(fiche["ecart_m"])) \
 				and libres.all(func(p: Vector2) -> bool: return p.distance_to(ou) > 6.0):
 			places.append(ou)
+	var limite := float(fiche["panneaux_a_m"])
+	_dessiner_des_arbres("Foret", SapinCharge.LEGER, _matiere_de_sapin(),
+		places.filter(func(p: Vector2) -> bool: return p.length() < limite), hasard)
+	var au_loin := _matiere_de_sapin("res://assets/nature/panneaux.webp")
+	au_loin.set_shader_parameter("densite", 36.0)
+	au_loin.set_shader_parameter("fondu", 0.34)
+	au_loin.set_shader_parameter("vent", 0.0)
+	_dessiner_des_arbres("ForetAuLoin", SapinCharge.LOIN, au_loin,
+		places.filter(func(p: Vector2) -> bool: return p.length() >= limite), hasard)
+
+
+func _dessiner_des_arbres(nom_du_dessin: String, modele: String, matiere: Material, places: Array, hasard: RandomNumberGenerator) -> void:
+	var fiche: Dictionary = _donnees["foret"]
 	var arbres := MultiMesh.new()
 	arbres.transform_format = MultiMesh.TRANSFORM_3D
 	arbres.use_custom_data = true
 	arbres.use_colors = true  # sinon la couleur des points est fausse (voir traces.gd)
-	arbres.mesh = SapinCharge.maille(SapinCharge.ARBRE)
+	arbres.mesh = SapinCharge.maille(modele)
 	arbres.instance_count = places.size()
 	for i in places.size():
 		var taille := hasard.randf_range(fiche["taille"][0], fiche["taille"][1])
@@ -179,9 +181,9 @@ func _planter_la_foret() -> void:
 		arbres.set_instance_transform(i, Transform3D(base, sol(places[i]) + Vector3.DOWN * 0.2))
 		arbres.set_instance_custom_data(i, Color(hasard.randf_range(fiche["neige"][0], fiche["neige"][1]), hasard.randf_range(0.8, 1.1), 0.0, 0.0))
 	var foret := MultiMeshInstance3D.new()
-	foret.name = "Foret"
+	foret.name = nom_du_dessin
 	foret.multimesh = arbres
-	foret.material_override = _matiere_de_sapin()
+	foret.material_override = matiere
 	foret.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(foret)
 
@@ -223,7 +225,7 @@ func _dresser_les_rochers() -> void:
 func _faire_neiger() -> void:
 	var neige := GPUParticles3D.new()
 	neige.name = "Neige"
-	neige.amount = 800
+	neige.amount = 500
 	neige.lifetime = 4.0
 	neige.preprocess = 4.0
 	neige.local_coords = false
