@@ -108,8 +108,8 @@ func _tester_les_capacites_pour_de_vrai() -> void:
 		_combat._recharges.clear()
 		_ennemi.personnage.restaurer_tout()
 		_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -_a_quelle_distance(capacite))
-		_designer(capacite)
 		await _attendre(0.1)
+		_designer(capacite)
 		_combat._charges = 99  # le coup brutal se charge en frappant
 		_entendus()
 		var lance: bool = _combat.lancer(id)
@@ -325,6 +325,7 @@ func _tester_vent() -> void:
 
 func _tester_capacites() -> void:
 	var personnage: Personnage = root.get_node("Joueur").personnage
+	var place := _ennemi.global_position
 	for capacite in _qui_partent_seules():
 		personnage.restaurer_tout()
 		_combat._occupe = 0.0
@@ -335,7 +336,7 @@ func _tester_capacites() -> void:
 			_ennemi.personnage.restaurer_tout()
 			_ennemi.global_position = _joueur.global_position + Vector3(0, 0, -_a_quelle_distance(capacite))
 			await _attendre(0.1)
-		_designer(capacite)
+			_designer(capacite)
 		_entendus()
 		_combat.lancer(capacite["id"])
 		if capacite.get("incantation_s", 0.0) > 0.0:  # le son vient quand le sort part
@@ -343,6 +344,10 @@ func _tester_capacites() -> void:
 		_verifier(capacite.get("son", capacite["id"]) in _entendus(), "capacité %s" % capacite["id"])
 		await _attendre(1.2)
 		_combat.interrompre()  # un bouclier encore levé arrêterait la suite
+		if capacite.get("cible_obligatoire", false):  # la suite le retrouve comme avant
+			_ennemi.personnage.restaurer_tout()
+			_ennemi.global_position = place
+			_joueur.get_node("Ciblage").choisir(null)
 	personnage.definir_mana(0)
 	_combat._recharges.clear()
 	_entendus()
