@@ -19,6 +19,9 @@ extends Node
 signal commence
 ## [param abattu] : faux s'il a été arrêté.
 signal fini(abattu: bool)
+## Attendu par signes_coup_annonce.gd avec l'infernal (#451). Un bond manqué ne l'ouvre pas : jamais émis.
+@warning_ignore("unused_signal")
+signal ouvert(duree: float)
 
 const NOM := "ConduiteVive"
 const SYSTEME := "ennemis_agressifs"
