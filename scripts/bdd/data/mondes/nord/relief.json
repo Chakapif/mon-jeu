@@ -24,6 +24,7 @@
 		{"_": "Collines du sud", "forme": "massif", "ligne": [[-420, 480, 46], [-230, 470, 34], [-60, 440, 40], [90, 430, 60], [200, 470, 80]], "largeur": 85, "taille": 110, "rugosite": 0.5, "graine": 16},
 		{"_": "Le défilé : deux lèvres de roche, de la porte de la carte d'essai jusqu'aux collines du départ", "forme": "massif", "ligne": [[-268, 512, 36], [-258, 462, 38], [-272, 418, 24]], "largeur": 34, "taille": 60, "rugosite": 0.5, "graine": 40},
 		{"_": "L'autre lèvre", "forme": "massif", "ligne": [[-212, 512, 36], [-196, 462, 40], [-210, 414, 24]], "largeur": 34, "taille": 60, "rugosite": 0.5, "graine": 41},
+		{"_": "Le bord sud descend jusqu'au pied de la muraille : vu de la carte d'essai, un versant, pas une coupe", "forme": "plateau", "ligne": [[-682, 514], [-410, 514], [-240, 514], [-60, 514], [342, 514]], "rayon": 3, "fondu": 40, "hauteur": 0.15, "houle": 0, "graine": 43, "irregulier": 0.35},
 		{"_": "Le seuil, à la hauteur du sol de la carte d'essai", "forme": "plateau", "x": -240, "z": 512, "rayon": 9, "fondu": 7, "hauteur": 0.15, "houle": 0, "graine": 42},
 		{"_": "Butte des ruines", "forme": "colline", "x": 28, "z": 300, "rayon": 80, "hauteur": 13},
 		{"_": "Cuvette du lac : dégagée, plate", "forme": "plateau", "x": -170, "z": 0, "rayon": 112, "fondu": 48, "hauteur": 0.9, "houle": 1.1, "graine": 26, "irregulier": 0.25},

@@ -27,6 +27,7 @@ const SYSTEME := "pays_du_nord"
 const GROUPE := &"pays_voisins"
 const TOUTES_LES := 0.25   # s entre deux regards sur la distance
 const PAS_HORIZON := 8     # un point du relief sur huit
+const ECLAT_MAX := 4.0     # une couleur de sommet s'arrête à 1 : la matière multiplie
 const SOUS_LE_SOL := 3.0   # m : l'horizon passe sous le vrai terrain
 const LONG_MS := 25.0
 const MORCEAUX_RETIRES := 40  # nœuds rendus d'un coup
@@ -57,6 +58,7 @@ var _debut := 0
 var _pire_ms := 0.0
 var _y_est := false        # le héros est de l'autre côté de la porte
 var _caches: Array[Node3D] = []  # ce qu'on a caché de la carte
+var _pans_eteints: Array = []    # du dôme, le temps du voyage
 var _feuille: ImageTexture  # sa carte, lue au premier passage
 
 
@@ -146,6 +148,7 @@ func _cacher_la_carte(cachee: bool) -> void:
 func _passer_la_porte(entre: bool) -> void:
 	_y_est = entre
 	_partager_l_herbe()
+	_ouvrir_le_dome(entre)
 	_noter("le héros entre" if entre else "le héros repart")
 	if not entre:
 		get_tree().call_group("vues_carte", "revenir_au_pays")
@@ -158,6 +161,23 @@ func _passer_la_porte(entre: bool) -> void:
 		_feuille = ImageTexture.create_from_image(image)
 	var zone := Rect2(_relief.coin + Vector2(position.x, position.z), Vector2.ONE * _relief.largeur())
 	get_tree().call_group("vues_carte", "changer_de_pays", zone, _feuille)
+
+
+# Le dôme est tendu au-dessus de la carte d'essai : de dehors, son voile couvrirait tout le pays.
+# On ne rallume que les pans éteints ici, pas ceux qu'un combat a éteints.
+func _ouvrir_le_dome(ouvert: bool) -> void:
+	var dome := get_tree().get_first_node_in_group("dome_magique")
+	if dome == null:
+		return
+	if ouvert:
+		_pans_eteints = dome.COTES.filter(dome.pan_allume)
+	for pan: String in _pans_eteints:
+		if ouvert:
+			dome.eteindre_pan(pan)
+		else:
+			dome.rallumer_pan(pan)
+	if not ouvert:
+		_pans_eteints = []
 
 
 ## Vrai si ce point est de l'autre côté de la porte.
@@ -235,7 +255,7 @@ func _preparer_l_horizon() -> void:
 			var h := _relief.hauteurs[z * PAS_HORIZON * _relief.cote + x * PAS_HORIZON]
 			points.append(Vector3(_relief.coin.x + x * PAS_HORIZON * _relief.pas, h - SOUS_LE_SOL,
 				_relief.coin.y + z * PAS_HORIZON * _relief.pas))
-			teintes.append(_teinte(h))
+			teintes.append(_teinte(h, _relief.pente(points[-1].x, points[-1].z)))
 	for z in n - 1:
 		for x in n - 1:
 			var a := z * n + x
@@ -251,10 +271,12 @@ func _preparer_l_horizon() -> void:
 	_tableaux_horizon = outil.commit_to_arrays()
 
 
-# Lande en bas, roche, puis neige : de loin, sous la brume, on n'en voit pas plus.
-func _teinte(h: float) -> Color:
-	var bas := Color(0.16, 0.16, 0.12).lerp(Color(0.2, 0.21, 0.23), smoothstep(10.0, 30.0, h))
-	return bas.lerp(Color(0.5, 0.54, 0.6), smoothstep(45.0, 90.0, h))
+# Ce qui multiplie l'image de roche : lande brune en bas, roche, puis neige en haut, qui ne
+# tient pas sur les pentes raides.
+func _teinte(h: float, pente_deg: float) -> Color:
+	var bas := Color(0.85, 0.8, 0.6).lerp(Color(1.0, 1.02, 1.1), smoothstep(8.0, 26.0, h))
+	var neige := smoothstep(34.0, 70.0, h) * (1.0 - smoothstep(34.0, 50.0, pente_deg))
+	return bas.lerp(Color(3.4, 3.6, 4.0), neige) / ECLAT_MAX
 
 
 func _montrer_l_horizon() -> void:
@@ -270,7 +292,15 @@ func _montrer_l_horizon() -> void:
 	_horizon.mesh = maillage
 	var matiere := StandardMaterial3D.new()
 	matiere.vertex_color_use_as_albedo = true
+	matiere.albedo_color = Color(ECLAT_MAX, ECLAT_MAX, ECLAT_MAX)
+	matiere.albedo_texture = load(reglages["horizon"]["image"])
+	matiere.normal_enabled = true
+	matiere.normal_texture = load(reglages["horizon"]["relief"])
+	matiere.uv1_triplanar = true  # sur trois faces : vue du dessus seulement, elle s'étirerait
+	matiere.uv1_world_triplanar = true
+	matiere.uv1_scale = Vector3.ONE / float(reglages["horizon"]["taille_m"])
 	matiere.roughness = 1.0
+	matiere.metallic_specular = 0.0
 	_horizon.material_override = matiere
 	_horizon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_horizon)
