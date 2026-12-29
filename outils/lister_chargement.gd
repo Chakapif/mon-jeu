@@ -27,6 +27,7 @@ func _lister() -> void:
 	var fichiers := _en_memoire().filter(func(c: String) -> bool: return not c in deja)
 	# Les plus gros d'abord : la fin de la barre ne traîne pas sur un seul fichier.
 	fichiers.sort_custom(func(a: String, b: String) -> bool: return _poids(a) > _poids(b))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ChargementCarte.DOSSIER))
 	var sortie := FileAccess.open(ChargementCarte.DOSSIER + carte + ".json", FileAccess.WRITE)
 	sortie.store_string(JSON.stringify({"_": "Écrit par outils/lister_chargement.gd : ne pas modifier à la main.",
 		"fichiers": fichiers}, "\t") + "\n")
