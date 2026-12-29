@@ -262,6 +262,13 @@ func _piqure() -> void:
 	_verifier(classe.plaies_de(e) == 5, "jamais plus de cinq (%d)" % classe.plaies_de(e))
 	await _secondes(8.2)
 	_verifier(classe.plaies_de(e) == 0, "refermées 8 s après la dernière")
+	Catalogue.forcer_systeme("attaque_1_zone", true)
+	_poser(Vector3(1.0, 0.0, 2.0))
+	await _images(3)
+	_infliges = 0
+	await _jouer("piqure")
+	_verifier(_infliges == 36, "« attaque 1 en zone (test) » allumée : un seul ennemi touché quand même (%d)" % _infliges)
+	Catalogue.forcer_systeme("attaque_1_zone", false)
 	_donnees.personnage.equipement.equiper_objet("arme", "arc")
 	_verifier(not _combat.lancer("piqure"), "pas de piqûre avec un arc")
 	_donnees.reinitialiser()
