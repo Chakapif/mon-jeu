@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## =============================================================================
-## cible.gd — Ce qu'on vise et frappe ici : l'élémentaire, ses moitiés, un pylône
+## cible.gd — Ce qu'on vise et frappe ici : l'Élémentaire, entier ou en morceaux
 ## =============================================================================
 ## Même contrat que les ennemis du jeu (groupe « ennemis », voir dragon_cible.gd),
 ## sans leur table : tout vient de foudre.json. Aucun butin ni expérience.
