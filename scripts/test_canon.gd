@@ -1,6 +1,6 @@
 extends "res://scripts/test_donjon_ouvert.gd"
-## Le canon au sommet de la tour de guet (carte d'essai) : entrer, viser, tirer,
-## ressortir. La courbe montrée est celle qu'on suit, et rien n'est traversé.
+## Le canon au sommet de la tour de guet (carte de jeu et carte d'essai) : entrer, viser,
+## tirer, ressortir. La courbe montrée est celle qu'on suit, et rien n'est traversé.
 ##   godot --headless --path . -s res://scripts/test_canon.gd
 ## Code de sortie 1 si un test échoue. Les outils sont ceux du test du donjon.
 
@@ -12,9 +12,19 @@ var _vol: Node3D
 
 
 func _lancer() -> void:
-	print("\n-- Carte de jeu : inchangée --")
+	print("\n-- Carte de jeu --")
 	await _ouvrir("jeu", "Tour_Guet")
-	_verifier(current_scene.find_child("Canon", true, false) == null, "pas de canon")
+	_vol = _joueur.get_node("VolPlane")
+	_canon = current_scene.get_node_or_null("Canon")
+	_verifier(_canon != null, "le canon est au sommet de la tour")
+	if _canon == null:
+		quit(1)
+		return
+	var ici := _canon.global_transform
+	_calmer()
+	await _tester_entrer_sortir()
+	await _tester_tirs()
+	await _tester_bord()
 
 	print("\n-- Carte d'essai --")
 	await _ouvrir("essai", "Tour_Guet")
@@ -25,6 +35,7 @@ func _lancer() -> void:
 	if _canon == null:
 		quit(1)
 		return
+	_verifier(_canon.global_transform.is_equal_approx(ici), "à la même place que sur la carte de jeu (%s)" % ici.origin)
 	_calmer()
 	await _tester_entrer_sortir()
 	await _tester_portee()

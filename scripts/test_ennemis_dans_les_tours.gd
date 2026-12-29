@@ -1,7 +1,7 @@
 extends "res://scripts/test_tour_du_dome.gd"
 ## Les ennemis entrent chercher le héros (carte d'essai) : dans une tour du dôme, la tour
 ## de guet et le donjon, de la salle au toit. Ils forcent la porte, montent à plusieurs,
-## et rentrent chez eux. Rien ne change sur les autres cartes.
+## et rentrent chez eux. La carte de jeu : test_batiments_carte_de_jeu.gd.
 ##   godot --headless --path . -s res://scripts/test_ennemis_dans_les_tours.gd
 ## Code de sortie 1 si un test échoue.
 
@@ -21,9 +21,6 @@ func _lancer() -> void:
 		"six bâtiments ouverts, aucun où ils entrent %s" % [ouverts.map(func(b: Node) -> String: return "%s : %s" % [b.get_parent().name, b.ennemis_entrent])])
 	await _tester_chemins_vers([_au(200, 4.0, SOL_TOUR), _au(30, 4.1, SOMMET)])
 	CarteHeritiere.ranger()
-	print("\n-- Carte de jeu --")
-	await _ouvrir("jeu")
-	_verifier(not Catalogue.systeme_actif(SYSTEME) and get_nodes_in_group("batiments_ouverts").is_empty(), "éteint, aucun bâtiment ouvert")
 
 	print("\n-- Carte d'essai --")
 	physics_frame.connect(_guetter_le_premier_chemin)
@@ -77,6 +74,12 @@ func _lieux() -> Dictionary:
 		_choisir(nom)
 		lieux["Tour" + nom] = {"noeud": _donjon, "depart": _monde(3, 1.5, 24), "buts": {
 			"la salle": _au(200, 4.0, SOL_TOUR + 0.05), "le milieu de l'escalier": _sur_marche(700, 4.1), "le sommet": _au(30, 4.1, SOMMET + 0.05)}}
+	lieux.merge(_lieux_du_chateau())
+	return lieux
+
+
+func _lieux_du_chateau() -> Dictionary:
+	var lieux := {}
 	var chateau: Node3D = current_scene.get_node("Chateau")
 	var guet: Node3D = chateau.get_node("Tour_Guet")
 	var marches: Node3D = guet.get_node("TourOuverte/Salle/Escalier")
