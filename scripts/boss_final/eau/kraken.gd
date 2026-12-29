@@ -157,6 +157,8 @@ func _physics_process(delta: float) -> void:
 	if cible != null:
 		cible.suivre(global_position, float(fiche["hauteur_m"]) * 0.5,
 			get_tree().get_nodes_in_group("joueur"))
+	_yeux.emission_energy_multiplier = move_toward(_yeux.emission_energy_multiplier,
+		_eclat if yeux_allumes else 0.1, 8.0 * delta)
 	if _mort:
 		position.y -= COULE * delta
 		return
@@ -168,8 +170,6 @@ func _physics_process(delta: float) -> void:
 	_bouche.scale = _bouche.scale.lerp(forme, clampf(8.0 * delta, 0.0, 1.0))
 	if _poulpe != null:
 		_poulpe.ouvrir(inverse_lerp(0.12, 1.0, _bouche.scale.y))
-	_yeux.emission_energy_multiplier = move_toward(_yeux.emission_energy_multiplier,
-		_eclat if yeux_allumes else 0.1, 8.0 * delta)
 	if not _lecteur.is_playing():
 		_animer(_lecteur, "Flying_Idle", true)
 
