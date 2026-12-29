@@ -100,6 +100,16 @@ func _tester_la_touche() -> void:
 	await _touche_v(false)
 	_verifier(not _joueur.longue_vue_en_main, "un autre la range")
 	Catalogue.ecarter("reglages.json", "longue_vue_maintenir", false)
+	# Dans le chat ouvert, aucune action n'a plus de touche.
+	var dite: String = load("res://scripts/longue_vue.gd").touche()
+	var terminal := get_first_node_in_group("terminal")
+	terminal.ouvrir()
+	_verifier(InputMap.action_get_events(VUE).is_empty() and load("res://scripts/longue_vue.gd").touche() == dite, "chat ouvert : la touche affichée est la même (%s)" % dite)
+	terminal._prendre_la_longue_vue([])
+	terminal.fermer()
+	await _images()
+	_verifier(_joueur.longue_vue_en_main, "/longue_vue, tapé dans le chat, la prend en main")
+	_joueur.tenir_la_longue_vue(false)
 
 
 # La carte qui s'ouvre protège le héros cinq secondes (retour_sur.gd), longue-vue ou pas.

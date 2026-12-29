@@ -156,12 +156,17 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_tenue = false  # la carte se ferme : la souris n'est plus à la vue
+	get_node("/root/Joueur").longue_vue_en_main = false  # et la carte d'après s'ouvre l'arme en main
 	fermer()
 
 
 ## « V maintenu » ou « V », selon le réglage, avec la vraie touche du clavier.
 static func touche() -> String:
-	var evenement: InputEventKey = InputMap.action_get_events(ACTION)[0]
+	# Le chat ouvert retire leurs touches à toutes les actions (terminal_test.gd) : celle du projet.
+	var evenements := InputMap.action_get_events(ACTION)
+	if evenements.is_empty():
+		evenements.assign(ProjectSettings.get_setting("input/" + ACTION)["events"])
+	var evenement: InputEventKey = evenements[0]
 	var nom := OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(evenement.physical_keycode)) \
 		if DisplayServer.get_name() != "headless" else OS.get_keycode_string(evenement.physical_keycode)
 	return nom + (" maintenu" if Catalogue.reglage("longue_vue_maintenir") > 0.0 else "")
