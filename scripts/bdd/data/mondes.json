@@ -6,5 +6,12 @@
 		"place": [2000, 0, 0],
 		"ambiance": "res://assets/lieux/gnipa/ambiance.tres",
 		"portail": { "couleur": "#9fd4ff" }
+	},
+	"labyrinthe": {
+		"nom": "Le labyrinthe",
+		"scene": "res://scenes/mondes/labyrinthe.tscn",
+		"place": [2000, 0, 1000],
+		"ambiance": "res://assets/lieux/labyrinthe/ambiance.tres",
+		"portail": { "couleur": "#ffb35c" }
 	}
 }

@@ -1,0 +1,14 @@
+[
+	{ "id": "arrivee", "nom": "La terrasse", "genre": "depart", "x": 0, "z": 107, "rayon_m": 5 },
+	{ "id": "entree", "nom": "La porte au fil", "genre": "repere", "x": 0, "z": 58.5 },
+	{ "id": "labyrinthe", "nom": "Le labyrinthe", "genre": "lieu", "x": 0, "z": 0, "rayon_m": 50 },
+	{ "id": "tour", "nom": "La tour", "genre": "lieu", "x": 0, "z": 0, "rayon_m": 4, "dans": "labyrinthe" },
+	{ "id": "colonnes", "nom": "La salle des colonnes rouges", "genre": "lieu", "x": -31.5, "z": 31.5, "rayon_m": 8, "dans": "labyrinthe" },
+	{ "id": "bassin", "nom": "Le bassin", "genre": "lieu", "x": 31.5, "z": 31.5, "rayon_m": 8, "dans": "labyrinthe" },
+	{ "id": "statues", "nom": "La salle des quatorze", "genre": "lieu", "x": 31.5, "z": -31.5, "rayon_m": 8, "dans": "labyrinthe" },
+	{ "id": "jardin", "nom": "Le jardin sec", "genre": "lieu", "x": -31.5, "z": -31.5, "rayon_m": 8, "dans": "labyrinthe" },
+	{ "id": "sortie", "nom": "La porte de la mer", "genre": "repere", "x": 0, "z": -58.5 },
+	{ "id": "parvis", "nom": "Le parvis sur la mer", "genre": "lieu", "x": 0, "z": -84, "rayon_m": 20 },
+	{ "id": "boss", "nom": "La place du boss", "genre": "repere", "x": 0, "z": -94, "cap_deg": 180, "rayon_m": 3, "dans": "parvis" },
+	{ "id": "retour", "nom": "Le portail de retour", "genre": "portail", "x": 0, "z": -101 }
+]
