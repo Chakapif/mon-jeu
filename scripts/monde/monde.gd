@@ -137,7 +137,8 @@ static func controler(nom: String) -> PackedStringArray:
 			fautes.append("%s : genre inconnu « %s »" % [id, l["genre"]])
 		if l["genre"] == "groupe" and not l.has("ancre"):
 			fautes.append("%s : un groupe a besoin de son ancre" % id)
-		if not bords.has_point(Vector2(l["x"], l["z"])):
+		# Une montagne ou un volcan au loin ferme l'horizon : dans l'air, il peut être dehors.
+		if l.get("sol", "") != "air" and not bords.has_point(Vector2(l["x"], l["z"])):
 			fautes.append("%s : hors du monde" % id)
 		for champ: String in ["scene", "modele"]:
 			if l.has(champ) and not l.has("systeme") and not ResourceLoader.exists(l[champ]):
