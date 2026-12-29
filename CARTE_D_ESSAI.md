@@ -11,6 +11,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Arbre de talents | jouable |
 | Arc et arbalète | jouable |
 | Attaque 1 en zone (test) | jouable |
+| /degats 1000 : ton attaque fait 1000 | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
 | Sorts du héros, réalistes | jouable |
@@ -233,6 +234,16 @@ Un outil pour essayer plus vite : l'attaque de la touche 1, avec toutes les arme
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Rayon autour de la cible (m) | 5 | 5 | `scripts/bdd/data/reglages.json` |
+
+## /degats 1000 : ton attaque fait 1000
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+/degats suivi d'un nombre fixe ce que fait chaque coup de ton attaque automatique, jusqu'à 10000, contre un boss comme contre un squelette. Les coups gardent leur rythme : hors boss, ils sont plus serrés, tu fais donc plus de dégâts par seconde. C'est écrit à côté de ta vie tant que ça dure. /degats seul dit la valeur du moment, /degats normal revient à ta vraie force. Rien n'est enregistré : le jeu rouvert repart à la normale. L'ancienne liste des dégâts s'appelle /degats_tableau.
+
+- **Où** : Au chat, partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /degats 1000, puis frapper un mannequin : les chiffres disent 1000, ou plus pour un coup critique. /degats normal pour revenir.
+- **Pour le mettre dans le jeu** : Jamais : c'est un outil d'essai.
 
 ## L'arme frappe seule
 
@@ -2224,7 +2235,7 @@ Pour gagner des images par seconde dans une grande fenêtre : le décor peut se 
 Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus au contact, plus si on s'arrête pour incanter, moins par cible si elle en touche plusieurs ; l'arme compte autant pour toutes. Le coup d'un ennemi retire la même part de vie, à tout niveau.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /degats (ou /degats 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
+- **Comment l'essayer** : Entrée, puis /degats_tableau (ou /degats_tableau 30 pour le niveau 30). Essayer la boule de feu sur un groupe, la foudre sur un seul ennemi.
 - **Pour le mettre dans le jeu** : Mettre "regle_degats": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json ; reporter les valeurs de scripts/bdd/data/essai/ (capacites.json, pnjs.json, reglages.json) dans les fichiers communs.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

@@ -1,10 +1,10 @@
 {
 	"id": "sorts_en_pourcentage",
 	"nom": "Force des sorts en % de l'attaque",
-	"description": "Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau. L'info-bulle montre les deux : « 129 % de ton attaque, soit 974 ». Une meilleure arme ou un niveau de plus renforce donc l'attaque et tous les sorts d'un coup. Pour l'instant, les nombres sont ceux d'avant : aucun sort ne fait plus ni moins de dégâts.",
+	"description": "Chaque sort du héros vaut un pourcentage de son attaque automatique, écrit dans un seul tableau, et l'info-bulle montre les deux : « 258 % de ton attaque, soit 974 ». L'attaque automatique est la même partout, boss compris : de petits coups rapides. Le tir puissant et le coup puissant restent rapides ; tous les autres sorts partent deux fois moins souvent et frappent au moins deux fois plus fort. Les poignards partent par trois. L'œuf du Phénix demande cinq coups.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Passer la souris sur un sort de la barre et lire son pourcentage. Changer d'arme, puis regarder à nouveau : les dégâts suivent l'attaque.",
+	"comment": "D'abord, contre un boss : regarder les flèches, le même nombre que contre un squelette. Puis s'approcher à moins de 4 m d'un gros ennemi et tirer en éventail : trois gros coups. Passer la souris sur un sort pour lire son pourcentage.",
 	"trace": "\\[combat\\] sort \\S+ : cible",
 	"reglages": [],
 	"etat": "jouable",

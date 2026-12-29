@@ -11,6 +11,7 @@ extends Node
 ## "auto_attaque_intervalle_distance_s" secondes (data/reglages.json).
 ## Système « combats_dynamiques » : les coups sont plus serrés et le geste remplit
 ## l'intervalle. Chacun fait d'autant moins de dégâts : le total ne change pas.
+## Système « sorts_en_pourcentage » : ce coup serré est le même partout, boss compris.
 ##
 ## Choisir une cible n'engage pas l'attaque. Ce qui l'engage : le clic droit sur
 ## elle, ou une attaque physique (coup, tir, poignards) lancée sur elle ; pas un
@@ -25,6 +26,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
+const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
 ## La mêlée : sa portée, son dénivelé et son geste sont repris tels quels.
 const PORTEE_DE := "coup_puissant"
 const GESTE_DE := "coup_rapide"
@@ -112,10 +114,16 @@ func _physics_process(delta: float) -> void:
 		_attente = Styles.valeur(joueur, "cadence_arc", rythme["delai_recharge"])
 	var duree := DUREE_GESTE
 	_part = 1.0
-	if CombatsDynamiques.rythme_vif(get_tree()) and not _combat.sans_recharge:
+	if ForceDesSorts.actif():  # un seul coup partout, boss compris : sa force est dans son tableau
+		if CombatsDynamiques.actifs() and not _combat.sans_recharge:
+			_attente *= ForceDesSorts.serre("contact" if tir.is_empty() else "distance")
+			duree = _attente
+	elif CombatsDynamiques.rythme_vif(get_tree()) and not _combat.sans_recharge:
 		_part = CombatsDynamiques.reglages()["coup_simple"]["part_epee" if tir.is_empty() else "part_distance"]
 		_attente *= _part
 		duree = _attente
+	if joueur.attaque_fixee > 0:
+		_part = 1.0  # /degats 1000 : chaque coup fait 1000, au même rythme
 	_impact = DELAI_IMPACT
 	_combat._jouer((Catalogue.obtenir_capacite(GESTE_DE) if tir.is_empty() else tir).get("animation", ""), duree)
 	var sons := get_node_or_null("/root/Sons")
@@ -138,7 +146,7 @@ func _tir() -> Dictionary:
 	if fiche.get("id") != TIR_DE:
 		return {}
 	return _talents().capacite(fiche.merged({"id": "auto_attaque", "charge": false,
-		"degats": int(Catalogue.reglage("auto_attaque_degats_distance"))}, true), "tir_auto")
+		"degats": roundi(get_node("/root/Joueur").base_automatique(false))}, true), "tir_auto")
 
 
 func _talents() -> RefCounted:
@@ -195,10 +203,7 @@ func _porter() -> void:
 		_combat._cible = visee
 		_combat._cible_designee = designee
 		return
-	var heros: Personnage = get_node("/root/Joueur").personnage
-	var degats := CombatsDynamiques.part(heros.degats_portes(
-		roundi(_talents().valeur("frappe_auto.degats", Catalogue.reglage("auto_attaque_degats"))),
-		_combat.bonus_degats, heros.caracteristique_de({})), _part)
+	var degats := CombatsDynamiques.part(get_node("/root/Joueur").attaque_automatique(), _part)
 	var ecart := _joueur.global_position.distance_to(_cible.global_position)
 	get_node("/root/Debug").annoncer_coup("auto_attaque")
 	degats = CoupDonne.porter(_cible, degats)

@@ -10,6 +10,8 @@ extends RefCounted
 
 const CHEMIN := "res://scripts/bdd/data/force_des_sorts.json"
 const SYSTEME := "sorts_en_pourcentage"
+## Les armes de la colonne « baton ».
+const BATONS := ["baton", "baton_neant"]
 
 static var _table := {}
 
@@ -24,22 +26,46 @@ static func table() -> Dictionary:
 	return _table
 
 
-## Le pourcentage écrit pour ce sort, avec une arme qui tire ou non ; 0 : il n'en a pas.
-static func pour_cent(id: String, tire: bool) -> float:
+## La colonne de l'arme tenue. [param tire] : elle tire (joueur.gd).
+static func colonne(cle_arme: String, tire: bool) -> String:
+	if tire:
+		return "distance"
+	return "baton" if cle_arme.get_slice(":", 0) in BATONS else "contact"
+
+
+## Le coup automatique de cette colonne, au niveau 1 et sans arme.
+static func attaque(ou: String) -> float:
+	return float(table()["attaque"][ou])
+
+
+## Combien de ces coups en valent un là où ils ne sont pas serrés (« combats_dynamiques »
+## éteint) : ils partent moins souvent, donc plus forts.
+static func coup_entier(ou: String) -> float:
+	return 1.0 if Catalogue.systeme_actif("combats_dynamiques") else 1.0 / serre(ou)
+
+
+## Part de l'intervalle de reglages.json entre deux coups automatiques.
+static func serre(ou: String) -> float:
+	return float(Catalogue.reglages_combats()["coup_simple"]["part_distance" if ou == "distance" else "part_epee"])
+
+
+## Le pourcentage écrit pour ce sort, dans cette colonne ; 0 : il n'en a pas.
+static func pour_cent(id: String, ou: String) -> float:
 	var ligne: Dictionary = table().get(id, {})
-	return float(ligne.get("distance" if tire else "contact", 0.0))
+	return float(ligne.get(ou, ligne.get("contact", 0.0) if ou == "baton" else 0.0))
 
 
-## [param fiche] (capacites.json) avec les dégâts de son pourcentage. [param base_automatique] :
-## celle de l'arme en main (joueur.gd). Elle-même si le sort n'a pas de pourcentage.
-static func appliquer(fiche: Dictionary, base_automatique: int, tire: bool) -> Dictionary:
+## [param fiche] (capacites.json) telle que ce système la veut : les dégâts de son pourcentage
+## de [param base], celle du coup automatique (joueur.gd), et ce que dit « fiche ». Elle-même
+## si le sort n'a pas de pourcentage.
+static func appliquer(fiche: Dictionary, base: float, ou: String) -> Dictionary:
 	if fiche.is_empty() or not actif():
 		return fiche
-	var part := pour_cent(fiche["id"], tire)
+	var part := pour_cent(fiche["id"], ou)
 	if part <= 0.0:
 		return fiche
-	var forte := fiche.duplicate()
+	var forte := fiche.merged(table()[fiche["id"]].get("fiche", {}), true)
 	for champ in ["degats", "degats_explosion"]:
 		if fiche.has(champ):
-			forte[champ] = roundi(part * base_automatique / 100.0)
+			forte[champ] = roundi(part * base / 100.0)
 	return forte

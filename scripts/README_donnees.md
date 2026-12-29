@@ -80,8 +80,7 @@ systèmes : `regle_degats` (les dégâts, des deux côtés) et `vie_en_secondes`
 des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 `systemes.json`, pour l'un, l'autre ou les deux.
 
-- **Base d'une attaque, par cible** = 30 × (incantation + recharge, 10 s au plus : `cycle_max_s`)
-  × coefficients, partagée entre les coups qu'un même ennemi en prend (`par_ennemi`) :
+- **Base d'une attaque, par cible** = 30 × (incantation + recharge) × coefficients :
   1,33 au contact, 1,5 si elle s'incante sur place, 0,667 si elle touche plusieurs
   cibles, 0,83 si elle part toute seule. C'est le `degats` de `capacites.json`.
 - **Dégâts réels** = base × (niveau + arme ÷ 30), par `Personnage.degats_de()` :
@@ -119,15 +118,18 @@ si une attaque s'en écarte de plus de 5 %.
 
 **Un sort vaut un % de l'attaque automatique** (système `sorts_en_pourcentage`, réservé à
 la carte d'essai). Tout est dans un tableau, `bdd/data/force_des_sorts.json` :
-`"boule_de_feu": {"contact": 409, "distance": 270}`. Deux nombres, car l'arc frappe plus
-fort et moins souvent que l'épée. `Joueur.capacite()` en tire les « degats » du sort ; ceux
+`"boule_de_feu": {"contact": 1049, "distance": 831, "baton": 1364}`. Trois nombres, car les
+armes n'ont ni le même coup ni le même rythme. Le coup automatique est le même partout,
+boss compris ; sa force est au même endroit (« attaque »). La vie des boss garde ses propres
+nombres (« fiches_de_reference » de `vie_selon_niveau.json`) : régler un sort ne la change pas. `Joueur.capacite()` en tire les « degats » du sort ; ceux
 de `capacites.json` ne valent plus que là où le système est éteint. L'attaque se lit à un
 seul endroit, `Joueur.attaque_automatique()`. `test_sorts_en_pourcentage.gd` échoue si un
 sort qui blesse n'a pas sa ligne.
 
 Les deux pluies de l'arbre (coups ultimes) y ont aussi leur ligne : la part d'UN coup, une
 flèche ou un météore. Un même ennemi en prend « par_ennemi » (`capacites.json`). Ce que
-prennent les autres ennemis : « ultimes », dans `regle_degats.json`.
+prennent les autres ennemis : « ultimes », dans `regle_degats.json`. Leurs « degats » dans
+`capacites.json` sont ce pourcentage sans aucun talent.
 
 ### Les six caractéristiques (système `caracteristiques`)
 

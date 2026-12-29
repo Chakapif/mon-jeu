@@ -1035,6 +1035,8 @@ func _degats(champ: String) -> int:
 	var heros: Personnage = get_node("/root/Joueur").personnage
 	if pouvoirs != null:
 		return roundi(pouvoirs.degats(int(_en_cours[champ]), _en_cours) * heros.effets.facteur("degats"))
+	if _en_cours.get("id", "") == "auto_attaque":  # la flèche du tir automatique
+		return CombatsDynamiques.part(get_node("/root/Joueur").attaque_automatique(), _en_cours.get("part_du_coup", 1.0))
 	return CombatsDynamiques.part(get_node("/root/Joueur").degats_du_sort(int(_en_cours[champ]), _en_cours, bonus_degats),
 		_en_cours.get("part_du_coup", 1.0))
 

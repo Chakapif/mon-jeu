@@ -136,8 +136,8 @@ func _charge() -> void:
 	var mana: int = _combat.stats.mana_courante
 	var depart := _joueur.global_position
 	_verifier(_combat.lancer("charge_chevalier"), "elle part")
-	_verifier(mana - _combat.stats.mana_courante == 15 and is_equal_approx(_combat.recharge_restante("charge_chevalier"), 8.0),
-		"15 de mana, 8 s d'attente")
+	_verifier(mana - _combat.stats.mana_courante == 15 and is_equal_approx(_combat.recharge_restante("charge_chevalier"), 12.0),
+		"15 de mana, 12 s d'attente")
 	await _images(12)
 	_verifier(_des_talents.en_charge() and _joueur.get_node("Knight").rotation.x > 0.1, "il court penché en avant")
 	await _secondes(0.5)

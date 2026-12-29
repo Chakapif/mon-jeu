@@ -7,7 +7,6 @@ extends RefCounted
 ## attaque : cette règle dit ce qu'ils doivent valoir.
 ##
 ##   base, par cible = budget par seconde × (incantation + recharge) × coefficients
-##   (« cycle_max_s » au plus : un coup ultime n'est pas payé pour ses 90 s d'attente)
 ##   dégâts réels    = base × (niveau + arme ÷ budget par seconde)
 ##
 ## L'arme ajoute ses dégâts au budget de chaque seconde : elle compte autant pour
@@ -28,6 +27,7 @@ const SYSTEME_REFERENCE := "equipement_de_reference"
 ## Outil de test, et seule exception à la règle : voir touche_1().
 const TOUCHE_1 := "attaque_1_zone"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const AttaqueFixee := preload("res://scripts/attaque_fixee.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleUltimes := preload("res://scripts/regle_ultimes.gd")
@@ -73,7 +73,7 @@ static func cycle(attaque: Dictionary) -> float:
 static func attendu(attaque: Dictionary) -> float:
 	if RegleUltimes.concerne(attaque):
 		return RegleUltimes.base(attaque)
-	var base := reglage("budget_par_seconde") * minf(cycle(attaque), reglage("cycle_max_s"))
+	var base := reglage("budget_par_seconde") * cycle(attaque)
 	if attaque["effet"] == "frappe":
 		base *= reglage("contact")
 	if float(attaque.get("incantation_s", 0.0)) > 0.0 and attaque.get("annulee_en_bougeant", false):
@@ -82,13 +82,14 @@ static func attendu(attaque: Dictionary) -> float:
 		base *= reglage("zone") * reglage("eventail")
 	if attaque["effet"] == "tourbillon_lames":  # par passe
 		base *= reglage("contact") * reglage("zone") / int(attaque["nombre"])
-	if (en_zone(attaque) or attaque["effet"] == "pluie_fleches") and not exceptee(attaque):
+	if en_zone(attaque) and not exceptee(attaque):
 		base *= reglage("zone")
-	base /= int(attaque.get("par_ennemi", 1))  # combien de fois elle touche le même
 	if attaque.get("automatique", false):
 		base *= reglage("automatique")
 	if attaque["effet"] == "charge":  # il heurte tout sur son passage, et s'éloigne
 		base *= reglage("contact") * reglage("zone") * reglage("mouvement")
+	if attaque["effet"] == "tourbillon_lames":  # il ne peut ni se protéger ni esquiver
+		base *= reglage("tourbillon")
 	return base
 
 
@@ -242,7 +243,9 @@ static func vie_sans_reference(tient_s: float, facteur: float) -> float:
 # --- Le tableau, dans le terminal du jeu ---------------------------------------
 
 static func declarer_la_commande() -> void:
-	Commandes.ajouter("degats", "dégâts de chaque attaque (N : au niveau N, avec une arme commune à niveau)", _commande)
+	Commandes.ajouter("degats", "fixe chaque coup de ton attaque automatique, au même rythme : /degats 1000 ; normal : ta vraie force",
+		func(mots: PackedStringArray) -> String: return AttaqueFixee.executer(Engine.get_main_loop(), mots))
+	Commandes.ajouter("degats_tableau", "dégâts de chaque attaque (N : au niveau N, avec une arme commune à niveau)", _commande)
 
 
 static func _commande(arguments: PackedStringArray) -> String:
@@ -252,7 +255,7 @@ static func _commande(arguments: PackedStringArray) -> String:
 	var arme := heros.bonus_de_degats()
 	if not arguments.is_empty():
 		if not arguments[0].is_valid_int() or int(arguments[0]) < 1:
-			return "Usage : /degats, /degats 30"
+			return "Usage : /degats_tableau, /degats_tableau 30"
 		niveau = mini(int(arguments[0]), Catalogue.niveau_max())
 		niveau_de_degats = facteur_du_niveau(niveau)
 		arme = arme_du_niveau(niveau)

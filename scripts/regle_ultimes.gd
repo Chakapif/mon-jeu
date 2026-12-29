@@ -38,9 +38,8 @@ static func part_d_un_autre(combien: int) -> float:
 	return minf(float(nombres()["autres"]), float(nombres()["autres_au_plus"]) / maxi(combien, 1))
 
 
-## La base d'un coup de [param capacite] (capacites.json), d'après son pourcentage : à l'arc
-## s'il en demande un, sinon au contact. 0 : il ne frappe pas lui-même.
+## La base d'un coup de [param capacite] (capacites.json), d'après son pourcentage et sans talent :
+## à l'arc s'il en demande un, sinon au bâton. 0 : il ne frappe pas lui-même.
 static func base(capacite: Dictionary) -> float:
-	var tire: bool = capacite.get("demande_arme", "") == "distance"
-	var attaque := Catalogue.reglage("auto_attaque_degats_distance" if tire else "auto_attaque_degats")
-	return ForceDesSorts.pour_cent(capacite["id"], tire) * attaque / 100.0
+	var ou := "distance" if capacite.get("demande_arme", "") == "distance" else "baton"
+	return ForceDesSorts.pour_cent(capacite["id"], ou) * ForceDesSorts.attaque(ou) / 100.0
