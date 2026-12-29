@@ -8,11 +8,12 @@ extends SceneTree
 ## tombe après un temps fixe et eux ne meurent pas (grand_siege/pilote.gd) : le déroulement, pas la
 ## difficulté. Celle-ci : test_grand_siege_combat.gd. Code 1 si échec.
 ## « -- court » : le lieu, les chemins, une échelle, les défenseurs. « -- pilote », « -- maladroit » :
-## seulement cette nuit-là.
+## seulement cette nuit-là. « -- carte » : la vraie carte, ouverte comme depuis le menu.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
+const Cartes := preload("res://scripts/cartes.gd")
 ## Ce qu'un ennemi tient de secondes face à ce pilote : celui qui sait jouer, celui qui hésite.
 const HABILE := 3.2
 const HESITANT := 9.0
@@ -35,7 +36,8 @@ func _tout() -> void:
 	root.get_node("Debug").ligne_notee.connect(func(l: String) -> void: _lignes.append(l))
 	var seul := OS.get_cmdline_user_args()
 	Catalogue.choisir_reglages("essai+mondes/grand_siege")
-	await _ouvrir(7)
+	if seul != PackedStringArray(["carte"]):
+		await _ouvrir(7)
 	if seul.is_empty() or "court" in seul:
 		_tester_le_lieu()
 		await _tester_les_chemins()
@@ -48,6 +50,8 @@ func _tout() -> void:
 		await _tester_le_pilote()
 	if seul.is_empty() or "maladroit" in seul:
 		await _tester_le_maladroit()
+	if seul.is_empty() or "carte" in seul:
+		await _tester_la_vraie_carte()
 	print("GRAND SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -308,3 +312,35 @@ func _tester_le_maladroit() -> void:
 	_verifier(_nuit.heure > 120.0, "mais pas tout de suite : il a eu le temps de jouer")
 	await _images(60 * 12)
 	_verifier(_nuit.attente() and _nuit.vivants().is_empty(), "la nuit recommence du début")
+
+
+# --- La vraie carte --------------------------------------------------------------------
+
+# Tout le reste se joue sur le banc. Ici, la scène du menu, avec tous les systèmes de la carte d'essai.
+func _tester_la_vraie_carte() -> void:
+	print("-- La vraie carte --")
+	if _banc != null:
+		_banc.queue_free()
+		_banc = null
+		await process_frame
+	Catalogue.choisir_reglages("")
+	var choix: Dictionary = Cartes.CARTES.get("grand_siege", {})
+	_verifier(not choix.is_empty(), "elle est dans le menu")
+	if choix.is_empty():
+		return
+	change_scene_to_file(choix["scene"])
+	for i in 60 * 60:
+		await physics_frame
+		if current_scene != null and current_scene.scene_file_path == choix["scene"]:
+			break
+	await _images(120)
+	var nuit: Node3D = current_scene.get("nuit") if current_scene != null else null
+	_verifier(nuit != null and nuit.attente(), "la nuit commence par l'attente")
+	if nuit == null:
+		return
+	var heros: CharacterBody3D = current_scene.get_node("Player")
+	_verifier(heros.is_on_floor() and absf(heros.global_position.y) < 1.0, "le héros est debout dans la cour basse (%s)" % heros.global_position.round())
+	_verifier(get_nodes_in_group("pnj_amicaux").is_empty() and get_nodes_in_group("vagues").is_empty(), "rien de l'autre carte n'est venu avec")
+	var avant: float = nuit.heure
+	await _images(60)
+	_verifier(nuit.heure > avant, "l'heure avance toute seule")
