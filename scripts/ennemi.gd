@@ -453,6 +453,8 @@ func _physics_process(delta: float) -> void:
 	if _foule != null:
 		delta = _foule.temps(delta)
 		if delta < 0.0:
+			if etat == Etat.ATTAQUE and is_instance_valid(_joueur):
+				_regarder(_joueur.global_position - global_position)
 			_faire_son_pas()  # entre deux décisions, sur sa lancée
 			return
 	_recharge = maxf(_recharge - delta, 0.0)

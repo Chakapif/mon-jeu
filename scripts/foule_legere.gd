@@ -26,10 +26,12 @@ var _attendu := 0.0         # secondes écoulées depuis sa dernière décision
 var _plein := false         # un geste le tient : rien n'est sauté
 
 
-## Pour [param ennemi] ; null si le système est éteint ou si ce n'est pas un squelette (les
-## gros ont leur propre pas).
+## Pour [param ennemi] ; null si le système est éteint, et pour ceux qui décident toujours à
+## chaque pas : tout ce qui n'est pas un squelette (boss, gardiens, éléphants), et les
+## squelettes qui annoncent un gros coup (chevalier, golem).
 static func pour(ennemi: CharacterBody3D) -> RefCounted:
-	if not Catalogue.systeme_actif(SYSTEME) or ennemi.donnees.get("famille", "") != "squelette":
+	if not Catalogue.systeme_actif(SYSTEME) or ennemi.donnees.get("famille", "") != "squelette" \
+			or not ennemi.donnees.get("geste_annonce", {}).is_empty():
 		return null
 	return new(ennemi)
 
