@@ -37,6 +37,8 @@ const RECUL_POSE := -4.8
 const RECUL_RACINES := 3.5
 ## La tête, après le dernier anneau : l'épée porte sans se tenir au bord.
 const AVANCE_TETE := 3.0
+## Ce qu'il reste de la houle à la tête : plus, et elle ferait glisser qui se tient de côté.
+const HOULE_CALME := 0.3
 ## Entre deux jets de sable, quand la bosse descend.
 const GERBES_M := 8.0
 
@@ -353,7 +355,7 @@ func premier_heros() -> float:
 # bord de deux anneaux voisins. Loin des héros, la vague est bien plus haute.
 func _relief_a(distance: float) -> float:
 	return lerpf(float(reglages["houle_m"]), float(reglages["houle_loin_m"]), _loin(distance)) \
-		* sin(TAU * _houle / float(reglages["houle_s"]) - distance * 0.09) + rodeo.bosse_a(distance)
+		* lerpf(HOULE_CALME, 1.0, _remue) * sin(TAU * _houle / float(reglages["houle_s"]) - distance * 0.09) + rodeo.bosse_a(distance)
 
 
 # Et il se tord de gauche à droite, comme un serpent qu'on tient par la queue. Jamais sous

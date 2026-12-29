@@ -88,6 +88,7 @@ func avancer(delta: float, actif: bool) -> void:
 	_depuis_la_queue += delta
 	if not actif:
 		_couche = 0.0
+		_passes = _dos.exposes()  # la bosse déjà partie finit sa course sans éjecter personne
 		if ruade == "fouette" and etape == Etape.ANNONCE:
 			_queue.visible = false
 		if ruade != "" or _repit < float(_reglages["apres_chute_s"]):
