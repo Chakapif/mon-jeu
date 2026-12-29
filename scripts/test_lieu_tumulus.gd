@@ -308,6 +308,18 @@ func _tester_marche() -> void:
 				_lieu.to_local(_lieu.roi.global_position).snappedf(0.1)])
 	_verifier(manques.is_empty(), "il rejoint sa couronne aux 12 coins de la salle %s" % [manques])
 	_verifier(_porteur.porte() != null, "et le héros l'a gardée")
+	# Pris entre un tombeau et le mur, sa couronne à l'autre bout de la salle.
+	for coin: Vector3 in [Vector3(4.9, 0.1, 3.95), Vector3(-4.9, 0.1, 3.95), Vector3(7.2, 0.1, 0.0), Vector3(-7.2, 0.1, 0.0)]:
+		await _neuf()
+		await _voler()
+		await _attendre(func() -> bool: return _lieu.cerveau.temps == Roi.Temps.CHERCHE, 5.0)
+		var loin: Node3D = _lieu.tombeaux[2 if coin.x > 0.0 else 3]
+		loin.recevoir(_porteur.porte())
+		_poser(0.0, -4.0)
+		_lieu.roi.global_position = _lieu.to_global(coin)
+		_lieu.roi.reset_physics_interpolation()
+		_verifier(await _attendre(func() -> bool: return loin.etat == Tombeau.Etat.CASSE, 9.0),
+			"parti du coin %s, il rejoint sa couronne en face (il est en %s)" % [coin, _lieu.to_local(_lieu.roi.global_position).snappedf(0.1)])
 
 
 func _tester_tombeau() -> void:
