@@ -742,9 +742,25 @@ func _signes() -> void:
 	c.ralentir(0.5, 0.5)
 	await _images(3)
 	var givre := e.find_child("Givre", true, false) as Node3D
-	_verifier(givre != null and givre.visible, "ralenti : du givre aux pieds")
+	_verifier(givre != null and givre.visible, "ralenti : du givre")
+	var givrees := func() -> int: return e.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
+		func(m: MeshInstance3D) -> bool: return m.material_overlay is ShaderMaterial).size()
+	_verifier(givrees.call() > 0 and not givre is MeshInstance3D, "sur son corps (%d pièces), pas un disque au sol" % givrees.call())
 	await _secondes(0.6)
 	_verifier(givre != null and not givre.visible, "qui disparaît")
+	await _secondes(1.0)
+	_verifier(givrees.call() == 0, "le corps a repris ses matières")
+	c.ralentir(0.5, 0.5)
+	await _images(3)
+	_verifier(givre.visible and givrees.call() > 0, "ralenti une deuxième fois : le givre revient")
+	await _secondes(2.0)
+	Catalogue.forcer_systeme("effets_heros", false)  # comme sur la carte de jeu et Jeanzantest
+	var signes: Node = load("res://scripts/signes_controles.gd").new()
+	var ancien: Node = signes._creer_givre()
+	Catalogue.forcer_systeme("effets_heros", true)
+	_verifier(ancien is MeshInstance3D, "sans « effets_heros » : l'ancien signe, inchangé")
+	ancien.free()
+	signes.free()
 	await _secondes(1.5)
 	_verifier(get_nodes_in_group("textes_de_combat").is_empty(), "aucun texte ne reste")
 
