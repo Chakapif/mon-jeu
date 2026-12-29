@@ -166,6 +166,20 @@ func _dalle(ou: Vector3, taille: Vector3, penche := 0.0) -> StaticBody3D:
 	return dalle
 
 
+# L'ennemi change de place d'un coup. La couronne lit la place affichée, qui ne suit qu'à
+# l'image d'après : sans attendre, on vérifierait l'endroit d'avant.
+func _deplacer(gros: Node3D, ou: Vector3, ampleur := 1.0) -> bool:
+	var marqueur: Node3D = _banc.ciblage._anneau
+	gros.global_position = ou
+	gros.reset_physics_interpolation()
+	for i in 3:
+		await physics_frame
+		await process_frame
+		marqueur.suivre(gros, ampleur)
+	var ecart: Vector3 = marqueur._but - ou
+	return Vector2(ecart.x, ecart.z).length() < 0.01
+
+
 # Il vole, il est au bord du vide, dans l'eau, ou c'est un géant sur une pente.
 func _sans_sol() -> void:
 	print("-- Quand le sol manque --")
@@ -176,9 +190,8 @@ func _sans_sol() -> void:
 	_banc.scene.add_child(gros)
 	gros.donnees = {"famille": "griffon"}
 	var pose := BancCombat.SOL + Vector3(0.0, 0.2, 12.0)
-	gros.global_position = pose
-	marqueur.suivre(gros, 1.0)
-	_verifier(not marqueur._vole and absf(marqueur.global_position.y - BancCombat.SOL.y) < 0.05, "posé : au sol, pas à la hauteur du corps")
+	var suivi := await _deplacer(gros, pose)
+	_verifier(suivi and not marqueur._vole and absf(marqueur.global_position.y - BancCombat.SOL.y) < 0.05, "posé : au sol, pas à la hauteur du corps")
 	var lignes: Array[String] = []
 	var garder := func(ligne: String) -> void: lignes.append(ligne)
 	root.get_node("Debug").ligne_notee.connect(garder)
@@ -191,28 +204,22 @@ func _sans_sol() -> void:
 			"à %d m du sol : au-dessus de sa tête (%.1f m plus haut que lui), rien ne lui coupe le corps" % [haut, marqueur.global_position.y - gros.global_position.y])
 	root.get_node("Debug").ligne_notee.disconnect(garder)
 	_verifier(lignes.filter(func(l: String) -> bool: return "au-dessus de sa tête" in l).size() == 1, "une ligne au journal quand il s'envole, pas une par image")
-	gros.global_position = BancCombat.SOL + Vector3(150.0, 1.0, 0.0)
-	marqueur.suivre(gros, 1.0)
-	_verifier(marqueur._vole and marqueur.visible, "au-dessus du vide : encore visible, au-dessus de sa tête")
+	suivi = await _deplacer(gros, BancCombat.SOL + Vector3(150.0, 1.0, 0.0))
+	_verifier(suivi and marqueur._vole and marqueur.visible, "au-dessus du vide : encore visible, au-dessus de sa tête")
 
-	var corniche := _dalle(BancCombat.SOL + Vector3(-500.0, -0.5, 0.0), Vector3(10.0, 1.0, 10.0))
-	await _banc.images(3)
-	gros.global_position = BancCombat.SOL + Vector3(-495.1, 0.0, 0.0)  # elle finit dix centimètres plus loin
-	marqueur.suivre(gros, 1.0)
+	suivi = await _deplacer(gros, BancCombat.SOL + Vector3(99.9, 0.0, 0.0))  # la plateforme finit à 100 m
 	var bord := _hauteurs(marqueur)
-	_verifier(not marqueur._vole and bord[0] < -500.0 and absf(bord[8]) < 0.05,
+	_verifier(suivi and not marqueur._vole and bord[0] < -500.0 and absf(bord[8]) < 0.05,
 		"au bord : la couronne s'arrête où le sol s'arrête (%.2f vers le vide, %.2f vers la terre)" % [bord[0], bord[8]])
-	corniche.free()
 
 	var pente := deg_to_rad(20.0)
 	var colline := _dalle(BancCombat.SOL + Vector3(-300.0, 0.0, 0.0), Vector3(60.0, 1.0, 60.0), pente)
 	gros.rayon_corps = 4.0
 	await _banc.images(3)
-	gros.global_position = colline.global_position + Vector3.UP * 0.5 / cos(pente)
-	marqueur.suivre(gros, gros.rayon_corps / 0.6)
+	suivi = await _deplacer(gros, colline.global_position + Vector3.UP * 0.5 / cos(pente), gros.rayon_corps / 0.6)
 	var sur_la_pente := _hauteurs(marqueur)
 	var voulu: float = marqueur._rayon * tan(pente)
-	_verifier(not marqueur._vole and absf(sur_la_pente[0] - voulu) < 0.1 and absf(sur_la_pente[8] + voulu) < 0.1,
+	_verifier(suivi and not marqueur._vole and absf(sur_la_pente[0] - voulu) < 0.1 and absf(sur_la_pente[8] + voulu) < 0.1,
 		"un géant sur une pente de 20 degrés : elle suit la pente (%.2f m d'un côté, %.2f de l'autre)" % [sur_la_pente[0], sur_la_pente[8]])
 	colline.free()
 
@@ -220,9 +227,8 @@ func _sans_sol() -> void:
 	for cas: Array in [[0.7, false, "eau basse : les blocs percent la surface"], [5.0, true, "eau profonde : au-dessus de sa tête"]]:
 		var fond := _dalle(Vector3(900.0, Marqueur.EAU - cas[0] - 0.5, 900.0), Vector3(20.0, 1.0, 20.0))
 		await _banc.images(3)
-		gros.global_position = Vector3(900.0, Marqueur.EAU - minf(cas[0], 1.0), 900.0)
-		marqueur.suivre(gros, 1.0)
-		_verifier(marqueur._vole == cas[1] and marqueur.global_position.y >= Marqueur.EAU - 0.01, cas[2])
+		suivi = await _deplacer(gros, Vector3(900.0, Marqueur.EAU - minf(cas[0], 1.0), 900.0))
+		_verifier(suivi and marqueur._vole == cas[1] and marqueur.global_position.y >= Marqueur.EAU - 0.01, cas[2])
 		fond.free()
 	marqueur.visible = false
 	gros.free()
