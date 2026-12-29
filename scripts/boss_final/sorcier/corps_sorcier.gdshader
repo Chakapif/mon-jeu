@@ -24,8 +24,13 @@ uniform float bas_haut = 0.5;
 
 uniform vec3 vif : source_color = vec3(0.7, 0.42, 1.0);      // le bord des fentes, sa silhouette
 uniform vec3 autour : source_color = vec3(0.38, 0.22, 0.62);  // le fond du vide, le bas rongé
-uniform float reflet = 1.6;
+uniform vec3 reflet_teinte : source_color = vec3(0.5, 0.53, 0.68);  // un contre-jour froid, pas un trait de lumière
+uniform float reflet_froid = 0.0;  // 1 : ses bords prennent « reflet_teinte », 0 : « vif »
+uniform float reflet = 0.6;
 uniform float reflet_part = 1.0;
+uniform float fuite = 1.0;     // la lumière qui déborde des fentes sur le métal
+uniform float fuite_large = 0.06;
+uniform float dedans = 1.0;    // la lumière sous l'armure : on la voit entre les plaques
 uniform float lueur = 0.0;     // une lumière partout : la lame, qu'on doit voir de loin
 
 uniform sampler2D etoiles : source_color, filter_linear, repeat_enable;
@@ -74,6 +79,9 @@ void fragment() {
 	float pris = (part - 0.62) * 1.25 - (0.75 - gros * 0.62 - fin * 0.38);
 	dans = max(dans, smoothstep(-0.012, 0.012, pris));
 	bord = max(bord * (1.0 - smoothstep(0.0, 0.03, pris)), 1.0 - smoothstep(0.0, 0.035, abs(pris)));
+	// Ce qui s'échappe des fentes : fort au bord, puis plus rien, et jamais partout pareil.
+	float souffle = smoothstep(0.3, 0.72, texture(bruit, p * 0.8 + vec2(TIME * 0.01, -TIME * 0.05)).g);
+	float echappe = exp(-max(cellule - l, 0.0) / fuite_large) * smoothstep(0.004, 0.05, l) * (0.25 + 1.2 * souffle);
 	dans = max(max(dans, vide), smoothstep(0.35, 0.9, ronge));
 
 	vec3 c = texture(couleur, UV).rgb * facteur.rgb;
@@ -92,5 +100,11 @@ void fragment() {
 			+ vif * bord * (1.0 - vide)
 			+ autour * ronge
 			+ vif * lueur
-			+ vif * reflet * reflet_part * rasant * mix(0.35, 1.3, dans);
+			+ mix(vif, autour, 0.35) * fuite * echappe * (1.0 - dans)
+			+ mix(vif * mix(0.35, 1.3, dans), mix(reflet_teinte * (0.35 + 0.65 * gros), vif, dans), reflet_froid) * reflet * reflet_part * rasant;
+	// Le revers des plaques : la lumière qu'il a sous son armure sort par les interstices.
+	if (reflet_froid > 0.5 && !FRONT_FACING && bas < 0.0 && vide < 0.5) {
+		ALBEDO *= 0.2;
+		EMISSION = mix(autour, vif, souffle) * dedans * (0.35 + 0.65 * souffle);
+	}
 }
