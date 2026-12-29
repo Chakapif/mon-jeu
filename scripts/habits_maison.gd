@@ -103,15 +103,22 @@ func maillage(modele: String) -> Mesh:
 func modeles() -> Array[String]:
 	var tous: Array[String] = []
 	for modele: String in fiche["mur"] + [fiche["porte"], fiche["poteau"], fiche["sol"]]:
-		if not modele in tous:
-			tous.append(modele)
+		for vu: String in [modele] + (fiche["abimes"].get(modele, []) if Catalogue.systeme_actif("maison_attaquee") else []):
+			if not vu in tous:
+				tous.append(vu)
 	return tous
 
 
-## Le modèle de cette pièce à cette place.
-func modele_de(piece: String, ou: Vector3i) -> String:
+## Le modèle de cette pièce à cette place. [param cran] : de combien elle s'est abîmée
+## (maison_attaquee.gd), 0 pour intacte.
+func modele_de(piece: String, ou: Vector3i, cran := 0) -> String:
 	var choix: Variant = fiche[piece]
-	return choix[_tirage(ou) % choix.size()] if choix is Array else choix
+	return abime(choix[_tirage(ou) % choix.size()] if choix is Array else choix, cran)
+
+
+func abime(modele: String, cran: int) -> String:
+	var suite: Array = fiche["abimes"].get(modele, [])
+	return modele if cran <= 0 or suite.is_empty() else suite[mini(cran, suite.size()) - 1]
 
 
 ## Une lanterne allumée, pour l'intérieur d'une porte : sans elle, on n'y voit rien. Sa

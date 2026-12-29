@@ -12,7 +12,7 @@
 		{"nom": "une pièce abîmée se remet seule après (s)", "fichier": "construction.json", "cle": "attaque.se_refait_s"},
 		{"nom": "distance du héros sous laquelle une charge casse la maison (m)", "fichier": "construction.json", "cle": "attaque.charge_heros_m"}
 	],
-	"etat": "en préparation",
+	"etat": "jouable",
 	"issue": 319,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « maison_attaquee » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Il faut aussi « construction ».",
 	"noeud": "",

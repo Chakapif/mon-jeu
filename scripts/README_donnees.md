@@ -1184,7 +1184,7 @@ une case, un mur ou une porte est sur un bord. Pour une nouvelle pièce : l'ajou
 `PIECES` et à `refus()` dans `plan_maison.gd`, à `MODELES`, `_ready()` et `_boites()` dans `maison.gd`,
 à `NOMS` dans `bandeau_construction.gd`, et lui donner un coût.
 
-`attaque` sert au système `maison_attaquee` (`maison_attaquee.gd`, éteint, réservé à la carte
+`attaque` sert au système `maison_attaquee` (`maison_attaquee.gd`, réservé à la carte
 d'essai). Allumé, une pièce close n'est plus un abri : les ennemis la cassent pour atteindre
 le héros. Un boss, lui, renonce toujours.
 
