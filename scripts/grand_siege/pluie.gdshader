@@ -5,13 +5,13 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform float horloge = 0.0;
 uniform float force = 1.0;
-uniform vec3 boite = vec3(26.0, 18.0, 26.0);
-uniform vec3 vent = vec3(1.9, -21.0, 3.2);     // m/s
+uniform vec3 boite = vec3(30.0, 18.0, 30.0);
+uniform vec3 vent = vec3(6.2, -21.0, 3.4);     // m/s
 uniform vec3 teinte : source_color = vec3(0.52, 0.6, 0.72);
 uniform vec4 toit_a = vec4(0.0);  // x min, z min, x max, z max
 uniform vec4 toit_b = vec4(0.0);
 uniform vec2 toits_y = vec2(0.0);  // hauteur sous laquelle on est à l'abri
-uniform float longueur = 0.62;
+uniform float longueur = 0.78;
 
 varying float vu;
 
@@ -28,7 +28,7 @@ void vertex() {
 	vec3 sens = normalize(vent);
 	vec3 large = normalize(cross(sens, ici - oeil));
 	float loin = distance(ici, oeil);
-	vec3 p = ici + sens * VERTEX.y * longueur * vite + large * VERTEX.x * (0.006 + loin * 0.0009);
+	vec3 p = ici + sens * VERTEX.y * longueur * vite + large * VERTEX.x * (0.0008 + loin * 0.00072);  // un point d'écran, jamais un bâton
 	vu = smoothstep(0.7, 2.6, loin) * (1.0 - smoothstep(boite.x * 0.36, boite.x * 0.5, loin));
 	if (abrite(ici, toit_a, toits_y.x) || abrite(ici, toit_b, toits_y.y) || soi.w > force) {
 		vu = 0.0;
@@ -39,5 +39,5 @@ void vertex() {
 
 void fragment() {
 	float bout = smoothstep(0.0, 0.35, UV.y) * (1.0 - smoothstep(0.65, 1.0, UV.y));
-	ALBEDO = teinte * bout * vu * 0.30;
+	ALBEDO = teinte * bout * vu * 0.21;
 }

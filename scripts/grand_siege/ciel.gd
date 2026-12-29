@@ -8,7 +8,7 @@ extends Node3D
 
 const CIEL := preload("res://scripts/grand_siege/ciel.gdshader")
 const PLUIE := preload("res://scripts/grand_siege/pluie.gdshader")
-const TRAITS := 3600
+const TRAITS := 11000
 const LUNE := Vector3(-0.62, 0.50, -0.60)  # d'où elle éclaire
 const COULEUR_LUNE := Color(0.60, 0.72, 0.95)
 const FORCE_LUNE := 1.1

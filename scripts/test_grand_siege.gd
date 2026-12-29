@@ -98,6 +98,8 @@ func _tester_le_lieu() -> void:
 	for vue in _nuit.armee.get_children():
 		dessins += 1
 	_verifier(dessins <= 8, "toute l'armée en %d dessins" % dessins)
+	_verifier(_nuit.traces.visibles == 0, "avant l'assaut, rien par terre")
+	_verifier(_nuit.traces.find_children("*", "CollisionShape3D", true, false).is_empty(), "les traces ne gênent personne")
 
 
 # D'un point à l'autre, à pied : la longueur du chemin, ou -1.
@@ -367,6 +369,7 @@ func _tester_le_pilote() -> void:
 	_poser(Vector3(0, 0.05, 24))
 	await _derouler(HABILE)
 	_verifier(_fin == [true], "il tient jusqu'à l'aube (%d:%02d)" % [int(_nuit.heure) / 60, int(_nuit.heure) % 60])
+	_verifier(_nuit.traces.visibles > 500, "la nuit a laissé ses traces : %d flèches, armes et corps" % _nuit.traces.visibles)
 	_verifier(_nuit.plus_grand_nombre <= 5, "jamais plus de cinq ennemis debout (%d)" % _nuit.plus_grand_nombre)
 	_verifier(_trace("préparé :") >= 3, "trois préparatifs dans le temps de l'attente")
 	for morceau in ["les premiers feux", "l'assaut commence", "échelle posée", "échelle renversée", "le bélier vient", "le mur a tenu", "le mur tombe", "la herse tombe", "le seigneur des morts entre", "des feux s'allument sur les crêtes", "l'aube"]:

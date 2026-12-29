@@ -344,6 +344,7 @@ func faire_lever_le_jour(delta: float) -> void:
 		var part := clampf(_aube / 22.0, 0.0, 1.0)
 		nuit.ciel.aube(part)
 		nuit.armee.eclairer(part)
+		nuit.traces.eclairer(part)
 		nuit.sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52).lerp(Color(0.85, 0.62, 0.45), part))
 	var restent: Array[CharacterBody3D] = nuit.vivants()
 	if not restent.is_empty() and _aube > 2.0 and fmod(_aube, 0.7) < delta:

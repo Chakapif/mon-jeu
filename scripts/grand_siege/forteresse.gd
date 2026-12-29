@@ -8,12 +8,15 @@ extends Node3D
 
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const Calques := preload("res://scripts/calques.gd")
+const PAROI := preload("res://scripts/grand_siege/paroi.gdshader")
 const PIECES := "res://assets/grand_siege/"
 const DONNEES := "res://scripts/bdd/data/mondes/grand_siege/forteresse.json"
 
 static var _chocs := {}  # pièce -> ses formes, lues une fois
 
 var torches: Array[Node3D] = []
+
+var _roches := {}  # matière du scan -> la nôtre
 
 
 func _init() -> void:
@@ -28,7 +31,7 @@ func _ready() -> void:
 		var piece := poser(self, p[0], Vector3(p[1], p[2], p[3]), p[4])
 		piece.name = "%s_%d_%d" % [p[0], int(p[1]), int(p[3])]
 	for f: Array in donnees["falaises"]:
-		_poser_une_falaise(f[0], Vector3(f[1], f[2], f[3]), f[4], f[5])
+		_poser_une_falaise(f[0], Vector3(f[1], f[2], f[3]), f[4], f[5], f.size() > 6)
 	for t: Array in donnees["torches"]:
 		var torche := poser(self, "torche", Vector3(t[0], t[1], t[2]), t[3])
 		torche.set_meta("torche", true)
@@ -36,7 +39,7 @@ func _ready() -> void:
 
 
 # Une paroi contre le relief : elle cache sa grille, qui s'étire sur les pentes raides.
-func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: float) -> void:
+func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: float, solide: bool) -> void:
 	var paroi := vue("falaises/" + modele)
 	paroi.position = ou
 	paroi.rotation_degrees.y = angle
@@ -44,13 +47,23 @@ func _poser_une_falaise(modele: String, ou: Vector3, angle: float, echelle: floa
 	for dessin: MeshInstance3D in paroi.find_children("*", "MeshInstance3D", true, false):
 		dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i in dessin.mesh.get_surface_count():
-			var mouillee := dessin.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
-			mouillee.roughness = 0.85
-			mouillee.metallic_specular = 0.25
-			mouillee.normal_scale = 0.6
-			mouillee.albedo_color = Color(0.66, 0.62, 0.58)  # la teinte du relief mouillé
-			dessin.set_surface_override_material(i, mouillee)
+			dessin.set_surface_override_material(i, _roche_de(dessin.mesh.surface_get_material(i)))
+		if solide:
+			dessin.create_trimesh_collision()
+			(dessin.get_child(-1) as StaticBody3D).collision_layer = Calques.DECOR
 	add_child(paroi)
+
+
+# La roche scannée, mouillée, avec un grain fin par-dessus : de près, l'image seule serait floue.
+func _roche_de(scan: BaseMaterial3D) -> ShaderMaterial:
+	if not _roches.has(scan):
+		var m := ShaderMaterial.new()
+		m.shader = PAROI
+		m.set_shader_parameter("couleur", scan.albedo_texture)
+		m.set_shader_parameter("relief", scan.normal_texture)
+		m.set_shader_parameter("grain", load(PIECES + "matieres/grain.webp"))
+		_roches[scan] = m
+	return _roches[scan]
 
 
 ## Une pièce posée là, avec ses collisions si elle en a.

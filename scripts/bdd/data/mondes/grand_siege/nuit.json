@@ -9,7 +9,8 @@
 	"_retour_apres_le_mur": "Où le héros revient après une chute, une fois le mur tombé. Avant : depart.",
 	"attente": {"duree_s": 90, "feux_s": 20, "arret_s": 66, "silence_s": 5, "cadence_s": 1.7, "coups_de_cadence": 11},
 	"_attente": "feux_s : les premiers feux au fond de la gorge. arret_s : ils s'arrêtent, tout se tait pendant silence_s, puis ils frappent le sol en cadence.",
-	"armee": {"pres": 520, "loin": 2900, "feux_pour_dix": 2, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},
+	"_armee_nombre": "pres : ceux qui ont un corps, les premiers rangs ; loin : des images plates, vingt fois moins chères.",
+	"armee": {"pres": 336, "loin": 3084, "feux_pour_dix": 2, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},
 	"echelles": {"debut_s": 90, "fin_s": 390, "annonce_s": 8, "lever_s": 2.5, "tomber_s": 1.4, "grimpeurs": 4, "un_grimpeur_s": 6, "montee_s": 4.2, "renverser_s": 1.2, "deux_des_s": 150, "pause_s": [7, 12], "repos_du_poste_s": 10, "pied": [0, -3.6, -6.6]},
 	"_echelles": "annonce_s : une file de feux vient au pied du mur avant que l'échelle se lève. deux_des_s : dès cette heure, deux échelles à la fois. Pendant le bélier, une seule, au poste le plus loin de la porte.",
 	"postes": [
@@ -19,6 +20,48 @@
 	],
 	"poste": {"brasero": [2.9, 0, 1.1], "vie": 210, "reprend_par_s": 6, "rallumer_s": 3.0, "part_rallume": 0.6},
 	"_poste": "vie : environ 20 s sous les coups d'un seul ennemi. Feu éteint : poste pris, ils descendent vers la porte. Trois postes pris : ils passent le mur, il faut reculer plus tôt.",
+	"traces": {
+		"lots": [
+			{"piece": "fleche", "pose": "tiree", "zone": [-41, -1.4, 41, 1.5], "nombre": 70, "acte": 1, "en_s": 140, "y": 9.0},
+			{"piece": "fleche", "pose": "tiree", "zone": [-38, 6, 38, 42], "nombre": 130, "acte": 1, "en_s": 150},
+			{"piece": "fleche", "pose": "plantee", "zone": [-40, -38, 40, -7], "nombre": 150, "acte": 1, "en_s": 120},
+			{"piece": "fleche", "pose": "tiree", "zone": [-28, 50, 28, 78], "nombre": 70, "acte": 3, "en_s": 120},
+			{"piece": "foule_pres_a", "pose": "corps", "zone": [-40, -44, 40, -8], "nombre": 45, "acte": 2},
+			{"piece": "foule_pres_b", "pose": "corps", "zone": [-40, -52, 40, -7], "nombre": 60, "acte": 3},
+			{"piece": "foule_pres_c", "pose": "corps", "zone": [-24, -30, 2, -7], "nombre": 40, "acte": 5},
+			{"piece": "foule_pres_b", "pose": "corps", "zone": [-24, 5, 2, 20], "nombre": 12, "acte": 5},
+			{"piece": "epee", "pose": "couchee", "zone": [-32, 5, 26, 43], "nombre": 24, "acte": 4},
+			{"piece": "epee", "pose": "couchee", "zone": [-22, 50, 22, 78], "nombre": 16, "acte": 5},
+			{"piece": "epee", "pose": "plantee", "zone": [-20, 50, 20, 76], "nombre": 7, "acte": 5},
+			{"piece": "lance", "pose": "couchee", "zone": [-32, 5, 26, 43], "nombre": 18, "acte": 4},
+			{"piece": "lance_brisee", "pose": "couchee", "zone": [-24, 49, 24, 78], "nombre": 20, "acte": 5},
+			{"piece": "lance_brisee", "pose": "couchee", "zone": [-41, -1.4, 41, 1.4], "nombre": 16, "acte": 2, "y": 9.0},
+			{"piece": "bouclier", "pose": "a_plat", "zone": [-32, 5, 26, 43], "nombre": 16, "acte": 4},
+			{"piece": "bouclier", "pose": "a_plat", "zone": [-22, 49, 22, 78], "nombre": 9, "acte": 5},
+			{"piece": "bouclier_fendu", "pose": "a_plat", "zone": [-26, 6, 20, 78], "nombre": 22, "acte": 5},
+			{"piece": "casque", "pose": "a_plat", "zone": [-24, 8, 22, 78], "nombre": 20, "acte": 5}
+		],
+		"objets": [
+			{"piece": "mantelet", "ou": [-27, null, -22], "angles": [0, 10, 0], "acte": 1},
+			{"piece": "mantelet", "ou": [-7.5, null, -17], "angles": [0, -14, 0], "acte": 1},
+			{"piece": "mantelet", "ou": [25, null, -24], "angles": [0, 8, 0], "acte": 1},
+			{"piece": "mantelet", "ou": [-19, null, -9.5], "angles": [-84, 35, 0], "acte": 2},
+			{"piece": "mantelet", "ou": [3.5, null, -12], "angles": [0, 190, 0], "acte": 3},
+			{"piece": "echelle", "ou": [20.5, -3.4, -9.5], "angles": [-64, 12, 0], "acte": 3},
+			{"piece": "echelle", "ou": [-30, -3.6, -15], "angles": [-88, 70, 0], "acte": 3},
+			{"piece": "echelle", "ou": [-3, 0.15, 31], "angles": [-89, 64, 0], "acte": 5},
+			{"piece": "planche_brisee", "ou": [9, 0.1, 7], "angles": [-86, 40, 0], "acte": 5},
+			{"piece": "planche_brisee", "ou": [15, 0.1, 10], "angles": [-86, -65, 0], "acte": 5}
+		],
+		"fumees": [
+			{"ou": [-12, -1, -3], "taille": [15, 26], "acte": 4},
+			{"ou": [14, -3, -17], "taille": [13, 28], "acte": 3},
+			{"ou": [-31, -5, -62], "taille": [22, 42], "acte": 4},
+			{"ou": [24, -6, -92], "taille": [28, 52], "acte": 5},
+			{"ou": [4, 0, 24], "taille": [5, 11], "acte": 5}
+		]
+	},
+	"_traces": "Ce qui reste du combat. acte : 1 échelles, 2 bélier, 3 mine, 4 repli, 5 aube. zone : x, z d'un coin puis de l'autre. en_s : le lot arrive peu à peu. y (ou null) : sur un mur ; sinon la hauteur du terrain.",
 	"grimpeurs": [
 		{"des_s": 0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
 		{"des_s": 150, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},

@@ -547,6 +547,97 @@ def chaudron(nom="chaudron"):
 	return lier(P, rayons=8, portee=.4, humide=0), P
 
 
+# --- Ce que la nuit laisse par terre -----------------------------------------------------
+# De petites pièces sans collision, posées par dizaines (traces.gd). Ce qui se plante a sa pointe
+# à l'origine et monte ; ce qui se couche est à plat, son dessus vers +y.
+
+def epee(nom="epee"):
+	R.seed(121)
+	P = Piece(nom)
+	for s in (-1, 1):  # une lame à arête : deux pentes de chaque côté
+		for a in (-1, 1):
+			f = [(0, 0, 0), (a * .032, .09, 0), (a * .036, .78, 0), (0, .78, s * .009)]
+			P.face(f if a * s < 0 else f[::-1], [(0, 0), (.1, .1), (.1, .8), (0, .8)], "fer", 1.15)
+	poutre(P, (-.13, .79, 0), (.13, .79, 0), .035, "fer", ton=.7)
+	poutre(P, (0, .79, 0), (0, .95, 0), .032, ton=.45)
+	boite(P, (0, .94, 0), (.055, .05, .055), "fer", desordre=.006, ton=.7)
+	return lier(P, rayons=4, portee=.2, humide=0), P
+
+
+def hampe(P, y0, y1, courbe=.0):
+	k = 3
+	at = lambda i: (courbe * math.sin(math.pi * i / k), y0 + (y1 - y0) * i / k, 0)
+	for i in range(k):
+		poutre(P, at(i), at(i + 1), .036, ton=.75)
+
+
+def fer_de_lance(P):
+	for s in (-1, 1):
+		for a in (-1, 1):
+			f = [(0, 0, 0), (a * .045, .20, 0), (0, .34, s * .018)]
+			P.face(f if a * s < 0 else f[::-1], [(0, 0), (.1, .2), (0, .34)], "fer", 1.1)
+
+
+def lance(nom="lance", brisee=False):
+	R.seed(122)
+	P = Piece(nom)
+	fer_de_lance(P)
+	hampe(P, .28, 1.0 if brisee else 2.3, .015)
+	if brisee:
+		for i in range(4):  # les éclats
+			poutre(P, (Q(-.012, .012), .97, Q(-.012, .012)), (Q(-.05, .05), Q(1.06, 1.2), Q(-.05, .05)), .014, ton=1.3)
+	return lier(P, rayons=4, portee=.2, humide=0), P
+
+
+def bouclier(nom="bouclier", fendu=False):
+	"""Des planches, un cercle de fer, une bosse. Fendu : il en reste un peu plus de la moitié."""
+	R.seed(123)
+	P = Piece(nom)
+	r, n = .46, 7
+	for i in range(n):
+		x = -r + (i + .5) * 2 * r / n
+		demi = math.sqrt(max(r * r - x * x, .02))
+		z0, z1 = -demi, demi
+		if fendu:
+			if i > 4:
+				continue
+			if i > 2:
+				z0 += Q(.1, .4)
+		boite(P, (x, .03 - .05 * abs(x) / r, (z0 + z1) / 2), (2 * r / n * .96, .025, z1 - z0), "bois", desordre=.008, ton=Q(.55, .95))
+	tour = 14
+	for i in range(tour):
+		if fendu and i in (0, 1, 2, 3):
+			continue
+		a, b = 2 * math.pi * i / tour, 2 * math.pi * (i + 1) / tour
+		p = lambda t: (math.sin(t) * r, .015, math.cos(t) * r)
+		poutre(P, p(a), p(b), .035, "fer", ton=.8)
+	tube(P, (0, .05, 0), .11, .03, .07, "fer", n=8, k=2)
+	return lier(P, rayons=5, portee=.25, humide=0), P
+
+
+def fleche(nom="fleche"):
+	"""Plantée : la pointe est sous le sol."""
+	R.seed(124)
+	P = Piece(nom)
+	poutre(P, (0, -.06, 0), (0, .74, 0), .016, ton=1.1)
+	for a in (0, math.pi / 2):  # l'empennage, vu des deux côtés
+		x, z = math.cos(a) * .04, math.sin(a) * .04
+		f = [(-x, .56, -z), (x, .56, z), (x, .72, z), (-x, .72, -z)]
+		for g in (f, f[::-1]):
+			P.face(g, [(0, 0), (.1, 0), (.1, .2), (0, .2)], "bois", 1.7)
+	return lier(P, rayons=4, portee=.2, humide=0), P
+
+
+def casque(nom="casque"):
+	R.seed(125)
+	P = Piece(nom)
+	for y0, r0, r1, h in ((0, .125, .13, .08), (.08, .13, .10, .09), (.17, .10, .02, .06)):
+		tube(P, (0, y0, 0), r0, r1, h, "fer", n=10, k=1)
+		tube(P, (0, y0, 0), r0 - .006, r1 - .006, h, "fer", n=10, k=1, ton=.4, dehors=False)
+	boite(P, (0, -.08, .13), (.03, .14, .012), "fer")
+	return lier(P, rayons=5, portee=.2, humide=0), P
+
+
 PIECES = {
 	"mur_a": lambda: pan_de_mur("mur_a", 11),
 	"mur_b": lambda: pan_de_mur("mur_b", 12, escalier_a=-1),
@@ -577,6 +668,13 @@ PIECES = {
 	"chaudron": chaudron,
 	"gravats_grand": lambda: gravats("gravats_grand", 101, 9.0, 3.4),
 	"gravats_petit": lambda: gravats("gravats_petit", 102, 4.5, 1.4),
+	"epee": epee,
+	"lance": lance,
+	"lance_brisee": lambda: lance("lance_brisee", True),
+	"bouclier": bouclier,
+	"bouclier_fendu": lambda: bouclier("bouclier_fendu", True),
+	"fleche": fleche,
+	"casque": casque,
 }
 
 

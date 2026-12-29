@@ -19,6 +19,7 @@ const Belier := preload("res://scripts/grand_siege/belier.gd")
 const Preparatifs := preload("res://scripts/grand_siege/preparatifs.gd")
 const Effort := preload("res://scripts/grand_siege/effort.gd")
 const Suite := preload("res://scripts/grand_siege/suite.gd")
+const Traces := preload("res://scripts/grand_siege/traces.gd")
 const Mission := preload("res://scripts/mission.gd")
 const Apparition := preload("res://scripts/apparition.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -50,6 +51,7 @@ var effort: Node
 var poterne: Node3D
 var postes: Array[Node3D] = []
 var suite: Node3D
+var traces: Node3D
 var forteresse: Node3D
 var hasard := RandomNumberGenerator.new()
 ## La brute du bélier est morte au moins une fois : la mine prend du retard.
@@ -102,7 +104,7 @@ func _ready() -> void:
 ## Le ciel, la pluie et la lune. À part : une image ou un test peut s'en passer.
 func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	ciel = Ciel.new()
-	ciel.bruit = _bruit()
+	ciel.bruit = bruit()
 	# À l'abri : la grande salle, et le passage de la porte.
 	ciel.toits.append(AABB(Vector3(-10, 0, 80), Vector3(20, 17, 34)))
 	ciel.toits.append(AABB(Vector3(10, 0, -5.2), Vector3(4, 5, 7.4)))
@@ -164,22 +166,23 @@ func habiller_le_sol(terrain: Node3D) -> void:
 		sol.set_shader_parameter("roche_relief", load("res://assets/grand_siege/matieres/falaise_relief.webp"))
 		sol.set_shader_parameter("dalles", load("res://assets/chateau_nord/pierre.webp"))
 		sol.set_shader_parameter("dalles_relief", load("res://assets/chateau_nord/pierre_relief.webp"))
-		sol.set_shader_parameter("bruit", _bruit())
+		sol.set_shader_parameter("bruit", bruit())
 	terrain.habiller(sol)
 
 
-func _bruit() -> Texture2D:
+## Le bruit de tout le siège : le ciel, les flaques, les fumées.
+func bruit() -> Texture2D:
 	if _image_de_bruit == null:
-		var bruit := FastNoiseLite.new()
-		bruit.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		bruit.frequency = 0.012
-		bruit.fractal_octaves = 4
+		var hasards := FastNoiseLite.new()
+		hasards.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		hasards.frequency = 0.012
+		hasards.fractal_octaves = 4
 		_image_de_bruit = NoiseTexture2D.new()
 		_image_de_bruit.width = 512
 		_image_de_bruit.height = 512
 		_image_de_bruit.seamless = true
 		_image_de_bruit.generate_mipmaps = true
-		_image_de_bruit.noise = bruit
+		_image_de_bruit.noise = hasards
 	return _image_de_bruit
 
 
@@ -221,6 +224,9 @@ func _installer() -> void:
 	suite = Suite.new()
 	suite.nuit = self
 	_vif.add_child(suite)
+	traces = Traces.new()
+	traces.nuit = self
+	_vif.add_child(traces)
 	poterne = POTERNE.instantiate()
 	poterne.ouverture = Vector2(1.7, 2.35)
 	poterne.battant = Forteresse.maille("poterne_battant")

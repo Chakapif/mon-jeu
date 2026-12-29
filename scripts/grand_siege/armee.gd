@@ -2,15 +2,17 @@ extends Node3D
 ## =============================================================================
 ## armee.gd — L'armée au loin : des milliers de silhouettes et leurs feux froids
 ## =============================================================================
-## Des MultiMesh de corps, un de feux : une demi-douzaine de dessins pour toute l'armée. Les
+## Les premiers rangs ont un corps, les autres sont des images plates (plate.gdshader). Des MultiMesh
+## de chacun, un de feux : une demi-douzaine de dessins pour toute l'armée. Les
 ## shaders (armee.gdshaderinc) placent et animent chaque soldat ; ici, seulement les ordres :
 ## avancer, frapper le sol, former une file vers une échelle, s'écarter devant le bélier.
 
 const FOULE := preload("res://scripts/grand_siege/foule.gdshader")
+const PLATE := preload("res://scripts/grand_siege/plate.gdshader")
 const FEUX := preload("res://scripts/grand_siege/feux.gdshader")
 const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const PRES := ["foule_pres_a", "foule_pres_b", "foule_pres_c"]
-const LOIN := ["foule_loin_a", "foule_loin_b", "foule_loin_c"]
+const IMAGE := "res://assets/grand_siege/foule_plate.png"
 const PAR_RANG := 56
 const PAR_COLONNE := 46
 const LEVER_S := 0.42      # les armes montent
@@ -47,8 +49,15 @@ func batir(relief: Texture2D, colonnes_x: Vector3, porte_x: float) -> void:
 	_vers = front
 	var corps := _matiere(FOULE)
 	var feux: Array[Color] = []
-	_rangs(PRES, int(reglages["pres"]), 0.0, 1.55, corps, feux)
-	_rangs(LOIN, int(reglages["loin"]), ceilf(float(reglages["pres"]) / PAR_RANG) * 1.75, 1.9, corps, feux)
+	var en_volume: Array[Mesh] = []
+	for modele: String in PRES:
+		en_volume.append(Forteresse.maille(modele).duplicate())
+	_rangs(en_volume, int(reglages["pres"]), 0.0, 1.55, corps, feux)
+	var debout := QuadMesh.new()
+	debout.center_offset = Vector3(0, 0.5, 0)  # le pied à zéro
+	var plate := _matiere(PLATE)
+	plate.set_shader_parameter("image", load(IMAGE))
+	_rangs([debout] as Array[Mesh], int(reglages["loin"]), ceilf(float(reglages["pres"]) / PAR_RANG) * 1.75, 1.9, plate, feux)
 	var carre := QuadMesh.new()
 	carre.size = Vector2.ONE
 	carre.material = _matiere(FEUX)
@@ -61,7 +70,7 @@ func batir(relief: Texture2D, colonnes_x: Vector3, porte_x: float) -> void:
 
 
 # Des rangs serrés, un peu en désordre. Quelques-uns des premiers peuvent aller en file à une échelle.
-func _rangs(modeles: Array, nombre: int, debut: float, ecart: float, matiere: Material, feux: Array[Color]) -> void:
+func _rangs(modeles: Array[Mesh], nombre: int, debut: float, ecart: float, matiere: Material, feux: Array[Color]) -> void:
 	var listes: Array = []
 	for m in modeles:
 		listes.append([])
@@ -79,9 +88,8 @@ func _rangs(modeles: Array, nombre: int, debut: float, ecart: float, matiere: Ma
 		if _hasard.randf() < (0.3 if colonne > 0 else float(reglages["feux_pour_dix"]) / 10.0):
 			feux.append(soi)
 	for k in modeles.size():
-		var maille: Mesh = Forteresse.maille(modeles[k]).duplicate()
-		maille.surface_set_material(0, matiere)
-		_poser(maille, listes[k])
+		modeles[k].surface_set_material(0, matiere)
+		_poser(modeles[k], listes[k])
 		soldats += listes[k].size()
 
 
