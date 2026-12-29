@@ -147,6 +147,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	punitions.commencee.connect(func(_joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
 		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
 	coups.pare.connect(func(_joueur: Node3D) -> void: _noter("étreinte parée"))
+	_noter("corps du Kraken : %s" % ("l'ancien modèle" if Kraken.vieux_poulpe().is_empty() else "le vieux poulpe"))
 	for joueur in joueurs:
 		_embarquer(joueur)
 	monde.arriver()
