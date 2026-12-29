@@ -6,8 +6,8 @@ extends CanvasLayer
 ## (SubViewport), avec le même train et la même galerie que gare.gd : le train y est
 ## immobile, ce sont les murs qui défilent, aussi longtemps qu'il le faut. Derrière :
 ##   1. la carte quittée s'écrit dans son fichier ;
-##   2. l'autre est lue en tâche de fond ; si elle ne se lit pas, le train ressort dans la
-##      même gare, la locomotive devant : la première carte n'a pas bougé ;
+##   2. l'autre est lue en tâche de fond ; si elle ne se lit pas, le train revient au quai
+##      du départ : la première carte n'a pas bougé ;
 ##   3. la première sort de l'arbre et se ferme (Cartes.quitter : même ordre que
 ##      l'accueil), puis l'autre s'ouvre avec sa propre partie ;
 ##   4. son héros est mis dans le wagon de sa gare, au fond de la même galerie.
@@ -35,6 +35,7 @@ var echec := ""
 var _gare: Node3D
 var _destination := {}
 var _reglages := {}
+var _sens := 1.0
 var _train: Train
 var _murs: Array[Node3D] = []
 var _defile := 0.0
@@ -64,6 +65,7 @@ static func commencer(gare: Node3D, voyageur: CharacterBody3D, destination: Dict
 	voyage._gare = gare
 	voyage._destination = destination
 	voyage._reglages = gare.reglages.duplicate()
+	voyage._sens = gare.train.sens
 	gare.get_tree().root.add_child(voyage)
 	voyage._montrer(voyageur)
 	voyage._voyager()
@@ -90,17 +92,21 @@ func _montrer(voyageur: CharacterBody3D) -> void:
 	_image.add_child(vue)
 	var monde := Node3D.new()
 	vue.add_child(monde)
+	# Des rails sous le train, si la gare du départ a les siens par leur écartement.
 	var rails := Voie.droite(LONG, HAUT_DES_RAILS)
+	var ecartement := float(_reglages["train"].get("ecartement_m", 0.0))
 	for i in MORCEAUX:
 		var bout := Tunnel.troncon(LONG)
-		Voie.poser_les_rails(bout, rails, 0.0, LONG, float(_reglages["train"]["ecartement_m"]))
+		if ecartement > 0.0:
+			Voie.poser_les_rails(bout, rails, 0.0, LONG, ecartement)
 		monde.add_child(bout)
 		_murs.append(bout)
 	_defiler(0.0)
 	_train = Train.new(_reglages["train"])
+	_train.sens = _sens
 	monde.add_child(_train)
 	_train.placer(null, 0.0)
-	_train.position.y = HAUT_DES_RAILS
+	_train.position.y = HAUT_DES_RAILS if ecartement > 0.0 else 0.1
 
 	# Le voyageur : le modèle du héros tel qu'il est, armes comprises, sans ses scripts.
 	_double = voyageur.knight.duplicate(0)
@@ -206,7 +212,8 @@ func _voyager() -> void:
 	var joueur := arbre.get_first_node_in_group("joueur") as CharacterBody3D
 	if gare != null:
 		gare.accueillir(joueur)
-		_rendre_la_vue(gare, joueur)
+		# Dans le tunnel on roulait vers +Z ; il arrive la locomotive devant.
+		_rendre_la_vue(joueur, gare.train.cap() - PI)
 	await _attendre_que_tout_soit_pret()
 	if gare != null:
 		gare.entrer_en_gare()
@@ -214,9 +221,8 @@ func _voyager() -> void:
 	await _disparaitre()
 
 
-# Le héros regarde le train comme dans le tunnel, où que le train aille maintenant.
-func _rendre_la_vue(gare: Node3D, joueur: CharacterBody3D) -> void:
-	var tourne: float = gare.train.cap() - _train.cap()
+# La vue du tunnel rendue au héros, tournée comme la route du train.
+func _rendre_la_vue(joueur: CharacterBody3D, tourne: float) -> void:
 	var rig: Node3D = joueur.camera_rig
 	rig.rotation.y = _pivot.rotation.y + tourne
 	rig.pitch_pivot.rotation.x = _penche.rotation.x
@@ -253,15 +259,13 @@ func _attendre_que_tout_soit_pret() -> void:
 		calmes = calmes + 1 if arbre.root.get_process_delta_time() < CALME else 0
 
 
-# La carte du départ est intacte : le train ressort de la galerie et fait le tour jusqu'au
-# quai.
+# La carte du départ est intacte : le train y revient.
 func _rebrousser(pourquoi: String) -> void:
 	echec = pourquoi
 	push_warning("voyage.gd : %s" % pourquoi)
 	if is_instance_valid(_gare):
-		get_node("/root/Debug").noter("train", "retour à la gare : %s" % pourquoi)
-		_rendre_la_vue(_gare, get_tree().get_first_node_in_group("joueur"))
-		_gare.entrer_en_gare()
+		_rendre_la_vue(get_tree().get_first_node_in_group("joueur"), 0.0)
+		_gare.revenir(pourquoi)
 		_gare.message.emit("La voie est bloquée, retour à la gare.")
 	await _disparaitre()
 
