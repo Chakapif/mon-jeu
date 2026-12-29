@@ -22,6 +22,10 @@ const SCENE := "res://scenes/essais/filon.tscn"
 const PORTEE_DU_CLIC := 100.0
 const PROFONDEUR := 3.0      # m : on cherche la surface de part et d'autre du centre
 const RECENSEMENT := 0.25
+## Où poser un filon : assez de place autour pour tourner, et un sol presque plat (m).
+const LIBRE := 2.6
+const PENTE_MAX := 0.8
+const ECART_MAX := 16
 const POUSSIERE := Color(0.62, 0.72, 0.78)
 ## La silhouette du héros à l'écran, qui cache la roche : demi-largeur et hauteur (m).
 const HEROS := Vector2(0.55, 2.0)
@@ -60,9 +64,42 @@ func _poser_les_filons() -> void:
 		return
 	for place: Array in reglages["filons"]:
 		var filon := (load(SCENE) as PackedScene).instantiate() as Node3D
-		filon.position = _au_sol(float(place[0]), float(place[1]))
+		filon.position = _bonne_place(float(place[0]), float(place[1]))
 		filon.rotation_degrees.y = float(place[2])
 		get_parent().add_child(filon, true)
+
+
+# La place voulue, sinon la plus proche où le sol est plat et rien ne gêne : le décor
+# (arbres, rochers) change plus souvent que data/metiers.json.
+func _bonne_place(x: float, z: float) -> Vector3:
+	for ecart in range(0, ECART_MAX + 1, 2):
+		for i in (1 if ecart == 0 else 12):
+			var vers := Vector2.from_angle(i * TAU / 12.0) * ecart
+			var ici := _au_sol(x + vers.x, z + vers.y)
+			if _plat_et_libre(ici):
+				return ici
+	push_warning("Filon : aucune place libre près de (%.0f, %.0f)" % [x, z])
+	return _au_sol(x, z)
+
+
+func _plat_et_libre(ici: Vector3) -> bool:
+	var bas := ici.y
+	var haut := ici.y
+	for i in 8:
+		var bord := _au_sol(ici.x + cos(i * TAU / 8.0) * LIBRE, ici.z + sin(i * TAU / 8.0) * LIBRE)
+		bas = minf(bas, bord.y)
+		haut = maxf(haut, bord.y)
+	if haut - bas > PENTE_MAX:
+		return false
+	var place := CylinderShape3D.new()
+	place.radius = LIBRE
+	place.height = 1.6
+	var requete := PhysicsShapeQueryParameters3D.new()
+	requete.shape = place
+	requete.transform.origin = Vector3(ici.x, haut + 1.0, ici.z)
+	requete.collision_mask = Calques.OBSTACLES
+	requete.exclude = [_joueur.get_rid()]
+	return _joueur.get_world_3d().direct_space_state.intersect_shape(requete, 1).is_empty()
 
 
 func _au_sol(x: float, z: float) -> Vector3:

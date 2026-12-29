@@ -146,6 +146,12 @@ func _tester_la_veine() -> void:
 			chemin += avant.distance_to(veine.pointe)
 			dehors += 1 if (veine.pointe / Vector2(1.0, 0.8)).length() > 1.001 or absf(veine.pointe.x) <= 0.3 else 0
 	_verifier(dehors == 0, "la lueur ne sort jamais de la roche et ne passe pas derrière le héros")
+	# Le héros s'est mis devant elle : elle ressort tout de suite.
+	veine = _veine()
+	veine.pointe = Vector2.ZERO
+	veine.libre = func(place: Vector2) -> bool: return absf(place.x) > 0.3
+	veine.avancer(0.02)
+	_verifier(absf(veine.pointe.x) > 0.3, "cachée par le héros, elle ressort à côté de lui")
 	_verifier(chemin / (40 * 200 * 0.02) > 0.25, "elle court vraiment (%.2f m/s)" % (chemin / (40 * 200 * 0.02)))
 
 

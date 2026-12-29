@@ -121,6 +121,9 @@ func _vitesse() -> float:
 
 # Elle serpente, et fait demi-tour au bord de la face ou derrière le héros.
 func _courir(delta: float) -> void:
+	if not _permise(pointe):  # le héros ou la caméra a bougé : il la cache
+		_reparaitre()
+		return
 	_cap += _tirage.randf_range(-1.0, 1.0) * VIRAGE * sqrt(delta) * 0.5
 	var suivante := pointe + Vector2.from_angle(_cap) * _vitesse() * delta
 	if not _permise(suivante):
@@ -134,6 +137,18 @@ func _courir(delta: float) -> void:
 
 func _permise(place: Vector2) -> bool:
 	return (place / _demi).length() <= 1.0 and libre.call(place)
+
+
+# Cachée, elle ressort au plus près, sans regagner de temps.
+func _reparaitre() -> void:
+	var mieux := INF
+	var place_vue := pointe
+	for essai in ESSAIS:
+		var place := Vector2.from_angle(_tirage.randf_range(0.0, TAU)) * sqrt(_tirage.randf()) * _demi
+		if place.distance_to(pointe) < mieux and _permise(place):
+			mieux = place.distance_to(pointe)
+			place_vue = place
+	pointe = place_vue
 
 
 # La pointe suivante : ailleurs que la dernière, et à une place qu'on voit.
