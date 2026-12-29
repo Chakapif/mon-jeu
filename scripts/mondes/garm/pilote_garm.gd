@@ -192,13 +192,28 @@ func _sauter_la_chaine(lui: Node3D) -> void:
 
 func _frapper(lui: Node3D) -> void:
 	var loin := _a_plat(lui.global_position - _heros.global_position).length()
-	_faire_face(lui.global_position)
 	if loin > 2.0:
-		Input.action_press("avancer")
+		_vers(_autour_des_pierres(lui.global_position))
+	else:
+		_faire_face(lui.global_position)
 	if loin <= 2.8:
 		for coup: String in ["coup_puissant", "coup_rapide"]:
 			if _combat.recharge_restante(coup) == 0.0 and _combat.lancer(coup):
 				return
+
+
+# Une pierre entre lui et ce point : il passe par son bord, du côté le plus court.
+func _autour_des_pierres(point: Vector3) -> Vector3:
+	var ici := Vector2(_heros.global_position.x, _heros.global_position.z)
+	var la := Vector2(point.x, point.z)
+	for centre: Vector2 in _garm.ficelle.pierres.values():
+		var proche := Geometry2D.get_closest_point_to_segment(centre, ici, la)
+		if proche.distance_to(centre) > 1.5 or proche.distance_to(ici) < 0.05:
+			continue
+		var cote := (proche - centre).normalized() if proche.distance_to(centre) > 0.05 else (la - ici).normalized().orthogonal()
+		var bord := centre + cote * 2.0
+		return Vector3(bord.x, point.y, bord.y)
+	return point
 
 
 func _faire_face(point: Vector3) -> void:
