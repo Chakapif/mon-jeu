@@ -19,6 +19,7 @@
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
+	"squelettes_realistes": ["essai"],
 	"styles": ["jeanzantest"],
 	"ameliorations": ["jeanzantest"],
 	"blancs_en_or": ["jeanzantest"],

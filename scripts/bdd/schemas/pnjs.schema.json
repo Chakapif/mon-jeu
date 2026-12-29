@@ -204,6 +204,12 @@
      "additionalProperties": false
     }
    },
+   "armes_dans_le_modele": {
+    "type": "boolean"
+   },
+   "fumee": {
+    "type": "number"
+   },
    "distance_min": {
     "type": "number"
    },

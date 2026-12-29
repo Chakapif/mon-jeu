@@ -1,0 +1,21 @@
+Squelettes et draugrs réalistes (carte d’essai)
+Tous : licence Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), lue dans le fichier du modèle.
+Copies prises dans Objaverse (Allen Institute for AI). Pages d’origine non relues : Sketchfab bloque la lecture automatique.
+Modifications : allégés, salis, assemblés, reliés aux os et aux gestes de KayKit (CC0). Fourrure, cape et pagne : faits pour le jeu, comme le bâton du mage (le crâne qui le coiffe est celui du « Skeleton » de soidev), la corde de l’arc et sa flèche.
+Crédit obligatoire, aussi dans le jeu distribué.
+Fabrication : outils/squelettes/.
+
+- « Skeleton », par soidev : corps des squelettes, crâne du bâton. https://sketchfab.com/3d-models/skeleton-b8e05af2837d483190d196928b2bd9dc
+- « ZOMBIE CORPSE », par Colin.Greenall : corps du mage et de la brute. https://sketchfab.com/3d-models/zombie-corpse-bb2ebca80471423a93a60a6552928abe
+- « Skeleton Lord », par DJMaesen : chef draugr (armure, casque, épée, fourreau). https://sketchfab.com/3d-models/skeleton-lord-a3f7b44275cf4c489ad62c535268ac16
+- « Cursed Undead Soldier Rig », par DM-913 : haillons et cotte de mailles des squelettes. https://sketchfab.com/3d-models/cursed-undead-soldier-rig-b2e39de76b834d978adee5716aec814d
+- « Old Armor (Tier_01) », par Blueprint Games : robe du mage. https://sketchfab.com/3d-models/old-armor-tier-01-5bcdf7ef7522419aac7c54ca168c496b
+- « Viking lamellar armor », par nordwar : casque de la brute. https://sketchfab.com/3d-models/viking-lamellar-armor-297c2536534c4045aa0be028d10d39d4
+- « Viking Helmet », par Chuwakcz : casque du squelette à l’épée. https://sketchfab.com/3d-models/viking-helmet-cc2eeb3748ca486a8a97b4a55fba5658
+- « Simple Medieval Helmet », par Marcin.Kwiatkowski : casque des squelettes à la hache. https://sketchfab.com/3d-models/simple-medieval-helmet-0ecae4d93e5a4de297b62f9fcb7a127b
+- « Old unequipped helmet », par VALIDOL : casque du squelette au bouclier. https://sketchfab.com/3d-models/old-unequipped-helmet-281b8ddbb8c24eb5b3c09018488b7fe5
+- « Old Viking Sword », par nuFF3 : épée des squelettes. https://sketchfab.com/3d-models/old-viking-sword-fdf47dbe870946fcbb7fd78de02946b4
+- « Viking Axe », par TomHanssens1 : hache des squelettes et de la brute. https://sketchfab.com/3d-models/viking-axe-cb8b22f34fa041dfbacf54af99cec8e5
+- « Old viking wooden shield », par rakutin : bouclier. https://sketchfab.com/3d-models/old-viking-wooden-shield-2b6ae51fbc5e4349a47c63f9f0497fae
+- « Medieval Bow (Game Model) », par Michael Makivic : arc. https://sketchfab.com/3d-models/medieval-bow-game-model-4909c74fb03645ac99ca11ddfd036c2a
+- « Quiver and Arrows », par gabdore : carquois et flèches. https://sketchfab.com/3d-models/quiver-and-arrows-c37ece27d1c04aa68f45b813e7a2e04e
