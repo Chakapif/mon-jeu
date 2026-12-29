@@ -3,8 +3,8 @@ extends "res://scripts/metier_adresse.gd"
 ## forgeron.gd — Retremper à l'enclume une pièce qu'on porte
 ## =============================================================================
 ## Créé par metiers.gd. Une pièce portée gagne une couleur et prend le niveau du
-## héros. Elle garde sa tendance, sa protection contre la vente et tout ce que sa clé
-## porte en plus (un enchantement). Jamais jusqu'au légendaire : il reste aux boss.
+## héros. Elle garde sa tendance, son enchantement et sa protection contre la vente.
+## Jamais jusqu'au légendaire : il reste aux boss.
 ##
 ## Trois coups de marteau (geste_chauffe.gd). Les matières partent à la fin, selon le
 ## résultat ; la pièce n'est jamais perdue. S'arrêter après le premier coup, c'est
@@ -46,20 +46,10 @@ func recette(emplacement: String) -> Dictionary:
 
 ## La clé qu'aura la pièce [param cle] après [param une] recette.
 func apres(cle: String, une: Dictionary) -> String:
-	var morceaux := cle.split(Butin.SEPARATEUR)
-	var niveau := maxi(int(Butin.objet_possede(cle).get("niveau", 1)), _niveau_voulu())
-	while morceaux.size() < 3:
-		morceaux.append("")
-	morceaux[1] = une["vers"]
-	morceaux[2] = str(niveau)
-	if morceaux.size() > 3 and morceaux[3] != "":
-		return Butin.SEPARATEUR.join(morceaux)
+	var objet := Butin.objet_possede(cle)
 	# Un objet blanc n'a pas de tendance : il prend celle qui sert au héros.
-	var tendance := Butin.tendance_utile(_donnees, cle)
-	if morceaux.size() > 4:
-		morceaux[3] = tendance
-		return Butin.SEPARATEUR.join(morceaux)
-	return Butin.cle(morceaux[0], une["vers"], niveau, tendance)
+	return Butin.cle(objet["id"], une["vers"], maxi(objet.get("niveau", 1), _niveau_voulu()),
+		objet.get("tendance", Butin.tendance_utile(_donnees, cle)), objet.get("enchantement", ""))
 
 
 func _niveau_voulu() -> int:
@@ -107,7 +97,7 @@ func forger(emplacement: String, enclume: Vector3) -> bool:
 	_impact = 0.0
 	var chauffe := GesteChauffe.new(reglages["chauffe"])
 	chauffe.frappe.connect(_sur_frappe)
-	chauffe.abandonne.connect(interrompre)
+	chauffe.abandonne.connect(interrompre.bind("rien ne se passe"))
 	_se_mettre_au_travail(chauffe, PanneauChauffe.new(chauffe, _piece), enclume, reglages["marteau"])
 	_animer(0.0)  # le marteau levé
 	return true
@@ -127,8 +117,7 @@ func _physics_process(delta: float) -> void:
 	if _donnees.personnage.equipement.obtenir(_place) != _piece:
 		pourquoi = "la pièce a changé"
 	if pourquoi != "":
-		get_node("/root/Debug").noter("metier", "forge arrêtée : %s, %s" % [_piece, pourquoi])
-		interrompre()
+		interrompre(pourquoi)
 		return
 	_faire_un_pas(delta)
 	if _impact > 0.0:
@@ -140,7 +129,8 @@ func _physics_process(delta: float) -> void:
 	if geste != null and frappait and not geste.en_pause() and not geste.fini():
 		_animer(0.0, 0.25)
 	if geste != null and geste.fini():
-		_finir(geste.reussis() >= int(reglages["bons_coups_requis"]))
+		# Les matières ont pu quitter le sac pendant le geste.
+		_finir(geste.reussis() >= int(reglages["bons_coups_requis"]) and refus(_place) == "")
 
 
 # Le marteau tombe tout de suite ; le bruit et les étincelles, quand il touche.
@@ -179,13 +169,17 @@ func _etincelles(nombre: int) -> void:
 
 
 ## Le fer refroidit. Avant le premier coup, rien n'est perdu ; après, c'est raté.
-func interrompre() -> void:
-	if not au_travail():
+func interrompre(pourquoi := "autre chose à faire") -> void:
+	var commencee: bool = au_travail() and not geste.notes.is_empty()
+	if not commencee:
+		super(pourquoi)
 		return
-	if geste.notes.is_empty():
-		_ranger()
-	else:
-		_finir(false)
+	get_node("/root/Debug").noter("metier", _dire_l_arret(pourquoi))
+	_finir(false)
+
+
+func _dire_l_arret(pourquoi: String) -> String:
+	return "forge arrêtée : %s, %s" % [_piece, pourquoi]
 
 
 func _finir(reussie: bool) -> void:
@@ -226,14 +220,9 @@ func _payer(id: String, nombre: int) -> void:
 		get_node("/root/Debug").noter_objet("forgé avec", id, nombre)
 
 
-# La même pièce sous une autre clé : elle garde sa protection, et son numéro là où
-# exemplaires.gd sait le suivre.
+# La même pièce sous une autre clé : elle garde sa protection et son numéro.
 func _changer(place: String, neuve: String) -> void:
 	_donnees.personnage.equipement.equiper_objet(place, neuve)
 	if _donnees.inventaire.est_protege(_piece):
 		_donnees.inventaire.proteger(neuve)
-	var registre := get_node("/root/Exemplaires")
-	if registre.has_method("transformer"):
-		registre.transformer(_piece, neuve, PORTE + place, "forgé", Butin.nom(neuve))
-	else:
-		get_node("/root/Debug").noter_objet("forgé", neuve, 1, "à la place de " + _piece)
+	get_node("/root/Exemplaires").transformer(_piece, neuve, PORTE + place, "forgé", Butin.nom(neuve))

@@ -63,10 +63,18 @@ func clic_pour_un_arbre(_point: Vector2) -> bool:
 	return false
 
 
-## Le geste s'arrête sans aller au bout.
-func interrompre() -> void:
-	if au_travail():
-		_ranger()
+## Le geste s'arrête sans aller au bout ; [param pourquoi] va au journal. Les autres
+## métiers et le rocher qui roule l'appellent sans rien dire.
+func interrompre(pourquoi := "autre chose à faire") -> void:
+	if not au_travail():
+		return
+	get_node("/root/Debug").noter("metier", _dire_l_arret(pourquoi))
+	_ranger()
+
+
+# La ligne du journal quand le geste est arrêté.
+func _dire_l_arret(pourquoi: String) -> String:
+	return "%s arrêté : %s" % [metier, pourquoi]
 
 
 # [param vers] : ce que le héros regarde. [param outil] : un objet du catalogue, ou une

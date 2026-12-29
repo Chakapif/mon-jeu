@@ -8,6 +8,7 @@ extends CanvasLayer
 ## chaque système et de chaque réglage qui diffère de la carte de jeu.
 ## Les lieux sont dans bdd/data/lieux.json.
 
+const Metiers := preload("res://scripts/metiers.gd")
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const Apparition := preload("res://scripts/apparition.gd")
 const GROUPE := &"fenetres_ouvertes"
@@ -23,7 +24,6 @@ const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const SecousseCamera := preload("res://scripts/secousse_camera.gd")
 const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Forte": 1.6}
 const Outils := preload("res://scripts/outils.gd")
-const Metiers := preload("res://scripts/metiers.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
 const DUREE_ANNONCE := 6.0
@@ -335,6 +335,7 @@ func maitre_des_metiers() -> void:
 
 func oublier_les_metiers() -> void:
 	get_node("/root/Sauvegarde").compte.erase(Metiers.COMPTE)
+	get_node("/root/Debug").noter("metier", "points des métiers effacés, panneau F1")
 	get_node("/root/Sauvegarde").demander_sauvegarde()
 
 
