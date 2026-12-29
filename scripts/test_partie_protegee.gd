@@ -10,13 +10,13 @@ const PlaceDeMaison := preload("res://scripts/place_de_maison.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const CHEMIN := "user://test_partie_protegee.json"
 const OBJET := "buche"
-const LIBRE := Vector3(40, 0, 150)   # plaine du sud
 const LAC := Vector3(100, 0, -105)
 const LOIN := Vector3(3000, 0, 3000)  # hors du terrain
 ## Là où la carte va changer (D467).
 const LIEUX := {"la maison": Vector3(26, 0, 159), "la gare": Vector3(114, 0, 54), "l'arène": Vector3(158, 0, 108)}
 
 var _auto: Node
+var _libre: Vector3  # plaine sans ennemi : retour_sur.gd éloigne le héros d'un ennemi à moins de 25 m
 
 
 func _lancer() -> void:
@@ -26,8 +26,12 @@ func _lancer() -> void:
 	_auto.chemin = CHEMIN
 	_auto.demarrer()
 	await _ouvrir_scene()
-	var bonne := _maison_a(LIBRE)
-	_verifier(not bonne.is_empty(), "le terrain d'essai est là et au sec")
+	_libre = _un_endroit_libre()
+	_verifier(_libre.is_finite(), "un endroit libre pour bâtir, loin des ennemis : %s" % _libre)
+	if not _libre.is_finite():
+		quit(1)
+		return
+	var bonne := _maison_a(_libre)
 	await _tester_rien_a_faire(bonne)
 	await _tester_le_relief(bonne, 6.0, "baissé de 6 m")
 	await _tester_le_relief(bonne, -6.0, "monté de 6 m")
@@ -35,8 +39,8 @@ func _lancer() -> void:
 	await _tester_sans_terrain(bonne)
 	for nom: String in LIEUX:
 		await _tester_le_heros(nom, _au_sol(LIEUX[nom]))
-	await _tester_le_heros("un relief plus haut qu'avant", _au_sol(LIBRE) + Vector3.DOWN * 9.0)
-	await _tester_le_heros("un relief plus bas qu'avant", _au_sol(LIBRE) + Vector3.UP * 9.0)
+	await _tester_le_heros("un relief plus haut qu'avant", _au_sol(_libre) + Vector3.DOWN * 9.0)
+	await _tester_le_heros("un relief plus bas qu'avant", _au_sol(_libre) + Vector3.UP * 9.0)
 	await _tester_le_heros("une future mer", _au_sol(LAC))
 	_auto.actif = false
 	_nettoyer()
@@ -58,6 +62,23 @@ func _outil() -> RefCounted:
 
 func _au_sol(point: Vector3) -> Vector3:
 	return Vector3(point.x, _outil()._hauteur(point) + 0.05, point.z)
+
+
+# Le premier bon endroit d'une grille : sol plat et au sec, loin des ennemis et du départ.
+func _un_endroit_libre() -> Vector3:
+	var chantier := _scene.get_node("Construction")
+	var abri := get_first_node_in_group("retour_sur")
+	for x in range(-180, 181, 15):
+		for z in range(-180, 181, 15):
+			var ici := _au_sol(Vector3(x, 0, z))
+			if is_nan(ici.y) or ici.length() < 60.0 or abri.ennemi_le_plus_proche(ici) < 40.0:
+				continue
+			var cases := [Vector2i.ZERO, Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)].map(
+				func(pas: Vector2i) -> Vector2i: return Plan.case_de(ici) + pas)
+			if cases.all(func(c: Vector2i) -> bool: return chantier._refus_du_lieu(Plan.sol(c)) == "") \
+					and not _outil()._sols_a(cases, Vector2i.ZERO).is_empty():
+				return ici
+	return Vector3.INF
 
 
 # Une maison close de 2 cases sur 2, bien posée sur le terrain d'aujourd'hui ; vide sans terrain.
@@ -195,7 +216,8 @@ func _tester_le_lac() -> void:
 	var ici := _plancher(_maison())
 	_verifier(_meme_forme(_maison(), noyee), "aucune pièce perdue, même forme")
 	_verifier(_tient() and ici.distance_to(dedans) > 5.0, "la maison est au sec, à %.0f m" % ici.distance_to(dedans))
-	_verifier(_joueur.global_position.distance_to(ici) < 0.5, "le héros se réveille dedans")
+	_verifier(_joueur.global_position.distance_to(ici) < 0.5 or _heros_en_surete(),
+		"le héros se réveille dedans, ou au refuge si un ennemi est tout près (%s)" % _joueur.global_position)
 	_verifier(_auto.au_sol.size() == 2 and _objets_montres().size() == 2, "les deux objets sont là, au sol")
 	_verifier(_auto.au_sol.all(func(f: Dictionary) -> bool: return f["position"][1] > PlaceDeCombat.NIVEAU_EAU and f["quantite"] == 3),
 		"aucun n'est dans l'eau, aucun n'a perdu sa quantité")
