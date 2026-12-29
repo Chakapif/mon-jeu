@@ -57,6 +57,8 @@ var _suite := {}
 var _place := {"action": 0, "jambes": 0}
 var _cadences := []  # à venir : [secondes avant, cadence du geste à partir de là]
 var _vise := []      # [instant de la frappe dans le clip, secondes de l'ordre au coup]
+var _frappeur: Array = []  # [nœud, propriété] : les secondes qui restent avant le coup, négatives s'il a porté
+var _demarre := false      # le geste vient d'être demandé, il n'a pas encore avancé
 var _tenue := {}        # façon de tenir l'arme en main, {} pour l'ordinaire
 var _fin_visee := 0.0   # secondes avant de baisser l'arme
 var _visee := 0.0       # 0 : arme basse, 1 : en joue
@@ -340,10 +342,10 @@ func _process(delta: float) -> void:
 		_demander("jambes", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	_depuis_coup += delta
 	if not _cadences.is_empty():
-		if not _realistes.is_empty():
-			_viser_la_frappe(delta)
 		_cadences[0][0] -= delta
-		if _cadences[0][0] <= 0.0:
+		if not _realistes.is_empty() and not _frappeur.is_empty():
+			_viser_la_frappe(delta)
+		elif _cadences[0][0] <= 0.0:
 			_regler_la_cadence(_cadences.pop_front()[1])
 	if _prepare and not _combat.incante():  # parti ou coupé : les bras retombent
 		_prepare = false
@@ -622,6 +624,8 @@ func _montrer_le_geste_seul() -> void:
 		_depuis_coup = 0.0
 		nom = BIBLIOTHEQUE + "/" + clip
 		cadence = _cadencer(clip, CoupAutomatique.DELAI_IMPACT, duree)
+		var automatique := _combat.get_node_or_null("CoupAutomatique")
+		_frappeur = [automatique, "_impact"] if automatique != null and automatique._impact >= 0.0 else []
 	_fin_geste = duree
 	_esquive = false
 	_jambes_prises = Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
@@ -635,17 +639,23 @@ func _cadencer(clip: String, delai: float, duree: float) -> float:
 	var reste := _lecteur.get_animation(BIBLIOTHEQUE + "/" + clip).length - frappe
 	_cadences = [[delai, maxf(reste, 0.01) / maxf(duree - delai, 0.05)]]
 	_vise = [frappe, delai]
+	_frappeur = [_combat, "_effet_dans"]
+	_demarre = true
 	return frappe / delai
 
 
-# Le geste part une ou deux images après l'ordre : il rattrape ce retard, pour que la lame
-# soit sur l'ennemi quand le coup porte et que l'arrêt sur image la fige.
+# Le geste part une ou deux images après l'ordre. Il se règle sur le compte à rebours du coup
+# lui-même : la lame arrive sur l'ennemi juste avant, l'attend, et l'arrêt sur image la fige là.
 func _viser_la_frappe(delta: float) -> void:
-	var reste: float = _cadences[0][0]
-	if reste > _vise[1] - 0.001:
-		return  # il démarre : sa place dans le clip est encore celle du coup d'avant
+	if _demarre:
+		_demarre = false
+		return  # sa place dans le clip est encore celle du coup d'avant
+	var reste := float(_frappeur[0].get(_frappeur[1]))
+	if reste < 0.0:  # il a porté : la lame reste là le temps de cette image, puis l'élan retombe
+		_frappeur = []
+		return
 	var ici := float(get("parameters/%s/current_position" % _clip_en_place("action")))
-	_regler_la_cadence(clampf((_vise[0] - ici) / maxf(reste - delta, delta), 0.0, 2.0 * _vise[0] / _vise[1]))
+	_regler_la_cadence(clampf((_vise[0] - ici) / maxf(reste, delta), 0.0, 2.0 * _vise[0] / _vise[1]))
 
 
 func _clip_en_place(couche: String) -> String:
