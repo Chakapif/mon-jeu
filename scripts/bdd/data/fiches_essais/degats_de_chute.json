@@ -4,7 +4,7 @@
 	"description": "Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chute jusqu'au sol, sans armure. Un saut normal ne blesse pas. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Sauter du toit du donjon ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».",
+	"comment": "Sauter du toit de la grande tour ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».",
 	"trace": "\\[chute\\] chute de",
 	"reglages": [
 		{

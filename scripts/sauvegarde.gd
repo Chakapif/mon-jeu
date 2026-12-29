@@ -18,7 +18,8 @@ extends Node
 ##     toujours gardée.
 ##
 ## Le fichier sépare deux choses :
-##   "partie" : la partie en cours (position, personnage, sac, quêtes) ;
+##   "partie" : la partie en cours (position, personnage, sac, quêtes, dégâts du
+##              château) ;
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
 ##              perdre : le coffre personnel, les arbres de talents. Le reste
 ##              est recopié tel quel à chaque écriture.
@@ -135,6 +136,9 @@ var coffre := Inventaire.new("coffre_personnel_cases")
 ## Les objets jetés (objets_au_sol.gd) : {"cle", "quantite", "position": [x, y, z]}.
 ## Ils font partie de la partie, comme le sac, et s'écrivent avec lui.
 var au_sol: Array = []
+## Les dégâts du château (chateau_cassable.gd), dans la partie eux aussi :
+## {"murs": {nom du pan: [coups à gauche, à droite]}, "portes": {nom: {"coups", "ouverte"}}}.
+var chateau := {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
@@ -217,7 +221,8 @@ func perdre_la_partie(depart: Vector3) -> bool:
 	if actif:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
-		au_sol = []
+		var degats := chateau
+		_vider_la_carte()
 		var neuf := Joueur.new()
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
 		neuf.inventaire.proteges = get_node("/root/Joueur").inventaire.proteges.filter(
@@ -226,6 +231,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		neuf.free()
 		if not ecrite:
 			au_sol = jetes
+			chateau = degats
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
@@ -233,6 +239,12 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		_minuterie.stop()
 	partie_perdue.emit()
 	return true
+
+
+# Ce que la partie laisse sur la carte.
+func _vider_la_carte() -> void:
+	au_sol = []
+	chateau = {}
 
 
 # Le secours est encore la partie perdue.
@@ -249,7 +261,7 @@ func _payer_la_mort(joueur: Joueur) -> void:
 	get_node("/root/Debug").noter("boss final", "combat quitté en route : c'est une mort")
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
-	au_sol = []
+	_vider_la_carte()
 	_noter_au_carnet("manches", manche() + 1)
 	if _ecrire({"version": VERSION_SAUVEGARDE, "compte": _compte_a_ecrire()}):
 		_remplacer_le_secours()
@@ -282,7 +294,7 @@ func recharger_carte() -> bool:
 func _recharger(joueur_neuf := true) -> void:
 	if joueur_neuf:
 		get_node("/root/Joueur").reinitialiser()
-		au_sol = []
+		_vider_la_carte()
 	get_tree().paused = false
 	if get_tree().current_scene != null:
 		rechargement = true
@@ -323,7 +335,7 @@ func fermer_carte() -> void:
 	_corps = null
 	_minuterie.stop()
 	_lire_compte({})
-	au_sol = []
+	_vider_la_carte()
 	get_node("/root/Joueur").reinitialiser()
 
 
@@ -335,7 +347,7 @@ func demarrer() -> void:
 	mort_en_quittant = false
 	_position_relue = null
 	_lire_compte({})
-	au_sol = []
+	_vider_la_carte()
 	var joueur: Joueur = get_node("/root/Joueur")
 	var resultat := charger(joueur)
 	joueur.talents.remettre_l_arbre()  # sans partie relue, ses points attendent encore
@@ -501,6 +513,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["places_sac"] = joueur.inventaire.cases()
 	if not au_sol.is_empty():
 		partie["au_sol"] = au_sol
+	if not chateau.is_empty():
+		partie["chateau"] = chateau
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
@@ -663,6 +677,7 @@ func charger(joueur: Joueur) -> Dictionary:
 	if typeof(partie.get("places_sac")) == TYPE_ARRAY:  # absent d'une ancienne sauvegarde
 		joueur.inventaire.ranger_comme(partie["places_sac"])
 	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
+	chateau = _lire_chateau(partie.get("chateau", {}), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -720,6 +735,31 @@ func _est_au_sol(fiche) -> bool:
 			or not fiche.get("position") is Array or fiche["position"].size() != 3:
 		return false
 	return fiche["position"].all(func(v) -> bool: return v is float and absf(v) < 10000.0)
+
+
+# Un pan ou une porte illisible est comme neuf, et noté dans [param abimes].
+func _lire_chateau(lu, abimes: Array) -> Dictionary:
+	if lu is Dictionary and lu.is_empty():
+		return {}
+	var murs = lu.get("murs") if lu is Dictionary else null
+	var portes = lu.get("portes") if lu is Dictionary else null
+	var bon := {"murs": {}, "portes": {}}
+	for nom in murs if murs is Dictionary else {}:
+		var coups = murs[nom]
+		if coups is Array and coups.size() == 2 and coups.all(_est_un_nombre_de_coups):
+			bon["murs"][nom] = [int(coups[0]), int(coups[1])]
+	for nom in portes if portes is Dictionary else {}:
+		var porte = portes[nom]
+		if porte is Dictionary and _est_un_nombre_de_coups(porte.get("coups")) and porte.get("ouverte") is bool:
+			bon["portes"][nom] = {"coups": int(porte["coups"]), "ouverte": porte["ouverte"]}
+	if not murs is Dictionary or bon["murs"].size() < murs.size() \
+			or not portes is Dictionary or bon["portes"].size() < portes.size():
+		abimes.append("chateau")
+	return bon
+
+
+func _est_un_nombre_de_coups(valeur) -> bool:
+	return valeur is float and valeur >= 0.0 and valeur < 1000.0
 
 
 # Des valeurs abîmées ont été ignorées : le fichier d'origine est gardé.

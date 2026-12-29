@@ -1,0 +1,18 @@
+{
+	"id": "chateau_nord",
+	"nom": "La Forteresse du Nord",
+	"description": "Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois portes : une grande à l'ouest, une petite à gauche et une à droite. Trois escaliers de bois montent sur les murs. Les tours, les marchands et le puits sont à leur place d'avant.",
+	"ou": "Le château, à l'est du départ.",
+	"lieu": [48, 0.5, -10],
+	"comment": "Entrer par la grande porte, faire le tour de la cour, monter sur un mur par un escalier d'angle, entrer dans la grande tour, ressortir par une petite porte.",
+	"trace": "\\[tour\\] entré : ",
+	"reglages": [
+		{"nom": "Hauteur et épaisseur des murs (m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py)", "fichier": "outils/chateau_nord/murs.py", "cle": "EP, HM"},
+		{"nom": "Place et taille des petites portes (m)", "fichier": "outils/chateau_nord/murs.py", "cle": "PORTE_X, PORTE_L, PORTE_H"}
+	],
+	"etat": "jouable",
+	"issue": 447,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « chateau_nord » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "Chateau",
+	"systeme": "chateau_nord"
+}
