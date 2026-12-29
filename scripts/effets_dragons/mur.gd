@@ -203,7 +203,7 @@ func _allumer() -> void:
 		for k in int(fiche["flammes_par_point"]):
 			var haut := hasard.randf_range(fiche["flamme_m"][0], fiche["flamme_m"][1]) * (1.0 if k == 0 else 0.6)
 			Nuees.grain(flammes, points[i] + travers * hasard.randf_range(-0.36, 0.36) + Vector3(hasard.randf_range(-0.8, 0.8), 0, hasard.randf_range(-0.8, 0.8)),
-				Vector3.ZERO, heure + hasard.randf() * 0.2, Nuees.TOUJOURS, haut, Vector3.ZERO, hasard.randf(), 0.0, 0.0, hasard.randf_range(0.8, 1.2))
+				Vector3.ZERO, heure + hasard.randf() * 0.2, Nuees.TOUJOURS, haut, Vector3.ZERO, hasard.randf(), 0.0, 0.0, hasard.randf_range(fiche["flamme_large"][0], fiche["flamme_large"][1]))
 		for k in int(fiche["roule_par_point"]):
 			Nuees.grain(roule, points[i] + travers * hasard.randf_range(-0.25, 0.25) + Vector3.UP * 0.4, Vector3(0, hasard.randf_range(2.5, 4.5), 0),
 				heure + hasard.randf() * 1.1, hasard.randf_range(0.7, 1.1), hasard.randf_range(2.6, 4.6), Vector3(0, 0.5, hasard.randf_range(-1.5, 1.5)), hasard.randf(), 0.4, hasard.randf())
@@ -218,7 +218,7 @@ func _allumer() -> void:
 	_feux = [
 		_nuee(Nuees.FUMEE, Nuees.carre(), {"teinte": Color(matiere["fumee"]), "lueur": Color(matiere["feu"]), "braise": 1.0, "boucle_s": 3.6, "pres_m": 16.0}, fumee),
 		_nuee(Nuees.FEU, Nuees.carre(), feu.merged(teinter).merged({"boucle_s": 1.1, "image_0": 2.0, "image_1": 11.0}), roule),
-		_nuee(Nuees.FLAMMES, Nuees.flamme(), feu.merged(teinter), flammes),
+		_nuee(Nuees.FLAMMES, Nuees.carre(), feu.merged(teinter), flammes),
 		_nuee(Nuees.ETINCELLES, Nuees.carre(), feu.merged({"boucle_s": 1.8}), etincelles)]
 	_partager_les_lampes()
 	get_tree().call_group(FEUX, "_partager_la_fumee")
