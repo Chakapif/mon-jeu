@@ -56,6 +56,7 @@ var _geste_seul := []   # [clip, durée] joué sans capacité (coup automatique)
 var _suite := {}
 var _place := {"action": 0, "jambes": 0}
 var _cadences := []  # à venir : [secondes avant, cadence du geste à partir de là]
+var _vise := []      # [instant de la frappe dans le clip, secondes de l'ordre au coup]
 var _tenue := {}        # façon de tenir l'arme en main, {} pour l'ordinaire
 var _fin_visee := 0.0   # secondes avant de baisser l'arme
 var _visee := 0.0       # 0 : arme basse, 1 : en joue
@@ -339,6 +340,8 @@ func _process(delta: float) -> void:
 		_demander("jambes", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	_depuis_coup += delta
 	if not _cadences.is_empty():
+		if not _realistes.is_empty():
+			_viser_la_frappe(delta)
 		_cadences[0][0] -= delta
 		if _cadences[0][0] <= 0.0:
 			_regler_la_cadence(_cadences.pop_front()[1])
@@ -388,8 +391,9 @@ func _bassins_des_gestes(garde: bool) -> Array:
 	for couche: String in ["recu", "action", "garde"]:
 		var part := (1.0 if garde else 0.0) if couche == "garde" else _part_du_coup(couche)
 		if part > 0.0:
-			var noeud := (tree_root as AnimationNodeBlendTree).get_node("clip_" + couche) as AnimationNodeAnimation
-			gestes.append([_bassin_du_clip(noeud.animation, float(get("parameters/clip_%s/current_position" % couche))), part])
+			var clip := _clip_en_place(couche)
+			var noeud := (tree_root as AnimationNodeBlendTree).get_node(clip) as AnimationNodeAnimation
+			gestes.append([_bassin_du_clip(noeud.animation, float(get("parameters/%s/current_position" % clip))), part])
 	return gestes
 
 
@@ -630,7 +634,22 @@ func _cadencer(clip: String, delai: float, duree: float) -> float:
 	var frappe := float(frappes[clip])
 	var reste := _lecteur.get_animation(BIBLIOTHEQUE + "/" + clip).length - frappe
 	_cadences = [[delai, maxf(reste, 0.01) / maxf(duree - delai, 0.05)]]
+	_vise = [frappe, delai]
 	return frappe / delai
+
+
+# Le geste part une ou deux images après l'ordre : il rattrape ce retard, pour que la lame
+# soit sur l'ennemi quand le coup porte et que l'arrêt sur image la fige.
+func _viser_la_frappe(delta: float) -> void:
+	var reste: float = _cadences[0][0]
+	if reste > _vise[1] - 0.001:
+		return  # il démarre : sa place dans le clip est encore celle du coup d'avant
+	var ici := float(get("parameters/%s/current_position" % _clip_en_place("action")))
+	_regler_la_cadence(clampf((_vise[0] - ici) / maxf(reste - delta, delta), 0.0, 2.0 * _vise[0] / _vise[1]))
+
+
+func _clip_en_place(couche: String) -> String:
+	return "clip_%s_1" % couche if _place.get(couche, 0) == 1 else "clip_" + couche
 
 
 func _regler_la_cadence(cadence: float) -> void:
