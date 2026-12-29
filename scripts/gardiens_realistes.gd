@@ -44,6 +44,11 @@ static func parts_des_coups() -> Dictionary:
 	return _donnees().get("degats_part", {})
 
 
+## Part de la vie qu'un coup ne dépasse jamais, armure comptée. INF : pas de plafond.
+static func coup_max() -> float:
+	return _donnees().get("coup_max_part", INF)
+
+
 ## Les monstres qui peuvent sortir, avec leurs réglages de combat : un par emplacement.
 ## [param communs] : ceux de gardiens_iles.json, rendus tels quels système éteint.
 static func monstres(communs: Dictionary) -> Dictionary:

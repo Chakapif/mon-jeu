@@ -89,7 +89,8 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
   `pnjs.json`, `degats` vaut pour 1000 de vie et suit le niveau
   (`Personnage.degats_subis()`). Annoncé au sol (gardiens) : 40 % par seconde
   d'annonce, × 0,667 ; sur la carte d'essai, 25 % au plus (`degats_part` de
-  `gardiens_realistes.json`). Tuer d'un coup demande 2 s d'annonce au moins.
+  `gardiens_realistes.json`), et jamais plus de la moitié aux vagues élevées
+  (`coup_max_part`). Tuer d'un coup demande 2 s d'annonce au moins.
 - **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros ;
   avec l'équipement de référence, × 2 × ce que valent une seconde et l'arme de
   référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est `points_de_vie`. Une
