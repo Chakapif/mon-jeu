@@ -317,6 +317,9 @@ func _remettre_a_neuf(nom: String) -> void:
 	var neuf: Node3D = (load(_poses[nom][0]) as PackedScene).instantiate()
 	neuf.name = ancien.name
 	neuf.transform = _poses[nom][1]
+	# Jeanzantest seule : ailleurs, les îles refaites restent lisses, comme avant.
+	if neuf.has_method("reprendre_la_pierre") and Catalogue.systeme_actif("dragon_sur_l_ile"):
+		neuf.reprendre_la_pierre(ancien)
 	parent.remove_child(ancien)
 	ancien.queue_free()
 	parent.add_child(neuf)

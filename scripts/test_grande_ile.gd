@@ -73,12 +73,18 @@ func _lancer() -> void:
 	await _monter_le_dernier_pont()
 
 	print("\n-- Après une mort --")
+	var pierre: StandardMaterial3D = _iles._matiere
+	var image := pierre.albedo_texture
+	var teinte := pierre.albedo_color
 	var evenement: Node = current_scene.get_node("Essais/EvenementManche")
 	evenement._servis["iles"] = true
 	evenement._remettre_a_neuf("iles")
 	await _poser_les_iles()
 	_verifier(is_equal_approx(_iles.positions[-1].w, RAYON) and _iles.positions.slice(0, -1) == autres,
 		"les îles refaites ont la même taille (%.0f m)" % _iles.positions[-1].w)
+	var refaite: StandardMaterial3D = _iles._matiere
+	_verifier(image != null and refaite.albedo_texture == image and refaite.albedo_color == teinte,
+		"et la même pierre qu'au chargement (%s)" % (refaite.albedo_texture.resource_path.get_file() if refaite.albedo_texture != null else "aucune"))
 	print("\n%s" % ("TOUT EST BON" if _echecs == 0 else "%d ÉCHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 

@@ -89,6 +89,12 @@ func _ready() -> void:
 		_prechauffer()
 
 
+## Avant d'entrer dans la carte : la pierre de celles qu'elles remplacent. L'ambiance
+## (ambiance.gd) ne la pose qu'au chargement, et la retire quand la carte se ferme.
+func reprendre_la_pierre(anciennes: Node3D) -> void:
+	_matiere = anciennes._matiere
+
+
 # Une carte peut se battre au sommet (« ile_du_sommet_rayon_m ») : plus large, et nu. Sur
 # une copie : la scène et ses valeurs servent aux autres cartes.
 func _agrandir_le_sommet() -> void:
