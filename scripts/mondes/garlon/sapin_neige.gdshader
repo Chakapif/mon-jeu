@@ -11,6 +11,8 @@ uniform float charge = 1.0;
 uniform float secoue = 0.0;     // m : il tremble
 uniform float lumiere = 1.15;
 uniform float vent = 0.06;
+uniform float densite = 150.0;  // points de l'image pour un mètre d'arbre
+uniform float fondu = 0.14;     // large : la neige s'étale sans tache nette, pour les panneaux du lointain
 uniform float efface_de = 0.6;  // m de la caméra : les branches devant l'objectif disparaissent
 uniform float efface_a = 2.4;
 varying vec3 p;
@@ -18,6 +20,7 @@ varying float haut;
 varying float ton;
 varying float tenue;
 varying float loin;
+varying float coupe;
 
 void vertex() {
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -29,6 +32,9 @@ void vertex() {
 	haut = normalize(mat3(MODEL_MATRIX) * NORMAL).y * 0.5 + 0.5;
 	ton = lumiere * mix(0.35, 1.0, COLOR.r) * (INSTANCE_CUSTOM.g > 0.0 ? INSTANCE_CUSTOM.g : 1.0);
 	loin = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	// Au loin l'image rétrécit et les branches maigrissent : la coupe se relâche (nature_arbre.gdshader).
+	float reduction = log2(densite * loin * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y));
+	coupe = 0.42 / (1.0 + clamp(reduction, 0.0, 5.0) * 0.28);
 }
 
 void fragment() {
@@ -36,10 +42,10 @@ void fragment() {
 	float net = smoothstep(efface_de, efface_a, loin);
 	float trame = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	// La neige bouche les trous entre les aiguilles : la coupe se relâche sous elle.
-	float n = texture(bruit, p.xz * 0.45 + p.y * 0.21).r * 0.6 + texture(bruit, p.zy * 1.3).r * 0.4;
+	float n = texture(bruit, p.xz * 0.8 + p.y * vec2(0.37, 0.9)).r;
 	// Pleine charge : le dessus des branches est blanc, le dessous et le tronc restent sombres.
-	float blanc = smoothstep(1.02 - tenue * 0.36, 1.16 - tenue * 0.36, n * 0.75 + haut * 0.6);
-	if (c.a < mix(0.40, 0.24, blanc) || net < trame) { discard; }
+	float blanc = smoothstep(1.09 - tenue * 0.36 - fondu * 0.5, 1.09 - tenue * 0.36 + fondu * 0.5, n * 0.75 + haut * 0.6);
+	if (c.a < coupe * mix(1.0, 0.6, blanc) || net < trame) { discard; }
 	vec3 vert = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.6) * teinte;
 	// Les aiguilles se devinent sous la neige : sans elles, l'arbre a l'air découpé dans du papier.
 	float dessin = mix(0.62, 1.12, smoothstep(0.02, 0.30, dot(c.rgb, vec3(0.333)))) * mix(0.82, 1.08, n);

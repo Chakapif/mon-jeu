@@ -9,13 +9,17 @@ extends Node3D
 const Poudre := preload("res://scripts/mondes/garlon/poudre.gd")
 const NUANCIER := preload("res://scripts/mondes/garlon/sapin_neige.gdshader")
 const ARBRE := "res://assets/nature/sapin_fin.glb"
-const OMBRE := "res://assets/nature/sapin_fin_ombre.glb"
+const LEGER := "res://assets/nature/sapin_fin_leger.glb"   # vu de plus loin, et pour l'ombre
+const LOIN := "res://assets/nature/sapin_fin_loin.glb"     # deux panneaux croisés
+const IMAGE := "res://assets/nature/arbres.webp"
 const NU := 0.12          # ce qui reste de neige après la chute
 
 var charge := true
 var centre := Vector2.ZERO   # dans le repère de la clairière
 var recharge_s := 40.0
 var matiere: ShaderMaterial
+
+static var _feuillage: StandardMaterial3D
 
 var _tas: MeshInstance3D
 var _pluie: CPUParticles3D
@@ -25,13 +29,12 @@ var _chute: Tween
 func preparer(taille: float, tronc_m: float, la_matiere: ShaderMaterial, matiere_du_tas: Material) -> void:
 	matiere = la_matiere
 	centre = Vector2(position.x, position.z)
-	for morceau: Array in [[ARBRE, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF], [OMBRE, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]]:
+	for morceau: Array in [[ARBRE, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF], [LEGER, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]]:
 		var image := MeshInstance3D.new()
 		image.mesh = maille(morceau[0])
 		image.scale = Vector3.ONE * taille
 		image.cast_shadow = morceau[1]
-		if morceau[0] == ARBRE:
-			image.material_override = matiere
+		image.material_override = matiere if morceau[0] == ARBRE else _d_ombre()
 		add_child(image)
 	var corps := StaticBody3D.new()
 	var porte := CollisionShape3D.new()
@@ -47,7 +50,7 @@ func preparer(taille: float, tronc_m: float, la_matiere: ShaderMaterial, matiere
 	_tas.material_override = matiere_du_tas
 	_tas.visible = false
 	add_child(_tas)
-	_pluie = Poudre.jet(170, 1.25, 1.1, 1.6)
+	_pluie = Poudre.jet(90, 1.25, 0.75, 1.6)
 	_pluie.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	_pluie.emission_box_extents = Vector3(1.5, 2.6, 1.5) * taille / 1.9
 	_pluie.position.y = 5.2 * taille / 1.9
@@ -87,6 +90,18 @@ func recharger() -> void:
 	_tas.visible = false
 	_secouer(0.0)
 	_porter(1.0)
+
+
+# Six arbres seulement, sous un soleil rasant : leur ombre a droit à ses vraies branches. La
+# silhouette pleine de la lande (sapin_fin_ombre) y dessinait de grandes planches.
+static func _d_ombre() -> StandardMaterial3D:
+	if _feuillage == null:
+		_feuillage = StandardMaterial3D.new()
+		_feuillage.albedo_texture = load(IMAGE)
+		_feuillage.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_feuillage.alpha_scissor_threshold = 0.35
+		_feuillage.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _feuillage
 
 
 func _porter(part: float) -> void:

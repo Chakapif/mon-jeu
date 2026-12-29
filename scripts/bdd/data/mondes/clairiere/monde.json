@@ -13,8 +13,8 @@
 		"pente_fondu": 12.0
 	},
 	"boss": "res://scripts/mondes/garlon/garlon.gd",
-	"_foret": "Les sapins du décor, tirés au sort toujours pareils : « nombre » arbres entre « de_m » et « a_m » du milieu, écartés d'au moins « ecart_m ». Les six sapins du combat, eux, sont dans lieux.json.",
-	"foret": { "graine": 9, "nombre": 170, "de_m": 43.0, "a_m": 74.0, "ecart_m": 3.4, "taille": [1.5, 2.6], "neige": [0.35, 0.8] },
+	"_foret": "Les sapins du décor, tirés au sort toujours pareils : « nombre » arbres entre « de_m » et « a_m » du milieu, écartés d'au moins « ecart_m ». Au-delà de « panneaux_a_m », deux panneaux croisés suffisent. Les six sapins du combat, eux, sont dans lieux.json.",
+	"foret": { "graine": 9, "nombre": 170, "de_m": 43.0, "a_m": 74.0, "ecart_m": 3.4, "panneaux_a_m": 52.0, "taille": [1.5, 2.6], "neige": [0.35, 0.8] },
 	"_rochers": "La paroi du tour. « angle » : 0 à l'est, 90 au sud, où descend le sentier ; « loin_m » du milieu. Modèles de assets/lieux/gnipa.",
 	"rochers": [
 		{ "modele": "fracturee", "angle": -92, "loin_m": 35.5, "y": -1.5, "taille": [1.0, 1.0, 1.0] },
