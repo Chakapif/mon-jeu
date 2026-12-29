@@ -600,12 +600,17 @@ func _en_marche(delta: float) -> bool:
 	vitesse = marche.allure()
 	if marche.arrive():
 		_regarder(marche.regard())
-		if not lecteur.is_playing() or not lecteur.current_animation.ends_with(anim_attaque):
-			_jouer(anim_attaque, true)  # arrivé, il casse tout
+		_montrer_ses_coups()
 		return true
 	_avancer(delta, marche.but())
 	velocity += marche.ecart
 	return true
+
+
+# Arrivé, il casse tout.
+func _montrer_ses_coups() -> void:
+	if not lecteur.is_playing() or not lecteur.current_animation.ends_with(anim_attaque):
+		_jouer(anim_attaque, true)
 
 
 # Le prochain point de son chemin. En longeant un mur vers le but final, il s'éloignerait

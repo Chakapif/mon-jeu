@@ -10,6 +10,8 @@ extends RefCounted
 ## mêmes fonctions que marche_foule.gd). Il va à sa cible par la carte des chemins, enfonce
 ## la porte qui l'arrête, et la frappe à sa cadence. Un coup du héros, ou le héros tout
 ## près, le détourne ; il y revient ensuite. Cible détruite : la suivante, sinon le héros.
+## Un ennemi au coup lourd (infernal.gd, « lever_le_coup ») se met d'abord bien en face, et
+## une fois ses poings levés, rien ne le détourne.
 ## Réglages : data/missions.json ; "repere_m" et "rancune_s" peuvent changer par ennemi.
 
 const Bulle := preload("res://scripts/bulle_monde.gd")
@@ -25,6 +27,8 @@ var suivante := Callable()
 var course := 0.0
 ## Secondes passées sans se rapprocher de sa cible.
 var coince := 0.0
+## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent.
+var ecart := Vector3.ZERO
 var reglages: Dictionary
 
 var _ennemi: CharacterBody3D
@@ -54,7 +58,7 @@ static func _donnees() -> Dictionary:
 
 func viser(autre: Node3D) -> void:
 	cible = autre
-	_impact_dans = -1.0
+	_laisser_le_coup()
 	_meilleur = INF
 	coince = 0.0
 
@@ -66,7 +70,7 @@ func viser(autre: Node3D) -> void:
 func doit_marcher(heros: Node3D, delta: float) -> bool:
 	_rancune = maxf(_rancune - delta, 0.0)
 	_recharge = maxf(_recharge - delta, 0.0)
-	if not _tient(cible):
+	if not tient(cible):
 		viser(suivante.call(_ennemi) if suivante.is_valid() else null)
 	if cible == null:
 		_poursuit = true
@@ -77,8 +81,8 @@ func doit_marcher(heros: Node3D, delta: float) -> bool:
 		var distance := Bulle.distance_a_plat(_ennemi.global_position, heros.global_position)
 		var pres := distance <= float(reglages["repere_m"])
 		_poursuit = pres or _rancune > 0.0 or _poursuit and distance <= float(reglages["lache_m"])
-	if _poursuit:
-		_impact_dans = -1.0
+	if _poursuit and not (_lourd() and _impact_dans >= 0.0):
+		_laisser_le_coup()
 		coince = 0.0
 		return false
 	_compter_l_arret(delta)
@@ -91,6 +95,8 @@ func but() -> Vector3:
 
 
 func arrive() -> bool:
+	if cible.has_method("en_place"):  # un mur se frappe d'une place précise
+		return cible.en_place(_ennemi)
 	return Bulle.distance_a_plat(_ennemi.global_position, but()) <= float(_ennemi.portee_attaque) + MARGE \
 		and absf(but().y - _ennemi.global_position.y) < 2.0
 
@@ -126,29 +132,51 @@ func en_poursuite() -> bool:
 
 # --- Frapper ---------------------------------------------------------------------------
 
-# Sans type : une cible retirée du jeu ne passerait pas.
-static func _tient(vers) -> bool:
+## Vrai si on peut encore la frapper. Sans type : une cible retirée du jeu ne passerait pas.
+static func tient(vers) -> bool:
 	return is_instance_valid(vers) and vers.is_inside_tree() and vers.est_debout()
 
 
 # L'animation est jouée par l'ennemi, arrivé ; ici, la cadence et le coup.
 func _frapper(delta: float) -> void:
 	if not arrive():
-		_impact_dans = -1.0
+		_laisser_le_coup()
 		return
 	if _impact_dans >= 0.0:
 		_impact_dans -= delta
 		if _impact_dans < 0.0:
-			_ennemi.coup_donne.emit()
-			cible.recevoir(int(_ennemi.degats), _ennemi)
-	elif _recharge <= 0.0:
+			_porter_le_coup()
+	elif _recharge <= 0.0 and (not _lourd() or _ennemi.fait_face(regard())):
 		_recharge = float(_ennemi.cadence_attaque)
 		_impact_dans = float(_ennemi.delai_impact)
+		if _lourd():
+			_ennemi.lever_le_coup()
+		if cible.has_method("prevenir"):
+			cible.prevenir(_ennemi, _impact_dans)
+
+
+func _porter_le_coup() -> void:
+	if _lourd():
+		_ennemi.abattre_le_coup()
+	else:
+		_ennemi.coup_donne.emit()
+	# Celui de l'infernal se compte en part de vie du héros : contre un coffre, c'est "degats".
+	cible.recevoir(roundi(float(reglages["degats"]) * _ennemi.force) if reglages.has("degats") else int(_ennemi.degats), _ennemi)
+
+
+func _lourd() -> bool:
+	return _ennemi.has_method("lever_le_coup")
+
+
+func _laisser_le_coup() -> void:
+	if _impact_dans >= 0.0 and _lourd():
+		_ennemi.laisser_le_coup()
+	_impact_dans = -1.0
 
 
 func _compter_l_arret(delta: float) -> void:
 	var reste := restant()
-	if arrive() or reste < _meilleur - 1.0:
+	if arrive() or reste < _meilleur - 1.0 or _ennemi._force_la_porte:  # elle finira par céder
 		_meilleur = reste
 		coince = 0.0
 	else:

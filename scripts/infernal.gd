@@ -122,6 +122,49 @@ func _frapper() -> void:
 	coup_fini.emit(true)
 
 
+# --- Le même coup, contre un mur ou un coffre (mission.gd) ----------------------------
+
+## Il lève les poings : la zone se dessine, qui est dedans sera touché.
+func lever_le_coup() -> void:
+	_annoncer_le_coup()
+
+
+func abattre_le_coup() -> void:
+	_frapper()
+
+
+## Ce qu'il visait n'est plus là.
+func laisser_le_coup() -> void:
+	if not zone.is_empty():
+		zone = {}
+		coup_fini.emit(false)
+
+
+func fait_face(direction: Vector3) -> bool:
+	return absf(_devant().angle_to(Vector2(direction.x, direction.z))) < FACE
+
+
+# Entre deux coups il attend, les poings baissés.
+func _montrer_ses_coups() -> void:
+	if zone.is_empty() and not _frappe_encore():
+		_jouer(anim_repos)
+
+
+# Les poings au sol, il finit son geste avant de repartir.
+func _avancer(delta: float, cible: Vector3) -> void:
+	if etat == Etat.MARCHE and not _force_la_porte:
+		if _frappe_encore():
+			velocity.x = 0.0
+			velocity.z = 0.0
+			return
+		_jouer(anim_poursuite)
+	super(delta, cible)
+
+
+func _frappe_encore() -> bool:
+	return lecteur.is_playing() and lecteur.current_animation.ends_with(anim_attaque)
+
+
 func dans_la_zone(point: Vector3) -> bool:
 	return not zone.is_empty() and Bulle.distance_a_plat(zone["centre"], point) <= zone["rayon"] \
 			and absf(point.y - zone["centre"].y) < HAUTEUR_TOUCHEE
