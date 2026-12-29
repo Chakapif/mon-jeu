@@ -111,7 +111,7 @@ func _tester_le_coffre_du_siege() -> void:
 func _tester_qui_va_au_coffre() -> void:
 	print("\n-- Qui s'en prend au coffre --")
 	_joueur.global_position = _dedans()
-	var pres := Plan.centre(Plan.sol(_coin + Vector2i(0, 1))) + Vector3.UP * (_maison.plan.niveau(Plan.sol(_coin)) + 0.1)
+	var pres: Vector3 = Plan.centre(Plan.sol(_coin + Vector2i(0, 1))) + Vector3.UP * (_maison.plan.niveau(Plan.sol(_coin)) + 0.1)
 	var un := await _squelette(pres)
 	await _secondes(1.0)
 	_verifier(un.marche == null, "seul, il reste sur le héros")
