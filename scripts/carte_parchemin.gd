@@ -214,7 +214,7 @@ static func _hasard(a: int, b: int) -> float:
 
 func _dans_la_rose(ou: Vector2) -> bool:
 	var rose: Dictionary = reglages()["rose"]
-	return ou.distance_to(Vector2(rose["x"], rose["z"])) < float(rose["taille"]) * 0.5
+	return ou.distance_to(Vector2(rose["x"], rose["z"])) < float(rose["taille"]) * 0.65
 
 
 func _poser(releve: Dictionary, sorte: String, pied: Vector2, taille: float, dessins: Array) -> void:

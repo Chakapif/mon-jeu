@@ -113,7 +113,10 @@ def montagne(sommet, epaule):
     c.trait(arete, 0.02)
     c.trait(gauche, 0.034)
     c.trait(droite, 0.040)
-    return c.reduire()
+    # Le pied se perd dans le papier : une chaîne se dessine sans lignes au sol.
+    a = np.array(c.reduire())
+    a[..., 3] = a[..., 3] * np.clip((0.99 - np.linspace(0, 1, CASE)) / 0.30, 0, 1)[:, None]
+    return Image.fromarray(a, "RGBA")
 
 
 def rocher():
