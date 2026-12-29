@@ -180,7 +180,7 @@ def coffre_du_neant():
 	"""Le même, brûlé et noir ; une lueur violette filtre du dedans."""
 	forge.RECETTES["bois_neant"] = ("old_planks_02", (40, 35, 44), .1, 0, .6, 1.4, 1.6)
 	forge.RECETTES["fer_neant"] = ("rust_coarse_01", (70, 62, 84), .1, .7, .42, 1., 1.6)
-	unie("lueur_neant", (40, 8, 80), .9, 0, 2.4, 1., (96, 30, 220))
+	forge.remous("lueur_neant", (9, 3, 18), (128, 62, 214))
 	def gouffre(p, l, w, y0, y1):
 		p.boite("lueur_neant", (0, y1 - .055, 0), (l - .01, .02, w - .01), None, 0)
 		for i in range(26):  # des éclats de cristal noir sortent de la lueur

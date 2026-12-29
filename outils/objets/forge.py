@@ -147,6 +147,29 @@ def unie(nom, couleur, rugueux=.4, metal=0., lueur=0., alpha=1., teinte_lueur=No
 	return mat
 
 
+def remous(nom, sombre, clair, force=2., cote=512):
+	"""Une lueur qui tourne au fond d'une ombre : des volutes [clair] sur du [sombre], jamais un aplat."""
+	if nom in bpy.data.materials:
+		return bpy.data.materials[nom]
+	mat = unie(nom, sombre, 1.)
+	fx, fy = np.meshgrid(np.fft.fftfreq(cote) * cote, np.fft.fftfreq(cote) * cote)
+	f = np.maximum(np.hypot(fx, fy), 1)
+	tirage = np.random.default_rng(7)
+	def nuage(pente):
+		n = np.fft.ifft2(np.fft.fft2(tirage.standard_normal((cote, cote))) / f ** pente).real
+		return n / n.std()
+	volutes = np.exp(-np.abs(nuage(1.9)) * 5.) * np.clip(.55 + nuage(1.7) * .45, 0, 1.3)
+	brume = np.clip(.10 + nuage(1.8) * .07, 0, 1)
+	k = np.clip(volutes + brume, 0, 1)[..., None]
+	c = np.array(sombre) / 255. * (1 - k) + np.array(clair) / 255. * k
+	n = mat.node_tree.nodes.new("ShaderNodeTexImage")
+	n.image = _image(nom + "_c", c)
+	p = mat.node_tree.nodes["Principled BSDF"]
+	mat.node_tree.links.new(n.outputs["Color"], p.inputs["Emission Color"])
+	p.inputs["Emission Strength"].default_value = force
+	return mat
+
+
 def tirer(a, b_):
 	return R.uniform(a, b_)
 
