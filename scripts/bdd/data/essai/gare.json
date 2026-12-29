@@ -25,7 +25,7 @@
 			[104.5, 0.35, 197]
 		],
 		"wagon_au_quai_m": 166.0,
-		"quai": {"x": [76.5, 90.5], "z": [34.6, 42.0], "haut_m": 1.2, "marches": "est", "deux_bouts": true, "modele": "res://assets/gare/quai_planches.glb", "loin": "res://assets/gare/quai_planches-loin.glb", "loin_m": 60},
+		"quai": {"x": [76.5, 90.5], "z": [34.6, 42.0], "haut_m": 1.2, "marches": "est", "deux_bouts": true, "bord_m": 0.3, "modele": "res://assets/gare/quai_planches.glb", "loin": "res://assets/gare/quai_planches-loin.glb", "loin_m": 60},
 		"chauffeur": [87.4, 37.6],
 		"chauffeur_cap_deg": 90,
 		"descente": [86.0, 40.0]

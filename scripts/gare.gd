@@ -202,7 +202,10 @@ func _poser_le_quai(fiche: Dictionary) -> void:
 		VueDeLoin.alleger(modele, fiche)
 	else:
 		_dessiner_le_quai(quai, dalle, milieu)
-	_collision(quai, dalle, Transform3D(Basis.IDENTITY, milieu))
+	# Du côté de la voie, son bord solide dépasse un peu : sinon on tomberait entre le quai et
+	# le train, et un ennemi, qui ne saute pas, n'en sortirait plus.
+	var bord := float(fiche.get("bord_m", 0.0))
+	_collision(quai, dalle + Vector3.RIGHT * bord, Transform3D(Basis.IDENTITY, milieu + Vector3.RIGHT * bord / 2.0))
 	# Une pente pour monter : un CharacterBody3D ne grimpe pas une marche.
 	for bout: float in ([1.0, -1.0] if fiche.get("deux_bouts", false) else [1.0]):
 		var montee := Vector3(0.0, _haut, PROFONDEUR_MARCHE * MARCHES * bout)
