@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Système « squelettes_realistes » : à quoi ressemblent les ennemis de pnjs.json. Seuls le nom, la description, le modèle, les gestes et la fumée changent, jamais les règles. « armes_dans_le_modele » : ses armes sont sculptées avec lui. « fumee » : la fumée bleue des yeux, 1 pour le chef, moins pour les autres, 0 sans fumée. Un ennemi absent du jeu est ignoré : necromancien arrive avec la PR #481, squelette_chevalier et squelette_golem avec la PR #460.",
+	"_lisez_moi": "Système « squelettes_realistes » : à quoi ressemblent les ennemis de pnjs.json. Seuls le nom, la description, le modèle, les gestes et la fumée changent, jamais les règles. « armes_dans_le_modele » : ses armes sont sculptées avec lui. « fumee » : la fumée bleue des yeux, 1 pour le chef, moins pour les autres, 0 sans fumée. Un ennemi absent du jeu est ignoré : necromancien arrive avec la PR #481.",
 	"squelette_guerrier": {
 		"modele": "res://assets/creatures/squelettes/squelette-bouclier.glb",
 		"armes_dans_le_modele": true
