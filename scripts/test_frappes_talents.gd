@@ -327,7 +327,7 @@ func _tourbillon() -> void:
 	await _secondes(1.8)
 	_verifier(not _des_talents.frappes.tourne() and not _combat.en_action(), "2 s, puis il s'arrête")
 	_verifier(absi(_perdus(autour[0]) - un * 4) <= 4, "quatre passes (%d, pour %d chacune)" % [_perdus(autour[0]), un])
-	_verifier(_perdus(loin) == 0, "rien à 6 m")
+	_verifier(_perdus(loin) == 0, "rien à 6 m (il est à %.1f m)" % _a_plat(_joueur.global_position, loin.global_position))
 	_au_journal("tourbillon : 12 coups")
 
 
