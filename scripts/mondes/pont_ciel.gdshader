@@ -10,7 +10,7 @@ uniform float halo_degres = 15.0;
 uniform vec3 halo : source_color = vec3(0.62, 0.72, 0.92);
 uniform float halo_force = 0.42;
 uniform float force = 0.5;
-uniform vec3 teinte = vec3(0.55, 0.68, 0.50);
+uniform vec3 teinte = vec3(0.60, 0.66, 0.68);
 
 void sky() {
 	vec3 d = normalize(EYEDIR);
