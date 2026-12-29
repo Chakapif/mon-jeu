@@ -11,6 +11,10 @@ extends Node3D
 ## hauteur s'il a touché quelqu'un, bien moins sinon. Raté, il reste planté dans le sol,
 ## sans défense, le temps d'en retirer son arme. Une seule pression compte par plongeon.
 ##
+## Tomber de haut blesse, ici comme ailleurs (degats_de_chute.gd, la règle de la carte),
+## compté depuis le départ du plongeon. Raté, il paie toute sa chute ; un ennemi dessous
+## l'amortit ; rebondir au bon moment l'annule.
+##
 ## Système « plongeon » (data/systemes.json), réglages dans data/plongeon.json.
 ##   /plongeon : t'envoie en l'air au-dessus d'un groupe d'ennemis, dans la plaine de l'ouest.
 ## Ce script décide ; plongeon_vue.gd montre.
@@ -23,6 +27,7 @@ signal fini
 
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Calques := preload("res://scripts/calques.gd")
+const Chute := preload("res://scripts/degats_de_chute.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -48,6 +53,7 @@ var _repos := 0.0     # ce qu'il reste à passer planté dans le sol
 var _saut := INF      # secondes depuis que la touche de saut est pressée
 var _saut_pris := false
 var _a_touche := false
+var _chute := 0.0     # m tombés, pas encore payés
 var _force := 0.0
 var _avant := Vector3.ZERO
 
@@ -144,6 +150,8 @@ func _physics_process(delta: float) -> void:
 			if _saut_pris and _saut <= _temps + float(reglages["fenetre_avant_s"]) \
 					and _temps <= float(reglages["fenetre_apres_s"]):
 				_rebondir()
+			elif _chute > 0.0 and _temps > float(reglages["fenetre_apres_s"]):
+				_payer_la_chute()
 			elif _temps >= _repos:
 				_finir()
 	if is_inside_tree() and en_cours():
@@ -188,7 +196,8 @@ func _s_ecraser(point: Vector3, normale: Vector3) -> void:
 	_temps = 0.0
 	_joueur.velocity = Vector3.ZERO
 	_se_redresser()
-	get_tree().call_group("degats_de_chute", "se_rattraper", _joueur)
+	get_tree().call_group("degats_de_chute", "se_rattraper", _joueur)  # comptée ici, pas deux fois
+	_chute = tombe
 	var touches := _blesser_autour(_joueur.global_position)
 	_a_touche = not touches.is_empty()
 	_repos = float(reglages["repos_touche_s" if _a_touche else "repos_rate_s"])
@@ -218,6 +227,19 @@ func _blesser_autour(centre: Vector3) -> Array:
 	return touches
 
 
+# Trop tard pour rebondir : la chute blesse, selon la règle de la carte.
+func _payer_la_chute() -> void:
+	var personnage: Personnage = get_node("/root/Joueur").personnage
+	var perte := roundi(Chute.degats(_chute, personnage.obtenir_pv_max(), personnage.reduction_chute())
+			* float(reglages["chute_touche" if _a_touche else "chute_rate"]))
+	_chute = 0.0
+	if perte <= 0 or not Catalogue.systeme_actif("degats_de_chute"):
+		return
+	_debug().annoncer_attaque("chute", "plongeon")
+	_joueur.get_node("StatsVitales").blesser(perte)
+	_noter("la chute lui coûte %d points de vie" % perte)
+
+
 # La hauteur rendue dépend de celle d'où il est tombé : elle finit par s'épuiser.
 func _rebondir() -> void:
 	var tombe := maxf(_haut - _joueur.global_position.y, 0.0)
@@ -234,6 +256,7 @@ func _rebondir() -> void:
 func _finir() -> void:
 	etat = Etat.REPOS
 	rebonds = 0
+	_chute = 0.0
 	set_physics_process(false)
 	_se_redresser()
 	_cible = null

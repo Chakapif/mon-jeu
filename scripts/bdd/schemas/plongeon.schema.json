@@ -106,6 +106,16 @@
    "type": "number",
    "minimum": 0
   },
+  "chute_touche": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "chute_rate": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
   "trou_s": {
    "type": "number",
    "minimum": 0
@@ -150,6 +160,8 @@
   "vitesse_du_rebond",
   "repos_touche_s",
   "repos_rate_s",
+  "chute_touche",
+  "chute_rate",
   "trou_s",
   "essai_x",
   "essai_z",

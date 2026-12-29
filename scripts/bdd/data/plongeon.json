@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Plongeon depuis le vol plané (système « plongeon »). À au moins « hauteur_min_m » m du sol : suspendu « elan_s » s, puis « vitesse » m/s vers l'ennemi visé (à « portee_cible_m » m au plus) ou vers ce que regarde la caméra, en tournant de « virage_deg_s » °/s au plus. La force va de 0 (tombé de « hauteur_min_m ») à 1 (de « hauteur_pleine_m ») : elle règle le rayon, le recul et la part de vie perdue par un ennemi ou un colosse, du « min » au « max ». L'épée brille « fenetre_avant_s » s avant le choc : sauter là, ou « fenetre_apres_s » s après, fait rebondir ; le rebond rend « rebond_touche » de la hauteur tombée si quelqu'un est touché, « rebond_vide » sinon, entre « rebond_min_m » et « rebond_max_m ». Sans rebond, il reste au sol « repos_touche_s » ou « repos_rate_s » s. « essai_ » : la commande /plongeon. Valeurs provisoires : le game designer tranche.",
+	"_lisez_moi": "Plongeon depuis le vol plané (système « plongeon »). À au moins « hauteur_min_m » m du sol : suspendu « elan_s » s, puis « vitesse » m/s vers l'ennemi visé (à « portee_cible_m » m au plus) ou vers ce que regarde la caméra, en tournant de « virage_deg_s » °/s au plus. La force va de 0 (tombé de « hauteur_min_m ») à 1 (de « hauteur_pleine_m ») : elle règle le rayon, le recul et la part de vie perdue par un ennemi ou un colosse, du « min » au « max ». L'épée brille « fenetre_avant_s » s avant le choc : sauter là, ou « fenetre_apres_s » s après, fait rebondir ; le rebond rend « rebond_touche » de la hauteur tombée si quelqu'un est touché, « rebond_vide » sinon, entre « rebond_min_m » et « rebond_max_m ». Sans rebond, il reste au sol « repos_touche_s » ou « repos_rate_s » s, et sa chute le blesse selon la règle de la carte (« chute_* » de reglages.json) : la part « chute_touche » s'il a touché quelqu'un, « chute_rate » sinon. « essai_ » : la commande /plongeon. Valeurs provisoires : le game designer tranche.",
 	"hauteur_min_m": 5.0,
 	"hauteur_pleine_m": 30.0,
 	"elan_s": 0.2,
@@ -24,9 +24,11 @@
 	"vitesse_du_rebond": 9.0,
 	"repos_touche_s": 0.3,
 	"repos_rate_s": 0.9,
+	"chute_touche": 0.25,
+	"chute_rate": 1.0,
 	"trou_s": 20.0,
 	"essai_x": -90.0,
 	"essai_z": -10.0,
 	"essai_recul_m": 26.0,
-	"essai_hauteur_m": 30.0
+	"essai_hauteur_m": 20.0
 }
