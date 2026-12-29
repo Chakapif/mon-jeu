@@ -29,6 +29,7 @@ const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
 signal dragon_tue
 signal revenu
@@ -675,7 +676,7 @@ func _s_ecraser() -> void:
 # Vide, il part sans tarder.
 func _sur_fouille() -> void:
 	_fin_du_corps = minf(_fin_du_corps,
-			_temps + float(Catalogue.reglages_butin()["duree_cadavre_fouille"]))
+			_temps + Metiers.corps_fouille_s())
 
 
 func _attendre(delta: float) -> void:
