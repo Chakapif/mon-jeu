@@ -67,6 +67,9 @@ func _hauteur(fiche: Dictionary) -> float:
 func _modele(fiche: Dictionary) -> Node3D:
 	var modele := (load(fiche["modele"]) as PackedScene).instantiate() as Node3D
 	modele.scale = Vector3.ONE * float(fiche.get("echelle", 1.0))
+	if fiche.has("matiere"):
+		for dessin: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+			dessin.material_override = load(fiche["matiere"])
 	var genre: String = fiche.get("collision", "aucune")
 	if genre == "aucune":
 		return modele

@@ -1,0 +1,98 @@
+extends Node3D
+## =============================================================================
+## decor_monde.gd — Les arbres et les rochers d'un monde, d'après decor.json
+## =============================================================================
+##     DecorMonde.semer(self, "nord")
+##
+## decor.json (écrit par outils/mondes/fabriquer.py) : [modèle, x, z, angle, taille].
+## Le nœud s'appelle « Decors » et se range comme scenes/forest_far.tscn : un corps par
+## tronc, et des paquets MultiMesh « Arbres_… ». Couper, miner, contourner et s'effacer
+## devant la caméra passent donc par arbres.gd, sans rien de neuf. Les paquets sont
+## découpés en cases de CASE mètres : ce qui est derrière la caméra ne se dessine pas.
+
+const Monde := preload("res://scripts/monde/monde.gd")
+const Calques := preload("res://scripts/calques.gd")
+const Arbres := preload("res://scripts/arbres.gd")
+const DOSSIER := "res://assets/kaykit/forest/Assets/gltf/"
+const CASE := 128.0        # m
+const VUS_JUSQU_A := 420.0 # m : plus loin, le brouillard et le relief suffisent
+const RAYON_TRONC := 0.22  # m, pour un modèle à sa taille d'origine
+const HAUTEUR_TRONC := 3.5
+
+var _maillages := {}
+var _formes := {}
+
+
+static func semer(parent: Node, nom: String) -> Node3D:
+	var decor := (load("res://scripts/monde/decor_monde.gd") as GDScript).new() as Node3D
+	decor.name = "Decors"
+	decor._semer(nom)
+	parent.add_child(decor)
+	return decor
+
+
+func _semer(nom: String) -> void:
+	var paquets := {}  # case et modèle -> transformations
+	var chemin := Monde.DONNEES + nom + "/decor.json"
+	if not FileAccess.file_exists(chemin):
+		return
+	for chose: Array in JSON.parse_string(FileAccess.get_file_as_string(chemin)):
+		var modele: String = chose[0]
+		var taille := float(chose[4])
+		var pied := Vector3(chose[1], Monde.hauteur(nom, chose[1], chose[2]) - 0.05 * taille, chose[2])
+		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(chose[3])).scaled(Vector3.ONE * taille), pied)
+		var case := "%d_%d_%s" % [floori(pied.x / CASE), floori(pied.z / CASE), modele]
+		if not paquets.has(case):
+			paquets[case] = [modele, []]
+		paquets[case][1].append(t)
+		_poser_le_corps(modele, t)
+	for case: String in paquets:
+		_poser_le_paquet(case, paquets[case][0], paquets[case][1])
+
+
+func _poser_le_corps(modele: String, t: Transform3D) -> void:
+	var arbre := modele.begins_with(Arbres.ARBRE)
+	var corps := StaticBody3D.new()
+	corps.name = "%s_%d" % ["TreeMonde" if arbre else Arbres.ROCHER, get_child_count()]
+	corps.collision_layer = Calques.ARBRES if arbre else Calques.DECOR
+	corps.transform = t
+	var collision := CollisionShape3D.new()
+	collision.name = "Collision"
+	if not _formes.has(modele):
+		_formes[modele] = _tronc() if arbre else _maillage(modele).create_convex_shape(true, true)
+	collision.shape = _formes[modele]
+	if arbre:
+		collision.position.y = HAUTEUR_TRONC / 2.0
+	corps.add_child(collision)
+	add_child(corps)
+
+
+func _tronc() -> CapsuleShape3D:
+	var tronc := CapsuleShape3D.new()
+	tronc.radius = RAYON_TRONC
+	tronc.height = HAUTEUR_TRONC
+	return tronc
+
+
+func _poser_le_paquet(case: String, modele: String, places: Array) -> void:
+	var paquet := MultiMeshInstance3D.new()
+	paquet.name = "Arbres_" + case
+	paquet.multimesh = MultiMesh.new()
+	paquet.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	paquet.multimesh.mesh = _maillage(modele)
+	paquet.multimesh.instance_count = places.size()
+	for i in places.size():
+		paquet.multimesh.set_instance_transform(i, places[i])
+	paquet.visibility_range_end = VUS_JUSQU_A
+	add_child(paquet)
+
+
+func _maillage(modele: String) -> Mesh:
+	if not _maillages.has(modele):
+		# Les arbres ont une lettre de variante en plus : Tree_1_A.
+		var fichier := modele + ("_A" if modele.begins_with(Arbres.ARBRE) else "") + "_Color1.gltf"
+		var scene := (load(DOSSIER + fichier) as PackedScene).instantiate()
+		var dessins := scene.find_children("*", "MeshInstance3D", true, false)
+		_maillages[modele] = ((scene if scene is MeshInstance3D else dessins[0]) as MeshInstance3D).mesh
+		scene.free()
+	return _maillages[modele]
