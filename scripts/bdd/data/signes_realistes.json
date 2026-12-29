@@ -11,11 +11,11 @@
 			"fumee": { "planche": "question", "couleur": "9fc0dc", "taille": 0.95, "eclat": 1.7, "halo": 0.3, "ombre": 0.75, "etincelles": 0 }
 		},
 		"quete_a_donner": {
-			"fer": { "planche": "appel", "couleur": "d99a1c", "taille": 0.9, "chaleur": 0.42, "eclat": 2.2, "halo": 0.4, "ombre": 0.65, "etincelles": 0 },
+			"fer": { "planche": "appel", "couleur": "d99a1c", "taille": 0.9, "chaleur": 0.62, "eclat": 2.5, "halo": 0.5, "ombre": 0.65, "etincelles": 0 },
 			"fumee": { "planche": "appel", "couleur": "d99a1c", "taille": 0.9, "eclat": 2.2, "halo": 0.4, "ombre": 0.7, "etincelles": 0 }
 		},
 		"quete_a_rendre": {
-			"fer": { "planche": "question", "couleur": "d99a1c", "taille": 0.9, "chaleur": 0.42, "eclat": 2.2, "halo": 0.4, "ombre": 0.65, "etincelles": 0 },
+			"fer": { "planche": "question", "couleur": "d99a1c", "taille": 0.9, "chaleur": 0.62, "eclat": 2.5, "halo": 0.5, "ombre": 0.65, "etincelles": 0 },
 			"fumee": { "planche": "question", "couleur": "d99a1c", "taille": 0.9, "eclat": 2.2, "halo": 0.4, "ombre": 0.7, "etincelles": 0 }
 		},
 		"butin": {

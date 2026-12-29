@@ -255,8 +255,9 @@ func _tester_minage() -> void:
 	await _secondes(float(r["duree_chute"]) + 0.2)
 	# Les images de fumée ont un fond noir : posées telles quelles, elles font des carrés.
 	var bouffees := get_nodes_in_group("effets_bois").filter(func(e: Node) -> bool: return e is CPUParticles3D).map(
-		func(e: CPUParticles3D) -> Material: return e.mesh.surface_get_material(0))
-	_verifier(bouffees.any(func(m: Material) -> bool: return m is ShaderMaterial and m.get_shader_parameter("image") in _mineur.FUMEES)
+		func(e: CPUParticles3D) -> Material: return e.material_override if e.material_override != null else e.mesh.surface_get_material(0))
+	_verifier(bouffees.any(func(m: Material) -> bool: return m is ShaderMaterial
+			and (m.get_shader_parameter("image") in _mineur.FUMEES or _sans_fond(m.get_shader_parameter("planche"))))
 		and not bouffees.any(func(m: Material) -> bool: return m is StandardMaterial3D and m.albedo_texture in _mineur.FUMEES),
 		"la poussière n'a pas de fond noir (%d effets)" % bouffees.size())
 	_verifier(_sac.compter("pierre") == avant + pierres, "%d pierres dans le sac" % (_sac.compter("pierre") - avant))
@@ -286,6 +287,16 @@ func _tester_minage() -> void:
 # Le haut de la face qui regarde la caméra.
 func _mineur_vise(rocher: StaticBody3D) -> Vector3:
 	return rocher.global_position + Vector3.UP * minf(Arbres.hauteur(rocher) * 0.5, 1.6)
+
+
+# La planche de fumée des beaux sorts (signes_realistes) : vraiment transparente au coin.
+func _sans_fond(planche: Variant) -> bool:
+	if not planche is Texture2D:
+		return false
+	var image: Image = planche.get_image()
+	if image.is_compressed():
+		image.decompress()
+	return image.get_pixel(0, 0).a < 0.05
 
 
 func _tester_refus() -> void:

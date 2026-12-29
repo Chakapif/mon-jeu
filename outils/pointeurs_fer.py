@@ -69,17 +69,19 @@ def tourner(p, z=0.0, x=0.0, y=0.0):
 
 
 def epee(p):
-    """Une épée à une main, la lame vers l'ennemi ; un fil de braise court au milieu."""
+    """Une épée courte et large, la lame vers l'ennemi ; un fil de braise court au milieu.
+
+    Large exprès : à 36 pixels, une lame fine ne se voit plus (scripts/test_curseur.gd)."""
     p = tourner(p - np.array([-0.95, 0.95, 0.0]), z=np.pi / 4, y=0.30)
     y = p[..., 1]
-    large = 0.115 + 0.030 * np.clip(-y / 1.7, 0, 1)
-    corps = lame(np.stack([p[..., 0] * 0.13 / large, y, p[..., 2]], -1), -1.80, 0.0, 0.13, 0.080, 0.36, 0.028)
-    fil = np.maximum(boite(p, (0, -1.12, 0.042), (0.014, 0.56, 0.02), 0.008), corps - 0.02)
-    garde = boite(p - np.stack([0 * y, -0.10 * np.abs(p[..., 0]) ** 1.5, 0 * y], -1), (0, -1.84, 0), (0.37, 0.042, 0.05), 0.02)
-    bouts = [(boule(p, (x, -1.862, 0), 0.056), FER) for x in (-0.37, 0.37)]
-    prise = np.hypot(p[..., 0], p[..., 2]) - (0.052 + 0.008 * np.abs(np.sin((y + p[..., 0] * 0.6) * 36)))
-    prise = np.maximum(prise, np.abs(y + 2.09) - 0.23) * 0.7
-    return reunir((corps, FER), (fil, BRAISE), (garde, FER), *bouts, (prise, CUIR), (boule(p, (0, -2.36, 0), 0.088, (1.1, 0.85, 0.8)), LAITON))
+    large = 0.20 + 0.05 * np.clip(-y / 1.7, 0, 1)
+    corps = lame(np.stack([p[..., 0] * 0.13 / large, y, p[..., 2]], -1), -1.72, 0.0, 0.13, 0.112, 0.46, 0.028)
+    fil = np.maximum(boite(p, (0, -1.08, 0.085), (0.022, 0.50, 0.05), 0.008), corps - 0.02)
+    garde = boite(p - np.stack([0 * y, -0.12 * np.abs(p[..., 0]) ** 1.5, 0 * y], -1), (0, -1.76, 0), (0.46, 0.065, 0.07), 0.03)
+    bouts = [(boule(p, (x, -1.795, 0), 0.087), FER) for x in (-0.46, 0.46)]
+    prise = np.hypot(p[..., 0], p[..., 2]) - (0.081 + 0.010 * np.abs(np.sin((y + p[..., 0] * 0.6) * 30)))
+    prise = np.maximum(prise, np.abs(y + 2.05) - 0.27) * 0.7
+    return reunir((corps, FER), (fil, BRAISE), (garde, FER), *bouts, (prise, CUIR), (boule(p, (0, -2.36, 0), 0.136, (1.1, 0.85, 0.8)), LAITON))
 
 
 def main_tendue(p):
