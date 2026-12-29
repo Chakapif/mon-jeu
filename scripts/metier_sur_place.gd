@@ -11,8 +11,7 @@ extends Node
 const Bucheron := preload("res://scripts/bucheron.gd")
 const Metiers := preload("res://scripts/metiers.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
-const FICHIERS_ANIMATIONS := ["res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Tools.glb",
-	"res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_MovementAdvanced.glb"]
+const FICHIERS_ANIMATIONS := ["res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Tools.glb"]
 const BIBLIOTHEQUE := "metiers"
 const RATE := Color(1.0, 0.5, 0.4)
 const REUSSI := Color(0.93, 0.86, 0.7)
@@ -145,24 +144,20 @@ func _derange() -> String:
 
 # --- Le héros --------------------------------------------------------------------
 
-# [param vitesse] à 0 : il tient la première pose du clip.
+# [param vitesse] à 0 : il tient la première pose du clip, celle de « debut_s ».
 func _animer(vitesse := 1.0, fondu := 0.15) -> void:
 	var clip := "%s/%s" % [BIBLIOTHEQUE, reglages["animation"]]
 	if _lecteur == null or not _lecteur.has_animation(clip):
 		return
 	_lecteur.play(clip, fondu, vitesse)
-	_lecteur.seek(0.0)
+	_lecteur.seek(float(reglages.get("debut_s", 0.0)))
 
 
 func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:
 	if _lecteur == null:
 		_lecteur = _joueur.get_node_or_null("AnimationPlayer")
 	if _lecteur != null and not _lecteur.has_animation_library(BIBLIOTHEQUE):
-		var clips: Array = Metiers.NOMS.keys().map(func(m: String) -> String: return Metiers.reglages(m)["animation"])
-		var depecer := Metiers.reglages("equarrisseur")
-		var accroupi: String = depecer["jambes"]["clip"]
-		AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, clips + [accroupi], ["Lockpicking"], FICHIERS_ANIMATIONS)
-		_accroupir(_lecteur.get_animation_library(BIBLIOTHEQUE), depecer["animation"], accroupi, float(depecer["jambes"]["a_s"]))
+		_charger_les_gestes(chevalier)
 	_montrer_equipement(false)
 	var fiche: Dictionary = outil if outil is Dictionary else Catalogue.obtenir_objet(outil)
 	var squelettes := chevalier.find_children("*", "Skeleton3D", true, false)
@@ -177,30 +172,26 @@ func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:
 	_outil.add_child(modele)
 
 
-# Les mains du clip [param travail] sur les jambes de [param pose], prises à [param instant]
-# (s) et tenues : ce clip-là marche. Il travaille accroupi près du corps, sans bouger les pieds.
-func _accroupir(clips: AnimationLibrary, travail: String, pose: String, instant: float) -> void:
-	if not clips.has_animation(travail) or not clips.has_animation(pose):
+# Le clip de chaque métier : celui de son fichier « gestes » (un mouvement humain, déjà écrit
+# pour ce squelette), sinon celui des outils de KayKit.
+func _charger_les_gestes(chevalier: Node3D) -> void:
+	var a_nous := {}
+	var de_kaykit: Array = []
+	for nom: String in Metiers.NOMS:
+		var fiche := Metiers.reglages(nom)
+		if fiche.has("gestes"):
+			a_nous[fiche["animation"]] = load(fiche["gestes"])
+		else:
+			de_kaykit.append(fiche["animation"])
+	if not AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, de_kaykit, [], FICHIERS_ANIMATIONS):
 		return
-	var mains := clips.get_animation(travail)
-	var jambes := clips.get_animation(pose)
-	var en_haut := func(anim: Animation, piste: int) -> bool:
-		return String(anim.track_get_path(piste).get_concatenated_subnames()) in AnimationChevalier.HAUT_DU_CORPS
-	for i in range(mains.get_track_count() - 1, -1, -1):
-		if not en_haut.call(mains, i):
-			mains.remove_track(i)
-	for i in jambes.get_track_count():
-		if en_haut.call(jambes, i):
-			continue
-		var piste := mains.add_track(jambes.track_get_type(i))
-		mains.track_set_path(piste, jambes.track_get_path(i))
-		match jambes.track_get_type(i):
-			Animation.TYPE_POSITION_3D:
-				mains.position_track_insert_key(piste, 0.0, jambes.position_track_interpolate(i, instant))
-			Animation.TYPE_ROTATION_3D:
-				mains.rotation_track_insert_key(piste, 0.0, jambes.rotation_track_interpolate(i, instant))
-			Animation.TYPE_SCALE_3D:
-				mains.scale_track_insert_key(piste, 0.0, jambes.scale_track_interpolate(i, instant))
+	var squelette: Node = chevalier.find_children("*", "Skeleton3D", true, false)[0]
+	var chemin := str(_lecteur.get_node(_lecteur.root_node).get_path_to(squelette))
+	for clip: String in a_nous:
+		var anim := (a_nous[clip] as AnimationLibrary).get_animation(clip).duplicate(true) as Animation
+		for piste in anim.get_track_count():
+			anim.track_set_path(piste, NodePath(chemin + ":" + anim.track_get_path(piste).get_concatenated_subnames()))
+		_lecteur.get_animation_library(BIBLIOTHEQUE).add_animation(clip, anim)
 
 
 func _montrer_equipement(montre: bool) -> void:
