@@ -104,7 +104,7 @@ func forger(emplacement: String, enclume: Vector3) -> bool:
 	var chauffe := GesteChauffe.new(reglages["chauffe"])
 	chauffe.frappe.connect(_sur_frappe)
 	chauffe.abandonne.connect(interrompre)
-	_se_mettre_au_travail(chauffe, PanneauChauffe.new(chauffe, _piece), enclume, str(reglages["marteau"]))
+	_se_mettre_au_travail(chauffe, PanneauChauffe.new(chauffe, _piece), enclume, reglages["marteau"])
 	return true
 
 

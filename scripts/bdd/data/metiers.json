@@ -48,7 +48,7 @@
 			{"nom": "Maître", "points": 9, "dit": "Il monte une pièce à « épique »."}
 		],
 		"animation": "Hammer",
-		"marteau": "",
+		"marteau": {"modele": "res://assets/metiers/marteau_forge.glb", "rotation_degres": [0, 90, 0], "taille": 2.0},
 		"_enclume": "place : où poser l'enclume (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe et ne pose rien.",
 		"enclume": {"decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0}
 	}
