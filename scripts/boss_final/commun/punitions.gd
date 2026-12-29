@@ -20,6 +20,8 @@ signal commencee(joueur: Node3D, esprit: String, erreur: String, majeure: bool)
 signal terminee(joueur: Node3D)
 
 const GROUPE := &"punitions_boss_final"
+## Tomber n'est pas un coup : le bouclier magique n'y peut rien.
+const CHUTES := ["chute", "ilot_effondre", "bord", "trou", "dos"]
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 ## Les éléments posés dans le Néant.
@@ -72,6 +74,13 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 	var combat := joueur.get_node("CombatJoueur")
 	if not combat.est_vivant() or en_cours(joueur) or protege(joueur):
 		return false
+	# Le bouclier magique (sorts_talents.gd) prend la punition à sa place, et éclate.
+	if combat.sorts_talents != null:
+		if erreur in CHUTES:
+			combat.sorts_talents.ceder()
+		elif combat.sorts_talents.arrete_le_coup():
+			_etats[joueur] = {"reste": 0.0, "protection": float(ReglagesBossFinal.lire("commun")["punitions"]["protection_s"])}
+			return false
 	var majeure := not esprit in acquis
 	var fiche := _fiche(esprit, erreur, majeure)
 	var cle := esprit + "." + erreur
