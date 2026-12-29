@@ -147,6 +147,8 @@ func _sur_choc(force: float) -> void:
 	var eclats: CPUParticles3D = choc.get_node("Eclats")
 	eclats.mesh = _maille(0)
 	eclats.material_override = _matiere_pierre()
+	eclats.scale_amount_min *= 0.4  # la pierre entière fait trois mètres
+	eclats.scale_amount_max *= 0.4
 	add_child(choc)
 	for gerbe: CPUParticles3D in choc.get_children():
 		gerbe.emitting = true
@@ -196,7 +198,8 @@ static func _matiere_pierre() -> StandardMaterial3D:
 	if _peau == null:
 		_peau = StandardMaterial3D.new()
 		_peau.albedo_texture = PEAU
-		_peau.albedo_color = Color(2.1, 2.05, 2.0)  # la photo est sombre
+		_peau.albedo_color = Color(1.25, 1.2, 1.15)  # la photo est sombre
+		_peau.cull_mode = BaseMaterial3D.CULL_DISABLED  # le scan a des fentes : on y voit de la pierre, pas du vide
 		_peau.normal_enabled = true
 		_peau.normal_texture = PEAU_RELIEF
 		_peau.roughness = 1.0

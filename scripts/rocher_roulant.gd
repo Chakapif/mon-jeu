@@ -326,10 +326,11 @@ func _ecraser_un_ennemi(ennemi: Node3D) -> void:
 	ecrase.emit(ennemi)
 
 
-# Devant le rocher, et un peu vers le côté où il se trouve déjà.
+# Hors de sa route, du côté où il se trouve déjà : il ne lui repasse pas dessus.
 func _de_cote(cible: Node3D) -> Vector3:
-	var ecart := (cible.global_position - global_position) * Vector3(1.0, 0.0, 1.0)
-	return (vitesse * Vector3(1.0, 0.0, 1.0)).normalized() + ecart.normalized() * 0.8
+	var route := (vitesse * Vector3(1.0, 0.0, 1.0)).normalized()
+	var flanc := route.cross(Vector3.UP)
+	return flanc * (1.0 if flanc.dot(cible.global_position - global_position) >= 0.0 else -1.0) + route * 0.6
 
 
 func _sur_contact(corps: Node) -> void:

@@ -160,7 +160,7 @@ func _le_heros() -> void:
 	await _images(70)
 	var perte: float = 1.0 - float(_perso.obtenir_pv()) / _perso.obtenir_pv_max()
 	_verifier(perte > 0.15 and perte < 0.7 and rocher.bilan["heros"] == 1, "le héros devant : écrasé, %d %% de sa vie" % roundi(perte * 100.0))
-	_verifier(rocher.global_position.x > _joueur.global_position.x + 2.0, "le rocher ne s'arrête pas contre lui")
+	_verifier(rocher.linear_velocity.x > 8.0 and absf(_joueur.global_position.z - ARENE.z) > 2.0, "jeté de côté, et le rocher continue (%.0f m/s)" % rocher.linear_velocity.x)
 	_verifier(_joueur.global_position.y > ARENE.y - 0.5, "et le héros n'est pas enfoncé dans le sol")
 	rocher.free()
 	rocher = _rocher(Vector3.ZERO)
@@ -204,6 +204,7 @@ func _un_arbre() -> void:
 			break
 	var sol := arbre.global_position
 	var rocher: Node3D = _rochers._creer(sol + Vector3(-6.0, 0.3, 0.0))
+	_rochers.rochers.erase(rocher)
 	await _poser(Vector3.ZERO)
 	var sac: Inventaire = root.get_node("Joueur").inventaire
 	var bois := sac.compter("buche")

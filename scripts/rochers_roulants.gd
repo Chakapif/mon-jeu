@@ -88,6 +88,7 @@ func _emmener(heros: CharacterBody3D, rocher: Node3D) -> void:
 	heros.global_position = (sol if sol != null else rocher.maison()) + Vector3.UP * 0.1
 	heros.velocity = Vector3.ZERO
 	heros.cap = atan2(sens.x, sens.z)
+	heros.camera_rig.tourner(angle_difference(heros.camera_rig.rotation.y, heros.cap + PI), 0.0, false)
 	heros.reset_physics_interpolation()
 
 

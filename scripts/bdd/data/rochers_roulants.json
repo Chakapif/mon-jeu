@@ -1,14 +1,14 @@
 {
 	"_lisez_moi": "Rochers à pousser (système « rochers_roulants »). Un clic droit à moins de « portee_m » m : le rocher part à « vitesse_du_coup » m/s, plus « part_de_l_elan » de la vitesse du héros s'il arrive en courant, jamais au-delà de « vitesse_max ». Au-dessus de « vitesse_min » il écrase : à « vitesse_pleine » m/s, un ennemi perd « part_de_l_ennemi » de sa vie, un colosse « part_du_colosse », le héros « part_du_heros » ; moins vite, c'est moins, en proportion. Le bouclier n'y peut rien, une esquive passe. Il couche les arbres au-dessus de « vitesse_arbre » et fissure les murs cassables au-dessus de « vitesse_mur ». Arrêté depuis « retour_s » s et loin de tous (« retour_loin_m »), il retrouve sa place. « places » : où il attend, et vers quoi /rocher te tourne. Valeurs provisoires : le game designer tranche.",
-	"rayon_m": 1.6,
+	"rayon_m": 2.0,
 	"portee_m": 2.2,
 	"duree_geste_s": 0.5,
 	"delai_coup_s": 0.26,
 	"vitesse_du_coup": 10.0,
 	"part_de_l_elan": 0.5,
 	"vitesse_max": 26.0,
-	"pesanteur": 1.8,
-	"freinage": 0.18,
+	"pesanteur": 3.0,
+	"freinage": 0.2,
 	"freinage_eau": 1.8,
 	"vitesse_min": 4.0,
 	"vitesse_pleine": 14.0,
@@ -22,7 +22,7 @@
 	"perte_par_arbre": 0.16,
 	"vitesse_mur": 9.0,
 	"choc_ms": 3.5,
-	"vitesse_arret": 0.6,
+	"vitesse_arret": 1.0,
 	"duree_max_s": 40.0,
 	"niveau_eau": -0.55,
 	"fond_m": -25.0,
@@ -30,9 +30,9 @@
 	"retour_s": 40.0,
 	"retour_loin_m": 30.0,
 	"places": [
-		{ "nom": "la grande colline", "x": -68.0, "z": 5.0, "vers_x": -42.0, "vers_z": 26.0 },
-		{ "nom": "la colline du nord", "x": -8.0, "z": -70.0, "vers_x": -24.0, "vers_z": -68.0 },
-		{ "nom": "la colline du sud", "x": -8.0, "z": 70.0, "vers_x": 10.0, "vers_z": 96.0 },
-		{ "nom": "la colline de l'est", "x": 48.0, "z": -75.0, "vers_x": 62.0, "vers_z": -76.0 }
+		{ "nom": "la grande colline", "x": -76.0, "z": 1.0, "vers_x": -100.0, "vers_z": -23.5 },
+		{ "nom": "le haut de la forêt", "x": -50.0, "z": 51.0, "vers_x": -43.5, "vers_z": 25.9 },
+		{ "nom": "la colline du sud", "x": 3.0, "z": 71.0, "vers_x": 10.0, "vers_z": 96.0 },
+		{ "nom": "la colline du sud-ouest", "x": -58.0, "z": 61.0, "vers_x": -67.3, "vers_z": 94.1 }
 	]
 }

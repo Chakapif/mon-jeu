@@ -26,7 +26,7 @@ shader_parameter/image = ExtResource("dirt_02")
 
 [sub_resource type="QuadMesh" id="CarreMottes"]
 material = SubResource("MatMottes")
-size = Vector2(1.5, 1.5)
+size = Vector2(0.8, 0.8)
 
 [sub_resource type="Gradient" id="CouleurMottes"]
 offsets = PackedFloat32Array(0, 0.7, 1)
