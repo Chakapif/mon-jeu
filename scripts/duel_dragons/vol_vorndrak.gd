@@ -6,7 +6,10 @@ extends Node
 ##   FACE     morsure et crachat, comme avant (dragon_combat.gd) ;
 ##   CHARGE   en plus, il recule et fonce : on s'écarte de côté, puis on le frappe quand il
 ##            se retourne ;
-##   BLESSÉ   il brûle, vole plus bas que le joueur, et crache plusieurs boules de suite.
+##   BLESSÉ   il brûle, vole plus bas que le joueur, et crache plusieurs boules de suite. Il
+##            charge plus souvent, et ses écailles se referment : elles n'arrêtent pas les
+##            coups, elles en retiennent une part, sauf quelques secondes après une charge
+##            esquivée. Même arrivé blessé, il faut donc aller chercher sa mort.
 ## Un vol fini sans l'avoir tué : sa vie reste où elle en est, et un tremplin s'allume au
 ## bord du lac pour repartir.
 
@@ -33,6 +36,7 @@ var _boules := 0                # déjà crachées dans la salve en cours
 var _plaie: Node3D
 var _tremplin: Node3D
 var _vivait := false
+var _ouvert := 0.0              # secondes où ses écailles sont ouvertes
 
 
 func _ready() -> void:
@@ -79,6 +83,7 @@ func mener(delta: float) -> bool:
 		arreter()
 		return false
 	_saigner()
+	_ouvert = maxf(_ouvert - delta, 0.0)
 	if pas == Pas.RIEN:
 		if _part() > reglage("charge_part"):
 			return false
@@ -181,7 +186,14 @@ func _finir() -> void:
 	combat._depart_transit = combat._pose.orthonormalized()
 	combat._transit = 0.0
 	combat._attente_geste = reglage("souffle_s")
-	_avant_charge = reglage("tous_les_s")
+	_avant_charge = reglage("blesse_tous_les_s" if blesse() else "tous_les_s")
+	if not _touche:
+		_ouvert = reglage("ouvert_s")
+		if blesse():
+			duel.noter("Vorndrak : charge esquivée, écailles ouvertes %.1f s" % _ouvert)
+			var effets: GDScript = duel.effets_dragons("ouvrir_la_roche")
+			if effets != null:
+				effets.ouvrir_la_roche(duel.attaques._dragon.corps(), "vorndrak", _ouvert)
 
 
 func arreter() -> void:
@@ -217,6 +229,13 @@ func plus_bas() -> float:
 	return reglage("blesse_bas_m") if blesse() else 0.0
 
 
+## Ce qui passe d'un coup du joueur. Au sol et tant qu'il n'est pas blessé : tout.
+func a_travers_les_ecailles(degats: int) -> int:
+	if not blesse() or _ouvert > 0.0 or not duel.combat.en_vol_de_combat():
+		return degats
+	return roundi(degats * reglage("ecailles_part"))
+
+
 func _saigner() -> void:
 	if not blesse():
 		return
@@ -227,6 +246,7 @@ func _saigner() -> void:
 		add_child(_plaie)
 		duel.noter("Vorndrak brûle : il perd de la hauteur")
 	_plaie.global_position = duel.attaques._dragon.corps().global_position
+	_plaie.scale = Vector3.ONE * (9.0 if _ouvert > 0.0 else 4.0)  # ouvertes, le feu en sort
 
 
 # --- Repartir -----------------------------------------------------------------------

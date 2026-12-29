@@ -33,12 +33,13 @@
 	"_fentes_part": "Hauteur de chaque fente de braise dans son dos, de la queue vers la tête, en part de sa hauteur (« hauteur », pnjs.json). À revoir si elle change de corps : plus bas que sa peau, on ne les voit pas.",
 	"fentes_part": [0.87, 0.93, 0.96, 0.97],
 
-	"_duel_en_vol": "Cethiel morte, Vorndrak seul, en vol, jusqu'à sa mort (vol_vorndrak.gd). « duree_s » : ce que dure un vol. « hauteur_saut_m » : le bond du tremplin au bord du lac. « hauteur_min_m » : il ne se bat jamais plus près du sol, il doit mourir en l'air. « vie_part » multiplie sa vie, pour viser « viser_s » au pilote. « charge_part » : sous cette part de vie, il charge, toutes les « tous_les_s » : il recule de « recule_m » à « angle_deg » près, annonce « annonce_s », puis file droit à « vitesse_m_s » jusqu'à « depasse_m » derrière le joueur ; touche à moins de « rayon_m ». Ensuite, « souffle_s » sans attaque. « blesse_part » : dessous, il brûle, vole « blesse_bas_m » plus bas et crache « salve » boules à « entre_boules_s ». « apres_sa_mort_s » : ce qui reste de vol, au plus, quand il est mort. « plancher_part » : au lac, les coups de Cethiel ne le font pas descendre sous cette part de sa vie.",
+	"_duel_en_vol": "Cethiel morte, Vorndrak seul, en vol, jusqu'à sa mort (vol_vorndrak.gd). « duree_s » : ce que dure un vol. « hauteur_saut_m » : le bond du tremplin au bord du lac. « hauteur_min_m » : il ne se bat jamais plus près du sol, il doit mourir en l'air. « vie_part » multiplie sa vie, pour viser « viser_s » au pilote. « charge_part » : sous cette part de vie, il charge, toutes les « tous_les_s » : il recule de « recule_m » à « angle_deg » près, annonce « annonce_s », puis file droit à « vitesse_m_s » jusqu'à « depasse_m » derrière le joueur ; touche à moins de « rayon_m ». Ensuite, « souffle_s » sans attaque. « blesse_part » : dessous, il brûle, vole « blesse_bas_m » plus bas et crache « salve » boules à « entre_boules_s ». « apres_sa_mort_s » : ce qui reste de vol, au plus, quand il est mort. « blesse_tous_les_s » : blessé, il charge plus souvent. « ecailles_part » : blessé et en vol, la part d'un coup qui passe, sauf « ouvert_s » après une charge esquivée. « envol_part » : posé, tous les coups comptent ; à cette part de vie il s'arrache du sol, et ne se pose plus ensuite que « repos_bref_s ». « plancher_part » : au lac, les coups de Cethiel ne le font pas descendre sous cette part de sa vie.",
 	"duel_en_vol": {
-		"duree_s": 45.0, "viser_s": 90.0, "vie_part": 2.5, "hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7,
+		"duree_s": 45.0, "viser_s": 90.0, "vie_part": 2.1, "hauteur_saut_m": 25.0, "hauteur_min_m": 12.0, "plancher_part": 0.7,
 		"charge_part": 0.65, "tous_les_s": 7.0, "recule_s": 1.2, "recule_m": 24.0, "angle_deg": 60.0,
 		"annonce_s": 1.3, "vitesse_m_s": 28.0, "depasse_m": 9.0, "rayon_m": 3.0, "souffle_s": 2.5,
-		"blesse_part": 0.3, "blesse_bas_m": 2.5, "salve": 3, "entre_boules_s": 0.5, "apres_sa_mort_s": 4.0
+		"blesse_part": 0.3, "blesse_bas_m": 2.5, "blesse_tous_les_s": 4.5, "ecailles_part": 0.3, "ouvert_s": 5.0,
+		"envol_part": 0.25, "repos_bref_s": 0.8, "salve": 3, "entre_boules_s": 0.5, "apres_sa_mort_s": 4.0
 	},
 
 	"_espace": "Le terrain libre autour du joueur (espace_libre.gd) : « par_image » directions mesurées à chaque image.",

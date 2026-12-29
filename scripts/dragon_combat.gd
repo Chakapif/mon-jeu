@@ -144,6 +144,8 @@ func _creer_la_cible() -> void:
 		if en_vol_de_combat():
 			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
+	if duel != null:
+		cible.a_travers = duel.vol.a_travers_les_ecailles
 	Runes.poser(cible, "dragon_volant", func() -> bool: return en_vol_de_combat() or _attaques.est_au_sol())
 	if not _attaques.attaque_annoncee.is_connected(_raconter_l_annonce):
 		_attaques.attaque_annoncee.connect(_raconter_l_annonce)
@@ -198,6 +200,8 @@ func _combattre(delta: float) -> void:
 	cible.plancher = roundi(cible.personnage.obtenir_pv_max()
 			* float(sixiemes[mini(_vols, sixiemes.size() - 1)]) / 6.0)
 	cible.prochaine_etape = "quand il se sera posé" if en_vol else "quand il aura décollé"
+	if duel != null and cible.au_sol:
+		cible.plancher = 0  # posé, chaque coup compte ; il s'arrache du sol avant d'y mourir
 	if not en_vol:
 		cible.plancher = maxi(cible.plancher, 1)
 	var au_palier: bool = en_vol and cible.plancher > 0 \
@@ -613,7 +617,7 @@ func _capacite_qui_frappe() -> String:
 
 func _dire_qu_il_faut_voler() -> void:
 	# En vol, rien à dire : c'est le palier qui arrête le coup.
-	if en_vol_de_combat():
+	if en_vol_de_combat() or duel != null and cible.au_sol:
 		return
 	if cible.toujours_ciblable:
 		if not cible.touchable:

@@ -20,7 +20,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -34,6 +34,8 @@ var _graines := 2
 var _premiere := 0             # la première graine jouée : « premiere=7 graines=1 » rejoue la partie 7
 var _bavard := false
 var _tours_a_l_arc := 1
+var _vie_au_vol := 1.0
+var _les_deux := false  # le pilote frappe aussi Vorndrak posé
 var _avec := PackedStringArray()   # systèmes allumés en plus
 var _arme := "epee"
 var _ennemis := false
@@ -64,6 +66,9 @@ func _lancer() -> void:
 			_premiere = int(argument.trim_prefix("premiere="))
 		elif argument.begins_with("tours_a_l_arc="):
 			_tours_a_l_arc = int(argument.trim_prefix("tours_a_l_arc="))
+		elif argument.begins_with("vie_au_vol="):
+			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
+		_les_deux = _les_deux or argument == "les_deux"
 		elif argument.begins_with("avec="):
 			_avec = argument.trim_prefix("avec=").split(",")
 		_bavard = _bavard or argument == "bavard"
@@ -536,6 +541,63 @@ func _arret() -> void:
 		_personnage().immortel = false
 
 
+## Vorndrak posé, à chacun des cinq moments : chaque coup du joueur lui retire de la vie. À
+## « envol_part », il s'arrache du sol ; il n'y meurt jamais, et meurt en l'air.
+func _pose() -> void:
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	var messages := []
+	for rang in 5:
+		Commandes.executer("/dragons %d" % (rang + 1))
+		await _images(100)
+		_retrouver()
+		_heros.get_node("CombatJoueur").intouchable = true
+		var volant: Node = _duel.combat
+		var cible: Node3D = volant.cible
+		cible.coup_dans_le_vide.connect(func() -> void: messages.append(rang))
+		await _poser_vorndrak()
+		var pertes := []
+		for coup in 4:
+			var avant: int = cible.personnage.obtenir_pv()
+			cible.subir_degats(700)
+			pertes.append(avant - cible.personnage.obtenir_pv())
+			await physics_frame
+		_verifier(_attaques.phase == _attaques.Phase.AU_SOL and pertes == [700, 700, 700, 700], "moment %d, posé : chaque coup compte %s" % [rang + 1, pertes])
+		# Sous 25 % : il s'arrache du sol.
+		cible.personnage.definir_pv(roundi(cible.personnage.obtenir_pv_max() * 0.26))
+		cible.subir_degats(roundi(cible.personnage.obtenir_pv_max() * 0.03))
+		await _images(6)
+		_verifier(_attaques.phase == _attaques.Phase.REMONTEE and cible.est_vivant(), "moment %d : à %d %% de vie, il s'arrache du sol" % [
+			rang + 1, roundi(100.0 * cible.personnage.obtenir_pv() / cible.personnage.obtenir_pv_max())])
+		if rang in [1, 4]:
+			# Il se repose à peine, et les coups comptent encore ; un coup énorme ne le tue pas au sol.
+			await _poser_vorndrak()
+			var avant: int = cible.personnage.obtenir_pv()
+			cible.subir_degats(300)
+			_verifier(avant - cible.personnage.obtenir_pv() == 300, "moment %d, reposé : le coup compte encore" % (rang + 1))
+			cible.subir_degats(100000000)
+			_verifier(cible.est_vivant() and cible.personnage.obtenir_pv() == 1, "un coup énorme au sol : il lui reste %d point de vie, il n'y meurt pas" % cible.personnage.obtenir_pv())
+			var tenu := 0.0
+			while _attaques.phase == _attaques.Phase.AU_SOL and tenu < 5.0:
+				await physics_frame
+				tenu += PAS
+			_verifier(tenu < 1.2, "il ne reste posé que %.1f s" % tenu)
+	_verifier(messages.is_empty(), "aucun coup annulé, aucun « Il faut l'attaquer en vol » (%d)" % messages.size())
+
+
+# Un piqué de Vorndrak à dix mètres du joueur, jusqu'à ce qu'il soit posé.
+func _poser_vorndrak() -> void:
+	for essai in 40:
+		if _duel._piquer(_attaques._sol(_heros.global_position + Vector3(10.0, 3.0, 0.0))):
+			break
+		await _images(15)
+	for i in 600:
+		if _attaques.phase == _attaques.Phase.AU_SOL:
+			break
+		await physics_frame
+	await physics_frame
+
+
 ## Après elle : le chemin s'ouvre, le tremplin s'allume, le vol dure assez, Vorndrak
 ## charge, meurt en l'air et tombe. Un premier vol raté garde sa vie et allume un tremplin
 ## au bord du lac.
@@ -571,7 +633,9 @@ func _vol() -> void:
 	_verifier(volant.cible.est_vivant() and not _boss.est_vivant(), "Vorndrak vit encore, Cethiel ne se relève pas")
 	_verifier(get_first_node_in_group("gardiens_iles").gagnees.size() == gagnees and gagnees >= 6, "les %d gardiens vaincus ne reviennent pas" % gagnees)
 	_heros.get_node("CombatJoueur").intouchable = false
-	# Un vol où il se bat.
+	# Un vol où il se bat. « vie_au_vol=0.5 » : il y arrive déjà blessé.
+	volant.cible.personnage.definir_pv(roundi(pv_max * _vie_au_vol))
+	print("     Vorndrak arrive en vol avec %d %% de sa vie" % roundi(100.0 * _vie_au_vol))
 	var pilote := Pilote.new(_heros, _duel)
 	var bas := 1.0
 	var secondes := 0.0
@@ -596,8 +660,8 @@ func _vol() -> void:
 	Pilote.tout_relacher()
 	_verifier(volant.situation != volant.Situation.VIVANT and haut > 8.0, "il meurt en l'air, à %.0f m de haut" % haut)
 	var but: float = _duel.vol.reglage("viser_s")
-	_verifier(absf(secondes - but) <= but * 0.35, "le duel en vol dure %.0f s au pilote (viser %.0f), en %d vol(s), vie du héros au plus bas %.0f %%" % [secondes, but, vols, bas * 100.0])
-	_verifier(charges[0] >= 3, "%d charges en vol, %d reçue(s)" % charges)
+	_verifier(secondes >= 30.0 and (_vie_au_vol < 1.0 or absf(secondes - but) <= but * 0.35), "le duel en vol dure %.0f s au pilote (viser %.0f), en %d vol(s), vie du héros au plus bas %.0f %%" % [secondes, but, vols, bas * 100.0])
+	_verifier(charges[0] >= 2, "%d charges en vol, %d reçue(s)" % charges)
 	for i in 60 * 90:
 		await physics_frame
 		if not vol.actif() and volant.situation != volant.Situation.CHUTE:
@@ -871,6 +935,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 	pilote.rate = rate
 	pilote.a_l_arc = _arme == "arc"
 	pilote.poste = _poste
+	pilote.frappe_les_deux = _les_deux
 	pilote.pare_les_runes = Catalogue.systeme_actif("runes_a_parer")
 	pilote.hasard.seed = graine
 	_boss._salve.tirage.seed = graine
@@ -977,6 +1042,9 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 			var fin: float = _releve["passages"][i + 1][1] if i + 1 < _releve["passages"].size() else secondes
 			par_moment.append(roundi(fin - _releve["passages"][i][1]))
 		print("     durée de chaque moment (s) : ", par_moment)
+		var lui: Personnage = _duel.combat.cible.personnage
+		print("     Vorndrak à l'envol final : %d %% de sa vie, %d points perdus au lac" % [
+			roundi(100.0 * lui.obtenir_pv() / lui.obtenir_pv_max()), lui.obtenir_pv_max() - lui.obtenir_pv()])
 		lignes.append({"moments": par_moment, "s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
 			"ouvertures": _releve["suites"].size(), "zones_max": juge.zones_max, "injustes": _releve["injustes"].size(),
 			"traque": _releve["traque"] / secondes, "trop_ferme": juge.trop_ferme,

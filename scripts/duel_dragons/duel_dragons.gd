@@ -89,6 +89,7 @@ var _pique_origine: Dictionary
 var _pique_du_duel: Dictionary
 var _braise: Node3D
 var _a_commence := false      # l'essai a vu l'évènement ouvert
+var _pv_a_la_pose := -1       # la vie de Vorndrak quand il s'est posé ; -1 : il ne l'est pas
 var _avant_l_essai := {}      # ce qu'il faut rendre : {"acquis" : de l'évènement, "place" : du héros}
 
 
@@ -111,11 +112,13 @@ func _ready() -> void:
 		add_child(partie)
 	attaques.duel = self
 	combat.duel = self
+	if is_instance_valid(combat.cible):
+		combat.cible.a_travers = vol.a_travers_les_ecailles
 	_pique_origine = attaques.reglages["pique"]
 	_pique_du_duel = _fusion(_pique_origine, reglages["vorndrak"]["pique"])
 	attaques.reglages["mur_boss"] = _fusion(attaques.reglages["mur_boss"], reglages["vorndrak"]["mur_boss"])
 	combat.reglages["paliers_en_vol_sixiemes"] = [0]  # un seul long duel : il peut mourir au premier vol
-	combat.reglages["paliers_au_sol_sixiemes"] = [ceili(6.0 * float(reglages["duel_en_vol"]["plancher_part"]))]
+	combat.reglages["paliers_au_sol_sixiemes"] = [5]  # visé du sol pendant qu'il vole ; posé, aucun palier (dragon_combat.gd)
 	combat.reglages["vol"]["attaques"] = _fusion(combat.reglages["vol"]["attaques"], reglages["vol"])
 	_agrandir_la_reserve(attaques.arcs, int(reglages["fermer"]["arcs"]), "mur")
 	_agrandir_la_reserve(attaques.flaques, int(reglages["fermer"]["flaques"]), "flaque")
@@ -137,6 +140,7 @@ func _physics_process(delta: float) -> void:
 	if espace != null and est_la("cethiel"):
 		espace.suivre(joueur, _feux(), attaques._horloge)
 	coups.vivre(delta)
+	_s_arracher_du_sol()
 	_tenir_la_roche(delta)
 	_tenir_le_lac_desert(ensemble)
 	if ensemble != _a_deux:
@@ -356,6 +360,30 @@ func est_la(qui: String) -> bool:
 
 func noter(message: String) -> void:
 	get_node("/root/Debug").noter("duel", message)
+
+
+# --- Vorndrak posé ---------------------------------------------------------------------
+
+## Au sol, tous les coups du joueur comptent. Quand il ne lui reste que « envol_part » de sa
+## vie, il s'arrache du sol avec un cri : c'est en l'air qu'il doit mourir. Ensuite, il ne se
+## pose plus que « repos_bref_s », et les coups comptent encore.
+func _s_arracher_du_sol() -> void:
+	if attaques.phase != attaques.Phase.AU_SOL or not is_instance_valid(combat.cible):
+		_pv_a_la_pose = -1
+		return
+	var vie: Personnage = combat.cible.personnage
+	if _pv_a_la_pose < 0:
+		_pv_a_la_pose = vie.obtenir_pv()
+	var fiche: Dictionary = reglages["duel_en_vol"]
+	var seuil := float(fiche["envol_part"]) * vie.obtenir_pv_max()
+	if vie.obtenir_pv() > seuil or attaques._temps >= float(attaques.reglages["pique"]["au_sol_s"]):
+		return
+	var vient_de_passer := _pv_a_la_pose > seuil
+	if not vient_de_passer and attaques._temps < float(fiche["repos_bref_s"]):
+		return
+	attaques._temps = float(attaques.reglages["pique"]["au_sol_s"])  # il décolle à cette image
+	attaques._jouer_son("rugissement", attaques._dragon.corps().global_position)
+	noter("Vorndrak s'arrache du sol, %d %% de sa vie" % roundi(100.0 * vie.obtenir_pv() / vie.obtenir_pv_max()))
 
 
 # --- Quand le duel a lieu -----------------------------------------------------------

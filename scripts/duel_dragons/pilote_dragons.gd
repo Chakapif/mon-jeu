@@ -25,6 +25,8 @@ var reaction := 0.35
 var rate := 0.0
 var a_l_arc := false
 var pare_les_runes := false
+## Il frappe aussi Vorndrak quand il est posé tout près.
+var frappe_les_deux := false
 var tentees := 0          # parades de runes tentées
 var hasard := RandomNumberGenerator.new()
 ## À l'arc : l'endroit où il revient toujours tirer. null : il suit Cethiel.
@@ -288,6 +290,9 @@ func _choisir_la_sortie(dangers: Array) -> Variant:
 
 func _se_battre() -> void:
 	var boss: Node3D = _dragonnet_au_contact()
+	if boss == null and frappe_les_deux and _duel.attaques.phase == _duel.attaques.Phase.AU_SOL \
+			and not _duel.est_ouverte() and _duel.combat.cible.distance_bord(_heros.global_position) < 9.0:
+		boss = _duel.combat.cible
 	if boss == null:
 		boss = _duel.cethiel
 	var ciblage: Node = _heros.get_node("Ciblage")

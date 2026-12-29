@@ -37,6 +37,8 @@ var toujours_ciblable := false
 var au_sol := false
 ## La vie ne descend pas sous ce nombre pour l'instant (paliers du combat).
 var plancher := 0
+## Ce qui passe d'un coup, (dégâts) -> dégâts ; vide : tout (duel_dragons/vol_vorndrak.gd).
+var a_travers := Callable()
 ## Quand ce palier descendra, pour /kill (tenu à jour par dragon_combat.gd).
 var prochaine_etape := "à la prochaine étape du combat"
 
@@ -94,6 +96,8 @@ func subir_degats(montant: int) -> void:
 		coup_dans_le_vide.emit()
 		return
 	var voulus := montant
+	if a_travers.is_valid():
+		montant = maxi(int(a_travers.call(montant)), 1)
 	montant = mini(montant, personnage.obtenir_pv() - plancher)
 	if montant <= 0:
 		bloque_par_le_palier.emit(voulus)
