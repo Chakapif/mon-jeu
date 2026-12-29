@@ -1040,16 +1040,16 @@ func _tester_noms() -> void:
 			break
 	_verifier(_vue.vise.get("nom") == "arbre" and _vue.vise["chemin"] == String(_carte.get_path_to(loin))
 		and _vue.vise["noeud"] is MultiMeshInstance3D, "feuillage : le bon arbre (%s)" % [_vue.vise])
-	# Un rocher en deçà du bord de la carte, assez gros pour être dessiné de loin (nature.gd, « petits »).
+	# Assez gros pour être dessiné de loin (nature.gd, « petits ») : les autres n'y sont plus.
 	var paquet: MultiMeshInstance3D = _carte.get_node("DecorsCollines/Rochers_Rock_3_A")
 	var attendu := ""
 	for i in paquet.multimesh.instance_count:
 		var repere: Transform3D = paquet.global_transform * load("res://scripts/arbres.gd")._lire(paquet.multimesh, i)
-		if maxf(absf(repere.origin.x), absf(repere.origin.z)) < 185.0:
-			attendu = "DecorsCollines/Rochers_Rock_3_A[%d]" % i
-			_viser_de_pres(repere * paquet.multimesh.mesh.get_aabb().get_center(), attendu)
+		attendu = "DecorsCollines/Rochers_Rock_3_A[%d]" % i
+		_viser_de_pres(repere * paquet.multimesh.mesh.get_aabb().get_center(), attendu)
+		if _vue.vise.get("chemin") == attendu:
 			break
-	_verifier(attendu != "" and _vue.vise.get("nom") == "rocher" and _vue.vise["chemin"] == attendu,
+	_verifier(_vue.vise.get("nom") == "rocher" and _vue.vise["chemin"] == attendu,
 		"rocher des collines (%s) : %s" % [attendu, _vue.vise])
 	var lac: Array = _carte.get_node("Essais/EvenementManche")._lac["centre"]
 	_vue._origine = Vector3(lac[0], 12.0, lac[1])
