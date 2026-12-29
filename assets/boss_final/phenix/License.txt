@@ -1,0 +1,9 @@
+« Golden_eagle_rigged_flying » d'iRahulRajput
+https://sketchfab.com/3d-models/f8776aa9cb8a406bbecff74c5e3acafc
+Licence : CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/
+
+Modifications : plumage repeint en charbon, braises ajoutées, images réduites, matière changée
+dans le jeu. Le squelette et les deux gestes d'origine (il bat des ailes, il plane) sont gardés.
+
+gestes.res : ces deux gestes, et d'autres écrits pour le jeu (piqué, frappe, souffle, coup reçu,
+perte d'équilibre, chute, au sol, mort, renaissance), par outils/gestes_phenix.gd.

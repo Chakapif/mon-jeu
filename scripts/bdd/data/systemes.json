@@ -99,6 +99,7 @@
 	"textes_clic_droit": false,
 	"clic_ce_qui_est_vise": false,
 	"boss_final": false,
+	"phenix_aigle": false,
 	"roi_dechu": false,
 	"attaque_1_zone": false,
 	"gestes_boss": false,
