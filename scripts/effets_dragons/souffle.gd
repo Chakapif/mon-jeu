@@ -132,6 +132,10 @@ func _frapper() -> void:
 	_lumiere.position = Vector3(devant.x, 0.0, devant.y) * _portee * 0.45
 
 
+func _quand(p: Vector3) -> float:
+	return arrive_s * loin(p)
+
+
 func _demi_angle(devant: Vector2) -> float:
 	var large := 0.0
 	for p in _tour:
