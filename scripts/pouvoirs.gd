@@ -841,7 +841,10 @@ func _observer(noeud: Node) -> void:
 	var id := noeud.get_instance_id()
 	var personnage: Personnage = noeud.personnage
 	_vies[id] = Vector2i(personnage.obtenir_pv(), personnage.obtenir_pv_max())
-	personnage.pv_change.connect(_sur_pv_ennemi.bind(id, str(noeud.donnees.get("famille", ""))))
+	var suivi := _sur_pv_ennemi.bind(id, str(noeud.donnees.get("famille", "")))
+	if personnage.pv_change.is_connected(suivi):
+		return  # sorti de la carte puis revenu : il est déjà suivi
+	personnage.pv_change.connect(suivi)
 	noeud.tree_exited.connect(func() -> void: _vies.erase(id))
 
 
