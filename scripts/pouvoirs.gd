@@ -661,9 +661,11 @@ func compter_une_fleche() -> bool:
 
 
 ## Plus grosse, en or, avec une traînée et un éclat à l'impact : on la reconnaît d'un
-## coup d'œil. À appeler avant de la poser dans la scène.
+## coup d'œil. Elle fait déjà le double, donc jamais de critique en plus. À appeler avant
+## de la poser dans la scène.
 func dorer(fleche: Node3D) -> void:
 	fleche.degats = roundi(fleche.degats * float(Styles.reglages()["fleche_doree"]["facteur"]))
+	fleche.critiquable = false
 	fleche.add_to_group("fleches_dorees")
 	fleche.ready.connect(func() -> void:
 		for maillage: MeshInstance3D in fleche.find_children("*", "MeshInstance3D", true, false):

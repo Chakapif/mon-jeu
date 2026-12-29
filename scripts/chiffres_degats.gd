@@ -4,7 +4,8 @@ extends CanvasLayer
 ## =============================================================================
 ## Système « chiffres_degats » (data/systemes.json), créé par main.gd. Il écoute le
 ## signal coup_donne de l'autoload Joueur, et ne fait que montrer. Réglages :
-## data/chiffres_degats.json.
+## data/chiffres_degats.json. Avec les styles et sans ce système (Jeanzantest), il
+## n'écrit que les coups critiques.
 ##
 ## Tout est dessiné par un seul nœud : un coup n'en crée aucun. Les chiffres
 ## viennent d'une réserve faite au départ ; vide, le plus ancien est repris.
@@ -53,6 +54,7 @@ class Chiffre:
 ## Taille choisie avec F1, tant que le jeu est ouvert. 0 : celle des données.
 static var taille_choisie := 0.0
 
+var seulement_les_critiques := not Catalogue.systeme_actif("chiffres_degats")
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
 
 var _reserve: Array[Chiffre] = []
@@ -92,6 +94,8 @@ func taille() -> float:
 
 
 func _sur_coup(cible: Node3D, sort: String, voulu: int, pris: int, evite: String, critique: bool) -> void:
+	if seulement_les_critiques and not critique:
+		return
 	var genre := "auto" if sort == COUP_AUTOMATIQUE else "sort"
 	var nombre := pris
 	var mot := ""

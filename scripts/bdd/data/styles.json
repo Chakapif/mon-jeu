@@ -101,18 +101,34 @@
 				0.85,
 				0
 			]
+		}
+	},
+	"_coiffes": "Le chapeau et la couronne. pour_cent : selon leur rareté. Autant de critique avec toute tenue, et autant de « bonus » en plus avec celle de leur style (Styles.avec_sa_tenue()). textes : la fin de leur description, selon ce qu'il porte.",
+	"coiffes": {
+		"pour_cent": {
+			"commun": 5,
+			"peu_commun": 6,
+			"rare": 8,
+			"epique": 11,
+			"legendaire": 15
 		},
-		"chapeau_magicien": {
-			"degats_magie": [
-				1.05,
-				0
-			]
+		"donne": {
+			"chapeau_magicien": {
+				"style": "mage",
+				"bonus": "degats_magie",
+				"tenue": "robe de magicien",
+				"dit": "dégâts magiques"
+			},
+			"couronne_elfe": {
+				"style": "elfe",
+				"bonus": "degats_arc",
+				"tenue": "cape d'elfe",
+				"dit": "dégâts à l'arc"
+			}
 		},
-		"couronne_elfe": {
-			"degats_arc": [
-				1.05,
-				0
-			]
+		"textes": {
+			"avec": "Ta {tenue} ajoute +{n} % de {dit}.",
+			"sans": "Avec une {tenue}, tu aurais aussi +{n} % de {dit}."
 		}
 	},
 	"_accessoires": "Le livre et l'anneau, en main gauche. pour_cent : selon leur rareté, plus doux que raretes.json, sinon le coup ultime viendrait trop vite. de_plus_avec_sa_tenue : points en plus avec la tenue de leur style. sens : 1 ajoute, -1 retire.",
@@ -138,11 +154,6 @@
 			}
 		}
 	},
-	"_bonus_selon_rarete": "Ceux-là donnent plus quand ils sont rares : leur pour cent est multiplié comme dans raretes.json, puis arrondi.",
-	"bonus_selon_rarete": [
-		"couronne_elfe",
-		"chapeau_magicien"
-	],
 	"_set": "Le bonus de set demande la tenue et une arme du même style. contre : ce qui multiplie les dégâts, selon la famille de l'ennemi. encaisse : une attaque mortelle de dragon ne prend que part_de_vie de la vie maximale, puis les suivantes ne touchent plus pendant repit_s (sauf le mur de feu).",
 	"contre": {
 		"guerrier": {

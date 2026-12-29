@@ -13,7 +13,7 @@ extends RefCounted
 ## recharge_melee, portee_melee, cadence_arc, incantation, rayon_magie,
 ## recharge_charge, degats_brutal, duree_geant, duree_pluie_fleches,
 ## portee_pluie_fleches, recharge_teleportation, nombre_meteores,
-## experience, temps_ultime.
+## experience, temps_ultime, critique (une chance, 0.08 : 8 %).
 
 const Calques := preload("res://scripts/calques.gd")
 const SYSTEME := "styles"
@@ -181,8 +181,15 @@ static func recharge(joueur: Node, capacite: Dictionary) -> float:
 	return duree
 
 
+## Vrai si une coiffe (« coiffes », styles.json) donne tout, avec la tenue de ce
+## [param style]. La seule condition : une carte qui s'en passerait se lirait ici.
+static func avec_sa_tenue(coiffe: Dictionary, style: String) -> bool:
+	return style == coiffe["style"]
+
+
 ## Le bonus d'un objet, sa rareté comprise si elle compte pour lui. Le livre et
-## l'anneau valent plus avec la tenue de leur [param style].
+## l'anneau valent plus avec la tenue de leur [param style], le chapeau et la couronne
+## y ajoutent des dégâts à leur critique.
 static func bonus_de(cle: String, style := "") -> Dictionary:
 	var id := sans_rarete(cle)
 	var rarete := str(Catalogue.obtenir_objet(cle).get("rarete", ""))
@@ -193,14 +200,15 @@ static func bonus_de(cle: String, style := "") -> Dictionary:
 		if style == fiche["style"]:
 			part += float(accessoires["de_plus_avec_sa_tenue"])
 		return {fiche["bonus"]: [1.0 + float(fiche["sens"]) * part / 100.0, 0]}
-	var bonus: Dictionary = reglages()["bonus"].get(id, {})
-	if not id in reglages()["bonus_selon_rarete"]:
-		return bonus
-	var facteur := float(Catalogue.obtenir_rarete(rarete).get("multiplicateur", 1.0))
-	var resultat := {}
-	for nom in bonus:
-		resultat[nom] = [1.0 + roundi((float(bonus[nom][0]) - 1.0) * 100.0 * facteur) / 100.0, bonus[nom][1]]
-	return resultat
+	var coiffes: Dictionary = reglages()["coiffes"]
+	if coiffes["donne"].has(id):
+		var coiffe: Dictionary = coiffes["donne"][id]
+		var part := float(coiffes["pour_cent"].get(rarete, 0.0)) / 100.0
+		var resultat := {"critique": [1.0, part]}
+		if avec_sa_tenue(coiffe, style):
+			resultat[coiffe["bonus"]] = [1.0 + part, 0]
+		return resultat
+	return reglages()["bonus"].get(id, {})
 
 
 ## [param base] modifiée par ce que [param joueur] porte, puis par ses cartes.
@@ -264,6 +272,10 @@ static func description(objet: Dictionary, style := "") -> String:
 	if not texte.contains("{"):
 		return texte
 	var cle: String = objet["id"]
+	var coiffe: Dictionary = reglages()["coiffes"]["donne"].get(sans_rarete(cle), {})
+	if not coiffe.is_empty():
+		var fin: String = reglages()["coiffes"]["textes"]["avec" if avec_sa_tenue(coiffe, style) else "sans"]
+		return texte.replace("{avec_sa_tenue}", fin.format(coiffe)).replace("{n}", nombre(bonus_de(cle, style)["critique"][1] * 100.0))
 	var son_style := str(reglages()["accessoires"]["donne"].get(sans_rarete(cle), {}).get("style", ""))
 	return texte.replace("{n}", _pour_cent(bonus_de(cle, style))).replace("{sien}", _pour_cent(bonus_de(cle, son_style)))
 
