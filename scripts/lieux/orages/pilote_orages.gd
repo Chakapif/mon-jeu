@@ -81,7 +81,8 @@ func jouer(delta: float) -> void:
 		_chercher_une_lance()
 
 
-# Il ne la plante que quand le gardien est pris dans son geste : sinon il en sortirait.
+# Il ne la plante que quand elle grésille et que le gardien est pris dans son geste : sinon il
+# en sortirait. En attendant, il se tient à distance.
 func _se_servir_de_la_lance(lui: Node3D) -> void:
 	var loin := _a_plat(lui.global_position - _heros.global_position).length()
 	if _lieu.sa_roche_est_fendue():
@@ -94,12 +95,32 @@ func _se_servir_de_la_lance(lui: Node3D) -> void:
 			if not lui.fait_quoi in [lui.Gardien.LEVE, lui.Gardien.LANCE] or lui._reste < 0.6:
 				_combat.lancer("blocage")
 		return
+	if not _elle_gresille():
+		if loin < 7.0:
+			_vers(_au_large(lui.global_position))
+		else:
+			_faire_face(lui.global_position)
+		return
 	if lui.fait_quoi in [lui.Gardien.LEVE, lui.Gardien.SOUFFLE] and loin < 5.5:
 		_appuyer()
 	elif loin > 4.5:
 		_vers(lui.global_position)
 	else:
 		_faire_face(lui.global_position)
+
+
+func _elle_gresille() -> bool:
+	return _lieu._prochaine <= 0.0
+
+
+# À l'écart de lui, sans sortir du cercle : au bord, il file de côté.
+func _au_large(de_lui: Vector3) -> Vector3:
+	var ici := _heros.global_position
+	var fuite := _a_plat(ici - de_lui).normalized()
+	var milieu := _a_plat(ici - _lieu.global_position)
+	if milieu.length() > 15.0:
+		fuite = (milieu.normalized().cross(Vector3.UP) - milieu.normalized() * 0.4).normalized()
+	return ici + fuite * 4.0
 
 
 func _chercher_une_lance() -> void:
@@ -154,7 +175,7 @@ func _sortir_des_coups(lui: Node3D) -> bool:
 		var travers := ecart.dot(cote)
 		sortie += cote * (signf(travers) if absf(travers) > 0.05 else 1.0) * (float(lui.coup["largeur_m"]) / 2.0 - absf(travers) + MARGE)
 	# La lance se plante avant de partir : il est pris dans son geste.
-	if _lieu._en_main() != null and not _lieu.sa_roche_est_fendue() and lui._reste > 0.5 \
+	if _lieu._en_main() != null and _elle_gresille() and not _lieu.sa_roche_est_fendue() and lui._reste > 0.5 \
 			and _a_plat(lui.global_position - _heros.global_position).length() < 5.5:
 		_appuyer()
 	_vers(sortie)

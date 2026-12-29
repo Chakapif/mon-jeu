@@ -2,6 +2,7 @@ extends Node3D
 ## =============================================================================
 ## nuage_orage.gd — Le nuage noir qui ne bouge jamais, au-dessus du cercle
 ## =============================================================================
+##     nuage.gronder()       il est chargé, et attend
 ##     nuage.luire()          la foudre tombe : il s'éclaire de l'intérieur
 ##     nuage.se_dechirer(6)   le gardien est tombé : il s'ouvre et s'efface
 ## Tous ses lobes se dessinent en une fois. Au-delà de « loin_m », il n'en reste que quelques
@@ -119,6 +120,12 @@ func luire() -> void:
 	_lueur = create_tween()
 	_lueur.tween_method(_eclairer, 1.6, 0.3, 0.08)
 	_lueur.tween_method(_eclairer, 1.1, 0.0, 0.45)
+
+
+## Prêt à frapper : à appeler à chaque image, il palpite de l'intérieur.
+func gronder() -> void:
+	if _lueur == null or not _lueur.is_running():
+		_eclairer(0.12 + 0.12 * sin(Time.get_ticks_msec() * 0.011) * sin(Time.get_ticks_msec() * 0.0037))
 
 
 func _eclairer(force: float) -> void:
