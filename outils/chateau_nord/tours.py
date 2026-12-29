@@ -117,7 +117,8 @@ def _entree(P):
 def _chocs_de_la_grande_tour(P):
 	Y = TERRASSE
 	P.choc("CollisionSocle", (0, .48, 0), (14.0, .96, 14.0))
-	P.choc("CollisionPerron", (0, .48, 7.4), (5.84, .96, .9))
+	# Il finit où commence la rampe des marches (donjon_ouvert.tscn) : plus loin, son arête arrête un squelette.
+	P.choc("CollisionPerron", (0, .48, 7.35), (5.84, .96, .8))
 	for s in (-1, 1):
 		P.choc("CollisionMur", (s * 6.3, (Y + .96) / 2, 0), (.6, Y - .96, 12.6))
 		P.choc("CollisionFace", (s * 4.15, (Y + .96) / 2, 6.3), (5.3, Y - .96, .6))

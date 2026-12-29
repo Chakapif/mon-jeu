@@ -53,7 +53,7 @@ PIECES = {
 DROIT, DEMI_TOUR = "1, 0, 0, 0, 1, 0, 0, 0, 1", "-1, 0, 0, 0, 1, 0, 0, 0, -1"
 VERS_EST, VERS_SUD = "0, 0, 1, 0, 1, 0, -1, 0, 0", "0, 0, -1, 0, 1, 0, 1, 0, 0"
 PROFIL = {"profil_m": "PackedVector2Array(0, 1.3, 1.4, 1.26, 1.5, 0.95, 6.2, 0.95)", "image_m": "3.0"}
-PORTE_DE_COTE = '{"arche_faite": true, "ouverture_m": [2.4, 3.4], "gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.18, "demi_passage_m": 1.25}'
+PORTE_DE_COTE = '{"arche_faite": true, "arche_m": -6.3, "ouverture_m": [2.4, 3.4], "gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.18, "demi_passage_m": 1.25}'
 GRANDE_PORTE = '{"ouverture_m": [3.0, 4.7], "gond_m": 1.55, "battant_m": 4.85, "recul_m": 2.7, "demi_passage_m": 2.75}'
 CREUX = {"deja_creux": "true"}
 
