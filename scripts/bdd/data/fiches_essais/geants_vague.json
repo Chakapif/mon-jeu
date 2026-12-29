@@ -1,0 +1,46 @@
+{
+	"id": "geants_vague",
+	"nom": "Un géant au hasard dans les vagues",
+	"description": "À partir de la vague 3, une vague sur deux ou trois amène un éléphant de guerre ou un infernal. On ne sait ni quand, ni lequel. Il prend la place de quatre squelettes : la vague a moins de monde, mais plus solide. L'éléphant arrive de loin, à pied ; l'infernal sort du cratère d'une météorite. Jamais deux géants dans la même vague.",
+	"ou": "Partout sur la carte d'essai, là où l'éléphant a la place. Dans une cour ou une forêt, les quatre squelettes viennent à sa place.",
+	"lieu": null,
+	"comment": "Entrée, puis /vague 3, et continuer. Pour en voir un tout de suite : /geant elephant ou /geant infernal, puis /vague 5.",
+	"trace": "\\[vagues\\] vague \\d+ : un géant",
+	"reglages": [
+		{
+			"nom": "Première vague où il peut venir",
+			"fichier": "scripts/bdd/data/geants_vague.json",
+			"cle": "premiere_vague"
+		},
+		{
+			"nom": "Chance par vague (0.4 = 4 fois sur 10)",
+			"fichier": "scripts/bdd/data/geants_vague.json",
+			"cle": "chance"
+		},
+		{
+			"nom": "Géants au plus dans une vague",
+			"fichier": "scripts/bdd/data/geants_vague.json",
+			"cle": "maximum"
+		},
+		{
+			"nom": "Squelettes qui restent toujours avec lui",
+			"fichier": "scripts/bdd/data/geants_vague.json",
+			"cle": "petits_au_moins"
+		},
+		{
+			"nom": "Vagues sans géant",
+			"fichier": "scripts/bdd/data/geants_vague.json",
+			"cle": "sauf_vagues"
+		},
+		{
+			"nom": "Quels géants, et combien de squelettes chacun remplace",
+			"fichier": "scripts/bdd/data/geants_vague.json",
+			"cle": "geants"
+		}
+	],
+	"etat": "jouable",
+	"issue": 352,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « geants_vague » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json. Il faut les vagues, et le système de chaque géant voulu.",
+	"noeud": "",
+	"systeme": "geants_vague"
+}
