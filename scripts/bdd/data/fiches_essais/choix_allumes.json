@@ -1,0 +1,15 @@
+{
+	"id": "choix_allumes",
+	"nom": "F1 : le choix en cours est allumé",
+	"description": "Dans le panneau F1, le choix en cours est doré avec un rond plein, les autres ont un rond vide. Une case cochée est un carré doré avec une coche, une case décochée un carré vide. Le panneau relit les vraies valeurs tant qu'il est ouvert : un réglage changé dans Échap > Options, ou /immortel écrit dans le chat, s'y voit aussi. Une case « Immortel » s'ajoute à côté d'« Invincible ».",
+	"ou": "F1, partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "F1 : regarder la taille des chiffres, la secousse et l'image, puis en changer. Écrire /immortel dans le chat, puis rouvrir F1.",
+	"trace": "\\[sécurité\\] Immortel .*, panneau F1",
+	"reglages": [],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Jamais : la carte de jeu n'a pas de panneau F1.",
+	"noeud": "",
+	"systeme": "choix_allumes"
+}

@@ -33,6 +33,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens qui contournent les arbres | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
+| F1 : le choix en cours est allumé | jouable |
 | Le dragon volant mort tombe par terre | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
@@ -616,6 +617,16 @@ Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs
 | Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
 | Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
 | Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+
+## F1 : le choix en cours est allumé
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Dans le panneau F1, le choix en cours est doré avec un rond plein, les autres ont un rond vide. Une case cochée est un carré doré avec une coche, une case décochée un carré vide. Le panneau relit les vraies valeurs tant qu'il est ouvert : un réglage changé dans Échap > Options, ou /immortel écrit dans le chat, s'y voit aussi. Une case « Immortel » s'ajoute à côté d'« Invincible ».
+
+- **Où** : F1, partout sur la carte d'essai.
+- **Comment l'essayer** : F1 : regarder la taille des chiffres, la secousse et l'image, puis en changer. Écrire /immortel dans le chat, puis rouvrir F1.
+- **Pour le mettre dans le jeu** : Jamais : la carte de jeu n'a pas de panneau F1.
 
 ## Le dragon volant mort tombe par terre
 
