@@ -25,7 +25,6 @@ signal depasse(oursin: int, conduite: Node3D)
 enum Etat { ATTEND, LANCE, ASPIRE, PARTI }
 
 const Cible := preload("res://scripts/boss_final/eau/cible_oursin.gd")
-const Kraken := preload("res://scripts/boss_final/eau/kraken.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const SOUS_LE_CENTRE := Vector3(0.0, -1.0, 0.0)  # une cible se vise un mètre au-dessus d'elle
 const GRANDIT_S := 0.5
@@ -66,7 +65,6 @@ class Elan:
 
 var places: Array = []       # [[courant, mètres], ...] : une par oursin
 var elans: Array[Elan] = []
-var _epine: StandardMaterial3D
 ## Vitesse du courant le plus fort, en mètres par seconde.
 var vitesse_courant := 25.0
 
@@ -347,23 +345,6 @@ func _remettre(rang: int) -> void:
 	_placer(rang, 0.0)
 	o.noeud.reset_physics_interpolation()
 	e.cible.reset_physics_interpolation()
-
-
-# Avec le vieux poulpe : la coque d'un vrai oursin et ses épines, dont le bout luit.
-func _modele() -> Node3D:
-	var apparence: Dictionary = Kraken.vieux_poulpe()
-	if apparence.is_empty():
-		return super()
-	var racine := Node3D.new()
-	var oursin: Node3D = (load(apparence["oursin"]) as PackedScene).instantiate()
-	oursin.scale = Vector3.ONE * float(apparence["oursin_echelle"])
-	racine.add_child(oursin)
-	for maille: MeshInstance3D in oursin.find_children("Epines*", "MeshInstance3D", true, false):
-		if _epine == null:
-			_epine = maille.get_active_material(0).duplicate()
-			_epine.disable_fog = true  # dans l'encre, on voit ses pointes de près
-		maille.material_override = _epine
-	return racine
 
 
 # Le coup se voit : une gerbe de bulles.
