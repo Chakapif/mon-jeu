@@ -46,7 +46,7 @@ func cracher(matiere: Dictionary, combien: int, rayon: Dictionary, gueules: Pack
 		Nuees.nuee(self, Nuees.ETINCELLES, Nuees.carre(), braises, teintes)]
 	_rayon = Rayon.new()
 	add_child(_rayon)
-	_rayon.allumer(rayon, teintes)
+	_rayon.allumer(rayon, matiere)
 	get_node("/root/Debug").noter("combat", "rayon de feu du dragon volant : %.1f s, tombe de %.0f m" % [duree, gueules[0].y - sols[0].y])
 
 

@@ -16,7 +16,8 @@ uniform float queue = 0.0;     // la part du trajet déjà quittée par le feu, 
 uniform float tete = 1.0;
 uniform float temps = 0.0;
 uniform float vitesse = 60.0;  // m/s
-uniform float energie = 1.5;
+uniform float energie = 1.4;
+uniform float blanc = 0.5;     // blancheur du cœur : basse pour un feu teinté, sinon c'est une lame de lumière
 uniform float pres_m = 5.0;    // plus près de la caméra que cela, il s'efface
 
 varying vec3 dehors;
@@ -58,13 +59,13 @@ void fragment() {
 	float n = gros.r * 0.55 + fin.b * 0.45;
 	float chaud = plein * 1.05 + (n - 0.5) * 0.9 * (1.0 - 0.45 * plein) - 0.12 * part;
 	float ici = smoothstep(0.12, 0.5, chaud);
-	// Le devant du feu qui n'a pas encore touché, et la fin qui quitte la gueule, sont effilochés.
-	ici *= tete < 1.0 ? smoothstep(tete, tete - 0.2, part + 0.15 * (n - 0.5)) : 1.0;
+	// Le devant du feu et la fin qui quitte la gueule sont effilochés : on ne voit jamais le tube coupé.
+	ici *= smoothstep(tete, tete - 0.22, part + 0.2 * (n - 0.4));
 	ici *= queue > 0.0 ? smoothstep(queue, queue + 0.2, part + 0.15 * (n - 0.5)) : 1.0;
 	ici *= smoothstep(pres_m * 0.3, pres_m, -vue.z);
 	vec3 feu = mix(teinte * 0.55, teinte * 1.2, smoothstep(0.2, 0.55, chaud));
 	feu = mix(feu, coeur * 1.15, smoothstep(0.5, 0.85, chaud));
-	feu = mix(feu, mix(coeur, vec3(1.0), 0.6) * 1.2, smoothstep(0.85, 1.1, chaud));
+	feu = mix(feu, mix(coeur, vec3(1.0), blanc) * 1.2, smoothstep(0.85, 1.1, chaud));
 	ALBEDO = feu * energie * ici;
 	ALPHA = ici * mix(0.55, 0.92, smoothstep(0.3, 0.8, chaud));
 }

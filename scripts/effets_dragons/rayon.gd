@@ -10,10 +10,13 @@ const TRANCHES := 24
 static var _tube: ArrayMesh
 
 
-## [param reglages] : « bouche_m » et « bout_m », ses rayons ; [param teintes] : « teinte », « coeur ».
-func allumer(reglages: Dictionary, teintes: Dictionary) -> void:
+## [param reglages] : « bouche_m » et « bout_m », ses rayons ; [param matiere] : celle du dragon.
+## Plus son feu est teinté, moins le cœur blanchit : le vert de Vorndrak reste vert.
+func allumer(reglages: Dictionary, matiere: Dictionary) -> void:
+	var teinter := float(matiere["teinter"])
 	mesh = tube()
-	material_override = Nuees.matiere(RAYON, teintes.merged(reglages))
+	material_override = Nuees.matiere(RAYON, {"teinte": Color(matiere["feu"]), "coeur": Color(matiere["coeur"]),
+		"blanc": 0.75 * (1.0 - teinter), "energie": lerpf(1.6, 1.05, teinter)}.merged(reglages))
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-60, -30, -60), Vector3(120, 60, 120))
 	visible = false

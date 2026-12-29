@@ -63,7 +63,7 @@ func _echantillons() -> void:
 		Nuees.nuee(self, shader, formes[shader], grains, {"temps": 0.5})
 	var rayon := Rayon.new()
 	add_child(rayon)
-	rayon.allumer({"bouche_m": 0.1, "bout_m": 0.2}, {})
+	rayon.allumer({"bouche_m": 0.1, "bout_m": 0.2}, {"teinter": 1.0, "feu": "ffffff", "coeur": "ffffff"})
 	rayon.tendre(Vector3.ZERO, Vector3(0.3, 0, 0), 0.5)
 	var tuile := PackedFloat32Array([0, 0.2, 0, 0.2, 0, 0, 0, 0, 0, 0, 0.2, 0.2, 0, 0, 0, 0])
 	Nuees.nuee(self, SILLON, QuadMesh.new(), tuile, {"part": 0.5, "terre": Nuees.TERRE, "herbe": Nuees.TERRE})
