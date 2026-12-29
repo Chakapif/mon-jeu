@@ -196,7 +196,7 @@ func _tester_les_routes(carte: Node, nature: Node, bouges: Dictionary) -> void:
 		if Arbres.est_un_arbre(corps, Arbres.ROCHER):
 			# Un souffle vient de haut : le rocher doit l'arrêter là où il est maintenant.
 			var pied := corps.global_position + Vector3.UP * 0.8
-			var arrete := bouges[c]["vers"] != Vector2.INF
+			var arrete: bool = bouges[c]["vers"] != Vector2.INF
 			for i in 8:
 				var de := pied + Vector3.BACK.rotated(Vector3.UP, TAU * i / 8.0) * 6.0 + Vector3.UP * 2.0
 				var touche := corps.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(de, pied))
