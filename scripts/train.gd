@@ -13,6 +13,7 @@ extends Node3D
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Tunnel := preload("res://scripts/tunnel.gd")
+const RouesEtBielles := preload("res://scripts/roues_et_bielles.gd")
 ## La part de la longueur entre le milieu d'une voiture et chacun de ses essieux.
 const ESSIEUX := 0.3
 
@@ -26,7 +27,7 @@ var _voitures: Array[Dictionary] = []  # {noeud, place, essieu}
 var _wagon: Node3D
 var _plancher := 0.0
 var _place_du_wagon := 0.0
-var _roues: Array[Dictionary] = []  # {noeud, repos, centre, rayon}
+var _roulements: Array[Dictionary] = []  # {pieces : RouesEtBielles, echelle}
 var _parcouru := 0.0
 var _formes: Array[CollisionShape3D] = []
 
@@ -77,11 +78,9 @@ func _installer(voiture: Node3D, fiche: Dictionary) -> Vector3:
 		taille = Vector3(fiche["corps_m"][0], fiche["corps_m"][1], fiche["corps_m"][2])
 	if fiche.has("coupe"):
 		_amenager(voiture, taille, float(fiche["plancher_m"]))
-	if fiche.has("roues"):
-		for piece: MeshInstance3D in modele.find_children(fiche["roues"], "MeshInstance3D", true, false):
-			var ici := piece.transform * piece.get_aabb()  # son origine n'est pas son axe
-			_roues.append({"noeud": piece, "repos": piece.transform, "centre": ici.get_center(),
-				"rayon": ici.size.y / 2.0 * echelle})
+	var pieces := RouesEtBielles.new(modele, fiche.get("roues", "Roue*"))
+	if not pieces.est_vide():
+		_roulements.append({"pieces": pieces, "echelle": echelle})
 	if fiche.has("cheminee"):
 		var ou: Array = fiche["cheminee"]
 		var fumee := _vapeur()
@@ -201,13 +200,17 @@ func placer(voie: Curve3D, milieu: float) -> void:
 		voiture["noeud"].transform = Transform3D(Basis.looking_at((avant - arriere) * sens), (avant + arriere) / 2.0)
 
 
-## Fait tourner les roues : [param metres] parcourus vers le bout de la voie.
+## Fait tourner les roues et les bielles : [param metres] parcourus vers le bout de la voie.
 func rouler(metres: float) -> void:
 	_parcouru += metres * sens
-	for roue in _roues:
-		var tour := Basis(Vector3.BACK, _parcouru / float(roue["rayon"]))
-		var centre: Vector3 = roue["centre"]
-		roue["noeud"].transform = Transform3D(tour, centre - tour * centre) * roue["repos"]
+	for roulement in _roulements:
+		roulement["pieces"].placer(_parcouru / float(roulement["echelle"]))
+
+
+## Pour le journal de partie : ce qui bouge sous le train.
+func mecanique() -> String:
+	var comptes: Array = _roulements.map(func(roulement: Dictionary) -> String: return roulement["pieces"].resume())
+	return "rien ne tourne" if comptes.is_empty() else " ; ".join(comptes)
 
 
 ## Du milieu du train à ses deux extrémités : vers le bout de la voie, vers son début.

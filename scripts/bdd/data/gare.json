@@ -17,7 +17,7 @@
 		"chauffeur_cap_deg": -90,
 		"descente": [100.0, 42.0]
 	},
-	"_train": "Les voitures, de la tête à la queue. echelle ; tourne_deg : pour mettre l'avant du modèle vers -Z ; roues : les pièces qui tournent ; cheminee : d'où sort la fumée (à droite, en haut, en arrière, m) ; plancher_m : la hauteur où se tient le voyageur, dans un seul wagon ; coupe : le haut à enlever, dans le modèle. place_m et corps_m : du milieu du train au zéro du modèle, et la taille de ce qui bute ; sans eux, tout se mesure. rails : le modèle des rails d'une impasse. Une boucle a ses propres rails : ecartement_m, d'un rail à l'autre. Carte d'essai : PROVISOIRE, les anciens modèles, un quart plus petits pour ses virages de 13 m, en attendant le train que l'utilisateur choisira.",
+	"_train": "Les voitures, de la tête à la queue. echelle ; tourne_deg : pour mettre l'avant du modèle vers -Z ; roues : le nom des pièces qui tournent, si ce n'est pas « Roue… » (les bielles suivent seules, par leur nom : roues_et_bielles.gd) ; cheminee : d'où sort la fumée (à droite, en haut, en arrière, m) ; plancher_m : la hauteur où se tient le voyageur, dans un seul wagon ; coupe : le haut à enlever, dans le modèle. place_m et corps_m : du milieu du train au zéro du modèle, et la taille de ce qui bute ; sans eux, tout se mesure. rails : le modèle des rails d'une impasse. Une boucle a ses propres rails : ecartement_m, d'un rail à l'autre. Carte d'essai : PROVISOIRE, les anciens modèles, un quart plus petits pour ses virages de 13 m, en attendant le train que l'utilisateur choisira.",
 	"train": {
 		"rails": "res://assets/quaternius/train/rail.glb",
 		"attelage_m": 0.0,
