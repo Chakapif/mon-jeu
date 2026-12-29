@@ -8,6 +8,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const Gare := preload("res://scripts/gare.gd")
 const Train := preload("res://scripts/train.gd")
+const Voie := preload("res://scripts/voie.gd")
 
 var _echecs := 0
 var _carte: Node3D
@@ -79,14 +80,13 @@ func _tester_la_porte() -> void:
 		ouvert.append(_libre(Vector3(x, 1.5, 26.0), Vector3(x, 1.5, 34.0)))
 	_verifier(ouvert == [false, true, true, true, false], "2,4 m de passage, le mur est plein à côté %s" % [ouvert])
 	_verifier(not _libre(Vector3(93.7, 4.0, 26.0), Vector3(93.7, 4.0, 34.0)), "et au-dessus")
-	_verifier(_genants(Vector3(94.0, 1.6, 33.6), Vector3(12.0, 2.4, 4.6)).is_empty()
-		and _genants(Vector3(97.0, 3.0, 48.5), Vector3(10.0, 5.0, 25.0)).is_empty(),
-		"rien du décor devant la porte ni sur le quai %s %s" % [_genants(Vector3(94.0, 1.6, 33.6), Vector3(12.0, 2.4, 4.6)),
-			_genants(Vector3(97.0, 3.0, 48.5), Vector3(10.0, 5.0, 25.0))])
+	var devant := _genants(Vector3(94.0, 1.6, 36.8), Vector3(5.0, 2.4, 9.5))
+	var dessus := _genants(Vector3(83.5, 3.8, 38.3), Vector3(14.0, 5.0, 7.4))
+	_verifier(devant.is_empty() and dessus.is_empty(), "rien du décor devant la porte ni sur le quai %s %s" % [devant, dessus])
 	await _de_la_cour_au_quai()
 
 
-# À pied, touche « avancer » tenue.
+# À pied, touche « avancer » tenue : tout droit par la porte, puis à droite, vers le quai.
 func _de_la_cour_au_quai() -> void:
 	_heros.get_node("CombatJoueur").intouchable = true
 	_heros.global_position = Vector3(93.7, 0.5, 20.0)
@@ -95,7 +95,9 @@ func _de_la_cour_au_quai() -> void:
 	_heros.camera_rig.rotation.y = PI
 	await _images()
 	Input.action_press("avancer")
-	var arrive := await _jusqu_a(func() -> bool: return _heros.global_position.z > 40.0, 12.0)
+	await _jusqu_a(func() -> bool: return _heros.global_position.z > 38.0, 12.0)
+	_heros.camera_rig.rotation.y = PI / 2.0
+	var arrive := await _jusqu_a(func() -> bool: return _heros.global_position.x < 88.0, 12.0)
 	Input.action_release("avancer")
 	await _images(20)
 	_verifier(arrive and absf(_heros.global_position.y - Gare.HAUT_DU_QUAI) < 0.15,
@@ -148,11 +150,17 @@ func _genants(milieu: Vector3, taille: Vector3) -> Array:
 func _tester_la_voie() -> void:
 	print("\n-- La voie --")
 	var genants := {}
-	for i in range(0, 164, 4):
+	for i in range(0, int(_gare._longueur), 4):
 		var rail: Vector3 = _gare._voie.sample_baked(float(i))
 		for nom: String in _genants(rail + Vector3.UP * 2.75, Vector3(4.6, 5.0, 4.0)):
-			genants["%s z=%.0f" % [nom, rail.z]] = true
+			genants["%s x=%.0f z=%.0f" % [nom, rail.x, rail.z]] = true
 	_verifier(genants.is_empty(), "rien sur le passage du train %s" % [genants.keys()])
+	var train: Train = _gare.train
+	_verifier(train.devant_m + train.derriere_m < Gare.GALERIE - 3.0, "le train entier tient dans la galerie")
+	_verifier(train.place_du_voyageur().distance_to(Gare.DESCENTE) < 5.0, "à l'arrêt, son wagon est contre le quai")
+	# On passe la voie à pied : les bords du talus ne sont pas plus raides que ce qu'on monte.
+	var bord: Vector2 = Voie.TALUS[1] - Voie.TALUS[0]
+	_verifier(absf(bord.angle()) < _heros.floor_max_angle, "le talus se passe à pied (%.0f degrés)" % rad_to_deg(bord.angle()))
 
 
 func _tester_le_chauffeur(nom: String) -> void:
@@ -217,11 +225,21 @@ func _tester_les_refus() -> void:
 	_verifier(_gare.empechement() == "", "les vagues arrêtées, il peut partir")
 
 
+# Il part, le héros descend en route, et le train finit sa boucle : jamais en arrière.
 func _tester_l_aller_retour() -> void:
 	print("\n-- Départ, puis Espace --")
 	var combat := _heros.get_node("CombatJoueur")
 	var personnage: Personnage = root.get_node("Joueur").personnage
 	_heros.camera_rig.rotation.y = 0.0
+	var recule := [0]
+	var avant := [_nez()]
+	var suivre := func() -> void:
+		# Au fond de la galerie il passe d'un bout de la boucle à l'autre : ce n'est pas rouler.
+		var pas := _nez() - (avant[0] as Vector3)
+		if pas.length() > 0.001 and pas.length() < 2.0 and pas.dot(_gare.train._voitures[0]["noeud"].global_basis.z) > 0.0:
+			recule[0] += 1
+		avant[0] = _nez()
+	physics_frame.connect(suivre)
 	_gare.partir(_gare.reglages["destinations"][0])
 	await _images(60)
 	var train: Train = _gare.train
@@ -235,16 +253,47 @@ func _tester_l_aller_retour() -> void:
 	await _images(20)
 	Input.action_release("avancer")
 	_verifier(_heros.global_position.distance_to(train.place_du_voyageur()) < 0.3, "il ne peut pas marcher hors du wagon")
+	var vue: float = _heros.camera_rig.rotation.y
+	var cap := train.cap()
+	await _jusqu_a(func() -> bool: return _gare._milieu > Gare.AU_QUAI + 40.0, 20.0)
+	_verifier(absf(angle_difference(cap, train.cap())) > 0.5
+		and absf(angle_difference(_heros.camera_rig.rotation.y - vue, train.cap() - cap)) < 0.05, "la vue tourne avec le wagon")
+	_espace()
+	await _images(2)
+	_verifier(_gare.etat == Gare.Etat.FREINAGE, "Espace : le train freine")
+	var descendu := await _jusqu_a(func() -> bool: return _gare.etat == Gare.Etat.A_VIDE, 10.0)
+	await _images(30)
+	_verifier(descendu and not combat.intouchable and _heros.is_physics_processing() and not _heros.has_meta(Gare.A_BORD),
+		"le héros descend, et redevient comme avant")
+	_verifier(_heros.is_on_floor(), "debout au bord de la voie %s" % _heros.global_position)
+	_verifier(_gare.empechement() != "", "le train est reparti sans lui : « %s »" % _gare.empechement())
+	var rentre := await _jusqu_a(func() -> bool: return _gare.etat == Gare.Etat.A_QUAI, 60.0)
+	physics_frame.disconnect(suivre)
+	_verifier(rentre and is_equal_approx(_gare._milieu, Gare.AU_QUAI), "il finit son tour et revient à quai")
+	_verifier(recule[0] == 0, "la locomotive devant, du départ au retour (%d images en arrière)" % recule[0])
+
+	print("\n-- Espace trop tard --")
+	_heros.global_position = Gare.DESCENTE
+	await _images()
+	_messages.clear()
+	_gare._temps += float(_gare.reglages["apres_un_coup_s"])
+	_gare.partir(_gare.reglages["destinations"][0])
+	_gare._poser_a(_gare._longueur - Gare.GALERIE - _gare.train.devant_m - 1.0)
+	_gare._vitesse = float(_gare.reglages["vitesse_m_s"])
+	_espace()
+	await _images(1)
+	_verifier(_gare.etat == Gare.Etat.DEPART and _messages.size() == 2, "devant la galerie, on ne descend plus : %s" % [_messages])
+	_gare._debarquer(Gare.DESCENTE)
+	_gare.etat = Gare.Etat.A_VIDE
+	await _jusqu_a(func() -> bool: return _gare.etat == Gare.Etat.A_QUAI, 60.0)
+
+
+func _nez() -> Vector3:
+	return _gare.train._voitures[0]["noeud"].global_position
+
+
+func _espace() -> void:
 	var saut := InputEventAction.new()
 	saut.action = "sauter"
 	saut.pressed = true
 	root.push_input(saut)
-	await _images(2)
-	_verifier(_gare.etat == Gare.Etat.RETOUR, "Espace : le train fait demi-tour")
-	var rentre := await _jusqu_a(func() -> bool: return _gare.etat == Gare.Etat.A_QUAI, 20.0)
-	await _images(20)
-	_verifier(rentre and is_equal_approx(_gare._milieu, Gare.AU_QUAI), "il s'arrête à sa place")
-	_verifier(not combat.intouchable and _heros.is_physics_processing() and not _heros.has_meta(Gare.A_BORD),
-		"le héros redevient comme avant")
-	_verifier(_heros.is_on_floor() and absf(_heros.global_position.y - Gare.HAUT_DU_QUAI) < 0.15,
-		"debout sur le quai %s" % _heros.global_position)
