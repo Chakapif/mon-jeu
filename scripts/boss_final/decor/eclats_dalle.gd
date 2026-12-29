@@ -6,6 +6,7 @@ extends Node3D
 ## bas du monde. Un corps très lourd qui se pose sur un îlot en fait partir aussi, d'en dessous.
 ## Réglages : « sol » dans decor.json.
 
+const Roche := preload("res://scripts/effets_zone/roche.gd")
 const PAR_MORCEAU := 6
 const LOURD := 0.6        # la vitesse qu'un corps donne à l'îlot, en m/s : à partir de là, il en casse
 const AUTOUR_M := 5.0
@@ -18,12 +19,12 @@ var _tour := 0
 func _init(dalle: Node3D, reglages: Dictionary) -> void:
 	_dalle = dalle
 	name = "Eclats"
-	var pierre := StandardMaterial3D.new()
-	pierre.albedo_color = Color(str(reglages["couleur_roche"])).lightened(0.12)
-	pierre.roughness = 1.0
-	var caillou := PrismMesh.new()
-	caillou.size = Vector3(0.22, 0.3, 0.14)
-	caillou.material = pierre
+	var pierre := ShaderMaterial.new()
+	pierre.shader = preload("res://scripts/boss_final/decor/caillou.gdshader")
+	pierre.set_shader_parameter("roche", Color(str(reglages["couleur_roche"])))
+	var petits := Curve.new()  # aucun ne disparaît d'un coup
+	for point: Vector2 in [Vector2(0.0, 1.0), Vector2(0.75, 1.0), Vector2(1.0, 0.0)]:
+		petits.add_point(point)
 	for i in 3:  # trois chutes peuvent se suivre de près
 		var gerbe := CPUParticles3D.new()
 		gerbe.emitting = false
@@ -31,15 +32,17 @@ func _init(dalle: Node3D, reglages: Dictionary) -> void:
 		gerbe.explosiveness = 0.8
 		gerbe.lifetime = 1.6
 		gerbe.amount = int(reglages["eclats_max"])
-		gerbe.mesh = caillou
+		gerbe.mesh = Roche.bloc(i)
+		gerbe.material_override = pierre
 		gerbe.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 		gerbe.direction = Vector3.UP
 		gerbe.spread = 70.0
 		gerbe.initial_velocity_min = 0.5
 		gerbe.initial_velocity_max = 3.2
 		gerbe.gravity = Vector3.DOWN * 14.0
-		gerbe.scale_amount_min = 0.3
-		gerbe.scale_amount_max = 1.4
+		gerbe.scale_amount_min = 0.05
+		gerbe.scale_amount_max = 0.38
+		gerbe.scale_amount_curve = petits
 		gerbe.angle_min = -180.0
 		gerbe.angle_max = 180.0
 		gerbe.angular_velocity_min = -300.0

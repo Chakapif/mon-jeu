@@ -60,7 +60,9 @@ void fragment() {
 			NORMAL *= sign(dot(NORMAL, -VERTEX));
 		}
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bosse.xy, 0.0, 0.0)).xyz * 0.7);
-		ALBEDO = couleur_roche * (0.35 + 27.0 * dot(texture(roche, p * 0.42).rgb, vec3(1.0)));  // l'image est très sombre
+		// Ce rendu ne convertit les couleurs qu'après fragment() : l'image se lit telle quelle, et la
+		// somme de ses trois couleurs va de 0,26 à 0,46. La borne garde la roche noire.
+		ALBEDO = couleur_roche * clamp(2.8 * dot(texture(roche, p * 0.42).rgb, vec3(1.0)) - 0.15, 0.25, 1.4);
 		float veine = texture(bruit, vec2(ici.x + ici.z, ici.y) * vec2(0.09, 0.07)).b;
 		float fente = smoothstep(0.022, 0.004, abs(veine - 0.5)) * exp(ici.y * 0.45);
 		ALBEDO *= 1.0 - 0.7 * fente;
@@ -78,8 +80,10 @@ void fragment() {
 		vec4 autour = vec4(distance_au_vide(m - vec2(e, 0.0)), distance_au_vide(m + vec2(e, 0.0)),
 			distance_au_vide(m - vec2(0.0, e)), distance_au_vide(m + vec2(0.0, e)));
 		vec2 fuite = vec2(autour.x - autour.y, autour.z - autour.w) / (2.0 * e);
-		// Rien que du vide tout autour : ce morceau est tombé, seul son tour luit encore.
+		// Rien que du vide tout autour : ce morceau est tombé, seul son tour luit encore, un peu.
+		float luit = 1.0;
 		if (tombe_depuis > 0.0) {
+			luit = 0.35 * exp(-2.0 * tombe_depuis);
 			d = UV2.y;
 			fuite = vec2(0.0);
 		} else if (d + dot(autour, vec4(1.0)) < 0.01) {
@@ -107,7 +111,7 @@ void fragment() {
 		float brut = 0.14 + 0.35 * smoothstep(0.1, 0.6, c.r) + 0.35 * (1.0 - c.g);
 		float casse = d + (0.5 - brut) * 0.34;
 		EMISSION = couleur_vide * (0.05 * fente + 0.10 * cede * (1.0 - fente) * clair) + lueur * 0.25 * c.b
-			+ couleur_bord * force_bord * (smoothstep(0.20, 0.05, casse) * (0.30 + 0.90 * brut) + exp(-d * 4.5) * 0.20);
+			+ couleur_bord * force_bord * luit * (smoothstep(0.20, 0.05, casse) * (0.30 + 0.90 * brut) + exp(-d * 4.5) * 0.20);
 		// Il va tomber : ses joints s'ouvrent, violets, et un fil de braise en fait le tour.
 		if (allume > 0.0) {
 			float loin = UV2.y + 0.05 * (c.g - 0.5);

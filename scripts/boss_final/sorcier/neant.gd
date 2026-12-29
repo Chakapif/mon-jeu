@@ -87,10 +87,20 @@ func _frapper_rayon() -> void:
 
 func _annoncer_sceau() -> void:
 	_marque = eclairer_la_visee(float(reglages["sceau"]["rayon"]))
-	var anneau := TorusMesh.new()
-	anneau.inner_radius = 0.8
-	anneau.outer_radius = 1.0
-	_signe = dessiner(anneau, EffetZone.couleur_du_geste("parer"))
+	var anneau := CylinderMesh.new()
+	anneau.top_radius = 1.0
+	anneau.bottom_radius = 1.0
+	anneau.height = 0.42       # les signes y gardent leur forme
+	anneau.radial_segments = 48
+	anneau.cap_top = false
+	anneau.cap_bottom = false
+	_signe = dessiner(anneau, Color.WHITE)
+	var lumiere := ShaderMaterial.new()
+	lumiere.shader = preload("res://scripts/boss_final/sorcier/sceau.gdshader")
+	lumiere.set_shader_parameter("gravure", preload("res://assets/boss_final/neant/gravure.png"))
+	lumiere.set_shader_parameter("lumiere", EffetZone.couleur_du_geste("parer"))
+	lumiere.set_shader_parameter("vif", EffetZone.couleur_du_geste("parer", "vif"))
+	_signe.material_override = lumiere
 	_suivre_sceau(0.0, 0.0)
 	sorcier.jouer("sort")
 
