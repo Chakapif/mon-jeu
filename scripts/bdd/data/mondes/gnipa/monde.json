@@ -1,0 +1,33 @@
+{
+	"_": "Gnipa, le monde de glace (scripts/mondes/gnipa.gd). Mètres, secondes, degrés. x vers l'est, z vers le sud, 0,0 au milieu du fjord. Tout est provisoire.",
+	"terrain": { "centre": [0, 0], "cote_m": 320, "pas_m": 1.0, "_zone": "Où marchent les ennemis : coin x, y, z, puis largeur, hauteur, longueur.", "zone_des_chemins": [-56, 2, -112, 112, 48, 246] },
+	"_chaine": "La grande chaîne du décor : de, à, creux au milieu (m). taille 1 : un maillon de 2,7 m.",
+	"chaine": { "taille": 1.0, "portees": [[[-62, 66, -34], [0, 27, -104], 9.0], [[0, 27, -104], [58, 58, -66], 5.0]] },
+	"_lueurs_caverne": "Lumières rouges au fond de la caverne (m).",
+	"lueurs_caverne": [ { "x": -2.5, "y": 20.4, "z": -108, "couleur": "#ff8433", "force": 13.0, "portee": 18 }, { "x": 2, "y": 20.6, "z": -121, "couleur": "#ff7a2e", "force": 15.0, "portee": 24 } ],
+	"_regle": "Sur la glace bleue, ce qui est poussé part « glisse » fois plus loin (sorts, chocs, coups). Projeté contre une pierre ou une paroi en glissant, un ennemi perd « choc_part » de sa vie maximale, en plus d'être étourdi (controles.json). Dans une crevasse, un ennemi meurt et le héros perd « crevasse_part » de sa vie, remis au bord ; jamais au point d'en mourir.",
+	"regle": { "glisse": 3.0, "choc_part": 0.25, "crevasse_part": 0.2, "crevasse_y": -5.0 },
+	"message": "Sur la glace bleue, tout ce qu'on pousse part trois fois plus loin.",
+	"_ennemis": "Peu nombreux et solides : vie et force multiplient la fiche de pnjs.json. groupe : le journal note quand un groupe entier est vaincu.",
+	"ennemis": [
+		{ "groupe": "fjord", "id": "squelette_hache", "x": -5, "z": 27, "vie": 2.2, "force": 1.3 },
+		{ "groupe": "fjord", "id": "squelette_hache_bouclier", "x": 6, "z": 22, "vie": 2.2, "force": 1.3 },
+		{ "groupe": "crevasses", "id": "squelette_guerrier", "x": -12, "z": -9, "vie": 2.4, "force": 1.4 },
+		{ "groupe": "crevasses", "id": "squelette_hache", "x": 10, "z": -10, "vie": 2.4, "force": 1.4 },
+		{ "groupe": "montee", "id": "squelette_hache_bouclier", "x": -4, "z": -36, "vie": 3.0, "force": 1.5 },
+		{ "groupe": "montee", "id": "squelette_bretteur", "x": 4, "z": -38, "vie": 3.0, "force": 1.5 }
+	],
+	"_mort_assis": "Le mort du navire : il dit une phrase par clic, dans l'ordre, puis recommence à « reprend_a ».",
+	"mort_assis": {
+		"portee_m": 3.5,
+		"duree_s": 6.0,
+		"reprend_a": 3,
+		"phrases": [
+			"Approche. Le feu ne me réchauffe plus, il peut servir à un autre.",
+			"Nous étions trente à la rame. La glace s'est refermée en une nuit.",
+			"La chaîne que tu vois là-haut ne retient pas la montagne. Elle retient ce qui dort dessous.",
+			"On ne tue pas une bête pareille au fer. On la fait tourner autour des six pierres, jusqu'à ce que sa chaîne la tienne.",
+			"Quand la chaîne se tendra, passe derrière une pierre. Ne cours pas vers la porte."
+		]
+	}
+}
