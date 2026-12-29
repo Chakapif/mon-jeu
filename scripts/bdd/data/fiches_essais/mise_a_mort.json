@@ -30,7 +30,7 @@
 	],
 	"etat": "jouable",
 	"issue": 130,
-	"passer_au_jeu": "Mettre \"mise_a_mort\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi \"combats_dynamiques\", pour qu'un dash coupe le geste.",
+	"passer_au_jeu": "Mettre \"mise_a_mort\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json.",
 	"noeud": "",
 	"systeme": "mise_a_mort"
 }
