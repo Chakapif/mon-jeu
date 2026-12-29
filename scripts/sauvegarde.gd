@@ -20,8 +20,8 @@ extends Node
 ## Le fichier sépare deux choses :
 ##   "partie" : la partie en cours (position, personnage, sac, quêtes) ;
 ##   "compte" : ce qui reste d'une partie à l'autre, même quand la mort fait tout
-##              perdre : le coffre personnel, les arbres de talents. Le reste
-##              est recopié tel quel à chaque écriture.
+##              perdre : le coffre personnel, les arbres de talents, les fantômes
+##              (registre_fantomes.gd). Le reste est recopié tel quel à chaque écriture.
 ## Sac et coffre s'écrivent ensemble : un objet passé de l'un à l'autre n'est
 ## jamais enregistré deux fois, ni perdu.
 ##
@@ -47,6 +47,7 @@ const Joueur := preload("res://scripts/joueur.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const Fantomes := preload("res://scripts/registre_fantomes.gd")
 
 const CHEMIN_SAUVEGARDE := "user://sauvegarde.json"
 
@@ -214,10 +215,13 @@ func manche() -> int:
 ## À la mort : remplace la partie écrite par une partie neuve, au point
 ## [param depart], si le réglage le demande, et le dit. Fermer le jeu ensuite n'y
 ## change rien. Rien n'est plus écrit jusqu'à recommencer(). Le Joueur en mémoire
-## garde ses valeurs : l'écran de fin les montre.
-func perdre_la_partie(depart: Vector3) -> bool:
+## garde ses valeurs : l'écran de fin les montre. [param lieu] : là où il est tombé,
+## son fantôme y attendra.
+func perdre_la_partie(depart: Vector3, lieu := Vector3.INF) -> bool:
 	if not tout_perdu():
 		return false
+	var compte_d_avant := compte.duplicate()
+	Fantomes.retenir(compte, get_node("/root/Joueur"), lieu)  # s'écrit avec la partie neuve
 	if actif:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
@@ -230,6 +234,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		neuf.free()
 		if not ecrite:
 			au_sol = jetes
+			compte = compte_d_avant
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
@@ -248,9 +253,10 @@ func _remplacer_le_secours() -> void:
 # La partie relue a été quittée en plein combat final : tout est perdu, comme à toute
 # mort sur la carte d'essai, la seule où ce combat existe. Le jeu coupé entre-temps,
 # le fichier garde sa marque et rien n'y échappe.
-func _payer_la_mort(joueur: Joueur) -> void:
+func _payer_la_mort(joueur: Joueur, lieu: Vector3) -> void:
 	mort_en_quittant = true
 	get_node("/root/Debug").noter("boss final", "combat quitté en route : c'est une mort")
+	Fantomes.retenir(compte, joueur, lieu)
 	joueur.noter_tout_perdu()
 	joueur.reinitialiser()
 	au_sol = []
@@ -348,7 +354,7 @@ func demarrer() -> void:
 		# Mort enregistrée : retour au départ.
 		_position_relue = null if resultat["mort"] or resultat["quitter_tue"] else resultat["position"]
 		if resultat["quitter_tue"]:
-			_payer_la_mort(joueur)
+			_payer_la_mort(joueur, resultat["position"])
 	elif resultat["existe"] and FileAccess.file_exists(chemin):
 		actif = false  # ne surtout pas écraser ce qu'on n'a pas pu déplacer
 		push_warning("sauvegarde.gd : sauvegarde illisible et impossible à déplacer, rien ne sera écrit")

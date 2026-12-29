@@ -76,6 +76,7 @@
 	"deux_qualites": false,
 	"caracteristiques": false,
 	"murs_cassables": false,
+	"ton_fantome": false,
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,
