@@ -10,7 +10,7 @@ const MeteoreDuHeros := preload("res://scripts/meteore_du_heros.gd")
 const FICHE_ULTIMES := "res://scripts/bdd/data/fiches_essais/ultimes_talents.json"
 const ULTIMES := {"geant": "geant_chevalier", "pluie_fleches": "pluie_fleches_elfe", "pluie_meteores": "pluie_meteores_mage"}
 const Explosion := preload("res://scripts/explosion.gd")
-const REGLE := "res://scripts/regle_ultimes.gd"
+const RegleUltimes := preload("res://scripts/regle_ultimes.gd")
 ## Arme, coup ultime, distance de la cible, secondes jusqu'à son dernier coup, sorts de base.
 const PUISSANCES := [["arc", "pluie_fleches_elfe", 9.0, 9.0, ["coup_puissant"]], ["baton", "pluie_meteores_mage", 12.0, 7.5, ["boule_de_feu", "foudre"]],
 	["epee", "geant_chevalier", 2.0, 10.0, ["coup_puissant"]]]
@@ -352,11 +352,11 @@ func _le_cercle() -> void:
 		"il bouge : tout s'annule, sans rien payer")
 
 
-# --- Ce qu'ils valent (regle_ultimes.gd) ----------------------------------------------------------
+# --- Ce qu'ils valent (force_des_sorts.json) ----------------------------------------------------------
 
-# Douze secondes d'attaques normales, puis le coup ultime, sur la même cible qui ne meurt pas.
+# D'abord des attaques normales pendant 12 s, puis le coup ultime, sur la même cible qui ne meurt pas.
 func _puissance() -> void:
-	print("-- Ce que vaut un coup ultime, en secondes d'attaques normales --")
+	print("-- Ce que vaut un coup ultime, à côté des attaques normales --")
 	for cas: Array in PUISSANCES:
 		await _armer(cas[0])
 		var vise := _poser(_face_a_lui(cas[2]))
@@ -378,9 +378,15 @@ func _puissance() -> void:
 		var fiche := Catalogue.obtenir_capacite(cas[1])
 		print("MESURE %s : attaques normales %.0f par seconde ; coup ultime %.0f en %.1f s, soit %.0f par seconde ; il vaut %.1f s d'attaques normales" % [
 			fiche["nom"], normal, gagne, fiche["duree"], gagne / float(fiche["duree"]), gagne / maxf(normal, 1.0)])
-		if ResourceLoader.exists(REGLE):
-			var secondes: float = load(REGLE).nombres()["secondes"]
-			_verifier(gagne / normal > secondes * 0.7 and gagne / normal < secondes * 1.5, "%s : à peu près %.0f s d'attaques normales (%.1f)" % [fiche["nom"], secondes, gagne / normal])
+		# Un critique ou un météore de plus : la mesure ne tombe pas juste.
+		var voulu := normal * 10.0 * (float(fiche["facteur_degats"]) - 1.0) if cas[1] == "geant_chevalier" else _en_tout(cas[1])
+		_verifier(gagne > voulu * 0.7 and gagne < voulu * 1.6, "%s : %.0f, pour %.0f attendus" % [fiche["nom"], gagne, voulu])
+
+
+# Ce que son pourcentage annonce, sur un seul ennemi.
+func _en_tout(id: String) -> float:
+	var c: Dictionary = _donnees.capacite(id)
+	return float(_donnees.degats_du_sort(int(c["degats"]), c, _combat.bonus_degats) * RegleUltimes.coups(c))
 
 
 # Ce que perd [param vise] en tant de secondes, tout lancé dès que c'est prêt.
@@ -412,7 +418,6 @@ func _tenir_en_place(vise: Node3D, secondes: float) -> void:
 # La cible choisie prend tout ; les autres, une part, et tous ensemble pas plus que la limite.
 func _contre_un_groupe() -> void:
 	print("-- Contre un groupe --")
-	var regle: GDScript = load(REGLE)
 	for degres: Array in [[0.0, 15.0, -15.0], [0.0, 8.0, -8.0, 16.0, -16.0, 24.0, -24.0, 31.0]]:
 		await _armer("arc")
 		var tous: Array = degres.map(func(d: float) -> Node3D: return _poser(_face_a_lui(9.0, d)))
@@ -420,7 +425,7 @@ func _contre_un_groupe() -> void:
 		_joueur.get_node("Ciblage").choisir(tous[1])
 		_combat.lancer("pluie_fleches_elfe")
 		await _secondes(4.2)
-		var part: float = regle.part_d_un_autre(tous.size() - 1)
+		var part: float = RegleUltimes.part_d_un_autre(tous.size() - 1)
 		var plein := float(_perdus(tous[1]))
 		var autres := 0.0
 		for e: Node3D in tous:

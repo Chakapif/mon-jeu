@@ -10,7 +10,7 @@ extends "res://scripts/ultimes.gd"
 ##                        ennemi du cône, jamais plus : seul face à un boss, elle ne fait
 ##                        pas trois fois plus mal ;
 ##                        ni autre attaque ni autre sort, mais il court, pare et esquive
-##                        Dégâts des deux pluies : regle_ultimes.gd
+##                        Dégâts des deux pluies : force_des_sorts.json
 ##   pluie_meteores_mage  le cercle se place pendant l'incantation, puis ne bouge plus ;
 ##                        chaque point de chute se voit avant (meteore_du_heros.gd)
 ## Ce qu'on voit d'autre est dans signes_ultimes.gd, qui suit les signaux.
@@ -96,13 +96,13 @@ func commencer(capacite: Dictionary) -> void:
 			_donnees.personnage.force_du_moment = facteur_degats()
 		FLECHES:
 			_retenir_l_arme(_restant)
-			_force = RegleUltimes.total(_combat) / int(_capacite["par_ennemi"])
+			_force = _donnees.degats_du_sort(int(_capacite["degats"]), _capacite, _combat.bonus_degats)
 			_principale = null
 		METEORES:
 			_centre = _devant_lui(_capacite)
 			_rayon_du_cercle = float(_capacite["rayon"])
 			_pris = {}
-			_force = RegleUltimes.total(_combat) / int(_capacite["par_ennemi"])
+			_force = _donnees.degats_du_sort(int(_capacite["degats"]), _capacite, _combat.bonus_degats)
 			_principale = null
 	_noter("%s : %.0f s" % [NOMS[en_cours()], _restant])
 	commence.emit(en_cours())

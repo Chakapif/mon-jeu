@@ -6,6 +6,7 @@ extends FournisseurDonneesPersonnage
 ## Journal, ainsi que la barre de sorts, lisent l'autoload "Joueur".
 
 const ForceDesSorts := preload("res://scripts/force_des_sorts.gd")
+const RegleUltimes := preload("res://scripts/regle_ultimes.gd")
 const Butin := preload("res://scripts/butin.gd")
 const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
@@ -262,6 +263,10 @@ func _detail_du_sort(id: String) -> String:
 		elif capacite.has(champ[0]):
 			var degats: int = _joueur.degats_du_sort(
 				int(capacite[champ[0]]), capacite, _joueur.personnage.bonus_de_degats())
+			if capacite.has("par_ennemi"):  # un coup ultime : son total, puis la part d'un coup
+				if champ[0] == "degats":
+					lignes.append("Dégâts sur un ennemi : %s" % _en_tout(degats, RegleUltimes.coups(capacite)))
+				continue
 			lignes.append("%s : %s" % [champ[1], _en_part_de_l_attaque(degats, int(capacite.get("nombre", 1)))])
 	if Styles.actif():
 		lignes.append_array(_prix_du_sort(capacite))
@@ -275,6 +280,15 @@ func _en_part_de_l_attaque(degats: int, coups: int) -> String:
 	if not ForceDesSorts.actif() or attaque <= 0:
 		return str(degats)
 	return "%d %% de ton attaque, soit %d%s" % [roundi(100.0 * degats / attaque), degats, " × %d" % coups if coups > 1 else ""]
+
+
+# « 1809 % de ton attaque, soit 12660 (10 coups à 181 %) »
+func _en_tout(degats: int, coups: int) -> String:
+	var attaque: int = _joueur.attaque_automatique()
+	if not ForceDesSorts.actif() or attaque <= 0:
+		return "%d (%d coups de %d)" % [degats * coups, coups, degats]
+	return "%s (%d coups à %d %%)" % [_en_part_de_l_attaque(degats * coups, 1), coups, roundi(100.0 * degats / attaque)]
+
 
 func _prix_du_sort(capacite: Dictionary) -> Array:
 	if capacite.get("ultime", false):

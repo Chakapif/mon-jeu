@@ -125,6 +125,10 @@ de `capacites.json` ne valent plus que là où le système est éteint. L'attaqu
 seul endroit, `Joueur.attaque_automatique()`. `test_sorts_en_pourcentage.gd` échoue si un
 sort qui blesse n'a pas sa ligne.
 
+Les deux pluies de l'arbre (coups ultimes) y ont aussi leur ligne : la part d'UN coup, une
+flèche ou un météore. Un même ennemi en prend « par_ennemi » (`capacites.json`). Ce que
+prennent les autres ennemis : « ultimes », dans `regle_degats.json`.
+
 ### Les six caractéristiques (système `caracteristiques`)
 
 **Éteint partout pour l'instant**, et réservé à la carte d'essai (`systemes_reserves.json`) :

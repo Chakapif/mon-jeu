@@ -13,5 +13,7 @@
 	"fleche_explosive": {"distance": 240},
 	"tir_en_eventail": {"distance": 80},
 	"mise_a_mort": {"contact": 242, "distance": 160},
-	"mise_a_mort_pied": {"contact": 242, "distance": 160}
+	"mise_a_mort_pied": {"contact": 242, "distance": 160},
+	"pluie_fleches_elfe": {"distance": 253},
+	"pluie_meteores_mage": {"contact": 1909, "distance": 1260}
 }
