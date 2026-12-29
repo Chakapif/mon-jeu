@@ -25,7 +25,7 @@ func _lancer() -> void:
 		_donnees.reinitialiser()
 	await _ouvrir("essai")
 	_utiliser()
-	_combat.intouchable = true
+	_donnees.personnage.invulnerable = true  # pas « intouchable » : il interdit l'envol
 	await _tester_sur_l_ile()
 	await _tester_fouille()
 	await _tester_ouverture()
@@ -56,7 +56,22 @@ func _tester_autre_carte(carte: String) -> void:
 
 # --- « Je ne peux plus marcher sur le sol, je vole tout le temps » --------------
 
+# Sur la carte d'essai, les îles ne sortent qu'à la mort de Cethiel. Ouvertes : sur une île
+# fermée, un vol finit foudroyé.
+func _sortir_les_iles() -> void:
+	var iles := get_first_node_in_group("iles_volantes")
+	iles.faire_surgir()
+	while not iles.presentes:
+		await physics_frame
+	var evenement := _carte.find_child("EvenementManche", true, false)
+	evenement.set_process(false)
+	evenement._presenter("iles", true)
+	iles.get_node("Gardiens").veiller(false)
+	await _physique(5)
+
+
 func _tester_sur_l_ile() -> void:
+	await _sortir_les_iles()
 	await _placer_le_joueur(SUR_L_ILE + Vector3.UP * 0.3)
 	await _physique(40)
 	var sol := _joueur.global_position.y

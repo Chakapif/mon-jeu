@@ -294,6 +294,7 @@ func _par_un_squelette() -> void:
 
 func _causes_et_situations() -> void:
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	Catalogue.forcer_systeme("coups_plafonnes", false)  # sinon les deux dragons ne tuent plus d'un coup
 	await _verifier_la_scene("tué par Cethiel", _au_calme, func() -> void:
 		var boss: Node = get_first_node_in_group("boss")
 		boss._joueur = _joueur
