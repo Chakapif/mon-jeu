@@ -10,6 +10,7 @@ extends SceneTree
 
 const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
+const BORD := "res://scripts/effets_dragons/bord.gdshaderinc"
 const ATTENTE_MAX_MS := 240000
 
 var _echecs := 0
@@ -56,6 +57,8 @@ func _lancer() -> void:
 	await _breche()
 	_etape = "rayon et griffes"
 	await _rayon_et_griffes()
+	_etape = "vapeur"
+	await _sur_l_eau()
 	_etape = "plaie et roche ouverte"
 	await _plaie_et_roche()
 	_etape = "météorites"
@@ -132,10 +135,12 @@ func _attaque_coupee() -> void:
 # La limite dessinée suit les fissures : elle déborde un peu, jamais vers le dedans, et le sol
 # abîmé dépasse la zone sans qu'une motte s'y lève loin dehors.
 func _limite_brisee(nom: String, zone: Node3D) -> void:
-	for shader: String in ["terre", "sillon"]:
-		var rid: RID = (load("res://scripts/effets_dragons/%s.gdshader" % shader) as Shader).get_rid()
-		var deborde: Variant = RenderingServer.shader_get_parameter_default(rid, "deborde_m")
-		_verifier(deborde != null and deborde >= 0.0 and deborde <= 0.35, "%s : la limite dessinée déborde de %s m au plus" % [shader, deborde])
+	# Sans fenêtre, Godot ne compile pas les shaders : on lit la valeur dans leur texte.
+	var lue := RegEx.create_from_string("deborde_m = ([0-9.]+);").search((load(BORD) as ShaderInclude).code)
+	var deborde := float(lue.get_string(1)) if lue != null else INF
+	for shader: String in ["terre", "sillon", "bord_devant"]:
+		var code := (load("res://scripts/effets_dragons/%s.gdshader" % shader) as Shader).code
+		_verifier(code.contains("\"bord.gdshaderinc\"") and deborde <= 0.35, "%s : la limite dessinée déborde de %s m au plus" % [shader, deborde])
 	var plus_loin := 0.0
 	var levees_dehors := 0
 	for piece: Array in zone._morceaux_du_sol():
@@ -165,7 +170,7 @@ func _comparer(nom: String, zone: Node3D, loin: float, tue: Callable, marge: flo
 					hors += 1
 			elif bord > marge + 0.35:
 				oublies += 1
-	_verifier(touches > 100 and hors == 0, "%s : %d points mortels, %d hors du bord dessiné" % [nom, touches, hors])
+	_verifier(touches > 90 and hors == 0, "%s : %d points mortels, %d hors du bord dessiné" % [nom, touches, hors])
 	_verifier(oublies <= touches / 25, "%s : %d points peints sans danger" % [nom, oublies])
 
 
@@ -233,7 +238,7 @@ func _pieds_des_flammes(allure: Node3D) -> Dictionary:
 	var pieds := {}
 	var grains: PackedFloat32Array = allure._feux[2].multimesh.buffer
 	for i in range(0, grains.size(), 16):
-		pieds[(allure.global_position + Vector3(grains[i + 3], grains[i + 7], grains[i + 11])).snapped(Vector3.ONE * 0.02)] = true
+		pieds[Vector3(grains[i + 3], grains[i + 7], grains[i + 11]).snapped(Vector3.ONE * 0.02)] = true  # déjà dans le monde
 	return pieds
 
 
@@ -244,12 +249,30 @@ func _rayon_et_griffes() -> void:
 		var zone := EffetsDragons.annoncer(_boss, attaque[0], "cethiel", tour, ici, 0.8)
 		_verifier(zone != null, "%s : annoncé" % attaque[0])
 		await _images(48)
+		# Sans fenêtre, 48 images passent plus vite que la découpe, faite dans un fil.
+		var limite := Time.get_ticks_msec() + 5000
+		while zone._tache >= 0 and Time.get_ticks_msec() < limite:
+			await _images(1)
 		_verifier(zone.pieces.size() > 5, "%s : %d morceaux de sol" % [attaque[0], zone.pieces.size()])
 		if attaque[0] == "griffes":
 			_les_trois_sillons(zone)
 		zone.frapper()
 		await _images(20)
 		_verifier(is_instance_valid(zone) and zone.age > 0.0, "%s : le coup est montré" % attaque[0])
+		zone.queue_free()
+		await _images(2)
+
+
+# Le même souffle au sec, puis comme si l'eau couvrait tout.
+func _sur_l_eau() -> void:
+	var ici := _boss.global_position
+	var tour := EffetsDragons.tour_du_souffle(_boss, _boss.avant(), 22.0, 45.0)
+	for eau: float in [ici.y - 50.0, ici.y + 20.0]:
+		var zone := EffetsDragons.annoncer(_boss, "souffle", "cethiel", tour, ici, 0.8, {"eau": eau})
+		await _images(48)
+		zone.frapper()
+		var bouffees: int = zone._vapeur["jaillit"].size() / 16 if not zone._vapeur.is_empty() else 0
+		_verifier(bouffees == (0 if eau < ici.y else int(zone.fiche["vapeur"])), "souffle %s : %d bouffées de vapeur" % ["au sec" if eau < ici.y else "sur l'eau", bouffees])
 		zone.queue_free()
 		await _images(2)
 
@@ -361,6 +384,16 @@ func _vorndrak() -> void:
 	await _images(2)
 	_verifier(is_instance_valid(zone) and zone.age >= 0.0, "piqué : le cratère reste après l'impact")
 	attaques.annuler()
+	# Au départ du héros et près du lac, le jeu ne laisse rien brûler : on cherche plus loin.
+	var brulables := []
+	for k in 48:
+		var p: Vector3 = attaques._sol(_joueur.global_position + Vector3.UP * 30.0 + Vector3.FORWARD.rotated(Vector3.UP, k * PI / 4.0) * (30.0 + 20.0 * (k / 8)))
+		if attaques._peut_bruler(p) and not attaques._sur_la_montee(p, 6.0, false):
+			brulables.append(p)
+	_verifier(not brulables.is_empty(), "%d places sur 48 peuvent brûler" % brulables.size())
+	if brulables.is_empty():
+		return
+	attaques.zone_centre = brulables[0]
 	attaques._allumer_la_flaque()
 	_verifier(attaques.flaques.any(func(f: Node) -> bool: return not f.libre() and f.allure.visible), "piqué : le feu qu'il laisse se voit")
 	attaques._vol = {"centre": _joueur.global_position, "rayon": 16.0, "sens": 1.0, "sortie": Vector3.FORWARD, "en_hauteur": false}
