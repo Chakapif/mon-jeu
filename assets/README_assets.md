@@ -190,6 +190,9 @@ gobelin 2,95 et loup 2,70, à réduire au placement.
 `creatures/gobelin_voleur` : le gobelin voleur, fait à partir d'un modèle CC-BY avec
 `outils/gobelin/fabriquer.py`. Auteur à citer : `CREDITS.md`.
 
+`camp/` : l'or perdu et le terrier du gobelin voleur, fabriqués par nous avec des photos de
+Poly Haven (CC0). Sources : `camp/License.txt`.
+
 `creatures/elephant_guerre` : l'éléphant de guerre (`scenes/elephant_guerre.tscn`), fait à partir
 d'un modèle CC-BY de la banque avec `outils/elephant/fabriquer.py`. Auteur à citer : `CREDITS.md`.
 
