@@ -1212,7 +1212,7 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 | `prises` : `repos`, `visee`, `sort` | sa pose quand l'arme est portée, en joue, ou quand il lance un sort. `main` : place de la main depuis l'épaule droite (m : gauche, haut, avant). `vers` : où pointe le manche. `balance` : part du balancement du bras qui reste (0 à 1) |
 | `prises` : `gauche`, `paume` | place de la main gauche sur l'arme, depuis la droite (m, axes du modèle), et vers où se tourne son creux (Y : vers le haut, pour soutenir) |
 | `prises` : `debout`, `garde` | pour un bouclier : il reste droit le long du buste ; en garde, `main` est la place de la main gauche depuis l'épaule gauche, `face` vers où il regarde |
-| `prises` : `dos`, `garde` / `baisse` | pour un grand bouclier : sa place dans le dos (m), et de combien il descend sous la main quand il pare (m) |
+| `prises` : `dos`, `garde` / `baisse` | pour un grand bouclier : son écart avec la place des autres dans le dos (m), et de combien il descend sous la main quand il pare (m) |
 | `prises` : `penche` | il se penche pour frapper |
 | `penche_max` | de combien il baisse la main en se penchant, au plus (m) |
 | `bouclier_au_dos` | place du bouclier rangé, quelle que soit l'arme : `place` en mètres depuis le buste (côté, haut, arrière négatif), `degres` |

@@ -114,16 +114,17 @@ static func habille(joueur: Node) -> bool:
 
 ## La place du bouclier rangé dans le dos, sur l'os « chest » : la même quelle que
 ## soit l'arme. [param du_chevalier] avec lui. [param modele] : son fichier ; un grand
-## bouclier a sa propre place (« dos » d'une prise), plus basse.
+## bouclier s'y range plus bas (« dos » d'une prise, un écart), aussi près du corps.
 static func bouclier_au_dos(joueur: Node, du_chevalier: Transform3D, modele := "") -> Transform3D:
 	var heros := joueur.find_child("HerosVisible", true, false) as HerosVisible
 	if heros == null:
 		return du_chevalier
 	var fiche: Dictionary = heros._fiche["bouclier_au_dos"]
-	var place: Array = heros._prises.get(modele.get_file().get_basename(), {}).get("dos", fiche["place"])
+	var place: Array = fiche["place"]
+	var ecart: Array = heros._prises.get(modele.get_file().get_basename(), {}).get("dos", [0.0, 0.0, 0.0])
 	var degres: Array = fiche["degres"]
 	return Transform3D(Basis.from_euler(Vector3(degres[0], degres[1], degres[2]) * PI / 180.0),
-		Vector3(place[0], place[1], place[2]) / float(heros._fiche["echelle_objets"]))
+		(_vecteur(place) + _vecteur(ecart)) / float(heros._fiche["echelle_objets"]))
 
 
 ## Où toucher le dos avec une arme rangée, sur l'os « chest ». [param du_chevalier] pour
