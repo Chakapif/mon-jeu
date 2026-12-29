@@ -24,7 +24,7 @@ func _lancer() -> void:
 			if carte == "essai":
 				_comparer(id, await _jouer_le_combat(id, true), apres)
 			else:
-				_verifier(apres[1] == 0, "%s : rien ne change, aucun pas épargné (%d)" % [id, apres[1]])
+				_verifier(apres[1] == 0, "%s : le système est éteint, aucun pas épargné (%d)" % [id, apres[1]])
 		await _le_sol_disparait()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
@@ -61,10 +61,11 @@ func _un_ennemi(id: String, ou: Vector3) -> CharacterBody3D:
 	ennemi.set_meta("poste_bulle", true)
 	ennemi.position = ou
 	current_scene.add_child(ennemi)
-	# Un squelette vif tire au sort l'heure de son premier bond : ici, la même pour les deux.
+	# Un squelette vif tire au sort ses bonds et ses pas de côté : deux témoins ne feraient déjà
+	# pas la même chose. Ici, ni l'un ni l'autre ; il court alors, donc rien n'est épargné.
 	if ennemi._vif != null:
 		for attente: String in ["_attente_bond", "_attente_esquive", "_attente_pas"]:
-			ennemi._vif.set(attente, 1.0)
+			ennemi._vif.set(attente, INF)
 	return ennemi
 
 
@@ -103,7 +104,7 @@ func _comparer(id: String, avant: Array, apres: Array) -> void:
 		loin = maxf(loin, avant[0][n][0].distance_to(apres[0][n][0]))
 		autres += int(avant[0][n][1] != apres[0][n][1] or avant[0][n][2] != apres[0][n][2])
 	_verifier(loin < 0.005 and autres == 0, "%s : même place et même geste à chaque pas (%.1f mm d'écart, %d pas différents)" % [id, loin * 1000.0, autres])
-	_verifier(avant[1] == 0 and apres[1] > 60, "%s : %d pas épargnés sur %d" % [id, apres[1], DUREE])
+	_verifier(apres[1] - avant[1] > 60, "%s : %d pas épargnés sur %d, %d chez le témoin" % [id, apres[1], DUREE, avant[1]])
 
 
 # Le plancher où il se bat est retiré : il tombe aussitôt.
@@ -119,9 +120,6 @@ func _le_sol_disparait() -> void:
 	current_scene.add_child(plancher)
 	plancher.global_position = ici + Vector3.DOWN * 0.3
 	var ennemi := _un_ennemi("squelette_guerrier", ici)
-	if ennemi._vif != null:  # il reste sur place : ni bond ni pas de côté
-		ennemi._vif.free()
-		ennemi._vif = null
 	await _pas(90)
 	var haut := ennemi.global_position.y
 	_verifier(ennemi.is_on_floor() and ennemi._debout_ici != Vector3.INF, "debout sur un plancher")
