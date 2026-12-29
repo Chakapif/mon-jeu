@@ -10,7 +10,7 @@ const LIBRE_M := 25.0  # aucun ennemi plus près du départ
 const COUR := Rect2(62, -28, 56, 56)  # la cour du château, murs non compris
 const SORCIER := Vector2(-8, 118)
 ## Trois façons de voler vers la cour : [jauge de vitesse où l'on redresse, regard ensuite].
-const VOLS := {"sans piquer": [0.0, -20.0], "en piquant un peu": [0.3, 8.7], "en piquant à fond": [1.0, 8.7]}
+const VOLS := {"sans piquer": [0.0, -20.0], "en piquant un peu": [0.3, 8.7], "en piquant franchement": [0.6, 8.7]}
 
 const LIMITE_S := 280  # secondes de vraie horloge
 
@@ -27,6 +27,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	await process_frame
+	Catalogue.choisir_reglages("essai")  # avant de forcer : ouvrir la carte relit ses réglages
 	Catalogue.forcer_systeme(MarcheVersLeNord.SYSTEME, false)
 	await _ouvrir("res://scenes/essai.tscn")
 	_verifier(_plat(_joueur.global_position).length() < 1.0 and _lieu("depart").length() < 0.1, "éteint : le départ d'avant, au milieu")
@@ -95,8 +96,9 @@ func _tester_le_depart() -> void:
 	_verifier(_plat(ici).distance_to(voulu) < 1.0 and _joueur.is_on_floor(), "le héros est au sud, sur le sol (%s)" % ici)
 	_verifier(_lieu("depart").distance_to(voulu) < 0.1 and _lieu("lac").distance_to(Vector2(58, -104)) < 0.1, "« Départ » mène là, les autres lieux n'ont pas bougé")
 	var abri: Node = RetourSur.de(_carte)
-	var ennemi: float = abri.ennemi_le_plus_proche(ici)
-	_verifier(ennemi > LIBRE_M, "aucun ennemi à moins de %.0f m (le plus proche : %.0f m)" % [LIBRE_M, ennemi])
+	_verifier(_ennemis_pres(ici).is_empty(), "aucun ennemi à moins de %.0f m %s" % [LIBRE_M, _ennemis_pres(ici)])
+	var saut: Vector3 = _carte.get_node("Essais/Tremplin").global_position
+	_verifier(_ennemis_pres(saut).is_empty(), "aucun non plus autour du tremplin %s" % [_ennemis_pres(saut)])
 	_verifier(abri.pourquoi_pas_sur(_joueur, ici) == "", "la place est sûre")
 	for chemin: String in ["Pnjs/Maelle", "Essais/Mannequins/Mannequin1", "Essais/Mannequins/Mannequin3"]:
 		var noeud: Node3D = _carte.get_node(chemin)
@@ -192,8 +194,6 @@ func _tester_le_tremplin() -> void:
 	var lieu: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/lieux_vivants/sorcier.json"))
 	_verifier(_plat(ici).distance_to(SORCIER) > float(lieu["rayon_m"]) + 8.0,
 		"il est hors du lieu du sorcier (à %.0f m, son lieu fait %.0f m)" % [_plat(ici).distance_to(SORCIER), lieu["rayon_m"]])
-	var ennemi: float = RetourSur.de(_carte).ennemi_le_plus_proche(ici)
-	_verifier(ennemi > LIBRE_M, "aucun ennemi à moins de %.0f m (le plus proche : %.0f m)" % [LIBRE_M, ennemi])
 	for nom in ["Ennemis", "BulleEnnemis"]:
 		var noeud := _carte.get_node_or_null(nom)
 		if noeud != null:
@@ -205,6 +205,20 @@ func _tester_le_tremplin() -> void:
 		var pose := _joueur.global_position
 		_verifier(haut > 30.0 and COUR.has_point(_plat(pose)) and pose.y < 4.0 and _joueur.is_on_floor(),
 			"%s : monté à %.0f m, posé dans la cour du château, en %s" % [nom, haut, pose.snappedf(0.1)])
+
+
+# Les ennemis trop près, debout ou à leur poste : qui, et à combien de mètres.
+func _ennemis_pres(point: Vector3) -> Array:
+	var tous := []
+	for ennemi: Node in get_nodes_in_group("ennemis"):
+		if ennemi is Node3D and ennemi.has_method("est_vivant") and ennemi.est_vivant() and not "Mannequin" in String(ennemi.name) \
+				and not (ennemi.has_method("est_neutre") and ennemi.est_neutre()) and ennemi.global_position.distance_to(point) < LIBRE_M:
+			tous.append("%s à %.0f m" % [ennemi.name, ennemi.global_position.distance_to(point)])
+	for postes: Node in get_nodes_in_group("postes_ennemis"):
+		for poste: Dictionary in postes.obtenir_postes():
+			if poste["position"].distance_to(point) < LIBRE_M:
+				tous.append("un poste à %.0f m" % poste["position"].distance_to(point))
+	return tous
 
 
 # Saute du tremplin et plane vers le but, « avancer » tenu, jusqu'à se poser. Renvoie la hauteur gagnée.
