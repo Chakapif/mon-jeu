@@ -73,8 +73,18 @@ def lire(chemin):
         brut = np.frombuffer(tas, np.uint8, (a['count'] - 1) * pas + t.itemsize * k, debut)
         return np.stack([np.frombuffer(brut[i * pas:i * pas + t.itemsize * k].tobytes(), t) for i in range(a['count'])]) \
             if pas != t.itemsize * k else np.frombuffer(brut.tobytes(), t).reshape(-1, k)
-    p = g['meshes'][0]['primitives'][0]
-    return dict(P=acces(p['attributes']['POSITION']).astype(float), F=acces(p['indices']).reshape(-1, 3).astype(int))
+    surfaces = []
+    for p in g['meshes'][0]['primitives']:
+        m = dict(F=acces(p['indices']).reshape(-1, 3).astype(int))
+        for cle, champ in (('POSITION', 'P'), ('NORMAL', 'N'), ('TEXCOORD_0', 'UV'), ('TEXCOORD_1', 'UV2'), ('COLOR_0', 'C')):
+            if cle in p['attributes']:
+                m[champ] = acces(p['attributes'][cle]).astype(float) / (255.0 if champ == 'C' else 1.0)
+        surfaces.append((g['materials'][p['material']]['name'], m))
+    # gltfpack déplace parfois l'origine dans le nœud : on la rend.
+    ou = np.array(g['nodes'][0].get('translation', (0, 0, 0)), float)
+    for _, m in surfaces:
+        m['P'] = m['P'] + ou
+    return surfaces
 
 
 def simplifier(m, triangles, erreur=0.02):
@@ -83,7 +93,8 @@ def simplifier(m, triangles, erreur=0.02):
         ecrire(d + '/a.glb', [('m', dict(P=m['P'], F=m['F']))])
         subprocess.run([GLTFPACK, '-i', d + '/a.glb', '-o', d + '/b.glb', '-noq', '-si', '%.5f' % part, '-se', str(erreur)],
                        check=True, stdout=subprocess.DEVNULL)
-        r = lire(d + '/b.glb')
+        r = lire(d + '/b.glb')[0][1]
+        r = dict(P=r['P'], F=r['F'])
     # gltfpack déplace parfois l'origine dans le nœud : on la rend.
     decalage = m['P'].min(0) - r['P'].min(0)
     if np.abs(decalage).max() > 0.5:
@@ -317,3 +328,21 @@ def tube(trace, rayons, cotes=5, metres=1.0, bande=(0.0, 1.0), bouts=True):
     envers = (n[:corps] * N[F[:corps, 0]]).sum(1) < 0
     F[:corps][envers] = F[:corps][envers][:, ::-1]
     return dict(P=P, F=F, N=N, UV=np.array(UV))
+
+
+def de_loin(chemin, sortie, part=0.2):
+    """La même silhouette avec peu de triangles : la pierre est refondue, le reste est gardé."""
+    surfaces = lire(chemin)
+    with tempfile.TemporaryDirectory() as d:
+        ecrire(d + '/a.glb', [('roche', dict(surfaces)['roche'])])
+        subprocess.run([GLTFPACK, '-i', d + '/a.glb', '-o', d + '/b.glb', '-noq', '-kv', '-km', '-sa', '-si', str(part)],
+                       check=True, stdout=subprocess.DEVNULL)
+        roche = lire(d + '/b.glb')[0][1]
+    # Les pierres refondues mêlent dessus et joints : ni creux noirs, ni reflets au hasard.
+    roche['C'][:, 0] = np.maximum(roche['C'][:, 0], 0.62 if 'ile_' in chemin else 0.85)
+    roche = facettes(roche)
+    ecart = np.abs(roche['P'].mean(0) - dict(surfaces)['roche']['P'].mean(0)).max()
+    assert ecart < 2.0, 'modèle lointain décalé de %.1f m' % ecart
+    ecrire(sortie, [(nom, roche if nom == 'roche' else m) for nom, m in surfaces])
+    print('%s : %d triangles au lieu de %d' % (os.path.basename(sortie), len(roche['F']) + sum(len(m['F']) for n, m in surfaces if n != 'roche'),
+                                               sum(len(m['F']) for _, m in surfaces)))

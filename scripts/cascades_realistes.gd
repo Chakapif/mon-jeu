@@ -13,6 +13,7 @@ const COLONNES := 4
 const COTES_BASSIN := 14
 const VITESSE := 2.2     # l'eau du ruisseau (m/s)
 const PESANTEUR := 9.8
+const BOUFFEES := 11      # d'embruns, au pied de chaque chute
 ## Les nappes d'une chute : [largeur, avancée, départ dans l'image, force].
 const NAPPES := [[1.0, 0.0, 0.1, 1.0], [0.82, 0.28, 0.45, 0.8], [1.18, -0.22, 0.75, 0.55]]
 
@@ -33,6 +34,8 @@ static func preparer(reglages: Dictionary) -> void:
 	ecume.set_shader_parameter("filets", filets)
 	ecume.set_shader_parameter("blanche", _rvb(r["blanche"]))
 	ecume.set_shader_parameter("lueur", r["lueur"])
+	ecume.set_shader_parameter("embruns", r["bouffees"])
+	ecume.render_priority = 1  # devant la nappe
 	_matieres = {"eau": eau, "ecume": ecume, "embruns": _embruns(reglages["embruns"], filets)}
 
 
@@ -88,13 +91,29 @@ static func construire(iles: Node3D, liste: Array[Vector4], niveau: float) -> vo
 			for nappe: Array in NAPPES:
 				_nappe(eau, iles, c, niveau, nappe)
 			var p := Anciennes.arrivee(iles, c, niveau)
-			var r := c.z * 1.7
+			var r := c.z * 2.1
+			ecume.set_color(Color.BLACK)
 			Anciennes._quad(ecume, [p + Vector3(-r, 0, -r), p + Vector3(r, 0, -r), p + Vector3(r, 0, r), p + Vector3(-r, 0, r)],
 				[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], iles.bord(i, Anciennes._direction(c)).y)
+			_bouffees(ecume, p, c.z, iles.bord(i, Anciennes._direction(c)).y)
 		Anciennes._ajouter(ile, "Eau", eau, _matieres["eau"])
 		Anciennes._ajouter(ile, "Ecume", ecume, _matieres["ecume"])
 		(ile.get_node("Eau") as MeshInstance3D).material_override.set_shader_parameter("niveau", niveau)
 		(ile.get_node("Ecume") as MeshInstance3D).material_override.set_shader_parameter("niveau", niveau)
+
+
+## Des embruns que la carte graphique fait monter seule (iles_ecume.gdshader).
+static func _bouffees(st: SurfaceTool, pied: Vector3, largeur: float, bord: float) -> void:
+	var alea := RandomNumberGenerator.new()
+	alea.seed = int(pied.x * 10.0)
+	for k in BOUFFEES:
+		var ou := pied + Vector3(alea.randf_range(-1, 1), 0, alea.randf_range(-1, 1)) * largeur * 0.4
+		st.set_color(Color((k + alea.randf() * 0.6) / BOUFFEES, alea.randf_range(0.15, 0.55), alea.randf()))
+		var taille := largeur * alea.randf_range(0.9, 1.7) + 0.6
+		for coin: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_uv(coin)
+			st.set_uv2(Vector2(bord, taille))
+			st.add_vertex(ou)
 
 
 static func _point(st: SurfaceTool, p: Vector3, uv: Vector2, chute: float, largeur: float, depart: float, force: float) -> void:
