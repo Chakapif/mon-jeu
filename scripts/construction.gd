@@ -71,6 +71,8 @@ func _ready() -> void:
 	if perdues > 0:
 		push_warning("construction.gd : %d pièce(s) illisible(s) dans la maison enregistrée" % perdues)
 	add_child(maison)
+	if maison.habits != null:
+		get_node("/root/Debug").noter("maison", "allure : %s, %d pièces relues" % [maison.habits.fiche["nom"], maison.plan.pieces.size()])
 	_bandeau = Bandeau.new()
 	add_child(_bandeau)
 	_bandeau.visible = false

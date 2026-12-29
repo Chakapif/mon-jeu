@@ -107,7 +107,7 @@ func entrer() -> void:
 	camera.spring_arm.spring_length = float(reglages["recul_camera"])
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	get_viewport().gui_release_focus()
-	_noter("entré en " + get_node("/root/Debug").lieu(global_position))
+	_noter("entré en %s%s" % [get_node("/root/Debug").lieu(global_position), ", canon réaliste" if _habits != null else ""])
 	_viser(Vector2.ZERO)
 	_montrer(true)
 
