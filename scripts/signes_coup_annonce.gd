@@ -6,6 +6,7 @@ extends Node
 ## taille de ce qui touche ; il se remplit jusqu'à l'impact.
 
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 
 var _ennemi: CharacterBody3D
 var _coup: Node
@@ -28,7 +29,10 @@ func _sur_debut() -> void:
 	_ennemi.add_child(_cercle, true)
 	_cercle.global_position = _coup.centre
 	var zone: MeshInstance3D = EffetsDanger.disque(_cercle, fiche["rayon_m"], Color(couleur, 0.2))
-	zone.create_tween().tween_property(zone.material_override, "albedo_color:a", 0.75, fiche["annonce_s"])
+	if EffetsHeros.actifs():
+		EffetsHeros.annoncer(zone, _coup.centre, fiche["rayon_m"], fiche["annonce_s"], fiche["parable"])
+	else:
+		zone.create_tween().tween_property(zone.material_override, "albedo_color:a", 0.75, fiche["annonce_s"])
 	# L'arme retombe à l'instant de l'impact.
 	_ennemi._jouer(_ennemi.anim_attaque, true)
 	var frappes: Dictionary = _ennemi.reglages_animation().get("frappes", {})
@@ -43,7 +47,10 @@ func _sur_fin(abattu: bool) -> void:
 	if not abattu:
 		_cercle.queue_free()
 		return
-	EffetsDanger.poussiere_ronde(_cercle, 0.4, _coup.fiche["rayon_m"], 0.8)
+	if EffetsHeros.actifs():
+		EffetsHeros.jouer(_ennemi.get_parent(), "choc_sol", _coup.centre + Vector3.UP * 0.1, Vector3.UP, _coup.centre.y)
+	else:
+		EffetsDanger.poussiere_ronde(_cercle, 0.4, _coup.fiche["rayon_m"], 0.8)
 	get_tree().create_timer(1.5, false, true).timeout.connect(_cercle.queue_free)
 	_son("coup_annonce_impact", _coup.centre)
 
