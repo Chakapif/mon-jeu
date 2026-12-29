@@ -432,7 +432,7 @@ func jouer_le_dos() -> void:
 
 # Dans l'axe du dos, et là où le dash finira avant les racines ou les passera.
 func _se_placer_pour_le_dash(dos: Node3D, ici: float) -> void:
-	courir_vers(dos.place_a(ici + 4.0, clampf(dos.ecart_de(_heros.global_position), -COTE_HAUT_M, COTE_HAUT_M)))
+	courir_vers(dos.place_a(ici + 4.0, clampf(dos.travers_de(_heros.global_position), -COTE_HAUT_M, COTE_HAUT_M)))
 	var racines := _racines_a(dos, ici)
 	var trop_loin := racines - DASH_M - RACINES_M
 	if racines < DASH_M - RACINES_M or trop_loin > 0.0 and trop_loin < 0.5:
@@ -490,7 +490,7 @@ func _eviter_les_crocs(dos: Node3D, ici: float, ecart: float) -> float:
 		_combat.lancer("blocage")
 	if rodeo.ruade == "penche":
 		return ecart  # il reste du côté haut
-	var cote := 1.0 if dos.ecart_de(_heros.global_position) >= ver.ecart else -1.0
+	var cote := 1.0 if dos.travers_de(_heros.global_position) >= ver.ecart else -1.0
 	if absf(ver.ecart + cote * PAS_DE_COTE_M) > COTE_HAUT_M:
 		cote = -cote
 	return ver.ecart + cote * PAS_DE_COTE_M
@@ -508,7 +508,7 @@ func _frapper_un_petit_ver(dos: Node3D, ici: float) -> void:
 # Sur place un instant, à cet écart du milieu.
 func _tenir(ecart: float) -> void:
 	var dos: Node3D = _p.phase
-	var la: float = dos.ecart_de(_heros.global_position)
+	var la: float = dos.travers_de(_heros.global_position)
 	if absf(ecart - la) < 0.3:
 		s_arreter()
 	else:

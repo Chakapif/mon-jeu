@@ -156,9 +156,10 @@ func reste() -> float:
 ## punition.
 func demande_un_geste(joueur: Node3D) -> bool:
 	var se_couche := ruade == "penche" and etape == Etape.ANNONCE
-	if _couche > 0.0 or se_couche and reste() < float(_reglages["geste_penche_s"]):
-		if not _en_haut(joueur, cote if se_couche else _cote_couche) and (se_couche or not joueur in _tiennent):
-			return true
+	if _couche > 0.0 and not joueur in _tiennent:
+		return true  # il glisse
+	if se_couche and reste() < float(_reglages["geste_penche_s"]) and not _en_haut(joueur, cote):
+		return true
 	if etape == Etape.COUP:
 		return not _suite.is_empty() or _temps < 0.1
 	return ruade != "" and not se_couche and reste() < float(_reglages["geste_s"])
@@ -204,12 +205,13 @@ func bosse_a(distance: float) -> float:
 
 
 ## Mètres par seconde dont ce héros glisse. Tout se joue à l'instant où il se couche : qui est
-## du côté haut tient jusqu'au bout, même si le corps, en tournant, le ramène vers le milieu.
+## du côté haut tient jusqu'au bout. Ensuite, c'est trop tard : son dos tourne sous les pieds,
+## et l'on se retrouverait du bon côté sans avoir bougé.
 func glissade(joueur: Node3D) -> float:
 	var fiche: Dictionary = _reglages["penche"]
 	var des := float(fiche["glisse_des"])
 	var force := clampf((absf(penche) - des) / (1.0 - des), 0.0, 1.0)
-	if force <= 0.0 or _tient(joueur) or _en_haut(joueur, signf(penche)):
+	if force <= 0.0 or _tient(joueur):
 		return 0.0
 	return -signf(penche) * force * float(fiche["glisse_allure"])
 
@@ -219,7 +221,7 @@ func _tient(joueur: Node3D) -> bool:
 
 
 func _en_haut(joueur: Node3D, haut: float) -> bool:
-	return _dos.ecart_de(joueur.global_position) * haut >= float(_reglages["penche"]["a_l_abri_m"])
+	return _dos.travers_de(joueur.global_position) * haut >= float(_reglages["penche"]["a_l_abri_m"])
 
 
 ## À quel point il remue, de 0 à 1 : le héros vacille d'autant.

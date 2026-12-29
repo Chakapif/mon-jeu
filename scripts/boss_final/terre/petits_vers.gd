@@ -162,7 +162,7 @@ func _proie(ver: Node3D) -> Node3D:
 # la peau s'enfonce sous lui, il plonge.
 func _ramper(ver: Node3D, proie: Node3D, delta: float) -> void:
 	var la: float = _dos.distance_de(proie.global_position)
-	var cote: float = _dos.ecart_de(proie.global_position)
+	var cote: float = _dos.travers_de(proie.global_position)
 	if ver.distance < la - float(_reglages["plonge_des_m"]) or _dos.enfoncement(_dos.rang_a(ver.distance)) > 0.05 \
 			and ver.distance < la:
 		ver.passer(Pose.PLONGE)
@@ -201,7 +201,7 @@ func _ressortir(ver: Node3D, proie: Node3D) -> void:
 	if ver.depuis < float(_reglages["plonge_s"]) or _dos.a_la_tete:
 		return
 	ver.distance = minf(_dos.distance_de(proie.global_position) + float(_reglages["ressort_m"]), _dos.longueur_totale() - 2.0)
-	ver.ecart = clampf(_dos.ecart_de(proie.global_position) + tirage.randf_range(-1.5, 1.5), -BORD, BORD)
+	ver.ecart = clampf(_dos.travers_de(proie.global_position) + tirage.randf_range(-1.5, 1.5), -BORD, BORD)
 	ver.passer(Pose.RAMPE)
 
 
