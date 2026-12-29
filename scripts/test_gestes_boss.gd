@@ -175,8 +175,8 @@ func _essayer(nom: String) -> void:
 	var apres: Dictionary = _donnees.vers_dictionnaire()
 	_verifier(apres["inventaire"] == avant["inventaire"], "le sac est rendu")
 	_verifier(apres["personnage"]["equipement"] == avant["personnage"]["equipement"], "l'équipement est rendu")
-	_verifier(absi(personnage.obtenir_pv() - pv) <= 1 and absi(personnage.obtenir_mana() - mana) <= 1,
-		"la vie et la mana sont rendues (%d/%d, %d/%d)" % [personnage.obtenir_pv(), pv, personnage.obtenir_mana(), mana])
+	_verifier(personnage.obtenir_pv() == personnage.obtenir_pv_max() and personnage.obtenir_mana() == personnage.obtenir_mana_max()
+		and personnage.repit, "vie et mana pleines, et protégé (%d, avant : %d ; %d, avant : %d)" % [personnage.obtenir_pv(), pv, personnage.obtenir_mana(), mana])
 	_verifier(is_equal_approx(_joueur.cap, 0.5) and is_equal_approx(_joueur.camera_rig.rotation.y, 1.0), "la vue est rendue")
 	_verifier(camera.environment == ciel and camera.far == loin, "le ciel et la distance de vue sont rendus")
 	_verifier(not personnage.filet.is_valid(), "la mort redevient normale")

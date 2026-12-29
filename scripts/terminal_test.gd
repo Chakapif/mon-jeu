@@ -29,6 +29,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CommandeKill := preload("res://scripts/commande_kill.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
 const LignesAjoutees := preload("res://scripts/lignes_ajoutees.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const Conversations := preload("res://scripts/conversations.gd")
@@ -44,6 +45,7 @@ const INVITE_CAPTURE := "Capture prise. Commentaire facultatif : Entrée l'envoi
 const LARGEUR_CAPTURE := 1280
 const CAPTURES_GARDEES := 30
 const ATTENTE_IMAGE_MAX := 2000  # ms : fenêtre réduite, plus rien ne se dessine
+const DEPLACE_M := 3.0  # une commande qui bouge le héros de plus que ça le protège un moment
 const AVANT_DE_LANCER := 500  # ms, carte rechargée : le temps que chacun se pose
 const ATTENTE_CARTE_MAX := 60000  # ms : au-delà, la commande est oubliée
 const PAGES := {KEY_PAGEUP: -0.9, KEY_PAGEDOWN: 0.9}  # en hauteurs de chat
@@ -777,7 +779,18 @@ func _executer(ligne: String) -> String:
 	if systeme != "":
 		return _allumer_puis_lancer(systeme, ligne)
 	var refus := AideCommandes.expliquer(ligne)
-	return refus if refus != "" else Commandes.executer(ligne)
+	return refus if refus != "" else _lancer_la_commande(ligne)
+
+
+func _lancer_la_commande(ligne: String) -> String:
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	var avant := heros.global_position if heros != null else Vector3.ZERO
+	var dit := Commandes.executer(ligne)
+	var abri := RetourSur.de(self)
+	if abri != null and is_instance_valid(heros) and heros.is_inside_tree() \
+			and heros.global_position.distance_to(avant) > DEPLACE_M:
+		abri.proteger("déplacé par %s" % ligne)
+	return dit
 
 
 func _allumer_puis_lancer(systeme: String, ligne: String) -> String:
@@ -811,7 +824,7 @@ func _lancer_ce_qui_attend() -> void:
 		return
 	var ligne: String = _a_lancer["ligne"]
 	_a_lancer = {}
-	var resultat := Commandes.executer(ligne)
+	var resultat := _lancer_la_commande(ligne)
 	get_node("/root/Debug").noter("terminal", "carte rechargée, %s -> %s" % [ligne, resultat.get_slice("\n", 0)])
 	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
 

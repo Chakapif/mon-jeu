@@ -134,6 +134,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Finesse et rythme de l'image | jouable |
 | Une seule règle pour les dégâts | jouable |
 | Le retour du sorcier | jouable |
+| Retour sûr après un essai | jouable |
 | Le rocher qui roule | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
 | Signes en fer forgé | jouable |
@@ -2334,6 +2335,22 @@ La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en
 | Temps où le portail reste ouvert (s) | [180.0, 240.0] | [180.0, 240.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Largeur et hauteur du portail (m) | [5.0, 7.0] | [5.0, 7.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 | Taille du sorcier (m) | 3 | 3 | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+
+## Retour sûr après un essai
+
+**État** : jouable (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
+
+Quand un essai finit (/phase 0, victoire), tes affaires reviennent, ta vie et ta mana sont pleines, /immortel reste comme tu l'avais laissé. Tu retrouves ta place si elle est sûre, sinon la cour des marchands ou le départ. Cinq secondes sans dégât, aussi à l'ouverture d'une partie. Pendant l'essai et trente secondes après, mourir ne fait rien perdre. Avant chaque essai et chaque mort, une copie de ta partie est gardée, les cinq dernières.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /plateforme foudre, puis /phase 0. Le message à l'écran dit où tu es.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : la carte de jeu n'a pas d'essais. Pour la seule protection à l'ouverture, ajouter "jeu" à la ligne « retour_sur » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Secondes sans dégât après un retour | 5 | 5 | `scripts/bdd/data/retour_sur.json` |
+| Secondes où une mort ne fait rien perdre, après un essai | 30 | 30 | `scripts/bdd/data/retour_sur.json` |
+| Distance d'un ennemi pour qu'un lieu soit sûr (m) | 25 | 25 | `scripts/bdd/data/retour_sur.json` |
 
 ## Le rocher qui roule
 

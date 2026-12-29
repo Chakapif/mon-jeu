@@ -28,6 +28,7 @@ extends Node3D
 
 const Commandes := "res://scripts/commandes_terminal.gd"
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const RetourSur := preload("res://scripts/retour_sur.gd")
 const SCENES := "res://scenes/essais/gestes/"
 const REGLAGES := "res://scripts/bdd/data/gestes/"
 const CHUTE_M := 60.0          # sans "chute_m" dans les réglages du geste
@@ -116,6 +117,10 @@ func lancer(choix: String) -> String:
 		return refus
 	_joueur = joueur
 	_sauvegarde.suspendre()
+	_sauvegarde.garder_une_copie("essai")
+	var abri := RetourSur.de(self)
+	if abri != null:
+		abri.lever("geste lancé")  # _apres_une_mort() suffit ici
 	_retenir()
 	_donnees.personnage.filet = _apres_une_mort
 	_joueur.get_node("CombatJoueur").interrompre()
@@ -270,7 +275,11 @@ func _rendre() -> void:
 	if not is_instance_valid(_joueur) or not _joueur.is_inside_tree():
 		return
 	_joueur.get_node("CombatJoueur").interrompre()
-	_joueur.global_position = _avant["position"]
+	var abri := RetourSur.de(self)
+	if abri != null:
+		abri.rendre(_joueur, _avant["position"], "geste fini")
+	else:
+		_joueur.global_position = _avant["position"]
 	_joueur.velocity = Vector3.ZERO
 	_joueur.reset_physics_interpolation()
 	_joueur.cap = _avant["cap"]

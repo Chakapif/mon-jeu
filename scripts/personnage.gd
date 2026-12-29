@@ -361,6 +361,9 @@ func definir_pv(valeur: int) -> void:
 ## vrai. Jamais sauvegardé.
 var plancher_pv := 0
 
+## Vrai : ni dégât, ni ennemi qui le vise, juste après un retour ou une carte ouverte
+## (retour_sur.gd). Jamais sauvegardé.
+var repit := false
 ## Vrai : aucun dégât (le temps d'une mise en scène). Jamais sauvegardé.
 var invulnerable := false
 ## Vrai : les dégâts comptent, mais la vie s'arrête à 1 (/immortel, immortel.gd).
@@ -385,6 +388,8 @@ var force_du_moment := 1.0
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
 func modifier_pv(delta: int) -> void:
+	if delta < 0 and repit:
+		return
 	if delta < 0 and (invulnerable or protege):
 		if not invulnerable:
 			coup_arrete.emit()

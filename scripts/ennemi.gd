@@ -1251,7 +1251,7 @@ func _au_hasard(liste: String, defaut: String) -> String:
 
 func _joueur_vivant() -> bool:
 	var combat := _joueur.get_node_or_null("CombatJoueur")
-	return combat == null or combat.est_vivant()
+	return combat == null or combat.est_vivant() and not get_node("/root/Joueur").personnage.repit
 
 
 func _regarder(direction: Vector3) -> void:
