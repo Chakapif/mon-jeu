@@ -4,12 +4,18 @@ extends "res://scripts/effets_dragons/zone_dragon.gd"
 ## « sillon »), c'est un rayon qui laboure la terre.
 
 const Roche := preload("res://scripts/effets_zone/roche.gd")
+const Rayon := preload("res://scripts/effets_dragons/rayon.gd")
+const QUITTE_S := 0.16      # la fin du feu va de la gueule au sol
 
 var arrive_s := 0.45        # le feu atteint le bout de la zone (boss.gd : DUREE_FLAMME)
 var souffle_s := 0.8        # et brûle ce temps
 var gueule: Callable        # où est la gueule, en ce moment
 var _lumiere: OmniLight3D
 var _bouche: MultiMeshInstance3D
+var _rayon: Rayon
+var _vers := Vector2.DOWN   # il balaie sa ligne : de « _de_m » à « _a_m », en arrive_s
+var _de_m := 1.0
+var _a_m := 2.0
 
 
 func _gueule() -> Vector3:
@@ -70,6 +76,15 @@ func _avancer(part: float) -> void:
 	else:
 		_lumiere.position = Vector3(_lumiere.position.x, 3.0, _lumiere.position.z)
 		_lumiere.light_energy = 5.0 * (1.0 - smoothstep(souffle_s, souffle_s + 0.7, age))
+		if _rayon != null:
+			_tendre_le_rayon()
+
+
+# Le feu touche d'abord tout près, puis son point d'impact court jusqu'au bout de la zone, au
+# même moment que la vague de flammes (_quand) ; il y reste, puis quitte la gueule.
+func _tendre_le_rayon() -> void:
+	var p := _vers * lerpf(_de_m, _a_m, clampf(age / arrive_s, 0.0, 1.0))
+	_rayon.tendre(_gueule(), Vector3(p.x, sol(p), p.y), age, 1.0, (age - souffle_s) / QUITTE_S)
 
 
 func _frapper() -> void:
@@ -127,7 +142,13 @@ func _frapper() -> void:
 	nuee_du_coup(Nuees.FUMEE, Nuees.carre(), panache, teintes({"teinte": "fumee", "lueur": "feu"}).merged({"braise": 0.9, "opacite": 0.62}))
 	nuee_du_coup(Nuees.FLAMMES, Nuees.carre(), flammes, feu.merged(teinter))
 	nuee_du_coup(Nuees.FEU, Nuees.carre(), roule, feu.merged(teinter).merged({"image_1": 13.0}))
-	nuee_du_coup(Nuees.FEU, Nuees.carre(), jet, feu.merged(teinter).merged({"image_1": 11.0, "etire": Nuees.JET}))
+	_vers = devant
+	_de_m = debut + 1.0
+	_a_m = maxf(_jusqu_au_bord(devant) * 0.96, _de_m)
+	_rayon = Rayon.new()
+	add_child(_rayon)
+	_rayon.allumer(fiche["rayon"], feu)
+	nuee_du_coup(Nuees.FEU, Nuees.carre(), jet, feu.merged(teinter).merged({"image_1": 11.0, "etire": Nuees.JET, "clair": 1.0}))
 	nuee_du_coup(Nuees.ETINCELLES, Nuees.carre(), etincelles, feu)
 	_lumiere.position = Vector3(devant.x, 0.0, devant.y) * _portee * 0.45
 

@@ -118,7 +118,9 @@ func _souffle() -> void:
 	await _images(3)
 	_boss._cracher()
 	_verifier(zone.age >= 0.0 and _boss._zone == zone, "le feu part de la zone annoncée")
-	await _images(70)
+	await _images(12)
+	_verifier(zone._rayon != null and zone._rayon.visible, "souffle : un rayon continu, de la gueule au sol")
+	await _images(58)
 	_boss._annuler_attaque()
 	_verifier(is_instance_valid(zone), "après le souffle, le sol fume encore")
 	zone.queue_free()
@@ -409,7 +411,12 @@ func _vorndrak() -> void:
 	attaques._vol = {"centre": _joueur.global_position, "rayon": 16.0, "sens": 1.0, "sortie": Vector3.FORWARD, "en_hauteur": false}
 	attaques._cracher()
 	_verifier(is_instance_valid(attaques._jet) and not is_instance_valid(attaques._souffle), "mur : le feu tombe de sa gueule")
-	attaques._jet.couper()
+	var jet: Node3D = attaques._jet
+	await _images(12)
+	_verifier(jet._rayon.visible and jet._place(jet._gueules, 0.0).length() < 0.01, "mur : son feu est un rayon continu, il part de la gueule")
+	jet.couper()
+	await _images(40)
+	_verifier(not is_instance_valid(jet) or not jet._rayon.visible, "mur : coupé, le rayon quitte la gueule puis disparaît")
 	attaques._vol = {}
 	combat._visee = _joueur.global_position + Vector3.UP
 	combat._cracher(Vector3.FORWARD, combat.reglages["vol"]["attaques"]["crachat"])
