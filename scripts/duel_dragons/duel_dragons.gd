@@ -1373,8 +1373,12 @@ func menaces_a_venir() -> Array:
 	var ici := joueur.global_position
 	var liste := _menaces().filter(func(z: Array) -> bool: return z[0].call(ici)).map(func(z: Array) -> Array: return [z[1], false])
 	for feu: Arc in _feux():
-		if feu.debut > attaques._horloge and feu.menace(ici, feu.debut, 1.0):
-			liste.append([feu.debut - attaques._horloge, true])
+		# Il brûle « delai_mortel_s » après s'être allumé : jusque-là, on peut encore en sortir.
+		var delai: float = attaques.reglages["pique"]["flaque"]["delai_mortel_s"] if feu in attaques.flaques \
+				else attaques.reglages["mur"]["delai_mortel_s"]
+		var mord: float = feu.debut + delai
+		if mord > attaques._horloge and feu.menace(ici, mord, 1.0):
+			liste.append([mord - attaques._horloge, true])
 	return liste
 
 

@@ -572,6 +572,10 @@ func _runes_en_vol() -> void:
 				break
 			await physics_frame
 		var part: bool = runes.salve_en_cours()
+		_verifier(part, "en vol, %s : la salve part (dernière il y a %.0f s, %d allumées, vol %s, à %.0f m)" % [geste if geste != "" else "sans réponse", runes.doree.depuis if runes.doree != null else -1.0, runes.allumees, vol.en_vol_de_combat(), runes.distance(_heros)])
+		var verdicts := []
+		var juger := func(touche: bool) -> void: verdicts.append([touche, runes.doree.raconter(), combat.intouchable, _personnage().invulnerable, vol.en_vol_de_combat()])
+		runes.salve_jugee.connect(juger)
 		var avant: int = stats.pv_courants
 		var pv: int = volant.cible.personnage.obtenir_pv()
 		for i in 60 * 3:
@@ -579,10 +583,11 @@ func _runes_en_vol() -> void:
 			if geste != "" and runes.salve_en_cours() and runes._salve_dans <= 0.18 and not combat.bouclier_leve() and not combat.en_dash():
 				combat.lancer(geste)
 			await physics_frame
+		runes.salve_jugee.disconnect(juger)
 		var perte := float(avant - int(stats.pv_courants)) / float(stats.pv_max)
 		var rendu: float = float(pv - volant.cible.personnage.obtenir_pv()) / volant.cible.personnage.obtenir_pv_max()
 		_verifier(part and absf(perte - (0.25 if geste == "" else 0.0)) < 0.03 and (rendu > 0.02) == (geste == "blocage"),
-			"en vol, %s : %.0f %% de vie perdue, Vorndrak en perd %.1f %%" % [geste if geste != "" else "sans réponse", perte * 100.0, rendu * 100.0])
+			"en vol, %s : %.0f %% de vie perdue, Vorndrak en perd %.1f %% %s" % [geste if geste != "" else "sans réponse", perte * 100.0, rendu * 100.0, verdicts])
 
 
 # Dix coups du sol, puis dix en volant, par le vrai chemin des coups : tous comptent, et en vol
