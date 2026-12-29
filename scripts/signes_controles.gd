@@ -15,6 +15,8 @@ const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const GIVRE := Color(0.6, 0.85, 1.0, 0.55)
 const DUREE_TEXTE := 0.9
 const GRANDS_EFFETS := "grands_effets"
+## Au-dessus de ceux de ce groupe, aucun mot (les deux dragons : duel_dragons.gd).
+const SANS_MOT := &"controles_sans_mot"
 
 var _ennemi: CharacterBody3D
 var _controles: Node
@@ -35,8 +37,23 @@ func _ready() -> void:
 	_controles.interrompu.connect(func() -> void:
 		_texte("Interrompu", Color(0.7, 0.95, 1.0), 0.45)
 		_son("interrompu"))
-	_controles.refuse.connect(func() -> void: _texte("Résiste", Color(0.85, 0.85, 0.85), 0.45))
+	_controles.refuse.connect(_sur_refus)
 	set_process(false)
+
+
+func _sur_refus() -> void:
+	if not _ennemi.is_in_group(SANS_MOT):
+		_texte("Résiste", Color(0.85, 0.85, 0.85), 0.45)
+		return
+	# Sans mot : une gerbe d'étincelles sur la peau, du côté du joueur.
+	var joueur := get_tree().get_first_node_in_group("joueur") as Node3D
+	var monde := _ennemi.get_parent() as Node3D
+	if joueur == null or monde == null or not EffetsHeros.actifs():
+		return
+	var vers := (joueur.global_position - _ennemi.global_position) * Vector3(1, 0, 1)
+	var rayon: float = _ennemi.get("rayon_corps") if _ennemi.get("rayon_corps") != null else 1.0
+	EffetsHeros.jouer(monde, "parade", _ennemi.global_position + vers.normalized() * rayon
+			+ Vector3.UP * _hauteur() * 0.4, vers)
 
 
 func _sur_debut(quoi: String, duree: float) -> void:
