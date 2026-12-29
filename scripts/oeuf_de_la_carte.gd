@@ -87,7 +87,7 @@ func _sur_dragon_tue(combat: Node) -> void:
 		_noter("pas d'œuf : le héros en a déjà un, ou un dragon")
 		return
 	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
-	var vers := (heros.global_position - combat._sol_chute).slide(Vector3.UP).normalized()
+	var vers: Vector3 = (heros.global_position - combat._sol_chute).slide(Vector3.UP).normalized()
 	laisser(combat._sol_chute + vers * ECART_DU_CORPS)
 
 
