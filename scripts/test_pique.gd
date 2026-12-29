@@ -10,6 +10,7 @@ const LONG_CIEL := Vector3(170.0, 90.0, 60.0)
 const PLEIN_PIQUE := -55.0  # degrés du regard
 const PLEINE_REMONTEE := 20.0
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
+const TestThemes := preload("res://scripts/test_themes_interface.gd")
 
 var _vol: Node3D
 var _barre: ProgressBar
@@ -82,9 +83,10 @@ func _tester_pique() -> void:
 	await _images(60)
 	_verifier(is_equal_approx(_joueur.velocity.y, -4.0) and _vol.jauge() == 0.0, "regarder vers le bas sans avancer ne pique pas")
 	_verifier(_barre.visible and _barre.value == 0.0, "en vol : la jauge se voit, vide")
-	var fond := _barre.get_theme_stylebox("background") as StyleBoxFlat
-	_verifier(_barre.size.y >= 9.0 and fond.border_width_top > 0 and fond.border_width_bottom > 0
-		and fond.border_color.a > 0.8 and fond.border_color.get_luminance() > 0.5,
+	var fond := _barre.get_theme_stylebox("background")
+	var simple := fond as StyleBoxFlat  # style « Sobre » ; les autres ont un cadre plein
+	_verifier(_barre.size.y >= 9.0 and (TestThemes.couleur_de(fond).a > 0.8 if simple == null else simple.border_width_top > 0
+		and simple.border_width_bottom > 0 and simple.border_color.a > 0.8 and simple.border_color.get_luminance() > 0.5),
 		"même vide, son contour clair la dessine (%.0f px de haut)" % _barre.size.y)
 	var mana: Control = _barre.get_node("../BarreMana")
 	_verifier(_barre.get_global_rect().position.y >= mana.get_global_rect().end.y
