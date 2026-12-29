@@ -48,6 +48,7 @@ extends RefCounted
 ## qui traîneraient jusque dans l'interface.
 
 const Validateur := preload("res://scripts/bdd/validateur.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 const DOSSIER_SCHEMAS := "res://scripts/bdd/schemas"
 const ENTREES_MAX := 10000
 const COMPOSES_MAX := 4000  # au-delà, la mémoire des objets calculés se vide
@@ -255,7 +256,7 @@ static func _lister_une_couche(couche: String) -> Array:
 	for fichier in DirAccess.get_files_at(racine):
 		# Les places d'ennemis sont écrites par un outil : pas un réglage à cocher.
 		if fichier.get_extension() != "json" or fichier == CHEMIN_SYSTEMES.get_file() \
-				or fichier == CHEMIN_DEPLACEMENTS.get_file():
+				or fichier == CHEMIN_DEPLACEMENTS.get_file() or fichier in Monde.FICHIERS:
 			continue
 		var lu = JSON.parse_string(FileAccess.get_file_as_string(racine.path_join(fichier)))
 		if lu is Dictionary:
@@ -296,8 +297,7 @@ static func lister_systemes() -> Array:
 # qu'allume la carte dont elle hérite ne compte pas.
 static func _eteindre_les_reserves() -> void:
 	_systemes_d_ailleurs = {}
-	# « essai+x » : la carte x, qui reprend les réglages de la carte d'essai.
-	var carte := "jeu" if _surcouche == "" else _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
+	var noms := _noms_de_la_carte()
 	var reserves := _reserves
 	for nom: String in reserves:
 		if "." in nom:  # les différences d'une fiche : _reservee_ailleurs()
@@ -307,14 +307,30 @@ static func _eteindre_les_reserves() -> void:
 			continue
 		if not _systemes.has(nom):
 			_noter("systemes_reserves", "systemes_reserves.json : système inconnu « %s »" % nom, false)
-		elif carte not in reserves[nom] and not (carte + "?" in reserves[nom] and _allume_elle_meme(carte, nom)):
+		elif not noms.any(func(carte: String) -> bool: return carte in reserves[nom] \
+				or (carte + "?" in reserves[nom] and _allume_elle_meme(nom))):
 			_systemes_d_ailleurs[nom] = true
 			_systemes[nom] = false
 			_forces.erase(nom)
 
 
-static func _allume_elle_meme(carte: String, nom: String) -> bool:
-	var fichier := _chemin(CHEMIN_SYSTEMES).get_base_dir().path_join(carte).path_join(CHEMIN_SYSTEMES.get_file())
+# « essai+x » : la carte x, qui reprend les réglages de la carte d'essai.
+static func _derniere_couche() -> String:
+	return _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
+
+
+# Les noms sous lesquels la carte ouverte peut être citée. Un monde (« essai+mondes/x »)
+# a aussi les droits de la carte qu'il cite dans « comme ».
+static func _noms_de_la_carte() -> Array:
+	var carte := _derniere_couche()
+	if carte.begins_with(Monde.PREFIXE):
+		var monde := carte.trim_prefix(Monde.PREFIXE)
+		return [monde, Monde.comme(monde)]
+	return ["jeu" if carte == "" else carte]
+
+
+static func _allume_elle_meme(nom: String) -> bool:
+	var fichier := _chemin(CHEMIN_SYSTEMES).get_base_dir().path_join(_derniere_couche()).path_join(CHEMIN_SYSTEMES.get_file())
 	var lu = JSON.parse_string(FileAccess.get_file_as_string(fichier)) if FileAccess.file_exists(fichier) else null
 	return lu is Dictionary and lu.get(nom) == true
 
@@ -323,8 +339,8 @@ static func _allume_elle_meme(carte: String, nom: String) -> bool:
 # fiche commune. Ce qu'une carte écrit dans son propre dossier compte toujours.
 static func _reservee_ailleurs(table: String, id: String, couche: String) -> bool:
 	var nom := "%s.%s" % [table, id]
-	var carte := _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
-	return _reserves.has(nom) and carte != couche and carte not in _reserves[nom]
+	return _reserves.has(nom) and couche != _derniere_couche() \
+			and not _noms_de_la_carte().any(func(carte: String) -> bool: return carte in _reserves[nom])
 
 
 static func forcer_systeme(nom: String, actif: bool) -> void:

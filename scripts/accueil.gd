@@ -4,7 +4,7 @@ extends Control
 ## =============================================================================
 ## Scène de démarrage du projet (scenes/accueil.tscn). Arriver ici ferme la
 ## carte précédente (sauvegarde.gd). Pour sauter cet écran, après "--" :
-##   --carte=jeu, --carte=essai ou --carte=jeanzantest
+##   --carte=jeu, --carte=essai, --carte=jeanzantest, ou le nom d'un monde (cartes.gd)
 ## Le pilotage et le banc d'essai (--scenario=, --agent-port=, --bench) vont
 ## sur la carte de jeu.
 
@@ -31,6 +31,7 @@ func _ready() -> void:
 	Catalogue.choisir_reglages("")  # avant que le Joueur redevienne neuf
 	sauvegarde.fermer_carte()
 	chargement.visible = false
+	_ajouter_les_mondes()
 	for carte in boutons:
 		var bouton: Button = boutons[carte]
 		var colonne := bouton.get_parent()
@@ -45,6 +46,22 @@ func _ready() -> void:
 	if demandee != "" and not _saut_fait:
 		_saut_fait = true
 		choisir.call_deferred(demandee)
+
+
+# Une carte faite avec des données a sa colonne comme les autres, copiée de celle de l'essai.
+func _ajouter_les_mondes() -> void:
+	for carte: String in Cartes.CARTES:
+		if boutons.has(carte) or not Cartes.CARTES[carte].get("menu", true):
+			continue
+		var modele := (boutons["essai"] as Button).get_parent()
+		var colonne := modele.duplicate()
+		colonne.name = carte.to_pascal_case()
+		modele.get_parent().add_child(colonne)
+		boutons[carte] = colonne.get_node("Bouton")
+	if boutons.size() > 3:  # sinon la rangée déborde de l'écran
+		for bouton: Button in boutons.values():
+			for element: Control in [bouton, bouton.get_parent().get_node("Explication")]:
+				element.custom_minimum_size.x = 260.0
 
 
 ## La carte réclamée par la ligne de commande, ou "".
