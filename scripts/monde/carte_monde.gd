@@ -14,7 +14,9 @@ const TerrainMonde := preload("res://scripts/monde/terrain_monde.gd")
 const DecorMonde := preload("res://scripts/monde/decor_monde.gd")
 const PoserLieux := preload("res://scripts/monde/poser_lieux.gd")
 const Monde := preload("res://scripts/monde/monde.gd")
-const ANCIEN := ["Terrain", "Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers"]
+## Le terrain de la carte d'essai et ce qui l'entoure ; ce qui n'y est pas (encore) ne gêne pas.
+const ANCIEN := ["Terrain", "Decors", "DecorsForest", "ForestFar", "DecorsCollines", "Essais/Rochers",
+	"Essais/Muraille"]
 
 
 func _enter_tree() -> void:
