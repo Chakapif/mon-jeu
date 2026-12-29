@@ -72,7 +72,7 @@ func _sur_arrivant(noeud: Node) -> void:
 		noeud.plantee.connect(func() -> void:
 			if noeud._porteur == null:
 				_effets.planter(_monde(), null, noeud.global_position, noeud.direction))
-	elif "chemin_effet" in noeud and noeud.chemin_effet == "" and noeud.chemin_modele != "":  # pas un météore
+	elif "chemin_effet" in noeud and noeud.chemin_effet == "" and noeud.chemin_modele != "":  # un sort du Sorcier n'a ni l'un ni l'autre
 		_effets.suivre_la_fleche(_monde(), noeud)
 
 
