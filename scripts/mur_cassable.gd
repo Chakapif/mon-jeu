@@ -38,7 +38,7 @@ const NOM := "Cassable"
 const AU_DESSUS := 3.0      # m de vide taillés plus haut que la courtine
 const PROFIL := "profil_m"
 const IMAGE := "image_m"
-const FISSURE := Color(0.13, 0.115, 0.1)  # le creux d'une fente, jamais noir
+const FISSURE := Color(0.2, 0.18, 0.155)  # le creux d'une fente, jamais noir
 const ARETE := Color(0.78, 0.74, 0.68)     # son bord éclaté, plus clair que le mur
 
 var reglages: Dictionary
@@ -420,7 +420,8 @@ func _fente(st: SurfaceTool, hasard: RandomNumberGenerator, depart: Vector2, ang
 	var efface := Color(FISSURE, 0.0)
 	_ruban(st, points, largeurs, [-1.7, 0.0, 1.7], [efface, Color(FISSURE, 0.45), efface])
 	_ruban(st, points, largeurs, [0.4, 1.0], [Color(ARETE, 0.6), Color(ARETE, 0.2)])
-	_ruban(st, points, largeurs, [-0.5, 0.5], [Color(FISSURE, 0.95), Color(FISSURE, 0.95)])
+	var pente := Color(FISSURE.lightened(0.16), 0.75)  # ses bords descendent vers le fond
+	_ruban(st, points, largeurs, [-0.55, 0.0, 0.55], [pente, Color(FISSURE, 0.95), pente])
 
 
 # Un ruban le long de la fente, sur les deux faces du mur. [param crans] : ses lignes, en
@@ -433,7 +434,7 @@ func _ruban(st: SurfaceTool, points: PackedVector2Array, largeurs: PackedFloat32
 		var travers := (points[mini(k + 1, points.size() - 1)] - points[maxi(k - 1, 0)]).orthogonal().normalized()
 		var ligne := PackedVector3Array()
 		for cran in crans:
-			var p := points[k] + travers * vers_le_haut * largeurs[k] * cran
+			var p := points[k] + travers * vers_le_haut * largeurs[k] * cran * _ebreche(points[k], cran)
 			ligne.append(Vector3(p.x, p.y, _demi_epaisseur(p.y) + 0.02))
 		lignes.append(ligne)
 	for face: float in [1.0, -1.0]:
@@ -444,6 +445,11 @@ func _ruban(st: SurfaceTool, points: PackedVector2Array, largeurs: PackedFloat32
 						Vector2i(0, b), Vector2i(1, b + 1), Vector2i(1, b)]:
 					st.set_color(couleurs[coin.y])
 					st.add_vertex(lignes[k + coin.x][coin.y] * Vector3(1, 1, face))
+
+
+# Aucun bord n'est droit : chaque point s'écarte plus ou moins, toujours pareil au même endroit.
+static func _ebreche(point: Vector2, cran: float) -> float:
+	return 0.55 + 0.9 * fposmod(sin(point.x * 91.7 + point.y * 47.3 + signf(cran) * 5.1) * 437.5, 1.0)
 
 
 # Bas dans le passage, plus gros de chaque côté : rien n'y arrête les pieds.
@@ -544,27 +550,45 @@ func _eclats(cote: int, direction: Vector3, ouvert: bool) -> void:
 	Poussiere.souffler(self, ou, Vector3(large, haut * 0.35, 0.8), 26 if ouvert else 9, 2.6 if ouvert else 1.3, pousse * 2.5)
 	if ouvert:
 		Poussiere.souffler(self, Vector3(ou.x, 0.7, 0), Vector3(large, 0.3, 1.4), 18, 2.2, pousse * 1.5, 3.4)
+	_pierraille(ou, Vector3(float(reglages["largeur_m"]) * (0.45 if ouvert else 0.2), haut * 0.35, 0.6),
+		46 if ouvert else 16, Vector2(0.4, 1.5), pousse + Vector3.UP * 0.7, Vector2(3.0, 9.0))
+
+
+## Un coup arrive dans [param duree] secondes : sur les deux faces, la poussière sort des
+## pierres et des gravillons tombent. Ils ne blessent personne.
+func fremir(cote: int, duree: float) -> void:
+	var haut := taille_courtine().y
+	var large := float(reglages["largeur_m"]) * 0.35
+	for face: float in [-1.0, 1.0]:
+		var ou := Vector3(cote * float(reglages["centre_m"]), haut * 0.6, face * (_demi_epaisseur(haut * 0.6) + 0.12))
+		Poussiere.souffler(self, ou, Vector3(large, haut * 0.3, 0.1), 9, 0.8, Vector3.BACK * face * 0.5, duree + 1.2)
+		_pierraille(ou, Vector3(large, haut * 0.3, 0.05), 22, Vector2(0.08, 0.3), Vector3(0.0, -0.4, face), Vector2(0.2, 1.2), 0.25)
+
+
+# Des pierres qui partent de [param ou], repère du mur. [param tailles] et [param elan] : du
+# plus petit au plus grand. [param ensemble] : 1, toutes à la fois ; 0, l'une après l'autre.
+func _pierraille(ou: Vector3, demi: Vector3, combien: int, tailles: Vector2, vers: Vector3, elan: Vector2, ensemble := 0.95) -> void:
 	var pierres := CPUParticles3D.new()
 	var bloc := _moellon(Vector3(0.45, 0.32, 0.38))
 	var pierre := _pierre(0.06)
 	pierre.uv1_world_triplanar = false  # l'image tourne avec la pierre qui vole
 	bloc.surface_set_material(0, pierre)
 	pierres.mesh = bloc
-	pierres.amount = 46 if ouvert else 16
+	pierres.amount = combien
 	pierres.lifetime = 1.6
 	pierres.one_shot = true
-	pierres.explosiveness = 0.95
+	pierres.explosiveness = ensemble
 	pierres.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	pierres.emission_box_extents = Vector3(float(reglages["largeur_m"]) * (0.45 if ouvert else 0.2), taille_courtine().y * 0.35, 0.6)
-	pierres.direction = pousse + Vector3.UP * 0.7
+	pierres.emission_box_extents = demi
+	pierres.direction = vers
 	pierres.spread = 35.0
 	pierres.gravity = Vector3.DOWN * 16.0
-	pierres.initial_velocity_min = 3.0
-	pierres.initial_velocity_max = 9.0
+	pierres.initial_velocity_min = elan.x
+	pierres.initial_velocity_max = elan.y
 	pierres.angular_velocity_min = -300.0
 	pierres.angular_velocity_max = 300.0
-	pierres.scale_amount_min = 0.4
-	pierres.scale_amount_max = 1.5
+	pierres.scale_amount_min = tailles.x
+	pierres.scale_amount_max = tailles.y
 	pierres.position = ou
 	add_child(pierres)
 	pierres.finished.connect(pierres.queue_free)
