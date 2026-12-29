@@ -597,7 +597,8 @@ func enlever(emplacement: String) -> void:
 
 
 # Les objets d'un système à essayer sont donnés d'emblée (data/butin.json), une
-# fois par partie : vendus, jetés ou rangés, ils ne reviennent pas.
+# fois par partie : vendus, jetés ou rangés, ils ne reviennent pas. Un objet divin, si :
+# s'il n'est plus nulle part (perdu au sol à la mort), il revient à l'ouverture de la carte.
 func _fournir() -> void:
 	var fournis: Dictionary = Catalogue.reglages_butin().get("fournis", {})
 	var ancienne: bool = _donnees.cadeaux == null
@@ -607,18 +608,27 @@ func _fournir() -> void:
 		if _donnees.cadeaux == null:
 			_donnees.cadeaux = []
 		for id: String in fournis[systeme]:
-			if _donnees.cadeaux.has(id):
+			var divin := Catalogue.rarete_a_part(Catalogue.obtenir_objet(id).get("rarete", ""))
+			var deja: bool = _donnees.cadeaux.has(id)
+			if deja and not divin:
 				continue
 			# Sac plein : rien n'est noté, il viendra au prochain chargement.
-			if not _est_quelque_part(id, ancienne):
+			if not _est_quelque_part(id, ancienne or divin):
 				if not _donnees.inventaire.ramasser(id):
+					if divin:
+						message("Sac plein : %s t'attend. Fais une place, puis rouvre la carte." % Butin.nom(id), Color(1.0, 0.5, 0.4))
+						get_node("/root/Debug").noter("butin", "sac plein, objet divin en attente : " + id)
 					continue
-				get_node("/root/Debug").noter_objet("reçu", id, 1, "donné au départ")
-			_donnees.cadeaux.append(id)
+				get_node("/root/Debug").noter_objet("reçu", id, 1, "rendu, il n'était plus nulle part" if deja else "donné au départ")
+				if deja:
+					message("%s te revient" % Butin.nom(id), Color(Catalogue.obtenir_rarete(Catalogue.obtenir_objet(id)["rarete"])["couleur"]))
+			if not deja:
+				_donnees.cadeaux.append(id)
 
 
 # Dans le sac, porté ou au sol, quels que soient sa rareté et son niveau. Au coffre
-# seulement pour une sauvegarde d'avant la note : sinon il vient d'une autre partie.
+# seulement pour une sauvegarde d'avant la note (sinon il vient d'une autre partie) et pour un
+# objet divin, qui n'existe qu'une fois.
 func _est_quelque_part(id: String, coffre_aussi: bool) -> bool:
 	var sauvegarde := get_node("/root/Sauvegarde")
 	var cles: Array = _donnees.inventaire.vers_dictionnaire().keys()

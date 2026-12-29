@@ -29,6 +29,7 @@ func _lancer() -> void:
 	_tester_la_vente()
 	_tester_la_porte()
 	await _tester_au_sol_divin()
+	await _tester_perdue()
 	await _tester_les_autres_cartes()
 
 	_nettoyer()
@@ -174,3 +175,34 @@ func _tester_les_autres_cartes() -> void:
 
 func _nouvelle() -> Dictionary:
 	return {"version": 5, "compte": {}}
+
+
+## Perdue pour de bon, elle revient à l'ouverture. Où qu'elle soit, jamais en double.
+func _tester_perdue() -> void:
+	print("\n-- Perdue, elle revient --")
+	var partie := func(sac: Dictionary, porte := {}, coffre := [], au_sol := []) -> Dictionary:
+		var lue := _ancienne(sac, porte, coffre, au_sol)
+		lue["partie"]["joueur"]["cadeaux"] = CADEAUX + [VUE, "cuirasse", "cape_elfe", "robe_magicien"]
+		return lue
+	await _rouvrir(partie.call({"epee:rare": 1}))
+	_verifier(_joueur.inventaire.compter(VUE) == 1 and _joueur.inventaire.possede("epee:rare"), "nulle part : elle est de retour (%s)" % _voir(_joueur.inventaire))
+	await _rouvrir()
+	_verifier(_combien() == 1, "rouverte : toujours une seule")
+	for cas: Array in [["portée", {}, {"arme": VUE}, [], []], ["au coffre", {}, {}, [{"cle": VUE, "quantite": 1}], []],
+			["au sol", {}, {}, [], [_fiche_au_sol(VUE, 1)]]]:
+		await _rouvrir(partie.call(cas[1], cas[2], cas[3], cas[4]))
+		_verifier(_combien() == 1, "%s : pas de seconde (%d)" % [cas[0], _combien()])
+	await _rouvrir(partie.call({"dague": 24}))
+	var dits: Array = _scene.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text.begins_with("Sac plein : Longue-vue"))
+	_verifier(_combien() == 0 and _joueur.inventaire.compter("dague") == 24 and dits.size() == 1, "sac plein : un message, rien n'est perdu")
+	_joueur.inventaire.retirer("dague", 1)
+	await _rouvrir()
+	_verifier(_combien() == 1 and _joueur.inventaire.compter("dague") == 23, "une place faite, carte rouverte : elle est là")
+
+
+func _combien() -> int:
+	var cles: Array = _joueur.personnage.equipement.vers_dictionnaire().values()
+	for inventaire: Inventaire in [_joueur.inventaire, _auto.coffre]:
+		cles.append_array(inventaire.cases().map(func(p: Dictionary) -> String: return p.get("cle", "")))
+	cles.append_array(_auto.au_sol.map(func(f: Dictionary) -> String: return f["cle"]))
+	return cles.count(VUE)
