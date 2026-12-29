@@ -895,18 +895,14 @@ func _commande_chateau(arguments: PackedStringArray) -> String:
 
 
 func _commande_dragon(_arguments: PackedStringArray) -> String:
-	arreter()
+	commande(PackedStringArray(["10"]))
 	_monter_au_dragon()
 	return "Le dragon vert, au sommet des îles. Pour un vrai combat : /niveau 14 d'abord."
 
 
-# Une image pour que le lac oublie le combat en cours, une pour que la vague parte, et
-# quelques-unes pour que les îles se construisent.
+# La vague part quelques images plus tard, et les îles se construisent ensuite.
 func _monter_au_dragon() -> void:
 	var evenement := get_tree().get_first_node_in_group("evenement_manche")
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	commande(PackedStringArray(["10"]))
 	await vague_commencee
 	await get_tree().physics_frame
 	evenement.passer_au_dragon()
@@ -965,13 +961,18 @@ func commande(arguments: PackedStringArray) -> String:
 	if voulue < 1 or voulue > derniere:
 		return "De 1 à %d" % derniere
 	_assaut.essai = true
-	if en_cours():
+	var une_autre := en_cours()
+	if une_autre:
 		arreter()
 	_assaut.prochaine = voulue
 	_assaut.gagnee = false
 	_quetes.passer(INTRODUCTION)
 	_quetes.abandonner(Assaut.QUETE)
 	_quetes.accepter(Assaut.QUETE)
+	# Le combat du lac n'oublie la vague arrêtée qu'en fin d'image. Partie avant, une
+	# nouvelle vague 10 serait oubliée avec elle, et se finirait aussitôt, vide.
+	if une_autre:
+		_suite_dans = 0.1
 	return "Vague %d" % voulue
 
 

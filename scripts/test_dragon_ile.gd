@@ -89,6 +89,7 @@ func _lancer() -> void:
 	await _on_le_frappe_partout()
 	await _il_ne_pousse_personne()
 	await _retaper_la_commande()
+	await _retaper_la_vague()
 	for menace in ["piqué annoncé", "piqué en plein plongeon", "mur de feu allumé", "flammes du piqué"]:
 		await _du_ciel_au_sol(menace)
 	await _tomber_de_l_ile()
@@ -227,6 +228,16 @@ func _il_ne_pousse_personne() -> void:
 		return ecart.length() < 1.0, 240)
 	Input.action_release("avancer")
 	_verifier(passe and absf(_corps.global_position.y - _sommet().y) < 0.5, "on traverse l'île sous son ventre")
+
+
+# « /vague 10 » pendant la vague 10 : le combat du lac recommence, il ne disparaît pas.
+func _retaper_la_vague() -> void:
+	print("\n-- /vague 10, pendant la vague 10 --")
+	load("res://scripts/commandes_terminal.gd").executer("/vague 10")
+	_verifier(_vagues.numero == 10, "la vague 10 est demandée")
+	await _images(60)
+	_verifier(_vagues.numero == 10 and _ev.est_la_manche() and int(_ev.memoire.etat.get("etape", 0)) == 0 and not _ev._est_mort("boss"),
+		"le combat du lac repart du début (vague %d, manche du lac %d)" % [_vagues.numero, _ev.memoire.manche])
 
 
 # Lancé contre le héros au bord de l'île, puis il fait deux pas et le dragon vient se
