@@ -21,6 +21,7 @@ const MurCassable := preload("res://scripts/mur_cassable.gd")
 const PorteDuChateau := preload("res://scripts/porte_du_chateau.gd")
 const AReparer := preload("res://scripts/a_reparer.gd")
 const Cloche := preload("res://scripts/cloche.gd")
+const Siege := preload("res://scripts/siege.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const SYSTEME := "chateau_cassable"
 const DONNEES := "res://scripts/bdd/data/chateau_cassable.json"
@@ -32,6 +33,7 @@ var reglages: Dictionary
 var murs := {}  # nom du pan -> son mur cassable
 var portes := {}  # nom dans les données -> sa porte
 var cloche: Cloche
+var siege: Siege  # null : le système « siege » est éteint
 
 
 func _ready() -> void:
@@ -59,7 +61,10 @@ func _ready() -> void:
 	# Après la relecture : ce qui est déjà tombé ne sonne pas.
 	for piece: Node in murs.values() + portes.values():
 		piece.perce.connect(cloche.sonner)
-		piece.change.connect(_enregistrer)
+		piece.change.connect(enregistrer)
+	if Catalogue.systeme_actif("siege"):
+		siege = Siege.new(self)
+		add_child(siege)
 	Commandes.ajouter("porte", "frappe la porte du château la plus proche (reparer : les relève toutes)", commande)
 
 
@@ -119,22 +124,23 @@ func _relire() -> void:
 	var lu: Dictionary = get_node("/root/Sauvegarde").chateau
 	if lu.is_empty():
 		return
-	for nom: String in lu["murs"]:
+	for nom: String in lu.get("murs", {}):
 		if murs.has(nom):
 			murs[nom].remettre(lu["murs"][nom])
-	for nom: String in lu["portes"]:
+	for nom: String in lu.get("portes", {}):
 		if portes.has(nom):
 			portes[nom].remettre(lu["portes"][nom])
 
 
-func _enregistrer() -> void:
+func enregistrer() -> void:
 	var abimes := {}
 	for nom: String in murs:
 		var coups: Array = murs[nom].etat()
 		if coups != [0, 0]:
 			abimes[nom] = coups
 	var sauvegarde := get_node("/root/Sauvegarde")
-	sauvegarde.chateau = {"murs": abimes, "portes": {}}
+	sauvegarde.chateau["murs"] = abimes
+	sauvegarde.chateau["portes"] = {}
 	for nom: String in portes:
 		sauvegarde.chateau["portes"][nom] = portes[nom].etat()
 	sauvegarde.demander_sauvegarde()

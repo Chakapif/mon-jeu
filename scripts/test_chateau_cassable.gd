@@ -7,6 +7,8 @@ extends "res://scripts/test_mur_cassable.gd"
 
 const AReparer := preload("res://scripts/a_reparer.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
+const Sauvegarde := preload("res://scripts/sauvegarde.gd")
+const Joueur := preload("res://scripts/joueur.gd")
 const FICHIER := "user://test_chateau_cassable.json"
 const SYSTEME := "chateau_cassable"
 const FICHE_CHATEAU := "res://scripts/bdd/data/fiches_essais/chateau_cassable.json"

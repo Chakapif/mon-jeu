@@ -38,12 +38,11 @@ var _depuis_le_coup := 0.0
 var _pousse := 0.0  # secondes de frappe des ennemis depuis le dernier coup
 
 
-func _init() -> void:
+func _ready() -> void:
+	# Ici et pas dans _init() : la scène rend ensuite aux propriétés exportées la valeur
+	# qu'elles ont dans porte_battante.tscn, donc une porte fermée.
 	deux_battants = true
 	ouverte = true
-
-
-func _ready() -> void:
 	ouverture = Vector2(reglages["ouverture_m"][0], reglages["ouverture_m"][1])
 	portee += _recul()  # comptée du milieu du mur
 	super()
@@ -142,12 +141,12 @@ func encaisser(force: int, _point: Vector3, _direction: Vector3) -> bool:
 
 
 ## Un ennemi arrêté par la porte la frappe (ennemi.gd). Seul, il met "tient_s" secondes
-## à l'enfoncer ; à deux, deux fois moins.
+## à l'enfoncer ; à deux, deux fois moins. Sa méta "porte_x" : tant de fois plus vite.
 func forcer(delta: float, ennemi: Node3D) -> bool:
 	if ouverte or est_perce():
 		return false
 	_depuis_le_coup = 0.0
-	_pousse += delta
+	_pousse += delta * float(ennemi.get_meta("porte_x", 1.0))
 	var par_coup := float(reglages["tient_s"]) / int(reglages["coups"])
 	if _pousse >= par_coup:
 		_pousse -= par_coup
@@ -222,6 +221,11 @@ func basculer() -> bool:
 		ouvrir_les_chemins()  # tout de suite : une brèche passe avant
 	change.emit()
 	return true
+
+
+## Ferme si c'est possible : debout, ouverte, et personne dessous.
+func fermer() -> bool:
+	return ouverte and basculer()
 
 
 func _finir() -> void:

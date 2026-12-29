@@ -24,6 +24,7 @@ const COULEUR_PNJ := Color(0.10, 1.00, 0.25)
 const COULEUR_JOUEUR := Color(1.00, 0.88, 0.15)
 const COULEUR_QUETE := Color(1.00, 0.85, 0.10)
 const COULEUR_BOSS_NEUTRE := Color(0.95, 0.90, 0.70)
+const COULEUR_ATTAQUE := Color(1.00, 0.45, 0.10)
 const COULEUR_SOMBRE := Color(0.05, 0.05, 0.06)
 const COULEUR_HORS_MONDE := Color(0.08, 0.10, 0.12)
 const SYMBOLES_QUETE := {"a_donner": "!", "a_rendre": "?"}
@@ -132,6 +133,9 @@ func reperes() -> Array[Dictionary]:
 			if liste.size() > avant and pnj.has_method("icone_carte") and pnj.icone_carte() != "":
 				liste[-1]["icone"] = pnj.icone_carte()
 	_ecarter_les_icones(liste)
+	for siege in get_tree().get_nodes_in_group("siege"):
+		for porte: Vector2 in siege.marques():
+			_ajouter(liste, zone, "attaque", porte)
 	if is_instance_valid(joueur):
 		_ajouter(liste, zone, "joueur", au_sol(joueur))
 	return liste
@@ -204,6 +208,8 @@ func _draw() -> void:
 				_ecrire(p - Vector2(0.0, rayon_point + 4.0), "$", 20, COULEUR_QUETE)
 				if noms_des_lieux:
 					_ecrire_nom(p, "Marchand")
+			"attaque":  # une porte où un groupe va arriver (siege.gd)
+				draw_circle(p, rayon_point * 2.2, COULEUR_ATTAQUE, false, 3.0, true)
 			"joueur":
 				_dessiner_joueur(p)
 	cout_dessin_us = Time.get_ticks_usec() - debut

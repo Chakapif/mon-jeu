@@ -27,6 +27,7 @@ var _f_a_servi := false
 
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
+	add_to_group("coffre_personnel")  # ce que défend un siège (siege.gd)
 	_invite.visible = false
 	_invite.text = ToucheFouiller.invite("ouvrir ton coffre")
 	_couvercle.rotation_degrees.x = COUVERCLE_AU_REPOS
