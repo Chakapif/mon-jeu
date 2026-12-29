@@ -5,6 +5,7 @@ extends "res://scripts/test_siege.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_mercenaires.gd
 ## Carte d'essai, « chateau_cassable » et « siege » forcés. Code 1 si échec.
 
+const Mission := preload("res://scripts/mission.gd")
 const MortDuChef := preload("res://scripts/mort_du_chef.gd")
 
 var _compagnie: Node3D
