@@ -38,12 +38,18 @@ void fragment() {
 		ROUGHNESS = 0.18;
 		SPECULAR = 0.7;
 	} else if (genre == 2) {
-		float cendre = smoothstep(0.35, 0.9, COLOR.g) * b.a;
+		float cendre = smoothstep(0.35, 0.9, COLOR.g) * b.a * 0.8;
 		c = mix(couleur * (0.5 + b.b), bout, cendre);
 		float fente = smoothstep(0.45, 0.9, b.r) * (1.0 - COLOR.g * 0.7);
 		EMISSION = vec3(0.95, 0.19, 0.03) * fente * (0.75 + 0.30 * sin(TIME * 0.8 + COLOR.r * 30.0)) * (1.0 + 2.5 * eveil);
 	} else if (genre == 3) {
-		c *= 0.82 + 0.35 * texture(bruit, ici.xz * vec2(0.9, 0.25)).b + 0.10 * sin(ici.x * 16.0 + ici.z * 7.0 + b.b * 5.0) * COLOR.g;
+		c *= 0.36 + 0.34 * texture(bruit, ici.xz * vec2(0.9, 0.25)).b + 0.06 * sin(ici.x * 16.0 + ici.z * 7.0 + b.b * 5.0) * COLOR.g;
+		// Son pied s'effiloche et se mêle à la poussière grise de la dalle.
+		float pied = COLOR.g + (texture(bruit, ici.xz * 0.8).r - 0.5) * 0.30;
+		if (pied < 0.02) {
+			discard;
+		}
+		c = mix(vec3(0.17, 0.165, 0.18), c, smoothstep(0.02, 0.38, pied));
 	} else {
 		c = mix(couleur, bout, smoothstep(0.55, 1.0, COLOR.g + (b.b - 0.5) * 0.5));
 		ROUGHNESS = 0.14;
