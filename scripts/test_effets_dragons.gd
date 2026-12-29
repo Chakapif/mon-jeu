@@ -94,11 +94,11 @@ func _coup_de_pied() -> void:
 	_boss.preparer_coup_de_pied()
 	var zone: Node3D = _boss._zone
 	_verifier(zone.has_method("frapper"), "coup de pied : la zone vivante est posée")
-	_comparer("coup de pied", zone, 7.0, func(p: Vector3) -> bool: return _boss.dans_le_coup_de_pied(p), 0.0)
-	_limite_brisee("coup de pied", zone)
 	var debut := Time.get_ticks_usec()
 	zone._recevoir()
 	print("   découpe reçue en %.1f ms, %d morceaux" % [(Time.get_ticks_usec() - debut) / 1000.0, zone.pieces.size()])
+	_comparer("coup de pied", zone, 7.0, func(p: Vector3) -> bool: return _boss.dans_le_coup_de_pied(p), 0.0)
+	_limite_brisee("coup de pied", zone)
 	zone.frapper()
 	_boss._annuler_attaque()
 	await _images(2)
@@ -135,6 +135,13 @@ func _attaque_coupee() -> void:
 # La limite dessinée suit les fissures : elle déborde un peu, jamais vers le dedans, et le sol
 # abîmé dépasse la zone sans qu'une motte s'y lève loin dehors.
 func _limite_brisee(nom: String, zone: Node3D) -> void:
+	zone._recevoir()
+	var ecart := 0.0  # le relevé rapide dit la même chose que la mesure exacte, là où le bord se dessine
+	for i in zone._bords.size():
+		var exact: float = zone._au_bord(zone._coin + Vector2(i % zone._cotes.x, i / zone._cotes.x) * zone.PAS_FIN)
+		if absf(exact) < 1.0:
+			ecart = maxf(ecart, absf(exact - zone._bords[i]))
+	_verifier(ecart < 0.05, "%s : le bord dessiné est exact à %.3f m près" % [nom, ecart])
 	# Sans fenêtre, Godot ne compile pas les shaders : on lit la valeur dans leur texte.
 	var lue := RegEx.create_from_string("deborde_m = ([0-9.]+);").search((load(BORD) as ShaderInclude).code)
 	var deborde := float(lue.get_string(1)) if lue != null else INF
@@ -226,8 +233,11 @@ func _breche() -> void:
 	var seul := float(EffetsDragons.reglages()["attaques"]["mur"]["fumee_opacite"])
 	var dernier: Node3D = murs[7][0].allure
 	var ensemble: float = dernier._fumee_voulue
+	var montrees: float = dernier._serrees_voulues * dernier._combien * 8.0
+	_verifier(montrees <= maxf(float(EffetsDragons.reglages()["flammes_en_tout"]), 0.3 * dernier._combien * 8.0) + 1.0, "huit murs : %d flammes montrées en tout" % montrees)
 	for k in 7:
 		murs[k][0].allure.retirer()
+	_verifier(is_equal_approx(dernier._serrees_voulues, 1.0), "un mur seul montre toutes ses flammes")
 	_verifier(ensemble < seul * 0.5 and is_equal_approx(dernier._fumee_voulue, seul), "fumée d'un mur : %.2f à huit, %.2f seul" % [ensemble, dernier._fumee_voulue])
 	for mur: Array in murs:
 		mur[0].queue_free()
