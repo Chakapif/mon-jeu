@@ -283,7 +283,7 @@ func _montrer_les_signes() -> void:
 		var goutte := TextureRect.new()
 		goutte.texture = ICONE_PLAIE
 		goutte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		goutte.custom_minimum_size = Vector2(20, 20)
+		goutte.custom_minimum_size = Vector2(28, 28)
 		goutte.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_signes.add_child(goutte)
 	ciblage._cadre.get_node("Haut/Cadre/Contenu").add_child(_signes)

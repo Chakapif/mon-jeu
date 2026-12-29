@@ -490,7 +490,8 @@ func _partir(capacite: Dictionary, case := "") -> void:
 		_charges = 0
 	_recharges[id] = 0.0 if sans_recharge else capacite["delai_recharge"]
 	_occupe = capacite.get("duree_action", 0.0)
-	_en_cours = RegleDegats.touche_1(capacite) if _barre().find(id) == 0 else capacite
+	# Cet outil de test ne vaut pas pour une classe : elle a sa propre façon de frapper.
+	_en_cours = RegleDegats.touche_1(capacite) if classe == null and _barre().find(id) == 0 else capacite
 	_signaler_recharge(id)
 	if pouvoirs != null:
 		pouvoirs.noter_le_depart(capacite)
