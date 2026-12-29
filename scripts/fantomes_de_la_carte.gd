@@ -64,8 +64,10 @@ func poser(fantome: Dictionary, precis := false) -> Node3D:
 	figure.reset_physics_interpolation()
 	figure.appele.connect(_sur_appel.bind(figure))
 	_figures[fantome["id"]] = figure
-	_noter("n° %d posé en %s, niveau %d%s" % [fantome["id"], figure.global_position.snappedf(0.1),
-		fantome["niveau"], ", vaincu, un objet à reprendre" if fantome["vaincu"] else ""])
+	var tenus := [Registre.en_main(fantome, "arme"), Registre.en_main(fantome, "bouclier")].map(
+		func(objet: Dictionary) -> String: return str(objet.get("modele", "rien")).get_file().get_basename())
+	_noter("n° %d posé en %s, niveau %d, en main : %s%s" % [fantome["id"], figure.global_position.snappedf(0.1),
+		fantome["niveau"], " et ".join(tenus), ", vaincu, un objet à reprendre" if fantome["vaincu"] else ""])
 	if not fantome["annonce"]:
 		fantome["annonce"] = true
 		Registre.noter_champ(_sauvegarde.compte, fantome["id"], "annonce", true)
