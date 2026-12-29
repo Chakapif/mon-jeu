@@ -29,6 +29,7 @@ const MurCassable := preload("res://scripts/mur_cassable.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
+const EspaceLibre := preload("res://scripts/duel_dragons/espace_libre.gd")
 const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
 const ANIM_CHARGE := "charge"
 const ANIM_SONNE := "sonne"
@@ -81,7 +82,8 @@ func _ready() -> void:
 	_cap_voulu = _cap
 	_orienter()
 	lecteur.playback_default_blend_time = 0.2
-	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, PlaceDeCombat.NIVEAU_EAU)
+	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee,
+			EspaceLibre.fond_praticable(PlaceDeCombat.NIVEAU_EAU))  # la carte du boss, gués compris
 	_faire_monter_les_archers()
 	# Après la barre elle-même, qui se poserait au-dessus des bannières.
 	ready.connect(func() -> void: $BarreVie.position.y = hauteur_visee + 2.4, CONNECT_ONE_SHOT)
