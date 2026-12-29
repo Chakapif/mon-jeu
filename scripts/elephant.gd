@@ -32,6 +32,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const MurCassable := preload("res://scripts/mur_cassable.gd")
 const PorteDuChateau := preload("res://scripts/porte_du_chateau.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
@@ -615,7 +616,10 @@ func _finir_la_course(resultat: String, contre: Node = null) -> void:
 		add_child(_etoiles)
 		_tourner_les_etoiles(0.0)
 		_etoiles.reset_physics_interpolation()
-	if resultat == "mur":
+	if resultat == "mur" and _vue != null:  # la même que celle d'un mur qui casse
+		var devant := global_basis.inverse() * avant()
+		Poussiere.souffler(self, devant * (_butoir() - 0.6) + Vector3.UP, Vector3(1.4, 0.8, 0.6), 16, 1.8, -devant * 1.5)
+	elif resultat == "mur":
 		var bords := PackedVector3Array()
 		var loin := PackedVector3Array()
 		for i in 9:  # devant le mur, vers les côtés et vers lui

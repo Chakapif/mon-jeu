@@ -341,7 +341,7 @@ func _sur_contact(corps: Node) -> void:
 			corps.lancer(corps.global_position - global_position, vitesse.length() * 0.7)
 		return
 	var mur := MurCassable.de(corps)
-	if mur != null and not mur.est_perce() and vitesse.length() >= float(reglages["vitesse_mur"]):
+	if mur != null and vitesse.length() >= float(reglages["vitesse_mur"]):
 		mur.encaisser(1, global_position + vitesse.normalized() * rayon(), vitesse.normalized())
 
 

@@ -1,14 +1,17 @@
 {
 	"id": "murs_cassables",
 	"nom": "Murs qui se cassent",
-	"description": "Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.",
-	"ou": "Un mur d'essai, posé à part près de l'éléphant de guerre. Les murs du château, eux, ne se cassent pas.",
+	"description": "Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une brèche s'ouvre jusqu'au sol. Les ennemis passent par là. La tour du milieu en tient cinq, ou deux quand les deux moitiés sont déjà percées : des fentes y montent, puis elle s'écroule en blocs. Ce qui reste debout de chaque côté d'une brèche se casse aussi. L'éléphant de guerre charge dans le mur qui le sépare du héros. Le mur est refait au prochain lancement de la carte.",
+	"ou": "Un mur d'essai, posé à part près de l'éléphant de guerre. Ceux du château ont leur propre fiche.",
 	"lieu": [131, 0.5, 58],
 	"comment": "Se cacher derrière ce mur et laisser l'éléphant charger. Ou taper /mur au terminal : un coup au mur le plus proche ; /mur reparer le refait.",
-	"trace": "\\[combat\\] .* : (percé$|fissuré, encore)",
+	"trace": "\\[combat\\] .* : (percé$|écroulée?$|fissurée?, encore)",
 	"reglages": [
 		{"nom": "où est le mur d'essai (m)", "fichier": "murs_cassables.json", "cle": "isoles"},
 		{"nom": "coups pour percer", "fichier": "murs_cassables.json", "cle": "coups"},
+		{"nom": "coups pour abattre la tour du milieu", "fichier": "murs_cassables.json", "cle": "tour.coups"},
+		{"nom": "coups quand elle est seule entre deux brèches", "fichier": "murs_cassables.json", "cle": "tour.coups_isolee"},
+		{"nom": "coups pour abattre un reste de mur", "fichier": "murs_cassables.json", "cle": "reste.coups"},
 		{"nom": "largeur de la brèche (m)", "fichier": "murs_cassables.json", "cle": "largeur_m"},
 		{"nom": "distance à laquelle l'éléphant charge un mur (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.siege_m"},
 		{"nom": "héros plus loin que ça : l'éléphant contourne (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.charge.siege_heros_m"}

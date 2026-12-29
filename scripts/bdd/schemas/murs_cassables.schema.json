@@ -9,6 +9,45 @@
    "type": "integer",
    "minimum": 1
   },
+  "tour": {
+   "type": "object",
+   "properties": {
+    "coups": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "coups_isolee": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "marge_m": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coups",
+    "coups_isolee",
+    "marge_m"
+   ]
+  },
+  "reste": {
+   "type": "object",
+   "properties": {
+    "coups": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "tient_seul_m": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "coups",
+    "tient_seul_m"
+   ]
+  },
   "centre_m": {
    "type": "number"
   },
@@ -52,6 +91,8 @@
  "additionalProperties": false,
  "required": [
   "coups",
+  "tour",
+  "reste",
   "centre_m",
   "largeur_m",
   "murs",
