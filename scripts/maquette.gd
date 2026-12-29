@@ -177,7 +177,7 @@ func _repere(fiche: Dictionary, chose: Node3D) -> Dictionary:
 		for j in 5:
 			var coin: Vector3 = chose.boite.position + chose.boite.size * Vector3(i / 4.0, 0.0, j / 4.0)
 			var point := ici + tour * Vector3(coin.x, 0.0, coin.z)
-			var touche := _rayon(point + Vector3.UP * 200.0, point + Vector3.DOWN * 40.0, Calques.OBSTACLES)
+			var touche := _rayon(point + Vector3.UP * 200.0, point + Vector3.DOWN * 40.0, Calques.OBSTACLES, heros)
 			if touche.is_empty():
 				return {"refus": SANS_TERRAIN}
 			if gene == "" and not _est_le_terrain(touche["collider"]):
@@ -218,6 +218,10 @@ func _refus_du_modele(fiche: Dictionary) -> String:
 
 # La hauteur du plancher, et ce qui empêche. [param cases] : tout ce que prend la maison.
 func _terrain(cases: Array) -> Dictionary:
+	# Une partie reprise dans la maison : le héros est là avant elle, et ce n'est pas du sol.
+	var heros: Array[RID] = []
+	for corps: CollisionObject3D in get_tree().get_nodes_in_group("joueur"):
+		heros.append(corps.get_rid())
 	var haut := -INF
 	var bas := INF
 	var gene := ""
