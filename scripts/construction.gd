@@ -23,11 +23,13 @@ const Maison := preload("res://scripts/maison.gd")
 const Bandeau := preload("res://scripts/bandeau_construction.gd")
 const Calques := preload("res://scripts/calques.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const PlaceDeMaison := preload("res://scripts/place_de_maison.gd")
 const REGLAGES := "res://scripts/bdd/data/construction.json"
 const CLE_COMPTE := "maison"
 const GROUPE := &"fenetres_ouvertes"  # Échap ferme le mode, pas le jeu
 const APPUI_BREF := 300       # ms, comme dialogue.gd
 const MESURES := 4            # hauteurs du terrain relevées par côté de case
+const HAUT_DEDANS := 12.0     # du plancher au faîte du plus grand toit
 const SOUS_TERRE := 0.3       # le soubassement s'enfonce, pas de jour dessous
 const COULEUR_OUI := Color(0.3, 1.0, 0.4, 0.45)
 const COULEUR_NON := Color(1.0, 0.25, 0.2, 0.45)
@@ -83,6 +85,36 @@ func _ready() -> void:
 	add_child(_fantome)
 	_donnees.personnage.pv_change.connect(_sur_pv_change)
 	_donnees.inventaire.change.connect(_annoncer)
+	if not maison.plan.pieces.is_empty():
+		# Le terrain n'a de collisions qu'après une image de physique. main.gd nous crée avant
+		# Sauvegarde.suivre() : le héros enregistré dedans n'est pas encore posé.
+		get_tree().physics_frame.connect(_remettre_en_place, CONNECT_ONE_SHOT)
+
+
+# La carte a pu changer depuis la dernière partie (place_de_maison.gd). Ce qui était dans
+# un bâtiment déplacé le suit. Le fichier d'avant est gardé à côté.
+func _remettre_en_place() -> void:
+	var fiches: Array = PlaceDeMaison.new(self).remettre()
+	if fiches.is_empty():
+		return
+	var bouge := false
+	for fiche: Dictionary in fiches:
+		var ou := Plan.centre(Plan.sol(fiche["cases"][0]))
+		var ecart: Vector3 = fiche["ecart"]
+		get_node("/root/Debug").noter("maison", "en (%.0f ; %.0f), %s : %s" % [ou.x, ou.z, fiche["raison"],
+			"déplacée de (%.1f ; %.1f ; %.1f)" % [ecart.x, ecart.y, ecart.z] if fiche["fait"] else "aucune place trouvée, rien n'a changé"])
+		if not fiche["fait"]:
+			_messages.message("La carte a changé sous ta maison. Rien n'est perdu, mais je n'ai pas trouvé où la remettre.", COULEUR_REFUS)
+			continue
+		bouge = true
+		_sauvegarde.suivre_le_batiment(func(point: Vector3) -> bool:
+			return fiche["cases"].has(Plan.case_de(point)) and point.y > fiche["y"] - 1.0 and point.y < fiche["y"] + HAUT_DEDANS, ecart)
+		var loin := Vector2(ecart.x, ecart.z).length()
+		_messages.message("La carte a changé : ta maison est %s. Rien n'est perdu." % (
+			"remise à la hauteur du sol" if loin < 0.1 else "à %.0f m de son ancienne place" % loin), Color.WHITE)
+	if bouge:
+		_sauvegarde.garder_une_copie("maison-deplacee")
+		_enregistrer()
 
 
 # --- Le mode ------------------------------------------------------------------
