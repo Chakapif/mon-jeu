@@ -1,0 +1,6 @@
+[
+	{ "id": "depart", "genre": "depart", "nom": "La cour basse", "x": 0, "z": 24 },
+	{ "id": "porte", "genre": "repere", "nom": "La grande porte", "x": 12, "z": -4 },
+	{ "id": "cour_haute", "genre": "repere", "nom": "La cour haute", "x": 0, "z": 62 },
+	{ "id": "salle", "genre": "repere", "nom": "La grande salle", "x": 0, "z": 97 }
+]
