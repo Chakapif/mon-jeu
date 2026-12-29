@@ -590,6 +590,9 @@ func _tourner_le_sorcier(direction: Vector3) -> void:
 func _sortir_du_portail(noeud: Node3D, d_un_coup: bool) -> void:
 	var tour := _tour
 	var corps := _corps(noeud)
+	# Avant qu'on puisse le frapper : au portail et pendant son rugissement, il l'est déjà.
+	if not _est_mort(_cycle().get("boss", "boss")) and not corps.has_meta("vie_reglee"):
+		_regler_la_vie(corps)
 	if d_un_coup or _scene.is_empty():
 		noeud.visible = true
 		var lieu: Array = memoire.etat.get("lieu_boss", [])
