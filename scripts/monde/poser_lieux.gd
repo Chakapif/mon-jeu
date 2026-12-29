@@ -22,14 +22,38 @@ var nom := ""
 
 
 static func poser(parent: Node, nom_du_monde: String) -> Node3D:
+	var lieux := neuf(nom_du_monde)
+	for etape: Callable in lieux.etapes():
+		etape.call()
+	parent.add_child(lieux)
+	return lieux
+
+
+static func neuf(nom_du_monde: String) -> Node3D:
 	var lieux := (load("res://scripts/monde/poser_lieux.gd") as GDScript).new() as Node3D
 	lieux.name = "Lieux"
 	lieux.nom = nom_du_monde
-	for fiche: Dictionary in Monde.lieux(nom_du_monde):
-		if fiche["genre"] != "groupe" and _est_allume(fiche):
-			lieux.add_child(lieux._creer(fiche))
-	parent.add_child(lieux)
 	return lieux
+
+
+## Un lieu par étape, pour les poser pendant le jeu (pays_voisin.gd).
+func etapes() -> Array[Callable]:
+	var liste: Array[Callable] = []
+	for fiche: Dictionary in Monde.lieux(nom):
+		if fiche["genre"] != "groupe" and _est_allume(fiche):
+			liste.append(func() -> void: add_child(_creer(fiche)))
+	return liste
+
+
+## Les fichiers qu'ils demandent, à lire d'avance en tâche de fond.
+func fichiers() -> PackedStringArray:
+	var liste := PackedStringArray()
+	for fiche: Dictionary in Monde.lieux(nom):
+		if fiche["genre"] != "groupe" and _est_allume(fiche):
+			for champ: String in ["scene", "modele", "loin", "matiere"]:
+				if fiche.has(champ) and not fiche[champ] in liste:
+					liste.append(fiche[champ])
+	return liste
 
 
 ## Le nœud du lieu [param id] ; null s'il n'est pas posé.
@@ -54,6 +78,8 @@ func _creer(fiche: Dictionary) -> Node3D:
 		var scene := (load(fiche["scene"]) as PackedScene).instantiate()
 		for propriete: String in fiche.get("reglages", {}):
 			scene.set(propriete, fiche["reglages"][propriete])
+		if "monde" in scene:
+			scene.monde = nom
 		noeud.add_child(scene)
 	elif fiche.has("cercle"):
 		_mettre_en_cercle(noeud, fiche)

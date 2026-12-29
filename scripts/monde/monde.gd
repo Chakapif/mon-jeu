@@ -39,6 +39,13 @@ class Relief:
 		return lerpf(lerpf(hauteurs[i], hauteurs[i + 1], du),
 			lerpf(hauteurs[i + cote], hauteurs[i + cote + 1], du), v - int(v))
 
+	## Les hauteurs pour HeightMapShape3D, dont une case mesure 1 m.
+	func reduites() -> PackedFloat32Array:
+		var h := hauteurs.duplicate()
+		for i in h.size():
+			h[i] /= pas
+		return h
+
 	## La pente en ce point, en degrés.
 	func pente(x: float, z: float) -> float:
 		var de := (hauteur(x + pas, z) - hauteur(x - pas, z)) / (2.0 * pas)
@@ -167,6 +174,16 @@ static func relief(nom: String) -> Relief:
 	if not _reliefs.has(nom):
 		_reliefs[nom] = _lire_le_relief(nom)
 	return _reliefs[nom]
+
+
+## Le relief lu à part, dans un autre fil : à donner ensuite à garder_le_relief(). Demander
+## d'abord reglages(nom) dans le fil du jeu.
+static func lire_le_relief(nom: String) -> Relief:
+	return _lire_le_relief(nom)
+
+
+static func garder_le_relief(nom: String, lu: Relief) -> void:
+	_reliefs[nom] = lu
 
 
 ## La carte dont ce monde reçoit aussi les systèmes réservés (systemes_reserves.json).

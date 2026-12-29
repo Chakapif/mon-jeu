@@ -31,6 +31,7 @@ enum Etat { PAIT, PART, ABSENT }
 @export var visible_m := 330.0
 @export var teinte := Color(0.62, 0.56, 0.52)
 
+var monde := ""  # donné par poser_lieux.gd
 var etat := Etat.PAIT
 var _betes: Array[Dictionary] = []  # {noeud, anime, but, attente, fuit}
 var _angle := 0.0
@@ -193,11 +194,12 @@ func _au_sec(p: Vector2) -> Vector2:
 
 
 func _sol(p: Vector2) -> float:
-	return Monde.hauteur(Monde.ouvert, p.x + global_position.x, p.y + global_position.z)
+	var lieu := (get_parent() as Node3D).position  # sa place dans le monde, même si ce monde est décalé
+	return Monde.hauteur(monde, p.x + lieu.x, p.y + lieu.z)
 
 
 func _niveau_eau() -> float:
-	return float(Monde.reglages(Monde.ouvert)["terrain"].get("niveau_eau", -99.0))
+	return float(Monde.reglages(monde)["terrain"].get("niveau_eau", -99.0))
 
 
 func _place(bete: Dictionary) -> Vector2:
