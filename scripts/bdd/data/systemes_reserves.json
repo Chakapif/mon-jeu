@@ -1,5 +1,6 @@
 {
 	"_lisez_moi": "Les systèmes qui n'existent que sur certaines cartes : « jeu », « essai », « jeanzantest ». Ailleurs, un tel système reste éteint, même sur une carte qui reprend les réglages d'une carte citée, et F1 ne le montre pas. L'allumer se fait toujours dans systemes.json.",
+	"beaux_sorts": ["essai"],
 	"boss_final": ["essai"],
 	"equipement_de_reference": ["essai"],
 	"recompenses_des_vagues": ["essai"],
