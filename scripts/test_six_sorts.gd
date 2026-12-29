@@ -7,6 +7,7 @@ extends "res://scripts/test_pouvoirs.gd"
 ## la parade de la cuirasse sans bouclier, et ce que devient l'ulti quand on change
 ## d'arme. La base (la carte, les squelettes) vient de test_pouvoirs.gd.
 
+const Butin := preload("res://scripts/butin.gd")
 const ARMES := ["dague_rouillee", "dague", "epee", "hache", "arc", "arbalete", "baton"]
 const TENUES := ["cuirasse", "cape_elfe", "robe_magicien"]
 const GAUCHES := ["bouclier_rond", "ecu", "anneau_elfique", "livre_magicien", ""]
@@ -44,6 +45,8 @@ func _lancer() -> void:
 	await _la_parade_sous_les_fleches()
 	await _l_ulti_suit_l_arme()
 	await _la_jauge_suit_l_arme()
+	await _un_ennemi_enorme_compte_moins()
+	await _jamais_devant_le_chevalier()
 	await _seul_face_a_un_dragon()
 	await _la_commande_ulti()
 	await _une_partie_d_avant()
@@ -502,6 +505,78 @@ func _la_jauge_suit_l_arme() -> void:
 	_verifier(fautes.is_empty(), "épée, hache et dague : la foule ; arc, arbalète et bâton : les dégâts %s" % [fautes.slice(0, 5)])
 
 
+# Ce que rapportent les mêmes dégâts, sur un ennemi de cette vie et de cette famille.
+func _gain(vie: int, degats: int, famille: String) -> float:
+	_pouvoirs._vider_la_jauge()
+	_pouvoirs._vies[-1] = Vector2i(vie, vie)
+	_pouvoirs._sur_pv_ennemi(vie - degats, vie, -1, famille)
+	return _pouvoirs.jauge + _pouvoirs._en_retard
+
+
+func _un_ennemi_enorme_compte_moins() -> void:
+	print("\n-- La vie d'un ennemi énorme ne ralentit pas l'ulti sans fin --")
+	var fautes := []
+	var gains := {}
+	for niveau in [1, 10, 20]:
+		await _au_niveau(niveau)
+		for arme in ["arc", "baton"]:
+			_s_equiper({"arme": arme, "torse": "", "bouclier": ""})
+			var cethiel: int = VieSelonNiveau.vie_du_final(_joueur, "cethiel")
+			var coup := cethiel / 1000
+			var gain := _gain(cethiel, coup, "dragon")
+			gains["%s, niveau %d" % [arme, niveau]] = snappedf(gain, 0.0001)
+			# Aux vagues 30 à 70, il a jusqu'à 4,5 fois plus de vie.
+			if gain < 0.005 or absf(gain - _gain(roundi(cethiel * 4.5), coup, "dragon")) > 0.0001:
+				fautes.append("%s, niveau %d, Cethiel : %.4f puis %.4f" % [arme, niveau, gain, _gain(roundi(cethiel * 4.5), coup, "dragon")])
+			# Les autres comptent en part de leur vie, comme avant.
+			var vie_gardien := VieSelonNiveau.vie_pour(_joueur, 10.0, "")
+			for cas in [[VieSelonNiveau.vie_du_final(_joueur, "dragon"), "dragon", 3.0], [vie_gardien, "gardien", 0.6], [vie_gardien * 3, "gardien", 0.6], [vie_gardien * 100, "gardien", 0.6], [1500, "squelette", 0.05], [1500000, "squelette", 0.05]]:
+				if absf(_gain(cas[0], cas[0] / 10, cas[1]) - cas[2] / 10.0) > 0.001 or _pouvoirs._en_retard > 0.0:
+					fautes.append("%s, niveau %d, %s : %.4f" % [arme, niveau, cas[1], _gain(cas[0], cas[0] / 10, cas[1])])
+	_pouvoirs._vies.erase(-1)
+	_pouvoirs._vider_la_jauge()
+	_verifier(fautes.is_empty() and is_equal_approx(gains["arc, niveau 1"], gains["arc, niveau 20"]), "Cethiel à toutes les vagues ; dragon vert, gardiens et squelettes de toute vie comme avant %s %s" % [gains, fautes.slice(0, 5)])
+
+
+# Cent fois plus de dégâts qu'il n'en faut, à chaque image : le temps minimal tient bon.
+func _jamais_devant_le_chevalier() -> void:
+	print("\n-- Contre un boss énorme, aucune force ne fait passer l'elfe ou le magicien devant --")
+	await _au_niveau(10)
+	var cethiel: int = VieSelonNiveau.vie_du_final(_joueur, "cethiel")
+	var temps := {}
+	for arme in ["arc", "arbalete", "baton"]:
+		for couleur in ["commun", "peu_commun", "rare", "epique", "legendaire"]:
+			for anneau in ["", "anneau_elfique:legendaire"]:
+				_s_equiper({"arme": Butin.cle(arme, couleur), "torse": "cape_elfe", "bouclier": anneau})
+				await _temps(0.1)
+				_pouvoirs._vider_la_jauge()
+				var images := 0
+				while _pouvoirs.jauge < 1.0 and images < 6000:
+					_pouvoirs._vies[-1] = Vector2i(cethiel, cethiel)
+					_pouvoirs._sur_pv_ennemi(0, cethiel, -1, "dragon")
+					_pouvoirs._verser_le_retard(1.0 / 60.0)  # une image, sans l'attendre
+					images += 1
+				temps.get_or_add([couleur, anneau != ""], []).append(snappedf(images / 60.0, 0.1))
+	var voulus := {["commun", false]: 55.0, ["peu_commun", false]: 54.0, ["rare", false]: 52.0, ["epique", false]: 50.0, ["legendaire", false]: 40.0,
+		["commun", true]: 38.5, ["peu_commun", true]: 37.8, ["rare", true]: 36.4, ["epique", true]: 35.0, ["legendaire", true]: 28.0}
+	_verifier(voulus.keys().all(func(cas: Array) -> bool: return temps[cas].all(func(t: float) -> bool: return absf(t - voulus[cas]) < 0.3)), "arc, arbalète et bâton, avec la cape, sans puis avec l'anneau orange %s" % [temps])
+
+	# Le retard ne dure pas : le combat fini, elle s'arrête vite. Vidée, elle repart de rien.
+	_s_equiper({"arme": "arc", "torse": "cape_elfe", "bouclier": ""})
+	await _temps(0.1)
+	_pouvoirs._vider_la_jauge()
+	_pouvoirs._vies[-1] = Vector2i(cethiel, cethiel)
+	_pouvoirs._sur_pv_ennemi(0, cethiel, -1, "dragon")
+	await _temps(12.0)
+	_verifier(is_equal_approx(_pouvoirs.jauge, 0.15), "un seul coup énorme : 15 %% de la jauge au plus (%.3f)" % _pouvoirs.jauge)
+	_pouvoirs._vies[-1] = Vector2i(cethiel, cethiel)
+	_pouvoirs._sur_pv_ennemi(0, cethiel, -1, "dragon")
+	_pouvoirs._vider_la_jauge()
+	await _temps(1.0)
+	_verifier(_pouvoirs.jauge == 0.0, "vidée, rien n'arrive en retard")
+	_pouvoirs._vies.erase(-1)
+
+
 # Sa première touche tenue contre un dragon qui ne bouge pas : le temps qu'il faut pour
 # remplir la jauge, compté du premier gain au dernier. Les deux dragons du combat final.
 func _seul_face_a_un_dragon() -> void:
@@ -529,6 +604,20 @@ func _seul_face_a_un_dragon() -> void:
 					jamais.append("%s, %s" % [arme, tenue])
 			print("    %s : %s" % [tenue if tenue != "" else "sans tenue", ", ".join(lus)])
 	_verifier(jamais.is_empty(), "les 28 couples d'arme et de tenue ; jamais : %s" % [jamais])
+	# Classes complètes, avec tous leurs sorts : chevalier, elfe à l'arc, à l'arbalète, magicien.
+	# « ile » : le dragon vert posé sur l'île aura 60 000 points de vie au niveau 1.
+	var orange := "anneau_elfique:legendaire"
+	for cas in [["cethiel", "commun", "", [31.0, 62.0, 58.0, 58.0]], ["cethiel", "epique", "", [31.0, 50.0, 50.0, 50.0]], ["cethiel", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["cethiel", "legendaire", orange, [22.0, 28.0, 28.0, 30.0]],
+			["ile", "legendaire", "", [31.0, 40.0, 40.0, 40.0]], ["dragon", "commun", "", [31.0, 15.5, 15.0, 28.0]]]:
+		var vie: int = _donnees.personnage.degats_au_niveau(60000) if cas[0] == "ile" else VieSelonNiveau.vie_du_final(_joueur, cas[0])
+		boss.pv_max = vie
+		boss.personnage.definir_pv_max(vie)
+		var lus := []
+		for classe in [["epee", "cuirasse"], ["arc", "cape_elfe"], ["arbalete", "cape_elfe"], ["baton", "robe_magicien"]]:
+			_s_equiper({"arme": Butin.cle(classe[0], cas[1]), "torse": classe[1], "bouclier": cas[2]})
+			lus.append(snappedf(await _temps_de_la_jauge(boss, 45.0 if cas[1] == "commun" else 25.0, true), 0.1))
+		_verifier(range(4).all(func(i: int) -> bool: return absf(lus[i] - cas[3][i]) < 0.15 * cas[3][i]) and (cas[0] == "dragon" or lus[0] < lus.slice(1).min()),
+			"%s, arme %s%s : chevalier, arc, arbalète et bâton en %s s (voulu : %s)" % [cas[0], cas[1], ", anneau orange" if cas[2] != "" else "", lus, cas[3]])
 	_s_equiper({"arme": "arc", "torse": "cuirasse"})
 	await _temps_de_la_jauge(boss, 90.0)
 	await _temps(1.0)  # la fin du tir en cours

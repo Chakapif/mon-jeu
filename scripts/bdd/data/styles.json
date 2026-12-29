@@ -221,7 +221,7 @@
 		"dague_rouillee"
 	],
 	"bisou_part_de_vie": 0.15,
-	"_jauge": "Selon l'arme (Styles.style_de_la_jauge()). Mêlée : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : arc, arbalète et bâton, part de jauge pour toute la vie d'un ennemi, selon sa famille.",
+	"_jauge": "Selon l'arme (Styles.style_de_la_jauge()). Mêlée : gain par seconde et par ennemi à moins de rayon_m, dès nombre ennemis ; par_coup : par ennemi touché d'un coup simple. par_vie : arc, arbalète et bâton, part de jauge pour toute la vie d'un ennemi, selon sa famille. vie_comptee_max : par famille, au-delà de cette vie (au niveau 1, elle monte avec le héros), un ennemi compte comme s'il n'en avait pas plus ; elfe pour l'arc et l'arbalète, mage pour le bâton. Une famille absente compte toute sa vie. Contre un ennemi qui la dépasse, la jauge met au moins secondes_min à se remplir, selon la couleur de l'arme (l'anneau raccourcit encore) : le chevalier, à 31 s, reste devant. Ce qui est gagné en trop attend, retard_max au plus (part de jauge).",
 	"jauge": {
 		"rayon_m": 8.0,
 		"nombre": 5,
@@ -232,7 +232,21 @@
 			"gardien": 0.6,
 			"dragon": 3.0
 		},
-		"par_vie_defaut": 0.05
+		"par_vie_defaut": 0.05,
+		"vie_comptee_max": {
+			"dragon": {
+				"elfe": 27500,
+				"mage": 14500
+			}
+		},
+		"secondes_min": {
+			"commun": 55,
+			"peu_commun": 54,
+			"rare": 52,
+			"epique": 50,
+			"legendaire": 40
+		},
+		"retard_max": 0.15
 	},
 	"_vie": "Vie du dragon et des gardiens : dégâts par seconde d'un joueur moyen au niveau 1 avec une arme commune. Une meilleure arme raccourcit donc le combat.",
 	"degats_par_seconde": 170.0,

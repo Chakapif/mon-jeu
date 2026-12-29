@@ -49,6 +49,7 @@ const DERNIERS_INSTANTS_S := 1.0
 const CLIGNOTEMENT_S := 0.2
 
 var jauge := 0.0
+var _en_retard := 0.0  # part de jauge gagnée sur un boss énorme, pas encore versée
 var ultimes: Node
 var encaisse: Node
 
@@ -856,6 +857,7 @@ func remplir_la_jauge() -> void:
 
 func _vider_la_jauge() -> void:
 	jauge = 0.0
+	_en_retard = 0.0
 	jauge_change.emit(jauge)
 
 
@@ -872,7 +874,8 @@ func _monter_dans_la_foule(delta: float) -> void:
 
 
 # Arc, arbalète ou bâton : chaque point de vie retiré compte, en part de la vie de
-# l'ennemi. Un squelette en vaut un peu, le dragon plusieurs jauges.
+# l'ennemi (« vie_comptee_max » au plus). Un squelette en vaut un peu, le dragon
+# plusieurs jauges.
 func _observer_les_ennemis() -> void:
 	for ennemi in get_tree().get_nodes_in_group("ennemis"):
 		_observer(ennemi)
@@ -914,7 +917,30 @@ func _sur_pv_ennemi(pv: int, pv_max: int, id: int, famille: String) -> void:
 		return
 	var reglages: Dictionary = Styles.reglages()["jauge"]
 	var poids := float(reglages["par_vie"].get(famille, reglages["par_vie_defaut"]))
-	_remplir(poids * (avant.x - pv) / maxf(pv_max, 1.0))
+	# Un boss énorme demanderait des minutes de tir pour un seul coup ultime.
+	var plafonds: Dictionary = reglages["vie_comptee_max"].get(famille, {})
+	var comptee := pv_max
+	if plafonds.has(_style_de_jauge):
+		comptee = mini(pv_max, _donnees.personnage.degats_au_niveau(int(plafonds[_style_de_jauge])))
+	var part := poids * (avant.x - pv) / maxf(comptee, 1.0)
+	if comptee < pv_max:
+		_en_retard = minf(_en_retard + part, float(reglages["retard_max"]))
+	else:
+		_remplir(part)
+
+
+# Contre un boss énorme, ni une arme orange, ni les cartes, ni un critique ne font
+# passer la jauge devant celle du chevalier : elle reçoit ses gains peu à peu.
+func _verser_le_retard(delta: float) -> void:
+	if _en_retard <= 0.0:
+		return
+	if jauge >= 1.0 or ultimes.en_cours() != "":
+		_en_retard = 0.0
+		return
+	var couleur: String = Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))["rarete"]
+	var part := minf(_en_retard, delta / float(Styles.reglages()["jauge"]["secondes_min"][couleur]))
+	_en_retard -= part
+	_remplir(part)
 
 
 # --- Le temps qui passe ---------------------------------------------------------
@@ -937,6 +963,7 @@ func _physics_process(delta: float) -> void:
 		if _instantanee_dans <= 0.0 and _style == "mage":
 			instantanee_change.emit(true)
 	_monter_dans_la_foule(delta)
+	_verser_le_retard(delta)
 
 
 func _sur_style_change() -> void:
