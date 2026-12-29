@@ -43,7 +43,9 @@ func _ouvrir_scene() -> Node:
 	return scene
 
 
-func _clic_droit(butin: Node, point: Vector2, duree_ms := 0, glissement := Vector2.ZERO) -> void:
+# [param tenu] : des images passent pendant l'appui, comme en jeu. Sinon le programme
+# est bloqué : c'est une image figée, donc un clic bref (appui.gd).
+func _clic_droit(butin: Node, point: Vector2, duree_ms := 0, glissement := Vector2.ZERO, tenu := false) -> void:
 	for appui in [true, false]:
 		var clic := InputEventMouseButton.new()
 		clic.button_index = MOUSE_BUTTON_RIGHT
@@ -51,7 +53,9 @@ func _clic_droit(butin: Node, point: Vector2, duree_ms := 0, glissement := Vecto
 		# Caméra capturée : au relâché, la position est le centre de l'écran.
 		clic.position = point if appui else point + glissement
 		butin._unhandled_input(clic)
-		if appui and duree_ms > 0:
+		if appui and tenu:
+			await create_timer(duree_ms / 1000.0).timeout
+		elif appui and duree_ms > 0:
 			OS.delay_msec(duree_ms)
 
 
@@ -114,7 +118,7 @@ func _tester_fouille(scene: Node) -> void:
 	placer.call(1, 3.0)
 	sur = camera.unproject_position(corps[1].global_position + Vector3(0, 0.4, 0))
 	avant = sac.pieces
-	_clic_droit(butin, sur, 450)
+	await _clic_droit(butin, sur, 450, Vector2.ZERO, true)
 	_verifier(sac.pieces == avant, "appui long (rotation de caméra) : rien")
 	_clic_droit(butin, sur + Vector2(600, 0))
 	_verifier(sac.pieces == avant, "clic très loin du corps : rien")
