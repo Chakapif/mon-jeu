@@ -11,7 +11,8 @@ const AVANTS := {
 	"Skeleton_Shield_Large_B": Vector3.BACK,
 	"crossbow_1handed": Vector3.BACK, "Skeleton_Crossbow": Vector3.BACK,
 	"bow_withString": Vector3.RIGHT,
-	"ecu": Vector3.BACK, "arbalete": Vector3.BACK, "arbalete_neant": Vector3.BACK,
+	"ecu": Vector3.BACK, "bouclier_rond": Vector3.BACK, "arbalete": Vector3.BACK, "arbalete_neant": Vector3.BACK,
+	"arc": Vector3.RIGHT, "arc_neant": Vector3.RIGHT,
 }
 ## Sous cette épaisseur (m), le bord d'une lame coupe ; au-dessus de l'autre,
 ## c'est un dos.

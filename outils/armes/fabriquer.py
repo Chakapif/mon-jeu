@@ -8,9 +8,12 @@ avec une lueur violette. Avec Blender en module Python (bpy 5) :
     python3 outils/armes/fabriquer.py <dossier> [epee hache_neant ...]
 
 Repère de sortie : la main à zéro, la lame ou le manche vers +Y, le tranchant vers -X,
-la face du bouclier et l'avant de l'arbalète vers +Z.
+la face du bouclier et l'avant de l'arbalète vers +Z ; l'arc est couché selon Z, la
+corde vers -X.
 """
+import json
 import os
+import struct
 import sys
 
 import bpy
@@ -29,7 +32,7 @@ BATON_TORSADE = OBJAVERSE % "staff_c0db56fb5645452893959ce0fa8418c8"
 # objets  : ceux qu'on garde, par le début de leur nom ("=nom" : le nom exact) ; None = tous
 # axes    : les directions du modèle qui deviennent X, Y et Z (deux suffisent) ;
 #           ("long", matière, sens) = la longueur mesurée de cette matière
-# prise   : ("manche", hauteur), ("fut", distance à la crosse) ou ("bouclier", décalage)
+# prise   : ("manche", hauteur), ("fut", distance à la crosse), ("arc", 0) ou ("bouclier", décalage)
 # longueur: la plus grande dimension finie, en unités KayKit (le héros les réduit de 0,7), avant « tete »
 # image   : côté maximal des images, en pixels
 # tete    : (hauteur au-dessus de la main, facteur) : tout ce qui dépasse est réduit
@@ -38,6 +41,8 @@ DAGUE = dict(fichier=POLYHAVEN % "ornate_medieval_dagger", objets=["=ornate_medi
              axes=((1, 0, 0), (0, 1, 0), None), prise=("manche", .101), longueur=.80)
 TIR = dict(fichier=ARBALETE, objets=None, longueur=1.16, prise=("fut", .42),
            axes=(("long", "Rope", (1, 0, 0)), None, ("long", "Wood", (0, 0, 1))))
+ARC = dict(fichier=OBJAVERSE % "medieval-bow_4909c74fb03645ac99ca11ddfd036c2a", objets=None, longueur=1.97,
+           axes=((-1, 0, 0), None, (0, 1, 0)), prise=("arc", 0), image=1024)
 BATON = dict(objets=None, axes=((0, 0, 1), (0, 1, 0), None), prise=("manche", 1.35), longueur=2.78)
 EPEE = dict(fichier=EPEES, axes=((1, 0, 0), (0, 0, -1), None), elargir=(1.2, 1, 1.2))
 ARMES = {
@@ -55,6 +60,12 @@ ARMES = {
     "baton_torsade_neant": dict(BATON, fichier=BATON_TORSADE),
     "ecu": dict(fichier=POLYHAVEN % "kite_shield", objets=None, axes=(None, (0, 1, 0), (0, 0, 1)),
                 prise=("bouclier", .11), longueur=1.30, image=768, elargir=(1.25, 1, 1.1)),
+    "arc": ARC,
+    "arc_neant": dict(ARC, eclat=(90, 99.7)),
+    "fleche": dict(fichier=OBJAVERSE % "quiver-and-arrows_c37ece27d1c04aa68f45b813e7a2e04e", objets=["Fleche_LP001"],
+                   axes=((1, 0, 0), ("long", "01", (0, -1, 0)), None), prise=("manche", .38), longueur=.75),
+    "bouclier_rond": dict(fichier=OBJAVERSE % "viking-shield_2b6ae51fbc5e4349a47c63f9f0497fae", objets=None,
+                          axes=(None, (0, 1, 0), (0, 0, 1)), prise=("bouclier", 0), longueur=.88, image=1024),
 }
 VIOLET = (.42, .16, .85)
 VERS_GLTF = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # le repère de Blender vers celui de Godot
@@ -103,10 +114,14 @@ def main(p, prise, longueur):
     bas, centre = p.min(0), (p.min(0) + p.max(0)) / 2
     if genre == "manche":  # le milieu du manche, dans une tranche autour de la main
         s = p[abs(p[:, 1] - (bas[1] + d)) < .06]
+        s = s if len(s) else p  # aucun point à cette hauteur : l'axe de l'arme entière
         return Vector((milieu(s, 0), bas[1] + d, milieu(s, 2)))
     if genre == "fut":  # sous le fût, sans l'arc ni la corde
         s = p[(abs(p[:, 2] - (bas[2] + d)) < .05) & (abs(p[:, 0] - np.median(p[:, 0])) < .08)]
         return Vector((milieu(s, 0), milieu(s, 1), bas[2] + d))
+    if genre == "arc":  # le milieu de la poignée, sans la corde
+        s = p[(abs(p[:, 2] - centre[2]) < .05) & (p[:, 0] > centre[0] - .03)]
+        return Vector((milieu(s, 0), milieu(s, 1), centre[2]))
     # Le dos de la planche, au bord, à 2 cm de la main.
     bord = p[np.hypot(p[:, 0] - centre[0], p[:, 1] - centre[1]) > .3 * longueur]
     return Vector((centre[0], centre[1] - d, np.percentile(bord[:, 2], 3) - .02))
@@ -161,13 +176,28 @@ def forger(matiere, neant):
     p.inputs["Emission Strength"].default_value = .45 if cristal and neant else 0
 
 
+def image_de(entree):
+    """Le nœud image qui nourrit cette entrée de la matière, ou None."""
+    noeud = entree.links[0].from_node if entree.links else None
+    while noeud is not None and noeud.type != "TEX_IMAGE":
+        noeud = next((lien.from_node for e in noeud.inputs for lien in e.links), None)
+    return noeud
+
+
+def ternir_la_pointe(p, c, gris):
+    """La pointe de la flèche, blanche et polie comme un miroir, devient de l'acier usé."""
+    carte = image_de(p.inputs["Roughness"]).image
+    pixels = lire(carte)
+    reglages = pixels[:, :3].copy()
+    reglages[:, 1] = np.maximum(reglages[:, 1], .5)
+    ecrire(carte, reglages, pixels)
+    return np.where(gris > .6, c * np.array([[.42, .40, .38]]), c)
+
+
 def patiner(nom, fiche, matiere, deja):
     arbre = matiere.node_tree
     p = arbre.nodes["Principled BSDF"]
-    source = p.inputs["Base Color"].links
-    noeud = source[0].from_node if source else None
-    while noeud is not None and noeud.type != "TEX_IMAGE":
-        noeud = next((lien.from_node for e in noeud.inputs for lien in e.links), None)
+    noeud = image_de(p.inputs["Base Color"])
     if noeud is None or noeud.image.name in deja:
         return
     image = noeud.image
@@ -180,6 +210,8 @@ def patiner(nom, fiche, matiere, deja):
         c = np.where((c[:, 0] > c[:, 2] * 1.35)[:, None], (c * (1 - passe) + gris * passe) * clarte, c)
     if nom == "ecu":  # une peinture passée
         c = (c * .7 + gris * .3) * np.array([[.62, .60, .55]])
+    if nom == "fleche":
+        c = ternir_la_pointe(p, c, gris)
     if nom.startswith("epee") and "Steel" in matiere.name:
         c = np.clip(c * (.50 / max(c.mean(), .01)), 0, 1)
         p.inputs["Metallic"].default_value = .7
@@ -219,6 +251,21 @@ def reduire_la_tete(arme, hauteur, facteur):
     for v in arme.data.vertices:  # Z est vers le haut dans Blender
         if v.co.z > hauteur:
             v.co = Vector((0, 0, hauteur)) + (v.co - Vector((0, 0, hauteur))) * facteur
+
+
+def decouper(fichier):
+    """Des plumes découpées, pas transparentes : elles gardent leur ombre et se dessinent dans l'ordre."""
+    with open(fichier, "rb") as f:
+        octets = f.read()
+    fin = 20 + struct.unpack("<I", octets[12:16])[0]
+    contenu = json.loads(octets[20:fin])
+    for matiere in contenu["materials"]:
+        matiere.update(alphaMode="MASK", alphaCutoff=.5)
+    texte = json.dumps(contenu, separators=(",", ":")).encode()
+    texte += b" " * (-len(texte) % 4)
+    with open(fichier, "wb") as f:
+        f.write(struct.pack("<4sII", b"glTF", 2, 20 + len(texte) + len(octets) - fin))
+        f.write(struct.pack("<I4s", len(texte), b"JSON") + texte + octets[fin:])
 
 
 def fabriquer(nom, fiche, dossier):
@@ -264,6 +311,8 @@ def fabriquer(nom, fiche, dossier):
     fichier = os.path.join(dossier, nom + ".glb")
     bpy.ops.export_scene.gltf(filepath=fichier, export_format="GLB", use_selection=True,
                               export_image_format="JPEG", export_image_quality=85, export_animations=False)
+    if nom == "fleche":
+        decouper(fichier)
     print("fait :", nom, os.path.getsize(fichier) // 1024, "Ko,", len(arme.data.polygons), "faces, de",
           p.min(0).round(2), "à", p.max(0).round(2))
 

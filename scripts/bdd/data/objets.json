@@ -79,6 +79,7 @@
   "tags": [],
   "icone": "res://assets/icones/objets/arc.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf",
+  "modele_realiste": "res://assets/armes_heros/arc.glb",
   "combat": "distance",
   "main": "handslot.l",
   "tenue": {"repos": "Ranged_Bow_Idle", "haut": "Ranged_Bow_Idle", "tir": "Ranged_Bow_Release", "deux_mains": true},
@@ -114,7 +115,8 @@
   "description": "Léger, en bois cerclé.",
   "tags": [],
   "icone": "res://assets/icones/objets/bouclier.svg",
-  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_round.gltf"
+  "modele": "res://assets/kaykit/adventurers/Assets/gltf/shield_round.gltf",
+  "modele_realiste": "res://assets/armes_heros/bouclier_rond.glb"
  },
  {
   "id": "ecu",
@@ -932,6 +934,7 @@
   ],
   "icone": "res://assets/icones/objets/arc.svg",
   "modele": "res://assets/kaykit/adventurers/Assets/gltf/bow_withString.gltf",
+  "modele_realiste": "res://assets/armes_heros/arc_neant.glb",
   "combat": "distance",
   "main": "handslot.l",
   "tenue": {

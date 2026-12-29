@@ -66,6 +66,9 @@
    "modele": {
     "type": "string"
    },
+   "modele_realiste": {
+    "type": "string"
+   },
    "rayon_explosion": {
     "type": "number"
    },

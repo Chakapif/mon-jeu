@@ -21,8 +21,11 @@ const ARMES := {
 	"dague": ["dagger", "arme", 0.35, 0.65], "dague_neant": ["dagger", "arme", 0.35, 0.65],
 	"arbalete": ["crossbow_1handed", "arme", 0.7, 1.0], "arbalete_neant": ["crossbow_1handed", "arme", 0.7, 1.0],
 	"baton": ["staff", "arme", 1.8, 2.1], "baton_neant": ["staff", "arme", 1.8, 2.1],
-	"ecu": ["shield_badge", "bouclier", 0.6, 1.0],
+	"arc": ["bow_withString", "arme", 1.2, 1.5], "arc_neant": ["bow_withString", "arme", 1.2, 1.5],
+	"ecu": ["shield_badge", "bouclier", 0.6, 1.0], "bouclier_rond": ["shield_round", "bouclier", 0.5, 0.75],
 }
+## Ce qu'une capacité montre : ce qui part de sa main, et le bouclier de garde.
+const LANCES := {"lancer_poignards": "dague", "tir_rapide": "fleche", "tir_puissant": "fleche", "blocage": "bouclier_rond"}
 
 var _nb := 0
 var _echecs := 0
@@ -44,6 +47,7 @@ func _lancer() -> void:
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
 	for id: String in ARMES:
 		_comparer(id, ARMES[id][0])
+	_comparer_les_lances()
 	for id: String in ARMES:
 		await _tenir(id, ARMES[id][1])
 	_donnees.desequiper("bouclier")
@@ -149,12 +153,28 @@ func _comparer(id: String, ancienne: String) -> void:
 		_verifier(part < 0.18, "%s : tenue par le bas du manche (à %d %% de sa longueur)" % [id, roundi(part * 100.0)])
 
 
+func _comparer_les_lances() -> void:
+	for id: String in LANCES:
+		_verifier(Catalogue.obtenir_capacite(id)["modele"] == NOUVELLES + LANCES[id] + ".glb", "%s : %s" % [id, LANCES[id]])
+	var points := _points(NOUVELLES + "fleche.glb")
+	var boite := _boite(points)
+	_verifier(boite.size.max_axis_index() == Vector3.AXIS_Y and boite.size.y > 0.6 and boite.size.y < 0.9,
+		"flèche : le long de Y, une taille réelle (%.2f m)" % boite.size.y)
+	var plumes := points[0]  # le point le plus loin de l'axe
+	for point in points:
+		if Vector2(point.x, point.z).length() > Vector2(plumes.x, plumes.z).length():
+			plumes = point
+	_verifier(plumes.y < 0.0, "flèche : la pointe devant, les plumes derrière (%.2f)" % plumes.y)
+
+
 func _garder_les_anciennes(carte: String) -> void:
 	for id: String in ARMES:
 		var avant := KAYKIT + String(ARMES[id][0]) + ".gltf"
 		_verifier(Catalogue.obtenir_objet(id)["modele"] == avant, "%s : %s inchangé" % [carte, id])
 	_verifier(Catalogue.lister_objets().all(func(o: Dictionary) -> bool: return not String(o["modele"]).begins_with(NOUVELLES)),
 		"%s : aucun objet n'a un nouveau modèle" % carte)
+	_verifier(Catalogue.lister_capacites().all(func(c: Dictionary) -> bool: return not String(c.get("modele", "")).begins_with(NOUVELLES)),
+		"%s : aucune capacité non plus" % carte)
 	_donnees.inventaire.ajouter("epee")
 	_donnees.equiper("arme", "epee")
 	await _images(5)

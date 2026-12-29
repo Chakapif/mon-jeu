@@ -13,6 +13,9 @@
 		"prises": {
 			"Pioche": {"gauche": [0.0, 0.13, 0.0], "penche": true},
 			"HacheBucheron": {"gauche": [0.0, 0.27, 0.0]},
+			"epee_deux_mains": {"gauche": [0.0, 0.25, 0.0]},
+			"lance": {"gauche": [0.0, 0.42, 0.0]},
+			"marteau": {"gauche": [0.0, 0.4, 0.0]},
 			"hache": {"repos": {"main": [-0.04, -0.45, 0.2], "vers": [0.0, 0.8, 0.6], "balance": 0.2}},
 			"arbalete": {
 				"gauche": [0.0, -0.03, 0.22], "paume": [0.0, 1.0, 0.0],
