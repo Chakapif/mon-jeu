@@ -51,7 +51,7 @@ func _ready() -> void:
 		for calque in [1, SANS_LAMPE]:
 			_carre(temoin, MeteoriteRelief._roche(1.0), calque)
 			_carre(temoin, MeteoriteRelief.terre(), calque)
-		annonce = MeteoriteRelief.CHOC.instantiate()
+		annonce = MeteoriteRelief.DALLES.instantiate()
 		annonce.forme = "cratere"
 		annonce.boss = MeteoriteRelief.MATIERE
 		temoin.add_child(annonce)

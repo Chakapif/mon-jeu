@@ -9,7 +9,7 @@ extends "res://scripts/meteorite_vue.gd"
 ## vrai sol se dressent autour du cratère : l'annonce et le coup sont ceux de effets_zone.
 ## Le feu et la fumée sont ceux de beaux_sorts.gd : pas un de plus à charger.
 
-const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+const DALLES := preload("res://scenes/effets_zone/choc.tscn")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
 const BLOC := preload("res://scripts/signes/roche_brulee.gdshader")
 const TERRE := preload("res://scripts/signes/cratere_brule.gdshader")
@@ -30,7 +30,7 @@ static func possible(arbre: SceneTree) -> bool:
 func _ready() -> void:
 	_beaux = get_tree().get_first_node_in_group("beaux_sorts")
 	_meteorite.tombee.connect(_sur_choc.unbind(1))
-	_annonce = CHOC.instantiate()
+	_annonce = DALLES.instantiate()
 	_annonce.forme = "cratere"
 	_annonce.boss = MATIERE
 	# Celles que lance le héros ont une teinte : rien à esquiver pour lui.
