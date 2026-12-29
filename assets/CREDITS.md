@@ -30,6 +30,8 @@ comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `Lic
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 De même le train et son chauffeur (`quaternius/train`).
+La gare de pierre et de bois de la carte d'essai (`gare/`) est faite par nous, avec des matières et
+des objets de Poly Haven, en CC0 (`gare/SOURCES.md`).
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
