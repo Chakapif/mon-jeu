@@ -1,0 +1,46 @@
+{
+	"id": "garlon",
+	"nom": "Garlon, le chevalier qu'on ne voit pas",
+	"description": "Un duel dans une clairière enneigée, contre un chevalier invisible. On ne voit que ses pas dans la neige, son souffle et son ombre. Il tourne autour du héros et frappe, ou prend du champ et se rue. Passé trop près d'un sapin chargé, il est enseveli : on le voit, et les coups comptent en entier. Parer son coup doré le découvre aussi. À 40 % de sa vie, la tempête se lève : plus d'ombre, des traces qui s'effacent en deux secondes, mais il saigne. Sa phase à cheval est écrite et débranchée, en attendant son cheval.",
+	"ou": "Loin de la carte : on n'y va pas à pied.",
+	"lieu": null,
+	"comment": "Entrée, puis /garlon ; la même commande, une fois là-bas, recommence le duel. Se tenir près d'un sapin chargé pour l'y attirer, dasher quand la neige se fend, lever le bouclier quand sa pointe s'allume en or. Rien n'est perdu ni gagné : à bout de vie, le duel recommence. Retour : /monde seul.",
+	"reglages": [
+		{
+			"nom": "Sa vie, en secondes de coups d'un joueur moyen",
+			"fichier": "scripts/bdd/data/mondes/clairiere/garlon.json",
+			"cle": "garlon.vie_s"
+		},
+		{
+			"nom": "Commencer à cheval",
+			"fichier": "scripts/bdd/data/mondes/clairiere/garlon.json",
+			"cle": "garlon.a_cheval"
+		},
+		{
+			"nom": "Part de sa vie où la tempête se lève",
+			"fichier": "scripts/bdd/data/mondes/clairiere/garlon.json",
+			"cle": "garlon.tempete"
+		},
+		{
+			"nom": "Combien de temps un sapin l'ensevelit (s)",
+			"fichier": "scripts/bdd/data/mondes/clairiere/garlon.json",
+			"cle": "ouvertures.sapin_s"
+		},
+		{
+			"nom": "Au bout de combien de temps un sapin se recharge (s)",
+			"fichier": "scripts/bdd/data/mondes/clairiere/garlon.json",
+			"cle": "ouvertures.sapin_recharge_s"
+		},
+		{
+			"nom": "Part de vie que coûte sa ruée",
+			"fichier": "scripts/bdd/data/mondes/clairiere/garlon.json",
+			"cle": "attaques.ruee.part"
+		}
+	],
+	"etat": "jouable",
+	"issue": 556,
+	"passer_au_jeu": "Le duel s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.",
+	"noeud": "",
+	"systeme": "actions_essai",
+	"trace": "\\[garlon\\] le duel commence"
+}
