@@ -270,9 +270,10 @@ func _cercle() -> void:
 	cercle.frapper()
 	await process_frame
 	_verifier(absf(camera.h_offset) + absf(camera.v_offset) > 0.0, "au coup, la caméra tremble")
-	for i in 90:
-		await process_frame
-	_verifier(not is_instance_valid(cercle), "après le coup, elle s'efface toute seule")
+	var attente := 0.0  # en secondes : sans écran, les images peuvent défiler très vite
+	while is_instance_valid(cercle) and attente < 3.0:
+		attente += await _une_image()
+	_verifier(not is_instance_valid(cercle) and attente < 1.5, "après le coup, elle s'efface toute seule en %.1f s" % attente)
 	_verifier(camera.h_offset == 0.0 and camera.v_offset == 0.0, "et la caméra est remise droite")
 	camera.queue_free()
 	await process_frame
