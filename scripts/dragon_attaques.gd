@@ -99,6 +99,8 @@ func _ready() -> void:
 	set_physics_process(false)
 	# Comme le dragon : le joueur n'est peut-être pas encore dans son groupe.
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return  # la carte s'est refermée aussitôt
 	_joueur = get_tree().get_first_node_in_group(_dragon.GROUPE_JOUEUR) as CharacterBody3D
 	if _joueur == null:
 		return   # dragon.gd l'a signalé

@@ -619,10 +619,6 @@
        "arriere_m": {
         "type": "number"
        },
-       "nombre": {
-        "type": "integer",
-        "minimum": 1
-       },
        "hauteur_m": {
         "type": "number"
        },
@@ -849,6 +845,10 @@
      "flammes": {
       "type": "object",
       "properties": {
+       "nombre": {
+        "type": "integer",
+        "minimum": 1
+       },
        "points": {
         "type": "string"
        },
