@@ -146,7 +146,7 @@ func _pluie_de_fleches() -> void:
 		_verifier(mana - _combat.stats.mana_courante == 100 and is_equal_approx(_combat.recharge_restante("pluie_fleches_elfe"), 90.0),
 			"100 de mana, 90 s d'attente")
 		await _secondes(0.5)
-		_verifier(_des_talents.ultimes._zone.size() == 2, "le cône se voit au sol")
+		_verifier(_des_talents.ultimes._zone.is_empty() and _des_talents.ultimes._effets_reels() != null, "rien n'est peint au sol : l'éventail se lit aux flèches")
 		await _secondes(8.5)
 		var nombres := devant.map(func(e: Node3D) -> int: return _recus(e, "pluie_fleches_elfe"))
 		_verifier(nombres.all(func(n: int) -> bool: return n == 10), "dix flèches chacun, pas plus %s" % [nombres])
@@ -207,7 +207,9 @@ func _pluie_de_meteores() -> void:
 	var mana: int = _combat.stats.mana_courante
 	_verifier(_combat.lancer("pluie_meteores_mage") and _combat.incante(), "elle se prépare")
 	await _secondes(1.0)
-	_verifier(_des_talents.ultimes._zone.size() == 2 and _ultime() == "", "le cercle se voit déjà")
+	var cercle: Array = _des_talents.ultimes._zone
+	_verifier(cercle.size() == 1 and _ultime() == "" and is_equal_approx(cercle[0].rayon, 7.0)
+		and cercle[0].get_node_or_null("Flammes") != null, "le cercle se voit déjà : des flammes, à sa taille exacte")
 	_verifier(_combat.stats.mana_courante >= mana, "rien n'est encore payé")
 	await _secondes(0.7)
 	_verifier(_ultime() == "pluie_meteores" and _combat.recharge_restante("pluie_meteores_mage") > 89.0 \

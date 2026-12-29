@@ -12,6 +12,8 @@ signal coup_porte(cible: Node3D, degats: int)
 
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+const VUE_REELLE := "res://scripts/sorts_heros/meteore_vue.gd"  # là où beaux_sorts.gd est en place
 const SON := "boule_de_feu_impact"
 
 ## La capacité, telle que le héros l'a lancée, et ses dégâts.
@@ -32,7 +34,7 @@ func _init() -> void:
 func _ready() -> void:
 	reglages = Catalogue.reglages_meteorites().merged({"annonce_s": fiche["annonce_s"],
 		"rayon_m": fiche["rayon_explosion"], "cratere_s": fiche["cratere_s"]}, true)
-	add_child(Vue.new())
+	add_child((load(VUE_REELLE) if EffetsSorts.beaux_sorts(self) != null else Vue).new())
 	# Pas une menace : rien ne doit croire que cette zone vise le héros.
 	for marque in find_children("*", "MeshInstance3D", true, false):
 		if marque.is_in_group("annonce_sol"):

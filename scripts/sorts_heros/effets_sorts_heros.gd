@@ -30,6 +30,7 @@ const FROID := Color(0.70, 0.86, 1.0)
 const ROUSSIS := "effets_sorts_heros_roussis"
 const COUPES_DE_PLAQUE := 5  # par côté
 const COUPES := 22  # d'un filet de lumière
+const SONDES := 32  # où le sol se cherche, autour du cercle des météores
 
 var sorts := {}
 var _filet: ArrayMesh
@@ -494,16 +495,16 @@ func suivre_la_fleche(monde: Node3D, fleche: Node3D) -> void:
 func planter(monde: Node3D, fleche: Node3D, point: Vector3, sens: Vector3) -> Node3D:
 	var r: Dictionary = sorts["fleche"]
 	var e := _ouvrir(monde, "Plantee", point, 1.0, r["reste_s"])
+	var quoi: Array[Dictionary] = []
+	for i in int(r["bouffees"]):
+		quoi.append(_bouffee(point - e.pied, _cap(i, int(r["bouffees"])) * 0.3 + Vector3.UP * randf_range(0.1, 0.5) - sens * 0.2,
+			randf_range(0.35, 0.7), randf_range(0.4, 0.8), 0.0, Color(str(sorts["poussiere"])), 0.5))
+	_fumer(e, quoi, 2.0, {"arrive_s": 0.2, "monte": 0.2})
+	var mottes: Array[Dictionary] = []
+	for i in int(r["debris"]):
+		mottes.append(_morceau(point - e.pied, _cap(i, int(r["debris"])) * randf_range(0.5, 1.6) + Vector3.UP * randf_range(1.0, 2.6), randf_range(0.03, 0.09), 0.4))
+	_repandre(e, mottes)
 	if fleche == null:
-		var quoi: Array[Dictionary] = []
-		for i in int(r["bouffees"]):
-			quoi.append(_bouffee(point - e.pied, _cap(i, int(r["bouffees"])) * 0.3 + Vector3.UP * randf_range(0.1, 0.5) - sens * 0.2,
-				randf_range(0.35, 0.7), randf_range(0.4, 0.8), 0.0, Color(str(sorts["poussiere"])), 0.5))
-		_fumer(e, quoi, 2.0, {"arrive_s": 0.2, "monte": 0.2})
-		var mottes: Array[Dictionary] = []
-		for i in int(r["debris"]):
-			mottes.append(_morceau(point - e.pied, _cap(i, int(r["debris"])) * randf_range(0.5, 1.6) + Vector3.UP * randf_range(1.0, 2.6), randf_range(0.03, 0.09), 0.4))
-		_repandre(e, mottes)
 		return e
 	var restee := fleche.duplicate(0) as Node3D
 	e.add_child(restee)
@@ -513,6 +514,109 @@ func planter(monde: Node3D, fleche: Node3D, point: Vector3, sens: Vector3) -> No
 	if _plantees.size() > int(r["au_plus"]):
 		_plantees.pop_front().queue_free()
 	return e
+
+
+# --- Le géant ------------------------------------------------------------------------------------
+
+## Il grandit d'un coup : le sol cède sous son poids.
+func peser(monde: Node3D, point: Vector3) -> Node3D:
+	var rayon: float = sorts["geant"]["choc_m"]
+	_fendre(monde, point, rayon, "onde")
+	var e := _ouvrir(monde, "Geant", point, rayon, 3.6)
+	_onde_dans_l_air(e, rayon, 0.4)
+	_jeter(e, 26, 0.5, 0.6, Vector2(3.0, 7.0), Vector2(0.08, 0.34))
+	return e
+
+
+## Un pas de géant.
+func marcher(monde: Node3D, point: Vector3, fort := 1.0) -> Node3D:
+	var r: Dictionary = sorts["geant"]
+	var e := _ouvrir(monde, "Pas", point, 1.8, 2.4)
+	var claire := Color(str(sorts["poussiere"]))
+	var quoi: Array[Dictionary] = []
+	for i in int(r["pas_bouffees"]):
+		quoi.append(_bouffee(Vector3.UP * 0.15, _cap(i, int(r["pas_bouffees"])) * randf_range(0.6, 1.2) * fort + Vector3.UP * randf_range(0.0, 0.3),
+			randf_range(0.8, 1.4) * fort, randf_range(0.6, 1.1), 0.0, claire, 0.5))
+	_fumer(e, quoi, 4.0, {"arrive_s": 0.3, "monte": 0.2})
+	var mottes: Array[Dictionary] = []
+	for i in int(r["pas_debris"]):
+		mottes.append(_morceau(_cap(i, int(r["pas_debris"])) * 0.3, _cap(i, int(r["pas_debris"])) * randf_range(0.8, 2.2) + Vector3.UP * randf_range(1.5, 3.4),
+			lerpf(0.05, 0.2, pow(randf(), 2.0)), 0.5))
+	_repandre(e, mottes)
+	return e
+
+
+# --- La pluie de météores ---------------------------------------------------------------------------
+
+## Le cercle que le magicien place : des flammes basses juste en dedans du bord, et la
+## braise qui monte de tout le rond. Rien n'est peint au sol. Ensuite : deplacer_le_cercle().
+func cercler_de_feu(monde: Node3D, centre: Vector3, rayon: float) -> Node3D:
+	var r: Dictionary = sorts["meteores"]
+	var e := _ouvrir(monde, "CercleDeFeu", centre, rayon, 3600.0)
+	e.age = 3.0  # les flammes sont déjà hautes
+	var m := _matiere(FLAMMES, {"planche": FEU, "energie": 1.5})
+	var combien := int(r["flammes"])
+	var quoi: Array[Dictionary] = []
+	for i in combien:
+		# Une ligne de feu continue : beaucoup de petites, quelques grandes, le pied sur le bord.
+		quoi.append({"place": _cap(i, combien, 0.7) * (rayon - 0.05 - 0.45 * pow(randf(), 2.0)), "vers": Vector3.ZERO, "retard": 0.0,
+			"teinte": Color.WHITE, "base": Vector3(float(r["flamme_m"]) * lerpf(0.45, 1.5, pow(randf(), 3.0)), 40.0, 1.0 + randf())})
+	var feux := Formes.nuee(_carre, m, quoi, rayon * 1.3)
+	feux.name = "Flammes"
+	e.add_child(feux)
+	e.suivre(m)
+	e.set_meta("places", quoi)
+	var lampe := OmniLight3D.new()
+	lampe.light_color = Color(1.0, 0.5, 0.18)
+	lampe.light_energy = r["lueur"]
+	lampe.omni_range = rayon * 1.6
+	lampe.position = Vector3.UP * 1.6
+	e.add_child(lampe)
+	e.set_meta("lampe", lampe)
+	var braises: Array[Dictionary] = []
+	for i in int(r["braises"]):
+		var place := Formes.semis(i, int(r["braises"])) * rayon
+		braises.append(_grain(Vector3(place.x, 0.05, place.y), Vector3.UP * randf_range(0.5, 1.8),
+			randf_range(0.03, 0.07), randf_range(0.8, 1.6), 1.7 * randf(), Color(1.0, 0.18, 0.02)))
+	_semer_des_grains(e, braises, {"monte": 0.5, "flotte": 0.2, "arrive_s": 1.4, "boucle": 1.7}, rayon * 1.4)
+	deplacer_le_cercle(e, centre)
+	return e
+
+
+## Chaque flamme se pose sur le sol d'ici.
+func deplacer_le_cercle(e: Node3D, centre: Vector3) -> void:
+	e.global_position = centre
+	var feux: MultiMeshInstance3D = e.get_node("Flammes")
+	var places: Array = e.get_meta("places")
+	# Le sol se cherche en quelques points du tour ; entre deux, une pente.
+	var hauteurs := PackedFloat32Array()
+	for i in SONDES:
+		var bord: Vector3 = Vector3.RIGHT.rotated(Vector3.UP, -TAU * i / SONDES) * e.rayon
+		var sol := Sol.sous(e, centre + bord + Vector3.UP, Sol.DESCENTE)
+		hauteurs.append(sol["position"].y - centre.y if not sol.is_empty() else 0.0)
+	for i in places.size():
+		var ici: Vector3 = places[i]["place"]
+		var part := fposmod(atan2(ici.z, ici.x) / TAU, 1.0) * SONDES
+		var avant := int(part) % SONDES
+		ici.y = lerpf(hauteurs[avant], hauteurs[(avant + 1) % SONDES], part - floorf(part))
+		feux.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(places[i]["base"]), ici))
+
+
+## Les flammes baissent et meurent.
+func eteindre_le_cercle(e: Node3D) -> void:
+	if is_instance_valid(e) and e.is_inside_tree():
+		e.age = 36.5
+		e.duree = 39.5
+		var lampe: OmniLight3D = e.get_meta("lampe")
+		lampe.create_tween().tween_property(lampe, "light_energy", 0.0, 1.2)
+
+
+## La roche tombe en brûlant. Sa queue de feu et sa fumée viennent de effets_zone/choc.gd ;
+## ici, les braises qui s'en arrachent.
+func enflammer(rocher: Node3D) -> void:
+	_beaux.particules(rocher, _beaux.matiere_trait("feu", CAMP), {
+		"amount": 46, "lifetime": 0.8, "lifetime_randomness": 0.5, "initial_velocity_min": 1.0, "initial_velocity_max": 5.0, "gravity": Vector3.UP * 1.5,
+		"scale_amount_min": 0.35, "scale_amount_max": 1.0}, "eteint", false, Vector2(0.05, 0.34))
 
 
 # --- Briques à lui -----------------------------------------------------------------------------------
@@ -559,6 +663,7 @@ func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String) -> void
 	choc.boss = "pierre"
 	choc.geste = "aucun"
 	choc.forme = forme
+	choc.relief = EffetZone.relief_du_monde(monde)
 	monde.add_child(choc)
 	var sol := Sol.sous(monde, point, Sol.DESCENTE)
 	var zone: Array = EffetZone.rond(rayon)
