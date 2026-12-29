@@ -100,6 +100,7 @@
 	"lieu_sorcier": false,
 	"elephants_guerre": false,
 	"gobelin_voleur": false,
+	"lieu_feux": false,
 	"camera_dos_au_mur": false,
 	"potions_en_plus": false,
 	"une_potion_a_la_fois": false,

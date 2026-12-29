@@ -197,6 +197,8 @@ d'un modèle CC-BY de la banque avec `outils/elephant/fabriquer.py`. Auteur à c
 `outils/squelettes/` : de vrais os (BodyParts3D, CC-BY 4.0) et douze modèles CC-BY. Un seul fichier par ennemi : corps, armes et gestes de
 KayKit dedans, yeux à part (« Eyes »). Auteurs à citer : `CREDITS.md`.
 
+`nature` : rochers, pierres dressées et troncs de Poly Haven (CC0), allégés. Matière : `scripts/nature_roche.gdshader`.
+
 ### À télécharger à la main (itch.io, navigateur)
 
 « Download Now », puis « No thanks, just take me to the downloads », prendre le fichier
