@@ -33,6 +33,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"murs_cassables": "Murs qui se cassent", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"heros_realiste": "Héros réaliste, à la cape de laine",
+	"oeuf_dragon": "L'œuf de dragon",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
 	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
@@ -112,6 +113,9 @@ func _ready() -> void:
 		var maison := _rangee("Construire (H)")
 		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
 		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
+	if Catalogue.systeme_actif("oeuf_dragon"):
+		_bouton(_rangee("L'œuf de dragon"), "Oeuf_dragon", "L'avoir, puis l'étape suivante", func() -> void:
+			get_tree().call_group("oeuf_de_la_carte", "essayer"))
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
