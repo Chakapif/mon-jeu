@@ -18,22 +18,22 @@
 			"cle": "combat_s"
 		},
 		{
-			"nom": "Ogre : part de vie retirée par son coup",
+			"nom": "Frappe au sol (Brute) : part de vie retirée par son coup",
 			"fichier": "scripts/bdd/data/gardiens_realistes.json",
 			"cle": "degats_part.gardien_ogre"
 		},
 		{
-			"nom": "Tisseuse : part de vie retirée par son coup",
+			"nom": "Bond (Tisseuse) : part de vie retirée par son coup",
 			"fichier": "scripts/bdd/data/gardiens_realistes.json",
 			"cle": "degats_part.gardien_yeti"
 		},
 		{
-			"nom": "Élémentaire : part de vie retirée par son coup",
+			"nom": "Pluie de feu (Cerf, Passeur) : part de vie retirée par son coup",
 			"fichier": "scripts/bdd/data/gardiens_realistes.json",
 			"cle": "degats_part.gardien_elementaire"
 		},
 		{
-			"nom": "Géant : part de vie retirée par son coup",
+			"nom": "Balayage (Fléau, Ossuaire) : part de vie retirée par son coup",
 			"fichier": "scripts/bdd/data/gardiens_realistes.json",
 			"cle": "degats_part.gardien_geant"
 		}

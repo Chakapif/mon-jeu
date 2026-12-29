@@ -1,16 +1,80 @@
 {
-	"_lisez_moi": "Les gardiens des îles en créatures réalistes (système gardiens_realistes, la seule carte d'essai). Une entrée par gardien remplacé ; enlever l'entrée rend l'ancien monstre. Attaques, durées, vies et vitesses ne sont pas ici : gardiens_iles.json et pnjs.json, inchangés.",
-	"_degats_part": "Part de la vie que retire le coup de chaque gardien, une fois comptée l'armure du héros pour lequel il est réglé (rare, à son niveau : regle_degats.json). Remplace, sur la carte d'essai, le « degats_part » de gardiens_iles.json. Au plus 0.25 pour une grosse erreur, 0.15 pour une petite. Un coup annoncé qu'on n'a pas évité est une grosse erreur.",
+	"_lisez_moi": "Les gardiens des îles en créatures réalistes (système gardiens_realistes, la seule carte d'essai). Attaques, durées, vies et vitesses ne sont pas ici : gardiens_iles.json et pnjs.json, inchangés.",
+	"_degats_part": "Part de la vie que retire le coup de chaque combat, une fois comptée l'armure du héros pour lequel il est réglé (rare, à son niveau : regle_degats.json). Remplace, sur la carte d'essai, le « degats_part » de gardiens_iles.json ; une créature a celle du monstre dont elle reprend le combat. Au plus 0.25 pour une grosse erreur, 0.15 pour une petite. Un coup annoncé qu'on n'a pas évité est une grosse erreur.",
 	"degats_part": {"gardien_ogre": 0.25, "gardien_yeti": 0.25, "gardien_elementaire": 0.25, "gardien_geant": 0.25},
-	"_fiche": "Ce qui change dans la fiche de pnjs.json : nom, description, modèle, gestes.",
-	"_corps": "taille (m) ; barre_m : hauteur de sa barre de vie, au-dessus de sa tête quand il se dresse ; matiere : celle de sa zone d'attaque (effets_zone.json, lue dès que les nouvelles zones des gardiens sont là) ; mort_s : durée de sa chute ; marche_m_s et tourne_rad_s : l'allure pour laquelle ces deux gestes sont faits, les pieds glissent si elle est fausse ; pivote_rad_s : vitesse à laquelle il se tourne ; fondu_s : passage d'un geste à l'autre.",
-	"gardien_yeti": {
-		"fiche": {
-			"nom": "La Tisseuse",
-			"description": "Se dresse, pattes levées, puis bondit sur sa proie.",
-			"modele": "res://assets/creatures/tisseuse/tisseuse.glb",
-			"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "bond", "touche": "touche", "mort": "mort"}
+	"_emplacements": "Six places, dans n'importe quel ordre. gardien : une créature d'ici, un ancien monstre (gardien_ogre…), ou \"\" pour une place vide. ile : null, son île est tirée au sort au début de chaque partie, puis gardée dans la sauvegarde ; 0 à 5, il garde toujours cette île (0 : celle de l'escalier).",
+	"emplacements": [
+		{"gardien": "gardien_tisseuse", "ile": null},
+		{"gardien": "gardien_fleau", "ile": null},
+		{"gardien": "gardien_cerf", "ile": null},
+		{"gardien": "gardien_brute", "ile": null},
+		{"gardien": "gardien_passeur", "ile": null},
+		{"gardien": "gardien_ossuaire", "ile": null}
+	],
+	"_gardiens": "comme : le monstre de gardiens_iles.json dont elle reprend le combat. sans : ce qu'elle n'en garde pas. fiche : nom, description, modèle, gestes.",
+	"_corps": "taille (m) ; barre_m : hauteur de sa barre de vie, au-dessus de sa tête quand elle se dresse ; matiere : celle de sa zone d'attaque (effets_zone.json) ; mort_s : durée de sa chute ; marche_m_s et tourne_rad_s : l'allure pour laquelle ces deux gestes sont faits, les pieds glissent si elle est fausse ; pivote_rad_s : vitesse à laquelle elle se tourne ; fondu_s : passage d'un geste à l'autre.",
+	"gardiens": {
+		"gardien_tisseuse": {
+			"comme": "gardien_yeti",
+			"fiche": {
+				"nom": "La Tisseuse",
+				"description": "Se dresse, pattes levées, puis bondit sur sa proie.",
+				"modele": "res://assets/creatures/tisseuse/tisseuse.glb",
+				"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "bond", "touche": "touche", "mort": "mort"}
+			},
+			"corps": {"taille": 2.3, "barre_m": 3.9, "matiere": "vide", "mort_s": 1.5, "marche_m_s": 4.0, "tourne_rad_s": 2.5, "pivote_rad_s": 6.0, "fondu_s": 0.15}
 		},
-		"corps": {"taille": 2.3, "barre_m": 3.9, "matiere": "vide", "mort_s": 1.5, "marche_m_s": 4.0, "tourne_rad_s": 2.5, "pivote_rad_s": 6.0, "fondu_s": 0.15}
+		"gardien_fleau": {
+			"comme": "gardien_geant",
+			"fiche": {
+				"nom": "Le Fléau",
+				"description": "Ouvre ses ailes, arme sa lame loin derrière lui, puis balaie tout devant lui.",
+				"modele": "res://assets/creatures/fleau/fleau.glb",
+				"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "balayage", "touche": "touche", "mort": "mort"}
+			},
+			"corps": {"taille": 3.5, "barre_m": 4.0, "matiere": "pierre", "mort_s": 1.5, "marche_m_s": 3.5, "tourne_rad_s": 2.2, "pivote_rad_s": 5.0, "fondu_s": 0.15}
+		},
+		"gardien_cerf": {
+			"comme": "gardien_elementaire",
+			"sans": ["teinte"],
+			"fiche": {
+				"nom": "Le Cerf écorché",
+				"description": "Se cabre, les bras au ciel, et fait pleuvoir le feu à distance.",
+				"modele": "res://assets/creatures/cerf_ecorche/cerf_ecorche.glb",
+				"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "invoque", "touche": "touche", "mort": "mort"}
+			},
+			"corps": {"taille": 3.4, "barre_m": 4.6, "matiere": "feu", "mort_s": 1.5, "marche_m_s": 3.5, "tourne_rad_s": 2.2, "pivote_rad_s": 5.0, "fondu_s": 0.15}
+		},
+		"gardien_brute": {
+			"comme": "gardien_ogre",
+			"fiche": {
+				"nom": "La Brute enchaînée",
+				"description": "Lève ses deux poings enchaînés, puis les abat sur le sol devant elle.",
+				"modele": "res://assets/creatures/brute_enchainee/brute_enchainee.glb",
+				"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "frappe", "touche": "touche", "mort": "mort"}
+			},
+			"corps": {"taille": 3.4, "barre_m": 4.3, "matiere": "pierre", "mort_s": 1.5, "marche_m_s": 4.0, "tourne_rad_s": 2.2, "pivote_rad_s": 5.0, "fondu_s": 0.15}
+		},
+		"gardien_passeur": {
+			"comme": "gardien_elementaire",
+			"sans": ["teinte"],
+			"fiche": {
+				"nom": "Le Passeur d'âmes",
+				"description": "Lève sa lanterne, la frappe au sol, et le feu tombe du ciel.",
+				"modele": "res://assets/creatures/passeur/passeur.glb",
+				"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "invoque", "touche": "touche", "mort": "mort"}
+			},
+			"corps": {"taille": 3.0, "barre_m": 3.6, "matiere": "feu", "mort_s": 1.5, "marche_m_s": 3.5, "tourne_rad_s": 2.2, "pivote_rad_s": 5.0, "fondu_s": 0.15}
+		},
+		"gardien_ossuaire": {
+			"comme": "gardien_geant",
+			"fiche": {
+				"nom": "L'Ossuaire",
+				"description": "Golem d'os et de crânes : il balaie du bras tout ce qui est devant lui.",
+				"modele": "res://assets/creatures/ossuaire/ossuaire.glb",
+				"animations": {"repos": "attente", "poursuite": "marche", "tourne": "tourne", "attaque": "balayage", "touche": "touche", "mort": "mort"}
+			},
+			"corps": {"taille": 4.0, "barre_m": 4.6, "matiere": "pierre", "mort_s": 1.5, "marche_m_s": 3.5, "tourne_rad_s": 2.2, "pivote_rad_s": 5.0, "fondu_s": 0.15}
+		}
 	}
 }

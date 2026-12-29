@@ -727,12 +727,20 @@ compte depuis le plus haut des deux points du tronçon : elle est donc un minimu
 
 ## Le corps des gardiens des îles (système `gardiens_realistes`)
 
-La seule carte d'essai. `gardiens_realistes.json` donne un nouveau corps à un gardien de
-`gardiens_iles.json` : le nom, le modèle et les gestes (`fiche`), la taille et l'allure de ses
-pas (`corps`). `degats_part` donne ce que retire le coup de chaque gardien, ancien ou nouveau
-(`test_coups_des_gardiens.gd`). Attaques, durées, vie et vitesse restent dans
-`gardiens_iles.json` et `pnjs.json`. **Rendre l'ancien monstre** : enlever son entrée. **En ajouter un** : une entrée,
-et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
+La seule carte d'essai. `gardiens_realistes.json` remplace les monstres de `gardiens_iles.json` :
+
+- `emplacements` : qui peut sortir. `gardien` est une créature du fichier, un ancien monstre
+  (`gardien_ogre`…) ou `""`. `ile` vaut `null` (tirée au sort) ou le numéro de l'île qu'il garde.
+  Un tirage par partie : six îles gardées, six créatures, jamais deux fois la même. Il est gardé
+  dans la sauvegarde (`Sauvegarde.lieux`) et écrit au journal (`[gardiens] nouveau tirage : …`).
+- `gardiens` : les créatures. `comme` dit de quel ancien monstre elle reprend le combat, `sans`
+  ce qu'elle n'en garde pas, `fiche` son nom, son modèle et ses gestes, `corps` sa taille et
+  l'allure de ses pas. Deux créatures peuvent reprendre le même combat.
+- `degats_part` : ce que retire le coup de chaque combat, armure comptée
+  (`test_coups_des_gardiens.gd`). Une créature a celui de son ancien monstre.
+
+Attaques, durées, vie et vitesse restent dans `gardiens_iles.json` et `pnjs.json`. **En ajouter
+une** : une entrée, un emplacement, et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
 
 - `repos`, `poursuite` et `tourne` (facultatif) tournent en boucle. `marche_m_s` et
   `tourne_rad_s` disent pour quelle allure ils sont faits : le jeu les accélère ou les
@@ -742,7 +750,9 @@ et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
   (`sursaut.gd`), sans l'arrêter. N'y mettre que les os qui sursautent, jamais les pieds.
 - `mort` dure `mort_s`.
 
-Code : `gardien_realiste.gd`. Test : `test_gardiens_realistes.gd`.
+Pour le test, un os `appui_p…` ou `appui_m…` marque chaque point qui touche le sol.
+
+Code : `gardien_realiste.gd`. Tests : `test_gardiens_realistes.gd`, `test_tirage_gardiens.gd`.
 
 ## Contrôles des ennemis (système `controles`)
 

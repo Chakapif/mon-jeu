@@ -714,9 +714,8 @@ static func genre_de_la_cause(cause: String, autour: int) -> String:
 		return "mur"
 	if "dragon" in cause.to_lower() or "Cethiel" in cause:
 		return "dragon"
-	for id in ["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]:
-		if GardiensRealistes.fiche(id).get("nom", "-") == cause:
-			return "gardien"
+	if cause in GardiensRealistes.noms(["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]):
+		return "gardien"
 	return "foule" if autour >= int(Assaut.reglages()["fin"]["foule_des"]) else "seul" if autour <= 1 else ""
 
 
