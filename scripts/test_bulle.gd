@@ -27,6 +27,7 @@ const SURVIES := [["cuirasse", "epee", "ecu", "blocage"], ["cape_elfe", "arc", "
 ## Ce qui touche aux points de vie, à la place ou à l'état du héros sans passer par
 ## CombatJoueur ou StatsVitales, et pourquoi la bulle n'a pas à l'arrêter.
 const CONNUS := {
+	"archer_porte.gd": "la vie de l'archer, tué par la chute de son éléphant ; jamais celle du héros",
 	"canon.gd": "le joueur y entre de lui-même",
 	"boss.gd": "le corps de Cethiel est solide, on n'entre pas dedans",
 	"debug_agent.gd": "pilotage du jeu, pour les tests",
