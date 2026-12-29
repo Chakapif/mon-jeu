@@ -185,6 +185,7 @@ func _finir() -> void:
 
 func arreter() -> void:
 	pas = Pas.RIEN
+	_boules = 0
 	for braise in _braises:
 		if is_instance_valid(braise):
 			braise.queue_free()
@@ -254,6 +255,8 @@ func _physics_process(_delta: float) -> void:
 	var cible: Variant = duel.combat.cible
 	var vif: bool = duel.combat.situation == duel.combat.Situation.VIVANT and is_instance_valid(cible) \
 			and not Coulisses.y_est(duel.combat)
+	if not vif and occupe():
+		arreter()  # tué en pleine charge
 	if _plaie != null and (not vif or not blesse()):
 		_plaie.queue_free()
 		_plaie = null
