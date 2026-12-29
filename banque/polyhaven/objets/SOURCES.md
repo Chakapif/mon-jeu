@@ -2,7 +2,7 @@
 
 Matières de https://polyhaven.com, prises le 2026-12-29 par son API publique, réduites à 512 pixels :
 `_coul` la couleur, `_rel` le relief, `_rug` la rugosité. `outils/objets/forge.py` les reteinte pour
-fabriquer les modèles de `assets/objets/`. Toutes en CC0 1.0 (crédit non obligatoire) :
+fabriquer les modèles de `assets/objets/`. Le coffre est en images 1K. Tout est en CC0 1.0 (crédit non obligatoire) :
 https://creativecommons.org/publicdomain/zero/1.0/
 
 | Fichiers | Titre | Auteurs | Page | Sert à |
@@ -25,3 +25,4 @@ https://creativecommons.org/publicdomain/zero/1.0/
 | `matieres/thatch_roof_angled_*.jpg` | Thatch Roof Angled | Dimitrios Savva, Rob Tuytel | https://polyhaven.com/a/thatch_roof_angled | paille |
 | `matieres/weathered_planks_*.jpg` | Weathered Planks | Dimitrios Savva, Dario Barresi | https://polyhaven.com/a/weathered_planks | bois |
 | `matieres/wood_table_worn_*.jpg` | Wood Table Worn | Dimitrios Savva, Rico Cilliers | https://polyhaven.com/a/wood_table_worn | en réserve |
+| `treasure_chest.glb` | Treasure Chest | Rico Cilliers | https://polyhaven.com/a/treasure_chest | un des trois coffres à choisir |
