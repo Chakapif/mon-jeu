@@ -6,6 +6,7 @@ extends "res://scripts/test_sorts_talents.gd"
 ## Mêmes outils que test_sorts_talents.gd. Après « -- », le nom d'une ou plusieurs
 ## parties : seulement celles-là.
 
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const FlecheExplosive := preload("res://scripts/fleche_explosive.gd")
 const FICHE_FRAPPES := "res://scripts/bdd/data/fiches_essais/frappes_talents.json"
 const FRAPPES := {"tourbillon": "tourbillon_lames", "coup_brutal": "coup_brutal_chevalier",
