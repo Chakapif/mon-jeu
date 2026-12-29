@@ -533,7 +533,7 @@ func _dangers_du_fantome(element: String, fantome: Fantome) -> Array:
 			if fantome._attente > 0.0 and fantome._attente <= float(fantome._fiche["verrou_s"]):
 				return [[_sous_la_bande.bind(fantome), fantome._attente]]
 		"terre":
-			if fantome._rond.visible:
+			if fantome._rond != null and fantome._rond.visible:
 				return [[_dans_le_rond.bind(fantome._rond.global_position, float(fantome._reglages["jaillir_rayon"]) + MARGE_M), 0.3]]
 	return []
 
@@ -548,7 +548,7 @@ func _sous_la_bande(point: Vector3, fantome: Fantome) -> bool:
 func _le_ver_ecoute() -> bool:
 	var ver: Fantome = _final.fantomes.de("terre")
 	return ver != null and not ver is FantomeSimple and ver.en_attaque() and ver._attente < 0.15 \
-		and not ver._rond.visible and not ver._corps.visible and _reagit("écoute %d" % _final.fantomes._rang)
+		and not (ver._rond != null and ver._rond.visible) and not ver._corps.visible and _reagit("écoute %d" % _final.fantomes._rang)
 
 
 # En restant là, l'implosion nous ferait glisser jusqu'à un trou.
