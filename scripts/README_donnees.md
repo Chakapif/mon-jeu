@@ -1228,23 +1228,25 @@ du héros, et l'aile se place d'elle-même entre ses deux mains.
 La forme de l'aile est dans `outils/fabriquer_planeur.py`, qui réécrit
 `assets/planeur/planeur.glb`.
 
-## Vol de combat : dash et regard (`vol_combat_vif.gd`, bloc `vif` de `vol.json`, système `vol_combat_vif`)
+## Piloter au regard, dash en vol (`vol_combat_vif.gd`, bloc `vif` de `vol.json`, système `vol_combat_vif`)
 
-Carte d'essai seulement. Le dash en vol est celui de `capacites.json` : même distance,
-même attente, même coût. Pendant les secondes de combat, on pilote aussi au regard, en
-avançant. Angles en degrés depuis l'horizon.
+Carte d'essai seulement, planeur et vol de combat. Le dash en vol est celui de
+`capacites.json` : même distance, même attente, même coût. Angles en degrés depuis
+l'horizon. Le planeur garde ses vitesses, au début de `vol.json`.
 
 | Clé de `vif` | Effet |
 |---|---|
-| `angle_pique`, `angle_montee` | où commencent le piqué (vers le bas) et la montée (vers le haut) ; entre les deux, la zone neutre |
-| `angle_pique_plein`, `angle_montee_pleine` | où ils donnent toute leur vitesse |
-| `chute_pique`, `montee_max` | les plus grandes vitesses vers le bas et vers le haut (m/s) |
-| `vitesse_max` | la plus grande vitesse à plat après un piqué (m/s) |
-| `part_regagnee` | part de la hauteur piquée que l'on remonte en dépensant cette vitesse |
-| `reactivite`, `frein`, `ralentissement` | prise du piqué, puis perte de vitesse sans avancer et en avançant (m/s par seconde) |
-| `penche_pique_degres`, `penche_montee_degres` | le corps suit la trajectoire |
+| `zone_planeur`, `zone_combat` | `pique` (vers le bas) et `montee` (vers le haut) : où ils commencent, avec entre les deux la zone neutre ; `…_plein` : où ils donnent toute leur vitesse |
+| `facteur_avance`, `facteur_freine`, `chute_avance` | ce que « avancer » et « reculer » font à la vitesse, et ce qu'aller plus vite coûte au planeur (m/s) |
+| `part_descendre` | la touche « descendre » vaut cette part d'un plein piqué |
+| `chute_pique`, `montee_max`, `vitesse_max` | en combat, les plus grandes vitesses vers le bas, vers le haut et à plat (m/s) |
+| `part_regagnee` | en combat, part de la hauteur piquée que l'on remonte en dépensant cette vitesse |
+| `reactivite`, `frein`, `ralentissement` | prise du piqué, puis perte de vitesse en freinant et sans piquer (m/s par seconde) |
+| `vue_pique_degres` | de combien la vue s'ouvre à pleine vitesse |
+| `penche_pique_degres`, `penche_montee_degres` | en combat, le corps suit la trajectoire |
 | `penche_dash_degres`, `roulis_dash_degres` | le corps se couche du côté du dash |
-| `rappel_s` | durée du rappel des touches à l'entrée du combat |
+| `rappel_s` | en combat, durée du rappel des touches |
+| `double_appui` | fermer la voile du planeur : durée d'un appui bref, délai du second, calme demandé avant |
 
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
