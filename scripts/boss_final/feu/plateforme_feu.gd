@@ -372,12 +372,18 @@ func _voler(delta: float) -> void:
 	if _attaque_dans > 0.0:
 		return
 	if _suite.is_empty():
+		var ouvrait := _ouverture
 		_ouverture = false
 		if _pare:
 			_bas = float(fiche["phenix"]["desequilibre_s"])
 			_noter("il vole bas : une boucle l'enferme")
 			return
-		_suite = _enchainement()
+		# Pas enfermé au tour d'avant : il refait d'abord le début de son ouverture.
+		if not ouvrait:
+			_suite = _reprise()
+			_ouverture = not _suite.is_empty()
+		if _suite.is_empty():
+			_suite = _enchainement()
 	_attaquer()
 
 
@@ -405,6 +411,10 @@ func _planer(o: Oiseau, delta: float) -> void:
 	o.corps.position = Vector3(suite.x,
 		move_toward(o.corps.position.y, _hauteur(o), float(reglages["monte_m_s"]) * delta), suite.y)
 	o.corps.sous_la_lave = _sous_la_lave() and o.corps.position.y < 0.5
+
+
+func _reprise() -> Array:
+	return reglage()["ouverture"].slice(0, int(fiche["phenix"]["reprend"]))
 
 
 func _enchainement() -> Array:

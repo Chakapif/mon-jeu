@@ -195,7 +195,7 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 
 **Une seule chose à la fois**, toutes les 2 à 2,5 s, et toujours les trois mêmes réponses : **rouge, on dashe ; jaune, on pare ; au ras du sol, on saute.** Jamais deux jaunes à moins de 5 s, le temps que le bouclier revienne.
 
-**Il faut parer pour avoir le droit de l'enfermer.** Il vole trop haut, et attaque plusieurs fois de suite. Si on pare son coup d'aile, il perd l'équilibre et vole bas pendant 5 s : c'est là qu'on ferme la boucle. Sinon, il reprend son vol et recommence.
+**Il faut parer pour avoir le droit de l'enfermer.** Il vole trop haut, et attaque plusieurs fois de suite. Si on pare son coup d'aile, il perd l'équilibre et vole bas pendant 4 s : c'est là qu'on ferme la boucle. Sinon, il reprend son vol, refait les deux premières attaques de son ouverture, puis recommence : chaque occasion manquée coûte une quinzaine de secondes, et le temps est compté.
 
 **Tout est affaire de place.** Avant son coup d'aile, il **tourne autour de nous**, et paré, il repart **d'où il venait** : on suit des yeux d'où il viendra, et on se place pour qu'il tombe là où la boucle est facile à fermer, loin du bord et des flammes. Il reste toujours au moins une place libre, à portée de dash.
 

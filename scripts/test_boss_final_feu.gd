@@ -55,7 +55,7 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--partie="):
 			seule = argument.get_slice("=", 1)
-	for partie: Callable in [_piege, _examens, _attaques, _gestes, _parade, _murs, _oiseaux, _a_terre, _oeuf_defendu,
+	for partie: Callable in [_piege, _examens, _attaques, _gestes, _parade, _il_recommence, _murs, _oiseaux, _a_terre, _oeuf_defendu,
 			_lave, _vies, _rythme, _combats, _rend_tout, _fantome]:
 		if seule == "" or partie.get_method() == "_" + seule:
 			await partie.call()
@@ -392,6 +392,23 @@ func _gestes() -> void:
 		await _dasher_a_temps(func(a) -> float: return atan2(a.direction.orthogonal().x, a.direction.orthogonal().y)))
 	_verifier(recues.is_empty(), "un dash hors de la bande évite la traversée %s" % [recues])
 	_verifier(_p.attaques.murs.size() == 1, "elle a laissé son mur de feu")
+
+
+# Pas enfermé, il ne reprend pas au même point : il refait d'abord le début de son ouverture.
+func _il_recommence() -> void:
+	print("\n-- Pas enfermé : il refait le début de son ouverture --")
+	var reprend := int(ReglagesBossFinal.lire("feu")["phenix"]["reprend"])
+	for vie in 2:
+		await _ouvrir(false, vie)
+		_p.lac.changer_dalles([[0, 0, 30]])
+		_proteger()
+		var vues := []
+		_p.attaques.commencee.connect(func(quoi: String) -> void: vues.append(quoi))
+		await _jusqu_a(func() -> bool: return vues.count("aile") == 2, 90.0)
+		var ouverture: Array = _p.fiche["vies"][vie]["ouverture"]
+		var suite: Array = _p.fiche["vies"][vie]["enchainement"]
+		_verifier(vues == ouverture + suite + ouverture.slice(0, reprend) + suite,
+			"vie %d, coup d'aile non paré : %s" % [vie + 1, vues])
 
 
 # Paré, il vole bas : c'est là, et seulement là, qu'une boucle le prend.
