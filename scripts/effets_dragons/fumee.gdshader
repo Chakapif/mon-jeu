@@ -34,7 +34,7 @@ void vertex() {
 	vec3 vue = (VIEW_MATRIX * vec4(ou, 1.0)).xyz;
 	voile = smoothstep(pres_m * 0.25, pres_m, -vue.z);
 	float rapproche = clamp(1.0 - grand * 0.3 / max(-vue.z, 0.1), 0.4, 1.0);  // le sol ne la tranche plus
-	VERTEX = (vue + vec3(coin * grand, 0.0)) * rapproche;
+	VERTEX = (vue + vec3(coin * grand, 0.0)) * rapproche * step(0.002, voile);
 	image = abs(mod(tirage * 126.0 + t * 13.0, 126.0) - 63.0);
 }
 
