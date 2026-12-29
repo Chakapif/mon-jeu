@@ -25,6 +25,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
 | Le château se casse et se répare | en préparation |
+| La Forteresse du Nord | jouable |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
 | Cibler avec Tab | jouable |
@@ -464,6 +465,24 @@ Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Troi
 | une porte abîmée se remet seule après (s) | 20 | 20 | `scripts/bdd/data/chateau_cassable.json` |
 | coups pour percer un mur | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
 
+## La Forteresse du Nord
+
+**État** : jouable (suivi : [#447](https://github.com/Chakapif/mon-jeu/issues/447))
+
+Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois portes : une grande à l'ouest, une petite à gauche et une à droite. Trois escaliers de bois montent sur les murs. La cour, en terre battue, a une forge, une arène et une charrette de foin, la grande tour six places au mur pour les trophées : du décor pour l'instant. Les tours, les marchands et le puits sont à leur place d'avant.
+
+- **Où** : Le château, à l'est du départ.
+- **Comment l'essayer** : Entrer par la grande porte, faire le tour de la cour, monter sur un mur par un escalier d'angle, entrer dans la grande tour, ressortir par une petite porte.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chateau_nord » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Hauteur et épaisseur des murs (HM, EP, en m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py) | voir le fichier | voir le fichier | `outils/chateau_nord/murs.py` |
+| Place et taille des petites portes (PORTE_X, PORTE_L, PORTE_H, en m) | voir le fichier | voir le fichier | `outils/chateau_nord/murs.py` |
+| Place de la forge, de l'arène, de la charrette, des torches et des braseros (à déplacer dans Godot) | voir le fichier | voir le fichier | `scenes/chateau_nord/cour.tscn` |
+| Terre de la cour : couleur, force des traces de pas (traces), flaques (eau, 0 = cour sèche) | voir le fichier | voir le fichier | `assets/chateau_nord/sol_cour.tres` |
+| Force et couleur des feux (Lumieres : light_energy, light_color, omni_range) | voir le fichier | voir le fichier | `scenes/chateau_nord/cour.tscn` |
+
 ## Ennemis qui trouvent leur chemin
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
@@ -550,7 +569,7 @@ Un clic gauche bref sur un ennemi le prend pour cible, sans l'attaquer ; dans le
 
 Un coffre doré de 100 cases, rien qu'à toi. Ce qu'il contient reste après la mort, même quand elle efface toute la partie. Ses objets et ceux du sac s'enregistrent ensemble : rien n'est doublé ni perdu.
 
-- **Où** : Dans le donjon du château, au fond de la salle, face à la porte.
+- **Où** : Dans la grande tour du château, au fond de la salle, face à la porte.
 - **Comment l'essayer** : S'approcher, puis clic droit sur le coffre. Glisser un objet du sac au coffre ou l'inverse, ou l'envoyer de l'autre côté d'un clic droit. Échap ou s'éloigner le ferme.
 - **Pour le mettre dans le jeu** : Poser scenes/coffre_personnel.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn.
 
@@ -701,10 +720,10 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 
 **État** : jouable (suivi : [#347](https://github.com/Chakapif/mon-jeu/issues/347))
 
-Tomber de plus de 10 m blesse : 8 % de la vie maximale par mètre au-delà, du point le plus haut de la chute jusqu'au sol. L'armure n'y change rien. Du toit du donjon (14 m) : un tiers de la vie. De la tour de guet (20 m) : 82 %. Au-delà de 22,5 m, on meurt. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.
+Tomber de plus de 10 m blesse : 8 % de la vie maximale par mètre au-delà, du point le plus haut de la chute jusqu'au sol. L'armure n'y change rien. Du toit de la grande tour (14 m) : un tiers de la vie. De la tour de guet (20 m) : 82 %. Au-delà de 22,5 m, on meurt. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Sauter du toit du donjon ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».
+- **Comment l'essayer** : Sauter du toit de la grande tour ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».
 - **Pour le mettre dans le jeu** : Mettre "degats_de_chute": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -805,7 +824,7 @@ La grande tour du château a une vraie porte (un clic droit l'ouvre et la referm
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Orientation du donjon (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
+| Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
 | Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
 
 ## Dragon vert toujours ciblable
@@ -1301,7 +1320,7 @@ Les îles volantes en vraie roche brisée, avec des racines qui pendent et des p
 Sept îles au-dessus du lac, reliées par des ponts, avec un seul escalier pour monter. Au sommet, un tremplin lance un vol plané. Des cascades tombent de trois îles dans le lac et la rivière.
 
 - **Où** : Au bord ouest du lac : l'escalier entre les deux grands fanions rouges.
-- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent. Tant que la foudre ferme l'escalier, s'y poser en volant (tremplin du donjon, canon) tue.
+- **Comment l'essayer** : Monter à pied (environ 30 secondes), puis au sommet entrer dans l'anneau du tremplin (éteint, il dit pourquoi) ; en vol, les touches de déplacement ou le clic droit dirigent. Tant que la foudre ferme l'escalier, s'y poser en volant (tremplin de la grande tour, canon) tue.
 - **Pour le mettre dans le jeu** : Poser scenes/essais/iles_volantes.tscn en enfant de la racine de scenes/main.tscn et la retirer de scenes/essai.tscn ; il faut les PR #124, #140 et #134.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1629,7 +1648,7 @@ Tout ce qu'on ramasse et tout ce qu'on ouvre a un modèle réaliste : potions, b
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Le modèle de chaque objet, en main et par terre | voir le fichier | voir le fichier | `scripts/bdd/data/objets_realistes.json` |
-| Quel coffre de butin en haut des tours (les autres endroits sont à côté) | coffre_ferrures | coffre_ferrures | `scripts/bdd/data/objets_realistes.json` |
+| Quel coffre de butin en haut des tours (les autres endroits sont à côté) | coffre_chene | coffre_chene | `scripts/bdd/data/objets_realistes.json` |
 | Le reflet de rareté : sa force (0 à 1) | 0.5 | 0.5 | `scripts/bdd/data/objets_realistes.json` |
 | Le temps entre deux éclats du reflet (s) | 4 | 4 | `scripts/bdd/data/objets_realistes.json` |
 | Formes et matières des modèles (à refabriquer avec Blender) | voir le fichier | voir le fichier | `outils/objets/pieces.py` |
@@ -1721,7 +1740,7 @@ Une vingtaine de gros rochers sont posés sur la carte. Les plus ronds servent d
 
 En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et on prend de la vitesse. En regardant vers le haut, on dépense cette vitesse pour remonter, moins haut qu'avant. Une jauge sous la barre de mana montre la vitesse en réserve.
 
-- **Où** : En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.
+- **Où** : En vol plané : tremplin du départ, toit de la grande tour, sommet des îles, canon de la tour de guet.
 - **Comment l'essayer** : Sauter dans l'anneau. En vol, tenir le clic droit et avancer, ou les deux boutons de la souris : souris vers le bas pour piquer, vers le haut pour remonter tant que la jauge n'est pas vide. Sans avancer, on regarde autour sans piquer. Se poser en plein piqué ne blesse pas.
 - **Pour le mettre dans le jeu** : Mettre "pique": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
@@ -2237,7 +2256,7 @@ Entouré, le héros sort en marchant : lui et les ennemis, les marchands ou Maë
 
 Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les armures, les bijoux et le reste de l'équipement, Gaspard les potions, les outils et le reste. Chacun a son étal et son icône sur les cartes. Tous achètent tout, et ce qu'on a vendu à l'un se rachète chez les autres. Raretés, niveaux et prix : comme avant.
 
-- **Où** : Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers le donjon.
+- **Où** : Dans la cour du château : Gaspard près de la porte, Isaure puis Thibault à gauche en allant vers la grande tour.
 - **Comment l'essayer** : Clic droit sur chacun d'eux. Vendre un objet à l'un, puis le reprendre chez un autre.
 - **Pour le mettre dans le jeu** : Poser scenes/marche.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre "trois_marchands": true dans scripts/bdd/data/systemes.json ; reporter "rayons" dans scripts/bdd/data/marchand.json, et le nom et l'icône de Gaspard dans scripts/bdd/data/pnjs.json.
 
