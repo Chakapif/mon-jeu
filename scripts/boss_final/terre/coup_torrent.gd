@@ -12,7 +12,7 @@ const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const EN_TRAVERS := 26
 const LE_LONG := 60
-const VIDE_S := 1.1
+const VIDE_S := 1.7  # il s'affaisse, puis la flaque se retire
 const BOUFFEES := 56
 const GOUTTES := 70
 

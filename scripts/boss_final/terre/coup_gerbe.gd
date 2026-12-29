@@ -26,6 +26,7 @@ var sorte := "sable"
 var couronne := true
 
 var _age := 0.0
+var _hate := 1.0
 var _chute_s := 1.0
 var _matieres: Array[ShaderMaterial] = []
 var _lampe: OmniLight3D
@@ -76,8 +77,13 @@ func _ready() -> void:
 	_avancer(0.0)
 
 
+## Ce qui l'a lancée s'arrête : elle retombe aussitôt.
+func couper() -> void:
+	_hate = 4.0
+
+
 func _process(delta: float) -> void:
-	_avancer(delta)
+	_avancer(delta * _hate)
 	if _age > _chute_s * REPLI + 0.2:
 		queue_free()
 
