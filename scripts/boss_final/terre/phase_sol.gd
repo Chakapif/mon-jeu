@@ -553,7 +553,8 @@ func _s_assommer(colonne: Dictionary) -> void:
 	colonne["noeud"] = null
 	plateforme.son("pierre", pied)
 	Formes.nuage(self, pied, 6.0)
-	corps.se_coucher(pied, pied + (pied - global_position))
+	corps.se_coucher(pied, pied + (pied - global_position),
+		float(reglages["assomme_s"]) if noeuds_restants > 0 else float(plateforme.reglages["ver"]["examen_s"]))
 	_sous_terre = pied
 	_montrer_la_cible(pied)
 	plateforme.noter("assommé, %d racines à brûler" % noeuds_restants)

@@ -6,6 +6,7 @@ extends Node3D
 ## pose ; les anneaux suivent la tête le long de la courbe (Curve3D de Godot).
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 
 const ANNEAUX := 9
 ## Secondes pour sortir et pour rentrer.
@@ -59,8 +60,10 @@ func jaillir(point: Vector3) -> void:
 	_rentrer_ensuite()
 
 
-## Assommé : le corps fait une arche et la tête est couchée en [param point].
-func se_coucher(point: Vector3, depuis: Vector3) -> void:
+## Assommé pour [param duree] s : le corps fait une arche et la tête est couchée en
+## [param point]. Du sable tombe de sa gueule, au souffle court ; quand plus rien ne tombe,
+## il va se reprendre.
+func se_coucher(point: Vector3, depuis: Vector3, duree: float) -> void:
 	var recul := _a_plat(depuis - point) * 9.0
 	_sortir([point + recul + Vector3.DOWN * 14.0, point + recul, point + recul * 0.6 + Vector3.UP * 3.2,
 		point + recul * 0.25 + Vector3.UP * 2.2, point + Vector3.UP * 0.9])
@@ -68,6 +71,10 @@ func se_coucher(point: Vector3, depuis: Vector3) -> void:
 	_pluie.global_position = point + recul * 0.3 + Vector3.UP * 3.0
 	_pluie.reset_physics_interpolation()
 	_pluie.emitting = true
+	if SigneEtourdi.actif():  # son corps titube déjà : le signe n'ajoute que ce qui tombe
+		SigneEtourdi.montrer(self, duree, {"matiere": "sable", "ampleur": 3.0, "modele": null, "squelette": null,
+			"bouche": func() -> Vector3: return tete.to_global(Vector3(0.0, 0.0, 1.5)),
+			"avant": func() -> Vector3: return tete.global_basis.z.normalized()})
 
 
 func rentrer() -> void:
@@ -121,6 +128,7 @@ func _rentrer_ensuite() -> void:
 func _arreter_le_geste() -> void:
 	_titube = -1.0
 	_pluie.emitting = false
+	SigneEtourdi.finir(self)
 	if _geste != null:
 		_geste.kill()
 
