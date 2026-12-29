@@ -45,12 +45,22 @@ var _retenus := {}        # joueur -> les coups retenus depuis qu'il est porté,
 
 ## Celles du combat en cours ; sinon de nouvelles, posées sous [param noeud].
 static func pour(noeud: Node) -> Punitions:
-	var trouvees := noeud.get_tree().get_first_node_in_group(GROUPE) as Punitions
-	if trouvees == null:
-		trouvees = Punitions.new()
-		trouvees.name = "Punitions"
-		noeud.add_child(trouvees)
+	for deja: Punitions in noeud.get_tree().get_nodes_in_group(GROUPE):
+		if not _s_en_va(deja):
+			return deja
+	var trouvees := Punitions.new()
+	trouvees.name = "Punitions"
+	noeud.add_child(trouvees)
 	return trouvees
+
+
+# Le combat d'avant s'efface à la fin de l'image : garder ses punitions arrêtait tout le jeu.
+static func _s_en_va(noeud: Node) -> bool:
+	while noeud != null:
+		if noeud.is_queued_for_deletion():
+			return true
+		noeud = noeud.get_parent()
+	return false
 
 
 func _init() -> void:

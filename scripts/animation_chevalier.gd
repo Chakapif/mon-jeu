@@ -383,7 +383,8 @@ func _part_de_la_tenue(garde: bool) -> float:
 ## (il en lance un), "garde" (il pare). heros_visible.gd y règle ses mains.
 func etat_de_l_arme() -> Dictionary:
 	if not active:  # une incantation, un vol, un étourdissement : l'AnimationPlayer seul
-		return {"repos": 0.0, "visee": 0.0, "garde": 0.0, "sort": 1.0 if _lecteur.current_animation.contains("Spellcast") else 0.0}
+		var incante := _lecteur != null and _lecteur.current_animation.contains("Spellcast")  # null : pas encore prêt
+		return {"repos": 0.0, "visee": 0.0, "garde": 0.0, "sort": 1.0 if incante else 0.0}
 	var coup := _part_du_coup("action")
 	return {
 		"repos": (1.0 - coup) * (1.0 - _visee),
