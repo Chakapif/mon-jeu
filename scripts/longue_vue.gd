@@ -13,12 +13,12 @@ extends CanvasLayer
 ## choisir une cible). Sans curseur pour viser un corps, le plus proche à portée suffit.
 ##
 ## Clic droit maintenu « attente_visee » secondes : la visée, jusqu'au relâchement (ou
-## Échap). Ouvrir la visée prépare toute la carte : un clic bref n'y touche pas. Le jeu entier est
-## en pause, comme quand on écrit dans le chat ; seule la visée continue. Le joueur
-## est intouchable, l'interface est cachée. Un point rouge est au centre ; le bandeau
-## dit ce qu'il touche. Clic gauche : capture et saisie du terminal de test, dont
-## chaque message reçoit alors contexte_terminal() ; la vue ne bouge plus jusqu'à
-## l'envoi, même clic droit relâché.
+## Échap). L'ouvrir relève toute la carte, et l'image s'arrête un instant : un clic bref
+## ne le fait pas. Le jeu entier est en pause, comme quand on écrit dans le chat ; seule
+## la visée continue. Le joueur est intouchable, l'interface est cachée. Un point rouge
+## est au centre ; le bandeau dit ce qu'il touche. Clic gauche : capture et saisie du
+## terminal de test, dont chaque message reçoit alors contexte_terminal() ; la vue ne
+## bouge plus jusqu'à l'envoi, même clic droit relâché.
 ##
 ## La pause est levée une seule fois, en fermant, et seulement si c'est la nôtre
 ## (_pause_posee) : jamais celle du menu ni de l'écran de fin. Fermée pendant qu'on
