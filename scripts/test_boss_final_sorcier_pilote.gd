@@ -8,6 +8,16 @@ extends SceneTree
 ##   … -- 1 maladroit : il réagit en 0,4 s et rate un geste sur cinq ; il doit perdre
 ##   … -- 1 imprudent : il esquive parfaitement, mais ne choisit pas où tombent les zones
 ##   … -- trajets : ses déplacements seulement, entre les zones et par-dessus des trous
+##   … -- demi_tour : seulement ce que coûte la bascule à un joueur près du bord
+##   … -- 1 parties=10 : dix parties de suite, pour compter les victoires
+##
+## Il ne doit PAS gagner à chaque fois : trois parties sur cinq, c'est la difficulté voulue
+## (décision du 29 décembre). Ce test vérifie donc que le combat peut être gagné, dans une
+## durée normale (DUREE_MIN), et sans coup injuste : chaque attaque qui touche s'est annoncée
+## à temps. Il rejoue jusqu'à la première victoire, ESSAIS parties au plus ; à trois sur cinq,
+## les perdre toutes par malchance n'arrive qu'une fois sur cent. Une partie est perdue à 1
+## point de vie, ou quand le Sorcier reprend un esprit parce que l'arche n'a pas été atteinte :
+## laisser casser son passage se paie, ce n'est pas un défaut.
 ##
 ## Dans le vrai jeu (carte d'essai), avec le héros que le combat attend (niveau 60, tout
 ## en épique, à l'arc), par la commande /phase : à 1 point de vie, c'est perdu. Les
@@ -25,6 +35,9 @@ const NIVEAU := 60  # celui qui ouvre le portail
 const PIECES := ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
 const LIMITE_S := 1500.0
+const ESSAIS := 5
+const DUREE_MIN := [11.0, 15.0]  # une victoire entière, en minutes : 12 à 14, et un peu de marge
+const ANNONCE_JUSTE_S := 0.9     # le plus court : le second coup des deux griffes, 1 s après le premier
 const PAS_S := 1.0 / 60.0
 const MANA_D_UN_SORT := 35
 
@@ -60,6 +73,12 @@ var _vie_avant_la_fin := -1
 var _fin_s := 0.0      # du dernier coup au coffre
 var _coups_de_la_fin := 0  # la vie perdue pendant ce temps
 var _perdus := 0           # éléments détruits par le Sorcier : un passage trop long
+var _faites := {}          # attaque du Sorcier -> combien de fois elle s'est annoncée
+var _coups := {}           # attaque du Sorcier -> combien de ses coups sont tombés
+var _vues := {}            # attaque ou esprit -> l'heure de son annonce, ou de son coup d'avant
+var _heure := 0.0
+var _injustes: Array = []  # les coups reçus sans annonce assez longue
+var _pendant_le_tour: Array = []  # les coups reçus, chutes à part, pendant que la bascule le porte
 
 
 func _initialize() -> void:
@@ -84,6 +103,12 @@ func _lancer() -> void:
 	_maladroit = "maladroit" in arguments
 	_imprudent = "imprudent" in arguments
 	await _ouvrir_la_carte()
+	if "demi_tour" in arguments or arguments.is_empty():
+		await _tester_le_demi_tour_au_bord()
+		if not arguments.is_empty():
+			print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+			quit(1 if _echecs > 0 else 0)
+			return
 	if "trajets" in arguments:
 		print(Commandes.executer("/phase 1"))
 		_pilote = Pilote.new(_joueur, _final)
@@ -94,6 +119,15 @@ func _lancer() -> void:
 		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 		quit(1 if _echecs > 0 else 0)
 		return
+	var parties := 0
+	for argument in arguments:
+		if argument.begins_with("parties="):
+			parties = int(argument.trim_prefix("parties="))
+	if parties > 0 or depart == 1 and not _maladroit and not _imprudent:
+		await _jouer_plusieurs_parties(depart, parties)
+		print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+		quit(1 if _echecs > 0 else 0)
+		return
 	var temps := await _jouer(depart)
 	if _maladroit:
 		_verifier(not _gagne and not _reprises.is_empty(), "maladroit, il perd : phase %d, au bout de %s" % [_phase, _minutes(temps)])
@@ -101,24 +135,89 @@ func _lancer() -> void:
 		_dire_le_sol()
 		quit(1 if _echecs > 0 else 0)
 		return
-	_dire_le_sol()
 	_verifier(_gagne, "le pilote bat le Sorcier, de la phase %d à la fin, en %s" % [depart, _minutes(temps)])
+	_dire_la_partie(temps)
+	_verifier_la_partie()
+	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
+	quit(1 if _echecs > 0 else 0)
+
+
+## [param parties] : autant, toutes jouées, pour compter ; 0 : jusqu'à la première victoire.
+func _jouer_plusieurs_parties(depart: int, parties: int) -> void:
+	var gagnees: Array = []
+	var perdues: Array = []
+	var force := _force_du_heros()
+	for i in parties if parties > 0 else ESSAIS:
+		_oublier_la_partie()
+		if i > 0:
+			_verifier(_force_du_heros() == force, "partie %d : le même héros qu'à la première" % [i + 1])
+		var temps := await _jouer(depart)
+		var resume := "partie %d : %s en %s, vie %d %% au plus bas" % [i + 1, "gagnée" if _gagne else "perdue", _minutes(temps), _vie_min]
+		if _gagne:
+			gagnees.append(temps / 60.0)
+		else:
+			perdues.append("phase %d, %s" % [_phase, _pourquoi_perdue(temps)])
+			resume += ", " + perdues[-1]
+		print("\n== ", resume)
+		_dire_la_partie(temps)
+		_verifier_la_partie()
+		if _gagne and parties == 0:
+			break
+	print("\n== %d gagnée(s) sur %d ; perdues : %s" % [gagnees.size(), gagnees.size() + perdues.size(), perdues])
+	_verifier(not gagnees.is_empty(), "le combat peut être gagné (%d partie(s) jouée(s))" % (gagnees.size() + perdues.size()))
+	if depart == 1:
+		_verifier(gagnees.all(func(duree: float) -> bool: return duree >= DUREE_MIN[0] and duree <= DUREE_MIN[1]),
+			"une victoire prend de %d à %d minutes : %s" % [DUREE_MIN[0], DUREE_MIN[1], gagnees.map(func(duree: float) -> String: return "%.1f" % duree)])
+
+
+func _pourquoi_perdue(temps: float) -> String:
+	if _perte != "":
+		return _perte
+	if not _reprises.is_empty():
+		return "1 point de vie"
+	return "l'arche n'a pas été atteinte" if _perdus > 0 else "trop long (%s)" % _minutes(temps)
+
+
+func _oublier_la_partie() -> void:
+	for note: Variant in [_reprises, _erreurs, _durees, _a_sec, _suites, _sol, _casses, _acces, _faites, _coups, _vues, _injustes, _pendant_le_tour]:
+		note.clear()
+	_gagne = false
+	_perte = ""
+	_vie_min = 100
+	_hors_du_sol = 0
+	_hors_du_sol_max = 0
+	_entiers = 0
+	_hors_vue_s = 0.0
+	_vie_avant_la_fin = -1
+	_fin_s = 0.0
+	_coups_de_la_fin = 0
+	_perdus = 0
+	_avant = ""
+	_personnage.restaurer_tout()
+
+
+func _dire_la_partie(temps: float) -> void:
+	_dire_le_sol()
 	for phase: int in _durees:
 		print("        phase %d : %.0f s contre lui, dont %.0f s sans mana, %d reprise(s), erreurs %s"
 			% [phase, _durees[phase], _a_sec.get(phase, 0.0), _reprises.get(phase, 0), _erreurs.get(phase, [])])
 		print("            %s" % " ".join(_suites.get(phase, [])))
 	print("        il a gardé ses derniers coups pendant %.0f s en tout, le temps de passer du bon côté" % _pilote.retenue_s)
-	_verifier(_perte == "", "en vie, avec son niveau et toutes ses pièces du début à la fin %s" % _perte)
-	print("        vie : %d %% à la fin, %d %% au plus bas" % [_vie(), _vie_min])
+	print("        vie : %d %% à la fin, %d %% au plus bas, en %s" % [_vie(), _vie_min, _minutes(temps)])
+	print("        touché pendant que la bascule le portait : %s" % [_pendant_le_tour])
+
+
+# Ce qui doit être vrai de chaque partie, gagnée ou perdue ; la scène de fin, seulement gagnée.
+func _verifier_la_partie() -> void:
+	_verifier(_perte == "", "ni mort ni affaibli : il garde son niveau et toutes ses pièces %s" % _perte)
+	_verifier(_injustes.is_empty(), "aucun coup injuste : ceux qui l'ont touché s'étaient annoncés %s" % [_injustes])
 	_verifier(_hors_du_sol_max <= 1, "à chaque image de la partie, le Sorcier est sur du sol plein, corps entier (%d image dehors au pire)" % _hors_du_sol_max)
-	_verifier(_perdus == 0, "aucun élément perdu (%d)" % _perdus)
-	_verifier(_reprises.is_empty(), "sans jamais tomber à 1 point de vie %s" % _reprises)
+	if not _gagne:
+		return
 	_verifier(_entiers == 5 and _hors_vue_s < 1.0, "à la fin, %d esprits entiers à l'image ; le Sorcier n'y est pas en entier pendant %.1f s" % [_entiers, _hors_vue_s])
 	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["fin"]
 	_fin_s += float(fiche["blanc_s"]) + float(fiche["eclaircit_s"])
 	_verifier(_fin_s >= 10.0 and _fin_s <= 15.0 and _coups_de_la_fin == 0, "du dernier coup au coffre : %.1f s, sans rien perdre" % _fin_s)
-	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
-	quit(1 if _echecs > 0 else 0)
 
 
 func _ouvrir_la_carte() -> void:
@@ -147,8 +246,10 @@ func _ouvrir_la_carte() -> void:
 ## Joue de la phase [param depart] jusqu'à l'arme du coffre. Rend la durée, en secondes.
 func _jouer(depart: int) -> float:
 	_phase = depart
-	_final.termine.connect(func(gagne: bool) -> void: _gagne = gagne)
-	_final.essai.vaincu.connect(func() -> void: _reprises[_phase] = _reprises.get(_phase, 0) + 1)
+	if not _final.termine.is_connected(_sur_la_fin):
+		_final.termine.connect(_sur_la_fin)
+		_final.essai.vaincu.connect(_sur_une_defaite)
+	_final.mannequins = false  # la partie d'avant l'a changé : c'est le vrai Sorcier qu'il faut
 	print(Commandes.executer("/phase %d" % depart))
 	_tester_un_nouvel_essai(depart)
 	_pilote = Pilote.new(_joueur, _final)
@@ -161,7 +262,7 @@ func _jouer(depart: int) -> float:
 	var etape := -1
 	var temps := 0.0
 	_force = _force_du_heros()
-	while _final.en_cours() and temps < LIMITE_S and _reprises.is_empty():  # vaincu : c'est fini
+	while _final.en_cours() and temps < LIMITE_S and _reprises.is_empty() and _perdus == 0:  # vaincu : c'est fini
 		_vie_min = mini(_vie_min, _vie())
 		if not _personnage.est_vivant():
 			_perte = "mort"
@@ -188,6 +289,7 @@ func _jouer(depart: int) -> float:
 			_durees[_phase] = _durees.get(_phase, 0.0) + PAS_S
 			_a_sec[_phase] = _a_sec.get(_phase, 0.0) + (PAS_S if _personnage.obtenir_mana() < MANA_D_UN_SORT else 0.0)
 		_noter_l_attaque()
+		_noter_les_annonces(temps)
 		_surveiller_le_sol(temps)
 		if etape == Etape.FIN:
 			_regarder_la_fin()
@@ -203,6 +305,14 @@ func _jouer(depart: int) -> float:
 		await physics_frame
 	_pilote.lacher_tout()
 	return temps
+
+
+func _sur_la_fin(gagne: bool) -> void:
+	_gagne = gagne
+
+
+func _sur_une_defaite() -> void:
+	_reprises[_phase] = _reprises.get(_phase, 0) + 1
 
 
 ## Mourir ou recommencer remet deux dalles entières, même après avoir tout cassé.
@@ -228,6 +338,10 @@ func _surveiller_le_sol(temps: float) -> void:
 		_casses[_phase] = _casses.get(_phase, 0) + 1
 	_changements = changements
 	var pose: bool = not terrain.en_retournement and sorcier.moment != sorcier.Moment.RETOMBE
+	# Tout à la fin, il ne reste parfois aucun morceau de sol à sa taille : il se tient là où il
+	# dépasse le moins, c'est la règle.
+	if _hors_du_sol == 1 and terrain.place_du_corps(sorcier.global_position, sorcier.rayon_corps) == Vector3.INF:
+		pose = false
 	_hors_du_sol = _hors_du_sol + 1 if pose and not sorcier.en_saut() and not terrain.tient(sorcier.global_position, sorcier.rayon_corps * 0.98) else 0
 	_hors_du_sol_max = maxi(_hors_du_sol_max, _hors_du_sol)
 	if _hors_du_sol == 2:
@@ -351,6 +465,65 @@ func _tester_le_dash_en_sautant() -> void:
 			"la barrière levée" if etape == Etape.BARRIERE else "en plein duel", "il le passe en dashant" if arrive else "il reste au bord", bas])
 
 
+# Porté par la bascule, un joueur au bord décrit un arc qui passe à 20 m sous la dalle : ce n'est
+# pas une chute. Une vraie chute, avant ou après, se paie toujours.
+func _tester_le_demi_tour_au_bord() -> void:
+	print("\n-- Emporté par le demi-tour, au bord --")
+	for loin: float in [25.0, 26.0, 27.0, 28.0]:
+		var punitions: Array = await _basculer_a(loin, false)
+		_verifier(punitions.is_empty(), "à %.0f m de l'axe : porté d'une dalle à l'autre sans punition %s" % [loin, punitions])
+	var dessous: Array = await _basculer_a(27.0, true)
+	_verifier(dessous.size() == 1 and dessous[0].begins_with("air/"), "sans sol en face, il tombe après la bascule, et le paie une fois %s" % [dessous])
+	await _preparer_le_bord()
+	var recues := _punitions_recues()
+	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, _final.dalle.global_position + Vector3(27.0, 0.1, 0.0)))
+	await _un_moment(0.3)
+	_joueur.cap = PI / 2.0  # vers +X : dehors
+	Input.action_press("avancer")
+	await _un_moment(1.0)
+	Input.action_release("avancer")
+	await _un_moment(2.0)
+	_verifier(recues.size() == 1 and recues[0].begins_with("air/"), "passé par-dessus le bord, sans bascule, il le paie une fois %s" % [recues])
+
+
+func _preparer_le_bord() -> void:
+	Commandes.executer("/phase 4")  # l'Esprit du vent est là : tomber ne tue pas
+	_final.fantomes.activer(false)
+	_final.sorcier._avant_bascule = 1000.0
+	_final.sorcier._attente = 1000.0
+	_personnage.restaurer_tout()
+	await _un_moment(6.0)  # la punition d'avant est passée
+
+
+func _punitions_recues() -> Array:
+	var recues := []
+	_final.punitions.commencee.connect(func(_j: Node3D, esprit: String, erreur: String, _majeure: bool) -> void:
+		recues.append(esprit + "/" + erreur))
+	return recues
+
+
+# L'axe du demi-tour est la ligne du regard, vers -Z : à [param loin] m de lui, sur +X.
+func _basculer_a(loin: float, sans_sol_en_face: bool) -> Array:
+	await _preparer_le_bord()
+	var terrain: Node3D = _final.sorcier.terrain
+	var ici: Vector3 = terrain.global_position + Vector3(loin, 0.0, 0.0)
+	if sans_sol_en_face:
+		var tout := [Plane(Vector3.RIGHT, 100.0), Plane(Vector3.LEFT, 100.0)] as Array[Plane]
+		terrain.effacer(terrain.haut, [tout])
+	_joueur.camera_rig.rotation.y = 0.0
+	OutilsJoueur.poser(_joueur, Transform3D(Basis.IDENTITY, ici + Vector3.UP * 0.1))
+	await _un_moment(0.3)
+	var recues := _punitions_recues()
+	_final.sorcier._avant_bascule = 0.02
+	await _un_moment(5.0)
+	return recues
+
+
+func _un_moment(secondes: float) -> void:
+	for i in roundi(secondes / PAS_S):
+		await physics_frame
+
+
 func _au_hasard(rayon: float) -> Vector3:
 	return Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * rayon * sqrt(randf())
 
@@ -359,8 +532,53 @@ func _force_du_heros() -> Array:
 	return [_personnage.obtenir_niveau(), _personnage.bonus_de_degats(), _personnage.equipement.objets_actifs()]
 
 
+# L'heure où chaque attaque s'est montrée : celles du Sorcier, puis celle de chaque esprit. Le
+# second coup d'une attaque se compte depuis le premier.
+func _noter_les_annonces(temps: float) -> void:
+	_heure = temps
+	var sorcier: Node3D = _final.sorcier
+	if sorcier == null or not "_faites" in sorcier:
+		return
+	for attaque: String in sorcier._faites:
+		var coup: int = sorcier.coup if sorcier._attaque == attaque else 0
+		if _faites.get(attaque, 0) != sorcier._faites[attaque] or coup > _coups.get(attaque, 0):
+			_vues[attaque] = temps
+		_faites[attaque] = sorcier._faites[attaque]
+		_coups[attaque] = coup
+	for element: String in _final.fantomes.elements():
+		if not _final.fantomes.de(element).en_attaque():
+			_vues.erase(element)
+		elif not _vues.has(element):
+			_vues[element] = temps
+
+
+# Une attaque du Sorcier porte dans sa fiche l'erreur qu'elle fait commettre. Les chutes et
+# l'ombre du joueur n'en sont pas : elles suivent une attaque, une bascule ou nos propres gestes.
+func _verifier_l_annonce(esprit: String, erreur: String) -> void:
+	var fautives: Array = []
+	for magie: String in _final.sorcier.magies if "magies" in _final.sorcier else {}:
+		for attaque: String in _final.sorcier.magies[magie].attaques("rouge") + _final.sorcier.magies[magie].attaques("jaune"):
+			if _final.sorcier._fiche_de(attaque).get("erreur", []) == [esprit, erreur]:
+				fautives.append(attaque)
+	var esprits := {"fantome_griffon": "air", "fantome_kraken": "eau", "fantome_phenix": "feu", "bruit": "terre", "fantome_foudre": "foudre"}
+	if esprits.has(erreur):
+		fautives.append(esprits[erreur])
+	if fautives.is_empty():
+		return
+	var vues := fautives.filter(func(nom: String) -> bool: return _vues.has(nom))
+	var depuis: Array = vues.map(func(nom: String) -> float: return _heure - _vues[nom])
+	if depuis.is_empty() or depuis.max() < ANNONCE_JUSTE_S:
+		_injustes.append("%s/%s à %s, annoncé depuis %s s" % [esprit, erreur, _minutes(_heure), depuis])
+
+
 func _noter_l_erreur(_j: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
 	_erreurs[_phase] = _erreurs.get(_phase, []) + [esprit + "/" + erreur + (" !" if majeure else "")]
+	if "terrain" in _final.sorcier and _final.sorcier.terrain.en_retournement:
+		if esprit == "air":
+			_injustes.append("%s/%s à %s, emporté par le demi-tour" % [esprit, erreur, _minutes(_heure)])
+		else:
+			_pendant_le_tour.append("%s/%s à %s" % [esprit, erreur, _minutes(_heure)])
+	_verifier_l_annonce(esprit, erreur)
 	if _trace:
 		var combat := _joueur.get_node("CombatJoueur")
 		var fantomes := _final.fantomes.elements().filter(func(element: String) -> bool:
