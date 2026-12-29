@@ -30,7 +30,7 @@ void fragment() {
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, teinte.w) * teinte.rgb;
 	c = mix(c, c * creux_teinte * 1.6, fond * reste);
 	float grain = texture(neige, p.xz * 1.7).r;
-	c = mix(c, sang_teinte * (0.5 + grain), smoothstep(0.15, 0.6, sang * (0.35 + fond) * (0.5 + grain)) * reste);
+	c = mix(c, sang_teinte * (0.5 + grain), smoothstep(0.12, 0.5, sang * (0.08 + fond) * (0.5 + grain)) * reste);
 	ALBEDO = c;
 	EMISSION = c * 0.1;
 	ROUGHNESS = 1.0;
