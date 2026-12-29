@@ -205,12 +205,13 @@ func _tester_butin() -> void:
 				continue
 			var cle := Butin.creer_objet(joueur, _donner(joueur, trouve["id"], rng), trouve["rarete"])
 			var sorte: String = Catalogue.obtenir_objet(cle)["emplacement"]
-			var avant: int = joueur.meilleure_force(sorte)
+			var avant: float = joueur.meilleure_force(sorte)
 			joueur.inventaire.ajouter(cle)
 			joueur.equiper(sorte, cle)
 			# Pas mieux n'est permis que si seul un légendaire le serait (voir butin.gd).
-			var epique := Butin.cle(Butin.objet_possede(cle)["id"], "epique", p.obtenir_niveau())
-			if Butin.force(cle) <= avant and Butin.force(epique) > avant or Butin.force(cle) > avant and joueur.inventaire.possede(cle):
+			var epique := Butin.au_niveau(joueur, Butin.objet_possede(cle)["id"], "epique")
+			var cote := Butin.cote(joueur, cle)
+			if cote <= avant and Butin.cote(joueur, epique) > avant or cote > avant and joueur.inventaire.possede(cle):
 				pires += 1
 		combats.append(n)
 		plafonds.append(p.reduction_armure())
@@ -350,7 +351,7 @@ func _tester_en_jeu() -> void:
 	# Clic droit dans le sac, puis clic droit sur la case du profil.
 	var pieces := _une_piece_par_place()
 	for place in pieces:
-		var cle := Butin.cle(pieces[place], "epique", 25)
+		var cle := Butin.avec_tendance(Butin.cle(pieces[place], "epique", 25), "force")
 		joueur.inventaire.ajouter(cle)
 		hud.objet_utilise.emit(cle)
 		pieces[place] = cle
@@ -428,7 +429,11 @@ func _verifier_la_place(hud: CanvasLayer) -> void:
 # Ce que dit le profil est ce que fait le combat.
 func _verifier_les_stats(scene: Node, hud: CanvasLayer, p: Personnage) -> void:
 	var texte: String = hud.etiquette_stats_profil.text
-	var lu := RegEx.create_from_string("Armure : (\\d+) \\(−(\\d+) %").search(texte)
+	# Les caractéristiques ont leurs lignes, sous la vie et la mana (test_caracteristiques.gd).
+	var lignes := {}
+	for i in hud._caracteristiques.get_child_count() / 2:
+		lignes[hud._caracteristiques.get_child(i * 2).text] = hud._caracteristiques.get_child(i * 2 + 1).text
+	var lu := RegEx.create_from_string("−(\\d+) %").search(lignes.get("Armure", ""))
 	_verifier(lu != null and texte.contains("PV : %d / %d" % [p.obtenir_pv(), p.obtenir_pv_max()])
 		and texte.contains("Mana : %d / %d" % [p.obtenir_mana(), p.obtenir_mana_max()]),
 		"profil : « %s »" % texte.replace("\n", " / "))
@@ -436,15 +441,14 @@ func _verifier_les_stats(scene: Node, hud: CanvasLayer, p: Personnage) -> void:
 	p.restaurer_tout()
 	combat.recevoir_degats(100)
 	var perdus := p.obtenir_pv_max() - p.obtenir_pv()
-	_verifier(lu != null and perdus == 100 - lu.get_string(2).to_int(), "100 dégâts reçus : %d perdus, comme annoncé" % perdus)
+	_verifier(lu != null and perdus == 100 - lu.get_string(1).to_int(), "100 dégâts reçus : %d perdus, comme annoncé" % perdus)
 	combat._en_cours = Catalogue.obtenir_capacite("coup_puissant")
 	var coup: int = combat._degats("degats")
 	combat._en_cours = {}
-	# L'arme est dans le facteur (regle_degats.gd), écrit avec deux décimales.
-	var facteur := RegEx.create_from_string("Dégâts : ×([0-9,]+)").search(texte)
+	# À l'épée, la Force du profil : 1000 points valent un niveau 1, et l'arme s'y ajoute (regle_degats.gd).
 	var base := int(Catalogue.obtenir_capacite("coup_puissant")["degats"])
-	_verifier(facteur != null and p.bonus_de_degats() > 0 and coup == p.degats_de(base, p.bonus_de_degats())
-		and absf(coup - base * facteur.get_string(1).replace(",", ".").to_float()) <= 1.0,
+	var facteur: float = lignes.get("Force", "0").to_float() / 1000.0 + p.bonus_de_degats() / RegleDegats.reglage("budget_par_seconde")
+	_verifier(p.bonus_de_degats() > 0 and lignes.get("Force", "0").to_int() > 1000 and absf(coup - base * facteur) <= 1.0,
 		"coup puissant : %d dégâts, comme annoncé, arme comprise" % coup)
 
 

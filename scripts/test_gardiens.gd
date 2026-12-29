@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_gardiens.gd
 
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
-const Butin := preload("res://scripts/butin.gd")
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
 
 var _echecs := 0
@@ -61,7 +61,7 @@ func _lancer() -> void:
 
 	await _barriere_infranchissable()
 	# Les gardiens sont réglés pour ce héros-là ; moins bien équipé, il met plus longtemps.
-	_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", _perso.obtenir_niveau()))
+	_porter_l_equipement_de_reference()
 	await _monter("première montée")
 	await _sommet()
 	await _apres_un_vol()
@@ -294,7 +294,14 @@ func _dessin_exact(monstre: Node3D, zone: Dictionary) -> bool:
 	return zone["noeud"].geste == "esquiver"
 
 
-# Chaque monstre dure une dizaine de secondes, à tout niveau, avec une arme rare.
+# Ce que porte le héros pour qui les gardiens sont réglés, à son niveau : seize pièces rares.
+func _porter_l_equipement_de_reference() -> void:
+	var pieces := RegleDegats.objets_de_reference("rare", _perso.obtenir_niveau())
+	for place: String in pieces:
+		_perso.equipement.equiper_objet(place, pieces[place])
+
+
+# Chaque monstre dure une dizaine de secondes, à tout niveau, avec cet équipement.
 func _duree_par_niveau() -> void:
 	var tous: Dictionary = _gardiens.reglages["monstres"].duplicate()
 	for niveau: int in [1, 10, 30, 60]:
@@ -303,7 +310,7 @@ func _duree_par_niveau() -> void:
 			# À chaque fois : le gardien d'avant l'a peut-être fait monter d'un niveau.
 			_perso.perdre_les_niveaux()
 			_perso.gagner_niveaux(niveau - 1)
-			_perso.equipement.equiper_objet("arme", Butin.cle("epee", "rare", niveau))
+			_porter_l_equipement_de_reference()
 			_gardiens.reglages["monstres"] = {id: tous[id]}
 			_gardiens.dernier = ""
 			_perso.restaurer_tout()
