@@ -215,7 +215,9 @@ func _se_battre() -> void:
 	var bord: float = boss.distance_bord(_heros.global_position)
 	if a_l_arc and poste != null:
 		if Bulle.distance_a_plat(poste, _heros.global_position) > 3.0:
-			_marcher_vers(poste)
+			var sens := _voie_vers((poste - _heros.global_position) * Vector3(1, 0, 1))
+			if sens != Vector3.ZERO:  # un feu lui barre la route : il tire d'où il est
+				_marcher_vers(_heros.global_position + sens * 5.0)
 		_tirer()
 		return
 	if a_l_arc and boss == _duel.cethiel:

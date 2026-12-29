@@ -32,6 +32,7 @@
 	"duel_dragons": false,
 	"runes_boss": false,
 	"dragonnets": false,
+	"eau_qui_bout": false,
 	"vie_selon_niveau": false,
 	"cible_libre": false,
 	"deplacer_sorts": false,
