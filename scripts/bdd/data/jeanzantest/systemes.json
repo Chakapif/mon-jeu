@@ -29,6 +29,7 @@
 	"degats_de_chute": false,
 	"hors_carte": false,
 	"numeros_d_objets": false,
+	"curseur": true,
 	"tours_du_dome": false,
 	"styles": true,
 	"ameliorations": true,

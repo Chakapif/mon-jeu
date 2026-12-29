@@ -99,9 +99,67 @@ func _lancer() -> void:
 	_verifier(curseur.forme_pour(camera.unproject_position(ennemi.global_position + Vector3(0, 0.4, 0))) == "normal",
 		"corps trop loin : gantelet, le clic ne le fouillerait pas")
 
+	await _sur_jeanzantest()
+
 	Catalogue.forcer_systeme("curseur", false)
 	reload_current_scene()
 	await _images(20)
 	_verifier(not current_scene.has_node("Curseur"), "système éteint par F1 : pointeur du système")
 	print("%d vérifications, %d échec(s)" % [_nb, _echecs])
 	quit(1 if _echecs else 0)
+
+
+# Les vrais gestes de Jeanzantest : clic gauche, fouille, sac et étal de Gaspard.
+func _sur_jeanzantest() -> void:
+	print("-- Jeanzantest --")
+	Catalogue.choisir_reglages("jeanzantest")
+	_verifier(Catalogue.systeme_actif("curseur"), "elle l'allume elle-même, quoi que fasse la carte d'essai")
+	change_scene_to_file(Cartes.CARTES["jeanzantest"]["scene"])
+	await _images(30)
+	var curseur: Node = current_scene.get_node_or_null("Curseur")
+	_verifier(curseur != null, "le pointeur du jeu est posé")
+	if curseur == null:
+		return
+	current_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
+	var joueur: Node3D = current_scene.get_node("Player")
+	joueur.get_node("StatsVitales").invincible = true
+	var ciblage: Node = joueur.get_node("Ciblage")
+	var butin: Node = current_scene.get_node("ButinJoueur")
+	var pivot: Node3D = joueur.get_node("CameraPivot")
+	var devant := -pivot.global_basis.z
+	devant = Vector3(devant.x, 0.0, devant.z).normalized()
+	var ennemi: Node3D = current_scene.get_node("Ennemis").get_child(0)
+	ennemi.process_mode = Node.PROCESS_MODE_DISABLED
+	ennemi.global_position = joueur.global_position + devant * 2.5 + pivot.global_basis.x
+	await _images(5)
+	var camera := root.get_camera_3d()
+	var dessus := camera.unproject_position(ennemi.global_position + Vector3(0, 1.0, 0))
+	await _souris_en(dessus)
+	_verifier(curseur.forme == "ennemi", "sur un squelette : épée (%s)" % curseur.forme)
+	ciblage._sur_clic_gauche(null, dessus)
+	_verifier(ciblage.cible_actuelle() == ennemi, "et le clic gauche le prend pour cible")
+
+	ennemi.process_mode = Node.PROCESS_MODE_INHERIT
+	ennemi.subir_degats(100000000)
+	await _images(3)
+	ennemi.butin = {"id": "epee", "rarete": "rare", "quantite": 1}
+	var corps := camera.unproject_position(ennemi.global_position + Vector3(0, 0.4, 0))
+	await _souris_en(corps)
+	_verifier(curseur.forme == "fouille" and butin.a_portee(ennemi), "sur un corps à portée : main ouverte (%s)" % curseur.forme)
+
+	# Une fenêtre par-dessus le corps : le pointeur ordinaire, dedans comme sur le bord.
+	var hud: Node = current_scene.get_node("Hud")
+	hud._ouvrir_panneau(hud.panneau_sac)
+	await _images(3)
+	await _souris_en(hud.panneau_sac.get_global_rect().get_center())
+	_verifier(curseur.forme == "normal", "dans le sac : gantelet (%s)" % curseur.forme)
+	hud._basculer_panneau(hud.panneau_sac)
+	var boutique: Node = current_scene.get_node("Boutique")
+	var gaspard: Node3D = current_scene.get_node("Pnjs/Gaspard")
+	joueur.global_position = gaspard.global_position + Vector3(1.5, 0.2, 0.0)
+	boutique.ouvrir(gaspard)
+	await _images(5)
+	_verifier(boutique.est_ouvert(), "l'étal de Gaspard s'ouvre")
+	await _souris_en(boutique.panneau.get_global_rect().get_center())
+	_verifier(curseur.forme == "normal", "chez Gaspard : gantelet (%s)" % curseur.forme)
+	boutique.fermer()
