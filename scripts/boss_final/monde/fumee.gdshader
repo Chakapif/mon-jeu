@@ -24,11 +24,12 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = UV * tuiles;
+	float y = UV.y * 2.0;  // le tour d'un CylinderMesh ne va que de 0 à 0,5
 	float a = texture(bruit, uv + derive * TIME).r;
 	float b = texture(bruit, uv * 2.3 - derive * TIME * 0.7 + a * 0.18).r;
 	float n = a * 0.65 + b * 0.35;
-	float bord = nappe ? 1.0 - smoothstep(0.25, 0.5, length(UV - 0.5)) : smoothstep(0.0, 0.22, UV.y) * smoothstep(1.0, 0.8, UV.y);
-	float haut = nappe ? smoothstep(vide, plein + 0.1, b) : 1.0 - UV.y;
+	float bord = nappe ? 1.0 - smoothstep(0.25, 0.5, length(UV - 0.5)) : smoothstep(0.0, 0.22, y) * smoothstep(1.0, 0.8, y);
+	float haut = nappe ? smoothstep(vide, plein + 0.1, b) : 1.0 - y;
 	vec4 c = mix(couleur_bas, couleur_haut, clamp(haut + (b - 0.5) * 0.5, 0.0, 1.0));
 	ALBEDO = c.rgb * mix(0.7, 1.2, b);
 	ALPHA = c.a * smoothstep(vide, plein, n) * bord * densite * smoothstep(3.0, 14.0, length(vue));

@@ -437,12 +437,12 @@ func _creer_decor() -> void:
 	add_child(surface)
 	_roche = ShaderMaterial.new()
 	_roche.shader = ROCHE
-	_roche.set_shader_parameter("roche", load(DECOR + "basalte.webp"))
-	_roche.set_shader_parameter("roche_relief", load(DECOR + "basalte_relief.webp"))
+	_roche.set_shader_parameter("roche", load(DECOR + "scories.webp"))
+	_roche.set_shader_parameter("roche_relief", load(DECOR + "scories_relief.webp"))
 	_roche.set_shader_parameter("bruit", bruit)
-	_roche.set_shader_parameter("taille_m", 3.6)
+	_roche.set_shader_parameter("taille_m", 5.0)
 	_roche.set_shader_parameter("teinte", Vector3(1.3, 1.22, 1.22))
-	_roche.set_shader_parameter("creux", 0.75)
+	_roche.set_shader_parameter("creux", 0.5)
 	_roche.set_shader_parameter("lueur", Color(1.0, 0.24, 0.03))
 	_roche.set_shader_parameter("lueur_y", -0.15)
 	_roche.set_shader_parameter("lueur_m", 0.14)
@@ -451,7 +451,7 @@ func _creer_decor() -> void:
 
 	var croute := _roche.duplicate() as ShaderMaterial
 	croute.set_shader_parameter("par_exemplaire", true)
-	croute.set_shader_parameter("taille_m", 2.1)
+	croute.set_shader_parameter("taille_m", 3.0)
 	var pierre := Formes.dalle(1.0, 0.16, 3, 14, 0.10, 0.03)
 	pierre.surface_set_material(0, croute)
 	_nuage = MultiMesh.new()

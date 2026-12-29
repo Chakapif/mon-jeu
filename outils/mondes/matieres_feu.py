@@ -1,4 +1,5 @@
-"""matieres_feu.py : fabrique assets/boss_final/monde/croute[_relief].webp, la croûte de la lave.
+"""matieres_feu.py : fabrique assets/boss_final/monde/croute[_relief].webp, la croûte de la lave,
+et scories[_relief].webp, le basalte cassé de la rive et des plateaux.
 
 Des plaques de lave figée, calculées ici (cellules de Voronoï tordues par un bruit, tout se répète sans
 couture), dans la roche de basalte.webp (parois.py, à lancer avant). Sa hauteur est dans l'alpha :
@@ -76,4 +77,27 @@ h = plaque * (0.50 + 0.28 * niveau + 0.22 * eclats + 0.025 * rides + 0.16 * brui
 h = etaler(gaussian_filter(h, 0.8, mode='wrap'), 0.2, 99.8)
 teinte = roche.mean(-1, keepdims=True) * 0.6 + roche * 0.4
 ranger('croute', teinte * (0.35 + 0.95 * h)[..., None] * 1.35, h, 11.0)
+
+# Les scories : le basalte veiné, brisé en éclats dont chacun a tourné à sa façon. Vue de haut, la
+# rive ne montre plus de rayures. Un quart de tour ou un miroir garde l'image sans couture.
+source = np.asarray(Image.open(f'{SORTIE}/basalte.webp'), float) / 255
+
+
+def eclats_tournes(nombre, tordu, tour):
+    bord, qui = cellules(nombre, tordu)
+    rendu = np.zeros_like(source)
+    for k in range(nombre):
+        morceau = np.rot90(source[:, ::-1] if alea.random() < 0.5 else source, alea.integers(4))
+        morceau = np.roll(morceau, tuple(alea.integers(N, size=2)), (0, 1))
+        rendu = np.where((qui == k)[..., None], morceau * alea.uniform(1 - tour, 1 + tour), rendu)
+    return rendu, bord
+
+
+gros, bord = eclats_tournes(26, [t * 0.9 for t in tordu], 0.14)
+menus, bord_menus = eclats_tournes(110, [t * 0.7 for t in tordu], 0.2)
+reste = np.clip((bruit(5, 4) + 0.05) * 9, 0, 1)[..., None]      # par endroits, tout est en miettes
+c = gros * (1 - reste) + menus * reste
+fente = np.exp(-np.maximum(bord, 0) / 0.006) * (1 - reste[..., 0]) + np.exp(-np.maximum(bord_menus, 0) / 0.004) * reste[..., 0]
+h = etaler(gaussian_filter(c[..., 3], 1.0, mode='wrap') * 0.75 + 0.12 * bruit(30, 4) + 0.25, 0.5, 99.5) * (1 - 0.8 * fente)
+ranger('scories', c[..., :3] * (1 - 0.45 * fente[..., None]) * 255, h, 7.0)
 print({f: os.path.getsize(f'{SORTIE}/{f}') // 1024 for f in sorted(os.listdir(SORTIE))})
