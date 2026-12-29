@@ -31,6 +31,9 @@ class Poste:
 	var retour_dans := -1.0    # secondes avant de revivre (-1 : jamais)
 	var cadavre_dans := 0.0
 	var id_partie := ""        # fichier de partie : le même au retour dans la bulle
+	var fuit := false          # chassé par faire_fuir(), jusqu'à laisser_revenir()
+	var refuge := Vector3.ZERO
+	var s_efface := false
 
 
 var _postes: Array[Poste] = []
@@ -41,6 +44,7 @@ var _joueur: Node3D
 var _a_suivre: Array[Poste] = []  # ennemi présent, ou mort qui attend son retour
 var _marge := 0.0                 # mètres avant d'atteindre le plus proche poste vide
 var _ici_du_tour := Vector3.ZERO  # où était le héros au dernier tour complet
+var _loin_des_yeux := 0.0      # m du joueur : plus près, on ne disparaît ni ne revient
 
 
 func _ready() -> void:
@@ -162,6 +166,13 @@ func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
 				if poste.vivant:  # son poste est vide : à compter au prochain pas
 					_marge = 0.0
 			continue
+		if poste.fuit:
+			if charge and delta > 0.0:
+				_conduire_au_refuge(poste, points[0])
+			continue
+		if not charge and _loin_des_yeux > 0.0 and Bulle.distance_a_plat(poste.transforme.origin, points[0]) < _loin_des_yeux:
+			_marge = 0.0  # jamais sur le joueur : à revoir dès qu'il s'éloigne
+			continue
 		var distance := INF
 		for point in points:
 			distance = minf(distance, Bulle.distance_a_plat(_position(poste), point))
@@ -177,6 +188,60 @@ func _mettre_a_jour(points: Array[Vector3], delta: float) -> void:
 			a_creer = poste
 	if a_creer != null:
 		_creer(a_creer, delta > 0.0)
+
+
+## Un danger plus grand qu'eux (les deux dragons) : ceux dont le poste est à moins de
+## [param rayon] mètres de [param centre] lâchent tout et courent hors de là, puis
+## s'effacent à plus de [param loin_des_yeux] mètres du joueur. Ils ne meurent pas : ni
+## expérience, ni butin, ni compte de quête. Rend combien étaient là.
+func faire_fuir(centre: Vector3, rayon: float, loin_des_yeux: float) -> int:
+	_loin_des_yeux = loin_des_yeux
+	var partis := 0
+	for poste in _postes:
+		var ici := poste.transforme.origin
+		if poste.fuit or not poste.vivant or Bulle.distance_a_plat(ici, centre) >= rayon:
+			continue
+		poste.fuit = true
+		var dehors := (ici - centre) * Vector3(1, 0, 1)
+		dehors = dehors.normalized() if dehors.length() > 0.5 else Vector3.FORWARD
+		poste.refuge = centre + dehors * (rayon + 10.0)
+		partis += int(is_instance_valid(poste.noeud))
+	return partis
+
+
+## Le danger est passé : chacun retrouve son poste, mais jamais sur le joueur.
+func laisser_revenir() -> void:
+	_marge = 0.0
+	for poste in _postes:
+		if not poste.fuit:
+			continue
+		poste.fuit = false
+		if is_instance_valid(poste.noeud):
+			poste.noeud.poste = poste.transforme.origin
+			poste.noeud.distance_detection = poste.noeud.donnees["distance_detection"]
+
+
+# Il court à son refuge par le retour au poste (ennemi.gd), sans plus voir personne. Un coup
+# reçu l'arrête : on le lui redit.
+func _conduire_au_refuge(poste: Poste, ici: Vector3) -> void:
+	var noeud: Node3D = poste.noeud
+	noeud.poste = Vector3(poste.refuge.x, noeud.global_position.y, poste.refuge.z)
+	noeud.distance_detection = 0.0
+	if noeud.etat != noeud.Etat.RETOUR and noeud.etat != noeud.Etat.TOUCHE:
+		noeud.oublier_joueur()
+		if noeud.etat == noeud.Etat.REPOS and Bulle.distance_a_plat(noeud.global_position, noeud.poste) > 1.0:
+			noeud._changer_etat(noeud.Etat.RETOUR)
+	if poste.s_efface or Bulle.distance_a_plat(noeud.global_position, noeud.poste) > 3.0 \
+			or Bulle.distance_a_plat(noeud.global_position, ici) < _loin_des_yeux:
+		return
+	poste.s_efface = true
+	var fondu := noeud.create_tween().set_parallel()
+	for piece: GeometryInstance3D in noeud.modele_racine.find_children("*", "GeometryInstance3D", true, false):
+		fondu.tween_property(piece, "transparency", 1.0, DUREE_FONDU)
+	fondu.chain().tween_callback(func() -> void:
+		poste.s_efface = false
+		if poste.fuit and poste.vivant:
+			_retirer.call_deferred(poste))
 
 
 # Celui qui se bat, poursuit, est désigné ou qu'un tir suit reste, même loin.

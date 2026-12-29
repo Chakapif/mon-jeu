@@ -27,6 +27,7 @@ const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
+const Runes := preload("res://scripts/runes_boss.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 ## Le dragon vient de mourir (il tombe). Il reviendra : voir revenu.
@@ -48,6 +49,7 @@ var tirage := RandomNumberGenerator.new()
 
 var _dragon: Path3D
 var _attaques: Node
+var duel: Node             ## le combat à deux avec Cethiel (duel_dragons.gd), ou null
 var _joueur: CharacterBody3D
 var _barre: CanvasLayer
 var _ancre := Node3D.new()
@@ -142,6 +144,7 @@ func _creer_la_cible() -> void:
 		if en_vol_de_combat():
 			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
+	Runes.poser(cible, "dragon_volant", func() -> bool: return en_vol_de_combat() or _attaques.est_au_sol())
 	if not _attaques.attaque_annoncee.is_connected(_raconter_l_annonce):
 		_attaques.attaque_annoncee.connect(_raconter_l_annonce)
 	cible.add_collision_exception_with(_joueur)
@@ -274,6 +277,9 @@ func _affronter(en_l_air: bool, delta: float) -> void:
 	if _duel:
 		_tete_locale = _tete_locale.lerp(_mesurer_la_tete(fiche), minf(2.0 * delta, 1.0))
 		var but := _but_du_duel(delta, fiche)
+		if duel != null and _transit >= 1.0 and duel.vol.mener(delta):
+			_dragon.imposer(_pose, _poids)  # il charge : vol_vorndrak.gd le conduit
+			return
 		if _transit < 1.0:
 			var vers := _joueur.global_position - but
 			var face := Basis(Vector3.UP, atan2(vers.x, vers.z))
@@ -303,10 +309,10 @@ func _but_du_duel(delta: float, fiche: Dictionary) -> Vector3:
 	_temps_duel += delta
 	var but := _poste + Vector3.UP.cross(sens) * float(fiche["ecart_lateral_m"]) \
 			* sin(TAU * _temps_duel / float(fiche["periode_ecart_s"]))
-	but.y = joueur.y + 1.0
+	but.y = joueur.y + 1.0 - (duel.vol.plus_bas() if duel != null else 0.0)
 	var sol: Vector3 = _attaques._sol(but)
 	if sol.y < joueur.y + 5.0:
-		but.y = maxf(but.y, sol.y + float(fiche["garde_sol_m"]))
+		but.y = maxf(but.y, sol.y + (duel.vol.reglage("hauteur_min_m") if duel != null else float(fiche["garde_sol_m"])))
 	return but
 
 
@@ -371,13 +377,16 @@ func _attaquer(delta: float) -> void:
 		_attente_geste = float(fiches["premiere_s"])
 		return
 	_suivre_les_boules(fiches["crachat"])
+	if duel != null and duel.vol.occupe():
+		_geste = ""
+		return
 	var face := Vector3(sin(_cap), 0.0, cos(_cap))
 	if _geste == "":
 		_attente_geste -= delta
 		if _attente_geste > 0.0:
 			return
 		var distance := _joueur.global_position.distance_to(_tete)
-		if distance > float(fiches["crachat"]["au_dela_m"]):
+		if distance > float(fiches["crachat"]["au_dela_m"]) or duel != null and duel.vol.crache_encore():
 			_geste = "crachat"
 		elif distance <= float(fiches["morsure"]["portee_m"]):
 			_geste = "morsure"
@@ -402,6 +411,10 @@ func _attaquer(delta: float) -> void:
 	else:
 		_cracher(face, fiche)
 	_attente_geste = AutoAttaque.intervalle(fiche) - annonce
+	if duel != null and _geste == "crachat":
+		var suivante: float = duel.vol.encore_une_boule()
+		if suivante >= 0.0:
+			_attente_geste = maxf(suivante - annonce, 0.0)
 	_geste = ""
 	_lueur.visible = false
 
@@ -447,6 +460,11 @@ func _suivre_les_boules(fiche: Dictionary) -> void:
 
 # Des auto-attaques : la valeur commune, sauf « degats_part » dans la fiche.
 func _blesser(genre: String, fiche: Dictionary) -> void:
+	if duel != null:
+		var avant: int = _joueur.get_node("StatsVitales").pv_courants
+		duel.coups.toucher_le_joueur("vorndrak", genre)
+		coup_porte.emit(genre, avant - _joueur.get_node("StatsVitales").pv_courants)
+		return
 	annoncer_attaque(genre)
 	coup_porte.emit(genre, AutoAttaque.frapper(_joueur, _reference(), float(fiche.get("degats_part", -1.0)), force,
 		genre + " du dragon vert"))
@@ -545,7 +563,7 @@ func _regler_la_vie() -> void:
 	var base := VieSelonNiveau.vie_dragon(_joueur, _reference()) if Catalogue.systeme_actif("vie_selon_niveau") \
 			else int(reglages["points_de_vie"])
 	var du_final := VieSelonNiveau.vie_du_final(_joueur, "dragon")
-	var voulue := du_final if du_final > 0 else roundi(base * renfort_vie)
+	var voulue := du_final if du_final > 0 else roundi(base * renfort_vie * (duel.part_de_vie_de_vorndrak() if duel != null else 1.0))
 	var ancienne: int = cible.personnage.obtenir_pv_max()
 	if voulue == ancienne:
 		return
