@@ -2,6 +2,14 @@
 	"oeuf": {"attente_devant_le_feu_s": 60, "portee_m": 4.0, "hauteur_m": 0.75},
 	"feux": [[-6.0, 0.0, -9.0], [80.0, 0.0, 9.0]],
 	"grandit": {"dure_s": 180, "envergure_petit_m": 2.6, "envergure_grand_m": 11.0},
+	"modele": {
+		"scene": "res://assets/dragons/na3ee1/dragon.glb",
+		"envergure_m": 14.6,
+		"centre_m": 2.5,
+		"tourne_degres": 0.0,
+		"gueule": "Jaw.001",
+		"gestes": {"vol": ["vol", 1.4]}
+	},
 	"suit": {"cote_m": 3.0, "hauteur_m": 1.7, "loin_grand_m": 9.0, "vitesse_m_s": 16.0, "rejoint_au_dela_m": 60.0},
 	"monte": {
 		"portee_m": 7.0,

@@ -20,18 +20,16 @@ signal descendu(pourquoi: String)
 signal souffle(touches: int)
 
 const CHEMIN := "res://scripts/bdd/data/oeuf_dragon.json"
-const Dragon := preload("res://scripts/dragon.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
-const ESPECE := "na3ee1"
 const SIMULATION := "res://assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb"
 const ASSIS := "Sit_Chair_Idle"
 const BARRES_DE_BOSS := &"barres_boss"
 const Effets := preload("res://scripts/effets_danger.gd")
 const EFFETS := "res://scripts/effets_dragons/effets_dragons.gd"  # le nouveau souffle des dragons
-const GUEULE := "Jaw.001"
+const POSE_APRES_S := 1.5         # le héros ne bouge plus depuis ce temps : le dragon se pose
 const HAUT_POUR_PARTIR := 3.0     # m : il décolle avec le héros
 
 static var _reglages := {}
@@ -63,6 +61,8 @@ var _depuis := 0.0
 var _force_a_descendre := ""
 var _f_a_servi := false
 var _refus_dit := -100.0
+var _immobile := 0.0
+var _pose_en := Vector3.INF       # là où il se tient au sol
 
 
 static func reglages() -> Dictionary:
@@ -78,11 +78,14 @@ func _ready() -> void:
 	_joueur = get_tree().get_first_node_in_group("joueur")
 	_vol = _joueur.get_node("VolPlane")
 	add_child(_penche)
-	_modele = (load(Dragon.MODELES[ESPECE]["scene"]) as PackedScene).instantiate()
+	_modele = (load(reglages()["modele"]["scene"]) as PackedScene).instantiate()
+	_modele.rotation_degrees.y = reglages()["modele"]["tourne_degres"]
 	_penche.add_child(_modele)
 	_lecteur = _modele.find_children("*", "AnimationPlayer", true, false)[0]
 	_squelette = _modele.find_children("*", "Skeleton3D", true, false)[0]
-	_lecteur.play(Dragon.MODELES[ESPECE]["battement"], -1, 1.4)
+	for geste: Array in reglages()["modele"]["gestes"].values():
+		_lecteur.get_animation(geste[0]).loop_mode = Animation.LOOP_LINEAR
+	_faire("vol")
 	_poser_l_invite()
 	_mettre_a_la_taille()
 	global_position = _sa_place()
@@ -99,12 +102,19 @@ func est_grand() -> bool:
 
 
 func _echelle() -> float:
-	return envergure() / float(Dragon.MODELES[ESPECE]["envergure"])
+	return envergure() / float(reglages()["modele"]["envergure_m"])
+
+
+# Un geste de « gestes » : [clip, vitesse].
+func _faire(geste: String) -> void:
+	var voulu: Array = reglages()["modele"]["gestes"][geste]
+	if _lecteur.assigned_animation != voulu[0]:
+		_lecteur.play(voulu[0], 0.4, voulu[1])
 
 
 func _mettre_a_la_taille() -> void:
 	_modele.scale = Vector3.ONE * _echelle()
-	_modele.position.y = -float(Dragon.MODELES[ESPECE]["centre"]) * _echelle()
+	_modele.position.y = -float(reglages()["modele"]["centre_m"]) * _echelle()
 	_invite.position.y = envergure() * 0.16 + 0.6
 	(_zone.get_child(0) as CollisionShape3D).shape.radius = envergure() * 0.2 + 0.3
 
@@ -168,8 +178,23 @@ func _sol_sous(point: Vector3) -> float:
 	return touche["position"].y if not touche.is_empty() else -INF
 
 
+# Le héros s'arrête : il se pose à côté, s'il a un geste pour se tenir au sol.
+func _choisir_de_se_poser(delta: float) -> void:
+	var arrete: bool = _joueur.is_on_floor() and _joueur.velocity.slide(Vector3.UP).length() < 0.4
+	_immobile = _immobile + delta if arrete else 0.0
+	if _immobile < POSE_APRES_S or not reglages()["modele"]["gestes"].has("repos"):
+		_pose_en = Vector3.INF
+	elif _pose_en == Vector3.INF:
+		var place := _sa_place()
+		var sol := _sol_sous(place)
+		if absf(sol - _joueur.global_position.y) < 3.0:  # ni dans un ravin, ni sur un toit
+			_pose_en = Vector3(place.x, sol + float(reglages()["modele"]["centre_m"]) * _echelle(), place.z)
+
+
 func _suivre(delta: float) -> void:
-	var but := _sa_place()
+	_choisir_de_se_poser(delta)
+	var but := _pose_en if _pose_en != Vector3.INF else _sa_place()
+	_faire("repos" if _pose_en != Vector3.INF and global_position.distance_to(but) < 0.6 else "vol")
 	var vers := but - global_position
 	if vers.length() > float(reglages()["suit"]["rejoint_au_dela_m"]):
 		global_position = but
@@ -217,6 +242,8 @@ func monter() -> bool:
 	if not _joueur.is_on_floor() or not _vol.enfourcher(self):
 		return false
 	en_selle = true
+	_pose_en = Vector3.INF
+	_faire("vol")
 	_depuis = 0.0
 	_force_a_descendre = ""
 	_vitesse = Vector3.UP * float(reglages()["monte"]["montee_m_s"])
@@ -389,7 +416,7 @@ func _direction_visee() -> Vector3:
 
 
 func gueule() -> Vector3:
-	var os := _squelette.find_bone(GUEULE)
+	var os := _squelette.find_bone(reglages()["modele"]["gueule"])
 	return (_squelette.global_transform * _squelette.get_bone_global_pose(os)).origin if os >= 0 else global_position
 
 
