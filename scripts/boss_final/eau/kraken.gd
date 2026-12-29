@@ -4,9 +4,11 @@ extends Node3D
 ## =============================================================================
 ## Une tête de pieuvre, huit tentacules et une gueule à crocs (auteurs et licences :
 ## assets/boss_final/kraken/License.txt). Il ne décide rien : plateforme.gd lui dit
-## d'ouvrir la gueule, d'avaler, de se taire ou de mourir.
+## d'ouvrir la gueule, d'avaler, de frapper, de se taire ou de mourir. Ses coups sont
+## ceux de ses propres tentacules : attaquer() choisit laquelle (ossature/tentacule.gd).
 
 const Cible := preload("res://scripts/boss_final/eau/cible_kraken.gd")
+const Tentacule := preload("res://scripts/boss_final/ossature/tentacule.gd")
 const MODELE := "res://assets/boss_final/kraken/tete.glb"
 const TENTACULE := "res://assets/boss_final/kraken/tentacule.glb"
 const GUEULE := "res://assets/boss_final/kraken/gueule.glb"
@@ -18,11 +20,16 @@ var gueule_ouverte := false
 var yeux_allumes := false
 ## Le silence : tout pend, il ne bouge plus.
 var assomme := false
+## Là où ses tentacules se dressent ; à changer si la gravité se retourne.
+var haut := Vector3.UP:
+	set(valeur):
+		haut = valeur
+		for tentacule in _tentacules:
+			tentacule.haut = valeur
 
 var _corps: Node3D
 var _lecteur: AnimationPlayer
-var _tentacules: Array[Node3D] = []
-var _lecteurs: Array[AnimationPlayer] = []
+var _tentacules: Array[Tentacule] = []
 var _bouche: Node3D
 var _yeux: StandardMaterial3D
 var _gonfle := 1.0
@@ -66,8 +73,9 @@ func crier() -> void:
 func se_taire(oui: bool) -> void:
 	assomme = oui
 	cible.touchable = oui
-	for lecteur in _lecteurs:
-		lecteur.speed_scale = 0.15 if oui else 1.0
+	for tentacule in _tentacules:
+		tentacule.renoncer()
+		tentacule.animer(0.15 if oui else 1.0)
 
 
 ## Il coule. Son corps ne repousse plus personne : l'autel est à sa place.
@@ -76,8 +84,14 @@ func mourir() -> void:
 	cible.collision_layer = 0
 	cible.collision_mask = 0
 	_jouer("Death", false)
-	for lecteur in _lecteurs:
-		lecteur.speed_scale = 0.0
+	for tentacule in _tentacules:
+		tentacule.renoncer()
+		tentacule.animer(0.0)
+
+
+## Où est sa gueule, dans le monde : c'est de là qu'il aspire.
+func gueule() -> Vector3:
+	return _bouche.global_position
 
 
 ## Se tourne vers [param point] (monde).
@@ -87,17 +101,26 @@ func regarder(point: Vector3) -> void:
 		_regard = atan2(vers.x, vers.z)
 
 
-## Un coup de tentacule parti de son côté, vers [param point] (monde).
-func frapper_vers(point: Vector3) -> void:
-	var rang := -1
+## Une de ses tentacules frappe [param point] (monde, ou un Callable qui le donne) dans
+## [param dans] secondes. Formes et options : tentacule.gd. Renvoie la tentacule, ou null
+## si aucune n'est libre ou ne s'allonge jusque-là : il n'y a alors pas d'attaque.
+func attaquer(point: Variant, dans: float, forme: String, options := {}) -> Tentacule:
+	var tentacule := tentacule_pour(point.call() if point is Callable else point)
+	if tentacule != null:
+		tentacule.frapper(point, dans, forme, options)
+	return tentacule
+
+
+## La plus proche de ce point, parmi celles qui sont libres et l'atteignent.
+func tentacule_pour(point: Vector3) -> Tentacule:
+	var choisie: Tentacule = null
 	var pres := INF
-	for i in _tentacules.size():
-		var loin := _tentacules[i].global_position.distance_to(point)
-		if loin < pres:
+	for tentacule in _tentacules:
+		var loin := tentacule.accroche().distance_to(point)
+		if loin < pres and tentacule.libre() and tentacule.atteint(point):
 			pres = loin
-			rang = i
-	if rang >= 0:
-		_animer(_lecteurs[rang], "Attack", false)
+			choisie = tentacule
+	return choisie
 
 
 func _physics_process(delta: float) -> void:
@@ -117,9 +140,6 @@ func _physics_process(delta: float) -> void:
 	_bouche.scale = _bouche.scale.lerp(forme, clampf(8.0 * delta, 0.0, 1.0))
 	_yeux.emission_energy_multiplier = move_toward(_yeux.emission_energy_multiplier,
 		4.0 if yeux_allumes else 0.1, 8.0 * delta)
-	for i in _lecteurs.size():
-		if not _lecteurs[i].is_playing():
-			_animer(_lecteurs[i], "Idle", true)
 	if not _lecteur.is_playing():
 		_animer(_lecteur, "Flying_Idle", true)
 
@@ -145,26 +165,24 @@ static func _animer(lecteur: AnimationPlayer, mot: String, boucle: bool) -> void
 func _batir() -> void:
 	_corps = Node3D.new()
 	add_child(_corps)
-	var haut := float(fiche["hauteur_m"])
-	var tete := modele(MODELE, haut)
-	tete.position.y = -haut * 0.5
+	var grandeur := float(fiche["hauteur_m"])
+	var tete := modele(MODELE, grandeur)
+	tete.position.y = -grandeur * 0.5
 	_corps.add_child(tete)
 	_lecteur = tete.find_children("*", "AnimationPlayer", true, false)[0]
 	_animer(_lecteur, "Flying_Idle", true)
 	var nombre := int(fiche["tentacules"])
 	for i in nombre:
 		var angle := TAU * (i + 0.5) / nombre
-		var bras := modele(TENTACULE, float(fiche["longueur_tentacule_m"]))
-		# Ils partent du bas du corps, vers l'extérieur et un peu vers le bas.
-		bras.position = Vector3(sin(angle), 0.0, cos(angle)) * float(fiche["rayon_m"]) * 0.6 \
-			+ Vector3.DOWN * haut * 0.3
-		bras.rotation = Vector3(deg_to_rad(110.0), angle, 0.0)
-		_corps.add_child(bras)
-		_tentacules.append(bras)
-		var lecteur: AnimationPlayer = bras.find_children("*", "AnimationPlayer", true, false)[0]
-		_lecteurs.append(lecteur)
-		_animer(lecteur, "Idle", true)
-		lecteur.seek(randf() * 2.0)
+		var tentacule := Tentacule.new()
+		# Elles partent du bas du corps, vers l'extérieur et un peu vers le bas.
+		tentacule.position = Vector3(sin(angle), 0.0, cos(angle)) * float(fiche["rayon_m"]) * 0.6 \
+			+ Vector3.DOWN * grandeur * 0.3
+		tentacule.rotation = Vector3(deg_to_rad(110.0), angle, 0.0)
+		_corps.add_child(tentacule)
+		tentacule.preparer(modele(TENTACULE, float(fiche["longueur_tentacule_m"])),
+			ReglagesBossFinal.lire("ossature")["tentacules"])
+		_tentacules.append(tentacule)
 	_bouche = (load(GUEULE) as PackedScene).instantiate()
 	_bouche.position = _point(fiche["gueule"])
 	_corps.add_child(_bouche)
@@ -196,7 +214,7 @@ static func modele(chemin: String, hauteur: float) -> Node3D:
 	var scene: Node3D = (load(chemin) as PackedScene).instantiate()
 	racine.add_child(scene)
 	var bas := INF
-	var haut := -INF
+	var sommet := -INF
 	for squelette: Skeleton3D in scene.find_children("*", "Skeleton3D", true, false):
 		var repere := Transform3D.IDENTITY
 		var noeud: Node = squelette
@@ -207,8 +225,8 @@ static func modele(chemin: String, hauteur: float) -> Node3D:
 		for os in squelette.get_bone_count():
 			var y := (repere * squelette.get_bone_global_rest(os).origin).y
 			bas = minf(bas, y)
-			haut = maxf(haut, y)
-	if haut - bas > 0.0001:
-		scene.scale *= hauteur / (haut - bas)
-		scene.position.y = -bas * hauteur / (haut - bas)
+			sommet = maxf(sommet, y)
+	if sommet - bas > 0.0001:
+		scene.scale *= hauteur / (sommet - bas)
+		scene.position.y = -bas * hauteur / (sommet - bas)
 	return racine
