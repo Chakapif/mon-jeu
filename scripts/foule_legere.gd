@@ -1,0 +1,75 @@
+extends RefCounted
+## =============================================================================
+## foule_legere.gd — En foule, un ennemi ne décide pas à chaque pas de physique
+## =============================================================================
+## Système « foule_legere ». Presque tout ce que coûte un squelette est sa décision : voir le
+## héros, sa route, ses voisins, son tour. À 60 fois par seconde, c'est bien plus qu'il n'en
+## faut. À partir d'un certain nombre d'ennemis éveillés, chacun décide un pas sur deux, puis
+## un sur trois, à tour de rôle ; entre deux, il continue sur sa lancée. Le temps écoulé lui est
+## compté en entier : ses attaques gardent leur rythme.
+##
+## Jamais de pas sauté quand cela pourrait se voir : un coup parti, prêt à partir ou annoncé,
+## un bond, une esquive, un recul, un étourdissement, une chute. En petit groupe, rien ne change.
+## Réglages, dans reglages.json : « foule_un_sur_deux_des » et « foule_un_sur_trois_des ».
+## Appelé par ennemi.gd.
+
+const SYSTEME := "foule_legere"
+
+static var _pas := -1
+static var _eveilles := 0   # comptés pendant le pas en cours
+static var _un_sur := 1
+static var _dernier_rang := 0
+
+var _ennemi: CharacterBody3D
+var _rang := 0
+var _attendu := 0.0         # secondes écoulées depuis sa dernière décision
+var _plein := false         # un geste le tient : rien n'est sauté
+
+
+## Pour [param ennemi] ; null si le système est éteint ou si ce n'est pas un squelette (les
+## gros ont leur propre pas).
+static func pour(ennemi: CharacterBody3D) -> RefCounted:
+	if not Catalogue.systeme_actif(SYSTEME) or ennemi.donnees.get("famille", "") != "squelette":
+		return null
+	return new(ennemi)
+
+
+func _init(ennemi: CharacterBody3D) -> void:
+	_ennemi = ennemi
+	_dernier_rang = (_dernier_rang + 1) % 6  # chacun son tour, sur deux comme sur trois
+	_rang = _dernier_rang
+
+
+## Le temps à compter pour cette décision, ou -1 : pas cette fois, il continue sur sa lancée.
+func temps(delta: float) -> float:
+	_compter()
+	_attendu += delta
+	if _un_sur > 1 and not _plein and _peut_attendre() and (_pas + _rang) % _un_sur != 0:
+		return -1.0
+	var ecoule := _attendu
+	_attendu = 0.0
+	_plein = false
+	return ecoule
+
+
+## Un geste (coup annoncé, bond, contrôle) tient l'ennemi : il décide aussi au prochain pas.
+func tenu() -> void:
+	_plein = true
+
+
+func _peut_attendre() -> bool:
+	return _ennemi.etat in [_ennemi.Etat.POURSUITE, _ennemi.Etat.ATTAQUE, _ennemi.Etat.RETOUR, _ennemi.Etat.MARCHE] \
+		and _ennemi._impact_dans < 0.0 and _ennemi._recharge > _attendu \
+		and _ennemi._poussee_restante <= 0.0 and _ennemi.coup_leve == null and _ennemi.is_on_floor()
+
+
+# Les ennemis éveillés du pas d'avant décident du rythme de celui-ci.
+func _compter() -> void:
+	var pas := Engine.get_physics_frames()
+	if pas != _pas:
+		_pas = pas
+		_un_sur = 3 if _eveilles >= int(Catalogue.reglage("foule_un_sur_trois_des")) \
+			else 2 if _eveilles >= int(Catalogue.reglage("foule_un_sur_deux_des")) else 1
+		_eveilles = 0
+	if _ennemi.etat != _ennemi.Etat.REPOS and _ennemi.etat != _ennemi.Etat.MORT:
+		_eveilles += 1
