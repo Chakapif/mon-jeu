@@ -4,7 +4,8 @@ extends Node
 ## =============================================================================
 ## Bouger les os d'un personnage coûte autant à cent mètres qu'à deux. Loin de la caméra,
 ## ses gestes avancent donc moins souvent, du temps passé d'un coup : ni retard, ni ralenti.
-## Hors de l'image, ils attendent. Quand il y revient, il est déjà dans la bonne pose.
+## Hors de l'image, lui et son ombre, ils attendent. Quand il y revient, il est déjà dans la
+## bonne pose. Un grand personnage compte comme s'il était plus près.
 ##
 ## Seulement les gestes qui tournent en boucle (attendre, marcher, courir). Un coup, une
 ## blessure ou une mort se joue toujours à pleine cadence : le joueur le lit pour parer, et
@@ -14,13 +15,15 @@ extends Node
 ## un lecteur hors de l'image (VisibleOnScreenEnabler3D), pas le ralentir ni rattraper le temps.
 
 const SYSTEME := "gestes_lointains"
-## Mètres de la caméra -> secondes entre deux poses. Plus près : à chaque image.
+## Mètres de la caméra -> secondes entre deux poses. Plus près : à chaque image. Pour un
+## personnage de TAILLE mètres ; deux fois plus grand, deux fois plus loin.
 const CADENCES := [[60.0, 1.0 / 10.0], [30.0, 1.0 / 15.0], [15.0, 1.0 / 30.0]]
-## Hors de l'image mais plus près que cela : son ombre peut y être.
+## Hors de l'image mais plus près que cela, il bouge encore un peu : on peut se retourner.
 const PRES := 15.0
 const PRES_HORS_DE_L_IMAGE := 1.0 / 15.0
-const LARGEUR := 3.0      # mètres autour de lui qui comptent comme lui : ses bras, son ombre
-const POITRINE := Vector3(0.0, 1.0, 0.0)
+const TAILLE := 2.0
+const AUTOUR := 2.0       # mètres autour de lui qui comptent comme lui : ses bras, son arme
+const OMBRE_MAX := 6.0    # mètres d'ombre par mètre de haut, le soleil au ras du sol
 const JAMAIS := INF
 const RECENSER := 0.5     # secondes entre deux recherches de nouveaux venus
 const TOLERANCE := 0.004  # secondes : une image un peu courte ne fait pas sauter un tour
@@ -28,12 +31,15 @@ const TOLERANCE := 0.004  # secondes : une image un peu courte ne fait pas saute
 class Suivi:
 	var qui: Node3D
 	var lecteur: AnimationPlayer
+	var hauteur := TAILLE
+	var rayon := AUTOUR
 	var retard := 0.0   # secondes de geste pas encore jouées
 	var horloge := 0.0  # secondes depuis la dernière pose ; décalée pour chacun au départ
 
 var _suivis: Array[Suivi] = []
 var _connus := {}      # lecteur -> vrai
 var _recenser := 0.0
+var _ombre := Vector3.ZERO  # du haut d'un personnage d'un mètre à la pointe de son ombre
 
 
 func _ready() -> void:
@@ -74,6 +80,7 @@ func _recenser_les_personnages() -> void:
 	_connus.clear()
 	for s: Suivi in _suivis:
 		_connus[s.lecteur] = true
+	_ombre = _ombre_du_soleil()
 	for qui: Node in get_tree().get_nodes_in_group("pnj"):
 		var lecteur: AnimationPlayer = qui.get("lecteur")
 		if lecteur == null or _connus.has(lecteur) or qui.get("inebranlable") == true or qui.is_in_group("boss") \
@@ -83,8 +90,27 @@ func _recenser_les_personnages() -> void:
 		s.qui = qui
 		s.lecteur = lecteur
 		s.horloge = randf() * 0.1
+		_mesurer(s)
 		lecteur.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		_suivis.append(s)
+
+
+# Debout au repos, armes comprises.
+static func _mesurer(s: Suivi) -> void:
+	var ici := s.qui.global_position
+	for maille: MeshInstance3D in s.qui.find_children("*", "MeshInstance3D", true, false):
+		if maille.is_visible_in_tree():
+			var boite: AABB = maille.global_transform * maille.get_aabb()
+			s.hauteur = maxf(s.hauteur, boite.end.y - ici.y)
+			s.rayon = maxf(s.rayon, maxf(boite.size.x, boite.size.z))
+
+
+func _ombre_du_soleil() -> Vector3:
+	for soleil: DirectionalLight3D in get_parent().find_children("*", "DirectionalLight3D", true, false):
+		if soleil.shadow_enabled and soleil.is_visible_in_tree():
+			var rayon := -soleil.global_basis.z
+			return (rayon / maxf(-rayon.y, 0.01)).limit_length(OMBRE_MAX)
+	return Vector3.ZERO
 
 
 func _cible() -> Node:
@@ -100,9 +126,12 @@ func _attente(s: Suivi, camera: Camera3D, bords: Array[Plane], cible: Node) -> f
 	if camera == null or s.qui == cible \
 			or s.lecteur.get_animation(s.lecteur.current_animation).loop_mode == Animation.LOOP_NONE:
 		return 0.0
-	var ici := s.qui.global_position + POITRINE
-	var loin := camera.global_position.distance_to(ici)
-	if bords.any(func(bord: Plane) -> bool: return bord.distance_to(ici) > LARGEUR):
+	var pieds := s.qui.global_position
+	var tete := pieds + Vector3.UP * s.hauteur
+	var pointe := tete + _ombre * s.hauteur
+	var loin := camera.global_position.distance_to(pieds.lerp(tete, 0.5)) * TAILLE / s.hauteur
+	if bords.any(func(bord: Plane) -> bool: return minf(bord.distance_to(pieds),
+			minf(bord.distance_to(tete), bord.distance_to(pointe))) > s.rayon):
 		return PRES_HORS_DE_L_IMAGE if loin < PRES else JAMAIS
 	for c: Array in CADENCES:
 		if loin >= c[0]:
