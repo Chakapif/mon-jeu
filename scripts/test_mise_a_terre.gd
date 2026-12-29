@@ -268,8 +268,9 @@ func _trois_bombes() -> void:
 	var envol := await _duree_d_un_pas(60)
 	print("[MESURE] les trois bombes : %.1f ms ; un pas de physique : %.2f ms au repos, %.2f ms pendant l'envol" % [lancer, repos, envol])
 	await _secondes(6.0)
-	_verifier(_poses.all(func(e: Node3D) -> bool: return e.is_on_floor() and e.global_position.y < SOL.y + 0.1
-		and not ControlesEnnemi.de(e).a_terre()), "tous relevés, tous au sol")
+	var remis := _poses.filter(func(e: Node3D) -> bool:
+		return e.is_on_floor() and e.global_position.y < SOL.y + 0.1 and not ControlesEnnemi.de(e).a_terre())
+	_verifier(remis.size() == _poses.size(), "tous relevés, tous au sol (%d sur %d)" % [remis.size(), _poses.size()])
 
 
 func _duree_d_un_pas(images: int) -> float:
