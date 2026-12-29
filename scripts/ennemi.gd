@@ -76,6 +76,8 @@ const RECALCUL_EN_MARCHE := 2.0  # en foule, le but ne bouge pas
 ## porte), il est remis à son poste. Il a bougé quand il s'est éloigné d'autant de mètres.
 const RETOUR_BLOQUE_S := 10.0
 const RETOUR_BLOQUE_M := 2.0
+## Debout sur place : pas de physique entre deux regards au sol sous ses pieds.
+const PAS_SANS_BOUGER := 5
 const RAYON_REPRISE := 5.0     # à cette distance du poste, il repère à nouveau
 # Ennemis entre eux : pas de collision, mais ils s'écartent (mètres).
 const ECART_VOISINS := 1.0
@@ -182,6 +184,8 @@ var _danse := ""  # le geste qu'il fait autour du héros tombé, "" : aucun
 var _joueur: Node3D
 var _depart: Transform3D  # posture du départ, reprise à la réapparition
 var _recharge := 0.0      # temps restant avant de pouvoir refrapper
+var _debout_ici := Vector3.INF  # où il était après son dernier pas, s'il ne marchait pas
+var _pas_sautes := 0
 var _impact_dans := -1.0  # temps restant avant que le coup parti touche (-1 = aucun)
 var _reaction := 0.0
 var _poussee := Vector3.ZERO    # vitesse du recul en cours
@@ -523,13 +527,25 @@ func _physics_process(delta: float) -> void:
 		_poussee_restante -= delta
 		velocity.x = _poussee.x
 		velocity.z = _poussee.z
-	move_and_slide()
+	_faire_son_pas()
 	if etat == Etat.MARCHE:
 		_contourner(delta, _prochain_point(marche.but()))
 	elif etat == Etat.POURSUITE:
 		_contourner(delta, _joueur.global_position if marche == null else _prochain_point(_joueur.global_position))
 	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
+
+
+# Debout au même endroit, il n'y a ni mur ni pente à chercher : le résultat est connu. Le sol
+# est regardé de temps en temps, au cas où il partirait. Déplacé ou poussé : tout de suite.
+func _faire_son_pas() -> void:
+	var debout := velocity == Vector3.ZERO and get_platform_velocity() == Vector3.ZERO
+	if debout and is_on_floor() and global_position == _debout_ici and _pas_sautes < PAS_SANS_BOUGER:
+		_pas_sautes += 1
+		return
+	_pas_sautes = 0
+	move_and_slide()
+	_debout_ici = global_position if debout else Vector3.INF
 
 
 # Il attend sur place. Le joueur parti, il rentre au lieu de rester planté là.
