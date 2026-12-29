@@ -272,16 +272,22 @@ func _allumer() -> void:
 	var fumee := PackedFloat32Array()
 	var etincelles := PackedFloat32Array()
 	var points: PackedVector3Array = _arc.points
+	var par_point := int(fiche["flammes_par_point"])
+	var elargit := 1.0
+	if EffetsDragons.legeres():  # moins de flammes l'une devant l'autre, plus larges
+		var regle: Dictionary = EffetsDragons.reglages()["flammes_legeres"]
+		par_point = maxi(1, roundi(par_point * float(regle["part"])))
+		elargit = regle["elargit"]
 	for i in points.size():
 		if _sur_l_eau[i]:
 			continue
 		hasard.seed = _graine(i)
 		var travers: Vector3 = _arc._bords[i * 2 + 1] - _arc._bords[i * 2]
 		var heure: float = _arc.heures[i] - _arc.debut
-		for k in int(fiche["flammes_par_point"]):
+		for k in par_point:
 			var haut := hasard.randf_range(fiche["flamme_m"][0], fiche["flamme_m"][1]) * (1.0 if k == 0 else 0.6)
 			Nuees.grain(flammes, points[i] + travers * hasard.randf_range(-0.36, 0.36) + Vector3(hasard.randf_range(-0.8, 0.8), 0, hasard.randf_range(-0.8, 0.8)),
-				Vector3.ZERO, heure + hasard.randf() * 0.2, Nuees.TOUJOURS, haut, Vector3.ZERO, hasard.randf(), 0.0, 0.0, hasard.randf_range(fiche["flamme_large"][0], fiche["flamme_large"][1]))
+				Vector3.ZERO, heure + hasard.randf() * 0.2, Nuees.TOUJOURS, haut, Vector3.ZERO, hasard.randf(), 0.0, 0.0, hasard.randf_range(fiche["flamme_large"][0], fiche["flamme_large"][1]) * elargit)
 		for k in int(fiche["roule_par_point"]):
 			Nuees.grain(roule, points[i] + travers * hasard.randf_range(-0.25, 0.25) + Vector3.UP * 0.4, Vector3(0, hasard.randf_range(2.5, 4.5), 0),
 				heure + hasard.randf() * 1.1, hasard.randf_range(0.7, 1.1), hasard.randf_range(2.6, 4.6), Vector3(0, 0.5, hasard.randf_range(-1.5, 1.5)), hasard.randf(), 0.4, hasard.randf())

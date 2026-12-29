@@ -215,5 +215,6 @@
 	"epave": false,
 	"orage_des_iles": false,
 	"sons_provisoires": false,
-	"sacs_a_vendre": false
+	"sacs_a_vendre": false,
+	"flammes_legeres": false
 }
