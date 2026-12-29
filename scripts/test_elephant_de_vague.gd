@@ -10,6 +10,14 @@ const Apparition := preload("res://scripts/apparition.gd")
 const ELEPHANT := "elephant_guerre"
 
 
+class Oreille extends Logger:
+	var erreurs := 0
+
+	func _log_error(_fonction: String, _fichier: String, _ligne: int, _code: String, _raison: String,
+			_editeur: bool, _genre: int, _traces: Array[ScriptBacktrace]) -> void:
+		erreurs += 1
+
+
 func _tester() -> void:
 	_les_vagues()
 	await _sa_vie()
@@ -17,6 +25,7 @@ func _tester() -> void:
 	await _il_cherche_le_heros()
 	await _le_heros_dans_la_cour()
 	await _il_charge_dans_la_foule()
+	await _un_corps_eteint()
 	await _un_archer_descendu()
 
 
@@ -120,6 +129,23 @@ func _il_charge_dans_la_foule() -> void:
 		if not fins.is_empty():
 			break
 	_verifier(not fins.is_empty() and sonnes.size() >= 2, "sa charge finit sur « %s » et étourdit %d squelettes sur 8" % [fins[0] if not fins.is_empty() else "rien", sonnes.size()])
+
+
+# Le dragon vert, avant son combat : dans le groupe des ennemis, mais hors de la physique.
+func _un_corps_eteint() -> void:
+	print("\n-- Un ennemi éteint contre lui --")
+	var foule := await _poser({ELEPHANT: 1, "squelette_guerrier": 1}, 20.0)
+	var elephant := _l_elephant(foule)
+	var eteint: Node3D = foule.filter(func(e: Node3D) -> bool: return e != elephant)[0]
+	eteint.process_mode = Node.PROCESS_MODE_DISABLED
+	var oreille := Oreille.new()
+	OS.add_logger(oreille)
+	for i in 30:
+		eteint.global_position = elephant.global_position + Vector3(0.3, 0.0, 0.0)
+		await _tenir(1)
+	OS.remove_logger(oreille)
+	_verifier(oreille.erreurs == 0, "il ne cherche pas à l'écarter (%d erreurs)" % oreille.erreurs)
+	eteint.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 # Ses archers arrivent avec la PR de l'éléphant : ici, un arbalétrier créé à la main.
