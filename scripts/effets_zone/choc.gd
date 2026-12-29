@@ -14,6 +14,7 @@ extends "res://scripts/effets_zone/annonce.gd"
 
 const DALLES := preload("res://scripts/effets_zone/dalles_levees.gdshader")
 const CHASSEE := preload("res://scripts/effets_zone/poussiere_du_choc.gdshader")
+const QUEUE_DE_FEU := preload("res://scripts/effets_zone/queue_de_feu.gdshader")
 const ROCHER := preload("res://scripts/effets_zone/rocher_qui_tombe.gdshader")
 const ARCS := [0.4, 0.68, 0.93]  # les trois sillons, en part de la portée
 const TENDUE := 0.32             # l'écart entre deux entailles, comme l'ombre dans sol.gdshader
@@ -31,6 +32,7 @@ var _pied := Vector3.ZERO  # celui qui balaie, dans le monde
 var _r := {}
 var _rocher: MeshInstance3D
 var _fumee_du_rocher: CPUParticles3D
+var _queue: MeshInstance3D  # le feu qu'il laisse derrière lui, s'il brûle
 var _depart := Vector3.ZERO
 
 
@@ -76,6 +78,10 @@ func _suivre(part: float) -> void:
 	_rocher.position = _depart.lerp(milieu, pow(u, 1.5)) + Vector3.UP * hauteur_ici(milieu)
 	if age < 0.0:
 		_rocher.rotation = Vector3(u * 5.0, 0.6, u * 3.0)
+	if _queue != null:
+		_queue.visible = _rocher.visible and age < 0.0
+		_queue.position = _rocher.position
+		_queue.material_override.set_shader_parameter("longue", float(matiere_de(boss)["queue_m"]) * smoothstep(0.0, 0.35, u))
 
 
 func _frapper() -> void:
@@ -93,6 +99,8 @@ func _apres() -> void:
 	_rocher.material_override.set_shader_parameter("chaud", exp(-age * 1.6))
 	_rocher.position.y = hauteur_ici(milieu) - _rocher.scale.y * 1.1 * smoothstep(0.6, 0.95, age / trace)
 	_rocher.visible = age < trace
+	if _queue != null:
+		_queue.visible = false
 
 
 # --- Ce qui se dresse ------------------------------------------------------------------
@@ -227,6 +235,18 @@ func _suspendre_le_rocher() -> void:
 	_rocher.position = _depart
 	_fumee_du_rocher = _trainee(teintes["poudre"])
 	_rocher.add_child(_fumee_du_rocher)
+	var chute := (global_basis * (milieu - _depart)).normalized()
+	habit.set_shader_parameter("chute", chute)
+	if not matiere_de(boss).has("queue_m"):
+		return
+	var feu := matiere(QUEUE_DE_FEU)
+	feu.set_shader_parameter("vers", -chute)
+	feu.set_shader_parameter("large", float(_r["rocher_m"]) * 1.7)
+	feu.set_shader_parameter("hasard", randf() * 7.0)
+	_queue = image(carre_nu(), feu)
+	_queue.name = "QueueDeFeu"
+	_queue.visible = false
+	_queue.extra_cull_margin = 12.0
 
 
 func _trainee(poudre: Color) -> CPUParticles3D:
