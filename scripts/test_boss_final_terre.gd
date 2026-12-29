@@ -389,7 +389,8 @@ func _tester_la_vue() -> void:
 	await _images(10)
 	var decor := [_sol().colonnes[0]["noeud"]]
 	decor.append_array(_sol().get_children().filter(func(n: Node) -> bool:
-		return PhaseSol.BORD.any(func(b: Array) -> bool: return b[0] == n.scene_file_path)))
+		return (n.find_children("*", "Node3D", true, false) + [n]).any(func(m: Node) -> bool:
+			return PhaseSol.BORD.any(func(b: Array) -> bool: return b[0] == m.scene_file_path))))
 	_verifier(decor.size() == 27, "%d objets sur l'île : une colonne, le bord" % decor.size())
 	_verifier(decor.all(_s_efface), "de près, ils s'effacent devant la caméra")
 	_verifier([_sol().corps, _sol().sillon._bosse, _sol()._queue].all(_s_efface.bind(true)), "le Ver, sa bosse et sa queue aussi, mais il en reste une trace")
@@ -425,6 +426,8 @@ func _s_efface(objet: Node3D, danger := false) -> bool:
 		mailles.append(objet)
 	return not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool:
 		var matiere := m.get_active_material(0) as BaseMaterial3D
+		if matiere == null:  # un shader : il ne s'efface pas
+			return false
 		var reste := matiere.next_pass as BaseMaterial3D
 		return matiere.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER \
 			and (reste != null and reste.albedo_color.a >= 0.25 and reste.distance_fade_mode == BaseMaterial3D.DISTANCE_FADE_DISABLED) == danger \
@@ -570,7 +573,7 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	var ou: Vector3 = _plateforme.ver.global_position
 	_verifier(await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner), "bouger pendant l'écoute : il entend")
 	_verifier(_sol().etape == E.TRAQUE and sillon.tete.distance_to(ou) < 0.5, "la ligne part de l'endroit où il s'enfonce")
-	_verifier(not _sol()._rond.visible, "aucun rond ne suit le héros")
+	_verifier(_sol()._rond == null, "aucun rond ne suit le héros")
 	var suivi := {"cap": sillon.cap, "vire": 0.0, "total": 0.0, "rapide": 0.0}
 	await _attendre(func() -> bool: return _sol()._fige or _sol()._temps > 2.8, 5.0, func() -> void:
 		_tourner_autour_du_milieu()
@@ -974,7 +977,7 @@ func _tester_les_petits_vers() -> void:
 	ver.distance = dos.distance_de(_joueur.global_position) + 0.8
 	ver.ecart = dos.travers_de(_joueur.global_position)
 	ver.passer(ver.Pose.DRESSE)
-	ver.depuis = float(dos.reglages["petits_vers"]["dresse_s"])
+	ver.depuis = float(dos.reglages["petits_vers"]["dresse_s"]) - 0.05  # le temps d'être posé contre lui
 	await _attendre(func() -> bool: return dos.rodeo.etape == dos.rodeo.Etape.COUP, 1.5, func() -> void:
 		_pilote.passer(IMAGE)
 		if dos.rodeo.reste() < _pilote.DASH_AVANT_S:
