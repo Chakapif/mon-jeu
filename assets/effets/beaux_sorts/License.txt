@@ -1,0 +1,2 @@
+marque_foudre.png : figure de Lichtenberg tiree au hasard par un petit programme,
+faite pour ce jeu. Meme licence que le jeu (AGPLv3, voir LICENSE a la racine).

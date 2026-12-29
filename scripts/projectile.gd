@@ -9,6 +9,7 @@ extends Node3D
 
 const Calques := preload("res://scripts/calques.gd")
 const Explosion := preload("res://scripts/explosion.gd")
+const Effets := preload("res://scripts/effets_sorts.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 
@@ -66,7 +67,11 @@ func _ready() -> void:
 		add_child(modele)
 	# Orienté après son entrée dans la scène : ne pas glisser depuis avant.
 	reset_physics_interpolation()
-	if chemin_effet != "" and ResourceLoader.exists(chemin_effet):
+	var beaux := Effets.beaux_sorts(self)
+	if beaux != null and beaux.vol(self, chemin_effet,
+			"ennemi" if masque == MASQUE_ENNEMI else "joueur"):
+		pass  # habillé par scripts/beaux_sorts/vol.gd
+	elif chemin_effet != "" and ResourceLoader.exists(chemin_effet):
 		add_child((load(chemin_effet) as PackedScene).instantiate())
 	elif rayon_explosion > 0.0:
 		_ajouter_boule()
