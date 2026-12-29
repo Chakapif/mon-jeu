@@ -51,6 +51,9 @@ const GESTES_EN_BOUCLE := ["attente", "marche", "crache", "charge", "essouffle"]
 const DISTANCE_PHYSIQUE := 30.0
 const HAUTEUR_PIEDS := 1.5  # pieds plus haut que ça : au-dessus de la zone
 const DUREE_FLAMME := 0.45  # le temps qu'une flamme met à aller au bout
+## Secondes avant le feu où la tête part en avant : un peu plus que le fondu de _geste()
+## (0,3 s). Sans cela, le feu naît là où la tête était encore, rejetée en arrière.
+const ELAN_DE_TETE := 0.35
 const RAYON_JOUEUR := 0.4   # jusqu'où le joueur est tenu hors du corps
 const VITESSE_ECART := 14.0  # m/s : plus vite que le joueur ne marche
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
@@ -788,6 +791,8 @@ func _combattre(delta: float, distance: float) -> void:
 		Phase.RECUL:
 			if duel != null:
 				duel.viser(delta)
+			if temps <= ELAN_DE_TETE and _geste_courant == "recul_tete":
+				_geste("crache")
 			if temps <= 0.0:
 				_cracher()
 		Phase.SOUFFLE:

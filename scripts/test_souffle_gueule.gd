@@ -1,0 +1,155 @@
+extends SceneTree
+## =============================================================================
+## test_souffle_gueule.gd — Le feu de Cethiel part d'entre ses mâchoires
+## =============================================================================
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_souffle_gueule.gd
+## Avec les deux corps, à chaque image du souffle : le départ des flammes, la direction,
+## et ce que le feu touche. Le milieu de la gueule se calcule sur les os des mâchoires.
+
+const Cartes := preload("res://scripts/cartes.gd")
+const ECART_M := 0.3
+const CORPS := {"ancien": "res://scenes/boss_dragon.tscn", "resculpté": "res://scenes/boss_dragon_resculpte.tscn"}
+
+var _echecs := 0
+var _boss: Node3D
+var _os: Skeleton3D
+var _bouts := {}   # os de mâchoire -> son bout, dans le repère de l'os
+
+
+func _initialize() -> void:
+	_lancer.call_deferred()
+
+
+func _verifier(condition: bool, texte: String) -> void:
+	print(("  [OK] " if condition else "  [ECHEC] ") + texte)
+	if not condition:
+		_echecs += 1
+
+
+func _lancer() -> void:
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("duel_dragons", false)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
+	for i in 900:
+		await process_frame
+		if current_scene != null and get_first_node_in_group("boss") != null:
+			break
+	await _images(20)
+	_boss = get_first_node_in_group("boss")
+	for nom: String in CORPS:
+		print("\n-- Corps %s --" % nom)
+		await _habiller(CORPS[nom])
+		await _un_souffle(nom)
+	print("\nÉCHECS : %d" % _echecs)
+	quit(1 if _echecs > 0 else 0)
+
+
+func _images(nombre: int) -> void:
+	for i in nombre:
+		await physics_frame
+
+
+func _habiller(chemin: String) -> void:
+	for enfant in _boss.modele_racine.get_children():
+		enfant.free()
+	_boss.lecteur = null
+	var gardes: Dictionary = _boss.donnees["boss"].duplicate(true)
+	_boss.donnees["boss"]["modele_resculpte"] = ""
+	_boss.chemin_modele = chemin
+	_boss._installer_modele()
+	_boss.donnees["boss"] = gardes
+	_boss.reglages = gardes
+	_verifier(_boss.modele_racine.get_child(0).scene_file_path == chemin, chemin.get_file())
+	_os = _boss.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
+	await _images(2)
+	_trouver_les_bouts()
+
+
+func _un_souffle(nom: String) -> void:
+	var heros: CharacterBody3D = get_first_node_in_group("joueur")
+	heros.get_node("CombatJoueur").intouchable = true
+	heros.global_position = _boss.global_position + _boss.avant() * 12.0 + Vector3.UP
+	_boss.traquer()
+	_boss._frapper_le_sol()  # suivi du souffle, quand il est seul
+	_verifier(_boss.phase == _boss.Phase.RECUL, "elle prépare son souffle")
+	var pire := 0.0
+	var angle := 0.0
+	var images := 0
+	var semees := Vector3.INF
+	for i in 60 * 8:
+		await physics_frame
+		await process_frame
+		if _boss.phase != _boss.Phase.SOUFFLE:
+			if images > 0:
+				break
+			continue
+		images += 1
+		var milieu := _milieu()
+		if semees == Vector3.INF:
+			semees = _boss._gueule()
+		var depart: Dictionary = _depart()
+		pire = maxf(pire, maxf(depart["ou"].distance_to(milieu), semees.distance_to(milieu)))
+		angle = maxf(angle, rad_to_deg(depart["sens"].angle_to(_axe())))
+	_verifier(images > 20, "%s : %d images de souffle" % [nom, images])
+	_verifier(pire < ECART_M, "%s : le feu part à %.2f m au plus du milieu de sa gueule" % [nom, pire])
+	print("       écart entre le feu et l'axe des mâchoires : %.0f degrés au plus" % angle)
+	_boss._annuler_attaque()
+	await _images(90)
+
+
+# D'où part le feu en ce moment, et vers où : le rayon (effets_dragons) ou les flammes simples.
+func _depart() -> Dictionary:
+	var zone: Variant = _boss._zone
+	if is_instance_valid(zone) and zone.get("_rayon") != null:
+		var habit: ShaderMaterial = zone._rayon.material_override
+		var bouche: Vector3 = habit.get_shader_parameter("bouche")
+		return {"ou": zone.global_position + bouche, "sens": ((habit.get_shader_parameter("impact") as Vector3) - bouche).normalized()}
+	for feu in _boss.find_children("Souffle*", "CPUParticles3D", false, false):
+		if feu.emitting:
+			return {"ou": feu.global_position, "sens": feu.direction}
+	return {"ou": Vector3.INF, "sens": Vector3.DOWN}
+
+
+func _machoire(nom: String) -> Transform3D:
+	return _os.global_transform * _os.get_bone_global_pose(_os.find_bone(nom))
+
+
+func _milieu() -> Vector3:
+	return (_machoire("jaw_upper") * (_bouts["jaw_upper"] as Vector3) + _machoire("jaw_lower") * (_bouts["jaw_lower"] as Vector3)) / 2.0
+
+
+func _axe() -> Vector3:
+	return (_milieu() - (_machoire("jaw_upper").origin + _machoire("jaw_lower").origin) / 2.0).normalized()
+
+
+# Le bout de chaque mâchoire, d'après la peau qu'elle porte seule.
+func _trouver_les_bouts() -> void:
+	for nom in ["jaw_upper", "jaw_lower"]:
+		var os := _os.find_bone(nom)
+		var points := PackedVector3Array()
+		for maille: MeshInstance3D in _boss.modele_racine.find_children("*", "MeshInstance3D", true, false):
+			if maille.skin == null:
+				continue
+			var lien := -1
+			for b in maille.skin.get_bind_count():
+				if maille.skin.get_bind_name(b) == StringName(nom) or maille.skin.get_bind_bone(b) == os:
+					lien = b
+			for s in maille.mesh.get_surface_count():
+				var t: Array = maille.mesh.surface_get_arrays(s)
+				var par := int(t[Mesh.ARRAY_BONES].size() / t[Mesh.ARRAY_VERTEX].size())
+				for v in t[Mesh.ARRAY_VERTEX].size():
+					for k in par:
+						if t[Mesh.ARRAY_BONES][v * par + k] == lien and t[Mesh.ARRAY_WEIGHTS][v * par + k] > 0.9:
+							points.append(maille.skin.get_bind_pose(lien) * t[Mesh.ARRAY_VERTEX][v])
+		var repos := _os.global_transform * _os.get_bone_global_rest(os)
+		var bout := -INF
+		for p in points:
+			bout = maxf(bout, (repos * p).dot(_boss.avant()))
+		var somme := Vector3.ZERO
+		var nombre := 0
+		for p in points:
+			if (repos * p).dot(_boss.avant()) > bout - 0.6:
+				somme += p
+				nombre += 1
+		_bouts[nom] = somme / maxi(nombre, 1)

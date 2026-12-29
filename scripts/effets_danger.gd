@@ -228,6 +228,12 @@ static func flammes(boss: Node3D, gueule: Vector3, devant: Vector3, portee: floa
 	feu.scale_amount_max = 1.8
 	boss.add_child(feu)
 	feu.global_position = gueule
+	if boss.has_method("_gueule"):
+		# Tant qu'il souffle, le feu suit sa gueule et vise toujours le même point du sol.
+		var vise := boss.global_position + devant * portee * 0.75 + Vector3.UP
+		feu.create_tween().tween_method(func(_part: float) -> void:
+			feu.global_position = boss._gueule()
+			feu.direction = (vise - feu.global_position).normalized(), 0.0, 1.0, duree)
 	var arret := feu.create_tween()
 	arret.tween_interval(duree)
 	arret.tween_callback(func() -> void: feu.emitting = false)
