@@ -65,7 +65,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	if ThemeInterface.actif():
-		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
+		var style := ThemeInterface.new()
+		style.change.connect($Hud.sur_style_change)
+		add_child(style)  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
 	if Catalogue.systeme_actif("reglages_image"):
 		add_child(load("res://scripts/reglages_image.gd").new())
