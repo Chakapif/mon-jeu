@@ -14,20 +14,20 @@ from mathutils import Matrix, Vector
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/chateau_nord/objets")
 # nom : fichier, plus grande mesure (m), triangles au plus, côté des images, point d'origine,
-# quarts de tour (le devant est vers +z de Godot), part de couleur gardée
+# quarts de tour (le devant est vers +z de Godot), part de couleur gardée, clarté gardée
 OBJETS = {
-	"enclume": ("f6123f83", 1.15, 2200, 512, "bas", 0, 1.0),
-	"meule": ("eb2ae5a1", 1.35, 2600, 512, "bas", 0, 1.0),
-	"soufflet": ("87d4d298", 1.7, 1900, 512, "bas", 0, 1.0),
-	"brasero": ("cff29e53", 1.3, 1200, 512, "bas", 0, 1.0),
-	"torche": ("77db436d", 0.95, 1000, 256, "mur", 1, 1.0),
-	"crane": ("ebd6e5b5", 1.1, 1800, 512, "mur", 0, 0.3),
-	"tete_de_cerf": ("d28946e4", 1.35, 3000, 512, "mur", 0, 0.7),
+	"enclume": ("f6123f83", 1.15, 2200, 512, "bas", 0, 1.0, 1.0),
+	"meule": ("eb2ae5a1", 1.35, 2600, 512, "bas", 0, 1.0, 0.55),
+	"soufflet": ("87d4d298", 1.7, 1900, 512, "bas", 0, 1.0, 1.0),
+	"brasero": ("cff29e53", 1.3, 1200, 512, "bas", 0, 1.0, 1.0),
+	"torche": ("77db436d", 0.95, 1000, 256, "mur", 1, 1.0, 1.0),
+	"crane": ("ebd6e5b5", 1.1, 1800, 512, "mur", 0, 0.3, 1.0),
+	"tete_de_cerf": ("d28946e4", 1.35, 3000, 512, "mur", 0, 0.7, 1.0),
 }
 
 
 def preparer(source, nom):
-	fichier, mesure, triangles, cote, origine, quarts, couleur = OBJETS[nom]
+	fichier, mesure, triangles, cote, origine, quarts, couleur, clarte = OBJETS[nom]
 	bpy.ops.wm.read_factory_settings(use_empty=True)
 	bpy.ops.import_scene.gltf(filepath=os.path.join(source, fichier, "modele.glb"))
 	mailles = [o for o in bpy.context.scene.objects if o.type == "MESH"]
@@ -62,10 +62,10 @@ def preparer(source, nom):
 	for image in bpy.data.images:
 		if image.size[0] > cote:
 			image.scale(cote, cote)
-		if couleur < 1 and image.colorspace_settings.name == "sRGB":
+		if min(couleur, clarte) < 1 and image.colorspace_settings.name == "sRGB":
 			pixels = np.array(image.pixels[:]).reshape(-1, 4)
 			gris = pixels[:, :3] @ np.array([0.3, 0.59, 0.11])
-			pixels[:, :3] = gris[:, None] + (pixels[:, :3] - gris[:, None]) * couleur
+			pixels[:, :3] = (gris[:, None] + (pixels[:, :3] - gris[:, None]) * couleur) * clarte
 			image.pixels[:] = pixels.ravel()
 			image.update()
 	bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE, nom + ".glb"), export_format="GLB", use_selection=False,
