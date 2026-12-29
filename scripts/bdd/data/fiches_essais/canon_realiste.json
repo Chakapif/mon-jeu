@@ -7,8 +7,8 @@
 	"comment": "Monter le colimaçon, tourner autour du canon, clic droit pour entrer, viser haut puis bas, clic gauche pour partir. Éteindre « canon_realiste » dans F1 remet l'ancien canon au prochain chargement de la carte.",
 	"trace": "\\[canon\\] tiré",
 	"reglages": [
-		{"nom": "Feu, étincelles et fumée du tir", "fichier": "scenes/canon_realiste.tscn", "cle": "Fut/Bouche"},
-		{"nom": "Taille du canon (refaire ensuite les modèles)", "fichier": "outils/canon/fabriquer_canon.py", "cle": "LARGE, HAUT, LONG"}
+		{"nom": "Feu, étincelles et fumée du tir : nœud Fut/Bouche", "fichier": "scenes/canon_realiste.tscn", "cle": ""},
+		{"nom": "Taille du canon : LARGE, HAUT, LONG, puis refaire les modèles", "fichier": "outils/canon/fabriquer_canon.py", "cle": ""}
 	],
 	"etat": "jouable",
 	"issue": 123,
