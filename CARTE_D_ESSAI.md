@@ -23,6 +23,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
+| Le château se casse et se répare | en préparation |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
 | Cibler avec Tab | jouable |
@@ -50,6 +51,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
 | Gardiens des îles | jouable |
+| La gare et le train entre les deux cartes | pris dans le jeu |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
 | Le gros coup du porteur de hache | jouable |
@@ -388,6 +390,27 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
+## Le château se casse et se répare
+
+**État** : en préparation (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Trois portes : la grande à l'entrée, une plus petite à gauche et une à droite. Fermées, les ennemis doivent les enfoncer ou passer par une brèche. Un éléphant ne passe par aucune : il casse le mur. Quand un mur ou une porte tombe, la cloche de la cour sonne. Les dégâts restent en quittant le jeu ; la mort qui fait tout perdre refait le château.
+
+- **Où** : Le château : la grande porte est à l'ouest, les deux autres au fond du mur nord et du mur sud. La cloche est dans la cour, à gauche en entrant.
+- **Comment l'essayer** : Clic droit sur une porte pour la fermer ou l'ouvrir. Dans le terminal, /porte frappe la plus proche et /mur frappe le mur le plus proche. Puis, hors combat, clic droit sur la brèche ou sous l'arche pour réparer : des pierres pour un mur, des bûches pour une porte.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chateau_cassable » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| pierres pour réparer un coup reçu par un mur | 5 | 5 | `scripts/bdd/data/chateau_cassable.json` |
+| bûches pour relever la grande porte | 5 | 5 | `scripts/bdd/data/chateau_cassable.json` |
+| coups pour enfoncer la grande porte | 3 | 3 | `scripts/bdd/data/chateau_cassable.json` |
+| temps qu'un ennemi seul met à enfoncer la grande porte (s) | 20 | 20 | `scripts/bdd/data/chateau_cassable.json` |
+| le même temps, pour la porte de gauche (s) | 12 | 12 | `scripts/bdd/data/chateau_cassable.json` |
+| le même temps, pour la porte de droite (s) | 12 | 12 | `scripts/bdd/data/chateau_cassable.json` |
+| une porte abîmée se remet seule après (s) | 20 | 20 | `scripts/bdd/data/chateau_cassable.json` |
+| coups pour percer un mur | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
 
 ## Ennemis qui trouvent leur chemin
 
@@ -817,6 +840,23 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+
+## La gare et le train entre les deux cartes
+
+**État** : pris dans le jeu (suivi : [#257](https://github.com/Chakapif/mon-jeu/issues/257))
+
+Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à l'autre carte. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu.
+
+- **Où** : Au sud du château, sur les deux cartes : sortir par la nouvelle porte du mur sud, le quai est juste derrière.
+- **Comment l'essayer** : Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Espace fait revenir au quai tant que le train n'est pas dans la galerie. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train fait demi-tour.
+- **Pour le mettre dans le jeu** : C'est fait : accord du game designer (issue 257). Reste à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde. Pour l'éteindre partout : "gare": false dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il mène, et ce que dit le chauffeur | [{ "carte": "essai", "nom": "La carte d'essai", "texte": "Ce train mène à la carte d'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d'ici ne bouge pas, elle t'attend sur le quai." }] | [{ "carte": "jeu", "nom": "La carte de jeu", "texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Celui-ci t'attend sur le quai, rien n'est mélangé." }] | `scripts/bdd/data/gare.json` |
+| vitesse du train (m/s) | 12 | 12 | `scripts/bdd/data/gare.json` |
+| temps passé dans le tunnel, au moins (s) | 6 | 6 | `scripts/bdd/data/gare.json` |
+| pas de départ après un coup reçu (s) | 5 | 5 | `scripts/bdd/data/gare.json` |
 
 ## Geste : conduire dans les courants
 
@@ -1525,13 +1565,14 @@ La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme
 On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
 
 - **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
-- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis n'entrent pas.
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis montent sur le perron et t'y attaquent, mais n'entrent pas ; de l'intérieur, tes coups ne les blessent pas non plus (« Bloqué »).
 - **Pour le mettre dans le jeu** : Avec le dôme (fiche « Dôme magique »), mettre aussi "tours_du_dome": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
 | Rayon du cristal, au plus large (m) | voir le fichier | voir le fichier | `scripts/tour_du_dome.gd` |
+| Coups donnés de l'intérieur sans effet sur les ennemis (abri_sans_tirs) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
 
 ## Tout perdu à la mort
 
