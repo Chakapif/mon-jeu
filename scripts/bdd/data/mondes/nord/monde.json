@@ -18,7 +18,7 @@
 	"matieres": {
 		"base": { "image": "res://assets/matieres/herbe.webp", "relief": "res://assets/matieres/herbe_relief.webp", "taille_m": 5.0, "teinte": [0.62, 0.6, 0.52, 0.45] },
 		"terre": { "image": "res://assets/matieres/terre.webp", "taille_m": 4.0, "teinte": [0.72, 0.68, 0.62, 0.5] },
-		"roche": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 11.0, "teinte": [0.62, 0.66, 0.72, 0.4] },
+		"roche": { "image": "res://assets/matieres/roche.webp", "relief": "res://assets/matieres/roche_relief.webp", "taille_m": 11.0, "teinte": [0.45, 0.48, 0.54, 0.4] },
 		"vegetation": { "image": "res://assets/matieres/herbe.webp", "taille_m": 3.0, "teinte": [0.4, 0.45, 0.34, 0.6] },
 		"speciale": { "image": "res://assets/matieres/neige.webp", "taille_m": 5.0, "teinte": [1.45, 1.48, 1.54, 0.8] }
 	},
