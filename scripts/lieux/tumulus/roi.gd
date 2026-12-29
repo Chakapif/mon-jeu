@@ -309,6 +309,7 @@ func _changer_d_acte() -> void:
 func _ebranler() -> void:
 	var r: Dictionary = regles["ebranler"]
 	_ebranler_dans = r["tous_les_s"]
+	_compter_sur_place()  # la voûte tombe longtemps : cela compte comme un coup donné de là
 	_passer(Temps.EBRANLE, r["leve_s"])
 	_geste("ennemi/2H_Melee_Attack_Chop", 0.0, float(r["impact_s"]) / float(r["leve_s"]))
 	_aviver(r["leve_s"])
@@ -392,11 +393,15 @@ func _avancer_dans_le_coup() -> void:
 		_roi.velocity.z = pas.z
 
 
+func _compter_sur_place() -> void:
+	_sur_place = _sur_place + 1 if _place.distance_to(_roi.global_position) < 1.0 else 1
+	_place = _roi.global_position
+
+
 func _annoncer(quoi: String, ou: Vector3, vers: Vector3, vite := false) -> void:
 	coup = quoi
 	_dernier = quoi
-	_sur_place = _sur_place + 1 if _place.distance_to(_roi.global_position) < 1.0 else 1
-	_place = _roi.global_position
+	_compter_sur_place()
 	var r: Dictionary = regles[quoi]
 	_annonce_s = regles["double_annonce_s"] if vite else r["annonce_s"]
 	_sens = vers - _roi.global_position
