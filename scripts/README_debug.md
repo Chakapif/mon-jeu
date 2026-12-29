@@ -605,6 +605,13 @@ combat : `/lieu sauron`, ou `/sauron`. Accents et petites fautes compris. Une co
 déplace finit d'abord l'essai en cours et pose le héros qui vole, longue-vue rangée : fiches
 « hors_essai » et « au_sol » de `chat_lisible.json`. Test : `scripts/test_lieux.gd`.
 
+Poser du décor (système `maquette`, `scripts/maquette.gd`, modèles dans `maquette.json`) :
+`/poser maison` au point visé, `/poser maison 26 159 90` à un endroit précis, `/retirer`
+(celui qu'on regarde, sinon le dernier), `/retirer 2`, `/retirer tout`. Par la porte :
+`poser` et `poser_retirer`. Tout s'écrit dans `<sauvegarde>_maquette.json`, à côté de la
+partie ; effacer ce fichier, jeu fermé, remet la maquette de départ. Un modèle de plus : une
+ligne dans `maquette.json`. Au journal : `[maquette]`. Test : `scripts/test_maquette.gd`.
+
 Copies de la partie : `<sauvegarde>.copie-<heure>-essai` ou `-mort`, à côté de la sauvegarde,
 les cinq dernières (`Sauvegarde.garder_une_copie()`). Pour revenir en arrière : fermer le jeu,
 puis mettre la copie à la place du fichier de sauvegarde.
