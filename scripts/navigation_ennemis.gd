@@ -76,7 +76,9 @@ static func pour(noeud: Node) -> Node:
 ## passe à moins de "rayon" d'un mur, de l'eau ou de l'escalier des îles, ni sous
 ## moins de "hauteur". Les gros de même gabarit partagent la leur : voir nom_d_un_gros().
 static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: float) -> Node:
-	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur), {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
+	# Qui passe aussi les gués (duel_dragons/espace_libre.gd) a la sienne.
+	var gue := "_gue" if niveau_eau < PlaceDeCombat.NIVEAU_EAU else ""
+	return _obtenir(noeud, nom_d_un_gros(rayon, hauteur) + gue, {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
 		"hauteur": ceilf(hauteur / HAUTEUR_CASE) * HAUTEUR_CASE, "niveau_eau": niveau_eau})
 
 
