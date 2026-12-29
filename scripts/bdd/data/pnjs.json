@@ -616,7 +616,7 @@
 			"_sauvage": "Système « elephant_sauvage » : ce qui remplace les réglages au-dessus. marge_mur_m : il s'arrête d'autant plus loin du mur, pour que sa tête baissée n'y entre pas. places_m : le plancher de sa tour de rondins.",
 			"sauvage": {
 				"modele": "res://assets/creatures/elephant_sauvage/elephant_sauvage.glb",
-				"charge": {"marge_mur_m": 0.1},
+				"charge": {"marge_mur_m": 0.2},
 				"sonne_s": {"mur": 6.0},
 				"equipage": {"places_m": [[0.5, 0.1, 0.75], [-0.5, 0.1, 0.75], [0.0, 0.1, -0.65]]}
 			}
