@@ -86,6 +86,7 @@ func _fermer(carte: Node) -> void:
 
 func _ouvrir_la_carte() -> void:
 	_carte = load("res://scenes/essai.tscn").instantiate()
+	Catalogue.choisir_reglages("essai")  # avant de forcer : la carte, en s'ouvrant, oublierait le reste
 	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	_ev = _carte.find_child("EvenementManche", true, false)
 	_ev.fichier_memoire = FICHIER

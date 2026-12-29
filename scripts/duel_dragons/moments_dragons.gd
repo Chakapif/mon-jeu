@@ -124,9 +124,6 @@ func _fendre() -> void:
 	_fentes.clear()
 	for i in rang:
 		var fente := Node3D.new()
-		var feu := FEU.instantiate() as Node3D
-		feu.scale = Vector3.ONE * 2.2
-		fente.add_child(feu)
 		var lueur := OmniLight3D.new()
 		lueur.light_color = Color(1.0, 0.4, 0.1)
 		lueur.light_energy = 1.5
@@ -134,6 +131,13 @@ func _fendre() -> void:
 		fente.add_child(lueur)
 		fente.top_level = true
 		add_child(fente)
+		var effets: GDScript = duel.effets_dragons("plaie")
+		if effets != null:
+			effets.plaie(fente, "cethiel", Vector3.ZERO, 3600.0, 0.5)
+		else:
+			var feu := FEU.instantiate() as Node3D
+			feu.scale = Vector3.ONE * 2.2
+			fente.add_child(feu)
 		_fentes.append(fente)
 
 
