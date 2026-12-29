@@ -58,6 +58,7 @@ const HAUTEUR_REGARD := 2.0
 const HAUTEUR_DEFENSES := 2.4
 const ECART_DEFENSES := 0.5     # m, de chaque côté de sa tête
 const PAS_SUR := 2.0            # m qu'il regarde devant lui avant d'aller tout droit : l'eau, le vide
+const GAGNE_M := 3.0            # m dont une route doit le rapprocher pour qu'il cesse de foncer
 const RECUL_ELAN := 2.0         # m entre ses défenses et le mur, avant d'y retourner
 const CHEMIN_MENE := 5.0        # m du héros au bout d'un chemin qui mène à lui
 const PLACE_DE_CHARGE := 9.0    # m du mur, quand il doit changer de moitié
@@ -83,6 +84,7 @@ var _etoiles: Node3D       # au-dessus de sa tête, tant qu'il est sonné
 var _nacelle: BoneAttachment3D
 var _vue: Node3D           # elephant_sauvage_vue.gd ; null : son allure d'avant
 var _route_commune := false  # système « elephant_chemin_commun »
+var _fonce := false          # aucun chemin ne mène plus près : tout droit
 
 
 func _ready() -> void:
@@ -276,7 +278,7 @@ func _avancer(delta: float, cible: Vector3) -> void:
 	var direction := route.direction(delta, cible) if _route_commune else _vers_prochain_point(delta, cible)
 	if etat == Etat.POURSUITE and _assieger(cible):
 		return
-	if _route_commune and direction == Vector3.ZERO:  # la route s'arrête là, pas lui
+	if _route_commune and _doit_foncer(direction, cible):  # la route s'arrête là, pas lui
 		direction = _foncer(cible)
 		if direction == Vector3.ZERO:
 			return
@@ -289,6 +291,17 @@ func _avancer(delta: float, cible: Vector3) -> void:
 	var allure := vitesse * clampf(avant().dot(direction), 0.1, 1.0)
 	velocity.x = avant().x * allure
 	velocity.z = avant().z * allure
+
+
+# Au bout de sa route, et ensuite tant qu'une autre ne le rapproche pas vraiment : dès qu'il
+# dépasse le bout de l'ancienne, elle le rappellerait en arrière.
+func _doit_foncer(direction: Vector3, cible: Vector3) -> bool:
+	if direction == Vector3.ZERO:
+		_fonce = true
+	elif _fonce:
+		_fonce = not _chemin.is_empty() and Bulle.distance_a_plat(_chemin[-1], cible) \
+			> Bulle.distance_a_plat(global_position, cible) - GAGNE_M
+	return _fonce
 
 
 # Plus aucun chemin ne le rapproche : il y va tout droit, et charge ce qui l'arrête. Seuls
