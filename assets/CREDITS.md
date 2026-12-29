@@ -59,6 +59,7 @@
 | `boss_final/foudre/roche_noire*` — « Dark Rock 02 » (https://polyhaven.com/a/dark_rock_02), couleur changée, images réduites | Amal Kumar (Poly Haven) | CC0 | aucune |
 | `gestes/` — course à reculons tirée de « Open Motion Project » (https://accad.osu.edu/research/motion-lab/mocap-system-and-data), recopiée sur un autre squelette, coupée et mise en boucle | ACCAD, The Ohio State University | CC BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `gestes/` — tous les autres gestes, tirés de Mesh2Motion (https://github.com/Mesh2Motion/mesh2motion-app), recopiés sur un autre squelette, coupés et étirés | Mesh2Motion et ses contributeurs | CC0 | aucune |
+| `creatures/garlon` — « Strong Knight » (https://sketchfab.com/3d-models/9d912e0fedb44b619fbd2a083bbf174f), allégé, images réduites, gestes et épée ajoutés | DJMaesen | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Margot D., Winterll), « Medieval Grindstone » (Thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Dmitry Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `habitants/` — Maëlle, Gaspard, Isaure, Thibault et Roland : pièces de MakeHuman, de Sketchfab et de Rocketbox, modifiées et réunies ; titres et pages dans `habitants/SOURCES.md` | punkduck, koss2712, Red_Ilya, James.Moore, iedalton, rakutin, Elisey, Josué Borghi ; têtes de Maëlle, d'Isaure et de Thibault : Microsoft Rocketbox, © 2020 Microsoft | CC-BY 4.0 ; têtes sous MIT (`habitants/LICENCE_ROCKETBOX_MIT.txt`) ; le reste en CC0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
@@ -89,5 +90,6 @@ viennent de Poly Haven, en CC0.
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
+Le décor de Gnipa (`lieux/gnipa`) vient de Poly Haven et d'ambientCG, en CC0 : pages dans son `SOURCES.md`.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, Versilian Studios (VCSL), CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.

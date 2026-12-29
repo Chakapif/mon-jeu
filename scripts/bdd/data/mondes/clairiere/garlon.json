@@ -1,0 +1,111 @@
+{
+	"_lisez_moi": "Garlon, le chevalier qu'on ne voit pas (la clairière, carte d'essai, /garlon). Mètres et secondes. Une « part » est une part de 1 (0.25 : 25 % de la vie maximale du héros, armure déduite ensuite). Les listes de trois valeurs suivent les trois temps du combat : à cheval, à pied, dans la tempête. Provisoire : le game designer tranche.",
+	"garlon": {
+		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau, retire en tant de secondes. « facteurs » : par combien les dégâts qu'il reçoit sont multipliés, selon qu'il est enseveli, vu, ou invisible. « contact_m » : invisible, on ne le touche que d'aussi près. « a_cheval » : vrai, le duel commence à cheval et il en tombe à « a_pied » de sa vie ; faux tant que son cheval n'est pas prêt. « tempete » : la part de vie où commence le dernier temps.",
+		"nom": "Garlon",
+		"vie_s": 60.0,
+		"facteurs": { "ouvert": 1.0, "vu": 0.25, "cache": 0.25 },
+		"contact_m": 2.6,
+		"a_cheval": false,
+		"a_pied": 0.6,
+		"tempete": 0.4,
+		"bord_m": 26.5
+	},
+	"entree": {
+		"_": "Sa première apparition montre la règle sans un mot : il court, passe sous un sapin, la neige tombe, on le voit, il disparaît.",
+		"vitesse": 11.5,
+		"vu_s": 1.8,
+		"chemin": [[-4, -23], [-18, -16], [-23, -2], [-17, 9], [-7, 9.4], [2, 12]]
+	},
+	"monte": {
+		"_": "À cheval. « elan_m » : il prend au moins ce recul avant de charger. « gratte_s » : il gratte la neige, face à toi. « fixe_s » : à tant de secondes de toi, il ne tourne plus et la neige se fend devant lui. « anticipe » : 1, il vise là où tu cours. « depasse_m » : jusqu'où il file après toi. « sapin_m » : à cette distance d'un tronc, la neige lui tombe dessus.",
+		"rayon_m": 1.1,
+		"trot": 11.0,
+		"pirouette": 5.0,
+		"tourne_deg_s": 260.0,
+		"elan_m": 15.0,
+		"gratte_s": 0.5,
+		"charge": 19.0,
+		"accelere": 34.0,
+		"freine": 24.0,
+		"vise_deg_s": 120.0,
+		"anticipe": 1.0,
+		"depasse_m": 7.0,
+		"sapin_m": 1.9
+	},
+	"ruee": {
+		"_": "À pied, il prend du champ puis fonce droit sur toi : les mêmes clés qu'à cheval.",
+		"trot": 10.5,
+		"pirouette": 5.0,
+		"tourne_deg_s": 420.0,
+		"elan_m": 10.0,
+		"gratte_s": 0.4,
+		"charge": 15.0,
+		"accelere": 40.0,
+		"freine": 34.0,
+		"vise_deg_s": 150.0,
+		"anticipe": 1.0,
+		"depasse_m": 4.5,
+		"sapin_m": 2.0
+	},
+	"pied": {
+		"_": "À pied. Il tourne autour de toi à « rayon_ronde_m », s'arrête, frappe. « ronde_s » : entre deux coups. « enchaine » : la part des coups suivis d'un autre, sans ronde.",
+		"rayon_m": 0.6,
+		"rayon_ronde_m": 4.6,
+		"pas": [6.5, 6.5, 7.6],
+		"course": 11.5,
+		"ronde_s": [[1.0, 1.6], [1.0, 1.6], [0.7, 1.3]],
+		"enchaine": [0.0, 0.0, 0.45],
+		"sapin_m": 2.0
+	},
+	"ouvertures": {
+		"_": "Quand on le voit et qu'il ne bouge plus. « sapin_s » : enseveli. « pare_s » : sa lance ou sa pointe parée. « chute_s » : son cheval s'abat, il se relève. « reste_vu_s » : la neige tient encore sur lui, il se bat déjà. « renverse_m » : de combien il tombe en arrière.",
+		"sapin_s": 4.5,
+		"pare_s": 4.0,
+		"chute_s": 3.0,
+		"renverse_m": 1.65,
+		"reste_vu_s": 2.5,
+		"sapin_recharge_s": 40.0
+	},
+	"attaques": {
+		"_": "« annonce_s » : ses pas s'arrêtent, la neige prévient. « tous_les_s » : pas plus souvent. Les dorées se parent ; on peut aussi les fuir.",
+		"charge": { "part": 0.25, "demi_large_m": 1.35, "fixe_s": 0.5 },
+		"lance": { "part": 0.15, "demi_large_m": 1.35, "fixe_s": 0.26, "doree_s": 1.0, "tous_les_s": 9.0 },
+		"ruee": { "part": 0.25, "demi_large_m": 1.2, "fixe_s": 0.5, "tous_les_s": 8.0 },
+		"fauche": { "part": 0.15, "annonce_s": 0.62, "angle_deg": 100.0, "portee_m": 5.4, "elan_m": 1.4, "elan_s": 0.12, "reprise_s": 0.7 },
+		"pique": { "part": 0.15, "annonce_s": 0.9, "fixe_s": 0.15, "portee_m": 1.7, "elan_s": 0.18, "reprise_s": 0.7, "tous_les_s": 9.0 }
+	},
+	"traces": {
+		"_": "« duree_s » : une empreinte se referme en tant de secondes, selon le temps du combat. « sang_s » : tachée de sang, dans la tempête, elle dure plus. Tailles : largeur, longueur (m). « pas_m » : écart entre deux.",
+		"duree_s": [14.0, 14.0, 2.0],
+		"sang_s": 6.0,
+		"sabot": { "taille": [0.6, 0.72], "pas_m": 0.95, "ecart_m": 0.3, "profond_m": 0.15 },
+		"pied": { "taille": [0.34, 0.54], "pas_m": 0.7, "ecart_m": 0.17, "profond_m": 0.1 }
+	},
+	"corps": {
+		"_": "Pour chaque posture, le premier modèle présent dans le projet sert ; « secours » : en attendant le vrai. gestes : nom demandé -> [nom dans le modèle, vitesse, instant où l'arme touche (s, à vitesse 1)]. Les repères « pointe_lance », « pointe_epee » et « naseaux » du modèle passent avant « pointe » et « naseaux » d'ici (m, il regarde vers +z).",
+		"monte": [
+			{
+				"modele": "res://assets/creatures/garlon/garlon_monte.glb",
+				"pointe": [-0.26, 2.0, 3.2], "naseaux": [0.0, 1.9, 1.5],
+				"gestes": { "attente": ["attente", 1.0], "galop": ["galop", 1.0], "charge": ["charge", 1.0], "cabre": ["cabre", 0.8] }
+			},
+			{
+				"secours": true,
+				"modele": "res://assets/creatures/garlon/garlon_pied.glb",
+				"naseaux": [0.0, 1.75, 0.25],
+				"gestes": { "attente": ["attente", 1.0], "galop": ["course", 1.4], "charge": ["course", 1.8], "cabre": ["touche", 0.6] }
+			}
+		],
+		"pied": [
+			{
+				"modele": "res://assets/creatures/garlon/garlon_pied.glb",
+				"naseaux": [0.0, 1.75, 0.25],
+				"gestes": {
+					"attente": ["veille", 1.0], "marche": ["course", 1.0], "galop": ["course", 1.3], "charge": ["course", 1.6], "coupe": ["coupe", 1.6, 0.8], "cabre": ["touche", 0.8], "fauche": ["fauche", 1.0, 0.43], "pique": ["pique", 1.0, 0.37],
+					"touche": ["touche", 0.8], "chute": ["chute", 1.0], "releve": ["releve", 1.0], "mort": ["mort", 1.0]
+				}
+			}
+		]
+	}
+}
