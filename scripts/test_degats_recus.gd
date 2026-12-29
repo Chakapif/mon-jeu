@@ -62,16 +62,20 @@ func _lancer() -> void:
 	journal.lignes = _lignes
 	root.add_child(journal)
 	root.get_node("Debug")._modules["log"] = journal
-	await _ouvrir("essai")
-	_verifier(_gris != null, "posé sur la barre de vie de la carte d'essai")
-	if _gris != null:
-		await _tester_un_coup()
-		await _tester_plusieurs_coups()
-		await _tester_ce_qui_ne_compte_pas()
-		await _tester_la_lecture()
+	# Chakapif : « avec les mêmes durées et les mêmes couleurs » (#316).
+	for carte in ["essai", "jeu"]:
+		print("== Carte : %s ==" % carte)
+		await _ouvrir(carte)
+		_verifier(_gris != null, "posé sur la barre de vie")
+		if _gris != null:
+			await _tester_un_coup()
+			await _tester_plusieurs_coups()
+			await _tester_ce_qui_ne_compte_pas()
+			await _tester_la_lecture()
+	Catalogue.forcer_systeme("degats_recus", false)
 	await _ouvrir("jeu")
 	_combat.recevoir_degats(10)
-	_verifier(_gris == null and _barre.value == _modele.obtenir_pv(), "carte de jeu : la barre d'avant")
+	_verifier(_gris == null and _barre.value == _modele.obtenir_pv(), "système éteint : la barre d'avant")
 	root.get_node("Debug")._modules.erase("log")
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)

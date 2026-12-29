@@ -2,7 +2,7 @@
 	"id": "degats_recus",
 	"nom": "Dégâts reçus, sur la barre de vie",
 	"description": "La vie que le héros vient de perdre reste grise un court instant sur sa barre, avec le nombre reçu, puis se vide. Des coups rapprochés s'additionnent.",
-	"ou": "La barre de vie, en haut à gauche, partout sur la carte d'essai.",
+	"ou": "La barre de vie, en haut à gauche, partout sur la carte d'essai et sur la carte de jeu.",
 	"lieu": null,
 	"comment": "Se laisser frapper par un squelette, puis par plusieurs à la fois. Dans le journal de partie, chercher [degats_recus].",
 	"trace": "\\[degats_recus\\] barre grise",
@@ -23,9 +23,9 @@
 			"cle": "taille_nombre"
 		}
 	],
-	"etat": "jouable",
+	"etat": "pris dans le jeu",
 	"issue": 316,
-	"passer_au_jeu": "Mettre \"degats_recus\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"passer_au_jeu": "C'est fait. Pour l'éteindre partout : \"degats_recus\": false dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
 	"systeme": "degats_recus"
 }
