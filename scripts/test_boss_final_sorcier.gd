@@ -57,7 +57,7 @@ func _lancer() -> void:
 	_personnage = root.get_node("Joueur").personnage
 	var seuls := OS.get_cmdline_user_args()  # … -- le_regard : ce test seulement
 	for nom: String in ["le_terrain", "le_depart", "les_arches", "sa_place", "le_saut", "l_ombre", "la_croix", "le_cercle", "les_deux_griffes", "les_effets",
-			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "rien_ne_touche_pendant_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
+			"ton_ombre", "le_vide", "la_bascule", "la_chute", "l_ombre_a_la_bascule", "rien_ne_touche_pendant_la_bascule", "ses_attaques_avant_la_bascule", "le_neant", "les_zones", "l_effondrement", "rien_ne_sauve_le_sol",
 			"les_issues", "la_derniere_fuite", "pris_en_courant", "le_sceau", "le_regard", "la_coupure", "la_vue", "l_ouverture", "la_suite", "le_rythme", "les_fantomes",
 			"les_fantomes_attendent"]:
 		if seuls.is_empty() or nom in seuls:
@@ -808,7 +808,7 @@ func _tester_l_ombre_a_la_bascule() -> void:
 
 
 ## Aucun coup sans sortie : le demi-tour porte le joueur, il ne peut alors rien esquiver. Ni son
-## ombre, ni les fantômes, ni aucune attaque du Sorcier ne le touchent, même lancés exprès trop tard.
+## ombre ni les fantômes ne le touchent, même lancés exprès trop tard.
 func _tester_rien_ne_touche_pendant_la_bascule() -> void:
 	print("\n-- La bascule : rien ne touche celui qu'elle porte --")
 	var la := Vector3(0.0, 0.0, 14.0)
@@ -854,7 +854,12 @@ func _tester_rien_ne_touche_pendant_la_bascule() -> void:
 		retenues += vu["retenus"].size()
 		_verifier(permis[0] and vu["pendant"].is_empty() and vu["vie"] == 0, "fantôme « foudre », permis %.1f s avant, à 44 m : rien %s, retenu %s" % [avant, vu["pendant"], vu["retenus"]])
 	_verifier(retenues > 0, "et sa boule arrivait bien pendant un demi-tour (%d fois sur 4)" % retenues)
-	# Les siennes finissent avant la lueur : aucune n'arrive jusque-là, il n'y a rien à retenir.
+
+
+## Les siennes finissent avant la lueur : aucune n'arrive jusqu'au demi-tour, il n'y a rien à retenir.
+func _tester_ses_attaques_avant_la_bascule() -> void:
+	print("\n-- La bascule : ses attaques finissent avant --")
+	var la := Vector3(0.0, 0.0, 14.0)
 	await _dresser(1)
 	for attaque: String in _sorcier._magie_de.keys() + ["regard"]:
 		await _dresser(1)
