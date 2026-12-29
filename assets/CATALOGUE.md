@@ -261,6 +261,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/nature`
+
+Licence : par fichier, voir `assets/nature/SOURCES.md`. 43 modèles, dont 43 utilisés.
+
+#### Objets (43)
+
+- Utilisé dans le jeu (glb) : `bloc_a`, `bloc_a_leger`, `bloc_b`, `bloc_b_leger`, `bloc_c`, `bloc_c_leger`, `buisson_nu`, `caillou_a`, `caillou_b`, `caillou_c`, `menhir_a`, `menhir_a_leger`, `menhir_b`, `menhir_b_leger`, `menhir_c`, `menhir_c_leger`, `mort_fin`, `mort_fin_leger`, `mort_fin_ombre`, `mort_vieux`, `mort_vieux_leger`, `mort_vieux_ombre`, `muraille_coin`, `muraille_eau`, `muraille_gare`, `muraille_pan_a`, `muraille_pan_b`, `muraille_porte`, `muraille_tour`, `pin_fin`, `pin_fin_leger`, `pin_fin_loin`, `pin_fin_ombre`, `pin_vieux`, `pin_vieux_leger`, `pin_vieux_loin`, `pin_vieux_ombre`, `sapin_fin`, `sapin_fin_leger`, `sapin_fin_loin`, `sapin_fin_ombre`, `souche`, `tronc_fin`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -519,4 +527,5 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
+| `banque/polyhaven/foret-du-nord` | images | 0 | 9 | par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md` |
 | `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |

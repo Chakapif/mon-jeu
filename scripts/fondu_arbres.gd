@@ -10,7 +10,8 @@ extends Node
 ##
 ## Arbres reconnus : les maillages sous un corps du calque « arbres », et les
 ## paquets MultiMesh « Arbres_* ». Leurs matériaux sont propres aux arbres :
-## buissons et rochers ne s'effacent pas.
+## buissons et rochers ne s'effacent pas. Les arbres de nature.gd ont leur propre
+## shader, avec les deux mêmes distances.
 ##
 ## Ce qui bouge ou se pose en cours de partie (les arènes du combat final) s'ajoute avec
 ## effacer_aussi().
@@ -21,7 +22,7 @@ const MARGE := 0.3
 ## ...et se fait progressivement sur cette longueur (m).
 const LARGEUR := 1.0
 
-var materiaux: Array[BaseMaterial3D] = []
+var materiaux: Array[Material] = []
 
 static var _copies := {}  # [matière d'origine, opacité] -> sa copie, qui s'efface
 
@@ -97,8 +98,8 @@ func _est_un_arbre(noeud: Node) -> bool:
 
 func _retenir(maillage: Mesh) -> void:
 	for surface in maillage.get_surface_count():
-		var materiau := maillage.surface_get_material(surface) as BaseMaterial3D
-		if materiau != null and not materiau in materiaux:
+		var materiau := maillage.surface_get_material(surface)
+		if (materiau is BaseMaterial3D or materiau is ShaderMaterial) and not materiau in materiaux:
 			materiaux.append(materiau)
 
 
@@ -106,7 +107,24 @@ func _regler() -> void:
 	# Distance maximale au-dessus de la minimale : c'est le PROCHE qui s'efface.
 	var fin := maxf(_longueur - MARGE, 0.2)
 	_reglees = _copies.size()
-	for materiau: BaseMaterial3D in materiaux + _copies.values():
-		materiau.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-		materiau.distance_fade_min_distance = maxf(fin - LARGEUR, 0.1)
-		materiau.distance_fade_max_distance = fin
+	for materiau: Material in materiaux + _copies.values():
+		if materiau is BaseMaterial3D:
+			materiau.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+		poser_bornes(materiau, Vector2(maxf(fin - LARGEUR, 0.1), fin))
+
+
+## Invisible avant la première distance (m), entier après la seconde.
+static func bornes(materiau: Material) -> Vector2:
+	if materiau is ShaderMaterial:
+		return Vector2(materiau.get_shader_parameter("distance_fade_min_distance"),
+			materiau.get_shader_parameter("distance_fade_max_distance"))
+	return Vector2(materiau.distance_fade_min_distance, materiau.distance_fade_max_distance)
+
+
+static func poser_bornes(materiau: Material, b: Vector2) -> void:
+	if materiau is ShaderMaterial:
+		materiau.set_shader_parameter("distance_fade_min_distance", b.x)
+		materiau.set_shader_parameter("distance_fade_max_distance", b.y)
+	else:
+		materiau.distance_fade_min_distance = b.x
+		materiau.distance_fade_max_distance = b.y

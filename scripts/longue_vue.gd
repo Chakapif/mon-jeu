@@ -32,6 +32,7 @@ extends CanvasLayer
 
 const Arbres := preload("res://scripts/arbres.gd")
 const Calques := preload("res://scripts/calques.gd")
+const FonduArbres := preload("res://scripts/fondu_arbres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const OBJET := "longue_vue"
@@ -265,8 +266,7 @@ func fermer() -> void:
 		if is_instance_valid(portee[0]):
 			portee[0].visibility_range_end = portee[1]
 	for fondu: Array in _avant["fondus"]:
-		fondu[0].distance_fade_min_distance = fondu[1]
-		fondu[0].distance_fade_max_distance = fondu[2]
+		FonduArbres.poser_bornes(fondu[0], fondu[1])
 	_decor.clear()
 	_centres.clear()
 	_rayons.clear()
@@ -290,11 +290,9 @@ func _tout_montrer(carte: Node) -> void:
 			_avant["portees"].append([dessin, dessin.visibility_range_end])
 			dessin.visibility_range_end = 0.0
 	# Ces matériaux gardent leur mode : en changer recompilerait leur shader.
-	for matiere: BaseMaterial3D in joueur.get_node("FonduArbres").materiaux:
-		_avant["fondus"].append([matiere, matiere.distance_fade_min_distance,
-			matiere.distance_fade_max_distance])
-		matiere.distance_fade_min_distance = 0.0
-		matiere.distance_fade_max_distance = 0.001
+	for matiere: Material in joueur.get_node("FonduArbres").materiaux:
+		_avant["fondus"].append([matiere, FonduArbres.bornes(matiere)])
+		FonduArbres.poser_bornes(matiere, Vector2(0.0, 0.001))
 	camera.environment = null
 	var monde := carte.get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if monde != null and (monde.environment.fog_enabled or monde.environment.volumetric_fog_enabled):
