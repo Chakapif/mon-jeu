@@ -138,6 +138,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
+| Vraie poussière | jouable |
 | Attaques des gardiens : le sol se fend | jouable |
 
 ## Changer la partie sans fermer le jeu
@@ -2389,6 +2390,16 @@ Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'alti
 | Descente (m par seconde) | 4 | 4 | `scripts/bdd/data/vol.json` |
 | Après un vol de combat, secondes sans pouvoir se poser avant le retour au sol (0 : jamais) | 5 | 5 | `scripts/bdd/data/vol.json` |
 | Durée du message « Impossible de se poser ici » (s ; 0 : aucun, comme sur la carte d'essai) | 0 | 0 | `scripts/bdd/data/essai/reglages.json` |
+
+## Vraie poussière
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+La terre soulevée par un coup, un choc ou une chute est de la vraie poussière, éclairée comme le décor, à la place des boules orange unies. Elle s'étale au même endroit. Aucune règle ne change.
+
+- **Où** : Partout sur la carte d'essai : chocs des boss, des gardiens et des dragons, météores, sorts du héros, ennemis projetés.
+- **Comment l'essayer** : Projeter un squelette avec 1, ou écrire /infernal au terminal. F1 l'éteint, pour comparer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "vraie_poussiere" dans scripts/bdd/data/systemes_reserves.json et mettre "vraie_poussiere": true dans scripts/bdd/data/systemes.json.
 
 ## Attaques des gardiens : le sol se fend
 
