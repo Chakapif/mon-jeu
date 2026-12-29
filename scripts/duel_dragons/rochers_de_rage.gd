@@ -98,6 +98,7 @@ func _dessiner_l_annonce(place: Vector3, tour: PackedVector3Array, duree: float)
 		var fiche: Dictionary = effets.reglages()["attaques"]["chute"].duplicate(true)
 		fiche["bord"] = effets.reglages()["bords"][fiche["geste"]]
 		fiche["levees"] = 0.9
+		fiche["dalles"] = 0  # pas de couronne dressée : des mottes de la couleur du sol
 		fiche["sol"].merge({"fend_m": 0.45, "leve_m": 0.75, "tremble": 1.0, "couve": 0.35}, true)
 		var zone: Node3D = effets.annoncer(duel.cethiel, "chute", "cethiel", tour, place, duree, {"fiche": fiche})
 		_faire_sauter_des_cailloux(zone, duree)

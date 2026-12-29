@@ -819,6 +819,13 @@ func _pose() -> void:
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
 		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 60.0 and _attaques.phase == _attaques.Phase.REPOS,
 			"moment %d : il s'est retiré à %.0f m, Cethiel est seule et énervée" % [rang + 1, loin])
+		# Il reste visible : aucun décor devant lui la plupart du temps qu'il tourne.
+		var vu := 0
+		for i in 25:
+			await _images(20)
+			var ligne := PhysicsRayQueryParameters3D.create(_heros.global_position + Vector3.UP * 2.0, volant._dragon.corps().global_position, Calques.OBSTACLES, [_heros.get_rid()])
+			vu += int(_heros.get_world_3d().direct_space_state.intersect_ray(ligne).is_empty())
+		_verifier(vu >= 18, "retiré, on le voit %d fois sur 25" % vu)
 		_verifier(cible.hors_d_atteinte() and _heros.get_node("Ciblage").cible_actuelle() != cible, "on ne le vise plus")
 		var raisons := []
 		var ecouter := func(_c: Node3D, _s: String, _v: int, _p: int, evite: String, _k: bool) -> void: raisons.append(evite)
