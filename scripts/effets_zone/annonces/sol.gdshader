@@ -17,9 +17,13 @@ uniform vec3 poudre : source_color = vec3(0.3);
 uniform bool souleve = false;     // des morceaux se lèvent (plaques.gdshader) : dessous, le vide
 
 varying vec2 place;
+varying vec2 au_bord;  // sol_brise.gd, nappe_entiere()
+varying vec3 monde;
 
 void vertex() {
+	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	place = VERTEX.xz;
+	au_bord = UV2;
 	VERTEX.y += sol_a(place);
 }
 
@@ -27,7 +31,12 @@ void fragment() {
 	float pixel = max(length(dFdx(place)), length(dFdy(place)));
 	float dedans;
 	float le_long;
-	mesurer(place, dedans, le_long);
+	mesurer_ou(place, au_bord, dedans, le_long);
+	float avant = avant_la_limite(monde);
+	if (avant < 0.0) {
+		discard;
+	}
+	longer_la_limite(place, avant, dedans, le_long);
 	vec4 gros = grain(place, 0.13, pixel);
 	vec4 fin = grain(place, 0.62, pixel);
 	float w = travail(place);

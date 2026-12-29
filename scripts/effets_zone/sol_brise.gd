@@ -12,6 +12,7 @@ extends RefCounted
 ## Rien ne touche à la scène avant maillage() : tout le reste peut tourner dans un fil.
 
 const AIRE_MIN := 0.002  # m² : en dessous, un éclat est oublié
+const LOIN_M := 2.0  # au-delà, être plus loin du bord ne change plus rien à l'image
 
 
 ## Un morceau : [polygone, centre de sa cellule, tirage de 0 à 1, distances au bord].
@@ -34,6 +35,123 @@ static func decouper(sols: Array, pas: float) -> Array:
 						pieces.append([morceau, _germe(Vector2i(x, y), pas), _tirage(Vector2i(x, y), 3),
 							_distances(morceau, cellule)])
 	return pieces
+
+
+## Un sol déjà en morceaux (gestes/dalle.gd, morceaux_frappes()) : chacun reste entier. Des
+## polygones simples, dont le milieu voit tous les coins ; deux voisins ont les mêmes points.
+static func tels_quels(morceaux: Array) -> Array:
+	var pieces := []
+	for morceau: PackedVector2Array in morceaux:
+		var points := morceau.duplicate()
+		if _aire(points) < 0.0:
+			points.reverse()
+		var milieu := _milieu(points)
+		pieces.append([points, milieu, fposmod(sin(milieu.dot(Vector2(127.1, 311.7))) * 43758.5453, 1.0), _distances(points, points)])
+	return pieces
+
+
+## Le contour de tous ces morceaux réunis : des boucles, trous compris. Un côté commun à deux
+## voisins n'en fait pas partie.
+static func contours(pieces: Array) -> Array[PackedVector2Array]:
+	var cotes := {}
+	for piece: Array in pieces:
+		var points: PackedVector2Array = piece[0]
+		for i in points.size():
+			var a := points[i]
+			var b := points[(i + 1) % points.size()]
+			if not cotes.erase([b, a]):
+				cotes[[a, b]] = true
+	var suites := {}  # d'un point aux suivants
+	for cote: Array in cotes:
+		if not suites.has(cote[0]):
+			suites[cote[0]] = []
+		suites[cote[0]].append(cote[1])
+	var boucles: Array[PackedVector2Array] = []
+	while not suites.is_empty():
+		var boucle := PackedVector2Array()
+		var ici: Vector2 = suites.keys()[0]
+		while suites.has(ici):
+			boucle.append(ici)
+			var suivant: Vector2 = suites[ici].pop_back()
+			if suites[ici].is_empty():
+				suites.erase(ici)
+			ici = suivant
+		if boucle.size() > 2:
+			boucles.append(boucle)
+	return boucles
+
+
+## Mètres jusqu'à ce contour, au plus [constant LOIN_M], pour chaque point ; et la place, le
+## long, du plus proche. Rend une fonction : point -> Vector2(mètres, place).
+static func mesure_du_contour(boucles: Array[PackedVector2Array]) -> Callable:
+	var cases := {}  # case de LOIN_M -> [[début, fin, place], ...]
+	for boucle in boucles:
+		var long := 0.0
+		for i in boucle.size():
+			var a := boucle[i]
+			var b := boucle[(i + 1) % boucle.size()]
+			var de := Vector2i(((a.min(b) - Vector2.ONE * LOIN_M) / LOIN_M).floor())
+			var jusqu_a := Vector2i(((a.max(b) + Vector2.ONE * LOIN_M) / LOIN_M).floor())
+			for x in range(de.x, jusqu_a.x + 1):
+				for y in range(de.y, jusqu_a.y + 1):
+					if not cases.has(Vector2i(x, y)):
+						cases[Vector2i(x, y)] = []
+					cases[Vector2i(x, y)].append([a, b, long])
+			long += a.distance_to(b)
+	return func(point: Vector2) -> Vector2:
+		var mieux := Vector2(LOIN_M, 0.0)
+		for cote: Array in cases.get(Vector2i((point / LOIN_M).floor()), []):
+			var la := Geometry2D.get_closest_point_to_segment(point, cote[0], cote[1])
+			if la.distance_to(point) < mieux.x:
+				mieux = Vector2(la.distance_to(point), cote[2] + la.distance_to(cote[0]))
+		return mieux
+
+
+## Le maillage à plat de morceaux gardés entiers. UV comme nappe() ; UV2 : mètres jusqu'au
+## contour, et place le long. [param dedans] : faux pour le sol qui reste, autour du trou.
+static func nappe_entiere(pieces: Array, hauteur: float, boucles: Array[PackedVector2Array], dedans := true) -> Array:
+	var au_contour := {}  # [début, fin] -> place le long
+	for boucle in boucles:
+		var long := 0.0
+		for i in boucle.size():
+			var suivant := boucle[(i + 1) % boucle.size()]
+			au_contour[[boucle[i], suivant] if dedans else [suivant, boucle[i]]] = long
+			long += boucle[i].distance_to(suivant)
+	var mesure := mesure_du_contour(boucles)
+	var sommets := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var signe := Vector2(1.0 if dedans else -1.0, 1.0)
+	for piece: Array in pieces:
+		var points: PackedVector2Array = piece[0]
+		var bords: PackedFloat32Array = piece[3]
+		var milieu := _milieu(points)
+		var du_milieu: Vector2 = mesure.call(milieu)
+		for i in points.size():
+			var j := (i + 1) % points.size()
+			var a := points[i]
+			var b := points[j]
+			var bouts := [[a, bords[i], mesure.call(a)], [b, bords[j], mesure.call(b)]]
+			var centre := du_milieu
+			if au_contour.has([a, b]):
+				# Ce côté est le bord : la mesure est exacte d'un bout à l'autre.
+				var long: float = au_contour[[a, b]]
+				var large := a.distance_to(b)
+				centre = Vector2(absf((b - a).normalized().cross(milieu - a)), long + large * 0.5)
+				bouts[0][2] = Vector2(0.0, long)
+				bouts[1][2] = Vector2(0.0, long + large)
+			elif bouts[0][2].x < 0.001 and bouts[1][2].x < 0.001:
+				# Les deux bouts touchent le bord, pas ce qui est entre eux.
+				var entre := (a + b) * 0.5
+				bouts.insert(1, [entre, 0.0, mesure.call(entre)])
+			for n in bouts.size() - 1:
+				for coin: Array in [[milieu, bords[points.size()], centre], bouts[n], bouts[n + 1]]:
+					sommets.append(Vector3(coin[0].x, hauteur, coin[0].y))
+					uv.append(Vector2(coin[1], piece[2]))
+					uv2.append(coin[2] * signe)
+	var tableaux := _tableaux(sommets, uv)
+	tableaux[Mesh.ARRAY_TEX_UV2] = uv2
+	return tableaux
 
 
 ## Le maillage à plat, à [param hauteur]. UV.x : distance au bord du morceau.
@@ -101,15 +219,14 @@ static func blocs(pieces: Array, epaisseur: float, teinte: Variant) -> Array:
 	return tableaux
 
 
-## Des carrés debout sur le bord de la zone (UV.x = 1) et, si [param fentes], sur celui de
+## Des carrés debout sur le contour, une boucle après l'autre (UV.x = 1) et, si [param fentes], sur celui de
 ## chaque morceau (UV.x = 0). UV.y : hauteur, de 0 à 1. UV2.x : place le long du contour.
-static func rideaux(pieces: Array, zones: Array, fentes: bool) -> Array:
+static func rideaux(pieces: Array, boucles: Array, fentes: bool) -> Array:
 	var sommets := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var traits := []  # [début, fin, genre, place le long du contour]
-	for zone: Array in zones:
-		var tour := contour(zone)
+	for tour: PackedVector2Array in boucles:
 		var long := 0.0
 		for i in tour.size():
 			var suivant := tour[(i + 1) % tour.size()]

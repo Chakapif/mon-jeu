@@ -21,7 +21,7 @@ void vertex() {
 	// Un premier souffle, dès le début du délai, puis de plus en plus.
 	float souffle = max(travail_a(t.y), smoothstep(0.0, 0.03, part) * (1.0 - smoothstep(0.05, 0.22, part))) * tient();
 	force = souffle * smoothstep(0.0, 0.15, u) * (1.0 - u) * opacite;
-	float taille = large_m * mix(0.6, 1.1, t.w) * mix(0.45, 1.0, sqrt(u));
+	float taille = large_m * mix(0.6, 1.1, t.w) * mix(0.45, 1.0, sqrt(u)) * dans_la_limite(MODEL_MATRIX[3].xyz);
 	ici += MODEL_MATRIX[1].xyz * (taille * 0.2 + haut_m * u * mix(0.4, 1.0, t.w)) + (MODEL_MATRIX[0].xyz * cos(t.z * TAU) + MODEL_MATRIX[2].xyz * sin(t.z * TAU)) * 0.3 * u;
 	float a = (t.z - 0.5) * 1.4 + (t.w - 0.5) * u;
 	vec2 coin = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * VERTEX.xy * taille * vec2(1.0, 0.7);

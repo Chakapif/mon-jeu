@@ -3,6 +3,7 @@
 // tirages, taille en mètres.
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "annonces/limite.gdshaderinc"
 
 const int NEANT = 3;
 
@@ -35,7 +36,7 @@ void vertex() {
 	} else {
 		ou += cote * t * mix(0.6, 3.0, b) + vec3(0.0, t * mix(3.0, 8.0, fract(a * 9.7)) - 9.0 * t * t, 0.0);
 	}
-	float taille = INSTANCE_CUSTOM.w * (fumee ? mix(0.5, 1.35, sqrt(k)) : 1.0 - k * 0.7) * step(0.0001, t);
+	float taille = INSTANCE_CUSTOM.w * (fumee ? mix(0.5, 1.35, sqrt(k)) : 1.0 - k * 0.7) * step(0.0001, t) * dans_la_limite(MODEL_MATRIX[3].xyz);
 	float angle = tour * 3.0 + (fumee ? 0.4 : 9.0) * t * (b - 0.5);
 	vec2 coin = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle))) * VERTEX.xy * taille;
 	if (!fumee) {

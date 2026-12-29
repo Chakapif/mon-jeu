@@ -3,6 +3,7 @@
 // morceau ; UV.y : 1 sur les côtés et le dessous. COLOR : la couleur du sol.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_disabled, shadows_disabled, fog_disabled;
+#include "annonces/limite.gdshaderinc"
 
 const int OMBRE = 1;
 const int VIDE = 2;
@@ -64,7 +65,7 @@ void vertex() {
 		taille = 1.0 - smoothstep(duree_s * 0.75, duree_s, t);
 	}
 	mat3 tourne = tourner(axe, angle);
-	VERTEX = ou + tourne * (VERTEX - centre) * taille;
+	VERTEX = ou + tourne * (VERTEX - centre) * taille * dans_la_limite((MODEL_MATRIX * vec4(centre, 1.0)).xyz);
 	NORMAL = tourne * NORMAL;
 	parti = t;
 	profond = clamp(-VERTEX.y / 9.0, 0.0, 1.0);

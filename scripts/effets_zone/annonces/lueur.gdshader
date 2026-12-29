@@ -12,7 +12,7 @@ varying vec2 lu;
 void vertex() {
 	force = max(smoothstep(0.35, 1.0, travail(VERTEX.xz)), 0.55 * eclaire(VERTEX.xz));
 	lu = vec2(VERTEX.x + VERTEX.z, UV.y);
-	VERTEX.y += sol_a(VERTEX.xz) + UV.y * haut_m * (0.4 + 0.6 * force);
+	VERTEX.y += sol_a(VERTEX.xz) + UV.y * haut_m * (0.4 + 0.6 * force) * dans_la_limite((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
 
 void fragment() {

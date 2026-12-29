@@ -14,7 +14,7 @@ uniform float aspire = 0.0;
 void vertex() {
 	vec4 t = INSTANCE_CUSTOM;
 	float w = travail_a(glisse ? 0.0 : t.y);
-	float grand = taille_m * mix(0.3, 1.0, t.w * t.w) * smoothstep(t.x * 0.5, t.x * 0.5 + 0.06, w);
+	float grand = taille_m * mix(0.3, 1.0, t.w * t.w) * smoothstep(t.x * 0.5, t.x * 0.5 + 0.06, w) * dans_la_limite(MODEL_MATRIX[3].xyz);
 	float a = fract(t.x * 23.7) * TAU;
 	vec3 ici = vec3(0.0);
 	if (glisse) {

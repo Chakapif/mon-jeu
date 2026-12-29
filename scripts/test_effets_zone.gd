@@ -27,6 +27,7 @@ func _lancer() -> void:
 	await _coupee()
 	await _lances()
 	await _cercle()
+	await _en_morceaux()
 	await _annonces()
 	_couleurs()
 	await _bord_de_l_effondrement()
@@ -128,6 +129,83 @@ func _lances() -> void:
 		"elles arrivent au bout %.2f s après le coup" % effet.retard(Vector3(0, 0, 11)))
 	effet.queue_free()
 	await process_frame
+
+
+# Un sol en morceaux irréguliers, comme la dalle du combat final les donnera.
+func _en_morceaux() -> void:
+	print("\n-- Un sol déjà en morceaux : ils s'allument et tombent entiers --")
+	var touches := []
+	var voisins := []
+	for x in range(-5, 5):
+		for y in range(-5, 5):
+			var morceau := PackedVector2Array([_noeud(x, y), _noeud(x + 1, y), _noeud(x + 1, y + 1), _noeud(x, y + 1)])
+			if Vector2i(x, y) == Vector2i.ZERO:
+				continue  # déjà tombé : un trou au milieu
+			if Vector2(x + 0.5, y + 0.5).length() * 2.25 < 5.0:
+				touches.append(morceau)
+			else:
+				voisins.append(morceau)
+	var pieces := SolBrise.tels_quels(touches)
+	var boucles := SolBrise.contours(pieces)
+	var aire := 0.0
+	for piece: Array in pieces:
+		aire += SolBrise._aire(piece[0])
+	var enfermee := 0.0
+	for boucle in boucles:
+		enfermee += SolBrise._aire(boucle)
+	_verifier(boucles.size() == 2 and absf(aire - enfermee) < 0.01, "%d morceaux : un contour et un trou, %.1f m² des deux façons" % [pieces.size(), aire])
+	var effet: Node3D = load("res://scenes/effets_zone/vide.tscn").instantiate()
+	_monde.add_child(effet)
+	effet.annoncer_morceaux(Transform3D.IDENTITY, [], touches, Vector3(0, 0, -9))
+	var coin := Vector3(boucles[0][0].x, 0.0, boucles[0][0].y)
+	_verifier(absf(effet.jusqu_au_bord(coin)) < 0.001 and effet.jusqu_au_bord(Vector3(1.1, 0, 1.1)) < 0.0
+		and effet.jusqu_au_bord(Vector3(30, 0, 0)) < 0.0 and effet.jusqu_au_bord(Vector3(-1.1, 0, -1.1)) > 0.0,
+		"le bord est celui des morceaux : dehors dans le trou et au loin, dedans sur eux")
+	effet._recevoir()
+	_verifier(effet.pieces.size() == touches.size(), "aucun n'est redécoupé")
+	var mesures: PackedVector2Array = effet._nappe.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	var sommets: PackedVector3Array = effet._nappe.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var ecart := 0.0
+	var au_bord := 0
+	for i in mesures.size():
+		if mesures[i].x < 0.001:
+			au_bord += 1
+			ecart = maxf(ecart, absf(effet.jusqu_au_bord(sommets[i])))
+	_verifier(au_bord > 20 and ecart < 0.001, "le liseré est sur leur contour exact (%d coins, écart %.4f m)" % [au_bord, ecart])
+	effet.frapper(voisins)
+	_verifier(effet._blocs.visible and effet._tour != null, "au coup, ils partent et leurs voisins rougeoient au bord")
+	effet.queue_free()
+	# La dalle du combat final fait tomber ses morceaux elle-même ; ses îlots ont chacun leur annonce.
+	for nom in ["vide", "neant", "annonce"]:
+		effet = load("res://scenes/effets_zone/%s.tscn" % nom).instantiate()
+		effet.sol_casse_seul = true
+		_monde.add_child(effet)
+		effet.annoncer_morceaux(Transform3D.IDENTITY, [EffetZone.bande(Vector3(0, 0, -9), Vector3.BACK, 4.0, 20.0)[0][0]] if nom == "neant" else [], touches, Vector3(0, 0, -9))
+		effet._recevoir()
+		var avant: bool = effet._nappe.visible
+		effet.frapper()
+		_verifier(avant and not effet._nappe.visible and (effet._blocs == null or not effet._blocs.visible) and effet._tour == null,
+			"%s, sur un sol qui se casse seul : l'annonce s'efface au coup, sans second sol qui tombe" % nom)
+		effet.queue_free()
+	# Un bord quelconque, sans dalle : six ronds réunis, comme les plumes du Phénix.
+	var fleur: Array[PackedVector2Array] = EffetZone.reunir(range(6).map(func(i: int) -> PackedVector2Array:
+		return EffetZone.disque(Vector2.from_angle(TAU * i / 6.0) * 2.0, 2.2)))
+	effet = load("res://scenes/effets_zone/annonce.tscn").instantiate()
+	effet.boss = "phenix"
+	effet.geste = "esquiver"
+	_monde.add_child(effet)
+	effet.annoncer_contour(Transform3D.IDENTITY, fleur, Vector3.ZERO)
+	effet._recevoir()
+	_verifier(fleur.size() == 1 and effet.pieces.size() > 6 and absf(effet.jusqu_au_bord(Vector3(4.2, 0, 0))) < 0.02,
+		"six ronds réunis : un seul bord, à 4,20 m, et %d morceaux" % effet.pieces.size())
+	effet.queue_free()
+	await process_frame
+
+
+# Le même point pour les quatre morceaux qui s'y touchent.
+static func _noeud(x: int, y: int) -> Vector2:
+	var ecart := Vector2(fposmod(sin(x * 12.9 + y * 78.2) * 437.5, 1.0), fposmod(sin(x * 39.3 + y * 11.1) * 237.5, 1.0))
+	return (Vector2(x, y) + 0.6 * (ecart - Vector2.ONE * 0.5)) * 2.25
 
 
 func _cercle() -> void:

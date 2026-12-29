@@ -19,6 +19,8 @@ extends Node3D
 ##     effet.frapper(morceaux_autour)  # le coup tombe ; l'effet s'efface ensuite tout seul
 ##     effet.annuler()                 # ou bien l'attaque est coupée
 ##
+## Un sol fait de morceaux irréguliers (gestes/dalle.gd) : annoncer_morceaux(), à la place.
+##
 ## [param zones] : chacune une liste de plans verticaux tournés vers l'extérieur, comme
 ## dans gestes/dalle.gd. [param morceaux] : le sol frappé, en polygones convexes. Les deux
 ## dans le repère donné en premier. Seul ce sol est peint : le bord dessiné est le bord
@@ -68,6 +70,12 @@ var epaisseur_du_sol := 1.0
 var relief := Callable()
 ## La hauteur du plus haut des pics, comme dans l'attaque. 0 : celle des réglages.
 var hauteur := 0.0
+## Une arène ronde : son milieu dans le monde, puis son rayon. Au-delà, rien ne se dessine.
+## Négatif : pas de limite.
+var limite := Vector4(0.0, 0.0, 0.0, -1.0)
+## Vrai pour un sol qui se casse lui-même (gestes/dalle_en_morceaux.gd) : au coup, l'annonce
+## s'efface et le laisse tomber, sans blocs à elle ni bord de trou.
+var sol_casse_seul := false
 
 var fiche := {}
 var pieces: Array = []    # les morceaux du sol, une fois découpés (sol_brise.gd)
@@ -81,6 +89,10 @@ var _annonce: Array[GeometryInstance3D] = []  # tout ce qui prévient, nappe com
 var _tour: MeshInstance3D
 var _grains: Array[MultiMeshInstance3D] = []  # éclats et fumée
 var _zones: Array = []
+var _contours: Array[PackedVector2Array] = []  # le bord exact de ce qui est frappé
+var _entiers: Array = []     # les morceaux donnés tels quels : annoncer_morceaux()
+var _mesure := Callable()    # et la distance à leur contour
+var _garder_entiers := true  # faux : annoncer_contour() les redécoupe
 var _mesures := {}
 var _tache := -1
 var _coupe := {}          # ce que rend le fil : la nappe et les blocs
@@ -109,6 +121,30 @@ static func rond(rayon: float, cotes := 48) -> Array:
 		var normale := Vector3.RIGHT.rotated(Vector3.UP, -TAU * (i + 0.5) / cotes)
 		plans.append(Plane(normale, rayon * cos(PI / cotes)))
 	return [[plans], [contour]]
+
+
+## Un rond à plat (x, z), et plusieurs polygones réunis en un seul contour : pour annoncer_contour().
+static func disque(centre: Vector2, rayon: float, cotes := 48) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in cotes:
+		points.append(centre + Vector2.from_angle(TAU * i / cotes) * rayon)
+	return points
+
+
+static func reunir(polygones: Array) -> Array[PackedVector2Array]:
+	var ensemble: Array[PackedVector2Array] = []
+	for polygone: PackedVector2Array in polygones:
+		var neuf := polygone
+		var a_part: Array[PackedVector2Array] = []
+		for autre in ensemble:
+			var fusion := Geometry2D.merge_polygons(neuf, autre)
+			if fusion.size() == 1:
+				neuf = fusion[0]
+			else:
+				a_part.append(autre)  # séparés ; un trou au milieu serait oublié
+		a_part.append(neuf)
+		ensemble = a_part
+	return ensemble
 
 
 ## Un rectangle posé devant celui qui frappe : [zones, morceaux].
@@ -154,6 +190,34 @@ static func elargir(zone: Array, marge := TOUR_DU_TROU) -> Array[Plane]:
 
 
 func annoncer(repere: Transform3D, zones: Array, morceaux: Array, depuis: Vector3) -> void:
+	_contours.assign(zones.map(SolBrise.contour))
+	_commencer(repere, zones, morceaux, depuis)
+
+
+## Comme annoncer(), pour un sol déjà en morceaux, chacun en PackedVector2Array (x, z) dans
+## [param repere] : ce sont eux qui s'allument, leur contour qui porte le liseré, et eux qui
+## partent au coup. [param zones] : la forme du sort lui-même, comme la ligne du rayon.
+func annoncer_morceaux(repere: Transform3D, zones: Array, morceaux: Array, depuis: Vector3) -> void:
+	_entiers = SolBrise.tels_quels(morceaux)
+	_contours = SolBrise.contours(_entiers)
+	_mesure = SolBrise.mesure_du_contour(_contours)
+	var sol := []
+	for morceau: PackedVector2Array in morceaux:
+		var points := PackedVector3Array()
+		for point in morceau:
+			points.append(Vector3(point.x, 0.0, point.y))
+		sol.append(points)
+	_commencer(repere, zones, sol, depuis)
+
+
+## Comme annoncer(), pour une zone au bord quelconque : [param boucles], des polygones à plat
+## (x, z), pas forcément convexes. Le sol y est découpé en morceaux, comme d'habitude.
+func annoncer_contour(repere: Transform3D, boucles: Array[PackedVector2Array], depuis: Vector3) -> void:
+	_garder_entiers = false
+	annoncer_morceaux(repere, [], boucles, depuis)
+
+
+func _commencer(repere: Transform3D, zones: Array, morceaux: Array, depuis: Vector3) -> void:
 	global_transform = repere
 	_zones = zones
 	fiche = _lire(style)
@@ -187,19 +251,33 @@ func suivre(part: float) -> void:
 	_suivre(part)
 
 
-## [param autour] : le sol qui reste au bord du trou (elargir()), dans le même repère.
+## Pour un coup qui ne dit quoi faire qu'au dernier moment : annoncé avec le geste « aucun »,
+## il prend enfin son bord. Le sol, lui, continue où il en est.
+func reveler(quel_geste: String) -> void:
+	geste = quel_geste
+	for noeud in _annonce:
+		_dire_le_geste(noeud.material_override)
+	if not pieces.is_empty():  # sinon, le bord viendra avec le sol
+		_finir_le_bord()
+
+
+## [param autour] : le sol qui reste au bord du trou (elargir()), dans le même repère ; après
+## annoncer_morceaux(), les morceaux voisins, en PackedVector2Array.
 func frapper(autour: Array = []) -> void:
 	_recevoir()
 	suivre(1.0)
 	age = 0.0
-	if fiche["casse"]:
+	if fiche["casse"] or sol_casse_seul:
 		for noeud in _annonce:
 			noeud.visible = false
 		_annonce.clear()
+	if _casse():
 		_blocs.material_override = matiere(SOL_BRISE)
 		_blocs.visible = true
 		if not autour.is_empty():
-			_tour = image(SolBrise.maillage(SolBrise.nappe(autour.map(_piece_entiere), AU_SOL * 0.5)), matiere(RESTE))
+			var reste := SolBrise.nappe(autour.map(_piece_entiere), AU_SOL * 0.5) if _entiers.is_empty() \
+				else SolBrise.nappe_entiere(SolBrise.tels_quels(autour), AU_SOL * 0.5, _contours, false)
+			_tour = image(SolBrise.maillage(reste), matiere(RESTE))
 			_donner_les_bords(_tour.material_override)
 	for sorte in ["eclats", "fumee"]:
 		if fiche.has(sorte) and not pieces.is_empty():
@@ -214,7 +292,12 @@ func annuler() -> void:
 
 ## Ce que l'effet dure encore après le coup.
 func duree_apres() -> float:
-	return maxf(maxf(fiche["chute_s"] if fiche["casse"] else 0.0, fiche["reste_s"]), _fin_des_pics() if not _pics.is_empty() else 0.0)
+	return maxf(maxf(fiche["chute_s"] if _casse() else 0.0, fiche["reste_s"]), _fin_des_pics() if not _pics.is_empty() else 0.0)
+
+
+# Vrai si c'est à elle de faire partir le sol.
+func _casse() -> bool:
+	return fiche["casse"] and not sol_casse_seul
 
 
 func _fin_des_pics() -> float:
@@ -273,6 +356,7 @@ func matiere(shader: Shader) -> ShaderMaterial:
 	nouvelle.set_shader_parameter("bruit", BRUIT)
 	nouvelle.set_shader_parameter("origine", Vector2(origine.x, origine.z))
 	nouvelle.set_shader_parameter("portee", portee)
+	nouvelle.set_shader_parameter("limite", limite)
 	for nom: String in _terrain:
 		nouvelle.set_shader_parameter(nom, _terrain[nom])
 	return nouvelle
@@ -369,18 +453,14 @@ func _couleur_du_sol() -> Color:
 func _peinture(shader: Shader) -> ShaderMaterial:
 	var peinture := matiere(shader)
 	_donner_les_bords(peinture)
-	var couleurs: Dictionary = _lire("gestes")[geste]
-	peinture.set_shader_parameter("geste", GESTES.find(geste))
-	peinture.set_shader_parameter("lisere", Color(couleurs["lisere"]))
-	peinture.set_shader_parameter("lisere_vif", Color(couleurs["vif"]))
-	for nom in ["epais_m", "eclaire_m", "flammes_m", "rais_m", "rais_couvre", "brise", "veines_or"]:
-		peinture.set_shader_parameter(nom, couleurs.get(nom, 0.0))
+	_dire_le_geste(peinture)
 	peinture.set_shader_parameter("pierre", _couleur_du_sol())
 	var sienne := matiere_de(boss)
 	for nom in ["fond", "poudre", "lueur"]:
 		peinture.set_shader_parameter(nom, Color(sienne[nom]))
 	peinture.set_shader_parameter("autour", Color(sienne.get("autour", sienne["lueur"])))
 	peinture.set_shader_parameter("rayonne", sienne.get("rayonne", 0.0))
+	var couleurs: Dictionary = _lire("gestes")[geste]
 	var en_or := float(couleurs.get("veines_or", 0.0))
 	if en_or > 0.0 and shader in [PLAQUES, PLAQUES_SIMPLES, LUEUR]:
 		# Ce qui se lève au-dessus des fentes en reçoit l'or ; le sol, lui, fait le partage (sol.gdshader).
@@ -397,6 +477,15 @@ func _peinture(shader: Shader) -> ShaderMaterial:
 		peinture.set_shader_parameter(nom, travail[nom])
 	peinture.set_shader_parameter("souleve", travail["leve_m"] > 0.0)
 	return peinture
+
+
+func _dire_le_geste(peinture: ShaderMaterial) -> void:
+	var couleurs: Dictionary = _lire("gestes")[geste]
+	peinture.set_shader_parameter("geste", GESTES.find(geste))
+	peinture.set_shader_parameter("lisere", Color(couleurs["lisere"]))
+	peinture.set_shader_parameter("lisere_vif", Color(couleurs["vif"]))
+	for nom in ["epais_m", "eclaire_m", "flammes_m", "rais_m", "rais_couvre", "brise", "veines_or"]:
+		peinture.set_shader_parameter(nom, couleurs.get(nom, 0.0))
 
 
 # Le sol est découpé : ce qui s'en soulève, ce qui roule dessus, ce qui en monte.
@@ -467,7 +556,7 @@ func _finir_le_bord() -> void:
 	var g: Dictionary = _lire("gestes")[geste]
 	for sorte: Array in [["flammes_m", FLAMMES], ["rais_m", RAIS]]:
 		if float(g.get(sorte[0], 0.0)) > 0.0:
-			var montent := image(SolBrise.maillage(SolBrise.rideaux([], _zones, false)), _peinture(sorte[1]))
+			var montent := image(SolBrise.maillage(SolBrise.rideaux([], _contours, false)), _peinture(sorte[1]))
 			montent.material_override.render_priority = 2
 			_annonce.append(montent)
 	if int(g["etincelles"]) > 0:
@@ -546,6 +635,10 @@ func lever_des_blocs(places: Array, reglages: Dictionary) -> Array[MultiMeshInst
 
 ## Le plus de mètres jusqu'à un bord, parmi les zones qui contiennent [param point].
 func jusqu_au_bord(point: Vector3) -> float:
+	if not _entiers.is_empty():
+		var plat := Vector2(point.x, point.z)
+		var dedans := _entiers.any(func(piece: Array) -> bool: return Geometry2D.is_point_in_polygon(plat, piece[0]))
+		return float(_mesure.call(plat).x) * (1.0 if dedans else -1.0)
 	var mieux := -INF
 	for zone: Array in _zones:
 		var ici := INF
@@ -559,8 +652,7 @@ func jusqu_au_bord(point: Vector3) -> float:
 func _le_long_du_bord(nombre: int) -> PackedVector3Array:
 	var traits := []
 	var tour := 0.0
-	for zone: Array in _zones:
-		var coins := SolBrise.contour(zone)
+	for coins in _contours:
 		for i in coins.size():
 			var suivant := coins[(i + 1) % coins.size()]
 			traits.append([coins[i], suivant])
@@ -577,8 +669,8 @@ func _le_long_du_bord(nombre: int) -> PackedVector3Array:
 # Les angles des zones, l'une après l'autre.
 func _coins() -> PackedVector3Array:
 	var coins := PackedVector3Array()
-	for zone: Array in _zones:
-		for point in SolBrise.contour(zone):
+	for contour in _contours:
+		for point in contour:
 			coins.append(Vector3(point.x, 0.0, point.y))
 	return coins
 
@@ -594,6 +686,8 @@ func hauteur_ici(point: Vector3) -> float:
 # Là où une fente rejoint le bord, et aux angles : les pierres s'y arrachent.
 func _coins_du_bord() -> PackedVector3Array:
 	var coins := PackedVector3Array()
+	if not _entiers.is_empty():
+		return _coins()  # le bord est fait de leurs angles
 	for piece: Array in pieces:
 		for point: Vector2 in piece[0]:
 			var ici := Vector3(point.x, 0.0, point.y)
@@ -660,10 +754,14 @@ func _soulever(r: Dictionary, en_fumee: bool) -> void:
 
 # Dans un fil : rien ici ne touche à la scène.
 func _decouper(morceaux: Array) -> void:
-	var trouves := SolBrise.decouper(morceaux, fiche["morceau_m"])
-	_coupe = {"pieces": trouves, "nappe": SolBrise.nappe(trouves, AU_SOL)}
-	if fiche["casse"] or _travail()["leve_m"] > 0.0:
-		_coupe["blocs"] = SolBrise.blocs(trouves, epaisseur_du_sol, teinte_du_sol)
+	if _entiers.is_empty():
+		var trouves := SolBrise.decouper(morceaux, fiche["morceau_m"])
+		_coupe = {"pieces": trouves, "nappe": SolBrise.nappe(trouves, AU_SOL)}
+	else:
+		var gardes := _entiers if _garder_entiers else SolBrise.decouper(morceaux, fiche["morceau_m"])
+		_coupe = {"pieces": gardes, "nappe": SolBrise.nappe_entiere(gardes, AU_SOL, _contours)}
+	if _casse() or _travail()["leve_m"] > 0.0:
+		_coupe["blocs"] = SolBrise.blocs(_coupe["pieces"], epaisseur_du_sol, teinte_du_sol)
 
 
 func _attendre() -> void:
@@ -699,8 +797,18 @@ func _mesurer_la_zone() -> Dictionary:
 	var longs := PackedVector2Array()  # pour dessiner le long du contour
 	var tour := 0.0
 	var depart := INF
-	for i in _zones.size():
-		var contour := SolBrise.contour(_zones[i])
+	if not _entiers.is_empty():
+		for boucle in _contours:
+			for n in boucle.size():
+				tour += boucle[n].distance_to(boucle[(n + 1) % boucle.size()])
+				depart = minf(depart, Vector2(origine.x, origine.z).distance_to(Geometry2D.get_closest_point_to_segment(
+					Vector2(origine.x, origine.z), boucle[n], boucle[(n + 1) % boucle.size()])))
+		bords.resize(BORDS_MAX)
+		longs.resize(BORDS_MAX)
+		return {"nombre": 0, "bords": bords, "longs": longs, "tour_m": tour, "par_morceaux": true,
+			"depart_m": 0.0 if jusqu_au_bord(origine) > 0.0 or _contours.is_empty() else depart}
+	for i in _contours.size():
+		var contour := _contours[i]
 		tour = 0.0
 		for n in contour.size():
 			var vers := contour[(n + 1) % contour.size()] - contour[n]
@@ -715,7 +823,7 @@ func _mesurer_la_zone() -> Dictionary:
 	bords.resize(BORDS_MAX)
 	longs.resize(BORDS_MAX)
 	return {"nombre": nombre, "bords": bords, "longs": longs, "tour_m": tour,
-		"depart_m": depart if _zones.size() > 0 else 0.0}
+		"depart_m": depart if _contours.size() > 0 else 0.0}
 
 
 static func _jusqu_au_contour(contour: PackedVector2Array, point: Vector2) -> float:

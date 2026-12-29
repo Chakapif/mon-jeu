@@ -72,7 +72,7 @@ func _suivre(part: float) -> void:
 func _frapper() -> void:
 	for filets in _filets:
 		filets.visible = false
-	_bord = image(SolBrise.maillage(SolBrise.rideaux([], _zones, false)), matiere(BORD))
+	_bord = image(SolBrise.maillage(SolBrise.rideaux([], _contours, false)), matiere(BORD))
 	_bord.material_override.set_shader_parameter("dure_s", fiche["reste_s"])
 	_bord.visible = false
 
