@@ -1,0 +1,90 @@
+shader_type spatial;
+render_mode diffuse_lambert, specular_disabled;
+// Le sol d'un monde (terrain_monde.gd). matieres.png dit quelle matière va où : rouge = terre et
+// chemins, vert = roche, bleu = végétation, alpha = matière spéciale ; la base est partout ailleurs.
+// Les pentes prennent la roche toutes seules. Il couvre la moitié de l'écran : une matière absente
+// d'un point n'y est pas lue.
+uniform sampler2D masque : filter_linear_mipmap, repeat_disable, hint_default_black;
+uniform sampler2D base : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D terre : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roche : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D vegetation : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D speciale : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D base_relief : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D roche_relief : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform float base_taille = 4.0;       // m couverts par une image
+uniform float terre_taille = 4.0;
+uniform float roche_taille = 8.0;
+uniform float vegetation_taille = 4.0;
+uniform float speciale_taille = 4.0;
+uniform vec4 base_teinte = vec4(1.0);  // rouge, vert, bleu, part de couleur gardée
+uniform vec4 terre_teinte = vec4(1.0);
+uniform vec4 roche_teinte = vec4(1.0);
+uniform vec4 vegetation_teinte = vec4(1.0);
+uniform vec4 speciale_teinte = vec4(1.0);
+uniform vec2 coin;                     // x, z du bord nord-ouest
+uniform float largeur = 64.0;          // m
+uniform sampler2D teintes : filter_linear, repeat_disable;  // teinte de chaque région, 0,5 = neutre
+uniform float force_teintes = 0.0;
+uniform float pente_roche = 32.0;      // degrés : la roche nue commence là
+uniform float pente_fondu = 10.0;
+uniform float force_relief = 0.8;
+uniform float nuances = 0.3;           // grandes taches claires et sombres
+uniform float lueur = 0.12;            // part de la couleur gardée à l'ombre
+varying vec3 local;
+varying vec3 n_local;
+
+void vertex() {
+	local = VERTEX;
+	n_local = NORMAL;
+}
+
+vec3 teinter(vec3 c, vec4 t) {
+	return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, t.w) * t.rgb;
+}
+
+// Le grain de l'image décide du bord entre deux matières : pas de fondu gris.
+float bord(float poids, vec3 c) {
+	return smoothstep(0.35, 0.65, poids + (dot(c, vec3(0.333)) - 0.4) * 0.5);
+}
+
+void fragment() {
+	vec2 p = local.xz;
+	vec3 n = normalize(n_local);
+	vec4 m = texture(masque, (p - coin) / largeur);
+	float raide = smoothstep(pente_roche - pente_fondu, pente_roche + pente_fondu, degrees(acos(clamp(n.y, 0.0, 1.0))));
+	float r = max(m.g, raide);
+	vec3 col = teinter(texture(base, p / base_taille).rgb, base_teinte);
+	vec3 rel = texture(base_relief, p / base_taille).xyz * 2.0 - 1.0;
+	if (m.b > 0.02) {
+		vec3 c = texture(vegetation, p / vegetation_taille).rgb;
+		col = mix(col, teinter(c, vegetation_teinte), bord(m.b, c));
+	}
+	if (m.r > 0.02) {
+		vec3 c = texture(terre, p / terre_taille).rgb;
+		float k = bord(m.r, c);
+		col = mix(col, teinter(c, terre_teinte), k);
+		rel *= 1.0 - k * 0.5;
+	}
+	if (r > 0.02) {
+		// Sur une paroi, l'image se lit de côté : vue du dessus, elle s'étirerait.
+		vec2 q = mix(p, vec2(abs(n.x) > abs(n.z) ? local.z : local.x, -local.y), step(0.75, raide)) / roche_taille;
+		vec3 c = texture(roche, q).rgb;
+		float k = bord(r, c) * (1.0 - m.r);
+		col = mix(col, teinter(c, roche_teinte), k);
+		rel = mix(rel, texture(roche_relief, q).xyz * 2.0 - 1.0, k);
+	}
+	if (m.a > 0.02) {
+		vec3 c = texture(speciale, p / speciale_taille).rgb;
+		// Elle ne tient pas sur une paroi.
+		col = mix(col, teinter(c, speciale_teinte), bord(m.a, c) * (1.0 - raide * 0.85));
+	}
+	col *= mix(vec3(1.0), texture(teintes, (p - coin) / largeur).rgb * 2.0, force_teintes * (1.0 - m.a));
+	float tache = sin(p.x * 0.031 + sin(p.y * 0.023) * 2.0) * sin(p.y * 0.027 + sin(p.x * 0.019) * 2.0);
+	col *= 1.0 + tache * nuances;
+	ALBEDO = col;
+	EMISSION = col * lueur;
+	ROUGHNESS = 1.0;
+	vec3 relief_n = normalize(n + vec3(rel.x, 0.0, -rel.y) * force_relief);
+	NORMAL = normalize((VIEW_MATRIX * vec4(mat3(MODEL_MATRIX) * relief_n, 0.0)).xyz);
+}
