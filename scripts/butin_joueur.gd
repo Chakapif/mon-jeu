@@ -6,6 +6,7 @@ extends Node
 ## bref, même à côté, vide le plus proche du curseur. Dans le sac, le clic droit
 ## équipe ou boit.
 
+const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
@@ -25,7 +26,7 @@ var _donnees: Node  # l'autoload Joueur
 var _hud: CanvasLayer
 var _ciblage: Node
 var _messages: VBoxContainer
-var _appui := -1  # instant de l'appui droit, -1 sinon
+var _appui := Appui.new()  # durée de l'appui droit
 var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
 var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
@@ -67,7 +68,8 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_appui.avancer(delta)
 	if _joueur == null:
 		return
 	var corps := _corps_marques()
@@ -109,9 +111,15 @@ func message(texte: String, couleur := Color.WHITE) -> void:
 	ligne.create_tween().tween_callback(ligne.queue_free).set_delay(DUREE_MESSAGE)
 
 
+func _input(evenement: InputEvent) -> void:
+	if evenement is InputEventMouseMotion:
+		_appui.bouger(evenement.relative.length())
+
+
 # Ni le clic droit ni F ne sont marqués comme traités : la caméra, le ciblage
-# et le dialogue les reçoivent aussi. Le clic se juge à sa seule durée : la
-# souris peut bouger un peu (caméra) sans que la fouille soit perdue.
+# et le dialogue les reçoivent aussi. Le clic se juge à sa durée : la souris peut
+# bouger un peu (caméra) sans que la fouille soit perdue. Son chemin ne compte que
+# si l'image s'est figée : on ne sait plus si le bouton a été tenu.
 func _unhandled_input(evenement: InputEvent) -> void:
 	if evenement.is_action_pressed("fouiller"):
 		fouiller_autour()
@@ -120,12 +128,11 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	if clic.pressed:
-		_appui = Time.get_ticks_msec()
+		_appui.commencer()
 		_point_appui = clic.position
 		return
-	if _appui >= 0 and Time.get_ticks_msec() - _appui < int(Catalogue.reglages_butin()["appui_fouille_max_ms"]):
+	if _appui.bref(Catalogue.reglages_butin()["appui_fouille_max_ms"], Catalogue.reglage("souris_seuil_rotation_px")):
 		_sur_clic(_point_appui)
-	_appui = -1
 
 
 func a_portee(corps: Node3D) -> bool:
