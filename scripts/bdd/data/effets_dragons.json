@@ -2,7 +2,7 @@
 	"_lisez_moi": "Les effets des attaques de dragons (système « effets_dragons », carte d'essai seulement). Rien ici ne change une zone, un délai ou un dégât : seulement ce qu'on voit. « matieres » : une par dragon ; « sol » y règle ce que devient l'herbe (voir terre.gdshader et mottes.gdshader). « attaques » : une ligne par attaque, par-dessus sa matière. « morceau_m » : taille des mottes ; « levees » : part de celles qui se soulèvent ; « reste_s » : la trace s'efface. « vapeur » : bouffées si toute la zone était sur l'eau. Les nombres de grains sont à baisser d'abord si le jeu ralentit. Violet et noir : réservés au boss final. « lampes_en_tout » et « flammes_en_tout » : partagées entre tous les murs et flaques allumés. « jet » : bouffées autour du feu craché ; « rayon » : son cœur continu, largeur à la gueule et au sol (rayon, en mètres).",
 	"lampes_en_tout": 12,
 	"flammes_en_tout": 320,
-	"flammes_legeres": { "_": "Système « flammes_legeres », pour les flammes au sol. « part » de « flammes_par_point », plus larges de « elargit ». « seuil » : ce qui est plus pâle n'est pas peint. Entre les deux distances « loin_m », il en reste de moins en moins, jusqu'à « garde_loin ».", "part": 0.5, "elargit": 1.3, "seuil": 0.3, "loin_m": [14.0, 40.0], "garde_loin": 0.4 },
+	"flammes_legeres": { "_": "Système « flammes_legeres », pour les flammes au sol. « part » de « flammes_par_point », plus larges de « elargit ». « seuil » : l'opacité sous laquelle rien n'est peint. Entre les deux distances « loin_m », il en reste de moins en moins, jusqu'à « garde_loin ».", "part": 0.5, "elargit": 1.3, "seuil": 0.02, "loin_m": [14.0, 40.0], "garde_loin": 0.4 },
 	"matieres": {
 		"cethiel": {
 			"_": "Roche brune fendue par la braise.",

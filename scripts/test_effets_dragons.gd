@@ -421,7 +421,7 @@ func _flaque_variee() -> void:
 	arc.free()
 
 
-# Moins de flammes, découpées, mais aux mêmes endroits ; ce qui brûle ne change pas (_mur_de_feu).
+# Moins de flammes, mais aux mêmes endroits ; ce qui brûle ne change pas (_mur_de_feu).
 func _flammes_legeres() -> void:
 	var points := PackedVector3Array()
 	var bords := PackedVector3Array()
@@ -450,7 +450,7 @@ func _flammes_legeres() -> void:
 		shaders[legeres] = arc.allure._feux[2].material_override.shader.resource_path.get_file()
 		arc.free()
 	Catalogue.forcer_systeme("flammes_legeres", etait)
-	_verifier(shaders == {false: "flammes.gdshader", true: "flammes_decoupees.gdshader"}, "flammes légères : fondues, puis découpées")
+	_verifier(shaders == {false: "flammes.gdshader", true: "flammes_legeres.gdshader"}, "flammes légères : leur propre dessin")
 	_verifier(pieds[true].size() * 2 == pieds[false].size(), "flammes légères : %d au lieu de %d" % [pieds[true].size(), pieds[false].size()])
 
 
