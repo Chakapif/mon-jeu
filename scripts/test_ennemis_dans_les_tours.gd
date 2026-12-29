@@ -287,9 +287,15 @@ func _tester_les_vagues(lieux: Dictionary) -> void:
 		_poser(lieux[nom]["buts"].values()[-1])
 		var trouves: Array = range(40).map(func(_i: int) -> Variant: return vagues._lieu_libre(false)).filter(func(ou: Variant) -> bool: return ou != null)
 		var noeud: Node3D = lieux[nom]["noeud"]
-		var devant: Vector3 = noeud.get_children().filter(func(n: Node) -> bool: return n.has_method("devant"))[0].devant()
+		var batiment: Node3D = noeud.get_children().filter(func(n: Node) -> bool: return n.has_method("devant"))[0]
+		var devant: Vector3 = batiment.devant()
 		var loin := 0.0
 		for ou: Vector3 in trouves:
 			loin = maxf(loin, ou.distance_to(devant))
 		_verifier(trouves.size() > 5 and loin < 16.0 and trouves.all(func(ou: Vector3) -> bool: return noeud.to_local(ou).y < 3.0 and _navigation.mene_a(ou, lieux[nom]["buts"]["la salle"])),
 			"%s, héros sur le toit : %d places sur 40 essais, au sol, à %.0f m de la porte au plus, et de là on entre" % [nom, trouves.size(), loin])
+		# Un géant n'entre pas : il attend dehors, à sa distance de la porte. Dans la cour, il
+		# peut n'avoir aucune place : des petits viennent alors à la sienne (vagues.gd).
+		var gros: Array = range(40).map(func(_i: int) -> Variant: return vagues._lieu_d_un_gros(26.0)).filter(func(ou: Variant) -> bool: return ou != null)
+		_verifier(gros.all(func(ou: Vector3) -> bool: return not batiment.porte(ou) and Vector2(ou.x - devant.x, ou.z - devant.z).length() < 31.5),
+			"%s, héros sur le toit : %d places de géant sur 40 essais, toutes dehors, autour de la porte" % [nom, gros.size()])
