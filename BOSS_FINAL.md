@@ -73,7 +73,7 @@ Comme partout sur la carte d'essai : on perd tout, sauf le contenu du coffre per
 ### La durée
 **Environ 23 minutes bien jouées** : 11 contre le Sorcier, environ 2 par miniboss, et les trajets.
 
-💡 Bien joué, chacun des cinq duels contre le Sorcier dure environ **2 minutes** (de 1 min 40 à 2 min 20, mesuré avec un pilote automatique en équipement épique). Sa vie se règle avec `morceau_s`, dans `scripts/bdd/data/boss_final/ossature.json`.
+💡 Bien joué, chacun des cinq duels contre le Sorcier dure environ **2 minutes** (mesuré avec un pilote automatique en équipement épique, avant les dalles de 60 m : à refaire). Sa vie se règle avec `morceau_s`, dans `scripts/bdd/data/boss_final/ossature.json`.
 
 ## Les règles générales
 
@@ -282,7 +282,7 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 - Tout près du bord, tourné vers le vide, on ne perd presque rien. Au milieu, on en perd bien plus.
 
 ### Le sol disparaît : le cœur du combat
-**Chaque attaque de zone détruit le sol là où elle tombe, pour tout le combat.** C'est au joueur de choisir ce qu'il perd, par la place qu'il prend. À la fin du cinquième duel, il ne reste qu'environ **10 % du sol**.
+**Chaque attaque de zone détruit le sol là où elle tombe, pour tout le combat.** C'est au joueur de choisir ce qu'il perd, par la place qu'il prend. 💡 À la fin du cinquième duel, il devrait en rester entre un tiers, pour qui se place bien, et presque rien : c'est un calcul fait hors du jeu, à mesurer.
 
 - La zone se fixe à l'annonce, 2,5 s avant : on l'emmène exprès au bon endroit, puis on s'écarte. Tout ce qui est annoncé tombe, et rien d'autre.
 - Une zone qui tombe en partie sur un trou détruit moins de sol. Deux trous l'un au-dessus de l'autre ne coûtent qu'une place : c'est la stratégie à découvrir.
