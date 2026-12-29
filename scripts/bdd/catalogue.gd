@@ -413,8 +413,12 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 	var resultat: Array = []
 	for entree in entrees:
 		if typeof(entree) == TYPE_DICTIONARY and par_id.has(entree.get("id")):
-			entree = entree.duplicate()
-			entree.merge(par_id[entree["id"]], true)
+			if couche.begins_with(Monde.PREFIXE):  # un monde ne change qu'un champ, même au fond d'une fiche
+				entree = entree.duplicate(true)
+				Monde.superposer(entree, par_id[entree["id"]])
+			else:
+				entree = entree.duplicate()
+				entree.merge(par_id[entree["id"]], true)
 			par_id.erase(entree["id"])
 		resultat.append(entree)
 	for id in par_id:

@@ -16,7 +16,7 @@ const ATTENTE_CHEMINS := 180000  # ms
 const SANS_CHEMIN := ["lac", "epaves", "rapace", "portail_ys", "cascade", "forteresse"]
 
 ## Ce qu'on voit du départ : le lieu, et la hauteur de ce qui dépasse de son sol (m).
-const HORIZON := {"forteresse": 18.0, "arbre_monde": 70.0, "libre_nord": 1.0, "phare": 12.0}
+const HORIZON := {"forteresse": 18.0, "arbre_monde": 70.0, "libre_nord": 1.0, "colosse": 9.0}
 
 var _echecs := 0
 
@@ -85,6 +85,7 @@ func _controler_les_places(carte: Node) -> void:
 	for p: Vector3 in boss.circuit:
 		if Vector2(p.x - lac["x"], p.z - lac["z"]).length() > 75.0 or Monde.hauteur("nord", p.x, p.z) < fond or absf(p.y - Monde.hauteur("nord", p.x, p.z)) > 1.5:
 			fautes += 1
+			print("  hors circuit : ", p, ", sol à ", Monde.hauteur("nord", p.x, p.z))
 	_verifier(fautes == 0, "le circuit de Cethiel fait le tour du lac, sans nager (%d points sur %d en faute)" % [fautes, boss.circuit.size()])
 	var coffres := get_nodes_in_group("coffres")
 	print("coffres : ", coffres.map(func(c: Node3D) -> Vector3: return c.global_position.round()))
@@ -138,6 +139,7 @@ func _controler_la_harde(carte: Node) -> void:
 	while not harde.est_la() and Time.get_ticks_msec() - debut < 10000:
 		await process_frame
 	_verifier(harde.est_la(), "elle revient après")
+	_verifier(carte.get_node("Lieux/nornes").get_child_count() == 11, "onze pierres levées")
 	_verifier(get_nodes_in_group("lieux_portail").size() == 6 and get_nodes_in_group("lieux_gare").size() == 7, "six portails et sept arrêts du train")
 
 
@@ -155,18 +157,21 @@ func _controler_les_chemins(carte: Node) -> void:
 		if l["id"] in SANS_CHEMIN:
 			continue
 		var but := Vector3(l["x"], Monde.hauteur("nord", l["x"], l["z"]), l["z"])
-		var route: PackedVector3Array = chemins.chemin(depart, but)
+		var route: PackedVector3Array = chemins.chemin_complet(depart, but)
 		var longueur := 0.0
 		for i in range(1, route.size()):
 			longueur += route[i].distance_to(route[i - 1])
 		longs.append("%s %.0f s" % [l["id"], longueur / 10.0])
-		if route.is_empty() or Vector2(route[-1].x - but.x, route[-1].z - but.z).length() > 4.0:
+		# Au pied de ce qui est bâti en son milieu, sinon au milieu.
+		var pres: float = l.get("rayon_m", 9.0) if l.has("modele") else 4.0
+		if route.is_empty() or Vector2(route[-1].x - but.x, route[-1].z - but.z).length() > pres:
 			perdus.append("%s (à %.0f m)" % [l["id"], route[-1].distance_to(but) if not route.is_empty() else -1.0])
 	print("temps de course depuis le départ : ", ", ".join(longs))
 	_verifier(perdus.is_empty(), "tous les lieux se rejoignent à pied%s" % ("" if perdus.is_empty() else " — sauf " + ", ".join(perdus)))
 	var bloques: Array[String] = []
 	for poste: Dictionary in get_first_node_in_group("postes_ennemis").obtenir_postes():
-		if not chemins.mene_a(depart, poste["position"]):
+		var route: PackedVector3Array = chemins.chemin_complet(depart, poste["position"])
+		if route.is_empty() or route[-1].distance_to(poste["position"]) > 1.5:
 			bloques.append(str(poste["position"].round()))
 	_verifier(bloques.is_empty(), "tous les ennemis aussi%s" % ("" if bloques.is_empty() else " — sauf " + ", ".join(bloques)))
 

@@ -197,7 +197,7 @@ static func donnees(chemin: String) -> Dictionary:
 		return {}
 	var ici := DONNEES + ouvert + "/" + chemin.get_file()
 	if ouvert != "" and FileAccess.file_exists(ici):
-		_ajouter(communes, _lire(ouvert, chemin.get_file(), {}))
+		superposer(communes, _lire(ouvert, chemin.get_file(), {}))
 	return communes
 
 
@@ -216,10 +216,11 @@ static func etendue(sinon: Rect2) -> Rect2:
 	return Rect2(r.coin, Vector2.ONE * r.largeur())
 
 
-static func _ajouter(sous: Dictionary, dessus: Dictionary) -> void:
+## Ajoute [param dessus] à [param sous], champ par champ, aussi loin que vont les fiches.
+static func superposer(sous: Dictionary, dessus: Dictionary) -> void:
 	for cle in dessus:
 		if sous.get(cle) is Dictionary and dessus[cle] is Dictionary:
-			_ajouter(sous[cle], dessus[cle])
+			superposer(sous[cle], dessus[cle])
 		else:
 			sous[cle] = dessus[cle]
 
