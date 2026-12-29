@@ -74,6 +74,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
+| La gare et le train entre les deux cartes | pris dans le jeu |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
@@ -1014,13 +1015,13 @@ Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fe
 
 Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, puis charge en ligne droite : il bouscule le héros et les autres ennemis. Ensuite il reste sonné, longtemps s'il a percuté un mur : c'est le moment de le frapper. Deux archers tirent depuis la nacelle ; s'il meurt, ceux qui restent tombent avec lui, se relèvent et se battent à pied.
 
-- **Où** : Un seul, derrière le château, au sud-est.
+- **Où** : Un seul, à l'est du château, en terrain plat, loin de la gare.
 - **Comment l'essayer** : S'approcher à moins de 25 m. Sortir du couloir rouge avant la charge, puis frapper pendant qu'il est sonné. Le bouclier arrête la charge. Se placer devant un mur et s'écarter : il s'y cogne. Abattre les archers un par un à l'arc ou avec un sort : l'épée ne les atteint pas là-haut. F1, « Appeler un squelette », en fait venir un autre.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « elephants_guerre » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les postes dans scripts/bdd/data/elephants_guerre.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| où il est posé (m) | [] | [{ "x": 115.0, "z": 55.0, "cap_degres": -90.0 }] | `scripts/bdd/data/elephants_guerre.json` |
+| où il est posé (m) | [] | [{ "x": 178.0, "z": 40.0, "cap_degres": -90.0 }] | `scripts/bdd/data/elephants_guerre.json` |
 | temps pour sortir du couloir (s) | 1.5 | 1.5 | `scripts/bdd/data/pnjs.json` |
 | dégâts, en part de la vie | 0.4 | 0.4 | `scripts/bdd/data/pnjs.json` |
 | vitesse de marche (m/s) | 3 | 4.5 | `scripts/bdd/data/pnjs.json` |
@@ -1278,6 +1279,26 @@ Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l
 | Passeur : taille (m) | 3 | 3 | `scripts/bdd/data/gardiens_realistes.json` |
 | Ossuaire : taille (m) | 4 | 4 | `scripts/bdd/data/gardiens_realistes.json` |
 
+## La gare et le train entre les deux cartes
+
+**État** : pris dans le jeu (suivi : [#257](https://github.com/Chakapif/mon-jeu/issues/257))
+
+Une porte dans le mur sud du château, un quai, et un train à vapeur qui mène à l'autre carte. Le chauffeur prévient, et « Rester ici » est le choix par défaut. Pas d'écran noir : le train entre dans une galerie, la porte se ferme derrière lui, et la carte change pendant qu'on roule. Sur la carte d'essai, la voie est une boucle : la locomotive est toujours devant, à l'arrivée comme au départ. Sur la carte de jeu, c'est encore une impasse, et le train y repart en reculant. Chaque carte garde son personnage et sa partie. À bord, rien ne peut blesser. Le train ne part ni pendant une vague, ni dans les 5 secondes qui suivent un coup reçu.
+
+- **Où** : Au sud du château, sur les deux cartes : sortir par la nouvelle porte du mur sud. Sur la carte d'essai, le quai est à gauche, au sud-est du château ; sur la carte de jeu, droit devant.
+- **Comment l'essayer** : Clic droit sur le chauffeur, sur le quai, puis « Partir quand même ». Tant que le train n'est pas dans la galerie, Espace fait descendre en route, et le train revient tout seul à quai. Sur la carte de jeu, Espace ramène au quai. Le clic gauche ou droit tenu tourne la vue, même dans le tunnel. Si l'autre carte ne s'ouvre pas, le train revient à quai.
+- **Pour le mettre dans le jeu** : C'est fait : accord du game designer (issue 257). Reste à trancher : on arrive sur le quai, et non à l'endroit de la sauvegarde ; et la boucle, proposée pour la carte de jeu (recopier « trace », « train » et « decor » de essai/gare.json dans gare.json). Pour l'éteindre partout : "gare": false dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| où il mène, et ce que dit le chauffeur | [{ "carte": "essai", "nom": "La carte d\'essai", "texte": "Ce train mène à la carte d\'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d\'ici ne bouge pas, elle t\'attend sur le quai." }] | [{ "carte": "jeu", "nom": "La carte de jeu", "texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Celui-ci t\'attend sur le quai, rien n\'est mélangé." }] | `scripts/bdd/data/gare.json` |
+| la voie, le quai et l'endroit où l'on descend | { "boucle": false, "voie": [[104.5, 0.95, 34.0], [104.5, 0.95, 80.0], [104.5, 0.75, 100.0], [104.5, 0.3, 120.0], [104.5, 0.1, 138.0], [104.5, 0.25, 156.0], [104.5, 0.25, 198.0]], "milieu_au_quai_m": 14.0, "quai": { "x": [92.0, 101.9], "z": [36.0, 61.0], "haut_m": 1.5, "marches": "nord" }, "chauffeur": [100.6, 55.0], "chauffeur_cap_deg": -90.0, "descente": [100.0, 42.0] } | { "boucle": true, "voie": [[104.5, 0.35, 197.0], [104.5, 0.35, 145.0], [104.5, 0.55, 120.0], [104.5, 1.0, 100.0], [104.5, 1.1, 80.0], [104.5, 1.35, 57.0, 0.0, 0.0, 5.0, 0.0, -0.1, -7.18], [91.5, 0.45, 44.0, 7.18, 0.1, 0.0, 0.0, 0.0, 0.0], [80.0, 0.45, 44.0, 0.0, 0.0, 0.0, -7.18, 0.0, 0.0], [67.0, 1.… (la suite dans le fichier) | `scripts/bdd/data/gare.json` |
+| les voitures du train | { "rails": "res://assets/quaternius/train/rail.glb", "attelage_m": 0.0, "voitures": [{ "modele": "res://assets/quaternius/train/locomotive.glb", "echelle": 1.6, "tourne_deg": -90.0, "place_m": 5.8, "corps_m": [4.4, 5.6, 12.9], "roues": "*Wheel*", "cheminee": [0.0, 5.9, -5.2] }, { "modele": "res://assets/quaternius/train/wagon.glb", "echelle": 1.6, "tourne_deg": -90.0, "place_m": -6.6, "corps_m": [3.3, 2.3, 12.9], "roues": "*Wheel*", "plancher_m": 1.15, "coupe": { "piece": "Locomotive_Wagon*", "haut": 1.45 } }] } | { "ecartement_m": 1.3, "attelage_m": -0.1, "voitures": [{ "modele": "res://assets/gare/klamath.glb", "loin": "res://assets/gare/klamath-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "cheminee": [0.0, 3.2, -3.0] }, { "modele": "res://assets/gare/klamath-tender.glb", "loin": "res://assets/gare/klamath-tender-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0 }, { "modele": "res://assets/gare/wagon-1922.glb", "loin": "res://assets/gare/wagon-1922-loin.glb", "loin_m": 60.0, "echelle": 1.0, "tourne_deg": 90.0, "plancher_m": 1.05 }] } | `scripts/bdd/data/gare.json` |
+| les objets du quai | [{ "place": [92.4, 0.0, 37.0] }, { "place": [92.4, 0.0, 60.0] }] | [{ "modele": "res://assets/gare/halle_chaume.glb", "loin": "res://assets/gare/halle_chaume-loin.glb", "loin_m": 60.0, "place": [110.65, 0.0, 62.1], "cap_deg": 90.0, "lumiere": [2.6, 2.0, 0.0], "butees": [[0.0, 0.8, 2.55, 8.0, 1.6, 0.9], [0.0, 0.8, -2.55, 8.0, 1.6, 0.9], [0.0, 2.3, 1.75, 8.0, 1.4, 0.… (la suite dans le fichier) | `scripts/bdd/data/gare.json` |
+| vitesse du train (m/s) | 12 | 14 | `scripts/bdd/data/gare.json` |
+| temps passé dans le tunnel, au moins (s) | 6 | 6 | `scripts/bdd/data/gare.json` |
+| pas de départ après un coup reçu (s) | 5 | 5 | `scripts/bdd/data/gare.json` |
+
 ## Un géant au hasard dans les vagues
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
@@ -1382,7 +1403,7 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
-| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 2.0, "z": 74.0 }, { "x": 42.0, "z": -70.0 }, { "x": 82.0, "z": -22.0 }, { "x": -62.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 114.0, "z": 18.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
+| ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 2.0, "z": 74.0 }, { "x": 42.0, "z": -70.0 }, { "x": 82.0, "z": -22.0 }, { "x": -62.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 58.0, "z": 38.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 114.0, "z": 18.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 
 ## Le gros coup du porteur de hache
@@ -1769,7 +1790,7 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| où est le mur d'essai (m) | [] | [{ "x": 131.0, "y": 0.5, "z": 59.0, "cap_degres": -90.0 }] | `scripts/bdd/data/murs_cassables.json` |
+| où est le mur d'essai (m) | [] | [{ "x": 176.0, "y": -0.5, "z": 21.0, "cap_degres": 0.0 }] | `scripts/bdd/data/murs_cassables.json` |
 | coups pour percer | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
@@ -2536,7 +2557,7 @@ Les quatre tours du dôme sont en pierre sombre, avec une galerie de bois, un to
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Modèle, porte, torches et matières de la tour | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://scenes/chateau_nord/lueur_cristal.tscn" }, "rayon": 1.8, "interieur": { "battant": "res://assets/chateau_nord/battant.glb", "teinte_battant": [1.7, 1.6, 1.5], "torche": "res://scenes/chateau_nord/torche.tscn", "matieres": { "Dehors/Marches": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Fut": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Couloir": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Cadre": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Rond": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Couloir": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Escalier": { "matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres" } } } } | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://scenes/chateau_nord/lueur_cristal.tscn" }, "rayon": 1.8, "interieur": { "battant": "res://assets/chateau_nord/battant.glb", "teinte_battant": [1.7, 1.6, 1.5], "torche": "res://scenes/chateau_nord/torche.tscn", "matieres": { "Dehors/Marches": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Fut": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Couloir": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Murs/Cadre": { "material": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Rond": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Sol/Couloir": { "material_override": "res://assets/chateau_nord/pierre_sans_uv.tres" }, "Salle/Escalier": { "matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres" } } } } | `scripts/bdd/data/ambiance.json` |
+| Modèle, porte, torches et matières de la tour | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://sce… (la suite dans le fichier) | { "modele": "res://assets/chateau_nord/tour_du_dome.glb", "cristal": { "_eclat": "1 : normal ; 0.4 : sombre ; 2 : très vif. Veines, lueur sur les créneaux et halo ensemble.", "eclat": 1.0, "pulsation": 0.35, "pulsation_s": 6.0, "matiere": "res://assets/chateau_nord/cristal.tres", "lueur": "res://sce… (la suite dans le fichier) | `scripts/bdd/data/ambiance.json` |
 | Éclat du cristal (1 : normal ; 0.4 : sombre ; 2 : très vif) | 1 | 1 | `scripts/bdd/data/ambiance.json` |
 | Force de la respiration du cristal (0 : fixe), et sa durée (s) | 0.35 | 0.35 | `scripts/bdd/data/ambiance.json` |
 | Force du rayon qui monte au dôme (1 : comme les anciennes tours) | 1.8 | 1.8 | `scripts/bdd/data/ambiance.json` |
