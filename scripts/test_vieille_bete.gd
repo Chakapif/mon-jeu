@@ -101,7 +101,7 @@ func _sous_son_pied() -> void:
 		if perte > 0.0:
 			break
 	_joueur.set_physics_process(true)
-	_verifier(perte > 0.2 and perte < 0.8, "le héros aussi : %d %% de sa vie" % roundi(perte * 100.0))
+	_verifier(perte > 0.15 and perte < 0.26, "le héros aussi : %d %% de sa vie" % roundi(perte * 100.0))
 	_perso.restaurer_tout()
 
 
@@ -273,6 +273,8 @@ func _enfoncer() -> void:
 	await _images(300)
 	_verifier(_bete.global_position.distance_to(ou) < 0.1 and not _bete.lances[0].a_portee(), "elle ne bouge plus")
 	_verifier("lance enfoncée : 3" in _journal() and "elle est morte" in _journal(), "le journal garde tout")
+	_perso.restaurer_tout()  # sa chute l'a blessé, et elle se relève tout près
+	_perso.immortel = true  # sa mort rechargerait la carte pendant les six minutes du tour
 	Commandes.executer("/bete neuve")
 	await _images(60)
 	_verifier(_bete.humeur == _bete.Humeur.CALME and _bete._allure > 1.0, "/bete neuve : elle repart")
@@ -307,7 +309,6 @@ func _attendre(humeur: int) -> int:
 func _son_tour() -> void:
 	_joueur.get_node("VolPlane").arreter("test")
 	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
-	_perso.immortel = true  # sa mort rechargerait la carte pendant ces six minutes
 	_bete.placer(Vector3(_reglages["parcours"][0][0], 0.0, _reglages["parcours"][0][1]))
 	_bete._etape = 0
 	var debout: Array = _scene.find_children("Tree*", "StaticBody3D", true, false).filter(

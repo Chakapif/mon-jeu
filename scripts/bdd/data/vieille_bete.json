@@ -21,7 +21,7 @@
 	"recul_m": 3.0,
 	"part_de_l_ennemi": 1.0,
 	"part_du_gros": 0.15,
-	"part_du_heros": 0.6,
+	"part_du_heros": 0.25,
 	"premiere_secousse_s": 5.0,
 	"annonce_s": 1.1,
 	"secousse_s": 1.5,
