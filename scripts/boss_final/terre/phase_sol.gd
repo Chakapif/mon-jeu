@@ -27,10 +27,12 @@ const Corps := preload("res://scripts/boss_final/terre/corps_ver.gd")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const Sillon := preload("res://scripts/boss_final/terre/sillon.gd")
+const Monde := preload("res://scripts/boss_final/terre/monde/monde_terre.gd")
 ## Le bord de l'île : [modèle, taille, enfoncé de tant de mètres]. Des rochers, et de temps en
 ## temps ce qui reste d'une colonne.
 const BORD := [[RUINES + "rocher_a.glb", 1.5, 0.3], [RUINES + "rocher_b.glb", 1.4, 0.2], [RUINES + "colonne_basse.glb", 1.1, 0.0],
 	[RUINES + "rocher_c.glb", 2.4, 0.1], [RUINES + "rocher_a.glb", 1.1, 0.2], [RUINES + "tambour.glb", 1.1, -0.55], [RUINES + "rocher_b.glb", 1.8, 0.4]]
+const GROUPES := 11  # tas de rochers sur le bord
 const COLONNES := [RUINES + "colonne_a.glb", RUINES + "colonne_b.glb"]
 const HAUTEUR_TOUCHEE := 3.0
 const AU_SOL := 0.25  # plus haut, il est en l'air : ni trou ni sable
@@ -441,21 +443,7 @@ func _jaillir() -> void:
 func _creuser(centre: Vector3) -> void:
 	if a_plat(centre, global_position) > float(reglages["rayon_arene"]) - 1.0:
 		return
-	var rayon := float(reglages["trou_rayon"])
-	var noeud := Node3D.new()
-	add_child(noeud)
-	noeud.global_position = centre
-	var fond := Formes.rond(Color("0b0704"))
-	fond.scale = Vector3(rayon, 1.0, rayon)
-	noeud.add_child(fond)
-	var bord := TorusMesh.new()
-	bord.inner_radius = rayon * 0.92
-	bord.outer_radius = rayon * 1.2
-	bord.rings = 24
-	bord.ring_segments = 6
-	var levre := Formes.maille(bord, Formes.Chairs.a_plat("sable"))
-	levre.scale.y = 0.6
-	noeud.add_child(levre)
+	var noeud: Node3D = plateforme.monde.creuser(centre, float(reglages["trou_rayon"]))
 	trous.append({"centre": centre, "noeud": noeud})
 	if trous.size() > int(reglages["trous_max"]):
 		_reboucher(trous[0])
@@ -466,7 +454,8 @@ func _reboucher(trou: Dictionary) -> void:
 		if is_same(_tombes[joueur], trou):
 			return  # quelqu'un est dedans : sa colonne le rebouchera
 	trous.erase(trou)
-	trou["noeud"].queue_free()
+	if is_instance_valid(trou["noeud"]):
+		trou["noeud"].combler()
 
 
 func _surveiller_les_trous() -> void:
@@ -528,6 +517,7 @@ func _dresser(colonne: Dictionary) -> void:
 	var rang := colonnes.find(colonne)
 	var pierre := Formes.ruine(COLONNES[rang % COLONNES.size()])
 	pierre.rotation.y = rang * 1.7
+	Monde.ensabler(pierre)
 	Fondu.effacer_aussi(pierre)
 	noeud.add_child(pierre)
 	add_child(noeud)
@@ -660,23 +650,9 @@ func _construire_l_ile() -> void:
 	_ile.collision_mask = 0
 	_ile.add_child(collision)
 	_ile.position.y = -2.0
-	var plateau := CylinderMesh.new()
-	plateau.top_radius = rayon + 3.0
-	plateau.bottom_radius = rayon + 1.0
-	plateau.height = 4.0
-	plateau.radial_segments = 40
-	_ile.add_child(Formes.maille(plateau, Formes.Chairs.a_plat("sable")))
-	var racine := CylinderMesh.new()
-	racine.top_radius = rayon + 1.0
-	racine.bottom_radius = rayon * 0.2
-	racine.height = 14.0
-	racine.radial_segments = 20
-	var dessous := Formes.maille(racine, Formes.Chairs.a_plat("pierre"))
-	dessous.position.y = -9.0
-	_ile.add_child(dessous)
 	add_child(_ile)
-	# Le bord : des rochers qu'on voit, un mur haut qui n'arrête que les héros (on
-	# peut être lancé à 9 m).
+	# Le bord : le sable qui remonte (monde_terre.gd), des rochers, et un mur haut qui
+	# n'arrête que les héros (on peut être lancé à 9 m).
 	_murs = Node3D.new()
 	add_child(_murs)
 	var pans := 32
@@ -687,15 +663,7 @@ func _construire_l_ile() -> void:
 		mur.position = Vector3(sin(angle), 0.0, cos(angle)) * (rayon + 0.5) + Vector3.UP * hauteur / 2.0
 		mur.rotation.y = angle
 		_murs.add_child(mur)
-	for i in 26:
-		var angle := i * TAU / 26.0
-		var modele: Array = BORD[i % BORD.size()]
-		var rocher := Formes.ruine(modele[0])
-		rocher.position = Vector3(sin(angle) * (rayon + 1.9), -float(modele[2]), cos(angle) * (rayon + 1.9))
-		rocher.rotation.y = i * 2.4
-		rocher.scale = Vector3.ONE * float(modele[1]) * (0.9 + 0.12 * (i % 3))
-		Fondu.effacer_aussi(rocher)
-		add_child(rocher)
+	_poser_les_rochers(rayon)
 	_grains = CPUParticles3D.new()
 	_grains.emitting = false
 	_grains.amount = 160
@@ -711,3 +679,26 @@ func _construire_l_ile() -> void:
 	_brume = Formes.poussiere(rayon * 0.75, 40, 5.0)
 	_brume.position.y = 0.4
 	add_child(_brume)
+
+
+# Par groupes, jamais en rang : un gros, et les siens autour, à demi pris dans le sable.
+func _poser_les_rochers(rayon: float) -> void:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = 31
+	var rang := 0
+	for groupe in GROUPES:
+		var angle := (groupe + hasard.randf_range(-0.32, 0.32)) * TAU / GROUPES
+		for i in hasard.randi_range(1, 4):
+			var modele: Array = BORD[rang % BORD.size()]
+			rang += 1
+			var petit := 1.0 if i == 0 else hasard.randf_range(0.35, 0.7)
+			var la := angle + (0.0 if i == 0 else hasard.randf_range(0.03, 0.11) * (1.0 if i % 2 == 0 else -1.0))
+			var loin := rayon + 1.9 + hasard.randf_range(0.0, 1.0 if i == 0 else 3.2)
+			var taille := float(modele[1]) * petit * hasard.randf_range(0.9, 1.35)
+			var rocher := Formes.ruine(modele[0])
+			rocher.position = Vector3(sin(la) * loin, -float(modele[2]) - 0.22 * taille * hasard.randf(), cos(la) * loin)
+			rocher.rotation = Vector3(hasard.randf_range(-0.2, 0.2), hasard.randf() * TAU, hasard.randf_range(-0.2, 0.2))
+			rocher.scale = Vector3.ONE * taille
+			Monde.ensabler(rocher)
+			Fondu.effacer_aussi(rocher)
+			add_child(rocher)

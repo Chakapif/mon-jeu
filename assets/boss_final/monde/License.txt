@@ -1,0 +1,2 @@
+bruit.webp : fait pour ce jeu, par calcul (outils/monde/bruit.py), sans fichier venu d'ailleurs.
+Aucun crédit à citer. Rouge : masses douces ; vert : bouffées de nuage ; bleu : grain fin.

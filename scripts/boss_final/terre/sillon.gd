@@ -13,6 +13,7 @@ const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const FENTE := preload("res://scripts/boss_final/terre/fente_du_sable.gdshader")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
+const Monde := preload("res://scripts/boss_final/terre/monde/monde_terre.gd")
 const PAS_M := 0.5       # entre deux points de la trace
 const TALUS_M := 1.5     # demi-largeur du sable soulevé
 const FENTE_M := 0.28
@@ -36,15 +37,11 @@ var _brume: CPUParticles3D  # la poussière qu'elle traîne
 
 func preparer(reglages: Dictionary) -> void:
 	_reglages = reglages
-	var dome := SphereMesh.new()
-	dome.radius = 1.7
-	dome.height = 1.7
-	dome.is_hemisphere = true
-	_bosse = Formes.maille(dome, Formes.Chairs.a_plat("sable"))
+	_bosse = Formes.maille(Monde.bosse(1.7, 1.7), Monde.sable_simple())
 	_bosse.scale.z = 1.7
 	Fondu.effacer_aussi(_bosse, float(Formes.reglages()["ver"]["opacite_devant"]))
 	add_child(_bosse)
-	_sable = Formes.maille(ArrayMesh.new(), Formes.Chairs.a_plat("sable"))
+	_sable = Formes.maille(ArrayMesh.new(), Monde.sable_simple())
 	_fente = Formes.maille(ArrayMesh.new(), lueur())
 	for piece: MeshInstance3D in [_sable, _fente]:
 		piece.top_level = true

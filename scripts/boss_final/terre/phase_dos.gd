@@ -14,7 +14,7 @@ extends "res://scripts/boss_final/terre/phase_ver.gd"
 ##
 ## Comment ça tient sous un CharacterBody3D : les anneaux (AnimatableBody3D) ne se
 ## déplacent pas à plat, ils montent, descendent et ondulent. C'est le sable et la
-## tempête qui filent autour (sable_qui_file.gdshader). Un Ver qui avance pour de
+## tempête qui filent autour (monde/monde_terre.gd). Un Ver qui avance pour de
 ## bon laisse le héros derrière lui à chaque saut : player.gd refait sa vitesse à
 ## chaque image et oublie celle du sol qu'il vient de quitter.
 
@@ -26,7 +26,6 @@ signal ejecte(joueur: Node3D, ruade: String)
 const Noeud := preload("res://scripts/boss_final/terre/noeud_racines.gd")
 const Rodeo := preload("res://scripts/boss_final/terre/rodeo.gd")
 const PetitsVers := preload("res://scripts/boss_final/terre/petits_vers.gd")
-const SABLE_QUI_FILE := preload("res://scripts/boss_final/terre/sable_qui_file.gdshader")
 const TRONCONS := 3
 const RAYON_CORPS := 5.0
 ## Sous le dos, où commence la mer de sable.
@@ -84,7 +83,6 @@ func _ready() -> void:
 	petits_vers.preparer(self)
 	_tete = Formes.tete(RAYON_CORPS * 0.9, true)
 	add_child(_tete)
-	_creer_la_tempete()
 	_ranger()
 
 
@@ -618,40 +616,6 @@ func examen_fini(reussi: bool) -> void:
 	_porter_les_heros()
 
 
-# --- Le décor ------------------------------------------------------------------------------------------
-
-func _creer_la_tempete() -> void:
-	var rayon := float(reglages["rayon_piste"])
-	var mer := CylinderMesh.new()
-	mer.top_radius = rayon * 1.8
-	mer.bottom_radius = rayon * 1.8
-	mer.height = 0.1
-	mer.radial_segments = 48
-	mer.rings = 0
-	var sable := _filant(1.0, 14.0, 3.0)
-	var surface := Formes.maille(mer, sable)
-	surface.position.y = float(reglages["hauteur"]) - SABLE_SOUS_LE_DOS
-	add_child(surface)
-	for couche in 2:
-		var rideau := CylinderMesh.new()
-		rideau.top_radius = rayon * (1.45 + 0.3 * couche)
-		rideau.bottom_radius = rideau.top_radius
-		rideau.height = 60.0
-		rideau.radial_segments = 48
-		rideau.cap_top = false
-		rideau.cap_bottom = false
-		var mur := Formes.maille(rideau, _filant(0.55 if couche == 0 else 1.0, 26.0 - 8.0 * couche, 7.0))
-		mur.position.y = 22.0
-		mur.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mur)
-
-
-func _filant(opacite: float, allure: float, grain: float) -> ShaderMaterial:
-	var matiere := ShaderMaterial.new()
-	matiere.shader = SABLE_QUI_FILE
-	matiere.set_shader_parameter("teinte", Formes.couleur("sable"))
-	matiere.set_shader_parameter("opacite", opacite)
-	matiere.set_shader_parameter("allure", allure)
-	matiere.set_shader_parameter("rayon", float(reglages["rayon_piste"]))
-	matiere.set_shader_parameter("grain", grain)
-	return matiere
+## Où est la mer de sable, sous son dos (monde_terre.gd la dessine).
+func hauteur_du_sable() -> float:
+	return float(reglages["hauteur"]) - SABLE_SOUS_LE_DOS
