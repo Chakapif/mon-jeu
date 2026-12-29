@@ -655,21 +655,22 @@
 		"butin_table": [], "dialogue_id": "", "equipement": []
 	},
 	{
-		"id": "feux_fendeur", "nom": "Garde des feux, le fendeur", "famille": "draugr", "attitude": "hostile", "niveau": 9,
-		"description": "Garde le plus haut bûcher et fait la ronde. Il fend le sol tout droit devant lui, de loin. Corps provisoire, en attendant un archer réaliste.",
-		"modele": "res://assets/creatures/squelettes/chef-draugr.glb", "armes_dans_le_modele": true, "fumee": 1.0,
-		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "2H_Melee_Attack_Chop", "touche": "Hit_A", "mort": "Death_A"},
-		"points_de_vie": 200, "tient_s": 11.0, "degats": 14, "cadence_attaque": 2.4, "delai_impact": 0.8,
-		"portee_attaque": 2.6, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 5.0, "duree_reaction": 0.2,
+		"id": "feux_archer", "nom": "Garde des feux, l'archer", "famille": "draugr", "attitude": "hostile", "niveau": 9,
+		"description": "Garde le plus haut bûcher et fait la ronde. Il bande son arc longtemps, et sa flèche ouvre le sol tout droit.",
+		"modele": "res://assets/creatures/squelettes/squelette-archer.glb", "armes_dans_le_modele": true,
+		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "Tir_Arc", "touche": "Hit_A", "mort": "Death_A"},
+		"attaque": {"effet": "projectile", "vitesse_projectile": 16.0, "portee": 15.0, "modele": "res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf", "effet_visuel": ""},
+		"points_de_vie": 200, "tient_s": 11.0, "degats": 14, "cadence_attaque": 3.0, "delai_impact": 0.35, "distance_min": 6.0,
+		"portee_attaque": 12.0, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 5.0, "duree_reaction": 0.2,
 		"niveaux_donnes": 0, "experience_donnee": 40, "reapparition": 0.0, "duree_cadavre": 12.0,
 		"butin_table": [], "dialogue_id": "", "equipement": []
 	},
 	{
 		"id": "feux_souffleur", "nom": "Garde des feux, le souffleur", "famille": "draugr", "attitude": "hostile", "niveau": 9,
-		"description": "Garde un bûcher d'alarme. Son souffle de givre éteint les torches. Corps provisoire, en attendant un mage de givre réaliste.",
-		"modele": "res://assets/creatures/squelettes/brute-draugr.glb", "armes_dans_le_modele": true, "fumee": 1.0,
-		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "2H_Melee_Attack_Slice", "touche": "Hit_A", "mort": "Death_A"},
-		"points_de_vie": 200, "tient_s": 11.0, "degats": 12, "cadence_attaque": 2.6, "delai_impact": 0.7,
+		"description": "Garde un bûcher d'alarme. Son souffle de givre éteint les torches.",
+		"modele": "res://assets/creatures/squelettes/mage-draugr.glb", "armes_dans_le_modele": true, "fumee": 0.8,
+		"animations": {"repos": "Idle_Combat", "poursuite": "Running_A", "attaque": "Spellcast_Shoot", "touche": "Hit_A", "mort": "Death_A"},
+		"points_de_vie": 200, "tient_s": 11.0, "degats": 12, "cadence_attaque": 2.6, "delai_impact": 0.5,
 		"portee_attaque": 2.4, "distance_detection": 17.0, "distance_abandon": 24.0, "vitesse": 4.8, "duree_reaction": 0.2,
 		"niveaux_donnes": 0, "experience_donnee": 40, "reapparition": 0.0, "duree_cadavre": 12.0,
 		"butin_table": [], "dialogue_id": "", "equipement": []
