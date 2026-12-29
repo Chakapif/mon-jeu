@@ -45,7 +45,7 @@ func _lancer() -> void:
 	_bete.pas.connect(func(point: Vector3, touches: Array) -> void: _pas.append([point, touches]))
 	_ouvrir_le_journal()
 	await _images(int(float(_reglages["attente_s"]) * 60.0) + 10)
-	_verifier(_bete._dos != null and _bete.corde != null, "son corps est là : quatre jambes, un dos, une corde")
+	_verifier(_bete.dos != null and _bete.corde != null, "son corps est là : quatre jambes, un dos, une corde")
 
 	await _ses_pas()
 	await _sous_son_pied()

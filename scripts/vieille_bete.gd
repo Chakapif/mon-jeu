@@ -42,12 +42,13 @@ enum Humeur { CALME, RAIDIE, SECOUE, FUIT, AMIE, MORTE }
 ## Les quatre jambes : l'os du pied, l'os du genou.
 const JAMBES := {"ArPiedD": "ArBasD", "ArPiedG": "ArBasG", "AvPiedD": "AvBasD", "AvPiedG": "AvBasG"}
 const TRONC := "Corps"
-## Le dos, à l'échelle 1 : hauteur de la crête le long du corps, puis ce qu'on perd en
-## s'éloignant d'elle vers le flanc. Mesuré sur le modèle.
-const CRETE := [[-2.6, 4.2], [-2.2, 4.42], [-1.4, 4.7], [-0.6, 4.82], [0.6, 4.82], [1.4, 4.84], [2.1, 4.86], [2.5, 4.6]]
-const FLANC := [[0.0, 0.0], [0.4, 0.07], [0.8, 0.31], [1.2, 0.73], [1.45, 1.4]]
-const VENTRE := 2.4
-const NUQUE := Vector3(0.0, 5.0, 1.3)
+## Le dos, à l'échelle 1 : le long du corps, hauteur de la crête et demi-largeur, puis ce
+## qu'on perd en s'éloignant d'elle vers le flanc. Mesuré sur le modèle.
+const CRETE := [[-2.6, 3.7, 0.4], [-2.2, 4.15, 0.8], [-1.8, 4.38, 1.2], [-1.4, 4.6, 1.45], [-1.0, 4.74, 1.45],
+	[-0.2, 4.86, 1.45], [0.6, 4.81, 1.45], [1.2, 4.74, 1.2], [2.0, 4.72, 0.8]]
+const FLANC := [[0.0, 0.0], [0.4, 0.09], [0.8, 0.33], [1.2, 0.6], [1.45, 0.93]]
+const VENTRE := 2.0
+const NUQUE := Vector3(0.0, 4.95, 1.3)
 
 ## L'état des lances, gardé quand la carte se recharge (mort du héros, nouvelle manche).
 static var _souvenir: Array = []
@@ -65,7 +66,7 @@ var _modele: Node3D
 var _lecteur: AnimationPlayer
 var _squelette: Skeleton3D
 var _pieds := {}      # os -> {corps, leve, repos}
-var _dos: AnimatableBody3D
+var dos: AnimatableBody3D  # null tant que ses chemins ne sont pas comptés
 var _repos_du_tronc: Transform3D
 var _cap_voulu := 0.0
 var _allure := 0.0
@@ -269,7 +270,7 @@ func _mourir() -> void:
 
 func _montrer(oui: bool) -> void:
 	visible = oui
-	for corps: Node in _pieds.values().map(func(pied: Dictionary) -> Node: return pied["corps"]) + [_dos]:
+	for corps: Node in _pieds.values().map(func(pied: Dictionary) -> Node: return pied["corps"]) + [dos]:
 		corps.process_mode = Node.PROCESS_MODE_INHERIT if oui else Node.PROCESS_MODE_DISABLED
 
 
@@ -374,15 +375,15 @@ func _suivre_les_os() -> void:
 			pied["leve"] = false
 			if humeur != Humeur.MORTE:
 				_poser_le_pied(bas)
-	if _dos == null:
+	if dos == null:
 		return
-	var avant_lui := _dos.global_transform
-	_dos.global_transform = (_os(TRONC) * _repos_du_tronc.affine_inverse()).orthonormalized()
+	var avant_lui := dos.global_transform
+	dos.global_transform = (_os(TRONC) * _repos_du_tronc.affine_inverse()).orthonormalized()
 	# Au sol, Godot porte le héros. En plein saut, player.gd oublie la vitesse du dos : sans
 	# ceci, chaque saut le laisserait trois mètres en arrière.
 	for heros: CharacterBody3D in get_tree().get_nodes_in_group("joueur"):
 		if not heros.is_on_floor() and porte(heros):
-			heros.global_position = _dos.global_transform * (avant_lui.affine_inverse() * heros.global_position)
+			heros.global_position = dos.global_transform * (avant_lui.affine_inverse() * heros.global_position)
 
 
 # Le repère d'un os, dans le monde.
@@ -446,15 +447,12 @@ func _coucher_les_arbres() -> void:
 # --- Son corps ----------------------------------------------------------------------
 
 func _creer_le_modele() -> void:
-	var chemin: String = Array(reglages["modeles"]).filter(func(c: String) -> bool: return ResourceLoader.exists(c))[0]
-	_modele = (load(chemin) as PackedScene).instantiate()
+	_modele = (load(reglages["modele"]) as PackedScene).instantiate()
 	_modele.name = "Modele"
 	_modele.scale = Vector3.ONE * echelle
 	add_child(_modele)
-	for nom: String in reglages["sans"]:
-		var piece := _modele.find_child(nom, true, false) as Node3D
-		if piece != null:
-			piece.visible = false
+	for nom: String in reglages["matieres"]:
+		(_modele.find_child(nom, true, false) as MeshInstance3D).material_override = load(reglages["matieres"][nom])
 	_squelette = _modele.find_children("*", "Skeleton3D", true, false)[0]
 	_lecteur = _modele.find_children("*", "AnimationPlayer", true, false)[0]
 	_lecteur.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
@@ -476,13 +474,15 @@ func _creer_le_corps() -> void:
 	var points := PackedVector3Array()
 	for cran: Array in CRETE:
 		for ecart: Array in FLANC:
+			if ecart[0] > cran[2]:
+				break
 			for cote in [-1.0, 1.0]:
 				points.append(Vector3(ecart[0] * cote, cran[1] - ecart[1], cran[0]) * echelle)
-		points.append(Vector3(0.9, VENTRE, clampf(cran[0], -2.2, 1.6)) * echelle)
-		points.append(Vector3(-0.9, VENTRE, clampf(cran[0], -2.2, 1.6)) * echelle)
-	var dos := ConvexPolygonShape3D.new()
-	dos.points = points
-	_dos = _solide("Dos", dos)
+		points.append(Vector3(0.9, VENTRE, clampf(cran[0], -1.6, 1.6)) * echelle)
+		points.append(Vector3(-0.9, VENTRE, clampf(cran[0], -1.6, 1.6)) * echelle)
+	var enveloppe := ConvexPolygonShape3D.new()
+	enveloppe.points = points
+	dos = _solide("Dos", enveloppe)
 	corde = Corde.new()
 	corde.bete = self
 	add_child(corde)
@@ -493,7 +493,7 @@ func _creer_le_corps() -> void:
 		lance.bete = self
 		lance.position = Vector3(place[0], place[1], place[2]) * echelle
 		lance.rotation_degrees = Vector3(place[3], 0.0, place[4])
-		_dos.add_child(lance)
+		dos.add_child(lance)
 		lances.append(lance)
 	if _souvenir.size() == lances.size():
 		for i in lances.size():
@@ -540,7 +540,7 @@ func commande(arguments: PackedStringArray) -> String:
 	var heros := get_tree().get_first_node_in_group("joueur") as CharacterBody3D
 	if heros == null or not heros.get_node("CombatJoueur").est_vivant():
 		return "Pas maintenant."
-	if _dos == null:
+	if dos == null:
 		return "Elle arrive : redemande dans quelques secondes."
 	for lance in lances:
 		lance.lacher()

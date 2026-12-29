@@ -1,0 +1,18 @@
+La vieille bête (vieille_bete.glb et vieille_bete_peau.webp)
+Licence de ces fichiers : Creative Commons Attribution - Partage dans les mêmes
+conditions 4.0 (CC-BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+Elle ne concerne que ce dossier, pas le code du jeu.
+
+Forme de départ : l'éléphant d'Asie du jeu libre 0 A.D., par notre éléphant sauvage
+(assets/creatures/elephant_sauvage, voir sa License.txt).
+Auteur à citer : Wildfire Games, http://www.wildfiregames.com/
+Licence d'origine : CC-BY-SA 3.0, http://creativecommons.org/licenses/by-sa/3.0/
+Source : https://github.com/0ad/0ad, binaries/data/mods/public/art/meshes/skeletal/elephant_asian_male.dae
+
+cuir_relief.webp : relief du cuir « Leather007 » d'ambientCG (CC0),
+https://ambientcg.com/view?id=Leather007
+
+Crédit obligatoire, aussi dans le jeu distribué.
+
+Modifications : armure et tour enlevées, défenses cassées, peau éclaircie là où
+l'armure la couvrait, mousse et lichen (outils/elephant/vieillir.py).

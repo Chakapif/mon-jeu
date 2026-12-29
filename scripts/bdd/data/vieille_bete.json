@@ -1,14 +1,13 @@
 {
-	"_lisez_moi": "La vieille bête (système « vieille_bete ») : un éléphant « echelle » fois plus grand que nature, qui marche à « vitesse » m/s de point en point (« parcours », x et z), sans jamais entrer dans l'eau, un bâtiment ou un cercle « interdits » (le château, la voie du train…), ni passer « bord_m ». Seule, elle passe à plus de « evite_m » des ennemis ; dirigée ou en fuite, non. « modeles » : le premier qui existe ; « sans » : les morceaux qu'on n'y montre pas. Un pied écrase à moins de « pied_m » × l'échelle, et repousse jusqu'à « souffle » fois plus loin ; « part_ » : part de la vie perdue (ennemi, gros, héros), un bouclier n'y peut rien. Quelqu'un sur son dos : « premiere_secousse_s » s plus tard elle frémit « annonce_s » s, puis se secoue « secousse_s » s et jette à « jete_m » m qui ne tient pas une lance ; ensuite toutes les « entre_secousses_s » s, moitié plus long par lance arrachée. « lances » : x, y, z à l'échelle 1, puis inclinaison vers l'avant et de côté (degrés). « coups_par_lance » coups de « coup_s » s pour l'enfoncer, ou « arracher_s » s pour l'arracher. Lance au fond : elle fuit « fuite_s » s à « vitesse_fuite ». Au-delà de « nuque_z » (× l'échelle) vers la tête, le héros la dirige, une fois apaisée. Valeurs provisoires : le game designer tranche.",
-	"modeles": [
-		"res://assets/creatures/elephant_guerre/elephant_guerre.glb"
-	],
-	"sans": [
-		"NacelleBois"
-	],
+	"_lisez_moi": "La vieille bête (système « vieille_bete ») : un éléphant « echelle » fois plus grand que nature, qui marche à « vitesse » m/s de point en point (« parcours », x et z), sans jamais entrer dans l'eau, un bâtiment ou un cercle « interdits » (le château, la voie du train…), ni passer « bord_m ». Seule, elle passe à plus de « evite_m » des ennemis ; dirigée ou en fuite, non. « matieres » : la matière de chaque morceau du modèle. Un pied écrase à moins de « pied_m » × l'échelle, et repousse jusqu'à « souffle » fois plus loin ; « part_ » : part de la vie perdue (ennemi, gros, héros), un bouclier n'y peut rien. Quelqu'un sur son dos : « premiere_secousse_s » s plus tard elle frémit « annonce_s » s, puis se secoue « secousse_s » s et jette à « jete_m » m qui ne tient pas une lance ; ensuite toutes les « entre_secousses_s » s, moitié plus long par lance arrachée. « lances » : x, y, z à l'échelle 1, puis inclinaison vers l'avant et de côté (degrés). « coups_par_lance » coups de « coup_s » s pour l'enfoncer, ou « arracher_s » s pour l'arracher. Lance au fond : elle fuit « fuite_s » s à « vitesse_fuite ». Au-delà de « nuque_z » (× l'échelle) vers la tête, le héros la dirige, une fois apaisée. Valeurs provisoires : le game designer tranche.",
+	"modele": "res://assets/creatures/vieille_bete/vieille_bete.glb",
+	"matieres": {
+		"Elephant": "res://assets/creatures/vieille_bete/peau.tres",
+		"Defenses": "res://assets/creatures/vieille_bete/defenses.tres"
+	},
 	"echelle": 4.0,
 	"vitesse": 3.6,
-	"foulee_m_s": 2.1,
+	"foulee_m_s": 1.4,
 	"virage_deg_s": 11.0,
 	"vitesse_fuite": 8.0,
 	"virage_fuite_deg_s": 22.0,
@@ -30,9 +29,9 @@
 	"part_secousse": 0.08,
 	"jete_m": 9.0,
 	"lances": [
-		[0.55, 4.6, 1.05, -14.0, -10.0],
-		[-0.6, 4.58, -0.45, -8.0, 14.0],
-		[0.45, 4.5, -1.75, 12.0, -8.0]
+		[0.55, 4.58, 1.05, -14.0, -10.0],
+		[-0.6, 4.62, -0.45, -8.0, 14.0],
+		[0.45, 4.32, -1.75, 12.0, -8.0]
 	],
 	"lance_portee_m": 2.4,
 	"coups_par_lance": 4,
