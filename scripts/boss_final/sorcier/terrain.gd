@@ -381,8 +381,8 @@ func _arche_la_plus_proche(ici: Vector3) -> String:
 	return choisie
 
 
-## Le sol protégé d'une arche ne tombe pas, mais n'abrite personne : ce qui aurait dû l'y
-## faire tomber le pousse dans le vide juste à côté.
+## Pris dans une zone qui fait tomber : poussé là où il n'y a plus de sol. Le sol protégé d'une
+## arche, lui, ne tombe pas, mais n'abrite personne : on est poussé dans le vide juste à côté.
 func pousser_dans_le_vide(joueur: CharacterBody3D) -> void:
 	for loin: float in [1.0, 2.0, 3.0, 4.0, 5.0]:
 		for i in 16:
