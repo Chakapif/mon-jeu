@@ -174,15 +174,15 @@ func _rangee(ligne: Dictionary, cochee: bool) -> HBoxContainer:
 	texte.name = "Texte"
 	texte.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rangee.add_child(texte)
-	var lieu = fiche.get("lieu")
-	if lieu is Array and lieu.size() == 3:
+	if not ligne["lieu"].is_empty() or ligne["commande"] != "":
 		var aller := Button.new()
 		aller.name = "Aller"
 		aller.text = "Y aller"
 		aller.focus_mode = Control.FOCUS_NONE
 		aller.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		aller.add_theme_font_size_override("font_size", 12)
-		aller.pressed.connect(y_aller.bind(Vector3(lieu[0], lieu[1], lieu[2])))
+		aller.tooltip_text = ligne["commande"]
+		aller.pressed.connect(essayer.bind(ligne))
 		rangee.add_child(aller)
 	return rangee
 
@@ -233,6 +233,18 @@ func _montrer() -> void:
 		add_to_group(GROUPE)
 	elif is_in_group(GROUPE):
 		remove_from_group(GROUPE)
+
+
+## Le bouton d'une ligne : le lieu d'abord, puis la commande, par le registre.
+func essayer(ligne: Dictionary) -> void:
+	var lieu: Array = ligne["lieu"]
+	if not lieu.is_empty():
+		y_aller(Vector3(lieu[0], lieu[1], lieu[2]))
+	if ligne["commande"] == "":
+		return
+	var chat := get_tree().get_first_node_in_group("terminal")
+	if chat != null:
+		chat.lancer(ligne["commande"], "bouton « Y aller »")
 
 
 ## Le portail : pose le joueur au point demandé.

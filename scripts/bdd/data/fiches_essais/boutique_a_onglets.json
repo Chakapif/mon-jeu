@@ -4,6 +4,7 @@
 	"description": "Chez un marchand, deux onglets. « Acheter » range les pièces par emplacement, comme les récompenses de Maëlle, avec ce qui est porté en face et le prix à droite ; les potions et le reste ont leur rubrique. Un bord vert marque ce qui vaut mieux que la pièce portée, un prix en rouge ce qui est trop cher. « Vendre » montre le sac, et à côté ce qu'on peut racheter. Les pièces du joueur se lisent dans les deux. Le fond est plein : rien ne se lit au travers.",
 	"ou": "Chez n'importe quel marchand de la carte d'essai.",
 	"lieu": null,
+	"commande": "/lieu marche",
 	"comment": "Clic droit sur Gaspard, un clic sur une ligne pour acheter ; onglet « Vendre », clic droit sur une case du sac.",
 	"trace": "\\[fenetre\\] ouverte : marchand",
 	"reglages": [

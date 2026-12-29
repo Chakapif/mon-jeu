@@ -4,6 +4,7 @@
 	"description": "Quand le héros a un mur dans le dos, la caméra n'entre plus dans sa tête : elle monte au-dessus de lui, peu à peu, et regarde un peu plus bas. Dès qu'il y a de la place, elle revient derrière lui. Sous un plafond bas, elle reste dessous. Elle ne tourne jamais toute seule à gauche ou à droite pour ça.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/lieu porte",
 	"comment": "Coller le dos du héros à un mur du château, puis avancer.",
 	"trace": "\\[camera\\] dos au mur : ",
 	"reglages": [

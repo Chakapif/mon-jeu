@@ -4,6 +4,7 @@
 	"description": "La terre soulevée par un coup, un choc ou une chute est de la vraie poussière, éclairée comme le décor, à la place des boules orange unies. Elle s'étale au même endroit. Aucune règle ne change.",
 	"ou": "Partout sur la carte d'essai : chocs des boss, des gardiens et des dragons, météores, sorts du héros, ennemis projetés.",
 	"lieu": null,
+	"commande": "/ennemis_appeler squelette_hache",
 	"comment": "Projeter un squelette avec 1, ou écrire /infernal au terminal. F1 l'éteint, pour comparer.",
 	"trace": "\\[reglage\\] Système « vraie_poussiere »",
 	"reglages": [],

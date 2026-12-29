@@ -4,6 +4,7 @@
 	"description": "Un ennemi normal est réglé pour un équipement complet peu commun de ton niveau, un boss ou un gardien pour un rare, le Sorcier pour un épique. Mieux équipé, on gagne plus vite et on tient plus longtemps ; moins bien, c'est l'inverse. Dans une vague, où ils frappent à plusieurs, chaque squelette frappe moins fort.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/ennemis_appeler squelette_guerrier",
 	"comment": "Affronter un squelette, puis Cethiel, avec une arme et une armure différentes.",
 	"trace": "réglée pour un équipement",
 	"reglages": [

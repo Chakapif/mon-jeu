@@ -4,6 +4,7 @@
 	"description": "Le sorcier qui ouvre les portails devient le roi déchu : une armure noire bordée de violet, une couronne brisée, une cape et une épée. Il fait les mêmes choses, aux mêmes endroits et aussi longtemps qu'avant ; il est seulement plus grand, surtout au lac, à côté de Cethiel.",
 	"ou": "Au bord du lac, à l'arrivée de Cethiel, et sur chaque île volante, à l'arrivée de son monstre.",
 	"lieu": null,
+	"commande": "/lieu sorcier",
 	"comment": "Écrire /vague 10 dans le terminal (Entrée) et aller vers le lac, ou se poser sur une île volante. Pour comparer avec l'ancien : F1, décocher « Le roi déchu ouvre les portails ».",
 	"trace": "\\[sorcier\\] le roi déchu",
 	"reglages": [

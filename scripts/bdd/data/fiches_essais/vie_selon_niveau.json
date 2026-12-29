@@ -4,6 +4,7 @@
 	"description": "La vie des boss et des gardiens suit le niveau du héros, pour que les combats gardent leur durée.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/cethiel",
 	"comment": "Affronter Cethiel à deux niveaux différents.",
 	"trace": "-> dragon_\\w+#",
 	"reglages": [
