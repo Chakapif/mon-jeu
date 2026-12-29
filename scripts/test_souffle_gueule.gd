@@ -30,11 +30,14 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
 	Catalogue.forcer_systeme("duel_dragons", false)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
-	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
-	for i in 900:
-		await process_frame
-		if current_scene != null and get_first_node_in_group("boss") != null:
-			break
+	var carte: Node3D = load(Cartes.CARTES["essai"]["scene"]).instantiate()
+	# Sans l'évènement de la manche 10, qui garde Cethiel endormie en coulisses.
+	for nom in ["EvenementManche", "BulleEnnemis", "Ennemis"]:
+		var noeud := carte.find_child(nom, true, false)
+		if noeud != null:
+			noeud.free()
+	root.add_child(carte)
+	current_scene = carte
 	await _images(20)
 	_boss = get_first_node_in_group("boss")
 	for nom: String in CORPS:
