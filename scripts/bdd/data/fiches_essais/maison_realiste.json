@@ -12,7 +12,7 @@
 		{"nom": "Images des matières et leur taille (m)", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "matieres"}
 	],
 	"etat": "jouable",
-	"issue": 0,
+	"issue": 319,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « maison_realiste » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json, avec \"construction\".",
 	"noeud": "",
 	"systeme": "maison_realiste"

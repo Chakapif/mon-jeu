@@ -11,7 +11,7 @@
 		{"nom": "Taille du canon (refaire ensuite les modèles)", "fichier": "outils/canon/fabriquer_canon.py", "cle": "LARGE, HAUT, LONG"}
 	],
 	"etat": "jouable",
-	"issue": 0,
+	"issue": 123,
 	"passer_au_jeu": "Ajouter \"jeu\" ou \"jeanzantest\" à la ligne « canon_realiste » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans les réglages de cette carte.",
 	"noeud": "Canon",
 	"systeme": "canon_realiste"
