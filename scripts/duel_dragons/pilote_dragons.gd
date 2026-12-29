@@ -83,6 +83,11 @@ func _zones() -> Array:
 		zones.append(["griffes %d" % _duel._griffes._zone.get_instance_id(), func(p: Vector3) -> bool:
 			return boss.distance_bord(p) < float(griffes.reglages["portee_m"]) + MARGE \
 					and _ecart(p) < float(griffes.reglages["angle_deg"]) / 2.0 + 8.0, _duel._griffes._annonce])
+	for porteur: Node3D in [boss, _duel.combat.cible]:
+		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
+		if runes != null and runes.salve_en_cours():
+			zones.append(["runes %s" % runes._but, func(p: Vector3) -> bool:
+				return Bulle.distance_a_plat(p, runes._but) < float(runes._reglages["rayon_m"]) + MARGE, runes._salve_dans])
 	var salve: Node = boss._salve
 	for i in range(salve._impacts, salve.zones.size()):
 		var centre: Vector3 = salve.zones[i]
