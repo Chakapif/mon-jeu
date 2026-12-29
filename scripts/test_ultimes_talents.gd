@@ -26,9 +26,9 @@ func _lancer() -> void:
 	print("=== Les sorts de l'arbre : les coups ultimes ===")
 	root.get_node("Joueur").coup_donne.connect(_compter)
 	await _derouler(FICHE_ULTIMES, 4, [["jeu", _nulle_part_ailleurs], ["jeanzantest", _nulle_part_ailleurs],
-		["donnees", _les_talents], ["geant", _geant], ["fleches", _pluie_de_fleches], ["pendant", _pendant_les_fleches], ["coupee", _la_rafale_coupee],
+		["donnees", _les_talents], ["geant", _geant], ["fleches", _pluie_de_fleches], ["pendant", _pendant_les_fleches],
 		["meteores", _pluie_de_meteores], ["cercle", _le_cercle], ["mort", _mort_en_plein_ultime], ["puissance", _puissance],
-		["groupe", _contre_un_groupe], ["reste", _plus_rien]])
+		["groupe", _contre_un_groupe], ["coupee", _la_rafale_coupee], ["quittee", _la_carte_quittee], ["reste", _plus_rien]])
 
 
 func _compter(cible: Node3D, sort: String, _voulu: int, _pris: int, _evite: String, _critique: bool) -> void:
@@ -153,7 +153,7 @@ func _pluie_de_fleches() -> void:
 			"100 de mana, 90 s d'attente")
 		await _secondes(0.5)
 		_verifier(_des_talents.ultimes._zone.is_empty() and _des_talents.ultimes._effets_reels() != null, "rien n'est peint au sol : l'éventail se lit aux flèches")
-		var flots := _joueur.get_parent().find_children("FlotDeFleches*", "", false, false)
+		var flots := _joueur.get_parent().find_children("FlotDeFleches*", "", false, false).filter(func(f: Node) -> bool: return f._fin == INF)
 		_verifier(flots.size() == 1 and flots[0]._rang >= 6, "le flot part de son arc (%d flèches en 0,5 s)" % (flots[0]._rang + 1 if not flots.is_empty() else 0))
 		_verifier(_une_seule_ligne(flots), "aucune ne vient du ciel : toutes partent de lui, à hauteur d'homme")
 		_verifier(_en_rafale(), "son bras tire en boucle")
@@ -179,7 +179,7 @@ func _une_seule_ligne(flots: Array) -> bool:
 
 func _en_rafale() -> bool:
 	var arbre: Node = _joueur.get_node("ArbreAnimation")
-	return arbre._fin_geste > 0.0 and String(arbre._geste.animation).ends_with("Rafale_Arc")
+	return arbre.active and arbre._fin_geste > 0.0 and String(arbre._geste.animation).ends_with("Rafale_Arc")
 
 
 func _pendant_les_fleches() -> void:
@@ -251,12 +251,19 @@ func _la_rafale_coupee() -> void:
 	var rang: int = flots[0]._rang if not flots.is_empty() else -1
 	_verifier(_ultime() == "" and _combat.regard_tenu == Vector3.ZERO, "mort : la rafale s'arrête")
 	await _secondes(0.7)
+	if not is_instance_valid(monde):  # la mort a déjà rouvert la carte : rien ne reste
+		_scene = null
+		return
 	flots = monde.find_children("FlotDeFleches*", "", false, false)
 	_verifier(_recus(vise, "pluie_fleches_elfe") == recus and flots.all(func(f: Node) -> bool: return f._rang == rang), "plus une flèche ne part après sa mort")
 	_verifier(not _en_rafale(), "ni son geste")
 	await _secondes(3.0)
-	_verifier(monde.find_children("FlotDeFleches*", "", false, false).is_empty(), "et les flèches plantées s'effacent")
+	_verifier(not is_instance_valid(monde) or monde.find_children("FlotDeFleches*", "", false, false).is_empty(), "et les flèches plantées s'effacent")
+	_scene = null  # sa mort peut rouvrir la carte : la partie suivante la reprend à neuf
 
+
+func _la_carte_quittee() -> void:
+	print("-- La carte quittée en pleine rafale --")
 	await _armer("arc")
 	_combat.lancer("pluie_fleches_elfe")
 	await _secondes(0.4)
@@ -352,7 +359,8 @@ func _puissance() -> void:
 		await _armer(cas[0])
 		var vise := _poser(_face_a_lui(cas[2]))
 		await _images(5)
-		var normal := await _en_attaquant(vise, 12.0, cas[4]) / 12.0
+		var sorts: Array = cas[4].filter(func(id: String) -> bool: return _donnees.personnage.sorts.connait(id))
+		var normal: float = await _en_attaquant(vise, 12.0, sorts) / 12.0
 		_combat.get_node("CoupAutomatique").engagee = false
 		await _secondes(1.5)
 		_combat._recharges.clear()
@@ -361,9 +369,9 @@ func _puissance() -> void:
 		_combat.lancer(cas[1])
 		var gagne := 0.0
 		if cas[1] == "geant_chevalier":
-			gagne = await _en_attaquant(vise, 10.0, cas[4]) - normal * 10.0
+			gagne = await _en_attaquant(vise, 10.0, sorts) - normal * 10.0
 		else:
-			await _secondes(cas[3])
+			await _tenir_en_place(vise, cas[3])
 			gagne = _perdus(vise) - avant
 		var fiche := Catalogue.obtenir_capacite(cas[1])
 		print("MESURE %s : attaques normales %.0f par seconde ; coup ultime %.0f en %.1f s, soit %.0f par seconde ; il vaut %.1f s d'attaques normales" % [
@@ -378,6 +386,7 @@ func _en_attaquant(vise: Node3D, secondes: float, sorts: Array) -> float:
 	_joueur.get_node("Ciblage").choisir(vise)
 	_combat.get_node("CoupAutomatique").engagee = true
 	var avant := _perdus(vise)
+	var place := vise.global_position
 	for i in roundi(secondes * 60.0):
 		if i % 60 == 0:
 			_combat.stats.restaurer_mana(1000)
@@ -386,7 +395,16 @@ func _en_attaquant(vise: Node3D, secondes: float, sorts: Array) -> float:
 				if _combat.recharge_restante(id) <= 0.0 and _combat.lancer(id):
 					break
 		await physics_frame
+		vise.global_position = place
 	return float(_perdus(vise) - avant)
+
+
+# Un coup lourd la pousse : sans cela, elle sortirait de portée en trois coups.
+func _tenir_en_place(vise: Node3D, secondes: float) -> void:
+	var place := vise.global_position
+	for i in roundi(secondes * 60.0):
+		await physics_frame
+		vise.global_position = place
 
 
 # La cible choisie prend tout ; les autres, une part, et tous ensemble pas plus que la limite.
