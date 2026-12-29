@@ -41,6 +41,7 @@ func _lancer() -> void:
 	await _chacun()
 	_les_refus()
 	_monde.free()
+	await _le_corps_du_combat()
 	for carte: String in ["", "jeanzantest"]:
 		Catalogue.choisir_reglages(carte)
 		_verifier(not Catalogue.systeme_actif("actions_essai"), "carte « %s » : éteinte" % (carte if carte != "" else "jeu"))
@@ -135,3 +136,26 @@ func _les_refus() -> void:
 	_verifier(_montres().is_empty(), "rien n'est posé")
 	_verifier(not Commandes.change_la_partie("montrer"), "elle ne change pas la partie")
 	_verifier("Rien n'était montré" in Commandes.executer("/montrer rien"), "/montrer rien sans rien : elle le dit")
+
+
+# Sur la vraie carte d'essai : ce qu'on montre est ce qu'on combat.
+func _le_corps_du_combat() -> void:
+	print("--- le corps du combat")
+	change_scene_to_file("res://scenes/essai.tscn")
+	for i in 90:
+		await physics_frame
+	var boss: Node3D = current_scene.get_node("Essais/BossDragon/BossDragon")
+	var volant: Node3D = current_scene.get_node("Essais/DragonVolant")
+	var attendus := [boss.modele_racine.get_child(0), volant._animation.owner]
+	Commandes.executer("/montrer cethiel vorndrak")
+	await physics_frame
+	var corps := _montres()
+	_verifier(corps.size() == 2, "les deux dragons sont posés")
+	for i in mini(corps.size(), 2):
+		var vrai: Node3D = attendus[i]
+		_verifier(corps[i].scene_file_path == vrai.scene_file_path, "%s : le même corps que dans le combat, %s" % [["Cethiel", "Vorndrak"][i], corps[i].scene_file_path.get_file()])
+		_verifier(is_equal_approx(corps[i].global_basis.get_scale().x, vrai.global_basis.get_scale().x), "à la même taille")
+		_verifier(corps[i].find_children("*", "AnimationPlayer", true, false)[0].is_playing(), "il respire")
+		_verifier(corps[i].get_world_3d() == vrai.get_world_3d() and absf(corps[i].global_position.y - current_scene.get_node("Player").global_position.y) < 25.0, "près du sol, au niveau du héros")
+	Commandes.executer("/montrer rien")
+	current_scene.free()

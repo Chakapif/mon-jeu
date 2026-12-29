@@ -8,6 +8,8 @@ extends Node3D
 ## Ce ne sont que des corps à voir : ni vie, ni attaque, ni collision, dans aucun groupe
 ## du combat. Rien n'est enregistré ; ils partent avec la carte.
 ## La liste est fermée : data/montrer.json. Déclaré par actions_essai.gd.
+## Un boss est montré dans le corps qu'il a en ce moment sur la carte (« noeud ») : même
+## fichier, même taille. S'il n'y est plus, le premier fichier présent de sa liste.
 
 const Mots := preload("res://scripts/mots_proches.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -127,13 +129,33 @@ func _poser(fiche: Dictionary, geste: String) -> Dictionary:
 		fait.scale = Vector3.ONE * float(fiche["echelle"])
 		add_child(fait)
 		return {"corps": fait, "dit": ""}
-	for version: Dictionary in fiche["modeles"]:
+	var versions: Array = fiche["modeles"]
+	var vrai := _corps_du_jeu(fiche)
+	if not vrai.is_empty():
+		versions = [vrai] + versions
+	for version: Dictionary in versions:
 		if ResourceLoader.exists(version["fichier"]):
 			var corps: Node3D = (load(version["fichier"]) as PackedScene).instantiate()
-			corps.scale *= float(version.get("echelle", 1.0))
+			corps.scale = Vector3.ONE * float(version.get("echelle", 1.0))
 			add_child(corps)
 			return {"corps": corps, "monte_m": version.get("monte_m", 0.0),
 				"dit": _jouer(corps, version.get("gestes", {}), geste)}
+	return {}
+
+
+# Le corps que ce boss a vraiment sur la carte, avec ses gestes si on les connaît ; {} s'il
+# n'y est pas.
+func _corps_du_jeu(fiche: Dictionary) -> Dictionary:
+	var porteur := get_parent().get_node_or_null(fiche.get("noeud", ""))
+	if porteur == null:
+		return {}
+	for corps: Node3D in porteur.find_children("*", "Node3D", true, false):
+		if corps.scene_file_path != "" and not corps.find_children("*", "Skeleton3D", true, false).is_empty():
+			var vrai := {"fichier": corps.scene_file_path, "echelle": corps.global_basis.get_scale().x}
+			for connue: Dictionary in fiche["modeles"]:
+				if connue["fichier"] == vrai["fichier"]:
+					vrai.merge(connue)  # sans remplacer sa taille
+			return vrai
 	return {}
 
 

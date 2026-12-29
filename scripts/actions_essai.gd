@@ -9,10 +9,10 @@ extends RefCounted
 ## (data/systemes.json), éteint sur la carte de jeu : elles y refusent tout.
 
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Montrer := preload("res://scripts/montrer.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
-const Montrer := preload("res://scripts/montrer.gd")
 const SYSTEME := "actions_essai"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -89,6 +89,13 @@ static func declarer(arbre: SceneTree) -> void:
 	_ajouter(arbre, "essai_retirer", "enlève une ligne de la liste « à tester »",
 		_liste.bind(func(liste: Node, recus: Dictionary) -> Dictionary: return liste.retirer(recus["id"])), {
 		"id": texte.call("telle que « essais_lire » le donne")}, HORS_PARTIE)
+
+
+static func _montrer_un_modele(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var noms := ["modele", "avec", "avec2", "avec3"].map(func(cle: String) -> String: return recus[cle]).filter(
+		func(nom: String) -> bool: return nom.strip_edges() != "")
+	var fait := Montrer.commande(_corps(arbre), noms, recus["geste"].to_lower())
+	return Commandes.reponse(fait["ok"], fait["texte"])
 
 
 static func _regle(type: String, description: String, bornes := {}, defaut = null) -> Dictionary:
@@ -399,13 +406,6 @@ static func _monde(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var refus: String = passage._refus(corps, PassageMonde.mondes()[recus["nom"]])
 	return _oui("En route vers " + recus["nom"]) if passage.partir(corps, recus["nom"]) \
 		else _non("Impossible maintenant : %s" % refus)
-
-
-static func _montrer_un_modele(arbre: SceneTree, recus: Dictionary) -> Dictionary:
-	var noms := ["modele", "avec", "avec2", "avec3"].map(func(cle: String) -> String: return recus[cle]).filter(
-		func(nom: String) -> bool: return nom.strip_edges() != "")
-	var fait := Montrer.commande(_corps(arbre), noms, recus["geste"].to_lower())
-	return Commandes.reponse(fait["ok"], fait["texte"])
 
 
 # --- Les ennemis -------------------------------------------------------------------
