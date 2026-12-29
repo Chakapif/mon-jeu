@@ -348,6 +348,24 @@ func _tester_longue_vue() -> void:
 	_joueur.desequiper("arme")
 
 
+# Les lignes de la vague [param numero], sans celle qui dit de quoi une vague solide est
+# faite : celle-là est vérifiée ici, une seule, et le compte y est.
+func _lignes_de_la_vague(numero: int, nombre: int) -> Array:
+	var lignes := _lignes("[vagues] ")
+	if not Catalogue.systeme_actif("vagues_solides"):
+		return lignes
+	var debut := "[vagues] vague %d solide : " % numero
+	var solides := lignes.filter(func(ligne: String) -> bool: return ligne.begins_with(debut))
+	var total := 0
+	var connus := true
+	for ligne: String in solides:
+		for sorte: String in ligne.trim_prefix(debut).split(", "):
+			total += int(sorte.get_slice(" ", 0))
+			connus = connus and not Catalogue.obtenir_pnj(sorte.get_slice(" ", 1)).is_empty()
+	_verifier(solides.size() == 1 and total == nombre and connus, "vague solide, ses %d ennemis nommés : %s" % [nombre, solides])
+	return lignes.filter(func(ligne: String) -> bool: return not ligne.begins_with(debut))
+
+
 # Abandonnée au milieu, puis gagnée.
 func _tester_vagues() -> void:
 	print("\n-- Vagues --")
@@ -358,12 +376,12 @@ func _tester_vagues() -> void:
 	var nombre: int = vagues._nombre
 	await _images(60)
 	vagues.commande(PackedStringArray(["stop"]))
-	var lignes := _lignes("[vagues] ")
+	var lignes := _lignes_de_la_vague(2, nombre)
 	_verifier(lignes.size() == 3 and lignes[0] == "[vagues] vague 2 lancée : %d ennemis" % nombre
 		and RegEx.create_from_string("^\\[vagues\\] vague 2 : \\+\\d+ % d'expérience et de butin$").search(lignes[1]) != null
 		and RegEx.create_from_string("^\\[vagues\\] vague 2 abandonnée après \\d+ s : reste %d ennemis sur %d$" % [
 			nombre, nombre]).search(lignes[2]) != null, "lancée, ce qu'elle rapporte en plus, puis abandonnée : %s" % [lignes])
-	_prouver(["vagues", "recompenses_des_vagues"])
+	_prouver(["vagues", "recompenses_des_vagues"] + (["vagues_solides"] if Catalogue.systeme_actif("vagues_solides") else []))
 	_recues.clear()
 	vagues.lancer(1)
 	await _attendre_que(func() -> bool:
@@ -371,7 +389,7 @@ func _tester_vagues() -> void:
 			ennemi.subir_degats(1000000)
 		return not _lignes("[vagues] vague 1 finie").is_empty(), 60.0)
 	vagues.arreter()
-	lignes = _lignes("[vagues] ")
+	lignes = _lignes_de_la_vague(1, vagues._nombre)
 	_verifier(lignes.size() == 2 and RegEx.create_from_string("^\\[vagues\\] vague 1 finie en \\d+ s : \\d+ ennemis$").search(
 		lignes[1]) != null, "gagnée, puis arrêtée avant la suivante : %s" % [lignes])
 
