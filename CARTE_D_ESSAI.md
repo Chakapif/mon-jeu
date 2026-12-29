@@ -449,7 +449,7 @@ Un canon au sommet de la tour de guet lance le héros à travers la carte. On vi
 
 - **Où** : Au sommet de la tour de guet ronde, au sud-ouest de la cour du château.
 - **Comment l'essayer** : Monter le colimaçon, clic droit sur le canon, viser à la souris, clic gauche pour partir. Échap pour ressortir. En vol, les touches dirigent et le saut ferme la voile.
-- **Pour le mettre dans le jeu** : Poser scenes/canon.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; mettre aussi "tour_ouverte": true dans scripts/bdd/data/systemes.json, sinon on ne peut pas monter.
+- **Pour le mettre dans le jeu** : Déjà sur la carte de jeu, à la même place (système « canon_de_la_tour », scenes/canon_de_la_tour.tscn).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -918,12 +918,12 @@ La grande tour du château a une vraie porte (un clic droit l'ouvre et la referm
 
 - **Où** : Dans la cour du château, en face de la porte.
 - **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes y entrent et montent te chercher.
-- **Pour le mettre dans le jeu** : Mettre "donjon_ouvert": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : Déjà sur la carte de jeu, sans tremplin sur le toit (tremplin_donjon_hauteur_m à 0 dans scripts/bdd/data/reglages.json) ni coffre personnel.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme sur la carte de jeu) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
-| Hauteur du saut du tremplin, en haut (m) | 12 | 36 | `scripts/bdd/data/reglages.json` |
+| Orientation de la grande tour (degrés ; -90 dans scenes/donjon_ouvert.tscn, 0 = la porte au sud, comme le donjon fermé) | voir le fichier | voir le fichier | `scripts/batiment_ouvert.gd` |
+| Hauteur du saut du tremplin, en haut (m) | 0 | 36 | `scripts/bdd/data/reglages.json` |
 
 ## Dragon vert toujours ciblable
 
@@ -1079,7 +1079,7 @@ Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les 
 
 - **Où** : Dans toutes les tours et le donjon ; « Y aller » mène devant la tour Sud.
 - **Comment l'essayer** : Attirer des squelettes, entrer, refermer la porte derrière soi (clic droit) et monter. Ou lancer une vague (/vague) et l'attendre sur le toit.
-- **Pour le mettre dans le jeu** : Avec des bâtiments ouverts (fiches « Donjon ouvert », « Tour de guet ouverte » ou « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « ennemis_dans_les_tours » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+- **Pour le mettre dans le jeu** : Déjà sur la carte de jeu, pour le donjon et la tour de guet (systemes_reserves.json dit sur quelles cartes).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -2501,7 +2501,7 @@ La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme
 
 - **Où** : Au sud-ouest de la cour du château, la tour ronde.
 - **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes y entrent et montent te chercher.
-- **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+- **Pour le mettre dans le jeu** : Déjà sur la carte de jeu.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
