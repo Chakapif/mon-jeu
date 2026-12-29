@@ -405,6 +405,17 @@ func _haut_des_fentes() -> float:
 	return fentes.get_aabb().end.y if fentes != null else 0.0
 
 
+# Les points encore dessinés plus haut que les créneaux.
+func _en_l_air() -> Array:
+	var trouves := []
+	for maille: MeshInstance3D in _mur._morceaux:
+		var vers: Transform3D = _mur.pan.global_transform.affine_inverse() * maille.global_transform
+		for point in maille.mesh.get_faces():
+			if (vers * point).y > _mur.taille_courtine().y + MurCassable.CRENEAUX:
+				trouves.append((vers * point).snappedf(0.1))
+	return trouves
+
+
 func _tester_tout_abattre() -> void:
 	print("-- L'éléphant abat la tour, puis chaque reste --")
 	await _un_elephant_pour_charger()
@@ -418,6 +429,7 @@ func _tester_tout_abattre() -> void:
 	_verifier(hauteurs.size() == charges - 1 and range(1, hauteurs.size()).all(func(i: int) -> bool: return hauteurs[i] > hauteurs[i - 1] + 0.3),
 		"à chaque charge les fentes montent plus haut : %s m" % [hauteurs.map(func(h: float) -> float: return snappedf(h, 0.1))])
 	_verifier(_libre(0.0, 1.0) and _libre(0.0, 7.0) and not _plein(0.0, 2.0) and not _plein(0.0, 9.0), "plus rien au milieu, du sol au toit")
+	_verifier(_en_l_air().is_empty(), "rien ne reste en l'air au-dessus d'elle : %s" % [_en_l_air().slice(0, 3)])
 	_verifier(_libre(1.5, 1.0) and _libre(-1.5, 1.0) and not _libre(COTE, 1.0) and not _libre(-COTE, 1.0), "les deux moitiés tiennent encore")
 	var blocs: MultiMeshInstance3D = _mur._eboulis[MurCassable.MILIEU]
 	_verifier(blocs.multimesh.instance_count > 40 and blocs.find_children("*", "CollisionObject3D", true, false).is_empty(),
