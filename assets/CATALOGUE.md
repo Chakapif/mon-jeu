@@ -94,6 +94,18 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/dragons/na3ee1/License.txt`)
 
 - Utilisé dans le jeu (glb) : `dragon`
 
+### `assets/enchanteresse`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`). 2 modèles, dont 2 utilisés.
+
+#### Personnages (1)
+
+- Utilisé dans le jeu (glb) : `melusine`
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `cristaux`
+
 ### `assets/kaykit/adventurers`
 
 Licence : CC0. 39 modèles, dont 18 utilisés.
@@ -286,6 +298,14 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 - Utilisé dans le jeu (glb) : `cristal`
 
+### `assets/quaternius/enchanteresse`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `livre_ouvert`, `pied`
+
 ### `assets/quaternius/maison-modulaire`
 
 Licence : CC0. 5 modèles, dont 5 utilisés.
@@ -476,6 +496,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/pyrolux_fx` | images | 0 | 4 | MIT |
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
+| `assets/enchanteresse` | images | 0 | 17 | CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`) |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
