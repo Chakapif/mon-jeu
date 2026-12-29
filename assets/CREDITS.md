@@ -23,6 +23,9 @@ Les textures de `matieres/` et de `boss_final/neant` (Poly Haven) et le cristal 
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
 comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
+La maison (`maison/`) et le canon réaliste (`canon/`, d'après « Cannon 01 » de James Ray Cock et Yann
+Kervran) viennent de Poly Haven, le feu et la fumée (`effets/unity_labs`) d'Unity Labs, tous en CC0 :
+auteurs et pages dans leurs `SOURCES.md` et `License.txt`.
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,

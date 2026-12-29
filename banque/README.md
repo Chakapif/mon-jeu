@@ -20,4 +20,5 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `polyhaven/ruines` | pierres, statue et morceaux de château scannés ou très réalistes |
+| `camp` | tente, bannière, feu de camp, cloche et portique, or perdu, terrier : réalistes, faits par nous (`outils/camp/`), à l'échelle 1 |
 | `opengameart/vent` | boucle de vent |
