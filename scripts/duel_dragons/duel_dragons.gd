@@ -322,8 +322,9 @@ func fermer(vers := Vector3.ZERO) -> bool:
 	while true:
 		espace.relire_les_feux(ou, feux, attaques._horloge)
 		# Le côté le plus ouvert ; s'il prenait trop de terrain, le suivant.
-		var cotes: Array[Vector3] = [vers] if vers != Vector3.ZERO else espace.ouvertures(demi,
-				cethiel.global_position - ou, fiche["garde_deg"], fiche["ouverture_min_m"])
+		var cotes: Array[Vector3] = [vers]
+		if vers == Vector3.ZERO:
+			cotes = espace.ouvertures(demi, cethiel.global_position - ou, fiche["garde_deg"], fiche["ouverture_min_m"])
 		var deja: float = espace.part_brulee()
 		fermeture = Vector3.ZERO
 		for cote in cotes:
