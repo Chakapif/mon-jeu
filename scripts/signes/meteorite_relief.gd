@@ -95,7 +95,7 @@ func _sur_choc() -> void:
 	_gerbe()
 	_creer_cratere()
 	_fumee = _beaux.particules(self, _beaux.matiere("fumee", "", "joueur", 1.0, 1.0), {
-		"amount": 9, "lifetime": 4.0, "lifetime_randomness": 0.3, "position": Vector3.UP * 0.3,
+		"name": "Fumee", "amount": 9, "lifetime": 4.0, "lifetime_randomness": 0.3, "position": Vector3.UP * 0.3,
 		"emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": _rayon * 0.35,
 		"direction": Vector3.UP, "spread": 14.0, "initial_velocity_min": 0.7, "initial_velocity_max": 1.5,
 		"scale_amount_min": _rayon * 0.35, "scale_amount_max": _rayon * 0.7, "angle_max": 360.0,

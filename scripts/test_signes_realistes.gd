@@ -92,7 +92,7 @@ func _les_appels() -> void:
 		var signe: MeshInstance3D = lettre.get_node_or_null(Signes.NOM)
 		_verifier(lettre.text == cas[0] and signe != null and signe.get_meta("genre") == cas[1],
 			"« %s » : le texte reste, un signe « %s » le dessine" % cas)
-		_verifier(lettre.modulate.a == 0.0 and lettre.outline_modulate.a == 0.0, "l'ancienne lettre ne se voit plus")
+		_verifier(lettre.layers == 0 and lettre.visible, "l'ancienne lettre n'est plus dessinée")
 		_verifier(is_equal_approx(lettre.position.y, SigneAlerte.HAUTEUR), "à la même hauteur")
 		await create_timer(0.6).timeout
 		_verifier(is_instance_valid(signe) and signe.material_override.get_shader_parameter("age") > 0.4
@@ -238,15 +238,15 @@ func _comme_avant(carte: String) -> void:
 	current_scene.add_child(corps)
 	SigneAlerte.poser(corps)
 	var alerte: Label3D = corps.get_node("SigneAlerte")
-	_verifier(not alerte.has_node(Signes.NOM) and alerte.modulate == Color(1.0, 0.25, 0.15), "« ! » d'origine")
+	_verifier(not alerte.has_node(Signes.NOM) and alerte.layers == 1 and alerte.modulate == Color(1.0, 0.25, 0.15), "« ! » d'origine")
 	SigneButin.poser(corps, "rare", "F : fouiller")
 	var butin: Label3D = corps.get_node("SigneButin")
-	_verifier(not butin.has_node(Signes.NOM) and butin.modulate.a == 1.0, "« ✦ » d'origine")
+	_verifier(not butin.has_node(Signes.NOM) and butin.layers == 1, "« ✦ » d'origine")
 	_verifier(butin.get_node("Invite").font == null and butin.get_node("Invite").modulate == Color.WHITE, "invite d'origine")
 	corps.free()
 	for pnj in get_nodes_in_group("pnj_amicaux"):
 		var marque: Label3D = pnj.get_node("Marque")
-		_verifier(not marque.has_node(Signes.NOM) and marque.modulate.a == 1.0, "%s : marque de quête d'origine" % pnj.id_pnj)
+		_verifier(not marque.has_node(Signes.NOM) and marque.layers == 1, "%s : marque de quête d'origine" % pnj.id_pnj)
 	for texte: Label3D in current_scene.find_children("Invite", "Label3D", true, false):
 		_verifier(texte.font == null, "%s : texte d'origine" % texte.get_parent().name)
 	var chiffres := current_scene.get_node_or_null("ChiffresDegats")
