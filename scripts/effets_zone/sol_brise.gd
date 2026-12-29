@@ -12,12 +12,18 @@ extends RefCounted
 ## Rien ne touche à la scène avant maillage() : tout le reste peut tourner dans un fil.
 
 const AIRE_MIN := 0.002  # m² : en dessous, un éclat est oublié
+# Les cases autour d'une autre, les plus proches d'abord : elles donnent presque toute sa forme.
+const VOISINES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1),
+	Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2),
+	Vector2i(2, 1), Vector2i(2, -1), Vector2i(-2, 1), Vector2i(-2, -1), Vector2i(1, 2), Vector2i(-1, 2), Vector2i(1, -2), Vector2i(-1, -2),
+	Vector2i(2, 2), Vector2i(-2, 2), Vector2i(2, -2), Vector2i(-2, -2)]
 const LOIN_M := 2.0  # au-delà, être plus loin du bord ne change plus rien à l'image
 
 
 ## Un morceau : [polygone, centre de sa cellule, tirage de 0 à 1, distances au bord].
-## [param pas] : leur taille, en mètres.
-static func decouper(sols: Array, pas: float) -> Array:
+## [param pas] : leur taille, en mètres. [param utile] : si ce morceau, d'après le milieu de sa
+## cellule, vaut la peine d'être découpé ; pour une zone étroite en biais, loin de remplir son cadre.
+static func decouper(sols: Array, pas: float, utile := Callable()) -> Array:
 	var pieces := []
 	for sol: PackedVector2Array in _sans_doublons(sols):
 		var cadre := _cadre(sol)
@@ -25,6 +31,8 @@ static func decouper(sols: Array, pas: float) -> Array:
 		var a := Vector2i((cadre.end / pas).floor()) + Vector2i.ONE
 		for x in range(de.x, a.x + 1):
 			for y in range(de.y, a.y + 1):
+				if utile.is_valid() and not utile.call(_germe(Vector2i(x, y), pas)):
+					continue
 				var cellule := _cellule(Vector2i(x, y), pas)
 				if not cadre.intersects(_cadre(cellule)):
 					continue
@@ -286,13 +294,17 @@ static func _tableaux(sommets: PackedVector3Array, uv: PackedVector2Array) -> Ar
 static func _cellule(case: Vector2i, pas: float) -> PackedVector2Array:
 	var germe := _germe(case, pas)
 	var grand := pas * 2.0
+	var rayon := grand * 2.0
 	var contour := PackedVector2Array([germe + Vector2(-grand, -grand), germe + Vector2(grand, -grand),
 		germe + Vector2(grand, grand), germe + Vector2(-grand, grand)])
-	for x in range(-2, 3):
-		for y in range(-2, 3):
-			if x != 0 or y != 0:
-				var autre := _germe(case + Vector2i(x, y), pas)
-				contour = _couper(contour, (germe + autre) / 2.0, (autre - germe).normalized())
+	for voisine in VOISINES:
+		var autre := _germe(case + voisine, pas)
+		if germe.distance_to(autre) > rayon * 2.0:
+			continue  # trop loin pour couper quoi que ce soit
+		contour = _couper(contour, (germe + autre) / 2.0, (autre - germe).normalized())
+		rayon = 0.0
+		for point in contour:
+			rayon = maxf(rayon, germe.distance_to(point))
 	return contour
 
 
