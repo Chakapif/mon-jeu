@@ -1,0 +1,36 @@
+{
+	"id": "corps_au_sol",
+	"nom": "Un corps attend d'être fouillé",
+	"description": "Le corps d'un ennemi reste jusqu'à ce que son butin soit entièrement ramassé, cinq minutes au plus, même si on s'éloigne ou si la vague est arrêtée. Vidé, il part comme avant. Sans butin, il reste aussi cinq minutes, mais les plus anciens partent s'il y a trop de corps. Tombé dans le vide, il est ramené là où l'on marche. Couché, il ne gêne pas et ne calcule plus rien.",
+	"ou": "Partout sur la carte d'essai. Les boss et les gardiens attendaient déjà la fouille, sans limite.",
+	"lieu": null,
+	"comment": "Écrire /vague 3 au terminal, tuer les squelettes, s'éloigner, revenir fouiller. Le journal de partie dit quand un butin disparaît sans avoir été pris.",
+	"trace": "\\[butin\\] (reçu|disparu sans être pris)",
+	"reglages": [
+		{
+			"nom": "durée d'un corps, au plus (s)",
+			"fichier": "corps_au_sol.json",
+			"cle": "duree_s"
+		},
+		{
+			"nom": "corps au sol, avant que les plus anciens sans butin partent",
+			"fichier": "corps_au_sol.json",
+			"cle": "corps_max"
+		},
+		{
+			"nom": "distance où l'étoile du butin se voit (m)",
+			"fichier": "corps_au_sol.json",
+			"cle": "signe_visible_m"
+		},
+		{
+			"nom": "secondes avant qu'un corps vidé parte",
+			"fichier": "butin.json",
+			"cle": "duree_cadavre_fouille"
+		}
+	],
+	"etat": "jouable",
+	"issue": 922,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « corps_au_sol » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "corps_au_sol"
+}
