@@ -100,6 +100,7 @@ static var _objets: Dictionary = {}
 static var _objets_composes: Dictionary = {}  # "epee:rare:25" -> son objet, déjà calculé
 static var _emplacements: Array = []  # tous, dans l'ordre du fichier
 static var _emplacements_actifs: Array = []  # ceux de cette carte
+static var _emplacements_a_part: Array = []  # et ceux qui ne sont pas une pièce d'équipement
 static var _sorts: Dictionary = {}
 static var _pnjs: Dictionary = {}
 static var _dialogues: Dictionary = {}
@@ -207,8 +208,10 @@ static func _assurer_chargement() -> void:
 		for objet in _objets.values():
 			if objet["type"] == "outil" and objet["emplacement"] == "":
 				objet["rarete"] = _qualites.keys()[0]
-	_emplacements_actifs = _emplacements.filter(func(e: Dictionary) -> bool:
+	var allumes := _emplacements.filter(func(e: Dictionary) -> bool:
 		return not e.has("systeme") or _systemes.get(e["systeme"], false))
+	_emplacements_actifs = allumes.filter(func(e: Dictionary) -> bool: return not e.get("a_part", false))
+	_emplacements_a_part = allumes.filter(func(e: Dictionary) -> bool: return e.get("a_part", false))
 	_habiller_les_habitants()
 	_quetes = _charger_quetes()  # après les systèmes : une quête peut en dépendre
 	_reglages = _lire_valeurs(CHEMIN_REGLAGES, "reglages", [TYPE_FLOAT, TYPE_INT])
@@ -602,9 +605,16 @@ static func facteur_de_niveau(niveau: int) -> float:
 ## Les emplacements d'équipement de cette carte, dans l'ordre du profil
 ## (data/emplacements.json) : {id, nom, accepte, colonne}, et au besoin
 ## "pieces_du_modele" (parties du chevalier à montrer quand il est occupé).
+## Sans ceux « à part » (la longue-vue), qui ne sont pas une pièce d'équipement :
+## lister_emplacements_a_part().
 static func lister_emplacements() -> Array:
 	_assurer_chargement()
 	return _emplacements_actifs
+
+
+static func lister_emplacements_a_part() -> Array:
+	_assurer_chargement()
+	return _emplacements_a_part
 
 
 ## Vrai aussi pour un emplacement éteint sur cette carte. Table abîmée : tout est
@@ -1169,6 +1179,7 @@ static func _charger_objets() -> Dictionary:
 			"degats": int(o.degats),
 			"armure": int(o.armure),
 			"chute_moins_pct": int(o.get("chute_moins_pct", 0)),  # dégâts de chute en moins
+			"immortel": bool(o.get("immortel", false)),  # porté à sa place, il fait comme /immortel
 			"pv_max": int(o.get("pv_max", 0)),      # s'ajoutent aux maximums
 			"mana_max": int(o.get("mana_max", 0)),  # de qui porte l'objet
 			"description": o.description,

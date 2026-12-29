@@ -126,6 +126,7 @@ func _ready() -> void:
 		{"parametres": {}, "lecture": true, "chat": false})
 	Commandes.ajouter("immortel", "ta vie s'arrête à 1, pour essayer un boss (carte d'essai)",
 		func(_arguments): return Immortel.executer(get_tree()))
+	Commandes.ajouter("longue_vue", "prend ta longue-vue en main, ou la range (carte d'essai)", _prendre_la_longue_vue)
 	Commandes.ajouter("aide", "liste les commandes", func(arguments): return AideCommandes.repondre(arguments) \
 		if AideCommandes.actif() else "\n".join(Commandes.lister()))
 
@@ -339,6 +340,15 @@ func _sur_tab(en_arriere: bool) -> void:
 		_proposer(_ligne.text)
 	elif not _ligne.text.begins_with("/"):
 		_onglets.avancer(-1 if en_arriere else 1)
+
+
+func _prendre_la_longue_vue(_arguments) -> String:
+	var joueur := get_node("/root/Joueur")
+	if joueur.personnage.equipement.obtenir(joueur.PLACE_LONGUE_VUE) == "":
+		if not joueur.inventaire.possede(joueur.LONGUE_VUE) or not joueur.equiper(joueur.PLACE_LONGUE_VUE, joueur.LONGUE_VUE):
+			return "Pas de longue-vue dans ton sac"
+	joueur.tenir_la_longue_vue(not joueur.longue_vue_en_main)
+	return "Longue-vue en main : un coup reçu ou une attaque la range" if joueur.longue_vue_en_main else "Longue-vue rangée"
 
 
 func _touche_de(action: String) -> String:

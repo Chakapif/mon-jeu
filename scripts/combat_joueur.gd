@@ -264,6 +264,8 @@ func lancer(id: String) -> bool:
 		return false
 	if not est_vivant() or _en_mort():
 		return _refuser(capacite, "mort")
+	if longue_vue_en_main:
+		joueur.tenir_la_longue_vue(false)  # l'arme est équipée : le coup part tout de suite
 	if _vol_interdit(capacite):
 		return _refuser(capacite, "longue-vue en main" if longue_vue_en_main else "vol")
 	if Etourdissement.est_etourdi(_joueur) and not _part_meme_etourdi(id):

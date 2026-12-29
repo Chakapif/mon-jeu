@@ -13,6 +13,7 @@ extends Node
 const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
+const LongueVue := preload("res://scripts/longue_vue.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
@@ -81,6 +82,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_tirage.randomize()
 	_donnees.inventaire.change.connect(hud.rafraichir_sac)
 	_donnees.personnage.equipement.change.connect(_sur_equipement_change)
+	_donnees.longue_vue_change.connect(_sur_equipement_change)
 	# Une potion peut rendre une part du maximum : son info-bulle suit le niveau.
 	_donnees.personnage.niveau_change.connect(hud.rafraichir_sac.unbind(1))
 	_donnees.personnage.effets.commence.connect(_sur_effet_commence)
@@ -509,17 +511,17 @@ func _outil_en_plus(corps: Node3D) -> void:
 func utiliser(cle: String) -> void:
 	var objet := Catalogue.obtenir_objet(cle)
 	var personnage: Personnage = _donnees.personnage
-	# L'outil tenu, depuis la barre d'objets : l'arme d'avant revient.
-	if objet.get("type", "") == "outil" and personnage.equipement.obtenir("arme") == cle \
-			and personnage.est_vivant():
-		_donnees.reprendre_l_arme()
-		get_node("/root/Sauvegarde").demander_sauvegarde()
+	# La longue-vue à sa place : en main, ou rangée. L'arme reste équipée.
+	if objet.get("type", "") == "outil" and personnage.equipement.obtenir(objet["emplacement"]) == cle:
+		_donnees.tenir_la_longue_vue(not _donnees.longue_vue_en_main)
 		return
 	var rendu := personnage.effet_de_potion(objet)
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return
 	if objet["emplacement"] != "":
 		_donnees.equiper(objet["emplacement"], cle)
+		if objet["type"] == "outil":
+			message("%s à sa place, dans ton profil. %s : regarder" % [objet["nom"], LongueVue.touche()])
 	elif rendu != Vector2i.ZERO:
 		var utile: bool = (rendu.x > 0 and personnage.obtenir_pv() < personnage.obtenir_pv_max()) \
 			or (rendu.y > 0 and personnage.obtenir_mana() < personnage.obtenir_mana_max())
@@ -653,7 +655,8 @@ func _tenir_l_arme() -> void:
 
 
 func _tenue() -> Dictionary:
-	return ArmeEnMain.tenue(Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme")))
+	return ArmeEnMain.tenue(Catalogue.obtenir_objet(_donnees.LONGUE_VUE if _donnees.longue_vue_en_main
+		else _donnees.personnage.equipement.obtenir("arme")))
 
 
 # Le casque et la cape font partie du modèle : montrés s'ils sont portés, là où
@@ -694,6 +697,9 @@ func ranger_dans_le_dos(oui: bool) -> void:
 func _montrer_equipement() -> void:
 	_montrer_les_pieces()
 	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
+	if _attaches.has("longue_vue"):
+		_attaches["longue_vue"].free()
+		_attaches.erase("longue_vue")
 	for emplacement in OS_PAR_EMPLACEMENT:
 		if _attaches.has(emplacement):
 			_attaches[emplacement].free()
@@ -702,7 +708,7 @@ func _montrer_equipement() -> void:
 		var objet := Catalogue.obtenir_objet(cle)
 		var chemin := str(objet.get("modele", ""))
 		var os: String = OS_PAR_EMPLACEMENT[emplacement]
-		var au_dos: bool = _mains_prises or (_tenue().get("deux_mains", false)
+		var au_dos: bool = _mains_prises or _donnees.longue_vue_en_main or (_tenue().get("deux_mains", false)
 			and emplacement == ("arme" if _en_garde else "bouclier"))
 		if emplacement == "arme" and not au_dos:
 			os = objet.get("main", os)
@@ -721,3 +727,12 @@ func _montrer_equipement() -> void:
 			modele.transform = HerosVisible.bouclier_au_dos(_joueur, BOUCLIER_AU_DOS)
 		attache.add_child(modele)
 		_attaches[emplacement] = attache
+	if _donnees.longue_vue_en_main and not squelettes.is_empty():
+		var sienne := Catalogue.obtenir_objet(_donnees.LONGUE_VUE)
+		if str(sienne.get("modele", "")) != "":
+			var main := BoneAttachment3D.new()
+			main.name = "Equipement_longue_vue"
+			main.bone_name = sienne.get("main", OS_PAR_EMPLACEMENT["arme"])
+			squelettes[0].add_child(main)
+			main.add_child(ArmeEnMain.modele(sienne))
+			_attaches["longue_vue"] = main

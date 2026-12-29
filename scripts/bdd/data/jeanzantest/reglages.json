@@ -2,6 +2,7 @@
 	"_": "0 : pas d'entraide entre ennemis, pas d'attente dans le noir.",
 	"niveaux_par_choix": 5,
 	"auto_attaque_degats": 50,
+	"immortel_par_objet": 0.0,
 	"tremplin_donjon_hauteur_m": 12.0,
 	"gros_rochers": 0.0,
 	"iles_fermees_tuent": 0.0,

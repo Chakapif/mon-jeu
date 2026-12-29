@@ -79,6 +79,14 @@ signal coup_donne(cible: Node3D, sort: String, voulu: int, pris: int, evite: Str
 ## La barre d'objets : une clé d'objet par case, "" si vide. Elle reste en place
 ## quand le sac n'en a plus. Nombre de cases provisoire.
 const CASES_BARRE_OBJETS := 6
+const LONGUE_VUE := "longue_vue"
+const PLACE_LONGUE_VUE := "longue_vue"  # emplacements.json, « a_part »
+
+## Le héros la tient, ou l'a rangée. Jamais enregistré : une partie se reprend l'arme en main.
+signal longue_vue_change
+var longue_vue_en_main := false
+## La partie relue la tenait à la place de l'arme : butin_joueur.gd le dit une fois.
+var longue_vue_deplacee := false
 signal barre_change
 var barre_objets: Array = _barre_lue([])
 ## Son loup (loup_de_la_carte.gd) : {"sorte", "vie", "couche", "lieu"}, {} sans lui. Il
@@ -235,6 +243,8 @@ func commencer_l_attente(objet: Dictionary) -> void:
 ## Si l'emplacement contenait déjà un autre objet, celui-ci retourne
 ## d'abord dans l'inventaire (rien n'est jamais perdu).
 func equiper(emplacement: String, id_objet: String) -> bool:
+	if _est_un_outil(id_objet):
+		emplacement = PLACE_LONGUE_VUE  # jamais à la place de l'arme
 	emplacement = _emplacement_a_remplir(emplacement)
 	if emplacement == "":
 		return false
@@ -245,8 +255,6 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	if not inventaire.possede(id_objet, 1):
 		return false
 
-	if emplacement == "arme":
-		personnage.arme_rangee = personnage.equipement.obtenir("arme") if _est_un_outil(id_objet) else ""
 	# D'un coup : entre les deux, la vie d'un anneau remplacé serait perdue.
 	var ancien := personnage.equipement.obtenir(emplacement)
 	personnage.equipement.equiper_objet(emplacement, id_objet)
@@ -286,7 +294,7 @@ func comparer(cle: String) -> Dictionary:
 
 # "" si cette carte n'a pas d'emplacement pour ça.
 func _emplacement_a_remplir(sorte: String) -> String:
-	if Equipement.emplacements().has(sorte):
+	if Equipement.emplacements().has(sorte) or Equipement.a_part(sorte):
 		return sorte
 	var places := Equipement.emplacements_pour(sorte)
 	if places.is_empty():
@@ -301,6 +309,8 @@ func _emplacement_a_remplir(sorte: String) -> String:
 ## Déséquipe [param emplacement] et rend l'objet à l'inventaire.
 ## Renvoie false si l'emplacement était déjà vide.
 func desequiper(emplacement: String) -> bool:
+	if emplacement == PLACE_LONGUE_VUE:
+		tenir_la_longue_vue(false)
 	var id_objet := personnage.equipement.retirer_objet(emplacement)
 	if id_objet == "":
 		return false
@@ -320,27 +330,37 @@ func equipements() -> Dictionary:
 	return tous
 
 
-## Range l'outil tenu comme une arme (la longue-vue) et reprend l'arme d'avant. Si
-## elle n'est plus dans le sac : la plus forte ; sans aucune arme, les mains vides.
-func reprendre_l_arme() -> void:
-	var arme := personnage.arme_rangee
-	if arme == "" or not inventaire.possede(arme):
-		arme = ""
-		var degats := -1
-		for cle: String in inventaire.vers_dictionnaire():
-			var objet := Catalogue.obtenir_objet(cle)
-			if objet.get("emplacement", "") == "arme" and not _est_un_outil(cle) and objet["degats"] > degats:
-				arme = cle
-				degats = objet["degats"]
-	if arme == "":
-		desequiper("arme")
-	else:
-		equiper("arme", arme)
+## Prend la longue-vue en main, l'arme au dos, ou la range. L'arme reste équipée, avec tout
+## ce qu'elle donne. Faux si rien ne change : pas de longue-vue à sa place, héros mort.
+func tenir_la_longue_vue(oui: bool) -> bool:
+	oui = oui and personnage.est_vivant() and Equipement.a_part(PLACE_LONGUE_VUE) \
+		and personnage.equipement.obtenir(PLACE_LONGUE_VUE) != ""
+	if oui == longue_vue_en_main:
+		return false
+	longue_vue_en_main = oui
+	longue_vue_change.emit()
+	return true
 
 
-## L'arme du sac que reprendre_l_arme() remettra en main, "" sans outil tenu.
-func arme_en_attente() -> String:
-	return personnage.arme_rangee if _est_un_outil(personnage.equipement.obtenir("arme")) else ""
+# Elle a sa place depuis le 29/12. Avant, elle prenait celle de l'arme, et l'arme attendait
+# dans le sac : chacune retrouve la sienne. [param a_sa_place] : voir vers_dictionnaire().
+func _placer_la_longue_vue(a_sa_place: bool) -> void:
+	var portes := personnage.equipement
+	longue_vue_deplacee = false
+	var tenue := portes.obtenir("arme")
+	if _est_un_outil(tenue):
+		portes.retirer_objet("arme")
+		var arme := personnage.arme_rangee
+		if arme != "" and inventaire.retirer(arme, 1):
+			portes.equiper_objet("arme", arme)
+		inventaire.ajouter(tenue, 1)
+		a_sa_place = true
+		longue_vue_deplacee = Equipement.a_part(PLACE_LONGUE_VUE)
+	personnage.arme_rangee = ""
+	if a_sa_place and Equipement.a_part(PLACE_LONGUE_VUE) and inventaire.retirer(LONGUE_VUE, 1):
+		portes.equiper_objet(PLACE_LONGUE_VUE, LONGUE_VUE)
+	if longue_vue_en_main:
+		tenir_la_longue_vue(false)
 
 
 static func _est_un_outil(cle: String) -> bool:
@@ -385,8 +405,8 @@ func perdre_l_equipement() -> void:
 		for vente: Dictionary in ventes:
 			if not marchand.rachats.has(vente):
 				_noter("perdu", vente["cle"], vente["quantite"], "n'est plus à racheter")
-	if _est_un_outil(personnage.equipement.obtenir("arme")):
-		desequiper("arme")
+	if personnage.equipement.obtenir(PLACE_LONGUE_VUE) != "":
+		desequiper(PLACE_LONGUE_VUE)
 	for emplacement in personnage.equipement.vers_dictionnaire():
 		_noter("perdu", personnage.equipement.retirer_objet(emplacement))
 	var sac := inventaire.vers_dictionnaire()
@@ -520,6 +540,13 @@ func vers_dictionnaire() -> Dictionary:
 		"style": {"depart_donne": _depart_donne, "tenue_trouvee": tenue_trouvee, "bisous": bisous,
 			"recompenses_dues": recompenses_dues, "barre": _barre_des_styles},
 	}
+	# Écrite dans le sac, avec un mot pour la remettre à sa place : une version du jeu qui
+	# ne connaît pas cet emplacement l'aurait perdue.
+	var longue_vue: String = donnees["personnage"]["equipement"].get(PLACE_LONGUE_VUE, "")
+	if longue_vue != "":
+		donnees["personnage"]["equipement"].erase(PLACE_LONGUE_VUE)
+		donnees["inventaire"][longue_vue] = int(donnees["inventaire"].get(longue_vue, 0)) + 1
+		donnees["longue_vue_a_sa_place"] = true
 	if Assaut.actif():
 		donnees["assaut"] = assaut.vers_dictionnaire()
 	if not larcin.est_vide():
@@ -567,6 +594,7 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	var donnees_inventaire = donnees.get("inventaire", {})
 	if typeof(donnees_inventaire) == TYPE_DICTIONARY:
 		inventaire.charger_dictionnaire(donnees_inventaire)
+	_placer_la_longue_vue(donnees.get("longue_vue_a_sa_place") is bool and donnees["longue_vue_a_sa_place"])
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 	vague = maxi(int(donnees.get("vague", 0)), 0)
 	attente_potion = 0.0

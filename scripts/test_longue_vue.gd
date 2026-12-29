@@ -117,17 +117,20 @@ func _images(n := 2) -> void:
 		await process_frame
 
 
-# Comme sa case de la barre d'objets : la prend en main, ou reprend l'arme d'avant.
+# Comme sa case de la barre d'objets : la prend en main, ou la range. Au sac, le premier clic
+# la met à sa place.
 func _utiliser() -> void:
+	if _donnees.personnage.equipement.obtenir(OBJET) == "":
+		_carte.get_node("Hud").objet_utilise.emit(OBJET)
 	_carte.get_node("Hud").objet_utilise.emit(OBJET)
 
 
 func _arme() -> String:
-	return _donnees.personnage.equipement.obtenir("arme")
+	return OBJET if _donnees.longue_vue_en_main else _donnees.personnage.equipement.obtenir("arme")
 
 
 func _exemplaires() -> int:
-	return _donnees.inventaire.compter(OBJET) + int(_arme() == OBJET)
+	return _donnees.inventaire.compter(OBJET) + int(_donnees.personnage.equipement.obtenir(OBJET) == OBJET)
 
 
 # Le suivi des quêtes est à gauche, à la même hauteur que les touches.
@@ -302,8 +305,8 @@ func _etat_du_jeu() -> Dictionary:
 func _tester_objet() -> void:
 	var fiche := Catalogue.obtenir_objet(OBJET)
 	_verifier(_donnees.inventaire.compter(OBJET) == 1, "donnée d'emblée, un exemplaire")
-	_verifier(ResourceLoader.exists(fiche["icone"]) and fiche["emplacement"] == "arme"
-		and fiche["degats"] == 0 and fiche["armure"] == 0, "se tient comme une arme, sans dégât ni armure")
+	_verifier(ResourceLoader.exists(fiche["icone"]) and fiche["emplacement"] == OBJET
+		and fiche["degats"] == 0 and fiche["armure"] == 0, "a son emplacement, sans dégât ni armure")
 	var pieces: int = _donnees.inventaire.pieces
 	_verifier(_donnees.marchand.vendre(OBJET, _donnees.inventaire) != "" and _donnees.inventaire.possede(OBJET)
 		and _donnees.inventaire.pieces == pieces, "ne se vend pas")
@@ -322,34 +325,22 @@ func _tester_objet() -> void:
 	_verifier(etal.stock.size() > 10 and not str(etal.stock).contains(OBJET), "et de l'étal du jour (%d lignes)" % etal.stock.size())
 
 
-# Ce que pèse l'arme du joueur (vie des monstres, butin) ne change pas avec elle.
+# Elle a sa place : l'arme reste équipée, avec tout ce qu'elle donne.
 func _tester_force() -> void:
 	var joueur := Joueur.new()
 	_verifier(joueur.equiper("arme", "epee") or _donner(joueur, "epee"), "témoin : une épée en main")
 	var bonus: int = joueur.personnage.bonus_de_degats()
 	joueur.inventaire.ajouter(OBJET)
-	joueur.equiper("arme", OBJET)
-	_verifier(bonus > 0 and joueur.personnage.bonus_de_degats() == bonus and joueur.inventaire.possede("epee"),
-		"longue-vue en main : la force du joueur reste celle de l'épée (+%d), rangée dans le sac" % bonus)
-	var relu := Joueur.new()
-	relu.charger_dictionnaire(JSON.parse_string(JSON.stringify(joueur.vers_dictionnaire())))
-	relu.inventaire.ajouter("hache")
-	relu.reprendre_l_arme()
-	_verifier(relu.personnage.equipement.obtenir("arme") == "epee" and relu.inventaire.possede(OBJET),
-		"après une sauvegarde, c'est bien l'arme d'avant qui revient")
-	joueur.inventaire.retirer("epee")
-	joueur.inventaire.ajouter("epee:rare")
-	joueur.inventaire.ajouter("baton")
-	joueur.reprendre_l_arme()
-	_verifier(joueur.personnage.equipement.obtenir("arme") == "epee:rare", "arme d'avant vendue : la plus forte du sac")
-	joueur.equiper("arme", OBJET)
-	for cle in joueur.inventaire.vers_dictionnaire():
-		joueur.inventaire.retirer(cle, joueur.inventaire.compter(cle))
-	joueur.reprendre_l_arme()
-	_verifier(joueur.personnage.equipement.obtenir("arme") == "" and joueur.inventaire.possede(OBJET),
-		"aucune arme : mains vides, la longue-vue dans le sac")
+	_verifier(joueur.equiper("arme", OBJET) and joueur.personnage.equipement.obtenir("arme") == "epee"
+		and joueur.personnage.equipement.obtenir(OBJET) == OBJET and not joueur.inventaire.possede(OBJET),
+		"équipée, même en visant l'arme : elle va à sa place, l'épée reste")
+	_verifier(bonus > 0 and joueur.personnage.bonus_de_degats() == bonus, "la force reste celle de l'épée (+%d)" % bonus)
+	_verifier(joueur.tenir_la_longue_vue(true) and joueur.longue_vue_en_main and joueur.personnage.bonus_de_degats() == bonus,
+		"en main : l'épée est toujours équipée")
+	joueur.desequiper(OBJET)
+	_verifier(not joueur.longue_vue_en_main and joueur.inventaire.possede(OBJET) and not joueur.tenir_la_longue_vue(true),
+		"enlevée de sa place : elle n'est plus en main, et ne s'y prend plus")
 	joueur.free()
-	relu.free()
 
 
 func _donner(joueur: Node, cle: String) -> bool:
@@ -378,15 +369,17 @@ func _tester_en_main() -> void:
 	clic.button_index = MOUSE_BUTTON_RIGHT
 	clic.pressed = true
 	case._gui_input(clic)
-	_verifier(_arme() == OBJET and _donnees.inventaire.possede(avant) and _exemplaires() == 1,
-		"clic droit dans le sac : en main, l'arme d'avant (%s) dans le sac" % avant)
+	_verifier(_arme() == avant and _donnees.personnage.equipement.obtenir(OBJET) == OBJET and _exemplaires() == 1,
+		"clic droit dans le sac : à sa place, l'arme (%s) reste en main" % avant)
+	_utiliser()
+	_verifier(_arme() == OBJET, "un clic sur elle : en main")
 	hud._fermer_tous_les_panneaux()
 	_donnees.poser_dans_barre(2, OBJET)
 	await _images()
 	var texte: String = _vol._touches.text
-	_verifier(_vol._touches.is_visible_in_tree() and ["Espace", "1 / 2", "Maintenir clic droit : viser", "Molette", "Alt + 3"].all(
+	_verifier(_vol._touches.is_visible_in_tree() and ["Espace", "1 / 2", "Maintenir clic droit : viser", "Molette", "Relâcher V"].all(
 		func(t): return texte.contains(t)), "ses touches sont à l'écran : %s" % texte.replace("\n", " | "))
-	_verifier(hud.barre_sorts.modulate.a < 1.0, "les sorts sont voilés")
+	_verifier(hud.barre_sorts.modulate.a == 1.0, "au sol, les sorts restent clairs : l'arme est prête")
 	_verifier_place_des_touches("au sol")
 	_verifier(Butin.nom(OBJET) == Catalogue.obtenir_objet(OBJET)["nom"], "son nom, sans niveau : « %s »" % Butin.nom(OBJET))
 	_verifier(Butin.force(avant) > 0 and _donnees.meilleure_force("arme") >= Butin.force(avant),
@@ -412,9 +405,9 @@ func _tester_en_main() -> void:
 	var coups := []
 	_combat.get_node("CoupAutomatique").frappe.connect(func(_c, d): coups.append(d))
 	await _physique(150)
-	_verifier(coups.is_empty() and _donnees.personnage.sorts.obtenir_barre().all(func(id): return id == "" or not _combat.lancer(id)),
-		"longue-vue en main : ni coup automatique, ni sort, ni bouclier")
-	_touche(KEY_3, true)
+	_verifier(coups.is_empty() and _arme() == OBJET, "longue-vue en main : l'arme ne frappe pas seule")
+	_combat.lancer("coup_puissant")
+	_verifier(_arme() != OBJET and not _vol.tenue and not _combat._en_cours.is_empty(), "un sort : elle est lâchée, et le coup part tout de suite")
 	await _physique(150)
 	_verifier(not coups.is_empty(), "témoin : avec l'arme, le mannequin est frappé (%s)" % [coups])
 	_touche(KEY_3, true)
@@ -1196,7 +1189,7 @@ func _tester_retour() -> void:
 	_verifier(_vol.actif() and _combat.intouchable and _joueur.global_position.y > ici.y + 5.0, "le vol reprend ensuite")
 	# Désarmé en pleine visée (un autre système) : tout se referme.
 	await _viser()
-	_donnees.reprendre_l_arme()
+	_donnees.tenir_la_longue_vue(false)
 	_verifier(not _vue.est_ouverte() and not paused
 		and _vol.etat == _vol.Etat.CHUTE, "arme changée pendant la visée : elle se ferme et le vol s'arrête")
 	await _lacher()
@@ -1372,16 +1365,16 @@ func _tester_sauvegarde() -> void:
 	sauvegarde._corps = null
 	var relu := Joueur.new()
 	var resultat: Dictionary = sauvegarde.charger(relu)
-	_verifier(resultat["reussite"] and relu.personnage.equipement.obtenir("arme") == OBJET
-		and relu.barre_objets[0] == OBJET, "relue : en main, et dans la barre")
+	_verifier(resultat["reussite"] and relu.personnage.equipement.obtenir(OBJET) == OBJET and not relu.longue_vue_en_main
+		and relu.barre_objets[0] == OBJET, "relue : à sa place, rangée, et dans la barre")
 	_verifier(resultat["position"].distance_to(depart) < 0.1, "on reprendra au départ du vol, pas en plein ciel")
-	relu.reprendre_l_arme()
-	_verifier(relu.personnage.equipement.obtenir("arme") == "epee:rare", "relue : l'arme d'avant revient")
+	_verifier(relu.personnage.equipement.obtenir("arme") == "epee:rare", "relue : l'arme en main")
 	relu.free()
 	# Rechargée avec elle en main : pas de deuxième, et elle marche tout de suite.
 	await _ouvrir("essai")
-	_verifier(_exemplaires() == 1 and _arme() == OBJET and _vol.tenue and _combat.longue_vue_en_main,
-		"carte rechargée : une seule, toujours en main")
+	_verifier(_exemplaires() == 1 and _arme() != OBJET and not _vol.tenue and not _combat.longue_vue_en_main,
+		"carte rechargée : une seule, à sa place, l'arme en main")
+	_utiliser()
 	await _s_envoler()
 	_verifier(_vol.actif(), "et elle fait voler")
 	for fichier in [CHEMIN, CHEMIN + ".precedent", CARNET]:
