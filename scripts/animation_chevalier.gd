@@ -656,7 +656,8 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	# Debout, le geste prend tout le corps ; une esquive aussi, même lancée.
 	_esquive = capacite.get("effet", "") == "dash"
 	_jambes_prises = _esquive \
-		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5
+		or Vector2(_joueur.velocity.x, _joueur.velocity.z).length() <= 0.5 \
+		or capacite.get("acheve", false)  # une mise à mort aussi
 	_montrer_le_geste(BIBLIOTHEQUE + "/" + clip, cadence)
 
 

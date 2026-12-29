@@ -4,7 +4,10 @@
  "type": "object",
  "additionalProperties": false,
  "required": [
-  "coup_evite"
+  "coup_evite",
+  "esquive_parfaite",
+  "mise_a_mort",
+  "signes"
  ],
  "properties": {
   "coup_evite": {
@@ -15,6 +18,92 @@
    ],
    "properties": {
     "fenetre_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "esquive_parfaite": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "sort_immediat_s"
+   ],
+   "properties": {
+    "sort_immediat_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "mise_a_mort": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "vie",
+    "vie_etourdi",
+    "a_la_place_de",
+    "rend_vie",
+    "rend_mana"
+   ],
+   "properties": {
+    "vie": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "vie_etourdi": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "a_la_place_de": {
+     "type": "string"
+    },
+    "rend_vie": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "rend_mana": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   }
+  },
+  "signes": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "lisere",
+    "mains_s",
+    "effrite_s",
+    "effrite_nombre",
+    "effrite_portee_m",
+    "reprise_s"
+   ],
+   "properties": {
+    "lisere": {
+     "type": "string"
+    },
+    "mains_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "effrite_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "effrite_nombre": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "effrite_portee_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "reprise_s": {
      "type": "number",
      "minimum": 0
     }
