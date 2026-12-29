@@ -18,6 +18,7 @@ const Arbres := preload("res://scripts/arbres.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const Outils := preload("res://scripts/outils.gd")
+const Signes := preload("res://scripts/signes/signes.gd")
 const HACHE := "hache_bucheron"
 const BUCHE := "buche"
 ## Hauteur du fer sur le manche du modèle, en mètres.
@@ -513,9 +514,11 @@ func _souche(arbre: StaticBody3D) -> Node3D:
 func _copeaux(position: Vector3) -> void:
 	var matiere := StandardMaterial3D.new()
 	matiere.albedo_color = couleurs["eclats"]
-	var eclat := BoxMesh.new()
+	var eclat: Mesh = BoxMesh.new()
 	eclat.size = Vector3(0.14, 0.05, 0.09)
 	eclat.material = matiere
+	if Signes.actif():
+		eclat = Signes.eclat(couleurs["eclats"])
 	var effet := _effet(eclat, 10, 0.6, position)
 	effet.direction = Vector3.UP
 	effet.spread = 75.0
@@ -528,6 +531,10 @@ func _copeaux(position: Vector3) -> void:
 
 # Un nuage le long du tronc couché, qui cache sa disparition.
 func _fumee(position: Vector3, vers: Vector3, taille: float) -> void:
+	var poussiere := Signes.poussiere(_joueur.get_parent(), position, vers, taille, couleurs["fumee"][0], float(reglages["duree_fumee"]))
+	if poussiere != null:
+		poussiere.add_to_group("effets_bois")
+		return
 	for texture: Texture2D in FUMEES:
 		var matiere := ShaderMaterial.new()
 		matiere.shader = PARTICULE_DOUCE

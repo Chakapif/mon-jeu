@@ -189,3 +189,46 @@ static func trait_de_vent() -> Mesh:
 	voile.material.shader = load("res://scripts/signes/trait_de_vent.gdshader")
 	voile.material.set_shader_parameter("bruit", BRUIT)
 	return voile
+
+
+## Un éclat arraché à la hache ou à la pioche : une esquille, sombre d'un côté.
+static func eclat(couleur: Color) -> Mesh:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	outil.set_smooth_group(-1)
+	var milieu := [Vector3(-0.035, 0.012, 0.0), Vector3(0.03, 0.02, 0.012), Vector3(0.012, -0.018, -0.008)]
+	var bouts := [Vector3(0.012, 0.004, 0.13), Vector3(-0.014, 0.0, -0.10)]
+	for bout in 2:
+		for i in 3:
+			var suite: Array = [milieu[i], milieu[(i + 1) % 3]]
+			if bout == 0:
+				suite.reverse()
+			outil.set_color(couleur.darkened(0.62 if i == 0 else 0.15 + 0.15 * i))
+			for point: Vector3 in [bouts[bout]] + suite:
+				outil.add_vertex(point)
+	outil.generate_normals()
+	var matiere := StandardMaterial3D.new()
+	matiere.vertex_color_use_as_albedo = true
+	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	matiere.roughness = 1.0
+	outil.set_material(matiere)
+	return outil.commit()
+
+
+## La poussière qui cache un arbre ou un rocher qui s'en va. Null : à l'appelant de la faire.
+static func poussiere(monde: Node, ou: Vector3, vers: Vector3, taille: float, couleur: Color, duree: float) -> CPUParticles3D:
+	var beaux := monde.get_tree().get_first_node_in_group("beaux_sorts")
+	if not actif() or beaux == null:
+		return null
+	var demi := vers.abs() * taille * 0.4
+	var nuage: CPUParticles3D = beaux.particules(monde, beaux.matiere("fumee", "", "joueur", 1.0, 1.0), {
+		"amount": 14, "lifetime": duree, "lifetime_randomness": 0.3, "explosiveness": 0.95,
+		"emission_shape": CPUParticles3D.EMISSION_SHAPE_BOX,
+		"emission_box_extents": Vector3(maxf(demi.x, 0.5), 0.3, maxf(demi.z, 0.5)),
+		"direction": Vector3.UP, "spread": 80.0, "initial_velocity_min": 0.3, "initial_velocity_max": 1.1,
+		"damping_min": 0.3, "damping_max": 0.7, "gravity": Vector3.UP * 0.25,
+		"scale_amount_min": taille * 0.22, "scale_amount_max": taille * 0.42, "angle_max": 360.0,
+		"color": Color(couleur.lerp(Color(0.42, 0.38, 0.33), 0.6), 0.75)}, "fumee", true)
+	nuage.global_position = ou
+	nuage.finished.connect(nuage.queue_free)
+	return nuage
