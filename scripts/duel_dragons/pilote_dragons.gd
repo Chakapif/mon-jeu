@@ -303,9 +303,10 @@ func _se_battre() -> void:
 		return
 	if a_l_arc and boss == _duel.cethiel:
 		# Roche ouverte : il en profite, même s'il est près d'elle.
-		if bord < TIR and not _duel.est_ouverte():
+		var voulue := _distance_de_tir()
+		if bord < voulue and not _duel.est_ouverte():
 			_s_eloigner(boss)
-		elif bord >= TIR * 1.4:
+		elif bord >= voulue * 1.4:
 			_marcher_vers(_heros.global_position + _voie_vers(boss.global_position - _heros.global_position) * 5.0)
 		_tirer()
 		return
@@ -350,6 +351,12 @@ func _ou_l_attirer() -> Variant:
 			meilleur = loin
 			choisie = point
 	return choisie
+
+
+# Quand seules les runes parées ouvrent sa roche, il tire d'assez près pour les parer.
+func _distance_de_tir() -> float:
+	var moments: Node = _duel.moments
+	return 6.0 if moments.ouvre("runes renvoyées") and not moments.ouvre("piqué de Vorndrak") else TIR
 
 
 # Avec un arc, les cases des coups tirent (Catalogue.capacite_selon_arme).

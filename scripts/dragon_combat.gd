@@ -310,7 +310,7 @@ func _but_du_duel(delta: float, fiche: Dictionary) -> Vector3:
 	but.y = joueur.y + 1.0 - (duel.vol.plus_bas() if duel != null else 0.0)
 	var sol: Vector3 = _attaques._sol(but)
 	if sol.y < joueur.y + 5.0:
-		but.y = maxf(but.y, sol.y + float(fiche["garde_sol_m"]))
+		but.y = maxf(but.y, sol.y + (duel.vol.reglage("hauteur_min_m") if duel != null else float(fiche["garde_sol_m"])))
 	return but
 
 

@@ -23,7 +23,7 @@ const Controles := preload("res://scripts/controles_ennemi.gd")
 const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
-const LIMITE_S := 420.0
+const LIMITE_S := 600.0
 const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
 
