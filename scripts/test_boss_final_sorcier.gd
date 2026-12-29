@@ -1026,7 +1026,7 @@ func _tester_le_regard() -> void:
 			_joueur.cap += PI
 			_joueur.camera_rig.tourner(PI, 0.0, true)
 		await _secondes(1.75)
-		_verifier(neant._dessins.size() == 2 and terrain.parts() == [1.0, 1.0], "au gong, ce qui va tomber s'éclaire")
+		_verifier(neant._allumees.size() == 2 and terrain.parts() == [1.0, 1.0], "au gong, ce qui va tomber s'éclaire")
 		await _secondes(0.2)
 		var camera: Camera3D = _joueur.camera_rig.get_node("PitchPivot/SpringArm3D/Camera3D")
 		var vus := {}
@@ -1042,7 +1042,7 @@ func _tester_le_regard() -> void:
 		_verifier(terrain.porte(_joueur.global_position) == de_dos, "sous ses pieds, le sol %s" % ("tient" if de_dos else "part aussi"))
 		_verifier(terrain.tient(_sorcier.global_position, _sorcier.rayon_corps) and _sorcier.moment == _sorcier.Moment.COMBAT and _sorcier.touchable,
 			"lui ne tombe pas, et son morceau de sol tient")
-		_verifier(not neant.l_occupe() and neant._dessins.is_empty(), "il reprend aussitôt ses attaques")
+		_verifier(not neant.l_occupe() and neant._allumees.is_empty(), "il reprend aussitôt ses attaques")
 		await _secondes(0.5)
 		_verifier((_joueur.global_position.y > HAUT.y - 0.2) == de_dos, "le joueur %s" % ("reste debout" if de_dos else "tombe"))
 	# Ce que coûte un regard, selon la place et la hauteur de la vue.
