@@ -18,6 +18,8 @@ const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const GROUPE := "navigations_ennemis"
 const NOM := "NavigationEnnemis"
 const NOM_GROS := "NavigationGros"
+## Celle d'un gros qui passe aussi les gués (duel_dragons/espace_libre.gd).
+const NOM_GUE := "NavigationGue"
 ## Ce que le joueur a construit : ajouter_aux_chemins() et cacher_aux_chemins().
 const CONSTRUCTIONS := &"constructions"
 ## Taille des cases du calcul, en mètres. Plus petit = plus précis mais plus long.
@@ -69,7 +71,7 @@ static func pour(noeud: Node) -> Node:
 ## passe à moins de "rayon" d'un mur, de l'eau ou de l'escalier des îles, ni sous
 ## moins de "hauteur". Tous les gros d'une scène partagent celle du premier.
 static func pour_un_gros(noeud: Node, rayon: float, hauteur: float, niveau_eau: float) -> Node:
-	return _obtenir(noeud, NOM_GROS, {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
+	return _obtenir(noeud, NOM_GROS if niveau_eau >= PlaceDeCombat.NIVEAU_EAU else NOM_GUE, {"rayon": ceilf(rayon / CASE_GROS) * CASE_GROS,
 		"hauteur": ceilf(hauteur / HAUTEUR_CASE) * HAUTEUR_CASE, "niveau_eau": niveau_eau})
 
 
@@ -142,7 +144,7 @@ static func refaire(noeud: Node) -> void:
 	var racine := noeud
 	while racine.get_parent() != noeud.get_tree().root:
 		racine = racine.get_parent()
-	for nom: String in [NOM, NOM_GROS]:
+	for nom: String in [NOM, NOM_GROS, NOM_GUE]:
 		if racine.has_meta(nom) and racine.get_meta(nom).is_inside_tree():
 			racine.get_meta(nom)._calculer()
 
