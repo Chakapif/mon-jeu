@@ -752,9 +752,8 @@ func _signes() -> void:
 	_verifier(givrees.call() > 0 and not givre is MeshInstance3D, "sur son corps (%d pièces), pas un disque au sol" % givrees.call())
 	var brume := e.get_node_or_null("BrumeFroide") as MultiMeshInstance3D
 	_verifier(brume != null and brume.visible, "    une brume froide à ses pieds, pour le voir de loin")
-	var large := 0.0
-	for i in brume.multimesh.instance_count if brume != null else 0:
-		large = maxf(large, brume.multimesh.get_instance_transform(i).basis.x.length())
+	# D'après son réglage : sans écran, Godot ne rend pas la place des volutes d'un MultiMesh.
+	var large: float = load("res://scripts/givre_du_ralenti.gd").reglages()["brume"]["taille_m"] * 1.2
 	_verifier(brume != null and brume.multimesh.instance_count <= 10 and large < 0.8, "    peu de volutes, et petites (%.2f m au plus) : légère à dessiner" % large)
 	await _secondes(0.6)
 	_verifier(givre != null and not givre.visible, "qui disparaît")
