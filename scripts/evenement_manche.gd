@@ -975,7 +975,7 @@ func _avancer_le_cycle() -> void:
 	var boss: String = _cycle().get("boss", "boss")
 	_retenir_le_boss()
 	var arrive := _corps_du_boss()
-	if arrive != null and not _est_mort(boss) and not arrive.has_meta("vie_reglee"):
+	if arrive != null and not _est_mort(boss) and arrive.get_meta("vie_reglee", 0.0) != _part_du_duel():
 		_regler_la_vie(arrive)
 	# À chaque image : la barrière peut avoir été posée par la scène, et le
 	# tremplin n'apparaître qu'après les îles.
@@ -1274,10 +1274,11 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
+	pv = roundi(pv * _part_du_duel())
 	var du_final := VieSelonNiveau.vie_du_final(joueur, "cethiel")
 	if du_final > 0:
 		pv = du_final  # remplace tout le calcul : rien ne se multiplie deux fois
-	corps.set_meta("vie_reglee", true)
+	corps.set_meta("vie_reglee", _part_du_duel())
 	corps.pv_max = pv
 	corps.personnage.definir_pv_max(pv)
 	corps.personnage.definir_pv(pv)
@@ -1287,6 +1288,14 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var rarete: String = corps.rarete_de_reference()
 	_noter("vie de %s : %d%s" % [get_node("/root/Debug").id_de(corps), pv,
 		"" if rarete == "" else ", réglée pour un équipement " + rarete])
+
+
+# À deux, sa roche arrête une partie des coups : sa vie change à chaque tour
+# (duel_dragons.gd). 1 sans ce combat. Gardée avec le corps : le joueur mort, elle repart
+# au premier tour avec la vie du premier tour.
+func _part_du_duel() -> float:
+	var duel := get_tree().get_first_node_in_group("duel_dragons")
+	return 1.0 if duel == null else float(duel.part_de_vie(int(memoire.etat.get("releves", 0))))
 
 
 # Avec les styles : ce que dure le combat contre le boss, et la part de ce temps où

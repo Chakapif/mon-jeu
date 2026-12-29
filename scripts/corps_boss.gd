@@ -11,6 +11,7 @@ const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const EspaceLibre := preload("res://scripts/duel_dragons/espace_libre.gd")
 const ECART_SOL := 1.5  # m : plus haut que ça au-dessus du sol, il est en l'air
 const PROFONDEUR := 200.0
 
@@ -75,7 +76,9 @@ func _a_portee_du_joueur() -> bool:
 	if joueur == null:
 		return true
 	var boss: Dictionary = Catalogue.obtenir_pnj("dragon_boss")["boss"]
-	var chemins := Navigation.pour_un_gros(self, boss["rayon_corps"], boss["hauteur"], boss["niveau_eau"])
+	var eau: float = boss["niveau_eau"]
+	var chemins := Navigation.pour_un_gros(self, boss["rayon_corps"], boss["hauteur"],
+			EspaceLibre.fond_praticable(eau))  # la carte du boss, gués compris
 	if not chemins.est_prete():
 		return false
 	var ici := _corps.global_position
@@ -85,8 +88,8 @@ func _a_portee_du_joueur() -> bool:
 		(depart if depart != null else joueur).global_position, sol if sol != null else ici)
 	if route.is_empty():
 		return true
-	var arrivee := route[-1]
-	var au_sec: bool = sol != null and sol.y >= float(boss["niveau_eau"])
+	var arrivee := _dernier_point_sec(route, eau)
+	var au_sec: bool = sol != null and sol.y >= eau
 	if au_sec and _corps.distance_bord(arrivee) <= float(Catalogue.reglages_butin()["portee_fouille"]):
 		if ici.y - sol.y <= ECART_SOL:
 			return true
@@ -98,6 +101,18 @@ func _a_portee_du_joueur() -> bool:
 		noeud.global_position += arrivee - ici
 		noeud.reset_physics_interpolation()
 	return true
+
+
+# Un gué se traverse, mais un corps n'y reste pas : on recule le long du chemin.
+func _dernier_point_sec(route: PackedVector3Array, eau: float) -> Vector3:
+	for i in range(route.size() - 1, 0, -1):
+		var pas := maxi(ceili(route[i].distance_to(route[i - 1])), 1)
+		for k in pas:
+			var point := route[i].lerp(route[i - 1], float(k) / pas)
+			var sol: Variant = _sol(point)
+			if sol != null and sol.y >= eau:
+				return point
+	return route[0]
 
 
 func _sol(point: Vector3) -> Variant:
