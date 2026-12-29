@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_panneaux_a_jour.gd — Panneaux et barre suivent les données (issue 75)
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_panneaux_a_jour.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_panneaux_a_jour.gd
 
 var _echecs := 0
 var _hud: CanvasLayer

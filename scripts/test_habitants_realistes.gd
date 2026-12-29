@@ -9,7 +9,7 @@ extends SceneTree
 const Cartes := preload("res://scripts/cartes.gd")
 const DOSSIER := "res://assets/habitants/"
 ## Ce que la table des apparences a le droit de changer.
-const APPARENCE := ["modele", "animations"]
+const APPARENCE := ["modele", "animations", "lueur"]
 const TRIANGLES_MAX := 33000
 ## Taille d'un habitant, de la terre au sommet (m) : le héros en fait 2,16.
 const TAILLE := Vector2(1.85, 2.45)
@@ -117,6 +117,10 @@ func _tester_habitant(id: String) -> void:
 		_verifier(maille.visibility_range_begin == pnj.VERSION_SIMPLE, "%s : sa version simple commence à %d m" % [id, pnj.VERSION_SIMPLE])
 		var pleine := maille.get_parent().get_node_or_null(maille.name.trim_suffix("_loin")) as MeshInstance3D
 		_verifier(pleine != null and pleine.visibility_range_end == pnj.VERSION_SIMPLE, "%s : et la complète s'arrête là" % id)
+	var lampe := pnj.modele_racine.get_node_or_null("Lueur") as OmniLight3D
+	_verifier((lampe != null) == (not pnj.donnees["lueur"].is_empty()), "%s : %s" % [id, "sa lampe éclaire" if lampe != null else "sans lampe"])
+	if lampe != null:
+		_verifier(not lampe.shadow_enabled and lampe.distance_fade_enabled, "%s : sans ombre, éteinte au loin" % id)
 	pnj.free()
 
 

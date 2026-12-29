@@ -1,0 +1,8 @@
+Or perdu et terrier, fabriques par nous (outils/camp/fabriquer.py, PR #636).
+
+Photos de Poly Haven (https://polyhaven.com), en CC0 1.0 (domaine public, credit
+non obligatoire), licence et pages lues le 2026-12-29 :
+- roche : https://polyhaven.com/a/mossy_rock, Rob Tuytel
+- terre : https://polyhaven.com/a/brown_mud_dry, Rob Tuytel
+- toile de la bourse : https://polyhaven.com/a/hessian_230, colormass et Rico Cilliers
+- metal : https://polyhaven.com/a/rusty_metal_04, Amal Kumar

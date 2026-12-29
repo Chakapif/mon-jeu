@@ -82,6 +82,7 @@ func _lancer() -> void:
 	_terminal.dossier = OS.get_cache_dir().path_join("test_lieux_%d" % OS.get_process_id())
 	_perso().gagner_niveaux(20)
 	await _revenir_au_chateau()
+	await _une_commande_attend()
 	await _chaque_lieu()
 	_les_noms()
 	await _depuis_un_essai()
@@ -117,6 +118,7 @@ func _revenir_au_chateau() -> void:
 		await _voler(Vector3(20.0, 70.0, 30.0))
 		_perso().definir_pv(50)
 		_taper("/phase 1")
+		await _plus_rien_n_attend()
 		await _secondes(0.5)
 		var dedans: bool = _combat().en_cours()
 		await _voler(_heros().global_position + Vector3.UP * 15.0)
@@ -140,6 +142,48 @@ func _revenir_au_chateau() -> void:
 	await _images(3)
 	_verifier(_taper("/lieu chateau").begins_with("Tu es au château"), "lieu_sorcier éteint : elle marche aussi")
 	Catalogue.recharger()
+
+
+# La première commande du boss recharge la carte, puis attend en vrai temps : sans écran,
+# les images filent plus vite que lui.
+func _plus_rien_n_attend() -> void:
+	var debut := Time.get_ticks_msec()
+	await _images(5)
+	while not Terminal._a_lancer.is_empty() and Time.get_ticks_msec() - debut < 60000:
+		await process_frame
+	_terminal = root.get_children().filter(func(n: Node) -> bool:
+		return n.get_script() == Terminal and not n.is_queued_for_deletion())[0]
+
+
+## /phase 1 recharge la carte et attend ; /lieu chateau tapé avant qu'elle parte l'annule.
+func _une_commande_attend() -> void:
+	print("\n-- Une commande en attente, puis une autre --")
+	for suite in ["/lieu chateau", "/teleporter lac", "/plateforme feu"]:
+		Catalogue.forcer_systeme("boss_final", false)
+		var avant := current_scene.get_instance_id()
+		_taper("/phase 1")
+		while current_scene == null or current_scene.get_instance_id() == avant or not current_scene.is_node_ready():
+			await process_frame
+		await _images(2)
+		_terminal = root.get_children().filter(func(n: Node) -> bool:
+			return n.get_script() == Terminal and not n.is_queued_for_deletion())[0]
+		_terminal.dossier = OS.get_cache_dir().path_join("test_lieux_%d" % OS.get_process_id())
+		# Comme si elle n'était pas encore partie, même sur un ordinateur lent.
+		Terminal._a_lancer = {"ligne": "/phase 1", "carte": current_scene.scene_file_path, "avant": avant,
+			"fin": Time.get_ticks_msec() + 60000, "prete": Time.get_ticks_msec() + 400}
+		if _combat() != null and _combat().en_cours():
+			_combat().arreter()
+		var dit := _taper(suite)
+		var ici := _heros().global_position
+		var debut := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - debut < 2000:
+			await process_frame
+		var sur_plateforme: bool = _combat() != null and _combat().en_cours() and _combat().plateforme != null
+		_verifier(Terminal._a_lancer.is_empty() and (sur_plateforme if suite == "/plateforme feu"
+			else not _combat().en_cours() and _heros().global_position.distance_to(ici) < 2.0), "%s : %s, et /phase 1 ne part plus" % [suite, dit.get_slice("\n", 0)])
+		if _combat().en_cours():
+			_combat().arreter()
+		await _images(5)
 
 
 func _chaque_lieu() -> void:

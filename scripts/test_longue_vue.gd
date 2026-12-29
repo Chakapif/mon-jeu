@@ -290,7 +290,8 @@ func _etat_du_jeu() -> Dictionary:
 		"environnement": environnement, "brouillard": environnement.fog_enabled,
 		"calques": _carte.find_children("*", "CanvasLayer", true, false).map(func(c): return [c.get_path(), c.visible]),
 		"portees": _carte.find_children("*", "GeometryInstance3D", true, false).filter(
-			func(g): return g.visibility_range_end > 0.0).map(func(g): return [g.get_path(), g.visibility_range_end]),
+			func(g): return g.visibility_range_end > 0.0 or (g.visibility_range_begin > 0.0 and g.visibility_range_begin < 100000.0)
+			).map(func(g): return [g.get_path(), g.visibility_range_begin, g.visibility_range_end]),
 		"fondus": _joueur.get_node("FonduArbres").materiaux.map(
 			func(m): return [m.distance_fade_mode if m is BaseMaterial3D else null, FonduArbres.bornes(m)]),
 		"souris": _souris_du_jeu.mouse_mode, "vue_libre": rig.vue_libre,
@@ -834,8 +835,12 @@ func _tester_ennemis() -> void:
 	_verifier(ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE], "témoin : il attaque un joueur à pied")
 	await _s_envoler()
 	var pv: int = _joueur.get_node("StatsVitales").pv_courants
-	await _physique(5)
-	_verifier(ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS], "le joueur s'envole, il renonce")
+	# Il finit d'abord le pas ou le coup qu'il a commencé : moins d'une seconde.
+	var attente := 0
+	while attente < 60 and not ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS]:
+		await _physique(1)
+		attente += 1
+	_verifier(ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS], "le joueur s'envole, il renonce (en %d images)" % attente)
 	_combat.recevoir_degats(50)
 	_combat.tuer(true)
 	_verifier(_joueur.get_node("StatsVitales").pv_courants >= pv, "aucun coup ne porte pendant ce vol")

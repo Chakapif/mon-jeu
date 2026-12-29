@@ -1,0 +1,29 @@
+Squelettes et draugrs réalistes (carte d’essai)
+Tous : licence Creative Commons Attribution 4.0 (CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/).
+Crédit obligatoire, aussi dans le jeu distribué. Tous les modèles sont modifiés.
+Fabrication : outils/squelettes/.
+
+1. Le corps des squelettes et le crâne du bâton du mage : de vrais os humains, relevés par des chercheurs.
+Crédit exact demandé : « BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International »
+Page de licence, lue le 29/12/2026 (mise à jour par ses auteurs le 27/02/2025) : https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+Ce qu’elle dit : « The license for this database is specified in the Creative Commons Attribution 4.0 International. […] you are licensed to: freely access part or whole of this database, and acquire data; freely redistribute part or whole of the data from this database; and freely create and distribute database and other derivative works based on part or whole of the data from this database, under the license, as long as you comply with the following conditions: You must attribute this database in the manner specified by the author or licensor when distributing part or whole of this database or any adapted material. »
+Le robots.txt du site, lu le même jour, n’interdit rien.
+Fichier de départ : https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_BP3D_4.0_obj_99.zip
+Modifications : pose, mâchoire de travers et dents perdues ; tendons secs et peau déchirée, calculés d’après la place des muscles ; allégés, peints, reliés aux os et aux gestes de KayKit (CC0).
+
+2. Les draugrs, les armes, les casques et les haillons : douze modèles de Sketchfab, copies prises dans Objaverse (Allen Institute for AI).
+Licence, titre et auteur confirmés le 29/12/2026 par l’API publique de Sketchfab.
+Modifications : allégés, salis, assemblés, reliés aux os et aux gestes de KayKit (CC0). Fourrure, cape, pagne et sangles de cuir, bâton du mage, corde de l’arc et flèche : faits pour le jeu.
+
+- « ZOMBIE CORPSE », par Colin.Greenall : corps du mage et de la brute. https://sketchfab.com/3d-models/zombie-corpse-bb2ebca80471423a93a60a6552928abe
+- « Skeleton Lord », par DJMaesen : chef draugr (armure, casque, épée, fourreau). https://sketchfab.com/3d-models/skeleton-lord-a3f7b44275cf4c489ad62c535268ac16
+- « Cursed Undead Soldier Rig », par DM-913 : haillons et cotte de mailles des squelettes. https://sketchfab.com/3d-models/cursed-undead-soldier-rig-b2e39de76b834d978adee5716aec814d
+- « Old Armor (Tier_01) », par Blueprint Games : robe du mage. https://sketchfab.com/3d-models/old-armor-tier-01-5bcdf7ef7522419aac7c54ca168c496b
+- « Viking lamellar armor », par nordwar : casque de la brute et du squelette à l’épée et au bouclier. https://sketchfab.com/3d-models/viking-lamellar-armor-297c2536534c4045aa0be028d10d39d4
+- « Viking Helmet », par Chuwakcz : casque du squelette à l’épée. https://sketchfab.com/3d-models/viking-helmet-cc2eeb3748ca486a8a97b4a55fba5658
+- « Simple Medieval Helmet », par Marcin.Kwiatkowski : casque des squelettes à la hache. https://sketchfab.com/3d-models/simple-medieval-helmet-0ecae4d93e5a4de297b62f9fcb7a127b
+- « Old Viking Sword », par nuFF3 : épée des squelettes. https://sketchfab.com/3d-models/old-viking-sword-fdf47dbe870946fcbb7fd78de02946b4
+- « Viking Axe », par TomHanssens1 : hache des squelettes et de la brute. https://sketchfab.com/3d-models/viking-axe-cb8b22f34fa041dfbacf54af99cec8e5
+- « Old viking wooden shield », par rakutin : bouclier. https://sketchfab.com/3d-models/old-viking-wooden-shield-2b6ae51fbc5e4349a47c63f9f0497fae
+- « Medieval Bow (Game Model) », par Michael Makivic : arc. https://sketchfab.com/3d-models/medieval-bow-game-model-4909c74fb03645ac99ca11ddfd036c2a
+- « Quiver and Arrows », par gabdore : carquois et flèches. https://sketchfab.com/3d-models/quiver-and-arrows-c37ece27d1c04aa68f45b813e7a2e04e

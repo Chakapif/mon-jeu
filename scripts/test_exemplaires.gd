@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_exemplaires.gd — Un numéro par objet, sans jamais toucher aux objets
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_exemplaires.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_exemplaires.gd
 ## Voir exemplaires.gd. La partie s'écrit et se relit pour de vrai, comme dans le
 ## jeu, dans un fichier à part. Sans --debug : les numéros n'en dépendent pas.
 

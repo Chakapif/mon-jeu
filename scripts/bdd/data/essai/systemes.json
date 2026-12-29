@@ -36,6 +36,7 @@
 	"habitants_realistes": true,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
+	"squelettes_realistes": true,
 	"barre_objets": true,
 	"objets_a_lancer": true,
 	"ranger_sac": true,
@@ -54,6 +55,7 @@
 	"particules_hors_de_vue": true,
 	"effets_prepares": true,
 	"coup_mortel_entier": true,
+	"phenix_aigle": true,
 	"curseur": true,
 	"donjon_ouvert": true,
 	"chateau_nord": true,
@@ -113,11 +115,15 @@
 	"une_potion_a_la_fois": true,
 	"deux_qualites": true,
 	"murs_cassables": true,
+	"chateau_cassable": true,
 	"objets_realistes": true,
 	"themes_interface": true,
 	"planeur": true,
 	"chute_au_sol": true,
 	"portails_de_pierre": true,
 	"ton_fantome": true,
-	"reglages_image": true
+	"reglages_image": true,
+	"maison_realiste": true,
+	"canon_realiste": true,
+	"maison_attaquee": true
 }

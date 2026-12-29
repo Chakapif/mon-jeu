@@ -2,7 +2,7 @@ extends SceneTree
 ## =============================================================================
 ## test_ciblage.gd — Cible au clic droit ou avec Tab, et sorts guidés
 ## =============================================================================
-##   godot --headless --path . -s res://scripts/test_ciblage.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_ciblage.gd
 ##
 ## Le joueur et les ennemis sont placés sur une plateforme en plein ciel, pour
 ## que le relief et les arbres de la carte ne faussent rien. Les clics droits

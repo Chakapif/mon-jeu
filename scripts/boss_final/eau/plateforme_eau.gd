@@ -36,6 +36,7 @@ const Conduite := preload("res://scripts/boss_final/eau/conduite.gd")
 const Oursins := preload("res://scripts/boss_final/eau/oursins_a_frapper.gd")
 const Obstacles := preload("res://scripts/boss_final/eau/obstacles.gd")
 const BouleDEau := preload("res://scripts/boss_final/eau/boule_d_eau.gd")
+const Monde := preload("res://scripts/boss_final/eau/monde_eau.gd")
 const Kraken := preload("res://scripts/boss_final/eau/kraken.gd")
 const Encre := preload("res://scripts/boss_final/eau/encre.gd")
 const Coups := preload("res://scripts/boss_final/eau/coups.gd")
@@ -66,6 +67,7 @@ var conduites: Node3D
 var miroir := -1
 var hasard := RandomNumberGenerator.new()
 
+var monde: Monde  # le fond, les rayons : rien que pour l'œil
 var _boule: MeshInstance3D
 var _barre: CanvasLayer
 var _reprise := false
@@ -88,6 +90,8 @@ func _ready() -> void:
 		miroir = randi() % 2
 	_boule = BouleDEau.new(float(fiche["rayon_boule_m"]))
 	add_child(_boule)
+	monde = Monde.new()
+	add_child(monde)
 	_poser_les_courants(fiche["plan"])
 	kraken = Kraken.new()
 	add_child(kraken)
@@ -135,6 +139,8 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	var points_de_vie := roundi(3.0 * seuil / float(vie["part_du_joueur"]))
 	kraken.reveiller(points_de_vie, get_node("/root/Joueur").personnage.obtenir_niveau())
 	kraken.cible.mort.connect(_sur_mort)
+	kraken.cible.protection = _ce_qui_le_protege
+	kraken.cible.prochaine_etape = "à son prochain silence, après d'autres oursins"
 	_barre = BarreBoss.new()
 	add_child(_barre)
 	_barre.definir(fiche["kraken"]["nom"], points_de_vie)
@@ -145,6 +151,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	coups.pare.connect(func(_joueur: Node3D) -> void: _noter("étreinte parée"))
 	for joueur in joueurs:
 		_embarquer(joueur)
+	monde.arriver()
 	_commencer_phase()
 
 
@@ -152,6 +159,7 @@ func arreter() -> void:
 	if not en_cours:
 		return
 	super()
+	monde.partir()
 	examen.annuler()
 	coups.tout_effacer()
 	obstacles.tout_effacer()
@@ -343,7 +351,7 @@ func _ramener(conduite: Node3D, duree: float) -> void:
 func _sur_touche(joueur: Node3D, coup: String) -> void:
 	for conduite in _suivis:
 		if conduite.joueur == joueur and conduit(conduite):
-			punitions.appliquer(joueur, "air", "etreinte" if coup == "etreinte" else "tentacule")
+			punitions.appliquer(joueur, "air", "etreinte" if coup == "etreinte" else "tentacule", kraken)
 
 
 func _sur_ejection(conduite: Node3D) -> void:
@@ -370,7 +378,7 @@ func _ralentir(conduite: Node3D) -> void:
 func _punir_et_sortir(conduite: Node3D, erreur: String) -> void:
 	if not conduit(conduite):
 		return
-	punitions.appliquer(conduite.joueur, "eau", erreur)
+	punitions.appliquer(conduite.joueur, "eau", erreur, kraken)
 	if not conduite.joueur.get_node("CombatJoueur").est_vivant():
 		return  # pas assez de vie pour payer : l'eau ne le ramène pas
 	_suivis[conduite]["chute"] = float(fiche["chute"]["tombe_s"])
@@ -429,6 +437,7 @@ func _physics_process(delta: float) -> void:
 	if etat == Etat.SILENCE:
 		_se_crisper(delta)
 	encre.avancer(delta, reseau, 1.0 if etat == Etat.CONDUITE else 0.2)
+	monde.montrer(1.0 - encre.noir)
 	var premier := _premier()
 	if premier != null:
 		kraken.regarder(premier.joueur.global_position)
@@ -656,9 +665,10 @@ func _avancer_les_gestes(delta: float) -> void:
 			continue
 		if geste["age"] < float(fiche["oursins"]["lame_apres_s"]):
 			continue
+		var portee: float = float(attaque["portee"]) + conduite.joueur.get_node("CombatJoueur").allonge
 		for elan in oursins.elans:
 			var ecart: float = conduite.joueur.global_position.distance_to(elan.cible.global_position)
-			if elan.cible.touchable and ecart <= float(attaque["portee"]) + elan.cible.rayon_corps:
+			if elan.cible.touchable and ecart <= portee + elan.cible.rayon_corps:
 				_gestes.erase(geste)
 				get_node("/root/Debug").annoncer_coup(attaque["id"])
 				CoupDonne.porter(elan.cible, get_node("/root/Joueur").personnage.degats_de(
@@ -748,6 +758,16 @@ func _se_taire_si_pret() -> void:
 ## La vie sous laquelle il ne descend pas pendant le silence de cette phase.
 func plancher() -> int:
 	return roundi(kraken.cible.personnage.obtenir_pv_max() * (1.0 - (phase + 1) / 3.0))
+
+
+# Pour /kill : il n'encaisse que pendant son silence.
+func _ce_qui_le_protege() -> String:
+	if etat != Etat.CONDUITE:
+		return ""
+	var manque := maxi(voulus - avales, 0)
+	if manque == 0:
+		return "son silence commence, à refaire dans un instant"
+	return "il n'encaisse que pendant son silence : fais-lui avaler encore %d oursin%s" % [manque, "s" if manque > 1 else ""]
 
 
 func _ouvrir_le_silence() -> void:

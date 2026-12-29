@@ -44,6 +44,7 @@
 	"habitants_realistes": false,
 	"dragon_toujours_ciblable": false,
 	"eclats_os": false,
+	"squelettes_realistes": false,
 	"barre_objets": false,
 	"objets_a_lancer": false,
 	"ranger_sac": false,
@@ -98,6 +99,7 @@
 	"textes_clic_droit": false,
 	"clic_ce_qui_est_vise": false,
 	"boss_final": false,
+	"phenix_aigle": false,
 	"roi_dechu": false,
 	"attaque_1_zone": false,
 	"gestes_boss": false,
@@ -128,11 +130,14 @@
 	"chateau_cassable": false,
 	"portails_de_pierre": false,
 	"ton_fantome": false,
+	"maison_attaquee": false,
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,
 	"touche_5_etourdi": false,
 	"planeur": false,
 	"chute_au_sol": false,
-	"signes_realistes": false
+	"signes_realistes": false,
+	"maison_realiste": false,
+	"canon_realiste": false
 }

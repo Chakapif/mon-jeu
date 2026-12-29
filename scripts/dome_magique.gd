@@ -37,6 +37,7 @@ var sol: MeshInstance3D
 var _allumes := {}
 var _animations := {}
 var _lueurs := {}  # tour du Nord : ce que vaut la lueur de son cristal, avant de respirer
+var _enveloppe: ConvexPolygonShape3D  # les murs d'une tour, à sa taille
 
 
 func _ready() -> void:
@@ -173,14 +174,15 @@ func _construire_tour(i: int, y: float) -> void:
 	tour.add_child(vue)
 	# La même enveloppe que ce qu'on voit. Une forme ne se met pas à l'échelle :
 	# ce sont ses points qu'on agrandit.
-	var forme := modele.mesh.create_convex_shape(true, true)
-	var points := forme.points
-	for k in points.size():
-		points[k] *= taille
-	forme.points = points
+	if _enveloppe == null:  # la même pour les quatre tours
+		_enveloppe = modele.mesh.create_convex_shape(true, true)
+		var points := _enveloppe.points
+		for k in points.size():
+			points[k] *= taille
+		_enveloppe.points = points
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
-	collision.shape = forme
+	collision.shape = _enveloppe.duplicate()  # tour_du_dome.gd change celle de sa tour
 	tour.add_child(collision)
 
 	var haut := modele.mesh.get_aabb().end.y * taille.y

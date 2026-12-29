@@ -19,6 +19,7 @@ const ATTENDUS := [
 	["tourbillon_lames", "epee", 2.0, 0.8, ["Ronde", "Brins", "Cailloux"]],
 	["coup_brutal_chevalier", "epee", 1.8, 1.4, ["CoupBrutal"]],
 	["fleche_explosive", "arc", 9.0, 3.8, ["EffetObjet", "RoussiDuCorps"]],
+	["tir_en_eventail", "arc", 8.0, 0.9, ["Decoche", "Effet_eclatement"]],
 ]
 
 var _nes: Array[String] = []

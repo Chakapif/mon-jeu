@@ -80,7 +80,8 @@ systèmes : `regle_degats` (les dégâts, des deux côtés) et `vie_en_secondes`
 des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 `systemes.json`, pour l'un, l'autre ou les deux.
 
-- **Base d'une attaque, par cible** = 30 × (incantation + recharge) × coefficients :
+- **Base d'une attaque, par cible** = 30 × (incantation + recharge, 10 s au plus : `cycle_max_s`)
+  × coefficients, partagée entre les coups qu'un même ennemi en prend (`par_ennemi`) :
   1,33 au contact, 1,5 si elle s'incante sur place, 0,667 si elle touche plusieurs
   cibles, 0,83 si elle part toute seule. C'est le `degats` de `capacites.json`.
 - **Dégâts réels** = base × (niveau + arme ÷ 30), par `Personnage.degats_de()` :
@@ -1023,6 +1024,8 @@ tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne 
   modèle apporte un clip `Running_A`, il court avec ; sinon il prend celui de KayKit.
 - **Au loin** : une maille `X` qui a sa version simple `X_loin` lui laisse la place à 15 m
   (`pnj_amical.gd`). La longue-vue montre toujours la vraie.
+- **Lueur** (facultatif) : une petite lampe devant lui, sans ombre et éteinte au loin. La lanterne de
+  Maëlle éclaire ainsi son visage.
 - **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles, 1,85 à 2,45 m, pieds
   au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
 - **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.
@@ -1287,6 +1290,18 @@ Le monde est quadrillé en cases de 2,67 m, toujours les mêmes. Un sol ou un to
 une case, un mur ou une porte est sur un bord. Pour une nouvelle pièce : l'ajouter à
 `PIECES` et à `refus()` dans `plan_maison.gd`, à `MODELES`, `_ready()` et `_boites()` dans `maison.gd`,
 à `NOMS` dans `bandeau_construction.gd`, et lui donner un coût.
+
+`attaque` sert au système `maison_attaquee` (`maison_attaquee.gd`, réservé à la carte
+d'essai). Allumé, une pièce close n'est plus un abri : les ennemis la cassent pour atteindre
+le héros. Un boss, lui, renonce toujours.
+
+- `tient_s` : temps qu'un ennemi seul met à casser une porte ou un mur. À deux, moitié moins.
+- `se_refait_s` : une pièce abîmée se remet seule après ce temps sans coup. Tombée, elle est
+  perdue avec ses matériaux, et le toit qui ne tient plus avec elle.
+- `detour_m` : ils préfèrent la porte au mur, et un trou aux deux, s'il rallonge leur chemin
+  de moins que ça. Une porte ouverte ne les arrête pas.
+- `charge_heros_m` : une charge d'éléphant casse une pièce d'un coup, si le héros est à moins
+  que ça. Loin de lui, rien ne se casse.
 
 La maison est dans `compte["maison"]` de la sauvegarde, à part de la partie : elle reste
 après la mort, et quand le système est éteint. Système `construction`, sur la seule carte

@@ -88,14 +88,16 @@ func _un_monde(element: String) -> void:
 	await _secondes(0.5)
 	var ici := _camera.environment
 	_verifier(ici != null and ici != _boss.dalle.ciel.environnement, "sur la plateforme : son ciel à elle")
-	_verifier(_soleils_d_ailleurs() == 0, "le soleil de la carte est éteint")
+	# Sous l'eau, le monde n'a pas de soleil à lui : celui de la carte l'éclaire.
+	var attendus := 1 if _boss.plateforme.find_children("*", "DirectionalLight3D", true, false).is_empty() else 0
+	_verifier(_soleils_d_ailleurs() == attendus, "le soleil de la carte est %s" % ("éteint" if attendus == 0 else "resté, elle n'en a pas"))
 
 	var ancienne := _boss.plateforme
 	_boss.aller_a_la_plateforme(element)
 	await _secondes(0.5)
 	_verifier(not is_instance_valid(ancienne) and _camera.environment != null and _camera.environment != ici
-		and _camera.environment != _boss.dalle.ciel.environnement and _soleils_d_ailleurs() == 0,
-		"relancée en plein combat : le ciel de la nouvelle, le soleil de la carte toujours éteint")
+		and _camera.environment != _boss.dalle.ciel.environnement and _soleils_d_ailleurs() == attendus,
+		"relancée en plein combat : le ciel de la nouvelle, le même soleil")
 
 	_personnage.definir_pv(1)
 	await _secondes(0.3)

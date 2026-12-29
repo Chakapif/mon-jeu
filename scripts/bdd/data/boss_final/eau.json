@@ -3,7 +3,7 @@
 	"rayon_boule_m": 75,
 	"depart": {"branche": 3, "distance_m": 12},
 	"depart_tourbillon": {"branche": 11, "distance_m": 80},
-	"conduite": {"_": "Remplace data/gestes/courant.json pendant ce combat : la caméra recule, pour voir tout le circuit. « sort_en_tournant » : il faut tourner pour ne pas finir dans la gueule, donc tourner dans un courant ne coupe pas un sort. « sort_suspendu_par_un_geste » : parer ou dasher non plus, le sort attend la fin du geste, comme les oursins.", "recul_camera_m": 7, "camera_haut_m": 2.5, "sort_en_tournant": true, "sort_suspendu_par_un_geste": true},
+	"conduite": {"_": "Remplace data/gestes/courant.json pendant ce combat : la caméra recule, pour voir tout le circuit. « sort_en_tournant » : il faut tourner pour ne pas finir dans la gueule, donc tourner dans un courant ne coupe pas un sort. « sort_suspendu_par_un_geste » : parer ou dasher non plus, le sort attend la fin du geste, comme les oursins. « allonge_m » : dans un courant, une lame touche d'autant plus loin, car la gueule écarte le joueur de la route de l'oursin.", "recul_camera_m": 7, "camera_haut_m": 2.5, "sort_en_tournant": true, "sort_suspendu_par_un_geste": true, "allonge_m": 3},
 	"kraken": {
 		"nom": "Kraken",
 		"rayon_m": 7,
@@ -47,7 +47,7 @@
 	"obstacles": {
 		"_": "Au hasard, mais seulement si le geste sera prêt : les recharges se lisent dans les capacités, plus « marge_s ». « vu_s » : apparus au moins, au plus, si longtemps avant. « part_utile » : posés sur la route des oursins, le plus souvent.",
 		"vu_s": [2.5, 3.4], "marge_s": 0.5, "entre_gestes_s": 0.8, "par_tour": 3, "tour_s": 10, "part_utile": 0.75, "ailleurs_m": 25, "loin_du_carrefour_m": 12,
-		"rayon_m": 4, "jaune": "res://assets/quaternius/creatures/squidle.glb", "rouge": "res://assets/quaternius/cristal/cristal.glb"
+		"rayon_m": 4
 	},
 	"_phases": "« portee_m » : jusqu'où ses tentacules s'allongent dans cette phase, à la place d'ossature.json. Au fond de l'entonnoir, il doit encore atteindre le bord, à 91 m de lui : sinon on y tourne à l'abri.",
 	"phases": [
@@ -65,9 +65,10 @@
 		"corps_m": 0.9,
 		"entre_deux_jaunes_s": 5,
 		"couleur_rouge": "e2330c",
-		"couleur_jaune": "dba13a",
-		"couleur_bascule": "9fd8e8"
+		"couleur_jaune": "dba13a"
 	},
+	"_remous": "L'eau qui annonce ses coups. « pas_encre » : calculs par point de l'écran pour l'encre en volume, ce qui coûte le plus. 0 : plus d'encre, il reste la braise ou la lumière, les bulles et l'écume.",
+	"remous": {"pas_encre": 6},
 	"encre": {
 		"brouillard_clair": 0.006,
 		"brouillard_noir": 0.16,

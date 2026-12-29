@@ -131,6 +131,7 @@ func preparer(les_joueurs: Array, vie: int, les_punitions: Punitions) -> void:
 	terrain.marge_du_corps = float(reglages["deplacement"]["marge_m"])
 	get_parent().add_child(terrain)
 	terrain.installer(get_parent())
+	punitions.emporte = terrain.transporte  # aucun coup, de lui ni des fantômes, pendant le demi-tour
 	arches = Arches.new(terrain, reglages["arches"])
 	get_parent().add_child(arches)
 	saut = Saut.new(self, reglages["deplacement"]["saut"])

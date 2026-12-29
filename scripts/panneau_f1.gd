@@ -39,6 +39,7 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"geants_vague": "Vagues : un géant au hasard",
 	"ennemis_debout": "Ennemis debout : moins de calculs",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
+	"phenix_aigle": "Le Phénix : l'aigle brûlé (sinon des formes simples)",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"effets_prepares": "Effets préparés pendant le chargement",
 	"gobelin_voleur": "Gobelin voleur",
@@ -47,7 +48,8 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"planeur": "Vrai planeur (sinon la voile rouge)",
 	"ton_fantome": "Ton fantôme",
 	"infernal_sol_fendu": "Infernal : le sol se fend sous ses poings (sinon la zone rouge)",
-	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)"}
+	"chateau_nord": "Forteresse du Nord (sinon l'ancien château)",
+	"maison_attaquee": "Maison attaquée par les ennemis"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée

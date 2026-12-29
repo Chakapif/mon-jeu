@@ -151,6 +151,8 @@ func _la_scene() -> void:
 	var avant := current_scene.get_instance_id()
 	_taper("/platforme foudre")
 	await _carte_prete(avant)
+	while not Terminal._a_lancer.is_empty():  # elle part en vrai temps, pas en images
+		await process_frame
 	await _secondes(1.5)
 	_verifier(_combat_final() != null and _combat_final().en_cours() and _combat_final().essai.en_essai,
 		"carte rechargée : il est sur la plateforme")

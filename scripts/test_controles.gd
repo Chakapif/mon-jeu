@@ -882,7 +882,7 @@ func _vrai_sol() -> void:
 ## haut, sans chemin pour y remonter, il y est reposé.
 func _dans_le_vide(points: Array, navigation: Node) -> void:
 	var rebord := _un_rebord(points, navigation)
-	_verifier(not rebord.is_empty(), "un rebord sans chemin entre le haut et le bas")
+	_verifier(not rebord.is_empty(), "un rebord sans chemin entre le haut et le bas %s" % [rebord])
 	if rebord.is_empty():
 		return
 	for en_bas in [true, false]:
@@ -918,10 +918,10 @@ func _un_rebord(points: Array, navigation: Node) -> Dictionary:
 			var vers := AVANT.rotated(Vector3.UP, i * TAU / 8.0)
 			var bas := _sol_sous(haut + vers * 5.0, 30.0)
 			var derriere := _sol_sous(haut - vers, 1.0)
-			var rayon := PhysicsRayQueryParameters3D.create(haut + Vector3.UP, haut + Vector3.UP + vers * 6.0, Calques.OBSTACLES)
+			# Tout son corps doit passer, pas seulement un rayon : une porte de tour le retiendrait.
+			var libre := [0.5, 1.0, 1.5, 2.0, 3.0, 4.0].all(func(m: float) -> bool: return _corps_libre(haut + vers * m))
 			if bas != Vector3.INF and derriere != Vector3.INF and bas.y < haut.y - 5.0 and _connu(bas, navigation) \
-					and not navigation.mene_a(bas, haut) \
-					and _scene.get_world_3d().direct_space_state.intersect_ray(rayon).is_empty():
+					and not navigation.mene_a(bas, haut) and libre:
 				return {"haut": haut, "bas": bas, "derriere": derriere, "vers": vers}
 	return {}
 
@@ -929,16 +929,20 @@ func _un_rebord(points: Array, navigation: Node) -> Dictionary:
 # Un ennemi y tient debout, sans rien toucher. La carte des chemins a aussi des sommets
 # à la cime des arbres, d'où il glisse, et dans les créneaux, qui le repoussent.
 func _tient_debout(sol: Vector3) -> bool:
+	return _corps_libre(sol) \
+		and range(4).all(func(i: int) -> bool:
+			var a_cote := _sol_sous(sol + AVANT.rotated(Vector3.UP, i * TAU / 4.0 + TAU / 8.0) * 0.4, 0.3)
+			return a_cote != Vector3.INF and absf(a_cote.y - sol.y) < 0.1)
+
+
+func _corps_libre(sol: Vector3) -> bool:
 	var corps := PhysicsShapeQueryParameters3D.new()
 	corps.shape = CapsuleShape3D.new()
 	corps.shape.radius = 0.5
 	corps.shape.height = 1.8
 	corps.transform.origin = sol + Vector3.UP * 1.0
 	corps.collision_mask = Calques.OBSTACLES
-	return _scene.get_world_3d().direct_space_state.intersect_shape(corps, 1).is_empty() \
-		and range(4).all(func(i: int) -> bool:
-			var a_cote := _sol_sous(sol + AVANT.rotated(Vector3.UP, i * TAU / 4.0 + TAU / 8.0) * 0.4, 0.3)
-			return a_cote != Vector3.INF and absf(a_cote.y - sol.y) < 0.1)
+	return _scene.get_world_3d().direct_space_state.intersect_shape(corps, 1).is_empty()
 
 
 func _sol_sous(point: Vector3, profondeur: float) -> Vector3:

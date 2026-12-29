@@ -3,6 +3,7 @@
 | Élément | Auteur | Licence | Obligation |
 |---|---|---|---|
 | `effets/pyrolux_fx`, `effets/glacilux_fx`, `effets/arcflux_fx` | gennai | MIT | garder `LICENSE` avec les fichiers |
+| `creatures/squelettes` — squelettes et draugrs, os de BodyParts3D (© The Database Center for Life Science, CC Attribution 4.0 International) et douze modèles Sketchfab : titres, pages et rôle de chacun dans `creatures/squelettes/License.txt` ; allégés, salis, assemblés, animés | The Database Center for Life Science (BodyParts3D), Colin.Greenall, DJMaesen, DM-913, Blueprint Games, nordwar, Chuwakcz, Marcin.Kwiatkowski, nuFF3, TomHanssens1, rakutin, Michael Makivic, gabdore | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
 | `effets/reeboo_vfx` | REEBOO Labs | MIT | garder `LICENSE` avec les fichiers |
 | `effets/buff_pickup_vfx_lite` | Sean Elovirta (selodev) | MIT | garder `LICENSE` avec les fichiers |
 | `polices/alegreya` | The Alegreya Project Authors | SIL OFL 1.1 | garder `OFL.txt`, ne pas vendre la police seule |
@@ -30,6 +31,7 @@
 | `creatures/infernal_lave` — « Volcanic Stone Lava Magma Golem » (https://sketchfab.com/3d-models/751d9b868f8a4c5d96deae299a70b98c), fait avec un outil d'IA ; allégé, pierre assombrie, feu recoloré, squelette ajouté, gestes de KayKit (CC0) adaptés et passage de porte fait pour le jeu, grain de pierre de Poly Haven (CC0) | Pigcraft | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
 | `boss_final/griffon/griffon_realiste.glb` — « Majestic Multi-Colored Gryphon Beast » (https://sketchfab.com/3d-models/e281b78d2da14d82b633790e0ba70400), sans doute fait avec un outil d'IA ; allégé, repeint en gypaète barbu, plumes ajoutées, squelette et dix animations faits pour ce combat | Pigcraft | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
 | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `boss_final/phenix` — « Golden_eagle_rigged_flying » (https://sketchfab.com/3d-models/f8776aa9cb8a406bbecff74c5e3acafc), repeint en charbon et en braises, images réduites, gestes ajoutés | iRahulRajput | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `boss_final/roi_dechu` — « Deathknight » (https://sketchfab.com/3d-models/deathknight-50faa745d65741a08761f18b9df320b5), pris par Objaverse, images réduites, squelette et cape ajoutés, main refermée sur l'épée, animations de KayKit (CC0), matière changée | nagato9603 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `objets/` — potions, bombes, outils, armures, bijoux, coffres, mannequin : formes faites pour le jeu par `outils/objets/`, sauf `coffre_ferronnerie` (« Treasure Chest », https://polyhaven.com/a/treasure_chest, agrandi et éclairci) ; matières de Poly Haven (pages et auteurs dans `banque/polyhaven/objets/SOURCES.md`) | fait pour le jeu ; coffre et matières : Rob Tuytel, Dimitrios Savva, Rico Cilliers, Dario Barresi, Amal Kumar, colormass | coffre et matières : CC0 | aucune |
 | `boss_final/ver/rocher_a, b, c` — « Namaqualand Boulder 03, 04, 05 » (https://polyhaven.com/a/namaqualand_boulder_03), allégés | Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
@@ -39,7 +41,7 @@
 | `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Margot D., Winterll), « Medieval Grindstone » (Thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Dmitry Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
-| `habitants/` — Maëlle et Roland : pièces de MakeHuman, de Sketchfab et de Rocketbox, modifiées et réunies ; titres et pages dans `habitants/SOURCES.md` | punkduck, koss2712, iedalton ; tête de Maëlle : Microsoft Rocketbox, © 2020 Microsoft | CC-BY 4.0 ; têtes sous MIT (`habitants/LICENCE_ROCKETBOX_MIT.txt`) ; le reste en CC0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `habitants/` — Maëlle, Isaure et Roland : pièces de MakeHuman, de Sketchfab et de Rocketbox, modifiées et réunies ; titres et pages dans `habitants/SOURCES.md` | punkduck, koss2712, iedalton, rakutin, Elisey ; têtes de Maëlle et d'Isaure : Microsoft Rocketbox, © 2020 Microsoft | CC-BY 4.0 ; têtes sous MIT (`habitants/LICENCE_ROCKETBOX_MIT.txt`) ; le reste en CC0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
@@ -50,6 +52,8 @@ Les îles volantes (`iles/`) sont faites pour ce jeu ; leur roche, leur herbe, l
 Le planeur (`planeur/`) est fait pour ce jeu, par `outils/fabriquer_planeur.py` : aucune citation.
 Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est aussi en CC0,
 comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
+La maison (`maison/`) et le canon réaliste (`canon/`, d'après « Cannon 01 » de James Ray Cock et Yann
+Kervran) viennent de Poly Haven, en CC0 : auteurs et pages dans leurs `SOURCES.md`.
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 Les rochers à pousser (`nature/bloc_*` et `nature/rocher*`, https://polyhaven.com/a/rock_moss_set_01)

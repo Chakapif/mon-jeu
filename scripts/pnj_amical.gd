@@ -45,6 +45,7 @@ func _ready() -> void:
 	_quetes().change.connect(_actualiser_marque)
 	_actualiser_marque()
 	_simplifier_au_loin()
+	_allumer(donnees.get("lueur", {}))
 	if Catalogue.systeme_actif("habitants_realistes") and chemin_modele.begins_with(NOUVEAUX_MODELES):
 		get_node("/root/Debug").noter("habitant", "%s sous son nouveau modèle, %s" % [donnees["nom"], chemin_modele.get_file()])
 	if _geste_parler() != "" and modele_racine.get_child_count() > 0:
@@ -97,6 +98,22 @@ func _simplifier_au_loin() -> void:
 		if pleine != null:
 			simple.visibility_range_begin = VERSION_SIMPLE
 			pleine.visibility_range_end = VERSION_SIMPLE
+
+
+# La lampe qu'il porte éclaire un peu son visage. Sans ombre, et éteinte au loin : elle ne coûte presque rien.
+func _allumer(lueur: Dictionary) -> void:
+	if lueur.is_empty():
+		return
+	var lampe := OmniLight3D.new()
+	lampe.name = "Lueur"
+	lampe.position = Vector3(lueur["place"][0], lueur["place"][1], lueur["place"][2])
+	lampe.light_color = Color(lueur["couleur"])
+	lampe.light_energy = lueur["energie"]
+	lampe.omni_range = lueur["portee_m"]
+	lampe.distance_fade_enabled = true
+	lampe.distance_fade_begin = VERSION_SIMPLE
+	lampe.distance_fade_length = 5.0
+	modele_racine.add_child(lampe)
 
 
 # Un modèle qui a sa propre course la garde, sinon il prend celle de KayKit.
