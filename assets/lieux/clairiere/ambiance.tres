@@ -1,0 +1,35 @@
+[gd_resource type="Environment" format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="Ciel"]
+sky_top_color = Color(0.36, 0.43, 0.52, 1)
+sky_horizon_color = Color(0.72, 0.74, 0.76, 1)
+sky_curve = 0.18
+ground_bottom_color = Color(0.5, 0.54, 0.6, 1)
+ground_horizon_color = Color(0.72, 0.74, 0.76, 1)
+sun_angle_max = 9.0
+sun_curve = 0.22
+
+[sub_resource type="Sky" id="Voute"]
+sky_material = SubResource("Ciel")
+radiance_size = 1
+
+[resource]
+background_mode = 2
+sky = SubResource("Voute")
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.6, 0.78, 1)
+ambient_light_sky_contribution = 0.3
+ambient_light_energy = 0.62
+reflected_light_source = 2
+tonemap_mode = 3
+tonemap_exposure = 0.95
+glow_enabled = true
+glow_intensity = 0.3
+glow_bloom = 0.02
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_light_color = Color(0.62, 0.67, 0.74, 1)
+fog_density = 0.011
+fog_sky_affect = 0.35
+fog_height = 3.0
+fog_height_density = 0.05

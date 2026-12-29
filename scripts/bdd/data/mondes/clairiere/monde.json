@@ -1,0 +1,20 @@
+{
+	"_": "La clairière de Garlon (scripts/mondes/clairiere.gd). Mètres, secondes, degrés. x vers l'est, z vers le sud, 0,0 au milieu. Le combat : garlon.json, même dossier. Tout est provisoire.",
+	"terrain": { "centre": [0, 0], "cote_m": 160, "pas_m": 1.0 },
+	"_matieres": "La base est la neige ; la matière spéciale, la glace de l'étang : les sabots n'y marquent pas.",
+	"matieres": {
+		"base": { "image": "res://assets/lieux/gnipa/neige.webp", "relief": "res://assets/lieux/gnipa/neige_relief.webp", "taille_m": 3.5, "teinte": [0.80, 0.84, 0.92, 0.5] },
+		"roche": { "image": "res://assets/lieux/gnipa/roche.webp", "relief": "res://assets/lieux/gnipa/roche_relief.webp", "taille_m": 6.0, "teinte": [0.9, 0.92, 0.98, 0.5] },
+		"speciale": { "image": "res://assets/lieux/gnipa/glace.webp", "taille_m": 5.0, "teinte": [0.34, 0.42, 0.5, 0.6] },
+		"force_relief": 0.9,
+		"nuances": 0.08,
+		"lueur": 0.1,
+		"pente_roche": 44.0,
+		"pente_fondu": 8.0
+	},
+	"boss": "res://scripts/mondes/garlon/garlon.gd",
+	"_foret": "Les sapins du décor, tirés au sort toujours pareils : « nombre » arbres entre « de_m » et « a_m » du milieu, écartés d'au moins « ecart_m ». Les six sapins du combat, eux, sont dans lieux.json.",
+	"foret": { "graine": 9, "nombre": 190, "de_m": 33.0, "a_m": 74.0, "ecart_m": 3.4, "taille": [1.5, 2.6], "neige": [0.55, 0.9] },
+	"_sapin": "Les six sapins chargés de neige. « taille » 1 : 5,8 m de haut. « tronc_m » : le rayon qui bloque.",
+	"sapin": { "taille": 1.9, "tronc_m": 0.4 }
+}
