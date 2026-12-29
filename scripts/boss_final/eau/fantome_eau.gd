@@ -25,9 +25,15 @@ func _ready() -> void:
 	_bras = Kraken.modele(Kraken.TENTACULE, float(_fiche["hauteur_m"]))
 	_bras.top_level = true
 	var spectre := StandardMaterial3D.new()
-	spectre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Une chair d'eau noire, éclairée, et sa lueur sur les bords : un aplat bleu n'a pas de relief.
 	spectre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	spectre.albedo_color = Color(0.45, 0.9, 1.0, 0.45)
+	spectre.albedo_color = Color(0.10, 0.22, 0.26, 0.72)
+	spectre.roughness = 0.25
+	spectre.rim_enabled = true
+	spectre.rim = 1.0
+	spectre.rim_tint = 0.2
+	spectre.emission_enabled = true
+	spectre.emission = Color(0.05, 0.16, 0.20)
 	for maille: MeshInstance3D in _bras.find_children("*", "MeshInstance3D", true, false):
 		maille.material_override = spectre
 	add_child(_bras)
