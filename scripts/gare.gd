@@ -146,8 +146,8 @@ func _noter(message: String) -> void:
 func _percer_le_mur() -> void:
 	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ChateauCassable.DONNEES))["portes"][PORTE]
 	var pan := get_parent().get_node_or_null("Chateau/" + fiche["pan"]) as StaticBody3D
-	if pan == null:
-		return
+	if pan == null or (pan.get_meta(ChateauCassable.PORTE, {}) as Dictionary).has("arche_m"):
+		return  # la Forteresse du Nord a déjà la sienne, ouverte par cour_chateau_nord.gd
 	var x: float = fiche["arche_m"]
 	var trou := Vector2(fiche["ouverture_m"][0], fiche["ouverture_m"][1])
 	var vue: MeshInstance3D = pan.find_children("*", "MeshInstance3D", true, false)[0]

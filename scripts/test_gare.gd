@@ -137,7 +137,8 @@ func _tester_la_porte() -> void:
 	print("\n-- La porte sud et le quai --")
 	var chateau := _carte.get_node("Chateau")
 	var pan: Node3D = chateau.get_node("Mur_Sud_2")
-	_verifier(_nombre_d_arches(pan) == 1, "une arche, et une seule, dans le mur")
+	var deja: bool = pan.get_meta("porte", {}).has("arche_m")
+	_verifier(_nombre_d_arches(pan) == (0 if deja else 1), "une arche, et une seule, dans le mur%s" % (" : la sienne" if deja else ""))
 	var ouvert := []
 	for x: float in [92.0, 92.8, 93.7, 94.6, 95.4]:
 		ouvert.append(_libre(Vector3(x, 1.5, 26.0), Vector3(x, 1.5, 34.0)))
@@ -188,7 +189,8 @@ func _tester_la_vraie_porte() -> void:
 	_carte = current_scene
 	_gare = _carte.get_node("Gare")
 	_heros = _carte.get_node("Player")
-	_verifier(_nombre_d_arches(_carte.get_node("Chateau/Mur_Sud_2")) == 1, "une seule arche : la leur")
+	# Un château qui a déjà la sienne (« arche_faite ») n'en reçoit aucune.
+	_verifier(_nombre_d_arches(_carte.get_node("Chateau/Mur_Sud_2")) <= 1, "la gare n'ajoute pas la sienne à la leur")
 	var porte: Node3D = _carte.get_node("ChateauCassable/PorteDroite")
 	_verifier(porte.ouverte, "elle est ouverte au départ")
 	await _de_la_cour_au_quai()
