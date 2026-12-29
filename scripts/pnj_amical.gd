@@ -34,7 +34,8 @@ func _ready() -> void:
 	_actualiser_marque()
 	if not donnees["rejoint"].is_empty():
 		if modele_racine.get_child_count() > 0:
-			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "course", [COURSE], [COURSE])
+			AnimationsKayKit.charger(lecteur, modele_racine.get_child(0), "course", [COURSE], [COURSE],
+				AnimationsKayKit.FICHIERS_ANIMATIONS, false)
 		add_child(Accompagnement.new(self))
 
 
