@@ -12,5 +12,5 @@ metallic_specular = 0.25
 roughness = 0.95
 normal_enabled = true
 normal_texture = ExtResource("relief")
-uv1_scale = Vector3(2.0, 2.0, 2.0)
+uv1_scale = Vector3(4.5, 4.5, 4.5)
 texture_filter = 5

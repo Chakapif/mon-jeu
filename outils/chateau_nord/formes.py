@@ -18,11 +18,11 @@ Q = R.uniform
 # Rapports à la couleur moyenne de la pierre (images déjà teintées, voir matieres.py).
 MOUSSE = Vector((0.47, 0.46, 0.27))  # le lichen ocre de la lande
 NOIRS = {"noir": (0.02, 0.02, 0.025), "fer": (0.20, 0.19, 0.19),
-	"herbe": (0.34, 0.42, 0.18), "paille": (1.0, 0.82, 0.42), "corde": (0.75, 0.62, 0.42), "drap": (0.50, 0.44, 0.36),
+	"herbe": (0.34, 0.42, 0.18), "paille": (0.78, 0.65, 0.38), "plume": (0.80, 0.78, 0.74), "corde": (0.75, 0.62, 0.42), "drap": (0.50, 0.44, 0.36),
 	"rouge": (0.17, 0.008, 0.01), "bleu": (0.012, 0.035, 0.16), "vert": (0.015, 0.075, 0.025), "ambre": (0.21, 0.08, 0.01),
 	"terre": (0.24, 0.14, 0.09), "cire": (0.46, 0.40, 0.28)}
 # Une couleur suffit : elle passe par l'image d'une matière déjà là.
-PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "paille": "toile", "corde": "toile", "drap": "toile",
+PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "paille": "toile", "plume": "toile", "corde": "toile", "drap": "toile",
 	"rouge": "verre", "bleu": "verre", "vert": "verre", "ambre": "verre", "terre": "verre", "cire": "verre"}
 ORDRE = ["pierre", "moellon", "dalle", "bois", "ardoise", "sable", "braise", "toile", "cuir", "acier", "verre"]
 SANS_LICHEN = ("bois", "sable", "braise", "toile", "cuir", "acier", "verre")
@@ -145,8 +145,9 @@ def bosse(p, force, taille=1.7, graine=0.0):
 
 
 def boite(P, c, t, m, sub=(1, 1, 1), bruit=0.0, fruit=0.0, tourne=0.0, faces="xXyYzZ", ton=1.0, mousse=0.0,
-		desordre=0.0, M=None, graine=None, uvd=None, taille=1.7, calme=None):
+		desordre=0.0, M=None, graine=None, uvd=None, taille=1.7, calme=None, debout=None):
 	"""c : milieu du dessous. fruit : ce que le haut perd de chaque côté. desordre : coins déplacés.
+	debout : le fil du bois monte (dans l'image, les planches sont couchées). Sinon, il suit le plus long.
 	calme(point) : de 0 à 1, la force des bosses à cet endroit."""
 	X, Y, Z = t
 	g = Q(0, 50) if graine is None else graine
@@ -164,13 +165,16 @@ def boite(P, c, t, m, sub=(1, 1, 1), bruit=0.0, fruit=0.0, tourne=0.0, faces="xX
 		return q + bosse(q, bruit, taille, g) * (calme(q) if calme else 1) if bruit else q
 
 	nx, ny, nz = sub
+	if debout is None:
+		debout = m == "bois" and Y > 1.5 * max(X, Z)
 	uv = lambda a, b: (lambda i, j: (a(i) + du, b(j) + dv))
+	cote = (lambda a, b: (lambda i, j: (b(j) + dv, -a(i) - du))) if debout else uv
 	x_, y_, z_ = (lambda i: i / nx * X), (lambda j: j / ny * Y), (lambda i: i / nz * Z)
 	k = dict(ton=ton, mousse=mousse)
-	if "Z" in faces: P.grille(lambda i, j: pt(i / nx, j / ny, 1), uv(x_, y_), nx, ny, m, **k)
-	if "z" in faces: P.grille(lambda i, j: pt(1 - i / nx, j / ny, 0), uv(x_, y_), nx, ny, m, **k)
-	if "X" in faces: P.grille(lambda i, j: pt(1, j / ny, 1 - i / nz), uv(z_, y_), nz, ny, m, **k)
-	if "x" in faces: P.grille(lambda i, j: pt(0, j / ny, i / nz), uv(z_, y_), nz, ny, m, **k)
+	if "Z" in faces: P.grille(lambda i, j: pt(i / nx, j / ny, 1), cote(x_, y_), nx, ny, m, **k)
+	if "z" in faces: P.grille(lambda i, j: pt(1 - i / nx, j / ny, 0), cote(x_, y_), nx, ny, m, **k)
+	if "X" in faces: P.grille(lambda i, j: pt(1, j / ny, 1 - i / nz), cote(z_, y_), nz, ny, m, **k)
+	if "x" in faces: P.grille(lambda i, j: pt(0, j / ny, i / nz), cote(z_, y_), nz, ny, m, **k)
 	if "Y" in faces: P.grille(lambda i, j: pt(i / nx, 1, 1 - j / nz), uv(x_, z_), nx, nz, m, **k)
 	if "y" in faces: P.grille(lambda i, j: pt(i / nx, 0, j / nz), uv(x_, z_), nx, nz, m, **k)
 
@@ -179,7 +183,7 @@ def poutre(P, a, b, ep, m="bois", ton=1.0, ep2=None, faces="xXyYzZ"):
 	"""Une poutre équarrie de a à b, le fil du bois dans sa longueur."""
 	a, d = Vector(a), Vector(b) - Vector(a)
 	M = Matrix.Translation(a) @ Vector((0, 1, 0)).rotation_difference(d.normalized()).to_matrix().to_4x4()
-	boite(P, (0, 0, 0), (ep, d.length, ep2 or ep), m, desordre=ep * 0.06, ton=ton * Q(.8, 1.05), M=M, faces=faces)
+	boite(P, (0, 0, 0), (ep, d.length, ep2 or ep), m, desordre=ep * 0.06, ton=ton * Q(.8, 1.05), M=M, faces=faces, debout=True)
 
 
 def tube(P, c, r0, r1, h, m, n=16, k=4, bruit=0.0, ton=1.0, mousse=0.0, taille=1.7, dehors=True):
@@ -197,6 +201,8 @@ def tube(P, c, r0, r1, h, m, n=16, k=4, bruit=0.0, ton=1.0, mousse=0.0, taille=1
 		for j in range(k):
 			pts = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]
 			uv = [(tour * a / n, h * b / k) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+			if m == "bois":  # le fil du bois monte
+				uv = [(b, -a) for a, b in uv]
 			P.face(pts if dehors else pts[::-1], uv if dehors else uv[::-1], m, ton, mousse)
 
 
@@ -382,6 +388,8 @@ def lier(P, rayons=20, portee=2.2, coulures=(), angle=38, y_sol=0.0, humide=1.0)
 			coulure = max([0.0] + [1 - (y - p.y) / h for y, h in coulures if p.y < y + .02 and abs(n.y) < .5])
 			mousse = P.mousses[numero] + max(0, n.y - .55) * .55 + max(0, 1 - (p.y - y_sol) / 1.7) * .62
 			c = _couleur(ombre(p, n) ** 1.3 * P.tons[numero], 0.0 if matiere in SANS_LICHEN else min(1, mousse * humide), max(0, coulure), p)
+			if matiere == "toile":  # poussière et pluie : des taches de la largeur d'une main
+				c *= max(.45, .84 + .55 * noise.noise(Vector((p.x / .5, p.y / .8, p.z / .5))) + .3 * noise.noise(p / .17))
 			couleurs.data[boucle].color = (*[max(0, min(1, a)) for a in c], 1)
 	maille.set_sharp_from_angle(angle=math.radians(angle))
 	maille.validate()

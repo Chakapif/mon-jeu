@@ -24,13 +24,16 @@ OBJETS = {
 	"crane": ("ebd6e5b5", 1.1, 1800, 512, "mur", 0, 0.3, 1.0),
 	# Les armes d'Isaure, posées debout ou à plat dans scenes/marche.tscn.
 	"epee": ("armes/antique_estoc", 1.15, 1400, 512, "milieu", 0, 1.0, 1.0),
-	"hache": ("armes/wooden_axe", 0.85, 1000, 512, "milieu", 0, 1.0, 1.0),
-	"hache_longue": ("armes/wooden_axe_03", 1.05, 1000, 512, "milieu", 0, 1.0, 1.0),
-	"dague": ("armes/ornate_medieval_dagger", 0.42, 1000, 512, "milieu", 0, 1.0, 1.0),
-	"marteau": ("armes/ornate_war_hammer", 1.15, 1200, 512, "milieu", 0, 1.0, 1.0),
-	"ecu": ("armes/kite_shield", 1.05, 1300, 512, "milieu", 0, 0.12, 0.5),
+	"hache": ("armes/wooden_axe", 0.85, 1000, 512, "milieu", 0, 0.5, 0.6),
+	"hache_longue": ("armes/wooden_axe_03", 1.05, 1000, 512, "milieu", 0, 0.5, 0.6),
+	"dague": ("armes/ornate_medieval_dagger", 0.42, 1000, 512, "milieu", 0, 0.6, 0.75),
+	"marteau": ("armes/ornate_war_hammer", 1.15, 1200, 512, "milieu", 0, 0.6, 0.75),
+	"ecu": ("armes/kite_shield", 1.05, 1300, 512, "milieu", 0, 0.12, 0.5),  # repeint : voir REPEINTS
 	"tete_de_cerf": ("d28946e4", 1.35, 3000, 512, "mur", 0, 0.7, 1.0),
 }
+
+# nom : la couleur du cuir qui remplace la peinture ; les images dont le nom contient « trim » sont du fer.
+REPEINTS = {"ecu": (0.28, 0.20, 0.145)}
 
 
 def preparer(source, nom):
@@ -75,6 +78,8 @@ def preparer(source, nom):
 			pixels = np.array(image.pixels[:]).reshape(-1, 4)
 			gris = pixels[:, :3] @ np.array([0.3, 0.59, 0.11])
 			pixels[:, :3] = (gris[:, None] + (pixels[:, :3] - gris[:, None]) * couleur) * clarte
+			if nom in REPEINTS and "trim" not in image.name:
+				pixels[:, :3] = np.array(REPEINTS[nom]) * (0.55 + 0.75 * gris[:, None])
 			image.pixels[:] = pixels.ravel()
 			image.update()
 	bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE, nom + ".glb"), export_format="GLB", use_selection=False,

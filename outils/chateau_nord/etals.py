@@ -46,14 +46,12 @@ def _laizes(P, p, n, large, long, ton=1.0):
 
 
 def _pan_use(P, haut, large, chute, ton=1.0):
-	"""Le bord qui pend : presque droit, effiloché, avec une ou deux déchirures."""
-	n = max(8, round(large / .11))
-	bas = [chute + .03 * math.sin(i * .7) + Q(-.022, .022) for i in range(n + 1)]
-	for _ in range(max(1, round(large / 2))):
-		k = R.randrange(1, n)
-		bas[k] *= Q(.35, .6)
+	"""Le bord qui pend : presque droit, effiloché ; chaque bande de toile a sa longueur."""
+	n, bandes = max(8, round(large / .08)), max(1, round(large / .75))
+	longs = [chute * Q(.84, 1.12) for _ in range(bandes + 1)]
+	bas = [longs[i * bandes // n] + .014 * math.sin(i * .5) + Q(-.009, .009) for i in range(n + 1)]
 	pli = Q(0, 6)
-	_drap(P, lambda i, j: Vector(haut(i / n)) + Vector((0, -(1 - j) * bas[i], (1 - j) * .035 * math.sin(i * .55 + pli))), n, 1, large, chute, ton)
+	_drap(P, lambda i, j: Vector(haut(i / n)) + Vector((0, -(1 - j) * bas[i], (1 - j) * .035 * math.sin(i * .4 + pli))), n, 1, large, chute, ton)
 
 
 def _drap(P, p, ni, nj, large, haut, ton=1.0, m="toile"):
@@ -113,9 +111,9 @@ def etal_armes(nom="etal_armes", graine=51):
 		haut = Vector((x, Q(.98, 1.12), z)) + d
 		poutre(P, (x, .5, z), haut, .013)
 		for q in (0, 1.57):
-			u = Vector((math.cos(q) * .03, 0, math.sin(q) * .03))
+			u = Vector((math.cos(q) * .017, 0, math.sin(q) * .017))
 			for v in (u, -u):
-				P.face([haut - v - Vector((0, .14, 0)), haut + v - Vector((0, .14, 0)), haut + v, haut - v], [(0, 0), (.06, 0), (.06, .14), (0, .14)], "paille", .8)
+				P.face([haut - v * .4 - Vector((0, .12, 0)), haut + v * .4 - Vector((0, .12, 0)), haut + v, haut - v], [(0, 0), (.03, 0), (.03, .12), (0, .12)], "plume")
 	_rondache(P, (-1.58, 1.72, 1.13), .42, 0, -.06)  # accrochée au poteau de gauche, vers le client
 	caisse(P, 1.15, 0, -.95, .62)
 	boite(P, (1.15, .63, -.95), (.5, .1, .4), "cuir", desordre=.03, sub=(3, 1, 3), bruit=.02, taille=.3)
@@ -145,7 +143,7 @@ def _rondache(P, c, r, tourne=0.0, penche=0.0, ton=1.0):
 		t, d = ton * Q(.65, 1.05), Q(0, 2)
 		for z, sens in ((.02, 1), (-.02, -1)):
 			pts = [(x0, -y0), (x1, -y1), (x1, y1), (x0, y0)][::sens]
-			P.face([B @ Vector((x, y, z)) for x, y in pts], [(x + d, y + d) for x, y in pts], "bois", t if sens > 0 else t * .6)
+			P.face([B @ Vector((x, y, z)) for x, y in pts], [(y + d, d - x) for x, y in pts], "bois", t if sens > 0 else t * .6)
 	for i in range(n):
 		(a, b), (c_, d_) = rond[i], rond[(i + 1) % n]
 		for f0, f1, z0, z1 in ((.9, .9, .02, .035), (.9, 1.02, .035, .035), (1.02, 1.02, .035, -.03), (1.02, .9, -.03, -.03)):
@@ -187,10 +185,13 @@ def _sur_un_pied(P, x, z, m, ton=1.0, tourne=0.0):
 			r = .172 + (y - 1.06) * .19
 			tourner(I, (0, 0, 0), [(r + .012, y - .02), (r + .014, y + .02)], "fer", n=16, plat=.75)
 			boite(I, (0, y - .035, r * .75 + .012), (.06, .07, .015), "acier")
-	for s in (-1, 1):  # les épaulières, en trois lames
-		for q, (dx, dy, r) in enumerate(((.2, 1.49, .1), (.235, 1.43, .098), (.26, 1.37, .09))):
-			M = Matrix.Translation((s * dx, dy, 0)) @ Matrix.Rotation(-s * (.5 + q * .25), 4, "Z")
-			tourner(I, None, [(r, -.03), (r * .92, .015), (r * .6, .05), (0, .066)], m, n=10, ton=ton * (1 - .1 * q), plat=1.05, M=M)
+	for s in (-1, 1):  # les épaulières : quatre lames qui se recouvrent, du cou vers le bras
+		for q in range(4):
+			def lame(i, j):
+				a, bord = (i / 10 * 2 - 1) * (1.75 - .12 * q), j / 2
+				r = .108 - .006 * q + .012 * bord
+				return Vector((s * (.125 + .042 * q + .056 * bord), 1.445 - .008 * q * q - .012 * bord * (q + 1) + math.cos(a) * r, math.sin(a) * r))
+			I.grille((lambda i, j: lame(i, j)) if s < 0 else (lambda i, j: lame(10 - i, j)), lambda i, j: (i * .035, j * .03), 10, 2, m, ton * (1 - .07 * q))
 	for i in range(11):  # la jupe de lanières
 		a = 2 * math.pi * i / 11
 		u, r = Vector((math.sin(a), 0, math.cos(a) * .76)), .182
@@ -280,9 +281,9 @@ def etal_potions(nom="etal_potions", graine=53):
 	for i in range(9):  # des bouquets d'herbes pendus à sécher
 		x, haut = -1.15 + i * .29 + Q(-.05, .05), Q(.26, .4)
 		poutre(P, (x, 2.42, .52), (x, 2.3, .52), .01, "corde")
-		for q in range(7):
-			a, r = Q(0, 6.28), Q(.03, .09)
-			d, e = Vector((math.cos(a) * r, -haut * Q(.75, 1), math.sin(a) * r)), Vector((-math.sin(a), 0, math.cos(a))) * Q(.02, .035)
+		for q in range(15):
+			a, r = Q(0, 6.28), Q(.01, .075)
+			d, e = Vector((math.cos(a) * r, -haut * Q(.75, 1), math.sin(a) * r)), Vector((-math.sin(a), 0, math.cos(a))) * Q(.007, .016)
 			c = Vector((x, 2.32, .52))
 			pts = [c, c + d * .55 - e, c + d, c + d * .55 + e]
 			for f in (pts, pts[::-1]):
