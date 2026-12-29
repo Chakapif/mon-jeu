@@ -8,6 +8,8 @@ extends SceneTree
 
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const LieuVivant := preload("res://scripts/lieux/lieu_vivant.gd")
+const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
+const CorpsSorcier := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 const LIEU := "res://scenes/essais/retour_du_sorcier.tscn"
 const PARTIES := ["cartes", "donnees", "deroulement", "commande", "voyage", "mort", "retenu"]
 const PAS := 1.0 / 60.0
@@ -133,6 +135,8 @@ func _cartes() -> void:
 	print("--- cartes")
 	for carte: String in ["", "essai", "jeanzantest"]:
 		Catalogue.choisir_reglages(carte)
+		_verifier(Catalogue.systeme_actif("portails_de_pierre") == (carte == "essai"), "crocs de pierre, carte « %s »" % (carte if carte != "" else "jeu"))
+		Catalogue.choisir_reglages(carte)
 		_verifier(Catalogue.systeme_actif("lieu_sorcier") == (carte == "essai"),
 			"carte « %s » : %s" % [carte if carte != "" else "jeu", "allumé" if carte == "essai" else "éteint"])
 
@@ -157,16 +161,20 @@ func _deroulement() -> void:
 	_lieu.passer_a("signe")
 	var temps := await _jusqu_a(func() -> bool: return _lieu.etape == "vient", 20.0)
 	_verifier(temps > 8.0 and temps < 19.0, "la foudre prévient %.0f s avant lui" % temps)
-	_verifier(_lieu.sorcier != null, "il est là")
+	_verifier(_lieu.sorcier is CorpsSorcier, "il est là, et c'est le roi déchu")
+	_verifier(_lieu.portail is PortailCrocs and not _lieu.portail.visible, "son portail est de pierre, encore sous terre")
 	var debut: Vector3 = _lieu.sorcier.position
 	await _jusqu_a(func() -> bool: return _lieu.etape == "ouvre", 8.0)
 	_verifier(_lieu.sorcier.position.distance_to(debut) > 3.0, "il s'avance vers la place du portail")
+	await _attendre(_lieu.portail.duree_ouverture + 0.2)
+	_verifier(_lieu.portail.visible and _lieu.portail._avance >= 0.99, "les crocs sont sortis, le passage est ouvert")
 	await _jusqu_a(func() -> bool: return _lieu.etape == "ouvert", 12.0)
 	_verifier(_lieu.sorcier == null, "il est passé, il n'est plus là")
 	_verifier(vues == ["bientot", "signe", "vient", "ouvre", "s_en_va", "ouvert"], "dans l'ordre : %s" % ", ".join(vues))
 	_lieu.passer_a("ferme")
 	await _jusqu_a(func() -> bool: return _lieu.etape == "absent", 6.0)
 	_verifier(_lieu.etape == "absent", "le portail se referme, il reviendra plus tard")
+	_verifier(not _lieu.portail.visible, "les crocs sont rentrés sous terre")
 
 
 func _commande() -> void:
