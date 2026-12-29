@@ -8,6 +8,9 @@
 	"trace": "\\[train\\] carte changée",
 	"reglages": [
 		{"nom": "où il mène, et ce que dit le chauffeur", "fichier": "gare.json", "cle": "destinations"},
+		{"nom": "la voie, le quai et l'endroit où l'on descend", "fichier": "gare.json", "cle": "trace"},
+		{"nom": "les voitures du train", "fichier": "gare.json", "cle": "train"},
+		{"nom": "les objets du quai", "fichier": "gare.json", "cle": "decor"},
 		{"nom": "vitesse du train (m/s)", "fichier": "gare.json", "cle": "vitesse_m_s"},
 		{"nom": "temps passé dans le tunnel, au moins (s)", "fichier": "gare.json", "cle": "tunnel_min_s"},
 		{"nom": "pas de départ après un coup reçu (s)", "fichier": "gare.json", "cle": "apres_un_coup_s"}

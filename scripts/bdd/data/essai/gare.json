@@ -6,7 +6,6 @@
 			"texte": "Là-bas, tu joues ton autre personnage. Sa partie : {etat}. Celui-ci t'attend sur le quai, rien n'est mélangé."
 		}
 	],
-	"_trace": "Une boucle : du fond de la galerie au quai, puis retour au fond de la même galerie. Neuf nombres : le point, sa poignée d'arrivée, sa poignée de départ. Les 52 premiers et derniers mètres sont la même voie. La hauteur est celle du dessus des rails, au-dessus du sol partout (outils/terrain_source.csv) : à revoir si le terrain change. wagon_au_quai_m : où s'arrête le wagon du voyageur.",
 	"trace": {
 		"boucle": true,
 		"voie": [
@@ -26,12 +25,11 @@
 			[104.5, 0.35, 197]
 		],
 		"wagon_au_quai_m": 166.0,
-		"quai": {"x": [76.5, 90.5], "z": [34.6, 42.0], "haut_m": 1.2, "marches": "est"},
+		"quai": {"x": [76.5, 90.5], "z": [34.6, 42.0], "haut_m": 1.2, "marches": "est", "modele": "res://assets/gare/quai.glb"},
 		"chauffeur": [81.0, 38.5],
 		"chauffeur_cap_deg": 90,
 		"descente": [86.0, 40.0]
 	},
-	"_train": "PROVISOIRE : les anciens modèles, un quart plus petits pour les virages de 13 m, en attendant le train que l'utilisateur choisira sur planche.",
 	"train": {
 		"ecartement_m": 1.15,
 		"attelage_m": 0.2,
@@ -41,11 +39,13 @@
 		]
 	},
 	"decor": [
-		{"modele": "res://assets/kaykit/halloween/Assets/gltf/post_lantern.gltf", "place": [77.2, 0, 35.4], "solide": false, "lumiere": [0, 2.5, 1.0]},
-		{"modele": "res://assets/kaykit/halloween/Assets/gltf/post_lantern.gltf", "place": [89.8, 0, 35.4], "solide": false, "lumiere": [0, 2.5, 1.0]},
-		{"modele": "res://assets/kaykit/dungeon/Assets/gltf/crates_stacked.gltf.glb", "place": [78.8, 0, 36.2], "echelle": 0.8},
-		{"modele": "res://assets/kaykit/dungeon/Assets/gltf/barrel_small_stack.gltf.glb", "place": [83.6, 0, 35.4], "echelle": 0.9},
-		{"modele": "res://assets/kaykit/dungeon/Assets/gltf/barrel_large.gltf.glb", "place": [85.4, 0, 35.5], "echelle": 0.7}
+		{"modele": "res://assets/gare/abri.glb", "place": [82.0, 0, 36.3], "lumiere": [1.35, 2.2, 0.35], "butees": [
+			[-3.1, 1.4, 1.25, 0.3, 2.8, 0.3], [0, 1.4, 1.25, 0.3, 2.8, 0.3], [3.1, 1.4, 1.25, 0.3, 2.8, 0.3],
+			[0, 1.1, -1.33, 6.5, 2.2, 0.2], [-3.18, 1.0, -0.5, 0.2, 2.0, 1.5], [3.18, 1.0, -0.5, 0.2, 2.0, 1.5], [-0.9, 0.25, -0.87, 3.0, 0.5, 0.4]]},
+		{"modele": "res://assets/gare/lanterne.glb", "place": [77.2, 0, 37.1], "lumiere": [0.65, 2.5, 0], "butees": [[0, 1.6, 0, 0.4, 3.2, 0.4]]},
+		{"modele": "res://assets/gare/lanterne.glb", "place": [89.6, 0, 35.5], "cap_deg": 180, "lumiere": [0.65, 2.5, 0], "butees": [[0, 1.6, 0, 0.4, 3.2, 0.4]]},
+		{"modele": "res://assets/gare/caisses.glb", "place": [87.2, 0, 35.7]},
+		{"modele": "res://assets/gare/tonneaux.glb", "place": [77.75, 0, 35.7]}
 	],
 	"vitesse_m_s": 14.0
 }
