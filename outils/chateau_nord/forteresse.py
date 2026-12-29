@@ -90,8 +90,9 @@ def _carre(x, z, z0=0.0):
 
 
 # Un socle bas serait un sol de plus pour la carte des chemins : ces contours l'en retirent.
+# Le perron s'arrête avant ses marches : les ennemis les montent (ennemis_dans_les_tours).
 SOCLES = {
-	"Donjon": {"NavSocle": _carre(7.1, 7.1), "NavPerron": _carre(2.92, 1.2, 8.0)},
+	"Donjon": {"NavSocle": _carre(7.1, 7.1), "NavPerron": _carre(2.92, .98, 6.87)},
 	"Tour_Guet": {"NavSocle": _rond(4.77, -4.03), "NavPorche": _carre(2.48, 2.4, 1.37)},
 	"Puits": {"NavSocle": _rond(1.7)},
 }

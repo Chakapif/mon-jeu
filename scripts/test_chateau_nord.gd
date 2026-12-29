@@ -109,7 +109,7 @@ func _tester_marche() -> void:
 		var endroit := current_scene.get_node(lieu[0])
 		var corps := endroit.find_children(lieu[1], "StaticBody3D", false, false)
 		var allure := endroit.get_node_or_null("AllureDuNord")
-		var bien := corps.size() == lieu[2] and allure != null and allure.get_child_count() == lieu[2]
+		var bien: bool = corps.size() == lieu[2] and allure != null and allure.get_child_count() == lieu[2]
 		for c: StaticBody3D in corps:
 			var neuf := allure.get_node_or_null(String(c.name)) as Node3D if allure != null else null
 			bien = bien and neuf != null and neuf.global_transform.is_equal_approx(c.global_transform) \
