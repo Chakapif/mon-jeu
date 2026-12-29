@@ -95,6 +95,8 @@ func _lancer() -> void:
 	# s'en passe.
 	Catalogue.forcer_systeme("donjon_ouvert", false)
 	Catalogue.forcer_systeme("tour_ouverte", false)
+	# La lande a sa propre eau : éteinte, celle de la carte de jeu doit revenir.
+	Catalogue.forcer_systeme("sol_lande", false)
 	for systeme in SYSTEMES:
 		Catalogue.forcer_systeme(systeme, false)
 	var rien := _etat(await _ouvrir("essai"))

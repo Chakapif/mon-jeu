@@ -219,17 +219,26 @@ func _temoin() -> Dictionary:
 		depuis, depuis + devant * 5000.0, Calques.OBSTACLES | Calques.PERSONNAGES, _vue._exclus))
 
 
-# Distance de la caméra au premier triangle d'un dessin.
-func _temoin_dessin(noeud: MeshInstance3D) -> float:
-	var faces := noeud.mesh.get_faces()
+# Distance de la caméra au premier triangle d'un dessin ; d'un paquet, au premier
+# triangle de ceux de ses arbres dont la boîte est sur la ligne de visée.
+func _temoin_dessin(noeud: GeometryInstance3D) -> float:
 	var depuis: Vector3 = _vue.camera.global_position
 	var devant: Vector3 = -_vue.camera.global_basis.z
+	var maillage: Mesh = noeud.mesh if noeud is MeshInstance3D else noeud.multimesh.mesh
+	var reperes := [noeud.global_transform]
+	if noeud is MultiMeshInstance3D:
+		reperes = _vue._decor.filter(func(d: Dictionary) -> bool: return d["noeud"] == noeud).map(
+			func(d: Dictionary) -> Transform3D: return d["repere"])
+	var faces := maillage.get_faces()
 	var distance := INF
-	for i in range(0, faces.size(), 3):
-		var choc = Geometry3D.ray_intersects_triangle(depuis, devant, noeud.global_transform * faces[i],
-			noeud.global_transform * faces[i + 1], noeud.global_transform * faces[i + 2])
-		if choc != null:
-			distance = minf(distance, depuis.distance_to(choc))
+	for repere: Transform3D in reperes:
+		if noeud is MultiMeshInstance3D and (repere * maillage.get_aabb()).intersects_ray(depuis, devant) == null:
+			continue
+		for i in range(0, faces.size(), 3):
+			var choc = Geometry3D.ray_intersects_triangle(depuis, devant,
+				repere * faces[i], repere * faces[i + 1], repere * faces[i + 2])
+			if choc != null:
+				distance = minf(distance, depuis.distance_to(choc))
 	return distance
 
 
@@ -826,7 +835,7 @@ func _tester_visee() -> void:
 		if noeud is CollisionObject3D:
 			corps += 1
 			pire = maxf(pire, _vue.vise["position"].distance_to(temoin["position"]) if noeud == temoin.get("collider") else INF)
-		elif noeud is MeshInstance3D:
+		elif noeud is GeometryInstance3D:
 			dessins += 1
 			var distance := _temoin_dessin(noeud)
 			pire = maxf(pire, absf(distance - _vue.vise["distance"]))

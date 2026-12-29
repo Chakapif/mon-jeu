@@ -64,6 +64,7 @@ func _lancer() -> void:
 	_verifier(sol.material_override is ShaderMaterial and sol.material_override.shader == SolLande.SOL, "le sol de la lande est posé")
 	_verifier(lande.herbe.multimesh.instance_count > 5000 and lande.get_child_count() == 1,
 		"%d touffes d'herbe en un seul dessin" % lande.herbe.multimesh.instance_count)
+	_verifier(lande.herbe.is_in_group("pas_un_obstacle"), "la longue-vue regarde à travers l'herbe")
 	_verifier(lande.herbe.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "l'herbe ne fait pas d'ombre")
 	var matiere: ShaderMaterial = lande.herbe.material_override
 	var avant: Vector3 = matiere.get_shader_parameter("oeil")
