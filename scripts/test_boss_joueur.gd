@@ -23,6 +23,9 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Boss et joueur collés ===")
+	Catalogue.choisir_reglages("essai")
+	root.get_node("Joueur").relire_donnees()  # la carte ne le refera pas : ses réglages sont déjà là
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
 	scene.find_child("EvenementManche", true, false).free()
 	root.add_child(scene)
