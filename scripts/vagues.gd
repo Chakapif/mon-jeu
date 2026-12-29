@@ -12,6 +12,8 @@ extends Node3D
 ## plusieurs : « part_du_coup » dit ce qui reste de chacun de leurs coups (système
 ## « equipement_de_reference », regle_degats.gd). Plus dure, une vague rapporte un peu
 ## plus : gain_en_plus() (système « recompenses_des_vagues »).
+## Moins de monde, mais des ennemis plus solides et qui frappent chacun leur tour :
+## renforts_vague.gd, système « vagues_solides ».
 ##
 ## Accroches pour les autres systèmes (nœud du groupe "vagues") :
 ##   vague_preparee(numero, composition)  avant la vague : « composition » (liste
@@ -27,6 +29,7 @@ signal serie_arretee(numero: int)
 
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const Renforts := preload("res://scripts/renforts_vague.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const Apparition := preload("res://scripts/apparition.gd")
 const HAUT := Vector3.UP
@@ -39,6 +42,8 @@ var _rapides: Array[bool] = []  # même ordre que _a_creer
 var _vivants: Array = []
 var _cadavres := {}  # nœud -> secondes avant de le retirer
 var _retenues := {}
+var _chutes: Array = []         # météorites de la série : un ennemi sort de chacune
+var _tours: RefCounted  # partagés par toute la vague ; null : chacun frappe dès qu'il peut
 var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
 var _placement := 0.0
 var _duree := 0.0  # secondes de jeu depuis le début de la vague
@@ -179,8 +184,11 @@ func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
 
 func _demarrer_la_vague() -> void:
 	var reglages := Catalogue.reglages_vagues()
-	var nombre: int = int(reglages["premiere_vague"]) + (numero - 1) * int(reglages["par_vague"])
-	var lents: Array = reglages["ennemis"]
+	var renforts := Renforts.de_la_vague(numero)
+	var nombre := Renforts.petits(
+		int(reglages["premiere_vague"]) + (numero - 1) * int(reglages["par_vague"]), renforts)
+	var lents: Array = Renforts.reglages().get("petits", reglages["ennemis"])
+	_tours = Renforts.tours(numero)
 	var composition: Array = []
 	var rapides := 0
 	if numero >= int(reglages["vague_des_rapides"]):
@@ -199,6 +207,8 @@ func _demarrer_la_vague() -> void:
 			composition.append(reglages["ennemi_tireur"])
 		else:
 			composition.append(reglages["ennemi_rapide"] if rapide else lents[i % lents.size()])
+	composition.append_array(renforts)
+	marques.resize(composition.size())  # un renfort garde la vitesse de sa fiche
 	var prevue := composition.duplicate()
 	vague_preparee.emit(numero, composition)
 	_rapides.clear()
@@ -215,6 +225,12 @@ func _demarrer_la_vague() -> void:
 	var gain := gain_en_plus(numero)
 	if gain > 0.0:
 		get_node("/root/Debug").noter("vagues", "vague %d : +%d %% d'expérience et de butin" % [numero, roundi(gain * 100.0)])
+	if Renforts.actifs():
+		var noms := {}
+		for id: String in _a_creer:
+			noms[id] = noms.get(id, 0) + 1
+		get_node("/root/Debug").noter("vagues", "vague %d solide : %s" % [numero, ", ".join(
+			noms.keys().map(func(id: String) -> String: return "%d %s" % [noms[id], id]))])
 	vague_commencee.emit(numero)
 
 
@@ -240,6 +256,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_duree += delta
 	_vivants = _vivants.filter(func(e): return is_instance_valid(e) and e.est_vivant())
+	if _tours != null:
+		_tours.avancer(delta)
 	_faire_entrer(delta)
 	if restants() == 0 and _retenues.is_empty():
 		_finir_la_vague()
@@ -273,13 +291,38 @@ func _finir_la_vague() -> void:
 
 
 func _creer_le_suivant() -> void:
+	var arrivee := Renforts.arrivee(numero, _a_creer[0])
+	if arrivee.get("arrivee", "") == "meteorite" and _faire_tomber(_a_creer[0], arrivee.get("ou", [])):
+		_a_creer.pop_front()
+		_rapides.pop_front()
+		return
 	var lieu = _lieu_libre(_echecs < 30)
 	if lieu == null:
 		_echecs += 1
 		return
 	_echecs = 0
-	var ennemi := Apparition.creer(_a_creer.pop_front())
-	var rapide: bool = _rapides.pop_front()
+	_placer(_a_creer.pop_front(), lieu, _rapides.pop_front())
+
+
+## Il sortira du cratère d'une météorite ; d'ici là, la vague ne peut pas finir. Faux :
+## pas de météorites sur cette carte, ou aucune place, il viendra à pied.
+func _faire_tomber(id_pnj: String, ou: Array) -> bool:
+	var ciel := get_tree().get_first_node_in_group("meteorites")
+	if ciel == null:
+		return false
+	var point: Variant = ciel.point_pres_de(_joueur) if ou.is_empty() else ciel.point_parmi(ou, _chutes.size())
+	if point == null:
+		return false
+	var cle := StringName("meteorite_%d" % _chutes.size())
+	retenir_fin(cle)
+	_chutes.append(ciel.faire_venir(point, func(cratere: Vector3) -> Node3D:
+		liberer_fin(cle)
+		return _placer(id_pnj, cratere, false)))
+	return true
+
+
+func _placer(id_pnj: String, lieu: Vector3, rapide: bool) -> Node3D:
+	var ennemi := Apparition.creer(id_pnj)
 	ennemi.position = lieu
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
@@ -287,6 +330,10 @@ func _creer_le_suivant() -> void:
 	ennemi.renforcer(renfort("vie_par_vague", numero), renfort("degats_par_vague", numero))
 	if RegleDegats.reference_active():
 		ennemi.part_du_coup = float(Catalogue.reglages_vagues()["part_du_coup"])
+	var solides := Renforts.reglages()
+	ennemi.part_du_coup = float(solides.get("part_du_coup", ennemi.part_du_coup))
+	ennemi.part_du_gros_coup = float(solides.get("part_du_gros_coup", 1.0))
+	ennemi.tours = _tours
 	ennemi.gain_en_plus = gain_en_plus(numero)
 	# Une vague vient chercher le joueur, et ne rentre nulle part.
 	ennemi.distance_detection = 10000.0
@@ -296,6 +343,7 @@ func _creer_le_suivant() -> void:
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
 	_vivants.append(ennemi)
+	return ennemi
 
 
 ## Un point au sol, sans mur entre lui et le joueur, et hors de la vue de la
@@ -389,6 +437,10 @@ func _retirer_les_ennemis() -> void:
 	for ennemi in _vivants + _cadavres.keys():
 		if is_instance_valid(ennemi):
 			_retirer(ennemi)
+	for chute in _chutes:
+		if is_instance_valid(chute):
+			chute.queue_free()
+	_chutes.clear()
 	_vivants.clear()
 	_cadavres.clear()
 	_a_creer.clear()

@@ -27,7 +27,11 @@ const INTOUCHABLE := "intouchable"
 ## Renvoie la force du coup, critique et résistance compris : c'est elle qui va au
 ## journal.
 ## [param critiquable] : faux pour ce qui découle d'un autre coup (une brûlure).
-static func porter(cible: Node3D, voulu: int, critiquable := true) -> int:
+## [param en_zone] : un éclat, pas un coup visé. Un ennemi solide l'encaisse mieux, et
+## souffre plus quand il est ouvert (ennemi.gd, degats_encaisses()).
+static func porter(cible: Node3D, voulu: int, critiquable := true, en_zone := false) -> int:
+	if cible.has_method("degats_encaisses"):
+		voulu = cible.degats_encaisses(voulu, en_zone)
 	if voulu <= 0:
 		return 0
 	var racine := cible.get_tree().root
