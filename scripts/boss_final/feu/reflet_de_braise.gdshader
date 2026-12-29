@@ -32,7 +32,7 @@ void fragment() {
 	// Le bord fond et ondule : on ne voit jamais où elle s'arrête.
 	float r = length(UV * 2.0 - 1.0) + (air - 0.5) * 0.35;
 	float lueur = 1.0 - smoothstep(0.0, 1.0, r);
-	lueur *= lueur;
+	lueur = pow(lueur, 1.5);
 	ALBEDO = mix(bord, couleur, smoothstep(0.05, 0.6, lueur));
 	ALPHA = clamp(lueur * (0.75 + 0.5 * air) * force, 0.0, 1.0);
 }
