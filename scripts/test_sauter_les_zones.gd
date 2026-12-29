@@ -160,6 +160,8 @@ func _mur() -> void:
 
 func _touche(attaque: Callable, hauteur: float) -> bool:
 	await _placer(hauteur)
+	if _attaques.duel != null:
+		_attaques.duel.coups.tout_oublier()  # un feu ne fait payer qu'une fois par passage : chaque essai en est un
 	var avant := _coups
 	attaque.call()
 	await _images(2)

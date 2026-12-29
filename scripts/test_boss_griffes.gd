@@ -46,6 +46,9 @@ func _compter(point: Vector3, phase: String, secondes: float) -> int:
 
 
 func _tout() -> void:
+	Catalogue.choisir_reglages("essai")
+	root.get_node("Joueur").relire_donnees()  # la carte ne le refera pas : ses réglages sont déjà là
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	var monde: Node = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(monde)
 	current_scene = monde
