@@ -25,7 +25,8 @@ extends Node3D
 
 const CorpsSonne := preload("res://scripts/corps_sonne.gd")
 const BARRE := preload("res://scripts/barre_vie_ennemi.gdshader")
-const FUMEE := preload("res://assets/effets/particules/smoke_05.png")
+const FUMEE := preload("res://assets/effets/particules/smoke_05.png")  # sur fond noir :
+const DOUCE := preload("res://scripts/particule_douce.gdshader")       # d'où ce shader
 const CHEMIN := "res://scripts/bdd/data/etourdi.json"
 const NOM := "SigneEtourdi"
 const RETOMBE_S := 1.6       # le temps que les derniers morceaux touchent le sol
@@ -253,7 +254,8 @@ func _particules(fiche: Dictionary, vie: float) -> CPUParticles3D:
 	return effet
 
 
-# Des morceaux de sa matière, qui tombent de sa tête et de ses épaules.
+# Des morceaux de sa matière, qui tombent tout autour de sa tête et de ses épaules : partis du
+# milieu, le corps les cacherait.
 func _eclats(fiche: Dictionary, ampleur: float) -> CPUParticles3D:
 	var effet := _particules(fiche, 0.8)
 	var morceau := PrismMesh.new()
@@ -263,9 +265,16 @@ func _eclats(fiche: Dictionary, ampleur: float) -> CPUParticles3D:
 	peau.roughness = 1.0
 	morceau.material = peau
 	effet.mesh = morceau
-	effet.emission_sphere_radius = 0.24 * ampleur
+	effet.position = Vector3.DOWN * 0.1 * ampleur
+	effet.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	effet.emission_ring_axis = Vector3.UP
+	effet.emission_ring_height = 0.3 * ampleur
+	effet.emission_ring_radius = 0.42 * ampleur
+	effet.emission_ring_inner_radius = 0.26 * ampleur
+	effet.radial_accel_min = 1.5 * ampleur
+	effet.radial_accel_max = 4.0 * ampleur
 	effet.direction = Vector3.UP
-	effet.spread = 80.0
+	effet.spread = 60.0
 	effet.initial_velocity_min = 0.3 * ampleur
 	effet.initial_velocity_max = 1.0 * ampleur
 	effet.gravity = Vector3.DOWN * 7.0
@@ -283,15 +292,12 @@ func _fumee(fiche: Dictionary, ampleur: float, vie: float) -> CPUParticles3D:
 	var effet := _particules(fiche, vie)
 	var bouffee := QuadMesh.new()
 	bouffee.size = Vector2.ONE * float(fiche["taille_m"]) * ampleur
-	var peau := StandardMaterial3D.new()
-	peau.albedo_texture = FUMEE
-	peau.vertex_color_use_as_albedo = true
-	peau.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	peau.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	peau.billboard_keep_scale = true
+	var peau := ShaderMaterial.new()
+	peau.shader = DOUCE
+	peau.set_shader_parameter("image", FUMEE)
 	bouffee.material = peau
 	effet.mesh = bouffee
-	effet.emission_sphere_radius = 0.2 * ampleur
+	effet.emission_sphere_radius = 0.34 * ampleur
 	effet.direction = Vector3.DOWN
 	effet.spread = 40.0
 	effet.initial_velocity_min = 0.1 * ampleur

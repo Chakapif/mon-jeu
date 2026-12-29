@@ -9,27 +9,27 @@
 	"souffle_toutes_s": 1.1,
 	"_familles": "La matière de chaque famille d'ennemi (« famille » dans pnjs.json) ; « heros » : le héros. Sans ligne : « terre ».",
 	"familles": {"heros": "terre", "squelette": "os", "gardien": "pierre", "infernal": "pierre"},
-	"_matieres": "Une ligne par matière ; une nouvelle s'ajoute sans code. « eclats » : les morceaux qui tombent. « poussiere » : ce qui descend avec eux. « souffle » : devant la bouche.",
+	"_matieres": "Une ligne par matière ; une nouvelle s'ajoute sans code. « eclats » : les morceaux qui tombent. « poussiere » : ce qui descend avec eux. « souffle » : devant la bouche. L'image de fumée est pâle : une « opacite » de 0,8 en donne à peu près 0,35 à l'écran.",
 	"matieres": {
 		"terre": {
-			"eclats": {"nombre": 5, "couleur": "5f5140", "taille_m": 0.035},
-			"poussiere": {"nombre": 7, "couleur": "93846d", "opacite": 0.32, "taille_m": 0.4},
-			"souffle": {"couleur": "dfe4e4", "opacite": 0.34, "taille_m": 0.28}
+			"eclats": {"nombre": 9, "couleur": "5f5140", "taille_m": 0.045},
+			"poussiere": {"nombre": 7, "couleur": "93846d", "opacite": 0.7, "taille_m": 0.55},
+			"souffle": {"couleur": "dfe4e4", "opacite": 0.75, "taille_m": 0.4}
 		},
 		"os": {
-			"eclats": {"nombre": 11, "couleur": "d3c8ab", "taille_m": 0.045},
-			"poussiere": {"nombre": 9, "couleur": "a89c84", "opacite": 0.4, "taille_m": 0.45},
-			"souffle": {"couleur": "b9b09c", "opacite": 0.36, "taille_m": 0.3}
+			"eclats": {"nombre": 18, "couleur": "d3c8ab", "taille_m": 0.07},
+			"poussiere": {"nombre": 10, "couleur": "a89c84", "opacite": 0.85, "taille_m": 0.65},
+			"souffle": {"couleur": "c4bca8", "opacite": 0.8, "taille_m": 0.45}
 		},
 		"pierre": {
-			"eclats": {"nombre": 12, "couleur": "6f6a63", "taille_m": 0.06},
-			"poussiere": {"nombre": 8, "couleur": "8b857b", "opacite": 0.4, "taille_m": 0.5},
-			"souffle": {"couleur": "d5d8d6", "opacite": 0.34, "taille_m": 0.36}
+			"eclats": {"nombre": 18, "couleur": "6f6a63", "taille_m": 0.085},
+			"poussiere": {"nombre": 10, "couleur": "8b857b", "opacite": 0.85, "taille_m": 0.7},
+			"souffle": {"couleur": "d5d8d6", "opacite": 0.75, "taille_m": 0.5}
 		},
 		"sable": {
-			"eclats": {"nombre": 8, "couleur": "a58a62", "taille_m": 0.03},
-			"poussiere": {"nombre": 16, "couleur": "b49a70", "opacite": 0.5, "taille_m": 0.5},
-			"souffle": {"couleur": "c9b48e", "opacite": 0.4, "taille_m": 0.34}
+			"eclats": {"nombre": 14, "couleur": "a58a62", "taille_m": 0.04},
+			"poussiere": {"nombre": 16, "couleur": "b49a70", "opacite": 0.95, "taille_m": 0.7},
+			"souffle": {"couleur": "c9b48e", "opacite": 0.8, "taille_m": 0.45}
 		}
 	}
 }

@@ -114,6 +114,7 @@ func _un_squelette() -> void:
 		return
 	_verifier(signe.matiere == "os", "sa matière : os")
 	_verifier(signe._tombe.all(func(p: CPUParticles3D) -> bool: return p.emitting) and signe._souffle.emitting, "des éclats tombent, son souffle se voit")
+	_verifier(signe._souffle.mesh.material is ShaderMaterial, "la fumée passe par particule_douce.gdshader : ni carrés, ni fond noir")
 	var tete: float = signe._sonne.ou_est_la_tete().y
 	var debout: float = (signe._sonne.get_skeleton().global_transform
 		* signe._sonne.get_skeleton().get_bone_global_pose(signe._sonne.tete)).origin.y
