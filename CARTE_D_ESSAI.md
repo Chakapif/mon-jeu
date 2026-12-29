@@ -42,6 +42,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Un coffre en haut de chaque tour | jouable |
 | Coin d'essai | jouable |
 | Combats dynamiques : impact et vitesse | jouable |
+| Douze commandes au chat | jouable |
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
@@ -737,6 +738,16 @@ Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute
 | Secousse de l'écran, coup simple (m) | 0.02 | 0.02 | `scripts/bdd/data/combats_dynamiques.json` |
 | Secousse de l'écran, gros coup (m) | 0.07 | 0.07 | `scripts/bdd/data/combats_dynamiques.json` |
 | L'ennemi bascule, gros coup (degrés) | 20 | 20 | `scripts/bdd/data/combats_dynamiques.json` |
+
+## Douze commandes au chat
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+/aide tient sur un écran : douze commandes, une phrase chacune. /boss sauron 3, /appeler squelette 3, /heros niveau 60, /stop pour tout arrêter. Une commande tapée seule montre ses choix à cliquer. Les anciens noms marchent toujours, et les outils sont dans /aide technique. Une faute de frappe est comprise ; dans le doute, le chat propose et n'exécute rien.
+
+- **Où** : Au chat, partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, /aide, puis /boss : cliquer un choix. Ensuite /stop.
+- **Pour le mettre dans le jeu** : Jamais : ce sont des outils d'essai.
 
 ## Construire une maison
 

@@ -15,6 +15,7 @@ const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const Mots := preload("res://scripts/mots_proches.gd")
 const ChoixAllume := preload("res://scripts/choix_allume.gd")
+const Groupees := preload("res://scripts/commandes_groupees.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const SYSTEME := "f1_lancer"
 const SECTION := "f1"
@@ -45,7 +46,7 @@ static func boutons_de(arbre: SceneTree, nom: String) -> Array:
 	if voulus is String:
 		return []
 	if voulus is Dictionary:
-		voulus = _liste(arbre, voulus["liste"])
+		voulus = valeurs(arbre, voulus["liste"])
 	if voulus is Array:
 		return voulus.map(func(v: Dictionary) -> Dictionary: return {"nom": v["nom"],
 			"ligne": ("/%s %s" % [nom, v["suite"]]).strip_edges(), "confirmer": v.get("confirmer", "")})
@@ -71,8 +72,8 @@ static func _titre(mot: String) -> String:
 	return mot.left(1).to_upper() + mot.substr(1)
 
 
-# Les valeurs que la carte connaît elle-même.
-static func _liste(arbre: SceneTree, sorte: String) -> Array:
+## Les valeurs que la carte connaît elle-même : lieux, mondes, ennemis, gestes, objets.
+static func valeurs(arbre: SceneTree, sorte: String) -> Array:
 	match sorte:
 		"lieux":  # ceux qui lancent autre chose ont déjà leur commande
 			return EmmeneMoi.lieux(arbre).filter(func(l: Dictionary) -> bool: return not l.has("commande") and not l.has("puis")).map(
@@ -191,6 +192,8 @@ func arreter() -> void:
 
 # [{"commande", "famille", "phrase", "boutons"}], dans l'ordre de /aide.
 func _commandes() -> Array:
+	if Groupees.actif():
+		return _par_les_douze()
 	var toutes := []
 	for famille: Dictionary in Aide.donnees()["familles"] + [{"id": Aide.AUTRES, "nom": "le reste"}]:
 		for nom: String in Aide.commandes_de(famille["id"]):
@@ -198,6 +201,21 @@ func _commandes() -> Array:
 			if not boutons.is_empty():
 				toutes.append({"commande": nom, "famille": _titre(famille["nom"]),
 					"phrase": _titre(Aide.description(nom)), "boutons": boutons})
+	return toutes
+
+
+# Les mêmes groupes que /aide, puis les outils.
+func _par_les_douze() -> Array:
+	var toutes := []
+	var noms := Aide.noms().filter(func(nom: String) -> bool: return nom != "aide" and Aide.marche_ici(nom))
+	var groupes := Groupees.groupes().map(func(g: Dictionary) -> Array: return [g["id"], "%s : %s" % [_titre(g["id"]), g["nom"]]])
+	for groupe: Array in groupes + [[Groupees.TECHNIQUE, "Outils"]]:
+		for nom: String in noms.filter(func(n: String) -> bool:
+				var id := Groupees.groupe_de(n)
+				return (id if not Groupees.groupe(id).is_empty() else Groupees.TECHNIQUE) == groupe[0]):
+			var boutons := boutons_de(get_tree(), nom)
+			if not boutons.is_empty():
+				toutes.append({"commande": nom, "famille": groupe[1], "phrase": _titre(Aide.description(nom)), "boutons": boutons})
 	return toutes
 
 

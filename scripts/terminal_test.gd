@@ -32,6 +32,8 @@ const LignesAjoutees := preload("res://scripts/lignes_ajoutees.gd")
 const RetourSur := preload("res://scripts/retour_sur.gd")
 const EmmeneMoi := preload("res://scripts/emmene_moi.gd")
 const AideCommandes := preload("res://scripts/aide_commandes.gd")
+const Groupees := preload("res://scripts/commandes_groupees.gd")
+const ArretGeneral := preload("res://scripts/arret_general.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
@@ -317,6 +319,8 @@ func _ajouter(onglet: int, auteur: String, texte: String, capture := false) -> v
 
 func _proposer(texte: String) -> void:
 	var lignes := _completions(texte).map(func(nom: String) -> String:
+		if Groupees.actif():
+			return "/%s : %s" % [nom, Groupees.phrase(nom)]
 		return "/%s : %s" % [nom, AideCommandes.description(nom)] if AideCommandes.actif() else Commandes.decrire(nom))
 	_propositions.text = "\n".join(lignes.slice(0, 6))
 	_propositions.visible = not lignes.is_empty()
@@ -325,6 +329,8 @@ func _proposer(texte: String) -> void:
 func _completions(texte: String) -> Array:
 	if not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
 		return []
+	if Groupees.actif():
+		return Groupees.visibles(texte.substr(1))
 	if AideCommandes.actif():
 		return AideCommandes.noms(texte.substr(1)).filter(AideCommandes.marche_ici)
 	return Commandes.commencant_par(texte.substr(1))
@@ -396,7 +402,8 @@ func _input(evenement: InputEvent) -> void:
 	elif entree:
 		if not touche.echo:
 			var texte := _ligne.text
-			if _chez_l_assistant() and _commentee.is_empty() and AideCommandes.se_lit(texte):
+			if _chez_l_assistant() and _commentee.is_empty() \
+					and (Groupees.se_lit(get_tree(), texte) if Groupees.actif() else AideCommandes.se_lit(texte)):
 				_aider(texte)
 				get_viewport().set_input_as_handled()
 				return
@@ -752,7 +759,12 @@ func envoyer(texte: String) -> void:
 			_ajouter(_conversations.courant, Conversations.MOI, texte)
 		return
 	var ligne := _contexte()  # avant la commande : d'où elle a été tapée
-	var voulue := AideCommandes.corriger(texte) if AideCommandes.actif() else texte
+	var compris := Groupees.traduire(get_tree(), texte) if Groupees.actif() else {}
+	if not compris.is_empty() and not str(compris.get("lignes", [""])[0]).begins_with("/print"):
+		_repondre_au_groupe(ligne, texte, compris)
+		return
+	var voulue: String = compris["lignes"][0] if not compris.is_empty() \
+		else AideCommandes.corriger(texte) if AideCommandes.actif() else texte
 	var commentaire = Commandes.commentaire_de_capture(voulue)
 	if commentaire != null:
 		ligne["texte"] = commentaire
@@ -771,6 +783,25 @@ func envoyer(texte: String) -> void:
 	elif _ecrire(ligne):
 		# Personne ne lit forcément en face : ne rien promettre.
 		noter("Message enregistré")
+
+
+# Une des douze commandes (commandes_groupees.gd) : ses lignes d'avant, l'une après l'autre.
+func _repondre_au_groupe(ligne: Dictionary, texte: String, compris: Dictionary) -> void:
+	_ajouter(ONGLET_ASSISTANT, Conversations.MOI, texte)
+	var lignes: Array = compris.get("lignes", [])
+	var resultat: String = compris.get("dit", "")
+	if compris.get("action", "") == "stop":
+		resultat = ArretGeneral.tout(get_tree())
+	elif not lignes.is_empty():
+		resultat = "\n".join(lignes.map(func(l: String) -> String: return _executer(AideCommandes.corriger(l))))
+	ligne["texte"] = texte
+	ligne["resultat"] = resultat
+	if not lignes.is_empty():
+		ligne["lignes"] = lignes
+	get_node("/root/Debug").noter("terminal", "%s%s -> %s" % [texte,
+		" (%s)" % " ; ".join(lignes) if not lignes.is_empty() and lignes != [texte] else "", resultat.get_slice("\n", 0)])
+	_ajouter(ONGLET_ASSISTANT, Conversations.JEU, resultat)
+	_ecrire(ligne)
 
 
 ## Un bouton a été cliqué : la même chose que cette ligne tapée dans l'onglet 1.
