@@ -28,9 +28,17 @@ const HAUTEUR_CASE := 0.5
 ## plus court. Son rayon est arrondi à la case du dessus.
 const CASE_GROS := 1.0
 const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
+## Dans un bâtiment, portes et volées sont étroites : des cases plus fines, et la taille
+## d'un ennemi (sa capsule : 1,7 m) sous les planchers, qui passent à 2,1 m des marches.
+const CASE_DEDANS := 0.125
+const HAUTEUR_DEDANS := 1.75
+## Le temps de lire un bâtiment : lui, et ce qui est posé dedans.
+const LUS_DEDANS := &"lus_dedans"
 
 var duree_lecture_ms := 0  # lecture des collisions (bloque le jeu)
 var duree_calcul_ms := 0   # calcul de la carte (en tâche de fond)
+var duree_dedans_ms := 0   # lecture des bâtiments où l'on entre (bloque le jeu)
+var duree_calcul_dedans_ms := 0  # calcul de leurs cartes, au plus long (en tâche de fond)
 var nombre_polygones := 0
 
 var _racine: Node
@@ -42,10 +50,12 @@ var _region := RID()
 var _debut_calcul := 0
 var _posee := false
 var _prete := false
+var _temoin := Vector3.INF  # un point du bord de la grande carte, loin des bâtiments
 var _base: Array[PackedInt32Array] = []  # les polygones calculés au lancement
 var _trous := {}  # clé -> {centre, rayon} : obstacles retirés depuis
 var _rustines := {}  # clé -> polygones qui comblent le trou
-var _liens := {}  # clé -> lien qui traverse un mur percé
+var _liens := {}  # clé -> lien qui traverse un mur percé ou une porte
+var _dedans := {}  # sorte de bâtiment -> {maillage, regions} : voir ouvrir_batiment()
 var _futur: NavigationMesh  # en cours de calcul ; null : aucun calcul
 var _a_refaire := false
 
@@ -104,8 +114,9 @@ func _ready() -> void:
 	_carte = NavigationServer3D.map_create()
 	NavigationServer3D.map_set_cell_size(_carte, case)
 	NavigationServer3D.map_set_cell_height(_carte, HAUTEUR_CASE)
-	# Une seule région : rien à raccorder. La grille de fusion plus fine sépare
-	# les arêtes très proches ; avec les grandes cases d'un gros, il la faut de 1 cm.
+	# Rien à raccorder par les bords : les intérieurs passent par un lien. La grille de
+	# fusion plus fine sépare les arêtes très proches ; avec les grandes cases d'un gros,
+	# il la faut de 1 cm.
 	NavigationServer3D.map_set_use_edge_connections(_carte, false)
 	NavigationServer3D.map_set_merge_rasterizer_cell_scale(_carte, 0.1 if _gabarit.is_empty() else 0.01)
 	NavigationServer3D.map_set_link_connection_radius(_carte, PRISE_LIEN)
@@ -186,6 +197,10 @@ func _poser() -> void:
 	_maillage = _futur
 	_futur = null
 	nombre_polygones = _maillage.get_polygon_count()
+	_temoin = Vector3.INF
+	for sommet in _maillage.get_vertices():
+		if sommet.x < _temoin.x:
+			_temoin = sommet
 	if nombre_polygones == 0:
 		push_error("navigation_ennemis.gd : carte vide, les ennemis iront tout droit.")
 		return
@@ -225,7 +240,7 @@ func refermer(cle: Variant) -> void:
 ## faces, sans recalculer la carte.
 func relier(cle: Variant, a: Vector3, b: Vector3) -> void:
 	delier(cle)
-	var recul := (a - b).normalized() * (_maillage.agent_radius + _maillage.cell_size)
+	var recul := ((a - b) * Vector3(1, 0, 1)).normalized() * (_maillage.agent_radius + _maillage.cell_size)
 	var lien := NavigationServer3D.link_create()
 	NavigationServer3D.link_set_map(lien, _carte)
 	NavigationServer3D.link_set_bidirectional(lien, true)
@@ -239,6 +254,87 @@ func delier(cle: Variant) -> void:
 	if _liens.has(cle):
 		NavigationServer3D.free_rid(_liens[cle])
 		_liens.erase(cle)
+
+
+## Les ennemis entrent dans [param batiment] : son intérieur a sa propre carte, plus
+## fine, que la porte relie à la grande. [param zone] : ce qu'elle couvre ; [param dehors]
+## et [param dedans] : les deux côtés de l'entrée ; tout est dans le repère du bâtiment.
+## Les bâtiments de même [param sorte] partagent un seul calcul : ce qui n'est posé que
+## dans l'un d'eux n'est vu que s'il est ouvert le premier.
+func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector3, dedans: Vector3) -> void:
+	var region := NavigationServer3D.region_create()
+	# Par défaut, Godot met une région en place en tâche de fond, et oublie la carte
+	# qu'on lui donne pendant ce temps : l'intérieur manquait. Celui-ci est petit.
+	NavigationServer3D.region_set_use_async_iterations(region, false)
+	NavigationServer3D.region_set_map(region, _carte)
+	NavigationServer3D.region_set_transform(region, batiment.global_transform)
+	relier(batiment, batiment.to_global(dehors), batiment.to_global(dedans))
+	if _dedans.has(sorte):
+		_dedans[sorte]["regions"].append(region)
+		if _dedans[sorte]["pret"]:
+			_poser_dedans(sorte)
+		return
+	var maillage := _maillage.duplicate() as NavigationMesh
+	maillage.clear()
+	maillage.cell_size = CASE_DEDANS
+	maillage.cell_height = CASE_DEDANS
+	maillage.agent_height = HAUTEUR_DEDANS
+	# Un escalier en colimaçon passe au-dessus de lui-même : le découpage habituel mêle
+	# ses étages. Et le relief fin ajoute, d'un seul côté d'une arête, des points que le
+	# polygone voisin n'a pas : ils ne se touchent plus, et la route s'arrête là.
+	maillage.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_LAYERS
+	maillage.detail_sample_max_error = 32.0
+	maillage.filter_baking_aabb = zone
+	_dedans[sorte] = {"maillage": maillage, "regions": [region], "pret": false}
+	var geometrie := NavigationMeshSourceGeometryData3D.new()
+	var debut := Time.get_ticks_msec()
+	maillage.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	maillage.geometry_source_group_name = LUS_DEDANS
+	var lus := _poses_dedans(batiment, zone)
+	lus.append(batiment)
+	for noeud in lus:
+		noeud.add_to_group(LUS_DEDANS)
+	NavigationServer3D.parse_source_geometry_data(maillage, geometrie, batiment)
+	for noeud in lus:
+		noeud.remove_from_group(LUS_DEDANS)
+	duree_dedans_ms += Time.get_ticks_msec() - debut
+	# Rendu peut-être hors du fil principal : on repasse par lui.
+	debut = Time.get_ticks_msec()
+	NavigationServer3D.bake_from_source_geometry_data_async(maillage, geometrie, func() -> void:
+		duree_calcul_dedans_ms = maxi(duree_calcul_dedans_ms, Time.get_ticks_msec() - debut)
+		_poser_dedans.call_deferred(sorte))
+
+
+# Ce que la carte pose dans le bâtiment sans le ranger dessous : le canon au sommet de la
+# tour de guet, un coffre. Sans eux, la route les traverse et l'ennemi reste contre.
+func _poses_dedans(batiment: Node3D, zone: AABB) -> Array[Node]:
+	return _racine.find_children("*", "StaticBody3D", true, false).filter(func(corps: StaticBody3D) -> bool:
+		return zone.has_point(batiment.to_local(corps.global_position)) and not batiment.is_ancestor_of(corps))
+
+
+## Vrai quand les cartes de tous les bâtiments ouverts sont calculées.
+func batiments_prets() -> bool:
+	return est_prete() and _dedans.values().all(func(b: Dictionary) -> bool: return b["pret"])
+
+
+## Les cartes des intérieurs, une par bâtiment ouvert.
+func regions_dedans() -> Array[RID]:
+	var regions: Array[RID] = []
+	for sorte in _dedans:
+		regions.append_array(_dedans[sorte]["regions"])
+	return regions
+
+
+func _poser_dedans(sorte: String) -> void:
+	if not is_inside_tree():
+		return  # la carte s'est fermée pendant le calcul
+	var maillage: NavigationMesh = _dedans[sorte]["maillage"]
+	_dedans[sorte]["pret"] = true
+	# Toutes les régions d'une carte doivent annoncer les mêmes cases qu'elle.
+	maillage.cell_size = _maillage.cell_size
+	maillage.cell_height = _maillage.cell_height
+	for region: RID in _dedans[sorte]["regions"]:
+		NavigationServer3D.region_set_navigation_mesh(region, maillage)
 
 
 # Le bord du trou (arêtes d'un seul polygone, près du tronc) est relié au centre
@@ -307,9 +403,10 @@ func _appliquer() -> void:
 ## Vrai quand la carte est calculée et interrogeable.
 func est_prete() -> bool:
 	if not _prete and _posee:
-		# La recherche parcourt toute la carte : on s'arrête au premier succès.
+		# Les intérieurs des bâtiments arrivent souvent avant la grande carte : c'est elle
+		# qu'on attend. La recherche parcourt tout : on s'arrête au premier succès.
 		_prete = NavigationServer3D.map_get_iteration_id(_carte) > 0 \
-			and NavigationServer3D.map_get_closest_point_owner(_carte, Vector3.ZERO).is_valid()
+			and NavigationServer3D.map_get_closest_point_owner(_carte, _temoin) == _region
 	return _prete
 
 
@@ -328,11 +425,13 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	return route
 
 
-# Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près.
+# Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près :
+# sous un étage ou un escalier, non.
 func _entre(point: Vector3, a: Vector3, b: Vector3) -> bool:
 	var sur := Geometry3D.get_closest_point_to_segment(point, a, b)
 	var ecart := point - sur
-	return sur != a and sur != b and Vector2(ecart.x, ecart.z).length() <= _maillage.cell_size
+	return sur != a and sur != b and Vector2(ecart.x, ecart.z).length() <= _maillage.cell_size \
+		and absf(ecart.y) <= PRISE_LIEN
 
 
 ## Le point du sol praticable le plus proche ; [param point] lui-même tant que la
@@ -355,6 +454,8 @@ func mene_a(depart: Vector3, arrivee: Vector3) -> bool:
 func _exit_tree() -> void:
 	for cle in _liens.keys():
 		delier(cle)
+	for region in regions_dedans():
+		NavigationServer3D.free_rid(region)
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 	if _carte.is_valid():

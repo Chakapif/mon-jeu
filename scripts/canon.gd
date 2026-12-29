@@ -23,6 +23,10 @@ const FENETRES: Array[Key] = [KEY_F1, KEY_F2, KEY_F3, KEY_F9, KEY_ENTER, KEY_KP_
 ## Où pointe le fût, tous les 45° : un cap de 0 regarde vers +Z, le sud.
 const CAPS := ["sud", "sud-est", "est", "nord-est", "nord", "nord-ouest", "ouest", "sud-ouest"]
 
+## Là où les ennemis montent chercher le héros (« ennemis_dans_les_tours »), le canon se
+## pousse d'autant : contre le garde-corps, il fermait un coin où personne n'allait.
+@export var ecart_pour_les_ennemis := Vector3.ZERO
+
 ## Le héros vient d'être tiré.
 signal tire
 
@@ -49,6 +53,8 @@ var _f_a_servi := false
 
 func _ready() -> void:
 	add_to_group(ToucheFouiller.GROUPE)
+	if Catalogue.systeme_actif("ennemis_dans_les_tours"):
+		position += ecart_pour_les_ennemis
 	_invite.text = ToucheFouiller.invite("entrer dans le canon")
 	reglages = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 	angle = float(reglages["angle_repos"])

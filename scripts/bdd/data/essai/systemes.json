@@ -37,6 +37,7 @@
 	"deplacements_fins": true,
 	"impact": true,
 	"chemins_ennemis": true,
+	"ennemis_dans_les_tours": true,
 	"controles": true,
 	"coup_mortel_entier": true,
 	"curseur": true,

@@ -69,6 +69,9 @@ ouvertures = Array[AABB]([AABB(-1.75, 1.19, 4, 3.5, 7.11, 4.06)])
 sans_collision = Array[AABB]([AABB(-3.3, -0.5, 8.05, 6.6, 1.72, 1.5)])
 collisions_gardees = Array[String](["CollisionCristal"])
 abri_sans_tirs = true
+zone_des_ennemis = AABB(-6.7, 0.5, -6.7, 13.4, 37, 14.6)
+entree_dehors = Vector3(0, 1.2, 8.1)
+entree_dedans = Vector3(0, 1.2, 7.6)
 distance_interieur = 45.0
 
 [node name="Dehors" type="Node3D" parent="."]
@@ -84,6 +87,22 @@ collision_mask = 0
 
 [node name="Forme" type="CollisionShape3D" parent="Dehors/Perron"]
 shape = SubResource("FormePerron")
+
+[node name="NavSalle" type="NavigationObstacle3D" parent="Dehors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+radius = 0.0
+height = 42.0
+vertices = PackedVector3Array(0, 0, 5.7, 2.85, 0, 4.936, 4.936, 0, 2.85, 5.7, 0, 0, 4.936, 0, -2.85, 2.85, 0, -4.936, 0, 0, -5.7, -2.85, 0, -4.936, -4.936, 0, -2.85, -5.7, 0, 0, -4.936, 0, 2.85, -2.85, 0, 4.936)
+affect_navigation_mesh = true
+avoidance_enabled = false
+
+[node name="NavCouloir" type="NavigationObstacle3D" parent="Dehors"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 6)
+radius = 0.0
+height = 42.0
+vertices = PackedVector3Array(-1.75, 0, -2, 1.75, 0, -2, 1.75, 0, 1.9, -1.75, 0, 1.9)
+affect_navigation_mesh = true
+avoidance_enabled = false
 
 [node name="NavFlancGauche" type="NavigationObstacle3D" parent="Dehors"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, -1, 9.05)
