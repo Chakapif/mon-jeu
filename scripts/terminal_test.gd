@@ -776,6 +776,7 @@ func envoyer(texte: String) -> void:
 func _executer(ligne: String) -> String:
 	if not AideCommandes.actif():
 		return Commandes.executer(ligne)
+	_annuler_ce_qui_attend(ligne)
 	var systeme := AideCommandes.systeme_a_allumer(ligne)
 	if systeme != "":
 		return _allumer_puis_lancer(systeme, ligne)
@@ -794,6 +795,16 @@ func _lancer_la_commande(ligne: String) -> String:
 			and heros.global_position.distance_to(avant) > DEPLACE_M:
 		abri.proteger("déplacé par %s" % ligne)
 	return dit
+
+
+# Une commande attend que la carte soit rechargée, et le joueur en tape une autre qui le
+# déplace : la première ne doit pas partir ensuite et l'emmener ailleurs.
+func _annuler_ce_qui_attend(ligne: String) -> void:
+	var fiche := AideCommandes.fiche_de(ligne)
+	if _a_lancer.is_empty() or not (fiche.get("hors_essai", false) or fiche.get("au_sol", false)):
+		return
+	get_node("/root/Debug").noter("terminal", "%s, qui attendait, est annulée par %s" % [_a_lancer["ligne"], ligne])
+	_a_lancer = {}
 
 
 func _allumer_puis_lancer(systeme: String, ligne: String) -> String:
