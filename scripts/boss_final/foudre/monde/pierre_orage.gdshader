@@ -14,7 +14,8 @@ uniform vec3 pierre : source_color = vec3(0.98, 0.95, 0.90);
 uniform vec3 lichen : source_color = vec3(0.30, 0.31, 0.27);
 uniform float part_lichen = 0.5;
 uniform float mouille = 1.0;
-uniform float coulures = 0.75;
+uniform float coulures = 0.45;
+uniform float bosses = 1.5;
 uniform vec3 teinte : source_color = vec3(0.7, 0.85, 1.0);
 uniform float eveil = 1.0;       // 0 : gravures éteintes
 
@@ -61,7 +62,7 @@ void fragment() {
 	float long_ = (abs(nm.x) > abs(nm.z) ? monde.z : monde.x);
 	float coule = texture(bruit, vec2(long_ * 0.23, monde.y * 0.018)).r;
 	couleur *= mix(1.0, 0.55 + 0.85 * smoothstep(0.30, 0.68, coule), debout * coulures);
-	couleur *= 1.0 + 0.7 * debout;  // debout, elle ne reçoit presque rien du ciel
+	couleur *= 1.0 + 0.5 * debout;  // debout, elle ne reçoit presque rien du ciel
 	// Le lichen, sec et gris, sur les dessus et les arêtes.
 	vec3 petit = texture(bruit, monde.xz * 0.19 + monde.y * 0.11).rgb;
 	float gris = smoothstep(0.52, 0.66, petit.g * 0.6 + tache.g * 0.4 + nm.y * 0.06) * part_lichen;
@@ -84,7 +85,7 @@ void fragment() {
 	float dessus = smoothstep(0.55, 0.95, nm.y);
 	float flaque = dessus * smoothstep(0.52, 0.70, tache.r * 0.45 + petit.r * 0.60 - clair * 0.22) * mouille;
 	couleur *= 1.0 - (0.22 * dessus + 0.38 * flaque) * mouille;
-	vec3 norme = normalize(n + grain * mix(1.5, 0.12, flaque) + vec3(pente.x * 0.9, pente.y * 0.6, 0.0));
+	vec3 norme = normalize(n + grain * mix(bosses, 0.12, flaque) + vec3(pente.x * 0.9, pente.y * 0.6, 0.0));
 	float rude = mix(mix(0.92, 0.62, dessus * mouille), 0.26, flaque);
 	float brille = mix(0.22, 0.42, flaque);
 	vec3 feu = vec3(0.0);
