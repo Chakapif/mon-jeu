@@ -341,6 +341,10 @@ func _refuser(capacite: Dictionary, pourquoi: String, reste := 0.0) -> bool:
 
 # Le bouclier passe avant tout : il coupe l'attaque ou l'incantation en cours.
 func _lever_le_bouclier(capacite: Dictionary) -> bool:
+	# Il porte un objet dans cette main (lieux/porteur.gd) : la touche le lance.
+	var porteur := _joueur.get_node_or_null("Porteur")
+	if porteur != null and porteur.porte() != null:
+		return porteur.sur_la_touche_du_bouclier(capacite["id"])
 	if bouclier_leve():
 		return _refuser(capacite, "bouclier levé")
 	if recharge_restante(capacite["id"]) > 0.0:
