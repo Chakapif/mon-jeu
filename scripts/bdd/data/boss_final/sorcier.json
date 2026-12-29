@@ -1,0 +1,108 @@
+{
+	"_lisez_moi": "Le Sorcier dans le Néant (scripts/boss_final/sorcier/). Durées en secondes, distances en mètres, angles en degrés, « part » : part de 1. Les gestes de la bascule et du regard gardent leurs propres nombres (data/gestes/bascule.json et regard.json) ; « terrain » et « regard » ci-dessous remplacent ceux qui diffèrent.",
+	"phases": [
+		{ "_": "100 à 80 %, seul", "ouverture": ["rayon"], "magies": ["ombre", "vide", "neant"], "grands": ["neant", "ombre"], "souffle_s": 1.0 },
+		{ "_": "80 à 60 %, un fantôme", "magies": ["ombre", "vide", "neant"], "grands": ["neant", "ombre"], "souffle_s": 0.75 },
+		{ "_": "60 à 40 %, deux fantômes", "magies": ["ombre", "vide", "neant"], "grands": ["neant", "ombre"], "souffle_s": 0.5 },
+		{ "_": "40 à 20 %, trois fantômes", "magies": ["ombre", "vide", "neant"], "grands": ["neant", "ombre"], "souffle_s": 0.25 },
+		{ "_": "20 à 0 %, quatre fantômes", "magies": ["ombre", "vide", "neant"], "grands": ["neant", "ombre"], "souffle_s": 0.0 },
+		{ "_": "dernier assaut, cinq fantômes : 10 s à le garder à 1 %, donc ni sceau, ni bascule, ni grand sort", "magies": ["ombre", "vide"], "grands": [], "souffle_s": 0.0 }
+	],
+	"_phases": "Toutes ses attaques dans tous les duels (décision du 28 décembre). Ce qui grandit d'un duel à l'autre : sa taille, le nombre de fantômes, et le rythme. « souffle_s » : le répit entre deux attaques. « ouverture » : ses premières attaques, toujours les mêmes. Le premier duel commence par le rayon, puis vient la bascule : en 20 s, on a vu le sol partir et la gravité se retourner. « grands » : ses grands sorts, à tour de rôle ; la bascule, le troisième, a sa propre horloge.",
+	"ampleur": [2.0, 3.0, 4.5, 6.75, 10.1, 15.2],
+	"_ampleur": "L'étendue de ses attaques, une valeur par duel : chaque « ..._par_metre » d'une attaque est multiplié par elle. Séparée de sa taille (« grandit », ossature.json) : changer l'une ne change pas l'autre.",
+	"rythme": {
+		"_": "Jamais plus de 2,5 s sans rien à faire. Un cycle : une rouge et une jaune qui ne cassent rien, dans un ordre tiré au sort. Celles qui cassent le sol viennent en plus. « zones_par_passage » : combien de fois il casse le sol entre deux bascules, une liste par duel, tirée au sort sans remise ; la première dès qu'on arrive sur la dalle. « grand_apres_s » puis, au hasard entre les deux, « grand_toutes_les_s » : les grands sorts. « entre_deux_jaunes_s » : le bouclier dure 2 s puis met 5 s à revenir ; vaut aussi avec les jaunes des fantômes (« fantomes_jaunes »). « apres_le_ver_s » : une attaque « sans_le_ver » doit être finie depuis ce temps quand le fantôme du Ver écoute.",
+		"annonce_s": 2.5,
+		"debut_s": 1.0,
+		"zones_par_passage": [[1, 2], [1, 1, 1, 2], [1], [1], [1], [2]],
+		"_zones": "Pour que les deux dalles s'usent autant : si celle où l'on est a perdu plus de sol que l'autre, à « ecart_max » près (part de la dalle), ses zones attendent la bascule et tombent sur l'autre. « zones_max » : jamais plus entre deux bascules. « zones_dues_max » : au-delà, il oublie ce qu'il n'a pas eu le temps de casser.",
+		"ecart_max": 0.02, "zones_max": 2, "zones_dues_max": 3,
+		"_issue": "Dur, mais toujours possible : une zone n'est pas lancée si le joueur ne peut plus en sortir à temps. « reaction_s » : ce qu'on lui laisse pour la voir. « part_de_la_course » : la ligne droite qu'il fait vraiment, détours compris. Son dash compte s'il est prêt. « sauf_au_dernier_assaut » : celles qu'il lance quand même alors ; presque impossible à fuir, c'est le but (décision du 28 décembre).",
+		"issue": { "reaction_s": 0.3, "part_de_la_course": 0.9, "sauf_au_dernier_assaut": ["implosion"] },
+		"entre_deux_jaunes_s": 7.5,
+		"fantomes_jaunes": ["feu", "foudre"],
+		"apres_le_ver_s": 0.6,
+		"grand_apres_s": 12.0,
+		"grand_toutes_les_s": [18.0, 26.0]
+	},
+	"bascule": {
+		"_": "« toutes_les_s » : d'une bascule à la suivante, une valeur par duel (0 : aucune). « retard_max_s » : ce qu'une attaque peut la faire attendre ; un grand sort la fait attendre jusqu'à sa fin. Lui se pose toujours sur du sol plein. « fantomes_s » : du cri d'un fantôme à la fin de son attaque. Pendant le demi-tour, le joueur ne peut rien esquiver : un fantôme n'attaque pas s'il doit finir après son début, il attend. « fantomes_attendent » à false : ils attaquent sans en tenir compte.",
+		"toutes_les_s": [12.0, 11.0, 10.0, 9.0, 8.0, 0.0],
+		"retard_max_s": 0.5,
+		"annonce_s": 2.5, "fige_avant_s": 1.0, "retombe_s": 0.5,
+		"fantomes_attendent": true,
+		"fantomes_s": { "air": 2.5, "eau": 2.5, "feu": 2.5, "terre": 4.4, "foudre": 4.5 }
+	},
+	"deplacement": {
+		"_": "Il s'approche jusqu'à « distance ». « rayon_max » : à 4 m du bord. Pour suivre les dalles de 60 m (choix provisoire), « rayon_max », « vitesse », la longueur du rayon et la portée des griffes ont grandi : on n'est hors d'atteinte nulle part, même au bord. Son corps entier, plus « marge_m », reste au-dessus du sol : ni au-delà du bord, ni au-dessus d'un trou. Il contourne les trous ; sans chemin, il saute entre deux attaques, s'il se rapproche ainsi d'au moins « passage_m ».",
+		"vitesse": 6.0, "distance": 5.0, "distance_par_metre": 0.5, "rayon_max": 26.0, "marge_m": 0.3, "passage_m": 2.0,
+		"_saut": "Il saute sur le même îlot que le joueur s'il y tient, sinon au plus près : on n'est à l'abri nulle part. « annonce_s » : accroupi, cape levée, avant de partir ; rien d'autre ne l'annonce. « vol_s » : le plus court et le plus long. « hauteur » : au moins, et « hauteur_par_metre » pour un long saut ; jamais à moins de « sous_la_dalle_m » de la dalle d'en face. Son arrivée ne blesse pas (choix provisoire). Pas de saut s'il ne reste pas ensuite le temps d'une attaque avant la bascule.",
+		"saut": { "annonce_s": 0.8, "vitesse": 28.0, "vol_s": [0.5, 1.8], "reception_s": 0.3, "hauteur": 1.5, "hauteur_par_metre": 0.2, "sous_la_dalle_m": 0.5 }
+	},
+	"cause_de_chute_s": 3.0,
+	"camera": { "_": "Plus il est grand, plus la vue recule, pour garder sa tête à l'écran, sous sa barre de vie. La molette et la souris restent libres.", "des_m": 5.0, "recul_par_metre": 1.8, "vitesse": 4.0 },
+	"a_terre": { "duree_s": 8.0 },
+	"couleurs": { "rouge": "#ff2a1f", "jaune": "#ffd21f", "ombre": "#1a0f2e", "vide": "#5b3dff" },
+	"_attaques": "Une fiche avec une « couleur » est une attaque, tirée au sort parmi celles de sa couleur : elles sortent toutes avant de revenir, jamais deux fois de suite la même. « fois » : combien de fois elle sort alors (1 sans rien). En ajouter une : sa fiche ici, ses fonctions dans la magie (magie.gd). « temps » : les secondes avant chacun de ses coups (sinon un seul, après « annonce_s »). « immobile » : il ne marche pas pendant qu'il la prépare. « efface » : le sol part là où elle tombe. « …_par_metre » : grandit avec « ampleur ». « sans_le_ver » : jamais pendant que le fantôme du Ver écoute, car elle oblige à bouger.",
+	"ombre": {
+		"lances": { "couleur": "rouge", "efface": true, "nombre": 3, "ecart_deg": 24.0, "longueur": 12.0, "longueur_par_metre": 1.2, "largeur": 2.8, "largeur_par_metre": 0.2, "hauteur": 2.5, "pas": 1.6, "erreur": ["eau", "lances"] },
+		"croix": {
+			"_": "Sous le joueur, puis en diagonale là où il vient d'aller : on change de place deux fois.",
+			"couleur": "rouge", "efface": true, "temps": [2.5, 1.5], "longueur": 6.0, "longueur_par_metre": 1.0, "largeur": 2.8, "largeur_par_metre": 0.2, "hauteur": 2.5, "pas": 1.6, "sans_le_ver": true, "erreur": ["eau", "croix"]
+		},
+		"cercle": {
+			"_": "« rayon » : au départ. « hauteur » : celle des lances, à sauter. « epaisseur » : de part et d'autre du cercle.",
+			"couleur": "rouge", "rayon": 9.0, "hauteur": 0.8, "epaisseur": 0.4, "nombre": 28, "sans_le_ver": true, "erreur": ["eau", "cercle"]
+		},
+		"griffe": { "couleur": "jaune", "portee": 17.0, "portee_par_metre": 1.5, "rayon": 2.2, "erreur": ["eau", "griffe"] },
+		"deux_griffes": {
+			"_": "Le même bouclier, tenu 2 s, arrête les deux. Levé plus d'une seconde trop tôt, il tombe avant la seconde.",
+			"couleur": "jaune", "temps": [2.5, 1.0], "portee": 17.0, "portee_par_metre": 1.5, "rayon": 2.8, "erreur": ["eau", "griffe"]
+		},
+		"ton_ombre": {
+			"_": "« part_sur_lui » : ce que ses coups font au Sorcier, par rapport à ceux du joueur. « coups_pour_tomber » : à ce nombre de coups reçus d'elle, il est à terre.",
+			"retard_s": 2.5, "duree_s": 12.0, "contact": 0.9, "part_sur_lui": 0.5, "coups_pour_tomber": 3, "largeur_du_tir": 1.2, "erreur": ["feu", "ombre"]
+		}
+	},
+	"vide": {
+		"implosion": {
+			"_": "L'effondrement gravitationnel. « aspiration » : en m/s, la moitié de la course du joueur. Immobile à « portee_aspiration », il finit presque au centre avant la fin de l'annonce. « chute » : pris dedans, on tombe dans le trou, et rien d'autre.",
+			"couleur": "rouge", "efface": true, "chute": true, "rayon": 4.5, "rayon_par_metre": 0.42, "portee_aspiration": 14.0, "aspiration": 5.0, "erreur": ["terre", "implosion"]
+		},
+		"orbe": { "couleur": "jaune", "rayon": 0.9, "avale_a": 1.6, "retour_s": 0.5, "part_de_vie": 0.01, "erreur": ["terre", "orbe"] }
+	},
+	"neant": {
+		"rayon": { "couleur": "rouge", "efface": true, "fois": 2, "immobile": true, "longueur": 29.0, "largeur": 4.0, "largeur_par_metre": 0.12 },
+		"sceau": { "couleur": "jaune", "duree_s": 10.0, "rayon": 2.2, "erreur": ["eau", "sceau"] },
+		"regard": {
+			"_": "Il revient au milieu de la dalle, ou sur le sol plein le plus proche, à « ecart_m » au moins du joueur, puis l'œil s'ouvre. Un peu après le gong, tout ce que l'écran du joueur montre des deux dalles tombe. S'il lui tourne le dos, le sol tient dans un rond de « sous_les_pieds_m » autour de lui.",
+			"ecart_m": 2.0, "sous_les_pieds_m": 2.0
+		}
+	},
+	"arches": {
+		"_": "Les cinq arches des esprits, au bord de chaque dalle. « angles_deg » : où, vu du milieu (0 : +Z). « largeur_m », « profondeur_m » et « pas_devant_m » : le sol qui les porte et qui ne casse jamais.",
+		"angles_deg": { "air": 36.0, "eau": 108.0, "feu": 180.0, "terre": 252.0, "foudre": 324.0 },
+		"du_bord_m": 2.7, "largeur_m": 4.6, "profondeur_m": 2.5, "pas_devant_m": 1.0
+	},
+	"terrain": {
+		"_": "« ecart_dalles_m » moins « sous_la_dalle_m » (la place de sa tête) : la chute à chaque bascule, 14,2 m. Ce qu'elle coûte : la règle commune (degats_de_chute.gd). « reception » : un dash dans les « fenetre_s » avant de toucher, et elle ne coûte rien ; l'anneau au sol se referme de « anneau_m[0] » à « anneau_m[1] » et prend « couleur_dash » quand c'est le moment. « plan_du_haut » vide : les deux dalles commencent entières, l'une en face de l'autre. « saut_sur_m » : le trou qu'un joueur saute sans peine. « jete_s » : le vol du joueur touché, jusqu'à la place sûre la plus proche.",
+		"ecart_dalles_m": 16.4, "sous_la_dalle_m": 2.2,
+		"reception": { "fenetre_s": 0.5, "anneau_m": [4.0, 0.9], "couleur": "#a44dff", "couleur_dash": "#ff2a1f" },
+		"rayon_dalle_m": 30.0, "plan_du_haut": [], "saut_sur_m": 6.0, "jete_s": 0.35
+	},
+	"regard": { "tolerance_gong_s": 0.5, "un_seul_instant": true },
+	"sons": {
+		"rouge": "foudre_echo",
+		"jaune": "portail_grave_ouverture",
+		"lances": "coup_puissant",
+		"cercle": "coup_puissant",
+		"griffe": "coup_puissant",
+		"implosion": "foudre",
+		"orbe": "foudre_echo",
+		"rayon": "foudre",
+		"sceau": "portail_grave_fermeture",
+		"bascule_annonce": "portail_grave_ouverture",
+		"bascule": "foudre_echo"
+	}
+}
