@@ -1,7 +1,7 @@
 """etals.py : les étals des marchands, l'allée de pavés et le mannequin de la cour.
 
-scenes/chateau_nord/etals.tscn les pose aux places de scenes/marche.tscn, qui garde les collisions ; le client
-est vers +z. Les vraies armes d'Isaure sont des objets à part (objets.py), dans la scène.
+scenes/chateau_nord/etals.tscn les pose aux places de scenes/marche.tscn, avec leurs collisions (à la main : à revoir
+si un modèle change, test_chateau_nord.gd les compare) ; le client est vers +z. Les vraies armes d'Isaure sont des objets à part (objets.py), dans la scène.
 """
 from allees import _distance
 from dedans import *

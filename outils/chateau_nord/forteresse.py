@@ -65,6 +65,7 @@ def interieur(salle, matieres=""):
 
 
 MARCHES = ', "matieres": {"Salle/Escalier": {"matiere_pierre": "res://assets/chateau_nord/pierre_sans_uv.tres", "matiere_bois": "res://assets/chateau_nord/bois_sans_uv.tres"}}'
+TREMPLIN = ', "tremplin": Vector3(0, 13.25, 2.6)'  # au milieu de l'estrade : on monte sans toucher le logis ni les tours
 # nom : pièce, orientation, x, z, modèle retourné (le dehors est alors vers +z), métadonnées
 PLACES = {
 	"Corner_NW": ("coin_escalier", DEMI_TOUR, 60, -30, False, {}),
@@ -79,7 +80,7 @@ PLACES = {
 	"Mur_Est_2": ("pan", VERS_EST, 120, 10, True, PROFIL),
 	"Mur_Ouest": ("pan", VERS_EST, 60, 10, False, PROFIL),
 	"Porte_Ouest": ("porte_ouest", VERS_EST, 60, -10, False, {"porte": GRANDE_PORTE}),
-	"Donjon": ("grande_tour", DROIT, 105, 0, False, interieur("grande_salle")),
+	"Donjon": ("grande_tour", DROIT, 105, 0, False, interieur("grande_salle", TREMPLIN)),
 	"Tour_Guet": ("tour_de_guet", DROIT, 70, 16, False, interieur("salle_du_guet", MARCHES)),
 	"Puits": ("puits", DROIT, 70, -20, False, {}),
 }

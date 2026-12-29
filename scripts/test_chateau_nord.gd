@@ -66,7 +66,7 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		_verifier(current_scene.get_node("Chateau").scene_file_path == ANCIEN, "l'ancien château est là")
 		_verifier(not Catalogue.systeme_actif("chateau_nord"), "la Forteresse du Nord est éteinte")
-		_verifier(not current_scene.has_node("CourChateauNord") and current_scene.find_children("AllureDuNord", "", true, false).is_empty(),
+		_verifier(not current_scene.has_node("CourChateauNord") and _marche_du_nord().is_empty(),
 			"ni sa cour, ni ses étals")
 
 	print("\n-- Carte d'essai --")
@@ -117,20 +117,48 @@ func _tester_matieres(chateau: Node3D) -> void:
 	_verifier(fautes.is_empty(), "la pierre d'abord, et aucune matière assombrie %s" % ", ".join(fautes))
 
 
+# Les étals et les mannequins faits pour la Forteresse.
+func _marche_du_nord() -> Array:
+	return current_scene.find_children("*", "StaticBody3D", true, false).filter(func(corps: Node) -> bool:
+		return corps.get_children().any(func(piece: Node) -> bool: return piece.scene_file_path.begins_with("res://assets/chateau_nord/")))
+
+
 # Nouvelle allure ici seulement : les scènes du marché servent aussi à Jeanzantest.
 func _tester_marche() -> void:
+	var neufs := _marche_du_nord()
 	for lieu: Array in [["Essais/Marche", "Etal*", 3], ["Essais/MaitreDArmes", "Mannequin*", 2]]:
 		var endroit := current_scene.get_node(lieu[0])
+		var ancien: Node = load(endroit.scene_file_path).instantiate()
 		var corps := endroit.find_children(lieu[1], "StaticBody3D", false, false)
-		var allure := endroit.get_node_or_null("AllureDuNord")
-		var bien: bool = corps.size() == lieu[2] and allure != null and allure.get_child_count() == lieu[2]
+		var bien: bool = corps.size() == lieu[2]
 		for c: StaticBody3D in corps:
-			var neuf := allure.get_node_or_null(String(c.name)) as Node3D if allure != null else null
-			bien = bien and neuf != null and neuf.global_transform.is_equal_approx(c.global_transform) \
-				and c.get_child_count() > 0 and c.find_children("*", "MeshInstance3D", true, false).is_empty()
+			var avant := ancien.get_node_or_null(String(c.name)) as StaticBody3D
+			bien = bien and avant != null and avant.transform.is_equal_approx(c.transform) and c in neufs \
+				and avant.collision_layer == c.collision_layer
+			_tester_ce_qui_arrete(c)
 		_verifier(bien, "%s : les nouveaux modèles aux mêmes places, les anciens partis" % lieu[0])
+		ancien.free()
 		var ailleurs := Array(ResourceLoader.get_dependencies(endroit.scene_file_path))
 		_verifier(not ailleurs.is_empty() and not str(ailleurs).contains("chateau_nord"), "%s : l'ancienne allure reste sur les autres cartes" % lieu[0])
+
+
+# On ne bute pas dans le vide : le dessin remplit chaque collision, d'un bord à l'autre.
+func _tester_ce_qui_arrete(corps: StaticBody3D) -> void:
+	var points := PackedVector3Array()
+	for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
+		var vers := corps.global_transform.affine_inverse() * maille.global_transform
+		points.append_array(vers * maille.mesh.get_faces())
+	var vides: Array[String] = []
+	var formes := corps.find_children("*", "CollisionShape3D", false, false)
+	for forme: CollisionShape3D in formes:
+		var boite := forme.transform * forme.shape.get_debug_mesh().get_aabb()
+		var dedans := AABB()
+		for point in points:
+			if boite.grow(0.05).has_point(point):
+				dedans = dedans.expand(point) if dedans != AABB() else AABB(point, Vector3.ONE * 0.001)
+		if dedans.size.x < boite.size.x - 0.3 or dedans.size.z < boite.size.z - 0.3:
+			vides.append("%s : dessin %s, collision %s" % [forme.name, dedans.size.snappedf(0.01), boite.size.snappedf(0.01)])
+	_verifier(not formes.is_empty() and not points.is_empty() and vides.is_empty(), "%s : ce qui arrête se voit %s" % [corps.name, vides])
 
 
 # Ce que mur_cassable.gd attend d'un pan.

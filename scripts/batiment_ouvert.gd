@@ -171,7 +171,8 @@ func _laisser_entrer_les_ennemis() -> void:
 
 # Seul le dessin change : murs, pentes et portes gardent les collisions de la scène.
 # [param habits] : « battant » de la porte (et « teinte_battant »), « torche », et s'il le faut « scene » à poser
-# dans Salle et « matieres » {chemin d'un nœud : {propriété : matière}}.
+# dans Salle, « matieres » {chemin d'un nœud : {propriété : matière}} et « tremplin », sa place
+# sur le toit : assez loin de ce qui y dépasse pour ne rien toucher en montant.
 func _rhabiller(habits: Dictionary) -> void:
 	for piece: Node3D in find_children("*", "Node3D", true, false):
 		if piece.owner == self and "/kaykit/" in piece.scene_file_path:  # pas le tremplin
@@ -192,6 +193,8 @@ func _rhabiller(habits: Dictionary) -> void:
 		var torche: Node3D = load(habits.torche).instantiate()
 		torche.transform = Transform3D(ancienne.basis.orthonormalized(), lumiere.position)
 		habillage.add_child(torche)
+	if habits.has("tremplin"):
+		$Haut/Tremplin.position = habits.tremplin
 	for chemin: String in habits.get("matieres", {}):
 		for propriete: String in habits.matieres[chemin]:
 			get_node(chemin).set(propriete, load(habits.matieres[chemin][propriete]))
