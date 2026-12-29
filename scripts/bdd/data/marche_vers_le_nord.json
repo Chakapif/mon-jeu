@@ -5,7 +5,7 @@
 		"Player": [-20.0, 1.0, 184.0],
 		"Pnjs/Maelle": [-16.0, -0.1, 178.0],
 		"Essais/Tremplin": [16.0, -0.05, 107.0],
-		"Essais/Mannequins": [4.0, -0.08, 186.0]
+		"Essais/Mannequins": [4.0, 0.0, 196.0]
 	},
 	"_places": "Chemin du nœud dans la carte : [x, hauteur, z]. Le tremplin est au bord du grand chemin, 10 s après le départ : de là, on plane jusque dans la cour du château. Les trois mannequins sont à 8, 11 et 14 m à l'ouest et 8 m au nord de leur nœud.",
 	"lieux": {"depart": [-20.0, 184.0]},
