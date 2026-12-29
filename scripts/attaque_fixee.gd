@@ -23,6 +23,8 @@ static func executer(arbre: SceneTree, mots: PackedStringArray) -> String:
 	var joueur := arbre.root.get_node("Joueur")
 	if heros == null:
 		return "Personne sur la carte."
+	if not Catalogue.systeme_actif("regle_degats"):  # la commande survit à la carte qui l'a ajoutée
+		return "/degats est éteint sur cette carte"
 	if mots.is_empty():
 		if joueur.attaque_fixee > 0:
 			return "Ton attaque automatique est fixée à %d.\n/degats normal : revenir à ta vraie force" % joueur.attaque_fixee
