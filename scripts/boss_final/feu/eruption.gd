@@ -1,6 +1,6 @@
 extends Node3D
 ## =============================================================================
-## eruption.gd — La lave jaillit : gerbes, blocs de croûte, fumée, un éclat de lumière
+## eruption.gd — La lave jaillit : une gerbe en fusion, des blocs de croûte, de la fumée noire
 ## =============================================================================
 ##   parent.add_child(Eruption.new(places, rayon))
 ## [param places] : des points du lac (x, z). Tout s'efface seul après VIE_S. Purement visuel.
@@ -8,8 +8,9 @@ extends Node3D
 const Flammes := preload("res://scripts/boss_final/feu/flammes.gd")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
 const ECLATS := preload("res://scripts/boss_final/feu/eclats_de_lave.gdshader")
+const LAVE := preload("res://scripts/boss_final/feu/lave_jaillie.gdshader")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
-const VIE_S := 1.3
+const VIE_S := 1.6
 
 var _places: Array
 var _rayon := 3.0
@@ -25,12 +26,29 @@ func _init(places: Array, rayon: float) -> void:
 
 func _ready() -> void:
 	var haut := clampf(_rayon * 1.3, 4.0, 8.0)
+	var seule := 1.0 / sqrt(_places.size())
+	var feux := []
+	var fumees := []
+	var gouttes := []
 	for p: Vector2 in _places:
-		var gerbe := Flammes.semer(self, Flammes.matiere(haut, Color.TRANSPARENT), _dans_le_rond(p, _rayon * 0.55, 10))
-		gerbe.etale = 0.8
-		_lancer(gerbe.matiere, VIE_S * 0.55, haut * 0.12)
-		var fumee := Flammes.semer(self, Flammes.fumee(haut * 0.8), _dans_le_rond(p, _rayon * 0.6, 5))
-		_lancer(fumee.matiere, VIE_S, haut * 0.7)
+		feux.append_array(_dans_le_rond(p, _rayon * 0.4, ceili(4.0 * seule)))
+		fumees.append_array(_dans_le_rond(p, _rayon * 0.6, ceili(7.0 * seule)))
+		gouttes.append_array(_dans_le_rond(p, _rayon * 0.35, ceili(130.0 * seule)))
+	var fumee := Flammes.semer(self, Flammes.fumee(haut * 0.75), fumees)
+	_lancer(fumee.matiere, VIE_S, haut * 0.8)
+	fumee.matiere.render_priority = 1
+	var feu := Flammes.semer(self, Flammes.explosion(haut * 0.85), feux)
+	_lancer(feu.matiere, VIE_S * 0.6, haut * 0.15)
+	feu.matiere.render_priority = 2
+	var lave := ShaderMaterial.new()
+	lave.shader = LAVE
+	lave.render_priority = 3
+	lave.set_shader_parameter("bruit", BRUIT)
+	lave.set_shader_parameter("haut_m", haut)
+	lave.set_shader_parameter("ecarte_ms", _rayon * 0.6)
+	lave.set_shader_parameter("gros_m", clampf(_rayon * 0.1, 0.3, 0.6))
+	_lancer(lave, VIE_S, 0.0)
+	Flammes.planter(self, QuadMesh.new(), lave, gouttes)
 	for forme in 3:
 		var matiere := ShaderMaterial.new()
 		matiere.shader = ECLATS

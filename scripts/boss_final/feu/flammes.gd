@@ -5,11 +5,13 @@ extends RefCounted
 ##   var feu := Flammes.ligne(parent, 0.0, 8.0, 0.8, 1.0, Color.TRANSPARENT)  # le long de +Z
 ##   var feu := Flammes.rond(parent, 60.0, 0.8, 1.2, Color("fff0c0"))
 ##   feu.matiere.set_shader_parameter("force", 0.5)   # et « rayon », pour un rond
-## La couleur transparente garde celles des images ; une autre donne un feu de cette couleur.
+## La couleur transparente donne un vrai feu, du rouge sombre au jaune ; une autre, un feu de
+## cette couleur.
 ## Images : Unity Labs (CC0), assets/effets/unity_labs.
 
 const FEU := preload("res://scripts/boss_final/feu/feu.gdshader")
 const FLAMME := preload("res://assets/effets/unity_labs/flamme_16x4.webp")
+const EXPLOSION := preload("res://assets/effets/unity_labs/explosion_5x5.webp")
 const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
 const EN_ROND := 520  # flammes d'un rond, au plus large
 
@@ -28,12 +30,23 @@ static func matiere(hauteur: float, couleur: Color) -> ShaderMaterial:
 	feu.shader = FEU
 	feu.set_shader_parameter("planche", FLAMME)
 	feu.set_shader_parameter("hauteur", hauteur)
+	feu.set_shader_parameter("recolore", 1.0)
 	if couleur.a > 0.0:
-		feu.set_shader_parameter("recolore", 1.0)
 		feu.set_shader_parameter("sombre", couleur.darkened(0.75))
 		feu.set_shader_parameter("milieu", couleur)
 		feu.set_shader_parameter("clair", couleur.lightened(0.7))
 	return feu
+
+
+## Une boule de feu qui éclate et noircit, à jouer une seule fois (« age » et « vie_s »).
+static func explosion(hauteur: float) -> ShaderMaterial:
+	var boule := matiere(hauteur, Color.TRANSPARENT)
+	boule.set_shader_parameter("planche", EXPLOSION)
+	boule.set_shader_parameter("cases", Vector2(5.0, 5.0))
+	boule.set_shader_parameter("premiere", 3.0)  # avant, elle est toute blanche
+	boule.set_shader_parameter("recolore", 0.45)
+	boule.set_shader_parameter("etale", 1.0)
+	return boule
 
 
 static func fumee(hauteur: float) -> ShaderMaterial:

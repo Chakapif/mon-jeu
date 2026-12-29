@@ -15,12 +15,13 @@ uniform float epaisseur = 1.0;   // le rond va de « rayon » à autant vers le 
 uniform float opacite = 0.9;
 uniform float age = -1.0;        // une seule fois, sur « vie_s » (éruption) ; sinon en boucle
 uniform float vie_s = 1.0;
+uniform float premiere = 0.0;    // l'image de départ, quand elle ne joue qu'une fois
 uniform float monte_m = 0.0;     // et elle monte d'autant pendant ce temps
 // 1 : ces trois teintes remplacent celles des images.
 uniform float recolore = 0.0;
-uniform vec3 sombre : source_color = vec3(0.3, 0.02, 0.0);
-uniform vec3 milieu : source_color = vec3(1.0, 0.35, 0.05);
-uniform vec3 clair : source_color = vec3(1.0, 0.9, 0.6);
+uniform vec3 sombre : source_color = vec3(0.42, 0.07, 0.01);
+uniform vec3 milieu : source_color = vec3(1.0, 0.42, 0.06);
+uniform vec3 clair : source_color = vec3(1.0, 0.84, 0.46);
 
 varying float v_image;
 varying float v_force;
@@ -44,7 +45,7 @@ void vertex() {
 	float miroir = fract(t.y * 13.7) < 0.5 ? -1.0 : 1.0;
 	VERTEX = vec3(VERTEX.x * taille * etale * miroir, (VERTEX.y + 0.5) * taille, 0.0);
 	float n = cases.x * cases.y;
-	v_image = age < 0.0 ? TIME * 26.0 + t.y * n : vieux * (n - 1.01);
+	v_image = age < 0.0 ? TIME * 26.0 + t.y * n : mix(premiere, n - 1.01, vieux);
 	v_force = force * (age < 0.0 ? 1.0 : 1.0 - vieux * vieux);
 	// Tout contre la caméra, elles s'effacent : jamais l'écran entier.
 	v_force *= smoothstep(0.8, 3.0, distance(CAMERA_POSITION_WORLD, ici));
@@ -59,6 +60,8 @@ vec4 image(float n, vec2 uv) {
 void fragment() {
 	vec4 t = mix(image(v_image, UV), image(v_image + 1.0, UV), fract(v_image));
 	float lum = max(t.r, max(t.g, t.b));
+	// Le blanc des images ne reste qu'au cœur : ailleurs, c'est la couleur du feu qui parle.
+	lum *= mix(1.0, lum, 0.45 * recolore);
 	vec3 teinte = lum < 0.5 ? mix(sombre, milieu, lum * 2.0) : mix(milieu, clair, lum * 2.0 - 1.0);
 	vec3 feu = mix(t.rgb, teinte * smoothstep(0.0, 0.15, lum), recolore);
 	float a = t.a * v_force;
