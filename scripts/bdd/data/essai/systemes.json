@@ -72,6 +72,7 @@
 	"roi_dechu": true,
 	"construction": true,
 	"heros_rodeur": true,
+	"heros_realiste": true,
 	"meteorites": true,
 	"geants_vague": true,
 	"elephants_guerre": true,

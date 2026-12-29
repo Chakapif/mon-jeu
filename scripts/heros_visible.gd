@@ -17,9 +17,11 @@ extends SkeletonModifier3D
 ##
 ## Pour lire en script où est un de ces os, passer par HerosVisible.pose().
 ##
-## Choix : le système « heros_rodeur », réservé à la carte d'essai ; éteint, rien ici
+## Choix : le système « heros_rodeur », réservé à la carte d'essai, et « heros_realiste »
+## pour le corps à la cape de laine (cape_heros.gd) ; « heros_rodeur » éteint, rien ici
 ## ne touche au chevalier. Corps : bdd/data/heros.json.
 
+const CapeHeros := preload("res://scripts/cape_heros.gd")
 const DOIGTS := ["index", "middle", "ring", "pinky"]
 const COTES := ["l", "r"]
 const TRONC := ["hips", "chest", "head"]
@@ -59,6 +61,8 @@ static func habiller(chevalier: Node3D) -> HerosVisible:
 		return null
 	var fiches := _lire_fiches()
 	var fiche: Dictionary = fiches["rodeur"]
+	if Catalogue.systeme_actif("heros_realiste") and ResourceLoader.exists(fiches["rodeur_realiste"]["modele"]):
+		fiche = fiches["rodeur_realiste"]
 	var modele: String = fiche["modele"]
 	var scene := load(modele) as PackedScene if ResourceLoader.exists(modele) else null
 	var pilotes := chevalier.find_children("*", "Skeleton3D", true, false)
@@ -112,6 +116,16 @@ static func bouclier_au_dos(joueur: Node, du_chevalier: Transform3D) -> Transfor
 		Vector3(place[0], place[1], place[2]) / float(heros._fiche["echelle_objets"]))
 
 
+## Où toucher le dos avec une arme rangée, sur l'os « chest ». [param du_chevalier] pour
+## un corps sans place à lui : la cape de laine, elle, est épaisse.
+static func arme_au_dos(joueur: Node, du_chevalier: Vector3) -> Vector3:
+	var heros := joueur.find_child("HerosVisible", true, false) as HerosVisible
+	if heros == null or not heros._fiche.has("arme_au_dos"):
+		return du_chevalier
+	var place: Array = heros._fiche["arme_au_dos"]
+	return Vector3(place[0], place[1], place[2]) / float(heros._fiche["echelle_objets"])
+
+
 static func _noter(noeud: Node, message: String) -> void:
 	var debug := noeud.get_node_or_null("/root/Debug")
 	if debug != null:
@@ -160,6 +174,7 @@ func _installer(pilote: Skeleton3D, scene: Node, fiche: Dictionary, appuis: Dict
 		_preparer_la_main(pilote, cote)
 	pilote.add_child(self)
 	pilote.child_entered_tree.connect(_sur_nouvel_enfant)
+	CapeHeros.poser(_corps, pilote, fiche)
 
 
 static func _lire_appuis(squelette: Skeleton3D, appuis: Dictionary, choisis: Array = appuis.keys()) -> Array:
