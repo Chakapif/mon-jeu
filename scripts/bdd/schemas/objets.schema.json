@@ -161,6 +161,32 @@
     "type": "number",
     "minimum": 0,
     "maximum": 1
+   },
+   "force": {
+    "type": "number",
+    "exclusiveMinimum": 0
+   },
+   "portee_coup": {
+    "type": "number",
+    "exclusiveMinimum": 0
+   },
+   "zone": {
+    "type": "string",
+    "enum": ["devant", "onde", "ligne"]
+   },
+   "zone_m": {
+    "type": "number",
+    "exclusiveMinimum": 0
+   },
+   "recul_coup": {
+    "type": "number",
+    "minimum": 0
+   },
+   "recul_voisins": {
+    "type": "boolean"
+   },
+   "sans_bouclier": {
+    "type": "boolean"
    }
   },
   "additionalProperties": false,

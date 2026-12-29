@@ -42,6 +42,7 @@
 	"donjon_ouvert": true,
 	"regle_degats": true,
 	"rythme_des_armes": true,
+	"armes_a_deux_mains": true,
 	"vie_en_secondes": true,
 	"equipement_de_reference": true,
 	"recompenses_des_vagues": true,
@@ -65,6 +66,6 @@
 	"elephants_guerre": true,
 	"camera_dos_au_mur": true,
 	"potions_en_plus": true,
-	"deux_qualites": true,
+	"deux_qualites": false,
 	"murs_cassables": true
 }

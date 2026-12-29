@@ -30,7 +30,7 @@ func _annoncer(joueur: Node3D) -> void:
 	_corps.jouer(_corps.COUP)
 	_corps.regarder(joueur.global_position)
 	_boule = Boule.new()
-	_boule.paree.connect(boule_paree.emit)
+	_boule.paree.connect(_sur_parade)
 	_boule.touche.connect(_sur_touche)
 	add_child(_boule)
 	_boule.lancer(global_position + Vector3.UP * (_corps.position.y + 1.5), joueur,
@@ -52,6 +52,11 @@ func _effacer() -> void:
 	if is_instance_valid(_boule):
 		_boule.queue_free()
 	_boule = null
+
+
+func _sur_parade(joueur: Node3D) -> void:
+	Punitions.pour(self).payer_la_parade(joueur, "eau", "fantome_foudre", self)
+	boule_paree.emit(joueur)
 
 
 func _sur_touche(joueur: Node3D) -> void:

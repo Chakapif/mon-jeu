@@ -528,6 +528,8 @@ static func lister_equipements() -> Array:
 ## qui la "remplace" pour une arme à distance, sinon elle-même.
 static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 	var capacite := obtenir_capacite(id)
+	if capacite.get("effet", "") == "blocage" and a_deux_mains(cle_arme):
+		return _parade_a_deux_mains(capacite, cle_arme)
 	if capacite.is_empty() or obtenir_objet(cle_arme).get("combat", "") != "distance" \
 			or not systeme_actif("armes_a_distance"):
 		return au_rythme_de_l_arme(capacite, cle_arme)
@@ -541,20 +543,32 @@ static func capacite_selon_arme(id: String, cle_arme: String) -> Dictionary:
 ## Un coup au contact, au rythme de l'arme en main (objets.json, système
 ## « rythme_des_armes »). « rythme » multiplie les dégâts comme l'attente : une arme
 ## lente frappe plus fort et moins souvent, et toutes se valent sur une cible.
-## Aucun geste n'est ralenti. « balayage » : la part du coup que prennent les autres
-## ennemis devant le héros.
+## Aucun geste n'est ralenti. « force » : un écart de quelques pour cent, sur les seuls
+## dégâts. « balayage » : la part du coup que prennent les autres ennemis de la
+## « zone » : devant le héros, dans une « onde » de zone_m autour de la cible, ou en
+## « ligne » large de deux fois zone_m. « portee_coup » : jusqu'où l'arme touche.
+## « recul_coup » : le petit recul de chaque coup automatique.
 static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dictionary:
 	if capacite.get("effet", "") != "frappe" or not systeme_actif("rythme_des_armes"):
 		return capacite
 	var arme := obtenir_objet(cle_arme)
 	var rythme: float = arme.get("rythme", 1.0)
-	var coup := capacite.merged({"balayage": arme.get("balayage", 0.0)}, true)
-	for champ: String in ["degats", "cout_mana"]:
-		if capacite.has(champ):
-			coup[champ] = roundi(capacite[champ] * rythme)
+	var coup := capacite.merged({"balayage": arme.get("balayage", 0.0), "zone": arme.get("zone", "devant"),
+		"zone_m": arme.get("zone_m", 0.0), "recul_voisins": arme.get("recul_voisins", false)}, true)
+	if capacite.has("degats"):
+		coup["degats"] = roundi(capacite["degats"] * rythme * float(arme.get("force", 1.0)))
+	if capacite.has("cout_mana"):
+		coup["cout_mana"] = roundi(capacite["cout_mana"] * rythme)
+	if arme.get("portee_coup", 0.0) > 0.0 and capacite.has("portee"):
+		coup["portee"] = arme["portee_coup"]
+	var geste: String = arme.get("tenue", {}).get("frappe" if capacite.get("automatique", false) else "puissant", "")
+	if geste != "":
+		coup["animation"] = geste
 	coup["delai_recharge"] = capacite["delai_recharge"] * rythme
-	if capacite.has("recul"):  # autant de recul par seconde avec chaque arme
-		coup["recul"] = capacite["recul"] * rythme
+	if capacite.get("automatique", false):
+		coup["recul"] = arme.get("recul_coup", 0.0)
+	elif capacite.has("recul"):  # autant de recul par seconde, sans envoyer trop loin
+		coup["recul"] = capacite["recul"] * minf(rythme, reglage("rythme_recul_max"))
 	if rythme < 1.0:
 		coup["allure"] = 1.0 / rythme
 		for champ: String in ["delai_impact", "duree_action"]:
@@ -562,13 +576,33 @@ static func au_rythme_de_l_arme(capacite: Dictionary, cle_arme: String) -> Dicti
 	return coup
 
 
-## Les clips de tir propres à une arme : à charger avec ceux des capacités.
-static func clips_de_tir() -> Array:
+## Vrai si [param cle_arme] se tient à deux mains sans laisser de place au bouclier :
+## son emplacement est alors verrouillé (joueur.gd) et on pare avec l'arme. L'arc et
+## l'arbalète n'en sont pas : leur bouclier va dans le dos.
+static func a_deux_mains(cle_arme: String) -> bool:
+	return systeme_actif("armes_a_deux_mains") and obtenir_objet(cle_arme).get("sans_bouclier", false)
+
+
+# Lever sa garde avec une arme à deux mains : même touche, même attente, mais une part
+# du coup passe (capacites.json, « part_deux_mains »).
+static func _parade_a_deux_mains(capacite: Dictionary, cle_arme: String) -> Dictionary:
+	var geste: String = obtenir_objet(cle_arme)["tenue"].get("garde", "")
+	var parade := capacite.merged({"nom": "Parer avec l'arme", "part_subie": capacite.get("part_deux_mains", 0.0),
+		"plafond_subi": capacite.get("plafond_deux_mains", 100.0),
+		"explication": capacite.get("explication_deux_mains", ""),
+		"animation": geste if geste != "" else capacite["animation"]}, true)
+	parade.erase("modele")  # aucun bouclier ne se montre
+	return parade
+
+
+## Les clips propres à une arme (tir, coups, garde) : à charger avec ceux des capacités.
+static func clips_des_armes(gestes := ["tir", "frappe", "puissant", "garde"]) -> Array:
 	var clips: Array = []
 	for objet in lister_objets():
-		var clip: String = objet["tenue"].get("tir", "")
-		if clip != "" and not clip in clips:
-			clips.append(clip)
+		for quoi: String in gestes:
+			var clip: String = objet["tenue"].get(quoi, "")
+			if clip != "" and not clip in clips:
+				clips.append(clip)
 	return clips
 
 
@@ -1036,6 +1070,13 @@ static func _charger_objets() -> Dictionary:
 			"tenue": o.get("tenue", {}),
 			"rythme": float(o.get("rythme", 1.0)),  # voir au_rythme_de_l_arme()
 			"balayage": float(o.get("balayage", 0.0)),
+			"force": float(o.get("force", 1.0)),
+			"portee_coup": float(o.get("portee_coup", 0.0)),  # 0 : celle de l'attaque
+			"zone": o.get("zone", "devant"),
+			"zone_m": float(o.get("zone_m", 0.0)),
+			"recul_coup": float(o.get("recul_coup", 0.0)),
+			"recul_voisins": bool(o.get("recul_voisins", false)),
+			"sans_bouclier": bool(o.get("sans_bouclier", false)),  # voir a_deux_mains()
 			"rotation_degres": o.get("rotation_degres", []),
 			"lancer": o.get("lancer", {}),  # {} : ne se lance pas (objets_a_lancer.json)
 		}

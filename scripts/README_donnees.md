@@ -118,6 +118,21 @@ Les dégâts par seconde sont donc les mêmes, et chaque arme reste dans la règ
 Sous 1, le geste est plus vif ; au-dessus, il ne ralentit pas. `balayage` : part du
 coup que prennent les autres ennemis à portée, devant le héros (hache 0,3, épée
 0,15, dague rien). `test_rythme_armes.gd` mesure de vrais combats.
+Autres champs d'une arme, tous facultatifs : `force` (× les seuls dégâts, 5 % d'écart
+au plus), `portee_coup` (m), `zone` (`devant`, `onde` autour de la cible, `ligne`
+derrière elle) et sa taille `zone_m`, `recul_coup` (m, à chaque coup automatique ;
+2 au plus, sinon ce serait un contrôle), `recul_voisins`. Le recul de la touche 1 suit
+le rythme sans dépasser `rythme_recul_max` fois celui de l'épée (`reglages.json`).
+Ses gestes sont dans `tenue` : `frappe`, `puissant` et `garde`.
+
+**Armes à deux mains** (système `armes_a_deux_mains`, réservé à la carte d'essai) :
+`sans_bouclier: true` sur l'objet verrouille l'emplacement du bouclier
+(`Joueur.refus_d_equiper()`, `bouclier_verrouille()`), et la touche de parade lève
+l'arme. `part_deux_mains`, sur la capacité `blocage`, dit ce qui passe d'un coup paré,
+et `plafond_deux_mains` le plus qu'une parade puisse coûter (en % de la vie maximale) :
+sinon les gros coups des boss tueraient en deux minutes un joueur sans faute.
+À ne pas confondre avec `tenue.deux_mains` (arc, arbalète) : là, le bouclier reste
+porté, dans le dos. `test_armes_deux_mains.gd` vérifie le tout.
 
 Ajouter un sort : écrire sa recharge et son incantation, lancer `/degats` dans le
 terminal du jeu et recopier le nombre de la règle. `test_regle_degats.gd` échoue
@@ -791,7 +806,7 @@ lignes au plus dans `reglages.json` (`messages_butin_taille`, `messages_butin_li
   Pour chaque PNJ, une liste d'emplacements (`arme`, `bouclier`...), `equipement` (tout ce
   qui s'équipe) ou `tout`. Le premier de la liste qui veut l'objet est le seul à le
   vendre : garder `tout` en dernier. Tous achètent tout, et les rachats sont communs.
-- `qualites_par_piece` (système `deux_qualites`) : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
+- `qualites_par_piece` (système `deux_qualites`, éteint partout) : `{"arme": 2, "bouclier": 2}` met en vente chaque arme et chaque bouclier en deux qualités
   qui se suivent, sans dépasser ce que la réputation permet. Rien d'écrit pour un emplacement : une seule.
 - `toujours` : ce que Gaspard a à chaque visite, si le système nommé est allumé. C'est là
   qu'on retrouve une hache de bûcheron ou une pioche perdue.

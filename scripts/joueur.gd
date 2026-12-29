@@ -213,7 +213,7 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 	if personnage.equipement.obtenir(emplacement) == id_objet:
 		return true  # déjà équipé : rien à faire
 
-	if not inventaire.possede(id_objet, 1):
+	if not inventaire.possede(id_objet, 1) or refus_d_equiper(id_objet) != "":
 		return false
 
 	if emplacement == "arme":
@@ -226,11 +226,40 @@ func equiper(emplacement: String, id_objet: String) -> bool:
 		_noter("retiré", ancien)
 	inventaire.retirer(id_objet, 1)
 	_noter("équipé", id_objet)
+	if emplacement == "arme" and Catalogue.a_deux_mains(id_objet):
+		desequiper("bouclier")
 	if is_inside_tree() and Caracteristiques.actif():
 		get_node("/root/Debug").noter("stats", ", ".join(Caracteristiques.reglage("liste").map(
 			func(fiche: Dictionary) -> String: return "%s %s" % [
 				fiche["nom"].to_lower(), Caracteristiques.en_texte(fiche, personnage.caracteristique(fiche["id"]))])))
 	return true
+
+
+## Pourquoi [param cle], qu'il a dans son sac, ne s'équipe pas : "" s'il le peut. Une
+## arme à deux mains verrouille l'emplacement du bouclier, qui doit tenir dans le sac.
+func refus_d_equiper(cle: String) -> String:
+	var sorte := str(Catalogue.obtenir_objet(cle).get("emplacement", ""))
+	if sorte == "bouclier" and bouclier_verrouille():
+		return "Arme à deux mains : pas de bouclier"
+	var bouclier := personnage.equipement.obtenir("bouclier")
+	if sorte != "arme" or bouclier == "" or not Catalogue.a_deux_mains(cle):
+		return ""
+	# Le sac une fois l'échange fait : l'arme en sort, l'ancienne et le bouclier y vont.
+	var sac := inventaire.vers_dictionnaire()
+	sac[cle] = int(sac.get(cle, 0)) - 1
+	if sac[cle] <= 0:
+		sac.erase(cle)
+	for rendu: String in [personnage.equipement.obtenir("arme"), bouclier]:
+		if rendu != "":
+			sac[rendu] = int(sac.get(rendu, 0)) + 1
+	return "" if inventaire.places_prises(sac) <= inventaire.nombre_de_cases() \
+		else "Sac plein : pas de place pour ranger ton bouclier"
+
+
+## Vrai quand son arme prend les deux mains. Un outil tenu à la place (la longue-vue)
+## n'y change rien : l'arme va revenir.
+func bouclier_verrouille() -> bool:
+	return Catalogue.a_deux_mains(personnage.arme_de_combat())
 
 
 ## Ce qui changerait en équipant [param cle] : {} s'il n'y a rien à comparer, sinon
@@ -245,10 +274,12 @@ func comparer(cle: String) -> Dictionary:
 		portes[place] = personnage.equipement.obtenir(place)
 	portes["arme"] = personnage.arme_de_combat()
 	var place := _emplacement_a_remplir(sorte)
-	if portes[place] == cle:
+	if portes[place] == cle or place == "bouclier" and bouclier_verrouille():
 		return {}
 	var avant := personnage.bilan()
 	portes[place] = cle
+	if place == "arme" and Catalogue.a_deux_mains(cle):
+		portes["bouclier"] = ""  # ce qu'il perd compte dans la comparaison
 	return {
 		"ecarts": Caracteristiques.ecarts(avant, personnage.caracteristiques.bilan(personnage, portes.values())),
 		"arme": Catalogue.obtenir_objet(portes["arme"]).get("nom", "mains nues"),

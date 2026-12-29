@@ -94,6 +94,26 @@ func appliquer(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final
 	return true
 
 
+## Une attaque parée. Derrière un bouclier : rien. Avec une arme à deux mains, une
+## petite part du prix de l'erreur évitée (« part_deux_mains » de commun.json), une
+## seule fois par garde levée : ni étourdissement, ni voix, ni protection. À appeler
+## juste après un bloque_le_coup() réussi.
+func payer_la_parade(joueur: Node3D, esprit: String, erreur: String, qui = "boss_final") -> void:
+	payer_une_part(joueur, float(_fiche(esprit, erreur, not esprit in acquis)["part_vie"]), esprit + "/" + erreur, qui)
+
+
+## La même chose pour un coup qui n'est pas une punition : [param part_vie], ce qu'il coûte sans parade.
+func payer_une_part(joueur: Node3D, part_vie: float, attaque: String, qui = "boss_final") -> void:
+	var combat := joueur.get_node("CombatJoueur")
+	if not combat.est_vivant() or combat.part_subie() <= 0.0 or combat.parade_payee:
+		return
+	combat.parade_payee = true
+	var part := part_vie * float(ReglagesBossFinal.lire("commun")["punitions"]["part_deux_mains"])
+	annoncer(qui, attaque + " (parée)")
+	combat.stats.blesser(ceili(get_node("/root/Joueur").personnage.pv_max_sans_equipement() * part))
+	noter("parade avec l'arme, %s, vie %d" % [attaque, combat.stats.pv_courants])
+
+
 ## Donne son nom à un coup dans le journal de combat, sinon « origine inconnue ».
 ## appliquer() le fait déjà. Ne l'appeler que pour un coup qui n'est pas une punition,
 ## juste avant de blesser :

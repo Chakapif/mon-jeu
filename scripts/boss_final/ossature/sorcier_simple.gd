@@ -54,6 +54,7 @@ func _frapper() -> void:
 		if Vector2(ecart.x, ecart.z).length() > rayon or absf(ecart.y) > 4.0:
 			continue
 		if _jaune and OutilsJoueur.combat(joueur).bloque_le_coup():
+			punitions.payer_la_parade(joueur, "eau", "touche", self)
 			continue
 		punitions.appliquer(joueur, "eau", "touche", self)
 	_effacer()

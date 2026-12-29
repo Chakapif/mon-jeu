@@ -399,6 +399,7 @@ func _exploser(element: String) -> void:
 	for joueur in _vivants():
 		if OutilsJoueur.combat(joueur).bloque_le_coup():
 			Punitions.noter("explosion parée")
+			punitions.payer_la_parade(joueur, element, "explosion", "barriere")
 		else:
 			punitions.appliquer(joueur, element, "explosion", "barriere")
 	if not _vivants().is_empty():

@@ -107,7 +107,9 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 			_devenir_un_oeuf())
 	punitions.commencee.connect(func(_joueur: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
 		_noter("%s punition, %s/%s" % ["grosse" if majeure else "petite", esprit, erreur]))
-	attaques.pare.connect(func(_joueur: Node3D) -> void: _noter("coup d'aile paré"))
+	attaques.pare.connect(func(joueur: Node3D) -> void:
+		_noter("coup d'aile paré")
+		punitions.payer_la_parade(joueur, "air", "aile"))
 	for joueur in joueurs:
 		_accueillir(joueur)
 	_commencer_vie()
