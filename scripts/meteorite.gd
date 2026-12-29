@@ -16,6 +16,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Vue := preload("res://scripts/meteorite_vue.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 
 enum Etape { ANNONCE, CRATERE }
 
@@ -68,6 +69,8 @@ func _frapper() -> void:
 	for cible: Node3D in touches:
 		_blesser(cible)
 		Bousculade.bousculer(cible, _fuite(cible), float(reglages["recul_m"]))
+	if not touches.any(func(c: Node) -> bool: return c.is_in_group("joueur")):
+		CoupEvite.juger(get_tree(), dans_la_zone, self, "météorite")
 	_noter("choc en %s, %d touché(s)" % [get_node("/root/Debug").lieu(global_position), touches.size()])
 	tombee.emit(touches)
 

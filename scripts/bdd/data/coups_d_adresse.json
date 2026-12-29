@@ -1,0 +1,5 @@
+{
+	"_": "Ce qui récompense un geste réussi au bon moment. Carte d'essai. Secondes. Provisoire.",
+	"_coup_evite": "fenetre_s : une esquive partie moins de tant de secondes avant le choc, d'un endroit que le coup touchait, est « de justesse » (scripts/coup_evite.gd).",
+	"coup_evite": { "fenetre_s": 0.3 }
+}

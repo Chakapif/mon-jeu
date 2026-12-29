@@ -22,6 +22,7 @@ const HAUTEUR_TOUCHEE := 2.0
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 
 var fiche: Dictionary       ## « geste_annonce » de pnjs.json
 var annonce := 0.0          ## secondes avant que le coup s'abatte
@@ -156,6 +157,7 @@ func _abattre() -> void:
 		_ennemi.fragilite = fiche["ouvert_x"]
 		ouvert.emit(_repos)
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
+	CoupEvite.juger(get_tree(), touche, _ennemi, "gros coup")
 	fini.emit(true)
 
 

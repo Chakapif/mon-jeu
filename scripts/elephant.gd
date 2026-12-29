@@ -28,6 +28,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const MurCassable := preload("res://scripts/mur_cassable.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
 const ANIM_CHARGE := "charge"
 const ANIM_SONNE := "sonne"
@@ -446,16 +447,22 @@ func _mur_devant(avance: float) -> Dictionary:
 # Ce que son avant vient de balayer, dans le couloir.
 func _balayer(depart: Vector3, avance: float) -> void:
 	for cible: Node3D in get_tree().get_nodes_in_group("joueur") + get_tree().get_nodes_in_group("ennemis"):
-		if cible == self or cible in _touches:
+		if cible == self or cible in _touches or not _balaye(cible.global_position, depart, avance):
 			continue
-		var vers := cible.global_position - depart
-		var le_long := vers.dot(avant())
 		var cote := avant().cross(Vector3.UP)
-		if le_long < 0.0 or le_long > _museau() + avance or absf(vers.dot(cote)) > _demi_couloir() \
-				or vers.y < -2.0 or vers.y > hauteur_visee:
-			continue
+		var a_droite := (cible.global_position - depart).dot(cote) >= 0.0
 		_touches.append(cible)
-		_bousculer(cible, (avant() + cote * (1.0 if vers.dot(cote) >= 0.0 else -1.0)).normalized())
+		_bousculer(cible, (avant() + cote * (1.0 if a_droite else -1.0)).normalized())
+	if not _a_touche_un_heros():
+		CoupEvite.juger(get_tree(), _balaye.bind(depart, avance), self, "charge")
+
+
+func _balaye(point: Vector3, depart: Vector3, avance: float) -> bool:
+	var vers := point - depart
+	var le_long := vers.dot(avant())
+	return le_long >= 0.0 and le_long <= _museau() + avance \
+		and absf(vers.dot(avant().cross(Vector3.UP))) <= _demi_couloir() \
+		and vers.y >= -2.0 and vers.y <= hauteur_visee
 
 
 func _bousculer(cible: Node3D, direction: Vector3) -> void:

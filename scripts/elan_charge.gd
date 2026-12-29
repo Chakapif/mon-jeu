@@ -2,9 +2,9 @@ extends Node
 ## =============================================================================
 ## elan_charge.gd — Ce qu'on voit pendant la charge du chevalier (#239)
 ## =============================================================================
-## Enfant de pouvoirs.gd. Le héros court penché en avant, soulève la poussière, et
-## l'image s'ouvre un peu : on sent la vitesse. Affichage seulement ; chiffres dans
-## capacites.json ("champ_camera", "penche_degres").
+## Enfant de pouvoirs.gd ou de sorts_talents.gd. Le héros court penché en avant,
+## soulève la poussière, et l'image s'ouvre un peu : on sent la vitesse. Affichage
+## seulement ; chiffres dans capacites.json ("champ_camera", "penche_degres").
 ##
 ## Rien n'est à annuler : à chaque image, on va vers « en charge » ou vers « comme
 ## avant ». Mort, étourdissement ou tenue changée, tout se remet donc seul.
@@ -12,6 +12,9 @@ extends Node
 const Effets := preload("res://scripts/effets_sorts.gd")
 const DEPART_S := 0.12
 const RETOUR_S := 0.25
+
+## Faux : l'appelant montre sa propre poussière.
+var avec_poussiere := true
 
 var _part := 0.0       # 0 : comme avant, 1 : en pleine charge
 var _fiche := {}       # la capacité, gardée pour le retour
@@ -30,7 +33,8 @@ func _ready() -> void:
 	_joueur = _pouvoirs.get_parent().get_parent()
 	_chevalier = _joueur.get_node("Knight")
 	_camera = _joueur.get_node("CameraPivot").find_children("*", "Camera3D", true, false)[0]
-	_creer_la_poussiere.call_deferred()
+	if avec_poussiere:
+		_creer_la_poussiere.call_deferred()
 
 
 func _process(delta: float) -> void:

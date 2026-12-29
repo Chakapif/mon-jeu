@@ -333,7 +333,7 @@ func _tester_la_sauvegarde() -> void:
 		_tout_oublier(sauvegarde)
 		sauvegarde.demarrer()
 		_verifier(_talents.arbres == [[], [], []] and _talents.utilise in [0, 2], "abîmé %s : trois arbres vides" % [abime])
-	_talents.relire_les_arbres({"arbres": [["vigueur", "vigueur", "vigueur", "vigueur", "vigueur", "soin"]]})
+	_talents.relire_les_arbres({"arbres": [["vigueur", "vigueur", "vigueur", "vigueur", "vigueur", "tourbillon"]]})
 	_verifier(_talents.arbres[0].size() == 4, "trop de rangs, ou un talent « Bientôt » : oubliés")
 
 	sauvegarde.actif = actif
