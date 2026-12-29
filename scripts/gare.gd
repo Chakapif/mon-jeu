@@ -11,6 +11,9 @@ extends Node3D
 ## À l'arrivée, voyage.gd appelle accueillir() puis entrer_en_gare() sur la gare de
 ## l'autre carte.
 ##
+## Le train ne recule jamais : la voie est une boucle (voie.gd). Il arrive et repart la
+## locomotive devant. Descendre en route (Espace) : il freine, puis finit son tour à vide.
+##
 ## À bord, le héros est intouchable. La partie s'écrit comme s'il était au quai de
 ## départ ; à l'arrivée, à son ancienne place tant qu'il n'est pas descendu (méta
 ## « position_a_ecrire », sauvegarde.gd). Tout cela est porté par le nœud Player : rien
@@ -23,33 +26,34 @@ const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Arche := preload("res://scripts/arche_chateau.gd")
 const ChateauCassable := preload("res://scripts/chateau_cassable.gd")
 const FenetreTrain := preload("res://scripts/fenetre_train.gd")
+const Voie := preload("res://scripts/voie.gd")
+const Calques := preload("res://scripts/calques.gd")
 const PNJ_AMICAL := preload("res://scenes/pnj_amical.tscn")
-const RAIL := preload("res://assets/quaternius/train/rail.glb")
 const GROUPE := &"gare"
 const SYSTEME := "gare"
 const A_BORD := &"position_a_ecrire"
 
 ## La porte du château d'où l'on sort vers le quai (chateau_cassable.json).
 const PORTE := "PorteDroite"
-## La voie, vue de dessus : tout droit vers le sud. Hauteurs : juste au-dessus du sol.
-const VOIE := [Vector2(34.0, 0.95), Vector2(80.0, 0.95), Vector2(100.0, 0.75), Vector2(120.0, 0.3),
-	Vector2(138.0, 0.1), Vector2(156.0, 0.25), Vector2(198.0, 0.25)]
-const X_VOIE := 104.5
-const AU_QUAI := 14.0      # le milieu du train, depuis le début de la voie
-const AU_FOND := 148.5
-const LANCE := 100.0       # il entre dans la galerie sans freiner
-const ENTREE := 158.0      # z : la porte de la galerie
+## La galerie : la voie y entre et en sort au même endroit.
+const X_GALERIE := 104.5
+const ENTREE := 158.0      # z : sa porte
 const FOND := 197.0
+const GALERIE := FOND - ENTREE
 const DANS_LA_MONTAGNE := 20.0
-## Le quai : x, z, et le dessus.
-const QUAI := Rect2(92.0, 36.0, 9.9, 25.0)
-const HAUT_DU_QUAI := 1.5
+## Le milieu du wagon du voyageur à l'arrêt, depuis le début de la voie : x = 86.
+const AU_QUAI := 166.0
+## Le quai, devant la porte, le long de la voie : x, z, et le dessus. On y monte par l'est.
+const QUAI := Rect2(76.5, 34.6, 14.0, 7.4)
+const HAUT_DU_QUAI := 1.2
 const MARCHES := 5
 const PROFONDEUR_MARCHE := 0.5
-const PLACE_CHAUFFEUR := Vector3(100.6, HAUT_DU_QUAI, 55.0)
-const DESCENTE := Vector3(100.0, HAUT_DU_QUAI + 0.05, 42.0)
+const PLACE_CHAUFFEUR := Vector3(81.0, HAUT_DU_QUAI, 38.5)
+const DESCENTE := Vector3(86.0, HAUT_DU_QUAI + 0.05, 40.0)
+const A_COTE := 3.2        # m, du milieu du wagon à celui qui en descend en route
 
-enum Etat { A_QUAI, DEPART, TUNNEL, RETOUR, ATTENTE, ARRIVEE }
+## FREINAGE : le voyageur a demandé à descendre. A_VIDE : le train finit son tour sans lui.
+enum Etat { A_QUAI, DEPART, FREINAGE, A_VIDE, TUNNEL, ATTENTE, ARRIVEE }
 
 ## Ce que le joueur doit lire (main.gd l'affiche).
 signal message(texte: String)
@@ -60,10 +64,12 @@ var chauffeur: Node3D
 var fenetre: FenetreTrain
 var reglages: Dictionary
 
-var _voie := Curve3D.new()
+var _voie := Voie.boucle()
+var _longueur := _voie.get_baked_length()
 var _milieu := AU_QUAI
 var _vitesse := 0.0
 var _passager: CharacterBody3D
+var _cap := 0.0  # celui du wagon, à l'image d'avant
 var _avant := {}
 var _battants: Array[Node3D] = []
 var _barriere: CollisionShape3D
@@ -90,7 +96,7 @@ func _ready() -> void:
 	_poser_la_voie()
 	_poser_le_quai()
 	_poser_la_galerie()
-	train = Train.new()
+	train = Train.new(reglages["train"])
 	train.name = "Train"
 	add_child(train)
 	train.placer(_voie, _milieu)
@@ -98,7 +104,7 @@ func _ready() -> void:
 	chauffeur.name = "Chauffeur"
 	chauffeur.id_pnj = "pnj_chauffeur"
 	chauffeur.position = PLACE_CHAUFFEUR
-	chauffeur.rotation.y = -PI / 2.0
+	chauffeur.rotation.y = PI / 2.0
 	add_child(chauffeur)
 	fenetre = FenetreTrain.new()
 	add_child(fenetre)
@@ -152,47 +158,10 @@ func _percer_le_mur() -> void:
 
 
 func _poser_la_voie() -> void:
-	for point: Vector2 in VOIE:
-		_voie.add_point(Vector3(X_VOIE, point.y, point.x))
-	var talus := StaticBody3D.new()
-	talus.name = "Talus"
-	add_child(talus)
-	for i in VOIE.size() - 1:
-		var a: Vector3 = _voie.get_point_position(i)
-		var b: Vector3 = _voie.get_point_position(i + 1)
-		var repere := Transform3D(Basis.looking_at(b - a), (a + b) / 2.0)
-		repere.origin -= repere.basis.y * 1.05
-		var taille := Vector3(3.4, 2.0, a.distance_to(b) + 0.06)
-		Tunnel.boite(talus, taille, Vector3.ZERO, Tunnel.matiere(Tunnel.TERRE)).transform = repere
-		_collision(talus, taille, repere)
-	var rails: Node3D = RAIL.instantiate()
-	var modele: MeshInstance3D = rails.find_children("*", "MeshInstance3D", true, false)[0]
-	var dans_le_modele := modele.transform
-	# 18 m dans le modèle : on n'en garde que le milieu, qui suit mieux la pente.
-	var pas := 6.0
-	var en_trop: Array[Array] = []
-	for cote: float in [-1.0, 1.0]:
-		en_trop.append(Decoupe.boite(AABB(Vector3(cote * (pas / 2.0 + 10.0) - 10.0, -5.0, -5.0),
-			Vector3(20.0, 10.0, 10.0)), dans_le_modele.affine_inverse()))
-	var morceau := MultiMesh.new()
-	morceau.transform_format = MultiMesh.TRANSFORM_3D
-	morceau.mesh = Decoupe.retirer(modele.mesh, en_trop)
-	# Le modèle n'a pas de couleur : deux surfaces blanches, les rails puis les traverses.
-	morceau.mesh.surface_set_material(0, Tunnel.acier())
-	morceau.mesh.surface_set_material(1, Tunnel.bois())
-	morceau.instance_count = floori(_voie.get_baked_length() / pas)
-	for i in morceau.instance_count:
-		var d := pas * (i + 0.5)
-		var ou := _voie.sample_baked(d)
-		var vers := (_voie.sample_baked(d + 1.0) - _voie.sample_baked(d - 1.0)).normalized()
-		morceau.set_instance_transform(i, Transform3D(Basis.looking_at(vers), ou)
-			* Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(1.0, 1.3, 1.6)), Vector3.ZERO)
-			* dans_le_modele)
-	rails.free()
-	var pose := MultiMeshInstance3D.new()
-	pose.name = "Rails"
-	pose.multimesh = morceau
-	add_child(pose)
+	# Les derniers mètres sont ceux du début : posés une seule fois.
+	var fin := _longueur - Voie.COMMUN
+	Voie.poser_le_talus(self, _voie, GALERIE - 1.0, fin)
+	Voie.poser_les_rails(self, _voie, 0.0, fin, float(reglages["train"]["ecartement_m"]))
 
 
 func _poser_le_quai() -> void:
@@ -208,25 +177,40 @@ func _poser_le_quai() -> void:
 	# Des marches à voir, une pente à monter : un CharacterBody3D ne grimpe pas une marche.
 	for i in MARCHES:
 		var haut := HAUT_DU_QUAI * (i + 1) / (MARCHES + 1.0)
-		Tunnel.boite(quai, Vector3(QUAI.size.x, haut + 1.0, PROFONDEUR_MARCHE),
-			Vector3(milieu.x, (haut - 1.0) / 2.0, QUAI.position.y - PROFONDEUR_MARCHE * (MARCHES - i - 0.5)), pierre)
-	var montee := Vector3(0.0, HAUT_DU_QUAI, PROFONDEUR_MARCHE * MARCHES)
-	var pente := Transform3D(Basis.looking_at(montee),
-		Vector3(milieu.x, 0.0, QUAI.position.y - montee.z) + montee / 2.0)
+		Tunnel.boite(quai, Vector3(PROFONDEUR_MARCHE, haut + 1.0, QUAI.size.y),
+			Vector3(QUAI.end.x + PROFONDEUR_MARCHE * (MARCHES - i - 0.5), (haut - 1.0) / 2.0, milieu.y), pierre)
+	var montee := Vector3(-PROFONDEUR_MARCHE * MARCHES, HAUT_DU_QUAI, 0.0)
+	var pente := Transform3D(Basis.looking_at(montee), Vector3(QUAI.end.x, 0.0, milieu.y) + Vector3(-montee.x, montee.y, 0.0) / 2.0)
 	pente.origin -= pente.basis.y * 0.25
-	_collision(quai, Vector3(QUAI.size.x, 0.5, montee.length()), pente)
-	for z: float in [QUAI.position.y + 1.0, QUAI.end.y - 1.0]:
-		var pied := Vector3(QUAI.position.x + 0.4, HAUT_DU_QUAI, z)
-		Tunnel.boite(quai, Vector3(0.22, 3.0, 0.22), pied + Vector3.UP * 1.5, Tunnel.bois())
-		Tunnel.lanterne(quai, pied + Vector3.UP * 3.2)
+	_collision(quai, Vector3(QUAI.size.y, 0.5, montee.length()), pente)
+	for fiche: Dictionary in reglages["decor"]:
+		_meubler(quai, fiche)
+
+
+# Un objet du quai (gare.json, « decor ») : son modèle, ce qui arrête le héros, sa lumière.
+func _meubler(quai: Node3D, fiche: Dictionary) -> void:
+	var objet: Node3D = load(fiche["modele"]).instantiate()
+	objet.scale = Vector3.ONE * float(fiche.get("echelle", 1.0))
+	var support := Node3D.new()
+	support.add_child(objet)
+	var boite := Train.boite_de(objet)
+	quai.add_child(support)
+	var ou: Array = fiche["place"]
+	support.position = Vector3(ou[0], HAUT_DU_QUAI + float(ou[1]), ou[2])
+	support.rotation.y = deg_to_rad(float(fiche.get("cap_deg", 0.0)))
+	if fiche.get("solide", true):
+		_collision(quai, boite.size, support.transform * Transform3D(Basis.IDENTITY, boite.get_center()))
+	if fiche.has("lumiere"):
+		var place: Array = fiche["lumiere"]
+		Tunnel.lueur(support, Vector3(place[0], place[1], place[2]))
 
 
 func _poser_la_galerie() -> void:
 	var galerie := StaticBody3D.new()
 	galerie.name = "Galerie"
-	galerie.position = Vector3(X_VOIE, 0.15, (ENTREE + FOND) / 2.0)
+	galerie.position = Vector3(X_GALERIE, 0.15, (ENTREE + FOND) / 2.0)
 	add_child(galerie)
-	var longueur := FOND - ENTREE
+	var longueur := GALERIE
 	galerie.add_child(Tunnel.troncon(longueur, DANS_LA_MONTAGNE))
 	var noir := StandardMaterial3D.new()
 	noir.albedo_color = Color.BLACK
@@ -293,7 +277,7 @@ func proposer() -> void:
 func empechement() -> String:
 	var vagues := get_parent().get_node_or_null("Vagues")
 	if etat != Etat.A_QUAI:
-		return "Le train est déjà parti."
+		return "Le train n'est pas là. Il revient dans un instant."
 	if vagues != null and vagues.en_cours():
 		return "Pas pendant une vague : finis-la d'abord."
 	if _temps - _dernier_coup < float(reglages["apres_un_coup_s"]):
@@ -315,11 +299,11 @@ func partir(destination: Dictionary) -> void:
 	train.solide(false)
 	etat = Etat.DEPART
 	_noter("départ vers : %s" % destination["carte"])
-	message.emit("En route ! Espace : revenir au quai")
+	message.emit("En route ! Espace : descendre")
 	Voyage.precharger(destination)
 
 
-# Le héros est tenu debout dans le wagon ; il regarde où il veut.
+# Le héros est tenu debout dans le wagon ; il regarde où il veut, et tourne avec lui.
 func _embarquer(joueur: CharacterBody3D, a_ecrire: Vector3) -> void:
 	_passager = joueur
 	var combat: Node = joueur.get_node("CombatJoueur")
@@ -332,6 +316,7 @@ func _embarquer(joueur: CharacterBody3D, a_ecrire: Vector3) -> void:
 	joueur.set_physics_process(false)
 	joueur.animation_player.play(joueur.ANIM_IDLE)
 	joueur.reprendre_animation()
+	_cap = train.cap()
 	_tenir_le_passager()
 	joueur.reset_physics_interpolation()
 
@@ -350,45 +335,55 @@ func _debarquer(ou: Vector3) -> void:
 
 func _tenir_le_passager() -> void:
 	_passager.global_position = train.place_du_voyageur()
-
-
-## Le train ramène le héros à ce quai : il l'a demandé, ou la voie est bloquée.
-func revenir(pourquoi: String) -> void:
-	if etat not in [Etat.DEPART, Etat.TUNNEL]:
-		return
-	if etat == Etat.TUNNEL:
-		_vitesse = 0.0
-	etat = Etat.RETOUR
-	_noter("retour au quai : %s" % pourquoi)
+	var tourne := angle_difference(_cap, train.cap())
+	_cap = train.cap()
+	_passager.camera_rig.rotation.y += tourne
+	_passager.knight.rotation.y += tourne
+	_passager.cap += tourne
 
 
 # Avant la longue-vue, qui garde Espace pour elle (vol_mj.gd).
 func _input(evenement: InputEvent) -> void:
-	if etat == Etat.DEPART and evenement.is_action_pressed("sauter"):
-		revenir("demandé par le joueur")
-		get_viewport().set_input_as_handled()
+	if etat != Etat.DEPART or not evenement.is_action_pressed("sauter"):
+		return
+	get_viewport().set_input_as_handled()
+	var arret := _vitesse * _vitesse / (2.0 * float(reglages["freinage_m_s2"]))
+	if _milieu + train.devant_m + arret > _longueur - GALERIE:
+		message.emit("Trop tard, le train entre dans la galerie.")
+		return
+	etat = Etat.FREINAGE
+	_noter("descente en route, demandée par le joueur")
+
+
+# À droite du wagon : sur le quai s'il y est encore, sinon au bord de la voie, à
+# l'extérieur de la boucle.
+func _a_cote() -> Vector3:
+	var ici := train.place_du_voyageur() + train.a_droite() * A_COTE
+	var requete := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 3.0, ici + Vector3.DOWN * 8.0,
+		Calques.DECOR, [_passager.get_rid()])
+	var touche := get_world_3d().direct_space_state.intersect_ray(requete)
+	return (touche["position"] if touche.has("position") else ici) + Vector3.UP * 0.05
 
 
 # --- L'arrivée ----------------------------------------------------------------
 
 ## Par voyage.gd, carte à peine ouverte et encore cachée : le héros est mis dans le
-## wagon, à quai, là où prechauffage.gd prépare ce qu'il verra en arrivant. Le train a
-## tourné d'un demi-tour : [param sens] est celui du départ.
-func accueillir(joueur: CharacterBody3D, sens: float) -> void:
-	train.sens = -sens
-	train.placer(_voie, _milieu)
+## wagon, à quai, là où prechauffage.gd prépare ce qu'il verra en arrivant.
+func accueillir(joueur: CharacterBody3D) -> void:
 	train.solide(false)
 	etat = Etat.ATTENTE
 	_embarquer(joueur, joueur.global_position)
 
 
-## Tout est prêt : il sort du fond de la galerie, déjà lancé.
+## Tout est prêt, ou l'autre carte ne s'ouvre pas : il sort du fond de la galerie, déjà
+## lancé, la locomotive devant.
 func entrer_en_gare() -> void:
-	_poser_a(AU_FOND)
-	_vitesse = -float(reglages["vitesse_m_s"])
-	_tenir_le_passager()
-	_passager.reset_physics_interpolation()
+	_poser_a(train.derriere_m + 1.0)
+	_vitesse = float(reglages["vitesse_m_s"])
 	etat = Etat.ARRIVEE
+	if is_instance_valid(_passager):
+		_tenir_le_passager()
+		_passager.reset_physics_interpolation()
 
 
 # --- Le train roule -----------------------------------------------------------
@@ -403,38 +398,55 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_instance_valid(_passager) and not _passager.get_node("CombatJoueur").est_vivant():
 		_debarquer(DESCENTE)
-	if etat == Etat.TUNNEL:  # plus personne ne le voit : il roule jusqu'au fond
-		_poser_a(minf(_milieu + maxf(_vitesse, 0.0) * delta, AU_FOND))
-	else:
-		_avancer(AU_FOND + LANCE if etat == Etat.DEPART else AU_QUAI, delta)
-	# La porte de la galerie s'ouvre devant lui et se referme derrière.
-	var bord := ENTREE - float(VOIE[0].x)
-	var ouvre := absf(_milieu - bord) < Train.DEMI_LONGUEUR + (30.0 if etat != Etat.TUNNEL else 0.0)
-	if etat == Etat.DEPART and _milieu > bord + Train.DEMI_LONGUEUR:
-		ouvre = false
-	_ouvrir_la_galerie(ouvre and etat != Etat.TUNNEL)
+		if etat in [Etat.DEPART, Etat.FREINAGE]:
+			etat = Etat.A_VIDE
+	match etat:
+		Etat.FREINAGE:
+			_vitesse = move_toward(_vitesse, 0.0, float(reglages["freinage_m_s2"]) * delta)
+			_poser_a(_milieu + _vitesse * delta)
+		Etat.ARRIVEE:
+			_avancer(AU_QUAI, delta)
+		_:
+			_avancer(INF, delta)
+	var au_fond := _longueur - train.devant_m - 1.0
+	if _milieu > au_fond:
+		_poser_a(au_fond)  # plus personne ne le voit
+	var est_rentre := _milieu - train.derriere_m > _longueur - GALERIE + 1.0
+	_ouvrir_la_galerie(_devant_la_porte() and not est_rentre)
 	if is_instance_valid(_passager):
 		_tenir_le_passager()
-	if etat == Etat.DEPART and _milieu > bord + Train.DEMI_LONGUEUR + 1.0:
+	if etat == Etat.FREINAGE and _vitesse == 0.0:
+		etat = Etat.A_VIDE
+		_debarquer(_a_cote())
+	elif etat == Etat.DEPART and est_rentre:
 		etat = Etat.TUNNEL
 		Voyage.commencer(self, _passager, _destination)
-	elif _milieu == AU_QUAI and etat in [Etat.RETOUR, Etat.ARRIVEE]:
+	elif etat == Etat.A_VIDE and _milieu == au_fond:
+		entrer_en_gare()
+	elif etat == Etat.ARRIVEE and _milieu == AU_QUAI:
 		etat = Etat.A_QUAI
 		_vitesse = 0.0
 		train.solide(true)
-		_ouvrir_la_galerie(false)
 		_debarquer(DESCENTE)
 		_noter("à quai")
+
+
+# La porte de la galerie s'ouvre devant lui et se referme derrière, des deux côtés de la
+# boucle.
+func _devant_la_porte() -> bool:
+	if _milieu < AU_QUAI:
+		return _milieu - train.derriere_m < GALERIE + 1.0
+	return _milieu + train.devant_m > _longueur - GALERIE - 30.0
 
 
 # Il prend de la vitesse, et freine pour s'arrêter juste au but.
 func _avancer(but: float, delta: float) -> void:
 	var reste := but - _milieu
 	var frein := float(reglages["freinage_m_s2"])
-	var voulue := signf(reste) * minf(float(reglages["vitesse_m_s"]), sqrt(2.0 * frein * absf(reste)))
+	var voulue := minf(float(reglages["vitesse_m_s"]), sqrt(2.0 * frein * maxf(reste, 0.0)))
 	_vitesse = move_toward(_vitesse, voulue, frein * delta)
 	var pas := _vitesse * delta
-	var arrive_au_but := absf(reste) <= maxf(absf(pas), 0.01) and absf(_vitesse) < 1.0
+	var arrive_au_but := reste <= maxf(pas, 0.01)
 	_poser_a(but if arrive_au_but else _milieu + pas)
 
 

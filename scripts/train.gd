@@ -1,62 +1,95 @@
 extends Node3D
 ## =============================================================================
-## train.gd — La locomotive à vapeur et son wagon ouvert
+## train.gd — La locomotive à vapeur et ses wagons, toujours tirés vers l'avant
 ## =============================================================================
-## Posé sur une courbe (placer()), ou sur du plat dans le tunnel du voyage. Son milieu
-## avance ; chaque voiture suit la voie pour elle-même. Ne décide de rien : gare.gd et
-## voyage.gd le font rouler. Solide à l'arrêt seulement : en route le voyageur y est tenu,
-## et la caméra ne doit pas buter dessus.
+## Posé sur une courbe (placer()), ou sur du plat dans le tunnel du voyage. Le wagon du
+## voyageur avance le long de la voie ; chaque voiture la suit pour elle-même, posée sur
+## ses deux essieux. Ne décide de rien : gare.gd et voyage.gd le font rouler. Solide à
+## l'arrêt seulement : en route le voyageur y est tenu, et la caméra ne doit pas buter
+## dessus.
 ##
-## Modèles de Quaternius (CC0), le long de X, la cheminée vers -X. Le wagon est un
-## fourgon dont le haut est coupé (decoupe_maillage.gd), pour voir le voyageur.
+## Les modèles sont dans gare.json (« train »), de la tête à la queue : chaque carte peut
+## avoir les siens. Leur taille se mesure ici.
 
 const Decoupe := preload("res://scripts/decoupe_maillage.gd")
 const Tunnel := preload("res://scripts/tunnel.gd")
-const LOCOMOTIVE := preload("res://assets/quaternius/train/locomotive.glb")
-const WAGON := preload("res://assets/quaternius/train/wagon.glb")
-const ECHELLE := 1.6
-const DEMI_LONGUEUR := 13.05
-const A_LA_LOCOMOTIVE := 5.8  # du milieu du train au milieu de la locomotive
-const AU_WAGON := -6.6
-const COUPE := 1.45           # hauteur gardée du wagon, dans son modèle
-const PLANCHER := 1.15        # m au-dessus du rail
+## La part de la longueur entre le milieu d'une voiture et chacun de ses essieux.
+const ESSIEUX := 0.3
 
-## 1 : la locomotive est du côté des z qui montent ; -1 : de l'autre.
-var sens := 1.0
+## Du wagon du voyageur au bout de la locomotive, et à l'arrière du dernier wagon (m).
+var devant_m := 0.0
+var derriere_m := 0.0
 
-var _locomotive := Node3D.new()
-var _wagon := Node3D.new()
+var _voitures: Array[Dictionary] = []  # {noeud, place, essieu}
+var _wagon: Node3D
+var _plancher := 0.0
 var _roues: Array[Dictionary] = []  # {noeud, repos, centre, rayon}
 var _parcouru := 0.0
 var _formes: Array[CollisionShape3D] = []
-var _fumee: CPUParticles3D
 
-static var _coupe: Mesh
+static var _coupes := {}  # modèle -> Mesh
 
 
-func _init() -> void:
-	add_child(_locomotive)
-	add_child(_wagon)
-	_installer(_locomotive, LOCOMOTIVE)
-	_installer(_wagon, WAGON)
-	_corps(_locomotive, Vector3(4.4, 5.6, 12.9))
-	_corps(_wagon, Vector3(3.3, 2.3, 12.9))
-	_amenager()
-	_fumee = _vapeur()
-	_locomotive.add_child(_fumee)
+func _init(reglages: Dictionary) -> void:
+	var bout := 0.0
+	for fiche: Dictionary in reglages["voitures"]:
+		var voiture := Node3D.new()
+		add_child(voiture)
+		var taille := _installer(voiture, fiche)
+		_voitures.append({"noeud": voiture, "place": bout - taille.z / 2.0, "essieu": taille.z * ESSIEUX})
+		if fiche.has("plancher_m"):
+			_wagon = voiture
+			_plancher = float(fiche["plancher_m"])
+			devant_m = taille.z / 2.0 - bout
+		bout -= taille.z + float(reglages["attelage_m"])
+	derriere_m = -(bout + float(reglages["attelage_m"])) - devant_m
+	for voiture in _voitures:
+		voiture["place"] += devant_m
 	placer(null, 0.0)
 
 
-# Sous un repère où l'avant est vers -Z, comme partout dans Godot.
-func _installer(voiture: Node3D, scene: PackedScene) -> void:
-	var modele: Node3D = scene.instantiate()
-	modele.scale = Vector3.ONE * ECHELLE
-	modele.rotation.y = -PI / 2.0  # -X du modèle vers -Z
+# Sous un repère où l'avant est vers -Z, comme partout dans Godot, les roues à y = 0.
+# Rend sa taille : large, haut, long.
+func _installer(voiture: Node3D, fiche: Dictionary) -> Vector3:
+	var modele: Node3D = load(fiche["modele"]).instantiate()
+	var echelle := float(fiche["echelle"])
+	modele.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(fiche["tourne_deg"])))
+		.scaled(Vector3.ONE * echelle), Vector3.ZERO)
 	voiture.add_child(modele)
-	for piece: MeshInstance3D in modele.find_children("*Wheel*", "MeshInstance3D", true, false):
-		var place := piece.transform * piece.get_aabb()  # son origine n'est pas son axe
-		_roues.append({"noeud": piece, "repos": piece.transform, "centre": place.get_center(),
-			"rayon": place.size.y / 2.0 * ECHELLE})
+	var place := boite_de(modele)
+	modele.position = -Vector3(place.get_center().x, place.position.y, place.get_center().z)
+	var taille := place.size
+	if fiche.has("coupe"):
+		_couper(modele, fiche)
+		taille.y = float(fiche["coupe"]["haut"]) * echelle
+		_amenager(voiture, taille, float(fiche["plancher_m"]))
+	if fiche.has("roues"):
+		for piece: MeshInstance3D in modele.find_children(fiche["roues"], "MeshInstance3D", true, false):
+			var ici := piece.transform * piece.get_aabb()  # son origine n'est pas son axe
+			_roues.append({"noeud": piece, "repos": piece.transform, "centre": ici.get_center(),
+				"rayon": ici.size.y / 2.0 * echelle})
+	if fiche.has("cheminee"):
+		var ou: Array = fiche["cheminee"]
+		var fumee := _vapeur()
+		fumee.position = Vector3(ou[0], ou[1], ou[2])
+		voiture.add_child(fumee)
+	_corps(voiture, taille)
+	return taille
+
+
+## La boîte de tout ce qui se voit dans [param modele], dans le repère de son parent.
+static func boite_de(modele: Node3D) -> AABB:
+	var tout := AABB()
+	for piece: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
+		var ou := Transform3D.IDENTITY
+		var noeud: Node = piece
+		while noeud != modele.get_parent():
+			if noeud is Node3D:
+				ou = (noeud as Node3D).transform * ou
+			noeud = noeud.get_parent()
+		var ici := ou * piece.get_aabb()
+		tout = ici if tout.size == Vector3.ZERO else tout.merge(ici)
+	return tout
 
 
 func _corps(voiture: Node3D, taille: Vector3) -> void:
@@ -77,26 +110,32 @@ func solide(oui: bool) -> void:
 		forme.set_deferred("disabled", not oui)
 
 
-# Le haut du fourgon enlevé, un plancher et deux bancs.
-func _amenager() -> void:
-	var caisse: MeshInstance3D = _wagon.find_children("Locomotive_Wagon*", "MeshInstance3D", true, false)[0]
-	if _coupe == null:
-		_coupe = Decoupe.retirer(caisse.mesh, [
-			Decoupe.boite(AABB(Vector3(-10.0, COUPE, -10.0), Vector3(20.0, 20.0, 20.0)),
+# Un fourgon dont on enlève le haut, pour voir le voyageur.
+func _couper(modele: Node3D, fiche: Dictionary) -> void:
+	var caisse: MeshInstance3D = modele.find_children(fiche["coupe"]["piece"], "MeshInstance3D", true, false)[0]
+	var chemin: String = fiche["modele"]
+	if not _coupes.has(chemin):
+		var coupe := Decoupe.retirer(caisse.mesh, [
+			Decoupe.boite(AABB(Vector3(-10.0, float(fiche["coupe"]["haut"]), -10.0), Vector3(20.0, 20.0, 20.0)),
 				caisse.transform.affine_inverse())])
-		for i in _coupe.get_surface_count():
-			var m := _coupe.surface_get_material(i).duplicate() as BaseMaterial3D
+		for i in coupe.get_surface_count():
+			var m := coupe.surface_get_material(i).duplicate() as BaseMaterial3D
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED  # on voit l'intérieur
-			_coupe.surface_set_material(i, m)
-	caisse.mesh = _coupe
-	Tunnel.boite(_wagon, Vector3(3.0, 0.1, 12.0), Vector3(0.0, PLANCHER - 0.05, 0.0), Tunnel.bois())
+			coupe.surface_set_material(i, m)
+		_coupes[chemin] = coupe
+	caisse.mesh = _coupes[chemin]
+
+
+# Un plancher et deux bancs, dans le fourgon coupé.
+func _amenager(voiture: Node3D, taille: Vector3, plancher: float) -> void:
+	Tunnel.boite(voiture, Vector3(taille.x * 0.9, 0.1, taille.z * 0.93), Vector3(0.0, plancher - 0.05, 0.0), Tunnel.bois())
 	for cote: float in [-1.0, 1.0]:
-		Tunnel.boite(_wagon, Vector3(0.5, 0.45, 9.0), Vector3(cote * 1.2, PLANCHER + 0.22, 0.0), Tunnel.bois())
+		Tunnel.boite(voiture, Vector3(0.4, 0.45, taille.z * 0.7),
+			Vector3(cote * (taille.x * 0.45 - 0.25), plancher + 0.22, 0.0), Tunnel.bois())
 
 
 func _vapeur() -> CPUParticles3D:
 	var vapeur := CPUParticles3D.new()
-	vapeur.position = Vector3(0.0, 5.9, -5.2)  # la cheminée
 	vapeur.amount = 26
 	vapeur.lifetime = 2.6
 	vapeur.direction = Vector3.UP
@@ -134,33 +173,38 @@ func _vapeur() -> CPUParticles3D:
 	return vapeur
 
 
-## Place les voitures. [param voie] : la courbe, ou null sur du plat, à l'origine ;
-## [param milieu] : la distance, le long d'elle, du milieu du train.
+## Place les voitures. [param voie] : la courbe, ou null sur du plat, à l'origine et vers
+## +Z ; [param milieu] : la distance, le long d'elle, du milieu du wagon du voyageur.
 func placer(voie: Curve3D, milieu: float) -> void:
-	for paire: Array in [[_locomotive, A_LA_LOCOMOTIVE], [_wagon, AU_WAGON]]:
-		var ici: float = milieu + paire[1] * sens
-		var devant := Vector3.BACK
-		var ou := Vector3(0.0, 0.0, ici)
+	for voiture in _voitures:
+		var ici: float = milieu + voiture["place"]
+		var essieu: float = voiture["essieu"]
+		var arriere := Vector3(0.0, 0.0, ici - essieu)
+		var avant := Vector3(0.0, 0.0, ici + essieu)
 		if voie != null:
-			ou = voie.sample_baked(ici)
-			devant = (voie.sample_baked(ici + 1.0) - voie.sample_baked(ici - 1.0)).normalized()
-		paire[0].transform = Transform3D(Basis.looking_at(devant * sens), ou)
+			arriere = voie.sample_baked(ici - essieu)
+			avant = voie.sample_baked(ici + essieu)
+		voiture["noeud"].transform = Transform3D(Basis.looking_at(avant - arriere), (avant + arriere) / 2.0)
 
 
-## Fait tourner les roues : [param metres] parcourus vers les z qui montent.
+## Fait tourner les roues : [param metres] parcourus.
 func rouler(metres: float) -> void:
-	_parcouru += metres * sens
+	_parcouru += metres
 	for roue in _roues:
 		var tour := Basis(Vector3.BACK, _parcouru / float(roue["rayon"]))
 		var centre: Vector3 = roue["centre"]
 		roue["noeud"].transform = Transform3D(tour, centre - tour * centre) * roue["repos"]
 
 
-## Où se tient le voyageur, debout au milieu du wagon.
+## Où se tient le voyageur, debout au milieu de son wagon.
 func place_du_voyageur() -> Vector3:
-	return _wagon.to_global(Vector3(0.0, PLANCHER, 0.0))
+	return _wagon.to_global(Vector3(0.0, _plancher, 0.0))
 
 
-## Où se tient le chauffeur, dans la cabine.
-func cabine() -> Transform3D:
-	return _locomotive.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 1.9, 4.3))
+## Vers où regarde ce wagon (angle autour de Y).
+func cap() -> float:
+	return _wagon.global_rotation.y
+
+
+func a_droite() -> Vector3:
+	return _wagon.global_basis.x

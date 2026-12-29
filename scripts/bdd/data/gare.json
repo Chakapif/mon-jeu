@@ -1,5 +1,5 @@
 {
-	"_": "La gare au sud du château et son train (gare.gd, voyage.gd). destinations : carte (cartes.gd), nom, et ce que dit le chauffeur avant le départ ; {etat} y devient l'état de la partie de l'autre carte. La liste d'une autre carte se remplace dans <carte>/gare.json. Vitesses en m/s, durées en secondes.",
+	"_": "La gare au sud du château et son train (gare.gd, voyage.gd). destinations : carte (cartes.gd), nom, et ce que dit le chauffeur avant le départ ; {etat} y devient l'état de la partie de l'autre carte. La liste d'une autre carte se remplace dans <carte>/gare.json, comme « train » et « decor ». Vitesses en m/s, durées en secondes.",
 	"destinations": [
 		{
 			"carte": "essai",
@@ -7,7 +7,24 @@
 			"texte": "Ce train mène à la carte d'essai : un brouillon, avec des idées pas finies. Tu y joueras un autre personnage. Ta partie d'ici ne bouge pas, elle t'attend sur le quai."
 		}
 	],
-	"vitesse_m_s": 12.0,
+	"_train": "De la tête à la queue. echelle ; tourne_deg : pour mettre l'avant du modèle vers -Z ; roues : les pièces qui tournent ; cheminee : d'où sort la fumée (à droite, en haut, en arrière du milieu, m) ; plancher_m : la hauteur où se tient le voyageur, dans un seul wagon ; coupe : le haut à enlever, dans le modèle. ecartement_m : entre les rails.",
+	"train": {
+		"ecartement_m": 1.15,
+		"attelage_m": 0.2,
+		"voitures": [
+			{"modele": "res://assets/quaternius/train/locomotive.glb", "echelle": 1.2, "tourne_deg": -90, "roues": "*Wheel*", "cheminee": [0, 4.4, -3.3]},
+			{"modele": "res://assets/quaternius/train/wagon.glb", "echelle": 1.2, "tourne_deg": -90, "roues": "*Wheel*", "plancher_m": 0.86, "coupe": {"piece": "Locomotive_Wagon*", "haut": 1.45}}
+		]
+	},
+	"_decor": "Les objets du quai. place : x et z sur la carte, au milieu la hauteur au-dessus du quai (m) ; cap_deg ; echelle ; lumiere : une lueur, à cet endroit de l'objet ; solide : on bute dessus (oui, sauf si false).",
+	"decor": [
+		{"modele": "res://assets/kaykit/halloween/Assets/gltf/post_lantern.gltf", "place": [77.2, 0, 35.4], "solide": false, "lumiere": [0, 2.5, 1.0]},
+		{"modele": "res://assets/kaykit/halloween/Assets/gltf/post_lantern.gltf", "place": [89.8, 0, 35.4], "solide": false, "lumiere": [0, 2.5, 1.0]},
+		{"modele": "res://assets/kaykit/dungeon/Assets/gltf/crates_stacked.gltf.glb", "place": [78.8, 0, 36.2], "echelle": 0.8},
+		{"modele": "res://assets/kaykit/dungeon/Assets/gltf/barrel_small_stack.gltf.glb", "place": [83.6, 0, 35.4], "echelle": 0.9},
+		{"modele": "res://assets/kaykit/dungeon/Assets/gltf/barrel_large.gltf.glb", "place": [85.4, 0, 35.5], "echelle": 0.7}
+	],
+	"vitesse_m_s": 14.0,
 	"freinage_m_s2": 2.5,
 	"porte_s": 1.6,
 	"tunnel_min_s": 6.0,
