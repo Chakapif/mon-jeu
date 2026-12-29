@@ -23,6 +23,8 @@ const Attaques := {
 	"jet": preload("res://scripts/boss_final/terre/jet_du_coeur.gd"),
 }
 
+const LUEUR_M := 4.5  # du cœur à sa lampe
+
 ## Celles qui sont dans la salle en ce moment.
 var attaques: Array = []
 var reglages: Dictionary
@@ -48,7 +50,7 @@ func preparer(phase: Node3D, le_coeur: MeshInstance3D) -> void:
 	_repos = Color("c22a2a")
 	_lueur = OmniLight3D.new()
 	_lueur.omni_range = rayon * 1.6
-	_lueur.position.y = 5.0
+	_lueur.position = Vector3(0.0, 4.0, LUEUR_M)
 	add_child(_lueur)
 	arreter()
 
@@ -78,6 +80,7 @@ func avancer(delta: float) -> void:
 	if not _active:
 		return
 	_temps += delta
+	_eclairer()
 	if _temps >= _prochaine:
 		_prochaine += float(reglages["toutes_les_s"])
 		if not _phase.exposes().is_empty():
@@ -88,6 +91,17 @@ func avancer(delta: float) -> void:
 		if attaque.avancer(delta):
 			attaques.erase(attaque)
 			attaque.queue_free()
+
+
+# Sa lueur reste entre lui et le héros le plus proche : derrière lui, on ne verrait qu'une ombre.
+func _eclairer() -> void:
+	var pres := Vector3.INF
+	for joueur in _phase.joueurs():
+		var ici := to_local(joueur.global_position)
+		if ici.length() < pres.length():
+			pres = ici
+	if pres.is_finite() and Vector2(pres.x, pres.z).length() > 0.5:
+		_lueur.position = Vector3(pres.x, 0.0, pres.z).normalized() * LUEUR_M + Vector3.UP * 4.0
 
 
 func lancer(quoi: String) -> Node3D:
@@ -167,7 +181,8 @@ func battre(part: float, teinte: Color, force := 1.0) -> void:
 	var matiere: StandardMaterial3D = coeur.material_override
 	matiere.albedo_color = teinte.lerp(Color.WHITE, 0.4)
 	matiere.emission = teinte
-	matiere.emission_energy_multiplier = 1.5 * force
+	# Au repos, un muscle à peine luisant ; il ne s'allume que pour prévenir.
+	matiere.emission_energy_multiplier = 1.5 * force * lerpf(0.22, 1.0, clampf(force - 1.0, 0.0, 1.0))
 	_lueur.light_color = teinte.lerp(Color.WHITE, 0.25)
 	_lueur.light_energy = 3.0 * force
 

@@ -61,6 +61,26 @@ static func a_plat(nom: String, sombre := false) -> StandardMaterial3D:
 	return _faites[cle]
 
 
+## Ce qui luit dans son cœur : ses plis restent sombres, le reste s'allume d'une seule teinte.
+## Avec l'image de la chair, la lueur dorée ferait des coulées de lave.
+static func lueur_du_coeur() -> Texture2D:
+	if not _faites.has("lueur du coeur"):
+		var image: Image = load(DOSSIER + "chair_orm.webp").get_image()
+		if image == null:  # sans écran, pas d'image
+			return null
+		if image.is_compressed():
+			image.decompress()
+		image.clear_mipmaps()
+		image.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+		for y in 256:
+			for x in 256:
+				var gris := lerpf(0.16, 0.56, pow(image.get_pixel(x, y).r, 2.0))
+				image.set_pixel(x, y, Color(gris, gris, gris))
+		image.generate_mipmaps()
+		_faites["lueur du coeur"] = ImageTexture.create_from_image(image)
+	return _faites["lueur du coeur"]
+
+
 ## L'os des côtes. Loin des flammes, il n'a que sa lueur : sans ombre dedans, il ferait une
 ## plaque. Le tour de l'os est la hauteur de l'image : claire devant, noire contre la chair.
 static func os_rond() -> StandardMaterial3D:
@@ -270,12 +290,11 @@ static func racines(rayon: float, bras: float) -> ArrayMesh:
 	return tout.commit()
 
 
-# Un brin d'écorce le long de [param chemin] : noueux, plus fin au bout.
-static func _brin(chemin: Callable, gros: float, long: float, graine: int) -> ArrayMesh:
+# Un brin (racine, vaisseau) le long de [param chemin] : noueux ; [param bout] : ce qui reste de sa grosseur au bout.
+static func _brin(chemin: Callable, gros: float, long: float, graine: int, bout := 0.16, pans := 8) -> ArrayMesh:
 	var bruit := FastNoiseLite.new()
 	bruit.seed = graine
 	bruit.frequency = 0.7
-	var pans := 8
 	return _nappe(pans, 18, func(i: int, j: int) -> Array:
 		var part := float(j) / 18.0
 		var ici: Vector3 = chemin.call(part)
@@ -284,29 +303,54 @@ static func _brin(chemin: Callable, gros: float, long: float, graine: int) -> Ar
 		var dessus := cote.cross(suit)
 		var tour := float(i % pans) / pans * TAU + part * 2.5
 		var noeud := bruit.get_noise_3d(part * long * 2.0, cos(tour) * 1.2, sin(tour) * 1.2)
-		var r := gros * lerpf(1.0, 0.16, pow(part, 0.8)) * (1.0 + 0.55 * noeud + 0.14 * cos(tour * 3.0))
+		var r := gros * lerpf(1.0, bout, pow(part, 0.8)) * (1.0 + 0.55 * noeud + 0.14 * cos(tour * 3.0))
 		var ombre := clampf(0.7 + 0.5 * noeud + 0.25 * sin(tour), 0.3, 1.0)
 		return [ici + (cote * cos(tour) + dessus * sin(tour)) * r, Vector2(float(i) / pans, part * long * 0.6), Color(ombre, ombre, ombre)], true)
 
 
-## Son cœur : deux lobes de chair et la fourche d'où partent les veines.
-static func coeur(rayon: float) -> ArrayMesh:
+## Son cœur : un vrai muscle, penché, la pointe en bas. Des artères courent dans ses sillons ;
+## de gros vaisseaux en partent et le tiennent suspendu à la voûte, [param plafond] m plus haut.
+static func coeur(rayon: float, plafond: float) -> ArrayMesh:
 	var bruit := FastNoiseLite.new()
 	bruit.seed = 33
 	bruit.frequency = 0.22
 	bruit.fractal_octaves = 3
-	var tour := 48
-	return _nappe(tour, 30, func(i: int, j: int) -> Array:
+	var tour := 72
+	var rangs := 52
+	var muscle := _nappe(tour, rangs, func(i: int, j: int) -> Array:
 		var angle := float(i % tour) / tour * TAU
-		var part := clampf(float(j) / 30.0, 0.01, 0.99)
+		var part := clampf(float(j) / rangs, 0.01, 0.99)
 		var haut := -cos(part * PI)
 		var sens := Vector3(sin(angle) * sin(part * PI), haut, cos(angle) * sin(part * PI))
-		var bosse := bruit.get_noise_3dv(sens * rayon * 2.0)
-		var sillon := exp(-pow(sens.x / 0.16, 2.0)) * smoothstep(-0.7, 0.5, haut)  # entre les deux lobes
-		var veine := 1.0 - smoothstep(0.0, 0.14, absf(bruit.get_noise_3dv(sens * rayon * 1.3 + Vector3.ONE * 50.0)))
-		var loin := rayon * (1.0 + 0.16 * bosse - 0.20 * sillon + 0.07 * veine - 0.18 * smoothstep(0.2, -1.0, haut))
-		var ombre := clampf(0.75 + 0.5 * bosse - 0.45 * sillon + 0.25 * veine, 0.25, 1.0)
-		return [sens * loin * Vector3(1.0, 1.15, 0.92), Vector2(float(i) / tour * 3.0, part * 1.6), Color(ombre, ombre, ombre)], true)
+		var bosse := bruit.get_noise_3dv(sens * rayon * 1.6)
+		# Entre les deux ventricules, un sillon en biais ; au-dessus, celui des oreillettes.
+		var biais := sens.x + 0.45 * haut - 0.12 + 0.10 * bosse
+		var ceinture := haut - 0.34 - 0.10 * sin(angle * 2.0 + 0.6) - 0.10 * bosse
+		var creux := maxf(exp(-pow(biais / 0.13, 2.0)), exp(-pow(ceinture / 0.11, 2.0)))
+		# L'artère au fond du sillon, et ses branches sur le muscle.
+		var artere := maxf(exp(-pow((biais - 0.03) / 0.045, 2.0)), exp(-pow((ceinture - 0.02) / 0.045, 2.0)))
+		var branche := (1.0 - smoothstep(0.0, 0.07, absf(bruit.get_noise_3dv(sens * rayon * 1.9 + Vector3.ONE * 50.0)))) * smoothstep(0.45, 0.1, haut)
+		var fibre := sin((angle * 1.5 + haut * 5.0 + bosse * 2.0) * 9.0) * smoothstep(0.35, 0.1, haut)
+		var oreillettes := 0.20 * exp(-pow((haut - 0.68) / 0.22, 2.0)) * (0.55 + 0.45 * cos(2.0 * angle))
+		var loin := rayon * (0.98 + 0.12 * bosse - 0.13 * creux + 0.085 * artere + 0.045 * branche + 0.012 * fibre + oreillettes)
+		loin *= 1.0 - 0.34 * smoothstep(0.15, -1.0, haut)
+		var ombre := clampf(0.62 + 0.45 * bosse - 0.42 * creux + 0.55 * artere + 0.28 * branche + 0.07 * fibre, 0.18, 1.0)
+		var place := sens * loin * Vector3(1.0, 1.28, 0.86)
+		place.x -= 0.38 * rayon * smoothstep(0.1, -1.0, haut)
+		return [place, Vector2(float(i) / tour * 3.0, part * 1.8), Color(ombre, ombre, ombre)], true)
+	var tout := SurfaceTool.new()
+	tout.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tout.append_from(muscle, 0, Transform3D.IDENTITY)
+	# L'aorte et l'artère du poumon : elles sortent du haut, se courbent et montent à la voûte.
+	for vaisseau: Array in [[Vector3(-0.10, 0.95, 0.05), Vector3(0.75, 0.9, -0.5), 0.36, 1], [Vector3(0.22, 0.95, 0.22), Vector3(-0.9, 0.55, 0.35), 0.29, 2],
+			[Vector3(0.52, 0.80, -0.15), Vector3(0.35, 0.1, -0.9), 0.24, 3], [Vector3(-0.50, 0.75, -0.25), Vector3(-0.5, 0.2, -0.7), 0.20, 4]]:
+		var depart: Vector3 = vaisseau[0] * rayon
+		var penche: Vector3 = vaisseau[1] * rayon
+		var chemin := func(part: float) -> Vector3:
+			var monte := (smoothstep(0.0, 1.0, part) * 0.35 + part * 0.65) * plafond + penche.y * sin(minf(part * 3.0, 1.0) * PI)
+			return depart + Vector3(penche.x, 0.0, penche.z) * (sin(part * 4.2) * 0.8 + part * 1.6) + Vector3.UP * monte
+		tout.append_from(_brin(chemin, float(vaisseau[2]) * rayon, plafond, int(vaisseau[3]), 0.72, 14), 0, Transform3D.IDENTITY)
+	return tout.commit()
 
 
 # Une grille de points : [param point] (i, j) -> [place, uv, couleur]. [param boucle] : la
