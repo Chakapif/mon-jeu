@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mondes/garm/essai_garm.gd" id="1_garm"]
+
+[node name="EssaiGarm" type="Node"]
+script = ExtResource("1_garm")

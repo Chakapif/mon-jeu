@@ -8,7 +8,7 @@
 	"rayon_m": 14,
 	"arrivee_m": [0, 0, 20],
 	"depart": "bientot",
-	"mondes": ["arene_vide"],
+	"mondes": ["cour_de_garm", "arene_vide"],
 	"portail_m": [5.0, 7.0],
 	"sorcier_m": 3.0,
 	"il_arrive_m": [6, 9],

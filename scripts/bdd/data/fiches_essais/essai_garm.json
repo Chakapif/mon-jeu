@@ -1,0 +1,23 @@
+{
+	"id": "essai_garm",
+	"nom": "Garm, le chien enchaîné",
+	"description": "Un chien énorme court au bout de sa chaîne. Fais-lui faire le tour des pierres levées : la chaîne s'enroule, se raccourcit et l'étrangle. C'est là qu'il faut frapper ; après, il arrache la pierre, qui tombe vers toi. Il bondit (s'écarter) et sa chaîne fauche au genou (sauter). Hors de sa portée, il fait tomber la glace là où tu te tiens. Son corps est une forme simple, en attendant un vrai modèle.",
+	"ou": "Dans un autre monde. Le portail du sorcier y mène une fois sur deux.",
+	"lieu": null,
+	"comment": "Écrire /garm dans le terminal (Entrée) pour y aller tout de suite, et encore /garm pour revenir. S'approcher le réveille.",
+	"trace": "\\[garm\\] engagé",
+	"reglages": [
+		{"nom": "Longueur de la chaîne (m)", "fichier": "scripts/bdd/data/garm.json", "cle": "chaine_m"},
+		{"nom": "Il s'étrangle sous (m de chaîne libre)", "fichier": "scripts/bdd/data/garm.json", "cle": "etrangle.sous_m"},
+		{"nom": "Temps étranglé (s)", "fichier": "scripts/bdd/data/garm.json", "cle": "etrangle.dure_s"},
+		{"nom": "Sa vitesse (m/s)", "fichier": "scripts/bdd/data/garm.json", "cle": "court_m_s"},
+		{"nom": "Une action toutes les (s)", "fichier": "scripts/bdd/data/garm.json", "cle": "action_toutes_les_s"},
+		{"nom": "Faute lourde (part de la vie)", "fichier": "scripts/bdd/data/garm.json", "cle": "fautes.majeure"},
+		{"nom": "Faute légère (part de la vie)", "fichier": "scripts/bdd/data/garm.json", "cle": "fautes.mineure"}
+	],
+	"etat": "jouable",
+	"issue": 0,
+	"passer_au_jeu": "C'est un essai de mécanique : le vrai boss sera refait dans son monde. Pour l'avoir tel quel, ajouter \"jeu\" à \"essai_garm\" dans scripts/bdd/data/systemes_reserves.json, mettre \"essai_garm\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/essai_garm.tscn dans la carte.",
+	"noeud": "EssaiGarm",
+	"systeme": "essai_garm"
+}

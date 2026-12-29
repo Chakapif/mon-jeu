@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/meteorites.tscn" id="essai_meteorites"]
 [ext_resource type="PackedScene" path="res://scenes/essais/duelliste_du_pont.tscn" id="essai_duelliste"]
 [ext_resource type="PackedScene" path="res://scenes/essais/retour_du_sorcier.tscn" id="essai_sorcier"]
+[ext_resource type="PackedScene" path="res://scenes/essais/essai_garm.tscn" id="essai_garm"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -81,3 +82,5 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 [node name="DuellisteDuPont" parent="Essais" instance=ExtResource("essai_duelliste")]
 
 [node name="RetourDuSorcier" parent="Essais" instance=ExtResource("essai_sorcier")]
+
+[node name="EssaiGarm" parent="Essais" instance=ExtResource("essai_garm")]

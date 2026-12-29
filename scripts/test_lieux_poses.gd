@@ -11,6 +11,7 @@ const FICHES := "res://scripts/bdd/data/fiches_essais/%s.json"
 const POSES := {
 	"RetourDuSorcier": "retour_du_sorcier",
 	"DuellisteDuPont": "duelliste_pont",
+	"EssaiGarm": "essai_garm",
 }
 
 var _echecs := 0

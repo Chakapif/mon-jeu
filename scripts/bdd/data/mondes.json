@@ -6,5 +6,12 @@
 		"place": [-2000, 0, 0],
 		"ambiance": "res://assets/lieux/arene_vide/ambiance.tres",
 		"portail": { "couleur": "#8c4dff" }
+	},
+	"cour_de_garm": {
+		"nom": "La cour de Garm (essai)",
+		"scene": "res://scenes/mondes/cour_de_garm.tscn",
+		"place": [-2000, 0, 1000],
+		"ambiance": "res://assets/lieux/arene_vide/ambiance.tres",
+		"portail": { "couleur": "#8c4dff" }
 	}
 }
