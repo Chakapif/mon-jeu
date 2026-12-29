@@ -25,6 +25,9 @@
 | `objets/` — potions, bombes, outils, armures, bijoux, coffres, mannequin : formes faites pour le jeu par `outils/objets/`, sauf `coffre_ferronnerie` (« Treasure Chest », https://polyhaven.com/a/treasure_chest, agrandi et éclairci) ; matières de Poly Haven (pages et auteurs dans `banque/polyhaven/objets/SOURCES.md`) | fait pour le jeu ; coffre et matières : Rob Tuytel, Dimitrios Savva, Rico Cilliers, Dario Barresi, Amal Kumar, colormass | coffre et matières : CC0 | aucune |
 | `boss_final/ver/rocher_a, b, c` — « Namaqualand Boulder 03, 04, 05 » (https://polyhaven.com/a/namaqualand_boulder_03), allégés | Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
 | `boss_final/ver/pierre_*` — « Sandstone Cracks » (https://polyhaven.com/a/sandstone_cracks), images réduites | Rob Tuytel (Poly Haven) | CC0 | aucune |
+| `boss_final/terre/sable_rides, sable_meuble` — « Ground 055 S » (https://ambientcg.com/a/Ground055S) et « Ground 093 C » (https://ambientcg.com/a/Ground093C), images réunies et réduites | Lennart Demes (ambientCG) | CC0 | aucune |
+| `boss_final/terre/sable_grain` — « Sand 03 » (https://polyhaven.com/a/sand_03), image réduite | Charlotte Baglioni (Poly Haven) | CC0 | aucune |
+| `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Medieval Wall Torch » (Kigha) : allégée, images réduites | page dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 

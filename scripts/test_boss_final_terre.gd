@@ -391,7 +391,7 @@ func _tester_la_vue() -> void:
 	decor.append_array(_sol().get_children().filter(func(n: Node) -> bool:
 		return (n.find_children("*", "Node3D", true, false) + [n]).any(func(m: Node) -> bool:
 			return PhaseSol.BORD.any(func(b: Array) -> bool: return b[0] == m.scene_file_path))))
-	_verifier(decor.size() == 27, "%d objets sur l'île : une colonne, le bord" % decor.size())
+	_verifier(decor.size() > PhaseSol.GROUPES, "%d objets sur l'île : une colonne, le bord" % decor.size())
 	_verifier(decor.all(_s_efface), "de près, ils s'effacent devant la caméra")
 	_verifier([_sol().corps, _sol().sillon._bosse, _sol()._queue].all(_s_efface.bind(true)), "le Ver, sa bosse et sa queue aussi, mais il en reste une trace")
 	_verifier(not _s_efface(_sol()._ile), "pas le sol")

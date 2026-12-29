@@ -29,9 +29,16 @@ const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
 const Cible := preload("res://scripts/boss_final/terre/cible_ver.gd")
 const Gestes := preload("res://scripts/boss_final/terre/gestes.gd")
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const COLONNE_QUI_POUSSE := "res://assets/boss_final/ver/colonne_b.glb"  # 5,5 m
+const Monde := preload("res://scripts/boss_final/terre/monde/monde_terre.gd")
+const Rafale := preload("res://scripts/boss_final/commun/rafale.gd")
 ## Secondes pour que le voile de sable (ou de nuit) couvre la vue, puis se lève.
 const VOILE_VIENT := 0.35
 const VOILE_PART := 0.5
+## À l'arrivée et au départ, il est déjà là : il se déchire en tant de secondes.
+const VOILE_ARRIVEE := 1.1
+## Ce qui file sous le Ver quand on est sur son dos, en mètres par seconde.
+const ALLURE_DU_VER := 14.0
 
 var reglages: Dictionary = Formes.reglages()
 var ver: CharacterBody3D
@@ -39,6 +46,8 @@ var gestes: Node
 var examen: ExamenDegats
 var phase: Node3D
 var rang := -1
+## Le désert, le ciel et le vent autour (monde_terre.gd) : ce qu'on voit, jamais une règle.
+var monde: Node3D
 ## Vie d'une phase : un tiers du Ver.
 var vie_par_phase := 0
 
@@ -54,6 +63,9 @@ var _conseils := {} # erreur -> combien de fois
 
 func _ready() -> void:
 	element = "terre"
+	monde = Monde.new()
+	monde.name = "Monde"
+	add_child(monde)
 	for endroit in _phases:
 		endroit.plateforme = self
 		endroit.finie.connect(_sur_phase_finie)
@@ -78,6 +90,8 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	examen.fini.connect(_sur_examen_fini)
 	# Le seuil suffit : bien joué, on n'attend pas la fin du temps.
 	examen.seuil_atteint.connect(examen.fermer, CONNECT_DEFERRED)
+	for joueur in joueurs:
+		_voiler(joueur, Monde.couleur_du_sable(), true)
 	_commencer_la_phase(0)
 
 
@@ -87,6 +101,7 @@ func arreter() -> void:
 	super()
 	if phase != null:
 		phase.arreter()
+	monde.rendre()
 	if examen != null:
 		examen.annuler()
 	if ver != null and ver.est_vivant():
@@ -128,6 +143,13 @@ func _commencer_la_phase(suivante: int) -> void:
 	phase = _phases[rang]
 	phase.ver = ver
 	ver.plancher = vie_par_phase * (_phases.size() - 1 - rang)
+	match rang:
+		0:
+			monde.au_sol(joueurs)
+		1:
+			monde.sur_le_dos(joueurs, ALLURE_DU_VER, float(reglages["dos"]["rayon_piste"]), phase.hauteur_du_sable())
+		2:
+			monde.dans_le_ventre()
 	phase.commencer()
 	noter("%s commence" % phase.name)
 	phase_commencee.emit(rang)
@@ -174,7 +196,7 @@ func _sur_phase_finie() -> void:
 		son("avale" if rang == 1 else "jaillit", ver.global_position)
 	# Un nuage de sable, ou la nuit de sa gueule, cache le changement d'endroit.
 	for joueur in joueurs:
-		_voiler(joueur, Formes.couleur("sable") if rang != 1 else Color("0d0503"))
+		_voiler(joueur, Monde.couleur_du_sable() if rang != 1 else Color("0d0503"))
 	await get_tree().create_timer(VOILE_VIENT, false, true).timeout
 	if not en_cours or not is_inside_tree():
 		return
@@ -191,6 +213,7 @@ func _sur_phase_finie() -> void:
 # Mort, il recrache tout le monde sur son île, et l'autel sort du sable.
 func _recracher() -> void:
 	_phases[0].montrer_l_ile(true)
+	monde.au_sol(joueurs)
 	var angle := 0.0
 	for joueur in joueurs:
 		var place := global_position + Vector3(sin(angle), 0.0, cos(angle)) * 6.0 + Vector3.UP * 1.0
@@ -208,7 +231,12 @@ func _ouvrir_l_autel() -> void:
 	var autel := Autel.new()
 	autel.name = "Autel"
 	autel.couleur = Formes.couleur("autel")
-	autel.touche.connect(func(_joueur: Node3D) -> void: autel_touche.emit(element))
+	autel.touche.connect(func(_joueur: Node3D) -> void:
+		# La rafale les emporte, et se déchire une fois de retour dans le Néant.
+		for joueur in joueurs:
+			if is_instance_valid(joueur):
+				_voiler(joueur, Monde.couleur_du_sable(), true)
+		autel_touche.emit(element))
 	add_child(autel)
 	autel.position.y = -3.0
 	var sortie := autel.create_tween()
@@ -293,14 +321,13 @@ func porter(joueur: CharacterBody3D, place: Variant, ensuite := Callable(), dure
 		if ensuite.is_valid():
 			ensuite.call()
 		return
-	var colonne: MeshInstance3D = null
+	var colonne: Node3D = null
 	if duree <= 0.0:
-		var fut := CylinderMesh.new()
-		fut.top_radius = 0.9
-		fut.bottom_radius = 1.1
-		fut.height = 12.0
-		fut.radial_segments = 7
-		colonne = Formes.maille(fut, Formes.Chairs.a_plat("pierre"))
+		colonne = Node3D.new()  # son milieu est 6 m sous les pieds du héros
+		var fut := Formes.ruine(COLONNE_QUI_POUSSE)
+		fut.scale = Vector3(0.95, 12.0 / 5.5, 0.95)
+		fut.position.y = -6.0
+		colonne.add_child(fut)
 		add_child(colonne)
 		son("pierre", joueur.global_position)
 	joueur.set_physics_process(false)
@@ -341,26 +368,11 @@ func _deposer(joueur) -> void:
 		trajet["ensuite"].call()
 
 
-# Une bulle autour de sa tête et de sa caméra : rien n'est dessiné sur l'écran.
-func _voiler(joueur: Node3D, teinte: Color) -> void:
-	var bulle := SphereMesh.new()
-	bulle.radius = 10.0
-	bulle.height = 20.0
-	var matiere := StandardMaterial3D.new()
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	matiere.no_depth_test = true
-	matiere.render_priority = 100
-	matiere.albedo_color = Color(teinte, 0.0)
-	var voile := Formes.maille(bulle, matiere)
-	voile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	joueur.add_child(voile)
-	var fondu := voile.create_tween()
-	fondu.tween_property(matiere, "albedo_color:a", 1.0, VOILE_VIENT * 0.8)
-	fondu.tween_interval(VOILE_VIENT * 0.4)
-	fondu.tween_property(matiere, "albedo_color:a", 0.0, VOILE_PART)
-	fondu.tween_callback(voile.queue_free)
+# Une rafale de sable (ou la nuit de sa gueule) passe devant ses yeux. [param deja_la] : elle
+# couvre tout dès la première image, puis se déchire.
+func _voiler(joueur: Node3D, teinte: Color, deja_la := false) -> void:
+	Rafale.poser(joueur, teinte, 0.0 if deja_la else VOILE_VIENT * 0.8, VOILE_VIENT * 0.4,
+		VOILE_ARRIVEE if deja_la else VOILE_PART)
 
 
 # --- Les sons --------------------------------------------------------------------------------------
