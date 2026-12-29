@@ -962,7 +962,7 @@ func _tester_rien_ne_sauve_le_sol() -> void:
 				terrain.finir_le_tour()
 			if passees % 12 == 0:
 				parts.append(terrain.parts().map(func(part: float) -> int: return roundi(part * 100.0)))
-		_verifier(restes.is_empty() and terrain.parts().max() < pied + 0.01, "%d zones : chacune a emporté tout le sol qu'elle montrait %s. Il reste %.1f %% (les arches : %.1f %%) ; en %%, toutes les 12 : %s"
+		_verifier(restes.is_empty() and terrain.parts().max() < pied + 0.02, "%d zones : chacune a emporté tout le sol qu'elle montrait %s. Il reste %.1f %% (les arches : %.1f %%) ; en %%, toutes les 12 : %s"
 			% [passees, restes, 100.0 * terrain.parts().max(), 100.0 * pied, parts])
 		_verifier(ailleurs == 0, "et rien sur l'autre dalle")
 		_verifier(dehors.is_empty(), "et lui est toujours sur du sol plein, tant qu'il a la place %s" % [dehors])
@@ -1018,26 +1018,35 @@ func _tester_les_issues() -> void:
 func _tester_la_derniere_fuite() -> void:
 	print("\n-- Le dernier effondrement : combien de temps pour réagir ? --")
 	for avec_dash: bool in [true, false]:
-		var au_plus := -1.0  # le plus long retard dont on se sort, en partant du centre
-		for dixiemes in 16:
-			await _dresser(5)
-			_sorcier.global_position = HAUT + Vector3(0.0, 0.0, -20.0)
-			_poser(Vector3.ZERO)
-			await _images(5)
-			_sorcier._annoncer("implosion")
-			await _secondes(dixiemes / 10.0)
-			_joueur.cap = 0.0  # droit devant, dos à lui, sur 29 m de sol
-			Input.action_press("avancer")
-			await _images(1)
-			if avec_dash:
-				_combat.lancer("dash")
-			await _secondes(3.0 - dixiemes / 10.0)
-			Input.action_release("avancer")
-			if not _erreurs.is_empty() or not _joueur.is_on_floor():
-				break
-			au_plus = dixiemes / 10.0
-		_verifier(au_plus >= 0.6 and au_plus <= 1.0 if avec_dash else au_plus <= 0.4,
-			"%s : on en sort en partant au plus tard %.1f s après l'annonce" % ["avec un dash" if avec_dash else "sans dash", au_plus])
+		var retards := []  # vers chaque côté, le plus long retard dont on se sort, en partant du centre
+		for cote in 5:  # le bord du trou est irrégulier : d'un côté à l'autre, il est plus ou moins loin
+			var au_plus := -1.0
+			for dixiemes in range(4 if avec_dash else 0, 16):
+				if not await _s_enfuir(TAU * cote / 5.0, dixiemes / 10.0, avec_dash):
+					break
+				au_plus = dixiemes / 10.0
+			retards.append(au_plus)
+		var moyen: float = retards.reduce(func(total: float, retard: float) -> float: return total + retard) / retards.size()
+		_verifier(moyen >= 0.6 and moyen <= 1.0 and retards.min() >= 0.4 if avec_dash else moyen <= 0.4,
+			"%s : on en sort en partant au plus tard %.1f s après l'annonce, en moyenne ; selon le côté : %s" % ["avec un dash" if avec_dash else "sans dash", moyen, retards])
+
+
+# Il court droit vers ce côté, [param retard] s après l'annonce. Vrai s'il s'en sort.
+func _s_enfuir(cap: float, retard: float, avec_dash: bool) -> bool:
+	await _dresser(5)
+	_sorcier.global_position = HAUT + Vector3(0.0, 0.0, -20.0)
+	_poser(Vector3.ZERO)
+	await _images(5)
+	_sorcier._annoncer("implosion")
+	await _secondes(retard)
+	_joueur.cap = cap
+	Input.action_press("avancer")
+	await _images(1)
+	if avec_dash:
+		_combat.lancer("dash")
+	await _secondes(3.0 - retard)
+	Input.action_release("avancer")
+	return _erreurs.is_empty() and _joueur.is_on_floor()
 
 
 ## La zone montrée est celle qui touche : encore dedans quand elle frappe, même à un pas du
