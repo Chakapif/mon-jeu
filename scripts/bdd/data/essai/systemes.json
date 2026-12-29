@@ -22,6 +22,8 @@
 	"degats_de_chute": true,
 	"gardiens_iles": true,
 	"meteores_boss": true,
+	"duel_dragons": true,
+	"runes_boss": true,
 	"vie_selon_niveau": true,
 	"cible_libre": true,
 	"deplacer_sorts": true,

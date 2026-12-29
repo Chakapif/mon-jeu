@@ -1,10 +1,10 @@
 {
 	"id": "meteores_boss",
 	"nom": "Météorites de Cethiel",
-	"description": "Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.",
+	"description": "Des zones annoncées au sol, puis des météorites : 15 % de la vie chacune. Avec Vorndrak, c'est Cethiel qui choisit quand, si le joueur est loin.",
 	"ou": "Contre Cethiel, au bord du lac.",
 	"lieu": null,
-	"comment": "Attaquer Cethiel et sortir des zones rouges.",
+	"comment": "Attaquer Cethiel et sortir des zones.",
 	"trace": "\\[combat\\] Boss .* : météorite",
 	"reglages": [
 		{

@@ -1274,6 +1274,10 @@ func _regler_la_vie(corps: Node3D) -> void:
 	var pv: int = VieSelonNiveau.vie_pour(joueur, VieSelonNiveau.reglage("cethiel_duree_s"), corps.rarete_de_reference()) \
 			if Catalogue.systeme_actif("vie_selon_niveau") else int(corps.donnees["points_de_vie"])
 	pv = roundi(pv * _renfort("vie_par_vague"))
+	# À deux, sa roche arrête une partie des coups (duel_dragons.gd).
+	var duel := get_tree().get_first_node_in_group("duel_dragons")
+	if duel != null:
+		pv = roundi(pv * duel.part_de_vie(int(memoire.etat.get("releves", 0))))
 	var du_final := VieSelonNiveau.vie_du_final(joueur, "cethiel")
 	if du_final > 0:
 		pv = du_final  # remplace tout le calcul : rien ne se multiplie deux fois
