@@ -55,10 +55,10 @@ func _physics_process(delta: float) -> void:
 		annonce["temps"] -= delta
 		if annonce["temps"] <= 0.0:
 			_annonces.erase(annonce)
-			if is_instance_valid(annonce["bord"]):
-				annonce["bord"].queue_free()
 			# Le joueur ou Cethiel est venu là : il ne sort pas.
-			if _libre_de_monde(annonce["place"], 1.0):
+			var sort := _libre_de_monde(annonce["place"], 1.0)
+			_finir_l_annonce(annonce["bord"], sort)
+			if sort:
 				_sortir(annonce["place"], annonce["modele"])
 	if _annonces.is_empty() and debout().is_empty() and not duel.est_ouverte():
 		_annoncer(int(reglage("ensuite" if _deja else "nombre")))
@@ -76,13 +76,33 @@ func _annoncer(combien: int) -> void:
 			tour.append(place + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 20.0) * rayon())
 		_annonces.append({"place": place, "temps": reglage("annonce_s") + i * 0.25,
 			"modele": modeles[_numero % modeles.size()],
-			"bord": Effets.lisere(duel.cethiel, tour, 0.4, BRAISE, duel.attaques.RECHERCHE_SOL)})
+			"bord": _dessiner_l_annonce(place, tour, reglage("annonce_s") + i * 0.25)})
 		_numero += 1
 		annonces += 1
 	if annonces > 0:
 		_deja = true
 		duel.attaques._jouer_son("rugissement", duel.cethiel.global_position + Vector3.UP * 3.0)
 		duel.noter("Cethiel fait sortir %d rochers" % annonces)
+
+
+# La terre se fend et se soulève (effets_dragons) ; sans ces effets, un liseré de braise.
+func _dessiner_l_annonce(place: Vector3, tour: PackedVector3Array, duree: float) -> Node3D:
+	var effets: GDScript = duel.effets_dragons()
+	if effets != null and effets.reglages()["attaques"].has("chute"):
+		return effets.annoncer(duel.cethiel, "chute", "cethiel", tour, place, duree)
+	return Effets.lisere(duel.cethiel, tour, 0.4, BRAISE, duel.attaques.RECHERCHE_SOL)
+
+
+# En relief, la terre éclate quand le rocher sort, puis se repose toute seule.
+func _finir_l_annonce(bord: Variant, sort: bool) -> void:
+	if not is_instance_valid(bord):
+		return
+	if not bord.has_method("frapper"):
+		bord.queue_free()
+	elif sort:
+		bord.frapper()
+	else:
+		bord.lacher()
 
 
 # --- Où -----------------------------------------------------------------------------
@@ -206,8 +226,7 @@ func _nature() -> Node:
 ## Elle n'est plus seule contre lui : plus d'annonce, et ce qui reste s'enfonce.
 func tout_retirer() -> void:
 	for annonce in _annonces:
-		if is_instance_valid(annonce["bord"]):
-			annonce["bord"].queue_free()
+		_finir_l_annonce(annonce["bord"], false)
 	_annonces.clear()
 	var mineur := get_tree().get_first_node_in_group("mineur")
 	for rocher in _rochers:

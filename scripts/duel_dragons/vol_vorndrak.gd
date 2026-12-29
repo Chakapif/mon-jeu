@@ -40,7 +40,9 @@ var _derniere := ""
 var _enchaine := false          # la prochaine suit celle-ci de près
 var _touche := false
 var _pose_avant := Transform3D.IDENTITY
-var _braises: Array[Node3D] = []
+var _braises: Array[Node3D] = []   # sans « effets_dragons »
+var _couloirs: Array[Node3D] = []  # avec : effets_dragons/couloir.gd, un par bout droit
+var _bouts := PackedFloat32Array()  # leurs longueurs
 # La charge.
 var _depart := Vector3.ZERO     # d'où il part
 var _sens := Vector3.FORWARD    # où il fonce
@@ -120,6 +122,7 @@ func mener(delta: float) -> bool:
 			var avant := _fait
 			_fait = minf(_fait + reglage("vitesse_m_s") * delta, _longueur)
 			combat._pose.origin = _depart + _sens * _fait - combat._pose.basis * combat._tete_locale
+			_souffler_les_couloirs(_fait)
 			_frapper_en_passant(avant)
 			if _fait >= _longueur:
 				_revenir()
@@ -135,6 +138,7 @@ func mener(delta: float) -> bool:
 		Pas.BALAIE:
 			var tour := minf(_temps / reglage("queue_s"), 1.0)
 			combat._pose = Transform3D(Basis(Vector3.UP, lerpf(-0.7, TAU, tour)) * _pose_avant.basis, _centre)
+			_souffler_les_couloirs(clampf((tour - 0.25) * 2.0, 0.0, 1.0) * _somme_des_bouts())
 			if not _touche and tour >= 0.25 and tour <= 0.75 and dans_la_queue(joueur.global_position):
 				_touche = true
 				duel.coups.toucher_le_joueur("vorndrak", QUEUE)
@@ -247,9 +251,12 @@ func _se_ramasser() -> void:
 	var vers: Vector3 = (ici - _centre) * Vector3(1, 0, 1)
 	_vers = vers.normalized() if vers.length() > 0.5 else _pose_avant.basis.z
 	_haut = ici.y + 1.0
-	# Un arc de braises, là où la queue passera.
+	# Un arc de braises, là où la queue passera. En relief : trois bouts droits.
 	var rayon := minf(vers.length(), reglage("queue_m") - 1.0)
-	for i in 15:
+	var arc := PackedVector3Array()
+	for i in 4:
+		arc.append(Vector3(_centre.x, _haut, _centre.z) + _vers.rotated(Vector3.UP, deg_to_rad(lerpf(-1.0, 1.0, i / 3.0) * reglage("queue_deg"))) * rayon)
+	for i in (15 if not _tracer(arc, reglage("queue_haut_m"), arc[0].distance_to(arc[1]) * 6.0 / reglage("queue_s")) else 0):
 		var sens := _vers.rotated(Vector3.UP, deg_to_rad(lerpf(-1.0, 1.0, i / 14.0) * reglage("queue_deg")))
 		_poser_une_braise(Vector3(_centre.x, _haut, _centre.z) + sens * rayon)
 	_noter_au_journal(QUEUE, reglage("queue_annonce_s") + reglage("queue_s"))
@@ -311,7 +318,8 @@ func _annoncer() -> void:
 	_sens = (but - _depart).normalized()
 	_longueur = _depart.distance_to(but) + reglage("depasse_m")
 	duel.combat._pose = Transform3D(_face(_sens), _depart - _face(_sens) * duel.combat._tete_locale)
-	for i in ceili(_longueur / 4.0):
+	var trace := PackedVector3Array([_depart, _depart + _sens * _longueur])
+	for i in (ceili(_longueur / 4.0) if not _tracer(trace, reglage("rayon_m"), reglage("vitesse_m_s")) else 0):
 		_poser_une_braise(_depart + _sens * (i + 0.5) * 4.0)
 	duel.attaques._jouer_son("dragon_feu", _depart)
 	_noter_au_journal(ATTAQUE, reglage("annonce_s") + _longueur / reglage("vitesse_m_s"))
@@ -338,6 +346,35 @@ func _revenir() -> void:
 	_fini(0.4, float(combat.reglages["vol"]["rejoint_en_s"]))
 
 
+# --- Les annonces en relief ----------------------------------------------------------------
+
+# Un couloir d'éclats par bout de ce trajet. Faux si les effets des dragons manquent.
+func _tracer(points: PackedVector3Array, rayon: float, vitesse: float) -> bool:
+	var effets: GDScript = duel.effets_dragons("couloir")
+	if effets == null:
+		return false
+	for i in points.size() - 1:
+		var long := points[i].distance_to(points[i + 1])
+		_couloirs.append(effets.couloir(self, points[i], (points[i + 1] - points[i]).normalized(), long, rayon, vitesse))
+		_bouts.append(long)
+	return true
+
+
+func _somme_des_bouts() -> float:
+	var somme := 0.0
+	for bout in _bouts:
+		somme += bout
+	return somme
+
+
+# Ce qu'il vient de traverser, [param metres] depuis le début, vole derrière lui.
+func _souffler_les_couloirs(metres: float) -> void:
+	for i in _couloirs.size():
+		if metres > 0.0 and is_instance_valid(_couloirs[i]):
+			_couloirs[i].passer(minf(metres, _bouts[i]))
+		metres -= _bouts[i]
+
+
 # --- Les braises d'une annonce -------------------------------------------------------------
 
 func _poser_une_braise(ou: Vector3) -> void:
@@ -351,6 +388,8 @@ func _poser_une_braise(ou: Vector3) -> void:
 
 
 func _allumer(part: float) -> void:
+	for couloir in _couloirs:
+		couloir.annoncer(part)
 	for i in _braises.size():
 		_braises[i].visible = i < part * 1.6 * _braises.size()
 
@@ -361,6 +400,11 @@ func _eteindre() -> void:
 		if is_instance_valid(braise):
 			braise.queue_free()
 	_braises.clear()
+	for couloir in _couloirs:
+		if is_instance_valid(couloir):
+			couloir.finir()
+	_couloirs.clear()
+	_bouts.clear()
 
 
 func arreter() -> void:
@@ -381,13 +425,18 @@ func plus_bas() -> float:
 func saigner() -> void:
 	if not blesse():
 		return
-	if _plaie == null:
-		_plaie = FEU.instantiate() as Node3D
-		_plaie.scale = Vector3.ONE * 6.0
-		_plaie.top_level = true
-		add_child(_plaie)
+	if not is_instance_valid(_plaie):
+		var effets: GDScript = duel.effets_dragons("plaie")
+		if effets != null:
+			_plaie = effets.plaie(duel.attaques._dragon.corps(), "vorndrak", Vector3.ZERO, 3600.0, 2.5)
+		else:
+			_plaie = FEU.instantiate() as Node3D
+			_plaie.scale = Vector3.ONE * 6.0
+			_plaie.top_level = true
+			add_child(_plaie)
 		duel.noter("Vorndrak brûle")
-	_plaie.global_position = duel.attaques._dragon.corps().global_position
+	if _plaie.get_parent() == self:
+		_plaie.global_position = duel.attaques._dragon.corps().global_position
 
 
 # --- Repartir -----------------------------------------------------------------------
@@ -426,7 +475,8 @@ func _physics_process(_delta: float) -> void:
 	if not vif and occupe():
 		arreter()  # tué en pleine attaque
 	if _plaie != null and (not vif or not blesse()):
-		_plaie.queue_free()
+		if is_instance_valid(_plaie):
+			_plaie.queue_free()
 		_plaie = null
 	if is_instance_valid(_tremplin):
 		var evenement := get_tree().get_first_node_in_group("evenement_manche")
