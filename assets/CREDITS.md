@@ -13,6 +13,7 @@
 | `quaternius/rodeur` — tenue de « Modular Character Outfits - Fantasy » et tête de « Universal Base Characters », réunies | Quaternius | CC0 | aucune |
 | `creatures/elephant_guerre` — « Elephant » (https://poly.pizza/m/a27MA0rXyyj), arrondi, repeint, armure, nacelle, squelette et animations ajoutés | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `quaternius/sorcier` — « Animated Wizard » (https://poly.pizza/m/kttbFvCl2C), fichier renommé | Quaternius | CC-BY 3.0 | citer auteur, titre, page et licence, aussi dans le jeu distribué |
+| `enchanteresse/melusine` — robe « Medieval Dress » recolorée et allégée, cheveux « Elv's Hazel Hair » recolorés et allégés (copies et pages dans `enchanteresse/License.txt`) ; corps de MakeHuman et bottes en CC0 | punkduck (robe), Elvaerwyn (cheveux) ; équipe MakeHuman | CC-BY 4.0 (robe), CC-BY (cheveux) ; CC0 | citer auteurs, titres, pages, licences et modifications, aussi dans le jeu distribué |
 | `quaternius/maison-modulaire` — pièces du « Medieval Village MegaKit » (https://quaternius.com/packs/medievalvillagemegakit.html), images réduites | Quaternius | CC0 | aucune |
 | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |
 | `boss_final/kraken` — tête tirée de « Octopus » (https://poly.pizza/m/26XWuxd1G4R), découpée, lissée, repeinte et animée ; tentacule de Quaternius (CC0) repeinte | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
@@ -27,5 +28,6 @@ Le canon (`quaternius/canon`, https://poly.pizza/m/qIAvoaawib) de Quaternius est
 comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `License.txt`).
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
+Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) et ses cristaux (`enchanteresse/cristaux`) aussi.
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
 wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
