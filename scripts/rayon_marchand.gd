@@ -8,7 +8,6 @@ extends "res://scripts/liste_par_emplacement.gd"
 ## Clic sur un article.
 signal demande(cle: String)
 
-const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const AffichageMonnaie := preload("res://scripts/affichage_monnaie.gd")
 const TROP_CHER := Color("#ff6659")
 const MARGE_PRIX := 6.0
@@ -85,6 +84,7 @@ func _adapter(bouton: Button, cle: String) -> void:
 	if _vaut_mieux(cle):
 		_marquer_mieux(bouton)
 	poser_prix(bouton, Marchand.prix_achat(cle), _bourse)
+	_faire_tenir(bouton, bouton.get_node("Prix").get_combined_minimum_size().x + MARGE_PRIX)
 
 
 # Deux places pour les anneaux : mieux que le moins bon des deux. Avec les
@@ -111,6 +111,7 @@ func _marquer_epuise(bouton: Button) -> void:
 	mot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	mot.add_theme_font_size_override("font_size", TAILLE_PORTE)
 	_poser_a_droite(bouton, mot)
+	_faire_tenir(bouton, mot.get_combined_minimum_size().x + MARGE_PRIX)
 
 
 static func _poser_a_droite(bouton: Button, quoi: Control) -> void:
