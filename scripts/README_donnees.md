@@ -734,9 +734,16 @@ recruteur près de la cloche vend un groupe de cinq, `prix` en cuivre, pour un s
 - Une ligne par homme : `vie`, `part_de_vie` (ce qu'un coup enlève, en part de la vie de
   l'ennemi ; `part_geant` fois moins contre un géant ou le chef), `attire_m` (les ennemis en
   route vers le coffre s'arrêtent pour lui), `soin`.
+- Chaque `modele` apporte ses armes et ses gestes (`Idle`, `Running_A`, `Death_A`, et `attaque`) ;
+  `delai_s` est l'instant du coup dans ce geste. `plante` : l'arme seule, qui reste debout là où il
+  tombe. Une maille `X_loin` remplace `X` à plus de 15 m. Pièces et licences :
+  `assets/creatures/mercenaires/SOURCES.md`.
 - Ils tiennent la porte annoncée, ou suivent le héros (clic droit sur le bouclier).
 - Leurs coups passent par `Mission.blesser()` : l'ennemi ne se retourne pas contre le héros.
 - Aucun ne survit au siège : avec le chef s'il est gagné, avec le coffre s'il est perdu.
+- Au journal de partie : le recrutement et son prix, chaque mort, chaque sceau, la dernière défense,
+  puis un bilan quand le dernier tombe (ennemis battus, dégâts, soins).
+- `outils/mesurer_siege.gd` joue le même siège sans eux, avec les cinq, avec la gardienne.
 
 ## Boss, créatures neutres, étourdissement
 
