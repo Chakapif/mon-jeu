@@ -66,11 +66,9 @@ func poser(element: String) -> void:
 	lampe.omni_range = 22.0
 	secteur.add_child(lampe)
 	lampe.position = milieu + Vector3.UP * 4.0
-	var eclat := BoxMesh.new()
-	eclat.size = Vector3.ONE * 0.5
-	eclat.material = _lueur(couleur, 0.9)
 	var eclats := CPUParticles3D.new()
-	eclats.mesh = eclat
+	eclats.mesh = _grain(couleur)
+	eclats.color_ramp = _nait_et_meurt()
 	eclats.amount = 24
 	eclats.lifetime = 4.0
 	eclats.preprocess = 4.0
@@ -157,6 +155,33 @@ static func _lueur(couleur: Color, alpha: float) -> StandardMaterial3D:
 	if alpha < 1.0:
 		matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return matiere
+
+
+# Un grain de lumière rond, de la couleur de l'élément, qui regarde toujours la caméra.
+static func _grain(couleur: Color) -> QuadMesh:
+	var rond := GradientTexture2D.new()
+	rond.gradient = Gradient.new()
+	rond.gradient.offsets = PackedFloat32Array([0.0, 0.18, 1.0])
+	rond.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+	rond.fill = GradientTexture2D.FILL_RADIAL
+	rond.fill_from = Vector2(0.5, 0.5)
+	rond.fill_to = Vector2(1.0, 0.5)
+	var matiere := _lueur(couleur, 0.8)
+	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	matiere.vertex_color_use_as_albedo = true
+	matiere.albedo_texture = rond
+	var grain := QuadMesh.new()
+	grain.size = Vector2.ONE * 0.22
+	grain.material = matiere
+	return grain
+
+
+static func _nait_et_meurt() -> Gradient:
+	var temps := Gradient.new()
+	temps.offsets = PackedFloat32Array([0.0, 0.25, 0.7, 1.0])
+	temps.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
+	return temps
 
 
 static func _maille(parent: Node, forme: Mesh, place: Vector3) -> MeshInstance3D:

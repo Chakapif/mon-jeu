@@ -75,8 +75,12 @@ var hauteur := 0.0
 ## Une arène ronde : son milieu dans le monde, puis son rayon. Au-delà, rien ne se dessine.
 ## Négatif : pas de limite.
 var limite := Vector4(0.0, 0.0, 0.0, -1.0)
+## « vers_le_centre » : le milieu du coup, dans le monde, quand l'attaque le connaît. Sinon,
+## celui du sol frappé, qui n'est pas le même au bord d'un trou.
+var milieu_du_coup := Vector3.INF
 ## Vrai pour un sol qui se casse lui-même (gestes/dalle_en_morceaux.gd) : au coup, l'annonce
-## s'efface et le laisse tomber, sans blocs à elle ni bord de trou.
+## s'efface et le laisse tomber, sans blocs à elle ni bord de trou. Il s'annonce seul aussi : ses
+## propres pierres se soulèvent et rougeoient, donc ni peinture, ni plaques, ni lueur par-dessus.
 var sol_casse_seul := false
 
 var fiche := {}
@@ -227,7 +231,7 @@ func _commencer(repere: Transform3D, zones: Array, morceaux: Array, depuis: Vect
 		geste = fiche["geste"]
 	origine = (repere.affine_inverse() * depuis) * Vector3(1, 0, 1)
 	if fiche["vers_le_centre"]:
-		origine = _centre(morceaux)
+		origine = (repere.affine_inverse() * milieu_du_coup) * Vector3(1, 0, 1) if milieu_du_coup.is_finite() else _centre(morceaux)
 	portee = 0.1
 	for morceau: PackedVector3Array in morceaux:
 		for point in morceau:
@@ -236,6 +240,7 @@ func _commencer(repere: Transform3D, zones: Array, morceaux: Array, depuis: Vect
 	if relief.is_valid():
 		_terrain = Terrain.lever(morceaux, hauteur_ici)
 	_nappe = image(null, _peinture(_shader_du_sol()))
+	_nappe.visible = not (sol_casse_seul and _shader_du_sol() == SOL)  # une spirale, elle, reste
 	_annonce = [_nappe]
 	_tache = WorkerThreadPool.add_task(_decouper.bind(morceaux), true, "sol d'une zone")
 	_preparer()
@@ -497,12 +502,12 @@ func _finir_l_annonce() -> void:
 	var surface := 0.0
 	for piece: Array in pieces:
 		surface += absf(SolBrise._aire(piece[0]))
-	if travail["leve_m"] > 0.0:
+	if travail["leve_m"] > 0.0 and not sol_casse_seul:
 		_blocs.material_override = _peinture(PLAQUES if _lire("sol")["relit_ecran"] else PLAQUES_SIMPLES)
 		_blocs.material_override.render_priority = 1  # par-dessus le trou noir qu'ils laissent
 		_blocs.visible = true
 		_annonce.append(_blocs)
-	if travail["lueur_m"] > 0.0:
+	if travail["lueur_m"] > 0.0 and not sol_casse_seul:
 		var lueur := image(SolBrise.maillage(SolBrise.rideaux(pieces, [], true)), _peinture(LUEUR))
 		lueur.material_override.set_shader_parameter("haut_m", travail["lueur_m"])
 		lueur.material_override.render_priority = 1

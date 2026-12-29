@@ -1,10 +1,9 @@
 extends RefCounted
 ## =============================================================================
-## annonces.gd — L'allure de ce qui prévient d'un coup du Sorcier, et rien d'autre
+## annonces.gd — La matière des dessins simples du Sorcier
 ## =============================================================================
-## Les zones rouges au sol, le jaune à parer, l'anneau où l'on retombe : tout passe par
-## ici. Pour les dessiner autrement, changer seulement ce fichier ; les couleurs sont dans
-## sorcier.json. La forme et l'endroit, eux, viennent des attaques : ils disent où ça tombe.
+## L'anneau où l'on retombe, celui du sceau, et ce que le regard va emporter sur un sol sans
+## morceaux. L'allure des attaques, elle, vient de scenes/effets_zone/ (voir magie.gd).
 
 
 ## La matière d'un dessin ; transparente si [param teinte] l'est.

@@ -6,12 +6,11 @@ extends Node3D
 ## « part_vie », quelle que soit la hauteur : le prix d'une erreur majeure. La règle commune
 ## aux chutes du jeu (degats_de_chute.gd) ne s'y ajoute pas.
 ##
-## Un anneau au sol montre où l'on tombe. Il se referme pendant la chute, et rougit quand
-## le dash compte. Ce dash-là s'arrête au bord du sol : il ne jette personne dans un trou.
+## Un cercle de pierres arrachées à la dalle montre où l'on tombe. Il se resserre pendant la
+## chute ; ses lueurs sont violettes, puis de braise quand le dash compte. Ce dash-là s'arrête au bord du sol : il ne jette personne dans un trou.
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
-const Annonces := preload("res://scripts/boss_final/sorcier/annonces.gd")
-const AU_SOL := 0.12
+const AnneauDePierres := preload("res://scripts/boss_final/sorcier/anneau_de_pierres.gd")
 const JAMAIS := INF
 
 ## [param a_temps] : il a dashé dans la fenêtre.
@@ -25,7 +24,7 @@ var _chutes := {}   # joueur -> Chute
 
 
 class Chute:
-	var anneau: MeshInstance3D
+	var anneau: AnneauDePierres
 	var haut := 1.0           # d'où il tombe
 	var a_temps := false
 	var appui := Vector3.INF  # le dernier point du dash qui a du sol dessous
@@ -48,7 +47,9 @@ func suivre(joueurs: Array) -> void:
 		get_tree().call_group("degats_de_chute", "se_rattraper", joueur)
 		var chute := Chute.new()
 		chute.haut = maxf(_au_dessus_du_sol(joueur), 0.1)
-		chute.anneau = _creer_l_anneau()
+		chute.anneau = AnneauDePierres.new()
+		chute.anneau.visible = false
+		add_child(chute.anneau)
 		_chutes[joueur] = chute
 
 
@@ -117,24 +118,9 @@ func _montrer(joueur: CharacterBody3D, chute: Chute) -> void:
 	var part := clampf(_au_dessus_du_sol(joueur) / chute.haut, 0.0, 1.0)
 	var rayon := lerpf(float(reglages["anneau_m"][1]), float(reglages["anneau_m"][0]), part)
 	chute.anneau.visible = terrain.porte(ici)
-	chute.anneau.global_position = Vector3(ici.x, terrain.hauteur_du_sol(ici) + AU_SOL, ici.z)
-	chute.anneau.scale = Vector3(rayon, 1.0, rayon)
-	Annonces.teinter(chute.anneau, Color(
+	chute.anneau.global_position = Vector3(ici.x, terrain.hauteur_du_sol(ici), ici.z)
+	chute.anneau.serrer(rayon, Color(
 		reglages["couleur_dash"] if avant_de_toucher(joueur) <= float(reglages["fenetre_s"]) else reglages["couleur"]))
-
-
-func _creer_l_anneau() -> MeshInstance3D:
-	var tore := TorusMesh.new()
-	tore.inner_radius = 0.8
-	tore.outer_radius = 1.0
-	var anneau := MeshInstance3D.new()
-	anneau.mesh = tore
-	anneau.material_override = Annonces.matiere(Color(reglages["couleur"]))
-	anneau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	anneau.top_level = true
-	anneau.visible = false
-	add_child(anneau)
-	return anneau
 
 
 func _oublier(joueur: Variant) -> void:
