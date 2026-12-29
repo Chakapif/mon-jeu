@@ -11,6 +11,8 @@ extends Node
 
 const Bords := preload("res://scripts/boss_final/decor/bords_dalle.gd")
 const Poussiere := preload("res://scripts/boss_final/decor/poussiere_dalle.gd")
+const Eclats := preload("res://scripts/boss_final/decor/eclats_dalle.gd")
+const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
 const DOSSIER := "res://assets/boss_final/neant/"
 const IMAGES := {"sol": "sol.webp", "relief": "sol_relief.webp", "sable": "sable.webp",
 	"sable_relief": "sable_relief.webp", "roche": "roche.webp", "roche_relief": "roche_relief.webp", "bruit": "bruit.png"}
@@ -37,6 +39,8 @@ static func habiller_une(dalle: Node3D) -> Node:
 	dalle.teintes = noir
 	dalle.changer_de_matiere(matiere._creer)
 	dalle.add_child(Poussiere.new(dalle, matiere._reglages))
+	if dalle is DalleEnMorceaux:
+		dalle.add_child(Eclats.new(dalle, matiere._reglages))
 	return matiere
 
 
@@ -46,7 +50,7 @@ func _creer(couleur: Color) -> Material:
 	matiere.shader = preload("res://scripts/boss_final/decor/sol_neant.gdshader")
 	for nom: String in IMAGES:
 		matiere.set_shader_parameter(nom, load(DOSSIER + IMAGES[nom]))
-	for nom: String in ["pierre", "couleur_roche", "couleur_bord", "couleur_vide"]:
+	for nom: String in ["pierre", "couleur_roche", "couleur_bord", "couleur_vide", "couleur_annonce", "couleur_braise"]:
 		matiere.set_shader_parameter(nom, Color(str(_reglages[nom])))
 	for nom: String in ["force_bord", "effrite_m"]:
 		matiere.set_shader_parameter(nom, float(_reglages[nom]))
@@ -68,4 +72,6 @@ func _creer_l_abri(autre: Node) -> Material:
 	matiere.set_shader_parameter("etendue", _bords.etendue)
 	matiere.set_shader_parameter("etendue_dessus", autre._bords.etendue)
 	matiere.set_shader_parameter("portee_bord", _bords.portee)
+	if get_parent() is DalleEnMorceaux:
+		get_parent().suivre(matiere)
 	return matiere
