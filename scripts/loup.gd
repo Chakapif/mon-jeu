@@ -27,6 +27,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Calques := preload("res://scripts/calques.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const CHEMIN := "res://scripts/bdd/data/loup.json"
+const FONDU_LENT := 0.6  # s
 const GROUPE := "loup"
 const BARRES_DE_BOSS := &"barres_boss"
 const RECALCUL_S := 0.3
@@ -135,7 +136,8 @@ func _jouer(quoi: String, vitesse := 1.0) -> void:
 	var clip: String = reglages()["animations"][quoi]
 	_lecteur.speed_scale = vitesse
 	if _lecteur.current_animation != clip and _lecteur.assigned_animation != clip or quoi == "mord":
-		_lecteur.play(clip)
+		# S'asseoir ou se coucher prend du temps, sinon il y passe d'un coup.
+		_lecteur.play(clip, FONDU_LENT if quoi in ["assis", "couche"] else -1.0)
 
 
 func _poser_l_invite() -> void:
@@ -221,7 +223,12 @@ func _suivre(delta: float) -> void:
 		_but = Vector3.INF
 		_jouer("repos")
 		return
-	_aller(place, float(regle["course_m_s"] if loin > float(regle["court_au_dela_m"]) else regle["marche_m_s"]), delta)
+	# À côté du héros, il va à son allure : sans cela il ralentit et repart sans cesse.
+	var allure := float(regle["course_m_s"])
+	if loin <= float(regle["court_au_dela_m"]):
+		var la_sienne := Vector2(_joueur.velocity.x, _joueur.velocity.z).length()
+		allure = clampf(la_sienne * 1.05, float(regle["marche_m_s"]), allure)
+	_aller(place, allure, delta)
 
 
 # À côté du héros, un peu devant : jamais entre lui et la caméra.
@@ -342,11 +349,13 @@ func _mordre(delta: float) -> void:
 		return
 	_tourner(vers.normalized(), delta)
 	if _recharge > 0.0:
-		_jouer("repos")
+		if _lecteur.current_animation != reglages()["animations"]["mord"]:  # il finit son geste
+			_jouer("repos")
 		return
 	_recharge = regle["recharge_s"]
 	_impact_dans = regle["annonce_s"]
-	_jouer("mord")
+	# Les crocs se referment à l'impact : « crocs_a_s » est ce moment dans le clip.
+	_jouer("mord", float(regle.get("crocs_a_s", _impact_dans)) / _impact_dans)
 
 
 # Par le côté de l'ennemi, à l'opposé du héros : il ne se met pas entre les deux.
