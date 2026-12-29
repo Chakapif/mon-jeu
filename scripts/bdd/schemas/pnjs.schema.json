@@ -283,6 +283,22 @@
      "ouvert_x": {
       "type": "number",
       "minimum": 1
+     },
+     "nom": {
+      "type": "string"
+     },
+     "geste": {
+      "type": "string"
+     },
+     "puis_s": {
+      "type": "number",
+      "minimum": 0
+     },
+     "suite": {
+      "type": "array",
+      "items": {
+       "type": "object"
+      }
      }
     },
     "additionalProperties": false,

@@ -758,7 +758,8 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
   `scripts/coup_annonce.gd`). `parable` : cercle jaune (liseré doré avec `effets_heros`), le bouclier l'arrête ;
   sinon rouge, il faut s'écarter. `suite` : les coups d'un chef, joués l'un après
   l'autre ; chacun ne donne que les clés qui changent. `puis_s` : secondes avant le
-  suivant (sinon `cadence_attaque`).
+  suivant (sinon `cadence_attaque`). `geste` : son animation, dont l'instant de frappe est
+  dans `frappes` (`animations.json`). `nom` : son nom au journal de partie.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
 - **Deux clés de plus dans `geste_annonce`** : `debut_m`, il peut partir de cette

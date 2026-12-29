@@ -9,6 +9,7 @@ extends Node
 ##
 ## Un chef enchaîne : « suite » est la liste de ses coups, joués l'un après l'autre ;
 ## chacun ne dit que ce qu'il change à la fiche. « puis_s » : secondes avant le suivant.
+## « geste » : son animation, sinon celle de ses coups simples. « nom » : son nom au journal.
 ##
 ## Ici, ce qui décide ; le cercle, le geste et les sons sont dans
 ## signes_coup_annonce.gd. Système « controles ».
@@ -81,6 +82,15 @@ func tenir(delta: float) -> bool:
 	return true
 
 
+## Les animations que demande un « geste_annonce », suite comprise, pour que l'ennemi les charge.
+static func clips(geste_annonce: Dictionary) -> Array:
+	var clips := []
+	for coup: Dictionary in [geste_annonce] + geste_annonce.get("suite", []):
+		if coup.has("geste") and not coup["geste"] in clips:
+			clips.append(coup["geste"])
+	return clips
+
+
 func tient() -> bool:
 	return annonce > 0.0 or _repos > 0.0
 
@@ -134,6 +144,8 @@ func _annoncer() -> void:
 	_ennemi._changer_etat(_ennemi.Etat.ATTAQUE)
 	_ennemi._regarder(vers)
 	_noter("annoncé")
+	if fiche.has("nom"):
+		get_node("/root/Debug").noter_attaque(_ennemi, _nom(), annonce)
 	commence.emit()
 
 
@@ -159,14 +171,14 @@ func _abattre() -> void:
 		var pare: bool = fiche["parable"] and combat.bouclier_leve()
 		suites.append("paré" if pare else "touché")
 		blesse = blesse or not pare
-		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
+		get_node("/root/Debug").annoncer_attaque(_ennemi, _nom())
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 	if not blesse and fiche.get("ouvert_x", 1.0) > 1.0:
 		_ennemi.fragilite = fiche["ouvert_x"]
 		ouvert.emit(_repos)
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
-	CoupEvite.juger(get_tree(), touche, _ennemi, "gros coup")
+	CoupEvite.juger(get_tree(), touche, _ennemi, _nom())
 	fini.emit(true)
 
 
@@ -174,7 +186,11 @@ func _abattre() -> void:
 # controles_ennemi.gd qui l'écrit.
 func _noter(suite: String) -> void:
 	var debug := get_node("/root/Debug")
-	debug.noter("combat", "gros coup de %s : %s" % [debug.id_de(_ennemi), suite])
+	debug.noter("combat", "%s de %s : %s" % [_nom(), debug.id_de(_ennemi), suite])
+
+
+func _nom() -> String:
+	return fiche.get("nom", "gros coup")
 
 
 func _rester_sur_place(delta: float) -> void:

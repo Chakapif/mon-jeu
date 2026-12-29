@@ -46,7 +46,7 @@ func _lancer() -> void:
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _carte_de_jeu], ["repousser", _repousser], ["repetition", _repetition],
 			["petit", _petit_recul], ["appels", _appels], ["choc", _chocs], ["etourdir", _etourdir], ["ralentir", _ralentir], ["resiste", _resistances],
-			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["suite", _suite_de_coups], ["parade", _parades],
+			["sorts", _sorts], ["coup", _coup_simple], ["annonce", _gros_coup], ["suite", _suite_de_coups], ["seigneur", _seigneur], ["parade", _parades],
 			["heros", _heros], ["signes", _signes], ["mort", _mort], ["traces", _traces], ["sol", _vrai_sol]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
@@ -689,6 +689,28 @@ func _suite_de_coups() -> void:
 	_verifier(instants[2][2] == 4.0 and instants[0][2] == chef.donnees["geste_annonce"]["rayon_m"], "chacun à sa taille")
 	var ecarts := range(3).map(func(i: int) -> float: return instants[i + 1][0] - instants[i][0])
 	_verifier(ecarts[0] < 1.0 and ecarts[1] < 1.0 and ecarts[2] > 2.3, "serrés, puis il souffle : %s s" % [ecarts])
+
+
+# Le seigneur draugr, avec sa vraie fiche : trois coups, trois gestes, et le prix d'une erreur.
+func _seigneur() -> void:
+	print("-- Les trois coups du seigneur draugr --")
+	await _vider()
+	var chef := _poser(Vector3(0.0, 0.0, 2.0), "seigneur_draugr", true)
+	var coup: Node = chef.get_node("CoupAnnonce")
+	var vus := []
+	coup.commence.connect(func() -> void: vus.append([coup.fiche["nom"], str(chef.lecteur.current_animation).get_file(),
+		coup.fiche["parable"], coup.fiche["degats_part"]]))
+	for i in 12:
+		await _secondes(0.5)
+		_combat.stats.pv_courants = _combat.stats.pv_max  # il encaisse tout : ici, on regarde les gestes
+		if vus.size() >= 3:
+			break
+	_verifier(vus.size() >= 3 and vus.slice(0, 3).map(func(v: Array) -> String: return v[1])
+		== ["2H_Melee_Attack_Slice", "2H_Melee_Attack_Chop", "2H_Melee_Attack_Spin"], "chaque coup a son geste : %s" % [vus])
+	if vus.size() < 3:
+		return
+	_verifier(vus.slice(0, 3).map(func(v: Array) -> bool: return v[2]) == [true, true, false], "deux se parent, le troisième s'évite")
+	_verifier(vus[0][3] <= 0.15 and vus[1][3] <= 0.15 and vus[2][3] <= 0.25, "15 %% de la vie au plus pour les deux premiers, 25 %% pour le grand")
 
 
 func _parades() -> void:

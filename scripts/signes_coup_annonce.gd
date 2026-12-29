@@ -36,9 +36,10 @@ func _sur_debut() -> void:
 	else:
 		zone.create_tween().tween_property(zone.material_override, "albedo_color:a", 0.75, fiche["annonce_s"])
 	# L'arme retombe à l'instant de l'impact.
-	_ennemi._jouer(_ennemi.anim_attaque, true)
+	var geste: String = fiche.get("geste", _ennemi.anim_attaque)
+	_ennemi._jouer(geste, true)
 	var frappes: Dictionary = _ennemi.reglages_animation().get("frappes", {})
-	_ennemi.lecteur.speed_scale = float(frappes.get(_ennemi.anim_attaque, fiche["annonce_s"])) / float(fiche["annonce_s"])
+	_ennemi.lecteur.speed_scale = float(frappes.get(geste, fiche["annonce_s"])) / float(fiche["annonce_s"])
 	_son("coup_annonce", _ennemi.global_position + Vector3.UP)
 
 
