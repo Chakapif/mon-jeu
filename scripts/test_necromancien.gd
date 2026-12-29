@@ -11,6 +11,7 @@ const Apparition := preload("res://scripts/apparition.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Necromancien := preload("res://scripts/necromancien.gd")
 const Signes := preload("res://scripts/signes_necromancien.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
@@ -108,7 +109,10 @@ func _attendre(condition: Callable, secondes: float) -> float:
 func _poser(id: String, ecart: Vector3) -> CharacterBody3D:
 	var ennemi := Apparition.creer(id)
 	ennemi.set_meta("poste_bulle", true)
-	ennemi.position = _heros.global_position + ecart + Vector3.UP * 0.1
+	# Sur le sol de l'endroit : tué dans la pente, son relevé en serait repoussé d'un mètre.
+	var ici := _heros.global_position + ecart
+	var sol: Variant = PlaceDeCombat.terrain(current_scene, ici + Vector3.UP * 4.0)
+	ennemi.position = Vector3(ici.x, sol if sol != null else ici.y, ici.z) + Vector3.UP * 0.1
 	_gere.add_child(ennemi)
 	ennemi.distance_detection = 10000.0
 	ennemi.distance_abandon = 0.0
