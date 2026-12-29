@@ -193,7 +193,7 @@ static func cote(rayon: float, de: float, jusqu_a: float, hauteur: float, monte:
 			# Le bord de la chair déborde en langues : jamais coupé droit.
 			var ou := bruit.get_noise_2d(angle * rayon * 0.45, hauteur * 7.0 + 90.0)
 			ou += 0.35 * bruit.get_noise_3d(angle * rayon * 0.9, rond.x * 2.5 + hauteur, rond.y * 2.5)
-			var couvre := smoothstep(-0.22, 0.16, ou)
+			var couvre := smoothstep(0.02, 0.3, ou)
 			epais *= lerpf(0.5, 1.35, couvre) * (1.0 + 0.3 * bruit.get_noise_3d(part * 60.0, cos(tour) * 2.0 + 30.0, sin(tour) * 2.0))
 			recul += 0.3 * (1.0 - couvre)
 		var centre := sens * (rayon + recul) + Vector3.UP * (hauteur + monte * part + 0.5 * sin(part * PI))
@@ -216,8 +216,8 @@ static func acide(rayon: float) -> MeshInstance3D:
 	# Sa lueur verte monte avec lui sur la paroi : on le sent venir.
 	var lueur := OmniLight3D.new()
 	lueur.light_color = Formes.couleur("acide")
-	lueur.light_energy = 3.0
-	lueur.omni_range = rayon * 1.35
+	lueur.light_energy = 1.4
+	lueur.omni_range = rayon * 1.15
 	lueur.position.y = 1.5
 	nappe.add_child(lueur)
 	return nappe

@@ -277,7 +277,7 @@ func _planter_les_cotes(sommet: float) -> void:
 		for k in 2:
 			var de := rang * 0.9 + k * PI + 0.2
 			for chair: bool in [false, true]:
-				var forme := Chairs.cote(_exterieur + PEAU_RECUL + 0.55, de, de + 2.3, y, 4.0, 0.8, chair)
+				var forme := Chairs.cote(_exterieur + PEAU_RECUL + 0.3, de, de + 2.3, y, 4.0, 0.95, chair)
 				add_child(Formes.maille(forme, Chairs.matiere("chair" if chair else "os", true)))
 		y += 4.6
 		rang += 1
