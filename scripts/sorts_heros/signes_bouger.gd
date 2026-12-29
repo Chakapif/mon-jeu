@@ -2,7 +2,7 @@ extends Node
 ## =============================================================================
 ## signes_bouger.gd — Charge, téléportation, bouclier, soin et brûlure du feu, en réaliste
 ## =============================================================================
-## À la place de signes_talents.gd quand « beaux_sorts » est allumé. Suit les signaux de
+## À la place de signes_talents.gd, seulement si beaux_sorts.gd est là. Suit les signaux de
 ## sorts_talents.gd ; les recettes sont dans effets_sorts_heros.gd. Rien ici ne touche au jeu.
 ## La roulade n'est pas ici : c'est une esquive, dessinée avec le dash par effets_heros.gd.
 
@@ -15,11 +15,7 @@ const CORPS := "Knight"  # le modèle du héros, sous player.tscn
 var _sorts: Node
 var _combat: Node
 var _joueur: CharacterBody3D
-var _effets: Node:  # créé au premier besoin : beaux_sorts.gd naît après le héros
-	get:
-		if not is_instance_valid(_effets):
-			_effets = Effets.de(self)
-		return _effets
+var _effets: Node
 var _coque: MeshInstance3D
 var _matiere_coque: ShaderMaterial
 var _appel: Node3D             # la lumière du soin, pendant l'incantation
@@ -33,6 +29,7 @@ func _ready() -> void:
 	_sorts = get_parent()
 	_combat = _sorts.get_parent()
 	_joueur = _combat.get_parent()
+	_effets = Effets.de(self)
 	var elan := ElanCharge.new()
 	elan.avec_poussiere = false
 	_sorts.add_child.call_deferred(elan)

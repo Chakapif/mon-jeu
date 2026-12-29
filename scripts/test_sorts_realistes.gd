@@ -26,7 +26,7 @@ func _lancer() -> void:
 	_trace = RegEx.create_from_string(JSON.parse_string(FileAccess.get_file_as_string(FICHE))["trace"])
 	var demandees := OS.get_cmdline_user_args()
 	for partie: Array in [["jeu", _pas_ici], ["jeanzantest", _pas_ici], ["essai", _les_siens], ["effets", _chaque_sort],
-			["degats", _memes_degats], ["reste", _rien_ne_traine], ["eteint", _eteint]]:
+			["degats", _memes_degats], ["reste", _rien_ne_traine], ["seul", _sans_le_noeud], ["eteint", _eteint]]:
 		if not demandees.is_empty() and not partie[0] in demandees:
 			continue
 		var carte: String = partie[0] if partie[0] in ["jeu", "jeanzantest"] else "essai"
@@ -114,6 +114,25 @@ func _rien_ne_traine() -> void:
 	await _nouveau()
 	await _secondes(12.0)
 	_verifier(get_nodes_in_group(JOUES).is_empty(), "tous les effets se sont retirés (%s)" % [get_nodes_in_group(JOUES)])
+
+
+# Système allumé, mais beaux_sorts.gd absent : texture introuvable, ou plateforme des
+# esprits ouverte seule. Chaque sort part quand même, avec les anciens signes.
+func _sans_le_noeud() -> void:
+	print("-- Sans beaux_sorts.gd dans la scène --")
+	await _nouveau()
+	get_first_node_in_group("beaux_sorts").free()
+	_des_talents.get_node("Signes").free()
+	_des_talents._poser_les_signes()
+	_verifier(Catalogue.systeme_actif("beaux_sorts") and _dossier(_des_talents.get_node("Signes")) != DOSSIER, "les anciens signes prennent la place")
+	for sort: String in ["boule_de_feu", "charge_chevalier", "teleportation_mage", "bouclier_mage"]:
+		await _nouveau()
+		_armer("epee" if sort == "charge_chevalier" else "baton")
+		var e := _poser(Vector3(0.0, 0.0, 6.0))
+		await _images(5)
+		_joueur.get_node("Ciblage").choisir(e)
+		_verifier(_combat.lancer(sort), "%s part" % sort)
+		await _secondes(2.4)
 
 
 # Le système se lit à l'ouverture de la carte.
