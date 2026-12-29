@@ -7,7 +7,7 @@ extends Node
 ##   "forme": "bande"   tout droit ; "avance_m" : il traverse la bande en courant
 ##   "forme": "cone"    devant lui ; "souffle": true, ce qui brûle dans la main s'éteint
 ##   "forme": "rond"    là où se tenait sa cible
-##   "trait": un modèle de flèche, qui file au-dessus de la bande quand le coup part
+##   "fleche": vrai, une flèche file au-dessus de la bande quand le coup part
 ##
 ##     var coup := CoupDeGarde.new()
 ##     coup.preparer(ennemi, regles, lieu)
@@ -19,6 +19,7 @@ signal tombe(touches: Array)
 signal a_touche(heros: Node3D)
 
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
+const Fleche := preload("res://scripts/lieux/fleche.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 enum Temps { ATTEND, ANNONCE, AVANCE, SOUFFLE }
@@ -160,7 +161,7 @@ func _commencer() -> bool:
 func _frapper() -> void:
 	_effet.frapper()
 	_effet = null
-	if regles.has("trait"):
+	if regles.get("fleche", false):
 		_faire_filer_la_fleche()
 	_ennemi.coup_donne.emit()
 	get_node("/root/Sons").jouer("coup_annonce_impact", _depart)
@@ -188,10 +189,10 @@ func _frapper() -> void:
 
 # Le sol s'ouvre sous elle : une image seulement, le coup est déjà compté.
 func _faire_filer_la_fleche() -> void:
-	var fleche := (load(regles["trait"]) as PackedScene).instantiate() as Node3D
+	var fleche := Fleche.creer()
 	_lieu.add_child(fleche)
 	fleche.global_position = _depart + Vector3.UP * 1.4 + _sens * 0.6
-	fleche.global_basis = Basis.looking_at(_sens) * Basis(Vector3.RIGHT, -PI / 2.0)  # sa pointe est vers +Y
+	fleche.global_basis = Basis.looking_at(_sens)
 	var vol := fleche.create_tween()
 	vol.tween_property(fleche, "global_position", _depart + Vector3.UP * 0.4 + _sens * float(regles["longueur_m"]), 0.2)
 	vol.tween_callback(fleche.queue_free)
