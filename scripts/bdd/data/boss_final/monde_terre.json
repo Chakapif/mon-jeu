@@ -46,14 +46,16 @@
 				"fin_m": 560.0,
 				"courbe": 0.8,
 				"opacite": 0.96,
-				"soleil": 0.22
+				"soleil": 0.22,
+				"portee_lointains_m": 300.0
 			},
 			"brume_du_dos": {
 				"debut_m": 10.0,
 				"fin_m": 150.0,
 				"courbe": 0.7,
 				"opacite": 0.98,
-				"soleil": 0.2
+				"soleil": 0.2,
+				"portee_lointains_m": 190.0
 			},
 			"ciel": {
 				"haut": "44474f",
@@ -85,7 +87,7 @@
 				"opacite": 0.3,
 				"embruns": 0.5
 			},
-			"gres": "7d7265"
+			"gres": "6b5b4a"
 		},
 		"nuit": {
 			"_": "La nuit claire et froide : la lune rase les dunes, le mur de sable est encore loin.",
@@ -104,14 +106,16 @@
 				"fin_m": 420.0,
 				"courbe": 0.9,
 				"opacite": 0.92,
-				"soleil": 0.12
+				"soleil": 0.12,
+				"portee_lointains_m": 480.0
 			},
 			"brume_du_dos": {
 				"debut_m": 12.0,
 				"fin_m": 170.0,
 				"courbe": 0.7,
 				"opacite": 0.96,
-				"soleil": 0.1
+				"soleil": 0.1,
+				"portee_lointains_m": 230.0
 			},
 			"ciel": {
 				"haut": "0a0d15",
@@ -143,7 +147,7 @@
 				"opacite": 0.22,
 				"embruns": 0.34
 			},
-			"gres": "8f8f94"
+			"gres": "6f6a66"
 		}
 	}
 }
