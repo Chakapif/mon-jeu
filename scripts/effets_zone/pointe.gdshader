@@ -69,6 +69,7 @@ void fragment() {
 	SPECULAR = 0.65 * (1.0 - fond);
 	// Des veines de sa magie, le feu des fentes sur leur pied, et la braise des cassures.
 	float veine = pow(n.b, 10.0) * (0.35 + 1.1 * feu);
-	float pied = exp(-max(monte, 0.0) * 1.8) * max(feu, 0.45 * part * step(age, 0.0));
+	// À la base seulement, même au coup : plus haut, la pierre aurait l'air de plastique.
+	float pied = exp(-max(monte, 0.0) * 5.5) * (0.35 + 0.9 * n.r) * max(feu, 0.45 * part * step(age, 0.0));
 	EMISSION = (magie * veine_force * (rase * 0.22 + veine) + couleur * (pied * 1.1 + parti * (1.0 - parti) * 0.3)) * (1.0 - fond);
 }
