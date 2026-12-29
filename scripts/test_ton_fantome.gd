@@ -199,6 +199,9 @@ func _tester_la_mort() -> void:
 		"il n'est pas un ennemi et ne bloque pas le passage")
 	var epees := figure.find_children("Equipement_*", "BoneAttachment3D", true, false).map(func(n: Node) -> String: return n.name)
 	_verifier("Equipement_arme" in epees and "Equipement_bouclier" in epees, "on reconnaît son équipement : %s" % [epees])
+	var cachees := figure.find_children("Equipement_*", "BoneAttachment3D", true, false).filter(func(n: Node) -> bool:
+		return n.find_children("*", "MeshInstance3D", true, false).all(func(m: MeshInstance3D) -> bool: return m.layers == 0))
+	_verifier(cachees.is_empty(), "et on le voit dans ses mains : %d pièce(s) cachée(s)" % cachees.size())
 	var mailles := figure.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.layers != 0)
 	_verifier(not mailles.is_empty() and mailles.all(func(m: MeshInstance3D) -> bool:
 		return m.get_active_material(0) is ShaderMaterial), "tout son corps a la matière du fantôme (%d pièces)" % mailles.size())

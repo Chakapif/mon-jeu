@@ -56,9 +56,9 @@
 	"allure": {
 		"_": "une brume pâle et froide ; ni violet ni noir, réservés au boss final",
 		"brume": "b9cbd8",
-		"opacite": 0.5,
+		"opacite": 0.68,
 		"decolore": 0.7,
-		"fondu_bas_m": 0.75,
+		"fondu_bas_m": 0.6,
 		"brume_opacite": 0.16,
 		"apparition_s": 1.6,
 		"disparition_s": 2.8
