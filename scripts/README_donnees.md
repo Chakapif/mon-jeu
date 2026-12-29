@@ -1212,6 +1212,8 @@ compte pour la force du joueur ; la longue-vue n'y change rien.
   zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la
   caméra avance vers le point visé ; dans l'autre sens elle recule et s'élève.
   `noms` associe un bout de nom de nœud au nom affiché.
+  À l'ouverture, la carte est relevée peu à peu pour nommer ce que touche le point rouge :
+  `releve_ms_par_image`, le temps que ce travail prend au plus sur chaque image.
 
 Le clic gauche ouvre la saisie du terminal ; Échap n'envoie rien. Pendant la visée,
 chaque message du terminal reçoit `point_vise` (x, y, z),
