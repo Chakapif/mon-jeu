@@ -159,7 +159,7 @@ func _lire_un_monde(terrain: Node3D, matiere_sol: ShaderMaterial) -> void:
 		matiere.set_shader_parameter("niveau_eau", niveau_eau)
 		matiere.set_shader_parameter("zone", Vector4(relief.coin.x, relief.coin.y, largeur, largeur))
 		_reprendre(terrain.matiere, matiere, ["masque", "teintes", "force_teintes", "chemins", "chemins_zone"])
-	_reprendre(terrain.matiere, matiere_sol, ["speciale", "speciale_taille", "speciale_teinte", "brume", "brume_ou"])
+	_reprendre(terrain.matiere, matiere_sol, ["speciale", "speciale_taille", "speciale_teinte", "brume", "brume_ou", "contraste_r"])
 	_reprendre_la_roche(terrain.matiere, matiere_sol)
 	_donner_les_hauteurs(relief.hauteurs)
 	terrain.habiller(matiere_sol)
