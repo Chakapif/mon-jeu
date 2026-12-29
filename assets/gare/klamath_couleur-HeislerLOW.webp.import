@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cq8c8udpcrbuk"
-path="res://.godot/imported/klamath_couleur-HeislerLOW.webp-4f6fb92664294e7d78003af66a473718.ctex"
+path.bptc="res://.godot/imported/klamath_couleur-HeislerLOW.webp-4f6fb92664294e7d78003af66a473718.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "72bf719e8a75d3e73aaa3a9d12e9f635"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/klamath_couleur-HeislerLOW.webp"
-dest_files=["res://.godot/imported/klamath_couleur-HeislerLOW.webp-4f6fb92664294e7d78003af66a473718.ctex"]
+dest_files=["res://.godot/imported/klamath_couleur-HeislerLOW.webp-4f6fb92664294e7d78003af66a473718.bptc.ctex"]
 
 [params]
 

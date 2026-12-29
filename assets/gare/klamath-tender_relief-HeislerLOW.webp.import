@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3s8goq5bbfjg"
-path="res://.godot/imported/klamath-tender_relief-HeislerLOW.webp-4a4b77e46ca53231844d0c9679938ce2.ctex"
+path.s3tc="res://.godot/imported/klamath-tender_relief-HeislerLOW.webp-4a4b77e46ca53231844d0c9679938ce2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "524d986df6ccdf2ad94d9680eab5b3d6"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/klamath-tender_relief-HeislerLOW.webp"
-dest_files=["res://.godot/imported/klamath-tender_relief-HeislerLOW.webp-4a4b77e46ca53231844d0c9679938ce2.ctex"]
+dest_files=["res://.godot/imported/klamath-tender_relief-HeislerLOW.webp-4a4b77e46ca53231844d0c9679938ce2.s3tc.ctex"]
 
 [params]
 

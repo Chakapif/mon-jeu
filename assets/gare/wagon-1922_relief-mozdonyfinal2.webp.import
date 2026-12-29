@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cydlljqc3cru0"
-path="res://.godot/imported/wagon-1922_relief-mozdonyfinal2.webp-0e8c63d7e590a39a53714aa3e48cf002.ctex"
+path.s3tc="res://.godot/imported/wagon-1922_relief-mozdonyfinal2.webp-0e8c63d7e590a39a53714aa3e48cf002.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2588a2b5fd8cea4bb1a8aad381dd8b92"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/wagon-1922_relief-mozdonyfinal2.webp"
-dest_files=["res://.godot/imported/wagon-1922_relief-mozdonyfinal2.webp-0e8c63d7e590a39a53714aa3e48cf002.ctex"]
+dest_files=["res://.godot/imported/wagon-1922_relief-mozdonyfinal2.webp-0e8c63d7e590a39a53714aa3e48cf002.s3tc.ctex"]
 
 [params]
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ba4l2gavpawf8"
-path="res://.godot/imported/quai_planches_ecorce-cedre_relief.jpg-0195950678360936dc6b3a5794a42973.ctex"
+path.s3tc="res://.godot/imported/quai_planches_ecorce-cedre_relief.jpg-0195950678360936dc6b3a5794a42973.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "620a3c7aa6c880eab24a7c1b6e08a4ad"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/quai_planches_ecorce-cedre_relief.jpg"
-dest_files=["res://.godot/imported/quai_planches_ecorce-cedre_relief.jpg-0195950678360936dc6b3a5794a42973.ctex"]
+dest_files=["res://.godot/imported/quai_planches_ecorce-cedre_relief.jpg-0195950678360936dc6b3a5794a42973.s3tc.ctex"]
 
 [params]
 

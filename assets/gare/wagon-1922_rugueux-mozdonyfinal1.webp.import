@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://copenta5oqt81"
-path="res://.godot/imported/wagon-1922_rugueux-mozdonyfinal1.webp-9172c0f25412c373c8a9ca5fb6d93450.ctex"
+path.s3tc="res://.godot/imported/wagon-1922_rugueux-mozdonyfinal1.webp-9172c0f25412c373c8a9ca5fb6d93450.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "111236c7555a512fd6c00023d8b05377"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/wagon-1922_rugueux-mozdonyfinal1.webp"
-dest_files=["res://.godot/imported/wagon-1922_rugueux-mozdonyfinal1.webp-9172c0f25412c373c8a9ca5fb6d93450.ctex"]
+dest_files=["res://.godot/imported/wagon-1922_rugueux-mozdonyfinal1.webp-9172c0f25412c373c8a9ca5fb6d93450.s3tc.ctex"]
 
 [params]
 

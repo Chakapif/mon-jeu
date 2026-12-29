@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mkrw1xdu73py"
-path="res://.godot/imported/lanterne_fer.jpg-cb073581038321f8b7c1c7f617632676.ctex"
+path.s3tc="res://.godot/imported/lanterne_fer.jpg-cb073581038321f8b7c1c7f617632676.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a70281e3b3ea69e6b0afd5b25106156"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/lanterne_fer.jpg"
-dest_files=["res://.godot/imported/lanterne_fer.jpg-cb073581038321f8b7c1c7f617632676.ctex"]
+dest_files=["res://.godot/imported/lanterne_fer.jpg-cb073581038321f8b7c1c7f617632676.s3tc.ctex"]
 
 [params]
 

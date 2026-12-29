@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qwqdmhe7xquh"
-path="res://.godot/imported/panneau_chaux.jpg-55e4618d3b28040c61b671c7c6207175.ctex"
+path.s3tc="res://.godot/imported/panneau_chaux.jpg-55e4618d3b28040c61b671c7c6207175.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "15d0daeaa324554b87caa8969bb6c893"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/panneau_chaux.jpg"
-dest_files=["res://.godot/imported/panneau_chaux.jpg-55e4618d3b28040c61b671c7c6207175.ctex"]
+dest_files=["res://.godot/imported/panneau_chaux.jpg-55e4618d3b28040c61b671c7c6207175.s3tc.ctex"]
 
 [params]
 

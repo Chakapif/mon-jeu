@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cu4eprw5xnj3v"
-path="res://.godot/imported/caisses_vieux-wooden_crate_01.jpg-21d0e463286411b99e4257aa32c55b61.ctex"
+path.s3tc="res://.godot/imported/caisses_vieux-wooden_crate_01.jpg-21d0e463286411b99e4257aa32c55b61.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "72a3950363587ff8d7e87cc608b29372"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/caisses_vieux-wooden_crate_01.jpg"
-dest_files=["res://.godot/imported/caisses_vieux-wooden_crate_01.jpg-21d0e463286411b99e4257aa32c55b61.ctex"]
+dest_files=["res://.godot/imported/caisses_vieux-wooden_crate_01.jpg-21d0e463286411b99e4257aa32c55b61.s3tc.ctex"]
 
 [params]
 

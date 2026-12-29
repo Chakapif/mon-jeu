@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ham5y733hf2s"
-path="res://.godot/imported/klamath_rugueux-HeislerLOW.webp-e87f5f4b58b0dd8f332c09f9348d7f2d.ctex"
+path.s3tc="res://.godot/imported/klamath_rugueux-HeislerLOW.webp-e87f5f4b58b0dd8f332c09f9348d7f2d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cfd34a62778e6c7772d486dcb5690a20"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/klamath_rugueux-HeislerLOW.webp"
-dest_files=["res://.godot/imported/klamath_rugueux-HeislerLOW.webp-e87f5f4b58b0dd8f332c09f9348d7f2d.ctex"]
+dest_files=["res://.godot/imported/klamath_rugueux-HeislerLOW.webp-e87f5f4b58b0dd8f332c09f9348d7f2d.s3tc.ctex"]
 
 [params]
 

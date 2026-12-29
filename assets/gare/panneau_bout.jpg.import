@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cl2ky3rfi1j3i"
-path="res://.godot/imported/panneau_bout.jpg-70ff1809fc66151d30670f8c4448ba9a.ctex"
+path.s3tc="res://.godot/imported/panneau_bout.jpg-70ff1809fc66151d30670f8c4448ba9a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8552941b2cb8e8f7b2a5d3d0529a0b6e"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/panneau_bout.jpg"
-dest_files=["res://.godot/imported/panneau_bout.jpg-70ff1809fc66151d30670f8c4448ba9a.ctex"]
+dest_files=["res://.godot/imported/panneau_bout.jpg-70ff1809fc66151d30670f8c4448ba9a.s3tc.ctex"]
 
 [params]
 

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ck6g0d8e1ajl"
-path="res://.godot/imported/caisses_vieux-wooden_bucket_01.jpg-29e43641633eb4bfc600007c46b25c8a.ctex"
+path.s3tc="res://.godot/imported/caisses_vieux-wooden_bucket_01.jpg-29e43641633eb4bfc600007c46b25c8a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "77f3e35e9b899a0374b6e210400b032c"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/caisses_vieux-wooden_bucket_01.jpg"
-dest_files=["res://.godot/imported/caisses_vieux-wooden_bucket_01.jpg-29e43641633eb4bfc600007c46b25c8a.ctex"]
+dest_files=["res://.godot/imported/caisses_vieux-wooden_bucket_01.jpg-29e43641633eb4bfc600007c46b25c8a.s3tc.ctex"]
 
 [params]
 

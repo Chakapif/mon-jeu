@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8h4ve4u07jmh"
-path="res://.godot/imported/wagon-1922_couleur-mozdonyfinal2.webp-5c1004578ad088ef4bc748894dad52f8.ctex"
+path.bptc="res://.godot/imported/wagon-1922_couleur-mozdonyfinal2.webp-5c1004578ad088ef4bc748894dad52f8.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "495743017ff2865eb9ead9612b47f0bf"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/wagon-1922_couleur-mozdonyfinal2.webp"
-dest_files=["res://.godot/imported/wagon-1922_couleur-mozdonyfinal2.webp-5c1004578ad088ef4bc748894dad52f8.ctex"]
+dest_files=["res://.godot/imported/wagon-1922_couleur-mozdonyfinal2.webp-5c1004578ad088ef4bc748894dad52f8.bptc.ctex"]
 
 [params]
 

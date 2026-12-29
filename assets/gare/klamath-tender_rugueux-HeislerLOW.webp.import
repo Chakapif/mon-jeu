@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx3ledhupovwb"
-path="res://.godot/imported/klamath-tender_rugueux-HeislerLOW.webp-3373eb8bffd922a40d1530997cb15d2d.ctex"
+path.s3tc="res://.godot/imported/klamath-tender_rugueux-HeislerLOW.webp-3373eb8bffd922a40d1530997cb15d2d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c0d9fc010bcb90fb4746aeed1224f2f6"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/klamath-tender_rugueux-HeislerLOW.webp"
-dest_files=["res://.godot/imported/klamath-tender_rugueux-HeislerLOW.webp-3373eb8bffd922a40d1530997cb15d2d.ctex"]
+dest_files=["res://.godot/imported/klamath-tender_rugueux-HeislerLOW.webp-3373eb8bffd922a40d1530997cb15d2d.s3tc.ctex"]
 
 [params]
 

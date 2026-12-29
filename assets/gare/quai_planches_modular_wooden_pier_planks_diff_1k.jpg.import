@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cj13ay2u3negx"
-path="res://.godot/imported/quai_planches_modular_wooden_pier_planks_diff_1k.jpg-6743284e614a1400515666e13e82d73e.ctex"
+path.s3tc="res://.godot/imported/quai_planches_modular_wooden_pier_planks_diff_1k.jpg-6743284e614a1400515666e13e82d73e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "34efeb251111cf6b5e15af1c1f00fe08"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/quai_planches_modular_wooden_pier_planks_diff_1k.jpg"
-dest_files=["res://.godot/imported/quai_planches_modular_wooden_pier_planks_diff_1k.jpg-6743284e614a1400515666e13e82d73e.ctex"]
+dest_files=["res://.godot/imported/quai_planches_modular_wooden_pier_planks_diff_1k.jpg-6743284e614a1400515666e13e82d73e.s3tc.ctex"]
 
 [params]
 

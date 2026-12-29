@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1uh2xlyfa5xs"
-path="res://.godot/imported/lanterne_pierre.jpg-2883b86aade3f535e2d2dd4381307bd3.ctex"
+path.s3tc="res://.godot/imported/lanterne_pierre.jpg-2883b86aade3f535e2d2dd4381307bd3.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "46d70cf7579497fabbd27ed3655d7ab4"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/gare/lanterne_pierre.jpg"
-dest_files=["res://.godot/imported/lanterne_pierre.jpg-2883b86aade3f535e2d2dd4381307bd3.ctex"]
+dest_files=["res://.godot/imported/lanterne_pierre.jpg-2883b86aade3f535e2d2dd4381307bd3.s3tc.ctex"]
 
 [params]
 
