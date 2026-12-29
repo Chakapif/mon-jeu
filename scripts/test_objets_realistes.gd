@@ -43,7 +43,12 @@ func _lancer() -> void:
 	_tester_au_sol()
 	_tester_les_coffres()
 	await _tester_les_mannequins()
+	_tester_le_maitre_d_armes()
+	# La Forteresse du Nord a ses propres étals : le marché d'ici se voit sans elle.
+	Catalogue.forcer_systeme("chateau_nord", false)
+	await _ouvrir("essai")
 	_tester_les_etals()
+	Catalogue.revenir_aux_differences()
 	for carte: String in ["jeu", "jeanzantest"]:
 		await _ouvrir(carte)
 		_garder_les_anciens(carte)
@@ -194,9 +199,8 @@ func _tester_les_mannequins() -> void:
 	_verifier(un.est_vivant(), "et ne meurt pas")
 
 
-# Les deux mannequins de Roland et les marchandises du marché : à la place des anciens,
-# avec la même collision, posés et jamais plus grands qu'un étal ne peut porter.
-func _tester_les_etals() -> void:
+# Les deux mannequins de Roland : à la place des anciens, avec la même collision.
+func _tester_le_maitre_d_armes() -> void:
 	for cote: String in ["MannequinGauche", "MannequinDroit"]:
 		var mannequin: Node3D = current_scene.get_node("Essais/MaitreDArmes/" + cote)
 		var forme: CylinderShape3D = mannequin.get_node("Forme").shape
@@ -204,6 +208,10 @@ func _tester_les_etals() -> void:
 		_verifier(_vient_de(mannequin.get_node("Modele"), "mannequin") and is_equal_approx(forme.height, 1.9) and is_equal_approx(forme.radius, 0.4),
 			"%s de Roland : en paille, même collision" % cote)
 		_verifier(absf(boite.end.y - mannequin.global_position.y - 1.84) < 0.1, "%s : la taille de l'ancien (%.2f m)" % [cote, boite.end.y - mannequin.global_position.y])
+
+
+# Les marchandises du marché : à la place des anciennes, posées sur leur étal.
+func _tester_les_etals() -> void:
 	var marche: Node3D = current_scene.find_child("EtalPotions", true, false).get_parent()
 	var etals: Dictionary = ObjetsRealistes.fiche()["etals"]
 	for chemin: String in etals:
