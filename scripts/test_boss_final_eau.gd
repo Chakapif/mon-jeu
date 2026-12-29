@@ -696,8 +696,9 @@ func _coups() -> void:
 		and _p.coups.en_cours[0].bras in _p.kraken._tentacules, "c'est une des siennes : rien n'apparaît")
 	var bras: Node3D = _p.coups.en_cours[0].bras
 	await _images(100)
-	var leve: float = bras.bout().y - bras.accroche().y
-	_verifier(leve > 8.0, "elle se lève : son bout est %.0f m au-dessus de son attache" % leve)
+	# Vue du joueur, pas de son attache : chaque corps attache ses bras à sa hauteur.
+	var leve: float = bras.bout().y - _joueur.global_position.y
+	_verifier(leve > 4.0, "elle se lève : son bout est %.1f m au-dessus du joueur" % leve)
 	var t := 100.0 / 60.0 + await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 5.0)
 	var peau: float = bras.distance(_joueur.global_position + Vector3.UP * 0.9)
 	_verifier(_punitions == [["air", "tentacule", false]] and absf(t - 2.5) < 0.2 and peau < 1.5,
