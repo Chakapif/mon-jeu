@@ -10,6 +10,7 @@ extends SceneTree
 
 const Pilote := preload("res://scripts/boss_final/air/pilote_griffon.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Corps := preload("res://scripts/boss_final/air/corps_griffon.gd")
 const PLATEFORME := "res://scenes/boss_final/air/plateforme.tscn"
@@ -1206,9 +1207,10 @@ func _niveau_60() -> void:
 	_personnage().gagner_niveaux(59)  # comme en jouant : avec la vie de chaque niveau
 	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
 	var refus := []
+	# Comme en jeu : un objet épique a toujours une tendance, ici celle de l'arc.
 	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
-		var objet: String = Butin.cle(id, rarete, 60)
+		var objet: String = Butin.cle(id, rarete, 60, Caracteristiques.de_l_arme("arc"))
 		joueur.inventaire.ajouter(objet, 1)
 		if not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet):
 			refus.append(id)
@@ -1217,7 +1219,7 @@ func _niveau_60() -> void:
 	await _maladroit()
 	for style: String in ["arc", "epee"]:
 		if style == "epee":
-			var lame: String = Butin.cle("epee", rarete, 60)
+			var lame: String = Butin.cle("epee", rarete, 60, Caracteristiques.de_l_arme("epee"))
 			joueur.inventaire.ajouter(lame, 1)
 			_verifier(joueur.equiper(Catalogue.obtenir_objet("epee").get("emplacement", ""), lame), "l'épée en main")
 		var durees := [await _un_combat(style, 0), await _un_combat(style, 1)]
