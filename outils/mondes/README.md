@@ -1,7 +1,7 @@
 # Fabriquer un monde
 
 `python3 outils/mondes/fabriquer.py nord` lit `scripts/bdd/data/mondes/nord/relief.json` et
-`lieux.json`, et écrit `relief.exr`, `matieres.png`, `teintes.png`, `carte.webp` (dans
+`lieux.json`, et écrit `relief.exr`, `matieres.png`, `chemins.png`, `teintes.png`, `carte.webp` (dans
 `assets/mondes/nord/`), `decor.json` et `voie.json`. Avec `--plan plan.jpg`, il dessine aussi le plan annoté.
 Il faut Python avec numpy, scipy et Pillow. Même recette, même résultat.
 
@@ -30,7 +30,8 @@ recette : `images.py` écrit les images.
 | `riviere` | `ligne` [x, z, largeur], `fond`, `berge`, `gues` [x, z, rayon] (35 cm d'eau), `a_part` (ne rejoint pas les autres) |
 | `ancien` | `emprise` [x1, z1, x2, z2] de la carte d'essai à recoller, `vers` [dx, dz], `fondu`, `plancher` |
 
-- `routes` : `points`, `largeur`, `terrassement` (1 : la route aplanit tout, 0 : elle suit le sol),
+- `routes` : `points`, `largeur` aplanie (sans arbre), `chemin` (largeur de la terre nue ; `largeur` sinon),
+  `pierres` (chance d'une poignée de pierres au bord, par mètre ; 0,1 sinon), `terrassement` (1 : la route aplanit tout, 0 : elle suit le sol),
   `pente_max` (degrés, 14 sinon : la route entaille ce qui est plus raide). Elle ne comble jamais
   une rivière : il faut un gué, ou un lieu marqué `pont`.
 - `voie` : la voie ferrée, une boucle. `points`, `largeur`, `pente_max` (0,04 : 4 %). Son tracé en
