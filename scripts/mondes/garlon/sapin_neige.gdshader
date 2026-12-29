@@ -1,0 +1,46 @@
+shader_type spatial;
+// Un sapin sous la neige : les arbres de la lande (assets/nature), la neige posée sur le dessus des
+// branches. « charge » : 1, il plie sous elle ; 0, il l'a laissée tomber. Couleur des points : r ombre,
+// g souplesse, b hasard. Donnée de chaque arbre du décor : r sa charge, g sa clarté.
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled, vertex_lighting;
+uniform sampler2D image : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D bruit : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec3 teinte = vec3(0.86, 0.95, 0.98);
+uniform vec3 neige_teinte : source_color = vec3(0.86, 0.90, 0.97);
+uniform float charge = 1.0;
+uniform float secoue = 0.0;     // m : il tremble
+uniform float lumiere = 1.35;
+uniform float vent = 0.06;
+uniform float efface_de = 0.6;  // m de la caméra : les branches devant l'objectif disparaissent
+uniform float efface_a = 2.4;
+varying vec3 p;
+varying float haut;
+varying float ton;
+varying float tenue;
+varying float loin;
+
+void vertex() {
+	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float t = TIME * 1.2 + p.x * 0.7 + p.y;
+	VERTEX.xz += vec2(sin(t), cos(t * 0.83)) * COLOR.g * vent;
+	VERTEX.xz += vec2(sin(TIME * 41.0), cos(TIME * 37.0)) * COLOR.g * secoue;
+	tenue = charge * (INSTANCE_CUSTOM.r > 0.0 ? INSTANCE_CUSTOM.r : 1.0);
+	VERTEX.y -= COLOR.g * tenue * 0.22;
+	haut = normalize(mat3(MODEL_MATRIX) * NORMAL).y * 0.5 + 0.5;
+	ton = lumiere * mix(0.35, 1.0, COLOR.r) * (INSTANCE_CUSTOM.g > 0.0 ? INSTANCE_CUSTOM.g : 1.0);
+	loin = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+}
+
+void fragment() {
+	vec4 c = texture(image, UV);
+	float net = smoothstep(efface_de, efface_a, loin);
+	float trame = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	// La neige bouche les trous entre les aiguilles : la coupe se relâche sous elle.
+	float n = texture(bruit, p.xz * 0.45 + p.y * 0.21).r * 0.6 + texture(bruit, p.zy * 1.3).r * 0.4;
+	float blanc = smoothstep(1.02 - tenue * 0.95, 1.22 - tenue * 0.95, n * 0.75 + haut * 0.6);
+	if (c.a < mix(0.40, 0.24, blanc) || net < trame) { discard; }
+	vec3 vert = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.6) * teinte;
+	ALBEDO = mix(vert * ton, neige_teinte * mix(0.72, 1.0, ton * 0.7), blanc);
+	EMISSION = ALBEDO * 0.07;
+	ROUGHNESS = 1.0;
+}

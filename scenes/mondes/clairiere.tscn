@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mondes/clairiere.gd" id="1_clairiere"]
+
+[node name="Clairiere" type="Node3D"]
+script = ExtResource("1_clairiere")
+
+[node name="Arrivee" type="Marker3D" parent="."]
+
+[node name="Retour" type="Marker3D" parent="."]
+
+[node name="Soleil" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-21, 118, 0)
+light_color = Color(1, 0.9, 0.76, 1)
+light_energy = 1.25
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_mode = 0
+directional_shadow_max_distance = 60.0
