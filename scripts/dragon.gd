@@ -36,9 +36,9 @@ const MODELES := {
 		"souffle": "souffle",   ## mêmes battements, cou tendu et gueule ouverte
 		"mort": "mort",         ## chute, choc, puis il s'affaisse
 		"mort_choc_s": 4.0,     ## le moment du choc dans ce geste
-		"envergure": 2.2,
+		"envergure": 2.5,
 		"centre": 0.4,
-		"gueule": Vector3(0.0, 0.3, 0.42),  ## gueule ouverte, dans le modèle
+		"gueule": Vector3(0.0, 0.27, 0.4),  ## gueule ouverte, dans le modèle
 		"orientation_deg": 0.0,
 	},
 }
@@ -274,6 +274,11 @@ func gueule_locale() -> Vector3:
 ## Hauteur du milieu du corps quand les pattes touchent le sol.
 func hauteur_posee() -> float:
 	return _fiche["centre"] * envergure / _fiche["envergure"]
+
+
+## La même, mort. L'ancien corps n'a pas de geste couché : on l'enfonce un peu.
+func hauteur_couchee() -> float:
+	return hauteur_posee() * (1.0 if _fiche.has("mort") else 0.6)
 
 
 ## Plus haute des deux : au-dessus du joueur, ou au-dessus des obstacles que le
