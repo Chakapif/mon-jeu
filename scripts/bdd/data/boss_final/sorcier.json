@@ -89,7 +89,13 @@
 		"_": "« ecart_dalles_m » moins « sous_la_dalle_m » (la place de sa tête) : la chute à chaque bascule, 14,2 m. Ce qu'elle coûte : la règle commune (degats_de_chute.gd). « reception » : un dash dans les « fenetre_s » avant de toucher, et elle ne coûte rien ; l'anneau au sol se referme de « anneau_m[0] » à « anneau_m[1] » et prend « couleur_dash » quand c'est le moment. « plan_du_haut » vide : les deux dalles commencent entières, l'une en face de l'autre. « saut_sur_m » : le trou qu'un joueur saute sans peine. « jete_s » : le vol du joueur touché, jusqu'à la place sûre la plus proche.",
 		"ecart_dalles_m": 16.4, "sous_la_dalle_m": 2.2,
 		"reception": { "fenetre_s": 0.5, "anneau_m": [4.0, 0.9], "couleur": "#a44dff", "couleur_dash": "#ff2a1f" },
-		"rayon_dalle_m": 30.0, "plan_du_haut": [], "saut_sur_m": 6.0, "jete_s": 0.35
+		"rayon_dalle_m": 30.0, "plan_du_haut": [],
+		"_morceaux": "Le sol casse par morceaux irréguliers (scripts/gestes/pavage.gd). « taille_m » : leur écart moyen, 1,5 m (décision du 28 décembre) ; « graine » : un autre nombre donne un autre sol. Sans « morceaux », le sol casse net, comme avant.",
+		"morceaux": { "taille_m": 1.5, "graine": 7, "desordre": 0.42, "absents": 0.2, "doubles": 0.14, "tordu": 0.12 },
+		"_ilots": "Un groupe détaché flotte : « derive_m » de chaque côté, « hauteur_m » vers le haut et vers le bas, en « periode_s ». Un îlot de « surface_m2 » s'enfonce de « enfonce_m » sous un héros. « poids_par_metre » : ce que pèse le Sorcier, par mètre de taille ; un héros pèse 1. Le reste : scripts/gestes/ilot_de_dalle.gd.",
+		"ilots": { "derive_m": 0.3, "hauteur_m": 0.15, "periode_s": [6.0, 9.0], "surface_m2": 15.0, "enfonce_m": 0.18, "penche_poids_deg": 1.8, "choc_m_s": 0.35 },
+		"poids_par_metre": 1.0,
+		"saut_sur_m": 6.0, "jete_s": 0.35
 	},
 	"regard": { "tolerance_gong_s": 0.5, "un_seul_instant": true },
 	"sons": {

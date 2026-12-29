@@ -124,6 +124,7 @@ func preparer(les_joueurs: Array, vie: int, les_punitions: Punitions) -> void:
 	saut = Saut.new(self, reglages["deplacement"]["saut"])
 	terrain.retournees.connect(_apres_la_bascule)
 	terrain.tombe.connect(_punir_la_chute)
+	terrain.ilot_detache.connect(func(ilot: Node3D) -> void: noter("un îlot de %.0f m² se détache" % ilot.surface))
 	magies["neant"].ecouter(joueurs)
 
 
@@ -282,6 +283,7 @@ func tenir_le_geste() -> void:
 func _physics_process(delta: float) -> void:
 	if terrain != null:
 		terrain.elements = elements  # aussi pendant un passage, quand un élément se pose
+		terrain.lourds = [] if moment == Moment.RETOMBE or has_method("en_saut") and call("en_saut") else [[self, taille * float(reglages["terrain"]["poids_par_metre"])]]
 		_reculer_les_vues(delta)
 	super(delta)
 	if terrain != null:

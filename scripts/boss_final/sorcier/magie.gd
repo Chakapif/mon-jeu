@@ -15,6 +15,7 @@ extends Node3D
 
 const Dalle := preload("res://scripts/gestes/dalle.gd")
 const Terrain := preload("res://scripts/boss_final/sorcier/terrain.gd")
+const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
 const Annonces := preload("res://scripts/boss_final/sorcier/annonces.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
@@ -27,6 +28,7 @@ var reglages: Dictionary
 
 var _visee: CharacterBody3D  # celui que l'attaque vise
 var _dessins: Array = []
+var _allumees: Array = []    # les dalles en morceaux qui annoncent ce qui va tomber
 var _plan: Terrain.Effondrement  # le sol que l'attaque annoncée va emporter
 var _vise := Vector3.ZERO        # où : sous le joueur, ou au plus près de lui
 
@@ -45,6 +47,8 @@ func annoncer(attaque: String) -> void:
 
 
 func suivre(attaque: String, part: float, delta: float) -> void:
+	if _plan != null and _plan.dalle is DalleEnMorceaux:
+		allumer(_plan.dalle, _plan.numeros, lerpf(0.4, 1.0, part))
 	if has_method("_suivre_" + attaque):
 		call("_suivre_" + attaque, part, delta)
 
@@ -110,9 +114,19 @@ func annoncer_la_zone(attaque: String) -> bool:
 	if sol != Vector3.INF:
 		_vise = Vector3(sol.x, _vise.y, sol.z)
 	_plan = sorcier.terrain.prevoir(zones(attaque, _vise))
+	if _plan.dalle is DalleEnMorceaux:
+		allumer(_plan.dalle, _plan.numeros, 0.4)
+		return true
 	var image := dessiner(Dalle.nappe(_plan.morceaux(), AU_SOL), Color(couleur("rouge"), 0.45))
 	image.global_transform = _plan.dalle.global_transform
 	return true
+
+
+## Ces morceaux de cette dalle s'éclairent, eux seuls : ils vont tomber. effacer_les_dessins() éteint.
+func allumer(dalle: DalleEnMorceaux, numeros: PackedInt32Array, force: float) -> void:
+	dalle.allumer(numeros, force)
+	if dalle not in _allumees:
+		_allumees.append(dalle)
 
 
 ## Le coup tombe : il blesse, puis le sol part. Le touché est jeté à côté, il ne tombe pas
@@ -242,6 +256,10 @@ func effacer_les_dessins() -> void:
 		if is_instance_valid(image):
 			image.queue_free()
 	_dessins.clear()
+	for dalle: DalleEnMorceaux in _allumees:
+		if is_instance_valid(dalle):
+			dalle.allumer(PackedInt32Array(), 0.0)
+	_allumees.clear()
 
 
 ## Le sol sous ce joueur, même s'il saute.
