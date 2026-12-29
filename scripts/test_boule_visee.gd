@@ -4,6 +4,7 @@ extends "res://scripts/test_sorts.gd"
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boule_visee.gd
 
+const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const BOULE := "boule_de_feu"
 
 var _arrivees: Array = []  # où chaque boule a éclaté
@@ -70,6 +71,28 @@ func _a_la_fin_de_la_preparation() -> void:
 	_regarder(90.0)
 	await _temps(2.5)
 	_verifier(_perdu(apres) == _pleine_force() and _perdu(avant) == 0, "le nouveau côté : %d, l'ancien : %d" % [_perdu(apres), _perdu(avant)])
+
+
+# Collé au héros, il ne couvre pas le sol, et les zones de danger se voient par-dessus.
+func _discret() -> void:
+	await _pret()
+	await _poser(Vector3(0.0, 0.0, 5.0), 90000)
+	_combat.lancer(BOULE)
+	await _temps(0.3)
+	var menace: MeshInstance3D = EffetsDanger.disque(_joueur, 2.0, Color.RED)
+	var dessous := _rond() != null
+	var fond := 1.0
+	var bord := INF
+	for zone: MeshInstance3D in (_rond().get_children() if _rond() != null else []):
+		dessous = dessous and zone.material_override.render_priority < menace.material_override.render_priority
+		if zone.name.begins_with("Lisere"):
+			var sommets: PackedVector3Array = zone.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			bord = sommets[2].y - sommets[1].y
+		else:
+			fond = zone.material_override.albedo_color.a
+	menace.free()
+	_verifier(fond <= 0.05 and bord <= 0.05, "de près : intérieur à %.0f %%, bord de %.0f cm" % [fond * 100.0, bord * 100.0])
+	_verifier(dessous, "il est dessiné sous les zones de danger")
 
 
 func _ennemi_clique() -> void:
@@ -148,6 +171,7 @@ func _le_rond() -> void:
 		_verifier(ecart < 1.0, "%s : elle éclate à %.2f m de son milieu, à %.1f m du héros" % [cas, ecart, _a_plat(ou - _joueur.global_position)])
 		if mur != null:
 			mur.free()
+	await _discret()
 	await _pret()
 	_combat.lancer(BOULE)
 	await _temps(0.3)

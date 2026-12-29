@@ -19,6 +19,11 @@ const VISEE := "camera"
 const MARGE := 0.4         # mètres entre la ligne et le bord d'un corps, pour le toucher
 const RAYON_ORDINAIRE := 0.4  # d'un squelette
 const ORANGE := Color(1.0, 0.5, 0.1)
+const FOND := 0.04         # presque transparent : de près, le rond couvre tout le sol
+const TRAIT := 0.6
+const TRAIT_PAR_M := 0.004 # le bord garde la même finesse à l'écran, de près ou de loin
+const TRAIT_MIN := 0.04
+const TRAIT_MAX := 0.12
 const REDESSIN_S := 0.05
 const SOL_M := 8.0         # hauteur où chercher le sol, au-dessus et au-dessous
 
@@ -168,8 +173,10 @@ func _dessiner(point: Vector3, rayon: float) -> void:
 	var bord := PackedVector3Array()
 	for i in 32:
 		bord.append(point + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 32.0) * rayon)
-	for zone in [EffetsDanger.disque(_ancre, rayon, Color(ORANGE, 0.13)), EffetsDanger.lisere(_ancre, bord, 0.12, Color(ORANGE, 0.6))]:
+	var trait_m := clampf(_joueur.global_position.distance_to(point) * TRAIT_PAR_M, TRAIT_MIN, TRAIT_MAX)
+	for zone in [EffetsDanger.disque(_ancre, rayon, Color(ORANGE, FOND)), EffetsDanger.lisere(_ancre, bord, trait_m, Color(ORANGE, TRAIT))]:
 		zone.remove_from_group("annonce_sol")  # pas une menace pour le héros
+		zone.material_override.render_priority = -1  # les vraies menaces se voient par-dessus
 
 
 func _effacer() -> void:
