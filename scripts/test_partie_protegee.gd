@@ -15,6 +15,9 @@ const LOIN := Vector3(268, 0, 0)  # au bord du monde, hors du terrain
 ## Là où la carte va changer (D467).
 const LIEUX := {"la maison": Vector3(26, 0, 159), "la gare": Vector3(114, 0, 54), "l'arène": Vector3(158, 0, 108)}
 
+const LIMITE_S := 280  # secondes de vraie horloge
+
+var _etape := "l'ouverture"
 var _auto: Node
 var _libre: Vector3  # plaine sans ennemi : retour_sur.gd éloigne le héros d'un ennemi à moins de 25 m
 
@@ -46,6 +49,20 @@ func _lancer() -> void:
 	_nettoyer()
 	print("\nBilan : %d / %d tests réussis" % [_nb - _echecs, _nb])
 	quit(1 if _echecs > 0 else 0)
+
+
+# Bloqué, il s'arrête tout seul et dit où il en était.
+func _process(_delta: float) -> bool:
+	if Time.get_ticks_msec() > LIMITE_S * 1000:
+		print("[ECHEC] bloqué plus de %d s, pendant : %s" % [LIMITE_S, _etape])
+		quit(1)
+		return true
+	return false
+
+
+func _titre(texte: String) -> void:
+	_etape = texte
+	print("\n-- %s --" % texte)
 
 
 func _nettoyer() -> void:
@@ -184,7 +201,7 @@ func _objets_montres() -> Array:
 # --- Les cas -------------------------------------------------------------------
 
 func _tester_rien_a_faire(bonne: Array) -> void:
-	print("\n-- La carte n'a pas changé --")
+	_titre("La carte n'a pas changé")
 	var dedans := _plancher(bonne)
 	await _rouvrir(bonne, dedans, [dedans + Vector3(0.6, 0, 0.6)])
 	_verifier(_pareil(_maison(), bonne), "la maison n'a pas bougé d'un millimètre")
@@ -193,7 +210,7 @@ func _tester_rien_a_faire(bonne: Array) -> void:
 
 
 func _tester_le_relief(bonne: Array, ecart: float, quoi: String) -> void:
-	print("\n-- Le sol a %s sous la maison --" % quoi)
+	_titre("Le sol a %s sous la maison" % quoi)
 	var vieille := _decalee(bonne, ecart)
 	var dedans := _plancher(vieille)
 	var avant := _copies()
@@ -209,7 +226,7 @@ func _tester_le_relief(bonne: Array, ecart: float, quoi: String) -> void:
 
 
 func _tester_le_lac() -> void:
-	print("\n-- L'eau est arrivée sous la maison --")
+	_titre("L'eau est arrivée sous la maison")
 	var noyee := _maison_a(LAC)
 	var dedans := _plancher(noyee)
 	await _rouvrir(noyee, dedans, [dedans + Vector3(0.6, 0, 0.6), _au_sol(LAC + Vector3(9, 0, 9))])
@@ -224,14 +241,14 @@ func _tester_le_lac() -> void:
 
 
 func _tester_sans_terrain(bonne: Array) -> void:
-	print("\n-- Pas de terrain pour en juger --")
+	_titre("Pas de terrain pour en juger")
 	var perdue := _maison_a(LOIN, 0.0)
 	await _rouvrir(perdue + bonne, _plancher(bonne))
 	_verifier(_pareil(_maison(), perdue + bonne), "rien ne change, rien n'est effacé")
 
 
 func _tester_le_heros(ou: String, place: Vector3) -> void:
-	print("\n-- Le héros enregistré : %s --" % ou)
+	_titre("Le héros enregistré : %s" % ou)
 	await _rouvrir([], place, [place + Vector3(1.0, 0.0, 0.0)])
 	_verifier(_heros_en_surete(), "il est au sec, au sol, hors des murs (%s)" % _joueur.global_position)
 	_verifier(_objets_montres().size() == 1 and _auto.au_sol.size() == 1 and _auto.au_sol[0]["position"][1] > PlaceDeCombat.NIVEAU_EAU,
