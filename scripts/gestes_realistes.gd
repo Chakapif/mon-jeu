@@ -116,6 +116,8 @@ static func _adapter(geste: Animation, repos: Dictionary, rapport: float, squele
 		anim.position_track_insert_key(place, t * etirement,
 			(places[racine].affine_inverse() if racine >= 0 else Transform3D.IDENTITY) * but)
 	anim.optimize(0.005, 0.005, 3)
+	if geste.has_meta("course"):
+		anim.set_meta("course", true)
 	return anim
 
 
