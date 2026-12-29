@@ -7,6 +7,7 @@ extends SceneTree
 ## d'essai : au-dessus d'une plate-forme, avec de vraies touches.
 
 const ARENE := Vector3(-180.0, 60.0, -180.0)
+const Chute := preload("res://scripts/degats_de_chute.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
 var _echecs := 0
@@ -80,14 +81,14 @@ func _au_sol() -> void:
 
 
 func _rate() -> void:
-	await _en_l_air(ARENE, 25.0)
+	await _en_l_air(ARENE, 16.0)
 	_regarder_en_bas()
 	var pv := _perso.obtenir_pv()
 	await _presser("objet_1")
 	_verifier(_plongeon.en_cours() and not _vol.actif(), "touche 1 en vol plané : la voile se ferme, il plonge")
 	var images := await _jusqu_au_choc()
 	_verifier(images > 0 and images < 70, "il touche le sol en %.1f s" % (images / 60.0))
-	_verifier(_chocs.size() == 1 and _chocs[0][1].is_empty() and _chocs[0][0] > 0.5, "personne dessous : choc dans le vide")
+	_verifier(_chocs.size() == 1 and _chocs[0][1].is_empty() and _chocs[0][0] > 0.3, "personne dessous : choc dans le vide")
 	_verifier("[plongeon] choc en (" in _journal(), "le journal garde le choc")
 	await _images(15)
 	var ici := _joueur.global_position
@@ -97,7 +98,12 @@ func _rate() -> void:
 	await _images(60)
 	Input.action_release("avancer")
 	_verifier(not _plongeon.en_cours() and _joueur.global_position.distance_to(ici) > 2.0, "puis il repart")
-	_verifier(_perso.obtenir_pv() == pv and absf(_joueur.knight.rotation.x) < 0.01, "sans s'être blessé en tombant, et debout")
+	_verifier(absf(_joueur.knight.rotation.x) < 0.01, "debout")
+	# La règle de la carte, comptée depuis le départ du plongeon (au mètre près).
+	var perdu := pv - _perso.obtenir_pv()
+	_verifier(perdu >= Chute.degats(14.5, pv) and perdu <= Chute.degats(16.5, pv) and perdu > 0,
+			"raté, sa chute le blesse comme toute autre : %d sur %d" % [perdu, pv])
+	_verifier("la chute lui coûte %d" % perdu in _journal(), "le journal le dit")
 
 
 func _sur_un_ennemi() -> void:
@@ -112,6 +118,9 @@ func _sur_un_ennemi() -> void:
 	_verifier(perte > 0.4, "qui perd %d %% de sa vie" % roundi(perte * 100.0))
 	await _images(25)
 	_verifier(not _plongeon.en_cours(), "réussi, il se relève aussitôt")
+	var perdu := _perso.obtenir_pv_max() - _perso.obtenir_pv()
+	var entiere := Chute.degats(20.0, _perso.obtenir_pv_max())
+	_verifier(perdu > 0 and perdu < entiere * 0.35, "l'ennemi amortit sa chute : %d au lieu de %d" % [perdu, entiere])
 	await _images(20)
 	_verifier(ennemi.global_position.distance_to(ARENE + Vector3(0.0, 0.0, 14.0)) > 1.5 or not ennemi.est_vivant(), "l'ennemi est repoussé")
 	ennemi.queue_free()
@@ -119,13 +128,16 @@ func _sur_un_ennemi() -> void:
 
 func _plus_haut_plus_fort() -> void:
 	var forces: Array = []
+	_perso.immortel = true  # de si haut, sans rebond, il en mourrait
 	for hauteur in [8.0, 18.0, 32.0]:
 		await _en_l_air(ARENE, hauteur)
 		_regarder_en_bas()
 		await _presser("objet_1")
 		await _jusqu_au_choc()
 		forces.append(_chocs[0][0])
+		_perso.restaurer_tout()
 		await _finir()
+	_perso.immortel = false
 	_verifier(forces[0] < forces[1] and forces[1] < forces[2] and forces[2] > 0.9, "de 8, 18 et 32 m : force %s" % [forces.map(func(f: float) -> float: return snappedf(f, 0.01))])
 
 
@@ -155,6 +167,7 @@ func _le_rebond() -> void:
 	_verifier(_vol.actif() and _vol._origine == "rebond", "l'épée brille, il saute : il rebondit")
 	var vide := await _sommet()
 	_verifier(_vol.etat == _vol.Etat.PLANE and vide > 6.0 and vide < (depuis - ARENE.y) * 0.6, "dans le vide : il remonte de %.0f m, et la voile se rouvre" % vide)
+	_verifier(_perso.obtenir_pv() == _perso.obtenir_pv_max(), "et cette chute de 28 m ne lui coûte rien")
 	_verifier("rebond n° 1" in _journal(), "le journal compte les rebonds")
 	_regarder_en_bas()
 	await _presser("objet_1")
@@ -179,6 +192,7 @@ func _le_rebond() -> void:
 
 
 func _trop_tot() -> void:
+	_perso.immortel = true
 	await _en_l_air(ARENE, 28.0)
 	_regarder_en_bas()
 	await _presser("objet_1")
@@ -189,7 +203,9 @@ func _trop_tot() -> void:
 	await _jusqu_au_choc()
 	await _images(12)
 	_verifier(not _vol.actif() and _plongeon.en_cours(), "marteler la touche ne sert à rien : la première compte seule")
+	_verifier(_perso.obtenir_pv() == 1, "et de 28 m, sans rebond, la chute l'aurait tué")
 	await _finir()
+	_perso.immortel = false
 
 
 func _la_mort_en_route() -> void:
