@@ -83,8 +83,7 @@ func rapetisser(id: String, qui: Callable) -> void:
 		return
 	petite = true
 	_qui = qui
-	remove_from_group(GROUPE)
-	add_to_group(GROUPE_PETITES)
+	add_to_group(GROUPE_PETITES)  # et toujours dans GROUPE : c'est un combat de boss (combats_dynamiques.gd)
 	_fond = StyleBoxFlat.new()
 	_fond.bg_color = Color(0.05, 0.04, 0.04, 0.7)
 	_fond.set_border_width_all(1)
@@ -167,7 +166,7 @@ func _sur_visibilite() -> void:
 # textes qui se tiennent dessous.
 func _ranger(partie: CanvasLayer = null) -> void:
 	var barres := get_tree().get_nodes_in_group(GROUPE).filter(
-		func(barre: CanvasLayer) -> bool: return barre.visible and barre != partie)
+		func(barre: CanvasLayer) -> bool: return barre.visible and barre != partie and not barre.petite)
 	barres.sort_custom(func(a: CanvasLayer, b: CanvasLayer) -> bool: return a._rang < b._rang)
 	var haut := HAUT
 	for barre: CanvasLayer in barres:

@@ -49,8 +49,8 @@ func _lancer() -> void:
 	var volant: Node = get_first_node_in_group("dragon_combat")
 	var ciblage: Node = get_first_node_in_group("ciblage")
 	var barres: Array = [boss._barre, volant._barre]
-	_verifier(barres.all(func(b: CanvasLayer) -> bool: return b.petite and not b.is_in_group("barres_boss")),
-		"carte d'essai : les deux dragons ont une petite barre, plus de grande")
+	_verifier(barres.all(func(b: CanvasLayer) -> bool: return b.petite and b.is_in_group("barres_boss")),
+		"carte d'essai : les deux dragons ont une petite barre, et c'est toujours un combat de boss")
 	for noeud: Node in [boss, volant, volant.get_parent().get_node("Attaques")]:
 		noeud.process_mode = Node.PROCESS_MODE_DISABLED  # seules les barres sont jugées
 	barres[0].process_mode = Node.PROCESS_MODE_ALWAYS
@@ -59,6 +59,9 @@ func _lancer() -> void:
 	barres[1].visible = true
 	var butin: Node = root.find_child("ButinJoueur", true, false)
 	butin.message("Potion")
+	await _images(3)
+	_verifier(butin._messages.get_global_rect().position.y < 190.0 and load("res://scripts/combats_dynamiques.gd").combat_de_boss(self),
+		"plus de place perdue dessous : les messages remontent (%d)" % butin._messages.get_global_rect().position.y)
 	for taille: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1017), Vector2i(1920, 1080), Vector2i(1280, 960)]:
 		root.size = taille
 		for vise: bool in [false, true]:
