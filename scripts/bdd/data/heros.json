@@ -10,8 +10,13 @@
 		"echelle_objets": 0.7,
 		"echelle_tete": 0.35,
 		"portee_outils": 0.66,
-		"outils_a_deux_mains": ["Pioche"],
-		"entre_les_mains": 0.13,
+		"prises": {
+			"Pioche": {"gauche": [0.0, 0.13, 0.0], "penche": true},
+			"HacheBucheron": {"gauche": [0.0, 0.27, 0.0]},
+			"epee_deux_mains": {"gauche": [0.0, 0.25, 0.0]},
+			"lance": {"gauche": [0.0, 0.42, 0.0]},
+			"marteau": {"gauche": [0.0, 0.4, 0.0]}
+		},
 		"penche_max": 0.2,
 		"avance_bouclier": 0.13,
 		"paume": [0.09, 0.03],

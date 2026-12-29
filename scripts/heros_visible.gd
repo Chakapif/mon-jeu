@@ -32,9 +32,11 @@ const DOS_DEBOUT := 0.7
 ## La main du chevalier, sur le corps, quand l'outil frappe et quand il est levé (m).
 const OUTIL_BAS := 0.8
 const OUTIL_LEVE := 1.3
-## Écart entre les mains du chevalier : sur le même manche, puis chacune de son côté (m).
-const MAINS_JOINTES := 0.15
-const MAINS_ECARTEES := 0.35
+## Écart entre les mains du chevalier : sur la même arme, puis chacune de son côté (m).
+const MAINS_JOINTES := 0.6
+const MAINS_ECARTEES := 0.8
+## Le temps de passer d'une prise à l'autre : arme portée, en joue, sort (s).
+const FONDU_DES_PRISES := 0.12
 
 ## Seuls les tests le changent.
 static var chemin_fiches := "res://scripts/bdd/data/heros.json"
@@ -50,6 +52,8 @@ var _membres: Array = []          # [os du pivot, ses appuis]
 var _mains := {}    # "l"/"r" -> ce qui ne change pas d'une image à l'autre
 var _places := {}   # os du chevalier -> sa place sur le corps visible
 var _serrees := {}  # "l"/"r" -> la main tient quelque chose
+var _etats := {"repos": 0.0, "visee": 0.0, "sort": 0.0}  # AnimationChevalier.etat_de_l_arme(), adouci
+var _animations: Node
 
 
 ## Habille [param chevalier] du rôdeur. Système éteint, ou modèle introuvable : il
@@ -165,7 +169,7 @@ func _passer_en_dernier() -> void:
 	pilote.move_child(self, -1)
 
 
-func _process_modification_with_delta(_delta: float) -> void:
+func _process_modification_with_delta(delta: float) -> void:
 	var pilote := get_skeleton()
 	if pilote == null or _corps == null:
 		return
@@ -176,15 +180,18 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var droite := pilote.get_bone_global_pose(_mains["r"]["prise"])
 	var gauche := pilote.get_bone_global_pose(_mains["l"]["prise"])
 	var outil := _tenu(pilote, "handslot.r")
-	var a_deux_mains: bool = outil != null and String(outil.name) in _fiche["outils_a_deux_mains"]
-	if a_deux_mains:
+	var prise := _prise(outil)
+	if prise.get("penche", false):
 		_se_pencher(droite.origin.y / _echelle)
 	_placer(pilote, "chest", _corps.find_bone("chest"), _fiche["echelle_objets"])
 	_placer(pilote, "head", _corps.find_bone("head"), _fiche["echelle_tete"])
+	_suivre_les_etats(delta)
+	for etat: String in _etats:
+		if prise.has(etat) and _etats[etat] > 0.0:
+			_porter(pilote, prise[etat], smoothstep(0.0, 1.0, _etats[etat]))
 	_placer_la_main(pilote, "r")
-	if a_deux_mains:
-		_tenir_a_deux_mains(pilote, droite.origin.distance_to(gauche.origin))
-	_placer_la_main(pilote, "l")
+	var aide := _tenir_a_deux_mains(pilote, outil, prise, droite.origin.distance_to(gauche.origin))
+	_placer_la_main(pilote, "l", aide > 0.5)
 
 
 # Debout, accroupi, en roulade, couché ou en l'air : le point le plus bas des deux
@@ -302,15 +309,57 @@ func _dans_la_paume(pilote: Skeleton3D, cote: String) -> Transform3D:
 		main.origin * _echelle + main.basis * creux)
 
 
-func _placer_la_main(pilote: Skeleton3D, cote: String) -> void:
+func _placer_la_main(pilote: Skeleton3D, cote: String, serree := false) -> void:
 	var objet := _tenu(pilote, "handslot." + cote)
 	var place := _dans_la_paume(pilote, cote)
 	if objet != null and String(objet.name).containsn("bouclier"):
 		# Le bras derrière lui, au lieu de le traverser.
 		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
 	_poser_os(pilote, "handslot." + cote, place)
-	if (objet != null) != _serrees.get(cote, false):
-		_plier_les_doigts(cote, objet != null)
+	var tient := objet != null or serree
+	if tient != _serrees.get(cote, false):
+		_plier_les_doigts(cote, tient)
+
+
+# Comment il tient [param arme] (« prises » de heros.json), {} : comme le chevalier. Un
+# outil est cherché par son nom, une arme par son modèle, le même pour celle du Néant.
+func _prise(arme: BoneAttachment3D) -> Dictionary:
+	if arme == null:
+		return {}
+	var modele := arme.get_child(0).scene_file_path.get_file().get_basename().trim_suffix("_neant")
+	return _fiche["prises"].get(String(arme.name), _fiche["prises"].get(modele, {}))
+
+
+func _suivre_les_etats(delta: float) -> void:
+	if not is_instance_valid(_animations):
+		var parent := get_parent()
+		while parent != null and _animations == null:
+			_animations = parent.get_node_or_null("ArbreAnimation")
+			parent = parent.get_parent()
+		if _animations == null:
+			return
+	var voulus: Dictionary = _animations.etat_de_l_arme()
+	for etat: String in _etats:
+		_etats[etat] = move_toward(_etats[etat], voulus[etat], delta / FONDU_DES_PRISES)
+
+
+# La main droite va à sa place, l'arme se redresse avec le poignet : [param part] de 0 (la
+# pose du chevalier) à 1. "main" : depuis l'épaule droite ; "vers" : où pointe le manche.
+func _porter(pilote: Skeleton3D, fiche: Dictionary, part: float) -> void:
+	var os: int = _mains["r"]["corps"]
+	if fiche.has("vers"):
+		var manche := _dans_la_paume(pilote, "r").basis.y.normalized()
+		var tour := Quaternion(manche, _vecteur(fiche["vers"]).normalized())
+		_tourner(os, Basis(Quaternion.IDENTITY.slerp(tour, part)) * _corps.get_bone_global_pose(os).basis)
+	if fiche.has("main"):
+		var epaule := _corps.get_bone_global_pose(_corps.find_bone("upperarm.r")).origin * _echelle
+		# Un peu du balancement du bras reste : la main n'est pas clouée.
+		_tendre_la_main(pilote, "r", _dans_la_paume(pilote, "r").origin.lerp(
+			epaule + _vecteur(fiche["main"]), part * (1.0 - float(fiche.get("balance", 0.0)))))
+
+
+static func _vecteur(nombres: Array) -> Vector3:
+	return Vector3(nombres[0], nombres[1], nombres[2])
 
 
 # Ses épaules sont plus hautes que celles du chevalier : sans se pencher, il
@@ -322,13 +371,26 @@ func _se_pencher(hauteur: float) -> void:
 		_lever(_corps.find_bone("spine"), main, -minf(main.y - hauteur, float(_fiche["penche_max"])), part)
 
 
-# La main gauche va sur le manche, devant la droite, quand celles du chevalier se
-# rejoignent ([param ecart] entre elles, en mètres).
-func _tenir_a_deux_mains(pilote: Skeleton3D, ecart: float) -> void:
-	var droite: Transform3D = _places["handslot.r"]
-	var sur_le_manche := droite.origin + droite.basis.y.normalized() * float(_fiche["entre_les_mains"])
-	_tendre_la_main(pilote, "l", _dans_la_paume(pilote, "l").origin.lerp(sur_le_manche,
-		1.0 - smoothstep(MAINS_JOINTES, MAINS_ECARTEES, ecart)))
+# La main gauche aide la droite tant que celles du chevalier sont proches ([param ecart]
+# entre elles, en mètres). Renvoie 1 quand elle tient [param arme], 0 quand elle est libre.
+func _tenir_a_deux_mains(pilote: Skeleton3D, arme: BoneAttachment3D, prise: Dictionary, ecart: float) -> float:
+	var part := 1.0 - smoothstep(MAINS_JOINTES, MAINS_ECARTEES, ecart)
+	if part <= 0.0 or not prise.has("gauche"):
+		return 0.0
+	var ici := (_places["handslot.r"] as Transform3D).orthonormalized()
+	ici.basis *= (arme.get_child(0) as Node3D).basis.orthonormalized()
+	if prise.has("paume"):
+		_tourner_la_paume("l", ici.basis * _vecteur(prise["paume"]), part)
+	_tendre_la_main(pilote, "l", _dans_la_paume(pilote, "l").origin.lerp(ici * _vecteur(prise["gauche"]), part))
+	return part
+
+
+# Tourne le poignet autour de l'avant-bras : le creux de la main regarde vers [param voulu].
+func _tourner_la_paume(cote: String, voulu: Vector3, part: float) -> void:
+	var main := _corps.get_bone_global_pose(_mains[cote]["corps"])
+	var axe := _corps.get_bone_global_pose(_corps.find_bone("lowerarm." + cote)).origin.direction_to(main.origin)
+	var creux: Vector3 = -(main.basis * _mains[cote]["ecart"]).z
+	_tourner(_mains[cote]["corps"], Basis(axe, creux.slide(axe).signed_angle_to(voulu.slide(axe), axe) * part) * main.basis)
 
 
 # Plie le bras pour que le creux de la main arrive en [param vise]. TwoBoneIK3D
