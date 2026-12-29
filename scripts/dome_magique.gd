@@ -316,6 +316,10 @@ func _part_a_la_hauteur(hauteur: float) -> float:
 # Un quart de dôme. Rend ses triangles, pour la limite du joueur.
 func _construire_pan(i: int, bruit: Texture2D) -> PackedVector3Array:
 	var azimut := _azimut(i)
+	# Il s'arrête à mi-chemin des deux tours voisines : ni trou ni recouvrement, même si
+	# les quatre tours ne sont pas à angle droit.
+	var gauche := wrapf(azimut - _azimut((i + 3) % 4), 0.0, TAU) / 2.0
+	var droite := wrapf(_azimut((i + 1) % 4) - azimut, 0.0, TAU) / 2.0
 	var outil := SurfaceTool.new()
 	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var hauteur := float(reglages["forme"]["hauteur_m"])
@@ -326,7 +330,7 @@ func _construire_pan(i: int, bruit: Texture2D) -> PackedVector3Array:
 			var u := 2.0 * c / COLONNES - 1.0
 			outil.set_uv(Vector2(u, part))
 			outil.set_uv2(Vector2(u * demi, part * (hauteur + demi)))
-			outil.add_vertex(_point(azimut + u * PI / 4.0, part))
+			outil.add_vertex(_point(azimut + u * (gauche if u < 0.0 else droite), part))
 	for r in RANGS:
 		for c in COLONNES:
 			var a := r * (COLONNES + 1) + c

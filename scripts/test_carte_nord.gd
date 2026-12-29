@@ -49,6 +49,7 @@ func _lancer() -> void:
 	_controler_les_reglages(systemes_essai)
 	_controler_les_places(carte)
 	_controler_l_horizon(carte)
+	_controler_le_dome("nord")
 	await _controler_la_harde(carte)
 	await _controler_les_chemins(carte)
 	await _controler_les_autres_cartes()
@@ -111,6 +112,20 @@ func _controler_l_horizon(carte: Node) -> void:
 			if Monde.hauteur("nord", p.x, p.z) > p.y:
 				cache += 1
 		_verifier(cache == 0, "du départ, on voit « %s », à %.0f m" % [l["nom"], oeil.distance_to(but)])
+
+
+# Deux pans voisins se touchent du pied au sommet : ni trou dans le ciel, ni passage pour le héros.
+func _controler_le_dome(carte: String) -> void:
+	for dome in get_nodes_in_group("dome_magique"):
+		var bords: Array[PackedVector3Array] = []
+		for nom: String in dome.COTES:
+			bords.append(dome.get_node("Pan" + nom).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
+		var pire := 0.0
+		for i in 4:
+			for r: int in dome.RANGS + 1:
+				var debut_de_rang: int = r * (dome.COLONNES + 1)
+				pire = maxf(pire, bords[i][debut_de_rang + dome.COLONNES].distance_to(bords[(i + 1) % 4][debut_de_rang]))
+		_verifier(pire < 0.05, "%s : le dôme est fermé (écart au plus entre deux pans : %.2f m)" % [carte, pire])
 
 
 func _controler_la_harde(carte: Node) -> void:
@@ -200,6 +215,7 @@ func _controler_les_autres_cartes() -> void:
 			if absf(poste["position"].x) > 250.0 or absf(poste["position"].z) > 250.0:
 				garde += 1
 		_verifier(garde == 0, "%s : aucun ennemi du Nord" % nom)
+		_controler_le_dome(nom)
 		var memes := true
 		for fichier: String in ["ambiance", "evenements_manche", "construction"]:
 			var chemin := "res://scripts/bdd/data/%s.json" % fichier
