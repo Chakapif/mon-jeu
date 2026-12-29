@@ -111,7 +111,6 @@ func _les_oranges() -> void:
 	print("\n-- Les objets orange --")
 	var possibles := Butin.lignes("boss").map(func(l: Dictionary) -> String: return l["objet"])
 	_verifier(possibles.size() == 14, "%d objets possibles" % possibles.size())
-	# La cape et la robe donnent leur bonus quelle que soit leur couleur : c'est la règle.
 	var sans_effet := []
 	var pas_mieux := []
 	for id: String in possibles:
@@ -121,8 +120,7 @@ func _les_oranges() -> void:
 		if orange <= _ce_que_donne(id):
 			pas_mieux.append(id)
 	_verifier(sans_effet.is_empty(), "chacun existe en orange avec son bonus %s" % [sans_effet])
-	pas_mieux.sort()
-	_verifier(pas_mieux == ["cape_elfe", "robe_magicien"], "et donne plus qu'en blanc, sauf les deux tenues au bonus fixe %s" % [pas_mieux])
+	_verifier(pas_mieux.is_empty(), "et donne plus qu'en blanc, cape et robe comprises %s" % [pas_mieux])
 
 
 # Dégâts, protection et bonus réunis : un nombre qui ne sert qu'à comparer deux couleurs.
