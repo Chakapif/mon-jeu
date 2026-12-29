@@ -49,6 +49,7 @@ func _lancer() -> void:
 	var carte := await _ouvrir("essai")
 	var mur: Node = carte.get_node("Essais/Muraille")
 	var r: Dictionary = mur.reglages
+	_verifier(carte.scene_file_path == Cartes.CARTES["essai"]["scene"], "le nœud Muraille de la carte d'essai est là")
 	_verifier(mur.pieces.has("muraille_pan_a") and mur.pieces["muraille_coin"].size() == 4
 		and mur.pieces["muraille_tour"].size() > 25, "%d tours, 4 coins" % mur.pieces["muraille_tour"].size())
 
@@ -62,6 +63,13 @@ func _lancer() -> void:
 				var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(depart, depart + sens * 40.0, 1 | 2 | 4))
 				trous += int(touche.is_empty())
 		_verifier(trous == 0, "vers %s : aucun trou, de 3 à 60 m de haut" % sens)
+
+	var restes := 0
+	for x in range(-245, 246, 5):
+		for z in range(-245, 246, 5):
+			if maxf(absf(x), absf(z)) > float(r["ligne"]) + float(r["epaisseur"]) / 2.0:
+				restes += int(not is_nan(_hauteur(carte, x, z)))
+	_verifier(restes == 0, "derrière le mur, rien où tenir debout (%d endroits)" % restes)
 
 	print("\n-- Le sol --")
 	_verifier(_hauteur(carte, 0.0, -198.0) < 1.5 and _hauteur(carte, -198.0, 60.0) < 1.5, "la montagne du bord est rabotée")

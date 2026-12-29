@@ -26,7 +26,8 @@ const HAUT_BLOCAGE := 80.0
 ## Le sens de chaque côté : l'intérieur de la carte vers +Z de la pièce.
 const COTES := {"nord": 0.0, "sud": PI, "ouest": PI / 2.0, "est": -PI / 2.0}
 
-@export var carte: NodePath = ^"../.."
+## La carte à entourer. Vide : la scène où ce nœud est posé.
+@export var carte: NodePath
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 var pieces := {}  # pièce -> [Transform3D]
@@ -39,7 +40,7 @@ var _cote := 0
 func _ready() -> void:
 	if not Catalogue.systeme_actif(SYSTEME):
 		return
-	var racine := get_node(carte)
+	var racine := owner if carte.is_empty() else get_node(carte)
 	_changer_le_sol(racine)
 	for nom: String in DECORS:
 		if racine.has_node(nom):
@@ -190,7 +191,8 @@ func _matiere(nom: String) -> ShaderMaterial:
 
 
 # Un mur plein de chaque côté, jusqu'en haut ; il remplace les quatre murs
-# invisibles d'avant, 40 m plus loin.
+# invisibles d'avant, 40 m plus loin. Derrière lui le sol se voit, mais il n'est plus
+# solide : qui passerait par-dessus tombe, et hors_carte.gd le ramène.
 func _bloquer(anciens: StaticBody3D) -> void:
 	var ligne := float(reglages["ligne"])
 	for cote: String in COTES:

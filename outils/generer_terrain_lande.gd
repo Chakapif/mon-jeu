@@ -9,7 +9,8 @@ const Muraille := preload("res://scripts/muraille.gd")
 
 
 func _initialize() -> void:
-	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Muraille.CHEMIN_REGLAGES))["relief"]
+	var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Muraille.CHEMIN_REGLAGES))
+	var r: Dictionary = reglages["relief"]
 	var tableaux: Array = (load("res://scenes/terrain_mesh.res") as ArrayMesh).surface_get_arrays(0)
 	var points: PackedVector3Array = tableaux[Mesh.ARRAY_VERTEX]
 	var couleurs: PackedColorArray = tableaux[Mesh.ARRAY_COLOR]
@@ -46,10 +47,24 @@ func _initialize() -> void:
 	var sol := TerrainLib.make_terrain_mesh(hauteurs, couleurs, normales)
 	var collision := TerrainLib.make_collision(hauteurs)
 	var ecart := TerrainLib.ecart_collision_maillage(collision, sol)
+	collision.set_faces(_dans_la_muraille(collision.get_faces(), reglages["ligne"]))
 	print("%d points changés sur %d, collision à %.4f m du sol" % [changes, points.size(), ecart])
 	var erreurs := ResourceSaver.save(sol, Muraille.SOL, ResourceSaver.FLAG_COMPRESS) \
 		+ ResourceSaver.save(collision, Muraille.COLLISION, ResourceSaver.FLAG_COMPRESS)
 	quit(1 if erreurs != OK or ecart > 0.01 else 0)
+
+
+# Rien de solide derrière le mur : qui y passerait doit tomber, pas y rester debout.
+# Le sol s'arrête sous le mur lui-même, sans trou à son pied.
+func _dans_la_muraille(faces: PackedVector3Array, ligne: float) -> PackedVector3Array:
+	var gardees := PackedVector3Array()
+	for i in range(0, faces.size(), 3):
+		var pres := INF
+		for k in 3:
+			pres = minf(pres, maxf(absf(faces[i + k].x), absf(faces[i + k].z)))
+		if pres < ligne - 1.0:
+			gardees.append_array(faces.slice(i, i + 3))
+	return gardees
 
 
 func _distance(p: Vector2, ligne: Array) -> float:
