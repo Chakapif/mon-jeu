@@ -411,6 +411,17 @@ func _coupee() -> void:
 	_verifier(_pv(e) == pv and e.est_vivant() and not e.gestes.any(func(g: Node) -> bool: return g.name == "Prise")
 		and not combat.met_a_mort(), "il vit, il est relâché")
 	_verifier(combat.recharge_restante("mise_a_mort") == 0.0, "elle est rendue")
+	var barre: CanvasLayer = load("res://scripts/barre_boss.gd").new()  # un boss est là : le dash n'y coupe plus un coup
+	root.add_child(barre)
+	barre.visible = true
+	e = await _face(0.15)
+	_banc.appuyer("coup_puissant")
+	await _banc.secondes(0.2)
+	_verifier(combat.met_a_mort() and _banc.appuyer("dash") and not combat.met_a_mort() and combat.recharge_restante("dash") > 0.0,
+		"près d'un boss aussi, tout de suite")
+	await _banc.secondes(0.5)
+	_verifier(e.est_vivant(), "et il vit")
+	barre.free()
 	print("-- Le héros meurt en plein geste --")
 	e = await _face(0.15)
 	_banc.appuyer("coup_puissant")

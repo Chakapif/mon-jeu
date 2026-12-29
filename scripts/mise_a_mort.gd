@@ -132,7 +132,7 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	_prise = Prise.new()
 	_prise.name = "Prise"
 	# Le geste vient de partir : son délai n'est pas encore compté dans combat_joueur.gd.
-	_prise.reste = float(CombatsDynamiques.presser(capacite).get("delai_impact", 0.0)) + MARGE
+	_prise.reste = float(CombatsDynamiques.presser(capacite, get_tree()).get("delai_impact", 0.0)) + MARGE
 	_proie.add_child(_prise)
 	_proie.gestes.push_front(_prise)
 	commencee.emit(_proie)
