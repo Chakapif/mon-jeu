@@ -6,21 +6,13 @@ render_mode specular_disabled, shadows_disabled;
 
 uniform sampler2D couleur : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec3 teinte : source_color = vec3(0.5);
 uniform float carreau_m = 18.0;     // 0 : la pierre garde ses propres coordonnées
 uniform float force_relief = 1.0;
 uniform float bancs = 0.0;          // les couches claires et sombres du grès
 uniform float portee_m = 260.0;     // à cette distance, la poussière en a mangé les deux tiers
 uniform float pied_m = 9.0;         // elle est plus épaisse au ras du sol
-// Comme dans ciel.gdshader.
-uniform vec3 haut : source_color = vec3(0.2, 0.2, 0.22);
-uniform vec3 horizon : source_color = vec3(0.5, 0.45, 0.38);
-uniform vec3 nuage : source_color = vec3(0.3, 0.27, 0.23);
-uniform vec3 astre : source_color = vec3(1.0, 0.95, 0.85);
-uniform vec3 vers_astre = vec3(0.0, 0.2, 1.0);
-uniform float halo = 0.6;
-uniform float couvert = 0.7;
+#include "ciel.gdshaderinc"
 
 varying vec3 ici;    // dans le modèle, en mètres
 varying vec3 pan;    // la normale du modèle
@@ -56,14 +48,8 @@ void fragment() {
 	ALBEDO = pierre * teinte;
 	ROUGHNESS = 1.0;
 
-	vec3 d = normalize(monde - CAMERA_POSITION_WORLD);
-	float h = max(d.y, 0.0);
-	float s = max(dot(d, vers_astre), 0.0);
-	vec3 ciel = mix(horizon, haut, pow(smoothstep(0.0, 0.75, h), 0.65));
-	ciel = mix(ciel, nuage + astre * pow(s, 3.0) * 0.28 * halo, 1.1 * couvert * smoothstep(0.0, 0.14, h));
-	ciel += astre * (0.30 * pow(s, 5.0) + 0.55 * pow(s, 40.0)) * halo * 0.8;
-	ciel *= mix(0.80, 0.92, s);  // jamais plus clair que le ciel derrière elle
+	vec3 ciel = ciel_vers(normalize(monde - CAMERA_POSITION_WORLD), TIME);
 	float loin = 1.0 - exp(-length(VERTEX) / portee_m);
 	float ras = exp(-max(monde.y, 0.0) / pied_m) * smoothstep(60.0, 180.0, length(VERTEX));
-	FOG = vec4(ciel, clamp(loin + (1.0 - loin) * 0.7 * ras, 0.0, 0.94));
+	FOG = vec4(mix(ciel, horizon, 0.6 * ras), clamp(loin + (1.0 - loin) * 0.7 * ras, 0.0, 0.94));
 }

@@ -263,18 +263,9 @@ func _poser_l_astre() -> void:
 
 
 func _poser_la_coupole() -> void:
-	var fiche: Dictionary = _v["ciel"]
 	var habit := ShaderMaterial.new()
 	habit.shader = COUPOLE
-	habit.set_shader_parameter("bruit", BRUIT)
-	for nom: String in ["haut", "horizon", "nuage", "mur", "mur_clair", "astre"]:
-		habit.set_shader_parameter(nom, Color(str(fiche[nom])))
-	for nom: String in ["astre_force", "astre_deg", "halo", "couvert", "force_etoiles", "mur_haut", "mur_large"]:
-		habit.set_shader_parameter(nom, float(fiche[nom]))
-	if float(fiche["force_etoiles"]) > 0.0:
-		habit.set_shader_parameter("etoiles", load("res://assets/ciel/etoiles.webp"))
-	habit.set_shader_parameter("vers_astre", _vers_l_astre())
-	habit.set_shader_parameter("vers_mur", Ambiance.direction(float(fiche["mur_azimut_deg"]), 0.0))
+	_regler_le_ciel(habit)
 	var forme := SphereMesh.new()
 	forme.radius = float(_r["vue_m"]) * 0.93
 	forme.height = forme.radius * 2.0
@@ -288,6 +279,20 @@ func _poser_la_coupole() -> void:
 	_coupole.extra_cull_margin = 16384.0  # elle suit la caméra dans son shader
 	_coupole.sorting_offset = -10000.0    # derrière tout ce qui est transparent
 	add_child(_coupole)
+
+
+# Les réglages de ciel.gdshaderinc.
+func _regler_le_ciel(habit: ShaderMaterial) -> void:
+	var fiche: Dictionary = _v["ciel"]
+	habit.set_shader_parameter("bruit", BRUIT)
+	for nom: String in ["haut", "horizon", "nuage", "mur", "mur_clair", "astre"]:
+		habit.set_shader_parameter(nom, Color(str(fiche[nom])))
+	for nom: String in ["astre_force", "astre_deg", "halo", "couvert", "force_etoiles", "mur_haut", "mur_large"]:
+		habit.set_shader_parameter(nom, float(fiche[nom]))
+	if float(fiche["force_etoiles"]) > 0.0:
+		habit.set_shader_parameter("etoiles", load("res://assets/ciel/etoiles.webp"))
+	habit.set_shader_parameter("vers_astre", _vers_l_astre())
+	habit.set_shader_parameter("vers_mur", Ambiance.direction(float(fiche["mur_azimut_deg"]), 0.0))
 
 
 # --- Le sable ---------------------------------------------------------------------------
@@ -448,14 +453,11 @@ func _vieillir(ruine: Node3D) -> void:
 func _habit_lointain(couleur: Texture2D, relief: Texture2D, teinte: Color) -> ShaderMaterial:
 	var habit := ShaderMaterial.new()
 	habit.shader = LOINTAIN
-	habit.set_shader_parameter("bruit", BRUIT)
+	_regler_le_ciel(habit)
+	habit.set_shader_parameter("astre_force", 0.0)  # le soleil lui-même ne se voit pas à travers
+	habit.set_shader_parameter("force_etoiles", 0.0)
 	habit.set_shader_parameter("couleur", couleur)
 	habit.set_shader_parameter("relief", relief)
 	habit.set_shader_parameter("teinte", teinte)
-	for nom: String in ["haut", "horizon", "nuage", "astre"]:
-		habit.set_shader_parameter(nom, Color(str(_v["ciel"][nom])))
-	for nom: String in ["halo", "couvert"]:
-		habit.set_shader_parameter(nom, float(_v["ciel"][nom]))
-	habit.set_shader_parameter("vers_astre", _vers_l_astre())
 	_habits_lointains.append(habit)
 	return habit
