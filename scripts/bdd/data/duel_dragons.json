@@ -37,8 +37,8 @@
 		"encore_apres_s": 1.2
 	},
 
-	"_cadence": "Il ferme, elle attaque, ils frappent ensemble, et ça recommence, sans pause : dès que son piqué a touché Cethiel, il ferme déjà pendant que le joueur la frappe. « fermer_s » : ce qu'elle attend après le début du mur. « attaque_max_s » : sans attaque possible, elle s'approche jusque-là.",
-	"cadence": { "fermer_s": 1.6, "attaque_max_s": 4.0 },
+	"_cadence": "Il ferme, elle attaque, ils frappent ensemble, et ça recommence, sans pause : dès que son piqué a touché Cethiel, il ferme déjà pendant que le joueur la frappe. « fermer_s » : ce qu'elle attend après le début du mur. « attaque_max_s » : sans attaque possible, elle s'approche jusque-là. « attend_s » : après un coup à deux, le combat n'attend pas plus que ça Vorndrak encore au sol.",
+	"cadence": { "fermer_s": 1.6, "attaque_max_s": 4.0, "attend_s": 1.0 },
 
 	"_choix": "Comment Cethiel choisit : distance au bord de son corps et place du joueur. « poche_part » : en dessous, le joueur est dans une petite poche. Un joueur qui reste collé à elle : après « percee_apres » attaques au contact, elle charge à travers le terrain (« percee_min_m » à « percee_max_m »), de préférence sur lui et dans un feu, qu'elle perce. Il faut la suivre. 0 : jamais.",
 	"choix": { "contact_m": 3.0, "loin_m": 13.0, "poche_part": 0.3, "part_du_souffle": 0.85, "percee_apres": 2, "percee_min_m": 14.0, "percee_max_m": 26.0 },

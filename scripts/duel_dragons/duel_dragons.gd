@@ -60,6 +60,7 @@ var point_du_pique: Variant = null
 var _griffes := Griffes.new()
 var _depuis := 0.0            # depuis le début du temps en cours
 var _lancee := false          # l'attaque ou le coup à deux de ce temps est parti
+var _attend := 0.0            # secondes où elle est libre et lui encore au sol
 var _encore := false          # le second mur de ce temps est décidé
 var _derniere := {}           # usage -> la dernière attaque choisie
 var _prevu: Array = []        # [heure, Callable] : la suite du coup à deux
@@ -250,6 +251,7 @@ func _passer(suivant: Temps) -> void:
 	_depuis = 0.0
 	_lancee = false
 	_encore = false
+	_attend = 0.0
 	_combo = ""
 	_prevu.clear()
 	temps_commence.emit(Temps.keys()[temps])
@@ -280,8 +282,13 @@ func _diriger(delta: float) -> void:
 			if not _lancee:
 				_lancee = true
 				_frapper_ensemble()
-			elif _prevu.is_empty() and _cethiel_libre() and _vorndrak_libre():
-				_passer(Temps.FERMER)
+			elif not _prevu.is_empty() or not _cethiel_libre():
+				_attend = 0.0
+			else:
+				# Cloué par elle, il peut rester longtemps au sol : le combat ne l'attend pas.
+				_attend += delta
+				if _vorndrak_libre() or _attend >= float(reglages["cadence"]["attend_s"]):
+					_passer(Temps.FERMER)
 		Temps.DISPUTE:
 			if _depuis >= float(reglages["dispute"]["duree_s"]) and _prevu.is_empty() \
 					and cethiel.phase in [cethiel.Phase.PAUSE, cethiel.Phase.DISPUTE]:
