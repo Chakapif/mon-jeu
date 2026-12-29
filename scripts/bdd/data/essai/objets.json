@@ -14,6 +14,7 @@
 	},
 	{ "id": "hache", "degats": 10 },
 	{ "id": "dague", "degats": 10 },
+	{ "id": "bombe_choc", "description": "Projette en l'air les ennemis tout autour, puis les laisse à terre. Contre un mur, ils se font plus mal." },
 	{ "id": "baton", "degats": 10 },
 	{ "id": "hache_bucheron", "rotation_degres": [0, 150, 0] },
 	{ "id": "bouclier_rond", "armure": 38 },

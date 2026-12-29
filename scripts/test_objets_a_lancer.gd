@@ -509,12 +509,15 @@ func _choc() -> void:
 	await _images(5)
 	var avant: Array = cotes.map(func(e: Node3D) -> float: return _a_plat(e.global_position, SOL + Vector3(0, 0, 10)))
 	await _lancer_sur("bombe_choc", centre)
-	await _secondes(0.6)
+	await _secondes(1.3)  # en l'air, puis à terre : test_mise_a_terre.gd
 	var apres: Array = cotes.map(func(e: Node3D) -> float: return _a_plat(e.global_position, SOL + Vector3(0, 0, 10)))
 	_verifier(range(4).all(func(i: int) -> bool: return apres[i] - avant[i] > 5.0),
 		"projetés tout autour : %s m du centre" % [apres.map(func(d: float) -> float: return snappedf(d, 0.1))])
 	_verifier(centre.global_position.z > SOL.z + 13.0, "celui du centre part dans le sens du lancer")
-	_verifier(centre.personnage.obtenir_pv() == VIE and _donnees.personnage.obtenir_pv() == 1000, "aucun dégât")
+	var perdu: int = VIE - centre.personnage.obtenir_pv()
+	_verifier(perdu > 0 and perdu < EffetObjet.degats(_donnees.personnage, Catalogue.obtenir_objet("bombe_feu")["lancer"]),
+		"un peu de mal, bien moins que la bombe de feu (%d)" % perdu)
+	_verifier(_donnees.personnage.obtenir_pv() == 1000, "rien pour le joueur")
 
 
 func _givre() -> void:

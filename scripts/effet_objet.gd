@@ -7,6 +7,7 @@ extends RefCounted
 ## pour un boss et baisse l'effet s'il se répète. Seuls les ennemis sont touchés.
 
 const Explosion := preload("res://scripts/explosion.gd")
+const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
@@ -34,6 +35,8 @@ static func appliquer(monde: Node3D, lancer: Dictionary, coup: int, point: Vecto
 		for blesse in blesses:
 			touches.append([blesse[0], blesse[2], blesse[1]])
 		return touches
+	if lancer["effet"] == "repousser" and MiseATerre.actif():
+		return _projeter_autour(monde, lancer, point, depuis)
 	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):
 		if _controler(ennemi, lancer, point, depuis):
 			touches.append([ennemi, 0, Explosion.distance_au_corps(point, ennemi)])
@@ -90,6 +93,27 @@ static func _controler(ennemi: Node3D, lancer: Dictionary, point: Vector3, depui
 	if pris and ennemi.has_method("rejoindre"):
 		ennemi.rejoindre(POURSUITE)
 	return pris
+
+
+# Système « mise_a_terre » : chacun prend un peu de mal, puis part en l'air, d'autant plus
+# haut et plus loin qu'il était près du centre.
+static func _projeter_autour(monde: Node3D, lancer: Dictionary, point: Vector3, depuis: Vector3) -> Array:
+	var touches: Array = []
+	var heros: Personnage = monde.get_node("/root/Joueur").personnage
+	var coup := MiseATerre.degats(heros, Catalogue.reglages_controles()["a_terre"]["degats"])
+	for ennemi in dans_la_zone(monde, point, lancer["rayon"]):
+		var ecart := Explosion.distance_au_corps(point, ennemi)
+		var pris := Explosion.blesser(ennemi, coup, true, "", true)
+		var controles := ControlesEnnemi.de(ennemi)
+		if controles != null:
+			var sens := _a_plat(ennemi.global_position - point)
+			if sens.length() <= 0.1:  # en plein sur lui : il part dans le sens du lancer
+				sens = _a_plat(point - depuis)
+			controles.projeter(sens, lancer["metres"], 1.0 - clampf(ecart / float(lancer["rayon"]), 0.0, 1.0))
+			if ennemi.has_method("rejoindre"):
+				ennemi.rejoindre(POURSUITE)
+		touches.append([ennemi, pris, ecart])
+	return touches
 
 
 static func _a_plat(v: Vector3) -> Vector3:
