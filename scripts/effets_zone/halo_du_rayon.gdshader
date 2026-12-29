@@ -1,0 +1,28 @@
+// La lueur violette de l'air tout autour du rayon. Le même tuyau, plus large, vu de
+// l'intérieur : le cœur noir passe devant.
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_front, shadows_disabled, fog_disabled;
+#include "rayon.gdshaderinc"
+
+uniform vec3 magie : source_color = vec3(0.4, 0.2, 1.0);
+
+varying vec3 long_vue;
+varying float metres;
+
+void vertex() {
+	vec3 dehors;
+	vec3 long;
+	VERTEX = peau_du_rayon(UV, 1.75, dehors, long);
+	NORMAL = dehors;
+	metres = UV.y * distance(foyer, fin);
+	long_vue = normalize((MODELVIEW_MATRIX * vec4(long, 0.0)).xyz);
+}
+
+void fragment() {
+	vec3 regard = normalize(VIEW - long_vue * dot(VIEW, long_vue) + vec3(0.0001));
+	float face = clamp(abs(dot(NORMAL, regard)), 0.0, 1.0);
+	float n = texture(bruit, vec2(UV.x + TIME * 0.2, metres * 0.04 - TIME * 1.3)).r;
+	// Rien là où le tuyau s'évase, ni tout au front : on en verrait la forme.
+	float bouts = smoothstep(0.08, 0.34, UV.y) * smoothstep(0.0, 0.25, age / part_s - UV.y);
+	ALBEDO = magie * smoothstep(0.1, 1.0, face) * face * (0.3 + 0.6 * n) * ouverture(UV.y) * bouts;
+}

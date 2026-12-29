@@ -22,3 +22,4 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `polyhaven/ruines` | pierres, statue et morceaux de château scannés ou très réalistes |
 | `neant/sols` | cinq sols de pierre pour une arène ronde : images, shaders et générateurs |
 | `opengameart/vent` | boucle de vent |
+| `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |

@@ -25,6 +25,7 @@ const Assaut := preload("res://scripts/assaut.gd")
 const ObstaclesVisibles := preload("res://scripts/obstacles_visibles.gd")
 const LongueVue := preload("res://scripts/longue_vue.gd")
 const SuiviQuetes := preload("res://scripts/suivi_quetes.gd")
+const BeauxSorts := preload("res://scripts/beaux_sorts/beaux_sorts.gd")
 const BoutiqueOnglets := preload("res://scripts/boutique_onglets.gd")
 const HorsCarte := preload("res://scripts/hors_carte.gd")
 const DegatsDeChute := preload("res://scripts/degats_de_chute.gd")
@@ -95,6 +96,8 @@ func _ready() -> void:
 		add_child(load("res://scripts/elephants_guerre.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
 		ObstaclesVisibles.ajuster(self)
+	if Catalogue.systeme_actif("beaux_sorts"):
+		add_child(BeauxSorts.new())
 	var butin := ButinJoueur.new()
 	add_child(butin)
 	butin.configurer($Player, $Hud)
