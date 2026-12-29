@@ -127,7 +127,7 @@ static func dos(rayon: float, longueur: float) -> ArrayMesh:
 		var r := rayon * cos(cote / 2.0) / cos(fposmod(angle + cote / 2.0, cote) - cote / 2.0)
 		var bosse := bruit.get_noise_3d(sin(angle) * rayon, cos(angle) * rayon, z)
 		var arriere := 1.0 - smoothstep(0.0, 0.45, part)
-		r += 0.10 * arriere + 0.05 * bosse - 0.35 * (1.0 - smoothstep(0.0, 0.07, part)) - 0.06 * smoothstep(0.8, 1.0, part)
+		r += 0.08 * arriere + 0.04 * bosse - 0.35 * (1.0 - smoothstep(0.0, 0.07, part)) - 0.06 * smoothstep(0.8, 1.0, part)
 		z += 0.22 * bosse * arriere
 		var ombre := clampf(lerpf(0.35, 1.0, smoothstep(0.02, 0.16, part)) * (1.0 - 0.5 * smoothstep(0.86, 1.0, part)) + 0.15 * bosse, 0.2, 1.0)
 		return [Vector3(sin(angle) * r, cos(angle) * r, z), Vector2(float(i) / tour * 5.0, -z / 7.0), Color(ombre, ombre, ombre)], true)
