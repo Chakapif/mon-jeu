@@ -261,6 +261,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/metiers`
+
+Licence : par fichier, voir `assets/metiers/SOURCES.md`. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `marteau_forge`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -479,7 +487,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
-| `assets/icones/objets` | images | 48 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/icones/objets` | images | 53 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |

@@ -76,6 +76,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Matières sobres | jouable |
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
+| Dépecer les ennemis et forger ce qu'on porte | jouable |
 | 1000 points de vie et de mana | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
@@ -1282,6 +1283,27 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 | Recul (m) | 5 | 5 | `scripts/bdd/data/meteorites.json` |
 | Durée du cratère (s) | 14 | 14 | `scripts/bdd/data/meteorites.json` |
 
+## Dépecer les ennemis et forger ce qu'on porte
+
+**État** : jouable (suivi : [#533](https://github.com/Chakapif/mon-jeu/issues/533))
+
+Deux métiers qui se nourrissent. L'équarrisseur dépèce les corps : la dernière frappe décide de la matière (feu, foudre, tué étourdi, tué à l'arme), et un gardien, un dragon ou un boss donne de la moelle noire. Le forgeron s'en sert à l'enclume du château : une pièce portée gagne une couleur et prend le niveau du héros, jusqu'à « épique ». Le savoir reste après la mort, pas les matières.
+
+- **Où** : Dépecer : partout où un ennemi tombe. Forger : à l'enclume, dans la cour du château, près du mur du sud.
+- **Comment l'essayer** : Fouille un corps, puis clic droit de nouveau, tout près : clic droit quand la lame passe sur la jointure. À l'enclume, clic droit, choisis une pièce, « Forger », puis garde le clic droit pour chauffer et lâche à l'orange vif. Bouger arrête tout. F1 donne les matières et les rangs pour aller plus vite.
+- **Pour le mettre dans le jeu** : Ajouter « jeu » à "metiers" dans scripts/bdd/data/systemes_reserves.json, mettre "metiers": true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Façons de tuer et leur matière | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
+| Matières par coupe | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
+| Vitesse de la lame et largeur de la jointure | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
+| Recettes de la forge | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
+| Vitesse de chauffe et couleurs où frapper | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
+| Part perdue sur un raté | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
+| Place de l'enclume | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
+| Temps qu'un corps attend le couteau (s) | voir le fichier | voir le fichier | `scripts/bdd/data/metiers.json` |
+
 ## 1000 points de vie et de mana
 
 **État** : jouable (suivi : [#47](https://github.com/Chakapif/mon-jeu/issues/47))
@@ -1841,7 +1863,7 @@ Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets p
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete"] | ["consommable", "outil", "quete"] | `scripts/bdd/data/marchand.json` |
+| Ce que « Tout vendre » laisse dans le sac : types d'objets (objets.json) | ["consommable", "outil", "quete", "materiau"] | ["consommable", "outil", "quete", "materiau"] | `scripts/bdd/data/marchand.json` |
 | Ventes gardées pour le rachat (une grande vente compte pour une) | 12 | 12 | `scripts/bdd/data/marchand.json` |
 
 ## Traverser les personnages

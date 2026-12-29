@@ -480,11 +480,11 @@ func _tester_le_savoir() -> void:
 	var auto: Node = root.get_node("Sauvegarde")
 	var avant := Metiers.points(root, "forgeron")
 	_verifier(avant >= 20, "%d points de forgeron" % avant)
-	auto.sauvegarder(_joueur.global_position, _donnees)
-	auto.compte.erase(Metiers.COMPTE)
+	auto.demander_sauvegarde()
+	await _secondes(1.0)
 	_scene.free()
-	auto.fermer_carte()
-	auto.chemin = CHEMIN
+	auto.compte = {}
+	_sac.vider()
 	auto.demarrer()
 	await _ouvrir_scene()
 	_trouver()
@@ -494,7 +494,6 @@ func _tester_le_savoir() -> void:
 	_verifier(neuf["compte"].has(Metiers.COMPTE) and not neuf["partie"].has(Metiers.COMPTE),
 		"le savoir est dans le compte, que la mort n'efface pas")
 	_scene.free()
-	auto.fermer_carte()
 
 
 func _tester_les_autres_cartes() -> void:
