@@ -211,7 +211,7 @@ func _tester_le_vol() -> void:
 	await _images(60)
 	var sac: Node = voleur.get_node("Signes")._sac
 	_verifier(sac != null and sac.is_inside_tree(), "le sac est sur son dos")
-	var minimap: Control = current_scene.find_child("Minimap", true, false)
+	var minimap: Control = current_scene.get_node("Minimap/ZoneMinimap/Cadre/Bord/Vue")
 	var la := voleur.global_position
 	voleur.global_position += Vector3(300, 0, 0)
 	var siens: Array = minimap.reperes().filter(func(r: Dictionary) -> bool: return r["genre"] == "voleur")
@@ -226,6 +226,7 @@ func _tester_vol_manque() -> void:
 		var combat: Node = _heros.get_node("CombatJoueur")
 		var manque := [false]
 		voleur.a_manque.connect(func() -> void: manque[0] = true)
+		combat._blocage = Catalogue.obtenir_capacite("blocage")  # celle qui tient le bouclier levé
 		await _attendre(func() -> bool:
 			combat.set(geste, 0.5)
 			_heros.velocity = Vector3.ZERO
@@ -362,7 +363,7 @@ func _tester_l_or() -> void:
 	var voleur := await _neuf([_cher])
 	voleur._reglages = voleur._reglages.duplicate(true)
 	voleur._reglages["prend"] = "or"
-	_joueur.inventaire.gagner_pieces(1000 - _joueur.inventaire.pieces)
+	_joueur.inventaire.pieces = 1000
 	await _jusqu_au_vol(voleur)
 	_verifier(_joueur.inventaire.pieces == 800 and _joueur.larcin.pieces == 200 and _joueur.inventaire.possede(_cher),
 		"un cinquième de la bourse, aucun objet")

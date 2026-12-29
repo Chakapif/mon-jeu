@@ -14,6 +14,8 @@
 		{"nom": "sa vitesse, par rapport au héros", "fichier": "gobelin_voleur.json", "cle": "fuite.facteur_vitesse"},
 		{"nom": "prix du rachat chez Gaspard, en part du prix", "fichier": "gobelin_voleur.json", "cle": "part_du_rachat"},
 		{"nom": "chance d'un objet en plus quand on le tue", "fichier": "gobelin_voleur.json", "cle": "prime.objet_en_plus"},
+		{"nom": "sa course de base (m/s)", "fichier": "pnjs.json", "cle": "gobelin_voleur.vitesse"},
+		{"nom": "ses terriers : x et z, en mètres", "fichier": "gobelin_voleur.json", "cle": "terriers"},
 		{"nom": "secondes de coups pour l'abattre", "fichier": "pnjs.json", "cle": "gobelin_voleur.tient_s"}
 	],
 	"etat": "jouable",
