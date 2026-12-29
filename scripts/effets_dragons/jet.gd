@@ -47,10 +47,13 @@ func cracher(matiere: Dictionary, combien: int, rayon: Dictionary, gueules: Pack
 	_rayon = Rayon.new()
 	add_child(_rayon)
 	_rayon.allumer(rayon, teintes)
+	get_node("/root/Debug").noter("combat", "rayon de feu du dragon volant : %.1f s, tombe de %.0f m" % [duree, gueules[0].y - sols[0].y])
 
 
 ## Il s'arrête de cracher : ce qui est déjà parti finit sa chute.
 func couper() -> void:
+	if temps < _fin:
+		get_node("/root/Debug").noter("combat", "rayon de feu du dragon volant coupé à %.1f s" % temps)
 	_fin = minf(_fin, temps)
 	for nuage in _nuees:
 		nuage.multimesh.visible_instance_count = int(nuage.multimesh.instance_count * clampf(temps / _duree, 0.0, 1.0))
