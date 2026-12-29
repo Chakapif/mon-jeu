@@ -654,7 +654,7 @@ func _tenir_l_arme() -> void:
 
 
 func _tenue() -> Dictionary:
-	return ArmeEnMain.tenue(Catalogue.obtenir_objet(_donnees.LONGUE_VUE if _donnees.longue_vue_en_main
+	return ArmeEnMain.tenue(Catalogue.obtenir_objet(_donnees.longue_vue_portee() if _donnees.longue_vue_en_main
 		else _donnees.personnage.equipement.obtenir("arme")))
 
 
@@ -727,7 +727,7 @@ func _montrer_equipement() -> void:
 		attache.add_child(modele)
 		_attaches[emplacement] = attache
 	if _donnees.longue_vue_en_main and not squelettes.is_empty():
-		var sienne := Catalogue.obtenir_objet(_donnees.LONGUE_VUE)
+		var sienne := Catalogue.obtenir_objet(_donnees.longue_vue_portee())
 		if str(sienne.get("modele", "")) != "":
 			var main := BoneAttachment3D.new()
 			main.name = "Equipement_longue_vue"

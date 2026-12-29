@@ -62,6 +62,8 @@ static func meilleur(inventaire: Inventaire, id: String) -> String:
 static func est_en_trop(cle_outil: String, inventaire: Inventaire) -> bool:
 	if Catalogue.rarete_a_part(Catalogue.obtenir_objet(cle_outil).get("rarete", "")):
 		return false
+	if Catalogue.obtenir_objet(cle_outil).get("emplacement", "") != "":
+		return true  # une longue-vue ordinaire : aucun travail n'en dépend
 	return Catalogue.systeme_actif(SYSTEME) and (inventaire.compter(cle_outil) > 1
 		or rang(meilleur(inventaire, Butin.objet_possede(cle_outil)["id"])) > rang(cle_outil))
 
