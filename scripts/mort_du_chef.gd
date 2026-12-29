@@ -12,7 +12,8 @@ const EffetsOs := preload("res://scripts/effets_os.gd")
 const FUMEE := preload("res://assets/effets/particules/smoke_07.png")
 const BLEU := Color(0.35, 0.65, 1.0, 0.55)
 const FUMEE_S := 0.7         # la fumée sort seule, avant que l'armure tombe
-const HAUT_DU_CASQUE := 2.1  # m
+const HAUT_DU_CASQUE := 2.3  # m, pour un modèle sans fumée à lui
+const SA_FUMEE := "FumeeDuCasque"  # accrochée à sa tête (fumee_du_casque.gd)
 const ECLATS := 14
 const ROCHE := Color(0.16, 0.14, 0.13)
 const RESTE_S := 8.0
@@ -25,7 +26,7 @@ static func jouer(parent: Node, chef: Node3D, mort: String) -> void:
 	scene.global_position = chef.global_position
 	scene.get_tree().create_timer(RESTE_S, false).timeout.connect(scene.queue_free)
 	if mort == "armure":
-		scene._liberer_la_fumee()
+		scene._liberer_la_fumee(chef.find_child(SA_FUMEE, true, false) as Node3D)
 		var suite := scene.create_tween()
 		suite.tween_interval(FUMEE_S)
 		suite.tween_callback(scene._vider_l_armure.bind(chef))
@@ -34,7 +35,8 @@ static func jouer(parent: Node, chef: Node3D, mort: String) -> void:
 		chef.modele_racine.visible = false
 
 
-func _liberer_la_fumee() -> void:
+# [param d_ou] : la fumée de ses yeux, où que soit sa tête. null : à hauteur de casque.
+func _liberer_la_fumee(d_ou: Node3D) -> void:
 	var matiere := StandardMaterial3D.new()
 	matiere.albedo_texture = FUMEE
 	matiere.vertex_color_use_as_albedo = true
@@ -74,6 +76,8 @@ func _liberer_la_fumee() -> void:
 	fumee.color_ramp = s_efface
 	fumee.position.y = HAUT_DU_CASQUE
 	add_child(fumee)
+	if d_ou != null:
+		fumee.global_position = d_ou.global_position + Vector3.UP * 0.2
 	fumee.emitting = true
 
 
