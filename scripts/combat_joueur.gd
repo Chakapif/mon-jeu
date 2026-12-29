@@ -101,7 +101,7 @@ const Pouvoirs := preload("res://scripts/pouvoirs.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
-## interdit en vol.
+## interdit en vol (sauf le dash, là où vol_plane.gd le permet).
 const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
@@ -363,7 +363,9 @@ func lancer(id: String) -> bool:
 		return _refuser(capacite, "mana")
 	Etourdissement.lever(_joueur)
 	_viser(capacite, designee)
-	_jouer(capacite.get("animation", ""), 0.0, capacite.get("allure", 1.0))
+	# En vol, pas de roulade : vol_plane.gd garde sa pose et couche tout le corps.
+	if not (capacite.get("effet", "") == "dash" and _en_vol_de_combat()):
+		_jouer(capacite.get("animation", ""), 0.0, capacite.get("allure", 1.0))
 	_partir(capacite, id)
 	return true
 
@@ -839,7 +841,8 @@ func _en_mort() -> bool:
 
 
 # Pas d'attaque ni de sort pendant la montée et le vol plané ; en vol de combat
-# et pendant la descente qui suit, tout marche sauf le dash.
+# et pendant la descente qui suit, tout marche sauf ce qui le déplace. Le dash, selon
+# vol_plane.gd (système « vol_combat_vif »).
 func _vol_interdit(capacite: Dictionary) -> bool:
 	if longue_vue_en_main:
 		return true
@@ -848,12 +851,26 @@ func _vol_interdit(capacite: Dictionary) -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
 	if vol == null or not vol.actif():
 		return false
-	return not vol.attaques_permises() or capacite.get("effet", "") in DEPLACEMENTS
+	var effet: String = capacite.get("effet", "")
+	return not vol.attaques_permises() \
+		or effet in DEPLACEMENTS and not (effet == "dash" and vol.dash_permis())
 
 
 func _en_vol_de_combat() -> bool:
 	var vol := _joueur.get_node_or_null("VolPlane")
 	return vol != null and vol.attaques_permises()
+
+
+## Vers où part un dash : devant lui, ou en vol la direction tenue.
+func direction_du_dash() -> Vector3:
+	var tenue: Vector3 = _joueur.direction_demandee() if _en_vol_de_combat() else Vector3.ZERO
+	return tenue if tenue != Vector3.ZERO else _devant()
+
+
+## Vrai tant que le geste en cours est celui d'un dash.
+func geste_du_dash() -> bool:
+	return _occupe > 0.0 and _effet_dans < 0.0 and not incante() \
+		and _en_cours.get("effet", "") == "dash"
 
 
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
@@ -920,7 +937,7 @@ func _appliquer_effet() -> void:
 		"dash":
 			var duree: float = _en_cours["duree"]
 			_dash_restant = duree
-			_dash_vitesse = _devant() * (float(_en_cours["distance"]) / duree)
+			_dash_vitesse = direction_du_dash() * (float(_en_cours["distance"]) / duree)
 		"projectile":
 			var fleches := int(_en_cours.get("nombre", 1))
 			for i in fleches:

@@ -145,5 +145,6 @@
 	"vol_naturel": true,
 	"dragon_nomme": true,
 	"corps_vorndrak": true,
-	"petites_barres": true
+	"petites_barres": true,
+	"vol_combat_vif": true
 }

@@ -37,5 +37,24 @@
 	"garde_aide": 3.0,
 	"recherche_terre": 160.0,
 	"retenu_max_s": 5.0,
-	"retenu_message": "Impossible de se poser ici"
+	"retenu_message": "Impossible de se poser ici",
+	"vif": {
+		"_": "Vol de combat, système « vol_combat_vif » (carte d'essai) : scripts/vol_combat_vif.gd. Degrés comptés depuis l'horizon. Entre angle_pique (vers le bas) et angle_montee (vers le haut), le regard ne change pas la hauteur : la zone neutre. Les angles « plein » donnent toute la vitesse. chute_pique et montee_max en m/s ; vitesse_max : à plat, après un piqué. part_regagnee : part de la hauteur piquée que l'on peut remonter en dépensant sa vitesse, en plus de la montée ordinaire. reactivite : m/s gagnés par seconde. frein : perte de vitesse par seconde sans avancer ; ralentissement : en avançant dans la zone neutre. penche_… : l'allure du corps. rappel_s : durée du rappel des touches. Le dash lui-même est dans capacites.json.",
+		"angle_pique": 22.0,
+		"angle_pique_plein": 45.0,
+		"angle_montee": 12.0,
+		"angle_montee_pleine": 32.0,
+		"chute_pique": 22.0,
+		"montee_max": 16.0,
+		"vitesse_max": 24.0,
+		"part_regagnee": 0.7,
+		"reactivite": 45.0,
+		"frein": 12.0,
+		"ralentissement": 4.0,
+		"penche_pique_degres": 40.0,
+		"penche_montee_degres": 25.0,
+		"penche_dash_degres": 30.0,
+		"roulis_dash_degres": 45.0,
+		"rappel_s": 10.0
+	}
 }

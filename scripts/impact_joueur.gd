@@ -129,7 +129,7 @@ func _sur_effet(capacite: Dictionary) -> void:
 	_coup = capacite.get("id", "")
 	_image_coup = Engine.get_physics_frames()
 	if capacite.get("effet", "") == "dash" and EffetsHeros.actifs():
-		EffetsHeros.dash(_joueur.get_parent(), _joueur, _joueur.devant(), capacite["duree"])
+		EffetsHeros.dash(_joueur.get_parent(), _joueur, _combat.direction_du_dash(), capacite["duree"])
 
 
 # Une zone ou une bande de feu annoncée au sol : on ne secoue pas l'écran.
