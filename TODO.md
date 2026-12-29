@@ -133,6 +133,8 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 
 - [ ] Collisions du château, en place : 0,50 m de vide au maximum devant les murs, à valider par `Chakapif` (#86)
 - [ ] Caractéristiques : prêtes, à allumer sur la carte d'essai quand l'utilisateur a vu la vidéo
+- [ ] Carte d'essai : esquive parfaite : 0,3 s, est-ce bien « au dernier moment » ? Voit-on que le sort est immédiat ? Le journal garde chaque essai (#130)
+- [ ] Carte d'essai : mise à mort : ennemi à bout assez visible, geste assez fort, 20 % et 35 % de vie bien choisis ? (#130)
 
 ### Plus tard
 

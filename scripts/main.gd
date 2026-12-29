@@ -38,6 +38,7 @@ const ApparenceHeros := preload("res://scripts/apparence_heros.gd")
 const JaugeUltime := preload("res://scripts/jauge_ultime.gd")
 const RecompenseQuete := preload("res://scripts/recompense_quete.gd")
 const CommandesStyles := preload("res://scripts/commandes_styles.gd")
+const SignesAdresse := preload("res://scripts/signes_adresse.gd")
 const AnnonceSort := preload("res://scripts/annonce_sort.gd")
 
 ## "jeu", "essai" ou "jeanzantest" (scripts/cartes.gd). Chaque scène le change.
@@ -96,6 +97,9 @@ func _ready() -> void:
 		add_child(load("res://scripts/boss_final/ossature/combat_final.gd").new())
 	if Catalogue.systeme_actif("murs_cassables"):
 		add_child(load("res://scripts/murs_cassables.gd").new())
+	# Après les murs isolés, qui copient un pan du château encore ordinaire.
+	if Catalogue.systeme_actif("chateau_cassable"):
+		add_child(load("res://scripts/chateau_cassable.gd").new())
 	if Catalogue.systeme_actif("elephants_guerre"):
 		add_child(load("res://scripts/elephants_guerre.gd").new())
 	if Catalogue.reglage("obstacles_visibles") > 0.0:
@@ -164,6 +168,8 @@ func _ready() -> void:
 		add_child(EcranChoix.new())  # après le menu, pour arrêter son Échap
 	if Styles.actif():
 		_raccorder_les_styles()
+	if Catalogue.systeme_actif("esquive_parfaite") or Catalogue.systeme_actif("mise_a_mort"):
+		add_child(SignesAdresse.new($Hud, $Player/CombatJoueur))
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.
@@ -211,6 +217,7 @@ func _raccorder_boutique() -> void:
 func _une_seule_fenetre() -> void:
 	$Dialogue.conversation_ouverte.connect(_fermer_les_autres.bind($Dialogue))
 	$Dialogue.commerce_demande.connect(_fermer_les_autres.bind($Boutique).unbind(1))
+	$Dialogue.enchanteur_demande.connect(_fermer_les_autres.bind(null).unbind(1))
 	$Carte.ouverte.connect(_fermer_les_autres.bind($Carte))
 	$Hud.panneau_ouvert_change.connect(func() -> void:
 		if $Hud.panneau_ouvert != null:
@@ -227,7 +234,7 @@ func _fermer_les_autres(ouverte: Node) -> void:
 	for fenetre in get_tree().get_nodes_in_group("fenetres_ouvertes"):
 		if fenetre.has_method("fermer"):
 			fenetre.fermer()
-		elif ouverte in [$Dialogue, $Boutique]:  # F1 et F2 : au même endroit de l'écran
+		elif ouverte not in [$Carte, $Hud]:  # F1 et F2 : au même endroit de l'écran
 			fenetre.basculer()
 
 

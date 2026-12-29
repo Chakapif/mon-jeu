@@ -26,6 +26,7 @@ signal ouvert(duree: float)
 const NOM := "ConduiteVive"
 const SYSTEME := "ennemis_agressifs"
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const Reglages := preload("res://scripts/combats_dynamiques.gd")
 const Voisinage := preload("res://scripts/voisinage.gd")
@@ -263,6 +264,8 @@ func _sauter(delta: float) -> void:
 	_ennemi.velocity = trajet * (avance - avant) / delta
 	_ennemi.velocity.y = 4.0 * float(fiche["hauteur_m"]) * (avance * (1.0 - avance) - avant * (1.0 - avant)) / delta
 	_ennemi.move_and_slide()
+	# Il retombe parfois à côté du héros : tourné peu à peu, il ne pivote pas d'un coup au sol.
+	_ennemi._regarder(centre - _ennemi.global_position)
 	if annonce <= 0.0:
 		_retomber()
 
@@ -283,6 +286,8 @@ func _retomber() -> void:
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "bond")
 		combat.recevoir_degats(_ennemi._degats_du_coup())
 	_noter("bond", "esquivé" if suites.is_empty() else ", ".join(suites))
+	if _ennemi.global_position.distance_to(_arrivee) <= 1.5:  # sinon un mur l'a arrêté, personne n'a rien évité
+		CoupEvite.juger(get_tree(), touche, _ennemi, "bond")
 	fini.emit(true)
 
 

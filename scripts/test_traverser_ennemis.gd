@@ -192,10 +192,10 @@ func _tester_la_sortie() -> void:
 
 ## Dix squelettes qui arrivent du même côté : comment ils se placent, combien
 ## frappent, si l'on voit leurs gestes. [param dans_un_corps] : une fois entouré,
-## le héros entre dans l'un d'eux et s'y arrête.
-func _observer(dans_un_corps: bool) -> Dictionary:
+## le héros entre dans l'un d'eux et s'y arrête. [param graine] : celle du hasard.
+func _observer(dans_un_corps: bool, graine: int) -> Dictionary:
 	_poser()
-	seed(12)
+	seed(graine)
 	for i in 10:
 		var angle := -0.6 + 1.2 * i / 9.0
 		_faire_venir(CORPS_A_CORPS[i % 4], Vector3(0, 0, 8.0 + (i % 3) * 1.5).rotated(Vector3.UP, angle))
@@ -265,9 +265,11 @@ func _le_plus_proche() -> float:
 
 
 func _tester_les_dix_autour() -> void:
-	for dans_un_corps: bool in [false, true]:
-		var vu := await _observer(dans_un_corps)
-		var ou := "héros arrêté dans l'un d'eux" if dans_un_corps else "héros immobile"
+	# Avec la graine 4, un squelette bondit et retombe à côté du héros, sans pivoter d'un coup.
+	for essai: Array in [[false, 12], [true, 12], [true, 4]]:
+		var dans_un_corps: bool = essai[0]
+		var vu := await _observer(dans_un_corps, essai[1])
+		var ou := "héros arrêté dans l'un d'eux, hasard %d" % essai[1] if dans_un_corps else "héros immobile"
 		if dans_un_corps:
 			_verifier(vu["entree"] < 0.4 and vu["degage"] <= 0.5,
 				"entré dans un squelette (%.2f m), il le revoit devant lui en %.2f s" % [vu["entree"], vu["degage"]])

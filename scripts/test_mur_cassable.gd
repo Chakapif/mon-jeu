@@ -7,6 +7,7 @@ extends "res://scripts/test_elephant.gd"
 
 const MurCassable := preload("res://scripts/mur_cassable.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/murs_cassables.json"
 const COTE := 6.3  # m, du contrefort au milieu de la brèche
@@ -41,11 +42,13 @@ func _tout_tester() -> void:
 		ennemi.process_mode = Node.PROCESS_MODE_DISABLED
 	await _tester_les_etats()
 	await _tester_les_chemins()
+	await _tester_les_places_du_mur()
 	await _tester_le_passage()
 	await _tester_reparer()
 	await _tester_la_charge()
 	await _tester_contourner()
 	await _tester_un_pan_du_chateau()
+	await _tester_un_pan_en_morceaux()
 
 
 # Un point du mur : x le long du pan, y en hauteur, z devant (+) ou derrière (-).
@@ -107,7 +110,7 @@ func _tester_la_pierre() -> void:
 	var mur: BaseMaterial3D = _mur._entier.surface_get_material(0)
 	var eclats: CPUParticles3D = _mur.find_children("*", "CPUParticles3D", true, false)[-1]
 	var pieces := {"intérieur": _mur.get_node("Tranche").material_override,
-		"gravats": _mur.get_node("Gravats").material_override, "éclats": eclats.mesh.material}
+		"gravats": _mur.get_node("Gravats").material_override, "éclats": eclats.mesh.surface_get_material(0)}
 	_verifier(mur.albedo_texture != null, "le mur a son image de pierre")
 	for nom: String in pieces:
 		var matiere: BaseMaterial3D = pieces[nom]
@@ -160,9 +163,89 @@ func _tester_les_chemins() -> void:
 		var nom := "un gros" if gros else "un ennemi ordinaire"
 		_verifier(navigation.est_prete() and ouvert > 15.0 and ouvert < 21.0 and ferme > ouvert + 1.0,
 			"%s : %.1f m par la brèche, %.1f m quand le mur est entier" % [nom, ouvert, ferme])
-		for sens: int in [1, -1]:
-			var suite: Vector3 = _mur.pan.to_local(navigation.chemin(_pres(COTE, 0, sens), a if sens < 0 else b)[1])
-			_verifier(suite.z * sens < 0.0, "%s engagé dans la brèche continue : prochain point à %.1f m" % [nom, suite.z])
+
+
+# La carte des chemins est une grille : selon la place du mur, ses cases tombent
+# autrement, et un éléphant engagé dans la brèche ressortait.
+func _tester_les_places_du_mur() -> void:
+	print("-- Engagé dans la brèche, il continue, où que soit le mur --")
+	var pan: Node3D = _mur.pan
+	var depart := pan.global_position
+	for decalage: Vector3 in [Vector3.ZERO, Vector3(0.5, 0, 0), Vector3(0, 0, 0.5), Vector3(0.25, 0, 0.75), Vector3(1, 0, 1)]:
+		pan.global_position = depart + decalage
+		await _images(2)
+		for gros: bool in [false, true]:
+			var navigation := await _nouvelle_carte_des_chemins(gros)
+			var rates := _demi_tours(_mur.pan, navigation, COTE, 1.4 if gros else 2.4)
+			_verifier(rates.is_empty(), "mur décalé de %s, %s : aucun demi-tour (%d : %s)" % [
+				decalage, "un gros" if gros else "un ennemi ordinaire", rates.size(), rates.slice(0, 3)])
+	pan.global_position = depart
+	await _images(2)
+	for gros: bool in [false, true]:
+		await _nouvelle_carte_des_chemins(gros)
+
+
+func _nouvelle_carte_des_chemins(gros: bool) -> Node:
+	var nom := Navigation.nom_d_un_gros(1.35, 4.6) if gros else Navigation.NOM
+	if current_scene.has_meta(nom):
+		current_scene.get_meta(nom).free()
+		current_scene.remove_meta(nom)
+	var navigation: Node = Navigation.pour_un_gros(_mur, 1.35, 4.6, -0.5) if gros else Navigation.pour(_mur)
+	var debut := Time.get_ticks_msec()
+	while not navigation.est_prete() and Time.get_ticks_msec() - debut < 120000:
+		await process_frame
+	await _images(5)
+	return navigation
+
+
+# D'où, dans l'ouverture ou juste devant, le chemin vers l'autre côté repart en arrière.
+# [param passage] : le mur ou la porte. [param milieu] : m, de son milieu à celui de
+# l'ouverture. [param large] : m, de là au centre de l'ennemi le plus de côté.
+func _demi_tours(passage: Node3D, navigation: Node, milieu: float, large: float) -> Array[Vector2]:
+	var rates: Array[Vector2] = []
+	for sens: int in [1, -1]:
+		var buts := _buts_droit_devant(passage, navigation, milieu, sens)
+		if buts.is_empty():
+			rates.append(Vector2(0.0, -9.0 * sens))
+		for but: Vector3 in buts:
+			for pas_z in range(-6, 7):
+				for pas_x in range(-4, 5):
+					var ici := Vector3(milieu + pas_x * large / 4.0, 0, pas_z * 0.4)
+					var route: PackedVector3Array = navigation.chemin(passage.to_global(ici), but)
+					if route.size() < 2 or (passage.to_local(_prochain(passage.to_global(ici), route)).z - ici.z) * sens > 0.05:
+						rates.append(Vector2(ici.x - milieu, ici.z))
+	return rates
+
+
+# À 9 m de l'autre côté, en face ou de biais, là où l'on va tout droit en sortant. Derrière
+# une forge ou un étal, faire le tour par une autre brèche est parfois le plus court. Rien
+# d'accessible à 9 m : juste à la sortie. Une tour tout contre (Mur_Ouest) : de biais, à côté d'elle.
+func _buts_droit_devant(passage: Node3D, navigation: Node, milieu: float, sens: int) -> Array[Vector3]:
+	var buts: Array[Vector3] = []
+	var sortie := passage.to_global(Vector3(milieu, 0, -4.5 * sens))
+	var gardes := [0, 0, 0]  # à 9 m, juste à la sortie, de biais
+	for place: Vector3 in [Vector3(-4, 9, 0), Vector3(0, 9, 0), Vector3(4, 9, 0), Vector3(0, 5.5, 1), Vector3(-5, 6, 2), Vector3(5, 6, 2)]:
+		var rang := int(place.z)
+		if range(rang).any(func(i: int) -> bool: return gardes[i] > 0):
+			break
+		var but := passage.to_global(Vector3(milieu + place.x, 0, -place.y * sens))
+		var route: PackedVector3Array = navigation.chemin(sortie, but)
+		if not route.is_empty() and Bulle.distance_a_plat(route[-1], but) < 1.5 \
+				and _longueur(route) < Bulle.distance_a_plat(sortie, but) * 1.3 + 1.0:
+			buts.append(but)
+			gardes[rang] += 1
+	print("   %s, à %.1f m, côté %s : %d but(s) gardé(s) sur 3%s" % [passage.name, milieu, "-Z" if sens > 0 else "+Z", gardes[0],
+		"" if gardes[0] > 0 else ", un juste à la sortie" if gardes[1] > 0 else ", %d de biais" % gardes[2] if gardes[2] > 0
+		else ", rien d'accessible"])
+	return buts
+
+
+# Le point que l'ennemi suit : il saute les plus proches (_vers_prochain_point, ennemi.gd).
+func _prochain(ici: Vector3, route: PackedVector3Array) -> Vector3:
+	for i in range(1, route.size()):
+		if Bulle.distance_a_plat(ici, route[i]) > 0.3:
+			return route[i]
+	return route[-1]
 
 
 func _tester_le_passage() -> void:
@@ -285,3 +368,80 @@ func _tester_un_pan_du_chateau() -> void:
 	current_scene.add_child(murs)
 	_verifier([murs.get_child(0), current_scene.get_node("Chateau/Mur_Sud_1")].all(func(pan: Node) -> bool:
 		return MurCassable.de(pan) != null and MurCassable.de(pan).pan == pan), "Mur_Sud_1 et sa copie à part : chacun son mur")
+
+
+# Le pan d'un autre château : une courtine plus haute, élargie au pied, colorée par point,
+# et sa tour à part.
+func _tester_un_pan_en_morceaux() -> void:
+	print("-- Un pan en deux modèles, plus épais au pied --")
+	var pan := StaticBody3D.new()
+	pan.name = "PanDuNord"
+	pan.set_meta("profil_m", PackedVector2Array([Vector2(0, 1.3), Vector2(1.5, 0.95), Vector2(6.2, 0.95)]))
+	pan.set_meta("image_m", 3.0)
+	var forme := CollisionShape3D.new()
+	forme.name = "Collision"
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(20, 6.2, 1.9)
+	forme.position.y = 3.1
+	pan.add_child(forme)
+	var courtine := _bloc_colore(Vector3(20, 6.2, 2.6), Color.RED)
+	var tour := _bloc_colore(Vector3(4.3, 11.0, 4.3), Color.BLUE)
+	pan.add_child(courtine)
+	pan.add_child(tour)
+	current_scene.add_child(pan)
+	pan.global_position = Vector3(131, 80, 20)  # en l'air : rien d'autre n'y arrête un tir
+	var entiers := [courtine.mesh, tour.mesh]
+	_mur = MurCassable.rendre_cassable(pan, Catalogue.reglages_murs())
+	_mur.encaisser(2, _pres(COTE, 2, 1), Vector3.FORWARD)
+	await _images(3)
+	var fissures: PackedVector3Array = _mur.get_node("Fissures").mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_verifier(Array(fissures).all(func(p: Vector3) -> bool: return absf(p.z) > 0.96 and absf(p.z) < 1.33),
+		"les fissures suivent la face du mur, jusqu'au pied")
+	_mur.encaisser(1, _pres(COTE, 2, 1), Vector3.FORWARD)
+	await _images(3)
+	_verifier(_mur.est_perce() and _libre(COTE, 1.0) and not _libre(-COTE, 1.0) and not _plein(COTE, 1.0) and _plein(-COTE, 1.0),
+		"percé d'un côté, entier de l'autre")
+	_verifier(tour.mesh == entiers[1] and courtine.mesh != entiers[0], "la tour garde son maillage, la courtine est taillée")
+	var tranche: MeshInstance3D = _mur.get_node("Tranche")
+	var points: PackedVector3Array = tranche.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var au_pied := Array(points).filter(func(p: Vector3) -> bool: return p.y < 0.1).map(func(p: Vector3) -> float: return absf(p.z))
+	var en_haut := Array(points).filter(func(p: Vector3) -> bool: return p.y > 1.6).map(func(p: Vector3) -> float: return absf(p.z))
+	_verifier(au_pied.min() > 1.25 and en_haut.max() < 0.951,
+		"la cassure est large au pied (%.2f m), étroite en haut (%.2f m)" % [au_pied.max(), en_haut.max()])
+	var couleurs: PackedColorArray = courtine.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	# Godot range une couleur de point sur 256 niveaux : à un près, c'est la même.
+	var ecart := Array(couleurs).reduce(func(pire: float, c: Color) -> float:
+		return maxf(pire, maxf(1.0 - c.r, maxf(c.g, c.b))), 0.0) as float
+	_verifier(not couleurs.is_empty() and ecart < 1.5 / 255.0, "taillée, elle garde ses couleurs (écart : %.1f niveau sur 256)" % (ecart * 255.0))
+	var pierre: BaseMaterial3D = tranche.material_override
+	_verifier(not pierre.vertex_color_use_as_albedo and pierre.uv1_triplanar and is_equal_approx(pierre.uv1_scale.x, 1.0 / 3.0),
+		"la cassure a l'image du mur, à la même taille")
+	_mur.reparer()
+	await _images(3)
+	_verifier(courtine.mesh == entiers[0] and not _libre(COTE, 1.0), "réparé : le même qu'avant")
+	# Une porte de côté, quand le modèle a déjà son arche.
+	_mur.ouvrir_une_arche(-COTE, Vector2(2.4, 3.4), true)
+	await _images(3)
+	_verifier(courtine.mesh == entiers[0] and _libre(-COTE, 1.0) and not _libre(-COTE, 3.8) and not _libre(-COTE - 1.4, 1.0),
+		"arche déjà faite : seules les collisions s'ouvrent")
+	_verifier(not _mur.encaisser(99, _pres(-COTE, 1, 1), Vector3.FORWARD) and _mur.encaisser(99, _pres(COTE, 1, 1), Vector3.FORWARD),
+		"et seule l'autre moitié se casse")
+
+
+func _bloc_colore(taille: Vector3, couleur: Color) -> MeshInstance3D:
+	var modele := BoxMesh.new()
+	modele.size = taille
+	var tableaux := modele.surface_get_arrays(0)
+	var couleurs := PackedColorArray()
+	couleurs.resize((tableaux[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	couleurs.fill(couleur)
+	tableaux[Mesh.ARRAY_COLOR] = couleurs
+	var maillage := ArrayMesh.new()
+	maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+	var matiere := StandardMaterial3D.new()
+	matiere.vertex_color_use_as_albedo = true
+	maillage.surface_set_material(0, matiere)
+	var vue := MeshInstance3D.new()
+	vue.mesh = maillage
+	vue.position.y = taille.y / 2.0
+	return vue

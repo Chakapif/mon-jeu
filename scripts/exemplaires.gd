@@ -106,6 +106,25 @@ func noter(quoi: String, cle: String, detail := "") -> Array:
 	return concernes
 
 
+## Le même objet vient de changer de clé (enchanté) : il garde son numéro et son
+## histoire. À appeler une fois le jeu d'accord. Renvoie son numéro, 0 s'il n'en a pas.
+func transformer(ancienne: String, nouvelle: String, lieu: String, quoi: String, detail := "") -> int:
+	if not _actif:
+		return 0
+	for une: Dictionary in _fiches.get(ancienne, []):
+		if une["lieu"] != lieu:
+			continue
+		_fiches[ancienne].erase(une)
+		if _fiches[ancienne].is_empty():
+			_fiches.erase(ancienne)
+		une["cle"] = nouvelle
+		_fiches.get_or_add(nouvelle, []).append(une)
+		_ajouter_etape(une, quoi, lieu, detail)
+		_a_ecrire = true
+		return une["numero"]
+	return 0
+
+
 # --- La carte ------------------------------------------------------------------------
 
 ## Appelé par main.gd, la partie relue.

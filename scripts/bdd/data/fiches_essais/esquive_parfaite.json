@@ -1,0 +1,26 @@
+{
+	"id": "esquive_parfaite",
+	"nom": "Esquive parfaite",
+	"description": "Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est la touche 1 qui est prête tout de suite. Partir trop tôt évite le coup, sans rien de plus.",
+	"ou": "Contre tout coup annoncé : squelettes à hache, bonds, gardiens, éléphant, dragons.",
+	"lieu": null,
+	"comment": "Attendre qu'un squelette lève sa hache : la terre se fend. Dasher hors du cercle juste avant le choc : un reflet d'acier, des filets clairs aux mains, et les cases des sorts cernées d'acier. Lancer alors la foudre ou la boule de feu en courant.",
+	"trace": "\\[combat\\] (évité de justesse|évité trop tôt|esquive parfaite|sort immédiat)",
+	"reglages": [
+		{
+			"nom": "Dernier moment : au plus (s) entre le dash et le choc",
+			"fichier": "scripts/bdd/data/coups_d_adresse.json",
+			"cle": "coup_evite.fenetre_s"
+		},
+		{
+			"nom": "Sort immédiat offert pendant (s)",
+			"fichier": "scripts/bdd/data/coups_d_adresse.json",
+			"cle": "esquive_parfaite.sort_immediat_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"esquive_parfaite\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Sans \"effets_heros\", seules les cases s'allument.",
+	"noeud": "",
+	"systeme": "esquive_parfaite"
+}

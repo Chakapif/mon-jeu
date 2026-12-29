@@ -96,8 +96,12 @@ func _un_coup(arme: String, zone: bool) -> void:
 
 # La cible meurt du coup : ses voisins le prennent quand même. Le niveau gagné
 # change la vie de tous : la perte se compte par rapport à celui qui est épargné.
+# La mise à mort ne touche que sa proie (test_coups_d_adresse.gd) : ici elle se recharge,
+# et c'est le coup ordinaire qui tue.
 func _coup_mortel(arme: String) -> void:
 	await _preparer(arme)
+	for id: String in ["mise_a_mort", "mise_a_mort_pied"]:
+		_combat._recharges[id] = 60.0
 	_groupe[0].personnage.definir_pv(1)
 	var coup := _coup(arme)
 	_combat.lancer_case(0)

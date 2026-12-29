@@ -484,6 +484,8 @@ identifiant.
 
 - `pnj.gd` (`scenes/pnj.tscn`) : base commune — modèle, animations,
   `Personnage`. Groupe `pnj`.
+- `pnj_amical.gd` : un habitant peut avoir des `gestes` (`bonjour`, `travail` : noms de
+  clips de son modèle) ; `faire("bonjour")` joue le geste puis revient au repos.
 - `ennemi.gd` (`scenes/ennemi.tscn`) : ajoute le combat. Groupe `ennemis`.
   À plus de `distance_abandon` mètres de son poste (50 pour le squelette), ou
   quand le joueur meurt, il rentre ; frappé pendant le retour, il ne répond pas
@@ -621,7 +623,7 @@ lui : `"a_pied": true`, ils se relèvent et se battent, et une vague ne finit pa
 Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite
 ou à gauche du contrefort selon l'endroit frappé. Les ennemis, petits et gros, passent
 alors par la brèche. Aucune position ne change. Rien n'est enregistré : le mur est
-entier au prochain chargement de la carte.
+entier au prochain chargement de la carte (sauf ceux de `chateau_cassable.gd`, plus bas).
 
 Pour une carte :
 
@@ -634,6 +636,36 @@ Pour une carte :
 L'éléphant charge tout seul un mur cassable qui le sépare du héros, à moins de
 `siege_m`. Si le héros est à plus de `siege_heros_m` et qu'un chemin mène à lui, il
 contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1, point, direction)`.
+
+## Le château qui se casse et se répare (`chateau_cassable.gd`)
+
+Système `chateau_cassable`, réservé à la carte d'essai, réglé dans
+`chateau_cassable.json`. Il rend cassables les pans nommés dans `"pans"`, pose les
+portes (`porte_du_chateau.gd`) et la cloche (`cloche.gd`) dans la cour. Aucune place
+n'est écrite dans le code : pour un autre château, seules les données changent.
+
+- **Portes** : une ligne chacune dans `"portes"`. `pan` : le mur qui la porte ;
+  `arche_m` : où percer l'arche (`arche_chateau.gd`), à tant de mètres du milieu du pan.
+  Sans cette clé, la porte est au milieu d'une entrée déjà ouverte. Le côté dehors se
+  déduit de `"centre"`, le milieu de la cour.
+- **Un autre château** : sa scène garde les noms des pans de `chateau.tscn` et donne ses
+  propres cotes en métadonnées, sur chaque pan. `porte` : les clés de sa porte qui
+  changent (`arche_faite` : true si le modèle a déjà l'arche). `profil_m` : l'épaisseur du
+  mur selon la hauteur. `image_m` : la taille de son image de pierre. Voir `mur_cassable.gd`.
+- **Ouvrir, fermer** : F ou clic droit. Fermée, les ennemis y viennent quand même et la
+  frappent (`forcer()`) : seul, l'un d'eux met `tient_s` secondes à l'enfoncer. Si une
+  brèche ou une porte ouverte rallonge leur chemin de moins de `detour_m`, ils la
+  préfèrent. Abîmée mais debout, elle se remet seule après `se_refait_s`.
+- **Éléphant** : il ne passe par aucune porte. La moitié de pan qui en porte une ne se
+  casse pas (`casse_ici()`) : il va percer l'autre.
+- **Réparer** (`a_reparer.gd`) : clic droit, hors combat, contre `par_coup` pierres par
+  coup reçu, ou `reparer` bûches pour une porte.
+- **Sauvegarde** : `Sauvegarde.chateau`, dans la partie. La mort qui fait tout perdre
+  refait le château.
+- **Son de la cloche** : `"son"` est vide. Y écrire le nom d'un évènement de `sons.json`.
+
+Ce qui s'ouvre après le calcul de la carte des chemins (brèche, porte) est dans le groupe
+`Navigation.OUVERTURES` et appelle `ouvrir_passage()` ou `fermer_passage()`.
 
 ## Boss, créatures neutres, étourdissement
 
@@ -745,6 +777,23 @@ Rien n'y touche au jeu.
 
 Tester : `scripts/test_effets_heros.gd`. Réservé à la carte d'essai.
 
+## Coups d'adresse (systèmes `esquive_parfaite` et `mise_a_mort`)
+
+Ce qui récompense un geste réussi au bon moment ; réglages dans `coups_d_adresse.json`.
+- **Coup évité de justesse** (`coup_evite.gd`) : le seul endroit qui le reconnaît. Chaque
+  coup annoncé appelle `CoupEvite.juger(...)` à l'instant du choc. Un nouveau coup annoncé
+  doit l'appeler aussi. Ce qui le récompense écoute son signal `evite`.
+- **Esquive parfaite** (`esquive_parfaite.gd`) : le prochain sort à incantation part tout de
+  suite, sauf ceux de la liste `jamais` (le soin). Sans un tel sort dans la barre, la
+  recharge de la touche 1 est rendue.
+- **Mise à mort** (`mise_a_mort.gd`) : la touche du sort `a_la_place_de` lance la capacité
+  `mise_a_mort`, ou `mise_a_mort_pied` avec une arme à distance. Leur champ `acheve` dit que
+  l'ennemi n'y survit pas. Ce que rien n'ébranle (`repoussable()`) ne s'achève pas.
+- **Ce qu'on voit** (`signes_adresse.gd`) : effets et traînées d'`effets_heros.json`, liseré
+  d'acier autour des cases.
+
+Tester : `scripts/test_coups_d_adresse.gd`. Réservés à la carte d'essai.
+
 ## Arc et arbalète (système `armes_a_distance`)
 
 Un objet `"combat": "distance"` (`objets.json`) fait que la capacité de mêlée
@@ -849,10 +898,31 @@ restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
 mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
 plus doux, sont éteints partout.
 
+## Enchantements (système `enchantements`, carte d'essai)
+
+Mélusine (`scenes/enchanteresse.tscn`) enchante une pièce portée. Règles dans
+`enchantements.gd`, fenêtre dans `fenetre_enchanteresse.gd`, nombres dans
+`bdd/data/enchantements.json`.
+
+- **Dans la clé** : cinquième partie, `epee:rare:25:force:brulure`, ou
+  `epee:commun:1::brulure` sans tendance. L'enchantement suit donc la pièce au sac, au
+  coffre, au sol et dans la sauvegarde ; un nouveau remplace l'ancien. L'objet garde son
+  numéro (`Exemplaires.transformer()`).
+- **Armure, bijou, bouclier** : `points` × poids de l'emplacement × niveau, dans une des six
+  caractéristiques. Rien n'est proposé tant que le système `caracteristiques` est éteint.
+- **Arme** : un pouvoir, joué par `pouvoirs_arme.gd` quand un coup touche (`coup_porte`).
+  Pour en ajouter un : une ligne dans la table, une fonction dans ce script. Un boss n'est
+  jamais ralenti, et `test_enchanteresse.gd` mesure que son combat ne raccourcit pas de
+  plus de 4 %.
+- **Prix** : `part_du_prix` du prix d'achat de la pièce, et un équipement du sac, détruit.
+  Un objet protégé ne se sacrifie pas, et rien ne se passe avant « Oui ».
+- Au journal : `[enchantement] Braise sur epee:rare:25#104 (arme), pour 2 or et bouclier`.
+
 ## Niveau du butin (système `butin_a_niveau`)
 
 Un objet possédé se note par sa clé : `epee` (commun), `epee:rare`, `epee:rare:25`
 (niveau 25 ; absent : niveau 1), et `epee:rare:25:force` avec les caractéristiques.
+Un enchantement s'y ajoute à la fin.
 Dégâts et armure = base × rareté ×
 (1 + `gain_par_niveau_objet` × (niveau − 1)) ; le prix ne dépend pas du niveau.
 
