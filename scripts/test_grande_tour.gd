@@ -7,6 +7,7 @@ extends "res://scripts/test_siege_infernal.gd"
 ## enfermé. Code 1 si échec.
 
 const MurDeTour := preload("res://scripts/mur_de_tour.gd")
+const PIED := 4.0  # m du mur : au pied de la pente, avant la clôture de l'arène
 
 var _tour: Node3D
 
@@ -36,7 +37,7 @@ func _tout_tester() -> void:
 	await _tester_le_trou()
 	await _tester_ne_pas_etre_pris_dedans()
 	await _tester_la_partie_de_la_tour()
-	await _tester_l_elephant_et_la_tour(Vector3(1.0, 0, 16.0), "devant ce mur")
+	await _tester_l_elephant_et_la_tour(Vector3(0.5, 0, 11.0), "devant ce mur")
 	await _tester_l_elephant_et_la_tour(Vector3(4.0, 0, -22.0), "de l'autre côté")
 	await _tester_l_infernal_et_la_tour()
 
@@ -64,7 +65,7 @@ func _marcher(de: Vector3, vers: Vector3) -> Vector3:
 func _tester_le_mur_entier() -> void:
 	print("-- Entière --")
 	_verifier(_tour.etat() == [0, 0] and not _tour.est_perce(), "aucun coup")
-	var fin := await _marcher(_ici(0, 0, -3), _ici(0, 0, 6))
+	var fin := await _marcher(_ici(0, 0, -3), _ici(0, 0, PIED))
 	_verifier(fin.z < 0.0, "le mur arrête le héros (%s)" % fin.snappedf(0.1))
 	_verifier(MurDeTour.de(_tour._tour) == _tour, "un choc contre la tour est pour ce mur")
 	_verifier(_tour.casse_ici(_ici(0, 1, 1)) and not _tour.casse_ici(_ici(0, 1, -13)) and not _tour.casse_ici(_ici(6, 1, 1)), "seulement à cet endroit-là")
@@ -80,20 +81,20 @@ func _tester_le_trou() -> void:
 		_tour.encaisser(1, _tour.milieu(1), -_tour.pan.global_basis.z)
 	_verifier(_tour.est_perce() and _personnage.obtenir_pv() == vie, "trois coups l'ouvrent, le héros juste derrière n'a rien")
 	await _images(60)
-	var fin := await _marcher(_ici(0, 0, -3), _ici(0, 0, 6))
-	_verifier(fin.z > 5.0 and fin.y < -0.6, "il sort par le trou et descend dans la cour (%s)" % fin.snappedf(0.1))
-	fin = await _marcher(_ici(1.0, -0.9, 6), _ici(-0.5, 0, -3))
+	var fin := await _marcher(_ici(0, 0, -3), _ici(0, 0, PIED))
+	_verifier(fin.z > PIED - 0.5 and fin.y < -0.6, "il sort par le trou et descend dans la cour (%s)" % fin.snappedf(0.1))
+	fin = await _marcher(_ici(1.0, -0.9, PIED), _ici(-0.5, 0, -3))
 	_verifier(fin.z < -2.5 and fin.y > -0.2, "il remonte la pente et rentre (%s)" % fin.snappedf(0.1))
 	var batiment: Node3D = _tour.batiment
 	var devant: Vector3 = _tour.pan.to_local(batiment.devant())
 	fin = await _marcher(batiment._batiment.to_global(Vector3(0, 0.96, 0)), batiment.devant())
 	_verifier(Vector2(fin.x - devant.x, fin.z - devant.z).length() < 1.0, "la porte de la tour sert toujours de sortie")
-	var route: PackedVector3Array = Navigation.pour(_joueur).chemin(_ici(0, -0.9, 9), _ici(0, 0, -4))
+	var route: PackedVector3Array = Navigation.pour(_joueur).chemin(_ici(5, -0.9, PIED), _ici(0, 0, -4))
 	_verifier(Navigation.pour(_joueur).par_un_passage(route) and Navigation.longueur_de(route) < 16.0, "les ennemis ordinaires passent par là : %.0f m" % Navigation.longueur_de(route))
 	_tour.reparer()
 	await _images(5)
 	_verifier(_tour._tour.find_children("*", "CollisionShape3D", false, false).size() == formes, "réparée : rien ne reste en trop")
-	fin = await _marcher(_ici(0, 0, -3), _ici(0, 0, 6))
+	fin = await _marcher(_ici(0, 0, -3), _ici(0, 0, PIED))
 	_verifier(fin.z < 0.0, "et le mur arrête de nouveau")
 
 
