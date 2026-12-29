@@ -23,7 +23,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Butin à ton niveau | jouable |
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
+| Six caractéristiques sur les objets | jouable |
 | Cascades | jouable |
+| Le château se casse et se répare | en préparation |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
 | Cibler avec Tab | jouable |
@@ -51,11 +53,13 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
 | Éléphant de guerre | jouable |
+| Mélusine l'enchanteresse | jouable |
 | Squelettes plus vifs | jouable |
 | Les ennemis entrent te chercher | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
+| Esquive parfaite | jouable |
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | Gardiens des îles | jouable |
@@ -77,6 +81,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Météorites de Cethiel | jouable |
 | Météorites | jouable |
 | 1000 points de vie et de mana | jouable |
+| Mise à mort | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
 | Un numéro par objet | jouable |
@@ -354,7 +359,7 @@ Dans la fenêtre de Maëlle, le coffre personnel et le menu d'Échap, les bouton
 
 **État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
 
-Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand tout est légendaire au niveau 60, tu reçois de l'or et des potions à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
+Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa rareté monte juste assez pour battre ce que tu as de mieux, porté, dans le sac ou au coffre personnel ; un légendaire n'arrive ainsi qu'une fois sur dix. Si rien ne peut être meilleur à cet emplacement, tu trouves un objet pour l'emplacement où tu es le plus en retard. Quand un équipement ne te servirait à rien, tu reçois de l'argent ou une potion à la place. Les squelettes et les coffres donnent autant de chaque arme : épée, hache, dague, bâton, arc, arbalète. Toutes les armes se valent à rareté et niveau égaux, et l'armure se juge à ton niveau.
 
 - **Où** : Partout sur la carte d'essai : squelettes, coffres, Cethiel, dragon vert.
 - **Comment l'essayer** : Fouiller un corps ou un coffre d'un clic droit, puis comparer dans le sac : le niveau est écrit après le nom.
@@ -364,7 +369,7 @@ Chaque arme ou protection trouvée est à ton niveau, jamais au-dessus. Sa raret
 |---|---|---|---|
 | Force ajoutée par niveau (0,1 : 10 %) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
 | Chance de devenir légendaire quand rien d'autre ne serait meilleur (0,1 : une fois sur dix) | 0.1 | 0.1 | `scripts/bdd/data/butin.json` |
-| À la place d'un objet quand tout est au maximum (poids de chacun, or en cuivre) | [] | [{ "objet": "piece", "poids": 6.0, "quantite": [200.0, 400.0] }, { "objet": "potion_vie", "poids": 1.0 }, { "objet": "potion_mana", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
+| À la place d'un équipement qui ne servirait à rien (poids de chacun, argent en cuivre) | [] | [{ "objet": "piece", "poids": 6.0, "quantite": [200.0, 400.0] }, { "objet": "potion_vie", "poids": 1.0 }, { "objet": "potion_mana", "poids": 1.0 }] | `scripts/bdd/data/butin.json` |
 | Dégâts de la hache | 12 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts de la dague | 6 | 10 | `scripts/bdd/data/objets.json` |
 | Dégâts du bâton | 8 | 10 | `scripts/bdd/data/objets.json` |
@@ -408,6 +413,26 @@ Un canon au sommet de la tour de guet lance le héros à travers la carte. On vi
 | Angle le plus bas (degrés) | 5 | 5 | `scripts/bdd/data/canon.json` |
 | Angle le plus haut (degrés) | 65 | 65 | `scripts/bdd/data/canon.json` |
 
+## Six caractéristiques sur les objets
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+Force, Agilité, Intelligence, Endurance, Critique et Hâte. Les quatre premières montent avec le niveau, et un objet en ajoute dès la qualité peu commune : plus elle est haute, plus il en a. Force : épée et hache. Agilité : arc, arbalète, dague et poignards. Intelligence : sorts, bâton et mana. Endurance : vie. Critique : une chance de faire double dégât. Hâte : coups et recharges plus rapides, mais pas l'esquive ni le bouclier. Trois objets sur quatre vont avec l'arme portée, le quatrième est au hasard. Une bonne arme seule compte moins qu'avant : c'est tout l'équipement qui fait la force.
+
+- **Où** : Partout sur la carte d'essai ; les six nombres sont dans le profil.
+- **Comment l'essayer** : C ouvre le profil : passer la souris sur un nombre dit d'où il vient. Dans le sac (B), passer sur un objet montre ce qu'on gagne et ce qu'on perd ; ▲ : tout monte, ≠ : une chose monte, une autre baisse. L'équiper d'un clic droit, puis frapper : un coup critique s'écrit en gros, avec un « ! ».
+- **Pour le mettre dans le jeu** : Mettre "caracteristiques": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json et ajouter « jeu » à sa ligne dans systemes_reserves.json. Il demande aussi « regle_degats » ; « butin_a_niveau » et « equipement_16 » vont avec.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Au niveau 1, pour les quatre premières | 1000 | 1000 | `scripts/bdd/data/caracteristiques.json` |
+| Points d'un objet, par qualité | { "commun": [], "peu_commun": [6.0], "rare": [12.0, 6.0], "epique": [16.0, 8.0, 8.0], "legendaire": [20.0, 10.0, 10.0, 10.0] } | { "commun": [], "peu_commun": [6.0], "rare": [12.0, 6.0], "epique": [16.0, 8.0, 8.0], "legendaire": [20.0, 10.0, 10.0, 10.0] } | `scripts/bdd/data/caracteristiques.json` |
+| Poids de chaque emplacement | { "arme": 6.0, "casque": 1.0, "epaules": 1.0, "torse": 1.0, "jambes": 1.0, "bouclier": 1.0, "cou": 0.5, "cape": 0.5, "poignets": 0.5, "mains": 0.5, "ceinture": 0.5, "pieds": 0.5, "anneau": 0.5, "bijou": 0.5 } | { "arme": 6.0, "casque": 1.0, "epaules": 1.0, "torse": 1.0, "jambes": 1.0, "bouclier": 1.0, "cou": 0.5, "cape": 0.5, "poignets": 0.5, "mains": 0.5, "ceinture": 0.5, "pieds": 0.5, "anneau": 0.5, "bijou": 0.5 } | `scripts/bdd/data/caracteristiques.json` |
+| Ce que donne chaque tendance, la première compte le plus | { "force": ["force", "endurance", "critique", "hate"], "agilite": ["agilite", "critique", "endurance", "hate"], "intelligence": ["intelligence", "endurance", "hate", "critique"], "critique": ["critique", "hate", "endurance", "intelligence"], "hate": ["hate", "critique", "endurance", "intelligence"], "endurance": ["endurance", "intelligence", "critique", "hate"] } | { "force": ["force", "endurance", "critique", "hate"], "agilite": ["agilite", "critique", "endurance", "hate"], "intelligence": ["intelligence", "endurance", "hate", "critique"], "critique": ["critique", "hate", "endurance", "intelligence"], "hate": ["hate", "critique", "endurance", "intelligence"], "endurance": ["endurance", "intelligence", "critique", "hate"] } | `scripts/bdd/data/caracteristiques.json` |
+| Part des objets qui vont avec l'arme portée (0,75 : trois sur quatre) | 0.75 | 0.75 | `scripts/bdd/data/caracteristiques.json` |
+| Un coup critique multiplie les dégâts par | 2 | 2 | `scripts/bdd/data/caracteristiques.json` |
+| Les six, avec leur maximum (Critique et Hâte) | [{ "id": "force", "nom": "Force", "effet": "Dégâts à l\'épée et à la hache." }, { "id": "agilite", "nom": "Agilité", "effet": "Dégâts à l\'arc, à l\'arbalète, à la dague et aux poignards." }, { "id": "intelligence", "nom": "Intelligence", "effet": "Dégâts des sorts et du bâton. 1 point : 1 de mana." }, { "id": "endurance", "nom": "Endurance", "effet": "1 point : 1 point de vie." }, { "id": "critique", "nom": "Critique", "effet": "Chance de faire double dégât.", "maximum": 0.35 }, { "id": "hate", "nom": "Hâte", "effet": "Coups et recharges plus rapides.", "maximum": 0.25 }] | [{ "id": "force", "nom": "Force", "effet": "Dégâts à l\'épée et à la hache." }, { "id": "agilite", "nom": "Agilité", "effet": "Dégâts à l\'arc, à l\'arbalète, à la dague et aux poignards." }, { "id": "intelligence", "nom": "Intelligence", "effet": "Dégâts des sorts et du bâton. 1 point : 1 de mana." }, { "id": "endurance", "nom": "Endurance", "effet": "1 point : 1 point de vie." }, { "id": "critique", "nom": "Critique", "effet": "Chance de faire double dégât.", "maximum": 0.35 }, { "id": "hate", "nom": "Hâte", "effet": "Coups et recharges plus rapides.", "maximum": 0.25 }] | `scripts/bdd/data/caracteristiques.json` |
+
 ## Cascades
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -421,6 +446,27 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
+
+## Le château se casse et se répare
+
+**État** : en préparation (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Les murs du château se fissurent à chaque coup, puis une brèche s'ouvre. Trois portes : la grande à l'entrée, une plus petite à gauche et une à droite. Fermées, les ennemis doivent les enfoncer ou passer par une brèche. Un éléphant ne passe par aucune : il casse le mur. Quand un mur ou une porte tombe, la cloche de la cour sonne. Les dégâts restent en quittant le jeu ; la mort qui fait tout perdre refait le château.
+
+- **Où** : Le château : la grande porte est à l'ouest, les deux autres au fond du mur nord et du mur sud. La cloche est dans la cour, à gauche en entrant.
+- **Comment l'essayer** : Clic droit sur une porte pour la fermer ou l'ouvrir. Dans le terminal, /porte frappe la plus proche et /mur frappe le mur le plus proche. Puis, hors combat, clic droit sur la brèche ou sous l'arche pour réparer : des pierres pour un mur, des bûches pour une porte.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chateau_cassable » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| pierres pour réparer un coup reçu par un mur | 5 | 5 | `scripts/bdd/data/chateau_cassable.json` |
+| bûches pour relever la grande porte | 5 | 5 | `scripts/bdd/data/chateau_cassable.json` |
+| coups pour enfoncer la grande porte | 3 | 3 | `scripts/bdd/data/chateau_cassable.json` |
+| temps qu'un ennemi seul met à enfoncer la grande porte (s) | 20 | 20 | `scripts/bdd/data/chateau_cassable.json` |
+| le même temps, pour la porte de gauche (s) | 12 | 12 | `scripts/bdd/data/chateau_cassable.json` |
+| le même temps, pour la porte de droite (s) | 12 | 12 | `scripts/bdd/data/chateau_cassable.json` |
+| une porte abîmée se remet seule après (s) | 20 | 20 | `scripts/bdd/data/chateau_cassable.json` |
+| coups pour percer un mur | 3 | 3 | `scripts/bdd/data/murs_cassables.json` |
 
 ## Ennemis qui trouvent leur chemin
 
@@ -846,6 +892,21 @@ Un ennemi grand et lourd, lent à tourner. Il montre un couloir rouge au sol, pu
 | archers : temps entre deux tirs, en fois le leur | 1.6 | 1.6 | `scripts/bdd/data/pnjs.json` |
 | secondes de coups pour l'abattre | — | 12 | `scripts/bdd/data/pnjs.json` |
 
+## Mélusine l'enchanteresse
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Elle ajoute un enchantement à une pièce que tu portes : un pouvoir sur une arme, une des six caractéristiques sur une armure ou un bijou quand elles sont allumées (Braise brûle, Givre ralentit, Soif rend un peu de vie, Éclair saute sur les ennemis voisins). Un seul par pièce, et il reste sur elle : si tu changes de casque, il part avec l'ancien. Elle demande de l'argent et un équipement de ton sac, qu'elle détruit. Un objet protégé n'est jamais proposé, et elle demande de confirmer.
+
+- **Où** : Dans la cour du château, à gauche en entrant, entre le puits et Isaure, entre une pierre à runes et un livre ouvert.
+- **Comment l'essayer** : Clic droit sur elle. Choisir une pièce, puis un enchantement, puis l'objet à sacrifier, et confirmer. Pour une arme, frapper un ennemi et regarder l'effet.
+- **Pour le mettre dans le jeu** : Il lui faut les caractéristiques. Poser scenes/enchanteresse.tscn dans scenes/main.tscn et l'enlever de scenes/essai.tscn ; enlever « enchantements » de scripts/bdd/data/systemes_reserves.json et mettre "enchantements": true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Points d'une caractéristique (multipliés par le poids de la pièce et son niveau) | 6 | 6 | `scripts/bdd/data/enchantements.json` |
+| Prix : part du prix d'achat de la pièce | 0.5 | 0.5 | `scripts/bdd/data/enchantements.json` |
+
 ## Squelettes plus vifs
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -939,6 +1000,21 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 | Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
+
+## Esquive parfaite
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Un dash parti au tout dernier moment avant un coup annoncé au sol rend le prochain sort immédiat pendant 4 secondes, même en courant. Il coûte toujours son mana. Le soin, lui, se prépare toujours. Sans sort à incantation dans la barre, c'est la touche 1 qui est prête tout de suite. Partir trop tôt évite le coup, sans rien de plus.
+
+- **Où** : Contre tout coup annoncé : squelettes à hache, bonds, gardiens, éléphant, dragons.
+- **Comment l'essayer** : Attendre qu'un squelette lève sa hache : la terre se fend. Dasher hors du cercle juste avant le choc : un reflet d'acier, des filets clairs aux mains, et les cases des sorts cernées d'acier. Lancer alors la foudre ou la boule de feu en courant.
+- **Pour le mettre dans le jeu** : Mettre "esquive_parfaite": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Sans "effets_heros", seules les cases s'allument.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dernier moment : au plus (s) entre le dash et le choc | 0.3 | 0.3 | `scripts/bdd/data/coups_d_adresse.json` |
+| Sort immédiat offert pendant (s) | 4 | 4 | `scripts/bdd/data/coups_d_adresse.json` |
 
 ## Étoiles rondes
 
@@ -1298,6 +1374,23 @@ Un rocher en feu tombe du ciel. Une zone rouge au sol l'annonce 2,5 secondes ava
 | Vie gagnée par niveau | — | 100 | `scripts/bdd/data/classes.json` |
 | Mana gagné par niveau | — | 100 | `scripts/bdd/data/classes.json` |
 | Dégâts gagnés par niveau | — | 0.1 | `scripts/bdd/data/classes.json` |
+
+## Mise à mort
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Un ennemi à qui il reste moins de 20 % de sa vie, ou moins de 35 % s'il est étourdi, peut être achevé avec la touche 1, tout près de lui. L'ennemi est tenu et meurt au bout d'un geste d'une demi-seconde, qui rend un peu de vie et de mana. Pendant ce geste, le héros ne bouge pas et rien ne le protège ; un dash le coupe et relâche l'ennemi. Jamais contre un boss, un gardien ou un éléphant.
+
+- **Où** : Contre les ennemis ordinaires, sur toute la carte d'essai.
+- **Comment l'essayer** : Choisir un squelette et le blesser : quand il s'effrite et que la touche 1 se cerne d'acier, appuyer sur 1 au contact. Avec un arc ou une arbalète, c'est un coup de pied.
+- **Pour le mettre dans le jeu** : Mettre "mise_a_mort": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| À bout : sous cette part de sa vie | 0.2 | 0.2 | `scripts/bdd/data/coups_d_adresse.json` |
+| À bout, étourdi : sous cette part de sa vie | 0.35 | 0.35 | `scripts/bdd/data/coups_d_adresse.json` |
+| Vie rendue (part du maximum) | 0.03 | 0.03 | `scripts/bdd/data/coups_d_adresse.json` |
+| Mana rendu (part du maximum) | 0.06 | 0.06 | `scripts/bdd/data/coups_d_adresse.json` |
 
 ## Mort du héros
 
