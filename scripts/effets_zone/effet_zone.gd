@@ -539,6 +539,7 @@ func _son_volume(surface: float) -> Array[GeometryInstance3D]:
 	if sienne.has("colonnes"):
 		var c: Dictionary = sienne["colonnes"]
 		var colonnes := _semer(carre_nu(), COLONNES, minf(surface * float(c["par_m2"]), c["max"]))
+		colonnes.material_override.set_shader_parameter("planche", FUMEE)
 		colonnes.material_override.set_shader_parameter("teinte", Color(c["teinte"]))
 		for nom in ["hauteur_m", "large_m", "opacite", "tourbillon"]:
 			colonnes.material_override.set_shader_parameter(nom, c[nom])
