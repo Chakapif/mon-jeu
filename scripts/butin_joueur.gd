@@ -20,6 +20,10 @@ const BOUCLIER_AU_DOS := Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.0, -0
 ## Os du chevalier où s'accroche chaque emplacement visible.
 const OS_PAR_EMPLACEMENT := {"arme": "handslot.r", "bouclier": "handslot.l"}
 const DUREE_MESSAGE := 3.0
+## Qui est à portée, et qui le dit : regardé toutes les tant de secondes, ou dès que le héros
+## a fait un demi-mètre.
+const ENTRE_DEUX_REGARDS := 0.1
+const PAS_D_UN_REGARD := 0.5
 
 var _joueur: Node3D
 var _donnees: Node  # l'autoload Joueur
@@ -32,6 +36,9 @@ var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
 var _en_garde := false  # il pare : une arme à deux mains et le bouclier échangent leur place
 var _tirage := RandomNumberGenerator.new()
+var _depuis := ENTRE_DEUX_REGARDS  # secondes depuis le dernier regard
+var _regarde_d_ici := Vector3.INF  # où était le héros à ce regard
+var _plusieurs := false            # plusieurs corps à portée : le curseur choisit
 
 
 func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
@@ -73,12 +80,24 @@ func _process(delta: float) -> void:
 	_appui.avancer(delta)
 	if _joueur == null:
 		return
-	var corps := _corps_marques()
-	for c in corps:
-		c.signaler_butin(a_portee(c))
-	_garder_un_texte(corps.filter(a_portee))
+	_depuis += delta
+	if _depuis >= ENTRE_DEUX_REGARDS or _joueur.global_position.distance_to(_regarde_d_ici) > PAS_D_UN_REGARD:
+		_regarder_les_corps()
 	if _en_garde and not _joueur.get_node("CombatJoueur").bouclier_leve():
 		_se_mettre_en_garde(false)
+
+
+func _regarder_les_corps() -> void:
+	_depuis = 0.0
+	_regarde_d_ici = _joueur.global_position
+	var proches := []
+	for c in _corps_marques():
+		var proche := a_portee(c)
+		c.signaler_butin(proche)
+		if proche:
+			proches.append(c)
+	_plusieurs = proches.size() > 1
+	_garder_un_texte(proches)
 
 
 # Un clic droit n'ouvre qu'un corps : lui seul le dit. Curseur loin de tous : le plus
@@ -115,6 +134,8 @@ func message(texte: String, couleur := Color.WHITE) -> void:
 func _input(evenement: InputEvent) -> void:
 	if evenement is InputEventMouseMotion:
 		_appui.bouger(evenement.relative.length())
+		if _plusieurs:
+			_depuis = ENTRE_DEUX_REGARDS  # le texte suit le curseur sans attendre
 
 
 # Ni le clic droit ni F ne sont marqués comme traités : la caméra, le ciblage
