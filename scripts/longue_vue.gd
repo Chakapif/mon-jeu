@@ -386,7 +386,7 @@ func _corps_sans_viser(point: Vector2) -> Node3D:
 	var dialogue := get_parent().get_node("Dialogue")
 	var sous: Node3D = butin.corps_sous(point)
 	var objet := ToucheFouiller.sous(self, point)
-	var personnage: Node3D = dialogue._personnage_sous(point)
+	var personnage: Node3D = dialogue.personnage_sous(point)
 	if sous != null and butin.a_portee(sous) or objet != null and objet.a_portee() \
 			or personnage != null and dialogue._a_portee(personnage) \
 			or joueur.get_node("Ciblage").ennemi_sous(point) != null:
