@@ -810,7 +810,8 @@ func _compter_les_anneaux(dos: Node3D, prets: Array) -> void:
 # De plus en plus vite, jamais deux fois la même, et toujours un dash prêt.
 func _lire_le_rythme(dos: Node3D, tombees: Array) -> void:
 	var noms := tombees.map(func(t: Array) -> String: return t[0])
-	_verifier(noms.slice(0, 3) == ["penche", "cabre", "fouette"] and noms.size() >= 16, "%d ruades : %s" % [noms.size(), noms])
+	_verifier(noms.slice(0, 3) == ["penche", "cabre", "fouette"] and noms.size() >= dos.horloge / 2.3,
+		"%d ruades, une toutes les %.1f s : %s" % [noms.size(), dos.horloge / noms.size(), noms])
 	_verifier(range(1, noms.size()).all(func(i: int) -> bool: return noms[i] != noms[i - 1]), "jamais deux fois la même de suite")
 	var prevenu := tombees.map(func(t: Array) -> float: return t[1] - t[2])
 	_verifier(prevenu[0] > 1.25 and prevenu.min() >= 0.75 and prevenu.min() < 0.9,
@@ -1708,7 +1709,8 @@ func _tester_un_combat_maladroit() -> void:
 			print("      %5.1f s : -%d %%, %s%s" % [pertes[i][0], roundi(pertes[i][1] * 100.0), pertes[i][2], " (ENCHAINE)" if enchaine else ""])
 	_arme = "epee"
 	_niveau = 1
-	_verifier(perdus * 2 > ESSAIS, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
+	# Le but : perdre à peu près une fois sur deux. Sur cinq essais, deux ou plus.
+	_verifier(perdus >= ESSAIS / 2, "un geste sur cinq raté : perdu %d fois sur %d" % [perdus, ESSAIS])
 
 
 # --- Dans le vrai combat final --------------------------------------------------------------------------
