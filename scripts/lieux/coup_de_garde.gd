@@ -57,9 +57,11 @@ func touche(point: Vector3) -> bool:
 	if temps != Temps.ANNONCE and temps != Temps.AVANCE:
 		return false
 	var ecart := point - _depart
-	if absf(ecart.y) > 3.5:
-		return false
+	var haut := absf(ecart.y)
 	ecart.y = 0.0
+	# Le dessin suit la pente : plus on est loin, plus le sol a pu monter ou descendre.
+	if haut > 3.0 + 0.8 * ecart.length():
+		return false
 	match regles["forme"]:
 		"bande":
 			var loin := ecart.dot(_sens)
