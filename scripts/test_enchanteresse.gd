@@ -349,7 +349,7 @@ func _tester_les_pouvoirs() -> void:
 func _mesurer_sur_un_boss() -> void:
 	print("-- Mesure : une minute contre un boss --")
 	var boss: Node3D = get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-		return e.has_method("repoussable") and not e.repoussable() and e.get("personnage") != null and e.est_vivant()
+		return e.has_method("repoussable") and not e.repoussable() and e.get("personnage") != null and e.est_vivant() \
 			and not str(e.get("id_pnj")).begins_with("squelette_"))[0]
 	var voisins := _squelettes(2)
 	for un: Node3D in _squelettes(9):
