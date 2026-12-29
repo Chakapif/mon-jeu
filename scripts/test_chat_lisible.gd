@@ -226,7 +226,7 @@ func _essayer_l_aide() -> void:
 	var texte: String = _terminal._conversations.onglets[0]["messages"].back()["texte"]
 	var familles: Array = Aide.donnees()["familles"].map(func(f: Dictionary) -> String: return f["id"])
 	_verifier(_terminal.est_ouvert() and paused and texte.count("\n") == familles.size()
-		and familles.all(func(f: String) -> bool: return "/aide %s : " % f in texte), "/aide : cinq familles, le chat reste ouvert")
+		and familles.all(func(f: String) -> bool: return "/aide %s : " % f in texte), "/aide : les familles, le chat reste ouvert")
 	# Le vrai clic, sur le texte lui-même.
 	var journal: RichTextLabel = _terminal._journal
 	var rang := journal.get_paragraph_count() - familles.size() + familles.find("combats")
@@ -263,9 +263,10 @@ func _essayer_l_aide() -> void:
 	var elfe := Commandes.executer("/aide personnage")
 	_verifier(not "/niveau" in elfe and not "/style" in elfe and _terminal._completions("/niv").is_empty(),
 		"ce qui n'existe que sur Jeanzantest ne s'affiche pas")
-	_verifier("/plateforme feu : " in Commandes.executer("/aide deplacer") and "/lieu sorcier : " in Commandes.executer("/aide lieux")
+	_verifier("/plateforme feu : " in Commandes.executer("/aide boss") and "/lieu chateau : " in Commandes.executer("/aide deplacer")
+		and "/sauron : " in Commandes.executer("/aide boss")
 		and "plateforme" in _terminal._completions("/pla") and not "/chrono" in Commandes.executer("/aide combats"),
-		"éteintes ici mais prêtes à s'allumer : /plateforme et /lieu sont montrées")
+		"/plateforme, éteinte mais prête à s'allumer, /sauron et /lieu sont montrées")
 	_verifier(Aide.allumee("kill"), "témoin : /kill allumé")
 	Catalogue._reglages["kill_rayon_m"] = 0.0
 	_verifier(not "/kill" in Commandes.executer("/aide combats") and not "kill" in _terminal._completions("/ki")
@@ -290,7 +291,7 @@ func _essayer_les_refus() -> void:
 		_verifier(_terminal.est_ouvert() and cas[1].all(func(mot: String) -> bool: return mot in reponse),
 			"« %s » : %s" % [cas[0], reponse.replace("\n", " | ")])
 	for cas in [["/platforme foudre", "/plateforme foudre"], ["/klil", "/kill"], ["/vagues 5", "/vague 5"], ["/imortel", "/immortel"],
-			["/sorcier", "/lieu sorcier"], ["/zzzz 3", "/zzzz 3"], ["/lac", "/lac"], ["bonjour", "bonjour"]]:
+			["/sorcier", "/lieu sorcier"], ["/sauron", "/phase 1"], ["/lieu Sauron", "/phase 1"], ["/lieu foudr", "/plateforme foudre"], ["/zzzz 3", "/zzzz 3"], ["/lac", "/lac"], ["bonjour", "bonjour"]]:
 		_verifier(Aide.corriger(cas[0]) == cas[1], "%s est compris : %s" % [cas[0], Aide.corriger(cas[0])])
 	var niveau: int = root.get_node("Joueur").personnage.obtenir_niveau()
 	await _demander("/heros niveau=%d" % (niveau + 3))
