@@ -53,8 +53,19 @@ vec2 ronds(vec2 p, float t) {
 	return somme;
 }
 
-vec3 trois(sampler2D image, vec3 p, vec3 poids) {
-	return texture(image, p.zy).rgb * poids.x + texture(image, p.xz).rgb * poids.y + texture(image, p.xy).rgb * poids.z;
+// Une image posée selon trois côtés ; un côté qui ne compte presque pas n'est pas lu.
+vec3 trois(sampler2D image, vec3 p, vec3 dx, vec3 dy, vec3 poids) {
+	vec3 somme = vec3(0.0);
+	if (poids.x > 0.03) {
+		somme += textureGrad(image, p.zy, dx.zy, dy.zy).rgb * poids.x;
+	}
+	if (poids.y > 0.03) {
+		somme += textureGrad(image, p.xz, dx.xz, dy.xz).rgb * poids.y;
+	}
+	if (poids.z > 0.03) {
+		somme += textureGrad(image, p.xy, dx.xy, dy.xy).rgb * poids.z;
+	}
+	return somme;
 }
 
 void fragment() {
@@ -64,24 +75,38 @@ void fragment() {
 	float gros = texture(bruit, monde.xz * 0.021).r;
 	float fin = texture(bruit, monde.xz * 0.13).r;
 
-	vec3 c_terre = texture(terre, monde.xz * 0.30).rgb * mix(0.5, 0.95, gros);
-	vec3 c_roche = trois(roche, monde * 0.11, poids) * mix(0.6, 1.1, gros);
-	vec3 c_dalles = texture(dalles, monde.xz * 0.33).rgb * mix(0.55, 0.9, fin);
-	vec3 n_terre = texture(terre_relief, monde.xz * 0.30).rgb;
-	vec3 n_roche = texture(roche_relief, mix(monde.xz, vec2(monde.x + monde.z, monde.y), 1.0 - poids.y) * 0.11).rgb;
-	vec3 n_dalles = texture(dalles_relief, monde.xz * 0.33).rgb;
-
 	float k_dalles = m.r * smoothstep(0.25, 0.55, m.r + (fin - 0.5) * 0.7);
 	float k_roche = m.g;
-	vec3 couleur = mix(mix(c_terre, c_dalles, k_dalles), c_roche, k_roche);
-	vec3 pente = mix(mix(n_terre, n_dalles, k_dalles), n_roche, k_roche) * 2.0 - 1.0;
+	// Chaque matière n'est lue que là où elle se voit : c'est le plus gros du prix de ce sol.
+	vec3 dx = dFdx(monde), dy = dFdy(monde);
+	vec3 couleur = vec3(0.0), pente = vec3(0.0);
+	if (k_roche < 0.98) {
+		float terreux = (1.0 - k_dalles) * (1.0 - k_roche), dalle = k_dalles * (1.0 - k_roche);
+		if (terreux > 0.02) {
+			couleur += textureGrad(terre, monde.xz * 0.30, dx.xz * 0.30, dy.xz * 0.30).rgb * mix(0.5, 0.95, gros) * terreux;
+			pente += textureGrad(terre_relief, monde.xz * 0.30, dx.xz * 0.30, dy.xz * 0.30).rgb * terreux;
+		}
+		if (dalle > 0.02) {
+			couleur += textureGrad(dalles, monde.xz * 0.33, dx.xz * 0.33, dy.xz * 0.33).rgb * mix(0.55, 0.9, fin) * dalle;
+			pente += textureGrad(dalles_relief, monde.xz * 0.33, dx.xz * 0.33, dy.xz * 0.33).rgb * dalle;
+		}
+	}
+	if (k_roche > 0.02) {
+		couleur += trois(roche, monde * 0.11, dx * 0.11, dy * 0.11, poids) * mix(0.6, 1.1, gros) * k_roche;
+		pente += trois(roche_relief, monde * 0.11, dx * 0.11, dy * 0.11, poids) * k_roche;
+	}
+	pente = pente * 2.0 - 1.0;
 
 	// Les flaques : dans les creux du bruit, moins sur les dalles, jamais sur la roche.
 	float creux = 1.0 - smoothstep(0.30, 0.46, gros * 0.72 + fin * 0.28 + k_dalles * 0.055);
 	float flaque = creux * (1.0 - smoothstep(0.02, 0.3, k_roche)) * smoothstep(0.93, 0.985, normale.y) * pluie;
 	float mouille = max(flaque, 0.55 * pluie);
 
-	vec2 eau = ronds(monde.xz * 2.3, horloge) * 0.34 * pluie;
+	float loin = smoothstep(26.0, 60.0, length(VERTEX));
+	vec2 eau = vec2(0.0);
+	if (flaque > 0.01 && loin < 0.99) {
+		eau = ronds(monde.xz * 2.3, horloge) * 0.34 * pluie;
+	}
 	// L'armée frappe : une onde brève, partout à la fois, plus forte près du front.
 	float saut = coup_force * exp(-coup_age * 5.0) * sin(coup_age * 46.0);
 	eau += vec2(sin(monde.x * 9.0 + fin * 20.0), cos(monde.z * 9.0 + fin * 17.0)) * saut * 0.9;
@@ -89,7 +114,6 @@ void fragment() {
 	float pres = mine * (1.0 - smoothstep(5.0, 17.0, distance(monde.xz, mine_ou)));
 	eau += vec2(sin(monde.x * 23.0 + horloge * 31.0), sin(monde.z * 21.0 + horloge * 37.0)) * pres * 0.55;
 
-	float loin = smoothstep(26.0, 60.0, length(VERTEX));
 	eau *= 1.0 - loin;
 	pente = mix(pente, vec3(eau, 1.0), flaque);
 	couleur *= mix(1.0, 0.42, mouille);
