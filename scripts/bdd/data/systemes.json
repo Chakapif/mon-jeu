@@ -49,6 +49,7 @@
 	"ennemis_agressifs": false,
 	"chemins_ennemis": false,
 	"ennemis_dans_les_tours": false,
+	"ennemis_debout": false,
 	"controles": false,
 	"chiffres_degats": true,
 	"coup_mortel_entier": false,
