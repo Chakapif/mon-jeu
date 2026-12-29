@@ -1,5 +1,5 @@
 {
-	"_": "Les mercenaires du siège (compagnie.gd, mercenaire.gd). PROVISOIRE. Distances en mètres, durées en secondes. prix : en cuivre (4000 = 40 argent), pour tout le groupe et un seul siège. vie : à la vague 1 ; vie_par_vague : ce que chaque vague ajoute. part_de_vie : ce qu'un coup enlève, en part de la vie totale de l'ennemi, multiplié par part_geant contre un éléphant, un infernal ou un chef. voit_m : ils s'éloignent d'autant de leur place pour se battre. attire_m : les ennemis en route vers le coffre, à cette distance, s'arrêtent pour lui. soin : part de la vie rendue ; au héros, soin_heros. place : devant la porte annoncée, à droite puis vers la cour. en_plus : à payer à part, une fois le groupe recruté. sceau : la gardienne le trace en delai_s, là où sont les ennemis ; il tient tient_s ceux qui sont dedans ; frappée avant la fin, elle le perd et attend brise_s.",
+	"_": "Les mercenaires du siège (compagnie.gd, mercenaire.gd). PROVISOIRE. Distances en mètres, durées en secondes. prix : en cuivre (4000 = 40 argent), pour tout le groupe et un seul siège. vie : à la vague 1 ; vie_par_vague : ce que chaque vague ajoute. part_de_vie : ce qu'un coup enlève, en part de la vie totale de l'ennemi, multiplié par part_geant contre un éléphant, un infernal ou un chef. voit_m : ils s'éloignent d'autant de leur place pour se battre. attire_m : les ennemis en route vers le coffre, à cette distance, s'arrêtent pour lui. soin : part de la vie rendue ; au héros, soin_heros. place : devant la porte annoncée, à droite puis vers la cour. en_plus : à payer à part, une fois le groupe recruté. sceau : la gardienne le trace en delai_s, là où sont les ennemis ; il tient tient_s ceux qui sont dedans ; frappée avant la fin, elle le perd et attend brise_s. geste_s : son geste commence ce temps-là avant que le sort parte (sans cette clé : dès le début). arme vide : elle est dans le modèle ; souvenir : alors, la couleur des runes qui restent au sol où le mercenaire est tombé.",
 	"prix": 4000,
 	"vie_par_vague": 0.10,
 	"part_geant": 0.15,
@@ -31,17 +31,17 @@
 			"os": "handslot.l", "repos": "Ranged_Bow_Idle", "attaque": "Ranged_Bow_Release",
 			"fleche": "res://assets/kaykit/adventurers/Assets/gltf/arrow_bow.gltf",
 			"vie": 250, "part_de_vie": 0.12, "cadence_s": 2.2, "delai_s": 0.3, "portee_m": 16.0, "attire_m": 1.5, "place": [1.5, 5]},
-		{"nom": "L'ancienne des bois", "femme": true, "modele": "res://assets/kaykit/adventurers/Characters/gltf/Mage.glb", "coiffe": "Mage_Hat",
-			"arme": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf", "autre_main": "",
-			"repos": "Idle", "attaque": "Spellcast_Raise",
+		{"nom": "L'ancienne des bois", "femme": true, "modele": "res://assets/creatures/magiciennes/ancienne_des_bois.glb", "coiffe": "",
+			"arme": "", "autre_main": "", "souvenir": "#8fd8ff",
+			"repos": "Idle", "attaque": "Soin",
 			"vie": 250, "part_de_vie": 0.0, "cadence_s": 3.0, "delai_s": 0.6, "portee_m": 14.0, "attire_m": 1.5, "place": [-1.5, 5],
 			"soin": 0.12, "soin_heros": 0.03, "soigne_sous": 0.85}
 	],
 	"en_plus": [
 		{"nom": "La gardienne du grimoire", "femme": true, "prix": 1500, "parole": "Gardez-les loin de moi le temps d'un sceau.",
-			"modele": "res://assets/kaykit/adventurers/Characters/gltf/Mage.glb", "coiffe": "",
-			"arme": "res://assets/kaykit/adventurers/Assets/gltf/staff.gltf", "autre_main": "",
-			"repos": "Idle", "attaque": "Spellcasting",
+			"modele": "res://assets/creatures/magiciennes/gardienne_du_grimoire.glb", "coiffe": "",
+			"arme": "", "autre_main": "", "souvenir": "#ffc252",
+			"repos": "Idle", "attaque": "Sort", "geste_s": 0.6,
 			"vie": 500, "part_de_vie": 0.18, "cadence_s": 7.0, "delai_s": 2.0, "portee_m": 15.0, "attire_m": 1.5, "place": [0, 6],
 			"sceau": {"rayon_m": 3.0, "tient_s": 2.0, "brise_s": 2.5}}
 	]

@@ -24,6 +24,7 @@ const RUNES := [
 	[[0, 0, 0, 2], [1, 0, 1, 2], [0, 2, 1, 1], [1, 2, 0, 1]],     # mannaz
 ]
 
+var couleur := OR
 var rayon := 3.0
 var duree := 2.0
 
@@ -34,9 +35,10 @@ var _runes: Array[MeshInstance3D] = []
 
 
 ## Le pose sur le sol, à [param ou]. Il se ferme quand on le dit : fermer().
-static func poser(parent: Node3D, ou: Vector3, rayon_: float, duree_: float) -> Node3D:
+static func poser(parent: Node3D, ou: Vector3, rayon_: float, duree_: float, couleur_ := OR) -> Node3D:
 	var sceau: Node3D = (load("res://scripts/sceau_de_runes.gd") as GDScript).new()
 	sceau.rayon = rayon_
+	sceau.couleur = couleur_
 	sceau.duree = maxf(duree_, 0.1)
 	parent.add_child(sceau)
 	sceau.global_position = ou
@@ -88,7 +90,7 @@ func _maillage(traits: Array[PackedVector3Array]) -> MeshInstance3D:
 
 
 func _lumiere(clarte: float) -> StandardMaterial3D:
-	var matiere := EffetsDanger._matiere(Color(OR, clarte))
+	var matiere := EffetsDanger._matiere(Color(couleur, clarte))
 	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return matiere
@@ -114,7 +116,7 @@ func fermer() -> void:
 	var tour := PackedVector3Array()
 	for i in BORDS:
 		tour.append(global_position + _du_cercle(rayon, i))
-	var mur := EffetsDanger.lisere(self, tour, 1.6, Color(OR, 0.5))
+	var mur := EffetsDanger.lisere(self, tour, 1.6, Color(couleur, 0.5))
 	(mur.material_override as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var fin := create_tween().set_parallel()
 	for vue: MeshInstance3D in [_cercles] + _runes:
