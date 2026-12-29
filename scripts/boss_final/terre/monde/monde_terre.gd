@@ -186,8 +186,12 @@ func _process(delta: float) -> void:
 
 ## Un trou s'ouvre en [param centre] (monde). Rend le nœud : combler() le referme.
 func creuser(centre: Vector3, rayon: float) -> Node3D:
-	if _trous.size() == TROUS:  # il y en a toujours un qui finit de se combler
-		_trous.pop_front().queue_free()
+	_percer_le_sol()  # oublie ceux qui ont fini de se combler
+	if _trous.size() == TROUS:
+		var presque: Array = _trous.filter(func(t) -> bool: return t.se_comble)
+		var parti: Node3D = presque[0] if not presque.is_empty() else _trous[0]
+		_trous.erase(parti)
+		parti.queue_free()
 	var trou := Trou.new()
 	add_child(trou)
 	trou.global_position = Vector3(centre.x, global_position.y, centre.z)
@@ -211,6 +215,10 @@ func _percer_le_sol() -> void:
 
 func _montrer(joueurs: Array, brume: Dictionary) -> void:
 	visible = true
+	for trou in _trous:  # un sable lisse à chaque changement d'endroit
+		if is_instance_valid(trou):
+			trou.queue_free()
+	_percer_le_sol()
 	if _environnement == null:
 		_environnement = _creer_l_environnement()
 	_environnement.fog_depth_begin = float(brume["debut_m"])
