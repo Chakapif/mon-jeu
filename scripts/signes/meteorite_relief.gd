@@ -5,15 +5,16 @@ extends "res://scripts/meteorite_vue.gd"
 ## Carte d'essai (signes.gd). Même chute, même durée, même cratère que
 ## meteorite_vue.gd, dont elle hérite ; seule la matière change. Plus de disque ni de
 ## liseré rouge : la terre sèche, se fend, fume et tremble de plus en plus sous ce qui
-## arrive, et une braise mince suit le bord exact de ce qui blesse (effets_zone).
+## arrive, et une braise mince suit le bord exact de ce qui blesse. Au choc, des dalles du
+## vrai sol se dressent autour du cratère : l'annonce et le coup sont ceux de effets_zone.
 ## Le feu et la fumée sont ceux de beaux_sorts.gd : pas un de plus à charger.
 
-const ANNONCE := preload("res://scenes/effets_zone/annonce.tscn")
+const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const Roche := preload("res://scripts/effets_zone/roche.gd")
 const BLOC := preload("res://scripts/signes/roche_brulee.gdshader")
 const TERRE := preload("res://scripts/signes/cratere_brule.gdshader")
 const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
-const MATIERE := "meteorite"  # sa ligne dans effets_zone.json
+const MATIERE := "meteorite"  # sa ligne dans les « matieres » de effets_zone.json
 
 static var _bloc: ArrayMesh
 
@@ -29,13 +30,12 @@ static func possible(arbre: SceneTree) -> bool:
 func _ready() -> void:
 	_beaux = get_tree().get_first_node_in_group("beaux_sorts")
 	_meteorite.tombee.connect(_sur_choc.unbind(1))
-	_annonce = ANNONCE.instantiate()
-	_annonce.style = MATIERE
+	_annonce = CHOC.instantiate()
+	_annonce.forme = "cratere"
 	_annonce.boss = MATIERE
 	# Celles que lance le héros ont une teinte : rien à esquiver pour lui.
 	_annonce.geste = "aucun" if "teinte" in _meteorite else "esquiver"
 	_annonce.relief = _annonce.relief_du_monde(self)
-	_annonce.teinte_du_sol = Color(0.24, 0.20, 0.16)
 	add_child(_annonce)
 	var zone: Array = _annonce.rond(_rayon)
 	_annonce.annoncer(Transform3D(Basis.IDENTITY, global_position), zone[0], zone[1], global_position)
