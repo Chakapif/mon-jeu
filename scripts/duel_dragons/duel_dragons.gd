@@ -817,6 +817,50 @@ func _piquer_la_sortie() -> void:
 		noter("piqué retenu : il n'y aurait plus d'issue")
 
 
+## Une zone de plus, qui frappera dans [param secondes] : le joueur peut-il encore fuir tout
+## ce qui le menace, elle comprise ? Sinon elle doit attendre (runes_boss.gd).
+func laisse_une_issue(zone: Callable, secondes: float) -> bool:
+	var toutes := _menaces()
+	toutes.append([zone, secondes])
+	for menace: Array in toutes:
+		if not menace[0].call(joueur.global_position):
+			continue
+		# Ce qui frappe bien après se fuit ensuite.
+		var ensemble := toutes.filter(func(z: Array) -> bool: return z[1] < menace[1] + float(reglages["ensemble"]["ensuite_s"]))
+		if not _reste_une_issue(ensemble.map(func(z: Array) -> Callable: return z[0]), menace[1]):
+			return false
+	return true
+
+
+# Ce qui est annoncé ou frappe en ce moment : [où (Callable), dans combien de secondes].
+func _menaces() -> Array:
+	var zones := []
+	if attaques.genre == "pique" and attaques.phase in [attaques.Phase.ANNONCE, attaques.Phase.PIQUE]:
+		var pique: Dictionary = attaques.reglages["pique"]
+		var centre: Vector3 = attaques.zone_centre
+		zones.append([func(p: Vector3) -> bool: return Bulle.distance_a_plat(p, centre) < float(pique["rayon_m"]),
+			float(pique["annonce_s" if attaques.phase == attaques.Phase.ANNONCE else "descente_s"]) - attaques._temps])
+	if is_instance_valid(cethiel._zone):
+		match cethiel.phase:
+			cethiel.Phase.PIED:
+				zones.append([cethiel.dans_le_coup_de_pied, cethiel.temps])
+			cethiel.Phase.RECUL, cethiel.Phase.SOUFFLE:
+				zones.append([cethiel.dans_le_souffle, cethiel.temps if cethiel.phase == cethiel.Phase.RECUL else 0.0])
+			cethiel.Phase.BALANCE:
+				zones.append([cethiel._fauche.bind(cethiel.global_position, cethiel._longueur), cethiel.temps])
+	if griffe():
+		zones.append([cethiel.get_node("Griffes").a_portee, _griffes._annonce])
+	var salve: Node = cethiel._salve
+	for i in range(salve._impacts, salve.zones.size()):
+		zones.append([func(p: Vector3) -> bool: return salve.dans_la_zone(i, p),
+			float(salve._reglages["annonce"]) + i * float(salve._reglages["intervalle"]) - salve.temps])
+	for porteur: Node3D in [cethiel, combat.cible]:
+		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
+		if runes != null and runes.salve_en_cours():
+			zones.append([runes.dans_la_zone, runes._salve_dans])
+	return zones
+
+
 # Peut-il sortir de toutes ces zones en [param secondes], sans passer par un feu ?
 func _reste_une_issue(zones: Array, secondes: float) -> bool:
 	var ecarts: Dictionary = reglages["ensemble"]

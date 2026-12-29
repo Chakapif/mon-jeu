@@ -243,6 +243,20 @@ func _regles() -> void:
 	_verifier(mots[0] == 0 and gerbes[0] == 1, "un contrôle refusé par Cethiel : aucun mot (%d), une gerbe d'étincelles (%d)" % [mots[0], gerbes[0]])
 	_verifier(Controles.de(_duel.combat.cible) == null, "Vorndrak n'a pas de contrôles : rien ne peut s'écrire")
 
+	# Une zone de plus ne ferme pas la dernière sortie (les runes demandent avant de partir).
+	var ici := _heros.global_position
+	_duel.espace.mesurer_tout(_heros, [], _attaques._horloge)
+	_boss._annuler_attaque()
+	_verifier(_duel.laisse_une_issue(func(p: Vector3) -> bool: return p.distance_to(ici) < 3.5, 1.0), "un rond de runes laisse une issue")
+	_verifier(not _duel.laisse_une_issue(func(_p: Vector3) -> bool: return true, 1.0), "une zone partout n'en laisse pas : elle attend")
+	_attaques.genre = "pique"
+	_attaques.phase = _attaques.Phase.ANNONCE
+	_attaques._temps = 0.5
+	_attaques.zone_centre = ici
+	_verifier(_duel.laisse_une_issue(func(p: Vector3) -> bool: return p.distance_to(ici) < 1.0, 1.0), "un piqué sur lui et une petite zone : il reste une issue")
+	_verifier(not _duel.laisse_une_issue(func(p: Vector3) -> bool: return p.distance_to(ici) > 2.0, 1.8), "ce qui entoure le piqué annoncé attend")
+	_attaques._finir()
+
 	# La brèche.
 	_duel.fermeture = _duel.espace.sens(0)
 	var pose: bool = _attaques.lancer_mur()
