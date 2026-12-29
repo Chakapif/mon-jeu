@@ -2,7 +2,7 @@
 	{ "id": "pnj_villageoise",
 	  "rejoint": {"vitesse": 12.0, "arret": 2.5, "reprise": 3.5, "distance_combat": 10.0, "trop_loin": 40.0, "apparition": 14.0, "bloque_s": 2.0} },
 	{ "id": "pnj_marchand", "nom": "Gaspard, marchand de potions", "icone_carte": "res://assets/icones/objets/potion.svg" },
-	{ "id": "necromancien", "vitesse": 6.0, "tient_s": 12.0 },
+	{ "id": "necromancien", "vitesse": 6.0, "tient_s": 8.0 },
 	{ "id": "squelette_guerrier", "vitesse": 7.0, "tient_s": 4.0, "degats": 16 },
 	{ "id": "squelette_hache", "vitesse": 7.0, "tient_s": 5.0, "degats": 18,
 		"geste_annonce": { "annonce_s": 0.9, "rayon_m": 2.5, "devant_m": 1.5, "degats_part": 0.24, "etourdi_s": 0.8,

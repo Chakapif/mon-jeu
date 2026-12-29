@@ -13,6 +13,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Necromancien := preload("res://scripts/necromancien.gd")
 const Signes := preload("res://scripts/signes_necromancien.gd")
+const Renforts := preload("res://scripts/renforts_vague.gd")
 const Magie := Necromancien.Magie
 
 var _heros: CharacterBody3D
@@ -44,8 +45,8 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		_verifier(not Catalogue.systeme_actif("necromancien") and _gere == null,
 			"%s : pas de nécromancien" % Cartes.CARTES[carte]["nom"])
-		var composition := _composer(5)
-		_verifier(not composition.has("necromancien"), "%s : la vague 5 ne change pas" % Cartes.CARTES[carte]["nom"])
+		_verifier(range(1, 40).all(func(n: int) -> bool: return not Renforts.de_la_vague(n).has("necromancien")),
+			"%s : aucune vague n'en amène" % Cartes.CARTES[carte]["nom"])
 	print("-- Carte d'essai --")
 	await _ouvrir("essai")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute : %s" % [Catalogue.lister_erreurs()])
@@ -69,6 +70,7 @@ func _lancer() -> void:
 func _ouvrir(carte: String) -> void:
 	Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	Catalogue.forcer_systeme("geants_vague", false)  # venu au hasard, il fausserait la vague
 	change_scene_to_file(Cartes.CARTES[carte]["scene"])
 	await _images(60)
 	_heros = current_scene.get_node("Player")
@@ -95,15 +97,6 @@ func _attendre(condition: Callable, secondes: float) -> float:
 			return i / 60.0
 		await physics_frame
 	return -1.0
-
-
-func _composer(numero: int) -> Array:
-	var composition: Array = []
-	for i in 3 + numero - 1:
-		composition.append("squelette_guerrier")
-	if _vagues != null and _vagues.has_signal("vague_preparee"):
-		_vagues.vague_preparee.emit(numero, composition)
-	return composition
 
 
 func _poser(id: String, ecart: Vector3) -> CharacterBody3D:
@@ -150,15 +143,22 @@ func _incante(sort: int) -> Callable:
 func _tester_les_vagues() -> void:
 	print("-- Ses vagues --")
 	var avec: Array = []
-	for numero in range(1, 15):
-		var composition := _composer(numero)
-		var combien := composition.count("necromancien")
-		if combien > 0:
-			avec.append(numero)
-		if combien > 1 or composition.size() != (numero + 2 if combien == 0 else numero):
-			_verifier(false, "vague %d : %s" % [numero, composition])
-	_verifier(avec == [5, 8, 11, 14], "il vient aux vagues %s" % [avec])
-	_verifier(_composer(5).find("necromancien") == 3, "il entre le quatrième")
+	var bornees := true
+	var places := Catalogue.obtenir_pnj("necromancien")["poids_vague"] as int
+	for numero in range(1, 19):
+		var renforts := Renforts.de_la_vague(numero)
+		if not renforts.has("necromancien"):
+			continue
+		avec.append(numero)
+		var sans := renforts.duplicate()
+		sans.erase("necromancien")
+		var prevus := 3 + numero - 1
+		bornees = bornees and renforts.count("necromancien") == 1 \
+			and renforts.size() + Renforts.petits(prevus, renforts) <= sans.size() + Renforts.petits(prevus, sans)
+	_verifier(avec == [6, 10, 14, 18], "il vient aux vagues %s, seul de son espèce" % [avec])
+	_verifier(bornees, "la vague n'a jamais plus de monde avec lui que sans lui")
+	_verifier(places == 3 and Renforts.petits(8, ["necromancien"]) == mini(5, Renforts.petits(99, ["necromancien"])),
+		"il prend la place de %d petits squelettes" % places)
 
 
 func _tester_relever() -> void:
@@ -212,6 +212,10 @@ func _tester_rien_a_gagner() -> void:
 	var corps := await _neuf(1)
 	corps[0].fouille = true
 	_verifier(_gere.a_relever(_lui.global_position, 30.0).is_empty(), "un corps fouillé ne se relève pas")
+	var golem := _poser("squelette_golem", Vector3(4, 0, -9))
+	golem.subir_degats(golem.pv_max * 3)
+	await _images(3)
+	_verifier(_gere.a_relever(_lui.global_position, 30.0).is_empty(), "un golem est trop lourd pour lui")
 
 
 func _tester_limite() -> void:
@@ -328,10 +332,10 @@ func _tester_sa_place() -> void:
 
 
 func _tester_une_vraie_vague() -> void:
-	print("-- Une vraie vague 5 --")
+	print("-- Une vraie vague 6 --")
 	await _neuf(0)
 	_lui.free()
-	_vagues.lancer(5)
+	_vagues.lancer(6)
 	await _attendre(func() -> bool:
 		_personnage.restaurer_tout()
 		return get_nodes_in_group("ennemis").any(func(e: Node) -> bool: return e.id_pnj == "necromancien"), 15.0)
@@ -340,6 +344,7 @@ func _tester_une_vraie_vague() -> void:
 	if tous.is_empty():
 		return
 	_lui = tous[0]
+	_verifier(_lui.tours != null, "il attend son tour pour lancer son crâne")
 	# On tue tout sauf lui : il relève, et la vague attend ses relevés.
 	await _attendre(func() -> bool:
 		_personnage.restaurer_tout()
@@ -350,14 +355,14 @@ func _tester_une_vraie_vague() -> void:
 	_verifier(_lui.releves > 0 and _lui.releves <= 3, "il en relève %d" % _lui.releves)
 	_lui.subir_degats(_lui.pv_max * 3)
 	await _images(5)
-	_verifier(_vagues.en_cours() and _vagues.numero == 5 and _vagues.restants() == _releves().size(),
+	_verifier(_vagues.en_cours() and _vagues.numero == 6 and _vagues.restants() == _releves().size(),
 		"lui mort, la vague attend encore ses %d relevés" % _vagues.restants())
 	var fini := [0]
 	_vagues.vague_finie.connect(func(n: int) -> void: fini[0] = n)
 	for releve: CharacterBody3D in _releves():
 		releve.subir_degats(releve.pv_max * 3)
-	await _attendre(func() -> bool: return fini[0] == 5, 5.0)
-	_verifier(fini[0] == 5, "les relevés tombés, la vague finit")
+	await _attendre(func() -> bool: return fini[0] == 6, 5.0)
+	_verifier(fini[0] == 6, "les relevés tombés, la vague finit")
 	_vagues.arreter()
 
 

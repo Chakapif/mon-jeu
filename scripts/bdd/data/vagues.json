@@ -35,7 +35,8 @@
 		{ "vague": 15, "ennemi": "squelette_chevalier" },
 		{ "vague": 8, "ennemi": "squelette_arbaletrier" },
 		{ "vague": 9, "toutes_les": 3, "ennemi": "squelette_golem" },
-		{ "vague": 21, "toutes_les": 3, "ennemi": "squelette_golem" }
+		{ "vague": 21, "toutes_les": 3, "ennemi": "squelette_golem" },
+		{ "vague": 6, "toutes_les": 4, "ennemi": "necromancien", "systeme": "necromancien" }
 	],
 	"_solides": "Système « vagues_solides » : peu d'ennemis, plus solides, qui frappent chacun leur tour, pour garder l'esquive et la parade. ennemis_max : jamais plus dans une vague. petits : ceux qui remplacent « ennemis ». tours_s : un tour par attaquant permis à la fois, et les secondes avant qu'il serve à nouveau ; le premier est seul avant « vague_de_tous_les_tours ». entre_gros_coups_s : au moins ce temps entre deux coups annoncés au sol, tous ennemis réunis. entre_parades_s : entre deux coups jaunes, ceux qui se parent ; à garder au moins égal au temps levé du bouclier plus sa recharge. part_du_coup : comme plus haut, pour ces vagues ; plus grande, parce qu'ils frappent bien moins souvent. part_du_gros_coup : la même chose pour les coups annoncés au sol.",
 	"solides": {
