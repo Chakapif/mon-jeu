@@ -148,6 +148,7 @@ func _controler_ses_regles() -> void:
 		"pierre", "outils_qualite", "construction", "trois_marchands", "tout_vendre", "boutique_a_onglets", "boutons_cadres",
 		"esquive_parfaite", "mise_a_mort",
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "heros_realiste", "planeur", "arbre_talents",
+		"essai_garm",
 		"meteorites", "lieu_sorcier", "portails_de_pierre", "chemins_ennemis", "chemins_des_iles", "elephants_guerre", "gobelin_voleur", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
 		"actions_essai", "chat_lisible", "retour_sur", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
 		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes", "reflets_du_ciel", "ombres_legeres", "loup_compagnon", "ton_fantome"].filter(

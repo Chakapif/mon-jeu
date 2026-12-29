@@ -7,6 +7,7 @@
 		{"id": "sauron", "noms": ["phase", "combat final", "boss final", "neant"], "nom": "combat contre Sauron", "commande": "/phase 1"},
 		{"id": "cethiel", "noms": ["dragon", "boss du lac"], "nom": "au bord du lac, pour Vorndrak puis Cethiel", "lieu": "lac", "puis": "/vague 10"},
 		{"id": "vorndrak", "noms": ["dragon volant", "dragon vert"], "nom": "au bord du lac, pour Vorndrak puis Cethiel", "lieu": "lac", "puis": "/vague 10"},
+		{"id": "garm", "noms": ["chien", "chien enchaine", "cour de garm"], "nom": "combat contre Garm, le chien enchaîné", "commande": "/garm"},
 		{"id": "foudre", "nom": "plateforme de la foudre", "commande": "/plateforme foudre"},
 		{"id": "eau", "nom": "plateforme de l'eau", "commande": "/plateforme eau"},
 		{"id": "feu", "nom": "plateforme du feu", "commande": "/plateforme feu"},
