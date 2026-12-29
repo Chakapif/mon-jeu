@@ -6,7 +6,7 @@
 		"hauteur_m": 0.5,
 		"lueur": [0.0, 3.0]
 	},
-	"feux": [[-6.0, 0.0, -9.0], [80.0, 0.0, 9.0]],
+	"feux": [[-4.0, 0.0, -7.0], [80.0, 0.0, 9.0]],
 	"grandit": {"dure_s": 180, "envergure_petit_m": 2.6, "envergure_grand_m": 11.0},
 	"modele": {
 		"scene": "res://assets/dragons/vorndrak/dragon.glb",
@@ -29,7 +29,7 @@
 		"garde_m": 1.6,
 		"marge_des_iles_m": 7.0,
 		"recul_camera": 2.1,
-		"selle_m": [0.0, 0.8, 0.25]
+		"selle_m": [0.0, 0.05, 0.45]
 	},
 	"souffle": {
 		"part_du_heros": 1.0,
