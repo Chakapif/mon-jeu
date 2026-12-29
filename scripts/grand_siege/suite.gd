@@ -12,6 +12,7 @@ const Forteresse := preload("res://scripts/grand_siege/forteresse.gd")
 const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
+const Poussiere := preload("res://scripts/poussiere_de_pierre.gd")
 
 var nuit: Node3D
 var mur_tombe := false
@@ -29,6 +30,8 @@ var _entree_dans := 0.0
 var _montent: Array[Dictionary] = []  # {ennemi, de, par, vers, t} : ils passent les gravats
 var _aube := 0.0
 var _seigneur_venu := false
+var _previent := false              # le pan de la mine tremble déjà
+var _grain_dans := 0.0
 
 
 func _ready() -> void:
@@ -68,6 +71,7 @@ func pas(delta: float) -> void:
 	var mine: Dictionary = _regles["mine"]
 	nuit.sol.set_shader_parameter("mine", 0.0 if mur_tombe else clampf(
 		(nuit.heure - float(mine["tremble_s"])) / 25.0, 0.0, 1.0))
+	_prevenir_de_la_chute(delta)
 	if not mur_tombe and nuit.heure >= chute_s():
 		_faire_tomber_le_mur()
 	_entree_dans -= delta
@@ -143,6 +147,7 @@ func _faire_tomber_le_mur() -> void:
 		create_tween().tween_property(petit, "position:y", 0.0, 0.6).set_delay(1.1)
 	_poussiere(ou + Vector3(0, 1.0, 0))
 	var heros: CharacterBody3D = nuit.heros()
+	get_node("/root/Debug").annoncer_attaque("mine", "souffle")
 	if heros != null and heros.global_position.distance_to(ou + Vector3(0, 4.0, 0)) < float(_regles["mine"]["souffle_m"]):
 		heros.get_node("CombatJoueur").recevoir_part_de_vie(float(_regles["mine"]["souffle_part"]), "le souffle de la mine")
 		nuit.noter("le souffle de la mine a pris le héros")
@@ -154,46 +159,30 @@ func _faire_tomber_le_mur() -> void:
 	nuit.son("mur_tombe", ou)
 
 
+# Le nuage de tout le pan, puis celui qui roule au pied, vers la cour.
 func _poussiere(ou: Vector3) -> void:
-	var nuage := CPUParticles3D.new()
-	nuage.position = ou
-	nuage.amount = 46
-	nuage.lifetime = 6.5
-	nuage.one_shot = true
-	nuage.explosiveness = 0.75
-	nuage.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	nuage.emission_box_extents = Vector3(7, 3, 3)
-	nuage.direction = Vector3(0, 0.6, 0.6)
-	nuage.spread = 75.0
-	nuage.gravity = Vector3(0, -0.15, 0)
-	nuage.initial_velocity_min = 2.0
-	nuage.initial_velocity_max = 7.0
-	nuage.damping_min = 1.4
-	nuage.damping_max = 2.4
-	nuage.scale_amount_min = 4.0
-	nuage.scale_amount_max = 9.0
-	var fondu := Gradient.new()
-	fondu.offsets = PackedFloat32Array([0.0, 0.08, 0.5, 1.0])
-	fondu.colors = PackedColorArray([Color(0.33, 0.34, 0.36, 0.0), Color(0.33, 0.34, 0.36, 0.55), Color(0.27, 0.29, 0.32, 0.32), Color(0.2, 0.22, 0.26, 0.0)])
-	nuage.color_ramp = fondu
-	var rond := GradientTexture2D.new()
-	rond.fill = GradientTexture2D.FILL_RADIAL
-	rond.fill_from = Vector2(0.5, 0.5)
-	rond.fill_to = Vector2(0.5, 0.0)
-	rond.gradient = Gradient.new()
-	rond.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
-	var matiere := StandardMaterial3D.new()
-	matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	matiere.vertex_color_use_as_albedo = true
-	matiere.albedo_texture = rond
-	matiere.roughness = 1.0
-	var carre := QuadMesh.new()
-	carre.material = matiere
-	nuage.mesh = carre
-	add_child(nuage)
-	nuage.emitting = true
-	get_tree().create_timer(8.0, false).timeout.connect(nuage.queue_free)
+	Poussiere.souffler(self, ou + Vector3(0, 3.0, 0), Vector3(6.0, 3.5, 1.6), 40, 5.0, Vector3(0, 0, 1.5), 6.5)
+	Poussiere.souffler(self, ou + Vector3(0, 0.8, 2.5), Vector3(6.0, 0.6, 1.5), 26, 4.2, Vector3(0, 0, 4.0), 5.0)
+
+
+# Les dernières secondes : le pan tremble et perd son mortier. C'est le moment de s'en écarter.
+func _prevenir_de_la_chute(delta: float) -> void:
+	var mine: Dictionary = _regles["mine"]
+	var reste := chute_s() - nuit.heure
+	if mur_tombe or reste > float(mine["annonce_s"]):
+		return
+	if not _previent:
+		_previent = true
+		_grain_dans = 0.0
+		nuit.noter("le pan de la mine tremble, il tombe dans %.1f s" % reste)
+		nuit.son("mur_tremble", _pan().global_position)
+	var force := 0.05 * (1.0 - 0.6 * reste / float(mine["annonce_s"]))
+	_pan().get_node("Modele").position = Vector3(sin(nuit.heure * 61.0), 0.0, sin(nuit.heure * 47.0)) * force
+	_grain_dans -= delta
+	if _grain_dans <= 0.0:
+		_grain_dans = 0.45
+		var x: float = nuit.hasard.randf_range(-5.0, 5.0)
+		Poussiere.souffler(self, _pan().global_position + Vector3(x, 6.5, 2.3), Vector3(0.8, 1.5, 0.1), 7, 1.1, Vector3.DOWN * 1.5, 1.8)
 
 
 # --- Ceux qui entrent ------------------------------------------------------------------

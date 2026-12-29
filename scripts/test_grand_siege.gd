@@ -215,11 +215,26 @@ func _tester_les_defenseurs() -> void:
 	var avant: int = _nuit.suite.cible_salle.pv_max
 	_nuit.heure = 392.0
 	_nuit._reculer("essai : le troisième acte est fini")
-	await _images(60 * 38)
+	var en_l_air := 0.0
+	for i in 60 * 38 / 5:
+		await _images(5)
+		for h: Node3D in _nuit.defenseurs:
+			if h.etat == h.Etat.COURT:
+				en_l_air = maxf(en_l_air, _au_dessus_du_sol(h))
+	_verifier(en_l_air < 0.5, "ils courent les pieds au sol, dans l'escalier aussi (%.2f m au plus)" % en_l_air)
+	_verifier(_trace("le pan de la mine tremble") == 1, "le pan qui va tomber tremble d'abord")
 	var arrives: int = _nuit.defenseurs.filter(func(h: Node3D) -> bool: return h.etat == h.Etat.A_LA_SALLE).size()
 	_verifier(arrives == 5 and _nuit.suite.cible_salle.pv_max == avant + 5 * int(_nuit.reglages["defenseurs"]["salle_vie_chacun"]),
 		"le mur tombé, les cinq debout ont couru à la grande salle : sa porte tient mieux")
 	_nuit.recommencer()
+
+
+func _au_dessus_du_sol(qui: Node3D) -> float:
+	var ici := qui.global_position
+	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 0.8, ici + Vector3.DOWN * 12.0, 1)
+	rayon.exclude = [_heros.get_rid()]
+	var sol := qui.get_world_3d().direct_space_state.intersect_ray(rayon)
+	return ici.y - sol["position"].y if not sol.is_empty() else INF
 
 
 func _tester_le_belier() -> void:
