@@ -493,12 +493,11 @@ func _commande() -> void:
 	cour.combat.garm.ficelle.oter(0)
 	cour.combat.garm._courir()
 	await _attendre(0.2)
-	_verifier(cour.combat.is_in_group("mort_gratuite") and not cour.retour_permis(), "combat engagé : y mourir ne fait rien perdre")
+	_verifier(cour.combat.duree > 0.0 and not cour.retour_permis(), "combat engagé : plus de retour")
 	Commandes.executer("/garm")
 	await _attendre(0.2)
 	_verifier(passage.nom == "cour_de_garm" and cour.combat.garm.fait_quoi == cour.combat.garm.Garm.DORT and cour.combat.garm.debout() == 6
 		and cour.retour_permis(), "/garm sur place : tout est à neuf, il reste chez Garm")
-	_verifier(get_nodes_in_group("mort_gratuite").is_empty(), "hors du combat, la règle ordinaire")
 	passage.revenir(_heros)
 	await _jusqu_a(func() -> bool: return not passage.ailleurs() and not passage._en_route, 10.0)
 	_verifier(_heros.global_position.distance_to(depart) < 1.5, "le retour ramène d'où il venait (à %.1f m)" % _heros.global_position.distance_to(depart))
@@ -509,15 +508,43 @@ func _commande() -> void:
 	sol.free()
 
 
-# Mourir pendant le combat : la règle « rien à perdre » tient jusqu'au retour.
+# Mourir chez Garm coûte exactement ce que coûte une mort sur la carte, et ramène au même endroit.
 func _mort() -> void:
-	_cour = load(COUR).instantiate()
-	_monde.add_child(_cour)
-	_lui = _cour.combat.garm
-	_heros.global_position = Vector3(0.0, 0.2, 5.0)
-	await _jusqu_a(func() -> bool: return _cour.combat.duree > 0.0, 6.0)
-	root.get_node("Joueur").personnage.modifier_pv(-100000)
-	await _attendre(0.3)
-	_verifier(_cour.combat.is_in_group("mort_gratuite"), "à terre, il ne perd rien")
-	await _jusqu_a(func() -> bool: return _combat.est_vivant(), 15.0)
-	_cour.free()
+	var sol := StaticBody3D.new()
+	var forme := CollisionShape3D.new()
+	forme.shape = BoxShape3D.new()
+	forme.shape.size = Vector3(80.0, 2.0, 80.0)
+	sol.position.y = -1.0
+	sol.add_child(forme)
+	_monde.add_child(sol)
+	var depart := Marker3D.new()
+	depart.name = "SpawnPoint"
+	depart.position = Vector3(-12.0, 0.1, 9.0)
+	_monde.add_child(depart)
+	var abri: Node = load("res://scripts/retour_sur.gd").new()
+	_monde.add_child(abri)
+	var retour := _heros.get_node("RetourAuSpawn")
+	var passage := PassageMonde.de(_heros)
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", true)
+	for chez_garm: bool in [false, true]:
+		var ou := "chez Garm" if chez_garm else "sur la carte"
+		_combat.interrompre()
+		root.get_node("Joueur").personnage.restaurer_tout()
+		_heros.global_position = Vector3(5.0, 0.2, 5.0)
+		await _attendre(0.3)
+		if chez_garm:
+			passage.partir(_heros, "cour_de_garm")
+			await _jusqu_a(func() -> bool: return passage.ailleurs() and not passage._en_route, 10.0)
+			abri.proteger("test")
+			_heros.global_position = passage.monde.to_global(Vector3(0.0, 0.2, 5.0))
+			await _jusqu_a(func() -> bool: return passage.monde.combat.duree > 0.0, 6.0)
+			_verifier(not root.get_node("Joueur").personnage.repit, "il se lève : la protection de l'arrivée tombe")
+		root.get_node("Joueur").personnage.modifier_pv(-1000000)
+		await _attendre(0.2)
+		_verifier(retour._perdue and not abri.mort_gratuite(), "%s : la mort fait perdre la partie" % ou)
+		retour._perdue = false  # la carte se rechargerait ; ici, seul le retour nous intéresse
+		await _jusqu_a(func() -> bool: return _combat.est_vivant() and not retour.en_cours(), 20.0)
+		await _attendre(0.5)
+		_verifier(not passage.ailleurs() and _heros.global_position.distance_to(depart.position) < 1.5,
+			"%s : il revient au départ (à %.1f m)" % [ou, _heros.global_position.distance_to(depart.position)])
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)

@@ -4,7 +4,7 @@
 	"_garrot": "Sa taille à l'épaule. Un loup gris fait 0,85 m.",
 	"garrot_m": 1.75,
 	"_mort_gratuite": "true : y mourir ne fait perdre ni la partie ni les affaires (retour_sur.gd). false : une mort comme une autre.",
-	"mort_gratuite": true,
+	"mort_gratuite": false,
 	"_pieces": "Ce qu'il rapporte, au hasard entre les deux.",
 	"pieces": [120, 180],
 	"chaine_m": 32.0,
