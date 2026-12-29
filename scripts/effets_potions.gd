@@ -10,12 +10,17 @@ extends RefCounted
 ##   "degats"         multiplie les dégâts donnés
 ##   "degats_recus"   multiplie les dégâts reçus (0.7 : -30 %)
 ##   "pv_part_par_s"  part de la vie maximum rendue chaque seconde
-## Plusieurs potions différentes agissent ensemble. La même ne se reboit qu'une
-## fois son effet fini. Rien n'est montré ici : voir barre_effets.gd.
+## Système « une_potion_a_la_fois » : en boire une autre remplace celle en cours.
+## Éteint, des potions différentes agissent ensemble. La même ne se reboit qu'une
+## fois son effet fini. Les potions qui rendent leur vie ou leur mana d'un coup ne
+## comptent pas : elles ont leur propre attente. Rien n'est montré ici : voir
+## barre_effets.gd.
+
+const SYSTEME_UNE_SEULE := "une_potion_a_la_fois"
 
 signal commence(id: String)
 ## [param reste] : secondes perdues. 0 si l'effet est allé au bout, plus si la
-## mort l'a arrêté.
+## mort ou une autre potion l'a arrêté.
 signal fini(id: String, reste: float)
 
 var _restant := {}  # id de la potion -> secondes, dans l'ordre où elles ont été bues
@@ -29,9 +34,21 @@ static func duree(id: String) -> float:
 	return float(effet(id).get("duree_s", 0.0))
 
 
-func commencer(id: String) -> void:
+## La règle, pour les info-bulles ; "" si plusieurs potions agissent ensemble.
+static func regle() -> String:
+	return "Un seul effet à la fois : il remplace celui en cours" \
+		if Catalogue.systeme_actif(SYSTEME_UNE_SEULE) else ""
+
+
+## Renvoie les potions que celle-ci remplace.
+func commencer(id: String) -> Array:
+	var remplacees := en_cours().filter(func(autre: String) -> bool: return autre != id) \
+		if Catalogue.systeme_actif(SYSTEME_UNE_SEULE) else []
+	for autre: String in remplacees:
+		_arreter(autre)
 	_restant[id] = duree(id)
 	commence.emit(id)
+	return remplacees
 
 
 func en_cours() -> Array:
@@ -68,9 +85,13 @@ func avancer(delta: float) -> float:
 ## Tout s'arrête (mort, autre partie).
 func vider() -> void:
 	for id: String in _restant.keys():
-		var reste := restant(id)
-		_restant.erase(id)
-		fini.emit(id, reste)
+		_arreter(id)
+
+
+func _arreter(id: String) -> void:
+	var reste := restant(id)
+	_restant.erase(id)
+	fini.emit(id, reste)
 
 
 ## Une ligne par effet, pour l'info-bulle : « Vitesse +30 % ».
