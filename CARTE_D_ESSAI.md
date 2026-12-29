@@ -78,6 +78,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
+| Objets, coffres et mannequins réalistes | jouable |
 | Rien d'invisible ne bloque | jouable |
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Miner les gros rochers à la pioche | jouable |
@@ -1300,6 +1301,24 @@ Un objet du sac lâché dans le décor tombe devant le héros et reste au sol, a
 | Distance du jet (m) | 1.8 | 1.8 | `scripts/bdd/data/reglages.json` |
 | Chute la plus haute avant de choisir un autre endroit (m) | 3 | 3 | `scripts/bdd/data/reglages.json` |
 | Attente avant de pouvoir le reprendre (s) | 1 | 1 | `scripts/bdd/data/reglages.json` |
+
+## Objets, coffres et mannequins réalistes
+
+**État** : jouable (suivi : [#323](https://github.com/Chakapif/mon-jeu/issues/323))
+
+Tout ce qu'on ramasse et tout ce qu'on ouvre a un modèle réaliste : potions, bombes, pièces, outils, armures, bijoux, coffres, coffre personnel. Les trois mannequins du coin d'essai sont en paille et en toile, et penchent quand on les frappe. Un objet par terre est posé, plus jamais une icône qui flotte, et un reflet discret de la couleur de sa rareté passe dessus.
+
+- **Où** : Coin d'essai : les trois mannequins et les coffres. Pour les objets : en jeter depuis le sac.
+- **Comment l'essayer** : Ouvrir le sac, glisser un objet dehors, le regarder de près puis de loin, de jour et de nuit. Frapper un mannequin. Ouvrir le coffre personnel.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « objets_realistes » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Rien d'autre : tailles, touches, butin et collisions ne changent pas.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Le modèle de chaque objet, en main et par terre | voir le fichier | voir le fichier | `scripts/bdd/data/objets_realistes.json` |
+| Le modèle du coffre de butin | res://assets/objets/coffre_ferronnerie.glb | res://assets/objets/coffre_ferronnerie.glb | `scripts/bdd/data/objets_realistes.json` |
+| Le reflet de rareté : sa force (0 à 1) | 0.5 | 0.5 | `scripts/bdd/data/objets_realistes.json` |
+| Le temps entre deux éclats du reflet (s) | 4 | 4 | `scripts/bdd/data/objets_realistes.json` |
+| Formes et matières des modèles (à refabriquer avec Blender) | voir le fichier | voir le fichier | `outils/objets/pieces.py` |
 
 ## Rien d'invisible ne bloque
 

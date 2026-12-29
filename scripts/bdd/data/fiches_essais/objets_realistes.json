@@ -12,14 +12,24 @@
 	"trace": "\\[butin\\] (jeté|ramassé .*au sol)",
 	"reglages": [
 		{
-			"nom": "Le modèle de chaque objet, en main et par terre, celui des coffres et des mannequins",
+			"nom": "Le modèle de chaque objet, en main et par terre",
 			"fichier": "scripts/bdd/data/objets_realistes.json",
-			"cle": "modeles"
+			"cle": ""
 		},
 		{
-			"nom": "Le reflet de rareté : sa force (0 à 1) et le temps entre deux éclats (s)",
+			"nom": "Le modèle du coffre de butin",
 			"fichier": "scripts/bdd/data/objets_realistes.json",
-			"cle": "reflet"
+			"cle": "decors.coffre"
+		},
+		{
+			"nom": "Le reflet de rareté : sa force (0 à 1)",
+			"fichier": "scripts/bdd/data/objets_realistes.json",
+			"cle": "reflet.force"
+		},
+		{
+			"nom": "Le temps entre deux éclats du reflet (s)",
+			"fichier": "scripts/bdd/data/objets_realistes.json",
+			"cle": "reflet.periode_s"
 		},
 		{
 			"nom": "Formes et matières des modèles (à refabriquer avec Blender)",
