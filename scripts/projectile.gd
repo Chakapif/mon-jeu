@@ -36,6 +36,7 @@ var cause := ""
 var acharnement := 0.0  # touché, un ennemi poursuit au moins ce temps (s)
 var fiche := {}         # le sort : ce qu'il fait subir, en plus, de plein fouet (controles_ennemi.gd)
 var chemin_modele := ""
+var dessinee_ailleurs := false  # ni modèle ni traînée ici : un autre dessin la montre
 var son := ""  # nom sonore du tir (voir sons_jeu.gd)
 var masque := MASQUE_JOUEUR
 var tireur := RID()  # ne se touche pas lui-même
@@ -82,7 +83,8 @@ func _ready() -> void:
 		var nom := EffetsHeros.nom_du_tir(fiche)
 		_trainee = nom != ""
 		if _trainee:
-			EffetsHeros.suivre(get_parent(), self, nom)
+			if not dessinee_ailleurs:
+				EffetsHeros.suivre(get_parent(), self, nom)
 
 
 func _physics_process(delta: float) -> void:

@@ -9,9 +9,14 @@ extends "res://scripts/test_frappes_talents.gd"
 const MeteoreDuHeros := preload("res://scripts/meteore_du_heros.gd")
 const FICHE_ULTIMES := "res://scripts/bdd/data/fiches_essais/ultimes_talents.json"
 const ULTIMES := {"geant": "geant_chevalier", "pluie_fleches": "pluie_fleches_elfe", "pluie_meteores": "pluie_meteores_mage"}
+const Explosion := preload("res://scripts/explosion.gd")
+const REGLE := "res://scripts/regle_ultimes.gd"
+## Arme, coup ultime, distance de la cible, secondes jusqu'à son dernier coup, sorts de base.
+const PUISSANCES := [["arc", "pluie_fleches_elfe", 9.0, 9.0, ["coup_puissant"]], ["baton", "pluie_meteores_mage", 12.0, 7.5, ["boule_de_feu", "foudre"]],
+	["epee", "geant_chevalier", 2.0, 10.0, ["coup_puissant"]]]
 const BRANCHES := {"guerrier": "geant", "elfe": "pluie_fleches", "mage": "pluie_meteores"}
 ## Talent de rang 4 : la fiche et le nombre qu'il change, puis ce que ce nombre devient.
-const RANGS := {"geant_tenace": ["geant_chevalier", "duree", 14.0], "tempete": ["pluie_fleches_elfe", "duree", 12.0],
+const RANGS := {"geant_tenace": ["geant_chevalier", "duree", 14.0], "tempete": ["pluie_fleches_elfe", "duree", 4.8],
 	"ciel_en_feu": ["pluie_meteores_mage", "nombre", 10.0]}
 
 var _coups := {}  # ennemi -> sort -> nombre de coups
@@ -22,7 +27,8 @@ func _lancer() -> void:
 	root.get_node("Joueur").coup_donne.connect(_compter)
 	await _derouler(FICHE_ULTIMES, 4, [["jeu", _nulle_part_ailleurs], ["jeanzantest", _nulle_part_ailleurs],
 		["donnees", _les_talents], ["geant", _geant], ["fleches", _pluie_de_fleches], ["pendant", _pendant_les_fleches],
-		["meteores", _pluie_de_meteores], ["cercle", _le_cercle], ["mort", _mort_en_plein_ultime], ["reste", _plus_rien]])
+		["meteores", _pluie_de_meteores], ["cercle", _le_cercle], ["mort", _mort_en_plein_ultime], ["puissance", _puissance],
+		["groupe", _contre_un_groupe], ["coupee", _la_rafale_coupee], ["quittee", _la_carte_quittee], ["reste", _plus_rien]])
 
 
 func _compter(cible: Node3D, sort: String, _voulu: int, _pris: int, _evite: String, _critique: bool) -> void:
@@ -111,7 +117,7 @@ func _geant() -> void:
 	_au_journal("géant : 10 s")
 	await _secondes(0.6)
 	_verifier(chevalier.scale.x > 1.3 and bras.spring_length > recul, "il grandit, la caméra recule (%.2f)" % chevalier.scale.x)
-	_verifier(absi(_force() - roundi(force * 1.5)) <= 1, "dégâts × 1,5 (%d au lieu de %d)" % [_force(), force])
+	_verifier(absi(_force() - roundi(force * 2.2)) <= 1, "dégâts × 2,2 (%d au lieu de %d)" % [_force(), force])
 	var moins := _vie_perdue(func() -> void: _combat.recevoir_degats(200, true))
 	_verifier(absi(moins * 2 - recus) <= 2, "dégâts reçus divisés par 2 (%d au lieu de %d)" % [moins, recus])
 	moins = _vie_perdue(func() -> void: _combat.recevoir_part_de_vie(0.2))
@@ -147,13 +153,33 @@ func _pluie_de_fleches() -> void:
 			"100 de mana, 90 s d'attente")
 		await _secondes(0.5)
 		_verifier(_des_talents.ultimes._zone.is_empty() and _des_talents.ultimes._effets_reels() != null, "rien n'est peint au sol : l'éventail se lit aux flèches")
-		_verifier(_joueur.get_parent().find_children("Volee*", "", false, false).any(func(v: Node) -> bool: return v.has_node("Fleches")), "des flèches pleuvent devant lui")
-		await _secondes(8.5)
+		var flots := _joueur.get_parent().find_children("FlotDeFleches*", "", false, false).filter(func(f: Node) -> bool: return f._fin == INF)
+		_verifier(flots.size() == 1 and flots[0]._rang >= 6, "le flot part de son arc (%d flèches en 0,5 s)" % (flots[0]._rang + 1 if not flots.is_empty() else 0))
+		_verifier(_une_seule_ligne(flots), "aucune ne vient du ciel : toutes partent de lui, à hauteur d'homme")
+		_verifier(_en_rafale(), "son bras tire en boucle")
+		await _secondes(3.6)
 		var nombres := devant.map(func(e: Node3D) -> int: return _recus(e, "pluie_fleches_elfe"))
 		_verifier(nombres.all(func(n: int) -> bool: return n == 10), "dix flèches chacun, pas plus %s" % [nombres])
 		_verifier(_perdus(derriere) == 0 and _perdus(loin) == 0, "rien derrière lui, ni à 26 m")
-		_verifier(_ultime() == "" and _des_talents.ultimes._zone.is_empty() and _combat.regard_tenu == Vector3.ZERO, "8 s, puis tout s'arrête")
-	_au_journal("pluie de flèches : 8 s")
+		_verifier(not _en_rafale(), "son geste s'arrête avec elle")
+		_verifier(_ultime() == "" and _des_talents.ultimes._zone.is_empty() and _combat.regard_tenu == Vector3.ZERO, "3 s, puis tout s'arrête")
+	_au_journal("pluie de flèches : 3 s")
+
+
+# Chaque flèche dessinée part à moins de deux mètres de lui, entre la hanche et la tête.
+func _une_seule_ligne(flots: Array) -> bool:
+	if flots.is_empty():
+		return false
+	for i: int in flots[0]._rang + 1:
+		var ecart: Vector3 = flots[0]._departs[i] - _joueur.global_position
+		if ecart.y < 0.4 or ecart.y > 2.4 or Vector2(ecart.x, ecart.z).length() > 2.0:
+			return false
+	return true
+
+
+func _en_rafale() -> bool:
+	var arbre: Node = _joueur.get_node("ArbreAnimation")
+	return arbre.active and arbre._fin_geste > 0.0 and String(arbre._geste.animation).ends_with("Rafale_Arc")
 
 
 func _pendant_les_fleches() -> void:
@@ -164,6 +190,7 @@ func _pendant_les_fleches() -> void:
 	_joueur.get_node("Ciblage").choisir(vise)
 	_combat.get_node("CoupAutomatique").engagee = true
 	_combat.lancer("pluie_fleches_elfe")
+	_des_talents.ultimes._restant = 9.0  # de quoi tout essayer pendant qu'elle dure
 	await _secondes(1.0)
 	var seuls := _recus(vise, "auto_attaque")
 	_verifier(not _combat.lancer("tir_en_eventail") and not _combat.lancer("fleche_explosive"), "aucun autre tir")
@@ -190,6 +217,62 @@ func _pendant_les_fleches() -> void:
 	_donnees.equiper("arme", "epee")
 	await _secondes(1.0)
 	_verifier(_ultime() == "", "l'arc rangé, elle s'arrête")
+
+
+# Le coup le touche comme pendant un autre sort ; sa mort ou un autre monde arrête la rafale net.
+func _la_rafale_coupee() -> void:
+	print("-- La rafale coupée --")
+	await _armer("arc")
+	var vise := _poser(_face_a_lui(9.0))
+	await _images(5)
+	_combat.lancer("pluie_fleches_elfe")
+	await _secondes(0.4)
+	var vie: int = _combat.stats.pv_courants
+	Explosion.blesser(_joueur, 5)
+	await _images(2)
+	_verifier(_combat.stats.pv_courants < vie, "en pleine rafale, un coup le blesse (%d, puis %d)" % [vie, _combat.stats.pv_courants])
+	_verifier(_ultime() == "pluie_fleches", "et elle continue, comme ses autres coups ultimes")
+	Etourdissement.appliquer(_joueur, 0.6)
+	await _secondes(0.4)
+	_verifier(not _en_rafale(), "étourdi, son bras s'arrête")
+	await _secondes(0.6)
+	_verifier(_en_rafale(), "puis il reprend")
+
+	await _armer("arc")
+	vise = _poser(_face_a_lui(9.0))
+	await _images(5)
+	_combat.lancer("pluie_fleches_elfe")
+	await _secondes(0.6)
+	var monde := _joueur.get_parent()
+	_donnees.personnage.definir_pv(0)
+	await _images(3)
+	var recus := _recus(vise, "pluie_fleches_elfe")
+	var flots := monde.find_children("FlotDeFleches*", "", false, false)
+	var rangs := {}  # le flot de l'essai d'avant s'efface encore
+	for flot: Node in flots:
+		rangs[flot.get_instance_id()] = flot._rang
+	_verifier(_ultime() == "" and _combat.regard_tenu == Vector3.ZERO, "mort : la rafale s'arrête")
+	await _secondes(0.7)
+	if not is_instance_valid(monde):  # la mort a déjà rouvert la carte : rien ne reste
+		_scene = null
+		return
+	flots = monde.find_children("FlotDeFleches*", "", false, false)
+	_verifier(_recus(vise, "pluie_fleches_elfe") == recus and flots.all(func(f: Node) -> bool: return rangs.get(f.get_instance_id(), -1) == f._rang), "plus une flèche ne part après sa mort")
+	_verifier(not _en_rafale(), "ni son geste")
+	await _secondes(3.0)
+	_verifier(not is_instance_valid(monde) or monde.find_children("FlotDeFleches*", "", false, false).is_empty(), "et les flèches plantées s'effacent")
+	_scene = null  # sa mort peut rouvrir la carte : la partie suivante la reprend à neuf
+
+
+func _la_carte_quittee() -> void:
+	print("-- La carte quittée en pleine rafale --")
+	await _armer("arc")
+	_combat.lancer("pluie_fleches_elfe")
+	await _secondes(0.4)
+	_scene.free()  # carte quittée en pleine rafale : aucune erreur de script ne doit suivre
+	_scene = null  # la partie suivante rouvre la carte
+	await _images(10)
+	_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "la carte quittée : plus aucune flèche")
 
 
 # --- Pluie de météores ------------------------------------------------------------------------
@@ -267,6 +350,83 @@ func _le_cercle() -> void:
 	await _images(3)
 	_verifier(not _combat.incante() and _ultime() == "" and _des_talents.ultimes._zone.is_empty() and _combat.stats.mana_courante >= mana,
 		"il bouge : tout s'annule, sans rien payer")
+
+
+# --- Ce qu'ils valent (regle_ultimes.gd) ----------------------------------------------------------
+
+# Douze secondes d'attaques normales, puis le coup ultime, sur la même cible qui ne meurt pas.
+func _puissance() -> void:
+	print("-- Ce que vaut un coup ultime, en secondes d'attaques normales --")
+	for cas: Array in PUISSANCES:
+		await _armer(cas[0])
+		var vise := _poser(_face_a_lui(cas[2]))
+		await _images(5)
+		var sorts: Array = cas[4].filter(func(id: String) -> bool: return _donnees.personnage.sorts.connait(id))
+		var normal: float = await _en_attaquant(vise, 12.0, sorts) / 12.0
+		_combat.get_node("CoupAutomatique").engagee = false
+		await _secondes(1.5)
+		_combat._recharges.clear()
+		_donnees.personnage.restaurer_tout()
+		var avant := _perdus(vise)
+		_combat.lancer(cas[1])
+		var gagne := 0.0
+		if cas[1] == "geant_chevalier":
+			gagne = await _en_attaquant(vise, 10.0, sorts) - normal * 10.0
+		else:
+			await _tenir_en_place(vise, cas[3])
+			gagne = _perdus(vise) - avant
+		var fiche := Catalogue.obtenir_capacite(cas[1])
+		print("MESURE %s : attaques normales %.0f par seconde ; coup ultime %.0f en %.1f s, soit %.0f par seconde ; il vaut %.1f s d'attaques normales" % [
+			fiche["nom"], normal, gagne, fiche["duree"], gagne / float(fiche["duree"]), gagne / maxf(normal, 1.0)])
+		if ResourceLoader.exists(REGLE):
+			var secondes: float = load(REGLE).nombres()["secondes"]
+			_verifier(gagne / normal > secondes * 0.7 and gagne / normal < secondes * 1.5, "%s : à peu près %.0f s d'attaques normales (%.1f)" % [fiche["nom"], secondes, gagne / normal])
+
+
+# Ce que perd [param vise] en tant de secondes, tout lancé dès que c'est prêt.
+func _en_attaquant(vise: Node3D, secondes: float, sorts: Array) -> float:
+	_joueur.get_node("Ciblage").choisir(vise)
+	_combat.get_node("CoupAutomatique").engagee = true
+	var avant := _perdus(vise)
+	var place := vise.global_position
+	for i in roundi(secondes * 60.0):
+		if i % 60 == 0:
+			_combat.stats.restaurer_mana(1000)
+		if not _combat.en_action() and not _combat.incante():
+			for id: String in sorts:
+				if _combat.recharge_restante(id) <= 0.0 and _combat.lancer(id):
+					break
+		await physics_frame
+		vise.global_position = place
+	return float(_perdus(vise) - avant)
+
+
+# Un coup lourd la pousse : sans cela, elle sortirait de portée en trois coups.
+func _tenir_en_place(vise: Node3D, secondes: float) -> void:
+	var place := vise.global_position
+	for i in roundi(secondes * 60.0):
+		await physics_frame
+		vise.global_position = place
+
+
+# La cible choisie prend tout ; les autres, une part, et tous ensemble pas plus que la limite.
+func _contre_un_groupe() -> void:
+	print("-- Contre un groupe --")
+	var regle: GDScript = load(REGLE)
+	for degres: Array in [[0.0, 15.0, -15.0], [0.0, 8.0, -8.0, 16.0, -16.0, 24.0, -24.0, 31.0]]:
+		await _armer("arc")
+		var tous: Array = degres.map(func(d: float) -> Node3D: return _poser(_face_a_lui(9.0, d)))
+		await _images(5)
+		_joueur.get_node("Ciblage").choisir(tous[1])
+		_combat.lancer("pluie_fleches_elfe")
+		await _secondes(4.2)
+		var part: float = regle.part_d_un_autre(tous.size() - 1)
+		var plein := float(_perdus(tous[1]))
+		var autres := 0.0
+		for e: Node3D in tous:
+			autres += 0.0 if e == tous[1] else _perdus(e) / maxf(plein, 1.0)
+		_verifier(plein > 0.0 and absf(autres - part * (tous.size() - 1)) < 0.35 * part * (tous.size() - 1),
+			"%d ennemis : les autres prennent %.0f %% chacun (%.2f fois la cible en tout, %.2f voulu)" % [tous.size(), part * 100.0, autres, part * (tous.size() - 1)])
 
 
 # --- La mort, la carte quittée --------------------------------------------------------------------
