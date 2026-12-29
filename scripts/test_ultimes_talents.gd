@@ -248,14 +248,16 @@ func _la_rafale_coupee() -> void:
 	await _images(3)
 	var recus := _recus(vise, "pluie_fleches_elfe")
 	var flots := monde.find_children("FlotDeFleches*", "", false, false)
-	var rang: int = flots[0]._rang if not flots.is_empty() else -1
+	var rangs := {}  # le flot de l'essai d'avant s'efface encore
+	for flot: Node in flots:
+		rangs[flot.get_instance_id()] = flot._rang
 	_verifier(_ultime() == "" and _combat.regard_tenu == Vector3.ZERO, "mort : la rafale s'arrête")
 	await _secondes(0.7)
 	if not is_instance_valid(monde):  # la mort a déjà rouvert la carte : rien ne reste
 		_scene = null
 		return
 	flots = monde.find_children("FlotDeFleches*", "", false, false)
-	_verifier(_recus(vise, "pluie_fleches_elfe") == recus and flots.all(func(f: Node) -> bool: return f._rang == rang), "plus une flèche ne part après sa mort")
+	_verifier(_recus(vise, "pluie_fleches_elfe") == recus and flots.all(func(f: Node) -> bool: return rangs.get(f.get_instance_id(), -1) == f._rang), "plus une flèche ne part après sa mort")
 	_verifier(not _en_rafale(), "ni son geste")
 	await _secondes(3.0)
 	_verifier(not is_instance_valid(monde) or monde.find_children("FlotDeFleches*", "", false, false).is_empty(), "et les flèches plantées s'effacent")
