@@ -5,6 +5,7 @@ extends "res://scripts/test_sorts.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boule_visee.gd
 
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
+const GardienDeVague := preload("res://scripts/gardien_de_vague.gd")
 const BOULE := "boule_de_feu"
 
 var _arrivees: Array = []  # où chaque boule a éclaté
@@ -21,6 +22,7 @@ func _lancer() -> void:
 	await _cible_morte()
 	await _instantanee()
 	await _le_rond()
+	await _les_gros()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -182,3 +184,44 @@ func _le_rond() -> void:
 	_combat.interrompre()
 	await _temps(0.1)
 	_verifier(_rond() == null, "préparation coupée : plus de rond")
+
+
+# Un corps plus grand et plus large qu'un squelette. Le rond, puis la boule, sans cliquer.
+func _les_gros() -> void:
+	print("\n-- Les gardiens et Cethiel --")
+	for id: String in ["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"]:
+		await _pret()
+		var gardien := GardienDeVague.creer(id)
+		gardien.position = _joueur.global_position + Vector3(0.0, 0.0, 12.0)
+		var vagues: Node = current_scene.get_node("Vagues")
+		vagues.add_child(gardien)
+		gardien.set_physics_process(false)
+		var route := PackedVector3Array()
+		for i in 8:
+			route.append(gardien.position + Vector3(0.0, 0.0, i))
+		vagues._mettre_en_marche(gardien, id, route, 0.0)  # frappé, il se retourne : il lui faut sa route
+		await _lancer_sur(gardien, id)
+		gardien.free()
+	await get_first_node_in_group("evenement_manche")._presenter("boss", true)
+	await _temps(1.0)
+	var cethiel: Node3D = get_first_node_in_group("boss")
+	for quoi in ["set_physics_process", "set_process"]:
+		cethiel.propagate_call(quoi, [false])
+	await _pret()
+	_joueur.global_position = cethiel.global_position + Vector3(0.0, 0.5, -16.0)
+	await _temps(0.3)
+	await _lancer_sur(cethiel, "Cethiel")
+
+
+func _lancer_sur(gros: Node3D, nom: String) -> void:
+	gros.personnage.definir_pv_max(900000)
+	gros.personnage.definir_pv(900000)
+	_combat.lancer(BOULE)
+	await _temps(1.0)
+	var rond := _rond()
+	var au_bord: bool = rond != null and _a_plat(rond.global_position - gros.global_position) < 10.0
+	await _temps(3.5)
+	var pris: int = 900000 - gros.personnage.obtenir_pv()
+	var haut: float = _arrivees[0].y - gros.global_position.y if _arrivees.size() == 1 else INF
+	_verifier(au_bord and pris >= _pleine_force() and haut > 0.3 and haut < 3.0,
+		"%s : %d dégâts pour %d, la boule arrive à %.1f m du sol" % [nom, pris, _pleine_force(), haut])
