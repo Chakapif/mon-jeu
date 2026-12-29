@@ -159,9 +159,10 @@ func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:
 		_lecteur = _joueur.get_node_or_null("AnimationPlayer")
 	if _lecteur != null and not _lecteur.has_animation_library(BIBLIOTHEQUE):
 		var clips: Array = Metiers.NOMS.keys().map(func(m: String) -> String: return Metiers.reglages(m)["animation"])
-		var accroupi: String = Metiers.reglages("equarrisseur")["jambes"]
+		var depecer := Metiers.reglages("equarrisseur")
+		var accroupi: String = depecer["jambes"]["clip"]
 		AnimationsKayKit.charger(_lecteur, chevalier, BIBLIOTHEQUE, clips + [accroupi], ["Lockpicking"], FICHIERS_ANIMATIONS)
-		_accroupir(_lecteur.get_animation_library(BIBLIOTHEQUE), Metiers.reglages("equarrisseur")["animation"], accroupi)
+		_accroupir(_lecteur.get_animation_library(BIBLIOTHEQUE), depecer["animation"], accroupi, float(depecer["jambes"]["a_s"]))
 	_montrer_equipement(false)
 	var fiche: Dictionary = outil if outil is Dictionary else Catalogue.obtenir_objet(outil)
 	var squelettes := chevalier.find_children("*", "Skeleton3D", true, false)
@@ -176,11 +177,12 @@ func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:
 	_outil.add_child(modele)
 
 
-# Les mains de [param geste] sur les jambes de [param pose] : il travaille accroupi près du corps.
-func _accroupir(clips: AnimationLibrary, geste: String, pose: String) -> void:
-	if not clips.has_animation(geste) or not clips.has_animation(pose):
+# Les mains du clip [param travail] sur les jambes de [param pose], prises à [param instant]
+# (s) et tenues : ce clip-là marche. Il travaille accroupi près du corps, sans bouger les pieds.
+func _accroupir(clips: AnimationLibrary, travail: String, pose: String, instant: float) -> void:
+	if not clips.has_animation(travail) or not clips.has_animation(pose):
 		return
-	var mains := clips.get_animation(geste)
+	var mains := clips.get_animation(travail)
 	var jambes := clips.get_animation(pose)
 	var en_haut := func(anim: Animation, piste: int) -> bool:
 		return String(anim.track_get_path(piste).get_concatenated_subnames()) in AnimationChevalier.HAUT_DU_CORPS
@@ -188,8 +190,17 @@ func _accroupir(clips: AnimationLibrary, geste: String, pose: String) -> void:
 		if not en_haut.call(mains, i):
 			mains.remove_track(i)
 	for i in jambes.get_track_count():
-		if not en_haut.call(jambes, i):
-			jambes.copy_track(i, mains)
+		if en_haut.call(jambes, i):
+			continue
+		var piste := mains.add_track(jambes.track_get_type(i))
+		mains.track_set_path(piste, jambes.track_get_path(i))
+		match jambes.track_get_type(i):
+			Animation.TYPE_POSITION_3D:
+				mains.position_track_insert_key(piste, 0.0, jambes.position_track_interpolate(i, instant))
+			Animation.TYPE_ROTATION_3D:
+				mains.rotation_track_insert_key(piste, 0.0, jambes.rotation_track_interpolate(i, instant))
+			Animation.TYPE_SCALE_3D:
+				mains.scale_track_insert_key(piste, 0.0, jambes.scale_track_interpolate(i, instant))
 
 
 func _montrer_equipement(montre: bool) -> void:

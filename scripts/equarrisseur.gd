@@ -251,7 +251,13 @@ func _proposer() -> void:
 	add_to_group(GROUPE_FENETRE)
 
 
-## Fermé sans choisir : le corps attend. S'il a disparu entre-temps, les os longs restent dus.
+## Échap et les autres fenêtres (groupe « fenetres_ouvertes »).
+func fermer() -> void:
+	fermer_le_choix()
+
+
+## Fermé sans choisir : le corps attend. S'il a disparu entre-temps, la première part qui
+## tient dans le sac est donnée.
 func fermer_le_choix(pourquoi := "fermé") -> void:
 	if _choix == null:
 		return
@@ -260,7 +266,7 @@ func fermer_le_choix(pourquoi := "fermé") -> void:
 	if is_instance_valid(_corps):
 		_corps = null
 	elif pourquoi != "mort":
-		_garder(_options[0])
+		_garder((_options.filter(_a_la_place) + _options)[0])
 
 
 func _effacer_le_choix() -> void:

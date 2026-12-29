@@ -26,8 +26,8 @@
 			{"nom": "Maître", "points": 90, "quantite": 4, "dit": "Six os longs, ou quatre os rares par corps."}
 		],
 		"animation": "Lockpicking",
-		"_jambes": "les mains du geste, sur les jambes de ce clip",
-		"jambes": "Crouching",
+		"_jambes": "les mains du geste, sur les jambes de ce clip, tenues comme elles sont à cette seconde",
+		"jambes": {"clip": "Crouching", "a_s": 0.0},
 		"couteau": "dague"
 	},
 	"forgeron": {
