@@ -13,6 +13,7 @@ const Flamme := preload("res://scripts/grand_siege/flamme.gd")
 const CibleDeMission := preload("res://scripts/cible_de_mission.gd")
 const ZoneACliquer := preload("res://scripts/zone_a_cliquer.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
+const Calques := preload("res://scripts/calques.gd")
 const MAINS := ["Hand.R_47", "Hand_R_47"]  # l'os de la main qui porte la torche : l'import peut changer le point
 const TETE := "Head_0"
 const PIED := "Foot"
@@ -20,6 +21,7 @@ const HAUTEUR_TETE := 1.5    # m, du sol à la base du crâne : 1,82 m avec le c
 const CHEVILLE := 0.09       # m : l'os du pied est au-dessus de la semelle
 const MANCHE := 0.62         # m : le bois de la torche, de la flamme à sous la main
 const FACE_A := 3.2          # m : un ennemi plus près, il se bat
+const RATTRAPE_M_S := 7.0    # en courant, ses pieds rejoignent le sol à cette vitesse au plus
 
 enum Etat { DEBOUT, A_TERRE, COURT, A_LA_SALLE }
 
@@ -40,6 +42,7 @@ var _feu: Node3D
 var _main: Node3D
 var _route := PackedVector3Array()
 var _point := 0
+var _sur_la_route := Vector3.ZERO  # où il en est du chemin, qui passe parfois au-dessus du sol
 var _but := Vector3.ZERO      # où il court
 var _puis := Etat.DEBOUT      # ce qu'il y sera
 var _regarde := Vector3.INF
@@ -214,22 +217,32 @@ func _courir_a(ou: Vector3, puis: Etat) -> void:
 	_puis = puis
 	_route = Navigation.pour(nuit).chemin(global_position, ou)
 	_point = 0
+	_sur_la_route = global_position
 	etat = Etat.COURT
+
+
+# La carte des chemins est une grille : entre deux points, elle peut passer un mètre au-dessus des marches.
+func _sol_sous(ici: Vector3) -> float:
+	var rayon := PhysicsRayQueryParameters3D.create(ici + Vector3.UP * 0.8, ici + Vector3.DOWN * 2.5, Calques.DECOR)
+	rayon.exclude = [nuit.heros().get_rid()] if nuit.heros() != null else []
+	return get_world_3d().direct_space_state.intersect_ray(rayon).get("position", ici).y
 
 
 func _courir(delta: float) -> void:
 	_jouer("course")
 	var reste := float(_regles["course_m_s"]) * delta
 	while reste > 0.0 and _point < _route.size():
-		var vers := _route[_point] - global_position
+		var vers := _route[_point] - _sur_la_route
 		if vers.length() <= reste:
 			reste -= vers.length()
-			global_position = _route[_point]
+			_sur_la_route = _route[_point]
 			_point += 1
 		else:
 			_tourner(vers, delta * 2.0)
-			global_position += vers.normalized() * reste
+			_sur_la_route += vers.normalized() * reste
 			reste = 0.0
+	var pied := move_toward(global_position.y, _sol_sous(_sur_la_route), RATTRAPE_M_S * delta)
+	global_position = Vector3(_sur_la_route.x, pied, _sur_la_route.z)
 	if _point >= _route.size():
 		global_position = _but
 		etat = _puis
