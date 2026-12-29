@@ -13,6 +13,8 @@ const SILLON := preload("res://scripts/effets_dragons/sillon.gdshader")
 const HERBE := preload("res://assets/matieres/herbe.webp")
 const COUVE_S := 2.2      # une bouffée du talus, de la fente au ciel
 const AVANT_LE_FEU_S := 0.15
+const FEUX := &"murs_des_dragons"
+const FUMEE_CHANGE := 0.2  # par seconde : la fumée s'éclaircit sans à-coup
 const LAMPES := &"lampes_de_mur"  # Godot n'en montre qu'un nombre limité : tous les murs se les partagent
 
 static var _tuile: ArrayMesh
@@ -35,11 +37,14 @@ var _entier := -INF     # l'heure où son dernier point s'allume
 var _repere := 0.0      # l'heure d'où l'on compte le tirage de ses points
 var _temps := 0.0
 var _force := 1.0
+var _fumee := 0.0         # son opacité
+var _fumee_voulue := 0.0
 var _lampes: Array[OmniLight3D] = []
 
 
 func _init() -> void:
 	top_level = true
+	add_to_group(FEUX)
 
 
 func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
@@ -92,6 +97,7 @@ func poser(arc: Node3D, coupures: Dictionary, fumee: PackedByteArray) -> void:
 	_remplir(_bande, tuiles)
 	_remplir(_gravats, gravats)
 	_remplir(_couve, couve)
+	_donner(_couve, {"jour": Nuees.jour(self)})  # elle ressert : le ciel a pu s'assombrir depuis
 	if _brulait:
 		avancer(_temps, _force)
 
@@ -107,11 +113,15 @@ func retirer() -> void:
 	for feu in _feux:
 		feu.queue_free()
 	_feux.clear()
+	if _allume and is_inside_tree():
+		_allume = false
+		get_tree().call_group(FEUX, "_partager_la_fumee")
 
 
 func avancer(temps: float, force: float) -> void:
 	if _arc == null or not visible:
 		return
+	_fumee = move_toward(_fumee, _fumee_voulue, FUMEE_CHANGE * maxf(temps - _temps, 0.0))
 	_temps = temps
 	_force = force
 	if _pose_a < 0.0:
@@ -128,6 +138,8 @@ func avancer(temps: float, force: float) -> void:
 	_gravats.scale = Vector3.ONE
 	for feu in _feux:
 		_donner(feu, {"temps": t, "force": force})
+	if not _feux.is_empty():
+		_donner(_feux[0], {"opacite": _fumee})
 	for i in _lampes.size():
 		_lampes[i].light_energy = float(fiche["lampe"]) * force * smoothstep(0.0, 0.4, t - _lampes[i].get_meta("heure")) if _allume else 0.0
 
@@ -167,6 +179,14 @@ func _partager_les_lampes() -> void:
 		_lampes[i].visible = i < droit
 
 
+# Plusieurs feux autour du héros : chacun fume moins, pour qu'on voie toujours le dragon.
+func _partager_la_fumee() -> void:
+	if fiche.is_empty():
+		return
+	var allumes := get_tree().get_nodes_in_group(FEUX).filter(func(feu: Node) -> bool: return feu._allume and feu.visible and feu.fiche["fumees_par_point"] > 0)
+	_fumee_voulue = float(fiche["fumee_opacite"]) / sqrt(maxi(allumes.size(), 1))
+
+
 # Les flammes hautes, le feu qui roule entre elles, la fumée au-dessus.
 func _allumer() -> void:
 	_allume = true
@@ -188,7 +208,7 @@ func _allumer() -> void:
 			Nuees.grain(roule, points[i] + travers * hasard.randf_range(-0.25, 0.25) + Vector3.UP * 0.4, Vector3(0, hasard.randf_range(2.5, 4.5), 0),
 				heure + hasard.randf() * 1.1, hasard.randf_range(0.7, 1.1), hasard.randf_range(2.6, 4.6), Vector3(0, 0.5, hasard.randf_range(-1.5, 1.5)), hasard.randf(), 0.4, hasard.randf())
 		if _fumee_permise[i] == 1:
-			Nuees.grain(fumee, points[i] + Vector3.UP * hasard.randf_range(3.5, 6.0), Vector3(0, hasard.randf_range(2.0, 3.4), 0),
+			Nuees.grain(fumee, points[i] + Vector3.UP * hasard.randf_range(5.0, 7.5), Vector3(0, hasard.randf_range(2.4, 3.8), 0),
 				heure + 0.3 + hasard.randf() * 3.0, hasard.randf_range(2.6, 3.6), hasard.randf_range(4.0, 7.0), Vector3(0, 0.15, hasard.randf_range(-0.4, 0.4)), hasard.randf(), 0.9)
 		for k in 2:
 			Nuees.grain(etincelles, points[i] + travers * hasard.randf_range(-0.4, 0.4), Vector3(hasard.randf_range(-1, 1), hasard.randf_range(3, 7), hasard.randf_range(-1, 1)),
@@ -196,11 +216,13 @@ func _allumer() -> void:
 	var feu := {"teinte": Color(matiere["feu"]), "coeur": Color(matiere["coeur"])}
 	var teinter := {"teinter": matiere["teinter"], "energie": fiche["energie"], "couvre": 0.7}
 	_feux = [
-		_nuee(Nuees.FUMEE, Nuees.carre(), {"teinte": Color(matiere["fumee"]), "lueur": Color(matiere["feu"]), "braise": 1.0, "boucle_s": 3.6, "opacite": 0.5}, fumee),
+		_nuee(Nuees.FUMEE, Nuees.carre(), {"teinte": Color(matiere["fumee"]), "lueur": Color(matiere["feu"]), "braise": 1.0, "boucle_s": 3.6, "pres_m": 16.0}, fumee),
 		_nuee(Nuees.FEU, Nuees.carre(), feu.merged(teinter).merged({"boucle_s": 1.1, "image_0": 2.0, "image_1": 11.0}), roule),
 		_nuee(Nuees.FLAMMES, Nuees.carre(), feu.merged(teinter), flammes),
 		_nuee(Nuees.ETINCELLES, Nuees.carre(), feu.merged({"boucle_s": 1.8}), etincelles)]
 	_partager_les_lampes()
+	get_tree().call_group(FEUX, "_partager_la_fumee")
+	_fumee = _fumee_voulue
 	for i in _lampes.size():
 		var rang := int((i + 0.5) / _lampes.size() * points.size())
 		_lampes[i].position = points[rang] - global_position + Vector3.UP * 2.5
