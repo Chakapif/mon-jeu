@@ -286,6 +286,9 @@ func _paquet(modele: String, nombre: int, nom: String) -> MultiMeshInstance3D:
 	paquet.multimesh.mesh = maillage(modele)
 	paquet.multimesh.instance_count = nombre
 	paquet.custom_aabb = _etendue()
+	# Rien ne bouge ici, mais les rangs changent à chaque tri. L'interpolation physique mélange l'ancien et
+	# le nouveau contenu rang par rang : chaque arbre glisserait un instant depuis la place d'un autre.
+	paquet.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(paquet)
 	return paquet
 
