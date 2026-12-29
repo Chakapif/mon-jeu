@@ -1244,7 +1244,7 @@ l'horizon. Le planeur garde ses vitesses, au début de `vol.json`.
 | `reactivite`, `frein`, `ralentissement` | prise du piqué, puis perte de vitesse en freinant et sans piquer (m/s par seconde) |
 | `vue_pique_degres` | de combien la vue s'ouvre à pleine vitesse |
 | `penche_pique_degres`, `penche_montee_degres` | en combat, le corps suit la trajectoire |
-| `penche_dash_degres`, `roulis_dash_degres` | le corps se couche du côté du dash |
+| `penche_dash_degres`, `roulis_dash_degres`, `onde_dash_m` | le corps se couche du côté du dash ; de combien les filets d'air ondulent (m) |
 | `rappel_s` | en combat, durée du rappel des touches |
 | `sans_elan`, `plus_de_montee`, `explications_par_vol` | ce qu'on dit quand « sauter » ne peut pas faire monter, et combien de fois par vol |
 | `double_appui` | fermer la voile du planeur : durée d'un appui bref, délai du second, calme demandé avant |

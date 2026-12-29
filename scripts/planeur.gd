@@ -162,9 +162,10 @@ func suivre(delta: float) -> void:
 	var nez := maxf(penche - deg_to_rad(reglages["vol"]["inclinaison_degres"]), -deg_to_rad(reglages["nez_releve_max"]))
 	var en_main := Transform3D(Basis(Vector3.RIGHT, nez - penche),
 		vers * ((HerosVisible.pose(_pilote, "handslot.l").origin + HerosVisible.pose(_pilote, "handslot.r").origin) * 0.5))
-	# Au dos, elle reste presque à plat.
+	# Au dos, elle reste presque à plat dans la pose de combat ; en piqué, elle plonge avec
+	# le corps.
 	var attache: Array = reglages["attache_dos"]
-	var tour := Basis(Vector3.RIGHT, -0.7 * penche)
+	var tour := Basis(Vector3.RIGHT, -0.7 * minf(penche, deg_to_rad(reglages["inclinaison_mains_libres"])))
 	var dos := vers * HerosVisible.pose(_pilote, "chest").origin + Vector3(0.0, attache[0], -attache[1])
 	var au_dos := Transform3D(tour, dos - tour * PIED_ARMATURE)
 	transform = au_dos.interpolate_with(en_main, _prise)
