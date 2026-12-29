@@ -25,8 +25,10 @@ func _ready() -> void:
 		return
 	if get_tree().get_first_node_in_group("prechauffage") == null:
 		await get_tree().process_frame
-	while get_viewport().disable_3d:
+	while is_inside_tree() and get_viewport().disable_3d:
 		await get_tree().process_frame
+	if not is_inside_tree():
+		return  # la carte s'est refermée pendant l'attente
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		queue_free()

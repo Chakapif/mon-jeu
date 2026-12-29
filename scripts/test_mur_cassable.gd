@@ -137,7 +137,8 @@ func _carte_a_jour(navigation: Node, avant: int) -> void:
 		var ici: int = NavigationServer3D.map_get_iteration_id(navigation._carte)
 		calme = calme + 1 if ici == tour else 0
 		tour = ici
-		if tour != avant and calme >= 10:
+		# Deux cartes coup sur coup : la seconde attend son tour (navigation_ennemis.gd).
+		if tour != avant and calme >= 10 and navigation.est_a_jour():
 			return
 
 

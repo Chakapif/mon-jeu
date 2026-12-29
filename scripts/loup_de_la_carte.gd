@@ -41,6 +41,8 @@ func _ready() -> void:
 	var limite := Time.get_ticks_msec() + int(ATTENTE_CHEMINS_S * 1000.0)
 	while not _navigation.est_prete() and Time.get_ticks_msec() < limite:
 		await get_tree().physics_frame
+		if not is_inside_tree():
+			return  # la carte s'est refermée pendant l'attente
 	if _joueur.compagnon.is_empty():
 		_poser_le_sauvetage()
 	else:

@@ -116,8 +116,8 @@ func _monter(titre: String) -> void:
 		_tires.append(_gardiens.dernier)
 		var monstres := get_nodes_in_group("ennemis").filter(func(e) -> bool:
 			# L'éléphant de guerre a son poste dans la plaine, loin des îles, et ses
-			# archers aussi (« monture » : archer_porte.gd).
-			return e.est_vivant() and not "monture" in e \
+			# archers aussi (« monture » : archer_porte.gd). Le loup à sauver a trois squelettes.
+			return e.est_vivant() and not "monture" in e and e.get_meta("origine", "") != "gardien du loup" \
 				and not e.get("id_pnj") in ["mannequin", "elephant_guerre"]).map(func(e) -> String: return str(e.get("id_pnj")))
 		var duree := await _combattre()
 		combat_s += images / 60.0 + duree
