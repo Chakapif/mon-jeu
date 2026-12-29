@@ -127,7 +127,8 @@ func _vider() -> void:
 		if is_instance_valid(e):
 			e.free()
 	_poses.clear()
-	for e in get_nodes_in_group(EffetsObjets.GROUPE) + get_nodes_in_group("objets_lances"):
+	# La poussière des ennemis projetés vit une seconde : elle compterait dans l'étape suivante.
+	for e in get_nodes_in_group(EffetsObjets.GROUPE) + get_nodes_in_group("objets_lances") + get_nodes_in_group("grands_effets"):
 		e.free()
 	await _images(2)
 
