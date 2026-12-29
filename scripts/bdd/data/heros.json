@@ -19,6 +19,7 @@
 		"doigts_degres": {"arme": 65, "vide": 25},
 		"appuis": {"hips": 0.12, "chest": 0.13, "head": 0.1, "lowerleg.l": 0.06, "lowerleg.r": 0.06, "foot.l": 0.08, "foot.r": 0.08, "toes.l": 0.045, "toes.r": 0.045, "lowerarm.l": 0.05, "lowerarm.r": 0.05, "hand.l": 0.04, "hand.r": 0.04}
 	},
+	"realiste": "rodeur_realiste",
 	"rodeur_realiste": {
 		"_": "Système « heros_realiste ». « arme_au_dos » : où une arme rangée touche la cape. « cape » : réglages des os à ressort de Godot ; « corps », ce qu'elle ne peut pas traverser, d'un os à l'autre ; « dos », comment un bouclier ou un arc rangé la retient.",
 		"nom": "Rôdeur à la cape de laine",

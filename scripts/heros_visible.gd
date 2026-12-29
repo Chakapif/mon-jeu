@@ -61,8 +61,10 @@ static func habiller(chevalier: Node3D) -> HerosVisible:
 		return null
 	var fiches := _lire_fiches()
 	var fiche: Dictionary = fiches["rodeur"]
-	if Catalogue.systeme_actif("heros_realiste") and ResourceLoader.exists(fiches["rodeur_realiste"]["modele"]):
-		fiche = fiches["rodeur_realiste"]
+	if Catalogue.systeme_actif("heros_realiste"):
+		var realiste: Dictionary = fiches[fiches["realiste"]]
+		if ResourceLoader.exists(realiste["modele"]):
+			fiche = realiste
 	var modele: String = fiche["modele"]
 	var scene := load(modele) as PackedScene if ResourceLoader.exists(modele) else null
 	var pilotes := chevalier.find_children("*", "Skeleton3D", true, false)
