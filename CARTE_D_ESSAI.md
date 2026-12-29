@@ -91,6 +91,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sensation d'impact | jouable |
 | Infernal | jouable |
 | Infernal : le sol se fend sous ses poings | jouable |
+| Les feux d'alarme | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
@@ -1570,6 +1571,27 @@ Plus de zone rouge avant le coup de l'infernal. C'est le sol qui prévient : il 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | hauteur des mottes qui se lèvent (m) | 0.2 | 0.2 | `scripts/bdd/data/effets_zone.json` |
+
+## Les feux d'alarme
+
+**État** : jouable (suivi : [#848](https://github.com/Chakapif/mon-jeu/issues/848))
+
+Sept collines, sept bûchers, un seul brûle encore. On porte le feu de l'un à l'autre avant que la torche s'éteigne et que les gardes étouffent ce qu'on a allumé.
+
+- **Où** : Sur les sept collines autour du départ. Celle qui fume est au nord.
+- **Comment l'essayer** : Clic droit sur le feu qui fume pour y prendre une torche. Elle brûle 20 s, chaque feu la ranime. Reste contre un bûcher 5 s et il prend ; un coup reçu, et c'est à refaire. Trois sommets sont gardés. Un garde laissé derrière étouffe son feu 50 s plus tard. La torche se lance aussi, sur un bûcher ou sur un garde. Terminal : /lieu feux pour y aller, /lieu feux veille pour recommencer, /lieu feux ronde pour voir ce qui s'y passe sans toi.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « lieu_feux » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il lui faut sept hauteurs autour du départ : leurs places sont dans scripts/bdd/data/lieux_vivants/feux.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| secondes de flamme d'une torche | 20 | 20 | `scripts/bdd/data/lieux_vivants/feux.json` |
+| secondes contre le bois pour qu'il prenne | 5 | 5 | `scripts/bdd/data/lieux_vivants/feux.json` |
+| secondes avant qu'un garde étouffe son feu | 50 | 50 | `scripts/bdd/data/lieux_vivants/feux.json` |
+| secondes de flamme perdues par coup reçu | 6 | 6 | `scripts/bdd/data/lieux_vivants/feux.json` |
+| secondes sans flamme avant l'abandon | 40 | 40 | `scripts/bdd/data/lieux_vivants/feux.json` |
+| place des bûchers (m) | [{ "x": 47.0, "z": -75.0 }, { "x": -7.0, "z": -70.0 }, { "x": -60.0, "z": -55.0, "garde": "fonceur" }, { "x": -67.0, "z": 5.0, "garde": "archer" }, { "x": -42.0, "z": 55.0 }, { "x": -7.0, "z": 70.0, "garde": "souffleur" }, { "x": 40.0, "z": 72.0 }] | [{ "x": 47.0, "z": -75.0 }, { "x": -7.0, "z": -70.0 }, { "x": -60.0, "z": -55.0, "garde": "fonceur" }, { "x": -67.0, "z": 5.0, "garde": "archer" }, { "x": -42.0, "z": 55.0 }, { "x": -7.0, "z": 70.0, "garde": "souffleur" }, { "x": 40.0, "z": 72.0 }] | `scripts/bdd/data/lieux_vivants/feux.json` |
+| coups des gardes | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "archer": { "pnj": "feux_archer", "coup": { "nom": "flèche qui fend le sol", "forme": "bande", "trace": "entailles", "matiere": "pierre", "fleche": true, "longueur_m": 15.0, "largeur_m": 2.2, "part_a_m": 14.0, "annonce_s": 0.85, "impact_s": 0.35, "degats_part": 0.25, "repos_s": 0.8, "recharge_s": 3.2, "premier_apres_s": 0.4 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | { "fonceur": { "pnj": "feux_fonceur", "coup": { "nom": "charge", "forme": "bande", "trace": "sillons", "matiere": "pierre", "longueur_m": 11.0, "largeur_m": 2.8, "part_a_m": 10.0, "pas_avant_m": 2.5, "annonce_s": 0.95, "impact_s": 0.6, "avance_m": 9.0, "avance_s": 0.55, "degats_part": 0.25, "repos_s": 1.6, "recharge_s": 5.0, "premier_apres_s": 0.6 } }, "archer": { "pnj": "feux_archer", "coup": { "nom": "flèche qui fend le sol", "forme": "bande", "trace": "entailles", "matiere": "pierre", "fleche": true, "longueur_m": 15.0, "largeur_m": 2.2, "part_a_m": 14.0, "annonce_s": 0.85, "impact_s": 0.35, "degats_part": 0.25, "repos_s": 0.8, "recharge_s": 3.2, "premier_apres_s": 0.4 } }, "souffleur": { "pnj": "feux_souffleur", "coup": { "nom": "souffle de givre", "forme": "cone", "trace": "onde", "matiere": "givre", "souffle": true, "longueur_m": 9.0, "angle_deg": 70.0, "part_a_m": 7.5, "annonce_s": 1.0, "impact_s": 0.5, "degats_part": 0.15, "repos_s": 1.0, "recharge_s": 3.6, "premier_apres_s": 0.4 } } } | `scripts/bdd/data/lieux_vivants/feux.json` |
+| récompense provisoire (pièces) | 120 | 120 | `scripts/bdd/data/lieux_vivants/feux.json` |
 
 ## Longue-vue : voler et viser
 
