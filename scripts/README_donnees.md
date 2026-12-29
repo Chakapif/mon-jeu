@@ -676,7 +676,7 @@ dans `signes_controles.gd`. Durées, répétitions et chocs : `controles.json`.
 - **Petit recul** (`petit_recul_m`) : jamais refusé, il ne compte pas comme un
   contrôle.
 - **Coup annoncé** : la clé `geste_annonce` d'un PNJ (`pnjs.json`,
-  `scripts/coup_annonce.gd`). `parable` : cercle jaune (liseré doré avec `effets_heros`), le bouclier l'arrête ;
+  `scripts/coup_annonce.gd`). `parable` : cercle jaune (lumière or pâle avec `effets_heros`), le bouclier l'arrête ;
   sinon rouge, il faut s'écarter.
 - **Le héros** : un ennemi ordinaire passe par `Etourdissement.sonner()`, court
   et jamais coup sur coup (`heros` dans `controles.json`).
@@ -734,16 +734,20 @@ Rien n'y touche au jeu.
 - **Matière touchée** : `matieres` relie le début d'un identifiant de `pnjs.json` à
   `impact_os`, `impact_decor`... Sinon `impact_corps`. Un boss frappé de près le montre
   aussi, par le signal `coup_donne` : il n'a rien à brancher.
-- **Gros coup annoncé** (`annonce`, `annonce_sol`) : la terre noircit et se fend, sans zone
-  de couleur vive. Un mince liseré au bord exact de ce qui touche dit quoi faire : or,
-  parer ; braise, s'écarter.
+- **Gros coup annoncé** (`annoncer()`) : la même annonce en relief que celle des boss, en
+  pierre (`scenes/effets_zone/annonce.tscn`, réglages dans `effets_zone.json`). Au bord
+  exact de ce qui touche : une lumière or pâle, parer ; une braise déchirée, s'écarter.
+- **Ennemi choisi** (`marqueur_cible.json`, `marqueur_cible.gd`) : une couronne en relief à
+  ses pieds, à la place du cercle rouge. Une ligne par `famille` de `pnjs.json` donne sa
+  matière (`os`, `sol_tasse`, `roche_en_fusion`, `vent`, `vide`) ; sans ligne, `neutre`.
+  Elle ne grandit pas et n'a ni braise ni or : ce n'est jamais une annonce.
 - **Traînée d'un tir** : selon le geste de l'arme (`tirs.par_geste`), « `_fort` » pour le
   tir puissant. Feu et foudre gardent leur propre dessin.
 - **Coût** : chaque morceau est un seul dessin, animé par la carte graphique
   (`scripts/effets_heros/*.gdshader`) ; jamais plus de `maximum` effets à la fois. Les
   shaders se compilent à l'arrivée du héros (`prechauffer()`).
 
-Tester : `scripts/test_effets_heros.gd`. Réservé à la carte d'essai.
+Tester : `scripts/test_effets_heros.gd`, `scripts/test_marqueur_cible.gd`. Réservé à la carte d'essai.
 
 ## Arc et arbalète (système `armes_a_distance`)
 

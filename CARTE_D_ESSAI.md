@@ -807,10 +807,10 @@ Les os volent quand un squelette meurt.
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
 
-L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont chacun leur traînée, plus forte pour le tir puissant. Au point touché : un éclat bref, des étincelles étirées, des morceaux d'os et de la poussière. Le dash fend l'air et soulève la poussière, au départ et là où il freine. Un coup paré fait jaillir une gerbe d'étincelles. Un ennemi projeté soulève la terre. Sous un gros coup annoncé, le sol noircit et se fend ; un mince liseré remplace le disque jaune : or, le bouclier l'arrête ; braise, il faut s'écarter. Rien ne change aux dégâts ni aux portées.
+L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont chacun leur traînée, plus forte pour le tir puissant. Au point touché : un éclat bref, des étincelles étirées, des morceaux d'os et de la poussière. Le dash fend l'air et soulève la poussière, au départ et là où il freine. Un coup paré fait jaillir une gerbe d'étincelles. Un ennemi projeté soulève la terre. Sous un gros coup annoncé, le sol noircit et se fend, à la place du disque jaune. Une lumière or pâle en monte : le bouclier l'arrête ; un bord de braise : il faut s'écarter. À la place du cercle rouge, l'ennemi choisi a une couronne en relief à ses pieds, dans sa matière : terre et éclats d'os sous un squelette, sol tassé sous l'éléphant, plumes et vent sous un dragon. Rien ne change aux dégâts ni aux portées.
 
 - **Où** : Partout sur la carte d'essai, contre un boss aussi.
-- **Comment l'essayer** : Frapper un squelette à l'épée puis à l'arc, avec 1 pour le gros coup. Faire un dash avec 3. Lever le bouclier avec 2 juste avant qu'il frappe.
+- **Comment l'essayer** : Frapper un squelette à l'épée puis à l'arc, avec 1 pour le gros coup. Faire un dash avec 3. Lever le bouclier avec 2 juste avant qu'il frappe. Choisir un ennemi avec Tab, puis un autre.
 - **Pour le mettre dans le jeu** : Mettre "effets_heros": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "impact".
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -819,6 +819,7 @@ L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont cha
 | Lame : combien de temps sa trace reste (s) | 0.14 | 0.14 | `scripts/bdd/data/effets_heros.json` |
 | Flèche : largeur de la traînée (m) | 0.09 | 0.09 | `scripts/bdd/data/effets_heros.json` |
 | Parade : nombre d'étincelles | 60 | 60 | `scripts/bdd/data/effets_heros.json` |
+| Ennemi choisi : rayon de la couronne (m) | 0.68 | 0.68 | `scripts/bdd/data/marqueur_cible.json` |
 
 ## Éléphant de guerre
 
