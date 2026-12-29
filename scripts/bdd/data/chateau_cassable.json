@@ -14,6 +14,9 @@
 			"gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.21, "demi_passage_m": 1.25,
 			"objet": "buche", "reparer": 3, "coups": 3, "tient_s": 12.0, "se_refait_s": 20.0, "detour_m": 40.0}
 	},
+	"tour": {"nom": "la grande tour", "batiment": "Donjon", "coups": 3, "largeur_m": 3.6, "hauteur_m": 3.9, "centre_m": 0.0,
+		"place_m": [-6.12, 0.96, 1.0], "cap_degres": -90, "epaisseur_m": 0.66, "socle_m": 0.45, "sol_m": 0.96, "pente_m": 2.2},
+	"_tour": "Le mur de la grande tour qui cède (mur_de_tour.gd). batiment : son nœud dans chateau.tscn. place_m : le bas du trou, au milieu du mur, dans le repère de la tour ; cap_degres : vers où regarde ce mur. epaisseur_m : de la salle au dehors ; socle_m : du milieu du mur au bord du socle, où commence la pente. sol_m : hauteur de la salle au-dessus de la cour ; pente_m : longueur au sol de la pente de pierres. Un autre château change ces nombres par la métadonnée « tour_cassable » de son bâtiment.",
 	"cloche": {"position": [64.5, 0.0, -15.5], "cap_degres": 90, "duree_s": 4.0, "son": ""},
 	"recompense": {}
 }
