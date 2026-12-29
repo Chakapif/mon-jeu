@@ -14,7 +14,7 @@
 		{ "nom": "Couleur de la lande", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "sol.reglage_b" }
 	],
 	"etat": "jouable",
-	"issue": null,
+	"issue": 508,
 	"passer_au_jeu": "Poser le nœud SolLande de scenes/essai.tscn dans scenes/main.tscn, puis mettre \"sol_lande\": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.",
 	"noeud": "SolLande",
 	"systeme": "sol_lande"
