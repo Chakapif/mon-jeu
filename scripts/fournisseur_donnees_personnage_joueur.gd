@@ -12,6 +12,7 @@ const Outils := preload("res://scripts/outils.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const EffetsPotions := preload("res://scripts/effets_potions.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
+const Enchantements := preload("res://scripts/enchantements.gd")
 
 ## L'autoload "Joueur", fourni par main.gd.
 var _joueur: Node
@@ -300,6 +301,9 @@ func _effets(objet: Dictionary) -> Array:
 			var points: float = siennes[fiche["id"]]
 			lignes.append("%s +%s" % [fiche["nom"], Caracteristiques.en_texte(fiche, points if not fiche.has("maximum") \
 				else Caracteristiques.en_part(points, _joueur.personnage.obtenir_niveau()))])
+	var enchantement := Enchantements.nom_sur(str(objet.get("id", "")))
+	if enchantement != "":
+		lignes.append("Enchantement : " + enchantement)
 	var rendu: Vector2i = _joueur.personnage.effet_de_potion(objet)
 	if rendu.x > 0:
 		lignes.append("Rend %d PV%s" % [rendu.x, _part_du_maximum(objet, "rend_pv_part")])
