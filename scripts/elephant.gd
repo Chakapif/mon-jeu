@@ -223,7 +223,7 @@ func _faire_descendre_les_archers() -> void:
 			continue
 		archer.descendre()
 		if de_la_vague:
-			vagues.adopter(archer)
+			vagues.adopter(archer, self)
 
 
 # --- Se déplacer ----------------------------------------------------------------

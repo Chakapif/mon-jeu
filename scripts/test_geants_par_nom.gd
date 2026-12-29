@@ -68,6 +68,31 @@ func _dans_un_paquet(id: String) -> void:
 	_verifier(geant.etat != geant.Etat.MARCHE, "frappé, il se bat contre le héros")
 	_poser(LOIN)
 	_joueur.assaut.vie = 1.0
+	if "equipage" in geant:
+		await _ses_archers_continuent(geant)
 	await _vider_la_vague()
 	_verifier(not _vagues.en_cours(), "lui mort, la vague est repoussée")
 	await _secondes(1.0)
+
+
+# Leur éléphant mort, ses archers sont de la vague : même route, même compte, et gardés
+# avec les autres si le joueur quitte la partie.
+func _ses_archers_continuent(elephant: CharacterBody3D) -> void:
+	var archers: Array = elephant.equipage.duplicate()
+	var total: int = _vagues._total
+	_tuer(elephant)
+	await _secondes(1.5)
+	_verifier(archers.size() == 2 and archers.all(func(a: Node) -> bool: return a.est_vivant() and a.marche != null and a in _vagues.ennemis_vivants()),
+		"lui mort, ses %d archers sont à pied, avec une route" % archers.size())
+	_verifier(_vagues._total == total + archers.size() and "Squelettes abattus %d/%d" % [_vagues._abattus, _vagues._total] in _suivi(),
+		"le suivi les compte : %d sur %d" % [_vagues._abattus, _vagues._total])
+	_verifier(_joueur.assaut.foule["vivants"].filter(func(v: Array) -> bool: return v[0] == archers[0].id_pnj).size() == archers.size(),
+		"la partie gardée aussi")
+	var loin: Array = archers.map(func(a: Node) -> float: return a.marche.restant())
+	var secondes := 0.0
+	while secondes < 12.0 and not range(archers.size()).all(func(i: int) -> bool: return archers[i].marche.restant() < loin[i] - 3.0):
+		_joueur.assaut.vie = 1.0
+		await _secondes(0.25)
+		secondes += 0.25
+	_verifier(secondes < 12.0, "ils continuent vers le château (%.0f s) : de %s à %s m" % [secondes,
+		loin.map(func(m: float) -> int: return roundi(m)), archers.map(func(a: Node) -> int: return roundi(a.marche.restant()))])
