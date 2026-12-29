@@ -5,6 +5,8 @@
 	"debout_max": 5,
 	"_debout_max": "Ennemis debout à la fois, grimpeurs compris. Peu, mais solides.",
 	"depart": [0, 0.2, 24],
+	"retour_apres_le_mur": [0, 7.1, 66],
+	"_retour_apres_le_mur": "Où le héros revient après une chute, une fois le mur tombé. Avant : depart.",
 	"attente": {"duree_s": 90, "feux_s": 20, "arret_s": 66, "silence_s": 5, "cadence_s": 1.7, "coups_de_cadence": 11},
 	"_attente": "feux_s : les premiers feux au fond de la gorge. arret_s : ils s'arrêtent, tout se tait pendant silence_s, puis ils frappent le sol en cadence.",
 	"armee": {"pres": 520, "loin": 2900, "feux_pour_dix": 2, "loin_m": 172, "arret_m": 90, "assaut_m": 46, "assaut_en_s": 26},

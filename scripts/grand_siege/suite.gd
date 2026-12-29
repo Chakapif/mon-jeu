@@ -130,7 +130,7 @@ func _faire_tomber_le_mur() -> void:
 	chute.tween_property(modele, "position:y", -11.0, 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	chute.parallel().tween_property(modele, "rotation:x", deg_to_rad(-9.0), 1.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	chute.tween_callback(func() -> void: pan.visible = false)
-	var tas := Forteresse.poser(self, "gravats_grand", ou + Vector3(0, -6.5, -1.6))
+	var tas := Forteresse.poser(self, "eboulis/eboulis_1", ou + Vector3(0, -6.5, -1.6))
 	tas.scale.x = 1.35
 	chute.parallel().tween_property(tas, "position:y", -1.7, 0.5)
 	for cote: Array in [[-3.9, 3.5, 0.4], [4.1, 3.9, 2.1]]:  # sans collision : le pied des escaliers reste libre
@@ -145,6 +145,7 @@ func _faire_tomber_le_mur() -> void:
 		heros.get_node("CombatJoueur").recevoir_part_de_vie(float(_regles["mine"]["souffle_part"]), "le souffle de la mine")
 		nuit.noter("le souffle de la mine a pris le héros")
 	nuit.armee.avancer(float(_regles["mine"]["foule_m"]), 14.0)
+	nuit.fixer_le_retour("retour_apres_le_mur")
 	nuit.noter("le mur tombe")
 	nuit.son("mur_tombe", ou)
 

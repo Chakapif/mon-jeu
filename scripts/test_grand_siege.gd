@@ -193,6 +193,8 @@ func _tester_le_repli() -> void:
 	await _images(60 * 12)
 	_verifier(_nuit.suite.mur_tombe and _nuit.acte == _nuit.Acte.REPLI, "le pan de la mine est tombé")
 	_verifier(root.get_node("Joueur").personnage.obtenir_pv() < avant, "qui restait dessus l'a payé")
+	var retour: Node3D = _banc.get_node("SpawnPoint")
+	_verifier(retour.global_position.y > 6.5 and retour.global_position.z > 50.0, "tombé, le héros revient désormais dans la cour haute")
 	root.get_node("Joueur").personnage.restaurer_tout()
 	_poser(Vector3(20, 7.05, 66))
 	await _images(60 * 14)
@@ -207,6 +209,7 @@ func _tester_le_repli() -> void:
 	_verifier(_trace("la herse est enfoncée") == 1, "personne ne la défend : elle cède")
 	_verifier(not _nuit.en_cours() and _trace("la porte de la grande salle cède") == 1, "puis la salle, %.0f s après la herse baissée : la nuit est perdue" % (_nuit.heure - debut))
 	_nuit.recommencer()
+	_verifier(retour.global_position.y < 1.0, "une nuit neuve : il revient de nouveau dans la cour basse")
 
 
 # --- Les pilotes -----------------------------------------------------------------------

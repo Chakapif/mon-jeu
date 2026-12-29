@@ -42,6 +42,7 @@ var heure := 0.0
 var acte := Acte.ATTENTE
 var armee: Node3D
 var ciel: Node3D
+var _en_memoire: Array[Resource] = []  # les modèles des ennemis, chargés une fois
 var porte: Node3D
 var belier: Node3D
 var preparatifs: Node3D
@@ -107,6 +108,46 @@ func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	ciel.toits.append(AABB(Vector3(10, 0, -5.2), Vector3(4, 5, 7.4)))
 	add_child(ciel)
 	ciel.assombrir(monde, soleil)
+	_prechauffer()
+
+
+# Une matière se compile à son premier dessin : sans cela, le premier ennemi de chaque sorte
+# donnerait une saccade en haut de son échelle. Même recette que prechauffage_evenement.gd :
+# leurs modèles, minuscules, sont dessinés quelques images sous le sol, devant la caméra.
+func _prechauffer() -> void:
+	var sortes := {reglages["belier"]["brute"]["pnj"]: true, reglages["suite"]["seigneur"]["pnj"]: true}
+	for ligne: Dictionary in reglages["grimpeurs"]:
+		sortes.merge(ligne["ennemis"])
+	var chemins := {}
+	for id: String in sortes:
+		var fiche := Catalogue.obtenir_pnj(id)
+		chemins[fiche.get("modele", "")] = true
+		for objet: Dictionary in fiche.get("equipement", []):
+			chemins[objet["modele"]] = true
+	chemins.erase("")
+	var temoins := Node3D.new()
+	temoins.name = "Prechauffage"
+	temoins.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(temoins)
+	for chemin: String in chemins:
+		var modele: Resource = load(chemin)
+		_en_memoire.append(modele)
+		if modele is PackedScene:
+			var temoin: Node = modele.instantiate()
+			temoins.add_child(temoin)
+			if temoin is Node3D:
+				temoin.scale = Vector3.ONE * 0.05
+	for i in 15:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return  # la carte s'est fermée entre-temps
+		var camera := get_viewport().get_camera_3d()
+		var lui := heros()
+		if camera != null and lui != null:
+			var ou := camera.global_position - camera.global_basis.z * 40.0
+			ou.y = minf(ou.y, lui.global_position.y - 8.0)
+			temoins.global_position = ou
+	temoins.queue_free()
 
 
 ## La matière mouillée du terrain (terrain_monde.gd) : ses flaques sautent avec la cadence.
@@ -198,6 +239,7 @@ func _installer() -> void:
 	_poterne_ouverte = false
 	brute_abattue = false
 	armee.remettre()
+	fixer_le_retour("depart")
 	_passer(Acte.ATTENTE)
 	noter("la nuit commence : %d soldats au loin" % armee.soldats)
 
@@ -237,6 +279,15 @@ func attente() -> bool:
 
 func en_cours() -> bool:
 	return acte < Acte.AUBE
+
+
+## Où le héros revient quand il tombe (retour_au_spawn.gd) : le point recule avec le front.
+func fixer_le_retour(cle: String) -> void:
+	var lui := heros()
+	var point := lui.get_parent().get_node_or_null("SpawnPoint") as Node3D if lui != null else null
+	if point != null:
+		var ou: Array = reglages[cle]
+		point.global_position = Vector3(ou[0], ou[1], ou[2])
 
 
 func postes_pris() -> int:
