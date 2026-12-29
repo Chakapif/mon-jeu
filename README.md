@@ -58,8 +58,9 @@ Les touches de déplacement suivent leur place sur un clavier QWERTY ou QWERTZ.
 | A / D | tourner le héros, la caméra suit ; avec le clic droit maintenu : pas de côté |
 | Maj maintenue | marcher |
 | Espace | sauter |
-| X | descendre (pendant le vol de combat ; Espace monte) |
-| W (ou les deux boutons de la souris) en regardant vers le bas / vers le haut, en vol plané | piquer et prendre de la vitesse / remonter en la dépensant (carte d'essai) |
+| X | descendre (pendant le vol de combat ; Espace monte), et en planeur sur la carte d'essai |
+| Regarder vers le bas / vers le haut, en planeur et en vol de combat | piquer et prendre de la vitesse / remonter en la dépensant ; W va plus vite, S freine et redresse (carte d'essai) |
+| Espace deux fois, brièvement, en planeur | fermer la voile (carte d'essai ; une fois ailleurs) |
 | Molette | zoomer |
 | Alt + 1 à 6 | utiliser un objet de la barre d'objets, remplie en glissant depuis le sac (carte d'essai) |
 | Alt + 1 à 6 maintenu, sur une bombe ou une fiole | viser à la souris, lancer au relâchement (carte d'essai) |

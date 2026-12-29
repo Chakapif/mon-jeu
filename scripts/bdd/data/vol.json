@@ -39,11 +39,13 @@
 	"retenu_max_s": 5.0,
 	"retenu_message": "Impossible de se poser ici",
 	"vif": {
-		"_": "Vol de combat, système « vol_combat_vif » (carte d'essai) : scripts/vol_combat_vif.gd. Degrés comptés depuis l'horizon. Entre angle_pique (vers le bas) et angle_montee (vers le haut), le regard ne change pas la hauteur : la zone neutre. Les angles « plein » donnent toute la vitesse. chute_pique et montee_max en m/s ; vitesse_max : à plat, après un piqué. part_regagnee : part de la hauteur piquée que l'on peut remonter en dépensant sa vitesse, en plus de la montée ordinaire. reactivite : m/s gagnés par seconde. frein : perte de vitesse par seconde sans avancer ; ralentissement : en avançant dans la zone neutre. penche_… : l'allure du corps. rappel_s : durée du rappel des touches. Le dash lui-même est dans capacites.json.",
-		"angle_pique": 22.0,
-		"angle_pique_plein": 45.0,
-		"angle_montee": 12.0,
-		"angle_montee_pleine": 32.0,
+		"_": "Pilotage au regard et dash en vol, système « vol_combat_vif » (carte d'essai) : scripts/vol_combat_vif.gd. zone_planeur et zone_combat, en degrés depuis l'horizon : entre pique (vers le bas) et montee (vers le haut), le regard ne change pas la hauteur ; les angles « plein » donnent toute la vitesse. facteur_avance, facteur_freine : ce que les touches font à la vitesse à plat ; chute_avance : ce qu'aller plus vite coûte au planeur (m/s). part_descendre : la touche « descendre » vaut cette part d'un plein piqué. En vol de combat : chute_pique et montee_max en m/s, vitesse_max à plat après un piqué, part_regagnee la part de la hauteur piquée que l'on remonte en dépensant sa vitesse, en plus de la montée ordinaire ; reactivite : m/s gagnés par seconde. frein : perte de vitesse par seconde en freinant ; ralentissement : sans piquer. vue_pique_degres : de combien la vue s'ouvre. penche_… : l'allure du corps. rappel_s : durée du rappel des touches en combat. double_appui, pour fermer la voile du planeur (secondes) : bref_s, un appui plus long fait monter ; entre_s, le second appui vient avant ; calme_s, sans y toucher avant. Le dash lui-même est dans capacites.json.",
+		"zone_planeur": {"pique": 25.0, "pique_plein": 50.0, "montee": 5.0, "montee_pleine": 18.0},
+		"zone_combat": {"pique": 30.0, "pique_plein": 50.0, "montee": 15.0, "montee_pleine": 35.0},
+		"facteur_avance": 1.15,
+		"facteur_freine": 0.65,
+		"chute_avance": 1.0,
+		"part_descendre": 0.5,
 		"chute_pique": 22.0,
 		"montee_max": 16.0,
 		"vitesse_max": 24.0,
@@ -51,10 +53,12 @@
 		"reactivite": 45.0,
 		"frein": 12.0,
 		"ralentissement": 4.0,
+		"vue_pique_degres": 16.0,
 		"penche_pique_degres": 40.0,
 		"penche_montee_degres": 25.0,
 		"penche_dash_degres": 30.0,
 		"roulis_dash_degres": 45.0,
-		"rappel_s": 10.0
+		"rappel_s": 10.0,
+		"double_appui": {"bref_s": 0.2, "entre_s": 0.25, "calme_s": 0.6}
 	}
 }
