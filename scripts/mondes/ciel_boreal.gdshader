@@ -18,9 +18,11 @@ float hasard(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453
 // Le rideau : on traverse une couche haute, du bas vers le haut.
 vec3 rideaux(vec3 d, float temps) {
 	vec3 a = vec3(0.0);
-	for (int i = 0; i < 10; i++) {
-		float t = float(i) / 9.0;
-		vec2 q = d.xz / (d.y + 0.12) * (1.0 + t * 0.55);
+	// Un décalage par point : sans lui, les tranches se voient et se répètent.
+	float grain = hasard(floor(d.xz / (d.y + 0.12) * 260.0));
+	for (int i = 0; i < 22; i++) {
+		float t = (float(i) + grain) / 22.0;
+		vec2 q = d.xz / (d.y + 0.12) * (1.0 + t * 0.42);
 		float plis = textureLod(bruit, q * 0.055 + vec2(temps * 0.0022, 0.0), 0.0).r;
 		float bande = 1.0 - abs(plis - 0.5) * 8.0;
 		if (bande <= 0.0) {
@@ -29,7 +31,7 @@ vec3 rideaux(vec3 d, float temps) {
 		float raies = textureLod(bruit, vec2(q.x * 0.9 + plis * 2.0, q.y * 0.9 - temps * 0.006), 0.0).r;
 		a += mix(aurore_bas, aurore_haut, smoothstep(0.05, 0.75, t)) * bande * smoothstep(0.30, 0.75, raies) * exp(-t * 2.6);
 	}
-	return a * smoothstep(0.03, 0.22, d.y) * 0.58;
+	return a * smoothstep(0.03, 0.22, d.y) * 0.25;
 }
 
 void sky() {
