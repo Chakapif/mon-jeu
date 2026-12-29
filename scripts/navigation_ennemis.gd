@@ -383,7 +383,7 @@ func ouvrir_passage(cle: String, milieu: Vector3, travers: Vector3, cote: Vector
 	fermer_passage(cle)
 	if cote.length() < _maillage.agent_radius + _maillage.cell_size / 2.0:
 		return
-	_passages[cle] = {"milieu": milieu, "travers": travers, "cote": cote}
+	_passages[cle] = {"milieu": milieu, "travers": travers, "cote": cote, "libre": detour <= 0.0}
 	for part: float in PARTS:
 		relier("%s %.1f" % [cle, part], milieu + cote * part - travers, milieu + cote * part + travers, detour)
 
@@ -475,6 +475,8 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	# l'entrée à chaque calcul. Il continue vers l'autre bout.
 	for passage: Dictionary in _passages.values():
 		if _engage(passage, depart):
+			if passage["libre"]:
+				return _par_le_bon_bout(passage, depart, arrivee)
 			for i in mini(route.size() - 1, 4):
 				if _traverse(passage, route[i], route[i + 1]):
 					route = route.slice(i)
@@ -487,6 +489,34 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 				route[0] = depart
 				break
 	return route
+
+
+# Engagé dans une ouverture libre, il n'a que deux sorties : celle du chemin le plus court.
+# Partir de lui ne suffit pas : Godot part du bord le plus proche, souvent celui de derrière.
+func _par_le_bon_bout(passage: Dictionary, depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
+	var cote: Vector3 = passage["cote"].normalized()
+	var marge := maxf(passage["cote"].length() - _maillage.agent_radius, 0.0)
+	var de_travers := clampf((depart - passage["milieu"]).dot(cote), -marge, marge)
+	var choisie := PackedVector3Array()
+	var la_plus_courte := INF
+	for sens: float in [-1.0, 1.0]:
+		# Là où la carte reprend, derrière la face du mur.
+		var vers: Vector3 = passage["travers"] * sens
+		vers += vers.normalized() * _maillage.agent_radius
+		var route := NavigationServer3D.map_get_path(_carte, passage["milieu"] + cote * de_travers + vers, arrivee, true)
+		if route.is_empty():
+			continue
+		if (depart - route[0]).dot(vers) >= 0.0:
+			route[0] = depart  # déjà plus loin que cette sortie
+		else:
+			route.insert(0, depart)
+		var longueur := 0.0
+		for i in range(1, route.size()):
+			longueur += route[i - 1].distance_to(route[i])
+		if longueur < la_plus_courte:
+			la_plus_courte = longueur
+			choisie = route
+	return choisie
 
 
 # Vrai si [param point] est déjà en route de [param a] vers [param b], à une case près :
