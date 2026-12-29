@@ -177,7 +177,7 @@ func _lancer() -> void:
 	await _images()
 	var titres: Array = panneau.find_child("Lancer", true, false)._sections.map(func(s: Dictionary) -> String: return s["nom"].get_slice(" : ", 0).to_lower())
 	_verifier(titres.filter(func(t: String) -> bool: return t in DOUZE) == DOUZE.filter(func(id: String) -> bool: return id in titres)
-		and titres.all(func(t: String) -> bool: return t in DOUZE or t in ["outils", "mes favoris"]), "« Lancer » suit les douze, puis les outils %s" % [titres])
+		and titres.all(func(t: String) -> bool: return t in DOUZE or t in ["outils", "mes favoris", "essais"]), "« Lancer » suit les douze, puis les outils %s" % [titres])
 	panneau.basculer()
 
 	print("\n-- Jeanzantest --")

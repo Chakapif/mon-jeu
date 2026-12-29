@@ -19,6 +19,7 @@ const Groupees := preload("res://scripts/commandes_groupees.gd")
 const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const SYSTEME := "f1_lancer"
 const SECTION := "f1"
+const ESSAIS := "essais"  # les commandes que l'aide ne montre pas
 const RECONNU := 0.7  # « vauge » trouve « vague »
 const COMBIEN := [1, 3, 5, 10]
 
@@ -209,8 +210,10 @@ func _par_les_douze() -> Array:
 	var toutes := []
 	var noms := Aide.noms().filter(func(nom: String) -> bool: return nom != "aide" and Aide.marche_ici(nom))
 	var groupes := Groupees.groupes().map(func(g: Dictionary) -> Array: return [g["id"], "%s : %s" % [_titre(g["id"]), g["nom"]]])
-	for groupe: Array in groupes + [[Groupees.TECHNIQUE, "Outils"]]:
+	for groupe: Array in groupes + [[Groupees.TECHNIQUE, "Outils"], [ESSAIS, "Essais"]]:
 		for nom: String in noms.filter(func(n: String) -> bool:
+				if Aide.cachee(n):
+					return groupe[0] == ESSAIS
 				var id := Groupees.groupe_de(n)
 				return (id if not Groupees.groupe(id).is_empty() else Groupees.TECHNIQUE) == groupe[0]):
 			var boutons := boutons_de(get_tree(), nom)

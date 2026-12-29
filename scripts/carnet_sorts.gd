@@ -22,6 +22,47 @@ var _sorts_connus: Dictionary = {}
 ## Chaque case contient l'id d'un sort connu, ou "" si vide.
 var _barre: Array = ["", "", "", ""]
 
+## La barre prêtée par une façon de jouer (facons_de_jouer.gd) : elle se montre et se lance
+## à la place de la vraie, qui ne bouge pas. Jamais sauvegardée.
+signal pret_perdu
+var _pretee = null
+var _sorts_pretes: Dictionary = {}
+
+
+## Montre [param cases] à la place de la barre ("" : case vide). La vraie barre et les sorts
+## connus restent tels quels, et ce sont eux que la sauvegarde garde.
+func preter(cases: Array) -> void:
+	_pretee = cases.duplicate()
+	_sorts_pretes.clear()
+	for id_sort: String in cases:
+		var capacite := Catalogue.obtenir_capacite(id_sort) if id_sort != "" else {}
+		if not capacite.is_empty():
+			_sorts_pretes[id_sort] = Sort.depuis_dictionnaire(capacite)
+	change.emit()
+
+
+## La vraie barre revient, telle qu'elle était. Sans effet si rien n'est prêté.
+func rendre() -> void:
+	if _pretee == null:
+		return
+	_pretee = null
+	_sorts_pretes.clear()
+	change.emit()
+
+
+func est_pretee() -> bool:
+	return _pretee != null
+
+
+## La vraie barre, même pendant un prêt.
+func barre_a_lui() -> Array:
+	return _barre.duplicate()
+
+
+## Vrai s'il a appris ce sort. Un sort seulement prêté ne compte pas.
+func a_appris(id_sort: String) -> bool:
+	return _sorts_connus.has(id_sort)
+
 
 ## Fixe le nombre de cases. Les cases gardées ne bougent pas ; en réduisant,
 ## celles de la fin disparaissent (les sorts restent connus).
@@ -57,7 +98,7 @@ func connaitre_seulement(ids: Array, barre: Array = []) -> void:
 			oublier_sort(id_sort)
 	for id_sort: String in ids:
 		var capacite := Catalogue.obtenir_capacite(id_sort)
-		if not connait(id_sort) and not capacite.is_empty():
+		if not a_appris(id_sort) and not capacite.is_empty():
 			apprendre_sort(Sort.depuis_dictionnaire(capacite))
 	if not barre.is_empty():
 		_barre.fill("")
@@ -65,17 +106,17 @@ func connaitre_seulement(ids: Array, barre: Array = []) -> void:
 			placer_dans_barre(i, barre[i])
 	for id_sort: String in ids:
 		var case_vide := _barre.find("")
-		if case_vide >= 0 and connait(id_sort) and id_sort not in _barre:
+		if case_vide >= 0 and a_appris(id_sort) and id_sort not in _barre:
 			placer_dans_barre(case_vide, id_sort)
 
 
 func connait(id_sort: String) -> bool:
-	return _sorts_connus.has(id_sort)
+	return a_appris(id_sort) or _sorts_pretes.has(id_sort)
 
 
 ## Le Sort correspondant à [param id_sort], ou null si inconnu.
 func obtenir_sort(id_sort: String) -> Sort:
-	return _sorts_connus.get(id_sort, null)
+	return _sorts_pretes.get(id_sort, _sorts_connus.get(id_sort, null))
 
 
 ## Tous les sorts connus (ordre non garanti), pour un futur menu de sorts.
@@ -91,7 +132,7 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 		push_warning("carnet_sorts.gd : emplacement de barre invalide (%d)" % emplacement)
 		return false
 
-	if not connait(id_sort):
+	if not a_appris(id_sort):
 		return false
 
 	for i in range(_barre.size()):
@@ -107,6 +148,8 @@ func placer_dans_barre(emplacement: int, id_sort: String) -> bool:
 ## Les deux cases s'échangent leur contenu : rien ne se perd. Renvoie true si la
 ## barre a changé.
 func deplacer_dans_barre(emplacement: int, id_sort: String) -> bool:
+	if est_pretee():
+		return false
 	var depuis := _barre.find(id_sort) if id_sort != "" else -1
 	if depuis < 0 or depuis == emplacement or emplacement < 0 or emplacement >= _barre.size():
 		return false
@@ -139,9 +182,9 @@ func retirer_de_la_barre(emplacement: int) -> void:
 		change.emit()
 
 
-## Copie des cases, dans l'ordre (ex. pour affichage).
+## Copie des cases, dans l'ordre (ex. pour affichage) ; celles du prêt s'il y en a un.
 func obtenir_barre() -> Array:
-	return _barre.duplicate()
+	return (_pretee if est_pretee() else _barre).duplicate()
 
 
 ## Seuls les identifiants sont gardés : le reste (nom, coût, recharge, type)
@@ -158,6 +201,9 @@ func vers_dictionnaire() -> Dictionary:
 ## absent du catalogue est ignoré avec un avertissement, et sa case de barre
 ## reste vide. Ignore les entrées invalides plutôt que de planter.
 func charger_dictionnaire(donnees: Dictionary) -> void:
+	if est_pretee():
+		rendre()
+		pret_perdu.emit()
 	_sorts_connus.clear()
 	var connus = donnees.get("connus", [])
 	if typeof(connus) == TYPE_ARRAY:

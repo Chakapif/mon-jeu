@@ -160,9 +160,9 @@ func apprendre_capacites_de_classe() -> void:
 			if disposition[i] != "" and _apprendre(disposition[i]):
 				sorts.placer_dans_barre(i, disposition[i])
 	for id_capacite in classe.get("capacites", []):
-		if sorts.connait(id_capacite) or not _apprendre(id_capacite):
+		if sorts.a_appris(id_capacite) or not _apprendre(id_capacite):
 			continue
-		var case_vide := sorts.obtenir_barre().find("")
+		var case_vide := sorts.barre_a_lui().find("")
 		if case_vide >= 0:
 			sorts.placer_dans_barre(case_vide, id_capacite)
 
@@ -188,12 +188,12 @@ func _apprendre(id_capacite: String) -> bool:
 func _remplacer_capacites(remplacements: Dictionary) -> void:
 	for ancienne in remplacements:
 		var nouvelle: String = remplacements[ancienne]
-		if not sorts.connait(ancienne) or not _apprendre(nouvelle):
+		if not sorts.a_appris(ancienne) or not _apprendre(nouvelle):
 			continue
-		var place := sorts.obtenir_barre().find(ancienne)
+		var place := sorts.barre_a_lui().find(ancienne)
 		sorts.oublier_sort(ancienne)
 		# La remplaçante prend la première des deux cases ; sinon elle reste.
-		var deja := sorts.obtenir_barre().find(nouvelle)
+		var deja := sorts.barre_a_lui().find(nouvelle)
 		if place < 0 or (deja >= 0 and deja < place):
 			continue
 		sorts.retirer_de_la_barre(deja)
