@@ -795,7 +795,7 @@ func _sorcier_arrive(premiere := false) -> void:
 		await _mise.attendre(_reglage_scene("portail_s", 0.8))
 	if tour != _tour:
 		return
-	_sorcier = Sorcier.new()
+	_sorcier = Sorcier.creer()
 	add_child(_sorcier)
 	_sorcier.global_position = porte
 	await _sorcier.marcher(_scene["sorcier"], _reglage_scene("sortie_s", 1.5) * allure).finished
