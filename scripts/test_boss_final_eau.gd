@@ -373,6 +373,16 @@ func _bascules() -> void:
 	for n in 2:
 		var pres: float = [0, 1].map(func(i: int) -> float: return points[i].distance_to(bras[n].bout())).min()
 		_verifier(pres < 1.5, "la tentacule %d est bien sur un carrefour (%.1f m)" % [n + 1, pres])
+	# Retardé pendant l'annonce, le joueur est juste devant un carrefour quand elles frappent.
+	var carrefour: int = _p.reseau.branches[_p.reseau.bascules[0][0]].de
+	var devant: int = range(_p.reseau.branches.size()).filter(func(i: int) -> bool: return _p.reseau.branches[i].vers == carrefour)[0]
+	var ouvert: int = _p.reseau.ouverte
+	_c().placer(devant, _p.reseau.longueur(devant) - 20.0)
+	_p._sur_bascule()
+	_verifier(_p.reseau.ouverte == ouvert, "trop près du carrefour à l'impact : les courants ne changent pas")
+	_c().placer(_p.reseau.bascules[0][0], 1.0)
+	_p._sur_bascule()
+	_verifier(_p.reseau.ouverte != ouvert, "le carrefour juste passé : ils changent")
 	# Au hasard, longtemps : un seul carrefour ouvert, un chemin pour chaque oursin.
 	var changes := 0
 	var mauvais := []

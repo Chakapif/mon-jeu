@@ -557,14 +557,20 @@ func bascule_permise() -> bool:
 	if oursins.en_chemin() or coups.bascule_en_cours() or not _suivis.keys().all(conduit):
 		return false
 	var annonce := float(fiche["coups"]["annonce_s"])
-	var fin := annonce + float(fiche["bascule"]["repit_s"])
+	if _au_carrefour(annonce - float(fiche["bascule"]["passe_s"]), annonce + float(fiche["bascule"]["repit_s"])):
+		return false
+	return _depuis_avale + _prochain_avale((reseau.ouverte + 1) % reseau.bascules.size()) >= tour_s()
+
+
+# Un joueur peut-il arriver à un des deux carrefours entre ces deux instants (secondes d'ici) ?
+func _au_carrefour(debut: float, fin: float) -> bool:
 	var carrefours: Array = reseau.bascules.map(func(paire: Array) -> int: return reseau.branches[paire[0]].de)
 	for conduite in _suivis:
 		for route: Array in obstacles.routes(conduite, fin):
 			for etape: Array in route:
-				if etape[1] > annonce - float(fiche["bascule"]["passe_s"]) and etape[1] < fin and reseau.branches[etape[0]].de in carrefours:
-					return false
-	return _depuis_avale + _prochain_avale((reseau.ouverte + 1) % reseau.bascules.size()) >= tour_s()
+				if etape[1] > debut and etape[1] < fin and reseau.branches[etape[0]].de in carrefours:
+					return true
+	return false
 
 
 ## Secondes pour faire le tour du circuit.
@@ -582,7 +588,13 @@ func _prochain_avale(ouverte: int) -> float:
 	return metres / oursins.vitesse_courant
 
 
+# Pendant l'annonce, une parade ou l'aspiration ont pu retarder le joueur : si le carrefour
+# est maintenant juste devant lui, le coup ne change rien, et le Kraken recommencera.
 func _sur_bascule() -> void:
+	if _au_carrefour(0.0, float(fiche["bascule"]["repit_s"])):
+		_bascule = float(fiche["phases"][phase]["bascule_toutes_les_s"])
+		_noter("les courants tiennent bon")
+		return
 	reseau.basculer()
 	_noter("les courants changent")
 

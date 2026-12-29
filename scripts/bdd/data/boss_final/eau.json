@@ -27,7 +27,7 @@
 	"silence": {"duree_s": 11, "a_frapper_s": 8, "recul_camera_m": 7, "camera_haut_m": 3, "vitesse_nage": 14, "freinage": 40, "crispation_toutes_les_s": 2.6, "crispation_m": 4},
 	"gueule": {"_": "Elle s'ouvre « ouverte_s » secondes toutes les « toutes_les_s », ses yeux allumés « yeux_s » avant ; et toujours quand un oursin arrive.", "toutes_les_s": 10, "yeux_s": 2.5, "ouverte_s": 4},
 	"courants": {"_": "Remplace data/gestes/courant.json pendant ce combat. Un courant faible porte à cette part de l'allure ; le fort emporte qui ne touche à rien, comme s'il était plus près d'autant de mètres.", "part_du_faible": 0.75, "attrait_du_fort_m": 3},
-	"bascule": {"_": "Deux tentacules frappent les carrefours, le courant de la gueule change de côté. « repit_s » : après l'impact, au moins ce temps avant que le joueur arrive à un des deux ; ou il l'a passé depuis « passe_s ».", "repit_s": 2.4, "passe_s": 1.0},
+	"bascule": {"_": "Deux tentacules frappent les carrefours, le courant de la gueule change de côté. « repit_s » : après l'impact, au moins ce temps avant que le joueur arrive à un des deux ; ou il l'a passé depuis « passe_s ». Revu à l'impact : s'il est quand même trop près, rien ne change.", "repit_s": 2.4, "passe_s": 1.0},
 	"oursins": {
 		"_": "Deux, de part et d'autre de lui ; leurs places sont dans chaque plan : [courant, mètres]. « touche_m » : leur grosseur pour une attaque. « lame_apres_s » : une épée ne touche pas dès le début du geste.",
 		"nom": "Oursin", "retour_s": 1.5, "rayon_m": 2, "touche_m": 2.5, "lame_apres_s": 0.15,
