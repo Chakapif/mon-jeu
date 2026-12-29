@@ -96,7 +96,7 @@ static func rocher(parent: Node, ou: Vector3) -> Node3D:
 static func jet(parent: Node3D, gueules: PackedVector3Array, sols: PackedVector3Array, duree: float) -> Node3D:
 	var feu: Node3D = (load("res://scripts/effets_dragons/jet.gd") as GDScript).new()
 	parent.add_child(feu)
-	feu.cracher(matiere_de("vorndrak"), int(reglages()["attaques"]["mur"]["jet"]), gueules, sols, duree)
+	feu.cracher(matiere_de("vorndrak"), int(reglages()["attaques"]["mur"]["jet"]), reglages()["attaques"]["mur"]["rayon"], gueules, sols, duree)
 	return feu
 
 
