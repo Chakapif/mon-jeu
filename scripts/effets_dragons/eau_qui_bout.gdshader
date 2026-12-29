@@ -66,10 +66,10 @@ void fragment() {
 	// Pendant l'annonce, de petites bulles, de plus en plus serrées ; puis de grosses par-dessus.
 	vec2 petites = bulles(monde.xz, 2.6, 1.1 + bout, max(0.55 * part * force, bout));
 	vec2 grosses = bulles(monde.xz + 0.37, 0.95, 1.3, bout);
-	float remous = smoothstep(0.42, 0.75, texture(bruit, monde.xz * 0.45 + vec2(TIME * 0.23, -TIME * 0.31)).g) * bout;
-	float mousse = clamp(petites.y * 0.7 + petites.x * 0.25 + grosses.y + grosses.x * 0.35 + remous * 0.55, 0.0, 1.0);
+	float remous = smoothstep(0.34, 0.62, texture(bruit, monde.xz * 0.45 + vec2(TIME * 0.23, -TIME * 0.31)).g) * bout;
+	float mousse = clamp(petites.y * 0.7 + petites.x * 0.25 + grosses.y + grosses.x * 0.35 + remous * 0.8, 0.0, 1.0);
 	float dedans = smoothstep(-0.1, 0.35, moitie);
-	float a = dedans * max(max(0.16 * part, 0.62 * bout) * force, mousse * 0.85 * max(part * force, bout));
+	float a = dedans * max(max(0.3 * part, 0.8 * bout) * force, mousse * 0.95 * max(part * force, bout));
 	vec3 couleur = mix(eau, ecume, mousse);
 	float bord = bord_brise(moitie, maille, moyen.b);
 	vec3 lueur = vec3(0.0);
