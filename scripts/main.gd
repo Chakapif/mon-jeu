@@ -55,6 +55,8 @@ func _enter_tree() -> void:
 	get_node("/root/Exemplaires").ouvrir(carte)
 	if Catalogue.systeme_actif("boutique_a_onglets"):
 		$Boutique.set_script(BoutiqueOnglets)  # avant son _ready
+	if Catalogue.systeme_actif("chateau_nord"):
+		_changer_de_chateau()  # avant la carte des chemins, et avant ce qui s'y pose
 	if Catalogue.reglage("gros_rochers") <= 0.0 and has_node("Essais/Rochers"):
 		$Essais/Rochers.free()  # avant la carte des chemins, qui les contournerait
 	get_node("/root/Joueur").donner_le_depart()
@@ -170,6 +172,31 @@ func _ready() -> void:
 		_raccorder_les_styles()
 	if Catalogue.systeme_actif("esquive_parfaite") or Catalogue.systeme_actif("mise_a_mort"):
 		add_child(SignesAdresse.new($Hud, $Player/CombatJoueur))
+
+
+# La Forteresse du Nord prend la place du château : mêmes noms, mêmes emplacements.
+func _changer_de_chateau() -> void:
+	var ancien := $Chateau
+	var nouveau: Node3D = load("res://scenes/chateau_nord.tscn").instantiate()
+	nouveau.transform = ancien.transform
+	var rang := ancien.get_index()
+	ancien.free()
+	nouveau.name = "Chateau"
+	add_child(nouveau)
+	move_child(nouveau, rang)
+	# À part : tout ce qui est sous Chateau en est un bâtiment (carte, murs cassables).
+	add_child(load("res://scenes/chateau_nord/cour.tscn").instantiate())
+	# Les étals et les mannequins changent d'allure ; leurs places et leurs collisions restent.
+	for lieu: Array in [["Essais/Marche", "Etal*", "res://scenes/chateau_nord/etals.tscn"],
+			["Essais/MaitreDArmes", "Mannequin*", "res://scenes/chateau_nord/mannequins.tscn"]]:
+		var endroit := get_node_or_null(lieu[0])
+		if endroit == null:
+			continue
+		for corps in endroit.find_children(lieu[1], "StaticBody3D", false, false):
+			for vieux in corps.get_children():
+				if vieux is not CollisionShape3D:
+					vieux.free()
+		endroit.add_child(load(lieu[2]).instantiate())
 
 
 # Chevalier, elfe et magicien (#239) : voir styles.gd.

@@ -34,11 +34,13 @@ def forge(nom="forge", graine=26):
 	return lier(P, humide=.4), P
 
 
-def arene(nom="arene", graine=27, X=7.6, Z=6.2):
-	"""Enclos de rondins sur un muret, sol de terre battue. L'entrée, entre deux piles, est vers -x."""
+def arene(nom="arene", graine=27, X=7.0, Z=5.8, SUD=-1.3, PILE=3.75):
+	"""Enclos de rondins sur un muret, sol de terre battue. Deux entrées entre deux piles : vers -x, et vers +z, face à la grande tour.
+	SUD : le milieu de la seconde, en x. PILE : du milieu d'une entrée à une pile, assez pour que l'éléphant trouve son chemin."""
 	R.seed(graine)
 	P = Piece(nom)
-	for x0, z0, x1, z1 in ((-X, -Z, X, -Z), (-X, Z, X, Z), (X, -Z, X, Z), (-X, -Z, -X, -3.0), (-X, 3.0, -X, Z)):
+	bout = PILE + .3
+	for x0, z0, x1, z1 in ((-X, -Z, X, -Z), (-X, Z, SUD - bout, Z), (SUD + bout, Z, X, Z), (X, -Z, X, Z), (-X, -Z, -X, -bout), (-X, bout, -X, Z)):
 		long = math.hypot(x1 - x0, z1 - z0)
 		I = Piece("cloture")
 		boite(I, (0, -.3, 0), (long + .8, 1.0, .9), "moellon", sub=(round(long), 1, 1), bruit=.08, fruit=.08, uvd=(0, 0), faces="xXzZY")
@@ -51,11 +53,14 @@ def arene(nom="arene", graine=27, X=7.6, Z=6.2):
 			poutre(I, (-long / 2, 1.5, s * .24), (long / 2, 1.5, s * .24), .13)
 		I.choc("CollisionCloture", (0, 1.15, 0), (long + .8, 2.3, .9))
 		P.greffer(I, place((x0 + x1) / 2, 0, (z0 + z1) / 2, -math.atan2(z1 - z0, x1 - x0)))
-	for s in (-1, 1):
-		fut(P, (-X, 0, s * 2.7), 1.2, 1.2, 4.6, .12, base=.7, sub=.8)
-		boite(P, (-X, 4.6, s * 2.7), (1.35, .3, 1.35), "pierre", desordre=.04, mousse=.4)
-		P.choc("CollisionPile", (-X, 2.4, s * 2.7), (1.3, 4.8, 1.3))
-	poutre(P, (-X, 4.95, -3.9), (-X, 4.95, 3.9), .42)
-	poutre(P, (-X, 5.4, -3.3), (-X, 5.4, 3.3), .3)
+	for M in (place(-X, 0, 0), place(SUD, 0, Z, math.pi / 2)):
+		E = Piece("entree")
+		for s in (-1, 1):
+			fut(E, (0, 0, s * PILE), 1.2, 1.2, 4.6, .12, base=.7, sub=.8)
+			boite(E, (0, 4.6, s * PILE), (1.35, .3, 1.35), "pierre", desordre=.04, mousse=.4)
+			E.choc("CollisionPile", (0, 2.4, s * PILE), (1.3, 4.8, 1.3))
+		poutre(E, (0, 4.95, -PILE - 1.0), (0, 4.95, PILE + 1.0), .42)
+		poutre(E, (0, 5.4, -PILE - .5), (0, 5.4, PILE + .5), .3)
+		P.greffer(E, M)
 	boite(P, (0, .02, 0), (2 * X, .02, 2 * Z), "sable", faces="Y", sub=(9, 1, 9), uvd=(0, 0))
 	return lier(P), P

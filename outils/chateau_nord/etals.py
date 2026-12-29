@@ -3,6 +3,7 @@
 scenes/chateau_nord/etals.tscn les pose aux places de scenes/marche.tscn, qui garde les collisions ; le client
 est vers +z. Les vraies armes d'Isaure sont des objets à part (objets.py), dans la scène.
 """
+from allees import _distance
 from dedans import *
 
 TABLE = .93  # hauteur du plateau : les marchandises sont posées dessus
@@ -340,56 +341,71 @@ def _brin(P, a, b):
 
 # --- Le sol -----------------------------------------------------------------------------
 
-# De la grande porte à la grande tour, puis ce qui en part : (x, z) de part et d'autre, largeur (m).
-ALLEES = [
-	([(57.5, -10), (66, -10), (74, -7.5), (84, -3.2), (95.6, 0)], 3.4),
-	([(76, -8.0), (78.5, -11.6), (81, -12.6)], 2.4),  # vers Isaure et Thibault
-	([(93.7, -28.4), (93.7, -20), (92.6, -10), (91, -2)], 2.2),  # la porte de gauche
-	([(93.7, 28.4), (93.7, 20), (92.6, 10), (91, 1)], 2.2),  # la porte de droite
-	([(92.8, 15), (88, 18.5), (87, 20.6)], 2.0),  # la forge
-	([(93.3, -17), (98.2, -17)], 2.4),  # l'arène
-]
-PLACETTES = [(80.5, -12.0, 6.6, 1.9), (66.2, -1.7, 2.6, 1.3), (87, 20.2, 4.2, 1.2)]  # x, z, demi-longueur, demi-largeur
-
-
-def _distance(x, z):
-	"""Négative sur les pavés, positive dehors (m)."""
-	mieux = 99.0
-	for points, large in ALLEES:
-		for (ax, az), (bx, bz) in zip(points, points[1:]):
-			t = max(0, min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)))
-			mieux = min(mieux, math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) - large / 2)
-	for cx, cz, a, b in PLACETTES:
-		mieux = min(mieux, max(abs(x - cx) - a, abs(z - cz) - b))
-	return mieux
+def _pierre_usee(P, contour, h, bord, ton):
+	"""Une pierre au ras du sol : coins mangés, dessus à peine bombé, bord arrondi qui s'enfonce dans la terre."""
+	n = len(contour)
+	mx, mz = sum(p[0] for p in contour) / n, sum(p[1] for p in contour) / n
+	rond = []
+	for k in range(n):
+		(ax, az), (bx, bz), (cx, cz) = contour[k - 1], contour[k], contour[(k + 1) % n]
+		a, b = (Q(.12, .28), Q(.12, .28)) if bord > .03 and R.random() < .6 else (0, None)  # un coin mangé, ou gardé
+		rond.append((bx + (ax - bx) * a, bz + (az - bz) * a))
+		if b:
+			rond.append((bx + (cx - bx) * b, bz + (cz - bz) * b))
+	px, pz, u, v = Q(-.02, .02), Q(-.02, .02), Q(0, 3), Q(0, 3)
+	y = lambda x, z: h + (x - mx) * px + (z - mz) * pz
+	dedans = []
+	for x, z in rond:
+		f = max(.3, 1 - bord * Q(.7, 1.3) / max(.02, math.hypot(x - mx, z - mz)))
+		dedans.append((mx + (x - mx) * f, mz + (z - mz) * f))
+	haut, bas = [(x, y(x, z), z) for x, z in dedans], [(x, .001, z) for x, z in rond]
+	uv = lambda p: (p[0] + u, p[-1] + v)
+	P.face(haut, [uv(p) for p in haut], "dalle", ton)
+	for k in range(len(rond)):
+		q = (k + 1) % len(rond)
+		f = [bas[k], bas[q], haut[q], haut[k]]
+		P.face(f, [uv(p) for p in f], "dalle", ton * .74)
 
 
 def paves(nom="paves", graine=55):
-	"""Des dalles usées, à moitié enfoncées ; quelques-unes manquent, surtout au bord. Aux places du monde."""
+	"""Des dalles usées, prises dans la terre, certaines fendues en deux ; des petites pierres calent les coins. Aux places du monde."""
 	R.seed(graine)
 	P = Piece(nom)
-	pas, coins = .72, {}
+	pas, coins, cales = .72, {}, {}
 
 	def coin_(i, j):
 		if (i, j) not in coins:
 			coins[(i, j)] = ((i + (.5 if j % 2 else 0) + Q(-.2, .2)) * pas, (j + Q(-.2, .2)) * pas)
 		return coins[(i, j)]
+	entre = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 	for j in range(round(-30 / pas), round(30 / pas)):
 		for i in range(round(56 / pas), round(100 / pas)):
-			contour = [coin_(i, j), coin_(i, j + 1), coin_(i + 1, j + 1), coin_(i + 1, j)]
+			cles = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
 			if j % 2:
-				contour = [coin_(i, j), coin_(i + 1, j + 1), coin_(i + 2, j + 1), coin_(i + 1, j)]
+				cles = [(i, j), (i + 1, j + 1), (i + 2, j + 1), (i + 1, j)]
+			contour = [coin_(*c) for c in cles]
 			mx, mz = sum(p[0] for p in contour) / 4, sum(p[1] for p in contour) / 4
 			d = _distance(mx, mz)
-			if d > .25 or R.random() < (.05 if d < -.5 else .28):
+			if d > .25 or R.random() < (.03 if d < -.5 else .24):
 				continue
-			serre = Q(.84, .93)
-			bas = [(mx + (x - mx) * serre, mz + (z - mz) * serre) for x, z in contour]
-			haut = [(mx + (x - mx) * (serre - .1), mz + (z - mz) * (serre - .1)) for x, z in contour]
-			h, px, pz, t, u = Q(.012, .038), Q(-.018, .018), Q(-.018, .018), Q(.62, 1.05), Q(0, 3)
-			y = lambda x, z: h + (x - mx) * px + (z - mz) * pz
-			P.face([(x, y(x, z), z) for x, z in haut], [(x + u, z + u) for x, z in haut], "dalle", t)
-			for k in range(4):
-				(ax, az), (bx, bz), (cx, cz), (dx, dz) = bas[k], bas[(k + 1) % 4], haut[(k + 1) % 4], haut[k]
-				P.face([(ax, -.03, az), (bx, -.03, bz), (cx, y(cx, cz), cz), (dx, y(dx, dz), dz)], [(ax, az), (bx, bz), (cx, cz), (dx, dz)], "dalle", t * .7)
-	return lier(P, rayons=4, portee=.3, humide=.5, angle=20), P
+			for c in cles:
+				cales[c] = cales.get(c, 0) + 1
+			morceaux = [contour]
+			if R.random() < .36:  # fendue, ou deux pierres plus petites
+				k, t, s = R.randrange(2), Q(.38, .62), Q(.38, .62)
+				A, B, C, D = contour[k:] + contour[:k]
+				E, F = entre(A, B, t), entre(D, C, s)
+				morceaux = [[A, E, F, D], [E, B, C, F]]
+			for m in morceaux:
+				cx, cz = sum(p[0] for p in m) / 4, sum(p[1] for p in m) / 4
+				serre = Q(.94, .985)
+				_pierre_usee(P, [(cx + (x - cx) * serre, cz + (z - cz) * serre) for x, z in m], Q(.014, .034), Q(.035, .065), Q(.62, 1.05))
+	for (i, j), voisines in cales.items():
+		if voisines < 2 or R.random() < .25:
+			continue
+		x, z = coins[(i, j)]
+		for _ in range(R.choice((1, 1, 2))):
+			r, a0, cx, cz = Q(.04, .085), Q(0, 6), x + Q(-.05, .05), z + Q(-.05, .05)
+			tour = [a0 - 2 * math.pi * k / 5 for k in range(5)]
+			_pierre_usee(P, [(cx + math.cos(a) * r * Q(.8, 1.3), cz + math.sin(a) * r * Q(.8, 1.3)) for a in tour], Q(.010, .024), .02, Q(.55, 1.0))
+	return lier(P, rayons=4, portee=.3, humide=.5, angle=34), P

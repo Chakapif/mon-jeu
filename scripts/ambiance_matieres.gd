@@ -20,7 +20,8 @@ func appliquer(carte: Node, reglages: Dictionary) -> void:
 	for nom: String in VEGETATION:
 		for matiere in _matieres(carte.get_node(nom)):
 			_adoucir_l_image(matiere, reglages["vegetation"])
-	for matiere in _matieres(carte.get_node("Chateau")):
+	var chateau := carte.get_node("Chateau")
+	for matiere in _matieres(chateau) if not chateau.has_meta("matieres_finies") else []:
 		if matiere.resource_name.begins_with("Stone"):
 			_poser_la_pierre(matiere, reglages["pierre"])
 		else:

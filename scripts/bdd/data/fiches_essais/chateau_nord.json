@@ -1,0 +1,21 @@
+{
+	"id": "chateau_nord",
+	"nom": "La Forteresse du Nord",
+	"description": "Le château de pierre sombre, de bois et d'ardoise remplace l'ancien. Trois portes : une grande à l'ouest, une petite à gauche et une à droite. Trois escaliers de bois montent sur les murs. La cour, en terre battue, a une forge, une arène et une charrette de foin, la grande tour six places au mur pour les trophées : du décor pour l'instant. Les tours, les marchands et le puits sont à leur place d'avant.",
+	"ou": "Le château, à l'est du départ.",
+	"lieu": [48, 0.5, -10],
+	"comment": "Entrer par la grande porte, faire le tour de la cour, monter sur un mur par un escalier d'angle, entrer dans la grande tour, ressortir par une petite porte.",
+	"trace": "\\[tour\\] entré : ",
+	"reglages": [
+		{"nom": "Hauteur et épaisseur des murs (HM, EP, en m ; refaire ensuite les modèles avec outils/chateau_nord/forteresse.py)", "fichier": "outils/chateau_nord/murs.py", "cle": ""},
+		{"nom": "Place et taille des petites portes (PORTE_X, PORTE_L, PORTE_H, en m)", "fichier": "outils/chateau_nord/murs.py", "cle": ""},
+		{"nom": "Place de la forge, de l'arène, de la charrette, des torches et des braseros (à déplacer dans Godot)", "fichier": "scenes/chateau_nord/cour.tscn", "cle": ""},
+		{"nom": "Terre de la cour : couleur, force des traces de pas (traces), flaques (eau, 0 = cour sèche)", "fichier": "assets/chateau_nord/sol_cour.tres", "cle": ""},
+		{"nom": "Force et couleur des feux (Lumieres : light_energy, light_color, omni_range)", "fichier": "scenes/chateau_nord/cour.tscn", "cle": ""}
+	],
+	"etat": "jouable",
+	"issue": 447,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « chateau_nord » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "Chateau",
+	"systeme": "chateau_nord"
+}

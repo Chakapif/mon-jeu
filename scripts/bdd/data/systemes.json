@@ -55,6 +55,7 @@
 	"curseur": false,
 	"degats_recus": true,
 	"donjon_ouvert": false,
+	"chateau_nord": false,
 	"regle_degats": false,
 	"vie_en_secondes": false,
 	"equipement_de_reference": false,

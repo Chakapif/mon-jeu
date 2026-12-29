@@ -1007,7 +1007,7 @@ func _tester_noms() -> void:
 	var cas := {
 		"arbre": _carte.get_node("DecorsForest/Tree_01"), "rocher": _carte.get_node("Decors/Rock_1_A"),
 		"buisson": _carte.get_node("Decors/Bush_1_A"), "mur du château": _carte.get_node("Chateau/Mur_Ouest"),
-		"donjon du château": _carte.get_node("Chateau/Donjon"),
+		"grande tour du château": _carte.get_node("Chateau/Donjon"),
 	}
 	for nom in cas:
 		_viser_de_pres(cas[nom].global_position + Vector3.UP * (0.3 if nom in ["rocher", "buisson"] else 1.0))
@@ -1019,7 +1019,7 @@ func _tester_noms() -> void:
 	_vue._origine = dalle + Vector3(0.0, 1.5, 0.0)
 	_vue._tangage = deg_to_rad(-89.0)
 	_vue._placer()
-	_verifier(_vue.vise.get("nom") == "donjon du château", "dalle du donjon : %s" % [_vue.vise])
+	_verifier(_vue.vise.get("nom") == "grande tour du château", "dalle du donjon : %s" % [_vue.vise])
 	# Ce qui n'a pas de corps physique : feuillage, rocher des collines, eau.
 	var loin: Node3D = _carte.get_node("ForestFar").find_children("TreeFar_*", "StaticBody3D", false, false)[3]
 	_viser_de_pres(loin.global_position + Vector3.UP * 4.6)
@@ -1164,7 +1164,7 @@ func _tester_message() -> void:
 	_verifier(ligne.get("point_vise") is Array and _vecteur(ligne["point_vise"]).distance_to(vise["position"]) < 0.01,
 		"point_vise : %s" % [ligne.get("point_vise")])
 	var objet: Dictionary = ligne.get("objet_vise", {})
-	_verifier(objet.get("nom") == "donjon du château" and String(objet.get("chemin", "")).begins_with("Chateau/Donjon"),
+	_verifier(objet.get("nom") == "grande tour du château" and String(objet.get("chemin", "")).begins_with("Chateau/Donjon"),
 		"objet_vise : %s" % [ligne.get("objet_vise")])
 	_verifier(ligne.get("position_camera") is Array and _vecteur(ligne["position_camera"]).distance_to(camera) < 0.01,
 		"position_camera : %s" % [ligne.get("position_camera")])
