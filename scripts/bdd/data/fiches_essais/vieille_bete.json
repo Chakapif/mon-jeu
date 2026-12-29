@@ -5,7 +5,7 @@
 	"ou": "À l'ouest et au nord de la carte, toujours en marche.",
 	"lieu": null,
 	"comment": "Écrire /bete dans le terminal (Entrée) pour arriver sur son dos. Dès qu'elle s'arrête et frémit : clic droit sur une lance pour la tenir. Clic droit encore pour l'enfoncer, ou reculer pour l'arracher, mais jamais pendant la secousse. Trois lances enfoncées, elle meurt ; trois arrachées, elle est apaisée et va où l'on regarde depuis sa nuque. Tout de suite apaisée : /bete amie. La voir venir : /bete devant. Recommencer : /bete neuve.",
-	"trace": "\\[bete\\] (le héros grimpe|le héros est sur son dos|le héros tient une lance|lance |secousse |pied posé en )",
+	"trace": "\\[bete\\] (elle frémit|le héros grimpe|le héros est sur son dos|le héros tient une lance|lance |secousse |pied posé en )",
 	"reglages": [
 		{
 			"nom": "Taille (fois un éléphant)",

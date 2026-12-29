@@ -211,6 +211,8 @@ func _suivre_l_humeur(delta: float) -> void:
 func _changer(nouvelle: Humeur) -> void:
 	humeur = nouvelle
 	_temps = 0.0
+	if humeur == Humeur.RAIDIE:
+		_noter("elle frémit : secousse dans %.1f s" % float(reglages["annonce_s"]))
 	humeur_change.emit(humeur)
 
 
