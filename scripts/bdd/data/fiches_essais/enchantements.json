@@ -2,7 +2,7 @@
 	"id": "enchantements",
 	"nom": "Mélusine l'enchanteresse",
 	"description": "Elle ajoute un enchantement à une pièce que tu portes : un pouvoir sur une arme, une des six caractéristiques sur une armure ou un bijou quand elles sont allumées (Braise brûle, Givre ralentit, Soif rend un peu de vie, Éclair saute sur les ennemis voisins). Un seul par pièce, et il reste sur elle : si tu changes de casque, il part avec l'ancien. Elle demande de l'argent et un équipement de ton sac, qu'elle détruit. Un objet protégé n'est jamais proposé, et elle demande de confirmer.",
-	"ou": "Dans la cour du château, à gauche en entrant, entre le puits et Isaure, devant un livre ouvert et des cristaux.",
+	"ou": "Dans la cour du château, à gauche en entrant, entre le puits et Isaure, entre une pierre à runes et un livre ouvert.",
 	"lieu": [70, 0.5, -11.5],
 	"comment": "Clic droit sur elle. Choisir une pièce, puis un enchantement, puis l'objet à sacrifier, et confirmer. Pour une arme, frapper un ennemi et regarder l'effet.",
 	"trace": "\\[enchantement\\] .+ sur .+ pour",
