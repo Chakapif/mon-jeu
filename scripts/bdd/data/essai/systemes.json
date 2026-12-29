@@ -72,5 +72,6 @@
 	"potions_en_plus": true,
 	"une_potion_a_la_fois": true,
 	"deux_qualites": true,
-	"murs_cassables": true
+	"murs_cassables": true,
+	"objets_realistes": true
 }
