@@ -224,6 +224,9 @@ func _tester_la_voie() -> void:
 		var rail: Vector3 = _gare._voie.sample_baked(float(i))
 		for nom: String in _genants(rail + Vector3.UP * 2.75, Vector3(4.6, 5.0, 4.0)):
 			genants["%s x=%.0f z=%.0f" % [nom, rail.x, rail.z]] = true
+	for terrier: Node3D in get_nodes_in_group("terriers"):  # on ne bute pas dessus, mais il se voit
+		if _gare._voie.get_closest_point(terrier.global_position).distance_to(terrier.global_position) < 6.0:
+			genants["terrier %s" % terrier.global_position] = true
 	_verifier(genants.is_empty(), "rien sur le passage du train %s" % [genants.keys()])
 	var train: Train = _gare.train
 	_verifier(train.devant_m + train.derriere_m < Gare.GALERIE - 3.0, "le train entier tient dans la galerie")
