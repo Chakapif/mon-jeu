@@ -18,6 +18,9 @@
 		"coup_recu": "Hit_A",
 		"enchainements": {"1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Stab"]},
 		"delai_enchainement": 2.0,
+		"gestes_courants": {
+			"ouvrir": {"clip": "Interact", "duree_s": 0.7}
+		},
 		"duree_apres_geste": 0.3,
 		"fondu_entree": 0.1,
 		"fondu_sortie": 0.2,

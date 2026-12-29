@@ -5,6 +5,9 @@ extends StaticBody3D
 ## Contenu et délai de remplissage : data/coffres.json. Placés par
 ## scenes/coffres.tscn, que main.gd pose quand le système "coffres" est allumé, et
 ## par tour_du_dome.gd (système "coffres_des_tours").
+## Avec les modèles réalistes (système "objets_realistes"), son couvercle se lève quand on
+## l'ouvre. Il reste levé tant qu'il y a du butin dedans, puis vide, et retombe quand le
+## coffre se remplit. Un coffre vidé l'est encore quand on rouvre la partie.
 
 const Butin := preload("res://scripts/butin.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
@@ -15,6 +18,8 @@ const Bulle := preload("res://scripts/bulle_monde.gd")
 
 ## Plus haut ou plus bas que cela (m), il est à un autre étage : hors de portée.
 const ETAGE := 3.0
+const COUVERCLE_OUVERT := -105.0  # degrés
+const DUREE_COUVERCLE := 0.35
 
 signal butin_pris
 
@@ -31,14 +36,27 @@ static var tirage := RandomNumberGenerator.new()
 ## Le dernier coffre ouvert, sur toute la carte, n'avait rien qui s'équipe.
 static var dernier_sans_equipement := false
 
+var _couvercle: Node3D  # null : un ancien modèle, qui ne bouge pas
+var _ferme := 0.0       # son angle, fermé
+var _ouvert := false
+var _mouvement: Tween
+
 
 func _enter_tree() -> void:
 	ObjetsRealistes.remplacer(self, ObjetsRealistes.coffre_de(sorte if sorte != "" else String(name)))
+	if _couvercle == null and has_node("Modele") and ObjetsRealistes.actif():
+		_couvercle = $Modele.find_child("couvercle", true, false)
+		_ferme = _couvercle.rotation_degrees.x
 
 
 func _ready() -> void:
 	add_to_group("coffres")
-	remplir()
+	var attente: float = get_node("/root/Sauvegarde").coffres.get(_cle(), 0.0) if _couvercle != null else 0.0
+	if attente > 0.0:
+		_lever(true, 0.0)
+		_attendre(attente)
+	else:
+		remplir()
 	_poser_au_sol()
 
 
@@ -52,8 +70,16 @@ func _poser_au_sol() -> void:
 		global_position = touche["position"]
 
 
+# Son nom dans la partie enregistrée.
+func _cle() -> String:
+	return str(get_path())
+
+
 func remplir() -> void:
 	SigneButin.retirer(self)
+	_lever(false)
+	if _couvercle != null:
+		get_node("/root/Sauvegarde").coffres.erase(_cle())
 	butin = Tenues.ailleurs(get_node("/root/Joueur"), tirage, "coffre")
 	if butin.is_empty():
 		butin = Butin.butin_de_coffre(tirage, false, sorte)
@@ -90,6 +116,37 @@ func signaler_butin(a_portee: bool) -> void:
 	SigneButin.montrer_portee(self, a_portee)
 
 
+func est_ouvert() -> bool:
+	return _ouvert
+
+
+## Fouillé par [param joueur], sac plein compris : le couvercle se lève, et il fait le geste.
+func s_ouvrir(joueur: Node3D) -> void:
+	if _couvercle == null:
+		return
+	var arbre := joueur.get_node_or_null("ArbreAnimation")
+	if arbre != null:
+		arbre.montrer("ouvrir")
+	_lever(true)
+
+
+func _lever(oui: bool, duree := DUREE_COUVERCLE) -> void:
+	if _couvercle == null or _ouvert == oui:
+		return
+	_ouvert = oui
+	if _mouvement != null:
+		_mouvement.kill()
+	var angle := COUVERCLE_OUVERT if oui else _ferme
+	if duree > 0.0:
+		_mouvement = create_tween()
+		_mouvement.tween_property(_couvercle, "rotation_degrees:x", angle, duree) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT if oui else Tween.EASE_IN)
+	else:
+		_couvercle.rotation_degrees.x = angle
+	var debug := get_node("/root/Debug")
+	debug.noter("coffre", "%s : %s" % [debug.id_et_lieu(self), "ouvert" if oui else "refermé"])
+
+
 func prendre_butin() -> void:
 	if butin.is_empty():
 		return
@@ -97,6 +154,14 @@ func prendre_butin() -> void:
 	butin = {}
 	SigneButin.retirer(self)
 	butin_pris.emit()
+	_lever(true)
 	var delai := float(Catalogue.reglages_coffres(sorte).get("remplissage_s", 0.0))
 	if delai > 0.0:
-		get_tree().create_timer(delai, false).timeout.connect(remplir)
+		if _couvercle != null:
+			get_node("/root/Sauvegarde").coffres[_cle()] = delai
+		_attendre(delai)
+
+
+# La partie rouverte, l'attente reprend du début : jamais deux butins pour une seule.
+func _attendre(delai: float) -> void:
+	get_tree().create_timer(delai, false).timeout.connect(remplir)
