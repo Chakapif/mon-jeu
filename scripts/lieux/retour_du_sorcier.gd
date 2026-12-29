@@ -1,11 +1,15 @@
 extends "res://scripts/lieux/lieu_vivant.gd"
 ## =============================================================================
-## retour_du_sorcier.gd — Il revient, ouvre un portail vers un autre monde, et s'en va
+## retour_du_sorcier.gd — Il revient, ouvre un portail, et nous attend derrière
 ## =============================================================================
 ## La foudre violette frappe un même endroit, de plus en plus près. Le sorcier en sort,
 ## lève son arme, le portail s'ouvre ; il le franchit et disparaît. Le portail reste un
-## moment : le franchir mène dans l'un des mondes de « mondes » (data/lieux_vivants/
-## sorcier.json), des noms de data/mondes.json, l'un après l'autre. Au retour, il se ferme.
+## moment. Où il mène : « destination », dans data/lieux_vivants/sorcier.json.
+##   "combat_final"  le combat contre lui, en essai, comme /phase 1 (combat_du_portail.gd).
+##                   Il paraît d'abord dans son portail, lève son épée et rentre. Gagné, le
+##                   portail se ferme ; quitté (/phase 0), il attend encore ;
+##   "mondes"        l'un des « mondes » de data/mondes.json, l'un après l'autre. Au retour,
+##                   il se ferme.
 ##
 ## Rien n'est refait ici : le voyage est à mondes/passage_monde.gd, le portail à
 ## portail_crocs.gd (des crocs de pierre, toujours : jamais l'ovale d'éclairs), le corps du
@@ -17,6 +21,7 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const CorpsSorcier := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
+const Combat := preload("res://scripts/lieux/combat_du_portail.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
 const VIOLET := Color(0.55, 0.3, 1.0)
 const HAUT_DU_ROI_M := 2.0
@@ -28,6 +33,8 @@ var sorcier: CorpsSorcier
 var _marche: Tween
 var _eclair_dans := 0.0
 var _ouvert := false
+var _combat: Combat
+var _annonce := false  # il s'est montré depuis que ce portail est ouvert
 
 
 func _preparer() -> void:
@@ -37,6 +44,9 @@ func _preparer() -> void:
 	portail.hauteur = fiche["portail_m"][1]
 	add_child(portail)
 	portail.position.y = _au_sol(Vector3.ZERO)
+	_combat = Combat.new()
+	add_child(_combat)
+	_combat.fini.connect(_sur_la_fin_du_combat)
 
 
 func _entrer_dans(nouvelle: String, _avant: String) -> void:
@@ -46,15 +56,21 @@ func _entrer_dans(nouvelle: String, _avant: String) -> void:
 		"vient":
 			_faire_venir()
 		"ouvre":
+			_annonce = false
+			_preparer_le_combat()
 			_lever_son_arme()
 			_ouvrir_le_portail()
 		"s_en_va":
+			# Qui le voit entrer dans son portail sait déjà qui l'attend derrière.
+			_annonce = distance_du_heros() < float(fiche["combat_final"]["vu_entrer_m"])
 			_marcher_vers(Vector3.ZERO, float(fiche["etapes"]["s_en_va"]["dure_s"][0]))
 		"ouvert":
 			_retirer_le_sorcier()
+			_preparer_le_combat()
 			if not _ouvert:  # la commande /lieu y mène tout droit
+				_annonce = false
 				_ouvrir_le_portail()
-			noter("portail ouvert vers « %s »" % monde_suivant())
+			noter("portail ouvert vers « %s »" % destination())
 		"ferme":
 			_ouvert = false
 			portail.fermer()
@@ -70,8 +86,21 @@ func _vivre(delta: float) -> void:
 		"signe":
 			_faire_tomber_la_foudre(delta)
 		"ouvert":
-			if heros != null and dans_le_portail(heros.global_position):
+			if heros == null or engage:
+				return
+			if vers_le_combat():
+				_guetter()
+			if dans_le_portail(heros.global_position):
 				_partir()
+
+
+## Le nom de ce qu'il y a derrière le portail.
+func destination() -> String:
+	return "combat_final" if vers_le_combat() else monde_suivant()
+
+
+func vers_le_combat() -> bool:
+	return fiche["destination"] == "combat_final" and Combat.possible()
 
 
 ## Le monde où mène le portail qui est là, ou le prochain.
@@ -90,6 +119,9 @@ func dans_le_portail(point: Vector3) -> bool:
 func _partir() -> void:
 	if not s_engager():
 		return
+	if vers_le_combat():
+		_partir_au_combat()
+		return
 	var passage := PassageMonde.de(heros)
 	var ou := monde_suivant()
 	# Devant le portail, et non dedans : au retour, il ne repart pas aussitôt.
@@ -105,23 +137,105 @@ func _partir() -> void:
 		se_degager(GAGNE if a_pied else PERDU), CONNECT_ONE_SHOT)
 
 
+# --- Le combat derrière le portail ----------------------------------------------------
+
+# Dès que le portail s'ouvre : le héros peut le franchir aussitôt.
+func _preparer_le_combat() -> void:
+	if vers_le_combat():
+		_combat.preparer()
+
+
+# Le héros approche : le sorcier se montre.
+func _guetter() -> void:
+	if not _annonce and distance_du_heros() < float(fiche["combat_final"]["annonce_a_m"]):
+		_se_montrer()
+
+
+# Il sort de son portail, lève son épée face au héros, et y rentre.
+func _se_montrer() -> void:
+	_annonce = true
+	noter("le sorcier paraît dans son portail")
+	var temps: Array = fiche["combat_final"]["annonce_s"]  # il sort, il tient, il rentre
+	var derriere := Vector3(0.0, 0.0, -0.8)
+	_creer_le_sorcier(derriere)
+	var lui := sorcier
+	_marcher_vers(Vector3(0.0, 0.0, 1.2), float(temps[0]))
+	if not await _tenir(lui, float(temps[0])):
+		return
+	sorcier.tenir_le_geste()
+	if not await _tenir(lui, float(temps[1])):
+		return
+	_marcher_vers(derriere, float(temps[2]))
+	if await _tenir(lui, float(temps[2])):
+		_retirer_le_sorcier()
+
+
+# Faux si, pendant ce temps, il a été retiré ou remplacé.
+func _tenir(lui: Node3D, secondes: float) -> bool:
+	await get_tree().create_timer(secondes, false, true).timeout
+	return is_instance_valid(lui) and lui == sorcier
+
+
+func _partir_au_combat() -> void:
+	_retirer_le_sorcier()
+	var phase := int(fiche["combat_final"]["phase"])
+	var retour := portail.to_global(Vector3(0.0, 0.0, float(fiche["combat_final"]["retour_m"])))
+	var y: Variant = sol(retour)
+	if y != null:
+		retour.y = y + 0.1
+	_fin_dans = -1.0  # le portail l'attend, quel que soit le temps du combat
+	if not _combat.lancer(heros as CharacterBody3D, phase, retour):
+		noter("le combat ne s'ouvre pas")
+		_repousser(heros as CharacterBody3D, retour)
+		se_degager(QUITTE)
+		return
+	noter("parti au combat contre Sauron, phase %d, en essai : rien n'est perdu ni enregistré" % phase)
+
+
+# Hors du portail, sinon il repartirait à l'image suivante.
+func _repousser(qui: CharacterBody3D, ou: Vector3) -> void:
+	if qui != null:
+		qui.global_position = ou
+		qui.velocity = Vector3.ZERO
+		qui.reset_physics_interpolation()
+
+
+func _sur_la_fin_du_combat(gagne: bool) -> void:
+	noter("revenu du combat contre Sauron, %s" % ("gagné" if gagne else "arrêté avant la fin"))
+	se_degager(GAGNE if gagne else QUITTE)
+
+
+# Le combat est loin au-dessus de la carte : le héros n'a pas quitté le lieu pour autant.
+func _surveiller(delta: float) -> void:
+	if _combat.en_cours():
+		duree += delta
+	else:
+		super(delta)
+
+
 # Mort là-bas, il peut y retourner : le portail reste. Revenu, il se ferme sur ce monde.
 func _se_relacher(issue: String) -> void:
 	if etape == "ouvert" and issue == GAGNE:
 		memoire["voyages"] = int(memoire.get("voyages", 0)) + 1
 		passer_a("ferme")
+	elif etape == "ouvert" and _fin_dans < 0.0:
+		_fin_dans = depuis + float(fiche["combat_final"]["attend_encore_s"])
 
 
 # --- Le sorcier -----------------------------------------------------------------------
 
 func _faire_venir() -> void:
+	_creer_le_sorcier(_point(fiche["il_arrive_m"]))
+	_foudre_sur(sorcier.global_position)
+	_marcher_vers(_point(fiche["il_ouvre_m"]), float(fiche["etapes"]["vient"]["dure_s"][0]) - 0.6)
+
+
+func _creer_le_sorcier(ici: Vector3) -> void:
 	_retirer_le_sorcier()
 	sorcier = CorpsSorcier.new()
 	sorcier.scale = Vector3.ONE * float(fiche["sorcier_m"]) / HAUT_DU_ROI_M
 	add_child(sorcier)
-	_poser(sorcier, fiche["il_arrive_m"])
-	_foudre_sur(sorcier.global_position)
-	_marcher_vers(_point(fiche["il_ouvre_m"]), float(fiche["etapes"]["vient"]["dure_s"][0]) - 0.6)
+	sorcier.position = Vector3(ici.x, _au_sol(ici), ici.z)
 
 
 func _retirer_le_sorcier() -> void:
@@ -193,11 +307,6 @@ func _foudre_sur(ou: Vector3) -> void:
 
 func _point(ecart: Array) -> Vector3:
 	return Vector3(ecart[0], 0.0, ecart[1])
-
-
-func _poser(noeud: Node3D, ecart: Array) -> void:
-	var ici := _point(ecart)
-	noeud.position = Vector3(ici.x, _au_sol(ici), ici.z)
 
 
 # La hauteur du sol à cette place du lieu, dans son repère.

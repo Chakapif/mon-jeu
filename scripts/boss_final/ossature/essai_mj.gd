@@ -27,6 +27,7 @@ var _combat: Node       # combat_final.gd
 var _donnees := {}
 var _cases: Array = []  # le rangement du sac
 var _places := {}       # joueur -> sa place d'avant
+var _choisi := false     # le lieu du retour a été demandé : on ne l'en éloigne pas
 var _sauvegardait := false
 var lieu_du_retour := ""  # « au départ »... "" : à sa place, sans avoir vérifié
 
@@ -43,7 +44,7 @@ func _ready() -> void:
 	Commandes.ajouter("chrono", "boss final : arrêter ou relancer le chrono de 3 minutes", _chrono)
 
 
-## [param retour] : où rendre le héros à la fin, si l'endroit est sûr ; sinon, là où il est.
+## [param retour] : où rendre le héros à la fin, ou tout près ; sans lui, là où il est, si c'est sûr.
 func commencer(retour := Vector3.INF) -> void:
 	if en_essai:
 		return
@@ -61,6 +62,7 @@ func commencer(retour := Vector3.INF) -> void:
 	_donnees = joueur_donnees.vers_dictionnaire().duplicate(true)
 	_cases = joueur_donnees.inventaire.cases().duplicate(true)
 	_places.clear()
+	_choisi = retour.is_finite()
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		_places[joueur] = _combat.sortie if _combat.en_cours() else joueur.global_transform
 		if retour.is_finite():
@@ -92,7 +94,7 @@ func finir(en_partant := false) -> void:
 		if not is_instance_valid(corps) or not corps.is_inside_tree():
 			continue
 		if abri != null and not en_partant:
-			lieu_du_retour = abri.rendre(corps, _places[corps].origin, "essai fini")
+			lieu_du_retour = abri.rendre(corps, _places[corps].origin, "essai fini", _choisi)
 			corps.get_node("Ciblage").message(_dire_la_fin())
 		else:
 			OutilsJoueur.poser(corps, Transform3D(Basis(Vector3.UP, corps.cap + PI), _places[corps].origin))
