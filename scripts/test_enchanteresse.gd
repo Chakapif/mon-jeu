@@ -51,9 +51,9 @@ func _lancer() -> void:
 	Catalogue.forcer_systeme("caracteristiques", true)
 	_tester_les_cles()
 	_tester_les_choix()
-	await _ouvrir("jeu")
+	await _ouvrir(Cartes.CARTES["jeu"]["scene"])
 	_verifier(_personnage(MELUSINE) == null and not Enchantements.actif(), "carte de jeu : ni Mélusine, ni système")
-	await _ouvrir("essai")
+	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	Catalogue.forcer_systeme("caracteristiques", true)  # changer de carte l'a éteint
 	_tester_sa_place()
 	_tester_les_refus()
@@ -69,9 +69,9 @@ func _lancer() -> void:
 
 # --- Outils -------------------------------------------------------------------
 
-func _ouvrir(carte: String) -> void:
+func _ouvrir(scene: String) -> void:
 	var avant := current_scene
-	change_scene_to_file(Cartes.CARTES[carte]["scene"])
+	change_scene_to_file(scene)
 	for i in 900:
 		await process_frame
 		if current_scene != null and current_scene != avant and current_scene.is_node_ready():

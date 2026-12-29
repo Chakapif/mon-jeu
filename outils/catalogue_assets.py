@@ -80,6 +80,10 @@ def licence(nom_pack):
         return "CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`)"
     if nom_pack == "assets/carte":
         return "fabriquée par le projet (`outils/generer_carte.gd`)"
+    if nom_pack == "assets/carte/parchemin":
+        return "fabriquée par le projet (`outils/textures_carte.py`)"
+    if nom_pack == "assets/mondes/temoin":
+        return "fabriquée par le projet (`outils/mondes/images.py`)"
     if nom_pack == "assets/creatures/infernal":
         return "fabriquée par le projet (`outils/fabriquer_infernal.py`)"
     for fichier in ("License.txt", "License_Standard.txt", "LICENSE", "LICENSE.txt"):
