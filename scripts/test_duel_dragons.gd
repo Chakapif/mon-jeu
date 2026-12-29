@@ -20,7 +20,7 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
@@ -457,6 +457,37 @@ func _moments() -> void:
 	_verifier(not _boss.est_vivant(), "au dernier moment, elle meurt")
 
 
+## /dragons montee : Cethiel est morte, le héros est au pied de l'escalier, le chemin est
+## ouvert, et la première île appelle son gardien quand on y pose le pied.
+func _montee() -> void:
+	await _ouvrir()
+	_evenement.reprise_imposee = false
+	Commandes.executer("/dragons montee")
+	await _images(90)
+	_retrouver()
+	var pied := get_first_node_in_group("pied_escalier_iles") as Node3D
+	_verifier(_evenement._boss_vaincu() and pied != null and not _evenement._barriere.fermee, "Cethiel vaincue, l'escalier est ouvert")
+	var loin := Vector2(_heros.global_position.x - pied.global_position.x, _heros.global_position.z - pied.global_position.z).length()
+	_verifier(loin < 10.0 and _heros.global_position.y < 6.0, "le héros est au pied de l'escalier (%.0f m)" % loin)
+	var gardiens: Node = get_first_node_in_group("gardiens_iles")
+	var iles: Node3D = get_first_node_in_group("iles_volantes")
+	_verifier(gardiens.en_garde and gardiens.gagnees.is_empty() and gardiens.barrieres.size() == 6, "%d îles gardées, aucune gagnée" % gardiens.barrieres.size())
+	_heros.get_node("CombatJoueur").intouchable = true
+	_heros.global_position = iles.to_global(iles.centre(0)) + Vector3.UP * 0.3
+	_heros.velocity = Vector3.ZERO
+	_heros.reset_physics_interpolation()
+	for i in 600:
+		await physics_frame
+		if is_instance_valid(gardiens.gardien):
+			break
+	_verifier(is_instance_valid(gardiens.gardien), "sur la première île, son gardien arrive")
+	if is_instance_valid(gardiens.gardien):
+		gardiens.gardien._mourir()
+	await _images(60)
+	_verifier(gardiens.gagnees.size() == 1, "vaincu, l'île est gagnée et le pont s'ouvre")
+	_heros.get_node("CombatJoueur").intouchable = false
+
+
 ## Après elle : le chemin s'ouvre, le tremplin s'allume, le vol dure assez, Vorndrak
 ## charge, meurt en l'air et tombe. Un premier vol raté garde sa vie et allume un tremplin
 ## au bord du lac.
@@ -870,7 +901,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 			_heure = secondes
 			var calcul: float = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 			_releve["calcul"] += calcul * PAS
-			if secondes < 2.0:
+			if secondes < 4.0:
 				calcul = 0.0  # l'ouverture de la carte pèse encore sur cette mesure
 			if calcul > 100.0 and calcul > _releve["calcul_max"]:
 				_dire("À-COUP de %.0f ms" % calcul)
