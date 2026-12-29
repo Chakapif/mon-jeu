@@ -34,6 +34,7 @@ const MAGIES := {
 	"vide": preload("res://scripts/boss_final/sorcier/vide.gd"),
 	"neant": preload("res://scripts/boss_final/sorcier/neant.gd"),
 }
+const LE_TEMPS_DE_TOMBER_S := 1.5  # après une attaque qui efface le sol, avant que la chute compte
 const JAMAIS := 1000.0
 const REESSAI_S := 0.1       # rien n'était possible : pas la peine de recalculer à chaque image
 const UN_PAS_M := 1.0        # d'un coup, au-delà, c'est une téléportation
@@ -646,9 +647,22 @@ func _annoncer(attaque: String) -> void:
 	_faites[attaque] = _faites.get(attaque, 0) + 1
 	sonner(_sorte, global_position)
 	noter("%s (%s, %s)" % [nom_lisible(attaque), _magie_en_cours, _sorte])
+	var fiche := _fiche_de(attaque)
+	# Pris dans un trou, c'est l'Esprit du vent qui punit : la chute porte le nom de l'attaque.
+	if fiche.get("chute", not fiche.has("erreur")):
+		_suivre_au_journal(["air", attaque], duree_de(attaque) + LE_TEMPS_DE_TOMBER_S)
+	else:
+		_suivre_au_journal(fiche["erreur"], duree_de(attaque) + 0.5)
 	magies[_magie_en_cours].annoncer(attaque)
 	if sorte_de(attaque) == "zone":
 		_prevoir_la_suite()
+
+
+# Au journal de partie : lancée, puis touchée ou évitée. Le même nom que la punition (punitions.gd).
+func _suivre_au_journal(erreur: Array, dans_s: float) -> void:
+	var debug := get_node("/root/Debug")
+	if debug.has_method("noter_attaque"):  # sur main depuis #665
+		debug.noter_attaque(self, Punitions.nom_de(erreur[0], erreur[1]), dans_s)
 
 
 ## Son nom dans les journaux, s'il en a un (commun.json), sinon son identifiant.
@@ -762,6 +776,11 @@ func _lancer_un_grand() -> bool:
 			_avant_grand = _hasard.randf_range(reglages["rythme"]["grand_toutes_les_s"][0], reglages["rythme"]["grand_toutes_les_s"][1])
 			_retenir(nom)
 			noter("grand sort : %s" % nom)
+			if nom == "neant":
+				_suivre_au_journal(["air", "regard"], magies[nom].duree_du_grand() + LE_TEMPS_DE_TOMBER_S)
+			elif nom == "ombre":
+				var copie: Dictionary = reglages["ombre"]["ton_ombre"]
+				_suivre_au_journal(copie["erreur"], float(copie["retard_s"]) + float(copie["duree_s"]))
 			return true
 	return false
 
