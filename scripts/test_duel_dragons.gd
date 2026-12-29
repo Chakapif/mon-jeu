@@ -282,11 +282,12 @@ func _commande() -> void:
 	var lignes := []
 	var ecouter := func(ligne: String) -> void: lignes.append(ligne)
 	root.get_node("Debug").ligne_notee.connect(ecouter)
+	_evenement.reprise_imposee = false  # comme en jeu : il recrée les deux dragons à chaque fois
 	for tour: int in [5, 3, 1]:
 		lignes.clear()
 		var dit: String = Commandes.executer("/dragons %d" % tour)
 		await _images(90)
-		_boss = get_first_node_in_group("boss")
+		_retrouver()
 		var vie: float = float(_boss.personnage.obtenir_pv()) / _boss.pv_max
 		_verifier(_duel.mene() and _duel.moments.rang == tour - 1,
 			"/dragons %d : « %s », ils se battent ensemble" % [tour, dit])
@@ -400,6 +401,13 @@ func _parade() -> void:
 		_verifier(doree == (cas[1] < 8.0), "%s : le bord %s l'or qui se pare" % [cas[0], "prend" if doree else "ne prend pas"])
 
 
+# Les deux dragons et leur duel, après une commande qui les a recréés.
+func _retrouver() -> void:
+	_boss = _evenement._corps_du_boss()
+	_duel = get_first_node_in_group("duel_dragons")
+	_attaques = get_first_node_in_group("dragon_attaques")
+
+
 ## Chaque moment n'ouvre sa roche que par ce qu'il demande ; un gros coup ne saute aucun
 ## moment ; elle ne tire que ses attaques et ses coups à deux ; elle ne se relève pas.
 func _moments() -> void:
@@ -455,8 +463,8 @@ func _vol() -> void:
 	await _ouvrir()
 	_evenement.reprise_imposee = false
 	var dit: String = Commandes.executer("/dragons vol")
-	await _images(60)
-	_boss = _evenement._corps_du_boss()
+	await _images(90)
+	_retrouver()
 	_verifier(_evenement._boss_vaincu(), "« %s » : Cethiel est vaincue, le chemin est ouvert" % dit)
 	_verifier(is_instance_valid(_evenement._barriere) and not _evenement._barriere.fermee, "la barrière de l'escalier est ouverte")
 	var volant: Node = _duel.combat

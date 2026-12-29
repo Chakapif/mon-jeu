@@ -159,10 +159,23 @@ func commande(arguments: PackedStringArray) -> String:
 	evenement.memoire.oublier_la_manche(int(evenement._fiche.get("premiere_manche", 10)))
 	evenement.memoire.etat = {"etape": 2, "phase": "combat"}
 	evenement._commencer()
-	_commencer_ici.call_deferred(ou, evenement)
+	_passer_la_main(ou, evenement)
 	if ou.is_valid_int():
 		return "Cethiel et Vorndrak, moment %s : %s" % [ou, moments.tous()[int(ou) - 1]["nom"]]
 	return "Cethiel est vaincue : " + ("monte aux îles" if ou == "montee" else "le tremplin est devant toi")
+
+
+# L'évènement a pu recréer les deux dragons, et ce nœud avec : c'est le duel qui est sur la
+# carte qui continue.
+static func _passer_la_main(ou: String, evenement: Node) -> void:
+	var arbre := evenement.get_tree()
+	for i in 120:
+		await arbre.physics_frame
+		var duel := arbre.get_first_node_in_group(GROUPE)
+		if duel != null and not duel.is_queued_for_deletion() and is_instance_valid(duel.joueur) \
+				and is_instance_valid(duel.combat.cible):
+			duel._commencer_ici(ou, evenement)
+			return
 
 
 func _commencer_ici(ou: String, evenement: Node) -> void:
