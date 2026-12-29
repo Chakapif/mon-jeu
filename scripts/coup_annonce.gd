@@ -152,10 +152,10 @@ func _abattre() -> void:
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
-	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
 	if not blesse and fiche.get("ouvert_x", 1.0) > 1.0:
 		_ennemi.fragilite = fiche["ouvert_x"]
 		ouvert.emit(_repos)
+	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
 	fini.emit(true)
 
 

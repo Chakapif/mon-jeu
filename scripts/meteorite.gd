@@ -12,10 +12,10 @@ extends Node3D
 signal tombee(touches: Array)
 signal refroidie
 
+const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Vue := preload("res://scripts/meteorite_vue.gd")
-const RegleDegats := preload("res://scripts/regle_degats.gd")
 
 enum Etape { ANNONCE, CRATERE }
 
