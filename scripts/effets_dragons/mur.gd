@@ -221,9 +221,11 @@ func _creer() -> void:
 	_bande.material_override.render_priority = -1  # sous les flammes, jamais par-dessus leur pied
 	_nappe = _nuee(EAU, _une_tuile(), {"bouillon_m": fiche["eau"]["bouillon_m"], "eau": Color(matiere["eau"]), "ecume": Color(matiere["ecume"])})
 	Zone.donner_le_bord(_nappe.material_override, "esquiver", EffetsDragons.reglages()["bords"]["esquiver"])
-	_nappe.material_override.render_priority = -1
+	_nappe.material_override.render_priority = 1  # par-dessus l'eau du lac, qui la recouvrait
 	_vapeur = _nuee(Nuees.VAPEUR, Nuees.carre(), {"teinte": Color(matiere["vapeur"]), "boucle_s": VAPEUR_S, "large": 1.9})
+	_vapeur.material_override.render_priority = 2
 	_gouttes = _nuee(Nuees.ETINCELLES, Nuees.carre(), {"teinte": Color(matiere["ecume"]), "coeur": Color(matiere["ecume"]), "boucle_s": GOUTTE_S, "couvre": 1.0})
+	_gouttes.material_override.render_priority = 2
 	_gravats = _nuee(Nuees.PIERRES, Nuees.caillou(1), {"teinte": Color(matiere["roche"]), "lueur": Color(matiere["braise"])})
 	_couve = _nuee(Nuees.FUMEE, Nuees.carre(), {"teinte": Color(matiere["couve"]), "lueur": Color(matiere["braise"]), "braise": 1.0, "boucle_s": COUVE_S, "opacite": 0.42})
 	for i in 3:
