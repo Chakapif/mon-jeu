@@ -79,6 +79,8 @@ func _un_souffle(nom: String) -> void:
 	_boss._frapper_le_sol()  # suivi du souffle, quand il est seul
 	_verifier(_boss.phase == _boss.Phase.RECUL, "elle prépare son souffle")
 	var pire := 0.0
+	var fond := INF
+	var bord := -INF
 	var angle := 0.0
 	var images := 0
 	var semees := Vector3.INF
@@ -90,14 +92,18 @@ func _un_souffle(nom: String) -> void:
 				break
 			continue
 		images += 1
-		var milieu := _milieu()
 		if semees == Vector3.INF:
 			semees = _boss._gueule()
 		var depart: Dictionary = _depart()
-		pire = maxf(pire, maxf(depart["ou"].distance_to(milieu), semees.distance_to(milieu)))
+		for point: Vector3 in [depart["ou"], semees]:
+			var place := _dans_la_gueule(point)
+			pire = maxf(pire, place.x)
+			fond = minf(fond, place.y)
+			bord = maxf(bord, place.y)
 		angle = maxf(angle, rad_to_deg(depart["sens"].angle_to(_axe())))
 	_verifier(images > 20, "%s : %d images de souffle" % [nom, images])
-	_verifier(images > 20 and pire < ECART_M, "%s : le feu part à %.2f m au plus du milieu de sa gueule" % [nom, pire])
+	_verifier(images > 20 and pire < ECART_M, "%s : le feu part à %.2f m au plus du milieu, entre les mâchoires" % [nom, pire])
+	_verifier(fond > 0.3 and bord < 1.1, "%s : ni derrière la tête ni devant : de %.0f à %.0f %% de la longueur des mâchoires" % [nom, fond * 100, bord * 100])
 	print("       écart entre le feu et l'axe des mâchoires : %.0f degrés au plus" % angle)
 	_boss._annuler_attaque()
 	await _images(90)
@@ -122,6 +128,15 @@ func _machoire(nom: String) -> Transform3D:
 
 func _milieu() -> Vector3:
 	return (_machoire("jaw_upper") * (_bouts["jaw_upper"] as Vector3) + _machoire("jaw_lower") * (_bouts["jaw_lower"] as Vector3)) / 2.0
+
+
+# Où est ce point par rapport à la ligne du milieu, de la charnière au bout des mâchoires :
+# x, l'écart à cette ligne en mètres ; y, sa place le long d'elle (0 : charnière, 1 : bout).
+func _dans_la_gueule(point: Vector3) -> Vector2:
+	var charniere := (_machoire("jaw_upper").origin + _machoire("jaw_lower").origin) / 2.0
+	var ligne := _milieu() - charniere
+	var part := (point - charniere).dot(ligne) / ligne.length_squared()
+	return Vector2(point.distance_to(charniere + ligne * part), part)
 
 
 func _axe() -> Vector3:
