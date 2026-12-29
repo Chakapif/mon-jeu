@@ -15,6 +15,7 @@ extends "res://scripts/mur_cassable.gd"
 ## métadonnée « tour_cassable » de son bâtiment.
 
 const META := &"tour_cassable"
+const SEUIL := 0.04  # m : le bas du trou, juste au-dessus du sol de la salle
 const FENTES_LIBRES := 0.5  # m autour du trou où quelqu'un gênerait la réparation
 
 var batiment: Node3D  ## batiment_ouvert.gd
@@ -43,15 +44,33 @@ static func ouvrir_a(le_batiment: Node3D, fiche: Dictionary) -> Node3D:
 	mur.pan = repere
 	mur.batiment = le_batiment
 	mur._tour = tour
-	for maille: MeshInstance3D in tour.find_children("*", "MeshInstance3D", true, false):
-		if maille.mesh != null and maille.is_visible_in_tree() and mur._zone().intersects(
-				repere.global_transform.affine_inverse() * maille.global_transform * maille.get_aabb()):
-			mur._morceaux[maille] = maille.mesh
 	mur._entier = mur._pierre_de(tour)
+	for maille: MeshInstance3D in tour.find_children("*", "MeshInstance3D", true, false):
+		if maille.mesh != null and maille.is_visible_in_tree():
+			mur._detacher(maille)
 	repere.add_child(mur)
 	tour.set_meta(OU, NodePath("Mur_Tour/" + NOM))
 	mur.add_to_group(Navigation.OUVERTURES)
 	return mur
+
+
+# Une tour a trop de triangles pour être retaillée à chaque coup : ceux que le trou peut
+# toucher passent dans un modèle à part, posé au même endroit.
+func _detacher(maille: MeshInstance3D) -> void:
+	var ici: AABB = maille.global_transform.affine_inverse() * pan.global_transform * _zone()
+	if not ici.intersects(maille.get_aabb()):
+		return
+	var parts := Decoupe.separer(maille.mesh, ici)
+	if parts[0].get_surface_count() == 0:
+		return
+	var pres: MeshInstance3D = maille.duplicate(0)
+	for enfant in pres.get_children():
+		enfant.free()
+	pres.name = maille.name + "QuiCede"
+	pres.mesh = parts[0]
+	maille.add_sibling(pres)
+	maille.mesh = parts[1]
+	_morceaux[pres] = pres.mesh
 
 
 # La pierre des bords du trou : celle du plus gros modèle du dehors.
@@ -115,11 +134,12 @@ func _demi_epaisseur(_hauteur: float) -> float:
 # Ce que le trou peut toucher.
 func _zone() -> AABB:
 	var demi: float = float(reglages["largeur_m"]) / 2.0
-	return AABB(Vector3(-demi, 0.05, -_demi_epaisseur(0.0) - 0.4),
-		Vector3(demi * 2.0, float(reglages["hauteur_m"]), _demi_epaisseur(0.0) * 2.0 + 0.8))
+	return AABB(Vector3(-demi - 0.2, SEUIL, -_demi_epaisseur(0.0) - 0.4),
+		Vector3(demi * 2.0 + 0.4, float(reglages["hauteur_m"]) + 0.2, _demi_epaisseur(0.0) * 2.0 + 0.8))
 
 
-## Tout le tour du trou, le vide à gauche. Percé, il descend sous le sol de la salle.
+## Tout le tour du trou, le vide à gauche. Percé, il descend jusqu'au sol de la salle, qui
+## reste entier.
 func _profil(cote: int, part: float) -> PackedVector2Array:
 	var hasard := RandomNumberGenerator.new()
 	hasard.seed = hash([_tour.name, cote])
@@ -131,7 +151,7 @@ func _profil(cote: int, part: float) -> PackedVector2Array:
 		for i in 9:
 			points.append(Vector2(0.0, haut * 0.5) + Vector2.from_angle(-PI * 0.75 + TAU * i / 9.0) * rayon * hasard.randf_range(0.75, 1.15))
 	else:
-		points.append_array([Vector2(-demi, -0.12), Vector2(demi, -0.12)])
+		points.append_array([Vector2(-demi, SEUIL), Vector2(demi, SEUIL)])
 		var pas := 8
 		for i in pas + 1:
 			var x := lerpf(1.0, -1.0, float(i) / pas)
