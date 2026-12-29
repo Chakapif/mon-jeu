@@ -1,10 +1,14 @@
 // L'air plié : une onde de choc qui passe, ou l'air tordu autour de l'aimant. Relit
 // l'image déjà dessinée : à couper d'abord si le jeu ralentit (« air » dans
 // effets_lances.json). Dessiné avant le reste de l'effet, qui reste donc droit.
+// La copie d'écran n'a ni le dôme magique ni rien de transparent : recopier un endroit
+// l'efface. On ne recopie donc que là où le décor bouge vraiment, et jamais le ciel, où
+// il resterait une grande tache sombre.
 shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform sampler2D ecran : hint_screen_texture, repeat_disable, filter_linear;
+uniform sampler2D profondeur : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float force = 0.0;
 uniform float recul = 0.0;   // mètres derrière le centre : rien n'y plie ce qui est devant
 uniform float front = -1.0;  // place de l'onde, 0 à 1 ; négatif : torsion d'aimant
@@ -39,6 +43,10 @@ void fragment() {
 	// D'un écart dans le carré à un écart à l'écran.
 	vec2 ecart = vu - p;
 	vec2 sur_ecran = ecart.x * dFdx(SCREEN_UV) / dFdx(p.x) + ecart.y * dFdy(SCREEN_UV) / dFdy(p.y);
-	ALBEDO = textureLod(ecran, clamp(SCREEN_UV + sur_ecran, vec2(0.002), vec2(0.998)), 0.0).rgb * (1.0 + lueur * 4.0);
-	ALPHA = smoothstep(0.0, 0.12, voile);
+	vec2 lu = clamp(SCREEN_UV + sur_ecran, vec2(0.002), vec2(0.998));
+	ALBEDO = textureLod(ecran, lu, 0.0).rgb * (1.0 + lueur * 4.0);
+	float loin = textureLod(profondeur, lu, 0.0).r;
+	float decor = step(0.000001, loin) * step(loin, 0.999999);  // le ciel n'écrit aucune profondeur
+	float bouge = clamp(smoothstep(0.0002, 0.0015, length(sur_ecran)) + abs(lueur) * 20.0, 0.0, 1.0);
+	ALPHA = smoothstep(0.0, 0.12, voile) * decor * bouge;
 }

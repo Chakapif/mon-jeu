@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/chateau_nord/sol_cour.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/sable.webp" id="terre"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/sable_relief.webp" id="relief"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/sol_masque.webp" id="masque"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/sol_pas.webp" id="pas"]
+[ext_resource type="Texture2D" path="res://assets/chateau_nord/paille.webp" id="brindilles"]
+
+[resource]
+resource_name = "sol_cour"
+shader = ExtResource("shader")
+shader_parameter/terre = ExtResource("terre")
+shader_parameter/relief = ExtResource("relief")
+shader_parameter/masque = ExtResource("masque")
+shader_parameter/pas = ExtResource("pas")
+shader_parameter/brindilles = ExtResource("brindilles")

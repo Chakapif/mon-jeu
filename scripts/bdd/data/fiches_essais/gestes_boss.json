@@ -1,0 +1,25 @@
+{
+	"id": "gestes_boss",
+	"nom": "Gestes du boss final",
+	"description": "Des gestes nouveaux à juger avant de construire le boss final, chacun seul, avec des formes simples. « regard » : se retourner au gong. « bascule » est éteint : le combat final l'a repris. On n'y perd rien : ni la vie, ni le butin, ni les niveaux.",
+	"ou": "Très haut au-dessus de la carte : la commande y emmène, et ramène à la fin.",
+	"lieu": null,
+	"comment": "Entrée, puis /geste regard ; /geste stop pour arrêter.",
+	"reglages": [
+		{
+			"nom": "Regard : tolérance autour du gong, en secondes",
+			"fichier": "scripts/bdd/data/gestes/regard.json",
+			"cle": "tolerance_gong_s"
+		},
+		{
+			"nom": "Regard : réussites pour finir",
+			"fichier": "scripts/bdd/data/gestes/regard.json",
+			"cle": "reussites_pour_finir"
+		}
+	],
+	"etat": "jouable",
+	"issue": 312,
+	"passer_au_jeu": "Rien à passer : ces essais servent à choisir. Le boss final reprendra les gestes gardés.",
+	"noeud": "",
+	"systeme": "gestes_boss"
+}

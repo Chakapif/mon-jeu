@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/salle_du_guet.glb" id="salle"]
+
+[node name="SalleDuGuet" type="Node3D"]
+
+[node name="Salle" parent="." instance=ExtResource("salle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)

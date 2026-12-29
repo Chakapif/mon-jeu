@@ -576,12 +576,19 @@ ennemis, ni les sorts, ni la caméra ne le voient. Pour une autre carte : la lig
   dans un paquet d'`assauts.json` (`"ennemis": {"squelette_guerrier": 5, "infernal": 1}`),
   ou `Apparition.creer("infernal")` dans un script. Il arrive alors à pied. Pareil pour
   `"elephant_guerre"`. Essayé par `test_geants_par_nom.gd`.
+- L'infernal de la carte d'essai a un autre corps (`outils/infernal_lave/`), et la clé `feu`
+  de `essai/pnjs.json` choisit la couleur de ses fentes et de ses flammes : `"couleur": "vert"` ou `"orange"` ;
+  `selon_l_origine` en donne une autre selon d'où il vient (`"vague": "orange"`).
+  `flammes.nombre` (72), `etincelles`, `fumees` et `lueur_m` règlent ce qu'il coûte à dessiner.
+  `geste_porte` nomme le geste en boucle de son modèle pour franchir une porte.
 - L'infernal se règle dans sa fiche (`pnjs.json`, clé `infernal`) : sa zone, son coup,
   son recul, sa chaleur. Son modèle sort de `outils/fabriquer_infernal.py`.
 - Sa vitesse et sa vie de la carte d'essai (`essai/pnjs.json`) y restent, comme celles du
   chevalier mort et du golem d'os : `"pnjs.infernal": ["essai"]` dans
   `systemes_reserves.json`. Une carte qui reprend ses réglages, comme Jeanzantest, lit la
   fiche commune ; pour la changer chez elle, une ligne dans son propre `pnjs.json`.
+- Son coup s'annonce par une zone rouge ; avec le système `infernal_sol_fendu` (carte
+  d'essai seulement), par le sol qui se fend (matière `feu` d'`effets_zone.json`).
 
 ## Un géant au hasard dans les vagues (`geants_vague.gd`, système `geants_vague`)
 
@@ -1006,6 +1013,20 @@ jeu, appeler `Sauvegarde.conclure()` : la mort en cours est payée (#260). Seuls
 restent le coffre personnel et `Sauvegarde.compte` : ce qui doit survivre à la
 mort va là. Allumés sur la seule carte d'essai. `niveaux_perdus_a_la_mort` et `equipement_perdu_a_la_mort`,
 plus doux, sont éteints partout.
+
+## Habitants réalistes (système `habitants_realistes`, carte d'essai)
+
+`apparences_habitants.json` donne à un habitant de `pnjs.json` un autre modèle et ses gestes ;
+tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne dans ce fichier.
+
+- **Gestes** : `repos`, et `parler` (facultatif), joué tant que sa fenêtre est ouverte. Si le
+  modèle apporte un clip `Running_A`, il court avec ; sinon il prend celui de KayKit.
+- **Au loin** : une maille `X` qui a sa version simple `X_loin` lui laisse la place à 15 m
+  (`pnj_amical.gd`). La longue-vue montre toujours la vraie.
+- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles, 1,85 à 2,45 m, pieds
+  au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
+- **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.
+- Au journal, au chargement : `[habitant] Roland, maître d'armes sous son nouveau modèle, roland.glb`.
 
 ## Enchantements (système `enchantements`, carte d'essai)
 

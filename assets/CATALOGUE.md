@@ -41,11 +41,11 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/boss_final/neant`
 
-Licence : par fichier, voir `assets/boss_final/neant/SOURCES.md`. 1 modèles, dont 1 utilisés.
+Licence : par fichier, voir `assets/boss_final/neant/SOURCES.md`. 7 modèles, dont 7 utilisés.
 
-#### Objets (1)
+#### Objets (7)
 
-- Utilisé dans le jeu (glb) : `portail`
+- Utilisé dans le jeu (glb) : `depot_air`, `depot_eau`, `depot_feu`, `depot_foudre`, `depot_terre`, `portail`, `portail_loin`
 
 ### `assets/boss_final/roi_dechu`
 
@@ -73,19 +73,20 @@ Licence : CC0. 10 modèles, dont 10 utilisés.
 
 ### `assets/chateau_nord`
 
-Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 2 modèles, dont 2 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 23 modèles, dont 22 utilisés.
 
-#### Objets (2)
+#### Objets (23)
 
-- Utilisé dans le jeu (glb) : `battant`, `tour_du_dome`
+- Utilisé dans le jeu (glb) : `arene`, `battant`, `charrette`, `coin`, `coin_escalier`, `coin_escalier_sud`, `etal_armes`, `etal_armures`, `etal_potions`, `forge`, `grande_salle`, `grande_tour`, `paille`, `pan`, `pan_porte_nord`, `pan_porte_sud`, `paves`, `porte_ouest`, `puits`, `salle_du_guet`, `tour_de_guet`, `tour_du_dome`
+- En réserve (glb) : `mannequin`
 
 ### `assets/chateau_nord/objets`
 
-Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 1 modèles, dont 1 utilisés.
+Licence : par fichier, voir `assets/chateau_nord/objets/SOURCES.md`. 13 modèles, dont 13 utilisés.
 
-#### Objets (1)
+#### Objets (13)
 
-- Utilisé dans le jeu (glb) : `torche`
+- Utilisé dans le jeu (glb) : `brasero`, `crane`, `dague`, `ecu`, `enclume`, `epee`, `hache`, `hache_longue`, `marteau`, `meule`, `soufflet`, `tete_de_cerf`, `torche`
 
 ### `assets/creatures/brute_enchainee`
 
@@ -142,6 +143,14 @@ Licence : fabriquée par le projet (`outils/fabriquer_infernal.py`). 1 modèles,
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `infernal`
+
+### `assets/creatures/infernal_lave`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/infernal_lave/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `infernal_lave`
 
 ### `assets/creatures/loup_gris`
 
@@ -206,6 +215,14 @@ Licence : par fichier, voir `assets/enchanteresse/lutrin/SOURCES.md`. 1 modèles
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `lutrin`
+
+### `assets/habitants`
+
+Licence : par fichier, voir `assets/habitants/SOURCES.md`. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `maelle`, `roland`
 
 ### `assets/heros_realiste`
 
@@ -653,6 +670,14 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 
 - En réserve (glb) : `adventurer_5EGWBMpuXq`, `adventurer_ZwF0K7WBmu`, `animated-base-character_cwYvO5UauX`, `animated-human_c3Ibh9I3udk`, `animated-wizard_kttbFvCl2C`, `animated-woman_9kF7eTDbhO`, `animated-woman_nIItLV9nxS`, `animated-woman_qJ2gsTUBHL`, `anne_tZYaOQ4l94`, `beach-character_DojKLcO34E`, `casual-character_kZ3DmIoGip`, `henry_yEdSk8tRKc`, `hooded-adventurer_y9KWOVG21R`, `hoodie-character_gKLBoRsyKe`, `king_I1gTjmuK2m`, `king_mzMCEK25Cz`, `lightning-wizard_ZCGVHzSvQD`, `man_HMnuH5geEG`, `man_fjHyMd5Wxw`, `monk_P5FzFYgG5z`, `pirate-captain_sN18LyyHAU`, `punk_BTALZymknF`, `punk_djXoqejw6w`, `witch_QBEOV9ZUT8`, `wizard_o87Upt5uHX`, `wizard_tabnmuxQBl`, `woman-casual_jpKRgGDxhk`, `woman-in-dress_zMyPlQXBzq`, `woman_AQsd9ngvKU`, `worker_E8079Ahx7k`, `worker_Yg2bQZO6Hj`
 
+### `banque/sketchfab/chevaliers-sombres`
+
+Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 modèles, dont 0 utilisés.
+
+#### Objets (5)
+
+- En réserve (glb) : `armored_guard_knight`, `corrupted_knight`, `deathknight`, `overlord`, `paladin`
+
 ## Sons, images et polices
 
 | Pack | Contenu | Utilisés | En réserve | Licence |
@@ -660,14 +685,14 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/griffon` | images | 0 | 6 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/griffon/License.txt`) |
 | `assets/boss_final/kraken` | images | 0 | 3 | CC-BY 3.0 (auteurs à citer, voir `assets/boss_final/kraken/License.txt`) |
 | `assets/boss_final/monde` | images | 1 | 0 | CC0 |
-| `assets/boss_final/neant` | images | 10 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
+| `assets/boss_final/neant` | images | 15 | 0 | par fichier, voir `assets/boss_final/neant/SOURCES.md` |
 | `assets/boss_final/roi_dechu` | images | 1 | 10 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`) |
 | `assets/boss_final/terre` | images | 6 | 0 | CC0 |
 | `assets/boss_final/ver` | images | 21 | 0 | CC0 |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/carte/parchemin` | images | 2 | 0 | fabriquée par le projet (`outils/textures_carte.py`) |
-| `assets/chateau_nord` | images | 4 | 4 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
-| `assets/chateau_nord/objets` | images | 0 | 3 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
+| `assets/chateau_nord` | images | 9 | 9 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
+| `assets/chateau_nord/objets` | images | 0 | 40 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/brute_enchainee` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/brute_enchainee/License.txt`) |
 | `assets/creatures/cerf_ecorche` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/cerf_ecorche/License.txt`) |
@@ -676,6 +701,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/creatures/fleau` | images | 12 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/fleau/License.txt`) |
 | `assets/creatures/gobelin_voleur` | images | 0 | 6 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
+| `assets/creatures/infernal_lave` | images | 5 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/infernal_lave/License.txt`) |
 | `assets/creatures/loup_gris` | images | 0 | 3 | voir `assets/creatures/loup_gris/License.txt` |
 | `assets/creatures/ossuaire` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/ossuaire/License.txt`) |
 | `assets/creatures/passeur` | images | 3 | 0 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/passeur/License.txt`) |
@@ -692,6 +718,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
 | `assets/enchanteresse` | images | 0 | 18 | CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`) |
 | `assets/enchanteresse/lutrin` | images | 16 | 0 | par fichier, voir `assets/enchanteresse/lutrin/SOURCES.md` |
+| `assets/habitants` | images | 11 | 0 | par fichier, voir `assets/habitants/SOURCES.md` |
 | `assets/heros_realiste` | images | 0 | 3 | CC-BY 4.0 (auteurs à citer, voir `assets/heros_realiste/License.txt`) |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
@@ -734,6 +761,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/quaternius/rodeur` | images | 0 | 8 | CC0 |
 | `assets/quaternius/sorcier` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
+| `assets/sons/gong` | sons | 2 | 0 | CC0 |
 | `assets/sons/kenney_interface` | sons | 8 | 92 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
@@ -742,6 +770,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/boss/ver_dessine` | images | 0 | 1 | par fichier, voir `banque/boss/ver_dessine/SOURCES.md` |
+| `banque/neant/sols` | images | 0 | 9 | par fichier, voir `banque/neant/sols/SOURCES.md` |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
 | `banque/polyhaven/foret-du-nord` | images | 0 | 9 | par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md` |
 | `banque/polyhaven/objets` | images | 0 | 54 | par fichier, voir `banque/polyhaven/objets/SOURCES.md` |

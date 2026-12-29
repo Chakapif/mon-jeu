@@ -1,0 +1,21 @@
+{
+	"id": "infernal_sol_fendu",
+	"nom": "Infernal : le sol se fend sous ses poings",
+	"description": "Plus de zone rouge avant le coup de l'infernal. C'est le sol qui prévient : il noircit, se fend sur de la braise et se soulève de plus en plus, exactement là où ses poings vont tomber. La taille, le délai et les dégâts ne changent pas.",
+	"ou": "Partout où il y a un infernal, sur la carte d'essai seulement.",
+	"lieu": null,
+	"comment": "Écrire /infernal dans le terminal (Entrée), puis se laisser approcher. F1 permet de revenir à la zone rouge pour comparer.",
+	"trace": "\\[infernal\\] frappe le sol",
+	"reglages": [
+		{
+			"nom": "hauteur des mottes qui se lèvent (m)",
+			"fichier": "scripts/bdd/data/effets_zone.json",
+			"cle": "matieres.feu.sol.leve_m"
+		}
+	],
+	"etat": "jouable",
+	"issue": 352,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « infernal_sol_fendu » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "infernal_sol_fendu"
+}

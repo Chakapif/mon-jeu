@@ -16,7 +16,7 @@ const Plan := preload("res://scripts/plan_maison.gd")
 const FichesEssais := "res://scripts/bdd/data/fiches_essais"
 ## Rien à faire, seulement à regarder ou à sentir : aucun évènement ne le prouve.
 const SANS_TRACE := ["animations_vivantes", "boutons_cadres", "cascades", "chemins_des_iles", "curseur", "deplacements_fins", "dome_magique", "effets_prepares", "ennemis_debout",
-	"etoiles_rondes", "gestes_lointains", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
+	"etoiles_rondes", "gestes_boss", "gestes_lointains", "heros_realiste", "heros_rodeur", "mana", "obstacles_visibles", "ombres_legeres", "particules_hors_de_vue",
 	"porte_chateau", "reflets_du_ciel", "signes_realistes", "squelette_perche", "vitesses"]
 
 var _traces := {}      # fiche -> RegEx

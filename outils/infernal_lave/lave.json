@@ -1,0 +1,109 @@
+{
+ "fichier": "$BANQUE/13fffa04bf55d3c5/volcanic_stone_lava_magma_golem.zip",
+ "triangles": 15000,
+ "tour": -90,
+ "credit": "« Volcanic Stone Lava Magma Golem » par Pigcraft, CC-BY 4.0, https://sketchfab.com/3d-models/751d9b868f8a4c5d96deae299a70b98c ; allégé, pierre assombrie, feu recoloré, squelette ajouté",
+ "articulations": {
+  "hips": [
+   0,
+   0.92,
+   -0.08
+  ],
+  "spine": [
+   0,
+   1.08,
+   -0.08
+  ],
+  "chest": [
+   0,
+   1.32,
+   -0.08
+  ],
+  "head": [
+   0,
+   1.58,
+   0.12
+  ],
+  "upperarm.l": [
+   0.42,
+   1.42,
+   -0.07
+  ],
+  "lowerarm.l": [
+   0.66,
+   1.14,
+   -0.07
+  ],
+  "wrist.l": [
+   0.76,
+   0.72,
+   -0.05
+  ],
+  "hand.l": [
+   0.78,
+   0.6,
+   -0.02
+  ],
+  "upperleg.l": [
+   0.24,
+   0.82,
+   -0.08
+  ],
+  "lowerleg.l": [
+   0.28,
+   0.53,
+   -0.08
+  ],
+  "foot.l": [
+   0.34,
+   0.15,
+   -0.12
+  ]
+ },
+ "tete": [
+  0,
+  0.1,
+  0.2
+ ],
+ "epauliere": [
+  0.18,
+  0.22,
+  0
+ ],
+ "serrer": 35,
+ "feu": {
+  "vert": 1.4,
+  "bleu": 0.6,
+  "seuil": 0.12,
+  "gain": 1.7,
+  "clair": 0.45
+ },
+ "roche": {
+  "clarte": 0.026,
+  "couleur": 0.05,
+  "contraste": 1.1
+ },
+ "redresser": {
+  "Repos": {
+   "jambes": 0.65,
+   "dos": 0.45
+  },
+  "Marche": {
+   "jambes": 0.35,
+   "dos": 0.45
+  },
+  "Ecrase": {
+   "jambes": 0.6,
+   "dos": 0.3
+  },
+  "Touche": {
+   "jambes": 0.5,
+   "dos": 0.4
+  }
+ },
+ "monter": {
+  "Repos": 0.27,
+  "Marche": 0.12,
+  "Ecrase": 0.25
+ }
+}

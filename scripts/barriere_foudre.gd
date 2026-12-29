@@ -9,6 +9,8 @@ const Realiste := preload("res://scripts/foudre_realiste.gd")
 const EPAISSEUR := 0.6
 const EPAISSEUR_RAMPE := 0.3
 const RAYON_JOUEUR := 0.35
+const POITRINE_M := 1.2         # où l'éclair touche le joueur, au-dessus de ses pieds
+const DECOLLE_S := 0.25         # sans contact pendant ce temps : il a lâché le mur
 
 @export var couleur := Color(0.45, 0.65, 1.0)
 @export var largeur := 10.0
@@ -31,6 +33,12 @@ const RAYON_JOUEUR := 0.35
 @export_flags_3d_physics var calque := Calques.DECOR
 
 var fermee := false
+## Combien de fois un éclair a claqué sur un joueur qui sautait contre elle.
+var claques := 0
+var _corps: StaticBody3D
+var _dessin: Node3D       # foudre_realiste.gd, s'il la dessine
+var _decolle_s := INF     # depuis quand le joueur ne la touche plus
+var _a_claque := false    # déjà fait pour ce contact
 var _murs: Array[CollisionShape3D] = []
 var _dedans := false  # le joueur est dans le passage : rien ne le retient
 var _passe := false   # il est allé plus loin que le rideau, et pas encore ressorti
@@ -50,6 +58,7 @@ func _ready() -> void:
 			_murer(corps, Vector3(EPAISSEUR_RAMPE, hauteur, profondeur),
 				Vector3(cote * (_demi_passage() + EPAISSEUR_RAMPE / 2.0), 0.0, -profondeur / 2.0))
 	add_child(corps)
+	_corps = corps
 	var trait_eclairs := MeshInstance3D.new()
 	trait_eclairs.mesh = _eclairs
 	var matiere := StandardMaterial3D.new()
@@ -66,7 +75,8 @@ func _ready() -> void:
 	add_child(_lumiere)
 	_realiste = Catalogue.systeme_actif("iles_realistes")
 	if _realiste:
-		add_child(Realiste.pour(self, _lumiere))
+		_dessin = Realiste.pour(self, _lumiere)
+		add_child(_dessin)
 	visible = false
 
 
@@ -112,7 +122,7 @@ func derriere(joueur: Node3D) -> bool:
 	return _passe or to_local(joueur.global_position).z < -EPAISSEUR
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not fermee:
 		return
 	var joueur := _joueur()
@@ -127,6 +137,35 @@ func _physics_process(_delta: float) -> void:
 		# Entre les deux, contre un mur, rien ne change : le toucher ne l'ouvre pas.
 	for mur in _murs:
 		mur.disabled = _dedans and not etanche
+	if entre_piliers and _dessin != null and joueur is CharacterBody3D:
+		_claquer_au_contact(joueur, delta)
+
+
+# Le mur invisible monte plus haut que les piliers. Qui s'y cogne en sautant reçoit un éclair,
+# sans dégâts : il voit ce qui l'arrête. Un seul par contact.
+func _claquer_au_contact(joueur: CharacterBody3D, delta: float) -> void:
+	if not _touche_le_mur(joueur):
+		_decolle_s += delta
+		if _decolle_s >= DECOLLE_S:
+			_a_claque = false
+		return
+	_decolle_s = 0.0
+	var pieds := to_local(joueur.global_position)
+	if _a_claque or not _dessin.claquer(Vector3(pieds.x, pieds.y + POITRINE_M, EPAISSEUR / 2.0), pieds.y):
+		return
+	_a_claque = true
+	claques += 1
+	_jouer(["foudre_effet"] as Array[String])
+	get_node("/root/Debug").noter("barriere", "éclair : le joueur saute contre le mur invisible du pont, à %.1f m de haut" % pieds.y)
+
+
+func _touche_le_mur(joueur: CharacterBody3D) -> bool:
+	if absf(to_local(joueur.global_position).z) > EPAISSEUR / 2.0 + RAYON_JOUEUR + 0.2:
+		return false
+	for i in joueur.get_slide_collision_count():
+		if joueur.get_slide_collision(i).get_collider() == _corps:
+			return true
+	return false
 
 
 # Dehors sans plus toucher aucun mur, même allumé.

@@ -13,6 +13,7 @@ const Effets := preload("res://scripts/effets_sorts.gd")
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const Signes := preload("res://scripts/signes/signes.gd")
+const GivreDuRalenti := preload("res://scripts/givre_du_ralenti.gd")
 const GIVRE := Color(0.6, 0.85, 1.0, 0.55)
 const DUREE_TEXTE := 0.9
 const GRANDS_EFFETS := "grands_effets"
@@ -21,7 +22,7 @@ var _ennemi: CharacterBody3D
 var _controles: Node
 var _corps: Node3D       # le modèle : lui seul penche et vacille
 var _etoiles: Node3D
-var _givre: MeshInstance3D
+var _givre: Node3D       # sur le corps, ou l'ancien disque sans « effets_heros »
 var _temps := 0.0
 var _penche := 0.0       # inclinaison de l'envol, en radians
 
@@ -61,10 +62,13 @@ func _sur_debut(quoi: String, duree: float) -> void:
 				_etoiles.visible = true
 			_son("etourdi")
 		"ralentir":
-			if _givre == null:
-				_givre = _creer_givre()
-				_ennemi.add_child(_givre)
-			_givre.visible = true
+			# Un objet lancé montre lui-même ce qui retient l'ennemi : glace, aimant.
+			var beaux := get_tree().get_first_node_in_group("effets_lances")
+			if beaux == null or not beaux.tenir(_ennemi, duree):
+				if _givre == null:
+					_givre = _creer_givre()
+					_ennemi.add_child(_givre)
+				_givre.visible = true
 			_son("ralenti")
 	set_process(true)
 
@@ -113,8 +117,12 @@ func _poussiere(depuis: float, jusqu: float, taille: float, effet: String) -> vo
 			_controles._direction if effet == "glissade" else Vector3.UP, ici.y)
 		return
 	if get_tree().get_node_count_in_group(GRANDS_EFFETS) \
-			< int(Catalogue.reglages_controles()["signes"]["effets_max"]):
-		EffetsDanger.poussiere_ronde(_ennemi, depuis, jusqu, taille).add_to_group(GRANDS_EFFETS)
+			>= int(Catalogue.reglages_controles()["signes"]["effets_max"]):
+		return
+	var beaux := get_tree().get_first_node_in_group("effets_lances")
+	var nuage: Node3D = beaux.bouffee(_ennemi, jusqu) if beaux != null \
+			else EffetsDanger.poussiere_ronde(_ennemi, depuis, jusqu, taille)
+	nuage.add_to_group(GRANDS_EFFETS)
 
 
 func _hauteur() -> float:
@@ -140,7 +148,9 @@ func _texte(mots: String, couleur: Color, plus_haut: float) -> void:
 	glisse.tween_callback(texte.queue_free)
 
 
-func _creer_givre() -> MeshInstance3D:
+func _creer_givre() -> Node3D:
+	if EffetsHeros.actifs():
+		return GivreDuRalenti.new()
 	var disque := CylinderMesh.new()
 	disque.top_radius = 0.75
 	disque.bottom_radius = 0.75

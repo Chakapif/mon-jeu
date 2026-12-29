@@ -7,11 +7,12 @@ extends SceneTree
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 ## Les seuls à avoir le droit d'appeler subir_degats() : le coup lui-même, et ce qui
-## ne vient pas d'un coup du héros (/kill, la fin du Sorcier, celle du Phénix une fois
-## son œuf brisé, la troisième chute hors de la carte, et la chute d'un ennemi, qui
-## écrit sa propre ligne au journal : test_chute_des_ennemis.gd).
-const PERMIS := ["coup_donne.gd", "commande_kill.gd", "combat_final.gd", "plateforme_feu.gd", "hors_carte.gd",
-	"degats_de_chute.gd"]
+## ne vient pas d'un coup du héros (/kill, la fin du Sorcier, son orbe qu'on lui renvoie et
+## notre ombre qui le frappe, la fin du Phénix une fois son œuf brisé, la troisième chute
+## hors de la carte, et la chute d'un ennemi, qui écrit sa propre ligne au journal :
+## test_chute_des_ennemis.gd).
+const PERMIS := ["coup_donne.gd", "commande_kill.gd", "mort_du_sorcier.gd", "vide.gd", "ton_ombre.gd",
+	"plateforme_feu.gd", "hors_carte.gd", "degats_de_chute.gd"]
 
 var _echecs := 0
 var _recus: Array = []

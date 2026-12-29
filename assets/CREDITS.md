@@ -27,6 +27,7 @@
 | `quaternius/maison-modulaire` — pièces du « Medieval Village MegaKit » (https://quaternius.com/packs/medievalvillagemegakit.html), images réduites | Quaternius | CC0 | aucune |
 | `quaternius/objets/pioche.glb` — « Pickaxe Wood » (https://poly.pizza/m/Ip2iXOq381), fer repeint en gris | Quaternius | CC0 | aucune |
 | `boss_final/kraken` — tête tirée de « Octopus » (https://poly.pizza/m/26XWuxd1G4R), découpée, lissée, repeinte et animée ; tentacule de Quaternius (CC0) repeinte | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `creatures/infernal_lave` — « Volcanic Stone Lava Magma Golem » (https://sketchfab.com/3d-models/751d9b868f8a4c5d96deae299a70b98c), fait avec un outil d'IA ; allégé, pierre assombrie, feu recoloré, squelette ajouté, gestes de KayKit (CC0) adaptés et passage de porte fait pour le jeu, grain de pierre de Poly Haven (CC0) | Pigcraft | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
 | `boss_final/griffon/griffon_realiste.glb` — « Majestic Multi-Colored Gryphon Beast » (https://sketchfab.com/3d-models/e281b78d2da14d82b633790e0ba70400), sans doute fait avec un outil d'IA ; allégé, repeint en gypaète barbu, plumes ajoutées, squelette et dix animations faits pour ce combat | Pigcraft | CC-BY 4.0 | citer auteur, titre, page, licence et modifications |
 | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `boss_final/roi_dechu` — « Deathknight » (https://sketchfab.com/3d-models/deathknight-50faa745d65741a08761f18b9df320b5), pris par Objaverse, images réduites, squelette et cape ajoutés, main refermée sur l'épée, animations de KayKit (CC0), matière changée | nagato9603 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
@@ -37,9 +38,10 @@
 | `boss_final/terre/sable_grain` — « Sand 03 » (https://polyhaven.com/a/sand_03), image réduite | Charlotte Baglioni (Poly Haven) | CC0 | aucune |
 | `boss_final/terre/gres*` — « Cliff Side » (https://polyhaven.com/a/cliff_side), couleur adoucie, images réduites | James Ray Cock, Jenelle van Heerden, Dario Barresi (Poly Haven) | CC0 | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
-| `chateau_nord/objets` — « Medieval Wall Torch » (Kigha) : allégée, images réduites | page dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `chateau_nord/objets` — « Asset02 Medieval Anvil » et « Asset04 Medieval Bellows » (Margot D., Winterll), « Medieval Grindstone » (Thangzy), « Medieval Brazier » (Sky_Hunter), « Medieval Wall Torch » (Kigha), « Deer Skull - Photoscan » (Dmitry Schnein), « Deerhead » (ncassab) : allégés, images réduites | pages dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteurs, titres, pages, licence et modifications, aussi dans le jeu distribué |
+| `habitants/` — Maëlle et Roland : pièces de MakeHuman, de Sketchfab et de Rocketbox, modifiées et réunies ; titres et pages dans `habitants/SOURCES.md` | punkduck, koss2712, iedalton ; tête de Maëlle : Microsoft Rocketbox, © 2020 Microsoft | CC-BY 4.0 ; têtes sous MIT (`habitants/LICENCE_ROCKETBOX_MIT.txt`) ; le reste en CC0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
-Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
+Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les armes de `chateau_nord/objets/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
 L'infernal (`creatures/infernal`) est fabriqué par `outils/fabriquer_infernal.py`, avec le
 squelette et les gestes de KayKit et le grain de pierre de Poly Haven, tous en CC0.
@@ -56,4 +58,4 @@ Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, e
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
 Merci tout de même à Kenney (www.kenney.nl), rubberduck, artisticdude, congusbongus,
-wobbleboxx, SketchMan3, CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.
+wobbleboxx, SketchMan3, Versilian Studios (VCSL), CleytonKauffman, cynicmusic (Alex Smith), Ferk, TinyWorlds et RandomMind.

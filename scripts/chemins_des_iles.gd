@@ -35,5 +35,5 @@ func _poser() -> void:
 
 
 ## Les brèches et les portes sont celles du château, au sol.
-func ouvrir_passage(_cle: String, _milieu: Vector3, _travers: Vector3, _cote: Vector3, _detour := 0.0) -> void:
+func ouvrir_passage(_cle: String, _milieu: Vector3, _travers: Vector3, _cote: Vector3, _detour := 0.0, _barre := 0.0) -> void:
 	pass

@@ -17,6 +17,9 @@ var largeur := 6.0
 var hauteur := 14.0
 var _piliers := {}  # vide : toute la surface
 var _lumiere: OmniLight3D
+var _claque: MeshInstance3D  # l'éclair du contact, refait à chaque fois
+var _vie: Tween
+var _eclat := 0.0
 
 
 static func _preparer(r: Dictionary, filets: Texture2D) -> void:
@@ -89,6 +92,33 @@ func _ready() -> void:
 	_poser("Voile", carre, matiere)
 
 
+## Un éclair bref, du bout des deux tiges de fer jusqu'à [param point]. Faux, et rien, si le joueur
+## n'a pas sauté assez haut ([param pieds_m]) ou s'il est à côté du passage.
+func claquer(point: Vector3, pieds_m: float) -> bool:
+	if _piliers.is_empty() or pieds_m < float(_piliers["claque_des_m"]) or absf(point.x) > float(_piliers["tige_m"][0]):
+		return false
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for cote: float in [-1.0, 1.0]:
+		_arc(st, randi_range(20, 90), Vector3(cote * float(_piliers["tige_m"][0]), float(_piliers["tige_m"][1]), 0), point, 0.26, 0.3, 1.0)
+	if _claque == null:
+		_claque = _poser("Claque", null, _matieres["arcs"].duplicate())
+	_claque.mesh = st.commit()
+	_claque.extra_cull_margin = 1.0
+	_claque.visible = true
+	if _vie != null:
+		_vie.kill()
+	_vie = create_tween()
+	_vie.tween_method(_montrer_le_claquement, 1.0, 0.0, float(_piliers["claque_s"])).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_vie.tween_callback(_claque.hide)
+	return true
+
+
+func _montrer_le_claquement(part: float) -> void:
+	_eclat = part
+	_claque.material_override.set_shader_parameter("force", 2.0 * part)
+
+
 # La hauteur de la voûte, à [param x] mètres du milieu : au chapiteau contre la pierre, plus haut au milieu.
 func _voute(x: float) -> float:
 	var part := x / (float(_piliers["passage_m"]) / 2.0)
@@ -156,4 +186,4 @@ func _arc(st: SurfaceTool, numero: int, de: Vector3, a: Vector3, epaisseur: floa
 
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
-		_lumiere.light_energy = 1.6 + 1.8 * randf() * randf()
+		_lumiere.light_energy = 1.6 + 1.8 * randf() * randf() + 6.0 * _eclat

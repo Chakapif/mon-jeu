@@ -9,6 +9,11 @@ uniform vec3 glace : source_color = vec3(0.26, 0.38, 0.47);
 uniform float plaques = 0.40;   // part couverte quand il est ralenti
 uniform float partout = 0.55;   // et quand il est gelé sur place
 uniform float fond_s = 0.7;
+// Pour qu'on le reconnaisse de loin : de la neige sur ce qui regarde le ciel, et un voile
+// froid sur tout le corps. 0 : rien de plus (la fiole a déjà sa glace).
+uniform float neige = 0.0;
+uniform float voile = 0.0;
+uniform vec3 blanc : source_color = vec3(0.90, 0.95, 1.0);
 // En secondes, sur l'horloge de l'effet : pris, gelé, libéré.
 uniform float age = 0.0;
 uniform float pris_a = 0.0;
@@ -42,4 +47,13 @@ void fragment() {
 	SPECULAR = 0.6;
 	EMISSION = givre * (bord * prise * 0.12 + paillette * 0.35);
 	ALPHA = clamp(couvre * mix(0.50, 0.86, smoothstep(0.35, 0.65, fin)) + bord * prise * 0.45, 0.0, 0.88);
+
+	float tient = clamp(prise / max(plaques, 0.01), 0.0, 1.0);
+	float froid = voile * tient;
+	ALBEDO = mix(ALBEDO, givre, froid * (1.0 - couvre));
+	ALPHA = max(ALPHA, froid);
+	float couche = neige * tient * smoothstep(0.68, 0.84, ciel + (fin - 0.5) * 0.3);
+	ALBEDO = mix(ALBEDO, blanc, couche);
+	EMISSION += blanc * couche * 0.22;  // la nuit, on la voit encore
+	ALPHA = max(ALPHA, couche * 0.95);
 }

@@ -298,4 +298,4 @@ func ouvrir_les_chemins() -> void:
 	var detour := 0.0 if ouverte or est_perce() else float(reglages["detour_m"])
 	for navigation: Node in get_tree().get_nodes_in_group(Navigation.GROUPE):
 		navigation.ouvrir_passage(String(name), global_position, global_basis.z * float(reglages["demi_passage_m"]),
-			global_basis.x * ouverture.x / 2.0, detour)
+			global_basis.x * ouverture.x / 2.0, detour, -_recul())

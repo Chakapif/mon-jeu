@@ -15,6 +15,7 @@ Les modèles 3D sont KayKit (Kay Lousberg), en CC0. Chaque dossier de pack conti
 | `kaykit/resources` | 64 modèles : lingots et pépites (or, argent, fer, cuivre), bois, pierre, tissus, palettes, engrenages |
 | `ciel` | images du ciel spatial (NASA, à citer) et nébuleuse calculée : `ciel/SOURCES.md` |
 | `matieres` | textures de sol et de mur de Poly Haven, CC0 : `matieres/SOURCES.md` |
+| `chateau_nord` | la Forteresse du Nord, château de la carte d'essai : 23 pièces faites avec `outils/chateau_nord/`, images de Poly Haven, CC0 : `chateau_nord/SOURCES.md` ; objets de la cour, CC-BY : `chateau_nord/objets/SOURCES.md` |
 | `kaykit/weapons` | 31 modèles : épées, dagues, haches, marteaux, lances, arcs, flèches, bâtons, armes de poing, boucliers |
 
 Sources de `skeletons` et `dungeon` (copie du glTF seulement, sans FBX ni OBJ) :
@@ -131,6 +132,7 @@ Citations : voir `CREDITS.md`. Vérification : `godot --headless --path . -s res
 | `sons/sifflements` | https://opengameart.org/content/swishes-sound-pack | artisticdude | CC0 |
 | `sons/os` | https://opengameart.org/content/bones-rattle | congusbongus | CC0 |
 | `sons/niveau` | https://opengameart.org/content/level-up-power-up-coin-get-13-sounds | wobbleboxx | CC0 |
+| `sons/gong` | https://github.com/sgossner/VCSL (« Idiophones/Struck Idiophones/Gong 1/gong_f.wav », ralenti et coupé à 2,5 s) | Versilian Studios | CC0 |
 | `sons/kenney_rpg` | https://opengameart.org/content/50-rpg-sound-effects | Kenney | CC0 |
 | `sons/kenney_interface` | https://opengameart.org/content/interface-sounds | Kenney | CC0 |
 | `musiques/exploration` | https://opengameart.org/content/exploration-theme | CleytonKauffman | CC0 |

@@ -10,7 +10,8 @@ extends Node3D
 ## Le héros peut courir, sauter et incanter en même temps.
 ##
 ## Ici on décide ; objet_lance.gd vole, effet_objet.gd agit, effets_objets.gd et
-## apercu_lancer.gd montrent. Réglages : data/objets_a_lancer.json.
+## apercu_lancer.gd montrent (effets réalistes : dossier effets_lances/).
+## Réglages : data/objets_a_lancer.json.
 
 const ObjetLance := preload("res://scripts/objet_lance.gd")
 const EffetObjet := preload("res://scripts/effet_objet.gd")
@@ -20,6 +21,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const Calques := preload("res://scripts/calques.gd")
 const SYSTEME := "objets_a_lancer"
 const CHEMIN := "res://scripts/bdd/data/objets_a_lancer.json"
+const EFFETS_LANCES := "res://scripts/effets_lances/effets_lances.gd"
 const VUE := 200.0        # mètres que voit la souris
 const TROP_PRES := 1.5    # une cible qui fonce sur le héros : jamais dans son dos
 
@@ -66,6 +68,10 @@ func configurer(lanceur: Node3D, hud: CanvasLayer, dire: Callable) -> void:
 			if not objet["lancer"].is_empty() and chemin != "":
 				_prets.append(load(chemin))
 	_prets.append(load(EffetsObjets.FUMEE))
+	# Chargé seulement ici : une carte sans « beaux_sorts » ne lit aucune de ses images.
+	var beaux := get_tree().get_first_node_in_group("beaux_sorts")
+	if beaux != null:
+		add_child((load(EFFETS_LANCES) as GDScript).new(beaux))
 
 
 # Avant l'interface : hud.gd n'annonce que l'objet, pas la touche ni son
@@ -198,6 +204,7 @@ func _lancer(cle: String, chemin: PackedVector3Array) -> void:
 	vol.son = cle
 	vol.chemin_modele = objet["modele"]
 	vol.couleur = Color(str(lancer["couleur"]))
+	vol.effet = lancer["effet"]
 	# Les dégâts sont ceux du moment du lancer.
 	vol.arrive.connect(_sur_arrivee.bind(cle, EffetObjet.degats(_donnees.personnage, lancer), chemin[0]))
 	_lanceur.get_parent().add_child(vol)

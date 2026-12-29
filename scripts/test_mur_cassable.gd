@@ -112,10 +112,13 @@ func _tester_la_pierre() -> void:
 	var pieces := {"intérieur": _mur.get_node("Tranche").material_override,
 		"gravats": _mur.get_node("Gravats").material_override, "éclats": eclats.mesh.surface_get_material(0)}
 	_verifier(mur.albedo_texture != null, "le mur a son image de pierre")
+	# Un mur déplié à la main dit la taille de son image : les débris, eux, n'ont pas de dépliage.
+	var a_la_main: bool = _mur.pan.has_meta(MurCassable.IMAGE)
+	var taille: Vector3 = Vector3.ONE / float(_mur.pan.get_meta(MurCassable.IMAGE)) if a_la_main else mur.uv1_scale
 	for nom: String in pieces:
 		var matiere: BaseMaterial3D = pieces[nom]
-		_verifier(matiere.albedo_texture == mur.albedo_texture and matiere.uv1_triplanar == mur.uv1_triplanar
-			and matiere.normal_texture == mur.normal_texture and matiere.uv1_scale == mur.uv1_scale,
+		_verifier(matiere.albedo_texture == mur.albedo_texture and matiere.uv1_triplanar == (a_la_main or mur.uv1_triplanar)
+			and matiere.normal_texture == mur.normal_texture and matiere.uv1_scale.is_equal_approx(taille),
 			"%s : la même pierre que le mur" % nom)
 		_verifier(matiere != mur and matiere.albedo_color.r > mur.albedo_color.r, "%s : un peu plus clair que lui" % nom)
 

@@ -746,9 +746,30 @@ func _signes() -> void:
 	c.ralentir(0.5, 0.5)
 	await _images(3)
 	var givre := e.find_child("Givre", true, false) as Node3D
-	_verifier(givre != null and givre.visible, "ralenti : du givre aux pieds")
+	_verifier(givre != null and givre.visible, "ralenti : du givre")
+	var givrees := func() -> int: return e.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(
+		func(m: MeshInstance3D) -> bool: return m.material_overlay is ShaderMaterial).size()
+	_verifier(givrees.call() > 0 and not givre is MeshInstance3D, "sur son corps (%d pièces), pas un disque au sol" % givrees.call())
+	var brume := e.get_node_or_null("BrumeFroide") as MultiMeshInstance3D
+	_verifier(brume != null and brume.visible, "    une brume froide à ses pieds, pour le voir de loin")
+	# D'après son réglage : sans écran, Godot ne rend pas la place des volutes d'un MultiMesh.
+	var large: float = load("res://scripts/givre_du_ralenti.gd").reglages()["brume"]["taille_m"] * 1.2
+	_verifier(brume != null and brume.multimesh.instance_count <= 10 and large < 0.8, "    peu de volutes, et petites (%.2f m au plus) : légère à dessiner" % large)
 	await _secondes(0.6)
 	_verifier(givre != null and not givre.visible, "qui disparaît")
+	await _secondes(1.0)
+	_verifier(givrees.call() == 0 and brume != null and not brume.visible, "le corps a repris ses matières, la brume est partie")
+	c.ralentir(0.5, 0.5)
+	await _images(3)
+	_verifier(givre.visible and givrees.call() > 0 and brume.visible, "ralenti une deuxième fois : le givre et la brume reviennent")
+	await _secondes(2.0)
+	Catalogue.forcer_systeme("effets_heros", false)  # comme sur la carte de jeu et Jeanzantest
+	var signes: Node = load("res://scripts/signes_controles.gd").new()
+	var ancien: Node = signes._creer_givre()
+	Catalogue.forcer_systeme("effets_heros", true)
+	_verifier(ancien is MeshInstance3D, "sans « effets_heros » : l'ancien signe, inchangé")
+	ancien.free()
+	signes.free()
 	await _secondes(1.5)
 	_verifier(get_nodes_in_group("textes_de_combat").is_empty(), "aucun texte ne reste")
 

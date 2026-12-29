@@ -1,12 +1,27 @@
 {
 	"id": "infernal",
 	"nom": "Infernal",
-	"description": "Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.",
+	"description": "Un colosse de roche noire, haut de 4,6 m, tenu par le feu qui coule dans ses fentes. Il sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : le sol se fend et se soulève 1,3 seconde avant, là où il va frapper. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à lui brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.",
 	"ou": "Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).",
 	"lieu": null,
-	"comment": "Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.",
-	"trace": "\\[infernal\\] (sort de terre|frappe le sol)",
+	"comment": "Écrire /infernal dans le terminal (Entrée). Sortir du sol qui se fend ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.",
+	"trace": "\\[infernal\\] (feu|sort de terre|frappe le sol)",
 	"reglages": [
+		{
+			"nom": "Couleur de son feu (vert ou orange)",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "infernal.feu.couleur"
+		},
+		{
+			"nom": "Son corps",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "infernal.modele"
+		},
+		{
+			"nom": "Son geste pour franchir une porte du château",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "infernal.geste_porte"
+		},
 		{
 			"nom": "Combien de temps il tient (s)",
 			"fichier": "scripts/bdd/data/pnjs.json",

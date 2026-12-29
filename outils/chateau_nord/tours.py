@@ -28,6 +28,7 @@ def grande_tour(nom="grande_tour", graine=24):
 	P.evider(volume_boite(-5.84, Y - .3, -3.2, -3.59, Y + .1, 2.0))
 	boite(P, (0, Y - .02, 2.61), (5.46, ESTRADE - Y + .02, 7.36), "moellon", faces="xXzZY", sub=(5, 1, 6), uvd=(0, 0))
 	P.choc("CollisionEstrade", (0, (Y + ESTRADE) / 2, 2.61), (5.46, ESTRADE - Y, 7.36))
+	_volets(P)
 	_logis(P)
 	_entree(P)
 	for x in (-3.0, 0, 3.0):
@@ -87,6 +88,20 @@ def _parapet(P, s):
 	merlons(P, -3.3, 3.3, s * bord, h + 1.93, .6, haut=1.3, axe="z", chocs=True)
 
 
+def _volets(P):
+	"""Devant l'estrade, des volets de bois ferment les créneaux : on ne tombe pas du toit en marchant tout droit.
+	Leur haut (14,25 m) est celui de l'ancien parapet : l'utilisateur a choisi les dégâts de chute sur ces hauteurs (#347)."""
+	etat = R.getstate()  # le reste de la tour garde son dessin
+	bas, haut, z = 13.2, 14.25, 6.6
+	for k in range(3):
+		# Coupées en sept : l'ombre se calcule aux points, et leurs deux bouts sont pris dans les tours.
+		boite(P, (0, bas + k * .35, z), (6.56, .34, .07), "bois", sub=(7, 1, 1), desordre=.012, ton=Q(.72, 1.05), uvd=(Q(0, 2), Q(0, 2)))
+	for x in (-2.85, -1.85, -.9, 0, .9, 1.85, 2.85):
+		poutre(P, (x, bas - .02, z - .08), (x, haut + .04, z - .08), .11)
+	P.choc("CollisionVolets", (0, (bas + haut) / 2, 6.92), (7.2, haut - bas, .7))
+	R.setstate(etat)
+
+
 def _logis(P):
 	"""Au fond de la terrasse : la trappe (x < -3,59) et l'estrade restent libres."""
 	I = Piece("logis")
@@ -117,7 +132,8 @@ def _entree(P):
 def _chocs_de_la_grande_tour(P):
 	Y = TERRASSE
 	P.choc("CollisionSocle", (0, .48, 0), (14.0, .96, 14.0))
-	P.choc("CollisionPerron", (0, .48, 7.4), (5.84, .96, .9))
+	# Il finit où commence la rampe des marches (donjon_ouvert.tscn) : plus loin, son arête arrête un squelette.
+	P.choc("CollisionPerron", (0, .48, 7.35), (5.84, .96, .8))
 	for s in (-1, 1):
 		P.choc("CollisionMur", (s * 6.3, (Y + .96) / 2, 0), (.6, Y - .96, 12.6))
 		P.choc("CollisionFace", (s * 4.15, (Y + .96) / 2, 6.3), (5.3, Y - .96, .6))

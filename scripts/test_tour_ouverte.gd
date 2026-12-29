@@ -68,7 +68,7 @@ func _tester_montee() -> void:
 		var p: Vector3 = _escalier.position + _escalier.point(angle, 2.0)
 		montee.append(Vector2(p.x, p.z))
 	for souris: bool in [false, true]:
-		_poser(_monde(0, 0.1, 10))
+		_poser(_monde(0, 0.1, 8.6))  # plus loin, c'est le pied de l'escalier du mur
 		_joueur.cap = PI
 		_joueur.get_node("CameraPivot").rotation.y = 0.0
 		var lu := await _suivre(montee, souris)

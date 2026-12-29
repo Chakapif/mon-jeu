@@ -10,6 +10,9 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Apparition := preload("res://scripts/apparition.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+const Cartes := preload("res://scripts/cartes.gd")
+const SOL_FENDU := "infernal_sol_fendu"
 
 # Les tours de frappe d'une vague (tours_de_frappe.gd), jamais libres.
 class FauxTours extends RefCounted:
@@ -45,6 +48,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Infernal ===")
+	_ailleurs()
 	var chemin: String = load("res://scripts/cartes.gd").CARTES["essai"]["scene"]
 	change_scene_to_file(chemin)
 	while current_scene == null or current_scene.scene_file_path != chemin:
@@ -62,9 +66,11 @@ func _lancer() -> void:
 	_ouvrir_le_journal()
 
 	_fiche()
+	await _corps()
 	await _sortie()
 	await _poursuite()
 	await _coup()
+	await _sans_le_sol_fendu()
 	await _derriere_lui()
 	await _trop_lourd()
 	await _les_deux_a_la_fois()
@@ -87,6 +93,81 @@ func _fiche() -> void:
 	var attendu := RegleDegats.part_annoncee(fiche["delai_impact"])
 	_verifier(absf(_reglages["part_de_vie"] / attendu - 1.0) <= RegleDegats.reglage("marge"),
 			"son coup suit la règle des dégâts : %d %% de la vie" % roundi(_reglages["part_de_vie"] * 100.0))
+
+
+# Le colosse de lave, ses gestes et la couleur de son feu : sur la carte d'essai seulement.
+func _corps() -> void:
+	await _poser(Vector3(20.0, 0.0, 0.0))
+	var fiche := Catalogue.obtenir_pnj("infernal")
+	var infernal := await _debout(Vector3.ZERO)
+	var clips: Array = Array(infernal.lecteur.get_animation_list()).map(func(c: String) -> String: return c.get_file())
+	var manquent := ["Repos", "Marche", "Ecrase", "Touche", "Mort", "Surgit", "Passe"].filter(func(c: String) -> bool: return not c in clips)
+	_verifier(fiche["modele"].contains("infernal_lave") and manquent.is_empty(), "le colosse de lave a tous ses gestes %s" % [manquent])
+	_verifier(infernal.lecteur.get_animation(infernal.bibliotheque_animations + "/Passe").loop_mode == Animation.LOOP_LINEAR, "il marche en boucle dans la porte")
+	var squelette: Skeleton3D = infernal.find_children("*", "Skeleton3D", true, false)[0]
+	_verifier(["spine", "chest", "head"].all(func(o: String) -> bool: return squelette.find_bone(o) >= 0), "et les os que le siège fait plier")
+	var feu: Dictionary = fiche["feu"]
+	var origines: Array = feu["selon_l_origine"].values() + [feu["couleur"]]
+	_verifier(feu["couleurs"].values().all(func(c: Dictionary) -> bool: return c.has_all(["image", "force", "lueur", "flamme"]))
+			and origines.all(func(c: String) -> bool: return feu["couleurs"].has(c)), "chaque feu est complet, et ceux qu'on demande existent")
+	for couleur: String in feu["couleurs"]:
+		infernal.free()
+		infernal = _creer(ARENE)
+		infernal.donnees["feu"] = feu.merged({"couleur": couleur, "selon_l_origine": {}}, true)
+		infernal.get_node("Feu").allumer()
+		var matiere := _matiere(infernal)
+		_verifier(matiere != null and matiere.next_pass == null
+				and matiere.get_shader_parameter("fentes").resource_path == feu["couleurs"][couleur]["image"]
+				and ["pierre", "relief", "rugosite"].all(func(image: String) -> bool: return matiere.get_shader_parameter(image) != null),
+				"feu %s : son image et sa pierre, en une seule passe" % couleur)
+	_verifier("[infernal] feu %s" % feu["couleur"] in _journal(), "la couleur est dans le journal")
+	infernal.free()
+	await _flammes(feu["flammes"])
+	for carte: String in ["", "jeanzantest"]:
+		Catalogue.choisir_reglages(carte)
+		var ailleurs := Catalogue.obtenir_pnj("infernal")
+		_verifier(ailleurs["feu"].is_empty() and ailleurs["geste_porte"] == "" and not ailleurs["modele"].contains("infernal_lave"),
+				"carte %s : l'infernal d'avant, inchangé" % ("de jeu" if carte == "" else carte))
+	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+
+
+# Elles suivent ses os, montent avec ses poings, se font rares de loin et meurent avec lui.
+func _flammes(reglages: Dictionary) -> void:
+	var infernal := await _debout(Vector3.ZERO)
+	infernal.set_physics_process(false)
+	var flammes: MultiMeshInstance3D = infernal.get_node("Feu").flammes
+	var camera := Camera3D.new()
+	_scene.add_child(camera)
+	camera.make_current()
+	camera.global_position = ARENE + Vector3(0.0, 3.0, reglages["pres_m"] - 1.0)
+	await _images(2)
+	var toutes: int = flammes.visibles
+	camera.global_position = ARENE + Vector3(0.0, 3.0, reglages["loin_m"] + 1.0)
+	await _images(2)
+	_verifier(toutes == int(reglages["nombre"]) and flammes.visibles == ceili(toutes * reglages["part_de_loin"]), "%d flammes de près, %d de loin" % [toutes, flammes.visibles])
+	camera.global_position = ARENE + Vector3(0.0, 3.0, 10.0)
+	await _images(2)
+	var sur_lui := range(toutes).all(func(i: int) -> bool:
+		var p: Vector3 = flammes.pose(i).origin
+		return p.y > -0.3 and p.y < 5.5 and Vector2(p.x, p.z).length() < 3.6)
+	_verifier(sur_lui, "toutes plantées sur son corps")
+	var poing: int = range(toutes).filter(func(i: int) -> bool: return flammes._points[i]["poing"])[0]
+	var avant: float = flammes.pose(poing).basis.y.length()
+	flammes._poings = 1.0
+	await _images(1)
+	_verifier(flammes.pose(poing).basis.y.length() > avant * 1.8, "ses poings s'embrasent quand il les lève")
+	infernal.set_physics_process(true)
+	infernal.subir_degats(9999999)
+	await _images(130)
+	_verifier(not flammes.visible, "mort, il s'éteint")
+	infernal.free()
+	camera.free()
+
+
+func _matiere(infernal: Node) -> ShaderMaterial:
+	var maille: MeshInstance3D = infernal.modele_racine.find_children("*", "MeshInstance3D", true, false)[0]
+	return maille.get_active_material(0) as ShaderMaterial
 
 
 func _sortie() -> void:
@@ -123,7 +204,10 @@ func _coup() -> void:
 	await _poser(Vector3(3.0, 0.0, 0.0))
 	var infernal := await _debout(Vector3.ZERO)
 	await _attendre_le_coup(infernal)
-	_verifier(not infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").size() == 1, "son coup est annoncé par une zone rouge")
+	_verifier(not infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").size() == 1, "son coup est annoncé au sol")
+	var sol: EffetZone = infernal.get_node("Vue")._sol
+	_verifier(sol != null and sol.boss == "feu" and sol.geste == "esquiver" and _dessin_exact(infernal, sol),
+			"le sol se fend, exactement là où ses poings touchent")
 	_verifier(infernal.dans_la_zone(_joueur.global_position), "le héros est dedans")
 	var images := 0
 	var place: Vector3 = infernal.global_position
@@ -142,9 +226,48 @@ func _coup() -> void:
 	_verifier(absf(perte - voulue) < 0.02, "immobile : %d %% de la vie perdus, %d attendus" % [roundi(perte * 100.0), roundi(voulue * 100.0)])
 	await _images(30)
 	_verifier(_joueur.global_position.x - ARENE.x > 5.0, "et repoussé (%.1f m)" % (_joueur.global_position.x - ARENE.x - 3.0))
-	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "la zone rouge a disparu")
+	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "l'annonce a disparu")
 	_verifier("[infernal] frappe le sol, 1 touché(s)" in _journal(), "le coup est dans le journal")
 	infernal.free()
+
+
+# Partout autour, loin du bord de plus de 3 cm : fendu si et seulement si le coup y touche.
+func _dessin_exact(infernal: Node3D, sol: EffetZone) -> bool:
+	for i in 400:
+		var ici := Vector3(randf_range(-1.4, 1.4), 0.0, randf_range(-1.4, 1.4)) * float(_reglages["rayon_m"])
+		var bord := sol.jusqu_au_bord(ici)
+		if absf(bord) > 0.03 and (bord > 0.0) != infernal.dans_la_zone(infernal.zone["centre"] + ici):
+			return false
+	return true
+
+
+# Le système est réservé à la carte d'essai : ailleurs, même de force, il reste éteint.
+func _ailleurs() -> void:
+	for carte: String in ["jeu", "jeanzantest"]:
+		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		Catalogue.forcer_systeme(SOL_FENDU, true)
+		_verifier(not Catalogue.systeme_actif(SOL_FENDU), "%s : l'infernal garde sa zone rouge" % carte)
+
+
+# Ce que voient ces autres cartes : la même zone rouge qu'avant, le même délai, le même coup.
+func _sans_le_sol_fendu() -> void:
+	Catalogue.forcer_systeme(SOL_FENDU, false)
+	await _poser(Vector3(3.0, 0.0, 0.0))
+	var infernal := await _debout(Vector3.ZERO)
+	await _attendre_le_coup(infernal)
+	var zones := get_nodes_in_group("annonce_sol")
+	_verifier(infernal.get_node("Vue")._sol == null and zones.size() == 1 and zones[0] is MeshInstance3D
+			and zones[0].material_override.albedo_color.is_equal_approx(infernal.get_node("Vue").ROUGE), "système éteint : la zone rouge d'avant")
+	_perso.restaurer_tout()
+	var pv := _perso.obtenir_pv()
+	var images := 0
+	while not infernal.zone.is_empty() and images < 300:
+		await physics_frame
+		images += 1
+	_verifier(absf(images / 60.0 - infernal.delai_impact) < 0.1 and _perso.obtenir_pv() < pv, "et le même coup, %.1f s plus tard" % (images / 60.0))
+	infernal.free()
+	Catalogue.forcer_systeme(SOL_FENDU, true)
+	await _images(5)
 
 
 func _derriere_lui() -> void:
@@ -161,7 +284,7 @@ func _derriere_lui() -> void:
 	await _attendre_le_coup(infernal)
 	infernal.oublier_joueur()
 	await _images(3)
-	_verifier(infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").is_empty(), "coup abandonné : la zone rouge part avec lui")
+	_verifier(infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").is_empty(), "coup abandonné : l'annonce part avec lui")
 	infernal.free()
 
 
@@ -184,7 +307,7 @@ func _trop_lourd() -> void:
 	while not infernal.zone.is_empty():
 		garde = garde and combat.bouclier_leve()
 		await physics_frame
-	_verifier(garde and _perso.obtenir_pv() < pv, "zone rouge : le bouclier n'arrête pas son coup")
+	_verifier(garde and _perso.obtenir_pv() < pv, "le bouclier n'arrête pas son coup")
 	if combat.bouclier_leve():
 		combat._baisser_le_bouclier()
 	infernal.free()
@@ -290,7 +413,7 @@ func _devant_la_camera(id: String, ecart: float) -> void:
 	geant.reset_physics_interpolation()
 	await _images(20)
 	if id == "infernal":
-		geant.get_node("Vue")._montrer_la_zone({"centre": ARENE, "rayon": 3.0})
+		geant.get_node("Vue")._montrer_la_zone({"centre": ARENE, "rayon": 3.0, "duree": 1.3})
 	else:
 		geant.charger(-vers_la_camera, ecart)
 	await _images(20)
@@ -348,6 +471,8 @@ func _vague() -> void:
 		var ici: Vector3 = venus[i].poste
 		bien_places = bien_places and Vector2(ici.x - ou[i]["x"], ici.z - ou[i]["z"]).length() <= 6.1
 	_verifier(bien_places, "là où la carte le demande")
+	var couleurs := venus.map(func(e: Node) -> String: return e.get_node("Feu").couleur)
+	_verifier(couleurs == ["orange", "orange"], "ceux des vagues ont le feu orange %s" % [couleurs])
 	var attendus: int = Catalogue.reglages_vagues()["premiere_vague"] + Catalogue.reglages_vagues()["par_vague"] - 8
 	_verifier(vagues.ennemis_vivants().size() - venus.size() == maxi(attendus, 0), "chacun prend la place de quatre squelettes")
 	for infernal: Node in venus:
