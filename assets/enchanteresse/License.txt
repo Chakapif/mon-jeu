@@ -21,3 +21,7 @@ Aucun fichier ne vient du site de MakeHuman.
 
 pierre_a_runes.glb : faite pour ce jeu (forme calculee) ; sa roche est la matiere du jeu,
 assets/matieres/roche.webp (voir assets/matieres/SOURCES.md).
+
+lutrin/ (le lutrin et son grimoire ouvert) : fait pour ce jeu par outils/objets/ ; bois, fer, cuir
+et parchemin sont des matieres de Poly Haven en CC0 1.0 (pages et auteurs dans
+banque/polyhaven/objets/SOURCES.md, branche chantier-objets-realistes).
