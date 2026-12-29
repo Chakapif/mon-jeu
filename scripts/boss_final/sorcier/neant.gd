@@ -8,6 +8,7 @@ extends "res://scripts/boss_final/sorcier/magie.gd"
 ## il vient de se servir. Grand sort, le REGARD : incantation_regard.gd.
 
 const Incantation := preload("res://scripts/gestes/incantation_regard.gd")
+const SUIT_LA_VUE := 3     # images : sur chaque dalle, ce qu'il montre suit la vue vingt fois par seconde
 
 var incantation: Incantation
 
@@ -47,7 +48,7 @@ func _physics_process(_delta: float) -> void:
 			or _visee.global_position.y < sorcier.terrain.hauteur_du_sol(_visee.global_position) - 2.0):
 		couper()
 	if incantation.phase == Incantation.Phase.RESONANCE:
-		_montrer_ce_qui_tombera()
+		_montrer_ce_qui_tombera(Engine.get_physics_frames() % SUIT_LA_VUE)
 
 
 func couper() -> void:
@@ -176,14 +177,19 @@ func ce_qui_se_voit() -> Array:
 	return [[terrain.bas, terrain.bas.zone_vue(ecran), tiennent], [terrain.haut, terrain.haut.zone_vue(ecran), []]]
 
 
-# Entre le gong et la fin du délai, ce qui va tomber s'éclaire, et suit la vue.
-func _montrer_ce_qui_tombera() -> void:
-	effacer_les_dessins()
+# Entre le gong et la fin du délai, ce qui va tomber s'éclaire, et suit la vue. [param rang] : la
+# seule dalle à refaire à cette image, 0 en bas, 1 en haut ; les deux d'un coup, c'est trop long.
+func _montrer_ce_qui_tombera(rang := -1) -> void:
 	var part: float = incantation._temps / float(incantation.reglages["tolerance_gong_s"])
-	for vue: Array in ce_qui_se_voit():
-		if vue[0] is DalleEnMorceaux:
-			allumer(vue[0], vue[0].numeros_frappes([vue[1]], vue[2] + vue[0].protegees), lerpf(0.4, 1.0, part))
-			continue
+	var vues := ce_qui_se_voit()
+	if sorcier.terrain.bas is DalleEnMorceaux:
+		for i in vues.size():
+			if rang == i or rang < 0:
+				var vue: Array = vues[i]
+				allumer(vue[0], vue[0].numeros_frappes([vue[1]], vue[2] + vue[0].protegees), lerpf(0.4, 1.0, part))
+		return
+	effacer_les_dessins()
+	for vue: Array in vues:
 		var image := dessiner(Dalle.nappe(vue[0].morceaux_frappes([vue[1]], vue[2] + vue[0].protegees), AU_SOL),
 			Color(couleur("vide"), lerpf(0.35, 0.8, part)))
 		image.global_transform = vue[0].global_transform

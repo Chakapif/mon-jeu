@@ -66,7 +66,9 @@ var _reste := 0.0            # avant que son prochain coup touche
 var _attente := 0.0          # avant la prochaine
 var _cycle: Array = []       # la suite prévue : [[attaque, sorte], ...]
 var _sacs := {}              # couleur -> les attaques pas encore sorties
-var _derniere := {}          # couleur -> la dernière sortie du sac
+var _derniere := {}          # sorte -> la dernière sortie du sac
+var _lancee := {}            # sorte -> la dernière vraiment lancée
+var _suite := {}             # la jaune qui suit une zone : « attaque », « reste », « annoncee »
 var _sac_des_zones: Array = []
 var _zones_dues := 0         # combien de fois il doit encore casser le sol
 var _zones_ici := 0          # combien de fois il l'a cassé depuis la bascule
@@ -117,6 +119,7 @@ func preparer(les_joueurs: Array, vie: int, les_punitions: Punitions) -> void:
 	terrain = Terrain.new(reglages_du_geste("bascule"))
 	terrain.name = "Terrain"
 	terrain.joueurs = joueurs
+	terrain.marge_du_corps = float(reglages["deplacement"]["marge_m"])
 	get_parent().add_child(terrain)
 	terrain.installer(get_parent())
 	arches = Arches.new(terrain, reglages["arches"])
@@ -181,12 +184,14 @@ func _relever() -> void:
 
 func _interrompre_l_attaque() -> void:
 	_sorte = ""
+	_suite = {}
 	for magie in magies.values():
 		magie.interrompre()
 
 
 func _tout_couper() -> void:
 	_sorte = ""
+	_suite = {}
 	for magie in magies.values():
 		magie.couper()
 	if saut.couper():
@@ -355,6 +360,8 @@ func _combattre(delta: float) -> void:
 	if _sorte != "":
 		_reste -= delta
 		magies[_magie_en_cours].suivre(_attaque, clampf(1.0 - _reste / _temps_de(_attaque)[coup], 0.0, 1.0), delta)
+		if not _suite.is_empty():
+			_suivre_la_suite(delta)
 		if _reste <= 0.0:
 			_porter_le_coup()
 		return  # ce coup a pu tuer le dernier joueur : la suite à l'image d'après
@@ -372,6 +379,8 @@ func _porter_le_coup() -> void:
 	coup += 1
 	if _sorte != "":  # ce coup n'a rien coupé
 		_reste = temps[coup]
+	elif not _suite.is_empty():
+		_passer_a_la_suite()
 
 
 ## Celle en cours n'aura pas d'autre coup.
@@ -385,6 +394,89 @@ func finir_l_attaque() -> void:
 func _souffle() -> float:
 	var souffle := float(_fiche_de_la_phase()["souffle_s"])
 	return souffle if temps_libre() >= souffle + float(reglages["rythme"]["annonce_s"]) else 0.0
+
+
+# --- Une jaune à la suite d'une zone -------------------------------------------------------
+# Quand la gravité se retourne trop vite, il n'a le temps que d'une attaque, et le sol passe
+# toujours d'abord : plus rien ne serait à parer. Alors une jaune s'annonce pendant la fin de la
+# zone, et tombe juste après elle : on court, puis on pare.
+
+# Laquelle, choisie quand la zone s'annonce : une autre magie, qui a le temps de finir. De près
+# ou de loin, pas la même d'abord ; mais toutes sortent avant de revenir.
+func _prevoir_la_suite() -> void:
+	var fiche: Dictionary = reglages["rythme"]["suite"]
+	var joueur := OutilsJoueur.plus_proche(joueurs, global_position)
+	if not fiche["duels"][phase()] or _temps_de(_attaque).size() > 1 or joueur == null:
+		return
+	var sac: Array = _sacs.get_or_add("jaune", [])
+	if sac.is_empty():
+		sac.append_array(_attaques("jaune"))
+		sac.shuffle()
+	var pres: bool = Terrain._a_plat(global_position, joueur.global_position) <= float(fiche["pres_m"])
+	var d_abord: Array = fiche["de_pres" if pres else "de_loin"]
+	var ensuite: Array = fiche["de_loin" if pres else "de_pres"]
+	var place := func(nom: String) -> int: return 0 if nom in d_abord else 2 if nom in ensuite else 1
+	var reste := temps_libre() + float(reglages["bascule"]["retard_max_s"]) - float(fiche["apres_s"])
+	var choisie := ""
+	for nom: String in sac:
+		if _magie_de[nom] != _magie_de[_attaque] and duree_de(nom) <= reste \
+				and (choisie == "" or place.call(nom) < place.call(choisie)):
+			choisie = nom
+	if choisie != "":
+		sac.erase(choisie)
+		_suite = {"attaque": choisie, "reste": _temps_de(choisie)[0], "annoncee": false}
+
+
+# Elle s'annonce le plus tard possible, pour finir juste avant la lueur de la bascule.
+func _suivre_la_suite(delta: float) -> void:
+	var fiche: Dictionary = reglages["rythme"]["suite"]
+	var nom: String = _suite["attaque"]
+	if not _suite["annoncee"]:
+		if _temps_de(_attaque)[0] - _reste < float(fiche["apres_s"]) or temps_libre() > duree_de(nom):
+			return
+		if not _jaune_permise() or not _possible(nom) or float(_suite["reste"]) < _reste + float(fiche["ecart_s"]):
+			_sacs["jaune"].push_front(nom)  # ce n'est que partie remise
+			_suite = {}
+			return
+		_annoncer_la_suite(nom)
+	_suite["reste"] -= delta
+	magies[_magie_de[nom]].suivre(nom, clampf(1.0 - float(_suite["reste"]) / _temps_de(nom)[0], 0.0, 1.0), delta)
+
+
+# Le temps de l'annoncer, c'est elle l'attaque en cours : la magie et son geste la lisent ainsi.
+func _annoncer_la_suite(nom: String) -> void:
+	var zone := [_attaque, _reste, _magie_en_cours, magie_d_avant]
+	_annoncer(nom)
+	_suite["annoncee"] = true
+	_attaque = zone[0]
+	_sorte = _fiche_de(_attaque)["couleur"]
+	_reste = zone[1]
+	_magie_en_cours = zone[2]
+	magie_d_avant = zone[3]
+	_derniere["jaune"] = nom
+	_lancee["jaune"] = nom
+	_attaques_du_passage += 1
+
+
+# La zone vient de tomber : il n'y a plus qu'elle.
+func _passer_a_la_suite() -> void:
+	if _suite["annoncee"]:
+		_attaque = _suite["attaque"]
+		_retenir(_magie_de[_attaque])
+		_sorte = "jaune"
+		coup = 0
+		_reste = _suite["reste"]
+	else:
+		_sacs["jaune"].push_front(_suite["attaque"])
+	_suite = {}
+
+
+## L'attaque à parer qui se voit en ce moment, et les secondes avant son coup : [nom, secondes].
+## Vide : aucune.
+func jaune_annoncee() -> Array:
+	if _sorte == "jaune":
+		return [_attaque, _reste]
+	return [_suite["attaque"], _suite["reste"]] if _suite.get("annoncee", false) else []
 
 
 func attaque_en_cours() -> String:
@@ -443,11 +535,13 @@ func _choisir() -> void:
 			if nom != voulue[0]:  # ce n'est que partie remise
 				if sorte == voulue[1] or voulue[1] == "zone":
 					_sacs.get_or_add(voulue[1], []).push_front(voulue[0])
+					_derniere[voulue[1]] = _lancee.get(voulue[1], "")  # elle n'est pas sortie
 				else:
 					_cycle.erase([nom, sorte])  # si elle venait juste après, elles changent de place
 					_cycle.push_front(voulue)
 			_annoncer(nom)
 			_derniere[sorte_de(nom)] = nom
+			_lancee[sorte_de(nom)] = nom
 			_attaques_du_passage += 1
 			if sorte_de(nom) == "zone":
 				_zones_dues -= 1
@@ -539,6 +633,8 @@ func _annoncer(attaque: String) -> void:
 	sonner(_sorte, global_position)
 	noter("%s (%s, %s)" % [nom_lisible(attaque), _magie_en_cours, _sorte])
 	magies[_magie_en_cours].annoncer(attaque)
+	if sorte_de(attaque) == "zone":
+		_prevoir_la_suite()
 
 
 ## Son nom dans les journaux, s'il en a un (commun.json), sinon son identifiant.
@@ -655,7 +751,7 @@ func _une_autre(sorte: String) -> String:
 	var autres := _attaques(sorte)
 	autres.shuffle()
 	autres.sort_custom(func(a: String, b: String) -> bool: return _faites.get(a, 0) < _faites.get(b, 0))
-	var derniere: String = _derniere.get(sorte, "")
+	var derniere: String = _lancee.get(sorte, "")
 	autres.erase(derniere)
 	for nom: String in autres:
 		if _possible(nom):

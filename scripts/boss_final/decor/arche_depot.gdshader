@@ -50,5 +50,5 @@ void fragment() {
 		SPECULAR = 0.8;
 	}
 	ALBEDO = c;
-	EMISSION += veille * c;
+	EMISSION += veille * c * 0.22;
 }

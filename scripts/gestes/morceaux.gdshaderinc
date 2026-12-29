@@ -21,6 +21,7 @@ varying flat vec4 tourne;
 varying flat vec3 teinte_du_morceau;
 varying flat float tombe_depuis;                            // en secondes ; 0 : debout
 varying flat float allume;                                  // de 0 à 1 : il va tomber
+varying flat float contour;                                 // de 0 à 1 : une tranche au contour de ce qui va tomber
 
 vec3 tourner(vec4 q, vec3 v) {
 	return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
@@ -33,6 +34,11 @@ vec4 tour(vec3 axe, float angle) {
 // D'abord b, puis a.
 vec4 enchainer(vec4 a, vec4 b) {
 	return vec4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz));
+}
+
+float annonce_de(float numero) {
+	int i = int(numero + 0.5);
+	return morceaux == 0 ? 0.0 : texelFetch(etat, ivec2(i % LARGE, (i / LARGE) * LIGNES + 2), 0).r;
 }
 
 void placer_le_morceau(inout vec3 point, inout vec3 normale, vec2 qui, mat4 modele, vec3 oeil, out vec4 q, out vec3 teinte, out float temps) {
@@ -106,5 +112,6 @@ void placer_le_morceau(inout vec3 point, inout vec3 normale, vec2 qui, mat4 mode
 	tourne = q_; \
 	teinte_du_morceau = teinte_; \
 	tombe_depuis = temps_; \
-	allume = morceaux == 0 ? 0.0 : texelFetch(etat, ivec2(int(UV2.x + 0.5) % LARGE, (int(UV2.x + 0.5) / LARGE) * LIGNES + 2), 0).r; \
+	allume = annonce_de(UV2.x); \
+	contour = UV.x * annonce_de(UV.y); \
 }

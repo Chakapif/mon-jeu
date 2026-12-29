@@ -43,6 +43,11 @@
 			"cle": "vide.implosion.aspiration"
 		},
 		{
+			"nom": "Chute quand tout se retourne, sans dash (part de la vie)",
+			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
+			"cle": "terrain.reception.part_vie"
+		},
+		{
 			"nom": "Dash qui annule la chute : secondes avant de toucher",
 			"fichier": "scripts/bdd/data/boss_final/sorcier.json",
 			"cle": "terrain.reception.fenetre_s"
