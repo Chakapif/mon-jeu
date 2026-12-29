@@ -210,8 +210,7 @@ func _faire_entrer() -> void:
 		var ennemi: CharacterBody3D = nuit.creer_un_soldat(Vector3(x, -4.0, -7.5), "par la brèche")
 		ennemi.set_physics_process(false)  # les gravats le portent
 		ennemi.rotation.y = 0.0
-		if ennemi.lecteur != null and ennemi.lecteur.has_animation("ennemi/Walking_A"):
-			ennemi.lecteur.play("ennemi/Walking_A")
+		ennemi._jouer(ennemi.anim_poursuite)
 		_montent.append({"ennemi": ennemi, "de": ennemi.position, "par": Vector3(x, 0.75, -1.8), "vers": Vector3(x, 0.1, 3.4), "t": 0.0})
 	elif nuit.porte.est_tombee():
 		nuit.entrer_par_la_porte()
