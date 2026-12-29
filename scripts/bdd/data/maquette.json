@@ -1,0 +1,18 @@
+{
+	"_lisez_moi": "Ce que /poser sait poser (scripts/maquette.gd), carte d'essai. La liste est fermée. Un modèle de plus : une ligne dans « modeles ». « noms » : les autres façons de l'écrire, sans accent. « genre » maison : assemblée avec les pièces de la construction, « cases » de large et de long (une case : 2,67 m), deux nombres impairs égaux ; « meubles » : [scène ou modèle, x, z, angle, échelle] depuis le milieu du plancher, porte vers +z ; un fichier absent est sauté.",
+	"portee_m": 80.0,
+	"_portee_m": "Jusqu'où viser.",
+	"devant_m": 10.0,
+	"_devant_m": "Rien de visé, ou trop près : à cette distance devant le héros.",
+	"denivele_max_m": 2.0,
+	"_denivele_max_m": "Au-delà, le terrain est trop en pente pour une maison.",
+	"posees_max": 20,
+	"modeles": {
+		"maison": {"nom": "une maison", "noms": ["cabane", "maisonnette", "chaumiere"], "genre": "maison", "cases": [3, 3],
+			"meubles": [["res://scenes/coffre_personnel.tscn", -2.4, -2.6, 0, 1.0], ["res://assets/maison/lit.glb", 2.4, -2.0, 0, 1.0]]}
+	},
+	"_depart": "Déjà posé la première fois. Retiré, il ne revient pas. « cle » ne change jamais.",
+	"depart": [
+		{"cle": "maison_sud", "modele": "maison", "x": 26.6, "z": 159.0, "angle": 180}
+	]
+}

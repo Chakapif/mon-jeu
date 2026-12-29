@@ -20,6 +20,7 @@ const PRES := 60.0        # m : les ennemis que donne « etat »
 const MONTRES := 12       # au plus
 const ECART := 2.0        # m entre deux ennemis appelés ensemble
 const BORD := 245.0       # m du centre de la carte
+const NULLE_PART := 99999.0  # x, z ou angle pas donnés
 const LECTURE := {"lecture": true}  # voir commandes_terminal.gd
 const HORS_PARTIE := {"hors_partie": true}
 
@@ -65,6 +66,14 @@ static func declarer(arbre: SceneTree) -> void:
 		"nombre": entier.call("combien", 1, 10, 1)})
 	_ajouter(arbre, "ennemis_retirer", "enlève sans butin les ennemis appelés par ces outils (pour les autres : kill)",
 		_ennemis_retirer)
+	_ajouter(arbre, "poser", "pose un décor sur la carte, gardé d'une partie à l'autre", _poser, {
+		"modele": texte.call("nom dans maquette.json : maison"),
+		"x": _regle("nombre", "en mètres ; sans x ni z : là où le joueur regarde", {"min": -BORD, "max": BORD}, NULLE_PART),
+		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, NULLE_PART),
+		"angle": _regle("nombre", "en degrés, au quart de tour ; sans : la porte vers le joueur", {"min": -360, "max": 360}, NULLE_PART)})
+	for nom in ["poser_retirer", "retirer"]:  # la même : l'une pour la porte, l'autre pour le chat
+		_ajouter(arbre, nom, "retire ce qui a été posé par /poser : celui qu'on regarde, sinon le dernier", _poser_retirer, {
+			"quoi": texte.call("vide, un numéro, ou « tout »", "")}, {"chat": false} if nom == "poser_retirer" else {})
 	_ajouter(arbre, "reglage", "coche ou décoche un réglage du panneau F1 ; la carte se recharge", _reglage, {
 		"cle": texte.call("la clé, telle que « reglages » la donne"),
 		"essai": _regle("booleen", "oui : valeur de la carte d'essai ; non : valeur de la carte de jeu")})
@@ -400,6 +409,28 @@ static func _monde(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 	var refus: String = passage._refus(corps, PassageMonde.mondes()[recus["nom"]])
 	return _oui("En route vers " + recus["nom"]) if passage.partir(corps, recus["nom"]) \
 		else _non("Impossible maintenant : %s" % refus)
+
+
+# --- Le décor --------------------------------------------------------------------
+
+static func _poser(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var maquette := arbre.get_first_node_in_group("maquette")
+	if maquette == null:
+		return _non("On ne pose rien sur cette carte")
+	if (recus["x"] == NULLE_PART) != (recus["z"] == NULLE_PART):
+		return _non("Il faut x et z, ou aucun des deux")
+	var point: Vector3 = maquette.vise()["point"] if recus["x"] == NULLE_PART else Vector3(recus["x"], 0.0, recus["z"])
+	var angle: float = maquette.angle_vers_le_joueur(point) if recus["angle"] == NULLE_PART else recus["angle"]
+	var fait: Dictionary = maquette.poser(recus["modele"], point, angle, "une commande")
+	return Commandes.reponse(fait["ok"], fait["texte"], {"numero": fait["id"], "posees": maquette.posees})
+
+
+static func _poser_retirer(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var maquette := arbre.get_first_node_in_group("maquette")
+	if maquette == null:
+		return _non("On ne pose rien sur cette carte")
+	var fait: Dictionary = maquette.retirer(recus["quoi"], maquette.vise()["corps"], "une commande")
+	return Commandes.reponse(fait["ok"], fait["texte"], {"posees": maquette.posees})
 
 
 # --- Les ennemis -------------------------------------------------------------------
