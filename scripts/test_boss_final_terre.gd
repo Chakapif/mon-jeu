@@ -1381,12 +1381,12 @@ func _tester_les_reponses() -> void:
 				else:
 					_combat.lancer("dash"))
 		_verifier(_coups.size() == 1, "l'onde ne s'évite pas d'un %s : elle se pare" % geste)
-	# Elle ne touche qu'au passage : la vie part quand le mur est sur lui.
+	# Elle ne touche qu'au passage : la vie part quand la vague est sur lui.
 	var salle: Node3D = await _seul_au_coeur(15.0)
 	var onde: Node3D = salle.lancer("onde")
 	await _attendre(func() -> bool: return not _coups.is_empty(), 5.0)
-	_verifier(absf(onde.front - onde.distance_de(_joueur)) < 0.3 and onde._murs[0].visible,
-		"l'onde touche quand le mur est sur lui, pas avant (à %.1f m du cœur, mur à %.1f m)" % [onde.distance_de(_joueur), onde.front])
+	_verifier(absf(onde.front - onde.distance_de(_joueur)) < 0.3 and onde._vague.visible,
+		"l'onde touche quand la vague est sur lui, pas avant (à %.1f m du cœur, vague à %.1f m)" % [onde.distance_de(_joueur), onde.front])
 	# Jaune veut dire parer : le cœur ne l'est qu'avant l'onde, jamais avant le jet.
 	for quoi: String in ["onde", "jet"]:
 		salle = await _seul_au_coeur(10.0)
