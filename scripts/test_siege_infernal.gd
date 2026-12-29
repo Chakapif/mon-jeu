@@ -244,7 +244,7 @@ func _tester_trop_long() -> void:
 	var lui: CharacterBody3D = _infernaux()[0]
 	await _images(70)
 	_verifier(_siege._ouvreur.vises().is_empty(), "devant la grande porte : il garde la porte")
-	var est: Dictionary = _siege._ouvreur._mesurer("Mur_Est_2", _chateau.murs["Mur_Est_2"], 1, Vector3.ZERO, Vector3.ZERO)
+	var est: Dictionary = _siege._ouvreur._mesurer("Mur_Est_2", _chateau.murs["Mur_Est_2"], 1)
 	lui.global_position = Navigation.pour(lui).au_plus_pres(est["place"] + (est["place"] - est["derriere"]).normalized() * 6.0) + Vector3.UP * 0.1
 	lui.reset_physics_interpolation()
 	var choisi := await _attendre(func() -> bool: return not _siege._ouvreur.vises().is_empty(), 10.0)

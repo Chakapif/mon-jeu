@@ -307,7 +307,7 @@ func _preparer(ennemi: CharacterBody3D, id: String, special: Dictionary, groupe:
 	if role.get("vise", "coffre") == "coffre":
 		Mission.donner(ennemi, _cible, role).suivante = _retour_au_coffre
 		if role.get("ouvre_les_murs", false):
-			ennemi.set_meta("ouvre_un_mur", groupe.get("ouvre_un_mur", false))
+			ennemi.set_meta("ouvre", groupe)
 	else:
 		ennemi.distance_detection = 10000.0
 		ennemi.rejoindre(0.0)
@@ -346,10 +346,10 @@ func _debloquer() -> void:
 # Un infernal garde le chemin des portes tant qu'il vaut mieux qu'un mur à abattre.
 func _ouvrir_des_murs() -> void:
 	for ennemi: Node in _vivants:
-		if not ennemi.has_meta("ouvre_un_mur") or ennemi.marche == null or ennemi.marche.cible != _cible \
+		if not ennemi.has_meta("ouvre") or ennemi.marche == null or ennemi.marche.cible != _cible \
 				or ennemi.marche.en_poursuite():
 			continue
-		var choix := _ouvreur.choisir(ennemi, _cible.global_position, ennemi.get_meta("ouvre_un_mur"))
+		var choix := _ouvreur.choisir(ennemi, _cible.global_position, ennemi.get_meta("ouvre"))
 		if choix.is_empty():
 			continue
 		ennemi.marche.viser(choix["cible"])
@@ -358,9 +358,9 @@ func _ouvrir_des_murs() -> void:
 		chateau.cloche.sonner()
 
 
-# « Mur_Nord_1 » : « du nord ».
+# « Mur_Nord_1 » : « du nord ». Celui de la grande tour : « Mur_Tour ».
 static func _cote_du_mur(nom: String) -> String:
-	return {"Nord": "du nord", "Sud": "du sud", "Est": "de l'est", "Ouest": "de l'ouest"}.get(nom.get_slice("_", 1), "")
+	return {"Nord": "du nord", "Sud": "du sud", "Est": "de l'est", "Ouest": "de l'ouest", "Tour": "de la grande tour"}.get(nom.get_slice("_", 1), "")
 
 
 func _finir_la_vague() -> void:
