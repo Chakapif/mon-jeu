@@ -155,9 +155,14 @@ func basculer() -> bool:
 	return true
 
 
-## Un ennemi arrêté par la porte la pousse (ennemi.gd). Faux si elle ne se force pas.
+## Un ennemi arrêté par la porte la pousse (ennemi.gd). Faux si elle ne se force pas. Dans une
+## maison qui se casse, il s'en prend à la pièce qui la porte (piece_de_maison.gd).
 func forcer(delta: float, ennemi: Node3D) -> bool:
-	if not a_forcer or ouverte:
+	if ouverte:
+		return false
+	if get_parent().has_method("forcer"):
+		return get_parent().forcer(delta, ennemi)
+	if not a_forcer:
 		return false
 	_forcee += delta
 	if _forcee >= resistance_s and basculer():
@@ -179,12 +184,6 @@ func _finir() -> void:
 			battant.rotation.y = _angle(battant)
 		bascule.emit()
 	_forme.disabled = ouverte
-
-
-## Fermée, elle arrête un ennemi. Dans une maison qui se casse, il s'en prend à la pièce
-## qui la porte (piece_de_maison.gd) ; ailleurs, il ne peut rien.
-func forcer(delta: float, ennemi: Node3D) -> bool:
-	return get_parent().has_method("forcer") and get_parent().forcer(delta, ennemi)
 
 
 func _sur_le_seuil() -> bool:
