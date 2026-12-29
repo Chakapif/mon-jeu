@@ -10,7 +10,7 @@ uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform sampler2D ecran : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D profond : hint_depth_texture, repeat_disable, filter_nearest;
 
-const int PAS = 12;
+const int PAS = 9;
 const float PEAU = 0.965;  // où courent les fils, en part du rayon : juste sous le bord
 
 varying vec3 dessus;
@@ -22,13 +22,19 @@ void vertex() {
 }
 
 // L'encre en ce point : l'eau tourne d'autant plus vite qu'on est près du milieu.
-float encre(vec3 p, out float fin) {
+float encre(vec3 p, out float fin, out vec3 q) {
 	float r = length(p);
-	vec3 q = tourner(p, -cours * 0.7 - (1.0 - r) * (0.7 + 1.3 * part));
+	q = tourner(p, -cours * 0.7 - (1.0 - r) * (0.7 + 1.3 * part));
 	q += (textureLod(bruit, q.yz * 0.5 + vec2(0.3, 0.0), 1.0).r - 0.5) * 0.7;  // sans quoi elle file en bandes
-	float gros = textureLod(bruit, q.xz * 0.42 + q.y * vec2(0.23, -0.40) + 0.1, 1.0).r;
 	fin = textureLod(bruit, q.xy * 0.62 + q.z * vec2(0.41, 0.17) - vec2(0.0, cours * 0.05), 0.0).b;
-	return gros * 0.75 + fin * 0.35 - 0.12 * r;
+	return textureLod(bruit, q.xz * 0.42 + q.y * vec2(0.23, -0.40) + 0.1, 1.0).r * 0.75 + fin * 0.35 - 0.12 * r;
+}
+
+// La même, un peu plus haut, pour l'ombre : les grosses volutes suffisent, et ce qui tord
+// l'eau n'a presque pas changé.
+float encre_au_dessus(vec3 q, float r, float fin) {
+	q.y += 0.16;
+	return textureLod(bruit, q.xz * 0.42 + q.y * vec2(0.23, -0.40) + 0.1, 1.0).r * 0.75 + fin * 0.35 - 0.12 * r;
 }
 
 // Une nappe de bruit posée sur la boule par ses trois côtés.
@@ -91,17 +97,23 @@ void fragment() {
 			for (int i = 0; i < PAS; i++) {
 				vec3 p = oeil + va * (entre + pas * (float(i) + grain));
 				float fin;
-				float n = encre(p, fin);
+				vec3 q;
+				float n = encre(p, fin, q);
 				// Le bord s'effiloche, mais ne sort jamais de la boule.
 				float dense = smoothstep(seuil, seuil + 0.20, n) * (1.0 - smoothstep(0.68, 0.97, length(p) + (0.5 - fin) * 0.3));
 				plie += (vec2(n, fin) - 0.5) * pas;
+				if (dense < 0.002) {
+					continue;
+				}
 				// La lumière vient d'en haut : le dessous de chaque volute est noir.
-				float plus_haut;
-				float ombre = clamp(n - encre(p + vec3(0.05, 0.16, 0.0), plus_haut) + 0.10, 0.0, 0.35);
+				float ombre = clamp(n - encre_au_dessus(q, length(p + vec3(0.05, 0.16, 0.0)), fin) + 0.10, 0.0, 0.35);
 				vec3 eau = mix(vec3(0.003, 0.009, 0.014), vec3(0.10, 0.21, 0.24), pow(ombre * 2.6, 1.4));
 				float prend = 1.0 - exp(-dense * pas * mix(3.0, 9.0, part));
 				recu += eau * (geste == 0 ? 1.8 : 1.0) * prend * passe;
 				passe *= 1.0 - prend;
+				if (passe < 0.02) {
+					break;  // plus rien ne se voit derrière
+				}
 			}
 		}
 		// Les fils passent devant et derrière lui : c'est ce qui donne son volume à la boule.
