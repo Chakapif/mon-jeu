@@ -244,7 +244,8 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 - 80 au total (165 sur Jeanzantest) : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).
 - Ils n'existent dans la scène que près du joueur (`bulle_ennemis.gd`, rayons dans `bulle_monde.gd`).
 - Ils contournent les obstacles (`navigation_ennemis.gd`, carte calculée à chaque lancement ; l'eau n'en est pas un), rentrent à leur poste s'ils s'en éloignent trop, et réapparaissent après leur mort.
-- Éléphant (système `elephant_chemin_commun`, réservé à la carte d'essai) : sa route est celle de tous les ennemis (`route_ennemi.gd`) ; éteint, il la refait quatre fois par seconde.
+- Éléphant (système `elephant_chemin_commun`, réservé à la carte d'essai) : sa route est celle de tous les ennemis (`route_ennemi.gd`) ; éteint, il la refait quatre fois par seconde. Là où elle s'arrête, il fonce tout droit et charge ce qui l'arrête, sauf l'eau et le vide.
+- L'éléphant détruit le décor (système `elephant_demolit`, réservé à la carte d'essai, `demolisseur.gd`, réglages `elephant_demolit.json`) : il couche les arbres sur son passage par `bucheron.gd` (`renverser()`), sans bois, avec la même repousse ; la carte des chemins s'ouvre derrière lui en une fois (`ouvrir_ensemble()`). Journal : `[elephant] 4 arbre(s) couché(s) sur son passage`.
 - Sur la carte d'essai (système `chemins_ennemis`, `route_ennemi.gd`) : route refaite seulement si le joueur a bougé, devancée quand il court, et abandonnée quand aucune ne mène à lui (tour, toit, rocher haut). `outils/balayer_chemins.gd` dit où ils se coincent : à relancer après un changement de décor.
 
 ### Sons
