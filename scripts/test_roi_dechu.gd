@@ -29,6 +29,7 @@ func _lancer() -> void:
 	await _ses_gestes()
 	await _ses_pas()
 	await _hors_de_vue()
+	await _les_vraies_cartes()
 	Catalogue.choisir_reglages("")
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -151,3 +152,26 @@ func _hors_de_vue() -> void:
 	await _attendre(0.5)
 	_verifier(is_instance_valid(sorcier), "sans ses lumières et à l'arrêt : aucune erreur")
 	coin.free()
+
+
+# Les trois cartes ouvertes pour de vrai, l'une après l'autre dans le même jeu, en passant par
+# la carte d'essai. Chacune demande son sorcier comme le font le lac et les îles.
+func _les_vraies_cartes() -> void:
+	print("\n-- D'une vraie carte à l'autre --")
+	_monde.queue_free()
+	for carte: String in ["essai", "jeanzantest", "essai", "jeu"]:
+		var scene: String = Cartes.CARTES[carte]["scene"]
+		change_scene_to_file(scene)
+		for i in 900:
+			await process_frame
+			if current_scene != null and current_scene.scene_file_path == scene and current_scene.is_node_ready():
+				break
+		await _attendre(0.5)
+		var voulu := carte == "essai"
+		var sorcier := Sorcier.creer()
+		current_scene.add_child(sorcier)
+		await _attendre(0.1)
+		_verifier((sorcier is Roi) == voulu, "%s ouverte : %s" % [carte, "le roi déchu" if sorcier is Roi else "l'ancien sorcier"])
+		sorcier.free()
+		var deja_la := current_scene.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Roi)
+		_verifier(voulu or deja_la.is_empty(), "%s : aucun roi déchu préparé d'avance là où il ne vient pas" % carte)
