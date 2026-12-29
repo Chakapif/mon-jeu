@@ -285,6 +285,7 @@ func _controler_la_jauge() -> void:
 	var pouvoirs: Node = _corps.get_node("CombatJoueur").pouvoirs
 	_corps.global_position = PLAINE
 	_joueur.personnage.equipement.equiper_objet("torse", "cape_elfe")
+	_joueur.personnage.equipement.equiper_objet("arme", "arc")  # une dague se charge dans la foule, pas par les dégâts
 	await _images(5)
 	var gains := []
 	for niveau in [1, 20]:
