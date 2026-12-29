@@ -20,10 +20,13 @@ const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const ROCHE := preload("res://assets/matieres/roche.webp")
 const TERRE := preload("res://assets/matieres/terre.webp")
 const PAR_GRAIN := 16
+const PLEIN_JOUR := 1.2     # le soleil des cartes, quand rien ne l'assombrit
+const NUIT_NOIRE := 0.12
 const TOUJOURS := 100000.0  # secondes : jusqu'à ce qu'on l'éteigne
 
 static var _carre: QuadMesh
 static var _cailloux := {}
+static var _soleil: DirectionalLight3D
 
 
 ## Ajoute un grain. [param z] : chute (m/s²), frein, tour (rad/s, ou angle d'un pic).
@@ -44,10 +47,25 @@ static func nuee(parent: Node3D, shader: Shader, forme: Mesh, grains: PackedFloa
 	var noeud := MultiMeshInstance3D.new()
 	noeud.multimesh = nuage
 	noeud.material_override = matiere(shader, reglages)
+	if shader == FUMEE:
+		noeud.material_override.set_shader_parameter("jour", jour(parent))
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	noeud.custom_aabb = AABB(Vector3(-40, -8, -40), Vector3(80, 30, 80))
 	parent.add_child(noeud)
 	return noeud
+
+
+## La clarté du moment, de NUIT_NOIRE à 1. La fumée ne reçoit pas la lumière : sans cela, la
+## poussière luit la nuit.
+static func jour(noeud: Node) -> float:
+	if not is_instance_valid(_soleil) or not _soleil.is_inside_tree():
+		_soleil = null
+		var carte := noeud.get_tree().current_scene if noeud.is_inside_tree() else null
+		if carte != null:
+			for lampe: DirectionalLight3D in carte.find_children("*", "DirectionalLight3D", true, false):
+				_soleil = lampe
+				break
+	return 1.0 if _soleil == null else clampf(_soleil.light_energy / PLEIN_JOUR, NUIT_NOIRE, 1.0)
 
 
 static func matiere(shader: Shader, reglages := {}) -> ShaderMaterial:

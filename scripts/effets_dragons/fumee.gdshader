@@ -11,6 +11,8 @@ uniform vec3 lueur : source_color = vec3(1.0, 0.36, 0.09);
 uniform float braise = 0.0;
 uniform float opacite = 0.7;
 uniform float lumiere = 1.5;
+uniform float jour = 1.0;    // la nuit, seule la braise l'éclaire (nuees.gd)
+uniform float pres_m = 3.5;  // plus près de la caméra que cela, elle s'efface
 uniform vec3 vent = vec3(0.4, 0.0, 0.2);
 
 varying float vie;
@@ -30,7 +32,7 @@ void vertex() {
 	float angle = tirage * TAU + MODEL_MATRIX[2].z * t;
 	coin = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle))) * VERTEX.xy;
 	vec3 vue = (VIEW_MATRIX * vec4(ou, 1.0)).xyz;
-	voile = smoothstep(0.9, 3.5, -vue.z);  // tout contre la caméra, elle s'efface
+	voile = smoothstep(pres_m * 0.25, pres_m, -vue.z);
 	float rapproche = clamp(1.0 - grand * 0.3 / max(-vue.z, 0.1), 0.4, 1.0);  // le sol ne la tranche plus
 	VERTEX = (vue + vec3(coin * grand, 0.0)) * rapproche;
 	image = abs(mod(tirage * 126.0 + t * 13.0, 126.0) - 63.0);
@@ -51,7 +53,7 @@ void fragment() {
 	float a = smoothstep(troue, troue + 0.5, plein) * opacite * voile;
 	a *= smoothstep(0.0, 0.08, vie) * (1.0 - smoothstep(0.45, 1.0, vie));
 	float clarte = clamp(0.42 + coin.y * 0.8 + (t.r - 0.45) * 0.9 + (n - 0.45) * 1.1, 0.0, 1.0);
-	ALBEDO = teinte * mix(0.35, 1.3, clarte) * lumiere;
+	ALBEDO = teinte * mix(0.35, 1.3, clarte) * lumiere * jour;
 	ALBEDO += lueur * braise * exp(-vie * 5.0) * smoothstep(0.25, 0.7, n) * (1.0 - clarte) * 2.2;
 	ALPHA = clamp(a, 0.0, 1.0);
 }
