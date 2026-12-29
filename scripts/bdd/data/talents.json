@@ -11,7 +11,8 @@
 		{"id": "tous", "nom": "Pour tous"},
 		{"id": "guerrier", "nom": "Chevalier", "tenue": "cuirasse"},
 		{"id": "elfe", "nom": "Elfe", "tenue": "cape_elfe"},
-		{"id": "mage", "nom": "Magicien", "tenue": "robe_magicien"}
+		{"id": "mage", "nom": "Magicien", "tenue": "robe_magicien"},
+		{"id": "sicaire", "nom": "Sicaire"}
 	],
 	"talents": [
 		{"id": "lancer_poignards", "branche": "tous", "palier": 1, "nom": "Lancer de poignards", "effet": "Un poignard à 20 m, même en courant", "icone": "res://assets/icones/capacites/lancer_poignards.svg", "debloque": "lancer_poignards"},
@@ -53,6 +54,14 @@
 		{"id": "pas_de_cote", "branche": "mage", "palier": 5, "nom": "Pas de côté", "effet": "Rappuie avant 3 s sur la téléportation : tu reviens d'où tu es parti", "icone": "res://assets/icones/talents/pas_de_cote.svg", "permet": "retour"},
 		{"id": "econome", "branche": "mage", "palier": 5, "nom": "Économe", "effet": "{n} % de mana par sort", "icone": "res://assets/icones/talents/econome.svg", "rangs": 4, "agit_sur": ["*.cout_mana"], "multiplie": 0.92},
 		{"id": "pluie_meteores", "branche": "mage", "palier": 6, "nom": "Pluie de météores", "effet": "S'écrase dans un cercle devant lui", "icone": "res://assets/icones/talents/pluie_de_meteores.svg", "pret": false},
-		{"id": "ciel_en_feu", "branche": "mage", "palier": 6, "nom": "Ciel en feu", "effet": "Un météore de plus par rang", "icone": "res://assets/icones/talents/ciel_en_feu.svg", "rangs": 4, "pret": false}
+		{"id": "ciel_en_feu", "branche": "mage", "palier": 6, "nom": "Ciel en feu", "effet": "Un météore de plus par rang", "icone": "res://assets/icones/talents/ciel_en_feu.svg", "rangs": 4, "pret": false},
+		{"id": "piqure", "branche": "sicaire", "palier": 1, "nom": "Piqûre", "effet": "Un coup sec qui ouvre une plaie ; deux dans le dos, et un peu de mana rendue", "icone": "res://assets/icones/classes/piqure.svg", "debloque": "piqure"},
+		{"id": "lame_fine", "branche": "sicaire", "palier": 1, "nom": "Lame fine", "effet": "+{n} % de dégâts de la Piqûre", "icone": "res://assets/icones/classes/piqure.svg", "rangs": 4, "agit_sur": ["piqure.degats"], "multiplie": 1.1},
+		{"id": "rouvrir_plaies", "branche": "sicaire", "palier": 2, "nom": "Rouvrir les plaies", "effet": "Dépense toutes les plaies de ta cible d'un coup ; plus fort dans le dos", "icone": "res://assets/icones/classes/rouvrir_plaies.svg", "debloque": "rouvrir_plaies"},
+		{"id": "plaies_profondes", "branche": "sicaire", "palier": 2, "nom": "Plaies profondes", "effet": "+{n} % de dégâts quand les plaies se rouvrent", "icone": "res://assets/icones/classes/plaie.svg", "rangs": 4, "agit_sur": ["rouvrir_plaies.degats"], "multiplie": 1.1},
+		{"id": "volte", "branche": "sicaire", "palier": 3, "nom": "Volte", "effet": "Passe derrière ta cible, à 14 m au plus ; en courant ailleurs, une esquive", "icone": "res://assets/icones/classes/volte.svg", "debloque": "volte"},
+		{"id": "pas_vif", "branche": "sicaire", "palier": 3, "nom": "Pas vif", "effet": "{n} % d'attente entre deux voltes", "icone": "res://assets/icones/talents/main_rapide.svg", "rangs": 4, "agit_sur": ["volte.delai_recharge"], "multiplie": 0.92},
+		{"id": "detourner", "branche": "sicaire", "palier": 4, "nom": "Détourner", "effet": "Pare tout pendant 0,8 s ; un coup paré rend de la mana, et la volte", "icone": "res://assets/icones/classes/detourner.svg", "debloque": "detourner"},
+		{"id": "main_sure", "branche": "sicaire", "palier": 4, "nom": "Main sûre", "effet": "Garde de Détourner : {n} s de plus", "icone": "res://assets/icones/classes/detourner.svg", "rangs": 4, "agit_sur": ["detourner.duree_blocage"], "ajoute": 0.1}
 	]
 }

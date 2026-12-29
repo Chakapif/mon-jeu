@@ -23,6 +23,7 @@ signal ejecte
 signal courant_pris(branche: int)
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const CombatsDynamiques := preload("res://scripts/combats_dynamiques.gd")
 const CLIP := "vol/Jump_Idle"
 
 var joueur: CharacterBody3D
@@ -172,7 +173,7 @@ func montrer_bulle(oui: bool) -> void:
 
 
 func _sur_capacite(capacite: Dictionary) -> void:
-	if capacite.get("effet", "") != "dash":
+	if not capacite.get("effet", "") in CombatsDynamiques.ESQUIVES:
 		return
 	_dash = float(reglages["dash_s"])
 	var voulu := _lire_volant()

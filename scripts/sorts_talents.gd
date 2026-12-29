@@ -34,6 +34,7 @@ signal soigne
 const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const Sicaire := preload("res://scripts/sicaire.gd")
 const Talents := preload("res://scripts/talents.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
@@ -69,6 +70,8 @@ const ENTRE_DEUX_SIGNES := 10
 
 ## Les sorts « frapper au bon moment » (frappes_talents.gd).
 var frappes: Node
+## La branche du Sicaire (sicaire.gd).
+var sicaire: Node
 var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
@@ -105,6 +108,9 @@ func _ready() -> void:
 	frappes = Frappes.new()
 	frappes.name = "Frappes"
 	add_child(frappes)
+	sicaire = Sicaire.new()
+	sicaire.name = "Sicaire"
+	add_child(sicaire)
 	if Talents.toutes_les_branches():
 		var talents: RefCounted = _donnees.talents
 		get_node("/root/Debug").noter("talents", "toutes les branches agissent, quelle que soit la tenue : %s" % ", ".join(
@@ -125,6 +131,9 @@ func refus(capacite: Dictionary) -> String:
 	var sans_l_arme: String = frappes.refus(capacite)
 	if sans_l_arme != "":
 		return sans_l_arme
+	var du_sicaire: String = sicaire.refus(capacite)
+	if du_sicaire != "":
+		return du_sicaire
 	match capacite["effet"]:
 		"charge":
 			if _porte():
@@ -157,13 +166,13 @@ func appliquer(capacite: Dictionary) -> bool:
 		"soin":
 			_soigner(capacite)
 		_:
-			return frappes.appliquer(capacite)
+			return frappes.appliquer(capacite) or sicaire.appliquer(capacite)
 	return true
 
 
 ## Vrai si ce sort coupe un geste ou une préparation, comme le bouclier levé.
 func urgent(capacite: Dictionary) -> bool:
-	return capacite["effet"] == "bulle"
+	return capacite["effet"] in ["bulle", "volte"]
 
 
 func protege() -> bool:
@@ -218,6 +227,7 @@ func finir_la_charge() -> void:
 func interrompre() -> void:
 	finir_la_charge()
 	frappes.finir_le_tourbillon()
+	sicaire.arreter()
 
 
 ## Mort ou carte quittée : plus rien ne reste en cours.

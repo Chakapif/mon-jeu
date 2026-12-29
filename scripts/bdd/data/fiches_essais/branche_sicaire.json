@@ -1,0 +1,19 @@
+{
+	"id": "branche_sicaire",
+	"nom": "La branche du Sicaire",
+	"description": "Une branche de plus dans l'arbre de talents, à mélanger avec les autres. Piqûre ouvre des plaies sur l'ennemi, cinq au plus, montrées sous sa vie. Rouvrir les plaies les dépense toutes d'un coup, plus fort dans le dos. Volte fait passer derrière l'ennemi, le héros et la caméra tournés vers lui ; en courant ailleurs, c'est une esquive. Détourner pare tout pendant un court instant ; un coup paré rend de la mana et la volte. Tout coûte de la mana, comme les autres sorts.",
+	"ou": "Partout sur la carte d'essai ; onglet « Sicaire » de la fenêtre des talents (N).",
+	"lieu": null,
+	"comment": "Mettre des points dans l'onglet Sicaire : Piqûre et Rouvrir les plaies d'abord. Arme de corps à corps en main, clic droit sur un squelette, Volte pour passer derrière, Piqûre plusieurs fois, puis Rouvrir les plaies quand les cinq gouttes sont pleines.",
+	"trace": "\\[sicaire\\]",
+	"reglages": [
+		{"nom": "Plaies au plus sur un ennemi", "fichier": "scripts/bdd/data/sicaire.json", "cle": "plaies_max"},
+		{"nom": "Mana rendue par un coup détourné", "fichier": "scripts/bdd/data/sicaire.json", "cle": "parade_rend"},
+		{"nom": "Après la volte, le héros et la caméra se tournent vers l'ennemi", "fichier": "scripts/bdd/data/sicaire.json", "cle": "se_retourne"}
+	],
+	"etat": "jouable",
+	"issue": 530,
+	"passer_au_jeu": "Il n'y passe pas : la branche fait partie de l'arbre de talents, qui reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).",
+	"noeud": "",
+	"systeme": "arbre_talents"
+}

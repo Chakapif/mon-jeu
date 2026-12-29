@@ -102,7 +102,7 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const SortsTalents := preload("res://scripts/sorts_talents.gd")
 ## Ce qui déplace le héros : possible bouclier levé, coupe une incantation, et
 ## interdit en vol.
-const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond"]
+const DEPLACEMENTS := ["dash", "charge", "teleportation", "bond", "volte"]
 ## Avec les styles, ces effets-là partent toujours : ils coupent une préparation, et un
 ## coup déjà payé porte juste avant eux. Le lever de bouclier a sa propre règle.
 const URGENTS := ["charge", "teleportation", "bond", "esquive", "bulle", "tourbillon", "souffle"]
@@ -451,6 +451,8 @@ func bloque_le_coup() -> bool:
 	if sons != null:
 		sons.jouer("blocage", point)
 	get_node("/root/Debug").noter_parade()
+	if sorts_talents != null:
+		sorts_talents.sicaire.coup_pare(_blocage if bouclier_leve() else {})
 	return true
 
 
@@ -742,14 +744,16 @@ func geler(id: String, duree: float) -> void:
 	_signaler_recharge(id)
 
 
-## Vrai pendant le dash.
+## Vrai pendant le dash, ou la volte du Sicaire.
 func dashe() -> bool:
-	return _dash_restant > 0.0
+	return _dash_restant > 0.0 or sorts_talents != null and sorts_talents.sicaire.deplace()
 
 
 ## Le dash s'arrête là, sans toucher au bouclier ni au reste.
 func arreter_le_dash() -> void:
 	_dash_restant = 0.0
+	if sorts_talents != null:
+		sorts_talents.sicaire.arreter()
 
 
 ## Annule l'action en cours : effet pas encore parti et dash.
@@ -852,6 +856,8 @@ func _en_vol_de_combat() -> bool:
 ## Vitesse horizontale que la capacité en cours impose au joueur pendant
 ## cette image (Vector3.ZERO : aucune). Appelée par player.gd.
 func vitesse_imposee(delta: float) -> Vector3:
+	if sorts_talents != null and sorts_talents.sicaire.deplace():
+		return sorts_talents.sicaire.vitesse(delta)
 	if _dash_restant <= 0.0:
 		return Vector3.ZERO
 	# La dernière image est raccourcie, pour parcourir exactement la distance.
@@ -930,11 +936,15 @@ func _appliquer_effet() -> void:
 
 func _frapper(cible: Node3D) -> void:
 	var degats := _degats("degats")
+	if sorts_talents != null:
+		degats = sorts_talents.sicaire.force(_en_cours, cible, degats)
 	var ecart := _joueur.global_position.distance_to(cible.global_position)
 	get_node("/root/Debug").annoncer_coup(_en_cours.get("id", ""))
 	if _en_cours.get("acheve", false):  # mise_a_mort.gd : il n'y survit pas
 		degats = maxi(degats, cible.personnage.obtenir_pv())
 	var donnes := CoupDonne.porter(cible, degats)
+	if sorts_talents != null:
+		sorts_talents.sicaire.apres_le_coup(_en_cours, cible)
 	Controles.appliquer(cible, _en_cours, cible.global_position - _joueur.global_position)
 	var touches: Array = [[cible, donnes, ecart]] \
 		+ Projectile.autour(_joueur.get_parent(), cible, _en_cours.get(RegleDegats.TOUCHE_1, 0.0), degats)
