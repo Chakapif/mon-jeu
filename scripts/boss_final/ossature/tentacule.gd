@@ -80,6 +80,8 @@ class Plieur extends SkeletonModifier3D:
 			sens.append((vers * points[mini(i + 1, os.size() - 1)] - vers * points[maxi(i - 1, 0)]).normalized())
 		# Le repère suit la courbe sans se tordre, à partir de celui du premier os.
 		var tourne := Quaternion.IDENTITY
+		var parent := squelette.get_bone_parent(os[0])
+		var avant := squelette.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
 		for i in os.size():
 			var de := mini(i, os.size() - 2)
 			var axe := (repos[de + 1].origin - repos[de].origin).normalized()
@@ -95,8 +97,16 @@ class Plieur extends SkeletonModifier3D:
 			var long := (repos[i].basis.inverse() * axe).abs()
 			var taille := Vector3.ONE * grosseurs[i]
 			taille[long.max_axis_index()] = lerpf(grosseurs[i], etire, smoothstep(0.93, 0.99, droite))
-			squelette.set_bone_global_pose(os[i], Transform3D(
-				Basis(tourne) * repos[i].basis * Basis.from_scale(taille), vers * points[i]))
+			# La pose par rapport à l'os d'avant. set_bone_global_pose() la calcule aussi, mais
+			# perd en précision après un os étiré, et Godot écrit une erreur par os et par image.
+			var ici := avant.affine_inverse() * Transform3D(
+				Basis(tourne) * repos[i].basis * Basis.from_scale(taille), vers * points[i])
+			var tour := ici.basis.orthonormalized().orthonormalized().get_rotation_quaternion()
+			var grandeur := ici.basis.get_scale()
+			squelette.set_bone_pose_position(os[i], ici.origin)
+			squelette.set_bone_pose_rotation(os[i], tour)
+			squelette.set_bone_pose_scale(os[i], grandeur)
+			avant *= Transform3D(Basis(tour) * Basis.from_scale(grandeur), ici.origin)
 
 
 ## Là où elle se dresse et d'où elle s'abat.
