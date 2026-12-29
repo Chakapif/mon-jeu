@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;
-// L'onde de choc : une vague de poussière sombre à la crête blanche. Le maillage
+// L'onde de choc : un mur de poussière arrachée, à la crête claire et déchirée. Le maillage
 // (onde_dessin.gd) est un anneau de rayon 1 ; tout le mouvement est ici.
 //   VERTEX  direction du secteur (x, z) et hauteur dans la vague (y, de 0 à 1)
 //   UV      x : recul derrière le front, en mètres ; y : place dans le profil
@@ -9,8 +9,8 @@ render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_always;
 uniform float front = 0.0;
 uniform float vitesse = 14.0;
 uniform float hauteur = 6.0;
-uniform vec4 corps : source_color = vec4(0.14, 0.17, 0.30, 1.0);
-uniform vec4 crete : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform vec4 corps : source_color = vec4(0.27, 0.26, 0.23, 1.0);
+uniform vec4 crete : source_color = vec4(0.80, 0.79, 0.74, 1.0);
 
 varying float v_haut;
 varying float v_recul;
@@ -46,7 +46,7 @@ void fragment() {
 	float remous = bruit(vec2(v_angle * 46.0, v_haut * 3.0 - TIME * 7.0));
 	float filets = smoothstep(0.6, 0.85, bruit(vec2(v_angle * 120.0, v_haut * 2.0 + v_recul * 0.4 - TIME * 9.0)));
 	float ecume = smoothstep(0.72, 0.98, v_haut + remous * 0.3);
-	// Le pied, devant : un trait blanc au sol, on voit où elle est.
+	// Le pied, devant : un trait clair au sol, on voit où elle est.
 	float pied = step(0.0, v_recul - 0.02) * (1.0 - step(0.05, v_haut));
 	ALBEDO = mix(corps.rgb, crete.rgb, clamp(max(ecume, pied) + 0.45 * filets, 0.0, 1.0));
 	float traine = smoothstep(-8.0, -1.5, v_recul);
