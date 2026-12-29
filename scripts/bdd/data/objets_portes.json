@@ -16,5 +16,10 @@
 		"nom": "la couronne", "lancer_m": 9.0, "vers_la_cible": false,
 		"main": {"position": [0.0, 0.06, 0.0], "rotation_degres": [70.0, 0.0, 0.0]},
 		"pose": {"hauteur_m": 0.03, "rotation_degres": [0.0, 0.0, 0.0]}
+	},
+	"torche": {
+		"nom": "la torche", "lancer_m": 11.0, "vers_la_cible": true,
+		"main": {"position": [0.0, 0.05, 0.0], "rotation_degres": [0.0, 0.0, 0.0]},
+		"pose": {"hauteur_m": 0.1, "rotation_degres": [0.0, 0.0, 78.0]}
 	}
 }
