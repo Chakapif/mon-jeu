@@ -109,7 +109,7 @@ func mener(delta: float) -> bool:
 				if _derniere == "salve":
 					_cracher()
 				else:
-					_annoncer_la_charge()
+					_annoncer()
 		Pas.ANNONCE:
 			_allumer(_temps / reglage("annonce_s"))
 			if _temps >= reglage("annonce_s"):
@@ -304,7 +304,7 @@ func _reculer() -> void:
 
 
 # Le trajet est fixé ici : il ne tournera plus. Des braises tombent sur toute sa longueur.
-func _annoncer_la_charge() -> void:
+func _annoncer() -> void:
 	pas = Pas.ANNONCE
 	_temps = 0.0
 	var but: Vector3 = duel.joueur.global_position + Vector3.UP
