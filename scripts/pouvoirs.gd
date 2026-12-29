@@ -23,7 +23,6 @@ signal instantanee_change(prete: bool)
 
 const ArriveeTeleportation := preload("res://scripts/arrivee_teleportation.gd")
 const Calques := preload("res://scripts/calques.gd")
-const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
 const Effets := preload("res://scripts/effets_sorts.gd")
@@ -37,6 +36,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
 const Tourbillon := preload("res://scripts/tourbillon.gd")
 const Ultimes := preload("res://scripts/ultimes.gd")
+const ViseeDeZone := preload("res://scripts/visee_de_zone.gd")
 const BOULE := "boule_de_feu"
 ## La hache part et revient à hauteur de poitrine.
 const HAUTEUR := Vector3(0.0, 1.1, 0.0)
@@ -260,13 +260,7 @@ func direction_de_coup(portee := 0.0) -> Vector3:
 		vers.y = 0.0
 		if vers.length() > 0.1:
 			return vers.normalized()
-	var camera := get_viewport().get_camera_3d()
-	if camera != null:
-		var avant := -camera.global_basis.z
-		avant.y = 0.0
-		if avant.length() > 0.05:
-			return avant.normalized()
-	return _joueur.devant()
+	return ViseeDeZone.direction_de_la_camera(_joueur)
 
 
 # Là où le héros court ; sinon devant lui.
@@ -278,24 +272,12 @@ func _direction_de_course() -> Vector3:
 ## Tous ceux qu'un coup de zone peut toucher. Une créature neutre ne se frappe
 ## que si on l'a désignée : un moulinet ne réveille pas le dragon.
 func ennemis_atteignables() -> Array:
-	var designe: Node3D = _combat._cible_du_clic()
-	return get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-		return e.est_vivant() and not Coulisses.y_est(e) \
-			and not (e.has_method("hors_d_atteinte") and e.hors_d_atteinte()) \
-			and (e == designe or not (e.has_method("est_neutre") and e.est_neutre())))
+	return ViseeDeZone.atteignables(_combat)
 
 
 ## Ceux qui sont dans l'éventail. Un gros corps compte dès que son bord y est.
 func ennemis_devant(direction: Vector3, portee: float, demi_angle: float, hauteur: float) -> Array:
-	return ennemis_atteignables().filter(func(e: Node3D) -> bool:
-		if not _combat._a_portee(e, portee, hauteur):
-			return false
-		var vers := e.global_position - _joueur.global_position
-		vers.y = 0.0
-		if vers.length() < 0.6:
-			return true
-		var marge := atan2(maxf(_combat._epaisseur(e), 0.4), vers.length())
-		return vers.normalized().angle_to(direction) <= deg_to_rad(demi_angle) + marge)
+	return ViseeDeZone.devant(_combat, direction, portee, demi_angle, hauteur)
 
 
 # --- Coup simple et coup brutal -----------------------------------------------

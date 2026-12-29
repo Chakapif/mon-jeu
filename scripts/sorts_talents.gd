@@ -36,12 +36,13 @@ const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
-const Coulisses := preload("res://scripts/coulisses.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
 const Frappes := preload("res://scripts/frappes_talents.gd")
 const Signes := preload("res://scripts/signes_talents.gd")
+const Ultimes := preload("res://scripts/ultimes_talents.gd")
+const ViseeDeZone := preload("res://scripts/visee_de_zone.gd")
 
 const CHARGE := "charge_chevalier"
 const TELEPORTATION := "teleportation_mage"
@@ -65,6 +66,8 @@ const ENTRE_DEUX_SIGNES := 10
 
 ## Les sorts « frapper au bon moment » (frappes_talents.gd).
 var frappes: Node
+## Géant, pluie de flèches et pluie de météores (ultimes_talents.gd).
+var ultimes: Node
 var _combat: Node
 var _joueur: CharacterBody3D
 var _donnees: Node            # l'autoload Joueur
@@ -101,6 +104,9 @@ func _ready() -> void:
 	frappes = Frappes.new()
 	frappes.name = "Frappes"
 	add_child(frappes)
+	ultimes = Ultimes.new()
+	ultimes.name = "Ultimes"
+	add_child(ultimes)
 
 
 # --- Ce que CombatJoueur demande ----------------------------------------------
@@ -127,6 +133,9 @@ func refus(capacite: Dictionary) -> String:
 		"soin":
 			if _donnees.personnage.obtenir_pv() >= _donnees.personnage.obtenir_pv_max():
 				return "Vie déjà pleine"
+		"pluie_meteores":
+			if _combat._en_vol_de_combat():  # ils tombent sur un sol
+				return "Les pieds au sol"
 	return ""
 
 
@@ -141,6 +150,8 @@ func appliquer(capacite: Dictionary) -> bool:
 			_lever_la_bulle(capacite)
 		"soin":
 			_soigner(capacite)
+		"geant", "pluie_fleches", "pluie_meteores":
+			ultimes.commencer(capacite)
 		_:
 			return frappes.appliquer(capacite)
 	return true
@@ -149,6 +160,11 @@ func appliquer(capacite: Dictionary) -> bool:
 ## Vrai si ce sort coupe un geste ou une préparation, comme le bouclier levé.
 func urgent(capacite: Dictionary) -> bool:
 	return capacite["effet"] == "bulle"
+
+
+## Part des dégâts qui passe encore : un géant résiste mieux.
+func part_du_moment() -> float:
+	return ultimes.facteur_recus()
 
 
 func protege() -> bool:
@@ -208,6 +224,7 @@ func interrompre() -> void:
 ## Mort ou carte quittée : plus rien ne reste en cours.
 func tout_arreter() -> void:
 	interrompre()
+	ultimes.arreter()
 	_choc_dans = 0.0
 	if protege():
 		_baisser_la_bulle(false)
@@ -227,7 +244,7 @@ func _charger(capacite: Dictionary) -> void:
 
 func _avancer_la_charge(delta: float) -> void:
 	if _au_bord(_course.direction, _combat._dash_vitesse.length() * delta) \
-			or not _course.avancer(delta, _atteignables(), _heurter):
+			or not _course.avancer(delta, ennemis_atteignables(), _heurter):
 		finir_la_charge()
 
 
@@ -403,7 +420,7 @@ func _sur_capacite(capacite: Dictionary) -> void:
 	if capacite["id"] != ROULADE:
 		return
 	var ralentis := 0
-	for ennemi: Node3D in _atteignables():
+	for ennemi: Node3D in ennemis_atteignables():
 		if _combat._a_portee(ennemi, float(capacite["rayon"]), CourseDeCharge.HAUTEUR):
 			var controles := Controles.de(ennemi)
 			if controles != null and controles.ralentir(float(capacite["ralentit_part"]), float(capacite["ralentit_s"])):
@@ -437,13 +454,22 @@ func _porte() -> bool:
 	return not _joueur.is_physics_processing()
 
 
-# Une créature neutre ne se heurte que si on l'a désignée : foncer ne réveille pas le dragon.
-func _atteignables() -> Array:
-	var designe: Node3D = _combat._cible_du_clic()
-	return get_tree().get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
-		return e.est_vivant() and not Coulisses.y_est(e) \
-			and not (e.has_method("hors_d_atteinte") and e.hors_d_atteinte()) \
-			and (e == designe or not (e.has_method("est_neutre") and e.est_neutre())))
+# --- Ce que demande ultimes.gd, à lui comme à pouvoirs.gd ----------------------------
+
+func ennemis_atteignables() -> Array:
+	return ViseeDeZone.atteignables(_combat)
+
+
+func ennemis_devant(direction: Vector3, portee: float, demi_angle: float, hauteur: float) -> Array:
+	return ViseeDeZone.devant(_combat, direction, portee, demi_angle, hauteur)
+
+
+func direction_de_coup() -> Vector3:
+	return ViseeDeZone.direction_de_la_camera(_joueur)
+
+
+func degats(base: int, capacite: Dictionary) -> int:
+	return _donnees.personnage.degats_portes(base, _combat.bonus_degats, _donnees.personnage.caracteristique_de(capacite))
 
 
 func _noter(message: String) -> void:

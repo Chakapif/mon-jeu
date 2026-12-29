@@ -145,7 +145,7 @@ func _physics_process(delta: float) -> void:
 # Chacun n'est ralenti qu'une fois : répété, un contrôle prend de moins en moins.
 func _passer() -> void:
 	_jouer_un_son(SON_DE_PASSE, _joueur.global_position)
-	for ennemi: Node3D in _sorts._atteignables():
+	for ennemi: Node3D in _sorts.ennemis_atteignables():
 		if not _combat._a_portee(ennemi, float(_fiche["rayon"])) or not _combat._en_vue(ennemi):
 			continue
 		get_node("/root/Debug").annoncer_coup(TOURBILLON)

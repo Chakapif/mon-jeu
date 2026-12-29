@@ -1,0 +1,52 @@
+extends "res://scripts/meteorite.gd"
+## =============================================================================
+## meteore_du_heros.gd — Un météore de la pluie du magicien (ultimes_talents.gd)
+## =============================================================================
+## La même annonce au sol, la même chute et le même cratère que les météorites de la
+## carte (meteorite.gd, meteorite_vue.gd), avec deux différences : il ne blesse que les
+## ennemis, et il leur fait les dégâts du sort, pas une part de leur vie : contre un
+## boss, une part de vie serait énorme.
+
+signal coup_porte(cible: Node3D, degats: int)
+
+const Controles := preload("res://scripts/controles_ennemi.gd")
+const Projectile := preload("res://scripts/projectile.gd")
+const SON := "boule_de_feu_impact"
+
+## La capacité, telle que le héros l'a lancée, et ses dégâts.
+var fiche := {}
+var force := 0
+## Ambre, pas le rouge des dangers (lu par meteorite_vue.gd).
+var teinte := Color(0.96, 0.70, 0.36, 0.4)
+
+
+func _init() -> void:
+	name = "MeteoreDuHeros"
+	top_level = true
+	add_to_group("projectiles_joueur")  # sa mort les efface
+
+
+func _ready() -> void:
+	reglages = Catalogue.reglages_meteorites().merged({"annonce_s": fiche["annonce_s"],
+		"rayon_m": fiche["rayon_explosion"], "cratere_s": fiche["cratere_s"]}, true)
+	add_child(Vue.new())
+	# Pas une menace : rien ne doit croire que cette zone vise le héros.
+	for marque in find_children("*", "MeshInstance3D", true, false):
+		if marque.is_in_group("annonce_sol"):
+			marque.remove_from_group("annonce_sol")
+
+
+func _frapper() -> void:
+	# Avant les blessures : leurs bruits prendraient toute la place (« sons_par_image »).
+	var sons := get_node_or_null("/root/Sons")
+	if sons != null:
+		sons.jouer(SON, global_position)
+	get_node("/root/Debug").annoncer_coup(fiche["id"])
+	var touches: Array = []
+	for blesse: Array in Explosion.blesser_autour(self, global_position + Vector3.UP,
+			float(reglages["rayon_m"]), force, "ennemis"):
+		touches.append([blesse[0], blesse[2], blesse[1]])
+		Controles.appliquer(blesse[0], fiche, _fuite(blesse[0]))
+		coup_porte.emit(blesse[0], blesse[2])
+	Projectile.journaliser(get_tree(), fiche["id"], null, touches)
+	tombee.emit(touches)

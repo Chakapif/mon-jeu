@@ -37,16 +37,18 @@ var _pierres: MultiMeshInstance3D
 var _fumee: CPUParticles3D
 
 @onready var _meteorite: Node3D = get_parent()
+## Rouge : un danger pour le héros. Celles qu'il lance ont leur teinte (meteore_du_heros.gd).
+@onready var _teinte: Color = _meteorite.teinte if "teinte" in _meteorite else ROUGE
 @onready var _rayon := float(_meteorite.reglages["rayon_m"])
 
 
 func _ready() -> void:
 	_meteorite.tombee.connect(_sur_choc.unbind(1))
-	_marques.append(Effets.disque(self, _rayon, ROUGE, RECHERCHE_SOL))
+	_marques.append(Effets.disque(self, _rayon, _teinte, RECHERCHE_SOL))
 	var bord := PackedVector3Array()
 	for i in TRANCHES:
 		bord.append(global_position + _autour(i) * _rayon)
-	_marques.append(Effets.lisere(self, bord, 0.6, ROUGE, RECHERCHE_SOL))
+	_marques.append(Effets.lisere(self, bord, 0.6, _teinte, RECHERCHE_SOL))
 	_depart = global_position + _d_ou_elle_vient() * LOIN + Vector3.UP * HAUT
 	_chute = CHUTE.instantiate()
 	_chute.top_level = true

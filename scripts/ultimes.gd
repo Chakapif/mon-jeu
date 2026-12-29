@@ -8,6 +8,8 @@ extends Node
 ## Le cône de l'elfe et le cercle du magicien sont toujours devant le héros : on
 ## les promène en se tournant. Rouges comme demandé, mais bordés d'or, pour ne pas
 ## les confondre avec les zones de danger du dragon.
+##
+## La carte d'essai en hérite (ultimes_talents.gd), avec ses propres règles.
 
 const EffetsDanger := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -23,6 +25,8 @@ const REDESSIN_S := 0.05
 const RECUL_CAMERA := 3.0
 const HAUSSE_CAMERA := 1.2
 
+var _couleur_zone := ROUGE
+var _couleur_bord := OR
 var _capacite := {}
 var _restant := 0.0
 var _salve := 0.0          # temps avant la prochaine flèche ou le prochain météore
@@ -167,8 +171,11 @@ func _tirer_comme_un_fou(delta: float) -> void:
 	var direction: Vector3 = _pouvoirs.direction_de_coup()
 	_combat.regard_tenu = direction
 	_salve -= delta
-	if _salve > 0.0:
-		return
+	if _salve <= 0.0:
+		_une_fleche(direction)
+
+
+func _une_fleche(direction: Vector3) -> void:
 	var vises: Array = _dans_le_cone(direction)
 	# Une flèche par ennemi visé et par salve : plus la foule est dense, plus ça tire.
 	var nombre := clampi(vises.size(), 3, int(_capacite["nombre"]))
@@ -177,6 +184,10 @@ func _tirer_comme_un_fou(delta: float) -> void:
 	var cible: Node3D = null if vises.is_empty() else vises[_rang % vises.size()]
 	_rang += 1
 	_decocher(direction, cible)
+	_geste_de_tir()
+
+
+func _geste_de_tir() -> void:
 	if _rang % 2 == 1 and not _combat.bouclier_leve():  # en garde, elles partent sans le geste
 		var arme: Dictionary = Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))
 		_combat._jouer(arme.get("tenue", {}).get("tir", _capacite["animation"]), 0.3)
@@ -204,12 +215,12 @@ func _dessiner_le_cone() -> void:
 	var portee_cone := float(_capacite["portee"])
 	var demi_angle := float(_capacite["demi_angle"])
 	_effacer_la_zone()
-	_garder(EffetsDanger.cone(_ancre, direction, portee_cone, demi_angle, ROUGE))
+	_garder(EffetsDanger.cone(_ancre, direction, portee_cone, demi_angle, _couleur_zone))
 	var bord := PackedVector3Array([_ancre.global_position])
 	for i in 9:
 		bord.append(_ancre.global_position + direction.rotated(Vector3.UP,
 			deg_to_rad(lerpf(-demi_angle, demi_angle, i / 8.0))) * portee_cone)
-	_garder(EffetsDanger.lisere(_ancre, bord, 0.12, OR))
+	_garder(EffetsDanger.lisere(_ancre, bord, 0.12, _couleur_bord))
 	_noter_le_dessin(atan2(direction.x, direction.z))
 
 
@@ -317,17 +328,17 @@ func _dessiner_le_cercle() -> void:
 		disque.top_radius = rayon
 		disque.bottom_radius = rayon
 		disque.height = 0.02
-		_poser_a_plat(disque, ROUGE)
+		_poser_a_plat(disque, _couleur_zone)
 		var anneau := TorusMesh.new()
 		anneau.inner_radius = rayon - 0.1
 		anneau.outer_radius = rayon + 0.1
-		_poser_a_plat(anneau, OR)
+		_poser_a_plat(anneau, _couleur_bord)
 		return
-	_garder(EffetsDanger.disque(_ancre, rayon, ROUGE, 8.0))
+	_garder(EffetsDanger.disque(_ancre, rayon, _couleur_zone, 8.0))
 	var bord := PackedVector3Array()
 	for i in 32:
 		bord.append(_ancre.global_position + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 32.0) * rayon)
-	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, OR, 8.0))
+	_garder(EffetsDanger.lisere(_ancre, bord, 0.18, _couleur_bord, 8.0))
 	_noter_le_dessin(0.0)
 
 

@@ -371,6 +371,10 @@ var immortel := false
 ## coup arrêté là émet [signal coup_arrete]. Jamais sauvegardé.
 var protege := false
 
+## Par combien ses coups sont multipliés en ce moment (le Géant, ultimes_talents.gd).
+## Jamais sauvegardé.
+var force_du_moment := 1.0
+
 
 ## Ajoute ou retire des PV (delta positif = soin, négatif = dégâts).
 ## C'est la méthode que le futur système de combat utilisera.
@@ -495,11 +499,11 @@ func degats_de(base: int, bonus: int, id_caracteristique := "") -> int:
 	return degats_au_niveau(base) + bonus
 
 
-## Points que fait vraiment un coup : degats_de(), potions comprises. Les calculs qui
+## Points que fait vraiment un coup : degats_de(), potions et Géant compris. Les calculs qui
 ## règlent les ennemis sur le héros gardent degats_de() : une potion bue ne doit pas
 ## les rendre plus solides.
 func degats_portes(base: int, bonus: int, id_caracteristique := "") -> int:
-	return roundi(degats_de(base, bonus, id_caracteristique) * effets.facteur("degats"))
+	return roundi(degats_de(base, bonus, id_caracteristique) * effets.facteur("degats") * force_du_moment)
 
 
 ## Fait passer le temps des potions, et rend la vie qu'elles donnent.
