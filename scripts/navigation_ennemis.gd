@@ -61,6 +61,7 @@ var _base: Array[PackedInt32Array] = []  # les polygones calculés au lancement
 var _trous := {}  # clé -> {centre, rayon} : obstacles retirés depuis
 var _rustines := {}  # clé -> polygones qui comblent le trou
 var _liens := {}  # clé -> lien qui traverse une ouverture
+var _pays := {}  # nom d'un pays voisin -> sa région : voir ajouter_un_pays()
 var _dedans := {}  # sorte de bâtiment -> {maillage, regions} : voir ouvrir_batiment()
 var _passages := {}  # clé -> ouverture faite depuis le calcul, voir ouvrir_passage()
 var _futur: NavigationMesh  # en cours de calcul ; null : aucun calcul
@@ -110,19 +111,26 @@ static func _obtenir(noeud: Node, nom: String, gabarit: Dictionary) -> Node:
 	return navigation
 
 
+## Les réglages d'une carte pour un ennemi ordinaire, aussi pour outils/mondes/cuire_chemins.gd.
+static func maillage_ordinaire() -> NavigationMesh:
+	var maillage := NavigationMesh.new()
+	maillage.cell_size = CASE
+	maillage.cell_height = HAUTEUR_CASE
+	maillage.agent_radius = 0.5  # capsule de l'ennemi : 0,4
+	maillage.agent_height = 2.0
+	maillage.agent_max_climb = 0.5
+	maillage.agent_max_slope = 45.0  # comme CharacterBody3D
+	maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
+	return maillage
+
+
 func _ready() -> void:
-	_maillage.cell_size = CASE
-	_maillage.cell_height = HAUTEUR_CASE
-	_maillage.agent_radius = 0.5  # capsule de l'ennemi : 0,4
-	_maillage.agent_height = 2.0
-	_maillage.agent_max_climb = 0.5
-	_maillage.agent_max_slope = 45.0  # comme CharacterBody3D
+	_maillage = maillage_ordinaire()
 	# Sans limite, un très long triangle peut sortir en double (« edge errors »).
 	# Ailleurs, la carte des chemins ne change pas.
 	if _des_murs_se_cassent():
 		_maillage.edge_max_length = 24.0
-	_maillage.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	_maillage.geometry_collision_mask = Calques.OBSTACLES  # pas les ennemis
 	var case := CASE
 	if not _gabarit.is_empty():
 		case = CASE_GROS
@@ -356,6 +364,24 @@ func ouvrir_batiment(batiment: Node3D, sorte: String, zone: AABB, dehors: Vector
 func _poses_dedans(batiment: Node3D, zone: AABB) -> Array[Node]:
 	return _racine.find_children("*", "StaticBody3D", true, false).filter(func(corps: StaticBody3D) -> bool:
 		return zone.has_point(batiment.to_local(corps.global_position)) and not batiment.is_ancestor_of(corps))
+
+
+## La carte d'un pays collé à celle-ci (monde/pays_voisin.gd), calculée d'avance par
+## outils/mondes/cuire_chemins.gd. Rien ne la relie au reste : un ennemi reste dans son pays.
+func ajouter_un_pays(nom: String, maillage: NavigationMesh, decalage: Vector3) -> void:
+	if not _gabarit.is_empty() or _pays.has(nom) or not _carte.is_valid():
+		return  # un gros reste sur la carte d'essai
+	var region := NavigationServer3D.region_create()
+	NavigationServer3D.region_set_map(region, _carte)
+	NavigationServer3D.region_set_transform(region, Transform3D(Basis.IDENTITY, decalage))
+	NavigationServer3D.region_set_navigation_mesh(region, maillage)
+	_pays[nom] = region
+
+
+func retirer_un_pays(nom: String) -> void:
+	if _pays.has(nom):
+		NavigationServer3D.free_rid(_pays[nom])
+		_pays.erase(nom)
 
 
 ## Vrai quand les cartes de tous les bâtiments ouverts sont calculées.
@@ -696,6 +722,8 @@ func _exit_tree() -> void:
 		delier(cle)
 	for region in regions_dedans():
 		NavigationServer3D.free_rid(region)
+	for nom: String in _pays.keys():
+		retirer_un_pays(nom)
 	if _region.is_valid():
 		NavigationServer3D.free_rid(_region)
 	if _carte.is_valid():
