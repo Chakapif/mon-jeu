@@ -1,0 +1,10 @@
+Cerf, par Quaternius (https://quaternius.com)
+Licence : CC0 1.0 Universal (domaine public)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Ce fichier a ete redige pour ce depot : le modele vient de notre banque
+(banque/quaternius/animaux, voir son SOURCES.md). Credit non obligatoire.
+Il est seulement renomme ; ses couleurs sont ternies dans le jeu (scripts/monde/troupeau.gd).
+
+fichier : page d'origine
+cerf.glb : https://poly.pizza/m/T6Cs7tmMHJ
