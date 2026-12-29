@@ -85,6 +85,11 @@ func _gestes() -> void:
 		_sorcier.jouer(geste)
 		await _attendre(0.1)
 		_verifier(_corps.geste() == geste, "il fait le geste « %s »" % geste)
+	_sorcier.jouer("saut", 0.8)
+	await _attendre(0.6)
+	_verifier(_os("head").y < 1.6, "avant de sauter, il se ramasse (tête à %.2f m)" % _os("head").y)
+	await _attendre(1.0)
+	_verifier(_corps.geste() == "saut" and _os("head").y > 1.7, "en l'air, il y reste jusqu'au geste suivant (tête à %.2f m)" % _os("head").y)
 	_sorcier.jouer("a_terre")
 	await _attendre(4.0)
 	_verifier(_corps.geste() == "a_terre" and _os("head").y < 0.6, "à terre, il y reste (tête à %.2f m)" % _os("head").y)
@@ -106,7 +111,7 @@ func _relever_la_cape() -> void:
 
 # L'épée tombe à l'instant où le coup touche : c'est là qu'on pare.
 func _coup_a_l_heure() -> void:
-	for geste: String in ["frappe", "sort", "grand_sort", "rayon"]:
+	for geste: String in ["frappe", "sort", "grand_sort", "rayon", "saut"]:
 		for delai: float in [2.5, 1.5, 0.5]:
 			_corps.jouer(geste, delai)
 			await _attendre(delai)
