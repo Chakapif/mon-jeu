@@ -4,6 +4,7 @@
 	"description": "Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Les modèles sont provisoires : les squelettes d'aujourd'hui, agrandis.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/vague 5",
 	"comment": "Entrée, puis /vague 9. F1 l'éteint (« Vagues : moins d'ennemis, plus solides »), pour comparer.",
 	"trace": "\\[vagues\\] vague \\d+ solide",
 	"reglages": [

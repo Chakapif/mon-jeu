@@ -4,6 +4,7 @@
 	"description": "La cible n'est plus perdue avec la distance, Tab porte plus loin et Vorndrak, le dragon vert, reste ciblable à portée de sort.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/cethiel",
 	"comment": "Cibler le dragon pendant un vol de combat, puis s'éloigner.",
 	"trace": "\\[(cible|combat)\\] .*dragon_volant#",
 	"reglages": [

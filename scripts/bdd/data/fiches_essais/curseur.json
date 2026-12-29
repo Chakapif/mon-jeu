@@ -4,6 +4,7 @@
 	"description": "Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une main ouverte sur un corps à fouiller.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/lieu marche",
 	"comment": "Bouger la souris, passer sur un squelette, puis sur son corps.",
 	"reglages": [
 		{

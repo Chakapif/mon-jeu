@@ -4,6 +4,7 @@
 	"description": "Vorndrak, le dragon vert, se cible et se blesse dès qu'il est à portée.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
+	"commande": "/vorndrak",
 	"comment": "Pendant un vol de combat, viser Vorndrak.",
 	"trace": "\\[combat\\] sort .* : cible dragon_volant#",
 	"reglages": [],
