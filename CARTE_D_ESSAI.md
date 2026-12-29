@@ -64,6 +64,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Étourdi, sans étoiles | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
 | Gardiens des îles | jouable |
+| Gardiens des îles réalistes | jouable |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
@@ -110,6 +111,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les vagues dures rapportent plus | jouable |
 | Reflets sur le métal | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Le retour du sorcier | jouable |
 | Le rocher qui roule | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
 | Sol gris et herbe sèche | jouable |
@@ -136,6 +138,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Vie des boss selon le niveau | jouable |
 | Déplacement plus rapide | jouable |
 | Tremplin et vol plané | jouable |
+| Attaques des gardiens : le sol se fend | jouable |
 
 ## Changer la partie sans fermer le jeu
 
@@ -1096,6 +1099,22 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
 
+## Gardiens des îles réalistes
+
+**État** : jouable (suivi : [#657](https://github.com/Chakapif/mon-jeu/issues/657))
+
+Le yéti laisse sa place à la Tisseuse, une bête à dix pattes griffues. Elle marche et se tourne sans glisser, se dresse pattes levées avant de bondir, sursaute quand on la touche, et ses pattes se replient quand elle meurt. Ses attaques, sa vie et ses durées sont celles du yéti. Les trois autres gardiens attendent leur nouveau corps.
+
+- **Où** : Sur les îles volantes.
+- **Comment l'essayer** : Monter l'escalier des îles et avancer d'île en île : elle sort une fois sur quatre environ.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gardiens_realistes" dans scripts/bdd/data/systemes_reserves.json et mettre "gardiens_realistes": true dans scripts/bdd/data/systemes.json (il faut aussi "gardiens_iles").
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Tisseuse : taille (m) | 2.3 | 2.3 | `scripts/bdd/data/gardiens_realistes.json` |
+| Tisseuse : se tourne à (rad/s) | 6 | 6 | `scripts/bdd/data/gardiens_realistes.json` |
+| Tisseuse : durée de sa chute (s) | 1.5 | 1.5 | `scripts/bdd/data/gardiens_realistes.json` |
+
 ## Un géant au hasard dans les vagues
 
 **État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
@@ -1609,7 +1628,7 @@ Tout ce qu'on ramasse et tout ce qu'on ouvre a un modèle réaliste : potions, b
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Le modèle de chaque objet, en main et par terre | voir le fichier | voir le fichier | `scripts/bdd/data/objets_realistes.json` |
-| Le modèle du coffre de butin | res://assets/objets/coffre_ferronnerie.glb | res://assets/objets/coffre_ferronnerie.glb | `scripts/bdd/data/objets_realistes.json` |
+| Quel coffre de butin en haut des tours (les autres endroits sont à côté) | coffre_ferrures | coffre_ferrures | `scripts/bdd/data/objets_realistes.json` |
 | Le reflet de rareté : sa force (0 à 1) | 0.5 | 0.5 | `scripts/bdd/data/objets_realistes.json` |
 | Le temps entre deux éclats du reflet (s) | 4 | 4 | `scripts/bdd/data/objets_realistes.json` |
 | Formes et matières des modèles (à refabriquer avec Blender) | voir le fichier | voir le fichier | `outils/objets/pieces.py` |
@@ -1906,6 +1925,24 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+
+## Le retour du sorcier
+
+**État** : jouable (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
+
+La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme, ouvre un portail et s'en va par là. Le portail reste trois à quatre minutes : le franchir mène dans un autre monde, pour l'instant une arène de pierre à la dérive, vide. Un passage, derrière soi, ramène à la carte.
+
+- **Où** : Au sud du château, dans la plaine vide : la foudre violette se voit de loin.
+- **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. Marcher dans le portail.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "lieu_sorcier" dans scripts/bdd/data/systemes_reserves.json, mettre "lieu_sorcier": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/retour_du_sorcier.tscn dans la carte (sa place : data/lieux_vivants/sorcier.json).
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Où mène le portail (noms de mondes.json) | ["arene_vide"] | ["arene_vide"] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+| Temps avant qu'il revienne (s) | [300.0, 480.0] | [300.0, 480.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+| Temps où le portail reste ouvert (s) | [180.0, 240.0] | [180.0, 240.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+| Largeur et hauteur du portail (m) | [5.0, 7.0] | [5.0, 7.0] | `scripts/bdd/data/lieux_vivants/sorcier.json` |
+| Taille du sorcier (m) | 3 | 3 | `scripts/bdd/data/lieux_vivants/sorcier.json` |
 
 ## Le rocher qui roule
 
@@ -2352,3 +2389,18 @@ Un souffle d'air projette le joueur en l'air, puis il plane en perdant de l'alti
 | Descente (m par seconde) | 4 | 4 | `scripts/bdd/data/vol.json` |
 | Après un vol de combat, secondes sans pouvoir se poser avant le retour au sol (0 : jamais) | 5 | 5 | `scripts/bdd/data/vol.json` |
 | Durée du message « Impossible de se poser ici » (s ; 0 : aucun, comme sur la carte d'essai) | 0 | 0 | `scripts/bdd/data/essai/reglages.json` |
+
+## Attaques des gardiens : le sol se fend
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Plus de disque rouge sous les attaques des gardiens des îles. C'est le sol qui prévient : il se fend et se soulève de plus en plus, exactement là où le coup va porter, avec un mince bord de braise. Au coup, chaque attaque a sa forme : un cratère, une onde, une gerbe ou des sillons, et des débris qui retombent. La matière dépend du monstre : pierre, feu ou givre. Taille, durée et dégâts ne changent pas.
+
+- **Où** : Sur les îles volantes.
+- **Comment l'essayer** : Monter l'escalier des îles et se laisser attaquer par le gardien.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "zones_en_relief" dans scripts/bdd/data/systemes_reserves.json et mettre "zones_en_relief": true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ogre : sa matière | pierre | pierre | `scripts/bdd/data/gardiens_iles.json` |
+| Couleur du sol des îles | 5b5a3c | 5b5a3c | `scripts/bdd/data/gardiens_iles.json` |
