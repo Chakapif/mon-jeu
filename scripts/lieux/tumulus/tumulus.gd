@@ -291,6 +291,8 @@ func _reveiller() -> void:
 func _vivre(delta: float) -> void:
 	if not _pret:
 		return
+	if heros != null:
+		Porteur.de(heros)  # dès qu'il est là : sans lui, F ne prendrait pas la couronne
 	_dedans.visible = distance_du_heros() < float(fiche["dedans_visible_m"])
 	match etape:
 		"eveille":

@@ -16,7 +16,7 @@ const Tombeau := preload("res://scripts/lieux/tumulus/tombeau.gd")
 const Pilote := preload("res://scripts/lieux/tumulus/pilote_tumulus.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_tumulus.json"
-const PARTIES := ["autres_cartes", "place", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "voute",
+const PARTIES := ["autres_cartes", "place", "touche", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "voute",
 	"coiffe", "rendre", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
@@ -253,6 +253,24 @@ func _tester_porter() -> void:
 	_verifier(await _attendre(func() -> bool: return absf(_lieu._dalle.position.y) < 0.02, 3.0) and _lieu._dalle.visible, "la dalle est tombée")
 	_verifier(await _attendre(func() -> bool: return _lieu._feux_dedans.all(
 		func(f: Node) -> bool: return not f.get_meta("flamme").allumee), 4.0), "les feux sont morts")
+
+
+# La vraie touche F, dès la première fois : le test n'a rien préparé, c'est au lieu de le faire.
+func _tester_touche() -> void:
+	await _neuf()
+	_joueur.get_node("Porteur").free()
+	await _images(10)
+	await _appuyer_sur_f()
+	_porteur = Porteur.de(_joueur)
+	_verifier(_porteur.porte() == _lieu.couronne and _lieu.engage, "F prend la couronne sur ses genoux")
+
+
+func _appuyer_sur_f() -> void:
+	for presse: bool in [true, false]:
+		var touche: InputEvent = InputMap.action_get_events("fouiller")[0].duplicate()
+		touche.pressed = presse
+		Input.parse_input_event(touche)
+		await _images(6)
 
 
 func _tester_esquive() -> void:
