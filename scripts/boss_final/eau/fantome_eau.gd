@@ -59,6 +59,12 @@ func _annoncer(joueur: Node3D) -> void:
 	var long := float(_fiche["longueur_m"])
 	var zone := Annonce.bande(Vector3.BACK * -long / 2.0, Vector3.BACK, float(_fiche["largeur_m"]), long)
 	_zone.annoncer(_bande, zone[0], zone[1], _bras.global_position)
+	get_node("/root/Debug").noter_attaque(self, "tentacule", _duree_annonce() + float(_fiche["balayage_s"]))
+
+
+# La même qu'attaquer(), qui ne la fixe qu'après l'annonce.
+func _duree_annonce() -> float:
+	return annonce_s if annonce_s > 0.0 else float(ReglagesBossFinal.lire("commun")["fantome"]["annonce_s"])
 
 
 # La bande est centrée sur le joueur, la tentacule plantée à son bout, du côté du
@@ -79,10 +85,8 @@ func _physics_process(delta: float) -> void:
 			_viser(cible)
 			_bras.rotate_object_local(Vector3.BACK, sin(_attente * 5.0) * 0.12)
 		if is_instance_valid(_zone):
-			var duree := annonce_s if annonce_s > 0.0 \
-				else float(ReglagesBossFinal.lire("commun")["fantome"]["annonce_s"])
 			_zone.global_transform = _bande
-			_zone.suivre(clampf(1.0 - _attente / duree, 0.0, 1.0))
+			_zone.suivre(clampf(1.0 - _attente / _duree_annonce(), 0.0, 1.0))
 	super(delta)
 
 
@@ -94,6 +98,7 @@ func _frapper(_joueur: Node3D) -> void:
 		_zone.frapper()
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if sous_la_tentacule(joueur.global_position):
+			get_node("/root/Debug").noter_touche(self, "tentacule")
 			Punitions.pour(self).appliquer(joueur, "eau", "fantome_kraken")
 	await get_tree().create_timer(duree, false, true).timeout
 
