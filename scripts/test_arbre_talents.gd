@@ -62,6 +62,7 @@ func _tester_l_essai() -> void:
 	_verifier(_talents.perdus.is_empty() and not _annonce().visible, "carte ouverte sans partie à lire : aucun sort à reprendre")
 	# Sans les arbres enregistrés, qui ont leur test (test_maitre_d_armes.gd).
 	Catalogue.forcer_systeme("maitre_d_armes", false)
+	Catalogue.arbre_talents()["toutes_les_branches"] = _melange  # forcer un système relit toutes les données
 	_hud._ajouter_les_talents(_talents)
 	_joueur.reinitialiser()
 	_tester_donnees()
@@ -84,7 +85,8 @@ func _tester_l_essai() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--plan="):
 			await _dessiner_le_plan(argument.trim_prefix("--plan="))
-	await _tester_mort()
+	if _melange:  # une seule fois, à la fin : son écran noir dure plus que la carte
+		await _tester_mort()
 	_scene.free()
 
 
