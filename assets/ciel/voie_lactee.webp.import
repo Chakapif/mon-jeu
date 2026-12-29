@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cuukvdfkhx1iy"
+path.bptc="res://.godot/imported/voie_lactee.webp-e2ff86bd25ae7e7a0692be541539566a.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -10,6 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/ciel/voie_lactee.webp"
+dest_files=["res://.godot/imported/voie_lactee.webp-e2ff86bd25ae7e7a0692be541539566a.bptc.ctex"]
 
 [params]
 

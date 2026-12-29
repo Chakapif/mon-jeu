@@ -53,6 +53,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
+| Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | Gardiens des îles | jouable |
 | Un géant au hasard dans les vagues | jouable |
@@ -630,7 +631,7 @@ Un gantelet à la place de la flèche de Windows ; une épée sur un ennemi, une
 
 **État** : jouable (suivi : [#347](https://github.com/Chakapif/mon-jeu/issues/347))
 
-Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chute jusqu'au sol, sans armure. Un saut normal ne blesse pas. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.
+Tomber de plus de 10 m blesse : 8 % de la vie maximale par mètre au-delà, du point le plus haut de la chute jusqu'au sol. L'armure n'y change rien. Du toit du donjon (14 m) : un tiers de la vie. De la tour de guet (20 m) : 82 %. Au-delà de 22,5 m, on meurt. Le vol ne blesse jamais : tremplin, canon, piqué, voile ouverte, quelle que soit la façon de se poser. Une voile fermée en l'air par le joueur : on compte depuis là. Tomber dans l'eau ou descendre une pente en courant ne blesse pas. Les ennemis tombent sans mal : une carte peut leur appliquer la même règle, sauf aux boss.
 
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Sauter du toit du donjon ou d'une île sans passer par un tremplin, ou planer puis fermer la voile avec Espace. Dans le journal de partie, chercher « chute de ».
@@ -638,10 +639,10 @@ Tomber de haut coûte 1 point de vie par mètre, du point le plus haut de la chu
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Points de vie par mètre | 1 | 1 | `scripts/bdd/data/reglages.json` |
-| Part de la vie maximale par mètre (0,08 : 8 %) | 0 | 0 | `scripts/bdd/data/reglages.json` |
-| Hauteur sans danger (m) | 2 | 2 | `scripts/bdd/data/reglages.json` |
-| Compter toute la chute (1) ou ce qui dépasse la hauteur sans danger (0) | 1 | 1 | `scripts/bdd/data/reglages.json` |
+| Points de vie par mètre | 1 | 0 | `scripts/bdd/data/reglages.json` |
+| Part de la vie maximale par mètre (0,08 : 8 %) | 0 | 0.08 | `scripts/bdd/data/reglages.json` |
+| Hauteur sans danger (m) | 2 | 10 | `scripts/bdd/data/reglages.json` |
+| Compter toute la chute (1) ou ce qui dépasse la hauteur sans danger (0) | 1 | 0 | `scripts/bdd/data/reglages.json` |
 | Part de la règle pour les ennemis (0 : rien, 1 : comme le héros) | 0 | 0 | `scripts/bdd/data/reglages.json` |
 
 ## Dégâts reçus, sur la barre de vie
@@ -871,6 +872,20 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 | Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
+
+## Étoiles rondes
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Les étoiles vives du ciel étaient de petits carrés. Elles sont maintenant rondes, fines, d'éclat et de teinte variés, sur la même Voie lactée.
+
+- **Où** : Dans le ciel de la carte d'essai, combat final compris.
+- **Comment l'essayer** : Lever les yeux et tourner lentement : rien ne doit papilloter. F1 pour l'éteindre et comparer, puis recharger la carte.
+- **Pour le mettre dans le jeu** : Avec le ciel spatial : mettre "etoiles_rondes": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json et de systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
 
 ## Étourdi, sans étoiles
 
@@ -1700,10 +1715,10 @@ La mort fait une partie neuve : niveau 1, équipement de départ, plus d'or, d'o
 
 **État** : jouable (suivi : [#12](https://github.com/Chakapif/mon-jeu/issues/12))
 
-Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets protégés, et l'arme à reprendre quand on tient la longue-vue ; il annonce d'avance combien d'objets et pour combien. Rien ne se perd : tout reste à racheter au même prix, et une grande vente compte pour une seule des douze dernières. Un clic droit sur un objet ouvre un petit menu : le vendre, ou le protéger de la vente. Un objet protégé porte un cadenas dans le sac, chez le marchand et dans le coffre ; il ne se vend plus, même un par un, et le reste après avoir quitté le jeu. Deux objets identiques (même nom, même qualité, même niveau) sont protégés ensemble. Après une mort, seul ce qui est au coffre reste protégé.
+Un bouton vend tout le sac d'un coup, sauf les potions, les outils, les objets protégés, et l'arme à reprendre quand on tient la longue-vue ; il annonce d'avance combien d'objets et pour combien. Rien ne se perd : tout reste à racheter au même prix, et une grande vente compte pour une seule des douze dernières. Un clic droit sur un objet ouvre un petit menu : le vendre, ou le protéger de la vente. Dans le sac, sans marchand, Maj + clic droit protège l'objet ou enlève sa protection. Un objet protégé porte un cadenas dans le sac, chez le marchand et dans le coffre ; il ne se vend plus, même un par un, et le reste après avoir quitté le jeu. Deux objets identiques (même nom, même qualité, même niveau) sont protégés ensemble. Après une mort, seul ce qui est au coffre reste protégé.
 
-- **Où** : Chez n'importe quel marchand de la carte d'essai, onglet « Vendre ».
-- **Comment l'essayer** : Clic droit sur un objet du sac, « Protéger de la vente », puis « Tout vendre ». À côté, sous « Racheter », tout peut être repris.
+- **Où** : Chez n'importe quel marchand de la carte d'essai, onglet « Vendre » ; et partout, dans le sac (B).
+- **Comment l'essayer** : Clic droit sur un objet du sac, « Protéger de la vente », puis « Tout vendre ». À côté, sous « Racheter », tout peut être repris. Dans le sac (B) : Maj + clic droit sur un objet, le cadenas apparaît.
 - **Pour le mettre dans le jeu** : Mettre "tout_vendre": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Il faut aussi "boutique_a_onglets" (la fenêtre) et "rachat_marchand" (sinon une vente par erreur est perdue).
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
