@@ -109,6 +109,7 @@
 	"objets_realistes": false,
 	"themes_interface": false,
 	"chateau_cassable": false,
+	"maison_attaquee": false,
 	"styles": false,
 	"ameliorations": false,
 	"assauts": false,
