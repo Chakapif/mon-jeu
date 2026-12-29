@@ -37,8 +37,9 @@ var toujours_ciblable := false
 var au_sol := false
 ## La vie ne descend pas sous ce nombre pour l'instant (paliers du combat).
 var plancher := 0
-## Ce qui passe d'un coup, (dégâts) -> dégâts ; vide : tout (duel_dragons/vol_vorndrak.gd).
-var a_travers := Callable()
+## Ce que vaut un coup du héros en ce moment (tenu à jour par dragon_combat.gd) : bien plus
+## quand il vole lui aussi. La jauge du coup ultime ne le compte pas (pouvoirs.gd).
+var fois := 1.0
 ## Quand ce palier descendra, pour /kill (tenu à jour par dragon_combat.gd).
 var prochaine_etape := "à la prochaine étape du combat"
 
@@ -89,6 +90,11 @@ func pourquoi_intouchable() -> String:
 	return "" if touchable else "hors d'atteinte, à refaire quand on peut le frapper"
 
 
+## Avant le critique et la résistance (coup_donne.gd) : tout coup du héros passe par là.
+func degats_encaisses(montant: int, _en_zone: bool) -> int:
+	return roundi(montant * fois)
+
+
 func subir_degats(montant: int) -> void:
 	if etat == Etat.MORT or montant <= 0:
 		return
@@ -96,8 +102,6 @@ func subir_degats(montant: int) -> void:
 		coup_dans_le_vide.emit()
 		return
 	var voulus := montant
-	if a_travers.is_valid():
-		montant = maxi(int(a_travers.call(montant)), 1)
 	montant = mini(montant, personnage.obtenir_pv() - plancher)
 	if montant <= 0:
 		bloque_par_le_palier.emit(voulus)

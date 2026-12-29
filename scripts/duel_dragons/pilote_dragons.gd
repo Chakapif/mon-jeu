@@ -84,6 +84,11 @@ func voler(delta: float) -> void:
 	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= reaction):
 		_marcher_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)
 		return
+	if attaque.has_method("dans_la_queue") and attaque.dans_la_queue(ici, 0.4) \
+			and (attaque.pas == attaque.Pas.BALAIE or attaque._temps >= reaction):
+		# Il monte ; il descend s'il est déjà sous le milieu et loin du sol.
+		Input.action_press("descendre" if ici.y + 1.0 < attaque._haut and ici.y > sol.y + 8.0 else "sauter")
+		return
 	for boule: Node3D in volant._boules:
 		var vers: Vector3 = ici + Vector3.UP - boule.global_position
 		if vers.length() < 14.0 and vers.dot(boule.direction) > 0.0 and vers.cross(boule.direction).length() < 3.0:

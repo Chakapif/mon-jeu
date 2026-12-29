@@ -144,8 +144,6 @@ func _creer_la_cible() -> void:
 		if en_vol_de_combat():
 			_attaques._jouer_son("impact", cible.global_position + Vector3.UP))
 	add_child(cible)
-	if duel != null:
-		cible.a_travers = duel.vol.a_travers_les_ecailles
 	Runes.poser(cible, "dragon_volant", func() -> bool: return en_vol_de_combat() or _attaques.est_au_sol())
 	if not _attaques.attaque_annoncee.is_connected(_raconter_l_annonce):
 		_attaques.attaque_annoncee.connect(_raconter_l_annonce)
@@ -200,10 +198,11 @@ func _combattre(delta: float) -> void:
 	cible.plancher = roundi(cible.personnage.obtenir_pv_max()
 			* float(sixiemes[mini(_vols, sixiemes.size() - 1)]) / 6.0)
 	cible.prochaine_etape = "quand il se sera posé" if en_vol else "quand il aura décollé"
-	if duel != null and cible.au_sol:
-		cible.plancher = 0  # posé, chaque coup compte ; il s'arrache du sol avant d'y mourir
 	if not en_vol:
 		cible.plancher = maxi(cible.plancher, 1)
+	if duel != null:
+		cible.plancher = duel.plancher_de_vorndrak()  # aucun palier : chaque coup compte
+		cible.fois = float(duel.reglages["duel_en_vol"]["en_vol_fois"]) if en_vol else 1.0
 	var au_palier: bool = en_vol and cible.plancher > 0 \
 			and cible.personnage.obtenir_pv() <= cible.plancher
 	if au_palier and not _palier_note:
@@ -379,18 +378,22 @@ func _attaquer(delta: float) -> void:
 			and vol.en_vol_de_combat()):
 		_arreter_les_attaques()
 		_attente_geste = float(fiches["premiere_s"])
+		if duel != null and (vol == null or not vol.has_method("en_vol_de_combat") or not vol.en_vol_de_combat()):
+			duel.vol.arreter()
 		return
 	_suivre_les_boules(fiches["crachat"])
-	if duel != null and duel.vol.occupe():
+	if duel != null and duel.vol.occupe() and not duel.vol.crache():
 		_geste = ""
 		return
 	var face := Vector3(sin(_cap), 0.0, cos(_cap))
 	if _geste == "":
+		if duel != null:
+			return  # à deux, vol_vorndrak.gd choisit
 		_attente_geste -= delta
 		if _attente_geste > 0.0:
 			return
 		var distance := _joueur.global_position.distance_to(_tete)
-		if distance > float(fiches["crachat"]["au_dela_m"]) or duel != null and duel.vol.crache_encore():
+		if distance > float(fiches["crachat"]["au_dela_m"]):
 			_geste = "crachat"
 		elif distance <= float(fiches["morsure"]["portee_m"]):
 			_geste = "morsure"
@@ -405,7 +408,8 @@ func _attaquer(delta: float) -> void:
 	_recul = minf(_geste_temps / annonce, 1.0)
 	if _geste == "crachat":
 		if _visee == null and _geste_temps >= annonce - float(fiche["visee_avant_tir_s"]):
-			_visee = _joueur.global_position + Vector3.UP
+			_visee = _joueur.global_position + Vector3.UP if duel == null \
+					else duel.vol.ou_viser(_tete, float(fiche["visee_avant_tir_s"]), float(fiche["vitesse_m_s"]))
 		_lueur.global_position = _tete
 		_lueur.visible = true
 	if _geste_temps < annonce:
@@ -415,11 +419,10 @@ func _attaquer(delta: float) -> void:
 	else:
 		_cracher(face, fiche)
 	_attente_geste = AutoAttaque.intervalle(fiche) - annonce
-	if duel != null and _geste == "crachat":
-		var suivante: float = duel.vol.encore_une_boule()
-		if suivante >= 0.0:
-			_attente_geste = maxf(suivante - annonce, 0.0)
+	var fini := _geste
 	_geste = ""
+	if duel != null:
+		duel.vol.geste_fini(fini)
 	_lueur.visible = false
 
 
@@ -616,8 +619,8 @@ func _capacite_qui_frappe() -> String:
 
 
 func _dire_qu_il_faut_voler() -> void:
-	# En vol, rien à dire : c'est le palier qui arrête le coup.
-	if en_vol_de_combat() or duel != null and cible.au_sol:
+	# En vol, rien à dire : c'est le palier qui arrête le coup. À deux, on le blesse aussi du sol.
+	if en_vol_de_combat() or duel != null:
 		return
 	if cible.toujours_ciblable:
 		if not cible.touchable:

@@ -112,13 +112,11 @@ func _ready() -> void:
 		add_child(partie)
 	attaques.duel = self
 	combat.duel = self
-	if is_instance_valid(combat.cible):
-		combat.cible.a_travers = vol.a_travers_les_ecailles
 	_pique_origine = attaques.reglages["pique"]
 	_pique_du_duel = _fusion(_pique_origine, reglages["vorndrak"]["pique"])
 	attaques.reglages["mur_boss"] = _fusion(attaques.reglages["mur_boss"], reglages["vorndrak"]["mur_boss"])
 	combat.reglages["paliers_en_vol_sixiemes"] = [0]  # un seul long duel : il peut mourir au premier vol
-	combat.reglages["paliers_au_sol_sixiemes"] = [5]  # visé du sol pendant qu'il vole ; posé, aucun palier (dragon_combat.gd)
+	combat.reglages["paliers_au_sol_sixiemes"] = [0]  # ni du sol : voir plancher_de_vorndrak()
 	combat.reglages["vol"]["attaques"] = _fusion(combat.reglages["vol"]["attaques"], reglages["vol"])
 	_agrandir_la_reserve(attaques.arcs, int(reglages["fermer"]["arcs"]), "mur")
 	_agrandir_la_reserve(attaques.flaques, int(reglages["fermer"]["flaques"]), "flaque")
@@ -363,6 +361,14 @@ func noter(message: String) -> void:
 
 
 # --- Vorndrak posé ---------------------------------------------------------------------
+
+## Sa vie ne descend pas sous ce nombre. Chaque coup du joueur compte, au sol comme en l'air ;
+## mais il meurt en l'air, et après Cethiel : jusque-là, il lui reste un point de vie.
+func plancher_de_vorndrak() -> int:
+	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	return 0 if evenement != null and evenement._boss_vaincu() \
+			and not attaques.phase in [attaques.Phase.AU_SOL, attaques.Phase.REMONTEE] else 1
+
 
 ## Au sol, tous les coups du joueur comptent. Quand il ne lui reste que « envol_part » de sa
 ## vie, il s'arrache du sol avec un cri : c'est en l'air qu'il doit mourir. Ensuite, il ne se

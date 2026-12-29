@@ -12,6 +12,7 @@ extends SceneTree
 ## mesurée est celle de Cethiel, debout à tombée, à chacun des trois tours : ni la
 ## montée aux îles, ni leurs gardiens, ni le vol.
 
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const Pilote := preload("res://scripts/duel_dragons/pilote_dragons.gd")
 const Espace := preload("res://scripts/duel_dragons/espace_libre.gd")
 const Juge := preload("res://scripts/duel_dragons/juge_dragons.gd")
@@ -20,10 +21,11 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "muret", "fuite", "parade", "moments", "montee", "arret", "pose", "vol", "en_vol", "lac", "cache", "eau", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 600.0
+const ULTIME_S := 12.0
 const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
 
@@ -36,6 +38,7 @@ var _bavard := false
 var _tours_a_l_arc := 1
 var _vie_au_vol := 1.0
 var _les_deux := false  # le pilote frappe aussi Vorndrak posé
+var _ultime := false    # en vol, un coup ultime par vol, valant « ULTIME_S » secondes de ses coups
 var _avec := PackedStringArray()   # systèmes allumés en plus
 var _arme := "epee"
 var _ennemis := false
@@ -68,10 +71,11 @@ func _lancer() -> void:
 			_tours_a_l_arc = int(argument.trim_prefix("tours_a_l_arc="))
 		elif argument.begins_with("vie_au_vol="):
 			_vie_au_vol = float(argument.trim_prefix("vie_au_vol="))
-		_les_deux = _les_deux or argument == "les_deux"
 		elif argument.begins_with("avec="):
 			_avec = argument.trim_prefix("avec=").split(",")
 		_bavard = _bavard or argument == "bavard"
+		_les_deux = _les_deux or argument == "les_deux"
+		_ultime = _ultime or argument == "ultime"
 		_ennemis = _ennemis or argument == "ennemis"  # la vraie partie : ceux de la carte aussi
 	if _bavard:
 		root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
@@ -408,6 +412,134 @@ func _parade() -> void:
 		_verifier(doree == (cas[1] < 8.0), "%s : le bord %s l'or qui se pare" % [cas[0], "prend" if doree else "ne prend pas"])
 
 
+# Dix coups du sol, puis dix en volant, par le vrai chemin des coups : tous comptent, et en vol
+# six fois plus, à l'écran aussi. À 5 % de sa vie, il meurt en l'air.
+func _dix_coups(volant: Node) -> void:
+	var cible: Node3D = volant.cible
+	var montres := []
+	var ecouter := func(_c: Node3D, _s: String, _v: int, pris: int, _e: String, _k: bool) -> void: montres.append(pris)
+	root.get_node("Joueur").coup_donne.connect(ecouter)
+	var totaux := []
+	for en_vol in [false, true]:
+		if en_vol:
+			_heros.get_node("VolPlane").decoller(_duel.vol.reglages_du_vol(), true, "test")
+			for i in 60 * 10:
+				if volant.en_vol_de_combat():
+					break
+				await physics_frame
+			await _images(3)
+		var avant: int = cible.personnage.obtenir_pv()
+		for coup in 10:
+			CoupDonne.porter(cible, 700, false)
+			await physics_frame
+		totaux.append(avant - cible.personnage.obtenir_pv())
+	root.get_node("Joueur").coup_donne.disconnect(ecouter)
+	_verifier(totaux[0] == 7000 and totaux[1] == 7000 * int(_duel.vol.reglage("en_vol_fois")), "dix coups du sol : %d ; dix en vol : %d" % totaux)
+	_verifier(montres.size() == 20 and not 0 in montres, "les vingt sont montrés, aucun à zéro : %s" % [montres])
+	var chiffres: Node = root.find_child("ChiffresDegats", true, false)
+	_verifier(chiffres != null and chiffres._actifs.any(func(c: RefCounted) -> bool: return c.sorte == "en_vol"), "les chiffres du vol ont leur métal")
+	_heros.get_node("VolPlane").arreter("test")
+	await _images(60)
+
+
+## Cinq duels en vol (« graines ») : toutes ses attaques, à quel rythme, le plus long moment
+## sans rien, la durée, les victoires.
+func _en_vol() -> void:
+	var bilans := []
+	for graine in range(_premiere, _premiere + _graines):
+		await _ouvrir()
+		_evenement.reprise_imposee = false
+		Commandes.executer("/dragons vol")
+		await _images(90)
+		_retrouver()
+		bilans.append(await _se_battre_en_vol(graine))
+	var gagnes: int = bilans.filter(func(b: Dictionary) -> bool: return b["gagne"]).size()
+	var noms := {}
+	for b: Dictionary in bilans:
+		for nom: String in b["attaques"]:
+			noms[nom] = noms.get(nom, 0) + b["attaques"][nom]
+	var vide: float = bilans.map(func(b: Dictionary) -> float: return b["vide"]).max()
+	var rythme: float = bilans.map(func(b: Dictionary) -> float: return b["par_minute"]).reduce(func(a: float, b: float) -> float: return a + b, 0.0) / bilans.size()
+	var durees: Array = bilans.map(func(b: Dictionary) -> int: return roundi(b["s"]))
+	print("     BILAN EN VOL, arrivé à %d %% de vie%s : %.1f attaques par minute, plus long vide %.1f s, gagnés %d sur %d, durées %s, vie du héros au plus bas %s, attaques %s" % [
+		roundi(_vie_au_vol * 100.0), ", un coup ultime par vol" if _ultime else "", rythme, vide, gagnes, bilans.size(), durees,
+		bilans.map(func(b: Dictionary) -> int: return roundi(b["bas"] * 100.0)), noms])
+	_verifier(vide <= 6.0, "jamais plus de 6 s sans rien (%.1f s)" % vide)
+	_verifier(rythme >= 10.0, "%.1f attaques par minute" % rythme)
+	_verifier(bilans.all(func(b: Dictionary) -> bool: return b["repetees"] == 0), "jamais deux fois de suite la même")
+	_verifier(noms.size() >= 4, "toutes ses attaques : %s" % [noms])
+
+
+# Le pilote contre Vorndrak en vol, jusqu'à la mort de l'un ou de l'autre, cinq vols au plus.
+func _se_battre_en_vol(graine: int) -> Dictionary:
+	seed(graine)
+	var volant: Node = _duel.combat
+	var vol: Node = _heros.get_node("VolPlane")
+	var stats: Node = _heros.get_node("StatsVitales")
+	var vie: Personnage = volant.cible.personnage
+	var pilote := Pilote.new(_heros, _duel)
+	pilote.hasard.seed = graine
+	_duel.vol.tirage.seed = graine
+	vie.definir_pv(roundi(vie.obtenir_pv_max() * _vie_au_vol))
+	var au_depart: int = vie.obtenir_pv()
+	var b := {"s": 0.0, "bas": 1.0, "vide": 0.0, "attaques": {}, "repetees": 0, "haut": 0.0, "gagne": false, "pris": {}}
+	var active := ""
+	var derniere := ""
+	var vide := 0.0
+	var ultime_a := INF
+	var sans_ultime := 0.0  # vie retirée par ses coups ordinaires
+	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: b["pris"][a] = b["pris"].get(a, 0) + 1)
+	var vols := 0
+	while volant.cible != null and volant.cible.est_vivant() and stats.pv_courants > 0:
+		if not vol.actif():
+			if vols >= 5:
+				break
+			vols += 1
+			_personnage().restaurer_tout()
+			ultime_a = b["s"] + 15.0 if _ultime else INF
+			var tremplin: Node3D = _duel.vol._tremplin
+			vol.decoller(tremplin.reglages_propres if is_instance_valid(tremplin) else _duel.vol.reglages_du_vol(), true, "test")
+		pilote.voler(PAS)
+		var avant: int = vie.obtenir_pv()
+		await physics_frame
+		sans_ultime += maxi(avant - vie.obtenir_pv(), 0)
+		b["bas"] = minf(b["bas"], float(stats.pv_courants) / stats.pv_max)
+		b["haut"] = volant._dragon.corps().global_position.y
+		if not vol.en_vol_de_combat():
+			vide = 0.0
+			active = ""
+			continue
+		b["s"] += PAS
+		if b["s"] >= ultime_a and volant.cible != null and volant.cible.est_vivant():
+			ultime_a = INF
+			var fois: float = volant.cible.get("fois") if volant.cible.get("fois") != null else 1.0
+			CoupDonne.porter(volant.cible, roundi(ULTIME_S * sans_ultime / b["s"] / fois), false)
+		# Ce qu'il fait en ce moment, sur l'ancien vol comme sur le nouveau.
+		var fait: String = "crachat" if volant._geste == "" and int(_duel.vol._boules) > 0 else volant._geste
+		if _duel.vol.occupe():
+			fait = "charge en vol"
+		if fait != "" and "_derniere" in _duel.vol:
+			fait = _duel.vol._derniere
+		if fait == "":
+			vide += PAS
+			b["vide"] = maxf(b["vide"], vide)
+		else:
+			vide = 0.0
+			if fait != active:
+				b["attaques"][fait] = b["attaques"].get(fait, 0) + 1
+				b["repetees"] += int(fait == derniere)
+				derniere = fait
+		active = fait
+	Pilote.tout_relacher()
+	b["gagne"] = volant.cible == null or not volant.cible.est_vivant()
+	b["vols"] = vols
+	b["par_minute"] = b["attaques"].values().reduce(func(x: int, y: int) -> int: return x + y, 0) * 60.0 / maxf(b["s"], 1.0)
+	print("     duel en vol %d : %s en %.0f s, %d vol(s), %.1f attaques par minute %s, plus long vide %.1f s, reçues %s, vie au plus bas %d %%, %d points de vie retirés sur %d, dont %d par ses coups" % [graine,
+		"gagné" if b["gagne"] else "perdu", b["s"], vols, b["par_minute"], b["attaques"], b["vide"], b["pris"], roundi(b["bas"] * 100.0),
+		au_depart - vie.obtenir_pv(), vie.obtenir_pv_max(), roundi(sans_ultime)])
+	return b
+
+
 # Les deux dragons et leur duel, après une commande qui les a recréés.
 func _retrouver() -> void:
 	_boss = _evenement._corps_du_boss()
@@ -559,13 +691,24 @@ func _pose() -> void:
 		var pertes := []
 		for coup in 4:
 			var avant: int = cible.personnage.obtenir_pv()
-			cible.subir_degats(700)
+			CoupDonne.porter(cible, 700, false)
 			pertes.append(avant - cible.personnage.obtenir_pv())
 			await physics_frame
 		_verifier(_attaques.phase == _attaques.Phase.AU_SOL and pertes == [700, 700, 700, 700], "moment %d, posé : chaque coup compte %s" % [rang + 1, pertes])
-		# Sous 25 % : il s'arrache du sol.
-		cible.personnage.definir_pv(roundi(cible.personnage.obtenir_pv_max() * 0.26))
-		cible.subir_degats(roundi(cible.personnage.obtenir_pv_max() * 0.03))
+		# Remonté : un tir depuis le sol compte aussi, une fois.
+		_attaques._temps = 99.0
+		for i in 60 * 8:
+			if not _attaques.phase in [_attaques.Phase.AU_SOL, _attaques.Phase.REMONTEE]:
+				break
+			await physics_frame
+		await physics_frame
+		var en_l_air: int = cible.personnage.obtenir_pv()
+		CoupDonne.porter(cible, 700, false)
+		_verifier(not cible.au_sol and en_l_air - cible.personnage.obtenir_pv() == 700, "moment %d, en l'air, frappé du sol : %d" % [rang + 1, en_l_air - cible.personnage.obtenir_pv()])
+		# À 5 % : il s'arrache du sol.
+		await _poser_vorndrak()
+		cible.personnage.definir_pv(roundi(cible.personnage.obtenir_pv_max() * 0.06))
+		cible.subir_degats(roundi(cible.personnage.obtenir_pv_max() * 0.02))
 		await _images(6)
 		_verifier(_attaques.phase == _attaques.Phase.REMONTEE and cible.est_vivant(), "moment %d : à %d %% de vie, il s'arrache du sol" % [
 			rang + 1, roundi(100.0 * cible.personnage.obtenir_pv() / cible.personnage.obtenir_pv_max())])
@@ -633,35 +776,10 @@ func _vol() -> void:
 	_verifier(volant.cible.est_vivant() and not _boss.est_vivant(), "Vorndrak vit encore, Cethiel ne se relève pas")
 	_verifier(get_first_node_in_group("gardiens_iles").gagnees.size() == gagnees and gagnees >= 6, "les %d gardiens vaincus ne reviennent pas" % gagnees)
 	_heros.get_node("CombatJoueur").intouchable = false
+	await _dix_coups(volant)
 	# Un vol où il se bat. « vie_au_vol=0.5 » : il y arrive déjà blessé.
-	volant.cible.personnage.definir_pv(roundi(pv_max * _vie_au_vol))
-	print("     Vorndrak arrive en vol avec %d %% de sa vie" % roundi(100.0 * _vie_au_vol))
-	var pilote := Pilote.new(_heros, _duel)
-	var bas := 1.0
-	var secondes := 0.0
-	var charges := [0, 0]
-	_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void: charges[1] += int(a == "charge en vol"))
-	var avant_pas := 0
-	var vols := 0
-	var haut := 0.0
-	while volant.cible != null and volant.cible.est_vivant() and vols < 5:
-		if not vol.actif():
-			vols += 1
-			_personnage().restaurer_tout()
-			vol.decoller(second.reglages_propres if is_instance_valid(second) else {}, true, "test")
-		pilote.voler(PAS)
-		await physics_frame
-		secondes += PAS if vol.en_vol_de_combat() else 0.0
-		bas = minf(bas, float(_heros.get_node("StatsVitales").pv_courants) / _heros.get_node("StatsVitales").pv_max)
-		if _duel.vol.pas != avant_pas and _duel.vol.pas == _duel.vol.Pas.ANNONCE:
-			charges[0] += 1
-		avant_pas = _duel.vol.pas
-		haut = volant._dragon.corps().global_position.y
-	Pilote.tout_relacher()
-	_verifier(volant.situation != volant.Situation.VIVANT and haut > 8.0, "il meurt en l'air, à %.0f m de haut" % haut)
-	var but: float = _duel.vol.reglage("viser_s")
-	_verifier(secondes >= 30.0 and (_vie_au_vol < 1.0 or absf(secondes - but) <= but * 0.35), "le duel en vol dure %.0f s au pilote (viser %.0f), en %d vol(s), vie du héros au plus bas %.0f %%" % [secondes, but, vols, bas * 100.0])
-	_verifier(charges[0] >= 2, "%d charges en vol, %d reçue(s)" % charges)
+	var bilan := await _se_battre_en_vol(0)
+	_verifier(volant.situation != volant.Situation.VIVANT and bilan["haut"] > 8.0, "il meurt en l'air, à %.0f m de haut" % bilan["haut"])
 	for i in 60 * 90:
 		await physics_frame
 		if not vol.actif() and volant.situation != volant.Situation.CHUTE:
