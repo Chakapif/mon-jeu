@@ -586,6 +586,10 @@ contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1,
 - **Dangers communs** : `scripts/effets_danger.gd` (zones au sol, poussière,
   flammes) et `CombatJoueur.tuer()` (mort en un coup).
 
+Système `herse` (la seule Jeanzantest) : la herse de la porte du château. Durée, taille de la
+foule qui l'use au plus vite, place et distances : `herse.json`. Sons : `herse_tombe`,
+`herse_coup` et `herse_casse`.
+
 `mur_de_feu_hauteur_m` (`reglages.json`) : jusqu'où le mur de feu du dragon vert brûle,
 monte et bloque. À 0, c'est `hauteur_feu_m` de `dragon_attaques.json`, qui reste aussi la
 hauteur des flaques du piqué. 2 m sur la seule Jeanzantest. En pente, cette hauteur se

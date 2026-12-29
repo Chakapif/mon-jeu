@@ -1,0 +1,11 @@
+{
+	"_": "La herse en fer de la porte du château (herse.gd, système « herse », la seule Jeanzantest). « tient_s » : secondes à partir du premier coup, contre « foule » squelettes ou plus. Moins nombreux, ils mettent plus longtemps. La Brute la casse en un coup.",
+	"tient_s": 30,
+	"foule": 8,
+	"place": [59.2, 0, -10],
+	"_frappe_m": "À cette distance, un squelette la frappe. Plus loin, jusqu'à « attend_m », il attend son tour.",
+	"frappe_m": 2.5,
+	"attend_m": 7,
+	"levee_m": 3.5,
+	"cassee": "La herse a cédé !"
+}

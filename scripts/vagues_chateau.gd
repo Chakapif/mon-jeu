@@ -14,6 +14,7 @@ extends "res://scripts/vagues.gd"
 signal change
 
 const Assaut := preload("res://scripts/assaut.gd")
+const Herse := preload("res://scripts/herse.gd")
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Marche := preload("res://scripts/marche_foule.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
@@ -72,6 +73,7 @@ func _ready() -> void:
 	_barre.name = "BarreChateau"
 	_barre.colorer(ACIER)
 	add_child(_barre)
+	Herse.poser(self, _assaut)
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))
 	add_child(Fleches.new(_a_montrer, _joueur))
