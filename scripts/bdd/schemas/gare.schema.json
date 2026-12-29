@@ -101,6 +101,9 @@
         "nord",
         "est"
        ]
+      },
+      "modele": {
+       "type": "string"
       }
      },
      "additionalProperties": false,
@@ -244,6 +247,15 @@
       "type": "array",
       "items": {
        "type": "number"
+      }
+     },
+     "butees": {
+      "type": "array",
+      "items": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
       }
      }
     },
