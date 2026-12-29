@@ -26,8 +26,9 @@ static func liste(carte: String) -> PackedStringArray:
 	return PackedStringArray(lu["fichiers"]) if lu is Dictionary and lu.get("fichiers") is Array else PackedStringArray()
 
 
-## Lit tout, puis rend la main. [param dire] reçoit la part déjà lue, de 0 à 1.
-static func lire(arbre: SceneTree, carte: String, dire: Callable) -> void:
+## Lit tout, puis rend la main. [param scene] : le chemin de la scène de la carte. [param dire]
+## reçoit la part déjà lue, de 0 à 1.
+static func lire(arbre: SceneTree, carte: String, scene: String, dire: Callable) -> void:
 	var debut := Time.get_ticks_msec()
 	if carte != _carte:
 		_gardes.clear()
@@ -54,4 +55,12 @@ static func lire(arbre: SceneTree, carte: String, dire: Callable) -> void:
 			en_cours.erase(chemin)
 			finis += 1
 		dire.call(float(finis) / total)
-	arbre.root.get_node("Debug").noter("carte", "%d fichiers lus d'avance en %d ms" % [total, Time.get_ticks_msec() - debut])
+	var fichiers_ms := Time.get_ticks_msec() - debut
+	# La scène vient après ses modèles : il ne reste que ses scripts à compiler, dans un autre fil.
+	if ResourceLoader.load_threaded_request(scene) == OK:
+		while ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await arbre.process_frame
+		if ResourceLoader.load_threaded_get_status(scene) == ResourceLoader.THREAD_LOAD_LOADED:
+			_gardes.append(ResourceLoader.load_threaded_get(scene))
+	arbre.root.get_node("Debug").noter("carte", "%d fichiers lus d'avance en %d ms, la scène en %d ms" % [
+		total, fichiers_ms, Time.get_ticks_msec() - debut - fichiers_ms])

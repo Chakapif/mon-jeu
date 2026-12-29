@@ -124,5 +124,5 @@ func choisir(carte: String) -> void:
 		var barre := Barre.new()
 		chargement.add_child(barre)
 		barre.position.y += 40.0  # sous le texte
-		await ChargementCarte.lire(get_tree(), carte, barre.avancer)
+		await ChargementCarte.lire(get_tree(), carte, Cartes.CARTES[carte]["scene"], barre.avancer)
 	get_tree().change_scene_to_file(Cartes.CARTES[carte]["scene"])
