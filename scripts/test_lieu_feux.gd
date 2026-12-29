@@ -297,7 +297,7 @@ func _tester_gardes() -> void:
 		var coup: Node = garde.get_node("CoupDeGarde")
 		_verifier(await _attendre(func() -> bool: return coup.tombe_dans() < INF, 8.0), "%s annonce : %s" % [garde.id_pnj, coup.regles["nom"]])
 		var pv := _perso.obtenir_pv()
-		_joueur.global_position = garde.global_position + coup._sens * 4.0 + Vector3.UP * 0.3
+		_joueur.global_position = _lieu._au_sol(garde.global_position + coup._sens * 4.0) + Vector3.UP * 0.1
 		await _images(2)
 		_verifier(coup.touche(_joueur.global_position), "le héros est dans la zone")
 		await _attendre(func() -> bool: return coup.tombe_dans() == INF, 2.0)
