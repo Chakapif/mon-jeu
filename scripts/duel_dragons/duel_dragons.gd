@@ -34,6 +34,7 @@ const Moments := preload("res://scripts/duel_dragons/moments_dragons.gd")
 const Vol := preload("res://scripts/duel_dragons/vol_vorndrak.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const RochersDeRage := preload("res://scripts/duel_dragons/rochers_de_rage.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
@@ -1363,7 +1364,10 @@ func recevoir_ses_runes(qui := "cethiel") -> void:
 	if qui == "cethiel":
 		coups.toucher_un_dragon("cethiel", "cethiel", "runes renvoyées")
 	elif est_la("vorndrak"):
-		combat.cible.subir_degats(roundi(combat.cible.personnage.obtenir_pv_max() * float(coups.fiche("runes renvoyées")["entre_eux"])))
+		# Un coup du joueur comme un autre (coup_donne.gd) ; « fois » n'y ajoute rien.
+		get_node("/root/Debug").annoncer_coup("parade")
+		var part: float = float(coups.fiche("runes renvoyées")["entre_eux"]) / combat.cible.fois
+		CoupDonne.porter(combat.cible, roundi(combat.cible.personnage.obtenir_pv_max() * part), false)
 		attaques._jouer_son("rugissement", combat.cible.global_position)
 		noter("Vorndrak reçoit ses propres runes")
 

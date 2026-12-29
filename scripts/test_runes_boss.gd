@@ -34,7 +34,6 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai+jeanzantest")
 	_verifier(not Catalogue.systeme_actif("runes_boss"), "Jeanzantest : système éteint")
 
-	Catalogue.forcer_systeme("runes_a_parer", false)  # la salve qui suit le héros a son test : test_duel_dragons.gd, « parade »
 	_scene = load("res://scenes/essai.tscn").instantiate()
 	for nom: String in ["EvenementManche", "BulleEnnemis", "Ennemis", "BossDragon"]:
 		var noeud := _scene.find_child(nom, true, false)
@@ -42,6 +41,9 @@ func _lancer() -> void:
 			noeud.free()
 	root.add_child(_scene)
 	current_scene = _scene
+	# La salve qui suit le héros a son test : test_duel_dragons.gd, « parade ». Après la carte,
+	# qui relit ses réglages.
+	Catalogue.forcer_systeme("runes_a_parer", false)
 	await _images(60)
 	_joueur = get_first_node_in_group("joueur")
 	_joueur.set_physics_process(false)
