@@ -10,7 +10,7 @@
 	},
 	"ambiante": {
 		"couleur": "67707c",
-		"energie": 1.05
+		"energie": 1.35
 	},
 	"brume": {
 		"debut_m": 30.0,
