@@ -34,6 +34,7 @@ const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
 ## Les liens des portes fermées ont leur couche : _route() cherche avec ou sans eux.
 const COUCHE_OUVERTE := 1
 const COUCHE_FERMEE := 2
+const COUCHE_MUR := 4  # un mur à casser : murer()
 ## Dans un bâtiment, portes et volées sont étroites : des cases plus fines, et la taille
 ## d'un ennemi (sa capsule : 1,7 m) sous les planchers, qui passent à 2,1 m des marches.
 const CASE_DEDANS := 0.125
@@ -392,6 +393,15 @@ func ouvrir_passage(cle: String, milieu: Vector3, travers: Vector3, cote: Vector
 			COUCHE_FERMEE if detour > 0.0 else COUCHE_OUVERTE)
 
 
+## Cette ouverture-là est un mur qu'il faudrait casser : une porte fermée passe avant.
+func murer(cle: String) -> void:
+	if not _passages.has(cle):
+		return  # trop étroite pour ce gabarit
+	_passages[cle]["mur"] = true
+	for part: float in PARTS:
+		NavigationServer3D.link_set_navigation_layers(_liens["%s %.1f" % [cle, part]], COUCHE_MUR)
+
+
 func fermer_passage(cle: String) -> void:
 	if _passages.erase(cle):
 		for part: float in PARTS:
@@ -500,15 +510,27 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 # toutes passe avant, tant qu'il ne rallonge pas de plus que son "detour". Le coût d'entrée
 # d'un lien, prévu par Godot pour cela, ne suffit pas : une porte y passait avant une brèche
 # plus proche.
+# Par un mur, pareil : une porte fermée passe avant lui.
 func _route(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
-	var route := NavigationServer3D.map_get_path(_carte, depart, arrivee, true, COUCHE_OUVERTE | COUCHE_FERMEE)
+	var route := _la_plus_courte(depart, arrivee, COUCHE_OUVERTE | COUCHE_FERMEE | COUCHE_MUR)
+	if _passages.values().any(func(p: Dictionary) -> bool: return p.get("mur", false) and _passe_par(p, route)):
+		route = _sans(COUCHE_MUR, route, depart, arrivee)
+	return _sans(COUCHE_MUR | COUCHE_FERMEE, route, depart, arrivee)
+
+
+func _la_plus_courte(depart: Vector3, arrivee: Vector3, couches: int) -> PackedVector3Array:
+	return NavigationServer3D.map_get_path(_carte, depart, arrivee, true, couches)
+
+
+# La route sans ces [param couches], ou [param route] si elle évite un trop long détour.
+func _sans(couches: int, route: PackedVector3Array, depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	var detour := 0.0
 	for passage: Dictionary in _passages.values():
 		if passage["detour"] > detour and _passe_par(passage, route):
 			detour = passage["detour"]
 	if detour <= 0.0:
 		return route
-	var autre := NavigationServer3D.map_get_path(_carte, depart, arrivee, true, COUCHE_OUVERTE)
+	var autre := _la_plus_courte(depart, arrivee, (COUCHE_OUVERTE | COUCHE_FERMEE | COUCHE_MUR) & ~couches)
 	if autre.is_empty() or autre[-1].distance_to(arrivee) > route[-1].distance_to(arrivee) + _maillage.cell_size \
 			or _longueur(autre) > _longueur(route) + detour:
 		return route

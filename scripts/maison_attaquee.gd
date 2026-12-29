@@ -250,6 +250,9 @@ func ouvrir_les_chemins() -> void:
 			var p: Dictionary = passages[ou]
 			navigation.ouvrir_passage(_cle(ou), p["milieu"], p["travers"], p["cote"],
 				0.0 if _trous.has(ou) else p["detour"])
+			# Un mur se casse, mais la porte d'abord. Certaines cartes de chemins n'ont pas de murs.
+			if not _trous.has(ou) and maison.plan.pieces[ou]["piece"] == "mur" and navigation.has_method("murer"):
+				navigation.murer(_cle(ou))
 	_cles = cles
 
 

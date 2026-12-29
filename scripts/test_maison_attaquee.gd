@@ -129,6 +129,8 @@ func _tester_les_routes() -> void:
 		"du nord, ils font le tour jusqu'à la porte")
 	var devant := MurCassable.en_travers(_joueur, _au_sud(), Plan.centre(_porte) + Vector3(0.0, 0.0, -1.0), 8.0)
 	_verifier(devant.get("mur") == _maison._corps[_porte], "l'éléphant voit la porte fermée")
+	_verifier(nav.mene_a(nord, _dedans()) and not nav.passages_sur(nav.chemin(nord, _dedans())).any(func(cle: String) -> bool: return cle != _attaque._cle(_porte)),
+		"et ils ne passent par aucun mur")
 	var battant: Node = _maison._corps[_porte].get_node("Battant")
 	_verifier(battant.basculer(), "la porte s'ouvre")
 	await _secondes(1.0)
