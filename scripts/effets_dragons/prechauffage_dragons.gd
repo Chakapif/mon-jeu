@@ -55,7 +55,7 @@ func _echantillons() -> void:
 	var grains := PackedFloat32Array()
 	Nuees.grain(grains, Vector3.ZERO, Vector3.ZERO, -1.0, Nuees.TOUJOURS, 0.2)
 	var formes := {
-		Nuees.FEU: Nuees.carre(), Nuees.FLAMMES: Nuees.carre(), Nuees.FUMEE: Nuees.carre(), Nuees.ETINCELLES: Nuees.carre(),
+		Nuees.FEU: Nuees.carre(), Nuees.FLAMMES: Nuees.carre(), Nuees.FUMEE: Nuees.carre(), Nuees.VAPEUR: Nuees.carre(), Nuees.ETINCELLES: Nuees.carre(),
 		Nuees.PIERRES: Nuees.caillou(1), Nuees.PIQUES: Roche.pic(3, 2),
 	}
 	for shader: Shader in formes:

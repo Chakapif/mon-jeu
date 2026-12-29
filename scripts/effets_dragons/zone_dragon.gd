@@ -98,7 +98,7 @@ func frapper() -> void:
 		nuage.material_override.set_shader_parameter("force", 0.0)
 	_frapper()
 	if not _vapeur.is_empty():
-		nuee_du_coup(Nuees.FUMEE, Nuees.carre(), _vapeur["jaillit"], {"teinte": VAPEUR, "opacite": 0.5})
+		nuee_du_coup(Nuees.VAPEUR, Nuees.carre(), _vapeur["jaillit"], {"teinte": VAPEUR, "opacite": 0.75, "large": 1.3})
 	_suivre()
 
 
@@ -266,7 +266,7 @@ func _recevoir() -> void:
 	_montrer(_fait["grains"])
 	_vapeur = _fait["vapeur"]
 	if not _vapeur.is_empty():
-		nuee(Nuees.FUMEE, Nuees.carre(), _vapeur["monte"], {"teinte": VAPEUR, "boucle_s": 1.5, "opacite": 0.34})
+		nuee(Nuees.VAPEUR, Nuees.carre(), _vapeur["monte"], {"teinte": VAPEUR, "boucle_s": 1.5, "opacite": 0.6})
 	_fait = {}
 
 
@@ -379,10 +379,10 @@ func _semer_la_vapeur() -> Dictionary:
 		var p: Vector2 = mouilles[hasard.randi() % mouilles.size()][1]
 		p += Vector2.from_angle(hasard.randf() * TAU) * hasard.randf() * float(fiche["morceau_m"]) * 0.5
 		var ici := Vector3(p.x, sol(p) + 0.1, p.y)
-		Nuees.grain(monte, ici, Vector3(0, hasard.randf_range(0.5, 1.4), 0), hasard.randf() * 1.0, hasard.randf_range(0.9, 1.5),
-			hasard.randf_range(0.9, 2.0), Vector3(0, 0.3, hasard.randf_range(-0.6, 0.6)), hasard.randf(), 0.9)
+		Nuees.grain(monte, ici, Vector3(0, hasard.randf_range(0.1, 0.5), 0), hasard.randf() * 1.0, hasard.randf_range(1.0, 1.5),
+			hasard.randf_range(1.1, 2.2), Vector3(0, 0.3, 0), hasard.randf(), 0.5)
 		Nuees.grain(jaillit, ici, Vector3(hasard.randf_range(-1, 1), hasard.randf_range(2.5, 6.5), hasard.randf_range(-1, 1)), _quand(ici) + hasard.randf() * 0.15,
-			hasard.randf_range(1.6, 3.2), hasard.randf_range(1.6, 3.4), Vector3(0, 1.3, hasard.randf_range(-0.8, 0.8)), hasard.randf(), 1.1)
+			hasard.randf_range(1.6, 3.2), hasard.randf_range(2.6, 5.0), Vector3(0, 1.3, 0), hasard.randf(), 0.9)
 	return {"monte": monte, "jaillit": jaillit}
 
 
