@@ -30,7 +30,7 @@
 	"_adresse": "Effets esquive_parfaite, main_vive (sort immédiat), a_bout_… (ennemi à achever, selon « matieres ») et mise_a_mort : scripts/signes_adresse.gd.",
 	"_course": "La poussière sous ses pas quand il court.",
 	"course": { "vie_s": 0.6, "taille_m": 0.7, "couleur": "a89c86", "opacite": 0.28, "image": "res://assets/effets/particules/smoke_05.png" },
-	"_effets": "annonce_sol : la terre qui tremble avant un gros coup, pour un cercle d'un mètre. a_plat : tout part du sol. glissade : celui qu'un coup repousse ; dash et dash_arrivee : le départ et le freinage d'une esquive ; choc_sol : une arme, un saut ou un corps qui heurte le sol ou un mur. vers_haut relève la gerbe ; rebours la renvoie d'où vient le coup. Allure voulue : réaliste et sobre. Une lame sur un os arrache surtout des éclats et de la poussière ; sur un bouclier, des étincelles.",
+	"_effets": "eclatement : un choc sans feu ni foudre, réglé pour un rayon de 2 m et agrandi avec lui (beaux_sorts.gd). annonce_sol : la terre qui tremble avant un gros coup, pour un cercle d'un mètre. a_plat : tout part du sol. glissade : celui qu'un coup repousse ; dash et dash_arrivee : le départ et le freinage d'une esquive ; choc_sol : une arme, un saut ou un corps qui heurte le sol ou un mur. vers_haut relève la gerbe ; rebours la renvoie d'où vient le coup. Allure voulue : réaliste et sobre. Une lame sur un os arrache surtout des éclats et de la poussière ; sur un bouclier, des étincelles.",
 	"effets": {
 		"impact_os": {
 			"eclat": { "duree_s": 0.07, "taille_m": 0.45, "allonge": 2.6, "couleur": "e9c9a0", "force": 0.55 },
@@ -108,6 +108,12 @@
 		"choc_sol": {
 			"poussiere": { "nombre": 26, "vitesse_m_s": [2.5, 7.0], "ouverture_degres": 90.0, "vie_s": [0.5, 1.1], "taille_m": [0.8, 1.7], "couleur": "86775a", "opacite": 0.5, "image": "res://assets/effets/particules/smoke_07.png", "au_ras_du_sol": true, "autour_m": 0.3, "montee": 0.4, "frein": 3.5 },
 			"debris": { "nombre": 16, "vitesse_m_s": [2.0, 6.5], "ouverture_degres": 60.0, "vie_s": [0.5, 0.9], "taille_m": [0.02, 0.07], "couleur": "5d5140" }
+		},
+		"eclatement": {
+			"eclat": { "duree_s": 0.1, "taille_m": 1.1, "allonge": 2.6, "couleur": "ffc27a", "force": 0.9 },
+			"etincelles": { "nombre": 34, "vitesse_m_s": [4.0, 15.0], "ouverture_degres": 180.0, "vie_s": [0.2, 0.55], "taille_m": [0.014, 0.034], "couleur": "ff9a44", "couleur_fin": "7a2208", "pose_s": 0.036, "frein": 4.5, "gravite": 9.0 },
+			"debris": { "nombre": 24, "vitesse_m_s": [3.0, 8.0], "ouverture_degres": 180.0, "vie_s": [0.5, 1.0], "taille_m": [0.025, 0.09], "couleur": "6b5a45", "vers_haut": 0.4 },
+			"poussiere": { "nombre": 14, "vitesse_m_s": [1.2, 5.0], "ouverture_degres": 180.0, "vie_s": [0.4, 0.95], "taille_m": [0.7, 1.5], "couleur": "7d746a", "opacite": 0.45, "image": "res://assets/effets/particules/smoke_05.png", "frein": 4.0, "montee": 0.4 }
 		}
 	}
 }

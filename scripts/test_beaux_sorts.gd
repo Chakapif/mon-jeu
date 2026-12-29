@@ -53,6 +53,7 @@ func _lancer() -> void:
 	await _tester_premier_dessin()
 	await _tester_charge()
 	await _tester_boule()
+	await _tester_eclatement()
 	await _tester_barres()
 	await _tester_zone_exacte()
 	await _tester_mur()
@@ -223,6 +224,22 @@ func _tester_boule() -> void:
 
 
 ## Une barre passe devant le feu le temps de l'explosion, sans perdre sa valeur.
+# Une flèche qui éclate n'est ni du feu ni de la foudre : de la matière, plus de boule orange.
+func _tester_eclatement() -> void:
+	await _pret()
+	var ou := _joueur.global_position + Vector3(0.0, 1.0, -6.0)
+	for allume: bool in [true, false]:
+		Catalogue.forcer_systeme("effets_heros", allume)
+		Effets.explosion(_scene, ou, 3.0)
+		await _images(2)
+		var eclats := get_nodes_in_group("effets_heros").filter(func(n: Node) -> bool: return String(n.name).begins_with("Effet_eclatement"))
+		_verifier((eclats.size() == 1 and is_equal_approx(eclats[0].scale.x, 1.5) and _compter("Explosion") == 0) if allume
+			else (eclats.is_empty() and _compter("Explosion") == 1),
+			"une flèche éclate : %s" % ("des éclats et de la poussière, à la taille de la zone" if allume else "sans « effets_heros », l'ancienne boule"))
+		await _attendre(1.6)
+	Catalogue.forcer_systeme("effets_heros", true)
+
+
 func _tester_barres() -> void:
 	await _pret()
 	var pres := _placer(0, 0.0, -7.0).get_node("BarreVie") as BarreVieEnnemi
