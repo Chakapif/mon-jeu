@@ -11,6 +11,9 @@ extends Node
 ## Arbres reconnus : les maillages sous un corps du calque « arbres », et les
 ## paquets MultiMesh « Arbres_* ». Leurs matériaux sont propres aux arbres :
 ## buissons et rochers ne s'effacent pas.
+##
+## Ce qui bouge ou se pose en cours de partie (les arènes du combat final) s'ajoute avec
+## effacer_aussi().
 
 const Calques := preload("res://scripts/calques.gd")
 ## L'effacement s'arrête à cette distance devant le joueur (m)...
@@ -20,7 +23,10 @@ const LARGEUR := 1.0
 
 var materiaux: Array[BaseMaterial3D] = []
 
+static var _copies := {}  # [matière d'origine, opacité] -> sa copie, qui s'efface
+
 var _longueur := -1.0
+var _reglees := 0  # combien de copies l'étaient déjà
 
 @onready var _bras: SpringArm3D = $"../CameraPivot/PitchPivot/SpringArm3D"
 
@@ -32,9 +38,42 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var longueur := _bras.get_hit_length()
-	if absf(longueur - _longueur) > 0.05:
+	if absf(longueur - _longueur) > 0.05 or _copies.size() != _reglees:
 		_longueur = longueur
 		_regler()
+
+
+## [param decor] ne bouchera plus la vue, lui non plus. Ses matières sont remplacées par
+## une copie : les autres objets qui s'en servent ne changent pas. [param opacite] : ce qu'il
+## en reste devant le héros. Un danger devient transparent, il ne disparaît jamais.
+static func effacer_aussi(decor: Node3D, opacite := 0.0) -> void:
+	var maillages := decor.find_children("*", "MeshInstance3D", true, false)
+	if decor is MeshInstance3D:
+		maillages.append(decor)
+	for maillage: MeshInstance3D in maillages:
+		for surface in maillage.mesh.get_surface_count():
+			var origine := maillage.get_active_material(surface) as BaseMaterial3D
+			if origine == null or origine in _copies.values():
+				continue
+			var cle := [origine, opacite]
+			if not _copies.has(cle):
+				_copies[cle] = _copier(origine, opacite)
+			if maillage.material_override != null:
+				maillage.material_override = _copies[cle]
+			else:
+				maillage.set_surface_override_material(surface, _copies[cle])
+
+
+# Ce qui reste est une seconde couche, de la même couleur : là où la première est entière,
+# elle ne se voit pas.
+static func _copier(origine: BaseMaterial3D, opacite: float) -> BaseMaterial3D:
+	var copie: BaseMaterial3D = origine.duplicate()
+	if opacite > 0.0:
+		var reste: BaseMaterial3D = origine.duplicate()
+		reste.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		reste.albedo_color.a = opacite
+		copie.next_pass = reste
+	return copie
 
 
 func _chercher() -> void:
@@ -66,7 +105,8 @@ func _retenir(maillage: Mesh) -> void:
 func _regler() -> void:
 	# Distance maximale au-dessus de la minimale : c'est le PROCHE qui s'efface.
 	var fin := maxf(_longueur - MARGE, 0.2)
-	for materiau in materiaux:
+	_reglees = _copies.size()
+	for materiau: BaseMaterial3D in materiaux + _copies.values():
 		materiau.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 		materiau.distance_fade_min_distance = maxf(fin - LARGEUR, 0.1)
 		materiau.distance_fade_max_distance = fin
