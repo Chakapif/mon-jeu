@@ -519,8 +519,7 @@ func utiliser(cle: String) -> void:
 	if objet.is_empty() or not _donnees.inventaire.possede(cle) or not personnage.est_vivant():
 		return
 	if objet["emplacement"] != "":
-		_donnees.equiper(objet["emplacement"], cle)
-		if objet["type"] == "outil":
+		if _donnees.equiper(objet["emplacement"], cle) and objet["type"] == "outil":
 			message("%s à sa place, dans ton profil. %s : regarder" % [objet["nom"], LongueVue.touche()])
 	elif rendu != Vector2i.ZERO:
 		var utile: bool = (rendu.x > 0 and personnage.obtenir_pv() < personnage.obtenir_pv_max()) \
