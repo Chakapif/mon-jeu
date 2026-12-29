@@ -2,14 +2,15 @@ extends Node3D
 ## =============================================================================
 ## jet_du_coeur.gd — Le cœur crache un torrent d'acide tout droit, à dasher
 ## =============================================================================
-## Une bande rouge part du cœur vers un héros et le suit ; elle se fixe et devient vive,
-## puis le torrent la remplit d'un coup jusqu'au mur. Elle est trop large pour en sortir
+## La chair se fend en bande, du cœur vers un héros, et le suit ; elle se fixe et son bord
+## s'avive, puis le torrent la remplit d'un coup jusqu'au mur. Elle est trop large pour en sortir
 ## en courant ; un dash sur le côté en sort de partout, car le jet part toujours du
 ## milieu de la salle : le côté n'est jamais un mur. Il ne laisse rien au sol.
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const FOND_S := 0.25  # il se vide
-const BORD_M := 0.35
+const AU_PIED := 14    # côtés du demi-rond
 
 var salle: Node3D
 var reglages: Dictionary
@@ -22,26 +23,20 @@ var _temps := 0.0
 var _front := 0.0
 var _touches: Array = []
 var _dedans: Array = []      # ceux qui étaient dans la bande quand elle s'est fixée
-var _bande: MeshInstance3D
-var _bord: MeshInstance3D
+var _bande: Node3D
 var _jet: Node3D
 
 
 func commencer() -> void:
 	proie = salle.exposes().pick_random()
 	var long: float = salle.rayon
-	_bande = _plat(0.0, float(reglages["demi_largeur"]), long)
-	_bord = _plat(float(reglages["demi_largeur"]) - BORD_M, float(reglages["demi_largeur"]), long)
-	_bande.position.y = 0.08
-	_bord.position.y = 0.12
-	# Il vise : un contour, à peine rempli.
-	_teindre(0.2, 0.3)
 	_jet = Formes.torrent(float(reglages["demi_largeur"]), long)
 	add_child(_jet)
 	_jet.visible = false
 	if proie != null:
 		rotation.y = _angle_vers(proie)
 	reset_physics_interpolation()
+	_bande = Annonces.zone(self, global_transform, _forme(long), "esquiver", "ventre")
 	salle.son("sable", salle.coeur.global_position)
 
 
@@ -53,13 +48,15 @@ func avancer(delta: float) -> bool:
 	if _temps < vise:
 		if is_instance_valid(proie) and proie in salle.exposes():
 			rotation.y = lerp_angle(rotation.y, _angle_vers(proie), minf(delta * 14.0, 1.0))
+		_bande.global_transform = global_transform
+		_bande.suivre(0.6 * _temps / vise)  # il vise : le sol travaille à peine
 		salle.battre(0.25 * _temps / vise, salle.couleur_de_repos().lerp(acide, _temps / vise), 1.0 + _temps / vise)
 		return false
 	if _temps < part:
 		if not fixe:
 			fixe = true
-			_teindre(0.7, 1.1)  # il ne bougera plus : toute la bande s'allume
 			_dedans = salle.exposes().filter(func(j: Node3D) -> bool: return _dans_la_bande(j))
+		_bande.suivre(lerpf(0.8, 1.0, (_temps - vise) / (part - vise)))  # il ne bougera plus
 		# Il se ramasse avant de cracher.
 		salle.battre(0.25 - 0.5 * (_temps - vise) / (part - vise), acide, 2.5)
 		return false
@@ -78,9 +75,9 @@ func avancer(delta: float) -> bool:
 			if not salle.gestes().esquive(joueur):
 				_touches.append(joueur)
 				salle.juger(joueur, "jet", "")
-	else:
-		_bande.visible = false
-		_bord.visible = false
+	elif _bande != null:
+		_bande.frapper()  # la chair se referme
+		_bande = null
 	if fini < 1.0:
 		return false
 	for joueur in _dedans:
@@ -99,7 +96,7 @@ func fixe_depuis() -> float:
 
 ## Ce héros est dans la bande, et le jet n'est pas encore passé.
 func vise(joueur: Node3D) -> bool:
-	return _bande.visible and _dans_la_bande(joueur)
+	return _bande != null and _dans_la_bande(joueur)
 
 
 # Un peu devant celui qui court : ni courir tout droit ni s'arrêter ne suffit.
@@ -115,32 +112,12 @@ func _dans_la_bande(joueur: Node3D) -> bool:
 	return Vector2(ici.x, minf(ici.z, 0.0)).length() < float(reglages["demi_largeur"])
 
 
-# Le tour de la bande : du mur au cœur, le demi-rond, puis de nouveau le mur. Rempli
-# jusqu'à [param dedans] mètres de son milieu.
-func _plat(dedans: float, dehors: float, long: float) -> MeshInstance3D:
-	var outil := SurfaceTool.new()
-	outil.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	outil.set_normal(Vector3.UP)
-	var tour: Array[Vector3] = [Vector3(1.0, 0.0, 0.0)]
-	for i in 25:
-		tour.append(Vector3(cos(i * PI / 24.0), 0.0, -sin(i * PI / 24.0)))
-	tour.append(Vector3(-1.0, 0.0, 0.0))
-	for i in tour.size():
-		var au_mur := Vector3.BACK * long if i == 0 or i == tour.size() - 1 else Vector3.ZERO
-		outil.add_vertex(tour[i] * dehors + au_mur)
-		outil.add_vertex(tour[i] * dedans + au_mur)
-	var plat := Formes.maille(outil.commit(), null)
-	plat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(plat)
-	return plat
-
-
-func _teindre(opacite: float, lueur: float) -> void:
-	_bande.material_override = _rouge(opacite, lueur)
-	_bord.material_override = _rouge(0.9, 1.4)
-
-
-static func _rouge(opacite: float, lueur: float) -> StandardMaterial3D:
-	var matiere: StandardMaterial3D = Formes.matiere(Formes.couleur("esquiver", opacite), lueur).duplicate()
-	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return matiere
+# La bande et le demi-rond, en zones et en sol, comme les veut effet_zone.gd.
+func _forme(long: float) -> Array:
+	var demi := float(reglages["demi_largeur"])
+	var bande: Array = Annonces.EffetZone.bande(Vector3.ZERO, Vector3.BACK, demi * 2.0, long)
+	var pied: Array = Annonces.EffetZone.rond(demi, AU_PIED * 2)
+	var moitie := PackedVector3Array()
+	for i in AU_PIED + 1:
+		moitie.append(Vector3(cos(i * PI / AU_PIED), 0.0, -sin(i * PI / AU_PIED)) * demi)
+	return [bande[0] + pied[0], [bande[1][0], moitie]]

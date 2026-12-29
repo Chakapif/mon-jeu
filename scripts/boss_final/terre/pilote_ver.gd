@@ -3,7 +3,7 @@ extends RefCounted
 ## pilote_ver.gd — Un joueur appliqué, pour les tests et les films du Ver géant
 ## =============================================================================
 ## Il joue avec les vraies touches et les vraies capacités, et ne sait que ce qu'un
-## joueur voit : le grondement, les ronds, les pierres, les bandes rouges, la griffe.
+## joueur voit : le grondement, le sol qui se creuse ou se fend, les pierres, la griffe.
 ##   var pilote := Pilote.new(heros, plateforme)
 ##   pilote.jouer(delta)       à chaque image physique, jusqu'à l'autel compris
 ##   Pilote.tout_relacher()    à la fin
@@ -256,7 +256,7 @@ func jouer_le_sol() -> void:
 				attaquer(_p.ver)
 		E.TRAQUE:
 			if sol._fige:
-				_sortir_du_rouge(sol)
+				_sortir_du_creux(sol)
 			else:
 				_guider(sol.sillon.tete, sol.sillon.cap)
 		E.ASSOMME:
@@ -317,8 +317,8 @@ func _choisir_le_piege(tete: Vector3) -> Vector3:
 
 
 # Le sable s'ouvre sous lui : un dash, du côté le plus dégagé.
-func _sortir_du_rouge(sol: Node3D) -> void:
-	if sol._depuis_fige < reaction or _rate("rouge %d" % sol._tour):
+func _sortir_du_creux(sol: Node3D) -> void:
+	if sol._depuis_fige < reaction or _rate("creux %d" % sol._tour):
 		s_arreter()
 		return
 	var ici := _heros.global_position
