@@ -133,3 +133,41 @@ static func police(sorte: String, graisse: int) -> Font:
 
 static func _ligne(genre: String) -> Dictionary:
 	return reglages()["signes"][genre][style()]
+
+
+# --- Les autres effets de cette carte ----------------------------------------------
+
+## Qui montre une météorite : [param ancienne], ou la vraie roche (meteorite_relief.gd).
+static func vue_de_meteorite(arbre: SceneTree, ancienne: GDScript) -> GDScript:
+	if not actif() or arbre.get_first_node_in_group("beaux_sorts") == null:
+		return ancienne
+	return load("res://scripts/signes/meteorite_relief.gd")
+
+
+static func scene_de_niveau(arbre: SceneTree, ancienne: PackedScene) -> PackedScene:
+	if not actif() or arbre.get_first_node_in_group("beaux_sorts") == null:
+		return ancienne
+	return load("res://scenes/effets/montee_niveau_volutes.tscn")
+
+
+## L'écran de la mort : l'image se referme par les bords, et les mots sont de braise.
+## retour_au_spawn.gd garde le temps et l'opacité.
+static func habiller_la_mort(voile: ColorRect, texte: Label) -> void:
+	if not actif():
+		return
+	var r: Dictionary = reglages()["mort"]
+	voile.material = ShaderMaterial.new()
+	voile.material.shader = load("res://scripts/signes/voile.gdshader")
+	voile.material.set_shader_parameter("bruit", BRUIT)
+	texte.add_theme_font_override("font", police("titre", int(r["graisse"])))
+	texte.add_theme_font_size_override("font_size", int(r["taille"]))
+	texte.add_theme_color_override("font_color", Color.WHITE)  # la couleur vient de sa matière
+	texte.material = ShaderMaterial.new()
+	texte.material.shader = load("res://scripts/signes/mots_de_braise.gdshader")
+	texte.material.set_shader_parameter("bruit", BRUIT)
+	texte.material.set_shader_parameter("haut", Color(String(r["haut"])))
+	texte.material.set_shader_parameter("bas", Color(String(r["bas"])))
+	texte.material.set_shader_parameter("corps", float(r["taille"]))
+	texte.resized.connect(func() -> void:
+		texte.material.set_shader_parameter("milieu", texte.size.y / 2.0))
+	texte.material.set_shader_parameter("milieu", texte.size.y / 2.0)
