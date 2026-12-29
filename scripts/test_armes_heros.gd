@@ -22,7 +22,7 @@ const ARMES := {
 	"dague": ["dagger", "arme", 0.35, 0.65], "dague_neant": ["dagger", "arme", 0.35, 0.65],
 	"arbalete": ["crossbow_1handed", "arme", 0.7, 1.0], "arbalete_neant": ["crossbow_1handed", "arme", 0.7, 1.0],
 	"arc": ["bow_withString", "arme", 1.2, 1.5], "arc_neant": ["bow_withString", "arme", 1.2, 1.5],
-	"ecu": ["shield_badge", "bouclier", 0.6, 1.0], "bouclier_rond": ["shield_round", "bouclier", 0.5, 0.75],
+	"ecu": ["shield_badge", "bouclier", 1.3, 1.45], "bouclier_rond": ["shield_round", "bouclier", 0.5, 0.75],
 }
 ## Une prise vaut pour un outil (le nom de son nœud) ou pour un modèle (le nom de son fichier).
 const OUTILS := ["Pioche", "HacheBucheron"]
