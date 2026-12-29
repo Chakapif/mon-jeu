@@ -14,6 +14,8 @@
 		"Essais/IlesVolantes": "lac",
 		"Essais/BossDragon": "lac"
 	},
+	"_retirer": "Écrits pour la carte d'essai : ses collines, et le sud de sa forêt.",
+	"retirer": ["Essais/RochersRoulants", "Essais/RetourDuSorcier"],
 	"terrain": { "centre": [-170, 0], "cote_m": 1024, "pas_m": 2.0, "niveau_eau": -0.6, "marge_m": 6 },
 	"matieres": {
 		"base": { "image": "res://assets/matieres/herbe.webp", "relief": "res://assets/matieres/herbe_relief.webp", "taille_m": 5.0, "teinte": [0.62, 0.6, 0.52, 0.45] },
