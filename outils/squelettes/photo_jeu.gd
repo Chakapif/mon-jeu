@@ -3,7 +3,7 @@ extends SceneTree
 ## et images par seconde avec vingt à l'écran, nouveaux corps puis anciens. Photos dans
 ## photos_squelettes/. Lancé par FILM_SANS_VIDEO=1 filmer <copie> squelettes-photos ; « -- --lent » sans
 ## carte graphique : ne dessine que les photos, ne mesure rien ; « --silhouette=<fichier.glb> » : un homme
-## de 1,80 m à côté d'eux, sur la photo de groupe ; « --compte » : vingt à l'écran, de 12 à 30 m, combien de
+## de 1,80 m à côté d'eux, sur la photo de groupe ; « --compte » : vingt à l'écran, de 8 à 22 m, combien de
 ## triangles et de dessins, et la version simple à côté de la détaillée (marche aussi sans carte graphique).
 const DOSSIER := "res://photos_squelettes/"
 const MODELES := "res://assets/creatures/squelettes/"
@@ -211,7 +211,7 @@ func _compter() -> void:
 	var groupes := _vingt()
 	print("ECRAN %s, %s" % [root.size, RenderingServer.get_video_adapter_name()])
 	_cam.fov = 70.0
-	for loin: float in [12.0, 17.0, 22.0, 30.0]:   # du milieu du groupe
+	for loin: float in [8.0, 17.0, 22.0]:   # du milieu du groupe
 		_cam.look_at_from_position(_place(0.0, loin + 1.3) + Vector3.UP * 3.0, _place(0.0, 0.0) + Vector3.UP * 1.2)
 		var vus := {}
 		for quoi: String in ["personne", "anciens", "nouveaux"]:
@@ -224,27 +224,33 @@ func _compter() -> void:
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 			if quoi != "personne":
 				root.get_texture().get_image().save_png(DOSSIER + "%s-%dm.png" % [quoi, loin])
-		if loin == 17.0:   # les mêmes, sans la version simple : le passage doit être invisible
-			for e: Node3D in groupes["nouveaux"]:
-				for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
-					if m.visibility_range_begin > 0.0:
-						m.visible = false
-					elif m.visibility_range_end > 0.0:
-						m.visibility_range_end = 100.0
-			for i in 6:
-				await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png(DOSSIER + "nouveaux-17m-detailles.png")
-			for e: Node3D in groupes["nouveaux"]:
-				for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
-					if m.visibility_range_begin > 0.0:
-						m.visible = true
-					elif m.visibility_range_end > 0.0:
-						m.visibility_range_end = 15.0
+		if loin == 17.0:   # de tout près à la longue focale, avec la version simple puis sans : on doit à peine voir la différence
+			_cam.fov = 22.0
+			await _prendre("nouveaux-17m-zoom")
+			_detailler(groupes["nouveaux"], true)
+			await _prendre("nouveaux-17m-zoom-detailles")
+			_detailler(groupes["nouveaux"], false)
+			_cam.fov = 70.0
 		var a: Array = vus["anciens"]
 		var n: Array = vus["nouveaux"]
 		var p: Array = vus["personne"]
 		print("COMPTE à %d m : triangles anciens %d, nouveaux %d, décor %d, rapport %.2f (sans le décor %.2f) ; dessins anciens %d, nouveaux %d, décor %d" % [
 			loin, a[0], n[0], p[0], float(n[0]) / a[0], float(n[0] - p[0]) / maxi(a[0] - p[0], 1), a[1], n[1], p[1]])
+
+
+func _prendre(nom: String) -> void:
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(DOSSIER + nom + ".png")
+
+
+func _detailler(ennemis: Array, detail: bool) -> void:
+	for e: Node3D in ennemis:
+		for m: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
+			if m.visibility_range_begin > 0.0:
+				m.visible = not detail
+			elif m.visibility_range_end > 0.0:
+				m.visibility_range_end = 100.0 if detail else 15.0
 
 
 func _milieu(valeurs: Array) -> float:

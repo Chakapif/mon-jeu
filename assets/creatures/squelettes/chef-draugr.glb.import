@@ -40,7 +40,85 @@ import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"nodes": {
+"PATH:Rig/Skeleton3D/Brassard_L": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Brassard_R": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Ceinture": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Cloak": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Cuissarde_L": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Cuissarde_R": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Epee": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Eyes": {
+"mesh_instance/cast_shadow": 0
+},
+"PATH:Rig/Skeleton3D/Fourreau": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Fourrure": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Gantelet_L": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Gantelet_R": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Helmet": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Jambiere_L": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Jambiere_R": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Plastron": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Tissu": {
+"mesh_instance/cast_shadow": 0,
+"mesh_instance/visibility_range_end": 15.0
+},
+"PATH:Rig/Skeleton3D/Loin": {
+"mesh_instance/cast_shadow": 1,
+"mesh_instance/visibility_range_begin": 14.7
+},
+"PATH:Rig/Skeleton3D/Ombre": {
+"mesh_instance/cast_shadow": 3,
+"mesh_instance/visibility_range_end": 15.0
+}
+}
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
 gltf/texture_map_mode=1
