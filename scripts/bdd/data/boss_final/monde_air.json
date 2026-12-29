@@ -2,13 +2,13 @@
 	"_": "Le décor du combat du Griffon (scripts/boss_final/air/monde_air.gd et ilot.gd) : trois îlots de roche au-dessus d'une mer de nuages, des sommets au loin. Rien ici ne change les règles : la taille, la place et la chute des îlots sont dans air.json. Couleurs en rouge, vert, bleu de 0 à 1. « couvert » : part d'herbe ou de terre sur ce qui regarde le ciel.",
 	"soleil": { "azimut_deg": 248.0, "hauteur_deg": 27.0, "couleur": [1.0, 0.95, 0.88], "energie": 1.45 },
 	"_rebond": "Le jour renvoyé par la mer de nuages, qui éclaire le dessous des îlots.",
-	"rebond": { "couleur": [0.62, 0.72, 0.88], "energie": 0.55 },
-	"ambiante": { "couleur": [0.5, 0.57, 0.68], "energie": 0.75 },
-	"brouillard": { "couleur": [0.36, 0.42, 0.5], "debut_m": 45.0, "fin_m": 420.0, "opacite": 0.93 },
+	"rebond": { "couleur": [0.62, 0.72, 0.88], "energie": 0.7 },
+	"ambiante": { "couleur": [0.54, 0.6, 0.7], "energie": 0.95 },
+	"brouillard": { "couleur": [0.46, 0.52, 0.6], "debut_m": 45.0, "fin_m": 420.0, "opacite": 0.93 },
 	"vue_m": 760.0,
 	"_mer": "« hauteur_m » : le sommet des nuages ; « epais_m » : la profondeur des creux ; « taille_m » : la largeur des bancs.",
-	"mer": { "hauteur_m": -37.0, "epais_m": 20.0, "taille_m": 280.0, "cote_m": 1000.0, "clair": [0.66, 0.69, 0.73], "sombre": [0.25, 0.3, 0.38] },
-	"voute": { "rayon_m": 640.0, "horizon": [0.36, 0.42, 0.5], "ventre": [0.2, 0.235, 0.29], "bord": [0.56, 0.59, 0.62], "rougeoie": [0.1, 0.08, 0.05], "tuile": 0.11, "derive": [0.006, 0.003], "vide": 0.24, "plein": 0.4, "couvre": 0.9 },
+	"mer": { "hauteur_m": -37.0, "epais_m": 20.0, "taille_m": 280.0, "cote_m": 1000.0, "clair": [0.79, 0.81, 0.84], "sombre": [0.33, 0.385, 0.47] },
+	"voute": { "rayon_m": 640.0, "horizon": [0.46, 0.52, 0.6], "ventre": [0.28, 0.32, 0.385], "bord": [0.74, 0.765, 0.79], "rougeoie": [0.2, 0.165, 0.11], "tuile": 0.11, "derive": [0.006, 0.003], "vide": 0.24, "plein": 0.4, "couvre": 0.9 },
 	"rideaux": [
 		{ "rayon_m": 62.0, "bas_m": -34.0, "haut_m": 4.0, "tuiles": [4.0, 0.7], "derive": [0.012, 0.002], "bas": [0.5, 0.56, 0.63, 0.75], "haut": [0.55, 0.61, 0.68, 0.3] },
 		{ "rayon_m": 150.0, "bas_m": -60.0, "haut_m": 38.0, "tuiles": [5.0, 0.8], "derive": [-0.006, 0.001], "bas": [0.46, 0.52, 0.6, 0.85], "haut": [0.45, 0.51, 0.59, 0.4] }
