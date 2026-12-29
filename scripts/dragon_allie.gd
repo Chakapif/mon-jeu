@@ -150,9 +150,10 @@ func _physics_process(delta: float) -> void:
 # Petit, contre son épaule ; grand, un peu plus loin, pour ne pas boucher la vue.
 func _sa_place() -> Vector3:
 	var regle: Dictionary = reglages()["suit"]
-	var droite := _joueur.devant().cross(Vector3.UP)
+	var devant: Vector3 = _joueur.devant()
+	var droite := devant.cross(Vector3.UP)
 	var loin := lerpf(regle["cote_m"], regle["loin_grand_m"] * 0.6, croissance)
-	var place := _joueur.global_position + droite * loin + _joueur.devant() * loin * 0.5
+	var place := _joueur.global_position + droite * loin + devant * loin * 0.5
 	return Vector3(place.x, maxf(_joueur.global_position.y, _sol_sous(place)) + _garde(), place.z)
 
 
