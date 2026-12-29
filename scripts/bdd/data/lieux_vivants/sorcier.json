@@ -14,7 +14,8 @@
 	"il_arrive_m": [6, 9],
 	"il_ouvre_m": [0, 6],
 	"eclairs_s": [3.0, 0.7],
-	"eclairs_a_m": 14,
+	"eclairs_a_m": 7,
+	"eclairs_loin_du_heros_m": 9,
 	"etapes": {
 		"bientot": {"dure_s": [90, 150], "puis": "signe", "attend_le_calme": true},
 		"absent": {"dure_s": [300, 480], "puis": "signe", "attend_le_calme": true},

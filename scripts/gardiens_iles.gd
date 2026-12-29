@@ -14,6 +14,7 @@ extends Node3D
 
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
+const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
@@ -172,7 +173,7 @@ func commencer(i: int, joueur: Vector3) -> void:
 	var centre: Vector3 = _iles.to_global(_iles.centre(i))
 	var loin := (centre - joueur) * Vector3(1, 0, 1)
 	loin = loin.normalized() if loin.length() > 0.5 else Vector3.RIGHT
-	_portail = Portail.new()
+	_portail = PortailCrocs.nouveau("vide")
 	_portail.largeur = 3.5
 	_portail.hauteur = 4.5
 	add_child(_portail)
