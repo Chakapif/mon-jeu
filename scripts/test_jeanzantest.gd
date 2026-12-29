@@ -96,6 +96,7 @@ func _lancer() -> void:
 		and ciel.get_shader_parameter("etoiles_rondes") != true, "son ciel garde ses étoiles d'avant")
 	_verifier(carte.get_node("WorldEnvironment").environment.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED
 		and ciel.get_shader_parameter("reflets") != true, "son métal reste comme avant, sans reflets")
+	_verifier(carte.get_node("Terrain/Eau").material_override.get_shader_parameter("part_du_ciel") != 0.0, "son eau aussi")
 	_verifier(carte.get_node("Essais/Canon").position.is_equal_approx(Vector3(68.69, 18.5, 11.36)),
 		"le canon est resté à sa place : ici, les ennemis ne montent pas à la tour")
 	_verifier(not carte.has_node("Essais/Rochers"), "pas les gros rochers de la carte d'essai")

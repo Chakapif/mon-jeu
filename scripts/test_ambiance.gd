@@ -137,6 +137,11 @@ func _controler_essai(carte: Node) -> void:
 		and ciel.get_shader_parameter("reflet_horizon").length() > 0.1, "le métal a un ciel à refléter")
 	_verifier(env.sky.process_mode != Sky.PROCESS_MODE_REALTIME
 		and not RegEx.create_from_string("//[^\\n]*").sub(ciel.shader.code, "", true).contains("TIME"), "ce reflet n'est calculé qu'une fois : rien ne bouge dans le ciel")
+	var terrain: Node = load("res://scenes/terrain.tscn").instantiate()
+	_verifier(carte.get_node("Terrain/Eau").material_override.get_shader_parameter("part_du_ciel") == 0.0
+		and terrain.get_node("Eau").material_override.get_shader_parameter("part_du_ciel") != 0.0,
+		"l'eau ne reflète pas ce ciel-là : elle garde sa couleur, et celle des autres cartes n'a pas bougé")
+	terrain.free()
 	var neant := CielNeant.new()
 	_verifier(neant.environnement.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED
 		and neant.environnement.sky.sky_material.get_shader_parameter("reflets") != true, "le Néant garde sa lumière, sans reflets")

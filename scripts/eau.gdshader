@@ -5,6 +5,8 @@ uniform vec4 eau_claire : source_color = vec4(0.20, 0.56, 0.58, 0.62);
 uniform vec4 eau_profonde : source_color = vec4(0.07, 0.32, 0.45, 0.78);
 uniform float amplitude_vague = 0.04;
 uniform float vitesse_vague = 0.55;
+// Part du ciel que l'eau reflète. 1 : tout, comme n'importe quelle matière ; 0 : rien, elle garde sa couleur.
+uniform float part_du_ciel = 1.0;
 
 varying vec3 position_monde;
 
@@ -31,4 +33,5 @@ void fragment() {
 	ROUGHNESS = 0.14;
 	SPECULAR = 0.55;
 	METALLIC = 0.0;
+	RADIANCE = vec4(vec3(0.0), 1.0 - part_du_ciel);
 }
