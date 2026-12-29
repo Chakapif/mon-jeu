@@ -3,6 +3,7 @@
 	"ciel": {
 		"images": {
 			"etoiles": "res://assets/ciel/etoiles.webp",
+			"voie_lactee": "res://assets/ciel/voie_lactee.webp",
 			"nebuleuse": "res://assets/ciel/nebuleuse.png",
 			"geante": "res://assets/ciel/geante.webp",
 			"lune": "res://assets/ciel/lune.webp"
