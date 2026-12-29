@@ -693,6 +693,35 @@
 		}
 	},
 	{
+		"id": "gardien_orages",
+		"nom": "Le gardien des orages",
+		"famille": "gardien",
+		"attitude": "hostile",
+		"niveau": 5,
+		"description": "Un colosse de pierre au milieu du cercle. Seule la foudre le fend. Son combat : data/lieux_vivants/orages.json.",
+		"scene": "res://scenes/lieux/gardien_orages.tscn",
+		"modele": "res://assets/creatures/infernal/infernal.glb",
+		"orientation": 0.0,
+		"animations": {
+			"repos": "Repos",
+			"poursuite": "Marche",
+			"attaque": "Ecrase",
+			"touche": "Touche",
+			"mort": "Mort"
+		},
+		"points_de_vie": 700,
+		"tient_s": 25.0,
+		"degats": 0,
+		"distance_detection": 0.0,
+		"distance_abandon": 0.0,
+		"vitesse": 4.4,
+		"duree_reaction": 0.0,
+		"niveaux_donnes": 1,
+		"experience_donnee": 0,
+		"reapparition": 0.0,
+		"duree_cadavre": 0.0
+	},
+	{
 		"id": "gobelin_voleur",
 		"nom": "Gobelin voleur",
 		"famille": "gobelin",
