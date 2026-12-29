@@ -102,11 +102,19 @@ func _poser(maille: Mesh, liste: Array) -> void:
 		tas.set_instance_transform(i, Transform3D.IDENTITY)
 		tas.set_instance_custom_data(i, liste[i])
 	# Le shader les déplace : Godot ne peut pas deviner où ils sont.
-	tas.custom_aabb = AABB(Vector3(-130, -25, -420), Vector3(260, 60, 420))
+	# Rien derrière le pied du mur : qui regarde la cour ne la dessine pas.
+	tas.custom_aabb = AABB(Vector3(-130, -25, -428), Vector3(260, 60, 420))
 	var vue := MultiMeshInstance3D.new()
 	vue.multimesh = tas
 	vue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(vue)
+
+
+## Le jour se lève, [param part] de 0 à 1 : leur lumière suit celle du ciel.
+func eclairer(part: float) -> void:
+	for m in _matieres:
+		m.set_shader_parameter("ambiance", Vector3(0.13, 0.21, 0.38).lerp(Vector3(0.38, 0.30, 0.24), part))
+		m.set_shader_parameter("lune", Vector3(0.35, 0.53, 0.98).lerp(Vector3(1.4, 0.75, 0.30), part))
 
 
 # --- Les ordres ------------------------------------------------------------------------

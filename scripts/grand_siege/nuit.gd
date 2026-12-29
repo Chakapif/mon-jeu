@@ -121,7 +121,10 @@ func _prechauffer() -> void:
 	var chemins := {}
 	for id: String in sortes:
 		var fiche := Catalogue.obtenir_pnj(id)
+		var scene: String = fiche.get("scene", "")
+		_en_memoire.append(load(scene if scene != "" else Apparition.ORDINAIRE))  # leur scène et ses scripts
 		chemins[fiche.get("modele", "")] = true
+		chemins[fiche.get("attaque", {}).get("modele", "")] = true
 		for objet: Dictionary in fiche.get("equipement", []):
 			chemins[objet["modele"]] = true
 	chemins.erase("")
@@ -261,7 +264,8 @@ func recommencer() -> void:
 	_ranger()
 	if ciel != null:
 		ciel.aube(0.0)
-		sol.set_shader_parameter("reflet", Color(0.20, 0.25, 0.32))
+		sol.set_shader_parameter("reflet", Color(0.34, 0.42, 0.52))
+		armee.eclairer(0.0)
 	_installer()
 	var lui := heros()
 	if lui != null:

@@ -20,7 +20,7 @@ uniform float mine = 0.0;         // 0 à 1 : on creuse
 uniform vec2 mine_ou = vec2(-12.0, 4.0);
 uniform float front = 160.0;      // m, du mur à l'armée : ses feux éclairent le sol
 uniform float feux = 1.0;
-uniform vec3 reflet : source_color = vec3(0.20, 0.25, 0.32);  // le ciel, dans les flaques
+uniform vec3 reflet : source_color = vec3(0.34, 0.42, 0.52);  // le ciel, dans les flaques
 
 varying vec3 monde;
 varying vec3 normale;
@@ -144,6 +144,6 @@ void fragment() {
 	// Le froid que jettent leurs torches, sans une seule lampe de plus.
 	float sous = smoothstep(front - 26.0, front + 4.0, -monde.z) * feux;
 	float rasant = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.0);
-	EMISSION = reflet * flaque * (0.12 + 0.5 * rasant) * max(1.0 + 2.0 * (eau.x + eau.y), 0.0);
+	EMISSION = reflet * flaque * (0.35 + 0.65 * rasant) * max(1.0 + 2.0 * (eau.x + eau.y), 0.0);
 	EMISSION += vec3(0.10, 0.32, 0.5) * (couleur * 2.2 + flaque * 0.035) * sous * (0.6 + 0.4 * gros);
 }

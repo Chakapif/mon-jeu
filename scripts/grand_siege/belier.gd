@@ -40,7 +40,7 @@ func _ready() -> void:
 	_tronc = Forteresse.vue("belier_tronc")
 	_corps.add_child(_tronc)
 	for bout: float in [-1.0, 1.0]:  # ses feux, sur le faîte : de nuit, c'est à eux qu'on le suit
-		Flamme.poser(_corps, Vector3(0, 3.0, 3.1 * bout), 0.8, 9.0, 2.2, true)
+		Flamme.poser(_corps, Vector3(0, 4.3, 4.1 * bout), 0.8, 9.0, 2.2, true)
 	for piece: Node3D in [_corps.get_child(0), _tronc]:
 		_eclaircir(piece)
 	var matiere := StandardMaterial3D.new()
