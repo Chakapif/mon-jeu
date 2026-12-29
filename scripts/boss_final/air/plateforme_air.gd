@@ -22,11 +22,13 @@ const Frappe := preload("res://scripts/boss_final/air/frappe.gd")
 const Griffon := preload("res://scripts/boss_final/air/griffon.gd")
 const Onde := preload("res://scripts/boss_final/air/onde.gd")
 const Ilot := preload("res://scripts/boss_final/air/ilot.gd")
+const Monde := preload("res://scripts/boss_final/air/monde_air.gd")
 const Serres := preload("res://scripts/boss_final/air/serres.gd")
 ## Où l'on est reposé, et où le Griffon s'incline : à côté du centre (autel).
 const A_COTE := 3.5
 
 var reglages: Dictionary
+var monde: Monde  # les nuages et les sommets : rien que pour l'œil
 var manege: Node3D
 var ilots := {}       # usage -> Ilot
 var courants: Array[Courant] = []
@@ -50,6 +52,8 @@ var _termine := false
 
 func _ready() -> void:
 	reglages = ReglagesBossFinal.lire("air")
+	monde = Monde.new()
+	add_child(monde)
 	manege = Node3D.new()
 	manege.name = "Manege"
 	add_child(manege)
@@ -139,10 +143,13 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 		courant.joueurs = joueurs
 	for joueur in joueurs:
 		_dernier_ilot[joueur] = ilot_le_plus_proche(joueur.global_position)
+	monde.arriver(joueurs)
 	griffon.reveiller(joueurs)
 
 
 func arreter() -> void:
+	if en_cours:
+		monde.partir()
 	super()
 	griffon.endormir()
 	serres.tout_oublier()

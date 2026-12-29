@@ -14,6 +14,7 @@ signal depose(joueur: Node3D)
 
 const Coups := preload("res://scripts/boss_final/air/coups.gd")
 const Vent := preload("res://scripts/boss_final/air/vent.gdshader")
+const Bruit := preload("res://scripts/boss_final/monde/bruit_de_monde.gd")
 const CLIP := "vol/Jump_Idle"  # chargé par vol_plane.gd
 const HAUTEUR_ENTREE := 2.5    # on peut y entrer en sautant
 
@@ -148,6 +149,7 @@ func _exit_tree() -> void:
 static func matiere_de_vent(force: float, repetitions: float, devant := true) -> ShaderMaterial:
 	var matiere := ShaderMaterial.new()
 	matiere.shader = Vent
+	matiere.set_shader_parameter("bruit", Bruit.creer())
 	matiere.set_shader_parameter("force", force)
 	matiere.set_shader_parameter("repetitions", repetitions)
 	if not devant:
@@ -161,7 +163,7 @@ func _dessiner_le_ruban() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var longueur := curve.get_baked_length()
-	var pas := 24
+	var pas := 40
 	for bande in 3:
 		for i in pas:
 			var coins := []
@@ -173,11 +175,17 @@ func _dessiner_le_ruban() -> Mesh:
 				var cote := avant.cross(Vector3.UP).normalized()
 				var tour := part * TAU * 1.5 + bande * TAU / 3.0
 				var axe := cote * cos(tour) + avant.cross(cote) * sin(tour)
-				coins.append([ici + Vector3.UP + axe * 1.3, ici + Vector3.UP + axe * 0.4, part])
+				coins.append([ici + Vector3.UP + axe * 1.7, ici + Vector3.UP + axe * 0.25, part, avant.cross(axe)])
 			for sommet: Array in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]:
+				st.set_normal(coins[sommet[0]][3])
 				st.set_uv(Vector2(coins[sommet[0]][2], sommet[1]))
 				st.add_vertex(coins[sommet[0]][sommet[1]])
-	st.set_material(matiere_de_vent(0.55, 5.0, false))
+	var vent := matiere_de_vent(0.62, 5.0, false)
+	vent.set_shader_parameter("defait", true)
+	vent.set_shader_parameter("fond", 0.0)
+	vent.set_shader_parameter("bouts", 0.09)
+	vent.set_shader_parameter("sol_y", 0.05)
+	st.set_material(vent)
 	return st.commit()
 
 
@@ -192,7 +200,11 @@ func _dessiner_le_tourbillon() -> Node3D:
 		forme.height = 1.0
 		forme.bottom_radius = float(fiche["rayon_m"]) * (0.55 + 0.15 * i)
 		forme.top_radius = forme.bottom_radius * 1.25
-		forme.material = matiere_de_vent(0.5, 3.0, false)
+		var vent := matiere_de_vent(0.7, 3.0, false)
+		vent.set_shader_parameter("v_fin", 0.5)
+		vent.set_shader_parameter("defait", true)
+		vent.set_shader_parameter("fond", 0.0)
+		forme.material = vent
 		var anneau := MeshInstance3D.new()
 		anneau.mesh = forme
 		anneau.position.y = 0.5 + i * 0.9

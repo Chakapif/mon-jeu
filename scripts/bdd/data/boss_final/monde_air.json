@@ -1,0 +1,33 @@
+{
+	"_": "Le décor du combat du Griffon (scripts/boss_final/air/monde_air.gd et ilot.gd) : trois îlots de roche au-dessus d'une mer de nuages, des sommets au loin. Rien ici ne change les règles : la taille, la place et la chute des îlots sont dans air.json. Couleurs en rouge, vert, bleu de 0 à 1. « couvert » : part d'herbe ou de terre sur ce qui regarde le ciel.",
+	"soleil": { "azimut_deg": 248.0, "hauteur_deg": 27.0, "couleur": [1.0, 0.95, 0.88], "energie": 1.45 },
+	"_rebond": "Le jour renvoyé par la mer de nuages, qui éclaire le dessous des îlots.",
+	"rebond": { "couleur": [0.62, 0.72, 0.88], "energie": 0.55 },
+	"ambiante": { "couleur": [0.5, 0.57, 0.68], "energie": 0.75 },
+	"brouillard": { "couleur": [0.36, 0.42, 0.5], "debut_m": 45.0, "fin_m": 420.0, "opacite": 0.93 },
+	"vue_m": 760.0,
+	"_mer": "« hauteur_m » : le sommet des nuages ; « epais_m » : la profondeur des creux ; « taille_m » : la largeur des bancs.",
+	"mer": { "hauteur_m": -37.0, "epais_m": 20.0, "taille_m": 280.0, "cote_m": 1000.0, "clair": [0.66, 0.69, 0.73], "sombre": [0.25, 0.3, 0.38] },
+	"voute": { "rayon_m": 640.0, "horizon": [0.36, 0.42, 0.5], "ventre": [0.2, 0.235, 0.29], "bord": [0.56, 0.59, 0.62], "rougeoie": [0.1, 0.08, 0.05], "tuile": 0.11, "derive": [0.006, 0.003], "vide": 0.24, "plein": 0.4, "couvre": 0.9 },
+	"rideaux": [
+		{ "rayon_m": 62.0, "bas_m": -34.0, "haut_m": 4.0, "tuiles": [4.0, 0.7], "derive": [0.012, 0.002], "bas": [0.5, 0.56, 0.63, 0.75], "haut": [0.55, 0.61, 0.68, 0.3] },
+		{ "rayon_m": 150.0, "bas_m": -60.0, "haut_m": 38.0, "tuiles": [5.0, 0.8], "derive": [-0.006, 0.001], "bas": [0.46, 0.52, 0.6, 0.85], "haut": [0.45, 0.51, 0.59, 0.4] }
+	],
+	"_sommets": "Azimut, distance, hauteur du pied, échelle, lequel des deux.",
+	"sommets": [[20, 250, -80, 1.0, 0], [68, 330, -88, 1.35, 1], [115, 240, -92, 0.9, 1], [160, 360, -84, 1.5, 0], [205, 270, -95, 1.0, 1], [246, 390, -86, 1.45, 0], [292, 255, -90, 0.95, 0], [330, 340, -90, 1.3, 1]],
+	"_debris": "Azimut, distance, hauteur, échelle : des morceaux de roche qui flottent, trop loin pour qu'on croie pouvoir y aller.",
+	"debris": [[12, 92, -9, 1.3], [48, 120, 14, 1.9], [85, 84, -20, 0.8], [130, 105, 3, 1.5], [171, 88, -15, 1.0], [214, 126, 19, 2.2], [251, 96, -6, 1.2], [288, 82, -23, 0.7], [317, 135, 9, 2.0], [345, 150, 26, 1.6]],
+	"givre": { "nombre": 320, "couleur": [0.86, 0.9, 0.95, 0.6], "eclat": 0.95, "boite_m": 30.0, "taille_m": 0.045, "vent": [2.6, -0.35, 1.2], "remous_m": 0.8 },
+	"flancs": { "teinte": [1.15, 1.18, 1.24] },
+	"matieres": {
+		"Roc": { "taille_m": 6.5, "teinte": [1.05, 1.06, 1.1], "couvert": 0.0 },
+		"Ruines": { "taille_m": 6.5, "teinte": [0.95, 0.94, 0.92], "dessus": "res://assets/matieres/herbe.webp", "dessus_m": 3.4, "teinte_dessus": [0.62, 0.63, 0.5], "gris_dessus": 0.6, "couvert": 0.5, "creux": 0.45 },
+		"Nid": { "taille_m": 6.5, "teinte": [0.9, 0.88, 0.86], "dessus": "res://assets/matieres/terre.webp", "dessus_m": 2.6, "teinte_dessus": [0.36, 0.28, 0.2], "couvert": 0.8 },
+		"Murs": { "taille_m": 2.4, "teinte": [1.3, 1.25, 1.15], "dessus": "res://assets/matieres/herbe.webp", "dessus_m": 1.5, "teinte_dessus": [0.5, 0.52, 0.4], "gris_dessus": 0.6, "couvert": 0.34 },
+		"Dallage": { "taille_m": 2.0, "teinte": [0.95, 0.92, 0.86], "dessus": "res://assets/matieres/terre.webp", "dessus_m": 2.0, "teinte_dessus": [0.5, 0.44, 0.36], "couvert": 0.3 },
+		"Paille": { "taille_m": 0.9, "teinte": [0.78, 0.6, 0.42], "couvert": 0.0 },
+		"PlumesPosees": { "taille_m": 0.5, "teinte": [1.15, 0.92, 0.62], "couvert": 0.0 },
+		"Sommet": { "taille_m": 46.0, "teinte": [0.8, 0.86, 0.98], "dessus": "res://assets/matieres/roche.webp", "dessus_m": 60.0, "teinte_dessus": [1.9, 2.0, 2.15], "couvert": 0.5 }
+	},
+	"voile": { "couleur": "39424d", "bord": "dfe6ec", "duree_s": 1.1 }
+}
