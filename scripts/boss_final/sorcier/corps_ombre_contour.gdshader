@@ -5,6 +5,7 @@ render_mode unshaded, cull_front, blend_mix, depth_draw_never, shadows_disabled;
 
 uniform vec3 violet : source_color = vec3(0.7, 0.42, 1.0);
 uniform float presence : hint_range(0.0, 1.0) = 1.0;
+uniform sampler2D trous : hint_default_white, filter_linear_mipmap;  // blanc : aucun
 uniform float epaisseur_m = 0.035;
 uniform float points = 1.6;     // pour une image de 720 lignes
 uniform float recul_m = 0.1;    // il passe derrière elle : une silhouette, pas des traits
@@ -28,6 +29,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (texture(trous, UV).a < 0.4) {
+		discard;
+	}
 	ALBEDO = violet;
 	ALPHA = mix(0.95, 0.35, volute * volute) * smoothstep(0.3, 0.9, presence);
 }
