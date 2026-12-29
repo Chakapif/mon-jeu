@@ -36,7 +36,7 @@ func _ready() -> void:
 	for sorte: String in ["finesses", "rythmes"]:
 		var garde := str(fichier.get_value(SECTION, sorte, "")) if lu else ""
 		_choisis[sorte] = _entree(sorte, garde)
-		if _choisis[sorte] != listes[sorte][0]:
+		if sorte == "finesses" or _choisis[sorte] != listes[sorte][0]:
 			_poser(sorte)
 
 
