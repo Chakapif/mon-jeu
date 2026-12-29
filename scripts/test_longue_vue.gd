@@ -1377,6 +1377,8 @@ func _tester_sauvegarde() -> void:
 	_utiliser()
 	await _s_envoler()
 	_verifier(_vol.actif(), "et elle fait voler")
+	await _ouvrir("jeu")
+	_verifier(not _donnees.longue_vue_en_main and _exemplaires() == 1, "partie sur la carte de jeu avec elle en main : l'arme en main, elle n'est pas perdue")
 	for fichier in [CHEMIN, CHEMIN + ".precedent", CARNET]:
 		DirAccess.remove_absolute(fichier)
 	sauvegarde.chemin = ancien
