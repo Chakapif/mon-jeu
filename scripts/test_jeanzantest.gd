@@ -604,7 +604,7 @@ func _controler_les_infobulles(carte: Node) -> void:
 	var cuirasse: String = "\n".join(fournisseur._effets(Catalogue.obtenir_objet("cuirasse")))
 	_verifier("Arrête 27 % des coups" in cuirasse and "plus de la moitié de ta vie" in cuirasse and "sauf le mur de feu" in cuirasse and "+50 %" in cuirasse, "cuirasse : %s" % cuirasse)
 	for id in ["ecu", "bouclier_rond:rare"]:
-		_verifier("Chevalier, niveau 8 : la touche 5 protège 4 s au lieu de 2 s" in fournisseur._effets(Catalogue.obtenir_objet(id)), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
+		_verifier("Chevalier, niveau 8 : la touche 5 protège 4 s au lieu de 2 s" in "\n".join(fournisseur._effets(Catalogue.obtenir_objet(id))), "%s : %s" % [id, fournisseur._effets(Catalogue.obtenir_objet(id))])
 	await _tout_ranger()
 
 

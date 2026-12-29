@@ -22,6 +22,7 @@ func _lancer() -> void:
 	await _le_tir_automatique()
 	await _mis_ou_ote_en_route()
 	await _la_parade_et_l_anneau()
+	await _le_bouclier_rond()
 	await _a_l_ecran()
 	_butin = current_scene.get_node("ButinJoueur")
 	await _la_potion_rend_les_sorts()
@@ -171,6 +172,55 @@ func _la_parade_et_l_anneau() -> void:
 	_donnees.personnage.invulnerable = false
 
 
+# Il protège deux fois moins que l'écu, et la touche 5 revient en 28 s au lieu de 40.
+func _le_bouclier_rond() -> void:
+	print("\n-- Le bouclier rond : moins solide, la garde revient plus vite --")
+	_donnees.personnage.invulnerable = true
+	var parts := {}
+	var gardes := {}
+	var fournisseur: RefCounted = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_donnees)
+	var dits := {}
+	for rarete in ["commun", "legendaire"]:
+		for id in ["ecu", "bouclier_rond"]:
+			var cle: String = "%s:%s" % [id, rarete] if rarete != "commun" else id
+			_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": cle})
+			await _preparer()
+			parts[cle] = snappedf(Styles.armure_de(cle), 0.001)
+			var garde := _adaptee(_barre()[4])
+			gardes[cle] = [garde["id"], garde["duree_blocage"], snappedf(garde["delai_recharge"], 0.001)]
+			dits[cle] = "\n".join(fournisseur._effets(Catalogue.obtenir_objet(cle)))
+	_verifier(parts == {"ecu": 0.09, "bouclier_rond": 0.045, "ecu:legendaire": 0.13, "bouclier_rond:legendaire": 0.065}, "coups arrêtés, blanc puis orange %s" % [parts])
+	_verifier(gardes == {"ecu": ["blocage", 4.0, 36.0], "bouclier_rond": ["blocage", 4.0, 24.0], "ecu:legendaire": ["blocage", 4.0, 36.0], "bouclier_rond:legendaire": ["blocage", 4.0, 24.0]},
+		"4 s de garde chacun, puis 36 s ou 24 s %s" % [gardes])
+	_verifier("Arrête 4,5 % des coups" in dits["bouclier_rond"] and "protège 4 s au lieu de 2 s" in dits["bouclier_rond"] and "toutes les 28 s au lieu de 40 s avec un écu" in dits["bouclier_rond"]
+		and "Arrête 9 % des coups" in dits["ecu"] and "toutes les 40 s" in dits["ecu"] and "Deux fois plus solide qu'un bouclier rond" in dits["ecu"] and not "28" in dits["ecu"], "chacun dit ce qu'il donne %s" % [dits])
+	_verifier("Recharge : 28 s" in current_scene.get_node("Hud").emplacements_sorts[4]._get_tooltip(Vector2.ZERO), "la touche 5 dit 28 s avec le bouclier rond")
+
+	# En changer en pleine recharge ne compte que pour le temps où il est porté.
+	var echanges := {}
+	for cas in [["bouclier_rond", "ecu"], ["ecu", "bouclier_rond"], ["bouclier_rond", ""], ["", "bouclier_rond"], ["bouclier_rond", ANNEAU]]:
+		_s_equiper({"bouclier": cas[0]})
+		await _preparer()
+		_combat._recharges["charge"] = 8.0
+		_combat.lancer_case(4)
+		_combat._baisser_le_bouclier()
+		var avant: float = _combat.recharge_restante("blocage")
+		_s_equiper({"bouclier": cas[1]})
+		echanges["%s puis %s" % cas] = [snappedf(avant, 0.1), snappedf(_combat.recharge_restante("blocage"), 0.1), snappedf(_combat.recharge_restante("parade"), 0.1), snappedf(_combat.recharge_restante("charge"), 0.1)]
+	_verifier(echanges == {"bouclier_rond puis ecu": [24.0, 36.0, 36.0, 8.0], "ecu puis bouclier_rond": [36.0, 24.0, 24.0, 8.0], "bouclier_rond puis ": [24.0, 36.0, 36.0, 8.0],
+		" puis bouclier_rond": [36.0, 24.0, 24.0, 8.0], "bouclier_rond puis " + ANNEAU: [24.0, 27.0, 27.0, 6.0]}, "changer de bouclier : la garde suit, les autres sorts non %s" % [echanges])
+	_s_equiper({"bouclier": "bouclier_rond"})
+	await _preparer()
+	_combat.lancer_case(4)
+	await _temps(0.2)
+	_s_equiper({"bouclier": "ecu"})  # en pleine garde
+	await _temps(0.1)
+	var tenue: bool = _combat.bouclier_leve()
+	_combat._baisser_le_bouclier()
+	_verifier(tenue and is_equal_approx(_combat.recharge_restante("blocage"), 36.0), "levé avec le rond, fini avec l'écu : 36 s (%.1f)" % _combat.recharge_restante("blocage"))
+	_donnees.personnage.invulnerable = false
+
+
 func _a_l_ecran() -> void:
 	print("\n-- Ce qu'on lit --")
 	_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": ANNEAU})
@@ -299,7 +349,7 @@ func _jamais_gaspillee() -> void:
 func _les_protections_se_paient() -> void:
 	print("\n-- Boire sans arrêt ne rend pas la touche 5 --")
 	_donnees.personnage.invulnerable = true
-	for cas in [["cuirasse", "ecu", 4.0 + 36.0], ["cuirasse", "", 2.0 + 36.0], ["cuirasse", ANNEAU, 2.0 + 27.0], ["cape_elfe", "", 30.0], ["cape_elfe", ANNEAU, 21.0],
+	for cas in [["cuirasse", "ecu", 4.0 + 36.0], ["cuirasse", "bouclier_rond", 28.0], ["cuirasse", "", 2.0 + 36.0], ["cuirasse", ANNEAU, 2.0 + 27.0], ["cape_elfe", "", 30.0], ["cape_elfe", ANNEAU, 21.0],
 			["robe_magicien", "", 30.0], ["robe_magicien", ANNEAU, 22.5], ["robe_magicien:legendaire", ANNEAU, 19.125]]:
 		_s_equiper({"arme": "epee", "torse": cas[0], "bouclier": cas[1]})
 		await _preparer()

@@ -36,6 +36,10 @@
 	"sans_bouclier": {
 		"blocage": "parade"
 	},
+	"_garde_toutes_les_s": "Secondes entre deux levées de ces boucliers, garde comprise. Les autres gardent la recharge du lever de bouclier (jeanzantest/capacites.json).",
+	"garde_toutes_les_s": {
+		"bouclier_rond": 28
+	},
 	"sources": {
 		"melee": "épée, hache, dague",
 		"arc": "arc",
@@ -195,7 +199,7 @@
 			"cuirasse": 0.6,
 			"casque": 0.2,
 			"ecu": 0.2,
-			"bouclier_rond": 0.2
+			"bouclier_rond": 0.1
 		},
 		"totale_max": 0.75
 	},
@@ -205,13 +209,13 @@
 			"repit_s": 1.5
 		}
 	},
-	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus de cette tenue contre les dragons, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier.",
+	"_precisions": "Une ligne de plus dans l'info-bulle de ces objets. {contre} : le bonus de cette tenue contre les dragons, {niveau} : celui du lever de bouclier, {avec} et {sans} : les secondes de garde avec et sans bouclier, {retour} : celles entre deux levées avec ce bouclier, {ordinaire} : avec un bouclier ordinaire.",
 	"precisions": {
 		"cuirasse": "+{contre} % de dégâts contre les dragons et les gardiens, avec toute arme\nAvec épée, hache ou dague : survit à une grosse attaque de dragon\nsi tu as plus de la moitié de ta vie (sauf le mur de feu)",
 		"cape_elfe": "+{contre} % de dégâts contre les dragons, avec toute arme",
 		"robe_magicien": "+{contre} % de dégâts contre les dragons, avec toute arme",
-		"bouclier_rond": "Chevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s",
-		"ecu": "Chevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s"
+		"bouclier_rond": "Chevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s au lieu de {ordinaire} s avec un écu",
+		"ecu": "Deux fois plus solide qu'un bouclier rond\nChevalier, niveau {niveau} : la touche 5 protège {avec} s au lieu de {sans} s,\net revient toutes les {retour} s"
 	},
 	"_suites": "Ce que {suite} devient dans l'explication d'un sort, selon la tenue portée.",
 	"suites": {

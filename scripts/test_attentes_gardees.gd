@@ -137,7 +137,7 @@ func _la_garde_levee() -> void:
 		var levee: bool = _combat.bouclier_leve()
 		await _quitter_et_reprendre()
 		var reste: float = _combat.recharge_restante(_barre()[4])
-		var voulu := 36.0
+		var voulu := 24.0 if gauche == "bouclier_rond" else 36.0
 		_verifier(levee and reste <= voulu and reste > voulu - 0.5 and not _combat.bouclier_leve(), "%s : la garde est finie et la recharge commence, %.1f s" % [gauche if gauche != "" else "parade", reste])
 		await _temps(0.5)
 

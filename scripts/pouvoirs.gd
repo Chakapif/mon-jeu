@@ -167,8 +167,8 @@ func recharge(capacite: Dictionary) -> float:
 	return Styles.recharge(_donnees, capacite)
 
 
-# Un anneau ou une robe de couleur mis ou ôté en pleine recharge ne compte que pour le
-# temps où il est porté.
+# Un anneau, une robe de couleur ou un bouclier rond mis ou ôté en pleine recharge ne
+# compte que pour le temps où il est porté.
 func _suivre_l_equipement() -> void:
 	var part := Styles.part_de_recharge(_donnees)
 	if part != _part_de_recharge:

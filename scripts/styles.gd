@@ -178,12 +178,15 @@ static func recharge(joueur: Node, capacite: Dictionary) -> float:
 
 
 ## Ce que ces objets portés changent à la recharge de ce seul sort : 0.85, 15 % de temps
-## en moins. La robe de magicien presse les sorts qu'elle donne, pas ceux de l'arme.
+## en moins. La robe de magicien presse les sorts qu'elle donne, pas ceux de l'arme, et le
+## bouclier rond la garde.
 static func part_du_sort(id: String, portes: Array) -> float:
 	var part := 1.0
 	for cle: String in portes:
 		if id in reglages()["sorts"]["tenue"].get(style_de_la_tenue(cle), []):
 			part *= 1.0 - _attente_de_ses_sorts(cle) / 100.0
+		if id in meme_recharge("blocage"):
+			part *= _part_de_la_garde(cle)
 	return part
 
 
@@ -205,6 +208,15 @@ static func _recharge_du_sort(joueur: Node, capacite: Dictionary) -> float:
 		"projectile", "eclair":
 			return valeur(joueur, "cadence_arc", duree) if famille_de_capacite(capacite) == "arc" else duree
 	return duree
+
+
+# Ce que devient la recharge de la garde avec cet objet : 1 si elle n'y change pas.
+static func _part_de_la_garde(cle: String) -> float:
+	var garde := Catalogue.obtenir_capacite("blocage")
+	var levee := float(garde["duree_blocage"])
+	var recharge_ordinaire := float(garde["delai_recharge"])
+	var entre_deux := float(reglages()["garde_toutes_les_s"].get(sans_rarete(cle), levee + recharge_ordinaire))
+	return (entre_deux - levee) / recharge_ordinaire
 
 
 ## Vrai si une coiffe (« coiffes », styles.json) donne tout, avec la tenue de ce
@@ -359,10 +371,13 @@ static func precision(objet: Dictionary) -> String:
 	if not actif():
 		return ""
 	var id := str(objet.get("id", ""))
+	var garde := Catalogue.obtenir_capacite("blocage")
 	return str(reglages()["precisions"].get(sans_rarete(id), "")).format({
 		"contre": nombre(float(reglages()["contre"].get(style_de_la_tenue(id), {}).get("dragon", 1.0)) * 100.0 - 100.0),
 		"niveau": niveau_du_sort("blocage"),
-		"avec": nombre(Catalogue.obtenir_capacite("blocage")["duree_blocage"]),
+		"avec": nombre(garde["duree_blocage"]),
+		"retour": nombre(garde["duree_blocage"] + garde["delai_recharge"] * _part_de_la_garde(id)),
+		"ordinaire": nombre(garde["duree_blocage"] + garde["delai_recharge"]),
 		"sans": nombre(Catalogue.obtenir_capacite(reglages()["sans_bouclier"]["blocage"])["duree_blocage"])})
 
 
