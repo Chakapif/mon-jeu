@@ -384,7 +384,7 @@ Tous les chantiers avancent en même temps, chacun sur sa branche. Les branches 
 |---|---|---|
 | 1. Les gestes | quatre petits essais séparés : la dalle qui se retourne et le regard ; le courant et la lave | `chantier-gestes-neant`, `chantier-gestes-eau-feu` |
 | 2. L'ossature | tout le combat du début à la fin, avec des mannequins à la place des minibosses | `chantier-boss-ossature` |
-| 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | `chantier-boss-sorcier` ([#370](https://github.com/Chakapif/mon-jeu/pull/370)) |
+| 3. Le Sorcier | ses magies, sa taille, le sol qui disparaît | `chantier-sauron` ([#486](https://github.com/Chakapif/mon-jeu/pull/486)) |
 | 4. Le Griffon | | `chantier-boss-air` |
 | 5. Le Kraken | les courants, les oursins, l'encre, le tourbillon et son fantôme | `chantier-boss-eau` |
 | 6. Le Phénix | la lave, la boucle, les trois vies, l'œuf et son fantôme | `chantier-boss-feu` |

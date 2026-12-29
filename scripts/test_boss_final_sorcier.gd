@@ -1058,6 +1058,19 @@ func _un_regard(place: Vector3, de_dos: bool, plongee := -20.0, demi_tour_s := 2
 	return [avant[0] - apres[0], avant[1] - apres[1]]
 
 
+# Un morceau dont on ne voit qu'un bout tombe en entier.
+func _se_voit(dalle: Dalle, camera: Camera3D, point: Vector3) -> bool:
+	var i: int = dalle.morceau_sous(dalle.to_local(point)) if dalle.has_method("morceau_sous") else -1
+	if i < 0 or camera.is_position_in_frustum(point):
+		return camera.is_position_in_frustum(point)
+	var tour: PackedVector3Array = dalle.contours(PackedInt32Array([i]))[0]
+	for j in tour.size():
+		for part: float in [0.0, 0.25, 0.5, 0.75]:
+			if camera.is_position_in_frustum(dalle.to_global(tour[j].lerp(tour[(j + 1) % tour.size()], part))):
+				return true
+	return false
+
+
 ## Un peu après le gong, tout ce que montre l'écran tombe, et rien d'autre.
 func _tester_le_regard() -> void:
 	print("\n-- Le néant : le regard --")
@@ -1083,10 +1096,10 @@ func _tester_le_regard() -> void:
 				var point: Vector3 = (terrain.global_position if dalle == terrain.bas else terrain.global_position + Vector3.UP * 16.4) \
 					+ Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * 29.0
 				if _joueur.global_position.distance_to(point) > 2.5 and _sorcier.global_position.distance_to(point) > 2.5:
-					vus[[dalle, point]] = camera.is_position_in_frustum(point)
+					vus[[dalle, point]] = _se_voit(dalle, camera, point)
 		await _secondes(0.12)
 		var justes := vus.keys().filter(func(cle: Array) -> bool: return cle[0].porte(cle[0].to_local(cle[1])) != vus[cle]).size()
-		_verifier(justes >= vus.size() - 12, "%s : tout ce qui se voit tombe, rien d'autre (%d points sur %d)" % ["de dos" if de_dos else "de face", justes, vus.size()])
+		_verifier(justes >= vus.size() - 12, "%s : tout morceau qui se voit tombe, rien d'autre (%d points sur %d)" % ["de dos" if de_dos else "de face", justes, vus.size()])
 		_verifier(terrain.porte(_joueur.global_position) == de_dos, "sous ses pieds, le sol %s" % ("tient" if de_dos else "part aussi"))
 		_verifier(terrain.tient(_sorcier.global_position, _sorcier.rayon_corps) and _sorcier.moment == _sorcier.Moment.COMBAT and _sorcier.touchable,
 			"lui ne tombe pas, et son morceau de sol tient")
