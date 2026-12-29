@@ -32,9 +32,9 @@ func _verifier(condition: bool, texte: String) -> void:
 		_echecs += 1
 
 
-func _images(nombre: int) -> void:
+func _images(nombre: int, fragile := false) -> void:
 	for i in nombre:
-		_joueur.personnage.invulnerable = true
+		_joueur.personnage.invulnerable = not fragile
 		var choix := current_scene.get_node_or_null("EcranChoix")
 		if choix != null and choix.est_ouvert():
 			choix._ouvert_depuis = 10.0
@@ -89,6 +89,8 @@ func _lancer() -> void:
 	await _on_le_frappe_partout()
 	await _il_ne_pousse_personne()
 	await _retaper_la_commande()
+	for menace in ["piqué annoncé", "piqué en plein plongeon", "mur de feu allumé", "flammes du piqué"]:
+		await _du_ciel_au_sol(menace)
 	await _tomber_de_l_ile()
 	await _quitter_en_plein_combat()
 	await _il_meurt()
@@ -225,6 +227,49 @@ func _il_ne_pousse_personne() -> void:
 		return ecart.length() < 1.0, 240)
 	Input.action_release("avancer")
 	_verifier(passe and absf(_corps.global_position.y - _sommet().y) < 0.5, "on traverse l'île sous son ventre")
+
+
+# Lancé contre le héros au bord de l'île, puis il fait deux pas et le dragon vient se
+# poser : ce qui était en route s'efface sans le blesser, même s'il marche dedans.
+func _du_ciel_au_sol(menace: String) -> void:
+	print("\n-- Du ciel au sol : %s --" % menace)
+	await _commande_dragon()
+	var attaques: Node = _combat._attaques
+	var sens := ((_corps.global_position - _sommet()) * Vector3(1, 0, 1)).normalized()
+	await _poser(_sommet() + sens * 20.9)
+	attaques.reprendre(60.0)  # rien d'autre que ce que le test lance
+	attaques._prevus.clear()
+	var dedans := _sommet() + sens * 19.0
+	var lance := true
+	match menace:
+		"mur de feu allumé":
+			lance = attaques.lancer_mur()
+			var arc = attaques._suivi["arc"]
+			await _attendre(func() -> bool: return arc.entier + 0.5 < attaques._horloge, 400)
+			lance = lance and arc.actif(attaques._horloge)
+			for point: Vector3 in arc.points:
+				if _combat.ile.sur_l_ile(point, 2.0):
+					dedans = point
+		"flammes du piqué":
+			attaques.zone_centre = _sommet() + sens * 13.0
+			attaques._allumer_la_flaque()
+			await _images(90)
+			lance = attaques.flaques.any(func(f) -> bool: return f.actif(attaques._horloge))
+			dedans = _sommet() + sens * 11.0
+		_:
+			attaques.lancer_pique()
+			var voulue: int = attaques.Phase.PIQUE if "plongeon" in menace else attaques.Phase.ANNONCE
+			lance = await _attendre(func() -> bool: return attaques.phase == voulue, 400)
+	_verifier(lance and not _combat.ile.pose() and _combat.ile.etat == 0, "%s, et le dragon vole encore" % menace)
+	await _poser(_sommet() + sens * 19.6)
+	_joueur.personnage.invulnerable = false
+	_corps.global_position = dedans + Vector3.UP * 0.1
+	_corps.reset_physics_interpolation()
+	var vie: int = _joueur.personnage.obtenir_pv()
+	await _images(240, true)
+	_verifier(_joueur.personnage.obtenir_pv() == vie and _combat.ile.pose(), "le dragon se pose, le héros n'a rien (%d points de vie)" % vie)
+	_verifier(attaques.phase == attaques.Phase.REPOS and attaques._zones.is_empty()
+		and (attaques.arcs + attaques.flaques).all(func(arc) -> bool: return arc.libre()), "plus de zone rouge ni de feu")
 
 
 # En plein combat, la vague 10 est déjà en cours : tout repart de zéro.
