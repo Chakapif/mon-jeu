@@ -6,8 +6,9 @@ extends Node3D
 ## bdd/data/iles_realistes.json, « tremplin / version » :
 ##   a : la pierre du vent, un disque gravé et sa langue de pierre tournée vers le vide ;
 ##   b : les mâts du vent, une couronne de mâts dont le souffle dresse les toiles.
-## Trois autres attendent un choix (« idees », outils/iles/tremplins_idees.py) : c, la faille et son
-## geyser ; d, le trébuchet ; e, la main du géant. Les deux derniers bougent quand le héros part.
+## D'autres attendent un choix (« idees ») : c, la faille et son geyser ; d, le trébuchet ; e, la main
+## du géant (outils/iles/tremplins_idees.py) ; f, le geyser entre des rochers numérisés
+## (outils/iles/tremplins_trouves.py). d et e bougent quand le héros part.
 ## Dans a, b et c, une colonne de poussière et de feuilles monte : on la voit de loin. Éteint,
 ## plus rien ne monte et les toiles pendent. Rien de solide.
 
@@ -121,8 +122,8 @@ static func _geyser(dossier: String, r: Dictionary) -> CPUParticles3D:
 	jet.lifetime = r["duree"]
 	jet.preprocess = r["duree"]
 	jet.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	jet.emission_box_extents = Vector3(0.35, 0.1, 1.7)
-	jet.position = Vector3(0, -0.1, -0.7)
+	jet.emission_box_extents = _vecteur(r["bouche"])
+	jet.position = _vecteur(r["place"])
 	jet.direction = Vector3.UP
 	jet.spread = 7.0
 	jet.gravity = Vector3(0, -1.0, 0)
@@ -187,6 +188,25 @@ static func _preparer(tout: Dictionary) -> void:
 	gouffre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	gouffre.albedo_color = Color(0.006, 0.007, 0.010)
 	_matieres["gouffre"] = gouffre
+	var gris: Array = tout["tremplin"]["rochers"]
+	for k: int in [1, 2]:
+		if not ResourceLoader.exists(dossier + "rocher_mousse_%d.webp" % k):
+			continue
+		var rocher := StandardMaterial3D.new()
+		rocher.albedo_texture = load(dossier + "rocher_mousse_%d.webp" % k)
+		rocher.albedo_color = Color(gris[0], gris[1], gris[2])
+		rocher.vertex_color_use_as_albedo = true
+		rocher.normal_enabled = true
+		rocher.normal_texture = load(dossier + "rocher_mousse_%d_relief.webp" % k)
+		rocher.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+		rocher.roughness = 1.0
+		rocher.metallic_specular = 0.15
+		rocher.emission_enabled = true
+		rocher.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		rocher.emission_texture = rocher.albedo_texture
+		rocher.emission = rocher.albedo_color
+		rocher.emission_energy_multiplier = tout["lueur"] * 0.6
+		_matieres["rocher_%d" % k] = rocher
 	_matieres["ouvrage"] = usine._shader("ouvrage", {
 		"image": ouvrages, "relief": load(dossier + "ouvrages_relief.webp"),
 		"teinte": Decor._rvb(tout["ouvrage"]["teinte"]), "lueur": tout["lueur"],
