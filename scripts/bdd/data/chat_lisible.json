@@ -16,7 +16,7 @@
 		{"id": "reglages", "nom": "systèmes, captures, liste à tester"}
 	],
 	"_raccourcis": "Un mot tapé seul -> la ligne lancée à sa place.",
-	"raccourcis": {"sorcier": "/lieu sorcier"},
+	"raccourcis": {"orages": "/lieu orages", "sorcier": "/lieu sorcier"},
 	"_commandes": "Dans l'ordre de l'affichage. « exemple » : ce qu'un clic écrit. « systeme » : éteint, la commande l'allume et recharge la carte, si la carte y a droit ; « phrase » : ce que /aide en dit tant qu'il est éteint ; « d_abord » : elle ne l'allume pas, elle dit d'écrire ceci avant ; « reglage » : elle ne s'affiche que s'il vaut plus de 0. « raccourci » : la ligne lancée à sa place ; « hors_essai » : elle finit d'abord l'essai en cours ; « au_sol » : elle pose d'abord le héros qui vole. Une commande oubliée ici s'affiche dans « autres ». « a_la_place » : ce qui fait la même chose sur les cartes où elle n'existe pas ; {mot} : ce qu'on avait tapé après.",
 	"commandes": {
 		"sauron": {"famille": "boss", "exemple": "/sauron", "raccourci": "/phase 1", "phrase": "le combat contre Sauron, sans rien risquer (/phase 0 pour en sortir)"},
