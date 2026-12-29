@@ -143,6 +143,8 @@ func _esquiver() -> bool:
 		if _fuite == null or dangers.is_empty():
 			_fuite = null
 			return false
+		if a_l_arc:
+			_tirer()
 		return true  # sorti : il attend que ça tombe
 	var noms := ",".join(dangers.map(func(z: Array) -> String: return z[0])) + str(brule)
 	if _fuite == null or noms != _devant or Bulle.distance_a_plat(_fuite, ici) < 0.5:
@@ -210,7 +212,7 @@ func _se_battre() -> void:
 			_faire_face(boss.global_position)
 		elif bord >= TIR * 1.4:
 			_marcher_vers(_heros.global_position + _voie_vers(boss.global_position - _heros.global_position) * 5.0)
-		_combat.lancer("lancer_poignards")
+		_tirer()
 		return
 	if bord > CONTACT:
 		var vers := boss.global_position - _heros.global_position
@@ -224,6 +226,14 @@ func _se_battre() -> void:
 		_combat.lancer("coup_puissant")
 		_combat.lancer("coup_rapide")
 	_combat.lancer("lancer_poignards")
+
+
+# Avec un arc, les cases des coups tirent (Catalogue.capacite_selon_arme).
+func _tirer() -> void:
+	if not Input.is_action_pressed("avancer"):
+		_faire_face(_duel.cethiel.global_position)
+	_combat.lancer("coup_puissant")
+	_combat.lancer("coup_rapide")
 
 
 # Vers le côté le plus dégagé qui ne mène pas à elle ; faux s'il n'y en a pas.
