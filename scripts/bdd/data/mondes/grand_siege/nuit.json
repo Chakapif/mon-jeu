@@ -70,13 +70,14 @@
 		]
 	},
 	"_traces": "Ce qui reste du combat. acte : 1 échelles, 2 bélier, 3 mine, 4 repli, 5 aube. zone : x, z d'un coin puis de l'autre. en_s : le lot arrive peu à peu. y (ou null) : sur un mur ; sinon la hauteur du terrain.",
-	"defenseurs": {"places": [[-3.6, 0, 1.0], [5.2, 0, 0.8]], "vie": 70, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 500},
+	"defenseurs": {"places": [[-5.0, 0, 0.9], [5.2, 0, 0.8]], "vie": 70, "relever_s": 1.5, "part_relevee": 0.7, "alerte_s": 9, "course_m_s": 5.5, "salle": [0, 7, 77.0], "salle_ecart_m": 1.7, "aube": [-8.0, 7.05, 49.4], "salle_vie_chacun": 500},
 	"_defenseurs": "Deux par poste. vie : ce que chacun encaisse avant qu'on touche au feu. salle_vie_chacun : ce que chaque vivant ramené ajoute à la porte de la grande salle.",
 	"grimpeurs": [
-		{"des_s": 0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
-		{"des_s": 150, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
-		{"des_s": 240, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "squelette_hache_bouclier": 1}}
+		{"des_s": 0, "vie": 1.0, "degats": 1.0, "ennemis": {"squelette_bretteur": 2, "squelette_guerrier": 3}},
+		{"des_s": 150, "vie": 1.0, "degats": 1.0, "ennemis": {"squelette_bretteur": 1, "squelette_guerrier": 3, "squelette_hache": 2}},
+		{"des_s": 240, "vie": 1.0, "degats": 1.0, "ennemis": {"squelette_guerrier": 3, "squelette_hache": 2, "squelette_hache_bouclier": 1}}
 	],
+	"_grimpeurs": "Qui monte, dès cette heure de la nuit. vie, degats : multiplient ceux de leur fiche.",
 	"repere_m": 5.0,
 	"belier": {"debut_s": 240, "fin_s": 390, "x": 12, "depart_z": -44, "devant_z": -9.7, "montee_s": 25, "ouvrir_s": 6, "coup_s": 7, "elan_s": 1.5, "apres_perte_s": 32, "vie": 3, "brute": {"pnj": "squelette_hache", "echelle": 1.45, "vie": 3.0, "degats": 1.35, "place": [16.6, 0, -9.4]}},
 	"_belier": "vie : pierres qu'il faut lui jeter pour l'écraser. La brute abattue, les porteurs l'abandonnent. apres_perte_s : le suivant.",

@@ -205,10 +205,9 @@ func _ouvert() -> bool:
 # Par la brèche d'abord ; sinon par la porte tombée ; sinon par un poste pris.
 func _faire_entrer() -> void:
 	var hasard: RandomNumberGenerator = nuit.hasard
-	var id: String = nuit.choisir_un_grimpeur()
 	if mur_tombe:
 		var x: float = _pan().global_position.x + hasard.randf_range(-2.0, 2.0)
-		var ennemi: CharacterBody3D = nuit.creer(id, Vector3(x, -4.0, -7.5), "par la brèche")
+		var ennemi: CharacterBody3D = nuit.creer_un_soldat(Vector3(x, -4.0, -7.5), "par la brèche")
 		ennemi.set_physics_process(false)  # les gravats le portent
 		ennemi.rotation.y = 0.0
 		if ennemi.lecteur != null and ennemi.lecteur.has_animation("ennemi/Walking_A"):
@@ -218,7 +217,7 @@ func _faire_entrer() -> void:
 		nuit.entrer_par_la_porte()
 	else:
 		var poste: Node3D = nuit.postes[hasard.randi() % nuit.postes.size()]
-		nuit.envoyer(nuit.creer(id, poste.global_position + Vector3(0, 0.05, -0.7), "par le mur"), null)
+		nuit.envoyer(nuit.creer_un_soldat(poste.global_position + Vector3(0, 0.05, -0.7), "par le mur"), null)
 
 
 func _faire_monter(delta: float) -> void:

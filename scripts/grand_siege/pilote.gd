@@ -44,6 +44,9 @@ var coups_leves := 0
 ## Secondes passées à portée d'un ennemi : coups_leves par minute de contact dit si l'on est pressé.
 var contact_s := 0.0
 var potions_bues := 0
+## Les coups reçus : combien, et leur total en parts de vie.
+var blessures := 0
+var part_perdue := 0.0
 ## Combien de fois chaque sort est vraiment parti : un pilote qui frappe dans le vide se voit.
 var partis := {}
 
@@ -67,6 +70,9 @@ func _init(nuit: Node3D, heros: CharacterBody3D, graine := 1) -> void:
 	_heros = heros
 	_combat = heros.get_node("CombatJoueur")
 	_hasard.seed = graine
+	(heros.get_node("StatsVitales") as StatsVitales).blesse.connect(func(pris: int) -> void:
+		blessures += 1
+		part_perdue += float(pris) / _personnage().obtenir_pv_max())
 
 
 func poser(ou: Vector3) -> void:

@@ -134,7 +134,7 @@ func _faire_grimper(delta: float) -> void:
 	if _a_venir > 0 and _prochain <= 0.0 and nuit.place_libre():
 		_prochain = float(nuit.reglages["echelles"]["un_grimpeur_s"])
 		_a_venir -= 1
-		var ennemi: CharacterBody3D = nuit.creer(nuit.choisir_un_grimpeur(), _sur_l_echelle(0.0), "échelle, %s" % fiche["nom"])
+		var ennemi: CharacterBody3D = nuit.creer_un_soldat(_sur_l_echelle(0.0), "échelle, %s" % fiche["nom"])
 		# Sur l'échelle, c'est elle qui le porte : ni chute, ni poursuite.
 		ennemi.set_physics_process(false)
 		ennemi.rotation.y = 0.0

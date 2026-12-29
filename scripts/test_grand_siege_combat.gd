@@ -8,7 +8,8 @@ extends SceneTree
 ## premières fois en voyant presque tout, le maladroit la perdre plus tôt. Code 1 si échec.
 ## Le héros a la tenue que reçoit une partie neuve (grand_siege/tenue.gd), et sa barre d'essai.
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun. « -- jusqua=200 » : on arrête à cette
-## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague.
+## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- degats=2 vie=1.5
+## entrent=5 » : pour doser, multiplie la force des ennemis, et change le temps entre deux entrées.
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
@@ -26,6 +27,7 @@ const JOUEURS := {
 var _echecs := 0
 var _fin := []
 var _jusqua := INF
+var _dose := {}
 
 
 func _initialize() -> void:
@@ -42,6 +44,9 @@ func _tout() -> void:
 			nuits = d.trim_prefix("nuits=").to_int()
 		if d.begins_with("jusqua="):
 			_jusqua = d.trim_prefix("jusqua=").to_float()
+		for quoi in ["degats", "vie", "entrent"]:
+			if d.begins_with(quoi + "="):
+				_dose[quoi] = d.trim_prefix(quoi + "=").to_float()
 	var bilans := {}
 	for nom: String in JOUEURS:
 		if not nom in demandes and Array(demandes).any(func(d: String) -> bool: return d in JOUEURS):
@@ -71,7 +76,9 @@ func _heure(s: float) -> String:
 func _une_nuit(nom: String, graine: int) -> Dictionary:
 	var banc := Banc.new()
 	banc.avec_image = false
-	banc.nuit_prete.connect(func(n: Node3D) -> void: n.reglages["graine"] = graine)
+	banc.nuit_prete.connect(func(n: Node3D) -> void:
+		n.reglages["graine"] = graine
+		_doser(n.reglages))
 	root.add_child(banc)
 	var nuit: Node3D = banc.nuit
 	var heros: CharacterBody3D = banc.heros
@@ -103,7 +110,7 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 	print("   %-10s nuit %d : %s à %s, %d mort(s), %d coups levés contre lui (%d par minute de contact), %d ennemis debout au plus, sous la moitié de sa vie %d %% du temps, %d poste(s) pris%s, porte de la salle à %d %%" % [
 		nom, graine, "tenue" if bilan["tenu"] else ("arrêtée" if _fin.is_empty() else "perdue"), _heure(bilan["heure"]), bilan["morts"], bilan["coups"], roundi(bilan["presse"]), nuit.plus_grand_nombre,
 		100 * perdus / maxi(images, 1), bilan["postes"], ", porte enfoncée" if bilan["porte"] else "", roundi(100 * bilan["salle"])])
-	print("        sorts partis : %s, %d potion(s), niveau %d, vie %d" % [pilote.partis, pilote.potions_bues, root.get_node("Joueur").personnage.obtenir_niveau(), root.get_node("Joueur").personnage.obtenir_pv_max()])
+	print("        sorts partis : %s, %d potion(s), %d coups reçus de %.1f %% de sa vie, niveau %d, vie %d" % [pilote.partis, pilote.potions_bues, pilote.blessures, 100.0 * pilote.part_perdue / maxi(pilote.blessures, 1), root.get_node("Joueur").personnage.obtenir_niveau(), root.get_node("Joueur").personnage.obtenir_pv_max()])
 	for ligne: String in nuit.histoire:
 		if TOURNANTS.any(func(mot: String) -> bool: return mot in ligne):
 			print("        " + ligne)
@@ -111,6 +118,14 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 	await process_frame
 	await process_frame
 	return bilan
+
+
+func _doser(r: Dictionary) -> void:
+	for fiche: Dictionary in r["grimpeurs"] + [r["belier"]["brute"], r["suite"]["seigneur"]]:
+		for quoi in ["degats", "vie"]:
+			fiche[quoi] = float(fiche[quoi]) * float(_dose.get(quoi, 1.0))
+	if _dose.has("entrent"):
+		r["suite"]["entrent_s"] = _dose["entrent"]
 
 
 func _moyenne(bilans: Array, quoi: String) -> float:

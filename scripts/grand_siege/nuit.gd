@@ -376,7 +376,8 @@ func creer(id: String, ou: Vector3, origine: String) -> CharacterBody3D:
 	return ennemi
 
 
-func choisir_un_grimpeur() -> String:
+## Un soldat de l'armée, tiré au sort parmi ceux de l'heure, avec leur force (« grimpeurs »).
+func creer_un_soldat(ou: Vector3, origine: String) -> CharacterBody3D:
 	var ligne: Dictionary = reglages["grimpeurs"][0]
 	for l: Dictionary in reglages["grimpeurs"]:
 		if heure >= float(l["des_s"]):
@@ -385,7 +386,9 @@ func choisir_un_grimpeur() -> String:
 	for id: String in ligne["ennemis"]:
 		for i in int(ligne["ennemis"][id]):
 			tous.append(id)
-	return tous[hasard.randi() % tous.size()]
+	var soldat := creer(tous[hasard.randi() % tous.size()], ou, origine)
+	soldat.renforcer(float(ligne["vie"]), float(ligne["degats"]))
+	return soldat
 
 
 ## Il a pris pied sur le mur : il s'en prend au feu du poste, puis à ce qui reste à prendre.
@@ -529,7 +532,7 @@ func _faire_entrer(delta: float) -> void:
 
 func entrer_par_la_porte() -> void:
 	var x: float = porte.position.x + hasard.randf_range(-1.2, 1.2)
-	var ennemi := creer(choisir_un_grimpeur(), Vector3(x, hauteur(x, -13.0) + 0.1, -13.0), "par la porte")
+	var ennemi := creer_un_soldat(Vector3(x, hauteur(x, -13.0) + 0.1, -13.0), "par la porte")
 	envoyer(ennemi, null)
 	noter("un ennemi entre par la porte")
 
@@ -555,7 +558,7 @@ func _surveiller_la_poterne(delta: float) -> void:
 		for i in int(reglages["sortie"]["poursuivants"]):
 			if place_libre():
 				var x := 16.0 + i * 3.0
-				var ennemi := creer(choisir_un_grimpeur(), Vector3(x, hauteur(x, -20.0) + 0.1, -20.0), "sortie de la foule")
+				var ennemi := creer_un_soldat(Vector3(x, hauteur(x, -20.0) + 0.1, -20.0), "sortie de la foule")
 				ennemi.distance_abandon = 0.0
 				ennemi.distance_detection = 60.0
 
