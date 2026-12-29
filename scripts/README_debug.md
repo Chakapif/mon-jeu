@@ -1,7 +1,7 @@
 # Outils de debug — contrat du bootstrap
 
 Ce document décrit le contrat entre `scripts/debug.gd` (l'autoload `Debug`)
-et ses sept modules :
+et ses modules :
 
 - `scripts/debug_log.gd` — journalisation
 - `scripts/debug_historique.gd` — une fiche par ennemi, avec son histoire
@@ -9,6 +9,8 @@ et ses sept modules :
 - `scripts/debug_deplacements.gd` — où ils vont, où ils se coincent
 - `scripts/debug_combat.gd` — chaque coup, chaque point de vie
 - `scripts/debug_sorts.gd` — chaque sort : lancé, prêt, refusé
+- `scripts/debug_boss.gd` — chaque combat de boss, du début à la fin
+- `scripts/debug_evenements.gd` — ce qui change sans que personne ne le dise
 - `scripts/debug_agent.gd` — pilotage externe du jeu
 - `scripts/bench.gd` — banc d'essai de performance
 
@@ -41,6 +43,8 @@ Pour chaque module, dans l'ordre : journalisation, combats, ennemis et déplacem
    - `debug_historique.gd` → nœud nommé `DebugHistorique`, clé `"historique"`
    - `debug_combat.gd` → nœud nommé `DebugCombat`, clé `"combat"`
    - `debug_sorts.gd` → nœud nommé `DebugSorts`, clé `"sorts"`
+   - `debug_boss.gd` → nœud nommé `DebugBoss`, clé `"boss"`
+   - `debug_evenements.gd` → nœud nommé `DebugEvenements`, clé `"evenements"`
    - `debug_ennemis.gd` → nœud nommé `DebugEnnemis`, clé `"ennemis"`
    - `debug_deplacements.gd` → nœud nommé `DebugDeplacements`, clé `"deplacements"`
    - `bench.gd` → nœud nommé `DebugBench`, clé `"bench"`
@@ -230,9 +234,14 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[butin]` | ramassé (sur qui ou au sol, où), reçu (un objet, ou l'argent pris à la place), refusé (sac plein), coupé (bois), miné (pierre), bu, équipé, retiré, jeté (où), déplacé (dans le sac), rangé et repris (coffre personnel), perdu |
 | `[metier]` | arbre coupé ou rocher miné (lequel, où), l'outil et sa qualité, le nombre de coups et la durée |
 | `[marchand]` | acheté, vendu, racheté, avec le marchand et le prix total ; tout vendre (le bilan) ; protégé, plus protégé de la vente |
-| `[quete]` | prise, rendue |
+| `[quete]` | prise, à rendre (objectif atteint), abandonnée ou oubliée, rendue |
+| `[amelioration]` | carte prise, ou retrouvée à l'ouverture de la partie ; toutes perdues |
+| `[boss]` | chaque combat de boss : début, étapes finies, fin (voir plus bas) |
+| `[boss final]`, `[boss eau]`, `[boss feu]` | ce qui se passe dans le combat final : étapes, attaques, punitions, examens, fantôme qui attaque |
+| `[etat]` | au départ, puis à chaque changement : pause, son, écran, jeu au premier plan, réglages d'image, invincible, immortel, sorts sans attente |
+| `[MOTEUR]` | `ERREUR` ou `ATTENTION` : ce que le moteur ou un script signale, l'endroit du script, combien de fois dans la seconde |
 | `[progression]` | expérience, niveau atteint |
-| `[combat]` | mort du joueur, écran noir et retour, avec le nombre d'objets du sac et du coffre personnel ; sorts du joueur, attaques des boss |
+| `[combat]` | mort du joueur, écran noir et retour, avec le nombre d'objets du sac et du coffre personnel ; tué par (qui, avec quoi, où, son niveau, la vague, les coups des dix dernières secondes) ; sorts du joueur, attaques des boss |
 | `[sorts]` | rangé dans la barre, de quelle case à quelle case |
 | `[barre]` | objet posé dans la barre d'objets, ou utilisé depuis elle |
 | `[cible]` | choisie avec Tab ou au clic gauche, à quelle distance |
@@ -242,6 +251,21 @@ Ce qui dure (rester dans le feu avec `/immortel`) ne s'écrit pas à chaque imag
 | `[vagues]` | vague finie |
 | `[chute]` | héros ou ennemi passé sous la carte (`hors_carte.gd`) : dernier sol touché, là où il a été repris, et où le héros revient ; héros blessé en tombant (`degats_de_chute.gd`) : `chute de 12 m, 12 points de vie, reste 988` ; ennemi blessé en tombant, si la carte le veut (`chute_ennemis`) : `chute d'un ennemi : squelette_guerrier#42 en (x, y, z) de 15 m, 30 points de vie, reste 45` |
 | `[talents]` | fenêtre ouverte (points mis et à placer), point mis, repris ou refusé (et pourquoi), tout repris, arbre changé ou refusé, points remis après une mort |
+
+### La place des journaux
+
+`journaux_max_mo` (`data/reglages.json`, 500 Mo) est la place de tous les journaux de
+partie ensemble : `partie_`, `combat_`, `mobs_` et `deplacements_`. Quand il manque la
+place d'un fichier de plus (10 Mo), la partie la plus ancienne s'efface, entière, et une
+ligne `[JOURNAL]` dit laquelle. La partie en cours n'est jamais effacée. 0 : ne rien
+effacer.
+
+500 Mo, c'est une vingtaine d'heures : une heure de jeu écrit 20 à 25 Mo, surtout les
+nœuds ajoutés et retirés (`[ARBRE]`). `godot.log` n'en fait pas partie : le moteur
+garde lui-même ses cinq derniers.
+
+Tous les fichiers d'une partie portent la date de son début ; une longue partie continue
+dans `partie_<date>_2.log`, `_3`... `lire_partie.py` les lit ensemble.
 
 ### Un seul identifiant pour suivre un ennemi
 
@@ -301,8 +325,8 @@ temps,id,x,y,z,but_x,but_y,but_z,etat,veut_avancer
 
 `temps` est en secondes, avec la même horloge que le fichier de partie. Une ligne
 par ennemi qui a bougé de plus de 0,3 m, changé d'état ou qui veut avancer.
-Écriture toutes les 5 s et à la fermeture ; 20 Mo au plus ; les 5 dernières
-parties sont gardées.
+Écriture toutes les 5 s et à la fermeture ; 20 Mo au plus. Combien de temps ils
+sont gardés : « La place des journaux ».
 
 **Les lire** (Python seul, rien à installer) :
 
@@ -332,8 +356,7 @@ la même. On y trouve :
 - `mort` (heure, position, par quoi), `butin` (objet, `pris_par`), `fin`.
 
 La fiche s'écrit quand le corps disparaît, celle d'un vivant quand la carte se
-ferme : si le jeu s'arrête brutalement, celles des vivants manquent. Autant de
-fichiers gardés que de fichiers de partie. Réglage `historique_ennemis`
+ferme : si le jeu s'arrête brutalement, celles des vivants manquent. Réglage `historique_ennemis`
 (`data/reglages.json`), 0 pour l'éteindre. Le jeu ne relit jamais ce fichier.
 
 ```
@@ -357,8 +380,7 @@ objet » dans [`README_donnees.md`](./README_donnees.md).
 ## Les combats : chaque coup, chaque point de vie
 
 `debug_combat.gd` écrit `combat_<date>.jsonl` à côté du fichier de partie, à la même
-horloge. Un évènement par ligne, un seul fichier par partie (jamais coupé) ; les dix
-dernières parties sont gardées.
+horloge. Un évènement par ligne, un seul fichier par partie (jamais coupé).
 
 ```
 {"t":1.2,"quoi":"carte","nom":"essai","combat_fini_apres_s":5.0}
@@ -434,6 +456,46 @@ Test : `scripts/test_journal_combat.gd`.
 était prêt sans servir, et le temps moyen entre « prêt » et « utilisé ».
 
 Test : `scripts/test_journal_sorts.gd`.
+
+## Les combats de boss, du début à la fin
+
+`debug_boss.gd` écrit dans le fichier de partie :
+
+```
+[boss] début : dragon_boss#3, vie 5000, en (12.0, 0.0, -30.5) ; joueur niveau 12, vie 900 sur 1000, arme epee:rare
+[boss] fin : dragon_boss#3, vaincu en 132 s ; infligé 5000 en 84 coups ; reçu 420 en 6 coups ; 1 parés ; attaques : 12 évitées, 5 touchées ; 3 potions ; vie du joueur 430 sur 1000
+[boss] étape finie : combat final, BARRIERE, 12 s, vie du joueur 850 sur 1000
+[boss] début : miniboss terre ; joueur niveau 40, vie 850 sur 1000, arme epee:epique
+[boss] étape finie : miniboss terre, n° 1, 35 s, vie du joueur 700 sur 1000
+```
+
+- Suivis tout seuls : ce qui hérite de `boss.gd`, les gardiens des îles, le dragon volant,
+  le combat final, et le miniboss de chaque plateforme (signal `miniboss_vaincu`).
+- La fin : `vaincu`, `vaincu, il peut être relevé`, `perdu` (le joueur est mort),
+  `abandonné` (il a fui), `renvoyé` (retiré vivant par l'évènement), `pas vaincu` (la
+  plateforme s'arrête avant), `quitté` (la carte se ferme).
+- Les étapes d'une plateforme viennent de son signal `phase_commencee` ou `vie_commencee`.
+- `immortel`, `invincible` ou `essai sans mort` s'ajoute au bout : ce combat ne se compare pas.
+- Les secondes sont celles du jeu, sans les pauses.
+
+Un nouveau miniboss n'a rien à faire. Une attaque annoncée à la main (hors de `boss.gd` et
+de `gardien.gd`) dit elle-même qu'elle part ; « touchée » ou « évitée » se trouve tout seul :
+
+```gdscript
+get_node("/root/Debug").noter_attaque(self, "serres", 3.0)   # tombera dans 3 s au plus
+```
+
+```
+python3 outils/lire_partie.py boss <partie.log ou dossier>
+```
+
+## Ce qui change
+
+`debug_evenements.gd` regarde quatre fois par seconde et n'écrit que les changements :
+`[etat] invincible : oui (avant : non)`. Un nouveau réglage du jeu s'ajoute d'une ligne dans
+sa fonction `etats()`.
+
+Test des deux, de la place et des erreurs : `scripts/test_journal_complet.gd`.
 
 ## Ce que le joueur a essayé
 
