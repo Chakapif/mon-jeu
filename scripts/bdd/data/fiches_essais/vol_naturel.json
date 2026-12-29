@@ -1,0 +1,18 @@
+{
+	"id": "vol_naturel",
+	"nom": "Vorndrak vole plus naturellement",
+	"description": "Il penche dans les virages, ses battements ne sont jamais réguliers, son corps monte et descend avec ses ailes, sa tête regarde où il va et sa queue suit avec retard. Son trajet et ce qu'on peut frapper ne changent pas.",
+	"ou": "Dans le ciel, partout sur la carte.",
+	"lieu": null,
+	"comment": "Lever la caméra et le regarder tourner, puis cracher son mur de feu.",
+	"trace": "\\[combat\\] .*dragon volant",
+	"reglages": [
+		{ "nom": "Inclinaison la plus forte", "fichier": "scripts/vol_naturel.gd", "cle": "penche_max" },
+		{ "nom": "Retard de la queue (s par os)", "fichier": "scripts/vol_naturel.gd", "cle": "retard_s" }
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter le nom de la carte à \"vol_naturel\" dans scripts/bdd/data/systemes_reserves.json, mettre \"vol_naturel\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "vol_naturel"
+}
