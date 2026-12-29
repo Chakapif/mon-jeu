@@ -56,12 +56,16 @@ func _lancer() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--partie="):
 			seules = Array(argument.get_slice("=", 1).split(","))
-	for partie: Callable in [_modele, _tentacule, _arrivee, _oursins, _rythme, _carrefours, _bascules, _aspiration, _obstacles, _tirages,
-			_erreurs, _coups, _silence, _encre, _tourbillon, _fin, _combats, _rend_tout, _quitter_en_route, _fantome]:
+	for partie: Callable in _parties():
 		if seules.is_empty() or partie.get_method().trim_prefix("_") in seules:
 			await partie.call()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
+
+
+func _parties() -> Array:
+	return [_modele, _tentacule, _arrivee, _oursins, _rythme, _carrefours, _bascules, _aspiration, _obstacles, _tirages,
+		_erreurs, _coups, _silence, _encre, _tourbillon, _fin, _combats, _rend_tout, _quitter_en_route, _fantome]
 
 
 func _images(n: int) -> void:
@@ -826,12 +830,10 @@ func _fin() -> void:
 	_verifier(_autels == ["eau"], "touché : l'eau est acquise")
 
 
-# Un joueur appliqué, à l'arc, tout en violet, joue avec les touches du début à l'autel.
-func _combats() -> void:
-	print("\n-- Des combats entiers, au pilote --")
-	var joueur := root.get_node("Joueur")
-	var personnage: Personnage = joueur.personnage
-	personnage.gagner_niveaux(60 - personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
+# Niveau 60, équipement complet violet. Rend l'arme en main. Une ancienne partie en charge
+# un autre (test_ancienne_partie_eau.gd).
+func _equiper_le_heros(joueur: Node) -> String:
+	joueur.personnage.gagner_niveaux(60 - joueur.personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
 	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
 	# Comme en jeu : un objet épique a toujours une tendance, ici celle de l'arc.
 	var tendance := Caracteristiques.de_l_arme("arc")
@@ -840,6 +842,15 @@ func _combats() -> void:
 			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
 		joueur.inventaire.ajouter(Butin.cle(id, rarete, 60, tendance), 1)
 		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), Butin.cle(id, rarete, 60, tendance))
+	return arc
+
+
+# Un joueur appliqué, à l'arc, tout en violet, joue avec les touches du début à l'autel.
+func _combats() -> void:
+	print("\n-- Des combats entiers, au pilote --")
+	var joueur := root.get_node("Joueur")
+	var arc := _equiper_le_heros(joueur)
+	var personnage: Personnage = joueur.personnage
 	var bonus := Bonus.new()
 	_monde.add_child(bonus)
 	bonus.suivre([_joueur])
