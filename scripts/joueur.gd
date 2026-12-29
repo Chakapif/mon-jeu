@@ -59,6 +59,9 @@ var vague := 0
 ## Secondes avant la prochaine potion, vie et mana ensemble (attente_potion_s
 ## dans data/butin.json). Comme les recharges des sorts, pas sauvegardée.
 var attente_potion := 0.0
+## Les potions qui ont leur propre attente (« attente_s » dans objets.json) : identifiant
+## -> secondes avant la prochaine. Gardées dans la partie : la quitter n'en dispense pas.
+var attentes := {}
 ## Secondes avant le prochain objet à lancer (data/objets_a_lancer.json).
 var attente_objet := 0.0
 
@@ -196,8 +199,27 @@ func capacite(id: String) -> Dictionary:
 
 func _process(delta: float) -> void:
 	attente_potion = maxf(attente_potion - delta, 0.0)
+	for id: String in attentes.keys():
+		attentes[id] -= delta
+		if attentes[id] <= 0.0:
+			attentes.erase(id)
 	personnage.avancer_effets(delta)
 	attente_objet = maxf(attente_objet - delta, 0.0)
+
+
+## Avant de boire cette potion : (secondes qui restent, attente entière). La sienne si
+## elle en a une, sinon celle que toutes partagent.
+func attente_de(objet: Dictionary) -> Vector2:
+	if objet.get("attente_s", 0.0) > 0.0:
+		return Vector2(attentes.get(objet["id"], 0.0), objet["attente_s"])
+	return Vector2(attente_potion, float(Catalogue.reglages_butin().get("attente_potion_s", 0.0)))
+
+
+func commencer_l_attente(objet: Dictionary) -> void:
+	if objet.get("attente_s", 0.0) > 0.0:
+		attentes[objet["id"]] = objet["attente_s"]
+	else:
+		attente_potion = attente_de(objet).y
 
 
 ## Équipe [param id_objet] dans [param emplacement] ("anneau_2"), ou dans un
@@ -475,6 +497,8 @@ func vers_dictionnaire() -> Dictionary:
 		donnees["style"]["sorts_vus"] = sorts_vus.duplicate()
 	if not inventaire.proteges.is_empty():
 		donnees["proteges"] = inventaire.proteges.duplicate()
+	if not attentes.is_empty():
+		donnees["attentes"] = attentes.duplicate()
 	return donnees
 
 
@@ -510,6 +534,12 @@ func charger_dictionnaire(donnees: Dictionary) -> void:
 	inventaire.pieces = maxi(int(donnees.get("pieces", 0)), 0)
 	vague = maxi(int(donnees.get("vague", 0)), 0)
 	attente_potion = 0.0
+	attentes = {}
+	var relues = donnees.get("attentes")
+	for id: String in relues if relues is Dictionary else {}:
+		var reste := minf(float(relues[id]), Catalogue.obtenir_objet(id).get("attente_s", 0.0))
+		if reste > 0.0:
+			attentes[id] = reste
 	personnage.effets.vider()
 	attente_objet = 0.0
 	barre_objets = _barre_lue(donnees.get("barre_objets"))

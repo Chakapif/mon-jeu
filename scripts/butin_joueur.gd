@@ -345,10 +345,12 @@ func utiliser(cle: String) -> void:
 		if not utile:
 			message("Tes sorts sont prêts et ton mana est plein" if rend_les_sorts else "Déjà au maximum")
 			return
-		if _donnees.attente_potion > 0.0:
-			message("Prochaine potion dans %d s" % ceili(_donnees.attente_potion))
+		var attente: float = _donnees.attente_de(objet).x
+		if attente > 0.0:
+			var laquelle: String = objet["nom"].to_lower() if objet["attente_s"] > 0.0 else "potion"
+			message("Prochaine %s dans %d s" % [laquelle, ceili(attente)])
 			return
-		_donnees.attente_potion = float(Catalogue.reglages_butin().get("attente_potion_s", 0.0))
+		_donnees.commencer_l_attente(objet)
 		_donnees.inventaire.retirer(cle)
 		get_node("/root/Debug").noter_objet("bu", cle)
 		get_node("/root/Debug").annoncer_soin(personnage, cle)

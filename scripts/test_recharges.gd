@@ -28,6 +28,9 @@ func _lancer() -> void:
 	await _boire_en_jeu()
 	await _jamais_gaspillee()
 	await _les_protections_se_paient()
+	await _vingt_secondes_entre_deux()
+	await _l_attente_a_l_ecran()
+	await _rien_ne_l_efface()
 	await _ce_que_dit_la_potion()
 	await _la_potion_des_autres_cartes()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
@@ -191,8 +194,14 @@ func _a_l_ecran() -> void:
 
 # --- La potion de mana -------------------------------------------------------------------
 
-# Boit une potion. Vrai si elle est partie du sac.
+# Boit une potion, sans attendre les 20 s. Vrai si elle est partie du sac.
 func _boire() -> bool:
+	_donnees.attentes.clear()
+	return _reboire()
+
+
+# La même, avec l'attente.
+func _reboire() -> bool:
 	if not _donnees.inventaire.possede(POTION):
 		_donnees.inventaire.ajouter(POTION, 5)
 	var avant: int = _donnees.inventaire.compter(POTION)
@@ -284,8 +293,8 @@ func _jamais_gaspillee() -> void:
 	await _revenir()
 
 
-# Une potion par seconde, touche 5 martelée : la protection doit durer et revenir comme
-# s'il n'en buvait aucune.
+# Une potion par seconde (sans les 20 s d'attente), touche 5 martelée : la protection
+# doit durer et revenir comme s'il n'en buvait aucune.
 func _les_protections_se_paient() -> void:
 	print("\n-- Boire sans arrêt ne rend pas la touche 5 --")
 	_donnees.personnage.invulnerable = true
@@ -314,12 +323,113 @@ func _les_protections_se_paient() -> void:
 	_donnees.personnage.invulnerable = false
 
 
+func _vingt_secondes_entre_deux() -> void:
+	print("\n-- 20 secondes entre deux potions de mana --")
+	_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": ""})
+	await _preparer()
+	var p: Personnage = _donnees.personnage
+	_combat._recharges["charge"] = 100.0
+	_verifier(_boire() and _combat.recharge_restante("charge") == 0.0, "la première se boit")
+	_combat._recharges["charge"] = 100.0
+	_verifier(not _reboire() and _combat.recharge_restante("charge") == 100.0 and _dernier_message() == "Prochaine potion de mana dans 20 s",
+		"trop tôt : elle reste dans le sac, « %s »" % _dernier_message())
+	_donnees.inventaire.ajouter("potion_vie", 5)
+	var vies := []
+	for i in 2:
+		p.definir_pv(1)
+		_butin.utiliser("potion_vie")
+		vies.append(p.obtenir_pv() > 1)
+	_verifier(vies == [true, true] and absf(_donnees.attente_de(Catalogue.obtenir_objet(POTION)).x - 20.0) < 0.1, "deux potions de vie de suite pendant ce temps, sans toucher à l'attente %s" % [vies])
+	_donnees.attentes.clear()
+	p.definir_pv(1)
+	_butin.utiliser("potion_vie")
+	_verifier(_reboire(), "une potion de vie ne fait pas attendre celle de mana")
+
+	# Entre deux potions, la touche martelée.
+	var temps := {}
+	for cas in ["sans anneau", "anneau orange et cape", "tenue, arme et anneau changés sans arrêt"]:
+		_s_equiper({"arme": "epee", "torse": "cape_elfe", "bouclier": ANNEAU if "cape" in cas else ""})
+		await _preparer()
+		p.modifier_mana(-50)
+		temps[cas] = INF
+		for image: int in range(1, 1500) if _boire() else []:
+			if "changés" in cas and image % 30 == 0:
+				var tour := image / 30
+				_s_equiper({"arme": ["epee", "arc", "baton"][tour % 3], "torse": TENUES[tour % TENUES.size()], "bouclier": ["", ANNEAU][tour % 2]})
+			p.modifier_mana(-50)  # toujours une raison de boire
+			await process_frame
+			if _reboire():
+				temps[cas] = image / 60.0
+				break
+	_verifier(temps.values().all(func(t: float) -> bool: return absf(t - 20.0) < 0.1), "la suivante part après %s" % [temps])
+
+
+func _l_attente_a_l_ecran() -> void:
+	print("\n-- L'attente se voit sur la case --")
+	_s_equiper({"arme": "epee", "torse": "cuirasse", "bouclier": ""})
+	await _preparer()
+	_donnees.inventaire.ajouter("potion_vie", 1)
+	_donnees.poser_dans_barre(0, "potion_vie")
+	_donnees.poser_dans_barre(1, POTION)
+	_combat._recharges["charge"] = 100.0
+	_boire()
+	for i in 3:
+		await process_frame
+	var hud: CanvasLayer = current_scene.get_node("Hud")
+	var voiles := []
+	for case in 2:
+		var voile: Control = hud._barre_objets.get_child(case)._image.get_node_or_null("Voile")
+		voiles.append([voile.etiquette.text, voile.ratio > 0.98] if voile != null and voile.visible else [])
+	_verifier(voiles == [[], ["20s", true]], "rien sur la potion de vie, « 20s » sur celle de mana %s" % [voiles])
+	_donnees.attentes[POTION] = 5.0
+	for i in 2:
+		await process_frame
+	var voile: Control = hud._barre_objets.get_child(1)._image.get_node("Voile")
+	_verifier(voile.etiquette.text == "5s" and absf(voile.ratio - 0.25) < 0.01, "à 5 s : « %s », %.2f du voile" % [voile.etiquette.text, voile.ratio])
+	_donnees.attentes.clear()
+	for i in 2:
+		await process_frame
+	_verifier(not voile.visible, "prête : plus de voile")
+
+
+func _rien_ne_l_efface() -> void:
+	print("\n-- Mourir ou quitter la partie ne la remet pas à zéro --")
+	await _preparer()
+	_donnees.attentes[POTION] = 1000.0  # plus que la scène de mort
+	var debut := Engine.get_process_frames()
+	_donnees.personnage.modifier_pv(-999999)
+	await _revenir()
+	var ecoule := (Engine.get_process_frames() - debut) / 60.0
+	var reste: float = _donnees.attentes.get(POTION, 0.0)
+	_verifier(_donnees.personnage.est_vivant() and reste >= 1000.0 - ecoule - 0.1 and reste < 1000.0, "mort et revenu en %.1f s : il reste %.1f s sur 1000" % [ecoule, reste])
+
+	var sauvegarde: Node = root.get_node("Sauvegarde")
+	var avant: String = sauvegarde.chemin
+	sauvegarde.chemin = "user://test_recharges.json"
+	var lus := {}
+	for cas in [["12 s", {POTION: 12.0}, {POTION: 12.0}], ["aucune", {}, {}], ["abîmée", {POTION: 900.0, "potion_vie": 9.0, "inconnue": 9.0}, {POTION: 20.0}], ["négative", {POTION: -3.0}, {}]]:
+		_donnees.attentes = cas[1]
+		var ecrite: bool = sauvegarde.sauvegarder(PLAINE, _donnees)
+		_donnees.reinitialiser()
+		var vide: bool = _donnees.attentes.is_empty()
+		lus[cas[0]] = ecrite and vide and sauvegarde.charger(_donnees)["reussite"] and _donnees.attentes == cas[2]
+	_donnees.attentes = {POTION: 7.0}
+	_donnees.relire_donnees()
+	lus["réglages relus"] = _donnees.attentes == {POTION: 7.0}
+	for fichier in [sauvegarde.chemin, sauvegarde.chemin + ".precedent"]:
+		if FileAccess.file_exists(fichier):
+			DirAccess.remove_absolute(fichier)
+	sauvegarde.chemin = avant
+	_donnees.attentes = {}
+	_verifier(lus.values().all(func(bon: bool) -> bool: return bon), "partie quittée puis reprise : l'attente revient telle quelle, 20 s au plus %s" % [lus])
+
+
 func _ce_que_dit_la_potion() -> void:
 	print("\n-- Ce que dit la potion --")
 	var objet := Catalogue.obtenir_objet(POTION)
 	var detail: String = load("res://scripts/fournisseur_donnees_personnage_joueur.gd").new(_donnees)._detail(objet)
 	_verifier(objet["description"] == "Fait revenir tous tes sorts d'un coup, sauf la touche 5 et le coup ultime. Rend aussi 600 points de mana.", "description : « %s »" % objet["description"])
-	_verifier(detail == "Tous tes sorts reviennent d'un coup,\nsauf la touche 5 et le coup ultime\nRend 600 de mana\nClic droit : boire", "info-bulle : « %s »" % detail.replace("\n", " / "))
+	_verifier(detail == "Tous tes sorts reviennent d'un coup,\nsauf la touche 5 et le coup ultime\nRend 600 de mana\nUne seule toutes les 20 s\nClic droit : boire", "info-bulle : « %s »" % detail.replace("\n", " / "))
 
 
 func _la_potion_des_autres_cartes() -> void:
@@ -339,3 +449,6 @@ func _la_potion_des_autres_cartes() -> void:
 		var refusee := not _boire()
 		_verifier(refusee and _dernier_message() == "Déjà au maximum" and _combat.recharge_restante("coup_puissant") > 3.0
 			and "sorts" not in Catalogue.obtenir_objet(POTION)["description"], "%s : mana plein, elle se refuse ; « %s »" % [carte, Catalogue.obtenir_objet(POTION)["description"]])
+		_donnees.personnage.modifier_mana(-1000)
+		var commune: float = Catalogue.reglages_butin()["attente_potion_s"]
+		_verifier(_reboire() and _donnees.attentes.is_empty() and _donnees.attente_potion == commune and not _donnees.vers_dictionnaire().has("attentes"), "%s : mana entamé, elle se boit, avec l'attente d'avant (%d s)" % [carte, commune])

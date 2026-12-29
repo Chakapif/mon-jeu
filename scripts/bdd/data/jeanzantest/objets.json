@@ -61,6 +61,7 @@
 		"rend_mana": 600,
 		"rend_mana_part": 0,
 		"rend_les_sorts": true,
+		"attente_s": 20,
 		"description": "Fait revenir tous tes sorts d'un coup, sauf la touche 5 et le coup ultime. Rend aussi 600 points de mana."
 	}
 ]
