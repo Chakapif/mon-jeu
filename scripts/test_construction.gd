@@ -11,6 +11,8 @@ const ENNEMI := "res://scenes/ennemi.tscn"
 ## Une maison de 2 cases sur 2 : 4 sols, 7 murs, 1 porte, 4 toits.
 const BUCHES := 4 * 2 + 1 + 4 * 2
 const PIERRES := 7 * 2 + 2
+## La route d'un ennemi que rien ne gêne, d'un côté à l'autre du terrain : 10 m, ou un peu plus.
+const TOUT_DROIT := 11.5
 
 var _chantier: Node
 var _maison: Node3D
@@ -31,7 +33,7 @@ func _lancer() -> void:
 	auto.demarrer()
 	await _ouvrir_scene("res://scenes/essai.tscn")
 	_reperer()
-	if not _verifier_le_terrain():
+	if not await _verifier_le_terrain():
 		quit(1)
 		return
 	await _tester_le_mode()
@@ -144,15 +146,20 @@ func _tester_le_toit() -> void:
 
 # --- Sur la carte -------------------------------------------------------------
 
-# Un carré de 5 cases libres et plates ; la maison ira au milieu.
+# Un carré de 5 cases libres et plates, que les ennemis traversent tout droit ; la maison ira au milieu.
 func _verifier_le_terrain() -> bool:
 	_verifier(_chantier != null and _maison.plan.pieces.is_empty(), "le système est allumé, sans maison au début")
 	if _chantier == null:
 		return false
+	var nav := Navigation.pour(_scene)
+	for i in 600:
+		if nav.est_prete():
+			break
+		await _images(10)
 	for rayon in range(3, 40):
 		for i in range(-rayon, rayon + 1):
 			for j in ([-rayon, rayon] if absi(i) != rayon else range(-rayon, rayon + 1)):
-				if _libre(Vector2i(i, j)):
+				if _libre(Vector2i(i, j)) and _traversee(nav, Vector2i(i + 2, j + 2)) < TOUT_DROIT:
 					_coin = Vector2i(i + 2, j + 2)
 					print("        terrain : case %s, %s" % [_coin, Plan.centre(Plan.sol(_coin))])
 					_se_placer()
@@ -188,8 +195,20 @@ func _se_placer() -> void:
 	_oeil.make_current()
 
 
-func _centre() -> Vector3:
-	return Vector3(_coin.x + 1, 0.0, _coin.y + 1) * Plan.CASE
+func _centre(coin := _coin) -> Vector3:
+	return Vector3(coin.x + 1, 0.0, coin.y + 1) * Plan.CASE
+
+
+# La route des ennemis d'un côté à l'autre du terrain, en mètres : 10 à vol d'oiseau.
+func _traversee(nav: Node, coin: Vector2i) -> float:
+	var but := _au_sol(_centre(coin) + Vector3.RIGHT * 5.0)
+	var route: PackedVector3Array = nav.chemin(_au_sol(_centre(coin) + Vector3.LEFT * 5.0), but)
+	if route.size() < 2 or route[-1].distance_to(but) > 2.0:
+		return INF  # il n'arrive pas en face
+	var long := 0.0
+	for i in range(1, route.size()):
+		long += route[i].distance_to(route[i - 1])
+	return long
 
 
 func _au_sol(point: Vector3) -> Vector3:
@@ -601,12 +620,8 @@ func _tester_eteint() -> void:
 	_verifier(_chantier.tout_reprendre() and _maison.plan.pieces.is_empty() and _sac.compter("buche") == BUCHES
 		and _sac.compter("pierre") == PIERRES, "F1 reprend tout et rend tout")
 	var nav := await _chemins_refaits()
-	var centre := _centre()
-	var route: PackedVector3Array = nav.chemin(_au_sol(centre + Vector3.LEFT * 5.0), _au_sol(centre + Vector3.RIGHT * 5.0))
-	var long := 0.0
-	for i in range(1, route.size()):
-		long += route[i].distance_to(route[i - 1])
-	_verifier(long > 9.0 and long < 11.5, "les ennemis passent de nouveau tout droit (%.1f m)" % long)
+	var long := _traversee(nav, _coin)
+	_verifier(long > 9.0 and long < TOUT_DROIT, "les ennemis passent de nouveau tout droit (%.1f m)" % long)
 	_scene.free()
 
 

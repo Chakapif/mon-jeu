@@ -80,7 +80,7 @@ func _lancer() -> void:
 	var racine := root.get_child_count()
 	var quai: Vector3 = _gare().descente
 	await _voyager("jeu", "essai", CHEMIN_JEU)
-	_verifier(int(_partie(CHEMIN_JEU)["joueur"]["inventaire"]["pieces"]) == 7, "la partie de la carte de jeu est écrite")
+	_verifier(int(_partie(CHEMIN_JEU)["joueur"]["pieces"]) == 7, "la partie de la carte de jeu est écrite")
 	_verifier(_ou(CHEMIN_JEU).distance_to(quai) < 0.1, "elle reprendra au quai %s" % _ou(CHEMIN_JEU))
 	_verifier(_joueur.inventaire.pieces == 0, "aucune pièce n'est passée d'une carte à l'autre")
 	var choix := ConfigFile.new()
@@ -91,7 +91,7 @@ func _lancer() -> void:
 	_joueur.inventaire.gagner_pieces(500)
 	await _voyager("essai", "jeu", CHEMIN)
 	_verifier(_joueur.inventaire.pieces == 7, "la carte de jeu a retrouvé sa partie")
-	_verifier(int(_partie(CHEMIN)["joueur"]["inventaire"]["pieces"]) == 500, "celle de la carte d'essai est écrite")
+	_verifier(int(_partie(CHEMIN)["joueur"]["pieces"]) == 500, "celle de la carte d'essai est écrite")
 	_verifier(not Catalogue.systeme_actif("terminal"), "les réglages sont ceux de la carte de jeu")
 	_verifier(root.get_child_count() == racine, "rien n'est resté à la racine")
 
