@@ -14,6 +14,7 @@ const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Cartes := preload("res://scripts/cartes.gd")
+const Monde := preload("res://scripts/monde/monde.gd")
 ## Ce qu'un ennemi tient de secondes face à ce pilote : celui qui sait jouer, celui qui hésite.
 const HABILE := 3.2
 const HESITANT := 9.0
@@ -52,6 +53,7 @@ func _tout() -> void:
 		await _tester_le_maladroit()
 	if seul.is_empty() or "carte" in seul:
 		await _tester_la_vraie_carte()
+		await _tester_les_autres_cartes()
 	print("GRAND SIÈGE : %s" % ("tout est vert" if _echecs == 0 else "%d échec(s)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -354,3 +356,20 @@ func _tester_la_vraie_carte() -> void:
 	var avant: float = nuit.heure
 	await _images(60)
 	_verifier(nuit.heure > avant, "l'heure avance toute seule")
+
+
+# La nuit reste chez elle : la carte de jeu et Jeanzantest s'ouvrent après elle comme sans elle.
+func _tester_les_autres_cartes() -> void:
+	for nom: String in ["jeu", "jeanzantest"]:
+		var carte: Dictionary = Cartes.CARTES[nom]
+		_verifier(not "grand_siege" in carte["reglages"], "%s : ses réglages ne viennent pas d'ici" % carte["nom"])
+		change_scene_to_file(carte["scene"])
+		for i in 60 * 60:
+			await physics_frame
+			if current_scene != null and current_scene.scene_file_path == carte["scene"]:
+				break
+		await _images(60)
+		_verifier(current_scene.scene_file_path == carte["scene"] and Monde.ouvert == "" and current_scene.get("nuit") == null \
+			and current_scene.find_children("*", "", true, false).all(func(n: Node) -> bool:
+				return n.get_script() == null or not "grand_siege" in (n.get_script() as Script).resource_path),
+			"%s : ouverte après la nuit, sans rien d'elle" % carte["nom"])
