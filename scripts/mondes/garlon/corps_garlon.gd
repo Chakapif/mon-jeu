@@ -24,6 +24,7 @@ const UNE_FOIS := ["cabre", "coupe", "chute", "releve", "fauche", "pique", "touc
 var posture := "":
 	set(valeur):
 		posture = valeur
+		_batir_la_posture(valeur)
 		for nom: String in _corps:
 			_corps[nom]["noeud"].visible = nom == posture
 		geste = ""
@@ -36,7 +37,8 @@ var ombre := true:
 		ombre = valeur
 		_reparaitre()
 
-var _corps := {}          # posture -> {noeud, joueur, fiche, mailles}
+var _fiches: Dictionary
+var _corps := {}          # posture -> {noeud, joueur, fiche, mailles}, à sa première demande
 var _couche: ShaderMaterial
 var _fonte: Tween
 var _souffle: CPUParticles3D
@@ -51,11 +53,7 @@ func _init(fiches: Dictionary) -> void:
 	_couche = ShaderMaterial.new()
 	_couche.shader = NEIGE
 	_couche.set_shader_parameter("bruit", load(BRUIT))
-	for nom: String in ["monte", "pied"]:
-		for fiche: Dictionary in fiches[nom]:
-			if ResourceLoader.exists(fiche["modele"]):
-				_corps[nom] = _batir(fiche)
-				break
+	_fiches = fiches
 	_souffle = Poudre.jet(20, 1.2, 0.2, 1.3)
 	_souffle.explosiveness = 0.6
 	_souffle.color = Color(1.0, 1.0, 1.0, 0.32)  # une buée, pas une boule
@@ -66,6 +64,16 @@ func _init(fiches: Dictionary) -> void:
 	_poudre = Poudre.jet(44, 0.8, 0.6, 3.4)
 	add_child(_poudre)
 	_allumer_la_pointe()
+
+
+# Le cheval ne se charge que s'il sert : débranché, il ne coûte rien.
+func _batir_la_posture(nom: String) -> void:
+	if _corps.has(nom):
+		return
+	for fiche: Dictionary in _fiches[nom]:
+		if ResourceLoader.exists(fiche["modele"]):
+			_corps[nom] = _batir(fiche)
+			return
 
 
 func _batir(fiche: Dictionary) -> Dictionary:
