@@ -516,7 +516,8 @@ static func obtenir_objet(id: String) -> Dictionary:
 	var morceaux := id.split(":")
 	if morceaux.size() == 2 and _objets.has(morceaux[0]) and _objets[morceaux[0]]["type"] == "outil":
 		return _outil_de_qualite(id, morceaux[0], morceaux[1])
-	if morceaux.size() not in [2, 3, 4, 5] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]):
+	if morceaux.size() not in [2, 3, 4, 5] or not _objets.has(morceaux[0]) or not _raretes.has(morceaux[1]) \
+			or rarete_a_part(morceaux[1]):
 		return {}
 	var niveau := morceaux[2].to_int() if morceaux.size() > 2 else 1
 	if morceaux.size() > 2 and (niveau < (2 if morceaux.size() == 3 else 1) or morceaux[2] != str(niveau)):
@@ -739,16 +740,27 @@ static func filtrer_objets(predicat: Callable) -> Array:
 
 
 ## {id, nom, chance (en %), multiplicateur (des dégâts et de l'armure), couleur}.
+## « Divin » a en plus « cadre » (une seconde couleur) et « hors_tirage » : rarete_a_part().
 ## Pour la qualité d'un outil : {id, nom, vitesse, prix, couleur}.
 static func obtenir_rarete(id: String) -> Dictionary:
 	_assurer_chargement()
 	return _raretes.get(id, _qualites.get(id, {}))
 
 
-## Celles de l'équipement seulement ; celles des outils : reglages_outils().
+## Celles de l'équipement, de la plus courante à la plus rare ; celles des outils :
+## reglages_outils(). Sans celles « à part » : tout ce qui tire, compte ou monte les
+## raretés passe par ici.
 static func lister_raretes() -> Array:
 	_assurer_chargement()
-	return _raretes.values()
+	return _raretes.values().filter(func(r: Dictionary) -> bool: return not rarete_a_part(r["id"]))
+
+
+## Au-dessus de toutes (« divin »), et jamais au hasard : ni butin, ni coffre, ni marchand,
+## ni amélioration. Seul un objet dont c'est la rareté dans objets.json l'a, et sa clé reste
+## son identifiant : « epee:divin » n'existe pas.
+static func rarete_a_part(id: String) -> bool:
+	_assurer_chargement()
+	return _raretes.get(id, {}).get("hors_tirage", false)
 
 
 # ---------------------------------------------------------------------------
