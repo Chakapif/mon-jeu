@@ -84,12 +84,27 @@ func _process(delta: float) -> void:
 
 ## À appeler quand le plan a changé.
 func redessiner() -> void:
+	get_tree().call_group("herbe_lande", "relire_les_constructions")
 	_fermees = plan.fermees()
 	_dessiner_les_pieces()
 	_dessiner_le_soubassement()
 	_dessiner_le_toit()
 	_poser_les_corps()
 	_attente = ATTENTE_CHEMINS
+
+
+# L'herbe repousse (sol_lande.gd), une fois la maison partie pour de bon.
+func _exit_tree() -> void:
+	get_tree().call_group.call_deferred("herbe_lande", "relire_les_constructions")
+
+
+## Ce que la maison couvre, en rectangles (x, z) : l'herbe n'y pousse pas.
+func emprise_au_sol() -> Array[Rect2]:
+	var places: Array[Rect2] = []
+	for ou: Vector3i in plan.pieces:
+		if ou.z == Plan.SOL:
+			places.append(Rect2(Vector2(ou.x, ou.y) * Plan.CASE, Vector2.ONE * Plan.CASE))
+	return places
 
 
 ## Vrai si ce point est à l'abri : dans une pièce close, ou sur le toit. Les
