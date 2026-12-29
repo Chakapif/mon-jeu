@@ -114,6 +114,10 @@
       "loin_m": {
        "type": "number",
        "minimum": 1
+      },
+      "bord_m": {
+       "type": "number",
+       "minimum": 0
       }
      },
      "additionalProperties": false,

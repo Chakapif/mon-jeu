@@ -230,6 +230,12 @@ func _tester_la_voie() -> void:
 	if not _gare.boucle:
 		return
 	_verifier(train.place_du_voyageur().distance_to(_gare.descente) < 5.0, "à l'arrêt, son wagon est contre le quai")
+	var fiche: Dictionary = _gare.reglages["trace"]["quai"]
+	var trou := 0.0  # le plus large, entre le bord solide du quai et les voitures qui sont devant
+	for forme in train._formes:
+		if forme.global_position.x > float(fiche["x"][0]):
+			trou = maxf(trou, forme.global_position.z - (forme.shape as BoxShape3D).size.x / 2.0 - float(fiche["z"][1]) - float(fiche["bord_m"]))
+	_verifier(trou < 0.7, "personne ne tombe entre le quai et le train (%.2f m)" % trou)
 	# On passe la voie à pied : les bords du talus ne sont pas plus raides que ce qu'on monte.
 	var bord: Vector2 = Voie.TALUS[1] - Voie.TALUS[0]
 	_verifier(absf(bord.angle()) < _heros.floor_max_angle, "le talus se passe à pied (%.0f degrés)" % rad_to_deg(bord.angle()))
