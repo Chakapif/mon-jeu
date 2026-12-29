@@ -4,7 +4,7 @@
 	"description": "En vol plané, le héros ferme sa voile, pointe son épée et fond sur l'ennemi. Plus il tombe de haut, plus le choc frappe fort et large. L'épée brille juste avant : sauter à cet instant le fait rebondir dans les airs, et il peut replonger.",
 	"ou": "Partout où l'on plane : tremplins, canon, îles volantes.",
 	"lieu": null,
-	"comment": "Écrire /plongeon dans le terminal (Entrée) : il monte au-dessus des ennemis les plus proches. Touche 1 pour plonger sur l'ennemi visé, ou là où l'on regarde. Quand l'épée brille, touche de saut : il rebondit de {plongeon.json:rebond_touche} fois sa chute s'il a touché quelqu'un, de {plongeon.json:rebond_vide} fois sinon. Raté, il reste planté dans le sol.",
+	"comment": "Écrire /plongeon dans le terminal (Entrée) : il monte au-dessus d'un groupe d'ennemis, dans la plaine de l'ouest. Touche 1 pour plonger sur l'ennemi visé, ou là où l'on regarde. Quand l'épée brille, touche de saut : il rebondit de {plongeon.json:rebond_touche} fois sa chute s'il a touché quelqu'un, de {plongeon.json:rebond_vide} fois sinon. Raté, il reste planté dans le sol.",
 	"trace": "\\[plongeon\\] choc en ",
 	"reglages": [
 		{

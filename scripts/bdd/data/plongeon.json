@@ -25,6 +25,8 @@
 	"repos_touche_s": 0.3,
 	"repos_rate_s": 0.9,
 	"trou_s": 20.0,
+	"essai_x": -90.0,
+	"essai_z": -10.0,
 	"essai_recul_m": 26.0,
 	"essai_hauteur_m": 30.0
 }

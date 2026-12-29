@@ -110,6 +110,12 @@
    "type": "number",
    "minimum": 0
   },
+  "essai_x": {
+   "type": "number"
+  },
+  "essai_z": {
+   "type": "number"
+  },
   "essai_recul_m": {
    "type": "number",
    "minimum": 0
@@ -145,6 +151,8 @@
   "repos_touche_s",
   "repos_rate_s",
   "trou_s",
+  "essai_x",
+  "essai_z",
   "essai_recul_m",
   "essai_hauteur_m"
  ]

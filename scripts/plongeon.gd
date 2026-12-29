@@ -12,7 +12,7 @@ extends Node3D
 ## sans défense, le temps d'en retirer son arme. Une seule pression compte par plongeon.
 ##
 ## Système « plongeon » (data/systemes.json), réglages dans data/plongeon.json.
-##   /plongeon : t'envoie en l'air au-dessus du groupe d'ennemis le plus proche.
+##   /plongeon : t'envoie en l'air au-dessus d'un groupe d'ennemis, dans la plaine de l'ouest.
 ## Ce script décide ; plongeon_vue.gd montre.
 
 signal parti
@@ -59,7 +59,7 @@ func _ready() -> void:
 		return
 	reglages = Catalogue.reglages_plongeon()
 	add_to_group("plongeon")
-	Commandes.ajouter("plongeon", "t'envoie en l'air au-dessus des ennemis les plus proches : touche 1 pour plonger", commande)
+	Commandes.ajouter("plongeon", "t'envoie en l'air au-dessus d'un groupe d'ennemis : touche 1 pour plonger", commande)
 	_trouver_le_heros.call_deferred()
 	add_child(Vue.new())
 	set_process_input(true)
@@ -303,7 +303,7 @@ func _se_redresser() -> void:
 func commande(_arguments: PackedStringArray) -> String:
 	if _joueur == null or not _combat.est_vivant() or _vol.actif() or en_cours():
 		return "Pas maintenant : pose-toi d'abord."
-	var ici := _joueur.global_position
+	var ici := Vector3(reglages["essai_x"], _joueur.global_position.y, reglages["essai_z"])  # une plaine : du ciel, on y voit les ennemis
 	var proche: Node3D
 	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi.get("personnage") == null or not ennemi.est_vivant() or Coulisses.y_est(ennemi) or not ennemi.is_on_floor():
@@ -319,6 +319,7 @@ func commande(_arguments: PackedStringArray) -> String:
 	_joueur.global_position = (point if sol.is_empty() else sol["position"]) + Vector3.UP * 0.2
 	_joueur.velocity = Vector3.ZERO
 	_joueur.cap = atan2(-ecart.x, -ecart.z)
+	_joueur.camera_rig.tourner(angle_difference(_joueur.camera_rig.rotation.y, _joueur.cap + PI), 0.0, false)
 	_joueur.reset_physics_interpolation()
 	_vol.decoller({"hauteur_saut": reglages["essai_hauteur_m"]}, false, "/plongeon")
 	return "En haut : 1 pour plonger. L'épée brille : saute."
