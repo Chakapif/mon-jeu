@@ -102,6 +102,7 @@ func _ready() -> void:
 	train = Train.new(reglages["train"])
 	train.name = "Train"
 	add_child(train)
+	_noter("train posé, %d voitures : %s" % [reglages["train"]["voitures"].size(), train.mecanique()])
 	au_quai = float(trace["milieu_au_quai_m"]) if trace.has("milieu_au_quai_m") \
 		else train.milieu_pour_le_wagon(float(trace["wagon_au_quai_m"]))
 	_milieu = au_quai
