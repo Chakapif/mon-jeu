@@ -495,9 +495,10 @@ func _glisser(joueur: CharacterBody3D, delta: float) -> void:
 
 
 # Un dash passe au travers des racines : une ruade peut l'exiger juste devant elles. Elles
-# restent alors debout, et le Ver n'y perd rien.
+# restent alors debout, et le Ver n'y perd rien. S'il finit à leur pied, il laisse le temps
+# de les frapper.
 func _heurter(joueur: Node3D, anneau: Dictionary) -> void:
-	if gestes().esquive(joueur):
+	if gestes().sort_d_un_dash(joueur, float(reglages["racines_repit_s"])):
 		return
 	var ici: Vector3 = anneau["corps"].to_local(joueur.global_position)
 	var au_dessus := ici.y - (Formes.dos_a(ici.x, RAYON_CORPS) - _haut())
