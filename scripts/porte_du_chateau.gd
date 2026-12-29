@@ -28,6 +28,8 @@ const GROUPE_PORTES := &"portes_du_chateau"
 ## Sa ligne dans "portes". "ouverture_m" : largeur et hauteur du passage ; "gond_m" : du
 ## milieu à un gond ; "battant_m" : hauteur d'un battant ; "recul_m" : du milieu du mur
 ## aux battants, vers la cour ; "demi_passage_m" : du milieu du mur au bord des pierres.
+## "battant" : son modèle, à sa vraie taille (outils/chateau_nord/vantaux.py). Sans cette
+## clé, celui de Quaternius, étiré.
 var reglages: Dictionary
 
 ## Une porte de côté : le mur cassable où son arche est percée. L'éléphant s'en prend à lui.
@@ -60,6 +62,9 @@ func _recul() -> float:
 # Les deux battants du modèle, chacun sur son gond.
 func _construire() -> void:
 	var gond_m := float(reglages["gond_m"])
+	if reglages.has("battant"):
+		_construire_sur_mesure(gond_m)
+		return
 	var modele := MODELE_BATTANTS.instantiate()
 	for nom: String in ["Doors_RoundArch_L", "Doors_RoundArch_R"]:
 		var piece: MeshInstance3D = modele.find_child(nom, true, false)
@@ -71,11 +76,29 @@ func _construire() -> void:
 		var echelle := Vector3(gond_m / TAILLE_DU_MODELE.x, float(reglages["battant_m"]) / TAILLE_DU_MODELE.y, 1.0)
 		vue.transform = Transform3D(Basis.from_scale(echelle) * piece.basis, Vector3.ZERO)
 		_vieillir(vue)
-		gond.add_child(vue)
-		gond.add_child(_zone_de_clic(vue))
-		add_child(gond)
-		_battants.append(gond)
+		_accrocher(gond, vue)
 	modele.free()
+
+
+# Le dehors du modèle est vers +z, comme celui de la porte ; l'autre battant est son reflet.
+func _construire_sur_mesure(gond_m: float) -> void:
+	var modele := (load(reglages["battant"]) as PackedScene).instantiate()
+	var piece := modele.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	for cote: float in [-1.0, 1.0]:
+		var gond := Node3D.new()
+		gond.position = Vector3(cote * gond_m, 0.0, -_recul())
+		var vue := MeshInstance3D.new()
+		vue.mesh = piece.mesh
+		vue.scale.x = -cote
+		_accrocher(gond, vue)
+	modele.free()
+
+
+func _accrocher(gond: Node3D, vue: MeshInstance3D) -> void:
+	gond.add_child(vue)
+	gond.add_child(_zone_de_clic(vue))
+	add_child(gond)
+	_battants.append(gond)
 
 
 # Du bois sombre et du fer noir : le modèle n'a que des couleurs unies.

@@ -19,6 +19,7 @@ from tours import *
 from cour import *
 from dome import *
 from etals import *
+from vantaux import vantail
 
 ASSETS = os.path.abspath(os.path.join(ICI, "../../assets/chateau_nord"))
 SCENE = os.path.abspath(os.path.join(ICI, "../../scenes/chateau_nord.tscn"))
@@ -44,13 +45,15 @@ PIECES = {
 	"mannequin": mannequin,
 	"paves": paves,
 	"tour_du_dome": tour_du_dome,
+	"vantail_grande_porte": lambda: vantail("vantail_grande_porte", 1.5, 3.3, 4.8, 51),
+	"vantail_porte_de_cote": lambda: vantail("vantail_porte_de_cote", PORTE_L / 2, PORTE_H - PORTE_L / 2 * .95, PORTE_H, 52),
 }
 
 DROIT, DEMI_TOUR = "1, 0, 0, 0, 1, 0, 0, 0, 1", "-1, 0, 0, 0, 1, 0, 0, 0, -1"
 VERS_EST, VERS_SUD = "0, 0, 1, 0, 1, 0, -1, 0, 0", "0, 0, -1, 0, 1, 0, 1, 0, 0"
 PROFIL = {"profil_m": "PackedVector2Array(0, 1.3, 1.4, 1.26, 1.5, 0.95, 6.2, 0.95)", "image_m": "3.0"}
-PORTE_DE_COTE = '{"arche_faite": true, "ouverture_m": [2.4, 3.4], "gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.18, "demi_passage_m": 1.25}'
-GRANDE_PORTE = '{"ouverture_m": [3.0, 4.7], "gond_m": 1.55, "battant_m": 4.85, "recul_m": 2.7, "demi_passage_m": 2.75}'
+PORTE_DE_COTE = '{"arche_faite": true, "ouverture_m": [2.4, 3.4], "gond_m": 1.3, "battant_m": 3.5, "recul_m": 1.34, "demi_passage_m": 1.25, "battant": "res://assets/chateau_nord/vantail_porte_de_cote.glb"}'
+GRANDE_PORTE = '{"ouverture_m": [3.0, 4.7], "gond_m": 1.6, "battant_m": 4.9, "recul_m": 2.84, "demi_passage_m": 2.75, "battant": "res://assets/chateau_nord/vantail_grande_porte.glb"}'
 CREUX = {"deja_creux": "true"}
 
 
