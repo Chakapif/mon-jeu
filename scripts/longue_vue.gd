@@ -575,7 +575,8 @@ func _relever_le_decor(carte: Node) -> void:
 			_relever(noeud, -1, noeud.mesh, noeud.global_transform)
 	for paquet: MultiMeshInstance3D in carte.find_children("*", "MultiMeshInstance3D", true, false):
 		if paquet.multimesh == null or paquet.multimesh.mesh == null \
-				or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
+				or paquet.is_in_group(Dome.PAS_UN_OBSTACLE):
 			continue
 		# Vide en --headless pour un paquet fabriqué en jeu (les îles).
 		var tampon := paquet.multimesh.buffer
