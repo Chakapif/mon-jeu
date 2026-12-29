@@ -18,6 +18,8 @@ const Monde := preload("res://scripts/monde/monde.gd")
 const TerrainMonde := preload("res://scripts/monde/terrain_monde.gd")
 const DecorMonde := preload("res://scripts/monde/decor_monde.gd")
 const PoserLieux := preload("res://scripts/monde/poser_lieux.gd")
+const Nature := preload("res://scripts/nature.gd")
+const SolLande := preload("res://scripts/sol_lande.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/pays_voisin.json"
 const SYSTEME := "pays_du_nord"
 const GROUPE := &"pays_voisins"
@@ -38,6 +40,8 @@ var _relief: Monde.Relief
 var _terrain: Node3D
 var _decor: Node3D
 var _lieux: Node3D
+var _nature: Node3D  # les arbres réalistes, à la place de ceux du décor
+var _sol: Node3D     # le sol et l'herbe de la lande
 var _fichiers := PackedStringArray()
 var _gardes: Array[Resource] = []  # les modèles des lieux, le temps de les poser
 var _a_faire: Array[Callable] = []
@@ -107,6 +111,7 @@ func avancer(ici: Vector3) -> void:
 # La minimap et la grande carte montrent le pays où l'on est.
 func _passer_la_porte(entre: bool) -> void:
 	_y_est = entre
+	_partager_l_herbe()
 	_noter("le héros entre" if entre else "le héros repart")
 	if not entre:
 		get_tree().call_group("vues_carte", "revenir_au_pays")
@@ -243,16 +248,44 @@ func _poser() -> void:
 	_noter("prêt en %d ms, on pose" % (Time.get_ticks_msec() - _debut))
 	for noeud: Node3D in [_terrain, _decor, _lieux]:
 		add_child(noeud)
-	_a_faire = _terrain.etapes() + _decor.etapes() + _lieux.etapes()
+	_a_faire = _terrain.etapes() + _decor.etapes() + [_habiller as Callable] + _lieux.etapes()
 	_pire_ms = 0.0
 	etat = Etat.POSE
+
+
+# La même lande que sur la carte. Ces deux-là parlent en places de la carte, d'où « top_level ».
+func _habiller() -> Array[Callable]:
+	_sol = SolLande.new()
+	_nature = Nature.new()
+	_nature.par_etapes = true
+	for noeud: Node3D in [_sol, _nature]:
+		noeud.top_level = true
+		noeud.carte = ^".."
+	var liste: Array[Callable] = [func() -> void:
+		add_child(_sol)
+		_partager_l_herbe()]
+	if Catalogue.systeme_actif(Nature.SYSTEME):
+		add_child(_nature)
+		liste.append_array(_nature.etapes())
+	else:
+		_nature.free()
+		_nature = null
+	return liste
+
+
+# Un seul tapis d'herbe à la fois : celui du pays où l'on est.
+func _partager_l_herbe() -> void:
+	for sol: Node in get_tree().get_nodes_in_group(SolLande.GROUPE):
+		sol.herbe.visible = (sol == _sol) == _y_est
 
 
 func _travailler(budget_ms: float) -> void:
 	var fin := Time.get_ticks_usec() + budget_ms * 1000.0
 	while not _a_faire.is_empty():
 		var avant := Time.get_ticks_usec()
-		(_a_faire.pop_front() as Callable).call()
+		var suite: Variant = (_a_faire.pop_front() as Callable).call()
+		if suite is Array:
+			_a_faire.assign(suite + _a_faire)
 		_pire_ms = maxf(_pire_ms, (Time.get_ticks_usec() - avant) / 1000.0)
 		if Time.get_ticks_usec() >= fin:
 			break
@@ -286,19 +319,24 @@ func _retirer() -> void:
 	if _horizon != null:
 		_horizon.visible = true
 	_a_faire = []
+	var racines: Array[Node3D] = [_lieux, _decor, _terrain]
+	for noeud: Node3D in [_nature, _sol]:
+		if noeud != null:  # avant le terrain, dont ils se servent
+			_a_faire.append(noeud.queue_free)
 	for noeud: Node3D in [_lieux, _decor, _terrain.get_node("Sol"), _terrain]:
 		var enfants := noeud.get_children()
 		for debut in range(0, enfants.size(), MORCEAUX_RETIRES):
 			_a_faire.append(func() -> void:
 				for enfant in enfants.slice(debut, debut + MORCEAUX_RETIRES):
 					enfant.queue_free())
-	var racines: Array[Node3D] = [_lieux, _decor, _terrain]
 	_a_faire.append(func() -> void:
 		for noeud in racines:
 			noeud.queue_free())
 	_terrain = null
 	_decor = null
 	_lieux = null
+	_nature = null
+	_sol = null
 
 
 # Tant que le pays n'est pas là, personne ne passe : derrière la porte, il n'y a pas de sol.
