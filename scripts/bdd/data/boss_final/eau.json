@@ -67,6 +67,8 @@
 		"couleur_rouge": "e2330c",
 		"couleur_jaune": "dba13a"
 	},
+	"_remous": "L'eau qui annonce ses coups. « pas_encre » : calculs par point de l'écran pour l'encre en volume, ce qui coûte le plus. 0 : plus d'encre, il reste la braise ou la lumière, les bulles et l'écume.",
+	"remous": {"pas_encre": 6},
 	"encre": {
 		"brouillard_clair": 0.006,
 		"brouillard_noir": 0.16,

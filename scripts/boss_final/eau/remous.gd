@@ -6,9 +6,9 @@ extends Node3D
 ##   remous.montrer(part, delta)                   # de 0 au début de l'annonce à 1 au coup
 ##   remous.frapper()                              # le choc ; il s'efface ensuite tout seul
 ##   remous.lacher()                               # pas de choc : il se défait
-## À esquiver : l'eau se tord, noircit et se vide de ses bulles, aspirées vers le milieu ;
-## un mince liseré de braise au bord. À parer : une sphère d'or sacré se referme. Purement
-## visuel : coups.gd dit qui est touché.
+## À esquiver : l'eau s'enroule, noircit et se vide de ses bulles, aspirées vers le milieu ;
+## de la braise court sur son bord déchiré. À parer : un filet de lumière dorée se referme.
+## Purement visuel : coups.gd dit qui est touché.
 
 const TORD := preload("res://scripts/boss_final/eau/remous.gdshader")
 const BULLES := preload("res://scripts/boss_final/eau/bulles_du_remous.gdshader")
@@ -46,7 +46,9 @@ func _ready() -> void:
 	boule.rings = 24
 	_sphere = MeshInstance3D.new()
 	_sphere.mesh = boule
-	_sphere.material_override = _matiere(TORD, 0)
+	var eau := _matiere(TORD, 0)
+	eau.set_shader_parameter("pas_encre", int(ReglagesBossFinal.lire("eau")["remous"]["pas_encre"]))
+	_sphere.material_override = eau
 	_sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_sphere)
 	_semer(NUAGES, ECUME, 1).set_shader_parameter("planche", FUMEE)

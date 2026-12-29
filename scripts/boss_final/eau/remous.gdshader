@@ -1,16 +1,17 @@
 // L'eau d'un remous, dans toute son épaisseur. À esquiver : de l'encre qui s'enroule au
 // milieu, et des filaments de braise qui courent sur la peau de la boule. À parer : une eau
-// claire dans un filet de lumière, comme le soleil au fond de l'eau. Le milieu reste dégagé :
-// le héros y est. Après le coup, il ne reste que le front du choc, qui grandit et se perd.
+// claire dans un filet de lumière, comme le soleil au fond de l'eau. Le bord est déchiré : des
+// langues d'eau s'y enroulent et touchent la limite, d'autres s'arrêtent avant. Le milieu reste
+// dégagé : le héros y est. Après le coup, il ne reste que le front du choc, qui se perd.
+// L'image de l'écran n'est pas relue : ce qui est transparent derrière y manque, et ferait noir.
 shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_premul_alpha, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 #include "remous.gdshaderinc"
 
 uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
-uniform sampler2D ecran : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D profond : hint_depth_texture, repeat_disable, filter_nearest;
 
-const int PAS = 9;
+uniform int pas_encre = 6;  // par pixel ; 0 : pas d'encre (« remous » dans eau.json)
 const float PEAU = 0.965;  // où courent les fils, en part du rayon : juste sous le bord
 
 varying vec3 dessus;
@@ -44,9 +45,24 @@ vec4 nappe(vec3 e, vec3 poids, float serre, float glisse, float tord, float flou
 			+ textureLod(bruit, e.xy * serre + vec2(glisse - tord, tord), flou) * poids.z;
 }
 
+// L'eau s'enroule : le haut est en avance sur le bas, de plus en plus. La torsion est bornée,
+// et le tour se fait d'un bloc : les fils ne s'étirent jamais.
+vec3 enrouler(vec3 p) {
+	return tourner(p, -cours * 0.45 - p.y * (0.7 + 1.1 * part));
+}
+
+// Où le bord tient encore, au point [param p] de la peau. [param droit] : 0 à la limite, 1 au milieu.
+float dechirer(vec3 p, float droit) {
+	vec3 e = enrouler(p);
+	float n = textureLod(bruit, e.xz * 0.38 + e.y * vec2(0.31, -0.22), 1.0).r * 0.7
+			+ textureLod(bruit, e.xy * 0.9 + e.z * 0.37 - cours * 0.03, 1.0).b * 0.3;
+	float manque = 0.5 * smoothstep(0.32, 0.62, n);
+	return smoothstep(manque, manque + 0.2, droit);
+}
+
 // La lumière des fils en ce point de la peau. [param rase] : de 1, vu de côté, à 0, de face.
 vec3 fils(vec3 p, float rase, float flou) {
-	vec3 e = tourner(p, -cours * 0.45);  // d'un bloc : ils ne s'étirent jamais
+	vec3 e = enrouler(p);
 	vec3 poids = pow(abs(e), vec3(5.0));
 	poids /= poids.x + poids.y + poids.z;
 	float tord = (textureLod(bruit, e.xy * 0.6 + vec2(e.z * 0.3, -cours * 0.04), 1.0).r - 0.5) * 0.35;
@@ -69,13 +85,13 @@ vec3 fils(vec3 p, float rase, float flou) {
 void fragment() {
 	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	if (age >= 0.0) {
-		// Le front du choc : l'eau se plie en grand, un éclat blanc sur sa tranche.
+		// Le front du choc : une gerbe déchirée qui s'ouvre, un éclat blanc sur sa tranche.
 		float n = textureLod(bruit, dessus.xy * 0.4 + dessus.z * 0.3, 0.0).b - 0.5;
-		float choc = exp(-age * 5.0) * (1.0 - smoothstep(0.0, 0.7, face + n * 0.3)) * smoothstep(0.0, 0.2, face);
-		vec3 derriere = textureLod(ecran, clamp(SCREEN_UV + NORMAL.xy * 0.09 * choc, 0.001, 0.999), 0.0).rgb;
+		float choc = exp(-age * 5.0) * (1.0 - smoothstep(0.0, 0.7, face + n * 0.3))
+				* dechirer(dessus, face);
 		vec3 eclat = geste == 2 ? couleur : vec3(0.55, 0.78, 0.82);
-		ALBEDO = derriere + eclat * choc * (0.35 + 0.8 * max(n, 0.0));
-		ALPHA = clamp(choc * 4.0, 0.0, 1.0);
+		ALBEDO = eclat * choc * (0.35 + 0.8 * max(n, 0.0));
+		ALPHA = clamp(choc * 0.25, 0.0, 1.0);
 	} else {
 		vec3 va = normalize(dessus - oeil);
 		float milieu = -dot(oeil, va);
@@ -87,21 +103,19 @@ void fragment() {
 		float bute = length(fond.xyz / fond.w) / max(length(VERTEX), 0.001) * length(dessus - oeil);
 		float passe = 1.0;
 		vec3 recu = vec3(0.0);
-		vec2 plie = vec2(0.0);
 		if (geste == 2) {
 			passe = exp(-2.0 * demi * (0.15 + 0.25 * part));
 		} else {
-			float pas = max(min(milieu + demi, bute) - entre, 0.0) / float(PAS);
+			float pas = max(min(milieu + demi, bute) - entre, 0.0) / float(max(pas_encre, 1));
 			float grain = fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584))));
 			float seuil = mix(0.60, 0.43, part);
-			for (int i = 0; i < PAS; i++) {
+			for (int i = 0; i < pas_encre; i++) {
 				vec3 p = oeil + va * (entre + pas * (float(i) + grain));
 				float fin;
 				vec3 q;
 				float n = encre(p, fin, q);
 				// Le bord s'effiloche, mais ne sort jamais de la boule.
-				float dense = smoothstep(seuil, seuil + 0.20, n) * (1.0 - smoothstep(0.68, 0.97, length(p) + (0.5 - fin) * 0.3));
-				plie += (vec2(n, fin) - 0.5) * pas;
+				float dense = smoothstep(seuil, seuil + 0.20, n) * (1.0 - smoothstep(0.68, 0.97, length(p) + (0.62 - n) * 0.6));
 				if (dense < 0.002) {
 					continue;
 				}
@@ -122,18 +136,20 @@ void fragment() {
 			peau = sqrt(peau);
 			float droit = peau / PEAU;  // 1 au milieu du disque, 0 à son bord
 			float flou = max(log2(0.8 * length(VERTEX) / max(rayon, 0.1)), 0.0);
-			float garde = smoothstep(0.0, 0.22, droit) * (1.0 - 0.72 * smoothstep(0.45, 0.95, droit));
+			float garde = 1.0 - 0.72 * smoothstep(0.45, 0.95, droit);
 			float rase = clamp((1.0 / max(droit, 0.35) - 1.0) / 1.86, 0.0, 1.0);
 			if (milieu - peau > 0.0 && milieu - peau < bute) {
-				recu += fils(oeil + va * (milieu - peau), rase, flou) * garde;
+				vec3 devant = oeil + va * (milieu - peau);
+				recu += fils(devant, rase, flou) * garde * dechirer(devant, droit);
 			}
 			if (milieu + peau < bute) {
-				recu += fils(oeil + va * (milieu + peau), rase, flou) * garde * 0.45 * passe;
+				vec3 derriere = oeil + va * (milieu + peau);
+				recu += fils(derriere, rase, flou) * garde * 0.45 * passe * dechirer(derriere, droit);
 			}
 		}
-		vec3 vu = textureLod(ecran, clamp(SCREEN_UV + plie * 0.05 * part, 0.001, 0.999), 0.0).rgb;
-		ALBEDO = vu * passe + recu;
 		// De tout près, il s'efface : traversé au dash, il ne remplit pas l'écran.
-		ALPHA = reste * smoothstep(0.0, 0.10, face) * (geste == 2 ? 1.0 : smoothstep(2.0, 7.0, length(VERTEX)));
+		float voit = reste * smoothstep(0.0, 0.10, face) * (geste == 2 ? 1.0 : smoothstep(2.0, 7.0, length(VERTEX)));
+		ALBEDO = recu * voit;
+		ALPHA = (1.0 - passe) * voit;
 	}
 }
