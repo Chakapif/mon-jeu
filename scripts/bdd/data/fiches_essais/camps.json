@@ -14,7 +14,7 @@
 		{"nom": "les ennemis reviennent après (s)", "fichier": "points_tenus.json", "cle": "retour_s"}
 	],
 	"etat": "en préparation",
-	"issue": 0,
+	"issue": 469,
 	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « camps » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans scripts/bdd/data/systemes.json. Vérifier d'abord la place du camp sur la carte de jeu : les postes à retirer n'y sont pas au même endroit.",
 	"noeud": "",
 	"systeme": "camps"
