@@ -87,6 +87,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Infernal | jouable |
+| Infernal : le sol se fend sous ses poings | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
@@ -1488,6 +1489,20 @@ Une grande créature de roche en feu, qui sort du cratère d'une météorite et 
 | Part de la vie perdue par seconde, collé à lui | 0.03 | 0.03 | `scripts/bdd/data/pnjs.json` |
 | Squelettes qu'il remplace dans une vague | 4 | 4 | `scripts/bdd/data/pnjs.json` |
 | Transparent quand il cache le héros (0 = jamais) | 0.7 | 0.7 | `scripts/bdd/data/reglages.json` |
+
+## Infernal : le sol se fend sous ses poings
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Plus de zone rouge avant le coup de l'infernal. C'est le sol qui prévient : il noircit, se fend sur de la braise et se soulève de plus en plus, exactement là où ses poings vont tomber. La taille, le délai et les dégâts ne changent pas.
+
+- **Où** : Partout où il y a un infernal, sur la carte d'essai seulement.
+- **Comment l'essayer** : Écrire /infernal dans le terminal (Entrée), puis se laisser approcher. F1 permet de revenir à la zone rouge pour comparer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « infernal_sol_fendu » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| hauteur des mottes qui se lèvent (m) | 0.2 | 0.2 | `scripts/bdd/data/effets_zone.json` |
 
 ## Longue-vue : voler et viser
 

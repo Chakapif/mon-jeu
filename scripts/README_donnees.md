@@ -582,6 +582,8 @@ ennemis, ni les sorts, ni la caméra ne le voient. Pour une autre carte : la lig
   chevalier mort et du golem d'os : `"pnjs.infernal": ["essai"]` dans
   `systemes_reserves.json`. Une carte qui reprend ses réglages, comme Jeanzantest, lit la
   fiche commune ; pour la changer chez elle, une ligne dans son propre `pnjs.json`.
+- Son coup s'annonce par une zone rouge ; avec le système `infernal_sol_fendu` (carte
+  d'essai seulement), par le sol qui se fend (matière `feu` d'`effets_zone.json`).
 
 ## Un géant au hasard dans les vagues (`geants_vague.gd`, système `geants_vague`)
 

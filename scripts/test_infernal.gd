@@ -10,6 +10,9 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Apparition := preload("res://scripts/apparition.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+const Cartes := preload("res://scripts/cartes.gd")
+const SOL_FENDU := "infernal_sol_fendu"
 
 # Les tours de frappe d'une vague (tours_de_frappe.gd), jamais libres.
 class FauxTours extends RefCounted:
@@ -45,6 +48,7 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Infernal ===")
+	_ailleurs()
 	var chemin: String = load("res://scripts/cartes.gd").CARTES["essai"]["scene"]
 	change_scene_to_file(chemin)
 	while current_scene == null or current_scene.scene_file_path != chemin:
@@ -65,6 +69,7 @@ func _lancer() -> void:
 	await _sortie()
 	await _poursuite()
 	await _coup()
+	await _sans_le_sol_fendu()
 	await _derriere_lui()
 	await _trop_lourd()
 	await _les_deux_a_la_fois()
@@ -123,7 +128,10 @@ func _coup() -> void:
 	await _poser(Vector3(3.0, 0.0, 0.0))
 	var infernal := await _debout(Vector3.ZERO)
 	await _attendre_le_coup(infernal)
-	_verifier(not infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").size() == 1, "son coup est annoncé par une zone rouge")
+	_verifier(not infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").size() == 1, "son coup est annoncé au sol")
+	var sol: EffetZone = infernal.get_node("Vue")._sol
+	_verifier(sol != null and sol.boss == "feu" and sol.geste == "esquiver" and _dessin_exact(infernal, sol),
+			"le sol se fend, exactement là où ses poings touchent")
 	_verifier(infernal.dans_la_zone(_joueur.global_position), "le héros est dedans")
 	var images := 0
 	var place: Vector3 = infernal.global_position
@@ -142,9 +150,48 @@ func _coup() -> void:
 	_verifier(absf(perte - voulue) < 0.02, "immobile : %d %% de la vie perdus, %d attendus" % [roundi(perte * 100.0), roundi(voulue * 100.0)])
 	await _images(30)
 	_verifier(_joueur.global_position.x - ARENE.x > 5.0, "et repoussé (%.1f m)" % (_joueur.global_position.x - ARENE.x - 3.0))
-	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "la zone rouge a disparu")
+	_verifier(get_nodes_in_group("annonce_sol").is_empty(), "l'annonce a disparu")
 	_verifier("[infernal] frappe le sol, 1 touché(s)" in _journal(), "le coup est dans le journal")
 	infernal.free()
+
+
+# Partout autour, loin du bord de plus de 3 cm : fendu si et seulement si le coup y touche.
+func _dessin_exact(infernal: Node3D, sol: EffetZone) -> bool:
+	for i in 400:
+		var ici := Vector3(randf_range(-1.4, 1.4), 0.0, randf_range(-1.4, 1.4)) * float(_reglages["rayon_m"])
+		var bord := sol.jusqu_au_bord(ici)
+		if absf(bord) > 0.03 and (bord > 0.0) != infernal.dans_la_zone(infernal.zone["centre"] + ici):
+			return false
+	return true
+
+
+# Le système est réservé à la carte d'essai : ailleurs, même de force, il reste éteint.
+func _ailleurs() -> void:
+	for carte: String in ["jeu", "jeanzantest"]:
+		Catalogue.choisir_reglages(Cartes.CARTES[carte]["reglages"])
+		Catalogue.forcer_systeme(SOL_FENDU, true)
+		_verifier(not Catalogue.systeme_actif(SOL_FENDU), "%s : l'infernal garde sa zone rouge" % carte)
+
+
+# Ce que voient ces autres cartes : la même zone rouge qu'avant, le même délai, le même coup.
+func _sans_le_sol_fendu() -> void:
+	Catalogue.forcer_systeme(SOL_FENDU, false)
+	await _poser(Vector3(3.0, 0.0, 0.0))
+	var infernal := await _debout(Vector3.ZERO)
+	await _attendre_le_coup(infernal)
+	var zones := get_nodes_in_group("annonce_sol")
+	_verifier(infernal.get_node("Vue")._sol == null and zones.size() == 1 and zones[0] is MeshInstance3D
+			and zones[0].material_override.albedo_color.is_equal_approx(infernal.get_node("Vue").ROUGE), "système éteint : la zone rouge d'avant")
+	_perso.restaurer_tout()
+	var pv := _perso.obtenir_pv()
+	var images := 0
+	while not infernal.zone.is_empty() and images < 300:
+		await physics_frame
+		images += 1
+	_verifier(absf(images / 60.0 - infernal.delai_impact) < 0.1 and _perso.obtenir_pv() < pv, "et le même coup, %.1f s plus tard" % (images / 60.0))
+	infernal.free()
+	Catalogue.forcer_systeme(SOL_FENDU, true)
+	await _images(5)
 
 
 func _derriere_lui() -> void:
@@ -161,7 +208,7 @@ func _derriere_lui() -> void:
 	await _attendre_le_coup(infernal)
 	infernal.oublier_joueur()
 	await _images(3)
-	_verifier(infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").is_empty(), "coup abandonné : la zone rouge part avec lui")
+	_verifier(infernal.zone.is_empty() and get_nodes_in_group("annonce_sol").is_empty(), "coup abandonné : l'annonce part avec lui")
 	infernal.free()
 
 
@@ -184,7 +231,7 @@ func _trop_lourd() -> void:
 	while not infernal.zone.is_empty():
 		garde = garde and combat.bouclier_leve()
 		await physics_frame
-	_verifier(garde and _perso.obtenir_pv() < pv, "zone rouge : le bouclier n'arrête pas son coup")
+	_verifier(garde and _perso.obtenir_pv() < pv, "le bouclier n'arrête pas son coup")
 	if combat.bouclier_leve():
 		combat._baisser_le_bouclier()
 	infernal.free()
