@@ -530,6 +530,9 @@ dans les mains du héros : `arme_en_main.gd` lit la `rotation_degres` et la
 squelettes suit ainsi l'épée, que la rotation ne change pas : elle est
 symétrique. Une nouvelle arme : lancer `test_sens_des_armes.gd`, qui dit si son
 tranchant ou son avant est du bon côté.
+Au bras du chevalier, un bouclier est avancé de `bouclier_au_bras_m` (`reglages.json`),
+sinon le bras le traverse : `test_bouclier_au_bras.gd` le mesure. 0 dans le
+`reglages.json` d'une carte y remet l'ancienne place.
 Les postes viennent de `main.tscn` et de `postes_ennemis.json`, calculé par
 `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`). Seuls les
 ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
