@@ -302,7 +302,7 @@ func _la_force_d_un_tir() -> void:
 			var guerrier: Node3D = foule.filter(func(e: Node3D) -> bool: return e != tireur)[0]
 			var tir: int = _vagues._coup_final(tireur)
 			var coup: int = _vagues._coup_final(guerrier)
-			_verifier(absf(float(tir) / coup - 35.0 / 40.0) < 0.02 and tir * (1.0 - _heros.reduction_armure()) <= _heros.obtenir_pv_max() * 0.12 + 1.0,
+			_verifier(absf(float(tir) / coup - 35.0 / 40.0) < 0.02 and tir * (1.0 - _heros.reduction_armure()) <= _heros.obtenir_pv_max() * float(Danger.reglages()["coup_max"]) + 1.0,
 				"vague %d, %s : %d contre %d pour un guerrier" % [numero, id, tir, coup])
 
 
