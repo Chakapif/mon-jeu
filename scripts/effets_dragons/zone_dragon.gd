@@ -12,7 +12,8 @@ extends Node3D
 ##     zone.lacher()                           # l'attaque s'arrête : sans coup, tout disparaît
 ##
 ## Le bord dessiné est lu dans un relevé (hauteur du sol, distance au bord) fait une fois par
-## annonce. Le découpage se fait dans un fil : rien ne saccade.
+## annonce. Tout se calcule dans un fil : rien ne saccade. Le bord paraît le premier, les mottes
+## ensuite : même sur un ordinateur chargé, on sait tout de suite où ne pas rester.
 
 const SolBrise := preload("res://scripts/effets_zone/sol_brise.gd")
 const Nuees := preload("res://scripts/effets_dragons/nuees.gd")
@@ -27,6 +28,7 @@ const AU_DESSUS := 0.05
 const DEHORS := 1.1       # le sol abîmé dépasse la zone et se perd dans l'herbe (bord.gdshaderinc)
 const MOTTE_DEHORS := 0.3 # une motte à cheval sur le bord se lève si elle ne sort pas plus
 const POSEE := 0.26       # le tirage d'un morceau qui ne se lève jamais, pour « levees » sous 0,98
+const BORD_LARGE := 1.6   # bord_devant.gdshader ne dessine rien plus loin du bord
 const RANGS := 4          # zones qui se croisent : la dernière annoncée se dessine au-dessus
 const VAPEUR := Color(0.7, 0.75, 0.76)
 const GESTES := ["esquiver", "parer", "aucun"]  # comme dans lisere.gdshaderinc
@@ -49,7 +51,9 @@ var _coin := Vector2.ZERO
 var _cotes := Vector2i.ONE         # du relevé fin
 var _gros := PackedFloat32Array()  # hauteurs, tous les PAS_SOL
 var _gros_cotes := Vector2i.ONE
+var _bords := PackedFloat32Array() # mètres jusqu'au bord, tous les PAS_FIN
 var _releve: ImageTexture
+var _rang := 0
 var eau := -1000.0        # hauteur de l'eau, dans le monde : le bord et les flammes restent dessus
 var _surface := -1000.0    # la même hauteur, par rapport au nœud
 var _tache := -1
@@ -186,31 +190,40 @@ func _relever_le_sol() -> void:
 
 ## Le sol sous ce point, par rapport au nœud.
 func sol(p: Vector2) -> float:
-	var q := ((p - _coin) / PAS_SOL).clamp(Vector2.ZERO, Vector2(_gros_cotes) - Vector2(1.001, 1.001))
-	var i := int(q.y) * _gros_cotes.x + int(q.x)
+	return _lire(_gros, _gros_cotes, PAS_SOL, p)
+
+
+## Comme _au_bord(), en bien plus rapide : à quelques centimètres près, une fois le relevé fait.
+func pres_du_bord(p: Vector2) -> float:
+	return _lire(_bords, _cotes, PAS_FIN, p)
+
+
+func _lire(table: PackedFloat32Array, cotes: Vector2i, pas: float, p: Vector2) -> float:
+	var q := ((p - _coin) / pas).clamp(Vector2.ZERO, Vector2(cotes) - Vector2(1.001, 1.001))
+	var i := int(q.y) * cotes.x + int(q.x)
 	var fx := q.x - floorf(q.x)
-	var fz := q.y - floorf(q.y)
-	return lerpf(lerpf(_gros[i], _gros[i + 1], fx), lerpf(_gros[i + _gros_cotes.x], _gros[i + _gros_cotes.x + 1], fx), fz)
+	return lerpf(lerpf(table[i], table[i + 1], fx), lerpf(table[i + cotes.x], table[i + cotes.x + 1], fx), q.y - floorf(q.y))
 
 
 # Dans le fil : relevé, morceaux, nappe, mottes et grains.
 func _travailler() -> void:
+	var grille := _mesurer_le_bord()
 	var releve := PackedFloat32Array()
 	releve.resize(_cotes.x * _cotes.y * 2)
 	for z in _cotes.y:
 		for x in _cotes.x:
-			var p := _coin + Vector2(x, z) * PAS_FIN
-			var k := (z * _cotes.x + x) * 2
-			releve[k] = sol(p)
-			releve[k + 1] = _au_bord(p)
+			var i := z * _cotes.x + x
+			releve[i * 2] = sol(_coin + Vector2(x, z) * PAS_FIN)
+			releve[i * 2 + 1] = _bords[i]
 	var image := Image.create_from_data(_cotes.x, _cotes.y, false, Image.FORMAT_RGF, releve.to_byte_array())
 	image.convert(Image.FORMAT_RGH)
 	_fait["releve"] = image
-	var tour := PackedVector3Array()
-	for point in _tour:
-		tour.append(Vector3(point.x, 0.0, point.y))
-	pieces = SolBrise.decouper([tour], float(fiche["morceau_m"]))
+	_fait["grille"] = grille
+	_montrer_le_bord.call_deferred(image, grille)
 	var morceaux := _morceaux_du_sol()
+	pieces = morceaux.filter(func(piece: Array) -> bool: return pres_du_bord(piece[1]) > 0.05)
+	if pieces.is_empty():
+		pieces = morceaux
 	var nappe := SolBrise.nappe(morceaux, 0.0)
 	var sommets: PackedVector3Array = nappe[Mesh.ARRAY_VERTEX]
 	for i in sommets.size():
@@ -224,6 +237,68 @@ func _travailler() -> void:
 	_fait["vapeur"] = _semer_la_vapeur()
 
 
+# Mètres jusqu'au bord, partout dans le relevé. Une case loin du bord se devine d'après ses quatre
+# coins ; près de lui, on ne mesure que les côtés qui peuvent être les plus proches. Rend de quoi
+# dessiner le bord : une grille qui suit le relief, là où il passe.
+func _mesurer_le_bord() -> Array:
+	var fin := roundi(PAS_SOL / PAS_FIN)
+	var coins := PackedFloat32Array()
+	for z in _gros_cotes.y:
+		for x in _gros_cotes.x:
+			coins.append(_au_bord(_coin + Vector2(x, z) * PAS_SOL))
+	_bords.resize(_cotes.x * _cotes.y)
+	var sommets := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for z in _gros_cotes.y - 1:
+		for x in _gros_cotes.x - 1:
+			var ici := _coin + Vector2(x, z) * PAS_SOL
+			var i := z * _gros_cotes.x + x
+			var a := coins[i]
+			var b := coins[i + 1]
+			var c := coins[i + _gros_cotes.x]
+			var d := coins[i + _gros_cotes.x + 1]
+			var pres := minf(minf(absf(a), absf(b)), minf(absf(c), absf(d)))
+			var cotes: Array[PackedVector2Array] = []
+			if pres < PAS_SOL * 1.3:
+				cotes = _cotes_proches(ici + Vector2.ONE * PAS_SOL * 0.5)
+			for fz in fin + int(z == _gros_cotes.y - 2):
+				for fx in fin + int(x == _gros_cotes.x - 2):
+					var p := ici + Vector2(fx, fz) * PAS_FIN
+					var bord := lerpf(lerpf(a, b, float(fx) / fin), lerpf(c, d, float(fx) / fin), float(fz) / fin)
+					if not cotes.is_empty():
+						bord = INF
+						for cote in cotes:
+							bord = minf(bord, p.distance_squared_to(Geometry2D.get_closest_point_to_segment(p, cote[0], cote[1])))
+						bord = sqrt(bord) * (1.0 if Geometry2D.is_point_in_polygon(p, _tour) else -1.0)
+					_bords[(z * fin + fz) * _cotes.x + x * fin + fx] = bord
+			if pres < BORD_LARGE + PAS_SOL * 0.71:
+				var k := sommets.size()
+				for n in 9:
+					var p := ici + Vector2(n % 3, n / 3) * PAS_SOL * 0.5
+					sommets.append(Vector3(p.x, sol(p) + AU_DESSUS, p.y))
+				for n: int in [0, 1, 3, 4]:
+					indices.append_array([k + n, k + n + 1, k + n + 3, k + n + 1, k + n + 4, k + n + 3])
+	var grille := []
+	grille.resize(Mesh.ARRAY_MAX)
+	grille[Mesh.ARRAY_VERTEX] = sommets
+	grille[Mesh.ARRAY_INDEX] = indices
+	return grille
+
+
+# Les côtés dont un point d'une case de PAS_SOL, autour de [param milieu], peut être le plus près.
+func _cotes_proches(milieu: Vector2) -> Array[PackedVector2Array]:
+	var loins := PackedFloat32Array()
+	var pres := INF
+	for i in _tour.size():
+		loins.append(milieu.distance_to(Geometry2D.get_closest_point_to_segment(milieu, _tour[i], _tour[(i + 1) % _tour.size()])))
+		pres = minf(pres, loins[i])
+	var cotes: Array[PackedVector2Array] = []
+	for i in _tour.size():
+		if loins[i] <= pres + PAS_SOL * 1.42:
+			cotes.append(PackedVector2Array([_tour[i], _tour[(i + 1) % _tour.size()]]))
+	return cotes
+
+
 # Le sol dessiné, plus large que la zone : les mêmes morceaux, sans les couper à son bord. Ceux
 # qui en sortent trop restent posés.
 func _morceaux_du_sol() -> Array:
@@ -231,10 +306,11 @@ func _morceaux_du_sol() -> Array:
 	var agrandi := Geometry2D.offset_polygon(_tour, DEHORS, Geometry2D.JOIN_ROUND)
 	for point in (_tour if agrandi.is_empty() else agrandi[0]):
 		tour.append(Vector3(point.x, 0.0, point.y))
-	var morceaux := SolBrise.decouper([tour], float(fiche["morceau_m"]))
+	var pas := float(fiche["morceau_m"])
+	var morceaux := SolBrise.decouper([tour], pas, func(germe: Vector2) -> bool: return pres_du_bord(germe) > -DEHORS - pas * 1.6)
 	for piece: Array in morceaux:
 		for point: Vector2 in piece[0]:
-			if _au_bord(point) < -MOTTE_DEHORS:
+			if pres_du_bord(point) < 0.2 - MOTTE_DEHORS and _au_bord(point) < -MOTTE_DEHORS:
 				piece[2] = POSEE
 				break
 	return morceaux
@@ -248,6 +324,18 @@ func _au_bord(p: Vector2) -> float:
 	return sqrt(pres) * (1.0 if Geometry2D.is_point_in_polygon(p, _tour) else -1.0)
 
 
+# Ce qu'il faut savoir d'abord : où est le bord. Les mottes se soulèvent dessous quand elles sont prêtes.
+func _montrer_le_bord(image: Image, grille: Array) -> void:
+	if _releve != null:
+		return
+	_releve = ImageTexture.create_from_image(image)
+	_rang = _annoncees % RANGS
+	_annoncees += 1
+	if fiche["geste"] != "aucun":
+		_poser(SolBrise.maillage(grille), BORD_DEVANT, 1 + _rang)
+		_suivre()
+
+
 func _recevoir() -> void:
 	if _tache >= 0:
 		WorkerThreadPool.wait_for_task_completion(_tache)
@@ -255,14 +343,9 @@ func _recevoir() -> void:
 	if _finies:
 		return
 	_finies = true
-	_releve = ImageTexture.create_from_image(_fait["releve"])
-	var nappe := SolBrise.maillage(_fait["nappe"])
-	var rang := _annoncees % RANGS
-	_annoncees += 1
-	_poser(nappe, TERRE, rang - RANGS)  # sous les flammes, comme le talus du mur
+	_montrer_le_bord(_fait["releve"], _fait["grille"])
+	_poser(SolBrise.maillage(_fait["nappe"]), TERRE, _rang - RANGS)  # sous les flammes, comme le talus du mur
 	_poser(SolBrise.maillage(_fait["mottes"]), MOTTES)
-	if fiche["geste"] != "aucun":
-		_poser(nappe, BORD_DEVANT, 1 + rang)
 	_montrer(_fait["grains"])
 	_vapeur = _fait["vapeur"]
 	if not _vapeur.is_empty():
@@ -322,6 +405,10 @@ func un_point() -> Vector3:
 	var piece: Array = pieces[hasard.randi() % pieces.size()]
 	var points: PackedVector2Array = piece[0]
 	var p := points[hasard.randi() % points.size()].lerp(piece[1], hasard.randf())
+	for i in 4:  # un morceau à cheval sur le bord : on se rapproche de son milieu, qui est dedans
+		if pres_du_bord(p) > 0.0:
+			break
+		p = p.lerp(piece[1], 0.5)
 	return Vector3(p.x, sol(p), p.y)
 
 
