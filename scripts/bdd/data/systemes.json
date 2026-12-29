@@ -29,6 +29,7 @@
 	"hors_carte": true,
 	"degats_de_chute": false,
 	"gardiens_iles": false,
+	"gardiens_des_le_pont": false,
 	"iles_realistes": false,
 	"meteores_boss": false,
 	"coups_plafonnes": false,

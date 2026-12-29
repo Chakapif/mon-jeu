@@ -31,6 +31,7 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages(cartes.CARTES["jeanzantest"]["reglages"])
 	_verifier(Catalogue.systeme_actif("gardiens_iles") and not Catalogue.systeme_actif("zones_en_relief"),
 			"Jeanzantest : ses gardiens gardent leurs zones rouges")
+	_verifier(not Catalogue.systeme_actif("gardiens_des_le_pont"), "Jeanzantest : le portail attend toujours le premier pas sur l'île")
 	await _ouvrir(cartes.CARTES["essai"]["scene"])
 	_verifier(Catalogue.systeme_actif("gardiens_iles") and Catalogue.systeme_actif("zones_en_relief"),
 			"carte d'essai : gardiens allumés, le sol se fend sous leurs attaques")
@@ -65,6 +66,7 @@ func _lancer() -> void:
 	await _monter("première montée")
 	await _sommet()
 	await _apres_un_vol()
+	await _des_le_pont()
 	await _monter("deuxième montée")
 	await _chute_au_milieu()
 	await _mort_au_milieu()
@@ -200,6 +202,44 @@ func _apres_un_vol() -> void:
 	for liste: Array in _gardiens.barrieres.values():
 		ouvertes += liste.filter(func(b) -> bool: return not b.fermee).size()
 	_verifier(ouvertes == 0 and _gardiens.gagnees.is_empty(), "posé après un vol : tout se referme")
+
+
+# Le portail s'ouvre dès le début du pont, seulement vers l'île qui reste à gagner.
+func _des_le_pont() -> void:
+	_gardiens.reinitialiser()
+	_joueur.set_physics_process(false)
+	var escalier: Array = _iles.trajets[0]
+	var pied: Vector3 = escalier[1].lerp(escalier[2], 0.15)
+	Catalogue.forcer_systeme("gardiens_des_le_pont", false)
+	_verifier(await _marcher_sur(pied) == -1, "sans le système : rien avant le premier pas sur l'île")
+	Catalogue.forcer_systeme("gardiens_des_le_pont", true)
+	_verifier(_gardiens.ile_au_bout(pied + Vector3.DOWN * 4.0) == -1 and _gardiens.ile_au_bout(pied + Vector3.BACK * 6.0) == -1,
+			"sous l'escalier ou à côté : rien")
+	var pont: Array = _iles.trajets[1]
+	var debut: Vector3 = pont[1].lerp(pont[2], 0.1)
+	_verifier(_gardiens.ile_au_bout(debut) == -1, "première île pas gagnée : le pont suivant ne compte pas")
+	_verifier(await _marcher_sur(pied) == 0, "début de l'escalier : le portail de la première île s'ouvre")
+	var portail: Node3D = _gardiens._portail
+	_verifier(portail != null and portail.global_position.distance_to(_iles.to_global(_iles.centre(0))) < _iles.positions[0].w,
+			"le portail est sur l'île")
+	await _arrivee()
+	_tires.append(_gardiens.dernier)
+	_verifier(_gardiens.gardien != null and _gardiens.gardien.actif, "son monstre est prêt avant l'arrivée du joueur")
+	_gardiens.reinitialiser()
+	_gardiens.gagnees[0] = true
+	_verifier(await _marcher_sur(debut) == 1, "début du pont : le portail de la deuxième île s'ouvre")
+	_joueur.set_physics_process(true)
+	_gardiens.reinitialiser()
+
+
+# Pose le joueur debout ici, sur les planches, et rend l'île dont le combat a commencé.
+func _marcher_sur(point: Vector3) -> int:
+	_joueur.global_position = _iles.to_global(point) + Vector3.UP * 0.4
+	for i in 20:
+		_joueur.velocity = Vector3.DOWN * 3.0
+		_joueur.move_and_slide()
+		await physics_frame
+	return _gardiens.ile
 
 
 func _chute_au_milieu() -> void:
