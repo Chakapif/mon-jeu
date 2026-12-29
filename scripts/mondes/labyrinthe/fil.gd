@@ -11,6 +11,7 @@ extends MultiMeshInstance3D
 ##     fil.cases(murs)         les cases qu'il traverse : leurs murs ne bougent pas
 
 const EPAISSEUR := 0.028
+const MOU := 1.2              # m de détour avant qu'il se rembobine
 
 var points := PackedVector2Array()
 var _pas: float
@@ -70,10 +71,10 @@ func suivre(ici: Vector2) -> void:
 	if not noue():
 		return
 	var change := false
-	# Il repasse sur son fil : tout ce qui a été déroulé depuis se rembobine.
-	var recents := ceili(2.0 * _reprend / _pas) + 2
-	for i in points.size() - recents:
-		if points[i].distance_to(ici) < _reprend:
+	# Il repasse sur son fil : le détour fait depuis ce point se rembobine.
+	for i in points.size():
+		var droit := points[i].distance_to(ici)
+		if droit < _reprend and (points.size() - 1 - i) * _pas > droit + MOU:
 			points.resize(i + 1)
 			change = true
 			break
