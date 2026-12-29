@@ -58,8 +58,8 @@
 		},
 		"meteore": {
 			"scene": "meteore", "geste": "esquiver", "morceau_m": 0.8, "epaisseur_m": 0.5, "levees": 0.4, "reste_s": 6.5,
-			"sol": { "roussit": 1.0, "couve": 0.8, "fend_m": 0.12, "leve_m": 0.14, "penche": 0.5, "tremble": 0.4, "onde_s": 0.06, "refroidit_s": 5.0, "projette": 5.0, "pose_s": 3.5 },
-			"braises": 40, "fumees": 12, "vapeur": 24, "gerbe": 26, "flammes": 16, "pierres": 34, "dalles": 11, "nuage": 22
+			"sol": { "roussit": 0.4, "couve": 1.0, "fend_m": 0.2, "leve_m": 0.14, "penche": 0.5, "tremble": 0.4, "onde_s": 0.06, "refroidit_s": 5.0, "projette": 5.0, "pose_s": 3.5 },
+			"braises": 40, "fumees": 6, "vapeur": 24, "gerbe": 26, "flammes": 16, "pierres": 34, "dalles": 11, "nuage": 22
 		},
 		"chute": {
 			"_": "Le corps de Vorndrak s'écrase : personne n'est blessé, donc pas de bord.",
