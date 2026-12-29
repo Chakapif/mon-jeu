@@ -8,8 +8,8 @@ extends SceneTree
 ## premières fois en voyant presque tout, le maladroit la perdre plus tôt. Code 1 si échec.
 ## Le héros a la tenue que reçoit une partie neuve (grand_siege/tenue.gd), et sa barre d'essai.
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun. « -- jusqua=200 » : on arrête à cette
-## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- degats=2 vie=1.5
-## entrent=5 » : pour doser, multiplie la force des ennemis, et change le temps entre deux entrées.
+## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- coup=0.2 vie=1.5
+## tours=0.8 entrent=5 grimpe=5 » : pour doser, sans toucher aux données (voir _doser).
 
 const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
@@ -44,7 +44,7 @@ func _tout() -> void:
 			nuits = d.trim_prefix("nuits=").to_int()
 		if d.begins_with("jusqua="):
 			_jusqua = d.trim_prefix("jusqua=").to_float()
-		for quoi in ["degats", "vie", "entrent"]:
+		for quoi in ["coup", "vie", "tours", "entrent", "grimpe"]:
 			if d.begins_with(quoi + "="):
 				_dose[quoi] = d.trim_prefix(quoi + "=").to_float()
 	var bilans := {}
@@ -121,11 +121,20 @@ func _une_nuit(nom: String, graine: int) -> Dictionary:
 
 
 func _doser(r: Dictionary) -> void:
-	for fiche: Dictionary in r["grimpeurs"] + [r["belier"]["brute"], r["suite"]["seigneur"]]:
-		for quoi in ["degats", "vie"]:
-			fiche[quoi] = float(fiche[quoi]) * float(_dose.get(quoi, 1.0))
-	if _dose.has("entrent"):
-		r["suite"]["entrent_s"] = _dose["entrent"]
+	for quoi: String in _dose:
+		var valeur: float = _dose[quoi]
+		match quoi:
+			"coup":
+				r["coups"]["ordinaire_part"] = valeur
+			"tours":
+				r["coups"]["tours_s"] = r["coups"]["tours_s"].map(func(s: float) -> float: return s * valeur)
+			"entrent":
+				r["suite"]["entrent_s"] = valeur
+			"grimpe":
+				r["echelles"]["un_grimpeur_s"] = valeur
+			"vie":
+				for fiche: Dictionary in r["grimpeurs"] + [r["belier"]["brute"], r["suite"]["seigneur"]]:
+					fiche["vie"] = float(fiche["vie"]) * valeur
 
 
 func _moyenne(bilans: Array, quoi: String) -> float:
