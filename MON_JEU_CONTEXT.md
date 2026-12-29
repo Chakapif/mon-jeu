@@ -217,6 +217,7 @@ Vol de combat (`scenes/tremplin_combat.tscn`, pour la carte d'essai) : 10 s de v
 ### Ennemis
 
 - Décrits dans `scripts/bdd/data/pnjs.json` (famille `squelette`, sept variantes, dont trois tireurs).
+- Le loup (`loup.gd`, système `loup_compagnon`, carte d'essai) : trois squelettes le cernent, une potion de vie le relève, puis il suit le héros et mord sa cible (un dixième de ses dégâts). Tombé, il attend une potion. Il s'assied pendant les boss. Gardé dans la partie (`joueur.gd`, `compagnon`) : perdu à la mort du héros. `/loup` pour l'essayer.
 - Éléphant de guerre (`elephant.gd`, système `elephants_guerre`, carte d'essai) : lent à tourner, il annonce un couloir rouge, charge en ligne droite, bouscule le héros et les ennemis, puis reste sonné. Deux archers dans sa nacelle (`archer_porte.gd`, `equipage` de sa fiche) tirent pendant qu'il marche ; s'il meurt, ils tombent avec lui et continuent à pied. Un seul, derrière le château ; postes dans `elephants_guerre.json`.
 - Murs qui se cassent (`mur_cassable.gd`, système `murs_cassables`, carte d'essai) : un pan droit prend trois coups, puis une brèche s'ouvre et les ennemis y passent. Un seul mur d'essai, à part ; ceux du château tiennent. Refait au chargement de la carte, rien dans la sauvegarde. `/mur`, `/mur reparer`.
 - 80 au total (165 sur Jeanzantest) : 4 à la porte du château (`main.tscn`) et 76 dans `postes_ennemis.json`, calculés par `outils/placer_ennemis.gd` (réglages : `placement_ennemis.json`).

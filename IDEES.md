@@ -224,8 +224,10 @@ Des choses à faire dans la cour et dans le donjon. Les trois premières sont re
   - `banque/quaternius/animaux/wolf_XU7oNeKShV.glb` (un autre loup, animé)
   - `banque/quaternius/objets/steak_abCzZiCgB0.glb` (sa nourriture, non animée)
 - **On réutilise** : les squelettes, la façon de se déplacer des ennemis, les potions, les niveaux.
-- **À construire** : le sauvetage, les soins et la faim, suivre le joueur, choisir une cible, ce qui se passe s'il tombe.
-- **État** : retenue, pour la carte d'essai
+- **Fait** : on bat les squelettes qui le cernent, une potion de vie le relève, et il suit le héros. Il mord la cible du héros sans la réveiller, tombe s'il prend trop de coups, et se soigne avec une potion. Il s'assied pendant les boss. La mort du héros l'emporte.
+- **À construire** : la faim, ses niveaux à lui.
+- **État** : en essai, sur la carte d'essai
+- **Issue** : [#465](https://github.com/Chakapif/mon-jeu/issues/465)
 
 ## 21. Jouer à deux
 

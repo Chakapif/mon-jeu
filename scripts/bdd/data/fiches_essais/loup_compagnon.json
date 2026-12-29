@@ -1,0 +1,23 @@
+{
+	"id": "loup_compagnon",
+	"nom": "Un loup à sauver",
+	"description": "Trois squelettes s'acharnent sur un loup. Eux battus, une potion de vie le relève, et il te suit. Il mord l'ennemi que tu as choisi, pour un dixième de tes dégâts, et le ralentit par moments. Il ne se mêle pas des boss : il s'assied et attend.",
+	"ou": "À découvert, à une cinquantaine de mètres du départ, du côté opposé au château.",
+	"lieu": [-47, 0.5, -26],
+	"comment": "Battre les trois squelettes, puis clic droit sur le loup avec une potion de vie dans le sac. Choisir un ennemi : il court le mordre dès que le combat a commencé. S'il prend trop de coups, il reste couché : une autre potion le relève. Si tu meurs, il est perdu. Sans le sauver : F1, « Un loup à tes côtés », ou « /loup » dans le terminal.",
+	"trace": "\\[loup\\] sauvé avec",
+	"reglages": [
+		{"nom": "endroit du sauvetage", "fichier": "loup.json", "cle": "sauvetage.lieu"},
+		{"nom": "qui le garde", "fichier": "loup.json", "cle": "sauvetage.gardiens"},
+		{"nom": "part des dégâts du héros", "fichier": "loup.json", "cle": "morsure.part_du_heros"},
+		{"nom": "attente entre deux morsures (s)", "fichier": "loup.json", "cle": "morsure.recharge_s"},
+		{"nom": "vitesse de la proie retenue", "fichier": "loup.json", "cle": "morsure.retient_part"},
+		{"nom": "coups avant de tomber", "fichier": "loup.json", "cle": "vie.coups_avant_de_tomber"},
+		{"nom": "vitesse de course (m/s)", "fichier": "loup.json", "cle": "suit.course_m_s"}
+	],
+	"etat": "jouable",
+	"issue": 465,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « loup_compagnon » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Choisir l'endroit du sauvetage pour cette carte.",
+	"noeud": "",
+	"systeme": "loup_compagnon"
+}
