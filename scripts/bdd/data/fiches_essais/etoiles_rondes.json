@@ -1,0 +1,20 @@
+{
+	"id": "etoiles_rondes",
+	"nom": "Étoiles rondes",
+	"description": "Les étoiles vives du ciel étaient de petits carrés. Elles sont maintenant rondes, fines, d'éclat et de teinte variés, sur la même Voie lactée.",
+	"ou": "Dans le ciel de la carte d'essai, combat final compris.",
+	"lieu": null,
+	"comment": "Lever les yeux et tourner lentement : rien ne doit papilloter. F1 pour l'éteindre et comparer, puis recharger la carte.",
+	"reglages": [
+		{
+			"nom": "Force des étoiles",
+			"fichier": "scripts/bdd/data/ambiance.json",
+			"cle": "ciel.force_etoiles"
+		}
+	],
+	"etat": "jouable",
+	"issue": 252,
+	"passer_au_jeu": "Avec le ciel spatial : mettre \"etoiles_rondes\": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json et de systemes_reserves.json.",
+	"noeud": "Ambiance",
+	"systeme": "etoiles_rondes"
+}
