@@ -14,5 +14,5 @@
 	"passer_au_jeu": "Ajouter \"jeu\" à \"gestes_realistes\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
 	"noeud": "",
 	"systeme": "gestes_realistes",
-	"trace": "\\[gestes\\] \\d+ gestes réalistes"
+	"trace": "\\[gestes\\] \\S+ joué, en réaliste"
 }
