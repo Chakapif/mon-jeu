@@ -125,7 +125,6 @@ var annonce_talents: PanelContainer = null
 var _bourse: Control  # en bas à gauche du sac
 var _barre_objets: HBoxContainer
 var _ressource_montree := ""  # celle de la classe choisie, "" : la mana
-var _remplissage_mana: StyleBoxFlat
 var _equipement_montre = null  # celui des lignes du profil, null : pas encore faites
 
 ## Les 16 emplacements du profil, ou null sur une carte qui n'en a que quatre.
@@ -242,19 +241,29 @@ func _sur_pv_change(pv_courants: int, pv_max: int) -> void:
 	etiquette_pv.text = "%d / %d" % [pv_courants, pv_max]
 
 
-# Une classe sans mana a la couleur de sa ressource.
+# Une classe sans mana a la couleur de sa ressource, dans la matière du style choisi :
+# sa barre grise (celle de la vitesse), teintée. Refait quand le style change.
 func _colorer_la_ressource() -> void:
 	var ressource := ClassesJouables.ressource(get_node("/root/Joueur").personnage.classe_jouee)
 	if ressource.get("nom", "") == _ressource_montree:
 		return
 	_ressource_montree = ressource.get("nom", "")
-	if _remplissage_mana == null:
-		_remplissage_mana = barre_mana.get_theme_stylebox("fill")
-	var remplissage := _remplissage_mana
-	if not ressource.is_empty():
-		remplissage = _remplissage_mana.duplicate()
-		remplissage.bg_color = Color(ressource["couleur"])
+	if ressource.is_empty():
+		barre_mana.remove_theme_stylebox_override("fill")
+		return
+	var couleur := Color(ressource["couleur"])
+	var remplissage: StyleBox = barre_mana.get_theme_stylebox("fill", "BarreVitesse").duplicate()
+	if remplissage is StyleBoxTexture:
+		remplissage.modulate_color = Color.from_hsv(couleur.h, couleur.s, 1.0)  # l'image est déjà sombre
+	else:
+		remplissage.bg_color = couleur
 	barre_mana.add_theme_stylebox_override("fill", remplissage)
+
+
+## Le style de l'interface vient de changer (theme_interface.gd).
+func sur_style_change(_id: String) -> void:
+	_ressource_montree = ""
+	_colorer_la_ressource()
 
 
 func _sur_mana_change(mana_courante: int, mana_max: int) -> void:

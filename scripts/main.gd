@@ -61,7 +61,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	if ThemeInterface.actif():
-		add_child(ThemeInterface.new())  # en premier : ce qui suit naît déjà habillé
+		var style := ThemeInterface.new()
+		style.change.connect($Hud.sur_style_change)
+		add_child(style)  # en premier : ce qui suit naît déjà habillé
 		add_child(CarteParchemin.new(self))
 	$Hud.definir_stats_vitales($Player/StatsVitales)
 	$Hud.definir_fournisseur_donnees(FournisseurJoueur.new(get_node("/root/Joueur")))

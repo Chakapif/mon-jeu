@@ -13,6 +13,8 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Accueil := preload("res://scripts/accueil.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
+const REGLAGES := "user://test_classes_reglages.cfg"
 const CHEMIN := "user://test_classes_jouables.json"
 const SOL := Vector3(0.0, 300.0, 0.0)
 const SORTS := ["piqure", "detourner", "volte", "rouvrir_plaies"]
@@ -55,6 +57,8 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Les classes jouables ===")
+	ThemeInterface.chemin_reglages = REGLAGES
+	DirAccess.remove_absolute(REGLAGES)
 	_donnees = root.get_node("Joueur")
 	_perso = _donnees.personnage
 	_donnees.coup_donne.connect(func(_c: Node3D, sort: String, voulu: int, _p: int, _e: String, critique: bool) -> void:
@@ -77,6 +81,7 @@ func _lancer() -> void:
 		await partie[1].call()
 	_sans_chemin.free()
 	DirAccess.remove_absolute(CHEMIN)
+	DirAccess.remove_absolute(REGLAGES)
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -441,8 +446,16 @@ func _souffle() -> void:
 func _ecran() -> void:
 	await _vider()
 	var hud: Node = _scene.get_node("Hud")
-	var couleur: Color = hud.barre_mana.get_theme_stylebox("fill").bg_color
-	_verifier(couleur.is_equal_approx(Color("#a8905c")) and hud.etiquette_mana.text == "100 / 100", "la barre a la couleur du souffle")
+	var souffle := Color("#a8905c")
+	var style: Node = _scene.get_node("ThemeInterface")
+	for id: String in ["bois", "pierre", "sobre", "fer"]:  # le fer en dernier : celui de départ
+		style.choisir(id)
+		await process_frame
+		var barre: StyleBox = hud.barre_mana.get_theme_stylebox("fill")
+		var couleur: Color = barre.modulate_color if barre is StyleBoxTexture else barre.bg_color
+		_verifier(is_equal_approx(couleur.h, souffle.h) and absf(couleur.s - souffle.s) < 0.01
+			and (barre is StyleBoxTexture) == (id == "fer"), "style « %s » : la barre a la couleur du souffle" % id)
+	_verifier(hud.etiquette_mana.text == "100 / 100", "et montre 100 / 100")
 	var cases: Array = hud.emplacements_sorts
 	_verifier(cases[0].etiquette_info.text == "15 souffle" and cases[1].etiquette_info.text == "",
 		"cases : « %s », et rien pour un geste gratuit" % cases[0].etiquette_info.text)
@@ -459,7 +472,7 @@ func _ecran() -> void:
 	_verifier(signes.is_visible_in_tree() and signes.get_child_count() == 5 and pleins == 3, "3 gouttes pleines sur 5 sous la vie de la cible")
 	_perso.jouer_la_classe("")
 	await _images(3)
-	_verifier(not is_instance_valid(signes) and not hud.barre_mana.get_theme_stylebox("fill").bg_color.is_equal_approx(couleur)
+	_verifier(not is_instance_valid(signes) and not hud.barre_mana.has_theme_stylebox_override("fill")
 		and cases[0].etiquette_info.text.ends_with(" mana"), "retour au héros : ni gouttes, ni souffle")
 
 
