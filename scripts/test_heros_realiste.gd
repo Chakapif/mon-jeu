@@ -267,7 +267,8 @@ func _tester_la_mort() -> void:
 	_verifier(pire < 0.1, "en tombant, sa cape ne traverse pas son buste (%.2f m)" % pire)
 
 
-# Une partie écrite avec l'autre corps, puis rouverte avec celui-ci.
+# Une partie écrite avec l'autre corps, puis rouverte avec chacun des deux : rien ne se perd,
+# et ce que la carte ajoute en s'ouvrant ne dépend pas du corps.
 func _tester_une_ancienne_partie() -> void:
 	await _tester_eteint()
 	print("\n-- Une partie d'avant --")
@@ -279,23 +280,45 @@ func _tester_une_ancienne_partie() -> void:
 	for piece: Array in [["arme", "epee"], ["bouclier", "ecu"], ["casque", "casque"], ["cape", "cape"]]:
 		_donnees.inventaire.ajouter(piece[1])
 		_donnees.equiper(piece[0], piece[1])
-	var avant: Dictionary = _donnees.vers_dictionnaire()
+	for objet: Array in [["potion_vie", 4], ["arc", 1], ["epee:rare:25", 1], ["buche", 12]]:
+		_donnees.inventaire.ajouter(objet[0], objet[1])
+	_donnees.inventaire.gagner_pieces(12345)
+	var avant := _ce_qu_il_a()
 	_verifier(auto.sauvegarder(_joueur.global_position, _donnees), "écrite avec l'autre rôdeur, équipé")
-	_donnees.reinitialiser()
-	Catalogue.forcer_systeme("heros_realiste", true)
-	var lue: Dictionary = auto.charger(_donnees)
+	var ouvertes := []
+	for realiste in [false, true]:
+		var corps := "héros réaliste" if realiste else "autre rôdeur"
+		_donnees.reinitialiser()
+		Catalogue.forcer_systeme("heros_realiste", realiste)
+		_verifier(auto.charger(_donnees)["reussite"], "%s : elle se relit" % corps)
+		var relu := _ce_qu_il_a()
+		for quoi: String in avant:
+			_verifier(relu[quoi] == avant[quoi], "%s, %s relu : %s" % [corps, quoi, relu[quoi]])
+		await _ouvrir("essai")
+		_verifier(_corps != null and (_cape != null) == realiste, "%s : la carte s'ouvre avec lui" % corps)
+		var ouvert := _ce_qu_il_a()
+		var perdus: Array = avant["sac"].keys().filter(func(cle: String) -> bool:
+			return ouvert["sac"].get(cle, 0) < avant["sac"][cle])
+		var ajoutes: Array = ouvert["sac"].keys().filter(func(cle: String) -> bool:
+			return ouvert["sac"][cle] > avant["sac"].get(cle, 0))
+		_verifier(perdus.is_empty(), "%s, carte ouverte : rien ne manque dans le sac %s" % [corps, perdus])
+		print("        ajoutés par la carte : %s" % [ajoutes])
+		ouvertes.append(ouvert)
 	DirAccess.remove_absolute(auto.chemin)
 	auto.chemin = vrai
-	var sac: Dictionary = _donnees.vers_dictionnaire()["inventaire"]
-	_verifier(sac == avant["inventaire"], "sac : gardé %s" % ("" if sac == avant["inventaire"] else "%s, avant %s" % [sac, avant["inventaire"]]))
-	await _ouvrir("essai")  # la carte y ajoute ses objets d'essai
-	_verifier(lue["reussite"] and _corps != null and _cape != null, "elle s'ouvre avec le héros réaliste")
-	var apres: Dictionary = _donnees.vers_dictionnaire()
-	for cle: String in ["niveau", "experience", "equipement"]:
-		_verifier(apres["personnage"][cle] == avant["personnage"][cle], "%s : gardé (%s)" % [cle, apres["personnage"][cle]])
+	_verifier(ouvertes[0] == ouvertes[1], "la partie ouverte est la même avec les deux corps")
+	for quoi: String in ["niveau", "experience", "pieces", "equipement"]:
+		_verifier(ouvertes[1][quoi] == avant[quoi], "%s : gardé" % quoi)
 	for place: String in ["arme", "bouclier"]:
 		var attache := _pilote.get_node_or_null("Equipement_" + place)
 		_verifier(attache != null and attache.is_visible_in_tree() and attache.get_child_count() > 0, "%s : il le porte" % place)
+
+
+func _ce_qu_il_a() -> Dictionary:
+	var tout: Dictionary = _donnees.vers_dictionnaire()
+	return {"niveau": tout["personnage"]["niveau"], "experience": tout["personnage"]["experience"],
+		"equipement": tout["personnage"]["equipement"].duplicate(), "sac": tout["inventaire"].duplicate(),
+		"pieces": _donnees.inventaire.pieces}
 
 
 func _tester_eteint() -> void:
