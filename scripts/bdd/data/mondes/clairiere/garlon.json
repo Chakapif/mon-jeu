@@ -3,7 +3,7 @@
 	"garlon": {
 		"_": "« vie_s » : ce qu'un joueur moyen, avec l'équipement de référence de son niveau, retire en tant de secondes. « facteurs » : par combien les dégâts qu'il reçoit sont multipliés, selon qu'il est enseveli, vu, ou invisible. « contact_m » : invisible, on ne le touche que d'aussi près. « a_cheval » : vrai, le duel commence à cheval et il en tombe à « a_pied » de sa vie ; faux tant que son cheval n'est pas prêt. « tempete » : la part de vie où commence le dernier temps.",
 		"nom": "Garlon",
-		"vie_s": 60.0,
+		"vie_s": 52.0,
 		"facteurs": { "ouvert": 1.0, "vu": 0.25, "cache": 0.25 },
 		"contact_m": 2.6,
 		"a_cheval": false,
@@ -61,10 +61,10 @@
 	"ouvertures": {
 		"_": "Quand on le voit et qu'il ne bouge plus. « sapin_s » : enseveli. « pare_s » : sa lance ou sa pointe parée. « chute_s » : son cheval s'abat, il se relève. « reste_vu_s » : la neige tient encore sur lui, il se bat déjà. « renverse_m » : de combien il tombe en arrière.",
 		"sapin_s": 4.5,
-		"pare_s": 4.0,
+		"pare_s": 3.2,
 		"chute_s": 3.0,
 		"renverse_m": 1.65,
-		"reste_vu_s": 2.5,
+		"reste_vu_s": 1.0,
 		"sapin_recharge_s": 40.0
 	},
 	"attaques": {
