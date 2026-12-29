@@ -27,6 +27,7 @@ const Eclair := preload("res://scripts/beaux_sorts/eclair.gd")
 const ArcsCorps := preload("res://scripts/beaux_sorts/arcs_corps.gd")
 const Sol := preload("res://scripts/beaux_sorts/sol.gd")
 const Souffle := preload("res://scripts/beaux_sorts/souffle.gd")
+const PremierDessin := preload("res://scripts/premier_dessin.gd")
 
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
 const Barres := preload("res://scripts/beaux_sorts/barres.gd")
@@ -623,8 +624,8 @@ func _main_proche(depart: Vector3) -> Vector3:
 # --- Premier dessin -----------------------------------------------------------
 
 # gl_compatibility compile une matière à son premier dessin : le premier sort
-# ferait une saccade. Chaque effet est donc joué une fois devant la
-# caméra, derrière l'écran « Chargement… » (prechauffage.gd).
+# ferait une saccade. Chaque effet est donc joué une fois, sans être vu
+# (premier_dessin.gd), pendant l'écran « Chargement… » (prechauffage.gd) s'il est là.
 func _prechauffer() -> void:
 	if get_tree().get_first_node_in_group("prechauffage") == null:
 		await get_tree().process_frame
@@ -634,6 +635,7 @@ func _prechauffer() -> void:
 	if camera == null:
 		return
 	var temoin := Node3D.new()
+	temoin.name = "PremierDessin"
 	add_child(temoin)
 	temoin.global_position = camera.global_position
 	# Le décor éclairé par une lampe a sa propre version de chaque matière.
@@ -675,10 +677,11 @@ func _prechauffer() -> void:
 	for i in 8:
 		if not is_instance_valid(camera) or not is_instance_valid(temoin):
 			return
-		# Devant la caméra, qui tourne pendant ce temps.
-		temoin.global_transform = camera.global_transform.translated_local(Vector3(0, 0, -4.0))
+		# Dans le dos de la caméra, qui tourne pendant ce temps.
+		temoin.global_transform = PremierDessin.derriere(camera)
 		if i % 3 == 0:
 			arc.strike(temoin.global_position, temoin.global_position + Vector3.UP)
+		PremierDessin.garder(temoin)
 		await get_tree().process_frame
 	temoin.queue_free()
 
