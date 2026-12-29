@@ -537,6 +537,16 @@ Avec un second argument `true`, Échap n'envoie rien, comme pour la longue-vue.
 Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
 l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.
 
+Système `chat_lisible` (carte d'essai seulement, tailles dans `chat_lisible.json`) : le
+chat a une hauteur fixe et ne sort jamais de l'écran. Fermé, un long message se coupe à
+trois lignes ; Entrée, la molette dessus ou `Page haut` le rouvrent à son début. `Page
+haut` et `Page bas` font défiler, même longue-vue en main : le curseur est alors caché, et
+la molette reste au zoom. `/aide` montre cinq familles et laisse le chat ouvert, `/aide
+combats` donne une ligne par commande, avec un exemple ; un clic l'écrit dans la ligne.
+Une commande éteinte sur la carte ne s'affiche pas. Code : `scripts/aide_commandes.gd`.
+Test : `scripts/test_chat_lisible.gd`. Au journal de partie : `[terminal] défilement` et
+`[terminal] commande cliquée`.
+
 `/kill` tue la cible choisie ; sans cible, tous les ennemis à 30 m (`kill_rayon_m`
 dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par le chemin normal : butin, expérience,
 quêtes et vagues suivent. Le dragon volant descend seulement à son palier de vie,
@@ -619,7 +629,8 @@ Test : `scripts/test_liste_a_tester.gd`.
 
 Ajouter une commande, sans toucher au terminal :
 `Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`
-(`scripts/commandes_terminal.gd`). Avec une fiche en plus, ses paramètres sont vérifiés
+(`scripts/commandes_terminal.gd`), puis sa famille et son exemple dans
+`chat_lisible.json` (sinon `/aide` la range dans « autres »). Avec une fiche en plus, ses paramètres sont vérifiés
 et l'assistant peut s'en servir mieux : voir le haut de ce fichier.
 
 ### La porte de l'assistant

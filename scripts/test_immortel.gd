@@ -68,7 +68,7 @@ func _lancer() -> void:
 			_morts += 1)
 	await _ouvrir()
 	_verifier(not _perso.immortel and _signe() == null, "au lancement : éteint, aucun signe")
-	_verifier("/immortel : " in Commandes.executer("/aide") and Commandes.commencant_par("im") == ["immortel"],
+	_verifier("/immortel : " in Commandes.executer("/aide personnage") and Commandes.commencant_par("im") == ["immortel"],
 		"dans /aide et la complétion")
 
 	_verifier(Catalogue.systeme_actif("tout_perdu_a_la_mort"), "ici, une mort effacerait la partie")

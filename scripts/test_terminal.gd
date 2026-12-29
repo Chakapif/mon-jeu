@@ -136,7 +136,7 @@ func _lancer() -> void:
 	_verifier(affiches.back() == "Claude : /essai_test [b]été[/b]", "réponse affichée telle quelle, fichier abîmé ignoré")
 	_verifier(recu.is_empty(), "une réponse ne lance aucune commande")
 
-	terminal.envoyer("/aide")
+	terminal.envoyer("/aide autres")
 	terminal.envoyer("/nimporte")
 	terminal.envoyer("/essai_test 3 loin")
 	lignes = _lignes(envois)

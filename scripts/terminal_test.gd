@@ -15,6 +15,11 @@ extends CanvasLayer
 ## de la longue-vue le met aussi en pause : on peut y écrire, et c'est elle qui la lève.
 ## Un autre système demande une capture commentée avec capturer_et_commenter() :
 ##   get_tree().get_first_node_in_group("terminal").capturer_et_commenter({"vise": [x, y, z]})
+## Système « chat_lisible » (tailles : data/chat_lisible.json) : ouvert ou fermé, le chat
+## a une taille fixe et ne sort pas de l'écran. Fermé, un long message se replie ; Entrée,
+## la molette dessus ou Page haut le montrent depuis son début. Page haut et Page bas
+## font défiler. /aide laisse le chat ouvert, et ses commandes se cliquent. Curseur caché
+## (longue-vue en main), la molette reste au zoom : c'est là que Page haut sert.
 ## Godot n'a pas de chat intégré, et l'extension trouvée (EasyChat) n'a pas
 ## d'onglets : TabBar, RichTextLabel, Label et LineEdit suffisent.
 
@@ -22,6 +27,7 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const CommandeKill := preload("res://scripts/commande_kill.gd")
 const ActionsEssai := preload("res://scripts/actions_essai.gd")
 const LignesAjoutees := preload("res://scripts/lignes_ajoutees.gd")
+const AideCommandes := preload("res://scripts/aide_commandes.gd")
 const Immortel := preload("res://scripts/immortel.gd")
 const Conversations := preload("res://scripts/conversations.gd")
 const BarreOnglets := preload("res://scripts/barre_onglets.gd")
@@ -36,6 +42,9 @@ const INVITE_CAPTURE := "Capture prise. Commentaire facultatif : Entrée l'envoi
 const LARGEUR_CAPTURE := 1280
 const CAPTURES_GARDEES := 30
 const ATTENTE_IMAGE_MAX := 2000  # ms : fenêtre réduite, plus rien ne se dessine
+const PAGES := {KEY_PAGEUP: -0.9, KEY_PAGEDOWN: 0.9}  # en hauteurs de chat
+const SUITE := "… la suite : Entrée, ou Page haut"
+const COUPURES := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE  # AUTOWRAP_WORD_SMART
 const GRIS := Color(0.65, 0.68, 0.72)
 const NOMS := {"moi": "Toi", "claude": "Claude", "jeu": "Jeu"}
 const COULEURS := {"moi": Color(0.55, 0.8, 1.0), "claude": Color(1.0, 0.72, 0.4), "jeu": Color(0.6, 0.9, 0.6)}
@@ -55,6 +64,7 @@ var _journal: RichTextLabel     # l'onglet affiché
 var _plus_bas: Button           # « nouveaux messages », quand on lit plus haut
 var _propositions: Label        # les commandes qui commencent comme la ligne
 var _fin_relecture := 0         # instant où le journal rouvert à la molette se cache, en ms
+var _defilement_note := false   # une ligne au journal de partie par ouverture
 var _minuterie: Timer
 var _touches := {}  # actions du jeu retirées pendant la saisie
 var _pause_posee := false  # vrai : la pause en cours est la nôtre
@@ -104,7 +114,8 @@ func _ready() -> void:
 		{"parametres": {}, "lecture": true, "chat": false})
 	Commandes.ajouter("immortel", "ta vie s'arrête à 1, pour essayer un boss (carte d'essai)",
 		func(_arguments): return Immortel.executer(get_tree()))
-	Commandes.ajouter("aide", "liste les commandes", func(_arguments): return "\n".join(Commandes.lister()))
+	Commandes.ajouter("aide", "liste les commandes", func(arguments): return AideCommandes.repondre(arguments) \
+		if AideCommandes.actif() else "\n".join(Commandes.lister()))
 
 
 func _creer_cadre(bas: Control) -> void:
@@ -124,6 +135,7 @@ func _creer_cadre(bas: Control) -> void:
 	_journal.custom_minimum_size = TAILLE_JOURNAL
 	_journal.scroll_following = true  # sauf si le joueur est remonté
 	_journal.mouse_filter = Control.MOUSE_FILTER_IGNORE  # la molette passe par _input
+	_journal.meta_clicked.connect(_sur_commande_cliquee)
 	_journal.get_v_scroll_bar().value_changed.connect(func(_valeur: float) -> void:
 		if _en_bas():
 			_plus_bas.visible = false)
@@ -149,6 +161,21 @@ func _creer_cadre(bas: Control) -> void:
 	_montrer_onglet()
 
 
+# À chaque fois qu'on montre du texte : avec --terminal, ce nœud passe d'une carte à
+# l'autre, et le système n'est pas allumé partout.
+func _mettre_en_page() -> void:
+	var lisible := AideCommandes.actif()
+	var tailles := AideCommandes.donnees()
+	_historique.custom_minimum_size.x = tailles["largeur"] if lisible else 0.0
+	_historique.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if lisible else Control.SIZE_FILL
+	# Hauteur fixe : les propositions et le bouton prennent leur place sur le journal.
+	_cadre.custom_minimum_size = Vector2(tailles["largeur"], tailles["hauteur_ouvert"]) if lisible else Vector2.ZERO
+	_journal.custom_minimum_size = Vector2.ZERO if lisible else TAILLE_JOURNAL
+	_journal.size_flags_vertical = Control.SIZE_EXPAND_FILL if lisible else Control.SIZE_FILL
+	# Cliquable pendant la saisie seulement : sinon il laisse passer les clics.
+	_journal.mouse_filter = Control.MOUSE_FILTER_STOP if lisible and est_ouvert() else Control.MOUSE_FILTER_IGNORE
+
+
 # --- Les onglets --------------------------------------------------------------
 
 func _chez_l_assistant() -> bool:
@@ -166,8 +193,8 @@ func _montrer_onglet() -> void:
 		_ligne.grab_focus()
 		_ligne.edit()
 		_proposer(_ligne.text)
-	_aller_en_bas()
-	_aller_en_bas.call_deferred()  # une fois le journal mis en page
+	_montrer_le_dernier()
+	_montrer_le_dernier.call_deferred()  # une fois le journal mis en page
 
 
 func _invite() -> String:
@@ -186,7 +213,38 @@ func _ajouter_au_journal(message: Dictionary, premier: bool) -> void:
 	_journal.push_color(COULEURS.get(message["auteur"], Color.WHITE))
 	_journal.add_text(NOMS.get(message["auteur"], message["auteur"]) + " : ")
 	_journal.pop()
-	_journal.add_text(_texte_de(message))
+	if message["auteur"] == Conversations.JEU and AideCommandes.actif():
+		_ajouter_des_commandes(message["texte"])
+	else:
+		_journal.add_text(_texte_de(message))
+
+
+# « /vague 5 : phrase » : le début se clique.
+func _ajouter_des_commandes(texte: String) -> void:
+	var lignes := texte.split("\n")
+	for i in lignes.size():
+		if i > 0:
+			_journal.newline()
+		var fin := lignes[i].find(" : ") if lignes[i].begins_with("/") else -1
+		if fin > 0:
+			_journal.push_meta(lignes[i].left(fin), RichTextLabel.META_UNDERLINE_ON_HOVER)
+			_journal.push_color(COULEURS["moi"])
+			_journal.add_text(lignes[i].left(fin))
+			_journal.pop()
+			_journal.pop()
+		_journal.add_text(lignes[i].substr(maxi(fin, 0)))
+
+
+## Une commande cliquée va dans la ligne : on la change si on veut, puis Entrée.
+func _sur_commande_cliquee(commande: Variant) -> void:
+	if not est_ouvert() or not _commentee.is_empty():
+		return
+	_ligne.text = str(commande)
+	_ligne.caret_column = _ligne.text.length()
+	_ligne.grab_focus()
+	_ligne.edit()
+	_proposer(_ligne.text)
+	get_node("/root/Debug").noter("terminal", "commande cliquée : %s" % commande)
 
 
 func _texte_de(message: Dictionary) -> String:
@@ -231,7 +289,8 @@ func _proposer(texte: String) -> void:
 func _completions(texte: String) -> Array:
 	if not _chez_l_assistant() or not _commentee.is_empty() or not texte.begins_with("/") or " " in texte:
 		return []
-	return Commandes.commencant_par(texte.substr(1))
+	var noms := Commandes.commencant_par(texte.substr(1))
+	return noms.filter(AideCommandes.allumee) if AideCommandes.actif() else noms
 
 
 ## Tab : complète la commande ; sinon, onglet suivant (Maj : précédent).
@@ -259,6 +318,7 @@ func est_ouvert() -> bool:
 func _process(_delta: float) -> void:
 	if _cadre.visible and not est_ouvert() and Time.get_ticks_msec() >= _fin_relecture:
 		_montrer_journal(false)
+	_alleger_l_historique()
 	# Dernier enfant de la racine : son _input passe avant celui du jeu.
 	var racine := get_tree().root
 	if get_parent() == racine and get_index() != racine.get_child_count() - 1:
@@ -277,7 +337,11 @@ func _input(evenement: InputEvent) -> void:
 	if not est_ouvert():
 		if touche.echo or not _en_jeu():
 			return
-		if touche.is_action_pressed("capture"):
+		if touche.keycode in PAGES and AideCommandes.actif() \
+				and (_cadre.visible or _historique.get_child_count() > 0):
+			if not _relire():
+				_defiler(PAGES[touche.keycode], "Page haut ou bas")
+		elif touche.is_action_pressed("capture"):
 			capturer_et_commenter()
 		elif entree:
 			ouvrir()
@@ -294,6 +358,10 @@ func _input(evenement: InputEvent) -> void:
 	elif entree:
 		if not touche.echo:
 			var texte := _ligne.text
+			if AideCommandes.actif() and AideCommandes.est_aide(texte) and _chez_l_assistant() and _commentee.is_empty():
+				_aider(texte)
+				get_viewport().set_input_as_handled()
+				return
 			fermer()  # d'abord : "/print" montre le jeu sans la ligne
 			if _commentee.is_empty():
 				envoyer(texte)
@@ -311,9 +379,37 @@ func _input(evenement: InputEvent) -> void:
 		_proposer(_ligne.text)
 	elif touche.keycode == KEY_TAB:
 		_sur_tab(touche.shift_pressed)
+	elif touche.keycode in PAGES and AideCommandes.actif():
+		_defiler(PAGES[touche.keycode], "Page haut ou bas")
 	elif not (touche.keycode >= KEY_F1 and touche.keycode <= KEY_F12):
 		return  # la frappe va au LineEdit, qui la consomme
 	get_viewport().set_input_as_handled()
+
+
+# Le chat reste ouvert, avec le curseur : l'aide se lit et se clique.
+func _aider(texte: String) -> void:
+	_ligne.text = ""
+	_proposer("")
+	envoyer(texte)
+	_montrer_le_dernier.call_deferred()
+
+
+## Rouvre le journal sans la saisie, pour 8 s de plus. Vrai si ce geste n'a servi qu'à ça.
+func _relire() -> bool:
+	_fin_relecture = Time.get_ticks_msec() + int(DUREE_AFFICHAGE * 1000)
+	if _cadre.visible:
+		return false
+	_montrer_journal(true)
+	return AideCommandes.actif()  # il s'ouvre au début du message : ne pas le passer
+
+
+## [param hauteurs] : en hauteurs de journal, vers le bas si positif.
+func _defiler(hauteurs: float, moyen: String) -> void:
+	var barre := _journal.get_v_scroll_bar()
+	barre.value += hauteurs * barre.page
+	if not _defilement_note:
+		_defilement_note = true
+		get_node("/root/Debug").noter("terminal", "défilement (%s), chat %s" % [moyen, "ouvert" if est_ouvert() else "fermé"])
 
 
 ## La molette fait défiler le journal. Vrai si elle est prise : partout pendant la
@@ -326,13 +422,10 @@ func _molette(clic: InputEventMouseButton) -> bool:
 	if not est_ouvert() and not _sur_le_texte(clic.position):
 		return false
 	if clic.pressed:
-		if not est_ouvert():
-			_fin_relecture = Time.get_ticks_msec() + int(DUREE_AFFICHAGE * 1000)
-			if not _cadre.visible:
-				_montrer_journal(true)
-		var barre := _journal.get_v_scroll_bar()
+		if not est_ouvert() and _relire():
+			return true
 		var sens := -1.0 if clic.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0
-		barre.value += sens * barre.page / 4.0 * (clic.factor if clic.factor > 0.0 else 1.0)
+		_defiler(sens / 4.0 * (clic.factor if clic.factor > 0.0 else 1.0), "molette")
 	return true
 
 
@@ -350,14 +443,26 @@ func _sur_le_texte(point: Vector2) -> bool:
 
 
 func _montrer_journal(montrer: bool) -> void:
+	_mettre_en_page()
+	_defilement_note = false
 	_cadre.visible = montrer
 	_onglets.visible = est_ouvert()
 	_propositions.visible = false
 	_plus_bas.visible = false
 	_historique.visible = not montrer
 	if montrer:
+		_montrer_le_dernier()
+		_montrer_le_dernier.call_deferred()  # une fois le journal mis en page
+
+
+# Le bas du journal ; si le dernier message est plus haut que le journal, son début.
+func _montrer_le_dernier() -> void:
+	var messages: Array = _conversations.onglets[_conversations.courant]["messages"]
+	if messages.is_empty() or not AideCommandes.actif():
 		_aller_en_bas()
-		_aller_en_bas.call_deferred()  # une fois le journal mis en page
+		return
+	var debut := _journal.get_paragraph_count() - _texte_de(messages.back()).count("\n") - 1
+	_journal.get_v_scroll_bar().value = _journal.get_paragraph_offset(maxi(debut, 0))
 
 
 func _aller_en_bas() -> void:
@@ -629,6 +734,37 @@ func envoyer(texte: String) -> void:
 
 ## Une ligne à l'écran pour 8 s, chat fermé ; elle n'entre pas dans l'historique.
 func noter(texte: String, couleur := Color.WHITE) -> void:
+	_mettre_en_page()
+	var message := _poser_une_ligne(texte, couleur)
+	if not AideCommandes.actif():
+		return
+	var lignes: int = AideCommandes.donnees()["lignes_repliees"]
+	var police := message.get_theme_font("font")
+	var corps := message.get_theme_font_size("font_size")
+	var largeur: float = AideCommandes.donnees()["largeur"]
+	var entier := police.get_multiline_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, largeur, corps, -1, COUPURES).y
+	if entier > police.get_multiline_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, largeur, corps, lignes + 1, COUPURES).y:
+		message.max_lines_visible = lignes
+		_poser_une_ligne(SUITE, GRIS)
+
+
+# Fermé, le texte ne monte pas plus haut que « hauteur_ferme » : les plus anciens partent.
+func _alleger_l_historique() -> void:
+	if not _historique.visible or _historique.get_child_count() < 2 or not AideCommandes.actif():
+		return
+	var trop: float = _historique.size.y - AideCommandes.donnees()["hauteur_ferme"]
+	while trop > 0.0 and _historique.get_child_count() > 1:
+		trop -= _historique.get_child(0).size.y
+		_oter_la_plus_ancienne()
+
+
+func _oter_la_plus_ancienne() -> void:
+	var ancien := _historique.get_child(0)
+	_historique.remove_child(ancien)
+	ancien.queue_free()
+
+
+func _poser_une_ligne(texte: String, couleur: Color) -> Label:
 	var message := Label.new()
 	message.text = texte
 	message.add_theme_color_override("font_color", couleur)
@@ -638,10 +774,9 @@ func noter(texte: String, couleur := Color.WHITE) -> void:
 	message.add_theme_constant_override("outline_size", 6)
 	_historique.add_child(message)
 	if _historique.get_child_count() > LIGNES_AFFICHEES:
-		var ancien := _historique.get_child(0)
-		_historique.remove_child(ancien)
-		ancien.queue_free()
+		_oter_la_plus_ancienne()
 	get_tree().create_timer(DUREE_AFFICHAGE).timeout.connect(message.queue_free)
+	return message
 
 
 func _contexte() -> Dictionary:

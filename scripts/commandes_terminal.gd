@@ -37,6 +37,15 @@ static func decrire(nom: String) -> String:
 	return "/%s : %s" % [nom, _table[nom]["description"]]
 
 
+static func description(nom: String) -> String:
+	return _table[nom]["description"]
+
+
+## Faux si le système qui l'a ajoutée est parti avec sa carte.
+static func a_une_fonction(nom: String) -> bool:
+	return _table[nom]["fonction"].is_valid()
+
+
 ## Les noms de commandes qui commencent par [param debut], dans l'ordre.
 static func commencant_par(debut: String) -> Array:
 	var noms := _table.keys().filter(func(nom: String) -> bool:
