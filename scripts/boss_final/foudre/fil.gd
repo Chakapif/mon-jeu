@@ -1,9 +1,9 @@
 extends MeshInstance3D
 ## =============================================================================
-## fil.gd — Le fil de foudre que le joueur tire derrière lui
+## fil.gd — Le chemin du courant dans le grand circuit
 ## =============================================================================
-## Il garde le chemin suivi. On y retrouve le point situé à tant de mètres du
-## début : c'est ainsi que l'Élémentaire le remonte. couper() l'écourte.
+## Un trait de foudre qui garde les points suivis. On y retrouve le point situé à tant
+## de mètres du début : c'est là que court l'énergie de l'Élémentaire quand il meurt.
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const PAS := 0.5
@@ -26,7 +26,7 @@ func longueur() -> float:
 	return longueurs[-1] if not longueurs.is_empty() else 0.0
 
 
-## Allonge le fil jusqu'à [param point] (dans le monde).
+## Allonge le trait jusqu'à [param point] (dans le monde).
 func suivre(point: Vector3) -> void:
 	if not points.is_empty() and points[-1].distance_to(point) < PAS:
 		return
@@ -45,14 +45,6 @@ func point_a(metres: float) -> Vector3:
 		return points[-1]
 	var part := (metres - longueurs[i - 1]) / maxf(longueurs[i] - longueurs[i - 1], 0.001)
 	return points[i - 1].lerp(points[i], part)
-
-
-## Ne garde que les [param metres] premiers mètres.
-func couper(metres: float) -> void:
-	while not longueurs.is_empty() and longueurs[-1] > metres + 0.001:
-		longueurs.remove_at(longueurs.size() - 1)
-		points.remove_at(points.size() - 1)
-	_dessiner()
 
 
 func _dessiner() -> void:
