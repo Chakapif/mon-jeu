@@ -421,6 +421,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			juge.fermes.reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(juge.fermes.size(), 1.0)])
 		print("        toutes les 5 s, mètres parcourus : %s ; %.0f m en tout, dans un rectangle de %.0f m sur %.0f" % [juge.parcours,
 			juge.chemin, juge.coin_max.x - juge.coin_min.x, juge.coin_max.y - juge.coin_min.y])
+		print("        sorties libres d'où l'on voit Cethiel : %d au moins, aucune pendant %.1f s" % [juge.sorties_min, juge.sans_sortie])
 		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
 		print("        coups reçus encore étourdi du précédent : ", _releve["suivis"])
 		print("        calcul du jeu par image : %.1f ms en moyenne, %.1f au plus (16,7 disponibles)" % [

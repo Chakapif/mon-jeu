@@ -12,6 +12,7 @@ extends RefCounted
 ## Il compte aussi les zones et les feux présents en même temps.
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Calques := preload("res://scripts/calques.gd")
 const REACTION := 0.35       # s : le temps de voir
 const COURSE := 10.0         # m/s : le héros
 const ANNONCE_MIN := 0.6     # s : en dessous, on ne peut pas réagir
@@ -36,6 +37,12 @@ var chemin := 0.0
 var coin_min := Vector2.INF
 var coin_max := -Vector2.INF
 
+## Sorties : directions libres assez loin (« sortie_m »), d'où l'on voit encore Cethiel. Le
+## moins qu'il y en a eu, et les secondes passées sans aucune.
+var sorties_min := 99
+var sans_sortie := 0.0
+
+var _regard := 0.0
 var _calme_de_suite := 0.0
 var _frappe_de_suite := 0.0
 var _depuis_releve := 0.0
@@ -65,6 +72,9 @@ func commencer() -> void:
 	chemin = 0.0
 	coin_min = Vector2.INF
 	coin_max = -Vector2.INF
+	sorties_min = 99
+	sans_sortie = 0.0
+	_regard = 0.0
 	_calme_de_suite = 0.0
 	_frappe_de_suite = 0.0
 	_depuis_releve = 0.0
@@ -89,6 +99,12 @@ func regarder(delta: float) -> void:
 	feux_somme += allumes * delta
 	_mesurer_le_calme(zones.size() + annonces, delta)
 	_mesurer_l_espace(delta)
+	_regard += delta
+	if _regard >= 0.5:
+		var libres := _sorties_en_vue()
+		sorties_min = mini(sorties_min, libres)
+		sans_sortie += _regard if libres == 0 else 0.0
+		_regard = 0.0
 	for zone: Array in zones:
 		if not _vues.has(zone[0]):
 			_fermer_les_autres(zones, zone[0])
@@ -126,6 +142,22 @@ func _mesurer_l_espace(delta: float) -> void:
 		parcours.append(roundi(_pas))
 		chemin += _pas
 		_pas = 0.0
+
+
+func _sorties_en_vue() -> int:
+	var espace = _duel.espace
+	var monde: PhysicsDirectSpaceState3D = _duel.joueur.get_world_3d().direct_space_state
+	var boss: Node3D = _duel.cethiel
+	var loin: float = _duel.reglages["fermer"]["sortie_m"]
+	var nombre := 0
+	for i in espace.directions:
+		if espace.libre[i] < loin:
+			continue
+		var la: Vector3 = _duel.joueur.global_position + espace.sens(i) * loin * 0.6 + Vector3.UP * 2.0
+		var trajet := PhysicsRayQueryParameters3D.create(la, boss.global_position + Vector3.UP * boss.hauteur_visee * 0.7, Calques.DECOR)
+		if monde.intersect_ray(trajet).is_empty():
+			nombre += 1
+	return nombre
 
 
 # Une zone de plus : ferme-t-elle la sortie d'une autre, qu'on pouvait encore fuir ?

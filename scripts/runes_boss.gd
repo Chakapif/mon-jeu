@@ -2,7 +2,7 @@ extends Node3D
 ## =============================================================================
 ## runes_boss.gd — Des runes qui punissent les tirs de loin
 ## =============================================================================
-## Des runes éteintes tournent autour d'un boss. Chaque flèche ou carreau qui le
+## Des éclats de roche, une rune creusée dans chacun, tournent autour d'un boss. Chaque flèche ou carreau qui le
 ## touche de loin en allume une ; la dernière allumée, elles partent en salve là
 ## où le joueur va être (bord de braise au sol), puis s'éteignent. S'approcher les éteint
 ## une à une. Ni l'épée ni les sorts n'en allument. Aucun texte : des runes très
@@ -20,11 +20,10 @@ const Calques := preload("res://scripts/calques.gd")
 const CHEMIN := "res://scripts/bdd/data/runes_boss.json"
 const FEU := "res://scenes/effets/feu.tscn"
 const GROUPE := "runes_boss"
-const PIERRE := Color(0.1, 0.1, 0.13)
-const ETEINTE := Color(0.3, 0.32, 0.4)
-const ALLUMEE := Color(1.0, 0.5, 0.08)
-const ALERTE := Color(1.0, 0.08, 0.04)
 const BRAISE := Color(1.0, 0.42, 0.12, 0.85)
+const LUEUR := Color(1.0, 0.3, 0.08)
+const ROCHE := "res://assets/matieres/roche.webp"
+const MATIERE := preload("res://scripts/rune_gravee.gdshader")
 const EN_L_AIR := 4.0  # m au-dessus du sol : le joueur vole
 ## Les traits de chaque rune : [x, y, x, y], de -1 à 1.
 const TRAITS := [
@@ -48,8 +47,9 @@ var _reglages: Dictionary      # au sol
 var _reglages_en_vol: Dictionary
 var _course: CourseJoueur
 var _runes: Array[Node3D] = []
-var _glyphes: Array[StandardMaterial3D] = []
+var _gravures: Array[ShaderMaterial] = []
 var _halos: Array[MeshInstance3D] = []
+var _braises: Array[CPUParticles3D] = []
 var _tour := 0.0
 var _montrees := 0.0           # secondes d'affichage après un tir
 var _extinction := 0.0
@@ -294,65 +294,109 @@ func _tourner(delta: float) -> void:
 		_runes[i].position = Vector3(sin(angle), 0.0, cos(angle)) * reglage("orbite_m") \
 				+ Vector3.UP * (reglage("hauteur_m") + sin(_tour * 2.0 + i) * 0.25)
 		_runes[i].rotation.y = angle
-		var battement := 1.0 + (0.15 * sin(_tour * 12.0) if alerte and i < allumees else 0.0)
-		_runes[i].scale = Vector3.ONE * float(_reglages["taille_m"]) * battement \
-				* (1.25 if i < allumees else 1.0)
+		var allumee := i < allumees
+		# Allumée, elle grossit : de 20 m et en plein jour, la couleur ne suffit pas.
+		_runes[i].scale = Vector3.ONE * float(_reglages["taille_m"]) * (1.4 if allumee else 1.0)
+		var bat := 0.5 + 0.5 * sin(_tour * 12.0)
+		_gravures[i].set_shader_parameter("chaud", (1.6 + 1.2 * bat if alerte else 1.4) if allumee else 0.0)
 
 
 func _peindre() -> void:
-	var vive := ALERTE if allumees >= _runes.size() - 1 else ALLUMEE
 	for i in _runes.size():
-		var ici := vive if i < allumees else ETEINTE
-		_glyphes[i].albedo_color = ici
 		_halos[i].visible = i < allumees
-		(_halos[i].material_override as StandardMaterial3D).albedo_color = Color(vive, 0.8)
+		_braises[i].emitting = i < allumees
 
 
-# Une dalle de pierre, haute de 1 m avant la mise à l'échelle, le signe gravé
-# des deux côtés, et un halo quand elle s'allume.
+# Un éclat de roche haut de 1 m avant la mise à l'échelle, le signe creusé sur ses deux
+# faces. Allumé : la braise au fond, une lueur et des étincelles qui montent.
 func _fabriquer(i: int) -> void:
 	var rune := Node3D.new()
 	add_child(rune)
-	var pierre := StandardMaterial3D.new()
-	pierre.albedo_color = PIERRE
-	pierre.roughness = 0.9
-	var dalle := BoxMesh.new()
-	dalle.size = Vector3(0.7, 1.0, 0.14)
-	dalle.material = pierre
-	var corps := MeshInstance3D.new()
-	corps.mesh = dalle
-	rune.add_child(corps)
-
-	var glyphe := _lumineux(ETEINTE)
-	var trace := SurfaceTool.new()
+	var traits := PackedVector4Array()
 	for trait_: Array in TRAITS[i % TRAITS.size()]:
-		var a := Vector3(trait_[0], trait_[1], 0.0) * 0.42
-		var b := Vector3(trait_[2], trait_[3], 0.0) * 0.42
-		var barre := BoxMesh.new()
-		barre.size = Vector3(0.08, a.distance_to(b) + 0.06, 0.2)
-		trace.append_from(barre, 0, Transform3D(
-				Basis(Vector3.BACK, Vector3.UP.signed_angle_to(b - a, Vector3.BACK)), (a + b) / 2.0))
-	var signe := MeshInstance3D.new()
-	signe.mesh = trace.commit()
-	signe.material_override = glyphe
-	rune.add_child(signe)
+		traits.append(Vector4(trait_[0], trait_[1], trait_[2], trait_[3]) * 0.36)
+	var gravure := ShaderMaterial.new()
+	gravure.shader = MATIERE
+	gravure.set_shader_parameter("nombre", traits.size())
+	while traits.size() < 4:
+		traits.append(Vector4.ZERO)
+	gravure.set_shader_parameter("traits", traits)
+	gravure.set_shader_parameter("roche", load(ROCHE))
+	var corps := MeshInstance3D.new()
+	corps.mesh = _eclat(i)
+	corps.material_override = gravure
+	corps.rotation = Vector3(0.12 * sin(i * 2.4), 0.0, 0.16 * cos(i * 1.7))
+	rune.add_child(corps)
 
 	var halo := MeshInstance3D.new()
 	var carre := QuadMesh.new()
-	carre.size = Vector2.ONE * 2.6
+	carre.size = Vector2.ONE * 2.4
 	halo.mesh = carre
-	var lueur := _lumineux(ALLUMEE)
+	var lueur := _lumineux(Color(LUEUR, 0.6))
 	lueur.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	lueur.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	lueur.albedo_texture = _rond_flou()
 	halo.material_override = lueur
 	halo.visible = false
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	rune.add_child(halo)
-	for maille: MeshInstance3D in [corps, signe, halo]:
-		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	var etincelle := QuadMesh.new()
+	etincelle.size = Vector2(0.05, 0.05)
+	var feu := _lumineux(Color(1.0, 0.54, 0.235, 0.95))
+	feu.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	feu.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	etincelle.material = feu
+	var braises := CPUParticles3D.new()
+	braises.mesh = etincelle
+	braises.amount = 14
+	braises.lifetime = 0.9
+	braises.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	braises.emission_box_extents = Vector3(0.25, 0.35, 0.1)
+	braises.direction = Vector3.UP
+	braises.spread = 25.0
+	braises.gravity = Vector3.UP * 1.5
+	braises.initial_velocity_min = 0.4
+	braises.initial_velocity_max = 1.2
+	braises.emitting = false
+	braises.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rune.add_child(braises)
 	_runes.append(rune)
-	_glyphes.append(glyphe)
+	_gravures.append(gravure)
 	_halos.append(halo)
+	_braises.append(braises)
+
+
+# Une pierre plate brisée, à facettes : un contour irrégulier, plus étroit devant et
+# derrière. Le milieu des deux faces reste assez plat pour un signe.
+static func _eclat(graine: int) -> ArrayMesh:
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = graine * 6151 + 5
+	var cotes := hasard.randi_range(8, 10)
+	var tourne := hasard.randf() * TAU
+	var anneaux := []
+	for etage: Vector2 in [Vector2(0.13, 0.8), Vector2(0.0, 1.0), Vector2(-0.13, 0.78)]:
+		var anneau := []
+		for i in cotes:
+			var angle := tourne + TAU * (i + hasard.randf_range(-0.2, 0.2)) / cotes
+			var loin := etage.y * hasard.randf_range(0.86, 1.12)
+			anneau.append(Vector3(cos(angle) * 0.38 * loin, sin(angle) * 0.54 * loin,
+					etage.x + hasard.randf_range(-0.02, 0.02)))
+		anneaux.append(anneau)
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	outil.set_smooth_group(-1)  # des facettes nettes
+	for i in cotes:
+		var j := (i + 1) % cotes
+		var points := [Vector3(0.0, 0.0, 0.15), anneaux[0][j], anneaux[0][i],
+				Vector3(0.0, 0.0, -0.15), anneaux[2][i], anneaux[2][j]]
+		for e in 2:
+			points.append_array([anneaux[e][i], anneaux[e][j], anneaux[e + 1][i],
+					anneaux[e][j], anneaux[e + 1][j], anneaux[e + 1][i]])
+		for point: Vector3 in points:
+			outil.add_vertex(point)
+	outil.generate_normals()
+	return outil.commit()
 
 
 func _lumineux(couleur: Color) -> StandardMaterial3D:
