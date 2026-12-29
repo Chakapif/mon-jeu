@@ -69,6 +69,7 @@ func _aller(carte: String) -> void:
 		await process_frame
 		if current_scene != null and current_scene.scene_file_path == scene:
 			break
+	Catalogue.forcer_systeme("coups_plafonnes", false)  # ici, qui est touché ; ce que ça coûte : test_dragons_un_coup.gd
 	await _images(30)
 	current_scene.get_node("BulleEnnemis").process_mode = Node.PROCESS_MODE_DISABLED
 	_joueur = current_scene.get_node("Player")
