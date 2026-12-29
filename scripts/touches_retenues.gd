@@ -59,9 +59,9 @@ func _attente(id: String) -> float:
 	if etat != null:
 		attente = maxf(attente, etat.restant)
 	# Le bouclier coupe tout ; l'esquive aussi, bouclier levé ou non. Contre un boss, elle ne
-	# coupe pas une attaque : elle attend la fin du geste.
+	# coupe pas une attaque : elle attend la fin du geste. Une mise à mort, elle la coupe partout.
 	if effet != "blocage" and effet != "dash":
 		attente = maxf(attente, _combat.reste_du_geste())
-	elif effet == "dash" and not CombatsDynamiques.rythme_vif(get_tree()):
+	elif effet == "dash" and not CombatsDynamiques.rythme_vif(get_tree()) and not _combat.met_a_mort():
 		attente = maxf(attente, _combat.reste_de_l_attaque())
 	return attente

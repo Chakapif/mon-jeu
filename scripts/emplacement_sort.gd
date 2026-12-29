@@ -24,6 +24,7 @@ signal sort_pose(id_sort: String, emplacement: EmplacementSort)
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 ## Opacité de la case dont le sort est au bout de la souris.
 const PALE := 0.35
+const LISERE := Color(1.0, 0.8, 0.25)
 
 ## Index dans la barre de sorts, à partir de 0 (0 = touche 1).
 @export var index_emplacement: int = 0
@@ -75,10 +76,11 @@ func definir_sort(donnees: Dictionary) -> void:
 	sort_actuel = donnees
 	_rafraichir_affichage()
 
-## Un liseré doré autour de la case, tant qu'il reste une raison de briller.
-func briller(oui: bool, motif := "pret") -> void:
+## Un liseré autour de la case, tant qu'il reste une raison de briller. Il a la couleur de
+## la dernière.
+func briller(oui: bool, motif := "pret", teinte := LISERE) -> void:
 	if oui:
-		_motifs[motif] = true
+		_motifs[motif] = teinte
 	else:
 		_motifs.erase(motif)
 	oui = not _motifs.is_empty()
@@ -91,13 +93,14 @@ func briller(oui: bool, motif := "pret") -> void:
 		lisere.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var cadre := StyleBoxFlat.new()
 		cadre.draw_center = false
-		cadre.border_color = Color(1.0, 0.8, 0.25)
 		cadre.set_border_width_all(4)
 		cadre.set_corner_radius_all(6)
 		lisere.add_theme_stylebox_override("panel", cadre)
 		add_child(lisere)
 		lisere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lisere.visible = oui
+	if oui:
+		(lisere.get_theme_stylebox("panel") as StyleBoxFlat).border_color = _motifs.values()[-1]
 
 ## Temps de recharge restant, en secondes (0 = prête).
 func definir_recharge(restant: float) -> void:
