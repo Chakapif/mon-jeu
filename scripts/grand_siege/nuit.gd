@@ -109,6 +109,7 @@ func _ready() -> void:
 func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	ciel = Ciel.new()
 	ciel.bruit = bruit()
+	ciel.exposition = Vector2(reglages["lumiere"]["exposition"], reglages["lumiere"]["exposition_a_l_aube"])
 	# À l'abri : la grande salle, et le passage de la porte.
 	ciel.toits.append(AABB(Vector3(-10, 0, 80), Vector3(20, 17, 34)))
 	ciel.toits.append(AABB(Vector3(10, 0, -5.2), Vector3(4, 5, 7.4)))

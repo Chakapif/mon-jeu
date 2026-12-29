@@ -2,6 +2,8 @@
 	"_": "La nuit du grand siège (scripts/grand_siege/nuit.gd), PROVISOIRE. Durées en secondes depuis le début de la nuit, distances en mètres, points en [x, y, z]. L'armée vient de -z, le grand mur est à z = 0.",
 	"graine": 0,
 	"_graine": "0 : une nuit différente à chaque fois. Un autre nombre : toujours la même.",
+	"lumiere": {"exposition": 2.2, "exposition_a_l_aube": 1.0},
+	"_lumiere": "Une nuit lisible, pas noire : 2.2 rend la clarté de l'image acceptée le 29/12. Plus grand : plus clair.",
 	"debout_max": 5,
 	"_debout_max": "Ennemis debout à la fois, grimpeurs compris. Peu, mais solides.",
 	"depart": [0, 0.2, 24],

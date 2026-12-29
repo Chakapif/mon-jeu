@@ -21,6 +21,8 @@ const FORCE_APPOINT := 0.3
 const ECLAIRS := Vector2(9.0, 21.0)
 
 var bruit: Texture2D
+## Combien l'image est éclaircie, la nuit puis à l'aube (nuit.json, « lumiere »).
+var exposition := Vector2.ONE
 var toits: Array[AABB] = []  # deux au plus
 
 var _environnement: Environment
@@ -54,6 +56,7 @@ func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 	e.ambient_light_energy = FORCE_AMBIANTE
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_white = 6.0
+	e.tonemap_exposure = exposition.x
 	e.glow_enabled = true
 	e.glow_intensity = 0.55
 	e.glow_bloom = 0.02
@@ -118,6 +121,7 @@ func aube(part: float) -> void:
 	var e := _environnement
 	e.ambient_light_color = AMBIANTE.lerp(Color(0.72, 0.64, 0.58), part)
 	e.ambient_light_energy = lerpf(FORCE_AMBIANTE, 0.8, part)
+	e.tonemap_exposure = lerpf(exposition.x, exposition.y, part)
 	_appoint.light_energy = lerpf(FORCE_APPOINT, 0.0, part)
 	e.fog_light_color = BRUME.lerp(Color(0.62, 0.45, 0.33), part)
 	_lune.light_color = COULEUR_LUNE.lerp(Color(1.0, 0.74, 0.48), part)
