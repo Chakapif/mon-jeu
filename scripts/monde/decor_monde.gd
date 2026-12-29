@@ -64,13 +64,26 @@ func preparer(nom: String, relief: Monde.Relief) -> void:
 ## Ce qui reste à faire dans le fil du jeu, en petits morceaux.
 func etapes() -> Array[Callable]:
 	var liste: Array[Callable] = []
+	# D'abord la forme de chaque sorte de rocher : c'est le plus long, une seule fois chacune.
+	var vus := {}
+	for un: Array in _corps:
+		if not vus.has(un[0]):
+			vus[un[0]] = true
+			liste.append(_forme.bind(un[0]))
 	for debut in range(0, _corps.size(), CORPS_PAR_ETAPE):
-		liste.append(func() -> void:
-			for un: Array in _corps.slice(debut, debut + CORPS_PAR_ETAPE):
-				_poser_le_corps(un[0], un[1]))
+		liste.append(_poser_des_corps.bind(debut))
 	for case: String in _paquets:
-		liste.append(func() -> void: _poser_le_paquet(case, _paquets[case][0], _paquets[case][1]))
+		liste.append(_poser_un_paquet.bind(case))
 	return liste
+
+
+func _poser_des_corps(debut: int) -> void:
+	for un: Array in _corps.slice(debut, debut + CORPS_PAR_ETAPE):
+		_poser_le_corps(un[0], un[1])
+
+
+func _poser_un_paquet(case: String) -> void:
+	_poser_le_paquet(case, _paquets[case][0], _paquets[case][1])
 
 
 func _poser_le_corps(modele: String, t: Transform3D) -> void:
@@ -81,13 +94,17 @@ func _poser_le_corps(modele: String, t: Transform3D) -> void:
 	corps.transform = t
 	var collision := CollisionShape3D.new()
 	collision.name = "Collision"
-	if not _formes.has(modele):
-		_formes[modele] = _tronc() if arbre else _maillage(modele).create_convex_shape(true, true)
-	collision.shape = _formes[modele]
+	collision.shape = _forme(modele)
 	if arbre:
 		collision.position.y = HAUTEUR_TRONC / 2.0
 	corps.add_child(collision)
 	add_child(corps)
+
+
+func _forme(modele: String) -> Shape3D:
+	if not _formes.has(modele):
+		_formes[modele] = _tronc() if modele.begins_with(Arbres.ARBRE) else _maillage(modele).create_convex_shape(true, true)
+	return _formes[modele]
 
 
 func _tronc() -> CapsuleShape3D:

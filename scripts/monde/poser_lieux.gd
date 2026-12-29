@@ -41,8 +41,12 @@ func etapes() -> Array[Callable]:
 	var liste: Array[Callable] = []
 	for fiche: Dictionary in Monde.lieux(nom):
 		if fiche["genre"] != "groupe" and _est_allume(fiche):
-			liste.append(func() -> void: add_child(_creer(fiche)))
+			liste.append(_ajouter.bind(fiche))
 	return liste
+
+
+func _ajouter(fiche: Dictionary) -> void:
+	add_child(_creer(fiche))
 
 
 ## Les fichiers qu'ils demandent, à lire d'avance en tâche de fond.
@@ -182,11 +186,8 @@ func _modele(fiche: Dictionary) -> Node3D:
 			collision.shape = forme
 			collision.position = boite.get_center()
 		else:
-			var faces := dessin.mesh.get_faces()
-			for i in faces.size():
-				faces[i] = place * faces[i]
 			var forme := ConcavePolygonShape3D.new()
-			forme.set_faces(faces)
+			forme.set_faces(place * dessin.mesh.get_faces())
 			collision.shape = forme
 		corps.add_child(collision)
 	if plein != modele:

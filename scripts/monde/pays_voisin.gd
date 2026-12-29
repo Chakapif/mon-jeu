@@ -364,7 +364,8 @@ func _travailler(budget_ms: float) -> void:
 		var duree := (Time.get_ticks_usec() - avant) / 1000.0
 		_pire_ms = maxf(_pire_ms, duree)
 		if duree > LONG_MS:  # une image de trop se voit : dire laquelle
-			longs.append("%s %.0f ms" % [etape.get_method(), duree])
+			longs.append("%s %s %.0f ms" % [etape.get_method(), etape.get_bound_arguments().map(func(a: Variant) -> String:
+				return a.get("id", "") if a is Dictionary else str(a)), duree])
 			_noter("morceau long, %s" % longs[-1])
 		if Time.get_ticks_usec() >= fin:
 			break
