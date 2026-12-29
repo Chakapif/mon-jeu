@@ -569,7 +569,7 @@ func _se_battre_en_vol(graine: int) -> Dictionary:
 		"gagné" if b["gagne"] else "perdu", b["s"], vols, b["par_minute"], b["attaques"], b["vide"], b["pris"], roundi(b["bas"] * 100.0),
 		au_depart - vie.obtenir_pv(), vie.obtenir_pv_max(), roundi(sans_ultime)])
 	return b
-## Un vrai enchaînement, relevé dans une partie : quatre murs et un piqué en quinze secondes,
+## Un enchaînement serré : quatre murs et un piqué en quinze secondes,
 ## le joueur qui court entre eux. Chaque mur le suit jusqu'à se figer. Sans le calcul
 ## d'avance, des feux s'éteignent après coup ; avec lui, presque jamais, et le feu qui brûle
 ## ne prend pas plus de 60 % du terrain.
