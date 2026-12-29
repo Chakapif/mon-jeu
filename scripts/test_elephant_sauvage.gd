@@ -62,7 +62,9 @@ func _tester_ses_forces() -> void:
 
 func _tester_le_corps() -> void:
 	print("-- Son corps --")
+	_avec_ses_archers = true
 	await _neuf(Vector3(0, 0, 45))
+	_avec_ses_archers = false
 	var squelette: Skeleton3D = _elephant.modele_racine.find_children("*", "Skeleton3D", true, false)[0]
 	_verifier(squelette.find_bone("Tete") >= 0 and squelette.find_bone(_elephant.OS_NACELLE) >= 0, "les os dont le jeu se sert")
 	var archers: Array = _elephant.equipage.filter(func(a: Variant) -> bool: return is_instance_valid(a))
