@@ -120,7 +120,7 @@ func lancer_le_grand() -> bool:
 		return false
 	# Toujours au milieu, pour qu'on sache où il est. Pas sur le joueur : il faut pouvoir lui
 	# tourner le dos.
-	sorcier.se_placer(sorcier.terrain.global_position, sorcier.largeur_au_sol() + float(reglages["regard"]["ecart_m"]))
+	sorcier.se_placer(sorcier.terrain.global_position, sorcier.largeur_au_sol() + float(reglages["regard"]["ecart_m"]), true)
 	incantation.commencer(_visee, points_du_sorcier)
 	_placer_l_oeil()
 	sorcier.tenir_le_geste()

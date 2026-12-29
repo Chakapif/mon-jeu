@@ -275,6 +275,17 @@ func repere_de(i: int) -> CollisionObject3D:
 	return ilots.get(_corps[i], self)
 
 
+## À quoi ces morceaux tiennent : 0 la dalle, sinon le numéro de leur îlot. -1 : l'un est tombé,
+## ou ils ne tiennent pas ensemble.
+func tenus_par(numeros: PackedInt32Array) -> int:
+	if numeros.is_empty() or not tous_debout(numeros):
+		return -1
+	for i in numeros:
+		if _corps[i] != _corps[numeros[0]]:
+			return -1
+	return _corps[numeros[0]]
+
+
 ## Ces morceaux, rangés par nœud qui les porte : [[le nœud, leurs contours], ...].
 func par_repere(numeros: PackedInt32Array) -> Array:
 	var ranges := {}
