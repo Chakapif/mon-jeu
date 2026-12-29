@@ -1,0 +1,19 @@
+{
+	"id": "retour_sur",
+	"nom": "Retour sûr après un essai",
+	"description": "Quand un essai finit (/phase 0, victoire), tes affaires reviennent, ta vie et ta mana sont pleines, /immortel reste comme tu l'avais laissé. Tu retrouves ta place si elle est sûre, sinon la cour des marchands ou le départ. Cinq secondes sans dégât, aussi à l'ouverture d'une partie. Pendant l'essai et trente secondes après, mourir ne fait rien perdre. Avant chaque essai et chaque mort, une copie de ta partie est gardée, les cinq dernières.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Entrée, /plateforme foudre, puis /phase 0. Le message à l'écran dit où tu es.",
+	"trace": "\\[sécurité\\] essai fini",
+	"reglages": [
+		{"nom": "Secondes sans dégât après un retour", "fichier": "scripts/bdd/data/retour_sur.json", "cle": "repit_s"},
+		{"nom": "Secondes où une mort ne fait rien perdre, après un essai", "fichier": "scripts/bdd/data/retour_sur.json", "cle": "sursis_s"},
+		{"nom": "Distance d'un ennemi pour qu'un lieu soit sûr (m)", "fichier": "scripts/bdd/data/retour_sur.json", "cle": "ennemis_m"}
+	],
+	"etat": "jouable",
+	"issue": 300,
+	"passer_au_jeu": "Il n'y passe pas : la carte de jeu n'a pas d'essais. Pour la seule protection à l'ouverture, ajouter \"jeu\" à la ligne « retour_sur » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "retour_sur"
+}
