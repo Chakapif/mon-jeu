@@ -35,6 +35,7 @@
 	"caracteristiques": ["essai"],
 	"maitre_d_armes": ["essai"],
 	"murs_cassables": ["essai"],
+	"gestes_realistes": ["essai"],
 	"coffres_des_tours": ["essai"],
 	"tours_du_nord": ["essai"],
 	"styles": ["jeanzantest"],

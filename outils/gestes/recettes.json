@@ -1,0 +1,979 @@
+{
+	"_": "Recettes des gestes réalistes (outils/gestes/fabriquer_gestes.gd). « prises » : fichiers de banque/. « reperes » : [instant du geste, instant de la prise] en secondes ; durée et instant du coup sont ceux du geste KayKit remplacé. « cycle » : une foulée complète de la prise ; « envol » : le temps en l'air, tant de fois plus court ; « raccord » : secondes de fondu entre la fin et le début. « fixe » : la prise avance, on la retient sur place. « finit_en_place » : c'est la fin du geste, pas le début, qui est à la place du personnage. « au_sol » : c'est le jeu qui fait monter le corps. « rouler » : degrés dont l'arme tourne dans la main, pour que le tranchant mène. « mele » : une seconde prise mêlée à la première, pour cette part (« haut » : sans les jambes). « leve_la_tete » : degrés, pour qu'il regarde devant lui. « Mort_… » : la manière des morts-vivants. « arme_comme » : l'arme pointe comme dans ce geste KayKit.",
+	"sortie": "res://assets/gestes/gestes_humains.res",
+	"metres_bvh": 0.01,
+	"modeles": {
+		"mesh2motion": "mesh2motion/gestes/modele.glb"
+	},
+	"debout": {
+		"Male2_C7_RunBackwards.bvh": "accad/gestes/Male2_A1_Stand.bvh"
+	},
+	"os": {
+		"mesh2motion": {
+			"pelvis": "hips",
+			"spine_01": "spine",
+			"spine_03": "chest",
+			"head": "head",
+			"upperarm_l": "upperarm.l",
+			"lowerarm_l": "lowerarm.l",
+			"hand_l": "hand.l",
+			"thigh_l": "upperleg.l",
+			"calf_l": "lowerleg.l",
+			"foot_l": "foot.l",
+			"ball_l": "toes.l",
+			"upperarm_r": "upperarm.r",
+			"lowerarm_r": "lowerarm.r",
+			"hand_r": "hand.r",
+			"thigh_r": "upperleg.r",
+			"calf_r": "lowerleg.r",
+			"foot_r": "foot.r",
+			"ball_r": "toes.r"
+		},
+		"accad": {
+			"Hips": "hips",
+			"ToSpine": "spine",
+			"Spine1": "chest",
+			"Head": "head",
+			"LeftArm": "upperarm.l",
+			"LeftForeArm": "lowerarm.l",
+			"LeftHand": "hand.l",
+			"LeftUpLeg": "upperleg.l",
+			"LeftLeg": "lowerleg.l",
+			"LeftFoot": "foot.l",
+			"LeftToeBase": "toes.l",
+			"RightArm": "upperarm.r",
+			"RightForeArm": "lowerarm.r",
+			"RightHand": "hand.r",
+			"RightUpLeg": "upperleg.r",
+			"RightLeg": "lowerleg.r",
+			"RightFoot": "foot.r",
+			"RightToeBase": "toes.r"
+		}
+	},
+	"appuis": {
+		"hips": 0.12,
+		"chest": 0.13,
+		"head": 0.1,
+		"lowerleg.l": 0.06,
+		"lowerleg.r": 0.06,
+		"foot.l": 9,
+		"foot.r": 9,
+		"toes.l": 9,
+		"toes.r": 9,
+		"lowerarm.l": 0.05,
+		"lowerarm.r": 0.05,
+		"hand.l": 0.04,
+		"hand.r": 0.04
+	},
+	"gestes": {
+		"Running_B": {
+			"prise": "mesh2motion/gestes/sprint.glb",
+			"cycle": [
+				0,
+				0.8
+			],
+			"envol": 1.6,
+			"leve_la_tete": 22,
+			"boucle": true
+		},
+		"Running_C": {
+			"prise": "mesh2motion/gestes/jog.glb",
+			"cycle": [
+				0,
+				1.1667
+			],
+			"envol": 1.5,
+			"leve_la_tete": 10,
+			"boucle": true
+		},
+		"Walking_A": {
+			"prise": "mesh2motion/gestes/walk.glb",
+			"cycle": [
+				0,
+				1.6333
+			],
+			"boucle": true
+		},
+		"Running_A": {
+			"prise": "accad/gestes/Male2_C7_RunBackwards.bvh",
+			"cycle": [
+				0.7,
+				1.4
+			],
+			"raccord": 0.12,
+			"a_l_envers": true,
+			"boucle": true
+		},
+		"Idle_A": {
+			"duree": 3.0833,
+			"boucle": true,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/idle-a.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							3.0833,
+							3.0833
+						]
+					]
+				}
+			]
+		},
+		"Idle_B": {
+			"duree": 2.1333,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/idle-shakeoff.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							2.1333,
+							2.45
+						]
+					]
+				}
+			]
+		},
+		"1H_Melee_Attack_Chop": {
+			"duree": 1.0667,
+			"rouler": 20,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/sword-regular-a.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.45,
+							0.16
+						],
+						[
+							0.6,
+							0.25
+						],
+						[
+							1.0667,
+							0.5
+						]
+					]
+				}
+			]
+		},
+		"1H_Melee_Attack_Slice_Diagonal": {
+			"duree": 1.0,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/sword-regular-b.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.3,
+							0.16
+						],
+						[
+							0.43,
+							0.26
+						],
+						[
+							1.0,
+							0.45
+						]
+					]
+				}
+			]
+		},
+		"Coup_Plongeant": {
+			"duree": 1.6,
+			"rouler": 15,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/sword-regular-c.glb",
+					"reperes": [
+						[
+							0,
+							0.2
+						],
+						[
+							0.42,
+							0.5
+						],
+						[
+							0.6,
+							0.672
+						],
+						[
+							0.8,
+							0.78
+						],
+						[
+							1.6,
+							1.45
+						]
+					]
+				}
+			]
+		},
+		"1H_Melee_Attack_Stab": {
+			"duree": 1.6,
+			"rouler": 50,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/sword-attack.glb",
+					"reperes": [
+						[
+							0,
+							0.12
+						],
+						[
+							0.2,
+							0.3
+						],
+						[
+							0.38,
+							0.55
+						],
+						[
+							0.6,
+							0.66
+						],
+						[
+							1.6,
+							1.45
+						]
+					]
+				}
+			]
+		},
+		"2H_Melee_Attack_Chop": {
+			"duree": 1.6333,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/two-handed-overhead-slam.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.6,
+							0.5
+						],
+						[
+							0.83,
+							0.73
+						],
+						[
+							1.1,
+							0.95
+						],
+						[
+							1.6333,
+							1.6
+						]
+					]
+				}
+			]
+		},
+		"2H_Melee_Attack_Slice": {
+			"duree": 1.1,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/two-handed-horizontal-swing.glb",
+					"reperes": [
+						[
+							0,
+							0.05
+						],
+						[
+							0.25,
+							0.3
+						],
+						[
+							0.37,
+							0.5
+						],
+						[
+							1.1,
+							1.35
+						]
+					]
+				}
+			]
+		},
+		"2H_Melee_Idle": {
+			"duree": 2.1333,
+			"boucle": true,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/two-handed-overhead-slam.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							1.0667,
+							0.05
+						],
+						[
+							2.1333,
+							0
+						]
+					]
+				}
+			]
+		},
+		"Parade_Haute": {
+			"duree": 1.0667,
+			"boucle": true,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/weapon-block.glb",
+					"reperes": [
+						[
+							0,
+							1.02
+						],
+						[
+							0.5333,
+							1.07
+						],
+						[
+							1.0667,
+							1.02
+						]
+					]
+				}
+			]
+		},
+		"Blocking": {
+			"duree": 1.0667,
+			"boucle": true,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/defend.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.5333,
+							0.45
+						],
+						[
+							1.0667,
+							0
+						]
+					]
+				}
+			]
+		},
+		"Dodge_Forward": {
+			"duree": 0.4,
+			"fixe": true,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/sword-dash-rm.glb",
+					"reperes": [
+						[
+							0,
+							0.1
+						],
+						[
+							0.4,
+							0.26
+						]
+					]
+				}
+			]
+		},
+		"Hit_A": {
+			"duree": 0.6667,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/hit-chest.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.6667,
+							0.3667
+						]
+					]
+				}
+			]
+		},
+		"Hit_B": {
+			"duree": 0.8667,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/hit-head.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.8667,
+							0.5
+						]
+					]
+				}
+			]
+		},
+		"Jump_Full_Short": {
+			"duree": 1.1667,
+			"au_sol": true,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/jump-start.glb",
+					"reperes": [
+						[
+							0,
+							0.08
+						],
+						[
+							0.14,
+							0.24
+						],
+						[
+							0.35,
+							0.48
+						],
+						[
+							0.85,
+							1.1
+						]
+					]
+				},
+				{
+					"prise": "mesh2motion/gestes/jump-land.glb",
+					"reperes": [
+						[
+							0.75,
+							0
+						],
+						[
+							0.95,
+							0.1
+						],
+						[
+							1.1667,
+							0.23
+						]
+					]
+				}
+			]
+		},
+		"Jump_Idle": {
+			"duree": 1.0667,
+			"boucle": true,
+			"au_sol": true,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/jump-air.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.5333,
+							0.5
+						],
+						[
+							1.0667,
+							0
+						]
+					]
+				}
+			]
+		},
+		"Death_A": {
+			"duree": 0.8,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/death-d.glb",
+					"reperes": [
+						[
+							0,
+							0.6
+						],
+						[
+							0.3,
+							0.95
+						],
+						[
+							0.8,
+							1.9
+						]
+					]
+				}
+			]
+		},
+		"Lie_StandUp": {
+			"duree": 2.3333,
+			"finit_en_place": true,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/laytoidle.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							2.3333,
+							1.5333
+						]
+					]
+				}
+			]
+		},
+		"Spellcast_Shoot": {
+			"duree": 0.9333,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/spell-simple-enter.glb",
+					"reperes": [
+						[
+							0,
+							0.27
+						],
+						[
+							0.15,
+							0.5
+						],
+						[
+							0.25,
+							0.55
+						]
+					]
+				},
+				{
+					"prise": "mesh2motion/gestes/spell-simple-shoot.glb",
+					"reperes": [
+						[
+							0.12,
+							0
+						],
+						[
+							0.9333,
+							0.58
+						]
+					]
+				}
+			]
+		},
+		"Spellcast_Raise": {
+			"duree": 2.1,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/power-burst.glb",
+					"reperes": [
+						[
+							0,
+							0.8
+						],
+						[
+							0.25,
+							1.12
+						],
+						[
+							1.0,
+							1.3
+						],
+						[
+							2.1,
+							1.8
+						]
+					]
+				}
+			]
+		},
+		"Cheer": {
+			"duree": 1.6667,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/cheer-two-arms.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							1.6667,
+							1.5667
+						]
+					]
+				}
+			]
+		},
+		"Throw": {
+			"duree": 1.3667,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/overhandthrow.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.3,
+							0.2
+						],
+						[
+							0.65,
+							0.35
+						],
+						[
+							0.9,
+							0.5
+						],
+						[
+							1.3667,
+							1.0
+						]
+					]
+				}
+			]
+		},
+		"Ranged_Bow_Idle": {
+			"duree": 3.0833,
+			"boucle": true,
+			"arme_comme": {
+				"os": "handslot.l",
+				"geste": "Ranged_Bow_Idle"
+			},
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/idle-a.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							3.0833,
+							3.0833
+						]
+					]
+				}
+			]
+		},
+		"Ranged_Bow_Aiming_Idle": {
+			"duree": 1.8333,
+			"arme_comme": {
+				"os": "handslot.l",
+				"geste": "Ranged_Bow_Aiming_Idle"
+			},
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/bow-pull.glb",
+					"reperes": [
+						[
+							0,
+							0.45
+						],
+						[
+							0.35,
+							1.3
+						],
+						[
+							1.8333,
+							1.75
+						]
+					]
+				}
+			]
+		},
+		"Ranged_Bow_Release": {
+			"duree": 1.3333,
+			"arme_comme": {
+				"os": "handslot.l",
+				"geste": "Ranged_Bow_Release"
+			},
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/bow-release.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							1.3333,
+							1.0
+						]
+					]
+				}
+			]
+		},
+		"2H_Ranged_Aiming": {
+			"duree": 1.6,
+			"arme_comme": {
+				"os": "handslot.r",
+				"geste": "2H_Ranged_Aiming"
+			},
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/rifle-idle.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.25,
+							0.1
+						]
+					]
+				},
+				{
+					"prise": "mesh2motion/gestes/rifle-fire.glb",
+					"reperes": [
+						[
+							0.05,
+							1.1
+						],
+						[
+							0.3,
+							1.2
+						],
+						[
+							1.6,
+							1.22
+						]
+					]
+				}
+			]
+		},
+		"2H_Ranged_Shoot": {
+			"duree": 1.0667,
+			"arme_comme": {
+				"os": "handslot.r",
+				"geste": "2H_Ranged_Shoot"
+			},
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/rifle-fire.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							0.2,
+							0.05
+						],
+						[
+							1.0667,
+							1.22
+						]
+					]
+				}
+			]
+		},
+		"Mort_Running_B": {
+			"prise": "mesh2motion/gestes/sprint.glb",
+			"cycle": [
+				0,
+				0.8
+			],
+			"envol": 1.6,
+			"mele": {
+				"prise": "mesh2motion/gestes/zombie-run.glb",
+				"cycle": [
+					0,
+					0.75
+				],
+				"part": 0.5,
+				"haut": true
+			},
+			"leve_la_tete": 15,
+			"boucle": true
+		},
+		"Mort_Running_C": {
+			"prise": "mesh2motion/gestes/jog.glb",
+			"cycle": [
+				0,
+				1.1667
+			],
+			"envol": 1.5,
+			"mele": {
+				"prise": "mesh2motion/gestes/zombie-run.glb",
+				"cycle": [
+					0,
+					0.75
+				],
+				"part": 0.5,
+				"haut": true
+			},
+			"boucle": true
+		},
+		"Mort_Idle": {
+			"duree": 2.6,
+			"boucle": true,
+			"mele": {
+				"prise": "mesh2motion/gestes/idle-a.glb",
+				"cycle": [
+					0,
+					2.6
+				],
+				"part": 0.35
+			},
+			"leve_la_tete": 15,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/zombie-idle-2.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							2.6,
+							1.3
+						]
+					]
+				}
+			]
+		},
+		"Mort_Idle_Combat": {
+			"duree": 2.6,
+			"boucle": true,
+			"raccord": 0.3,
+			"mele": {
+				"prise": "mesh2motion/gestes/zombie-idle-2.glb",
+				"cycle": [
+					0,
+					1.3
+				],
+				"part": 0.5
+			},
+			"leve_la_tete": 15,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/idle-sword.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							2.6,
+							1.3
+						]
+					]
+				}
+			]
+		},
+		"Mort_Idle_B": {
+			"duree": 2.1333,
+			"boucle": true,
+			"raccord": 0.3,
+			"mele": {
+				"prise": "mesh2motion/gestes/zombie-idle-2.glb",
+				"cycle": [
+					0,
+					1.3
+				],
+				"part": 0.3
+			},
+			"leve_la_tete": 15,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/idle-hurt.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							2.1333,
+							2.1333
+						]
+					]
+				}
+			]
+		},
+		"Mort_Death_B": {
+			"duree": 2.6333,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/death-a.glb",
+					"reperes": [
+						[
+							0,
+							1.3
+						],
+						[
+							0.35,
+							2.0
+						],
+						[
+							1.2,
+							3.95
+						],
+						[
+							2.6333,
+							4.55
+						]
+					]
+				}
+			]
+		},
+		"Mort_Death_C_Skeletons": {
+			"duree": 2.0,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/death-b.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							2.0,
+							2.0
+						]
+					]
+				}
+			]
+		},
+		"Mort_Taunt_Longer": {
+			"duree": 3.0,
+			"prises": [
+				{
+					"prise": "mesh2motion/gestes/zombie-yell.glb",
+					"reperes": [
+						[
+							0,
+							0
+						],
+						[
+							3.0,
+							3.6
+						]
+					]
+				}
+			]
+		}
+	}
+}

@@ -337,6 +337,17 @@ func _variete() -> Dictionary:
 	return reglages if reglages.get("actif", false) else {}
 
 
+# Sculpté avec ses armes, il garde les gestes où ses deux mains les tiennent : ils sont réglés sur elles.
+func _garde_son_geste(nom: String) -> bool:
+	return donnees.get("armes_dans_le_modele", false) \
+		and reglages_animation()["gestes_realistes"]["gestes_du_modele"].any(func(debut: String) -> bool:
+			return nom.begins_with(debut))
+
+
+func _maniere_de_bouger() -> String:
+	return reglages_animation()["gestes_realistes"]["styles"].get(donnees.get("famille", ""), "")
+
+
 # La même image pour moins cher : une vague en montre des dizaines à la fois.
 func _installer_modele() -> void:
 	super()
@@ -421,6 +432,10 @@ func _regler_la_cadence(nom: String, recule: bool, variete: Dictionary) -> void:
 			cadence = vitesse / float(allures.get(nom, ALLURE_COURSE))
 		elif recule:
 			cadence = vitesse * 0.6 / float(allures.get(nom, ALLURE_RECUL))
+	# Agrandi, il fait de plus grands pas : ses pieds glisseraient à la même cadence.
+	var clip := bibliotheque_animations + "/" + nom
+	if lecteur.has_animation(clip) and lecteur.get_animation(clip).has_meta("course"):
+		cadence /= modele_racine.scale.y
 	# vitesse vaut 0 avant la fin de _ready : seul le repos est joué alors.
 	lecteur.speed_scale = minf(cadence, CADENCE_MAX) if cadence > 0.0 else 1.0
 
