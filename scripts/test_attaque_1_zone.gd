@@ -83,7 +83,9 @@ func _un_coup(arme: String, zone: bool) -> void:
 	var effets := 0
 	for i in 90:
 		await physics_frame
-		effets = maxi(effets, _scene.find_children("Explosion*", "Node3D", true, false).size())
+		# La boule d'avant, ou les éclats qui la remplacent avec « beaux_sorts ».
+		effets = maxi(effets, _scene.find_children("Explosion*", "Node3D", true, false).size()
+			+ _scene.find_children("Effet_eclatement*", "Node3D", true, false).size())
 	var pertes := _pertes()
 	var coup := _coup(arme)
 	_verifier(pertes == ([coup, coup, coup, 0] if zone else [coup, 0, 0, 0]), "%s, outil %s : pertes %s (un coup : %d)" % [
