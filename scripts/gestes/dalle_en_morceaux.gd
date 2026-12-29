@@ -10,9 +10,10 @@ extends "res://scripts/gestes/dalle.gd"
 ##   dalle.contours(plan)                                 # à allumer
 ##   dalle.casser_ceux(plan, zones)                       # les mêmes tombent
 ##
-## Une seule liste dit ce qu'on voit, ce qui porte et ce qui est tombé. Le dessin est un seul
-## maillage, fait une fois : « etat », une petite image, dit à la carte graphique où en est
-## chaque morceau (morceaux.gdshaderinc). Rien n'est refait pendant le combat.
+## Une seule liste dit ce qu'on voit, ce qui porte et ce qui est tombé. Le dessin
+## (dessin_morceaux.gd) est fait une fois, sauf les tranches, refaites quand le sol change :
+## « etat », une petite image, dit à la carte graphique où en est chaque morceau
+## (morceaux.gdshaderinc).
 ##
 ## Un groupe de morceaux qui ne touche plus la partie principale devient un îlot
 ## (ilot_de_dalle.gd), qui flotte d'un bloc. Un morceau sous une zone de « protegees » (le pied
@@ -21,9 +22,12 @@ extends "res://scripts/gestes/dalle.gd"
 ## Ces morceaux viennent de tomber.
 signal tombes(numeros: PackedInt32Array)
 signal ilot_detache(ilot: Node3D)
+## Les morceaux annoncés ne sont plus les mêmes ; vide : plus aucun.
+signal menaces(numeros: PackedInt32Array)
 
 const Pavage := preload("res://scripts/gestes/pavage.gd")
 const Ilot := preload("res://scripts/gestes/ilot_de_dalle.gd")
+const Dessin := preload("res://scripts/gestes/dessin_morceaux.gd")
 const LARGE := 64            # de l'image « etat », comme dans morceaux.gdshaderinc
 const LIGNES := 3            # par morceau, dans cette image
 const ILOTS_MAX := 31        # au-delà, un groupe détaché reste où il est
@@ -45,7 +49,7 @@ var _miroir := false
 # Par numéro de morceau.
 var _tours: Array[PackedVector3Array] = []
 var _plats: Array[PackedVector2Array] = []    # les mêmes, à plat
-var _collisions: Array[ConvexPolygonShape3D] = []
+var _collisions: Array[Array] = []           # une forme chacun, ou deux ou trois
 var _en_face: Array[PackedInt32Array] = []   # le morceau derrière chacun de ses côtés, ou -1
 var _milieux: Array[Vector3] = []
 var _triangles: Array[PackedVector2Array] = []   # le milieu et deux coins, vus de dessus
@@ -59,7 +63,7 @@ var _loin_du_milieu := 0.0                   # jusqu'où va la dalle
 var _sous_une_arche := {}
 var _allumes := {}
 var _arches_vues := -1
-var _dessin := MeshInstance3D.new()
+var _dessin: Dessin
 var _matiere: ShaderMaterial
 var _suivent: Array[ShaderMaterial] = []
 var _etat: Image
@@ -81,7 +85,7 @@ func _init(reglages := {}, reglages_des_ilots := {}, miroir := false) -> void:
 
 
 func remplir(rayon: float, plan: Array = []) -> void:
-	pavage = Pavage.new(rayon, _reglages)
+	pavage = Pavage.pour(rayon, _reglages)
 	taille_case = float(pavage.reglages["taille_m"])
 	var nombre := pavage.morceaux.size()
 	_etat = Image.create_empty(LARGE, maxi(ceili(float(nombre) / LARGE), 1) * LIGNES, false, Image.FORMAT_RGBAF)
@@ -94,12 +98,9 @@ func remplir(rayon: float, plan: Array = []) -> void:
 		_ajouter(i, plan, rayon, hasard)
 	_etat_vu.set_image(_etat)
 	_places_vues.set_image(_places)
-	_dessin.name = "Pierre"
-	_dessin.mesh = _tailler()
-	_dessin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# La carte graphique déplace les morceaux : le dessin déborde de son maillage.
+	_dessin = Dessin.new(self)
 	var large := rayon + 30.0
-	_dessin.custom_aabb = AABB(Vector3(-large, -60.0, -large), Vector3(large, 60.0, large) * 2.0)
+	_dessin.tailler(AABB(Vector3(-large, -60.0, -large), Vector3(large, 60.0, large) * 2.0))
 	add_child(_dessin)
 	changer_de_matiere(_creer_la_matiere)
 
@@ -171,22 +172,24 @@ func _carreaux(tour: PackedVector3Array) -> Array:
 	return trouves
 
 
-# Une seule forme par morceau, sans ses creux : elle dépasse du bord de quelques centimètres,
-# en faveur du joueur. Découpée au plus juste, il en faudrait trois fois plus.
-func _tailler_la_collision(i: int) -> ConvexPolygonShape3D:
-	var points := PackedVector3Array()
-	for point in Geometry2D.convex_hull(_plats[i]):
-		points.append(Vector3(point.x, 0.0, point.y))
-		points.append(Vector3(point.x, -epaisseur, point.y))
-	var forme := ConvexPolygonShape3D.new()
-	forme.points = points
-	return forme
+# Peu de formes par morceau : elles dépassent du bord d'une quinzaine de centimètres au plus,
+# en faveur du joueur. Découpé au plus juste, il en faudrait six.
+func _tailler_la_collision(i: int) -> Array:
+	return Pavage.sans_creux(_plats[i]).map(func(plat: PackedVector2Array) -> ConvexPolygonShape3D:
+		var points := PackedVector3Array()
+		for point in plat:
+			points.append(Vector3(point.x, 0.0, point.y))
+			points.append(Vector3(point.x, -epaisseur, point.y))
+		var forme := ConvexPolygonShape3D.new()
+		forme.points = points
+		return forme)
 
 
 # [param corps] porte maintenant ce morceau.
 func _porter(corps: CollisionObject3D, i: int) -> int:
 	var proprietaire := corps.create_shape_owner(corps)
-	corps.shape_owner_add_shape(proprietaire, _collisions[i])
+	for forme: ConvexPolygonShape3D in _collisions[i]:
+		corps.shape_owner_add_shape(proprietaire, forme)
 	return proprietaire
 
 
@@ -438,6 +441,7 @@ func casser_ceux(numeros: PackedInt32Array, zones := []) -> float:
 		return 0.0
 	_surface -= perdu
 	_fin_des_chutes = _horloge + 0.35 + CHUTE_S
+	_dessin.ouvrir(partis, true)
 	_detacher()
 	changements += 1
 	tombes.emit(partis)
@@ -602,11 +606,16 @@ func allumer(numeros: PackedInt32Array, force: float) -> void:
 			encore[i] = true
 			_etat.set_pixelv(_point(i) + Vector2i(0, 2), Color(force, 0.0, 0.0, 0.0))
 	for i: int in _allumes:
-		if not encore.has(i):
+		if not encore.has(i) and _debout[i] == 1:  # tombé, il part comme il était : soulevé, brûlant
 			_etat.set_pixelv(_point(i) + Vector2i(0, 2), Color(0.0, 0.0, 0.0, 0.0))
-	if not encore.is_empty() or not _allumes.is_empty():
-		_etat_change = true
+	if encore.is_empty() and _allumes.is_empty():
+		return
+	_etat_change = true
+	var les_memes := encore.size() == _allumes.size() and encore.has_all(_allumes.keys())
 	_allumes = encore
+	if not les_memes:
+		_dessin.changer()
+		menaces.emit(PackedInt32Array(encore.keys()))
 
 
 func changer_de_matiere(creer: Callable) -> void:
@@ -614,7 +623,7 @@ func changer_de_matiere(creer: Callable) -> void:
 	_suivent.erase(_matiere)
 	_matiere = creer.call(Color.BLACK)
 	suivre(_matiere)
-	_dessin.material_override = _matiere
+	_dessin.habiller(_matiere)
 	for i in _tours.size():
 		peindre(cle(i), teintes[i % teintes.size()])
 
@@ -635,6 +644,8 @@ func _process(delta: float) -> void:
 		_horloge += delta
 		for matiere in _suivent:
 			matiere.set_shader_parameter("horloge", _horloge)
+		if _horloge >= _fin_des_chutes:
+			_dessin.fin_des_chutes()
 	if _etat_change:
 		_etat_change = false
 		_etat_vu.update(_etat)
@@ -688,70 +699,9 @@ func nappe_de(numeros: PackedInt32Array, hauteur_m: float) -> ArrayMesh:
 ## Tout s'envole en tournant, poussé depuis [param centre] (dans le monde) ; les morceaux les
 ## plus proches partent d'abord. Seule l'image part : on marche encore sur la dalle.
 func voler_en_eclats(centre: Vector3, duree: float) -> void:
+	_dessin.tout_ouvrir()
 	_matiere.set_shader_parameter("eclat_centre", to_local(centre))
 	create_tween().tween_method(func(part: float) -> void: _matiere.set_shader_parameter("eclat", part), 0.0, 1.0, duree)
-
-
-# Le dessus, le tour et le dessous de chaque morceau. UV2 : son numéro, et la distance à son
-# bord. Le dessous est de la roche arrachée, en pointes ; on ne le touche pas, la collision
-# reste une plaque.
-func _tailler() -> ArrayMesh:
-	var points := PackedVector3Array()
-	var normales := PackedVector3Array()
-	var uv2 := PackedVector2Array()
-	var triangles := PackedInt32Array()
-	var roche := FastNoiseLite.new()
-	roche.seed = _tours.size()
-	roche.frequency = 0.22
-	for i in _tours.size():
-		var tour := _tours[i]
-		var n := tour.size()
-		var direct := _sens(tour) > 0.0
-		var pres := INF
-		for j in n:
-			pres = minf(pres, _plat(_milieux[i]).distance_to(Geometry2D.get_closest_point_to_segment(
-				_plat(_milieux[i]), _plats[i][j], _plats[i][(j + 1) % n])))
-		for face in 2:
-			var ici := points.size()
-			points.append(_milieux[i] if face == 0 else _dessous(roche, _milieux[i], 1.9))
-			uv2.append(Vector2(i, pres))
-			for point in tour:
-				points.append(point if face == 0 else _dessous(roche, point, 1.0))
-				uv2.append(Vector2(i, 0.0))
-			for j in n + 1:
-				normales.append(Vector3.UP if face == 0 else Vector3.DOWN)
-			for j in n:
-				var a := ici + 1 + j
-				var b := ici + 1 + (j + 1) % n
-				# Les faces de Godot tournent dans le sens des aiguilles d'une montre.
-				triangles.append_array([ici, b, a] if direct == (face == 0) else [ici, a, b])
-		for j in n:
-			var ici := points.size()
-			var a := tour[j]
-			var b := tour[(j + 1) % n]
-			var dehors := _vers_dehors(a, b, _milieux[i])
-			points.append_array([a, b, _dessous(roche, a, 1.0), _dessous(roche, b, 1.0)])
-			for coin in 4:
-				normales.append(dehors)
-				uv2.append(Vector2(i, 0.0))
-			triangles.append_array([ici, ici + 2, ici + 1, ici + 1, ici + 2, ici + 3] if direct
-				else [ici, ici + 1, ici + 2, ici + 1, ici + 3, ici + 2])
-	var tableaux := []
-	tableaux.resize(Mesh.ARRAY_MAX)
-	tableaux[Mesh.ARRAY_VERTEX] = points
-	tableaux[Mesh.ARRAY_NORMAL] = normales
-	tableaux[Mesh.ARRAY_TEX_UV2] = uv2
-	tableaux[Mesh.ARRAY_INDEX] = triangles
-	var maillage := ArrayMesh.new()
-	maillage.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
-	return maillage
-
-
-# Le bas de la roche sous ce point : le même pour deux voisins, donc aucune fente entre eux.
-func _dessous(roche: FastNoiseLite, point: Vector3, pointe: float) -> Vector3:
-	var gros := 0.5 + 0.5 * roche.get_noise_2d(point.x, point.z)
-	var fin := 0.5 + 0.5 * roche.get_noise_2d(point.x * 7.0 + 90.0, point.z * 7.0)
-	return point + Vector3.DOWN * epaisseur * (0.35 + 1.1 * gros + 0.6 * fin) * pointe
 
 
 # --- Cacher sans effacer : voir dalle.gd --------------------------------------------------
@@ -764,4 +714,5 @@ func _montrer(case: Vector2i, oui: bool) -> void:
 	else:
 		_cachees[case] = true
 	_ecrire(case.x, DEBOUT if oui else DISPARU)
+	_dessin.ouvrir(PackedInt32Array([case.x]), false)
 	repere_de(case.x).shape_owner_set_disabled(_formes[case], not oui)
