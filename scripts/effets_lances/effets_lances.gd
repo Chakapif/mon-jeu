@@ -22,6 +22,9 @@ const BOUFFEES := preload("res://scripts/effets_lances/bouffees.gdshader")
 const FLAMMES := preload("res://scripts/effets_lances/flammes.gdshader")
 const DEBRIS := preload("res://scripts/effets_lances/debris.gdshader")
 const ATTIRES := preload("res://scripts/effets_lances/attires.gdshader")
+const Glace := preload("res://scripts/effets_lances/glace.gd")
+const GLACE := preload("res://scripts/effets_lances/glace.gdshader")
+const FISSURES := preload("res://assets/effets/glace/fissures.webp")
 const GivreCorps := preload("res://scripts/effets_lances/givre_corps.gd")
 const GIVRE_CORPS := preload("res://scripts/effets_lances/givre_corps.gdshader")
 const AIR := preload("res://scripts/effets_lances/air.gdshader")
@@ -44,8 +47,6 @@ const ESSAIS := "prechauffage_objets"
 const SANS_LAMPE := 1 << 19  # calque d'affichage du préchauffage, qu'aucune lampe n'éclaire
 const VISEE := preload("res://scripts/effets_lances/visee.gdshader")
 const CAMP := "joueur"
-const PENCHE_PICS := 0.12    # radians, au hasard
-const VARIE_PICS := 0.2      # part de leur hauteur, au hasard
 const OS_BUSTE := "chest"    # squelettes KayKit ; un autre corps n'a que la glace aux pieds
 
 var reglages := {}
@@ -55,8 +56,7 @@ var _carre := QuadMesh.new()
 var _caillou := Formes.caillou()
 var _brin := Formes.brin()
 var _eclat := Formes.eclat()
-var _cristaux := {}          # rayon -> les cristaux du givre, semés une fois pour toutes
-var _pics := {}              # rayon -> les grands pics, de même
+var _glaces := {}            # « nom rayon » -> la glace du givre, semée une fois pour toutes
 var _pieds: ArrayMesh        # la glace autour des jambes d'un ennemi
 var _buste: ArrayMesh        # et sur ses épaules
 
@@ -291,35 +291,34 @@ func _givre(e: EffetLance, monde: Node3D, lancer: Dictionary) -> void:
 		quoi.append(_bouffee(Vector3(place.x, 0.25, place.y), _cap(i, 16) * 0.5 + Vector3.UP * randf_range(0.0, 0.35),
 			randf_range(1.7, 2.6), randf_range(0.7, 1.2), tient - 0.12 * randf(), Color(0.62, 0.70, 0.75), 0.38))
 	_fumer(e, quoi, rayon * 1.6, {"arrive_s": 0.7, "monte": -0.03, "tourne": 0.10, "gonfle": 0.3, "vent": _vent * 0.2})
-	# Les grands pics, dès l'impact et jusqu'au bout. Un héros dans la zone reste visible.
-	if not _pics.has(rayon):
-		_pics[rayon] = _semer_pics(int(r["pics"]), rayon, r["pics_haut_m"])
+	# Les grandes lames, dès l'impact et jusqu'au bout. Un héros dans la zone reste visible.
 	var haut: float = r["pics_haut_m"]
 	for heros: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if heros.global_position.distance_to(e.global_position) < rayon + 1.0:
 			haut *= 0.45
-	_pousser(e, "Pics", _pics[rayon], {"height": haut, "radius": 0.23, "lean": PENCHE_PICS, "size_var": VARIE_PICS,
-		"stagger": 0.24, "rise_time": 0.11, "hold_time": tient - 0.35, "leave_time": 0.14}, 0.0)
-	# Les autres cristaux : quelques pointes, puis le reste d'un coup quand ils gèlent.
-	if not _cristaux.has(rayon):
-		_cristaux[rayon] = _semer_cristaux(int(r["cristaux"]), rayon)
-	_pousser(e, "Cristaux", _cristaux[rayon], {"height": 1.05, "radius": 0.15, "lean": 0.3, "stagger": 0.35,
-		"hold_time": maxf(tient - ralentis - 0.28, 0.1), "leave_time": 0.6}, ralentis - 0.15)
+	_percer(e, "Pics", r, "pics", haut, {"stagger": 0.24, "rise_time": 0.11, "hold_time": tient - 0.35}, 0.0)
+	# Les autres, plus basses : quelques-unes, puis le reste d'un coup quand ils gèlent.
+	_percer(e, "Cristaux", r, "cristaux", r["cristaux_haut_m"], {"stagger": 0.35, "rise_time": 0.16,
+		"hold_time": maxf(tient - ralentis - 0.36, 0.1)}, ralentis - 0.15)
 	e.plus_tard(tient - 0.1, func() -> void:
-		_jeter_eclats(e, int(r["morceaux"]), Color(0.80, 0.90, 0.95), Vector2(1.4, 3.6), Vector2(0.10, 0.36), 0.72, haut * 0.7))
+		_jeter_eclats(e, int(r["morceaux"]), Color(0.44, 0.52, 0.56), Vector2(1.2, 3.2), Vector2(0.05, 0.17), 0.72, haut * 0.6))
 
 
-func _pousser(e: EffetLance, nom: String, maille: Mesh, valeurs: Dictionary, retard: float) -> void:
-	var pointes := MeshInstance3D.new()
-	pointes.name = nom
-	pointes.mesh = maille
-	var matiere := _matiere_cristaux(1.0, 0.15, 0.3, 1.0, 0.6)
-	for cle: String in valeurs:
-		matiere.set_shader_parameter(cle, valeurs[cle])
-	pointes.material_override = matiere
-	pointes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	e.add_child(pointes)
-	pointes.global_transform = Transform3D(_debout(e.normale, randf() * TAU), e.pied)
+# De la glace sort du sol (glace.gd). [param quoi] : « pics » ou « cristaux » dans les réglages.
+func _percer(e: EffetLance, nom: String, r: Dictionary, quoi: String, haut: float, temps: Dictionary, retard: float) -> void:
+	var cle := "%s %.2f" % [quoi, e.rayon]
+	if not _glaces.has(cle):
+		_glaces[cle] = Glace.new().semer(int(r[quoi + "_fentes"]), e.rayon, r[quoi + "_haut_m"], int(r[quoi + "_serre"]), 12 + quoi.length())
+	var matiere := _matiere(GLACE, temps.merged({"dedans": FISSURES, "nuages": NUAGES, "height": haut,
+		"faite_pour": r[quoi + "_haut_m"], "rayon": e.rayon, "leave_time": r["fond_s"]}))
+	var glace := MeshInstance3D.new()
+	glace.name = nom
+	glace.mesh = _glaces[cle]
+	glace.material_override = matiere
+	glace.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glace.sorting_offset = -2.0  # après le sol, avant la brume
+	e.add_child(glace)
+	glace.global_transform = Transform3D(_debout(e.normale, randf() * TAU), e.pied)
 	e.suivre_cristaux(matiere, retard)
 
 
@@ -504,7 +503,8 @@ func _brins(e: EffetLance, combien: int) -> void:
 # sol ou jusqu'à [param de_haut] mètres au-dessus.
 func _jeter_eclats(e: EffetLance, combien: int, teinte: Color, elan: Vector2, taille: Vector2, partout: float,
 		de_haut := 0.0) -> void:
-	var m := _matiere(DEBRIS, {"terre": ROCHE, "pierre": ROCHE, "teinte_terre": teinte * 2.2, "teinte_pierre": teinte * 2.2,
+	var eclaire := 2.2  # l'image de roche est sombre
+	var m := _matiere(DEBRIS, {"terre": ROCHE, "pierre": ROCHE, "teinte_terre": teinte * eclaire, "teinte_pierre": teinte * eclaire,
 		"pente": e.normale, "brillant": 1.0, "reste_s": 1.6, "age": 0.0})
 	var ecarte := 0.6 if de_haut == 0.0 else 0.45  # tombés de haut, ils iraient trop loin
 	var quoi: Array[Dictionary] = []
@@ -601,47 +601,6 @@ func _matiere_cristaux(haut: float, large: float, penche: float, tient: float, p
 		"hold_time": maxf(tient - 0.28, 0.1), "leave_time": part, "leave_mode": 1, "height": haut, "radius": large,
 		"lean": penche, "crack_amount": 0.8, "emission": 0.1, "seed": randi() % 100,
 		"col_body": Color(0.20, 0.35, 0.45), "col_frost": Color(0.60, 0.73, 0.81), "col_glow": Color(0.55, 0.72, 0.82)})
-
-
-# Des touffes de cristaux dans la zone, jamais au-delà.
-func _semer_cristaux(combien: int, rayon: float) -> ArrayMesh:
-	var hasard := RandomNumberGenerator.new()
-	hasard.seed = 3
-	var places := GlaciluxSamples.new()
-	var touffe := Vector2.ZERO
-	for i in combien:
-		if i % 5 == 0:
-			touffe = Vector2.from_angle(i * 2.39996) * sqrt(hasard.randf_range(0.06, 0.82)) * rayon
-		var ecart := Vector2.from_angle(hasard.randf() * TAU) * hasard.randf_range(0.05, 0.36) * (0.0 if i % 5 == 0 else 1.0)
-		places.add(Vector3(touffe.x + ecart.x, -0.03, touffe.y + ecart.y),
-			(Vector3.UP + Vector3(ecart.x, 0.0, ecart.y) * 1.6).normalized(),
-			Vector2(touffe.length() / rayon * 0.8 + hasard.randf() * 0.2, 1.0 if i % 5 == 0 else hasard.randf_range(0.3, 0.7)))
-	return GlaciluxMeshes.surface_prisms(places, 5, 21)
-
-
-# De grands pics très inégaux, plus hauts au centre, penchés vers le dehors comme
-# s'ils fuyaient le choc. Leur pointe ne sort pas de la zone.
-func _semer_pics(combien: int, rayon: float, haut: float) -> ArrayMesh:
-	var hasard := RandomNumberGenerator.new()
-	hasard.seed = 12
-	var places := GlaciluxSamples.new()
-	var bord := 0.0
-	for i in combien:
-		var place := Formes.semis(i, combien) * rayon * 0.82
-		var loin := place.length() / rayon
-		var taille := lerpf(1.0, 0.6, loin) * (1.0 if i % 3 == 0 else hasard.randf_range(0.35, 0.75)) / (1.0 + VARIE_PICS)
-		var dehors := Vector3(place.x, 0.0, place.y) / rayon
-		var penche := atan(loin * 0.8)
-		var portee := haut * taille * (1.0 + VARIE_PICS) * sin(penche + PENCHE_PICS)
-		if place.length() + portee > rayon - 0.15:  # il dépasserait : plus petit
-			taille *= (rayon - 0.15 - place.length()) / portee
-			portee = rayon - 0.15 - place.length()
-		bord = maxf(bord, place.length() + portee)
-		places.add(dehors * rayon + Vector3.DOWN * 0.06, (Vector3.UP + dehors * 0.8).normalized(),
-			Vector2(loin * 0.8 + hasard.randf() * 0.2, taille))
-	var maille := GlaciluxMeshes.surface_prisms(places, 6, 5)
-	maille.set_meta("bord", bord)
-	return maille
 
 
 # Une couronne de [param combien] cristaux autour d'un corps. [param dehors] : ils

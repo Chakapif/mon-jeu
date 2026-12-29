@@ -1,0 +1,8 @@
+fissures.webp : fissures et bulles (rouge) et relief (vert) d'une glace fendue.
+
+Faite à partir de deux matières d'ambientCG, par Lennart Demes :
+  Ice001  https://ambientcg.com/a/Ice001
+  Ice002  https://ambientcg.com/a/Ice002
+
+Licence : Creative Commons CC0 1.0 Universal (domaine public, crédit non obligatoire).
+https://creativecommons.org/publicdomain/zero/1.0/

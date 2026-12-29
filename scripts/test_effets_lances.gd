@@ -314,11 +314,36 @@ func _pics_de_glace() -> void:
 	_verifier(debout + m.get_shader_parameter("stagger") <= tient + 0.01 and debout > tient - 0.5,
 		"    ils se brisent quand les ennemis sont libérés (%.1f s)" % tient)
 	var haut: float = m.get_shader_parameter("height")
+	_glace_serree(pics.mesh)
+	_verifier(m.get_shader_parameter("leave_time") > 1.5 and tient + m.get_shader_parameter("leave_time") <= e.duree,
+		"    elle éclate et fond pendant %.1f s, puis tout s'efface à %.1f s" % [m.get_shader_parameter("leave_time"), e.duree])
 	await _vider()
 	var pres := _montrer("fiole_givre", _joueur.global_position + Vector3(0.0, 0.3, 2.0)).get_node("Pics") as MeshInstance3D
 	_verifier((pres.material_override as ShaderMaterial).get_shader_parameter("height") < haut * 0.5,
 		"    plus bas quand le héros est dans la zone : on le voit")
 	await _vider()
+
+
+# Des touffes et des trous, pas une lame tous les mètres ; et chacune est en morceaux.
+func _glace_serree(maille: Mesh) -> void:
+	var donnees := maille.surface_get_arrays(0)
+	var pieds: PackedFloat32Array = donnees[Mesh.ARRAY_CUSTOM0]
+	var milieux: PackedFloat32Array = donnees[Mesh.ARRAY_CUSTOM1]
+	var lames := {}
+	for i in range(0, pieds.size(), 4):
+		var pied := Vector3(pieds[i], pieds[i + 1], pieds[i + 2])
+		if not lames.has(pied):
+			lames[pied] = {}
+		lames[pied][Vector3(milieux[i], milieux[i + 1], milieux[i + 2])] = true
+	var ecarts := []
+	for pied: Vector3 in lames:
+		ecarts.append(lames.keys().filter(func(p: Vector3) -> bool: return p != pied).map(
+			func(p: Vector3) -> float: return p.distance_to(pied)).min())
+	ecarts.sort()
+	_verifier(ecarts[ecarts.size() / 2] < 0.3 and ecarts[-1] < 1.2, "    %d lames en touffes : la voisine est à %.2f m au milieu du lot, %.2f m au pire" % [
+		lames.size(), ecarts[ecarts.size() / 2], ecarts[-1]])
+	_verifier(lames.values().all(func(morceaux: Dictionary) -> bool: return morceaux.size() >= 2), "    chaque lame casse en morceaux")
+	_verifier(pieds.size() / 12 < 14000, "    %d triangles" % (pieds.size() / 12))
 
 
 # Tout arrive au cœur, puis le choc : des étincelles, et tout retombe.

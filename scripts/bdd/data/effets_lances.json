@@ -16,10 +16,11 @@
 		"poussiere": "a59d8f", "terre": "7f7567"
 	},
 	"givre": {
-		"gagne_s": 0.75, "fond_s": 2.4, "cristaux": 54, "eclats": 24,
-		"pics": 17, "pics_haut_m": 2.5, "morceaux": 38,
-		"_pics": "Les grands pics de glace qui jaillissent à l'impact, et leur hauteur la plus grande. « morceaux » : ce qu'ils laissent en se brisant.",
-		"lumiere": 4.0, "lumiere_s": 0.9,
+		"gagne_s": 0.75, "fond_s": 2.6, "eclats": 24, "morceaux": 38,
+		"pics_fentes": 5, "pics_serre": 7, "pics_haut_m": 2.5,
+		"cristaux_fentes": 7, "cristaux_serre": 5, "cristaux_haut_m": 0.8,
+		"_pics": "La glace qui jaillit à l'impact (pics), puis quand les ennemis gèlent (cristaux) : combien de fentes partent du centre, combien de lames par touffe, et la hauteur de la plus grande. « fond_s » : elle éclate, tombe et fond dans ce temps. « morceaux » : les petits éclats.",
+		"lumiere": 1.6, "lumiere_s": 0.6,
 		"brume": "c3d3da", "verre": "9fc0c8"
 	},
 	"fumee": {
