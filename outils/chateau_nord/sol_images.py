@@ -1,15 +1,16 @@
-"""sol_images.py : les deux images de la terre battue de la cour, lues par assets/chateau_nord/sol_cour.gdshader.
+"""sol_images.py : les images de la terre battue de la cour, lues par assets/chateau_nord/sol_cour.gdshader.
 
     python3 outils/chateau_nord/sol_images.py
 - sol_masque.webp : 68 x 68 m autour du milieu de la cour (90, 0), un point tous les 6,6 cm.
   Rouge = creux où l'eau reste, vert = passage, bleu = brins de paille, opacité = il y a de la terre.
 - sol_pas.webp : 5 x 5 m de traces de bottes, à répéter. Rouge et vert = relief, bleu = creux.
+- paille.webp et paille_relief.webp : 80 x 80 cm de brins emmêlés, à répéter. Opacité = hauteur du brin, 0 = rien.
 """
 import math
 import os
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from allees import _distance
 
@@ -123,6 +124,41 @@ def traces(cote=5.0, graine=9):
 	Image.fromarray((image * 255 + .5).astype("uint8")).save(f"{SORTIE}/sol_pas.webp", quality=88, method=6)
 
 
+def brins(cote=.8, graine=5, n=1024):
+	"""De la paille jetée brin par brin, les derniers par-dessus."""
+	hasard, m = np.random.default_rng(graine), n / cote
+	couleur, hauteur = Image.new("RGB", (n, n), (92, 74, 44)), Image.new("L", (n, n), 0)
+	dc, dh = ImageDraw.Draw(couleur), ImageDraw.Draw(hauteur)
+	clair, sombre = np.array([222, 196, 138.0]), np.array([128, 98, 54.0])
+	nombre = 1900
+	for k in range(nombre):
+		x, z, a = hasard.uniform(0, n), hasard.uniform(0, n), hasard.uniform(0, math.pi)
+		long, large, plie = hasard.uniform(.08, .30) * m, hasard.uniform(3.0, 6.5), hasard.normal(0, .12)
+		haut = .12 + .88 * k / nombre
+		teinte = (sombre + (clair - sombre) * hasard.beta(2.2, 1.6)) * (.55 + .45 * haut)
+		milieu = (x + math.cos(a) * long / 2, z + math.sin(a) * long / 2)
+		bout = (milieu[0] + math.cos(a + plie) * long / 2, milieu[1] + math.sin(a + plie) * long / 2)
+		for dx in (-n, 0, n):
+			for dz in (-n, 0, n):
+				pts = [(p[0] + dx, p[1] + dz) for p in ((x, z), milieu, bout)]
+				if max(p[0] for p in pts) < -9 or min(p[0] for p in pts) > n + 9 or max(p[1] for p in pts) < -9 or min(p[1] for p in pts) > n + 9:
+					continue
+				dc.line(pts, tuple(int(c * .62) for c in teinte), round(large), "curve")  # le bord, dans l'ombre
+				dc.line([(px - 1, pz - 1) for px, pz in pts], tuple(int(c) for c in teinte), max(1, round(large * .55)), "curve")
+				dh.line(pts, int(255 * haut * .82), round(large), "curve")
+				dh.line(pts, int(255 * haut), max(1, round(large * .4)), "curve")
+	petit = lambda image: image.resize((n // 2, n // 2), Image.LANCZOS)
+	h = np.asarray(petit(hauteur)) / 255.0
+	gx, gz = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 1.6, (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 1.6
+	long = np.sqrt(gx ** 2 + gz ** 2 + 1)
+	relief = np.stack([.5 - gx / long / 2, .5 + gz / long / 2, .5 + .5 / long], -1)
+	image = np.dstack([np.asarray(petit(couleur)), (h * 255 + .5).astype("uint8")])
+	Image.fromarray(image, "RGBA").save(f"{SORTIE}/paille.webp", quality=88, method=6, exact=True)
+	Image.fromarray((relief * 255 + .5).astype("uint8")).save(f"{SORTIE}/paille_relief.webp", quality=88, method=6)
+	print("paille :", ((np.asarray(petit(couleur)) / 255.0) ** 2.2).mean((0, 1)).round(3), "couverte à %.0f %%" % (100 * (h > .05).mean()))
+
+
 if __name__ == "__main__":
 	masque()
 	traces()
+	brins()

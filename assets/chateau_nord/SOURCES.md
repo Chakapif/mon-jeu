@@ -17,7 +17,7 @@ obligatoire). Pages consultées les 2026-12-28 et 29. Versions 1K, teintées pui
 | `toile`, `toile_relief` (étals, mannequins) | https://polyhaven.com/a/hessian_230 | 0,5 |
 | `cuir`, `cuir_relief` | https://polyhaven.com/a/brown_leather | 0,67 |
 
-`sol_masque` (où sont l'eau, les passages et la paille de la cour) et `sol_pas` (traces de bottes) sont
+`sol_masque` (où sont l'eau, les passages et la paille de la cour), `sol_pas` (traces de bottes), `paille` et `paille_relief` (brins) sont
 dessinées par `outils/chateau_nord/sol_images.py`.
 
 `acier.tres` et `verre.tres` n'ont pas d'image : leur couleur est dans les points des modèles.

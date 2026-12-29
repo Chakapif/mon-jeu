@@ -18,14 +18,14 @@ Q = R.uniform
 # Rapports à la couleur moyenne de la pierre (images déjà teintées, voir matieres.py).
 MOUSSE = Vector((0.47, 0.46, 0.27))  # le lichen ocre de la lande
 NOIRS = {"noir": (0.02, 0.02, 0.025), "fer": (0.20, 0.19, 0.19),
-	"herbe": (0.34, 0.42, 0.18), "paille": (0.78, 0.65, 0.38), "plume": (0.80, 0.78, 0.74), "corde": (0.75, 0.62, 0.42), "drap": (0.50, 0.44, 0.36),
+	"herbe": (0.34, 0.42, 0.18), "plume": (0.80, 0.78, 0.74), "corde": (0.75, 0.62, 0.42), "drap": (0.50, 0.44, 0.36),
 	"rouge": (0.17, 0.008, 0.01), "bleu": (0.012, 0.035, 0.16), "vert": (0.015, 0.075, 0.025), "ambre": (0.21, 0.08, 0.01),
 	"terre": (0.24, 0.14, 0.09), "cire": (0.46, 0.40, 0.28)}
 # Une couleur suffit : elle passe par l'image d'une matière déjà là.
-PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "paille": "toile", "plume": "toile", "corde": "toile", "drap": "toile",
+PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "plume": "toile", "corde": "toile", "drap": "toile",
 	"rouge": "verre", "bleu": "verre", "vert": "verre", "ambre": "verre", "terre": "verre", "cire": "verre"}
-ORDRE = ["pierre", "moellon", "dalle", "bois", "ardoise", "sable", "braise", "toile", "cuir", "acier", "verre"]
-SANS_LICHEN = ("bois", "sable", "braise", "toile", "cuir", "acier", "verre")
+ORDRE = ["pierre", "moellon", "dalle", "bois", "ardoise", "sable", "braise", "toile", "paille", "cuir", "acier", "verre"]
+SANS_LICHEN = ("bois", "sable", "braise", "toile", "paille", "cuir", "acier", "verre")
 PLUS_CLAIR = 1.12
 
 

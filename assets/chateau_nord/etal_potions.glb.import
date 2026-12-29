@@ -42,45 +42,25 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"acier": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/chateau_nord/acier.tres",
-"use_external/path": "res://assets/chateau_nord/acier.tres"
-},
-"ardoise": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/chateau_nord/ardoise.tres",
-"use_external/path": "res://assets/chateau_nord/ardoise.tres"
-},
 "bois": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/chateau_nord/bois.tres",
 "use_external/path": "res://assets/chateau_nord/bois.tres"
-},
-"braise": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/chateau_nord/braise.tres",
-"use_external/path": "res://assets/chateau_nord/braise.tres"
 },
 "cuir": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/chateau_nord/cuir.tres",
 "use_external/path": "res://assets/chateau_nord/cuir.tres"
 },
-"moellon": {
+"paille": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/chateau_nord/moellon.tres",
-"use_external/path": "res://assets/chateau_nord/moellon.tres"
+"use_external/fallback_path": "res://assets/chateau_nord/paille.tres",
+"use_external/path": "res://assets/chateau_nord/paille.tres"
 },
 "pierre": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/chateau_nord/pierre.tres",
 "use_external/path": "res://assets/chateau_nord/pierre.tres"
-},
-"sable": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://assets/chateau_nord/sable.tres",
-"use_external/path": "res://assets/chateau_nord/sable.tres"
 },
 "toile": {
 "use_external/enabled": true,

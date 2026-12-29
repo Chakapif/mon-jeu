@@ -6,10 +6,11 @@ uniform sampler2D terre : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D masque : filter_linear_mipmap, repeat_disable; // eau, passage, paille, terre
 uniform sampler2D pas : filter_linear_mipmap_anisotropic, repeat_enable; // relief en x et y, creux
+uniform sampler2D brindilles : source_color, filter_linear_mipmap_anisotropic, repeat_enable; // opacité = hauteur du brin
 uniform vec4 place = vec4(90.0, 0.0, 68.0, 68.0); // milieu x et z, côtés (m), dans le monde
 uniform vec3 teinte : source_color = vec3(0.70, 0.66, 0.62);
-uniform vec3 teinte_paille : source_color = vec3(0.62, 0.50, 0.28);
-uniform vec3 ciel : source_color = vec3(0.50, 0.55, 0.60); // ce que l'eau renvoie, vue de loin
+uniform vec3 teinte_paille : source_color = vec3(0.72, 0.69, 0.64);
+uniform vec3 ciel : source_color = vec3(0.21, 0.17, 0.32); // ce que l'eau renvoie, vue de loin : le ciel violet
 uniform float traces = 1.0;  // force des traces de pas
 uniform float eau = 1.0;     // 0 : cour sèche
 varying vec2 monde;
@@ -37,9 +38,10 @@ void fragment() {
 	vec3 col = mix(a, b, 0.45) * teinte * mix(0.92, 1.10, m.g);
 	col *= 1.0 - 0.42 * p.b * marque;
 	n.xy += (p.rg * 2.0 - 1.0) * marque * 1.4;
-	// Des brins hachés, seulement sur les bosses de la terre.
-	float brins = smoothstep(0.50, 0.75, m.b * 0.75 + (haut - 0.35) * 1.1);
-	col = mix(col, teinte_paille * (0.55 + haut), brins * 0.7);
+	// La paille : beaucoup de brins au milieu du tas, seulement ceux du dessus au bord.
+	vec4 brin = texture(brindilles, monde / 0.8);
+	float brins = smoothstep(0.0, 0.12, brin.a - 1.02 + m.b * 0.95);
+	col = mix(col, brin.rgb * teinte_paille, brins);
 	// L'eau remplit d'abord les creux ; autour, la terre reste sombre et mouillée.
 	float niveau = m.r * eau - (haut - 0.35) * 0.35 + p.b * marque * 0.12;
 	float mouille = smoothstep(0.12, 0.48, niveau);

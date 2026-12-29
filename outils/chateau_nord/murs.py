@@ -104,7 +104,14 @@ def au_dessus_de_l_arche(P, z, sens, demi, pied, haut, y1, x0=0.0, n=9):
 
 
 def montants(P, x0, demi, y0, y1, z, epais, larg=(.42, .56)):
-	"""Les pierres droites de chaque côté d'un passage."""
+	"""Les pierres droites de chaque côté d'un passage. Un passage profond a ses pierres d'angle aux deux bouts, et entre elles un mur."""
+	if epais > 1.2:
+		for s in (-1, 1):
+			boite(P, (x0 + s * (demi + .1), y0, z), (.204, y1 - y0, epais - .3), "pierre", sub=(1, max(1, round((y1 - y0) / .95)), max(1, round(epais / .95))),
+				faces="X" if s < 0 else "x", ton=.97, uvd=(0, 0))
+			for bout in (-1, 1):
+				chaines(P, (x0, 0, z), s * demi, bout * (epais / 2 - .02), (s, -bout), y0, y1, H=.44, l1=.9, l2=larg[0], sail=.02)
+		return
 	for s in (-1, 1):
 		y = y0
 		while y < y1 - .05:
