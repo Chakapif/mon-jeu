@@ -71,6 +71,14 @@ Licence : CC0. 10 modèles, dont 10 utilisés.
 
 - Utilisé dans le jeu (glb) : `anneau`, `colonne_a`, `colonne_b`, `colonne_basse`, `petite_tete`, `rocher_a`, `rocher_b`, `rocher_c`, `tambour`, `tete`
 
+### `assets/camp`
+
+Licence : CC0. 2 modèles, dont 2 utilisés.
+
+#### Objets (2)
+
+- Utilisé dans le jeu (glb) : `or_perdu`, `terrier`
+
 ### `assets/chateau_nord`
 
 Licence : par fichier, voir `assets/chateau_nord/SOURCES.md`. 2 modèles, dont 2 utilisés.
@@ -205,7 +213,7 @@ Licence : CC0. 8 modèles, dont 2 utilisés.
 
 ### `assets/kaykit/dungeon`
 
-Licence : CC0. 203 modèles, dont 22 utilisés.
+Licence : CC0. 203 modèles, dont 21 utilisés.
 
 #### Armes (10)
 
@@ -218,8 +226,8 @@ Licence : CC0. 203 modèles, dont 22 utilisés.
 
 #### Objets (115)
 
-- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `bottle_C_green`, `chest`, `chest_gold`, `coin`, `coin_stack_small`, `torch_mounted`
-- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
+- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `bottle_C_green`, `chest`, `chest_gold`, `coin`, `torch_mounted`
+- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `coin_stack_small`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
 
 ### `assets/kaykit/forest`
 
@@ -607,6 +615,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/roi_dechu` | images | 1 | 10 | CC-BY 4.0 (auteurs à citer, voir `assets/boss_final/roi_dechu/License.txt`) |
 | `assets/boss_final/terre` | images | 6 | 0 | CC0 |
 | `assets/boss_final/ver` | images | 21 | 0 | CC0 |
+| `assets/camp` | images | 0 | 8 | CC0 |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/carte/parchemin` | images | 2 | 0 | fabriquée par le projet (`outils/textures_carte.py`) |
 | `assets/chateau_nord` | images | 4 | 4 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
