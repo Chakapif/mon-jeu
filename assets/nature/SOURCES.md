@@ -39,6 +39,9 @@ GLTFPACK=<chemin de gltfpack> python3 legers.py                                 
 La carte « alpha » des arbres et de l'herbe se prend sur la même page et se range dans `sources/<nom>/alpha/`.
 Les images sont ensuite converties en WebP (Pillow, qualité 88).
 
+**Les fichiers `.glb` de ce dossier font foi** : ne pas les remplacer par une nouvelle fabrication sans la comparer.
+
 Refait le 29 décembre sur une autre machine : rochers, souche et tronc à l'octet près ; sapins, arbres morts et buisson
-nu de la même forme, avec leurs branches rangées ailleurs dans l'image. Les pins ont des branches un peu différentes,
-découpées dans le même original : leurs fichiers ne se refont donc pas à l'identique.
+nu de la même forme, avec leurs branches rangées ailleurs dans l'image. Les pins avaient des branches un peu différentes :
+le regroupement des branches (`kmeans2`) change avec la version de SciPy. Celui des arbres du jeu est depuis enregistré
+dans `outils/nature/grappes.json`, et `cuire.py` le lit au lieu de le recalculer.

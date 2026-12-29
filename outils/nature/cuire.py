@@ -23,7 +23,11 @@ print('brindilles',len(F),'distance à la branche',np.round(np.percentile(d,[50,
 # grappes : branches voisines (même direction, même hauteur)
 b=R[att]; a0=axe(b[:,3]); ang=np.arctan2(b[:,7]-a0[:,1],b[:,5]-a0[:,0]); L=b[:,9]
 X=np.c_[np.cos(ang)*1.3,np.sin(ang)*1.3,b[:,3]*.9]; w=X
-_,gr=kmeans2(X,min(NG,len(att)),seed=2,minit='++'); gm={int(k):int(gr[a]) for a,k in enumerate(att)}
+# Le regroupement choisi pour le jeu est enregistré : kmeans2 en donne un autre selon la version de SciPy, donc d'autres arbres.
+GR=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'grappes.json'))).get(f'{n}_{i}')
+if GR and len(GR)==len(att) and max(GR)<NG: gr=np.array(GR)
+else: print('ATTENTION : regroupement recalculé, les arbres ne seront pas ceux du jeu'); _,gr=kmeans2(X,min(NG,len(att)),seed=2,minit='++')
+gm={int(k):int(gr[a]) for a,k in enumerate(att)}
 gt=np.array([gm[k] for k in proprio]); 
 al=np.asarray(Image.open(B+f'sources/{n}/alpha/twig_alpha.png').convert('L')); di=np.asarray(Image.open(B+f'sources/{n}/textures/{n}_twig_diff_1k.jpg').convert('RGB')).astype(np.float32)/255
 bd=np.asarray(Image.open(B+f'sources/{n}/textures/{n}_bark_diff_1k.jpg').convert('RGB')).astype(np.float32)/255
