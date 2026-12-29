@@ -158,7 +158,7 @@ static func annoncer(zone: MeshInstance3D, centre: Vector3, rayon: float, duree:
 	zone.layers = 0
 	var effet: Node3D = (load(ANNONCE) as PackedScene).instantiate()
 	effet.geste = "parer" if parable else "esquiver"
-	effet.relief = effet.relief_du_monde(zone)
+	effet.relief = effet.relief_du_monde(zone.get_parent())  # la zone part au coup
 	zone.get_parent().add_child(effet)
 	var sol: Array = effet.rond(rayon)
 	effet.annoncer(Transform3D(Basis.IDENTITY, centre), sol[0], sol[1], centre)
