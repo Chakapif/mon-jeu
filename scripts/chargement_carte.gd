@@ -11,7 +11,7 @@ extends RefCounted
 ## qui y manque est lu par la carte elle-même : elle peut vieillir sans rien casser.
 
 const DOSSIER := "res://scripts/chargements/"
-const ENSEMBLE := 6          # fichiers lus en même temps
+const ENSEMBLE := 24         # demandés à la fois : Godot les range dans ses fils, et l’accueil n’attend pas une image par fichier
 
 ## Gardés tant qu'on joue sur cette carte : la recharger (mort, /lieu, F1) ne relit rien.
 static var _gardes: Array[Resource] = []
