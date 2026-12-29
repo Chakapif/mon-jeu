@@ -223,11 +223,11 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 ### `assets/nature`
 
-Licence : par fichier, voir `assets/nature/SOURCES.md`. 25 modèles, dont 25 utilisés.
+Licence : par fichier, voir `assets/nature/SOURCES.md`. 30 modèles, dont 30 utilisés.
 
-#### Objets (25)
+#### Objets (30)
 
-- Utilisé dans le jeu (glb) : `bloc_a`, `bloc_b`, `bloc_c`, `buisson_nu`, `caillou_a`, `caillou_b`, `caillou_c`, `menhir_a`, `menhir_b`, `menhir_c`, `mort_fin`, `mort_fin_leger`, `mort_vieux`, `mort_vieux_leger`, `pin_fin`, `pin_fin_leger`, `pin_fin_loin`, `pin_vieux`, `pin_vieux_leger`, `pin_vieux_loin`, `sapin_fin`, `sapin_fin_leger`, `sapin_fin_loin`, `souche`, `tronc_fin`
+- Utilisé dans le jeu (glb) : `bloc_a`, `bloc_b`, `bloc_c`, `buisson_nu`, `caillou_a`, `caillou_b`, `caillou_c`, `menhir_a`, `menhir_b`, `menhir_c`, `mort_fin`, `mort_fin_leger`, `mort_fin_ombre`, `mort_vieux`, `mort_vieux_leger`, `mort_vieux_ombre`, `pin_fin`, `pin_fin_leger`, `pin_fin_loin`, `pin_fin_ombre`, `pin_vieux`, `pin_vieux_leger`, `pin_vieux_loin`, `pin_vieux_ombre`, `sapin_fin`, `sapin_fin_leger`, `sapin_fin_loin`, `sapin_fin_ombre`, `souche`, `tronc_fin`
 
 ### `assets/quaternius/canon`
 
@@ -312,11 +312,11 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 
 ### `banque/polyhaven/foret-du-nord`
 
-Licence : par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md`. 6 modèles, dont 0 utilisés.
+Licence : par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md`. 7 modèles, dont 0 utilisés.
 
-#### Objets (6)
+#### Objets (7)
 
-- En réserve (glb) : `buisson_sapin`, `fougere`, `fougere_b`, `sapin_vieux`, `sapin_vieux_leger`, `sapin_vieux_loin`
+- En réserve (glb) : `buisson_sapin`, `fougere`, `fougere_b`, `sapin_vieux`, `sapin_vieux_leger`, `sapin_vieux_loin`, `sapin_vieux_ombre`
 
 ### `banque/polypizza/creatures`
 
