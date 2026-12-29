@@ -9,6 +9,7 @@ extends "res://scripts/test_fichier_de_partie.gd"
 ## PR n'a pas à toucher ce test.
 
 const Emergence := preload("res://scripts/emergence.gd")
+const CoupDonne := preload("res://scripts/coup_donne.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
@@ -483,6 +484,16 @@ func _tester_metiers() -> void:
 	_verifier(mineur.couper(rocher), "il mine %s" % rocher.name)
 	await _attendre_que(func() -> bool: return not mineur.coupe_en_cours(), 30.0)
 	_prouver(["pierre", "outils_qualite"])
+	var equarrisseur: Node = current_scene.get_node("Equarrisseur")
+	var corps := _faire_venir("squelette_guerrier", "")
+	corps.global_position = _moi.global_position + Vector3(0.0, 0.0, 1.5)
+	await _images(2)
+	CoupDonne.porter(corps, 10000000)
+	corps.butin = {}
+	_recues.clear()
+	_verifier(equarrisseur.depecer(corps), "il dépèce %s" % corps.name)
+	await _attendre_que(func() -> bool: return not equarrisseur.au_travail(), 15.0)
+	_prouver(["metiers"])
 	var chantier: Node = current_scene.get_node("Construction")
 	var ou := _case_a_batir(chantier)
 	_poser(Plan.centre(ou) + Vector3(Plan.CASE * 1.5, chantier._mesurer(ou)["y"] + 0.3, 0.0))
