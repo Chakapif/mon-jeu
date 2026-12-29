@@ -18,6 +18,7 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `quaternius/donjon-village` | bâtiments, ponts, quais, bateaux, ruines, mobilier de village |
 | `quaternius/maison-modulaire` | pièces qui s'emboîtent pour bâtir une maison : murs, portes, fenêtres, toits, escaliers |
 | `quaternius/nature` | arbres, rochers, plantes, cultures, champignons, cristaux |
+| `sketchfab/garlon` | Garlon, à pied et sur son cheval de guerre, tels que choisis pour le duel de la clairière, CC-BY |
 | `quaternius/objets` | armes, armures, nourriture, potions, coffres, pièces, minerais |
 | `polyhaven/ruines` | pierres, statue et morceaux de château scannés ou très réalistes |
 | `polyhaven/foret-du-nord` | grand sapin en trois niveaux de détail, fougères, herbe verte, sol de forêt |
