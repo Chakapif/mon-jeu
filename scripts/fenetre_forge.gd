@@ -266,7 +266,7 @@ func _d_ou_vient(id: String) -> String:
 	var reglages := Metiers.reglages("equarrisseur")
 	if id == reglages["unique"]["matiere"]:
 		return "gardien, dragon ou boss"
-	if id == reglages["acquis"]["matiere"]:
+	if id == reglages["facons"]["normal"]["matiere"]:
 		return "tout corps dépecé"
 	for facon: String in reglages["facons"]:
 		if reglages["facons"][facon]["matiere"] == id:
