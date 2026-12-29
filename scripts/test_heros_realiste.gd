@@ -37,6 +37,8 @@ func _lancer() -> void:
 		await _tester_la_course()
 		await _tester_un_arret_net()
 		await _tester_une_teleportation()
+		await _tester_le_vol()
+		await _tester_la_mort()
 	await _tester_eteint()
 	for carte: String in ["jeu", "jeanzantest"]:
 		print("\n-- Carte « %s » --" % carte)
@@ -183,6 +185,51 @@ func _tester_une_teleportation() -> void:
 	_verifier(apres.all(func(p: Vector3) -> bool: return p.is_finite()) and ecart < 0.8,
 		"30 m plus haut d'un coup : la cape suit, sans s'étirer (%.2f m)" % ecart)
 	await _images(120)
+
+
+# De combien la bande du milieu passe devant le buste, en mètres. Négatif : elle est derrière.
+# Compté le long du buste, quelle que soit sa pose (debout, à plat ventre en vol, tombé).
+func _devant_le_buste() -> float:
+	await _corps.skeleton_updated
+	var rang := _corps.find_bone("chest")
+	var haut := _corps.get_bone_global_pose(rang)
+	var face := (haut.basis * _corps.get_bone_global_rest(rang).basis.inverse() * Vector3.BACK).normalized()
+	var bas := _corps.get_bone_global_pose(_corps.find_bone("hips")).origin
+	var pire := -INF
+	for i in range(2, 7):
+		var os := _corps.get_bone_global_pose(_corps.find_bone("cape_3_%d" % i)).origin
+		if not os.is_finite():
+			return INF
+		pire = maxf(pire, (os - Geometry3D.get_closest_point_to_segment(os, bas, haut.origin)).dot(face))
+	return pire
+
+
+func _tester_le_vol() -> void:
+	print("\n-- Le vol plané --")
+	var vol: Node = _joueur.get_node("VolPlane")
+	vol.decoller()
+	for i in 600:
+		await physics_frame
+		if vol.etat == vol.Etat.PLANE:
+			break
+	_verifier(vol.etat == vol.Etat.PLANE, "il plane")
+	var pire := -INF
+	for i in 90:
+		pire = maxf(pire, await _devant_le_buste())
+	_verifier(pire < 0.1, "la cape reste du côté du dos (%.2f m)" % pire)
+	vol.arreter()
+	await _images(60)
+
+
+func _tester_la_mort() -> void:
+	print("\n-- La mort --")
+	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
+	_joueur.get_node("StatsVitales").invincible = false
+	_joueur.get_node("CombatJoueur").tuer(true)
+	var pire := -INF
+	for i in 90:
+		pire = maxf(pire, await _devant_le_buste())
+	_verifier(pire < 0.1, "en tombant, sa cape ne traverse pas son buste (%.2f m)" % pire)
 
 
 func _tester_eteint() -> void:
