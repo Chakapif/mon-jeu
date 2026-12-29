@@ -198,7 +198,7 @@ func _tester_corps_voisins() -> void:
 
 	# Quand les textes parlent de F, qui vide tout : chacun le sien, comme avant.
 	Catalogue.forcer_systeme(ToucheFouiller.SYSTEME_TEXTES, false)
-	await _images()
+	await create_timer(0.15).timeout  # les corps à portée sont regardés dix fois par seconde
 	_verifier(_avec_texte([corps[0], corps[1]]).size() == 2, "textes du clic droit éteints : chaque corps garde le sien")
 	Catalogue.forcer_systeme(ToucheFouiller.SYSTEME_TEXTES, true)
 	for c: Variant in corps:

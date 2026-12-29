@@ -87,7 +87,7 @@ func _tester_fouille(scene: Node) -> void:
 	for cas in [[1.0, true], [3.0, true], [5.0, true], [7.0, false]]:
 		ecarter.call()
 		placer.call(0, cas[0])
-		await _images(1)
+		await _images(7)  # les corps à portée sont regardés dix fois par seconde
 		var invite: Label3D = corps[0].get_node_or_null("SigneButin/Invite")
 		var vu: bool = invite != null and invite.visible
 		var avant: int = sac.pieces
