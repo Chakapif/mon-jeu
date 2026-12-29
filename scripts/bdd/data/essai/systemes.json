@@ -72,6 +72,7 @@
 	"construction": true,
 	"heros_rodeur": true,
 	"meteorites": true,
+	"lieu_sorcier": true,
 	"geants_vague": true,
 	"elephants_guerre": true,
 	"camera_dos_au_mur": true,

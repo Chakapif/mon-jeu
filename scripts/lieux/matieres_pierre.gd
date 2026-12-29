@@ -17,7 +17,7 @@ static func habiller(de: Node) -> void:
 	for maille: MeshInstance3D in de.find_children("*", "MeshInstance3D", true, false):
 		for i in maille.mesh.get_surface_count():
 			var nom := maille.mesh.surface_get_material(i).resource_name
-			maille.set_surface_override_material(i, pierre(nom) if MATIERES.has(nom) else _metal(nom))
+			maille.set_surface_override_material(i, pierre(nom) if MATIERES.has(nom) else metal(nom))
 
 
 ## Les couleurs du modèle (mousse, eau, usure) multiplient la texture, posée sans coutures.
@@ -37,10 +37,17 @@ static func pierre(nom: String) -> StandardMaterial3D:
 	return matiere
 
 
-static func _metal(nom: String) -> StandardMaterial3D:
+## Le fer forgé (martelé, sans reflet de miroir) ou le charbon.
+static func metal(nom: String) -> StandardMaterial3D:
 	var matiere := StandardMaterial3D.new()
 	matiere.vertex_color_use_as_albedo = true
 	matiere.albedo_color = Color("3b3532") if nom == "fer" else Color("1c1715")
 	matiere.metallic = 0.7 if nom == "fer" else 0.0
 	matiere.roughness = 0.75
+	if nom == "fer":
+		matiere.normal_enabled = true
+		matiere.normal_texture = load(TEXTURES % "roche_relief")
+		matiere.normal_scale = 0.8
+		matiere.uv1_triplanar = true
+		matiere.uv1_scale = Vector3.ONE * 1.6
 	return matiere

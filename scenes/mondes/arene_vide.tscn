@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/mondes/arene_vide.gd" id="1_arene"]
+
+[node name="AreneVide" type="Node3D"]
+script = ExtResource("1_arene")
+
+[node name="Arrivee" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 12)
+
+[node name="Retour" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 21.5)
+
+[node name="Boss" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -8)
+
+[node name="Lune" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819, 0.329, -0.47, 0, 0.819, 0.574, 0.574, -0.47, 0.671, 0, 20, 0)
+light_color = Color(0.66, 0.68, 0.9, 1)
+light_energy = 2.0
+shadow_enabled = true
+directional_shadow_max_distance = 70.0

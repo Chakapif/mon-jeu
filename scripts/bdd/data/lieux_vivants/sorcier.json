@@ -1,0 +1,28 @@
+{
+	"_lisez_moi": "Le retour du sorcier (scripts/lieux/retour_du_sorcier.gd). Sa place : « x », « z », « cap_deg » ; le portail regarde vers son avant (+Z). Étapes : voir lieu_vivant.gd. « mondes » : les noms de data/mondes.json où mène le portail, l'un après l'autre. Distances en mètres, dans le repère du lieu [droite, avant]. Choix provisoires : le game designer tranche.",
+	"systeme": "lieu_sorcier",
+	"nom": "Le retour du sorcier",
+	"x": -8,
+	"z": 118,
+	"cap_deg": 180,
+	"rayon_m": 14,
+	"arrivee_m": [0, 0, 20],
+	"depart": "bientot",
+	"mondes": ["arene_vide"],
+	"portail_m": [5.0, 7.0],
+	"sorcier_m": 3.0,
+	"il_arrive_m": [6, 9],
+	"il_ouvre_m": [0, 6],
+	"eclairs_s": [3.0, 0.7],
+	"eclairs_a_m": 14,
+	"etapes": {
+		"bientot": {"dure_s": [90, 150], "puis": "signe", "attend_le_calme": true},
+		"absent": {"dure_s": [300, 480], "puis": "signe", "attend_le_calme": true},
+		"signe": {"dure_s": [14, 14], "puis": "vient", "reprise": "bientot"},
+		"vient": {"dure_s": [5, 5], "puis": "ouvre", "reprise": "bientot"},
+		"ouvre": {"dure_s": [4, 4], "puis": "s_en_va", "reprise": "bientot"},
+		"s_en_va": {"dure_s": [4, 4], "puis": "ouvert", "reprise": "ouvert"},
+		"ouvert": {"dure_s": [180, 240], "puis": "ferme", "attend_le_calme": true},
+		"ferme": {"dure_s": [3, 3], "puis": "absent", "reprise": "absent"}
+	}
+}
