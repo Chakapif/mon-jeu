@@ -135,8 +135,8 @@ func jouer(delta: float) -> void:
 		Etape.RETOUR:
 			regarde = _final.sorcier.global_position
 			_arreter()
-			if _final.barriere.visible and _final.barriere._matiere.albedo_color.g > 0.8 and _reagit("explosion %d" % _final._tour):
-				_combat.lancer("blocage")  # elle jaunit une seconde avant d'éclater
+			if _final.barriere.a_parer and _reagit("explosion %d" % _final._tour):
+				_combat.lancer("blocage")  # elle est dorée une seconde avant d'éclater
 		Etape.FIN:
 			_arreter()  # la vue se tourne toute seule vers la scène
 			return

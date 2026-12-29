@@ -39,6 +39,22 @@
 		"eclats_max": 160,
 		"bouffees_max": 70
 	},
+	"barriere": {
+		"_": "La barrière autour du Sorcier pendant son sort. « noir », « violet » et « eclair » : le voile et ses éclairs. « or » et « or_clair » : elle est à parer ; les mêmes que dans effets_zone.json. « eclats » : les pierres qui tournent, « eclats_projetes » : celles qui s'y ajoutent quand elle éclate, et « eclat_taille » leur taille, pour une barrière de 1 m de rayon. « lumiere », « lumiere_or » : ce qu'elle éclaire autour d'elle, jusqu'à « lumiere_m ».",
+		"noir": "#0c0814",
+		"violet": "#6b2ed1",
+		"eclair": "#b36bff",
+		"or": "#f2cf90",
+		"or_clair": "#fff3da",
+		"roche": "#3a383e",
+		"eclats": 66,
+		"eclats_projetes": 150,
+		"eclat_taille": 0.15,
+		"tours_rad_s": 0.4,
+		"lumiere": 1.2,
+		"lumiere_or": 4.0,
+		"lumiere_m": 14.0
+	},
 	"fumee": {
 		"_": "La fumée du portail d'entrée ; sa hauteur et son rayon au pied : « colonne_hauteur » et « colonne_rayon » de ossature.json. « evasement » : tant de fois plus large en haut. « noir » : son cœur. « argent » : son côté éclairé, qui la détache d'un ciel de nuit.",
 		"evasement": 2.2,
