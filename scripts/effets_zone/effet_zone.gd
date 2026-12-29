@@ -829,8 +829,25 @@ func _mesurer_la_zone() -> Dictionary:
 	var nombre := bords.size()
 	bords.resize(BORDS_MAX)
 	longs.resize(BORDS_MAX)
-	return {"nombre": nombre, "bords": bords, "longs": longs, "tour_m": tour,
+	return {"nombre": nombre, "bords": bords, "longs": longs, "tour_m": tour, "disque": _en_disque(_contours),
 		"depart_m": depart if _contours.size() > 0 else 0.0}
+
+
+# Un seul contour, tous ses angles à la même distance du milieu : (x, z, rayon), le rayon
+# étant celui des côtés, un cheveu en dedans des angles. Sinon, un rayon négatif.
+static func _en_disque(contours: Array[PackedVector2Array]) -> Vector3:
+	var non := Vector3(0.0, 0.0, -1.0)
+	if contours.size() != 1 or contours[0].size() < 24:
+		return non
+	var milieu := Vector2.ZERO
+	for point in contours[0]:
+		milieu += point / contours[0].size()
+	var rayon := milieu.distance_to(contours[0][0])
+	for i in contours[0].size():
+		if absf(milieu.distance_to(contours[0][i]) - rayon) > 0.002 * rayon \
+				or absf(contours[0][i].distance_to(contours[0][i - 1]) - TAU * rayon / contours[0].size()) > 0.02 * rayon:
+			return non
+	return Vector3(milieu.x, milieu.y, rayon * cos(PI / contours[0].size()))
 
 
 static func _jusqu_au_contour(contour: PackedVector2Array, point: Vector2) -> float:

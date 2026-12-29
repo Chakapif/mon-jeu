@@ -301,6 +301,8 @@ func _annonces() -> void:
 			"%s : son sol, avec %d sortes de choses qui bougent" % [nom, braise._annonce.size()])
 		if nom == BOSS[0]:
 			_verifier(absf(_reglage(braise, "tour_m") - TAU * 3.0) < 0.05, "rond : contour de %.2f m" % _reglage(braise, "tour_m"))
+			_verifier((_reglage(braise, "disque") as Vector3).distance_to(Vector3(0.0, 0.0, 3.0)) < 0.01,
+				"rond : mesuré d'un seul calcul, au bord exact (%s)" % _reglage(braise, "disque"))
 			braise.suivre(0.4)
 			_verifier(braise._annonce.all(func(noeud: GeometryInstance3D) -> bool:
 				return is_equal_approx(noeud.material_override.get_shader_parameter("part"), 0.4)), "tout avance avec le délai")
@@ -328,6 +330,7 @@ func _annonces() -> void:
 		_verifier(absf(_surface(effet.pieces) - forme[2]) < 0.3, "%s : %.1f m² de sol pour %.1f" % [forme[0], _surface(effet.pieces), forme[2]])
 		_verifier(effet._mesures["depart_m"] <= 2.001 and effet._mesures["depart_m"] > 0.9,
 			"%s : part de celui qui frappe, à %.2f m de lui" % [forme[0], effet._mesures["depart_m"]])
+		_verifier((_reglage(effet, "disque") as Vector3).z < 0.0, "%s : pas un rond, son bord se mesure côté par côté" % forme[0])
 		var dehors := 0.0
 		for piece: Array in effet.pieces:
 			for point: Vector2 in piece[0]:
