@@ -65,6 +65,8 @@ void vertex() {
 	grain = (regarde.y > max(regarde.x, regarde.z) ? ici_m.xz : (regarde.x > regarde.z ? ici_m.zy : ici_m.xy)) * 0.8 + vec2(a, b) * 7.0;
 	au_jour = smoothstep(0.75, 0.9, NORMAL.y);
 	face = CUSTOM0.w;
+	// Tout près de la caméra il s'efface : il serait énorme, et sans grain.
+	grand *= smoothstep(1.5, 3.5, distance(CAMERA_POSITION_WORLD, (MODEL_MATRIX * vec4(va, 1.0)).xyz));
 	mat3 pose = tourner(normalize(vec3(b - 0.5, 0.4 * (a - 0.5), fract(a * 17.7) - 0.5) + vec3(0.001)), angle);
 	VERTEX = pose * VERTEX * grand * smoothstep(0.0, 0.1, leve) + va;
 	NORMAL = pose * NORMAL;
