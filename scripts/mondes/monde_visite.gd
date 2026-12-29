@@ -110,7 +110,7 @@ func repecher(part: float, cause: String) -> void:
 	noter("le héros tombe dans %s : %d PV, remis au bord" % [cause, -perte])
 	OutilsJoueur.poser(_heros, Transform3D(_heros.camera_rig.global_basis.orthonormalized(), _sur))
 	if perte > 0:
-		debug().annoncer_coup(cause)
+		debug().annoncer_attaque("trou", cause)
 		personnage.modifier_pv(-perte)
 
 

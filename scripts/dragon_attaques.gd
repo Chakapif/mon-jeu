@@ -29,6 +29,7 @@ const Arc := preload("res://scripts/arc_de_feu.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
+const CoupsPlafonnes := preload("res://scripts/coups_plafonnes.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/dragon_attaques.json"
 const CHEMIN_TERRAIN := "res://outils/terrain_modifications.json"
@@ -87,6 +88,7 @@ var _vitesse := Vector3.ZERO
 var en_evenement := false    ## la chasse repart vite (voir "depart_chasse")
 var _etait_en_vol := false
 var _rejoint := {}           # le dragon vient vers le joueur avant le premier mur
+var _passages := {}  # feux traversés : voir coups_plafonnes.gd
 var _lac := {}
 
 
@@ -919,10 +921,18 @@ func but_du_mur(point: Vector3) -> Vector3:
 
 # --- Outils -------------------------------------------------------------------
 
+# Avec « coups_plafonnes », une part de la vie seulement ; un feu, à chaque passage.
 func _tuer(imparable := false, attaque := "attaque") -> void:
 	var stats := _joueur.get_node("StatsVitales")
+	var plafonne := CoupsPlafonnes.actif()
+	if plafonne and attaque != "piqué" and not CoupsPlafonnes.nouveau_passage(_passages, attaque, _horloge):
+		return
 	if stats.pv_courants > 0:
 		get_tree().call_group("dragon_combat", "annoncer_attaque", "mur" if imparable else "pique")
+		if plafonne:
+			if CoupsPlafonnes.frapper(_joueur, attaque, "%s du dragon vert" % attaque, imparable):
+				_journal("%s : %d %% de la vie du joueur" % [attaque, roundi(CoupsPlafonnes.part(attaque) * 100.0)])
+			return
 		_joueur.get_node("CombatJoueur").tuer(imparable, "%s du dragon vert" % attaque)
 		if stats.pv_courants > 0:
 			return  # arrêté par le bouclier, ou encaissé par le chevalier

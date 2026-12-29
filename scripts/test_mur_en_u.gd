@@ -344,7 +344,8 @@ func _pose_au_sol() -> void:
 			"posé %.1f s après le piqué, touchable %.1f s" % [au_sol, touchable])
 
 
-## Les flammes du piqué : allumées au décollage, mortelles 1 s après, 8 s.
+## Les flammes du piqué : allumées au décollage, elles brûlent 1 s après, 8 s. Sur la carte
+## d'essai elles prennent une part de la vie (coups_plafonnes), ailleurs toute.
 func _flaque() -> void:
 	for cas in ["sort", "reste"]:
 		await _repartir(_sol(10.0, -60.0))
@@ -366,16 +367,17 @@ func _flaque() -> void:
 			brule_au_sol = brule_au_sol or _a.flaques.any(func(f): return not f.libre())
 			_pas(PAS)
 		var depuis := 0.0
-		while depuis < 3.0 and _pv() > 0:
+		var avant := _pv()
+		while depuis < 3.0 and _pv() >= avant:
 			if cas == "sort" and depuis >= 0.2:
 				ici = _sol(ici.x + 10.0 * PAS, ici.z) if ici.x - centre.x < 9.0 else ici
 				_joueur.global_position = ici
 			_pas(PAS)
 			depuis += PAS
 		if cas == "sort":
-			_verifier(not brule_au_sol and _pv() > 0, "il frappe jusqu'au décollage puis sort : il survit")
+			_verifier(not brule_au_sol and _pv() >= avant, "il frappe jusqu'au décollage puis sort : il survit")
 		else:
-			_verifier(_pv() <= 0 and depuis > 0.8 and depuis < 1.6, "resté dedans : brûlé %.1f s après le décollage" % depuis)
+			_verifier(_pv() < avant and depuis > 0.8 and depuis < 1.6, "resté dedans : brûlé %.1f s après le décollage" % depuis)
 	# Durée et portée, et le coût d'une image avec deux murs et une flaque.
 	await _repartir(_sol(10.0, -60.0))
 	_invulnerable(true)

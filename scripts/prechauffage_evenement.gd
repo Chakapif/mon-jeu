@@ -13,6 +13,7 @@ const Cascades := preload("res://scripts/cascades.gd")
 const Danger := preload("res://scripts/effets_danger.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
+const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const MiseEnScene := preload("res://scripts/mise_en_scene.gd")
 
@@ -124,11 +125,13 @@ func _feu() -> void:
 
 
 func _portails() -> void:
-	for couleur: Color in [Color(0.45, 0.65, 1.0), Color(1.0, 0.35, 0.3)]:
-		var porte := Portail.new()
-		porte.couleur = couleur
+	for sorte: Array in [["vide", Color(0.45, 0.65, 1.0)], ["braise", Color(1.0, 0.35, 0.3)]]:
+		var porte: Portail = PortailCrocs.nouveau(sorte[0])
+		porte.couleur = sorte[1]
 		porte.sons_crepitement = [] as Array[String]
 		add_child(porte)
 		porte.scale = Vector3.ONE * 0.05
 		porte.visible = true
 		porte.set_process(true)
+		if porte is PortailCrocs:
+			porte.poser()

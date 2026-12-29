@@ -4,6 +4,8 @@ extends RefCounted
 
 const TAILLE := 64
 const TAILLE_PROCHE := 104
+## Au-delà, en mètres, un nom d'objet ne s'écrit plus : le signe et la minimap suffisent.
+const NOM_VISIBLE_M := 20.0
 
 
 static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.9) -> void:
@@ -28,6 +30,22 @@ static func poser(sur: Node3D, rarete: String, invitation: String, hauteur := 0.
 	invite.visible = false
 	_regler(invite)
 	signe.add_child(invite)
+
+
+## Écrit [param nom] au-dessus du signe, dans la vraie couleur de sa rareté. Discret :
+## la taille de l'invite, et rien au-delà de NOM_VISIBLE_M.
+static func nommer(sur: Node3D, nom: String, rarete: String) -> void:
+	var signe := sur.get_node("SigneButin") as Label3D
+	var etiquette := Label3D.new()
+	etiquette.name = "Nom"
+	etiquette.text = nom
+	etiquette.font_size = 32
+	etiquette.outline_size = 8
+	etiquette.visibility_range_end = NOM_VISIBLE_M
+	etiquette.modulate = Color(Catalogue.obtenir_rarete(rarete)["couleur"])
+	etiquette.offset = Vector2(0.0, 72.0)
+	_regler(etiquette)
+	signe.add_child(etiquette)
 
 
 # Même taille de près comme de loin, et visible à travers le décor.

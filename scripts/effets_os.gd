@@ -63,6 +63,9 @@ static func faire_voler(ennemi: Node3D) -> void:
 
 func _ready() -> void:
 	add_to_group(GROUPE)
+	# Tout est placé à chaque image, et un rang sert à plusieurs éclats : l'interpolation physique ferait
+	# naître chacun d'eux au centre de la carte ou à la place du précédent.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_eclats = MultiMesh.new()
 	_eclats.transform_format = MultiMesh.TRANSFORM_3D
 	var os := CapsuleMesh.new()

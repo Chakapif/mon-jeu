@@ -10,13 +10,28 @@ const CHEMIN := "res://scripts/bdd/data/gardiens_realistes.json"
 static var _lus := {}
 
 
-## Son entrée dans les données, {} s'il garde son ancien corps.
-static func entree(id: String) -> Dictionary:
+static func _donnees() -> Dictionary:
 	if not Catalogue.systeme_actif("gardiens_realistes"):
 		return {}
 	if _lus.is_empty():
 		_lus = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN))
-	return _lus.get(id, {})
+	return _lus
+
+
+## Son entrée dans les données, {} s'il garde son ancien corps.
+static func entree(id: String) -> Dictionary:
+	return _donnees().get(id, {})
+
+
+## Gardien -> part de la vie que retire son coup sur cette carte. {} : celle de
+## gardiens_iles.json.
+static func parts_des_coups() -> Dictionary:
+	return _donnees().get("degats_part", {})
+
+
+## Part de la vie qu'un coup ne dépasse jamais, armure comptée. INF : pas de plafond.
+static func coup_max() -> float:
+	return _donnees().get("coup_max_part", INF)
 
 
 ## Sa fiche (pnjs.json), avec le nom, le modèle et les gestes de son nouveau corps.

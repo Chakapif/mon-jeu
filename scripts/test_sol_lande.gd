@@ -67,6 +67,9 @@ func _lancer() -> void:
 	_verifier(lande.herbe.is_in_group("pas_un_obstacle"), "la longue-vue regarde à travers l'herbe")
 	_verifier(lande.herbe.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "l'herbe ne fait pas d'ombre")
 	var matiere: ShaderMaterial = lande.herbe.material_override
+	var rangs: PackedVector2Array = lande.herbe.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	_verifier(matiere.get_shader_parameter("allegee") is Vector2 and [0.0, 1.0, 2.0].all(func(k: float) -> bool: return rangs.has(Vector2(k, 0.0))),
+		"une touffe qui s'éloigne perd un rectangle, puis deux")
 	var avant: Vector3 = matiere.get_shader_parameter("oeil")
 	carte.get_node("Player").global_position += Vector3(0.0, 0.0, 12.0)
 	for i in 10:
@@ -76,6 +79,12 @@ func _lancer() -> void:
 	_verifier(carte.scene_file_path == Cartes.CARTES["essai"]["scene"], "le nœud SolLande de la carte d'essai est là")
 	_verifier(sol.material_override.get_shader_parameter("vert_gris") == matiere.get_shader_parameter("vert_gris")
 		and matiere.get_shader_parameter("vert_gris") is Vector3, "au-delà du tapis, le sol a les teintes de l'herbe")
+	var texte := SolLande.SOL.code
+	_verifier(lande.reglages["sol"].keys().all(func(cle: String) -> bool: return RegEx.create_from_string("uniform \\w+ %s\\b" % cle).search(texte) != null),
+		"chaque réglage du sol existe dans son dessin")
+	_verifier(RegEx.create_from_string("texture\\((sol_a|sol_b|terre|roche|relief_a|relief_r)\\b").search(texte) == null,
+		"les images répétées du sol passent toutes par les plaques, qui cassent les carreaux")
+	_verifier(sol.material_override.get_shader_parameter("roche") is Texture2D, "la roche des montagnes vient d'un autre dossier")
 
 	print("\n-- Ni herbe ni touffe là où il n'en faut pas --")
 	var zone: Array = lande.reglages["zone"]
@@ -159,4 +168,6 @@ func _poser_sur_un_monde() -> void:
 		and matiere.get_shader_parameter("zone_relief") == Vector4(-8.0, 8.0, 36.0, 36.0), "l'herbe pousse sur son relief")
 	_verifier(eau.material_override.shader == SolLande.EAU and eau.material_override.get_shader_parameter("par_couleur") == true,
 		"l'eau lit la profondeur et le courant dans son maillage")
+	root.remove_child(monde)
+	_verifier(terrain.habit == terrain.matiere and eau.material_override == null, "la carte s'en va : le sol et l'eau rendent leur matière")
 	monde.free()

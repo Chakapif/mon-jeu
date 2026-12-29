@@ -424,6 +424,11 @@ python3 outils/lire_partie.py combat <partie.log ou dossier>            # le ré
 python3 outils/lire_partie.py combat <partie.log ou dossier> --lignes   # chaque coup
 ```
 
+Un script qui blesse le héros sans dire qui et avec quoi fait échouer
+`scripts/test_coups_nommes.gd` : il lit tous les scripts, même ajoutés plus tard. Il faut
+`annoncer_attaque` juste avant, dans la même fonction, et le nom de l'auteur en dernier
+argument de `recevoir_degats`, `recevoir_part_de_vie` ou `tuer` (l'écran de fin le cite).
+
 Test : `scripts/test_journal_combat.gd`.
 
 ### Les sorts, dans le même fichier
@@ -554,11 +559,25 @@ Avec un second argument `true`, Échap n'envoie rien, comme pour la longue-vue.
 Fermé, les dernières lignes s'affichent 8 s. Ouvert, la molette fait défiler
 l'onglet sans zoomer ; fermé, sur une ligne affichée, elle le rouvre.
 
+Système `chat_lisible` (carte d'essai seulement, tailles dans `chat_lisible.json`) : le
+chat a une hauteur fixe et ne sort jamais de l'écran. Fermé, un long message se coupe à
+trois lignes ; Entrée, la molette dessus ou `Page haut` le rouvrent à son début. `Page
+haut` et `Page bas` font défiler, même longue-vue en main : le curseur est alors caché, et
+la molette reste au zoom. `/aide` montre cinq familles et laisse le chat ouvert, `/aide
+combats` donne une ligne par commande, avec un exemple ; un clic l'écrit dans la ligne.
+Une commande dont le système est éteint l'allume, recharge la carte (partie et `/immortel`
+gardés), puis part : `/plateforme foudre`, `/lieu sorcier`. Celle d'une autre carte ne
+s'affiche pas ; tapée, elle dit ce qui la remplace ici. Une petite faute de frappe est
+comprise (`/platforme`), une plus grosse propose la commande la plus proche. Code : `scripts/aide_commandes.gd`.
+Test : `scripts/test_chat_lisible.gd`. Au journal de partie : `[terminal] défilement` et
+`[terminal] commande cliquée`, `[terminal] système « x » allumé pour /y`.
+
 `/kill` tue la cible choisie ; sans cible, tous les ennemis à 30 m (`kill_rayon_m`
 dans `essai/reglages.json` ; 0 sur la carte de jeu : éteint). Le coup passe par le chemin normal : butin, expérience,
 quêtes et vagues suivent. Le dragon volant descend seulement à son palier de vie,
 le boss au repos ne meurt que si on l'a pris pour cible, et jamais pendant la
-scène du sorcier ni en se relevant.
+scène du sorcier ni en se relevant. Quand quelqu'un reste debout, la réponse dit pourquoi
+et quand recommencer : « Géant (il entre en scène, à refaire dans 2 s) ».
 
 `/immortel` sert à essayer un boss sans mourir ; la même commande l'éteint. Les
 coups comptent (vie, bruit, geste, étourdissement) mais la vie s'arrête à 1 : rien
@@ -636,7 +655,8 @@ Test : `scripts/test_liste_a_tester.gd`.
 
 Ajouter une commande, sans toucher au terminal :
 `Commandes.ajouter("nom", "phrase d'aide", func(arguments): return "résultat")`
-(`scripts/commandes_terminal.gd`). Avec une fiche en plus, ses paramètres sont vérifiés
+(`scripts/commandes_terminal.gd`), puis sa famille et son exemple dans
+`chat_lisible.json` (sinon `/aide` la range dans « autres »). Avec une fiche en plus, ses paramètres sont vérifiés
 et l'assistant peut s'en servir mieux : voir le haut de ce fichier.
 
 ### La porte de l'assistant

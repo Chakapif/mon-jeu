@@ -1,0 +1,21 @@
+{
+	"id": "gardiens_des_le_pont",
+	"nom": "Gardiens des îles : le portail s'ouvre dès le pont",
+	"description": "Le portail d'une île s'ouvre quand le héros pose le pied sur l'escalier ou le pont qui y mène, et non plus sur l'île. Le monstre est déjà là, ou presque, quand il arrive. S'il fait demi-tour, le monstre l'attend.",
+	"ou": "Sur l'escalier et les ponts des îles volantes.",
+	"lieu": null,
+	"comment": "Monter l'escalier des îles, battre le monstre, puis avancer sur le pont suivant.",
+	"trace": "\\[gardiens\\] île \\d+ : le portail s'ouvre",
+	"reglages": [
+		{
+			"nom": "Arrivée du monstre (s)",
+			"fichier": "scripts/bdd/data/gardiens_iles.json",
+			"cle": "arrivee_s"
+		}
+	],
+	"etat": "jouable",
+	"issue": 126,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"gardiens_des_le_pont\" dans scripts/bdd/data/systemes_reserves.json et mettre \"gardiens_des_le_pont\": true dans scripts/bdd/data/systemes.json (il faut aussi \"gardiens_iles\").",
+	"noeud": "",
+	"systeme": "gardiens_des_le_pont"
+}

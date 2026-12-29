@@ -2,18 +2,20 @@ extends Fantome
 ## =============================================================================
 ## fantome_eau.gd — Le fantôme du Kraken, avec le Sorcier : la tentacule
 ## =============================================================================
-## La seule attaque apprise sur sa plateforme : une tentacule se dresse, une bande
-## rouge suit le joueur, se fixe « verrou_s » avant le coup, et la tentacule s'y
-## abat. On en sort au dash, ou d'un pas de côté.
+## La seule attaque apprise sur sa plateforme : une tentacule se dresse, le sol givre et
+## se fend dans la bande où elle va s'abattre, avec un liseré de braise au bord exact
+## (matière « kraken » de scripts/effets_zone/). La bande suit le joueur, puis se fixe
+## « verrou_s » avant le coup. On en sort au dash, ou d'un pas de côté.
 
 const Kraken := preload("res://scripts/boss_final/eau/kraken.gd")
-const ROUGE := Color(1.0, 0.15, 0.1)
+const Annonce := preload("res://scripts/effets_zone/annonce.gd")
+const ANNONCE := preload("res://scenes/effets_zone/annonce.tscn")
 const HAUTEUR_TOUCHEE := 3.0  # un saut n'évite rien
 
 var _fiche: Dictionary
 var _bras: Node3D
-var _bande: MeshInstance3D
-var _matiere: StandardMaterial3D
+var _bande := Transform3D.IDENTITY  # au milieu de la zone, la longueur le long de Z
+var _zone: Annonce
 var _coup: Tween  # la tentacule qui s'abat
 
 
@@ -23,38 +25,46 @@ func _ready() -> void:
 	_bras = Kraken.modele(Kraken.TENTACULE, float(_fiche["hauteur_m"]))
 	_bras.top_level = true
 	var spectre := StandardMaterial3D.new()
-	spectre.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Une chair d'eau noire, éclairée, et sa lueur sur les bords : un aplat bleu n'a pas de relief.
 	spectre.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	spectre.albedo_color = Color(0.45, 0.9, 1.0, 0.45)
+	spectre.albedo_color = Color(0.10, 0.22, 0.26, 0.72)
+	spectre.roughness = 0.25
+	spectre.rim_enabled = true
+	spectre.rim = 1.0
+	spectre.rim_tint = 0.2
+	spectre.emission_enabled = true
+	spectre.emission = Color(0.05, 0.16, 0.20)
 	for maille: MeshInstance3D in _bras.find_children("*", "MeshInstance3D", true, false):
 		maille.material_override = spectre
 	add_child(_bras)
-	_matiere = StandardMaterial3D.new()
-	_matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_matiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var dalle := BoxMesh.new()
-	dalle.size = Vector3(float(_fiche["largeur_m"]), 0.06, float(_fiche["longueur_m"]))
-	dalle.material = _matiere
-	_bande = MeshInstance3D.new()
-	_bande.mesh = dalle
-	_bande.top_level = true
-	_bande.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_bande)
-	_montrer(false)
+	_bras.visible = false
 
 
 ## Vrai si [param point] (monde) est sous la tentacule.
 func sous_la_tentacule(point: Vector3) -> bool:
-	var ici := _bande.global_transform.affine_inverse() * point
+	var ici := _bande.affine_inverse() * point
 	return absf(ici.x) <= float(_fiche["largeur_m"]) / 2.0 \
 		and absf(ici.z) <= float(_fiche["longueur_m"]) / 2.0 and absf(ici.y) <= HAUTEUR_TOUCHEE
 
 
 func _annoncer(joueur: Node3D) -> void:
-	_montrer(true)
+	_bras.visible = true
 	_viser(joueur)
 	_bras.reset_physics_interpolation()
-	_bande.reset_physics_interpolation()
+	_zone = ANNONCE.instantiate()
+	_zone.boss = "kraken"
+	_zone.geste = "esquiver"
+	_zone.top_level = true
+	add_child(_zone)
+	var long := float(_fiche["longueur_m"])
+	var zone := Annonce.bande(Vector3.BACK * -long / 2.0, Vector3.BACK, float(_fiche["largeur_m"]), long)
+	_zone.annoncer(_bande, zone[0], zone[1], _bras.global_position)
+	get_node("/root/Debug").noter_attaque(self, "tentacule", _duree_annonce() + float(_fiche["balayage_s"]))
+
+
+# La même qu'attaquer(), qui ne la fixe qu'après l'annonce.
+func _duree_annonce() -> float:
+	return annonce_s if annonce_s > 0.0 else float(ReglagesBossFinal.lire("commun")["fantome"]["annonce_s"])
 
 
 # La bande est centrée sur le joueur, la tentacule plantée à son bout, du côté du
@@ -63,8 +73,7 @@ func _viser(joueur: Node3D) -> void:
 	var vers := joueur.global_position - global_position
 	vers.y = 0.0
 	vers = vers.normalized() if vers.length() > 0.5 else Vector3.FORWARD
-	_bande.global_transform = Transform3D(Basis.looking_at(-vers),
-		joueur.global_position + Vector3.UP * 0.08)
+	_bande = Transform3D(Basis.looking_at(-vers), joueur.global_position)
 	_bras.global_transform = Transform3D(Basis.looking_at(-vers),
 		joueur.global_position - vers * float(_fiche["longueur_m"]) / 2.0)
 
@@ -75,8 +84,9 @@ func _physics_process(delta: float) -> void:
 		if _attente > verrou:
 			_viser(cible)
 			_bras.rotate_object_local(Vector3.BACK, sin(_attente * 5.0) * 0.12)
-		_matiere.albedo_color = Color(ROUGE, 0.25 if _attente > verrou \
-			else lerpf(0.65, 0.3, _attente / verrou))
+		if is_instance_valid(_zone):
+			_zone.global_transform = _bande
+			_zone.suivre(clampf(1.0 - _attente / _duree_annonce(), 0.0, 1.0))
 	super(delta)
 
 
@@ -84,14 +94,19 @@ func _frapper(_joueur: Node3D) -> void:
 	var duree := float(_fiche["balayage_s"])
 	_coup = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_coup.tween_property(_bras, "rotation:x", _bras.rotation.x + PI / 2.0, 0.15)
+	if is_instance_valid(_zone):
+		_zone.frapper()
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if sous_la_tentacule(joueur.global_position):
+			get_node("/root/Debug").noter_touche(self, "tentacule")
 			Punitions.pour(self).appliquer(joueur, "eau", "fantome_kraken")
 	await get_tree().create_timer(duree, false, true).timeout
 
 
 func _effacer() -> void:
-	_montrer(false)
+	_bras.visible = false
+	if is_instance_valid(_zone) and _zone.age < 0.0:
+		_zone.annuler()
 
 
 # Une tentacule de 5 m, debout.
@@ -100,8 +115,3 @@ func _silhouette() -> Node3D:
 		_coup.kill()
 	_bras.scale = Vector3.ONE * 5.0 / float(_fiche["hauteur_m"])
 	return _bras
-
-
-func _montrer(oui: bool) -> void:
-	_bras.visible = oui
-	_bande.visible = oui

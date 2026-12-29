@@ -554,7 +554,7 @@ func _bousculer(cible: Node3D, direction: Vector3) -> void:
 	if debug.has_method("annoncer_attaque"):
 		debug.annoncer_attaque(self, "charge")
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
-	combat.recevoir_degats(roundi(maximum * float(fiche["degats_part"]) * force))
+	combat.recevoir_degats(roundi(maximum * float(fiche["degats_part"]) * force), false, personnage.obtenir_nom())
 
 
 func _a_touche_un_heros() -> bool:

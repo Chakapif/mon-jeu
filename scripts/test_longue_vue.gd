@@ -173,6 +173,28 @@ func _droit(enfonce: bool, ou := Vector2(640, 300)) -> void:
 	Input.flush_buffered_events()
 
 
+# Tient « sauter » jusqu'au décollage. Un appui bref n'est qu'un saut.
+func _s_envoler() -> void:
+	_touche(KEY_SPACE)
+	Input.action_press("sauter")
+	await _physique(ceili(float(_reglages_vol()["appui_envol"]) * Engine.physics_ticks_per_second) + 3)
+	Input.action_release("sauter")
+	await _physique(1)
+
+
+func _reglages_vol() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://scripts/bdd/data/longue_vue.json"))
+
+
+# Tient le clic droit jusqu'à la visée. Un clic bref est rendu au jeu.
+func _tenir_le_droit(ou := Vector2(640, 300)) -> void:
+	_droit(true, ou)
+	for i in 120:
+		await process_frame
+		if _vue.est_ouverte():
+			return
+
+
 # Vise au grossissement demandé, et attend que la caméra soit arrivée.
 func _viser(crans := 0.0) -> void:
 	_vue._cran = crans
@@ -339,8 +361,9 @@ func _tester_en_main() -> void:
 	if _arme() == "":
 		_donner(_donnees, "epee")
 	var avant := _arme()
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	_droit(true)
+	await _images(30)
 	_verifier(not _vol.actif() and not _vue.est_ouverte() and not _vol._touches.is_visible_in_tree(),
 		"arme en main : ni vol ni visée, pas de touches affichées")
 	_droit(false)
@@ -469,6 +492,7 @@ func _tester_mouvement() -> void:
 	var debut := Time.get_ticks_usec()
 	_vue._cran = _vue.reglages["crans_au_depart"]
 	_droit(true)
+	_vue.ouvrir()  # sans l'attente du clic tenu, pour la voir partir
 	print("        ouverture en %.1f ms" % [(Time.get_ticks_usec() - debut) / 1000.0])
 	var ecart: float = _vue.camera.global_position.distance_to(jeu.get_global_transform_interpolated().origin)
 	_verifier(_vue.est_ouverte() and root.get_camera_3d() == _vue.camera and ecart < 0.01
@@ -506,20 +530,19 @@ func _tester_mouvement() -> void:
 		and absf(rig.pitch_pivot.rotation.x - regard.y) < 0.001 and _curseur_cache(),
 		"retour à la vue du jeu, tournée vers ce qu'on visait")
 	_verifier(_souris_du_jeu.changements == changements, "le curseur n'a pas clignoté en chemin")
-	_droit(true)
-	await _images()
+	await _tenir_le_droit()
 	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, 9)), "le zoom choisi est gardé : ×%.1f" % _vue.zoom())
 	for i in 20:
 		_clic(MOUSE_BUTTON_WHEEL_DOWN)
 	await _lacher()
-	_droit(true)
-	await _images()
+	await _tenir_le_droit()
 	_verifier(is_equal_approx(_vue.zoom(), pow(1.2, -11)) and _valide()
 		and _vue._pose.origin.distance_to(_vue._pivot) > _vue._recul, "en vue reculée aussi : ×%.2f" % _vue.zoom())
 	# Un nouvel appui pendant que la vue revient.
 	_droit(false)
 	await _images()
 	_droit(true)
+	_vue.ouvrir()
 	await _images()
 	_verifier(_vue.est_ouverte() and _vue._jeu == jeu, "viser de nouveau avant la fin du retour")
 	_touche(KEY_ESCAPE)
@@ -531,14 +554,20 @@ func _tester_mouvement() -> void:
 	await _lacher()
 
 
-# Le même clic droit bref : longue-vue en main, puis arme en main.
+# Le même clic droit : tenu, longue-vue en main ; bref, longue-vue puis arme en main.
 func _tester_clic_droit() -> void:
 	var coffre: Node3D = _carte.get_node("Essais/CoffrePersonnel")
 	var ciblage: Node = _joueur.get_node("Ciblage")
 	await _placer_le_joueur(coffre.global_position + Vector3(0.0, 0.3, 1.6))
 	await _regarder_en_jeu(coffre)
+	await _tenir_le_droit()
+	await _lacher()
+	_verifier(not coffre.fenetre.est_ouverte(), "clic droit tenu devant le coffre, longue-vue en main : on vise, il reste fermé")
+	await _regarder_en_jeu(coffre)
 	await _clic_droit_bref(_a_l_ecran(coffre.global_position + Vector3.UP * 0.4))
-	_verifier(_vue_ouverte_au_clic and not coffre.fenetre.est_ouverte(), "clic droit sur le coffre, longue-vue en main : on vise, il reste fermé")
+	_verifier(not _vue_ouverte_au_clic and coffre.fenetre.est_ouverte(), "clic droit bref : on ne vise pas, le coffre au centre de l'écran s'ouvre")
+	coffre.fenetre.fermer()
+	await _images()
 	_utiliser()
 	await _images()
 	await _clic_droit_bref(_a_l_ecran(coffre.global_position + Vector3.UP * 0.4))
@@ -561,13 +590,18 @@ func _tester_clic_droit() -> void:
 		_utiliser()
 		await _regarder_en_jeu(squelette)
 		ciblage.perdre()
+		if main == "longue-vue":
+			await _tenir_le_droit()
+			_verifier(_vue.est_ouverte() and ciblage.cible_actuelle() == null, "clic droit tenu, longue-vue en main : on vise, rien n'est ciblé")
+			await _lacher()
+			await _regarder_en_jeu(squelette)
 		await _clic_droit_bref(_a_l_ecran(squelette.global_position + Vector3.UP * 1.0))
 		if main == "longue-vue":
-			# Deux contrôles : il échoue parfois sans qu'on sache lequel manque (#407).
-			_verifier(_vue_ouverte_au_clic, "clic droit sur un squelette, longue-vue en main : on vise"
-				+ ("" if _vue_ouverte_au_clic else " (%s)" % _etat_au_clic))
+			# Deux contrôles : l'ancien échouait parfois sans qu'on sache lequel manque (#407).
+			_verifier(not _vue_ouverte_au_clic, "clic droit bref, longue-vue en main : on ne vise pas"
+				+ (" (%s)" % _etat_au_clic if _vue_ouverte_au_clic else ""))
 			var cible: Node3D = ciblage.cible_actuelle()
-			_verifier(cible == null, "et il n'est pas ciblé" + ("" if cible == null else " (%s ; %s)" % [cible, _etat_au_clic]))
+			_verifier(cible == squelette, "et le squelette au centre est ciblé" + ("" if cible == squelette else " (%s ; %s)" % [cible, _etat_au_clic]))
 		else:
 			_verifier(not _vue_ouverte_au_clic and ciblage.cible_actuelle() == squelette, "témoin : arme en main, le même clic le cible")
 	ciblage.perdre()
@@ -627,8 +661,8 @@ func _tester_canon() -> void:
 	canon.entrer()
 	await _images()
 	_droit(true)
-	_touche(KEY_SPACE)
-	await _images()
+	await _s_envoler()
+	await _images(30)
 	_verifier(canon.occupe and not _vue.est_ouverte() and not _vol.actif() and not _joueur.camera_rig.vue_libre,
 		"dans le canon : ni visée, ni vol")
 	_vue.ouvrir()
@@ -640,11 +674,11 @@ func _tester_canon() -> void:
 	canon.tirer()
 	_verifier(not canon.occupe and _joueur.get_node("VolPlane").actif(), "témoin : le canon l'a tiré")
 	await _physique(20)
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	var haut := _joueur.global_position.y
 	await _physique(60)
 	_verifier(_vol.actif() and not _joueur.get_node("VolPlane").actif() and absf(_joueur.global_position.y - haut) < 0.5,
-		"Espace pendant le vol du canon : elle prend le relais")
+		"Espace tenu pendant le vol du canon : elle prend le relais")
 	await _placer_le_joueur(ICI + Vector3.UP * 5.0)
 	_utiliser()
 	await _attendre_le_sol()
@@ -661,7 +695,16 @@ func _tester_vol() -> void:
 	var couches := [_joueur.collision_layer, _joueur.collision_mask, _joueur.motion_mode]
 	var depart := _joueur.global_position
 	_touche(KEY_SPACE)
-	_verifier(_vol.actif(), "Espace : il s'envole")
+	Input.action_press("sauter")
+	await _physique(5)
+	Input.action_release("sauter")
+	await _physique(3)
+	_verifier(not _vol.actif() and _joueur.global_position.y > depart.y + 0.2, "Espace bref : il saute, comme avec une arme")
+	await _physique(90)
+	_verifier(_joueur.is_on_floor() and not _vol.actif(), "et retombe sur ses pieds")
+	await _s_envoler()
+	_verifier(_vol.actif() and _vol.point_de_depart.distance_to(depart) < 0.1, "Espace tenu : il s'envole")
+	depart = _joueur.global_position
 	_verifier_place_des_touches("en vol")
 	await _physique(60)
 	_verifier(_joueur.global_position.distance_to(depart) < 0.01, "sans rien toucher, il reste en l'air")
@@ -711,10 +754,10 @@ func _tester_vol() -> void:
 		and not _combat.intouchable and _combat.est_vivant() and _joueur.camera_rig.pitch_min_deg == -60.0
 		and _joueur.camera_rig.pitch_max_deg == 20.0 and _joueur.get_node("VolPlane").is_physics_processing(),
 		"tout est remis après le vol")
-	_touche(KEY_SPACE)
-	_verifier(not _vol.actif(), "sans la longue-vue, Espace ne fait plus voler")
+	await _s_envoler()
+	_verifier(not _vol.actif(), "sans la longue-vue, Espace tenu ne fait plus voler")
 	_utiliser()
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(ICI + Vector3.UP * 4.0)
 	Input.action_press("marcher")
 	await _physique(60)
@@ -733,7 +776,7 @@ func _attendre_le_sol() -> void:
 func _tester_vol_decor() -> void:
 	# À travers un mur du château, puis lâché dedans.
 	var mur: Node3D = _carte.get_node("Chateau/Mur_Nord_1")
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(mur.global_position + Vector3(0.0, 1.0, 8.0))
 	_joueur.cap = PI  # vers -Z, face au mur
 	Input.action_press("avancer")
@@ -745,7 +788,7 @@ func _tester_vol_decor() -> void:
 	await _physique(120)
 	Input.action_release("marcher")
 	_verifier(absf(_joueur.global_position.y - _sol_sous(ICI)) < 0.3, "le terrain, lui, l'arrête")
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(mur.global_position + Vector3(0.0, 1.0, 0.0))
 	_utiliser()
 	await _attendre_le_sol()
@@ -760,7 +803,7 @@ func _tester_vol_decor() -> void:
 	_utiliser()
 	await _placer_le_joueur(ICI)
 	var depart := _joueur.global_position
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(Vector3(900.0, 50.0, 0.0))
 	_utiliser()
 	await _attendre_le_sol()
@@ -788,7 +831,7 @@ func _tester_ennemis() -> void:
 		if ennemi != null and ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE]:
 			break
 	_verifier(ennemi.etat in [ennemi.Etat.POURSUITE, ennemi.Etat.ATTAQUE], "témoin : il attaque un joueur à pied")
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	var pv: int = _joueur.get_node("StatsVitales").pv_courants
 	await _physique(5)
 	_verifier(ennemi.etat in [ennemi.Etat.RETOUR, ennemi.Etat.REPOS], "le joueur s'envole, il renonce")
@@ -1117,7 +1160,7 @@ func _tester_retour() -> void:
 	_verifier(_joueur.global_position.distance_to(avant["position"]) > 1.0,
 		"le joueur marche de nouveau (%s)" % (_joueur.global_position - avant["position"]))
 	# Pendant le vol : la visée le suspend, puis il reprend.
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	await _placer_le_joueur(ICI + Vector3.UP * 30.0)
 	var ici := _joueur.global_position
 	await _viser()
@@ -1297,7 +1340,7 @@ func _tester_sauvegarde() -> void:
 	_utiliser()
 	await _placer_le_joueur(ICI)
 	var depart := _joueur.global_position
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	_joueur.global_position = ICI + Vector3.UP * 200.0
 	sauvegarde.actif = true
 	sauvegarde._corps = _joueur
@@ -1316,7 +1359,7 @@ func _tester_sauvegarde() -> void:
 	await _ouvrir("essai")
 	_verifier(_exemplaires() == 1 and _arme() == OBJET and _vol.tenue and _combat.longue_vue_en_main,
 		"carte rechargée : une seule, toujours en main")
-	_touche(KEY_SPACE)
+	await _s_envoler()
 	_verifier(_vol.actif(), "et elle fait voler")
 	for fichier in [CHEMIN, CHEMIN + ".precedent", CARNET]:
 		DirAccess.remove_absolute(fichier)

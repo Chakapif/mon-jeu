@@ -293,7 +293,7 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Les fi
 
 ## 29. Le gobelin voleur
 
-- **En jeu** : pendant une vague, un gobelin guette le héros, vole l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Le tuer rend l'objet. S'il s'échappe, l'objet se rachète à moitié prix chez Gaspard.
+- **En jeu** : pendant une vague, un gobelin guette le héros, vole l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Tué, on reprend l'objet sur son corps. S'il s'échappe, l'objet se rachète à moitié prix chez Gaspard.
 - **Ce qu'il ne prend pas** : un objet verrouillé par le cadenas, porté sur soi, de quête, ou l'or.
 - **Déjà à essayer** sur la carte d'essai ([fiche](./CARTE_D_ESSAI.md), [#453](https://github.com/Chakapif/mon-jeu/issues/453)).
 - **État** : en essai

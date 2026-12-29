@@ -13,7 +13,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Attaque 1 en zone (test) | jouable |
 | L'arme frappe seule | jouable |
 | Barre d'objets | jouable |
-| Boule de feu et foudre réalistes | jouable |
+| Sorts du héros, réalistes | jouable |
 | Couper du bois à la hache | jouable |
 | Boss : le dragon Cethiel | jouable |
 | Boss final : le Sorcier dans le Néant | en préparation |
@@ -24,12 +24,15 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Caméra : dos à un mur, elle passe au-dessus | jouable |
 | Canon de la tour de guet | jouable |
 | Cascades | jouable |
+| Chat qui défile et aide par familles | jouable |
 | Le château se casse et se répare | en préparation |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
+| Le dragon volant mort tombe par terre | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
+| Le clic droit va à ce qui est sous le curseur | jouable |
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
@@ -39,6 +42,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
+| Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
 | Dégâts de chute | jouable |
 | Dégâts reçus, sur la barre de vie | pris dans le jeu |
@@ -63,6 +67,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Étoiles rondes | jouable |
 | Étourdi, sans étoiles | jouable |
 | Sorts de l'arbre : frapper au bon moment | jouable |
+| Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
 | Un géant au hasard dans les vagues | jouable |
@@ -90,6 +95,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Mise à mort | jouable |
 | Mort du héros | jouable |
 | Murs qui se cassent | jouable |
+| Nager moins vite | jouable |
 | Haute lande froide | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
@@ -101,7 +107,9 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Feux hors de vue éteints | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
+| Un vrai planeur, tenu à deux mains | jouable |
 | Le plongeon | jouable |
+| Portails entre des crocs de pierre | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
@@ -112,7 +120,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Les vagues dures rapportent plus | jouable |
 | Reflets sur le métal | jouable |
 | Une seule règle pour les dégâts | jouable |
-| Le retour du sorcier | en préparation |
+| Le retour du sorcier | jouable |
 | Le rocher qui roule | jouable |
 | Le sorcier des portails est le roi déchu | jouable |
 | Sol gris et herbe sèche | jouable |
@@ -240,14 +248,14 @@ Six cases au-dessus des sorts, remplies depuis le sac, pour utiliser un objet sa
 - **Comment l'essayer** : Ouvrir le sac (B), glisser une potion sur une case, puis Alt + 1 à 6.
 - **Pour le mettre dans le jeu** : Mettre "barre_objets": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
-## Boule de feu et foudre réalistes
+## Sorts du héros, réalistes
 
 **État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
 
-Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.
+Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec une onde au sol qui s'arrête au bord exact de la zone de dégâts. La foudre tire un éclair ramifié, différent à chaque coup, sans clignoter. Un corps touché par le feu brûle, noircit et fume. La charge laboure la terre, la téléportation laisse une forme de givre, le bouclier magique est une coque de glace qui se fêle, le soin fait pousser l'herbe. Le tourbillon emporte l'herbe et la poussière jusqu'au bord de sa portée, le coup brutal fend le sol, la flèche explosive saute comme une grenade, et une flèche perdue reste plantée. Les sons ne changent pas. Dégâts, portée, mana et recharge ne changent pas.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
+- **Comment l'essayer** : Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Pour les autres : charge, téléportation, bouclier magique, soin, tourbillon, coup brutal et flèche explosive, dans l'arbre de talents. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.
 - **Pour le mettre dans le jeu** : Mettre "beaux_sorts": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. Pour l'allumer sur une seule autre carte : ajouter le nom de cette carte à cette ligne.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -287,7 +295,7 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; il tue en un coup. À la manche 10, le sorcier s'en mêle.
+Un dragon neutre qui se promène autour du lac. Blessé, il étourdit, souffle du feu et charge ; une grosse erreur coûte 25 % de la vie, une petite 15 %. À la manche 10, le sorcier s'en mêle.
 
 - **Où** : Autour du lac, au nord-ouest du château (crâne sur les cartes).
 - **Comment l'essayer** : Clic gauche sur le dragon pour le désigner sans l'attaquer ; clic droit, ou touches 1 à 6, pour l'attaquer. Clic droit sur le corps pour le fouiller.
@@ -443,6 +451,23 @@ De l'eau tombe de trois îles dans le lac et la rivière, avec écume, brume et 
 |---|---|---|---|
 | Volume du bruit (dB) | -2 | -2 | `scripts/bdd/data/sons.json` |
 
+## Chat qui défile et aide par familles
+
+**État** : jouable (suivi : [#251](https://github.com/Chakapif/mon-jeu/issues/251))
+
+Le chat garde la même hauteur et ne sort plus de l'écran. Fermé, un long message se replie à trois lignes. /aide montre cinq familles ; /aide combats donne une ligne par commande, avec un exemple qu'on clique pour l'écrire. Une commande dont le système est éteint, comme /plateforme foudre, l'allume, recharge la carte et part toute seule. Une petite faute de frappe est comprise. Ce qui n'existe pas sur cette carte ne s'affiche pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Entrée, puis /aide. Cliquer sur une famille, Entrée, puis cliquer sur une commande. Molette, Page haut et Page bas pour défiler. Chat fermé, Page haut rouvre le dernier message, même avec la longue-vue en main.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chat_lisible » de scripts/bdd/data/systemes_reserves.json, puis mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur du chat (pixels, fenêtre de 720 de haut) | 502 | 502 | `scripts/bdd/data/chat_lisible.json` |
+| Hauteur du chat ouvert | 340 | 340 | `scripts/bdd/data/chat_lisible.json` |
+| Hauteur des messages, chat fermé | 220 | 220 | `scripts/bdd/data/chat_lisible.json` |
+| Lignes montrées d'un long message, chat fermé | 3 | 3 | `scripts/bdd/data/chat_lisible.json` |
+
 ## Le château se casse et se répare
 
 **État** : en préparation (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
@@ -495,6 +520,20 @@ Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs
 | Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
 | Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
 
+## Le dragon volant mort tombe par terre
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Vaincu pendant que le héros volait, le dragon volant finissait sur le toit d'une tour. Il tombe maintenant sur le terrain dégagé le plus proche, là où on peut aller fouiller son corps à pied.
+
+- **Où** : Partout où le dragon volant peut mourir, surtout au-dessus des îles.
+- **Comment l'essayer** : /vague 10, puis le vaincre en vol au-dessus des îles : son corps finit au sol, jamais sur une île, une tour ou dans le lac.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chute_au_sol » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place cherchée au sol (m) | { "degage_m": [9.0, 6.0, 4.0], "denivele_m": 3.0, "pas_m": 4.0, "loin_max_m": 60.0, "ciel_m": 70.0, "a_pied_m": 3.0, "chemins_max": 20.0 } | { "degage_m": [9.0, 6.0, 4.0], "denivele_m": 3.0, "pas_m": 4.0, "loin_max_m": 60.0, "ciel_m": 70.0, "a_pied_m": 3.0, "chemins_max": 20.0 } | `scripts/bdd/data/dragon_combat.json` |
+
 ## Cibler avec Tab
 
 **État** : jouable (suivi : [#137](https://github.com/Chakapif/mon-jeu/issues/137))
@@ -533,6 +572,21 @@ L'espace à la place du ciel bleu : étoiles, Voie lactée, nébuleuse, une géa
 |---|---|---|---|
 | Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
 | Force de la nébuleuse | 0.55 | 0.55 | `scripts/bdd/data/ambiance.json` |
+
+## Le clic droit va à ce qui est sous le curseur
+
+**État** : jouable (suivi : [#64](https://github.com/Chakapif/mon-jeu/issues/64))
+
+Un clic droit bref sert d'abord au personnage sous le curseur, puis au coffre, à la porte ou à l'arbre à portée, puis à l'ennemi ; le corps à fouiller vient en dernier, et seulement s'il est visé ou tout près du curseur. En combat, l'ennemi passe avant le coffre, la porte et l'arbre. Maëlle répond au premier clic, même juste après un combat. Un même message ne s'empile plus.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Finir la quête de Maëlle, tirer une flèche, puis cliquer sur elle aussitôt : elle répond. Cliquer à côté d'un corps, puis dessus.
+- **Pour le mettre dans le jeu** : Mettre "clic_ce_qui_est_vise": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Fouille : écart permis autour d'un corps à portée (pixels) | 120 | 120 | `scripts/bdd/data/butin.json` |
+| Fouille : écart permis autour d'un corps trop loin (pixels) | 45 | 45 | `scripts/bdd/data/butin.json` |
 
 ## Cibler au clic gauche
 
@@ -682,6 +736,21 @@ Il reste 60 points de vie à l'ennemi et le coup en vaut 135 : on lit 135, pas 6
 - **Où** : Partout sur la carte d'essai. Ailleurs, on lit la vie qui restait.
 - **Comment l'essayer** : Tuer un squelette d'un seul coup : le nombre dépasse sa vie. Dans le journal de partie, la ligne [chiffres] donne le plus gros.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coup_mortel_entier » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+## Les deux dragons ne tuent plus d'un coup
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Le souffle, la charge et les météorites de Cethiel, le piqué, le mur de feu et les flammes du dragon volant prenaient toute la vie d'un coup. Ils prennent maintenant 25 % de la vie pour une grosse erreur, 15 % pour une petite, quels que soient le niveau et l'armure.
+
+- **Où** : Contre Cethiel et le dragon volant, au bord du lac et sur les îles.
+- **Comment l'essayer** : /vague 10, aller au lac, et rester une fois dans le souffle ou sous le piqué.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « coups_plafonnes » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Ce que coûte chaque attaque | { "souffle": "majeure", "charge": "majeure", "météorite": "mineure", "piqué": "majeure", "mur de feu": "mineure", "flammes du piqué": "mineure" } | { "souffle": "majeure", "charge": "majeure", "météorite": "mineure", "piqué": "majeure", "mur de feu": "mineure", "flammes du piqué": "mineure" } | `scripts/bdd/data/coups_plafonnes.json` |
+| Rester dans le feu : un coup toutes les (s) | 1.5 | 1.5 | `scripts/bdd/data/coups_plafonnes.json` |
 
 ## Pointeur de la souris
 
@@ -1085,6 +1154,20 @@ Quatre sorts à apprendre dans l'arbre de talents. Chevalier : le tourbillon, qu
 | Rayon de l'explosion (m) | 4 | 4 | `scripts/bdd/data/capacites.json` |
 | Recul de l'explosion (m) | 3 | 3 | `scripts/bdd/data/capacites.json` |
 
+## Gardiens des îles : le portail s'ouvre dès le pont
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Le portail d'une île s'ouvre quand le héros pose le pied sur l'escalier ou le pont qui y mène, et non plus sur l'île. Le monstre est déjà là, ou presque, quand il arrive. S'il fait demi-tour, le monstre l'attend.
+
+- **Où** : Sur l'escalier et les ponts des îles volantes.
+- **Comment l'essayer** : Monter l'escalier des îles, battre le monstre, puis avancer sur le pont suivant.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gardiens_des_le_pont" dans scripts/bdd/data/systemes_reserves.json et mettre "gardiens_des_le_pont": true dans scripts/bdd/data/systemes.json (il faut aussi "gardiens_iles").
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
+
 ## Gardiens des îles
 
 **État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
@@ -1099,6 +1182,10 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+| Ogre : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Tisseuse : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Élémentaire : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
+| Géant : part de vie retirée par son coup | 0.25 | 0.25 | `scripts/bdd/data/gardiens_realistes.json` |
 
 ## Gardiens des îles réalistes
 
@@ -1189,10 +1276,10 @@ Pour gagner des images par seconde : loin de la caméra, un personnage qui atten
 
 **État** : jouable (suivi : [#453](https://github.com/Chakapif/mon-jeu/issues/453))
 
-Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Le tuer rend l'objet, avec une bourse. S'il s'échappe, Gaspard revend l'objet à moitié prix. Il ne prend jamais l'or, ni un objet verrouillé par le cadenas, porté sur soi ou de quête.
+Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Tué, on fouille son corps : l'objet volé, dont le nom flotte au-dessus, et sa bourse ; le corps reste tant que l'objet n'est pas repris. S'il s'échappe, Gaspard revend l'objet à moitié prix. Il ne prend jamais l'or, ni un objet verrouillé par le cadenas, porté sur soi ou de quête.
 
 - **Où** : Dans une vague sur quatre, à partir de la deuxième, si le sac contient un objet rare ou mieux. Ses terriers sont répartis sur la carte.
-- **Comment l'essayer** : Écrire /voleur au terminal, ou F1, « Appeler un squelette ». Lever le bouclier ou dasher quand il arrive : le vol échoue. Ensuite, le suivre sur la minimap (le sac dans un rond rouge) et l'étourdir ou le ralentir pour le rattraper.
+- **Comment l'essayer** : Écrire /voleur au terminal, ou F1, « Appeler un squelette ». Lever le bouclier ou dasher quand il arrive : le vol échoue. Ensuite, le suivre sur la minimap (le sac dans un rond rouge) et le rattraper : il court moins vite que le héros. Puis fouiller son corps.
 - **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « gobelin_voleur » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les terriers dans scripts/bdd/data/gobelin_voleur.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1201,10 +1288,10 @@ Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'e
 | temps où il guette avant de courir (s) | 3 | 3 | `scripts/bdd/data/gobelin_voleur.json` |
 | rareté qui l'intéresse, au moins | rare | rare | `scripts/bdd/data/gobelin_voleur.json` |
 | durée de sa fuite (s) | 25 | 25 | `scripts/bdd/data/gobelin_voleur.json` |
-| sa vitesse, par rapport au héros | 1.1 | 1.1 | `scripts/bdd/data/gobelin_voleur.json` |
+| sa vitesse, par rapport au héros | 0.77 | 0.77 | `scripts/bdd/data/gobelin_voleur.json` |
 | prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
 | chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
-| sa course de base (m/s) | 4 | 9 | `scripts/bdd/data/pnjs.json` |
+| sa course de base (m/s) | 4 | 6.3 | `scripts/bdd/data/pnjs.json` |
 | ses terriers : x et z, en mètres | [] | [{ "x": -30.0, "z": -62.0 }, { "x": 2.0, "z": 74.0 }, { "x": 42.0, "z": -70.0 }, { "x": 82.0, "z": -22.0 }, { "x": -62.0, "z": 58.0 }, { "x": -86.0, "z": 2.0 }, { "x": 66.0, "z": 58.0 }, { "x": 2.0, "z": -94.0 }, { "x": -78.0, "z": -54.0 }, { "x": 114.0, "z": 18.0 }] | `scripts/bdd/data/gobelin_voleur.json` |
 | secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 
@@ -1352,7 +1439,7 @@ Une grande créature de roche en feu, qui sort du cratère d'une météorite et 
 Un outil de MJ, donné au début de chaque partie, qui se prend en main à la place de l'arme. Avec elle on vole partout, sans limite, et on vise un point de la carte pour envoyer une capture commentée avec ses coordonnées. Ce n'est pas une arme : ni coup ni sort.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. Espace : s'envoler et monter, Maj : descendre et se poser, 1 et 2 : vol moins vite ou plus vite. La souris tourne la vue sans rien maintenir. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
+- **Comment l'essayer** : Clic droit sur la Longue-vue dans le sac (B), ou Alt + 1 à 6 depuis la barre d'objets. On marche et on saute comme avec une arme. Espace maintenu : s'envoler et monter ; Maj ou X : descendre et se poser, sur le terrain comme sur une île, un pont ou un toit ; 1 et 2 : vol moins vite ou plus vite. Clic droit bref : fouiller le corps le plus proche, ouvrir un coffre, parler, au centre de l'écran. La souris tourne la vue sans rien maintenir. Maintenir clic droit : viser, la vue se rapproche et tout le jeu se met en pause, comme dans le chat ; relâcher : il reprend où il était. Molette : zoomer sans fin, le zoom reste pour la fois d'après. Clic gauche : envoyer une remarque ; le point visé ne bouge plus, on peut relâcher et écrire, Entrée envoie, Échap annule. Alt + le même chiffre reprend l'arme d'avant. À essayer : vise pendant un combat, ou en plein vol, et regarde les ennemis et les tirs s'arrêter net, puis repartir du même endroit quand tu relâches.
 - **Pour le mettre dans le jeu** : Mettre "longue_vue": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1360,6 +1447,8 @@ Un outil de MJ, donné au début de chaque partie, qui se prend en main à la pl
 | vitesse du vol au départ (m/s) | 20 | 20 | `scripts/bdd/data/longue_vue.json` |
 | vitesse du vol au plus (m/s) | 400 | 400 | `scripts/bdd/data/longue_vue.json` |
 | effet des touches 1 et 2 sur la vitesse | 1.5 | 1.5 | `scripts/bdd/data/longue_vue.json` |
+| Espace maintenu avant de s'envoler (s) | 0.4 | 0.4 | `scripts/bdd/data/longue_vue.json` |
+| clic droit maintenu avant de viser (s) | 0.2 | 0.2 | `scripts/bdd/data/longue_vue.json` |
 | durée du mouvement vers la visée (s) | 0.2 | 0.2 | `scripts/bdd/data/longue_vue.json` |
 | zoom de la première visée (crans de molette) | 4 | 4 | `scripts/bdd/data/longue_vue.json` |
 | effet d'un cran de molette sur le zoom | 1.2 | 1.2 | `scripts/bdd/data/longue_vue.json` |
@@ -1446,7 +1535,7 @@ De l'herbe, de la terre et de la roche au sol, de la pierre sur le château, des
 
 **État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
 
-Une attaque sur quatre : des zones rouges au sol, puis des météorites mortelles.
+Une attaque sur quatre : des zones rouges au sol, puis des météorites qui coûtent 15 % de la vie chacune.
 
 - **Où** : Contre Cethiel, au bord du lac.
 - **Comment l'essayer** : Attaquer Cethiel et sortir des zones rouges.
@@ -1547,6 +1636,21 @@ Un pan de mur prend trois coups : il se fissure, l'entaille grandit, puis une br
 | largeur de la brèche (m) | 6 | 6 | `scripts/bdd/data/murs_cassables.json` |
 | distance à laquelle l'éléphant charge un mur (m) | 18 | 18 | `scripts/bdd/data/pnjs.json` |
 | héros plus loin que ça : l'éléphant contourne (m) | 25 | 25 | `scripts/bdd/data/pnjs.json` |
+
+## Nager moins vite
+
+**État** : jouable (suivi : [#719](https://github.com/Chakapif/mon-jeu/issues/719))
+
+Dans l'eau profonde, le héros avance à 40 % de son allure. Moins profond, il a pied et rien ne change. Les ennemis, eux, ne ralentissent pas.
+
+- **Où** : Le lac des îles, et toute eau profonde de la carte d'essai.
+- **Comment l'essayer** : Entrer dans le lac en courant, aller vers le milieu, puis ressortir.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "nage" dans scripts/bdd/data/systemes_reserves.json, mettre "nage": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Part de l'allure gardée dans l'eau | 0.4 | 0.4 | `scripts/bdd/data/reglages.json` |
+| Profondeur à partir de laquelle il nage (m) | 1 | 1 | `scripts/bdd/data/reglages.json` |
 
 ## Haute lande froide
 
@@ -1733,6 +1837,23 @@ En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et
 | Part de la hauteur regagnée au plus en remontant | 0.7 | 0.7 | `scripts/bdd/data/vol.json` |
 | Vitesse perdue par seconde en planant (m/s) | 3 | 3 | `scripts/bdd/data/vol.json` |
 
+## Un vrai planeur, tenu à deux mains
+
+**État** : jouable (suivi : [#123](https://github.com/Chakapif/mon-jeu/issues/123))
+
+En vol plané, le héros est à plat ventre dans le vent, les deux mains sur la barre d'un planeur de toile et de bois. Son arme et son bouclier passent dans son dos. En piqué, il plonge la tête la première ; près du sol, il se relève pour se poser sur ses pieds. En vol de combat, l'aile est fixée dans son dos et l'arme revient en main. S'il pare en vol, il lâche la barre et le bouclier passe à son bras. Vitesse, chute et commandes ne changent pas.
+
+- **Où** : En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.
+- **Comment l'essayer** : Marcher dans l'anneau. En vol, tourner la caméra autour de lui avec le clic gauche. Piquer : tenir le clic droit, avancer et regarder vers le bas.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "planeur" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Inclinaison du corps en vol (degrés, 90 : à plat) | 80 | 80 | `scripts/bdd/data/planeur.json` |
+| Hauteur où il se relève avant de se poser (m) | 5 | 5 | `scripts/bdd/data/planeur.json` |
+| Inclinaison quand il se bat en vol (degrés) | 20 | 20 | `scripts/bdd/data/planeur.json` |
+| Battement des jambes dans le vent (degrés) | 4 | 4 | `scripts/bdd/data/planeur.json` |
+
 ## Le plongeon
 
 **État** : jouable (suivi : [#599](https://github.com/Chakapif/mon-jeu/issues/599))
@@ -1757,6 +1878,21 @@ En vol plané, le héros ferme sa voile, pointe son épée et fond sur l'ennemi.
 | Temps planté dans le sol, raté (s) | 0.9 | 0.9 | `scripts/bdd/data/plongeon.json` |
 | Part de la chute payée, s'il a touché | 0.25 | 0.25 | `scripts/bdd/data/plongeon.json` |
 | Part de la chute payée, raté | 1 | 1 | `scripts/bdd/data/plongeon.json` |
+
+## Portails entre des crocs de pierre
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Des crocs de pierre jaillissent du sol l'un après l'autre, puis le passage s'ouvre entre eux. Quand il se ferme, ils rentrent sous terre. Ils remplacent l'ovale bordé d'éclairs.
+
+- **Où** : Sur les îles volantes, et partout où un portail s'ouvre sur la carte d'essai.
+- **Comment l'essayer** : Monter sur une île volante : un petit portail s'ouvre à l'opposé du héros.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « portails_de_pierre » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| crocs : forme et ordre de sortie | voir le fichier | voir le fichier | `scripts/bdd/data/portails_crocs.json` |
+| matières et couleurs | voir le fichier | voir le fichier | `scripts/bdd/data/portails_crocs.json` |
 
 ## Porte du château dégagée
 
@@ -1954,9 +2090,9 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 ## Le retour du sorcier
 
-**État** : en préparation (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
+**État** : jouable (suivi : [#543](https://github.com/Chakapif/mon-jeu/issues/543))
 
-La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme, ouvre un portail et s'en va par là. Le portail reste trois à quatre minutes : le franchir mène dans un autre monde, pour l'instant une arène de pierre à la dérive, vide. Un passage, derrière soi, ramène à la carte.
+La foudre violette tombe de plus en plus près d'un même endroit. Le sorcier en sort, lève son arme ; des crocs de pierre jaillissent du sol, un portail s'ouvre entre eux et il s'en va par là. Le portail reste trois à quatre minutes : le franchir mène dans un autre monde, pour l'instant une arène de pierre à la dérive, vide. Un passage, derrière soi, ramène à la carte.
 
 - **Où** : Au sud du château, dans la plaine vide : la foudre violette se voit de loin.
 - **Comment l'essayer** : Écrire /lieu sorcier dans le terminal (Entrée) pour y aller, puis /lieu sorcier signe pour le faire venir, ou /lieu sorcier ouvert pour avoir le portail tout de suite. Marcher dans le portail.
@@ -2012,10 +2148,10 @@ Le sorcier qui ouvre les portails devient le roi déchu : une armure noire bord�
 
 **État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
 
-Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.
+Un sol de lande gris, de la terre et des cailloux au pied des pentes, des montagnes de roche grise où la neige tient sur les replats et dans les creux, de l'herbe sèche, paille et vert gris, que le vent bouge, une eau sombre ridée par le vent, qui laisse voir le fond près du bord et mouille la berge. Le relief et les obstacles ne changent pas. L'herbe sait se coucher sous une annonce d'attaque.
 
 - **Où** : Partout sur la carte d'essai, sauf dans la cour du château, sur les chemins et dans l'eau.
-- **Comment l'essayer** : Marcher dans la plaine puis au bord du lac. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Comment l'essayer** : Marcher dans la plaine puis au bord du lac, et monter sur une montagne du bord : vu de près comme de haut, aucun dessin ne doit revenir en carreaux. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
 - **Pour le mettre dans le jeu** : Poser le nœud SolLande de scenes/essai.tscn dans scenes/main.tscn, puis mettre "sol_lande": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -2025,6 +2161,8 @@ Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe s�
 | Taille des touffes | 0.85 | 0.85 | `scripts/bdd/data/sol_lande.json` |
 | Couleur de l'herbe | [0.92, 0.86, 0.66] | [0.92, 0.86, 0.66] | `scripts/bdd/data/sol_lande.json` |
 | Couleur de la lande | [0.39, 0.395, 0.345, 0.28] | [0.39, 0.395, 0.345, 0.28] | `scripts/bdd/data/sol_lande.json` |
+| Couleur de la roche des montagnes | [0.44, 0.45, 0.47, 0.12] | [0.44, 0.45, 0.47, 0.12] | `scripts/bdd/data/sol_lande.json` |
+| Hauteurs où la neige commence et où elle est partout (m) | [5.0, 13.0] | [5.0, 13.0] | `scripts/bdd/data/sol_lande.json` |
 | Eau trouble (plus grand : le fond disparaît plus vite) | 1.5 | 1.5 | `scripts/bdd/data/sol_lande.json` |
 
 ## Sorts de l'arbre : bouger et survivre
@@ -2083,7 +2221,7 @@ Un squelette renonce et rentre chez lui quand le joueur est perché trop haut po
 Un chat à onglets dans le jeu, en pause pendant qu'on écrit. L'onglet 1 : commandes, messages et captures pour l'assistant. Les autres : des notes privées. Tout est gardé sur la machine du joueur.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : Entrée, puis /aide pour la liste des commandes ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. /immortel : les coups comptent mais la vie s'arrête à 1, pour essayer les boss ; la même commande l'éteint. F3 : capture d'écran, avec un commentaire si on veut.
+- **Comment l'essayer** : Entrée, puis /aide pour les commandes, par familles ; la molette remonte dans les messages, « + » ajoute un onglet. /kill tue la cible, ou tous les ennemis autour. /immortel : les coups comptent mais la vie s'arrête à 1, pour essayer les boss ; la même commande l'éteint. F3 : capture d'écran, avec un commentaire si on veut.
 - **Pour le mettre dans le jeu** : Mettre "terminal": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |

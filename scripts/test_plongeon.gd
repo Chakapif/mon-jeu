@@ -9,6 +9,7 @@ extends SceneTree
 const ARENE := Vector3(-180.0, 60.0, -180.0)
 const Chute := preload("res://scripts/degats_de_chute.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 
 var _echecs := 0
 var _au_bout := false  # une erreur de script arrête une étape sans compter d'échec
@@ -46,6 +47,7 @@ func _lancer() -> void:
 
 	await _au_sol()
 	await _rate()
+	await _bulle_et_etourdi()
 	await _sur_un_ennemi()
 	await _plus_haut_plus_fort()
 	await _un_colosse()
@@ -107,6 +109,33 @@ func _rate() -> void:
 	_verifier(perdu >= Chute.degats(14.5, pv) and perdu <= Chute.degats(16.5, pv) and perdu > 0,
 			"raté, sa chute le blesse comme toute autre : %d sur %d" % [perdu, pv])
 	_verifier("la chute lui coûte %d" % perdu in _journal(), "le journal le dit")
+
+
+# La règle de la bulle (test_bulle.gd) vaut aussi pour lui : même chute que _rate, sans blessure.
+func _bulle_et_etourdi() -> void:
+	await _en_l_air(ARENE, 16.0)
+	_regarder_en_bas()
+	_perso.protege = true
+	await _presser("objet_1")
+	await _jusqu_au_choc()
+	await _finir()
+	_verifier(_perso.protege and _chocs.size() == 1 and _perso.obtenir_pv() == _perso.obtenir_pv_max(), "sous la bulle, raté, sa chute ne le blesse pas")
+	_perso.protege = false
+	await _en_l_air(ARENE, 16.0)
+	Etourdissement.appliquer(_joueur, 1.0)
+	await _presser("objet_1")
+	_verifier(Etourdissement.est_etourdi(_joueur) and not _plongeon.en_cours(), "étourdi en vol, la touche 1 ne le fait pas plonger")
+	Etourdissement.lever(_joueur)
+	await _presser("objet_1")
+	_verifier(_plongeon.en_cours(), "relevé, elle repart")
+	Etourdissement.appliquer(_joueur, 3.0)
+	await _quand_ca_brille()
+	await _presser("sauter")
+	await _jusqu_au_choc()
+	await _images(12)
+	_verifier(Etourdissement.est_etourdi(_joueur) and not _vol.actif(), "étourdi pendant la chute, il ne rebondit pas")
+	Etourdissement.lever(_joueur)
+	await _finir()
 
 
 func _sur_un_ennemi() -> void:

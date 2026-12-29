@@ -15,6 +15,8 @@ const PIECES := 10000
 const MATERIAUX := 40
 const QUETE_REPUTATION := "essai_reputation"
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const AideCommandes := preload("res://scripts/aide_commandes.gd")
+const Immortel := preload("res://scripts/immortel.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
@@ -28,22 +30,25 @@ const DUREE_ANNONCE := 6.0
 const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre": "Éléphants de guerre",
 	"tours_du_nord": "Tours du dôme en vieille pierre (sinon les anciennes)",
 	"gestes_lointains": "Gestes lointains moins souvent",
-	"murs_cassables": "Murs qui se cassent", "chateau_cassable": "Château qui se casse et se répare",
+	"murs_cassables": "Murs qui se cassent", "portails_de_pierre": "Portails entre des crocs de pierre", "chateau_cassable": "Château qui se casse et se répare",
 	"heros_rodeur": "Héros rôdeur (sinon le chevalier)",
 	"heros_realiste": "Héros réaliste, à la cape de laine",
 	"vagues_solides": "Vagues : moins d'ennemis, plus solides (essai)",
+	"gardiens_des_le_pont": "Gardiens des îles : le portail s'ouvre dès le pont",
 	"geants_vague": "Vagues : un géant au hasard",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
 	"gobelin_voleur": "Gobelin voleur",
 	"objets_realistes": "Objets et coffres réalistes (sinon les anciens)",
-	"elephant_sauvage": "Éléphant : bête de guerre sauvage"}
+	"elephant_sauvage": "Éléphant : bête de guerre sauvage",
+	"planeur": "Vrai planeur (sinon la voile rouge)"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
 # Les deux cases ci-dessous tiennent quand la carte se recharge (mort, réglage).
 static var _invincible := false
 static var _sans_attente := false
+static var _immortel := false  # /immortel : tient après un réglage, pas après une mort
 
 var _fenetre: CenterContainer
 var _colonne: VBoxContainer
@@ -204,9 +209,11 @@ func commande_systeme(arguments: PackedStringArray) -> String:
 # Recharge la carte pour que le choix vaille partout, et le dit.
 func _appliquer(dit: String) -> String:
 	get_node("/root/Debug").noter("reglage", dit)
+	_immortel = AideCommandes.actif() and _joueur.personnage.immortel  # avant : relire refait le personnage
 	_joueur.relire_donnees()
 	_annonce = dit + " : carte rechargée, ta partie est gardée."
 	if not get_node("/root/Sauvegarde").recharger_carte():
+		_immortel = false
 		_annonce = ""
 		_remplir_reglages()
 		return dit + ". Partie non écrite : reviens à l'accueil puis rouvre la carte."
@@ -325,6 +332,9 @@ func _remettre_les_aides() -> void:
 		invincible(true)
 	if _sans_attente:
 		sans_attente(true)
+	if _immortel and not _joueur.personnage.immortel:
+		get_node("/root/Debug").noter("reglage", "après le rechargement : " + Immortel.executer(get_tree()))
+	_immortel = false
 
 
 func invincible(actif: bool) -> void:

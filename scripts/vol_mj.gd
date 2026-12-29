@@ -2,15 +2,16 @@ extends Node
 ## =============================================================================
 ## vol_mj.gd — Voler partout, la longue-vue en main, pour observer la carte
 ## =============================================================================
-## Enfant du joueur, posé par longue_vue.gd. Tant que la longue-vue est en main :
-## « sauter » décolle puis monte, « marcher » (Maj) ou « descendre » descend, et le
-## terrain touché en descendant finit le vol. Touches de course pour avancer, 1 et 2
-## pour la vitesse. Sans limite de temps ni de hauteur. La molette garde son zoom.
+## Enfant du joueur, posé par longue_vue.gd. Longue-vue en main, on marche et on saute
+## comme avec une arme ; « sauter » tenu « appui_envol » secondes décolle, puis monte.
+## « marcher » (Maj) ou « descendre » descend, et le premier sol sous les pieds finit le
+## vol : terrain, île, pont, toit. Touches de course pour avancer, 1 et 2 pour la
+## vitesse. Sans limite de temps ni de hauteur. La molette garde son zoom.
 ## Changer d'arme arrête le vol : le joueur retombe, protégé jusqu'au sol.
 ##
-## On traverse tout sauf le terrain : murs, arbres, îles et barrière de foudre ne
-## gênent pas pour observer, et l'on ne passe pas sous la carte en descendant. Les
-## ennemis croient le joueur mort (combat_joueur.gd) et rien ne le blesse.
+## À l'horizontale et en montant, on traverse tout sauf le terrain : murs, arbres, îles
+## et barrière de foudre ne gênent pas pour observer. Les ennemis croient le joueur
+## mort (combat_joueur.gd) et rien ne le blesse.
 ##
 ## Un mode à part de vol_plane.gd : celui-ci déclenche les règles de l'évènement
 ## (dragon, tremplins, atterrissage), qui ne doivent pas voir ce vol.
@@ -25,6 +26,9 @@ const HAUT_DU_MONDE := 3000.0
 ## Pour sortir d'un mur ou d'un rocher en s'éteignant : on remonte, de ce pas.
 const PAS_DE_SORTIE := 0.5
 const SORTIE_MAX := 150.0
+## En descendant, le sol se cherche depuis cette hauteur au-dessus des pieds. Plus bas
+## que la tête : passé dans un mur, on ne se pose pas sur son sommet.
+const MARGE_DU_SOL := 0.3
 
 var reglages: Dictionary  # longue_vue.json
 var etat := Etat.SOL
@@ -35,6 +39,8 @@ var point_de_depart: Vector3
 
 var _avant := {}  # ce que le vol change, à remettre
 var _touches: Label
+var _appui := -1.0  # secondes depuis l'appui sur « sauter » qui peut décoller ; -1 : aucun
+var _lieu_appui: Vector3  # où il était à cet appui
 
 @onready var _joueur: CharacterBody3D = get_parent()
 @onready var _combat: Node = _joueur.get_node("CombatJoueur")
@@ -69,13 +75,15 @@ func actif() -> bool:
 ## La longue-vue est prise en main, ou quittée.
 func tenir(en_main: bool) -> void:
 	tenue = en_main
+	_appui = -1.0
 	if not tenue:
 		eteindre()
 	set_process_input(tenue)
 	_montrer_les_touches()
 
 
-func allumer() -> void:
+## [param depart] : d'où part le vol, s'il ne part pas d'ici (un saut l'a précédé).
+func allumer(depart := Vector3.INF) -> void:
 	# Ni mort, ni pendant une scène qui retient le joueur.
 	if etat == Etat.VOL or etat == Etat.SOL and (not _joueur.is_physics_processing()
 			or not _combat.est_vivant() or _combat._en_mort()):
@@ -83,7 +91,7 @@ func allumer() -> void:
 	_joueur.get_node("VolPlane").arreter()
 	_combat.interrompre()
 	if etat == Etat.SOL:
-		point_de_depart = _joueur.global_position
+		point_de_depart = depart if depart.is_finite() else _joueur.global_position
 		_avant = {"couche": _joueur.collision_layer, "masque": _joueur.collision_mask,
 			"bas": _joueur.camera_rig.pitch_min_deg, "haut": _joueur.camera_rig.pitch_max_deg,
 			"mode": _joueur.motion_mode}
@@ -130,6 +138,7 @@ func _physics_process(delta: float) -> void:
 		_combat.ignore_des_ennemis = false
 		change.emit(false)
 		get_node("/root/Debug").noter("longue_vue", "posé en " + get_node("/root/Debug").lieu(_joueur.global_position))
+	_suivre_l_appui(delta)
 	if etat != Etat.VOL:
 		return
 	var direction: Vector3 = _joueur.direction_demandee()
@@ -137,6 +146,8 @@ func _physics_process(delta: float) -> void:
 	direction.y = Input.get_action_strength("sauter") \
 		- maxf(Input.get_action_strength("marcher"), Input.get_action_strength("descendre"))
 	_joueur.velocity = direction * vitesse
+	if direction.y < 0.0 and _se_poser(delta):
+		return
 	_joueur.move_and_slide()
 	var chevalier: Node3D = _joueur.knight
 	chevalier.rotation.y = lerp_angle(chevalier.rotation.y, _joueur.cap,
@@ -145,13 +156,45 @@ func _physics_process(delta: float) -> void:
 		eteindre()  # posé : seul le terrain l'arrête
 
 
+# Un appui bref est un saut ordinaire (player.gd). Tenu, il décolle. Pendant un vol de
+# combat, « sauter » tenu sert déjà à monter (vol_plane.gd).
+func _suivre_l_appui(delta: float) -> void:
+	if _appui < 0.0:
+		return
+	if not Input.is_action_pressed("sauter") or etat == Etat.VOL or _joueur.get_node("VolPlane").attaques_permises():
+		_appui = -1.0
+		return
+	_appui += delta
+	if _appui >= float(reglages["appui_envol"]):
+		_appui = -1.0
+		allumer(_lieu_appui)
+
+
+# Vrai si ce pas vers le bas atteint un sol où l'on tient debout. Le vol traverse les
+# îles, les ponts et les toits : sans cela, on ne pourrait plus y marcher.
+func _se_poser(delta: float) -> bool:
+	var pieds := _joueur.global_position
+	var pas := _joueur.velocity * delta
+	var rayon := PhysicsRayQueryParameters3D.create(
+		pieds + Vector3(pas.x, MARGE_DU_SOL, pas.z), pieds + pas, Calques.DECOR, [_joueur.get_rid()])
+	rayon.hit_back_faces = false
+	var sol := _joueur.get_world_3d().direct_space_state.intersect_ray(rayon)
+	if sol.is_empty() or sol["normal"].angle_to(Vector3.UP) > _joueur.floor_max_angle:
+		return false
+	_joueur.global_position = sol["position"]
+	eteindre()
+	return true
+
+
 # Avant l'interface : 1 et 2 y lancent les sorts, impossibles avec la longue-vue.
 func _input(evenement: InputEvent) -> void:
 	var touche := evenement as InputEventKey
 	if touche == null or not touche.pressed or touche.alt_pressed:
 		return
 	if touche.is_action_pressed("sauter") and etat != Etat.VOL:
-		allumer()
+		_appui = 0.0
+		_lieu_appui = _joueur.global_position
+		return  # player.gd le lit aussi : c'est peut-être un saut
 	elif touche.physical_keycode == KEY_1:
 		changer_la_vitesse(-1.0)
 	elif touche.physical_keycode == KEY_2:
@@ -170,8 +213,8 @@ func changer_la_vitesse(crans: float) -> void:
 
 func _montrer_les_touches() -> void:
 	_touches.visible = tenue
-	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nMaintenir clic droit : viser   ·   Molette : zoom   ·   %s : ranger la longue-vue" % [
-		"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Espace : s'envoler",
+	_touches.text = "%s   ·   1 / 2 : vol moins vite / plus vite (%d m/s)\nClic droit : fouiller, ouvrir, parler   ·   Maintenir clic droit : viser\nMolette : zoom   ·   %s : ranger la longue-vue" % [
+		"Espace : monter   ·   Maj : descendre, et se poser" if etat == Etat.VOL else "Maintenir Espace : s'envoler",
 		roundi(vitesse), _touche_pour_ranger()]
 
 

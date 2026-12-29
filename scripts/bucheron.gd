@@ -124,11 +124,15 @@ func buches_de(arbre: StaticBody3D) -> int:
 		int(reglages[ressource + "s_min"]), int(reglages[ressource + "s_max"]))
 
 
-# Un ennemi vivant, puis un corps à fouiller, passent avant l'arbre.
+# Un ennemi vivant, puis un corps à fouiller, passent avant l'arbre. Avec le système
+# "clic_ce_qui_est_vise", butin_joueur.gd dit à qui revient le clic.
 func _sur_clic(point: Vector2) -> void:
-	if _ciblage != null and _ciblage.ennemi_sous(point) != null:
+	if Catalogue.systeme_actif(_messages.SYSTEME_VISE):
+		if not _messages.premier_sous(point) in [_messages.Vise.ARBRE, _messages.Vise.RIEN]:
+			return
+	elif _ciblage != null and _ciblage.ennemi_sous(point) != null:
 		return
-	if _messages.clic_pour_un_corps(point):
+	elif _messages.clic_pour_un_corps(point):
 		return
 	var arbre := _sous(point)
 	if arbre != null:

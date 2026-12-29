@@ -2,7 +2,8 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 // Sol de la lande (sol_lande.gd). Deux sols se partagent la plaine, la terre et la roche prennent les
 // pentes, le chemin vient du masque. Chaque limite suit le grain des images (mélange par hauteur).
-// Il couvre la moitié de l'écran : cinq lectures d'image par pixel, pas plus, hors pentes et chemins.
+// Il couvre la moitié de l'écran : une matière absente d'un point n'y est pas lue. Une pente toute en
+// roche ne lit ni herbe ni terre.
 uniform sampler2D sol_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D sol_b : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D terre : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -19,7 +20,7 @@ uniform float force_teintes = 0.0;
 uniform sampler2D speciale : source_color, filter_linear_mipmap_anisotropic, repeat_enable; // sa neige ou sa cendre
 uniform float speciale_taille = 4.0;
 uniform vec4 speciale_teinte = vec4(1.0);
-uniform sampler2D variation : filter_linear_mipmap, repeat_enable; // larges taches : r moyennes, g grandes
+uniform sampler2D variation : filter_linear_mipmap_anisotropic, repeat_enable; // larges taches : r moyennes, g grandes
 uniform vec4 tailles = vec4(3.2, 4.2, 3.0, 5.0); // a, b, terre/chemin, roche (m)
 uniform vec4 reglage_a = vec4(1.0);  // teinte, saturation
 uniform vec4 reglage_b = vec4(1.0);
@@ -35,10 +36,29 @@ uniform float herbe_fin = 28.0; // là où s'arrête le tapis d'herbe (m)
 uniform float niveau_eau = -1000.0; // l'eau mouille le sol jusqu'à « berge » mètres au-dessus
 uniform float berge = 0.38;
 uniform float lueur = 0.0;     // part de la couleur gardée à l'ombre
+uniform float plaques = 8.0;   // plus c'est grand, plus les plaques où chaque image est décalée sont petites
+uniform float contraste_r = 0.0; // creuse les ombres de la roche
+uniform vec3 neige_teinte = vec3(0.5, 0.53, 0.6);
+uniform vec2 neige_pente = vec2(0.80, 0.98); // aucune sur une pente plus raide que la première, partout au-delà de la seconde (1 : à plat)
+uniform vec2 neige_haut = vec2(100000.0, 100001.0); // hauteurs (m) entre lesquelles elle apparaît ; hors d'atteinte = aucune
 varying vec3 monde;
 varying vec3 nm;
 void vertex() { monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; nm = MODEL_NORMAL_MATRIX * NORMAL; }
 vec3 regler(vec3 c, vec4 r) { float g = dot(c, vec3(0.3, 0.59, 0.11)); return max(mix(vec3(g), c, r.w), 0.0) * r.rgb; }
+// La même image, tournée et décalée autrement dans chaque plaque : aucun carreau ne revient en rangées, et
+// rien ne s'étire. La deuxième lecture ne se fait qu'à la limite de deux plaques, et suit le grain.
+vec3 lire(sampler2D image, vec2 uv, vec2 dx, vec2 dy, mat2 t1, mat2 t2, vec4 decale, float bord) {
+	vec3 x = textureGrad(image, t1 * uv + decale.xy, t1 * dx, t1 * dy).rgb;
+	if (bord < 0.01) { return x; }
+	vec3 y = textureGrad(image, t2 * uv + decale.zw, t2 * dx, t2 * dy).rgb;
+	return mix(x, y, smoothstep(0.25, 0.75, bord + dot(y - x, vec3(0.6)) * 4.0 * bord * (1.0 - bord)));
+}
+// Les bosses de la plaque la plus présente, remises droites.
+vec3 bosses(sampler2D image, vec2 uv, vec2 dx, vec2 dy, mat2 t, vec2 decale) {
+	vec3 r = textureGrad(image, t * uv + decale, t * dx, t * dy).xyz * 2.0 - 1.0;
+	vec2 b = vec2(r.x, -r.y) * t;
+	return vec3(b.x, -b.y, r.z);
+}
 void fragment() {
 	vec2 p = monde.xz;
 	vec3 n = normalize(nm);
@@ -56,69 +76,87 @@ void fragment() {
 	}
 	vec3 region = vec3(1.0), axe_u = vec3(1.0, 0.0, 0.0), axe_v = vec3(0.0, 0.0, -1.0); // sens des bosses
 	mat2 tourne = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82));
-	vec3 ia = texture(sol_a, p / tailles.x).rgb;
-	vec3 ib = texture(sol_b, tourne * p / tailles.y).rgb;
-	float ha = dot(ia, vec3(0.5)), hb = dot(ib, vec3(0.5));
-	// Une seule petite image casse la répétition de près comme de loin.
+	// Une seule petite image casse la répétition de près comme de loin : elle éclaircit, assombrit, et
+	// découpe le sol en plaques.
 	vec2 taches = texture(variation, p / 128.0).rg;
 	float large = taches.r, large2 = taches.g;
-	// herbe / feuilles
-	float w = smoothstep(-0.18, 0.18, m.a - (1.0 - part_b) + (large - 0.5) * 0.35 + (hb - ha) * 0.4);
-	vec3 col = mix(regler(ia, reglage_a), regler(ib, reglage_b), w);
-	col *= mix(0.62, 1.38, large * 0.5 + large2 * 0.5);
-	vec3 rel = (texture(relief_a, p / tailles.x).xyz * 2.0 - 1.0) * (1.0 - w * 0.6);
-	// terre : pentes, bords usés, rives
+	float plaque = large2 * plaques + large * 2.0;
+	float ici = floor(plaque), bord = smoothstep(0.7, 1.0, plaque - ici);
+	vec4 decale = fract(sin(vec4(ici, ici + 7.3, ici + 1.0, ici + 8.3) * vec4(12.99, 78.23, 12.99, 78.23)) * 437.58);
+	vec2 co = cos(decale.xz * 6.283), si = sin(decale.xz * 6.283);
+	mat2 t1 = mat2(vec2(co.x, si.x), vec2(-si.x, co.x)), t2 = mat2(vec2(co.y, si.y), vec2(-si.y, co.y));
+	mat2 tr = bord > 0.5 ? t2 : t1;
+	vec2 dr = bord > 0.5 ? decale.zw : decale.xy;
 	vec3 mx = dFdx(monde), my = dFdy(monde);
 	float pente = 1.0 - n.y;
-	float t = clamp(1.0 - smoothstep(0.02, 0.16, vert) + m.b * 0.75, 0.0, 1.0);
-	float roc = smoothstep(0.10, 0.24, pente) * 0.9 + (1.0 - smoothstep(0.05, 0.16, brun)) * (1.0 - smoothstep(0.02, 0.12, vert)) + roche_dite;
-	vec3 it = vec3(0.0);
-	float besoin_t = max(t, m.r);
-	if (besoin_t > 0.02) {
-		it = texture(terre, p / tailles.z).rgb;
-		float ht = dot(it, vec3(0.5));
-		float kt = smoothstep(0.32, 0.68, t + (ht - ha) * 0.8);
-		float sable = smoothstep(0.75, 0.95, s) * smoothstep(0.02, 0.1, brun) * step(monde.y, 0.4);
-		col = mix(col, regler(it, reglage_t) * mix(0.75, 1.3, large) * mix(1.0, 1.7, sable), kt);
-		float kc = smoothstep(0.30, 0.62, m.r + (ht - ha) * 0.55);
-		// deux ornières plus sombres, le milieu plus clair
-		col = mix(col, regler(it, reglage_c) * mix(0.78, 1.18, large2), kc);
-		rel *= 1.0 - max(kt, kc) * 0.5;
+	float gris = (1.0 - smoothstep(0.05, 0.16, brun)) * (1.0 - smoothstep(0.02, 0.12, vert)); // le haut des montagnes
+	float roc = smoothstep(0.10, 0.24, pente) * 0.9 + gris + roche_dite;
+	roc = clamp(roc, 0.0, 1.0);
+	bool que_roche = roc > 0.95 && m.r < 0.01;
+	vec3 col = vec3(0.0), rel = vec3(0.0, 0.0, 1.0);
+	float ha = 0.0, hb = 0.13;
+	if (!que_roche) {
+		vec2 px = mx.xz, py = my.xz;
+		vec3 ia = lire(sol_a, p / tailles.x, px / tailles.x, py / tailles.x, t1, t2, decale, bord);
+		vec3 ib = lire(sol_b, tourne * p / tailles.y, tourne * px / tailles.y, tourne * py / tailles.y, t1, t2, decale, bord);
+		ha = dot(ia, vec3(0.5));
+		hb = dot(ib, vec3(0.5));
+		// herbe / feuilles
+		float w = smoothstep(-0.18, 0.18, m.a - (1.0 - part_b) + (large - 0.5) * 0.35 + (hb - ha) * 0.4);
+		col = mix(regler(ia, reglage_a), regler(ib, reglage_b), w);
+		col *= mix(0.62, 1.38, large * 0.5 + large2 * 0.5);
+		rel = bosses(relief_a, p / tailles.x, px / tailles.x, py / tailles.x, tr, dr) * (1.0 - w * 0.6);
+		// terre : pentes, bords usés, rives
+		float t = clamp(1.0 - smoothstep(0.02, 0.16, vert) + m.b * 0.75, 0.0, 1.0);
+		vec3 it = vec3(0.0);
+		float besoin_t = max(t, m.r);
+		if (besoin_t > 0.02) {
+			it = lire(terre, p / tailles.z, px / tailles.z, py / tailles.z, t1, t2, decale, bord);
+			float ht = dot(it, vec3(0.5));
+			float kt = smoothstep(0.32, 0.68, t + (ht - ha) * 0.8);
+			float sable = smoothstep(0.75, 0.95, s) * smoothstep(0.02, 0.1, brun) * step(monde.y, 0.4);
+			col = mix(col, regler(it, reglage_t) * mix(0.75, 1.3, large) * mix(1.0, 1.7, sable), kt);
+			float kc = smoothstep(0.30, 0.62, m.r + (ht - ha) * 0.55);
+			// deux ornières plus sombres, le milieu plus clair
+			col = mix(col, regler(it, reglage_c) * mix(0.78, 1.18, large2), kc);
+			rel *= 1.0 - max(kt, kc) * 0.5;
+		}
 	}
 	if (roc > 0.05) {
 		vec2 pr = p / tailles.w;
 		vec2 dx = mx.xz / tailles.w, dy = my.xz / tailles.w;
-		vec3 ir, br;
-		float grain;
-		bool paroi = monde_de_donnees && n.y + (large - 0.5) * 0.2 < 0.7;
-		if (monde_de_donnees) {
-			// Sur une paroi, l'image se lit de côté : vue du dessus, elle s'étirerait.
-			if (paroi) {
-				bool cote_x = abs(n.x) > abs(n.z);
-				pr = vec2(cote_x ? monde.z : monde.x, -monde.y) / tailles.w;
-				dx = vec2(cote_x ? mx.z : mx.x, -mx.y) / tailles.w;
-				dy = vec2(cote_x ? my.z : my.x, -my.y) / tailles.w;
-			}
-			// Au loin, le grain s'efface vers la couleur moyenne, et la même image, sept fois plus grande et
-			// tournée, dessine la montagne : le motif ne se répète pas sur toute une paroi.
-			float recul = smoothstep(25.0, 140.0, length(VERTEX));
-			vec3 moyenne = textureLod(roche, pr, 12.0).rgb; // le dernier niveau de détail
-			float clarte = max(dot(moyenne, vec3(0.3, 0.59, 0.11)), 0.001);
-			float grande = dot(textureGrad(roche, pr.yx * 0.137 + 0.3, dx.yx * 0.137, dy.yx * 0.137).rgb, vec3(0.3, 0.59, 0.11)) / clarte;
-			ir = mix(textureGrad(roche, pr, dx, dy).rgb, moyenne, recul * 0.65) * clamp(0.3 + 0.7 * grande, 0.0, 3.0);
-			br = mix(textureGrad(relief_r, pr, dx, dy).xyz, vec3(0.5, 0.5, 1.0), recul * 0.7);
-			grain = (dot(ir, vec3(0.3, 0.59, 0.11)) / clarte - 1.0) * 0.12;
-		} else {
-			ir = texture(roche, pr).rgb;
-			br = texture(relief_r, pr).xyz;
-			grain = (dot(ir, vec3(0.5)) - 0.5) * 0.5;
+		bool paroi = n.y + (large - 0.5) * 0.2 < 0.7;
+		// Sur une paroi, l'image se lit de côté : vue du dessus, elle s'étirerait.
+		if (paroi) {
+			bool cote_x = abs(n.x) > abs(n.z);
+			pr = vec2(cote_x ? monde.z : monde.x, -monde.y) / tailles.w;
+			dx = vec2(cote_x ? mx.z : mx.x, -mx.y) / tailles.w;
+			dy = vec2(cote_x ? my.z : my.x, -my.y) / tailles.w;
 		}
-		float kr = smoothstep(0.35, 0.65, roc + grain) * (1.0 - m.r);
+		// Au loin, le grain s'efface vers la couleur moyenne, et la même image, sept fois plus grande et
+		// tournée, dessine la montagne : le motif ne se répète pas sur toute une paroi.
+		float recul = smoothstep(25.0, 140.0, length(VERTEX));
+		vec3 moyenne = textureLod(roche, pr, 12.0).rgb; // le dernier niveau de détail
+		float clarte = max(dot(moyenne, vec3(0.3, 0.59, 0.11)), 0.001);
+		float grande = dot(textureGrad(roche, pr.yx * 0.137 + 0.3, dx.yx * 0.137, dy.yx * 0.137).rgb, vec3(0.3, 0.59, 0.11)) / clarte;
+		vec3 ir = mix(lire(roche, pr, dx, dy, t1, t2, decale, bord), moyenne, recul * 0.65) * clamp(0.3 + 0.7 * grande, 0.0, 3.0);
+		vec3 br = mix(bosses(relief_r, pr, dx, dy, tr, dr), vec3(0.0, 0.0, 1.0), recul * 0.7);
+		float force = dot(ir, vec3(0.3, 0.59, 0.11)) / clarte; // 1 : clarté moyenne ; moins : un creux
+		float grain = (force - 1.0) * 0.12;
+		ir *= mix(1.0, clamp(force, 0.35, 1.8), contraste_r);
+		// le pied de la montagne : un bord irrégulier, jamais la ligne droite du maillage
+		float kr = smoothstep(0.35, 0.65, roc + grain + (large - 0.5) * 4.0 * roc * (1.0 - roc)) * (1.0 - m.r);
 		col = mix(col, regler(ir, reglage_r) * mix(0.7, 1.25, large), kr);
-		rel = mix(rel, (br * 2.0 - 1.0) * 1.3, kr);
+		rel = mix(rel, br * 1.3, kr);
 		if (paroi && kr > 0.5) {
 			axe_u = abs(n.x) > abs(n.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 			axe_v = vec3(0.0, 1.0, 0.0);
+		}
+		if (!monde_de_donnees) { // la neige tient sur les replats et dans les creux, jamais en nappe sur une pente
+			float tient = smoothstep(neige_pente.x, neige_pente.y, n.y) + (0.5 - large2) * 0.9 + (0.5 - large) * 0.5 - grain * 5.0;
+			float k = smoothstep(0.46, 0.62, tient * gris * smoothstep(neige_haut.x, neige_haut.y, monde.y + (large - 0.5) * 8.0)) * kr;
+			col = mix(col, neige_teinte * mix(0.88, 1.08, large) * (1.0 + grain * 0.8), k);
+			rel *= 1.0 - k * 0.65;
 		}
 	}
 	if (monde_de_donnees) {
@@ -132,14 +170,15 @@ void fragment() {
 		}
 	}
 	// au-delà du tapis d'herbe, le sol prend la couleur de l'herbe : la plaine ne change pas de teinte
-	float au_loin = smoothstep(herbe_fin * 0.45, herbe_fin, length(VERTEX)) * m.g * (1.0 - m.r);
+	// (m.g - 0.15) / 0.6 : la part de touffes présentes, comme dans herbe_lande.gdshader
+	float au_loin = smoothstep(herbe_fin * 0.45, herbe_fin, length(VERTEX)) * clamp((m.g - 0.15) / 0.6, 0.0, 1.0) * (1.0 - m.r) * float(!que_roche);
 	if (monde_de_donnees) { au_loin *= 1.0 - smoothstep(0.15, 0.30, pente); } // pas sur une paroi
 	if (au_loin > 0.01) { // mêmes taches de paille et de vert gris que l'herbe, et des touffes serrées
 		float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
-		vec2 touffes = texture(variation, tourne * p / 9.0).rg;
+		vec2 touffes = lire(variation, tourne * p / 9.0, tourne * mx.xz / 9.0, tourne * my.xz / 9.0, t1, t2, decale, bord).rg;
 		vec3 loin = herbe_loin * region * mix(paille, vert_gris, smoothstep(0.2, 0.8, tache + touffes.g - 0.5));
 		loin *= mix(0.45, 1.5, touffes.r) * mix(0.75, 1.25, large * 0.5 + large2 * 0.5) * mix(0.6, 1.5, smoothstep(0.03, 0.32, hb));
-		col = mix(col, loin, au_loin * 0.92);
+		col = mix(col, loin, au_loin * 0.85);
 	}
 	// la berge : terre gorgée d'eau, bord irrégulier
 	float sec = smoothstep(0.03, berge, monde.y - niveau_eau - (large - 0.5) * 0.10);

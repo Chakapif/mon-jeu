@@ -1,0 +1,26 @@
+{
+	"id": "nage",
+	"nom": "Nager moins vite",
+	"description": "Dans l'eau profonde, le héros avance à 40 % de son allure. Moins profond, il a pied et rien ne change. Les ennemis, eux, ne ralentissent pas.",
+	"ou": "Le lac des îles, et toute eau profonde de la carte d'essai.",
+	"lieu": null,
+	"comment": "Entrer dans le lac en courant, aller vers le milieu, puis ressortir.",
+	"trace": "\\[nage\\] nage en",
+	"reglages": [
+		{
+			"nom": "Part de l'allure gardée dans l'eau",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "nage_part_vitesse"
+		},
+		{
+			"nom": "Profondeur à partir de laquelle il nage (m)",
+			"fichier": "scripts/bdd/data/reglages.json",
+			"cle": "nage_profondeur_m"
+		}
+	],
+	"etat": "jouable",
+	"issue": 719,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"nage\" dans scripts/bdd/data/systemes_reserves.json, mettre \"nage\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.",
+	"noeud": "",
+	"systeme": "nage"
+}

@@ -1,0 +1,21 @@
+{
+	"id": "chute_au_sol",
+	"nom": "Le dragon volant mort tombe par terre",
+	"description": "Vaincu pendant que le héros volait, le dragon volant finissait sur le toit d'une tour. Il tombe maintenant sur le terrain dégagé le plus proche, là où on peut aller fouiller son corps à pied.",
+	"ou": "Partout où le dragon volant peut mourir, surtout au-dessus des îles.",
+	"lieu": null,
+	"comment": "/vague 10, puis le vaincre en vol au-dessus des îles : son corps finit au sol, jamais sur une île, une tour ou dans le lac.",
+	"trace": "le dragon volant s'écrase en",
+	"reglages": [
+		{
+			"nom": "Place cherchée au sol (m)",
+			"fichier": "scripts/bdd/data/dragon_combat.json",
+			"cle": "chute_au_sol"
+		}
+	],
+	"etat": "jouable",
+	"issue": 131,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « chute_au_sol » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.",
+	"noeud": "",
+	"systeme": "chute_au_sol"
+}

@@ -38,10 +38,13 @@ const CoupDonne := preload("res://scripts/coup_donne.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CourseDeCharge := preload("res://scripts/course_de_charge.gd")
+const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const ProtectionTotale := preload("res://scripts/protection_totale.gd")
 const Frappes := preload("res://scripts/frappes_talents.gd")
 const Signes := preload("res://scripts/signes_talents.gd")
+## En réaliste, là où beaux_sorts.gd est en place. Chargé seulement là.
+const SIGNES_REELS := "res://scripts/sorts_heros/signes_bouger.gd"
 
 const CHARGE := "charge_chevalier"
 const TELEPORTATION := "teleportation_mage"
@@ -97,10 +100,17 @@ func _ready() -> void:
 	var evite := CoupEvite.de(_joueur)
 	if evite != null:
 		evite.evite.connect(_sur_coup_evite)
-	add_child(Signes.new())
+	_poser_les_signes.call_deferred()
 	frappes = Frappes.new()
 	frappes.name = "Frappes"
 	add_child(frappes)
+
+
+# Une fois la scène en place : beaux_sorts.gd y naît juste après le héros. S'il manque
+# (système éteint, texture introuvable, plateforme ouverte seule), les anciens signes.
+func _poser_les_signes() -> void:
+	if is_inside_tree():
+		add_child((load(SIGNES_REELS) if EffetsSorts.beaux_sorts(self) != null else Signes).new())
 
 
 # --- Ce que CombatJoueur demande ----------------------------------------------

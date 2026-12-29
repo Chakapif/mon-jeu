@@ -315,6 +315,12 @@ static func lister_systemes() -> Array:
 	return _systemes.keys().filter(func(nom: String) -> bool: return not _systemes_d_ailleurs.has(nom))
 
 
+## Les cartes qui ont ce système à elles (« essai », « jeanzantest »...). Vide : pas réservé.
+static func cartes_du_systeme(nom: String) -> Array:
+	_assurer_chargement()
+	return _reserves.get(nom, []).map(func(carte: String) -> String: return carte.trim_suffix("?"))
+
+
 # La carte ouverte n'est pas citée : le système reste éteint, même hérité, même forcé.
 # Citée avec un « ? » : elle a le droit de l'allumer, mais dans son propre dossier. Ce
 # qu'allume la carte dont elle hérite ne compte pas.

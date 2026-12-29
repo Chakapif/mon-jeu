@@ -88,7 +88,9 @@ des ennemis). Une carte qui a sa propre façon de faire met `false` dans son
 - **Coup d'un ennemi** = 1 % de la vie du héros par seconde entre deux coups. Dans
   `pnjs.json`, `degats` vaut pour 1000 de vie et suit le niveau
   (`Personnage.degats_subis()`). Annoncé au sol (gardiens) : 40 % par seconde
-  d'annonce, × 0,667. Tuer d'un coup demande 2 s d'annonce au moins.
+  d'annonce, × 0,667 ; sur la carte d'essai, 25 % au plus (`degats_part` de
+  `gardiens_realistes.json`), et jamais plus de la moitié aux vagues élevées
+  (`coup_max_part`). Tuer d'un coup demande 2 s d'annonce au moins.
 - **Vie d'un ennemi** = `tient_s` (secondes, `pnjs.json`) × 80 × niveau du héros ;
   avec l'équipement de référence, × 2 × ce que valent une seconde et l'arme de
   référence : 85 par seconde au niveau 1. Sans `tient_s`, c'est `points_de_vie`. Une
@@ -624,9 +626,11 @@ Il ne se bat pas : il guette, court au héros, prend un objet du sac et s'enfuit
 fait quoi :
 
 - `voleur.gd` : ce qu'il décide (guetter, voler, fuir, ne jamais rester coincé) ;
-- `gobelin_voleur.gd` : dans quelle vague il vient, les messages, la bourse, le journal ;
+- `gobelin_voleur.gd` : dans quelle vague il vient, les messages, le journal ;
 - `larcin.gd` (`Joueur.larcin`) : l'objet volé. Le voleur ne porte rien lui-même : l'objet
-  est au sac, dans le larcin, ou chez le marchand, jamais à deux endroits ;
+  est au sac, dans le larcin, ou chez le marchand, jamais à deux endroits. Le voleur tué,
+  il reste dans le larcin (`larcin.corps`) jusqu'à la fouille (`butin_joueur.gd`), et le
+  corps attend avec lui. Partie quittée ou héros mort avant : il retourne au sac ;
 - `signes_voleur.gd`, `terrier.gd`, `or_au_sol.gd` : ce qu'on voit.
 
 Réglages : `gobelin_voleur.json` (quand il vient, ce qu'il prend, sa fuite, la bourse) ;
@@ -728,8 +732,9 @@ compte depuis le plus haut des deux points du tronçon : elle est donc un minimu
 
 La seule carte d'essai. `gardiens_realistes.json` donne un nouveau corps à un gardien de
 `gardiens_iles.json` : le nom, le modèle et les gestes (`fiche`), la taille et l'allure de ses
-pas (`corps`). Attaques, durées, vie et vitesse restent dans `gardiens_iles.json` et
-`pnjs.json`. **Rendre l'ancien monstre** : enlever son entrée. **En ajouter un** : une entrée,
+pas (`corps`). `degats_part` donne ce que retire le coup de chaque gardien, ancien ou nouveau
+(`test_coups_des_gardiens.gd`). Attaques, durées, vie et vitesse restent dans
+`gardiens_iles.json` et `pnjs.json`. **Rendre l'ancien monstre** : enlever son entrée. **En ajouter un** : une entrée,
 et un modèle qui regarde vers +Z, pieds au sol, avec ces gestes :
 
 - `repos`, `poursuite` et `tourne` (facultatif) tournent en boucle. `marche_m_s` et
@@ -1124,6 +1129,27 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 Deux corps au choix : `rodeur`, et celui que nomme la clé `realiste` quand le système
 `heros_realiste` est allumé (carte d'essai seulement).
 
+## Le planeur (`planeur.gd`, `planeur.json`, système `planeur`)
+
+Seulement ce que l'on voit du vol plané ; vitesses, chute et piqué restent dans
+`vol.json`. La pose n'est pas un clip : c'est un angle par os, compté depuis les
+bras en croix, `[vers l'avant, vers l'intérieur]`. Elle va donc à tous les corps
+du héros, et l'aile se place d'elle-même entre ses deux mains.
+
+| Clé de `planeur.json` | Effet |
+|---|---|
+| `vol` | remplace ces valeurs de `vol.json` : corps à 80°, 130° en plein piqué |
+| `inclinaison_mains_libres` | le corps quand il se bat en vol, l'aile dans le dos |
+| `inclinaison_pose`, `hauteur_pose` | sous cette hauteur (m), il se relève jusqu'à cet angle |
+| `centre_du_corps` | hauteur du point autour duquel il se couche (m) |
+| `nez_releve_max` | l'aile ne se cabre pas plus que cet angle |
+| `attache_dos` | où l'aile se fixe au dos, depuis le buste : vers le haut, vers l'arrière (m) |
+| `secondes_prise` | temps pour lâcher ou reprendre la barre |
+| `pose`, `battement` | les angles, et les jambes qui bougent dans le vent |
+
+La forme de l'aile est dans `outils/fabriquer_planeur.py`, qui réécrit
+`assets/planeur/planeur.glb`.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,
@@ -1198,15 +1224,17 @@ se vend pas et n'est dans aucune table de butin. Avec lui, ni coup ni sort.
 `reprendre_l_arme()` la remet en main. `personnage.arme_de_combat()` est l'arme qui
 compte pour la force du joueur ; la longue-vue n'y change rien.
 
-- `vol_mj.gd` : le vol, tant qu'elle est en main. Tout se traverse sauf le terrain
-  (calque `SOL`). Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au
-  retour au sol.
+- `vol_mj.gd` : le vol. Longue-vue en main, on marche et on saute normalement ;
+  « sauter » tenu `appui_envol` secondes décolle. Tout se traverse sauf le terrain
+  (calque `SOL`), mais en descendant on se pose sur le premier sol : île, pont, toit.
+  Les ennemis croient le joueur mort et rien ne le blesse, jusqu'au retour au sol.
 - `camera_rig.gd` (`vue_libre`) : longue-vue en main, la souris tourne la vue et le
   héros sans bouton tenu. Le curseur revient dès qu'une fenêtre s'ouvre.
-- `longue_vue.gd` : la visée, tant que le clic droit est tenu, avec une deuxième
-  caméra ; le jeu garde la sienne. Le jeu entier est en pause, comme pendant la saisie
-  du terminal, et reprend au relâchement (ou à la fin de la remarque, si elle dure plus
-  longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,
+- `longue_vue.gd` : un clic droit plus court que `attente_visee` est rendu au jeu, au
+  centre de l'écran (sans rien à cet endroit : le corps à portée le plus proche est
+  fouillé). Tenu : la visée, avec une deuxième caméra ; le jeu garde la sienne. Le jeu
+  entier est en pause, comme pendant la saisie du terminal, et reprend au relâchement
+  (ou à la fin de la remarque, si elle dure plus longtemps). `bulle_ennemis.gd` (`montrer_autour()`) fait quand même apparaître,
   immobiles, les ennemis du point visé. `duree_visee` : le temps d'y aller et d'en
   revenir. `crans_au_depart` : le zoom de la première visée ; il est ensuite gardé. Le
   zoom multiplie la taille à l'écran : l'angle se ferme jusqu'à 1 degré, puis la

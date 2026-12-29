@@ -7,7 +7,7 @@
 	"distance_m": 18.0,
 	"jamais_avec": ["necromancien"],
 	"guette_s": 3.0,
-	"approche_m_s": 9.0,
+	"approche_m_s": 6.3,
 	"approche_max_s": 15.0,
 	"_prend": "« objet » : le plus cher du sac parmi ceux de « rarete_min » ou mieux, jamais un objet verrouillé, porté, de quête ou un outil. « or » : « part_d_or » de la bourse, perdue s'il s'échappe.",
 	"prend": "objet",
@@ -19,16 +19,16 @@
 	"fuite": {
 		"duree_s": 25.0,
 		"duree_bredouille_s": 6.0,
-		"facteur_vitesse": 1.1,
+		"facteur_vitesse": 0.77,
 		"elan_s": 1.0,
-		"elan_facteur": 1.8,
+		"elan_facteur": 1.26,
 		"zigzag_degres": 20.0,
 		"zigzag_s": 1.2,
 		"or_toutes_les_s": 3.0
 	},
 	"_or_en_route": "Cuivre laissé à chaque fois qu'il perd de l'or en courant, [min, max]. On le ramasse en passant dessus.",
 	"or_en_route": [15, 40],
-	"_prime": "Quand on le tue : une bourse, en cuivre [min, max], et cette chance d'un objet de la même couleur que l'objet volé.",
+	"_prime": "Sur son corps, quand on le tue : l'objet volé, une bourse, en cuivre [min, max], et cette chance d'un objet de la même couleur que l'objet volé.",
 	"prime": {
 		"bourse": [150, 400],
 		"objet_en_plus": 0.5

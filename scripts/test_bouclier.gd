@@ -6,6 +6,7 @@ extends SceneTree
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Explosion := preload("res://scripts/explosion.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
+const CoupsPlafonnes := preload("res://scripts/coups_plafonnes.gd")
 
 var _scene: Node
 var _joueur: CharacterBody3D
@@ -90,9 +91,9 @@ func _frapper(attaque: String) -> bool:
 		"mort en un coup (boss)":
 			_combat.tuer()
 		"piqué du dragon vert":
-			_dragon()._tuer()
+			_dragon()._tuer(false, "piqué")
 		"mur de feu":
-			_dragon()._tuer(true)
+			_dragon()._tuer(true, "mur de feu")
 	return _combat.stats.pv_courants < avant
 
 
@@ -123,8 +124,11 @@ func _lancer() -> void:
 		await _neuf()
 		_combat.lancer_case(1)
 		await _images(10)
-		_verifier(_frapper("mur de feu") and _combat.stats.pv_courants == 0 and not _combat.bouclier_leve(),
-			"le mur de feu tue quand même")
+		# Il ne tue plus (coups_plafonnes.json), mais le bouclier ne l'arrête toujours pas.
+		var part := CoupsPlafonnes.part("mur de feu")
+		var reste := roundi(_combat.stats.pv_max * (1.0 - part))
+		_verifier(CoupsPlafonnes.actif() and _frapper("mur de feu") and absi(_combat.stats.pv_courants - reste) <= 1,
+			"le mur de feu traverse le bouclier : %d %% de la vie" % roundi(part * 100.0))
 		await _apres_la_mort()
 		cases = _scene.get_node("Hud").emplacements_sorts
 

@@ -8,23 +8,22 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ## sorcier.json), des noms de data/mondes.json, l'un après l'autre. Au retour, il se ferme.
 ##
 ## Rien n'est refait ici : le voyage est à mondes/passage_monde.gd, le portail à
-## portail_crocs.gd, le corps du sorcier à boss_final/sorcier/corps_sorcier.gd. Tant que
-## l'un d'eux n'est pas dans le jeu, l'ancien portail ou l'ancien sorcier le remplace.
+## portail_crocs.gd (des crocs de pierre, toujours : jamais l'ovale d'éclairs), le corps du
+## sorcier, le roi déchu, à boss_final/sorcier/corps_sorcier.gd.
 ##
 ## Brancher un boss : poser un Marker3D « Boss » dans la scène du monde ; son script
 ## l'y fait entrer dans entrer(heros), et retient le retour avec retour_permis().
 
-const PassageMonde := "res://scripts/mondes/passage_monde.gd"
-const PortailCrocs := "res://scripts/portail_crocs/portail_crocs.gd"
-const PortailFoudre := preload("res://scripts/portail_foudre.gd")
-const CorpsSorcier := "res://scripts/boss_final/sorcier/corps_sorcier.gd"
-const AncienSorcier := preload("res://scripts/sorcier.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
+const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
+const CorpsSorcier := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
 const VIOLET := Color(0.55, 0.3, 1.0)
+const HAUT_DU_ROI_M := 2.0
 const LOIN := 450.0  # m : plus loin que ça, on n'est plus sur la carte
 
-var portail: Node3D
-var sorcier: Node3D
+var portail: PortailCrocs
+var sorcier: CorpsSorcier
 
 var _marche: Tween
 var _eclair_dans := 0.0
@@ -32,19 +31,12 @@ var _ouvert := false
 
 
 func _preparer() -> void:
-	portail = _nouveau_portail()
+	portail = PortailCrocs.new()
+	portail.genre = "vide"
 	portail.largeur = fiche["portail_m"][0]
 	portail.hauteur = fiche["portail_m"][1]
 	add_child(portail)
 	portail.position.y = _au_sol(Vector3.ZERO)
-
-
-func _nouveau_portail() -> Node3D:
-	if ResourceLoader.exists(PortailCrocs):
-		return (load(PortailCrocs) as GDScript).nouveau("vide")
-	var ancien := PortailFoudre.new()
-	ancien.couleur = VIOLET
-	return ancien
 
 
 func _entrer_dans(nouvelle: String, _avant: String) -> void:
@@ -96,9 +88,9 @@ func dans_le_portail(point: Vector3) -> bool:
 # --- Le voyage ------------------------------------------------------------------------
 
 func _partir() -> void:
-	if not ResourceLoader.exists(PassageMonde) or not s_engager():
+	if not s_engager():
 		return
-	var passage: Node = (load(PassageMonde) as GDScript).de(heros)
+	var passage := PassageMonde.de(heros)
 	var ou := monde_suivant()
 	# Devant le portail, et non dedans : au retour, il ne repart pas aussitôt.
 	heros.global_position = portail.to_global(Vector3(0.0, 0.1, 2.5))
@@ -124,12 +116,8 @@ func _se_relacher(issue: String) -> void:
 
 func _faire_venir() -> void:
 	_retirer_le_sorcier()
-	if ResourceLoader.exists(CorpsSorcier):
-		sorcier = (load(CorpsSorcier) as GDScript).new()
-		sorcier.scale = Vector3.ONE * float(fiche["sorcier_m"]) / 2.0
-	else:
-		sorcier = AncienSorcier.new()
-		sorcier.taille = float(fiche["sorcier_m"])
+	sorcier = CorpsSorcier.new()
+	sorcier.scale = Vector3.ONE * float(fiche["sorcier_m"]) / HAUT_DU_ROI_M
 	add_child(sorcier)
 	_poser(sorcier, fiche["il_arrive_m"])
 	_foudre_sur(sorcier.global_position)
@@ -150,17 +138,11 @@ func _marcher_vers(but: Vector3, duree: float) -> void:
 		return
 	var de := sorcier.position
 	sorcier.rotation.y = atan2(but.x - de.x, but.z - de.z)
-	if sorcier is AncienSorcier:
-		sorcier.jouer("Walk")
-	else:
-		sorcier.jouer("attente")  # ses jambes suivent ses pas
+	sorcier.jouer("attente")  # ses jambes suivent ses pas
 	_marche = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_marche.tween_method(func(part: float) -> void:
 		var ici := de.lerp(but, part)
 		sorcier.position = Vector3(ici.x, _au_sol(ici), ici.z), 0.0, 1.0, maxf(duree, 0.1))
-	_marche.tween_callback(func() -> void:
-		if sorcier is AncienSorcier:
-			sorcier.jouer("Idle_Weapon"))
 
 
 func _lever_son_arme() -> void:
@@ -184,8 +166,22 @@ func _faire_tomber_la_foudre(delta: float) -> void:
 		return
 	var part := clampf(depuis / maxf(float(fiche["etapes"]["signe"]["dure_s"][1]), 0.1), 0.0, 1.0)
 	_eclair_dans = lerpf(float(fiche["eclairs_s"][0]), float(fiche["eclairs_s"][1]), part)
+	_foudre_sur(ou_frapper(part))
+
+
+## Autour de l'endroit où il va paraître, de plus en plus près. Jamais près du héros : cette
+## foudre annonce, elle ne l'attaque pas.
+func ou_frapper(part: float) -> Vector3:
 	var ecart := Vector2.from_angle(tirage.randf() * TAU) * lerpf(float(fiche["eclairs_a_m"]), 0.5, part)
-	_foudre_sur(to_global(Vector3(ecart.x, _au_sol(Vector3(ecart.x, 0.0, ecart.y)), ecart.y)))
+	var ici := to_global(_point(fiche["il_arrive_m"]) + Vector3(ecart.x, 0.0, ecart.y))
+	if heros != null:
+		var loin := (ici - heros.global_position) * Vector3(1, 0, 1)
+		var mini := float(fiche["eclairs_loin_du_heros_m"])
+		if loin.length() < mini:
+			var sens := loin if loin.length() > 0.1 else (global_position - heros.global_position) * Vector3(1, 0, 1)
+			ici = heros.global_position + (sens.normalized() if sens.length() > 0.1 else Vector3.BACK) * mini
+	var y: Variant = sol(ici)
+	return Vector3(ici.x, y if y != null else global_position.y, ici.z)
 
 
 func _foudre_sur(ou: Vector3) -> void:

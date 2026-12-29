@@ -232,6 +232,10 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
 		neuf.inventaire.proteges = get_node("/root/Joueur").inventaire.proteges.filter(
 			func(cle: String) -> bool: return coffre.possede(cle))
+		# Ce qui attend sur le corps d'un voleur tué n'était plus sur le héros : il l'aura.
+		var larcin: RefCounted = get_node("/root/Joueur").larcin
+		if larcin.corps != 0:
+			neuf.larcin.charger_dictionnaire(larcin.vers_dictionnaire())
 		var ecrite := sauvegarder(depart, neuf)  # le compte part avec, coffre compris
 		neuf.free()
 		if not ecrite:

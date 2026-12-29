@@ -24,6 +24,7 @@ extends CharacterBody3D
 ##   les deux boutons de la souris  -> avancer
 
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Nage := preload("res://scripts/nage.gd")
 
 # --- Animations KayKit -----------------------------------------------------
 # Les animations ne sont PAS dans Knight.glb : elles sont dans les deux .glb
@@ -84,6 +85,7 @@ var _recule := false
 var _sauts_en_air := 0              # sauts encore possibles sans toucher le sol
 var _animation_courante := ""       # évite de relancer la même animation
 var _cadence := 1.0                 # et sa vitesse
+var _nage: Nage                     # null si le système « nage » est éteint
 
 func _ready() -> void:
 	_actualiser_vitesse()
@@ -96,6 +98,8 @@ func _ready() -> void:
 	AnimationsKayKit.charger(animation_player, knight, "recul",
 		["Walking_Backwards"], ["Walking_Backwards"])
 	cap = knight.rotation.y - decalage_orientation
+	if Catalogue.systeme_actif(Nage.SYSTEME):
+		_nage = Nage.new()
 	if Catalogue.systeme_actif("deplacements_fins"):
 		vitesse_rotation = Catalogue.reglage("fins_rotation_heros")
 		camera_rig.vitesse_pivot_clavier = Catalogue.reglage("fins_rotation_clavier")
@@ -195,6 +199,8 @@ func _physics_process(delta: float) -> void:
 	if _recule:
 		allure *= part_recul
 	allure *= get_node("/root/Joueur").personnage.effets.facteur("vitesse")
+	if _nage != null:
+		allure *= _nage.facteur(self)
 	velocity.x = direction.x * allure
 	velocity.z = direction.z * allure
 	# Une capacité (dash) peut imposer son propre déplacement.

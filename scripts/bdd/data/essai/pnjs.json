@@ -58,5 +58,5 @@
 			}
 		} },
 	{"id": "elephant_guerre", "vitesse": 4.5, "tient_s": 12.0},
-	{"id": "gobelin_voleur", "vitesse": 9.0, "tient_s": 4.0}
+	{"id": "gobelin_voleur", "vitesse": 6.3, "tient_s": 4.0}
 ]

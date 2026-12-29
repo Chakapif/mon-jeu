@@ -100,6 +100,8 @@ func _sur_vague_commencee(numero: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	for corps: Variant in _corps.keys():
+		if is_instance_valid(corps) and corps.garde_l_objet_vole():
+			continue  # il attend, aussi longtemps qu'il faut
 		_corps[corps] -= delta
 		if _corps[corps] <= 0.0:
 			_corps.erase(corps)
@@ -111,7 +113,9 @@ func _physics_process(delta: float) -> void:
 	if _arrive_dans > 0.0:
 		return
 	_arrive_dans = -1.0
-	if not _a_de_quoi_voler():
+	if not _joueur.larcin.est_vide():
+		_debug.noter("voleur", "ne vient pas : le dernier larcin attend encore sur un corps")
+	elif not _a_de_quoi_voler():
 		_debug.noter("voleur", "ne vient pas : rien à voler dans le sac")
 	elif envoyer() == null:
 		_arrive_dans = 1.0  # pas de place où apparaître : il réessaie
@@ -128,6 +132,10 @@ func _a_de_quoi_voler() -> bool:
 func envoyer() -> CharacterBody3D:
 	if is_instance_valid(voleur):
 		return voleur
+	if _joueur.larcin.corps != 0:  # un seul larcin à la fois
+		_dire("Fouille d'abord le dernier gobelin : il a encore %s" % (
+			_nommer(_joueur.larcin.cle) if _joueur.larcin.cle != "" else "ton or"), ALERTE)
+		return null
 	var lieu: Variant = _lieu_d_arrivee()
 	if lieu == null:
 		return null
@@ -149,6 +157,8 @@ func _en_vague() -> bool:
 func commande(_arguments: PackedStringArray) -> String:
 	if is_instance_valid(voleur):
 		return "Le gobelin voleur est déjà là."
+	if _joueur.larcin.corps != 0:
+		return "Fouille d'abord le corps du dernier gobelin."
 	if envoyer() == null:
 		return "Il n'a pas la place d'apparaître ici."
 	return "Le gobelin voleur arrive." if _a_de_quoi_voler() \
@@ -240,10 +250,8 @@ func _sur_fin(comment: String, prise: Dictionary, lui: CharacterBody3D) -> void:
 		_debug.noter("butin", "perdu : %s, emporté par le voleur" % Butin.texte_monnaie(prise["pieces"]))
 		_dire("Il s'est échappé avec %s" % Butin.texte_monnaie(prise["pieces"]), MALUS)
 	if comment == "tue":
-		var bourse := tirage.randi_range(_reglages["prime"]["bourse"][0], _reglages["prime"]["bourse"][1])
-		_joueur.inventaire.gagner_pieces(bourse)
-		_debug.noter("butin", "bourse du voleur : %s" % Butin.texte_monnaie(bourse))
-		_dire("Sa bourse : + %s" % Butin.texte_monnaie(bourse))
+		_dire("Fouille son corps pour reprendre : %s" % (_nommer(_joueur.larcin.cle) if _joueur.larcin.cle != "" else "ton or")
+			if lui.garde_l_objet_vole() else "Fouille son corps : il a une bourse", ALERTE)
 		# Son corps reste le temps d'être fouillé.
 		lui.butin_pris.connect(func() -> void: _corps[lui] = minf(_corps.get(lui, 0.0), lui.duree_cadavre))
 		_corps[lui] = lui.duree_cadavre
@@ -275,9 +283,9 @@ func _sur_serie_arretee(_numero: int) -> void:
 		lui.queue_free()
 
 
-# Mort pendant la fuite : ce qu'il a pris est perdu.
+# Mort pendant la fuite : ce qu'il a pris est perdu. Sur le corps d'un voleur tué, non.
 func _sur_pv_joueur(pv: int, _pv_max: int) -> void:
-	if pv > 0 or _joueur.larcin.est_vide():
+	if pv > 0 or _joueur.larcin.est_vide() or _joueur.larcin.corps != 0:
 		return
 	var perdu: Dictionary = _joueur.larcin.perdre()
 	if perdu["cle"] != "":
