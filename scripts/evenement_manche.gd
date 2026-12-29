@@ -26,6 +26,7 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const Vagues := preload("res://scripts/vagues.gd")
 const PrechauffageEvenement := preload("res://scripts/prechauffage_evenement.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
+const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
 const PROTECTION_MAX_S := 60.0
 const CHEMIN_DONNEES := "res://scripts/bdd/data/evenements_manche.json"
 
@@ -53,6 +54,7 @@ var _portail: Portail
 var _sorcier: Sorcier
 var _tour := 0  # change à chaque manche : une suite d'actions périmée s'arrête
 var _en_cours := false
+var _scene_jouee := ""  # le nom de la scène, tant que _en_cours
 var _barriere: Barriere
 var _attaques_suspendues := false
 var _sans_compter := false
@@ -83,6 +85,7 @@ func _ready() -> void:
 	if Assaut.actif():  # vagues de Luthien : quitter en plein combat ne sauve de rien
 		reprise_imposee = true
 	add_to_group("evenement_manche")
+	PasserLaScene.proposer(self)
 	var table = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_DONNEES))
 	if not (table is Dictionary and table.get("evenements") is Dictionary \
 			and table["evenements"].get(identifiant) is Dictionary):
@@ -427,6 +430,7 @@ func _jouer_etape(numero: int) -> void:
 	_noter("étape %d, manche %d" % [numero, memoire.manche])
 	var etape: Dictionary = _fiche["etapes"][numero]
 	_en_cours = true
+	_scene_jouee = "l'arrivée de Cethiel" if etape.get("protege", false) else ""
 	if etape.get("protege", false):
 		_proteger(true)
 		# Filet : même si la scène s'interrompt sur une erreur, on redevient mortel.
@@ -442,6 +446,7 @@ func _jouer_etape(numero: int) -> void:
 	if numero + 1 >= _fiche["etapes"].size():
 		_retenir(false)
 	memoire.enregistrer()
+	PasserLaScene.fin(self)
 	etape_finie.emit(numero)
 
 
@@ -772,6 +777,22 @@ func _centre_du_lac() -> Vector2:
 ## Vrai pendant une mise en scène (le sorcier) : le dragon volant ne se blesse pas.
 func scene_en_cours() -> bool:
 	return _en_cours
+
+
+## Pour passer_la_scene.gd : la scène que le joueur peut passer.
+func scene_a_passer() -> String:
+	return _scene_jouee if _en_cours else ""
+
+
+## Il la passe : le sorcier se tait.
+func scene_passee() -> void:
+	_taire_la_voix()
+
+
+## Le dragon volant tourne au loin : il attend la fin.
+func a_figer() -> Array:
+	var dragon := _acteur(_cycle().get("dragon", "dragon_volant"))
+	return [dragon] if dragon != null else []
 
 
 func _fin_de_protection(tour: int) -> void:
@@ -1202,6 +1223,7 @@ func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 		return
 	var tour := _tour
 	_en_cours = true
+	_scene_jouee = "le retour de Cethiel"
 	_preparer_le_tremplin(true)  # éteint dès maintenant : le boss va revenir
 	_proteger(true)
 	get_tree().create_timer(PROTECTION_MAX_S * allure, false).timeout.connect(_fin_de_protection.bind(tour))
@@ -1240,6 +1262,7 @@ func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 	if not _est_mort(_cycle().get("dragon", "dragon_volant")):
 		_faire(["viser", "pied_escalier_iles", 15.0], false)
 		_faire(["attaques", "reprendre"], false)
+	PasserLaScene.fin(self)
 
 
 func _relever_le_boss(lieu: Vector3) -> void:

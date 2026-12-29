@@ -1207,6 +1207,14 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 Deux corps au choix : `rodeur`, et celui que nomme la clé `realiste` quand le système
 `heros_realiste` est allumé (carte d'essai seulement).
 
+## Passer une scène (`passer_la_scene.gd`, `passer_les_scenes.json`, système `passer_les_scenes`)
+
+Maintenir Espace une seconde pendant une scène joue sa fin très vite, derrière un voile
+noir : tout finit où la scène l'aurait laissé. Le héros et les ennemis sont arrêtés pendant
+ce temps. Une nouvelle scène : appeler `proposer(self)` dans `_ready()`, `fin(self)` à la
+fin, et écrire `scene_a_passer()`, qui rend son nom tant qu'elle se joue. Ce qui se pare ou
+s'esquive n'est pas une scène : ne pas le rendre passable.
+
 ## Le planeur (`planeur.gd`, `planeur.json`, système `planeur`)
 
 Seulement ce que l'on voit du vol plané ; vitesses, chute et piqué restent dans

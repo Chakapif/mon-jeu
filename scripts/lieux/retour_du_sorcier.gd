@@ -18,6 +18,8 @@ const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const PortailCrocs := preload("res://scripts/portail_crocs/portail_crocs.gd")
 const CorpsSorcier := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 const FoudreDuCiel := preload("res://scripts/lieux/foudre_du_ciel.gd")
+const PasserLaScene := preload("res://scripts/passer_la_scene.gd")
+const SA_SCENE := ["vient", "ouvre", "s_en_va"]
 const VIOLET := Color(0.55, 0.3, 1.0)
 const HAUT_DU_ROI_M := 2.0
 const LOIN := 450.0  # m : plus loin que ça, on n'est plus sur la carte
@@ -31,6 +33,7 @@ var _ouvert := false
 
 
 func _preparer() -> void:
+	PasserLaScene.proposer(self)
 	portail = PortailCrocs.new()
 	portail.genre = "vide"
 	portail.largeur = fiche["portail_m"][0]
@@ -83,6 +86,17 @@ func monde_suivant() -> String:
 func dans_le_portail(point: Vector3) -> bool:
 	var ici := portail.to_local(point)
 	return absf(ici.x) < portail.largeur * 0.4 and absf(ici.z) < 0.7 and ici.y > -1.0 and ici.y < portail.hauteur
+
+
+## Pour passer_la_scene.gd : lui, de son arrivée à son départ, vu par un héros tout près.
+func scene_a_passer() -> String:
+	return "le retour du sorcier" if etape in SA_SCENE and distance_du_heros() < float(fiche["rayon_m"]) * 2.0 else ""
+
+
+## Le héros peut se battre à côté : rien n'est accéléré, ses étapes se suivent d'un coup.
+func passer_d_un_coup() -> void:
+	while etape in SA_SCENE:
+		passer_a(fiche["etapes"][etape]["puis"])
 
 
 # --- Le voyage ------------------------------------------------------------------------
