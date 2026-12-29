@@ -983,7 +983,8 @@ func _avancer_le_cycle() -> void:
 	if _barriere == null and memoire.etat.get("phase", "combat") == "combat":
 		_fermer_le_chemin()
 	# Dragon volant mort, le sorcier ne relèvera plus le boss (_sur_atterrissage).
-	if _est_mort(_cycle().get("dragon", "dragon_volant")) \
+	# À deux, elle ne se relève jamais : un seul long combat (duel_dragons.gd).
+	if _duel() != null or _est_mort(_cycle().get("dragon", "dragon_volant")) \
 			and Catalogue.systeme_actif("vie_selon_niveau"):
 		_achever_le_boss()
 	if memoire.etat.get("phase", "combat") != "combat" or not _est_mort(boss):
@@ -1129,6 +1130,7 @@ func _suivre_les_gardiens() -> void:
 	if gardiens != null:
 		gardiens.renfort_vie = _renfort("vie_par_vague")
 		gardiens.force = _renfort("degats_par_vague")
+		gardiens.garder_les_gagnees = _duel() != null
 		gardiens.veiller(est_la_manche() and not _est_mort(_cycle().get("dragon", "dragon_volant")))
 
 
@@ -1140,6 +1142,8 @@ func _preparer_le_tremplin(combat: bool) -> void:
 		for noeud in iles.get_children():
 			if "vol_de_combat" in noeud:
 				noeud.vol_de_combat = combat
+				if _duel() != null:
+					noeud.reglages_propres["duree_combat"] = _duel().vol.reglage("duree_s")
 				noeud.eteint = combat and not _boss_vaincu()
 				if not noeud.refuse.is_connected(_dire_pourquoi):
 					noeud.refuse.connect(_dire_pourquoi)
@@ -1178,6 +1182,15 @@ func _corps_du_boss() -> Node3D:
 ## Retour du vol : le sorcier relève le boss.
 func _sur_atterrissage(_position := Vector3.ZERO) -> void:
 	if _vol_refuse or not _boss_vaincu():
+		return
+	if _duel() != null:
+		if _est_mort(_cycle().get("dragon", "dragon_volant")):
+			memoire.etat["phase"] = "combat"  # le cycle conclut sur la victoire
+			memoire.enregistrer()
+		else:
+			var bord := get_tree().get_first_node_in_group(String(_fiche["repere"]["groupe"])) as Node3D
+			if bord != null:
+				_duel().vol.apres_un_vol(bord.global_position)
 		return
 	# Troisième vol : le dragon volant est mort, pas de dernier boss. Le cycle
 	# conclut sur la victoire.
@@ -1290,12 +1303,14 @@ func _regler_la_vie(corps: Node3D) -> void:
 		"" if rarete == "" else ", réglée pour un équipement " + rarete])
 
 
-# À deux, sa roche arrête une partie des coups : sa vie change à chaque tour
-# (duel_dragons.gd). 1 sans ce combat. Gardée avec le corps : le joueur mort, elle repart
-# au premier tour avec la vie du premier tour.
+# À deux, sa roche arrête une partie des coups (duel_dragons.gd). 1 sans ce combat.
 func _part_du_duel() -> float:
-	var duel := get_tree().get_first_node_in_group("duel_dragons")
-	return 1.0 if duel == null else float(duel.part_de_vie(int(memoire.etat.get("releves", 0))))
+	return 1.0 if _duel() == null else float(_duel().part_de_vie())
+
+
+# Le combat à deux de Cethiel et Vorndrak, ou null.
+func _duel() -> Node:
+	return get_tree().get_first_node_in_group("duel_dragons")
 
 
 # Avec les styles : ce que dure le combat contre le boss, et la part de ce temps où

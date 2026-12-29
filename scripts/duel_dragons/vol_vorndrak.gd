@@ -152,7 +152,7 @@ func _annoncer() -> void:
 		braise.global_position = _depart + _sens * (i + 0.5) * 4.0
 		_braises.append(braise)
 	duel.noter("Vorndrak : charge en vol, %.0f m" % _longueur)
-	duel.attaques._jouer_son("dragon_plonge", _depart)
+	duel.attaques._jouer_son("dragon_feu", _depart)
 	get_node("/root/Debug").noter_attaque(duel.combat.cible, ATTAQUE,
 			reglage("annonce_s") + _longueur / reglage("vitesse_m_s"))
 

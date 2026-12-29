@@ -8,6 +8,9 @@ extends Node
 ##   FERMER    il pose un mur du côté le plus ouvert autour du joueur ;
 ##   ATTAQUER  elle choisit son attaque selon la place et la distance ;
 ##   ENSEMBLE  un coup à deux.
+## Ce qu'ils ont le droit de faire, et ce qui ouvre la roche, change cinq fois avec la vie
+## de Cethiel : moments_dragons.gd. Elle ne se relève pas. Ensuite Vorndrak se bat seul, en
+## vol, jusqu'à sa mort : vol_vorndrak.gd.
 ## Au troisième coup qu'ils se donnent : DISPUTE. Ils oublient le joueur quelques
 ## secondes et la roche de Cethiel s'ouvre.
 ##
@@ -27,6 +30,8 @@ const Coulisses := preload("res://scripts/coulisses.gd")
 const Coups := preload("res://scripts/duel_dragons/coups_dragons.gd")
 const Espace := preload("res://scripts/duel_dragons/espace_libre.gd")
 const Griffes := preload("res://scripts/duel_dragons/griffes_annoncees.gd")
+const Moments := preload("res://scripts/duel_dragons/moments_dragons.gd")
+const Vol := preload("res://scripts/duel_dragons/vol_vorndrak.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
 const Arc := preload("res://scripts/arc_de_feu.gd")
@@ -52,6 +57,8 @@ var joueur: CharacterBody3D
 var espace: Espace
 var course: CourseJoueur
 var coups := Coups.new()
+var moments := Moments.new()  ## ce que Cethiel fait selon la vie qui lui reste
+var vol := Vol.new()          ## Vorndrak seul, en vol, jusqu'à sa mort
 var temps := Temps.FERMER
 ## Le côté que ferme le mur en train d'être posé. Vector3.ZERO : un mur ordinaire.
 var fermeture := Vector3.ZERO
@@ -94,15 +101,20 @@ func _ready() -> void:
 	add_child(coups)
 	_griffes.duel = self
 	add_child(_griffes)
+	for partie: Node in [moments, vol]:
+		partie.duel = self
+		add_child(partie)
 	attaques.duel = self
 	combat.duel = self
 	_pique_origine = attaques.reglages["pique"]
 	_pique_du_duel = _fusion(_pique_origine, reglages["vorndrak"]["pique"])
 	attaques.reglages["mur_boss"] = _fusion(attaques.reglages["mur_boss"], reglages["vorndrak"]["mur_boss"])
+	combat.reglages["paliers_en_vol_sixiemes"] = [0]  # un seul long duel : il peut mourir au premier vol
+	combat.reglages["paliers_au_sol_sixiemes"] = [ceili(6.0 * float(reglages["duel_en_vol"]["plancher_part"]))]
 	combat.reglages["vol"]["attaques"] = _fusion(combat.reglages["vol"]["attaques"], reglages["vol"])
 	_agrandir_la_reserve(attaques.arcs, int(reglages["fermer"]["arcs"]), "mur")
 	_agrandir_la_reserve(attaques.flaques, int(reglages["fermer"]["flaques"]), "flaque")
-	Commandes.ajouter("dragons", "le combat de Cethiel et Vorndrak, tout de suite : /dragons, /dragons 2, /dragons 3 (le tour)", commande)
+	Commandes.ajouter("dragons", "le combat de Cethiel et Vorndrak, tout de suite : /dragons 1 à 5 (le moment), /dragons montee, /dragons vol", commande)
 
 
 func _physics_process(delta: float) -> void:
@@ -125,46 +137,75 @@ func _physics_process(delta: float) -> void:
 	if attaques.phase == attaques.Phase.REPOS:
 		attaques.reglages["pique"] = _pique_du_duel if _a_deux else _pique_origine
 	if _a_deux:
+		moments.suivre()
 		_diriger(delta)
 
 
-## Réponse à /dragons N : les îles et Cethiel sont là, sans la scène du sorcier, et
-## elle en est à son tour N. La suite (îles, vol) se déroule comme d'habitude.
+## Réponse à /dragons : les îles et Cethiel sont là, sans la scène du sorcier. Un nombre :
+## le moment où elle en est. « montee » : elle est morte, le chemin des îles est ouvert.
+## « vol » : au sommet, devant le tremplin.
 func commande(arguments: PackedStringArray) -> String:
-	var tour := int(arguments[0]) if not arguments.is_empty() else 1
+	var ou := arguments[0].replace("é", "e") if not arguments.is_empty() else "1"
+	var nombre: int = moments.tous().size()
 	var evenement := get_tree().get_first_node_in_group("evenement_manche")
-	if tour < 1 or tour > (reglages["vie_part"] as Array).size() or evenement == null:
-		return "Usage : /dragons, /dragons 2, /dragons 3"
+	if not (ou in ["montee", "vol"] or ou.is_valid_int() and int(ou) >= 1 and int(ou) <= nombre) or evenement == null:
+		return "Usage : /dragons 1 à %d, /dragons montee, /dragons vol" % nombre
 	var vagues := get_tree().get_first_node_in_group("vagues")
 	if vagues != null and vagues.has_method("en_cours") and vagues.en_cours():
 		return "Des vagues sont en cours : /vague stop, puis /dragons"
 	evenement.memoire.oublier_la_manche(int(evenement._fiche.get("premiere_manche", 10)))
-	evenement.memoire.etat = {"etape": 2, "phase": "combat", "releves": tour - 1}
+	evenement.memoire.etat = {"etape": 2, "phase": "combat"}
 	evenement._commencer()
-	_commencer_au_tour.call_deferred(tour, evenement)
-	return "Cethiel et Vorndrak, tour %d" % tour
+	_commencer_ici.call_deferred(ou, evenement)
+	if ou.is_valid_int():
+		return "Cethiel et Vorndrak, moment %s : %s" % [ou, moments.tous()[int(ou) - 1]["nom"]]
+	return "Cethiel est vaincue : " + ("monte aux îles" if ou == "montee" else "le tremplin est devant toi")
 
 
-func _commencer_au_tour(tour: int, evenement: Node) -> void:
+func _commencer_ici(ou: String, evenement: Node) -> void:
 	for i in 3:
 		await get_tree().physics_frame  # les acteurs entrent sur la carte
 	_adopter()
-	if not est_la("cethiel") or not is_instance_valid(joueur):
+	if not is_instance_valid(cethiel) or not is_instance_valid(joueur):
 		return
 	evenement._regler_la_vie(cethiel)
-	if tour > 1 and is_instance_valid(combat.cible):
-		var vie: int = combat.cible.personnage.obtenir_pv_max()
-		combat.reprendre_vie(roundi(vie * (4.0 - tour) / 3.0), tour - 1)
-	for i in 16:
-		var point: Vector3 = attaques._sol(cethiel.global_position
-				+ Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0) * 14.0 + Vector3.UP * 3.0)
-		if point.y > 0.0 and absf(point.y - cethiel.global_position.y) < 1.5:
-			joueur.global_position = point + Vector3.UP * 0.2
-			joueur.velocity = Vector3.ZERO
-			joueur.reset_physics_interpolation()
-			break
+	if ou.is_valid_int():
+		cethiel.personnage.definir_pv(maxi(roundi(cethiel.pv_max * moments.debut(int(ou) - 1)), 1))
+		cethiel._barre.actualiser(cethiel.personnage.obtenir_pv())
+		for i in 16:
+			var point: Vector3 = attaques._sol(cethiel.global_position
+					+ Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0) * 14.0 + Vector3.UP * 3.0)
+			if point.y > 0.0 and absf(point.y - cethiel.global_position.y) < 1.5:
+				_poser_le_joueur(point)
+				break
+		cethiel.traquer()
+		noter("combat lancé au moment %s (/dragons)" % ou)
+		return
 	cethiel.traquer()
-	get_node("/root/Debug").noter("duel", "combat lancé au tour %d (/dragons)" % tour)
+	await get_tree().physics_frame
+	cethiel.personnage.definir_pv(0)
+	cethiel._mourir()
+	for i in 10:
+		await get_tree().physics_frame  # le chemin s'ouvre
+	var pied := get_tree().get_first_node_in_group("pied_escalier_iles") as Node3D
+	if ou == "montee" and pied != null:
+		_poser_le_joueur(attaques._sol(pied.global_position + pied.global_basis.z * 4.0 + Vector3.UP * 3.0))
+	elif ou == "vol":
+		var gardiens := get_tree().get_first_node_in_group("gardiens_iles")
+		if gardiens != null:
+			gardiens.tout_gagner()
+		var tremplin := get_tree().get_first_node_in_group("emplacement_tremplin") as Node3D
+		var iles: Node3D = get_tree().get_first_node_in_group("iles_volantes")
+		if tremplin != null and iles != null:
+			var centre: Vector3 = iles.to_global(iles.centre(iles.positions.size() - 1))
+			_poser_le_joueur(tremplin.global_position.move_toward(centre, 4.0) + Vector3.UP * 0.5)
+	noter("combat lancé : %s (/dragons)" % ou)
+
+
+func _poser_le_joueur(ou: Vector3) -> void:
+	joueur.global_position = ou + Vector3.UP * 0.2
+	joueur.velocity = Vector3.ZERO
+	joueur.reset_physics_interpolation()
 
 
 ## Vrai : c'est ici que se décident les attaques des deux dragons.
@@ -176,11 +217,36 @@ func en_dispute() -> bool:
 	return _a_deux and temps == Temps.DISPUTE
 
 
-## Part de la vie calculée de Cethiel, après [param releves] résurrections
-## (evenement_manche.gd).
-func part_de_vie(releves: int) -> float:
-	var parts: Array = reglages["vie_part"]
-	return parts[clampi(releves, 0, parts.size() - 1)]
+## Ce qui multiplie la vie calculée de Cethiel (evenement_manche.gd).
+func part_de_vie() -> float:
+	return float(reglages["vie_part"])
+
+
+## Ce qui multiplie celle de Vorndrak (dragon_combat.gd).
+func part_de_vie_de_vorndrak() -> float:
+	return float(reglages["duel_en_vol"]["vie_part"])
+
+
+## Elle vient de changer de moment (moments_dragons.gd) : elle se dresse et rugit, pendant
+## que Vorndrak ferme déjà. Sans pause.
+func changer_de_moment() -> void:
+	cethiel._annuler_attaque()
+	cethiel._salve.annuler()
+	cethiel._entrer(cethiel.Phase.SONNEE, float(reglages["passage_s"]))
+	cethiel._geste("recul_tete", float(reglages["passage_s"]))
+	attaques._jouer_son("rugissement", cethiel.global_position + Vector3.UP * 3.0)
+	coups.compte = 0
+	_collees = 0
+	_derniere.clear()
+	_regler_les_runes()
+	_passer(Temps.FERMER)
+
+
+# En certains moments, elle les allume elle-même, même contre l'épée.
+func _regler_les_runes() -> void:
+	var runes: Node = cethiel.get_node_or_null("Runes") if is_instance_valid(cethiel) else null
+	if runes != null:
+		runes.seules_s = float(moments.fiche().get("runes_s", 0.0)) if _a_deux else 0.0
 
 
 func corps(qui: String) -> Node3D:
@@ -232,12 +298,15 @@ func _commencer() -> void:
 	_derniere.clear()
 	_collees = 0
 	_au_loin = 0.0
+	moments.reprendre()
+	_regler_les_runes()
 	_passer(Temps.FERMER)
 
 
 # Cethiel est tombée, ou le joueur : la place revient, le chemin des îles est libre.
 func _arreter() -> void:
 	noter("fin du combat à deux")
+	_regler_les_runes()
 	_prevu.clear()
 	coups.tout_oublier()
 	if not attaques.suspendu:
@@ -368,7 +437,7 @@ func choisir() -> void:
 	cethiel._entrer(cethiel.Phase.PAUSE, 0.1)
 	if griffe() or cethiel._salve.en_cours() or _a_deux and (temps != Temps.ATTAQUER or _lancee) or not espace.pret:
 		return
-	if _attaquer(_selon_l_espace(), "attaque"):
+	if _attaquer(moments.garder(_selon_l_espace()), "attaque"):
 		_lancee = true
 
 
@@ -496,7 +565,7 @@ func _selon_l_espace() -> Array:
 		return ["souffle", "souffle long"]
 	if bord <= float(fiche["contact_m"]):
 		_collees += 1
-		if int(fiche["percee_apres"]) > 0 and _collees > int(fiche["percee_apres"]):
+		if _collees > int(moments.fiche()["percee_apres"]):
 			return ["percée", "coup de pied", "souffle"]
 		return ["coup de pied", "souffle"]
 	_collees = 0
@@ -679,7 +748,7 @@ func _figer_la_charge(loin: float) -> void:
 	if _percee != null:
 		voulue = loin - cethiel._avant_du_corps()
 		_percee = null
-	elif traque():
+	elif traque() or moments.fiche().get("traverse", false):
 		# Jusqu'au bout du feu qui brûle derrière lui.
 		var feu := espace.jusqu_au_feu(cethiel.global_position + cethiel.avant() * loin, cethiel.avant(), _feux(), attaques._horloge)
 		if feu <= float(reglages["traque"]["traverse_m"]):
@@ -772,7 +841,11 @@ func _frapper_ensemble() -> void:
 		possibles = ["souffle et piqué", "piqué puis Cethiel"]
 	elif loin:
 		possibles = ["mur et charge" if _couloir_de_charge() else "météorites et mur", "piqué puis Cethiel"]
-	_combo = possibles[1] if possibles[0] == _derniere.get("ensemble", "") else possibles[0]
+	# Ceux-là se jouent à toute distance.
+	possibles += ["mur et souffle", "météorites et mur", "double charge", "percée et piqué", "météorites et souffle"]
+	if _couloir_de_charge():
+		possibles.append("mur et charge")
+	_combo = moments.coup_a_deux(possibles, _derniere.get("ensemble", ""))
 	_derniere["ensemble"] = _combo
 	attaque_choisie.emit("ensemble : " + _combo)
 	noter("ensemble : %s, à %.0f m, place libre %d %%" % [_combo, bord, roundi(espace.part() * 100.0)])
@@ -795,9 +868,30 @@ func _frapper_ensemble() -> void:
 			fermer(_derriere_lui() if traque() else attaques._a_plat(joueur.global_position - cethiel.global_position).normalized())
 			_dans(float(reglages["vorndrak"]["mur_boss"]["annonce_s"]) + float(ecarts["mur_puis_charge_s"]) - _duree("charge"),
 					_attaquer.bind(["charge", "souffle long", "souffle"], "avec Vorndrak"))
-			if traque():
+			if traque() and moments.pique():
 				impact = float(reglages["vorndrak"]["mur_boss"]["annonce_s"]) + float(ecarts["mur_puis_pique_s"]) + pique
 				_dans(impact - pique, _piquer)
+		"mur et souffle":
+			fermer()
+			_dans(float(reglages["vorndrak"]["mur_boss"]["annonce_s"]) + float(ecarts["mur_puis_charge_s"]) - _duree("souffle"),
+					_attaquer.bind(["souffle", "souffle long"], "avec Vorndrak"))
+		"double charge":
+			_attaquer(["charge", "percée", "souffle long"], "avec Vorndrak")
+			_quand_libre(float(ecarts["double_charge_s"]), ["charge", "percée", "souffle"])
+			_dans(0.5, fermer)
+		"percée et piqué":
+			if _lancer("percée") or _lancer("charge"):
+				impact = _duree("charge") + float(ecarts["percee_puis_pique_s"]) + pique
+				_dans(impact - pique, _piquer)
+			else:
+				impact = pique
+				_piquer()
+		"météorites et souffle":
+			if cethiel._salve.lancer():
+				_quand_libre(float(ecarts["meteorites_puis_souffle_s"]), ["souffle long", "souffle", "charge"])
+			else:
+				_attaquer(["souffle long", "souffle"], "avec Vorndrak")
+			_dans(0.5, fermer)
 		"météorites et mur":
 			if not cethiel._salve.lancer():
 				_attaquer(["souffle long", "souffle"], "avec Vorndrak")
@@ -818,6 +912,17 @@ func _enchainer(loin: bool) -> void:
 		return
 	if not _vorndrak_libre():
 		_dans(0.2, _enchainer.bind(loin))
+
+
+# Sa seconde attaque, dès qu'elle a fini la première, et [param apres] secondes de plus.
+func _quand_libre(apres: float, voulues: Array) -> void:
+	_dans(0.3, func() -> void:
+		if not _cethiel_libre():
+			_quand_libre(apres, voulues)
+		else:
+			_dans(apres, func() -> void:
+				if _cethiel_libre():
+					_attaquer(voulues, "avec Vorndrak")))
 
 
 func _dans(secondes: float, faire: Callable) -> void:
@@ -935,7 +1040,7 @@ func _sonner(duree: float) -> void:
 
 
 func _sur_dispute() -> void:
-	if not _a_deux:
+	if not _a_deux or not moments.ouvre("dispute"):
 		return
 	_passer(Temps.DISPUTE)
 	noter("dispute de Cethiel et Vorndrak")
@@ -954,12 +1059,16 @@ func _sur_dispute() -> void:
 
 ## Ce qui reste d'un coup du joueur une fois la roche passée.
 func a_travers_la_roche(degats: int) -> int:
-	if _ouverte > 0.0:
-		return degats
-	return maxi(roundi(degats * float(reglages["roche"]["part_fermee"])), 1)
+	var passe := degats if _ouverte > 0.0 else maxi(roundi(degats * float(moments.fiche()["roche"])), 1)
+	return moments.retenir(passe) if _a_deux else passe
 
 
+## [param pourquoi] : ce qui vient d'arriver. Seul ce que demande le moment ouvre sa roche.
 func ouvrir_la_roche(duree: float, pourquoi: String) -> void:
+	if not moments.ouvre(pourquoi):
+		noter("roche fermée : « %s » ne l'ouvre pas en ce moment" % pourquoi)
+		return
+	duree *= float(moments.fiche()["ouvre_fois"]) if pourquoi != "dispute" else 1.0
 	_ouverte = maxf(_ouverte, duree)
 	var effets := effets_dragons("ouvrir_la_roche")
 	_fentes = effets != null and effets.ouvrir_la_roche(cethiel, "cethiel", _ouverte) != null

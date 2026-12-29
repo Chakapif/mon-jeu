@@ -245,7 +245,7 @@ func _retirer(victime: String, part: float, auteur: String, attaque: String) -> 
 	var pv_max: int = personnage.obtenir_pv_max()
 	var plancher := ceili(pv_max * float(duel.reglages["entre_eux"]["plancher_part"]))
 	if victime == "vorndrak":
-		plancher = maxi(plancher, corps.plancher)
+		plancher = maxi(plancher, maxi(corps.plancher, ceili(pv_max * float(duel.reglages["duel_en_vol"]["plancher_part"]))))
 	var perte := mini(roundi(pv_max * part), personnage.obtenir_pv() - plancher)
 	if perte <= 0:
 		return

@@ -44,6 +44,9 @@ signal salve_jugee(touche: bool)
 signal salve_renvoyee
 
 var allumees := 0
+## Une rune s'allume seule toutes les tant de secondes, et rester près n'éteint rien ; 0 :
+## seuls les tirs de loin les allument (duel_dragons/moments_dragons.gd).
+var seules_s := 0.0
 
 var _porteur: Node3D
 var _en_combat: Callable
@@ -59,6 +62,7 @@ var _montrees := 0.0           # secondes d'affichage après un tir
 var _extinction := 0.0
 var _salve_dans := -1.0        # avant l'impact ; négatif : aucune salve
 var _retenue := 0.0
+var _avant_la_suivante := 0.0
 var _but := Vector3.ZERO
 var _but_en_l_air := false
 var _zone: Node3D
@@ -149,7 +153,15 @@ func _physics_process(delta: float) -> void:
 			_annoncer(joueur)
 			if _salve_dans >= 0.0:
 				return
-	if allumees == 0 or distance(joueur) > reglage("distance_m"):
+	if seules_s > 0.0 and allumees < _runes.size():
+		_avant_la_suivante += delta
+		if _avant_la_suivante >= seules_s:
+			_avant_la_suivante = 0.0
+			allumees += 1
+			_peindre()
+			_son("rune_allumee", lerpf(_reglages["ton_premiere"], _reglages["ton_derniere"], float(allumees - 1) / maxf(_runes.size() - 1, 1.0)), 0.0)
+			change.emit(allumees)
+	if seules_s > 0.0 or allumees == 0 or distance(joueur) > reglage("distance_m"):
 		_extinction = float(_reglages["extinction_s"])
 		return
 	_extinction -= delta
