@@ -375,6 +375,19 @@ func _volte() -> void:
 	_verifier(_combat.lancer("dash") and _combat.recharge_restante("volte") > 1.5 and _combat.recharge_restante("dash") > 1.5,
 		"ce qui demande un dash (pilotes, salles des boss) fait une volte")
 
+	# Système « combats_dynamiques » : une touche peut être retenue 0,35 s, mais pas elle.
+	await _vider()
+	_combat.lancer("detourner")
+	await _secondes(0.6)
+	_verifier(_combat.bouclier_leve() and _combat.lancer_case(2) and _combat.recharge_restante("volte") > 1.5,
+		"touche 3 à la fin d'une garde : elle part tout de suite")
+	await _vider()
+	_combat.lancer("piqure")
+	await _images(2)
+	_combat.lancer_case(2)
+	await _secondes(0.3)
+	_verifier(_combat.recharge_restante("volte") > 1.5, "touche 3 en plein coup : elle part dès qu'il a porté")
+
 
 func _detourner() -> void:
 	await _vider()

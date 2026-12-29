@@ -128,7 +128,7 @@ func _valeur(effet: String, cle: String) -> float:
 func _sur_effet(capacite: Dictionary) -> void:
 	_coup = capacite.get("id", "")
 	_image_coup = Engine.get_physics_frames()
-	if capacite.get("effet", "") == "dash" and EffetsHeros.actifs():
+	if capacite.get("effet", "") in CombatsDynamiques.ESQUIVES and EffetsHeros.actifs():
 		EffetsHeros.dash(_joueur.get_parent(), _joueur, _joueur.devant(), capacite["duree"])
 
 

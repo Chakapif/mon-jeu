@@ -9,7 +9,7 @@
 	"_arret": "Arrêt sur image quand le coup touche. Le héros peut toujours bouger, attaquer et esquiver.",
 	"arret": { "leger_s": 0.05, "fort_s": 0.09 },
 	"_forts": "Les coups forts ; tous les autres sont légers.",
-	"forts": ["coup_puissant", "tir_puissant", "boule_de_feu", "foudre"],
+	"forts": ["coup_puissant", "tir_puissant", "boule_de_feu", "foudre", "rouvrir_plaies"],
 	"_secousse": "Tremblement de l'écran, en mètres devant la caméra. De loin, il faiblit jusqu'à portee_m. F1 le règle.",
 	"secousse": { "leger_m": 0.02, "fort_m": 0.07, "heros_touche_m": 0.04, "duree_s": 0.25, "par_s": 16.0, "portee_m": 20.0 },
 	"_reaction": "L'ennemi touché bascule dans le sens du coup.",
