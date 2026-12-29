@@ -228,6 +228,7 @@ func _le_decor() -> void:
 				var vers: Vector3 = de + Vector3.UP * float(h)
 				touches += int(not _heros().get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(vers + cote * 25.0, vers, 5)).is_empty())
 		_verifier(haut > 0.4 and haut < 60.0 and chose.boite.position.y > -3.0 and touches > 8, "%s : %.1f m de haut, solide (%d rayons sur 32)" % [nom, haut, touches])
+		await _contourne(nom, chose)
 		Commandes.executer("/retirer %d" % chose.get_meta("maquette"))
 		await _images(1)
 	print("\n-- Déplacer, tourner, agrandir --")
@@ -261,6 +262,30 @@ func _le_decor() -> void:
 	var gardee: Array = _maquette().posees.filter(func(f: Dictionary) -> bool: return f["modele"] == "puits")
 	_verifier(gardee.size() == 1 and gardee[0]["angle"] == 65 and is_equal_approx(gardee[0]["taille"], 2.0) and is_equal_approx(gardee[0]["x"], ici.x + 6.0), "rouverte : le puits est là, tourné, agrandi, déplacé")
 	Commandes.executer("/retirer %d" % gardee[0]["id"])
+
+
+# Un ennemi qui veut passer de l'autre côté : son chemin ne traverse pas ce décor.
+func _contourne(nom: String, chose: Node3D) -> void:
+	var nav := Navigation.pour(current_scene.get_node("Player"))
+	await _images(5)
+	# En vrai temps : sans écran, les images filent, pas le calcul des chemins.
+	var debut := Time.get_ticks_msec()
+	while not nav.est_a_jour() and Time.get_ticks_msec() - debut < 60000:
+		await process_frame
+	var pret: bool = nav.est_a_jour()
+	await _images(5)
+	var milieu: Vector3 = chose.global_transform * chose.boite.get_center()
+	var loin: float = maxf(chose.boite.size.x, chose.boite.size.z) / 2.0 + 6.0
+	var espace := _heros().get_world_3d().direct_space_state
+	var traverse := 0
+	var routes := 0
+	for cote: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+		var route: PackedVector3Array = nav.chemin(_sol(milieu.x - cote.x * loin, milieu.z - cote.z * loin), _sol(milieu.x + cote.x * loin, milieu.z + cote.z * loin))
+		routes += int(route.size() > 1)
+		for i in route.size() - 1:
+			var touche := espace.intersect_ray(PhysicsRayQueryParameters3D.create(route[i] + Vector3.UP * 0.7, route[i + 1] + Vector3.UP * 0.7, 5))
+			traverse += int(not touche.is_empty() and chose.is_ancestor_of(touche["collider"]))
+	_verifier(pret and routes == 2 and traverse == 0, "    les ennemis le contournent (%d chemins, %d traversée(s), carte %s en %.1f s)" % [routes, traverse, "à jour" if pret else "PAS à jour", (Time.get_ticks_msec() - debut) / 1000.0])
 
 
 func _le_coffre() -> void:

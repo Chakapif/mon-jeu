@@ -57,6 +57,7 @@ func _ready() -> void:
 		var refus := _monter(fiche)
 		if refus != "":
 			_noter("n° %d, %s : pas posé cette fois, %s" % [fiche["id"], fiche["modele"], refus])
+	Navigation.refaire(self)
 	if not _noeuds.is_empty():
 		_noter("%d chose(s) en place à l'ouverture" % _noeuds.size())
 
@@ -79,6 +80,7 @@ func poser(modele: String, point: Vector3, angle: float, par: String, taille := 
 		_noter("%s refusé en (%.1f ; %.1f) : %s" % [nom, point.x, point.z, refus])
 		return _non("Impossible ici : %s." % refus)
 	posees.append(fiche)
+	Navigation.refaire(self)  # les ennemis le contournent
 	var ecrit := _ecrire()
 	_noter("%s, par %s%s" % [_ligne(fiche, "posé"), par, "" if ecrit else ", pas écrit"])
 	return {"ok": true, "id": fiche["id"], "texte": "Voilà %s (n° %d), à %.0f m de toi. /retirer l'enlève.%s" % [
