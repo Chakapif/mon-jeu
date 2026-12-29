@@ -9,6 +9,7 @@ extends "res://scripts/test_fichier_de_partie.gd"
 ## PR n'a pas à toucher ce test.
 
 const Emergence := preload("res://scripts/emergence.gd")
+const Enchantements := preload("res://scripts/enchantements.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const Plan := preload("res://scripts/plan_maison.gd")
@@ -284,6 +285,8 @@ func _tester_fenetres() -> void:
 	for pnj: Node3D in get_nodes_in_group("pnj_amicaux"):
 		var fiche := Catalogue.obtenir_pnj(pnj.id_pnj)
 		var genre := "marchand" if fiche.get("marchand", false) else "conversation"
+		if fiche["enchanteur"]:
+			genre = "enchantements"
 		var ouverte: String = "talents" if fiche["maitre_d_armes"] else "%s, %s" % [genre, fiche["nom"]]
 		hud._basculer_panneau(hud.panneau_profil)
 		_recues.clear()
@@ -295,6 +298,15 @@ func _tester_fenetres() -> void:
 			+ (["maitre_d_armes"] if fiche["maitre_d_armes"] else []))
 		dialogue.fermer()
 		current_scene.get_node("Boutique").fermer()
+	_recues.clear()
+	var arme: String = _joueur.personnage.equipement.obtenir("arme")
+	_joueur.personnage.equipement.equiper_objet("arme", "epee:commun:3")
+	_sac.ajouter("epee:commun:2")
+	_sac.gagner_pieces(1000000)
+	var refus: String = Enchantements.enchanter(_joueur, "arme", "givre", "epee:commun:2")
+	_verifier(refus == "", "une épée enchantée %s" % refus)
+	_prouver(["enchantements"])
+	_joueur.personnage.equipement.equiper_objet("arme", arme)
 	_recues.clear()
 	var coffre: Node = current_scene.get_node("Essais/CoffrePersonnel").fenetre
 	coffre.ouvrir()

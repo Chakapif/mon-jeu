@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/marche.tscn" id="marche"]
 [ext_resource type="Script" path="res://scripts/ambiance.gd" id="ambiance"]
 [ext_resource type="PackedScene" path="res://scenes/maitre_d_armes.tscn" id="maitre_d_armes"]
+[ext_resource type="PackedScene" path="res://scenes/enchanteresse.tscn" id="enchanteresse"]
 [ext_resource type="PackedScene" path="res://scenes/essais/meteorites.tscn" id="essai_meteorites"]
 
 [node name="Main" instance=ExtResource("1_main")]
@@ -60,6 +61,8 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 [node name="Marche" parent="Essais" instance=ExtResource("marche")]
 
 [node name="MaitreDArmes" parent="Essais" instance=ExtResource("maitre_d_armes")]
+
+[node name="Enchanteresse" parent="Essais" instance=ExtResource("enchanteresse")]
 
 [node name="PanneauF1" parent="Essais" instance=ExtResource("essai_outils")]
 
