@@ -34,11 +34,8 @@ const Moments := preload("res://scripts/duel_dragons/moments_dragons.gd")
 const Vol := preload("res://scripts/duel_dragons/vol_vorndrak.gd")
 const Arbres := preload("res://scripts/arbres.gd")
 const CourseJoueur := preload("res://scripts/course_joueur.gd")
-<<<<<<< HEAD
 const CoupDonne := preload("res://scripts/coup_donne.gd")
-=======
 const Calques := preload("res://scripts/calques.gd")
->>>>>>> chantier-dragons-une-boucle-3
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 const RochersDeRage := preload("res://scripts/duel_dragons/rochers_de_rage.gd")
 const Bulle := preload("res://scripts/bulle_monde.gd")
