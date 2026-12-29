@@ -102,8 +102,11 @@ static func boss_de(numero: int) -> Dictionary:
 
 ## Les groupes de la vague : [{"route", "apres_s", "recul_m", "ennemis": {id: nombre}}].
 static func composition(numero: int, graine: int) -> Array:
-	if boss_de(numero).get("genre", "") == "cethiel":
+	var boss := boss_de(numero)
+	if boss.get("genre", "") == "cethiel":
 		return []
+	if boss.get("genre", "") == "gardiens":
+		return _descente_des_gardiens(boss, numero, graine)
 	if numero > ecrites():
 		return _calculer(numero, graine)
 	var fiche = reglages()["vagues"][str(numero)]
@@ -179,6 +182,24 @@ static func _calculer(numero: int, graine: int) -> Array:
 	ennemis.append_array(ordinaires)
 	var groupes := _en_groupes(ennemis)
 	_espacer(groupes, float(fiche["entre_groupes_s"]))
+	return groupes
+
+
+# Des gardiens tous différents, chacun par sa route. Le premier vient avec la garde.
+static func _descente_des_gardiens(boss: Dictionary, numero: int, graine: int) -> Array:
+	var fiche: Dictionary = reglages()["gardiens"]
+	var hasard := RandomNumberGenerator.new()
+	hasard.seed = hash([graine, numero])
+	var sortes: Array = fiche["sortes"].duplicate()
+	var routes: Array = reglages()["groupes"]["routes"].duplicate()
+	_melanger(sortes, hasard)
+	_melanger(routes, hasard)
+	var garde := int(boss["garde"])
+	var groupes := [{"route": routes[0], "apres_s": 0.0, "recul_m": 0.0,
+		"ennemis": {"squelette_bretteur": garde / 3, "squelette_guerrier": garde - garde / 3}}]
+	for i in mini(int(boss["nombre"]), sortes.size()):
+		groupes.append({"route": routes[i % routes.size()], "apres_s": i * float(fiche["decale_s"]),
+			"recul_m": float(fiche["recul_m"]), "ennemis": {sortes[i]: 1}})
 	return groupes
 
 

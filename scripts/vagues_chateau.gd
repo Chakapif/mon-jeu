@@ -14,6 +14,7 @@ extends "res://scripts/vagues.gd"
 signal change
 
 const Assaut := preload("res://scripts/assaut.gd")
+const GardienDeVague := preload("res://scripts/gardien_de_vague.gd")
 const Herse := preload("res://scripts/herse.gd")
 const Danger := preload("res://scripts/danger_des_vagues.gd")
 const Marche := preload("res://scripts/marche_foule.gd")
@@ -399,7 +400,7 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	var place := _place_dans_le_groupe(rang)
 	if _est_chasseur(id):
 		place.y = 0.0  # il lui faut toute la largeur de la route
-	var ennemi := Apparition.creer(_fiche_de(id))
+	var ennemi := GardienDeVague.creer(id) if GardienDeVague.en_est_un(id) else Apparition.creer(_fiche_de(id))
 	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
 	if garde.is_empty():
 		ennemi.position = _place_de_depart(paquet["points"], paquet["recul_m"] + place.x, place.y)
@@ -410,7 +411,9 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	add_child(ennemi)
 	_mettre_en_marche(ennemi, id, paquet["points"], place.y)
 	var special: Dictionary = Assaut.reglages()["speciaux"].get(id, {})
-	if special.is_empty():
+	if GardienDeVague.en_est_un(id):
+		ennemi.preparer(numero)
+	elif special.is_empty():
 		ennemi.renforcer(Assaut.vie_de(numero), 1.0)
 	else:
 		_rendre_special(ennemi, special)
@@ -733,10 +736,12 @@ func _montrer_luthien(visible_: bool) -> void:
 		_luthien.remove_from_group("pnj_amicaux")
 
 
-## Combien de squelettes de la vague sont dans la cour. Un chasseur n'abîme pas le château.
+## Combien de squelettes de la vague sont dans la cour. Un gardien compte pour plusieurs, un
+## chasseur n'abîme pas le château.
 func dedans() -> int:
 	return _vivants.filter(func(e: Node3D) -> bool:
-		return e.est_vivant() and not e.marche.chasseur and Assaut.dans_la_cour(e.global_position)).size()
+		return e.est_vivant() and not e.marche.chasseur and Assaut.dans_la_cour(e.global_position)) \
+		.reduce(func(somme: int, e: Node3D) -> int: return somme + int(e.get_meta("poids", 1)), 0)
 
 
 func _abimer_le_chateau(delta: float) -> void:
@@ -956,7 +961,7 @@ func suivis() -> Array[Dictionary]:
 	if en_cours():
 		if _total > 0:
 			return [{"id": "vague", "titre": "Vague %d" % numero, "suite": "",
-				"objectifs": [{"texte": "Squelettes abattus", "fait": _abattus, "total": _total}]}]
+				"objectifs": [{"texte": "Gardiens et squelettes abattus" if Assaut.boss_de(numero).get("genre", "") == "gardiens" else "Squelettes abattus", "fait": _abattus, "total": _total}]}]
 		return [{"id": "vague", "titre": "Vague %d" % numero, "suite": _suite_au_lac(), "objectifs": []}]
 	if _quetes.quete_du_donneur("pnj_villageoise") in [INTRODUCTION, Assaut.QUETE] \
 			and not _quetes.situation(INTRODUCTION) in ["en_cours", "a_rendre"] and _quetes.situation(Assaut.QUETE) == "a_donner":

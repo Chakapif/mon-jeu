@@ -31,14 +31,17 @@
 	"_derniere_vague": "0 : sans fin, la partie ne finit qu'à la mort ou au château tombé. Un nombre : cette vague repoussée donne la victoire.",
 	"boss": {
 		"10": {"genre": "cethiel", "vie": 1, "degats": 1},
-		"20": {"genre": "cethiel", "vie": 2.2, "degats": 1.15},
+		"20": {"genre": "gardiens", "nombre": 2, "garde": 12},
 		"30": {"genre": "cethiel", "vie": 3.5, "degats": 1.3},
-		"40": {"genre": "cethiel", "vie": 3.75, "degats": 1.45},
+		"40": {"genre": "gardiens", "nombre": 3, "garde": 12},
 		"50": {"genre": "cethiel", "vie": 4, "degats": 1.6},
-		"60": {"genre": "cethiel", "vie": 4.25, "degats": 1.8},
+		"60": {"genre": "gardiens", "nombre": 3, "garde": 12},
 		"70": {"genre": "cethiel", "vie": 4.5, "degats": 2}
 	},
-	"_boss": "Au-delà de la dernière ligne, les deux dernières reviennent à tour de rôle. Aux 20, 40 et 60, Cethiel tient la place des gardiens, pas encore faits.",
+	"_boss": "Au-delà de la dernière ligne, les deux dernières reviennent à tour de rôle.",
+	"_gardiens": "Les gardiens des îles, au sol (gardien_de_vague.gd). Le premier part avec la garde, les suivants « decale_s » plus tard, chacun par sa route, « recul_m » derrière. vie : au niveau 1 et à la vague 10, puis « vie_par_vague » de plus par vague, « vie_max » fois au plus. annonce, degats : multiplient ceux des îles. poids_au_chateau : autant de squelettes dans la cour. entre_deux_s : entre le coup de l'un et l'annonce de l'autre.",
+	"gardiens": {"sortes": ["gardien_ogre", "gardien_yeti", "gardien_elementaire", "gardien_geant"], "decale_s": 40, "recul_m": 10, "allure": 2.2,
+		"vie": 11550, "vie_par_vague": 0.08, "vie_max": 3, "annonce": 1.3, "degats": 0.8, "entre_deux_s": 1.0, "poids_au_chateau": 12, "barre_m": 60},
 	"_sans_fin": "des : la première vague calculée ; degats_par_vague et les « depart » se comptent depuis elle. Le reste de la foule, ce sont des guerriers. elephant : une vague sur combien, depuis la dernière écrite.",
 	"sans_fin": {
 		"des": 11,

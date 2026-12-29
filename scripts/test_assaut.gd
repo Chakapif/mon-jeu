@@ -182,11 +182,12 @@ func _les_boss() -> void:
 	var genres := []
 	for numero in [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]:
 		genres.append(Assaut.boss_de(numero).get("genre", ""))
-	_verifier(genres.all(func(genre: String) -> bool: return genre == "cethiel"), "Cethiel à chaque fois, en attendant les gardiens")
-	var forces := [10, 20, 30, 40, 50, 60, 70].map(func(n: int) -> Array: return [Assaut.boss_de(n)["vie"], Assaut.boss_de(n)["degats"]])
-	_verifier(range(1, 7).all(func(i: int) -> bool: return forces[i][0] > forces[i - 1][0] and forces[i][1] > forces[i - 1][1]),
+	_verifier(genres == ["cethiel", "gardiens", "cethiel", "gardiens", "cethiel", "gardiens", "cethiel",
+		"gardiens", "cethiel", "gardiens", "cethiel"], "Cethiel et les gardiens à tour de rôle")
+	var forces := [10, 30, 50, 70].map(func(n: int) -> Array: return [Assaut.boss_de(n)["vie"], Assaut.boss_de(n)["degats"]])
+	_verifier(range(1, 4).all(func(i: int) -> bool: return forces[i][0] > forces[i - 1][0] and forces[i][1] > forces[i - 1][1]),
 		"toujours plus fort jusqu'à la 70 %s" % [forces])
-	_verifier([20, 30, 40, 60, 90].all(func(n: int) -> bool: return Assaut.composition(n, 5).is_empty()), "aucune foule avec lui")
+	_verifier([10, 30, 50, 70, 90].all(func(n: int) -> bool: return Assaut.composition(n, 5).is_empty()), "aucune foule avec lui")
 	_verifier(Assaut.boss_de(90) == Assaut.boss_de(70) and Assaut.boss_de(80) == Assaut.boss_de(60),
 		"après la dernière ligne, les deux dernières reviennent")
 	var sans := [0, -10, 1, 9, 11, 25, 98].all(func(n: int) -> bool: return Assaut.boss_de(n).is_empty())

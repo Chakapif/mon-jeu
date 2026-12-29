@@ -164,10 +164,10 @@ func _la_suite() -> void:
 	_verifier(await _attendre(func() -> bool: return _vagues._total > 0 and not _vagues.ennemis_vivants().is_empty(), 600)
 		and _vagues.numero == 11 and _vagues._total == 159 and not _ev.est_la_manche(), "vague 11 : %d squelettes, plus de Cethiel" % _vagues._total)
 	_verifier(_joueur.personnage.obtenir_niveau() >= 14 and _vagues._barre.visible, "le héros garde son niveau, le château sa barre")
-	_vagues.commande(PackedStringArray(["20"]))
+	_vagues.commande(PackedStringArray(["30"]))
 	await _images(60)
-	_verifier(_vagues.numero == 20 and _ev.est_la_manche() and _vagues.ennemis_vivants().is_empty(), "vague 20 : Cethiel, en attendant les gardiens")
-	_joueur.assaut.prochaine = 20
+	_verifier(_vagues.numero == 30 and _ev.est_la_manche() and _vagues.ennemis_vivants().is_empty(), "vague 30 : Cethiel revient")
+	_joueur.assaut.prochaine = 30
 	var dite: String = _vagues.phrase_pour("a_donner")
 	_verifier("Cethiel" in dite and not "ardien" in dite, "Luthien annonce celui qui vient : « %s »" % dite)
 	_vagues.commande(PackedStringArray(["stop"]))
