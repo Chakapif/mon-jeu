@@ -5,6 +5,7 @@ extends StaticBody3D
 ## Créé par points_tenus.gd. Une fois le camp pris, un clic droit (ou F) montre
 ## plusieurs pièces d'équipement, au niveau du joueur : il en garde une. Nombre
 ## d'objets et raretés : data/points_tenus.json, "choix" et "raretes".
+## Le siège du château donne sa récompense avec le même coffre (siege.gd).
 
 signal vide
 
@@ -27,6 +28,7 @@ var etat := Etat.GARDE:
 		if _couvercle != null:
 			_montrer_l_etat()
 var reglages: Dictionary
+var nom := "coffre du camp"
 ## Fixée à la prise du camp et gardée dans la partie : quitter et revenir ne change pas
 ## ce que le coffre propose.
 var graine := 0
@@ -61,6 +63,7 @@ func _ready() -> void:
 	_invite.visible = false
 	add_child(_invite)
 	fenetre = FenetreChoix.new()
+	fenetre.titre = "Le " + nom
 	fenetre.pris.connect(_donner)
 	add_child(fenetre)
 	_montrer_l_etat()
@@ -132,8 +135,8 @@ func objets() -> Array[String]:
 
 func _donner(cle: String) -> void:
 	get_node("/root/Joueur").inventaire.ajouter(cle)
-	get_node("/root/Debug").noter_objet("reçu", cle, 1, "coffre du camp")
-	JournalObjets.noter({cle: 1}, "coffre du camp")
+	get_node("/root/Debug").noter_objet("reçu", cle, 1, nom)
+	JournalObjets.noter({cle: 1}, nom)
 	_message("+ " + Butin.nom(cle), Color(Catalogue.obtenir_rarete(Butin.objet_possede(cle)["rarete"])["couleur"]))
 	etat = Etat.VIDE
 	vide.emit()
@@ -146,7 +149,7 @@ func _message(texte: String, couleur: Color) -> void:
 
 
 func _montrer_l_etat() -> void:
-	_invite.text = FERME if etat == Etat.GARDE else ToucheFouiller.invite("ouvrir le coffre du camp")
+	_invite.text = FERME if etat == Etat.GARDE else ToucheFouiller.invite("ouvrir le " + nom)
 	if etat != Etat.OUVRABLE:
 		fenetre.fermer()
 	create_tween().tween_property(_couvercle, "rotation_degrees:x",

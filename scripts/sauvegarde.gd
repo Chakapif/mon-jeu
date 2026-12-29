@@ -139,7 +139,8 @@ var coffre := Inventaire.new("coffre_personnel_cases")
 var au_sol: Array = []
 ## Les dégâts du château (chateau_cassable.gd), dans la partie eux aussi :
 ## {"murs": {nom du pan: [coups à gauche, à droite]}, "portes": {nom: {"coups", "ouverte"}}},
-## et "siege" : la vague, tant qu'un siège n'est pas fini (siege.gd).
+## "siege" : la vague, tant qu'un siège n'est pas fini, et "recompense" : le tirage d'un
+## coffre gagné, tant qu'il n'est pas ouvert (siege.gd).
 var chateau := {}
 ## Où en est chaque lieu vivant (lieux/lieu_vivant.gd) : id -> {"etape", "memoire"}. Dans
 ## la partie, donc perdu avec elle.
@@ -801,6 +802,8 @@ func _lire_chateau(lu, abimes: Array) -> Dictionary:
 		bon["tour"] = int(lu["tour"])
 	if lu is Dictionary and lu.has("siege"):  # même illisible, il a été commencé
 		bon["siege"] = clampi(int(lu["siege"]), 1, 1000) if lu["siege"] is float else 1
+	if lu is Dictionary and lu.get("recompense") is float:  # un siège gagné, son coffre pas encore ouvert
+		bon["recompense"] = int(lu["recompense"])
 	return bon
 
 
