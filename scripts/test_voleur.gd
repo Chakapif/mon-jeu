@@ -321,8 +321,8 @@ func _tester_tue() -> void:
 		"tué deux fois : rien ne va seul dans le sac, l'objet attend sur le corps")
 	_verifier(_joueur.inventaire.pieces == bourses, "sa bourse non plus")
 	var signe := corps.get_node_or_null("SigneButin")
-	_verifier(signe != null and signe.has_node("Nom") and signe.get_node("Nom").text == Butin.nom("cuirasse")
-		and "reprendre" in signe.get_node("Invite").text, "le nom de l'objet volé est au-dessus du corps")
+	_verifier(signe != null and signe.has_node("Nom") and signe.get_node("Nom").text == Butin.nom(_cher)
+		and ("reprendre " + Butin.nom(_cher)) in signe.get_node("Invite").text, "au-dessus du corps, le nom et le niveau de l'objet volé : %s" % Butin.nom(_cher))
 	var nom: Label3D = signe.get_node("Nom")
 	_verifier(nom.visibility_range_end > 0.0 and nom.visibility_range_end <= 20.0
 		and nom.font_size == signe.get_node("Invite").font_size, "discret : la taille de l'invite, et caché au-delà de 20 m")
