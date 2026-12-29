@@ -309,6 +309,16 @@ func _se_battre() -> void:
 			_marcher_vers(_heros.global_position + _voie_vers(boss.global_position - _heros.global_position) * 5.0)
 		_tirer()
 		return
+	var appat: Variant = _ou_l_attirer() if boss == _duel.cethiel else null
+	if appat != null:
+		if Bulle.distance_a_plat(appat, _heros.global_position) > 1.5:
+			var chemin := _voie_vers((appat - _heros.global_position) * Vector3(1, 0, 1))
+			if chemin != Vector3.ZERO:
+				_marcher_vers(_heros.global_position + chemin * 5.0)
+		else:
+			_faire_face(boss.global_position)
+		_combat.lancer("lancer_poignards")
+		return
 	if bord > CONTACT:
 		var vers := boss.global_position - _heros.global_position
 		vers.y = 0.0
@@ -321,6 +331,25 @@ func _se_battre() -> void:
 		_combat.lancer("coup_puissant")
 		_combat.lancer("coup_rapide")
 	_combat.lancer("lancer_poignards")
+
+
+# Quand sa charge dans le feu ouvre sa roche : la place, à quelques mètres d'elle, qui a
+# un feu dans le dos. Il l'attend là, puis s'écarte. null : aucune, ou rien à y gagner.
+func _ou_l_attirer() -> Variant:
+	if not _duel.moments.ouvre("charge dans le feu") or _duel.moments.ouvre("piqué de Vorndrak") or _duel.est_ouverte():
+		return null
+	var boss: Node3D = _duel.cethiel
+	var choisie: Variant = null
+	var meilleur := 22.0
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var point: Vector3 = boss.global_position + sens * (float(boss._avant_du_corps()) + 8.0)
+		var feu: float = _duel.espace.jusqu_au_feu(point, sens, _duel._feux(), _duel.attaques._horloge)
+		var loin := Bulle.distance_a_plat(point, _heros.global_position)
+		if feu < 12.0 and loin < meilleur and not _dans_le_feu(point, 1.0) and not _quitte_le_lac(point):
+			meilleur = loin
+			choisie = point
+	return choisie
 
 
 # Avec un arc, les cases des coups tirent (Catalogue.capacite_selon_arme).

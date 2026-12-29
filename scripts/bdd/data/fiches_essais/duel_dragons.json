@@ -1,16 +1,26 @@
 {
 	"id": "duel_dragons",
 	"nom": "Cethiel et Vorndrak ensemble",
-	"description": "Les deux dragons se battent à deux. Vorndrak ferme le terrain : ses murs et ses flammes brûlent 30 s et s'ajoutent. Cethiel choisit son attaque selon la distance et la place qu'il te reste. Ils frappent aussi l'un sur l'autre : attire le piqué sur elle, sa roche s'ouvre et tes coups passent en entier. Au troisième coup échangé, ils se disputent. Si tu restes loin d'elle plus de quelques secondes, ils te prennent tous les deux pour cible.",
-	"ou": "Autour du lac. Tout de suite : taper /dragons au terminal (Entrée) ; /dragons 2 ou /dragons 3 pour commencer au deuxième ou au troisième tour. Sinon /vague 10.",
+	"description": "Un seul long combat, sans répétition. Au lac, Cethiel et Vorndrak à deux, en cinq moments. À chacun, une seule chose ouvre la roche de Cethiel : 1, la faire charger dans un rocher ou dans le feu ; 2, attirer le piqué de Vorndrak sur elle ; 3, parer ses runes tout près d'elle ; 4, les faire se frapper entre eux jusqu'à la dispute ; 5, tout à la fois. Une fente de braise de plus dans son dos marque chaque moment. Elle morte, la montée des îles et ses six gardiens, puis un duel en vol : Vorndrak charge, puis brûle, et meurt en l'air.",
+	"ou": "Autour du lac. Tout de suite, au terminal (Entrée) : /dragons 1 à 5 pour un moment, /dragons montee, /dragons vol. Sinon /vague 10.",
 	"lieu": null,
-	"comment": "Rester près de Cethiel quand Vorndrak plonge, puis s'écarter au dernier moment. Reculer devant un rocher ou un mur de feu quand elle charge, puis sortir de son chemin. Hors ouverture, ses plaques arrêtent les trois quarts des coups.",
+	"comment": "Hors ouverture, ses plaques arrêtent les trois quarts des coups : c'est l'ouverture qu'il faut provoquer. En vol, s'écarter de côté quand la ligne de braises s'allume, puis frapper Vorndrak quand il se retourne. Le vol fini sans l'avoir tué, un tremplin s'allume au bord du lac et sa vie reste où elle en est.",
 	"trace": "\\[duel\\] ",
 	"reglages": [
 		{
 			"nom": "Vie de Cethiel (multiplie)",
 			"fichier": "scripts/bdd/data/duel_dragons.json",
 			"cle": "vie_part"
+		},
+		{
+			"nom": "Les cinq moments : seuils, attaques, ce qui ouvre sa roche",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "moments"
+		},
+		{
+			"nom": "Le duel en vol",
+			"fichier": "scripts/bdd/data/duel_dragons.json",
+			"cle": "duel_en_vol"
 		},
 		{
 			"nom": "Durée des feux (s)",
@@ -26,11 +36,6 @@
 			"nom": "Coups d'un dragon sur l'autre, étourdissement, prix",
 			"fichier": "scripts/bdd/data/duel_dragons.json",
 			"cle": "attaques"
-		},
-		{
-			"nom": "Ce qui passe à travers la roche (part)",
-			"fichier": "scripts/bdd/data/duel_dragons.json",
-			"cle": "roche.part_fermee"
 		},
 		{
 			"nom": "Rester loin : distance (m) et temps (s) avant d'être leur cible",
@@ -55,7 +60,7 @@
 	],
 	"etat": "jouable",
 	"issue": 131,
-	"passer_au_jeu": "Mettre \"duel_dragons\": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json et retirer sa ligne de scripts/bdd/data/systemes_reserves.json. Il faut les deux dragons sur la carte.",
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « duel_dragons » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il faut les deux dragons sur la carte.",
 	"noeud": "",
 	"systeme": "duel_dragons"
 }
