@@ -14,6 +14,12 @@ func _init(fiche: Dictionary = {}) -> void:
 	touchable = true
 
 
+## Le courant emporte le joueur de 50 m pendant un sort de 2 s : la portée ne se juge
+## qu'au début, comme pour un dragon en vol.
+func suivi_en_vol() -> bool:
+	return true
+
+
 func subir_degats(montant: int) -> void:
 	if not touchable or montant <= 0:
 		return

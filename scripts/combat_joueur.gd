@@ -121,6 +121,14 @@ var bonus_degats := 0
 var protection := 0.0
 ## Part d'incantation en moins (0,2 : 20 % plus courte).
 var incantation_en_moins := 0.0
+## Vrai : un courant l'emporte (boss_final/eau/conduite.gd). Il monte et descend avec lui :
+## ses coups se mesurent dans les trois dimensions, comme en vol.
+var porte := false
+## Vrai : lutter contre ce courant ne coupe pas un sort.
+var incante_en_tournant := false
+## Vrai : le bouclier et le dash suspendent un sort au lieu de le couper. Il reprend après,
+## là où il en était.
+var reprend_son_sort := false
 
 var _joueur: CharacterBody3D
 var _lecteur: AnimationPlayer
@@ -147,6 +155,7 @@ var ignore_des_ennemis := false  # ils le croient mort : ils rentrent à leur po
 var longue_vue_en_main := false  # ce n'est pas une arme : ni coup, ni sort
 var _incantation := {}     # capacité en préparation
 var _incante := 0.0        # secondes de préparation écoulées
+var _sort_suspendu := {}   # le sort qu'un geste suspend, tant que ce geste dure
 var _barre_incantation: CanvasLayer
 var _bouclier := 0.0       # temps de bouclier levé restant
 var _blocage := {}         # la capacité qui l'a levé
@@ -262,7 +271,7 @@ func lancer(id: String) -> bool:
 	if sorts_talents != null and sorts_talents.peut_revenir(id):
 		if not sorts_talents.revenir():
 			return false
-		_annuler_incantation("dash")
+		_annuler_incantation("dash", true)
 		return true
 	if sorts_talents != null and sorts_talents.frappes.fait_sauter(id):
 		return true
@@ -281,7 +290,7 @@ func lancer(id: String) -> bool:
 		mana_insuffisant.emit(capacite)  # la préparation en cours continue
 		return _refuser(capacite, "mana")
 	if incante() and (deplace or urgent) and recharge_restante(id) == 0.0:
-		_annuler_incantation(id if urgent else "dash")  # l'esquive passe avant
+		_annuler_incantation(id if urgent else "dash", true)  # l'esquive passe avant
 	elif (CombatsDynamiques.rythme_vif(get_tree()) or met_a_mort()) and capacite.get("effet", "") == "dash" and (_occupe > 0.0 or _effet_dans >= 0.0) \
 			and recharge_restante(id) == 0.0 and stats.mana_courante >= capacite["cout_mana"]:
 		_couper_l_attaque()
@@ -373,11 +382,13 @@ func _lever_le_bouclier(capacite: Dictionary) -> bool:
 	if not stats.consommer_mana(capacite["cout_mana"]):
 		mana_insuffisant.emit(capacite)
 		return _refuser(capacite, "mana")
-	_annuler_incantation("bouclier")
+	_annuler_incantation("bouclier", true)
 	Etourdissement.lever(_joueur)
 	# Avec les styles, le coup déjà payé (charges, mana) porte quand même, derrière lui.
 	var coup_paye := _effet_dans if pouvoirs != null else -1.0
+	var suspendu := _sort_suspendu
 	interrompre()
+	_sort_suspendu = suspendu
 	_effet_dans = coup_paye
 	_blocage = capacite
 	_bouclier = capacite["duree_blocage"]
@@ -536,6 +547,8 @@ func _partir(capacite: Dictionary, case := "") -> void:
 # Une touche (ou les deux boutons de la souris) demande à bouger ou à sauter.
 # La vitesse ne compte pas : en vol de combat on dérive sans rien toucher.
 func _touche_de_deplacement() -> bool:
+	if incante_en_tournant:
+		return false
 	return _joueur.direction_demandee() != Vector3.ZERO \
 		or Input.is_action_pressed("sauter") or Input.is_action_pressed("descendre")
 
@@ -573,18 +586,44 @@ func _incanter(delta: float) -> void:
 	_partir(capacite)
 
 
-func _annuler_incantation(pourquoi: String) -> void:
+# [param geste] : c'est un geste du joueur (bouclier, dash, esquive), qui peut n'être qu'une pause.
+func _annuler_incantation(pourquoi: String, geste := false) -> void:
 	if _incantation.is_empty():
 		return
+	if reprend_son_sort and geste:
+		_sort_suspendu = {"capacite": _incantation, "incante": _incante, "cible": _cible,
+			"retenue": _cible_retenue, "designee": _cible_designee}
 	get_node("/root/Debug").noter_coupure(pourquoi)
 	_incantation = {}
 	_barre_incantation.montrer(-1.0)
 	_joueur.reprendre_animation()
 
 
+# Le bouclier est baissé, le dash fini : le sort suspendu continue.
+func _reprendre_le_sort() -> void:
+	var sort := _sort_suspendu
+	_sort_suspendu = {}
+	if not reprend_son_sort or sort["retenue"] and not is_instance_valid(sort["cible"]):
+		return
+	_incantation = sort["capacite"]
+	_incante = sort["incante"]
+	_cible = sort["cible"]
+	_cible_retenue = sort["retenue"]
+	_cible_designee = sort["designee"]
+	_jouer(_incantation.get("animation", ""), _incantation["incantation_s"] - _incante)
+	get_node("/root/Debug").noter("combat", "le sort suspendu reprend : %s, à %.1f s sur %.1f" % [
+		_incantation["id"], _incante, _incantation["incantation_s"]])
+
+
 ## Vrai pendant la préparation d'un sort.
 func incante() -> bool:
 	return not _incantation.is_empty()
+
+
+## Ce que vise le sort en préparation, même suspendu par un geste ; null sinon.
+func cible_du_sort() -> Node3D:
+	var cible: Variant = _cible if incante() else _sort_suspendu.get("cible")
+	return cible if is_instance_valid(cible) else null
 
 
 ## Vrai pendant une préparation que la course n'annule pas (la boule de feu avec les styles).
@@ -685,6 +724,7 @@ func etirer_chaque_recharge(fois_de: Callable) -> void:
 ## Annule l'action en cours : effet pas encore parti et dash.
 func interrompre() -> void:
 	_annuler_incantation("étourdi" if Etourdissement.est_etourdi(_joueur) else "vol")
+	_sort_suspendu = {}
 	if bouclier_leve():
 		_baisser_le_bouclier()
 	_effet_dans = -1.0
@@ -799,6 +839,8 @@ func _physics_process(delta: float) -> void:
 	_occupe = maxf(_occupe - delta, 0.0)
 	if bouclier_leve():
 		_tenir_le_bouclier(delta)
+	if not _sort_suspendu.is_empty() and not bouclier_leve() and not en_action():
+		_reprendre_le_sort()
 	if vise_un_ennemi():
 		if regard_tenu != Vector3.ZERO:
 			_tourner_vers(regard_tenu)
@@ -986,6 +1028,7 @@ func _sur_pv_change(pv: int, _pv_max: int) -> void:
 	if pv > 0:
 		return
 	_annuler_incantation("mort")
+	_sort_suspendu = {}
 	if bouclier_leve():
 		_baisser_le_bouclier()
 	_effet_dans = -1.0
@@ -1083,7 +1126,7 @@ func _portee_auto(capacite: Dictionary) -> float:
 
 func _a_portee(ennemi: Node3D, portee: float, hauteur := HAUTEUR_MELEE) -> bool:
 	# En vol, l'épée se mesure dans les trois dimensions.
-	if _en_vol_de_combat():
+	if _en_vol_de_combat() or porte:
 		return _joueur.global_position.distance_to(ennemi.global_position) \
 			- _epaisseur(ennemi) <= portee
 	return _distance(ennemi) <= portee \

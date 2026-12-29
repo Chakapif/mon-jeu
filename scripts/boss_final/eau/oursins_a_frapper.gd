@@ -8,6 +8,8 @@ extends "res://scripts/boss_final/eau/oursins.gd"
 ##     prête. La recharge est la vraie, lue dans le jeu. Il refrappe : il repart.
 ##   - Pas de coup à temps : on le dépasse. Il coule et revient à sa place. C'est la
 ##     seule punition.
+##   - Un sort qui s'incante part d'avant l'oursin et touche parfois quand on l'a déjà
+##     doublé : le coup compte, l'oursin a le temps de repasser devant.
 ##   - Bouclier levé, dash, étourdi : on ne peut pas attaquer, ce temps ne compte pas.
 ##   - Au carrefour il suit le courant le plus fort. Une fois dans celui de la gueule,
 ##     elle l'aspire.
@@ -27,6 +29,7 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const SOUS_LE_CENTRE := Vector3(0.0, -1.0, 0.0)  # une cible se vise un mètre au-dessus d'elle
 const GRANDIT_S := 0.5
 const REPRISE_S := 0.3       # après un coup, le temps qu'il repasse devant
+const VISE_S := 5.0          # une boule de feu en vol touche encore un oursin sorti de la vue
 const VOL_M := 3.0           # une flèche ou une boule de feu vole encore un peu avant de toucher
 
 
@@ -41,6 +44,8 @@ class Elan:
 	var fin := 0.0           # et de moins que lui, quand il le rejoint
 	var duree := 1.0         # secondes avant d'être rejoint
 	var ecoule := 0.0
+	var vise := 0.0          # secondes pendant lesquelles un sort peut encore l'atteindre
+	var reprise := REPRISE_S  # secondes pour repasser devant, sans être perdu
 
 	## Mètres d'avance [param quand] secondes après le coup (courbe de Hermite).
 	func avance(quand: float) -> float:
@@ -151,6 +156,9 @@ func frapper(rang: int, conduite: Node3D, attaque: Dictionary) -> void:
 	var avance := ecart(rang, conduite)
 	if avance == INF:
 		avance = conduite.joueur.global_position.distance_to(reseau.to_global(o.noeud.position))
+	e.reprise = REPRISE_S
+	if attaque.has("incantation_s"):
+		e.reprise += maxf(-avance, 0.0) / float(reglage["bond_m_s"])
 	avance = maxf(avance, 0.0)
 	var duree := delai(attaque, conduite)
 	if e.etat == Etat.LANCE and e.conduite == conduite:
@@ -193,6 +201,7 @@ func avancer(delta: float) -> void:
 		var o := liste[rang]
 		var e := elans[rang]
 		o.heurt = maxf(o.heurt - delta, 0.0)
+		e.vise = maxf(e.vise - delta, 0.0)
 		match e.etat:
 			Etat.PARTI:
 				o.retour -= delta
@@ -253,7 +262,7 @@ func _est_depasse(rang: int) -> bool:
 		return false
 	var vrai := ecart(rang, e.conduite) if is_instance_valid(e.conduite) else INF
 	if vrai < INF:
-		return e.ecoule > REPRISE_S and vrai < -float(reglages["elan"]["depasse_m"])
+		return e.ecoule > e.reprise and vrai < -float(reglages["elan"]["depasse_m"])
 	# Il est parti ailleurs : l'oursin l'attend un moment.
 	return e.ecoule > e.duree + float(reglages["elan"]["patience_s"])
 
@@ -293,6 +302,7 @@ func partir(rang: int, delai_s: float) -> void:
 	o.noeud.visible = false
 	e.etat = Etat.PARTI
 	e.seul = false
+	e.vise = 0.0
 	e.conduite = null
 	e.cible.touchable = false
 	e.cible.position = Vector3.DOWN * 500.0  # hors de vue : Tab ne le prend plus
@@ -302,13 +312,17 @@ func retirer(rang: int) -> void:
 	partir(rang, INF)
 
 
-func montrer_pres_de(points: Array, distance: float) -> void:
+## [param vises] : les cibles des sorts en préparation. Commencé sur un oursin qu'on
+## voyait, un sort l'atteint même dans le noir.
+func montrer_pres_de(points: Array, distance: float, vises: Array = []) -> void:
 	for rang in liste.size():
 		var e := elans[rang]
 		var o := liste[rang]
 		o.noeud.visible = e.etat != Etat.PARTI and points.any(
 			func(p: Vector3) -> bool: return p.distance_to(o.noeud.position) <= distance)
-		e.cible.touchable = o.noeud.visible and a_frapper(rang)
+		if e.cible in vises:
+			e.vise = VISE_S
+		e.cible.touchable = (o.noeud.visible or e.vise > 0.0) and a_frapper(rang)
 
 
 # À sa place, il grandit en un instant : on le voit revenir.
