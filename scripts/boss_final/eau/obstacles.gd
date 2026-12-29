@@ -3,7 +3,7 @@ extends Node3D
 ## obstacles.gd — Des obstacles dans les courants : jaune à parer, rouge à dasher
 ## =============================================================================
 ## Ils apparaissent au hasard devant le joueur, et disparaissent une fois passés.
-## Jaune, une bête ronde : le bouclier la fait éclater. Rouge, des cristaux pointus :
+## Jaune, une sphère d'eau dorée : le bouclier la fait éclater. Rouge, des épines de roche :
 ## on les traverse au dash. Sans le bon geste, on se cogne (plateforme_eau.gd).
 ##
 ## Jamais injuste : avant d'en poser un, on regarde toutes les routes que le joueur
@@ -16,6 +16,8 @@ signal passe(joueur: Node3D, sorte: String)
 signal cogne(joueur: Node3D, sorte: String)
 signal apparu(joueur: Node3D, sorte: String, dans_s: float)
 
+const Remous := preload("res://scripts/boss_final/eau/remous.gd")
+const Epines := preload("res://scripts/boss_final/eau/epines.gd")
 const GESTES := {"jaune": "blocage", "rouge": "dash"}
 
 
@@ -59,7 +61,7 @@ func avancer(delta: float, conduites: Array) -> void:
 			.filter(func(s: float) -> bool: return s < float(fiche["tour_s"]))
 	for o in liste.duplicate():
 		o.age += delta
-		_montrer(o)
+		_montrer(o, delta)
 		_juger(o)
 	_essai -= delta
 	if _essai > 0.0:
@@ -226,96 +228,23 @@ func _juger(o: Obstacle) -> void:
 func _retirer(o: Obstacle, eclate: bool) -> void:
 	liste.erase(o)
 	if eclate:
-		_eclater(o)
-	o.visuel.queue_free()
+		o.visuel.frapper()  # il éclate, puis s'efface de lui-même
+	else:
+		o.visuel.queue_free()
 
 
 # --- Ce qu'on voit ------------------------------------------------------------
 
-func _couleur(sorte: String) -> Color:
-	return Color(plateforme.fiche["coups"]["couleur_" + sorte])
-
-
-# Il grandit en un instant, puis respire.
-func _montrer(o: Obstacle) -> void:
-	var taille := minf(o.age / 0.3, 1.0)
+# Il grandit en un instant, puis respire. Dans l'encre, sa lueur le montre.
+func _montrer(o: Obstacle, delta := 0.0) -> void:
+	var taille := clampf(o.age / 0.3, 0.05, 1.0)
 	if o.sorte == "jaune":
-		taille *= 1.0 + 0.08 * sin(o.age * 6.0)
-	o.visuel.scale = Vector3.ONE * maxf(taille, 0.05)
-
-
-# Éclairés de l'intérieur et sans brouillard : dans l'encre, leur lueur les montre.
-func _dessiner(sorte: String) -> Node3D:
-	var racine := Node3D.new()
-	var matiere := StandardMaterial3D.new()
-	matiere.albedo_color = _couleur(sorte)
-	matiere.emission_enabled = true
-	matiere.emission = _couleur(sorte)
-	matiere.emission_energy_multiplier = 0.7
-	matiere.disable_fog = true
-	var rayon := float(fiche["rayon_m"])
-	if sorte == "jaune":
-		racine.add_child(_modele(fiche["jaune"], rayon * 1.7, matiere))
+		o.visuel.montrer(0.75 + 0.25 * sin(o.age * 6.0), delta, float(fiche["rayon_m"]) * 0.85 * taille)
 	else:
-		# Une couronne de cristaux, pointes vers le milieu.
-		for n in 7:
-			var branche := Node3D.new()
-			branche.rotation.z = TAU * n / 7.0
-			var pointe := _modele(fiche["rouge"], rayon * 1.15, matiere)
-			pointe.position.y = -rayon * 1.1
-			branche.add_child(pointe)
-			racine.add_child(branche)
-	return racine
+		o.visuel.scale = Vector3.ONE * taille
 
 
-# Le modèle, à [param hauteur] mètres, tout entier dans cette matière.
-func _modele(chemin: String, hauteur: float, matiere: Material) -> Node3D:
-	var modele: Node3D = (load(chemin) as PackedScene).instantiate()
-	var boite := AABB()
-	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
-		maille.material_override = matiere
-		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var sienne: AABB = _dans(modele, maille) * maille.get_aabb()
-		boite = sienne if boite.size == Vector3.ZERO else boite.merge(sienne)
-	var echelle := hauteur / maxf(boite.size.y, 0.01)
-	modele.scale = Vector3.ONE * echelle
-	var centre := Node3D.new()
-	modele.position = -boite.get_center() * echelle
-	centre.add_child(modele)
-	return centre
-
-
-static func _dans(racine: Node3D, noeud: Node3D) -> Transform3D:
-	var ici := Transform3D.IDENTITY
-	var n: Node3D = noeud
-	while n != racine:
-		ici = n.transform * ici
-		n = n.get_parent()
-	return ici
-
-
-func _eclater(o: Obstacle) -> void:
-	var eclat := BoxMesh.new()
-	eclat.size = Vector3.ONE * 0.35
-	var matiere := StandardMaterial3D.new()
-	matiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	matiere.albedo_color = _couleur(o.sorte)
-	matiere.disable_fog = true
-	eclat.material = matiere
-	var gerbe := CPUParticles3D.new()
-	gerbe.mesh = eclat
-	gerbe.amount = 36
-	gerbe.one_shot = true
-	gerbe.explosiveness = 1.0
-	gerbe.lifetime = 0.7
-	gerbe.spread = 180.0
-	gerbe.initial_velocity_min = 10.0
-	gerbe.initial_velocity_max = 26.0
-	gerbe.damping_min = 15.0
-	gerbe.damping_max = 25.0
-	gerbe.gravity = Vector3.ZERO
-	gerbe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gerbe.position = o.visuel.position
-	add_child(gerbe)
-	gerbe.finished.connect(gerbe.queue_free)
-	gerbe.emitting = true
+# Jaune : une sphère d'eau sacrée, comme tout ce qui se pare. Rouge : une couronne d'épines.
+func _dessiner(sorte: String) -> Node3D:
+	var rayon := float(fiche["rayon_m"])
+	return Remous.new("parer", rayon * 0.85) if sorte == "jaune" else Epines.new(rayon)
