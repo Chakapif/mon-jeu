@@ -17,7 +17,7 @@
 		"sort_immediat": { "duree_s": 0.3, "largeur_m": 0.05, "couleur": "b9cad6", "force": 0.75, "voile": 0.35, "finesse": 3.5 },
 		"vie_reprise": { "duree_s": 0.28, "largeur_m": 0.07, "couleur": "a3352b", "force": 0.9, "voile": 0.4, "finesse": 3.5 },
 		"mana_repris": { "duree_s": 0.28, "largeur_m": 0.07, "couleur": "4d8fbd", "force": 0.9, "voile": 0.4, "finesse": 3.5 },
-		"corde": { "duree_s": 0.11, "largeur_m": 0.14, "couleur": "d9d3c6", "force": 0.75, "voile": 0.8, "finesse": 5.0 },
+		"corde": { "duree_s": 0.14, "largeur_m": 0.24, "couleur": "efe9db", "force": 1.0, "voile": 0.9, "finesse": 3.0 },
 		"dash": { "duree_s": 0.38, "largeur_m": 0.34, "couleur": "b0aea5", "force": 0.4, "voile": 0.8, "finesse": 9.0 }
 	},
 	"_dash_filets": "Où l'air se fend autour du corps : [côté, hauteur].",

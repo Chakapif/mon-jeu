@@ -5,7 +5,7 @@ extends Node3D
 ##   var rang := flot.tirer(l_arc, le_but)   # elle part, droit devant
 ##   flot.arreter(rang, point)               # la vraie flèche a touché là
 ##   flot.finir()                            # les dernières s'effacent, puis lui
-## Chacune part de l'arc, se plante où elle arrive et y reste un instant. La plus ancienne
+## Chacune part de l'arc, s'écarte un peu puis revient sur son but, s'y plante et y reste un instant. La plus ancienne
 ## laisse sa place : leur nombre ne dépasse jamais PLACES. Purement visuel.
 
 const FLECHE := preload("res://scripts/sorts_heros/flot.gdshader")
@@ -21,29 +21,35 @@ var _matieres: Array[ShaderMaterial] = []
 var _departs := PackedVector3Array()
 var _tirages := PackedColorArray()
 var _taille := 1.0
+var _ecarte := 0.12
 var _age := 0.0
 var _rang := -1
+var _cote := 1.0
 var _fin := INF
 
 
 ## [param morceaux] : la flèche, comme la rend _fleche_nue() d'effets_sorts_heros.gd.
-func regler(morceaux: Array, trait_nu: Mesh, r: Dictionary, a_cette_vitesse: float) -> void:
+func regler(morceaux: Array, r: Dictionary, a_cette_vitesse: float) -> void:
 	name = "FlotDeFleches"
 	top_level = true
 	vitesse = a_cette_vitesse
 	reste_s = r["reste_s"]
 	_taille = r["taille"]
+	_ecarte = r["ecarte"]
 	_departs.resize(PLACES)
 	_tirages.resize(PLACES)
 	for bois: Array in morceaux:
 		_ajouter("Fleches", bois[0], FLECHE, {"habit": bois[1], "couleur": bois[2], "cote": bois[3], "reste_s": reste_s})
-	_ajouter("Traits", trait_nu, TRAIT, {"opacite": r["trait_opacite"], "long_m": r["trait_m"]})
+	var ruban := PlaneMesh.new()  # à plat, long de 1 : UV.x va du bout à la flèche
+	ruban.subdivide_width = 14
+	_ajouter("Traits", ruban, TRAIT, {"opacite": r["trait_opacite"], "dure_s": r["trait_s"]})
 
 
 func _ajouter(nom: String, maille: Mesh, shader: Shader, valeurs: Dictionary) -> void:
 	var habit := ShaderMaterial.new()
 	habit.shader = shader
 	habit.set_shader_parameter("vitesse", vitesse)
+	habit.set_shader_parameter("ecarte", _ecarte)
 	for cle: String in valeurs:
 		habit.set_shader_parameter(cle, valeurs[cle])
 	var groupe := MultiMesh.new()
@@ -67,7 +73,9 @@ func _ajouter(nom: String, maille: Mesh, shader: Shader, valeurs: Dictionary) ->
 func tirer(depart: Vector3, but: Vector3) -> int:
 	_rang = (_rang + 1) % PLACES
 	_departs[_rang] = depart
-	_tirages[_rang] = Color(_age, randf(), 0.0)
+	# Une à droite, une à gauche, jamais vers le bas.
+	_cote = -_cote
+	_tirages[_rang] = Color(_age, randf(), 0.0, PI * 0.5 - _cote * randf_range(0.35, 1.0) * PI * 0.5)
 	_poser(_rang, but)
 	return _rang
 
