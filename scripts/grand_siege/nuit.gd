@@ -127,7 +127,7 @@ func assombrir(monde: WorldEnvironment, soleil: DirectionalLight3D) -> void:
 # donnerait une saccade en haut de son échelle. Même recette que prechauffage_evenement.gd :
 # leurs modèles, minuscules, sont dessinés quelques images sous le sol, devant la caméra.
 func _prechauffer() -> void:
-	var sortes := {reglages["belier"]["brute"]["pnj"]: true, reglages["suite"]["seigneur"]["pnj"]: true}
+	var sortes := {reglages["belier"]["brute"]["pnj"]: true, suite.fiche_du_seigneur()["pnj"]: true}
 	for ligne: Dictionary in reglages["grimpeurs"]:
 		sortes.merge(ligne["ennemis"])
 	var chemins := {}

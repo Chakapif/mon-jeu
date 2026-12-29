@@ -244,8 +244,14 @@ func _revoir_les_buts() -> void:
 			ennemi.marche.viser(but(ennemi))
 
 
-func _envoyer_le_seigneur() -> void:
+## Le seigneur draugr s'il est dans le jeu ; sinon son remplaçant (« sinon »).
+func fiche_du_seigneur() -> Dictionary:
 	var s: Dictionary = _regles["seigneur"]
+	return s["sinon"] if Catalogue.obtenir_pnj(s["pnj"]).is_empty() else s
+
+
+func _envoyer_le_seigneur() -> void:
+	var s := fiche_du_seigneur()
 	_seigneur_venu = true
 	seigneur = nuit.creer(s["pnj"], Vector3(_pan().global_position.x, 0.2, 3.6), "le seigneur des morts")
 	seigneur.renforcer(float(s["vie"]), float(s["degats"]))
