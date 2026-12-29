@@ -16,7 +16,7 @@ extends RefCounted
 const EffetBref := preload("res://scripts/effets_heros/effet_bref.gd")
 const Trainee := preload("res://scripts/effets_heros/trainee.gd")
 const POUSSIERE_DOUCE := preload("res://scripts/particule_douce.gdshader")
-const ANNONCE := preload("res://scripts/effets_heros/annonce.gdshader")
+const ANNONCE := "res://scenes/effets_zone/annonce.tscn"
 const SYSTEME := "effets_heros"
 const GROUPE := "effets_heros"
 
@@ -149,27 +149,21 @@ static func _poussiere_du_dash(nom: String, heros: CharacterBody3D, sens: Vector
 		jouer(heros.get_parent(), nom, heros.global_position + Vector3.UP * 0.1, sens, heros.global_position.y)
 
 
-## Le sol qui cède sous un gros coup annoncé, à la place d'un disque de couleur vive.
-## [param zone] : le disque d'effets_danger.gd, à la taille exacte de ce qui touche.
-static func annoncer(zone: MeshInstance3D, centre: Vector3, rayon: float, duree: float, parable: bool) -> void:
-	var fiche: Dictionary = reglages()["annonce"]
-	var matiere := ShaderMaterial.new()
-	matiere.shader = ANNONCE
-	matiere.set_shader_parameter("bruit", bruit())
-	matiere.set_shader_parameter("centre", centre)
-	matiere.set_shader_parameter("rayon", rayon)
-	var bord: Dictionary = fiche["parer" if parable else "esquiver"]
-	for nom: String in ["epais_m", "eclaire_m"]:
-		matiere.set_shader_parameter(nom, bord[nom])
-	for nom: String in ["couleur", "coeur"]:
-		matiere.set_shader_parameter(nom, Color(str(bord[nom])))
-	matiere.set_shader_parameter("terre", Color(str(fiche["terre"])))
-	matiere.set_shader_parameter("avance", 0.0)
-	zone.material_override = matiere
-	zone.create_tween().tween_property(matiere, "shader_parameter/avance", 1.0, duree).from(0.0)
-	var terre := jouer(zone.get_parent(), "annonce_sol", centre, Vector3.UP, centre.y)
-	if terre != null:
-		terre.scale = Vector3.ONE * rayon
+## Le sol qui cède sous un gros coup annoncé, à la place d'un disque de couleur vive : la même
+## annonce en relief que celle des boss (effets_zone/), en pierre.
+## [param zone] : le disque d'effets_danger.gd, à la taille exacte de ce qui touche ; il reste
+## là pour ceux qui cherchent les zones, sans être dessiné. Rend l'effet : frapper() quand le
+## coup tombe, annuler() s'il est coupé.
+static func annoncer(zone: MeshInstance3D, centre: Vector3, rayon: float, duree: float, parable: bool) -> Node3D:
+	zone.layers = 0
+	var effet: Node3D = (load(ANNONCE) as PackedScene).instantiate()
+	effet.geste = "parer" if parable else "esquiver"
+	effet.relief = effet.relief_du_monde(zone)
+	zone.get_parent().add_child(effet)
+	var sol: Array = effet.rond(rayon)
+	effet.annoncer(Transform3D(Basis.IDENTITY, centre), sol[0], sol[1], centre)
+	effet.create_tween().tween_method(effet.suivre, 0.0, 1.0, duree)
+	return effet
 
 
 static func _trainee(nom: String, bords: Callable) -> Trainee:
@@ -224,9 +218,8 @@ static func bruit() -> Texture2D:
 ## fait pas de saccade.
 static func prechauffer(monde: Node3D, lieu: Vector3) -> void:
 	var deja := _vus.duplicate()
-	_vus["annonce_sol"] = true  # personne ne les voit
 	for nom in ["impact_os_fort", "parade", "dash"]:
-		_vus[nom] = true
+		_vus[nom] = true  # personne ne les voit
 		jouer(monde, nom, lieu)
 	var temoin := Node3D.new()
 	temoin.position = lieu
