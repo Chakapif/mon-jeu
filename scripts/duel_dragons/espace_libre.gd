@@ -95,9 +95,15 @@ func part() -> float:
 	return _surface(libre) / (portee * portee * directions)
 
 
-## Ce que le feu a pris du terrain praticable (0 à 1).
-func part_brulee() -> float:
-	return 1.0 - _surface(libre) / maxf(_surface(decor), 0.001)
+## Ce que le feu a pris du terrain praticable (0 à 1). Avec [param ferme] : ce qu'il en
+## prendrait avec un mur de plus de ce côté, à [param rayon] mètres.
+func part_brulee(ferme := Vector3.ZERO, demi_angle := 0.0, rayon := 0.0) -> float:
+	var apres := libre.duplicate()
+	if ferme != Vector3.ZERO:
+		for i in directions:
+			if rad_to_deg(sens(i).angle_to(_a_plat(ferme))) <= demi_angle:
+				apres[i] = minf(apres[i], rayon)
+	return 1.0 - _surface(apres) / maxf(_surface(decor), 0.001)
 
 
 ## Le côté le plus ouvert, sur [param demi_angle] degrés de part et d'autre. Rien à

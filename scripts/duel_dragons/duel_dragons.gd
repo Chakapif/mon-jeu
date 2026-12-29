@@ -316,13 +316,14 @@ func fermer(vers := Vector3.ZERO) -> bool:
 	var fiche: Dictionary = reglages["fermer"]
 	var ou := joueur.global_position
 	var demi: float = fiche["demi_angle_deg"]
+	var rayon: float = attaques._rayon_du_rang(attaques.rang)
 	var feux := _feux()
 	feux.sort_custom(func(a: Arc, b: Arc) -> bool: return a.debut < b.debut)
 	while true:
 		espace.relire_les_feux(ou, feux, attaques._horloge)
 		fermeture = vers if vers != Vector3.ZERO else espace.plus_grande_ouverture(demi,
 				cethiel.global_position - ou, fiche["garde_deg"], fiche["ouverture_min_m"])
-		if fermeture != Vector3.ZERO and espace.part_brulee() <= float(fiche["brule_max"]) \
+		if fermeture != Vector3.ZERO and espace.part_brulee(fermeture, demi, rayon) <= float(fiche["brule_max"]) \
 				and espace.sorties(fiche["sortie_m"], fermeture, demi) >= int(fiche["sorties_min"]):
 			break
 		if feux.is_empty():

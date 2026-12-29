@@ -20,7 +20,7 @@
 	"_visee": "Où sera le joueur : course_joueur.gd.",
 	"visee": { "lissage_s": 0.2, "avance_max_m": 25.0 },
 
-	"_fermer": "Le mur que Vorndrak pose du côté le plus ouvert. « garde_deg » : jamais à moins de cet angle de la direction de Cethiel. « sorties_min » directions doivent garder « sortie_m » mètres libres, sinon le plus vieux feu s'éteint d'abord. « brule_max » : part du terrain que les feux peuvent prendre. « encore_si_part » : pendant que Cethiel attaque, il ferme une seconde fois s'il reste plus de place que ça (1 : jamais).",
+	"_fermer": "Le mur que Vorndrak pose du côté le plus ouvert. « garde_deg » : jamais à moins de cet angle de la direction de Cethiel. « sorties_min » directions doivent garder « sortie_m » mètres libres, sinon le plus vieux feu s'éteint d'abord. « brule_max » : part du terrain que les feux peuvent prendre, le nouveau mur compris. « encore_si_part » : pendant que Cethiel attaque, il ferme une seconde fois s'il reste plus de place que ça (1 : jamais).",
 	"fermer": {
 		"duree_s": 30.0,
 		"brule_max": 0.6,
@@ -63,7 +63,7 @@
 		"charge": { "prix": "majeure", "entre_eux": 0.06, "cloue_s": 4.0 },
 		"griffes": { "prix": "mineure", "entre_eux": 0.01 },
 		"météorite": { "prix": "mineure", "entre_eux": 0.03 },
-		"piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 3.5 },
+		"piqué": { "prix": "majeure", "entre_eux": 0.06, "etourdit_s": 1.5, "sonne_s": 1.2, "ouvre_s": 2.5 },
 		"mur de feu": { "prix": "mineure", "entre_eux": 0.02, "imparable": true, "passage_s": 1.0, "repete_s": 1.5 },
 		"flammes du piqué": { "prix": "mineure", "entre_eux": 0.02, "passage_s": 1.0, "repete_s": 1.5 },
 		"morsure": { "prix": "mineure", "entre_eux": 0.02 },
@@ -72,7 +72,7 @@
 	},
 
 	"_entre_eux": "« plancher_part » : un dragon ne tombe jamais sous cette part de sa vie par les coups de l'autre. « feu_tous_les_s » : à quel rythme on regarde si Cethiel traverse un feu. « breche_m » : rayon du trou qu'elle y fait. « blessure_s » : combien de temps sa plaie brûle. « meme_coup_s » : les flammes d'un piqué allumées sous elle depuis moins longtemps font partie du piqué.",
-	"entre_eux": { "plancher_part": 0.1, "feu_tous_les_s": 0.1, "breche_m": 5.0, "breche_en_charge_ouvre_s": 4.0, "blessure_s": 6.0, "meme_coup_s": 1.5 },
+	"entre_eux": { "plancher_part": 0.1, "feu_tous_les_s": 0.1, "breche_m": 5.0, "breche_en_charge_ouvre_s": 3.0, "blessure_s": 6.0, "meme_coup_s": 1.5 },
 
 	"_roche": "Hors ouverture, la roche de Cethiel ne laisse passer que cette part des coups du joueur. « choc_s » : étourdie après une charge finie dans un rocher ou un mur, roche ouverte « choc_ouvre_s ».",
 	"roche": { "part_fermee": 0.25, "choc_s": 2.5, "choc_ouvre_s": 4.0 },
