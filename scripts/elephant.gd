@@ -20,7 +20,8 @@ extends "res://scripts/ennemi.gd"
 ## Système « elephant_chemin_commun » (carte d'essai) : sa route est celle de tous les
 ## ennemis (route_ennemi.gd), refaite quand le but a bougé, au lieu de quatre fois par
 ## seconde. Là où elle s'arrête, il continue tout droit et charge ce qui l'arrête (_foncer()).
-## Système « elephant_demolit » (carte d'essai) : il couche les arbres (demolisseur.gd).
+## Système « elephant_demolit » (carte d'essai) : il couche les arbres et fait éclater le petit
+## décor (demolisseur.gd), qui ne compte donc plus comme un mur devant lui.
 ##
 ## Système « elephant_sauvage » (carte d'essai) : la clé "sauvage" de ses réglages
 ## remplace les siens (modèle, durée de l'étourdissement...), et elephant_sauvage_vue.gd
@@ -99,7 +100,8 @@ func _ready() -> void:
 	_cap_voulu = _cap
 	_orienter()
 	lecteur.playback_default_blend_time = 0.2
-	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, PlaceDeCombat.NIVEAU_EAU)
+	_navigation = Navigation.pour_un_gros(self, rayon_corps, hauteur_visee, PlaceDeCombat.NIVEAU_EAU,
+		Catalogue.systeme_actif(Demolisseur.SYSTEME))
 	_route_commune = route != null and Catalogue.systeme_actif(CHEMIN_COMMUN)
 	if Catalogue.systeme_actif(Demolisseur.SYSTEME):
 		add_child(Demolisseur.new(self))
@@ -551,8 +553,7 @@ func _mur_devant(avance: float) -> Dictionary:
 	var trouve := {}
 	for decalage: Vector3 in [-cote, Vector3.ZERO, cote]:
 		var depart := global_position + _pente * HAUTEUR_DEFENSES + decalage
-		var touche := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
-			depart, depart + devant * (_butoir() + avance), Calques.DECOR, exclus))
+		var touche := _premier_dur(depart, depart + devant * (_butoir() + avance), exclus)
 		if touche.is_empty() or not touche["collider"] is StaticBody3D \
 				or absf(touche["normal"].y) > 0.5 or touche["normal"].dot(avant()) > -0.3:
 			continue
@@ -560,6 +561,18 @@ func _mur_devant(avance: float) -> Dictionary:
 		if trouve.is_empty() or reste < trouve["reste"]:
 			trouve = {"reste": reste, "mur": touche["collider"]}
 	return trouve
+
+
+# Le premier décor sur cette ligne qui l'arrêterait : ce qui éclate devant lui ne compte pas.
+func _premier_dur(de: Vector3, a: Vector3, exclus: Array[RID]) -> Dictionary:
+	var detruit := Catalogue.systeme_actif(Demolisseur.SYSTEME)
+	for essai in 8:
+		var touche := get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(de, a, Calques.DECOR, exclus))
+		if touche.is_empty() or not detruit or Demolisseur.DecorBrise.fiche_de(touche["collider"]).is_empty():
+			return touche
+		exclus.append(touche["rid"])
+	return {}
 
 
 # Ce que son avant vient de balayer, dans le couloir.
