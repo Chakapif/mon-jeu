@@ -431,6 +431,8 @@ func _selon_l_espace() -> Array:
 			return ["percée", "coup de pied", "souffle"]
 		return ["coup de pied", "souffle"]
 	_collees = 0
+	if traque() and _couloir_de_charge():
+		return ["charge"]  # à chaque fois : c'est elle qui l'empêche de tirer tranquille, et qui s'ouvre
 	if espace.part() < float(fiche["poche_part"]):
 		return ["souffle", "souffle long", "météorites"]
 	if bord > float(fiche["loin_m"]) or traque():

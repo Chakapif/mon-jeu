@@ -18,7 +18,7 @@ const Juge := preload("res://scripts/duel_dragons/juge_dragons.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "combats", "moyen", "archer", "maladroit", "bourrin", "immobile"]
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -506,14 +506,21 @@ func _combats() -> void:
 
 
 ## Il esquive une fois sur deux.
-func _moyen() -> void:
+func _moyen(nom := "moyen") -> void:
 	var injustes := 0
 	var fins := []
 	for graine in _graines:
-		var lignes := await _partie("moyen", graine, 0.5, 0.5)
+		var lignes := await _partie(nom, graine, 0.5, 0.5)
 		injustes += lignes.reduce(func(n: int, l: Dictionary) -> int: return n + l["injustes"], 0)
 		fins.append("%d tours gagnés, fin en %.0f s" % [lignes.filter(func(l: Dictionary) -> bool: return l["gagne"]).size(), lignes[-1]["s"]])
-	_verifier(injustes == 0, "joueur moyen : chaque coup reçu avait une annonce et une sortie ; %s" % [fins])
+	_verifier(injustes == 0, "joueur %s : chaque coup reçu avait une annonce et une sortie ; %s" % [nom, fins])
+
+
+## Le même, à l'arc : rester loin ne doit pas le sauver.
+func _moyen_arc() -> void:
+	_arme = "arc"
+	await _moyen("moyen à l'arc")
+	_arme = "epee"
 
 
 ## Il reste loin et tire à l'arc : les runes de Cethiel (runes_boss.gd) doivent partir.
