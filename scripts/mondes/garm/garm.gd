@@ -64,6 +64,7 @@ var _attache: Vector3        # l'anneau
 var _a_decouvert := false    # il souffle, et ses coups reçus passent entiers
 var _hors_portee := 0.0      # depuis combien de temps sa chaîne l'empêche d'atteindre le héros
 var _hurle_a := -INF
+var _se_deroule_a := -INF
 var _blocs := 0              # ceux qui restent à tomber
 var _avant_bloc := 0.0
 var _enfui := 0.0            # depuis combien de temps le héros est parti
@@ -223,6 +224,7 @@ func _poursuivre(delta: float) -> void:
 		ou = _a_rebours()
 	elif _il_a_compris(loin):
 		_reste = float(regles["se_deroule"]["dure_s"])
+		_se_deroule_a = _temps
 		fait.emit("deroule", "")
 		ou = _a_rebours()
 	_tourner_vers(_eviter_les_pierres(ou), delta)
@@ -261,7 +263,8 @@ func _a_rebours() -> Vector3:
 
 
 func _il_a_compris(loin: float) -> bool:
-	return loin > float(regles["phases"][_phase].get("se_deroule_a_m", INF)) \
+	return _temps - _se_deroule_a > float(regles["se_deroule"]["pas_avant_s"]) \
+		and loin > float(regles["phases"][_phase].get("se_deroule_a_m", INF)) \
 		and not ficelle.contacts.is_empty() and ficelle.libre() < float(regles["se_deroule"]["libre_sous_m"])
 
 
