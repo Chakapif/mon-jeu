@@ -707,6 +707,15 @@ func rendre_les_sorts() -> void:
 		_signaler_recharge(id)
 
 
+## Tous, coup ultime et protection compris (commande d'essai). Renvoie ceux qui attendaient.
+func rendre_tous_les_sorts() -> Array:
+	var rendus := _recharges.keys().filter(func(id: String) -> bool: return _recharges[id] > 0.0)
+	for id: String in rendus:
+		_recharges[id] = 0.0
+		_signaler_recharge(id)
+	return rendus
+
+
 ## Ce qui se recharge, ou va le faire à la fin du geste en cours, mettra [param fois]
 ## autant de temps.
 func etirer_les_recharges(fois: float) -> void:

@@ -306,6 +306,7 @@ func _ajouter_les_talents(talents: RefCounted) -> void:
 	panneau_talents.modifie.connect(func() -> void: get_node("/root/Sauvegarde").demander_sauvegarde())
 	panneau_talents.trop_loin.connect(_fermer_tous_les_panneaux)
 	$Racine.add_child(panneau_talents)
+	panneau_talents.brancher_la_barre(self, get_node("/root/Joueur").personnage.sorts)
 	bouton_talents = BoutonTalents.new(talents, bouton_carte)
 	bouton_talents.pressed.connect(_basculer_panneau.bind(panneau_talents))
 	barre_actions.add_child(bouton_talents)
@@ -563,6 +564,8 @@ func _ajuster_nombre_cases(nombre: int) -> void:
 func _relier_case(emplacement: EmplacementSort) -> void:
 	emplacement.sort_declenche.connect(_sur_sort_declenche)
 	emplacement.sort_pose.connect(_sur_sort_pose)
+	emplacement.vidage_demande.connect(_sur_vidage_demande)
+	emplacement.glissement_rate.connect(_sur_glissement_rate)
 
 
 func _ajouter_barre_objets() -> void:
@@ -620,12 +623,28 @@ func _sur_sort_declenche(emplacement: EmplacementSort) -> void:
 func _sur_sort_pose(id_sort: String, emplacement: EmplacementSort) -> void:
 	var avant: Array = get_node("/root/Joueur").personnage.sorts.obtenir_barre()
 	var case := emplacement.index_emplacement
+	if panneau_talents != null and not id_sort in avant:
+		panneau_talents.pose.poser(case, id_sort, "glissé")
+		return
 	if fournisseur_donnees.has_method("deplacer_sort") \
 			and fournisseur_donnees.deplacer_sort(case, id_sort):
 		get_node("/root/Sauvegarde").demander_sauvegarde()
 		get_node("/root/Debug").noter("sorts", "rangé : %s, case %d -> case %d%s" % [id_sort,
 			avant.find(id_sort) + 1, case + 1,
 			", échangé avec " + avant[case] if avant[case] != "" else ""])
+	else:
+		_sur_glissement_rate(id_sort, "lâché sur sa propre case" if avant.find(id_sort) == case else "case %d refusée" % (case + 1))
+
+
+func _sur_glissement_rate(id_sort: String, raison := "lâché hors de la barre") -> void:
+	get_node("/root/Debug").noter("sorts", "glissement raté : %s, %s" % [id_sort, raison])
+
+
+# Fenêtre des talents ouverte seulement : c'est là que le sort se reprend. En plein combat, un
+# clic droit de travers ne fait donc rien perdre.
+func _sur_vidage_demande(emplacement: EmplacementSort) -> void:
+	if panneau_talents != null and panneau_talents.is_visible_in_tree():
+		panneau_talents.pose.vider(emplacement.index_emplacement)
 
 
 func _declencher_emplacement_sort(index: int) -> void:

@@ -234,8 +234,7 @@ func obtenir_sorts() -> Array[Dictionary]:
 			})
 	return emplacements
 
-## Pose un sort de la barre dans une autre case ; les deux s'échangent. Renvoie
-## true si la barre a changé.
+## Pose un sort connu dans une case : voir CarnetSorts.deplacer_dans_barre().
 func deplacer_sort(case: int, id_sort: String) -> bool:
 	return _joueur.personnage.sorts.deplacer_dans_barre(case, id_sort)
 
