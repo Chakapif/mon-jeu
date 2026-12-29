@@ -80,7 +80,9 @@ func _lieux() -> Dictionary:
 	var chateau: Node3D = current_scene.get_node("Chateau")
 	var guet: Node3D = chateau.get_node("Tour_Guet")
 	var marches: Node3D = guet.get_node("TourOuverte/Salle/Escalier")
-	lieux["Tour_Guet"] = {"noeud": guet, "depart": guet.to_global(Vector3(3, 0.1, 14)), "buts": {
+	# À 11 m, dans la cour : à 14 m, c'est le mur sud, qui le rejetait dehors. Le sommet :
+	# derrière le canon, là où l'on ressort parfois du fût.
+	lieux["Tour_Guet"] = {"noeud": guet, "depart": guet.to_global(Vector3(3, 0.1, 11)), "buts": {
 		"la salle": guet.to_global(Vector3(-1.5, 0.95, -4)), "le milieu de l'escalier": marches.to_global(marches.point(500, 2.4)),
 		"le sommet": guet.to_global(Vector3(-1.7, 18.55, -3))}}
 	var donjon: Node3D = chateau.get_node("Donjon")
