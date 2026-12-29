@@ -9,6 +9,8 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
+const Torrent := preload("res://scripts/boss_final/terre/coup_torrent.gd")
+const Gerbe := preload("res://scripts/boss_final/terre/coup_gerbe.gd")
 const FOND_S := 0.25  # il se vide
 const AU_PIED := 14    # côtés du demi-rond
 
@@ -25,12 +27,15 @@ var _touches: Array = []
 var _dedans: Array = []      # ceux qui étaient dans la bande quand elle s'est fixée
 var _bande: Node3D
 var _jet: Node3D
+var _au_mur := false
 
 
 func commencer() -> void:
 	proie = salle.exposes().pick_random()
 	var long: float = salle.rayon
-	_jet = Formes.torrent(float(reglages["demi_largeur"]), long)
+	_jet = Torrent.new()
+	_jet.demi = float(reglages["demi_largeur"])
+	_jet.longueur = long
 	add_child(_jet)
 	_jet.visible = false
 	if proie != null:
@@ -66,7 +71,11 @@ func avancer(delta: float) -> bool:
 	_front = minf(_front + float(reglages["allure"]) * delta, salle.rayon)
 	var dure := _temps - part
 	var fini := maxf(dure - float(reglages["dure_s"]), 0.0) / FOND_S
-	_jet.scale = Vector3(maxf(1.0 - fini, 0.01), maxf(1.0 - fini, 0.01), _front / salle.rayon)
+	if fini <= 0.0:
+		_jet.montrer(_front)
+		if _front >= salle.rayon and not _au_mur:
+			_au_mur = true
+			Gerbe.lancer(salle, to_global(Vector3.BACK * (salle.rayon - _jet.demi * 0.7)), _jet.demi * 0.7, 3.6, "acide")
 	salle.battre(-0.15, acide.lerp(salle.couleur_de_repos(), minf(fini, 1.0)), 2.0)
 	if fini <= 0.0:
 		for joueur in salle.exposes():
@@ -78,6 +87,7 @@ func avancer(delta: float) -> bool:
 	elif _bande != null:
 		_bande.frapper()  # la chair se referme
 		_bande = null
+		_jet.lacher(salle)  # et le torrent se vide sur place
 	if fini < 1.0:
 		return false
 	for joueur in _dedans:

@@ -8,6 +8,7 @@ extends Node3D
 ## dans l'autre, et ne touche qu'une fois par passage.
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const RENTRE_S := 0.4
 
 var salle: Node3D
@@ -23,6 +24,8 @@ var _temps := 0.0
 var _part_de := 0.0
 var _passes: Array = []
 var _lame: Node3D
+var _braise: ShaderMaterial
+var _racle: Array[CPUParticles3D] = []  # la chair et l'acide qu'elle arrache
 
 
 func commencer() -> void:
@@ -32,6 +35,10 @@ func commencer() -> void:
 	if not exposes.is_empty():
 		_part_de = _angle_de(exposes.pick_random()) + PI
 	_lame = Formes.griffe(salle.rayon + 1.0 - pointe, float(reglages["hauteur"]))
+	_braise = Annonces.lisere(_lame, "esquiver")
+	_racle = Formes.raclures(salle.rayon - pointe)
+	for nuee in _racle:
+		_lame.add_child(nuee)
 	add_child(_lame)
 	_placer(1.0)
 	reset_physics_interpolation()
@@ -47,17 +54,25 @@ func avancer(delta: float) -> bool:
 		var sortie := smoothstep(0.0, 0.65, _temps / annonce)
 		tourne = -float(reglages["elan"]) * smoothstep(0.65, 1.0, _temps / annonce)
 		_placer(1.0 - sortie)
+		_braise.set_shader_parameter("force", _temps / annonce)
 		return false
 	if _temps < annonce + tour:
 		if _temps - delta < annonce:
 			salle.son("queue", global_position)
+			_racler(true)
 		var avant := tourne
 		tourne = lerpf(-float(reglages["elan"]), TAU, (_temps - annonce) / tour)
 		_placer(0.0)
 		_balayer(avant)
 		return false
+	_racler(false)
 	_placer((_temps - annonce - tour) / RENTRE_S)
 	return _temps >= annonce + tour + RENTRE_S
+
+
+func _racler(oui: bool) -> void:
+	for nuee in _racle:
+		nuee.emitting = oui
 
 
 # [param cachee] : 0, toute sortie ; 1, dans la paroi.

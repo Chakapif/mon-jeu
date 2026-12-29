@@ -52,17 +52,20 @@ func preparer(reglages: Dictionary) -> void:
 		piece.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		add_child(piece)
 	_gerbe = CPUParticles3D.new()
-	_gerbe.amount = 60
+	_gerbe.amount = 130
 	_gerbe.lifetime = 0.6
 	_gerbe.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_gerbe.emission_sphere_radius = 1.2
 	_gerbe.direction = Vector3.UP
 	_gerbe.spread = 35.0
 	_gerbe.initial_velocity_min = 2.0
-	_gerbe.initial_velocity_max = 4.5
-	_gerbe.mesh = Formes.grain(0.13, Formes.couleur("sable").darkened(0.25))
+	_gerbe.initial_velocity_max = 6.0
+	_gerbe.scale_amount_min = 0.35
+	_gerbe.scale_amount_max = 1.3
+	_gerbe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_gerbe.mesh = Formes.grain(0.13, Formes.couleur("sable_leve").darkened(0.25))
 	add_child(_gerbe)
-	_brume = Formes.poussiere(1.1, 26, 1.8)
+	_brume = Formes.poussiere(1.3, 48, 2.6)
 	add_child(_brume)
 	cacher()
 

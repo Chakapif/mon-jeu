@@ -8,6 +8,8 @@ extends RefCounted
 
 ## Une fumée filmée, en 8 images sur 8 (la même que les annonces, effets_zone/).
 const FUMEE := preload("res://assets/effets/unity_labs/fumee_8x8.webp")
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
+const GOUTTE := preload("res://scripts/boss_final/terre/coup_goutte.gdshader")
 
 const COTES := 12
 const Chairs := preload("res://scripts/boss_final/terre/chairs_ver.gd")
@@ -124,106 +126,114 @@ static func petit_ver(rayon: float) -> Node3D:
 	return racine
 
 
-## Une grosse goutte d'acide de rayon [param rayon], et sa traîne vers le haut.
+## Une grosse goutte d'acide de rayon [param rayon], étirée vers le haut.
 static func goutte(rayon: float) -> Node3D:
 	var racine := Node3D.new()
-	var acide := matiere(couleur("acide"), 1.6)
 	var boule := SphereMesh.new()
-	boule.radius = rayon
-	boule.height = rayon * 2.0
-	boule.radial_segments = 14
-	boule.rings = 7
-	racine.add_child(maille(boule, acide))
-	var pointe := CylinderMesh.new()
-	pointe.top_radius = 0.0
-	pointe.bottom_radius = rayon * 0.8
-	pointe.height = rayon * 2.2
-	pointe.radial_segments = 10
-	var traine := maille(pointe, acide)
-	traine.position.y = rayon * 1.5
-	racine.add_child(traine)
+	boule.radial_segments = 28
+	boule.rings = 20
+	boule.radius = 1.0
+	boule.height = 2.0
+	var habit := ShaderMaterial.new()
+	habit.shader = GOUTTE
+	habit.set_shader_parameter("bruit", BRUIT)
+	habit.set_shader_parameter("teinte", couleur("acide"))
+	var une := maille(boule, habit)
+	une.scale = Vector3.ONE * rayon
+	une.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	racine.add_child(une)
 	return racine
-
-
-## L'acide qui s'écrase : une couronne qui s'ouvre et disparaît, sans rien laisser.
-static func eclaboussure(parent: Node3D, point: Vector3, rayon: float) -> void:
-	var couronne := TorusMesh.new()
-	couronne.inner_radius = 0.75
-	couronne.outer_radius = 1.0
-	couronne.rings = 24
-	couronne.ring_segments = 6
-	var noeud := maille(couronne, matiere(couleur("acide"), 1.6))
-	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(noeud)
-	noeud.global_position = point + Vector3.UP * 0.2
-	noeud.scale = Vector3(0.3, 2.0, 0.3) * rayon
-	var fin := noeud.create_tween()
-	fin.tween_property(noeud, "scale", Vector3(rayon, 0.05, rayon), 0.35).set_ease(Tween.EASE_OUT)
-	fin.tween_callback(noeud.queue_free)
 
 
 ## La griffe du mur : une lame d'os couchée au sol, la pointe à l'origine et la racine
-## à [param longueur] mètres vers +Z. Elle luit un peu : on la suit des yeux.
+## à [param longueur] mètres vers +Z, hérissée de crochets qui raclent la chair.
 static func griffe(longueur: float, hauteur: float) -> Node3D:
 	var racine := Node3D.new()
-	var os := matiere(Color("f3ead2"), 0.45)
-	var sombre := matiere(Color("4a2a20"))
+	var os := Chairs.a_plat("os", true)
 	var rayon := hauteur / 2.0
-	var lame := CylinderMesh.new()
-	lame.top_radius = rayon * 0.45
-	lame.bottom_radius = rayon
-	lame.height = longueur
-	lame.radial_segments = 8
-	var corps := maille(lame, os)
-	corps.rotation.x = -PI / 2.0
-	corps.position = Vector3(0.0, rayon, longueur / 2.0)
-	racine.add_child(corps)
-	# Des crochets tout du long : elle racle le sol.
-	var crochet := CylinderMesh.new()
-	crochet.top_radius = 0.0
-	crochet.bottom_radius = 0.26
-	crochet.height = hauteur * 1.1
-	crochet.radial_segments = 6
-	var nombre := int(longueur / 1.6)
+	var bosses := func(z: float, a: float) -> float:
+		return 1.0 + 0.16 * sin(z * 2.3 + 2.0 * sin(a)) + 0.07 * sin(z * 6.1 + a * 3.0)
+	var lame := func(part: float, a: float) -> Vector3:
+		var z := part * longueur
+		var gros := rayon * lerpf(0.4, 1.05, sqrt(part)) * smoothstep(0.0, 0.05, part + 0.004) * bosses.call(z, a)
+		# Une arête vive dessus, le flanc plat : une lame, pas un tuyau.
+		return Vector3(cos(a) * gros * 0.75, rayon + sin(a) * gros * (1.15 if sin(a) > 0.0 else 0.95), z)
+	racine.add_child(maille(_tube(lame, 48, 12), os))
+	var nombre := int(longueur / 0.95)
 	for i in nombre:
-		var dent := maille(crochet, os)
-		dent.position = Vector3(0.0, hauteur * 0.4, (i + 0.7) * longueur / nombre)
-		dent.rotation.x = 0.5
+		var part := (i + 0.6) / nombre
+		var long := hauteur * lerpf(0.7, 1.3, part) * (0.8 + 0.4 * absf(sin(i * 2.4)))
+		var cote := 1.0 if i % 2 == 0 else -1.0
+		var crochet := func(p: float, a: float) -> Vector3:
+			var gros := 0.17 * lerpf(0.8, 1.5, part) * pow(1.0 - p, 0.8)
+			var axe := Vector3(cote * (0.25 * sin(p * 1.5) + 0.12) * long, long * 0.72 * sin(p * 2.1), -long * 0.55 * p * p)
+			return axe + Vector3(cos(a) * gros, 0.0, sin(a) * gros * 1.4)
+		var dent := maille(_tube(crochet, 7, 7), os)
+		dent.position = Vector3(cote * rayon * 0.35, rayon * 0.9, part * longueur)
 		racine.add_child(dent)
-	var attache := SphereMesh.new()
-	attache.radius = hauteur
-	attache.height = hauteur * 1.6
-	var base := maille(attache, sombre)
-	base.position = Vector3(0.0, hauteur * 0.6, longueur)
-	racine.add_child(base)
 	return racine
 
 
-## Un torrent d'acide couché, de l'origine à [param longueur] mètres vers +Z.
-static func torrent(demi_largeur: float, longueur: float) -> Node3D:
-	var racine := Node3D.new()
-	var acide := matiere(Color(couleur("acide"), 0.8), 1.2)
-	var coeur := matiere(couleur("acide").lightened(0.25), 1.0)
-	# Plusieurs filets serrés : on voit qu'il est plein, et qu'il file tout droit.
-	for i in 5:
-		var filet := CylinderMesh.new()
-		filet.top_radius = demi_largeur * 0.3
-		filet.bottom_radius = demi_largeur * 0.16
-		filet.height = longueur
-		filet.radial_segments = 8
-		var tuyau := maille(filet, coeur if i % 2 == 0 else acide)
-		tuyau.rotation.x = PI / 2.0
-		tuyau.position = Vector3((i - 2) * demi_largeur * 0.37, demi_largeur * 0.22 + 0.3 * (i % 2), longueur / 2.0)
-		tuyau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		racine.add_child(tuyau)
-	return racine
+## Ce que la griffe arrache tout du long, sur [param longueur] mètres vers +Z : une brume
+## d'acide au ras du sol, et des gouttes. Éteint.
+static func raclures(longueur: float) -> Array[CPUParticles3D]:
+	var toutes: Array[CPUParticles3D] = []
+	var bouffee := QuadMesh.new()
+	bouffee.size = Vector2.ONE * 1.7
+	bouffee.material = _de_fumee()
+	for sorte: Array in [[bouffee, 70, 0.8, 0.8, 0.0], [grain(0.13, couleur("acide").darkened(0.55)), 120, 0.6, 4.5, 12.0]]:
+		var nuee := CPUParticles3D.new()
+		nuee.mesh = sorte[0]
+		nuee.amount = sorte[1]
+		nuee.lifetime = sorte[2]
+		nuee.initial_velocity_min = float(sorte[3]) * 0.4
+		nuee.initial_velocity_max = sorte[3]
+		nuee.gravity = Vector3.DOWN * float(sorte[4])
+		nuee.emitting = false
+		nuee.local_coords = false
+		nuee.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nuee.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		nuee.emission_box_extents = Vector3(0.3, 0.1, longueur / 2.0)
+		nuee.position = Vector3(0.0, 0.2, longueur / 2.0)
+		nuee.direction = Vector3.UP
+		nuee.spread = 50.0
+		nuee.angle_max = 360.0
+		nuee.anim_offset_max = 1.0
+		nuee.scale_amount_min = 0.5
+		var voile := Gradient.new()
+		voile.colors = [Color("6f7a45", 0.0), Color("6f7a45", 0.4), Color("6f7a45", 0.0)]
+		voile.offsets = [0.0, 0.2, 1.0]
+		if sorte[0] == bouffee:
+			nuee.color_ramp = voile
+		toutes.append(nuee)
+	return toutes
+
+
+# Un tuyau de [param point](part, angle), fermé là où il s'amincit.
+static func _tube(point: Callable, pas: int, tour: int) -> ArrayMesh:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in pas + 1:
+		for k in tour + 1:
+			outil.set_uv(Vector2(float(k) / tour, float(i) / pas))
+			outil.set_color(Color.WHITE)
+			outil.add_vertex(point.call(float(i) / pas, k % tour * TAU / tour))
+	for i in pas:
+		for k in tour:
+			var ici := i * (tour + 1) + k
+			for coin: int in [ici, ici + 1, ici + tour + 2, ici, ici + tour + 2, ici + tour + 1]:
+				outil.add_index(coin)
+	outil.generate_normals()
+	outil.generate_tangents()
+	return outil.commit()
 
 
 ## Un paquet de sable qui vole, et la traîne qu'il laisse.
 static func paquet_de_sable(rayon: float) -> Node3D:
 	var racine := Node3D.new()
-	var sable := couleur("sable")
+	var sable := couleur("sable_leve")
 	for traine: bool in [false, true]:
+		racine.add_child(_mottes(rayon, traine))
 		var bouffee := QuadMesh.new()
 		bouffee.size = Vector2.ONE * rayon * 1.7
 		bouffee.material = _de_fumee()
@@ -250,6 +260,25 @@ static func paquet_de_sable(rayon: float) -> Node3D:
 		nuee.color_ramp = voile
 		racine.add_child(nuee)
 	return racine
+
+
+# Les mottes serrées du paquet, ou celles qu'il sème.
+static func _mottes(rayon: float, traine: bool) -> CPUParticles3D:
+	var mottes := CPUParticles3D.new()
+	mottes.mesh = grain(0.34, couleur("sable_leve").darkened(0.35))
+	mottes.amount = 60 if traine else 46
+	mottes.lifetime = 0.8 if traine else 0.4
+	mottes.preprocess = 0.0 if traine else 0.4
+	mottes.local_coords = not traine
+	mottes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mottes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	mottes.emission_sphere_radius = rayon * (0.6 if traine else 0.5)
+	mottes.spread = 180.0
+	mottes.initial_velocity_max = rayon * (1.2 if traine else 0.6)
+	mottes.gravity = Vector3.DOWN * (9.0 if traine else 0.0)
+	mottes.scale_amount_min = 0.25
+	mottes.scale_amount_max = 0.7 if traine else 1.3
+	return mottes
 
 
 ## Un grain de sable, de la taille d'un gravier : à quelques faces, jamais un cube.
@@ -284,7 +313,7 @@ static func poussiere(rayon: float, bouffees: int, taille: float) -> CPUParticle
 	nuee.gravity = Vector3.ZERO
 	nuee.angle_max = 360.0
 	nuee.scale_amount_min = 0.6
-	var sable := couleur("sable")
+	var sable := couleur("sable_leve")
 	var voile := Gradient.new()
 	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.1), 0.32), Color(sable, 0.0)]
 	voile.offsets = [0.0, 0.3, 1.0]
@@ -313,7 +342,7 @@ static func sable_qui_retombe(rayon: float) -> CPUParticles3D:
 	pluie.gravity = Vector3.DOWN * 7.0
 	pluie.scale_amount_min = 0.5
 	pluie.scale_amount_max = 1.4
-	var sable := couleur("sable")
+	var sable := couleur("sable_leve")
 	var voile := Gradient.new()
 	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.15), 0.6), Color(sable, 0.0)]
 	voile.offsets = [0.0, 0.2, 1.0]
@@ -373,7 +402,7 @@ static func nuage(parent: Node3D, point: Vector3, rayon: float, bouffees := 26) 
 	nuee.scale_amount_curve = gonfle
 	nuee.scale_amount_min = 0.7
 	nuee.scale_amount_max = 1.2
-	var sable := couleur("sable")
+	var sable := couleur("sable_leve")
 	var voile := Gradient.new()
 	voile.colors = [Color(sable, 0.0), Color(sable.darkened(0.1), 0.55), Color(sable, 0.0)]
 	voile.offsets = [0.0, 0.12, 1.0]

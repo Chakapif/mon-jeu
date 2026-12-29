@@ -15,6 +15,7 @@ extends Node3D
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
 const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
+const Gerbe := preload("res://scripts/boss_final/terre/coup_gerbe.gd")
 const EBOULIS := preload("res://scripts/boss_final/terre/eboulis.gdshader")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const PIERRE := "res://assets/boss_final/ver/rocher_b.glb"
@@ -282,7 +283,7 @@ func _goutter(delta: float) -> void:
 					and not _phase.gestes().esquive(joueur):
 				_phase.plateforme.blesser(joueur, float(fiche["part"]), "acide du plafond")
 		_phase.plateforme.son("sable", goutte["ancre"].global_position)
-		Formes.eclaboussure(self, goutte["ancre"].global_position, float(fiche["rayon"]))
+		Gerbe.lancer(self, goutte["ancre"].global_position, float(fiche["rayon"]), 2.8, "acide")
 		gouttes.erase(goutte)
 		goutte["sol"].frapper()
 		goutte["ancre"].queue_free()
