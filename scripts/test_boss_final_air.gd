@@ -1188,7 +1188,7 @@ static func _moyenne(valeurs: Array) -> float:
 ## Au niveau 1, en bleu : l'épée et l'arc gagnent. Les durées, et les sorts seuls, se jugent
 ## dans « niveau_60 ».
 func _combats() -> void:
-	for style: String in ["epee", "arc"]:
+	for style: String in ["epee", "sorts"]:
 		var durees := []
 		for graine in 3:
 			# L'arme de référence contre un miniboss, au niveau du héros.
@@ -1288,8 +1288,40 @@ func _un_combat(style: String, graine: int) -> float:
 		vu["pare"] += int(parees)
 		vu["touche"] += int(touche and not parees))
 	_arene.autel_touche.connect(func(_e: String) -> void: vu["autel"] = true)
+	var diag := {"sorts": {}, "lances": {}, "refus": {}, "ouvertures": [], "planté": false, "dash_en_geste": 0, "emporte": 0, "dans_courant": false, "depuis_dash": 99.0}
+	var compter := func(_c: Node3D, sort: String, _voulu: int, pris: int, _evite: String, _critique: bool) -> void:
+		var l: Array = diag["sorts"].get_or_add(sort, [0, 0])
+		l[0] += 1
+		l[1] += pris
+		if diag["planté"]:
+			diag["ouvertures"][-1]["degats"] += pris
+	root.get_node("Joueur").coup_donne.connect(compter)
+	var lancer := func(c: Dictionary) -> void:
+		diag["lances"][c["id"]] = diag["lances"].get(c["id"], 0) + 1
+		if c["id"] == "dash":
+			diag["depuis_dash"] = 0.0
+	_combat.capacite_lancee.connect(lancer)
 	var duree := await _jusqu_a(func() -> bool:
+		var etait_en_geste: bool = _combat._occupe > 0.0 or _combat._effet_dans >= 0.0
+		var dash_avant: int = diag["lances"].get("dash", 0)
 		pilote.jouer(PAS)
+		diag["depuis_dash"] += PAS
+		if etait_en_geste and diag["lances"].get("dash", 0) > dash_avant:
+			diag["dash_en_geste"] += 1
+		var courant: bool = _arene.en_courant(_heros)
+		if courant and not diag["dans_courant"] and diag["depuis_dash"] < 0.6:
+			diag["emporte"] += 1
+		diag["dans_courant"] = courant
+		var plante: bool = _griffon.etat == _griffon.Etat.PLANTE or _griffon.etat == _griffon.Etat.SONNE
+		var bord: float = _griffon.cible.distance_bord(_heros.global_position)
+		if plante and not diag["planté"]:
+			diag["ouvertures"].append({"quoi": _griffon.Etat.keys()[_griffon.etat], "de": snappedf(bord, 0.1), "contact_a": -1.0, "t": 0.0, "degats": 0, "courant": courant, "geste": etait_en_geste})
+		diag["planté"] = plante
+		if plante:
+			var o: Dictionary = diag["ouvertures"][-1]
+			o["t"] += PAS
+			if o["contact_a"] < 0.0 and bord <= 1.5:
+				o["contact_a"] = snappedf(o["t"], 0.01)
 		vu["menaces"] = maxi(vu["menaces"], _menaces())
 		var nom: String = _griffon.Etat.keys()[_griffon.etat]
 		temps[nom] = temps.get(nom, 0.0) + PAS
@@ -1305,6 +1337,13 @@ func _un_combat(style: String, graine: int) -> float:
 		return vu["autel"], 240.0)
 	Pilote.tout_relacher()
 	_personnage().pv_change.disconnect(noter)
+	root.get_node("Joueur").coup_donne.disconnect(compter)
+	_combat.capacite_lancee.disconnect(lancer)
+	print("DIAG %s %d : %.1f s, vie du Griffon %d, dégâts %s, lancés %s, dash en plein geste %d, emporté après un dash %d" % [
+		style, graine, duree, _griffon.cible.personnage.obtenir_pv_max(), diag["sorts"], diag["lances"], diag["dash_en_geste"], diag["emporte"]])
+	for o: Dictionary in diag["ouvertures"]:
+		print("DIAG   %s : part de %.1f m, au contact à %.2f s, dure %.1f s, %d dégâts%s%s" % [o["quoi"], o["de"], o["contact_a"],
+			o["t"], o["degats"], ", dans un courant" if o["courant"] else "", ", en plein geste" if o["geste"] else ""])
 	print("     %s : %.0f s jusqu'à l'autel, %d ouvertures, attaques %d, vie %.0f %% (au plus bas %.0f %%), mana %d, parés %d, reçus %d, erreurs %s"
 		% [style, duree, vu["ouvertures"], _griffon.historique.size(), _part_de_vie() * 100.0, sante["min"] * 100.0,
 		_personnage().obtenir_mana(), vu["pare"], vu["touche"], vu["erreurs"]])
