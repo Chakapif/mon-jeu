@@ -65,10 +65,10 @@
 			"vent": 30, "brins": 60, "pierres": 90, "dalles": 24, "dalles_tiennent_s": 9.0, "nuage": 90
 		},
 		"griffes": {
-			"_": "Trois sillons dans la terre. Annoncées, elles ont une zone ; « geste » : « parer » si la parade les arrête.",
-			"scene": "griffes", "geste": "esquiver", "morceau_m": 0.7, "epaisseur_m": 0.45, "levees": 0.45,
-			"sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.25, "chauffe_du_coup": 0.25, "fend_m": 0.13, "leve_m": 0.26, "penche": 0.5, "tremble": 0.9, "onde_s": 0.08, "refroidit_s": 1.2, "projette": 3.6, "pose_s": 2.0 },
-			"gravats": 50, "poussieres": 14,
+			"_": "Trois sillons dans la terre. Annoncées, elles ont une zone, et ces sillons s'y tracent d'avance ; « geste » : « parer » si la parade les arrête. « sillon_m » : leur largeur dans la zone.",
+			"scene": "griffes", "geste": "esquiver", "morceau_m": 0.6, "epaisseur_m": 0.45, "levees": 0.8,
+			"sol": { "roussit": 0.0, "met_a_nu": 0.55, "brule_apres": 0.0, "couve": 0.25, "chauffe_du_coup": 0.25, "fend_m": 0.09, "leve_m": 0.26, "penche": 0.5, "tremble": 0.9, "onde_s": 0.08, "refroidit_s": 1.2, "projette": 6.0, "pose_s": 2.0 },
+			"gravats": 50, "poussieres": 14, "sillon_m": 1.05,
 			"long_m": 2.6, "large_m": 0.62, "ecart_m": 0.55, "reste_s": 3.5
 		}
 	}
