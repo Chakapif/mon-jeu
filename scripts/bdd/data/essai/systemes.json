@@ -62,6 +62,8 @@
 	"textes_clic_droit": true,
 	"attaque_1_zone": true,
 	"construction": true,
+	"esquive_parfaite": true,
+	"mise_a_mort": true,
 	"heros_rodeur": true,
 	"meteorites": true,
 	"elephants_guerre": true,
