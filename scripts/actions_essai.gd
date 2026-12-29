@@ -11,6 +11,7 @@ extends RefCounted
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Coulisses := preload("res://scripts/coulisses.gd")
+const PassageMonde := preload("res://scripts/mondes/passage_monde.gd")
 const SYSTEME := "actions_essai"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
 const REPUTATION := "essai_reputation"  # la quête sans donneur du panneau F1
@@ -57,6 +58,8 @@ static func declarer(arbre: SceneTree) -> void:
 		"lieu": texte.call("identifiant dans lieux.json ; vide : x et z", ""),
 		"x": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0),
 		"z": _regle("nombre", "en mètres", {"min": -BORD, "max": BORD}, 0.0)})
+	_ajouter(arbre, "monde", "emmène le héros dans un autre monde ; sans nom, l'en ramène", _monde, {
+		"nom": texte.call("identifiant dans mondes.json, par exemple gnipa ; vide : retour", "")})
 	_ajouter(arbre, "ennemis_appeler", "fait apparaître des ennemis devant le héros ; ils ne reviennent pas",
 		_ennemis_appeler, {"pnj": texte.call("identifiant dans pnjs.json, par exemple squelette_guerrier"),
 		"nombre": entier.call("combien", 1, 10, 1)})
@@ -378,6 +381,18 @@ static func _teleporter(arbre: SceneTree, recus: Dictionary) -> Dictionary:
 		nom = trouves[0]["nom"]
 	panneau.aller(point)
 	return _oui("Héros déplacé : %s" % nom, {"position": _lieu(_corps(arbre))})
+
+
+static func _monde(arbre: SceneTree, recus: Dictionary) -> Dictionary:
+	var corps := _corps(arbre)
+	var passage := PassageMonde.de(corps)
+	if recus["nom"] == "":
+		return _oui("Retour sur la carte") if passage.revenir(corps) else _non("Le héros est déjà sur la carte")
+	var mondes := PassageMonde.mondes().keys().filter(func(nom: String) -> bool: return not nom.begins_with("_"))
+	if not recus["nom"] in mondes:
+		return _inconnu("Monde", recus["nom"], mondes)
+	return _oui("En route vers " + recus["nom"]) if passage.partir(corps, recus["nom"]) \
+		else _non("Impossible maintenant : la raison est dans le journal de partie")
 
 
 # --- Les ennemis -------------------------------------------------------------------
