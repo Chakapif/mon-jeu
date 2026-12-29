@@ -603,7 +603,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 			reste = 0.0
 		lignes.append({"s": secondes, "gagne": gagne, "bas": bas, "etourdi": _releve["etourdi"] / secondes,
 			"ouvertures": _releve["suites"].size(), "zones_max": juge.zones_max, "injustes": _releve["injustes"].size(),
-			"traque": _releve["traque"] / secondes,
+			"traque": _releve["traque"] / secondes, "trop_ferme": juge.trop_ferme,
 			"salves": _releve["salves de runes"].values().reduce(func(a: int, b: int) -> int: return a + b, 0)})
 		print("     %s %d, tour %d : %s en %.0f s, vie de Cethiel %d %%, vie du héros au plus bas %d %%" % [nom, graine, tour + 1,
 			"gagné" if gagne else ("perdu" if stats.pv_courants <= 0 else "trop long"), secondes,
@@ -624,7 +624,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 		print("        toutes les 5 s, mètres parcourus : %s ; %.0f m en tout, dans un rectangle de %.0f m sur %.0f" % [juge.parcours,
 			juge.chemin, juge.coin_max.x - juge.coin_min.x, juge.coin_max.y - juge.coin_min.y])
 		print("        sorties libres d'où l'on voit Cethiel : %d au moins, aucune pendant %.1f s %s" % [juge.sorties_min, juge.sans_sortie, juge.sans_sortie_quand])
-		print("        terrain fermé par le feu : %d %% au plus, %.1f s au-dessus de la limite" % [roundi(juge.ferme_max * 100.0), juge.trop_ferme])
+		print("        terrain fermé par le feu : %d %% au plus, %.1f s au-dessus de la limite ; avec un mur seulement annoncé : %d %%" % [
+			roundi(juge.ferme_max * 100.0), juge.trop_ferme, roundi(juge.annonce_max * 100.0)])
 		print("        coups sans annonce ou sans sortie : ", _releve["injustes"])
 		print("        coups reçus encore étourdi du précédent : ", _releve["suivis"])
 		print("        calcul du jeu par image : %.1f ms en moyenne, %.1f au plus (16,7 disponibles)" % [
@@ -654,11 +655,13 @@ func _combats() -> void:
 	var ouvertures := [[], [], []]
 	var injustes := 0
 	var traque := []
+	var trop_ferme := 0.0
 	for graine in range(_premiere, _premiere + _graines):
 		var lignes := await _partie("appliqué", graine, 0.35, 0.0)
 		for i in lignes.size():
 			injustes += lignes[i]["injustes"]
 			traque.append(lignes[i]["traque"])
+			trop_ferme = maxf(trop_ferme, lignes[i]["trop_ferme"])
 			if lignes[i]["gagne"]:
 				durees[i].append(lignes[i]["s"])
 				ouvertures[i].append(lignes[i]["ouvertures"])
@@ -673,6 +676,8 @@ func _combats() -> void:
 	# (la première limite, 5 % par tour, venait de trois) : 0,7 % du temps, 10 % dans le pire.
 	_verifier(part < 0.05 and traque.max() < 0.15, "à l'épée, il n'est presque jamais traqué : %.1f %% du temps, %.0f %% au plus dans un tour" % [
 		part * 100.0, traque.max() * 100.0])
+	_verifier(trop_ferme < 0.5, "le feu ne ferme jamais plus de %d %% du terrain (%.1f s de trop au plus dans un tour)" % [
+		roundi(float(_duel.reglages["fermer"]["brule_max"]) * 100.0), trop_ferme])
 	_verifier(injustes == 0, "chaque coup reçu avait une annonce et une sortie (%d sans)" % injustes)
 
 
