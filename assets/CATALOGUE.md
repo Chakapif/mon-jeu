@@ -186,11 +186,11 @@ Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/tisseuse/License.t
 
 ### `assets/dragons/cethiel`
 
-Licence : CC0. 1 modèles, dont 1 utilisés.
+Licence : CC0. 2 modèles, dont 2 utilisés.
 
-#### Objets (1)
+#### Objets (2)
 
-- Utilisé dans le jeu (glb) : `boss`
+- Utilisé dans le jeu (glb) : `boss`, `boss_resculpte`
 
 ### `assets/dragons/na3ee1`
 
@@ -458,12 +458,12 @@ Licence : CC0. 2 modèles, dont 2 utilisés.
 
 ### `assets/quaternius/creatures`
 
-Licence : CC0. 16 modèles, dont 6 utilisés.
+Licence : CC0. 16 modèles, dont 7 utilisés.
 
 #### Objets (16)
 
-- Utilisé dans le jeu (glb) : `demon`, `geant`, `hywirl`, `orc`, `squidle`, `yeti`
-- En réserve (glb) : `blob_vert`, `dragon`, `dragon_evolue`, `fantome`, `goblin`, `goleling`, `loup`, `orc_ennemi`, `roi_champignon`, `tentacule`
+- Utilisé dans le jeu (glb) : `demon`, `dragon`, `geant`, `hywirl`, `orc`, `squidle`, `yeti`
+- En réserve (glb) : `blob_vert`, `dragon_evolue`, `fantome`, `goblin`, `goleling`, `loup`, `orc_ennemi`, `roi_champignon`, `tentacule`
 
 ### `assets/quaternius/cristal`
 
@@ -762,7 +762,7 @@ Licence : par fichier, voir `banque/sketchfab/chevaliers-sombres/SOURCES.md`. 5 
 | `assets/quaternius/sorcier` | images | 0 | 1 | CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.txt`) |
 | `assets/sons` | sons | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/sons/gong` | sons | 2 | 0 | CC0 |
-| `assets/sons/kenney_interface` | sons | 8 | 92 | CC0 |
+| `assets/sons/kenney_interface` | sons | 9 | 91 | CC0 |
 | `assets/sons/kenney_rpg` | sons | 29 | 22 | CC0 |
 | `assets/sons/niveau` | sons | 2 | 7 | CC0 |
 | `assets/sons/os` | sons | 10 | 0 | CC0 |
