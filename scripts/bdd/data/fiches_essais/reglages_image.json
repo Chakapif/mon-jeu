@@ -1,7 +1,7 @@
 {
 	"id": "reglages_image",
 	"nom": "Qualité et rythme de l'image",
-	"description": "Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Trois niveaux : Haute (high), la plus nette ; Moyenne (middle), équilibrée ; Basse (low), la plus fluide. Au départ : Basse, en attendant un jeu plus rapide. Le choix reste d'une partie à l'autre.",
+	"description": "Pour gagner des images par seconde dans une grande fenêtre : le décor peut se dessiner un peu moins finement, puis s'agrandir ; textes, icônes et barres restent nets. Le jeu peut aussi ne plus attendre l'écran quand une image est en retard. Trois niveaux : Haute (high), la plus nette ; Moyenne (middle), équilibrée ; Basse (low), la plus fluide. Au départ : Haute. Le choix reste d'une partie à l'autre.",
 	"ou": "Échap > Options, partout sur la carte d'essai ; F1 aussi, avec le rythme.",
 	"lieu": null,
 	"comment": "Agrandir la fenêtre, aller en forêt, Échap > Options, « Qualité de l'image » : comparer Haute et Basse sur les branches et l'herbe. Dans F1, « Sans attendre » : tourner vite et regarder si l'image se coupe en deux.",

@@ -43,8 +43,8 @@ func _lancer() -> void:
 	Reglages.chemin_reglages = FICHIER
 	var images := Engine.max_fps
 	var image := await _ouvrir("essai")
-	_verifier(image != null and image.choisi("finesses") == "legere" and _largeur() == 1280 and Engine.max_fps == images,
-		"au départ : qualité basse dès l'ouverture, %d de large, même rythme" % _largeur())
+	_verifier(image != null and image.choisi("finesses") == "entiere" and _largeur() == GRANDE.x and Engine.max_fps == images,
+		"au départ : qualité haute dès l'ouverture, %d de large, même rythme" % _largeur())
 	_verifier(root.content_scale_factor == 1.0 and Vector2i(root.get_visible_rect().size) == GRANDE,
 		"textes et barres : dessinés à la taille de la fenêtre (%s)" % root.get_visible_rect().size)
 	_verifier(not FileAccess.file_exists(FICHIER), "le départ ne s'écrit pas comme un choix du joueur")
@@ -55,10 +55,10 @@ func _lancer() -> void:
 			"%s : image entière, système absent" % Cartes.CARTES[carte]["nom"])
 	image = await _ouvrir("essai")
 	_verifier(image != null and image.choisi("finesses") == "moyenne" and _largeur() == 1480, "de retour, le choix est gardé (%d de large)" % _largeur())
-	image.choisir("finesses", "entiere")
+	image.choisir("finesses", "legere")
 	await _ouvrir("jeu")
 	image = await _ouvrir("essai")
-	_verifier(image.choisi("finesses") == "entiere" and root.scaling_3d_scale == 1.0, "le joueur a choisi « Haute » : elle passe avant le départ")
+	_verifier(image.choisi("finesses") == "legere" and _largeur() == 1280, "le joueur a choisi « Basse » : elle passe avant le départ")
 	await _essayer_un_niveau_retire()
 	DirAccess.remove_absolute(FICHIER)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
@@ -80,7 +80,7 @@ func _essayer(image: Node, images: int) -> void:
 	image.choisir("rythmes", "ecran")
 	_verifier(Engine.max_fps == images, "suivre l'écran : la limite d'avant")
 	image.choisir("finesses", "inconnue")
-	_verifier(image.choisi("finesses") == "legere", "un choix inconnu : celui du départ")
+	_verifier(image.choisi("finesses") == "entiere", "un choix inconnu : celui du départ")
 	var bouton: Button = current_scene.get_node("Essais/PanneauF1").find_child("Image_moyenne", true, false)
 	_verifier(bouton != null, "F1 a ses boutons")
 	if bouton != null:
