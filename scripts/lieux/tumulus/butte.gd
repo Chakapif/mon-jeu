@@ -17,6 +17,8 @@ const MATIERES := "res://assets/matieres/%s.webp"
 const CONSTRUCTIONS := &"constructions"  # navigation_ennemis.gd
 const ANNEAUX := 16
 const PARTS := 56
+## Au-delà, les pierres de la salle ne se dessinent plus : la butte les cache.
+const VUE_DEDANS_M := 45.0
 
 var fiche: Dictionary
 ## La collision, en triangles du repère de la butte.
@@ -217,7 +219,10 @@ func _planter() -> void:
 			par_modele.get_or_add(p["modele"], []).append(place(p))
 			_heurter(place(p), p["epais_m"])
 		for modele: String in par_modele:
-			_semer(modele, par_modele[modele], liste[1])
+			var semis := _semer(modele, par_modele[modele], liste[1])
+			if liste[1] == dedans:
+				semis.visibility_range_end = VUE_DEDANS_M
+				semis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # Le mur de la salle : une pierre à chaque pas, sauf devant l'entrée et le trône.
@@ -260,7 +265,7 @@ static func _maillage(modele: String) -> Mesh:
 	return maillage
 
 
-func _semer(modele: String, places: Array, matiere: Material) -> void:
+func _semer(modele: String, places: Array, matiere: Material) -> MultiMeshInstance3D:
 	var semis := MultiMesh.new()
 	semis.transform_format = MultiMesh.TRANSFORM_3D
 	semis.mesh = _maillage(modele)
@@ -272,6 +277,7 @@ func _semer(modele: String, places: Array, matiere: Material) -> void:
 	noeud.multimesh = semis
 	noeud.material_override = matiere
 	add_child(noeud, true)
+	return noeud
 
 
 func _heurter(ou: Transform3D, epais: float) -> void:
