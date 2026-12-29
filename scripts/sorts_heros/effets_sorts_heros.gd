@@ -482,7 +482,7 @@ func finir_la_ronde(e: Node3D) -> void:
 func abattre(monde: Node3D, point: Vector3) -> Node3D:
 	var r: Dictionary = sorts["coup_brutal"]
 	var rayon: float = r["choc_m"]
-	_fendre(monde, point, rayon, "cratere", r["fente_m"])
+	_fendre(monde, point, rayon, "cratere")
 	var e := _ouvrir(monde, "CoupBrutal", point, rayon * 1.5, 3.6)
 	_onde_dans_l_air(e, rayon * 1.6, 0.35)
 	var mottes: Array[Dictionary] = []
@@ -834,7 +834,7 @@ func _marquer(e: EffetLance, monde: Node3D, valeurs: Dictionary, dessin: Shader 
 
 # Le sol qui casse, commun à tous les coups lourds du jeu (effets_zone/choc.gd). Il n'est
 # pas annoncé : c'est le héros qui frappe.
-func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String, fente := 0.0) -> void:
+func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String) -> void:
 	var choc: Node3D = CHOC.instantiate()
 	choc.boss = "pierre"
 	choc.geste = "aucun"
@@ -847,8 +847,6 @@ func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String, fente :
 	choc.annoncer(Transform3D(Basis.IDENTITY, sol.get("position", point)), zone[0], zone[1], point)
 	# Des fentes, sans le vide noir que laissent des dalles qui se lèvent : rien ne l'annonçait.
 	choc._nappe.material_override.set_shader_parameter("souleve", false)
-	if fente > 0.0:
-		choc._nappe.material_override.set_shader_parameter("fend_m", fente)
 	choc.suivre(1.0)
 	choc.frapper()
 	if choc._blocs != null:  # le sol soulevé d'un bloc : sa tranche noire se voyait quelques images
