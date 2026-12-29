@@ -94,6 +94,8 @@ func _lancer() -> void:
 	var ciel: ShaderMaterial = carte.get_node("WorldEnvironment").environment.sky.sky_material
 	_verifier(ciel.get_shader_parameter("etoiles").resource_path.ends_with("/etoiles.webp")
 		and ciel.get_shader_parameter("etoiles_rondes") != true, "son ciel garde ses étoiles d'avant")
+	_verifier(carte.get_node("WorldEnvironment").environment.reflected_light_source == Environment.REFLECTION_SOURCE_DISABLED
+		and ciel.get_shader_parameter("reflets") != true, "son métal reste comme avant, sans reflets")
 	_verifier(carte.get_node("Essais/Canon").position.is_equal_approx(Vector3(68.69, 18.5, 11.36)),
 		"le canon est resté à sa place : ici, les ennemis ne montent pas à la tour")
 	_verifier(not carte.has_node("Essais/Rochers"), "pas les gros rochers de la carte d'essai")
@@ -143,7 +145,7 @@ func _controler_ses_regles() -> void:
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
 		"meteorites", "chemins_ennemis", "elephants_guerre", "numeros_d_objets", "tours_du_dome", "tours_du_nord", "camera_dos_au_mur",
 		"actions_essai", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
-		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes"].filter(
+		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes", "reflets_du_ciel"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
 		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])

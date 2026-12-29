@@ -7,7 +7,7 @@ extends Node3D
 ## aux modèles, et remet tout en place quand la carte se ferme.
 ## Quatre parties, chacune éteinte par son système (F1 ou /systeme) :
 ##   ciel_spatial, lumiere_spatiale, matieres_sobres, dome_magique
-## « etoiles_rondes » s'ajoute au ciel, sur la carte d'essai seulement.
+## « etoiles_rondes » et « reflets_du_ciel » s'ajoutent au ciel, sur la carte d'essai seulement.
 ## Toutes les valeurs sont dans bdd/data/ambiance.json.
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
@@ -103,11 +103,24 @@ func _poser_le_ciel(e: Environment, r: Dictionary) -> void:
 	var lumiere := get_node(soleil) as DirectionalLight3D
 	e.sky = creer_le_ciel(r, lumiere.global_basis.z, lumiere.light_color)
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	if Catalogue.systeme_actif("reflets_du_ciel"):
+		_poser_les_reflets(e, r["reflet"])
 	if e.ambient_light_source != Environment.AMBIENT_SOURCE_COLOR:
 		# Sans « lumiere_spatiale », la lumière ambiante d'avant reste : la
 		# couleur moyenne de l'ancien ciel, et non le noir de l'espace.
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		e.ambient_light_color = couleur(r["ambiante_seul"])
+
+
+# Un métal pur n'a que son reflet pour se voir : sans lui il est noir. Le ciel ne bouge
+# pas, Godot ne calcule donc ce reflet qu'une fois.
+func _poser_les_reflets(e: Environment, r: Dictionary) -> void:
+	var matiere: ShaderMaterial = e.sky.sky_material
+	matiere.set_shader_parameter("reflets", true)
+	for nom: String in ["haut", "horizon", "bas"]:
+		var c: Array = r[nom]
+		matiere.set_shader_parameter("reflet_" + nom, Vector3(c[0], c[1], c[2]) * float(r["force"]))
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 
 
 ## Le ciel spatial. [param r] : « ciel » dans ambiance.json. [param vers_soleil] : la

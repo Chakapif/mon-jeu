@@ -12,6 +12,10 @@ uniform mat3 rotation_etoiles;
 uniform float force_etoiles = 1.0;
 uniform bool etoiles_rondes = false; // vrai : « etoiles » est la Voie lactée seule, et le ciel dessine les étoiles
 uniform vec3 fond : source_color = vec3(0.0);
+uniform bool reflets = false; // vrai : le métal reflète le dégradé des trois couleurs qui suivent
+uniform vec3 reflet_haut = vec3(0.0);
+uniform vec3 reflet_horizon = vec3(0.0);
+uniform vec3 reflet_bas = vec3(0.0);
 uniform vec3 couleur_a : source_color = vec3(0.5, 0.25, 0.65);
 uniform vec3 couleur_b : source_color = vec3(0.2, 0.35, 0.6);
 uniform vec3 couleur_c : source_color = vec3(0.6, 0.3, 0.45);
@@ -72,8 +76,10 @@ float ombre_sur_anneau(vec3 p) {
 
 void sky() {
 	if (AT_CUBEMAP_PASS) {
-		// Personne ne lit ce reflet : la lumière ambiante est une couleur.
-		COLOR = fond;
+		// Le reflet, calculé une seule fois : ciel sombre, horizon clair, sol sombre. Pas les
+		// étoiles, trop sombres pour éclairer un métal. Sans « reflets », personne ne le lit.
+		COLOR = !reflets ? fond : EYEDIR.y > 0.0 ? mix(reflet_horizon, reflet_haut, pow(EYEDIR.y, 0.45))
+				: mix(reflet_horizon, reflet_bas, pow(-EYEDIR.y, 0.35));
 	} else {
 		vec3 d = EYEDIR;
 		vec2 uv = carte(rotation_etoiles * d);
