@@ -424,9 +424,29 @@ func _creer_anneau(rang: int) -> Dictionary:
 		var vu := Formes.anneau(RAYON_CORPS, troncon + 0.6, true)
 		# Tourné d'un nombre entier de côtés : même forme, mais la peau ne se répète pas.
 		vu.transform = ici.rotated_local(Vector3.BACK, (rang * TRONCONS + k) * 5 % Formes.COTES * TAU / Formes.COTES)
+		for morceau: MeshInstance3D in vu.find_children("*", "MeshInstance3D", true, false):
+			morceau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		habit.add_child(vu)
+		var ombre := _creer_l_ombre(troncon)
+		ombre.transform = ici.rotated_local(Vector3.RIGHT, PI / 2.0)
+		habit.add_child(ombre)
 	add_child(corps)
 	return {"corps": corps, "habit": habit, "noeuds": [], "sort": -1.0, "plonge": -1.0}
+
+
+# Son ombre sur le sable : un tube simple et sans trou. Celle de sa peau laissait passer un
+# filet de soleil entre deux tronçons, dans les virages.
+func _creer_l_ombre(troncon: float) -> MeshInstance3D:
+	var tube := CylinderMesh.new()
+	tube.top_radius = RAYON_CORPS * 0.95
+	tube.bottom_radius = tube.top_radius
+	tube.height = troncon + 2.0
+	tube.radial_segments = 14
+	tube.rings = 0
+	var ombre := MeshInstance3D.new()
+	ombre.mesh = tube
+	ombre.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return ombre
 
 
 # --- Les obstacles ------------------------------------------------------------------------
