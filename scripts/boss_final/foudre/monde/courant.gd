@@ -21,6 +21,7 @@ static func mettre(matiere: ShaderMaterial, ou: String) -> void:
 	matiere.set_shader_parameter("fissures", FISSURES)
 	matiere.set_shader_parameter("zones", _liste())
 	matiere.set_shader_parameter("couleur_courant", Color(str(r["couleur"])))
+	matiere.set_shader_parameter("couleur_au_sol", Color(str(r["couleur_au_sol"])))
 	for nom: String in ["courant", "courant_au_sol", "fentes", "vitre", "fissures_m", "coulures", "bosses"]:
 		matiere.set_shader_parameter(nom, float(fiche[nom]))
 

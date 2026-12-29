@@ -54,6 +54,8 @@
 		"_": "Les grands éclairs, à plus de 100 m : jamais une attaque. toutes_les_s : [au plus tôt, au plus tard] ; pour des yeux sensibles, jamais sous 2 s. energie : la lumière qu'ils jettent sur le décor, avec ses ombres. dans_les_nuages : celle qui allume l'orage par dedans. force : celle du trait.",
 		"toutes_les_s": [2.6, 5.5],
 		"duree_s": 1.0,
+		"_ombres": "Les ombres que jettent les grands éclairs. À couper d'abord si l'image est trop lente.",
+		"ombres": true,
 		"dans_le_ciel": 8,
 		"loin_m": 330.0,
 		"plafond_m": 95.0,
@@ -75,10 +77,12 @@
 	"courant": {
 		"_": "Dans la pierre, jamais un danger : plus terne et plus sombre que la couleur « case » de foudre.json, et éteint sous une attaque. courant : fissures des flancs ; courant_au_sol : celles du dessus ; fentes : entre les dalles ; vitre : pierre fondue ; fissures_m : la taille du dessin. Jamais sur les dalles à lire (mémoire, échiquier, labyrinthe, entrées).",
 		"couleur": "86b2ff",
+		"_couleur_au_sol": "Là où l'on marche : la plus vive que le courant puisse y prendre. Plus terne que « case ».",
+		"couleur_au_sol": "6496de",
 		"pics": { "courant": 2.2, "courant_au_sol": 0.8, "fentes": 0.0, "vitre": 0.8, "fissures_m": 13.0, "coulures": 0.45, "bosses": 1.2 },
 		"montagnes": { "courant": 2.0, "courant_au_sol": 1.4, "fentes": 0.0, "vitre": 0.0, "fissures_m": 60.0, "coulures": 0.2, "bosses": 0.6 },
-		"plateformes": { "courant": 1.3, "courant_au_sol": 0.8, "fentes": 1.5, "vitre": 0.7, "fissures_m": 9.0, "coulures": 0.45, "bosses": 1.2 },
-		"sanctuaire": { "courant": 1.3, "courant_au_sol": 0.8, "fentes": 1.5, "vitre": 0.8, "fissures_m": 14.0, "coulures": 0.45, "bosses": 1.2 }
+		"plateformes": { "courant": 1.3, "courant_au_sol": 1.0, "fentes": 1.5, "vitre": 0.7, "fissures_m": 9.0, "coulures": 0.45, "bosses": 1.2 },
+		"sanctuaire": { "courant": 1.3, "courant_au_sol": 1.0, "fentes": 1.5, "vitre": 0.8, "fissures_m": 14.0, "coulures": 0.45, "bosses": 1.2 }
 	},
 	"arcs": {
 		"_": "Pointes de fer au bord des pics, hors du sol où l'on marche. rythme : arcs par seconde et par place, [de, à].",

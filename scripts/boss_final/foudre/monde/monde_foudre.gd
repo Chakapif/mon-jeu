@@ -56,7 +56,7 @@ func _ready() -> void:
 	_jour.basis = Basis.looking_at(-Ambiance.direction(float(_r["jour"]["azimut_deg"]), float(_r["jour"]["hauteur_deg"])))
 	_lueur = _lumiere(_r["eclairs"])
 	_lueur.visible = false
-	_lueur.shadow_enabled = true
+	_lueur.shadow_enabled = bool(_r["eclairs"]["ombres"])
 	_lueur.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_lueur.directional_shadow_max_distance = 45.0
 	_poser_la_coupole()

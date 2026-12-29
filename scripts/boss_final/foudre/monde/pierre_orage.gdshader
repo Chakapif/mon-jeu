@@ -23,6 +23,7 @@ uniform float eveil = 1.0;       // 0 : gravures éteintes
 uniform sampler2D fissures : filter_linear_mipmap, repeat_enable;
 uniform sampler2D zones : filter_nearest, repeat_disable;  // (x, y, z, rayon) ; rayon 0 : fin de la liste
 uniform vec3 couleur_courant : source_color = vec3(0.60, 0.68, 1.0);
+uniform vec3 couleur_au_sol : source_color = vec3(0.39, 0.59, 0.87);
 uniform float courant = 0.0;     // dans les fissures des flancs ; 0 : pierre sans courant
 uniform float courant_au_sol = 0.0;
 uniform float fentes = 0.0;      // entre les dalles
@@ -123,7 +124,8 @@ void fragment() {
 				force *= smoothstep(zone.w + 0.8, zone.w + 2.5, distance(monde, zone.xyz));
 			}
 		}
-		feu = couleur_courant * force;
+		// Là où l'on marche, sa couleur a un plafond : jamais presque blanc, comme un danger.
+		feu = mix(couleur_courant * force, couleur_au_sol * min(force, 1.0), max(sol, step(0.01, fentes)));
 	}
 	ALBEDO = couleur;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(norme / taille, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
