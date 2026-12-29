@@ -74,17 +74,16 @@ func _les_mannequins() -> void:
 	await _images(5)
 
 
-# Intouchable tant qu'il sort du cratère : la réponse le dit, et le même /kill marche ensuite.
+# Intouchable tant qu'il sort du cratère, d'habitude : /kill le tue quand même.
 func _l_infernal_qui_sort() -> void:
 	var infernal: Node3D = load("res://scenes/infernal.tscn").instantiate()
 	infernal.position = _joueur().global_position + Vector3(6.0, 0.0, 0.0)
 	current_scene.add_child(infernal)
 	infernal.sortir()
 	await _images(5)
-	_verifier(_kill(infernal) == "Ne peut pas mourir maintenant : Infernal (il sort encore de terre, à refaire dans %d s)" % ceili(infernal._sort)
-			and infernal.est_vivant(), "infernal qui sort de terre : la réponse dit pourquoi et quand recommencer")
-	_verifier(await _attendre(func(): return infernal.est_sorti()), "il est sorti")
-	_verifier(_kill(infernal) == "1 ennemi tué", "sorti, il meurt")
+	_verifier(not infernal.est_sorti() and _kill(infernal) == "1 ennemi tué" and not infernal.est_vivant(),
+		"infernal qui sort de terre : il meurt du premier coup")
+	await _images(30)
 	infernal.queue_free()
 	await _images(2)
 
@@ -93,50 +92,64 @@ func _phase() -> String:
 	return _ev.memoire.etat.get("phase", "combat")
 
 
-func _le_boss_et_le_dragon() -> void:
-	# Pendant la scène du sorcier : rien ne doit la couper.
+func _gagnee(quand: String) -> void:
+	_verifier(await _attendre(func(): return _ev.memoire.etat.get("cycle_fini", false), 1500), "%s : le combat est gagné" % quand)
+	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 3000), "%s : la vague 10 est gagnée" % quand)
+	_verifier(_joueur().get_node("CombatJoueur").est_vivant() and not _ev.scene_en_cours(), "%s : on continue à jouer" % quand)
+	Commandes.executer("/vague stop")
+	await _images(60)
+
+
+func _au_combat(quand: String) -> void:
 	Commandes.executer("/vague 10")
 	await _attendre(func(): return _ev.est_la_manche())
 	_immortel = true
 	await _images(10)
-	_verifier(await _poser_au_lac(_ev), "une place au bord du lac")
-	_verifier(await _attendre(func(): return _ev.scene_en_cours()), "la scène commence")
-	_verifier(_kill(_ev._corps_du_boss()).begins_with("Ne peut pas mourir") and _ev._corps_du_boss().est_vivant(),
-		"pendant la scène : le boss est épargné")
+	_verifier(await _poser_au_lac(_ev), "%s : une place au bord du lac" % quand)
+	_verifier(await _attendre(func(): return _ev.scene_en_cours()), "%s : la scène commence" % quand)
+
+
+func _scene_au_bout() -> void:
 	_ev.allure = 0.05
 	_ev._mise.allure = 0.05
 	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 2 and not _ev.scene_en_cours(), 6000),
 		"la scène va au bout")
 	await _images(200)
 
-	for tour in 2:
-		var boss: Node3D = _ev._corps_du_boss()
-		_verifier(_kill(boss) == "1 ennemi tué", "tour %d : le boss tombe" % tour)
-		_verifier(await _attendre(func(): return _phase() == "montee"), "tour %d : le chemin des îles s'ouvre" % tour)
-		if tour == 1:
-			break
-		_ev._sur_atterrissage()
-		_verifier(await _attendre(func(): return _ev._corps_du_boss().est_vivant(), 3000), "le sorcier relève le boss")
-		_verifier(_kill(_ev._corps_du_boss()).begins_with("Ne peut pas mourir") and _ev._corps_du_boss().est_vivant(),
-			"en train de se relever : épargné")
-		_verifier(await _attendre(func(): return _phase() == "combat" and not _ev.scene_en_cours(), 3000), "le combat reprend")
-		await _images(200)
 
-	var dragon: Node3D = _combat_dragon().cible
-	var vie: Personnage = dragon.personnage
-	var dit := _kill(dragon)  # d'abord : les arguments, plus bas, lisent la vie d'après
-	_verifier(dit.begins_with("Ne peut pas mourir maintenant : Dragon vert (palier : sa vie s'arrête à %d sur %d, à refaire quand il"
-		% [vie.obtenir_pv(), vie.obtenir_pv_max()]), "dragon volant : la réponse dit le palier et quand recommencer")
-	_verifier(dragon.est_vivant() and vie.obtenir_pv() == dragon.plancher and vie.obtenir_pv() < vie.obtenir_pv_max(),
-		"il descend à son palier, pas plus (%d sur %d)" % [vie.obtenir_pv(), vie.obtenir_pv_max()])
-	# Son dernier vol : plus de palier.
-	dragon.touchable = true
-	dragon.plancher = 0
-	_verifier(_kill(dragon) == "1 ennemi tué", "au dernier vol, il meurt")
-	await _images(30)
+# Un /kill chacun, dans les deux sens, et pendant la scène du sorcier : jamais de combat bloqué.
+func _le_boss_et_le_dragon() -> void:
+	var vorndrak := func() -> Node3D: return _combat_dragon().cible
+	await _au_combat("Cethiel d'abord")
+	await _scene_au_bout()
+	var cethiel: Node3D = _ev._corps_du_boss()
+	_verifier(_kill(cethiel) == "1 ennemi tué" and not cethiel.est_vivant(), "Cethiel : morte du premier coup")
+	await _attendre(func(): return _phase() == "montee", 300)
 	_ev._sur_atterrissage()
-	_verifier(await _attendre(func(): return int(_ev.memoire.etat.get("etape", 0)) == 3, 1500), "la vague 10 est gagnée")
-	Commandes.executer("/vague stop")
+	await _images(120)
+	_verifier(not cethiel.est_vivant(), "Cethiel ne se relève pas, même au retour d'un vol")
+	var dragon: Node3D = vorndrak.call()
+	_verifier(_kill(dragon) == "1 ennemi tué" and (not is_instance_valid(dragon) or not dragon.est_vivant()),
+		"Vorndrak : mort du premier coup, sans monter ni voler")
+	await _gagnee("Cethiel puis Vorndrak")
+
+	await _au_combat("Vorndrak d'abord")
+	await _scene_au_bout()
+	dragon = vorndrak.call()
+	_verifier(_kill(dragon) == "1 ennemi tué" and (not is_instance_valid(dragon) or not dragon.est_vivant()),
+		"Vorndrak, malgré son palier : mort du premier coup")
+	await _images(120)
+	cethiel = _ev._corps_du_boss()
+	_verifier(cethiel.est_vivant() and _kill(cethiel) == "1 ennemi tué" and not cethiel.est_vivant(), "puis Cethiel, du premier coup")
+	await _gagnee("Vorndrak puis Cethiel")
+
+	await _au_combat("pendant la scène")
+	cethiel = _ev._corps_du_boss()
+	_verifier(_kill(cethiel) == "1 ennemi tué", "pendant la scène du sorcier : la réponse")
+	_verifier(await _attendre(func(): return not cethiel.est_vivant(), 1500) and not _ev.scene_en_cours() and _ev.allure == 1.0,
+		"la scène se hâte jusqu'au bout, puis elle meurt")
+	_verifier(_kill(vorndrak.call()) == "1 ennemi tué", "puis Vorndrak")
+	await _gagnee("pendant la scène")
 
 
 ## Avec ses réglages (terminal ouvert par --terminal) : la commande est éteinte.

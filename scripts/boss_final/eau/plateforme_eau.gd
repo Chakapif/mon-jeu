@@ -139,8 +139,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 	var points_de_vie := roundi(3.0 * seuil / float(vie["part_du_joueur"]))
 	kraken.reveiller(points_de_vie, get_node("/root/Joueur").personnage.obtenir_niveau())
 	kraken.cible.mort.connect(_sur_mort)
-	kraken.cible.protection = _ce_qui_le_protege
-	kraken.cible.prochaine_etape = "à son prochain silence, après d'autres oursins"
+	kraken.cible.fin_gagnee = gagner
 	_barre = BarreBoss.new()
 	add_child(_barre)
 	_barre.definir(fiche["kraken"]["nom"], points_de_vie)
@@ -760,16 +759,6 @@ func plancher() -> int:
 	return roundi(kraken.cible.personnage.obtenir_pv_max() * (1.0 - (phase + 1) / 3.0))
 
 
-# Pour /kill : il n'encaisse que pendant son silence.
-func _ce_qui_le_protege() -> String:
-	if etat != Etat.CONDUITE:
-		return ""
-	var manque := maxi(voulus - avales, 0)
-	if manque == 0:
-		return "son silence commence, à refaire dans un instant"
-	return "il n'encaisse que pendant son silence : fais-lui avaler encore %d oursin%s" % [manque, "s" if manque > 1 else ""]
-
-
 func _ouvrir_le_silence() -> void:
 	etat = Etat.SILENCE
 	_crispation = 0.0
@@ -818,6 +807,17 @@ func _sur_examen_fini(_reussi: bool) -> void:
 		_noter("silence réussi")
 		phase += 1
 	_commencer_phase()
+
+
+## Le combat finit ici, gagné, où qu'il en soit (/kill). Il se tait d'abord : plus rien
+## n'attaque ni n'emporte le joueur.
+func gagner() -> void:
+	if not en_cours or etat == Etat.VAINCU:
+		return
+	if etat != Etat.SILENCE:
+		_ouvrir_le_silence()
+	kraken.cible.plancher = 0
+	kraken.cible.subir_degats(kraken.cible.personnage.obtenir_pv())
 
 
 func _sur_mort() -> void:

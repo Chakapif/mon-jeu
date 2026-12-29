@@ -104,6 +104,7 @@ func demarrer(les_joueurs: Array, les_acquis: Array) -> void:
 		# De l'énergie : on passe au travers. Solide, il tombe sur le joueur et
 		# l'enfonce dans le sol.
 		elementaire.add_collision_exception_with(joueur)
+	elementaire.fin_gagnee = gagner
 	# Sa vie, c'est deux examens réussis tout juste : la barre dit où on en est.
 	elementaire.personnage.definir_pv_max(ceili(EXAMENS * ExamenDegats.seuil_pour(self, float(_r["examen_s"]))))
 	elementaire.personnage.restaurer_tout()
@@ -212,6 +213,16 @@ func _sur_examen(reussi: bool) -> void:
 
 
 # --- Sa mort, puis l'autel ---------------------------------------------------------
+
+## Le combat finit ici, gagné, où qu'il en soit (/kill) : le grand circuit l'achève.
+func gagner() -> void:
+	if not en_cours or vaincu:
+		return
+	examen.annuler()
+	if rang < PHASES.size():
+		commencer_phase(PHASES.size())
+	_mourir()
+
 
 func _mourir() -> void:
 	vaincu = true

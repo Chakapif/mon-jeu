@@ -26,6 +26,8 @@ var hauteur_visee := 2.0
 var apparence: Node3D
 ## La vie ne descend pas sous ce nombre : la fin de la phase, c'est l'examen.
 var plancher := 0
+## La fonction qui termine son combat comme s'il était gagné, pour /kill. Posée par le combat.
+var fin_gagnee := Callable()
 ## Caché, il ne se vise ni ne se blesse.
 var touchable := false:
 	set(valeur):
@@ -60,11 +62,6 @@ func est_vivant() -> bool:
 
 func hors_d_atteinte() -> bool:
 	return not touchable
-
-
-## Pour /kill : pourquoi il ne meurt pas, et quand recommencer.
-func pourquoi_intouchable() -> String:
-	return "" if touchable else "caché, il n'encaisse rien : à refaire dès qu'il se montre"
 
 
 func distance_bord(point: Vector3) -> float:

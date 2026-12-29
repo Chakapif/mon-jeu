@@ -91,6 +91,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sensation d'impact | jouable |
 | Infernal | jouable |
 | Infernal : le sol se fend sous ses poings | jouable |
+| /kill tue vraiment, boss compris | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
@@ -1570,6 +1571,20 @@ Plus de zone rouge avant le coup de l'infernal. C'est le sol qui prévient : il 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | hauteur des mottes qui se lèvent (m) | 0.2 | 0.2 | `scripts/bdd/data/effets_zone.json` |
+
+## /kill tue vraiment, boss compris
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Un seul /kill tue la cible, même un boss au palier, caché, ou qui se relève. Son combat finit alors comme s'il était gagné : portes, îles, butin et vague suivante. Les mannequins ne meurent jamais.
+
+- **Où** : Partout sur la carte d'essai, et dans les combats de boss.
+- **Comment l'essayer** : Choisir un boss, Entrée, puis /kill : il meurt du premier coup. Contre les deux dragons, un /kill chacun, dans l'ordre qu'on veut. Et /vague stop arrête aussi un combat d'essai.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : c'est un outil d'essai. Sur la carte de jeu, « kill_rayon_m » vaut 0 et la commande est éteinte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Portée de /kill sans cible (m) | 0 | 30 | `scripts/bdd/data/reglages.json` |
 
 ## Longue-vue : voler et viser
 
