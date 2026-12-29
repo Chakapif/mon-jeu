@@ -64,12 +64,11 @@ func _poser_le_recruteur() -> void:
 	homme.name = "Recruteur"
 	var modele: Node3D = (load(lui["modele"]) as PackedScene).instantiate()
 	homme.add_child(modele)
-	var lecteur := AnimationPlayer.new()
-	homme.add_child(lecteur)
 	add_child(homme)
-	lecteur.root_node = lecteur.get_path_to(modele)
-	AnimationsKayKit.charger(lecteur, modele, "pnj", ["Idle"], ["Idle"])
-	lecteur.play("pnj/Idle")
+	Mercenaire.simplifier_au_loin(modele)
+	for lecteur: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
+		lecteur.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR  # l'import n'en met pas
+		lecteur.play("Idle")
 	var ou: Array = lui["position"]
 	homme.global_position = Vector3(ou[0], ou[1], ou[2])
 	homme.rotation_degrees.y = lui["cap_degres"]
@@ -333,24 +332,19 @@ func mourir_avec_le_coffre() -> void:
 		homme.mourir()
 
 
-# Son arme plantée en terre, sa coiffe dessus. Une magicienne laisse des runes au sol.
+# Son arme plantée en terre, là où il est tombé. Une magicienne laisse ses pierres gravées.
 func _planter(homme: Mercenaire) -> void:
-	if homme.fiche["arme"] == "":
+	if not homme.fiche.has("plante"):
 		SceauDeRunes.poser(_souvenirs, homme.global_position, 0.8, 1.5, Color(homme.fiche["souvenir"]))
 		return
-	var arme: Node3D = (load(homme.fiche["arme"]) as PackedScene).instantiate()
+	var arme: Node3D = (load(homme.fiche["plante"]) as PackedScene).instantiate()
 	_souvenirs.add_child(arme)
-	arme.global_position = homme.global_position + Vector3(0.6, 0.9, 0.0)
+	var longue := 0.0  # la prise est à l'origine, la lame monte
+	for maille: MeshInstance3D in arme.find_children("*", "MeshInstance3D", true, false):
+		longue = maxf(longue, maille.get_aabb().end.y)
+	var haut := longue - float(homme.fiche["enfonce_m"])
+	arme.global_position = homme.global_position + Vector3(0.6, haut, 0.0)
 	arme.rotation = Vector3(PI + randf_range(-0.15, 0.15), randf() * TAU, 0.0)  # pointe en bas
-	if homme.fiche["coiffe"] == "":
-		return
-	var coiffe := homme.modele_racine.find_child(homme.fiche["coiffe"], true, false) as MeshInstance3D
-	if coiffe == null:
-		return
-	var copie := MeshInstance3D.new()
-	copie.mesh = coiffe.mesh
-	_souvenirs.add_child(copie)
-	copie.global_position = arme.global_position + Vector3.UP * (0.45 - coiffe.get_aabb().position.y)
 
 
 func _vider() -> void:
