@@ -16,7 +16,7 @@ var _heros: CharacterBody3D
 var _passage: Node
 var _monde: Node3D
 var _murs: Node3D
-var _lignes := PackedStringArray()
+var _lignes: Array[String] = []
 
 
 func _initialize() -> void:
