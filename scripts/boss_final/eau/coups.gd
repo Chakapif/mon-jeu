@@ -14,30 +14,8 @@ extends Node3D
 ## Aucune tentacule libre à portée : pas de coup. Ce script dit qui est touché ;
 ## plateforme_eau.gd décide du prix.
 
-# L'eau se creuse et bouillonne là où elle va frapper. Un mince liseré dit quoi faire :
-# braise, l'eau se hérisse, on dashe ; vieil or, elle se referme en boule lisse, on pare.
-const REMOUS := "shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, fog_disabled;
-uniform vec4 couleur : source_color = vec4(1.0);
-uniform float part = 0.0;    // 0 au début de l'annonce, 1 au moment du coup
-uniform float agite = 1.0;   // 1 : elle bout ; 0 : elle tourne, lisse
-varying vec3 ici;
-void vertex() {
-	ici = VERTEX;
-	vec3 v = VERTEX * 6.0;
-	VERTEX += NORMAL * agite * (0.06 + 0.2 * part)
-		* sin(v.x + TIME * 7.0) * sin(v.y - TIME * 8.0) * sin(v.z + TIME * 6.0);
-}
-void fragment() {
-	float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float lisere = smoothstep(0.2, 0.07, face);
-	float filet = smoothstep(0.6, 1.0, sin(atan(ici.z, ici.x) * 3.0 + ici.y * 7.0 - TIME * 7.0));
-	float ecume = filet * (0.2 + 0.5 * part);
-	ALBEDO = mix(mix(vec3(0.0, 0.02, 0.05), vec3(0.75, 0.95, 1.0), ecume), couleur.rgb, lisere);
-	ALPHA = max(max(0.45 * part, ecume), lisere * (0.55 + 0.45 * part));
-	// De tout près, elle s'efface : traversée au dash, elle ne remplit pas l'écran.
-	ALPHA *= mix(1.0, smoothstep(5.0, 16.0, length(VERTEX)), agite);
-}"
+const Remous := preload("res://scripts/boss_final/eau/remous.gd")
+const GESTES := {"balayage": "esquiver", "crispation": "esquiver", "etreinte": "parer", "bascule": "aucun"}
 
 signal touche(joueur: Node3D, coup: String)
 signal pare(joueur: Node3D)
@@ -51,7 +29,7 @@ class Coup:
 	var restant := 0.0
 	var duree := 1.0
 	var rayon := 1.0
-	var visuel: Node3D
+	var visuel: Node3D     # l'eau à cet endroit (remous.gd)
 	var bras: Node3D       # la tentacule qui frappe (ossature/tentacule.gd)
 	var touches: Array = []
 
@@ -61,7 +39,6 @@ var kraken: Node3D
 var en_cours: Array[Coup] = []
 
 var _depuis_jaune := INF
-static var _dessin: Shader  # le même pour tous les remous
 
 
 func preparer(valeurs: Dictionary, le_kraken: Node3D) -> void:
@@ -146,7 +123,8 @@ static func _devant(conduite: Node3D, secondes: float) -> Array:
 
 func tout_effacer() -> void:
 	for coup in en_cours:
-		coup.visuel.queue_free()
+		if is_instance_valid(coup.visuel):
+			coup.visuel.queue_free()
 		coup.bras.renoncer()
 	en_cours.clear()
 
@@ -163,21 +141,29 @@ func avancer(delta: float) -> void:
 			_finir(coup)  # sa tentacule a lâché : le joueur est parti trop loin
 			continue
 		coup.restant -= delta
-		_montrer(coup)
+		_montrer(coup, delta)
 		# Le balayage blesse tant que la tentacule fend l'eau, et là où elle passe.
 		if coup.sorte == "balayage":
 			if coup.bras.fend():
+				_choquer(coup)
 				_balayer(coup)
 			elif coup.restant < 0.0:
 				_finir(coup)
 		elif coup.restant <= 0.0:
 			_frapper(coup)
+			_choquer(coup)
 			_finir(coup)
 
 
 func _finir(coup: Coup) -> void:
 	en_cours.erase(coup)
-	coup.visuel.queue_free()
+	if is_instance_valid(coup.visuel):
+		coup.visuel.lacher()  # sans effet s'il a frappé : le choc finit seul
+
+
+func _choquer(coup: Coup) -> void:
+	if is_instance_valid(coup.visuel):
+		coup.visuel.frapper()
 
 
 # [param point] : un Vector3 du monde, ou un Callable qui suit sa cible.
@@ -196,7 +182,7 @@ func _lancer(sorte: String, conduite: Node3D, rayon: float, point: Variant, form
 	coup.restant = coup.duree
 	coup.rayon = rayon
 	coup.bras = bras
-	coup.visuel = _dessiner(coup)
+	coup.visuel = Remous.new(GESTES[sorte], rayon)
 	add_child(coup.visuel)
 	coup.visuel.global_position = point.call() if point is Callable else point
 	coup.visuel.reset_physics_interpolation()
@@ -239,74 +225,12 @@ func _conduites(coup: Coup) -> Array:
 
 # --- Ce qu'on voit ------------------------------------------------------------
 
-func _dessiner(coup: Coup) -> Node3D:
-	var racine := Node3D.new()
-	var pare_la := coup.sorte == "etreinte"
-	if _dessin == null:
-		_dessin = Shader.new()
-		_dessin.code = REMOUS
-	var matiere := ShaderMaterial.new()
-	matiere.shader = _dessin
-	matiere.set_shader_parameter("agite", 0.0 if pare_la else 1.0)
-	# Un carrefour qui bascule : rien à esquiver, le liseré reste couleur d'eau.
-	matiere.set_shader_parameter("couleur", Color(fiche["couleur_jaune"] if pare_la
-		else fiche["couleur_bascule"] if coup.sorte == "bascule" else fiche["couleur_rouge"]))
-	var boule := SphereMesh.new()
-	boule.radius = 1.0
-	boule.height = 2.0
-	boule.radial_segments = 40
-	boule.rings = 20
-	boule.material = matiere
-	var remous := MeshInstance3D.new()
-	remous.name = "Remous"
-	remous.mesh = boule
-	remous.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	racine.add_child(remous)
-	racine.add_child(_bulles(coup.rayon, pare_la))
-	return racine
-
-
-# Les bulles : elles jaillissent de l'eau qui bout, ou tournent autour du joueur.
-func _bulles(rayon: float, tournent: bool) -> CPUParticles3D:
-	var ronde := SphereMesh.new()
-	ronde.radius = 0.2
-	ronde.height = 0.4
-	ronde.radial_segments = 6
-	ronde.rings = 3
-	var blanc := StandardMaterial3D.new()
-	blanc.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	blanc.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	blanc.albedo_color = Color(0.85, 1.0, 1.0, 0.7)
-	blanc.disable_fog = true
-	ronde.material = blanc
-	var bulles := CPUParticles3D.new()
-	bulles.name = "Bulles"
-	bulles.mesh = ronde
-	bulles.amount = 70
-	bulles.lifetime = 0.8
-	bulles.local_coords = tournent
-	bulles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE if tournent else CPUParticles3D.EMISSION_SHAPE_SPHERE
-	bulles.emission_sphere_radius = rayon * (1.0 if tournent else 0.7)
-	bulles.spread = 180.0
-	bulles.initial_velocity_max = 0.0 if tournent else 7.0
-	bulles.gravity = Vector3.ZERO if tournent else Vector3.UP * 14.0
-	bulles.radial_accel_min = -8.0 if tournent else 0.0
-	bulles.radial_accel_max = bulles.radial_accel_min
-	bulles.tangential_accel_min = 14.0 if tournent else 0.0
-	bulles.tangential_accel_max = bulles.tangential_accel_min
-	bulles.scale_amount_min = 0.5
-	bulles.scale_amount_max = 1.8
-	bulles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return bulles
-
-
-func _montrer(coup: Coup) -> void:
+func _montrer(coup: Coup, delta: float) -> void:
+	if not is_instance_valid(coup.visuel) or coup.visuel.fini():
+		return  # le choc est parti, la tentacule finit son passage
 	var part := clampf(1.0 - coup.restant / coup.duree, 0.0, 1.0)
-	var remous: MeshInstance3D = coup.visuel.get_node("Remous")
-	((remous.mesh as SphereMesh).material as ShaderMaterial).set_shader_parameter("part", part)
 	if coup.sorte == "etreinte":
-		coup.visuel.global_position = coup.conduite.joueur.global_position + Vector3.UP * 0.9
-		remous.scale = Vector3.ONE * lerpf(coup.rayon * 1.6, 1.8, part)
+		coup.visuel.global_position = _centre(coup.conduite)
+		coup.visuel.montrer(part, delta, lerpf(coup.rayon * 1.6, 1.8, part))
 	else:
-		remous.scale = Vector3.ONE * coup.rayon * lerpf(0.5, 1.0, part)
-	coup.visuel.get_node("Bulles").speed_scale = lerpf(0.6, 2.0, part)
+		coup.visuel.montrer(part, delta, coup.rayon * lerpf(0.6, 1.0, smoothstep(0.0, 0.3, part)))

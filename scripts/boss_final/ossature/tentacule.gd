@@ -23,30 +23,40 @@ signal impact(point: Vector3)
 ## Elle est revenue contre le corps : on peut s'en servir de nouveau.
 signal revenue
 
-# La peau reste sombre et brûle par en dessous : des veines de braise ou d'or, les
-# ventouses, et les bords. Son image n'a que quatre couleurs : UV.x dit si l'on est sur le
-# dos (0,015), le ventre (0,04), le flanc (0,08) ou le bout d'une ventouse (0,11).
+# La lueur couve sous la peau, comme chez les bêtes des grands fonds : des plaques molles, un
+# fin réseau de veines qui bat du corps vers le bout, les ventouses, et le bord. L'image du
+# modèle n'a que quatre couleurs : UV.x dit si l'on est sur le dos (0,015), le ventre (0,04),
+# le flanc (0,08) ou le bout d'une ventouse (0,11).
 const LUEUR := "shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, fog_disabled;
+uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec4 couleur : source_color = vec4(1.0, 0.8, 0.2, 1.0);
 uniform float force = 0.0;
 varying vec3 ici;
+varying vec3 face;
 void vertex() {
-	ici = VERTEX;
+	ici = VERTEX * 100.0;
+	face = NORMAL * NORMAL;
 }
 void fragment() {
 	float ventre = step(0.025, UV.x);
 	float ventouse = step(0.095, UV.x);
-	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	vec3 p = ici * 420.0 + vec3(0.0, 0.0, TIME * 1.5);
-	float veine = smoothstep(0.3, 0.0, abs(dot(sin(p), cos(p.yzx))));
-	float croute = smoothstep(-0.7, 0.9, dot(sin(p * 0.6), cos(p.zxy * 0.6)));  // la braise couve par plaques
-	float feu = clamp(max(bord * mix(0.35, 1.2, croute), veine * mix(0.5, 0.85, ventre) + 0.15 * ventre), 0.0, 1.0);
-	feu = max(feu, ventouse);
-	ALBEDO = mix(couleur.rgb * 0.05, couleur.rgb, feu) + couleur.rgb * vec3(0.4, 1.0, 1.0) * ventouse * force;
-	ALPHA = clamp(force * 1.3, 0.0, 1.0) * mix(0.6, 1.0, feu);
+	float bord = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	vec3 poids = face / max(face.x + face.y + face.z, 0.001);
+	vec4 large = texture(bruit, ici.zy * 0.11) * poids.x + texture(bruit, ici.xz * 0.11) * poids.y + texture(bruit, ici.xy * 0.11) * poids.z;
+	vec4 fin = texture(bruit, ici.zy * 0.43) * poids.x + texture(bruit, ici.xz * 0.43) * poids.y + texture(bruit, ici.xy * 0.43) * poids.z;
+	float bat = 0.65 + 0.35 * sin(ici.z * 1.6 - TIME * 7.0);
+	float plaque = smoothstep(0.42, 0.75, large.r);
+	float veine = pow(clamp(fin.b * 1.15, 0.0, 1.0), 7.0) + 0.6 * pow(clamp(large.b * 1.1, 0.0, 1.0), 9.0);
+	float feu = veine * mix(0.5, 1.0, plaque) * bat + plaque * mix(0.07, 0.20, ventre) + bord * mix(0.25, 0.8, large.b);
+	feu = mix(feu, 0.30 + 0.35 * fin.r + 0.4 * bord, ventouse);
+	vec3 teinte = mix(couleur.rgb * vec3(0.75, 0.35, 0.3), couleur.rgb, smoothstep(0.1, 0.55, feu));
+	teinte = mix(teinte, vec3(1.0, 0.95, 0.85), 0.5 * smoothstep(0.75, 1.3, feu));
+	ALBEDO = teinte * feu * 1.25;
+	ALPHA = clamp(force * 1.3, 0.0, 1.0) * clamp(0.35 + feu, 0.0, 1.0);
 }"
 const PORTEE_VUE := 100.0    # au moins sa plus longue portée : au-delà de sa boîte, on ne la verrait plus
+const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const LAMPES := [0.6, 1.0]  # où elles sont sur la tentacule, du corps au bout
 
 
@@ -138,6 +148,7 @@ func preparer(bras: Node3D, valeurs: Dictionary) -> void:
 	_lueur = ShaderMaterial.new()
 	_lueur.shader = Shader.new()
 	_lueur.shader.code = LUEUR
+	_lueur.set_shader_parameter("bruit", BRUIT)
 	for maille: MeshInstance3D in bras.find_children("*", "MeshInstance3D", true, false):
 		maille.material_overlay = _lueur
 		maille.extra_cull_margin = PORTEE_VUE  # elle s'allonge loin de sa boîte
