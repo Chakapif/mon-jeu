@@ -22,7 +22,7 @@ func _lancer() -> void:
 			_verifier(geant.scene_file_path == Catalogue.obtenir_pnj(id)["scene"], "%s : « %s » se crée quand même" % [carte, id])
 			geant.free()
 	await _ouvrir_la_carte()
-	_verifier(get_nodes_in_group("ennemis").all(func(e: Node) -> bool: return e.id_pnj not in NOMS)
+	_verifier(get_nodes_in_group("ennemis").all(func(e: Node) -> bool: return e.get("id_pnj") not in NOMS)
 		and get_first_node_in_group("meteorites") == null, "Jeanzantest : aucun n'y vient tout seul")
 	for id: String in NOMS:
 		await _dans_un_paquet(id)
@@ -42,6 +42,8 @@ func _dans_un_paquet(id: String) -> void:
 		for ennemi in _vagues.ennemis_vivants():
 			if ennemi.id_pnj == id:
 				geant = ennemi
+		if geant != null:  # tout de suite : il est déjà en route, et la distance se mesure du départ
+			break
 	_verifier(geant != null, "il vient avec les squelettes, sur leur route")
 	if geant == null:
 		_vagues.commande(PackedStringArray(["stop"]))
