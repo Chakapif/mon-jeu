@@ -4,7 +4,7 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_objets_realistes.gd
 ## Sur la carte d'essai : chaque objet a un modèle, posé par terre et non flottant, à la
-## taille de l'ancien ; le couvercle du coffre personnel s'ouvre ; le mannequin de paille
+## hauteur de l'ancien ; le couvercle du coffre personnel s'ouvre ; le mannequin de paille
 ## bouge quand on le frappe. La carte de jeu, Jeanzantest et une carte qui hérite de
 ## l'essai gardent tout comme avant.
 
@@ -14,10 +14,15 @@ const ObjetAuSol := preload("res://scripts/objet_au_sol.gd")
 const ObjetsRealistes := preload("res://scripts/objets_realistes.gd")
 const NOUVEAUX := "res://assets/objets/"
 const DONNEES := "res://scripts/bdd/data/"
-## Quelques anciens modèles : [largeur, hauteur] en m, mesurés dans leur fichier.
+## Les anciens modèles : [largeur, hauteur] en m, mesurés dans leur fichier.
 const TAILLES := {"potion_vie": [0.37, 0.89], "grande_potion_vie": [0.37, 0.89], "potion_mana": [0.37, 0.89],
+	"grande_potion_mana": [0.37, 0.89], "potion_vitesse": [0.37, 0.89], "potion_resistance": [0.37, 0.89],
+	"potion_force": [0.37, 0.89], "potion_regeneration": [0.37, 0.89],
 	"fiole_givre": [0.74, 0.91], "bombe_feu": [0.38, 0.42], "bombe_choc": [0.38, 0.42], "piece": [0.36, 0.13],
 	"livre_magicien": [0.42, 0.58]}
+## Une fiole ronde est plus large que l'ancienne, toute droite : c'est sa forme qui la fait
+## reconnaître. Elle garde sa hauteur (à 10 cm près) et ne dépasse pas cette largeur, en m.
+const LARGE_AU_PLUS := 0.65
 ## Les outils se tiennent au même endroit : la même longueur au-dessus et au-dessous de la main.
 const OUTILS := {"hache_bucheron": [-0.27, 0.97], "pioche": [-0.32, 1.40]}
 
@@ -104,8 +109,9 @@ func _tester_les_tailles() -> void:
 		root.add_child(scene)
 		var boite := _boite(scene)
 		var large := maxf(boite.size.x, boite.size.z)
-		_verifier(absf(large / float(TAILLES[id][0]) - 1.0) < 0.25 and absf(boite.size.y / float(TAILLES[id][1]) - 1.0) < 0.25,
-			"%s : %.2f m de large, %.2f m de haut (avant : %.2f et %.2f)" % [id, large, boite.size.y, TAILLES[id][0], TAILLES[id][1]])
+		var avant: Array = TAILLES[id]
+		_verifier(large > float(avant[0]) * 0.75 and large < maxf(float(avant[0]) * 1.25, LARGE_AU_PLUS) and absf(boite.size.y - float(avant[1])) < 0.1,
+			"%s : %.2f m de large, %.2f m de haut (avant : %.2f et %.2f)" % [id, large, boite.size.y, avant[0], avant[1]])
 		scene.free()
 	for id: String in OUTILS:
 		var outil := (load(Catalogue.obtenir_objet(id)["modele"]) as PackedScene).instantiate() as Node3D
@@ -128,7 +134,7 @@ func _tester_au_sol() -> void:
 		var boite := _boite(pose)
 		if absf(boite.position.y) > 0.05:
 			fautes["flotte"].append("%s (%.2f m)" % [objet["id"], boite.position.y])
-		if str(objet["emplacement"]) != "" and boite.size.y > 0.75:
+		if (str(objet["emplacement"]) != "" or objet["type"] == "outil") and boite.size.y > 0.75:
 			fautes["trop haut"].append("%s (%.2f m)" % [objet["id"], boite.size.y])
 		if pose.find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay == null):
 			fautes["reflet"].append(objet["id"])
