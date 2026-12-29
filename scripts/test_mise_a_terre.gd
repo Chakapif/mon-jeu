@@ -259,6 +259,7 @@ func _trois_bombes() -> void:
 	await _trente()
 	for x in [-3.0, 0.0, 3.0]:
 		_bombe(SOL + Vector3(x, 0, 11))
+	await _images(12)  # quelques-uns par image, du centre au bord
 	var projetes := _poses.filter(func(e: Node) -> bool: return ControlesEnnemi.de(e).a_terre()).size()
 	_verifier(projetes > 20, "%d sur 30 en l'air" % projetes)
 	await _secondes(6.0)
@@ -288,8 +289,10 @@ func _mesurer() -> void:
 		var debut := Time.get_ticks_usec()
 		EffetObjet.appliquer(_scene, lancer, EffetObjet.degats(_donnees.personnage, lancer), SOL + Vector3(0, 0.1, 11), SOL)
 		var coup := (Time.get_ticks_usec() - debut) / 1000.0
-		var suivante := await _une_image(1)
-		print("[MESURE] %s : la bombe %.1f ms, l'image d'après %.1f, puis %.2f (au repos %.2f)" % [
+		var suivante := 0.0
+		for i in 10:
+			suivante = maxf(suivante, await _une_image(1))
+		print("[MESURE] %s : la bombe %.1f ms, la pire des dix images d'après %.1f, puis %.2f (au repos %.2f)" % [
 			cas[0], coup, suivante, await _une_image(40), repos])
 	Catalogue.forcer_systeme("mise_a_terre", true)
 
