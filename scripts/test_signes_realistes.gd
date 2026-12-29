@@ -54,6 +54,7 @@ func _lancer() -> void:
 	print("=== Signes réalistes ===")
 	root.size = Vector2i(1280, 720)
 	_donnees = root.get_node("Joueur")
+	_verifier(load("res://scripts/signes/premier_dessin.gd").can_instantiate(), "le premier dessin du chargement s'ouvre")
 	await _ouvrir("essai")
 	await _sur_la_carte_d_essai()
 	for carte in ["jeu", "jeanzantest"]:
