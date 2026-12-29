@@ -1,0 +1,22 @@
+Éléphant de guerre sauvage (elephant_sauvage.glb et ses images)
+Licence de ces fichiers : Creative Commons Attribution - Partage dans les mêmes
+conditions 4.0 (CC-BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+Elle ne concerne que ce dossier, pas le code du jeu.
+
+Forme de départ : l'éléphant d'Asie du jeu libre 0 A.D.
+Auteur à citer : Wildfire Games, http://www.wildfiregames.com/
+Licence d'origine : CC-BY-SA 3.0, http://creativecommons.org/licenses/by-sa/3.0/
+(son article 4b permet de publier une version modifiée sous la 4.0)
+Source : https://github.com/0ad/0ad (copie officielle, dépôt actuel : https://gitea.wildfiregames.com/0ad/0ad)
+binaries/data/mods/public/art/meshes/skeletal/elephant_asian_male.dae
+Licence écrite dans : binaries/data/mods/public/art/LICENSE.txt (lue le 2026-12-29)
+Leur image de peau n'est pas utilisée.
+
+Peau : relief du cuir « Leather007 » d'ambientCG (CC0),
+https://ambientcg.com/view?id=Leather007
+
+Crédit obligatoire, aussi dans le jeu distribué.
+
+Modifications : proportions, maillage arrondi, plis et rides sculptés, ongles,
+peau refaite ; défenses, armure, tour de rondins, squelette et gestes ajoutés
+(outils/elephant/fabriquer_sauvage.py, à lancer avec Blender en module Python).

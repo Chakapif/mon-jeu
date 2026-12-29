@@ -1,0 +1,19 @@
+{
+	"id": "elephant_sauvage",
+	"nom": "Éléphant de guerre, version sauvage",
+	"description": "Le même éléphant, en bête de guerre : peau sombre et balafrée, armure de fer et de cuir usée, défenses cerclées de fer, tour de rondins et de peaux où se tiennent ses archers. Contre un mur, il reste sonné 6 secondes au lieu de 4 : il plie les genoux, secoue la tête, et la pierre lui retombe du crâne. Plus d'étoiles. Ni sa vie, ni ses dégâts, ni sa vitesse ne changent.",
+	"ou": "Tous les éléphants de la carte d'essai. Celui de Jeanzantest garde son allure d'avant, sauf si « elephant_sauvage » est allumé dans le dossier de cette carte : c'est permis.",
+	"lieu": [115, 0.5, 55],
+	"comment": "Se placer devant un mur, attendre sa charge, s'écarter, puis le frapper tant qu'il a les genoux pliés.",
+	"trace": "\\[combat\\] elephant_guerre#.* : charge, arrêtée par .*, sonné 6\\.0 s",
+	"reglages": [
+		{"nom": "sonné contre un mur (s)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.sonne_s.mur"},
+		{"nom": "distance de sa tête au mur (m)", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.charge.marge_mur_m"},
+		{"nom": "son modèle", "fichier": "pnjs.json", "cle": "elephant_guerre.elephant.sauvage.modele"}
+	],
+	"etat": "jouable",
+	"issue": 352,
+	"passer_au_jeu": "Ajouter \"jeu\" à la ligne « elephant_sauvage » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Il faut aussi « elephants_guerre ».",
+	"noeud": "",
+	"systeme": "elephant_sauvage"
+}

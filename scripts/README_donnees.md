@@ -640,6 +640,13 @@ Pour une carte :
 3. écrire ses terriers dans son `gobelin_voleur.json` : `{"terriers": [{"x": 40, "z": -25}]}`,
    sur un sol où un chemin mène. `test_voleur.gd` le vérifie.
 
+Système `elephant_sauvage` (carte d'essai ; Jeanzantest a le droit de l'allumer) : la clé
+`"sauvage"` de la même fiche remplace ces réglages, un par un. C'est son corps
+(`modele`), l'étourdissement contre un mur (6 s) et la distance où il s'arrête devant la
+pierre (`marge_mur_m`).
+`elephant_sauvage_vue.gd` montre le reste : la terre qu'il gratte, la poussière et les
+éclats de pierre au lieu des étoiles.
+Le modèle sort de `outils/elephant/fabriquer_sauvage.py`.
 ## Les murs qui se cassent (`mur_cassable.gd`)
 
 Un pan droit du château se fissure à chaque coup, puis s'ouvre jusqu'au sol, à droite

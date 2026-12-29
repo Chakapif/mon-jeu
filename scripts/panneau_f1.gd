@@ -34,7 +34,8 @@ const NOMS := {"attaque_1_zone": "Attaque 1 en zone (test)", "elephants_guerre":
 	"geants_vague": "Vagues : un géant au hasard",
 	"roi_dechu": "Le roi déchu ouvre les portails (sinon l'ancien sorcier)",
 	"particules_hors_de_vue": "Feux hors de vue éteints",
-	"gestes_lointains": "Gestes lointains moins souvent"}
+	"gestes_lointains": "Gestes lointains moins souvent",
+	"elephant_sauvage": "Éléphant : bête de guerre sauvage"}
 const TOUCHES := "F1 : ce panneau. F2 : les essais. F3 : capture d'écran, avec un commentaire si tu veux. Entrée : terminal (/aide). F9 : son."
 
 static var _annonce := ""  # à dire une fois la carte rechargée
