@@ -635,10 +635,11 @@ func _est_perche(delta: float) -> bool:
 	# Sur l'escalier ou les îles : il n'y monte pas, il rentre.
 	if degagement_escalier > 0.0 and AbriDuHeros.sur_les_iles(_joueur):
 		return true
-	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer.
+	# Dans un bâtiment ouvert ou sur son toit : il n'y entre que si on l'y laisse entrer, ou
+	# si ce bâtiment se casse.
 	_heros_a_l_interieur = false
 	for batiment in AbriDuHeros.batiments(_joueur):
-		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)):
+		if not (batiment.has_method("laisse_entrer") and batiment.laisse_entrer(self)) and not _peut_y_entrer(batiment):
 			return true
 		_heros_a_l_interieur = true
 	if route != null and (etat == Etat.POURSUITE or route.renonce()):
@@ -648,6 +649,11 @@ func _est_perche(delta: float) -> bool:
 		return false  # si haut qu'il soit, un escalier y mène
 	var ecart := _joueur.global_position - global_position
 	return hauteur_abandon > 0.0 and ecart.y > hauteur_abandon and ecart.y > Vector2(ecart.x, ecart.z).length()
+
+
+# Une maison qui se casse (maison_attaquee.gd) n'arrête pas un ennemi. Un boss, si.
+func _peut_y_entrer(batiment: Node) -> bool:
+	return batiment.has_method("se_force") and batiment.se_force(_joueur.global_position) and not is_in_group("boss")
 
 
 func _noter_s_il_renonce(renonce: bool) -> void:
