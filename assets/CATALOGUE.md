@@ -78,13 +78,21 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/Li
 
 - Utilisé dans le jeu (glb) : `elephant_guerre`
 
-### `assets/creatures/gobelin_voleur`
+### `assets/creatures/elephant_sauvage`
 
-Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`). 1 modèles, dont 0 utilisés.
+Licence : CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `assets/creatures/elephant_sauvage/License.txt`). 1 modèles, dont 1 utilisés.
 
 #### Objets (1)
 
-- En réserve (glb) : `gobelin_voleur`
+- Utilisé dans le jeu (glb) : `elephant_sauvage`
+
+### `assets/creatures/gobelin_voleur`
+
+Licence : CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`). 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `gobelin_voleur`
 
 ### `assets/creatures/infernal`
 
@@ -118,6 +126,22 @@ Licence : CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`).
 
 - Utilisé dans le jeu (glb) : `melusine`, `pierre_a_runes`
 
+### `assets/enchanteresse/lutrin`
+
+Licence : par fichier, voir `assets/enchanteresse/lutrin/SOURCES.md`. 1 modèles, dont 1 utilisés.
+
+#### Objets (1)
+
+- Utilisé dans le jeu (glb) : `lutrin`
+
+### `assets/iles`
+
+Licence : par fichier, voir `assets/iles/SOURCES.md`. 26 modèles, dont 26 utilisés.
+
+#### Objets (26)
+
+- Utilisé dans le jeu (glb) : `ile_1`, `ile_1_loin`, `ile_2`, `ile_2_loin`, `ile_3`, `ile_3_loin`, `ile_4`, `ile_4_loin`, `ile_5`, `ile_5_loin`, `ile_6`, `ile_6_loin`, `ile_7`, `ile_7_loin`, `passage_0`, `passage_0_loin`, `passage_1`, `passage_1_loin`, `passage_2`, `passage_3`, `passage_3_loin`, `passage_4`, `passage_5`, `passage_6`, `tremplin_a`, `tremplin_b`
+
 ### `assets/kaykit/adventurers`
 
 Licence : CC0. 39 modèles, dont 18 utilisés.
@@ -148,7 +172,7 @@ Licence : CC0. 8 modèles, dont 2 utilisés.
 
 ### `assets/kaykit/dungeon`
 
-Licence : CC0. 203 modèles, dont 21 utilisés.
+Licence : CC0. 203 modèles, dont 22 utilisés.
 
 #### Armes (10)
 
@@ -161,8 +185,8 @@ Licence : CC0. 203 modèles, dont 21 utilisés.
 
 #### Objets (115)
 
-- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `bottle_C_green`, `chest`, `chest_gold`, `coin`, `torch_mounted`
-- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `coin_stack_small`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
+- Utilisé dans le jeu (glb) : `banner_patternA_blue`, `barrel_large`, `barrel_small`, `barrier`, `bottle_A_brown`, `bottle_A_green`, `bottle_C_green`, `chest`, `chest_gold`, `coin`, `coin_stack_small`, `torch_mounted`
+- En réserve (glb) : `banner_blue`, `banner_brown`, `banner_green`, `banner_patternA_brown`, `banner_patternA_green`, `banner_patternA_red`, `banner_patternA_white`, `banner_patternA_yellow`, `banner_patternB_blue`, `banner_patternB_brown`, `banner_patternB_green`, `banner_patternB_red`, `banner_patternB_white`, `banner_patternB_yellow`, `banner_patternC_blue`, `banner_patternC_brown`, `banner_patternC_green`, `banner_patternC_red`, `banner_patternC_white`, `banner_patternC_yellow`, `banner_red`, `banner_thin_blue`, `banner_thin_brown`, `banner_thin_green`, `banner_thin_red`, `banner_thin_white`, `banner_thin_yellow`, `banner_triple_blue`, `banner_triple_brown`, `banner_triple_green`, `banner_triple_red`, `banner_triple_white`, `banner_triple_yellow`, `banner_white`, `banner_yellow`, `barrel_large_decorated`, `barrel_small_stack`, `barrier_colum_half`, `barrier_corner`, `barrier_half`, `bed_decorated`, `bed_frame`, `bottle_A_labeled_brown`, `bottle_A_labeled_green`, `bottle_B_brown`, `bottle_B_green`, `bottle_C_brown`, `box_large`, `box_small`, `box_small_decorated`, `box_stacked`, `candle`, `candle_lit`, `candle_melted`, `candle_thin`, `candle_thin_lit`, `candle_triple`, `chair`, `coin_stack_large`, `coin_stack_medium`, `crates_stacked`, `keg`, `keg_decorated`, `key`, `keyring`, `keyring_hanging`, `plate`, `plate_food_A`, `plate_food_B`, `plate_small`, `plate_stack`, `rubble_half`, `rubble_large`, `shelf_large`, `shelf_small`, `shelf_small_candles`, `shelves`, `stool`, `table_long`, `table_long_broken`, `table_long_decorated_A`, `table_long_decorated_C`, `table_long_tablecloth`, `table_long_tablecloth_decorated_A`, `table_medium`, `table_medium_broken`, `table_medium_decorated_A`, `table_medium_tablecloth`, `table_medium_tablecloth_decorated_B`, `table_small`, `table_small_decorated_A`, `table_small_decorated_B`, `torch`, `torch_lit`, `trunk_large_A`, `trunk_large_B`, `trunk_large_C`, `trunk_medium_A`, `trunk_medium_B`, `trunk_medium_C`, `trunk_small_A`, `trunk_small_B`, `trunk_small_C`
 
 ### `assets/kaykit/forest`
 
@@ -182,7 +206,7 @@ Licence : CC0. 53 modèles, dont 0 utilisés.
 
 ### `assets/kaykit/halloween`
 
-Licence : CC0. 63 modèles, dont 0 utilisés.
+Licence : CC0. 63 modèles, dont 1 utilisés.
 
 #### Bâtiments (13)
 
@@ -194,7 +218,8 @@ Licence : CC0. 63 modèles, dont 0 utilisés.
 
 #### Objets (40)
 
-- En réserve (gltf) : `bench`, `bench_decorated`, `bone_A`, `bone_B`, `bone_C`, `candle`, `candle_melted`, `candle_thin`, `candle_triple`, `coffin`, `coffin_decorated`, `crypt`, `grave_A`, `grave_A_destroyed`, `grave_B`, `gravemarker_A`, `gravemarker_B`, `gravestone`, `lantern_hanging`, `lantern_standing`, `path_A`, `path_B`, `path_C`, `path_D`, `plaque`, `plaque_candles`, `post`, `post_lantern`, `post_skull`, `pumpkin_orange`, `pumpkin_orange_jackolantern`, `pumpkin_orange_small`, `pumpkin_yellow`, `pumpkin_yellow_jackolantern`, `pumpkin_yellow_small`, `ribcage`, `shrine`, `shrine_candles`, `skull`, `skull_candle`
+- Utilisé dans le jeu (gltf) : `skull`
+- En réserve (gltf) : `bench`, `bench_decorated`, `bone_A`, `bone_B`, `bone_C`, `candle`, `candle_melted`, `candle_thin`, `candle_triple`, `coffin`, `coffin_decorated`, `crypt`, `grave_A`, `grave_A_destroyed`, `grave_B`, `gravemarker_A`, `gravemarker_B`, `gravestone`, `lantern_hanging`, `lantern_standing`, `path_A`, `path_B`, `path_C`, `path_D`, `plaque`, `plaque_candles`, `post`, `post_lantern`, `post_skull`, `pumpkin_orange`, `pumpkin_orange_jackolantern`, `pumpkin_orange_small`, `pumpkin_yellow`, `pumpkin_yellow_jackolantern`, `pumpkin_yellow_small`, `ribcage`, `shrine`, `shrine_candles`, `skull_candle`
 
 ### `assets/kaykit/medieval`
 
@@ -285,6 +310,23 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/nature`
+
+Licence : par fichier, voir `assets/nature/SOURCES.md`. 43 modèles, dont 43 utilisés.
+
+#### Objets (43)
+
+- Utilisé dans le jeu (glb) : `bloc_a`, `bloc_a_leger`, `bloc_b`, `bloc_b_leger`, `bloc_c`, `bloc_c_leger`, `buisson_nu`, `caillou_a`, `caillou_b`, `caillou_c`, `menhir_a`, `menhir_a_leger`, `menhir_b`, `menhir_b_leger`, `menhir_c`, `menhir_c_leger`, `mort_fin`, `mort_fin_leger`, `mort_fin_ombre`, `mort_vieux`, `mort_vieux_leger`, `mort_vieux_ombre`, `muraille_coin`, `muraille_eau`, `muraille_gare`, `muraille_pan_a`, `muraille_pan_b`, `muraille_porte`, `muraille_tour`, `pin_fin`, `pin_fin_leger`, `pin_fin_loin`, `pin_fin_ombre`, `pin_vieux`, `pin_vieux_leger`, `pin_vieux_loin`, `pin_vieux_ombre`, `sapin_fin`, `sapin_fin_leger`, `sapin_fin_loin`, `sapin_fin_ombre`, `souche`, `tronc_fin`
+
+### `assets/objets`
+
+Licence : par fichier, voir `assets/objets/SOURCES.md`. 46 modèles, dont 44 utilisés.
+
+#### Objets (46)
+
+- Utilisé dans le jeu (glb) : `aimant`, `anneau_elfique`, `anneau_esprit`, `anneau_vie`, `bombe_choc`, `bombe_feu`, `bombe_fumigene`, `bottes`, `brassards`, `buche`, `cape`, `cape_elfe`, `casque`, `ceinturon`, `chapeau_magicien`, `coffre_ferronnerie`, `coffre_personnel`, `collier`, `couronne_elfe`, `cuirasse`, `epaulieres`, `fiole_givre`, `fleche`, `gantelets`, `gemme`, `grande_potion_mana`, `grande_potion_vie`, `grimoire`, `hache_bucheron`, `jambieres`, `livre_magicien`, `longue_vue`, `mannequin`, `pendentif`, `piece`, `pierre`, `pioche`, `potion_force`, `potion_mana`, `potion_regeneration`, `potion_resistance`, `potion_vie`, `potion_vitesse`, `robe_magicien`
+- En réserve (glb) : `coffre_chene`, `coffre_fer`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -320,11 +362,11 @@ Licence : CC0. 1 modèles, dont 1 utilisés.
 
 ### `assets/quaternius/enchanteresse`
 
-Licence : CC0. 2 modèles, dont 2 utilisés.
+Licence : CC0. 2 modèles, dont 0 utilisés.
 
 #### Objets (2)
 
-- Utilisé dans le jeu (glb) : `livre_ouvert`, `pied`
+- En réserve (glb) : `livre_ouvert`, `pied`
 
 ### `assets/quaternius/maison-modulaire`
 
@@ -381,6 +423,22 @@ Licence : CC-BY 3.0 (auteurs à citer, voir `assets/quaternius/sorcier/License.t
 #### Objets (1)
 
 - Utilisé dans le jeu (glb) : `sorcier`
+
+### `banque/polyhaven/foret-du-nord`
+
+Licence : par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md`. 7 modèles, dont 0 utilisés.
+
+#### Objets (7)
+
+- En réserve (glb) : `buisson_sapin`, `fougere`, `fougere_b`, `sapin_vieux`, `sapin_vieux_leger`, `sapin_vieux_loin`, `sapin_vieux_ombre`
+
+### `banque/polyhaven/objets`
+
+Licence : par fichier, voir `banque/polyhaven/objets/SOURCES.md`. 1 modèles, dont 0 utilisés.
+
+#### Objets (1)
+
+- En réserve (glb) : `treasure_chest`
 
 ### `banque/polyhaven/ruines`
 
@@ -501,10 +559,11 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/boss_final/ver` | images | 1 | 2 | voir `assets/boss_final/ver/License.txt` |
 | `assets/carte` | images | 1 | 0 | fabriquée par le projet (`outils/generer_carte.gd`) |
 | `assets/carte/parchemin` | images | 2 | 0 | fabriquée par le projet (`outils/textures_carte.py`) |
-| `assets/chateau_nord` | images | 4 | 4 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
+| `assets/chateau_nord` | images | 6 | 2 | par fichier, voir `assets/chateau_nord/SOURCES.md` |
 | `assets/chateau_nord/objets` | images | 0 | 3 | par fichier, voir `assets/chateau_nord/objets/SOURCES.md` |
 | `assets/ciel` | images | 5 | 0 | par fichier, voir `assets/ciel/SOURCES.md` |
 | `assets/creatures/elephant_guerre` | images | 0 | 2 | CC-BY 3.0 (auteurs à citer, voir `assets/creatures/elephant_guerre/License.txt`) |
+| `assets/creatures/elephant_sauvage` | images | 0 | 5 | CC-BY-SA 4.0 (auteurs à citer, à partager sous la même licence, voir `assets/creatures/elephant_sauvage/License.txt`) |
 | `assets/creatures/gobelin_voleur` | images | 0 | 6 | CC-BY 4.0 (auteurs à citer, voir `assets/creatures/gobelin_voleur/License.txt`) |
 | `assets/creatures/infernal` | images | 0 | 2 | fabriquée par le projet (`outils/fabriquer_infernal.py`) |
 | `assets/dragons/cethiel` | images | 0 | 1 | CC0 |
@@ -518,11 +577,13 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/effets/reeboo_vfx` | images | 0 | 1 | MIT |
 | `assets/effets/unity_labs` | images | 5 | 0 | CC0 |
 | `assets/enchanteresse` | images | 0 | 18 | CC-BY 4.0 (auteurs à citer, voir `assets/enchanteresse/License.txt`) |
+| `assets/enchanteresse/lutrin` | images | 16 | 0 | par fichier, voir `assets/enchanteresse/lutrin/SOURCES.md` |
 | `assets/icones/ameliorations` | images | 16 | 1 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/capacites` | images | 7 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/interface` | images | 6 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/objets` | images | 48 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
 | `assets/icones/talents` | images | 34 | 0 | CC BY 3.0 (auteurs à citer, voir `icones/CREDITS.md`) |
+| `assets/iles` | images | 5 | 0 | par fichier, voir `assets/iles/SOURCES.md` |
 | `assets/interface/cadres` | images | 0 | 140 | CC0 |
 | `assets/interface/curseurs` | images | 3 | 364 | CC0 |
 | `assets/interface/rpg` | images | 0 | 87 | CC0 |
@@ -531,7 +592,7 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/kaykit/dungeon` | images | 0 | 203 | CC0 |
 | `assets/kaykit/forest` | images | 1 | 4 | CC0 |
 | `assets/kaykit/furniture` | images | 0 | 1 | CC0 |
-| `assets/kaykit/halloween` | images | 0 | 1 | CC0 |
+| `assets/kaykit/halloween` | images | 1 | 0 | CC0 |
 | `assets/kaykit/medieval` | images | 0 | 14 | CC0 |
 | `assets/kaykit/medieval-hexagon` | images | 1 | 6 | CC0 |
 | `assets/kaykit/resources` | images | 0 | 1 | CC0 |
@@ -544,6 +605,8 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
 | `assets/musiques/foret` | sons | 1 | 0 | CC0 |
 | `assets/musiques/riviere` | sons | 1 | 0 | CC0 |
+| `assets/nature` | images | 20 | 0 | par fichier, voir `assets/nature/SOURCES.md` |
+| `assets/objets/matieres` | images | 81 | 6 | par fichier, voir `assets/objets/matieres/SOURCES.md` |
 | `assets/polices/alegreya` | polices | 1 | 1 | SIL OFL 1.1 |
 | `assets/polices/cinzel` | polices | 1 | 0 | SIL OFL 1.1 |
 | `assets/quaternius/chateau` | images | 1 | 0 | CC0 |
@@ -562,4 +625,6 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/sons/sifflements` | sons | 12 | 1 | CC0 |
 | `assets/sons/vent` | sons | 1 | 0 | CC0 |
 | `banque/opengameart/vent` | sons | 0 | 1 | par fichier, voir `banque/opengameart/vent/SOURCES.md` |
+| `banque/polyhaven/foret-du-nord` | images | 0 | 9 | par fichier, voir `banque/polyhaven/foret-du-nord/SOURCES.md` |
+| `banque/polyhaven/objets` | images | 0 | 54 | par fichier, voir `banque/polyhaven/objets/SOURCES.md` |
 | `banque/quaternius/maison-modulaire` | images | 0 | 21 | CC0 |

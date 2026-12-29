@@ -138,6 +138,10 @@ Décisions dans la [feuille de route](./ROADMAP.md).
 - [ ] Caractéristiques : prêtes, à allumer sur la carte d'essai quand l'utilisateur a vu la vidéo
 - [ ] Carte d'essai : esquive parfaite : 0,3 s, est-ce bien « au dernier moment » ? Voit-on que le sort est immédiat ? Le journal garde chaque essai (#130)
 - [ ] Carte d'essai : mise à mort : ennemi à bout assez visible, geste assez fort, 20 % et 35 % de vie bien choisis ? (#130)
+- [ ] Carte d'essai : tourbillon, coup brutal, tir en éventail, flèche explosive : trouve-t-on le bon moment pour chacun ? La mèche de 3 s est-elle trop longue ? (#239)
+- [ ] Carte d'essai : la haute lande froide (arbres, rochers) : assez sombre et réaliste ? voit-on un arbre changer en s'approchant ?
+- [ ] Carte d'essai : le sol gris et l'herbe rousse : voit-on bien les annonces d'attaque dans l'herbe ? la plaine est-elle trop vide ?
+- [ ] Carte d'essai : la muraille autour de la carte : assez haute, assez vieille ? le chemin du château au lac est-il agréable ?
 
 ### Plus tard
 
