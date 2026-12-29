@@ -102,6 +102,7 @@ func _ajouter(devant: float) -> void:
 		_libre[sorte] = rencontre + float(fiche["delai_recharge"]) + float(fiche.get("duree_blocage", 0.0)) + float(_r["marge_s"])
 	var noeud := _dessiner(sorte)
 	noeud.position.z = -devant
+	_barrer_la_teleportation(noeud, Vector3(_demi * 2.0, float(_r["barre_m"] if sorte == "saut" else _r["hauteur_m"]), 0.2))
 	add_child(noeud)
 	obstacles.append({"sorte": sorte, "devant": devant, "noeud": noeud, "passes": []})
 	var ecart: Array = _r["ecart_s"]

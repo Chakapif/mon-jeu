@@ -135,6 +135,15 @@ func _pousser(joueur: CharacterBody3D, delta: float) -> void:
 		_poussees.erase(joueur)
 
 
+## Ce qui fonce sur nous arrête aussi une téléportation : elle finit juste devant, et il
+## nous touche. Ce corps n'arrête ni la course, ni le dash, ni la charge.
+func _barrer_la_teleportation(noeud: Node3D, taille: Vector3) -> StaticBody3D:
+	var corps := Formes.corps_en_boite(taille, Formes.Calques.FEU)
+	corps.position.y = taille.y / 2.0
+	noeud.add_child(corps)
+	return corps
+
+
 ## Aux deux bouts d'un passage sans sol : de quoi se placer en face d'une dalle.
 func _poser_les_seuils(demi_largeur: float, long: float) -> void:
 	for bout: float in [debut, fin]:

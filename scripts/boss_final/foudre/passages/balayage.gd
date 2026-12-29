@@ -73,7 +73,9 @@ func _ajouter(devant: float) -> void:
 	var noeud := Node3D.new()
 	add_child(noeud)
 	var pans: Array[MeshInstance3D] = []
+	var barrages: Array[StaticBody3D] = []
 	for i in 2:
+		barrages.append(_barrer_la_teleportation(noeud, Vector3(_demi * 2.0, float(_r["hauteur_m"]), 0.2)))
 		var pan := Formes.rideau(Vector2(1.0, float(_r["hauteur_m"])), Formes.couleur("case"), 0.35)
 		pan.position.y = float(_r["hauteur_m"]) / 2.0
 		noeud.add_child(pan)
@@ -85,7 +87,7 @@ func _ajouter(devant: float) -> void:
 		noeud.add_child(poteau)
 		poteaux.append(poteau)
 	var mur := {"devant": devant, "trou": clampf(avant + ecart, -limite, limite),
-		"glisse": float(_r["glisse_ms"]) * (1.0 if randf() < 0.5 else -1.0), "noeud": noeud, "pans": pans,
+		"glisse": float(_r["glisse_ms"]) * (1.0 if randf() < 0.5 else -1.0), "noeud": noeud, "pans": pans, "barrages": barrages,
 		"poteaux": poteaux, "passes": []}
 	murs.append(mur)
 	_placer(mur)
@@ -102,3 +104,6 @@ func _placer(mur: Dictionary) -> void:
 		pan.position.x = (bord + lisiere) / 2.0
 		(pan.material_override as ShaderMaterial).set_shader_parameter("taille", Vector2(large, float(_r["hauteur_m"])))
 		mur["poteaux"][i].position.x = lisiere
+		# Le même trou que dans _croiser() : le héros doit y tenir en entier. Le barrage
+		# déborde dans le vide : le déplacer suffit, sans changer sa taille à chaque image.
+		mur["barrages"][i].position.x = mur["trou"] + (demi_trou() + _demi) * (-1.0 if i == 0 else 1.0)
