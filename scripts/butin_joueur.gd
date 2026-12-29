@@ -34,6 +34,7 @@ var _appui := Appui.new()  # durée de l'appui droit
 var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
 var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
+var _mains_prises := false  # l'arme et le bouclier sont dans le dos
 var _en_garde := false  # il pare : une arme à deux mains et le bouclier échangent leur place
 var _tirage := RandomNumberGenerator.new()
 var _depuis := ENTRE_DEUX_REGARDS  # secondes depuis le dernier regard
@@ -61,6 +62,7 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	if dialogue != null:
 		dialogue.clic_dans_le_vide.connect(_ouvrir_sous)
 	joueur.get_node("CombatJoueur").capacite_lancee.connect(_sur_capacite_lancee)
+	joueur.get_node("VolPlane").mains_prises.connect(ranger_dans_le_dos)
 	hud.objet_utilise.connect(utiliser)
 	hud.objet_retire.connect(enlever)
 	hud.protection_demandee.connect(_changer_la_protection)
@@ -520,6 +522,13 @@ func _se_mettre_en_garde(oui: bool) -> void:
 			else "parade finie : l'arme en main")
 
 
+## Vrai : l'arme et le bouclier passent dans le dos, les mains sont prises (le
+## planeur). Faux : tout revient en main.
+func ranger_dans_le_dos(oui: bool) -> void:
+	_mains_prises = oui
+	_montrer_equipement()
+
+
 func _montrer_equipement() -> void:
 	_montrer_les_pieces()
 	var squelettes := _joueur.get_node("Knight").find_children("*", "Skeleton3D", true, false)
@@ -531,11 +540,12 @@ func _montrer_equipement() -> void:
 		var objet := Catalogue.obtenir_objet(cle)
 		var chemin := str(objet.get("modele", ""))
 		var os: String = OS_PAR_EMPLACEMENT[emplacement]
-		var au_dos: bool = _tenue().get("deux_mains", false) and emplacement == ("arme" if _en_garde else "bouclier")
+		var au_dos: bool = _mains_prises or (_tenue().get("deux_mains", false)
+			and emplacement == ("arme" if _en_garde else "bouclier"))
 		if emplacement == "arme" and not au_dos:
 			os = objet.get("main", os)
 		elif au_dos:
-			os = "chest"  # les deux mains tirent, ou il pare ; ses effets restent
+			os = "chest"  # les deux mains tirent, il pare ou il plane ; ses effets restent
 		if cle == "" or chemin == "" or squelettes.is_empty():
 			continue
 		var attache := BoneAttachment3D.new()
