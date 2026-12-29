@@ -95,6 +95,8 @@ func _ready() -> void:
 		suivi.ajouter_source(get_node("/root/Joueur").quetes)
 	if Catalogue.systeme_actif("potions_en_plus"):
 		add_child(BarreEffets.new(get_node("/root/Joueur").personnage.effets))
+	if Catalogue.systeme_actif("petites_fenetres"):
+		add_child(load("res://scripts/petites_fenetres.gd").new())
 	_raccorder_cartes()
 	_raccorder_boutique()
 	if Catalogue.systeme_actif("une_seule_fenetre"):
