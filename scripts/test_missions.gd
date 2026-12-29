@@ -12,6 +12,7 @@ const CHATEAU := "chateau_cassable"
 const DEHORS := Vector3(44, 0.2, -10)
 const DANS_LA_COUR := Vector3(74, 0.2, -2)
 const LOIN := Vector3(90, 0.2, 20)
+const TRES_LOIN := Vector3(20, 0.2, -10)
 
 var _coffre: StaticBody3D
 var _cible: Node3D
@@ -102,7 +103,8 @@ func _tester_un_coup_le_retourne() -> void:
 	_squelette.subir_degats(1)
 	await _images(3)
 	_verifier(_squelette.marche.en_poursuite(), "frappé à 13 m, il se retourne contre le héros")
-	_joueur.global_position = LOIN + Vector3(15, 0, 0)
+	# Trop loin pour qu'il le rejoigne avant la fin de sa rancune.
+	_joueur.global_position = TRES_LOIN
 	var rancune: float = _squelette.marche.reglages["rancune_s"]
 	var fini := await _attendre(func() -> bool: return not _squelette.marche.en_poursuite(), rancune + 2.0)
 	_verifier(absf(fini - rancune) < 0.5, "sa rancune dure %.1f s, puis il retourne au coffre" % fini)
