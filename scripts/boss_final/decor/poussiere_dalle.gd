@@ -5,6 +5,7 @@ extends CPUParticles3D
 ## Elle part du tour de la dalle et de chaque trou, et tombe toujours vers le bas du monde,
 ## même quand la dalle est retournée. Grise au départ, elle finit de la couleur du bord.
 
+const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
 const PAS_M := 0.7        # un point de départ tous les tant de mètres
 const DEHORS_M := 0.2     # le vide se cherche à cette distance du bord
 
@@ -59,6 +60,12 @@ func _process(_delta: float) -> void:
 		return
 	_vu = _dalle.changements
 	var points := PackedVector3Array()
+	if _dalle is DalleEnMorceaux:
+		for bord: Array in _dalle.bords_libres():
+			_semer(points, bord[0], bord[1], bord[2])
+		emitting = not points.is_empty()
+		emission_points = points
+		return
 	for case: Vector2i in _dalle.cases():
 		for morceau: PackedVector3Array in _dalle.morceaux_de(case):
 			var milieu := Vector3.ZERO
@@ -72,7 +79,11 @@ func _process(_delta: float) -> void:
 					dehors = -dehors
 				if _dalle.porte((a + b) / 2.0 + dehors * DEHORS_M):
 					continue
-				for pas in ceili(a.distance_to(b) / PAS_M):
-					points.append(a.lerp(b, (pas + 0.5) / ceilf(a.distance_to(b) / PAS_M)) + dehors * 0.05 + Vector3.DOWN * 0.3)
+				_semer(points, a, b, dehors)
 	emitting = not points.is_empty()
 	emission_points = points
+
+
+static func _semer(points: PackedVector3Array, a: Vector3, b: Vector3, dehors: Vector3) -> void:
+	for pas in ceili(a.distance_to(b) / PAS_M):
+		points.append(a.lerp(b, (pas + 0.5) / ceilf(a.distance_to(b) / PAS_M)) + dehors * 0.05 + Vector3.DOWN * 0.3)
