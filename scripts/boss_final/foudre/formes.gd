@@ -8,8 +8,8 @@ const Calques := preload("res://scripts/calques.gd")
 const SYMBOLE := preload("res://scripts/boss_final/foudre/symbole.gdshader")
 const RIDEAU := preload("res://scripts/boss_final/foudre/rideau.gdshader")
 const GRAVURE := preload("res://scripts/boss_final/foudre/gravure.gdshader")
-## La vieille pierre et ses gravures : la matière des portails du Néant.
-const PIERRE := preload("res://scripts/boss_final/decor/passage_pierre.gdshader")
+## La vieille pierre et ses gravures, comme les portails du Néant, mouillée par l'orage.
+const PIERRE := preload("res://scripts/boss_final/foudre/monde/pierre_orage.gdshader")
 const IMAGES := "res://assets/boss_final/neant/"
 ## Les modèles taillés par outils/foudre/pierres.py.
 const PIERRES := preload("res://assets/boss_final/foudre/pierres.glb")
@@ -66,7 +66,6 @@ static func pierre(teinte_des_runes: Color, eveil := 1.6) -> ShaderMaterial:
 	matiere.set_shader_parameter("gravure", load(IMAGES + "gravure.png"))
 	matiere.set_shader_parameter("bruit", load(IMAGES + "bruit.png"))
 	matiere.set_shader_parameter("pierre", Color(str(reglages()["couleurs"]["pierre"])))
-	matiere.set_shader_parameter("part_mousse", 0.0)
 	matiere.set_shader_parameter("teinte", teinte_des_runes)
 	matiere.set_shader_parameter("eveil", eveil)
 	return matiere

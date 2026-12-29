@@ -12,6 +12,7 @@ signal dechargee(cases: Array)
 
 const Formes := preload("res://scripts/boss_final/foudre/formes.gd")
 const Nuages := preload("res://scripts/boss_final/foudre/nuages.gd")
+const Monde := preload("res://scripts/boss_final/foudre/monde/monde_foudre.gd")
 const HORS := Vector2i(-1, -1)
 
 var joueurs: Array = []
@@ -38,6 +39,7 @@ func _ready() -> void:
 	add_child(lampe)
 	_nuages = Nuages.new()
 	add_child(_nuages)
+	add_child(Monde.pic("Grand"))
 
 
 # --- Les cases ------------------------------------------------------------------
@@ -211,6 +213,11 @@ func _poser_en_grille(corps: Node3D, forme: Mesh, hauteur: float, echelle := Vec
 
 
 # --- Les nuages d'orage autour -----------------------------------------------------
+
+## Pour monde_foudre.gd, qui les éclaire de loin.
+func nuages() -> Node3D:
+	return _nuages
+
 
 ## Le tonnerre les chasse : ils s'éloignent, et le ciel est dégagé.
 func souffler_les_nuages(duree: float) -> void:

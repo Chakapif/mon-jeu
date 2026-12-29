@@ -1,0 +1,72 @@
+{
+	"_lisez_moi": "L'orage autour du sanctuaire de foudre (scripts/boss_final/foudre/monde/monde_foudre.gd et nuages.gd) : ce qu'on voit, jamais une règle du combat. Distances en mètres, angles en degrés, couleurs en hexadécimal.",
+	"vue_m": 470.0,
+	"jour": {
+		"_": "Le jour pâle qui tombe par l'œil de l'orage. Azimut : 0 = nord, 90 = est.",
+		"azimut_deg": 318.0,
+		"hauteur_deg": 38.0,
+		"couleur": "c3d2e6",
+		"energie": 1.25
+	},
+	"ambiante": {
+		"couleur": "55617a",
+		"energie": 0.8
+	},
+	"brume": {
+		"debut_m": 30.0,
+		"fin_m": 300.0,
+		"courbe": 0.85,
+		"opacite": 0.94
+	},
+	"ciel": {
+		"sombre": "0d1016",
+		"moyen": "2b303a",
+		"clair": "8b95a3",
+		"horizon": "2f3642",
+		"plafond_m": 150.0
+	},
+	"mer": {
+		"hauteur_m": -25.0,
+		"rayon_m": 400.0,
+		"vagues_m": 9.0,
+		"sombre": "11141c",
+		"clair": "6d7787",
+		"horizon": "2f3642",
+		"lueur": "b8ccff"
+	},
+	"lambeaux": {
+		"nombre": 26,
+		"de_m": 34.0,
+		"a_m": 120.0,
+		"bas_m": -20.0,
+		"haut_m": 6.0,
+		"opacite": 0.5,
+		"teinte": "3c4452"
+	},
+	"pluie": {
+		"nombre": 900,
+		"opacite": 0.17
+	},
+	"eclairs": {
+		"_": "Très loin, derrière les montagnes : jamais une attaque. toutes_les_s : [au plus tôt, au plus tard].",
+		"toutes_les_s": [4.5, 11.0],
+		"loin_m": 260.0,
+		"energie": 0.7,
+		"couleur": "c4d4ff"
+	},
+	"_montagnes": "[modèle, angle, distance, taille, tourne]",
+	"montagnes": [
+		["Loin2", 20, 235, 1.1, 15],
+		["Loin0", 62, 190, 1.0, 80],
+		["Loin1", 95, 140, 1.2, 30],
+		["Loin2", 138, 260, 1.3, 150],
+		["Loin0", 190, 215, 1.25, 200],
+		["Loin1", 222, 150, 1.0, 120],
+		["Loin2", 262, 240, 0.95, 95],
+		["Loin0", 305, 180, 0.9, 320],
+		["Loin1", 338, 150, 1.35, 10],
+		["Loin3", 45, 112, 1.0, 60],
+		["Loin3", 165, 118, 0.9, 200],
+		["Loin3", 285, 108, 1.1, 310]
+	]
+}
