@@ -139,6 +139,9 @@ var au_sol: Array = []
 ## Les dégâts du château (chateau_cassable.gd), dans la partie eux aussi :
 ## {"murs": {nom du pan: [coups à gauche, à droite]}, "portes": {nom: {"coups", "ouverte"}}}.
 var chateau := {}
+## Où en est chaque lieu vivant (lieux/lieu_vivant.gd) : id -> {"etape", "memoire"}. Dans
+## la partie, donc perdu avec elle.
+var lieux: Dictionary = {}
 ## Ce qui reste d'autre entre deux parties : la mort n'y touche jamais. Le
 ## modifier, puis demander_sauvegarde(). Rien ne l'utilise encore.
 var compte: Dictionary = {}
@@ -222,6 +225,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		quitter_tue = false  # il est déjà mort : la partie neuve ne paie pas
 		var jetes := au_sol
 		var degats := chateau
+		var visites := lieux
 		_vider_la_carte()
 		var neuf := Joueur.new()
 		# Le coffre reste : ce qu'il contient reste aussi protégé de la vente.
@@ -232,6 +236,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 		if not ecrite:
 			au_sol = jetes
 			chateau = degats
+			lieux = visites
 			push_warning("sauvegarde.gd : partie neuve non écrite, rien n'est perdu")
 			return false
 		_remplacer_le_secours()
@@ -245,6 +250,7 @@ func perdre_la_partie(depart: Vector3) -> bool:
 func _vider_la_carte() -> void:
 	au_sol = []
 	chateau = {}
+	lieux = {}
 
 
 # Le secours est encore la partie perdue.
@@ -515,6 +521,8 @@ func sauvegarder(position: Vector3, joueur: Joueur) -> bool:
 		partie["au_sol"] = au_sol
 	if not chateau.is_empty():
 		partie["chateau"] = chateau
+	if not lieux.is_empty():
+		partie["lieux"] = lieux
 	var version := VERSION_TENDANCES if Caracteristiques.actif() else VERSION_SAUVEGARDE
 	return _ecrire({"version": version, "compte": _compte_a_ecrire(), "partie": partie})
 
@@ -678,6 +686,7 @@ func charger(joueur: Joueur) -> Dictionary:
 		joueur.inventaire.ranger_comme(partie["places_sac"])
 	au_sol = _lire_au_sol(partie.get("au_sol", []), abimes)
 	chateau = _lire_chateau(partie.get("chateau", {}), abimes)
+	lieux = _lire_lieux(partie.get("lieux", {}), abimes)
 	_garder_une_copie(abimes)
 
 	if not joueur.personnage.est_vivant():
@@ -727,6 +736,17 @@ func _lire_au_sol(lu, abimes: Array) -> Array:
 		abimes.append("au_sol")
 	return bons.map(func(fiche: Dictionary) -> Dictionary:
 		return {"cle": fiche["cle"], "quantite": int(fiche["quantite"]), "position": fiche["position"]})
+
+
+# Un lieu abîmé repart de zéro.
+func _lire_lieux(lus, abimes: Array) -> Dictionary:
+	var bons := {}
+	for id in (lus if lus is Dictionary else {}):
+		if lus[id] is Dictionary and lus[id].get("etape") is String and lus[id].get("memoire") is Dictionary:
+			bons[id] = lus[id]
+	if not lus is Dictionary or bons.size() < lus.size():
+		abimes.append("lieux")
+	return bons
 
 
 func _est_au_sol(fiche) -> bool:
