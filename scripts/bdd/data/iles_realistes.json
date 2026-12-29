@@ -68,7 +68,13 @@
 	"tremplin": {
 		"version": "b", "colonne": [1.15, 2.6, 15.0], "poussiere": [0.74, 0.70, 0.62], "force": 1.0, "feuilles": 44,
 		"toiles": [0.40, 0.345, 0.255],
-		"teintes_feuilles": [[0.30, 0.13, 0.05], [0.36, 0.22, 0.07], [0.22, 0.15, 0.08], [0.33, 0.27, 0.16]]
+		"teintes_feuilles": [[0.30, 0.13, 0.05], [0.36, 0.22, 0.07], [0.22, 0.15, 0.08], [0.33, 0.27, 0.16]],
+		"_idees": "Trois autres dessins, en attente d'un choix : c, la faille et son geyser ; d, le trébuchet ; e, la main du géant. « souffle » : l'air monte-t-il ? « pivot », « axe », « angle » : ce qui bouge quand le héros est lancé (degrés) ; « monte », « reste », « retour » : durées (s) ; « pendu » : le contrepoids, depuis le pivot.",
+		"idees": {
+			"c": { "souffle": true, "vapeur": { "nombre": 90, "duree": 2.4, "vitesse": [6.0, 11.0], "taille": [1.6, 3.4], "teinte": [0.80, 0.82, 0.86, 0.55] } },
+			"d": { "souffle": false, "pivot": [0.0, 3.7, -3.1], "axe": [1, 0, 0], "angle": -135.0, "monte": 0.5, "reste": 1.5, "retour": 4.0, "pendu": [0.0, 1.31, -1.16] },
+			"e": { "souffle": false, "pivot": [3.9, -0.1, 0.15], "axe": [0, 0, 1], "angle": -56.0, "monte": 0.4, "reste": 1.2, "retour": 3.0 }
+		}
 	},
 	"_foudre": "La barrière qui ferme un pont ou l'escalier : blanc et bleu froid. Le violet reste au vide.",
 	"foudre": { "coeur": [0.92, 0.96, 1.0], "halo": [0.32, 0.5, 0.95], "force": 1.1, "voile": [0.30, 0.46, 0.85], "force_voile": 0.45 },
