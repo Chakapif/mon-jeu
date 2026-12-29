@@ -36,7 +36,8 @@ void fragment() {
 	vec4 t = mix(texture(planche, un), texture(planche, deux), fract(n));
 	// Du grain : ce sont des bulles, pas de la fumée.
 	float grain = 0.55 + 0.9 * texture(bruit, UV * 2.3 + tirage).b;
-	vec3 blanche = geste == 2 ? couleur : vec3(0.60, 0.80, 0.84);
+	// Avant le coup, l'encre que l'eau entraîne ; après, l'écume.
+	vec3 blanche = geste == 2 ? couleur : (age >= 0.0 ? vec3(0.55, 0.74, 0.78) : vec3(0.10, 0.19, 0.22));
 	float a = t.a * dense * clamp(grain, 0.0, 1.0);
 	ALBEDO = blanche * (0.35 + 0.9 * t.r) * a;
 	ALPHA = a * 0.8;
