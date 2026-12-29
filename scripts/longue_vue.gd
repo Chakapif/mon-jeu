@@ -191,7 +191,7 @@ func ouvrir() -> void:
 	rig.vue_libre = true  # cache le curseur
 	var combat: Node = joueur.get_node("CombatJoueur")
 	_avant = {"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
-		"calques": [], "portees": [], "fondus": []}
+		"calques": [], "portees": [], "simples": [], "fondus": []}
 	combat.intouchable = true
 	var carte := get_parent()
 	carte.move_child(self, -1)  # après le menu : son _input passe avant le sien
@@ -265,6 +265,9 @@ func fermer() -> void:
 	for portee: Array in _avant["portees"]:
 		if is_instance_valid(portee[0]):
 			portee[0].visibility_range_end = portee[1]
+	for simple in _avant["simples"]:
+		if is_instance_valid(simple):
+			simple.visible = true
 	for fondu: Array in _avant["fondus"]:
 		FonduArbres.poser_bornes(fondu[0], fondu[1])
 	_decor.clear()
@@ -289,6 +292,10 @@ func _tout_montrer(carte: Node) -> void:
 		if dessin.visibility_range_end > 0.0:
 			_avant["portees"].append([dessin, dessin.visibility_range_end])
 			dessin.visibility_range_end = 0.0
+		elif dessin.visibility_range_begin > 0.0 and dessin.visible:
+			# La version simple d'un personnage : sa vraie maille se montre à sa place.
+			_avant["simples"].append(dessin)
+			dessin.visible = false
 	# Ces matériaux gardent leur mode : en changer recompilerait leur shader.
 	for matiere: Material in joueur.get_node("FonduArbres").materiaux:
 		_avant["fondus"].append([matiere, FonduArbres.bornes(matiere)])

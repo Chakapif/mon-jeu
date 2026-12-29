@@ -82,6 +82,8 @@ func _tester_modele(id: String) -> void:
 	var boite := AABB()
 	for maille: MeshInstance3D in modele.find_children("*", "MeshInstance3D", true, false):
 		boite = boite.merge(maille.get_aabb())
+		if maille.name.ends_with("_loin"):
+			continue  # jamais montrée en même temps que le reste
 		for surface in maille.mesh.get_surface_count():
 			triangles += maille.mesh.surface_get_array_index_len(surface) / 3
 	_verifier(os.size() == 1 and os[0].find_bone("head") >= 0, "%s : un seul squelette" % id)
@@ -110,6 +112,10 @@ func _tester_habitant(id: String) -> void:
 		_verifier(pnj.lecteur.current_animation == "paroles/" + parle, "%s : parle avec les mains (%s)" % [id, pnj.lecteur.current_animation])
 		pnj.en_dialogue = false
 		_verifier(pnj.lecteur.current_animation.ends_with(pnj.anim_repos), "%s : puis revient à son attente" % id)
+	for maille: MeshInstance3D in pnj.modele_racine.find_children("*_loin", "MeshInstance3D", true, false):
+		_verifier(maille.visibility_range_begin == pnj.VERSION_SIMPLE, "%s : sa version simple commence à %d m" % [id, pnj.VERSION_SIMPLE])
+		var autres := pnj.modele_racine.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return m != maille)
+		_verifier(autres.all(func(m: MeshInstance3D) -> bool: return m.visibility_range_end == pnj.VERSION_SIMPLE), "%s : et le reste s'arrête là" % id)
 	pnj.free()
 
 

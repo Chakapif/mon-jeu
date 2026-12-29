@@ -18,6 +18,8 @@ const COURSE := "Running_A"
 const ALLURE_COURSE := 5.0  # m/s où le clip est à sa cadence normale (player.gd)
 const CADENCE_MAX := 2.0
 const FONDU_GESTE := 0.3  # s
+## Au-delà, un modèle qui apporte une version simple (maille « …_loin ») ne montre qu'elle.
+const VERSION_SIMPLE := 15.0  # m, de la caméra
 const MARQUES := {"a_donner": "!", "a_rendre": "?", "": ""}
 
 ## Vrai tant que sa fenêtre de dialogue est ouverte (dialogue.gd). Il parle alors avec
@@ -37,6 +39,7 @@ func _ready() -> void:
 		push_warning("pnj_amical.gd : '%s' n'est pas amical dans le catalogue" % id_pnj)
 	_quetes().change.connect(_actualiser_marque)
 	_actualiser_marque()
+	_simplifier_au_loin()
 	if _geste_parler() != "" and modele_racine.get_child_count() > 0:
 		_prendre_du_modele(modele_racine.get_child(0), _geste_parler(), "paroles")
 	if not donnees["rejoint"].is_empty():
@@ -79,6 +82,18 @@ func icone_carte() -> String:
 func tourner_vers(position_visee: Vector3) -> void:
 	var direction := position_visee - global_position
 	modele_racine.global_rotation.y = atan2(direction.x, direction.z) + decalage_orientation
+
+
+func _simplifier_au_loin() -> void:
+	var mailles := modele_racine.find_children("*", "MeshInstance3D", true, false)
+	var est_simple := func(maille: Node) -> bool: return maille.name.ends_with("_loin")
+	if not mailles.any(est_simple):
+		return
+	for maille: MeshInstance3D in mailles:
+		if est_simple.call(maille):
+			maille.visibility_range_begin = VERSION_SIMPLE
+		else:
+			maille.visibility_range_end = VERSION_SIMPLE
 
 
 # Un modèle qui a sa propre course la garde, sinon il prend celle de KayKit.
