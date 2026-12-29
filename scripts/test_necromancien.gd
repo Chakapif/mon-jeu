@@ -12,6 +12,7 @@ const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Necromancien := preload("res://scripts/necromancien.gd")
+const Signes := preload("res://scripts/signes_necromancien.gd")
 const Magie := Necromancien.Magie
 
 var _heros: CharacterBody3D
@@ -177,6 +178,10 @@ func _tester_relever() -> void:
 	_verifier(absf(float(vie) / corps[0].pv_max - 0.5) < 0.02, "chacun a la moitié de sa vie : %d sur %d" % [vie, corps[0].pv_max])
 	_verifier(corps.filter(func(c: Node) -> bool: return c.has_meta(_gere.DEJA)).size() == 3
 		and _gere.a_relever(_lui.global_position, 30.0).size() == 1, "un corps ne sert qu'une fois : il en reste un")
+	var yeux: Array = debout[0].modele_racine.find_children("*Eyes*", "MeshInstance3D", true, false)
+	_verifier(not yeux.is_empty() and yeux.all(func(y: MeshInstance3D) -> bool:
+		return y.is_visible_in_tree() and y.material_override != null and y.material_override.emission == Signes.VERT),
+		"ses yeux sont verts, même si son corps est réuni en un seul maillage")
 	var place: Vector3 = debout[0].global_position
 	await _images(30)
 	_verifier(debout[0].global_position.distance_to(place) < 0.3, "le temps de se mettre debout, il n'attaque pas")
