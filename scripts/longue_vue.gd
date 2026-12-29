@@ -196,6 +196,8 @@ func ouvrir() -> void:
 		_jeu = get_viewport().get_camera_3d()
 	var rig: Node3D = joueur.camera_rig
 	rig.vue_libre = true  # cache le curseur
+	if not rig.clic_gauche:
+		rig.position_curseur = _lieu_appui  # il y reviendra
 	var combat: Node = joueur.get_node("CombatJoueur")
 	_avant = {"intouchable": combat.intouchable, "chevalier": joueur.knight.visible,
 		"calques": [], "portees": [], "simples": [], "fondus": []}
