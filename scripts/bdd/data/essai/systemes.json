@@ -43,6 +43,7 @@
 	"chemins_ennemis": true,
 	"ennemis_dans_les_tours": true,
 	"controles": true,
+	"particules_hors_de_vue": true,
 	"coup_mortel_entier": true,
 	"curseur": true,
 	"donjon_ouvert": true,
