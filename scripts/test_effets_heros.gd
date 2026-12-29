@@ -7,15 +7,17 @@ extends SceneTree
 
 const BancCombat := preload("res://scripts/banc_combat.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
+const ControlesEnnemi := preload("res://scripts/controles_ennemi.gd")
 const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
+const Annonce := preload("res://scripts/effets_zone/annonce.gd")
 const CLES := {
 	"eclat": ["duree_s", "taille_m", "allonge", "force", "couleur"],
 	"etincelles": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "couleur_fin",
-		"vers_haut", "rebours", "autour_m", "a_plat", "retard_s", "pose_s", "frein", "gravite", "force"],
+		"vers_haut", "rebours", "autour_m", "retard_s", "pose_s", "frein", "gravite", "force"],
 	"debris": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "vers_haut",
-		"rebours", "autour_m", "a_plat", "retard_s", "frein", "gravite"],
+		"rebours", "autour_m", "retard_s", "frein", "gravite"],
 	"poussiere": ["nombre", "vitesse_m_s", "ouverture_degres", "vie_s", "taille_m", "couleur", "opacite", "image",
-		"vers_haut", "rebours", "au_ras_du_sol", "autour_m", "a_plat", "retard_s", "frein", "montee"],
+		"vers_haut", "rebours", "au_ras_du_sol", "autour_m", "retard_s", "frein", "montee"],
 }
 
 
@@ -280,17 +282,35 @@ func _annonce() -> void:
 			return
 		await _banc.images(2)
 		var zones := get_nodes_in_group("annonce_sol")
-		var matiere: ShaderMaterial = zones[0].material_override as ShaderMaterial if zones.size() == 1 else null
-		var voulue := Color(str(EffetsHeros.reglages()["annonce"]["parer" if parable else "esquiver"]["couleur"]))
-		_verifier(matiere != null and matiere.get_shader_parameter("couleur") == voulue,
-			"%s : le sol cède, un liseré (%s), aucune zone de couleur vive" % ["à parer" if parable else "à esquiver", voulue.to_html(false)])
+		_verifier(zones.size() == 1 and zones[0].layers == 0 and zones[0].is_visible_in_tree(),
+			"la zone est toujours là pour ceux qui la cherchent, mais son disque n'est plus dessiné")
+		var relief := _annonce_en_relief()
+		_verifier(relief != null and relief.geste == ("parer" if parable else "esquiver") and is_equal_approx(relief.portee, coup.fiche["rayon_m"]),
+			"%s : le sol cède, à la taille exacte de ce qui touche" % ("à parer" if parable else "à esquiver"))
+		if relief == null:
+			continue
 		await _attendre(func() -> bool: return coup.annonce < 0.05, 1.5)
-		var avance: float = matiere.get_shader_parameter("avance") if matiere != null else 0.0
-		_verifier(avance > 0.85 and _effets("annonce_sol").size() == 1, "presque au bout quand le coup tombe (%.2f), et la terre tremble" % avance)
+		_verifier(relief._part > 0.85, "presque au bout quand le coup tombe (%.2f)" % relief._part)
 		await _attendre(func() -> bool: return coup.annonce <= 0.0, 0.5)
 		await _banc.images(2)
-		_verifier(get_nodes_in_group("annonce_sol").is_empty() and _effets("annonce_sol").is_empty() and _effets("choc_sol").size() == 1,
-			"le coup tombé, il ne reste que la terre soulevée")
+		_verifier(get_nodes_in_group("annonce_sol").is_empty() and relief.age >= 0.0 and _effets("choc_sol").size() == 1,
+			"le coup tombé, la terre se soulève")
+		await _banc.secondes(1.6)
+		_verifier(_annonce_en_relief() == null, "    puis il ne reste rien")
+	await _banc.vider()
+	var coupe: Node = _banc.poser(Vector3(0.0, 0.0, 3.0), "squelette_hache", true).get_node("CoupAnnonce")
+	if await _attendre(func() -> bool: return coupe.annonce > 0.5, 8.0):
+		await _banc.images(5)
+		ControlesEnnemi.de(coupe.get_parent()).interrompre()
+		await _banc.images(3)
+		_verifier(_annonce_en_relief() == null, "coup coupé : l'annonce disparaît aussitôt")
+
+
+func _annonce_en_relief() -> Node3D:
+	for noeud in root.find_children("*", "Node3D", true, false):
+		if noeud.get_script() == Annonce and not noeud.is_queued_for_deletion():
+			return noeud
+	return null
 
 
 func _boss() -> void:

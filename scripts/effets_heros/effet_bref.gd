@@ -109,8 +109,6 @@ func _nuee(forme: Mesh, fiche: Dictionary, sens: Vector3) -> MultiMeshInstance3D
 		if fiche.get("au_ras_du_sol", false):
 			vitesse.y = absf(vitesse.y) * 0.25
 			ou.y = absf(ou.y)
-		if fiche.get("a_plat", false):
-			ou.y = 0.0
 		grains.set_instance_transform(i, Transform3D(Basis(vitesse, Vector3.ZERO, Vector3.ZERO), ou))
 		grains.set_instance_custom_data(i, Color(_entre(fiche["vie_s"]), _entre(fiche["taille_m"]),
 			randf(), randf() * retard))
