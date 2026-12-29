@@ -18,6 +18,9 @@
 | `boss_final/kraken` — tête tirée de « Octopus » (https://poly.pizza/m/26XWuxd1G4R), découpée, lissée, repeinte et animée ; tentacule de Quaternius (CC0) repeinte | Poly by Google | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `boss_final/griffon` — tête, poitrail et ailes tirés de « Hawk Lp Rigged » (https://poly.pizza/m/RkN6MEbP6g), réunis à un renard de Quaternius (CC0), couleurs et animations changées | Sherkiz | CC-BY 3.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
+| `armes_heros/epee_deux_mains` — « Zweihänder sword » (https://sketchfab.com/3d-models/a5dbfd4e49c44e1e8fac6652e064042b), mise à la taille, images réduites | Lisov1k | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `armes_heros/lance` — « Medieval Spear » (https://sketchfab.com/3d-models/f61070945153418fa11c4abae286b292), mise à la taille, images réduites | iedalton | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `armes_heros/marteau` — « War hammer » (https://sketchfab.com/3d-models/a93db43f956f440b840b5c93708f0281), mis à la taille, images réduites | Danila (danila_) | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
 Les textures de `matieres/` et de `boss_final/neant` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
