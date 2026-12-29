@@ -120,8 +120,14 @@ func _du_debut_a_la_fin(monde: Node3D) -> void:
 	_verifier(combat.sorcier.personnage.obtenir_pv() > 0, "il n'est pas encore mort")
 	await _attendre(float(_fiche["suspens_s"]) + float(_fiche["sphere_s"]) * 0.6)
 	_verifier(scene._sphere != null and _noir(scene) > 0.8, "la sphère noire est ouverte (%.2f m)" % _noir(scene))
-	await _attendre(float(_fiche["sphere_s"]) * 0.39)
-	_verifier(is_equal_approx(armure._plaques[0].get_shader_parameter("avale"), 1.0) and _noir(scene) < 0.05, "elle a tout avalé, et se referme (%.2f m)" % _noir(scene))
+	# Jusqu'à son éclat : chaque attente du jeu peut durer une image de plus.
+	var noir := _noir(scene)
+	for i in 120:
+		if scene._sphere.age >= 0.0:
+			break
+		noir = _noir(scene)
+		await process_frame
+	_verifier(is_equal_approx(armure._plaques[0].get_shader_parameter("avale"), 1.0) and noir < 0.05, "elle a tout avalé, et se referme (%.2f m)" % noir)
 	await _attendre(float(_fiche["eclat_s"]) * 0.5)
 	_verifier(combat.sorcier.personnage.obtenir_pv() == 0 and not combat.sorcier.visible, "il est mort, il ne reste rien")
 	await _attendre(float(_fiche["eclat_s"]) + 0.5)
@@ -210,13 +216,13 @@ func _les_eclats(monde: Node3D) -> void:
 	await _attendre(1.0)
 	var loin := 0.0
 	for i in eclats.multimesh.instance_count:
-		loin = maxf(loin, eclats.multimesh.get_instance_transform(i).origin.length())
+		loin = maxf(loin, eclats._place_de(i).origin.length())  # sans écran, un MultiMesh ne rend pas ses places
 	_verifier(loin > 1.5 and loin <= 3.05, "ils partent jusqu'où on l'a dit (%.1f m)" % loin)
 	eclats.avaler(Vector3(0.0, 5.0, 0.0), 1.0)
 	await _attendre(0.1)
 	var reste := 0.0
 	for i in eclats.multimesh.instance_count:
-		reste = maxf(reste, eclats.multimesh.get_instance_transform(i).basis.get_scale().length())
+		reste = maxf(reste, eclats._place_de(i).basis.get_scale().length())
 	_verifier(reste < 0.02, "la sphère n'en laisse aucun")
 	var brefs := EclatsElement.jaillir(monde, "neant", Vector3.ZERO, 3.0, 0.5)
 	await _attendre(0.7)

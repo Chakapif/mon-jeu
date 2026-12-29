@@ -19,6 +19,8 @@ var _mailles: Array[MeshInstance3D] = []      # ce qui casse
 var _plaques: Array[ShaderMaterial] = []
 var _teintes := {}                            # matière -> sa couleur d'avant
 var _depuis := PackedFloat32Array()
+# Sans écran (les tests), Godot ne sait pas figer une pose : tout se découpe dans celle de repos.
+var _au_repos := DisplayServer.get_name() == "headless"
 var _coeur := Vector3.ZERO                    # dans le repère du corps
 var _coupees: Array = []
 var _tache := -1
@@ -39,8 +41,7 @@ func preparer(corps: Skeleton3D, fiche: Dictionary, siennes: Array) -> void:
 		if combien == 0:
 			continue
 		_mailles.append(maille)
-		# Sans écran (les tests), Godot ne sait pas figer une pose : celle de repos suffit à découper.
-		var figee: Mesh = maille.mesh if DisplayServer.get_name() == "headless" else maille.bake_mesh_from_current_skeleton_pose()
+		var figee: Mesh = maille.mesh if _au_repos else maille.bake_mesh_from_current_skeleton_pose()
 		a_couper.append([figee.surface_get_arrays(0), combien])
 	_tache = WorkerThreadPool.add_task(_decouper.bind(a_couper, _regions(), _coeur), true, "armure du Sorcier")
 
@@ -148,7 +149,11 @@ func _montrer() -> void:
 
 
 func _pose(os: String) -> Vector3:
-	return _corps.get_bone_global_pose(_corps.find_bone(os)).origin
+	return _place_de_l_os(_corps.find_bone(os))
+
+
+func _place_de_l_os(os: int) -> Vector3:
+	return (_corps.get_bone_global_rest(os) if _au_repos else _corps.get_bone_global_pose(os)).origin
 
 
 # Pour chaque esprit, les os de sa part : [début, fin].
@@ -159,8 +164,8 @@ func _regions() -> Array:
 		for nom: String in _reglages["regions"][esprit]:
 			var os := _corps.find_bone(nom)
 			var suite := _corps.get_bone_children(os)
-			var debut := _corps.get_bone_global_pose(os).origin
-			os_siens.append([debut, _corps.get_bone_global_pose(suite[0]).origin if not suite.is_empty() else debut])
+			var debut := _place_de_l_os(os)
+			os_siens.append([debut, _place_de_l_os(suite[0]) if not suite.is_empty() else debut])
 		regions.append(os_siens)
 	return regions
 
