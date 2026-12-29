@@ -253,7 +253,7 @@ func _poser() -> void:
 	for cle in _trous.keys():
 		_combler(cle)
 	_appliquer()
-	if _a_refaire:
+	if _a_refaire and is_inside_tree():  # la carte a pu se fermer pendant le calcul
 		_a_refaire = false
 		_calculer()
 
