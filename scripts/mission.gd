@@ -1,0 +1,183 @@
+extends RefCounted
+## =============================================================================
+## mission.gd — Un ennemi qui vise autre chose que le héros : un coffre, une porte, un allié
+## =============================================================================
+##     Mission.donner(ennemi, cible)            # il y va et la frappe
+##     ennemi.marche.viser(autre_cible)         # il change d'avis
+## [param cible] : tout ce qui porte une CibleDeMission (cible_de_mission.gd).
+##
+## Posée sur l'ennemi comme une route de vague (ennemi.gd, « marche » : même rôle et
+## mêmes fonctions que marche_foule.gd). Il va à sa cible par la carte des chemins, enfonce
+## la porte qui l'arrête, et la frappe à sa cadence. Un coup du héros, ou le héros tout
+## près, le détourne ; il y revient ensuite. Cible détruite : la suivante, sinon le héros.
+## Un ennemi au coup lourd (infernal.gd, « lever_le_coup ») se met d'abord bien en face, et
+## une fois ses poings levés, rien ne le détourne.
+## Réglages : data/missions.json ; "repere_m" et "rancune_s" peuvent changer par ennemi.
+
+const Bulle := preload("res://scripts/bulle_monde.gd")
+const DONNEES := "res://scripts/bdd/data/missions.json"
+const MARGE := 0.3  # m de plus que sa portée : il ne s'arrête pas juste trop loin
+
+static var _lus := {}
+
+var cible: Node3D
+## Où aller quand la cible n'est plus là : Callable(ennemi) -> CibleDeMission ou null.
+var suivante := Callable()
+## Sa vitesse quand il poursuit le héros (m/s).
+var course := 0.0
+## Secondes passées sans se rapprocher de sa cible.
+var coince := 0.0
+## Ce qui l'écarte de ses voisins, en m/s (ennemi.gd) : rien, ils se traversent.
+var ecart := Vector3.ZERO
+var reglages: Dictionary
+
+var _ennemi: CharacterBody3D
+var _poursuit := false
+var _rancune := 0.0
+var _impact_dans := -1.0
+var _recharge := 0.0
+var _meilleur := INF
+
+
+static func donner(ennemi: CharacterBody3D, vers: Node3D, a_lui := {}) -> RefCounted:
+	var mission: RefCounted = (load("res://scripts/mission.gd") as GDScript).new()
+	mission._ennemi = ennemi
+	mission.cible = vers
+	mission.course = ennemi.vitesse
+	mission.reglages = _donnees().merged(a_lui, true)
+	ennemi.marche = mission
+	ennemi.distance_abandon = 0.0  # il ne rentre pas à son poste : il va où on l'envoie
+	return mission
+
+
+static func _donnees() -> Dictionary:
+	if _lus.is_empty():
+		_lus = JSON.parse_string(FileAccess.get_file_as_string(DONNEES))
+	return _lus
+
+
+func viser(autre: Node3D) -> void:
+	cible = autre
+	_laisser_le_coup()
+	_meilleur = INF
+	coince = 0.0
+
+
+# --- Ce que l'ennemi demande à sa route (ennemi.gd) ------------------------------------
+
+## Vrai s'il s'occupe de sa cible, faux s'il s'occupe du héros. [param heros] : null quand
+## il est mort ou hors d'atteinte. À appeler une fois par image.
+func doit_marcher(heros: Node3D, delta: float) -> bool:
+	_rancune = maxf(_rancune - delta, 0.0)
+	_recharge = maxf(_recharge - delta, 0.0)
+	if not tient(cible):
+		viser(suivante.call(_ennemi) if suivante.is_valid() else null)
+	if cible == null:
+		_poursuit = true
+		return false
+	if heros == null:
+		_poursuit = false
+	else:
+		var distance := Bulle.distance_a_plat(_ennemi.global_position, heros.global_position)
+		var pres := distance <= float(reglages["repere_m"])
+		_poursuit = pres or _rancune > 0.0 or _poursuit and distance <= float(reglages["lache_m"])
+	if _poursuit and not (_lourd() and _impact_dans >= 0.0):
+		_laisser_le_coup()
+		coince = 0.0
+		return false
+	_compter_l_arret(delta)
+	_frapper(delta)
+	return true
+
+
+func but() -> Vector3:
+	return cible.bord(_ennemi.global_position)
+
+
+func arrive() -> bool:
+	if cible.has_method("en_place"):  # un mur se frappe d'une place précise
+		return cible.en_place(_ennemi)
+	return Bulle.distance_a_plat(_ennemi.global_position, but()) <= float(_ennemi.portee_attaque) + MARGE \
+		and absf(but().y - _ennemi.global_position.y) < 2.0
+
+
+func regard() -> Vector3:
+	var vers := cible.global_position - _ennemi.global_position
+	vers.y = 0.0
+	return vers if vers.length() > 0.1 else Vector3.FORWARD
+
+
+func allure() -> float:
+	return course * float(reglages["part_d_allure"])
+
+
+func restant() -> float:
+	return Bulle.distance_a_plat(_ennemi.global_position, but())
+
+
+## Un coup reçu : il se retourne contre le héros, même de loin.
+func frappe() -> void:
+	_rancune = float(reglages["rancune_s"])
+
+
+## Le héros est mort : il reprend sa mission.
+func oublier() -> void:
+	_poursuit = false
+	_rancune = 0.0
+
+
+func en_poursuite() -> bool:
+	return _poursuit
+
+
+# --- Frapper ---------------------------------------------------------------------------
+
+## Vrai si on peut encore la frapper. Sans type : une cible retirée du jeu ne passerait pas.
+static func tient(vers) -> bool:
+	return is_instance_valid(vers) and vers.is_inside_tree() and vers.est_debout()
+
+
+# L'animation est jouée par l'ennemi, arrivé ; ici, la cadence et le coup.
+func _frapper(delta: float) -> void:
+	if not arrive():
+		_laisser_le_coup()
+		return
+	if _impact_dans >= 0.0:
+		_impact_dans -= delta
+		if _impact_dans < 0.0:
+			_porter_le_coup()
+	elif _recharge <= 0.0 and (not _lourd() or _ennemi.fait_face(regard())):
+		_recharge = float(_ennemi.cadence_attaque)
+		_impact_dans = float(_ennemi.delai_impact)
+		if _lourd():
+			_ennemi.lever_le_coup()
+		if cible.has_method("prevenir"):
+			cible.prevenir(_ennemi, _impact_dans)
+
+
+func _porter_le_coup() -> void:
+	if _lourd():
+		_ennemi.abattre_le_coup()
+	else:
+		_ennemi.coup_donne.emit()
+	# Celui de l'infernal se compte en part de vie du héros : contre un coffre, c'est "degats".
+	cible.recevoir(roundi(float(reglages["degats"]) * _ennemi.force) if reglages.has("degats") else int(_ennemi.degats), _ennemi)
+
+
+func _lourd() -> bool:
+	return _ennemi.has_method("lever_le_coup")
+
+
+func _laisser_le_coup() -> void:
+	if _impact_dans >= 0.0 and _lourd():
+		_ennemi.laisser_le_coup()
+	_impact_dans = -1.0
+
+
+func _compter_l_arret(delta: float) -> void:
+	var reste := restant()
+	if arrive() or reste < _meilleur - 1.0 or _ennemi._force_la_porte:  # elle finira par céder
+		_meilleur = reste
+		coince = 0.0
+	else:
+		coince += delta
