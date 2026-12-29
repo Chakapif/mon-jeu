@@ -3,6 +3,7 @@ extends SceneTree
 ## test_boss_final_feu.gd — La plateforme du Phénix (boss final) et son fantôme
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_feu.gd
+## Une partie seulement, après « -- » : --partie=gestes (ou piege, combats...).
 
 const SCENE := "res://scenes/boss_final/feu/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/feu/fantome.tscn"
@@ -10,7 +11,9 @@ const JOUEUR := "res://scenes/player.tscn"
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Pilote := preload("res://scripts/boss_final/feu/pilote_phenix.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 const LIEU := Vector3(0.0, 600.0, 0.0)
+const GRAINES := [11, 12, 13, 14, 15]
 
 var _monde: Node3D
 var _joueur: CharacterBody3D
@@ -19,6 +22,7 @@ var _echecs := 0
 var _punitions: Array = []   # [esprit, erreur, majeure]
 var _vaincu := 0
 var _autels: Array = []
+var _journal: Array = []     # ce que le combat écrit au journal de partie
 
 
 func _initialize() -> void:
@@ -43,16 +47,18 @@ func _lancer() -> void:
 	_joueur = load(JOUEUR).instantiate()
 	_joueur.position = Vector3(0.0, 1.0, 0.0)
 	_monde.add_child(_joueur)
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "boss feu" in ligne:
+			_journal.append(ligne))
 	await _images(30)
-	await _piege()
-	await _examens()
-	await _attaques()
-	await _lave()
-	await _vies()
-	await _rythme()
-	await _combats()
-	await _rend_tout()
-	await _fantome()
+	var seule := ""
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--partie="):
+			seule = argument.get_slice("=", 1)
+	for partie: Callable in [_piege, _examens, _attaques, _gestes, _parade, _il_recommence, _murs, _oiseaux, _a_terre, _oeuf_defendu,
+			_lave, _vies, _rythme, _combats, _rend_tout, _fantome]:
+		if seule == "" or partie.get_method() == "_" + seule:
+			await partie.call()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -80,9 +86,10 @@ func _ouvrir(calme := true, vie := 0) -> void:
 	_monde.add_child(_p)
 	if calme:
 		_p.fiche = _p.fiche.duplicate(true)
-		for reglage in _p.fiche["vies"]:
-			reglage["attaque_toutes_les_s"] = 100000.0
+		_p.fiche["phenix"]["repit_s"] = 100000.0
+		_p.fiche["piege"]["premiere_aile_s"] = 100000.0
 	_punitions = []
+	_journal = []
 	_vaincu = 0
 	_autels = []
 	_p.miniboss_vaincu.connect(func() -> void: _vaincu += 1)
@@ -91,8 +98,6 @@ func _ouvrir(calme := true, vie := 0) -> void:
 	_joueur.velocity = Vector3.ZERO
 	_p.vie = vie
 	_p.demarrer([_joueur], ["air", "eau"])
-	if calme:
-		_p._attaque_dans = 100000.0
 	_p.punitions.commencee.connect(func(_j: Node3D, esprit: String, erreur: String, majeure: bool) -> void:
 		print("    (punition %s/%s en %s, t = %.2f)" % [esprit, erreur, _joueur.global_position - LIEU, _p.lac.temps])
 		_punitions.append([esprit, erreur, majeure]))
@@ -113,6 +118,21 @@ func _boss() -> Node3D:
 	return _p.oiseaux[0].corps
 
 
+# Comme si son coup d'aile venait d'être paré : il vole bas, le temps du test.
+func _sonner() -> void:
+	_p._pare = true
+	_p._bas = 100000.0
+
+
+func _note(texte: String) -> bool:
+	return _journal.any(func(ligne: String) -> bool: return texte in ligne)
+
+
+# Un héros qui ne rate rien : aucune erreur ne lui coûte.
+func _proteger() -> void:
+	_p.punitions._etats[_joueur] = {"reste": 0.0, "protection": 100000.0}
+
+
 # Un carré de lave durcie autour de ce point, comme si le joueur l'avait fait.
 func _boucler(ici: Vector2, demi := 4.0) -> void:
 	_p.lac.fermer(_joueur, PackedVector2Array([ici + Vector2(-demi, -demi), ici + Vector2(demi, -demi),
@@ -121,6 +141,12 @@ func _boucler(ici: Vector2, demi := 4.0) -> void:
 
 func _a_plat(noeud: Node3D) -> Vector2:
 	return Vector2(noeud.position.x, noeud.position.z)
+
+
+# Où est l'oiseau, vu du joueur.
+func _vu_du_joueur() -> Vector2:
+	var ici: Vector3 = _p.to_local(_joueur.global_position)
+	return _a_plat(_boss()) - Vector2(ici.x, ici.z)
 
 
 func _poser(x: float, z: float) -> void:
@@ -136,18 +162,25 @@ func _piege() -> void:
 	_verifier(_p.etat == _p.Etat.VOL and _p.oiseaux.size() == 1, "vie 1 : un oiseau, en vol")
 	var avant := _pv()
 	_p.cible.subir_degats(100)
-	_verifier(avant - _pv() == 25, "en vol, les coups portent peu (%d sur 100)" % (avant - _pv()))
+	_verifier(avant - _pv() == 10, "en vol, les coups portent peu (%d sur 100)" % (avant - _pv()))
+	_verifier(_boss().position.y > 6.0, "il vole haut (%.1f m)" % _boss().position.y)
+	_boucler(_a_plat(_boss()))
+	await _images(2)
+	_verifier(_p.etat == _p.Etat.VOL and _note("il vole trop haut"), "tant qu'il n'est pas paré, une boucle sous lui ne prend rien")
+	_sonner()
+	_p.lac.iles.clear()
 	_boucler(_a_plat(_boss()) + Vector2(12.0, 0.0))
 	await _images(2)
 	_verifier(_p.etat == _p.Etat.VOL, "une boucle à côté ne le prend pas")
 	_boucler(_a_plat(_boss()))
 	await _images(2)
-	_verifier(_p.etat == _p.Etat.PIEGE and _boss().position.y < 1.0, "une boucle autour de lui le cloue au sol")
+	_verifier(_p.etat == _p.Etat.PIEGE and _boss().position.y < 1.0, "paré, une boucle autour de lui le cloue au sol")
 	avant = _pv()
 	_p.cible.subir_degats(100)
 	_verifier(avant - _pv() == 100, "au sol, les coups portent en entier")
 	# Il entre dans une île qui vient de durcir.
 	await _ouvrir()
+	_sonner()
 	_p.oiseaux[0].but = Vector2(0.0, 0.0)
 	_boss().position = Vector3(6.0, 4.0, 0.0)
 	_p.oiseaux[0].corps.position = Vector3(6.0, 4.0, 0.0)
@@ -159,6 +192,7 @@ func _piege() -> void:
 	await _ouvrir(true, 1)
 	await _images(5)
 	_verifier(_boss().sous_la_lave and not _p.cible.touchable, "vie 2 : sous la lave, on ne peut pas le frapper")
+	_sonner()
 	_boucler(_a_plat(_boss()))
 	await _images(2)
 	_verifier(_p.etat == _p.Etat.PIEGE and _p.cible.touchable, "la boucle au-dessus de sa lueur le coince")
@@ -169,6 +203,7 @@ func _piege() -> void:
 	_p.oiseaux[0].corps.position = Vector3(-15.0, 4.0, 0.0)
 	_p.oiseaux[1].corps.position = Vector3(10.0, 4.0, 0.0)
 	_p.oiseaux[2].corps.position = Vector3(0.0, 4.0, -15.0)
+	_sonner()
 	_boucler(Vector2(10.0, 0.0))
 	await _images(2)
 	_verifier(_punitions == [["eau", "mirage", false]] and _p.oiseaux.size() == 2 and _p.etat == _p.Etat.VOL,
@@ -183,12 +218,14 @@ func _examens() -> void:
 	await _ouvrir()
 	var seuil := ExamenDegats.seuil_pour(_p, 8.0)
 	_verifier(absf(_pv() - seuil) <= 1.0, "une vie vaut un examen (%d)" % _pv())
+	_sonner()
 	_boucler(_a_plat(_boss()))
 	_p.cible.subir_degats(10)
 	var avant := _pv()
 	var t := await _jusqu_a(func() -> bool: return _p.etat != _p.Etat.PIEGE, 10.0)
 	_verifier(absf(t - 8.0) < 0.2 and _p.etat == _p.Etat.VOL and _pv() == avant,
 		"raté : il s'envole après %.1f s, les coups restent" % t)
+	_sonner()
 	_boucler(_a_plat(_boss()))
 	_p.cible.subir_degats(1000000)
 	await _images(2)
@@ -196,6 +233,7 @@ func _examens() -> void:
 	t = await _jusqu_a(func() -> bool: return _p.etat != _p.Etat.OEUF, 10.0)
 	_verifier(absf(t - 8.0) < 0.2 and _p.vie == 0 and absf(float(_pv()) / seuil - 0.34) < 0.02,
 		"pas brisé en 8 s : il renaît avec un tiers de sa vie")
+	_sonner()
 	_boucler(_a_plat(_boss()))
 	_p.cible.subir_degats(1000000)
 	await _images(2)
@@ -210,6 +248,7 @@ func _examens() -> void:
 			_p.vie + 1, _p.etat, _pv(), _p.cible.personnage.obtenir_pv_max()])
 	_verifier(_p.lac.dalles.size() == 2, "il reste moins de dalles")
 	# Vie 2 : l'œuf dérive, une boucle l'arrête.
+	_sonner()
 	_boucler(_a_plat(_boss()))
 	_p.cible.subir_degats(1000000)
 	await _images(2)
@@ -225,11 +264,14 @@ func _examens() -> void:
 
 # Lance une attaque et rend les punitions reçues.
 func _subir(sorte: String, pendant: float, agir := Callable()) -> Array:
+	_p.attaques.tout_effacer()  # ce qui restait de la précédente
 	_p.punitions.tout_lever()
+	_p._brulures.clear()
+	OutilsJoueur.relever(_joueur)
 	_punitions.clear()
 	_joueur.get_node("StatsVitales").soigner(100000)
 	_poser(0.0, 21.0)
-	_p.attaques.lancer(sorte, _joueur, _boss() if sorte in ["traversee", "aile"] else null)
+	_p.attaques.lancer(sorte, _joueur, null if sorte in ["plumes", "vague"] else _boss())
 	if agir.is_valid():
 		await agir.call()
 	await _images(int(pendant * 60.0))
@@ -242,19 +284,26 @@ func _attaques() -> void:
 	var recues := await _subir("traversee", 4.0)
 	_verifier(recues.size() > 0 and recues[0] == ["eau", "traversee", false], "traversée, sans bouger : touché %s" % [recues])
 	_verifier(_p.attaques.murs.size() == 1, "elle laisse un mur de feu")
-	await _images(60 * 5)
-	_verifier(_p.attaques.murs.is_empty(), "qui s'éteint après 5 s")
+	await _images(60 * 12)
+	_verifier(_p.attaques.murs.is_empty(), "qui s'éteint après 12 s")
 	var cote := func() -> void:
 		await _images(120)  # 2 s : la bande est fixée
 		var a = _p.attaques.en_cours[0]
-		var loin: Vector2 = a.centre + a.direction.orthogonal() * 4.0
+		var loin: Vector2 = a.centre + a.direction.orthogonal() * (float(_p.fiche["attaques"]["traversee"]["largeur_m"]) / 2.0 + 1.0)
 		_poser(loin.x, loin.y)
-	_verifier((await _subir("traversee", 2.0, cote)).is_empty(), "un écart de 4 m l'évite")
+	_verifier((await _subir("traversee", 2.0, cote)).is_empty(), "sorti de la bande, rien")
 	await _images(60 * 5)
 	recues = await _subir("aile", 3.0)
 	_verifier(recues == [["air", "aile", false]], "coup d'aile sans bouclier : petite erreur du vent %s" % [recues])
 	await _ouvrir()
 	_p.attaques.lancer("aile", _joueur, _boss())
+	var aile = _p.attaques.en_cours[0]
+	var avant: Vector2 = _vu_du_joueur()
+	await _images(roundi((aile.restant - aile.verrou) * 60.0) - 2)
+	var apres: Vector2 = _vu_du_joueur()
+	_verifier(absf(avant.angle_to(apres)) > 0.6 and apres.length() < 17.0,
+		"avant de frapper, il tourne autour du joueur (%.0f degrés, à %.0f m)" % [
+			rad_to_deg(absf(avant.angle_to(apres))), apres.length()])
 	await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 4.0)
 	await _images(20)
 	_verifier(_joueur.global_position.y - LIEU.y > 2.0, "projeté en l'air (%.1f m)" % (_joueur.global_position.y - LIEU.y))
@@ -274,8 +323,6 @@ func _attaques() -> void:
 	print("  MESURE : %d %% de vie brûlés après 3 s, %d %% après 8 s" % [
 		100 - 100 * pv / stats.pv_max, 100 - 100 * stats.pv_courants / stats.pv_max])
 	_verifier(absf(1.0 - float(stats.pv_courants) / stats.pv_max - 0.25) < 0.03, "25 % brûlés en 5 s")
-	recues = await _subir("geyser", 3.0)
-	_verifier(recues == [["eau", "geyser", false]], "geyser, sans bouger : petite erreur de l'eau %s" % [recues])
 	recues = await _subir("vague", 8.0)
 	print("  MESURE : la vague sur un joueur immobile : %s" % [recues])
 	_verifier(recues.is_empty() or recues[0] == ["feu", "vague", true], "la vague brûle, sauf dans son passage")
@@ -288,6 +335,342 @@ func _attaques() -> void:
 			await physics_frame
 	_p.lac.changer_dalles([[0, 0, 30]])
 	_verifier((await _subir("vague", 0.1, passe)).is_empty(), "dans le passage, rien")
+
+
+# Attend que cette attaque (la première en cours) en soit là, puis rend la main.
+func _attendre_l_attaque(condition: Callable) -> void:
+	await _jusqu_a(func() -> bool: return not _p.attaques.en_cours.is_empty() and condition.call(_p.attaques.en_cours[0]), 8.0)
+
+
+# Saute juste avant que ça passe sous ses pieds, avec la vraie touche.
+func _sauter_a_temps() -> void:
+	await _attendre_l_attaque(func(a) -> bool: return _p.attaques.arrive_dans(a, _joueur) < 0.25)
+	Input.action_press("sauter")
+	await _images(3)
+	Input.action_release("sauter")
+
+
+# Dashe vers [param cap], dès que le rouge s'est fixé.
+func _dasher_a_temps(cap: Callable) -> void:
+	await _attendre_l_attaque(func(a) -> bool: return a.restant < 0.4)
+	_joueur.cap = cap.call(_p.attaques.en_cours[0])
+	_joueur.get_node("CombatJoueur")._recharges.clear()
+	_verifier(_joueur.get_node("CombatJoueur").lancer("dash"), "    (le dash part)")
+
+
+# Une attaque nouvelle à la fois : le bon geste l'évite, sans geste elle touche.
+func _gestes() -> void:
+	print("\n-- Un geste pour chaque attaque --")
+	await _ouvrir()
+	_p.lac.changer_dalles([[0, 0, 30]])
+	# Au ras du sol : sauter.
+	var recues := await _subir("vague_rase", 4.0)
+	_verifier(recues == [["feu", "vague_rase", true]], "vague rase, sans sauter : en feu %s" % [recues])
+	_journal.clear()
+	recues = await _subir("vague_rase", 2.0, _sauter_a_temps)
+	_verifier(recues.is_empty() and _note("vague rase sautée"), "un saut l'évite, et le journal le note %s" % [recues])
+	var au_dash := func() -> void:
+		await _attendre_l_attaque(func(a) -> bool: return _p.attaques.arrive_dans(a, _joueur) < 0.1)
+		_joueur.get_node("CombatJoueur")._recharges.clear()
+		_joueur.get_node("CombatJoueur").lancer("dash")
+	recues = await _subir("vague_rase", 2.0, au_dash)
+	_verifier(recues.size() == 1, "un dash ne passe pas à travers le ras du sol %s" % [recues])
+	# Il jaillit : dasher, puis sauter la vague de sa chute.
+	recues = await _subir("jaillit", 2.6)
+	_verifier(recues == [["eau", "geyser", false]], "il jaillit, sans bouger : petite erreur de l'eau %s" % [recues])
+	_journal.clear()
+	recues = await _subir("jaillit", 2.0, func() -> void:
+		await _dasher_a_temps(func(_a) -> float: return 0.5)
+		await _attendre_l_attaque(func(a) -> bool: return a.sorte == "vague_rase")
+		await _sauter_a_temps())
+	_verifier(recues.is_empty() and _note("jaillissement esquivé") and _note("vague rase sautée"),
+		"un dash puis un saut : rien %s" % [recues])
+	recues = await _subir("jaillit", 3.0, func() -> void: await _dasher_a_temps(func(_a) -> float: return 0.5))
+	_verifier(recues == [["feu", "vague_rase", true]], "un dash sans saut : la vague de sa chute brûle %s" % [recues])
+	# La traversée, au dash cette fois.
+	recues = await _subir("traversee", 1.5, func() -> void:
+		await _dasher_a_temps(func(a) -> float: return atan2(a.direction.orthogonal().x, a.direction.orthogonal().y)))
+	_verifier(recues.is_empty(), "un dash hors de la bande évite la traversée %s" % [recues])
+	_verifier(_p.attaques.murs.size() == 1, "elle a laissé son mur de feu")
+
+
+# Pas enfermé, il ne reprend pas au même point : il refait d'abord le début de son ouverture.
+func _il_recommence() -> void:
+	print("\n-- Pas enfermé : il refait le début de son ouverture --")
+	var reprend := int(ReglagesBossFinal.lire("feu")["phenix"]["reprend"])
+	for vie in 2:
+		await _ouvrir(false, vie)
+		_p.lac.changer_dalles([[0, 0, 30]])
+		_proteger()
+		var vues := []
+		_p.attaques.commencee.connect(func(quoi: String) -> void: vues.append(quoi))
+		await _jusqu_a(func() -> bool: return vues.count("aile") == 2, 90.0)
+		var ouverture: Array = _p.fiche["vies"][vie]["ouverture"]
+		var suite: Array = _p.fiche["vies"][vie]["enchainement"]
+		_verifier(vues == ouverture + suite + ouverture.slice(0, reprend) + suite,
+			"vie %d, coup d'aile non paré : %s" % [vie + 1, vues])
+
+
+# Paré, il vole bas : c'est là, et seulement là, qu'une boucle le prend.
+func _parade() -> void:
+	print("\n-- Trois attaques de suite, puis la parade --")
+	for vie in 2:
+		await _ouvrir(false, vie)
+		_p.lac.changer_dalles([[0, 0, 30]])
+		_proteger()
+		var vues := []
+		_p.attaques.commencee.connect(func(quoi: String) -> void: vues.append(quoi))
+		await _jusqu_a(func() -> bool: return vues.has("aile"), 60.0)
+		_verifier(vues.slice(-3) == Array(_p.fiche["vies"][vie]["enchainement"]), "vie %d : %s" % [vie + 1, vues])
+		_verifier(_p._bas <= 0.0 and _boss().position.y > 1.0, "avant la parade, il ne vole pas bas")
+		await _jusqu_a(func() -> bool: return _p.attaques.en_cours[0].restant < 0.5, 5.0)
+		_joueur.get_node("CombatJoueur")._recharges.clear()
+		_joueur.get_node("CombatJoueur").lancer("blocage")
+		await _jusqu_a(func() -> bool: return _p._bas > 0.0, 3.0)
+		_verifier(_p._bas > float(_p.fiche["phenix"]["desequilibre_s"]) - 1.0 and _note("il perd l'équilibre"), "vie %d : paré, il perd l'équilibre pendant %.0f s" % [vie + 1, _p._bas])
+		await _images(60)
+		_verifier(_boss().position.y < 2.0 and _p.attaques.en_cours.is_empty(), "il vole bas (%.1f m) et n'attaque plus" % _boss().position.y)
+		await _jusqu_a(func() -> bool: return _p._bas <= 0.0, 6.0)
+		_verifier(_p.etat == _p.Etat.VOL and _note("personne ne l'a enfermé"), "pas enfermé : il reprend son vol, et le journal le note")
+		await _images(60)
+		_boucler(_a_plat(_boss()))
+		await _images(2)
+		_verifier(_p.etat == _p.Etat.VOL, "et une boucle ne le prend plus")
+	# On choisit où il tombe : paré, il repart d'où il venait.
+	for cote: float in [-1.0, 1.0]:
+		await _ouvrir()
+		_p.lac.changer_dalles([[0, 0, 30]])
+		_poser(6.0 * cote, 0.0)
+		_p.oiseaux[0].corps.position = Vector3(6.0 * cote, 7.5, 12.0 * cote)
+		_p.attaques.lancer("aile", _joueur, _boss())
+		await _jusqu_a(func() -> bool: return _p.attaques.en_cours[0].restant < 0.5, 5.0)
+		var attendu: Vector2 = Vector2(6.0 * cote, 0.0) \
+			+ _vu_du_joueur().normalized() * float(_p.fiche["phenix"]["recul_pare_m"])
+		_joueur.get_node("CombatJoueur")._recharges.clear()
+		_joueur.get_node("CombatJoueur").lancer("blocage")
+		await _jusqu_a(func() -> bool: return _p._pare, 2.0)
+		await _images(60)
+		_verifier(_a_plat(_boss()).distance_to(attendu) < 2.0,
+			"paré, il repart d'où il venait : il tombe en %s" % _a_plat(_boss()).round())
+	# Pas paré : il ne s'arrête pas de voler, et recommence.
+	await _ouvrir(false)
+	_p.lac.changer_dalles([[0, 0, 30]])
+	_p._suite = ["aile"]
+	await _jusqu_a(func() -> bool: return _punitions.has(["air", "aile", false]), 8.0)
+	await _images(60 * 3)
+	_verifier(_p._bas <= 0.0 and not _p._pare, "coup d'aile pas paré : il ne descend pas")
+
+
+# La vie blanche : les faux en rouge, le vrai en jaune, dans un ordre tiré au sort.
+func _oiseaux() -> void:
+	print("\n-- Les trois oiseaux blancs --")
+	await _ouvrir(true, 2)
+	var ordres := {}
+	for n in 40:
+		var suite: Array = _p._enchainement()
+		ordres[suite] = true
+		if n == 0:
+			_verifier(suite.size() == 4 and suite.count("vrai") == 1 and suite.count("faux") == 2, "quatre attaques : %s" % [suite])
+	_verifier(ordres.size() == 3, "le vrai passe en premier, au milieu ou en dernier (%d ordres)" % ordres.size())
+	_p.lac.changer_dalles([[0, 0, 30]])
+	var faux: Node3D = _p.oiseaux[1].corps
+	_poser(0.0, 10.0)
+	_p.attaques.lancer("faux", _joueur, faux)
+	_verifier(not faux.a_un_reflet and _boss().a_un_reflet, "le reflet dit d'avance lequel est le vrai")
+	await _images(60 * 4)
+	_verifier(_punitions == [["eau", "mirage", false]] and _p.attaques.murs.is_empty(), "un faux, sans bouger : petite erreur, et pas de mur de feu %s" % [_punitions])
+	_p.punitions.tout_lever()
+	OutilsJoueur.relever(_joueur)
+	_punitions.clear()
+	_journal.clear()
+	_p.attaques.lancer("faux", _joueur, faux)
+	await _dasher_a_temps(func(a) -> float: return atan2(a.direction.orthogonal().x, a.direction.orthogonal().y))
+	await _images(90)
+	_verifier(_punitions.is_empty() and _note("faux oiseau esquivé"), "un dash l'évite %s" % [_punitions])
+	# Le vrai paré au milieu du tour : les faux finissent, puis il reste bas.
+	await _ouvrir(false, 2)
+	_p.lac.changer_dalles([[0, 0, 30]])
+	_p._suite = ["vrai", "faux"]
+	_p._ouverture = false
+	await _jusqu_a(func() -> bool: return not _p.attaques.en_cours.is_empty() and _p.attaques.en_cours[0].sorte == "aile" \
+		and _p.attaques.en_cours[0].restant < 0.5, 8.0)
+	_joueur.get_node("CombatJoueur")._recharges.clear()
+	_joueur.get_node("CombatJoueur").lancer("blocage")
+	await _jusqu_a(func() -> bool: return _p._pare, 2.0)
+	await _images(10)
+	_verifier(_p._pare and _p._bas <= 0.0 and _p.attaques.en_cours[0].sorte == "faux", "vrai paré en premier : le faux qui reste fonce quand même")
+	_boucler(_a_plat(_boss()))
+	await _images(2)
+	_verifier(_p.etat == _p.Etat.PIEGE, "mais le vrai est déjà bas : une boucle le prend")
+	# Jamais deux jaunes trop près : un faux passe devant.
+	await _ouvrir(true, 2)
+	_p._jaune_a = _p.lac.temps - 3.0
+	_p._suite = ["vrai", "faux"]
+	_p._attaquer()
+	_verifier(_p.attaques.en_cours[0].sorte == "faux" and _p._suite == ["vrai"], "3 s après un jaune, un rouge passe devant")
+
+
+# Cloué au sol, il fait tourner une aile en feu : la sauter, sans arrêter de frapper.
+func _a_terre() -> void:
+	print("\n-- Il se défend à terre --")
+	await _ouvrir()
+	_p.fiche["piege"]["premiere_aile_s"] = 0.5
+	_p.fiche["vies"][0]["aile_toutes_les_s"] = 2.5
+	_p.lac.changer_dalles([[0, 0, 30]])
+	_sonner()
+	_boucler(_a_plat(_boss()))
+	await _images(2)
+	var lui := _a_plat(_boss())
+	_poser(lui.x + 3.0, lui.y)
+	var tours := [0]
+	_p.attaques.commencee.connect(func(_quoi: String) -> void: tours[0] += 1)
+	await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 4.0)
+	_verifier(_punitions == [["eau", "aile_rase", false]], "l'aile en feu, sans sauter : petite erreur %s" % [_punitions])
+	await _ouvrir()
+	_p.fiche["piege"]["premiere_aile_s"] = 0.5
+	_p.fiche["vies"][0]["aile_toutes_les_s"] = 2.5
+	_p.lac.changer_dalles([[0, 0, 30]])
+	_sonner()
+	_boucler(_a_plat(_boss()))
+	await _images(2)
+	lui = _a_plat(_boss())
+	_poser(lui.x + 3.0, lui.y)
+	tours[0] = 0
+	_p.attaques.commencee.connect(func(_quoi: String) -> void: tours[0] += 1)
+	while _p.etat == _p.Etat.PIEGE:
+		if not _p.attaques.en_cours.is_empty() and _p.attaques.arrive_dans(_p.attaques.en_cours[0], _joueur) < 0.25:
+			Input.action_press("sauter")
+		else:
+			Input.action_release("sauter")
+		await physics_frame
+	Input.action_release("sauter")
+	_verifier(_punitions.is_empty() and tours[0] == 3 and _note("aile en feu sautée"),
+		"trois tours en 8 s, tous sautés : rien %s" % [_punitions])
+
+
+# Mètres jusqu'à la place la plus proche où faire une boucle, avec un mur au plus à
+# passer (un dash) ; INF s'il n'y en a pas. [param murs] : [[a, b], ...].
+func _place(ici: Vector2, murs: Array) -> float:
+	var pres := INF
+	for x in range(-24, 25, 2):
+		for y in range(-24, 25, 2):
+			var p := Vector2(x, y)
+			if p.distance_to(ici) >= pres or p.length() > 24.5:
+				continue
+			var a_passer := 0
+			var libre := true
+			for mur: Array in murs:
+				libre = libre and Geometry2D.get_closest_point_to_segment(p, mur[0], mur[1]).distance_to(p) > 4.6
+				a_passer += 1 if Geometry2D.segment_intersects_segment(ici, p, mur[0], mur[1]) != null else 0
+			if libre and a_passer <= 1:
+				pres = p.distance_to(ici)
+	return pres
+
+
+# L'oiseau orange découpe le lac : trois murs de feu, dans trois directions. La bande
+# suit le joueur jusqu'au dernier moment : c'est lui qui la place, puis qui choisit de
+# quel côté en sortir. Bien placé, il lui reste toujours de quoi faire une boucle.
+func _murs() -> void:
+	print("\n-- Les murs de feu --")
+	var des := RandomNumberGenerator.new()
+	des.seed = 3
+	var pire := 0.0
+	var angle := 90.0
+	for essai in 30:
+		await _ouvrir()
+		var ici := Vector2.from_angle(des.randf() * TAU) * 24.0 * sqrt(des.randf())
+		var murs: Array = []
+		var reste := INF
+		for n in 3:
+			_poser(ici.x, ici.y)
+			_p.oiseaux[0].corps.position = Vector3(des.randf_range(-15.0, 15.0), 7.5, des.randf_range(-15.0, 15.0))
+			_p.attaques.lancer("traversee", _joueur, _boss())
+			var a = _p.attaques.en_cours[0]
+			var dehors: Vector2 = a.direction.orthogonal() * (float(_p.fiche["attaques"]["traversee"]["largeur_m"]) / 2.0 + 1.0)
+			# Huit mètres de course avant que la bande se fixe, puis un dash d'un côté.
+			reste = INF
+			var choisi := []
+			for k in 9:
+				var la := ici + (Vector2.from_angle(k * PI / 4.0) * 8.0 if k < 8 else Vector2.ZERO)
+				for sortie: Vector2 in [la + dehors, la - dehors]:
+					if la.length() > 24.0 or sortie.length() > 25.0:
+						continue
+					var mur := [la - a.direction * 60.0, la + a.direction * 60.0]
+					var loin := _place(sortie, murs + [mur])
+					if loin < reste:
+						reste = loin
+						choisi = [sortie, mur]
+			a.visuel.queue_free()
+			_p.attaques.en_cours.clear()
+			if choisi.is_empty():
+				break
+			ici = choisi[0]
+			murs.append(choisi[1])
+			_p.attaques._bruler(choisi[1][0], choisi[1][1])
+		for n in murs.size():
+			for autre in n:
+				var u: Vector2 = (murs[n][1] - murs[n][0]).normalized()
+				angle = minf(angle, rad_to_deg(asin(clampf(absf(u.cross((murs[autre][1] - murs[autre][0]).normalized())), 0.0, 1.0))))
+		pire = maxf(pire, reste)
+	_verifier(angle >= 55.0, "trois murs, trois directions (%.0f° au moins entre deux)" % angle)
+	_verifier(pire <= 8.0, "trente essais : bien placé, il reste toujours de quoi faire une boucle, à %.0f m au plus" % pire)
+	# Pour de vrai, dans le combat.
+	await _ouvrir(false)
+	_p.lac.changer_dalles([[0, 0, 30]])
+	_proteger()
+	var t := await _jusqu_a(func() -> bool: return _p.attaques.murs.size() == 3, 30.0)
+	_verifier(_p.attaques.murs.size() == 3, "l'oiseau orange en laisse trois (%.0f s)" % t)
+	await _jusqu_a(func() -> bool: return _p.attaques.en_cours.any(func(a: Object) -> bool: return a.sorte == "aile"), 10.0)
+	_verifier(_p.attaques.murs.size() == 3, "et ils brûlent encore quand vient le coup d'aile")
+
+
+# L'œuf : rester entre les deux lignes de flammes, ou les traverser au dash.
+func _oeuf_defendu() -> void:
+	print("\n-- L'œuf défendu --")
+	await _ouvrir()
+	_p.lac.changer_dalles([[0, 0, 30]])
+	var pondre := func() -> Node3D:
+		_p.punitions.tout_lever()
+		_punitions.clear()
+		_joueur.get_node("StatsVitales").soigner(100000)
+		if _p.etat != _p.Etat.OEUF:
+			_sonner()
+			_boucler(_a_plat(_boss()))
+			_p.cible.subir_degats(1000000)
+			await _images(2)
+		_p._restant = 100.0
+		return _p.oeufs[0]
+	var oeuf: Node3D = await pondre.call()
+	var a_cote := func(angle: float) -> void:  # à 5 m, à cet angle devant une aiguille
+		var bout: Vector2 = oeuf.aiguille().rotated(-angle) * 5.0
+		_poser(oeuf.position.x + bout.x, oeuf.position.z + bout.y)
+	a_cote.call(0.0)
+	await _images(20)
+	_verifier(_punitions.is_empty(), "les flammes poussent d'abord sans brûler")
+	await _images(60)
+	a_cote.call(0.5)
+	await _images(45)
+	_verifier(_punitions == [["feu", "flammes", true]], "rattrapé par les flammes, sans bouger : en feu %s" % [_punitions])
+	await _images(60 * 6)
+	await pondre.call()
+	_p.attaques._dashs.clear()
+	_journal.clear()
+	a_cote.call(0.45)
+	# Il se tourne face aux flammes, et dashe au travers.
+	var bout: Vector2 = oeuf.aiguille()
+	_joueur.cap = atan2(-bout.orthogonal().x, -bout.orthogonal().y)
+	if Vector2(sin(_joueur.cap), cos(_joueur.cap)).dot(bout.rotated(-0.45) - bout) > 0.0:
+		_joueur.cap += PI
+	_joueur.get_node("CombatJoueur")._recharges.clear()
+	_joueur.get_node("CombatJoueur").lancer("dash")
+	await _images(40)
+	_verifier(_punitions.is_empty() and _note("traversées au dash"), "un dash les traverse %s" % [_punitions])
+	# Entre les deux, en tournant avec elles.
+	await pondre.call()
+	for i in 60 * 4:
+		a_cote.call(PI / 2.0)
+		await physics_frame
+	_verifier(_punitions.is_empty(), "entre les deux, rien ne brûle")
 
 
 func _lave() -> void:
@@ -315,6 +698,7 @@ func _vies() -> void:
 		_p.oiseaux[0].corps.position = Vector3(-15.0, 4.0, 0.0)
 		for n in range(1, _p.oiseaux.size()):
 			_p.oiseaux[n].corps.position = Vector3(12.0, 4.0, 10.0 * n - 15.0)
+		_sonner()
 		_boucler(Vector2(-15.0, 0.0))
 		_p.cible.subir_degats(1000000)
 		await _images(2)
@@ -343,16 +727,24 @@ func _vies() -> void:
 	_verifier(_autels == ["feu"], "touché : le feu est acquis")
 
 
+# Une seule chose à la fois, et jamais deux jaunes à moins de 5 s.
 func _rythme() -> void:
 	print("\n-- Le rythme --")
 	for vie in 3:
 		await _ouvrir(false, vie)
+		_p.lac.changer_dalles([[0, 0, 30]])
+		_proteger()  # mais il ne pare pas
 		var sortes := {}
 		var jaunes: Array = []
 		var connues := []
+		var ensemble := 0
+		var vide := 0.0
+		var vide_max := 0.0
 		for i in 60 * 40:
 			await physics_frame
-			_joueur.get_node("StatsVitales").soigner(100000)
+			ensemble = maxi(ensemble, _p.attaques.en_cours.size())
+			vide = vide + 1.0 / 60.0 if _p.attaques.en_cours.is_empty() else 0.0
+			vide_max = maxf(vide_max, vide)
 			for a in _p.attaques.en_cours:
 				if not a in connues:
 					connues.append(a)
@@ -362,20 +754,34 @@ func _rythme() -> void:
 		var ecart := INF
 		for n in range(1, jaunes.size()):
 			ecart = minf(ecart, jaunes[n] - jaunes[n - 1])
-		print("  MESURE vie %d, 40 s passif : attaques %s, %d punitions" % [vie + 1, sortes, _punitions.size()])
-		_verifier(connues.size() >= 4 and ecart >= 5.0, "vie %d : elle attaque, jamais deux jaunes à moins de 5 s" % (vie + 1))
+		print("  MESURE vie %d, 40 s sans parer : %s, une toutes les %.1f s, jaunes à %.1f s au moins" % [
+			vie + 1, sortes, 40.0 / connues.size(), ecart])
+		_verifier(ensemble == 1, "vie %d : une seule attaque à la fois" % (vie + 1))
+		_verifier(vide_max <= 2.5, "vie %d : jamais plus de 2,5 s sans rien (%.1f)" % [vie + 1, vide_max])
+		_verifier(connues.size() >= 12 and ecart >= 5.0, "vie %d : jamais deux jaunes à moins de 5 s" % (vie + 1))
 
 
-# Un joueur appliqué, à l'arc, joue avec les touches du début à l'autel.
+# Un joueur appliqué, à l'arc, joue avec les touches du début à l'autel. Comme dans le
+# combat final : équipement complet violet, et les cadeaux de l'air et de l'eau.
 func _combats() -> void:
 	print("\n-- Des combats entiers, au pilote --")
-	var personnage: Personnage = root.get_node("Joueur").personnage
+	var joueur := root.get_node("Joueur")
+	var personnage: Personnage = joueur.personnage
 	personnage.gagner_niveaux(60 - personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
-	var arc := Butin.cle("arc", ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), personnage.obtenir_niveau())
-	personnage.equipement.equiper_objet("arme", arc)
+	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
+	var arc := Butin.cle("arc", rarete, 60)
+	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
+			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
+		joueur.inventaire.ajouter(Butin.cle(id, rarete, 60), 1)
+		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), Butin.cle(id, rarete, 60))
+	var bonus := Bonus.new()
+	_monde.add_child(bonus)
+	bonus.suivre([_joueur])
+	bonus.donner("air")
+	bonus.donner("eau")
 	var force := personnage.bonus_de_degats()
 	var durees := []
-	for graine in [11, 12, 13]:
+	for graine: int in GRAINES:
 		seed(graine)
 		personnage.restaurer_tout()
 		_joueur.get_node("CombatJoueur")._recharges.clear()
@@ -400,8 +806,11 @@ func _combats() -> void:
 		_verifier(_autels == ["feu"], "combat %d : gagné en %.0f s, piégé %d fois, vie %d %%, erreurs %s" % [graine, duree,
 			pieges[0], 100 * personnage.obtenir_pv() / personnage.obtenir_pv_max(),
 			_punitions.map(func(e: Array) -> String: return e[1])])
-	print("  MESURE : %.0f s en moyenne" % (durees.reduce(func(a: float, b: float) -> float: return a + b) / durees.size()))
+	var moyenne: float = durees.reduce(func(a: float, b: float) -> float: return a + b) / durees.size()
+	print("  MESURE : %.0f s en moyenne, de %.0f à %.0f" % [moyenne, durees.min(), durees.max()])
+	_verifier(absf(moyenne - 120.0) <= 10.0, "deux minutes, à 10 s près")
 	_verifier(durees.max() <= 180.0, "toujours moins de 3 minutes, le temps d'un passage")
+	bonus.free()
 	personnage.equipement.equiper_objet("arme", "epee")
 
 
