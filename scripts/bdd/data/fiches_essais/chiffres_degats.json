@@ -26,11 +26,6 @@
 			"nom": "Très gros coup, à partir de cette part de sa vie",
 			"fichier": "scripts/bdd/data/chiffres_degats.json",
 			"cle": "gros_coup_part"
-		},
-		{
-			"nom": "Coup qui tue : écrire toute sa force",
-			"fichier": "scripts/bdd/data/chiffres_degats.json",
-			"cle": "coup_mortel_entier"
 		}
 	],
 	"etat": "pris dans le jeu",
