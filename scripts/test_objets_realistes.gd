@@ -201,7 +201,7 @@ func _tester_les_etals() -> void:
 		var mannequin: Node3D = current_scene.get_node("Essais/MaitreDArmes/" + cote)
 		var forme: CylinderShape3D = mannequin.get_node("Forme").shape
 		var boite := _boite(mannequin.get_node("Modele"))
-		_verifier(_vient_de(mannequin.get_node("Modele"), "mannequin") and forme.height == 1.9 and forme.radius == 0.4,
+		_verifier(_vient_de(mannequin.get_node("Modele"), "mannequin") and is_equal_approx(forme.height, 1.9) and is_equal_approx(forme.radius, 0.4),
 			"%s de Roland : en paille, même collision" % cote)
 		_verifier(absf(boite.end.y - mannequin.global_position.y - 1.84) < 0.1, "%s : la taille de l'ancien (%.2f m)" % [cote, boite.end.y - mannequin.global_position.y])
 	var marche: Node3D = current_scene.find_child("EtalPotions", true, false).get_parent()
