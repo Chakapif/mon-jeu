@@ -31,6 +31,7 @@ var herbe: MultiMeshInstance3D
 var _matiere_herbe: ShaderMaterial
 var _etendue := AABB()  # du relief, en mètres
 var _marques: Array[Dictionary] = []  # {place: Vector4, reste: secondes}
+var _habilles: Array[MeshInstance3D] = []  # le sol et l'eau, à qui on a donné une matière
 
 
 func _ready() -> void:
@@ -53,6 +54,15 @@ func _ready() -> void:
 		_habiller_l_eau(terrain.get_node("Eau"), monde_de_donnees)
 	add_to_group(GROUPE)
 	set_process(true)
+
+
+# La carte s'en va : chacun rend sa matière d'abord. Libérée en même temps que le maillage
+# qui s'en sert, elle laisse une erreur dans le journal de Godot.
+func _exit_tree() -> void:
+	for maillage in _habilles:
+		if is_instance_valid(maillage):
+			maillage.material_override = null
+	_habilles.clear()
 
 
 ## Couche l'herbe dans ce cercle (m) pendant [param duree] secondes : on y lit
@@ -113,6 +123,7 @@ func _matiere(shader: Shader, r: Dictionary) -> ShaderMaterial:
 # La carte d'essai : un seul maillage, une grille carrée, et le masque fait pour elle.
 func _lire_la_carte(sol: MeshInstance3D, matiere_sol: ShaderMaterial) -> void:
 	sol.material_override = matiere_sol
+	_habilles.append(sol)
 	# Aucune pente n'est assez raide pour faire de l'ombre : le sol n'en calcule pas.
 	sol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var points: PackedVector3Array = sol.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -189,6 +200,7 @@ func _habiller_l_eau(eau: MeshInstance3D, par_couleur: bool) -> void:
 	for nom: String in ["hauteurs", "zone_relief"]:
 		matiere.set_shader_parameter(nom, _matiere_herbe.get_shader_parameter(nom))
 	eau.material_override = matiere
+	_habilles.append(eau)
 
 
 func _semer() -> void:
