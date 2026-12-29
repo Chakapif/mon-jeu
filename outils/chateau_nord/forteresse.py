@@ -19,6 +19,7 @@ from tours import *
 from cour import *
 from dome import *
 from etals import *
+from sol import *
 
 ASSETS = os.path.abspath(os.path.join(ICI, "../../assets/chateau_nord"))
 SCENE = os.path.abspath(os.path.join(ICI, "../../scenes/chateau_nord.tscn"))
@@ -44,6 +45,8 @@ PIECES = {
 	"mannequin": mannequin,
 	"paves": paves,
 	"tour_du_dome": tour_du_dome,
+	"charrette": charrette,
+	"paille": paille,
 }
 
 DROIT, DEMI_TOUR = "1, 0, 0, 0, 1, 0, 0, 0, 1", "-1, 0, 0, 0, 1, 0, 0, 0, -1"

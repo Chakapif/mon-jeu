@@ -25,7 +25,7 @@ const ESCALIERS := {
 ## Ce qu'on rejoint à pied depuis chaque porte (x, z), et la distance d'arrivée (m).
 const LIEUX := {
 	"l'armurier": Vector2(84, -15), "la marchande d'armes": Vector2(77, -15), "Gaspard": Vector2(65, -6),
-	"le coffre": Vector2(85, -24), "le puits": Vector2(70, -20), "la forge": Vector2(86, 19),
+	"le coffre": Vector2(85, -24), "le puits": Vector2(70, -20), "la forge": Vector2(80, 19),
 	"l'arène": Vector2(106, -17), "la porte de la grande tour": Vector2(95.5, 0), "la tour de guet": Vector2(70, 22),
 }
 const PRES := 3.0
