@@ -1,7 +1,6 @@
 shader_type spatial;
 // Un corps d'énergie pure : le bord brille, des filets de foudre courent dessus.
-// Une seule couleur pour une moitié ou un gardien ; entier, l'Élémentaire porte les
-// deux charges : la seconde a ses propres filets, qui descendent.
+// L'Élémentaire porte les deux charges : la seconde a ses propres filets, qui descendent.
 render_mode unshaded, cull_back, shadows_disabled;
 
 uniform vec3 teinte : source_color = vec3(0.8, 0.9, 1.0);
@@ -9,6 +8,10 @@ uniform vec3 seconde : source_color = vec3(0.8, 0.9, 1.0);
 uniform float force = 1.6;
 // 1 : plein d'énergie ; 0 : vidé dans le sol.
 uniform float energie : hint_range(0.0, 1.0) = 1.0;
+
+// Tout près de la caméra, le corps s'efface en pointillé : il ne bouche plus la vue quand
+// un morceau arrive dans le dos du joueur. [invisible, entier], en mètres.
+uniform vec2 efface_m = vec2(2.0, 4.0);
 
 varying vec3 monde;
 
@@ -35,6 +38,10 @@ float filet(vec2 place, float vitesse) {
 }
 
 void fragment() {
+	float grain = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	if (smoothstep(efface_m.x, efface_m.y, length(VERTEX)) <= grain) {
+		discard;
+	}
 	float bord = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 1.6);
 	vec2 place = vec2(monde.x + monde.z, monde.y) * 1.7;
 	float un = filet(place, 1.6) * energie;
