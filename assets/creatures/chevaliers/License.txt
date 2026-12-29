@@ -1,0 +1,11 @@
+Le chevalier maudit et la statue du cavalier (carte d’essai)
+
+1. chevalier-maudit.glb : « Strong Knight », par DJMaesen.
+Licence Creative Commons Attribution 4.0 (CC-BY 4.0, https://creativecommons.org/licenses/by/4.0/), contrôlée le 29/12/2026 par l’API publique de Sketchfab. Copie prise dans Objaverse (Allen Institute for AI).
+https://sketchfab.com/3d-models/9d912e0fedb44b619fbd2a083bbf174f
+Crédit obligatoire, aussi dans le jeu distribué. Modèle modifié : images allégées, matières converties en vrai métal, étoffe teinte en rouge sombre, poings fermés, marteau passé du dos à la main, gestes de KayKit (CC0) recopiés sur ses os, pieds posés au sol, trois matières réunies en une, os des doigts retirés, version simple ajoutée pour le lointain.
+
+2. statue-cavalier.glb : « 1964.88 Armor for Man and Horse », par le Cleveland Museum of Art.
+Licence CC0 (domaine public), contrôlée le 29/12/2026 par l’API publique de Sketchfab. Copie prise dans Objaverse (Allen Institute for AI).
+https://sketchfab.com/3d-models/faca2ad557f64809b598c3a646a8804f
+Modèle modifié : allégé à 16 000 triangles, version simple ajoutée pour le lointain.
