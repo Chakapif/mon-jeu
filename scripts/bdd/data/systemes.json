@@ -60,6 +60,7 @@
 	"matieres_sobres": false,
 	"dome_magique": false,
 	"tours_du_dome": false,
+	"tours_du_nord": false,
 	"coffres_des_tours": false,
 	"tour_ouverte": false,
 	"une_seule_fenetre": false,
