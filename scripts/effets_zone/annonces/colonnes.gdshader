@@ -20,7 +20,7 @@ void vertex() {
 	vec4 t = INSTANCE_CUSTOM;
 	float w = travail_a(t.y);
 	float jaillit = age >= 0.0 ? 1.0 + 0.9 * smoothstep(0.0, 0.12, age) : 1.0;
-	force = smoothstep(0.35 * t.x, 0.35 * t.x + 0.3, w) * step(mix(depart_m, portee, t.y), bout_m);
+	force = dans_la_limite(MODEL_MATRIX[3].xyz) * smoothstep(0.35 * t.x, 0.35 * t.x + 0.3, w) * step(mix(depart_m, portee, t.y), bout_m);
 	sort = t.z;
 	vec3 haut = normalize(MODEL_MATRIX[1].xyz);
 	vec3 droite = normalize(cross(haut, INV_VIEW_MATRIX[2].xyz) + vec3(0.0001));

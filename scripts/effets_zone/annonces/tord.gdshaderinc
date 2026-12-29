@@ -9,11 +9,15 @@ uniform vec3 fond : source_color = vec3(0.01);
 uniform float creuse_m = 3.0;  // profondeur de l'entonnoir juste avant le coup
 
 varying vec2 place;
+varying vec2 au_bord;  // sol_brise.gd, nappe_entiere()
 varying float haut;
 varying vec3 oeil;   // la caméra, dans le repère de la zone
+varying vec3 monde;
 
 void vertex() {
+	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	place = VERTEX.xz;
+	au_bord = UV2;
 	haut = VERTEX.y;
 	oeil = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
@@ -50,7 +54,12 @@ void fragment() {
 	float pixel = max(length(dFdx(place)), length(dFdy(place)));
 	float dedans;
 	float le_long;
-	mesurer(place, dedans, le_long);
+	mesurer_ou(place, au_bord, dedans, le_long);
+	float avant = avant_la_limite(monde);
+	if (avant < 0.0) {
+		discard;
+	}
+	longer_la_limite(place, avant, dedans, le_long);
 	// Le sol se creuse : le regard descend jusqu'à la pente, et tout se lit là où il touche.
 	float profond_de = smoothstep(0.12, 1.0, part) * tient();
 	vec3 sur = vec3(place.x, haut, place.y);

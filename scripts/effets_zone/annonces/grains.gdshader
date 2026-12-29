@@ -27,7 +27,7 @@ void vertex() {
 	vec3 ici = MODEL_MATRIX[3].xyz + dalle * ou(u, t);
 	vec3 vers = (VIEW_MATRIX * vec4(dalle * (ou(u + 0.02, t) - ou(u, t)), 0.0)).xyz;
 	vec2 sens = length(vers.xy) > 0.0001 ? normalize(vers.xy) : vec2(0.0, 1.0);
-	vec2 coin = (UV * 2.0 - 1.0) * taille_m * mix(0.45, 1.0, t.w) * vec2(1.0, etire);
+	vec2 coin = (UV * 2.0 - 1.0) * taille_m * mix(0.45, 1.0, t.w) * vec2(1.0, etire) * dans_la_limite(MODEL_MATRIX[3].xyz);
 	vif = smoothstep(0.0, 0.1, u) * smoothstep(0.0, 0.35, 1.0 - u) * smoothstep(t.y * 0.5, t.y * 0.5 + 0.15, part) * step(mix(depart_m, portee, t.y), bout_m) * mix(1.0, 0.6 + 0.4 * sin(TIME * 9.0 + t.z * 60.0), brille) * tient();
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], vec4(ici, 1.0));
 	VERTEX = vec3(vec2(sens.y, -sens.x) * coin.x + sens * coin.y, 0.0);

@@ -3,6 +3,7 @@
 // tirage, hauteur en mètres. CUSTOM0 : milieu de la face, tirage de la face (roche.gd).
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx, shadows_disabled, fog_disabled;
+#include "annonces/limite.gdshaderinc"
 
 uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec3 couleur : source_color = vec3(1.0, 0.16, 0.12);
@@ -51,6 +52,7 @@ void vertex() {
 	coin = vec3(coin.x * cos(a) - coin.y * sin(a), coin.x * sin(a) + coin.y * cos(a), coin.z);
 	VERTEX = centre + coin * (1.0 - parti * parti) + (loin * chute * mix(0.4, 1.8, fract(seule * 13.7)) - vec3(0.0, 4.9 * chute * chute, 0.0)) / max(h, 0.1);
 	VERTEX.y -= (1.0 - sortie) * 1.02;
+	VERTEX *= dans_la_limite(MODEL_MATRIX[3].xyz);
 	monte = VERTEX.y * h;
 	feu = exp(-max(t, 0.0) * 5.0) * step(0.0, age);
 	face = seule;

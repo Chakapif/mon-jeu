@@ -5,6 +5,7 @@
 // où le coup le jette ou, s'il tourne, ce qui le sépare du milieu, en mètres.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_disabled, shadows_disabled, fog_disabled;
+#include "annonces/limite.gdshaderinc"
 
 uniform vec3 magie : source_color = vec3(0.4, 0.2, 1.0);
 uniform vec3 pierre : source_color = vec3(0.3, 0.29, 0.36);
@@ -33,7 +34,7 @@ void vertex() {
 	float b = fract(a * 7.31);
 	float c = fract(a * 29.3);
 	vec2 sens = INSTANCE_CUSTOM.zw;
-	float grand = taille_m * mix(0.3, 1.0, c * c);
+	float grand = taille_m * mix(0.3, 1.0, c * c) * dans_la_limite(MODEL_MATRIX[3].xyz);
 	float leve = smoothstep(0.03 + 0.35 * a, 0.35 + 0.6 * a, part);
 	float t = max(age - INSTANCE_CUSTOM.x * onde_s, 0.0) * step(0.0, age);
 	float angle = leve * (0.4 + 1.6 * b) + sin(TIME * 31.0 + a * 50.0) * 0.03 * part;

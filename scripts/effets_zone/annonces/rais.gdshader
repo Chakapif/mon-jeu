@@ -12,8 +12,10 @@ uniform float rais_couvre = 0.85;  // 0 : de la lumière pure, perdue sur un sol
 varying vec2 lu;     // le long du bord, et hauteur de 0 à 1
 varying vec2 place;
 varying float devant;
+varying vec3 monde;
 
 void vertex() {
+	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	place = VERTEX.xz;
 	lu = vec2(UV2.x, UV.y);
 	vec2 regard = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xz - origine;
@@ -22,9 +24,12 @@ void vertex() {
 }
 
 void fragment() {
+	if (avant_la_limite(monde) < 0.0) {
+		discard;
+	}
 	float dedans;
 	float le_long;
-	mesurer(place, dedans, le_long);
+	mesurer_ou(place, vec2(0.0, lu.x), dedans, le_long);
 	float large = textureLod(bruit, vec2(lu.x * 0.10 + TIME * 0.012, 0.21), 1.0).r;
 	float fin = textureLod(bruit, vec2(lu.x * 0.31 - TIME * 0.02, 0.63), 0.5).b;
 	float rai = smoothstep(0.35, 0.75, large) * (0.35 + 0.9 * smoothstep(0.3, 0.75, fin));

@@ -25,7 +25,7 @@ void vertex() {
 	float angle = libre * penche * mix(0.25, 1.0, c) + secousse * 0.05;
 	float co = cos(angle);
 	float si = sin(angle);
-	vec3 v = (VERTEX - centre) * 0.96;
+	vec3 v = (VERTEX - centre) * 0.96 * dans_la_limite((MODEL_MATRIX * vec4(centre, 1.0)).xyz);
 	v = v * co + cross(axe, v) * si + axe * dot(axe, v) * (1.0 - co);
 	VERTEX = centre + v;
 	// Endormi, il reste caché dans la dalle.

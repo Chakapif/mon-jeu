@@ -3,6 +3,7 @@
 // fort jusqu'au coup, d'abord près de celui qui frappe. Tout est dans le repère de la dalle.
 
 #include "relief.gdshaderinc"
+#include "limite.gdshaderinc"
 
 const float RETOMBE_S = 0.4;  // après le coup, si le sol a tenu
 
@@ -10,6 +11,7 @@ uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec4 bords[48];      // un plan par bord : normale (x, z), distance, n° de zone
 uniform vec2 longs[48];      // le long de ce bord : son début, et ce qui le précède
 uniform int nombre = 0;
+uniform bool par_morceaux = false;  // le bord est irrégulier : le maillage le mesure (UV2)
 uniform float tour_m = 10.0; // longueur du contour
 uniform vec2 origine;        // d'où vient le coup
 uniform float depart_m = 0.0;    // de là au point le plus proche de la zone
@@ -43,6 +45,24 @@ void mesurer(vec2 p, out float dedans, out float le_long) {
 			}
 			ici = 1e6;
 		}
+	}
+}
+
+// Pareil, pour un maillage du sol : ses morceaux donnés tels quels portent la mesure.
+void mesurer_ou(vec2 p, vec2 portee_par_le_sol, out float dedans, out float le_long) {
+	if (par_morceaux) {
+		dedans = portee_par_le_sol.x;
+		le_long = portee_par_le_sol.y;
+	} else {
+		mesurer(p, dedans, le_long);
+	}
+}
+
+// Et le bord de l'arène, s'il passe avant.
+void longer_la_limite(vec2 p, float avant, inout float dedans, inout float le_long) {
+	if (avant < dedans) {
+		dedans = avant;
+		le_long = p.x * 0.8 + p.y * 0.6;
 	}
 }
 

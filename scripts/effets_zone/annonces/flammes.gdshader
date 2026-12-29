@@ -11,17 +11,22 @@ uniform float flammes_m = 0.6;
 
 varying vec2 lu;     // le long du bord, et hauteur de 0 à 1
 varying vec2 place;
+varying vec3 monde;
 
 void vertex() {
+	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	place = VERTEX.xz;
 	lu = vec2(UV2.x, UV.y);
 	VERTEX.y += sol_a(place) + UV.y * flammes_m;
 }
 
 void fragment() {
+	if (avant_la_limite(monde) < 0.0) {
+		discard;
+	}
 	float dedans;
 	float le_long;
-	mesurer(place, dedans, le_long);
+	mesurer_ou(place, vec2(0.0, lu.x), dedans, le_long);
 	float la = smoothstep(0.0, 0.06, part) * tient();
 	// Chaque langue a sa hauteur, change lentement, et se penche un peu en montant.
 	float penche = lu.y * 0.18 * sin(TIME * 2.3 + lu.x * 0.9);
