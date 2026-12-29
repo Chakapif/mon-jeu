@@ -6,7 +6,7 @@
 	"allure_des_clips_m_s": {"marche": 1.6, "course": 7.0},
 	"sauvetage": {
 		"lieu": [-47.0, 0.0, -26.0],
-		"gardiens": ["squelette_guerrier", "squelette_guerrier", "squelette_eclaireur"],
+		"gardiens": ["squelette_guerrier", "squelette_guerrier", "squelette_bretteur"],
 		"rayon_m": 2.6
 	},
 	"suit": {
