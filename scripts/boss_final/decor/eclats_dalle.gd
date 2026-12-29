@@ -6,7 +6,6 @@ extends Node3D
 ## bas du monde. Un corps très lourd qui se pose sur un îlot en fait partir aussi, d'en dessous.
 ## Réglages : « sol » dans decor.json.
 
-const RocheTaillee := preload("res://scripts/boss_final/decor/roche_taillee.gd")
 const PAR_MORCEAU := 6
 const LOURD := 0.6        # la vitesse qu'un corps donne à l'îlot, en m/s : à partir de là, il en casse
 const AUTOUR_M := 5.0
@@ -19,10 +18,13 @@ var _tour := 0
 func _init(dalle: Node3D, reglages: Dictionary) -> void:
 	_dalle = dalle
 	name = "Eclats"
-	var pierre := RocheTaillee.matiere(Color(str(reglages["couleur_roche"])).lightened(0.12))
-	for i in 3:  # trois chutes peuvent se suivre de près : à chacune sa forme d'éclat
-		var caillou := RocheTaillee.maille(11 + i, 0.24)
-		caillou.surface_set_material(0, pierre)
+	var pierre := StandardMaterial3D.new()
+	pierre.albedo_color = Color(str(reglages["couleur_roche"])).lightened(0.12)
+	pierre.roughness = 1.0
+	var caillou := PrismMesh.new()
+	caillou.size = Vector3(0.22, 0.3, 0.14)
+	caillou.material = pierre
+	for i in 3:  # trois chutes peuvent se suivre de près
 		var gerbe := CPUParticles3D.new()
 		gerbe.emitting = false
 		gerbe.one_shot = true
