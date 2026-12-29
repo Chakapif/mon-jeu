@@ -196,6 +196,15 @@ func _elle_se_secoue() -> void:
 	var vol: Node3D = _joueur.get_node("VolPlane")
 	_verifier(vol.actif() and _perso.obtenir_pv() < _perso.obtenir_pv_max(), "qui ne tient rien est jeté en l'air, et blessé")
 	vol.arreter("test")
+	# Sous la bulle, elle ne peut rien contre lui.
+	_joueur.global_position = _bete.point_du_corps(Vector3(0.0, 5.0, 0.0))
+	_joueur.velocity = Vector3.ZERO
+	_perso.restaurer_tout()
+	_joueur.get_node("CombatJoueur").pouvoirs._bulle = 1.0
+	_perso.protege = true
+	_bete.jeter(_joueur)
+	_verifier(not vol.actif() and _perso.obtenir_pv() == _perso.obtenir_pv_max(), "sous la bulle, il n'est ni jeté, ni blessé")
+	_joueur.get_node("CombatJoueur").pouvoirs._baisser_la_bulle()
 	# Cette fois il tient bon.
 	Commandes.executer("/bete")
 	await _images(20)

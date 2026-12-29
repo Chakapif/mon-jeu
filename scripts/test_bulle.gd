@@ -45,6 +45,7 @@ const CONNUS := {
 	"sorts_talents.gd": "la téléportation de l'arbre de talents, sur la carte d'essai",
 	"stats_vitales.gd": "passe par personnage.gd (stats_vitales_joueur.gd)",
 	"tremplin.gd": "le joueur y entre de lui-même",
+	"vieille_bete.gd": "la secousse : jeter() s'arrête sous la bulle (test_vieille_bete.gd)",
 	"vol_mj.gd": "le vol de la longue-vue, que le joueur a choisi",
 	"vol_plane.gd": "le vol, que le joueur a choisi",
 }

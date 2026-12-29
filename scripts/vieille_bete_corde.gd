@@ -4,6 +4,7 @@ extends Node3D
 ## Créée par vieille_bete.gd.
 
 const Calques := preload("res://scripts/calques.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 ## À l'échelle 1, sur la peau : du bas du flanc, d'où elle pend, jusque de l'autre côté de la crête.
 const SUR_LA_PEAU := [Vector3(1.5, 3.4, -0.5), Vector3(1.49, 3.75, -0.5), Vector3(1.38, 4.02, -0.5), Vector3(1.25, 4.22, -0.5),
@@ -88,7 +89,8 @@ func _heros_au_pied() -> CharacterBody3D:
 	for heros: CharacterBody3D in get_tree().get_nodes_in_group("joueur"):
 		var ecart := heros.global_position - bas()
 		if Vector2(ecart.x, ecart.z).length() < float(bete.reglages["corde_portee_m"]) and absf(ecart.y) < 3.0 \
-				and heros.is_physics_processing() and heros.get_node("CombatJoueur").est_vivant():
+				and heros.is_physics_processing() and heros.get_node("CombatJoueur").est_vivant() \
+				and not Etourdissement.est_etourdi(heros):
 			return heros
 	return null
 

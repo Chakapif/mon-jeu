@@ -220,8 +220,11 @@ func _jeter_qui_ne_tient_pas() -> void:
 			jeter(heros)
 
 
-## Elle l'envoie en l'air ; sa voile s'ouvre, il peut se reposer sur elle.
+## Elle l'envoie en l'air ; sa voile s'ouvre, il peut se reposer sur elle. Sous la bulle ou en
+## esquive, il reste : rien ne le blesse ni ne le déplace.
 func jeter(heros: CharacterBody3D) -> void:
+	if heros.get_node("CombatJoueur").protege():
+		return
 	_debug().annoncer_attaque("vieille bête", "secousse")
 	heros.get_node("CombatJoueur").recevoir_degats(roundi(get_node("/root/Joueur").personnage.obtenir_pv_max()
 			* float(reglages["part_secousse"])), true, "vieille bête")
@@ -402,7 +405,7 @@ func _poser_le_pied(sous: Vector3) -> void:
 			if absf(ecart.y) > 2.5 or loin > rayon * float(reglages["souffle"]):
 				continue
 			if groupe == "joueur":
-				if humeur == Humeur.AMIE or not cible.get_node("CombatJoueur").est_vivant():
+				if humeur == Humeur.AMIE or not cible.get_node("CombatJoueur").est_vivant() or cible.get_node("CombatJoueur").protege():
 					continue
 			elif cible.get("personnage") == null or not cible.est_vivant() or Coulisses.y_est(cible):
 				continue
@@ -415,12 +418,10 @@ func _poser_le_pied(sous: Vector3) -> void:
 	pas.emit(centre, touches)
 
 
-# Aucun bouclier n'arrête un pied pareil ; une esquive passe.
+# Aucun bouclier n'arrête un pied pareil ; une esquive et la bulle, si (_poser_le_pied).
 func _ecraser(cible: Node3D, heros: bool) -> void:
 	if heros:
 		var combat := cible.get_node("CombatJoueur")
-		if combat.pouvoirs != null and combat.pouvoirs.en_esquive():
-			return
 		_debug().annoncer_attaque("vieille bête", "pied")
 		combat.recevoir_degats(roundi(get_node("/root/Joueur").personnage.obtenir_pv_max() * float(reglages["part_du_heros"])), true, "vieille bête")
 		return

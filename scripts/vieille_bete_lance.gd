@@ -11,6 +11,7 @@ extends Node3D
 enum Etat { PLANTEE, ENFONCEE, SORTIE }
 
 const Calques := preload("res://scripts/calques.gd")
+const Etourdissement := preload("res://scripts/etourdissement.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const ROCHE := preload("res://assets/matieres/roche.webp")
 const GESTE := "2H_Melee_Attack_Chop"
@@ -104,7 +105,7 @@ func _heros_a_cote() -> CharacterBody3D:
 	for heros: CharacterBody3D in get_tree().get_nodes_in_group("joueur"):
 		if heros.global_position.distance_to(global_position) < float(bete.reglages["lance_portee_m"]) \
 				and heros.is_physics_processing() and heros.get_node("CombatJoueur").est_vivant() \
-				and not heros.get_node("VolPlane").actif():
+				and not heros.get_node("VolPlane").actif() and not Etourdissement.est_etourdi(heros):
 			return heros
 	return null
 
