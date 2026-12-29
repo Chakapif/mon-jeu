@@ -21,7 +21,8 @@ var _fait := 0.0             # secondes passées dans ce temps
 var _vol_s := 0.0
 var _haut := 0.0
 var _depart: Vector3
-var _arrivee: Vector3
+var _porteur: Node3D         # la dalle ou l'îlot où il arrive
+var _arrivee: Vector3        # sa place dessus
 
 
 func _init(sorcier: Node3D, fiche: Dictionary) -> void:
@@ -87,7 +88,8 @@ func _partir(place: Vector3) -> void:
 		_sorcier.jouer("attente")
 		return
 	_depart = _sorcier.global_position
-	_arrivee = place
+	_porteur = _sorcier.terrain.porteur(place)
+	_arrivee = _porteur.to_local(place)
 	_vol_s = _duree_du_vol(place)
 	var plafond: float = _sorcier.terrain.sous_le_plafond() - _sorcier.taille - float(_fiche["sous_la_dalle_m"])
 	_haut = minf(maxf(float(_fiche["hauteur"]), _a_plat(place) * float(_fiche["hauteur_par_metre"])), maxf(plafond, 0.0))
@@ -96,12 +98,11 @@ func _partir(place: Vector3) -> void:
 	_sorcier.noter("il saute de %.0f m, en %.1f s" % [_a_plat(place), _vol_s])
 
 
-# Une cloche, d'un sol à l'autre. L'îlot où il arrive monte et descend : sa hauteur est
-# relue à chaque image.
+# Une cloche, d'un sol à l'autre. L'îlot où il arrive dérive, monte et descend : il le suit.
 func _voler(part: float) -> void:
-	var ici := _depart.lerp(_arrivee, part)
-	ici.y = lerpf(_depart.y, _sorcier.terrain.hauteur_du_sol(_arrivee), part) + _haut * 4.0 * part * (1.0 - part)
-	_sorcier.global_position = ici
+	if not is_instance_valid(_porteur):  # tombé entre-temps : il vise ce qui reste de sa place
+		_porteur = _sorcier.terrain.bas
+	_sorcier.global_position = _depart.lerp(_porteur.to_global(_arrivee), part) + Vector3.UP * _haut * 4.0 * part * (1.0 - part)
 	if part >= 1.0:
 		_passer_a(Temps.RECEPTION)
 		_sorcier.jouer("reception")
