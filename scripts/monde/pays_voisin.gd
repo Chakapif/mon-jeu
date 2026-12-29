@@ -48,6 +48,8 @@ var _ennemis_ajoutes := false
 var _attente := 0.0
 var _debut := 0
 var _pire_ms := 0.0
+var _y_est := false        # le héros est de l'autre côté de la porte
+var _feuille: ImageTexture  # sa carte, lue au premier passage
 
 
 func _ready() -> void:
@@ -96,8 +98,27 @@ func avancer(ici: Vector3) -> void:
 			if WorkerThreadPool.is_task_completed(_tache) and _fichiers_lus():
 				_poser()
 		Etat.LA:
-			if not chez_lui(ici) and _de_la_porte(ici) > float(reglages["retire_m"]):
+			if chez_lui(ici) != _y_est:
+				_passer_la_porte(not _y_est)
+			if not _y_est and _de_la_porte(ici) > float(reglages["retire_m"]):
 				_retirer()
+
+
+# La minimap et la grande carte montrent le pays où l'on est.
+func _passer_la_porte(entre: bool) -> void:
+	_y_est = entre
+	_noter("le héros entre" if entre else "le héros repart")
+	if not entre:
+		get_tree().call_group("vues_carte", "revenir_au_pays")
+		return
+	if _feuille == null:
+		var image := Monde.image(nom, "carte.webp")
+		if image == null:
+			return
+		image.generate_mipmaps()
+		_feuille = ImageTexture.create_from_image(image)
+	var zone := Rect2(_relief.coin + Vector2(position.x, position.z), Vector2.ONE * _relief.largeur())
+	get_tree().call_group("vues_carte", "changer_de_pays", zone, _feuille)
 
 
 ## Vrai si ce point est de l'autre côté de la porte.
