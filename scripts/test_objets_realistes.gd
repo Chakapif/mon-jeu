@@ -148,12 +148,12 @@ func _tester_les_coffres() -> void:
 	var attendus := {"CoffreDepart": "coffre_chene", "CoffrePlaine": "coffre_fer", "CoffreChateau": "coffre_chene"}
 	var poses := coffres.map(func(c: Node) -> String: return "%s : %s" % [c.name if c.sorte == "" else c.sorte, c.get_node("Modele").scene_file_path.get_file()])
 	_verifier(coffres.size() >= 4 and coffres.all(func(c: Node) -> bool:
-			return _vient_de(c.get_node("Modele"), "coffre_chene" if c.sorte == "tour" else attendus.get(String(c.name), ""))),
+			return _vient_de(c.get_node("Modele"), "coffre_ferrures" if c.sorte == "tour" else attendus.get(String(c.name), ""))),
 		"%d coffres de butin, chacun le modèle de son endroit %s" % [coffres.size(), poses])
 	var modeles := {}
 	for coffre: Node in coffres:
 		modeles[coffre.get_node("Modele").scene_file_path] = coffre
-	_verifier(modeles.size() == 2, "deux modèles servent : le coffre à ferrures attend sa bonne couleur")
+	_verifier(modeles.size() == 3, "les trois modèles servent")
 	_verifier(ObjetsRealistes.coffre_de("un endroit jamais vu") == "coffre_fer", "un coffre ailleurs a le fer rouillé")
 	_verifier(ObjetsRealistes.fiche()["coffres"].values().all(func(m: String) -> bool: return ObjetsRealistes.fiche()["decors"].has(m)),
 		"chaque endroit nomme un modèle qui existe")
