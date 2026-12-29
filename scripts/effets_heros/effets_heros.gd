@@ -17,6 +17,7 @@ const EffetBref := preload("res://scripts/effets_heros/effet_bref.gd")
 const Trainee := preload("res://scripts/effets_heros/trainee.gd")
 const POUSSIERE_DOUCE := preload("res://scripts/particule_douce.gdshader")
 const ANNONCE := "res://scenes/effets_zone/annonce.tscn"
+const MARQUEUR := "res://scripts/effets_heros/marqueur_cible.gd"  # il se sert de ce script-ci
 const SYSTEME := "effets_heros"
 const GROUPE := "effets_heros"
 
@@ -228,6 +229,9 @@ static func prechauffer(monde: Node3D, lieu: Vector3) -> void:
 	zone.mesh = QuadMesh.new()
 	temoin.add_child(zone)
 	annoncer(zone, lieu, 1.0, 0.2, true)
+	var marqueur: Node3D = load(MARQUEUR).new()
+	temoin.add_child(marqueur)
+	marqueur.preparer(lieu)
 	_vus = deja
 	suivre(monde, temoin, "fleche")
 	var geste := temoin.create_tween()

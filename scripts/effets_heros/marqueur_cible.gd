@@ -70,6 +70,16 @@ func suivre(cible: Node3D, ampleur: float) -> void:
 		_relever()
 
 
+## Dessinée une fois d'avance, là où personne ne la voit : le premier ennemi choisi ne fait pas
+## de saccade. L'os a les trois dessins qui servent à toutes les matières.
+func preparer(ou: Vector3) -> void:
+	visible = true
+	global_position = ou
+	_but = ou
+	_rayon = float(reglages()["rayon_m"])
+	_habiller("os", 1.0)
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		_qui = 0
