@@ -21,6 +21,7 @@ extends Node3D
 ##         beaux.frapper(monde, depart, arrivee, "ennemi", cible)
 ## [param camp] choisit les couleurs ("palettes" de beaux_sorts.json).
 
+const EffetsHeros := preload("res://scripts/effets_heros/effets_heros.gd")
 const Vol := preload("res://scripts/beaux_sorts/vol.gd")
 const Charge := preload("res://scripts/beaux_sorts/charge.gd")
 const Eclair := preload("res://scripts/beaux_sorts/eclair.gd")
@@ -28,6 +29,7 @@ const ArcsCorps := preload("res://scripts/beaux_sorts/arcs_corps.gd")
 const Sol := preload("res://scripts/beaux_sorts/sol.gd")
 const Souffle := preload("res://scripts/beaux_sorts/souffle.gd")
 
+const ECLATEMENT_M := 2.0  # le rayon pour lequel « eclatement » est réglé (effets_heros.json)
 const PLANCHE := preload("res://scripts/beaux_sorts/planche.gdshader")
 const Barres := preload("res://scripts/beaux_sorts/barres.gd")
 const TRAIT := preload("res://scripts/beaux_sorts/trait.gdshader")
@@ -86,11 +88,25 @@ func _ready() -> void:
 
 ## Effet d'une explosion de sort. [param chemin] : l'ancien effet du sort.
 func explosion(monde: Node3D, centre: Vector3, rayon: float, chemin: String, camp: String) -> bool:
+	if chemin == "":
+		return eclater(monde, centre, rayon)
 	if famille(chemin) != "feu":
 		return false
 	var au_sol := exploser(monde, centre, rayon, camp)
 	noter("boule de feu (%s) : nouvelle explosion, zone de %.1f m, trace au sol %s" % [
 		camp, rayon, "de %.1f m" % au_sol if au_sol > 0.0 else "absent (trop haut)"])
+	return true
+
+
+## Un choc sans feu ni foudre, comme une flèche qui éclate : des éclats, des étincelles et de
+## la poussière partent de tous les côtés. Faux sans « effets_heros » : l'ancienne boule.
+func eclater(monde: Node3D, centre: Vector3, rayon: float) -> bool:
+	if not EffetsHeros.actifs():
+		return false
+	var effet := EffetsHeros.jouer(monde, "eclatement", centre)
+	if effet == null:
+		return false
+	effet.scale = Vector3.ONE * rayon / ECLATEMENT_M
 	return true
 
 
