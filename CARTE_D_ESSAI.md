@@ -32,6 +32,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Cibler au clic gauche | jouable |
 | Coffre personnel | jouable |
 | Coffres | jouable |
+| Un coffre en haut de chaque tour | jouable |
 | Coin d'essai | jouable |
 | Combats dynamiques : impact et vitesse | jouable |
 | Construire une maison | jouable |
@@ -51,6 +52,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Effets des coups du héros | jouable |
 | Éléphant de guerre | jouable |
 | Squelettes plus vifs | jouable |
+| Les ennemis entrent te chercher | jouable |
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
@@ -91,6 +93,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -102,9 +105,10 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Tout vendre, et protéger un objet de la vente | jouable |
 | Traverser les personnages | jouable |
 | Trois marchands : armes, armures, potions | jouable |
+| Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
-| Vagues : moins d'ennemis, plus solides | en préparation |
+| Vagues : moins d'ennemis, plus solides | jouable |
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -135,7 +139,7 @@ Fondus, course sans glisse, attaque en courant, gestes variés.
 
 **État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
 
-Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards et la foudre s'apprennent ici. Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
+Un point par niveau, à dépenser dans trois branches et une partie commune. La tenue portée réveille sa branche : cuirasse pour le chevalier, cape pour l'elfe, robe pour le magicien ; les points des branches endormies restent. Les poignards, la foudre et cinq sorts pour bouger et survivre s'apprennent ici (voir leur fiche). Les talents grisés « Bientôt » n'ont pas encore leur sort. La mort reprend les points ; l'arbre, lui, est enregistré (voir le maître d'armes).
 
 - **Où** : Partout sur la carte d'essai ; bouton « Talents » en bas à droite, ou touche N.
 - **Comment l'essayer** : Ouvrir avec N. Clic gauche : mettre un point ; clic droit : le reprendre, chez le maître d'armes. Glisser un sort appris vers une case de la barre. Équiper la robe, rangée dans le sac, puis apprendre la foudre.
@@ -525,6 +529,22 @@ Trois coffres (départ, plaine, château) : équipement de rareté tirée au sor
 | Jamais deux coffres de suite sans équipement | false | true | `scripts/bdd/data/coffres.json` |
 | Autres équipements possibles | [{ "objet": "epee", "poids": 1.0 }, { "objet": "hache", "poids": 1.0 }, { "objet": "dague", "poids": 1.0 }, { "objet": "baton", "poids": 1.0 }, { "objet": "arc", "poids": 1.0 }, { "objet": "arbalete", "poids": 1.0 }, { "objet": "bouclier_rond", "poids": 1.0 }, { "objet": "ecu", "poids": 1.0 }, { "objet": "casque", "poids": 2.0 }, { "objet": "cuirasse", "poids": 2.0 }] | [{ "liste": "equipements", "poids": 1.0 }] | `scripts/bdd/data/coffres.json` |
 
+## Un coffre en haut de chaque tour
+
+**État** : jouable (suivi : [#9](https://github.com/Chakapif/mon-jeu/issues/9))
+
+En haut de chacune des quatre tours du dôme, un coffre contre les créneaux, de l'autre côté du cristal. Il contient toujours un équipement, légendaire une fois sur dix, et se remplit à nouveau comme les autres coffres.
+
+- **Où** : Au sommet des tours du dôme ; « Y aller » mène devant la tour Sud.
+- **Comment l'essayer** : Monter l'escalier, faire le tour du cristal, clic droit sur le coffre. D'en bas, il est hors de portée.
+- **Pour le mettre dans le jeu** : Avec les tours ouvertes (fiche « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « coffres_des_tours » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json et recopier « sortes » dans scripts/bdd/data/coffres.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps de remplissage, le même pour tous les coffres (s) | 600 | 30 | `scripts/bdd/data/coffres.json` |
+| Tout ce qui change dans ces coffres (« tour »), contenu compris | {  } | { "tour": { "contenu": [{ "categorie": "legendaire", "poids": 10.0 }, { "categorie": "equipement", "poids": 90.0 }] } } | `scripts/bdd/data/coffres.json` |
+| Place du coffre (nœud PlaceCoffre) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
+
 ## Coin d'essai
 
 **État** : jouable (suivi : [#127](https://github.com/Chakapif/mon-jeu/issues/127))
@@ -730,10 +750,10 @@ Une barrière violette au-dessus de toute la carte, tendue entre quatre tours. E
 
 **État** : jouable (suivi : [#245](https://github.com/Chakapif/mon-jeu/issues/245))
 
-La grande tour du château a une vraie porte (un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m.
+La grande tour du château a une vraie porte (un clic droit l'ouvre et la referme), tournée vers l'entrée. Dedans : une salle, un escalier le long des murs, une trappe vers le toit et ses créneaux, avec un tremplin de vol plané qui monte à 36 m. Un petit escalier relie les deux niveaux du toit.
 
 - **Où** : Dans la cour du château, en face de la porte.
-- **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : Entrer, tourner à droite et suivre l'escalier. En haut, marcher dans l'anneau pour planer. Les squelettes y entrent et montent te chercher.
 - **Pour le mettre dans le jeu** : Mettre "donjon_ouvert": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -842,6 +862,21 @@ De loin, un squelette bondit là où la terre se fend, dans un cercle au liseré
 | Esquive : chance (0 à 1) | 0.25 | 0.25 | `scripts/bdd/data/combats_dynamiques.json` |
 | Esquive : attente entre deux (s) | 7 | 7 | `scripts/bdd/data/combats_dynamiques.json` |
 | Tireur : attente entre deux pas de côté (s) | 4 | 4 | `scripts/bdd/data/combats_dynamiques.json` |
+
+## Les ennemis entrent te chercher
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Aucun bâtiment n'est un abri : les ennemis qui te poursuivent entrent dans les quatre tours du dôme, la tour de guet et le donjon, et montent jusqu'au toit. Ils montent tous en même temps. Une porte fermée les retient 2 secondes, moins s'ils sont plusieurs. Les vagues arrivent devant la porte. Les plus gros (boss, éléphants) restent dehors.
+
+- **Où** : Dans toutes les tours et le donjon ; « Y aller » mène devant la tour Sud.
+- **Comment l'essayer** : Attirer des squelettes, entrer, refermer la porte derrière soi (clic droit) et monter. Ou lancer une vague (/vague) et l'attendre sur le toit.
+- **Pour le mettre dans le jeu** : Avec des bâtiments ouverts (fiches « Donjon ouvert », « Tour de guet ouverte » ou « Tours du dôme ouvertes »), ajouter "jeu" à la ligne « ennemis_dans_les_tours » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Temps pour forcer la porte, seul (s) | voir le fichier | voir le fichier | `scripts/porte_battante.gd` |
+| Où ils marchent à l'intérieur (zone_des_ennemis, entree_dehors, entree_dedans) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
 
 ## Ennemis qui s'entraident
 
@@ -1467,7 +1502,7 @@ La potion de vie est rouge, celle de mana est bleue. Chacune rend 30 % du maximu
 
 **État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
 
-Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. On peut en avoir plusieurs à la fois, mais la même ne se reboit qu'une fois finie. La mort les arrête.
+Deux grandes potions rendent 60 % de la vie ou du mana, deux fois plus que les petites. Quatre autres agissent pendant 20 secondes : vitesse (+30 %), résistance (30 % de dégâts reçus en moins), force (+25 % de dégâts, sorts compris) et régénération (2 % de la vie chaque seconde, même en combat). Chaque effet a son icône à droite des barres de vie, avec les secondes qui restent. La même ne se reboit qu'une fois finie. La mort les arrête.
 
 - **Où** : Chez Gaspard, dans la cour du château, près de la porte.
 - **Comment l'essayer** : Clic droit sur Gaspard, acheter une potion, puis clic droit dessus dans le sac (B). On peut aussi la glisser dans la barre d'objets et la boire avec Alt + 1 à 6.
@@ -1566,6 +1601,31 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 
+## Sorts de l'arbre : bouger et survivre
+
+**État** : jouable (suivi : [#239](https://github.com/Chakapif/mon-jeu/issues/239))
+
+Cinq sorts à apprendre dans l'arbre de talents, et trois talents qui changent la façon de s'en servir. Pour tous : le soin. Chevalier : la charge, qui étourdit un ennemi envoyé contre un mur ; avec Fonceur, elle est alors prête tout de suite. Elfe : la roulade arrière, qui ralentit ceux qui étaient contre toi ; avec Souplesse, elle est prête tout de suite si elle évite un gros coup de justesse. Magicien : la téléportation et le bouclier magique ; avec Pas de côté, rappuyer avant 3 s ramène au départ. La charge et la téléportation s'arrêtent devant un mur ou un vide.
+
+- **Où** : Partout sur la carte d'essai. La tenue de chaque style est dans le sac.
+- **Comment l'essayer** : Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Charge : viser un ennemi qui a un mur derrière lui. Roulade : attendre que le cercle du gros coup soit presque fini. Soin : rester une seconde sans bouger.
+- **Pour le mettre dans le jeu** : Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/sorts_talents.gd.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distance de la charge (m) | 14 | 14 | `scripts/bdd/data/capacites.json` |
+| Dégâts de la charge | 106 | 106 | `scripts/bdd/data/capacites.json` |
+| Attente de la charge (s) | 8 | 8 | `scripts/bdd/data/capacites.json` |
+| Distance de la téléportation (m) | 15 | 15 | `scripts/bdd/data/capacites.json` |
+| Temps pour revenir, avec Pas de côté (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Durée du bouclier magique (s) | 3 | 3 | `scripts/bdd/data/capacites.json` |
+| Attente du bouclier magique (s) | 30 | 30 | `scripts/bdd/data/capacites.json` |
+| Recul de la roulade (m, négatif) | -6 | -6 | `scripts/bdd/data/capacites.json` |
+| Ralentissement de la roulade (s) | 2 | 2 | `scripts/bdd/data/capacites.json` |
+| Part de vie rendue par le soin | 0.3 | 0.3 | `scripts/bdd/data/capacites.json` |
+| Attente du soin (s) | 45 | 45 | `scripts/bdd/data/capacites.json` |
+| Coup évité de justesse : l'esquive part au plus tôt (s) | 0.3 | 0.3 | `scripts/bdd/data/coups_d_adresse.json` |
+
 ## Squelettes et joueur perché
 
 **État** : en préparation (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -1647,7 +1707,7 @@ L'arbalétrier et les deux mages tirent de loin au lieu de venir près du joueur
 La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme. Dedans : une petite salle ronde et un escalier en colimaçon jusqu'au sommet, d'où l'on voit la cour et part au canon.
 
 - **Où** : Au sud-ouest de la cour du château, la tour ronde.
-- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes n'entrent pas.
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, un canon envoie planer. Les squelettes y entrent et montent te chercher.
 - **Pour le mettre dans le jeu** : Mettre "tour_ouverte": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
@@ -1662,14 +1722,14 @@ La tour ronde de la cour a une vraie porte : un clic droit l'ouvre et la referme
 On entre dans les quatre tours du dôme par leur porte orange. Dedans : une grande salle ronde et un escalier en colimaçon jusqu'au toit, où l'on tourne autour du cristal. Le cristal est plus mince qu'avant pour laisser la place ; le dôme ne change pas.
 
 - **Où** : Au milieu de chaque côté de la carte ; « Y aller » mène devant la tour Sud.
-- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis montent sur le perron et t'y attaquent, mais n'entrent pas ; de l'intérieur, tes coups ne les blessent pas non plus (« Bloqué »).
+- **Comment l'essayer** : Clic droit sur la porte, entrer, prendre l'escalier par la droite. En haut, faire le tour du cristal ; un saut passe par-dessus les créneaux. Les ennemis entrent et montent te chercher. Les plus gros (boss, éléphants) restent dehors : de l'intérieur, tes coups ne les blessent pas (« Bloqué »).
 - **Pour le mettre dans le jeu** : Avec le dôme (fiche « Dôme magique »), mettre aussi "tours_du_dome": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Longueur de l'escalier (degrés ; plus grand = pente plus douce) | voir le fichier | voir le fichier | `scripts/escalier_colimacon.gd` |
 | Rayon du cristal, au plus large (m) | voir le fichier | voir le fichier | `scripts/tour_du_dome.gd` |
-| Coups donnés de l'intérieur sans effet sur les ennemis (abri_sans_tirs) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
+| Coups donnés de l'intérieur sans effet sur les ennemis qui n'entrent pas (abri_sans_tirs) | voir le fichier | voir le fichier | `scenes/tour_du_dome.tscn` |
 
 ## Tout perdu à la mort
 
@@ -1726,6 +1786,20 @@ Dans la cour du château, Isaure vend les armes et les boucliers, Thibault les a
 | Nom de Gaspard sur la carte d'essai | Gaspard le marchand | Gaspard, marchand de potions | `scripts/bdd/data/pnjs.json` |
 | Icône de Gaspard sur les cartes | — | res://assets/icones/objets/potion.svg | `scripts/bdd/data/pnjs.json` |
 
+## Une seule potion à effet à la fois
+
+**État** : jouable (suivi : [#10](https://github.com/Chakapif/mon-jeu/issues/10))
+
+Vitesse, résistance, force ou régénération : une seule agit à la fois. En boire une autre remplace celle en cours, et l'info-bulle le dit. Les potions qui rendent de la vie ou du mana d'un coup ne comptent pas. Système éteint, les quatre agissent ensemble.
+
+- **Où** : Partout. Les potions sont chez Gaspard, dans la cour du château.
+- **Comment l'essayer** : Boire une potion de vitesse, puis une potion de force avant 20 secondes : l'icône de la première disparaît.
+- **Pour le mettre dans le jeu** : Avec « potions_en_plus ». Mettre "une_potion_a_la_fois": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Durée de la potion de vitesse (s) | { "duree_s": 20.0, "nom": "Vitesse", "vitesse": 1.3 } | { "duree_s": 20.0, "nom": "Vitesse", "vitesse": 1.3 } | `scripts/bdd/data/objets.json` |
+
 ## Une seule fenêtre à la fois
 
 **État** : jouable (suivi : [#76](https://github.com/Chakapif/mon-jeu/issues/76))
@@ -1759,12 +1833,12 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 
 ## Vagues : moins d'ennemis, plus solides
 
-**État** : en préparation (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+**État** : jouable (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
 
-Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Éteint pour l'instant ; les modèles sont provisoires.
+Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Les modèles sont provisoires : les squelettes d'aujourd'hui, agrandis.
 
 - **Où** : Partout sur la carte d'essai.
-- **Comment l'essayer** : L'allumer dans F1 (« Vagues : moins d'ennemis, plus solides »), puis Entrée et /vague 9.
+- **Comment l'essayer** : Entrée, puis /vague 9. F1 l'éteint (« Vagues : moins d'ennemis, plus solides »), pour comparer.
 - **Pour le mettre dans le jeu** : Mettre "vagues_solides": true dans scripts/bdd/data/systemes.json, avec « vagues ».
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
