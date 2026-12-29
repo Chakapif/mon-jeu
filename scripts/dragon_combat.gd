@@ -622,8 +622,14 @@ func _mourir() -> void:
 	_sol_chute = _point_de_chute(_depart_chute.origin)
 
 
-## Un endroit accessible à pied sous le dragon, jamais au fond du lac.
+## Où son corps s'écrase : par terre, à ciel ouvert (système « chute_au_sol »). Sans lui,
+## un endroit accessible à pied sous le dragon, jamais au fond du lac.
 func _point_de_chute(depuis: Vector3) -> Vector3:
+	if Catalogue.systeme_actif("chute_au_sol"):
+		var libre := _terrain_libre(depuis)
+		if libre.is_finite():
+			return libre
+		_attaques._journal("dragon volant : aucune place libre au sol sous %s" % _attaques._lieu(depuis))
 	var point: Vector3 = _attaques._sol(depuis)
 	if _attaques._passe_par_le_lac(point, point):
 		point = _attaques._sol(_attaques._bord_du_lac(point) + Vector3.UP * 30.0)
@@ -632,11 +638,52 @@ func _point_de_chute(depuis: Vector3) -> Vector3:
 	return _attaques._sol(chemin[-1] + Vector3.UP) if not chemin.is_empty() else point
 
 
+# Le terrain dégagé le plus proche, en s'éloignant rond après rond ; Vector3.INF s'il n'y
+# en a pas. Mourir au-dessus d'une île l'envoyait sur le toit d'une tour : le point à pied
+# le plus proche de l'île.
+func _terrain_libre(depuis: Vector3) -> Vector3:
+	var fiche: Dictionary = reglages["chute_au_sol"]
+	var pas: float = fiche["pas_m"]
+	var navigation := Navigation.pour(self)
+	var pieds: Vector3 = _attaques._sol(_joueur.global_position)
+	for degage: float in fiche["degage_m"]:
+		for rond in int(float(fiche["loin_max_m"]) / pas) + 1:
+			var combien := maxi(1, rond * 6)
+			for i in combien:
+				var point := _a_ciel_ouvert(depuis + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / combien) * rond * pas)
+				if not point.is_finite() or not _degage(point, degage, float(fiche["denivele_m"])):
+					continue
+				var chemin: PackedVector3Array = navigation.chemin(pieds, point)
+				if chemin.is_empty() or chemin[-1].distance_to(point) <= float(fiche["a_pied_m"]):
+					return point
+	return Vector3.INF
+
+
+# Le sol en ce point s'il n'a rien au-dessus de lui (île, tour, pont), sinon Vector3.INF.
+func _a_ciel_ouvert(point: Vector3) -> Vector3:
+	var ciel: Vector3 = _attaques._sol(Vector3(point.x, float(reglages["chute_au_sol"]["ciel_m"]), point.z))
+	if absf(ciel.y - _attaques._hauteur_du_sol(point.x, point.z)) > 0.1 or _attaques._passe_par_le_lac(ciel, ciel):
+		return Vector3.INF
+	return ciel
+
+
+func _degage(point: Vector3, rayon: float, denivele: float) -> bool:
+	for i in 8:
+		var bord := _a_ciel_ouvert(point + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0) * rayon)
+		if not bord.is_finite() or absf(bord.y - point.y) > denivele:
+			return false
+	return true
+
+
 func _chuter(delta: float) -> void:
 	_temps += delta
 	var part := minf(_temps / float(reglages["chute_s"]), 1.0)
 	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_posee() * 0.6
 	var ou := _depart_chute.origin.lerp(bas, part * part)
+	if Catalogue.systeme_actif("chute_au_sol"):  # il s'écarte d'abord, puis tombe à côté de ce qu'il survolait
+		var ecart := 1.0 - pow(1.0 - part, 3.0)
+		ou.x = lerpf(_depart_chute.origin.x, bas.x, ecart)
+		ou.z = lerpf(_depart_chute.origin.z, bas.z, ecart)
 	ou += Vector3(sin(part * TAU * 2.0), 0.0, 1.0 - cos(part * TAU * 2.0)) * 5.0 * (1.0 - part)
 	var basis := Basis(Vector3.UP, part * TAU * 3.0) * Basis(Vector3.RIGHT, 0.7 * (1.0 - part)) \
 			* _depart_chute.basis.orthonormalized()
@@ -661,6 +708,9 @@ func _s_ecraser() -> void:
 	Effets.poussiere_ronde(_ancre, 2.0, 14.0, 6.0)
 	_attaques._jouer_son("dragon_impact", _sol_chute)
 	cible.global_position = _sol_chute
+	_attaques._journal("le dragon volant s'écrase en %s, hauteur %.1f m, à %.0f m de là où il est mort" % [
+			_attaques._lieu(_sol_chute), _sol_chute.y, Vector2(_sol_chute.x - _depart_chute.origin.x,
+			_sol_chute.z - _depart_chute.origin.z).length()])
 	var gains: Dictionary = reglages["butin"]
 	cible.apparence = _dragon.corps()
 	cible.laisser(Butin.du_boss(gains, tirage))
