@@ -187,7 +187,7 @@ func _regles() -> void:
 		Etourdissement.lever(_heros)
 		_duel.coups._touches.clear()
 		_duel.coups.toucher_le_joueur("cethiel", attaque)
-		var part := 1.0 - float(stats.pv_courants) / stats.pv_max
+		var part: float = 1.0 - float(stats.pv_courants) / stats.pv_max
 		_verifier(absf(part - 0.15) < 0.01 or absf(part - 0.25) < 0.01,
 			"%s : %.0f %% de la vie, jamais la mort d'un coup" % [attaque, part * 100.0])
 		_verifier(Etourdissement.est_etourdi(_heros) == (attaque == "piqué"), "%s : étourdit %s" % [attaque,
