@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://scripts/histoire/acte1a/acte1a.gd" id="histoire_acte1a"]
 [ext_resource type="PackedScene" path="res://scenes/essais/epave.tscn" id="essai_epave"]
 [ext_resource type="Script" path="res://scripts/titres/exploits.gd" id="exploits"]
+[ext_resource type="PackedScene" path="res://scenes/essais/pluie_d_etoiles.tscn" id="essai_pluie_d_etoiles"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -88,6 +89,8 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 [node name="PanneauF1" parent="Essais" instance=ExtResource("essai_outils")]
 
 [node name="Meteorites" parent="Essais" instance=ExtResource("essai_meteorites")]
+
+[node name="PluieDEtoiles" parent="Essais" instance=ExtResource("essai_pluie_d_etoiles")]
 
 [node name="RochersRoulants" parent="Essais" instance=ExtResource("essai_rochers_roulants")]
 
