@@ -34,6 +34,7 @@ signal refuse
 const NOM := "Controles"
 const Signes := preload("res://scripts/signes_controles.gd")
 const Calques := preload("res://scripts/calques.gd")
+const SolGlissant := preload("res://scripts/mondes/sol_glissant.gd")
 ## Il reste de quoi diviser et comparer : ralenti à zéro, il est arrêté.
 const PRESQUE_ARRETE := 0.001
 const PRESQUE_AU_SOL := 1.5  # m d'écart en hauteur : la carte des chemins est grossière
@@ -50,6 +51,7 @@ var _pousse := 0.0      # secondes de projection restantes
 var _petit := false     # ce n'est qu'un petit recul
 var _direction := Vector3.ZERO
 var _metres := 0.0
+var _duree_pousse := 0.0  # de toute la projection : plus longue sur la glace
 var _choc_permis := false
 var _en_chute := 0.0    # depuis combien de temps il retombe
 var _sol_a_verifier := false
@@ -251,13 +253,16 @@ func _lancer(direction: Vector3, metres: float, choc_permis: bool) -> void:
 	_direction = direction.normalized()
 	if choc_permis:
 		_direction = _vers_un_voisin(_direction, metres)
-	_metres = metres
+	# Sur la glace vive, il part plus loin et glisse plus longtemps (1 ailleurs).
+	var glisse := SolGlissant.facteur(_ennemi)
+	_metres = metres * glisse
+	_duree_pousse = float(_regles["repousser"]["duree_s"]) * maxf(1.0, sqrt(glisse))
 	_choc_permis = choc_permis
 	if not tient():
 		_dernier_sur = _ennemi.global_position
 		if not _ennemi.is_on_floor():
 			_dernier_sur = _ennemi._navigation.point_praticable(_dernier_sur)
-	_pousse = _regles["repousser"]["duree_s"]
+	_pousse = _duree_pousse
 	_en_chute = 0.0
 
 
@@ -285,7 +290,7 @@ func _voisins() -> Array:
 # Vif au départ, puis il freine ; une petite cloche en hauteur. La vitesse vient
 # de la position voulue à l'image suivante : la distance est exacte.
 func _glisser(delta: float) -> void:
-	var duree: float = _regles["repousser"]["duree_s"]
+	var duree := _duree_pousse
 	var avant := 1.0 - _pousse / duree
 	_pousse = maxf(_pousse - delta, 0.0)
 	var apres := 1.0 - _pousse / duree
