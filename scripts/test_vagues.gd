@@ -30,6 +30,7 @@ func _ouvrir(carte: String) -> void:
 		await physics_frame
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
 	Catalogue.forcer_systeme("geants_vague", false)  # au hasard : voir test_geants_vague.gd
+	Catalogue.forcer_systeme("vagues_solides", false)  # les vagues ordinaires, encore celles des autres cartes
 
 
 func _secondes(s: float) -> void:
