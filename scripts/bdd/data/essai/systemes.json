@@ -36,6 +36,7 @@
 	"habitants_realistes": true,
 	"dragon_toujours_ciblable": true,
 	"eclats_os": true,
+	"barre_au_centre": true,
 	"barre_objets": true,
 	"objets_a_lancer": true,
 	"ranger_sac": true,

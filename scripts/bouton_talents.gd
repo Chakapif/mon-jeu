@@ -2,7 +2,7 @@ extends Button
 ## =============================================================================
 ## bouton_talents.gd — Le bouton « Talents » en bas à droite, avec sa pastille
 ## =============================================================================
-## Rangé dans BarreActions, à côté du sac et de la carte. La pastille montre les
+## Rangé dans BarreActions, à côté de la carte. La pastille montre les
 ## points à placer et disparaît quand il n'y en a plus.
 
 const ThemeInterface := preload("res://scripts/theme_interface.gd")

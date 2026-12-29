@@ -63,6 +63,10 @@ const BouchonDonnees := preload("res://scripts/fournisseur_donnees_personnage_bo
 
 ## Espace minimal, en pixels, entre la barre de sorts et les boutons.
 const MARGE_BARRE_SORTS := 12.0
+## Système « barre_au_centre » : ces boutons passent en bas à gauche, et plus rien ne pousse
+## la barre des sorts.
+const SYSTEME_CENTRE := "barre_au_centre"
+const A_GAUCHE := ["BoutonJournal", "BoutonSac", "BoutonProfil"]
 ## Entre la barre d'objets et celle des sorts.
 const ECART_BARRE_OBJETS := 6.0
 ## Du profil à 16 emplacements ; sa hauteur est celle de la scène.
@@ -102,6 +106,8 @@ const LIBELLES_EMPLACEMENTS_EQUIPEMENT := {
 @onready var barre_sorts: HBoxContainer = $Racine/BarreSorts
 @onready var barre_actions: HBoxContainer = $Racine/BarreActions
 @onready var barre_experience: Control = $Racine/BarreExperience
+## Le reste des boutons, en bas à gauche ; null : ils sont tous dans barre_actions.
+var barre_actions_gauche: HBoxContainer = null
 
 @onready var emplacements_sorts: Array[EmplacementSort] = [
 	$Racine/BarreSorts/EmplacementSort1,
@@ -157,6 +163,8 @@ func _ready() -> void:
 		panneau.add_to_group("panneaux")
 		ThemeInterface.habiller(panneau, _nom_du_panneau(panneau))
 
+	if Catalogue.systeme_actif(SYSTEME_CENTRE):
+		_repartir_les_boutons()
 	# La barre est centrée, sauf quand la fenêtre est trop étroite pour ses
 	# cases et les boutons : elle se décale alors vers la gauche.
 	$Racine.resized.connect(_placer_barre_sorts)
@@ -295,7 +303,7 @@ func _rafraichir_panneau(panneau: Panel) -> void:
 		_peupler_profil()
 
 
-# Le bouton prend place dans BarreActions : la barre de sorts se décale toute
+# Le bouton prend place dans BarreActions : sans « barre_au_centre », la barre de sorts se décale toute
 # seule. La fenêtre se relit elle-même quand elle s'ouvre.
 func _ajouter_les_talents(talents: RefCounted) -> void:
 	if panneau_talents != null:
@@ -580,10 +588,29 @@ func _peupler_barre_objets() -> void:
 	_barre_objets.afficher(fournisseur_donnees)
 
 
+# Une rangée pareille à celle de droite, à la même distance du bord. Le chat s'arrête plus haut.
+func _repartir_les_boutons() -> void:
+	barre_actions_gauche = HBoxContainer.new()
+	barre_actions_gauche.name = "BarreActionsGauche"
+	barre_actions_gauche.mouse_filter = barre_actions.mouse_filter
+	barre_actions_gauche.add_theme_constant_override("separation", barre_actions.get_theme_constant("separation"))
+	$Racine.add_child(barre_actions_gauche)
+	$Racine.move_child(barre_actions_gauche, barre_actions.get_index())  # sous les panneaux
+	barre_actions_gauche.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	barre_actions_gauche.offset_left = -barre_actions.offset_right
+	barre_actions_gauche.offset_right = barre_actions_gauche.offset_left
+	barre_actions_gauche.offset_top = barre_actions.offset_top
+	barre_actions_gauche.offset_bottom = barre_actions.offset_bottom
+	for nom: String in A_GAUCHE:
+		barre_actions.get_node(nom).reparent(barre_actions_gauche, false)
+	barre_actions.offset_left = barre_actions.offset_right  # juste la place de ceux qui restent
+
+
 func _placer_barre_sorts() -> void:
 	var largeur := barre_sorts.get_combined_minimum_size().x
 	var gauche: float = ($Racine.size.x - largeur) / 2.0
-	gauche = minf(gauche, barre_actions.position.x - MARGE_BARRE_SORTS - largeur)
+	if barre_actions_gauche == null:
+		gauche = minf(gauche, barre_actions.position.x - MARGE_BARRE_SORTS - largeur)
 	barre_sorts.size.x = largeur
 	barre_sorts.position.x = maxf(gauche, 0.0)
 	var objets := _barre_objets.get_combined_minimum_size()
