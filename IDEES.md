@@ -291,15 +291,12 @@ Pour des combats plus dynamiques, plus interactifs et plus stratégiques. Tout e
 - **À construire** : des coups rouges pour les squelettes, et un signe différent pour qui distingue mal les couleurs.
 - **État** : en partie en essai : le gros coup du squelette à la hache est annoncé en jaune ([#291](https://github.com/Chakapif/mon-jeu/issues/291))
 
-## 29. Le voleur de trésor
+## 29. Le gobelin voleur
 
-- **En jeu** : pendant une vague, un ennemi chargé d'or s'enfuit. Il faut le rattraper avant qu'il disparaisse.
-- **Modèles** :
-  - `assets/quaternius/creatures/goblin.glb` (animé : il court et saute)
-  - `banque/quaternius/objets/gold-bag_vFFblhnHtb.glb` (son sac, non animé)
-- **On réutilise** : les vagues de la carte d'essai, où l'on peut déjà ajouter un ennemi à la liste, et le butin.
-- **À construire** : la fuite (aucun ennemi ne sait fuir), le temps avant qu'il disparaisse, sa récompense.
-- **État** : proposée, pas encore choisie
+- **En jeu** : pendant une vague, un gobelin guette le héros, vole l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Le tuer rend l'objet. S'il s'échappe, l'objet se rachète à moitié prix chez Gaspard.
+- **Ce qu'il ne prend pas** : un objet verrouillé par le cadenas, porté sur soi, de quête, ou l'or.
+- **Déjà à essayer** sur la carte d'essai ([fiche](./CARTE_D_ESSAI.md), [#453](https://github.com/Chakapif/mon-jeu/issues/453)).
+- **État** : en essai
 
 ## 30. Construire une maison
 

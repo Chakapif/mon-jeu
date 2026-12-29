@@ -52,6 +52,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
+| Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
@@ -857,6 +858,27 @@ Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis f
 | Largeur d'une pierre (m) | 1.8 | 1.8 | `scripts/bdd/data/gestes/lave.json` |
 | Largeur en retombant d'un saut (m) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
 | Vitesse de la lueur (m/s) | 1.6 | 1.6 | `scripts/bdd/data/gestes/lave.json` |
+
+## Gobelin voleur
+
+**État** : jouable (suivi : [#453](https://github.com/Chakapif/mon-jeu/issues/453))
+
+Un gobelin guette, court au héros, prend l'objet le plus cher de son sac et s'enfuit de terrier en terrier. Le tuer rend l'objet, avec une bourse. S'il s'échappe, Gaspard revend l'objet à moitié prix. Il ne prend jamais l'or, ni un objet verrouillé par le cadenas, porté sur soi ou de quête.
+
+- **Où** : Dans une vague sur quatre, à partir de la deuxième, si le sac contient un objet rare ou mieux. Ses terriers sont répartis sur la carte.
+- **Comment l'essayer** : Écrire /voleur au terminal, ou F1, « Appeler un squelette ». Lever le bouclier ou dasher quand il arrive : le vol échoue. Ensuite, le suivre sur la minimap (le sac dans un rond rouge) et l'étourdir ou le ralentir pour le rattraper.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « gobelin_voleur » de scripts/bdd/data/systemes_reserves.json, mettre le système à true dans systemes.json, et écrire les terriers dans scripts/bdd/data/gobelin_voleur.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| part des vagues où il vient | 0.25 | 0.25 | `scripts/bdd/data/gobelin_voleur.json` |
+| temps où il guette avant de courir (s) | 3 | 3 | `scripts/bdd/data/gobelin_voleur.json` |
+| rareté qui l'intéresse, au moins | rare | rare | `scripts/bdd/data/gobelin_voleur.json` |
+| durée de sa fuite (s) | 25 | 25 | `scripts/bdd/data/gobelin_voleur.json` |
+| sa vitesse, par rapport au héros | 1.1 | 1.1 | `scripts/bdd/data/gobelin_voleur.json` |
+| prix du rachat chez Gaspard, en part du prix | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
+| chance d'un objet en plus quand on le tue | 0.5 | 0.5 | `scripts/bdd/data/gobelin_voleur.json` |
+| secondes de coups pour l'abattre | — | 4 | `scripts/bdd/data/pnjs.json` |
 
 ## Le gros coup du porteur de hache
 
