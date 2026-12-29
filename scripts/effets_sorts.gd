@@ -13,6 +13,15 @@ const COULEUR_ECLAIR := Color(0.55, 0.8, 1.0)
 const COULEUR_EXPLOSION := Color(1.0, 0.5, 0.1, 0.7)
 
 
+## La foudre qui tue : elle tombe du ciel sur [param cible], posée en [param ici].
+static func foudre_du_ciel(monde: Node3D, ici: Vector3, cible: Node3D) -> void:
+	var beaux := beaux_sorts(monde)
+	if beaux != null:
+		beaux.foudroyer(monde, ici, cible)
+	else:
+		eclair(monde, ici + Vector3.UP * 25.0, ici)
+
+
 ## Éclair en zigzag de [param depart] à [param arrivee], avec l'effet de la
 ## capacité ([param chemin_effet]) au point d'impact. [param cible] : qui est touché.
 static func eclair(monde: Node3D, depart: Vector3, arrivee: Vector3, chemin_effet := "",
