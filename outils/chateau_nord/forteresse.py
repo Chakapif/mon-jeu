@@ -56,6 +56,8 @@ PROFIL = {"profil_m": "PackedVector2Array(0, 1.3, 1.4, 1.26, 1.5, 0.95, 6.2, 0.9
 PORTE_DE_COTE = '{"arche_faite": true, "arche_m": -6.3, "ouverture_m": [2.4, 3.4], "gond_m": 1.24, "battant_m": 3.55, "recul_m": 1.18, "demi_passage_m": 1.25}'
 GRANDE_PORTE = '{"ouverture_m": [3.0, 4.7], "gond_m": 1.55, "battant_m": 4.85, "recul_m": 2.7, "demi_passage_m": 2.75}'
 CREUX = {"deja_creux": "true"}
+# Le mur de la grande tour qui cède (mur_de_tour.gd) : entre ses deux faces, et le bord du socle.
+TOUR_CASSABLE = '{"place_m": [-6.095, 0.96, 1.0], "epaisseur_m": 0.41, "socle_m": 0.91, "image_m": 3.0}'
 
 
 def interieur(salle, matieres=""):
@@ -79,7 +81,7 @@ PLACES = {
 	"Mur_Est_2": ("pan", VERS_EST, 120, 10, True, PROFIL),
 	"Mur_Ouest": ("pan", VERS_EST, 60, 10, False, PROFIL),
 	"Porte_Ouest": ("porte_ouest", VERS_EST, 60, -10, False, {"porte": GRANDE_PORTE}),
-	"Donjon": ("grande_tour", DROIT, 105, 0, False, interieur("grande_salle")),
+	"Donjon": ("grande_tour", DROIT, 105, 0, False, {**CREUX, "tour_cassable": TOUR_CASSABLE, **interieur("grande_salle")}),
 	"Tour_Guet": ("tour_de_guet", DROIT, 70, 16, False, interieur("salle_du_guet", MARCHES)),
 	"Puits": ("puits", DROIT, 70, -20, False, {}),
 }
