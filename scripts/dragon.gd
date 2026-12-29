@@ -334,9 +334,12 @@ func relever_obstacles() -> void:
 				_noter(boite)
 				continue
 			# Grand maillage (le relief) : sommet par sommet.
+			var vers_monde: Transform3D = forme.global_transform
 			for s in forme.mesh.get_surface_count():
 				for v: Vector3 in forme.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
-					_noter(AABB(forme.global_transform * v, Vector3.ZERO))
+					var ici := vers_monde * v
+					var place := _indice(ici.x) * _cote + _indice(ici.z)
+					_sommets[place] = maxf(_sommets[place], ici.y)
 
 
 # Faux pour ce dragon, les personnages, l'interface et ce qui bouge.
