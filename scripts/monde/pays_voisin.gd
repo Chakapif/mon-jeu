@@ -103,7 +103,7 @@ func avancer(ici: Vector3) -> void:
 			if _tache < 0 and approche(ici):
 				_commencer()
 		Etat.PREPARE:
-			if WorkerThreadPool.is_task_completed(_tache) and _fichiers_lus():
+			if (_tache < 0 or WorkerThreadPool.is_task_completed(_tache)) and _fichiers_lus():
 				_poser()
 		Etat.LA:
 			if chez_lui(ici) != _y_est:
@@ -278,15 +278,19 @@ func _montrer_l_horizon() -> void:
 # --- Poser et retirer, par petits morceaux ------------------------------------------
 
 func _poser() -> void:
+	etat = Etat.POSE  # d'abord : une erreur plus bas ne doit pas recommencer à chaque regard
+	_pire_ms = 0.0
 	_finir_la_tache()
 	for fichier in _fichiers:
 		_gardes.append(ResourceLoader.load_threaded_get(fichier))
 	_noter("prêt en %d ms, on pose" % (Time.get_ticks_msec() - _debut))
 	for noeud: Node3D in [_terrain, _decor, _lieux]:
 		add_child(noeud)
-	_a_faire = _terrain.etapes() + _decor.etapes() + [_habiller as Callable] + _lieux.etapes()
-	_pire_ms = 0.0
-	etat = Etat.POSE
+	_a_faire.clear()
+	_a_faire.append_array(_terrain.etapes())
+	_a_faire.append_array(_decor.etapes())
+	_a_faire.append(_habiller)
+	_a_faire.append_array(_lieux.etapes())
 
 
 # La même lande que sur la carte. Ces deux-là parlent en places de la carte, d'où « top_level ».
@@ -321,7 +325,8 @@ func _travailler(budget_ms: float) -> void:
 		var avant := Time.get_ticks_usec()
 		var suite: Variant = (_a_faire.pop_front() as Callable).call()
 		if suite is Array:
-			_a_faire.assign(suite + _a_faire)
+			for i in suite.size():
+				_a_faire.insert(i, suite[i])
 		_pire_ms = maxf(_pire_ms, (Time.get_ticks_usec() - avant) / 1000.0)
 		if Time.get_ticks_usec() >= fin:
 			break
