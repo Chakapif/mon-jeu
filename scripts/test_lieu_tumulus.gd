@@ -17,10 +17,10 @@ const Pilote := preload("res://scripts/lieux/tumulus/pilote_tumulus.gd")
 const Butin := preload("res://scripts/butin.gd")
 const FICHE := "res://scripts/bdd/data/fiches_essais/lieu_tumulus.json"
 const PARTIES := ["autres_cartes", "place", "porter", "esquive", "face_et_dos", "marche", "tombeau", "garde", "voute",
-	"coiffe", "rendre", "mort", "pilleur", "pilote", "maladroit", "journal"]
+	"coiffe", "rendre", "mort", "pilleur", "pilote", "moyen", "maladroit", "journal"]
 const NIVEAU := 10
 const ARMES := {"arme": "epee", "bouclier": "ecu"}
-const ESSAIS_DU_MALADROIT := 10
+const ESSAIS_PAR_JOUEUR := 10
 ## Règle de l'utilisateur : un combat dure deux minutes pour le pilote.
 const DUREE_S := [100.0, 150.0]
 const GRAINES_DU_PILOTE := [11, 7, 5, 3]
@@ -41,6 +41,8 @@ var _porteur: Node
 var _debug: Node
 var _journal: Node
 var _trace := false
+var _premier_essai := 0
+var _essais := ESSAIS_PAR_JOUEUR
 var _echecs := 0
 
 
@@ -58,6 +60,10 @@ func _lancer() -> void:
 	var parties: Array = PARTIES
 	for argument in OS.get_cmdline_user_args():
 		_trace = _trace or argument == "--trace"
+		if argument.begins_with("--essais="):  # « --essais=5,3 » : trois, à partir du sixième
+			var lesquels := argument.get_slice("=", 1).split(",")
+			_premier_essai = int(lesquels[0])
+			_essais = int(lesquels[1])
 		if argument.begins_with("--seulement="):
 			parties = Array(argument.get_slice("=", 1).split(","))
 	root.get_node("Sauvegarde").actif = false
@@ -609,16 +615,19 @@ func _tester_pilote() -> void:
 
 
 # La part de coups vus trop tard : un joueur moyen doit pouvoir gagner, un maladroit y mourir.
+func _tester_moyen() -> void:
+	var gagne := await _victoires("moyen", 0.3)
+	_verifier(gagne > 0, "un joueur moyen peut gagner : %d réussites sur %d" % [gagne, _essais])
+
+
 func _tester_maladroit() -> void:
-	var moyen := await _victoires("moyen", 0.3)
-	_verifier(moyen > 0, "un joueur moyen peut gagner : %d réussites sur %d" % [moyen, ESSAIS_DU_MALADROIT])
-	var maladroit := await _victoires("maladroit", 0.55)
-	_verifier(maladroit < ESSAIS_DU_MALADROIT, "un joueur maladroit y meurt : %d réussites sur %d" % [maladroit, ESSAIS_DU_MALADROIT])
+	var gagne := await _victoires("maladroit", 0.55)
+	_verifier(gagne * 2 < _essais, "un joueur maladroit y meurt le plus souvent : %d réussites sur %d" % [gagne, _essais])
 
 
 func _victoires(qui: String, maladresse: float) -> int:
 	var gagne := 0
-	for i in ESSAIS_DU_MALADROIT:
+	for i in range(_premier_essai, _premier_essai + _essais):
 		var r: Array = await _jouer(maladresse, 100 + i)
 		print("  %s %d : " % [qui, i], r, " arrêt %.1f s | %s" % [_plus_long_arret, " | ".join(_temps_des_actes)])
 		gagne += int(r[0] == Lieu.GAGNE)
