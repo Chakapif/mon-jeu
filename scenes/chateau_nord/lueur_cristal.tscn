@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/effets/particules/light_01.png" id="image"]
+
+[sub_resource type="StandardMaterial3D" id="Matiere"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_color = Color(0.6, 0.34, 1, 0.55)
+albedo_texture = ExtResource("image")
+billboard_mode = 1
+distance_fade_mode = 1
+distance_fade_min_distance = 15.0
+distance_fade_max_distance = 60.0
+
+[sub_resource type="QuadMesh" id="Halo"]
+material = SubResource("Matiere")
+size = Vector2(26, 26)
+
+[node name="Lueur" type="Node3D"]
+
+[node name="Lumiere" type="OmniLight3D" parent="."]
+light_color = Color(0.6, 0.34, 1, 1)
+light_energy = 5.0
+light_specular = 0.3
+omni_range = 15.0
+omni_attenuation = 0.8
+
+[node name="Halo" type="MeshInstance3D" parent="." groups=["pas_un_obstacle"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+cast_shadow = 0
+mesh = SubResource("Halo")
