@@ -140,7 +140,7 @@ func _a_sa_place() -> void:
 				continue  # hors de la carte des chemins
 			points += 1
 			ecarts += sur.y - float(sol)
-			var profond := _region_sous(ici) == _navigation._region_eau
+			var profond: bool = _region_sous(ici) == _navigation._region_eau
 			justes += int(profond == (profondeur >= limite))
 			pires += int(profond != (profondeur >= limite) and absf(profondeur - limite) > 0.6)
 	print("        carte des chemins : %.2f m au-dessus du fond en moyenne, %d points loin de la limite mal rangés" % [
