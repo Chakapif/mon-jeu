@@ -3,6 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://btpaan2pi7u2i"
 path="res://.godot/imported/statue-cavalier.glb-b76d1c5601ecafda7a11ddfacf20c9a8.scn"
 
 [deps]
@@ -41,16 +42,16 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "nodes": {
-"PATH:Statue": {
-"mesh_instance/cast_shadow": 0,
-"mesh_instance/visibility_range_end": 25.0
-},
 "PATH:Loin": {
 "mesh_instance/cast_shadow": 1,
 "mesh_instance/visibility_range_begin": 24.7
 },
 "PATH:Ombre": {
 "mesh_instance/cast_shadow": 3,
+"mesh_instance/visibility_range_end": 25.0
+},
+"PATH:Statue": {
+"mesh_instance/cast_shadow": 0,
 "mesh_instance/visibility_range_end": 25.0
 }
 }
