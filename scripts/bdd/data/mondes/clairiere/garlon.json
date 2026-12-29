@@ -80,7 +80,7 @@
 		"duree_s": [14.0, 14.0, 2.0],
 		"sang_s": 6.0,
 		"sabot": { "taille": [0.6, 0.72], "pas_m": 0.95, "ecart_m": 0.3, "profond_m": 0.15 },
-		"pied": { "taille": [0.34, 0.54], "pas_m": 0.7, "ecart_m": 0.17, "profond_m": 0.1 }
+		"pied": { "taille": [0.34, 0.54], "pas_m": 0.7, "ecart_m": 0.17, "profond_m": 0.065 }
 	},
 	"corps": {
 		"_": "Pour chaque posture, le premier modèle présent dans le projet sert ; « secours » : en attendant le vrai. gestes : nom demandé -> [nom dans le modèle, vitesse, instant où l'arme touche (s, à vitesse 1)]. Les repères « pointe_lance », « pointe_epee » et « naseaux » du modèle passent avant « pointe » et « naseaux » d'ici (m, il regarde vers +z).",

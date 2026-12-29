@@ -38,10 +38,12 @@ void fragment() {
 	// La neige bouche les trous entre les aiguilles : la coupe se relâche sous elle.
 	float n = texture(bruit, p.xz * 0.45 + p.y * 0.21).r * 0.6 + texture(bruit, p.zy * 1.3).r * 0.4;
 	// Pleine charge : le dessus des branches est blanc, le dessous et le tronc restent sombres.
-	float blanc = smoothstep(1.02 - tenue * 0.42, 1.14 - tenue * 0.42, n * 0.75 + haut * 0.6);
+	float blanc = smoothstep(1.02 - tenue * 0.36, 1.16 - tenue * 0.36, n * 0.75 + haut * 0.6);
 	if (c.a < mix(0.40, 0.24, blanc) || net < trame) { discard; }
 	vec3 vert = mix(vec3(dot(c.rgb, vec3(0.3, 0.59, 0.11))), c.rgb, 0.6) * teinte;
-	ALBEDO = mix(vert * ton, neige_teinte * mix(0.5, 1.0, clamp(ton * 0.8, 0.0, 1.0)), blanc);
+	// Les aiguilles se devinent sous la neige : sans elles, l'arbre a l'air découpé dans du papier.
+	float dessin = mix(0.62, 1.12, smoothstep(0.02, 0.30, dot(c.rgb, vec3(0.333)))) * mix(0.82, 1.08, n);
+	ALBEDO = mix(vert * ton, neige_teinte * dessin * mix(0.5, 1.0, clamp(ton * 0.8, 0.0, 1.0)), blanc);
 	EMISSION = ALBEDO * 0.03;
 	ROUGHNESS = 1.0;
 }
