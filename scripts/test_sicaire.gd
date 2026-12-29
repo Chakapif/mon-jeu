@@ -3,7 +3,7 @@ extends SceneTree
 ## test_sicaire.gd — La branche « Sicaire » des talents : plaies, dos, volte, garde
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_sicaire.gd
-## Sur une plateforme en l'air, loin de tout. `-- --images=dossier` : aussi des photos.
+## Sur une plateforme en l'air, loin de tout. `-- --images=dossier` : seulement des photos.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Joueur := preload("res://scripts/joueur.gd")
@@ -70,6 +70,15 @@ func _lancer() -> void:
 	_donnees.coup_donne.connect(func(_c: Node3D, sort: String, voulu: int, _p: int, _e: String, critique: bool) -> void:
 		if sort in SORTS:
 			_infliges += voulu / 2 if critique else voulu)
+	if _dossier != "":
+		RenderingServer.render_loop_enabled = false  # rien à dessiner entre deux photos
+		await _ouvrir("essai")
+		_perso.gagner_niveaux(39)
+		for id: String in ["piqure", "lame_fine", "lame_fine", "rouvrir_plaies", "plaies_profondes", "volte", "pas_vif"]:
+			_talents.mettre(id)
+		await _photographier()
+		quit()
+		return
 	for carte: String in ["jeu", "jeanzantest"]:
 		await _ouvrir(carte)
 		_perso.gagner_niveaux(29)
@@ -83,8 +92,6 @@ func _lancer() -> void:
 	await _se_garder()
 	_les_donnees()
 	_relire()
-	if _dossier != "":
-		await _photographier()
 	_sans_chemin.free()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -381,6 +388,8 @@ func _relire() -> void:
 
 # Au sol, en terrain dégagé : la caméra du jeu après une volte, puis les plaies de trois quarts.
 func _photographier() -> void:
+	for ecran in get_nodes_in_group("prechauffage"):  # il rallume le dessin et couvre l'écran
+		ecran.free()
 	RenderingServer.render_loop_enabled = false
 	var champ := Vector3(-30.0, 0.0, 0.0)
 	for cas: Array in [["squelette_guerrier", "1_apres_la_volte", "2_plaies_os"], ["gardien_ogre", "", "3_plaies_sang"]]:
