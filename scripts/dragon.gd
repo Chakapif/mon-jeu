@@ -82,6 +82,8 @@ func _ready() -> void:
 	set_process(false)
 	# Le joueur et le décor doivent être en place avant d'être cherchés.
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return  # la carte s'est refermée aussitôt
 	_joueur = get_tree().get_first_node_in_group(GROUPE_JOUEUR) as Node3D
 	if _joueur == null:
 		push_error("dragon.gd : aucun nœud dans le groupe « %s », le dragon reste au sol."

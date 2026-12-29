@@ -86,8 +86,10 @@ func _tester_sa_place() -> void:
 	print("-- Sa place --")
 	_verifier(_roland.icone_carte() == _hud.bouton_talents.ICONE and _roland.donnees["nom"] == "Roland, maître d'armes" and _roland.is_in_group("pnj_amicaux")
 		and not _roland.is_in_group("ennemis"), "on peut lui parler, pas l'attaquer, et la carte montre l'icône des talents")
-	_verifier(_roland.lecteur.is_playing() and "Idle_Sword" in _roland.lecteur.current_animation
-		and _roland.modele_racine.find_child("Sword", true, false) != null,
+	var repos: String = _roland.donnees["animations"]["repos"]
+	var realiste := Catalogue.systeme_actif("habitants_realistes")  # son épée est alors sculptée avec lui
+	_verifier(_roland.lecteur.is_playing() and _roland.lecteur.current_animation == "pnj/" + repos
+		and (realiste or _roland.modele_racine.find_child("Sword", true, false) != null),
 		"épée en main, il bouge : %s" % _roland.lecteur.current_animation)
 	await physics_frame
 	var espace := _roland.get_world_3d().direct_space_state

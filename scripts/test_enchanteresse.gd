@@ -282,6 +282,8 @@ func _tester_sans_les_caracteristiques() -> void:
 func _squelettes(nombre: int) -> Array:
 	var trouves := get_nodes_in_group("ennemis").filter(func(e: Node) -> bool:
 		return e.est_vivant() and str(e.get("id_pnj")).begins_with("squelette_") and e.repoussable()).slice(0, nombre)
+	for pris: Node in trouves:  # figés : un squelette éveillé esquive ou pare de temps en temps
+		pris.process_mode = Node.PROCESS_MODE_DISABLED
 	while trouves.size() < nombre:
 		var neuf: Node3D = load("res://scenes/ennemi.tscn").instantiate()
 		neuf.id_pnj = "squelette_guerrier"

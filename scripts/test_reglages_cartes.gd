@@ -119,7 +119,8 @@ func _controler_les_gros_ennemis(carte: String) -> void:
 		var essai := _fiche_brute("essai/", id)
 		var voulue := _fiche_brute("", id).merged(_fiche_brute(carte + "/", id), true)
 		var faux := essai.keys().filter(func(cle: String) -> bool:
-			return cle != "id" and Catalogue.obtenir_pnj(id)[cle] != voulue.get(cle, {} if essai[cle] is Dictionary else 0.0))
+			var vide: Variant = {} if essai[cle] is Dictionary else ("" if essai[cle] is String else 0.0)
+			return cle != "id" and Catalogue.obtenir_pnj(id)[cle] != voulue.get(cle, vide))
 		_verifier(essai.size() > 1 and faux.is_empty(), "%s, %s : %s m/s, %s" % [carte, id,
 			Catalogue.obtenir_pnj(id)["vitesse"], "les valeurs de l'essai" if carte == "essai" else "la fiche commune %s" % [faux]])
 		_verifier(cochables.has(id + ".vitesse") == (carte == "essai" or _fiche_brute(carte + "/", id).has("vitesse")),

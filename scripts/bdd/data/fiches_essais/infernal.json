@@ -13,6 +13,16 @@
 			"cle": "infernal.feu.couleur"
 		},
 		{
+			"nom": "Son corps",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "infernal.modele"
+		},
+		{
+			"nom": "Son geste pour franchir une porte du château",
+			"fichier": "scripts/bdd/data/essai/pnjs.json",
+			"cle": "infernal.geste_porte"
+		},
+		{
 			"nom": "Combien de temps il tient (s)",
 			"fichier": "scripts/bdd/data/pnjs.json",
 			"cle": "infernal.tient_s"

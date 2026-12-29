@@ -1525,6 +1525,8 @@ Un colosse de roche noire, haut de 4,6 m, tenu par le feu qui coule dans ses fen
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | Couleur de son feu (vert ou orange) | vert | vert | `scripts/bdd/data/essai/pnjs.json` |
+| Son corps | res://assets/creatures/infernal_lave/infernal_lave.glb | res://assets/creatures/infernal_lave/infernal_lave.glb | `scripts/bdd/data/essai/pnjs.json` |
+| Son geste pour franchir une porte du château | Passe | Passe | `scripts/bdd/data/essai/pnjs.json` |
 | Combien de temps il tient (s) | — | 16 | `scripts/bdd/data/pnjs.json` |
 | Vitesse (m/s) | 3 | 5 | `scripts/bdd/data/pnjs.json` |
 | Temps pour esquiver son coup (s) | 1.3 | 1.3 | `scripts/bdd/data/pnjs.json` |

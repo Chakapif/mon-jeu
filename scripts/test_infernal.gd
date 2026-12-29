@@ -413,7 +413,7 @@ func _devant_la_camera(id: String, ecart: float) -> void:
 	geant.reset_physics_interpolation()
 	await _images(20)
 	if id == "infernal":
-		geant.get_node("Vue")._montrer_la_zone({"centre": ARENE, "rayon": 3.0})
+		geant.get_node("Vue")._montrer_la_zone({"centre": ARENE, "rayon": 3.0, "duree": 1.3})
 	else:
 		geant.charger(-vers_la_camera, ecart)
 	await _images(20)
