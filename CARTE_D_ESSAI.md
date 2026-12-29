@@ -90,6 +90,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sensation d'impact | jouable |
 | Infernal | jouable |
 | Infernal : le sol se fend sous ses poings | jouable |
+| Rien à lire en plein combat | jouable |
 | Longue-vue : voler et viser | jouable |
 | Un loup à sauver | jouable |
 | Lumière spatiale | jouable |
@@ -1549,6 +1550,16 @@ Plus de zone rouge avant le coup de l'infernal. C'est le sol qui prévient : il 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
 | hauteur des mottes qui se lèvent (m) | 0.2 | 0.2 | `scripts/bdd/data/effets_zone.json` |
+
+## Rien à lire en plein combat
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Les sons et les effets du combat sont lus sur le disque juste après l'ouverture de la carte, sans arrêter le jeu. Avant, il se figeait au premier coup porté et à la première mort.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Ouvrir la carte, attendre quelques secondes, puis frapper et tuer un premier ennemi : le jeu ne doit pas se figer.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "lecture_d_avance" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
 
 ## Longue-vue : voler et viser
 

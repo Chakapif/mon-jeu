@@ -92,6 +92,7 @@
 	"gardiens_realistes": false,
 	"longue_vue": false,
 	"nage": false,
+	"lecture_d_avance": false,
 	"etourdi_sans_etoiles": false,
 	"vraie_poussiere": false,
 	"zones_en_relief": false,
