@@ -31,7 +31,9 @@ func _lancer() -> void:
 	quit(1 if _echecs > 0 else 0)
 
 
+# Un peu au-dessus du sol : posée dedans, il la cacherait à tout le monde.
 func _bombe(ou: Vector3) -> Array:
+	ou += Vector3.UP * 0.1
 	root.get_node("Debug").annoncer_coup("bombe_choc")
 	return EffetObjet.appliquer(_scene, Catalogue.obtenir_objet("bombe_choc")["lancer"], 0, ou, ou - AVANT * 5.0)
 
