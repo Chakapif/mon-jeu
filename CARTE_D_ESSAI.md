@@ -92,6 +92,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Signes en fer forgé | jouable |
 | Sorts de l'arbre : bouger et survivre | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
@@ -1570,6 +1571,22 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+
+## Signes en fer forgé
+
+**État** : jouable (suivi : [#213](https://github.com/Chakapif/mon-jeu/issues/213))
+
+Les signes qui flottent n'ont plus l'air d'un dessin animé : « ! », « ? » et marques de quête en fer où la braise reste, butin en pierre taillée de la couleur de sa rareté, chiffres de dégâts gravés, barre de vie dans un cadre de fer, pointeurs en gantelet et en épée. Monter de niveau soulève des volutes de lumière, une météorite est une vraie pierre que la terre annonce en se fendant, et l'écran de mort se referme en fumée. Rien ne change dans les règles : même place, même durée, mêmes tailles, même zone.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Blesser un squelette près d'un autre (« ! »), jeter un fumigène (« ? »), tuer et fouiller, parler à Maëlle, monter de niveau. F1 : l'interrupteur « signes_realistes » remet les anciens signes.
+- **Pour le mettre dans le jeu** : Mettre "signes_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json, puis enlever sa ligne de scripts/bdd/data/systemes_reserves.json. La météorite et la montée de niveau demandent aussi « beaux_sorts ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Allure : « fer » ou « fumee » | fer | fer | `scripts/bdd/data/signes_realistes.json` |
+| Taille du « ! » (m) | 0.95 | 0.95 | `scripts/bdd/data/signes_realistes.json` |
+| Taille du signe de butin (part de l'écran) | 0.064 | 0.064 | `scripts/bdd/data/signes_realistes.json` |
 
 ## Sorts de l'arbre : bouger et survivre
 
