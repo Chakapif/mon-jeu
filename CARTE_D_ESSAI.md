@@ -53,6 +53,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
 | Gardiens des îles | jouable |
+| Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
 | Le gros coup du porteur de hache | jouable |
@@ -865,6 +866,25 @@ Un monstre garde chaque île : le sorcier le fait sortir d'un portail, et le bat
 |---|---|---|---|
 | Arrivée du monstre (s) | 3 | 3 | `scripts/bdd/data/gardiens_iles.json` |
 | Durée visée d'un combat (s) | 10 | 10 | `scripts/bdd/data/gardiens_iles.json` |
+
+## Un géant au hasard dans les vagues
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+À partir de la vague 3, une vague sur deux ou trois amène un éléphant de guerre ou un infernal. On ne sait ni quand, ni lequel. Il prend la place de quatre squelettes : la vague a moins de monde, mais plus solide. L'éléphant arrive de loin, à pied ; l'infernal sort du cratère d'une météorite. Jamais deux géants dans la même vague.
+
+- **Où** : Partout sur la carte d'essai, là où l'éléphant a la place. Dans une cour ou une forêt, les quatre squelettes viennent à sa place.
+- **Comment l'essayer** : Entrée, puis /vague 3, et continuer. Pour en voir un tout de suite : /geant elephant ou /geant infernal, puis /vague 5.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « geants_vague » de scripts/bdd/data/systemes_reserves.json, et mettre le système à true dans systemes.json. Il faut les vagues, et le système de chaque géant voulu.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Première vague où il peut venir | 3 | 3 | `scripts/bdd/data/geants_vague.json` |
+| Chance par vague (0.4 = 4 fois sur 10) | 0.4 | 0.4 | `scripts/bdd/data/geants_vague.json` |
+| Géants au plus dans une vague | 1 | 1 | `scripts/bdd/data/geants_vague.json` |
+| Squelettes qui restent toujours avec lui | 2 | 2 | `scripts/bdd/data/geants_vague.json` |
+| Vagues sans géant | [] | [] | `scripts/bdd/data/geants_vague.json` |
+| Quels géants, et combien de squelettes chacun remplace | [{ "ennemi": "elephant_guerre", "systeme": "elephants_guerre", "part": 1.0, "places": 4.0, "loin_m": 26.0, "tetu": true }, { "ennemi": "infernal", "systeme": "meteorites", "part": 1.0, "places": 4.0, "arrivee": "meteorite" }] | [{ "ennemi": "elephant_guerre", "systeme": "elephants_guerre", "part": 1.0, "places": 4.0, "loin_m": 26.0, "tetu": true }, { "ennemi": "infernal", "systeme": "meteorites", "part": 1.0, "places": 4.0, "arrivee": "meteorite" }] | `scripts/bdd/data/geants_vague.json` |
 
 ## Geste : conduire dans les courants
 

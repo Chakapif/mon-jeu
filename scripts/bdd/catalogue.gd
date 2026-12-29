@@ -83,6 +83,7 @@ const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
+const CHEMIN_GEANTS := "res://scripts/bdd/data/geants_vague.json"
 const CHEMIN_DEPLACEMENTS := "res://scripts/bdd/data/deplacements_ennemis.json"
 const CHEMIN_RENFORTS := "res://scripts/bdd/data/renforts_ennemis.json"
 
@@ -117,6 +118,7 @@ static var _reglages: Dictionary = {}
 static var _deplacements: Dictionary = {}
 static var _renforts: Array = []
 static var _elephants: Dictionary = {}
+static var _geants: Dictionary = {}
 static var _murs: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
 static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
@@ -171,6 +173,7 @@ static func _assurer_chargement() -> void:
 	_talents = _lire_reglages(CHEMIN_TALENTS, "talents")
 	_murs = _lire_reglages(CHEMIN_MURS, "murs_cassables")
 	_elephants = _lire_reglages(CHEMIN_ELEPHANTS, "elephants_guerre")
+	_geants = _lire_reglages(CHEMIN_GEANTS, "geants_vague")
 	_reputation = _lire_json(CHEMIN_REPUTATION).map(func(p): return p.nom)
 	_systemes = _lire_valeurs(CHEMIN_SYSTEMES, "systemes", [TYPE_BOOL])
 	_eteindre_les_reserves()
@@ -289,6 +292,8 @@ static func lister_systemes() -> Array:
 
 
 # La carte ouverte n'est pas citée : le système reste éteint, même hérité, même forcé.
+# Citée avec un « ? » : elle a le droit de l'allumer, mais dans son propre dossier. Ce
+# qu'allume la carte dont elle hérite ne compte pas.
 static func _eteindre_les_reserves() -> void:
 	_systemes_d_ailleurs = {}
 	# « essai+x » : la carte x, qui reprend les réglages de la carte d'essai.
@@ -302,10 +307,16 @@ static func _eteindre_les_reserves() -> void:
 			continue
 		if not _systemes.has(nom):
 			_noter("systemes_reserves", "systemes_reserves.json : système inconnu « %s »" % nom, false)
-		elif carte not in reserves[nom]:
+		elif carte not in reserves[nom] and not (carte + "?" in reserves[nom] and _allume_elle_meme(carte, nom)):
 			_systemes_d_ailleurs[nom] = true
 			_systemes[nom] = false
 			_forces.erase(nom)
+
+
+static func _allume_elle_meme(carte: String, nom: String) -> bool:
+	var fichier := _chemin(CHEMIN_SYSTEMES).get_base_dir().path_join(carte).path_join(CHEMIN_SYSTEMES.get_file())
+	var lu = JSON.parse_string(FileAccess.get_file_as_string(fichier)) if FileAccess.file_exists(fichier) else null
+	return lu is Dictionary and lu.get(nom) == true
 
 
 # « pnjs.infernal » réservé à la carte d'essai : une carte qui reprend ses réglages lit la
@@ -863,6 +874,12 @@ static func reglages_murs() -> Dictionary:
 static func reglages_elephants() -> Dictionary:
 	_assurer_chargement()
 	return _elephants
+
+
+## Les géants qui viennent au hasard dans les vagues de cette carte (geants_vague.gd).
+static func reglages_geants() -> Dictionary:
+	_assurer_chargement()
+	return _geants
 
 
 # ---------------------------------------------------------------------------
