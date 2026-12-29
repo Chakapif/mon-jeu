@@ -36,7 +36,9 @@ static func fiche(id: String) -> Dictionary:
 	var neuve := entree(id)
 	if neuve.is_empty():
 		return Catalogue.obtenir_pnj(id)
-	var entiere := Catalogue.obtenir_pnj(neuve["comme"]).merged(neuve["fiche"], true)
+	var ancienne := Catalogue.obtenir_pnj(neuve["comme"])
+	var entiere := ancienne.merged(neuve["fiche"], true)
+	entiere["animations"] = (ancienne["animations"] as Dictionary).merged(neuve["fiche"]["animations"], true)
 	entiere["id"] = id
 	return entiere
 
