@@ -423,8 +423,10 @@ func jouer_le_dos() -> void:
 	if libre and tuer:
 		_frapper_un_petit_ver(dos, ici)
 	var z: float = ici - (rang + 0.5) * 12.0
+	# Pour changer de côté il coupe franchement : de loin, la courbe du dos le ramènerait au milieu.
+	var devant := 4.0 if absf(ecart - dos.travers_de(_heros.global_position)) < 0.3 else 2.0
 	if rang + 1 >= dos.anneaux.size() or dos.enfoncement(rang + 1) < 0.05 or z < 4.0:
-		courir_vers(dos.place_a(ici + 4.0, ecart))
+		courir_vers(dos.place_a(ici + devant, ecart))
 	else:
 		s_arreter()
 		attente += 1.0 / Engine.physics_ticks_per_second  # il n'y a pas encore d'anneau devant lui
