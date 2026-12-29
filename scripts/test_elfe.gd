@@ -47,8 +47,12 @@ func _la_fleche_traverse() -> void:
 		var file := []
 		for ecart: float in [5.0, 7.0, 9.0, 11.0]:
 			file.append(await _poser(Vector3(0.0, 0.0, ecart)))
+		var presque := [await _poser(Vector3(1.0, 0.0, 6.0)), await _poser(Vector3(-1.0, 0.0, 10.0))]
+		var dans_le_dos := await _poser(Vector3(0.0, 0.0, -1.3))
 		var a_cote := await _poser(Vector3(4.0, 0.0, 9.0))
 		var abrite := await _poser(Vector3(0.0, 0.0, 17.0))
+		var neutre := await _poser(Vector3(0.0, 0.0, 12.5))
+		neutre.donnees = neutre.donnees.merged({"attitude": "neutre"}, true)
 		var mur := _dresser_un_mur(14.0)
 		await _temps(0.1)
 		await _tirer_le_premier_sort()
@@ -57,7 +61,10 @@ func _la_fleche_traverse() -> void:
 		var fiche := Catalogue.obtenir_capacite(TIRS[arme])
 		var au_plus: float = _pouvoirs.degats(int(fiche["degats"]), fiche) * 3.0
 		_verifier(pris.max() < au_plus, "%s : une seule fois chacun %s" % [arme, pris])
-		_verifier(_perdu(a_cote) == 0, "%s : celui d'à côté n'a rien" % arme)
+		_verifier(presque.map(_perdu).min() > 0 and presque.map(_perdu).max() < au_plus,
+			"%s : deux ennemis mal alignés, à 1 m de la ligne, sont touchés %s" % [arme, presque.map(_perdu)])
+		_verifier(_perdu(a_cote) == 0 and _perdu(dans_le_dos) == 0, "%s : ni celui d'à côté, ni celui dans le dos" % arme)
+		_verifier(neutre.est_neutre() and _perdu(neutre) == 0, "%s : une créature neutre n'est pas dérangée" % arme)
 		_verifier(_perdu(abrite) == 0, "%s : le mur arrête la flèche" % arme)
 		_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "%s : il ne reste aucune flèche" % arme)
 		mur.free()

@@ -55,19 +55,25 @@ var sort := ""
 # personnages sont traversés ; le décor arrête toujours.
 var cible: Node3D
 var distance_guidee := 0.0  # vol maximal en suivant la cible
-## Blesse chaque ennemi de son chemin et continue tout droit après sa cible, jusqu'au
-## bout de sa portée ou au premier mur. Les autres personnages ne risquent rien.
-var traverse := false
+## Au-dessus de zéro, il ne s'arrête plus aux ennemis : il blesse une fois tous ceux qui
+## sont à tant de mètres de sa ligne au plus, et continue tout droit après sa
+## cible, jusqu'au bout de sa portée ou au premier mur.
+var traverse := 0.0
+## Ceux que "traverse" peut blesser (pouvoirs.gd). Sa cible en fait toujours partie.
+var atteignables := Callable()
 
 var parcouru := 0.0
 var _but_vu := Vector3.INF  # où était la cible suivie à l'image d'avant
 var _traverses: Array[RID] = []
+var _perces := {}  # les ennemis traversés
+var _depart := Vector3.ZERO
 var _touches: Array = []  # pour journaliser()
 var _vise: Node3D  # sa cible au départ
 
 
 func _ready() -> void:
 	_vise = cible
+	_depart = global_position
 	_orienter()
 	if chemin_modele != "":
 		var modele := (load(chemin_modele) as PackedScene).instantiate() as Node3D
@@ -105,11 +111,10 @@ func _physics_process(delta: float) -> void:
 	var touche := _corps_au_depart(requete) if parcouru == 0.0 else {}
 	if touche.is_empty():
 		touche = get_world_3d().direct_space_state.intersect_ray(requete)
+	if traverse > 0.0:
+		_blesser_la_file(arrivee if touche.is_empty() else touche.position)
 	if not touche.is_empty():
-		if traverse and touche.collider.is_in_group("ennemis"):
-			_transpercer(touche.collider, touche.position)
-			return
-		if (traverse or is_instance_valid(cible) and touche.collider != cible) \
+		if is_instance_valid(cible) and touche.collider != cible \
 				and touche.collider is CharacterBody3D:
 			_traverses.append(touche.collider.get_rid())
 			return
@@ -119,11 +124,10 @@ func _physics_process(delta: float) -> void:
 		return
 	# Déjà contre la cible : le rayon, parti de son intérieur, ne la verrait pas.
 	if reste <= maxf(pas, 0.4):
-		if traverse:
-			_transpercer(cible, global_position)
-		else:
+		if traverse == 0.0:
 			_frapper(cible, global_position)
-		return
+			return
+		_transpercer(cible, global_position)
 	global_position = arrivee
 	parcouru += pas
 	if parcouru >= limite:
@@ -147,6 +151,7 @@ func _corps_au_depart(requete: PhysicsRayQueryParameters3D) -> Dictionary:
 # Dragon toujours ciblable en vol (carte d'essai) : le sort le suit jusqu'au bout,
 # à travers le décor. La vue a été vérifiée au lancement, et il a bougé depuis.
 func _masque_en_vol() -> int:
+	var masque := self.masque & ~Calques.PERSONNAGES if traverse > 0.0 else self.masque
 	if is_instance_valid(cible) and cible.has_method("suivi_en_vol") and cible.suivi_en_vol():
 		return masque & ~Calques.OBSTACLES
 	return masque
@@ -157,13 +162,27 @@ func _frapper(touche: Node, point: Vector3) -> void:
 	_finir()
 
 
-# Une seule fois chacun : le rayon ne le verra plus.
+# Ceux que frôle ce bout de vol, jusqu'à [param fin]. Ni derrière un mur, ni dans le dos
+# du tireur.
+func _blesser_la_file(fin: Vector3) -> void:
+	for ennemi: Node3D in atteignables.call():
+		var corps := ennemi.global_position + Explosion.HAUTEUR_CORPS
+		var point := Geometry3D.get_closest_point_to_segment(corps, global_position, fin)
+		if Explosion.distance_au_corps(point, ennemi) > traverse:
+			continue
+		var derriere := (corps - _depart).dot(direction) < 0.0 and Explosion.distance_au_corps(_depart, ennemi) > 0.0
+		if not derriere and Explosion.voit(get_parent(), point, corps, ennemi):
+			_transpercer(ennemi, point)
+
+
+# Une seule fois chacun. Sa cible touchée, il ne la suit plus.
 func _transpercer(ennemi: Node3D, point: Vector3) -> void:
-	_traverses.append(ennemi.get_rid())
 	if ennemi == cible:
 		cible = null
-	if ennemi.est_vivant():
-		_toucher(ennemi, point)
+	if _perces.has(ennemi.get_instance_id()):
+		return
+	_perces[ennemi.get_instance_id()] = true
+	_toucher(ennemi, point)
 
 
 func _finir() -> void:

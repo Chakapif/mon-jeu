@@ -38,7 +38,7 @@
 		"id": "tir_rapide",
 		"nom": "Tir lourd",
 		"explication": "Un carreau énorme qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente au tir multiple.",
-		"traverse": true,
+		"traverse": 1.2,
 		"rapproche": "tir_multiple",
 		"rapproche_s": 1.0,
 		"degats": 150,
@@ -49,7 +49,7 @@
 	{
 		"id": "tir_puissant",
 		"explication": "Une flèche qui traverse toute la file. Chaque ennemi touché enlève {rapproche_s} s d'attente au tir multiple.",
-		"traverse": true,
+		"traverse": 1.2,
 		"rapproche": "tir_multiple",
 		"rapproche_s": 1.0,
 		"degats": 120,

@@ -79,7 +79,7 @@
     "type": "boolean"
    },
    "traverse": {
-    "type": "boolean"
+    "type": "number"
    },
    "rapproche": {
     "type": "string",

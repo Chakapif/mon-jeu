@@ -41,7 +41,8 @@ extends Node
 ##   recul, etourdit_s, interrompt
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
-##   traverse       (projectile) blesse tous ceux de son chemin, un mur l'arrête
+##   traverse       (projectile) blesse tous ceux à tant de mètres de sa ligne, un
+##                  mur l'arrête
 ##   rapproche, rapproche_s
 ##                  (projectile) chaque ennemi touché enlève ces secondes d'attente
 ##                  à ce sort
@@ -770,7 +771,9 @@ func _tirer() -> void:
 		projectile.touche_ennemi.connect(func() -> void: _charges += 1, CONNECT_ONE_SHOT)
 	if _en_cours.has("rapproche"):
 		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]))
-	projectile.traverse = _en_cours.get("traverse", false)
+	if pouvoirs != null:
+		projectile.traverse = _en_cours.get("traverse", 0.0)
+		projectile.atteignables = pouvoirs.ennemis_atteignables
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
 	if is_instance_valid(_cible):
