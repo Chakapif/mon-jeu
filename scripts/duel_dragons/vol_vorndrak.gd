@@ -32,6 +32,7 @@ var _braises: Array[Node3D] = []
 var _boules := 0                # déjà crachées dans la salve en cours
 var _plaie: Node3D
 var _tremplin: Node3D
+var _vivait := false
 
 
 func _ready() -> void:
@@ -255,6 +256,12 @@ func _physics_process(_delta: float) -> void:
 	var cible: Variant = duel.combat.cible
 	var vif: bool = duel.combat.situation == duel.combat.Situation.VIVANT and is_instance_valid(cible) \
 			and not Coulisses.y_est(duel.combat)
+	if _vivait and duel.combat.situation == duel.combat.Situation.CHUTE:
+		var en_vol: Node = duel.combat._vol()
+		if en_vol != null and en_vol.en_vol_de_combat():  # c'est fini : on redescend le voir
+			en_vol._restant = minf(en_vol._restant, reglage("apres_sa_mort_s"))
+			duel.noter("Vorndrak est mort en l'air")
+	_vivait = vif
 	if not vif and occupe():
 		arreter()  # tué en pleine charge
 	if _plaie != null and (not vif or not blesse()):

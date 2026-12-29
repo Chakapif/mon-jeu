@@ -13,7 +13,7 @@
 		"marge_joueur_m": 0.2,
 		"degats_part": 0.25,
 		"_renvoi": "Système « runes_a_parer », contre Cethiel et Vorndrak ensemble : à moins de « renvoi_m » d'elle, un bouclier levé juste avant l'impact lui renvoie la salve. Le bord devient or « or_s » secondes avant.",
-		"renvoi_m": 8.0, "or_s": 0.5,
+		"renvoi_m": 10.0, "or_s": 0.5,
 		"montrees_s": 8.0,
 		"rotation_degres_s": 45.0,
 		"taille_m": 1.3,

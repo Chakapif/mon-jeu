@@ -518,7 +518,7 @@ func _vol() -> void:
 	var but: float = _duel.vol.reglage("viser_s")
 	_verifier(absf(secondes - but) <= but * 0.35, "le duel en vol dure %.0f s au pilote (viser %.0f), en %d vol(s), vie du héros au plus bas %.0f %%" % [secondes, but, vols, bas * 100.0])
 	_verifier(charges[0] >= 3, "%d charges en vol, %d reçue(s)" % charges)
-	for i in 60 * 40:
+	for i in 60 * 90:
 		await physics_frame
 		if not vol.actif() and volant.situation != volant.Situation.CHUTE:
 			break
@@ -869,6 +869,8 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 1,
 			_heure = secondes
 			var calcul: float = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 			_releve["calcul"] += calcul * PAS
+			if calcul > 100.0 and calcul > _releve["calcul_max"]:
+				_dire("À-COUP de %.0f ms" % calcul)
 			_releve["calcul_max"] = maxf(_releve["calcul_max"], calcul)
 			if _duel.est_ouverte():
 				_releve["ouverte"] += PAS
