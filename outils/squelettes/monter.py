@@ -159,7 +159,7 @@ def matiere(nom,coul,rug=.9,metal=0,lueur=None,force=0):
 def boule(p,r,m,etire=(1,1,1)):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=10,ring_count=6,radius=1); o=bpy.context.object; ecrire(o,lire(o)*r*np.array(etire)+np.array(p)); o.data.materials.append(m); o.data.shade_smooth(); return o
 def decor(fond=(.115,.135,.17)):
-    S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=int(os.environ.get('ECH','12')); S.cycles.use_denoising=not os.environ.get('BRUT'); S.render.threads_mode='FIXED'; S.render.threads=4; S.view_settings.view_transform='Standard'; S.cycles.max_bounces=3
+    S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=int(os.environ.get('ECH','12')); S.cycles.use_denoising=not os.environ.get('BRUT'); S.render.threads_mode='FIXED'; S.render.threads=2; S.view_settings.view_transform='Standard'; S.cycles.max_bounces=3
     w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; b=w.node_tree.nodes['Background']; b.inputs[0].default_value=(.42,.48,.58,1); b.inputs[1].default_value=.62
     for d,e,c in (((-1,-1.6,1.7),3.3,(1,.95,.86)),((1.6,1.2,1.1),2.2,(.7,.8,1))):
         l=bpy.data.lights.new('l','SUN'); l.energy=e; l.color=c; l.angle=.05; o=bpy.data.objects.new('l',l); o.rotation_euler=Vector(d).to_track_quat('Z','Y').to_euler(); S.collection.objects.link(o)

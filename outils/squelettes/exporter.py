@@ -5,7 +5,7 @@ import sys; ARG=sys.argv[1:]; sys.argv=['x']
 exec(open(ICI+'/roles.py').read())
 from PIL import Image as PI
 KKS=JEU+'assets/kaykit/skeletons/Characters/gltf/Skeleton_Warrior.glb'; KKR=JEU+'assets/kaykit/character-animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb'
-COMMUN=['Idle','Idle_B','Idle_Combat','Walking_A','Walking_Backwards','Running_A','Running_B','Running_C','Hit_A','Hit_B','Death_A','Death_B','Death_C_Skeletons','Cheer','Taunt_Longer']   # tous ceux que le jeu tire au sort (animations.json, ennemi.gd)
+COMMUN=['Idle','Idle_B','Idle_Combat','Walking_A','Walking_Backwards','Running_A','Running_B','Running_C','Hit_A','Hit_B','Death_A','Death_B','Death_C_Skeletons','Cheer','Taunt_Longer','1H_Melee_Attack_Jump_Chop','Dodge_Backward','Running_Strafe_Left','Running_Strafe_Right']   # tous ceux que le jeu tire au sort (animations.json, ennemi.gd)
 MELEE=['1H_Melee_Attack_Chop','1H_Melee_Attack_Slice_Diagonal']; DEUX=['2H_Melee_Idle','2H_Melee_Attack_Chop','2H_Melee_Attack_Slice']; ECU=['Blocking','Block_Attack','Block_Hit']
 CLIPS={'guerrier':MELEE,'hache':MELEE+DEUX[1:2],'bouclier':MELEE+ECU,'briseur':MELEE+ECU,'archer':['Ranged_Bow_Idle','Ranged_Bow_Aiming_Idle','Ranged_Bow_Draw','Ranged_Bow_Release'],'mage':['Walking_D_Skeletons','Spellcast_Raise','Spellcast_Shoot','Spellcast_Summon','Spellcast_Long','Spellcasting'],'brute':DEUX+['2H_Melee_Attack_Spin']+MELEE[:1],'seigneur':DEUX+['2H_Melee_Attack_Spin']+MELEE}
 NOMS={'guerrier':'squelette-epee','hache':'squelette-hache','bouclier':'squelette-bouclier','briseur':'squelette-briseur','archer':'squelette-archer','mage':'mage-draugr','brute':'brute-draugr','seigneur':'chef-draugr'}

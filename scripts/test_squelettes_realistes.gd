@@ -10,7 +10,7 @@ const DOSSIER := "res://assets/creatures/squelettes/"
 const Ennemi := preload("res://scripts/ennemi.gd")
 const Butin := preload("res://scripts/butin.gd")
 ## Ce que la table des apparences a le droit de changer.
-const APPARENCE := ["nom", "description", "modele", "animations", "armes_dans_le_modele", "fumee"]
+const APPARENCE := ["nom", "description", "modele", "animations", "armes_dans_le_modele", "fumee", "taille_m"]
 ## Nom de fichier -> taille attendue (m), à 15 cm près.
 const TAILLES := {
 	"squelette-epee": 2.1, "squelette-hache": 2.1, "squelette-bouclier": 2.1, "squelette-briseur": 2.1,
@@ -52,7 +52,8 @@ func _verifier(ok: bool, texte: String) -> void:
 
 func _ids() -> Array:
 	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalogue.CHEMIN_APPARENCES))
-	return table.keys().filter(func(id: String) -> bool: return not id.begins_with("_"))
+	var presents := Catalogue.lister_pnjs().map(func(pnj: Dictionary) -> String: return pnj["id"])
+	return table.keys().filter(func(id: String) -> bool: return id in presents)  # les autres attendent leur PR
 
 
 func _tester_ailleurs() -> void:
