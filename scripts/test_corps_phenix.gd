@@ -88,6 +88,12 @@ func _gestes() -> void:
 		_verifier(noms.all(func(n: String) -> bool: return os.find_bone(n) >= 0), "os « %s » trouvé" % nom)
 	var large := _envergure(oiseau)
 	_verifier(absf(large - 9.0) < 0.3, "envergure de 9 m, comme avant (%.1f m)" % large)
+	var peau: MeshInstance3D = oiseau._aigle._peau
+	_verifier(peau.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "le vrai porte une ombre")
+	oiseau.a_un_reflet = false
+	await _images(2)
+	_verifier(peau.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not oiseau._reflet.visible, "un mirage n'a ni lueur ni ombre")
+	oiseau.a_un_reflet = true
 	seed(3)
 	var attendu := randi()
 	seed(3)

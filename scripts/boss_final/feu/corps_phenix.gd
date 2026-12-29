@@ -14,7 +14,7 @@ extends Node3D
 const Phenix := preload("res://scripts/boss_final/feu/phenix.gd")
 const PLUMES := preload("res://scripts/boss_final/feu/plumes_brulees.gdshader")
 const PLUMES_FANTOME := preload("res://scripts/boss_final/feu/plumes_fantome.gdshader")
-const PLUMES_REFLET := preload("res://scripts/boss_final/feu/plumes_reflet.gdshader")
+const REFLET := preload("res://scripts/boss_final/feu/reflet_de_braise.gdshader")
 
 var _fiche: Dictionary = ReglagesBossFinal.lire("corps_phenix")
 var _envergure := 9.0
@@ -57,7 +57,7 @@ func preparer(envergure: float, couleur: Color, bord: Color, opacite: float) -> 
 	_tenue.add_child(_modele)
 	_squelette = _modele.find_children("*", "Skeleton3D", true, false)[0]
 	_peau = _modele.find_children("*", "MeshInstance3D", true, false)[0]
-	_peau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	porter_une_ombre(opacite >= 1.0)
 	var d_origine: BaseMaterial3D = _peau.mesh.surface_get_material(0)
 	_matiere = ShaderMaterial.new()
 	_matiere.shader = PLUMES if opacite >= 1.0 else PLUMES_FANTOME
@@ -91,34 +91,25 @@ func preparer(envergure: float, couleur: Color, bord: Color, opacite: float) -> 
 	_jouer("plane")
 
 
-## Son reflet : la même peau, sur le même squelette. phenix.gd l'écrase sur la lave.
+## Son reflet : une lueur sans forme, plus large que longue. phenix.gd la tient sur la lave.
 func reflet() -> Node3D:
-	var racine := Node3D.new()
-	var image := MeshInstance3D.new()
-	image.mesh = _peau.mesh
-	image.skin = _peau.skin
-	image.transform = _modele.transform * _dans(_modele, _peau)
-	image.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lueur := ShaderMaterial.new()
-	lueur.shader = PLUMES_REFLET
-	for nom in ["plumage", "braises", "couleur", "bord"]:
-		lueur.set_shader_parameter(nom, _matiere.get_shader_parameter(nom))
-	lueur.set_shader_parameter("opacite", float(_fiche["force_du_reflet"]))
-	image.material_override = lueur
-	racine.add_child(image)
-	# Une fois dans l'arbre : le chemin vers le squelette n'existe pas avant.
-	image.tree_entered.connect(func() -> void: image.skeleton = image.get_path_to(_squelette), CONNECT_DEFERRED)
-	return racine
+	var braise := ShaderMaterial.new()
+	braise.shader = REFLET
+	for nom in ["couleur", "bord"]:
+		braise.set_shader_parameter(nom, _matiere.get_shader_parameter(nom))
+	braise.set_shader_parameter("force", float(_fiche["reflet"]["force"]))
+	var plan := PlaneMesh.new()
+	plan.size = Vector2(_fiche["reflet"]["large"], _fiche["reflet"]["long"]) * _envergure
+	plan.material = braise
+	var tache := MeshInstance3D.new()
+	tache.mesh = plan
+	tache.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return tache
 
 
-static func _dans(parent: Node3D, enfant: Node3D) -> Transform3D:
-	var ici := enfant.transform
-	var noeud := enfant.get_parent()
-	while noeud != parent:
-		if noeud is Node3D:
-			ici = (noeud as Node3D).transform * ici
-		noeud = noeud.get_parent()
-	return ici
+## Le vrai porte une ombre ; ses mirages et son fantôme, non.
+func porter_une_ombre(oui: bool) -> void:
+	_peau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if oui else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## [param allure] : sa vitesse, en m/s.
@@ -306,6 +297,7 @@ func _faire_les_etincelles(couleur: Color, bord: Color, nombre: int, duree: floa
 	matiere.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	matiere.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	matiere.vertex_color_use_as_albedo = true
+	matiere.albedo_texture = _grain()
 	grain.material = matiere
 	var feu := GPUParticles3D.new()
 	feu.process_material = regles
@@ -317,3 +309,19 @@ func _faire_les_etincelles(couleur: Color, bord: Color, nombre: int, duree: floa
 	feu.visibility_aabb = AABB(Vector3.ONE * -40.0, Vector3.ONE * 80.0)
 	feu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return feu
+
+
+# Une braise : un point chaud qui fond vers son bord. Le grain, étiré, en fait une goutte de feu.
+static func _grain() -> Texture2D:
+	var fondu := Gradient.new()
+	fondu.set_color(0, Color.WHITE)
+	fondu.add_point(0.35, Color(1.0, 1.0, 1.0, 0.85))
+	fondu.set_color(fondu.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
+	var rond := GradientTexture2D.new()
+	rond.width = 32
+	rond.height = 32
+	rond.fill = GradientTexture2D.FILL_RADIAL
+	rond.fill_from = Vector2(0.5, 0.5)
+	rond.fill_to = Vector2(1.0, 0.5)
+	rond.gradient = fondu
+	return rond

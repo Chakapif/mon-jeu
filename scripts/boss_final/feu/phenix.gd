@@ -28,7 +28,11 @@ void fragment() {
 
 var pose := Pose.PLANE
 var sous_la_lave := false
-var a_un_reflet := true
+var a_un_reflet := true:
+	set(oui):
+		a_un_reflet = oui
+		if _aigle != null:
+			_aigle.porter_une_ombre(oui)
 ## Hauteur de la surface de la lave, dans le repère du parent.
 var surface := 0.0
 
