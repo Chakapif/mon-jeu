@@ -85,6 +85,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Pioches et haches de bûcheron de cinq qualités | jouable |
 | Miner les gros rochers à la pioche | jouable |
 | Piquer et remonter en vol plané | jouable |
+| Le plongeon | jouable |
 | Porte du château dégagée | jouable |
 | Coups et sorts : portées, incantations, recharges | jouable |
 | Potions | jouable |
@@ -1431,6 +1432,29 @@ En vol plané, avancer en regardant vers le bas fait piquer : on descend vite et
 | Vitesse la plus grande, jauge pleine (m/s) | 35 | 35 | `scripts/bdd/data/vol.json` |
 | Part de la hauteur regagnée au plus en remontant | 0.7 | 0.7 | `scripts/bdd/data/vol.json` |
 | Vitesse perdue par seconde en planant (m/s) | 3 | 3 | `scripts/bdd/data/vol.json` |
+
+## Le plongeon
+
+**État** : jouable (suivi : [#599](https://github.com/Chakapif/mon-jeu/issues/599))
+
+En vol plané, le héros ferme sa voile, pointe son épée et fond sur l'ennemi. Plus il tombe de haut, plus le choc frappe fort et large. L'épée brille juste avant : sauter à cet instant le fait rebondir dans les airs, et il peut replonger.
+
+- **Où** : Partout où l'on plane : tremplins, canon, îles volantes.
+- **Comment l'essayer** : Écrire /plongeon dans le terminal (Entrée) : il monte au-dessus d'un groupe d'ennemis, dans la plaine de l'ouest. Touche 1 pour plonger sur l'ennemi visé, ou là où l'on regarde. Quand l'épée brille, touche de saut : il rebondit de 0,8 fois sa chute s'il a touché quelqu'un, de 0,4 fois sinon. Raté, il reste planté dans le sol.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "plongeon" dans scripts/bdd/data/systemes_reserves.json, mettre "plongeon": true dans scripts/bdd/data/systemes.json, l'enlever de scripts/bdd/data/essai/systemes.json, et poser scenes/essais/plongeon.tscn dans la carte.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Vitesse (m/s) | 46 | 46 | `scripts/bdd/data/plongeon.json` |
+| Hauteur de la pleine force (m) | 30 | 30 | `scripts/bdd/data/plongeon.json` |
+| Vie perdue par un ennemi, au plus | 0.9 | 0.9 | `scripts/bdd/data/plongeon.json` |
+| Vie perdue par un colosse, au plus | 0.1 | 0.1 | `scripts/bdd/data/plongeon.json` |
+| Rayon du choc, au plus (m) | 6 | 6 | `scripts/bdd/data/plongeon.json` |
+| Temps pour sauter, avant le choc (s) | 0.22 | 0.22 | `scripts/bdd/data/plongeon.json` |
+| Temps pour sauter, après le choc (s) | 0.1 | 0.1 | `scripts/bdd/data/plongeon.json` |
+| Hauteur rendue s'il a touché | 0.8 | 0.8 | `scripts/bdd/data/plongeon.json` |
+| Hauteur rendue sinon | 0.4 | 0.4 | `scripts/bdd/data/plongeon.json` |
+| Temps planté dans le sol, raté (s) | 0.9 | 0.9 | `scripts/bdd/data/plongeon.json` |
 
 ## Porte du château dégagée
 
