@@ -1124,6 +1124,27 @@ poses, puis `heros_visible.gd` pose le corps au sol et ramène `handslot.l`,
 Deux corps au choix : `rodeur`, et celui que nomme la clé `realiste` quand le système
 `heros_realiste` est allumé (carte d'essai seulement).
 
+## Le planeur (`planeur.gd`, `planeur.json`, système `planeur`)
+
+Seulement ce que l'on voit du vol plané ; vitesses, chute et piqué restent dans
+`vol.json`. La pose n'est pas un clip : c'est un angle par os, compté depuis les
+bras en croix, `[vers l'avant, vers l'intérieur]`. Elle va donc à tous les corps
+du héros, et l'aile se place d'elle-même entre ses deux mains.
+
+| Clé de `planeur.json` | Effet |
+|---|---|
+| `vol` | remplace ces valeurs de `vol.json` : corps à 80°, 130° en plein piqué |
+| `inclinaison_mains_libres` | le corps quand il se bat en vol, l'aile dans le dos |
+| `inclinaison_pose`, `hauteur_pose` | sous cette hauteur (m), il se relève jusqu'à cet angle |
+| `centre_du_corps` | hauteur du point autour duquel il se couche (m) |
+| `nez_releve_max` | l'aile ne se cabre pas plus que cet angle |
+| `attache_dos` | où l'aile se fixe au dos, depuis le buste : vers le haut, vers l'arrière (m) |
+| `secondes_prise` | temps pour lâcher ou reprendre la barre |
+| `pose`, `battement` | les angles, et les jambes qui bougent dans le vent |
+
+La forme de l'aile est dans `outils/fabriquer_planeur.py`, qui réécrit
+`assets/planeur/planeur.glb`.
+
 ## Couper du bois (`bucheron.gd`, `arbres.gd`, `bois.json`)
 
 Clic droit bref sur un tronc avec la hache de bûcheron dans le sac. Portée,

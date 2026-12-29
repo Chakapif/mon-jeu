@@ -1,0 +1,20 @@
+{
+	"id": "planeur",
+	"nom": "Un vrai planeur, tenu à deux mains",
+	"description": "En vol plané, le héros est à plat ventre dans le vent, les deux mains sur la barre d'un planeur de toile et de bois. Son arme et son bouclier passent dans son dos. En piqué, il plonge la tête la première ; près du sol, il se relève pour se poser sur ses pieds. En vol de combat, l'aile est fixée dans son dos et l'arme revient en main. S'il pare en vol, il lâche la barre et le bouclier passe à son bras. Vitesse, chute et commandes ne changent pas.",
+	"ou": "En vol plané : tremplin du départ, toit du donjon, sommet des îles, canon de la tour de guet.",
+	"lieu": [-10, 0.5, 12],
+	"comment": "Marcher dans l'anneau. En vol, tourner la caméra autour de lui avec le clic gauche. Piquer : tenir le clic droit, avancer et regarder vers le bas.",
+	"trace": "\\[planeur\\] ouvert",
+	"reglages": [
+		{"nom": "Inclinaison du corps en vol (degrés, 90 : à plat)", "fichier": "scripts/bdd/data/planeur.json", "cle": "vol.inclinaison_degres"},
+		{"nom": "Hauteur où il se relève avant de se poser (m)", "fichier": "scripts/bdd/data/planeur.json", "cle": "hauteur_pose"},
+		{"nom": "Inclinaison quand il se bat en vol (degrés)", "fichier": "scripts/bdd/data/planeur.json", "cle": "inclinaison_mains_libres"},
+		{"nom": "Battement des jambes dans le vent (degrés)", "fichier": "scripts/bdd/data/planeur.json", "cle": "battement.degres"}
+	],
+	"etat": "jouable",
+	"issue": 123,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"planeur\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "planeur"
+}

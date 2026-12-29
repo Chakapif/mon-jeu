@@ -52,6 +52,7 @@ var _membres: Array = []          # [os du pivot, ses appuis]
 var _mains := {}    # "l"/"r" -> ce qui ne change pas d'une image à l'autre
 var _places := {}   # os du chevalier -> sa place sur le corps visible
 var _serrees := {}  # "l"/"r" -> la main tient quelque chose
+var _poings := false  # les deux mains serrées sur ce qui n'est pas accroché à elles
 
 
 ## Habille [param chevalier] du rôdeur. Système éteint, ou modèle introuvable : il
@@ -126,6 +127,14 @@ static func arme_au_dos(joueur: Node, du_chevalier: Vector3) -> Vector3:
 		return du_chevalier
 	var place: Array = heros._fiche["arme_au_dos"]
 	return Vector3(place[0], place[1], place[2]) / float(heros._fiche["echelle_objets"])
+
+
+## Ferme les deux mains sur quelque chose qui n'est pas accroché à elles (la barre
+## du planeur), ou les rouvre. Sans effet avec le chevalier, qui n'a pas de doigts.
+static func serrer(pilote: Skeleton3D, oui: bool) -> void:
+	var heros := pilote.get_node_or_null("HerosVisible") as HerosVisible
+	if heros != null:
+		heros._poings = oui
 
 
 static func _noter(noeud: Node, message: String) -> void:
@@ -344,8 +353,9 @@ func _placer_la_main(pilote: Skeleton3D, cote: String) -> void:
 		# Le bras derrière lui, au lieu de le traverser.
 		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
 	_poser_os(pilote, "handslot." + cote, place)
-	if (objet != null) != _serrees.get(cote, false):
-		_plier_les_doigts(cote, objet != null)
+	var tient := objet != null or _poings
+	if tient != _serrees.get(cote, false):
+		_plier_les_doigts(cote, tient)
 
 
 # Ses épaules sont plus hautes que celles du chevalier : sans se pencher, il

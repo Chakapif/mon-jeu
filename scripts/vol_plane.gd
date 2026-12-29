@@ -50,6 +50,9 @@ extends Node3D
 ## « iles_fermees_tuent » à 0 (Jeanzantest), elle ne tue personne : seul un tir de canon
 ## qui s'y pose est ramené au canon.
 ##
+## Ce que l'on voit de l'aile (système « planeur ») est dans planeur.gd ; sans lui,
+## une voile en toile au-dessus du dos.
+##
 ## Toutes les valeurs sont dans bdd/data/vol.json ; un tremplin peut en changer.
 
 ## Vrai au décollage, faux à la fin du vol.
@@ -61,6 +64,10 @@ signal vol_combat_termine
 ## Après un vol de combat : le joueur touche le sol à [param position]. Pas émis
 ## s'il meurt en route.
 signal atterrissage(position: Vector3)
+
+## Les deux mains tiennent le planeur (vrai), ou sont libres : butin_joueur.gd range
+## l'arme et le bouclier dans le dos.
+signal mains_prises(oui: bool)
 
 enum Etat { SOL, MONTEE, COMBAT, PLANE, RETOUR }
 
@@ -119,7 +126,8 @@ var _repere: Vector3
 var _temps_repere := 0.0
 var _chute_surveillee := false
 var _recul := 0.0
-var _voile: MeshInstance3D
+var _voile: Node3D        # l'aile, tant qu'elle est ouverte
+var _planeur: Planeur     # la même, si le système « planeur » est actif
 var _vent: CPUParticles3D
 
 @onready var _joueur: CharacterBody3D = get_parent()
@@ -128,6 +136,8 @@ var _vent: CPUParticles3D
 func _ready() -> void:
 	add_to_group("vol_plane")
 	_communs = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+	if Catalogue.systeme_actif(Planeur.SYSTEME):
+		_communs.merge(Planeur.lire_reglages()["vol"], true)
 	reglages = _communs.duplicate()
 	_creer_compte()
 	_joueur.get_node("StatsVitales").pv_change.connect(func(pv: int, _maximum: int) -> void:
@@ -135,7 +145,13 @@ func _ready() -> void:
 			arreter()
 			_chute_surveillee = false
 			_atterrissage_attendu = false)
-	_creer_voile()
+	if Catalogue.systeme_actif(Planeur.SYSTEME):
+		_planeur = Planeur.new()
+		_planeur.installer(_joueur)
+		_planeur.prise_change.connect(mains_prises.emit)
+		_voile = _planeur
+	else:
+		_creer_voile()
 	_creer_vent()
 	_charger_clip.call_deferred()
 
@@ -294,6 +310,8 @@ func arreter(pourquoi := "interrompu") -> void:
 	_chute_surveillee = true
 	_repere = _joueur.global_position
 	_temps_repere = 0.0
+	if _planeur != null:
+		_planeur.ranger()
 	_voile.visible = false
 	_vent.emitting = false
 	var chevalier: Node3D = _joueur.get_node("Knight")
@@ -489,7 +507,7 @@ func _commencer_descente() -> void:
 	_contournement = 0.0
 	_retenu = 0.0
 	_ramene = false
-	_voile.visible = true
+	_ouvrir_l_aile()
 	_vent.emitting = true
 
 
@@ -643,14 +661,14 @@ func _planer() -> void:
 	_bilan = {"duree": 0.0, "pique": 0.0, "remonte": 0.0, "jauge": 0.0}
 	_repere = _joueur.global_position
 	_temps_repere = 0.0
-	_voile.visible = true
+	_ouvrir_l_aile()
 	_vent.emitting = true
 
 
 func _commencer_combat() -> void:
 	etat = Etat.COMBAT
 	_restant = reglages["duree_combat"]
-	_voile.visible = true
+	_ouvrir_l_aile()
 	# On doit pouvoir lever les yeux vers ce qui vole plus haut.
 	var rig := _joueur.get_node("CameraPivot")
 	_pitch_max = rig.pitch_max_deg
@@ -669,6 +687,21 @@ func _finir_combat() -> void:
 	var bascule: Node3D = rig.get_node("PitchPivot")
 	bascule.rotation.x = minf(bascule.rotation.x, deg_to_rad(_pitch_max))
 	vol_combat_termine.emit()
+
+
+func _ouvrir_l_aile() -> void:
+	if _planeur == null:
+		_voile.visible = true
+	else:
+		_planeur.ouvrir(_mains_sur_la_barre())
+		if _planeur.tenu():
+			_jouer_clip()
+
+
+# Il lâche la barre pour attaquer ou parer, et pendant tout le vol de combat.
+func _mains_sur_la_barre() -> bool:
+	var combat := _joueur.get_node("CombatJoueur")
+	return not combat.bouclier_leve() and (etat == Etat.PLANE or (etat == Etat.RETOUR and not combat.en_action()))
 
 
 # Après un geste d'attaque, la pose de vol reprend.
@@ -835,9 +868,17 @@ func _pencher(ancien_cap: float, delta: float) -> void:
 		if etat == Etat.PLANE:
 			inclinaison += _inclinaison_du_pique()
 		roulis = -virage * deg_to_rad(reglages["roulis_degres"])
+	if _planeur != null and _planeur.visible:
+		var tenait := _planeur.tenu()
+		_planeur.prendre(_mains_sur_la_barre())
+		if _planeur.tenu() and not tenait:
+			_jouer_clip()
+		inclinaison = _planeur.inclinaison(inclinaison)
 	chevalier.rotation.x = lerpf(chevalier.rotation.x, inclinaison, poids)
 	chevalier.rotation.z = lerpf(chevalier.rotation.z, roulis, poids)
 	rotation = Vector3(0.0, chevalier.rotation.y, chevalier.rotation.z)
+	if _planeur != null and _planeur.visible:
+		_planeur.suivre(delta)
 
 
 # Le nez suit la trajectoire : plus bas en piqué, relevé en remontant.
@@ -854,11 +895,15 @@ func _inclinaison_du_pique() -> float:
 func _charger_clip() -> void:
 	AnimationsKayKit.charger(_joueur.get_node("AnimationPlayer"),
 		_joueur.get_node("Knight"), "vol", [CLIP], [CLIP])
+	if _planeur != null:
+		_planeur.ajouter_la_pose(_joueur.get_node("AnimationPlayer"))
 
 
 func _jouer_clip() -> void:
 	var lecteur: AnimationPlayer = _joueur.get_node("AnimationPlayer")
-	if lecteur.has_animation("vol/" + CLIP):
+	if _planeur != null and _planeur.tenu():
+		lecteur.play(Planeur.CLIP, 0.25)
+	elif lecteur.has_animation("vol/" + CLIP):
 		lecteur.play("vol/" + CLIP, 0.15)
 
 
@@ -870,8 +915,9 @@ func _creer_voile() -> void:
 	matiere.albedo_color = Color(0.75, 0.15, 0.12)
 	matiere.cull_mode = BaseMaterial3D.CULL_DISABLED
 	toile.material = matiere
-	_voile = MeshInstance3D.new()
-	_voile.mesh = toile
+	var voile := MeshInstance3D.new()
+	voile.mesh = toile
+	_voile = voile
 	_voile.position = Vector3(0.0, 2.2, 0.3)
 	_voile.rotation.x = deg_to_rad(90.0)
 	_voile.visible = false
