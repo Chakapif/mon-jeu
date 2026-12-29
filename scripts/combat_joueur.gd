@@ -858,6 +858,8 @@ func balayer(cible: Node3D, coup: Dictionary, degats: int) -> Array:
 	var part := roundi(degats * float(coup.get("balayage", 0.0)))
 	if part <= 0:
 		return []
+	if coup.get("zone", "devant") == "onde" and EffetsHeros.actifs():  # la terre saute sous la cible
+		EffetsHeros.jouer(_joueur.get_parent(), "choc_sol", cible.global_position, Vector3.UP, cible.global_position.y)
 	var touches: Array = []
 	for ennemi: Node3D in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi != cible and _attaquable(ennemi) and _en_vue(ennemi) and _dans_la_zone(ennemi, cible, coup):

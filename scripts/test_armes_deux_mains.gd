@@ -379,18 +379,34 @@ func _reculs() -> void:
 		_liberer(groupe)
 
 
+# Avec l'ancien rythme, puis avec les combats plus vifs : des coups plus serrés et plus
+# faibles, donc les mêmes dégâts par seconde. Le tableau de la PR vient d'ici.
 func _dix_secondes() -> void:
 	print("\n-- Une cible, dix secondes de coups automatiques --")
-	var totaux := {}
-	for arme: String in ["epee"] + ARMES:
-		_tenir(arme)
-		var cible := _groupe([Vector2(1.8, 0.0)])
-		await _images(5)
-		_automatique()._attente = 0.0
-		_joueur.get_node("Ciblage").attaquer(cible[0])
-		await _images(600)
-		totaux[arme] = _perdu(cible[0])
-		_automatique().engagee = false
-		_liberer(cible)
-	_verifier(totaux.values().min() > 0 and totaux.values().max() <= totaux.values().min() * 1.25,
-		"sur un seul ennemi, elles se valent : %s" % [totaux])
+	var chocs := {}
+	var compter := func(neuf: Node) -> void:
+		if str(neuf.name).begins_with("Effet_choc_sol"):
+			chocs[_p.equipement.obtenir("arme").get_slice(":", 0)] = true
+	node_added.connect(compter)
+	var bilans: Array[Dictionary] = []
+	for vif: bool in [false, true]:
+		Catalogue.forcer_systeme("combats_dynamiques", vif)
+		var totaux := {}
+		for arme: String in ["dague", "epee", "hache"] + ARMES:
+			_tenir(arme)
+			var cible := _groupe([Vector2(1.8, 0.0)])
+			await _images(5)
+			_automatique()._attente = 0.0
+			_joueur.get_node("Ciblage").attaquer(cible[0])
+			await _images(600)
+			totaux[arme] = _perdu(cible[0])
+			_automatique().engagee = false
+			_liberer(cible)
+		bilans.append(totaux)
+		_verifier(totaux.values().min() > 0 and totaux.values().max() <= totaux.values().min() * 1.25,
+			"%s, sur un seul ennemi, elles se valent : %s" % ["combats plus vifs" if vif else "ancien rythme", totaux])
+	for arme: String in bilans[0]:
+		var ecart := float(bilans[1][arme]) / maxf(bilans[0][arme], 1.0) - 1.0
+		_verifier(absf(ecart) <= 0.15, "%s : %+.0f %% de dégâts avec les combats plus vifs" % [arme, ecart * 100.0])
+	node_added.disconnect(compter)
+	_verifier(chocs.keys() == ["marteau"], "la terre saute sous le marteau, et sous lui seul : %s" % [chocs.keys()])
