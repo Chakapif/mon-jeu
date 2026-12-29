@@ -19,16 +19,17 @@ const PORTES := {
 ## Le pied de chaque escalier et une place sur le mur, en haut.
 const ESCALIERS := {
 	"nord-ouest": [Vector3(72.5, 0, -26.2), Vector3(66.0, 6.2, -28.2)],
-	"sud-ouest": [Vector3(63.8, 0, 17.5), Vector3(61.8, 6.2, 24.0)],
+	"sud-ouest": [Vector3(72.5, 0, 26.2), Vector3(66.0, 6.2, 28.2)],
 	"sud-est": [Vector3(107.5, 0, 26.2), Vector3(114.0, 6.2, 28.2)],
 }
 ## Ce qu'on rejoint à pied depuis chaque porte (x, z), et la distance d'arrivée (m).
 const LIEUX := {
 	"l'armurier": Vector2(84, -15), "la marchande d'armes": Vector2(77, -15), "Gaspard": Vector2(65, -6),
-	"le coffre": Vector2(85, -24), "le puits": Vector2(70, -20), "la forge": Vector2(80, 19),
+	"le coffre": Vector2(85, -24), "le puits": Vector2(70, -20), "la forge": Vector2(99.6, 19),
 	"l'arène": Vector2(106, -17), "la porte de la grande tour": Vector2(95.5, 0), "la tour de guet": Vector2(70, 22),
 }
 const PRES := 3.0
+const CENTRE := Vector3(86, 0, -3)
 
 var _nb := 0
 var _echecs := 0
@@ -73,6 +74,7 @@ func _lancer() -> void:
 		_tester_porte(nom, PORTES[nom])
 	await _tester_chemins()
 	_tester_interieurs(chateau)
+	await _tester_l_elephant()
 	print("\n=== %d vérifications, %d échec(s) ===" % [_nb, _echecs])
 	quit(1 if _echecs > 0 else 0)
 
@@ -191,6 +193,51 @@ func _tester_interieurs(chateau: Node3D) -> void:
 	# Le sol est un seul maillage : il ne reçoit que huit lumières à la fois.
 	var lumieres := current_scene.get_node("CourChateauNord").find_children("*", "OmniLight3D", true, false)
 	_verifier(lumieres.size() == 8, "la cour a %d vraies lumières, le reste des feux n'est que flamme" % lumieres.size())
+
+
+# Il n'entre que par les murs qu'il casse : derrière chaque brèche, rien ne doit l'arrêter.
+func _tester_l_elephant() -> void:
+	print("\n-- Un éléphant, de chaque brèche au milieu de la cour --")
+	Catalogue.choisir_reglages(Cartes.CARTES["essai"]["reglages"])
+	Catalogue.forcer_systeme("chateau_cassable", true)
+	await _ouvrir("essai")
+	var navigation: Node = Navigation.pour_un_gros(current_scene, 1.35, 4.6, -0.5)
+	while not navigation.est_prete():
+		await physics_frame
+	var murs: Dictionary = get_first_node_in_group("chateau_cassable").murs
+	var arrets: Array[String] = []
+	var nombre := 0
+	for nom: String in murs:
+		for cote: int in [-1, 1]:
+			var milieu: Vector3 = murs[nom].milieu(cote)
+			if not murs[nom].casse_ici(milieu):
+				continue
+			nombre += 1
+			var dehors: Vector3 = murs[nom].pan.global_basis.z
+			dehors *= signf(dehors.dot(milieu - CENTRE))
+			var avant := NavigationServer3D.map_get_iteration_id(navigation._carte)
+			murs[nom].encaisser(99, milieu, -dehors)
+			await _carte_a_jour(navigation, avant)
+			var long := _longueur(navigation, milieu + dehors * 6.0, CENTRE)
+			if long > 90.0:
+				arrets.append("%s %d" % [nom, cote])
+			avant = NavigationServer3D.map_get_iteration_id(navigation._carte)
+			murs[nom].reparer(cote)  # une seule brèche à la fois : pas de détour par une autre
+			await _carte_a_jour(navigation, avant)
+	_verifier(nombre == 12 and arrets.is_empty(), "%d brèches, il rejoint la cour par toutes %s" % [nombre, arrets])
+
+
+# Godot refait la carte en tâche de fond (voir test_mur_cassable.gd).
+func _carte_a_jour(navigation: Node, avant: int) -> void:
+	var tour := avant
+	var calme := 0
+	for i in 600:
+		await process_frame
+		var ici := NavigationServer3D.map_get_iteration_id(navigation._carte)
+		calme = calme + 1 if ici == tour else 0
+		tour = ici
+		if tour != avant and calme >= 10:
+			return
 
 
 # INF si la route n'arrive pas.

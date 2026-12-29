@@ -28,8 +28,9 @@ PIECES = {
 	"pan": lambda: pan("pan"),
 	"pan_porte_nord": lambda: pan("pan_porte_nord", -1, 12),
 	"pan_porte_sud": lambda: pan("pan_porte_sud", 1, 13),  # retourné : sa porte passe à x = -6,3
-	"coin": lambda: coin("coin", False),
-	"coin_escalier": lambda: coin("coin_escalier", True),
+	"coin": lambda: coin("coin", ""),
+	"coin_escalier": lambda: coin("coin_escalier", "x"),
+	"coin_escalier_sud": lambda: coin("coin_escalier_sud", "z"),  # contre le mur sud : à l'ouest, il fermait la brèche à l'éléphant
 	"porte_ouest": porte_ouest,
 	"grande_tour": grande_tour,
 	"tour_de_guet": tour_de_guet,
@@ -68,7 +69,7 @@ MARCHES = ', "matieres": {"Salle/Escalier": {"matiere_pierre": "res://assets/cha
 PLACES = {
 	"Corner_NW": ("coin_escalier", DEMI_TOUR, 60, -30, False, {}),
 	"Corner_NE": ("coin", VERS_EST, 120, -30, False, {}),  # sans escalier : l'arène est contre lui
-	"Corner_SW": ("coin_escalier", VERS_SUD, 60, 30, False, {}),
+	"Corner_SW": ("coin_escalier_sud", VERS_SUD, 60, 30, False, {}),
 	"Corner_SE": ("coin_escalier", DROIT, 120, 30, False, {}),
 	"Mur_Nord_1": ("pan", DROIT, 80, -30, False, PROFIL),
 	"Mur_Nord_2": ("pan_porte_nord", DROIT, 100, -30, False, {**PROFIL, "porte": PORTE_DE_COTE}),

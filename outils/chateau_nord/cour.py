@@ -34,7 +34,7 @@ def forge(nom="forge", graine=26):
 	return lier(P, humide=.4), P
 
 
-def arene(nom="arene", graine=27, X=7.6, Z=6.2):
+def arene(nom="arene", graine=27, X=7.0, Z=5.8):
 	"""Enclos de rondins sur un muret, sol de terre battue. L'entrée, entre deux piles, est vers -x."""
 	R.seed(graine)
 	P = Piece(nom)
