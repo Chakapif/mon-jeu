@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tests headless des vagues (/vague), sur les vraies cartes :
-##   godot --headless --path . --script res://scripts/test_vagues.gd
+##   godot --headless --fixed-fps 60 --path . --script res://scripts/test_vagues.gd
 
 const Cartes := preload("res://scripts/cartes.gd")
 

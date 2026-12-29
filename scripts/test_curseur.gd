@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tests headless du pointeur de la souris (curseur.gd) :
-##   godot --headless --path . -s res://scripts/test_curseur.gd
+##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_curseur.gd
 ## Sans fenêtre, le moteur ne pose aucun curseur : on contrôle les images, la
 ## taille et la forme choisie. L'aspect se juge à l'écran.
 
