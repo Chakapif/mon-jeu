@@ -153,6 +153,9 @@ func commande(arguments: PackedStringArray) -> String:
 	var vagues := get_tree().get_first_node_in_group("vagues")
 	if vagues != null and vagues.has_method("en_cours") and vagues.en_cours():
 		return "Des vagues sont en cours : /vague stop, puis /dragons"
+	if _a_deux:  # en plein combat : il repart de zéro
+		_a_deux = false
+		_arreter()
 	evenement.memoire.oublier_la_manche(int(evenement._fiche.get("premiere_manche", 10)))
 	evenement.memoire.etat = {"etape": 2, "phase": "combat"}
 	evenement._commencer()
@@ -172,6 +175,9 @@ func _commencer_ici(ou: String, evenement: Node) -> void:
 	if ou.is_valid_int():
 		cethiel.personnage.definir_pv(maxi(roundi(cethiel.pv_max * moments.debut(int(ou) - 1)), 1))
 		cethiel._barre.actualiser(cethiel.personnage.obtenir_pv())
+		if _a_deux:
+			moments.reprendre()
+			_regler_les_runes()
 		for i in 16:
 			var point: Vector3 = attaques._sol(cethiel.global_position
 					+ Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0) * 14.0 + Vector3.UP * 3.0)
