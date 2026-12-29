@@ -1035,7 +1035,8 @@ tout le reste de sa fiche ne bouge pas. Pour en habiller un de plus : une ligne 
   (`pnj_amical.gd`). La longue-vue montre toujours la vraie.
 - **Lueur** (facultatif) : une petite lampe devant lui, sans ombre et éteinte au loin. La lanterne de
   Maëlle éclaire ainsi son visage.
-- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles, 1,85 à 2,45 m, pieds
+- **Limites vérifiées** par `test_habitants_realistes.gd` : 33 000 triangles (40 000 pour
+  Gaspard, voulu comme sur l'image choisie), 1,85 à 2,45 m, pieds
   au sol, un seul squelette ; la carte de jeu et Jeanzantest gardent les anciens modèles.
 - **Licences** : pièce par pièce dans `assets/habitants/SOURCES.md`.
 - Au journal, au chargement : `[habitant] Roland, maître d'armes sous son nouveau modèle, roland.glb`.
