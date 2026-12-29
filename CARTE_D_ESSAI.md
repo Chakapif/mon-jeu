@@ -43,6 +43,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Combats dynamiques : impact et vitesse | jouable |
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
+| Le nouveau corps de Vorndrak | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
 | Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
@@ -777,6 +778,16 @@ Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de
 | Choc entre ennemis à (m) | 1.2 | 1.2 | `scripts/bdd/data/controles.json` |
 | Étourdi par un choc (s) | 1.5 | 1.5 | `scripts/bdd/data/controles.json` |
 | L'ennemi heurté recule de (m) | 1 | 1 | `scripts/bdd/data/controles.json` |
+
+## Le nouveau corps de Vorndrak
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Vorndrak a un corps réaliste : peau de charbon, ailes déchirées, cornes d'os. Il bat des ailes, plane, fond ailes en arrière et se pose debout ; il ouvre la gueule pour mordre et cracher ; abattu, il tombe les ailes molles et s'affaisse au sol. Sa vie, ses attaques, leurs zones et leurs délais sont ceux d'avant.
+
+- **Où** : Dans les airs, au-dessus des îles.
+- **Comment l'essayer** : Le regarder tourner, attendre son piqué, puis l'abattre.
+- **Pour le mettre dans le jeu** : Ajouter le nom de la carte à "corps_vorndrak" dans scripts/bdd/data/systemes_reserves.json, mettre "corps_vorndrak": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json. Citer l'auteur du modèle (assets/CREDITS.md).
 
 ## Le coup qui tue écrit toute sa force
 
