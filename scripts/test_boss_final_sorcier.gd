@@ -776,15 +776,16 @@ func _tester_le_neant() -> void:
 	var large: float = _sorcier.magies["neant"].a_sa_taille(fiche, "largeur")
 	# Tout ce qui est dans la bande est parti ; rien de ce qui en est à plus d'un morceau.
 	var debord := _debord(bas)
+	var retrait: float = bas.retrait_m if bas is DalleEnMorceaux else 0.0
 	var manques := 0
 	var en_trop := 0
 	for i in 2000:
 		var point := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * 28.5
 		var ecart := maxf(absf(point.x) - large / 2.0, maxf(-point.z, point.z - float(fiche["longueur"])))
 		if not bas.frappe(bas.protegees, point):
-			manques += int(ecart < -0.05 and bas.porte(point))
+			manques += int(ecart < -retrait - 0.05 and bas.porte(point))
 			en_trop += int(ecart > debord + 0.05 and not bas.porte(point))
-	_verifier(perdu > float(fiche["longueur"]) * large - 4.0 and manques == 0 and en_trop == 0,
+	_verifier(absf(perdu / (float(fiche["longueur"]) * large) - 1.0) < 0.12 and manques == 0 and en_trop == 0,
 		"une bande de %.1f m sur %.0f m est effacée, et les morceaux qu'elle entame (%.0f m², %d points oubliés, %d en trop)" % [large, fiche["longueur"], perdu, manques, en_trop])
 	_verifier(not bas.porte(Vector3(0.0, 0.0, 12.0)) and not bas.porte(Vector3(0.0, 0.0, 1.0)), "du Sorcier jusque là où était le joueur")
 	_verifier(_sorcier.cause_de_chute(_joueur) == "sol_efface", "esquivé : une chute, ensuite, viendrait d'un trou")
@@ -888,7 +889,7 @@ func _tester_l_effondrement() -> void:
 		var dedans := []
 		var autour := []
 		for i in 240:
-			var point: Vector3 = magie._centre + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24.0) * rayon * (0.18 * (i % 5 + 1) if i < 120 else 1.1 + 0.1 * (i % 5))
+			var point: Vector3 = magie._centre + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24.0) * rayon * (0.16 * (i % 5 + 1) if i < 120 else 1.1 + 0.1 * (i % 5))
 			if bas.porte(bas.to_local(point)) and not bas.frappe(bas.protegees, bas.to_local(point)):  # le pied d'une arche tient toujours
 				(dedans if i < 120 else autour).append([point, plan.emporte(point)])
 		var pleine := bas.surface()

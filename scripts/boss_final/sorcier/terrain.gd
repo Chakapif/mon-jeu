@@ -130,7 +130,7 @@ class Effondrement:
 	extends RefCounted
 
 	var dalle: Dalle
-	var zones: Array = []      # chacune une liste de plans, dans le repère de la dalle
+	var zones: Array = []      # chacune une liste de plans, dans le repère de la dalle ; voir retrait_m
 	var numeros := PackedInt32Array()  # d'un sol en morceaux : ceux qui tomberont
 	var _tomberont := {}       # les mêmes, pour les retrouver vite
 
@@ -138,6 +138,11 @@ class Effondrement:
 		dalle = la_dalle
 		zones = les_zones
 		if dalle is DalleEnMorceaux:
+			zones = les_zones.map(func(zone: Array) -> Array[Plane]:
+				var visee: Array[Plane] = []
+				for bord: Plane in zone:
+					visee.append(Plane(bord.normal, bord.d - dalle.retrait_m))
+				return visee)
 			numeros = dalle.numeros_frappes(zones)
 			for i in numeros:
 				_tomberont[i] = true

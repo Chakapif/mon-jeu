@@ -40,6 +40,9 @@ const PRES_DU_SOL_M := 0.35  # un corps plus haut ne pèse pas sur un îlot
 ## Ceux qui pèsent sur les îlots : [[corps, poids], ...]. Le héros pèse 1.
 var charges: Array = []
 var pavage: Pavage
+## De combien une attaque vise à l'intérieur de sa zone (Effondrement, terrain.gd) : un morceau touché
+## tombe en entier, et ce qui dépasse rend la place perdue. Le trou garde la surface d'un sol coupé net.
+var retrait_m := 0.0
 ## Son rang -> l'îlot.
 var ilots := {}
 
@@ -81,6 +84,7 @@ func _init(reglages := {}, reglages_des_ilots := {}, miroir := false) -> void:
 	_reglages = reglages
 	_reglages_des_ilots = reglages_des_ilots
 	_miroir = miroir
+	retrait_m = float(reglages.get("retrait_m", 0.0))
 	process_physics_priority = -10  # les îlots bougent avant ceux qu'ils portent
 
 
