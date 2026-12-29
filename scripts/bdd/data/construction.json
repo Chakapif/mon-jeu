@@ -8,8 +8,10 @@
 	"zones_interdites": [
 		{"nom": "du point de départ", "x": [-6.0, 6.0], "z": [-6.0, 6.0]},
 		{"nom": "du château", "x": [50.0, 130.0], "z": [-40.0, 40.0]},
-		{"nom": "de la gare", "x": [90.0, 113.0], "z": [30.0, 66.0]},
-		{"nom": "de la voie du train", "x": [96.0, 113.0], "z": [30.0, 225.0]}
+		{"nom": "de la gare", "x": [61.0, 113.0], "z": [30.0, 62.0]},
+		{"nom": "de la voie du train", "x": [96.0, 113.0], "z": [62.0, 225.0]},
+		{"nom": "de la voie du train", "x": [61.0, 73.0], "z": [62.0, 102.0]},
+		{"nom": "de la voie du train", "x": [61.0, 113.0], "z": [102.0, 152.0]}
 	],
 	"couts": {
 		"sol": {"buche": 2},
