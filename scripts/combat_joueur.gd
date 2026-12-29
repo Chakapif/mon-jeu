@@ -766,14 +766,16 @@ func geler(id: String, duree: float) -> void:
 	_signaler_recharge(id)
 
 
-## Vrai pendant le dash.
+## Vrai pendant le dash, ou la volte d'une classe.
 func dashe() -> bool:
-	return _dash_restant > 0.0
+	return _dash_restant > 0.0 or classe != null and classe.deplace()
 
 
 ## Le dash s'arrête là, sans toucher au bouclier ni au reste.
 func arreter_le_dash() -> void:
 	_dash_restant = 0.0
+	if classe != null:
+		classe.arreter()
 
 
 ## Annule l'action en cours : effet pas encore parti et dash.
