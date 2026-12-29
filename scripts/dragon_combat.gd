@@ -221,7 +221,7 @@ func _combattre(delta: float) -> void:
 	_pv_vus = pv
 	var pv_max: int = cible.personnage.obtenir_pv_max()
 	_sans_coup += delta
-	if not sans_soin and pv < pv_max and _sans_coup >= reglages["soin_apres_s"]:
+	if not sans_soin and not (duel != null and duel.retire()) and pv < pv_max and _sans_coup >= reglages["soin_apres_s"]:
 		get_node("/root/Debug").annoncer_soin(cible.personnage, "retour au calme")
 		cible.personnage.definir_pv(pv_max)
 		_vols = 0

@@ -811,7 +811,7 @@ func _pose() -> void:
 			rang + 1, roundi(100.0 * cible.personnage.obtenir_pv() / cible.personnage.obtenir_pv_max())])
 		# Avant Cethiel : il se retire, elle continue seule, il revient à sa mort.
 		var reste: int = cible.personnage.obtenir_pv()
-		var part_restante := float(reste) / cible.personnage.obtenir_pv_max()
+		var part_restante: float = float(reste) / cible.personnage.obtenir_pv_max()
 		await _images(60 * 7)
 		var loin: float = cible.global_position.distance_to(_heros.global_position)
 		_verifier(_duel.retire() and not _duel.mene() and _boss.enerve and loin > 80.0 and _attaques.phase == _attaques.Phase.REPOS,
