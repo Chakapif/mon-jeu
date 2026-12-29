@@ -22,11 +22,9 @@ func _images(n: int) -> void:
 		await process_frame
 
 
-func _visibles() -> int:
-	var n := 0
-	for i in effets.MAX_ECLATS:
-		n += int(effets._eclats.get_instance_transform(i).basis.get_scale().x > 0.001)
-	return n
+# Sans carte graphique, le moteur ne garde pas la place des éclats dessinés : on lit leur vie.
+func _en_vol() -> int:
+	return effets._os.filter(func(o: Dictionary) -> bool: return o["vie"] > 0.0).size()
 
 
 func _go() -> void:
@@ -34,25 +32,25 @@ func _go() -> void:
 	effets = (load("res://scripts/effets_os.gd") as GDScript).new()
 	root.add_child(effets)
 	await _images(3)
-	verifier(not effets._dessin.visible and _visibles() == 0, "au repos : rien n'est dessiné")
+	verifier(not effets._dessin.visible and _en_vol() == 0, "au repos : rien n'est dessiné")
 	effets.eclats(Vector3.UP, Vector3.FORWARD, 12, 0.0)
 	await _images(2)
-	verifier(effets._dessin.visible and _visibles() == 12, "douze éclats volent (%d)" % _visibles())
-	var avant: Transform3D = effets._eclats.get_instance_transform(0)
+	verifier(effets._dessin.visible and _en_vol() == 12, "douze éclats volent (%d)" % _en_vol())
+	var avant: Vector3 = effets._os[0]["p"]
 	await _images(2)
-	verifier(effets._eclats.get_instance_transform(0).origin.distance_to(avant.origin) > 0.01, "ils avancent")
+	verifier(effets._os[0]["p"].distance_to(avant) > 0.01, "ils avancent")
 	await _images(28)
 	effets.eclats(Vector3.UP, Vector3.FORWARD, 5, 0.0)
 	await _images(33)  # 1,1 s après les premiers, 0,55 s après les seconds
-	verifier(effets._dessin.visible and _visibles() == 5, "les premiers effacés, les cinq autres volent encore (%d)" % _visibles())
+	verifier(effets._dessin.visible and _en_vol() == 5, "les premiers effacés, les cinq autres volent encore (%d)" % _en_vol())
 	await _images(30)
-	verifier(not effets._dessin.visible and _visibles() == 0, "tous effacés, plus rien n'est dessiné (%d)" % _visibles())
+	verifier(not effets._dessin.visible and _en_vol() == 0, "tous effacés, plus rien n'est dessiné (%d)" % _en_vol())
 	# Un tour complet de la réserve : aucun ne reste figé en l'air.
 	for i in 12:
 		effets.eclats(Vector3.UP, Vector3.FORWARD, 12, 0.0, 1.3)
 		await _images(3)
-	verifier(_visibles() == effets.MAX_ECLATS, "la réserve entière vole (%d)" % _visibles())
+	verifier(_en_vol() == effets.MAX_ECLATS, "la réserve entière vole (%d)" % _en_vol())
 	await _images(62)
-	verifier(not effets._dessin.visible and _visibles() == 0, "et s'efface en une seconde (%d)" % _visibles())
+	verifier(not effets._dessin.visible and _en_vol() == 0, "et s'efface en une seconde (%d)" % _en_vol())
 	print("\n%s" % ("TOUT EST OK" if echecs == 0 else "%d ECHEC(S)" % echecs))
 	quit(1 if echecs > 0 else 0)
