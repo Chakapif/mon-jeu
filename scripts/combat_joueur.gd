@@ -518,6 +518,13 @@ func _court_dos_a_sa_cible(capacite := _incantation) -> bool:
 	return _dos_a_la_cible
 
 
+## Le sort en préparation : la capacité, et "part" de 0 à 1 ({} : aucun).
+func incantation() -> Dictionary:
+	if _incantation.is_empty():
+		return {}
+	return _incantation.merged({"part": clampf(_incante / _incantation["incantation_s"], 0.0, 1.0)})
+
+
 ## Vrai pendant le geste d'une attaque qui vise un ennemi : le chevalier le
 ## regarde, puis player.gd le ramène dans le cap du héros.
 func vise_un_ennemi() -> bool:
@@ -774,7 +781,7 @@ func _foudroyer() -> void:
 		var mur := Explosion.obstacle(monde, depart, arrivee)
 		if not mur.is_empty():
 			arrivee = mur.position
-	Effets.eclair(monde, depart, arrivee, _en_cours.get("effet_visuel", ""))
+	Effets.eclair(monde, depart, arrivee, _en_cours.get("effet_visuel", ""), touche)
 	var touches: Array = []
 	if touche != null:
 		var degats := Explosion.force_contre(touche, _degats("degats"), _contre())

@@ -1,0 +1,14 @@
+VFX image sequences & flipbooks
+Auteur : Unity Technologies (Unity Labs Paris, equipe VFX)
+Source : https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks
+Licence : CC0 1.0 Universal (domaine public), lue sur la page source le 2026-12-27
+          (« under CC0 license »).
+https://creativecommons.org/publicdomain/zero/1.0/
+Citation non obligatoire.
+
+Planches d'images de simulations de feu et de fumee, converties en WebP :
+  boule_8x8.webp             FireBall01         (fond noir, sans transparence)
+  explosion_5x5.webp         Explosion02HD
+  explosion_sombre_5x5.webp  Explosion00
+  flamme_16x4.webp           Flame03
+  fumee_8x8.webp             WispySmoke01
