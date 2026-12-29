@@ -8,6 +8,9 @@ extends Node3D
 ## Réglages : « vieux_poulpe » dans boss_final/eau.json. Système « vieux_poulpe ».
 
 
+const CORNE := preload("res://scripts/boss_final/eau/bec_poulpe.gdshader")
+
+
 ## Le bec s'ouvre par-dessus le geste en cours.
 class Bec extends SkeletonModifier3D:
 	var os := {}              # os -> degrés, grand ouvert
@@ -59,6 +62,10 @@ func preparer(reglages: Dictionary) -> void:
 			oeil.emission_energy_multiplier = 0.1
 			oeil.disable_fog = true  # dans l'encre, on ne voit qu'eux
 		maille.material_override = oeil
+	var corne := ShaderMaterial.new()
+	corne.shader = CORNE
+	for maille: MeshInstance3D in modele.find_children("Bec*", "MeshInstance3D", true, false):
+		maille.material_override = corne
 
 
 ## Là où tient ce bras, au repos : +Y le long du bras, +Z du côté des ventouses.

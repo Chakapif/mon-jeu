@@ -39,6 +39,7 @@ var _bouche: Node3D
 var _poulpe: CorpsPoulpe   # null : l'ancien modèle
 var _douleur := 0.0
 var _yeux: StandardMaterial3D
+var _eclat := 4.0          # la force de ses yeux allumés
 var _gonfle := 1.0
 var _regard := 0.0
 var _mort := false
@@ -167,7 +168,7 @@ func _physics_process(delta: float) -> void:
 	if _poulpe != null:
 		_poulpe.ouvrir(inverse_lerp(0.12, 1.0, _bouche.scale.y))
 	_yeux.emission_energy_multiplier = move_toward(_yeux.emission_energy_multiplier,
-		4.0 if yeux_allumes else 0.1, 8.0 * delta)
+		_eclat if yeux_allumes else 0.1, 8.0 * delta)
 	if not _lecteur.is_playing():
 		_animer(_lecteur, "Flying_Idle", true)
 
@@ -250,6 +251,7 @@ func _batir_le_poulpe(reglages: Dictionary) -> void:
 	_poulpe.preparer(reglages)
 	_lecteur = _poulpe.lecteur
 	_yeux = _poulpe.oeil
+	_eclat = float(reglages["eclat_yeux"])
 	_animer(_lecteur, "Flying_Idle", true)
 	for racine: Dictionary in reglages["racines"]:
 		var bras := Tentacule.new()
