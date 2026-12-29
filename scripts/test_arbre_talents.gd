@@ -123,7 +123,7 @@ func _tester_donnees() -> void:
 			continue
 		if t.has("debloque") and Catalogue.obtenir_capacite(t["debloque"]).is_empty():
 			fautes.append("%s : capacité inconnue" % id)
-		if not t.has("debloque") and not t.has("agit_sur"):
+		if not t.has("debloque") and not t.has("agit_sur") and not t.has("permet"):
 			fautes.append("%s : prêt mais sans effet" % id)
 		for nom: String in t.get("agit_sur", []):
 			var morceaux := nom.split(".")
@@ -622,7 +622,7 @@ func _tester_sauvegarde() -> void:
 
 	var neuf: Dictionary = _joueur.vers_dictionnaire()
 	for cas in [["d'avant les talents", null], ["abîmés", "?"], ["d'un talent disparu", {"rangs": {"inconnu": 3.0}}],
-			["d'un talent « Bientôt »", {"rangs": {"soin": 1.0}}],
+			["d'un talent « Bientôt »", {"rangs": {"tourbillon": 1.0}}],
 			["dans une rangée fermée", {"rangs": {"pied_leger": 1.0}}], ["mal écrits", {"rangs": 3, "barres": [1]}]]:
 		var donnees := neuf.duplicate(true)
 		donnees.erase("talents")

@@ -1,0 +1,28 @@
+{
+	"id": "sorts_talents",
+	"nom": "Sorts de l'arbre : bouger et survivre",
+	"description": "Cinq sorts à apprendre dans l'arbre de talents, et trois talents qui changent la façon de s'en servir. Pour tous : le soin. Chevalier : la charge, qui étourdit un ennemi envoyé contre un mur ; avec Fonceur, elle est alors prête tout de suite. Elfe : la roulade arrière, qui ralentit ceux qui étaient contre toi ; avec Souplesse, elle est prête tout de suite si elle évite un gros coup de justesse. Magicien : la téléportation et le bouclier magique ; avec Pas de côté, rappuyer avant 3 s ramène au départ. La charge et la téléportation s'arrêtent devant un mur ou un vide.",
+	"ou": "Partout sur la carte d'essai. La tenue de chaque style est dans le sac.",
+	"lieu": null,
+	"comment": "Ouvrir les talents (N), porter la tenue du style, mettre un point dans le sort, puis le glisser dans la barre. Charge : viser un ennemi qui a un mur derrière lui. Roulade : attendre que le cercle du gros coup soit presque fini. Soin : rester une seconde sans bouger.",
+	"trace": "\\[combat\\] (charge : \\d+ touché|téléportation de |pas de côté : |bouclier magique levé|roulade : |soin : \\d+ de vie|Fonceur : |Souplesse : )",
+	"reglages": [
+		{"nom": "Distance de la charge (m)", "fichier": "capacites.json", "cle": "charge_chevalier.distance"},
+		{"nom": "Dégâts de la charge", "fichier": "capacites.json", "cle": "charge_chevalier.degats"},
+		{"nom": "Attente de la charge (s)", "fichier": "capacites.json", "cle": "charge_chevalier.delai_recharge"},
+		{"nom": "Distance de la téléportation (m)", "fichier": "capacites.json", "cle": "teleportation_mage.distance"},
+		{"nom": "Temps pour revenir, avec Pas de côté (s)", "fichier": "capacites.json", "cle": "teleportation_mage.retour_s"},
+		{"nom": "Durée du bouclier magique (s)", "fichier": "capacites.json", "cle": "bouclier_mage.duree"},
+		{"nom": "Attente du bouclier magique (s)", "fichier": "capacites.json", "cle": "bouclier_mage.delai_recharge"},
+		{"nom": "Recul de la roulade (m, négatif)", "fichier": "capacites.json", "cle": "roulade.distance"},
+		{"nom": "Ralentissement de la roulade (s)", "fichier": "capacites.json", "cle": "roulade.ralentit_s"},
+		{"nom": "Part de vie rendue par le soin", "fichier": "capacites.json", "cle": "soin.rend_part"},
+		{"nom": "Attente du soin (s)", "fichier": "capacites.json", "cle": "soin.delai_recharge"},
+		{"nom": "Coup évité de justesse : l'esquive part au plus tôt (s)", "fichier": "coups_d_adresse.json", "cle": "coup_evite.fenetre_s"}
+	],
+	"etat": "jouable",
+	"issue": 239,
+	"passer_au_jeu": "Il n'y passe pas : ces sorts viennent de l'arbre de talents, réservé à la carte d'essai. Leurs nombres sont dans scripts/bdd/data/capacites.json, leur code dans scripts/sorts_talents.gd.",
+	"noeud": "",
+	"systeme": "arbre_talents"
+}

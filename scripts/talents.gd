@@ -10,8 +10,9 @@ extends RefCounted
 ## portée au torse. Une rangée s'ouvre selon les points mis dans les rangées du
 ## dessus de sa branche.
 ##
-## Les effets se lisent à deux endroits : capacite() rend une capacité améliorée,
-## valeur() un nombre du héros ("vie_max", "vitesse"...).
+## Les effets se lisent à trois endroits : capacite() rend une capacité améliorée,
+## valeur() un nombre du héros ("vie_max", "vitesse"...), et permet() dit s'il sait
+## une nouvelle façon de se servir d'un sort.
 ##
 ## Système "arbre_talents" éteint : aucun effet et rien n'est touché, les points
 ## déjà mis restent dans la partie.
@@ -52,6 +53,7 @@ var _rangs := {}      # id du talent -> points mis
 var _barres := {}     # arbre et branche à tenue (_cle_de_barre) -> barre de sorts
 var _eveillee := ""   # branche à tenue éveillée
 var _effets := {}     # nom -> Vector2(multiplie, ajoute)
+var _permis: Array = []  # les « permet » des talents éveillés
 var _charge := false  # chargement en cours : tout s'accorde à la fin
 
 
@@ -361,6 +363,11 @@ func valeur(nom: String, base: float) -> float:
 	return base * effet.x + effet.y
 
 
+## Vrai si un talent éveillé le permet (« permet » dans talents.json).
+func permet(quoi: String) -> bool:
+	return quoi in _permis
+
+
 ## La capacité [param fiche] améliorée ; la fiche du catalogue reste intacte.
 ## [param nom] : celui sous lequel les talents la désignent.
 func capacite(fiche: Dictionary, nom := "") -> Dictionary:
@@ -484,6 +491,7 @@ func _sur_equipement_change() -> void:
 # [param barre] : celle que le joueur avait rangée pour cette branche.
 func _accorder(barre: Array = []) -> void:
 	_effets = {}
+	_permis = []
 	if not actif():
 		_personnage.definir_parts_max(1.0, 1.0)
 		perdus = []
@@ -496,6 +504,8 @@ func _accorder(barre: Array = []) -> void:
 			continue
 		if donnees.has("debloque"):
 			sorts_voulus.append(donnees["debloque"])
+		if donnees.has("permet"):
+			_permis.append(donnees["permet"])
 		var effet := Vector2(1.0 + (float(donnees.get("multiplie", 1.0)) - 1.0) * _rangs[id],
 			float(donnees.get("ajoute", 0.0)) * _rangs[id])
 		for nom: String in donnees.get("agit_sur", []):
