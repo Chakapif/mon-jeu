@@ -16,7 +16,24 @@ const CIRE_VERTE := 15
 const LISERE := 2.0
 
 
-## Pose [param repere] (vue_carte.gd, reperes()) sur [param vue], là où il tombe.
+## Pose tous les [param reperes] (vue_carte.gd). Le fanion du départ, les noms puis le
+## héros viennent par-dessus : une goutte de cire voisine les couvrirait.
+static func poser_tous(vue: Control, reperes: Array[Dictionary]) -> void:
+	var dessus := {"depart": [], "joueur": []}
+	for repere in reperes:
+		if dessus.has(repere["genre"]):
+			dessus[repere["genre"]].append(repere)
+		else:
+			poser(vue, repere)
+	for repere: Dictionary in dessus["depart"]:
+		poser(vue, repere)
+	for repere in reperes:
+		_nommer(vue, repere)
+	for repere: Dictionary in dessus["joueur"]:
+		poser(vue, repere)
+
+
+## Pose [param repere] sur [param vue], là où il tombe.
 static func poser(vue: Control, repere: Dictionary) -> void:
 	var p: Vector2 = repere["ecran"]
 	var m: Dictionary = CarteParchemin.reglages()["marques"]
@@ -27,16 +44,10 @@ static func poser(vue: Control, repere: Dictionary) -> void:
 		"depart":
 			# La hampe est à gauche dans la case, le pied sur la place.
 			dessin(vue, p + Vector2(0.16, -0.45) * float(m["depart"]) * 1.4, FANION, m["depart"] * 1.4)
-			nom(vue, p, "Départ")
-		"chateau":  # il est dessiné : seulement son nom, sous les remparts
-			nom(vue, p + Vector2(0.0, 36.0 * vue.size.x / vue._zone_visible().size.x), "Château")
-		"lac":
-			nom(vue, p - Vector2(0.0, 18.0), "Lac")
 		"ennemi":
 			dessin(vue, p, CIRE_ROUGE, m["ennemi"])
 		"boss":
 			vue._dessiner_crane(p, Color(m["crane_neutre" if repere["symbole"] == "neutre" else "crane"]))
-			nom(vue, p, "Dragon")
 		"pnj":
 			dessin(vue, p, CIRE_VERTE, m["ami"])
 			if repere["symbole"] != "":
@@ -44,9 +55,26 @@ static func poser(vue: Control, repere: Dictionary) -> void:
 		"marchand":
 			dessin(vue, p, CIRE_VERTE, m["ami"])
 			signe(vue, p - Vector2(0.0, m["ami"] * 0.5 + 1.0), "$")
-			nom(vue, p, "Marchand")
 		"joueur":
 			pointe(vue, p, vue.direction_joueur())
+
+
+## Le château et le lac sont dessinés : seulement leur nom.
+static func _nommer(vue: Control, repere: Dictionary) -> void:
+	var p: Vector2 = repere["ecran"]
+	match repere["genre"]:
+		_ when repere.has("icone"):
+			pass
+		"depart":
+			nom(vue, p, "Départ")
+		"chateau":  # sous les remparts
+			nom(vue, p + Vector2(0.0, 36.0 * vue.size.x / vue._zone_visible().size.x), "Château")
+		"lac":
+			nom(vue, p - Vector2(0.0, 18.0), "Lac")
+		"boss":
+			nom(vue, p, "Dragon")
+		"marchand":
+			nom(vue, p, "Marchand")
 
 
 ## Une case de encre.png, [param cote] pixels, au milieu de [param p].
