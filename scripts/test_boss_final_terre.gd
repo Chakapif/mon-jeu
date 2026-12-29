@@ -595,7 +595,10 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 
 	# Au large, sans piège, elle finit par nous rattraper ; au dash, on lui échappe.
 	await _au_milieu(entendus, jaillis)
-	for colonne in _sol().colonnes:
+	for colonne in _sol().colonnes:  # vraiment par terre : debout, elles arrêteraient le héros
+		if colonne["noeud"] != null:
+			colonne["noeud"].queue_free()
+		colonne["noeud"] = null
 		colonne["debout"] = false
 	await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner)
 	var debut := _temps
@@ -612,7 +615,7 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	_verifier(not "air.jaillissement" in _punitions, "au dash, on lui échappe")
 	_verifier(_sol().trous.size() == 1, "sa sortie laisse un trou")
 	for colonne in _sol().colonnes:
-		colonne["debout"] = true
+		_sol()._dresser(colonne)
 
 	# Bouger, puis rester dessus.
 	await _au_milieu(entendus, jaillis)
@@ -708,12 +711,18 @@ func _tester_le_dos() -> void:
 		await _images(30)
 		var avant: Vector3 = dos.anneaux[-1]["corps"].to_local(_joueur.global_position)
 		var au_sol := 0
+		var chemin := []
 		for i in 180:
 			await _images(1)
 			au_sol += 1 if _joueur.is_on_floor() else 0
+			if i % 30 == 0:
+				var la: Vector3 = dos.anneaux[-1]["corps"].to_local(_joueur.global_position)
+				chemin.append("%.2f/%.2f/%.2f" % [la.x, la.y, la.z])
 		var apres: Vector3 = dos.anneaux[-1]["corps"].to_local(_joueur.global_position)
 		_verifier(avant.distance_to(apres) < 0.15 and au_sol > 170,
 			"à la tête il s'est calmé : immobile, on ne glisse pas (%.2f m en 3 s, au sol %d %%)" % [avant.distance_to(apres), au_sol * 100 / 180])
+		if avant.distance_to(apres) >= 0.15:
+			print("    travers/hauteur/long, toutes les demi-secondes : %s, vitesse %s, %s" % [chemin, _joueur.velocity, _plateforme.occupe(_joueur)])
 		_verifier(absf(_joueur.knight.rotation.z) < 0.01, "et le héros se tient droit")
 
 	# Ne rien faire : on glisse, une colonne remonte, et on a le temps de repartir.
@@ -822,7 +831,8 @@ func _tester_une_ruade(ruade: String) -> void:
 			await _attendre(func() -> bool: return rodeo.ruade == "", 5.0, func() -> void:
 				_pilote.passer(IMAGE)
 				var ici: float = dos.distance_de(_joueur.global_position)
-				_pilote.courir_vers(dos.place_a(ici + 4.0, rodeo.cote * _pilote.COTE_HAUT_M if geste == "penche" and rodeo.depuis() > 0.4 else 0.0))
+				var monte: bool = geste == "penche" and rodeo.depuis() > 0.4
+				_pilote.courir_vers(dos.place_a(ici + (2.0 if monte else 4.0), rodeo.cote * _pilote.COTE_HAUT_M if monte else 0.0))
 				if geste == "cabre" and rodeo.reste() < _pilote.SAUT_AVANT_S:
 					_pilote.sauter()
 				elif geste == "fouette" and not fait[0] and rodeo.reste() < _pilote.DASH_AVANT_S:
