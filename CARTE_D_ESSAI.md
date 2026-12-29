@@ -59,6 +59,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
+| De vrais gestes pour le héros | jouable |
 | Le gros coup du porteur de hache | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
@@ -978,6 +979,21 @@ Un lac de lave dans le ciel. Chaque pas durcit la lave ; la pierre rougit puis f
 | Largeur d'une pierre (m) | 1.8 | 1.8 | `scripts/bdd/data/gestes/lave.json` |
 | Largeur en retombant d'un saut (m) | 3 | 3 | `scripts/bdd/data/gestes/lave.json` |
 | Vitesse de la lueur (m/s) | 1.6 | 1.6 | `scripts/bdd/data/gestes/lave.json` |
+
+## De vrais gestes pour le héros
+
+**État** : jouable (suivi : [#568](https://github.com/Chakapif/mon-jeu/issues/568))
+
+Le héros court, attend, esquive, se protège et frappe comme une vraie personne : les coups partent des hanches, les pieds ne glissent plus. Trois coups d'épée différents se suivent. Vitesses, durées, portées et instants des coups ne changent pas.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Courir, reculer, esquiver, lever le bouclier, puis lancer le coup rapide trois fois de suite. Pour comparer avec les anciens gestes : F1, décocher « Gestes réalistes ». La carte se recharge, la partie est gardée.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "gestes_realistes" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Suite des coups d'épée | { "1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"] } | { "1H_Melee_Attack_Chop": ["1H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal", "Coup_Plongeant"] } | `scripts/bdd/data/animations.json` |
+| Pose de la parade | { "parade": "Parade_Haute" } | { "parade": "Parade_Haute" } | `scripts/bdd/data/animations.json` |
 
 ## Le gros coup du porteur de hache
 
