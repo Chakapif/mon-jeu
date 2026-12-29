@@ -233,11 +233,11 @@ func _abattre_le_crane() -> void:
 		var combat := heros.get_node_or_null("CombatJoueur")
 		if combat == null or not combat.est_vivant() or not _sous_le_crane(heros.global_position):
 			continue
-		# La part écrite est celle que perd le héros de référence, son armure comptée.
-		var part := float(fiche["degats_part"]) if rarete == "" \
-			else force * RegleDegats.avant_armure(fiche["degats_part"], rarete)
+		# La part écrite est celle que perd le héros de référence, son armure comptée. Elle
+		# ne monte pas avec les vagues, et sans armure ce n'est jamais la mort d'un coup.
+		var part := RegleDegats.avant_armure(fiche["degats_part"], rarete)
 		get_node("/root/Debug").annoncer_attaque(self, "crâne vert")
-		combat.recevoir_degats(roundi(maximum * part_du_gros_coup * part), true, personnage.obtenir_nom())
+		combat.recevoir_degats(roundi(maximum * part), true, personnage.obtenir_nom())
 		touches += 1
 	_noter("crâne vert : %s" % ("touché" if touches > 0 else "esquivé"))
 	CoupEvite.juger(get_tree(), _sous_le_crane, self, "crâne vert")
