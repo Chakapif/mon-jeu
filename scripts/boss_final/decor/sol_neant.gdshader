@@ -1,0 +1,96 @@
+shader_type spatial;
+// Le sol du Néant : une pierre de cendre en strates. Près d'un trou elle se défait en miettes,
+// et sa poussière coule lentement vers le vide. Le bord des trous est toujours violet.
+// Tout est dans le repère de la dalle : quand elle se retourne, sa matière la suit.
+
+uniform sampler2D sol : filter_linear_mipmap_anisotropic, repeat_enable;          // joint des miettes, hasard, arêtes, étage
+uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;       // pentes, nuage, grain
+uniform sampler2D sable : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sable_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
+uniform sampler2D roche : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // du tour et du dessous
+uniform sampler2D roche_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bords : filter_linear, repeat_disable;      // bords_dalle.gd
+uniform float etendue = 52.0;
+uniform float portee_bord = 1.6;
+// Les réglages : « sol » dans decor.json.
+uniform vec3 pierre : source_color = vec3(0.40, 0.39, 0.375);
+uniform vec3 couleur_bord : source_color = vec3(0.70, 0.42, 1.0);
+uniform vec3 couleur_vide : source_color = vec3(0.38, 0.22, 0.62);
+uniform vec3 couleur_roche : source_color = vec3(0.16, 0.155, 0.17);
+uniform float force_bord = 1.0;
+uniform float effrite_m = 1.45;          // jusqu'où un trou défait la pierre
+// La lumière du secteur d'un élément ; noir : aucun élément ici.
+uniform vec3 element : source_color = vec3(0.0);
+
+const float COTE = 52.0;                 // l'image du sol, en mètres : elle se répète sans couture, quelle que soit la dalle
+const float CARREAU_SABLE = 3.2;
+
+varying vec3 ici;
+varying vec3 normale_ici;
+
+float distance_au_vide(vec2 m) {
+	return texture(bords, m / etendue + 0.5).r * portee_bord;
+}
+
+void vertex() {
+	ici = VERTEX;
+	normale_ici = NORMAL;
+}
+
+void fragment() {
+	vec3 n = normalize(normale_ici);
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.2;
+	if (n.y <= 0.5) {
+		// Une roche noire. Le violet ne vit que dans ses fentes, et en un trait mince tout en haut.
+		vec3 cote = abs(n);
+		vec2 p = cote.y > 0.5 ? ici.xz : (cote.x > cote.z ? ici.zy : ici.xy);
+		vec3 bosse = texture(roche_relief, p * 0.42).rgb * 2.0 - 1.0;
+		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bosse.xy, 0.0, 0.0)).xyz * 0.7);
+		ALBEDO = couleur_roche * (0.35 + 27.0 * dot(texture(roche, p * 0.42).rgb, vec3(1.0)));  // l'image est très sombre
+		float veine = texture(bruit, vec2(ici.x + ici.z, ici.y) * vec2(0.09, 0.07)).b;
+		float fente = smoothstep(0.022, 0.004, abs(veine - 0.5)) * exp(ici.y * 0.45);
+		ALBEDO *= 1.0 - 0.7 * fente;
+		EMISSION = couleur_bord * force_bord * (0.55 * fente + 0.5 * smoothstep(-0.05, 0.0, ici.y) * (1.0 - step(0.5, cote.y)));
+	} else {
+		vec2 m = ici.xz;
+		float clair = dot(texture(sable, m / CARREAU_SABLE).rgb, vec3(0.3, 0.5, 0.2));
+		vec2 uv = m / COTE + 0.5;
+		vec4 c = texture(sol, uv);
+		vec4 q = texture(relief, uv);
+		vec2 grain = texture(sable_relief, m / CARREAU_SABLE).rg * 2.0 - 1.0;
+		float d = distance_au_vide(m);
+		// Vers le vide : la pente de la distance au bord.
+		float e = 0.35;
+		vec4 autour = vec4(distance_au_vide(m - vec2(e, 0.0)), distance_au_vide(m + vec2(e, 0.0)),
+			distance_au_vide(m - vec2(0.0, e)), distance_au_vide(m + vec2(0.0, e)));
+		vec2 fuite = vec2(autour.x - autour.y, autour.z - autour.w) / (2.0 * e);
+		// Rien que du vide tout autour : ce morceau est tombé, seul son tour luit encore.
+		if (d + dot(autour, vec4(1.0)) < 0.01) {
+			d = 0.45;
+		}
+		// Chaque miette cède à sa distance : elle s'enfonce, puis il n'en reste que l'ombre.
+		float usure = 1.0 - d / effrite_m;
+		float cede = smoothstep(c.g * 1.15 - 0.10, c.g * 1.15 + 0.12, usure + 0.02 * sin(TIME * 0.6 + c.g * 60.0));
+		float fente = (1.0 - smoothstep(0.02, 0.10 + 0.25 * cede, c.r)) * smoothstep(0.0, 0.25, usure);
+		vec2 pente = (q.rg - 0.5) * 2.0;
+		vec2 penche = vec2(sin(c.g * 91.0), cos(c.g * 57.0)) * 0.55 * smoothstep(0.0, 0.4, usure) + fuite * 0.35 * cede;
+		vec3 face = normalize(vec3(pente.x * 1.7 + grain.x * 1.1 + penche.x, 1.0, pente.y * 1.7 - grain.y * 1.1 + penche.y));
+		NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(face, 0.0)).xyz);
+		vec3 teinte = pierre * clair * (0.76 + 0.44 * c.a) * (0.72 + 0.46 * smoothstep(0.2, 0.8, q.b));
+		teinte *= 1.0 - 0.50 * c.b;
+		teinte *= (1.0 - 0.72 * cede) * (1.0 - 0.85 * fente);
+		// Des filets de poussière glissent vers le trou.
+		float coule = texture(bruit, m * 0.16 - fuite * TIME * 0.05).r;
+		teinte += pierre * 0.14 * coule * smoothstep(1.6, 0.2, d) * (1.0 - fente) * length(fuite);
+		// Le secteur d'un élément : la pierre prend un peu sa couleur, le bord des trous jamais.
+		float pose = max(element.r, max(element.g, element.b));
+		ALBEDO = mix(teinte, teinte * (0.35 + 1.9 * element / max(pose, 0.001)), min(pose * 3.0, 0.4));
+		// Le bord est ébréché : il luit là où la pierre casse, puis s'éteint sur un mètre.
+		float brut = 0.14 + 0.35 * smoothstep(0.1, 0.6, c.r) + 0.35 * (1.0 - c.g);
+		float casse = d + (0.5 - brut) * 0.34;
+		EMISSION = couleur_vide * (0.05 * fente + 0.10 * cede * (1.0 - fente) * clair) + element * 0.25 * c.b
+			+ couleur_bord * force_bord * (smoothstep(0.20, 0.05, casse) * (0.30 + 0.90 * brut) + exp(-d * 4.5) * 0.20);
+	}
+}
