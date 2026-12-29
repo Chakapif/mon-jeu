@@ -410,6 +410,10 @@ func _tester_la_vue() -> void:
 	corps.se_coucher(ici - derriere * 5.0 + cote * 5.0, ici - derriere * 5.0 - cote * 20.0, 5.0)
 	await _images(90)
 	_verifier(dedans == 1.0 and corps._efface == 0.0, "le Ver devant la caméra s'efface en entier (%.1f), puis revient (%.1f)" % [dedans, corps._efface])
+	var decousus := range(corps.ANNEAUX).filter(func(i: int) -> bool:
+		var os: Vector3 = corps._fourreau.to_global(corps._fourreau.get_bone_global_pose(i).origin)
+		return os.distance_to(corps._anneaux[i].global_position) > 0.05)
+	_verifier(decousus.is_empty(), "sous chaque anneau, la peau qui bouche les trous (%s)" % [decousus])
 	corps.cacher()
 
 	var ventre := await _sur_la_pente(30.0, 0.0)
