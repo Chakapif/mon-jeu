@@ -21,6 +21,8 @@ var _temps := 0.0
 
 func _ready() -> void:
 	name = "Traces"
+	# Le plus vieux pas laisse son rang au nouveau : il ne doit pas glisser jusqu'à lui.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var carre := PlaneMesh.new()
 	carre.size = Vector2(0.27, 0.40)
 	multimesh = MultiMesh.new()

@@ -306,6 +306,8 @@ func _semer_les_debris() -> void:
 	_debris.material_override = matiere
 	_debris.multimesh.instance_count = DEBRIS
 	_debris.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Placés à chaque image, pas à chaque pas de la physique.
+	_debris.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_debris)
 	for i in DEBRIS:
 		_debris.multimesh.set_instance_color(i, TEINTES[i % TEINTES.size()])
