@@ -37,11 +37,6 @@ func _images(n: int) -> void:
 		await process_frame
 
 
-# Pour ce qui dure un temps, pas un nombre d'images : sans écran, elles passent plus vite.
-func _secondes(s: float) -> void:
-	await create_timer(s).timeout
-
-
 func _aller(carte: String) -> Node:
 	var scene: String = Cartes.CARTES[carte]["scene"]
 	change_scene_to_file(scene)
