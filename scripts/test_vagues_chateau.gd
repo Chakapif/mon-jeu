@@ -153,7 +153,7 @@ func _l_introduction() -> void:
 	_verifier(_choix.est_ouvert() and str(_choix._question["titre"]).begins_with("Luthien") and _joueur.inventaire.cases().size() > armes,
 		"une arme, puis « %s »" % _choix._question["titre"])
 	await _choisir(0)
-	_verifier(_dialogue.est_ouvert() and "Douze" in _dialogue.texte.text and _dialogue.bouton_accepter.text == "Qu'ils viennent"
+	_verifier(_dialogue.est_ouvert() and "rente-six" in _dialogue.texte.text and "de partout" in _dialogue.texte.text and _dialogue.bouton_accepter.text == "Qu'ils viennent"
 		and _dialogue.bouton_refuser.text == "Plus tard", "dans la même fenêtre, la vague 1 : « %s »" % _dialogue.texte.text)
 
 
@@ -194,7 +194,7 @@ func _une_vague(numero: int) -> void:
 		OS.delay_msec(850)
 	_dialogue.bouton_accepter.pressed.emit()
 	await _secondes(0.2)
-	_verifier(_vagues.numero == numero and _vagues._titre.text == "VAGUE %d" % numero and "Ils arrivent par" in _vagues._sous_titre.text,
+	_verifier(_vagues.numero == numero and _vagues._titre.text == "VAGUE %d" % numero and "Ils arrivent de partout" in _vagues._sous_titre.text,
 		"acceptée : « VAGUE %d, %s »" % [numero, _vagues._sous_titre.text])
 	_verifier(_vagues.restants() == TOTAUX[numero - 1] and "Squelettes abattus 0/%d" % TOTAUX[numero - 1] in _suivi(),
 		"%d ennemis annoncés, et le suivi les compte" % TOTAUX[numero - 1])
@@ -206,7 +206,8 @@ func _une_vague(numero: int) -> void:
 	_verifier(_vagues.ennemis_vivants().is_empty(), "rien pendant les trois premières secondes")
 	await _secondes(1.6)
 	var premier: int = _vagues.ennemis_vivants().size()
-	_verifier(premier == _vagues._paquets[0]["taille"], "le premier paquet part entier (%d)" % premier)
+	_verifier(premier == _vagues._paquets.slice(0, 3).reduce(func(somme: int, p: Dictionary) -> int: return somme + p["taille"], 0),
+		"les trois premiers groupes partent entiers, ensemble (%d)" % premier)
 	var vie_attendue := roundi(roundi(75 * 1.4 * (1.0 + 0.248 * (_joueur.personnage.obtenir_niveau() - 1))) * Assaut.vie_de(numero))
 	var guerrier: Node = _vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.id_pnj == "squelette_guerrier")[0]
 	_verifier(absi(guerrier.pv_max - vie_attendue) <= 2, "un guerrier a %d points de vie" % guerrier.pv_max)

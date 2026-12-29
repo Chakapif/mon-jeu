@@ -177,8 +177,12 @@ func _entre_deux_vagues() -> void:
 
 func _foule_abimee() -> void:
 	print("\n-- Une foule illisible --")
-	for cas in [{"vague": 4, "vivants": "tous"}, {"vague": 4, "temps_s": 9.0, "partis": [7], "vivants": []},
-			{"vague": 4, "temps_s": 9.0, "partis": [0], "vivants": [["dragon", 0, 1.0, 2.0, 0.5]]}, {"vague": 3, "temps_s": 9.0, "partis": [], "vivants": []}]:
+	var bonne := {"vague": 4, "groupes": 9, "temps_s": 9.0, "partis": [0, 1, 2], "vivants": [["squelette_guerrier", 0, 1.0, 2.0, 0.5]]}
+	_joueur.assaut.prochaine = 4
+	_verifier(_vagues._foule_lisible(bonne) == bonne, "acceptée : %s" % [bonne])
+	# Sans « groupes » : écrite quand une vague n'avait que quelques gros paquets.
+	for faute in [{"vivants": "tous"}, {"partis": [9]}, {"vivants": [["dragon", 0, 1.0, 2.0, 0.5]]}, {"vague": 3}, {"groupes": 3}, {"groupes": null}]:
+		var cas: Dictionary = bonne.merged(faute, true)
 		_joueur.quetes.abandonner("quete_vagues")
 		_joueur.assaut.prochaine = 4
 		_verifier(_vagues._foule_lisible(cas).is_empty(), "refusée : %s" % [cas])
@@ -189,6 +193,6 @@ func _foule_abimee() -> void:
 	_joueur.assaut.foule = {"vague": 4, "vivants": 12}
 	await _quitter_et_revenir()
 	await _secondes(5.0)
-	_verifier(_vagues.numero == 4 and _vagues._total == 62 and _vagues.ennemis_vivants().size() == 21 and absf(_joueur.assaut.vie - 0.3) < 0.01,
+	_verifier(_vagues.numero == 4 and _vagues._total == 62 and _vagues.ennemis_vivants().size() == 20 and absf(_joueur.assaut.vie - 0.3) < 0.01,
 		"la vague reprend depuis son début, le château garde ses dégâts")
 	_vagues.commande(PackedStringArray(["stop"]))

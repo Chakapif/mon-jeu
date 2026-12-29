@@ -2,31 +2,31 @@
 	"_": "Ce que dit Luthien, et Gaspard. 110 caractères au plus, ni point-virgule ni tiret long. {nombre} s'écrit en lettres, {route} dit d'où ils viennent. Une même phrase ne sort jamais deux fois de suite.",
 	"avant": {
 		"1": [
-			"Tu es encore vivant ? J'avais déjà promis tes bottes à Gaspard. Douze squelettes, par l'ouest.",
-			"Douze squelettes, par l'ouest. J'ai parié sur eux. Ne le prends pas mal.",
-			"Douze tas d'os, par l'ouest. Si tu meurs, fais-le loin de mes fleurs."
+			"Tu es encore vivant ? J'avais promis tes bottes à Gaspard. Et voilà {nombre} squelettes, {route}.",
+			"{nombre} squelettes, {route}. J'ai parié sur eux. Ne le prends pas mal.",
+			"{nombre} tas d'os, {route}. Si tu meurs, fais-le loin de mes fleurs."
 		],
 		"2": [
-			"Quatorze, par l'ouest, dont cinq très rapides. J'aime bien te regarder courir.",
-			"Quatorze, par l'ouest. Cinq courent plus vite que toi. Ma grand-mère aussi, remarque."
+			"{nombre}, {route}, dont des très rapides. J'aime bien te regarder courir.",
+			"{nombre}, {route}. Certains courent plus vite que toi. Ma grand-mère aussi, remarque."
 		],
 		"3": [
-			"Dix-sept, par le nord, dont un énorme. Fonce-lui dedans, je n'ai jamais vu personne s'aplatir.",
-			"Dix-sept, par le nord. Le gros ne bouge pas quand on le pousse. Un peu comme Gaspard à table."
+			"{nombre}, {route}, dont un énorme. Fonce-lui dedans, je n'ai jamais vu personne s'aplatir.",
+			"{nombre}, {route}. Le gros ne bouge pas quand on le pousse. Un peu comme Gaspard à table."
 		],
 		"4": [
-			"Vingt, par le sud, aux os ensorcelés. Il faudra taper deux fois. Compte avec moi : un, deux.",
-			"Vingt, par le sud. Leurs os sont ensorcelés. Les tiens, non. J'ai vérifié."
+			"{nombre}, {route}, aux os ensorcelés. Il faudra taper deux fois. Compte avec moi : un, deux.",
+			"{nombre}, {route}. Leurs os sont ensorcelés. Les tiens, non. J'ai vérifié."
 		],
 		"5": [
-			"Vingt-quatre, et beaucoup de rapides. J'ai sorti une chaise. Fais durer, il fait beau.",
-			"Vingt-quatre. Si tu ne reviens pas, je garde ton or. Si tu reviens, on en parle."
+			"{nombre}, {route}, et beaucoup de rapides. J'ai sorti une chaise. Fais durer, il fait beau.",
+			"{nombre}, {route}. Si tu ne reviens pas, je garde ton or. Si tu reviens, on en parle."
 		],
 		"6": [
-			"Vingt-huit, et des grands boucliers. J'ai creusé un trou derrière la tour. J'ai pris large."
+			"{nombre}, {route}, et des grands boucliers. J'ai creusé un trou derrière la tour. J'ai pris large."
 		],
 		"7": [
-			"Trente-deux. L'ouest, puis le sud, avec un gros. Tu as deux jambes, utilise les deux."
+			"{nombre}, {route}, avec un gros. Tu as deux jambes, utilise les deux."
 		],
 		"7_duo": [
 			"Deux monstres, deux routes, une foule. J'ai compté deux fois. En face, il n'y a que toi."
@@ -47,10 +47,10 @@
 			"Trente et un, et un Yéti derrière. Il saute. Ne reste pas dessous, c'est tout bête."
 		],
 		"8": [
-			"Trente-six. Le nord, puis l'ouest. Mange avant. Mourir à jeun, c'est triste."
+			"{nombre}, {route}. Mange avant. Mourir à jeun, c'est triste."
 		],
 		"9": [
-			"Quarante, de partout. Reviens. Gaspard pleure mal, et c'est moi qui devrais l'écouter."
+			"{nombre}, {route}. Reviens. Gaspard pleure mal, et c'est moi qui devrais l'écouter."
 		],
 		"10": [
 			"Au lac, un dragon se tue en trois vols, par le tremplin. Reviens en un seul morceau. C'est un ordre."

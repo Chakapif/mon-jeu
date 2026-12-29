@@ -30,9 +30,6 @@ const INTRODUCTION := "quete_premiers_os"
 const CHUTE := "chute du château"
 const VOLS := 3
 const ACIER := Color("#5B8DB8")
-const PAR_RANG := 5
-const ECART_RANGS := 1.3
-const ECART_FILES := 1.2
 const RYTHME_S := 0.25
 const SOUS_LE_SOL := -3.0
 
@@ -94,7 +91,7 @@ func _reprendre() -> void:
 # Ce qui est écrit pour la vague en cours, {} si quoi que ce soit cloche.
 func _foule_lisible(lue: Dictionary) -> Dictionary:
 	var groupes := Assaut.composition(_assaut.prochaine, _assaut.graine_de_la_partie())
-	if groupes.is_empty() or lue.get("vague") != _assaut.prochaine or not lue.get("partis") is Array \
+	if groupes.is_empty() or lue.get("vague") != _assaut.prochaine or lue.get("groupes") != groupes.size() or not lue.get("partis") is Array \
 			or not lue.get("vivants") is Array or not (lue.get("temps_s") is float or lue.get("temps_s") is int):
 		return {}
 	var nombre := func(v) -> bool: return (v is float or v is int) and is_finite(float(v))
@@ -217,7 +214,7 @@ func _demarrer_la_vague() -> void:
 			for i in int(groupe["ennemis"][id]):
 				a_creer.append(id)
 		a_creer.shuffle()
-		_paquets.append({"points": _points_de(groupe["route"]), "apres_s": float(groupe["apres_s"]),
+		_paquets.append({"points": _points_de(groupe["route"]), "apres_s": float(groupe["apres_s"]), "recul_m": float(groupe.get("recul_m", 0.0)),
 			"a_creer": a_creer, "taille": a_creer.size(), "parti": false, "membres": []})
 	_total = restants()
 	_nombre = _total
@@ -262,9 +259,9 @@ func _noter_la_foule() -> void:
 		# Un paquet se crée en quelques images : quitter à ce moment-là n'en perd aucun.
 		if _paquets[i]["parti"]:
 			for id in _paquets[i]["a_creer"]:
-				var depart := _place_de_depart(_paquets[i]["points"], 0.0, 0.0)
+				var depart := _place_de_depart(_paquets[i]["points"], _paquets[i]["recul_m"], 0.0)
 				vivants.append([id, i, snappedf(depart.x, 0.01), snappedf(depart.z, 0.01), 1.0])
-	_assaut.foule = {"vague": numero, "temps_s": _depuis, "vivants": vivants,
+	_assaut.foule = {"vague": numero, "groupes": _paquets.size(), "temps_s": _depuis, "vivants": vivants,
 		"partis": range(_paquets.size()).filter(func(i: int) -> bool: return _paquets[i]["parti"])}
 
 
@@ -372,11 +369,11 @@ func _fiche_de(id: String) -> String:
 func _creer(paquet: Dictionary, garde := []) -> void:
 	var id: String = paquet["a_creer"].pop_front() if garde.is_empty() else garde[0]
 	var rang: int = paquet["membres"].size()
-	var file: float = rang % PAR_RANG - (PAR_RANG - 1) / 2.0
+	var place := _place_dans_le_groupe(rang)
 	var ennemi := Apparition.creer(_fiche_de(id))
 	ennemi.part_de_recompense = Assaut.part_de_recompense(numero)
 	if garde.is_empty():
-		ennemi.position = _place_de_depart(paquet["points"], rang / PAR_RANG * ECART_RANGS, file * ECART_FILES)
+		ennemi.position = _place_de_depart(paquet["points"], paquet["recul_m"] + place.x, place.y)
 	else:
 		ennemi.position = _navigation.au_plus_pres(_au_sol(Vector3(garde[2], 0.0, garde[3]))) + HAUT * 0.05
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
@@ -387,7 +384,7 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 	var tetu: bool = special.get("tetu", id in Assaut.reglages()["tetus"])
 	var points: PackedVector3Array = paquet["points"]
 	ennemi.marche = Marche.new(ennemi, points, points.size() - 1 - Assaut.reglages()["porte"].size(), tetu,
-		file / ((PAR_RANG - 1) / 2.0))
+		place.y)
 	ennemi.marche.course = ennemi.vitesse
 	if ennemi.id_pnj == Catalogue.reglages_vagues()["ennemi_rapide"]:
 		ennemi.marche.course *= float(Catalogue.reglages_vagues()["facteur_rapide"])
@@ -534,8 +531,15 @@ func _au_sol(point: Vector3) -> Vector3:
 	return touche.position if not touche.is_empty() else point
 
 
+# En arrière du premier rang, en mètres (x), et dans la largeur de la route, de -1 à 1 (y).
+func _place_dans_le_groupe(rang: int) -> Vector2:
+	var reglages: Dictionary = Assaut.reglages()["groupes"]
+	var par_rang := int(reglages["par_rang"])
+	return Vector2(rang / par_rang * float(reglages["ecart_rangs_m"]), rang % par_rang * 2.0 / (par_rang - 1) - 1.0)
+
+
 # À « depart_m » de la porte le long de la route, plus loin de [param recul], décalé de
-# [param cote], et toujours sur un point où l'on peut marcher.
+# [param cote] (de -1 à 1 : marche_foule.gd), et toujours sur un point où l'on peut marcher.
 func _place_de_depart(points: PackedVector3Array, recul: float, cote: float) -> Vector3:
 	var departs: Array = Assaut.reglages()["depart_m"]
 	var reste := float(departs[mini(numero, departs.size()) - 1]) + recul
@@ -543,13 +547,13 @@ func _place_de_depart(points: PackedVector3Array, recul: float, cote: float) -> 
 		var troncon := points[i - 1] - points[i]
 		if reste <= troncon.length() or i == 1:
 			var sens := troncon.normalized()
-			var ou := points[i] + sens * minf(reste, troncon.length()) + sens.cross(HAUT).normalized() * cote
+			var ou := points[i] + sens * minf(reste, troncon.length()) + HAUT.cross(sens).normalized() * cote * float(Assaut.reglages()["marche"]["largeur"]) / 2.0
 			return _navigation.au_plus_pres(_au_sol(ou)) + HAUT * 0.05
 		reste -= troncon.length()
 	return points[0]
 
 
-# Celui de tête ralentit, celui de queue se presse.
+# Celui de tête ralentit, celui de queue se presse. Côte à côte, ils gardent leurs distances.
 func _serrer(paquet: Dictionary) -> void:
 	var marcheurs: Array = paquet["membres"].filter(func(e) -> bool:
 		return is_instance_valid(e) and e.est_vivant() and not e.marche.en_poursuite() and e.marche.pas_a_lui == 0.0)
@@ -560,6 +564,20 @@ func _serrer(paquet: Dictionary) -> void:
 	var ecart := float(Marche.reglages()["ecart_du_groupe_m"])
 	for i in marcheurs.size():
 		marcheurs[i].marche.cadence = 0.7 if restes[i] < moyenne - ecart else 1.25 if restes[i] > moyenne + ecart else 1.0
+		marcheurs[i].marche.ecart = _s_eloigner(marcheurs[i], marcheurs)
+
+
+func _s_eloigner(marcheur: Node3D, groupe: Array) -> Vector3:
+	if marcheur.marche.a_la_porte():
+		return Vector3.ZERO
+	var voulu := float(Marche.reglages()["entre_voisins_m"])
+	var poussee := Vector3.ZERO
+	for voisin: Node3D in groupe:
+		var de := marcheur.global_position - voisin.global_position
+		de.y = 0.0
+		if voisin != marcheur and de.length() < voulu:
+			poussee += de.normalized() * (1.0 - de.length() / voulu)
+	return poussee.limit_length(1.0) * marcheur.marche.allure()
 
 
 # Coincé ou tombé sous le sol : il réapparaît plus loin sur sa route, hors de la vue si
@@ -898,8 +916,8 @@ func _mettre_a_la_porte() -> String:
 	_assaut.essai = true
 	var porte: Array = Assaut.reglages()["porte"][0]
 	for i in _vivants.size():
-		_vivants[i].global_position = _navigation.au_plus_pres(_au_sol(Vector3(porte[0] - 3.0 - i / PAR_RANG * ECART_RANGS, 0.0,
-			porte[1] + (i % PAR_RANG - 2) * ECART_FILES))) + HAUT * 0.05
+		var place := _place_dans_le_groupe(i)
+		_vivants[i].global_position = _navigation.au_plus_pres(_au_sol(Vector3(porte[0] - 3.0 - place.x, 0.0, porte[1] + place.y * 3.0))) + HAUT * 0.05
 		_vivants[i].reset_physics_interpolation()
 		_vivants[i].marche.reprendre_au_plus_pres()
 	return "%d squelettes devant la porte" % _vivants.size()

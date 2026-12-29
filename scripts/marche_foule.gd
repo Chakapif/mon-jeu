@@ -21,6 +21,8 @@ var cadence := 1.0
 var course := 7.0
 ## Sa vitesse en marche, celle de la foule si 0.
 var pas_a_lui := 0.0
+## Ce qui l'éloigne d'un voisin trop proche, à plat (m/s).
+var ecart := Vector3.ZERO
 ## Secondes passées en marche sans avancer d'un mètre.
 var coince := 0.0
 
@@ -105,6 +107,11 @@ func restant() -> float:
 	for i in range(_rang + 1, points.size()):
 		total += _a_plat(points[i - 1], points[i])
 	return total
+
+
+## Devant la porte, on se serre pour passer.
+func a_la_porte() -> bool:
+	return _rang >= _porte
 
 
 ## Passé la porte, il est dans la cour.
