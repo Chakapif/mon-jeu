@@ -11,6 +11,7 @@ const LancerObjets := preload("res://scripts/lancer_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
 const Mineur := preload("res://scripts/mineur.gd")
+const Metiers := preload("res://scripts/metiers.gd")
 const Curseur := preload("res://scripts/curseur.gd")
 const DegatsRecus := preload("res://scripts/degats_recus.gd")
 const AlerteDonnees := preload("res://scripts/alerte_donnees.gd")
@@ -110,6 +111,7 @@ func _ready() -> void:
 	for metier: Node in [Bucheron.new(), Mineur.new()]:
 		add_child(metier)
 		metier.configurer($Player, get_node_or_null("Dialogue"), butin)
+	Metiers.installer(self, $Player, get_node_or_null("Dialogue"), butin)
 	if Catalogue.systeme_actif("chiffres_degats"):
 		add_child(ChiffresDegats.new())
 	if Catalogue.systeme_actif("construction"):
