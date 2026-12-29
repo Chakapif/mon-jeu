@@ -21,7 +21,8 @@ func _init(dalle: Node3D, reglages: Dictionary) -> void:
 	name = "Eclats"
 	var pierre := ShaderMaterial.new()
 	pierre.shader = preload("res://scripts/boss_final/decor/caillou.gdshader")
-	pierre.set_shader_parameter("roche", Color(str(reglages["couleur_roche"])))
+	pierre.set_shader_parameter("couleur", Color(str(reglages["couleur_roche"])))
+	pierre.set_shader_parameter("roche", preload("res://assets/boss_final/neant/roche.webp"))
 	var petits := Curve.new()  # aucun ne disparaît d'un coup
 	for point: Vector2 in [Vector2(0.0, 1.0), Vector2(0.75, 1.0), Vector2(1.0, 0.0)]:
 		petits.add_point(point)
