@@ -242,6 +242,9 @@ points = PackedVector3Array(-2.1, 3.3, -1.6, -2.1, 3.3, 1.6, 2.1, 3.3, -1.6, 2.1
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_77"]
 points = PackedVector3Array(0, 0, 1.6, 0.8, 0, 1.3856, 1.3856, 0, 0.8, 1.6, 0, 0, 1.3856, 0, -0.8, 0.8, 0, -1.3856, 0, 0, -1.6, -0.8, 0, -1.3856, -1.3856, 0, -0.8, -1.6, 0, 0, -1.3856, 0, 0.8, -0.8, 0, 1.3856, 0, 1.2, 1.6, 0.8, 1.2, 1.3856, 1.3856, 1.2, 0.8, 1.6, 1.2, 0, 1.3856, 1.2, -0.8, 0.8, 1.2, -1.3856, 0, 1.2, -1.6, -0.8, 1.2, -1.3856, -1.3856, 1.2, -0.8, -1.6, 1.2, 0, -1.3856, 1.2, 0.8, -0.8, 1.2, 1.3856)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_volets"]
+size = Vector3(7.2, 1.05, 0.7)
+
 [node name="Chateau" type="Node3D"]
 metadata/matieres_finies = true
 
@@ -869,6 +872,10 @@ height = 2.0
 vertices = PackedVector3Array(-2.92, 0, 5.89, 2.92, 0, 5.89, 2.92, 0, 7.85, -2.92, 0, 7.85)
 affect_navigation_mesh = true
 avoidance_enabled = false
+
+[node name="CollisionVolets" type="CollisionShape3D" parent="Donjon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.725, 6.92)
+shape = SubResource("BoxShape3D_volets")
 
 [node name="Tour_Guet" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0, 16)

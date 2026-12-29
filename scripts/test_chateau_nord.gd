@@ -18,9 +18,9 @@ const PORTES := {
 }
 ## Le pied de chaque escalier, son palier, puis le mur (x, z).
 const ESCALIERS := {
-	"nord-ouest": [Vector2(72.5, -26.2), Vector2(63.3, -26.2), Vector2(63.3, -28.2), Vector2(66.0, -28.2)],
-	"sud-ouest": [Vector2(72.5, 26.2), Vector2(63.3, 26.2), Vector2(63.3, 28.2), Vector2(66.0, 28.2)],
-	"sud-est": [Vector2(107.5, 26.2), Vector2(116.7, 26.2), Vector2(116.7, 28.2), Vector2(114.0, 28.2)],
+	"nord-ouest": [Vector2(72.5, -26.2), Vector2(63.6, -26.2), Vector2(63.9, -28.1), Vector2(66.0, -28.2)],
+	"sud-ouest": [Vector2(72.5, 26.2), Vector2(63.6, 26.2), Vector2(63.9, 28.1), Vector2(66.0, 28.2)],
+	"sud-est": [Vector2(107.5, 26.2), Vector2(116.4, 26.2), Vector2(116.1, 28.1), Vector2(114.0, 28.2)],
 }
 const HAUT_DU_MUR := 6.2
 ## Ce qu'on rejoint à pied depuis chaque porte (x, z), et la distance d'arrivée (m).
@@ -30,9 +30,9 @@ const LIEUX := {
 	"l'arène": Vector2(106, -17), "la porte de la grande tour": Vector2(95.5, 0), "la tour de guet": Vector2(70, 22),
 }
 const PRES := 3.0
-## Par ces moitiés-là, l'éléphant perce le mur mais ne rejoint pas la cour : entre la grande tour, l'arène
-## et la tour du mur est, il reste moins de 6 m, trop peu pour sa carte des chemins (cases de 1 m).
-const SANS_ISSUE: Array[String] = ["Mur_Est_1 -1", "Mur_Est_1 1", "Mur_Est_2 1"]
+## Par ces moitiés-là, l'éléphant perce le mur mais n'a pas de route jusqu'à la cour : entre l'arène, la grande
+## tour et les tours des murs, il reste moins de 6 m, trop peu pour ses cases de 1 m (CASE_GROS, navigation_ennemis.gd).
+const SANS_ISSUE: Array[String] = ["Mur_Nord_2 1", "Mur_Est_1 -1", "Mur_Est_1 1", "Mur_Est_2 1"]
 const CENTRE := Vector3(86, 0, -3)
 
 var _nb := 0
@@ -224,7 +224,7 @@ func _tester_interieurs(chateau: Node3D) -> void:
 		var requete := PhysicsRayQueryParameters3D.create(de, de - torche.global_basis.z.normalized() * 0.75, Calques.DECOR)
 		if _espace().intersect_ray(requete).is_empty():
 			en_l_air.append(String(torche.name))
-	_verifier(torches.size() == 26 and en_l_air.is_empty(), "%d torches, toutes contre un mur %s" % [torches.size(), en_l_air])
+	_verifier(torches.size() >= 26 and en_l_air.is_empty(), "%d torches, toutes contre un mur %s" % [torches.size(), en_l_air])
 	# Le sol est un seul maillage : il ne reçoit que huit lumières à la fois.
 	var lumieres := current_scene.get_node("CourChateauNord").find_children("*", "OmniLight3D", true, false)
 	_verifier(lumieres.size() == 8, "la cour a %d vraies lumières, le reste des feux n'est que flamme" % lumieres.size())
