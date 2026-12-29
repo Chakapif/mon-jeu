@@ -45,6 +45,7 @@
 	"equipement_de_reference": true,
 	"recompenses_des_vagues": true,
 	"ciel_spatial": true,
+	"etoiles_rondes": true,
 	"lumiere_spatiale": true,
 	"matieres_sobres": true,
 	"dome_magique": true,

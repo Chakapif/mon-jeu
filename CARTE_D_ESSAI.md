@@ -49,6 +49,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Ennemis qui s'entraident | jouable |
 | Seize emplacements d'équipement | jouable |
 | Des ennemis réglés pour un équipement donné | jouable |
+| Étoiles rondes | jouable |
 | Gardiens des îles | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
@@ -802,6 +803,20 @@ Un ennemi normal est réglé pour un équipement complet peu commun de ton nivea
 | Sans armure : part de vie qu'un coup retire au plus | 0.9 | 0.9 | `scripts/bdd/data/regle_degats.json` |
 | Ennemi : budgets de dégâts par seconde voulue | 2 | 2 | `scripts/bdd/data/regle_degats.json` |
 | Ce qui reste du coup d'un squelette de vague (1 = tout) | 1 | 0.35 | `scripts/bdd/data/vagues.json` |
+
+## Étoiles rondes
+
+**État** : jouable (suivi : [#252](https://github.com/Chakapif/mon-jeu/issues/252))
+
+Les étoiles vives du ciel étaient de petits carrés. Elles sont maintenant rondes, fines, d'éclat et de teinte variés, sur la même Voie lactée.
+
+- **Où** : Dans le ciel de la carte d'essai, combat final compris.
+- **Comment l'essayer** : Lever les yeux et tourner lentement : rien ne doit papilloter. F1 pour l'éteindre et comparer, puis recharger la carte.
+- **Pour le mettre dans le jeu** : Avec le ciel spatial : mettre "etoiles_rondes": true dans scripts/bdd/data/systemes.json, l'enlever de essai/systemes.json et de systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Force des étoiles | 1.3 | 1.3 | `scripts/bdd/data/ambiance.json` |
 
 ## Gardiens des îles
 

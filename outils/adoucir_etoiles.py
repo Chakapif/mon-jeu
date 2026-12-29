@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Enlève les étoiles de l'image de la Voie lactée et garde ses lueurs.
 
-    python3 outils/adoucir_etoiles.py banque/ciel/etoiles_4k.webp assets/ciel/etoiles.webp
+    python3 outils/adoucir_etoiles.py assets/ciel/etoiles.webp assets/ciel/voie_lactee.webp
 
 Une étoile n'y est qu'un point ou deux : agrandie à l'écran, elle devient un petit carré.
 Le ciel (scripts/ambiance_ciel.gdshader) les dessine donc lui-même, rondes, et ne prend

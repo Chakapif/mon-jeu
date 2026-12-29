@@ -7,7 +7,7 @@ extends SceneTree
 ## starmap_2020_4k.exr, PIA07782.jpg et lroc_color_poles_1k.jpg.
 ## Écrit :
 ##  - etoiles.webp : la vraie Voie lactée, éclaircie (l'original est trop sombre) ;
-##    à passer ensuite dans outils/adoucir_etoiles.py, qui en retire les étoiles ;
+##    outils/adoucir_etoiles.py en tire voie_lactee.webp, sans les étoiles ;
 ##  - nebuleuse.png : trois nappes de nuages calculées (rouge, vert, bleu = une
 ##    nappe chacun) ; leurs couleurs sont dans scripts/bdd/data/ambiance.json ;
 ##  - geante.webp et lune.webp : les cartes des planètes.

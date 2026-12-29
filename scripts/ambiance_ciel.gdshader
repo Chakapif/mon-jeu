@@ -10,6 +10,7 @@ uniform sampler2D geante : source_color, filter_linear, repeat_enable;
 uniform sampler2D lune : source_color, filter_linear, repeat_enable;
 uniform mat3 rotation_etoiles;
 uniform float force_etoiles = 1.0;
+uniform bool etoiles_rondes = false; // vrai : « etoiles » est la Voie lactée seule, et le ciel dessine les étoiles
 uniform vec3 fond : source_color = vec3(0.0);
 uniform vec3 couleur_a : source_color = vec3(0.5, 0.25, 0.65);
 uniform vec3 couleur_b : source_color = vec3(0.2, 0.35, 0.6);
@@ -77,11 +78,14 @@ void sky() {
 		vec3 d = EYEDIR;
 		vec2 uv = carte(rotation_etoiles * d);
 		vec3 voie = textureLod(etoiles, uv, 0.0).rgb;
-		// La taille d'un point de l'écran, en angle. La Voie lactée en porte davantage.
-		float pixel = max(length(dFdx(d)), length(dFdy(d)));
-		float foule = clamp(0.35 + dot(voie, vec3(1.1)), 0.0, 1.0);
-		vec3 ciel = fond + (voie + semis(d, 30.0, 0.22, 1.1, pixel) + semis(d, 64.0, 0.55 * foule, 0.55, pixel)
-				+ semis(d, 118.0, 0.8 * foule, 0.28, pixel)) * force_etoiles;
+		if (etoiles_rondes) {
+			// La taille d'un point de l'écran, en angle. La Voie lactée en porte davantage.
+			float pixel = max(length(dFdx(d)), length(dFdy(d)));
+			float foule = clamp(0.35 + dot(voie, vec3(1.1)), 0.0, 1.0);
+			voie += semis(d, 30.0, 0.22, 1.1, pixel) + semis(d, 64.0, 0.55 * foule, 0.55, pixel)
+					+ semis(d, 118.0, 0.8 * foule, 0.28, pixel);
+		}
+		vec3 ciel = fond + voie * force_etoiles;
 		vec3 n = textureLod(nebuleuse, uv, 0.0).rgb;
 		n *= n * force_nebuleuse;
 		ciel += n.r * couleur_a + n.g * couleur_b + n.b * couleur_c;

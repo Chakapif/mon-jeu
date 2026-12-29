@@ -7,6 +7,7 @@ extends Node3D
 ## aux modèles, et remet tout en place quand la carte se ferme.
 ## Quatre parties, chacune éteinte par son système (F1 ou /systeme) :
 ##   ciel_spatial, lumiere_spatiale, matieres_sobres, dome_magique
+## « etoiles_rondes » s'ajoute au ciel, sur la carte d'essai seulement.
 ## Toutes les valeurs sont dans bdd/data/ambiance.json.
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
@@ -99,6 +100,10 @@ func _poser_le_ciel(e: Environment, r: Dictionary) -> void:
 	matiere.shader = CIEL
 	for nom: String in ["etoiles", "nebuleuse", "geante", "lune"]:
 		matiere.set_shader_parameter(nom, load(r["images"][nom]))
+	# Le ciel dessine les étoiles, sur une Voie lactée qui n'en a plus. Ailleurs, l'image d'avant.
+	if Catalogue.systeme_actif("etoiles_rondes"):
+		matiere.set_shader_parameter("etoiles", load(r["images"]["voie_lactee"]))
+		matiere.set_shader_parameter("etoiles_rondes", true)
 	var tour: Array = r["rotation_etoiles_deg"]
 	matiere.set_shader_parameter("rotation_etoiles", Basis.from_euler(
 			Vector3(deg_to_rad(tour[0]), deg_to_rad(tour[1]), deg_to_rad(tour[2]))))
