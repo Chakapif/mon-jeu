@@ -328,6 +328,10 @@ func _fabriquer(nom: String, recette: Dictionary, allure: float) -> Animation:
 		poses.reverse()
 	if recette.has("mele"):
 		_meler(poses, recette["mele"])
+	if recette.has("leve_la_tete"):
+		var tour := Quaternion(Vector3.LEFT, deg_to_rad(float(recette["leve_la_tete"])))
+		for pose: Dictionary in poses:
+			pose["tours"]["head"] = tour * (pose["tours"]["head"] as Quaternion)
 	_retenir_sur_place(poses, recette)
 	for pose: Dictionary in poses:
 		if recette.get("au_sol", false):
