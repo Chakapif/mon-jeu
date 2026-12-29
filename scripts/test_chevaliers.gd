@@ -97,12 +97,27 @@ func _tester_loin(modele: Node, distance: float) -> void:
 			and maille.cast_shadow == attendu[2], "%s : bonnes distances, bonne ombre" % maille.name)
 
 
-# L'arme reste dans la main, et le corps près du sol, dans tous ses gestes.
+# Son marteau est dans son dos ; il le prend pour frapper et le range. Son corps reste près du sol dans tous ses gestes.
 func _tester_gestes(modele: Node, os: Skeleton3D) -> void:
 	var lecteur: AnimationPlayer = modele.find_children("*", "AnimationPlayer", true, false)[0]
 	var arme: MeshInstance3D = modele.find_child("Arme", true, false)
-	var main := os.find_bone("handslot.r")
-	_verifier(arme != null and _tenue_par(arme, main, os), "son marteau tient tout entier à la main droite")
+	var marteau := os.find_bone("arme")
+	_verifier(arme != null and marteau >= 0 and _tenue_par(arme, marteau, os), "son marteau suit son os à lui")
+	var dos := _marteau(os, "chest")
+	for geste in lecteur.get_animation_list():
+		if "_Attack_" in geste:
+			var duree := lecteur.get_animation(geste).length
+			var prise := []
+			for part in [0.0, 0.5, 0.55, 0.6, 1.0]:
+				await _poser_a(lecteur, geste, duree * part)
+				prise.append(_marteau(os, "handslot.r" if part > 0.0 and part < 1.0 else "chest"))
+			_verifier(prise[0].distance_to(dos) < 0.02 and prise[4].distance_to(dos) < 0.02, "%s : le marteau part du dos et y revient" % geste)
+			_verifier(prise[1].distance_to(prise[2]) < 0.03 and prise[2].distance_to(prise[3]) < 0.03, "%s : au moment du coup, il est tenu dans la main" % geste)
+	# Un coup interrompu ne lui laisse pas le marteau en main.
+	await _poser_a(lecteur, "1H_Melee_Attack_Chop", lecteur.get_animation("1H_Melee_Attack_Chop").length * 0.5)
+	for geste in ["Idle", "Hit_B", "Running_C"]:
+		await _poser_a(lecteur, geste, 0.1)
+		_verifier(_marteau(os, "chest").distance_to(dos) < 0.02, "%s : le marteau est dans son dos" % geste)
 	var envol := 0.0
 	var pire := ""
 	for geste in lecteur.get_animation_list():
@@ -120,6 +135,17 @@ func _tester_gestes(modele: Node, os: Skeleton3D) -> void:
 				envol = haut
 				pire = geste
 	_verifier(envol < OS_BAS_MAX, "son os le plus bas ne quitte pas le sol : %.2f m au plus (%s)" % [envol, pire])
+
+
+func _poser_a(lecteur: AnimationPlayer, geste: String, instant: float) -> void:
+	lecteur.play(geste)
+	lecteur.seek(instant, true)
+	await process_frame
+
+
+# Où est le marteau, vu de cet os.
+func _marteau(os: Skeleton3D, vu_de: String) -> Vector3:
+	return os.get_bone_global_pose(os.find_bone(vu_de)).affine_inverse() * os.get_bone_global_pose(os.find_bone("arme")).origin
 
 
 func _tenue_par(arme: MeshInstance3D, os_voulu: int, os: Skeleton3D) -> bool:
