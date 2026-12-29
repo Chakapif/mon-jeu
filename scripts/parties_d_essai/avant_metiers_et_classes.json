@@ -1,0 +1,323 @@
+{
+	"compte": {
+		"coffre": [
+			{
+				"cle": "baton:epique:12",
+				"quantite": 1
+			},
+			{
+				"cle": "buche",
+				"quantite": 20
+			},
+			{
+				"cle": "buche",
+				"quantite": 5
+			}
+		],
+		"maison": [
+			{
+				"bas": -0.3,
+				"piece": "sol",
+				"place": [
+					-4,
+					2,
+					0
+				],
+				"tour": 0,
+				"y": 0.3
+			},
+			{
+				"bas": -0.3,
+				"piece": "sol",
+				"place": [
+					2,
+					-4,
+					0
+				],
+				"tour": 0,
+				"y": 0.3
+			},
+			{
+				"bas": -0.3,
+				"piece": "sol",
+				"place": [
+					3,
+					2,
+					0
+				],
+				"tour": 0,
+				"y": 0.3
+			}
+		],
+		"talents": {
+			"arbres": [
+				[
+					"lancer_poignards",
+					"vigueur",
+					"charge",
+					"lame_lourde",
+					"vigueur",
+					"soin",
+					"pied_leger",
+					"lame_lourde",
+					"endurci",
+					"bras_sur",
+					"vigueur",
+					"pied_leger",
+					"lame_lourde",
+					"bras_sur",
+					"tourbillon",
+					"garde_longue",
+					"vigueur",
+					"pied_leger",
+					"lame_lourde",
+					"bras_sur",
+					"garde_longue",
+					"coup_brutal",
+					"cuir_epais",
+					"pied_leger",
+					"bras_sur",
+					"garde_longue",
+					"cuir_epais",
+					"fonceur",
+					"main_rapide",
+					"garde_longue"
+				],
+				[],
+				[]
+			],
+			"utilise": 0
+		}
+	},
+	"partie": {
+		"au_sol": [
+			{
+				"cle": "potion_vie",
+				"position": [
+					4.0,
+					0.2,
+					4.0
+				],
+				"quantite": 2
+			}
+		],
+		"joueur": {
+			"ameliorations": {
+				"acquises": {},
+				"offerts": 0,
+				"paliers_choisis": 0,
+				"tirage": []
+			},
+			"barre_objets": [
+				"potion_vie",
+				"",
+				"",
+				"",
+				"",
+				""
+			],
+			"cadeaux": [
+				"arbalete",
+				"arc",
+				"hache_bucheron",
+				"pioche",
+				"longue_vue",
+				"cuirasse",
+				"cape_elfe",
+				"robe_magicien"
+			],
+			"inventaire": {
+				"arbalete": 1,
+				"arc": 1,
+				"arc:epique:30": 1,
+				"buche": 54,
+				"cape_elfe": 1,
+				"cuirasse": 1,
+				"hache_bucheron": 1,
+				"longue_vue": 1,
+				"pierre": 60,
+				"pioche": 1,
+				"potion_vie": 7,
+				"robe_magicien": 1
+			},
+			"marchand": {
+				"cycle": -1,
+				"edition": 0,
+				"rachats": [],
+				"stock": {},
+				"tenue_proposee": false
+			},
+			"personnage": {
+				"arme_rangee": "",
+				"classe": "mj",
+				"equipement": {
+					"anneau_1": "anneau_vie:rare:30",
+					"arme": "epee:rare:30::brulure",
+					"bouclier": "ecu:epique:30",
+					"casque": "casque:peu_commun:30",
+					"pieds": "bottes:legendaire:30",
+					"torse": "cuirasse:commun:30"
+				},
+				"experience": 0,
+				"gains_de_classe": true,
+				"mana": 3900,
+				"mana_de_classe": 1000,
+				"mana_max": 3900,
+				"niveau": 30,
+				"nom": "Héros",
+				"points_de_vie": 3824,
+				"points_de_vie_max": 3000,
+				"sorts": {
+					"barre": [
+						"blocage",
+						"coup_puissant",
+						"dash",
+						"lancer_poignards",
+						"boule_de_feu",
+						"charge_chevalier"
+					],
+					"connus": [
+						"coup_puissant",
+						"dash",
+						"boule_de_feu",
+						"blocage",
+						"lancer_poignards",
+						"charge_chevalier",
+						"soin",
+						"tourbillon_lames",
+						"coup_brutal_chevalier"
+					]
+				}
+			},
+			"pieces": 1234061,
+			"proteges": [
+				"arc:epique:30"
+			],
+			"quetes": {
+				"quete_squelettes": {
+					"attend_reponse": false,
+					"etape_actuelle": 1,
+					"fois_rendue": 0,
+					"id": "quete_squelettes",
+					"nombre_etapes": 3,
+					"recompense_donnee": false,
+					"statut": 1
+				}
+			},
+			"style": {
+				"barre": false,
+				"bisous": 0,
+				"depart_donne": false,
+				"recompenses_dues": 0,
+				"tenue_trouvee": false
+			},
+			"talents": {
+				"barres": {
+					"": [
+						"blocage",
+						"coup_puissant",
+						"dash",
+						"",
+						"boule_de_feu",
+						""
+					]
+				},
+				"rangs": {
+					"bras_sur": 4,
+					"charge": 1,
+					"coup_brutal": 1,
+					"cuir_epais": 2,
+					"endurci": 1,
+					"fonceur": 1,
+					"garde_longue": 4,
+					"lame_lourde": 4,
+					"lancer_poignards": 1,
+					"main_rapide": 1,
+					"pied_leger": 4,
+					"soin": 1,
+					"tourbillon": 1,
+					"vigueur": 4
+				}
+			},
+			"vague": 0
+		},
+		"lieux": {
+			"sorcier": {
+				"etape": "bientot",
+				"memoire": {}
+			}
+		},
+		"places_sac": [
+			{
+				"cle": "arbalete",
+				"quantite": 1
+			},
+			{
+				"cle": "arc",
+				"quantite": 1
+			},
+			{
+				"cle": "hache_bucheron",
+				"quantite": 1
+			},
+			{
+				"cle": "pioche",
+				"quantite": 1
+			},
+			{
+				"cle": "longue_vue",
+				"quantite": 1
+			},
+			{
+				"cle": "cuirasse",
+				"quantite": 1
+			},
+			{
+				"cle": "cape_elfe",
+				"quantite": 1
+			},
+			{
+				"cle": "robe_magicien",
+				"quantite": 1
+			},
+			{
+				"cle": "arc:epique:30",
+				"quantite": 1
+			},
+			{
+				"cle": "potion_vie",
+				"quantite": 7
+			},
+			{
+				"cle": "buche",
+				"quantite": 20
+			},
+			{
+				"cle": "buche",
+				"quantite": 20
+			},
+			{
+				"cle": "buche",
+				"quantite": 14
+			},
+			{
+				"cle": "pierre",
+				"quantite": 20
+			},
+			{
+				"cle": "pierre",
+				"quantite": 20
+			},
+			{
+				"cle": "pierre",
+				"quantite": 20
+			}
+		],
+		"position": {
+			"x": 0.0,
+			"y": 1.14512073993683,
+			"z": 0.0
+		}
+	},
+	"version": 5
+}
