@@ -24,6 +24,8 @@
 	"camera_montee_m": 2.2,
 	"camera_regard_bas_deg": -45.0,
 	"camera_montee_s": 0.4,
+	"geant_transparence": 0.7,
+	"geant_fondu_s": 0.15,
 	"vie_par_seconde": 5.0,
 	"mana_par_seconde": 5.0,
 	"vent_vol": 0.0,

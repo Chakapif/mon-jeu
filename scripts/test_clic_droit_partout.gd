@@ -172,7 +172,7 @@ func _tester_corps_voisins() -> void:
 		corps[i].subir_degats(100000)
 		SigneButin.retirer(corps[i])
 		corps[i].butin = EPEE.duplicate()
-		corps[i].second_butin = {}  # tiré au hasard : un corps vidé en montrerait un autre
+		corps[i].autres_butins = []  # tiré au hasard : un corps vidé en montrerait un autre
 		corps[i]._marquer_butin(0.9)
 		corps[i].global_transform = Transform3D(Basis.IDENTITY, COUR + Vector3(1.2 * (i - 1), 0.0, 0.0))
 	await _devant(corps[1], 2.0, 0.4, 3.0)
