@@ -10,6 +10,7 @@ const Cartes := preload("res://scripts/cartes.gd")
 const Gare := preload("res://scripts/gare.gd")
 const Train := preload("res://scripts/train.gd")
 const Voie := preload("res://scripts/voie.gd")
+const Calques := preload("res://scripts/calques.gd")
 
 var _echecs := 0
 var _carte: Node3D
@@ -357,8 +358,15 @@ func _tester_la_boucle() -> void:
 		"le héros descend, et redevient comme avant")
 	_verifier(_heros.is_on_floor(), "debout au bord de la voie %s" % _heros.global_position)
 	_verifier(_gare.empechement() != "", "le train est reparti sans lui : « %s »" % _gare.empechement())
+	# Le héros l'attend debout sur les rails, là où la locomotive va s'arrêter.
+	await _jusqu_a(func() -> bool: return _gare.etat == Gare.Etat.ARRIVEE, 60.0)
+	_heros.global_position = _gare._voie.sample_baked(_gare.au_quai) + Vector3.UP * 0.1
+	_heros.reset_physics_interpolation()
 	var rentre := await _jusqu_a(func() -> bool: return _gare.etat == Gare.Etat.A_QUAI, 60.0)
 	physics_frame.disconnect(suivre)
+	await _images(20)
+	_verifier(train.pris_dedans(Calques.DECOR | Calques.PERSONNAGES).is_empty() and _heros.is_on_floor(),
+		"qui attend sur les rails n'est pas pris dans le train %s" % _heros.global_position)
 	_verifier(rentre and is_equal_approx(_gare._milieu, _gare.au_quai), "il finit son tour et revient à quai")
 	_verifier(recule[0] == 0, "la locomotive devant, du départ au retour (%d images en arrière)" % recule[0])
 
