@@ -20,6 +20,9 @@ const GRANDS_EFFETS := "grands_effets"
 ## Au-dessus de ceux de ce groupe, aucun mot (Cethiel avec Vorndrak : duel_dragons.gd).
 const SANS_MOT := &"controles_sans_mot"
 
+static var _moment := -1  # pour _encore_un()
+static var _montres := 0
+
 var _ennemi: CharacterBody3D
 var _controles: Node
 var _corps: Node3D       # le modèle : lui seul penche et vacille
@@ -36,6 +39,13 @@ func _ready() -> void:
 	_controles.commence.connect(_sur_debut)
 	_controles.fini.connect(_sur_fin)
 	_controles.choc.connect(_sur_choc)
+	_controles.envole.connect(func() -> void:
+		if _encore_un():
+			_son("repousse"))
+	_controles.atterri.connect(func() -> void:
+		if _encore_un():
+			_poussiere(0.4, 2.0, 0.8, "choc_sol")
+			_son("choc"))
 	_controles.interrompu.connect(func() -> void:
 		_texte("Interrompu", Color(0.7, 0.95, 1.0), 0.45)
 		_son("interrompu"))
@@ -140,6 +150,16 @@ func _poussiere(depuis: float, jusqu: float, taille: float, effet: String) -> vo
 	var nuage: Node3D = beaux.bouffee(_ennemi, jusqu) if beaux != null \
 			else EffetsDanger.poussiere_ronde(_ennemi, depuis, jusqu, taille)
 	nuage.add_to_group(GRANDS_EFFETS)
+
+
+# Une bombe en projette vingt d'un coup : quelques-uns seulement se montrent et s'entendent.
+static func _encore_un() -> bool:
+	var moment := Engine.get_physics_frames() / 15  # un quart de seconde
+	if moment != _moment:
+		_moment = moment
+		_montres = 0
+	_montres += 1
+	return _montres <= int(Catalogue.reglages_controles()["signes"]["effets_max"])
 
 
 func _hauteur() -> float:

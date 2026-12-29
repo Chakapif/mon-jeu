@@ -63,6 +63,7 @@ const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Controles := preload("res://scripts/controles_ennemi.gd")
+const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const CoupAnnonce := preload("res://scripts/coup_annonce.gd")
 const ConduiteVive := preload("res://scripts/conduite_vive.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
@@ -384,8 +385,9 @@ func _clips_en_plus() -> Array:
 	var danses: Array = DANSES if donnees.get("famille", "") == "squelette" and Catalogue.systeme_actif("assauts") else []
 	var variete := _variete()
 	if variete.is_empty():
-		return danses
-	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses + ConduiteVive.clips()
+		return danses + MiseATerre.clips()
+	var clips: Array = variete["poursuite"] + variete["morts"] + variete["touches"] + danses + ConduiteVive.clips() \
+		+ MiseATerre.clips()
 	if anim_recul != "":
 		clips.append(anim_recul)
 	return clips

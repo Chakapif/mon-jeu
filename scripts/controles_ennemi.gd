@@ -30,10 +30,14 @@ signal choc(contre: Node)
 ## Son gros coup annoncé a été arrêté à temps.
 signal interrompu
 signal refuse
+## Projeté en l'air, puis retombé (mise_a_terre.gd).
+signal envole
+signal atterri
 
 const NOM := "Controles"
 const Signes := preload("res://scripts/signes_controles.gd")
 const Calques := preload("res://scripts/calques.gd")
+const MiseATerre := preload("res://scripts/mise_a_terre.gd")
 const SolGlissant := preload("res://scripts/mondes/sol_glissant.gd")
 ## Il reste de quoi diviser et comparer : ralenti à zéro, il est arrêté.
 const PRESQUE_ARRETE := 0.001
@@ -65,6 +69,8 @@ var _depuis_ralenti := INF
 var _part_ralenti := 0.0   # ce que la répétition a laissé au dernier ralentissement
 var _vitesse_normale := 0.0
 var _vitesse_ralentie := 0.0
+
+var _terre: MiseATerre  # null tant que rien ne l'a projeté en l'air
 
 
 ## Les contrôles de [param ennemi], créés à la première demande. null : système
@@ -131,7 +137,7 @@ func _ready() -> void:
 ## Projeté de [param metres]. Contre un obstacle ou un autre ennemi, il est
 ## étourdi, l'autre aussi ; [param choc_permis] à false : il passe.
 func repousser(direction: Vector3, metres: float, choc_permis := true) -> bool:
-	if metres <= 0.0:
+	if metres <= 0.0 or a_terre():
 		return false
 	if metres <= _regles["repousser"]["petit_recul_m"]:
 		return _reculer(direction, metres, choc_permis)
@@ -142,8 +148,57 @@ func repousser(direction: Vector3, metres: float, choc_permis := true) -> bool:
 	return true
 
 
+## Projeté en l'air, puis à terre ; un grand chancelle, un boss tressaille. [param force] :
+## 1 au centre du choc, 0 au bord. Faux : rien n'a pris.
+func projeter(direction: Vector3, metres: float, force: float) -> bool:
+	if not _ennemi.est_vivant() or a_terre():
+		return false
+	if _terre == null:
+		_terre = MiseATerre.new()
+		add_child(_terre)
+	direction.y = 0.0
+	if direction.length() < 0.01:
+		direction = -_ennemi.modele_racine.global_basis.z
+	direction = direction.normalized()
+	if _ennemi.is_in_group("boss"):
+		_terre.tressaillir(direction)
+		return true
+	if _terre.est_grand():
+		_terre.chanceler()
+		return true
+	if _terre.en_repit():
+		return repousser(direction, metres * force)
+	_noter_le_sol_sur()
+	_oublier_le_reste()
+	_direction = direction
+	_prendre_la_main()
+	_terre.projeter(direction, metres, force)
+	envole.emit()
+	_noter("projeté en l'air, force %d %%" % roundi(force * 100.0))
+	return true
+
+
+# Sonné ou déjà repoussé : la projection prend la suite.
+func _oublier_le_reste() -> void:
+	var etait_pousse := _pousse > 0.0
+	var etait_sonne := _etourdi > 0.0
+	_pousse = 0.0
+	_etourdi = 0.0
+	_retour = 0.0
+	_sol_a_verifier = false
+	if etait_pousse:
+		fini.emit("repousser")
+	if etait_sonne:
+		fini.emit("etourdir")
+
+
+## Vrai s'il est en l'air, au sol ou en train de se relever.
+func a_terre() -> bool:
+	return _terre != null and _terre.occupe()
+
+
 func etourdir(secondes: float) -> bool:
-	if secondes <= 0.0:
+	if secondes <= 0.0 or a_terre():
 		return false
 	var part := _accepter("etourdir")
 	if part <= 0.0:
@@ -216,7 +271,7 @@ func repousse() -> bool:
 
 ## Vrai tant qu'un contrôle décide de ses mouvements à sa place.
 func tient() -> bool:
-	return repousse() or _sol_a_verifier or _etourdi > 0.0 or _retour > 0.0
+	return repousse() or _sol_a_verifier or _etourdi > 0.0 or _retour > 0.0 or a_terre()
 
 
 # La part de la durée demandée qui prend : 1, puis moins, puis 0.
@@ -267,12 +322,17 @@ func _lancer(direction: Vector3, metres: float, choc_permis: bool) -> void:
 	_metres = metres * glisse
 	_duree_pousse = float(_regles["repousser"]["duree_s"]) * maxf(1.0, sqrt(glisse))
 	_choc_permis = choc_permis
-	if not tient():
-		_dernier_sur = _ennemi.global_position
-		if not _ennemi.is_on_floor():
-			_dernier_sur = _ennemi._navigation.point_praticable(_dernier_sur)
+	_noter_le_sol_sur()
 	_pousse = _duree_pousse
 	_en_chute = 0.0
+
+
+func _noter_le_sol_sur() -> void:
+	if tient():
+		return
+	_dernier_sur = _ennemi.global_position
+	if not _ennemi.is_on_floor():
+		_dernier_sur = _ennemi._navigation.point_praticable(_dernier_sur)
 
 
 # En plein champ, c'est surtout contre un autre ennemi qu'on projette : un voisin
@@ -340,6 +400,8 @@ func _chercher_un_choc() -> void:
 # Un ennemi projeté dans le dos d'un autre : celui-là recule d'un pas, sonné. Ce
 # pas ne compte pas comme une répétition.
 func _prendre_le_choc(direction: Vector3) -> void:
+	if a_terre():
+		return
 	var regle: Dictionary = _regles["choc"]
 	_projeter(direction, regle["recul_voisin_m"], false)
 	if _repetitions.get("etourdir", [0])[0] < _regles["parts"].size():
@@ -486,6 +548,8 @@ func _changer(reaction: float) -> void:
 ## Appelé par ennemi.gd au début de chaque image. Vrai : l'ennemi ne décide de
 ## rien cette fois.
 func tenir(delta: float) -> bool:
+	if _terre != null and _terre.tenir(delta):
+		return true
 	if _pousse > 0.0:
 		_glisser(delta)
 		if not _petit:
@@ -532,6 +596,8 @@ func _physics_process(delta: float) -> void:
 
 func _tout_arreter() -> void:
 	set_physics_process(false)
+	if _terre != null:
+		_terre.arreter()
 	_rendre_sa_vitesse()
 	_pousse = 0.0
 	_etourdi = 0.0

@@ -8,6 +8,7 @@
   "oublie_s",
   "repousser",
   "choc",
+  "a_terre",
   "sol",
   "heros",
   "annonces",
@@ -79,6 +80,26 @@
      "type": "number",
      "minimum": 0
     }
+   }
+  },
+  "a_terre": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["hauteur_m", "part_au_bord", "couche_s", "releve_s", "repit_s", "degats", "mur_degats", "chute_sans_danger_m", "chute_pv_part_par_m", "air_max_s", "grand_des_m", "chancelle_s", "boss_recul_m"],
+   "properties": {
+    "hauteur_m": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2},
+    "part_au_bord": {"type": "number", "minimum": 0},
+    "couche_s": {"type": "array", "items": {"type": "number", "minimum": 0}, "minItems": 2, "maxItems": 2},
+    "releve_s": {"type": "number", "minimum": 0},
+    "repit_s": {"type": "number", "minimum": 0},
+    "degats": {"type": "number", "minimum": 0},
+    "mur_degats": {"type": "number", "minimum": 0},
+    "chute_sans_danger_m": {"type": "number", "minimum": 0},
+    "chute_pv_part_par_m": {"type": "number", "minimum": 0},
+    "air_max_s": {"type": "number", "minimum": 0},
+    "grand_des_m": {"type": "number", "minimum": 0},
+    "chancelle_s": {"type": "number", "minimum": 0},
+    "boss_recul_m": {"type": "number", "minimum": 0}
    }
   },
   "sol": {
