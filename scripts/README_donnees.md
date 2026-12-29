@@ -582,8 +582,9 @@ contourne. Autre chose peut frapper un mur : `MurCassable.de(corps).encaisser(1,
   à son coût et à sa recharge ordinaires, et met fin à l'étourdissement (`lever()`).
 - **Étourdi, sans étoiles** (système `etourdi_sans_etoiles`, la seule carte d'essai) :
   `scripts/signe_etourdi.gd`, pour le héros, un ennemi ou un boss. Le corps titube, la
-  tête tombe et se secoue, de la matière en retombe, une jauge claire se vide. Une
-  matière de plus : une ligne dans `matieres` de `etourdi.json`, et la famille de
+  tête tombe et se secoue, de la matière en retombe, son souffle court se voit ; rien ne
+  flotte au-dessus de lui. Pour le héros, `scripts/vue_troublee.gd` brouille un peu l'image
+  (`vue`). Une matière de plus : une ligne dans `matieres` de `etourdi.json`, et la famille de
   l'ennemi dans `familles`. Un corps à part appelle lui-même
   `SigneEtourdi.montrer(self, secondes, {"matiere": "sable", "ampleur": 3.0})` ; les
   autres options sont en tête du script.

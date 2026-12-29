@@ -12,9 +12,10 @@ extends Node
 ## Le chevalier tombe à la renverse, reste au sol puis se relève : il est debout
 ## quand il peut bouger. Trop court pour cela, il vacille debout. Des étoiles
 ## tournent au-dessus de sa tête et le temps restant s'affiche ; avec le système
-## « etourdi_sans_etoiles », signe_etourdi.gd et une jauge les remplacent.
+## « etourdi_sans_etoiles », signe_etourdi.gd, une vue troublée et une jauge les remplacent.
 
 const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
+const VueTroublee := preload("res://scripts/vue_troublee.gd")
 const NOM := "Etourdissement"
 const HAUTEUR_ETOILES := 0.9  # au-dessus de l'os de la tête
 ## Tant qu'un nœud de ce groupe existe (le combat final : punitions.gd), rien n'est
@@ -37,6 +38,8 @@ var _texte: Label
 var _calque: CanvasLayer
 var _jauge: ProgressBar      # le temps qui reste, à la place des secondes écrites
 var _total := 0.0
+var _vue: VueTroublee
+var _passe := 0.0            # secondes depuis le début
 var _lecteur: AnimationPlayer
 var _squelette: Skeleton3D
 var _tete := -1
@@ -119,6 +122,8 @@ func _ready() -> void:
 	if _etoiles == null:
 		_jauge = _creer_la_jauge()
 		_calque.add_child(_jauge)
+		_vue = VueTroublee.new(SigneEtourdi.reglages())
+		add_child(_vue)
 	add_child(_calque)
 	_preparer()
 	_afficher()
@@ -180,6 +185,7 @@ func _physics_process(delta: float) -> void:
 		_repit = maxf(_repit - delta, 0.0)
 		return
 	restant = maxf(restant - delta, 0.0)
+	_passe += delta
 	var combat := get_parent().get_node_or_null("CombatJoueur")
 	if combat != null and not combat.est_vivant():
 		restant = 0.0  # la mort lève l'étourdissement
@@ -203,6 +209,9 @@ func _finir() -> void:
 	else:
 		SigneEtourdi.finir(get_parent())
 	_calque.visible = false
+	_passe = 0.0
+	if _vue != null:
+		_vue.troubler(0.0, 0.0)
 	_geste = ""
 	# Sans arrêter le lecteur : à la mort, la chute est peut-être déjà lancée.
 	if _lecteur != null:
@@ -217,6 +226,7 @@ func _afficher() -> void:
 		_texte.visible = not _sans_texte()
 		_jauge.value = restant / maxf(_total, restant)
 		_calque.visible = restant > 0.0
+		_vue.troubler(_passe, restant)
 		return
 	_texte.text = "Étourdi : %.1f s" % restant
 	_calque.visible = restant > 0.0 and not _sans_texte()

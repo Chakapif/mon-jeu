@@ -2,9 +2,9 @@ extends Node3D
 ## =============================================================================
 ## signe_etourdi.gd — Un corps étourdi, sans étoiles : héros, ennemi ou boss
 ## =============================================================================
-## Il titube, sa tête tombe et se secoue, de la matière en retombe, son souffle se voit, et
-## une jauge claire se vide sous sa barre de vie : c'est le moment de frapper, et on voit
-## jusqu'à quand. Il se redresse peu à peu. Purement visuel.
+## Il titube, sa tête tombe et se secoue, de la matière en retombe, et son souffle court se
+## voit : c'est le moment de frapper. Il relève la tête peu à peu ; quand plus rien ne tombe,
+## il va se reprendre. Rien ne flotte au-dessus de lui. Purement visuel.
 ##
 ##     const SigneEtourdi := preload("res://scripts/signe_etourdi.gd")
 ##     if SigneEtourdi.actif():                     # la carte d'essai seulement
@@ -21,10 +21,8 @@ extends Node3D
 ##   tete, torse  les noms de ses os, s'ils ne sont pas dans « os »
 ##   bouche    Callable -> Vector3, dans le monde : d'où tout tombe, sans os de tête
 ##   avant     Callable -> Vector3 : où il regarde
-##   jauge     faux : pas de jauge
 
 const CorpsSonne := preload("res://scripts/corps_sonne.gd")
-const BARRE := preload("res://scripts/barre_vie_ennemi.gdshader")
 const FUMEE := preload("res://assets/effets/particules/smoke_05.png")  # sur fond noir :
 const DOUCE := preload("res://scripts/particule_douce.gdshader")       # d'où ce shader
 const CHEMIN := "res://scripts/bdd/data/etourdi.json"
@@ -45,7 +43,6 @@ var _options := {}
 var _sonne: CorpsSonne       # ce qui penche les os
 var _tombe: Array[CPUParticles3D] = []
 var _souffle: CPUParticles3D
-var _jauge: Sprite3D
 var _ecoule := 0.0
 
 
@@ -112,8 +109,6 @@ func _ready() -> void:
 	_souffle.emission_sphere_radius = 0.03 * ampleur
 	_souffle.initial_velocity_min = 0.7 * ampleur
 	_souffle.initial_velocity_max = 1.1 * ampleur
-	if _options.get("jauge", true):
-		_poser_la_jauge()
 
 
 func _famille() -> String:
@@ -145,8 +140,6 @@ func _finir() -> void:
 		_sonne.active = false
 	if _modele != null:
 		_modele.rotation.z = 0.0
-	if _jauge != null:
-		_jauge.visible = false
 	for effet: CPUParticles3D in _tombe + [_souffle]:
 		effet.emitting = false
 
@@ -188,10 +181,9 @@ func _suivre() -> void:
 		_sonne.avant = _avant()
 	global_position = _bouche()
 	_souffle.direction = _avant()
-	if _jauge != null:
-		_jauge.visible = true
-		_jauge.material_override.set_shader_parameter("ratio", part())
-		_jauge.global_position = _corps.get_global_transform_interpolated().origin + Vector3.UP * _hauteur_de_la_jauge()
+	# Juste avant la fin, plus rien ne tombe : il se redresse.
+	for effet in _tombe:
+		effet.emitting = reste > minf(reglages()["previent_s"], total * 0.4)
 
 
 # --- Son corps ------------------------------------------------------------------------
@@ -314,35 +306,3 @@ func _fumee(fiche: Dictionary, ampleur: float, vie: float) -> CPUParticles3D:
 	fondu.colors = PackedColorArray([Color(couleur, 0.0), Color(couleur, fiche["opacite"]), Color(couleur, 0.0)])
 	effet.color_ramp = fondu
 	return effet
-
-
-# --- La jauge -------------------------------------------------------------------------
-
-# La même forme que sa barre de vie, juste dessous, et plus mince. Sans barre de vie au-dessus
-# de lui, il n'y en a pas.
-func _poser_la_jauge() -> void:
-	var barre := _corps.get_node_or_null("BarreVie") as BarreVieEnnemi
-	if barre == null:
-		return
-	var fiche: Dictionary = reglages()["jauge"]
-	var taille := Vector2(barre.largeur, float(fiche["epaisseur_m"]) * barre.epaisseur / 0.12)
-	var forme := PlaceholderTexture2D.new()
-	forme.size = taille * 100.0
-	_jauge = Sprite3D.new()
-	_jauge.name = "Jauge"
-	_jauge.texture = forme
-	_jauge.pixel_size = 0.01
-	_jauge.custom_aabb = AABB(Vector3.ONE * -taille.length() / 2.0, Vector3.ONE * taille.length())
-	_jauge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var peau := ShaderMaterial.new()
-	peau.shader = BARRE
-	peau.set_shader_parameter("couleur_vie", Color(str(fiche["couleur"])))
-	peau.set_shader_parameter("couleur_fond", Color(str(fiche["fond"])))
-	_jauge.material_override = peau
-	_jauge.top_level = true
-	add_child(_jauge)
-
-
-func _hauteur_de_la_jauge() -> float:
-	var barre := _corps.get_node("BarreVie") as BarreVieEnnemi
-	return barre.position.y - float(reglages()["jauge"]["ecart_m"]) * barre.epaisseur / 0.12

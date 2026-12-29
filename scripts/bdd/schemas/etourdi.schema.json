@@ -6,7 +6,9 @@
  "required": [
   "corps",
   "os",
+  "previent_s",
   "jauge",
+  "vue",
   "souffle_toutes_s",
   "familles",
   "matieres"
@@ -83,8 +85,6 @@
    "required": [
     "couleur",
     "fond",
-    "epaisseur_m",
-    "ecart_m",
     "largeur_px",
     "hauteur_px"
    ],
@@ -96,14 +96,6 @@
     "fond": {
      "type": "string",
      "pattern": "^[0-9a-fA-F]{6}$"
-    },
-    "epaisseur_m": {
-     "type": "number",
-     "minimum": 0
-    },
-    "ecart_m": {
-     "type": "number",
-     "minimum": 0
     },
     "largeur_px": {
      "type": "number",
@@ -215,6 +207,34 @@
        }
       }
      }
+    }
+   }
+  },
+  "previent_s": {
+   "type": "number",
+   "minimum": 0
+  },
+  "vue": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "flou",
+    "double_px",
+    "bord_sombre"
+   ],
+   "properties": {
+    "flou": {
+     "type": "number",
+     "minimum": 0
+    },
+    "double_px": {
+     "type": "number",
+     "minimum": 0
+    },
+    "bord_sombre": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
     }
    }
   }

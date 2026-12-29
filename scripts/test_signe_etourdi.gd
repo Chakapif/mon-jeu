@@ -3,7 +3,7 @@ extends SceneTree
 ## test_signe_etourdi.gd — Étourdi, sans étoiles
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_signe_etourdi.gd
-## Carte d'essai : il titube et la jauge se vide. Ailleurs : les étoiles d'avant.
+## Carte d'essai : il titube, et rien ne flotte au-dessus de lui. Ailleurs : les étoiles d'avant.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
@@ -89,7 +89,7 @@ func _avec_des_etoiles(ou: String) -> void:
 	await _secondes(0.1)
 	var etat := _joueur.get_node(Etourdissement.NOM)
 	_verifier(not SigneEtourdi.actif() and etat.se_voit() and _etoiles(_joueur) == 3, "le héros garde ses étoiles")
-	_verifier(etat._texte.text.ends_with(" s") and etat._jauge == null and not _joueur.has_node(SigneEtourdi.NOM), "et ses secondes écrites")
+	_verifier(etat._texte.text.ends_with(" s") and etat._jauge == null and etat._vue == null and not _joueur.has_node(SigneEtourdi.NOM), "et ses secondes écrites, sans vue troublée")
 	await _secondes(1.1)
 	_verifier(_etoiles(_joueur) == 0, "elles partent à la fin")
 
@@ -119,25 +119,27 @@ func _un_squelette() -> void:
 	var debout: float = (signe._sonne.get_skeleton().global_transform
 		* signe._sonne.get_skeleton().get_bone_global_pose(signe._sonne.tete)).origin.y
 	_verifier(signe._sonne.active and signe._sonne.force > 0.95 and tete < debout, "sa tête et son buste penchent (%.2f m au lieu de %.2f)" % [tete, debout])
-	var barre: Node3D = e.get_node("BarreVie")
-	_verifier(signe._jauge.visible and signe._jauge.global_position.y < barre.global_position.y
-		and barre.global_position.y - signe._jauge.global_position.y < 0.3, "une jauge, juste sous sa barre de vie")
-	var avant := _jauge(signe)
-	await _secondes(0.5)
-	_verifier(avant > 0.6 and avant < 0.72 and absf(_jauge(signe) - 1.0 / 3.0) < 0.05, "elle se vide au rythme du temps qui reste (%.2f puis %.2f)" % [avant, _jauge(signe)])
+	_verifier(_au_dessus(signe, e).is_empty(), "rien ne flotte au-dessus de sa tête %s" % [_au_dessus(signe, e)])
+	var avant: float = signe.part()
+	await _secondes(0.6)
+	_verifier(avant > 0.6 and avant < 0.72 and absf(signe._sonne.part - 0.4 / 1.5) < 0.05, "il relève la tête au rythme du temps qui reste (%.2f puis %.2f)" % [avant, signe._sonne.part])
+	_verifier(signe._tombe.all(func(p: CPUParticles3D) -> bool: return not p.emitting) and signe._souffle.emitting, "bientôt repris : plus rien ne tombe, il souffle encore")
 	e.etourdir(1.5)  # la moitié : 0,75 s
 	await _secondes(0.05)
-	_verifier(_jauge(signe) > 0.9, "étourdi de nouveau : elle repart pleine")
+	_verifier(signe.part() > 0.9 and signe._tombe[0].emitting, "étourdi de nouveau : tout recommence")
 	await _secondes(0.9)
-	_verifier(SigneEtourdi.de(e) == null and not signe._jauge.visible and not signe._sonne.active and absf(e.modele_racine.rotation.z) < 0.001, "repris : debout, plus de jauge")
+	_verifier(SigneEtourdi.de(e) == null and not signe._sonne.active and absf(e.modele_racine.rotation.z) < 0.001, "repris : debout")
 	await _secondes(2.0)
 	_verifier(not signe.visible and not signe.is_processing(), "les derniers éclats sont tombés, plus rien ne tourne")
 	e.queue_free()
 	await _secondes(0.1)
 
 
-func _jauge(signe: Node3D) -> float:
-	return signe._jauge.material_override.get_shader_parameter("ratio")
+# Ce qu'il montre plus haut que le crâne : seules ses particules partent de la tête.
+func _au_dessus(signe: Node3D, corps: Node3D) -> Array:
+	var barre: Node3D = corps.get_node("BarreVie")
+	return signe.find_children("*", "GeometryInstance3D", true, false).filter(func(n: GeometryInstance3D) -> bool:
+		return not n is CPUParticles3D or n.global_position.y > barre.global_position.y).map(func(n: Node) -> String: return n.name)
 
 
 func _le_heros() -> void:
@@ -148,8 +150,10 @@ func _le_heros() -> void:
 	var signe := SigneEtourdi.de(_joueur)
 	_verifier(signe != null and signe._sonne != null and signe._sonne.active and _etoiles(_joueur) == 0, "debout, il titube, sans étoiles")
 	_verifier(etat._calque.visible and etat._texte.text == "Étourdi" and absf(etat._jauge.value - 0.5) < 0.08, "« Étourdi », et sa jauge à moitié (%.2f)" % etat._jauge.value)
+	var trouble: float = etat._vue._matiere.get_shader_parameter("force")
+	_verifier(etat._vue.visible and etat._vue.layer < etat._calque.layer and trouble > 0.2 and trouble <= 1.0, "sa vue se brouille, sous les barres et les sorts (%.2f)" % trouble)
 	await _secondes(0.6)
-	_verifier(SigneEtourdi.de(_joueur) == null and not etat._calque.visible, "repris : plus rien")
+	_verifier(SigneEtourdi.de(_joueur) == null and not etat._calque.visible and not etat._vue.visible, "repris : plus rien, la vue est nette")
 	Etourdissement.appliquer(_joueur, 3.0)
 	await _secondes(1.6)
 	signe = SigneEtourdi.de(_joueur)
@@ -168,7 +172,7 @@ func _un_corps_a_part() -> void:
 	SigneEtourdi.montrer(corps, 0.5, {"matiere": "sable", "ampleur": 3.0, "bouche": func() -> Vector3: return PLACE + Vector3(8.0, 5.0, 0.0)})
 	await _secondes(0.2)
 	var signe := SigneEtourdi.de(corps)
-	_verifier(signe != null and signe.matiere == "sable" and signe._jauge == null and signe.global_position.y > PLACE.y + 4.9, "du sable, d'où il le demande, sans barre de vie ni jauge")
+	_verifier(signe != null and signe.matiere == "sable" and signe.global_position.y > PLACE.y + 4.9, "du sable, d'où il le demande")
 	await _secondes(0.5)
 	_verifier(SigneEtourdi.de(corps) == null, "il finit tout seul")
 	corps.queue_free()
@@ -185,7 +189,6 @@ func _un_corps_qui_a_son_geste() -> void:
 	await _secondes(0.5)
 	var signe := SigneEtourdi.de(e)
 	_verifier(signe != null and signe._sonne == null and e.modele_racine.rotation.z == 0.0, "rien ne penche son corps")
-	_verifier(signe != null and signe._jauge != null and signe._jauge.visible and absf(_jauge(signe) - 0.5) < 0.08, "sa jauge est là, à moitié")
 	_verifier(signe != null and signe.matiere == "pierre" and signe._tombe[0].emitting, "des éclats de pierre tombent de son front")
 	options["matiere"] = "terre"
 	SigneEtourdi.montrer(e, 1.0, options)

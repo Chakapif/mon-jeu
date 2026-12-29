@@ -1,7 +1,7 @@
 {
 	"id": "etourdi_sans_etoiles",
 	"nom": "Étourdi, sans étoiles",
-	"description": "Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa matière et de la poussière en retombent, son souffle se voit. Une jauge claire se vide sous sa barre de vie : c'est le moment de frapper, jusqu'à ce qu'elle soit vide. Il se redresse peu à peu. Pour le héros, la même chose, avec la jauge au milieu de l'écran. Aucune durée ne change.",
+	"description": "Un ennemi étourdi titube, sa tête tombe et se secoue, des morceaux de sa matière et de la poussière en retombent, son souffle court se voit : c'est le moment de frapper. Il relève la tête peu à peu, et quand plus rien ne tombe, il va se reprendre. Rien ne flotte au-dessus de lui. Pour le héros, la même chose, avec la vue qui se brouille un peu et une jauge fine au milieu de l'écran. Aucune durée ne change.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Lancer la foudre sur un squelette, ou en projeter un contre un mur avec 1.",
@@ -28,9 +28,9 @@
 			"cle": "matieres.os.eclats.nombre"
 		},
 		{
-			"nom": "Jauge : épaisseur (m)",
+			"nom": "Héros : flou de la vue (0 : net)",
 			"fichier": "scripts/bdd/data/etourdi.json",
-			"cle": "jauge.epaisseur_m"
+			"cle": "vue.flou"
 		}
 	],
 	"etat": "jouable",
