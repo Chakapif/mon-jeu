@@ -23,6 +23,7 @@
 [ext_resource type="PackedScene" path="res://scenes/essais/rochers_roulants.tscn" id="essai_rochers_roulants"]
 [ext_resource type="PackedScene" path="res://scenes/essais/retour_du_sorcier.tscn" id="essai_sorcier"]
 [ext_resource type="PackedScene" path="res://scenes/essais/plongeon.tscn" id="essai_plongeon"]
+[ext_resource type="PackedScene" path="res://scenes/essais/vieille_bete.tscn" id="essai_vieille_bete"]
 
 [node name="Main" instance=ExtResource("1_main")]
 carte = "essai"
@@ -84,3 +85,5 @@ ecart_pour_les_ennemis = Vector3(-0.5, 0, -0.5)
 [node name="RetourDuSorcier" parent="Essais" instance=ExtResource("essai_sorcier")]
 
 [node name="Plongeon" parent="Essais" instance=ExtResource("essai_plongeon")]
+
+[node name="VieilleBete" parent="Essais" instance=ExtResource("essai_vieille_bete")]
