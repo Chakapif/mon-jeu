@@ -286,8 +286,14 @@ func _reprise() -> bool:
 	return reprise_imposee or bool(_fiche.get("reprise", false))
 
 
+## Un essai est arrêté (/dragons) : plus de dragons, plus d'îles, sauf celles qui étaient déjà
+## là. [param acquis] : ce que la mémoire gardait avant lui.
+func finir_l_essai(acquis: Dictionary) -> void:
+	_tout_oublier(acquis)
+
+
 ## Après une mort : tout est oublié, jusqu'à la prochaine manche de l'évènement.
-func _tout_oublier() -> void:
+func _tout_oublier(acquis := {}) -> void:
 	# La carte a pu être quittée pendant la scène de la mort.
 	if not is_inside_tree():
 		memoire.acquis = {}
@@ -297,7 +303,7 @@ func _tout_oublier() -> void:
 	if numero == 0:
 		numero = int(source.get("numero")) if source != null else memoire.manche
 	_victoire = false
-	memoire.acquis = {}
+	memoire.acquis = acquis
 	memoire.oublier_la_manche(numero)
 	_commencer()
 
