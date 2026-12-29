@@ -247,6 +247,8 @@ func _attaques() -> void:
 		var zone: Dictionary = monstre.zones[0]
 		var dehors: Vector3 = zone["centre"] - zone["devant"] * (float(zone["rayon"]) + 0.05)
 		_verifier(not monstre.touche(zone, dehors), "%s : rien hors du dessin" % id)
+		_verifier(monstre.zones.all(func(une: Dictionary) -> bool: return _dessin_exact(monstre, une)),
+				"%s : le sol qui travaille est exactement celui qui touche" % id)
 		var avant := _perso.obtenir_pv()
 		var vu := INF  # secondes entre la fin du geste et le coup
 		while not monstre.zones.is_empty():
@@ -255,6 +257,16 @@ func _attaques() -> void:
 			await physics_frame
 		_verifier(vu < 0.1, "%s : son geste finit quand ça touche (%.2f s avant)" % [id, vu])
 		_verifier(_perso.obtenir_pv() < avant and _combat.est_vivant(), "%s : touché, pas tué" % id)
+
+
+# Partout autour, loin du bord de plus de 3 cm : dessiné si et seulement si ça touche.
+func _dessin_exact(monstre: Node3D, zone: Dictionary) -> bool:
+	for i in 400:
+		var ici := Vector3(randf_range(-1.2, 1.2), 0.0, randf_range(-1.2, 1.2)) * float(zone["rayon"])
+		var bord: float = zone["noeud"].jusqu_au_bord(ici)
+		if absf(bord) > 0.03 and (bord > 0.0) != monstre.touche(zone, zone["centre"] + ici):
+			return false
+	return zone["noeud"].geste == "esquiver"
 
 
 # Chaque monstre dure une dizaine de secondes, à tout niveau, avec une arme rare.

@@ -197,6 +197,7 @@ func _faire_sortir(id: String, lieu: Vector3) -> void:
 	noeud.centre_ile = _iles.to_global(_iles.centre(ile))
 	noeud.rayon_ile = _iles.positions[ile].w
 	noeud.marge_bord = reglages["marge_bord_m"]
+	noeud.sol_ile = Color(str(reglages["sol"]))
 	noeud.gains = reglages["butin"]
 	noeud.duree_corps = reglages["duree_cadavre_s"]
 	noeud.position = to_local(lieu)

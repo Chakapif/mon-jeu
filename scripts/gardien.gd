@@ -4,20 +4,23 @@ extends "res://scripts/ennemi.gd"
 ## =============================================================================
 ## Un ennemi de la table (pnjs.json) qui ne quitte pas son île : pas de carte
 ## des chemins là-haut, il va tout droit et ne tombe jamais. Toutes ses
-## attaques sont annoncées par une zone rouge, exactement de la taille de ce qui
-## touche, et aucune ne pousse le joueur. Réglages : data/gardiens_iles.json.
+## attaques préviennent par le sol qui travaille, exactement sur ce qui touche
+## (effets_zone/choc.gd), et aucune ne pousse le joueur. Réglages : data/gardiens_iles.json.
 
-const Effets := preload("res://scripts/effets_danger.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+const CHOC := preload("res://scenes/effets_zone/choc.tscn")
 const CorpsBoss := preload("res://scripts/corps_boss.gd")
 const CoupEvite := preload("res://scripts/coup_evite.gd")
 const BOULE := "res://scenes/effets/feu.tscn"
-const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
 const HAUTEUR_TOUCHEE := 3.0
 const BOND := 0.4  # secondes de saut, à la fin de l'annonce
+## Ce que chaque attaque fait au sol, chez choc.gd. Le monstre, lui, donne sa « matiere ».
+const FORMES := {"devant": "cratere", "saut": "onde", "pluie": "gerbe", "cone": "sillons"}
 
 var centre_ile: Vector3
 var rayon_ile := 8.0
 var marge_bord := 1.2
+var sol_ile := Color("57534c")  ## la couleur du sol qu'il casse
 var reglage: Dictionary
 var gains: Dictionary   ## son butin (data/gardiens_iles.json)
 var duree_corps := 0.0  ## 0 : jusqu'à la fouille
@@ -168,25 +171,24 @@ func _zone(centre: Vector3, rayon: float, devant := Vector3.BACK, demi_angle := 
 
 
 func _dessiner(zone: Dictionary) -> void:
-	var ancre := Node3D.new()
-	ancre.name = "ZoneGardien"
-	ancre.top_level = true
-	add_child(ancre, true)
-	ancre.global_position = zone["centre"]
-	if zone["demi_angle"] >= 180.0:
-		Effets.disque(ancre, zone["rayon"], ROUGE)
-	else:
-		var points := PackedVector3Array([Vector3.ZERO])
-		var devant: Vector3 = zone["devant"]
-		for i in 13:
-			var angle := deg_to_rad(lerpf(-zone["demi_angle"], zone["demi_angle"], i / 12.0))
-			points.append(devant.rotated(Vector3.UP, angle) * float(zone["rayon"]))
-		Effets.contour(ancre, points, ROUGE)
-	zone["noeud"] = ancre
+	var effet := CHOC.instantiate()
+	effet.name = "ZoneGardien"
+	effet.boss = str(reglage.get("matiere", "pierre"))
+	effet.forme = FORMES[reglage["attaque"]]
+	effet.geste = "esquiver"
+	effet.teinte_du_sol = sol_ile
+	effet.limite = Vector4(centre_ile.x, centre_ile.y, centre_ile.z, rayon_ile)
+	add_child(effet, true)
+	var sol := EffetZone.rond(zone["rayon"]) if zone["demi_angle"] >= 180.0 \
+			else EffetZone.cone(Vector3.ZERO, zone["devant"], 2.0 * zone["demi_angle"], zone["rayon"])
+	effet.annoncer(Transform3D(Basis.IDENTITY, zone["centre"]), sol[0], sol[1], global_position)
+	zone["noeud"] = effet
 
 
 func _preparer_l_impact(delta: float) -> void:
 	annonce -= delta
+	for zone: Dictionary in zones:
+		zone["noeud"].suivre(clampf(1.0 - annonce / float(reglage["annonce_s"]), 0.0, 1.0))
 	# Le geste finit avec l'annonce : le coup se voit quand il touche.
 	if not _frappe and annonce <= _duree_du_geste(anim_attaque):
 		_frappe = true
@@ -202,11 +204,7 @@ func _preparer_l_impact(delta: float) -> void:
 	CoupEvite.juger(get_tree(), func(point: Vector3) -> bool: return _dans_une_zone(zones, point),
 		self, reglage["attaque"])
 	for zone: Dictionary in zones:
-		var ancre: Node3D = zone["noeud"]
-		for enfant in ancre.get_children():
-			enfant.queue_free()
-		Effets.poussiere_ronde(ancre, 0.5, zone["rayon"], 1.5)
-		get_tree().create_timer(1.5, false, true).timeout.connect(ancre.queue_free)
+		zone["noeud"].frapper()  # il s'efface tout seul
 	zones.clear()
 	global_position = _ramener(global_position)
 	_attente = float(reglage["repos_s"])
