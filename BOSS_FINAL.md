@@ -247,7 +247,7 @@ Trois phases de trois oursins, soit 90 %. Les 10 % qui restent sont pour les cou
 - **Punitions mineures** : le vent (un obstacle), l'eau (touché par lui, par sa boule ou par une corde), le feu (un mur qui balaie), la terre (son plongeon, ou une case électrique). Un éclair du ciel coûte 15 % de la vie, sans rien d'autre.
 - **Punition majeure, la foudre** : une chute. On reprend au dernier endroit sûr du passage, pas au début : la dernière bonne dalle du chemin, ou la dernière dalle de l'échiquier, qui revient nous attendre.
 
-**Rythme** : RYTHME_A_ECRIRE
+**Rythme** : environ 2 minutes pour le pilote, en comptant 2 à 4 secondes de réflexion par porte, et 3 minutes au chrono. Mesuré sur sept combats gagnés en violet : de 119 à 130 s. Le combat a été durci depuis ; à mesurer de nouveau.
 
 - L'apparence : de la vieille pierre sombre, usée et gravée de runes, et du fer noirci ; la foudre court dans les gravures. Le bleu et le violet sont les deux charges, le blanc l'énergie. Les pierres sont taillées par `outils/foudre/pierres.py`.
 - 💡 Pas de touche nouvelle : on prend et on pose une charge au contact.
