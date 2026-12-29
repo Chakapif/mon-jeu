@@ -436,6 +436,27 @@
 		"duree_cadavre": 4.0
 	},
 	{
+		"id": "ton_ombre",
+		"nom": "Ton ombre",
+		"famille": "fantome",
+		"attitude": "hostile",
+		"description": "Elle se bat comme toi, avec ton arme et tes sorts, jusqu'à ce que tu la tues. Ses nombres : boss_final/sorcier.json, « ton_ombre ».",
+		"scene": "res://scenes/ton_ombre.tscn",
+		"modele": "res://assets/kaykit/adventurers/Characters/gltf/Knight.glb",
+		"animations": { "repos": "Idle_A", "poursuite": "Running_A", "attaque": "1H_Melee_Attack_Chop", "touche": "Hit_B", "mort": "Death_A" },
+		"points_de_vie": 1000,
+		"degats": 0,
+		"portee_attaque": 2.3,
+		"distance_detection": 0.0,
+		"distance_abandon": 0.0,
+		"vitesse": 10.0,
+		"duree_reaction": 0.4,
+		"niveaux_donnes": 0,
+		"experience_donnee": 0,
+		"reapparition": 0.0,
+		"duree_cadavre": 4.0
+	},
+	{
 		"id": "mannequin",
 		"nom": "Mannequin d'entraînement",
 		"famille": "mannequin",

@@ -354,7 +354,7 @@ func _noter_l_attaque() -> void:
 	else:
 		nom = _avant
 	if nom != "" and nom != _avant:
-		if sorcier.magies["ombre"].ton_ombre != null and nom == nom.to_lower():
+		if not sorcier.magies["ombre"].ombres.is_empty() and nom == nom.to_lower():
 			nom += "+OMBRE"
 		_suites[_phase] = _suites.get(_phase, []) + [nom]
 		nom = nom.trim_suffix("+OMBRE")

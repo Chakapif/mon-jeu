@@ -315,7 +315,15 @@ On l'affronte en six morceaux, entre les passages. Il a sa propre magie ; les fa
 | Le sceau | néant | parer |
 
 ### Quand le frapper
-💡 Trois coups de ton ombre le mettent à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+💡 Trois coups d'une même ombre le mettent à terre 8 s, pour l'examen des 80 %. Même chose pendant 10 s après chaque explosion de barrière bien parée.
+
+### Ton ombre
+Son grand sort d'ombre. Elle se détache de nous et **se bat comme nous** : notre arme, nos sorts, notre vitesse, notre dash et notre bouclier au moment où elle naît. Si l'on change d'arme, la suivante a la nouvelle. **Elle ne part que quand on la tue**, et plusieurs peuvent être là ensemble.
+- Noire, bordée de violet, elle fume : on ne la confond pas avec son héros. Le doré au sol n'apparaît que pour son gros coup, à parer.
+- 💡 Trois au plus. Une ombre demande environ 7 s de coups. Le duel dure toujours deux minutes : les tuer prend sur ce temps.
+- 💡 Ses coups touchent aussi le Sorcier s'il est sur leur chemin. Elle évite ses zones ; si elle tombe quand même, elle perd un quart de sa vie et remonte.
+- 💡 Quand il est à terre, ou quand un sceau paré lui retire l'ombre, elle se fige : elle ne frappe plus, mais reste là.
+- 💡 Elle ne boit pas de potion. Tous ses nombres sont dans `sorcier.json`, `ton_ombre`.
 
 ### Il grandit
 Le Sorcier **grandit de 38 % à chaque phase**, et cela s'accumule : 2 m au départ, puis 2,8, 3,8, 5,3, 7,2 et enfin **10 m, son maximum**. Il frappe plus loin et prend de la place sur un sol qui rétrécit, mais il est plus facile à toucher.

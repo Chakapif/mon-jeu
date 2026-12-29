@@ -61,8 +61,20 @@
 			"couleur": "jaune", "temps": [2.5, 1.0], "portee": 17.0, "portee_par_metre": 1.5, "rayon": 2.8, "rayon_de_plus": 1.6, "erreur": ["eau", "griffe"]
 		},
 		"ton_ombre": {
-			"_": "« part_sur_lui » : ce que ses coups font au Sorcier, par rapport à ceux du joueur. « coups_pour_tomber » : à ce nombre de coups reçus d'elle, il est à terre.",
-			"retard_s": 2.5, "duree_s": 12.0, "contact": 0.9, "part_sur_lui": 0.5, "coups_pour_tomber": 3, "largeur_du_tir": 1.2, "erreur": ["feu", "ombre"]
+			"_": "Elle se bat comme le joueur, avec son arme et ses sorts, jusqu'à ce qu'il la tue. « au_plus » : combien peuvent être là ensemble. « tue_en_s » : secondes de coups d'un joueur moyen pour la tuer. « naissance_m », « naissance_s » : où elle se détache, derrière lui, et le temps avant qu'elle agisse. « part_d_une_chute » : ce qu'une chute lui coûte. « retient_s » : aucun de ses coups ne tombe à moins de cela d'une attaque à parer. « allonge_m » : ce que son coup doré ajoute à la portée de l'arme ; il coûte « erreur ». « part_sur_lui » : ce que ses coups font au Sorcier, par rapport à ceux du joueur. « coups_pour_tomber » : à ce nombre de coups reçus de la même ombre, il est à terre. « combat », « parade », « dash » : remplacent fantomes.json. Valeurs provisoires.",
+			"au_plus": 3, "tue_en_s": 7.0, "naissance_m": 2.0, "naissance_s": 1.6, "part_d_une_chute": 0.25,
+			"retient_s": 0.5, "allonge_m": 0.6, "part_sur_lui": 0.5, "coups_pour_tomber": 3, "largeur_du_tir": 1.2, "erreur": ["feu", "ombre"],
+			"combat": { "vitesse": 10.0 },
+			"parade": { "reaction_s": 0.4 },
+			"_par_effet": "Un sort du joueur que fantomes.json ne connaît pas, selon son « effet » : comment elle s'en sert. Ses autres nombres viennent de sa fiche (capacites.json).",
+			"par_effet": {
+				"eventail": { "genre": "coup_annonce", "angle_degres": 80.0, "annonce_s": 0.95, "part": 0.22, "a_decouvert_s": 1.0, "poids": 3 },
+				"projectile": { "genre": "tir", "loin_de_m": 5.0, "annonce_s": 0.8, "part": 0.08, "a_decouvert_s": 0.4, "poids": 2, "vitesse_projectile": 22.0 },
+				"tir_multiple": { "genre": "tir", "annonce_s": 1.3, "part": 0.17, "a_decouvert_s": 0.7, "poids": 2, "vitesse_projectile": 28.0 },
+				"hache_lancee": { "genre": "tir", "loin_de_m": 5.0, "annonce_s": 0.8, "part": 0.12, "a_decouvert_s": 0.5, "poids": 2, "portee": 20.0, "vitesse_projectile": 20.0 },
+				"eclair": { "genre": "eclair", "loin_de_m": 5.0, "annonce_s": 2.0, "part": 0.22, "a_decouvert_s": 0.8, "poids": 2, "pose": "Spellcasting" }
+			},
+			"allure": { "contour": "b36bff", "contour_m": 0.035, "brume": "3d2266", "brume_opacite": 0.4, "apparition_s": 1.4, "disparition_s": 1.2 }
 		}
 	},
 	"vide": {

@@ -1,188 +1,399 @@
-extends Node3D
+extends "res://scripts/fantome_combat.gd"
 ## =============================================================================
-## ton_ombre.gd — Ton ombre se détache et refait tes gestes 2,5 s plus tard
+## ton_ombre.gd — Ton ombre se bat comme toi, jusqu'à ce que tu la tues
 ## =============================================================================
-## Elle passe là où le joueur est passé, dans les mêmes poses, et redonne ses coups
-## au même endroit, dans la même direction. Elle blesse le joueur, au contact ou par
-## ses coups ; mais ses coups touchent aussi le Sorcier : il faut se placer pour
-## qu'il soit entre les deux.
+## Le grand sort d'ombre du Sorcier (ombre.gd). Elle a l'arme et les sorts que le joueur
+## porte quand elle naît, leurs recharges et leur portée, sa course, son dash et son
+## bouclier. Elle ne boit pas de potion. Le cerveau est celui de « ton fantôme »
+## (fantome_combat.gd) ; ici, seulement ce qui change au-dessus du vide :
+## - elle marche sur les deux dalles, évite les trous et sort des zones annoncées ;
+## - tombée quand même, elle paie de sa vie et revient au bord, comme nous ;
+## - son coup doré se pare, et ne tombe jamais trop près d'une attaque jaune de l'autre ;
+## - tout ce qu'elle lance touche aussi le Sorcier s'il est sur le chemin.
 ##
-## Tout est retenu dans le repère des dalles : à la bascule elle reste sur l'autre, la tête
-## en bas, et passe à son tour 2,5 s plus tard.
+## Les nombres : sorcier.json, « ton_ombre ». Ceux qui n'y sont pas : fantomes.json.
 
-signal finie
-
-const EffetsSorts := preload("res://scripts/effets_sorts.gd")
-const HAUTEUR := Vector3(0.0, 1.0, 0.0)
-const DEVANT := 0.4        # cosinus : un coup d'épée porte devant elle
-const MEME_DALLE_M := 4.0  # plus haut ou plus bas, elle est sur l'autre
-const CONTOUR := Color(0.72, 0.78, 0.92)
+const SCENE := "res://scenes/ton_ombre.tscn"
+const CorpsOmbre := preload("res://scripts/boss_final/sorcier/corps_ombre.gd")
+const Annonce := preload("res://scenes/effets_zone/annonce.tscn")
+const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
+const EffetZone := preload("res://scripts/effets_zone/effet_zone.gd")
+const LARGE_M := 0.45      # ce qu'il lui faut de sol autour d'elle
+const TOMBEE_M := 1.5      # plus bas que le sol : elle est dans le vide
+const CHEMIN_S := 0.25     # entre deux recherches de chemin
+const FUITE_M := [2.0, 3.5, 5.0, 7.0, 9.0, 12.0]
+const COTES := 12
+const PORTEE_EN_PLUS_M := 10.0  # ce que fantome_combat.gd ajoute à la portée d'un tir
+const DEVANT := 0.3        # cosinus : un coup porte devant elle
 
 var coups_sur_lui := 0
+var coups_dores := 0       ## combien elle en a annoncé, pour que le pilote les distingue
 
 var _magie: Node3D
-var _joueur: CharacterBody3D
-var _reglages: Dictionary
-var _retard: int           # en images de physique
-var _reste: int
-var _passe: Array = []     # [transform du chevalier, poses des os], du plus ancien au plus récent
-var _coups: Array = []     # {"dans", "capacite", "direction", "degats"}
-var _copie: Node3D
-var _os: Skeleton3D        # le sien
-var _modele: Skeleton3D    # celui du joueur
+var _fiche: Dictionary     # « ton_ombre » de sorcier.json
+var _pas := Vector3.INF    # le prochain point de son chemin
+var _avant_chemin := 0.0
+var _plan: RefCounted      # la zone qu'elle a vue s'annoncer
+var _voit_dans := 0.0      # et le temps qu'elle met à y réagir
+var _abri := Vector3.INF
 
 
-func _init(magie: Node3D, joueur: CharacterBody3D, reglages: Dictionary) -> void:
-	_magie = magie
-	_joueur = joueur
-	_reglages = reglages
-	name = "TonOmbre"
-	top_level = true
-	process_physics_priority = 20  # après le joueur
-	_retard = roundi(float(reglages["retard_s"]) * Engine.physics_ticks_per_second)
-	_reste = roundi(float(reglages["duree_s"]) * Engine.physics_ticks_per_second)
+## Celle de [param joueur], à poser dans l'arbre. [param rang] : son numéro, au journal.
+static func de(magie: Node3D, joueur: CharacterBody3D, fiche: Dictionary, rang: int) -> CharacterBody3D:
+	var ombre: CharacterBody3D = load(SCENE).instantiate()
+	var heros: Personnage = joueur.get_node("/root/Joueur").personnage
+	ombre._magie = magie
+	ombre._fiche = fiche
+	ombre._joueur = joueur
+	ombre.fantome = {
+		"id": rang,
+		"niveau": heros.obtenir_niveau(),
+		"equipement": heros.equipement.vers_dictionnaire().duplicate(),
+		"sorts": Array(heros.sorts.obtenir_barre()).filter(func(id) -> bool: return str(id) != ""),
+	}
+	ombre.reglages = Registre.reglages().duplicate(true)
+	for partie: String in ["combat", "parade", "dash"]:
+		ombre.reglages[partie].merge(fiche.get(partie, {}), true)
+	return ombre
 
 
 func _ready() -> void:
-	_copie = _joueur.knight.duplicate(0)
-	_copie.visible = false
-	var noir := StandardMaterial3D.new()
-	noir.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	noir.albedo_color = Color.BLACK
-	# Un trait clair autour : noire sur noir, on ne la verrait pas.
-	var trait_clair := StandardMaterial3D.new()
-	trait_clair.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	trait_clair.albedo_color = CONTOUR
-	trait_clair.cull_mode = BaseMaterial3D.CULL_FRONT
-	trait_clair.grow = true
-	trait_clair.grow_amount = 0.03
-	noir.next_pass = trait_clair
-	for maille: MeshInstance3D in _copie.find_children("*", "MeshInstance3D", true, false):
-		maille.material_override = noir
-		maille.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_copie)
-	_os = _squelette(_copie)
-	_modele = _squelette(_joueur.knight)
-	_joueur.get_node("CombatJoueur").capacite_appliquee.connect(_retenir_le_coup)
+	super()
+	add_to_group("hors_carte")  # loin au-dessus de la carte : rien à y montrer
+	# Ni chemins, ni poste, ni îles : ceux de la carte sont loin en dessous.
+	route = null
+	hauteur_abandon = 0.0
+	degagement_escalier = 0.0
+	_navigation = SansChemins.new()
+	add_child(_navigation)
+	_souffle = float(_fiche["naissance_s"])
 
 
-static func _squelette(corps: Node) -> Skeleton3D:
-	var trouves := corps.find_children("*", "Skeleton3D", true, false)
-	return trouves[0] if not trouves.is_empty() else null
+class SansChemins:
+	extends Node
+
+	func est_prete() -> bool:
+		return false
 
 
-func est_la() -> bool:
-	return _copie.visible
+# Assez pour « tue_en_s » secondes de coups d'un joueur moyen de son niveau.
+func _sa_vie(_niveau: int) -> float:
+	return ExamenDegats.vie_pour(self, float(_fiche["tue_en_s"]), ReglagesBossFinal.SORCIER)
 
 
-func _physics_process(_delta: float) -> void:
-	_reste -= 1
-	if _reste <= 0 or not is_instance_valid(_joueur):
-		set_physics_process(false)
-		finie.emit()
+func _equiper(modele: Node) -> void:
+	corps = CorpsOmbre.new(_fiche["allure"])
+	corps.habiller(modele, fantome)
+
+
+# Les mêmes sorts que nous : leur portée, leurs recharges, et ceux que « ton fantôme » ne
+# connaît pas encore, d'après leur effet.
+func _apprendre_ses_sorts() -> void:
+	super()
+	var tenue := str(fantome["equipement"].get("arme", ""))
+	for id: String in fantome["sorts"]:
+		var fiche: Dictionary = Catalogue.capacite_selon_arme(id, tenue)
+		var regle: Dictionary = _fiche["par_effet"].get(fiche.get("effet", ""), {})
+		if not regle.is_empty() and not reglages["sorts"].has(fiche.get("id", id)):
+			sorts.append(fiche.merged(regle))
+		match str(fiche.get("effet", "")):
+			"dash":
+				reglages["dash"].merge({"distance_m": fiche["distance"], "duree_s": fiche["duree"],
+					"recharge_s": fiche["delai_recharge"]}, true)
+			"blocage":
+				reglages["parade"].merge({"duree_s": fiche["duree_blocage"], "recharge_s": fiche["delai_recharge"]}, true)
+	for sort in sorts:
+		sort["recharge_s"] = float(sort.get("delai_recharge", sort.get("recharge_s", 2.0)))
+		sort["portee_m"] = float(sort.get("portee", sort.get("portee_m", 2.4)))
+		if sort["genre"] == "coup_annonce":
+			sort["rayon_m"] = float(sort["portee_m"]) + float(_fiche["allonge_m"])
+
+
+# --- Chaque image -------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if etat == Etat.MORT or _terrain().en_retournement:
+		return  # le demi-tour l'emporte, comme nous
+	if _tombee():
 		return
-	_retenir_la_pose()
-	if _passe.size() > _retard:
-		_prendre_la_pose(_passe.pop_front())
-	for coup in _coups.duplicate():
-		coup["dans"] -= 1
-		if coup["dans"] <= 0:
-			_coups.erase(coup)
-			_refaire(coup)
-	if est_la() and not is_queued_for_deletion():
-		_toucher_au_contact()
-
-
-func _retenir_la_pose() -> void:
-	var poses: Array[Transform3D] = []
-	if _modele != null and _os != null:
-		for i in _modele.get_bone_count():
-			poses.append(_modele.get_bone_pose(i))
-	_passe.append([_monde().global_transform.affine_inverse() * _joueur.knight.global_transform, poses])
-
-
-func _monde() -> Node3D:
-	return _magie.sorcier.terrain.monde
-
-
-## Vrai si elle est du même côté que [param corps]. La tête en bas, elle est encore sur
-## l'autre dalle, même si le joueur vient juste d'en être lâché.
-func sur_la_dalle_de(corps: Node3D) -> bool:
-	return _copie.global_basis.y.y > 0.5 and absf(_copie.global_position.y - corps.global_position.y) < MEME_DALLE_M
-
-
-func _prendre_la_pose(image: Array) -> void:
-	_copie.visible = true
-	_copie.global_transform = _monde().global_transform * image[0]
-	for i in image[1].size():
-		_os.set_bone_pose(i, image[1][i])
-
-
-func _retenir_le_coup(capacite: Dictionary) -> void:
-	if not capacite.get("effet", "") in ["frappe", "projectile", "eclair"]:
+	if _figee():
+		_tout_lacher("figée")
+		velocity = Vector3(0.0, velocity.y - gravite * delta, 0.0)
+		_jouer(anim_repos)
+		move_and_slide()
 		return
-	var vers: Vector3 = _joueur.knight.global_basis.z
-	var visee: Node3D = _joueur.get_node("Ciblage").cible_actuelle()
-	if visee != null:
-		vers = visee.global_position - _joueur.global_position
-	_coups.append({"dans": _retard, "capacite": capacite, "direction": _monde().global_basis.inverse() * vers.normalized(),
-		"degats": _degats(capacite)})
+	_guetter_les_zones(delta)
+	super(delta)
 
 
-func _degats(capacite: Dictionary) -> int:
-	var du_joueur: int = get_node("/root/Joueur").personnage.degats_au_niveau(int(capacite.get("degats", 0))) \
-		+ _joueur.get_node("CombatJoueur").bonus_degats
-	return maxi(roundi(du_joueur * float(_reglages["part_sur_lui"])), 1)
+func _terrain() -> Node3D:
+	return _magie.sorcier.terrain
 
 
-# Un coup d'épée touche tout ce qui est devant, à portée. Un tir s'arrête au premier
-# corps sur sa route : le joueur derrière le Sorcier est à l'abri.
-func _refaire(coup: Dictionary) -> void:
-	if not est_la():
+## Vrai tant que le Sorcier est à terre ou que l'ombre lui a été retirée (un sceau paré) :
+## elle ne fait plus rien, mais on peut la frapper.
+func _figee() -> bool:
+	return _magie.sorcier.moment == _magie.sorcier.Moment.A_TERRE or _magie.sorcier.a_perdu("ombre")
+
+
+# Le plus proche de nous, s'ils sont plusieurs.
+func _trouver_le_joueur() -> void:
+	_joueur = OutilsJoueur.plus_proche(_magie.vivants(), global_position)
+
+
+# Elle ne quitte jamais le combat d'elle-même.
+func _abandonne(_delta: float, _distance: float) -> bool:
+	return false
+
+
+func _lacher(pourquoi: String) -> void:
+	_tout_lacher(pourquoi)
+
+
+# Plus de sol sous elle : elle paie sa chute, puis revient au bord.
+func _tombee() -> bool:
+	var ici := global_position
+	if ici.y > _terrain().hauteur_du_sol(ici) - TOMBEE_M:
+		return false
+	_tout_lacher("tombée")
+	personnage.modifier_pv(-ceili(pv_max * float(_fiche["part_d_une_chute"])))
+	_noter("tombe")
+	if not personnage.est_vivant():
+		_mourir()
+		return true
+	se_poser(ici)
+	return true
+
+
+## Debout sur le sol le plus proche de [param point].
+func se_poser(point: Vector3) -> void:
+	var place: Vector3 = _terrain().sol_le_plus_proche(point)
+	if place == Vector3.INF:
+		_mourir()  # plus de sol du tout
 		return
-	var ici := _copie.global_position
-	var vers_la: Vector3 = _monde().global_basis * coup["direction"]
-	var portee: float = coup["capacite"].get("portee", 0.0)
+	global_position = place + Vector3.UP * 0.1
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
+## Après une bascule : elle tombe avec nous, au-dessus de sol plein.
+func apres_la_bascule() -> void:
+	if etat == Etat.MORT:
+		return
+	_plan = null
+	_abri = Vector3.INF
+	_pas = Vector3.INF
+	var place: Vector3 = _terrain().sol_le_plus_proche(global_position)
+	if place != Vector3.INF and not _terrain().tient(global_position, LARGE_M):
+		global_position = Vector3(place.x, global_position.y, place.z)
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
+# --- Marcher au-dessus du vide --------------------------------------------------
+
+func _avancer(delta: float, cible: Vector3) -> void:
+	_avant_chemin -= delta
+	if _avant_chemin <= 0.0 or _pas == Vector3.INF:
+		_avant_chemin = CHEMIN_S
+		_pas = _prochain_pas(cible)
+	var vers := (_pas - global_position) * Vector3(1, 0, 1)
+	_patiente = vers.length() < 0.3
+	if _patiente:
+		_regarder(cible - global_position)
+		_jouer(anim_repos)
+		return
+	velocity.x = vers.normalized().x * vitesse
+	velocity.z = vers.normalized().z * vitesse
+	_regarder(vers)
+
+
+# Un trou sans détour : elle s'arrête au bord, d'où elle lance ses sorts.
+func _prochain_pas(cible: Vector3) -> Vector3:
+	var chemin: Array = _terrain().chemin_du_corps(global_position, cible, LARGE_M)
+	if chemin.is_empty():
+		var bord: Vector3 = _terrain().place_a_portee(cible, global_position, true)
+		chemin = [] if bord == Vector3.INF else _terrain().chemin_du_corps(global_position, bord, LARGE_M)
+	return global_position if chemin.is_empty() else chemin[0]
+
+
+# Tout ce qui la déplace à pied passe ici en dernier : jamais un pas dans le vide.
+func _s_ecarter(vers: Vector3) -> void:
+	super(vers)
+	var elan := Vector3(velocity.x, 0.0, velocity.z)
+	if elan.length() > 0.1 and not _terrain().tient(global_position + elan.normalized() * 0.8, LARGE_M):
+		velocity.x = 0.0
+		velocity.z = 0.0
+		_cote = -_cote
+		_pas = Vector3.INF
+
+
+func _dasher(direction: Vector3, vers_ou: String) -> bool:
+	if not _terrain().tient(global_position + direction * float(reglages["dash"]["distance_m"]), LARGE_M):
+		_recharge_dash = 0.5  # refusé, elle ne redemande pas à chaque image
+		return false
+	return super(direction, vers_ou)
+
+
+# --- Sortir des zones du Sorcier -------------------------------------------------
+
+# Elle les voit « reaction_s » après l'annonce, comme nous.
+func _guetter_les_zones(delta: float) -> void:
+	var plan: RefCounted = _magie.sorcier.zone_annoncee()
+	if plan != _plan:
+		_plan = plan
+		_abri = Vector3.INF
+		_voit_dans = float(reglages["parade"]["reaction_s"])
+		return
+	if _plan == null or _voit_dans <= 0.0:
+		return
+	_voit_dans -= delta
+	if _voit_dans <= 0.0 and _plan.emporte(global_position, LARGE_M):
+		_abri = _hors_de(_plan)
+
+
+func _hors_de(plan: RefCounted) -> Vector3:
+	var debut := randf() * TAU
+	for loin: float in FUITE_M:
+		for i in COTES:
+			var la := global_position + Vector3(loin, 0.0, 0.0).rotated(Vector3.UP, debut + TAU * i / COTES)
+			if _terrain().tient(la, LARGE_M) and not plan.emporte(la, LARGE_M):
+				return la
+	return Vector3.INF
+
+
+# En danger, elle ne pense plus qu'à sortir : un coup déjà lancé va au bout, rien d'autre.
+func _decider(delta: float, vers: Vector3, distance: float) -> void:
+	if _abri == Vector3.INF:
+		super(delta, vers, distance)
+		return
+	var chemin := (_abri - global_position) * Vector3(1, 0, 1)
+	if chemin.length() < 0.5 or not _terrain().tient(_abri, LARGE_M):
+		_abri = Vector3.INF
+		_pas = Vector3.INF
+		return
+	if _sait_dasher and _recharge_dash <= 0.0 and chemin.length() > float(reglages["dash"]["distance_m"]) \
+			and _dasher(chemin.normalized(), "avant"):
+		return
+	_avancer(delta, _abri)
+	_jouer(anim_poursuite)
+
+
+# --- Attaquer -----------------------------------------------------------------
+
+func _peut_partir(sort: Dictionary, distance: float) -> bool:
+	return not _trop_pres_d_une_jaune(sort) and super(sort, distance)
+
+
+# Le bouclier du joueur met des secondes à revenir : son coup doré garde la même distance
+# que les attaques jaunes entre elles, et rien d'elle ne tombe avec l'une d'elles.
+func _trop_pres_d_une_jaune(sort: Dictionary) -> bool:
 	var sorcier: Node3D = _magie.sorcier
-	var touches: Array = []
-	if coup["capacite"]["effet"] == "frappe":
-		if sorcier.distance_bord(ici) <= portee and sur_la_dalle_de(sorcier):
-			touches.append(sorcier)
-		for joueur in _magie.vivants():
-			var vers: Vector3 = (joueur.global_position - ici) * Vector3(1, 0, 1)
-			if vers.length() <= portee and vers.normalized().dot(vers_la * Vector3(1, 0, 1)) > DEVANT and sur_la_dalle_de(joueur):
-				touches.append(joueur)
-	else:
-		var depart := ici + HAUTEUR
-		var bout: Vector3 = depart + vers_la * portee
-		var premier: Node3D = null
-		for corps: Node3D in _magie.vivants() + [sorcier]:
-			var but: Vector3 = corps.global_position + HAUTEUR
-			var proche := Geometry3D.get_closest_point_to_segment(but, depart, bout)
-			var rayon: float = float(_reglages["largeur_du_tir"]) / 2.0 + (corps.rayon_corps if corps == sorcier else 0.4)
-			if proche.distance_to(but) <= rayon and (premier == null
-					or depart.distance_to(corps.global_position) < depart.distance_to(premier.global_position)):
-				premier = corps
-		if premier != null:
-			touches.append(premier)
-			bout = premier.global_position + HAUTEUR
-		EffetsSorts.eclair(get_parent(), depart, bout)
-	for corps in touches:
-		if corps == sorcier:
-			_toucher_le_sorcier(coup["degats"])
-		else:
-			_magie.punir(corps, _reglages["erreur"])
+	if sorcier.pare_dans() < INF and absf(sorcier.pare_dans() - float(sort["annonce_s"])) < float(_fiche["retient_s"]):
+		return true
+	return sort["genre"] == "coup_annonce" and not sorcier.jaune_permise()
 
 
-func _toucher_le_sorcier(degats: int) -> void:
+func _commencer(sort: Dictionary, vers: Vector3) -> void:
+	super(sort, vers)
+	if _annonce == null:
+		return
+	coups_dores += 1
+	# Le même or que les griffes du Sorcier, à la place du givre.
+	_annonce.free()
+	_annonce = Annonce.instantiate()
+	_annonce.boss = "sorcier"
+	_annonce.geste = "parer"
+	_monde().add_child(_annonce)
+	var sol: Array = EffetZone.cone(global_position, _sens, float(sort["angle_degres"]), float(sort["rayon_m"]))
+	_annonce.annoncer(Transform3D.IDENTITY, sol[0], sol[1], global_position)
+	_magie.sorcier.retenir_les_jaunes(float(sort["annonce_s"]))
+
+
+# Le coup doré coûte ce que coûte une erreur ; les autres, leur part de vie.
+func _blesser(sort: Dictionary) -> void:
+	if sort["genre"] != "coup_annonce":
+		super(sort)
+	elif not _magie.pare(_joueur):
+		_magie.punir(_joueur, _fiche["erreur"])
+
+
+func _frapper(sort: Dictionary, vers: Vector3) -> void:
+	super(sort, vers)
+	if _le_sorcier_est_devant(float(sort["portee_m"])):
+		_toucher_le_sorcier(sort)
+
+
+func _abattre(sort: Dictionary) -> void:
+	super(sort)
+	if _le_sorcier_est_devant(float(sort["rayon_m"])):
+		_toucher_le_sorcier(sort)
+
+
+func _le_sorcier_est_devant(portee: float) -> bool:
+	var sorcier: Node3D = _magie.sorcier
+	var vers := (sorcier.global_position - global_position) * Vector3(1, 0, 1)
+	return sorcier.distance_bord(global_position) <= portee \
+		and (vers.length() < 0.6 or vers.normalized().dot(modele_racine.global_basis.z) > DEVANT)
+
+
+# Un tir s'arrête au premier corps : derrière le Sorcier, on est à l'abri.
+func _lancer(sort: Dictionary) -> void:
+	var loin := _jusqu_au_sorcier()
+	if loin == INF:
+		super(sort)
+		return
+	super(sort.merged({"portee_m": loin - PORTEE_EN_PLUS_M}, true))  # il finit sur lui
+	get_tree().create_timer(loin / float(sort["vitesse_projectile"]), false, true).timeout.connect(_toucher_le_sorcier.bind(sort))
+
+
+func _foudroyer(sort: Dictionary) -> void:
+	var loin := _jusqu_au_sorcier()
+	if loin == INF:
+		super(sort)
+		return
+	Effets.eclair(_monde(), global_position + HAUTEUR_TIR, _bout(loin), str(sort.get("effet_visuel", "")))
+	_toucher_le_sorcier(sort)
+
+
+func _bout(loin: float) -> Vector3:
+	var vers := (_joueur.global_position - global_position).normalized()
+	return global_position + HAUTEUR_TIR + vers * loin
+
+
+# Mètres jusqu'au Sorcier, s'il est entre elle et sa cible. INF : la voie est libre.
+func _jusqu_au_sorcier() -> float:
+	var sorcier: Node3D = _magie.sorcier
+	var a_plat := Vector3(1, 0, 1)
+	var proche := Geometry3D.get_closest_point_to_segment(sorcier.global_position * a_plat,
+		global_position * a_plat, _joueur.global_position * a_plat)
+	if proche.distance_to(sorcier.global_position * a_plat) > sorcier.rayon_corps + float(_fiche["largeur_du_tir"]) / 2.0:
+		return INF
+	return proche.distance_to(global_position * a_plat)
+
+
+func _toucher_le_sorcier(sort: Dictionary) -> void:
+	var sorcier: Node3D = _magie.sorcier
+	if not sorcier.touchable or _figee():
+		return
 	coups_sur_lui += 1
-	_magie.sorcier.noter("ton ombre le frappe (%d)" % coups_sur_lui)
-	_magie.sorcier.subir_degats(degats)
-	if coups_sur_lui >= int(_reglages["coups_pour_tomber"]):
-		_magie.sorcier.se_coucher()
+	sorcier.noter("ton ombre le frappe (%d)" % coups_sur_lui)
+	sorcier.subir_degats(_degats_sur_lui(sort))
+	if coups_sur_lui >= int(_fiche["coups_pour_tomber"]):
+		coups_sur_lui = 0
+		sorcier.se_coucher()
 
 
-func _toucher_au_contact() -> void:
-	for joueur in _magie.vivants():
-		if joueur.global_position.distance_to(_copie.global_position) <= float(_reglages["contact"]):
-			_magie.punir(joueur, _reglages["erreur"])
+func _degats_sur_lui(sort: Dictionary) -> int:
+	var coup: Dictionary = sort if sort.has("degats") else Catalogue.obtenir_capacite("coup_rapide")
+	var du_joueur: int = get_node("/root/Joueur").personnage.degats_au_niveau(int(coup["degats"])) \
+		+ _joueur.get_node("CombatJoueur").bonus_degats
+	return maxi(roundi(du_joueur * float(_fiche["part_sur_lui"])), 1)
+
+
+# --- Mourir -------------------------------------------------------------------
+
+func _mourir() -> void:
+	super()
+	_noter("tuée")
+	get_tree().create_timer(float(_fiche["allure"]["disparition_s"])).timeout.connect(queue_free)

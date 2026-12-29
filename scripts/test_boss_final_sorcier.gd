@@ -570,39 +570,106 @@ func _effets(magie: Node3D) -> Array:
 func _tester_ton_ombre() -> void:
 	print("\n-- Ton ombre --")
 	await _dresser(0)
-	_sorcier.magies["ombre"].lancer_le_grand()
-	await _secondes(1.0)
-	var trace := _joueur.global_position
-	_poser(Vector3(4.0, 0.0, 12.0))
-	var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
-	_verifier(not ombre.est_la(), "elle n'est pas là tout de suite")
-	await _secondes(2.3)
-	_verifier(ombre.est_la() and ombre._copie.global_position.distance_to(trace) < 0.3, "2,5 s plus tard, elle est où tu étais")
-	await _secondes(0.4)
-	_verifier(ombre._copie.global_position.distance_to(_joueur.global_position) < 0.3 and _erreurs == ["feu.ombre"],
-		"resté sur place : elle te rejoint et te touche %s" % [_erreurs])
-	# Un coup rejoué : le joueur frappe le Sorcier, puis s'en va.
-	await _dresser(0)
-	_sorcier.magies["ombre"].lancer_le_grand()
-	_poser(Vector3(0.0, 0.0, 2.0))
-	await _secondes(1.0)
-	_combat._recharges.clear()
-	_joueur.get_node("Ciblage").choisir(_sorcier)
-	_verifier(_combat.lancer("coup_puissant"), "le joueur frappe")
-	await _secondes(1.0)
-	_joueur.get_node("Ciblage").perdre()
-	var vie: int = _sorcier.personnage.obtenir_pv()
-	_poser(Vector3(10.0, 0.0, 10.0))
-	await _secondes(1.0)
-	_verifier(_sorcier.personnage.obtenir_pv() == vie, "le coup n'est pas encore rejoué")
-	await _secondes(1.6)
-	var perdu: int = vie - _sorcier.personnage.obtenir_pv()
-	_verifier(perdu > 0 and _sorcier.magies["ombre"].ton_ombre.coups_sur_lui == 1, "l'ombre refait le coup : le Sorcier perd %d" % perdu)
-	for i in 2:
-		_sorcier.magies["ombre"].ton_ombre._toucher_le_sorcier(1)
+	var magie: Node3D = _sorcier.magies["ombre"]
+	var fiche: Dictionary = magie.reglages["ton_ombre"]
+	_verifier(magie.lancer_le_grand() and magie.ombres.size() == 1, "elle se détache du joueur")
+	var ombre: CharacterBody3D = magie.ombres[0]
+	var porte: Dictionary = _personnage.equipement.vers_dictionnaire()
+	_verifier(ombre.fantome["equipement"] == porte and str(ombre.arme.get("id", "")) == str(Catalogue.obtenir_objet(porte.get("arme", "")).get("id", "")),
+		"elle tient l'arme du joueur")
+	_verifier(ombre.pv_max == ExamenDegats.vie_pour(ombre, float(fiche["tue_en_s"]), ReglagesBossFinal.SORCIER),
+		"sa vie : %.0f s de coups (%d)" % [fiche["tue_en_s"], ombre.pv_max])
+	var dash: Dictionary = root.get_node("Joueur").capacite("dash")
+	_verifier(not ombre._sait_dasher or is_equal_approx(ombre.reglages["dash"]["recharge_s"], dash["delai_recharge"]), "son dash revient comme le nôtre")
+	await _secondes(float(fiche["naissance_s"]) - 0.4)
+	_verifier(ombre.geste == ombre.Geste.AUCUN and _erreurs.is_empty(), "elle ne fait rien en naissant")
+	# Loin d'elle : elle vient, et frappe.
+	ombre.sorts.assign(ombre.sorts.slice(0, 1))
+	_poser(Vector3(9.0, 0.0, 12.0))
+	var vie := _personnage.obtenir_pv()
+	await _secondes(4.0)
+	_verifier(_personnage.obtenir_pv() < vie and _plat_entre(ombre, _joueur) < 6.0, "elle rejoint le joueur et le blesse (%d)" % (vie - _personnage.obtenir_pv()))
+	await _tester_son_coup_dore(ombre)
+	# Trois de ses coups sur lui : à terre. Elle se fige alors, sans disparaître.
+	_sorcier._annoncer("lances")
+	for i in int(fiche["coups_pour_tomber"]):
+		ombre._toucher_le_sorcier(ombre.sorts[0])
 	_verifier(_sorcier.moment == _sorcier.Moment.A_TERRE and _sorcier.examen.ouvert(), "au troisième coup d'elle, il est à terre")
-	await _secondes(8.1)
-	_verifier(_sorcier.moment == _sorcier.Moment.COMBAT and not _sorcier.examen.ouvert(), "8 s plus tard, il se relève")
+	vie = _personnage.obtenir_pv()
+	await _secondes(2.0)
+	_verifier(magie.ombres == [ombre] and _personnage.obtenir_pv() == vie, "elle est encore là, mais ne frappe plus")
+	await _secondes(6.1)
+	_verifier(_sorcier.moment == _sorcier.Moment.COMBAT, "8 s plus tard, il se relève")
+	# Plusieurs ensemble ; seule la mort les retire.
+	for i in int(fiche["au_plus"]) - 1:
+		_verifier(magie.lancer_le_grand(), "une de plus, sans retirer les autres")
+	_verifier(not magie.lancer_le_grand() and magie.ombres.size() == int(fiche["au_plus"]), "jamais plus de %d" % fiche["au_plus"])
+	if ombre.bouclier_leve():
+		ombre._baisser_la_garde()
+	ombre.subir_degats(ombre.pv_max)
+	_verifier(not ombre in magie.ombres and magie.ombres.size() == int(fiche["au_plus"]) - 1, "tuée, elle part ; les autres restent")
+	await _secondes(float(fiche["allure"]["disparition_s"]) + 0.2)
+	_verifier(not is_instance_valid(ombre), "son corps s'est défait")
+	# Une autre arme : la prochaine l'a, les anciennes gardent la leur.
+	var ancienne: CharacterBody3D = magie.ombres[0]
+	var avant := str(porte.get("arme", ""))
+	_personnage.equipement.retirer_objet("arme")
+	magie.lancer_le_grand()
+	_verifier(str(magie.ombres[-1].fantome["equipement"].get("arme", "")) == "" and str(ancienne.fantome["equipement"].get("arme", "")) == avant,
+		"la suivante a l'arme du moment")
+	if avant != "":
+		_personnage.equipement.equiper_objet("arme", avant)
+	await _tester_ton_ombre_au_bord()
+
+
+# Il se pare comme une griffe, et garde ses distances avec les siennes.
+func _tester_son_coup_dore(ombre: CharacterBody3D) -> void:
+	_oublier()
+	var coup: Dictionary = ombre.reglages["sorts"]["coup_puissant"].merged({"id": "coup_puissant", "rayon_m": 3.0, "portee_m": 2.4, "recharge_s": 4.0}, true)
+	_sorcier._depuis_jaune = _sorcier.JAMAIS
+	_verifier(not ombre._trop_pres_d_une_jaune(coup), "son coup doré est permis")
+	for pare: bool in [false, true]:
+		ombre._tout_lacher("test")
+		_oublier()
+		_poser(ombre.global_position - HAUT + Vector3(1.2, 0.0, 0.0))
+		ombre._commencer(coup, _joueur.global_position - ombre.global_position)
+		_verifier(not _sorcier.jaune_permise(), "le Sorcier retient ses attaques à parer")
+		await _secondes(float(coup["annonce_s"]) - 0.3)
+		if pare:
+			_parer()
+		await _secondes(0.4)
+		_verifier(_erreurs == ([] if pare else ["feu.ombre"]), "%s : %s" % ["paré" if pare else "pas paré", _erreurs])
+	_sorcier._annoncer("griffe")
+	_sorcier._reste = float(coup["annonce_s"])
+	_verifier(ombre._trop_pres_d_une_jaune(coup) and ombre._trop_pres_d_une_jaune(ombre.sorts[0].merged({"annonce_s": coup["annonce_s"]}, true)),
+		"aucun de ses coups ne tombe avec une griffe")
+	_sorcier._interrompre_l_attaque()
+	_oublier()
+
+
+# Elle sort du rouge comme nous ; dans le vide, elle paie et remonte.
+func _tester_ton_ombre_au_bord() -> void:
+	await _dresser(0)
+	var magie: Node3D = _sorcier.magies["ombre"]
+	magie.lancer_le_grand()
+	var ombre: CharacterBody3D = magie.ombres[0]
+	await _secondes(2.0)
+	_sorcier._annoncer("lances")
+	var plan: RefCounted = _sorcier.zone_annoncee()
+	ombre.global_position = _joueur.global_position + Vector3(0.0, 0.1, -1.0)
+	var dedans: bool = plan.emporte(ombre.global_position)
+	await _secondes(2.4)
+	_verifier(dedans and not plan.emporte(ombre.global_position), "elle sort d'une zone annoncée")
+	await _secondes(0.4)
+	_verifier(ombre.personnage.obtenir_pv() == ombre.pv_max, "et ne tombe pas")
+	ombre.global_position = HAUT + Vector3(0.0, -6.0, 0.0)
+	await _images(3)
+	_verifier(ombre.pv_max - ombre.personnage.obtenir_pv() == ceili(ombre.pv_max * 0.25) and ombre.global_position.y > HAUT.y - 0.5,
+		"tombée, elle perd un quart de sa vie et revient au bord")
+
+
+func _plat_entre(a: Node3D, b: Node3D) -> float:
+	return ((a.global_position - b.global_position) * Vector3(1, 0, 1)).length()
 
 
 func _tester_le_vide() -> void:
@@ -759,20 +826,19 @@ func _tester_la_chute() -> void:
 ## Tombé une fois faute de dalle, il court lui aussi vers le violet, un moment.
 func _tester_l_ombre_a_la_bascule() -> void:
 	print("\n-- La bascule : ton ombre --")
-	# Elle reste sur l'autre dalle, puis passe à son tour.
+	# Elle est emportée avec nous, et retombe avec nous.
 	await _dresser(1)
 	var terrain: Node3D = _sorcier.terrain
 	_sorcier.global_position = _place(true)
 	_poser(_place(true) - HAUT + Vector3(0.0, 0.0, 1.0))
 	await _images(5)
 	_sorcier.magies["ombre"].lancer_le_grand()
+	var ombre: CharacterBody3D = _sorcier.magies["ombre"].ombres[0]
 	_sorcier._avant_bascule = 4.0
-	await _secondes(6.9)  # le temps de tomber
-	var ombre: Node3D = _sorcier.magies["ombre"].ton_ombre
-	_verifier(terrain.fois == 1 and ombre != null and ombre.est_la() and not ombre.sur_la_dalle_de(_joueur), "à la bascule, ton ombre reste sur l'autre dalle")
-	await _secondes(3.2)  # le même retard que toujours, puis sa propre chute
-	_verifier(ombre.sur_la_dalle_de(_joueur) and ombre._copie.global_basis.y.y > 0.9, "puis elle passe aussi, debout (elle à %.1f m, lui à %.1f m, %s)"
-		% [ombre._copie.global_position.y - HAUT.y, _joueur.global_position.y - HAUT.y, _erreurs])
+	await _secondes(8.5)  # le temps de tomber
+	_verifier(terrain.fois == 1 and is_instance_valid(ombre) and ombre in _sorcier.magies["ombre"].ombres, "à la bascule, ton ombre reste en vie")
+	_verifier(ombre.global_position.y > HAUT.y - 0.5 and terrain.porte(ombre.global_position), "elle est sur la même dalle que le joueur, debout (%.1f m)"
+		% (ombre.global_position.y - HAUT.y))
 
 
 func _tester_le_neant() -> void:
@@ -1032,7 +1098,8 @@ func _tester_le_sceau() -> void:
 	_parer()
 	await _secondes(0.6)
 	_verifier(_sorcier._scelles.has("ombre") and not _sorcier._scelles.has("neant"), "paré : il perd la magie d'avant %s" % [_sorcier._scelles])
-	_verifier(_sorcier.magies["ombre"].ton_ombre == null and _attaques_possibles().all(func(nom: String) -> bool: return _sorcier._magie_de[nom] != "ombre"), "ton ombre disparaît, plus de lances")
+	_verifier(_sorcier.magies["ombre"].ombres.size() == 1 and _sorcier.magies["ombre"].ombres[0]._figee()
+		and _attaques_possibles().all(func(nom: String) -> bool: return _sorcier._magie_de[nom] != "ombre"), "ton ombre se fige, plus de lances")
 	_sorcier.sceller("vide")
 	_sorcier._avant_bascule = 2.6
 	await _secondes(1.0)
@@ -1150,7 +1217,7 @@ func _tester_la_coupure() -> void:
 	await _secondes(1.0)
 	_sorcier.incanter()
 	await _images(3)
-	_verifier(_sorcier.magies["ombre"].ton_ombre == null and _sorcier.magies["ombre"].get_child_count() == 0, "ni attaque, ni ombre")
+	_verifier(_sorcier.magies["ombre"].ombres.is_empty() and _sorcier.magies["ombre"].get_child_count() == 0, "ni attaque, ni ombre")
 	_verifier(_sorcier.global_position.distance_to(HAUT) < 0.1, "il est revenu au milieu")
 	await _secondes(3.0)
 	_verifier(_erreurs.is_empty(), "rien ne touche plus")
@@ -1286,7 +1353,7 @@ func _tester_le_rythme() -> void:
 			pendant_la_lueur += int(sorte != "" and eclaire)
 			if eclaire and not eclairait:
 				lueurs.append(i / 60.0)
-			if _sorcier.magies["ombre"].ton_ombre != null:
+			if not _sorcier.magies["ombre"].ombres.is_empty():
 				grands["ombre"] = true
 			if _sorcier.magies["neant"].l_occupe():
 				grands["neant"] = true

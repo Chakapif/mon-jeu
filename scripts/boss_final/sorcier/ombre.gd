@@ -1,15 +1,17 @@
 extends "res://scripts/boss_final/sorcier/magie.gd"
 ## =============================================================================
-## ombre.gd — La magie de l'ombre : il te copie
+## ombre.gd — La magie de l'ombre : elle te copie
 ## =============================================================================
 ## Rouges : les LANCES sortent du sol en lignes, devant lui ; la CROIX sort sous toi,
 ## puis en diagonale là où tu viens d'aller ; le CERCLE, une vague de roche, se referme sur
 ## toi, à sauter. Jaunes : la GRIFFE te suit et se referme, à parer ; les DEUX GRIFFES, avec
-## le même bouclier tenu jusqu'à la seconde. Grand sort, TON OMBRE : ton_ombre.gd.
+## le même bouclier tenu jusqu'à la seconde. Grand sort, TON OMBRE (ton_ombre.gd) : elle se bat
+## comme toi et reste jusqu'à ce que tu la tues ; plusieurs peuvent être là.
 
 const TonOmbre := preload("res://scripts/boss_final/sorcier/ton_ombre.gd")
 
-var ton_ombre: TonOmbre
+var ombres: Array[TonOmbre] = []  ## celles qui sont en vie, la plus ancienne d'abord
+var _nees := 0
 
 var _lignes: Array = []    # celles des lances : [d'où elle part, son sens, sa longueur]
 var _de_travers := false   # la croix est tournée d'un huitième de tour
@@ -30,15 +32,16 @@ func interrompre() -> void:
 	_griffes.clear()
 
 
-func couper() -> void:
-	super()
-	_retirer_ton_ombre()
+## Le duel commence ou finit : elles partent toutes. Rien d'autre que la mort ne les retire.
+func renvoyer_les_ombres() -> void:
+	for ombre in ombres:
+		ombre.queue_free()
+	ombres.clear()
 
 
-func _retirer_ton_ombre() -> void:
-	if ton_ombre != null:
-		ton_ombre.queue_free()
-		ton_ombre = null
+func apres_la_bascule() -> void:
+	for ombre in ombres:
+		ombre.apres_la_bascule()
 
 
 # --- Rouge : les lances ---------------------------------------------------------
@@ -205,13 +208,21 @@ func _abattre_une_griffe(fiche: Dictionary) -> void:
 
 # --- Grand sort : ton ombre --------------------------------------------------------
 
+# Elle se détache derrière le joueur. Trop d'ombres déjà : il choisit autre chose.
 func lancer_le_grand() -> bool:
 	var joueur := cible()
-	if joueur == null:
+	var fiche: Dictionary = reglages["ton_ombre"]
+	if joueur == null or ombres.size() >= int(fiche["au_plus"]):
 		return false
-	_retirer_ton_ombre()
-	ton_ombre = TonOmbre.new(self, joueur, reglages["ton_ombre"])
-	ton_ombre.finie.connect(_retirer_ton_ombre)
-	sorcier.terrain.add_child(ton_ombre)
+	var derriere: Vector3 = joueur.global_position - joueur.devant() * float(fiche["naissance_m"])
+	var place: Vector3 = sorcier.terrain.place_a_portee(derriere, joueur.global_position, true)
+	if place == Vector3.INF:
+		return false
+	_nees += 1
+	var ombre := TonOmbre.de(self, joueur, fiche, _nees)
+	ombre.position = sorcier.terrain.to_local(place + Vector3.UP * 0.1)
+	sorcier.terrain.add_child(ombre)
+	ombres.append(ombre)
+	ombre.mort.connect(func() -> void: ombres.erase(ombre))
 	sorcier.jouer("sort")
 	return true

@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## Il n'utilise que les touches, les sorts et la caméra, et ne lit que ce qu'un joueur
 ## voit ou entend : la zone rouge, la couleur jaune, la lueur violette, le gong.
-## Il se bat à distance (arc), court hors du rouge, pare le jaune au dernier moment.
+## Il se bat à distance (arc), court hors du rouge, pare le jaune au dernier moment. Son
+## ombre d'abord, dès qu'elle est à sa portée : elle ne part que morte.
 ##
 ## Pour savoir si le combat est assez dur, le rendre maladroit : il voit chaque danger en
 ## retard, et rate un geste de temps en temps. Il doit alors perdre le plus souvent.
@@ -35,6 +36,7 @@ const DASH_S := 0.32        # et il dashe à ce moment avant de toucher le sol, 
 const DASH_M := 6.0
 const SAUT_S := 0.35        # il saute à ce moment avant que le cercle de lances n'arrive
 const BONNE_DISTANCE := 12.0
+const OMBRE_M := 16.0       # plus loin, il laisse son ombre venir
 const VUE_RAD_S := 2.5
 const DEMI_TOUR_RAD_S := 14.0
 const DEVANT_LE_COFFRE_S := 1.5  # il le regarde avant de l'ouvrir
@@ -160,16 +162,17 @@ func _se_battre(delta: float) -> void:
 	if avant_geste <= 0.0 and sorcier._attaque == "cercle" and _joueur.is_on_floor():
 		_sauter()
 	var libre := minf(avant_parade - PARADE_S, avant_geste)
-	_designer(sorcier)
+	var cible := _a_frapper(sorcier)
+	_designer(cible)
 	var dangers := _dangers()
 	var delai := _delai(_joueur.global_position, dangers)
 	var loin: float = _plat(sorcier.global_position - _joueur.global_position).length() > BONNE_DISTANCE + 8.0
 	if delai == INF and not loin and _atterrissage == Vector3.INF:
 		if se_place and _aller_se_placer(sorcier, delta):
-			_attaquer(sorcier, 0.0)
+			_attaquer(cible, 0.0)
 			return
 		_arreter()
-		_attaquer(sorcier, libre)
+		_attaquer(cible, libre)
 		return
 	_offrande = Vector3.INF
 	_avant_choix -= delta
@@ -186,13 +189,25 @@ func _se_battre(delta: float) -> void:
 	# Encore le temps de finir, ou de lancer, un sort avant de courir.
 	if delai - trajet > _reste_d_incantation():
 		_arreter(false)
-		_attaquer(sorcier, minf(delai - trajet, libre))
+		_attaquer(cible, minf(delai - trajet, libre))
 		if _combat.incante():
 			return
 	_aller(_but)
 	if delai < trajet - REFLEXE_S and _chemin_libre(_joueur.global_position, _joueur.global_position + _joueur.devant() * 7.0):
 		_combat.lancer("dash")
-	_attaquer(sorcier, 0.0)
+	_attaquer(cible, 0.0)
+
+
+# L'ombre la plus proche ; mais le Sorcier à terre passe avant tout.
+func _a_frapper(sorcier: Node3D) -> Node3D:
+	var choisie := sorcier
+	var loin := OMBRE_M
+	for ombre: Node3D in sorcier.magies["ombre"].ombres if sorcier.moment == sorcier.Moment.COMBAT else []:
+		var ecart := _plat(ombre.global_position - _joueur.global_position).length()
+		if ecart < loin and not ombre.bouclier_leve():
+			loin = ecart
+			choisie = ombre
+	return choisie
 
 
 # Il tombe d'une bascule : il se dirige vers du sol libre, et dashe juste avant de toucher.
@@ -382,6 +397,9 @@ func _avant_le_jaune() -> float:
 		if element in sorcier.reglages["rythme"]["fantomes_jaunes"] and not fantome is FantomeSimple \
 				and fantome.en_attaque() and fantome._attente > 0.0 and _reagit("%s %d" % [element, _final.fantomes._rang]):
 			avant = minf(avant, fantome._attente)
+	for ombre: Node3D in sorcier.magies["ombre"].ombres:
+		if ombre._annonce != null and ombre._impact_dans > 0.0 and _reagit("ombre %d %d" % [ombre.fantome["id"], ombre.coups_dores]):
+			avant = minf(avant, ombre._impact_dans)
 	return avant
 
 
@@ -416,9 +434,6 @@ func _dangers() -> Array:
 				liste.append([_aspire_dans_un_trou.bind(sorcier.magies["vide"]._centre, fiche), 0.0])
 	if terrain.eclaire() and _reagit("bascule %d" % terrain.fois):
 		liste.append([_sans_dalle_au_dessus, sorcier._avant_bascule])
-	var ton_ombre: Node3D = sorcier.magies["ombre"].ton_ombre
-	if ton_ombre != null and ton_ombre.est_la() and ton_ombre.sur_la_dalle_de(_joueur):
-		liste.append([_dans_le_rond.bind(ton_ombre._copie.global_position, 3.0), 0.0])
 	for element: String in _final.fantomes.elements():
 		var fantome: Fantome = _final.fantomes.de(element)
 		if fantome is FantomeSimple and fantome._repere != null:
@@ -531,7 +546,7 @@ func _surpris_en_route(ici: Vector3, point: Vector3, danger: Array) -> bool:
 
 # [param temps] : ce qu'il a devant lui ; 0 : seulement les sorts lancés en courant.
 func _attaquer(cible: Node3D, temps: float) -> void:
-	if not cible.touchable or _combat.en_action() or _combat.incante() or _combat.bouclier_leve():
+	if not _touchable(cible) or _combat.en_action() or _combat.incante() or _combat.bouclier_leve():
 		return
 	var arme: String = _personnage().equipement.obtenir("arme")
 	var distance: float = _plat(cible.global_position - _joueur.global_position).length()
@@ -552,8 +567,13 @@ func _reste_d_incantation() -> float:
 
 func _designer(cible: Node3D) -> void:
 	var ciblage := _joueur.get_node("Ciblage")
-	if cible.touchable and ciblage.cible_actuelle() != cible:
+	if _touchable(cible) and ciblage.cible_actuelle() != cible:
 		ciblage.attaquer(cible)
+
+
+# Une ombre est un ennemi ordinaire : elle se touche toujours.
+func _touchable(cible: Node3D) -> bool:
+	return cible.get("touchable") != false
 
 
 # --- Entre deux duels ---------------------------------------------------------------

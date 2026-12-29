@@ -139,6 +139,7 @@ func reglages_du_geste(nom: String) -> Dictionary:
 func se_battre() -> void:
 	super()
 	_relever()
+	magies["ombre"].renvoyer_les_ombres()
 	var fantomes := _fantomes()
 	if fantomes != null:
 		fantomes.permis = _fantome_permis
@@ -156,6 +157,7 @@ func se_battre() -> void:
 
 func _cesser() -> void:
 	_relever()
+	magies["ombre"].renvoyer_les_ombres()
 	_scelles.clear()
 	terrain.eteindre()
 	terrain.finir_le_tour()
@@ -565,6 +567,27 @@ func _jaune_permise() -> bool:
 			return not fantome.en_attaque() and fantome.get_parent().avant_son_tour(fantome.element) >= ecart)
 
 
+# --- Ce que ton ombre lit de lui (ton_ombre.gd) ------------------------------------
+
+## Le sol que l'attaque annoncée va emporter, ou null.
+func zone_annoncee() -> Terrain.Effondrement:
+	return magies[_magie_en_cours].plan_annonce() if _sorte == "rouge" else null
+
+
+## Secondes avant son prochain coup à parer. INF : aucun n'est annoncé.
+func pare_dans() -> float:
+	return _reste if _sorte == "jaune" else INF
+
+
+func jaune_permise() -> bool:
+	return _jaune_permise()
+
+
+## Un coup à parer tombera dans [param secondes] : ses propres jaunes l'attendent.
+func retenir_les_jaunes(secondes: float) -> void:
+	_depuis_jaune = -secondes
+
+
 func _fantomes_jaunes() -> Array:
 	var fantomes := _fantomes()
 	if fantomes == null:
@@ -652,6 +675,11 @@ func _lancer_un_grand() -> bool:
 			noter("grand sort : %s" % nom)
 			return true
 	return false
+
+
+## Vrai tant qu'un sceau paré lui retire cette magie.
+func a_perdu(nom: String) -> bool:
+	return _scelles.has(nom)
 
 
 ## Un sceau paré : [param nom] lui est retirée 10 s.
@@ -808,13 +836,14 @@ func _suivre_la_bascule() -> void:
 		sonner("bascule", global_position)
 		var emportes: Array = joueurs.filter(OutilsJoueur.vivant)
 		var regard: Vector3 = -emportes[0].camera_rig.global_basis.z
-		terrain.basculer(emportes + [self], regard)
+		terrain.basculer(emportes + magies["ombre"].ombres + [self], regard)
 
 
 func _apres_la_bascule() -> void:
 	if not se_bat or moment != Moment.COMBAT:
 		return
 	noter("bascule %d" % terrain.fois)
+	magies["ombre"].apres_la_bascule()
 	_entrer_sur_la_dalle()
 	sol_parti("bascule")
 	moment = Moment.RETOMBE
