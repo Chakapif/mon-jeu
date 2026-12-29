@@ -30,7 +30,7 @@
 	"ranime_m": 4.5,
 	"coup_coute_s": 6.0,
 	"contre_m": 3.2,
-	"prend_s": 1.6,
+	"prend_s": 7.0,
 	"_prend_s": "Torche contre le bois. Un coup reçu, et tout est à refaire.",
 	"etouffe_apres_s": 50.0,
 	"_etouffe_apres_s": "Un garde laissé derrière étouffe son feu. Il faiblit les « faiblit_s » dernières secondes.",
