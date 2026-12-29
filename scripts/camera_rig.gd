@@ -85,7 +85,7 @@ var vue_libre := false:
 var curseur_cache := false
 ## Où remettre le curseur ensuite (coordonnées du viewport).
 var position_curseur := Vector2.ZERO
-## Ce que le vol (vol_plane.gd) et le Géant (ultimes.gd) ajoutent au bras : la
+## Ce que le vol (vol_plane.gd), le Géant (ultimes.gd) et s_ecarter ajoutent au bras : la
 ## molette règle le zoom choisi, sans compter ce recul. Chacun y ajoute le sien et ne
 ## retire que lui.
 var recul_ajoute := 0.0
@@ -97,6 +97,8 @@ var _capturee := false   # le système a bien capturé la souris (pas sans fenê
 var _serree := 0.0       # 0 : de la place derrière le héros ; 1 : dos au mur
 var _retenue := INF      # longueur du bras à ne pas dépasser (m)
 var _montee_notee := false
+var _ecart := Vector2.ZERO  # ce que s_ecarter a ajouté : au bras (m), au regard (degrés)
+var _glisse: Tween
 
 func _ready() -> void:
 	# Au démarrage, la souris est visible et non capturée.
@@ -250,6 +252,25 @@ func tourner(yaw: float, pitch: float, avec_le_heros: bool) -> void:
 	)
 	if avec_le_heros:
 		_joueur.tourner(yaw)
+
+## Contre un monstre immense : le bras s'allonge jusqu'à [param longueur] m, et la vue se
+## lève de [param regard_deg]. En douceur, en [param duree] s ; (0, 0) : elle revient. La
+## molette et l'angle choisis par la personne ne bougent pas, et le bras voit les murs.
+func s_ecarter(longueur: float, regard_deg: float, duree: float) -> void:
+	if not is_inside_tree():
+		return
+	var but := Vector2(maxf(longueur - spring_arm.spring_length + recul_ajoute, 0.0), regard_deg)
+	if _glisse != null:
+		_glisse.kill()
+	_glisse = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_glisse.tween_method(_prendre_l_ecart, _ecart, but, duree).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+# Seul ce qui change est ajouté : le vol et le Géant règlent le même bras.
+func _prendre_l_ecart(ecart: Vector2) -> void:
+	spring_arm.spring_length += ecart.x - _ecart.x
+	recul_ajoute += ecart.x - _ecart.x
+	_camera.rotation.x = deg_to_rad(ecart.y)
+	_ecart = ecart
 
 ## Le héros prend la direction de la caméra. Le chevalier s'y tourne en douceur.
 func aligner_le_heros() -> void:

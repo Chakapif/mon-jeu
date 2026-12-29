@@ -592,7 +592,7 @@ compte depuis le plus haut des deux points du tronçon : elle est donc un minimu
 sans arbre ni rocher. À 0, elle garde sa taille d'origine (14 m). 22 m sur la seule Jeanzantest.
 
 Système `dragon_sur_l_ile` (la seule Jeanzantest) : le dragon vert se pose sur cette île au
-lieu de se combattre en vol. Durées, forme à frapper et couleurs : `dragon_ile.json`. Vie : `dragon_ile`,
+lieu de se combattre en vol. Durées, forme à frapper, couleurs et recul de la caméra : `dragon_ile.json`. Vie : `dragon_ile`,
 dans `combat_final` d'`assauts.json`.
 
 ## Contrôles des ennemis (système `controles`)

@@ -724,6 +724,8 @@ func finir_la_chute() -> void:
 func _s_ecraser() -> void:
 	situation = Situation.CADAVRE
 	_temps = 0.0
+	if ile != null:
+		ile.ecarter_la_camera(false)
 	_dragon.set_process(false)
 	_lecteur().pause()
 	_ancre.global_position = _sol_chute

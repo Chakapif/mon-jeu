@@ -1,7 +1,8 @@
 {
-	"_lisez_moi": "Le dragon vert posé sur la dernière île (système dragon_sur_l_ile, Jeanzantest). PROVISOIRE : à régler en jouant. Sa vie : « dragon_ile » dans assauts.json. 'corps' : ce qui se frappe, un long corps couché dans le sens de sa tête, mesuré depuis son milieu. 'couleurs' : le corps (DarkGreen) et les ailes (Green), en vol comme au sol ; 'lueur' : la part de sa couleur qu'il garde à l'ombre.",
+	"_lisez_moi": "Le dragon vert posé sur la dernière île (système dragon_sur_l_ile, Jeanzantest). PROVISOIRE : à régler en jouant. Sa vie : « dragon_ile » dans assauts.json. 'corps' : ce qui se frappe, un long corps couché dans le sens de sa tête, mesuré depuis son milieu. 'couleurs' : le corps (DarkGreen) et les ailes (Green), en vol comme au sol ; 'lueur' : la part de sa couleur qu'il garde à l'ombre. 'camera', pendant ce combat : la longueur du bras, de combien la vue se lève, et en combien de temps.",
 	"couleurs": {"DarkGreen": "#1c6b2c", "Green": "#6cc24a"},
 	"lueur": 0.15,
+	"camera": {"longueur_m": 14.0, "regard_deg": 11.0, "duree_s": 1.5},
 	"arrivee_s": 3.0,
 	"descente_m": 12.0,
 	"corps": {"avant_m": 6.0, "arriere_m": -10.0, "rayon_m": 2.0, "hauteur_m": 4.0}

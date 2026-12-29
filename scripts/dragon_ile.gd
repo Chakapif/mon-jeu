@@ -24,6 +24,7 @@ var _attaques: Node
 var _joueur: CharacterBody3D
 var _temps := 0.0
 var _campe := false
+var _camera_loin := false
 var _depart := Transform3D.IDENTITY
 var _arrivee := Transform3D.IDENTITY
 
@@ -38,6 +39,7 @@ func _init(dragon: Path3D, attaques: Node) -> void:
 ## Appelé à chaque image par dragon_combat.gd, tant que le dragon vit.
 func avancer(joueur: CharacterBody3D, delta: float) -> void:
 	_joueur = joueur
+	ecarter_la_camera(etat != Etat.EN_VOL and sur_l_ile(_joueur.global_position))
 	match etat:
 		Etat.EN_VOL:
 			if attendu and _joueur.is_on_floor() and sur_l_ile(_joueur.global_position, AU_BORD):
@@ -74,6 +76,20 @@ func sol() -> Vector3:
 func cap() -> float:
 	var avant: Vector3 = _dragon.corps().global_basis.z
 	return atan2(avant.x, avant.z)
+
+
+## Il est trop grand pour la vue habituelle : elle recule tant qu'on se bat sur l'île.
+func ecarter_la_camera(oui: bool) -> void:
+	if oui == _camera_loin or not is_instance_valid(_joueur):
+		return
+	_camera_loin = oui
+	var fiche: Dictionary = reglages["camera"]
+	_joueur.camera_rig.s_ecarter(fiche["longueur_m"] if oui else 0.0, fiche["regard_deg"] if oui else 0.0, fiche["duree_s"])
+
+
+# Le combat est remplacé par un neuf, ou la carte se ferme.
+func _exit_tree() -> void:
+	ecarter_la_camera(false)
 
 
 func _iles() -> Node3D:

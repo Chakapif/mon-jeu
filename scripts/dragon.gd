@@ -26,6 +26,8 @@ const MODELES := {
 		"meurt": "meurt",       ## campé, il s'effondre
 		"envergure": 14.6,      ## à l'échelle 1
 		"centre": 2.5,          ## hauteur du milieu du corps : c'est lui qui suit le cercle
+		"museau": ["Head.005", 0.0159],   ## l'os, et où est sa pointe au bout de lui
+		"menton": ["Jaw.002", 0.0151],
 		"orientation_deg": 0.0, ## tour à ajouter pour que la tête regarde vers +Z
 	},
 }
@@ -194,6 +196,13 @@ func _appliquer_pose() -> void:
 ## Milieu du corps.
 func corps() -> Node3D:
 	return _penche
+
+
+## Où est le bout de son « museau » ou de son « menton », dans le monde.
+func pointe(nom: String) -> Vector3:
+	var squelette: Skeleton3D = _penche.find_children("*", "Skeleton3D", true, false)[0]
+	var os: Transform3D = squelette.get_bone_global_pose(squelette.find_bone(_fiche[nom][0]))
+	return squelette.global_transform * os * Vector3(0.0, _fiche[nom][1], 0.0)
 
 
 ## Ailes tendues, pour le piqué.
