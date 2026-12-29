@@ -402,16 +402,16 @@ Une fiche par grand sujet, avec ses variantes dans un tableau. Tout est proposé
 | Métiers | L'idée | Complète |
 |---|---|---|
 | **L'équarrisseur et le forgeron** | la façon d'achever un ennemi décide de l'os qu'il laisse (brûlé, foudroyé, tué étourdi, boss) ; à l'enclume, ces os font gagner une couleur à la pièce qu'on porte | [4](#4-que-faire-du-bois-), [7](#7-la-forge) |
-| **Le prospecteur et le bûcheron d'orage** | faire éclater un filon pour le double, au risque de l'explosion ; un arbre frappé par sa propre foudre donne un bois spécial | [4](#4-que-faire-du-bois-), [18](#18-la-pluie-détoiles), [25](#25-le-décor-comme-arme) |
+| **Le prospecteur et le graveur de runes** | frapper la lueur qui court dans la roche, puis faire éclater le filon pour le double, au risque de l'explosion ; le cristal sert à graver une rune sur un geste du héros (dash, parade, saut), à refaire de mémoire | [4](#4-que-faire-du-bois-), [18](#18-la-pluie-détoiles), [25](#25-le-décor-comme-arme) |
 | **L'herboriste et l'alchimiste** | les plantes poussent là où il s'est passé quelque chose (feu, morts, foudre) ; une fiole se fabrique une fois, puis se remplit au feu | [11](#11-la-taverne) |
-| **Le passeur d'essences et le graveur de runes** | parer un coup avec une fiole en main capture son élément ; la rune se grave sur un geste du héros (esquive, parade, saut) | [22](#22-la-parade-parfaite) |
+| **Le passeur d'essences et le bûcheron d'orage** | parer un coup avec une fiole en main capture son élément ; un arbre frappé par sa propre foudre donne un bois spécial | [22](#22-la-parade-parfaite) |
 | **Le doubleur et le charpentier de guerre** | une doublure de cape contre un seul adversaire ; pieux, palissade et baliste avant une vague | [30](#30-construire-une-maison) |
 
 - **On réutilise** : le sac, les cinq raretés, le bois, la pierre, les outils de cinq qualités.
 - **À construire** : les gestes de récolte et de fabrication, la liste des matières, l'enclume.
 - **Par quoi commencer** : l'équarrisseur et le forgeron.
 - **À trancher** : ce qu'un artisan sait reste-t-il après la mort ? Tous les métiers pour tout le monde, ou deux au choix ?
-- **État** : en essai sur la carte d'essai (l'équarrisseur et le forgeron, [#611](https://github.com/Chakapif/mon-jeu/pull/611)) ; les autres restent proposés
+- **État** : en essai sur la carte d'essai (l'équarrisseur et le forgeron, [#611](https://github.com/Chakapif/mon-jeu/pull/611) ; le prospecteur et le graveur de runes, NUMERO) ; les autres restent proposés
 
 ## 36. Le grand siège : une nuit à tenir
 

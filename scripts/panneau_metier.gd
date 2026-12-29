@@ -2,7 +2,7 @@ extends PanelContainer
 ## =============================================================================
 ## panneau_metier.gd — Le petit panneau d'un geste d'adresse
 ## =============================================================================
-## La base de panneau_coupe.gd et panneau_chauffe.gd : un cadre au-dessus de la barre
+## La base des panneaux de geste (panneau_coupe.gd, panneau_chauffe.gd...) : un cadre au-dessus de la barre
 ## de sorts, une consigne, le dessin, et une marque par essai. Il ne décide rien : il
 ## lit le geste à chaque image.
 ##
@@ -10,7 +10,7 @@ extends PanelContainer
 ## Tant que le thème du jeu ne l'a pas, l'aspect de repli est ici.
 
 const BAS := 190.0       # au-dessus de la barre de sorts
-const DESSIN := Vector2(470.0, 104.0)
+const DESSIN := Vector2(470.0, 104.0)  # sauf si « taille » en dit une autre
 const DITS := {"parfaite": "Parfait", "bonne": "Bien", "ratee": "Raté", "froide": "Trop froid", "brulee": "Brûlé"}
 const COULEURS := {
 	"parfaite": Color("#ffd98a"), "bonne": Color("#cfc3a4"),
@@ -22,6 +22,8 @@ const TITRE := Color("#e8c987")
 var geste: RefCounted
 var essais := 0
 var consigne := ""
+var taille := DESSIN
+var _ligne: Label
 var _dessin: Control
 var _mot: Label
 
@@ -57,13 +59,14 @@ func _ready() -> void:
 	var colonne := VBoxContainer.new()
 	colonne.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marge.add_child(colonne)
-	var ligne := Label.new()
-	ligne.text = consigne
-	ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	habiller(ligne, &"Rubrique")
-	colonne.add_child(ligne)
+	_ligne = Label.new()
+	_ligne.text = consigne
+	_ligne.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	habiller(_ligne, &"Rubrique")
+	colonne.add_child(_ligne)
 	_dessin = Control.new()
-	_dessin.custom_minimum_size = DESSIN
+	_dessin.custom_minimum_size = taille
+	_dessin.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_dessin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dessin.draw.connect(func() -> void:
 		_dessiner(_dessin)
@@ -71,7 +74,7 @@ func _ready() -> void:
 	colonne.add_child(_dessin)
 	_mot = Label.new()  # à droite des losanges
 	_mot.add_theme_font_size_override("font_size", 14)
-	_mot.position = Vector2(DESSIN.x / 2.0 + essais * 13.0 + 10.0, DESSIN.y - 18.0)
+	_mot.position = Vector2(taille.x / 2.0 + essais * 13.0 + 10.0, taille.y - 18.0)
 	_dessin.add_child(_mot)
 
 

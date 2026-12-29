@@ -35,6 +35,7 @@ Modification apportée : le carré noir de fond a été retiré (dessin blanc su
 | `objets/epee.svg` | [broadsword](https://game-icons.net/1x1/lorc/broadsword.html) | Lorc |
 | `objets/fiole.svg` | [round-bottom-flask](https://game-icons.net/1x1/lorc/round-bottom-flask.html) | Lorc |
 | `objets/gant.svg` | [gauntlet](https://game-icons.net/1x1/delapouite/gauntlet.html) | Delapouite |
+| `objets/cristal.svg` | [crystal-growth](https://game-icons.net/1x1/lorc/crystal-growth.html) | Lorc |
 | `objets/gemme.svg` | [emerald](https://game-icons.net/1x1/lorc/emerald.html) | Lorc |
 | `objets/grimoire.svg` | [spell-book](https://game-icons.net/1x1/delapouite/spell-book.html) | Delapouite |
 | `objets/hache.svg` | [battle-axe](https://game-icons.net/1x1/lorc/battle-axe.html) | Lorc |

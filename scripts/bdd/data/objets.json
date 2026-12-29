@@ -1055,5 +1055,22 @@
   "modele": "",
   "pile_max": 50,
   "systeme": "metiers"
+ },
+ {
+  "id": "cristal",
+  "nom": "Cristal",
+  "type": "materiau",
+  "emplacement": "",
+  "valeur": 150,
+  "poids": 0.4,
+  "rarete": "rare",
+  "degats": 0,
+  "armure": 0,
+  "description": "D'un filon ouvert à la pioche. Il garde la lueur de la roche : on y grave des runes.",
+  "tags": [],
+  "icone": "res://assets/icones/objets/cristal.svg",
+  "modele": "",
+  "pile_max": 50,
+  "systeme": "metiers"
  }
 ]

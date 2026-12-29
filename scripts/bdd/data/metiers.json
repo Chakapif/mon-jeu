@@ -1,5 +1,5 @@
 {
-	"_lisez_moi": "Les métiers (système « metiers », carte d'essai) : l'équarrisseur dépèce les corps, le forgeron retrempe ce qu'on porte. PROVISOIRE : tous les nombres sont à régler par le game designer. Les matières sont dans objets.json.",
+	"_lisez_moi": "Les métiers (système « metiers », carte d'essai) : l'équarrisseur dépèce les corps, le forgeron retrempe ce qu'on porte, le prospecteur ouvre les filons de cristal, le graveur pose une rune sur un geste du héros. PROVISOIRE : tous les nombres sont à régler par le game designer. Les matières sont dans objets.json.",
 	"equarrisseur": {
 		"_facons": "La dernière frappe décide de la matière. L'élément d'un sort vient de capacites.json ; « coups » : les autres (objets lancés, météorite). « etourdi » : tué par un autre coup alors qu'il était étourdi.",
 		"facons": {
@@ -55,5 +55,68 @@
 		"marteau": {"modele": "res://assets/metiers/marteau_forge.glb", "rotation_degres": [0, 90, 0], "taille": 2.0},
 		"_enclume": "place : où poser l'enclume (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe et ne pose rien.",
 		"enclume": {"decor": "Enclume", "place": [87.4, 23.4], "angle_degres": 20.0, "portee_m": 3.0}
+	},
+	"prospecteur": {
+		"matiere": "cristal",
+		"acquis": {"matiere": "pierre", "quantite": 1},
+		"par_coup": {"parfaite": 2, "bonne": 1, "ratee": 0},
+		"portee_m": 2.4,
+		"_distance_m": "Du héros à la surface de la roche.",
+		"distance_m": 0.85,
+		"revient_s": 240.0,
+		"_veine": "La lueur court dans la roche. bonne_m, parfaite_m : de la souris à la lueur, en mètres. temps_max_s : elle s'éteint, le coup est raté. saut_m : distance de la lueur suivante. face : part de la roche où elle peut aller. levier_s : garder le dernier clic ce temps-là fait éclater le filon.",
+		"veine": {"coups": 3, "vitesse_m_s": 0.42, "acceleration": 1.3, "bonne_m": 0.24, "parfaite_m": 0.09, "temps_max_s": 4.5, "saut_m": [0.45, 1.1], "face": [0.72, 0.74], "levier_s": 0.9, "pause_s": 0.75},
+		"_eclat": "multiplie : les cristaux, si le héros est sorti à temps. meche_s : le temps pour sortir. part_de_vie : ce que perd le héros resté dedans. degats : aux ennemis, au niveau du héros.",
+		"eclat": {"multiplie": 2, "meche_s": 1.3, "rayon_m": 4.5, "recul_m": 5.0, "part_de_vie": 0.3, "degats": 60},
+		"points_par_coup": {"parfaite": 2, "bonne": 1, "ratee": 0},
+		"_rangs": "entend_m : d'où il voit le signe d'un filon. rayon : multiplie celui de l'éclatement.",
+		"rangs": [
+			{"nom": "Apprenti", "points": 0, "entend_m": 9.0, "rayon": 1.0, "dit": "Il voit un filon de tout près."},
+			{"nom": "Compagnon", "points": 15, "entend_m": 45.0, "rayon": 1.0, "dit": "Il entend les filons à 45 mètres."},
+			{"nom": "Maître", "points": 45, "entend_m": 45.0, "rayon": 0.7, "dit": "Ses filons éclatent moins large."}
+		],
+		"animation": "Pickaxing",
+		"_animation": "Du clip : pose_levee_s, la pioche est en l'air ; elle touche delai_impact_s plus tard, à cette vitesse.",
+		"pose_levee_s": 1.5,
+		"vitesse_du_coup": 2.0,
+		"delai_impact_s": 0.25,
+		"pioche": {"modele": "res://assets/metiers/pioche_fer.glb", "rotation_degres": [0, 90, 0], "taille": 1.0},
+		"_filons": "Où les poser : x, z, angle. Seulement si le décor n'en a aucun (scenes/essais/filon.tscn, groupe « filons »).",
+		"filons": [[94.0, 52.0, 0.0], [60.0, 74.0, 60.0], [-24.0, 21.0, 130.0], [-34.0, -62.0, 200.0], [22.0, -86.0, 300.0], [-88.0, -36.0, 40.0]]
+	},
+	"graveur": {
+		"_traits": "Une rune : les points de l'élément, puis ceux du geste. 0 au centre, 1 à 8 autour, dans le sens des aiguilles, 1 en haut. Aucun trait ne doit passer sur un point qui n'est pas le suivant.",
+		"gestes": {
+			"dash": {"nom": "Dash", "traits": [0, 3], "quand": "elle part d'où tu dashes", "phrase": "Là d'où tu dashes,"},
+			"parade": {"nom": "Parade", "traits": [0, 1], "quand": "elle part quand ton bouclier arrête un coup", "phrase": "Quand ton bouclier arrête un coup,"},
+			"saut": {"nom": "Saut", "traits": [0, 5], "quand": "elle part où tu retombes", "phrase": "Là où tu retombes,"}
+		},
+		"saut_min_s": 0.35,
+		"_elements": "repos_s : entre deux départs. pure : multiplie le rayon (givre, terre) ou les dégâts (foudre) d'une rune tracée sans faute. part_de_la_foudre : des dégâts du sort Foudre du héros.",
+		"elements": {
+			"givre": {"nom": "Givre", "couleur": "#8fd8ff", "traits": [1, 4, 7, 2], "matieres": {"cristal": 6, "crane_intact": 2},
+				"repos_s": 7.0, "rayon_m": 2.6, "duree_s": 3.0, "reste_de_vitesse": 0.55, "ralenti_s": 2.5, "pure": 1.4,
+				"phrase": "le sol gèle trois secondes : qui y passe perd presque la moitié de sa vitesse.", "phrase_pure": "la plaque est plus large"},
+			"foudre": {"nom": "Foudre", "couleur": "#c9b8ff", "traits": [2, 7, 4, 6], "matieres": {"cristal": 6, "os_foudroye": 4},
+				"repos_s": 7.0, "rayon_m": 8.0, "part_de_la_foudre": 0.5, "pure": 1.5,
+				"phrase": "un éclair frappe l'ennemi le plus proche.", "phrase_pure": "l'éclair frappe plus fort"},
+			"terre": {"nom": "Terre", "couleur": "#e0b070", "traits": [8, 2, 5, 8], "matieres": {"cristal": 6, "pierre": 6},
+				"repos_s": 7.0, "rayon_m": 3.2, "recul_m": 3.0, "pure": 1.4,
+				"phrase": "le sol tremble et repousse les ennemis de trois mètres.", "phrase_pure": "la secousse porte plus loin"}
+		},
+		"_trace": "trait_s : le temps de chaque trait pendant la leçon. rayon_point : 1 est la distance du centre au tour. fautes_max : au-delà, la rune ne tient pas.",
+		"trace": {"trait_s": 0.4, "temps_max_s": 7.0, "rayon_point": 0.2, "fautes_max": 2, "pause_s": 0.8},
+		"part_perdue_si_rate": 0.5,
+		"points_par_note": {"parfaite": 2, "bonne": 1},
+		"rangs": [
+			{"nom": "Apprenti", "points": 0, "runes": 1, "dit": "Une rune à la fois."},
+			{"nom": "Compagnon", "points": 3, "runes": 2, "dit": "Deux runes à la fois."},
+			{"nom": "Maître", "points": 8, "runes": 3, "dit": "Une rune sur chaque geste."}
+		],
+		"animation": "Working_A",
+		"distance_m": 0.95,
+		"ciseau": {"modele": "res://assets/metiers/ciseau.glb", "rotation_degres": [0, 0, 0], "taille": 1.6},
+		"_pierre_a_graver": "place : où la poser (x, z), dans la cour du château. Si le décor a déjà un objet nommé « decor », le métier s'y installe.",
+		"pierre_a_graver": {"decor": "PierreAGraverDuDecor", "place": [83.6, 23.6], "angle_degres": 180.0, "portee_m": 3.0}
 	}
 }

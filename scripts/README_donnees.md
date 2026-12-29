@@ -1030,13 +1030,14 @@ train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
 décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
 minés ne sont pas sauvegardés (les pierres, si).
 
-## Les métiers (`metiers.gd`, `equarrisseur.gd`, `forgeron.gd`, `metiers.json`)
+## Les métiers (`metiers.gd`, `metiers.json`)
 
-Système `metiers`, sur la seule carte d'essai. `metier_adresse.gd` est la base des deux : rester
+Système `metiers`, sur la seule carte d'essai. `metier_adresse.gd` est leur base : rester
 en place, s'arrêter si on bouge ou si on est touché, garder le clic droit pour le geste. Le geste
-est un objet sans affichage (`geste_coupe.gd`, `geste_chauffe.gd`), un panneau le dessine.
+est un objet sans affichage (`geste_*.gd`), un panneau le dessine. L'enclume et la pierre à graver
+sont des postes (`poste_metier.gd`), leurs fenêtres viennent de `fenetre_metier.gd`.
 
-**Équarrisseur** — un corps se dépèce une fois, après la fouille.
+**Équarrisseur** (`equarrisseur.gd`) — un corps se dépèce une fois, après la fouille.
 
 | Clé | Sens |
 |---|---|
@@ -1046,11 +1047,29 @@ est un objet sans affichage (`geste_coupe.gd`, `geste_chauffe.gd`), un panneau l
 | `coupe` | `aller_s` (un passage de lame), `acceleration` par coupe, `demi_bonne` et `demi_parfaite` (part de l'os), `passages_max` |
 | `rangs` | `points` pour l'atteindre, `coupes`, `jointure` (élargit la jointure) |
 
-**Forgeron** — `recettes` : `de` et `vers` (raretés), `rang` demandé, `matieres`, `points` gagnés.
+**Forgeron** (`forgeron.gd`) — `recettes` : `de` et `vers` (raretés), `rang` demandé, `matieres`, `points` gagnés.
 Une recette de même couleur (`epique` → `epique`) ne sert qu'à remettre la pièce au niveau du
 héros. `chauffe` : `vitesses` (chaleur par seconde, une par coup), `bonne` et `parfaite` (chaleur de
 0 à 1). La clé de la pièce garde sa tendance et tout ce qui la suit. `enclume.decor` est le nom d'une
 enclume du décor ; si la carte n'en a pas, le jeu pose la sienne à `place`.
+
+**Prospecteur** (`prospecteur.gd`, `filon.gd`, `eclatement.gd`) — un filon est la scène
+`scenes/essais/filon.tscn`, à poser dans n'importe quelle carte. S'il n'y en a aucune, le jeu pose
+celles de `filons` (x, z, angle).
+
+| Clé | Sens |
+|---|---|
+| `par_coup`, `acquis` | cristaux par note ; ce qui est donné même si tout est raté |
+| `veine` | `vitesse_m_s` et `acceleration` de la lueur, `bonne_m` et `parfaite_m` (de la souris à la lueur), `temps_max_s`, `saut_m` (distance de la suivante), `levier_s` (clic gardé pour faire éclater) |
+| `eclat` | `multiplie` les cristaux si le héros est sorti, `meche_s`, `rayon_m`, `part_de_vie` perdue par le héros, `degats` aux ennemis |
+| `rangs` | `entend_m` (d'où il voit le signe d'un filon), `rayon` (multiplie celui de l'éclatement) |
+
+**Graveur** (`graveur.gd`, `runes.gd`) — une rune est un geste du héros et un élément. `traits` : les
+points de l'élément, puis ceux du geste (0 au centre, 1 à 8 autour, 1 en haut) ; `test_cristal.gd`
+refuse un trait qui passe sur un autre point. `trace` : durée de la leçon, temps, `rayon_point`,
+`fautes_max`. `elements` : `matieres`, `repos_s`, et `pure`, qui multiplie le rayon ou les dégâts
+d'une rune sans faute. `rangs.runes` : combien à la fois ; au-delà, la plus ancienne s'efface. Les
+runes sont dans `Sauvegarde.compte["runes"]` avec leur manche : une nouvelle manche les oublie.
 
 Les points sont dans `Sauvegarde.compte["metiers"]` : la mort ne les efface pas. Les matières sont
 des objets de type `materiau`, que « Tout vendre » laisse dans le sac. Un corps à dépecer reste `corps_reste_s`.

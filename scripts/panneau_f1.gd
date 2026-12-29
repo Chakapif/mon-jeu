@@ -102,11 +102,13 @@ func _ready() -> void:
 		_bouton(maison, "Materiaux", "+%d bûches et pierres" % MATERIAUX, materiaux)
 		_bouton(maison, "ReprendreMaison", "Reprendre toute la maison", reprendre_la_maison)
 	if Catalogue.systeme_actif(Metiers.SYSTEME):
-		var metiers := _rangee("Métiers : dépecer et forger")
+		var metiers := _rangee("Métiers : dépecer, forger, prospecter, graver")
 		_bouton(metiers, "MatieresDeMetier", "+%d de chaque matière" % MATERIAUX, matieres_de_metier)
-		_bouton(metiers, "MaitreDesMetiers", "Maître des deux métiers", maitre_des_metiers)
+		_bouton(metiers, "MaitreDesMetiers", "Maître de tous les métiers", maitre_des_metiers)
 		_bouton(metiers, "OublierLesMetiers", "Redevenir apprenti", oublier_les_metiers)
 		_bouton(metiers, "AllerALEnclume", "Aller à l'enclume", aller_a_l_enclume)
+		_bouton(metiers, "AllerALaPierreAGraver", "Aller à la pierre à graver", aller_a_la_pierre)
+		_bouton(metiers, "AllerAUnFilon", "Aller à un filon", aller_a_un_filon)
 	var appels := _rangee("Appeler un squelette")
 	for id_pnj: String in squelettes():
 		_bouton(appels, "Appeler_" + id_pnj, Catalogue.obtenir_pnj(id_pnj)["nom"], appeler.bind(id_pnj))
@@ -302,13 +304,20 @@ func materiaux() -> void:
 		get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
 
 
-## De quoi forger, sans dépecer, couper ni miner.
+## De quoi forger et graver, sans rien récolter. Une pioche avec, s'il n'en a pas.
 func matieres_de_metier() -> void:
-	for recette: Dictionary in Metiers.reglages("forgeron")["recettes"]:
+	var recettes: Array = Metiers.reglages("forgeron")["recettes"] + Metiers.reglages("graveur")["elements"].values()
+	for recette: Dictionary in recettes:
 		for id: String in recette["matieres"]:
-			if _joueur.inventaire.compter(id) < MATERIAUX:
-				_joueur.inventaire.ajouter(id, MATERIAUX)
-				get_node("/root/Debug").noter_objet("reçu", id, MATERIAUX, "panneau F1")
+			_completer(id, MATERIAUX)
+	if Outils.meilleur(_joueur.inventaire, "pioche") == "":
+		_completer("pioche", 1)
+
+
+func _completer(id: String, nombre: int) -> void:
+	if _joueur.inventaire.compter(id) < nombre:
+		_joueur.inventaire.ajouter(id, nombre)
+		get_node("/root/Debug").noter_objet("reçu", id, nombre, "panneau F1")
 
 
 func maitre_des_metiers() -> void:
@@ -325,6 +334,24 @@ func aller_a_l_enclume() -> void:
 	var enclume := get_tree().current_scene.get_node_or_null("EnclumeDuForgeron") as Node3D
 	if enclume != null:
 		aller(Vector2(enclume.global_position.x, enclume.global_position.z - 2.0))
+
+
+func aller_a_la_pierre() -> void:
+	var pierre := get_tree().current_scene.get_node_or_null("PierreAGraver") as Node3D
+	if pierre != null:
+		aller(Vector2(pierre.global_position.x, pierre.global_position.z - 1.8))
+
+
+# Le plus proche encore entier : on en fait plusieurs de suite.
+func aller_a_un_filon() -> void:
+	var heros := get_tree().get_first_node_in_group("joueur") as Node3D
+	var proche: Node3D = null
+	for filon: Node3D in get_tree().get_nodes_in_group("filons"):
+		if filon.pret and (proche == null or filon.global_position.distance_to(heros.global_position)
+				< proche.global_position.distance_to(heros.global_position)):
+			proche = filon
+	if proche != null:
+		aller(Vector2(proche.global_position.x, proche.global_position.z + 2.8))
 
 
 func reprendre_la_maison() -> void:

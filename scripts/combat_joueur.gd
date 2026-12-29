@@ -79,6 +79,8 @@ signal capacite_refusee(capacite: Dictionary)
 signal mana_insuffisant(capacite: Dictionary)
 ## Un coup du joueur vient de toucher : épée, tir, sort ou attaque automatique.
 signal coup_porte(cible: Node3D, degats: int)
+## Son bouclier vient d'arrêter un coup.
+signal coup_pare
 
 const Coulisses := preload("res://scripts/coulisses.gd")
 const CoupDonne := preload("res://scripts/coup_donne.gd")
@@ -411,6 +413,7 @@ func bloque_le_coup() -> bool:
 	if sons != null:
 		sons.jouer("blocage", point)
 	get_node("/root/Debug").noter_parade()
+	coup_pare.emit()
 	return true
 
 

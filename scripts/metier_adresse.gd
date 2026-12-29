@@ -2,10 +2,10 @@ extends Node
 ## =============================================================================
 ## metier_adresse.gd — La base des métiers à geste d'adresse
 ## =============================================================================
-## Ce que partagent equarrisseur.gd et forgeron.gd : se mettre au travail, rester en
+## Ce que partagent les métiers (metiers.gd) : se mettre au travail, rester en
 ## place, s'arrêter si on bouge ou si on est touché, et prendre le clic droit tant que
 ## le geste dure. Le geste lui-même est un objet à part, sans affichage
-## (geste_coupe.gd, geste_chauffe.gd) ; un panneau le dessine.
+## (geste_coupe.gd, geste_chauffe.gd, geste_veine.gd, geste_trace.gd) ; un panneau le dessine.
 ##
 ## Dans le groupe des métiers de bucheron.gd : un héros n'en fait qu'un à la fois.
 
@@ -37,6 +37,7 @@ var _calque: CanvasLayer
 var _outil: Node3D
 var _depart := Vector3.ZERO
 var _pv := 0
+var _souris := Vector2.ZERO
 var _pas := Vector3.ZERO  # ce qu'il en reste à faire
 
 
@@ -139,6 +140,9 @@ func _derange() -> String:
 func _input(evenement: InputEvent) -> void:
 	if not au_travail():
 		return
+	if evenement is InputEventMouse:
+		_souris = evenement.position
+		_souris_bouge()
 	var clic := evenement as InputEventMouseButton
 	if clic != null and clic.button_index == MOUSE_BUTTON_RIGHT:
 		_clic_droit(clic.pressed)
@@ -149,15 +153,20 @@ func _clic_droit(_enfonce: bool) -> void:
 	pass
 
 
+# Un geste qui vise ou qui trace lit « _souris » (sa place à l'écran).
+func _souris_bouge() -> void:
+	pass
+
+
 # --- Le héros --------------------------------------------------------------------
 
-# [param vitesse] à 0 : il tient la première pose du clip.
-func _animer(vitesse := 1.0, fondu := 0.15) -> void:
+# [param vitesse] à 0 : il tient la pose du clip à la seconde [param depuis].
+func _animer(vitesse := 1.0, fondu := 0.15, depuis := 0.0) -> void:
 	var clip := "%s/%s" % [BIBLIOTHEQUE, reglages["animation"]]
 	if _lecteur == null or not _lecteur.has_animation(clip):
 		return
 	_lecteur.play(clip, fondu, vitesse)
-	_lecteur.seek(0.0)
+	_lecteur.seek(depuis)
 
 
 func _prendre_en_main(chevalier: Node3D, outil: Variant) -> void:

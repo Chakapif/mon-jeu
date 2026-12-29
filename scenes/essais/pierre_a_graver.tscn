@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/metiers/pierre_a_graver.glb" id="pierre"]
+
+[sub_resource type="BoxShape3D" id="Forme"]
+size = Vector3(0.95, 1.6, 0.46)
+
+[node name="PierreAGraver" type="Node3D"]
+
+[node name="Corps" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="Corps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("Forme")
+
+[node name="Modele" parent="Corps" instance=ExtResource("pierre")]

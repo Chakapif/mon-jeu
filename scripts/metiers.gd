@@ -2,9 +2,13 @@ extends RefCounted
 ## =============================================================================
 ## metiers.gd — Le savoir des métiers : réglages, points et rangs
 ## =============================================================================
-## Système « metiers » (data/systemes.json), réservé à la carte d'essai. Deux
-## métiers : l'équarrisseur dépèce les corps (equarrisseur.gd), le forgeron retrempe
-## ce qu'on porte (forgeron.gd). Tous les nombres : data/metiers.json.
+## Système « metiers » (data/systemes.json), réservé à la carte d'essai. Deux duos, l'un
+## récolte, l'autre fabrique :
+##   - l'équarrisseur dépèce les corps (equarrisseur.gd), le forgeron retrempe ce qu'on
+##     porte (forgeron.gd) ;
+##   - le prospecteur ouvre les filons de cristal (prospecteur.gd), le graveur pose une
+##     rune sur un geste du héros (graveur.gd, et runes.gd pour l'effet).
+## Tous les nombres : data/metiers.json.
 ##
 ## Le savoir reste après la mort : des points par métier, dans le « compte » de la
 ## sauvegarde. Un rang ouvre une possibilité (data/metiers.json, « rangs »).
@@ -16,7 +20,7 @@ extends RefCounted
 const SYSTEME := "metiers"
 const CHEMIN := "res://scripts/bdd/data/metiers.json"
 const COMPTE := "metiers"  # dans Sauvegarde.compte
-const NOMS := {"equarrisseur": "Équarrisseur", "forgeron": "Forgeron"}
+const NOMS := {"equarrisseur": "Équarrisseur", "forgeron": "Forgeron", "prospecteur": "Prospecteur", "graveur": "Graveur"}
 
 static var _reglages := {}
 
@@ -36,18 +40,22 @@ static func corps_fouille_s() -> float:
 	return float(reglages("equarrisseur")["corps_reste_s"] if actif() else Catalogue.reglages_butin()["duree_cadavre_fouille"])
 
 
-## Appelé par main.gd : les deux métiers et l'enclume, rien si le système est éteint.
+## Appelé par main.gd : les métiers et leurs postes, rien si le système est éteint.
 static func installer(monde: Node, joueur: CharacterBody3D, dialogue: Node, messages: Node) -> void:
 	if not actif():
 		return
-	var equarrisseur: Node = load("res://scripts/equarrisseur.gd").new()
-	var forgeron: Node = load("res://scripts/forgeron.gd").new()
-	for metier: Node in [equarrisseur, forgeron]:
-		monde.add_child(metier)
-		metier.configurer(joueur, dialogue, messages)
-	var enclume: Node3D = load("res://scripts/enclume.gd").new()
-	enclume.forgeron = forgeron
-	monde.add_child(enclume)
+	var tous := {}
+	for id: String in NOMS:
+		tous[id] = load("res://scripts/%s.gd" % id).new()
+		monde.add_child(tous[id])
+		tous[id].configurer(joueur, dialogue, messages)
+	for poste: Array in [["enclume", "forgeron"], ["pierre_a_graver", "graveur"]]:
+		var place: Node3D = load("res://scripts/%s.gd" % poste[0]).new()
+		place.metier = tous[poste[1]]
+		monde.add_child(place)
+	var runes: Node = load("res://scripts/runes.gd").new()
+	runes.configurer(joueur)
+	monde.add_child(runes)
 
 
 static func points(depuis: Node, metier: String) -> int:
