@@ -140,12 +140,16 @@ func _controler_ses_regles() -> void:
 		"chiffres_degats", "degats_recus", "degats_de_chute", "hors_carte", "controles", "heros_rodeur", "arbre_talents",
 		"meteorites", "chemins_ennemis", "elephants_guerre", "numeros_d_objets", "tours_du_dome", "camera_dos_au_mur",
 		"actions_essai", "potions_en_plus", "deux_qualites", "objets_a_lancer", "deplacements_fins",
-		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables"].filter(
+		"equipement_de_reference", "recompenses_des_vagues", "caracteristiques", "maitre_d_armes", "murs_cassables", "etoiles_rondes", "ombres_legeres"].filter(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s))
 	_verifier(allumes.is_empty() and Catalogue.systeme_actif("niveaux_perdus_a_la_mort")
 		and Catalogue.systeme_actif("equipement_perdu_a_la_mort"), "ce qu'elle garde éteint : butin à niveau, seize emplacements, règle des dégâts, foule qu'on traverse, attaque 1 en zone, piqué... %s" % [allumes])
 	_verifier(["ciel_spatial", "lumiere_spatiale", "matieres_sobres", "dome_magique"].all(
 		func(s: String) -> bool: return Catalogue.systeme_actif(s)), "l'ambiance spatiale et le dôme de la carte d'essai")
+	_verifier(current_scene.get_node("Essais/Ambiance").carte_des_ombres == 0, "ses ombres restent aussi fines qu'avant")
+	var ciel: ShaderMaterial = current_scene.get_node("WorldEnvironment").environment.sky.sky_material
+	_verifier(ciel.get_shader_parameter("etoiles").resource_path.ends_with("/etoiles.webp")
+		and ciel.get_shader_parameter("etoiles_rondes") != true, "son ciel garde ses étoiles d'avant")
 	var butin := Catalogue.reglages_butin()
 	_verifier(is_equal_approx(butin["reduction_par_point_armure"], 0.02) and butin["attente_potion_s"] == 0.0
 		and butin["categories"].map(func(c: Dictionary) -> String: return "%s %d" % [c["categorie"], c["poids"]])

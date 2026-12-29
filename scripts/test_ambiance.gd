@@ -125,6 +125,12 @@ func _controler_essai(carte: Node) -> void:
 		"le soleil dessiné est là d'où vient la lumière")
 	for nom in ["etoiles", "nebuleuse", "geante", "lune"]:
 		_verifier(ciel.get_shader_parameter(nom) is Texture2D, "image du ciel : %s" % nom)
+	_verifier(ciel.get_shader_parameter("etoiles_rondes") == true
+		and ciel.get_shader_parameter("etoiles").resource_path.ends_with("/voie_lactee.webp"), "étoiles rondes, sur une Voie lactée sans étoiles")
+	var cote := int(ambiance.reglages["ombres"]["carte_px"])
+	_verifier(ambiance.carte_des_ombres == cote and cote == nearest_po2(cote) and cote >= 2048,
+		"ombres du soleil dessinées sur %d pixels" % cote)
+	_verifier(soleil.directional_shadow_max_distance >= 70.0, "elles vont aussi loin qu'avant (%.0f m)" % soleil.directional_shadow_max_distance)
 	var env: Environment = carte.get_node("WorldEnvironment").environment
 	var portee := 0.0
 	for id in Catalogue.lister_capacites():

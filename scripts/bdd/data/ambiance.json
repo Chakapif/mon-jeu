@@ -27,6 +27,8 @@
 		"halo": { "intensite": 0.35, "seuil": 1.0, "diffusion": 0.0 },
 		"couleurs": { "luminosite": 1.0, "contraste": 1.04, "saturation": 0.85 }
 	},
+	"_ombres": "Système ombres_legeres, carte d'essai seulement. « carte_px » : le côté de l'image où le soleil dessine ses ombres, une puissance de deux (4096 ailleurs). Plus petit : bords un peu plus doux, moins de travail pour la carte graphique. La distance des ombres ne change pas.",
+	"ombres": { "carte_px": 2048 },
 	"matieres": {
 		"sol": {
 			"herbe": { "image": "res://assets/matieres/herbe.webp", "relief": "res://assets/matieres/herbe_relief.webp", "taille_m": 4.0, "teinte": [0.34, 0.45, 0.33] },

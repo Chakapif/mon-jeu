@@ -7,12 +7,15 @@ extends Node3D
 ## aux modèles, et remet tout en place quand la carte se ferme.
 ## Quatre parties, chacune éteinte par son système (F1 ou /systeme) :
 ##   ciel_spatial, lumiere_spatiale, matieres_sobres, dome_magique
+## « etoiles_rondes » s'ajoute au ciel et « ombres_legeres » au soleil, sur la carte d'essai
+## seulement.
 ## Toutes les valeurs sont dans bdd/data/ambiance.json.
 
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/ambiance.json"
 const CIEL := preload("res://scripts/ambiance_ciel.gdshader")
 const Matieres := preload("res://scripts/ambiance_matieres.gd")
 const Dome := preload("res://scripts/dome_magique.gd")
+const REGLAGE_DES_OMBRES := "rendering/lights_and_shadows/directional_shadow/"
 ## Le groupe appelé par les îles volantes qui arrivent.
 const GROUPE_ILES := &"pierre_des_iles"
 
@@ -21,6 +24,8 @@ const GROUPE_ILES := &"pierre_des_iles"
 @export var soleil: NodePath
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
+## Côté, en pixels, de l'image où le soleil dessine ses ombres ; 0 : celui de project.godot.
+var carte_des_ombres := 0
 var _matieres := Matieres.new()
 
 
@@ -30,6 +35,8 @@ func _ready() -> void:
 	monde.environment = monde.environment.duplicate()
 	if Catalogue.systeme_actif("lumiere_spatiale"):
 		_eclairer(monde.environment, reglages["lumiere"])
+	if Catalogue.systeme_actif("ombres_legeres"):
+		_dessiner_les_ombres(reglages["ombres"]["carte_px"])
 	if Catalogue.systeme_actif("ciel_spatial"):
 		_poser_le_ciel(monde.environment, reglages["ciel"])
 	if Catalogue.systeme_actif("matieres_sobres"):
@@ -47,6 +54,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_matieres.rendre()
+	if carte_des_ombres > 0:
+		_dessiner_les_ombres(ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "size"))
 
 
 ## Pose la pierre sur des îles. Elles le demandent en arrivant (iles_volantes.gd) : un
@@ -64,6 +73,13 @@ static func direction(azimut_deg: float, hauteur_deg: float) -> Vector3:
 
 static func couleur(valeurs: Array) -> Color:
 	return Color(valeurs[0], valeurs[1], valeurs[2])
+
+
+# Commun à toute la fenêtre : rendu à la carte suivante quand celle-ci se ferme.
+func _dessiner_les_ombres(cote: int) -> void:
+	carte_des_ombres = cote
+	RenderingServer.directional_shadow_atlas_set_size(cote,
+		ProjectSettings.get_setting_with_override(REGLAGE_DES_OMBRES + "16_bits"))
 
 
 func _eclairer(e: Environment, r: Dictionary) -> void:
@@ -116,6 +132,10 @@ static func creer_le_ciel(r: Dictionary, vers_soleil: Vector3, couleur_soleil: C
 	matiere.shader = CIEL
 	for nom: String in ["etoiles", "nebuleuse", "geante", "lune"]:
 		matiere.set_shader_parameter(nom, load(r["images"][nom]))
+	# Le ciel dessine les étoiles, sur une Voie lactée qui n'en a plus. Ailleurs, l'image d'avant.
+	if Catalogue.systeme_actif("etoiles_rondes"):
+		matiere.set_shader_parameter("etoiles", load(r["images"]["voie_lactee"]))
+		matiere.set_shader_parameter("etoiles_rondes", true)
 	var tour: Array = r["rotation_etoiles_deg"]
 	matiere.set_shader_parameter("rotation_etoiles", Basis.from_euler(
 			Vector3(deg_to_rad(tour[0]), deg_to_rad(tour[1]), deg_to_rad(tour[2]))))
