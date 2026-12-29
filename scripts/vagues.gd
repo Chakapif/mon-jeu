@@ -102,6 +102,14 @@ func ennemis_vivants() -> Array:
 	return _vivants.duplicate()
 
 
+## Un ennemi venu en pleine vague (necromanciens.gd) : elle l'attend pour finir, le
+## ramène s'il se perd et retire son corps, comme pour les siens.
+func accueillir(ennemi: Node3D) -> void:
+	ennemi.mort.connect(_sur_mort.bind(ennemi))
+	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
+	_vivants.append(ennemi)
+
+
 ## Lance la série à la vague [param depart] ; remplace une série en cours.
 func lancer(depart := 1) -> void:
 	_noter_l_abandon()

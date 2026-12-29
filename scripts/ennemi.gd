@@ -120,6 +120,7 @@ var rayon_corps := 0.0
 ## L'objet que porte le corps ({id, rarete, quantite}), {} s'il n'y a rien.
 var butin := {}
 var second_butin := {}  # trouvé après le premier, dans la même fouille
+var fouille := false    ## son corps a été vidé par le joueur
 ## Ce qui peut le tenir à la place de son comportement : contrôles subis
 ## (controles_ennemi.gd), gros coup (coup_annonce.gd). Vide le plus souvent.
 var gestes: Array[Node] = []
@@ -1056,6 +1057,7 @@ func prendre_butin() -> void:
 		_marquer_butin(0.9)
 		return
 	duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
+	fouille = true
 	butin_pris.emit()
 
 

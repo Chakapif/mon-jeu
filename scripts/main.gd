@@ -140,6 +140,8 @@ func _ready() -> void:
 	var hors_carte := HorsCarte.new()
 	hors_carte.name = "HorsCarte"
 	add_child(hors_carte)
+	if Catalogue.systeme_actif("necromancien"):  # après les vagues : il vient dans l'une d'elles
+		add_child(load("res://scripts/necromanciens.gd").new())
 	if Catalogue.systeme_actif("degats_de_chute"):
 		var degats_de_chute := DegatsDeChute.new()
 		degats_de_chute.name = "DegatsDeChute"
