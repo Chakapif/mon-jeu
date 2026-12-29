@@ -52,6 +52,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Squelettes en morceaux | jouable |
 | Effets des coups du héros | jouable |
 | Éléphant : le même calcul de chemin que les autres | jouable |
+| L'éléphant couche les arbres | jouable |
 | Éléphant de guerre, version sauvage | jouable |
 | Éléphant de guerre | jouable |
 | Mélusine l'enchanteresse | jouable |
@@ -871,6 +872,21 @@ L'éléphant de guerre cherche sa route comme tous les ennemis : seulement quand
 - **Où** : L'éléphant posé derrière le château, au sud-est, et ceux des vagues.
 - **Comment l'essayer** : L'attirer, puis garder un mur du château ou un gros rocher entre lui et toi : il en fait le tour.
 - **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « chemins_ennemis », ajouter "jeu" à la ligne « elephant_chemin_commun » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+## L'éléphant couche les arbres
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+L'éléphant de guerre ne traverse plus les arbres comme un fantôme : il les couche de chaque côté de lui, en marchant comme en chargeant, avec de la terre au pied. Le tronc disparaît ensuite et l'arbre repousse au bout de trois minutes, comme un arbre coupé à la hache. Il ne donne pas de bois. Les autres ennemis passent par le chemin ouvert.
+
+- **Où** : L'éléphant posé derrière le château, au sud-est, et ceux des vagues. Les arbres les plus proches sont autour du château.
+- **Comment l'essayer** : L'attirer jusqu'à un bois et passer derrière les arbres.
+- **Pour le mettre dans le jeu** : Avec les éléphants (fiche « Éléphant de guerre ») et « bois », ajouter "jeu" à la ligne « elephant_demolit » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| ce qui dépasse de son corps de chaque côté (m) | 0.3 | 0.3 | `scripts/bdd/data/elephant_demolit.json` |
+| un arbre couché repousse après (s) | 180 | 180 | `scripts/bdd/data/bois.json` |
 
 ## Éléphant de guerre, version sauvage
 
