@@ -28,7 +28,9 @@ func _enter_tree() -> void:
 	for ennemi in $Ennemis.get_children():
 		ennemi.free()  # ceux du monde sont dans son postes_ennemis.json
 	var terrain := TerrainMonde.construire(self, carte)
-	DecorMonde.semer(self, carte)
+	# En tête, comme l'ancien terrain : ce qui l'habille le lit en entrant dans la carte.
+	move_child(terrain, 0)
+	move_child(DecorMonde.semer(self, carte), 1)
 	PoserLieux.poser(self, carte)
 	var deplacements: Dictionary = fiche.get("deplacer", {})
 	for chemin: String in deplacements:
