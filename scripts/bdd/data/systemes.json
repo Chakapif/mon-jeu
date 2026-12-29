@@ -81,6 +81,7 @@
 	"tout_vendre": false,
 	"boutons_cadres": false,
 	"pique": false,
+	"gardiens_realistes": false,
 	"longue_vue": false,
 	"etourdi_sans_etoiles": false,
 	"zones_en_relief": false,
