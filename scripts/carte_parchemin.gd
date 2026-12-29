@@ -16,7 +16,8 @@ const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const CHEMIN := "res://scripts/bdd/data/carte_parchemin.json"
 const ENCRE := preload("res://assets/carte/parchemin/encre.png")
 const PAPIER := preload("res://assets/carte/parchemin/papier.png")
-const CASE := 128  # le côté d'une case de encre.png (textures_carte.py)
+const CASE := 128  # le côté d'une case de encre.png, et leur nombre par ligne (textures_carte.py)
+const COLONNES := 8
 const DEMI := 250.0  # la moitié du côté de la carte (m)
 
 ## La carte dessinée ; null tant qu'elle ne l'est pas.
@@ -271,14 +272,16 @@ func _relever_le_chateau(releve: Dictionary) -> void:
 static func _plan(forme: CollisionShape3D) -> Dictionary:
 	var points := PackedVector3Array()
 	if forme.shape is BoxShape3D:
-		var boite := AABB(-forme.shape.size / 2.0, forme.shape.size)
+		var cotes: Vector3 = forme.shape.size
+		var boite := AABB(-cotes / 2.0, cotes)
 		for i in 8:
 			points.append(boite.get_endpoint(i))
 	elif forme.shape is CylinderShape3D:
+		var cylindre: CylinderShape3D = forme.shape
 		for i in 12:
-			var bord := Vector2.from_angle(TAU * i / 12.0) * forme.shape.radius
-			for y in [-0.5, 0.5]:
-				points.append(Vector3(bord.x, y * forme.shape.height, bord.y))
+			var bord := Vector2.from_angle(TAU * i / 12.0) * cylindre.radius
+			for y: float in [-0.5, 0.5]:
+				points.append(Vector3(bord.x, y * cylindre.height, bord.y))
 	elif forme.shape is ConvexPolygonShape3D:
 		points = forme.shape.points
 	var plat := PackedVector2Array()
@@ -377,9 +380,7 @@ class Feuille extends Node2D:
 
 	func _case(rang: int, cases: int) -> Rect2:
 		@warning_ignore("integer_division")
-		var par_ligne := ENCRE.get_width() / CASE
-		@warning_ignore("integer_division")
-		return Rect2(Vector2(rang % par_ligne, rang / par_ligne) * CASE, Vector2.ONE * CASE * cases)
+		return Rect2(Vector2(rang % COLONNES, rang / COLONNES) * CASE, Vector2.ONE * CASE * cases)
 
 	# Un vieux papier est plus sombre vers ses bords.
 	func _user_les_bords(tout: Rect2) -> void:
