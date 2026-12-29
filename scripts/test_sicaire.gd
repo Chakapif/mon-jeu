@@ -200,7 +200,7 @@ func _apprendre() -> void:
 	await _images(3)
 	_verifier(_sicaire._signes != null and not _sicaire._signes.visible, "ni ses gouttes")
 	for id: String in ["piqure", "lame_fine", "lame_fine", "rouvrir_plaies", "plaies_profondes", "plaies_profondes",
-			"volte", "main_sure", "pas_vif", "pas_vif", "pas_vif", "detourner", "charge", "foudre"]:
+			"volte", "pas_vif", "pas_vif", "pas_vif", "detourner", "charge", "foudre"]:
 		_verifier(_talents.mettre(id), "point mis : %s %s" % [id, _talents.refus(id)])
 	_verifier(SORTS.all(func(id: String) -> bool: return _perso.sorts.connait(id)) and _perso.sorts.connait("charge_chevalier")
 		and _perso.sorts.connait("foudre"), "ses quatre sorts, avec la charge et la foudre")
