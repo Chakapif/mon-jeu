@@ -1,7 +1,7 @@
 {
 	"id": "camps",
 	"nom": "Le camp de l'ouest",
-	"description": "Neuf squelettes tiennent un camp, avec un coffre au milieu. Un guetteur qui te voit lève les bras et sonne l'alerte : frappe-le en moins de 3 secondes, sinon tout le camp arrive avec quatre renforts. Bats le chef : les autres s'enfuient et le coffre s'ouvre, avec un équipement à choisir parmi trois. Les ennemis reprennent le camp après 10 minutes.",
+	"description": "Neuf squelettes tiennent un camp, avec un coffre au milieu. Un guetteur qui te voit lève les bras et sonne l'alerte : frappe-le en moins de 3 secondes, sinon tout le camp arrive avec quatre renforts. Bats le chef : les autres s'enfuient et le coffre s'ouvre, avec un équipement à choisir parmi trois. Une fois le coffre vidé, les ennemis reprennent le camp après 10 minutes ; plein, il t'attend.",
 	"ou": "Dans la plaine à l'ouest. La colonne de fumée se voit de loin, et une bannière rouge le marque sur la carte (M).",
 	"lieu": [-70, 1, -22],
 	"comment": "Approcher du camp et regarder les deux guetteurs, à l'est. Essayer une fois d'arrêter l'alerte, une fois de la laisser sonner. Battre le chef, plus grand que les autres, puis ouvrir le coffre d'un clic droit.",

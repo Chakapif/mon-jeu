@@ -12,10 +12,12 @@ signal ouverture_change(ouverte: bool)
 const FenetreCoffre := preload("res://scripts/fenetre_coffre.gd")
 const ChoixRecompense := preload("res://scripts/choix_recompense.gd")
 const BoutonCadre := preload("res://scripts/bouton_cadre.gd")
+const ThemeInterface := preload("res://scripts/theme_interface.gd")
 const HAUT := 90.0
 const PHRASE := "Un seul est pour toi : choisis"
 const SAC_PLEIN := "Ton sac est plein : fais de la place, puis reviens"
 
+var titre := "Le coffre"
 var panneau: PanelContainer
 var choix: ChoixRecompense
 var phrase: Label
@@ -41,7 +43,7 @@ func ouvrir(cles: Array[String]) -> void:
 	choix.proposer(cles, 0)
 	panneau.visible = true
 	_actualiser()
-	get_node("/root/Debug").noter("fenetre", "ouverte : coffre du camp, %s" % ", ".join(cles))
+	get_node("/root/Debug").noter("fenetre", "ouverte : %s, %s" % [titre.to_lower(), ", ".join(cles)])
 	ouverture_change.emit(true)
 
 
@@ -83,7 +85,8 @@ func _actualiser() -> void:
 
 func _construire() -> void:
 	panneau = PanelContainer.new()
-	panneau.add_theme_stylebox_override("panel", ChoixRecompense.fond())
+	panneau.theme_type_variation = &"FenetrePleine"  # la liste ne se lit pas au travers
+	ThemeInterface.habiller(panneau, "coffre")
 	panneau.add_to_group("panneaux")
 	panneau.mouse_force_pass_scroll_events = false
 	add_child(panneau)
@@ -98,10 +101,11 @@ func _construire() -> void:
 	var contenu := VBoxContainer.new()
 	contenu.add_theme_constant_override("separation", 10)
 	marge.add_child(contenu)
-	var titre := Label.new()
-	titre.text = "Le coffre du camp"
-	titre.add_theme_font_size_override("font_size", 20)
-	contenu.add_child(titre)
+	var entete := Label.new()
+	entete.text = titre
+	entete.theme_type_variation = &"Titre"
+	entete.add_theme_font_size_override("font_size", 20)
+	contenu.add_child(entete)
 	phrase = Label.new()
 	contenu.add_child(phrase)
 	choix = ChoixRecompense.new()
