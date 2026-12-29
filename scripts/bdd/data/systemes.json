@@ -46,6 +46,7 @@
 	"effets_heros": false,
 	"ennemis_agressifs": false,
 	"chemins_ennemis": false,
+	"ennemis_dans_les_tours": false,
 	"controles": false,
 	"chiffres_degats": true,
 	"coup_mortel_entier": false,
