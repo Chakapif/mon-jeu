@@ -20,7 +20,7 @@ func _lancer() -> void:
 	_joueur = current_scene.get_node("Player")
 	_combat = _joueur.get_node("CombatJoueur")
 	_personnage = root.get_node("Joueur").personnage
-	for nom: String in ["une_attaque", "un_ilot", "lui_sur_un_ilot", "la_bascule_avec_un_ilot", "le_regard_en_morceaux", "le_temps_des_calculs"]:
+	for nom: String in ["une_attaque", "un_ilot", "lui_sur_un_ilot", "son_saut_sur_un_ilot", "la_bascule_avec_un_ilot", "le_regard_en_morceaux", "le_temps_des_calculs"]:
 		await call("_tester_" + nom)
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
@@ -108,6 +108,33 @@ func _tester_lui_sur_un_ilot() -> void:
 	_verifier(terrain.tient(_sorcier.global_position, _sorcier.rayon_corps) and _sorcier.global_position.distance_to(HAUT + ILOT) < 3.0, "et il y reste")
 
 
+func _tester_son_saut_sur_un_ilot() -> void:
+	print("\n-- Il saute sur l'îlot du héros --")
+	await _dresser(1)
+	var terrain: Node3D = _sorcier.terrain
+	_sorcier.global_position = HAUT + Vector3(10.0, 0.0, -8.0)
+	var ilot := _detacher(terrain.bas, ILOT, 10.0)
+	_verifier(terrain.cases_sures(terrain.bas).values().has(1) and terrain._ilot_de(terrain._la_plus_proche(terrain.cases_sures(terrain.bas), HAUT + ILOT)).size() < 80,
+		"à pied, on ne quitte pas l'îlot")
+	_poser(ILOT + Vector3(-3.0, 0.0, 3.0))
+	_sorcier._attente = 1000.0
+	_sorcier._avant_bascule = 1000.0
+	_sorcier._avant_grand = 1000.0
+	var pesait := false
+	var vole := false
+	for i in 900:
+		await physics_frame
+		if _sorcier.en_saut():
+			vole = true
+			pesait = pesait or ilot.porte_deja(_sorcier)
+		elif vole and not _sorcier.saut.en_cours():
+			break
+	_verifier(vole and terrain.porteur(_sorcier.global_position) == ilot, "il arrive dessus")
+	_verifier(not pesait, "en l'air, il ne pèse pas sur l'îlot")
+	await _images(20)
+	_verifier(ilot.porte_deja(_sorcier) and ilot._enfonce > 0.1, "posé, il l'enfonce (%.2f m)" % ilot._enfonce)
+
+
 func _tester_la_bascule_avec_un_ilot() -> void:
 	print("\n-- La bascule, avec un îlot sur chaque dalle --")
 	await _dresser(1)
@@ -132,10 +159,11 @@ func _tester_le_regard_en_morceaux() -> void:
 	print("\n-- L'œil --")
 	await _dresser(2)
 	var terrain: Node3D = _sorcier.terrain
-	_detacher(terrain.bas)
+	_detacher(terrain.bas, Vector3.ZERO)
 	_poser(Vector3(0.0, 0.0, 12.0))
 	await _images(20)
 	_sorcier.magies["neant"].lancer_le_grand()
+	_verifier(terrain.porteur(_sorcier.global_position) == terrain.bas, "le milieu flotte : il s'ouvre sur la partie fixe, à %.0f m" % _sorcier.global_position.distance_to(HAUT))
 	await _secondes(2.75)
 	var allumes := Array(terrain.bas._allumes.keys())
 	_verifier(allumes.size() > 100 and terrain.haut._allumes.size() > 20, "au gong, les morceaux vus s'allument (%d en bas, %d en haut)" % [allumes.size(), terrain.haut._allumes.size()])
