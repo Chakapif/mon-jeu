@@ -8,6 +8,7 @@ extends "res://scripts/test_siege.gd"
 
 const OuvreurDeMurs := preload("res://scripts/ouvreur_de_murs.gd")
 const PRES := 14.0  # m : ils partent d'ici devant la porte, pas du bout de la carte
+const LOIN := Vector3(76, 0.2, 14)  # dans la cour, à plus de « defendue_m » de chaque porte
 const PORTES := {"grande": "GrandePorte", "gauche": "PorteGauche", "droite": "PorteDroite"}
 
 var _chateau: Node3D
@@ -64,6 +65,13 @@ func _une_vague_de(groupes: Array, regles := {}, ouvertes := false) -> void:
 			porte.remettre({"ouverte": true, "coups": 0})
 
 
+# Plus près d'une porte, le héros la défendrait, et l'infernal irait ouvrir un mur.
+func _mettre_a_l_abri() -> void:
+	super()
+	_joueur.global_position = LOIN
+	_joueur.reset_physics_interpolation()
+
+
 func _infernaux() -> Array:
 	return _siege.ennemis_vivants().filter(func(e: Node) -> bool: return e.id_pnj == "infernal")
 
@@ -102,11 +110,24 @@ func _tester_une_porte(par: String, ouverte: bool) -> void:
 		return
 	var lui: CharacterBody3D = _infernaux()[0]
 	_verifier(not _dedans(lui), "il doit passer une ouverture")
+	var haut := [0.0]  # ce qu'il occupe sous l'arche
+	var mesurer := func() -> void:
+		if is_instance_valid(lui) and absf(porte.to_local(lui.global_position).z) < float(porte.reglages["demi_passage_m"]):
+			haut[0] = maxf(haut[0], (lui.collision.shape as CapsuleShape3D).height)
+	physics_frame.connect(mesurer)
 	var passe := await _attendre(func() -> bool: return porte.to_local(lui.global_position).z < -2.5, 90.0)
+	physics_frame.disconnect(mesurer)
 	_verifier(passe >= 0.0 and absf(porte.to_local(lui.global_position).x) < 3.0, "il passe dessous en %.0f s (%s)" % [
 		passe, porte.to_local(lui.global_position).snappedf(0.1)])
 	_verifier(porte.est_perce() != ouverte, "la porte est %s" % ("intacte" if ouverte else "enfoncée"))
 	_verifier(_murs_intacts(), "et aucun mur n'a pris de coup")
+	var debout := float(lui.donnees["taille_m"])
+	var trop_basse: bool = porte.ouverture.y < debout
+	_verifier(haut[0] > 0.0 and haut[0] < porte.ouverture.y and (haut[0] < debout) == trop_basse,
+		"%s : %.1f m sous une arche de %.1f m" % ["il se penche" if trop_basse else "il reste droit", haut[0], porte.ouverture.y])
+	if trop_basse:
+		_verifier(await _attendre(func() -> bool: return is_equal_approx((lui.collision.shape as CapsuleShape3D).height, debout), 10.0) >= 0.0,
+			"puis il se redresse")
 	if par != "grande" or not ouverte:
 		return
 	var pv: int = _siege._cible.pv
@@ -142,7 +163,9 @@ func _tester_un_mur_prevu() -> void:
 	mur.child_entered_tree.connect(func(n: Node) -> void: secousses[0] += int(n is CPUParticles3D))
 	var premier := await _attendre(func() -> bool: return not annonces.is_empty(), 60.0)
 	_verifier(premier >= 0.0 and mur.etat() == [0, 0] and secousses[0] >= 4, "il lève les poings, le mur tremble (%d nuages), rien n'est encore cassé" % secousses[0])
-	_verifier(cible.en_place(lui) and lui.fait_face(vers_la_cour), "bien en face")
+	_verifier(cible.en_place(lui) and lui.fait_face(vers_la_cour), "bien en face (à %.2f m de sa place, tourné à %.0f degrés près)" % [
+		Vector2(lui.global_position.x - cible.place.x, lui.global_position.z - cible.place.z).length(),
+		rad_to_deg(absf(lui._devant().angle_to(Vector2(vers_la_cour.x, vers_la_cour.z))))])
 	var vie := _personnage.obtenir_pv()
 	var perce := await _attendre(func() -> bool: return mur.est_perce(), 40.0)
 	var delais := range(mini(chocs.size(), annonces.size())).map(func(i: int) -> float: return snappedf(chocs[i] - annonces[i], 0.01))

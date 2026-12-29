@@ -130,6 +130,19 @@ func assez_large_pour_un_gros() -> bool:
 	return false
 
 
+## Rien ne barre l'arche : ouverte, ou tombée.
+func laisse_passer() -> bool:
+	return ouverte or est_perce()
+
+
+## La hauteur de l'arche, pour qui est dessous ou à moins de [param pres] mètres devant ;
+## INF ailleurs.
+func hauteur_ici(point: Vector3, pres: float) -> float:
+	var ici := to_local(point)
+	return ouverture.y if absf(ici.x) < ouverture.x / 2.0 + pres / 2.0 and absf(ici.y) < 2.0 \
+		and absf(ici.z) < float(reglages["demi_passage_m"]) + pres else INF
+
+
 ## Où l'on arrive sur elle en allant tout droit de [param a] à [param b], même ouverte ou
 ## tombée ; null si on passe à côté.
 func sur_le_trajet(a: Vector3, b: Vector3) -> Variant:
