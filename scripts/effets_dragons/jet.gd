@@ -1,0 +1,51 @@
+extends Node3D
+## Le feu qui tombe de la gueule du dragon volant pendant qu'il survole son mur. On sait
+## d'avance où sera la gueule à chaque instant : tout est semé d'un coup, rien ne suit.
+
+const Nuees := preload("res://scripts/effets_dragons/nuees.gd")
+const CHUTE_S := 0.42
+
+var temps := 0.0
+var _duree := 1.0
+var _nuees: Array[MultiMeshInstance3D] = []
+
+
+func _init() -> void:
+	top_level = true
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_to_group("effets_dragons")
+
+
+## [param gueules] et [param sols] : les places successives, à intervalles égaux.
+func cracher(matiere: Dictionary, combien: int, gueules: PackedVector3Array, sols: PackedVector3Array, duree: float) -> void:
+	_duree = duree
+	global_transform = Transform3D(Basis.IDENTITY, gueules[0])
+	var feu := PackedFloat32Array()
+	var braises := PackedFloat32Array()
+	for i in combien:
+		var ou := (i + randf()) / combien * (gueules.size() - 1)
+		var a := mini(int(ou), gueules.size() - 2)
+		var depart := gueules[a].lerp(gueules[a + 1], ou - a) - gueules[0]
+		var vise := sols[a].lerp(sols[a + 1], ou - a) - gueules[0] + Vector3(randf_range(-1.6, 1.6), 0.6, randf_range(-1.6, 1.6))
+		var naissance := duree * ou / (gueules.size() - 1)
+		Nuees.grain(feu, depart, (vise - depart) / CHUTE_S, naissance, CHUTE_S * 1.1, randf_range(2.4, 4.4), Vector3(0, 0, randf_range(-3, 3)), randf(), 0.3, randf())
+		if i % 2 == 0:
+			Nuees.grain(braises, depart, (vise - depart) / CHUTE_S * randf_range(0.5, 0.9) + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2)), naissance,
+				randf_range(0.7, 1.3), randf_range(0.06, 0.13), Vector3(3.0, 0.5, 1.0), randf(), 0.0, 0.0, 2.2)
+	var teintes := {"teinte": Color(matiere["feu"]), "coeur": Color(matiere["coeur"])}
+	_nuees = [Nuees.nuee(self, Nuees.FEU, Nuees.carre(), feu, teintes.merged({"teinter": matiere["teinter"], "image_0": 1.0, "image_1": 11.0})),
+		Nuees.nuee(self, Nuees.ETINCELLES, Nuees.carre(), braises, teintes)]
+
+
+## Il s'arrête de cracher : ce qui est déjà parti finit sa chute.
+func couper() -> void:
+	for nuage in _nuees:
+		nuage.multimesh.visible_instance_count = int(nuage.multimesh.instance_count * clampf(temps / _duree, 0.0, 1.0))
+
+
+func _physics_process(delta: float) -> void:
+	temps += delta
+	for nuage in _nuees:
+		nuage.material_override.set_shader_parameter("temps", temps)
+	if temps > _duree + 2.0:
+		queue_free()

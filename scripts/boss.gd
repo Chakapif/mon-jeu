@@ -35,6 +35,7 @@ extends "res://scripts/ennemi.gd"
 enum Phase { PAUSE, PIED, RECUL, SOUFFLE, BALANCE, CHARGE, ESSOUFFLE, RELEVE, METEORES }
 
 const Forme := preload("res://scripts/boss_forme.gd")
+const EffetsDragons := preload("res://scripts/effets_dragons/effets_dragons.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const BarreBoss := preload("res://scripts/barre_boss.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
@@ -126,6 +127,7 @@ func _ready() -> void:
 	add_child(griffes)
 	_orienter_le_corps()
 	add_child(_salve)
+	EffetsDragons.prechauffer(self)
 	_indice = 1 % maxi(circuit.size(), 1)
 
 
@@ -723,7 +725,10 @@ func _annuler_attaque() -> void:
 	velocity = Vector3.ZERO
 	_salve.annuler()
 	if _zone != null and is_instance_valid(_zone):
-		_zone.queue_free()
+		if _zone.has_method("lacher"):
+			_zone.lacher()  # déjà frappée, elle finit seule
+		else:
+			_zone.queue_free()
 	_zone = null
 
 
@@ -807,14 +812,18 @@ func preparer_coup_de_pied() -> void:
 	_combos += 1
 	var duree: float = reglages["pied"]["annonce"]
 	_entrer(Phase.PIED, duree)
-	_zone = Effets.contour(self, _contour(float(reglages["pied"]["rayon"])), Color(0.75, 0.5, 0.2, 0.35))
+	var tour := _contour(float(reglages["pied"]["rayon"]))
+	_zone = EffetsDragons.annoncer(self, "pied", "cethiel", _dans_le_monde(tour), global_position, duree)
+	if _zone == null:
+		_zone = Effets.contour(self, tour, Color(0.75, 0.5, 0.2, 0.35))
 	_geste("coup_de_pied", duree)
 
 
 func _frapper_le_sol() -> void:
-	_annuler_attaque()
 	var rayon: float = reglages["pied"]["rayon"]
-	Effets.poussiere(self, _contour(0.0), _contour(rayon))
+	if not _frapper_la_zone():
+		Effets.poussiere(self, _contour(0.0), _contour(rayon))
+	_annuler_attaque()
 	_son("pied")
 	var touche := dans_le_coup_de_pied(_joueur.global_position)
 	_noter_attaque("coup de pied", touche)
@@ -826,7 +835,12 @@ func _frapper_le_sol() -> void:
 	# La direction du souffle est celle qu'il a à cet instant : il ne tourne plus.
 	var souffle: Dictionary = reglages["souffle"]
 	_entrer(Phase.RECUL, souffle["annonce"])
-	_zone = Effets.cone(self, avant(), souffle["portee"], souffle["demi_angle"], Color(1.0, 0.3, 0.05, 0.4))
+	if EffetsDragons.actif():
+		_zone = EffetsDragons.annoncer(self, "souffle", "cethiel", EffetsDragons.tour_du_souffle(self, avant(),
+			souffle["portee"], souffle["demi_angle"]), global_position, souffle["annonce"],
+			{"gueule": _gueule, "arrive_s": DUREE_FLAMME, "souffle_s": souffle["duree"]})
+	else:
+		_zone = Effets.cone(self, avant(), souffle["portee"], souffle["demi_angle"], Color(1.0, 0.3, 0.05, 0.4))
 	_geste("recul_tete", souffle["annonce"])
 
 
@@ -837,9 +851,22 @@ func _cracher() -> void:
 	_entrer(Phase.SOUFFLE, souffle["duree"])
 	_geste("crache")
 	# Les flammes finissent au bout de la zone, pas au-delà (0,5 m : leur taille).
-	Effets.flammes(self, _gueule(), avant(), souffle["portee"], souffle["demi_angle"],
-		souffle["duree"], float(souffle["portee"]) - 0.5)
+	if not _frapper_la_zone():
+		Effets.flammes(self, _gueule(), avant(), souffle["portee"], souffle["demi_angle"],
+			souffle["duree"], float(souffle["portee"]) - 0.5)
 	_son("souffle")
+
+
+# Vrai si la zone a son propre effet pour le coup (effets_dragons).
+func _frapper_la_zone() -> bool:
+	if _zone == null or not is_instance_valid(_zone) or not _zone.has_method("frapper"):
+		return false
+	_zone.frapper()
+	return true
+
+
+func _dans_le_monde(points: PackedVector3Array) -> PackedVector3Array:
+	return Transform3D(Basis.IDENTITY, global_position) * points
 
 
 func _gueule() -> Vector3:
@@ -926,9 +953,20 @@ func preparer_charge() -> void:
 	_longueur = _course_libre(voulue)
 	if float(charge["verrou_avant"]) >= float(charge["annonce"]):
 		var museau := _avant_du_corps()
-		_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(),
-			Color(0.9, 0.1, 0.1, 0.35), Effets.RECHERCHE_SOL, museau)
+		if EffetsDragons.actif():
+			_zone = EffetsDragons.annoncer(self, "charge", "cethiel", _tour_du_couloir(museau), global_position,
+				charge["annonce"], {"depart_m": museau, "course_s": _longueur / (vitesse * float(charge["multiple_vitesse"]))})
+		else:
+			_zone = Effets.couloir(self, avant(), museau + _longueur, _demi_couloir(),
+				Color(0.9, 0.1, 0.1, 0.35), Effets.RECHERCHE_SOL, museau)
 	_geste("balance_tete", charge["annonce"])
+
+
+func _tour_du_couloir(museau: float) -> PackedVector3Array:
+	var cote := avant().cross(Vector3.UP).normalized() * _demi_couloir()
+	var depart := global_position + avant() * museau
+	var bout := depart + avant() * _longueur
+	return PackedVector3Array([depart - cote, depart + cote, bout + cote, bout - cote])
 
 
 # La course est écourtée avant l'eau, l'escalier ou un mur.
@@ -960,6 +998,7 @@ func _demi_couloir() -> float:
 # Le couloir rouge reste jusqu'à la fin de la course (voir _finir_charge).
 func _charger() -> void:
 	velocity = Vector3.ZERO
+	_frapper_la_zone()
 	_entrer(Phase.CHARGE, 0.0)
 	_parcouru = 0.0
 	_elan = 0.0
