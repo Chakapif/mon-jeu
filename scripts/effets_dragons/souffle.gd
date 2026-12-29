@@ -85,7 +85,10 @@ func _avancer(part: float) -> void:
 # même moment que la vague de flammes (_quand) ; il y reste, puis quitte la gueule.
 func _tendre_le_rayon() -> void:
 	var p := _vers * lerpf(_de_m, _a_m, clampf(age / arrive_s, 0.0, 1.0))
-	_rayon.tendre(_gueule(), Vector3(p.x, sol(p), p.y), age, 1.0, (age - souffle_s) / QUITTE_S)
+	var bouche := _gueule()
+	# Un peu sous le sol : c'est là que son bout s'effiloche.
+	var impact := bouche + (Vector3(p.x, sol(p), p.y) - bouche) * 1.12
+	_rayon.tendre(bouche, impact, age, 1.0, (age - souffle_s) / QUITTE_S)
 
 
 func _frapper() -> void:

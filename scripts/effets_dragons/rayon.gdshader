@@ -60,7 +60,7 @@ void fragment() {
 	float chaud = plein * 1.05 + (n - 0.5) * 0.9 * (1.0 - 0.45 * plein) - 0.12 * part;
 	float ici = smoothstep(0.12, 0.5, chaud);
 	// Le devant du feu et la fin qui quitte la gueule sont effilochés : on ne voit jamais le tube coupé.
-	ici *= smoothstep(tete, tete - 0.22, part + 0.2 * (n - 0.4));
+	ici *= 1.0 - smoothstep(tete - 0.22, tete, part + 0.2 * (n - 0.4));
 	ici *= queue > 0.0 ? smoothstep(queue, queue + 0.2, part + 0.15 * (n - 0.5)) : 1.0;
 	ici *= smoothstep(pres_m * 0.3, pres_m, -vue.z);
 	vec3 feu = mix(teinte * 0.55, teinte * 1.2, smoothstep(0.2, 0.55, chaud));
