@@ -439,7 +439,8 @@ func _piquer_sur(but: Vector3) -> Dictionary:
 
 
 func _tester_vol_de_combat() -> void:
-	print("\n-- Vol de combat : inchangé --")
+	print("\n-- Vol de combat, sans « vol_combat_vif » : inchangé --")
+	_vol._vif = null  # éteint ; allumé, voir test_vol_combat_vif.gd
 	_poser(Vector3(-60, 1, 100))
 	await _images(30)
 	_vol.decoller({}, true)

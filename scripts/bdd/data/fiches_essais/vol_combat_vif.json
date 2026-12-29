@@ -1,0 +1,22 @@
+{
+	"id": "vol_combat_vif",
+	"nom": "Vol de combat : dash et pilotage au regard",
+	"description": "En vol de combat, le dash marche comme au sol : même touche, même distance, même attente. Il part vers la direction tenue, sinon devant. Le héros garde sa hauteur le temps du dash, la voile reste ouverte, et un mur l'arrête. Pendant les secondes de combat, on pilote aussi au regard : avancer en regardant en bas fait piquer et donne de la vitesse, avancer en regardant en haut fait monter et la dépense. Autour de l'horizon, une zone neutre laisse viser sans changer de hauteur. Espace et X marchent toujours. À l'entrée dans le vol, une ligne rappelle les touches. Le vol plané ordinaire ne change pas.",
+	"ou": "En vol de combat contre le dragon : le tremplin au sommet des îles, une fois Cethiel vaincue au sol.",
+	"lieu": null,
+	"comment": "Décoller par un tremplin de combat. Avancer et baisser le regard pour piquer, le lever pour remonter. Dash avec sa case, dans la direction tenue.",
+	"trace": "\\[vol\\] (dash en vol|vol de combat de)",
+	"reglages": [
+		{"nom": "Regard vers le bas où le piqué commence (degrés)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.angle_pique"},
+		{"nom": "Regard vers le haut où la montée commence (degrés)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.angle_montee"},
+		{"nom": "Descente en plein piqué (m/s)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.chute_pique"},
+		{"nom": "Montée la plus rapide (m/s)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.montee_max"},
+		{"nom": "Vitesse la plus grande après un piqué (m/s)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.vitesse_max"},
+		{"nom": "Durée du rappel des touches (s)", "fichier": "scripts/bdd/data/vol.json", "cle": "vif.rappel_s"}
+	],
+	"etat": "jouable",
+	"issue": 123,
+	"passer_au_jeu": "Ajouter \"jeu\" à \"vol_combat_vif\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "vol_combat_vif"
+}
