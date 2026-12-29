@@ -622,13 +622,20 @@ func _boss() -> void:
 	await _vider()
 	var boss := _poser(Vector3(0.0, 0.0, 12.0), true, "dragon_boss", "res://scenes/boss.tscn")
 	await _images(5)
-	for cle in ["bombe_choc", "fiole_givre", "bombe_fumigene", "aimant"]:
+	# La bombe de choc en dernier : elle fait un peu de mal, donc elle fâche Cethiel, qui bouge ensuite.
+	for cle in ["fiole_givre", "bombe_fumigene", "aimant", "bombe_choc"]:
+		var vie: int = boss.personnage.obtenir_pv()
 		var ici := boss.global_position
 		_donnees.attente_objet = 0.0
 		var pris := EffetObjet.appliquer(_scene, Catalogue.obtenir_objet(cle)["lancer"], 0,
 			boss.global_position + Vector3(1.0, 0.3, 0.0), _joueur.global_position)
 		await _images(20)
-		_verifier(pris.is_empty() and _a_plat(ici, boss.global_position) < 0.5, "%s : Cethiel résiste" % cle)
+		var ecart := _a_plat(ici, boss.global_position)
+		if cle == "bombe_choc":
+			_verifier(pris.size() == 1 and boss.personnage.obtenir_pv() < vie and not boss.est_neutre(), "%s : un peu de mal, Cethiel se fâche" % cle)
+			_verifier(ecart < 0.5 and not EffetObjet.ControlesEnnemi.de(boss).tient(), "%s : sans la pousser ni l'arrêter (%.2f m)" % [cle, ecart])
+		else:
+			_verifier(pris.is_empty() and ecart < 0.5 and boss.personnage.obtenir_pv() == vie, "%s : Cethiel résiste (%d touché, %.2f m)" % [cle, pris.size(), ecart])
 	var pv: int = boss.personnage.obtenir_pv()
 	await _lancer_sur("bombe_feu", boss)
 	_verifier(boss.personnage.obtenir_pv() < pv, "la bombe de feu la blesse")
