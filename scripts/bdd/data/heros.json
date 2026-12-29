@@ -2,7 +2,7 @@
 	"_": "Le corps que l'on voit du héros. Le système « heros_rodeur » choisit (F1) : le rôdeur s'il est allumé, sinon le chevalier. Longueurs en mètres, dans le modèle avant « echelle » ; « appuis » : distance de l'os au bord du corps, pour le poser au sol ; « paume » : du poignet vers les doigts, puis vers le creux de la main.",
 	"prises": {
 		"Pioche": {"gauche": [0.0, 0.13, 0.0], "penche": true},
-		"ecu": {"debout": true, "garde": {"main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0]}},
+		"ecu": {"debout": true, "garde": {"main": [-0.16, -0.42, 0.42], "face": [0.1, 0.0, 1.0], "baisse": 0.2}, "dos": [0.0, -0.2, -0.315]},
 		"bouclier_rond": {"debout": true, "garde": {"main": [-0.16, -0.2, 0.42], "face": [0.1, 0.0, 1.0]}}
 	},
 	"chevalier": {
