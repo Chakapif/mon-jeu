@@ -5,7 +5,8 @@ extends "res://scripts/meteorite.gd"
 ## La même annonce au sol, la même chute et le même cratère que les météorites de la
 ## carte (meteorite.gd, meteorite_vue.gd), avec deux différences : il ne blesse que les
 ## ennemis, et il leur fait les dégâts du sort, pas une part de leur vie : contre un
-## boss, une part de vie serait énorme.
+## boss, une part de vie serait énorme. Un corps énorme serait sous tous les météores à la
+## fois : au-delà de « max_par_ennemi », les suivants ne lui font plus rien.
 
 signal coup_porte(cible: Node3D, degats: int)
 
@@ -16,6 +17,8 @@ const SON := "boule_de_feu_impact"
 ## La capacité, telle que le héros l'a lancée, et ses dégâts.
 var fiche := {}
 var force := 0
+## Combien chaque ennemi en a déjà pris (identifiant -> nombre) : partagé par la pluie.
+var pris := {}
 ## Ambre, pas le rouge des dangers (lu par meteorite_vue.gd).
 var teinte := Color(0.96, 0.70, 0.36, 0.4)
 
@@ -43,10 +46,15 @@ func _frapper() -> void:
 		sons.jouer(SON, global_position)
 	get_node("/root/Debug").annoncer_coup(fiche["id"])
 	var touches: Array = []
-	for blesse: Array in Explosion.blesser_autour(self, global_position + Vector3.UP,
-			float(reglages["rayon_m"]), force, "ennemis"):
-		touches.append([blesse[0], blesse[2], blesse[1]])
-		Controles.appliquer(blesse[0], fiche, _fuite(blesse[0]))
-		coup_porte.emit(blesse[0], blesse[2])
+	for cible: Node3D in get_tree().get_nodes_in_group("ennemis"):
+		var ecart := Explosion.distance_au_corps(global_position + Vector3.UP, cible)
+		var deja: int = pris.get(cible.get_instance_id(), 0)
+		if ecart > float(reglages["rayon_m"]) or deja >= int(fiche["max_par_ennemi"]) or not _a_decouvert(cible):
+			continue
+		pris[cible.get_instance_id()] = deja + 1
+		var donnes := Explosion.blesser(cible, force)
+		touches.append([cible, donnes, ecart])
+		Controles.appliquer(cible, fiche, _fuite(cible))
+		coup_porte.emit(cible, donnes)
 	Projectile.journaliser(get_tree(), fiche["id"], null, touches)
 	tombee.emit(touches)
