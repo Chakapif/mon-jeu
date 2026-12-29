@@ -54,6 +54,23 @@ func matiere_du_sol() -> Material:
 	return sol.get_active_material(0) if sol != null else null
 
 
+# Le sol met de la roche claire sur toute pente : ici, c'est de l'herbe et de la terre qui
+# recouvrent la butte. La même matière que lui, où sa roche devient son sous-bois.
+func _herbe_en_pente() -> Material:
+	var sol := matiere_du_sol() as ShaderMaterial
+	if sol == null or sol.get_shader_parameter("roche") == null or sol.get_shader_parameter("sol_a") == null:
+		return matiere_du_sol()
+	var pente := sol.duplicate() as ShaderMaterial
+	pente.set_shader_parameter("roche", sol.get_shader_parameter("sol_a"))
+	pente.set_shader_parameter("relief_r", sol.get_shader_parameter("relief_a"))
+	pente.set_shader_parameter("reglage_r", sol.get_shader_parameter("reglage_a"))
+	pente.set_shader_parameter("contraste_r", 0.0)
+	var tailles: Vector4 = sol.get_shader_parameter("tailles")
+	tailles.w = tailles.x
+	pente.set_shader_parameter("tailles", tailles)
+	return pente
+
+
 ## Une pierre taillée du lieu (dalle, trône, tombeau), sans la lumière du jour.
 func pierre(taille: Vector3, matiere: Material = null) -> MeshInstance3D:
 	var bloc := MeshInstance3D.new()
@@ -188,7 +205,7 @@ func _dome() -> ArrayMesh:
 # L'herbe reprend la matière du sol de la carte : elle lit ses couleurs dans le maillage.
 func _montrer(maillage: ArrayMesh) -> void:
 	var fini := ArrayMesh.new()
-	var herbe := matiere_du_sol()
+	var herbe := _herbe_en_pente()
 	for i in maillage.get_surface_count():
 		var morceau := maillage.surface_get_arrays(i)
 		var matiere := maillage.surface_get_material(i)
