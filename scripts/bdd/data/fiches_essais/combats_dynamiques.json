@@ -1,0 +1,61 @@
+{
+	"id": "combats_dynamiques",
+	"nom": "Combats dynamiques : impact et vitesse",
+	"description": "Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute attaque ; pas encore portée, elle est rendue (mana et recharge). Les coups simples se suivent sans temps mort : plus rapprochés, chacun moins fort, le total est le même. Chaque coup fige un instant l'ennemi, qui bascule, et l'écran tremble un peu. Contre un boss, le rythme d'avant, sans arrêt ni secousse en plus : seuls restent la touche retenue et le dash qui coupe.",
+	"ou": "Partout sur la carte d'essai.",
+	"lieu": null,
+	"comment": "Clic droit sur un squelette et laisser frapper. Appuyer sur 1 puis tout de suite sur 4 : les deux partent. Appuyer sur 1 puis aussitôt sur 3 : le dash part sans attendre. F1 règle la secousse, d'aucune à forte.",
+	"trace": "\\[combat\\] (touche retenue|dash : coupe|impact :)",
+	"reglages": [
+		{
+			"nom": "Touche retenue : au plus (s) avant qu'elle puisse partir",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "touches.retenue_s"
+		},
+		{
+			"nom": "Coup simple à l'épée : part de l'intervalle et des dégâts (1 = comme avant)",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "coup_simple.part_epee"
+		},
+		{
+			"nom": "Tir simple : part de l'intervalle et des dégâts (1 = comme avant)",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "coup_simple.part_distance"
+		},
+		{
+			"nom": "Fin de geste après un sort ou un coup (s)",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "sorts.recuperation_s"
+		},
+		{
+			"nom": "Arrêt sur image, coup simple (s)",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "arret.leger_s"
+		},
+		{
+			"nom": "Arrêt sur image, gros coup (s)",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "arret.fort_s"
+		},
+		{
+			"nom": "Secousse de l'écran, coup simple (m)",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "secousse.leger_m"
+		},
+		{
+			"nom": "Secousse de l'écran, gros coup (m)",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "secousse.fort_m"
+		},
+		{
+			"nom": "L'ennemi bascule, gros coup (degrés)",
+			"fichier": "scripts/bdd/data/combats_dynamiques.json",
+			"cle": "reaction.fort_degres"
+		}
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Mettre \"combats_dynamiques\": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi \"impact\", \"animations_vivantes\" et \"auto_attaque_joueur\".",
+	"noeud": "",
+	"systeme": "combats_dynamiques"
+}

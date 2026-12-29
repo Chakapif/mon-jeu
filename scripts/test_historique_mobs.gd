@@ -191,7 +191,9 @@ func _tester_un_combat() -> void:
 	_verifier(fiche["histoire"].all(func(e: Dictionary) -> bool:
 		return e["ou"].size() == 3 and e["heure"].length() == 8 and e["temps"] >= fiche["apparu"]["temps"]),
 		"chaque étape a son heure et sa position")
-	_verifier(fiche["mort"]["par"] == "coup_rapide" and fiche["mort"]["ou"] == lieu, "mort : %s" % [fiche["mort"]])
+	# Le lieu est au décimètre ; le fichier garde quatorze chiffres d'un 1,4 qui en a plus.
+	var au_lieu: bool = range(3).all(func(i: int) -> bool: return absf(fiche["mort"]["ou"][i] - lieu[i]) < 0.001)
+	_verifier(fiche["mort"]["par"] == "coup_rapide" and au_lieu, "mort : %s, corps en %s" % [fiche["mort"], lieu])
 	_verifier(fiche["butin"] == {"objet": "potion_vie", "quantite": 2.0, "pris_par": "joueur"}
 		and fiche["fin"] == "disparu, fouillé", "%s ; %s" % [fiche["butin"], fiche["fin"]])
 
