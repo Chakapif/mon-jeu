@@ -1,0 +1,433 @@
+extends RefCounted
+## =============================================================================
+## pilote_dragons.gd — Un joueur simulé contre Cethiel et Vorndrak, pour les tests
+## =============================================================================
+## Il joue avec les vraies touches et les vraies capacités, à l'épée, un temps de
+## réaction humain, et ne connaît d'une attaque que la zone qu'on voit au sol.
+##   var pilote := Pilote.new(heros, duel)
+##   pilote.jouer(delta)    à chaque image physique
+## « reaction » : secondes entre la zone qui paraît et sa course. « rate » : part des
+## zones qu'il ne voit pas. « a_l_arc » : il reste loin d'elle et tire.
+
+const Etourdissement := preload("res://scripts/etourdissement.gd")
+const Bulle := preload("res://scripts/bulle_monde.gd")
+const TOUCHES := ["avancer", "reculer", "pas_gauche", "pas_droite", "sauter", "descendre"]
+const VUE := 4.0          # rad/s, la main sur la souris
+const MARGE := 0.7        # m : il ne s'arrête pas au ras d'une zone
+const CONTACT := 1.3      # m du bord du corps : là où frappe l'épée
+const TIR := 14.0         # m du bord du corps, à l'arc
+## Il reste autour du lac : plus loin, il tombe sur les squelettes du château, et ses
+## résultats mélangeraient deux combats.
+const LAC := Vector3(100.0, 0.0, -105.0)
+const LOIN_DU_LAC := 70.0
+
+var reaction := 0.35
+var rate := 0.0
+var a_l_arc := false
+var pare_les_runes := false
+var tentees := 0          # parades de runes tentées
+var hasard := RandomNumberGenerator.new()
+## À l'arc : l'endroit où il revient toujours tirer. null : il suit Cethiel.
+var poste: Variant = null
+
+var _heros: CharacterBody3D
+var _combat: Node
+var _duel: Node
+var _temps := 0.0
+var _vues := {}           # zone -> [instant où elle a paru, vue ou non]
+var _fuite: Variant = null    # où il court
+var _parade := -1.0       # secondes avant l'impact où il lèvera son bouclier ; -1 : pas décidé, 99 : non
+var _vu_a := 0.0
+var _devant := ""         # les zones pour lesquelles il a choisi cette place
+
+
+func _init(heros: CharacterBody3D, duel: Node) -> void:
+	_heros = heros
+	_combat = heros.get_node("CombatJoueur")
+	_duel = duel
+
+
+static func tout_relacher() -> void:
+	for touche: String in TOUCHES:
+		Input.action_release(touche)
+
+
+func jouer(delta: float) -> void:
+	_temps += delta
+	tout_relacher()
+	if Etourdissement.est_etourdi(_heros) or not is_instance_valid(_duel.cethiel):
+		return
+	if not _parer_les_runes() and not _esquiver():
+		_se_battre()
+	if not Input.is_action_pressed("avancer"):
+		var rig: Node3D = _heros.camera_rig
+		rig.rotation.y = rotate_toward(rig.rotation.y, _heros.cap + PI, VUE * delta)
+
+
+# --- En vol, contre Vorndrak -------------------------------------------------------------
+
+## Une image du duel en vol : il s'écarte de la charge et des boules, sinon il reste au
+## contact et frappe.
+func voler(delta: float) -> void:
+	_temps += delta
+	tout_relacher()
+	var volant: Node = _duel.combat
+	var vol: Node = _heros.get_node("VolPlane")
+	if Etourdissement.est_etourdi(_heros) or not vol.en_vol_de_combat() or not is_instance_valid(volant.cible):
+		return
+	var ici := _heros.global_position
+	var cible: Vector3 = volant.cible.global_position
+	var sol: Vector3 = _duel.attaques._sol(ici)
+	var attaque: Node = _duel.vol
+	if attaque.dans_le_couloir(ici, MARGE) and (attaque.pas == attaque.Pas.FONCE or attaque._temps >= reaction):
+		_marcher_vers(ici + _de_cote(ici, attaque._depart, attaque._sens) * 5.0)
+		return
+	for boule: Node3D in volant._boules:
+		var vers: Vector3 = ici + Vector3.UP - boule.global_position
+		if vers.length() < 14.0 and vers.dot(boule.direction) > 0.0 and vers.cross(boule.direction).length() < 3.0:
+			_marcher_vers(ici + _de_cote(ici, boule.global_position, boule.direction) * 5.0)
+			return
+	if volant._geste == "morsure" and volant._geste_temps >= reaction and Bulle.distance_a_plat(ici, volant._tete) < 9.0:
+		_marcher_vers(ici + (ici - volant._tete) * Vector3(1, 0, 1))
+		return
+	if ici.y < sol.y + 8.0 or ici.y < cible.y - 1.5:
+		Input.action_press("sauter")
+	elif ici.y > cible.y + 1.5:
+		Input.action_press("descendre")
+	var ciblage: Node = _heros.get_node("Ciblage")
+	if ciblage.cible_actuelle() != volant.cible:
+		ciblage.attaquer(volant.cible)
+	if Bulle.distance_a_plat(ici, cible) > 2.5:
+		_marcher_vers(cible)
+	else:
+		_faire_face(cible)
+	_combat.lancer("coup_puissant")
+	_combat.lancer("coup_rapide")
+
+
+# De quel côté on sort le plus vite d'une trajectoire droite.
+func _de_cote(ici: Vector3, depart: Vector3, sens: Vector3) -> Vector3:
+	var cote := (sens * Vector3(1, 0, 1)).cross(Vector3.UP).normalized()
+	return cote if (ici - depart).dot(cote) >= 0.0 else -cote
+
+
+# --- Ce qu'il voit ------------------------------------------------------------------
+
+# Toutes les zones au sol : [nom unique, point -> dedans ou non, secondes avant le coup].
+func _zones() -> Array:
+	var zones := []
+	var boss: Node3D = _duel.cethiel
+	var attaques: Node = _duel.attaques
+	if attaques.genre == "pique" and attaques.phase in [attaques.Phase.ANNONCE, attaques.Phase.PIQUE]:
+		var fiche: Dictionary = attaques.reglages["pique"]
+		var reste: float = fiche["annonce_s"] - attaques._temps if attaques.phase == attaques.Phase.ANNONCE \
+				else fiche["descente_s"] - attaques._temps
+		var centre: Vector3 = attaques.zone_centre
+		zones.append(["pique %s" % centre, func(p: Vector3) -> bool:
+			return Bulle.distance_a_plat(p, centre) < float(fiche["rayon_m"]) + MARGE, reste])
+	if is_instance_valid(boss._zone):
+		var nom := "cethiel %d" % boss._zone.get_instance_id()
+		match boss.phase:
+			boss.Phase.PIED:
+				zones.append([nom, func(p: Vector3) -> bool:
+					return boss.distance_bord(p) < float(boss.reglages["pied"]["rayon"]) + MARGE, boss.temps])
+			boss.Phase.RECUL, boss.Phase.SOUFFLE:
+				zones.append([nom, _dans_le_secteur, boss.temps if boss.phase == boss.Phase.RECUL else 0.0])
+			boss.Phase.BALANCE, boss.Phase.CHARGE:
+				zones.append([nom, _dans_le_couloir, boss.temps if boss.phase == boss.Phase.BALANCE else 0.0])
+	if is_instance_valid(_duel._griffes._zone):
+		var griffes: Node = boss.get_node("Griffes")
+		zones.append(["griffes %d" % _duel._griffes._zone.get_instance_id(), func(p: Vector3) -> bool:
+			return boss.distance_bord(p) < float(griffes.reglages["portee_m"]) + MARGE \
+					and _ecart(p) < float(griffes.reglages["angle_deg"]) / 2.0 + 8.0, _duel._griffes._annonce])
+	for porteur: Node3D in [boss, _duel.combat.cible]:
+		var runes: Node = porteur.get_node_or_null("Runes") if is_instance_valid(porteur) else null
+		if runes != null and runes.salve_en_cours():
+			zones.append(["runes %s" % runes._but, func(p: Vector3) -> bool:
+				return Bulle.distance_a_plat(p, runes._but) < float(runes._reglages["rayon_m"]) + MARGE, runes._salve_dans])
+	var salve: Node = boss._salve
+	for i in range(salve._impacts, salve.zones.size()):
+		var centre: Vector3 = salve.zones[i]
+		zones.append(["météorite %s" % centre, func(p: Vector3) -> bool:
+			return Bulle.distance_a_plat(p, centre) < float(salve._reglages["rayon"]) + MARGE * 0.5,
+			float(salve._reglages["annonce"]) + i * float(salve._reglages["intervalle"]) - salve.temps])
+	return zones
+
+
+func _dans_le_secteur(p: Vector3) -> bool:
+	var boss: Node3D = _duel.cethiel
+	var souffle: Dictionary = boss.reglages["souffle"]
+	var loin := Bulle.distance_a_plat(p, boss.global_position)
+	return loin < float(souffle["portee"]) + MARGE \
+			and deg_to_rad(maxf(_ecart(p) - float(souffle["demi_angle"]), 0.0)) * loin < MARGE
+
+
+func _dans_le_couloir(p: Vector3) -> bool:
+	var boss: Node3D = _duel.cethiel
+	var vers := Vector2(p.x - boss.global_position.x, p.z - boss.global_position.z)
+	var devant := Vector2(boss.avant().x, boss.avant().z)
+	var reste: float = boss._avant_du_corps() + boss._longueur - boss._parcouru * (1.0 if boss.phase == boss.Phase.CHARGE else 0.0)
+	return vers.dot(devant) > 0.0 and vers.dot(devant) < reste + MARGE \
+			and absf(devant.cross(vers)) < float(boss._demi_couloir()) + MARGE
+
+
+# Degrés entre son regard et ce point.
+func _ecart(p: Vector3) -> float:
+	var boss: Node3D = _duel.cethiel
+	var vers := Vector3(p.x - boss.global_position.x, 0.0, p.z - boss.global_position.z)
+	return rad_to_deg(boss.avant().angle_to(vers)) if vers.length() > 0.1 else 0.0
+
+
+# Celles qu'il a eu le temps de voir.
+func _dangers() -> Array:
+	var dangers := []
+	for zone: Array in _zones():
+		if not _vues.has(zone[0]):
+			_vues[zone[0]] = [_temps, hasard.randf() >= rate]
+		if _vues[zone[0]][1] and _temps - _vues[zone[0]][0] >= reaction:
+			dangers.append(zone)
+	return dangers
+
+
+# --- Les runes de Cethiel -------------------------------------------------------------
+
+# Il court vers elle et pare juste avant l'impact, comme une main humaine : il vise 0,15 s
+# avant, à plus ou moins un dixième de seconde. S'il est trop loin, si autre chose le menace
+# ou si son bouclier n'est pas prêt, il esquive comme d'habitude.
+func _parer_les_runes() -> bool:
+	var runes: Node = _duel.cethiel.get_node_or_null("Runes")
+	if not pare_les_runes or runes == null or not runes.salve_en_cours():
+		_parade = -1.0
+		return false
+	var seule := _zones().all(func(z: Array) -> bool: return z[0].begins_with("runes") or not z[1].call(_heros.global_position))
+	if not seule:
+		_parade = 99.0  # autre chose le menace : il esquive
+	if _parade < 0.0:
+		var pret: bool = _combat.recharge_restante("blocage") <= 0.0 and not _combat.bouclier_leve()
+		var a_portee: bool = runes.distance(_heros) <= float(runes._reglages["renvoi_m"]) + 6.0
+		_parade = maxf(hasard.randfn(0.15, 0.1), 0.02) if pret and a_portee and hasard.randf() >= rate else 99.0
+		_vu_a = runes._salve_dans
+		tentees += int(_parade < 90.0)
+	if _parade > 90.0 or runes._salve_dans > _vu_a - reaction:
+		return false
+	if runes._salve_dans <= _parade and not _combat.bouclier_leve():
+		_combat.lancer("blocage")
+	_faire_face(_duel.cethiel.global_position)
+	# Il s'arrête sous les runes, le plus près d'elle possible.
+	if _duel.cethiel.distance_bord(_heros.global_position) > 2.0 and Bulle.distance_a_plat(_heros.global_position, runes._but) > 0.8:
+		_marcher_vers(runes._but if runes.distance(_heros) <= float(runes._reglages["renvoi_m"]) else _duel.cethiel.global_position)
+	return true
+
+
+# --- Ce qu'il fait --------------------------------------------------------------------
+
+func _esquiver() -> bool:
+	var dangers := _dangers()
+	var ici := _heros.global_position
+	var menace := dangers.any(func(z: Array) -> bool: return z[1].call(ici))
+	var brule := _dans_le_feu(ici, 0.6)
+	if not menace and not brule:
+		if _fuite == null or dangers.is_empty():
+			_fuite = null
+			return false
+		if a_l_arc:
+			_tirer()
+		return true  # sorti : il attend que ça tombe
+	var noms := ",".join(dangers.map(func(z: Array) -> String: return z[0])) + str(brule)
+	if _fuite == null or noms != _devant or Bulle.distance_a_plat(_fuite, ici) < 0.5:
+		_devant = noms
+		_fuite = _choisir_la_sortie(dangers)
+	if _fuite == null:
+		return false
+	_marcher_vers(_fuite)
+	var presse := dangers.any(func(z: Array) -> bool:
+		return z[1].call(ici) and z[2] < Bulle.distance_a_plat(_fuite, ici) / 10.0 + 0.1)
+	if (presse or brule) and not _combat.lancer("dash") and presse:
+		_combat.lancer("blocage")  # trop tard pour courir : il se protège
+	return true
+
+
+# La place sûre la plus proche, de préférence près d'elle, sans traverser un feu.
+func _choisir_la_sortie(dangers: Array) -> Variant:
+	# La plus pressée d'abord ; ce qui frappe bien après, il en sortira ensuite.
+	var presse := INF
+	for z: Array in dangers:
+		if z[1].call(_heros.global_position):
+			presse = minf(presse, z[2])
+	dangers = dangers.filter(func(z: Array) -> bool: return z[2] < presse + 0.6)
+	var ici := _heros.global_position
+	var boss: Node3D = _duel.cethiel
+	var espace = _duel.espace
+	var choisie: Variant = null
+	var meilleur := INF
+	for i in 32:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 32.0)
+		for pas in range(1, 11):
+			var loin := pas * 2.0
+			var point := ici + sens * loin
+			if boss.distance_bord(point) < 0.6:
+				continue
+			if espace.decor[espace.indice(sens)] < loin or _dans_le_feu(point, 0.8) \
+					or dangers.any(func(z: Array) -> bool: return z[1].call(point)):
+				continue
+			var cout := loin + 0.25 * maxf(boss.distance_bord(point) - CONTACT, 0.0)
+			if _quitte_le_lac(point):
+				cout += 12.0
+			if espace.longueur_vers(sens) < loin:
+				cout += 15.0  # il faudrait traverser un feu
+			# À travers son corps, il serait repoussé.
+			for k in range(1, 4):
+				if boss.distance_bord(ici.lerp(point, k / 4.0)) < 0.2:
+					cout += 8.0
+					break
+			if cout < meilleur:
+				meilleur = cout
+				choisie = point
+	return choisie
+
+
+func _se_battre() -> void:
+	var boss: Node3D = _dragonnet_au_contact()
+	if boss == null:
+		boss = _duel.cethiel
+	var ciblage: Node = _heros.get_node("Ciblage")
+	if ciblage.cible_actuelle() != boss:
+		ciblage.attaquer(boss)
+	var bord: float = boss.distance_bord(_heros.global_position)
+	if a_l_arc and poste != null:
+		if Bulle.distance_a_plat(poste, _heros.global_position) > 3.0:
+			var sens := _voie_vers((poste - _heros.global_position) * Vector3(1, 0, 1))
+			if sens != Vector3.ZERO:  # un feu lui barre la route : il tire d'où il est
+				_marcher_vers(_heros.global_position + sens * 5.0)
+		_tirer()
+		return
+	if a_l_arc and boss == _duel.cethiel:
+		# Roche ouverte : il en profite, même s'il est près d'elle.
+		var voulue := _distance_de_tir()
+		if bord < voulue and not _duel.est_ouverte():
+			_s_eloigner(boss)
+		elif bord >= voulue * 1.4:
+			_marcher_vers(_heros.global_position + _voie_vers(boss.global_position - _heros.global_position) * 5.0)
+		_tirer()
+		return
+	var appat: Variant = _ou_l_attirer() if boss == _duel.cethiel else null
+	if appat != null:
+		if Bulle.distance_a_plat(appat, _heros.global_position) > 1.5:
+			var chemin := _voie_vers((appat - _heros.global_position) * Vector3(1, 0, 1))
+			if chemin != Vector3.ZERO:
+				_marcher_vers(_heros.global_position + chemin * 5.0)
+		else:
+			_faire_face(boss.global_position)
+		_combat.lancer("lancer_poignards")
+		return
+	if bord > CONTACT:
+		var vers := boss.global_position - _heros.global_position
+		vers.y = 0.0
+		var sens := _voie_vers(vers)
+		if sens != Vector3.ZERO:
+			_marcher_vers(_heros.global_position + sens * 5.0)
+	else:
+		_faire_face(boss.global_position)
+	if bord <= 2.4:
+		_combat.lancer("coup_puissant")
+		_combat.lancer("coup_rapide")
+	_combat.lancer("lancer_poignards")
+
+
+# Quand sa charge dans le feu ouvre sa roche : la place, à quelques mètres d'elle, qui a
+# un feu dans le dos. Il l'attend là, puis s'écarte. null : aucune, ou rien à y gagner.
+func _ou_l_attirer() -> Variant:
+	if not _duel.moments.ouvre("charge dans le feu") or _duel.moments.ouvre("piqué de Vorndrak") or _duel.est_ouverte():
+		return null
+	var boss: Node3D = _duel.cethiel
+	var choisie: Variant = null
+	var meilleur := 22.0
+	for i in 16:
+		var sens := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0)
+		var point: Vector3 = boss.global_position + sens * (float(boss._avant_du_corps()) + 8.0)
+		var feu: float = _duel.espace.jusqu_au_feu(point, sens, _duel._feux(), _duel.attaques._horloge)
+		var loin := Bulle.distance_a_plat(point, _heros.global_position)
+		if feu < 12.0 and loin < meilleur and not _dans_le_feu(point, 1.0) and not _quitte_le_lac(point):
+			meilleur = loin
+			choisie = point
+	return choisie
+
+
+# Quand seules les runes parées ouvrent sa roche, il tire d'assez près pour les parer.
+func _distance_de_tir() -> float:
+	var moments: Node = _duel.moments
+	return 6.0 if moments.ouvre("runes renvoyées") and not moments.ouvre("piqué de Vorndrak") else TIR
+
+
+# Avec un arc, les cases des coups tirent (Catalogue.capacite_selon_arme).
+func _tirer() -> void:
+	if not Input.is_action_pressed("avancer"):
+		_faire_face(_duel.cethiel.global_position)
+	_combat.lancer("coup_puissant")
+	_combat.lancer("coup_rapide")
+
+
+# Vers le côté le plus dégagé qui ne mène pas à elle ; faux s'il n'y en a pas.
+func _s_eloigner(boss: Node3D) -> bool:
+	var espace = _duel.espace
+	var d_elle: Vector3 = _heros.global_position - boss.global_position
+	d_elle.y = 0.0
+	var choisie := Vector3.ZERO
+	var meilleur := 6.0
+	for i in espace.directions:
+		if _quitte_le_lac(_heros.global_position + espace.sens(i) * 5.0):
+			continue
+		var valeur: float = espace.libre[i] * (0.5 + 0.5 * cos(espace.sens(i).angle_to(d_elle)))
+		if valeur > meilleur:
+			meilleur = valeur
+			choisie = espace.sens(i)
+	if choisie == Vector3.ZERO:
+		return false
+	_marcher_vers(_heros.global_position + choisie * 5.0)
+	return true
+
+
+# Trop loin, et plus loin encore que là où il est.
+func _quitte_le_lac(point: Vector3) -> bool:
+	var loin := Bulle.distance_a_plat(point, LAC)
+	return loin > LOIN_DU_LAC and loin > Bulle.distance_a_plat(_heros.global_position, LAC)
+
+
+# Un petit dragon qui le mord passe avant elle.
+func _dragonnet_au_contact() -> Node3D:
+	for petit: Node3D in _heros.get_tree().get_nodes_in_group("dragonnets"):
+		if petit.est_vivant() and Bulle.distance_a_plat(petit.global_position, _heros.global_position) < 4.0:
+			return petit
+	return null
+
+
+# La direction la plus proche de [param vers] qui ne mène pas dans un feu ou un mur.
+func _voie_vers(vers: Vector3) -> Vector3:
+	var espace = _duel.espace
+	var besoin := minf(vers.length() - 3.0, 8.0)
+	if espace.longueur_vers(vers) >= besoin:
+		return vers.normalized()
+	var choisie := Vector3.ZERO
+	var angle := PI * 0.6
+	for i in espace.directions:
+		var ecart: float = absf(espace.sens(i).angle_to(vers))
+		if espace.libre[i] >= maxf(besoin, 4.0) and ecart < angle:
+			angle = ecart
+			choisie = espace.sens(i)
+	return choisie
+
+
+func _dans_le_feu(point: Vector3, marge: float) -> bool:
+	var attaques: Node = _duel.attaques
+	return (attaques.arcs + attaques.flaques).any(func(feu) -> bool: return feu.menace(point, attaques._horloge, marge))
+
+
+func _faire_face(point: Vector3) -> void:
+	var vers := point - _heros.global_position
+	if Vector2(vers.x, vers.z).length() > 0.1:
+		_heros.cap = atan2(vers.x, vers.z)
+
+
+func _marcher_vers(point: Vector3) -> void:
+	_faire_face(point)
+	Input.action_press("avancer")

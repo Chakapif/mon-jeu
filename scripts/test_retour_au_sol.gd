@@ -86,6 +86,7 @@ func _fermer(carte: Node) -> void:
 
 func _ouvrir_la_carte() -> void:
 	_carte = load("res://scenes/essai.tscn").instantiate()
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	_ev = _carte.find_child("EvenementManche", true, false)
 	_ev.fichier_memoire = FICHIER
 	_ev.reprise_imposee = true  # éteinte dans les données
@@ -265,6 +266,8 @@ func _tout() -> void:
 	for i in 30:
 		await physics_frame
 	await _jusqu_au_combat("après abandon")
+	await _attendre(func(): return false, 5)
+	var vie_du_boss: int = _ev._corps_du_boss().pv_max
 	await _tuer_et_decoller("après abandon")
 	await _atterrir("après abandon")
 	_immortel = false
@@ -276,6 +279,9 @@ func _tout() -> void:
 	_verifier(int(_ev.memoire.etat.get("etape", 0)) == 0, "mort du joueur : tout recommence")
 	await _jusqu_au_combat("après la mort")
 	_verifier(_pv_dragon() == _combat_dragon().cible.personnage.obtenir_pv_max(), "après la mort : dragon à pleine vie")
+	await _attendre(func(): return false, 5)
+	_verifier(_ev._corps_du_boss().pv_max == vie_du_boss,
+		"après la mort : le boss repart avec la vie du premier tour (%d, voulu %d)" % [_ev._corps_du_boss().pv_max, vie_du_boss])
 	await _tuer_et_decoller("après la mort")
 	await _frapper("après la mort")
 	await _atterrir("après la mort")
