@@ -1,0 +1,121 @@
+"""relief.py : les hauteurs de la gorge du grand siège, et où vont ses matières.
+
+Écrit relief.exr (hauteurs en mètres) et matieres.png (rouge : dalles et chemin, vert : roche,
+alpha : boue), 321 x 321 points, un par mètre : le format commun des mondes.
+
+    python3 outils/grand_siege/relief.py
+
+L'armée vient du nord (-z). Le grand mur est à z = 0, le second à z = 46.
+"""
+import os
+import struct
+
+import numpy as np
+from PIL import Image
+
+SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/mondes/grand_siege")
+COTE, PAS = 320, 1.0
+N = int(COTE / PAS) + 1
+FALAISE = 44.0
+
+
+def doux(a, b, x):
+	t = np.clip((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+
+
+def bruit(x, z, taille, graine):
+	"""Bruit de valeurs, lissé, entre -1 et 1."""
+	hasard = np.random.default_rng(graine).uniform(-1, 1, (256, 256))
+	u, v = x / taille + 91.3, z / taille + 57.7
+	i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+	f, g = u - i, v - j
+	f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g)
+	p = lambda a, b: hasard[a % 256, b % 256]
+	return (p(i, j) * (1 - f) + p(i + 1, j) * f) * (1 - g) + (p(i, j + 1) * (1 - f) + p(i + 1, j + 1) * f) * g
+
+
+def fractal(x, z, taille, graine, couches=4):
+	return sum(bruit(x, z, taille / 2 ** k, graine + k) / 2 ** k for k in range(couches)) / 1.8
+
+
+def axe(z):
+	"""Le milieu de la gorge : elle tourne vers l'ouest au loin, on ne voit pas d'où vient l'armée."""
+	return -46.0 * doux(-88, -165, z) + 3.0 * np.sin(z / 27.0) * doux(-20, -50, z)
+
+
+def demi_largeur(z):
+	dehors = 43.0 + 7.0 * doux(-8, -45, z) - 17.0 * doux(-95, -160, z)
+	dedans = 43.0 - 7.0 * doux(20, 46, z) - 6.0 * doux(80, 116, z)
+	return np.where(z < 0, dehors, dedans)
+
+
+def fond(z):
+	"""Le sol au milieu de la gorge, dehors. La pente fait voir toute l'armée depuis le mur."""
+	return -3.4 + 0.052 * np.minimum(z, 0)
+
+
+def hauteurs():
+	a = np.linspace(-COTE / 2, COTE / 2, N)
+	x, z = np.meshgrid(a, a)
+	dehors = fond(z) + 0.45 * fractal(x, z, 14, 3) + 0.9 * fractal(x, z, 46, 9)
+	dehors -= 0.5 * doux(-10, -7, z) * (1 - doux(-3.4, -2.2, z))  # le fossé, au pied du mur
+	cour = np.where(z < 47.0, 0.0, 7.0) + 0.05 * fractal(x, z, 6, 5)
+	y = np.where(z < -1.0, dehors, cour)
+	# La chaussée, 6 m de large, monte vers la porte (x = 12).
+	t = doux(-46, -7, z)
+	rampe = fond(np.full_like(z, -46.0)) * (1 - np.clip((z + 46) / 38.0, 0, 1))
+	sur = (1 - doux(3.0, 4.3, np.abs(x - 12.0))) * (z > -47) * (z < -1.0)
+	y = np.where(z < -1.0, y * (1 - sur) + np.where(z > -8, 0.0, rampe) * sur, y)
+	# Le palier de la poterne (x = 24) rejoint la chaussée devant la tour.
+	palier = np.minimum(1 - doux(27.0, 28.2, x), doux(13.0, 14.0, x)) * doux(-12.4, -11.2, z) * (z < -1.0) * np.where(z > -7.2, doux(20.4, 21.4, x), 1.0)
+	y = y * (1 - palier) + -0.05 * palier
+	# La rampe derrière la herse (x = -12), en tranchée dans la cour haute.
+	tranchee = (np.abs(x + 12.0) < 2.6) & (z >= 47.0) & (z < 62.0)
+	y = np.where(tranchee, 7.0 * np.clip((z - 48.5) / 12.5, 0, 1), y)
+	# Les falaises : raides, en gradins, déchirées.
+	ecart = np.maximum(np.abs(x - axe(z)) - demi_largeur(z) - 1.6 * fractal(x, z, 9, 21), z - 119.0)
+	d = np.maximum(ecart, 0.0)
+	paroi = FALAISE * (1 - np.exp(-d / 6.5)) * (1 + 0.28 * fractal(x, z, 30, 31))
+	gradin = 6.5
+	marche = np.floor(paroi / gradin) * gradin + gradin * doux(0.25, 1.0, (paroi / gradin) % 1.0)
+	y = y + 0.45 * paroi + 0.55 * marche + np.minimum(d, 6) * 0.35 * fractal(x, z, 5, 41)
+	return x, z, y.astype(np.float32), ecart
+
+
+def ecrire_exr(chemin, y):
+	"""Une image EXR d'un canal, 32 bits, sans compression : quelques lignes valent mieux qu'OpenCV
+	à installer pour un seul fichier."""
+	h, l = y.shape
+	attribut = lambda nom, sorte, v: nom.encode() + b"\0" + sorte.encode() + b"\0" + struct.pack("<I", len(v)) + v
+	boite = struct.pack("<4i", 0, 0, l - 1, h - 1)
+	tete = struct.pack("<II", 20000630, 2) + attribut("channels", "chlist", b"R\0" + struct.pack("<iI2i", 2, 0, 1, 1) + b"\0") \
+		+ attribut("compression", "compression", b"\0") + attribut("dataWindow", "box2i", boite) + attribut("displayWindow", "box2i", boite) \
+		+ attribut("lineOrder", "lineOrder", b"\0") + attribut("pixelAspectRatio", "float", struct.pack("<f", 1)) \
+		+ attribut("screenWindowCenter", "v2f", struct.pack("<2f", 0, 0)) + attribut("screenWindowWidth", "float", struct.pack("<f", 1)) + b"\0"
+	debut, ligne = len(tete) + 8 * h, 8 + 4 * l
+	with open(chemin, "wb") as f:
+		f.write(tete + b"".join(struct.pack("<Q", debut + i * ligne) for i in range(h)))
+		for i in range(h):
+			f.write(struct.pack("<iI", i, 4 * l) + y[i].astype("<f4").tobytes())
+
+
+def main():
+	os.makedirs(SORTIE, exist_ok=True)
+	x, z, y, ecart = hauteurs()
+	ecrire_exr(os.path.join(SORTIE, "relief.exr"), y)
+	gz, gx = np.gradient(y, PAS)
+	pente = np.hypot(gx, gz)
+	roche = np.maximum(doux(0.75, 1.3, pente), doux(0.5, 2.5, ecart))
+	chemin = np.where(z > -1.5, 1.0, (1 - doux(2.8, 5.5, np.abs(x - 12.0))) * doux(-52, -44, z))
+	boue = np.where(z < -1.5, 1.0, 0.0) * (0.55 + 0.45 * fractal(x, z, 11, 61))
+	image = np.stack([chemin * (1 - roche), roche, np.zeros_like(roche), np.clip(boue * (1 - roche), 0, 1)], -1)
+	Image.fromarray((np.clip(image, 0, 1) * 255 + .5).astype("uint8"), "RGBA").save(os.path.join(SORTIE, "matieres.png"))
+	print("hauteurs de", y.min(), "à", y.max())
+	for nom, px, pz in (("au pied du mur", -20, -6), ("chaussée, devant la porte", 12, -8), ("chaussée, en bas", 12, -44), ("poterne", 24, -5),
+			("cour basse", 0, 20), ("cour haute", 10, 60), ("au loin", 0, -90)):
+		print("  %-28s %.2f" % (nom, y[int(pz + COTE / 2), int(px + COTE / 2)]))
+
+
+if __name__ == "__main__":
+	main()
