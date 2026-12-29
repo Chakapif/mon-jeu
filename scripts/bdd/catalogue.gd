@@ -33,7 +33,8 @@ extends RefCounted
 ##   Catalogue.completer_pnj(entree) -> un PNJ avec toutes ses cles.
 ##   Catalogue.recharger() -> force un rechargement depuis le disque (tests, hot-reload).
 ##   Catalogue.systeme_actif(nom) -> un système activable (data/systemes.json ; ceux de
-##       data/systemes_reserves.json n'existent que sur les cartes citées).
+##       data/systemes_reserves.json n'existent que sur les cartes citées ; il réserve
+##       aussi les différences d'une fiche : « pnjs.infernal »).
 ##   Catalogue.reglage(nom) -> un nombre de data/reglages.json.
 ##
 ## Réglages par carte : data/ vaut pour la carte de jeu. choisir_reglages("x")
@@ -118,6 +119,7 @@ static var _renforts: Array = []
 static var _elephants: Dictionary = {}
 static var _murs: Dictionary = {}
 static var _surcouche := ""  # sous-dossiers de différences ("a+b"), "" : aucun
+static var _reserves: Dictionary = {}  # systemes_reserves.json : nom -> cartes citées
 # Choix du panneau d'essai, oubliés quand on change de réglages.
 static var _ecartes := {}  # "fichier.json:cle" -> true : la valeur commune revient
 static var _forces := {}   # système -> allumé ou non
@@ -140,6 +142,7 @@ static func _assurer_chargement() -> void:
 	_abimees = {}
 	_ids = {}
 	_a_verifier = []
+	_reserves = _lire_valeurs(CHEMIN_SYSTEMES_RESERVES, "systemes_reserves", [TYPE_ARRAY])
 	_objets = _charger_objets()
 	_objets_composes.clear()
 	_emplacements = _lire_json(CHEMIN_EMPLACEMENTS)
@@ -258,6 +261,8 @@ static func _lister_une_couche(couche: String) -> Array:
 					resultat.append({"fichier": fichier, "cle": cle})
 		elif lu is Array:
 			for difference in lu:
+				if _reservee_ailleurs(fichier.get_basename(), difference["id"], couche):
+					continue
 				for champ in difference:
 					if champ != "id" and not String(champ).begins_with("_"):
 						resultat.append({"fichier": fichier, "cle": "%s.%s" % [difference["id"], champ]})
@@ -288,14 +293,27 @@ static func _eteindre_les_reserves() -> void:
 	_systemes_d_ailleurs = {}
 	# « essai+x » : la carte x, qui reprend les réglages de la carte d'essai.
 	var carte := "jeu" if _surcouche == "" else _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
-	var reserves := _lire_valeurs(CHEMIN_SYSTEMES_RESERVES, "systemes_reserves", [TYPE_ARRAY])
-	for nom in reserves:
+	var reserves := _reserves
+	for nom: String in reserves:
+		if "." in nom:  # les différences d'une fiche : _reservee_ailleurs()
+			var table := nom.get_slice(".", 0)
+			if not _abimees.has(table) and not _ids.get(table, {}).has(nom.get_slice(".", 1)):
+				_noter("systemes_reserves", "systemes_reserves.json : fiche inconnue « %s »" % nom, false)
+			continue
 		if not _systemes.has(nom):
 			_noter("systemes_reserves", "systemes_reserves.json : système inconnu « %s »" % nom, false)
 		elif carte not in reserves[nom]:
 			_systemes_d_ailleurs[nom] = true
 			_systemes[nom] = false
 			_forces.erase(nom)
+
+
+# « pnjs.infernal » réservé à la carte d'essai : une carte qui reprend ses réglages lit la
+# fiche commune. Ce qu'une carte écrit dans son propre dossier compte toujours.
+static func _reservee_ailleurs(table: String, id: String, couche: String) -> bool:
+	var nom := "%s.%s" % [table, id]
+	var carte := _surcouche.get_slice("+", _surcouche.get_slice_count("+") - 1)
+	return _reserves.has(nom) and carte != couche and carte not in _reserves[nom]
 
 
 static func forcer_systeme(nom: String, actif: bool) -> void:
@@ -403,7 +421,7 @@ static func _appliquer_une_couche(entrees: Array, chemin: String, table: String,
 	var par_id := {}
 	if typeof(differences) == TYPE_ARRAY:
 		for difference in differences:
-			if typeof(difference) == TYPE_DICTIONARY and difference.has("id"):
+			if typeof(difference) == TYPE_DICTIONARY and difference.has("id") and not _reservee_ailleurs(table, difference["id"], couche):
 				# Deux lignes pour le même objet s'ajoutent.
 				par_id.get_or_add(difference["id"], {}).merge(difference, true)
 	var resultat: Array = []
@@ -689,6 +707,7 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		"rang": p.get("rang", ""),  # "boss" : réglages sous la clé "boss"
 		"boss": p.get("boss", {}),
 		"elephant": p.get("elephant", {}),  # réglages d'elephant.gd
+		"infernal": p.get("infernal", {}),  # réglages d'infernal.gd
 		"niveau": int(p.get("niveau", 1)),
 		"description": p.get("description", ""),
 		"scene": p.get("scene", ""),  # vide : celle de tous les ennemis (apparition.gd)
@@ -715,6 +734,10 @@ static func completer_pnj(p: Dictionary) -> Dictionary:
 		# Secondes qu'il tient face à un joueur de n'importe quel niveau (voir
 		# regle_degats.gd) ; 0 : sa vie est "points_de_vie".
 		"tient_s": float(p.get("tient_s", 0.0)),
+		"taille_m": float(p.get("taille_m", 0.0)),  # 0 : la taille de son modèle
+		"resiste_zone": float(p.get("resiste_zone", 0.0)),  # part d'une zone qu'il arrête
+		"poids_vague": int(p.get("poids_vague", 1)),  # petits remplacés (renforts_vague.gd)
+		"tirages_butin": int(p.get("tirages_butin", 1)),  # chances de laisser un objet
 		# {"feu": 0.5} : la moitié du feu ne passe pas (resistances.gd).
 		"resistances": p.get("resistances", {}),
 		"degats": int(p.get("degats", 0)),

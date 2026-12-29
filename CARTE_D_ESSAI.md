@@ -60,6 +60,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Sorti de la carte : on revient | pris dans le jeu |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
+| Infernal | jouable |
 | Longue-vue : voler et viser | jouable |
 | Lumière spatiale | jouable |
 | Maître d'armes et arbres enregistrés | jouable |
@@ -102,6 +103,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Une seule potion à effet à la fois | jouable |
 | Une seule fenêtre à la fois | jouable |
 | Vagues de squelettes | jouable |
+| Vagues : moins d'ennemis, plus solides | en préparation |
 | Vent en vol | jouable |
 | Des squelettes qui tiennent 2 à 5 secondes | jouable |
 | Vie des boss selon le niveau | jouable |
@@ -986,6 +988,27 @@ Arrêt bref, secousse, traînée, éclat et recul quand un coup porte.
 | Arrêt sur image (ms) | 60 | 60 | `scripts/bdd/data/animations.json` |
 | Force de la secousse (m) | 0.04 | 0.04 | `scripts/bdd/data/animations.json` |
 
+## Infernal
+
+**État** : jouable (suivi : [#352](https://github.com/Chakapif/mon-jeu/issues/352))
+
+Une grande créature de roche en feu, qui sort du cratère d'une météorite et attaque aussitôt. Son coup est lent et lourd : une zone rouge l'annonce 1,3 seconde avant. Le bouclier n'y peut rien, il faut s'écarter. Rester collé à elle brûle un peu. Rien ne l'interrompt. S'il passe entre la caméra et le héros, on voit au travers.
+
+- **Où** : Nulle part tout seul : il faut l'appeler. Une carte peut aussi en mettre dans ses vagues (scripts/README_donnees.md).
+- **Comment l'essayer** : Écrire /infernal dans le terminal (Entrée). Sortir de la zone rouge ou se glisser derrière lui, puis frapper pendant que ses poings sont au sol, sans rester collé.
+- **Pour le mettre dans le jeu** : Comme les météorites, dont il a besoin.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Combien de temps il tient (s) | — | 16 | `scripts/bdd/data/pnjs.json` |
+| Vitesse (m/s) | 3 | 5 | `scripts/bdd/data/pnjs.json` |
+| Temps pour esquiver son coup (s) | 1.3 | 1.3 | `scripts/bdd/data/pnjs.json` |
+| Secondes entre deux coups | 3.6 | 3.6 | `scripts/bdd/data/pnjs.json` |
+| Part de la vie perdue par coup | 0.35 | 0.35 | `scripts/bdd/data/pnjs.json` |
+| Part de la vie perdue par seconde, collé à lui | 0.03 | 0.03 | `scripts/bdd/data/pnjs.json` |
+| Squelettes qu'il remplace dans une vague | 4 | 4 | `scripts/bdd/data/pnjs.json` |
+| Transparent quand il cache le héros (0 = jamais) | 0.7 | 0.7 | `scripts/bdd/data/reglages.json` |
+
 ## Longue-vue : voler et viser
 
 **État** : jouable (suivi : [#243](https://github.com/Chakapif/mon-jeu/issues/243))
@@ -1704,6 +1727,37 @@ Des vagues de plus en plus grosses et de plus en plus fortes, à la demande. Dè
 | Part d'arbalétriers | 0 | 0.2 | `scripts/bdd/data/vagues.json` |
 | Première vague avec des arbalétriers | 3 | 3 | `scripts/bdd/data/vagues.json` |
 | Maximum en même temps | 20 | 20 | `scripts/bdd/data/vagues.json` |
+
+## Vagues : moins d'ennemis, plus solides
+
+**État** : en préparation (suivi : [#169](https://github.com/Chakapif/mon-jeu/issues/169))
+
+Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Éteint pour l'instant ; les modèles sont provisoires.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : L'allumer dans F1 (« Vagues : moins d'ennemis, plus solides »), puis Entrée et /vague 9.
+- **Pour le mettre dans le jeu** : Mettre "vagues_solides": true dans scripts/bdd/data/systemes.json, avec « vagues ».
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | `scripts/bdd/data/vagues.json` |
+| Ennemis au plus dans une vague | 7 | 7 | `scripts/bdd/data/vagues.json` |
+| Tours d'attaque : un par attaquant, et leur durée (s) | [3.5, 5.0] | [3.5, 5.0] | `scripts/bdd/data/vagues.json` |
+| Au moins ce temps entre deux gros coups annoncés (s) | 4 | 4 | `scripts/bdd/data/vagues.json` |
+| Au moins ce temps entre deux gros coups jaunes, à parer (s) | 7 | 7 | `scripts/bdd/data/vagues.json` |
+| Ce qui reste d'un petit coup (1 = comme hors des vagues) | 1.8 | 1.8 | `scripts/bdd/data/vagues.json` |
+| Ce qui reste d'un gros coup annoncé | 0.3 | 0.3 | `scripts/bdd/data/vagues.json` |
+| Chevalier mort : secondes qu'il tient | 5 | 5 | `scripts/bdd/data/essai/pnjs.json` |
+| Chevalier mort : vitesse (m/s) | 6 | 6 | `scripts/bdd/data/essai/pnjs.json` |
+| Chevalier mort : dégâts de son petit coup | 20 | 20 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : secondes qu'il tient | 8 | 8 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : vitesse (m/s) | 6 | 6 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : dégâts de son petit coup | 24 | 24 | `scripts/bdd/data/essai/pnjs.json` |
+| Chevalier mort : force du gros coup (0.24 = 24 % de la vie) | 0.24 | 0.24 | `scripts/bdd/data/essai/pnjs.json` |
+| Chevalier mort : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : force du gros coup (0.24 = 24 % de la vie) | 0.293 | 0.293 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : dégâts pris quand il est ouvert (1.5 = moitié plus) | 1.5 | 1.5 | `scripts/bdd/data/essai/pnjs.json` |
+| Golem d'os : son gros coup part à cette distance (m) | 4.5 | 4.5 | `scripts/bdd/data/essai/pnjs.json` |
 
 ## Vent en vol
 

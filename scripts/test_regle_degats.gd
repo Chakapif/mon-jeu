@@ -15,6 +15,12 @@ const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const DONNEES := "res://scripts/bdd/data/"
 const NIVEAUX := [1, 10, 30, 60]
+## Combien de temps un squelette tient, en secondes : [au moins, au plus].
+const TIENT_S := [2.0, 5.0]
+## Un gros, qui remplace dans une vague au moins GROS_POIDS petits (« poids_vague »,
+## pnjs.json), tient plus longtemps : c'est voulu, mais jamais plus que ça.
+const GROS_POIDS := 4
+const GROS_TIENT_S := [5.0, 8.0]
 
 var _echecs := 0
 
@@ -182,8 +188,10 @@ func _vie_des_ennemis() -> void:
 		if pnj["famille"] == "squelette" and pnj["attitude"] == "hostile" and not pnj["essai"]:
 			var vies := NIVEAUX.map(func(n) -> String:
 				return str(roundi(Regle.vie(pnj["tient_s"], n, Regle.rarete_de_reference(pnj["id"], pnj["famille"])))))
-			_verifier(pnj["tient_s"] >= 2.0 and pnj["tient_s"] <= 5.0, "%s : %.0f s, soit %s PV aux niveaux 1, 10, 30, 60" % [
-				pnj["nom"], pnj["tient_s"], ", ".join(PackedStringArray(vies))])
+			var bornes: Array = GROS_TIENT_S if pnj["poids_vague"] >= GROS_POIDS else TIENT_S
+			_verifier(pnj["tient_s"] >= bornes[0] and pnj["tient_s"] <= bornes[1],
+				"%s : %.0f s (de %.0f à %.0f), soit %s PV aux niveaux 1, 10, 30, 60" % [
+					pnj["nom"], pnj["tient_s"], bornes[0], bornes[1], ", ".join(PackedStringArray(vies))])
 
 
 func _morts_annoncees() -> void:

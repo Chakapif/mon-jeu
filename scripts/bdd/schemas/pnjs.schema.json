@@ -254,6 +254,14 @@
      },
      "parable": {
       "type": "boolean"
+     },
+     "debut_m": {
+      "type": "number",
+      "minimum": 0
+     },
+     "ouvert_x": {
+      "type": "number",
+      "minimum": 1
      }
     },
     "additionalProperties": false,
@@ -692,6 +700,70 @@
      "foulees_m_s",
      "charge",
      "sonne_s"
+    ]
+   },
+   "taille_m": {
+    "type": "number"
+   },
+   "resiste_zone": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   },
+   "poids_vague": {
+    "type": "integer",
+    "minimum": 1
+   },
+   "tirages_butin": {
+    "type": "integer",
+    "minimum": 1
+   },
+   "infernal": {
+    "type": "object",
+    "properties": {
+     "corps_m": {
+      "type": "number"
+     },
+     "sortie_s": {
+      "type": "number"
+     },
+     "rotation_degres_s": {
+      "type": "number"
+     },
+     "devant_m": {
+      "type": "number"
+     },
+     "rayon_m": {
+      "type": "number"
+     },
+     "part_de_vie": {
+      "type": "number"
+     },
+     "recul_m": {
+      "type": "number"
+     },
+     "chaleur_m": {
+      "type": "number"
+     },
+     "chaleur_delai_s": {
+      "type": "number"
+     },
+     "chaleur_part_par_s": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "corps_m",
+     "sortie_s",
+     "rotation_degres_s",
+     "devant_m",
+     "rayon_m",
+     "part_de_vie",
+     "recul_m",
+     "chaleur_m",
+     "chaleur_delai_s",
+     "chaleur_part_par_s"
     ]
    }
   },
