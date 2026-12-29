@@ -723,6 +723,7 @@ func fin_de_charge() -> void:
 		attaques._jouer_son("dragon_impact", cethiel.global_position)
 		ouvrir_la_roche(float(reglages["roche"]["choc_ouvre_s"]), "charge dans un mur")
 		_sonner(float(reglages["roche"]["choc_s"]))
+		_passer(Temps.FERMER)  # sans pause : il ferme pendant qu'on la frappe
 
 
 # --- Ensemble ---------------------------------------------------------------------------------
