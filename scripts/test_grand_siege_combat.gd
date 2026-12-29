@@ -4,8 +4,8 @@ extends SceneTree
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_grand_siege_combat.gd
 ## Un habile, un moyen, un maladroit (grand_siege/pilote.gd) : vrais sorts, vrais coups reçus,
-## vraie mort. Le jeu est voulu dur : l'habile doit pouvoir tenir la nuit, le moyen la perdre les
-## premières fois en voyant presque tout, le maladroit la perdre plus tôt. Code 1 si échec.
+## vraie mort. Le jeu est voulu dur : l'habile tient souvent la nuit, le moyen environ une fois sur
+## deux, le maladroit presque jamais. Chaque nuit a son propre tirage. Code 1 si échec.
 ## Le héros a la tenue que reçoit une partie neuve (grand_siege/tenue.gd), et sa barre d'essai.
 ## « -- moyen » : seulement lui. « -- nuits=1 » : une nuit chacun. « -- jusqua=200 » : on arrête à cette
 ## seconde de la nuit, sans juger de la difficulté : l'essai court, une vague. « -- coup=0.2 vie=1.5
@@ -15,7 +15,7 @@ const Banc := preload("res://scripts/grand_siege/banc.gd")
 const Pilote := preload("res://scripts/grand_siege/pilote.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const Tenue := preload("res://scripts/grand_siege/tenue.gd")
-const NUITS := 3
+const NUITS := 5
 ## Ce qui fait basculer une nuit : imprimé après chacune, pour qu'une défaite ait une cause.
 const TOURNANTS := ["est pris", "est repris", "la grande porte tombe", "le bélier est brisé", "le mur tombe", "la herse", "le héros meurt", "rejoint la grande salle", "le seigneur des morts", "est perdue", "est tenue"]
 const JOUEURS := {
@@ -144,13 +144,13 @@ func _moyenne(bilans: Array, quoi: String) -> float:
 func _juger(bilans: Dictionary, nuits: int) -> void:
 	var tenues := func(nom: String) -> int: return bilans[nom].filter(func(b: Dictionary) -> bool: return b["tenu"]).size()
 	if bilans.has("habile"):
-		_verifier(tenues.call("habile") * 3 >= nuits * 2, "un habile tient la nuit au moins deux fois sur trois (%d sur %d)" % [tenues.call("habile"), nuits])
+		_verifier(tenues.call("habile") * 5 >= nuits * 3, "un habile tient la nuit au moins trois fois sur cinq (%d sur %d)" % [tenues.call("habile"), nuits])
 		_verifier(_moyenne(bilans["habile"], "coups") > 40.0, "et il y a de quoi se battre (%.0f coups levés contre lui)" % _moyenne(bilans["habile"], "coups"))
 	if bilans.has("moyen"):
-		_verifier(tenues.call("moyen") == 0, "un joueur moyen la perd les premières fois (%d tenue(s) sur %d)" % [tenues.call("moyen"), nuits])
+		_verifier(tenues.call("moyen") * 5 >= nuits and tenues.call("moyen") * 5 <= nuits * 4, "un joueur moyen la tient à peu près une fois sur deux (%d sur %d)" % [tenues.call("moyen"), nuits])
 		_verifier(_moyenne(bilans["moyen"], "heure") > 420.0, "mais il a vu le mur tomber (%s en moyenne)" % _heure(_moyenne(bilans["moyen"], "heure")))
 	if bilans.has("maladroit"):
-		_verifier(tenues.call("maladroit") == 0, "un maladroit la perd (%d tenue(s) sur %d)" % [tenues.call("maladroit"), nuits])
+		_verifier(tenues.call("maladroit") * 5 <= nuits, "un maladroit la perd presque toujours (%d tenue(s) sur %d)" % [tenues.call("maladroit"), nuits])
 		_verifier(_moyenne(bilans["maladroit"], "heure") > 180.0, "mais il a eu le temps de jouer (%s en moyenne)" % _heure(_moyenne(bilans["maladroit"], "heure")))
 	if bilans.has("moyen") and bilans.has("maladroit"):
-		_verifier(_moyenne(bilans["maladroit"], "heure") < _moyenne(bilans["moyen"], "heure"), "plus tôt que le moyen")
+		_verifier(tenues.call("maladroit") <= tenues.call("moyen") and _moyenne(bilans["maladroit"], "heure") < _moyenne(bilans["moyen"], "heure"), "et plus tôt que le moyen")
