@@ -1,10 +1,10 @@
 {
 	"id": "vagues_solides",
 	"nom": "Vagues : moins d'ennemis, plus solides",
-	"description": "Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Éteint pour l'instant ; les modèles sont provisoires.",
+	"description": "Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; dès la vague 9, une fois sur trois, un golem d'os. Les ennemis attaquent chacun leur tour, deux à la fois : on peut esquiver et parer. Un gros coup annoncé, esquivé ou paré (jaune seulement), les laisse ouverts : ils prennent moitié plus de dégâts. Les modèles sont provisoires : les squelettes d'aujourd'hui, agrandis.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "L'allumer dans F1 (« Vagues : moins d'ennemis, plus solides »), puis Entrée et /vague 9.",
+	"comment": "Entrée, puis /vague 9. F1 l'éteint (« Vagues : moins d'ennemis, plus solides »), pour comparer.",
 	"trace": "\\[vagues\\] vague \\d+ solide",
 	"reglages": [
 		{
@@ -98,7 +98,7 @@
 			"cle": "squelette_golem.geste_annonce.debut_m"
 		}
 	],
-	"etat": "en préparation",
+	"etat": "jouable",
 	"issue": 169,
 	"passer_au_jeu": "Mettre \"vagues_solides\": true dans scripts/bdd/data/systemes.json, avec « vagues ».",
 	"noeud": "",
