@@ -304,7 +304,8 @@ func _choisir_sa_cible() -> void:
 	var voulue: Node3D = _joueur.get_node("Ciblage").cible_actuelle()
 	if voulue != null and not _peut_mordre(voulue):
 		voulue = null
-	if voulue == cible and (cible == null or is_instance_valid(cible)):
+	# Une proie disparue vaut « null » : c'est son état qui dit qu'il mordait encore.
+	if voulue == cible and etat == (Etat.SUIT if voulue == null else Etat.MORD):
 		return
 	_lacher()
 	cible = voulue
