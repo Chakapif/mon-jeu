@@ -123,7 +123,7 @@ func _fatiguer(lit: Node3D) -> void:
 func _tester_refus(lit: Node3D) -> void:
 	print("\n-- Juste après un coup --")
 	await _aller_au_lit(lit)
-	_perso.modifier_pv(-5)
+	_perso.definir_pv(_perso.obtenir_pv() - 5)  # la carte vient de s'ouvrir : un coup ordinaire ne compterait pas
 	_verifier(lit.a_portee() and lit.clic_droit(), "le clic est pris")
 	await _images(3)
 	_verifier(lit.etat == Lit.Etat.LIBRE and _heros().is_physics_processing(), "frappé à l'instant : il reste debout")

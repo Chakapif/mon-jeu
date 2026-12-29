@@ -413,7 +413,7 @@ func suivre(corps: CharacterBody3D) -> void:
 		else:
 			push_warning("sauvegarde.gd : position enregistrée invalide %s, retour au départ" % _position_relue)
 		if abri != null:
-			_verifier_la_place.call_deferred(corps, abri)
+			_verifier_la_place.call_deferred(corps, abri, corps.global_position)
 		_position_relue = null
 	_corps = corps
 	corps.tree_exiting.connect(_quitter_partie, CONNECT_ONE_SHOT)
@@ -430,13 +430,14 @@ func suivre(corps: CharacterBody3D) -> void:
 
 # Les ennemis de la carte n'arrivent que quelques images après elle (elephants_guerre.gd).
 # Protégé en attendant, le héros est déplacé s'il y en a trop près.
-func _verifier_la_place(corps: CharacterBody3D, abri: Node) -> void:
+# [param place] : là où il vient d'être posé ; une maison qui se monte autour de lui l'en écarte.
+func _verifier_la_place(corps: CharacterBody3D, abri: Node, place: Vector3) -> void:
 	var voulue := _ou_il_volait
 	_ou_il_volait = Vector3.INF
 	for i in 5:
 		await get_tree().physics_frame
 	if is_instance_valid(corps) and corps.is_inside_tree() and is_instance_valid(abri):
-		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else corps.global_position)
+		abri.mettre_a_l_abri(corps, voulue if voulue.is_finite() else place)
 
 
 ## Vrai s'il y a du sol sous [param position] et que le décor n'y enferme pas.
