@@ -184,7 +184,7 @@ func _tester_la_mort() -> void:
 	_verifier(_auto.actif and _auto.compte == {"succes": ["premier_boss"]} and _auto.coffre.compter("epee:rare") == 1
 		and _figures().is_empty(), "une partie d'avant s'ouvre sans perte et sans fantôme")
 	_habiller()
-	var lieu := Vector3(60, 1, 30)
+	var lieu := Vector3(63, 1, 35)  # au pied des remparts, loin des squelettes : en (60, 30) la Forteresse a sa tour d'angle
 	_corps.global_position = lieu
 	await _pas(60)
 	var tombe := _corps.global_position

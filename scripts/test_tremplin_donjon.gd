@@ -186,8 +186,10 @@ func _tester_iles_fermees() -> void:
 	var bas: Vector3 = _iles.to_global(_iles.trajets[0][0])
 	var haut: Vector3 = _iles.to_global(_iles.trajets[0][2])
 	var marche := bas.lerp(haut, 0.6)
+	# La voile se ferme 3 m avant le but, et l'escalier n'a que 2 m de chaque côté : viser au-delà.
+	var au_dela := marche + ((marche - _tremplin.global_position) * Vector3(1, 0, 1)).normalized() * 1.5
 	await _vivant("posé en volant sur l'escalier", func() -> void:
-		await _viser(marche)
+		await _viser(au_dela)
 		print("MESURE escalier visé en %s : posé en %s" % [marche.snappedf(0.1), _joueur.global_position.snappedf(0.1)])
 		await _images(900))
 	_verifier(not _iles.porte(_joueur.global_position) and not _evenement._barriere.derriere(_joueur), "l'escalier le fait redescendre devant la barrière (en %s)" % _joueur.global_position.snappedf(0.1))
