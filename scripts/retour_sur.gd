@@ -14,6 +14,8 @@ extends Node
 
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Immortel := preload("res://scripts/immortel.gd")
+const Coulisses := preload("res://scripts/coulisses.gd")
+const Mannequin := preload("res://scripts/mannequin.gd")
 const SYSTEME := "retour_sur"
 const CHEMIN := "res://scripts/bdd/data/retour_sur.json"
 const LIEUX := "res://scripts/bdd/data/lieux.json"
@@ -100,12 +102,14 @@ func pourquoi_pas_sur(corps: CharacterBody3D, point: Vector3) -> String:
 	return "un ennemi à %.0f m" % distance if distance < float(_reglages["ennemis_m"]) else ""
 
 
-## Distance de l'ennemi le plus proche. Ceux qui attendent hors de la bulle comptent :
+## Distance de l'ennemi le plus proche, sans les mannequins ni ce qui n'est pas entré en
+## scène. Ceux qui attendent hors de la bulle comptent :
 ## ils apparaissent dès que le héros arrive (bulle_ennemis.gd).
 func ennemi_le_plus_proche(point: Vector3) -> float:
 	var distance := INF
 	for ennemi: Node in get_tree().get_nodes_in_group("ennemis"):
 		if ennemi is Node3D and ennemi.has_method("est_vivant") and ennemi.est_vivant() \
+				and not ennemi is Mannequin and not Coulisses.y_est(ennemi) \
 				and not (ennemi.has_method("est_neutre") and ennemi.est_neutre()):
 			distance = minf(distance, ennemi.global_position.distance_to(point))
 	for postes: Node in get_tree().get_nodes_in_group("postes_ennemis"):

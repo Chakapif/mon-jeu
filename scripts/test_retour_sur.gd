@@ -155,6 +155,9 @@ func _la_scene() -> void:
 		"carte rechargée : il est sur la plateforme")
 	_verifier(_perso().immortel, "immortel pendant l'essai")
 	await _secondes(3.0)
+	# La partie d'avant l'essai : presque plus de vie, comme le jour où c'est arrivé.
+	_combat_final().essai._donnees["personnage"]["points_de_vie"] = VIE
+	_combat_final().essai._donnees["personnage"]["mana"] = 10
 	_taper("/phase 0")
 	var ici := _heros().global_position
 	print("        posé en %s, vie %d sur %d" % [ici.snappedf(0.1), _perso().obtenir_pv(), _perso().obtenir_pv_max()])
@@ -171,7 +174,9 @@ func _la_scene() -> void:
 	_verifier(_heros().is_on_floor() and absf(_heros().global_position.y - ici.y) < 0.6, "il ne tombe pas")
 	await _secondes(10.0)
 	_verifier(_perso().est_vivant() and _perso().obtenir_niveau() == 60, "dix secondes après : vivant, niveau %d" % _perso().obtenir_niveau())
-	_verifier(str(_donnees.inventaire.vers_dictionnaire()) == str(sac) and _donnees.inventaire.pieces == pieces, "toutes ses affaires")
+	var rendu: Dictionary = _donnees.inventaire.vers_dictionnaire()
+	_verifier(rendu == sac and _donnees.inventaire.pieces == pieces and _perso().equipement.obtenir("arme").begins_with("longue_vue"),
+		"toutes ses affaires, longue-vue en main (%s, %d pièces ; avant : %s, %d)" % [rendu, _donnees.inventaire.pieces, sac, pieces])
 	_verifier(_copies("essai").size() == 1, "une copie de la partie avant l'essai")
 	_verifier(_journal.any(func(l: String) -> bool: return l.begins_with("[sécurité] essai fini, vie") and "immortel" in l)
 		and _journal.any(func(l: String) -> bool: return l.begins_with("[sécurité] posé ")), "au journal : vie, immortel, lieu et pourquoi")

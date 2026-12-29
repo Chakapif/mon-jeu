@@ -783,6 +783,9 @@ func _carte_d_essai() -> void:
 	await _secondes(0.2)
 	var place := _joueur.global_position
 	var donnees: Dictionary = root.get_node("Joueur").vers_dictionnaire().duplicate(true)
+	# Rendu en pleine forme (retour_sur.gd) ; tout le reste est comme avant.
+	donnees["personnage"]["points_de_vie"] = _personnage.obtenir_pv_max()
+	donnees["personnage"]["mana"] = _personnage.obtenir_mana_max()
 	print("  ", Commandes.executer("/plateforme feu"))
 	# L'essai commence par une vraie sauvegarde ; ensuite, plus rien.
 	var fichier := FileAccess.get_file_as_string(SAUVEGARDE)
@@ -839,8 +842,11 @@ func _carte_d_essai() -> void:
 	for partie in donnees:
 		if str(donnees[partie]) != str(apres[partie]):
 			ecarts.append("%s : %s -> %s" % [partie, donnees[partie], apres[partie]])
-	_verifier(ecarts.is_empty(), "à la fin, le joueur est exactement comme avant %s" % ["\n".join(ecarts)])
-	_verifier(_joueur.global_position.distance_to(place) < 1.0 and auto.actif, "à sa place, et la sauvegarde reprend")
+	_verifier(ecarts.is_empty(), "à la fin, le joueur est comme avant, vie et mana pleines %s" % ["\n".join(ecarts)])
+	var abri: Node = get_first_node_in_group("retour_sur")
+	var refus: String = abri.pourquoi_pas_sur(_joueur, place)
+	_verifier((_joueur.global_position.distance_to(place) < 1.0) == (refus == "") and auto.actif
+		and abri.pourquoi_pas_sur(_joueur, _joueur.global_position) == "", "à sa place si elle est sûre, sinon à l'abri, et la sauvegarde reprend (%s)" % refus)
 
 	print("\n-- Mourir, puis quitter en plein essai --")
 	Commandes.executer("/phase 2")

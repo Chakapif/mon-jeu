@@ -584,11 +584,24 @@ coups comptent (vie, bruit, geste, étourdissement) mais la vie s'arrête à 1 :
 n'est perdu. « Immortel » s'affiche à droite de la barre de vie, et « coup mortel
 évité » quand on aurait dû mourir. Une chute hors de la carte ramène au départ,
 même si le système `hors_carte` est éteint.
-Éteint au lancement, quand la carte se recharge et quand le personnage est
-remplacé ; jamais enregistré. La protection est dans `Personnage.modifier_pv()`, par
+Sur la carte d'essai, il dure jusqu'à ce qu'on l'éteigne : un essai fini, un réglage
+changé ou la carte rouverte le remettent. Ailleurs, il s'éteint quand la carte se recharge,
+et le jeu le dit. Éteint au lancement ; jamais enregistré. La protection est dans `Personnage.modifier_pv()`, par
 où passe toute perte de vie ; le reste dans `immortel.gd`. Réglage :
 `immortel_permis` (0 sur la carte de jeu). La case
 « Invincible » de `F1` est autre chose : les coups n'y font rien du tout.
+
+Retour sûr (système `retour_sur`, `scripts/retour_sur.gd`, réglages `retour_sur.json`) :
+après un essai du boss final, le héros a sa vie pleine, et retrouve sa place si aucun ennemi
+n'est à moins de 25 m ; sinon il va dans la cour des marchands ou au départ. Cinq secondes
+sans dégât après un retour, une commande qui le déplace ou une carte ouverte. Une mort
+pendant l'essai, ou dans les trente secondes, ne fait rien perdre. Au journal : `[sécurité]`.
+Un autre système lance un essai par `essai.commencer(point)` : `point` est le lieu du retour.
+
+Copies de la partie : `<sauvegarde>.copie-<heure>-essai` ou `-mort`, à côté de la sauvegarde,
+les cinq dernières (`Sauvegarde.garder_une_copie()`). Pour revenir en arrière : fermer le jeu,
+puis mettre la copie à la place du fichier de sauvegarde.
+Test : `scripts/test_retour_sur.gd`.
 
 ### Les onglets
 

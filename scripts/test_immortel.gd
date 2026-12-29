@@ -8,6 +8,7 @@ extends SceneTree
 ## par la fonction du jeu qui tue. Une nouvelle façon de mourir s'ajoute dans
 ## CHEMINS et dans _frapper().
 
+const Immortel := preload("res://scripts/immortel.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const AutoAttaque := preload("res://scripts/auto_attaque.gd")
 const Explosion := preload("res://scripts/explosion.gd")
@@ -93,7 +94,7 @@ func _lancer() -> void:
 	for chemin: String in CHEMINS:
 		await _mourir(chemin)
 
-	await _toujours_eteint_apres()
+	await _garde_ou_eteint_apres()
 	_carte_de_jeu()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -380,18 +381,28 @@ func _rien_dans_la_sauvegarde() -> void:
 			DirAccess.remove_absolute("user://" + fichier)
 
 
-func _toujours_eteint_apres() -> void:
+func _garde_ou_eteint_apres() -> void:
 	await _replacer()
 	await _allumer()
 	_joueur.reinitialiser()
 	await _images(2)
-	_verifier(not _perso.immortel and _signe() == null, "personnage remplacé : éteint, plus de signe")
-	await _allumer()
-	_verifier(_signe() != null, "et on peut le rallumer")
+	_verifier(_perso.immortel and _signe() != null, "personnage remplacé : remis aussitôt (retour_sur.gd)")
 	_scene.free()
 	_verifier(not _perso.immortel, "carte quittée : éteint")
 	await _ouvrir()
-	_verifier(not _perso.immortel and _signe() == null, "carte rouverte : éteint")
+	_verifier(_perso.immortel and _signe() != null, "carte rouverte : remis, avec son signe")
+	Commandes.executer("/immortel")
+	await _images(2)
+	_scene.free()
+	await _ouvrir()
+	_verifier(not _perso.immortel and _signe() == null, "éteint par le joueur : il le reste")
+	Catalogue.forcer_systeme("retour_sur", false)
+	await _allumer()
+	_joueur.reinitialiser()
+	await _images(2)
+	_verifier(not _perso.immortel and _signe() == null, "sans retour_sur, personnage remplacé : éteint, comme avant")
+	Immortel.voulu = false
+	Catalogue.forcer_systeme("retour_sur", true)
 
 
 func _carte_de_jeu() -> void:
