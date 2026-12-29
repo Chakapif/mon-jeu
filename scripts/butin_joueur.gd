@@ -6,6 +6,7 @@ extends Node
 ## bref, même à côté, vide le plus proche du curseur. Dans le sac, le clic droit
 ## équipe ou boit.
 
+const Appui := preload("res://scripts/appui.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const Bucheron := preload("res://scripts/bucheron.gd")
@@ -25,7 +26,7 @@ var _donnees: Node  # l'autoload Joueur
 var _hud: CanvasLayer
 var _ciblage: Node
 var _messages: VBoxContainer
-var _appui := -1  # instant de l'appui droit, -1 sinon
+var _appui := Appui.new()  # durée de l'appui droit
 var _image_du_clic_pris := -1  # image où un clic a servi à fouiller
 var _point_appui := Vector2.ZERO
 var _attaches := {}  # emplacement -> BoneAttachment3D
@@ -67,7 +68,8 @@ func configurer(joueur: Node3D, hud: CanvasLayer) -> void:
 	_tenir_l_arme.call_deferred()  # l'arbre d'animation est construit en différé
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_appui.avancer(delta)
 	if _joueur == null:
 		return
 	var corps := _corps_marques()
@@ -120,12 +122,11 @@ func _unhandled_input(evenement: InputEvent) -> void:
 	if clic == null or clic.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	if clic.pressed:
-		_appui = Time.get_ticks_msec()
+		_appui.commencer()
 		_point_appui = clic.position
 		return
-	if _appui >= 0 and Time.get_ticks_msec() - _appui < int(Catalogue.reglages_butin()["appui_fouille_max_ms"]):
+	if _appui.bref(Catalogue.reglages_butin()["appui_fouille_max_ms"]):
 		_sur_clic(_point_appui)
-	_appui = -1
 
 
 func a_portee(corps: Node3D) -> bool:
