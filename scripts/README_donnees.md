@@ -887,6 +887,31 @@ train, ronde de Cethiel, postes d'ennemis, tour à pied). Les petits cailloux du
 décor ne se minent pas : sur la carte d'essai on leur passe dessus. Les rochers
 minés ne sont pas sauvegardés (les pierres, si).
 
+## Les métiers (`metiers.gd`, `equarrisseur.gd`, `forgeron.gd`, `metiers.json`)
+
+Système `metiers`, sur la seule carte d'essai. `metier_adresse.gd` est la base des deux : rester
+en place, s'arrêter si on bouge ou si on est touché, garder le clic droit pour le geste. Le geste
+est un objet sans affichage (`geste_coupe.gd`, `geste_chauffe.gd`), un panneau le dessine.
+
+**Équarrisseur** — un corps se dépèce une fois, après la fouille.
+
+| Clé | Sens |
+|---|---|
+| `facons` | façon de tuer → `matiere`, `dit` (écrit au-dessus du corps), `coups` (sorts sans `element` qui comptent aussi). L'élément du sort passe avant l'étourdissement |
+| `acquis`, `unique` | donné même si toutes les coupes sont ratées ; `unique` remplace `acquis` pour ces familles, rangs et groupes |
+| `par_coupe` | matières par note |
+| `coupe` | `aller_s` (un passage de lame), `acceleration` par coupe, `demi_bonne` et `demi_parfaite` (part de l'os), `passages_max` |
+| `rangs` | `points` pour l'atteindre, `coupes`, `jointure` (élargit la jointure) |
+
+**Forgeron** — `recettes` : `de` et `vers` (raretés), `rang` demandé, `matieres`, `points` gagnés.
+Une recette de même couleur (`epique` → `epique`) ne sert qu'à remettre la pièce au niveau du
+héros. `chauffe` : `vitesses` (chaleur par seconde, une par coup), `bonne` et `parfaite` (chaleur de
+0 à 1). La clé de la pièce garde sa tendance et tout ce qui la suit. `enclume.decor` est le nom d'une
+enclume du décor ; si la carte n'en a pas, le jeu pose la sienne à `place`.
+
+Les points sont dans `Sauvegarde.compte["metiers"]` : la mort ne les efface pas. Les matières sont
+des objets de type `materiau`, que « Tout vendre » laisse dans le sac. Un corps à dépecer reste `corps_reste_s`.
+
 ## Qualités des outils (`outils.gd`, `qualites_outils.json`)
 
 Système `outils_qualite`, sur la seule carte d'essai. La pioche et la hache de
