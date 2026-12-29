@@ -25,6 +25,9 @@
 | `objets/` — potions, bombes, outils, armures, bijoux, coffres, mannequin : formes faites pour le jeu par `outils/objets/`, sauf `coffre_ferronnerie` (« Treasure Chest », https://polyhaven.com/a/treasure_chest, agrandi et éclairci) ; matières de Poly Haven (pages et auteurs dans `banque/polyhaven/objets/SOURCES.md`) | fait pour le jeu ; coffre et matières : Rob Tuytel, Dimitrios Savva, Rico Cilliers, Dario Barresi, Amal Kumar, colormass | coffre et matières : CC0 | aucune |
 | `ciel/` — étoiles, géante et lune (voir `ciel/SOURCES.md`) | NASA/Goddard Scientific Visualization Studio (Ernie Wright) ; NASA/JPL/Space Science Institute | libre d'usage | citer la NASA comme source, aussi dans le jeu distribué ; ne pas laisser croire qu'elle soutient le jeu |
 | `chateau_nord/objets` — « Medieval Wall Torch » (Kigha) : allégée, images réduites | page dans `chateau_nord/objets/SOURCES.md` | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/klamath.glb`, `gare/klamath-tender.glb` — « Klamath & Hoppow Valley RR number 10 » (https://sketchfab.com/3d-models/00626c8d16c54450809ca54d6e1b5afd), coupée en deux voitures, allégée, trous bouchés, couleurs assombries, inscriptions effacées, roues détachées | Petra54 | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/wagon-1922.glb` — le wagon de « 1922 Steam locomotive with wooden carriage » (https://sketchfab.com/3d-models/ce9da6585a3d4ae0b4f7f8a827ba87c7), séparé de sa machine, allégé, plancher ajouté, couleurs éteintes | laszlog | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
+| `gare/halle_chaume.glb` — « Museum Village Düppel - House 12 » (https://sketchfab.com/3d-models/85e3f7af143d4611beb923ff7f1c0fe9), allégée, redressée, sol du relevé coupé, un peu réduite | City Museum Berlin | CC-BY 4.0 | citer auteur, titre, page, licence et modifications, aussi dans le jeu distribué |
 
 Les textures de `matieres/`, de `boss_final/neant` et de `chateau_nord/`, les arbres et les rochers de `nature/` (Poly Haven) et le cristal de Quaternius sont en CC0.
 Les sons, musiques, images d'interface et particules sont en CC0 : aucune citation obligatoire.
@@ -37,8 +40,8 @@ comme les marchands et leurs étals (`quaternius/marchands`, pages dans son `Lic
 Le maître d'armes et son mannequin (`quaternius/maitre_d_armes`) aussi : pages dans son `License.txt`.
 La grande porte et la cloche du château (`quaternius/chateau`) aussi : pages dans son `License.txt`.
 De même le train et son chauffeur (`quaternius/train`).
-La gare de pierre et de bois de la carte d'essai (`gare/`) est faite par nous, avec des matières et
-des objets de Poly Haven, en CC0 (`gare/SOURCES.md`).
+Le reste de la gare de la carte d'essai (`gare/` : quai, grumes, panneau, lanternes, caisses, tonneaux) est fait par nous,
+avec des matières et des objets de Poly Haven, en CC0 (`gare/SOURCES.md`).
 Les flammes et la fumée animées (`effets/unity_labs`) viennent d'Unity Labs, en CC0.
 Le livre et le pied de pierre de l'enchanteresse (`quaternius/enchanteresse`) aussi,
 remplacés sur scène par un lutrin et un grimoire faits pour le jeu (`enchanteresse/lutrin`, matières de Poly Haven en CC0).
