@@ -23,12 +23,12 @@ signal charge_finie(resultat: String, contre: Node)
 enum Charge { AUCUNE, ANNONCE, COURSE, SONNE }
 
 const CorpsLong := preload("res://scripts/corps_long.gd")
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Bousculade := preload("res://scripts/bousculade.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const MurCassable := preload("res://scripts/mur_cassable.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
-const CoupEvite := preload("res://scripts/coup_evite.gd")
 const ROUGE := Color(0.9, 0.1, 0.1, 0.35)
 const ANIM_CHARGE := "charge"
 const ANIM_SONNE := "sonne"

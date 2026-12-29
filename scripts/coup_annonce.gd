@@ -17,10 +17,10 @@ signal fini(abattu: bool)
 const NOM := "CoupAnnonce"
 const GROUPE := "coups_annonces"  # ceux qui lèvent leur arme en ce moment
 const HAUTEUR_TOUCHEE := 2.0
+const CoupEvite := preload("res://scripts/coup_evite.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Signes := preload("res://scripts/signes_coup_annonce.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
-const CoupEvite := preload("res://scripts/coup_evite.gd")
 
 var fiche: Dictionary       ## « geste_annonce » de pnjs.json
 var annonce := 0.0          ## secondes avant que le coup s'abatte
@@ -121,6 +121,7 @@ func _abattre() -> void:
 	_repos = fiche["repos_s"]
 	_ennemi._recharge = _ennemi.cadence_attaque
 	_ennemi.coup_donne.emit()
+	CoupEvite.juger(get_tree(), touche, _ennemi, "gros coup")
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var rarete: String = _ennemi.rarete_de_reference()
 	var suites := PackedStringArray()
@@ -137,7 +138,6 @@ func _abattre() -> void:
 		combat.recevoir_degats(degats, not fiche["parable"])
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 	_noter("esquivé" if suites.is_empty() else ", ".join(suites))
-	CoupEvite.juger(get_tree(), touche, _ennemi, "gros coup")
 	fini.emit(true)
 
 

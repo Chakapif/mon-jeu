@@ -78,9 +78,9 @@ const CHEMIN_TALENTS := "res://scripts/bdd/data/talents.json"
 const CHEMIN_SYSTEMES := "res://scripts/bdd/data/systemes.json"
 const CHEMIN_SYSTEMES_RESERVES := "res://scripts/bdd/data/systemes_reserves.json"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/reglages.json"
-const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_COMBATS := "res://scripts/bdd/data/combats_dynamiques.json"
 const CHEMIN_EFFETS_HEROS := "res://scripts/bdd/data/effets_heros.json"
+const CHEMIN_CONTROLES := "res://scripts/bdd/data/controles.json"
 const CHEMIN_ADRESSE := "res://scripts/bdd/data/coups_d_adresse.json"
 const CHEMIN_MURS := "res://scripts/bdd/data/murs_cassables.json"
 const CHEMIN_ELEPHANTS := "res://scripts/bdd/data/elephants_guerre.json"
@@ -104,9 +104,9 @@ static var _butin: Dictionary = {}
 static var _coffres: Dictionary = {}
 static var _vagues: Dictionary = {}
 static var _caracteristiques: Dictionary = {}
-static var _controles: Dictionary = {}
 static var _combats: Dictionary = {}
 static var _effets_heros: Dictionary = {}
+static var _controles: Dictionary = {}
 static var _adresse: Dictionary = {}
 static var _talents: Dictionary = {}
 static var _meteorites: Dictionary = {}
@@ -161,9 +161,9 @@ static func _assurer_chargement() -> void:
 	_coffres = _lire_reglages(CHEMIN_COFFRES, "coffres")
 	_vagues = _lire_reglages(CHEMIN_VAGUES, "vagues")
 	_caracteristiques = _lire_reglages(CHEMIN_CARACTERISTIQUES, "caracteristiques")
-	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_combats = _lire_reglages(CHEMIN_COMBATS, "combats_dynamiques")
 	_effets_heros = _lire_reglages(CHEMIN_EFFETS_HEROS, "effets_heros")
+	_controles = _lire_reglages(CHEMIN_CONTROLES, "controles")
 	_adresse = _lire_reglages(CHEMIN_ADRESSE, "coups_d_adresse")
 	_meteorites = _lire_reglages(CHEMIN_METEORITES, "meteorites")
 	_marchand = _lire_reglages(CHEMIN_MARCHAND, "marchand")
@@ -579,11 +579,6 @@ static func reglages_caracteristiques() -> Dictionary:
 	return _caracteristiques
 
 
-static func reglages_controles() -> Dictionary:
-	_assurer_chargement()
-	return _controles
-
-
 ## Rythme et impact des combats (data/combats_dynamiques.json).
 static func reglages_combats() -> Dictionary:
 	_assurer_chargement()
@@ -594,6 +589,11 @@ static func reglages_combats() -> Dictionary:
 static func reglages_effets_heros() -> Dictionary:
 	_assurer_chargement()
 	return _effets_heros
+
+
+static func reglages_controles() -> Dictionary:
+	_assurer_chargement()
+	return _controles
 
 
 ## Esquive au bon moment, coup de grâce (data/coups_d_adresse.json).

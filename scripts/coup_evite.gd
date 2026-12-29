@@ -11,7 +11,7 @@ extends Node
 ## endroit que ce coup touchait. Sans elle, il portait ; partie plus tôt, ou
 ## d'ailleurs, elle ne compte pas.
 ##
-## Chaque coup ANNONCÉ pose la question à l'instant du choc, après avoir blessé :
+## Chaque coup ANNONCÉ pose la question à l'instant du choc :
 ##     CoupEvite.juger(get_tree(), touche, self, "gros coup")
 ## « touche » est la fonction qui a décidé qui est blessé. Un coup simple ou un tir ne
 ## la pose pas. Une attaque qui dure (souffle, charge) la pose à chaque image.
