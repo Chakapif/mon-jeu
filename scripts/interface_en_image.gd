@@ -13,7 +13,7 @@ extends CanvasLayer
 ## attendent au plus A_COUP_SUR_S.
 
 const ENTRE_DEUX_S := 0.03   # pendant une recharge, 30 fois par seconde
-const A_COUP_SUR_S := 0.1    # et 10 fois par seconde quand personne ne prévient
+const A_COUP_SUR_S := 0.15   # et au moins à ce rythme, quand personne ne prévient
 
 ## Combien de fois l'image a été refaite.
 var refaites := 0
@@ -91,11 +91,14 @@ func regarder() -> void:
 		_refaire()
 
 
+# Godot refuse « null » ici : on rend la fenêtre elle-même.
 func _sortir() -> void:
+	if not en_image():
+		return
 	_image.hide()
 	for calque in _calques:
-		if is_instance_valid(calque) and calque.custom_viewport != null:
-			calque.custom_viewport = null
+		if is_instance_valid(calque):
+			calque.custom_viewport = get_viewport()
 
 
 ## Au pixel près : la même taille et la même échelle que la fenêtre.

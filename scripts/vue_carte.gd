@@ -72,7 +72,7 @@ func configurer(nouveau_joueur: Node3D, depart: Vector2, chateau: Vector2) -> vo
 func _process(delta: float) -> void:
 	_attente -= delta
 	if _attente <= 0.0 and is_visible_in_tree():
-		_attente = 1.0 / images_par_seconde
+		_attente = maxf(_attente + 1.0 / images_par_seconde, 0.0)  # le retard se rattrape
 		queue_redraw()
 
 
