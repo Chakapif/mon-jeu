@@ -222,7 +222,8 @@ func _piquer() -> void:
 	await _images(3)
 	_infliges = 0
 	var mana := _perso.obtenir_mana()
-	_verifier(_combat.lancer("piqure") and _perso.obtenir_mana() == mana - 15, "15 de mana")
+	var cout: int = _perso.presser(_donnees.capacite("piqure"))["cout_mana"]
+	_verifier(_combat.lancer("piqure") and _perso.obtenir_mana() == mana - cout, "%d de mana" % cout)
 	await _secondes(1.0)
 	_verifier(_sicaire.plaies_de(e) == 1 and _infliges == _attendu("piqure"), "de face : 1 plaie, %d dégâts" % _infliges)
 	e.set_physics_process(false)  # sinon il se retourne au premier coup
@@ -335,12 +336,13 @@ func _se_garder() -> void:
 	_verifier(_combat.lancer("detourner") and _combat.bouclier_leve(), "la garde se lève")
 	_combat.recevoir_degats(500)
 	_combat.recevoir_degats(500)
-	_verifier(_perso.obtenir_pv() == vie and _perso.obtenir_mana() >= 230 and _perso.obtenir_mana() <= 232,
-		"deux coups parés, payés une fois : %d de mana" % _perso.obtenir_mana())
+	var rendue := ceili(_perso.obtenir_mana_max() * 0.04)
+	_verifier(_perso.obtenir_pv() == vie and absi(_perso.obtenir_mana() - (200 - int(_donnees.capacite("detourner")["cout_mana"]) + rendue)) <= 2,
+		"deux coups parés, payés une fois : 4 %% de la barre, %d, il en a %d" % [rendue, _perso.obtenir_mana()])
 	_verifier(_combat.recharge_restante("volte") == 0.0, "la volte est prête")
 	var e := _poser(Vector3(0.0, 0.0, 1.8))
 	_verifier(_sicaire.dans_le_dos(e), "ses coups comptent comme dans le dos, même de face")
-	_verifier(_a_ecrit("garde levée") and _a_ecrit("coup détourné : +40 de mana"), "au journal : %s" % [_journal.lignes])
+	_verifier(_a_ecrit("garde levée") and _a_ecrit("coup détourné : +%d de mana" % rendue), "au journal : %s" % [_journal.lignes])
 	await _vider()
 	await _secondes(2.2)
 	_journal.lignes.clear()

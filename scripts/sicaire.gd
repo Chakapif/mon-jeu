@@ -106,7 +106,7 @@ func apres_le_coup(capacite: Dictionary, cible: Node3D) -> void:
 				mini(plaies_de(cible) + int(capacite["plaies_de_dos" if de_dos else "plaies"]), int(_regle("plaies_max"))),
 				_regle("plaies_s")]
 		if de_dos:
-			_combat.stats.restaurer_mana(int(capacite["rend_de_dos"]))
+			_rendre(float(capacite["rend_de_dos"]))
 		EffetsSicaire.piquer(_joueur.get_parent(), cible, _point_touche(cible), _vers(cible), _saigne(cible))
 		_noter("piqûre sur %s : %d sur %d%s" % [get_node("/root/Debug").id_de(cible), plaies_de(cible),
 			int(_regle("plaies_max")), ", dans le dos" if de_dos else ""])
@@ -137,7 +137,7 @@ func coup_pare(garde: Dictionary) -> void:
 	_a_pare = true
 	_ouverture = maxf(_ouverture, _regle("ouverture_parade_s"))
 	var avant: int = _personnage.obtenir_mana()
-	_combat.stats.restaurer_mana(int(_regle("parade_rend")))
+	_rendre(_regle("parade_rend"))
 	_combat._recharges["volte"] = 0.0
 	_combat._signaler_recharge("volte")
 	_noter("coup détourné : +%d de mana, volte prête" % (_personnage.obtenir_mana() - avant))
@@ -338,6 +338,11 @@ func _process(_delta: float) -> void:
 	for i in _signes.get_child_count():
 		(_signes.get_child(i) as TextureRect).modulate = Color(0.78, 0.09, 0.07, visible_a) if i < ouvertes \
 			else Color(0.0, 0.0, 0.0, 0.45)
+
+
+# En part de la mana au maximum : la même valeur à tout niveau (comme mise_a_mort.gd).
+func _rendre(part: float) -> void:
+	_combat.stats.restaurer_mana(ceili(_personnage.obtenir_mana_max() * part))
 
 
 func _regle(nom: String) -> float:

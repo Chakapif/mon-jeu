@@ -147,7 +147,7 @@
    "penche_degres": {"type": "number"},
    "plaies": {"type": "integer"},
    "plaies_de_dos": {"type": "integer"},
-   "rend_de_dos": {"type": "integer"},
+   "rend_de_dos": {"type": "number", "minimum": 0, "maximum": 1},
    "rouvre_les_plaies": {"type": "boolean"},
    "facteur_de_dos": {"type": "number"},
    "vitesse": {"type": "number"},

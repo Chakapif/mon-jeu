@@ -234,7 +234,7 @@
 		"_provisoire": "la branche du Sicaire (sicaire.json) : tous les chiffres sont à régler en jouant. Les dégâts suivent regle_degats.json",
 		"id": "piqure",
 		"nom": "Piqûre",
-		"explication": "Un coup sec qui ouvre une plaie. Dans le dos : {plaies_de_dos} plaies, et {rend_de_dos} de mana rendue.",
+		"explication": "Un coup sec qui ouvre une plaie. Dans le dos : {plaies_de_dos} plaies, et un peu de mana rendue.",
 		"icone": "res://assets/icones/classes/piqure.svg",
 		"type": "physique",
 		"systeme": "arbre_talents",
@@ -253,7 +253,8 @@
 		"degats": 36,
 		"plaies": 1,
 		"plaies_de_dos": 2,
-		"rend_de_dos": 10
+		"_rend_de_dos": "part de la mana au maximum",
+		"rend_de_dos": 0.01
 	},
 	{
 		"_geste": "les deux mains sur l'arme, comme la parade des styles. Pas de « modele » : aucun bouclier ne se montre",

@@ -8,7 +8,7 @@
 	"trace": "\\[sicaire\\]",
 	"reglages": [
 		{"nom": "Plaies au plus sur un ennemi", "fichier": "scripts/bdd/data/sicaire.json", "cle": "plaies_max"},
-		{"nom": "Mana rendue par un coup détourné", "fichier": "scripts/bdd/data/sicaire.json", "cle": "parade_rend"},
+		{"nom": "Mana rendue par un coup détourné, en part du maximum", "fichier": "scripts/bdd/data/sicaire.json", "cle": "parade_rend"},
 		{"nom": "Après la volte, le héros et la caméra se tournent vers l'ennemi", "fichier": "scripts/bdd/data/sicaire.json", "cle": "se_retourne"}
 	],
 	"etat": "jouable",
