@@ -11,7 +11,7 @@ const FICHE_ULTIMES := "res://scripts/bdd/data/fiches_essais/ultimes_talents.jso
 const ULTIMES := {"geant": "geant_chevalier", "pluie_fleches": "pluie_fleches_elfe", "pluie_meteores": "pluie_meteores_mage"}
 const BRANCHES := {"guerrier": "geant", "elfe": "pluie_fleches", "mage": "pluie_meteores"}
 ## Talent de rang 4 : la fiche et le nombre qu'il change, puis ce que ce nombre devient.
-const RANGS := {"geant_tenace": ["geant_chevalier", "duree", 14.0], "tempete": ["pluie_fleches_elfe", "duree", 12.0],
+const RANGS := {"geant_tenace": ["geant_chevalier", "duree", 14.0], "tempete": ["pluie_fleches_elfe", "duree", 4.8],
 	"ciel_en_feu": ["pluie_meteores_mage", "nombre", 10.0]}
 
 var _coups := {}  # ennemi -> sort -> nombre de coups
@@ -147,13 +147,33 @@ func _pluie_de_fleches() -> void:
 			"100 de mana, 90 s d'attente")
 		await _secondes(0.5)
 		_verifier(_des_talents.ultimes._zone.is_empty() and _des_talents.ultimes._effets_reels() != null, "rien n'est peint au sol : l'éventail se lit aux flèches")
-		_verifier(_joueur.get_parent().find_children("Volee*", "", false, false).any(func(v: Node) -> bool: return v.has_node("Fleches")), "des flèches pleuvent devant lui")
-		await _secondes(8.5)
+		var flots := _joueur.get_parent().find_children("FlotDeFleches*", "", false, false)
+		_verifier(flots.size() == 1 and flots[0]._rang >= 6, "le flot part de son arc (%d flèches en 0,5 s)" % (flots[0]._rang + 1 if not flots.is_empty() else 0))
+		_verifier(_une_seule_ligne(flots), "aucune ne vient du ciel : toutes partent de lui, à hauteur d'homme")
+		_verifier(_en_rafale(), "son bras tire en boucle")
+		await _secondes(3.6)
 		var nombres := devant.map(func(e: Node3D) -> int: return _recus(e, "pluie_fleches_elfe"))
 		_verifier(nombres.all(func(n: int) -> bool: return n == 10), "dix flèches chacun, pas plus %s" % [nombres])
 		_verifier(_perdus(derriere) == 0 and _perdus(loin) == 0, "rien derrière lui, ni à 26 m")
-		_verifier(_ultime() == "" and _des_talents.ultimes._zone.is_empty() and _combat.regard_tenu == Vector3.ZERO, "8 s, puis tout s'arrête")
-	_au_journal("pluie de flèches : 8 s")
+		_verifier(not _en_rafale(), "son geste s'arrête avec elle")
+		_verifier(_ultime() == "" and _des_talents.ultimes._zone.is_empty() and _combat.regard_tenu == Vector3.ZERO, "3 s, puis tout s'arrête")
+	_au_journal("pluie de flèches : 3 s")
+
+
+# Chaque flèche dessinée part à moins de deux mètres de lui, entre la hanche et la tête.
+func _une_seule_ligne(flots: Array) -> bool:
+	if flots.is_empty():
+		return false
+	for i: int in flots[0]._rang + 1:
+		var ecart: Vector3 = flots[0]._departs[i] - _joueur.global_position
+		if ecart.y < 0.4 or ecart.y > 2.4 or Vector2(ecart.x, ecart.z).length() > 2.0:
+			return false
+	return true
+
+
+func _en_rafale() -> bool:
+	var arbre: Node = _joueur.get_node("ArbreAnimation")
+	return arbre._fin_geste > 0.0 and String(arbre._geste.animation).ends_with("Rafale_Arc")
 
 
 func _pendant_les_fleches() -> void:
@@ -164,6 +184,7 @@ func _pendant_les_fleches() -> void:
 	_joueur.get_node("Ciblage").choisir(vise)
 	_combat.get_node("CoupAutomatique").engagee = true
 	_combat.lancer("pluie_fleches_elfe")
+	_des_talents.ultimes._restant = 9.0  # de quoi tout essayer pendant qu'elle dure
 	await _secondes(1.0)
 	var seuls := _recus(vise, "auto_attaque")
 	_verifier(not _combat.lancer("tir_en_eventail") and not _combat.lancer("fleche_explosive"), "aucun autre tir")

@@ -6,8 +6,9 @@ extends "res://scripts/ultimes.gd"
 ## sa jauge : une longue recharge et de la mana, comme les autres sorts de l'arbre.
 ## Tous les nombres sont dans capacites.json. Ce qui change :
 ##   geant_chevalier      trop lourd pour le dash et la charge
-##   pluie_fleches_elfe   une flèche par salve et par ennemi du cône, jamais plus : seul
-##                        face à un boss, elle ne fait pas trois fois plus mal ;
+##   pluie_fleches_elfe   il tire à toute vitesse, droit devant : une flèche par salve et par
+##                        ennemi du cône, jamais plus : seul face à un boss, elle ne fait
+##                        pas trois fois plus mal ;
 ##                        ni autre attaque ni autre sort, mais il court, pare et esquive
 ##   pluie_meteores_mage  le cercle se place pendant l'incantation, puis ne bouge plus ;
 ##                        chaque point de chute se voit avant (meteore_du_heros.gd)
@@ -15,9 +16,12 @@ extends "res://scripts/ultimes.gd"
 
 signal commence(effet: String)
 signal fini(effet: String)
+## Une flèche de la pluie part ; [param cible] : null, elle est perdue.
+signal decochee(fleche: Node3D, cible: Node3D)
 
 const Meteore := preload("res://scripts/meteore_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
+const Rafale := preload("res://scripts/geste_de_rafale.gd")
 const Signes := preload("res://scripts/signes_ultimes.gd")
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 ## En réaliste, là où beaux_sorts.gd est en place. Chargé seulement là.
@@ -46,6 +50,7 @@ var _centre := Vector3.ZERO  # du cercle des météores
 var _pris := {}              # combien de météores chacun a déjà pris
 var _file: Array = []        # ceux qui attendent leur flèche de cette salve ; null : perdue
 var _entre_deux := 0.0       # secondes entre deux flèches de cette salve
+var _en_rafale := false      # son geste de tir tourne
 
 
 func _ready() -> void:
@@ -54,6 +59,8 @@ func _ready() -> void:
 	_couleur_bord = CRAIE
 	_poser_les_signes.call_deferred()
 	_donnees.personnage.sorts.change.connect(_sur_sorts_changes)
+	# Une esquive ou une parade prend le geste : il reprend à la flèche suivante.
+	_combat.capacite_lancee.connect(func(_c: Dictionary) -> void: _en_rafale = false)
 
 
 # Une fois la scène en place, comme dans sorts_talents.gd.
@@ -77,6 +84,7 @@ func retient(capacite: Dictionary) -> String:
 func commencer(capacite: Dictionary) -> void:
 	super(capacite)
 	_file = []
+	_en_rafale = false
 	match en_cours():
 		GEANT:
 			_donnees.personnage.force_du_moment = facteur_degats()
@@ -94,18 +102,24 @@ func arreter() -> void:
 	if effet == "":
 		return
 	var id: String = _capacite["id"]
+	var coupee := _restant > 0.0  # à son heure, le geste finit seul
 	super()
 	match effet:
 		GEANT:
 			_donnees.personnage.force_du_moment = 1.0
 		FLECHES:
 			_retenir_l_arme(0.0)
+			if coupee:
+				_couper_la_rafale()
+			_en_rafale = false
 	_combat._signaler_case(id, _combat.recharge_restante(id))
 	_noter("%s : fini" % NOMS[effet])
 	fini.emit(effet)
 
 
 func _physics_process(delta: float) -> void:
+	if _en_rafale and Etourdissement.est_etourdi(_joueur):
+		_couper_la_rafale()
 	super(delta)
 	if en_cours() != "":
 		# Après la recharge, que CombatJoueur vient d'écrire : la case dit ce qui reste.
@@ -156,18 +170,40 @@ func _decocher(direction: Vector3, cible: Node3D) -> void:
 		fleche.coup_porte.connect(_combat.coup_porte.emit)
 		direction = (cible.global_position + Vector3.UP - depart).normalized()
 	else:
-		var ecart := deg_to_rad(float(_capacite["demi_angle"]))
-		direction = (direction.rotated(Vector3.UP, randf_range(-ecart, ecart)) + Vector3.DOWN * randf_range(0.0, 0.12)).normalized()
+		var ecart := deg_to_rad(float(_capacite["ecart_degres"]))
+		direction = (direction.rotated(Vector3.UP, randf_range(-ecart, ecart)) + Vector3.DOWN * randf_range(0.0, 0.10)).normalized()
 		fleche.masque = Calques.OBSTACLES
 	fleche.direction = direction
 	fleche.vitesse = _capacite["vitesse_projectile"]
 	fleche.portee = _capacite["portee"]
-	fleche.chemin_modele = _capacite["modele"]
+	if _effets_reels() == null:
+		fleche.chemin_modele = _capacite["modele"]
+	else:
+		fleche.dessinee_ailleurs = true  # par le flot qui part de l'arc (signes_ultimes.gd)
 	fleche.son = "arbalete"
 	fleche.tireur = _joueur.get_rid()
 	fleche.add_to_group("projectiles_joueur")
 	fleche.position = depart
 	_joueur.get_parent().add_child(fleche)
+	decochee.emit(fleche, cible)
+
+
+# À l'arc, un seul geste tourne pendant toute la pluie. Les autres armes gardent le leur.
+func _geste_de_tir() -> void:
+	var arme: Dictionary = Catalogue.obtenir_objet(_donnees.personnage.equipement.obtenir("arme"))
+	if arme.get("tenue", {}).get("tir", "") != "Ranged_Bow_Release":
+		super()
+	elif _combat.bouclier_leve():
+		_en_rafale = false
+	elif not _en_rafale:
+		_en_rafale = true
+		_combat.geste_joue.emit(Rafale.CLIP, _restant)
+
+
+func _couper_la_rafale() -> void:
+	if _en_rafale:
+		_en_rafale = false
+		_combat.geste_joue.emit(Rafale.CLIP, 0.05)
 
 
 # --- Pluie de météores -----------------------------------------------------------
