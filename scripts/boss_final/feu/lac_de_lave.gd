@@ -421,6 +421,7 @@ func _creer_decor() -> void:
 	_lave.set_shader_parameter("croute", load(DECOR + "croute.webp"))
 	_lave.set_shader_parameter("croute_relief", load(DECOR + "croute_relief.webp"))
 	_lave.set_shader_parameter("bruit", bruit)
+	_lave.set_shader_parameter("froid", 0.0)  # Godot n'anime qu'un réglage déjà posé (figer)
 	# Un rond, pas un carré : ses coins dépasseraient de la rive, au-dessus du gouffre.
 	var nappe := CylinderMesh.new()
 	nappe.top_radius = rayon + 1.9
