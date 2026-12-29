@@ -16,6 +16,10 @@ radius = 0.45
 height = 1.5
 radius = 0.36
 
+[sub_resource type="CylinderShape3D" id="Passage"]
+height = 1.0
+radius = 0.35
+
 [node name="Enchanteresse" type="Node3D"]
 script = ExtResource("seulement_si")
 systeme = "enchantements"
@@ -56,6 +60,16 @@ distance_fade_length = 8.0
 [node name="Forme" type="CollisionShape3D" parent="PierreARunes"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 shape = SubResource("Pierre")
+
+[node name="PassageFerme" type="StaticBody3D" parent="."]
+editor_description = "Aux pieds de Mélusine, plus étroit que son corps. Les chemins des ennemis ignorent les habitants : sans lui, ils passaient entre le pupitre et la pierre, droit sur elle, et s'y coinçaient."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 70, 0, -14.4)
+collision_layer = 4
+collision_mask = 0
+
+[node name="Forme" type="CollisionShape3D" parent="PassageFerme"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Passage")
 
 [node name="Pouvoirs" type="Node" parent="."]
 script = ExtResource("pouvoirs")
