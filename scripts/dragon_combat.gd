@@ -653,7 +653,7 @@ func _point_de_chute(depuis: Vector3) -> Vector3:
 func _chuter(delta: float) -> void:
 	_temps += delta
 	var part := minf(_temps / float(reglages["chute_s"]), 1.0)
-	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_posee() * 0.6
+	var bas: Vector3 = _sol_chute + Vector3.UP * _dragon.hauteur_couchee()
 	var ou := _depart_chute.origin.lerp(bas, part * part)
 	ou += Vector3(sin(part * TAU * 2.0), 0.0, 1.0 - cos(part * TAU * 2.0)) * 5.0 * (1.0 - part)
 	var basis := Basis(Vector3.UP, part * TAU * 3.0) * Basis(Vector3.RIGHT, 0.7 * (1.0 - part)) \
