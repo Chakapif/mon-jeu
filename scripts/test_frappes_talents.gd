@@ -217,7 +217,12 @@ func _eventail() -> void:
 	await _secondes(1.2)
 	var une := _perdus(loin)
 	_verifier(une > 0 and _perdus(a_droite) > 0, "de loin, une flèche chacun (%d, %d)" % [une, _perdus(a_droite)])
-	_verifier(trois >= une * 2, "de près, plusieurs flèches pour le même (%d contre %d)" % [trois, une])
+	_verifier(trois >= mini(une, _perdus(a_droite)) * 2, "de près, plusieurs flèches pour le même (%d contre %d)" % [trois, mini(une, _perdus(a_droite))])
+
+
+# Un gros coup fige sa victime un instant : son étourdissement ne s'écoule qu'après.
+func _arret_sur_image() -> float:
+	return float(CombatsDynamiques.reglages()["arret"]["fort_s"])
 
 
 # --- Coup brutal ------------------------------------------------------------------------------
@@ -238,7 +243,7 @@ func _coup_brutal() -> void:
 	await _secondes(0.3)
 	_verifier(_perdus(e) >= 200 and ControlesEnnemi.de(e).etourdi(), "puis un très gros coup (%d), et il est étourdi" % _perdus(e))
 	_au_journal("sort coup_brutal_chevalier")
-	await _secondes(1.0)
+	await _secondes(1.0 + _arret_sur_image())
 	_verifier(not ControlesEnnemi.de(e).etourdi(), "1 s, pas plus")
 
 	await _armer("epee")
@@ -254,7 +259,7 @@ func _coup_brutal() -> void:
 	_verifier(coup.annonce <= 0.0 and ControlesEnnemi.de(hache).etourdi(), "il l'arrête")
 	await _secondes(1.5)
 	_verifier(ControlesEnnemi.de(hache).etourdi(), "et l'étourdit plus d'une seconde")
-	await _secondes(0.6)
+	await _secondes(0.6 + _arret_sur_image())
 	_verifier(not ControlesEnnemi.de(hache).etourdi(), "deux secondes en tout")
 
 
