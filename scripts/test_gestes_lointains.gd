@@ -29,6 +29,7 @@ func _lancer() -> void:
 		_camera.make_current()
 		await _les_cadences()
 		await _le_retour()
+		await _l_ombre()
 		await _un_coup()
 		await _une_mort()
 		await _la_carte_entiere()
@@ -69,6 +70,10 @@ func _jumeaux(ecart: Vector3) -> Array:
 	return deux
 
 
+func _suivi(qui: Node) -> Object:
+	return _systeme._suivis.filter(func(s: Object) -> bool: return s.qui == qui)[0]
+
+
 func _images(n: int) -> void:
 	for i in n:
 		await process_frame
@@ -104,6 +109,8 @@ func _les_cadences() -> void:
 	print("\n-- Loin de la caméra --")
 	for cas: Array in [[8.0, 60, "à chaque image"], [20.0, 30, "30 fois par seconde"], [40.0, 15, "15 fois"], [80.0, 10, "10 fois"]]:
 		var deux := await _jumeaux(Vector3(0.0, 0.0, cas[0]))
+		for e: Node3D in deux:  # les distances sont celles d'un personnage de deux mètres
+			e.global_position = PLAINE + Vector3(0.0, 0.0, cas[0]) * _suivi(deux[0]).hauteur / Gestes.TAILLE
 		_jouer(deux, deux[0].anim_poursuite)
 		var vu := await _suivre(deux, 60)
 		_verifier(absi(vu[0] - cas[1]) <= 1, "à %d m, il bouge %s (%d)" % [cas[0], cas[2], vu[0]])
@@ -134,6 +141,33 @@ func _le_retour() -> void:
 		ecart = maxf(ecart, os[0].get_bone_pose_rotation(i).angle_to(os[1].get_bone_pose_rotation(i)))
 	_verifier(ecart < 0.35, "ses os aussi (%.2f radian au plus)" % ecart)
 	_camera.rotate_y(PI)
+	for e: Node in deux:
+		e.free()
+
+
+# Un géant hors de l'image, dont l'ombre y tombe : elle bouge encore.
+func _l_ombre() -> void:
+	print("\n-- Hors de l'image, son ombre dedans --")
+	_verifier(_systeme._ombre.length() > 0.5, "le soleil fait de l'ombre (%.1f m par mètre de haut)" % _systeme._ombre.length())
+	var a_plat: Vector3 = _systeme._ombre * Vector3(1.0, 0.0, 1.0)
+	var haut := 18.0 / a_plat.length()
+	var pointe := PLAINE + Vector3(0.0, 0.0, 25.0)
+	var deux := await _jumeaux(Vector3(0.0, 0.0, 25.0) - a_plat * haut)
+	var suivi := _suivi(deux[0])
+	_verifier(suivi.hauteur > 1.5 and suivi.hauteur < 3.5, "un squelette mesure %.1f m" % suivi.hauteur)
+	# De côté : l'image va de 8 m avant la pointe de l'ombre à 8 m après, son maître est à 18 m.
+	var place := _camera.transform
+	var angle := _camera.fov
+	_camera.fov = 20.0
+	_camera.look_at_from_position(pointe + a_plat.normalized().cross(Vector3.UP) * 25.0 + Vector3.UP, pointe + Vector3.UP)
+	_jouer(deux, deux[0].anim_poursuite)
+	var vu := await _suivre(deux, 60)
+	_verifier(vu[0] <= 1, "sa petite ombre reste dehors : il attend (%d)" % vu[0])
+	suivi.hauteur = haut
+	vu = await _suivre(deux, 60)
+	_verifier(vu[0] >= 14, "grand de %.0f m, son ombre est dans l'image : il bouge (%d)" % [haut, vu[0]])
+	_camera.fov = angle
+	_camera.transform = place
 	for e: Node in deux:
 		e.free()
 
