@@ -19,7 +19,8 @@ const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Calques := preload("res://scripts/calques.gd")
-const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "lac", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
+const Controles := preload("res://scripts/controles_ennemi.gd")
+const PARTIES := ["cartes", "regles", "commande", "calcul", "gue", "place", "lac", "cache", "combats", "moyen", "archer", "moyen_arc", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
@@ -227,6 +228,24 @@ func _regles() -> void:
 	_boss.subir_degats(100)
 	_verifier(pv - _boss.personnage.obtenir_pv() == 25, "roche fermée : un quart passe")
 
+	# Aucun mot au-dessus d'eux quand un contrôle ne prend pas : des étincelles.
+	for corps: Node3D in [_boss, _duel.combat.cible]:
+		var controles: Node = Controles.de(corps)
+		if controles == null:
+			_verifier(false, "%s a ses contrôles" % corps.name)
+			continue
+		var mots := [0]
+		var gerbes := [0]
+		var ecouter := func(n: Node) -> void:
+			mots[0] += int(n.is_in_group("textes_de_combat"))
+			gerbes[0] += int(String(n.name).begins_with("Effet_parade"))
+		node_added.connect(ecouter)
+		controles._depuis_refus = 1000.0
+		controles.montrer_resiste()
+		node_added.disconnect(ecouter)
+		_verifier(mots[0] == 0 and gerbes[0] == 1, "un contrôle refusé par %s : aucun mot (%d), une gerbe d'étincelles (%d)" % [
+			corps.personnage.obtenir_nom(), mots[0], gerbes[0]])
+
 	# La brèche.
 	_duel.fermeture = _duel.espace.sens(0)
 	var pose: bool = _attaques.lancer_mur()
@@ -364,6 +383,48 @@ func _lac() -> void:
 			break
 	Pilote.tout_relacher()
 	_verifier(sorti >= 0.0, "il en ressort seul en %.1f s (-1 : jamais)" % sorti)
+
+
+## Se cacher au fond du lac n'est pas un abri : on y est visé comme ailleurs, avec les mêmes
+## annonces. [au milieu, puis près du bord], une minute chacun, sans bouger.
+func _cache() -> void:
+	for ou: Vector3 in [Vector3(100.0, 1.0, -105.0), Vector3(121.7, 1.0, -94.7)]:
+		await _ouvrir()
+		await _placer(12.0)
+		_attaques.etape = 1
+		_attaques.reprendre(0.0)
+		_evenement.memoire.etat["releves"] = 0
+		_evenement._regler_la_vie(_boss)
+		_boss.traquer()
+		await _images(300)
+		_heros.global_position = _attaques._sol(ou) + Vector3.UP * 0.1
+		_heros.velocity = Vector3.ZERO
+		_heros.reset_physics_interpolation()
+		var pilote := Pilote.new(_heros, _duel)
+		var juge := Juge.new(pilote, _duel)
+		var recus := {}
+		var injustes := []
+		var choisies := {}
+		_duel.coups.joueur_touche.connect(func(_q: String, a: String) -> void:
+			recus[a] = recus.get(a, 0) + 1
+			var avis: Dictionary = juge.expliquer(a)
+			if not avis["juste"] and not avis["suite"]:
+				injustes.append("%s (%s)" % [a, avis["texte"]]))
+		_duel.attaque_choisie.connect(func(a: String) -> void: choisies[a] = choisies.get(a, 0) + 1)
+		juge.commencer()
+		var a_deux := 0.0
+		for i in 3600:
+			_personnage().restaurer_tout()
+			juge.regarder(PAS)
+			await physics_frame
+			a_deux += PAS if _duel.mene() else 0.0
+		var total: int = recus.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+		print("     caché en %s (fond à %.1f m), Cethiel à %.0f m, ensemble %.0f s sur 60" % [ou, _heros.global_position.y,
+			_boss.distance_bord(_heros.global_position), a_deux])
+		print("        reçus : ", recus, " ; choisies : ", choisies)
+		print("        sans menace : %.1f s de suite au plus, %.0f %% du temps ; injustes : %s" % [juge.calme_max, 100.0 * juge.calme / 60.0, injustes])
+		_verifier(juge.visees >= 10 and total >= 5, "caché dans le lac sans bouger : visé %d fois, touché %d fois en une minute" % [juge.visees, total])
+		_verifier(injustes.is_empty(), "caché dans le lac : chaque coup avait une annonce et une sortie")
 
 
 ## Ce que le combat à deux ajoute au calcul de chaque image, sans le pilote ni le juge.

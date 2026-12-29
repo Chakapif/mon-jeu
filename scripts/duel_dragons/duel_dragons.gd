@@ -35,6 +35,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Dragonnet := preload("res://scripts/dragonnet.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
+const SignesControles := preload("res://scripts/signes_controles.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const CHEMIN := "res://scripts/bdd/data/duel_dragons.json"
 const EFFETS_DRAGONS := "res://scripts/effets_dragons/effets_dragons.gd"
@@ -223,6 +224,8 @@ func _adopter() -> void:
 
 func _commencer() -> void:
 	noter("Cethiel et Vorndrak se battent ensemble")
+	for qui: String in ["cethiel", "vorndrak"]:
+		corps(qui).add_to_group(SignesControles.SANS_MOT)  # rien d'écrit au-dessus d'eux
 	attaques._prevus.clear()
 	espace.mesurer_tout(joueur, _feux(), attaques._horloge)
 	_derniere.clear()
