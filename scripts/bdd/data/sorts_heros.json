@@ -19,6 +19,7 @@
 	"bouclier": {"leve_s": 0.35, "brume": "c3d3da", "eclats": 40},
 	"tourbillon": {"brins": 90, "cailloux": 34, "bouffees": 54, "poussiere_opacite": 0.62, "vitesse": 7.5, "lame_vitesse": 12.6, "lame_opacite": 0.55, "_lame_vitesse": "En radians par seconde : un tour par passe du sort."},
 	"coup_brutal": {"choc_m": 1.9, "debris": 22, "_choc_m": "Le sol fendu sous l'ennemi frappé : une allure, il n'ajoute aucun dégât."},
+	"eventail": {"bouffees": 18, "debris": 16, "loin_m": 4.5, "demi_angle": 12, "_demi_angle": "Où file la poussière, de part et d'autre du milieu : une allure, les flèches n'en dépendent pas.", "eclat_m": 1.1},
 	"fleche": {"bouffees": 3, "debris": 5, "reste_s": 6.0, "au_plus": 24, "_au_plus": "Combien de flèches restent plantées à la fois."},
 	"roussi": {"_": "Un corps touché par le feu : flammes, puis suie et fumée. Aucun dégât.", "flammes": 12, "flammes_s": 0.9, "fumees": 7, "fume_s": 1.6, "braise_s": 1.5, "suie_s": 4.5, "au_plus": 10}
 }
