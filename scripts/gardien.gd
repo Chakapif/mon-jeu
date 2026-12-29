@@ -43,8 +43,6 @@ var _tout_droit := 0.0  # secondes
 
 func _ready() -> void:
 	super()
-	if chemins != null:
-		_navigation = chemins  # celle du sol ne monte pas jusqu'ici
 	var taille := float(reglage["taille"])
 	_prendre_du_volume(taille)
 	if reglage.has("teinte"):
@@ -81,6 +79,7 @@ func _physics_process(delta: float) -> void:
 	var contourne := chemins != null and allure > 0.0 and _tout_droit <= 0.0
 	velocity = Vector3.ZERO
 	if contourne:
+		_navigation = _carte_des_chemins()
 		_avancer(delta, _joueur.global_position)
 		if velocity == Vector3.ZERO:
 			_tout_droit = SANS_ROUTE_S
@@ -97,6 +96,12 @@ func _physics_process(delta: float) -> void:
 	global_position = _ramener(global_position)
 	if _attente <= 0.0 and distance <= float(reglage["portee_m"]):
 		attaquer()
+
+
+# La carte du sol (ennemi.gd) ne monte pas jusqu'aux îles, et celle des îles n'en descend
+# pas. « en_bas » : il a sauté de la sienne après le joueur (gardien_realiste.gd).
+func _carte_des_chemins() -> Node:
+	return Navigation.pour(self) if has_method("en_bas") and call("en_bas") else chemins
 
 
 ## Annonce l'attaque. Faux : elle ne laisserait aucun abri, il patiente.

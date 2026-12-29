@@ -13,11 +13,11 @@ extends Node3D
 
 const Barriere := preload("res://scripts/barriere_foudre.gd")
 const Portail := preload("res://scripts/portail_foudre.gd")
+const Chemins := preload("res://scripts/chemins_des_iles.gd")
 const Sorcier := preload("res://scripts/sorcier.gd")
 const RetourAuSpawn := preload("res://scripts/retour_au_spawn.gd")
 const Realistes := preload("res://scripts/gardiens_realistes.gd")
 const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
-const Chemins := preload("res://scripts/chemins_des_iles.gd")
 const CHEMIN_GARDIEN := "res://scripts/gardien.gd"  # lu à l'usage : il hérite d'ennemi.gd
 const CHEMIN_REALISTE := "res://scripts/gardien_realiste.gd"  # système « gardiens_realistes »
 const SCENE_ENNEMI := "res://scenes/ennemi.tscn"
@@ -65,13 +65,13 @@ func _ready() -> void:
 			reglages["monstres"][id]["degats_part"] = parts[id]
 	_iles = get_parent()
 	var ponts: Array = _iles.liaisons
+	if Catalogue.systeme_actif("chemins_des_iles"):
+		chemins = Chemins.new(_iles)
+		add_child(chemins)
 	var premier := 1 if _iles.ile_escalier >= 0 else 0  # le trajet 0 est l'escalier
 	for t in range(premier, _iles.trajets.size()):
 		var rang := t - premier
 		_barrer(ponts[rang].x if not ponts.is_empty() else rang, _iles.trajets[t])
-	if Catalogue.systeme_actif("chemins_des_iles"):
-		chemins = Chemins.new(_iles)
-		add_child(chemins)
 	get_node("/root/Joueur").personnage.pv_change.connect(_sur_pv)
 
 

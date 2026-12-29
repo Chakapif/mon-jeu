@@ -10,7 +10,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const SYSTEME := "chemins_des_iles"
-const MONSTRE := "gardien_geant"
+const CONTACT_M := 5.0  # un gardien qui frappe de plus loin s'arrête avant les arbres
 const ILE := 3
 const BLOQUE := Vector3(127.8, 28.0, -158.7)
 const JOUEUR := Vector3(137.2, 28.0, -142.9)
@@ -23,6 +23,7 @@ var _scene: Node
 var _iles: Node3D
 var _gardiens: Node3D
 var _joueur: CharacterBody3D
+var _monstre := ""
 
 
 func _initialize() -> void:
@@ -53,6 +54,7 @@ func _lancer() -> void:
 			_gardiens.chemins.nombre_polygones, _gardiens.chemins.duree_lecture_ms, _gardiens.chemins.duree_calcul_ms])
 		await _au_point_bloque()
 		await _tout_autour()
+		await _en_bas()
 	await _eteint()
 	print("=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
@@ -84,6 +86,11 @@ func _poser_les_iles() -> void:
 		await physics_frame
 	await _images(10)
 	_gardiens = _iles.get_node("Gardiens")
+	var monstres: Dictionary = _gardiens.reglages["monstres"]
+	for id: String in monstres:
+		if float(monstres[id]["portee_m"]) <= CONTACT_M:
+			_monstre = id
+	_verifier(_monstre != "", "un gardien qui se bat au contact : %s" % _monstre)
 
 
 func _au_point_bloque() -> void:
@@ -105,6 +112,26 @@ func _tout_autour() -> void:
 		_verifier(rates.is_empty(), "île %d : %d arrivées sur %d %s" % [i + 1, TOUR - rates.size(), TOUR, rates])
 
 
+# Descendu de son île après le joueur, un gardien prend la carte du sol.
+func _en_bas() -> void:
+	var script := GDScript.new()
+	script.source_code = "extends \"res://scripts/gardien.gd\"\nvar bas := false\nfunc en_bas() -> bool:\n\treturn bas\n"
+	script.reload()
+	var suiveur: Node3D = (load("res://scenes/ennemi.tscn") as PackedScene).instantiate()
+	suiveur.set_script(script)
+	suiveur.id_pnj = "gardien_ogre"
+	suiveur.reglage = _gardiens.reglages["monstres"][_monstre]
+	suiveur.gains = _gardiens.reglages["butin"]
+	suiveur.chemins = _gardiens.chemins
+	_gardiens.add_child(suiveur)
+	_verifier(suiveur._carte_des_chemins() == _gardiens.chemins, "sur son île : la carte des îles")
+	suiveur.bas = true
+	_verifier(suiveur._carte_des_chemins() == preload("res://scripts/navigation_ennemis.gd").pour(suiveur),
+		"en bas : la carte du sol")
+	suiveur.queue_free()
+	await physics_frame
+
+
 func _dire(fait: Dictionary) -> String:
 	return "%s en %.1f s (tout droit : %.1f s), immobile %.1f s au plus" % [
 		"arrivé" if fait["arrive"] else "pas arrivé", fait["duree_s"], fait["droit_s"], fait["bloque_s"]]
@@ -116,7 +143,7 @@ func _approcher(i: int, de: Vector3, a: Vector3) -> Dictionary:
 	_joueur.velocity = Vector3.ZERO
 	_gardiens.ile = i
 	_gardiens._etape = 4  # déjà arrivé : ni portail ni sorcier
-	_gardiens._faire_sortir(MONSTRE, de)
+	_gardiens._faire_sortir(_monstre, de)
 	var gardien: Node3D = _gardiens.gardien
 	gardien.actif = true
 	var portee := float(gardien.reglage["portee_m"])
@@ -152,7 +179,7 @@ func _eteint() -> void:
 	_joueur.global_position = JOUEUR + Vector3.UP * 0.05
 	_gardiens.ile = ILE
 	_gardiens._etape = 4
-	_gardiens._faire_sortir(MONSTRE, BLOQUE)
+	_gardiens._faire_sortir(_monstre, BLOQUE)
 	var gardien: Node3D = _gardiens.gardien
 	gardien.actif = true
 	gardien._attente = 10.0

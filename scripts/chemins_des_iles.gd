@@ -7,8 +7,8 @@ extends "res://scripts/mondes/chemins_du_monde.gd"
 ## îles, une fois, quand elles sont là ; le calcul se fait en tâche de fond.
 ## Système « chemins_des_iles », créée par gardiens_iles.gd.
 ##
-## Les barrières des ponts y comptent comme des murs, même une fois ouvertes : elle
-## sert à marcher sur une île, pas à passer de l'une à l'autre.
+## Elle est lue avant que les barrières des ponts soient posées : la carte ne les connaît
+## pas. Elle sert à marcher sur une île, pas à passer de l'une à l'autre.
 
 ## Les arbres sont serrés : de grandes cases boucheraient le passage entre eux.
 const CASE_FINE := 0.25
