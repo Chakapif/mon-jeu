@@ -17,6 +17,7 @@ const ZONES := {
 	"charge": "res://scripts/effets_dragons/charge.gd",
 	"pique": "res://scripts/effets_dragons/pique.gd",
 	"meteore": "res://scripts/effets_dragons/meteore.gd",
+	"griffes": "res://scripts/effets_dragons/griffes_zone.gd",
 }
 
 static var _reglages := {}
@@ -99,7 +100,8 @@ static func jet(parent: Node3D, gueules: PackedVector3Array, sols: PackedVector3
 	return feu
 
 
-## Le coup de griffe, au moment où il touche : [param main] vaut 1 ou -1.
+## Le coup de griffe sans annonce, au moment où il touche : [param main] vaut 1 ou -1. Avec une
+## annonce, annoncer("griffes") fait tout.
 static func griffer(dragon: Node3D, but: Vector3, main: float) -> void:
 	if not actif():
 		return

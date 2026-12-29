@@ -22,6 +22,14 @@
 			"fumees": 46, "braises": 130, "brins": 60,
 			"jet": 150, "roule": 60, "flammes": 95, "panache": 44, "etincelles": 130, "traine_s": 0.35
 		},
+		"souffle_long": {
+			"_": "Le souffle étroit : un rayon. « serre » : de 0 à 1, le feu tient au milieu. « sillon » : la roche qui gicle le long de sa ligne.",
+			"scene": "souffle", "geste": "esquiver", "morceau_m": 1.05, "epaisseur_m": 0.55, "levees": 0.4, "reste_s": 8.0,
+			"sol": { "roussit": 1.0, "couve": 1.0, "fend_m": 0.17, "leve_m": 0.34, "penche": 0.55, "tremble": 0.8, "onde_s": 0.4, "refroidit_s": 7.0, "retombe_s": 0.8, "pose_s": 5.0 },
+			"fumees": 40, "braises": 110, "brins": 40,
+			"serre": 0.85, "sillon": { "blocs": 34, "tiennent_s": 5.0 },
+			"jet": 240, "roule": 40, "flammes": 80, "panache": 50, "etincelles": 120, "traine_s": 0.4
+		},
 		"pied": {
 			"scene": "coup_de_pied", "geste": "esquiver", "morceau_m": 0.85, "epaisseur_m": 0.6, "levees": 0.55, "reste_s": 6.0,
 			"sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.35, "chauffe_du_coup": 0.5, "fend_m": 0.17, "leve_m": 0.32, "penche": 0.6, "tremble": 1.0, "depart_m": 2.0, "onde_s": 0.12, "refroidit_s": 1.6, "projette": 4.2, "pose_s": 3.2 },
@@ -57,7 +65,10 @@
 			"vent": 30, "brins": 60, "pierres": 90, "dalles": 24, "dalles_tiennent_s": 9.0, "nuage": 90
 		},
 		"griffes": {
-			"_": "Au moment du coup, sans annonce : trois sillons (effets_dragons/griffes.gd).",
+			"_": "Trois sillons dans la terre. Annoncées, elles ont une zone ; « geste » : « parer » si la parade les arrête.",
+			"scene": "griffes", "geste": "esquiver", "morceau_m": 0.7, "epaisseur_m": 0.45, "levees": 0.45,
+			"sol": { "roussit": 0.0, "met_a_nu": 1.0, "brule_apres": 0.0, "couve": 0.25, "chauffe_du_coup": 0.25, "fend_m": 0.13, "leve_m": 0.26, "penche": 0.5, "tremble": 0.9, "onde_s": 0.08, "refroidit_s": 1.2, "projette": 3.6, "pose_s": 2.0 },
+			"gravats": 50, "poussieres": 14,
 			"long_m": 2.6, "large_m": 0.62, "ecart_m": 0.55, "reste_s": 3.5
 		}
 	}

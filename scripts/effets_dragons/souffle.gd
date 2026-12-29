@@ -1,6 +1,9 @@
 extends "res://scripts/effets_dragons/zone_dragon.gd"
 ## Le souffle : il aspire l'air, l'herbe roussit et couve jusqu'au bord ; le jet part de la
-## gueule et balaie la zone ; il reste un sol cuit qui fume.
+## gueule et balaie la zone ; il reste un sol cuit qui fume. Étroit et long (« serre »,
+## « sillon »), c'est un rayon qui laboure la terre.
+
+const Roche := preload("res://scripts/effets_zone/roche.gd")
 
 var arrive_s := 0.45        # le feu atteint le bout de la zone (boss.gd : DUREE_FLAMME)
 var souffle_s := 0.8        # et brûle ce temps
@@ -76,8 +79,10 @@ func _frapper() -> void:
 	var ouvre := _demi_angle(devant) * 0.95
 	var grossit := minf(0.21, 0.6 * tan(minf(ouvre, 1.2)))  # une zone étroite donne un jet étroit
 	var jet := PackedFloat32Array()
+	var serre := float(fiche.get("serre", 0.0))  # 1 : un rayon, le feu tient au milieu
 	for i in int(fiche["jet"]):
-		var sens := devant.rotated(hasard.randf_range(-ouvre, ouvre))
+		var ecart := hasard.randf_range(-1.0, 1.0)
+		var sens := devant.rotated(ouvre * ecart * lerpf(1.0, absf(ecart), serre))
 		var bout := _jusqu_au_bord(sens)
 		var r := maxf(bout * (0.3 + 0.66 * sqrt(hasard.randf())), debut + 1.0)
 		var vise := Vector3(sens.x * r, 0.0, sens.y * r)
@@ -117,6 +122,8 @@ func _frapper() -> void:
 			Vector3(0.5, 0.8, 2.0), hasard.randf(), 0.0, 0.0, 1.4)
 	var feu := teintes({"teinte": "feu", "coeur": "coeur"})
 	var teinter := {"teinter": matiere["teinter"]}
+	if fiche.has("sillon"):
+		_ouvrir_le_sillon(devant, debut)
 	nuee_du_coup(Nuees.FUMEE, Nuees.carre(), panache, teintes({"teinte": "fumee", "lueur": "feu"}).merged({"braise": 0.9, "opacite": 0.62}))
 	nuee_du_coup(Nuees.FLAMMES, Nuees.carre(), flammes, feu.merged(teinter))
 	nuee_du_coup(Nuees.FEU, Nuees.carre(), roule, feu.merged(teinter).merged({"image_1": 13.0}))
@@ -141,3 +148,26 @@ func _jusqu_au_bord(sens: Vector2) -> float:
 		if croise != null:
 			loin_ = maxf(loin_, croise.length())
 	return loin_
+
+
+# Le rayon laboure : la roche en feu gicle des deux côtés de sa ligne, à mesure qu'il avance, et
+# des blocs restent dressés le long du sillon.
+func _ouvrir_le_sillon(devant: Vector2, debut: float) -> void:
+	var reglages: Dictionary = fiche["sillon"]
+	var travers := devant.orthogonal()
+	var bout := _jusqu_au_bord(devant)
+	var blocs := PackedFloat32Array()
+	var eclats := PackedFloat32Array()
+	for i in int(reglages["blocs"]):
+		var r := lerpf(debut + 1.0, bout - 0.5, (i + hasard.randf()) / float(reglages["blocs"]))
+		var cote := 1.0 if i % 2 == 0 else -1.0
+		var p := devant * r + travers * cote * hasard.randf_range(0.5, 1.1)
+		var heure := arrive_s * r / maxf(bout, 1.0)
+		Nuees.grain(blocs, Vector3(p.x, sol(p) - 0.15, p.y), Vector3(travers.x, 0, travers.y) * cote * hasard.randf_range(0.4, 0.9), heure,
+			float(reglages["tiennent_s"]) * hasard.randf_range(0.7, 1.0), hasard.randf_range(0.7, 1.7), Vector3(0, 0, hasard.randf() * TAU), hasard.randf(), 0, 0, hasard.randf_range(1.2, 2.0))
+		for k in 3:
+			Nuees.grain(eclats, Vector3(p.x, sol(p), p.y), Vector3(travers.x, 0, travers.y) * cote * hasard.randf_range(2.0, 7.0) + Vector3.UP * hasard.randf_range(3.0, 9.0),
+				heure, hasard.randf_range(1.6, 3.6), hasard.randf_range(0.12, 0.45), Vector3(16, 0, hasard.randf_range(4, 12)), hasard.randf())
+	var roche := teintes({"teinte": "roche", "lueur": "braise"})
+	nuee_du_coup(Nuees.PIQUES, Roche.pic(4, 2), blocs, roche.merged({"chaud": 1.0}))
+	nuee_du_coup(Nuees.PIERRES, Nuees.caillou(2), eclats, roche.merged({"chaud": 1.0}))
