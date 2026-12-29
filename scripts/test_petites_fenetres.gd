@@ -12,6 +12,7 @@ const FICHIER := "user://test_petites_fenetres.json"
 const ECRANS := [Vector2i(1920, 1017), Vector2i(1280, 720), Vector2i(2560, 1440)]
 
 var _echecs := 0
+var _finies := 0  # parties allées au bout : une erreur de script en arrête une sans rien dire
 
 
 func _initialize() -> void:
@@ -79,6 +80,7 @@ func _lancer() -> void:
 	await _le_cout()
 	await _ailleurs()
 	_nettoyer()
+	_verifier(_finies == 10, "les dix parties sont allées au bout (%d)" % _finies)
 	print("\n=== %d échec(s) ===" % _echecs)
 	quit(1 if _echecs > 0 else 0)
 
@@ -94,6 +96,7 @@ func _chaque_contenu() -> void:
 		_verifier(_panneau(contenu) == null, "%s : enlevée" % contenu)
 	_verifier(_petites()._minuterie.is_stopped() and not root.get_node("Joueur").coup_donne.is_connected(_petites()._contenus._sur_coup),
 		"plus rien à l'écran : plus rien ne tourne")
+	_finies += 1
 
 
 func _comprendre() -> void:
@@ -129,6 +132,7 @@ func _comprendre() -> void:
 	else:
 		_verifier(_petites().fenetres[0]["place"] == "minimap", "pas de compteur ici : sous la minimap")
 	_dire("/fenetre enlever tout")
+	_finies += 1
 
 
 func _rien_d_execute() -> void:
@@ -140,7 +144,9 @@ func _rien_d_execute() -> void:
 	_dire("/fenetre ajouter note droite : acheter des potions")
 	_verifier(_texte("note") == "acheter des potions" and _petites().fenetres[0]["place"] == "droite", "la place devant « : »")
 	_dire("/fenetre ajouter note " + "é".repeat(400))
-	_verifier(_petites().fenetres[1]["texte"].length() == 120, "trop longue : coupée")
+	_verifier(_petites().fenetres.size() == 2 and _petites().fenetres[-1]["texte"] == "é".repeat(120), "trop longue : coupée")
+	var hauteur: float = _petites()._panneaux[_petites().fenetres[-1]["id"]].get_combined_minimum_size().y
+	_verifier(hauteur < 200.0, "elle tient en quelques lignes : %d px" % hauteur)
 	_dire("/fenetre ajouter note trois")
 	_dire("/fenetre ajouter note quatre")
 	_verifier(_petites()._celles("note").size() == 3, "trois notes au plus")
@@ -148,6 +154,7 @@ func _rien_d_execute() -> void:
 	for nom: String in ["personnage", "OS.get_name()", "../Joueur:vague", "res://scripts/joueur.gd"]:
 		_dire("/fenetre ajouter " + nom)
 	_verifier(_petites().fenetres.is_empty(), "un nom hors de la liste ne montre rien")
+	_finies += 1
 
 
 func _les_chiffres() -> void:
@@ -171,6 +178,7 @@ func _les_chiffres() -> void:
 	await _images(400)
 	_verifier(_texte("degats") == "Dégâts : 0 /s", "six secondes plus tard : %s" % _texte("degats"))
 	_dire("/fenetre enlever tout")
+	_finies += 1
 
 
 # Les fenêtres sur ce qu'elles ne doivent pas couvrir, ou l'une sur l'autre.
@@ -221,6 +229,7 @@ func _trois_ecrans() -> void:
 			await _images(2)
 			_verifier(genes.is_empty(), "%s, %s : rien ne se couvre %s" % [style["nom"], taille, genes])
 	habillage.choisir("fer")
+	_finies += 1
 
 
 func _souris(quoi: InputEventMouse, ou: Vector2) -> void:
@@ -278,6 +287,7 @@ func _a_la_souris() -> void:
 	chat.fermer()
 	await _images(4)
 	_verifier(panneau.mouse_filter == Control.MOUSE_FILTER_IGNORE, "chat fermé, les clics passent de nouveau")
+	_finies += 1
 
 
 func _rouvrir() -> void:
@@ -294,6 +304,7 @@ func _rouvrir() -> void:
 	root.size = Vector2i(1280, 720)
 	var vie := root.get_node("Sauvegarde").get("compte") as Dictionary
 	_verifier(not str(vie).contains("retrouver le loup"), "rien dans la sauvegarde")
+	_finies += 1
 
 
 func _fichier_abime() -> void:
@@ -310,6 +321,7 @@ func _fichier_abime() -> void:
 	DirAccess.remove_absolute(FICHIER)
 	await _ouvrir()
 	_verifier(_petites().fenetres.is_empty(), "fichier absent : rien, et le jeu s'ouvre")
+	_finies += 1
 
 
 func _avec_le_fichier(texte: String) -> void:
@@ -337,6 +349,7 @@ func _le_cout() -> void:
 	print("MESURE un placement de %d fenêtres : %d µs" % [_petites().fenetres.size(), Time.get_ticks_usec() - debut_place])
 	_verifier(temps[25] < 1000, "moins d'une milliseconde")
 	_dire("/fenetre enlever tout")
+	_finies += 1
 
 
 func _ailleurs() -> void:
@@ -344,3 +357,4 @@ func _ailleurs() -> void:
 	for carte: String in ["jeanzantest", "jeu"]:
 		await _ouvrir(carte)
 		_verifier(_petites() == null, "%s : pas de petites fenêtres" % carte)
+	_finies += 1

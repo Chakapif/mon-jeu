@@ -380,6 +380,8 @@ func _monter(fenetre: Dictionary) -> void:
 		etiquette.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	panneau.add_child(etiquette)
 	_couche.add_child(panneau)
+	if fenetre["contenu"] == "note":  # tout de suite : sans largeur, une note aurait une lettre par ligne
+		etiquette.size.x = panneau.custom_minimum_size.x - panneau.get_theme_stylebox("panel").get_minimum_size().x
 	_panneaux[fenetre["id"]] = panneau
 	panneau.minimum_size_changed.connect(_prevoir)
 	_permettre_la_souris()
@@ -514,27 +516,42 @@ func _voulu(fenetre: Dictionary, taille: Vector2, ecran: Vector2, occupes: Dicti
 
 
 # Le point libre le plus proche de [param voulu], null s'il n'y en a pas. Une place libre au
-# plus près touche toujours le bord d'un voisin : seuls ces bords-là sont essayés.
+# plus près touche toujours le bord d'un voisin : seuls ces bords-là sont essayés, du plus
+# près au plus loin, et on s'arrête dès que rien ne peut être plus près.
 func _au_plus_pres(voulu: Vector2, taille: Vector2, ecran: Vector2, pris: Array) -> Variant:
 	var ecart := float(reglages["ecart_px"])
 	var fin := (ecran - taille).max(Vector2.ZERO)
 	voulu = voulu.clamp(Vector2.ZERO, fin)
-	var xs := [voulu.x]
-	var ys := [voulu.y]
+	var xs: Array[float] = [voulu.x]
+	var ys: Array[float] = [voulu.y]
 	for r: Rect2 in pris:
 		xs.append_array([r.position.x - ecart - taille.x, r.end.x + ecart])
 		ys.append_array([r.position.y - ecart - taille.y, r.end.y + ecart])
-	var points: Array[Vector2] = []
-	for x: float in xs:
-		for y: float in ys:
-			if x >= 0.0 and y >= 0.0 and x <= fin.x and y <= fin.y:
-				points.append(Vector2(x, y))
-	points.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(voulu) < b.distance_squared_to(voulu))
-	for point in points:
-		var place := Rect2(point, taille)
-		if not pris.any(func(r: Rect2) -> bool: return r.intersects(place)):
-			return point
-	return null
+	xs = xs.filter(func(x: float) -> bool: return x >= 0.0 and x <= fin.x)
+	ys = ys.filter(func(y: float) -> bool: return y >= 0.0 and y <= fin.y)
+	xs.sort_custom(func(a: float, b: float) -> bool: return absf(a - voulu.x) < absf(b - voulu.x))
+	ys.sort_custom(func(a: float, b: float) -> bool: return absf(a - voulu.y) < absf(b - voulu.y))
+	var trouve: Variant = null
+	var loin := INF
+	for x in xs:
+		if absf(x - voulu.x) >= loin:
+			break
+		for y in ys:
+			var distance := voulu.distance_to(Vector2(x, y))
+			if distance >= loin:
+				break
+			if _est_libre(Rect2(Vector2(x, y), taille), pris):
+				trouve = Vector2(x, y)
+				loin = distance
+				break
+	return trouve
+
+
+static func _est_libre(place: Rect2, pris: Array) -> bool:
+	for r: Rect2 in pris:
+		if r.intersects(place):
+			return false
+	return true
 
 
 # --- À la souris --------------------------------------------------------------------
