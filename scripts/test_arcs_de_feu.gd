@@ -32,6 +32,9 @@ func _initialize() -> void:
 
 func _lancer() -> void:
 	print("=== Tests des arcs de feu ===")
+	Catalogue.choisir_reglages("essai")
+	root.get_node("Joueur").relire_donnees()  # la carte ne le refera pas : ses réglages sont déjà là
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	var monde: Node3D = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(monde)
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort

@@ -82,6 +82,7 @@ func _possible(fiches: Array, duree: float, contact: float) -> Vector2:
 # la vie calculée.
 func _tester_auto_comptee() -> void:
 	Catalogue.choisir_reglages("essai")
+	Catalogue.forcer_systeme("duel_dragons", false)  # la mécanique d'origine ; à deux : test_duel_dragons.gd
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()
 	root.add_child(scene)
 	for i in 10:
