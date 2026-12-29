@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/chateau_nord/objets/brasero.glb" id="brasero"]
+[ext_resource type="PackedScene" path="res://scenes/effets/flamme_nord.tscn" id="flamme"]
+
+[sub_resource type="CylinderShape3D" id="Forme"]
+height = 1.1
+radius = 0.6
+
+[node name="Brasero" type="StaticBody3D"]
+
+[node name="Modele" parent="." instance=ExtResource("brasero")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("Forme")
+
+[node name="Flamme1" parent="." instance=ExtResource("flamme")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, -0.14, 0.85, 0.06)
+
+[node name="Flamme2" parent="." instance=ExtResource("flamme")]
+transform = Transform3D(0.513, 0, 1.4095, 0, 1.5, 0, -1.4095, 0, 0.513, 0.16, 0.8, -0.08)
+
+[node name="Lumiere" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 2.2
+omni_range = 9.0
+distance_fade_enabled = true
+distance_fade_begin = 50.0
+distance_fade_length = 15.0
