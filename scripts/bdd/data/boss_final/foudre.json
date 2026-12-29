@@ -20,11 +20,6 @@
 		"case_au_repos_s": 2.5,
 		"chute_m": 8.0
 	},
-	"nuages_d_orage": {
-		"_": "rideaux_m : [rayon, bas, haut, motifs sur le tour, vitesse], du plus proche au plus loin. mer_m : hauteur de la mer de nuages, sous l'arène.",
-		"rideaux_m": [[120.0, -34.0, 14.0, 3.0, 0.006], [150.0, -34.0, 34.0, 4.0, 0.003]],
-		"mer_m": -24.0
-	},
 	"aimant": {
 		"_": "La charge portée par le joueur. vitesse_ms : quand l'Esprit de la foudre le tire en éclair.",
 		"vitesse_ms": 40.0,
