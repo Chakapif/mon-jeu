@@ -13,6 +13,7 @@ uniform float teinter = 0.45;
 uniform float energie = 1.5;
 uniform float couvre = 0.4;    // ce qu'elle cache derrière elle ; plus haut, elle garde mieux sa couleur
 uniform vec3 vent = vec3(0.5, 0.0, 0.25);
+uniform float pres_m = 8.0;    // plus près de la caméra que cela, elle s'efface : on voit le combat, pas un rideau
 
 varying float image;
 varying float ici;
@@ -37,7 +38,9 @@ void vertex() {
 	VERTEX = vue * 0.985;
 	clarte = mix(0.4, 1.25, fract(tirage * 11.3));
 	image = mod(tirage * 64.0 + t * 26.0, 64.0);
-	ici = smoothstep(0.0, 0.25, vive) * smoothstep(0.7, 2.0, -vue.z);
+	ici = smoothstep(0.0, 0.25, vive) * smoothstep(0.7, 2.0, -vue.z)
+			* smoothstep(pres_m * 0.4, max(pres_m, 0.01), -(VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).z);
+	VERTEX *= step(0.002, ici);  // invisible : rien à peindre
 }
 
 vec4 lire(float n, vec2 uv) {
