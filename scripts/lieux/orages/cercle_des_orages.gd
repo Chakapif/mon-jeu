@@ -10,6 +10,9 @@ extends "res://scripts/lieux/lieu_vivant.gd"
 ## s'écarte, elle tombe. À la moitié, il arrache les lances et les jette. Au dernier tiers,
 ## la foudre cherche celui qui porte la lance : il faut la lui lancer, elle reste dans sa fente.
 ##
+## En combat, le nuage se recharge entre deux éclairs (« combat_s ») ; prêt, il gronde, la lance
+## en main grésille, et il laisse « patiente_s » pour planter avant de frapper où il veut.
+##
 ## Selon la distance du héros : au-delà de « loin_m », la foudre tombe encore, sans annonce au
 ## sol ; au-delà de « dort_au_dela_m », plus rien ne se calcule, il ne reste que le nuage. Y
 ## mourir coûte comme partout, sauf si « mort_gratuite » (orages.json) dit le contraire.
@@ -128,6 +131,7 @@ func _entrer_dans(nouvelle: String, avant: String) -> void:
 			_barre.visible = true
 			_lever_la_protection()
 			gardien.commencer(heros)
+			_prochaine = 0.0
 		"calme":
 			_retirer_l_annonce()
 			_barre.visible = false
@@ -238,7 +242,12 @@ func _sur_pose(objet: Node3D, point: Vector3) -> void:
 		_ficher(objet)
 		return
 	_plantee = objet
-	if etape == "combat":
+	_detourner_l_eclair()
+
+
+# Un éclair déjà annoncé ailleurs vient ici. Sinon, il faut attendre que le nuage soit prêt.
+func _detourner_l_eclair() -> void:
+	if etape == "combat" and not zone.is_empty():
 		_retirer_l_annonce()
 		_prochaine = 0.0
 
@@ -255,8 +264,7 @@ func _ficher(lance: Node3D) -> void:
 	lance.global_position = gardien.global_position + Vector3.UP * 3.1
 	lance.global_basis = Basis(Vector3.UP, tirage.randf() * TAU) * Basis(Vector3.RIGHT, 0.5)
 	_coups_restants = int(fiche["fente_coups"])
-	_retirer_l_annonce()
-	_prochaine = 0.0
+	_detourner_l_eclair()
 	regle("lance dans la fente")
 
 
@@ -287,8 +295,12 @@ func _faire_l_orage(delta: float) -> void:
 		_preparer_l_eclair(delta)
 		return
 	_prochaine -= delta
-	if _prochaine > 0.0 and not _elle_le_cherche():
+	if _prochaine > 0.0:
 		return
+	if etape == "combat" and fichee == null and not _elle_le_cherche() and (_plantee == null or not _plantee.libre()):
+		_gresiller(delta)
+		if _prochaine > -float(fiche["foudre"]["patiente_s"]):
+			return
 	var sur := _choisir()
 	if sur == null:
 		return
@@ -328,6 +340,14 @@ func _dormir(oui: bool) -> void:
 		_nuage.pleuvoir(false)
 	for endormi: Node in [gardien] + lances:
 		endormi.process_mode = PROCESS_MODE_DISABLED if oui else PROCESS_MODE_INHERIT
+
+
+# L'orage est prêt et attend : cela se voit au nuage et à la lance que le héros tient.
+func _gresiller(delta: float) -> void:
+	_nuage.gronder()
+	var lance := _en_main()
+	if lance != null and tirage.randf() < delta * 7.0:
+		Effets.etincelle(self, lance.to_global(Vector3.UP * HAUT_DE_LANCE))
 
 
 # Au dernier tiers, porter la lance attire la foudre sans attendre son tour.
@@ -413,9 +433,10 @@ func _tomber() -> void:
 			_plantee = null
 		if sur == fichee:
 			_coups_restants -= 1
-			_prochaine = float(fiche["foudre"]["fente_s"])
 			if _coups_restants <= 0:
 				_faire_tomber_de_la_fente()
+			else:
+				_prochaine = float(fiche["foudre"]["fente_s"])
 		if sur != fichee:
 			sur.prenable = false
 			_froid[sur] = float(fiche["foudre"]["brule_s"])

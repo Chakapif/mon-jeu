@@ -153,6 +153,8 @@ func _prendre(lance: Node3D) -> bool:
 	await _attendre(0.1)
 	var pris: bool = Porteur.de(_heros).prendre(lance)
 	await _attendre(0.1)
+	_lieu._retirer_l_annonce()
+	_lieu._prochaine = 0.0  # le nuage est prêt
 	return pris
 
 
@@ -263,6 +265,15 @@ func _plantee() -> void:
 	_verifier(not _lieu.lances[0].prenable, "la lance brûle encore")
 	await _attendre(3.0)
 	_verifier(_lieu.lances[0].prenable, "puis elle se reprend")
+	# Replantée aussitôt : le nuage n'est pas prêt, il faut tenir.
+	var eclairs := [0]
+	_lieu.tombee.connect(func(_z: Dictionary, _t: Array) -> void: eclairs[0] += 1)
+	Porteur.de(_heros).prendre(_lieu.lances[0])
+	Porteur.de(_heros).poser(_lui.centre + Vector3(0.0, 0.1, 2.6))
+	await _attendre(4.0)
+	_verifier(eclairs[0] == 0, "replantée tout de suite : il se recharge encore")
+	await _jusqu_a(func() -> bool: return eclairs[0] > 0, 8.0)
+	_verifier(eclairs[0] == 1, "puis elle retombe")
 
 
 func _imprudent() -> void:
