@@ -48,6 +48,7 @@ var _bandeau: CanvasLayer
 var _fantome := MeshInstance3D.new()
 var _peinture := StandardMaterial3D.new()
 var _formes := {}               # pièce -> dessin de l'aperçu
+var _voiles := {}               # [matière, possible] -> la même, en transparence
 var _souris := Vector2(-1, -1)
 var _appuis := {}               # bouton -> {"duree", "point", "chemin"}
 var _vise: Variant = null       # place montrée, ou null
@@ -268,7 +269,7 @@ func _montrer_l_apercu() -> void:
 		if not _formes.has(piece):
 			_formes[piece] = _forme_de_l_apercu(piece)
 		_fantome.mesh = _formes[piece]
-	_peinture.albedo_color = COULEUR_OUI if _raison.is_empty() else COULEUR_NON
+	_peindre_l_apercu(_raison.is_empty())
 	var y: Variant = maison.plan.niveau(_vise)
 	if y == null:
 		y = _mesurer(_vise)["y"]
@@ -278,7 +279,40 @@ func _montrer_l_apercu() -> void:
 		_fantome.transform = Transform3D(Basis.IDENTITY, Plan.centre(_vise) + Vector3.UP * (y as float))
 
 
+# Le kit d'origine se peint d'une seule couleur. Les habits réalistes gardent leurs matières,
+# en transparence, à peine teintées : habits_maison.json, « apercu ».
+func _peindre_l_apercu(possible: bool) -> void:
+	_peinture.albedo_color = COULEUR_OUI if possible else COULEUR_NON
+	if maison.habits == null:
+		return
+	_fantome.material_override = null
+	for i in _fantome.mesh.get_surface_count():
+		_fantome.set_surface_override_material(i, _voile(_fantome.mesh.surface_get_material(i), possible))
+
+
+func _voile(matiere: StandardMaterial3D, possible: bool) -> StandardMaterial3D:
+	var cle := [matiere, possible]
+	if not _voiles.has(cle):
+		var apercu: Dictionary = maison.habits.apercu
+		var c: Array = apercu["possible" if possible else "refuse"]
+		var teinte := Color(c[0], c[1], c[2])
+		var voile := StandardMaterial3D.new() if matiere == null else matiere.duplicate() as StandardMaterial3D
+		voile.albedo_color *= Color.WHITE.lerp(teinte, float(apercu["teinte"]))
+		voile.albedo_color.a = float(apercu["opacite"])
+		voile.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		voile.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS  # sinon l'autre face se voit à travers
+		voile.emission_enabled = true  # de nuit aussi, vert et rouge se distinguent
+		voile.emission = teinte
+		voile.emission_energy_multiplier = float(apercu["lueur"])
+		if matiere == null:  # le toit : de simples triangles
+			voile.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_voiles[cle] = voile
+	return _voiles[cle]
+
+
 func _forme_de_l_apercu(nom: String) -> Mesh:
+	if nom == "sol" and maison.habits != null:
+		return maison.habits.maillage(maison.habits.fiche["sol"])
 	if nom == "sol":
 		var dalle := BoxMesh.new()
 		dalle.size = Vector3(Plan.CASE, 0.16, Plan.CASE)
@@ -288,6 +322,7 @@ func _forme_de_l_apercu(nom: String) -> Mesh:
 	for t: Dictionary in Maison.triangles_du_toit({Vector2i.ZERO: true}):
 		for point: Vector3 in t["points"]:
 			st.add_vertex(point + Vector3(-Plan.CASE / 2.0, Maison.HAUT_TOIT, -Plan.CASE / 2.0))
+	st.generate_normals()
 	return st.commit()
 
 

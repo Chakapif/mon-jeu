@@ -10,6 +10,7 @@
 		{"nom": "Quel habit de la liste « ensembles »", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensemble"},
 		{"nom": "Murs tirés au hasard, formes du toit et couleurs", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "ensembles"},
 		{"nom": "Lanterne à côté de chaque porte, dedans", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "lanterne"},
+		{"nom": "Aperçu d'une pièce avant de la poser : couleurs, teinte, opacité", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "apercu"},
 		{"nom": "Images des matières et leur taille (m)", "fichier": "scripts/bdd/data/habits_maison.json", "cle": "matieres"}
 	],
 	"etat": "jouable",
