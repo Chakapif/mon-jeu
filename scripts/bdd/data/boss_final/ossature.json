@@ -33,6 +33,10 @@
 		"explosion_annonce_s": 1.0,
 		"fantome_cycle_s": 20.0
 	},
+	"passage_coupe": {
+		"_": "L'arche vient de s'allumer et il ne reste aucun chemin jusqu'à elle, même en sautant et en dashant : le combat est perdu tout de suite. On le voit, sans un mot : la vue se tourne vers l'arche (« regarde_s »), elle s'éteint et se brise (« arche_s »), puis le Sorcier gonfle, se fend et explose (« explose_s »).",
+		"regarde_s": 1.2, "arche_s": 1.4, "explose_s": 1.4
+	},
 	"fin": {
 		"_": "La mort du Sorcier, dans l'ordre (mort_du_sorcier.gd). « genoux_s » : il tombe à genoux, et la vue se tourne vers lui, plongée de « plongee_deg ». « arrivee_s » : d'un esprit au suivant ; chacun met « vol_s » à prendre sa place, et le Sorcier rapetisse jusqu'à « taille_m ». « rayons_s » : leurs cinq rayons le frappent, il se fend et gonfle. « eclat_s » : il explose, les dalles se brisent. Puis l'écran devient blanc (« blanchit_s »), le reste (« blanc_s »), et s'éclaircit (« eclaircit_s ») devant le portail, qui se brise en « portail_s ». En tout, une dizaine de secondes, sans temps mort.",
 		"genoux_s": 1.6,

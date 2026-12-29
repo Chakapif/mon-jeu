@@ -88,6 +88,7 @@ var _carte := AStarGrid2D.new()
 var _carte_de := []         # le sol que montre _carte
 var _depuis_la_fin := 0.0
 var _saut_prevu := []       # [case d'où sauter, case où arriver, case voulue]
+var _sans_saut := []        # [case, case voulue, portées] : aucun saut n'y mène, sur ce sol
 var _elan := false          # il court vers le trou pour sauter
 var _heure := 0.0
 var _signes := {}           # signe d'un danger -> [quand il l'a vu, s'il va rater ce geste]
@@ -792,8 +793,12 @@ func _vers_un_saut(ici: Vector3, depart: Vector2i, fin: Vector2i, but: Vector3) 
 	if _saut_prevu.is_empty() or _saut_prevu[2].distance_to(fin) > 3.0 \
 			or _elan and _etape_a_pied(ici, depart, _saut_prevu[1]) != Vector3.INF:  # il est passé
 		_elan = false
+		var essai := [depart, fin, _portees()]
+		if essai == _sans_saut:
+			return but  # déjà cherché en vain : le refaire à chaque image prendrait des heures
 		_saut_prevu = _chercher_un_saut(depart, fin)
 		if _saut_prevu.is_empty():
+			_sans_saut = essai
 			return but
 	var bord := _point(_saut_prevu[0])
 	if _elan or _plat(bord - ici).length() < 0.6:
@@ -893,6 +898,7 @@ func _dessiner_la_carte() -> void:
 		return
 	_carte_de = sol
 	_saut_prevu.clear()
+	_sans_saut.clear()
 	var demi := ceili(float(terrain.reglages["rayon_dalle_m"])) + 2  # en cases d'un mètre
 	_carte.region = Rect2i(-demi, -demi, demi * 2 + 1, demi * 2 + 1)
 	_carte.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
