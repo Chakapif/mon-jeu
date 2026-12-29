@@ -691,6 +691,43 @@
        "vide",
        "mur"
       ]
+     },
+     "equipage": {
+      "type": "object",
+      "properties": {
+       "pnj": {
+        "type": "string"
+       },
+       "nombre": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "a_pied": {
+        "type": "boolean"
+       },
+       "places_m": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 3,
+         "maxItems": 3
+        }
+       },
+       "cadence": {
+        "type": "number"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "pnj",
+       "nombre",
+       "a_pied",
+       "places_m",
+       "cadence"
+      ]
      }
     },
     "additionalProperties": false,
@@ -699,7 +736,8 @@
      "rotation_degres_s",
      "foulees_m_s",
      "charge",
-     "sonne_s"
+     "sonne_s",
+     "equipage"
     ]
    },
    "taille_m": {

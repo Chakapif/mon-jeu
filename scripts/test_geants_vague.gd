@@ -168,10 +168,12 @@ func _petits() -> int:
 	return _vagues.ennemis_vivants().filter(func(e: Node) -> bool: return e.id_pnj in PETITS).size()
 
 
+# Deux fois : l'éléphant mort, ses archers descendus sont encore à battre.
 func _tuer_la_vague() -> void:
-	for ennemi in _vagues.ennemis_vivants():
-		ennemi.subir_degats(10000000)
-	await _images(10)
+	for fois in 2:
+		for ennemi in _vagues.ennemis_vivants():
+			ennemi.subir_degats(10000000)
+		await _images(5)
 
 
 func _un_elephant() -> void:
