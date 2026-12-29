@@ -265,8 +265,8 @@ func _au_combat() -> bool:
 # Tout ce qu'il a, sauf la vie et le mana, que la fin d'un essai remplit.
 func _affaires() -> String:
 	var tout: Dictionary = root.get_node("Joueur").vers_dictionnaire()
-	for cle: String in ["pv", "mana", "pv_courants", "mana_courant"]:
-		tout.erase(cle)
+	for cle: String in ["points_de_vie", "mana"]:
+		tout["personnage"].erase(cle)
 	return JSON.stringify([tout, root.get_node("Joueur").inventaire.cases()])
 
 
