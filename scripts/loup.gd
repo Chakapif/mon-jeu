@@ -57,6 +57,7 @@ var _perdu := 0.0            # secondes loin du héros, ou sans chemin vers lui
 var _recharge := 0.0
 var _retient_dans := 0.0
 var _impact_dans := -1.0
+var _approche := 0.0         # secondes à courir vers sa proie sans l'atteindre
 var _tranquille := 0.0       # secondes sans recevoir de coup
 var _cote := 1.0
 var _f_a_servi := false
@@ -330,6 +331,7 @@ func _lacher() -> void:
 		cible.coup_donne.disconnect(_sur_coup_de_la_cible)
 	cible = null
 	_impact_dans = -1.0
+	_approche = 0.0
 	_but = Vector3.INF
 
 
@@ -345,8 +347,15 @@ func _mordre(delta: float) -> void:
 			_planter_les_crocs()
 		return
 	if bord > float(regle["portee_m"]):
+		# Un mur à contourner, un détour sans fin : il repart d'à côté du héros.
+		_approche += delta
+		if _approche > float(reglages()["suit"]["rejoint_apres_s"]):
+			_approche = 0.0
+			_rejoindre()
+			return
 		_aller(_son_flanc(), float(reglages()["suit"]["course_m_s"]), delta)
 		return
+	_approche = 0.0
 	_tourner(vers.normalized(), delta)
 	if _recharge > 0.0:
 		if _lecteur.current_animation != reglages()["animations"]["mord"]:  # il finit son geste

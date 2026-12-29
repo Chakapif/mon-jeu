@@ -167,7 +167,7 @@ func _tester_la_suite() -> void:
 	var loin := loup.global_position.distance_to(_corps.global_position)
 	_verifier(loin < 5.0, "30 m plus loin, il est à %.1f m" % loin)
 	_verifier(not loup._gene_la_vue(), "il n'est pas entre la caméra et le héros")
-	await _aller(Vector3(-20, 0, 10))  # en forêt : au château, un mur séparerait le loup de sa proie
+	await _aller(Vector3(80, 0, 40))  # au sud du château : du plat, sans rocher ni mur à côté
 	await _pas(420)
 	loin = loup.global_position.distance_to(_corps.global_position)
 	_verifier(loin < 14.0, "héros parti d'un coup au loin : il le rejoint, à %.1f m" % loin)
