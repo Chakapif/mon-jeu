@@ -20,8 +20,12 @@ const CADENCE_MAX := 2.0
 const FONDU_GESTE := 0.3  # s
 const MARQUES := {"a_donner": "!", "a_rendre": "?", "": ""}
 
-## Vrai tant que sa fenêtre de dialogue est ouverte (dialogue.gd).
-var en_dialogue := false
+## Vrai tant que sa fenêtre de dialogue est ouverte (dialogue.gd). Il parle alors avec
+## les mains, si son modèle a ce geste ("parler" dans ses animations).
+var en_dialogue := false:
+	set(oui):
+		en_dialogue = oui
+		_parler(oui)
 ## Vrai pendant un combat à côté de lui : un clic sur lui prend d'abord l'ennemi qui
 ## serait juste derrière (accompagnement.gd, dialogue.gd).
 var laisse_viser_derriere := false
@@ -36,6 +40,8 @@ func _ready() -> void:
 		push_warning("pnj_amical.gd : '%s' n'est pas amical dans le catalogue" % id_pnj)
 	_quetes().change.connect(_actualiser_marque)
 	_actualiser_marque()
+	if _geste_parler() != "" and modele_racine.get_child_count() > 0:
+		_prendre_du_modele(modele_racine.get_child(0), _geste_parler(), "paroles")
 	if not donnees["rejoint"].is_empty():
 		if modele_racine.get_child_count() > 0:
 			_apprendre_a_courir(modele_racine.get_child(0))
@@ -80,15 +86,31 @@ func tourner_vers(position_visee: Vector3) -> void:
 
 # Un modèle qui a sa propre course la garde, sinon il prend celle de KayKit.
 func _apprendre_a_courir(modele: Node) -> void:
+	if not _prendre_du_modele(modele, COURSE, "course"):
+		AnimationsKayKit.charger(lecteur, modele, "course", [COURSE], [COURSE])
+
+
+# Copie en boucle un clip que le modèle apporte. Faux s'il ne l'a pas.
+func _prendre_du_modele(modele: Node, clip: String, nom_bibliotheque: String) -> bool:
 	for sien: AnimationPlayer in modele.find_children("*", "AnimationPlayer", true, false):
-		if sien.has_animation(COURSE):
-			var course := sien.get_animation(COURSE).duplicate() as Animation
-			course.loop_mode = Animation.LOOP_LINEAR
+		if sien.has_animation(clip):
+			var geste := sien.get_animation(clip).duplicate() as Animation
+			geste.loop_mode = Animation.LOOP_LINEAR
 			var bibliotheque := AnimationLibrary.new()
-			bibliotheque.add_animation(COURSE, course)
-			lecteur.add_animation_library("course", bibliotheque)
-			return
-	AnimationsKayKit.charger(lecteur, modele, "course", [COURSE], [COURSE])
+			bibliotheque.add_animation(clip, geste)
+			lecteur.add_animation_library(nom_bibliotheque, bibliotheque)
+			return true
+	return false
+
+
+func _geste_parler() -> String:
+	return donnees.get("animations", {}).get("parler", "")
+
+
+func _parler(oui: bool) -> void:
+	var geste := "paroles/" + _geste_parler()
+	if lecteur != null and lecteur.has_animation(geste):
+		lecteur.play(geste if oui else bibliotheque_animations + "/" + anim_repos, 0.3)
 
 
 ## Passe de la course au repos, et retour (accompagnement.gd).

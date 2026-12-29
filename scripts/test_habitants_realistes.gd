@@ -104,6 +104,12 @@ func _tester_habitant(id: String) -> void:
 	var pnj := _poser(id)
 	await process_frame
 	_verifier(pnj.lecteur.is_playing() and pnj.lecteur.current_animation.ends_with(pnj.anim_repos), "%s : il respire (%s)" % [id, pnj.lecteur.current_animation])
+	var parle: String = pnj.donnees["animations"].get("parler", "")
+	if parle != "":
+		pnj.en_dialogue = true
+		_verifier(pnj.lecteur.current_animation == "paroles/" + parle, "%s : parle avec les mains (%s)" % [id, pnj.lecteur.current_animation])
+		pnj.en_dialogue = false
+		_verifier(pnj.lecteur.current_animation.ends_with(pnj.anim_repos), "%s : puis revient à son attente" % id)
 	pnj.free()
 
 
