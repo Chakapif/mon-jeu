@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdcrso38e75v5"
-path="res://.godot/imported/hache_neant_Image_3.jpg-2c625bbaec4909bc5fe91e3fd6e5419f.ctex"
+path.s3tc="res://.godot/imported/hache_neant_Image_3.jpg-2c625bbaec4909bc5fe91e3fd6e5419f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8ec45966b0bfa0e0e0e7d7f775e11869"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/hache_neant_Image_3.jpg"
-dest_files=["res://.godot/imported/hache_neant_Image_3.jpg-2c625bbaec4909bc5fe91e3fd6e5419f.ctex"]
+dest_files=["res://.godot/imported/hache_neant_Image_3.jpg-2c625bbaec4909bc5fe91e3fd6e5419f.s3tc.ctex"]
 
 [params]
 

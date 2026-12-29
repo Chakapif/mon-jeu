@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bu3s2bdwmoh4q"
-path="res://.godot/imported/arbalete_neant_Image_4.jpg-23b7a8e8a37ab1e6b23df0c65a26b530.ctex"
+path.s3tc="res://.godot/imported/arbalete_neant_Image_4.jpg-23b7a8e8a37ab1e6b23df0c65a26b530.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8eb08cb57775ac529446ec9c8fd09263"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/arbalete_neant_Image_4.jpg"
-dest_files=["res://.godot/imported/arbalete_neant_Image_4.jpg-23b7a8e8a37ab1e6b23df0c65a26b530.ctex"]
+dest_files=["res://.godot/imported/arbalete_neant_Image_4.jpg-23b7a8e8a37ab1e6b23df0c65a26b530.s3tc.ctex"]
 
 [params]
 

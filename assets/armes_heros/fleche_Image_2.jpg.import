@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btu5g2aqqbdj"
-path="res://.godot/imported/fleche_Image_2.jpg-ffee66977be1c9a61aeb05d2708d2229.ctex"
+path.s3tc="res://.godot/imported/fleche_Image_2.jpg-ffee66977be1c9a61aeb05d2708d2229.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d2f88dfea8260d428466fa4007239b25"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/fleche_Image_2.jpg"
-dest_files=["res://.godot/imported/fleche_Image_2.jpg-ffee66977be1c9a61aeb05d2708d2229.ctex"]
+dest_files=["res://.godot/imported/fleche_Image_2.jpg-ffee66977be1c9a61aeb05d2708d2229.s3tc.ctex"]
 
 [params]
 

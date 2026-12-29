@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buaai12l8rxln"
-path="res://.godot/imported/arc_neant_fissures_Scene_-_Root.jpg-d80998cb7bb5797d5c5ba445a6aaf238.ctex"
+path.s3tc="res://.godot/imported/arc_neant_fissures_Scene_-_Root.jpg-d80998cb7bb5797d5c5ba445a6aaf238.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f4634aa739d2a06cbf87a1467c672744"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/arc_neant_fissures_Scene_-_Root.jpg"
-dest_files=["res://.godot/imported/arc_neant_fissures_Scene_-_Root.jpg-d80998cb7bb5797d5c5ba445a6aaf238.ctex"]
+dest_files=["res://.godot/imported/arc_neant_fissures_Scene_-_Root.jpg-d80998cb7bb5797d5c5ba445a6aaf238.s3tc.ctex"]
 
 [params]
 

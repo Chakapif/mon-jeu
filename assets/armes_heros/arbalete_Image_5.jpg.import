@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddypagwjcb8yn"
-path="res://.godot/imported/arbalete_Image_5.jpg-39558401b92a14ad4f7e68f37a59e40a.ctex"
+path.s3tc="res://.godot/imported/arbalete_Image_5.jpg-39558401b92a14ad4f7e68f37a59e40a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d2013c43b204d8c2a5e3e07a9de84002"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/arbalete_Image_5.jpg"
-dest_files=["res://.godot/imported/arbalete_Image_5.jpg-39558401b92a14ad4f7e68f37a59e40a.ctex"]
+dest_files=["res://.godot/imported/arbalete_Image_5.jpg-39558401b92a14ad4f7e68f37a59e40a.s3tc.ctex"]
 
 [params]
 

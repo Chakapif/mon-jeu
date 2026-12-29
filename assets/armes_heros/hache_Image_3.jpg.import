@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwgxsetd2lmwm"
-path="res://.godot/imported/hache_Image_3.jpg-cfc3db1c8c7dacd5313e83d9633b6c38.ctex"
+path.s3tc="res://.godot/imported/hache_Image_3.jpg-cfc3db1c8c7dacd5313e83d9633b6c38.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "32d8ba4eb651feba7735f11dbfb519b2"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/hache_Image_3.jpg"
-dest_files=["res://.godot/imported/hache_Image_3.jpg-cfc3db1c8c7dacd5313e83d9633b6c38.ctex"]
+dest_files=["res://.godot/imported/hache_Image_3.jpg-cfc3db1c8c7dacd5313e83d9633b6c38.s3tc.ctex"]
 
 [params]
 

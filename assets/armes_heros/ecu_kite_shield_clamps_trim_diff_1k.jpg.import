@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmvp5dfginb0w"
-path="res://.godot/imported/ecu_kite_shield_clamps_trim_diff_1k.jpg-70f175dd198e3628b9859af23fc33cdd.ctex"
+path.s3tc="res://.godot/imported/ecu_kite_shield_clamps_trim_diff_1k.jpg-70f175dd198e3628b9859af23fc33cdd.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ea357c42726ca106ddfb3fde64ade317"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/ecu_kite_shield_clamps_trim_diff_1k.jpg"
-dest_files=["res://.godot/imported/ecu_kite_shield_clamps_trim_diff_1k.jpg-70f175dd198e3628b9859af23fc33cdd.ctex"]
+dest_files=["res://.godot/imported/ecu_kite_shield_clamps_trim_diff_1k.jpg-70f175dd198e3628b9859af23fc33cdd.s3tc.ctex"]
 
 [params]
 

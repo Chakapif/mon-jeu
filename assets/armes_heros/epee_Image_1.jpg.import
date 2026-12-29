@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhga5ywalguhu"
-path="res://.godot/imported/epee_Image_1.jpg-8568f71672c971f1a436ffd668953a32.ctex"
+path.s3tc="res://.godot/imported/epee_Image_1.jpg-8568f71672c971f1a436ffd668953a32.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "44e4a3a91bdd938ae1546dd1ca380c8a"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/epee_Image_1.jpg"
-dest_files=["res://.godot/imported/epee_Image_1.jpg-8568f71672c971f1a436ffd668953a32.ctex"]
+dest_files=["res://.godot/imported/epee_Image_1.jpg-8568f71672c971f1a436ffd668953a32.s3tc.ctex"]
 
 [params]
 

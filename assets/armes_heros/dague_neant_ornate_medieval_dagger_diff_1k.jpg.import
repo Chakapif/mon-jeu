@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxgvi6jj8yhop"
-path="res://.godot/imported/dague_neant_ornate_medieval_dagger_diff_1k.jpg-3fee9a2b47da9af290e4cecd67c110a2.ctex"
+path.s3tc="res://.godot/imported/dague_neant_ornate_medieval_dagger_diff_1k.jpg-3fee9a2b47da9af290e4cecd67c110a2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "34e35bdc0a23a93e998b8e53af26e80d"
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/armes_heros/dague_neant_ornate_medieval_dagger_diff_1k.jpg"
-dest_files=["res://.godot/imported/dague_neant_ornate_medieval_dagger_diff_1k.jpg-3fee9a2b47da9af290e4cecd67c110a2.ctex"]
+dest_files=["res://.godot/imported/dague_neant_ornate_medieval_dagger_diff_1k.jpg-3fee9a2b47da9af290e4cecd67c110a2.s3tc.ctex"]
 
 [params]
 
