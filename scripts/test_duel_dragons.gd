@@ -36,6 +36,7 @@ var _bavard := false
 var _tours_a_l_arc := 1
 var _avec := PackedStringArray()   # systèmes allumés en plus
 var _arme := "epee"
+var _poste: Variant = null    # pilote_dragons.gd, « poste »
 var _scene: Node
 var _heros: CharacterBody3D
 var _evenement: Node
@@ -518,6 +519,7 @@ func _partie(nom: String, graine: int, reaction: float, rate: float, tours := 3,
 	pilote.reaction = reaction
 	pilote.rate = rate
 	pilote.a_l_arc = _arme == "arc"
+	pilote.poste = _poste
 	pilote.hasard.seed = graine
 	_boss._salve.tirage.seed = graine
 	var juge := Juge.new(pilote, _duel)
@@ -683,6 +685,36 @@ func _moyen(nom := "moyen") -> void:
 		injustes += lignes.reduce(func(n: int, l: Dictionary) -> int: return n + l["injustes"], 0)
 		fins.append("%d tours gagnés, fin en %.0f s" % [lignes.filter(func(l: Dictionary) -> bool: return l["gagne"]).size(), lignes[-1]["s"]])
 	_verifier(injustes == 0, "joueur %s : chaque coup reçu avait une annonce et une sortie ; %s" % [nom, fins])
+
+
+## Un archer posté au milieu du lac, où aucun feu ne tient, comparé au même à terre : ce
+## ne doit pas être un abri (ni plus rapide, ni nettement moins de coups). Hors de la liste
+## de tous les jours : seulement=archer_au_lac graines=4.
+func _archer_au_lac() -> void:
+	_arme = "arc"
+	var bilans := {}
+	for ou: String in ["à terre", "au lac"]:
+		var durees := []
+		var vies := []
+		var gagnes := 0
+		_poste = _milieu_du_lac() if ou == "au lac" else null
+		for graine in range(_premiere, _premiere + _graines):
+			var ligne: Dictionary = (await _partie("archer " + ou, graine, 0.35, 0.0, 1))[0]
+			durees.append(ligne["s"])
+			vies.append(ligne["bas"])
+			gagnes += int(ligne["gagne"])
+		_poste = null
+		var somme := func(a: float, b: float) -> float: return a + b
+		bilans[ou] = [durees.reduce(somme, 0.0) / durees.size(), vies.reduce(somme, 0.0) / vies.size()]
+		print("     archer %s : %d gagnés sur %d, %.0f s en moyenne, vie au plus bas %.0f %% en moyenne %s" % [ou, gagnes, durees.size(),
+			bilans[ou][0], bilans[ou][1] * 100.0, vies.map(func(v: float) -> int: return roundi(v * 100.0))])
+	_arme = "epee"
+	_verifier(bilans["au lac"][0] >= bilans["à terre"][0] * 0.95 and bilans["au lac"][1] <= bilans["à terre"][1] + 0.1,
+		"le milieu du lac n'est pas un abri pour un archer")
+
+
+func _milieu_du_lac() -> Vector3:
+	return Vector3(100.0, -3.0, -105.0)
 
 
 ## Le même, à l'arc : rester loin ne doit pas le sauver.
