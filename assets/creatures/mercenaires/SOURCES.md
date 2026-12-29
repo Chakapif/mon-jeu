@@ -16,7 +16,7 @@ allégées, et leurs images réduites et refaites avec le reste du personnage.
 | casque du bouclier | « Viking Helmet », https://sketchfab.com/3d-models/cc2eeb3748ca486a8a97b4a55fba5658 | Chuwakcz |
 | casque de l'épée | « Simple Medieval Helmet », https://sketchfab.com/3d-models/0ecae4d93e5a4de297b62f9fcb7a127b | Marcin.Kwiatkowski |
 | arc | « Medieval Bow (Game Model) », https://sketchfab.com/3d-models/4909c74fb03645ac99ca11ddfd036c2a | Michael Makivic |
-| carquois et flèche (`fleche.glb`) | « Quiver and Arrows », https://sketchfab.com/3d-models/c37ece27d1c04aa68f45b813e7a2e04e | gabdore |
+| carquois (teinté en cuir, cinq flèches sur treize) et flèche (`fleche.glb`) | « Quiver and Arrows », https://sketchfab.com/3d-models/c37ece27d1c04aa68f45b813e7a2e04e | gabdore |
 
 ## Têtes (MIT)
 
