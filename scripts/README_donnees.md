@@ -615,7 +615,7 @@ en tête de `scripts/combats_dynamiques.gd`.
 - **Touche retenue** (`touches_retenues.gd`) : une case de la barre pressée jusqu'à
   `retenue_s` trop tôt part dès que possible. Seules les touches (`lancer_case()`) sont
   retenues : un script qui appelle `lancer()` garde sa réponse immédiate.
-- **Dash** : il coupe toute attaque. Pas encore portée, elle est rendue.
+- **Dash** : il coupe toute attaque, sauf contre un boss. Pas encore portée, elle est rendue.
 - **Coup simple** : `part_epee` et `part_distance` multiplient l'intervalle et les dégâts
   de `reglages.json`. Les dégâts par seconde ne changent pas.
 - **Gestes** : `animation_chevalier.gd` a deux places par couche de coup ; le suivant se
@@ -624,7 +624,7 @@ en tête de `scripts/combats_dynamiques.gd`.
   Le temps du jeu ne s'arrête pas, et un coup d'ennemi déjà parti n'est jamais retardé.
 - **Secousse** : tout passe par `SecousseCamera.secouer(arbre, metres)` ; la plus forte
   l'emporte. Aucune si une zone est annoncée au sol.
-- **Boss** : `CombatsDynamiques.combat_de_boss()` éteint l'arrêt et la secousse, et rend au héros son ancien rythme (`rythme_vif()`) : la durée de ces combats est réglée dessus. La barre du château ne compte pas (`d_un_boss`).
+- **Boss** : `CombatsDynamiques.combat_de_boss()` éteint l'arrêt et la secousse, et rend au héros son ancien rythme (`rythme_vif()`) : coups espacés, et le dash attend la fin du geste. La durée de ces combats est réglée dessus. La barre du château ne compte pas (`d_un_boss`).
 
 Mesurer : `outils/mesurer_combats.gd` (`-- sans` pour comparer). Tester :
 `scripts/test_combats_dynamiques.gd`. Réservé à la carte d'essai : une carte qui reprend

@@ -9,7 +9,7 @@ extends RefCounted
 ##   coup_automatique.gd   des coups simples plus serrés, aux mêmes dégâts par seconde
 ##   animation_chevalier.gd  un coup se fond dans le suivant
 ##   impact_dynamique.gd   arrêt sur image, secousse, réaction de l'ennemi
-## Pendant un combat de boss, seuls restent le dash qui coupe, la touche retenue et le fondu.
+## Pendant un combat de boss, seuls restent la touche retenue et le fondu.
 
 const SYSTEME := "combats_dynamiques"
 
@@ -32,9 +32,10 @@ static func combat_de_boss(arbre: SceneTree) -> bool:
 	return arbre.get_node_count_in_group("punitions_boss_final") > 0 or arbre.get_nodes_in_group("boss_final").any(func(combat: Node) -> bool: return combat.en_cours())
 
 
-## Vrai si les coups et les gestes du héros sont plus serrés. Pas contre un boss : la durée de
-## ces combats est réglée sur l'ancien rythme. Un boss n'est à terre que quelques secondes, et
-## des coups plus petits et plus nombreux n'y font pas le même total.
+## Vrai si les coups et les gestes du héros sont plus serrés, et si le dash les coupe. Pas
+## contre un boss : la durée de ces combats est réglée sur l'ancien rythme. Un boss n'est à
+## terre que quelques secondes : un coup rendu par le dash, ou parti un instant plus tard, et
+## le dernier gros coup de l'ouverture n'y tient plus (Griffon : 166 s au lieu de 136).
 static func rythme_vif(arbre: SceneTree) -> bool:
 	return actifs() and not combat_de_boss(arbre)
 
