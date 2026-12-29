@@ -456,13 +456,14 @@ func _tester_le_sol() -> void:
 
 	await _tester_la_ligne(entendus, jaillis)
 
-	# Entendu, puis pris par un trou ou par le sable pendant que le Ver arrive : il a
+	# Entendu, puis pris par un trou ou par le sable pendant que la ligne arrive : il a
 	# déjà payé, un seul bruit ne coûte jamais deux punitions.
 	for faute: String in ["terre.trou", "eau.sable"]:
-		await _tour_propre("rien", E.ECOUTE)
+		await _au_milieu(entendus, jaillis)
+		for colonne in _sol().colonnes:  # sans elles, la ligne va au bout
+			colonne["debout"] = false
 		await _attendre(func() -> bool: return _sol().etape == E.TRAQUE, 3.0, _pietiner)
 		_lacher()
-		jaillis.clear()
 		var depart := _temps
 		var ici: Vector3 = _sol()._au_sol(_joueur.global_position)
 		if faute == "terre.trou":
@@ -471,8 +472,10 @@ func _tester_le_sol() -> void:
 			_sol()._cracher(ici)
 			for i in _sol().flaques.size():  # la première tombe sur lui, les autres disparaissent
 				_sol().flaques[i]["reste"] = float(_sol().reglages["sable_reste_s"]) if i == 0 else 0.0
-		await _attendre(func() -> bool: return not jaillis.is_empty(), 4.0)
+		await _attendre(func() -> bool: return not jaillis.is_empty(), 12.0)
 		await _images(60)
+		for colonne in _sol().colonnes:
+			colonne["debout"] = true
 		_verifier(jaillis.size() == 1 and _punitions == [faute],
 			"%s pendant la traque : il sort, mais ne punit pas une deuxième fois (%s, à %s s de l'alerte)" % [faute, _punitions,
 			_instants.map(func(t: float) -> String: return "%.1f" % (t - depart))])
@@ -588,7 +591,6 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 	_verifier(_sol()._fige or absf(angle_difference(garde, sillon.cap)) < 0.001, "sans bruit, elle va tout droit")
 
 	# Au large, sans piège, elle finit par nous rattraper ; au dash, on lui échappe.
-	await _repartir_propre()
 	await _au_milieu(entendus, jaillis)
 	for colonne in _sol().colonnes:
 		colonne["debout"] = false
@@ -610,7 +612,6 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 		colonne["debout"] = true
 
 	# Bouger, puis rester dessus.
-	await _repartir_propre()
 	await _au_milieu(entendus, jaillis)
 	var haut := [0.0]
 	await _attendre(func() -> bool: return not jaillis.is_empty(), 12.0, func() -> void:
@@ -630,7 +631,6 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 		"il a choisi où retomber, à côté du trou")
 
 	# Le même, qui ne fait rien en l'air : jamais dans le trou d'où il vient.
-	await _repartir_propre()
 	await _au_milieu(entendus, jaillis)
 	await _attendre(func() -> bool: return not jaillis.is_empty(), 12.0, func() -> void:
 		if _sol().etape == E.ECOUTE:
@@ -645,7 +645,6 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 		"projeté sans rien faire : le trou est rebouché sous lui (%s, %.2f m)" % [_punitions, _joueur.global_position.y - LIEU.y])
 
 	# Un écart, puis plus un bruit : elle passe à côté et ressort au bord, pour rien.
-	await _repartir_propre()
 	await _au_milieu(entendus, jaillis)
 	await _attendre(func() -> bool: return not entendus.is_empty(), 3.0, _pietiner)
 	_lacher()
@@ -657,11 +656,8 @@ func _tester_la_ligne(entendus: Array, jaillis: Array) -> void:
 
 # Un tour sans attaque, le Ver à l'écoute et le héros au milieu, sans trou.
 func _au_milieu(entendus: Array, jaillis: Array) -> void:
-	await _jusqu_a(E.GRONDE, "rien")
-	await _attendre(func() -> bool: return not _plateforme.punitions.en_cours(_joueur), 3.0, _sans_faute)
-	await _jusqu_a(E.ECOUTE)
+	await _tour_propre("rien", E.ECOUTE)
 	_lacher()
-	_reboucher_tout()
 	var loin: Vector3 = LIEU - _plateforme.ver.global_position
 	loin.y = 0.0
 	_plateforme.poser(_joueur, LIEU + (loin.normalized() if loin.length() > 0.1 else Vector3.RIGHT) * 4.0)
