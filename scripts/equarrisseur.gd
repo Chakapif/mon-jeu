@@ -196,6 +196,7 @@ func _physics_process(delta: float) -> void:
 		get_node("/root/Debug").noter("metier", "dépeçage arrêté : %s, %s" % [_lieu, pourquoi])
 		interrompre()
 		return
+	_faire_un_pas(delta)
 	geste.avancer(delta)
 	if geste.fini():
 		_recolter()

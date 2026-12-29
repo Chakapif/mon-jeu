@@ -69,14 +69,14 @@ func _ready() -> void:
 		_dessiner(_dessin)
 		_dessiner_les_essais(_dessin))
 	colonne.add_child(_dessin)
-	_mot = Label.new()
-	_mot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mot = Label.new()  # à droite des losanges
 	_mot.add_theme_font_size_override("font_size", 14)
-	colonne.add_child(_mot)
+	_mot.position = Vector2(DESSIN.x / 2.0 + essais * 13.0 + 10.0, DESSIN.y - 18.0)
+	_dessin.add_child(_mot)
 
 
 func _process(_delta: float) -> void:
-	_mot.text = DITS[geste.notes[-1]] if geste.en_pause() else " "
+	_mot.text = DITS[geste.notes[-1]] if geste.en_pause() else ""
 	if geste.en_pause():
 		_mot.add_theme_color_override("font_color", COULEURS[geste.notes[-1]])
 	_dessin.queue_redraw()
