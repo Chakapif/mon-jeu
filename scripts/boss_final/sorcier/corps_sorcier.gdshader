@@ -32,6 +32,9 @@ uniform float fuite = 1.0;     // la lumière qui déborde des fentes sur le mé
 uniform float fuite_large = 0.06;
 uniform float dedans = 1.0;    // la lumière sous l'armure : on la voit entre les plaques
 uniform float lueur = 0.0;     // une lumière partout : la lame, qu'on doit voir de loin
+uniform float etoffe = 0.0;    // 1 : un tissu. COLOR.r : 0 au creux d'un pli, 1 sur son arête ; COLOR.g : 0 au bord déchiré
+uniform vec3 usure : source_color = vec3(0.1);  // ses arêtes et ses bords, râpés
+uniform float lustre = 0.0;    // le reflet qui court sur ses plis
 
 uniform sampler2D etoiles : source_color, filter_linear, repeat_enable;
 uniform sampler2D nebuleuse : filter_linear, repeat_enable;
@@ -39,6 +42,7 @@ uniform mat3 vers_ciel;
 
 const float MAILLE = 0.5;      // répétitions du dessin des fentes par mètre
 const float TRAIT = 0.03;
+const vec3 D_OU = vec3(-0.42, 0.55, 0.72);  // d'où vient le lustre d'un tissu, vu de la caméra
 
 varying vec3 monde;
 
@@ -86,6 +90,16 @@ void fragment() {
 
 	vec3 c = texture(couleur, UV).rgb * facteur.rgb;
 	c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), gris) * teinte * clair;
+	vec3 luit = vec3(0.0);
+	if (etoffe > 0.0) {
+		// Râpé sur les arêtes et aux bords, par plaques ; sombre au creux des plis.
+		float grain = texture(bruit, UV * vec2(5.0, 9.0)).g;
+		float rape = max(smoothstep(0.55, 1.0, COLOR.r) * 0.8, 1.0 - smoothstep(0.0, 0.7, COLOR.g));
+		c = mix(c, usure, etoffe * rape * smoothstep(0.3, 0.7, grain));
+		c *= mix(1.0, 0.25 + 0.75 * COLOR.r, etoffe);
+		float vers = max(dot(normalize(NORMAL), normalize(D_OU)), 0.0);
+		luit = reflet_teinte * etoffe * lustre * pow(vers, 5.0) * COLOR.r * (0.5 + grain);
+	}
 	vec3 m = texture(orm, UV).rgb;
 	float rasant = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 2.5);
 
@@ -95,7 +109,7 @@ void fragment() {
 	SPECULAR = brillant * (1.0 - dans);
 	NORMAL_MAP = texture(relief, UV).rgb;
 	NORMAL_MAP_DEPTH = 1.0 - dans;
-	EMISSION = c * remplir * (1.0 - dans)
+	EMISSION = (c * remplir + luit) * (1.0 - dans)
 			+ dans * ciel_derriere(normalize(monde - CAMERA_POSITION_WORLD))
 			+ vif * bord * (1.0 - vide)
 			+ autour * ronge
