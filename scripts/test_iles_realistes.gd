@@ -81,7 +81,11 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	_verifier(Catalogue.systeme_actif(SYSTEME), "carte d'essai : décor réaliste allumé")
 
+	var journal: Array[String] = []
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void: journal.append(ligne))
 	var neuves := await _iles_neuves(monde)
+	_verifier(journal.filter(func(l: String) -> bool: return "décor réaliste posé" in l).size() == 1,
+		"journal de partie : une seule ligne pour le décor posé")
 	_verifier(neuves._decor != null, "la disposition est celle des modèles")
 	var solide := _solide(neuves)
 	_la_roche_suit_la_forme(neuves)
@@ -102,6 +106,7 @@ func _lancer() -> void:
 
 	var deplacees := await _iles_neuves(monde, func(iles: Node3D) -> void: iles.positions[1].x += 3.0)
 	_verifier(deplacees._decor == null and deplacees.presentes, "une île déplacée dans la scène : l'ancien dessin, sans erreur")
+	_verifier(journal.any(func(l: String) -> bool: return "disposition changée" in l), "journal de partie : l'ancien dessin est signalé")
 	deplacees.free()
 	monde.free()
 
@@ -174,17 +179,37 @@ func _les_ponts_suivent_les_trajets(iles: Node3D) -> void:
 
 func _la_vegetation(iles: Node3D) -> void:
 	var fautes := []
-	var arbres := 0
+	var plantes := 0
+	var morts := 0
 	for ancien: String in iles.plantations:
 		var parent: Node = iles.get_node("Iles_" + ancien)
-		var par_place := 4 if ancien.begins_with("Tree") else 1
-		if parent.get_child_count() != iles.plantations[ancien].size() * par_place:
-			fautes.append(ancien)
+		var suivant := 0
 		for k in iles.plantations[ancien].size():
-			arbres += 1
-			if not parent.get_child(k * par_place).position.is_equal_approx(iles.plantations[ancien][k].origin):
+			plantes += 1
+			var ici: Vector3 = iles.plantations[ancien][k].origin
+			var debut := suivant
+			var vu_a := {}
+			while suivant < parent.get_child_count() and parent.get_child(suivant).position.is_equal_approx(ici):
+				var noeud: MeshInstance3D = parent.get_child(suivant)
+				if noeud.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+					vu_a[noeud.visibility_range_begin] = noeud.visibility_range_end
+				suivant += 1
+			morts += int(suivant - debut == 3)
+			if ancien.begins_with("Tree") and not _toujours_visible(vu_a) or suivant == debut:
 				fautes.append("%s %d" % [ancien, k])
-	_verifier(arbres > 0 and fautes.is_empty(), "%d plantes de la lande, aux places des anciennes %s" % [arbres, fautes])
+		if suivant != parent.get_child_count():
+			fautes.append(ancien)
+	_verifier(plantes > 0 and morts > 0 and fautes.is_empty(), "%d plantes aux places des anciennes, dont %d arbres morts, visibles à toute distance %s" % [plantes, morts, fautes])
+
+
+## Les versions d'un arbre se suivent sans trou : chacune commence où finit la précédente.
+func _toujours_visible(vu_a: Dictionary) -> bool:
+	var a := 0.0
+	for i in vu_a.size():
+		if not vu_a.has(a):
+			return false
+		a = vu_a[a]
+	return a == 0.0
 
 
 func _le_tremplin(iles: Node3D) -> void:
