@@ -92,12 +92,18 @@ func _tester_les_autres_cartes() -> void:
 
 # --- La carte d'essai ---------------------------------------------------------
 
+# Juste après la mort, l'écran noir n'est pas encore là : la vieille carte ne compte pas.
+func _il_revient() -> bool:
+	var retour := current_scene.get_node_or_null("Player/RetourAuSpawn")
+	return get_first_node_in_group("ecran_mort") != null or retour == null or retour.en_cours()
+
+
 func _attendre_la_carte() -> void:
 	for i in 2000:
 		await physics_frame
 		_carte = get_first_node_in_group("oeuf_de_la_carte")
 		if i > 10 and current_scene != null and current_scene.is_node_ready() and _carte != null and _carte._pret \
-				and get_first_node_in_group("ecran_mort") == null:
+				and not _il_revient():
 			break
 	_corps = current_scene.get_node("Player")
 	_vol = _corps.get_node("VolPlane")
