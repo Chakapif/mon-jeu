@@ -4,7 +4,7 @@
 	"description": "Le héros court, attend, esquive, se protège et frappe comme une vraie personne : les coups partent des hanches, les pieds ne glissent plus. Trois coups d'épée différents se suivent. Vitesses, durées, portées et instants des coups ne changent pas.",
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
-	"comment": "Courir, reculer, esquiver, lever le bouclier, puis lancer le coup rapide trois fois de suite. Pour comparer avec les anciens gestes : F1, décocher « Gestes réalistes ». La carte se recharge, la partie est gardée.",
+	"comment": "Courir, reculer, esquiver, lever le bouclier, puis choisir un ennemi au clic droit et laisser l'épée frapper trois fois. Pour comparer avec les anciens gestes : F1, décocher « Gestes réalistes ». La carte se recharge, la partie est gardée.",
 	"reglages": [
 		{"nom": "Suite des coups d'épée", "fichier": "scripts/bdd/data/animations.json", "cle": "gestes_realistes.enchainements"},
 		{"nom": "Pose de la parade", "fichier": "scripts/bdd/data/animations.json", "cle": "gestes_realistes.gardes"}
