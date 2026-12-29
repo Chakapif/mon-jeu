@@ -24,19 +24,36 @@ def _abri(P, avant=2.55, arriere=3.2, L=1.56, z0=-2.05, z1=.97, ton=1.0, fond=Tr
 		q = Vector(((2 * u - 1) * large, avant + (arriere - avant) * v + .1 - creux, zf + (zd - zf) * v))
 		return q + bosse(q, .05, .8, g)
 
-	_drap(P, lambda i, j: dessus(i / 9, j / 8), 9, 8, 2 * large, zf - zd, ton)
-	bas = [Q(.2, .42) for _ in range(19)]  # le bord déchiré, devant et sur les côtés
-	_drap(P, lambda i, j: dessus(i / 18, 0) + Vector((0, -(1 - j) * bas[i], (1 - j) * .05 + .03 * math.sin(i * 1.9) * (1 - j))), 18, 1, 2 * large, .4, ton * .92)
+	_laizes(P, dessus, 5, 2 * large, zf - zd, ton)
+	_pan_use(P, lambda u: dessus(u, 0), 2 * large, .3, ton * .92)
 	for u in (0, 1):
-		cote = [Q(.12, .3) for _ in range(9)]
-		bout = lambda i, j: dessus(u, (i if u else 8 - i) / 8) + Vector((0, -(1 - j) * cote[i], 0))
-		_drap(P, bout, 8, 1, zf - zd, .3, ton * .92)
+		_pan_use(P, lambda t: dessus(u, t if u else 1 - t), zf - zd, .2, ton * .92)
 	if fond:
 		def dos(i, j):
 			x, y = (2 * i / 16 - 1) * (L + .1), .12 + (arriere - .1) * j / 5
 			q = Vector((x, y, z0 - .12 + .07 * math.sin(i * 1.45) * (1.25 - j / 5)))
 			return q + bosse(q, .04, .6, g)
 		_drap(P, dos, 16, 5, 2 * L, arriere, ton * .8)
+
+
+def _laizes(P, p, n, large, long, ton=1.0):
+	"""Des bandes de toile cousues, chacune sa teinte ; une pièce rapportée ici ou là."""
+	for k in range(n):
+		_drap(P, lambda i, j: p((k + i / 3) / n, j / 8), 3, 8, large / n, long, ton * Q(.72, 1.08))
+		if R.random() < .6:
+			u, v, a, b = (k + Q(.1, .35)) / n, Q(.1, .6), Q(.35, .55) / n, Q(.12, .22)
+			P.grille(lambda i, j: Vector(p(u + a * i / 2, v + b * j / 2)) + Vector((0, .012, 0)), lambda i, j: (a * large * i / 2, b * long * j / 2), 2, 2, "toile", ton * Q(.5, .7))
+
+
+def _pan_use(P, haut, large, chute, ton=1.0):
+	"""Le bord qui pend : presque droit, effiloché, avec une ou deux déchirures."""
+	n = max(8, round(large / .11))
+	bas = [chute + .03 * math.sin(i * .7) + Q(-.022, .022) for i in range(n + 1)]
+	for _ in range(max(1, round(large / 2))):
+		k = R.randrange(1, n)
+		bas[k] *= Q(.35, .6)
+	pli = Q(0, 6)
+	_drap(P, lambda i, j: Vector(haut(i / n)) + Vector((0, -(1 - j) * bas[i], (1 - j) * .035 * math.sin(i * .55 + pli))), n, 1, large, chute, ton)
 
 
 def _drap(P, p, ni, nj, large, haut, ton=1.0, m="toile"):
@@ -59,7 +76,7 @@ def _table(P, L=2.8, D=1.05, z=1.25, nappe=None):
 	poutre(P, (-L / 2 + .1, .36, z), (L / 2 - .1, .36, z), .08)
 	if nappe:
 		a, b, ton = nappe
-		bas = [Q(.3, .5) for _ in range(13)]
+		bas = [.38 + .03 * math.sin(i * .8) + Q(-.025, .025) for i in range(13)]
 
 		def tissu(i, j):
 			x = a + (b - a) * i / 12
@@ -241,9 +258,8 @@ def etal_potions(nom="etal_potions", graine=53):
 		u, v = i / 9, j / 4
 		q = Vector(((2 * u - 1) * 1.6, 2.46 + .2 * v - .12 * math.sin(math.pi * u) * math.sin(math.pi * v), .72 - 1.35 * v))
 		return q + bosse(q, .035, .7, g)
-	_drap(P, dessus, 9, 4, 3.2, 1.35, .95)
-	bas = [Q(.14, .3) for _ in range(15)]
-	_drap(P, lambda i, j: dessus(i * 9 / 14, 0) + Vector((0, -(1 - j) * bas[i], .03 * (1 - j))), 14, 1, 3.2, .3, .88)
+	_laizes(P, lambda u, v: dessus(u * 9, v * 4), 4, 3.2, 1.35, .95)
+	_pan_use(P, lambda u: dessus(u * 9, 0), 3.2, .2, .88)
 	for k, (y, z, d) in enumerate(((TABLE, -.3, .3), (TABLE + .2, -.4, .16))):  # le gradin
 		boite(P, (-.25, y, z), (1.75, .2, d), "bois", desordre=.008, ton=.85 - .1 * k)
 	rang = [("rouge", "rond"), ("bleu", "rond"), ("rouge", "cone"), ("vert", "haut"), ("bleu", "cone"), ("ambre", "haut"), ("rouge", "rond"), ("bleu", "haut")]
@@ -371,8 +387,8 @@ def paves(nom="paves", graine=55):
 			haut = [(mx + (x - mx) * (serre - .1), mz + (z - mz) * (serre - .1)) for x, z in contour]
 			h, px, pz, t, u = Q(.012, .038), Q(-.018, .018), Q(-.018, .018), Q(.62, 1.05), Q(0, 3)
 			y = lambda x, z: h + (x - mx) * px + (z - mz) * pz
-			P.face([(x, y(x, z), z) for x, z in haut], [(x + u, z + u) for x, z in haut], "pierre", t)
+			P.face([(x, y(x, z), z) for x, z in haut], [(x + u, z + u) for x, z in haut], "dalle", t)
 			for k in range(4):
 				(ax, az), (bx, bz), (cx, cz), (dx, dz) = bas[k], bas[(k + 1) % 4], haut[(k + 1) % 4], haut[k]
-				P.face([(ax, -.03, az), (bx, -.03, bz), (cx, y(cx, cz), cz), (dx, y(dx, dz), dz)], [(ax, az), (bx, bz), (cx, cz), (dx, dz)], "pierre", t * .7)
+				P.face([(ax, -.03, az), (bx, -.03, bz), (cx, y(cx, cz), cz), (dx, y(dx, dz), dz)], [(ax, az), (bx, bz), (cx, cz), (dx, dz)], "dalle", t * .7)
 	return lier(P, rayons=4, portee=.3, humide=.5, angle=20), P

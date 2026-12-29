@@ -172,6 +172,8 @@ func _construire_tour(i: int, y: float) -> void:
 	matiere.roughness = 0.25
 	matiere.emission_enabled = true
 	matiere.emission = _couleur()
+	if Catalogue.systeme_actif("chateau_nord"):  # sombre, veiné de lumière au lieu d'un violet uni
+		matiere = load(reglages["tour_du_nord"]["matiere_cristal"]).duplicate()
 	matiere.emission_energy_multiplier = reglages["eclat_cristal"]
 	cristal.material_override = matiere
 	tour.add_child(cristal)

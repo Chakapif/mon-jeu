@@ -19,7 +19,7 @@ OBJETS = {
 	"enclume": ("f6123f83", 1.15, 2200, 512, "bas", 0, 1.0, 1.0),
 	"meule": ("eb2ae5a1", 1.35, 2600, 512, "bas", 0, 1.0, 0.55),
 	"soufflet": ("87d4d298", 1.7, 1900, 512, "bas", 0, 1.0, 1.0),
-	"brasero": ("cff29e53", 1.3, 1200, 512, "bas", 0, 1.0, 1.0),
+	"brasero": ("cff29e53", 1.3, 1200, 512, "bas", 0, 0.8, 0.55),
 	"torche": ("77db436d", 0.95, 1000, 256, "mur", 1, 1.0, 1.0),
 	"crane": ("ebd6e5b5", 1.1, 1800, 512, "mur", 0, 0.3, 1.0),
 	# Les armes d'Isaure, posées debout ou à plat dans scenes/marche.tscn.
@@ -28,7 +28,7 @@ OBJETS = {
 	"hache_longue": ("armes/wooden_axe_03", 1.05, 1000, 512, "milieu", 0, 1.0, 1.0),
 	"dague": ("armes/ornate_medieval_dagger", 0.42, 1000, 512, "milieu", 0, 1.0, 1.0),
 	"marteau": ("armes/ornate_war_hammer", 1.15, 1200, 512, "milieu", 0, 1.0, 1.0),
-	"ecu": ("armes/kite_shield", 1.05, 1300, 512, "milieu", 0, 1.0, 1.0),
+	"ecu": ("armes/kite_shield", 1.05, 1300, 512, "milieu", 0, 0.12, 0.5),
 	"tete_de_cerf": ("d28946e4", 1.35, 3000, 512, "mur", 0, 0.7, 1.0),
 }
 

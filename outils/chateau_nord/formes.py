@@ -24,7 +24,7 @@ NOIRS = {"noir": (0.02, 0.02, 0.025), "fer": (0.20, 0.19, 0.19),
 # Une couleur suffit : elle passe par l'image d'une matière déjà là.
 PORTE_PAR = {"noir": "pierre", "fer": "bois", "herbe": "toile", "paille": "toile", "corde": "toile", "drap": "toile",
 	"rouge": "verre", "bleu": "verre", "vert": "verre", "ambre": "verre", "terre": "verre", "cire": "verre"}
-ORDRE = ["pierre", "moellon", "bois", "ardoise", "sable", "braise", "toile", "cuir", "acier", "verre"]
+ORDRE = ["pierre", "moellon", "dalle", "bois", "ardoise", "sable", "braise", "toile", "cuir", "acier", "verre"]
 SANS_LICHEN = ("bois", "sable", "braise", "toile", "cuir", "acier", "verre")
 PLUS_CLAIR = 1.12
 

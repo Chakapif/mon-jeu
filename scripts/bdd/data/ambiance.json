@@ -50,6 +50,7 @@
 		"pierre_tour": { "image": "res://assets/matieres/mur.webp", "taille_m": 5.0, "teinte": [2.1, 2.1, 2.2] },
 		"tour_du_nord": {
 			"modele": "res://assets/chateau_nord/tour_du_dome.glb",
+			"matiere_cristal": "res://assets/chateau_nord/cristal.tres",
 			"interieur": {
 				"battant": "res://assets/chateau_nord/battant.glb",
 				"torche": "res://scenes/chateau_nord/torche.tscn",
