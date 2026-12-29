@@ -52,6 +52,7 @@ func _lancer() -> void:
 	await _tester_un_squelette("essai", 0.4)
 	_verifier(Nage.d_un_ennemi(Catalogue.obtenir_pnj("dragon_boss")) == null
 		and Nage.d_un_ennemi(Catalogue.obtenir_pnj("squelette_golem")) != null, "essai : l'eau ne ralentit pas Cethiel, mais le golem, si")
+	await _tester_le_voleur()
 	await _sauter_du_fond(part)
 	await _entrer_et_sortir()
 	print("=== %d / %d ===" % [_nb - _echecs, _nb])
@@ -121,6 +122,34 @@ func _tester_un_squelette(carte: String, part: float) -> void:
 				"%s : le journal dit que le squelette nage" % carte)
 		ennemi.queue_free()
 		await _physique(2)
+	await _poser(AU_SEC)
+	_lignes.clear()
+
+
+# Le gobelin voleur a son propre déplacement (voleur.gd) : ralenti de même, il garde son but.
+func _tester_le_voleur() -> void:
+	await _poser(AU_SEC)
+	var voleur: CharacterBody3D = get_first_node_in_group("gobelin_voleur").envoyer()
+	_verifier(voleur != null, "essai : le gobelin voleur arrive")
+	if voleur == null:
+		return
+	voleur._passer_a(voleur.Phase.FUITE)
+	await _physique(70)  # son élan du départ passé
+	voleur.global_position = AU_FOND + Vector3.UP * 0.3
+	voleur.velocity = Vector3.ZERO
+	voleur._but = Vector3.INF
+	await _physique(20)
+	var but: Vector3 = voleur._but
+	var coince: float = voleur.coince_s
+	var plus_vite := 0.0
+	for i in 90:
+		await physics_frame
+		plus_vite = maxf(plus_vite, Vector2(voleur.vitesse_voulue.x, voleur.vitesse_voulue.z).length())
+	_verifier(absf(plus_vite - voleur.vitesse * 0.4) < 0.1, "essai, dans l'eau : le voleur fuit à %.2f m/s, %.2f sur terre" % [plus_vite, voleur.vitesse])
+	_verifier(is_equal_approx(voleur.coince_s, coince) and voleur._but == but and voleur.phase == voleur.Phase.FUITE,
+		"il ne se croit pas coincé, garde son terrier et ne disparaît pas")
+	voleur.congedier()
+	await _physique(2)
 	await _poser(AU_SEC)
 	_lignes.clear()
 
