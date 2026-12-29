@@ -124,6 +124,8 @@ func _commencer(geste: String, coup_dans: float, tenue: float) -> void:
 	_coup_dans = coup_dans
 	_tenue = tenue
 	_arbre["parameters/gestes/transition_request"] = geste
+	for i in _cape.setting_count:
+		_cape.set_gravity(i, float(_fiche["cape"]["poids"]) * float(_fiche["gestes"][geste].get("cape", 1.0)))
 
 
 func _process(delta: float) -> void:
@@ -311,7 +313,6 @@ func _assouplir_la_cape() -> void:
 		_cape.set_end_bone_length(i, 0.3)
 		_cape.set_stiffness(i, fiche["raideur"])
 		_cape.set_drag(i, fiche["frein"])
-		_cape.set_gravity(i, fiche["poids"])
 		_cape.set_radius(i, 0.03)
 		_cape.set_enable_all_child_collisions(i, true)
 		_cape.set_center_from(i, SpringBoneSimulator3D.CENTER_FROM_NODE)
