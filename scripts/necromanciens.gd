@@ -84,7 +84,10 @@ func _relever_un(mort: Node3D, lui: CharacterBody3D) -> void:
 	mort.modele_racine.visible = false
 	var releve := Apparition.creer(mort.id_pnj)
 	releve.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
-	releve.position = mort.global_position + Vector3.UP * 0.05
+	# Sur le sol : un corps tombé dans une pente y est un peu enfoncé, il en serait éjecté.
+	var ici := mort.global_position
+	var sol: Variant = PlaceDeCombat.terrain(self, ici + Vector3.UP * 1.5)
+	releve.position = Vector3(ici.x, maxf(sol, ici.y) if sol != null else ici.y, ici.z) + Vector3.UP * 0.05
 	releve.retenir_mort = true  # et jamais achevé : sa mort ne rapporte rien
 	add_child(releve)
 	releve.renforcer(mort.renfort_vie * float(_reglages["relever"]["part_de_vie"]), mort.force)

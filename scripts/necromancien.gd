@@ -226,6 +226,7 @@ func _finir_le_sort(abouti: bool) -> void:
 func _abattre_le_crane() -> void:
 	var fiche: Dictionary = _reglages["crane"]
 	coup_donne.emit()
+	get_node("/root/Debug").noter_attaque(self, NOMS[Magie.CRANE], 0.1)  # touchée ou évitée
 	var maximum: int = get_node("/root/Joueur").personnage.pv_max_sans_equipement()
 	var rarete := rarete_de_reference()
 	var touches := 0
