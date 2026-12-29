@@ -8,6 +8,13 @@ extends SceneTree
 const Arche := preload("res://scripts/boss_final/decor/arche.gd")
 const TRIANGLES_DE_LOIN := 6000
 
+
+# Un héros vivant, sans la carte : passage.gd ne laisse pas passer un mort.
+class FauxCombat extends Node:
+	func est_vivant() -> bool:
+		return true
+
+
 var _echecs := 0
 
 
@@ -68,6 +75,9 @@ func _tester_le_passage() -> void:
 	var arche := _dresser("air")
 	var heros := Node3D.new()
 	heros.add_to_group("joueur")
+	var combat := FauxCombat.new()
+	combat.name = "CombatJoueur"
+	heros.add_child(combat)
 	root.add_child(heros)
 	var passes := [0]
 	arche.traverse.connect(func(_joueur: Node3D) -> void: passes[0] += 1)
@@ -82,6 +92,9 @@ func _tester_le_passage() -> void:
 	arche.ouvrir()
 	await _attendre_que(func() -> bool: return arche.ouvert)
 	_verifier(arche.ouvert, "rallumée pendant qu'elle s'éteint, elle s'allume")
+	await physics_frame
+	await physics_frame
+	_verifier(passes[0] > 0, "allumée, on la traverse")
 	arche.queue_free()
 	heros.queue_free()
 	await process_frame

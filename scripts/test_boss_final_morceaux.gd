@@ -5,7 +5,6 @@ extends "res://scripts/test_boss_final_sorcier.gd"
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_boss_final_morceaux.gd
 ## La dalle seule : test_dalle_en_morceaux.gd.
 
-const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
 const ILOT := Vector3(-9.0, 0.0, 7.0)
 
 var _traces: Array = []
