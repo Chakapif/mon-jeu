@@ -3,7 +3,6 @@ extends Node3D
 ## sort. Elle devient jaune une seconde (parer !), puis éclate. Toujours pareil.
 
 const Dalle := preload("res://scripts/boss_final/ossature/dalle_neant.gd")
-const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const JAUNE := Color(1.0, 0.85, 0.1)
 
 var _matiere: StandardMaterial3D
@@ -44,7 +43,7 @@ func jaunir(duree: float) -> void:
 
 func eclater(rayon: float) -> void:
 	visible = false
-	EffetsSorts.explosion(get_parent(), global_position + _maille.position, rayon)
+	EclatsElement.jaillir(get_parent(), "neant", global_position + _maille.position, rayon * 1.6)
 	_jouer("foudre_echo")
 
 

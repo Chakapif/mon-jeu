@@ -16,11 +16,12 @@ Le combat appelle `preparer`, `se_battre`, `cesser`, `incanter`, `tomber`, `gran
 Son corps, dans un seul endroit : `sorcier/corps_sorcier.gd`, réglé par `corps_sorcier.json` (gestes, fissures de chaque duel, contour, cape). Sa taille et ce qu'on touche restent dans `ossature.json` : « taille » et « rayon_par_metre ». Partout ailleurs, on écrit `jouer("frappe")` : le geste tombe à l'instant où le coup touche. Un sort que l'on voit part de `depart_des_sorts()`, la pointe de son épée. Changer un geste : le JSON, puis `outils/gestes_roi_dechu.gd`. Changer de modèle : le JSON, l'outil, et `_creer_apparence()`.
 
 ## La fin
-- `mort_du_sorcier.gd` : la scène, du dernier coup à l'écran blanc. Ses durées : « fin ». Ses dessins (rayons, lumière, explosion) : `effets_fin.gd`, à refaire sans toucher au reste.
+- `mort_du_sorcier.gd` : la scène, du dernier coup à l'écran blanc, en deux temps : cinq forces sans corps (foudre, vent, sable, eau noire, feu) le déchirent une par une, chacune de son côté, puis une sphère noire avale tout. Ses durées et leurs places : « fin ». Ses dessins, chacun dans son fichier : `force_element.gd` (une force qui vient, « forces »), `dechirure.gd` (elle le déchire, « dechirure »), `coulee_d_eau.gd` (l'eau noire et son écume), `bouffees.gd` (fumée, flammes et éclairs, pour les deux premiers), `sphere_du_vide.gd` (celle de `effets_zone/vide.gd`), `../sorcier/armure_brisee.gd` (son armure en morceaux, « mort » de `corps_sorcier.json`).
 - `coffre_du_neant.gd` : la récompense, devant le portail. Les armes dues sont comptées dans `Sauvegarde.compte["armes_du_neant"]`, dès le début de la scène : ni quitter ni mourir ne les efface. `combat_final.gd` repose le coffre tant qu'il en reste et que les îles sont là. Après un essai, il est « factice » : il ne donne rien.
 
 ## À réutiliser
 - `autel.gd` : clic ou `F` ; `ouvrir()` le descelle, signal `touche(joueur)`.
+- `eclats_element.gd` (`EclatsElement`) : des éclats de la matière d'un esprit, à la place de petits cubes de couleur : `flotter`, `jaillir`, `tourner`, puis `avaler`. Réglages : « eclats ».
 - `cible.gd` : un corps qu'on vise et qu'on frappe (vie, `plancher`, `touchable`, signaux `blesse` et `mort`).
 - `outils_joueur.gd` : `poser(joueur, repère)` déplace un joueur, caméra derrière lui.
 
