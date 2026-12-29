@@ -1,0 +1,162 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "effets_heros",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "maximum",
+  "matieres",
+  "tirs",
+  "trainees",
+  "dash_filets",
+  "annonce",
+  "course",
+  "effets"
+ ],
+ "properties": {
+  "maximum": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "matieres": {
+   "type": "object"
+  },
+  "tirs": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "par_geste",
+    "autre",
+    "forts"
+   ],
+   "properties": {
+    "par_geste": {
+     "type": "object"
+    },
+    "autre": {
+     "type": "string"
+    },
+    "forts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "trainees": {
+   "type": "object"
+  },
+  "dash_filets": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "number"
+    },
+    "minItems": 2,
+    "maxItems": 2
+   }
+  },
+  "effets": {
+   "type": "object"
+  },
+  "annonce": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "terre",
+    "parer",
+    "esquiver"
+   ],
+   "properties": {
+    "terre": {
+     "type": "string"
+    },
+    "parer": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "couleur",
+      "coeur",
+      "epais_m",
+      "eclaire_m"
+     ],
+     "properties": {
+      "couleur": {
+       "type": "string"
+      },
+      "coeur": {
+       "type": "string"
+      },
+      "epais_m": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "eclaire_m": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      }
+     }
+    },
+    "esquiver": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "couleur",
+      "coeur",
+      "epais_m",
+      "eclaire_m"
+     ],
+     "properties": {
+      "couleur": {
+       "type": "string"
+      },
+      "coeur": {
+       "type": "string"
+      },
+      "epais_m": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "eclaire_m": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      }
+     }
+    }
+   }
+  },
+  "course": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "vie_s",
+    "taille_m",
+    "couleur",
+    "opacite",
+    "image"
+   ],
+   "properties": {
+    "vie_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "taille_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "couleur": {
+     "type": "string"
+    },
+    "opacite": {
+     "type": "number",
+     "minimum": 0
+    },
+    "image": {
+     "type": "string"
+    }
+   }
+  }
+ }
+}

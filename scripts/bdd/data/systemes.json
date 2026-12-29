@@ -40,6 +40,8 @@
 	"animations_vivantes": false,
 	"deplacements_fins": false,
 	"impact": false,
+	"combats_dynamiques": false,
+	"effets_heros": false,
 	"chemins_ennemis": false,
 	"controles": false,
 	"chiffres_degats": true,

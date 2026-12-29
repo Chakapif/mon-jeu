@@ -1,0 +1,157 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "combats_dynamiques",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "touches",
+  "coup_simple",
+  "sorts",
+  "arret",
+  "forts",
+  "secousse",
+  "reaction"
+ ],
+ "properties": {
+  "touches": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "retenue_s"
+   ],
+   "properties": {
+    "retenue_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "coup_simple": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "part_epee",
+    "part_distance",
+    "fondu_s"
+   ],
+   "properties": {
+    "part_epee": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "part_distance": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "fondu_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "sorts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "recuperation_s",
+    "delai_impact_s"
+   ],
+   "properties": {
+    "recuperation_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "delai_impact_s": {
+     "type": "object"
+    }
+   }
+  },
+  "arret": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "leger_s",
+    "fort_s"
+   ],
+   "properties": {
+    "leger_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "fort_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "forts": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "secousse": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "leger_m",
+    "fort_m",
+    "heros_touche_m",
+    "duree_s",
+    "par_s",
+    "portee_m"
+   ],
+   "properties": {
+    "leger_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "fort_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "heros_touche_m": {
+     "type": "number",
+     "minimum": 0
+    },
+    "duree_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "par_s": {
+     "type": "number",
+     "minimum": 0
+    },
+    "portee_m": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  },
+  "reaction": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "leger_degres",
+    "fort_degres",
+    "duree_s"
+   ],
+   "properties": {
+    "leger_degres": {
+     "type": "number",
+     "minimum": 0
+    },
+    "fort_degres": {
+     "type": "number",
+     "minimum": 0
+    },
+    "duree_s": {
+     "type": "number",
+     "minimum": 0
+    }
+   }
+  }
+ }
+}
