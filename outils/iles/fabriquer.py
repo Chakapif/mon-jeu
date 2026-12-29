@@ -28,5 +28,7 @@ if __name__ == '__main__':
         seules = [int(q) - 1 for q in quoi if q.isdigit()]
         iles.fabriquer(formes, DOSSIER, seules or None)
     if 'loin' in quoi:
-        for chemin in sorted(glob.glob(DOSSIER + '/ile_?.glb') + glob.glob(DOSSIER + '/passage_?.glb')):
+        # les ponts de corde sont déjà légers : seuls les îles et les passages de pierre ont une version lointaine
+        pierre = [DOSSIER + '/passage_%d.glb' % n for n in [0] + [k + 1 for k, g in enumerate(GENRES) if g == 'pierre']]
+        for chemin in sorted(glob.glob(DOSSIER + '/ile_?.glb')) + pierre:
             maillage.de_loin(chemin, chemin.replace('.glb', '_loin.glb'))
