@@ -31,6 +31,9 @@ const HAUTEUR_CASE := 0.5
 const CASE_GROS := 1.0
 const PARTS := [-0.4, 0.0, 0.4]  # les trois liens d'une large ouverture
 const PRISE_LIEN := 2.0  # m entre le bout d'un lien et la carte
+## Les liens des portes fermées ont leur couche : _route() cherche avec ou sans eux.
+const COUCHE_OUVERTE := 1
+const COUCHE_FERMEE := 2
 ## Dans un bâtiment, portes et volées sont étroites : des cases plus fines, et la taille
 ## d'un ennemi (sa capsule : 1,7 m) sous les planchers, qui passent à 2,1 m des marches.
 const CASE_DEDANS := 0.125
@@ -273,9 +276,8 @@ func refermer(cle: Variant) -> void:
 
 
 ## Un mur vient de se percer : on passe de [param a] à [param b], pris sur ses deux
-## faces, sans recalculer la carte. [param detour] : le chemin l'évite s'il en existe un
-## autre, plus long de moins de tant de mètres.
-func relier(cle: Variant, a: Vector3, b: Vector3, detour := 0.0) -> void:
+## faces, sans recalculer la carte. [param couche] : COUCHE_FERMEE pour une porte à enfoncer.
+func relier(cle: Variant, a: Vector3, b: Vector3, couche := COUCHE_OUVERTE) -> void:
 	delier(cle)
 	var recul := ((a - b) * Vector3(1, 0, 1)).normalized() * (_maillage.agent_radius + _maillage.cell_size)
 	var lien := NavigationServer3D.link_create()
@@ -283,7 +285,7 @@ func relier(cle: Variant, a: Vector3, b: Vector3, detour := 0.0) -> void:
 	NavigationServer3D.link_set_bidirectional(lien, true)
 	NavigationServer3D.link_set_start_position(lien, a + recul)
 	NavigationServer3D.link_set_end_position(lien, b - recul)
-	NavigationServer3D.link_set_enter_cost(lien, detour)
+	NavigationServer3D.link_set_navigation_layers(lien, couche)
 	_liens[cle] = lien
 
 
@@ -378,14 +380,16 @@ func _poser_dedans(sorte: String) -> void:
 ## Une large ouverture dans un mur (brèche, grande porte) : trois liens, et tout ennemi
 ## engagé dedans continue. [param milieu] est au sol, dans l'épaisseur du mur ;
 ## [param travers] va de là à une face, [param cote] de là à un bord. [param detour] :
-## comme relier(). Trop étroite pour ce gabarit : rien.
+## fermée, il prend un autre chemin s'il est plus long de moins de tant de mètres.
+## Trop étroite pour ce gabarit : rien.
 func ouvrir_passage(cle: String, milieu: Vector3, travers: Vector3, cote: Vector3, detour := 0.0) -> void:
 	fermer_passage(cle)
 	if cote.length() < _maillage.agent_radius + _maillage.cell_size / 2.0:
 		return
-	_passages[cle] = {"milieu": milieu, "travers": travers, "cote": cote, "libre": detour <= 0.0}
+	_passages[cle] = {"milieu": milieu, "travers": travers, "cote": cote, "detour": detour}
 	for part: float in PARTS:
-		relier("%s %.1f" % [cle, part], milieu + cote * part - travers, milieu + cote * part + travers, detour)
+		relier("%s %.1f" % [cle, part], milieu + cote * part - travers, milieu + cote * part + travers,
+			COUCHE_FERMEE if detour > 0.0 else COUCHE_OUVERTE)
 
 
 func fermer_passage(cle: String) -> void:
@@ -470,12 +474,12 @@ func est_prete() -> bool:
 func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	if not est_prete():
 		return PackedVector3Array()
-	var route := NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
+	var route := _route(depart, arrivee)
 	# Dans une brèche, la carte est vide : engagé dedans, il ressortirait par
 	# l'entrée à chaque calcul. Il continue vers l'autre bout.
 	for passage: Dictionary in _passages.values():
 		if _engage(passage, depart):
-			var directe := _par_le_bon_bout(passage, depart, arrivee) if passage["libre"] else PackedVector3Array()
+			var directe := _par_le_bon_bout(passage, depart, arrivee) if passage["detour"] <= 0.0 else PackedVector3Array()
 			if not directe.is_empty():
 				return directe
 			for i in mini(route.size() - 1, 4):
@@ -492,6 +496,32 @@ func chemin(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
 	return route
 
 
+# Le chemin le plus court, portes fermées comprises. S'il en traverse une, celui qui les évite
+# toutes passe avant, tant qu'il ne rallonge pas de plus que son "detour". Le coût d'entrée
+# d'un lien, prévu par Godot pour cela, ne suffit pas : une porte y passait avant une brèche
+# plus proche.
+func _route(depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
+	var route := NavigationServer3D.map_get_path(_carte, depart, arrivee, true, COUCHE_OUVERTE | COUCHE_FERMEE)
+	var detour := 0.0
+	for passage: Dictionary in _passages.values():
+		if passage["detour"] > detour and _passe_par(passage, route):
+			detour = passage["detour"]
+	if detour <= 0.0:
+		return route
+	var autre := NavigationServer3D.map_get_path(_carte, depart, arrivee, true, COUCHE_OUVERTE)
+	if autre.is_empty() or autre[-1].distance_to(arrivee) > route[-1].distance_to(arrivee) + _maillage.cell_size \
+			or _longueur(autre) > _longueur(route) + detour:
+		return route
+	return autre
+
+
+static func _longueur(route: PackedVector3Array) -> float:
+	var longueur := 0.0
+	for i in range(1, route.size()):
+		longueur += route[i - 1].distance_to(route[i])
+	return longueur
+
+
 # Engagé dans une ouverture libre, il n'a que deux sorties : celle du chemin le plus court.
 # Partir de lui ne suffit pas : Godot part du bord le plus proche, souvent celui de derrière.
 func _par_le_bon_bout(passage: Dictionary, depart: Vector3, arrivee: Vector3) -> PackedVector3Array:
@@ -504,21 +534,19 @@ func _par_le_bon_bout(passage: Dictionary, depart: Vector3, arrivee: Vector3) ->
 		# Là où la carte reprend, derrière la face du mur.
 		var vers: Vector3 = passage["travers"] * sens
 		vers += vers.normalized() * _maillage.agent_radius
-		var route := NavigationServer3D.map_get_path(_carte, passage["milieu"] + cote * de_travers + vers, arrivee, true)
+		var route := _route(passage["milieu"] + cote * de_travers + vers, arrivee)
 		if route.is_empty():
 			continue
 		var sorti := (depart - route[0]).dot(vers) >= 0.0
 		if sorti:  # la carte est là : sa route part de lui
-			route = NavigationServer3D.map_get_path(_carte, depart, arrivee, true)
+			route = _route(depart, arrivee)
 			route[0] = depart
 		else:
 			route.insert(0, depart)
 		# De cette sortie, la route revient dans l'ouverture : c'est l'autre qu'il lui faut.
 		if _passe_par(passage, route.slice(0 if sorti else 1)):
 			continue
-		var longueur := 0.0
-		for i in range(1, route.size()):
-			longueur += route[i - 1].distance_to(route[i])
+		var longueur := _longueur(route)
 		if longueur < la_plus_courte:
 			la_plus_courte = longueur
 			choisie = route
