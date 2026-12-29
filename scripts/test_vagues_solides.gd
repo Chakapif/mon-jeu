@@ -3,9 +3,10 @@ extends SceneTree
 ## test_vagues_solides.gd — Moins d'ennemis, plus solides, chacun son tour
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_vagues_solides.gd
-## Système « vagues_solides », éteint par défaut. D'abord les calculs, puis la vraie
-## carte d'essai : la vague 9, deux attaquants à la fois, la résistance aux zones,
-## l'expérience, la fouille, et les gros coups annoncés : parer, s'écarter, punir.
+## Système « vagues_solides », allumé sur la carte d'essai seulement. D'abord les
+## calculs, puis la vraie carte d'essai : la vague 9, deux attaquants à la fois, la
+## résistance aux zones, l'expérience, la fouille, et les gros coups annoncés : parer,
+## s'écarter, punir.
 
 const Vagues := preload("res://scripts/vagues.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
@@ -55,8 +56,8 @@ func _lancer() -> void:
 	Catalogue.choisir_reglages("essai")
 	_ailleurs("une carte qui reprend les réglages d'essai (Jeanzantest)")
 	CarteHeritiere.ranger()
-	_verifier(Catalogue.lister_systemes().has(SYSTEME) and not Catalogue.systeme_actif(SYSTEME),
-		"carte d'essai : dans la liste de F1, éteint par défaut")
+	_verifier(Catalogue.lister_systemes().has(SYSTEME) and Catalogue.systeme_actif(SYSTEME),
+		"carte d'essai : dans la liste de F1, allumé (accord de l'utilisateur, 28/12)")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données valides %s" % [Catalogue.lister_erreurs()])
 	_les_tours()
 	var scene: Node = load("res://scenes/essai.tscn").instantiate()

@@ -410,6 +410,21 @@ func _creer(paquet: Dictionary, garde := []) -> void:
 		ennemi.set_physics_process(false)
 
 
+## Un archer descendu de son éléphant : un de plus dans le même paquet, sur la même route.
+func adopter(ennemi: Node3D, monture: Node3D) -> void:
+	super(ennemi, monture)
+	var points: PackedVector3Array = monture.marche.points
+	ennemi.marche = Marche.new(ennemi, points, points.size() - 1 - Assaut.reglages()["porte"].size(), false,
+		randf_range(-1.0, 1.0))
+	ennemi.marche.course = ennemi.vitesse
+	ennemi.marche.reprendre_au_plus_pres()
+	ennemi.set_meta("sorte", ennemi.id_pnj)  # pour le retrouver après avoir quitté la partie
+	for paquet in _paquets:
+		if monture in paquet["membres"]:
+			paquet["membres"].append(ennemi)
+	_total += 1
+
+
 func _rendre_special(ennemi: CharacterBody3D, special: Dictionary) -> void:
 	ennemi.personnage.definir_nom(special["nom"])
 	ennemi.renforcer(float(special["vie"]) * (1.0 + float(special["vie_par_vague"]) * (numero - 1)), 1.0)

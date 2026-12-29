@@ -7,6 +7,7 @@ extends "res://scripts/test_vagues_chateau.gd"
 ## lignes à ajouter pour l'y mettre (README_donnees.md), dans une copie des données.
 
 const Styles_ := preload("res://scripts/styles.gd")
+const Projectile_ := preload("res://scripts/projectile.gd")
 const DONNEES := "res://scripts/bdd/data/"
 const ELEPHANT := "elephant_guerre"
 const INFERNAL := "infernal"
@@ -134,7 +135,8 @@ func _tetu() -> void:
 	var elephant := _le_geant()
 	if elephant == null:
 		return
-	_poser(elephant.global_position + Vector3(-PASSE_A_M, 0.5, 0.0))
+	var ici := _en_vue_des_archers(elephant)
+	_poser(ici)
 	var tirs := [0]
 	var noter := func(noeud: Node) -> void:
 		if noeud.is_in_group("projectiles_ennemis"):
@@ -143,7 +145,7 @@ func _tetu() -> void:
 	await _secondes(6.0)
 	node_added.disconnect(noter)
 	_verifier(elephant.etat == elephant.Etat.MARCHE, "le héros passe à %.0f m, il ne s'en occupe pas" % PASSE_A_M)
-	_verifier(tirs[0] > 0, "mais ses archers tirent (%d fois en 6 s)" % tirs[0])
+	_verifier(tirs[0] > 0, "mais ses archers tirent (%d fois en 6 s), le héros en %s" % [tirs[0], ici.round()])
 	var charges := [0]
 	var compter := func(_resultat: String, _contre: Node) -> void: charges[0] += 1
 	elephant.charge_finie.connect(compter)
@@ -155,6 +157,20 @@ func _tetu() -> void:
 	_poser(LOIN)
 	await _secondes(30.0)
 	_verifier(elephant.marche.arrive(), "le héros parti, il retourne devant la porte")
+
+
+# À côté de lui, là où rien n'arrête leurs tirs : un gros tronc se dresse juste à l'ouest
+# de la porte (TreeFar_137, forest_far.tscn).
+func _en_vue_des_archers(elephant: Node3D) -> Vector3:
+	var espace := elephant.get_world_3d().direct_space_state
+	var a_l_ouest := Vector3(-PASSE_A_M, 0.5, 0.0)
+	for degres: float in [0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0]:
+		var ici := elephant.global_position + a_l_ouest.rotated(Vector3.UP, deg_to_rad(degres))
+		if elephant.equipage.all(func(archer: Node3D) -> bool:
+			return espace.intersect_ray(PhysicsRayQueryParameters3D.create(archer.global_position + Vector3.UP,
+				ici + Vector3.UP * 0.5, Projectile_.MASQUE_ENNEMI)).is_empty()):
+			return ici
+	return elephant.global_position + a_l_ouest
 
 
 func _sa_mort(numero: int) -> void:

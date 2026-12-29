@@ -161,9 +161,9 @@ func faire_arriver(id_pnj: String, comment: Dictionary) -> void:
 	_arrivees[id_pnj] = comment
 
 
-## Un ennemi venu avec un autre (un archer descendu de son éléphant) : la vague ne
-## finit pas sans lui.
-func adopter(ennemi: Node3D) -> void:
+## Un ennemi venu avec un autre (un archer descendu de sa monture, un éléphant) : la vague
+## ne finit pas sans lui.
+func adopter(ennemi: Node3D, _monture: Node3D) -> void:
 	ennemi.set_meta("origine", "vague %d" % numero)
 	ennemi.mort.connect(_sur_mort.bind(ennemi))
 	ennemi.butin_pris.connect(_sur_butin_pris.bind(ennemi))
