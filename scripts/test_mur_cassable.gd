@@ -159,7 +159,7 @@ func _tester_les_chemins() -> void:
 		var debut := Time.get_ticks_msec()
 		while not navigation.est_prete() and Time.get_ticks_msec() - debut < 120000:
 			await process_frame
-		await _images(5)
+		await _carte_a_jour(navigation, -1)  # le passage de la brèche est posé un peu après la carte
 		var a := _pres(COTE, 0, 9)
 		var b := _pres(COTE, 0, -9)
 		var ouvert := _longueur(navigation.chemin(a, b))
