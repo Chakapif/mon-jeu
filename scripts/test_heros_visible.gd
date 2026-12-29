@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_heros_visible.gd
 ## Le rôdeur suit tous les clips du chevalier et tient toutes les armes. La carte
 ## de jeu, et une carte qui hérite de l'essai, gardent le chevalier au nœud près.
+## Les mêmes contrôles sur le héros réaliste : test_heros_gestes.gd.
 
 const Cartes := preload("res://scripts/cartes.gd")
 const CarteHeritiere := preload("res://scripts/carte_heritiere.gd")
@@ -16,8 +17,11 @@ const SEGMENTS := [["upperarm.l", "lowerarm.l"], ["upperarm.r", "lowerarm.r"],
 	["upperleg.l", "lowerleg.l"], ["upperleg.r", "lowerleg.r"],
 	["lowerleg.l", "foot.l"], ["lowerleg.r", "foot.r"], ["hips", "head"]]
 const MEMBRES := ["upperarm", "lowerarm", "wrist", "hand", "index", "middle", "ring", "pinky", "thumb",
-	"upperleg", "lowerleg", "foot", "toes"]
+	"upperleg", "lowerleg", "foot", "toes", "cape_"]
 
+## Le corps contrôlé : sa clé dans heros.json, et le nombre de morceaux qui se voient.
+var _cle := "rodeur"
+var _morceaux := 4
 var _nb := 0
 var _echecs := 0
 var _scene: Node
@@ -55,7 +59,7 @@ func _lancer() -> void:
 	_donnees = root.get_node("Joueur")
 	_ouvrir_un_journal()
 	Catalogue.choisir_reglages("essai")
-	Catalogue.forcer_systeme("heros_realiste", false)  # l'autre corps : test_heros_realiste.gd
+	Catalogue.forcer_systeme("heros_realiste", false)  # l'autre corps : test_heros_gestes.gd
 	await _ouvrir("essai")
 	_verifier(_est_note("corps visible : Rôdeur encapuchonné"), "journal : le corps montré est écrit")
 	_tester_le_corps()
@@ -154,8 +158,8 @@ func _tester_le_corps() -> void:
 	_verifier(Catalogue.lister_erreurs().is_empty(), "données sans faute %s" % [Catalogue.lister_erreurs()])
 	_verifier(Catalogue.systeme_actif("heros_rodeur") and _corps != null, "la carte d'essai montre le rôdeur")
 	var vus := _dessins(_corps)
-	_verifier(vus.size() == 4 and vus.all(func(m) -> bool: return m.is_visible_in_tree() and m.layers == 1),
-		"ses 4 morceaux se voient")
+	_verifier(vus.size() == _morceaux and vus.all(func(m) -> bool: return m.is_visible_in_tree() and m.layers == 1),
+		"ses morceaux se voient (%d, attendu %d)" % [vus.size(), _morceaux])
 	var caches := _dessins(_joueur.get_node("Knight")).filter(func(m) -> bool: return m.name.begins_with("Knight_"))
 	_verifier(caches.size() == 9 and caches.all(_ne_se_voit_pas),
 		"les 9 du chevalier ne se dessinent plus, ni leur ombre")
@@ -237,9 +241,12 @@ func _tester_les_clips() -> void:
 	_figer(false)
 
 
+# Sans la cape : elle pend où elle veut (cape_heros.gd).
 static func _plus_bas(squelette: Skeleton3D) -> float:
 	var bas := INF
 	for i in squelette.get_bone_count():
+		if squelette.get_bone_name(i).begins_with("cape_"):
+			continue
 		bas = minf(bas, squelette.get_bone_global_pose(i).origin.y)
 	return bas
 
@@ -251,7 +258,7 @@ func _attache(place: String) -> BoneAttachment3D:
 # L'arme est dans la paume, réduite, et pointe comme celle du chevalier.
 func _tester_les_armes() -> void:
 	print("\n-- Les armes --")
-	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))["rodeur"]
+	var fiche: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HerosVisible.chemin_fiches))[_cle]
 	for objet: Dictionary in Catalogue.lister_objets():
 		var place: String = objet.get("emplacement", "")
 		if not place in ["arme", "bouclier"] or objet.get("modele", "") == "":
