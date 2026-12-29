@@ -68,6 +68,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le gros coup du porteur de hache | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
+| Îles arrachées à la terre | jouable |
 | Îles volantes | jouable |
 | Sensation d'impact | jouable |
 | Infernal | jouable |
@@ -1152,6 +1153,24 @@ Passer sous le terrain est un défaut du jeu, pas une défaite : le héros est r
 |---|---|---|---|
 | Hauteur sous laquelle on est hors de la carte (m) | -30 | -30 | `scripts/bdd/data/reglages.json` |
 | Retour du héros : départ (0) ou dernier sol touché (1) | 0 | 0 | `scripts/bdd/data/reglages.json` |
+
+## Îles arrachées à la terre
+
+**État** : jouable (suivi : [#126](https://github.com/Chakapif/mon-jeu/issues/126))
+
+Les îles volantes en vraie roche brisée, avec des racines qui pendent et des pierres qui tombent. Un escalier et des ponts de vieille pierre ou de corde, des pins, de l'herbe haute, des cascades qui se défont en embruns, de la brume. Le tremplin n'a plus d'anneau lumineux : un souffle monte entre de grands mâts et dresse leurs toiles. La barrière des ponts est faite de vrais éclairs. On marche, on saute et on se cogne exactement aux mêmes endroits.
+
+- **Où** : Sur les îles volantes, autour du lac ; aussi le tremplin du départ et celui du donjon.
+- **Comment l'essayer** : Monter l'escalier des îles jusqu'au sommet. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Mettre "iles_realistes": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de systemes_reserves.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Dessin du tremplin (a : pierre du vent, b : mâts du vent) | b | b | `scripts/bdd/data/iles_realistes.json` |
+| Épaisseur de la brume | 0.42 | 0.42 | `scripts/bdd/data/iles_realistes.json` |
+| Pierres qui tombent, par île | 4 | 4 | `scripts/bdd/data/iles_realistes.json` |
+| Force des éclairs | 1.1 | 1.1 | `scripts/bdd/data/iles_realistes.json` |
+| Couleur de la roche | [2.7, 2.65, 2.6, 0.5] | [2.7, 2.65, 2.6, 0.5] | `scripts/bdd/data/iles_realistes.json` |
 
 ## Îles volantes
 
