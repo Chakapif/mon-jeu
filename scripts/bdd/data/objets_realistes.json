@@ -105,13 +105,15 @@
 		"res://assets/kaykit/skeletons/Assets/gltf/Skeleton_Arrow.gltf": "res://assets/objets/fleche.glb",
 		"res://assets/kaykit/adventurers/Assets/gltf/arrow_bow.gltf": "res://assets/objets/fleche.glb"
 	},
-	"_decors": "Trois coffres de butin, posés selon l'endroit (« coffres », plus bas), le coffre personnel et le mannequin.",
+	"_decors": "Trois coffres de butin, posés selon l'endroit (« coffres », plus bas), le coffre personnel, le mannequin, la cloche de la cour et son portique.",
 	"decors": {
 		"coffre_ferrures": "res://assets/objets/coffre_ferronnerie.glb",
 		"coffre_chene": "res://assets/objets/coffre_chene.glb",
 		"coffre_fer": "res://assets/objets/coffre_fer.glb",
 		"coffre_personnel": "res://assets/objets/coffre_personnel.glb",
-		"mannequin": "res://assets/objets/mannequin.glb"
+		"mannequin": "res://assets/objets/mannequin.glb",
+		"cloche": "res://assets/objets/cloche_de_bronze.glb",
+		"portique": "res://assets/objets/portique_de_cloche.glb"
 	},
 	"_coffres": "PROVISOIRE : quel coffre à quel endroit. À gauche, la « sorte » du coffre (tour) ou son nom dans scenes/coffres.tscn ; « ailleurs » pour tous les autres. À droite, un des modèles de « decors ». Ferrures en haut des tours, chêne et fer là où l'on habite, fer rouillé dans les lieux abandonnés : un futur coffre de ruine, de grotte ou de camp ennemi prend coffre_fer.",
 	"coffres": {

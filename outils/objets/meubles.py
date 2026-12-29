@@ -196,6 +196,95 @@ def coffre_du_neant():
 	return coffre("coffre_du_neant", "bois_neant", "fer_neant", "fer_neant", garnir=gouffre, plein=("lueur_neant",), ouvert=-24)
 
 
+# --- La cloche de la cour -------------------------------------------------------------------
+
+def cloche_de_bronze():
+	"""Une cloche coulée, ternie, verdie sous ses filets. Son origine est à l'anneau qui la pend : elle descend de là."""
+	p = Piece("cloche_de_bronze")
+	dedans = [(0, -.25), (.17, -.26), (.235, -.36), (.255, -.55), (.295, -.74), (.35, -.88), (.41, -.98)]
+	dehors_ = [(.432, -1.062), (.452, -1.07), (.466, -1.05), (.455, -.98), (.40, -.87), (.345, -.73), (.307, -.55), (.287, -.38), (.262, -.27), (.20, -.20), (.09, -.165), (0, -.16)]
+	profil = lisser(dedans, 3)[:-1] + lisser(dehors_, 4)
+	coulee = list(p.tourner("bronze", profil, 44, .45))
+	p.bosseler(coulee, .004, .16)
+	def rayon(y):
+		haut = lisser(dehors_[2:], 4)
+		return next(r0 + (r1 - r0) * (y - h0) / (h1 - h0) for (r0, h0), (r1, h1) in zip(haut, haut[1:]) if h0 <= y <= h1)
+	filets = (-.955, -.915, -.70, -.43, -.395, -.31)
+	for y in filets:
+		coulee += p.tube("bronze", cercle(rayon(y) + .002, y, 44), .010, 6, .3, True)
+	for k in range(22):  # une frise de têtes rondes, entre deux filets
+		a = k * TAU / 22
+		n = Vector((math.cos(a), .12, math.sin(a)))
+		coulee += p.rivet("bronze", Vector((rayon(-.355) * math.cos(a), -.355, rayon(-.355) * math.sin(a))), n, .015)
+	for k in range(3):  # les anses, coulées avec elle
+		a = k * TAU / 6
+		d = Vector((math.cos(a), 0, math.sin(a)))
+		coulee += p.tube("bronze", [d * .115 * math.cos(t) + Vector((0, -.185 + .15 * math.sin(t), 0)) for t in (i * math.pi / 10 for i in range(11))], .021, 8, .3)
+	for i in coulee:
+		v = p.sommets[i]
+		r = math.hypot(v.x, v.z)
+		coule = noise.fractal(Vector((v.x * 10, v.y * 1.6, v.z * 10)) + p.decalage, .8, 2., 4) * .5 + .5  # des traînées de pluie
+		tache = noise.fractal(v * 6 + p.decalage, .8, 2., 3) * .5 + .5
+		sous = max(math.exp(-((v.y - y + .03) / .035) ** 2) for y in filets)
+		vert = min(max(coule * 1.25 - .52 + .30 * sous + .25 * max(0, (v.y + .35) / .2), 0), .85)
+		c = .46 + .42 * tache
+		if v.y > -1.0 and r < rayon(max(min(v.y, -.17), -1.04)) - .025 and v.y < -.2:
+			c, vert = .20, .15  # l'intérieur ne voit pas le ciel
+		p.nuances[i] = (c * (1 - .55 * vert), c * (1 + .10 * vert), c * (1 + .45 * vert), 1.)
+	p.tube("fer_noir", [Vector((0, -.24, 0)), Vector((.004, -.6, 0)), Vector((0, -.94, 0))], [.013, .016, .022], 8, .3)
+	p.caillou("fer_noir", (0, -.97, 0), .062, .05, etirer=(1, 1.15, 1), sub=2)
+	p.tube("fer_noir", [Vector((0, -1.0, 0)), Vector((0, -1.13, 0))], [.020, .014], 8, .3)
+	# l'étrier de fer qui la prend à la poutre
+	for z in (-.045, .045):
+		p.boite("fer_noir", (0, -.03, z), (.30, .034, .022), None, .005, .3)
+		for x in (-.125, .125):
+			p.rivet("fer_noir", (x, -.03, z + math.copysign(.011, z)), (0, 0, z), .013)
+	p.tube("fer_noir", [Vector((-.17, -.012, 0)), Vector((.17, -.012, 0))], .024, 10, .3)
+	return finir(p)
+
+
+def portique_de_cloche():
+	"""Deux poteaux, une poutre, des écharpes : du bois brut fendu par le temps, des ferrures. Posé au sol, il porte à 2,58 m."""
+	p = Piece("portique_de_cloche")
+	bois, fer = "bois_brut", "fer_rouille"
+	def poutre(centre, dims, M=None, ton=None):
+		q = p.boite(bois, centre, dims, M, .016, .8, ton or tirer(.72, 1.0), 9)
+		p.bosseler(q, .011, .22)
+	H, X = 2.7, .95
+	poutre((0, H, 0), (2 * X + .7, .24, .24))
+	for s in (-1, 1):
+		poutre((s * X, (H - .1) / 2, 0), (.2, H - .1, .2))
+		poutre((s * X, .1, 0), (.25, .2, 1.3), ton=.7)
+		for z in (-1, 1):  # les jambes de force, vers les pieds
+			poutre((s * X, .5, z * .33), (.12, .95, .12), Matrix.Rotation(-z * math.radians(38), 4, "X"))
+		poutre((s * (X - .22), H - .33, 0), (.10, .60, .11), Matrix.Rotation(s * math.radians(45), 4, "Z"))
+		# les ferrures : un collier en haut du poteau, un étrier au pied
+		for y, h in ((H - .20, .07), (.27, .06)):
+			for z in (-1, 1):
+				p.boite(fer, (s * X, y, z * .108), (.24, h, .012), None, .004, .3)
+				for x in (-.06, .06):
+					p.rivet("fer_noir", (s * X + x, y, z * .114), (0, 0, z), .014)
+			for x in (-1, 1):
+				p.boite(fer, (s * X + x * .108, y, 0), (.012, h, .22), None, .004, .3)
+		for z in (-1, 1):
+			p.boite(fer, (s * X, H - .02, z * .128), (.09, .40, .012), None, .004, .3)
+			for y in (.10, -.13):
+				p.rivet("fer_noir", (s * X, H - .02 + y, z * .134), (0, 0, z), .016)
+		# le palier où tourne l'axe de la cloche
+		p.boite(fer, (s * .17, H - .13, 0), (.05, .07, .16), None, .006, .3)
+		for z in (-1, 1):
+			p.boite(fer, (s * .17, H, z * .130), (.05, .30, .012), None, .004, .3)
+			p.rivet("fer_noir", (s * .17, H + .07, z * .136), (0, 0, z), .014)
+		p.boite(fer, (s * .17, H + .130, 0), (.05, .012, .27), None, .004, .3)
+	for k in range(7):  # les fentes du séchage
+		s = -1 if k % 2 else 1
+		o = Vector((s * X + tirer(-.05, .05), tirer(.6, 2.1), .1005))
+		long = tirer(.16, .42)
+		unie("fente", (22, 17, 13), 1.)
+		p.ruban("fente", [o + Vector((tirer(-.004, .004), long * t, 0)) for t in (-1, -.4, .4, 1)], [(0, 0, 1)] * 4, [.001, .009, .008, .001], .004, .3)
+	return finir(p)
+
+
 # --- Le mannequin -------------------------------------------------------------------------
 
 def mannequin():
@@ -425,4 +514,4 @@ def grimoire_ouvert(p, y0):
 	p.ruban("signet", pts, [(0, 1, 0), (0, 1, 0), (0, 1, -.4), (0, .2, -1), (0, 0, -1)], .018, .002, .2)
 
 
-GRANDS = [("coffre_chene", coffre_de_butin), ("coffre_fer", coffre_de_fer), ("coffre_ferronnerie", coffre_ferre), ("coffre_personnel", coffre_personnel), ("coffre_du_neant", coffre_du_neant), ("mannequin", mannequin), ("lutrin", lutrin)]
+GRANDS = [("coffre_chene", coffre_de_butin), ("coffre_fer", coffre_de_fer), ("coffre_ferronnerie", coffre_ferre), ("coffre_personnel", coffre_personnel), ("coffre_du_neant", coffre_du_neant), ("mannequin", mannequin), ("cloche_de_bronze", cloche_de_bronze), ("portique_de_cloche", portique_de_cloche), ("lutrin", lutrin)]
