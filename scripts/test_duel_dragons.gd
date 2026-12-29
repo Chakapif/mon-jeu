@@ -15,20 +15,13 @@ const Espace := preload("res://scripts/duel_dragons/espace_libre.gd")
 const Juge := preload("res://scripts/duel_dragons/juge_dragons.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Butin := preload("res://scripts/butin.gd")
-const PARTIES := ["cartes", "regles", "gue", "combats", "moyen", "maladroit", "bourrin", "immobile"]
+const Commandes := preload("res://scripts/commandes_terminal.gd")
+const PARTIES := ["cartes", "regles", "commande", "gue", "combats", "moyen", "maladroit", "bourrin", "immobile"]
 const PAS := 1.0 / 60.0
 const NIVEAU := 20
 const LIMITE_S := 420.0
 const PIECES := ["casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
 	"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]
-
-
-# Le journal de partie (--debug), le temps d'une vérification.
-class Journal extends Node:
-	var lignes := []
-
-	func info(categorie: String, message: String) -> void:
-		lignes.append("[%s] %s" % [categorie, message])
 
 
 var _nb := 0
@@ -170,9 +163,6 @@ func _regles() -> void:
 	await _ouvrir()
 	_verifier(_duel != null and _duel.cethiel == _boss, "carte d'essai : le duel tient les deux dragons")
 	await _placer(9.0)
-	var journal := Journal.new()
-	var debug := root.get_node("Debug")
-	debug.add_child(journal)
 	_attaques.etape = 1
 	_attaques.reprendre(0.0)
 	_boss.traquer()
@@ -232,8 +222,31 @@ func _regles() -> void:
 		_verifier(arc.points.size() < avant and arc.points.size() > 0 and arc.fin == fin and arc._coupures.size() >= 1,
 			"brèche : %d points au lieu de %d, le reste brûle jusqu'à la même heure" % [arc.points.size(), avant])
 		arc.retirer()
-	debug.remove_child(journal)
-	journal.free()
+
+
+## /dragons N : le combat tout de suite, au tour voulu, et une trace au journal.
+func _commande() -> void:
+	await _ouvrir()
+	var lignes := []
+	var ecouter := func(ligne: String) -> void: lignes.append(ligne)
+	root.get_node("Debug").ligne_notee.connect(ecouter)
+	for tour: int in [3, 1]:
+		lignes.clear()
+		var dit: String = Commandes.executer("/dragons %d" % tour)
+		await _images(90)
+		_boss = get_first_node_in_group("boss")
+		var volant: Node = _duel.combat
+		var vie: float = float(volant.cible.personnage.obtenir_pv()) / volant.cible.personnage.obtenir_pv_max()
+		_verifier(_duel.mene() and int(_evenement.memoire.etat["releves"]) == tour - 1,
+			"/dragons %d : « %s », ils se battent ensemble" % [tour, dit])
+		_verifier(_boss.distance_bord(_heros.global_position) < 20.0 and _boss.est_vivant(),
+			"le héros est devant Cethiel (%.0f m)" % _boss.distance_bord(_heros.global_position))
+		_verifier(absf(vie - (4.0 - tour) / 3.0) < 0.05, "Vorndrak a %.0f %% de sa vie" % (vie * 100.0))
+		_verifier(lignes.any(func(l: String) -> bool: return "[duel] combat lancé au tour %d" % tour in l),
+			"une trace au journal")
+		_personnage().restaurer_tout()
+	_verifier(Commandes.executer("/dragons 7").begins_with("Usage"), "un tour qui n'existe pas est refusé")
+	root.get_node("Debug").ligne_notee.disconnect(ecouter)
 
 
 ## Une petite rivière d'essai : peu profonde en haut, profonde comme le lac en bas. On

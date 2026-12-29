@@ -2,7 +2,7 @@
 	"id": "duel_dragons",
 	"nom": "Cethiel et Vorndrak ensemble",
 	"description": "Les deux dragons se battent à deux. Vorndrak ferme le terrain : ses murs et ses flammes brûlent 30 s et s'ajoutent. Cethiel choisit son attaque selon la distance et la place qu'il te reste. Ils frappent aussi l'un sur l'autre : attire le piqué sur elle, sa roche s'ouvre et tes coups passent en entier. Au troisième coup échangé, ils se disputent.",
-	"ou": "Autour du lac, à l'étape de Cethiel (/vague 10, ou /boss).",
+	"ou": "Autour du lac. Tout de suite : taper /dragons au terminal (Entrée) ; /dragons 2 ou /dragons 3 pour commencer au deuxième ou au troisième tour. Sinon /vague 10.",
 	"lieu": null,
 	"comment": "Rester près de Cethiel quand Vorndrak plonge, puis s'écarter au dernier moment. Reculer devant un rocher quand elle charge. Hors ouverture, ses plaques arrêtent les trois quarts des coups.",
 	"trace": "\\[duel\\] ",

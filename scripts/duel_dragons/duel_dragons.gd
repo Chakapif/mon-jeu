@@ -34,6 +34,7 @@ const Boss := preload("res://scripts/boss.gd")
 const Effets := preload("res://scripts/effets_danger.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
 const Dragonnet := preload("res://scripts/dragonnet.gd")
+const Commandes := preload("res://scripts/commandes_terminal.gd")
 const VolMJ := preload("res://scripts/vol_mj.gd")
 const CHEMIN := "res://scripts/bdd/data/duel_dragons.json"
 const EFFETS_DRAGONS := "res://scripts/effets_dragons/effets_dragons.gd"
@@ -96,6 +97,7 @@ func _ready() -> void:
 	combat.reglages["vol"]["attaques"] = _fusion(combat.reglages["vol"]["attaques"], reglages["vol"])
 	_agrandir_la_reserve(attaques.arcs, int(reglages["fermer"]["arcs"]), "mur")
 	_agrandir_la_reserve(attaques.flaques, int(reglages["fermer"]["flaques"]), "flaque")
+	Commandes.ajouter("dragons", "le combat de Cethiel et Vorndrak, tout de suite : /dragons, /dragons 2, /dragons 3 (le tour)", commande)
 
 
 func _physics_process(delta: float) -> void:
@@ -118,6 +120,45 @@ func _physics_process(delta: float) -> void:
 		attaques.reglages["pique"] = _pique_du_duel if _a_deux else _pique_origine
 	if _a_deux:
 		_diriger(delta)
+
+
+## Réponse à /dragons N : les îles et Cethiel sont là, sans la scène du sorcier, et
+## elle en est à son tour N. La suite (îles, vol) se déroule comme d'habitude.
+func commande(arguments: PackedStringArray) -> String:
+	var tour := int(arguments[0]) if not arguments.is_empty() else 1
+	var evenement := get_tree().get_first_node_in_group("evenement_manche")
+	if tour < 1 or tour > (reglages["vie_part"] as Array).size() or evenement == null:
+		return "Usage : /dragons, /dragons 2, /dragons 3"
+	var vagues := get_tree().get_first_node_in_group("vagues")
+	if vagues != null and vagues.has_method("en_cours") and vagues.en_cours():
+		return "Des vagues sont en cours : /vague stop, puis /dragons"
+	evenement.memoire.oublier_la_manche(int(evenement._fiche.get("premiere_manche", 10)))
+	evenement.memoire.etat = {"etape": 2, "phase": "combat", "releves": tour - 1}
+	evenement._commencer()
+	_commencer_au_tour.call_deferred(tour, evenement)
+	return "Cethiel et Vorndrak, tour %d" % tour
+
+
+func _commencer_au_tour(tour: int, evenement: Node) -> void:
+	for i in 3:
+		await get_tree().physics_frame  # les acteurs entrent sur la carte
+	_adopter()
+	if not est_la("cethiel") or not is_instance_valid(joueur):
+		return
+	evenement._regler_la_vie(cethiel)
+	if tour > 1 and is_instance_valid(combat.cible):
+		var vie: int = combat.cible.personnage.obtenir_pv_max()
+		combat.reprendre_vie(roundi(vie * (4.0 - tour) / 3.0), tour - 1)
+	for i in 16:
+		var point: Vector3 = attaques._sol(cethiel.global_position
+				+ Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0) * 14.0 + Vector3.UP * 3.0)
+		if point.y > 0.0 and absf(point.y - cethiel.global_position.y) < 1.5:
+			joueur.global_position = point + Vector3.UP * 0.2
+			joueur.velocity = Vector3.ZERO
+			joueur.reset_physics_interpolation()
+			break
+	cethiel.traquer()
+	get_node("/root/Debug").noter("duel", "combat lancé au tour %d (/dragons)" % tour)
 
 
 ## Vrai : c'est ici que se décident les attaques des deux dragons.
