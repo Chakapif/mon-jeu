@@ -92,13 +92,14 @@ func _lancer() -> void:
 		_verifier(_heros.global_position.distance_to(place) < PRES_M, "le héros est revenu (%.0f m)" % _heros.global_position.distance_to(place))
 
 	print("\n-- Dragons, héros en vol --")
-	var affaires := _affaires()
 	Commandes.executer("/dragons vol")
 	_verifier(await _jusqu_a(func() -> bool: return _essai_des_dragons() and _heros.global_position.y > 20.0), "le héros est en haut des îles")
 	await _images(60)
 	_heros.get_node("VolPlane").decoller({}, true, "un test")
 	await _images(90)
 	_verifier(_heros.get_node("VolPlane").actif() and not _heros.is_on_floor(), "il vole")
+	# « /dragons vol » fait mourir Cethiel et donne sa récompense : elle vient de lui, pas de /stop.
+	var affaires := _affaires()
 	print("  ", Commandes.executer("/stop"))
 	await _tout_est_propre("en vol", affaires)
 
@@ -154,7 +155,7 @@ func _lancer() -> void:
 	await _jusqu_a(func() -> bool: return final.en_cours())
 	final.essai.en_essai = false  # comme si le héros y était entré pour de vrai
 	fini = Commandes.executer("/stop")
-	_verifier("vrai combat" in fini and "/phase 1" in fini and final.en_cours(), "il continue, et le chat dit comment en sortir")
+	_verifier("vrai combat" in fini and "en gagnant ou en mourant" in fini and final.en_cours(), "il continue, et le chat dit comment en sortir")
 	final.essai.en_essai = true
 	Commandes.executer("/stop")
 	await _images(60)
