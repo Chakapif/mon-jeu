@@ -85,6 +85,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Sol gris et herbe rousse | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -1449,6 +1450,24 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+
+## Sol gris et herbe rousse
+
+**État** : jouable (suivi : [#508](https://github.com/Chakapif/mon-jeu/issues/508))
+
+Un sol de lande gris, de la terre et des cailloux dans les pentes, de l'herbe sèche et rousse que le vent bouge, une eau de lac plus sombre. Le relief et les obstacles ne changent pas. L'herbe se couche sous les annonces d'attaque.
+
+- **Où** : Partout sur la carte d'essai, sauf dans la cour du château, sur les chemins et dans l'eau.
+- **Comment l'essayer** : Marcher dans la plaine puis au bord du lac. Clic sur F1 pour l'éteindre, puis recharger la carte pour comparer.
+- **Pour le mettre dans le jeu** : Poser le nœud SolLande de scenes/essai.tscn dans scenes/main.tscn, puis mettre "sol_lande": true dans scripts/bdd/data/systemes.json et l'enlever de essai/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Largeur du tapis d'herbe (m) | 56 | 56 | `scripts/bdd/data/sol_lande.json` |
+| Écart entre deux touffes (m) | 0.68 | 0.68 | `scripts/bdd/data/sol_lande.json` |
+| Taille des touffes | 1.15 | 1.15 | `scripts/bdd/data/sol_lande.json` |
+| Couleur de l'herbe | [0.9, 0.66, 0.4] | [0.9, 0.66, 0.4] | `scripts/bdd/data/sol_lande.json` |
+| Couleur de la lande | [0.4, 0.39, 0.335, 0.45] | [0.4, 0.39, 0.335, 0.45] | `scripts/bdd/data/sol_lande.json` |
 
 ## Squelettes et joueur perché
 
