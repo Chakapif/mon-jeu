@@ -190,6 +190,9 @@ gobelin 2,95 et loup 2,70, à réduire au placement.
 `creatures/elephant_guerre` : l'éléphant de guerre (`scenes/elephant_guerre.tscn`), fait à partir
 d'un modèle CC-BY de la banque avec `outils/elephant/fabriquer.py`. Auteur à citer : `CREDITS.md`.
 
+`creatures/gobelin_voleur` : le gobelin voleur, fait à partir d'un modèle CC-BY avec
+`outils/gobelin/fabriquer.py`. Auteur à citer : `CREDITS.md`.
+
 ### À télécharger à la main (itch.io, navigateur)
 
 « Download Now », puis « No thanks, just take me to the downloads », prendre le fichier
