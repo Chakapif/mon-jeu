@@ -34,11 +34,13 @@ class Groupe:
 	var petit := false
 
 
-@export var carte: NodePath = ^"../.."
+## La carte où prendre le relief et le décor. Vide : la scène où ce nœud est posé.
+@export var carte: NodePath
 
 var reglages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHEMIN_REGLAGES))
 var groupes := {}  # modèle -> Groupe
 
+var _anciens := {}  # place -> [nœud d'avant, rang dans son paquet ou -1]
 var _maillages := {}
 var _matieres := {}
 var _hauteurs := PackedFloat32Array()
@@ -53,7 +55,7 @@ func _ready() -> void:
 	set_process(false)
 	if not Catalogue.systeme_actif(SYSTEME):
 		return
-	var racine := get_node(carte)
+	var racine := owner if carte.is_empty() else get_node(carte)
 	var terrain := racine.get_node("Terrain")
 	if terrain.has_method("hauteur"):
 		_terrain = terrain
@@ -95,6 +97,16 @@ func montrer(modele: String, rang: int, montre: bool) -> void:
 	_trier(modele)
 
 
+func est_montre(modele: String, rang: int) -> bool:
+	return not groupes[modele].absents.has(rang)
+
+
+## Pour nommer ce qu'on voit (longue_vue.gd) : l'objet de la carte dessiné à cette
+## place, [nœud, rang dans son paquet ou -1]. Vide pour ce qui a été semé en plus.
+func objet_de_la_carte(pied: Vector3) -> Array:
+	return _anciens.get(_case(pied), [])
+
+
 ## Ce qui reste au sol d'un arbre coupé (« arbre ») ou d'un rocher cassé (« rocher »).
 func restes(famille: String) -> Array:
 	return reglages["restes"][famille].map(maillage)
@@ -115,12 +127,14 @@ func _reprendre(decor: Node) -> void:
 		for i in paquet.multimesh.instance_count:
 			var t := paquet.global_transform * Arbres.lire_dans(tampon, paquet.multimesh.instance_count, i)
 			_ajouter(modele, t, corps.get(_case(t.origin)))
+			_anciens[_case(t.origin)] = [paquet, i]
 		paquet.visible = false
 	for dessin: Node3D in decor.find_children("Mesh", "Node3D", true, false):
 		var modele := _modele(dessin.scene_file_path.get_file())
 		if modele == "":
 			continue
 		_ajouter(modele, dessin.global_transform, dessin.get_parent() as StaticBody3D)
+		_anciens[_case(dessin.global_position)] = [dessin.get_parent(), -1]
 		dessin.visible = false
 
 

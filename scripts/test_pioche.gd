@@ -277,7 +277,7 @@ func _tester_minage() -> void:
 	_joueur.global_position = centre + Vector3(12.0, 2.0, 0.0)
 	_mineur._coupes[rocher]["reste"] = 0.0
 	await _images(30)
-	_verifier(Arbres.est_debout(rocher) and not _scene.has_node("Gravats") and rocher.get_node("Mesh").visible,
+	_verifier(Arbres.est_debout(rocher) and not _scene.has_node("Gravats") and Arbres.est_dessine(rocher),
 		"il revient, sans gravats")
 	_verifier(absf(_sur_la_carte(rocher) - loin_avant) < 0.05, "la carte le contourne de nouveau")
 	_verifier(await _tirer(rocher, Projectile.MASQUE_ENNEMI) < Arbres.rayon_tronc(rocher) + 2.0, "il protège de nouveau")
@@ -317,7 +317,7 @@ func _tester_refus() -> void:
 	await _secondes(0.3)
 	Input.action_release("reculer")
 	_verifier(not _mineur.coupe_en_cours() and Arbres.est_debout(rocher)
-		and rocher.get_node("Mesh").visible and _pioche() == null, "partir interrompt, le rocher est entier")
+		and Arbres.est_dessine(rocher) and _pioche() == null, "partir interrompt, le rocher est entier")
 
 
 # La hache et la pioche ne servent jamais ensemble.
@@ -355,7 +355,7 @@ func _tester_carte_neuve() -> void:
 	auto.demarrer()
 	await _ouvrir_scene()
 	_mineur = _scene.get_node("Mineur")
-	_verifier(_rochers().all(func(n: Node) -> bool: return Arbres.est_debout(n) and n.get_node("Mesh").visible),
+	_verifier(_rochers().all(func(n: Node) -> bool: return Arbres.est_debout(n) and Arbres.est_dessine(n)),
 		"tous les rochers sont entiers")
 	_verifier(pierres > 0 and _sac.compter("pierre") == pierres and _sac.compter("pioche") == 1,
 		"%d pierres et une seule pioche" % _sac.compter("pierre"))

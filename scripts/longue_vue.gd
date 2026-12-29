@@ -574,7 +574,8 @@ func _relever_le_decor(carte: Node) -> void:
 		if noeud.mesh != null and noeud.skin == null and not _a_part(noeud, carte):
 			_relever(noeud, -1, noeud.mesh, noeud.global_transform)
 	for paquet: MultiMeshInstance3D in carte.find_children("*", "MultiMeshInstance3D", true, false):
-		if paquet.multimesh == null or paquet.multimesh.mesh == null:
+		if paquet.multimesh == null or paquet.multimesh.mesh == null \
+				or paquet.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			continue
 		# Vide en --headless pour un paquet fabriqué en jeu (les îles).
 		var tampon := paquet.multimesh.buffer
@@ -638,6 +639,11 @@ func _dessin_touche(depuis: Vector3, regard: Vector3, distance_max: float) -> Di
 func _nommer(touche: Node, indice: int, pied: Vector3) -> Dictionary:
 	var carte := get_parent()
 	if indice >= 0:
+		# Dessiné par nature.gd à la place d'un objet de la carte : c'est lui qu'on nomme.
+		if touche.get_parent().has_method("objet_de_la_carte"):
+			var objet: Array = touche.get_parent().objet_de_la_carte(pied)
+			if not objet.is_empty():
+				return _nommer(objet[0], objet[1], pied)
 		# Un arbre d'un paquet : le corps de son tronc, s'il en a un, a un nom à lui.
 		for voisin in touche.get_parent().get_children():
 			if voisin is StaticBody3D and Vector2(voisin.global_position.x - pied.x,
