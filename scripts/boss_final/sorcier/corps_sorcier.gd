@@ -20,6 +20,9 @@ const RETENUE := 0.04       # l'épée levée bouge à peine, le temps que le co
 const TROP_VITE := 40.0     # m/s : au-delà il n'a pas marché, il a changé de place
 const ALLURE := 0.6         # m/s : à partir de là, il marche
 
+## Vrai : aucune fissure, quel que soit le duel. À dire avant de le poser dans la scène.
+var entier := false
+
 var _fiche: Dictionary = ReglagesBossFinal.lire("corps_sorcier")
 var _gestes: AnimationLibrary
 var _arbre: AnimationTree
@@ -74,8 +77,12 @@ func tenir_le_geste() -> void:
 	jouer("incante")
 	# L'éclair part de son épée levée vers le ciel.
 	await get_tree().create_timer(_longueur("incante") * _tenue, false).timeout
-	if _geste != "incante" or not is_inside_tree():
-		return
+	if _geste == "incante" and is_inside_tree():
+		foudroyer()
+
+
+## Un éclair, de la pointe de son épée jusqu'au ciel.
+func foudroyer() -> void:
 	EffetsSorts.eclair(get_parent(), pointe(), pointe() + Vector3(randf_range(-3, 3), 25.0, randf_range(-3, 3)))
 	var lueur := create_tween()
 	lueur.tween_property(_eclair, "light_energy", 6.0, 0.15)
@@ -281,7 +288,7 @@ func _mesurer_l_epee(lame: MeshInstance3D) -> void:
 
 func _montrer_le_duel(duel: float) -> void:
 	_duel = duel
-	_fissures = _de_ce_duel("fissures")
+	_fissures = 0.0 if entier else _de_ce_duel("fissures")
 	for matiere in _matieres:
 		matiere.set_shader_parameter("fissures", _fissures)
 	for contour: ShaderMaterial in _contours:

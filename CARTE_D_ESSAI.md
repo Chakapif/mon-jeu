@@ -85,6 +85,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Maëlle vient à toi, avec un objet au choix | jouable |
 | Les vagues dures rapportent plus | jouable |
 | Une seule règle pour les dégâts | jouable |
+| Le sorcier des portails est le roi déchu | jouable |
 | Squelettes et joueur perché | en préparation |
 | Suivi des objectifs de quête | jouable |
 | Chat et terminal de test | jouable |
@@ -1452,6 +1453,21 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 | Squelette arbalétrier : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de feu : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
 | Squelette mage de foudre : dégâts pour 1000 de vie | 5 | 24 | `scripts/bdd/data/pnjs.json` |
+
+## Le sorcier des portails est le roi déchu
+
+**État** : jouable (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
+
+Le sorcier qui ouvre les portails a le même corps que dans le combat final : le roi déchu, avec sa couronne brisée, sa cape et son épée. Il fait les mêmes choses, aux mêmes endroits et aussi longtemps qu'avant ; il est presque une fois et demie plus grand. Son armure est entière : les fissures viennent plus tard, pendant les duels.
+
+- **Où** : Au bord du lac, à l'arrivée de Cethiel, et sur chaque île volante, à l'arrivée de son monstre.
+- **Comment l'essayer** : Écrire /vague 10 dans le terminal (Entrée) et aller vers le lac, ou se poser sur une île volante. Pour comparer avec l'ancien : F1, décocher « Le roi déchu ouvre les portails ».
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à "roi_dechu" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Combien de fois plus grand que l'ancien | 1.4 | 1.4 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+| Épée levée après l'éclair (s) | 2.6 | 2.6 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 
 ## Squelettes et joueur perché
 

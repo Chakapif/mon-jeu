@@ -8,10 +8,20 @@ const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 
 static var chemin_modele := "res://assets/quaternius/sorcier/sorcier.glb"
 
+const ROI := "res://scripts/sorcier_roi.gd"
+
 @export var taille := 3.4
 
 var _animations: AnimationPlayer
 var _lumiere: OmniLight3D
+
+
+## Le sorcier de la carte ouverte : celui-ci, ou le roi déchu du combat final. Demandé à
+## chaque fois : rien ne reste en passant d'une carte à l'autre.
+static func creer() -> Node3D:
+	if Catalogue.systeme_actif("roi_dechu"):
+		return (load(ROI) as GDScript).new()
+	return new()
 
 
 func _ready() -> void:
