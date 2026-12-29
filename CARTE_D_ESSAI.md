@@ -44,6 +44,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Combats dynamiques : impact et vitesse | jouable |
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
+| Un corps attend d'être fouillé | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
 | Les deux dragons ne tuent plus d'un coup | jouable |
 | Pointeur de la souris | jouable |
@@ -795,6 +796,23 @@ Le coup puissant repousse de 5 m et touche en 0,3 s, le tir puissant repousse de
 | Choc entre ennemis à (m) | 1.2 | 1.2 | `scripts/bdd/data/controles.json` |
 | Étourdi par un choc (s) | 1.5 | 1.5 | `scripts/bdd/data/controles.json` |
 | L'ennemi heurté recule de (m) | 1 | 1 | `scripts/bdd/data/controles.json` |
+
+## Un corps attend d'être fouillé
+
+**État** : jouable (suivi : [#922](https://github.com/Chakapif/mon-jeu/issues/922))
+
+Le corps d'un ennemi reste jusqu'à ce que son butin soit entièrement ramassé, cinq minutes au plus, même si on s'éloigne ou si la vague est arrêtée. Vidé, il part comme avant. Sans butin, il reste aussi cinq minutes, mais les plus anciens partent s'il y a trop de corps. Tombé dans le vide, il est ramené là où l'on marche. Couché, il ne gêne pas et ne calcule plus rien.
+
+- **Où** : Partout sur la carte d'essai. Les boss et les gardiens attendaient déjà la fouille, sans limite.
+- **Comment l'essayer** : Écrire /vague 3 au terminal, tuer les squelettes, s'éloigner, revenir fouiller. Le journal de partie dit quand un butin disparaît sans avoir été pris.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « corps_au_sol » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| durée d'un corps, au plus (s) | 300 | 300 | `scripts/bdd/data/corps_au_sol.json` |
+| corps au sol, avant que les plus anciens sans butin partent | 60 | 60 | `scripts/bdd/data/corps_au_sol.json` |
+| distance où l'étoile du butin se voit (m) | 80 | 80 | `scripts/bdd/data/corps_au_sol.json` |
+| secondes avant qu'un corps vidé parte | 8 | 8 | `scripts/bdd/data/butin.json` |
 
 ## Le coup qui tue écrit toute sa force
 
