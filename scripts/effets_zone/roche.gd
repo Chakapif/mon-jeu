@@ -35,8 +35,8 @@ static func pic(graine: int, eclats := 3) -> ArrayMesh:
 	return _formes[cle]
 
 
-## Les points de ce pic qui vont le plus loin de côté, au-dessus du sol : de quoi vérifier
-## vite qu'il tient dans une zone.
+## Les points de ce pic qui vont le plus loin de côté, au-dessus du sol, et sa pointe : de quoi
+## vérifier vite qu'il tient dans une zone, même penché.
 static func bouts(graine: int, eclats := 3) -> PackedVector3Array:
 	var cle := Vector2i(graine, eclats)
 	if not _bouts.has(cle):
@@ -49,6 +49,12 @@ static func bouts(graine: int, eclats := 3) -> PackedVector3Array:
 				if sommet.y >= 0.0 and sommet.dot(sens) > mieux.dot(sens):
 					mieux = sommet
 			trouves.append(mieux)
+		# Sa pointe : au repos elle ne va nulle part, mais c'est elle qui sort quand il penche.
+		var pointe := Vector3.ZERO
+		for sommet in sommets:
+			if sommet.y > pointe.y:
+				pointe = sommet
+		trouves.append(pointe)
 		_bouts[cle] = trouves
 	return _bouts[cle]
 
