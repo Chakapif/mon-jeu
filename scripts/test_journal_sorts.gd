@@ -8,6 +8,7 @@ extends SceneTree
 
 const Cartes := preload("res://scripts/cartes.gd")
 const Etourdissement := preload("res://scripts/etourdissement.gd")
+const BancCombat := preload("res://scripts/banc_combat.gd")
 
 var _nb := 0
 var _echecs := 0
@@ -64,6 +65,7 @@ func _verifier(condition: bool, intitule: String) -> void:
 
 
 func _ouvrir() -> void:
+	BancCombat.rythme_d_avant(root)  # le nouveau : test_combats_dynamiques.gd
 	change_scene_to_file(Cartes.CARTES["essai"]["scene"])
 	for i in 900:
 		await process_frame

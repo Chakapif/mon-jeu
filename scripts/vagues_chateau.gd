@@ -66,6 +66,7 @@ func _ready() -> void:
 	_barre = BarreBoss.new()
 	_barre.name = "BarreChateau"
 	_barre.colorer(ACIER)
+	_barre.d_un_boss = false
 	add_child(_barre)
 	add_child(BordDeVieBasse.new())
 	add_child(CoupDeFoule.new(_assaut, _en_ultime))

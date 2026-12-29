@@ -34,6 +34,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Coffres | jouable |
 | Un coffre en haut de chaque tour | jouable |
 | Coin d'essai | jouable |
+| Combats dynamiques : impact et vitesse | jouable |
 | Construire une maison | jouable |
 | Ça cogne : repousser, étourdir, arrêter un coup | jouable |
 | Le coup qui tue écrit toute sa force | jouable |
@@ -48,6 +49,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Dragon vert toujours ciblable | jouable |
 | Dragon volant | jouable |
 | Squelettes en morceaux | jouable |
+| Effets des coups du héros | jouable |
 | Éléphant de guerre | jouable |
 | Les ennemis entrent te chercher | jouable |
 | Ennemis qui s'entraident | jouable |
@@ -553,6 +555,28 @@ Trois mannequins qui ne meurent pas et affichent les dégâts, et la touche F1 p
 - **Comment l'essayer** : Frapper un mannequin ; F1 ouvre les outils.
 - **Pour le mettre dans le jeu** : Rien à passer : ce sont des outils pour essayer. Les mannequins (scenes/essais/mannequins.tscn) peuvent être posés dans le jeu si on les veut.
 
+## Combats dynamiques : impact et vitesse
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Une touche pressée un peu trop tôt part dès que possible. Le dash coupe toute attaque ; pas encore portée, elle est rendue (mana et recharge). Les coups simples se suivent sans temps mort : plus rapprochés, chacun moins fort, le total est le même. Chaque coup fige un instant l'ennemi, qui bascule, et l'écran tremble un peu. Contre un boss, le rythme d'avant, sans arrêt ni secousse en plus, et le dash attend la fin du geste : seule reste la touche retenue.
+
+- **Où** : Partout sur la carte d'essai.
+- **Comment l'essayer** : Clic droit sur un squelette et laisser frapper. Appuyer sur 1 puis tout de suite sur 4 : les deux partent. Appuyer sur 1 puis aussitôt sur 3 : le dash part sans attendre. F1 règle la secousse, d'aucune à forte.
+- **Pour le mettre dans le jeu** : Mettre "combats_dynamiques": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "impact", "animations_vivantes" et "auto_attaque_joueur".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Touche retenue : au plus (s) avant qu'elle puisse partir | 0.35 | 0.35 | `scripts/bdd/data/combats_dynamiques.json` |
+| Coup simple à l'épée : part de l'intervalle et des dégâts (1 = comme avant) | 0.6 | 0.6 | `scripts/bdd/data/combats_dynamiques.json` |
+| Tir simple : part de l'intervalle et des dégâts (1 = comme avant) | 0.5 | 0.5 | `scripts/bdd/data/combats_dynamiques.json` |
+| Fin de geste après un sort ou un coup (s) | 0.12 | 0.12 | `scripts/bdd/data/combats_dynamiques.json` |
+| Arrêt sur image, coup simple (s) | 0.05 | 0.05 | `scripts/bdd/data/combats_dynamiques.json` |
+| Arrêt sur image, gros coup (s) | 0.09 | 0.09 | `scripts/bdd/data/combats_dynamiques.json` |
+| Secousse de l'écran, coup simple (m) | 0.02 | 0.02 | `scripts/bdd/data/combats_dynamiques.json` |
+| Secousse de l'écran, gros coup (m) | 0.07 | 0.07 | `scripts/bdd/data/combats_dynamiques.json` |
+| L'ennemi bascule, gros coup (degrés) | 20 | 20 | `scripts/bdd/data/combats_dynamiques.json` |
+
 ## Construire une maison
 
 **État** : jouable (suivi : [#319](https://github.com/Chakapif/mon-jeu/issues/319))
@@ -773,6 +797,23 @@ Les os volent quand un squelette meurt.
 - **Où** : Partout sur la carte d'essai.
 - **Comment l'essayer** : Abattre un squelette.
 - **Pour le mettre dans le jeu** : Mettre "eclats_os": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json.
+
+## Effets des coups du héros
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+L'épée laisse un voile d'air et un fil clair. La flèche et le carreau ont chacun leur traînée, plus forte pour le tir puissant. Au point touché : un éclat bref, des étincelles étirées, des morceaux d'os et de la poussière. Le dash fend l'air et soulève la poussière, au départ et là où il freine. Un coup paré fait jaillir une gerbe d'étincelles. Un ennemi projeté soulève la terre. Sous un gros coup annoncé, le sol noircit et se fend ; un mince liseré remplace le disque jaune : or, le bouclier l'arrête ; braise, il faut s'écarter. Rien ne change aux dégâts ni aux portées.
+
+- **Où** : Partout sur la carte d'essai, contre un boss aussi.
+- **Comment l'essayer** : Frapper un squelette à l'épée puis à l'arc, avec 1 pour le gros coup. Faire un dash avec 3. Lever le bouclier avec 2 juste avant qu'il frappe.
+- **Pour le mettre dans le jeu** : Mettre "effets_heros": true dans scripts/bdd/data/systemes.json et l'enlever de scripts/bdd/data/essai/systemes.json et de scripts/bdd/data/systemes_reserves.json. Il faut aussi "impact".
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Effets à la fois, au plus | 14 | 14 | `scripts/bdd/data/effets_heros.json` |
+| Lame : combien de temps sa trace reste (s) | 0.14 | 0.14 | `scripts/bdd/data/effets_heros.json` |
+| Flèche : largeur de la traînée (m) | 0.09 | 0.09 | `scripts/bdd/data/effets_heros.json` |
+| Parade : nombre d'étincelles | 60 | 60 | `scripts/bdd/data/effets_heros.json` |
 
 ## Éléphant de guerre
 
