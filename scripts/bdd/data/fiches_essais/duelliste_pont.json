@@ -8,7 +8,7 @@
 		0.8,
 		-158.6
 	],
-	"comment": "Écrire /chevalier (ou /lieu duelliste) dans le terminal (Entrée) pour y aller. Poser le pied sur le pont, il salue, et le duel commence. En ressortir l'arrête. /lieu duelliste garde le fait revenir tout de suite ; /lieu duelliste revanche mène à sa dernière rencontre, la plus dure.",
+	"comment": "Écrire /lieu duelliste dans le terminal (Entrée) pour y aller. Poser le pied sur le pont, il salue, et le duel commence. En ressortir l'arrête. /lieu duelliste garde le fait revenir tout de suite ; /lieu duelliste revanche mène à sa dernière rencontre, la plus dure.",
 	"trace": "\\[lieu\\] duelliste : engagé",
 	"reglages": [
 		{
