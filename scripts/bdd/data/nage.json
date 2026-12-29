@@ -1,0 +1,5 @@
+{
+	"_lisez_moi": "Les ennemis dans l'eau profonde (nage.gd, système « nage »). ennemis_part_vitesse : la part de leur vitesse qu'ils gardent. ennemis_pas_ralentis : les familles et les fiches (pnjs.json) que l'eau ne ralentit pas. Les dragons volants et les esprits du boss final ont leur propre déplacement : ils ne sont pas concernés. Le héros : nage_part_vitesse, et la profondeur pour tous : nage_profondeur_m, dans reglages.json.",
+	"ennemis_part_vitesse": 0.4,
+	"ennemis_pas_ralentis": {"familles": ["dragon"], "fiches": []}
+}
