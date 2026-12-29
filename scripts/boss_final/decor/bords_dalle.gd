@@ -7,6 +7,7 @@ extends SubViewport
 ## qui doivent se voir d'un coup d'œil. La carte graphique la refait seulement quand le
 ## sol change. Sans elle, il faudrait chercher les bords des polygones à la main.
 
+const DalleEnMorceaux := preload("res://scripts/gestes/dalle_en_morceaux.gd")
 const POINTS := 512
 const PAS := 16           # jusqu'où chercher le vide, en points ; pareil dans le shader
 const MARGE_M := 1.0      # du vide tout autour, pour que le tour de la dalle en soit un
@@ -63,6 +64,11 @@ func _process(_delta: float) -> void:
 func _dessiner() -> void:
 	var points := PackedVector2Array()
 	var triangles := PackedInt32Array()
+	if _dalle is DalleEnMorceaux:  # il les a déjà
+		points = Transform2D(0.0, Vector2.ONE * POINTS / etendue, 0.0, Vector2.ONE * POINTS / 2.0) * _dalle.triangles_debout()
+		triangles = PackedInt32Array(range(points.size()))
+		RenderingServer.canvas_item_add_triangle_array(_sol.get_canvas_item(), triangles, points, PackedColorArray([Color.WHITE]))
+		return
 	for case: Vector2i in _dalle.cases():
 		if not _dalle.montree(case):
 			continue
