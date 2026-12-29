@@ -106,14 +106,39 @@ func _controler_valeurs(carte: String, ou: String) -> void:
 	_verifier(faux.is_empty(), "%s : systèmes, réglages et capacités comme les données %s" % [ou, faux])
 
 
+# Nos vitesses et nos coups pour ces trois-là ne valent que sur la carte d'essai. Ailleurs :
+# la fiche commune, et ce que la carte écrit elle-même.
+func _controler_les_gros_ennemis(carte: String) -> void:
+	var nommer := func(d: Dictionary) -> String: return d["cle"]
+	var cochables := Catalogue.lister_differences().map(nommer)
+	for id: String in ["infernal", "squelette_chevalier", "squelette_golem"]:
+		var essai := _fiche_brute("essai/", id)
+		var voulue := _fiche_brute("", id).merged(_fiche_brute(carte + "/", id), true)
+		var faux := essai.keys().filter(func(cle: String) -> bool:
+			return cle != "id" and Catalogue.obtenir_pnj(id)[cle] != voulue.get(cle, {} if essai[cle] is Dictionary else 0.0))
+		_verifier(essai.size() > 1 and faux.is_empty(), "%s, %s : %s m/s, %s" % [carte, id,
+			Catalogue.obtenir_pnj(id)["vitesse"], "les valeurs de l'essai" if carte == "essai" else "la fiche commune %s" % [faux]])
+		_verifier(cochables.has(id + ".vitesse") == (carte == "essai" or _fiche_brute(carte + "/", id).has("vitesse")),
+			"  et F1 n'y propose que ce qui y vaut")
+
+
+func _fiche_brute(couche: String, id: String) -> Dictionary:
+	if not FileAccess.file_exists(DONNEES + couche + "pnjs.json"):
+		return {}
+	var trouvees: Array = _json(DONNEES + couche + "pnjs.json").filter(func(e: Dictionary) -> bool: return e["id"] == id)
+	return {} if trouvees.is_empty() else trouvees[0]
+
+
 func _lancer() -> void:
 	print("\n-- Réglages --")
 	_controler_valeurs("", "au départ")
 	var avant := _sort_du_joueur()
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	_controler_valeurs("essai", "carte d'essai")
+	_controler_les_gros_ennemis("essai")
 	await _ouvrir(Cartes.CARTES["jeanzantest"]["scene"])
 	_controler_valeurs("jeanzantest", "Jeanzantest")
+	_controler_les_gros_ennemis("jeanzantest")
 	await _ouvrir(Cartes.CARTES["essai"]["scene"])
 	_verifier(_sort_du_joueur() != avant, "les capacités du joueur sont relues")
 	_verifier(Catalogue.lister_erreurs().is_empty(), "différences valides %s" % [Catalogue.lister_erreurs()])
@@ -207,6 +232,7 @@ func _controler_les_reserves() -> void:
 	_ecrire_json(copie + "systemes_reserves.json", {"faute_de_frappe": ["essai"]})
 	Catalogue.recharger()
 	_verifier(str(Catalogue.lister_erreurs()).contains("faute_de_frappe"), "un nom inconnu est signalé")
+	_controler_une_fiche_reservee(copie)
 	Catalogue.dossier = ""
 	Catalogue.choisir_reglages("essai")
 	Catalogue.recharger()
@@ -214,6 +240,26 @@ func _controler_les_reserves() -> void:
 		for fichier in DirAccess.get_files_at(copie + sous):
 			DirAccess.remove_absolute(copie + sous + fichier)
 		DirAccess.remove_absolute(copie + sous)
+
+
+# « pnjs.infernal » réservé à la carte d'essai : la fille lit la fiche commune, et garde
+# ce qu'elle change elle-même.
+func _controler_une_fiche_reservee(copie: String) -> void:
+	_ecrire_json(copie + "systemes_reserves.json", {"pnjs.infernal": ["essai"], "pnjs.faute_de_frappe": ["essai"]})
+	_ecrire_json(copie + "essai/pnjs.json", [{"id": "infernal", "vitesse": 9.0, "degats": 70}])
+	_ecrire_json(copie + "fille/pnjs.json", [{"id": "infernal", "degats": 7}])
+	var lire := func(carte: String) -> Array:
+		Catalogue.choisir_reglages(carte)
+		Catalogue.recharger()
+		return [Catalogue.obtenir_pnj("infernal")["vitesse"], Catalogue.obtenir_pnj("infernal")["degats"]]
+	var commune: Array = lire.call("")
+	_verifier(lire.call("essai") == [9.0, 70], "fiche réservée : ses différences valent sur la carte citée")
+	_verifier(str(Catalogue.lister_erreurs()).contains("pnjs.faute_de_frappe"), "une fiche inconnue est signalée")
+	_verifier(lire.call("essai+fille") == [commune[0], 7], "une carte qui en hérite : la fiche commune, et ses propres différences")
+	_ecrire_json(copie + "systemes_reserves.json", {"pnjs.infernal": ["essai", "fille"]})
+	_verifier(lire.call("essai+fille") == [9.0, 7], "citée à son tour, elle en hérite")
+	DirAccess.remove_absolute(copie + "fille/pnjs.json")
+	DirAccess.remove_absolute(copie + "fille/")
 
 
 # Cochés dans F1 sur la carte d'essai, ils y casseraient la barre de sorts et les vagues.
@@ -235,7 +281,7 @@ func _controler_ceux_de_jeanzantest() -> void:
 	Catalogue.forcer_systeme("styles", true)
 
 
-func _ecrire_json(chemin: String, contenu: Dictionary) -> void:
+func _ecrire_json(chemin: String, contenu: Variant) -> void:
 	DirAccess.make_dir_recursive_absolute(chemin.get_base_dir())
 	var fichier := FileAccess.open(chemin, FileAccess.WRITE)
 	fichier.store_string(JSON.stringify(contenu))

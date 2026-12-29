@@ -558,6 +558,10 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
   `"elephant_guerre"`. Essayé par `test_geants_par_nom.gd`.
 - L'infernal se règle dans sa fiche (`pnjs.json`, clé `infernal`) : sa zone, son coup,
   son recul, sa chaleur. Son modèle sort de `outils/fabriquer_infernal.py`.
+- Sa vitesse et sa vie de la carte d'essai (`essai/pnjs.json`) y restent, comme celles du
+  chevalier mort et du golem d'os : `"pnjs.infernal": ["essai"]` dans
+  `systemes_reserves.json`. Une carte qui reprend ses réglages, comme Jeanzantest, lit la
+  fiche commune ; pour la changer chez elle, une ligne dans son propre `pnjs.json`.
 
 ## L'éléphant de guerre (`elephant.gd`)
 
