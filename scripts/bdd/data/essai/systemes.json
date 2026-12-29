@@ -110,6 +110,8 @@
 	"lieu_sorcier": true,
 	"geants_vague": true,
 	"elephant_sauvage": true,
+	"elephant_chemin_commun": true,
+	"elephant_demolit": true,
 	"rochers_roulants": true,
 	"plongeon": true,
 	"loup_compagnon": true,
