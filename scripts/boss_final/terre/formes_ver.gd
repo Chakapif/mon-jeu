@@ -155,7 +155,7 @@ static func griffe(longueur: float, hauteur: float) -> Node3D:
 		return 1.0 + 0.16 * sin(z * 2.3 + 2.0 * sin(a)) + 0.07 * sin(z * 6.1 + a * 3.0)
 	var lame := func(part: float, a: float) -> Vector3:
 		var z := part * longueur
-		var gros := rayon * lerpf(0.4, 1.05, sqrt(part)) * smoothstep(0.0, 0.05, part + 0.004) * bosses.call(z, a)
+		var gros: float = rayon * lerpf(0.4, 1.05, sqrt(part)) * smoothstep(0.0, 0.05, part + 0.004) * bosses.call(z, a)
 		# Une arête vive dessus, le flanc plat : une lame, pas un tuyau.
 		return Vector3(cos(a) * gros * 0.75, rayon + sin(a) * gros * (1.15 if sin(a) > 0.0 else 0.95), z)
 	racine.add_child(maille(_tube(lame, 48, 12), os))
