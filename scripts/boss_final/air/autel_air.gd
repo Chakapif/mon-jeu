@@ -5,18 +5,21 @@ extends Area3D
 ## Éteint pendant le combat. Allumé, on le touche en venant contre lui ou en
 ## cliquant dessus (clics brefs de dialogue.gd, comme les arbres). Il donne la
 ## bulle : on la voit gonfler autour du joueur.
+## La pierre et la flamme sont celles de l'autel commun (ossature/autel.gd).
 
 signal touche(joueur: Node3D)
 
-const Courant := preload("res://scripts/boss_final/air/courant_air.gd")
-const PIERRE := Color(0.7, 0.7, 0.76)
+const Autel := preload("res://scripts/boss_final/ossature/autel.gd")
+const Bruit := preload("res://scripts/boss_final/monde/bruit_de_monde.gd")
+const FLAMME := preload("res://scripts/boss_final/monde/feu_follet.gdshader")
+const BULLE := preload("res://scripts/boss_final/monde/bulle.gdshader")
 const LUEUR := Color(0.6, 0.95, 1.0)
 
 var fiche: Dictionary   # « autel » d'air.json
 var allume := false
 
-var _boule: MeshInstance3D
-var _matiere_boule: StandardMaterial3D
+var _pierre: ShaderMaterial
+var _flamme: MeshInstance3D
 var _colonne: MeshInstance3D
 
 
@@ -44,8 +47,8 @@ func _ready() -> void:
 ## Le miniboss est vaincu : l'esprit est libre.
 func allumer() -> void:
 	allume = true
-	_matiere_boule.emission_energy_multiplier = 3.0
-	_matiere_boule.albedo_color = LUEUR
+	_pierre.set_shader_parameter("gravure", Vector3(LUEUR.r, LUEUR.g, LUEUR.b) * 2.0)
+	_flamme.visible = true
 	_colonne.visible = true
 	for corps in get_overlapping_bodies():
 		_sur_contact(corps)
@@ -57,6 +60,7 @@ func toucher(joueur: Node3D) -> bool:
 		return false
 	allume = false
 	_colonne.visible = false
+	_flamme.visible = false
 	_gonfler_la_bulle(joueur)
 	touche.emit(joueur)
 	return true
@@ -83,44 +87,27 @@ func _sur_clic(point: Vector2) -> void:
 # --- Ce qu'on voit --------------------------------------------------------------
 
 func _batir() -> void:
-	var pierre := StandardMaterial3D.new()
-	pierre.albedo_color = PIERRE
-	for etage: Array in [[1.3, 0.3, 0.15], [0.55, 1.0, 0.8], [0.8, 0.2, 1.4]]:
-		var forme := CylinderMesh.new()
-		forme.bottom_radius = etage[0]
-		forme.top_radius = etage[0] * 0.9
-		forme.height = etage[1]
-		forme.radial_segments = 10
-		forme.material = pierre
-		var bloc := MeshInstance3D.new()
-		bloc.mesh = forme
-		bloc.position.y = etage[2]
-		add_child(bloc)
-	_matiere_boule = StandardMaterial3D.new()
-	_matiere_boule.albedo_color = Color(0.3, 0.36, 0.4)
-	_matiere_boule.emission_enabled = true
-	_matiere_boule.emission = LUEUR
-	_matiere_boule.emission_energy_multiplier = 0.1
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.4
-	sphere.height = 0.8
-	sphere.material = _matiere_boule
-	_boule = MeshInstance3D.new()
-	_boule.mesh = sphere
-	_boule.position.y = 2.0
-	add_child(_boule)
-	var souffle := CylinderMesh.new()
-	souffle.cap_top = false
-	souffle.cap_bottom = false
-	souffle.bottom_radius = 0.6
-	souffle.top_radius = 1.6
-	souffle.height = 14.0
-	souffle.material = Courant.matiere_de_vent(0.9, 2.0)
-	_colonne = MeshInstance3D.new()
-	_colonne.mesh = souffle
-	_colonne.position.y = 9.0
+	_pierre = Autel.vieille_pierre()
+	_pierre.set_shader_parameter("teinte", Vector3(1.0, 1.0, 1.04))
+	var bloc := MeshInstance3D.new()
+	bloc.mesh = Autel.forme("AutelAir")
+	bloc.material_override = _pierre
+	add_child(bloc)
+	var voile := QuadMesh.new()
+	voile.size = Vector2(1.4, 2.0)
+	var matiere := ShaderMaterial.new()
+	matiere.shader = FLAMME
+	matiere.set_shader_parameter("bruit", Bruit.creer())
+	matiere.set_shader_parameter("couleur", LUEUR)
+	voile.material = matiere
+	_flamme = MeshInstance3D.new()
+	_flamme.mesh = voile
+	_flamme.position.y = 2.4
+	_flamme.visible = false
+	_flamme.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_flamme)
+	_colonne = Autel.dresser_une_colonne(self, 0.5, 1.7, 14.0, 1.5, Color(LUEUR.lerp(Color.WHITE, 0.5), 0.7))
 	_colonne.visible = false
-	add_child(_colonne)
 
 
 # Seulement pour l'œil : porter la bulle ensuite est au combat final.
@@ -128,10 +115,10 @@ func _gonfler_la_bulle(joueur: Node3D) -> void:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.3
 	sphere.height = 2.6
-	var peau := StandardMaterial3D.new()
-	peau.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	peau.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	peau.albedo_color = Color(LUEUR, 0.3)
+	var peau := ShaderMaterial.new()
+	peau.shader = BULLE
+	peau.set_shader_parameter("bruit", Bruit.creer())
+	peau.set_shader_parameter("couleur", LUEUR)
 	sphere.material = peau
 	var bulle := MeshInstance3D.new()
 	bulle.mesh = sphere
@@ -141,5 +128,5 @@ func _gonfler_la_bulle(joueur: Node3D) -> void:
 	var gonfle := bulle.create_tween()
 	gonfle.tween_property(bulle, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	gonfle.tween_interval(1.2)
-	gonfle.tween_property(peau, "albedo_color:a", 0.0, 0.6)
+	gonfle.tween_property(peau, "shader_parameter/presence", 0.0, 0.6)
 	gonfle.tween_callback(bulle.queue_free)
