@@ -35,6 +35,8 @@ var elements: Array = []
 ## Ceux qui se posent sans moteur physique, et leur poids (un héros pèse 1) : [[corps, poids], ...].
 ## Les îlots les portent et s'enfoncent sous eux.
 var lourds: Array = []
+## Ce qu'un grand corps garde de sol en plus autour de lui, en m : donné par le Sorcier.
+var marge_du_corps := 0.0
 ## dalle -> {élément -> le pied de son arche, dans le repère de la dalle} (arches.gd).
 var lieux := {}
 ## La chute après une bascule.
@@ -324,6 +326,12 @@ func tient(point: Vector3, rayon: float) -> bool:
 	return true
 
 
+# Un bord irrégulier peut mordre sur le cercle du corps sans toucher le plus grand, celui de sa
+# marge : les deux doivent tenir, sinon il ne tiendrait pas à la place qu'on lui a trouvée.
+func _tient_avec_sa_marge(point: Vector3, rayon: float) -> bool:
+	return tient(point, rayon) and tient(point, maxf(rayon - marge_du_corps, 0.0))
+
+
 ## La place la plus proche de [param but] où un corps de ce rayon tient tout entier, à
 ## [param ecart] m au moins de chaque joueur. INF : aucune. [param chez] : seulement sur le
 ## morceau de sol de ce point, là où l'on va de lui sans sauter. [param fixe] : pas sur un îlot.
@@ -336,7 +344,7 @@ func place_du_corps(but: Vector3, rayon: float, ecart := 0.0, chez := Vector3.IN
 	if chez != Vector3.INF:
 		var depart: Variant = _la_plus_proche(cases, chez)
 		cases = _ilot_de(depart).keys() if depart != null else []
-	elif loin_d_eux.call(but) and tient(but, rayon) and not (fixe and porteur(but) != bas):
+	elif loin_d_eux.call(but) and _tient_avec_sa_marge(but, rayon) and not (fixe and porteur(but) != bas):
 		return but
 	var rangees := PackedVector3Array()  # [sa distance, sa case], pour que sort() les range
 	var la_bas := monde.to_local(but)
@@ -345,7 +353,7 @@ func place_du_corps(but: Vector3, rayon: float, ecart := 0.0, chez := Vector3.IN
 	rangees.sort()
 	for rangee in rangees:
 		var point := _au_pas(Vector2i(roundi(rangee.y), roundi(rangee.z)))
-		if loin_d_eux.call(point) and tient(point, rayon) and not (fixe and porteur(point) != bas):
+		if loin_d_eux.call(point) and _tient_avec_sa_marge(point, rayon) and not (fixe and porteur(point) != bas):
 			return point
 	return Vector3.INF
 
