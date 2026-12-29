@@ -1066,7 +1066,7 @@ func _laisser_butin() -> void:
 	CorpsBoss.recompenser.call_deferred(self, personnage.obtenir_nom(), gains["argent"], tirage)
 	butin = Butin.du_boss(gains, tirage)
 	if butin.is_empty():
-		duree_cadavre = float(Catalogue.reglages_butin()["duree_cadavre_fouille"])
+		duree_cadavre = Metiers.corps_fouille_s()
 		return
 	duree_cadavre = CorpsBoss.duree(reglages["duree_cadavre"])
 	_marquer_butin(hauteur_visee * 0.6)
