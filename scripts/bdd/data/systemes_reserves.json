@@ -20,6 +20,7 @@
 	"meteorites": ["essai", "jeanzantest?"],
 	"chemins_ennemis": ["essai"],
 	"ennemis_dans_les_tours": ["essai"],
+	"ennemis_debout": ["essai"],
 	"elephants_guerre": ["essai", "jeanzantest?"],
 	"camera_dos_au_mur": ["essai"],
 	"etourdi_sans_etoiles": ["essai"],

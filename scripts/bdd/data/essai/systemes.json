@@ -41,6 +41,7 @@
 	"ennemis_agressifs": true,
 	"chemins_ennemis": true,
 	"ennemis_dans_les_tours": true,
+	"ennemis_debout": true,
 	"controles": true,
 	"coup_mortel_entier": true,
 	"curseur": true,

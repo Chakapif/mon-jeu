@@ -3,9 +3,10 @@ extends "res://scripts/test_pouvoirs.gd"
 ## test_ennemis_debout.gd — Debout sur place, un ennemi ne cherche plus ni murs ni pentes
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_ennemis_debout.gd
-## Le même combat est joué deux fois sur les trois cartes : par un témoin qui refait tout à
+## Sur la carte d'essai, le même combat est joué deux fois : par un témoin qui refait tout à
 ## chaque pas, comme avant, puis par un ennemi ordinaire (ennemi.gd, « _faire_son_pas »). Au
-## même pas, ils doivent être au même endroit et faire la même chose.
+## même pas, ils doivent être au même endroit et faire la même chose. Sur la carte de jeu et
+## sur Jeanzantest, le système est éteint : aucun pas n'est épargné.
 
 const DUREE := 420  # pas de physique
 
@@ -19,9 +20,11 @@ func _lancer() -> void:
 		print("\n=== %s ===" % Cartes.CARTES[carte]["nom"])
 		await _ouvrir_la_carte(carte)
 		for id: String in ["squelette_guerrier", "squelette_arbaletrier"]:
-			var avant := await _jouer_le_combat(id, true)
 			var apres := await _jouer_le_combat(id, false)
-			_comparer(id, avant, apres)
+			if carte == "essai":
+				_comparer(id, await _jouer_le_combat(id, true), apres)
+			else:
+				_verifier(apres[1] == 0, "%s : rien ne change, aucun pas épargné (%d)" % [id, apres[1]])
 		await _le_sol_disparait()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
@@ -58,6 +61,10 @@ func _un_ennemi(id: String, ou: Vector3) -> CharacterBody3D:
 	ennemi.set_meta("poste_bulle", true)
 	ennemi.position = ou
 	current_scene.add_child(ennemi)
+	# Un squelette vif tire au sort l'heure de son premier bond : ici, la même pour les deux.
+	if ennemi._vif != null:
+		for attente: String in ["_attente_bond", "_attente_esquive", "_attente_pas"]:
+			ennemi._vif.set(attente, 1.0)
 	return ennemi
 
 
@@ -71,6 +78,7 @@ func _jouer_le_combat(id: String, temoin: bool) -> Array:
 	_temoin = ennemi if temoin else null
 	var suite := []
 	var epargnes := 0
+	var dernier := -1
 	for n in DUREE:
 		if n >= 150 and n < 190:
 			_joueur.global_position += Vector3(0.12, 0.0, 0.0)
@@ -82,7 +90,8 @@ func _jouer_le_combat(id: String, temoin: bool) -> Array:
 			ennemi.global_position += Vector3.UP * 0.7
 		await physics_frame
 		suite.append([ennemi.global_position, ennemi.etat, ennemi.is_on_floor()])
-		epargnes += int(ennemi._pas_sautes > 0)
+		epargnes += int(ennemi._dernier_pas == dernier)
+		dernier = ennemi._dernier_pas
 	ennemi.free()
 	return [suite, epargnes]
 
@@ -110,9 +119,12 @@ func _le_sol_disparait() -> void:
 	current_scene.add_child(plancher)
 	plancher.global_position = ici + Vector3.DOWN * 0.3
 	var ennemi := _un_ennemi("squelette_guerrier", ici)
+	if ennemi._vif != null:  # il reste sur place : ni bond ni pas de côté
+		ennemi._vif.free()
+		ennemi._vif = null
 	await _pas(90)
 	var haut := ennemi.global_position.y
-	_verifier(ennemi.is_on_floor() and ennemi._pas_sautes + int(ennemi._debout_ici != Vector3.INF) > 0, "debout sur un plancher")
+	_verifier(ennemi.is_on_floor() and ennemi._debout_ici != Vector3.INF, "debout sur un plancher")
 	plancher.free()
 	await _pas(ennemi.PAS_SANS_BOUGER + 6)
 	_verifier(ennemi.global_position.y < haut - 0.01, "le plancher retiré, il tombe en %d pas" % (ennemi.PAS_SANS_BOUGER + 6))
