@@ -295,7 +295,7 @@ func _surveiller_la_distance(delta: float) -> void:
 	var fiche: Dictionary = reglages["traque"]
 	var avant := traque()
 	var loin: bool = cethiel.distance_bord(joueur.global_position) > float(fiche["loin_m"])
-	_au_loin = clampf(_au_loin + (delta if loin else -2.0 * delta), 0.0, float(fiche["apres_s"]) + 2.0)
+	_au_loin = clampf(_au_loin + (delta if loin else -2.0 * delta), 0.0, float(fiche["apres_s"]) + 2.0 * float(fiche["oubli_s"]))
 	if traque() and not avant:
 		noter("le joueur reste loin : les deux dragons le prennent pour cible")
 

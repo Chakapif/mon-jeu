@@ -43,8 +43,8 @@
 	"_choix": "Comment Cethiel choisit : distance au bord de son corps et place du joueur. « poche_part » : en dessous, le joueur est dans une petite poche. Un joueur qui reste collé à elle : après « percee_apres » attaques au contact, elle charge à travers le terrain (« percee_min_m » à « percee_max_m »), de préférence sur lui et dans un feu, qu'elle perce. Il faut la suivre. 0 : jamais.",
 	"choix": { "contact_m": 3.0, "loin_m": 13.0, "poche_part": 0.3, "part_du_souffle": 0.85, "percee_apres": 2, "percee_min_m": 14.0, "percee_max_m": 26.0 },
 
-	"_traque": "Celui qui reste à plus de « loin_m » mètres de Cethiel pendant « apres_s » secondes devient la cible des deux ; se rapprocher l'efface deux fois plus vite. Le mur se pose derrière lui, le piqué vise où il sera dans « pique_avance_s », et la charge va jusqu'à traverser le feu derrière lui, s'il est à moins de « traverse_m » : sa roche s'ouvre. Mêmes annonces, mêmes sorties.",
-	"traque": { "loin_m": 8.0, "apres_s": 6.0, "pique_avance_s": 0.8, "traverse_m": 18.0 },
+	"_traque": "Celui qui reste à plus de « loin_m » mètres de Cethiel pendant « apres_s » secondes devient la cible des deux, jusqu'à ce qu'il se rapproche au moins « oubli_s » secondes. Le mur se pose derrière lui, le piqué vise où il sera dans « pique_avance_s », et la charge va jusqu'à traverser le feu derrière lui, s'il est à moins de « traverse_m » : sa roche s'ouvre. Mêmes annonces, mêmes sorties.",
+	"traque": { "loin_m": 8.0, "apres_s": 4.0, "oubli_s": 2.0, "pique_avance_s": 0.8, "traverse_m": 18.0 },
 
 	"_ensemble": "Leurs coups à deux. Secondes entre le coup de l'un et celui de l'autre. « apres_pique_s » laisse à qui a esquivé le piqué le temps d'esquiver aussi Cethiel. Un coup à deux ne part que si le joueur peut encore sortir des deux zones : « reaction_s », puis en courant.",
 	"ensemble": {
