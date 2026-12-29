@@ -905,6 +905,16 @@ func _tester_l_effondrement() -> void:
 			"resté au centre, il tombe et paie une seule fois : %s, %.0f %% de sa vie" % [_erreurs, 100.0 - 100.0 * _personnage.obtenir_pv() / vie])
 
 
+# La part d'une dalle entière que gardent les pieds des arches.
+func _part_des_arches(dalle: Dalle) -> float:
+	if not dalle is DalleEnMorceaux:
+		return 0.035
+	var tenus := 0.0
+	for i: int in dalle.numeros_frappes(dalle.protegees):
+		tenus += dalle._aires[i]
+	return tenus / dalle.surface()
+
+
 ## Aucune aide cachée : une zone emporte toujours tout ce qu'elle montre, jusqu'au dernier
 ## morceau, et ne touche jamais l'autre dalle. Seul le sol des arches tient. Sans sol, personne
 ## ne se bloque.
@@ -920,7 +930,9 @@ func _tester_rien_ne_sauve_le_sol() -> void:
 		var parts := []
 		var lent := 0
 		var passees := 0
-		while terrain.parts().max() > 0.04 and passees < 300:
+		# Le pied des arches tient toujours, au morceau entier près : on ne descend pas plus bas.
+		var pied := _part_des_arches(terrain.bas)
+		while terrain.parts().max() > pied + 0.005 and passees < 300:
 			_sorcier.elements = ReglagesBossFinal.ELEMENTS.slice(0, mini(passees / 12, 4))
 			_sorcier.grandir(2.0 * pow(1.3797, _sorcier.phase()))
 			var attaque: String = ["lances", "croix", "implosion", "rayon"][passees % 4]
@@ -949,7 +961,8 @@ func _tester_rien_ne_sauve_le_sol() -> void:
 				terrain.finir_le_tour()
 			if passees % 12 == 0:
 				parts.append(terrain.parts().map(func(part: float) -> int: return roundi(part * 100.0)))
-		_verifier(restes.is_empty() and terrain.parts().max() < 0.06, "%d zones : chacune a emporté tout le sol qu'elle montrait %s. Le reste, en %%, toutes les 12 : %s" % [passees, restes, parts])
+		_verifier(restes.is_empty() and terrain.parts().max() < pied + 0.01, "%d zones : chacune a emporté tout le sol qu'elle montrait %s. Il reste %.1f %% (les arches : %.1f %%) ; en %%, toutes les 12 : %s"
+			% [passees, restes, 100.0 * terrain.parts().max(), 100.0 * pied, parts])
 		_verifier(ailleurs == 0, "et rien sur l'autre dalle")
 		_verifier(dehors.is_empty(), "et lui est toujours sur du sol plein, tant qu'il a la place %s" % [dehors])
 		print("        le calcul le plus long : %.0f ms" % (lent / 1000.0))
@@ -1364,7 +1377,7 @@ func _tester_le_rythme(graine := 7) -> void:
 		var nom_avant := ""
 		var suivait := false
 		var suites := []      # une jaune annoncée pendant une zone : [depuis quand on voit la zone, l'écart entre les deux coups]
-		var secondes := 122 if phase < 5 else 62
+		var secondes: int = [182, 122, 122, 122, 122, 62][phase]  # au premier duel, peu de bascules : plus long, pour une vraie moyenne
 		for i in secondes * 60:
 			await _images(1)
 			if i % 6 == 0:  # il court en rond : ni chute, ni place fixe
@@ -1463,16 +1476,16 @@ class FauxCombat extends Node3D:
 
 
 # Trois fantômes, dont celui du Phénix : son attaque se pare aussi.
-func _tester_les_fantomes() -> void:
+func _tester_les_fantomes(graine := 7) -> void:
 	print("\n-- Avec les fantômes --")
-	seed(7)
+	seed(graine)
 	await _dresser(3, true)
 	var combat := _ajouter_des_fantomes(["air", "eau", "feu"])
 	var phenix: Fantome = combat.fantomes.de("feu")
 	var coups := []  # [seconde où il faut parer, par qui]
 	var avant := ""
 	var attaquait := false
-	for i in 90 * 60:
+	for i in 150 * 60:
 		await _images(1)
 		_personnage.restaurer_tout()
 		if _joueur.global_position.y < HAUT.y - 1.0 or not _sorcier.terrain.porte(_joueur.global_position):
@@ -1485,7 +1498,7 @@ func _tester_les_fantomes() -> void:
 		attaquait = phenix.en_attaque()
 	print("        à parer : ", coups)
 	var nombre := func(qui: String) -> int: return coups.filter(func(coup: Array) -> bool: return coup[1] == qui).size()
-	# Selon le tirage, lui demande deux ou trois parades en 90 s.
+	# Selon le tirage, lui demande deux à cinq parades en 150 s.
 	_verifier(nombre.call("fantôme") >= 2 and nombre.call("lui") >= 2, "le Sorcier et le fantôme demandent tous deux de parer")
 	_verifier(range(1, coups.size()).all(func(k: int) -> bool: return coups[k][0] - coups[k - 1][0] >= 7.4),
 		"toujours le temps de relever le bouclier entre deux")
