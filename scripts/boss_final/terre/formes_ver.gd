@@ -83,15 +83,10 @@ static func ruine(chemin: String) -> Node3D:
 	return _modele(chemin, Vector3.ONE)
 
 
-## La queue : une pointe qui balaie.
+## La queue : une pointe qui balaie, d'une seule peau.
 static func queue(rayon: float, longueur: float) -> Node3D:
 	var racine := Node3D.new()
-	var nombre := 6
-	for i in nombre:
-		var part := 1.0 - float(i) / nombre
-		var morceau := anneau(rayon * part, longueur / nombre)
-		morceau.position.z = (i + 0.5) * longueur / nombre
-		racine.add_child(morceau)
+	racine.add_child(maille(Chairs.queue(rayon, longueur), Chairs.matiere("ecailles")))
 	return racine
 
 
