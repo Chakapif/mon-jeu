@@ -5,6 +5,7 @@
 	"ou": "Partout sur la carte d'essai.",
 	"lieu": null,
 	"comment": "Viser un squelette (clic droit), puis touche 5 (boule de feu) ou 6 (foudre) sans bouger. Les mages ennemis lancent un feu vert et une foudre violette. F1 remet les anciens effets.",
+	"trace": "\\[effets\\] (boule de feu \\(joueur\\) : nouvelle explosion|foudre : nouvel éclair)",
 	"reglages": [
 		{
 			"nom": "Couleurs, tailles et durées des effets",
