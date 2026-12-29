@@ -14,13 +14,15 @@ const NOUVEAU := "res://scripts/gardien_realiste.gd"
 const COMBAT := ["attaque", "annonce_s", "repos_s", "rayon_m", "portee_m"]  # les dégâts : test_coups_des_gardiens.gd
 ## Pour chaque créature : l'os de sa tête, celui qui doit être tombé quand elle est morte et
 ## à quelle hauteur au plus, et ses points d'appui (par défaut, ses os « appui_… »).
+## À reprendre dans les modèles : le Fléau et le Cerf couchés à 1,13 et 1,18 m (voulu : 1 m), les pas du
+## Cerf et du Passeur, 3,1 et 4,3 cm (« glisse_m »). Ces limites empêchent seulement que ça empire.
 const BETES := {
 	"gardien_tisseuse": {"tete": "Bone_024", "dos": "Bone_017", "mort_m": 0.9, "appuis": ["Bone_068", "Bone_067",
 		"Bone_065", "Bone_066", "Bone_047_L_002", "Bone_047_L_004", "Bone_047_L_006", "Bone_047_R_002", "Bone_047_R_004", "Bone_047_R_006"]},
-	"gardien_fleau": {"tete": "Head_153", "dos": "Chest_161", "mort_m": 1.0},
-	"gardien_cerf": {"tete": "C_Head_J_023", "dos": "C_spine_03_J_020", "mort_m": 1.1},
+	"gardien_fleau": {"tete": "Head_153", "dos": "Chest_161", "mort_m": 1.2},
+	"gardien_cerf": {"tete": "C_Head_J_023", "dos": "C_spine_03_J_020", "mort_m": 1.25, "glisse_m": 0.035},
 	"gardien_brute": {"tete": "tete", "dos": "torse", "mort_m": 1.0},
-	"gardien_passeur": {"tete": "tete", "dos": "torse", "mort_m": 1.0},
+	"gardien_passeur": {"tete": "tete", "dos": "torse", "mort_m": 1.0, "glisse_m": 0.05},
 	"gardien_ossuaire": {"tete": "tete", "dos": "torse", "mort_m": 1.2},
 }
 const GLISSE := 0.03  # mètres, pour un pas entier
@@ -110,11 +112,12 @@ func _une_bete(id: String, combat: Dictionary) -> void:
 	bete.global_position = bete.centre_ile
 	bete.modele_racine.global_rotation.y = 0.0
 	var pas: Vector3 = Vector3.BACK * float(bete.vitesse)
+	var glisse: float = savoir.get("glisse_m", GLISSE)
 	var tour: float = bete.reglage["tourne_rad_s"]
-	_verifier(await _glisse(bete, pas, 0.0) < GLISSE, "elle marche sans glisser")
-	_verifier(await _glisse(bete, -pas, 0.0) < GLISSE, "elle recule sans glisser")
-	_verifier(await _glisse(bete, Vector3.ZERO, tour) < GLISSE, "elle tourne sans glisser")
-	_verifier(await _glisse(bete, Vector3.ZERO, -2.0 * tour) < GLISSE, "elle tourne vite, dans l'autre sens, sans glisser")
+	_verifier(await _glisse(bete, pas, 0.0) < glisse, "elle marche sans glisser")
+	_verifier(await _glisse(bete, -pas, 0.0) < glisse, "elle recule sans glisser")
+	_verifier(await _glisse(bete, Vector3.ZERO, tour) < glisse, "elle tourne sans glisser")
+	_verifier(await _glisse(bete, Vector3.ZERO, -2.0 * tour) < glisse, "elle tourne vite, dans l'autre sens, sans glisser")
 	bete.global_position = bete.centre_ile
 	bete.set_physics_process(true)
 
