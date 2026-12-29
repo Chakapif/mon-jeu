@@ -90,11 +90,17 @@ func _sur_clic(point: Vector2) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if not ouvert or camera == null or camera.is_position_behind(global_position):
 		return
-	var milieu := global_position + Vector3.UP * 1.2
-	var proche := Geometry3D.get_closest_point_to_segment(milieu, camera.project_ray_origin(point),
-		camera.project_ray_origin(point) + camera.project_ray_normal(point) * 100.0)
-	if proche.distance_to(milieu) <= float(_reglages["rayon_clic"]):
+	var ecart := _ecart_au_clic(camera, point)
+	# Entre deux autels ouverts, le clic prend celui qu'il montre.
+	if ecart <= float(_reglages["rayon_clic"]) and get_tree().get_nodes_in_group(GROUPE).all(func(autre: Node3D) -> bool:
+			return not autre.ouvert or autre._ecart_au_clic(camera, point) >= ecart):
 		toucher(get_tree().get_first_node_in_group("joueur"))
+
+
+func _ecart_au_clic(camera: Camera3D, point: Vector2) -> float:
+	var milieu := global_position + Vector3.UP * 1.2
+	var depart := camera.project_ray_origin(point)
+	return milieu.distance_to(Geometry3D.get_closest_point_to_segment(milieu, depart, depart + camera.project_ray_normal(point) * 100.0))
 
 
 func _shortcut_input(evenement: InputEvent) -> void:

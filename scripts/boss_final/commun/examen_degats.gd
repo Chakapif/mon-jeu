@@ -30,7 +30,7 @@ const VieSelonNiveau := preload("res://scripts/vie_selon_niveau.gd")
 const Butin := preload("res://scripts/butin.gd")
 const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Caracteristiques := preload("res://scripts/caracteristiques.gd")
-const FISSURES := preload("res://scripts/boss_final/commun/fissures.gdshader")
+const Fissures := preload("res://scripts/boss_final/commun/fissures.gd")
 
 var cible: Node3D
 var seuil := 1.0
@@ -39,7 +39,7 @@ var restant := 0.0
 
 var _ouvert := false
 var _pv := 0
-var _habits := {}  # maille -> ce qu'elle portait par-dessus
+var _fissures := Fissures.new()
 
 
 func ouvrir(la_cible: Node3D, duree_s: float, adversaire := ReglagesBossFinal.MINIBOSS) -> void:
@@ -194,10 +194,7 @@ func _exit_tree() -> void:
 
 func _fermer_les_yeux() -> void:
 	_ouvert = false
-	for maille in _habits:
-		if is_instance_valid(maille):
-			maille.material_overlay = _habits[maille]
-	_habits.clear()
+	_fissures.retirer()
 	if not is_instance_valid(cible):
 		return
 	if cible.has_signal("blesse"):
@@ -210,24 +207,9 @@ func _fermer_les_yeux() -> void:
 # --- Les fissures ---------------------------------------------------------------
 
 func _fissurer() -> void:
-	var fiche: Dictionary = _reglages()["fissures"]
-	var corps: Node = cible.get("apparence") if cible.get("apparence") is Node else cible
-	for maille: MeshInstance3D in corps.find_children("*", "MeshInstance3D", true, false):
-		if maille.mesh == null:
-			continue
-		var matiere := ShaderMaterial.new()
-		matiere.shader = FISSURES
-		matiere.set_shader_parameter("couleur", Color(fiche["couleur"]))
-		matiere.set_shader_parameter("force", fiche["force"])
-		# Autant de morceaux sur un petit corps que sur un géant.
-		matiere.set_shader_parameter("densite",
-			float(fiche["par_corps"]) / maxf(maille.mesh.get_aabb().get_longest_axis_size(), 0.001))
-		matiere.set_shader_parameter("avance", 0.0)
-		_habits[maille] = maille.material_overlay
-		maille.material_overlay = matiere
+	_fissures.poser(cible.get("apparence") if cible.get("apparence") is Node else cible,
+		Color(_reglages()["fissures"]["couleur"]))
 
 
 func _montrer() -> void:
-	for maille in _habits:
-		if is_instance_valid(maille):
-			(maille.material_overlay as ShaderMaterial).set_shader_parameter("avance", avance())
+	_fissures.montrer(avance())

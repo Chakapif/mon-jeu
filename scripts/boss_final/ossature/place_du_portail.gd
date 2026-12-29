@@ -1,4 +1,5 @@
 extends RefCounted
+const Calques := preload("res://scripts/calques.gd")
 ## place_du_portail.gd — Où poser le portail noir au sommet de l'île la plus haute :
 ## à côté du tremplin, à plus de 7 m, loin du bord, sans arbre ni pont dessus.
 
@@ -28,6 +29,56 @@ static func trouver(iles: Node3D) -> Transform3D:
 	var vers := milieu - meilleure
 	var base := Basis.looking_at(vers) if vers.length() > 0.5 else Basis.IDENTITY
 	return iles.global_transform * Transform3D(base, meilleure)
+
+
+## La place du coffre du Néant : quelques pas devant le [param portail], de face si rien
+## n'y pousse, tournée vers lui.
+static func du_coffre(iles: Node3D, portail: Transform3D) -> Transform3D:
+	var fiche: Dictionary = ReglagesBossFinal.lire("ossature")["recompense"]
+	var ici := iles.global_transform.affine_inverse() * portail
+	var sommet: int = iles.positions.size() - 1
+	var meilleure := ici
+	var note_meilleure := -INF
+	for degres: float in [0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0]:
+		var place := ici * Transform3D(Basis(Vector3.UP, deg_to_rad(degres)), Vector3.ZERO) \
+			.translated_local(Vector3.FORWARD * float(fiche["du_portail_m"]))
+		var note := minf(_degagement(iles, sommet, place.origin), float(fiche["rayon"])) - absf(degres) / 100.0
+		if note > note_meilleure:
+			note_meilleure = note
+			meilleure = place
+	return iles.global_transform * meilleure
+
+
+## Où arrive celui qui a gagné : debout devant le [param coffre], tourné vers lui.
+static func face_au_coffre(coffre: Node3D) -> Transform3D:
+	var loin := float(ReglagesBossFinal.lire("ossature")["recompense"]["du_joueur_m"])
+	var la := coffre.global_transform.translated_local(Vector3.BACK * loin)
+	var sol := _touche(coffre.get_world_3d().direct_space_state, la.origin + Vector3.UP * 2.0, la.origin + Vector3.DOWN * 4.0)
+	if not sol.is_empty():
+		la.origin = sol["position"]
+	return la.translated(Vector3.UP * 0.1)
+
+
+## Une place libre à quelques pas de [param joueur], devant lui si possible, au sol.
+static func devant(joueur: CharacterBody3D) -> Transform3D:
+	var loin := float(ReglagesBossFinal.lire("ossature")["recompense"]["du_joueur_m"])
+	var monde := joueur.get_world_3d().direct_space_state
+	var ici := joueur.global_position
+	var face := Vector3(sin(joueur.cap), 0.0, cos(joueur.cap))
+	for degres: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0]:
+		var vers := face.rotated(Vector3.UP, deg_to_rad(degres))
+		var haut := ici + Vector3.UP * 1.2
+		var bout := haut + vers * loin
+		if not _touche(monde, haut, bout + vers * 1.5).is_empty():
+			continue
+		var sol := _touche(monde, bout, bout + Vector3.DOWN * 4.0)
+		if not sol.is_empty():
+			return Transform3D(Basis.looking_at(vers), sol["position"])
+	return Transform3D(Basis.looking_at(face), ici + face * loin)
+
+
+static func _touche(monde: PhysicsDirectSpaceState3D, de: Vector3, a: Vector3) -> Dictionary:
+	return monde.intersect_ray(PhysicsRayQueryParameters3D.create(de, a, Calques.DECOR))
 
 
 # Distance à ce qui pousse là ou au passage le plus proche.

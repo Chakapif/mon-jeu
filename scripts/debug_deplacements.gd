@@ -249,7 +249,7 @@ func _etat(ennemi: Node) -> String:
 	if "centre_ile" in ennemi:  # gardien.gd ne se sert pas de "etat"
 		return "attaque" if not ennemi.zones.is_empty() else "poursuite"
 	var etat := str(ennemi.Etat.find_key(ennemi.etat)).to_lower()
-	if etat == "attaque" and "phase" in ennemi:
+	if etat == "attaque" and ennemi.get("phase") is int:  # le Sorcier en fait une fonction
 		etat += ":" + str(ennemi.Phase.find_key(ennemi.phase)).to_lower()
 	return etat
 

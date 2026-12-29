@@ -31,22 +31,52 @@
 		"retour_s": 1.0,
 		"pose_s": 3.0,
 		"explosion_annonce_s": 1.0,
-		"fantome_cycle_s": 20.0,
-		"duel_s": 10.0,
-		"duel_repit_s": 3.0,
-		"depart_fantome_s": 1.2,
-		"_cercle": "À la fin, les fantômes se placent en cercle autour du Sorcier pour l'emporter. « cercle_m » : son rayon. « cercle_penche_deg » : le fond est plus haut, pour qu'aucun n'en cache un autre (0 : à plat).",
+		"fantome_cycle_s": 20.0
+	},
+	"fin": {
+		"_": "La mort du Sorcier, dans l'ordre (mort_du_sorcier.gd). « genoux_s » : il tombe à genoux, et la vue se tourne vers lui, plongée de « plongee_deg ». « arrivee_s » : d'un esprit au suivant ; chacun met « vol_s » à prendre sa place, et le Sorcier rapetisse jusqu'à « taille_m ». « rayons_s » : leurs cinq rayons le frappent, il se fend et gonfle. « eclat_s » : il explose, les dalles se brisent. Puis l'écran devient blanc (« blanchit_s »), le reste (« blanc_s »), et s'éclaircit (« eclaircit_s ») devant le portail, qui se brise en « portail_s ». En tout, une dizaine de secondes, sans temps mort.",
+		"genoux_s": 1.6,
+		"arrivee_s": 0.45,
+		"vol_s": 0.6,
+		"rayons_s": 3.6,
+		"eclat_s": 1.5,
+		"blanchit_s": 0.25,
+		"blanc_s": 0.35,
+		"eclaircit_s": 0.8,
+		"portail_s": 1.6,
+		"plongee_deg": -14.0,
+		"taille_m": 3.0,
+		"_cercle": "« cercle_m » : le rayon du cercle des esprits. « cercle_penche_deg » : le fond est plus haut, pour qu'aucun n'en cache un autre (0 : à plat).",
 		"cercle_m": 5.0,
 		"cercle_penche_deg": 55.0,
-		"emporte_s": 4.0
+		"_fissures": "Blanches : l'explosion qui tue, celle du dernier assaut perdu, est rouge.",
+		"fissures": { "couleur": "#fff6d8", "gonfle": 0.45 }
+	},
+	"assaut": {
+		"_": "Le dernier assaut : « duree_s » à garder le Sorcier à « garde_a » de sa vie. Il se soigne sans arrêt ; « soin » : part du seuil d'un examen de la même durée (80 % d'un joueur parfait, commun.json). Il explose et tue s'il remonte à « explose_a », ou si, à la fin, il a repris plus de « tenu_a » de cet écart. Sa barre, pleine, montre « explose_a ». Il gonfle de « gonfle » et se fend en « couleur ». « repit_s » : avant de recommencer, pour qui ne peut pas mourir.",
+		"duree_s": 10.0,
+		"garde_a": 0.01,
+		"explose_a": 0.05,
+		"tenu_a": 0.25,
+		"soin": 1.0,
+		"gonfle": 0.35,
+		"couleur": "#ff3b1f",
+		"repit_s": 3.0
 	},
 	"sorcier": {
-		"_": "« nom » : celui que voit le joueur, écrit seulement ici. « morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). La conception vise 120, soit 2 min par morceau.",
+		"_": "« nom » : celui que voit le joueur, écrit seulement ici. « morceau_s » : ce que dure un cinquième de sa vie pour un joueur moyen (vie_selon_niveau.gd). La conception vise 120, soit 2 min par morceau. « taille » : au premier duel ; elle est multipliée par « grandit » à chaque élément posé, soit 10 m au dernier assaut. Ses zones ne la suivent pas : « ampleur », dans sorcier.json.",
 		"nom": "Sauron",
-		"morceau_s": 120.0,
+		"morceau_s": 165.0,
 		"taille": 2.0,
-		"grandit": 1.5,
+		"grandit": 1.3797,
 		"grandit_en_s": 1.5,
+		"_gestes": "Les animations de son corps : ce que le code demande -> le nom dans le modèle. Changer de modèle : refaire cette liste, et _creer_apparence() dans sorcier_combat.gd. « genoux » : la chute de « a_terre », arrêtée à cette part.",
+		"gestes": {
+			"attente": "Idle_Attacking", "touche": "RecieveHit", "a_terre": "Death", "roule": "Roll",
+			"frappe": "Staff_Attack", "sort": "Spell1", "grand_sort": "Spell2",
+			"saut": "PickUp", "en_l_air": "Roll", "reception": "Idle_Attacking"
+		},
+		"genoux": 0.4,
 		"rayon_par_metre": 0.22,
 		"niveaux_donnes": 0
 	},
@@ -58,12 +88,13 @@
 		"jaune_rayon": 60.0
 	},
 	"dalle": {
-		"diametre": 50.0,
+		"_": "« diametre » : le double de « rayon_dalle_m » (terrain, sorcier.json). « secteur_rayon » : 4 m au-delà du bord.",
+		"diametre": 60.0,
 		"epaisseur": 2.0,
 		"chute": 18.0,
 		"retour_du_bord": 4.0,
 		"vent_s": 1.2,
-		"secteur_rayon": 29.0
+		"secteur_rayon": 34.0
 	},
 	"bonus": {
 		"_": "Le cadeau de chaque autel, tant que l'élément est posé dans le Néant. Toujours 20 %.",
@@ -97,9 +128,13 @@
 	},
 	"filet": 200.0,
 	"recompense": {
+		"_": "Le coffre du Néant (coffre_du_neant.gd) : au sommet de l'île la plus haute, « du_portail_m » mètres devant le portail noir. Le combat gagné, on apparaît « du_joueur_m » mètres devant lui. Après un essai, il ne donne rien ; et sans les îles, il est devant le joueur. Ouvert, ses armes en sortent en « sortie_s » et se posent en cercle, à « rayon » mètres.",
+		"du_portail_m": 6.5,
+		"du_joueur_m": 2.5,
+		"sortie_s": 0.7,
 		"armes": ["epee_neant", "hache_neant", "dague_neant", "baton_neant", "arc_neant", "arbalete_neant"],
 		"rarete": "legendaire",
-		"rayon": 6.0,
+		"rayon": 2.4,
 		"ombre_delai_s": 2.5,
 		"ombre_part": 0.5,
 		"ombre_visible_s": 0.45

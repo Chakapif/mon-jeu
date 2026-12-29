@@ -14,6 +14,8 @@ var joueurs: Array = []
 var actifs := false
 ## Vrai : jamais les vrais fantômes (tests). Voir combat_final.gd.
 var mannequins := false
+## (élément) -> bool : peut-il attaquer maintenant ? Sinon il attend. Vide : toujours.
+var permis := Callable()
 
 var _presents := {}  # élément -> Fantome, dans l'ordre d'arrivée
 var _attente := 0.0
@@ -66,6 +68,14 @@ func activer(oui: bool) -> void:
 			fantome.arreter()
 
 
+## Secondes avant que ce fantôme attaque de nouveau ; INF s'il n'est pas là.
+func avant_son_tour(element: String) -> float:
+	var ordre := elements()
+	if not actifs or not ordre.has(element):
+		return INF
+	return maxf(_attente, 0.0) + posmod(ordre.find(element) - _rang, ordre.size()) * intervalle()
+
+
 ## Secondes entre deux attaques, tous fantômes confondus.
 func intervalle() -> float:
 	return float(ReglagesBossFinal.lire("ossature")["combat"]["fantome_cycle_s"]) / maxi(_presents.size(), 1)
@@ -77,10 +87,14 @@ func _physics_process(delta: float) -> void:
 	_attente -= delta
 	if _attente > 0.0:
 		return
+	var ordre := elements()
+	var element: String = ordre[_rang % ordre.size()]
+	if permis.is_valid() and not permis.call(element):
+		_attente = 0.0
+		return
 	_attente += intervalle()
 	var vise := OutilsJoueur.plus_proche(joueurs, global_position)
 	if vise == null:
 		return
-	var ordre := elements()
-	_presents[ordre[_rang % ordre.size()]].attaquer(vise)
+	_presents[element].attaquer(vise)
 	_rang += 1
