@@ -27,6 +27,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Le château se casse et se répare | en préparation |
 | Ennemis qui trouvent leur chemin | jouable |
 | Chiffres de dégâts | pris dans le jeu |
+| Le dragon volant mort tombe par terre | jouable |
 | Cibler avec Tab | jouable |
 | Cible gardée à distance, dragon ciblable | jouable |
 | Ciel spatial | jouable |
@@ -493,6 +494,20 @@ Les dégâts vraiment faits s'écrivent au-dessus de l'ennemi : petits et blancs
 | Durée à l'écran (s) | 0.8 | 0.8 | `scripts/bdd/data/chiffres_degats.json` |
 | Coups additionnés s'ils se suivent à moins de (s) | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
 | Très gros coup, à partir de cette part de sa vie | 0.25 | 0.25 | `scripts/bdd/data/chiffres_degats.json` |
+
+## Le dragon volant mort tombe par terre
+
+**État** : jouable (suivi : [#131](https://github.com/Chakapif/mon-jeu/issues/131))
+
+Vaincu au-dessus d'une île, le dragon volant s'écartait vers le toit d'une tour et s'y écrasait. Il tombe maintenant sur le terrain dégagé le plus proche, là où on peut aller fouiller son corps à pied.
+
+- **Où** : Partout où le dragon volant peut mourir, surtout au-dessus des îles.
+- **Comment l'essayer** : /vague 10, puis le vaincre en vol au-dessus des îles : son corps finit au sol, jamais sur une île, une tour ou dans le lac.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « chute_au_sol » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Place cherchée au sol (m) | { "degage_m": [9.0, 6.0, 4.0], "denivele_m": 3.0, "pas_m": 4.0, "loin_max_m": 60.0, "ciel_m": 70.0, "a_pied_m": 3.0 } | { "degage_m": [9.0, 6.0, 4.0], "denivele_m": 3.0, "pas_m": 4.0, "loin_max_m": 60.0, "ciel_m": 70.0, "a_pied_m": 3.0 } | `scripts/bdd/data/dragon_combat.json` |
 
 ## Cibler avec Tab
 
