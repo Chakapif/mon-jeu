@@ -39,6 +39,9 @@ void fragment() {
 	ALPHA *= mix(1.0, smoothstep(5.0, 16.0, length(VERTEX)), agite);
 }"
 
+## Le nom de ses attaques au journal de combat. Une bascule n'en est pas une.
+const NOMS := {"balayage": "air/tentacule", "crispation": "air/tentacule", "etreinte": "air/etreinte"}
+
 signal touche(joueur: Node3D, coup: String)
 signal pare(joueur: Node3D)
 ## Les deux tentacules viennent de frapper les carrefours.
@@ -201,6 +204,8 @@ func _lancer(sorte: String, conduite: Node3D, rayon: float, point: Variant, form
 	coup.visuel.global_position = point.call() if point is Callable else point
 	coup.visuel.reset_physics_interpolation()
 	en_cours.append(coup)
+	if NOMS.has(sorte):  # au journal, sous le nom que lui donnera la punition
+		get_node("/root/Debug").noter_attaque(kraken, NOMS[sorte], coup.duree + 0.5)
 	return true
 
 
