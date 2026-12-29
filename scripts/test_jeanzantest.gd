@@ -91,6 +91,8 @@ func _lancer() -> void:
 	_verifier(_joueur.inventaire.possede("hache_bucheron"), "la hache de bûcheron est dans le sac")
 	_verifier(Catalogue.reglage("tremplin_donjon_hauteur_m") == 12.0, "le tremplin du donjon à sa hauteur d'avant")
 	_verifier(carte.has_node("Essais/Canon") and carte.has_node("Essais/Ambiance/Dome"), "le canon et le dôme sont là")
+	_verifier(carte.get_node("Essais/Canon").position.is_equal_approx(Vector3(68.69, 18.5, 11.36)),
+		"le canon est resté à sa place : ici, les ennemis ne montent pas à la tour")
 	_verifier(not carte.has_node("Essais/Rochers"), "pas les gros rochers de la carte d'essai")
 	_verifier(not "construire" in carte.get_node("Essais/PanneauF1").find_child("Touches", true, false).text,
 		"F1 ne parle pas de construire")
