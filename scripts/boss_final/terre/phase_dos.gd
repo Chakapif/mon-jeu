@@ -477,7 +477,7 @@ func _glisser(joueur: CharacterBody3D, delta: float) -> void:
 	if plateforme.punitions.protege(joueur):
 		return
 	var ecart := ecart_de(joueur.global_position)
-	var allure: float = 0.0 if a_la_tete else rodeo.glissade(ecart)  # même en l'air : sauter n'y change rien
+	var allure: float = 0.0 if a_la_tete else rodeo.glissade(joueur)  # même en l'air : sauter n'y change rien
 	if allure == 0.0 and joueur.is_on_floor() and not a_la_tete and _entree <= 0.0 \
 			and gestes().immobile_depuis(joueur) > float(reglages["immobile_s"]):
 		allure = float(reglages["immobile_allure"]) * (1.0 if ecart >= 0.0 else -1.0)

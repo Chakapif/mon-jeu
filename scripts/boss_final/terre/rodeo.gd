@@ -47,6 +47,7 @@ var _suite: Array = []       # celles qui viennent dans la foulée
 # Ce que son corps finit pendant que la ruade suivante s'annonce déjà.
 var _couche := 0.0           # secondes qu'il reste couché
 var _cote_couche := 1.0
+var _tiennent: Array = []     # ceux qui étaient du côté haut quand il s'est couché
 var _retire := INF           # secondes depuis que la queue s'est abattue
 var _cote_queue := 1.0
 var _depuis_la_queue := INF  # le dash doit être revenu
@@ -76,6 +77,7 @@ func arreter() -> void:
 	_suite.clear()
 	penche = 0.0
 	_couche = 0.0
+	_tiennent.clear()
 	_retire = INF
 	_depuis_la_queue = INF
 	_queue.visible = false
@@ -113,6 +115,7 @@ func avancer(delta: float, actif: bool) -> void:
 					"penche":
 						_couche = float(_reglages["penche"]["tombe_s"]) + float(_reglages["penche"]["tient_s"])
 						_cote_couche = cote
+						_tiennent = _dos.exposes().filter(func(j: Node3D) -> bool: return _en_haut(j, cote))
 					"fouette":
 						_retire = 0.0
 						_cote_queue = cote
@@ -158,8 +161,7 @@ func reste() -> float:
 func demande_un_geste(joueur: Node3D) -> bool:
 	var se_couche := ruade == "penche" and etape == Etape.ANNONCE
 	if _couche > 0.0 or se_couche and reste() < float(_reglages["geste_penche_s"]):
-		var haut := cote if se_couche else _cote_couche
-		if _dos.ecart_de(joueur.global_position) * haut < float(_reglages["penche"]["a_l_abri_m"]):
+		if not _en_haut(joueur, cote if se_couche else _cote_couche) and (se_couche or not joueur in _tiennent):
 			return true
 	if etape == Etape.COUP:
 		return not _suite.is_empty() or _temps < 0.1
@@ -205,14 +207,23 @@ func bosse_a(distance: float) -> float:
 	return _bosse * cos(part * PI / 2.0) ** 2
 
 
-## Mètres par seconde dont un héros glisse, à [param ecart] mètres du milieu.
-func glissade(ecart: float) -> float:
+## Mètres par seconde dont ce héros glisse. Tout se joue à l'instant où il se couche : qui est
+## du côté haut tient jusqu'au bout, même si le corps, en tournant, le ramène vers le milieu.
+func glissade(joueur: Node3D) -> float:
 	var fiche: Dictionary = _reglages["penche"]
 	var des := float(fiche["glisse_des"])
 	var force := clampf((absf(penche) - des) / (1.0 - des), 0.0, 1.0)
-	if force <= 0.0 or ecart * signf(penche) >= float(fiche["a_l_abri_m"]):
+	if force <= 0.0 or _tient(joueur) or _en_haut(joueur, signf(penche)):
 		return 0.0
 	return -signf(penche) * force * float(fiche["glisse_allure"])
+
+
+func _tient(joueur: Node3D) -> bool:
+	return joueur in _tiennent and signf(penche) == _cote_couche
+
+
+func _en_haut(joueur: Node3D, haut: float) -> bool:
+	return _dos.ecart_de(joueur.global_position) * haut >= float(_reglages["penche"]["a_l_abri_m"])
 
 
 ## À quel point il remue, de 0 à 1 : le héros vacille d'autant.
