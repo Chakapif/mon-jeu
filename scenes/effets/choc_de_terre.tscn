@@ -2,7 +2,7 @@
 
 [ext_resource type="Shader" path="res://scripts/particule_douce.gdshader" id="douce"]
 [ext_resource type="Texture2D" path="res://assets/effets/particules/smoke_07.png" id="smoke_07"]
-[ext_resource type="Texture2D" path="res://assets/effets/particules/dirt_02.png" id="dirt_02"]
+[ext_resource type="Texture2D" path="res://assets/matieres/terre.webp" id="terre"]
 
 [sub_resource type="ShaderMaterial" id="MatNuage"]
 shader = ExtResource("douce")
@@ -20,17 +20,24 @@ colors = PackedColorArray(0.4, 0.33, 0.25, 0, 0.4, 0.33, 0.25, 0.5, 0.42, 0.36, 
 _data = [Vector2(0, 0.45), 0.0, 0.0, 0, 0, Vector2(1, 1.7), 0.0, 0.0, 0, 0]
 point_count = 2
 
-[sub_resource type="ShaderMaterial" id="MatMottes"]
-shader = ExtResource("douce")
-shader_parameter/image = ExtResource("dirt_02")
+[sub_resource type="StandardMaterial3D" id="MatMottes"]
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("terre")
+roughness = 1.0
+uv1_triplanar = true
 
-[sub_resource type="QuadMesh" id="CarreMottes"]
+[sub_resource type="SphereMesh" id="Motte"]
 material = SubResource("MatMottes")
-size = Vector2(0.8, 0.8)
+radial_segments = 6
+rings = 3
 
 [sub_resource type="Gradient" id="CouleurMottes"]
-offsets = PackedFloat32Array(0, 0.7, 1)
-colors = PackedColorArray(0.2, 0.145, 0.095, 1, 0.19, 0.14, 0.09, 0.9, 0.19, 0.14, 0.09, 0)
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.62, 0.52, 0.42, 1, 0.62, 0.52, 0.42, 1)
+
+[sub_resource type="Curve" id="TailleMottes"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.8, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
 
 [sub_resource type="Gradient" id="CouleurEclats"]
 offsets = PackedFloat32Array(0, 1)
@@ -67,7 +74,7 @@ color_ramp = SubResource("CouleurNuage")
 cast_shadow = 0
 emitting = false
 one_shot = true
-amount = 10
+amount = 28
 lifetime = 0.9
 explosiveness = 1.0
 emission_shape = 1
@@ -78,7 +85,10 @@ gravity = Vector3(0, -16, 0)
 initial_velocity_min = 4.0
 initial_velocity_max = 9.0
 angle_max = 360.0
-mesh = SubResource("CarreMottes")
+scale_amount_min = 0.06
+scale_amount_max = 0.2
+scale_amount_curve = SubResource("TailleMottes")
+mesh = SubResource("Motte")
 color_ramp = SubResource("CouleurMottes")
 
 [node name="Eclats" type="CPUParticles3D" parent="."]

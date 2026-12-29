@@ -14,8 +14,8 @@
 	"virage_fuite_deg_s": 22.0,
 	"elan_m_s2": 4.0,
 	"attente_s": 4.0,
-	"pied_leve": 0.15,
-	"pied_pose": 0.06,
+	"pied_leve": 0.09,
+	"pied_pose": 0.03,
 	"pied_m": 0.45,
 	"souffle": 2.2,
 	"recul_m": 3.0,
@@ -56,7 +56,7 @@
 			"nom": "le château",
 			"x": 90.0,
 			"z": 0.0,
-			"rayon": 62.0
+			"rayon": 68.0
 		},
 		{
 			"nom": "le départ",

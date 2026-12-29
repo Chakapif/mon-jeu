@@ -557,6 +557,8 @@ func commande(arguments: PackedStringArray) -> String:
 		"devant":
 			_poser_devant(heros)
 			return "Elle vient vers toi. La corde pend à son flanc gauche."
+	if humeur != Humeur.AMIE:
+		_changer(Humeur.CALME)  # sinon la secousse en cours le jette aussitôt
 	_avant_secousse = float(reglages["premiere_secousse_s"])
 	var prete := lances.filter(func(l: Node3D) -> bool: return l.etat == Lance.Etat.PLANTEE)
 	deposer(heros, NUQUE if prete.is_empty() else prete[0].position / echelle + Vector3(-prete[0].position.x / echelle * 0.5, 0.3, -0.3))

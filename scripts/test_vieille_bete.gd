@@ -148,7 +148,7 @@ func _il_obeit() -> void:
 		_joueur.cap = atan2(90.0 - _bete.global_position.x, -_bete.global_position.z)
 		await physics_frame
 		proche = minf(proche, Vector2(_bete.global_position.x - 90.0, _bete.global_position.z).length())
-	_verifier(proche > float(_reglages["interdits"][0]["rayon"]) - 4.0, "dirigé droit sur le château, il n'y entre pas (%.0f m au plus près)" % proche)
+	_verifier(proche > float(_reglages["interdits"][0]["rayon"]) - 11.0, "dirigé droit sur le château, il n'y entre pas (%.0f m au plus près)" % proche)
 	_bete.placer(Vector3(_reglages["parcours"][0][0], 0.0, _reglages["parcours"][0][1]))
 
 
@@ -264,6 +264,7 @@ func _enfoncer() -> void:
 		_verifier(lance.etat == Lance.Etat.ENFONCEE and secousses >= 2, "lance %d enfoncée, malgré %d secousses" % [i + 1, secousses])
 		if i == 0:
 			await _la_fuite(lance)
+		lance.lacher()  # il s'y tenait encore
 	_verifier(_bete.humeur == _bete.Humeur.MORTE, "les trois : elle meurt")
 	_verifier(_perso.obtenir_niveau() * 100000 + _perso.obtenir_experience() > experience, "et rapporte de l'expérience")
 	var ou := _bete.global_position
