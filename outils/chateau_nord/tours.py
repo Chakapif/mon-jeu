@@ -94,7 +94,8 @@ def _volets(P):
 	etat = R.getstate()  # le reste de la tour garde son dessin
 	bas, haut, z = 13.2, 14.25, 6.6
 	for k in range(3):
-		boite(P, (0, bas + k * .35, z), (6.7, .34, .07), "bois", desordre=.012, ton=Q(.62, 1.0), uvd=(Q(0, 2), Q(0, 2)))
+		# Coupées en sept : l'ombre se calcule aux points, et leurs deux bouts sont pris dans les tours.
+		boite(P, (0, bas + k * .35, z), (6.56, .34, .07), "bois", sub=(7, 1, 1), desordre=.012, ton=Q(.72, 1.05), uvd=(Q(0, 2), Q(0, 2)))
 	for x in (-2.85, -1.85, -.9, 0, .9, 1.85, 2.85):
 		poutre(P, (x, bas - .02, z - .08), (x, haut + .04, z - .08), .11)
 	P.choc("CollisionVolets", (0, (bas + haut) / 2, 6.92), (7.2, haut - bas, .7))
