@@ -11,6 +11,7 @@ uniform sampler2D bruit : filter_linear_mipmap, repeat_enable;
 uniform vec4 bords[48];      // un plan par bord : normale (x, z), distance, n° de zone
 uniform vec2 longs[48];      // le long de ce bord : son début, et ce qui le précède
 uniform int nombre = 0;
+uniform vec3 disque = vec3(0.0, 0.0, -1.0);  // un seul rond : son milieu et son rayon ; négatif : non
 uniform bool par_morceaux = false;  // le bord est irrégulier : le maillage le mesure (UV2)
 uniform float tour_m = 10.0; // longueur du contour
 uniform vec2 origine;        // d'où vient le coup
@@ -36,6 +37,12 @@ vec3 basalte(vec2 p, vec3 teinte) {
 
 // Mètres jusqu'au bord (négatif dehors), et place le long du contour.
 void mesurer(vec2 p, out float dedans, out float le_long) {
+	if (disque.z > 0.0) {  // sans passer ses quarante-huit bords en revue, à chaque pixel
+		vec2 v = p - disque.xy;
+		dedans = disque.z - length(v);
+		le_long = (atan(v.y, v.x) + PI) * disque.z;
+		return;
+	}
 	dedans = -1e6;
 	le_long = 0.0;
 	float ici = 1e6;
@@ -71,7 +78,7 @@ void mesurer_ou(vec2 p, vec2 portee_par_le_sol, out float dedans, out float le_l
 // Pour ce qui se dresse sur le contour : 1 s'il est caché dans une autre zone. Une seule
 // zone, le cas de presque tous les coups : rien à mesurer, et c'est le plus cher.
 float entre_deux_zones(vec2 p) {
-	if (par_morceaux || nombre == 0 || bords[nombre - 1].w == bords[0].w) {
+	if (par_morceaux || nombre == 0 || disque.z > 0.0 || bords[nombre - 1].w == bords[0].w) {
 		return 0.0;
 	}
 	float dedans;
