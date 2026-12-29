@@ -284,7 +284,7 @@ func _retomber() -> void:
 			continue
 		suites.append("paré" if combat.bouclier_leve() else "touché")
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "bond")
-		combat.recevoir_degats(_ennemi._degats_du_coup())
+		combat.recevoir_degats(_ennemi._degats_du_coup(), false, _ennemi.personnage.obtenir_nom())
 	_noter("bond", "esquivé" if suites.is_empty() else ", ".join(suites))
 	if _ennemi.global_position.distance_to(_arrivee) <= 1.5:  # sinon un mur l'a arrêté, personne n'a rien évité
 		CoupEvite.juger(get_tree(), touche, _ennemi, "bond")

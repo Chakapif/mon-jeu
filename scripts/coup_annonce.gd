@@ -151,7 +151,7 @@ func _abattre() -> void:
 		suites.append("paré" if pare else "touché")
 		blesse = blesse or not pare
 		get_node("/root/Debug").annoncer_attaque(_ennemi, "gros coup")
-		combat.recevoir_degats(degats, not fiche["parable"])
+		combat.recevoir_degats(degats, not fiche["parable"], _ennemi.personnage.obtenir_nom())
 		Etourdissement.sonner(joueur, fiche["etourdi_s"])
 	if not blesse and fiche.get("ouvert_x", 1.0) > 1.0:
 		_ennemi.fragilite = fiche["ouvert_x"]

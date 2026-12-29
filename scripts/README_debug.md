@@ -424,6 +424,11 @@ python3 outils/lire_partie.py combat <partie.log ou dossier>            # le ré
 python3 outils/lire_partie.py combat <partie.log ou dossier> --lignes   # chaque coup
 ```
 
+Un script qui blesse le héros sans dire qui et avec quoi fait échouer
+`scripts/test_coups_nommes.gd` : il lit tous les scripts, même ajoutés plus tard. Il faut
+`annoncer_attaque` juste avant, dans la même fonction, et le nom de l'auteur en dernier
+argument de `recevoir_degats`, `recevoir_part_de_vie` ou `tuer` (l'écran de fin le cite).
+
 Test : `scripts/test_journal_combat.gd`.
 
 ### Les sorts, dans le même fichier
