@@ -226,11 +226,11 @@ Le sort grandit dans la main et éclaire le héros. La boule de feu explose avec
 
 **État** : jouable (suivi : [#121](https://github.com/Chakapif/mon-jeu/issues/121))
 
-Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse. Le héros se met de profil et frappe de côté, à deux mains. Les haches et le sabre des squelettes sont redressés dans la main sur la carte d'essai seulement.
+Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une souche, donne des bûches que Gaspard achète, puis repousse. Le héros se met de profil et frappe de côté, à deux mains. La hache de combat et le sabre des squelettes sont redressés dans la main, sur la carte de jeu aussi (#254).
 
 - **Où** : Partout où il y a un arbre ; le plus proche est à quelques pas du départ.
 - **Comment l'essayer** : La hache est déjà dans le sac au début de la partie, une seule fois ; Gaspard en vend toujours une. Clic droit bref sur un tronc tout proche, puis ne pas bouger pendant les coups : il fait seul un pas pour se placer.
-- **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres des deux haches et de l'épée (le sabre des squelettes la suit) de essai/objets.json dans objets.json. Le prix de la bûche est sa valeur dans objets.json.
+- **Pour le mettre dans le jeu** : Mettre "bois": true dans scripts/bdd/data/systemes.json et enlever la ligne de scripts/bdd/data/essai/systemes.json. Reporter rotation_degres de la hache de bûcheron de essai/objets.json dans objets.json. Le prix de la bûche est sa valeur dans objets.json.
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
@@ -242,8 +242,8 @@ Une hache de bûcheron permet d'abattre les arbres. L'arbre tombe, laisse une so
 | Place du bûcheron, du héros à l'écorce (m) | 1.3 | 1.3 | `scripts/bdd/data/bois.json` |
 | Position de profil (degrés) | 45 | 45 | `scripts/bdd/data/bois.json` |
 | Hache de bûcheron en main (rotation en degrés) | — | [0.0, 150.0, 0.0] | `scripts/bdd/data/objets.json` |
-| Hache de combat en main (rotation en degrés) | — | [0.0, 150.0, 0.0] | `scripts/bdd/data/objets.json` |
-| Sabre des squelettes en main (rotation en degrés) | — | [0.0, 180.0, 0.0] | `scripts/bdd/data/objets.json` |
+| Hache de combat en main (rotation en degrés) | [0.0, 150.0, 0.0] | [0.0, 150.0, 0.0] | `scripts/bdd/data/objets.json` |
+| Sabre des squelettes en main (rotation en degrés) | [0.0, 180.0, 0.0] | [0.0, 180.0, 0.0] | `scripts/bdd/data/objets.json` |
 | Bûches par mètre de hauteur | 0.4 | 0.4 | `scripts/bdd/data/bois.json` |
 | Bûches au minimum | 2 | 2 | `scripts/bdd/data/bois.json` |
 | Bûches au maximum | 6 | 6 | `scripts/bdd/data/bois.json` |
