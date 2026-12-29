@@ -1,6 +1,8 @@
 # Images du ciel spatial
 
-Préparées par `outils/generer_ciel.gd` à partir d'originaux publics de la NASA.
+Préparées par `outils/generer_ciel.gd` à partir d'originaux publics de la NASA. Les étoiles de `etoiles.webp`
+sont ensuite retirées par `outils/adoucir_etoiles.py` : agrandies, elles faisaient des carrés, et le ciel les
+dessine lui-même. L'image d'avant est dans `banque/ciel/etoiles_4k.webp`.
 Pages consultées le 2026-12-27.
 
 | Fichier | Original | Auteur à citer |

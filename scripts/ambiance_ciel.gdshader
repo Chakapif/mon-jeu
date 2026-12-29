@@ -1,5 +1,5 @@
 shader_type sky;
-// Ciel spatial (scripts/ambiance.gd) : la vraie Voie lactée, une nébuleuse et
+// Ciel spatial (scripts/ambiance.gd) : la vraie Voie lactée, des étoiles, une nébuleuse et
 // trois astres éclairés par le soleil de la scène. Tout est à l'infini : rien ne
 // bouge quand le joueur se déplace. Pas de TIME ici : Godot recalculerait le
 // ciel sans arrêt.
@@ -30,6 +30,38 @@ vec2 carte(vec3 d) {
 	return vec2(atan(d.x, -d.z) / TAU + 0.5, acos(clamp(d.y, -1.0, 1.0)) / PI);
 }
 
+vec3 hasard(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return fract((p.xxy + p.yxx) * p.zyx);
+}
+
+// Un semis d'étoiles : au plus une par case d'un cube posé autour du joueur, loin des bords
+// de sa case. Un point d'image agrandi donnait un carré ; ici, l'étoile est un petit rond
+// jamais plus fin que l'écran ne peut le dessiner : elle ne papillote pas quand on tourne.
+vec3 semis(vec3 d, float cases, float part, float force, float pixel) {
+	vec3 a = abs(d);
+	float grand = max(a.x, max(a.y, a.z));
+	vec3 face = step(vec3(grand), a) * sign(d);
+	vec2 q = a.x == grand ? d.yz : (a.y == grand ? d.xz : d.xy);
+	vec2 place = floor((q / grand * 0.5 + 0.5) * cases);
+	vec3 graine = vec3(place, dot(face, vec3(17.0, 43.0, 71.0)) + cases);
+	vec3 h = hasard(graine);
+	if (h.z > part) {
+		return vec3(0.0);
+	}
+	vec2 o = (place + 0.25 + 0.5 * h.xy) / cases * 2.0 - 1.0;
+	vec3 centre = normalize(a.x == grand ? vec3(face.x, o) : (a.y == grand ? vec3(o.x, face.y, o.y) : vec3(o, face.z)));
+	vec3 k = hasard(graine + 91.7);
+	// Beaucoup de faibles, très peu de vives.
+	float eclat = 0.10 + 0.90 * k.x * k.x * k.x * k.x * k.x;
+	float rayon = max(pixel * (0.62 + 0.38 * eclat), 0.0005);
+	float ecart = distance(d, centre) / rayon;
+	vec3 teinte = k.y < 0.5 ? mix(vec3(0.68, 0.80, 1.0), vec3(1.0), k.y * 2.0)
+			: mix(vec3(1.0), vec3(1.0, 0.80, 0.58), (k.y - 0.5) * 2.0);
+	return teinte * (eclat * force * exp(-0.5 * ecart * ecart));
+}
+
 // Lumière du soleil sur l'anneau : l'ombre de la planète y tombe.
 float ombre_sur_anneau(vec3 p) {
 	float le_long = dot(p, vers_soleil);
@@ -44,7 +76,12 @@ void sky() {
 	} else {
 		vec3 d = EYEDIR;
 		vec2 uv = carte(rotation_etoiles * d);
-		vec3 ciel = fond + textureLod(etoiles, uv, 0.0).rgb * force_etoiles;
+		vec3 voie = textureLod(etoiles, uv, 0.0).rgb;
+		// La taille d'un point de l'écran, en angle. La Voie lactée en porte davantage.
+		float pixel = max(length(dFdx(d)), length(dFdy(d)));
+		float foule = clamp(0.35 + dot(voie, vec3(1.1)), 0.0, 1.0);
+		vec3 ciel = fond + (voie + semis(d, 30.0, 0.22, 1.1, pixel) + semis(d, 64.0, 0.55 * foule, 0.55, pixel)
+				+ semis(d, 118.0, 0.8 * foule, 0.28, pixel)) * force_etoiles;
 		vec3 n = textureLod(nebuleuse, uv, 0.0).rgb;
 		n *= n * force_nebuleuse;
 		ciel += n.r * couleur_a + n.g * couleur_b + n.b * couleur_c;
