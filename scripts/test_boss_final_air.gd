@@ -1217,7 +1217,7 @@ func _niveau_60() -> void:
 	for style: String in ["arc", "epee"]:
 		if style == "epee":
 			_verifier(_tout_en("epee", rarete, Caracteristiques.de_l_arme("epee")).is_empty(), "l'épée en main")
-		var durees := [await _un_combat(style, 0), await _un_combat(style, 1)]
+		var durees := await _quatre_combats(style)
 		_verifier(_moyenne(durees) >= 110.0 and _moyenne(durees) <= 130.0,
 			"niveau 60 en violet, %s : %.0f s en moyenne, autel compris (viser 2 minutes)" % [style, _moyenne(durees)])
 	_tout_en("epee", rarete, Caracteristiques.INTELLIGENCE)  # celui qui ne lance que des sorts la cherche
@@ -1226,12 +1226,21 @@ func _niveau_60() -> void:
 	joueur.reinitialiser()
 
 
-# Comme en jeu, un objet épique a toujours une tendance : la même pour les quatorze pièces.
+# Les deux mêmes combats, deux fois : avec les critiques, un même combat finit parfois une
+# ouverture plus tard, soit dix secondes. Deux ne suffisent plus à faire une moyenne.
+func _quatre_combats(style: String) -> Array:
+	var durees := []
+	for graine: int in [0, 1, 0, 1]:
+		durees.append(await _un_combat(style, graine))
+	return durees
+
+
+# Comme en jeu, un objet épique a toujours une tendance : la même pour les seize pièces.
 # Rend ce qui n'a pas pu être porté.
 func _tout_en(arme: String, rarete: String, tendance: String) -> Array:
 	var joueur := root.get_node("Joueur")
 	return [arme, "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets", "ceinturon",
-			"jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"].filter(func(id: String) -> bool:
+			"jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme", "grimoire", "bouclier_rond"].filter(func(id: String) -> bool:
 		var objet := Butin.cle(id, rarete, 60, tendance)
 		joueur.inventaire.ajouter(objet, 1)
 		return not joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), objet))

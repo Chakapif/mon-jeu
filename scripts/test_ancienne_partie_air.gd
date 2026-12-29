@@ -18,7 +18,7 @@ func _ancienne_partie() -> void:
 	for cas: Array in [["archer", "arc", "agilite"], ["bretteur", "epee", Caracteristiques.FORCE]]:
 		var fautes := PartieAncienne.charger(self, cas[0], cas[2])
 		_verifier(fautes.is_empty(), "%s : l'ancienne partie est relue, seize objets avec la tendance de son arme %s" % [cas[0], fautes])
-		var durees := [await _un_combat(cas[1], 0), await _un_combat(cas[1], 1)]
+		var durees := await _quatre_combats(cas[1])
 		print("  MESURE %s : %.0f s en moyenne" % [cas[0], _moyenne(durees)])
 		_verifier(_moyenne(durees) >= 110.0 and _moyenne(durees) <= 130.0,
 			"ancienne partie, %s : %.0f s en moyenne, autel compris (viser 2 minutes)" % [cas[0], _moyenne(durees)])
