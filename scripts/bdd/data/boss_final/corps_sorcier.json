@@ -59,9 +59,9 @@
   "bras_du_vide": {"vide": 1.0},
   "noir": {"clair": 0.0, "remplir": 0.0, "fentes_max": 0.0, "reflet_part": 0.0}
  },
- "_mise_en_scene": "Quand il ouvre les portails, au lac et sur les îles (sorcier_roi.gd, système « roi_dechu »). « taille_fois » : combien de fois plus grand que l'ancien sorcier (3,4 m au lac, 2,8 m sur les îles). « epee_levee_s » : le temps qu'il garde l'épée levée après avoir appelé la foudre. « gestes » : les noms de l'ancien modèle -> les siens.",
+ "_mise_en_scene": "Quand il ouvre les portails, au lac et sur les îles (sorcier_roi.gd, système « roi_dechu »). « taille_m » : sa taille ; il doit passer sous son portail, haut de 7 m au lac et de 4,5 m sur les îles (l'ancien sorcier : 3,4 m et 2,8 m). « epee_levee_s » : le temps qu'il garde l'épée levée après avoir appelé la foudre. « gestes » : les noms de l'ancien modèle -> les siens.",
  "mise_en_scene": {
-  "taille_fois": 1.4,
+  "taille_m": {"lac": 5.8, "iles": 3.9},
   "epee_levee_s": 2.6,
   "gestes": {"Idle": "attente", "Idle_Weapon": "attente", "Walk": "attente", "Spell1": "incante"}
  },

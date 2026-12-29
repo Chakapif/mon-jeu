@@ -1458,7 +1458,7 @@ Chaque attaque fait 30 dégâts par seconde de recharge et d'incantation, plus a
 
 **État** : jouable (suivi : [#300](https://github.com/Chakapif/mon-jeu/issues/300))
 
-Le sorcier qui ouvre les portails a le même corps que dans le combat final : le roi déchu, avec sa couronne brisée, sa cape et son épée. Il fait les mêmes choses, aux mêmes endroits et aussi longtemps qu'avant ; il est presque une fois et demie plus grand. Son armure est entière : les fissures viennent plus tard, pendant les duels.
+Le sorcier qui ouvre les portails a le même corps que dans le combat final : le roi déchu, avec sa couronne brisée, sa cape et son épée. Il fait les mêmes choses, aux mêmes endroits et aussi longtemps qu'avant ; il est seulement plus grand, surtout au lac, à côté de Cethiel. Son armure est entière : les fissures viennent plus tard, pendant les duels.
 
 - **Où** : Au bord du lac, à l'arrivée de Cethiel, et sur chaque île volante, à l'arrivée de son monstre.
 - **Comment l'essayer** : Écrire /vague 10 dans le terminal (Entrée) et aller vers le lac, ou se poser sur une île volante. Pour comparer avec l'ancien : F1, décocher « Le roi déchu ouvre les portails ».
@@ -1466,7 +1466,8 @@ Le sorcier qui ouvre les portails a le même corps que dans le combat final : le
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Combien de fois plus grand que l'ancien | 1.4 | 1.4 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+| Sa taille au lac (m) | 5.8 | 5.8 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
+| Sa taille sur les îles (m) | 3.9 | 3.9 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 | Épée levée après l'éclair (s) | 2.6 | 2.6 | `scripts/bdd/data/boss_final/corps_sorcier.json` |
 
 ## Squelettes et joueur perché

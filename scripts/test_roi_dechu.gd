@@ -7,6 +7,7 @@ extends SceneTree
 ## même quand on y arrive depuis la carte d'essai.
 
 const Sorcier := preload("res://scripts/sorcier.gd")
+const Portail := preload("res://scripts/portail_foudre.gd")
 const Roi := preload("res://scripts/sorcier_roi.gd")
 const Cartes := preload("res://scripts/cartes.gd")
 const Heritiere := preload("res://scripts/carte_heritiere.gd")
@@ -46,9 +47,8 @@ func _attendre(secondes: float) -> void:
 		await process_frame
 
 
-func _poser(taille := 3.4) -> Node3D:
-	var sorcier := Sorcier.creer()
-	sorcier.taille = taille
+func _poser(lieu := "lac") -> Node3D:
+	var sorcier := Sorcier.creer(lieu)
 	_monde.add_child(sorcier)
 	return sorcier
 
@@ -78,15 +78,24 @@ func _les_cartes() -> void:
 	Heritiere.ranger()
 
 
+# Le portail du lac garde la hauteur de portail_foudre.gd ; gardiens_iles.gd règle la sienne.
+func _haut_du_portail() -> float:
+	var portail := Portail.new()
+	var haut := portail.hauteur
+	portail.free()
+	return haut
+
+
 func _ses_gestes() -> void:
 	print("\n-- Ses gestes --")
 	Catalogue.choisir_reglages("essai")
 	var fiche: Dictionary = ReglagesBossFinal.lire("corps_sorcier")
 	var levee := float(fiche["mise_en_scene"]["epee_levee_s"])
-	for taille: float in [3.4, 2.8]:
-		var sorcier: Roi = _poser(taille)
-		var voulue := taille * float(fiche["mise_en_scene"]["taille_fois"])
-		_verifier(is_equal_approx(sorcier.corps.scale.y * float(fiche["hauteur_m"]), voulue), "%.1f m devient %.2f m" % [taille, voulue])
+	for endroit: Array in [["lac", _haut_du_portail()], ["iles", 4.5]]:
+		var sorcier: Roi = _poser(endroit[0])
+		var voulue := float(fiche["mise_en_scene"]["taille_m"][endroit[0]])
+		_verifier(is_equal_approx(sorcier.corps.scale.y * float(fiche["hauteur_m"]), voulue) and voulue < endroit[1],
+			"%s : %.1f m, sous un portail de %.1f m" % [endroit[0], voulue, endroit[1]])
 		sorcier.free()
 	var roi: Roi = _poser()
 	await _attendre(0.5)

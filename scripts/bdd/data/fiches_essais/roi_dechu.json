@@ -1,16 +1,21 @@
 {
 	"id": "roi_dechu",
 	"nom": "Le sorcier des portails est le roi déchu",
-	"description": "Le sorcier qui ouvre les portails a le même corps que dans le combat final : le roi déchu, avec sa couronne brisée, sa cape et son épée. Il fait les mêmes choses, aux mêmes endroits et aussi longtemps qu'avant ; il est presque une fois et demie plus grand. Son armure est entière : les fissures viennent plus tard, pendant les duels.",
+	"description": "Le sorcier qui ouvre les portails a le même corps que dans le combat final : le roi déchu, avec sa couronne brisée, sa cape et son épée. Il fait les mêmes choses, aux mêmes endroits et aussi longtemps qu'avant ; il est seulement plus grand, surtout au lac, à côté de Cethiel. Son armure est entière : les fissures viennent plus tard, pendant les duels.",
 	"ou": "Au bord du lac, à l'arrivée de Cethiel, et sur chaque île volante, à l'arrivée de son monstre.",
 	"lieu": null,
 	"comment": "Écrire /vague 10 dans le terminal (Entrée) et aller vers le lac, ou se poser sur une île volante. Pour comparer avec l'ancien : F1, décocher « Le roi déchu ouvre les portails ».",
 	"trace": "\\[sorcier\\] le roi déchu",
 	"reglages": [
 		{
-			"nom": "Combien de fois plus grand que l'ancien",
+			"nom": "Sa taille au lac (m)",
 			"fichier": "scripts/bdd/data/boss_final/corps_sorcier.json",
-			"cle": "mise_en_scene.taille_fois"
+			"cle": "mise_en_scene.taille_m.lac"
+		},
+		{
+			"nom": "Sa taille sur les îles (m)",
+			"fichier": "scripts/bdd/data/boss_final/corps_sorcier.json",
+			"cle": "mise_en_scene.taille_m.iles"
 		},
 		{
 			"nom": "Épée levée après l'éclair (s)",

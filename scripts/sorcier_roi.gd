@@ -10,13 +10,14 @@ extends "res://scripts/sorcier.gd"
 const Corps := preload("res://scripts/boss_final/sorcier/corps_sorcier.gd")
 
 var corps: Corps
+var lieu := "lac"
 
 var _fiche: Dictionary = ReglagesBossFinal.lire("corps_sorcier")
 var _appel := 0  # change à chaque geste demandé
 
 
 func _ready() -> void:
-	taille *= float(_fiche["mise_en_scene"]["taille_fois"])
+	taille = float(_fiche["mise_en_scene"]["taille_m"][lieu])
 	corps = Corps.new()
 	corps.entier = true
 	corps.scale = Vector3.ONE * taille / float(_fiche["hauteur_m"])
