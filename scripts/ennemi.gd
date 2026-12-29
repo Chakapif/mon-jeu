@@ -58,6 +58,7 @@ const Projectile := preload("res://scripts/projectile.gd")
 const Butin := preload("res://scripts/butin.gd")
 const Tenues := preload("res://scripts/tenues.gd")
 const SigneButin := preload("res://scripts/signe_butin.gd")
+const Nage := preload("res://scripts/nage.gd")
 const ToucheFouiller := preload("res://scripts/touche_fouiller.gd")
 const SigneAlerte := preload("res://scripts/signe_alerte.gd")
 const Calques := preload("res://scripts/calques.gd")
@@ -198,6 +199,8 @@ var _etoiles_sonne: Label3D           # au-dessus d'un ennemi sonné
 var _bloque := 0.0           # depuis combien de temps il n'avance plus
 var _detour := Vector3.ZERO  # direction suivie pour contourner un obstacle
 var _detour_restant := 0.0
+var _nage: Nage              # null : l'eau ne le ralentit pas
+var _part_dans_l_eau := 1.0  # de sa vitesse, là où il est
 var _force_la_porte := false
 var _heros_a_l_interieur := false  # dans un bâtiment où il va le chercher
 var _retour_ici := Vector3.INF    # là où il est peut-être coincé en rentrant
@@ -257,6 +260,7 @@ func _ready() -> void:
 	_navigation = Navigation.pour(self)
 	if donnees["taille_m"] > 0.0:
 		_prendre_du_volume(donnees["taille_m"])
+	_nage = Nage.d_un_ennemi(donnees)
 	CoupAnnonce.poser(self)
 	_vif = ConduiteVive.poser(self)
 	_choisir_la_course()
@@ -527,6 +531,7 @@ func _physics_process(delta: float) -> void:
 		_s_ecarter(_joueur.global_position - global_position)
 	if ecart_heros > 0.0 and _joueur != null:
 		_traverse = PassageLibre.traverse(self, _joueur, _traverse)
+	_ralentir_dans_l_eau()
 	if etat == Etat.POURSUITE or etat == Etat.RETOUR or etat == Etat.MARCHE:
 		vitesse_voulue = velocity
 	if _poussee_restante > 0.0:
@@ -540,6 +545,15 @@ func _physics_process(delta: float) -> void:
 		_contourner(delta, _joueur.global_position if marche == null else _prochain_point(_joueur.global_position))
 	elif etat == Etat.RETOUR and _sortie_de_l_escalier() == Vector3.ZERO:
 		_contourner(delta, poste)
+
+
+# À pied seulement : une chute garde sa vitesse, et le recul d'un coup vient après.
+func _ralentir_dans_l_eau() -> void:
+	if _nage == null:
+		return
+	_part_dans_l_eau = _nage.facteur(self)
+	velocity.x *= _part_dans_l_eau
+	velocity.z *= _part_dans_l_eau
 
 
 ## Vrai s'il attend à sa place, le héros encore loin de sa vue : rien ne peut changer tant
@@ -766,7 +780,7 @@ func _vers_prochain_point(delta: float, cible: Vector3) -> Vector3:
 ## Si un obstacle le freine, repart un court instant le long de celui-ci.
 func _contourner(delta: float, cible: Vector3) -> void:
 	var reelle := get_real_velocity()
-	if Vector2(reelle.x, reelle.z).length() > vitesse * 0.5:
+	if Vector2(reelle.x, reelle.z).length() > vitesse * _part_dans_l_eau * 0.5:
 		_bloque = 0.0
 		if _force_la_porte:
 			_force_la_porte = false

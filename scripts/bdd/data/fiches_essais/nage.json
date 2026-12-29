@@ -1,16 +1,21 @@
 {
 	"id": "nage",
 	"nom": "Nager moins vite",
-	"description": "Dans l'eau profonde, le héros avance à 40 % de son allure. Moins profond, il a pied et rien ne change. Les ennemis, eux, ne ralentissent pas.",
+	"description": "Dans l'eau profonde, le héros et les ennemis à pied avancent à 40 % de leur allure. Moins profond, ils ont pied et rien ne change. Les boss et tout ce qui vole gardent leur vitesse.",
 	"ou": "Le lac des îles, et toute eau profonde de la carte d'essai.",
 	"lieu": null,
-	"comment": "Entrer dans le lac en courant, aller vers le milieu, puis ressortir.",
+	"comment": "Entrer dans le lac en courant, aller vers le milieu, puis ressortir. Recommencer avec des squelettes à ses trousses : ils ralentissent aussi.",
 	"trace": "\\[nage\\] nage en",
 	"reglages": [
 		{
 			"nom": "Part de l'allure gardée dans l'eau",
 			"fichier": "scripts/bdd/data/reglages.json",
 			"cle": "nage_part_vitesse"
+		},
+		{
+			"nom": "Part de leur vitesse gardée par les ennemis",
+			"fichier": "scripts/bdd/data/nage.json",
+			"cle": "ennemis_part_vitesse"
 		},
 		{
 			"nom": "Profondeur à partir de laquelle il nage (m)",
