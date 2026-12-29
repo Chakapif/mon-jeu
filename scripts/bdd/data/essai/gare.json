@@ -25,7 +25,7 @@
 			[104.5, 0.35, 197]
 		],
 		"wagon_au_quai_m": 166.0,
-		"quai": {"x": [76.5, 90.5], "z": [34.6, 42.0], "haut_m": 1.2, "marches": "est", "deux_bouts": true, "modele": "res://assets/gare/quai_planches.glb"},
+		"quai": {"x": [76.5, 90.5], "z": [34.6, 42.0], "haut_m": 1.2, "marches": "est", "deux_bouts": true, "modele": "res://assets/gare/quai_planches.glb", "loin": "res://assets/gare/quai_planches-loin.glb", "loin_m": 60},
 		"chauffeur": [87.4, 37.6],
 		"chauffeur_cap_deg": 90,
 		"descente": [86.0, 40.0]
@@ -34,20 +34,20 @@
 		"ecartement_m": 1.3,
 		"attelage_m": -0.1,
 		"voitures": [
-			{"modele": "res://assets/gare/klamath.glb", "echelle": 1.0, "tourne_deg": 90, "cheminee": [0, 3.2, -3.0]},
-			{"modele": "res://assets/gare/klamath-tender.glb", "echelle": 1.0, "tourne_deg": 90},
-			{"modele": "res://assets/gare/wagon-1922.glb", "echelle": 1.0, "tourne_deg": 90, "plancher_m": 1.05}
+			{"modele": "res://assets/gare/klamath.glb", "loin": "res://assets/gare/klamath-loin.glb", "loin_m": 60, "echelle": 1.0, "tourne_deg": 90, "cheminee": [0, 3.2, -3.0]},
+			{"modele": "res://assets/gare/klamath-tender.glb", "loin": "res://assets/gare/klamath-tender-loin.glb", "loin_m": 60, "echelle": 1.0, "tourne_deg": 90},
+			{"modele": "res://assets/gare/wagon-1922.glb", "loin": "res://assets/gare/wagon-1922-loin.glb", "loin_m": 60, "echelle": 1.0, "tourne_deg": 90, "plancher_m": 1.05}
 		]
 	},
 	"decor": [
-		{"modele": "res://assets/gare/halle_chaume.glb", "place": [80.9, 0, 37.85], "lumiere": [2.6, 2.0, 0], "butees": [
+		{"modele": "res://assets/gare/halle_chaume.glb", "loin": "res://assets/gare/halle_chaume-loin.glb", "loin_m": 60, "place": [80.9, 0, 37.85], "lumiere": [2.6, 2.0, 0], "butees": [
 			[0, 0.8, 2.55, 8.0, 1.6, 0.9], [0, 0.8, -2.55, 8.0, 1.6, 0.9], [0, 2.3, 1.75, 8.0, 1.4, 0.9], [0, 2.3, -1.75, 8.0, 1.4, 0.9],
 			[1.2, 1.2, 0, 0.4, 2.4, 4.2], [-3.6, 1.2, 0, 0.4, 2.4, 4.2]]},
-		{"modele": "res://assets/gare/panneau.glb", "place": [89.2, 0, 35.8], "cap_deg": 115, "butees": [[0, 1.4, 0, 1.9, 2.8, 0.3]]},
-		{"modele": "res://assets/gare/lanterne.glb", "place": [85.4, 0, 35.2], "lumiere": [0.65, 2.5, 0], "butees": [[0, 1.6, 0, 0.4, 3.2, 0.4]]},
-		{"modele": "res://assets/gare/lanterne.glb", "place": [90.0, 0, 41.3], "cap_deg": 180, "lumiere": [0.65, 2.5, 0], "butees": [[0, 1.6, 0, 0.4, 3.2, 0.4]]},
-		{"modele": "res://assets/gare/caisses.glb", "place": [87.2, 0, 35.5]},
-		{"modele": "res://assets/gare/grumes.glb", "place": [71.4, -1.2, 38.4], "cap_deg": 90}
+		{"modele": "res://assets/gare/panneau.glb", "visible_m": 110, "place": [89.2, 0, 35.8], "cap_deg": 115, "butees": [[0, 1.4, 0, 1.9, 2.8, 0.3]]},
+		{"modele": "res://assets/gare/lanterne.glb", "visible_m": 110, "place": [85.4, 0, 35.2], "lumiere": [0.65, 2.5, 0], "butees": [[0, 1.6, 0, 0.4, 3.2, 0.4]]},
+		{"modele": "res://assets/gare/lanterne.glb", "visible_m": 110, "place": [90.0, 0, 41.3], "cap_deg": 180, "lumiere": [0.65, 2.5, 0], "butees": [[0, 1.6, 0, 0.4, 3.2, 0.4]]},
+		{"modele": "res://assets/gare/caisses.glb", "visible_m": 110, "place": [87.2, 0, 35.5]},
+		{"modele": "res://assets/gare/grumes.glb", "visible_m": 110, "place": [71.4, -1.2, 38.4], "cap_deg": 90}
 	],
 	"vitesse_m_s": 14.0
 }

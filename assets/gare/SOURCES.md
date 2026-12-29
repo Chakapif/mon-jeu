@@ -11,6 +11,8 @@ Trois relevés en photo de vrais objets, en CC-BY 4.0 (détail des changements :
 Le quai de planches, les grumes et le panneau sont dessinés pour ce jeu par `outils/gare/halte.py`, le mât
 des lanternes par `outils/gare/fabriquer.py` : ils suivent la licence du projet. `quai` et `abri`, la première
 gare de pierre et de bois, ne servent plus : gardés en réserve.
+Les fichiers `-loin.glb` sont les mêmes modèles, très allégés par `outils/gare/loin.py`, pour être vus de loin :
+même auteur, même licence.
 
 Le reste vient de [Poly Haven](https://polyhaven.com), en CC0 1.0 (domaine public, crédit non obligatoire).
 
