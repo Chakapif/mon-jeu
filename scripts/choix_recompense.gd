@@ -8,7 +8,6 @@ extends "res://scripts/liste_par_emplacement.gd"
 ## Un autre objet vient d'être choisi.
 signal change
 
-const Caracteristiques := preload("res://scripts/caracteristiques.gd")
 
 var _groupe: ButtonGroup
 var _argent := 0
@@ -35,23 +34,7 @@ func _texte(cle: String) -> String:
 	if cle == Butin.MONNAIE:
 		return "%s, à la place d'un objet" % Butin.texte_monnaie(_argent)
 	# Tous sont au niveau du joueur : c'est l'info-bulle qui le dit, avec tous les effets.
-	var effets: Array = _donnees.effets_courts(cle)
-	var texte := _assembler(cle, effets)
-	while effets.size() > 1 and _largeur(texte) > largeur_colonne:
-		effets.pop_back()
-		texte = _assembler(cle, effets)
-	return texte
-
-
-func _assembler(cle: String, effets: Array) -> String:
-	return "%s — %s" % [Catalogue.obtenir_objet(cle)["nom"], ", ".join(effets)]
-
-
-# Celle d'un bouton qui porterait ce texte, son icône comprise (voir ligne()).
-func _largeur(texte: String) -> float:
-	return get_theme_font("font", "Button").get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, TAILLE_OBJET).x \
-		+ get_theme_stylebox("normal", "Button").get_minimum_size().x \
-		+ get_theme_constant("h_separation", "Button") + TAILLE_ICONE
+	return "%s — %s" % [Catalogue.obtenir_objet(cle)["nom"], ", ".join(_donnees.effets_courts(cle))]
 
 
 func _adapter(bouton: Button, cle: String) -> void:
@@ -65,3 +48,4 @@ func _adapter(bouton: Button, cle: String) -> void:
 	# Le fond d'un bouton enfoncé est presque noir : il ne se voit pas sur la fenêtre.
 	bouton.theme_type_variation = &"LigneChoix"
 	bouton.toggled.connect(func(_enfonce: bool) -> void: change.emit())
+	_faire_tenir(bouton)
