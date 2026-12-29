@@ -35,6 +35,8 @@ class Suivi:
 	var rayon := AUTOUR
 	var retard := 0.0   # secondes de geste pas encore jouées
 	var horloge := 0.0  # secondes depuis la dernière pose ; décalée pour chacun au départ
+	var geste := ""     # à la dernière pose : le geste, et où il en était
+	var moment := 0.0
 
 var _suivis: Array[Suivi] = []
 var _connus := {}      # lecteur -> vrai
@@ -54,10 +56,6 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	_recenser -= delta
-	if _recenser <= 0.0:
-		_recenser = RECENSER
-		_recenser_les_personnages()
 	var camera := get_viewport().get_camera_3d()
 	var bords: Array[Plane] = camera.get_frustum() if camera != null else []
 	var cible := _cible()
@@ -66,12 +64,25 @@ func _process(delta: float) -> void:
 				or not s.lecteur.can_process():
 			s.retard = 0.0
 			continue
+		# Un nouveau geste, ou le même repris du début : le temps de l'ancien n'est pas pour lui.
+		if s.lecteur.current_animation != s.geste or s.lecteur.current_animation_position != s.moment:
+			s.geste = s.lecteur.current_animation
+			s.moment = s.lecteur.current_animation_position
+			s.retard = 0.0
 		s.retard += delta
 		s.horloge += delta
 		if s.horloge + TOLERANCE >= _attente(s, camera, bords, cible):
 			s.lecteur.advance(s.retard)
 			s.retard = 0.0
 			s.horloge = 0.0
+			if s.lecteur.is_playing():
+				s.geste = s.lecteur.current_animation
+				s.moment = s.lecteur.current_animation_position
+	# À la fin : ceux qu'on découvre ont déjà bougé d'eux-mêmes à cette image.
+	_recenser -= delta
+	if _recenser <= 0.0:
+		_recenser = RECENSER
+		_recenser_les_personnages()
 
 
 # Un nouveau venu bouge de lui-même jusqu'au prochain passage.
