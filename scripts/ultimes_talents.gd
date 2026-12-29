@@ -19,6 +19,9 @@ signal fini(effet: String)
 const Meteore := preload("res://scripts/meteore_du_heros.gd")
 const Projectile := preload("res://scripts/projectile.gd")
 const Signes := preload("res://scripts/signes_ultimes.gd")
+const EffetsSorts := preload("res://scripts/effets_sorts.gd")
+## En réaliste, là où beaux_sorts.gd est en place. Chargé seulement là.
+const SIGNES_REELS := "res://scripts/sorts_heros/signes_ultimes.gd"
 
 const GEANT := "geant"
 const FLECHES := "pluie_fleches"
@@ -49,8 +52,14 @@ func _ready() -> void:
 	super()
 	_couleur_zone = SABLE
 	_couleur_bord = CRAIE
-	add_child(Signes.new())
+	_poser_les_signes.call_deferred()
 	_donnees.personnage.sorts.change.connect(_sur_sorts_changes)
+
+
+# Une fois la scène en place, comme dans sorts_talents.gd.
+func _poser_les_signes() -> void:
+	if is_inside_tree():
+		add_child((load(SIGNES_REELS) if EffetsSorts.beaux_sorts(self) != null else Signes).new())
 
 
 # --- Ce que CombatJoueur demande ----------------------------------------------
@@ -217,6 +226,39 @@ func _lacher(but: Vector3) -> void:
 	meteore.coup_porte.connect(_combat.coup_porte.emit)
 	meteore.position = but
 	_joueur.get_parent().add_child(meteore, true)
+
+
+# --- Ce qu'on voit au sol ------------------------------------------------------------
+
+# En réaliste, rien n'est peint : l'éventail se lit aux flèches qui s'y plantent, et le
+# cercle est fait de vraies flammes (sorts_heros/effets_sorts_heros.gd).
+func _dessiner_le_cone() -> void:
+	if _effets_reels() == null:
+		super()
+
+
+func _dessiner_le_cercle() -> void:
+	var effets := _effets_reels()
+	if effets == null:
+		super()
+		return
+	var centre := EffetsDanger._au_sol(_joueur, _centre, 8.0)
+	if _zone.is_empty():
+		_zone = [effets.cercler_de_feu(_joueur.get_parent(), centre, float(_capacite["rayon"]))]
+	elif _zone[0].global_position.distance_to(centre) > 0.05:
+		effets.deplacer_le_cercle(_zone[0], centre)
+
+
+func _effacer_la_zone() -> void:
+	var effets := _effets_reels()
+	if effets != null and not _zone.is_empty():
+		effets.eteindre_le_cercle(_zone.pop_back())
+	super()
+
+
+func _effets_reels() -> Node:
+	var signes := get_node_or_null("Signes")
+	return signes._effets if signes != null and "_effets" in signes else null
 
 
 # --- Ce que Jeanzantest montre et pas nous -----------------------------------------
