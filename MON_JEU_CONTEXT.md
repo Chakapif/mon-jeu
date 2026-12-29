@@ -36,6 +36,7 @@ scripts/             jeu, interface, données, sons, debug ; test_*.gd = tests
   bdd/               catalogue.gd, data/*.json, études de stockage
   boss_final/        boss final, en construction (éteint)
 outils/              terrain, carte du monde, placement des ennemis, vérifications
+outils/films/        filmer le jeu : lanceur, textes, pilote, scénarios (LISEZMOI.md)
 scenarios/           suites de commandes pour piloter le jeu
 docs/                conception, mesure de performance
 assets/              modèles, icônes, sons, musiques, effets, matières, ciel, polices
