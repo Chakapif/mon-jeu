@@ -882,7 +882,7 @@ func _vrai_sol() -> void:
 ## haut, sans chemin pour y remonter, il y est reposé.
 func _dans_le_vide(points: Array, navigation: Node) -> void:
 	var rebord := _un_rebord(points, navigation)
-	_verifier(not rebord.is_empty(), "un rebord sans chemin entre le haut et le bas")
+	_verifier(not rebord.is_empty(), "un rebord sans chemin entre le haut et le bas %s" % [rebord])
 	if rebord.is_empty():
 		return
 	for en_bas in [true, false]:
