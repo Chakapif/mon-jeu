@@ -64,8 +64,9 @@ func jouer(delta: float) -> void:
 		return
 	if lui.fait_quoi != _etat:
 		_etat = lui.fait_quoi
-		_vu_a = _temps
-		_sortie = Vector3.INF
+		if _etat != lui.Garm.BOND:  # le bond suit son annonce : il l'a déjà vu
+			_vu_a = _temps
+			_sortie = Vector3.INF
 		_ecart_avant = 0.0
 		if _etat in [lui.Garm.RAMASSE, lui.Garm.GRONDE, lui.Garm.TIRE, lui.Garm.ARRACHE]:
 			_se_trompe = hasard.randf() < rate
@@ -78,7 +79,7 @@ func jouer(delta: float) -> void:
 	if style == "rien":
 		return
 	var vu := _temps - _vu_a >= REACTION and not _se_trompe
-	if vu and lui.fait_quoi in [lui.Garm.RAMASSE, lui.Garm.CHUTE] and _sortir_de_la_zone(lui):
+	if vu and lui.fait_quoi in [lui.Garm.RAMASSE, lui.Garm.BOND, lui.Garm.CHUTE] and _sortir_de_la_zone(lui):
 		return
 	if _sortir_de_la_glace():
 		return
