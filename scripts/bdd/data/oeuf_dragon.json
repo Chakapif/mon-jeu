@@ -14,6 +14,7 @@
 		"centre_m": 0.4,
 		"tourne_degres": 0.0,
 		"gueule": "Jaw.002",
+		"dos": "Spine.005",
 		"gestes": {"vol": ["vol", 1.4], "repos": ["sol", 1.0], "souffle": ["souffle", 1.4]}
 	},
 	"suit": {"cote_m": 3.0, "hauteur_m": 1.7, "loin_grand_m": 9.0, "vitesse_m_s": 16.0, "rejoint_au_dela_m": 60.0},
@@ -29,7 +30,7 @@
 		"garde_m": 1.6,
 		"marge_des_iles_m": 7.0,
 		"recul_camera": 2.1,
-		"selle_m": [0.0, 0.05, 0.45]
+		"selle_m": [0.0, -0.27, 0.0]
 	},
 	"souffle": {
 		"part_du_heros": 1.0,
