@@ -42,6 +42,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_flot) and _flot.get_parent() != _joueur.get_parent():  # il a changé de monde en tirant
+		_fermer_le_flot()
+		_ouvrir_le_flot()
 	if is_instance_valid(_flot):
 		_depuis += delta
 		_tendre_la_corde()

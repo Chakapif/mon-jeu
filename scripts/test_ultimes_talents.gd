@@ -21,7 +21,7 @@ func _lancer() -> void:
 	print("=== Les sorts de l'arbre : les coups ultimes ===")
 	root.get_node("Joueur").coup_donne.connect(_compter)
 	await _derouler(FICHE_ULTIMES, 4, [["jeu", _nulle_part_ailleurs], ["jeanzantest", _nulle_part_ailleurs],
-		["donnees", _les_talents], ["geant", _geant], ["fleches", _pluie_de_fleches], ["pendant", _pendant_les_fleches],
+		["donnees", _les_talents], ["geant", _geant], ["fleches", _pluie_de_fleches], ["pendant", _pendant_les_fleches], ["coupee", _la_rafale_coupee],
 		["meteores", _pluie_de_meteores], ["cercle", _le_cercle], ["mort", _mort_en_plein_ultime], ["reste", _plus_rien]])
 
 
@@ -211,6 +211,53 @@ func _pendant_les_fleches() -> void:
 	_donnees.equiper("arme", "epee")
 	await _secondes(1.0)
 	_verifier(_ultime() == "", "l'arc rangé, elle s'arrête")
+
+
+# Le coup le touche comme pendant un autre sort ; sa mort ou un autre monde arrête la rafale net.
+func _la_rafale_coupee() -> void:
+	print("-- La rafale coupée --")
+	await _armer("arc")
+	var vise := _poser(_face_a_lui(9.0))
+	await _images(5)
+	_combat.lancer("pluie_fleches_elfe")
+	await _secondes(0.4)
+	var vie: int = _combat.stats.pv_courants
+	Explosion.blesser(_joueur, 5)
+	await _images(2)
+	_verifier(_combat.stats.pv_courants < vie, "en pleine rafale, un coup le blesse (%d, puis %d)" % [vie, _combat.stats.pv_courants])
+	_verifier(_ultime() == "pluie_fleches", "et elle continue, comme ses autres coups ultimes")
+	Etourdissement.appliquer(_joueur, 0.6)
+	await _secondes(0.4)
+	_verifier(not _en_rafale(), "étourdi, son bras s'arrête")
+	await _secondes(0.6)
+	_verifier(_en_rafale(), "puis il reprend")
+
+	await _armer("arc")
+	vise = _poser(_face_a_lui(9.0))
+	await _images(5)
+	_combat.lancer("pluie_fleches_elfe")
+	await _secondes(0.6)
+	var monde := _joueur.get_parent()
+	_donnees.personnage.definir_pv(0)
+	await _images(3)
+	var recus := _recus(vise, "pluie_fleches_elfe")
+	var flots := monde.find_children("FlotDeFleches*", "", false, false)
+	var rang: int = flots[0]._rang if not flots.is_empty() else -1
+	_verifier(_ultime() == "" and _combat.regard_tenu == Vector3.ZERO, "mort : la rafale s'arrête")
+	await _secondes(0.7)
+	flots = monde.find_children("FlotDeFleches*", "", false, false)
+	_verifier(_recus(vise, "pluie_fleches_elfe") == recus and flots.all(func(f: Node) -> bool: return f._rang == rang), "plus une flèche ne part après sa mort")
+	_verifier(not _en_rafale(), "ni son geste")
+	await _secondes(3.0)
+	_verifier(monde.find_children("FlotDeFleches*", "", false, false).is_empty(), "et les flèches plantées s'effacent")
+
+	await _armer("arc")
+	_combat.lancer("pluie_fleches_elfe")
+	await _secondes(0.4)
+	_scene.free()  # carte quittée en pleine rafale : aucune erreur de script ne doit suivre
+	_scene = null  # la partie suivante rouvre la carte
+	await _images(10)
+	_verifier(get_nodes_in_group("projectiles_joueur").is_empty(), "la carte quittée : plus aucune flèche")
 
 
 # --- Pluie de météores ------------------------------------------------------------------------
