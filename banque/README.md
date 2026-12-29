@@ -24,6 +24,8 @@ reporter sa ligne dans `assets/CREDITS.md` au moment de la copie.
 | `polyhaven/foret-du-nord` | grand sapin en trois niveaux de détail, fougères, herbe verte, sol de forêt |
 | `polyhaven/objets` | matières (cuir, bois, toile, paille, métaux) des objets réalistes, fabriqués par `outils/objets/` |
 | `neant/sols` | cinq sols de pierre pour une arène ronde : images, shaders et générateurs |
+| `camp` | tente, bannière, feu de camp, cloche et portique, or perdu, terrier : réalistes, faits par nous (`outils/camp/`), à l'échelle 1 |
+| `maison-torchis` | un second habit pour la maison à construire : murs de torchis, toit de chaume ; `habit.json` dit comment le remettre |
 | `opengameart/vent` | boucle de vent |
 | `objaverse/draugrs` | armure nordique réaliste, l'autre idée pour le chef des draugrs, CC-BY |
 | `effets/orbe_du_vide` | un effet retiré du combat de Sauron, prêt à resservir : script, scène, réglages |
