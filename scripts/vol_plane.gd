@@ -67,6 +67,7 @@ enum Etat { SOL, MONTEE, COMBAT, PLANE, RETOUR }
 const EffetsSorts := preload("res://scripts/effets_sorts.gd")
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/vol.json"
 const CLIP := "Jump_Idle"
+const Signes := preload("res://scripts/signes/signes.gd")
 ## Au-delà, en une image, le joueur a été déplacé par autre chose que le vol.
 const SAUT_DE_POSITION := 3.0
 ## Moins que DEPLACEMENT_MINIMAL pendant DUREE_BLOCAGE : le joueur est coincé.
@@ -888,7 +889,7 @@ func _creer_vent() -> void:
 	matiere.albedo_color = Color(1.0, 1.0, 1.0, 0.45)
 	trait_air.material = matiere
 	_vent = CPUParticles3D.new()
-	_vent.mesh = trait_air
+	_vent.mesh = Signes.trait_de_vent() if Signes.actif() else trait_air
 	_vent.amount = 24
 	_vent.lifetime = 0.4
 	_vent.local_coords = true
