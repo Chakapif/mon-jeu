@@ -559,6 +559,36 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
 - L'infernal se règle dans sa fiche (`pnjs.json`, clé `infernal`) : sa zone, son coup,
   son recul, sa chaleur. Son modèle sort de `outils/fabriquer_infernal.py`.
 
+## Un géant au hasard dans les vagues (`geants_vague.gd`, système `geants_vague`)
+
+Tout est dans `geants_vague.json` : la première vague, la chance par vague, les
+géants possibles et combien de petits squelettes chacun remplace. Une carte met ses
+différences dans son dossier. Un géant ne vient que si son propre système
+(`elephants_guerre`, `meteorites`) est allumé sur la carte.
+
+Pour Jeanzantest, les trois systèmes sont permis (`"jeanzantest?"` dans
+`systemes_reserves.json`), mais éteints. Pour les allumer, dans son dossier :
+
+- `systemes.json` : `"geants_vague": true, "elephants_guerre": true, "meteorites": true` ;
+- `elephants_guerre.json` : `{"postes": []}`, sinon celui de la carte d'essai est posé aussi ;
+- `meteorites.json` : `{"toutes_les_s": 0}`, sinon il en tombe une toutes les 90 s ;
+- `geants_vague.json` : `{"sauf_vagues": [7]}`, pour laisser une vague tranquille ;
+- `pnjs.json` : `niveaux_donnes`, `experience_donnee` et `points_de_vie` de
+  `elephant_guerre` et `infernal`, car les squelettes n'y donnent pas de niveaux.
+
+Et dans `styles.json`, sous `ennemis`, les familles `elephant` et `infernal`, pour que
+leur vie suive le niveau du héros comme celle des squelettes. `test_geants_chateau.gd`
+joue Jeanzantest avec toutes ces lignes.
+
+Ses vagues attaquent un château : elles sont faites de paquets, et le géant ne peut pas
+y remplacer de petits. Il vient à côté (`geant_du_chateau.gd`), « chateau_apres_s » secondes
+après l'alerte, et la vague l'attend pour finir. L'éléphant suit une des routes de la
+vague et s'arrête devant la porte ; « tetu » : il ne s'occupe du héros que s'il est
+frappé. L'infernal tombe près du héros.
+
+Un autre script peut faire pareil : ajouter un ennemi à `composition` pendant
+`vague_preparee`, et dire comment il arrive avec `faire_arriver()` (`vagues.gd`).
+
 ## L'éléphant de guerre (`elephant.gd`)
 
 Un ennemi de `pnjs.json` (`elephant_guerre`) : vie, butin et retour au poste sont

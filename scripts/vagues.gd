@@ -17,7 +17,8 @@ extends Node3D
 ##
 ## Accroches pour les autres systèmes (nœud du groupe "vagues") :
 ##   vague_preparee(numero, composition)  avant la vague : « composition » (liste
-##       d'identifiants de PNJ) peut être modifiée sur place ;
+##       d'identifiants de PNJ) peut être modifiée sur place, et faire_arriver() dit
+##       comment vient celui qu'on y ajoute (geants_vague.gd) ;
 ##   vague_commencee(numero), vague_finie(numero), serie_arretee(numero) ;
 ##   retenir_fin(cle) / liberer_fin(cle)  la vague ne se termine pas tant qu'une
 ##       clé la retient.
@@ -32,7 +33,10 @@ const RegleDegats := preload("res://scripts/regle_degats.gd")
 const Renforts := preload("res://scripts/renforts_vague.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const Apparition := preload("res://scripts/apparition.gd")
+const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const HAUT := Vector3.UP
+const ESSAIS_D_UN_GROS := 40  # images à lui chercher une place, puis il ne vient pas
+const PATIENCE_D_UN_GROS := 5.0  # fois « delai_retour » : il contourne, ou perce un mur
 
 var numero := 0  # 0 : aucune série en cours
 
@@ -43,6 +47,7 @@ var _vivants: Array = []
 var _cadavres := {}  # nœud -> secondes avant de le retirer
 var _retenues := {}
 var _chutes: Array = []         # météorites de la série : un ennemi sort de chacune
+var _arrivees := {}  # id de PNJ -> comment il vient à cette vague, voir faire_arriver()
 var _tours: RefCounted  # partagés par toute la vague ; null : chacun frappe dès qu'il peut
 var _suite_dans := -1.0  # > 0 : la vague `numero` part après ce délai
 var _placement := 0.0
@@ -148,6 +153,14 @@ func liberer_fin(cle: StringName) -> void:
 	_retenues.erase(cle)
 
 
+## Pour un ennemi ajouté pendant vague_preparee, à cette vague seulement :
+##   "arrivee": "meteorite"  il sort d'une météorite (« ou » : voir renforts_vague.gd) ;
+##   "loin_m": 26.0  il est gros : il lui faut de la place, à cette distance ;
+##   "sinon": [ids]  ceux qui viennent s'il n'y a pas assez de place pour lui.
+func faire_arriver(id_pnj: String, comment: Dictionary) -> void:
+	_arrivees[id_pnj] = comment
+
+
 ## Réponse à /vague.
 func commande(arguments: PackedStringArray) -> String:
 	if arguments.is_empty():
@@ -210,6 +223,7 @@ func _demarrer_la_vague() -> void:
 	composition.append_array(renforts)
 	marques.resize(composition.size())  # un renfort garde la vitesse de sa fiche
 	var prevue := composition.duplicate()
+	_arrivees.clear()
 	vague_preparee.emit(numero, composition)
 	_rapides.clear()
 	_a_creer.clear()
@@ -291,17 +305,35 @@ func _finir_la_vague() -> void:
 
 
 func _creer_le_suivant() -> void:
-	var arrivee := Renforts.arrivee(numero, _a_creer[0])
+	var arrivee: Dictionary = _arrivees.get(_a_creer[0], Renforts.arrivee(numero, _a_creer[0]))
 	if arrivee.get("arrivee", "") == "meteorite" and _faire_tomber(_a_creer[0], arrivee.get("ou", [])):
 		_a_creer.pop_front()
 		_rapides.pop_front()
 		return
-	var lieu = _lieu_libre(_echecs < 30)
+	var loin := float(arrivee.get("loin_m", 0.0))
+	var lieu = _lieu_d_un_gros(loin) if loin > 0.0 else _lieu_libre(_echecs < 30)
 	if lieu == null:
 		_echecs += 1
+		if loin > 0.0 and _echecs >= ESSAIS_D_UN_GROS:
+			_renoncer_au_gros(arrivee.get("sinon", []))
 		return
 	_echecs = 0
-	_placer(_a_creer.pop_front(), lieu, _rapides.pop_front())
+	_placer(_a_creer.pop_front(), lieu, _rapides.pop_front(), loin)
+
+
+# Le héros est dans une cour ou une forêt : le gros ne vient pas, et les petits dont il
+# prenait la place reviennent.
+func _renoncer_au_gros(remplacants: Array) -> void:
+	_echecs = 0
+	var id_pnj: String = _a_creer.pop_front()
+	_rapides.pop_front()
+	for id: String in remplacants:
+		_a_creer.append(id)
+		_rapides.append(false)
+		_precharger(id)
+	_nombre += remplacants.size() - 1
+	get_node("/root/Debug").noter("vagues", "vague %d : pas de place pour %s, %d petits à la place" % [
+		numero, id_pnj, remplacants.size()])
 
 
 ## Il sortira du cratère d'une météorite ; d'ici là, la vague ne peut pas finir. Faux :
@@ -321,9 +353,13 @@ func _faire_tomber(id_pnj: String, ou: Array) -> bool:
 	return true
 
 
-func _placer(id_pnj: String, lieu: Vector3, rapide: bool) -> Node3D:
+func _placer(id_pnj: String, lieu: Vector3, rapide: bool, loin := 0.0) -> Node3D:
 	var ennemi := Apparition.creer(id_pnj)
 	ennemi.position = lieu
+	if loin > 0.0:  # lent à tourner, il arrive déjà face au joueur
+		ennemi.set_meta("loin_m", loin)
+		var vers := _joueur.global_position - lieu
+		ennemi.rotation.y = atan2(vers.x, vers.z)
 	ennemi.set_meta("poste_bulle", true)  # pas de réapparition (ennemi.gd)
 	ennemi.set_meta("origine", "vague %d" % numero)  # fichier de partie
 	add_child(ennemi)
@@ -376,6 +412,19 @@ func _lieu_libre(cache: bool) -> Variant:
 	return null
 
 
+## La place d'un gros, à [param loin] mètres environ : au sec, dégagée, et rien de haut
+## ni de creux entre elle et le joueur. null s'il n'a rien trouvé cette fois.
+func _lieu_d_un_gros(loin: float) -> Variant:
+	var ici := _joueur.global_position
+	for essai in 4:  # chacun coûte plus cher qu'une place de petit
+		var point := ici + Vector3.FORWARD.rotated(HAUT, randf() * TAU) * loin * randf_range(0.8, 1.2)
+		if _distance_escalier(point) >= degagement and PlaceDeCombat.libre(self, point) \
+				and PlaceDeCombat.accessible(self, point, ici):
+			point.y = PlaceDeCombat.terrain(self, point + HAUT * 4.0) + 0.05
+			return point
+	return null
+
+
 # INF sans escalier sur la carte, ou quand la règle est éteinte.
 func _distance_escalier(point: Vector3) -> float:
 	var iles := get_tree().get_first_node_in_group("iles_volantes")
@@ -399,9 +448,12 @@ func _ramener_les_perdus() -> void:
 			ennemi.global_position + HAUT, 1, [_joueur.get_rid(), ennemi.get_rid()])
 		var cache: float = 0.0 if espace.intersect_ray(vue).is_empty() \
 			else float(ennemi.get_meta("cache", 0.0)) + 0.2
-		if cache > float(reglages["delai_retour"]) \
-				or ennemi.global_position.distance_to(_joueur.global_position) > semee:
-			var lieu = _lieu_libre(true)
+		var loin: float = ennemi.get_meta("loin_m", 0.0)  # 0 : un petit
+		if loin > 0.0 and ennemi.has_method("occupe") and ennemi.occupe():
+			continue
+		if cache > float(reglages["delai_retour"]) * (PATIENCE_D_UN_GROS if loin > 0.0 else 1.0) \
+				or ennemi.global_position.distance_to(_joueur.global_position) > semee + loin:
+			var lieu = _lieu_d_un_gros(loin) if loin > 0.0 else _lieu_libre(true)
 			if lieu != null:
 				ennemi.global_position = lieu
 				ennemi.reset_physics_interpolation()
