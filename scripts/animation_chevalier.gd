@@ -325,8 +325,9 @@ func _process(delta: float) -> void:
 			_demander("repos_varie", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	advance(delta)
 	if _bassin != null:  # après l'arbre, qui vient d'avancer ses fondus
-		var part := _part_de_la_tenue(garde)
-		_bassin.tenue = part * float(get("parameters/tenue/blend_amount"))
+		var tenue: float = get("parameters/tenue/blend_amount")
+		var part := _part_de_la_tenue(garde) if tenue > 0.0 or _visee > 0.0 else 0.0
+		_bassin.tenue = part * tenue
 		_bassin.visee = part * _visee
 
 
