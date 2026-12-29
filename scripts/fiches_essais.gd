@@ -51,8 +51,14 @@ static func systemes_allumes(carte: String) -> Array:
 	for couche in _couches(carte):
 		systemes.merge(_differences(DONNEES.path_join(couche), "systemes.json"), true)
 	var reserves: Dictionary = _json(DONNEES + "systemes_reserves.json")
+	# « x? » : la carte x l'allume elle-même, ou il y reste éteint (catalogue.gd).
+	var chez_elle := {}
+	for couche in _couches(carte):
+		chez_elle = _differences(DONNEES.path_join(couche), "systemes.json")
 	return systemes.keys().filter(func(nom: String) -> bool:
-		return systemes[nom] is bool and systemes[nom] and carte in reserves.get(nom, [carte]))
+		var citees: Array = reserves.get(nom, [carte])
+		return systemes[nom] is bool and systemes[nom] \
+			and (carte in citees or (carte + "?" in citees and chez_elle.get(nom) == true)))
 
 
 # Les sous-dossiers de différences d'une carte, dans l'ordre où ils s'appliquent :
