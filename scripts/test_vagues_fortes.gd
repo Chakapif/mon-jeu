@@ -18,6 +18,7 @@ func _tout() -> void:
 	Sorcier.chemin_modele = "res://assets/quaternius/sorcier/sorcier.glb"
 	await _ouvrir_la_carte()
 	Catalogue.forcer_systeme("geants_vague", false)  # au hasard : voir test_geants_vague.gd
+	Catalogue.forcer_systeme("vagues_solides", false)  # les vagues ordinaires, encore celles des autres cartes
 	_ev.reprise_imposee = false
 	_vagues = _carte.get_node("Vagues")
 	_reglages()
