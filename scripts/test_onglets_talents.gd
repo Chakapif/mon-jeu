@@ -138,7 +138,9 @@ func _tester_les_onglets(journal: FauxJournal) -> void:
 
 func _tester_mon_heros() -> void:
 	print("-- Mon héros --")
-	_talents.chez_le_maitre = true
+	# Sans maître d'armes, un point se reprend partout : ouverte « chez lui » sans qu'il soit
+	# là, la fenêtre se fermerait.
+	Catalogue.forcer_systeme("maitre_d_armes", false)
 	_talents.vider()
 	await _cliquer_l_onglet(0)
 	_verifier(_panneau.onglet() == "heros" and _panneau._heros.has_node("Vide"), "rien de pris : il le dit")
@@ -157,8 +159,8 @@ func _tester_mon_heros() -> void:
 	var roulade: Control = _panneau.find_child("Pris_roulade", true, false)
 	await _clic(roulade.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
 	_verifier(_talents.rang("roulade") == 0 and _panneau.find_child("Pris_roulade", true, false) == null
-		and _panneau._heros.get_node_or_null("Titre_elfe") == null, "repris chez le maître, il quitte la liste")
-	_talents.chez_le_maitre = false
+		and _panneau._heros.get_node_or_null("Titre_elfe") == null, "repris, il quitte la liste")
+	Catalogue.forcer_systeme("maitre_d_armes", true)
 
 
 # Neuf branches de plus : on les atteint toutes, et la fenêtre ne grandit pas.
