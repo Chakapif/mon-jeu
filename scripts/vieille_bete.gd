@@ -530,6 +530,7 @@ func deposer(heros: CharacterBody3D, local := NUQUE) -> void:
 	heros.global_position = point_du_corps(local)
 	heros.velocity = Vector3.ZERO
 	heros.cap = cap
+	_camera_derriere(heros)
 	heros.reset_physics_interpolation()
 	_noter("le héros est sur son dos, en %s" % _debug().lieu(heros.global_position))
 	monte.emit(heros)
@@ -567,7 +568,12 @@ func _poser_devant(heros: CharacterBody3D) -> void:
 	heros.global_position = Vector3(la.x, sol(la) + 0.2, la.z)
 	heros.velocity = Vector3.ZERO
 	heros.cap = cap + PI
+	_camera_derriere(heros)
 	heros.reset_physics_interpolation()
+
+
+func _camera_derriere(heros: CharacterBody3D) -> void:
+	heros.camera_rig.tourner(angle_difference(heros.camera_rig.rotation.y, heros.cap + PI), 0.0, false)
 
 
 func _noter(message: String) -> void:
