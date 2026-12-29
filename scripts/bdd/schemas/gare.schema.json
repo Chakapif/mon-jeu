@@ -53,11 +53,213 @@
   "apres_un_coup_s": {
    "type": "number",
    "minimum": 0
+  },
+  "trace": {
+   "type": "object",
+   "properties": {
+    "boucle": {
+     "type": "boolean"
+    },
+    "voie": {
+     "type": "array",
+     "minItems": 2,
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     }
+    },
+    "milieu_au_quai_m": {
+     "type": "number"
+    },
+    "wagon_au_quai_m": {
+     "type": "number"
+    },
+    "quai": {
+     "type": "object",
+     "properties": {
+      "x": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "z": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "haut_m": {
+       "type": "number",
+       "minimum": 0
+      },
+      "marches": {
+       "type": "string",
+       "enum": [
+        "nord",
+        "est"
+       ]
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "x",
+      "z",
+      "haut_m",
+      "marches"
+     ]
+    },
+    "chauffeur": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "chauffeur_cap_deg": {
+     "type": "number"
+    },
+    "descente": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "boucle",
+    "voie",
+    "quai",
+    "chauffeur",
+    "chauffeur_cap_deg",
+    "descente"
+   ]
+  },
+  "train": {
+   "type": "object",
+   "properties": {
+    "rails": {
+     "type": "string"
+    },
+    "ecartement_m": {
+     "type": "number"
+    },
+    "attelage_m": {
+     "type": "number"
+    },
+    "voitures": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "properties": {
+       "modele": {
+        "type": "string"
+       },
+       "echelle": {
+        "type": "number"
+       },
+       "tourne_deg": {
+        "type": "number"
+       },
+       "place_m": {
+        "type": "number"
+       },
+       "corps_m": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "roues": {
+        "type": "string"
+       },
+       "cheminee": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        }
+       },
+       "plancher_m": {
+        "type": "number"
+       },
+       "coupe": {
+        "type": "object",
+        "properties": {
+         "piece": {
+          "type": "string"
+         },
+         "haut": {
+          "type": "number"
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "piece",
+         "haut"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "modele",
+       "echelle",
+       "tourne_deg"
+      ]
+     }
+    }
+   },
+   "additionalProperties": false,
+   "required": [
+    "attelage_m",
+    "voitures"
+   ]
+  },
+  "decor": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "modele": {
+      "type": "string"
+     },
+     "place": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "cap_deg": {
+      "type": "number"
+     },
+     "echelle": {
+      "type": "number"
+     },
+     "solide": {
+      "type": "boolean"
+     },
+     "lumiere": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "place"
+    ]
+   }
   }
  },
  "additionalProperties": false,
  "required": [
   "destinations",
+  "trace",
+  "train",
+  "decor",
   "vitesse_m_s",
   "freinage_m_s2",
   "porte_s",
