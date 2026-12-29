@@ -13,7 +13,7 @@ extends PlateformeElement
 ## examen, sons. Réglages : bdd/data/boss_final/terre.json.
 ##
 ## Erreurs annoncées aux esprits (voix) : terre.trou, terre.dos, terre.acide ;
-## air.jaillissement, air.queue, air.epines ; eau.sable ; feu.racines. Sans punition :
+## air.jaillissement, air.queue ; eau.sable ; feu.racines. Sans punition :
 ## terre.colonne (longtemps sans l'assommer), terre.examen. Les autres coups ne font que
 ## du mal : blesser().
 
@@ -300,7 +300,7 @@ func porter(joueur: CharacterBody3D, place: Variant, ensuite := Callable(), dure
 		fut.bottom_radius = 1.1
 		fut.height = 12.0
 		fut.radial_segments = 7
-		colonne = Formes.maille(fut, Formes.matiere(Formes.couleur("pierre")))
+		colonne = Formes.maille(fut, Formes.Chairs.a_plat("pierre"))
 		add_child(colonne)
 		son("pierre", joueur.global_position)
 	joueur.set_physics_process(false)

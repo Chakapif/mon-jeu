@@ -2,23 +2,24 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5jg1qfsqith1"
-path="res://.godot/imported/tete_TeteVer_peau.png-fe2e970448e7864fc8702f62a1de3ae0.ctex"
+uid="uid://dspw2aaa2e1ah"
+path.s3tc="res://.godot/imported/rocher_c_namaqualand_boulder_05_arm_1k.jpg-242bf52c76f29ad7117b1c6eeffa254b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "9a7dbc49f3c8c50d651aa011de44a401"
+"md5": "d5fe213300e0196bf1c43f507fe865ce"
 }
 
 [deps]
 
-source_file="res://assets/boss_final/ver/tete_TeteVer_peau.png"
-dest_files=["res://.godot/imported/tete_TeteVer_peau.png-fe2e970448e7864fc8702f62a1de3ae0.ctex"]
+source_file="res://assets/boss_final/ver/rocher_c_namaqualand_boulder_05_arm_1k.jpg"
+dest_files=["res://.godot/imported/rocher_c_namaqualand_boulder_05_arm_1k.jpg-242bf52c76f29ad7117b1c6eeffa254b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -4,7 +4,7 @@ extends Fantome
 ## =============================================================================
 ## La leçon de sa plateforme, en un seul geste : il crie, le sol gronde sous le
 ## héros ; quand le grondement s'arrête, il écoute un instant. Ne plus bouger, et
-## il s'en va. Bouger : le rond rouge se pose là, et il jaillit (reste le dash).
+## il s'en va. Bouger : le sol se creuse là, bordé de braise, et il jaillit (reste le dash).
 ##
 ## « Dessous » suit le haut du héros (up_direction) : la map du Sorcier se retourne.
 ## Réglages : terre.json, « fantome ».
@@ -13,14 +13,16 @@ signal bruit_entendu(joueur: Node3D)
 signal jailli(touche: bool)
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const Gestes := preload("res://scripts/boss_final/terre/gestes.gd")
 const HAUTEUR_TOUCHEE := 3.0
+const GRONDE_M := 2.0
 
 var _reglages: Dictionary = Formes.reglages()["fantome"]
 var _gestes: Node
 var _corps: Node3D
-var _rond: MeshInstance3D
-var _onde: MeshInstance3D  # ce qui gronde sous lui, avant l'écoute
+var _rond: Node3D
+var _onde: Node3D  # le sable qui gronde sous lui, avant l'écoute
 var _sortie: Tween  # il jaillit, puis replonge
 
 
@@ -37,27 +39,24 @@ func _ready() -> void:
 	for morceau: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
 		morceau.material_override = pale
 	add_child(_corps)
-	_rond = Formes.rond(Formes.couleur("esquiver", 0.5))
-	add_child(_rond)
-	_onde = Formes.rond(Color(0.75, 0.9, 1.0, 0.35), 0.4)
-	add_child(_onde)
 	_effacer()
 
 
 func _process(_delta: float) -> void:
-	if not _onde.visible or not is_instance_valid(cible):
+	if _onde == null or not is_instance_valid(cible):
 		return
-	_poser(_onde, cible.global_position, cible.up_direction)
-	_onde.scale = Vector3.ONE * (1.6 + 0.5 * sin(Time.get_ticks_msec() * 0.03))
+	_onde.global_transform = _repere(cible.global_position, cible.up_direction)
+	_onde.suivre(0.65 + 0.2 * sin(Time.get_ticks_msec() * 0.012))
 
 
 func _annoncer(_joueur: Node3D) -> void:
-	_onde.visible = true
+	_ranger("_onde")
+	_onde = Annonces.zone(self, _repere(cible.global_position, cible.up_direction), Annonces.EffetZone.rond(GRONDE_M), "aucun")
 	_gestes.suivre([cible])
 
 
 func _frapper(joueur: Node3D) -> void:
-	_onde.visible = false  # le grondement s'arrête : il écoute
+	_ranger("_onde")  # le grondement s'arrête : il écoute
 	var rang := _attaque
 	var temps := 0.0
 	while temps < float(_reglages["ecoute_s"]):
@@ -75,13 +74,20 @@ func _jaillir(joueur: Node3D, rang: int) -> void:
 	var point: Vector3 = joueur.global_position
 	var haut: Vector3 = joueur.up_direction
 	var rayon := float(_reglages["jaillir_rayon"])
-	_poser(_rond, point, haut)
-	_rond.scale = Vector3(rayon, 1.0, rayon)
-	_rond.visible = true
-	await get_tree().create_timer(float(_reglages["verrou_s"]), false, true).timeout
-	if not _toujours_la(joueur, rang):
-		return
-	_rond.visible = false
+	_ranger("_rond")
+	var creux := Annonces.zone(self, _repere(point, haut), Annonces.EffetZone.rond(rayon))
+	_rond = creux
+	var temps := 0.0
+	while temps < float(_reglages["verrou_s"]):
+		_rond.suivre(Annonces.court(temps / float(_reglages["verrou_s"])))
+		await get_tree().physics_frame
+		if not _toujours_la(joueur, rang) or _rond == null:
+			if _rond != null and _rond == creux:  # pas celui d'une attaque suivante
+				_ranger("_rond")
+			return
+		temps += get_physics_process_delta_time()
+	_rond.frapper()
+	_rond = null
 	_corps.visible = true
 	_corps.global_transform = Transform3D(
 		Basis.looking_at(-haut, Vector3.BACK if absf(haut.z) < 0.9 else Vector3.RIGHT), point - haut * 8.0)
@@ -104,8 +110,8 @@ func _toujours_la(joueur, rang: int) -> bool:
 
 func _effacer() -> void:
 	_corps.visible = false
-	_rond.visible = false
-	_onde.visible = false
+	_ranger("_rond")
+	_ranger("_onde")
 	_gestes.lacher()
 
 
@@ -122,7 +128,12 @@ func _silhouette() -> Node3D:
 	return pivot
 
 
-static func _poser(noeud: Node3D, point: Vector3, haut: Vector3) -> void:
+func _ranger(nom: String) -> void:
+	if get(nom) != null:
+		get(nom).annuler()
+		set(nom, null)
+
+
+static func _repere(point: Vector3, haut: Vector3) -> Transform3D:
 	var devant := Vector3.BACK if absf(haut.z) < 0.9 else Vector3.RIGHT
-	noeud.global_transform = Transform3D(
-		Basis(devant.cross(haut).normalized() * -1.0, haut, devant.slide(haut).normalized()), point + haut * 0.05)
+	return Transform3D(Basis(devant.cross(haut).normalized() * -1.0, haut, devant.slide(haut).normalized()), point + haut * 0.05)

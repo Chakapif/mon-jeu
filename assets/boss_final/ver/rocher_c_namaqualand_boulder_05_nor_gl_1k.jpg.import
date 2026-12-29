@@ -2,29 +2,33 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://45p5g8r7it38"
-path="res://.godot/imported/peau.png-97ff3ef875583e2cf511f45da3a567d3.ctex"
+uid="uid://dkct3cuognlp1"
+path.s3tc="res://.godot/imported/rocher_c_namaqualand_boulder_05_nor_gl_1k.jpg-e7eb8875d47f91a5c2460c05f9da4043.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "0312c5f484266cc631c6af8c2f8c51d1"
 }
 
 [deps]
 
-source_file="res://assets/boss_final/ver/peau.png"
-dest_files=["res://.godot/imported/peau.png-97ff3ef875583e2cf511f45da3a567d3.ctex"]
+source_file="res://assets/boss_final/ver/rocher_c_namaqualand_boulder_05_nor_gl_1k.jpg"
+dest_files=["res://.godot/imported/rocher_c_namaqualand_boulder_05_nor_gl_1k.jpg-e7eb8875d47f91a5c2460c05f9da4043.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +44,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
