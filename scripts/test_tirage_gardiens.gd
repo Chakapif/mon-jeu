@@ -33,7 +33,8 @@ func _lancer() -> void:
 		await _ouvrir(carte)
 		_sauvegarde.lieux = {}
 		await _installer_les_iles()
-		_verifier(_gardiens.tirage.is_empty() and _sauvegarde.lieux.is_empty(), "aucun tirage, rien dans la partie")
+		# La carte de jeu n'a pas de gardiens du tout.
+		_verifier((_gardiens == null or _gardiens.tirage.is_empty()) and _sauvegarde.lieux.is_empty(), "aucun tirage, rien dans la partie")
 	print("\n-- Carte d'essai --")
 	await _ouvrir("essai")
 	await _la_partie()
@@ -191,7 +192,7 @@ func _installer_les_iles() -> void:
 	while not _iles.presentes:
 		await physics_frame
 	await _images(10)
-	_gardiens = _iles.get_node("Gardiens")
+	_gardiens = _iles.get_node_or_null("Gardiens")
 
 
 func _ouvrir(carte: String) -> void:
