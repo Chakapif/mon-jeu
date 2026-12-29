@@ -148,5 +148,6 @@
 	"dragon_nomme": true,
 	"corps_vorndrak": true,
 	"petites_barres": true,
-	"vol_combat_vif": true
+	"vol_combat_vif": true,
+	"lit_de_repos": true
 }
