@@ -75,6 +75,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gardiens des îles : le portail s'ouvre dès le pont | jouable |
 | Gardiens des îles | jouable |
 | Gardiens des îles réalistes | jouable |
+| Garlon, le chevalier qu'on ne voit pas | jouable |
 | Un géant au hasard dans les vagues | jouable |
 | Geste : conduire dans les courants | jouable |
 | Geste : fabriquer son chemin sur la lave | jouable |
@@ -1299,6 +1300,25 @@ Six créatures réalistes gardent les îles : la Tisseuse bondit, le Fléau et l
 | Brute : taille (m) | 3.4 | 3.4 | `scripts/bdd/data/gardiens_realistes.json` |
 | Passeur : taille (m) | 3 | 3 | `scripts/bdd/data/gardiens_realistes.json` |
 | Ossuaire : taille (m) | 4 | 4 | `scripts/bdd/data/gardiens_realistes.json` |
+
+## Garlon, le chevalier qu'on ne voit pas
+
+**État** : jouable (suivi : [#841](https://github.com/Chakapif/mon-jeu/issues/841))
+
+Un duel dans une clairière enneigée, contre un chevalier invisible. On ne voit que ses pas dans la neige, son souffle et son ombre. Il tourne autour du héros et frappe, ou prend du champ et se rue. Passé trop près d'un sapin chargé, il est enseveli : on le voit, et les coups comptent en entier. Parer son coup doré le découvre aussi. À 40 % de sa vie, la tempête se lève : plus d'ombre, des traces qui s'effacent en deux secondes, mais il saigne. Sa phase à cheval est écrite et débranchée, en attendant son cheval.
+
+- **Où** : Loin de la carte : on n'y va pas à pied.
+- **Comment l'essayer** : Entrée, puis /garlon ; la même commande, une fois là-bas, recommence le duel. Se tenir près d'un sapin chargé pour l'y attirer, dasher quand la neige se fend, lever le bouclier quand sa pointe s'allume en or. Rien n'est perdu ni gagné : à bout de vie, le duel recommence. Retour : /monde seul.
+- **Pour le mettre dans le jeu** : Le duel s'ouvre par une commande de la carte d'essai. Pour la carte de jeu, il faudra un portail dans l'histoire : au game designer de dire où et quand.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Sa vie, en secondes de coups d'un joueur moyen | 52 | 52 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Commencer à cheval | false | false | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Part de sa vie où la tempête se lève | 0.4 | 0.4 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Combien de temps un sapin l'ensevelit (s) | 4.5 | 4.5 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Au bout de combien de temps un sapin se recharge (s) | 40 | 40 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
+| Part de vie que coûte sa ruée | 0.25 | 0.25 | `scripts/bdd/data/mondes/clairiere/garlon.json` |
 
 ## Un géant au hasard dans les vagues
 
