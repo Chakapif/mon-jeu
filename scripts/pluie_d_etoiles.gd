@@ -23,17 +23,20 @@ enum Etape { RIEN, CHUTE, CRATERE, COMBAT, CORPS }
 const SYSTEME := "pluie_d_etoiles"
 const GROUPE := "pluie_d_etoiles"
 const CHEMIN := "res://scripts/bdd/data/pluie_d_etoiles.json"
+const NATURE := "res://scripts/bdd/data/nature.json"
 const CONSTRUCTION := "res://scripts/bdd/data/construction.json"
 const ID := "gardien_etoile"
 const Apparition := preload("res://scripts/apparition.gd")
 const PlaceDeCombat := preload("res://scripts/place_de_combat.gd")
 const Navigation := preload("res://scripts/navigation_ennemis.gd")
 const AbriDuHeros := preload("res://scripts/abri_du_heros.gd")
+const HorsDesRoutes := preload("res://scripts/hors_des_routes.gd")
 const Calques := preload("res://scripts/calques.gd")
 const Vue := preload("res://scripts/etoile_vue.gd")
 const Commandes := "res://scripts/commandes_terminal.gd"
 const ESSAIS := 16           # points essayés à chaque fois
 const RONDE_S := 0.25        # pendant qu'une étoile est là, et seulement alors
+const BORD_DU_MONDE := 245.0 # m : au-delà, le héros est dans un autre monde
 const PLUS_HAUT := 60.0      # m : plus haut que tout relief, pour chercher le sol
 const FONDU_S := 8.0         # le cratère s'efface en autant de secondes
 const LONGTEMPS := 100000.0
@@ -53,6 +56,7 @@ var _ronde := Timer.new()
 var _temps := 0.0                # secondes dans cette étape
 var _raison := ""                # pourquoi elle attend : noté une fois
 var _interdits: Array = []       # construction.json, « zones_interdites »
+var _routes: HorsDesRoutes       # lues à la première recherche
 
 
 static func reglages() -> Dictionary:
@@ -134,7 +138,7 @@ func pourquoi_pas(joueur: Node3D) -> String:
 	if AbriDuHeros.sur_les_iles(joueur) or not AbriDuHeros.batiments(joueur).is_empty():
 		return "sur les îles ou dans un bâtiment"
 	var sol: Variant = PlaceDeCombat.terrain(self, joueur.global_position)
-	if sol == null or joueur.global_position.y - float(sol) > 4.0 or _hors_de_la_carte(joueur.global_position, 30.0):
+	if sol == null or joueur.global_position.y - float(sol) > 4.0 or maxf(absf(joueur.global_position.x), absf(joueur.global_position.z)) > BORD_DU_MONDE:
 		return "loin du sol de la carte"
 	return ""
 
@@ -161,18 +165,15 @@ func refus(ici: Vector3, postes: Array = _postes()) -> String:
 	if _hors_de_la_carte(ici):
 		return "bord de la carte"
 	var a_plat := Vector2(ici.x, ici.z)
-	for lieu: Dictionary in Catalogue.reglages_meteorites()["a_l_ecart"]:
+	for lieu: Dictionary in Catalogue.reglages_meteorites()["a_l_ecart"] + reglages()["a_l_ecart"]:
 		if a_plat.distance_to(Vector2(lieu["x"], lieu["z"])) < float(lieu["rayon"]):
 			return "trop près : %s" % lieu["nom"]
 	var chemin_m := float(reglages()["chemin_m"])
 	for zone: Dictionary in _interdits:
 		if Rect2(zone["x"][0], zone["z"][0], zone["x"][1] - zone["x"][0], zone["z"][1] - zone["z"][0]).grow(chemin_m).has_point(a_plat):
 			return "trop près %s" % zone["nom"]
-	for chemin: Dictionary in reglages()["chemins"]:
-		var proche := Geometry2D.get_closest_point_to_segment(a_plat,
-				Vector2(chemin["de"][0], chemin["de"][1]), Vector2(chemin["a"][0], chemin["a"][1]))
-		if proche.distance_to(a_plat) < chemin_m:
-			return "sur un chemin : %s" % chemin["nom"]
+	if _les_routes() != null and _les_routes().deborde(a_plat, chemin_m):
+		return "sur un chemin"
 	for joueur: Node3D in get_tree().get_nodes_in_group("joueur"):
 		if _a_plat(joueur.global_position, ici) < float(reglages()["distance_m"][0]) * 0.9:
 			return "trop près d'un héros"
@@ -185,6 +186,24 @@ func refus(ici: Vector3, postes: Array = _postes()) -> String:
 	if not PlaceDeCombat.libre(self, ici):
 		return "pas la place"
 	return "trop près d'un mur ou d'un rocher" if _bati_autour(ici) else ""
+
+
+# Les chemins peints sur le sol : ceux que la carte donne, sinon son image.
+func _les_routes() -> HorsDesRoutes:
+	var nature := get_parent().get_node_or_null("Nature")
+	if nature != null and nature.get("routes") != null:
+		return nature.routes
+	if _routes == null:
+		var r: Dictionary = reglages()["routes"]
+		var dossier: String = JSON.parse_string(FileAccess.get_file_as_string(NATURE))["dossier"]
+		var image := load(dossier + r["masque"]) as Texture2D
+		if image != null and image.get_image() != null:
+			var pixels := image.get_image()
+			if pixels.is_compressed():
+				pixels.decompress()
+			var z: Array = r["zone"]
+			_routes = HorsDesRoutes.new(pixels, Rect2(z[0], z[1], z[2], z[3]), r["seuil"])
+	return _routes
 
 
 # Là où des ennemis vivent, même s'ils ne sont pas encore apparus.
@@ -223,8 +242,9 @@ func _un_chemin_y_mene(depart: Vector3, ici: Vector3) -> bool:
 	return not navigation.est_prete() or navigation.mene_a(ici, navigation.point_praticable(depart))
 
 
-func _hors_de_la_carte(ici: Vector3, marge := 0.0) -> bool:
-	return maxf(absf(ici.x), absf(ici.z)) > float(reglages()["bord_m"]) + marge
+func _hors_de_la_carte(ici: Vector3) -> bool:
+	var zone: Dictionary = reglages()["zone"]
+	return ici.x < float(zone["x"][0]) or ici.x > float(zone["x"][1]) or ici.z < float(zone["z"][0]) or ici.z > float(zone["z"][1])
 
 
 # --- Sa vie -----------------------------------------------------------------------
