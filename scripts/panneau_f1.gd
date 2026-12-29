@@ -18,6 +18,8 @@ const Commandes := preload("res://scripts/commandes_terminal.gd")
 const Butin := preload("res://scripts/butin.gd")
 const JournalObjets := preload("res://scripts/journal_objets.gd")
 const ChiffresDegats := preload("res://scripts/chiffres_degats.gd")
+const SecousseCamera := preload("res://scripts/secousse_camera.gd")
+const FORCES_DE_SECOUSSE := {"Aucune": 0.0, "Légère": 0.5, "Normale": 1.0, "Forte": 1.6}
 const Outils := preload("res://scripts/outils.gd")
 const SOURCE := "panneau d'essai F1"
 const TAILLES_DES_CHIFFRES := {"Petits": 0.7, "Normaux": 1.0, "Grands": 1.4, "Très grands": 1.9}
@@ -78,6 +80,11 @@ func _ready() -> void:
 		for nom: String in TAILLES_DES_CHIFFRES:
 			_bouton(chiffres, "Chiffres_%d" % roundi(TAILLES_DES_CHIFFRES[nom] * 100.0), nom,
 				taille_des_chiffres.bind(TAILLES_DES_CHIFFRES[nom]))
+	if Catalogue.systeme_actif("combats_dynamiques"):
+		var secousse := _rangee("Secousse de l'écran quand un coup touche (tout de suite)")
+		for nom: String in FORCES_DE_SECOUSSE:
+			_bouton(secousse, "Secousse_%d" % roundi(FORCES_DE_SECOUSSE[nom] * 100.0), nom,
+				force_de_secousse.bind(FORCES_DE_SECOUSSE[nom]))
 	var objets := _rangee("Un objet au hasard")
 	for rarete in Catalogue.lister_raretes():
 		_bouton(objets, "Objet_" + rarete["id"], rarete["nom"], objet.bind(rarete["id"]))
@@ -245,6 +252,11 @@ func pieces() -> void:
 func taille_des_chiffres(taille: float) -> void:
 	ChiffresDegats.taille_choisie = taille
 	get_node("/root/Debug").noter("chiffres", "taille : %.1f, panneau F1" % taille)
+
+
+func force_de_secousse(force: float) -> void:
+	SecousseCamera.force_choisie = force
+	get_node("/root/Debug").noter("combat", "secousse de l'écran : x%.1f, panneau F1" % force)
 
 
 func reputation() -> void:

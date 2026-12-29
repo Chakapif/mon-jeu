@@ -75,7 +75,7 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : coffres : 70 % d'équipement, trop ? (#9)
 - [ ] Carte d'essai : objets à lancer : l'arc et le rond, le geste, les cinq effets et leurs sons ; 4 s entre deux et une trouvaille sur cinq (une sur dix dans les coffres), est-ce bien ? (#285)
 - [ ] Carte d'essai : coups qui repoussent et étourdissent : force des reculs, étoiles, sons (#291)
-- [ ] Carte d'essai : gros coup du squelette à la hache : cercle jaune lisible, 0,9 s pour réagir, assez ? (#291)
+- [ ] Carte d'essai : gros coup du squelette à la hache : sol qui se fend et liseré doré assez lisibles, 0,9 s pour réagir ? (#130)
 - [ ] Carte d'essai : dash toutes les 2 s : trop souvent ? (#291)
 - [ ] Carte d'essai : potions rouge et bleue, 10 s entre deux : voile lisible sur la petite case ? (#12)
 - [ ] Carte d'essai : les quatre potions à effet, 20 s chacune, une seule à la fois : effet assez sensible, icônes assez visibles en combat ? (#10)
@@ -84,6 +84,8 @@ Testé sans fenêtre ; à juger à l'œil, à l'oreille et à la main.
 - [ ] Carte d'essai : le héros rôdeur : taille, armes en main, course, saut, vol, mort ; images par seconde comparées au chevalier avec `F1`
 - [ ] Carte d'essai : plus rien d'invisible ne bloque : troncs, petits objets, pentes
 - [ ] Carte d'essai : `F1` : interrupteurs, outils d'essai et mannequins
+- [ ] Carte d'essai : combats dynamiques : coups assez vifs, arrêt et secousse ni trop forts ni trop faibles, dash qui coupe tout ? (#130)
+- [ ] Carte d'essai : effets des coups du héros (lame, flèche, carreau, dash, parade, impact) : assez beaux, assez sobres ? (#130)
 - [ ] Carte d'essai : animations et sensation d'impact : à juger à l'écran
 - [ ] Carte d'essai : boule de feu et foudre (`5` et `6`) : beauté, couleurs des mages ennemis, images par seconde avec plusieurs explosions (F1 : « beaux_sorts »)
 - [ ] Carte d'essai, à essayer : `/geste courant` (passer d'un courant à l'autre, la vitesse, voir la corne rouge à temps)
