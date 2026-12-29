@@ -28,7 +28,7 @@
 		}
 	],
 	"etat": "jouable",
-	"issue": 300,
+	"issue": 713,
 	"passer_au_jeu": "Il n'y passe pas : le combat final reste sur la carte d'essai (scripts/bdd/data/systemes_reserves.json).",
 	"noeud": "",
 	"systeme": "orage_electrique"
