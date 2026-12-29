@@ -619,6 +619,10 @@
        "arriere_m": {
         "type": "number"
        },
+       "nombre": {
+        "type": "integer",
+        "minimum": 1
+       },
        "hauteur_m": {
         "type": "number"
        },
@@ -827,6 +831,9 @@
     "type": "integer",
     "minimum": 1
    },
+   "geste_porte": {
+    "type": "string"
+   },
    "feu": {
     "type": "object",
     "properties": {
@@ -834,52 +841,10 @@
       "type": "string"
      },
      "selon_l_origine": {
-      "type": "object",
-      "additionalProperties": {
-       "type": "string"
-      }
+      "type": "object"
      },
      "couleurs": {
-      "type": "object",
-      "additionalProperties": {
-       "type": "object",
-       "properties": {
-        "image": {
-         "type": "string"
-        },
-        "force": {
-         "type": "number"
-        },
-        "lueur": {
-         "type": "array",
-         "items": {
-          "type": "number"
-         },
-         "minItems": 3,
-         "maxItems": 3
-        },
-        "flamme": {
-         "type": "array",
-         "items": {
-          "type": "array",
-          "items": {
-           "type": "number"
-          },
-          "minItems": 3,
-          "maxItems": 3
-         },
-         "minItems": 3,
-         "maxItems": 3
-        }
-       },
-       "additionalProperties": false,
-       "required": [
-        "image",
-        "force",
-        "lueur",
-        "flamme"
-       ]
-      }
+      "type": "object"
      },
      "flammes": {
       "type": "object",
@@ -898,20 +863,31 @@
        },
        "part_de_loin": {
         "type": "number"
-       },
-       "air_tremble_m": {
-        "type": "number"
        }
       },
       "additionalProperties": false,
       "required": [
        "points",
+       "nombre",
        "hauteur_m",
        "pres_m",
        "loin_m",
-       "part_de_loin",
-       "air_tremble_m"
+       "part_de_loin"
       ]
+     },
+     "etincelles": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "fumees": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "lueur_m": {
+      "type": "number"
+     },
+     "lueur_loin_m": {
+      "type": "number"
      }
     },
     "additionalProperties": false,
@@ -919,7 +895,11 @@
      "couleur",
      "selon_l_origine",
      "couleurs",
-     "flammes"
+     "flammes",
+     "etincelles",
+     "fumees",
+     "lueur_m",
+     "lueur_loin_m"
     ]
    },
    "infernal": {

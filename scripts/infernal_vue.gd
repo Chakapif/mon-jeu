@@ -10,6 +10,7 @@ const Effets := preload("res://scripts/effets_danger.gd")
 const BRAISES := preload("res://scenes/effets/infernal_braises.tscn")
 const BRULURE := preload("res://scenes/effets/infernal_brulure.tscn")
 const CHOC := preload("res://scenes/effets/meteorite_choc.tscn")
+const NOM_BRULURE := "BrulureInfernal"
 const RAYON_DU_CHOC := 4.0  # celui pour lequel cette scène est faite
 const ROUGE := Color(1.0, 0.04, 0.02, 0.5)
 
@@ -60,8 +61,12 @@ func _soulever_la_terre(ou: Node3D) -> void:
 		choc.get_node(gerbe).emitting = true
 
 
+# Avec le feu de lave, une seule à la fois sur le héros, même si plusieurs le brûlent.
 func _bruler(cible: Node3D) -> void:
+	if not _infernal.donnees["feu"].is_empty() and cible.has_node(NOM_BRULURE):
+		return
 	var flammes: CPUParticles3D = BRULURE.instantiate()
+	flammes.name = NOM_BRULURE
 	cible.add_child(flammes)
 	flammes.emitting = true
 	flammes.finished.connect(flammes.queue_free)

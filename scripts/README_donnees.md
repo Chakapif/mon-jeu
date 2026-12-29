@@ -563,6 +563,8 @@ ennemis proches existent dans la scène (`bulle_monde.gd`). Tout est provisoire.
   Sur la carte d'essai, c'est un autre corps (`outils/infernal_lave/`), et la clé `feu`
   de `essai/pnjs.json` choisit la couleur de ses fentes et de ses flammes : `"couleur": "vert"` ou `"orange"` ;
   `selon_l_origine` en donne une autre selon d'où il vient (`"vague": "orange"`).
+  `flammes.nombre` (24), `etincelles`, `fumees` et `lueur_m` règlent ce qu'il coûte à dessiner.
+  `geste_porte` nomme le geste en boucle de son modèle pour franchir une porte.
 - Sa vitesse et sa vie de la carte d'essai (`essai/pnjs.json`) y restent, comme celles du
   chevalier mort et du golem d'os : `"pnjs.infernal": ["essai"]` dans
   `systemes_reserves.json`. Une carte qui reprend ses réglages, comme Jeanzantest, lit la

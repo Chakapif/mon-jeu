@@ -12,6 +12,8 @@ uniform vec3 coeur = vec3(0.9, 1.0, 0.75);
 uniform float eclat = 1.6;
 uniform float vers_l_oeil_m = 0.18;  // sinon la roche coupe le pied de la flamme
 
+uniform float trop_pres_m = 3.0;     // elles couvriraient l'écran
+
 const vec2 CASES = vec2(16.0, 4.0);
 const float IMAGES_PAR_S = 30.0;
 
@@ -26,7 +28,10 @@ void vertex() {
 	vec3 cote = normalize(cross(vec3(0.0, 1.0, 0.0), vers) + vec3(0.0001, 0.0, 0.0));
 	float h = 1.0 - UV.y;
 	image = mod(TIME * IMAGES_PAR_S * (0.8 + 0.5 * INSTANCE_CUSTOM.x) + INSTANCE_CUSTOM.x * 64.0, 64.0);
-	vigueur = INSTANCE_CUSTOM.y;
+	float efface = smoothstep(trop_pres_m * 0.6, trop_pres_m, length(vers));
+	vigueur = INSTANCE_CUSTOM.y * efface;
+	haut *= step(0.01, efface);
+	large *= step(0.01, efface);
 	float sens = fract(INSTANCE_CUSTOM.x * 7.0) < 0.5 ? -1.0 : 1.0;  // une sur deux est retournée
 	vec3 montee = vec3(INSTANCE_CUSTOM.z, 1.0, INSTANCE_CUSTOM.w);
 	vec3 ici = pied + cote * (UV.x - 0.5) * sens * large + (montee * h - vec3(0.0, 0.08, 0.0)) * haut + normalize(vers) * vers_l_oeil_m;

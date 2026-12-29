@@ -6,12 +6,10 @@ extends MultiMeshInstance3D
 ## plantée dans une fente (flammes.json, calculé par outils/infernal_lave/points_de_feu.py)
 ## et suit l'os qui la porte. Elles se couchent derrière lui quand il marche, montent de ses
 ## poings quand il les lève, s'embrasent au moment du coup et meurent avec lui. De loin, il
-## n'en reste que les plus grandes. Affichage seulement.
+## n'en reste que les plus grandes ; tout près de la caméra, elles s'effacent. Affichage seulement.
 
 const IMAGES := preload("res://assets/effets/unity_labs/flamme_16x4.webp")
-const BRUIT := preload("res://assets/effets/effets_zone/bruit.png")
 const FLAMME := preload("res://scripts/infernal_flammes.gdshader")
-const CHALEUR := preload("res://scripts/infernal_chaleur.gdshader")
 const LARGE := 0.62          # largeur d'une flamme, en part de sa hauteur
 const VENT := 0.11           # penchée, par m/s
 const VENT_MAX := 0.75
@@ -28,13 +26,13 @@ var _os: Skeleton3D
 var _reglages: Dictionary
 var _points: Array[Dictionary] = []
 var _porteurs: PackedInt32Array = []  # les os qui portent au moins une flamme
+var _poses := {}             # os -> où il est, à cette image
 var _vent := Vector3.ZERO
 var _avant := Vector3.ZERO
 var _poings := 0.0           # 0 : baissés ; 1 : le coup part
 var _annonce_s := 0.0
 var _flambee := 0.0
 var _vie := 1.0
-var _air: MeshInstance3D
 
 
 func preparer(infernal: Node3D, reglages: Dictionary, couleurs: Array) -> void:
@@ -51,22 +49,15 @@ func preparer(infernal: Node3D, reglages: Dictionary, couleurs: Array) -> void:
 		_points.append({"os": os, "place": place, "taille": float(point["taille"]),
 			"poing": str(point["os"]).begins_with("hand"), "depart": fposmod(_points.size() * 0.618, 1.0)})
 	top_level = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # posées à chaque image, sur son corps déjà lissé
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-6.0, -2.0, -6.0), Vector3(12.0, 11.0, 12.0))
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
 	multimesh.mesh = QuadMesh.new()
-	multimesh.instance_count = _points.size()
+	multimesh.instance_count = mini(_points.size(), int(reglages["nombre"]))
 	material_override = _matiere(FLAMME, {"images": IMAGES, "bord": _teinte(couleurs[0]), "milieu": _teinte(couleurs[1]), "coeur": _teinte(couleurs[2])})
-	_air = MeshInstance3D.new()
-	_air.mesh = QuadMesh.new()
-	_air.mesh.size = Vector2(5.0, 6.0)
-	_air.position.y = 3.6
-	_air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_air.material_override = _matiere(CHALEUR, {"bruit": BRUIT})
-	_air.material_override.render_priority = -1  # avant les flammes : il ne les efface pas
-	add_child(_air)
 	_avant = infernal.global_position
 	infernal.coup_annonce.connect(func(zone: Dictionary) -> void: _annonce_s = zone["duree"])
 	infernal.coup_fini.connect(_coup_fini)
@@ -94,14 +85,13 @@ func _coup_fini(porte: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	global_position = _infernal.global_position
+	global_position = _infernal.get_global_transform_interpolated().origin
 	var camera := get_viewport().get_camera_3d()
 	var loin := camera.global_position.distance_to(global_position) if camera != null else 0.0
 	var part := clampf(inverse_lerp(_reglages["loin_m"], _reglages["pres_m"], loin), 0.0, 1.0)
-	visibles = ceili(_points.size() * lerpf(_reglages["part_de_loin"], 1.0, part))
+	visibles = ceili(multimesh.instance_count * lerpf(_reglages["part_de_loin"], 1.0, part))
 	visible = _vie > 0.01 and _infernal.is_visible_in_tree()
 	multimesh.visible_instance_count = visibles
-	_air.visible = loin < _reglages["air_tremble_m"]
 	_vieillir(delta)
 	if visible:
 		_planter()
@@ -119,15 +109,24 @@ func _vieillir(delta: float) -> void:
 
 
 func _planter() -> void:
-	var poses := {}
+	var corps := _os.get_global_transform_interpolated()
 	for os in _porteurs:
-		poses[os] = _os.global_transform * _os.get_bone_global_pose(os)
-	var corps := _vie * (1.0 + FLAMBEE * _flambee) * (1.0 if _infernal.est_sorti() else SORTIE)
-	var hauteur: float = _reglages["hauteur_m"]
+		_poses[os] = corps * _os.get_bone_global_pose(os)
 	for i in visibles:
-		var point := _points[i]
-		var vigueur := corps * (1.0 + POINGS_LEVES * _poings if point["poing"] else 1.0)
-		var haut := hauteur * lerpf(0.35, 1.0, point["taille"]) * vigueur
-		var ici: Vector3 = poses[point["os"]] * point["place"] - global_position
-		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(haut * LARGE, haut, haut * LARGE)), ici))
-		multimesh.set_instance_custom_data(i, Color(point["depart"], minf(vigueur, 2.0) * 0.5 + 0.35, _vent.x, _vent.z))
+		multimesh.set_instance_transform(i, pose(i))
+		multimesh.set_instance_custom_data(i, Color(_points[i]["depart"], minf(vigueur(i), 2.0) * 0.5 + 0.35, _vent.x, _vent.z))
+
+
+## Où est la flamme [param i], par rapport à ses pieds, et sa taille. Sans écran, le
+## moteur ne garde pas ce qu'on donne au multimesh : c'est ici que les tests regardent.
+func pose(i: int) -> Transform3D:
+	var point := _points[i]
+	var haut: float = _reglages["hauteur_m"] * lerpf(0.35, 1.0, point["taille"]) * vigueur(i)
+	return Transform3D(Basis.from_scale(Vector3(haut * LARGE, haut, haut * LARGE)),
+			_poses[point["os"]] * point["place"] - global_position)
+
+
+## 1 : au calme ; 0 : éteinte.
+func vigueur(i: int) -> float:
+	var corps := _vie * (1.0 + FLAMBEE * _flambee) * (1.0 if _infernal.est_sorti() else SORTIE)
+	return corps * (1.0 + POINGS_LEVES * _poings if _points[i]["poing"] else 1.0)

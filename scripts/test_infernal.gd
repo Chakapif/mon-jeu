@@ -98,24 +98,30 @@ func _corps() -> void:
 	var clips: Array = Array(infernal.lecteur.get_animation_list()).map(func(c: String) -> String: return c.get_file())
 	var manquent := ["Repos", "Marche", "Ecrase", "Touche", "Mort", "Surgit", "Passe"].filter(func(c: String) -> bool: return not c in clips)
 	_verifier(fiche["modele"].contains("infernal_lave") and manquent.is_empty(), "le colosse de lave a tous ses gestes %s" % [manquent])
+	_verifier(infernal.lecteur.get_animation(infernal.bibliotheque_animations + "/Passe").loop_mode == Animation.LOOP_LINEAR, "il marche en boucle dans la porte")
 	var squelette: Skeleton3D = infernal.find_children("*", "Skeleton3D", true, false)[0]
 	_verifier(["spine", "chest", "head"].all(func(o: String) -> bool: return squelette.find_bone(o) >= 0), "et les os que le siège fait plier")
 	var feu: Dictionary = fiche["feu"]
+	var origines: Array = feu["selon_l_origine"].values() + [feu["couleur"]]
+	_verifier(feu["couleurs"].values().all(func(c: Dictionary) -> bool: return c.has_all(["image", "force", "lueur", "flamme"]))
+			and origines.all(func(c: String) -> bool: return feu["couleurs"].has(c)), "chaque feu est complet, et ceux qu'on demande existent")
 	for couleur: String in feu["couleurs"]:
 		infernal.free()
 		infernal = _creer(ARENE)
 		infernal.donnees["feu"] = feu.merged({"couleur": couleur, "selon_l_origine": {}}, true)
 		infernal.get_node("Feu").allumer()
 		var matiere := _matiere(infernal)
-		_verifier(matiere.emission_texture.resource_path == feu["couleurs"][couleur]["image"]
-				and matiere.next_pass != null, "feu %s : son image, et la lave qui coule par-dessus" % couleur)
+		_verifier(matiere != null and matiere.next_pass == null
+				and matiere.get_shader_parameter("fentes").resource_path == feu["couleurs"][couleur]["image"]
+				and ["pierre", "relief", "rugosite"].all(func(image: String) -> bool: return matiere.get_shader_parameter(image) != null),
+				"feu %s : son image et sa pierre, en une seule passe" % couleur)
 	_verifier("[infernal] feu %s" % feu["couleur"] in _journal(), "la couleur est dans le journal")
 	infernal.free()
 	await _flammes(feu["flammes"])
 	for carte: String in ["", "jeanzantest"]:
 		Catalogue.choisir_reglages(carte)
 		var ailleurs := Catalogue.obtenir_pnj("infernal")
-		_verifier(ailleurs["feu"].is_empty() and not ailleurs["modele"].contains("infernal_lave"),
+		_verifier(ailleurs["feu"].is_empty() and ailleurs["geste_porte"] == "" and not ailleurs["modele"].contains("infernal_lave"),
 				"carte %s : l'infernal d'avant, inchangé" % ("de jeu" if carte == "" else carte))
 	Catalogue.choisir_reglages("essai")
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)
@@ -134,18 +140,18 @@ func _flammes(reglages: Dictionary) -> void:
 	var toutes: int = flammes.visibles
 	camera.global_position = ARENE + Vector3(0.0, 3.0, reglages["loin_m"] + 1.0)
 	await _images(2)
-	_verifier(toutes >= 60 and flammes.visibles == ceili(toutes * reglages["part_de_loin"]), "%d flammes de près, %d de loin" % [toutes, flammes.visibles])
+	_verifier(toutes == int(reglages["nombre"]) and flammes.visibles == ceili(toutes * reglages["part_de_loin"]), "%d flammes de près, %d de loin" % [toutes, flammes.visibles])
 	camera.global_position = ARENE + Vector3(0.0, 3.0, 10.0)
 	await _images(2)
 	var sur_lui := range(toutes).all(func(i: int) -> bool:
-		var p := flammes.multimesh.get_instance_transform(i).origin
+		var p := flammes.pose(i).origin
 		return p.y > -0.3 and p.y < 5.5 and Vector2(p.x, p.z).length() < 3.6)
 	_verifier(sur_lui, "toutes plantées sur son corps")
 	var poing: int = range(toutes).filter(func(i: int) -> bool: return flammes._points[i]["poing"])[0]
-	var avant: float = flammes.multimesh.get_instance_transform(poing).basis.y.length()
+	var avant: float = flammes.pose(poing).basis.y.length()
 	flammes._poings = 1.0
 	await _images(1)
-	_verifier(flammes.multimesh.get_instance_transform(poing).basis.y.length() > avant * 1.8, "ses poings s'embrasent quand il les lève")
+	_verifier(flammes.pose(poing).basis.y.length() > avant * 1.8, "ses poings s'embrasent quand il les lève")
 	infernal.set_physics_process(true)
 	infernal.subir_degats(9999999)
 	await _images(130)
@@ -154,9 +160,9 @@ func _flammes(reglages: Dictionary) -> void:
 	camera.free()
 
 
-func _matiere(infernal: Node) -> StandardMaterial3D:
+func _matiere(infernal: Node) -> ShaderMaterial:
 	var maille: MeshInstance3D = infernal.modele_racine.find_children("*", "MeshInstance3D", true, false)[0]
-	return maille.get_active_material(0)
+	return maille.get_active_material(0) as ShaderMaterial
 
 
 func _sortie() -> void:
