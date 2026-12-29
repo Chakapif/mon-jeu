@@ -12,6 +12,7 @@ extends Control
 ## Groupes lus : "ennemis" (est_vivant()) et "pnj_amicaux" (etat_quete(), qui
 ## renvoie "a_donner", "a_rendre" ou ""). Les deux méthodes sont facultatives.
 ## Un personnage peut avoir son icône (icone_carte(), un chemin d'image).
+## Un nœud du groupe "fantomes" est un crâne pâle.
 ## Sur la grande carte, les squelettes non chargés viennent en plus du nœud du
 ## groupe "postes_ennemis" : obtenir_postes() -> [{position, vivant, charge}].
 
@@ -24,6 +25,7 @@ const COULEUR_PNJ := Color(0.10, 1.00, 0.25)
 const COULEUR_JOUEUR := Color(1.00, 0.88, 0.15)
 const COULEUR_QUETE := Color(1.00, 0.85, 0.10)
 const COULEUR_BOSS_NEUTRE := Color(0.95, 0.90, 0.70)
+const COULEUR_FANTOME := Color(0.70, 0.82, 0.92)
 const COULEUR_SOMBRE := Color(0.05, 0.05, 0.06)
 const COULEUR_HORS_MONDE := Color(0.08, 0.10, 0.12)
 const SYMBOLES_QUETE := {"a_donner": "!", "a_rendre": "?"}
@@ -123,6 +125,8 @@ func reperes() -> Array[Dictionary]:
 				_ajouter(liste, zone, "ennemi", au_sol(ennemi))
 	if montrer_postes:
 		_ajouter_postes(liste, zone)
+	for fantome: Node3D in get_tree().get_nodes_in_group("fantomes"):
+		_ajouter(liste, zone, "fantome", au_sol(fantome))
 	for pnj in get_tree().get_nodes_in_group("pnj_amicaux"):
 		if pnj is Node3D:
 			var etat: String = pnj.etat_quete() if pnj.has_method("etat_quete") else ""
@@ -195,6 +199,8 @@ func _draw() -> void:
 				_dessiner_crane(p, COULEUR_BOSS_NEUTRE if repere["symbole"] == "neutre" else COULEUR_ENNEMI)
 				if noms_des_lieux:
 					_ecrire_nom(p, "Dragon")
+			"fantome":
+				_dessiner_crane(p, COULEUR_FANTOME)
 			"pnj":
 				_dessiner_point(p, COULEUR_PNJ)
 				if repere["symbole"] != "":
