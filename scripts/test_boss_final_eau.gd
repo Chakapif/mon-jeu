@@ -7,12 +7,13 @@ extends SceneTree
 const SCENE := "res://scenes/boss_final/eau/plateforme.tscn"
 const FANTOME := "res://scenes/boss_final/eau/fantome.tscn"
 const JOUEUR := "res://scenes/player.tscn"
-const Labyrinthe := preload("res://scripts/boss_final/eau/labyrinthe.gd")
 const CombatFinal := preload("res://scripts/boss_final/ossature/combat_final.gd")
 const OutilsJoueur := preload("res://scripts/boss_final/ossature/outils_joueur.gd")
 const Pilote := preload("res://scripts/boss_final/eau/pilote_kraken.gd")
 const Butin := preload("res://scripts/butin.gd")
+const Bonus := preload("res://scripts/boss_final/ossature/bonus_elements.gd")
 const LIEU := Vector3(0.0, 600.0, 0.0)
+const GRAINES := [11, 12, 13, 14, 15]
 
 var _monde: Node3D
 var _joueur: CharacterBody3D
@@ -21,6 +22,7 @@ var _echecs := 0
 var _punitions: Array = []   # [esprit, erreur, majeure]
 var _vaincu := 0
 var _autels: Array = []
+var _journal: Array = []     # lignes « boss eau » de la plateforme ouverte
 
 
 func _initialize() -> void:
@@ -45,21 +47,18 @@ func _lancer() -> void:
 	_joueur = load(JOUEUR).instantiate()
 	_joueur.position = Vector3(0.0, 1.0, 0.0)
 	_monde.add_child(_joueur)
+	root.get_node("Debug").ligne_notee.connect(func(ligne: String) -> void:
+		if "boss eau" in ligne:
+			_journal.append(ligne))
 	await _images(30)
-	await _modele()
-	await _arrivee()
-	await _oursins()
-	await _erreurs()
-	await _coups()
-	await _silence()
-	await _jamais_a_court()
-	await _encre()
-	await _tourbillon()
-	await _fin()
-	await _combats()
-	await _rend_tout()
-	await _quitter_en_route()
-	await _fantome()
+	var seules: Array = []
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--partie="):
+			seules = Array(argument.get_slice("=", 1).split(","))
+	for partie: Callable in [_modele, _tentacule, _arrivee, _oursins, _rythme, _carrefours, _bascules, _aspiration, _obstacles, _tirages,
+			_erreurs, _coups, _silence, _encre, _tourbillon, _fin, _combats, _rend_tout, _quitter_en_route, _fantome]:
+		if seules.is_empty() or partie.get_method().trim_prefix("_") in seules:
+			await partie.call()
 	print("\n%s" % ("TOUT EST OK" if _echecs == 0 else "%d ECHEC(S)" % _echecs))
 	quit(1 if _echecs > 0 else 0)
 
@@ -77,22 +76,27 @@ func _jusqu_a(condition: Callable, secondes: float) -> float:
 	return images / 60.0
 
 
-## [param calme] : ni coup, ni courant dévié.
+## [param calme] : ni coup, ni courant qui change, ni obstacle ; toujours le même sens.
 func _ouvrir(calme := true, phase := 0) -> void:
 	_fermer()
 	_joueur.get_node("StatsVitales").soigner(100000)
 	OutilsJoueur.relever(_joueur)
 	_p = load(SCENE).instantiate()
 	_p.position = LIEU
+	if calme:
+		_p.miroir = 0
 	_monde.add_child(_p)
 	if calme:
 		_p.fiche = _p.fiche.duplicate(true)
+		_p.obstacles.fiche = _p.fiche["obstacles"]
+		_p.obstacles.fiche["par_tour"] = 0
 		for reglage in _p.fiche["phases"]:
 			reglage["rouge_toutes_les_s"] = 0.0
 			reglage["jaune_toutes_les_s"] = 0.0
-			reglage["un_carrefour_sur"] = 0
+			reglage["bascule_toutes_les_s"] = 0.0
 		_p.fiche["traine_s"] = 10000.0
 	_punitions = []
+	_journal = []
 	_vaincu = 0
 	_autels = []
 	_p.miniboss_vaincu.connect(func() -> void: _vaincu += 1)
@@ -112,6 +116,20 @@ func _fermer() -> void:
 	if is_instance_valid(_p):
 		_p.arreter()
 		_p.free()
+
+
+func _note(texte: String) -> bool:
+	return _journal.any(func(ligne: String) -> bool: return texte in ligne)
+
+
+func _geste(id: String) -> bool:
+	_joueur.get_node("CombatJoueur")._recharges.clear()
+	return _joueur.get_node("CombatJoueur").lancer(id)
+
+
+# Mètres entre le joueur et cet oursin.
+func _loin(rang: int) -> float:
+	return (_joueur.global_position + Vector3.UP * 0.9).distance_to(_p.oursins.liste[rang].noeud.global_position)
 
 
 func _c() -> Node3D:
@@ -148,9 +166,6 @@ func _modele() -> void:
 	for clip in ["Flying_Idle", "HitReact", "Headbutt", "Death"]:
 		if not Array(kraken._lecteur.get_animation_list()).any(func(nom: String) -> bool: return clip in nom):
 			manque.append(clip)
-	for clip in ["Idle", "Attack"]:
-		if not Array(kraken._lecteurs[0].get_animation_list()).any(func(nom: String) -> bool: return clip in nom):
-			manque.append(clip)
 	_verifier(manque.is_empty(), "toutes ses animations sont là %s" % [manque])
 	_verifier(kraken._tentacules.size() == 8, "huit tentacules")
 	var haut := 0.0
@@ -166,66 +181,418 @@ func _modele() -> void:
 	_verifier(kraken._bouche.scale.y > 5.0 * fermee.y, "la gueule s'ouvre grand (%.2f → %.2f)" % [fermee.y, kraken._bouche.scale.y])
 
 
+# Le fichier commun, ossature/tentacule.gd : si la gravité se retourne, elle se dresse de
+# l'autre côté, et arrive au même point, au même instant.
+func _tentacule() -> void:
+	print("\n-- Ses tentacules, à l'endroit et à l'envers --")
+	await _ouvrir()
+	_p.set_physics_process(false)
+	var point: Vector3 = _p.reseau.to_global(_p.reseau.noeuds[1]["position"])
+	for haut: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.RIGHT]:
+		_p.kraken.haut = haut
+		_p.kraken.rotation.z = Vector3.UP.angle_to(haut) * (-1.0 if haut == Vector3.RIGHT else 1.0)
+		for forme: String in ["ecraser", "balayer", "enlacer"]:
+			var bras: Node3D = _p.kraken.attaquer(point, 2.0, forme, {"rayon_m": 6.0, "serre_m": 1.8})
+			if bras == null:
+				_verifier(false, "%s, haut %s : aucune tentacule n'atteint le point" % [forme, haut])
+				continue
+			await _images(72)
+			var dresse: float = (bras.bout() - point).dot(haut)
+			var de_cote: float = (bras.bout() - point - haut * dresse).length()
+			var t := 1.2 + await _jusqu_a(func() -> bool: return bras.restant() <= 0.0, 3.0)
+			var ecart: float = bras.distance(point)
+			# Celle qui balaie n'est pas levée au-dessus du point : elle s'arme sur le côté, à
+			# plus d'une demi-largeur (7 m), et un peu au-dessus. C'est ce recul qui prévient.
+			var armee: bool = {"ecraser": dresse > 5.0, "balayer": dresse > 2.0 and de_cote > 7.0, "enlacer": true}[forme]
+			_verifier(absf(t - 2.0) < 0.05 and ecart < (2.0 if forme == "enlacer" else 0.6) and armee,
+				"%s, haut %s : dressée à %.0f m, écartée de %.0f m, sur le point en %.2f s (à %.1f m)" % [forme, haut, dresse, de_cote, t, ecart])
+			await _jusqu_a(func() -> bool: return bras.libre(), 4.0)
+
+
 func _arrivee() -> void:
 	print("\n-- Arrivée --")
 	await _ouvrir()
 	var seuil := ExamenDegats.seuil_pour(_p, 8.0)
 	_verifier(absf(_p.kraken.cible.personnage.obtenir_pv_max() * 0.1 / 3.0 - seuil) <= 1.0,
 		"chaque silence vaut un examen (%d dégâts sur %d de vie)" % [seuil, _pv()])
-	_verifier(_c().branche == 0 and _c().elan.length() > 20.0, "le joueur part dans un courant")
+	_verifier(_c().branche == int(_p.fiche["depart"]["branche"]) and _c().elan.length() > 20.0,
+		"le joueur part dans un courant")
 	_p.kraken.cible.subir_degats(100)
 	_verifier(_part() == 1.0, "intouchable tant qu'on conduit")
-	_verifier(_p.oursins.presents() == 5, "cinq oursins roulent, il en faut trois")
-	await _images(60 * 20)
-	_verifier(_punitions.is_empty() and _c().branche >= 0, "20 s sans rien toucher : porté, jamais puni")
+	_verifier(_p.oursins.presents() == 2, "deux oursins attendent, il en faut trois")
+
+
+# L'angle des deux oursins autour du Kraken.
+func _ecart_des_oursins() -> float:
+	var a: Vector3 = _p.oursins.liste[0].noeud.position
+	var b: Vector3 = _p.oursins.liste[1].noeud.position
+	return absf(rad_to_deg(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z))))
+
+
+# Le joueur, porté, à [param derriere] mètres derrière cet oursin.
+func _suivre(rang: int, derriere: float) -> void:
+	var o = _p.oursins.liste[rang]
+	_c().placer(o.branche, o.distance - derriere)
+	_p._suivis[_c()]["porte"] = -1.0
+
+
+# Il frappe cet oursin comme une attaque de ce nom, sans la lancer.
+func _toucher(rang: int, sort: String) -> void:
+	_p.oursins.elans[rang].cible.frappe.emit(sort)
 
 
 func _oursins() -> void:
 	print("\n-- Les oursins --")
+	for phase in 3:
+		await _ouvrir(true, phase)
+		_verifier(absf(_ecart_des_oursins() - 180.0) <= 10.0, "phase %d : un de chaque côté (%.0f°)" % [phase + 1, _ecart_des_oursins()])
 	await _ouvrir()
-	_p._gueule = 0.0
-	_p.oursins.poser(0, _but(), 4.0)
-	_p.oursins.pousser(0, _p.reseau.tangente(_but(), 4.0))
+	var place: Vector3 = _p.oursins.liste[0].noeud.position
+	_suivre(0, 10.0)
+	_geste("dash")
 	await _images(60)
-	_verifier(_part() == 1.0 and _p.avales == 0, "gueule fermée : l'oursin explose à côté")
-	await _images(60 * 3)
-	_verifier(_p.oursins.presents() == 5 and _p.reseau.suivantes(_p.oursins.liste[0].branche).any(
-		func(i: int) -> bool: return _p.reseau.branches[i].sorte == "but"), "et il en revient un, là où l'on peut le pousser")
-	_p._gueule = 0.0
-	await _jusqu_a(func() -> bool: return not _p.kraken.yeux_allumes, 1.0)
-	await _jusqu_a(func() -> bool: return _p.kraken.yeux_allumes, 12.0)
-	var t := await _jusqu_a(func() -> bool: return _p.kraken.gueule_ouverte, 12.0)
-	_verifier(absf(t - 2.5) < 0.1, "ses yeux s'allument 2,5 s avant (%.2f s)" % t)
-	_p.oursins.poser(0, _but(), 4.0)
-	_p.oursins.pousser(0, _p.reseau.tangente(_but(), 4.0))
-	await _images(60)
-	_verifier(absf(_part() - 0.9) < 0.001 and _p.avales == 1, "gueule ouverte : 10 %% de vie (%.1f %%)" % (_part() * 100.0))
-	_verifier(_p.oursins.presents() == 4, "un oursin avalé ne revient pas")
-	# Pour de vrai : il fonce tout droit, et tourne vers la gueule juste avant de le heurter.
-	for rang in [2, 3, 4]:
-		_p.oursins.retirer(rang)
-	var but := _but()
-	var avant := -1
-	for i in _p.reseau.branches.size():
-		if avant < 0 and _p.reseau.branches[i].vers == _p.reseau.branches[but].de:
-			avant = i
-	var fin: float = _p.reseau.longueur(avant)
-	_p._gueule = float(_p.fiche["gueule"]["fermee_s"]) + float(_p.fiche["gueule"]["yeux_s"])
-	_p.oursins.poser(1, avant, fin - 6.0)
-	_c().placer(avant, fin - 18.0)
-	var route: Vector3 = _p.reseau.tangente(avant, fin)
-	var gueule: Vector3 = _p.reseau.point(but, 18.0) - _p.reseau.point(but, 0.0)
-	var cote := "pivoter_gauche" if route.cross(gueule).y > 0.0 else "pivoter_droite"
-	_joueur.get_node("CombatJoueur")._recharges.clear()
-	_verifier(_joueur.get_node("CombatJoueur").lancer("dash"), "le dash part")
+	_verifier(_p.oursins.attend(0) and _p.oursins.liste[0].noeud.position == place, "foncer dedans ne le fait pas bouger")
+	_suivre(0, 20.0)
+	_toucher(0, "auto_attaque")
+	_verifier(_p.oursins.attend(0), "le coup automatique non plus")
+	_toucher(0, "tir_puissant")
+	await _images(1)
+	_verifier(not _p.oursins.attend(0) and _note("oursin lancé"), "un coup le lance, et le journal le dit")
+	var t := await _jusqu_a(func() -> bool: return _note("oursin dépassé"), 12.0)
+	_verifier(_note("oursin dépassé") and _punitions.is_empty(), "sans second coup, on le dépasse (%.1f s) : rien d'autre à payer" % t)
+	t = await _jusqu_a(func() -> bool: return _p.oursins.attend(0), 8.0)
+	_verifier(absf(t - 3.0) < 0.1 and _p.oursins.liste[0].noeud.position.distance_to(place) < 0.1,
+		"il revient à sa place en %.1f s" % t)
+	# Parer, dasher : ce temps-là ne lui compte pas.
+	for geste: String in ["blocage", "dash"]:
+		await _ouvrir()
+		_suivre(0, 6.0)
+		_joueur.get_node("CombatJoueur")._recharges.clear()
+		_toucher(0, "coup_rapide")
+		await _images(20)
+		var avant: float = _p.oursins.ecart(0, _c())
+		_geste(geste)
+		await _jusqu_a(func() -> bool: return not _p.oursins.peut_attaquer(_c()), 1.0)
+		await _jusqu_a(func() -> bool: return _p.oursins.peut_attaquer(_c()), 4.0)
+		var apres: float = _p.oursins.ecart(0, _c())
+		_verifier(absf(avant - apres) < 2.0 and not _note("dépassé"),
+			"%s : il garde son avance (%.1f m, puis %.1f m)" % ["bouclier" if geste == "blocage" else "dash", avant, apres])
+	# Dans le noir, on ne le vise que de près.
+	await _ouvrir()
+	_p.oursins.montrer_pres_de([_p.oursins.liste[0].noeud.position], 25.0)
+	_verifier(_p.oursins.elans[0].cible.touchable and not _p.oursins.elans[1].cible.touchable, "celui qu'on ne voit pas ne se vise pas")
+
+
+# À chaque attaque sa recharge : le joueur parfait frappe dès qu'elle est prête, et ne
+# dépasse jamais un oursin jusqu'à la gueule.
+func _rythme() -> void:
+	print("\n-- Le rythme des coups --")
+	var equipement: Equipement = root.get_node("Joueur").personnage.equipement
+	for cas: Array in [["epee", "coup_rapide", 0], ["epee", "coup_puissant", 2], ["arc", "coup_rapide", 2], ["arc", "coup_puissant", 0]]:
+		equipement.equiper_objet("arme", cas[0])
+		await _ouvrir(true, cas[2])
+		_p._reprise = true
+		_p.voulus = 3
+		var pilote := Pilote.new(_joueur, _p)
+		pilote.reaction = 0.0
+		pilote.attaques = [cas[1]]
+		var t := await _jusqu_a(func() -> bool:
+			_joueur.get_node("StatsVitales").restaurer_mana(10000)
+			pilote.jouer(1.0 / 60.0)
+			return _p.avales >= 3, 90.0)
+		Pilote.tout_relacher()
+		_verifier(_p.avales >= 3 and _combien("oursin dépassé") == 0, "%s, %s, phase %d : trois oursins avalés en %.0f s et %d coups, %d dépassé" % [
+			cas[0], cas[1], cas[2] + 1, t, pilote.coups, _combien("oursin dépassé")])
+	equipement.equiper_objet("arme", "epee")
+
+
+# Où mène chaque courant, et ce que coûte le mauvais.
+func _carrefours() -> void:
+	print("\n-- Les carrefours --")
+	for phase in [0, 2]:
+		await _ouvrir(true, phase)
+		for n in _p.reseau.sorties.size():
+			if _p.reseau.sorties[n].size() < 2:
+				continue
+			var ou := []
+			for i: int in _p.reseau.sorties[n]:
+				ou.append("%d %s%s (%.1f s)" % [i, "fort" if _p.reseau.branches[i].force == 1.0 else "faible",
+					", vers la gueule" if _p.reseau.au_fond(i) else "", _p.reseau.longueur(i) / _p.oursins.vitesse_courant])
+			print("  MESURE phase %d, carrefour %d : %s" % [phase + 1, n, ", ".join(ou)])
+			_verifier(_p.reseau.sorties[n].any(func(i: int) -> bool: return _p.reseau.branches[i].sorte != "but"),
+				"phase %d, carrefour %d : au moins un bon choix" % [phase + 1, n])
+	# Au carrefour 0, ne rien toucher : le plus fort l'emporte, jusqu'à un oursin.
+	await _ouvrir()
+	_c().placer(3, 40.0)
+	var pres := [INF]
 	await _jusqu_a(func() -> bool:
-		return _p.oursins.liste[1].noeud.global_position.distance_to(_joueur.global_position) < 6.0, 1.0)
-	Input.action_press(cote)
-	await _images(20)
-	Input.action_release(cote)
-	await _jusqu_a(func() -> bool: return _p.avales == 2, 3.0)
-	_verifier(_p.avales == 2, "poussé au dash au carrefour, il part dans la gueule (courant %d, gueule %d, venu de %d)" % [
-		_p.oursins.liste[1].branche, but, avant])
+		pres[0] = minf(pres[0], _loin(0))
+		return pres[0] < 8.0, 4.0)
+	_verifier(_c().branche == 0 and pres[0] < 8.0, "sans rien toucher, le plus fort l'emporte (à %.0f m d'un oursin)" % pres[0])
+	# Au carrefour 1 : ne rien choisir, c'est la gueule. Le dash en sort.
+	await _ouvrir()
+	_p.oursins.retirer(0)
+	_c().placer(0, 40.0)
+	var debut: int = _p.avales
+	var pv := float(_joueur.get_node("StatsVitales").pv_courants)
+	var t := await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 6.0)
+	_verifier(_punitions == [["eau", "avale", true]] and debut == 0, "le mauvais mène à la gueule (%.1f s)" % t)
+	pv = (pv - _joueur.get_node("StatsVitales").pv_courants) / _joueur.get_node("StatsVitales").pv_max
+	t = await _jusqu_a(func() -> bool: return _p.conduit(_c()), 8.0)
+	_verifier(absf(pv - 0.25) < 0.02 and absf(t - 5.0) < 0.3, "il coûte %.0f %% de vie et %.1f s" % [100.0 * pv, t])
+	await _ouvrir()
+	_p.oursins.retirer(0)
+	_c().placer(0, 40.0)
+	await _jusqu_a(func() -> bool: return _c().branche == 4 and _c().distance > 15.0, 4.0)
+	_verifier(_geste("dash"), "le dash part")
+	await _images(75)
+	_verifier(_punitions.is_empty() and _c().branche == 1 and _note("échappé à la gueule, au dash"),
+		"pris dans le mauvais courant, le dash en sort (courant %d)" % _c().branche)
+
+
+# La touche qui fait passer du courant [param de] au courant [param vers].
+func _cote(de: int, vers: int) -> String:
+	var t: Vector3 = _p.reseau.tangente(de, _p.reseau.longueur(de))
+	var u: Vector3 = _p.reseau.point(vers, 18.0) - _p.reseau.point(vers, 0.0)
+	return "pas_gauche" if t.cross(u).y > 0.0 else "pas_droite"
+
+
+# Deux tentacules frappent, les courants changent ; jamais autrement, jamais sans issue.
+func _bascules() -> void:
+	print("\n-- Les courants changent --")
+	await _ouvrir()
+	_c().placer(3, 40.0)
+	var avant: Array = _p.reseau.branches.map(func(b: Object) -> float: return b.force)
+	await _images(60 * 2)
+	_verifier(_p.reseau.branches.map(func(b: Object) -> float: return b.force) == avant, "sans coup, rien ne change")
+	var points := [0, 1].map(func(n: int) -> Vector3: return _p.reseau.to_global(_p.reseau.point_de_bascule(n)))
+	_verifier(_p.coups.basculer(points), "deux tentacules se lèvent")
+	var bras: Array = _p.coups.en_cours.map(func(c: Object) -> Node3D: return c.bras)
+	var t := await _jusqu_a(func() -> bool: return _p.reseau.ouverte == 1, 4.0)
+	_verifier(absf(t - 2.5) < 0.1 and _note("les courants changent"), "le courant de la gueule passe de l'autre côté à l'impact (%.2f s)" % t)
+	for n in 2:
+		var pres: float = [0, 1].map(func(i: int) -> float: return points[i].distance_to(bras[n].bout())).min()
+		_verifier(pres < 1.5, "la tentacule %d est bien sur un carrefour (%.1f m)" % [n + 1, pres])
+	# Au hasard, longtemps : un seul carrefour ouvert, un chemin pour chaque oursin.
+	var changes := 0
+	var mauvais := []
+	for tirage in 6:
+		await _ouvrir(false, 0 if tirage % 2 == 0 else 2)
+		_p._reprise = true
+		_p.voulus = 1000
+		seed(50 + tirage)
+		var pilote := Pilote.new(_joueur, _p)
+		var ouverte: int = _p.reseau.ouverte
+		var duree := 0.0
+		while duree < 45.0:
+			_joueur.get_node("StatsVitales").soigner(100000)
+			pilote.jouer(1.0 / 60.0)
+			await physics_frame
+			duree += 1.0 / 60.0
+			if _p.reseau.ouverte == ouverte:
+				continue
+			ouverte = _p.reseau.ouverte
+			changes += 1
+			var fortes: int = _p.reseau.bascules.filter(func(paire: Array) -> bool: return _p.reseau.branches[paire[0]].force == 1.0).size()
+			if fortes != 1:
+				mauvais.append("%d carrefours ouverts" % fortes)
+			for o in _p.oursins.liste:
+				if o.branche >= 0 and _p.reseau.metres_vers_la_gueule(o.branche, o.distance, ouverte) == INF:
+					mauvais.append("oursin sans chemin")
+			for i: int in _p.reseau.bascules.map(func(paire: Array) -> int: return paire[0]):
+				if _c().branche >= 0 and _p.reseau.branches[_c().branche].vers == _p.reseau.branches[i].de \
+						and _p.reseau.longueur(_c().branche) - _c().distance < 1.8 * _p.oursins.vitesse_courant * _p.reseau.facteur(_c().branche):
+					mauvais.append("trop tard pour choisir")
+		Pilote.tout_relacher()
+	_verifier(changes >= 12 and mauvais.is_empty(), "%d changements : toujours un seul carrefour ouvert, et le temps de choisir %s" % [changes, mauvais])
+	await _ouvrir(false, 1)
+	await _images(60 * 25)
+	_verifier(not _note("changent"), "dans l'encre, aucun coup : le circuit qu'on a vu reste le bon")
+
+
+func _aspiration() -> void:
+	print("\n-- L'aspiration --")
+	# Le joueur qui ne fait rien, au bord de l'entonnoir.
+	await _ouvrir(true, 2)
+	for rang in 2:
+		_p.oursins.retirer(rang)
+	var suivis := [_c().branche]
+	_c().courant_pris.connect(func(i: int) -> void: suivis.append(i))
+	var t := await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 30.0)
+	_verifier(_punitions == [["eau", "avale", true]] and absf(t - 10.0) <= 1.0,
+		"entonnoir, sans rien faire : avalé en %.1f s (courants %s)" % [t, suivis])
+	_verifier(_c().tire > 0.0, "et l'on se voit tiré (%.0f %%)" % (100.0 * _c().tire))
+	# Le même, qui dashe au dernier étage.
+	await _ouvrir(true, 2)
+	for rang in 2:
+		_p.oursins.retirer(rang)
+	await _jusqu_a(func() -> bool: return _p.reseau.branches[_c().branche].sorte == "but", 15.0)
+	await _images(40)
+	var bas := _joueur.global_position.y
+	_verifier(_geste("dash"), "le dash part")
+	await _images(75)
+	_verifier(_punitions.is_empty() and _p.conduit(_c()) and _joueur.global_position.y > bas,
+		"au dash, on s'en sort (+%.0f m)" % (_joueur.global_position.y - bas))
+	# Il tire plus fort après chaque oursin, et sur celui qui ralentit ou incante.
+	await _ouvrir(true, 2)
+	await _images(60)
+	var vite: float = _p.force_d_aspiration(_c())
+	_c().elan *= 0.2
+	var lent: float = _p.force_d_aspiration(_c())
+	_c().placer(0, 10.0)
+	_p.avales = 2
+	var apres: float = _p.force_d_aspiration(_c())
+	_verifier(vite > 0.0 and lent > 1.5 * vite and apres > 1.4 * vite,
+		"il tire à %.1f m/s, %.1f si l'on ralentit, %.1f après deux oursins" % [vite, lent, apres])
+	# Première phase : gueule fermée, rien ; ouverte, celui qui traîne est aspiré.
+	await _ouvrir()
+	await _images(1)
+	_verifier(_p.force_d_aspiration(_c()) == 0.0, "gueule fermée, il n'aspire pas")
+	await _jusqu_a(func() -> bool: return _p.kraken.yeux_allumes, 12.0)
+	t = await _jusqu_a(func() -> bool: return _p.kraken.gueule_ouverte, 12.0)
+	_verifier(absf(t - 2.5) < 0.1, "ses yeux s'allument 2,5 s avant (%.2f s)" % t)
+	_joueur.global_position = LIEU + Vector3(36.0, 12.0, 0.0)
+	_c().branche = -1
+	_c().elan = Vector3.ZERO
+	await _images(60)
+	var loin := _joueur.global_position.distance_to(_p.kraken.global_position)
+	await _images(60)
+	var gagne := loin - _joueur.global_position.distance_to(_p.kraken.global_position)
+	_verifier(gagne > 4.0 and _p.kraken.gueule_ouverte, "gueule ouverte, hors des courants : tiré de %.0f m en une seconde" % gagne)
+	_verifier(_geste("dash"), "le dash part")
+	await _images(75)
+	_verifier(_punitions.is_empty() and _c().branche >= 0, "le dash ramène dans un courant")
+
+
+func _obstacles() -> void:
+	print("\n-- Les obstacles --")
+	# L'allure pleine dépend du courant : celui-ci (9) est un courant mince, il porte moins vite.
+	var pleine := func() -> float: return float(_c().reglages["vitesse_courant"]) * _p.reseau.facteur(maxi(_c().branche, 0)) - 1.0
+	for sorte: String in ["jaune", "rouge"]:
+		for bien in [true, false]:
+			await _ouvrir()
+			_c().placer(9, 20.0)
+			_p.obstacles.poser(_c(), sorte, 9, 60.0)
+			var pv: int = _joueur.get_node("StatsVitales").pv_courants
+			var reste: float = 12.0 if sorte == "jaune" else 9.0
+			await _jusqu_a(func() -> bool: return _c().distance > 60.0 - reste, 4.0)
+			if bien:
+				_geste("blocage" if sorte == "jaune" else "dash")
+			await _jusqu_a(func() -> bool: return _p.obstacles.liste.is_empty(), 3.0)
+			var allure: float = _c().elan.length()
+			var perdu: float = float(pv - _joueur.get_node("StatsVitales").pv_courants) / _joueur.get_node("StatsVitales").pv_max
+			if bien:
+				_verifier(allure > pleine.call() and perdu <= 0.0 and _note("obstacle jaune paré" if sorte == "jaune" else "obstacle rouge traversé"),
+					"%s, le bon geste : il éclate, on garde son allure (%.0f m/s)" % [sorte, allure])
+				continue
+			_verifier(allure < 13.0 and absf(perdu - 0.1) < 0.03 and _note("obstacle %s heurté" % sorte),
+				"%s, sans rien faire : %.0f m/s et %.0f %% de vie en moins" % [sorte, allure, 100.0 * perdu])
+			await _images(100)
+			_verifier(_c().branche >= 0 and _c().elan.length() > pleine.call(),
+				"et l'on repart (%.0f m/s, courant %d)" % [_c().elan.length(), _c().branche])
+	await _ouvrir()
+	_c().placer(9, 20.0)
+	_p.obstacles.poser(_c(), "jaune", 9, 60.0)
+	await _jusqu_a(func() -> bool: return _c().distance > 51.0, 4.0)
+	_geste("dash")
+	await _jusqu_a(func() -> bool: return _p.obstacles.liste.is_empty(), 3.0)
+	_verifier(_note("obstacle jaune heurté"), "chacun son geste : un dash ne passe pas un jaune")
+
+
+# Le hasard reste juste. Un joueur parfait, à l'allure des courants, prend n'importe
+# quelle route : à chaque obstacle, son geste doit être prêt.
+func _tirages() -> void:
+	print("\n-- Cent tirages --")
+	const PAS := 1.0 / 20.0
+	var gestes := {"rouge": "dash", "jaune": "blocage"}
+	var nombre := 0
+	var impossibles := []
+	var vus_tard := 0
+	var meme_place := 0
+	var trop := 0
+	var en_route := 0
+	var sur_la_route := 0
+	var jaunes := INF
+	var trop_vite := 0
+	for tirage in 6:
+		await _ouvrir(false, tirage % 3)
+		_p.set_physics_process(false)
+		_p.coups.tout_effacer()
+		_p.obstacles.tout_effacer()
+		_p.hasard.seed = 100 + tirage
+		var des := RandomNumberGenerator.new()
+		des.seed = tirage
+		var c := _c()
+		var combat := _joueur.get_node("CombatJoueur")
+		combat.set_physics_process(false)
+		combat.set_process(false)
+		combat._recharges = {"dash": 0.0, "blocage": 0.0}
+		var delais := {}
+		for geste: String in ["dash", "blocage"]:
+			delais[geste] = _p.obstacles.recharge_s(_joueur, geste) - float(_p.fiche["obstacles"]["marge_s"])
+		var t := 0.0
+		var passes := []
+		var avant := [-1, 0.0]
+		var dernier_jaune := -INF
+		var connu: Object = null
+		while t < 100.0:
+			t += PAS
+			var allure: float = float(c.reglages["vitesse_courant"]) * _p.reseau.facteur(c.branche)
+			c.distance += allure * PAS
+			if c.distance >= _p.reseau.longueur(c.branche):
+				c.distance -= _p.reseau.longueur(c.branche)
+				var suite: Array = _p.reseau.suivantes(c.branche).filter(func(i: int) -> bool:
+					return not _p.reseau.au_fond(i))
+				c.branche = suite[des.randi() % suite.size()]
+			_joueur.global_position = _p.reseau.to_global(_p.reseau.point(c.branche, c.distance)) - Vector3.UP * 0.9
+			for geste: String in gestes.values():
+				combat._recharges[geste] = maxf(combat._recharges[geste] - PAS, 0.0)
+			# Arrivé sur l'obstacle, il fait le geste.
+			for obstacle in _p.obstacles.liste:
+				if obstacle.branche == c.branche and c.distance + allure * PAS >= obstacle.distance - 1.5:
+					var geste: String = gestes[obstacle.sorte]
+					if combat._recharges[geste] > 0.0:
+						impossibles.append("%s, phase %d" % [obstacle.sorte, _p.phase + 1])
+					combat._recharges[geste] = delais[geste]
+					if obstacle.sorte == "jaune":
+						jaunes = minf(jaunes, t - dernier_jaune)
+						dernier_jaune = t
+					_p.obstacles._retirer(obstacle, false)
+					if passes.filter(func(quand: float) -> bool: return t - quand < 9.0).size() >= 3:
+						trop += 1
+					passes.append(t)
+					break
+			_p.obstacles.avancer(PAS, [c])
+			var ici: Object = null if _p.obstacles.liste.is_empty() else _p.obstacles.liste[0]
+			if ici != null and ici != connu:
+				nombre += 1
+				if _p.reseau.branches[c.branche].force == 1.0:
+					en_route += 1
+					sur_la_route += int(_p.reseau.branches[ici.branche].force == 1.0)
+				if ici.branche == avant[0] and absf(ici.distance - avant[1]) < 20.0:
+					meme_place += 1
+				avant = [ici.branche, ici.distance]
+				var dans := INF
+				for route: Array in _p.obstacles.routes(c, 6.0):
+					for etape: Array in route:
+						if etape[0] == ici.branche:
+							dans = minf(dans, etape[1] + _p.obstacles.duree(c, ici.branche, ici.distance))
+				if dans < 2.4:
+					vus_tard += 1
+			connu = ici
+		combat.set_physics_process(true)
+		combat.set_process(true)
+		combat._recharges.clear()
+	_verifier(nombre >= 100, "%d obstacles tirés au hasard, dans les trois phases" % nombre)
+	_verifier(impossibles.is_empty(), "le geste est toujours prêt : aucun obstacle impossible %s" % [impossibles])
+	_verifier(jaunes >= 5.0, "jamais deux jaunes à moins de 5 s (%.1f s)" % jaunes)
+	_verifier(vus_tard == 0, "chacun se voit au moins 2,4 s avant (%d trop tard)" % vus_tard)
+	_verifier(meme_place == 0, "jamais deux fois de suite au même endroit (%d)" % meme_place)
+	_verifier(trop == 0, "jamais plus de trois à passer par tour (%d)" % trop)
+	# Compté quand il est lui-même dans un courant fort : ici il choisit ses routes au hasard,
+	# et d'un long courant mince on n'atteint aucun courant fort à temps.
+	_verifier(en_route >= 40 and sur_la_route * 2 >= en_route,
+		"le plus souvent dans les courants forts (%d sur %d)" % [sur_la_route, en_route])
 
 
 func _erreurs() -> void:
@@ -233,52 +600,71 @@ func _erreurs() -> void:
 	await _ouvrir()
 	var stats := _joueur.get_node("StatsVitales")
 	var pv: int = stats.pv_courants
-	_p.reseau.devier(2)
-	_c().placer(2, 2.0)
-	await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 6.0)
-	_verifier(_punitions == [["eau", "courant_devie", true]], "courant dévié : l'eau punit, au prix fort %s" % [_punitions])
-	_verifier(absf(float(pv - stats.pv_courants) / stats.pv_max - 0.25) < 0.02, "25 % de vie")
-	var t := await _jusqu_a(func() -> bool: return _p.conduit(_c()), 8.0)
-	_verifier(absf(t - 5.0) < 0.3 and _c().branche == 0, "ramené au départ en 5 s (%.1f s)" % t)
-	await _ouvrir()
 	_c().placer(_but(), 2.0)
 	await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 6.0)
-	_verifier(_punitions == [["eau", "avale", true]], "entrer dans la gueule : avalé, recraché")
+	_verifier(_punitions == [["eau", "avale", true]], "entrer dans la gueule : avalé, recraché, au prix fort %s" % [_punitions])
+	_verifier(absf(float(pv - stats.pv_courants) / stats.pv_max - 0.25) < 0.02, "25 % de vie")
+	var t := await _jusqu_a(func() -> bool: return _p.conduit(_c()), 8.0)
+	_verifier(absf(t - 5.0) < 0.3 and _c().branche == int(_p.fiche["depart"]["branche"]), "ramené au départ en 5 s (%.1f s)" % t)
 
 
 func _coups() -> void:
 	print("\n-- Les coups --")
 	await _ouvrir()
-	_p.coups.balayer(_c())
-	var t := await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 5.0)
-	_verifier(_punitions == [["air", "tentacule", false]] and absf(t - 2.5) < 0.1,
-		"rouge, sans rien changer : touché après %.2f s, petite erreur" % t)
+	var nombre: int = _p.find_children("*", "Skeleton3D", true, false).size()
+	_verifier(_p.coups.balayer(_c()), "une de ses tentacules part")
+	_verifier(_p.find_children("*", "Skeleton3D", true, false).size() == nombre
+		and _p.coups.en_cours[0].bras in _p.kraken._tentacules, "c'est une des siennes : rien n'apparaît")
+	var bras: Node3D = _p.coups.en_cours[0].bras
+	await _images(100)
+	var leve: float = bras.bout().y - bras.accroche().y
+	_verifier(leve > 8.0, "elle se lève : son bout est %.0f m au-dessus de son attache" % leve)
+	var t := 100.0 / 60.0 + await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 5.0)
+	var peau: float = bras.distance(_joueur.global_position + Vector3.UP * 0.9)
+	_verifier(_punitions == [["air", "tentacule", false]] and absf(t - 2.5) < 0.2 and peau < 1.5,
+		"rouge, sans rien changer : touché après %.2f s, petite erreur ; sa peau est à %.1f m" % [t, peau])
 	_verifier(_p.conduit(_c()), "et on reste dans la boule")
 	await _ouvrir()
+	_c().placer(3, 20.0)
 	_p.coups.balayer(_c())
-	await _images(60)
-	Input.action_press("pas_droite")
+	await _images(30)
+	Input.action_press(_cote(3, 6))
 	await _images(60 * 3)
-	Input.action_release("pas_droite")
+	Input.action_release(_cote(3, 6))
 	_verifier(_punitions.is_empty(), "rouge : changer de route l'évite")
 	await _ouvrir()
 	_p.coups.balayer(_c())
 	await _jusqu_a(func() -> bool: return _p.coups.en_cours[0].restant < 0.3, 5.0)
-	_joueur.get_node("CombatJoueur")._recharges.clear()
-	_joueur.get_node("CombatJoueur").lancer("dash")
+	_geste("dash")
 	await _images(60)
 	_verifier(_punitions.is_empty(), "rouge : dasher au travers aussi")
 	await _ouvrir()
 	_p.coups.etreindre(_c())
-	await _images(60 * 3)
+	bras = _p.coups.en_cours[0].bras
+	await _jusqu_a(func() -> bool: return bras.restant() < 0.1, 5.0)
+	_verifier(bras.distance(_joueur.global_position + Vector3.UP * 0.9) < 2.5,
+		"jaune : elle s'enroule autour du joueur (à %.1f m)" % bras.distance(_joueur.global_position + Vector3.UP * 0.9))
+	await _images(60)
 	_verifier(_punitions == [["air", "etreinte", false]], "jaune, sans bouclier : attrapé")
 	await _ouvrir()
 	_p.coups.etreindre(_c())
 	await _jusqu_a(func() -> bool: return _p.coups.en_cours[0].restant < 0.4, 5.0)
-	_joueur.get_node("CombatJoueur")._recharges.clear()
-	_verifier(_joueur.get_node("CombatJoueur").lancer("blocage"), "le bouclier se lève")
+	_verifier(_geste("blocage"), "le bouclier se lève")
 	await _images(40)
 	_verifier(_punitions.is_empty(), "jaune : le bouclier l'arrête")
+	# Hors de portée, pas de coup. Ça ne dure jamais longtemps.
+	for phase in [0, 2]:
+		await _ouvrir(true, phase)
+		var tranquille := []
+		for i in _p.reseau.branches.size():
+			var loin := 0.0
+			for m in range(0, int(_p.reseau.longueur(i)), 2):
+				if _p.kraken.tentacule_pour(_p.reseau.to_global(_p.reseau.point(i, m))) == null:
+					loin += 2.0 / (_p.oursins.vitesse_courant * _p.reseau.facteur(i))
+			if loin > 0.0:
+				tranquille.append([i, snappedf(loin, 0.1)])
+		print("  MESURE phase %d, courants hors de portée [courant, secondes] : %s" % [phase + 1, tranquille])
+		_verifier(tranquille.all(func(e: Array) -> bool: return e[1] < 3.0), "phase %d : aucun endroit à l'abri plus de 3 s" % (phase + 1))
 	# Le vrai rythme, joueur passif, dans la première et la dernière phase.
 	for phase in [0, 2]:
 		await _ouvrir(false, phase)
@@ -306,6 +692,7 @@ func _coups() -> void:
 func _silence() -> void:
 	print("\n-- Le silence --")
 	await _ouvrir()
+	_c().placer(1, 30.0)  # là où l'on est quand on vient de pousser le troisième
 	for n in 3:
 		_donner_un_oursin()
 	_verifier(_p.etat == _p.Etat.SILENCE and absf(_part() - 0.7) < 0.001, "trois oursins : silence, 70 % de vie")
@@ -320,7 +707,7 @@ func _silence() -> void:
 	var t := await _jusqu_a(func() -> bool:
 		return _p.kraken.cible.distance_bord(_joueur.global_position) < 2.5, 8.0)
 	Input.action_release("avancer")
-	print("  MESURE : %.1f s de nage du grand anneau jusqu'à lui" % t)
+	print("  MESURE : %.1f s de nage jusqu'à lui" % t)
 	_verifier(t < 5.0, "on a le temps d'y aller")
 	var avant := _pv()
 	_p.kraken.cible.subir_degats(10)
@@ -344,89 +731,32 @@ func _silence() -> void:
 	_verifier(_p.etat == _p.Etat.SILENCE and _p.conduit(_c()), "mais dès qu'on est revenu")
 
 
-# On fait tout avaler, le plus vite possible, et on rate chaque silence : il reste
-# toujours un oursin à pousser, et le combat avance.
-func _jamais_a_court() -> void:
-	print("\n-- Jamais à court d'oursins --")
-	for phase in 3:
-		await _ouvrir(true, phase)
-		_joueur.get_node("StatsVitales").soigner(100000)
-		var bilan := []
-		for essai in 4:
-			var de_trop := [_en_jeu() - _p.voulus]  # oursins de plus que ce qui manque
-			var prochain := [0]
-			var t := await _jusqu_a(func() -> bool:
-				prochain[0] -= 1
-				if prochain[0] <= 0 and _p.etat == _p.Etat.CONDUITE:
-					prochain[0] = 30
-					_en_pousser_un()
-				if _p.avales < _p.voulus:
-					de_trop[0] = mini(de_trop[0], _en_jeu() + _p.avales - _p.voulus)
-				return _p.etat == _p.Etat.SILENCE, 60.0)
-			bilan.append([de_trop[0], snappedf(t, 0.1)])
-			if _p.etat != _p.Etat.SILENCE:
-				break
-			await _jusqu_a(func() -> bool: return _p.etat != _p.Etat.SILENCE, 12.0)
-			_joueur.get_node("StatsVitales").soigner(100000)
-		_verifier(bilan.size() == 4 and bilan.all(func(b: Array) -> bool: return b[0] >= 0 and b[1] < 60.0),
-			"phase %d, quatre silences ratés, toujours assez d'oursins pour finir : [en trop, secondes] %s" % [phase + 1, bilan])
-	# Le pire : ils partent tous dans la gueule pendant qu'on tombe.
-	await _ouvrir()
-	_p._punir_et_sortir(_c(), "avale")
-	for rang in _p.oursins.liste.size():
-		_p.oursins.retirer(rang)
-		_p.kraken.ouvrir_gueule(true)
-		_p._sur_oursin_arrive(rang)
-	_verifier(_en_jeu() == 0 and _p.etat == _p.Etat.CONDUITE, "tous avalés pendant une chute")
-	await _jusqu_a(func() -> bool: return _p.etat == _p.Etat.SILENCE, 8.0)
-	_verifier(_p.etat == _p.Etat.SILENCE, "le silence s'ouvre quand même au retour")
-	await _jusqu_a(func() -> bool: return _p.etat != _p.Etat.SILENCE, 12.0)
-	_verifier(_en_jeu() == 5 and _p.voulus == 1, "raté : les cinq oursins sont revenus")
-
-
-# Ceux qui roulent, volent vers la gueule ou vont revenir.
-func _en_jeu() -> int:
-	return _p.oursins.liste.filter(func(o: Object) -> bool:
-		return o.branche >= 0 or o.vol > 0.0 or o.retour >= 0.0).size()
-
-
-func _en_pousser_un() -> void:
-	for rang in _p.oursins.liste.size():
-		var o = _p.oursins.liste[rang]
-		if o.branche < 0 or _p.reseau.branches[o.branche].sorte == "but":
-			continue
-		for but in _p.reseau.branches.size():
-			if _p.reseau.branches[but].sorte == "but" and not _p.reseau.branches[but].est_deviee:
-				_p.oursins.poser(rang, but, 4.0)
-				_p.oursins.pousser(rang, _p.reseau.tangente(but, 4.0))
-				return
+# Le circuit : [départ, arrivée, sorte, force, longueur] pour chaque courant.
+func _circuit() -> Array:
+	return _p.reseau.branches.map(func(b: Object) -> Array: return [b.de, b.vers, b.sorte, b.force, b.normale.get_baked_length()])
 
 
 func _encre() -> void:
 	print("\n-- L'encre --")
-	for essai in 200:
-		var pieges: Array = Labyrinthe.tirer(_p.reseau, 4, _p.hasard, 0)
-		if pieges.size() != 4 or not Labyrinthe.tout_mene_au_but(_p.reseau, pieges):
-			_verifier(false, "un labyrinthe sans issue : %s" % [pieges])
-			break
-		if pieges.any(func(i: int) -> bool: return Labyrinthe._dans_la_boucle(_p.reseau, i)):
-			_verifier(false, "la boucle du milieu est coupée : %s" % [pieges])
-			break
-	_verifier(true, "200 labyrinthes : toujours un chemin sûr jusqu'à la gueule, et la boucle des oursins entière")
-	await _ouvrir(true, 1)
-	_verifier(_p.pieges.size() == 4 and _p.pieges.all(func(i: int) -> bool: return _p.reseau.branches[i].est_deviee),
-		"quatre courants trahissent, déjà visibles")
+	await _ouvrir(true, 0)
+	var clair := _circuit()
+	var reseau: Node3D = _p.reseau
+	for n in 3:
+		_donner_un_oursin()
+	_p.kraken.cible.subir_degats(1000000)
+	await _jusqu_a(func() -> bool: return _p.phase == 1 and _p.conduit(_c()), 5.0)
+	_verifier(_p.reseau == reseau and _circuit() == clair, "le même circuit que dans la première phase, les mêmes courants vers la gueule")
 	await _images(60 * 3)
 	_verifier(_p.encre.noir < 0.1, "on voit encore clair pour retenir")
 	await _jusqu_a(func() -> bool: return _p.encre.noir >= 1.0, 6.0)
 	_verifier(_p.encre.noir >= 1.0, "puis le noir")
 	await _images(60 * 12)
-	_verifier(_p.pieges.all(func(i: int) -> bool: return _p.reseau.branches[i].est_deviee),
-		"les courants ne changent plus")
+	_verifier(_circuit() == clair, "dans le noir, rien ne bouge")
+	_verifier(_p.oursins.attend(0) and _p.oursins.attend(1), "et les oursins attendent à leur place : on sait où ils sont")
 	_verifier(_p.encre._lueurs.size() > 3, "le joueur laisse une traînée de plancton")
 	var loin := func() -> bool:
-		for o in _p.oursins.liste:
-			if o.branche >= 0 and o.noeud.visible and o.noeud.position.distance_to(
+		for autre in _p.oursins.liste:
+			if autre.branche >= 0 and autre.noeud.visible and autre.noeud.position.distance_to(
 					_p.reseau.to_local(_joueur.global_position)) > 26.0:
 				return false
 		return true
@@ -436,44 +766,28 @@ func _encre() -> void:
 	_verifier(_p.encre.noir == 0.0, "la foudre éclaire tout")
 	await _jusqu_a(func() -> bool: return _p.encre.noir >= 1.0, 4.0)
 	_verifier(_p.encre.noir >= 1.0, "puis le noir revient")
-	_punitions = []
-	_joueur.get_node("StatsVitales").soigner(100000)
-	await _jusqu_a(func() -> bool:
-		return _p.conduit(_c()) and not _p.punitions.en_cours(_joueur) and not _p.punitions.protege(_joueur), 20.0)
-	_punitions = []
-	_c().placer(_p.pieges[0], 2.0)
-	await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 6.0)
-	_verifier(_punitions == [["eau", "encre", true]], "mauvais courant dans le noir : éjecté")
+	# D'un combat à l'autre, le circuit tourne dans un sens ou dans l'autre.
+	_verifier(_p._dans_l_autre_sens(_p._dans_l_autre_sens(_p.fiche["plan"]))["branches"] == _p.fiche["plan"]["branches"],
+		"le circuit en miroir a les mêmes courants")
 
 
 func _tourbillon() -> void:
 	print("\n-- Le tourbillon --")
 	await _ouvrir(true, 2)
-	await _images(100)
-	# Bousculé par un oursin, on peut changer de courant : ici, l'eau seule.
-	for rang in _p.oursins.liste.size():
-		_p.oursins.retirer(rang)
-	var suivis := [_c().branche]
-	_c().courant_pris.connect(func(i: int) -> void: suivis.append(i))
-	var haut: float = _joueur.global_position.y
-	var t := await _jusqu_a(func() -> bool: return not _punitions.is_empty(), 30.0)
-	_verifier(_punitions == [["eau", "avale", true]], "sans rien faire on glisse jusqu'à la gueule : avalé (%.1f s, courants %s)" % [t, suivis])
-	print("  MESURE : du bord (y = %.0f) à la gueule en %.1f s" % [haut - LIEU.y, t])
-	await _ouvrir(true, 2)
-	await _images(100)
-	var descend := -1
-	for i in _p.reseau.branches.size():
-		if _p.reseau.branches[i].sorte == "descend" and _p.reseau.point(i, 0.0).y < 0.0:
-			descend = i
+	await _images(60)
 	var avant := _part()
-	_p.oursins.poser(0, descend, 26.0)
-	_c().placer(descend, 14.0)
+	_suivre(0, 8.0)
+	_toucher(0, "coup_rapide")
+	await _images(30)
+	_verifier(_p.conduit(_c()), "un coup trop court pour l'envoyer jusqu'à la gueule : on le suit")
+	_suivre(0, 4.0)
+	_joueur.get_node("CombatJoueur")._recharges["foudre"] = 3.0
 	var bas: float = _joueur.global_position.y
-	_joueur.get_node("CombatJoueur")._recharges.clear()
-	_verifier(_joueur.get_node("CombatJoueur").lancer("dash"), "le dash part")
-	await _images(110)
-	_verifier(_p.avales == 1 and absf(avant - _part() - 0.1) < 0.001, "un oursin poussé est toujours avalé")
-	_verifier(_joueur.global_position.y > bas + 5.0, "et on remonte d'un cran (+%.0f m)" % (_joueur.global_position.y - bas))
+	_toucher(0, "foudre")
+	await _images(80)
+	_verifier(_joueur.global_position.y > bas + 5.0, "le coup qui l'envoie dans la gueule fait remonter (+%.0f m)" % (_joueur.global_position.y - bas))
+	await _jusqu_a(func() -> bool: return _p.avales == 1, 5.0)
+	_verifier(_p.avales == 1 and absf(avant - _part() - 0.1) < 0.001, "il descend la spirale jusqu'à la gueule : 10 % de vie")
 	_verifier(_c().reglages["vitesse_courant"] > 27.5, "les courants accélèrent")
 
 
@@ -500,22 +814,30 @@ func _fin() -> void:
 	_verifier(_autels == ["eau"], "touché : l'eau est acquise")
 
 
-# Un joueur appliqué, à l'arc, joue avec les touches du début à l'autel.
+# Un joueur appliqué, à l'arc, tout en violet, joue avec les touches du début à l'autel.
 func _combats() -> void:
 	print("\n-- Des combats entiers, au pilote --")
-	var personnage: Personnage = root.get_node("Joueur").personnage
+	var joueur := root.get_node("Joueur")
+	var personnage: Personnage = joueur.personnage
 	personnage.gagner_niveaux(60 - personnage.obtenir_niveau())  # le portail n'ouvre qu'au niveau 60
-	var arc := Butin.cle("arc", ReglagesBossFinal.rarete(ReglagesBossFinal.MINIBOSS), personnage.obtenir_niveau())
-	personnage.equipement.equiper_objet("arme", arc)
+	var rarete := ReglagesBossFinal.rarete(ReglagesBossFinal.SORCIER)
+	var arc := Butin.cle("arc", rarete, 60)
+	for id: String in ["arc", "casque", "collier", "epaulieres", "cape", "cuirasse", "brassards", "gantelets",
+			"ceinturon", "jambieres", "bottes", "anneau_vie", "anneau_esprit", "gemme"]:
+		joueur.inventaire.ajouter(Butin.cle(id, rarete, 60), 1)
+		joueur.equiper(Catalogue.obtenir_objet(id).get("emplacement", ""), Butin.cle(id, rarete, 60))
+	var bonus := Bonus.new()
+	_monde.add_child(bonus)
+	bonus.suivre([_joueur])
+	bonus.donner("air")
 	var force := personnage.bonus_de_degats()
 	var durees := []
-	for graine in [11, 12, 13]:
+	for graine: int in GRAINES:
 		seed(graine)
 		personnage.restaurer_tout()
 		_joueur.get_node("CombatJoueur")._recharges.clear()
 		await _ouvrir(false)
 		_p.hasard.seed = graine
-		_p.oursins.hasard.seed = graine
 		var silences := [0]
 		_p.silence_ouvert.connect(func() -> void: silences[0] += 1)
 		# La mort relève le héros et peut lui prendre ses affaires : une victoire ne compte que sans elle.
@@ -532,12 +854,19 @@ func _combats() -> void:
 		_verifier(au_plus_bas[0] > 0.0 and personnage.equipement.obtenir("arme") == arc
 			and personnage.bonus_de_degats() == force,
 			"combat %d : jamais mort, même arme, mêmes dégâts (vie au plus bas : %d %%)" % [graine, 100 * au_plus_bas[0]])
-		_verifier(_autels == ["eau"], "combat %d : gagné en %.0f s, %d silences, vie %d %%, erreurs %s" % [graine, duree,
-			silences[0], 100 * personnage.obtenir_pv() / personnage.obtenir_pv_max(),
+		_verifier(_autels == ["eau"], "combat %d : gagné en %.0f s, %d silences, %d oursins avalés, %d dépassés, erreurs %s" % [
+			graine, duree, silences[0], _combien("oursin avalé"), _combien("oursin dépassé"),
 			_punitions.map(func(e: Array) -> String: return e[1])])
-	print("  MESURE : %.0f s en moyenne" % (durees.reduce(func(a: float, b: float) -> float: return a + b) / durees.size()))
+	var moyenne: float = durees.reduce(func(a: float, b: float) -> float: return a + b) / durees.size()
+	print("  MESURE : %.0f s en moyenne, de %.0f à %.0f s" % [moyenne, durees.min(), durees.max()])
+	_verifier(absf(moyenne - 120.0) <= 10.0, "deux minutes, à dix secondes près (%.0f s)" % moyenne)
 	_verifier(durees.max() <= 180.0, "toujours moins de 3 minutes, le temps d'un passage")
+	bonus.free()
 	personnage.equipement.equiper_objet("arme", "epee")
+
+
+func _combien(texte: String) -> int:
+	return _journal.filter(func(ligne: String) -> bool: return texte in ligne).size()
 
 
 # Au millième près : le bras de la caméra est rendu par soustraction.
@@ -577,10 +906,10 @@ func _rend_tout() -> void:
 	_verifier(_pareil(lire.call(), avant), "la plateforme supprimée aussi")
 	await _ouvrir(false)
 	var stats := _joueur.get_node("StatsVitales")
-	stats.blesser(ceili(stats.pv_max * 0.8))
-	_p._punir_et_sortir(_c(), "courant_devie")
+	stats.blesser(ceili(stats.pv_max * 0.85))
+	_p._punir_et_sortir(_c(), "avale")
 	await _images(3)
-	_verifier(not _joueur.get_node("CombatJoueur").est_vivant(), "20 % de vie, une erreur à 25 % : l'eau ne sauve pas")
+	_verifier(not _joueur.get_node("CombatJoueur").est_vivant(), "15 % de vie, une erreur à 25 % : l'eau ne sauve pas")
 	_verifier(_joueur.is_physics_processing() and _p._suivis.is_empty(), "mort : le joueur est rendu au jeu")
 	_fermer()
 	_joueur.global_position = Vector3(0.0, 1.0, 0.0)
