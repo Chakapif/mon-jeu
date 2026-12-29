@@ -94,8 +94,12 @@ func _controler_valeurs(carte: String, ou: String) -> void:
 			attendus.merge(ici, true)
 		if table == "systemes":
 			var reserves: Dictionary = _json(DONNEES + "systemes_reserves.json")
+			var couche := sous.get_slice("+", sous.get_slice_count("+") - 1)
+			var chez_elle = _json(DONNEES + couche + "/systemes.json") if couche != "" else null
 			for nom in reserves:
-				if attendus.has(nom) and (carte if carte != "" else "jeu") not in reserves[nom]:
+				# « x? » : allumé dans son propre dossier. Seulement hérité, il reste éteint.
+				var permis: bool = carte + "?" in reserves[nom] and chez_elle != null and chez_elle.get(nom) == true
+				if attendus.has(nom) and (carte if carte != "" else "jeu") not in reserves[nom] and not permis:
 					attendus[nom] = false
 		for nom in attendus:
 			if nom.begins_with("_"):
@@ -173,7 +177,8 @@ func _controler_les_reserves() -> void:
 	for nom in _json(DONNEES + "systemes_reserves.json"):
 		if not nom.begins_with("_"):
 			var citees: Array = _json(DONNEES + "systemes_reserves.json")[nom]
-			_verifier(citees.all(func(c) -> bool: return Cartes.CARTES.has(c)), "« %s » : cartes connues %s" % [nom, citees])
+			# « x? » : seulement permis.
+			_verifier(citees.all(func(c) -> bool: return Cartes.CARTES.has(c.trim_suffix("?"))), "« %s » : cartes connues %s" % [nom, citees])
 	_controler_ceux_de_jeanzantest()
 	var copie := "user://test_reserves/"
 	DirAccess.make_dir_recursive_absolute(copie)
@@ -204,13 +209,23 @@ func _controler_les_reserves() -> void:
 	_ecrire_json(copie + "systemes_reserves.json", {"reserve": ["essai", "fille"]})
 	Catalogue.choisir_reglages("essai+fille")
 	_verifier(Catalogue.systeme_actif("reserve"), "la carte fille citée à son tour, il s'y allume")
+	_ecrire_json(copie + "systemes_reserves.json", {"reserve": ["essai", "fille?"]})
+	Catalogue.recharger()
+	_verifier(not Catalogue.systeme_actif("reserve") and not Catalogue.lister_systemes().has("reserve"),
+		"« fille? » : elle n'en hérite toujours pas")
+	_ecrire_json(copie + "fille/systemes.json", {"reserve": true})
+	Catalogue.recharger()
+	_verifier(Catalogue.systeme_actif("reserve"), "mais elle peut l'allumer dans son dossier")
+	_ecrire_json(copie + "fille/systemes.json", {"reserve": false})
+	Catalogue.recharger()
+	_verifier(not Catalogue.systeme_actif("reserve"), "ou l'y laisser éteint")
 	_ecrire_json(copie + "systemes_reserves.json", {"faute_de_frappe": ["essai"]})
 	Catalogue.recharger()
 	_verifier(str(Catalogue.lister_erreurs()).contains("faute_de_frappe"), "un nom inconnu est signalé")
 	Catalogue.dossier = ""
 	Catalogue.choisir_reglages("essai")
 	Catalogue.recharger()
-	for sous in ["essai/", "essai+fille/", ""]:
+	for sous in ["essai/", "essai+fille/", "fille/", ""]:
 		for fichier in DirAccess.get_files_at(copie + sous):
 			DirAccess.remove_absolute(copie + sous + fichier)
 		DirAccess.remove_absolute(copie + sous)
