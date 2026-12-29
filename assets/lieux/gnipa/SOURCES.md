@@ -22,6 +22,7 @@ Images réduites à 1024 ou 512 pixels et converties en WebP, reliefs au format 
 | `tronc.glb` | https://polyhaven.com/a/dead_tree_trunk (Rob Tuytel), allégé |
 | `bloc.glb` | https://polyhaven.com/a/boulder_01 (Rico Cilliers), allégé |
 
-Faits pour le jeu : le pic de glace (`pic.glb`), les pierres levées (`menhir-*`), le navire, la cascade gelée (`rideau`),
-le maillon et le mort assis (`linceul.glb`) sont modelés par un programme dans Blender ;
+Faits pour le jeu : les pierres levées (`menhir-*`), le navire, la cascade gelée (`rideau`), le maillon et le mort
+assis (`linceul.glb`) sont modelés par `outils/mondes/pieces.py` (Blender) ; le pic de glace (`pic.glb`) est aussi une
+forme faite par nous, sur une matière CC0 de Poly Haven ou d'ambientCG ; les scans sont allégés par `outils/mondes/leger.py` ;
 `relief.exr`, `matieres.png` et `creux.png` (dans `assets/mondes/gnipa`) viennent de `outils/mondes/gnipa_relief.gd` ; `bruit.webp` est calculé.
