@@ -346,11 +346,13 @@ func _touche_gardee() -> void:
 	_verifier(not _lancer._apercu.visible, "0,1 s : pas encore d'aperçu")
 	await _secondes(0.3)
 	var apercu: Node3D = _lancer._apercu
-	_verifier(apercu.visible and _reste("bombe_choc") == 10, "0,4 s : l'arc et le rond, rien n'est parti")
+	_verifier(apercu.visible and _reste("bombe_choc") == 10, "0,4 s : le fil et le rond, rien n'est parti")
 	_verifier(_a_plat(apercu.arrivee(), vise) < 1.0, "le rond est sous la souris (à %.2f m)" % _a_plat(apercu.arrivee(), vise))
 	_verifier(is_equal_approx(apercu.rayon(), Catalogue.obtenir_objet("bombe_choc")["lancer"]["rayon"]),
 		"il a la taille de l'effet")
-	_verifier(apercu._points.multimesh.visible_instance_count > 5, "l'arc est tracé")
+	var fil: AABB = apercu._fil.get_aabb()
+	_verifier(apercu._fil.get_surface_count() == 1 and fil.has_point(apercu.arrivee()) and fil.size.length() > 5.0,
+		"le fil est tracé, de la main à l'arrivée")
 	var autre := SOL + Vector3(-7.0, 0.0, 9.0)
 	# Un ennemi entre la caméra et ce point, son buste sous la souris.
 	var oeil := root.get_camera_3d().global_position
