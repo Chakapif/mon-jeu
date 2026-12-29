@@ -5,10 +5,10 @@ extends SceneTree
 ##     godot --headless --path . --fixed-fps 60 -s scripts/test_boss_final_corps.gd
 
 const SorcierSimple := preload("res://scripts/boss_final/ossature/sorcier_simple.gd")
-## Par duel : sa taille, la grosseur de ce qu'on touche, la hauteur que l'on vise. Relevés
-## avec l'ancien corps : ils ne doivent pas bouger.
-const ZONES := [[2.0, 0.44, 1.7], [3.0, 0.66, 2.55], [4.5, 0.99, 3.825], [6.75, 1.485, 5.7375],
-	[10.125, 2.2275, 8.60625], [15.1875, 3.34125, 12.909375]]
+## Par duel : sa taille, la grosseur de ce qu'on touche, la hauteur que l'on vise. Le corps que
+## l'on voit ne les change pas : elles ne viennent que de « sorcier », dans ossature.json.
+const ZONES := [[2.00, 0.440, 1.70], [2.76, 0.607, 2.35], [3.81, 0.838, 3.24],
+	[5.25, 1.156, 4.46], [7.25, 1.594, 6.16], [10.00, 2.200, 8.50]]
 
 var _erreurs := 0
 var _sorcier: SorcierCombat
@@ -59,9 +59,9 @@ func _zones_de_coup() -> void:
 		_sorcier.grandir(float(regles["taille"]) * pow(float(regles["grandit"]), duel))
 		var forme: SphereShape3D = _sorcier.find_children("*", "CollisionShape3D", false, false)[0].shape
 		var ici := [_sorcier.taille, forme.radius, _sorcier.hauteur_visee]
-		_verifier(is_equal_approx(ici[0], ZONES[duel][0]) and is_equal_approx(ici[1], ZONES[duel][1])
-			and is_equal_approx(ici[2], ZONES[duel][2]) and is_equal_approx(_sorcier.rayon_corps, ZONES[duel][1]),
-			"duel %d : taille et zone de coup d'avant (%s)" % [duel + 1, ici])
+		var ecarts := range(3).map(func(i: int) -> float: return absf(ici[i] - ZONES[duel][i]))
+		_verifier(ecarts.max() < 0.01 and is_equal_approx(_sorcier.rayon_corps, ici[1]),
+			"duel %d : sa taille et ce qu'on touche, comme prévu (%s)" % [duel + 1, ici])
 		# Le corps que l'on voit remplit bien cette zone : ni plus petit, ni plus haut.
 		var haut := _hauteur()
 		_verifier(absf(haut / ici[0] - 1.0) < 0.03, "duel %d : il mesure %.2f m" % [duel + 1, haut])
@@ -151,7 +151,7 @@ func _fissures() -> void:
 # Elle bouge, et reste hors de son corps.
 func _cape() -> void:
 	_sorcier.elements = []
-	for taille: float in [2.0, 15.1875]:
+	for taille: float in [2.0, 10.0]:
 		_sorcier.grandir(taille)
 		_sorcier.jouer("attente")
 		await _attendre(1.5)
