@@ -261,6 +261,14 @@ Licence : CC0. 31 modèles, dont 0 utilisés.
 
 - En réserve (gltf) : `fistweapon_A`, `fistweapon_A_stacked`, `fistweapon_B`, `fistweapon_B_stacked`, `halberd`
 
+### `assets/lieux/gnipa`
+
+Licence : par fichier, voir `assets/lieux/gnipa/SOURCES.md`. 18 modèles, dont 18 utilisés.
+
+#### Objets (18)
+
+- Utilisé dans le jeu (glb) : `bloc`, `blocs`, `ecailles`, `fracturee`, `grise`, `linceul`, `maillon`, `menhir-1`, `menhir-2`, `menhir-3`, `navire`, `pic`, `rideau`, `rochers-1`, `rochers-2`, `strates`, `tronc`, `voute`
+
 ### `assets/quaternius/canon`
 
 Licence : CC0. 1 modèles, dont 1 utilisés.
@@ -496,7 +504,9 @@ Licence : par fichier, voir `banque/quaternius/personnages/SOURCES.md`. 32 modè
 | `assets/kaykit/restaurant` | images | 0 | 1 | CC0 |
 | `assets/kaykit/skeletons` | images | 1 | 5 | CC0 |
 | `assets/kaykit/weapons` | images | 0 | 1 | CC0 |
+| `assets/lieux/gnipa` | images | 13 | 0 | par fichier, voir `assets/lieux/gnipa/SOURCES.md` |
 | `assets/matieres` | images | 8 | 0 | par fichier, voir `assets/matieres/SOURCES.md` |
+| `assets/mondes/gnipa` | images | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/mondes/temoin` | images | 1 | 0 | à vérifier (pas de fichier de licence dans le pack) |
 | `assets/musiques/combat` | sons | 1 | 0 | CC0 |
 | `assets/musiques/exploration` | sons | 1 | 0 | CC0 |
