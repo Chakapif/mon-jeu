@@ -1567,7 +1567,7 @@ Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : t
 | relevés en tout, au plus | 9 | 9 | `scripts/bdd/data/necromancien.json` |
 | vie d'un relevé, en part de la sienne | 0.5 | 0.5 | `scripts/bdd/data/necromancien.json` |
 | temps pour sortir du rond du crâne (s) | 1.2 | 1.2 | `scripts/bdd/data/necromancien.json` |
-| dégâts du crâne, en part de la vie | 0.32 | 0.32 | `scripts/bdd/data/necromancien.json` |
+| dégâts du crâne, en part de la vie | 0.25 | 0.25 | `scripts/bdd/data/necromancien.json` |
 | vie perdue par ses relevés à sa mort, en part | 0.7 | 0.7 | `scripts/bdd/data/necromancien.json` |
 | sa vitesse (m/s) | 3.5 | 6 | `scripts/bdd/data/pnjs.json` |
 | secondes de coups pour l'abattre | — | 8 | `scripts/bdd/data/pnjs.json` |
