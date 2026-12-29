@@ -158,7 +158,9 @@ func _tester_ennemi(id: String) -> void:
 	await process_frame
 	var fiche: Dictionary = ennemi.donnees
 	var variete: Dictionary = Ennemi.reglages_animation()["squelettes"]
-	var clips: Array = variete["repos"] + variete["poursuite"] + variete["morts"] + variete["touches"] + fiche["animations"].values()
+	var clips: Array = fiche["animations"].values()
+	if fiche["famille"] == "squelette":  # les gestes au hasard sont à eux (ennemi.gd, _variete)
+		clips += variete["repos"] + variete["poursuite"] + variete["morts"] + variete["touches"]
 	if fiche["attaque"].is_empty():
 		clips.erase(fiche["animations"]["recul"])
 	var manquants := clips.filter(func(clip: String) -> bool:

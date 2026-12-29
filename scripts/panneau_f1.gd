@@ -127,6 +127,9 @@ func _ready() -> void:
 	if Catalogue.systeme_actif("loup_compagnon"):
 		_bouton(appels, "Appeler_loup", "Un loup à tes côtés", func() -> void:
 			get_tree().call_group("loup_de_la_carte", "essayer"))
+	if Catalogue.systeme_actif("necromancien"):
+		_bouton(appels, "Appeler_necromancien", "Nécromancien et trois squelettes", func() -> void:
+			get_tree().call_group("necromanciens", "envoyer"))
 	if Catalogue.systeme_actif("elephants_guerre"):
 		_bouton(appels, "Appeler_elephant_guerre", "Éléphant de guerre", appeler.bind("elephant_guerre"))
 	if Catalogue.systeme_actif("gobelin_voleur"):

@@ -32,6 +32,7 @@
 		"geant": {"famille": "combats", "exemple": "/geant elephant", "systeme": "geants_vague"},
 		"infernal": {"famille": "combats", "exemple": "/infernal", "systeme": "meteorites"},
 		"voleur": {"famille": "combats", "exemple": "/voleur", "systeme": "gobelin_voleur"},
+		"necromancien": {"famille": "combats", "exemple": "/necromancien", "systeme": "necromancien", "groupe": "appeler", "mots": {"necromancien": "/necromancien"}},
 		"ennemis_appeler": {"famille": "combats", "exemple": "/ennemis_appeler squelette_guerrier 3", "systeme": "actions_essai"},
 		"ennemis_retirer": {"famille": "combats", "exemple": "/ennemis_retirer", "systeme": "actions_essai"},
 		"plongeon": {"famille": "combats", "exemple": "/plongeon", "systeme": "plongeon"},

@@ -108,6 +108,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Murs qui se cassent | jouable |
 | Nager moins vite | jouable |
 | Haute lande froide | jouable |
+| Nécromancien | jouable |
 | Un numéro par objet | jouable |
 | Objets à lancer | jouable |
 | Jeter un objet | jouable |
@@ -1867,6 +1868,30 @@ Des pins et des sapins sombres, des arbres morts, des rochers gris à lichen, de
 | Teinte des rochers | [0.58, 0.59, 0.61] | [0.58, 0.59, 0.61] | `scripts/bdd/data/nature.json` |
 | Force du vent dans les branches | 0.1 | 0.1 | `scripts/bdd/data/nature.json` |
 
+## Nécromancien
+
+**État** : jouable (suivi : [#454](https://github.com/Chakapif/mon-jeu/issues/454))
+
+Il se tient loin, derrière ses squelettes, et relève ceux qui sont tombés : trois à la fois, neuf en tout, avec la moitié de leur vie et les yeux verts. Il lance aussi un crâne vert là où va le héros. Quand il meurt, ceux qu'il a relevés perdent 70 % de la vie qui leur reste et sont étourdis. Un relevé ne donne ni niveau, ni butin, ni progrès de quête.
+
+- **Où** : Dans les vagues 6, 10, 14 et ainsi de suite, à la place de trois squelettes. À partir de la 30, jamais avec les deux golems d'une même vague.
+- **Comment l'essayer** : Écrire /necromancien au terminal, ou F1, « Appeler un squelette » : il vient avec trois squelettes. Le tuer en premier. Quand la terre bouge sous les morts, l'étourdir, le repousser ou lui porter un coup puissant : son sort est coupé. Sortir du rond avant que le crâne tombe.
+- **Pour le mettre dans le jeu** : Ajouter "jeu" à la ligne « necromancien » de scripts/bdd/data/systemes_reserves.json et mettre le système à true dans systemes.json. Les vagues doivent être allumées. Ses vagues : les lignes « necromancien » de « renforts_vague », dans vagues.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| petits squelettes qu'il remplace dans une vague | 3 | 3 | `scripts/bdd/data/pnjs.json` |
+| sa distance au héros (m) | 12 | 12 | `scripts/bdd/data/necromancien.json` |
+| temps pour couper sa relève (s) | 2 | 2 | `scripts/bdd/data/necromancien.json` |
+| temps entre deux relèves (s) | 10 | 10 | `scripts/bdd/data/necromancien.json` |
+| relevés en tout, au plus | 9 | 9 | `scripts/bdd/data/necromancien.json` |
+| vie d'un relevé, en part de la sienne | 0.5 | 0.5 | `scripts/bdd/data/necromancien.json` |
+| temps pour sortir du rond du crâne (s) | 1.2 | 1.2 | `scripts/bdd/data/necromancien.json` |
+| dégâts du crâne, en part de la vie | 0.25 | 0.25 | `scripts/bdd/data/necromancien.json` |
+| vie perdue par ses relevés à sa mort, en part | 0.7 | 0.7 | `scripts/bdd/data/necromancien.json` |
+| sa vitesse (m/s) | 3.5 | 6 | `scripts/bdd/data/pnjs.json` |
+| secondes de coups pour l'abattre | — | 8 | `scripts/bdd/data/pnjs.json` |
+
 ## Un numéro par objet
 
 **État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
@@ -2764,7 +2789,7 @@ Sept ennemis au plus. Dès la vague 5, un chevalier mort, grand et résistant ; 
 
 | Réglage | Carte de jeu | Carte d'essai | Fichier |
 |---|---|---|---|
-| Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }] | `scripts/bdd/data/vagues.json` |
+| Quels ennemis solides, à quelle vague | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 6.0, "toutes_les": 4.0, "jusqu_a": 26.0, "ennemi": "necromancien", "systeme": "necromancien" }, { "vague": 34.0, "toutes_les": 12.0, "ennemi": "necromancien", "systeme": "necromancien" }, { "vague": 38.0, "toutes_les": 12.0, "ennemi": "necromancien", "systeme": "necromancien" }] | [{ "vague": 5.0, "ennemi": "squelette_chevalier" }, { "vague": 7.0, "jusqu_a": 8.0, "ennemi": "squelette_chevalier" }, { "vague": 11.0, "ennemi": "squelette_chevalier" }, { "vague": 13.0, "ennemi": "squelette_chevalier" }, { "vague": 15.0, "ennemi": "squelette_chevalier" }, { "vague": 8.0, "ennemi": "squelette_arbaletrier" }, { "vague": 9.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 21.0, "toutes_les": 3.0, "ennemi": "squelette_golem" }, { "vague": 6.0, "toutes_les": 4.0, "jusqu_a": 26.0, "ennemi": "necromancien", "systeme": "necromancien" }, { "vague": 34.0, "toutes_les": 12.0, "ennemi": "necromancien", "systeme": "necromancien" }, { "vague": 38.0, "toutes_les": 12.0, "ennemi": "necromancien", "systeme": "necromancien" }] | `scripts/bdd/data/vagues.json` |
 | Ennemis au plus dans une vague | 7 | 7 | `scripts/bdd/data/vagues.json` |
 | Tours d'attaque : un par attaquant, et leur durée (s) | [3.5, 5.0] | [3.5, 5.0] | `scripts/bdd/data/vagues.json` |
 | Au moins ce temps entre deux gros coups annoncés (s) | 4 | 4 | `scripts/bdd/data/vagues.json` |
