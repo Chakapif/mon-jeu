@@ -19,7 +19,8 @@ extends Node
 ## suit les signaux. Réglages : data/controles.json, système « controles ».
 ##
 ## ennemi.gd ne connaît que tenir() (au début de chaque image) et
-## encaisse_sans_broncher() (quand il est blessé). Code maison : Godot fournit le
+## encaisse_sans_broncher() (quand il est blessé). Tué étourdi, il en garde la marque
+## MORT_ETOURDI (equarrisseur.gd). Code maison : Godot fournit le
 ## déplacement (move_and_slide) et la carte des chemins, pas ces états.
 
 ## Un contrôle vient de prendre : "repousser", "etourdir" ou "ralentir".
@@ -32,6 +33,7 @@ signal interrompu
 signal refuse
 
 const NOM := "Controles"
+const MORT_ETOURDI := &"mort_etourdi"
 const Signes := preload("res://scripts/signes_controles.gd")
 const Calques := preload("res://scripts/calques.gd")
 ## Il reste de quoi diviser et comparer : ralenti à zéro, il est arrêté.
@@ -520,6 +522,8 @@ func _tout_arreter() -> void:
 	set_physics_process(false)
 	_rendre_sa_vitesse()
 	_pousse = 0.0
+	if _etourdi > 0.0:
+		_ennemi.set_meta(MORT_ETOURDI, true)
 	_etourdi = 0.0
 	_ralenti = 0.0
 	_retour = 0.0
