@@ -63,7 +63,7 @@ func _init(fiches: Dictionary) -> void:
 	_souffle.gravity = Vector3(0.0, 0.5, 0.0)
 	_souffle.spread = 16.0
 	add_child(_souffle)
-	_poudre = Poudre.jet(90, 0.8, 0.75, 3.4)
+	_poudre = Poudre.jet(44, 0.8, 0.6, 3.4)
 	add_child(_poudre)
 	_allumer_la_pointe()
 
@@ -159,12 +159,12 @@ func lever_la_neige(force: float, large := 1.0) -> void:
 	_poudre.emitting = force > 0.02
 	_poudre.speed_scale = lerpf(0.7, 1.3, clampf(force, 0.0, 1.0))
 	_poudre.initial_velocity_max = lerpf(0.8, 4.6, clampf(force, 0.0, 1.0)) * large
-	_poudre.scale_amount_max = lerpf(0.3, 1.25, clampf(force, 0.0, 1.0)) * large
+	_poudre.scale_amount_max = lerpf(0.3, 0.85, clampf(force, 0.0, 1.0)) * large
 	_poudre.emission_sphere_radius = 0.7 * large
 
 
 func gerbe(force := 1.0) -> void:
-	Poudre.gerbe(get_parent().get_parent(), global_position + Vector3.UP * 0.3, int(90.0 * force), 0.9 * force, 6.0 * force)
+	Poudre.gerbe(get_parent().get_parent(), global_position + Vector3.UP * 0.3, int(50.0 * force), 0.65 * force, 6.0 * force)
 
 
 func souffler(oui: bool) -> void:
