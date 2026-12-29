@@ -44,6 +44,12 @@ func _lancer() -> void:
 		_verifier(Catalogue.systeme_actif("meteores_boss") == (carte == "essai"),
 				"carte %s : météorites %s" % [carte, "allumées" if carte == "essai" else "éteintes"])
 	Catalogue.forcer_systeme("tout_perdu_a_la_mort", false)  # la carte reste : on la regarde après la mort
+	Catalogue.forcer_systeme("duel_dragons", false)  # Cethiel seule ; à deux : test_duel_dragons.gd
+	var ancienne := current_scene.get_instance_id()
+	reload_current_scene()
+	while current_scene == null or current_scene.get_instance_id() == ancienne:
+		await process_frame
+	await _images(5)
 	_scene = current_scene
 	_perso = root.get_node("Joueur").personnage
 	_joueur = _scene.get_node("Player")
