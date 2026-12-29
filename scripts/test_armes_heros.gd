@@ -61,8 +61,12 @@ func _lancer() -> void:
 	_donnees.desequiper("bouclier")
 	for suffixe: String in ["", "_neant"]:
 		await _tester_la_hache("hache" + suffixe)
+		await _tester_la_lame("epee" + suffixe)
+		await _tester_la_lame("dague" + suffixe)
 		await _tester_l_arbalete("arbalete" + suffixe)
 		_verifier(Catalogue.obtenir_objet("baton" + suffixe)["modele"] == KAYKIT + "staff.gltf", "bâton%s : l'ancien, en attendant" % suffixe)
+	for id: String in ["ecu", "bouclier_rond"]:
+		await _tester_le_bouclier(id)
 	await _ouvrir("jeu")
 	await _garder_les_anciennes("carte de jeu")
 	CarteHeritiere.preparer()
@@ -251,6 +255,29 @@ func _tester_la_hache(id: String) -> void:
 	_verifier(manche.y > 0.5 and manche.z > 0.2, "%s : au repos, la tête en haut et devant %s" % [id, manche.snappedf(0.01)])
 	var tranchant := _vu_de_lui(-hache.global_basis.x)
 	_verifier(tranchant.z > 0.3, "%s : le tranchant vers l'avant %s" % [id, tranchant.snappedf(0.01)])
+
+
+func _tester_la_lame(id: String) -> void:
+	var lame := await _prendre(id)
+	var pointe := _vu_de_lui(lame.global_basis.y)
+	_verifier(pointe.y < -0.3 and pointe.z > 0.5, "%s : au repos, la pointe vers le bas et l'avant %s" % [id, pointe.snappedf(0.01)])
+
+
+# Droit au bras, pointe en bas ; en garde, devant le buste et tourné vers l'ennemi.
+func _tester_le_bouclier(id: String) -> void:
+	_donnees.equiper("arme", "epee")
+	_donnees.equiper("bouclier", id)
+	await _images(40)
+	var bouclier: Node3D = _pilote.get_node("Equipement_bouclier").get_child(0)
+	_verifier(_vu_de_lui(bouclier.global_basis.y).y > 0.9, "%s : droit au repos (%.2f)" % [id, _vu_de_lui(bouclier.global_basis.y).y])
+	_joueur.get_node("CombatJoueur")._recharges.clear()
+	_verifier(_joueur.get_node("CombatJoueur").lancer("blocage"), "%s : il pare" % id)
+	await _images(30)
+	var face := _vu_de_lui(bouclier.global_basis.z)
+	var place := (_joueur.get_node("Knight") as Node3D).global_transform.orthonormalized().affine_inverse() * bouclier.global_position
+	_verifier(_vu_de_lui(bouclier.global_basis.y).y > 0.9 and face.z > 0.9, "%s : en garde, droit et de face %s" % [id, face.snappedf(0.01)])
+	_verifier(place.z > 0.3 and absf(place.x) < 0.3, "%s : en garde, devant le buste %s" % [id, place.snappedf(0.01)])
+	await _images(150)
 
 
 func _tester_l_arbalete(id: String) -> void:

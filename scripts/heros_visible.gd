@@ -55,7 +55,7 @@ var _prises := {}   # comment il tient chaque arme : la même table pour tous le
 var _mains := {}    # "l"/"r" -> ce qui ne change pas d'une image à l'autre
 var _places := {}   # os du chevalier -> sa place sur le corps visible
 var _serrees := {}  # "l"/"r" -> la main tient quelque chose
-var _etats := {"repos": 0.0, "visee": 0.0, "sort": 0.0}  # AnimationChevalier.etat_de_l_arme(), adouci
+var _etats := {"repos": 0.0, "visee": 0.0, "sort": 0.0, "garde": 0.0}  # AnimationChevalier.etat_de_l_arme(), adouci
 var _animations: Node
 
 
@@ -223,9 +223,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	_placer(pilote, "chest", _corps.find_bone("chest"), _fiche["echelle_objets"])
 	_placer(pilote, "head", _corps.find_bone("head"), _fiche["echelle_tete"])
 	_suivre_les_etats(delta)
-	for etat: String in _etats:
+	for etat: String in ["repos", "visee", "sort"]:
 		if prise.has(etat) and _etats[etat] > 0.0:
-			_porter(pilote, prise[etat], smoothstep(0.0, 1.0, _etats[etat]))
+			_porter(pilote, "r", prise[etat], smoothstep(0.0, 1.0, _etats[etat]))
+	var bouclier := _bouclier_en_main(pilote)
+	if bouclier.has("garde") and _etats["garde"] > 0.0:
+		_porter(pilote, "l", bouclier["garde"], smoothstep(0.0, 1.0, _etats["garde"]))
 	_placer_la_main(pilote, "r")
 	var aide := _tenir_a_deux_mains(pilote, outil, prise, droite.origin.distance_to(gauche.origin))
 	_placer_la_main(pilote, "l", aide > 0.5)
@@ -350,6 +353,7 @@ func _placer_la_main(pilote: Skeleton3D, cote: String, serree := false) -> void:
 	var objet := _tenu(pilote, "handslot." + cote)
 	var place := _dans_la_paume(pilote, cote)
 	if objet != null and String(objet.name).containsn("bouclier"):
+		place.basis = _redresser(place.basis, _prise(objet))
 		# Le bras derrière lui, au lieu de le traverser.
 		place.origin += place.basis.z.normalized() * float(_fiche["avance_bouclier"])
 	_poser_os(pilote, "handslot." + cote, place)
@@ -367,6 +371,30 @@ func _prise(arme: BoneAttachment3D) -> Dictionary:
 	return _prises.get(String(arme.name), _prises.get(modele, {}))
 
 
+# La prise du bouclier qu'il a au bras, {} sans bouclier.
+func _bouclier_en_main(pilote: Skeleton3D) -> Dictionary:
+	var objet := _tenu(pilote, "handslot.l")
+	return _prise(objet) if objet != null and String(objet.name).containsn("bouclier") else {}
+
+
+# Un bouclier « debout » reste droit le long du buste, quoi que fasse le poignet : il est
+# sanglé au bras. Quand il pare, sa face regarde vers « garde / face ».
+func _redresser(base: Basis, prise: Dictionary) -> Basis:
+	if not prise.get("debout", false):
+		return base
+	var face := base.z.normalized()
+	if prise.get("garde", {}).has("face"):
+		face = face.slerp(_vecteur(prise["garde"]["face"]).normalized(), smoothstep(0.0, 1.0, _etats["garde"]))
+	var buste := _corps.get_bone_global_pose(_corps.find_bone("chest")).origin - _corps.get_bone_global_pose(_corps.find_bone("hips")).origin
+	var haut := buste.normalized().slide(face)
+	var part := smoothstep(0.2, 0.5, haut.length())  # à plat au-dessus de lui, il n'a plus de haut
+	if part <= 0.0:
+		return base
+	haut = haut.normalized()
+	var droit := Basis(haut.cross(face), haut, face).get_rotation_quaternion()
+	return Basis(base.get_rotation_quaternion().slerp(droit, part)).scaled(base.get_scale())
+
+
 func _suivre_les_etats(delta: float) -> void:
 	if not is_instance_valid(_animations):
 		var parent := get_parent()
@@ -380,18 +408,18 @@ func _suivre_les_etats(delta: float) -> void:
 		_etats[etat] = move_toward(_etats[etat], voulus[etat], delta / FONDU_DES_PRISES)
 
 
-# La main droite va à sa place, l'arme se redresse avec le poignet : [param part] de 0 (la
-# pose du chevalier) à 1. "main" : depuis l'épaule droite ; "vers" : où pointe le manche.
-func _porter(pilote: Skeleton3D, fiche: Dictionary, part: float) -> void:
-	var os: int = _mains["r"]["corps"]
+# La main [param cote] va à sa place, l'arme se redresse avec le poignet : [param part] de 0
+# (la pose du chevalier) à 1. "main" : depuis l'épaule ; "vers" : où pointe le manche.
+func _porter(pilote: Skeleton3D, cote: String, fiche: Dictionary, part: float) -> void:
+	var os: int = _mains[cote]["corps"]
 	if fiche.has("vers"):
-		var manche := _dans_la_paume(pilote, "r").basis.y.normalized()
+		var manche := _dans_la_paume(pilote, cote).basis.y.normalized()
 		var tour := Quaternion(manche, _vecteur(fiche["vers"]).normalized())
 		_tourner(os, Basis(Quaternion.IDENTITY.slerp(tour, part)) * _corps.get_bone_global_pose(os).basis)
 	if fiche.has("main"):
-		var epaule := _corps.get_bone_global_pose(_corps.find_bone("upperarm.r")).origin * _echelle
+		var epaule := _corps.get_bone_global_pose(_corps.find_bone("upperarm." + cote)).origin * _echelle
 		# Un peu du balancement du bras reste : la main n'est pas clouée.
-		_tendre_la_main(pilote, "r", _dans_la_paume(pilote, "r").origin.lerp(
+		_tendre_la_main(pilote, cote, _dans_la_paume(pilote, cote).origin.lerp(
 			epaule + _vecteur(fiche["main"]), part * (1.0 - float(fiche.get("balance", 0.0)))))
 
 
