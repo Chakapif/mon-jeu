@@ -22,6 +22,7 @@ const COQUE := preload("res://scripts/sorts_heros/coque_de_glace.gdshader")
 const ROUSSI := preload("res://scripts/sorts_heros/roussi_corps.gdshader")
 const RoussiCorps := preload("res://scripts/sorts_heros/roussi_corps.gd")
 const RONDE := preload("res://scripts/sorts_heros/ronde.gdshader")
+const LAME := preload("res://scripts/sorts_heros/lame_qui_tourne.gdshader")
 const GIVRE_AU_SOL := preload("res://scripts/sorts_heros/givre_au_sol.gdshader")
 const Anciens := preload("res://scripts/signes_talents.gd")
 const CHOC := preload("res://scenes/effets_zone/choc.tscn")
@@ -37,6 +38,7 @@ var _plantees: Array[Node3D] = []  # les flèches restées dans le décor, de la
 var _brin_debout: ArrayMesh
 var _fleur: ArrayMesh
 var _coque_lisse: ArrayMesh
+var _ruban: ArrayMesh  # la traîne de la lame, pour un rayon de 1
 
 
 ## Celui de cette carte, créé s'il le faut ; null si « beaux_sorts » est éteint.
@@ -416,14 +418,30 @@ func tourner(heros: Node3D, rayon: float, secondes: float) -> Node3D:
 		e.add_child(volent)
 		e.suivre(m)
 		e.set_meta(lot[1], m)
+	# L'air fendu : deux rubans, un peu penchés l'un par rapport à l'autre.
+	if _ruban == null:
+		_ruban = _dresser_un_ruban()
+	var lame := _matiere(LAME, {"nuages": NUAGES, "vitesse": r["lame_vitesse"], "opacite": r["lame_opacite"]})
+	for i in 2:
+		var ruban := MeshInstance3D.new()
+		ruban.name = "Lame"
+		ruban.mesh = _ruban
+		ruban.material_override = lame
+		ruban.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ruban.scale = Vector3(rayon, 1.0, rayon) * (0.97 - 0.12 * i)
+		ruban.rotation = Vector3(0.10 - 0.17 * i, PI * i, 0.06)
+		ruban.position.y = 1.0 + 0.22 * i
+		e.add_child(ruban, true)
+	e.suivre(lame)
+	e.set_meta("lame", lame)
 	# La poussière tourne aussi, plus lente ; son front est le bord de la zone.
 	var claire := Color(str(sorts["poussiere"]))
 	var bouffees: Array[Dictionary] = []
 	for i in int(r["bouffees"]):
-		var taille := randf_range(0.8, 1.4)
+		var taille := randf_range(1.0, 1.9)
 		var dehors := _cap(i * 7 % int(r["bouffees"]), int(r["bouffees"])) * (rayon - taille * 0.35)
-		bouffees.append(_bouffee(dehors * 0.7 + Vector3.UP * 0.15, dehors * 0.3 + Vector3.UP * randf_range(0.0, 0.35), taille,
-			randf_range(0.5, 0.8), secondes * 0.92 * i / int(r["bouffees"]), claire, 0.42))
+		bouffees.append(_bouffee(dehors * 0.7 + Vector3.UP * 0.15, dehors * 0.3 + Vector3.UP * randf_range(0.0, 0.7), taille,
+			randf_range(0.6, 1.0), secondes * 0.92 * i / int(r["bouffees"]), claire, r["poussiere_opacite"]))
 	_fumer(e, bouffees, rayon * 1.6, {"arrive_s": 0.3, "monte": 0.2, "tourne": 4.2, "gonfle": 0.3, "part_a": 0.4, "ouverture": 0.15})
 	return e
 
@@ -436,7 +454,7 @@ func suivre_la_ronde(e: Node3D) -> void:
 
 ## Il s'arrête : ce qui tournait file droit et retombe, là où il était.
 func finir_la_ronde(e: Node3D) -> void:
-	for nom in ["brins", "cailloux"]:
+	for nom in ["brins", "cailloux", "lame"]:
 		(e.get_meta(nom) as ShaderMaterial).set_shader_parameter("fin_a", e.age)
 	e.duree = e.age + 1.2
 	e.reparent(e.get_parent().get_parent())
@@ -562,7 +580,10 @@ func _fendre(monde: Node3D, point: Vector3, rayon: float, forme: String) -> void
 	monde.add_child(choc)
 	var sol := Sol.sous(monde, point, Sol.DESCENTE)
 	var zone: Array = EffetZone.rond(rayon)
+	choc.relief = EffetZone.relief_du_monde(monde)
 	choc.annoncer(Transform3D(Basis.IDENTITY, sol.get("position", point)), zone[0], zone[1], point)
+	# Des fentes, sans le vide noir que laissent des dalles qui se lèvent : rien ne l'annonçait.
+	choc._nappe.material_override.set_shader_parameter("souleve", false)
 	choc.suivre(1.0)
 	choc.frapper()
 
@@ -628,6 +649,26 @@ static func _tisser_un_filet() -> ArrayMesh:
 	return outil.commit()
 
 
+# Une couronne plate presque fermée : UV.x suit la lame, UV.y va du dedans au tranchant.
+static func _dresser_un_ruban() -> ArrayMesh:
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var coupes := 40
+	for i in coupes + 1:
+		var part := float(i) / coupes
+		var sens := Vector3.RIGHT.rotated(Vector3.UP, -part * TAU * 0.62)
+		for cote in 3:  # creusé, comme le trajet d'une lame qui penche
+			outil.set_uv(Vector2(part, cote / 2.0))
+			outil.set_normal(Vector3.UP)
+			outil.add_vertex(sens * lerpf(0.52, 1.0, cote / 2.0) + Vector3.UP * (0.10 if cote == 1 else 0.0))
+	for i in coupes:
+		for cote in 2:
+			var ici := i * 3 + cote
+			for coin in [0, 1, 3, 1, 4, 3]:
+				outil.add_index(ici + coin)
+	return outil.commit()
+
+
 # Un brin debout, haut de 1, plié en trois.
 static func _dresser_un_brin() -> ArrayMesh:
 	var outil := SurfaceTool.new()
@@ -688,7 +729,7 @@ func _prechauffer() -> void:
 	camera.add_child(temoin)
 	var x := -0.6
 	for eclaire: bool in [true, false]:
-		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, RONDE, GIVRE_AU_SOL]:
+		for shader: Shader in [POUDRE, FILETS, POUSSES, SILHOUETTE, COQUE, ROUSSI, RONDE, LAME, GIVRE_AU_SOL]:
 			var carre := MeshInstance3D.new()
 			carre.mesh = _carre
 			carre.material_override = _matiere(shader, {"nuages": NUAGES, "terre": TERRE, "pierre": ROCHE, "age": 0.2})
