@@ -42,6 +42,9 @@ extends Node
 ##                  ce que subit l'ennemi touché, en plus des dégâts : mètres,
 ##                  secondes, coup arrêté (controles_ennemi.gd)
 ##   traverse       (projectile) blesse tous ceux de son chemin, un mur l'arrête
+##   rapproche, rapproche_s
+##                  (projectile) chaque ennemi touché enlève ces secondes d'attente
+##                  à ce sort
 ##   guide          (projectile) suit l'ennemi désigné par ciblage.gd
 ##
 ## Les effets des styles (« eventail », « charge », « geant »...) sont dans
@@ -66,6 +69,8 @@ extends Node
 
 ## Temps de recharge restant de la case [param index] (à partir de 0), en secondes.
 signal recharge_change(index: int, restant: float)
+## La recharge du sort de cette case vient d'avancer d'un coup (avancer_la_recharge).
+signal recharge_avancee(index: int)
 ## Un geste commence sur l'AnimationPlayer ([param duree] : 0 = sa longueur).
 signal geste_joue(clip: String, duree: float)
 ## Une capacité vient de partir.
@@ -763,6 +768,8 @@ func _tirer() -> void:
 	projectile.acharnement = _en_cours.get("acharnement", 0.0)
 	if _en_cours.get("charge", false):
 		projectile.touche_ennemi.connect(func() -> void: _charges += 1, CONNECT_ONE_SHOT)
+	if _en_cours.has("rapproche"):
+		projectile.touche_ennemi.connect(avancer_la_recharge.bind(_en_cours["rapproche"], _en_cours["rapproche_s"]))
 	projectile.traverse = _en_cours.get("traverse", false)
 	projectile.vitesse = _en_cours["vitesse_projectile"]
 	projectile.portee = _en_cours["portee"] if _cible_designee else _portee_auto(_en_cours)
@@ -909,6 +916,15 @@ func est_vivant() -> bool:
 func _barre() -> Array:
 	# Par son chemin : voir stats_vitales_joueur.gd.
 	return get_node("/root/Joueur").personnage.sorts.obtenir_barre()
+
+
+## Enlève [param secondes] d'attente à un sort qui recharge. Déjà prêt : rien.
+func avancer_la_recharge(id: String, secondes: float) -> void:
+	if recharge_restante(id) <= 0.0:
+		return
+	_recharges[id] = maxf(_recharges[id] - secondes, 0.0)
+	_signaler_recharge(id)
+	recharge_avancee.emit(_barre().find(id))
 
 
 func _signaler_recharge(id: String) -> void:

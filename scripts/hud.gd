@@ -598,6 +598,12 @@ func definir_recharge(index: int, restant: float) -> void:
 		emplacements_sorts[index].definir_recharge(restant)
 
 
+## La recharge de la case [param index] vient d'avancer d'un coup.
+func eclairer_la_case(index: int) -> void:
+	if index >= 0 and index < emplacements_sorts.size():
+		emplacements_sorts[index].eclairer()
+
+
 ## Entoure la case [param index] d'un liseré doré : elle a mieux que d'habitude.
 func faire_briller(index: int, oui: bool, motif := "pret") -> void:
 	if index >= 0 and index < emplacements_sorts.size():

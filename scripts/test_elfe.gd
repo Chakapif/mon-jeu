@@ -3,7 +3,8 @@ extends "res://scripts/test_six_sorts.gd"
 ## test_elfe.gd — L'elfe au milieu de la foule, avant son coup ultime
 ## =============================================================================
 ##   godot --headless --fixed-fps 60 --path . -s res://scripts/test_elfe.gd
-## La flèche qui traverse la file. La base vient de test_six_sorts.gd.
+## La flèche qui traverse la file, et le tir multiple qu'elle fait revenir. La base vient
+## de test_six_sorts.gd.
 
 const Calques := preload("res://scripts/calques.gd")
 const TIRS := {"arc": "tir_puissant", "arbalete": "tir_rapide"}
@@ -13,6 +14,7 @@ func _lancer() -> void:
 	await _ouvrir()
 	await _au_niveau(10)
 	await _la_fleche_traverse()
+	await _elle_fait_revenir_le_tir_multiple()
 	_verifier(_oreille.erreurs == 0, "aucune erreur de script (%d)" % _oreille.erreurs)
 	_conclure()
 
@@ -69,3 +71,40 @@ func _la_fleche_traverse() -> void:
 		await _tirer_le_premier_sort()
 		pris = file.map(_perdu)
 		_verifier(pris.min() > 0, "%s : en visant le dernier, ceux de devant sont touchés %s" % [arme, pris])
+
+
+func _elle_fait_revenir_le_tir_multiple() -> void:
+	print("\n-- Chaque ennemi touché rapproche le tir multiple --")
+	var case: Node = current_scene.get_node("Hud").emplacements_sorts[1]
+	for arme: String in TIRS:
+		_s_equiper({"arme": arme, "torse": "cape_elfe", "bouclier": "", "casque": ""})
+		await _preparer()
+		for ecart: float in [5.0, 7.0, 9.0]:
+			await _poser(Vector3(0.0, 0.0, ecart))
+		await _temps(0.1)
+		_combat._recharges["tir_multiple"] = 8.0
+		_combat._recharges["bond"] = 8.0
+		var a_brille := false
+		_combat.lancer_case(0)
+		for i in 60:
+			await physics_frame
+			a_brille = a_brille or case._motifs.has("avance") and case.get_node("Lisere").visible
+		var gagne: float = _combat.recharge_restante("bond") - _combat.recharge_restante("tir_multiple")
+		_verifier(is_equal_approx(gagne, 3.0), "%s : trois touchés, %.2f s de moins pour le tir multiple" % [arme, gagne])
+		_verifier(is_equal_approx(case.sort_actuel["temps_recharge_restant"], _combat.recharge_restante("tir_multiple"))
+			and case.etiquette_recharge.text == "%ds" % ceili(_combat.recharge_restante("tir_multiple")), "%s : la case du tir multiple affiche %s" % [arme, case.etiquette_recharge.text])
+		_verifier(a_brille and not case._motifs.has("avance"), "%s : la case brille un instant (reste %s)" % [arme, case._motifs.keys()])
+	# Jamais en dessous de zéro, et les flèches du tir multiple ne comptent pas.
+	await _preparer()
+	for ecart: float in [5.0, 7.0, 9.0]:
+		await _poser(Vector3(0.0, 0.0, ecart))
+	await _temps(0.1)
+	_combat._recharges["tir_multiple"] = 2.5
+	_combat.lancer_case(0)
+	await _temps(1.0)
+	_verifier(_combat.recharge_restante("tir_multiple") == 0.0, "le tir multiple est prêt, sans dette")
+	_combat._recharges["bond"] = 8.0
+	var parti: bool = _combat.lancer_case(1)
+	await _temps(2.0)
+	_verifier(parti and is_equal_approx(_combat.recharge_restante("bond"), _combat.recharge_restante("tir_multiple")),
+		"ses propres flèches ne le font pas revenir (%.2f s)" % _combat.recharge_restante("tir_multiple"))

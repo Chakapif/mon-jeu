@@ -166,6 +166,7 @@ func _raccorder_les_styles() -> void:
 	add_child(AnnonceSort.new($Hud, combat))
 	combat.pouvoirs.instantanee_change.connect(func(prete: bool) -> void:
 		$Hud.faire_briller(0, prete))
+	combat.recharge_avancee.connect($Hud.eclairer_la_case)
 
 
 # Le terminal est posé à la racine : il part avec la carte. Pas quand elle se

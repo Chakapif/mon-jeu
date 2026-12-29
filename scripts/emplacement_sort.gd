@@ -24,6 +24,7 @@ signal sort_pose(id_sort: String, emplacement: EmplacementSort)
 const GrilleSac := preload("res://scripts/grille_sac.gd")
 ## Opacité de la case dont le sort est au bout de la souris.
 const PALE := 0.35
+const DUREE_ECLAT := 0.3
 
 ## Index dans la barre de sorts, à partir de 0 (0 = touche 1).
 @export var index_emplacement: int = 0
@@ -37,6 +38,7 @@ var sort_actuel: Dictionary = {}
 var voile: VoileRecharge
 var etiquette_recharge: Label
 var _motifs := {}  # pourquoi la case brille
+var _eclat: Tween
 
 @onready var image_icone: TextureRect = $Icone
 @onready var etiquette_numero: Label = $EtiquetteNumero
@@ -98,6 +100,16 @@ func briller(oui: bool, motif := "pret") -> void:
 		add_child(lisere)
 		lisere.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	lisere.visible = oui
+
+## Brille un instant, pour qu'on voie sa recharge avancer d'un coup.
+func eclairer() -> void:
+	if _eclat != null:
+		_eclat.kill()
+	briller(true, "avance")
+	_eclat = create_tween()
+	_eclat.tween_interval(DUREE_ECLAT)
+	_eclat.tween_callback(briller.bind(false, "avance"))
+
 
 ## Temps de recharge restant, en secondes (0 = prête).
 func definir_recharge(restant: float) -> void:

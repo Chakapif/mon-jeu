@@ -81,6 +81,13 @@
    "traverse": {
     "type": "boolean"
    },
+   "rapproche": {
+    "type": "string",
+    "x-reference": "capacites"
+   },
+   "rapproche_s": {
+    "type": "number"
+   },
    "remplace": {
     "type": "string",
     "x-reference": "capacites"
