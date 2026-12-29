@@ -2,6 +2,8 @@
 	"_lisez_moi": "Les gardiens des îles en créatures réalistes (système gardiens_realistes, la seule carte d'essai). Une entrée par gardien remplacé ; enlever l'entrée rend l'ancien monstre. Attaques, durées, vies et vitesses ne sont pas ici : gardiens_iles.json et pnjs.json, inchangés.",
 	"_degats_part": "Part de la vie que retire le coup de chaque gardien, une fois comptée l'armure du héros pour lequel il est réglé (rare, à son niveau : regle_degats.json). Remplace, sur la carte d'essai, le « degats_part » de gardiens_iles.json. Au plus 0.25 pour une grosse erreur, 0.15 pour une petite. Un coup annoncé qu'on n'a pas évité est une grosse erreur.",
 	"degats_part": {"gardien_ogre": 0.25, "gardien_yeti": 0.25, "gardien_elementaire": 0.25, "gardien_geant": 0.25},
+	"_coup_max_part": "Aux vagues élevées, les gardiens frappent plus fort (degats_par_vague, vagues.json). Un coup ne retire pourtant jamais plus que cette part de la vie, quel que soit l'équipement.",
+	"coup_max_part": 0.5,
 	"_fiche": "Ce qui change dans la fiche de pnjs.json : nom, description, modèle, gestes.",
 	"_corps": "taille (m) ; barre_m : hauteur de sa barre de vie, au-dessus de sa tête quand il se dresse ; matiere : celle de sa zone d'attaque (effets_zone.json, lue dès que les nouvelles zones des gardiens sont là) ; mort_s : durée de sa chute ; marche_m_s et tourne_rad_s : l'allure pour laquelle ces deux gestes sont faits, les pieds glissent si elle est fausse ; pivote_rad_s : vitesse à laquelle il se tourne ; fondu_s : passage d'un geste à l'autre.",
 	"gardien_yeti": {
