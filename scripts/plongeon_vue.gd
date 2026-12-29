@@ -88,7 +88,7 @@ func _sur_choc(point: Vector3, normale: Vector3, force: float, _touches: Array) 
 		_coucher_l_herbe(point, rayon)
 		var souffle: CPUParticles3D = SOUFFLE.instantiate()
 		souffle.top_level = true
-		souffle.position = point + Vector3.UP * 0.4
+		souffle.position = point + Vector3.UP * 0.3
 		souffle.initial_velocity_min *= lerpf(0.7, 1.3, force)
 		souffle.initial_velocity_max *= lerpf(0.7, 1.3, force)
 		get_parent().add_child(souffle)

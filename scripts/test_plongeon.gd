@@ -11,6 +11,7 @@ const Chute := preload("res://scripts/degats_de_chute.gd")
 const Commandes := preload("res://scripts/commandes_terminal.gd")
 
 var _echecs := 0
+var _au_bout := false  # une erreur de script arrête une étape sans compter d'échec
 var _scene: Node
 var _joueur: CharacterBody3D
 var _vol: Node3D
@@ -51,6 +52,7 @@ func _lancer() -> void:
 	await _trop_tot()
 	await _la_mort_en_route()
 	await _la_commande()
+	_verifier(_au_bout, "le test est allé jusqu'au bout")
 
 	DirAccess.remove_absolute(_carnet._chemin_fichier)
 	print("=== %d échec(s) ===" % _echecs)
@@ -243,6 +245,7 @@ func _la_commande() -> void:
 	await _jusqu_au_choc()
 	_verifier(_chocs.size() == 1 and not _chocs[0][1].is_empty(), "et le plongeon suivant touche %d ennemi(s) du groupe" % (_chocs[0][1].size() if not _chocs.is_empty() else 0))
 	await _finir()
+	_au_bout = true
 
 
 # La carte ouverte, son héros, et un grand sol nu très haut, loin de tout.
