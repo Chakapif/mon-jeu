@@ -10,6 +10,7 @@ extends RefCounted
 const FEU := preload("res://scripts/effets_dragons/feu.gdshader")
 const FLAMMES := preload("res://scripts/effets_dragons/flammes.gdshader")
 const FUMEE := preload("res://scripts/effets_dragons/fumee.gdshader")
+const VAPEUR := preload("res://scripts/effets_dragons/vapeur.gdshader")
 const ETINCELLES := preload("res://scripts/effets_dragons/etincelles.gdshader")
 const PIERRES := preload("res://scripts/effets_dragons/pierres.gdshader")
 const PIQUES := preload("res://scripts/effets_dragons/piques.gdshader")
@@ -21,10 +22,12 @@ const ROCHE := preload("res://assets/matieres/roche.webp")
 const TERRE := preload("res://assets/matieres/terre.webp")
 const PAR_GRAIN := 16
 const PLEIN_JOUR := 1.2     # le soleil des cartes, quand rien ne l'assombrit
-const NUIT_NOIRE := 0.12
+const NUIT_NOIRE := 0.28
 const TOUJOURS := 100000.0  # secondes : jusqu'à ce qu'on l'éteigne
 
 static var _carre: QuadMesh
+static var _rond: ArrayMesh
+static var _flamme: ArrayMesh
 static var _cailloux := {}
 static var _soleil: DirectionalLight3D
 
@@ -40,14 +43,14 @@ static func nuee(parent: Node3D, shader: Shader, forme: Mesh, grains: PackedFloa
 	var nuage := MultiMesh.new()
 	nuage.transform_format = MultiMesh.TRANSFORM_3D
 	nuage.use_custom_data = true
-	nuage.mesh = forme
+	nuage.mesh = rond() if shader == FUMEE else forme
 	nuage.instance_count = grains.size() / PAR_GRAIN
 	if not grains.is_empty():
 		nuage.buffer = grains
 	var noeud := MultiMeshInstance3D.new()
 	noeud.multimesh = nuage
 	noeud.material_override = matiere(shader, reglages)
-	if shader == FUMEE:
+	if shader == FUMEE or shader == VAPEUR:
 		noeud.material_override.set_shader_parameter("jour", jour(parent))
 	noeud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	noeud.custom_aabb = AABB(Vector3(-40, -8, -40), Vector3(80, 30, 80))
@@ -86,6 +89,40 @@ static func carre() -> QuadMesh:
 	if _carre == null:
 		_carre = QuadMesh.new()
 	return _carre
+
+
+## Le carré sans ses coins, toujours vides : la carte graphique a moins à peindre.
+static func rond() -> ArrayMesh:
+	if _rond == null:
+		var tour := PackedVector2Array()
+		for k in 8:
+			tour.append(Vector2.from_angle((k + 0.5) * TAU / 8.0) * 0.5 / cos(PI / 8.0))
+		_rond = _a_plat(tour)
+	return _rond
+
+
+## La part de la planche où une flamme passe, pour la même raison.
+static func flamme() -> ArrayMesh:
+	if _flamme == null:
+		_flamme = _a_plat(PackedVector2Array([Vector2(-0.38, -0.47), Vector2(0.38, -0.47), Vector2(0.38, 0.4), Vector2(-0.38, 0.4)]))
+	return _flamme
+
+
+# Une forme pleine, posée sur l'image comme sur un carré d'un mètre.
+static func _a_plat(tour: PackedVector2Array) -> ArrayMesh:
+	var sommets := PackedVector3Array()
+	var places := PackedVector2Array()
+	for p in tour:
+		sommets.append(Vector3(p.x, p.y, 0.0))
+		places.append(Vector2(p.x + 0.5, 0.5 - p.y))
+	var tableaux := []
+	tableaux.resize(Mesh.ARRAY_MAX)
+	tableaux[Mesh.ARRAY_VERTEX] = sommets
+	tableaux[Mesh.ARRAY_TEX_UV] = places
+	tableaux[Mesh.ARRAY_INDEX] = Geometry2D.triangulate_polygon(tour)
+	var forme := ArrayMesh.new()
+	forme.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tableaux)
+	return forme
 
 
 ## Une pierre anguleuse de 1 m : une boîte aux coins tirés au hasard, à facettes.
