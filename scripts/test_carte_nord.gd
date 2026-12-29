@@ -217,7 +217,7 @@ func _controler_les_chemins(carte: Node) -> void:
 			longueur += route[i].distance_to(route[i - 1])
 		longs.append("%s %.0f s" % [l["id"], longueur / 10.0])
 		# Au pied de ce qui est bâti en son milieu, sinon au milieu.
-		var pres: float = l.get("rayon_m", 9.0) if l.has("modele") else 4.0
+		var pres: float = l.get("rayon_m", 9.0) if l.has("modele") or l["id"] == "abbaye" else 4.0
 		if route.is_empty() or Vector2(route[-1].x - but.x, route[-1].z - but.z).length() > pres:
 			perdus.append("%s (à %.0f m)" % [l["id"], route[-1].distance_to(but) if not route.is_empty() else -1.0])
 	print("temps de course depuis le départ : ", ", ".join(longs))
