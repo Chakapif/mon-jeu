@@ -6,15 +6,16 @@ extends Node3D
 ## « ordre » (terre.json, « ventre », « chutes ») :
 ##   pierre        elle dévale un côté de la pente ; ce côté s'éclaire devant elle.
 ##                 On passe de l'autre.
-##   goutte        une zone rouge, puis l'acide y tombe du plafond. On la contourne
+##   goutte        la chair se fend et fume, puis l'acide y tombe du plafond. On la contourne
 ##                 ou on l'attend.
-##   les_deux      la pierre d'un côté, la zone rouge de l'autre : on recule d'un pas
+##   les_deux      la pierre d'un côté, l'acide de l'autre : on recule d'un pas
 ##                 ou deux, le temps que l'acide tombe.
 ## Un héros qui court croise la pierre au moment du temps suivant. Elles ne font que
 ## du mal : ni étourdi, ni repoussé.
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
-const Effets := preload("res://scripts/effets_danger.gd")
+const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
+const EBOULIS := preload("res://scripts/boss_final/terre/eboulis.gdshader")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const PIERRE := "res://assets/kaykit/forest/Assets/gltf/Rock_2_D_Color1.gltf"
 const MODELE_DIAMETRE := 1.74  # celui du modèle ; son origine est dessous
@@ -32,6 +33,7 @@ var _rang := 0
 var _dernier_cote := 0
 var _de_suite := 0
 var _marques := {}
+var _habit_eboulis: ShaderMaterial
 var _avances := {}  # héros -> où il était à l'image d'avant
 var _allures := {}  # héros -> à quelle allure il monte, lissée
 
@@ -53,6 +55,7 @@ func arreter() -> void:
 	for pierre in pierres:
 		pierre["noeud"].queue_free()
 	for goutte in gouttes:
+		goutte["sol"].queue_free()
 		goutte["ancre"].queue_free()
 	pierres.clear()
 	gouttes.clear()
@@ -196,20 +199,33 @@ func _marque(cote: int) -> MeshInstance3D:
 		outil.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var ecart := cote * float(_reglages["pierre"]["ecart"])
 		var origine: Transform3D = _pente.repere_a(0.0, ecart)
-		var bords: Array[float] = [maxf(ecart - portee_pierre(), 0.1 - _pente.demi_largeur),
-			minf(ecart + portee_pierre(), _pente.demi_largeur - 0.1)]
+		var bords := _bords_de_la_marque(cote)
 		var bas := -(float(_reglages["pierre"]["distance"]) + 6.0)
 		while bas < 0.0:
 			var coins: Array[Vector3] = []
 			for coin: Array in [[bas, 0], [bas + 1.0, 0], [bas + 1.0, 1], [bas, 1]]:
 				coins.append(origine.affine_inverse() * (_pente.repere_a(coin[0], bords[coin[1]]).origin + Vector3.UP * 0.08))
 			for i in [0, 1, 2, 0, 2, 3]:
+				outil.set_uv(Vector2(1.0 if i > 1 else 0.0, -(bas + (1.0 if i in [1, 2] else 0.0))))
 				outil.add_vertex(coins[i])
 			bas += 1.0
 		_marques[cote] = outil.commit()
-	var bande := Formes.maille(_marques[cote], Formes.matiere(Formes.couleur("eboulis", 0.45), 0.5))
+	if _habit_eboulis == null:
+		_habit_eboulis = ShaderMaterial.new()
+		_habit_eboulis.shader = EBOULIS
+		Annonces.teinter(_habit_eboulis, "esquiver")
+		_habit_eboulis.set_shader_parameter("part", 1.0)
+		var bords := _bords_de_la_marque(cote)
+		_habit_eboulis.set_shader_parameter("large_m", bords[1] - bords[0])
+		_habit_eboulis.set_shader_parameter("long_m", float(_reglages["pierre"]["distance"]) + 6.0)
+	var bande := Formes.maille(_marques[cote], _habit_eboulis)
 	bande.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return bande
+
+
+func _bords_de_la_marque(cote: int) -> Array[float]:
+	var ecart := cote * float(_reglages["pierre"]["ecart"])
+	return [maxf(ecart - portee_pierre(), 0.1 - _pente.demi_largeur), minf(ecart + portee_pierre(), _pente.demi_largeur - 0.1)]
 
 
 # --- L'acide du plafond ----------------------------------------------------------------------
@@ -225,18 +241,23 @@ func _poser_une_goutte(joueur: Node3D, ecart: float) -> void:
 	var ancre := Node3D.new()
 	add_child(ancre)
 	ancre.position = _pente.repere_a(avance, ecart).origin
-	Effets.disque(ancre, rayon, Formes.couleur("esquiver", 0.55), 2.0)
-	var bord := PackedVector3Array()
-	for i in 32:
-		bord.append(ancre.global_position + Vector3.BACK.rotated(Vector3.UP, i * TAU / 32.0) * rayon)
-	Effets.lisere(ancre, bord, 0.5, Formes.couleur("esquiver", 0.8), 2.0)
+	var sol := Annonces.rond(self, ancre.global_position, rayon, "esquiver", "ventre", _sol_autour(avance, ecart))
 	var depuis: float = _pente.plafond_a(avance)
 	var goutte := Formes.goutte(1.1)
 	Fondu.effacer_aussi(goutte, float(Formes.reglages()["ver"]["opacite_devant"]))
 	ancre.add_child(goutte)
 	goutte.position.y = depuis
 	gouttes.append({"point": ancre.position, "avance": avance, "ecart": ecart, "reste": float(fiche["annonce_s"]),
-		"ancre": ancre, "goutte": goutte, "depuis": depuis})
+		"ancre": ancre, "sol": sol, "goutte": goutte, "depuis": depuis})
+
+
+# La hauteur de la pente près de cet endroit : à cette échelle, un plan incliné.
+func _sol_autour(avance: float, ecart: float) -> Callable:
+	var ici: Vector3 = _pente.place(avance, ecart)
+	var pente: Vector3 = _pente.place(avance + 1.0, ecart) - ici
+	var a_plat := Vector3(pente.x, 0.0, pente.z)
+	var monte := pente.y / maxf(a_plat.length_squared(), 0.01)
+	return func(ou: Vector3) -> float: return ici.y + (ou - ici).dot(a_plat) * monte
 
 
 # Elle enfle au plafond, se décroche, et touche à la fin de l'annonce.
@@ -250,6 +271,7 @@ func _goutter(delta: float) -> void:
 		var tombe := clampf(1.0 - reste / chute, 0.0, 1.0)
 		goutte["goutte"].scale = Vector3(enfle, enfle * (1.0 + 0.9 * tombe), enfle)
 		goutte["goutte"].position.y = lerpf(goutte["depuis"], 0.6, tombe * tombe)
+		goutte["sol"].suivre(clampf(1.0 - reste / float(fiche["annonce_s"]), 0.0, 1.0))
 		if reste > 0.0:
 			continue
 		for joueur in _phase.exposes():
@@ -261,4 +283,5 @@ func _goutter(delta: float) -> void:
 		_phase.plateforme.son("sable", goutte["ancre"].global_position)
 		Formes.eclaboussure(self, goutte["ancre"].global_position, float(fiche["rayon"]))
 		gouttes.erase(goutte)
+		goutte["sol"].frapper()
 		goutte["ancre"].queue_free()

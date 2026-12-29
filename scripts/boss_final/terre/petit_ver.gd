@@ -3,13 +3,14 @@ extends "res://scripts/boss_final/terre/cible_ver.gd"
 ## petit_ver.gd — Un petit du Ver, sorti de la peau de son dos
 ## =============================================================================
 ## Il rampe vers nous, contourne, plonge dans la peau et ressort plus près. Avant de
-## mordre, il se dresse et jaunit. Il ne marche pas : sa place est comptée le long du
-## dos (« distance ») et en travers (« ecart »), donc il en suit tous les mouvements.
+## mordre, il se dresse et sa peau se borde d'or. Il ne marche pas : sa place est comptée le
+## long du dos (« distance ») et en travers (« ecart »), donc il en suit les mouvements.
 ## petits_vers.gd le conduit.
 
 enum Pose { RAMPE, PLONGE, DRESSE, MORD }
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const RAYON := 0.55
 const SORTIE_S := 0.4
@@ -28,7 +29,7 @@ var accroche := false
 
 var _corps: Node3D
 var _anneaux: Array = []
-var _jaune: StandardMaterial3D
+var _dore: ShaderMaterial  # il s'allume quand il va mordre
 var _temps := randf() * TAU
 var _sorti := 0.0          # 0 : dans la peau, 1 : dehors
 var _dresse := 0.0
@@ -42,12 +43,7 @@ func _init() -> void:
 	_corps = Formes.petit_ver(RAYON)
 	_anneaux = _corps.get_children()
 	Fondu.effacer_aussi(_corps, float(Formes.reglages()["ver"]["opacite_devant"]))
-	_jaune = StandardMaterial3D.new()
-	_jaune.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_jaune.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_jaune.albedo_color = Color(Formes.couleur("parer"), 0.0)
-	for morceau: MeshInstance3D in _corps.find_children("*", "MeshInstance3D", true, false):
-		morceau.material_overlay = _jaune
+	_dore = Annonces.lisere(_corps, "parer")
 	add_child(_corps)
 	touchable = true
 
@@ -72,7 +68,7 @@ func placer(repere: Transform3D, vers: float, pret: float, delta: float) -> void
 	_dresse = lerpf(_dresse, 1.0 if pose == Pose.DRESSE else 0.0, minf(delta * 9.0, 1.0))
 	if pose == Pose.MORD:  # il se jette en avant
 		_corps.position += _corps.basis.z * 1.2 * sin(minf(depuis / MORD_S, 1.0) * PI)
-	_jaune.albedo_color.a = 0.6 * pret
+	_dore.set_shader_parameter("force", pret)
 	# Il ondule en rampant ; dressé, il ne bouge plus.
 	for i in _anneaux.size():
 		_anneaux[i].position.x = sin(_temps - i * 0.7) * 0.22 * (0.3 + 0.15 * i) * (1.0 - _dresse)

@@ -5,7 +5,7 @@ extends Node3D
 ## Trois ruades, une à la fois, annoncées par son corps :
 ##   penche    il s'incline doucement, puis se couche d'un coup : être du côté haut
 ##   cabre     une bosse descend le dos depuis la tête : sauter quand elle passe
-##   fouette   sa queue se dresse à côté de nous, rougit et cingle : dasher
+##   fouette   sa queue se dresse à côté de nous, bordée de braise, et cingle : dasher
 ## D'abord une de chaque, puis par séries de deux ou trois : la suivante s'annonce avant
 ## qu'il se soit remis de la précédente. Plus on approche de la tête, moins il prévient et
 ## plus il enchaîne. Brûler ses racines le calme un instant. Le mauvais geste : « ejecte »,
@@ -19,6 +19,7 @@ signal ejecte(joueur: Node3D, ruade: String, vers: float)
 enum Etape { ATTEND, ANNONCE, COUP }
 
 const Formes := preload("res://scripts/boss_final/terre/formes_ver.gd")
+const Annonces := preload("res://scripts/boss_final/terre/annonces_ver.gd")
 const Fondu := preload("res://scripts/fondu_arbres.gd")
 const RUADES := ["penche", "cabre", "fouette"]
 ## La queue s'abat sur la fin de l'annonce : elle touche quand l'annonce s'achève.
@@ -53,7 +54,7 @@ var _cote_queue := 1.0
 var _depuis_la_queue := INF  # le dash doit être revenu
 var _passes: Array = []  # ceux que la bosse a déjà franchis
 var _queue: Node3D
-var _rouge: StandardMaterial3D
+var _braise: ShaderMaterial  # elle s'allume à mesure qu'elle va s'abattre : un dash
 
 
 func preparer(dos: Node3D) -> void:
@@ -63,12 +64,7 @@ func preparer(dos: Node3D) -> void:
 	_queue = Formes.queue(1.3, float(_reglages["fouette"]["longueur_m"]))
 	Fondu.effacer_aussi(_queue, float(Formes.reglages()["ver"]["opacite_devant"]))
 	add_child(_queue)
-	# Rouge : un dash. Elle rougit à mesure qu'elle va s'abattre.
-	_rouge = StandardMaterial3D.new()
-	_rouge.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_rouge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for morceau: MeshInstance3D in _queue.find_children("*", "MeshInstance3D", true, false):
-		morceau.material_overlay = _rouge
+	_braise = Annonces.lisere(_queue, "esquiver")
 	arreter()
 
 
@@ -337,7 +333,7 @@ func _annonce_fouette(part: float) -> void:
 	var abat := clampf((_temps - _duree + CINGLE_S) / CINGLE_S, 0.0, 1.0)
 	var dressee := smoothstep(0.0, 0.45, part)
 	_poser_la_queue(dressee, deg_to_rad(lerpf(lerpf(80.0, 118.0, part), 6.0, abat * abat)), cote)
-	_rouge.albedo_color = Color(Formes.couleur("esquiver"), 0.6 * smoothstep(0.2, 0.7, part))
+	_braise.set_shader_parameter("force", smoothstep(0.1, 0.6, part))
 	_queue.visible = true
 
 
@@ -350,6 +346,7 @@ func _poser_la_queue(dressee: float, leve: float, de_ce_cote: float) -> void:
 
 
 func _cingler() -> void:
+	_braise.set_shader_parameter("force", 0.0)
 	var ici: float = _dos.premier_heros()
 	for joueur: Node3D in _dos.exposes():
 		if absf(_dos.distance_de(joueur.global_position) - ici) < float(_reglages["fouette"]["portee_m"]) \

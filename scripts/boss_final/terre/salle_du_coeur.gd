@@ -2,9 +2,9 @@ extends Node3D
 ## =============================================================================
 ## salle_du_coeur.gd — Devant le cœur : trois attaques, trois gestes
 ## =============================================================================
-##   onde    un mur de lumière jaune part du cœur et traverse la salle : la parer.
+##   onde    la chair se lève en vague depuis le cœur et traverse la salle : la parer.
 ##   griffe  elle sort du mur et balaie la salle au ras du sol : la sauter.
-##   jet     une bande rouge vise un héros puis se fixe ; le cœur y crache un torrent
+##   jet     la chair se fend en bande vers un héros, puis se fixe ; le cœur y crache un torrent
 ##           d'acide : dasher sur le côté.
 ## Une attaque toutes les « toutes_les_s », dans un ordre qui change. L'onde attend que
 ## tous les boucliers soient prêts, le jet que tous les dashs le soient : jamais une
