@@ -41,6 +41,7 @@ const DEVANT_LE_COFFRE_S := 1.5  # il le regarde avant de l'ouvrir
 const MARGE_M := 0.7         # autour du coup d'un fantôme
 const PLONGEE_DEG := -30.0
 const COIN := Vector2i(-11, 0)  # la case de terrain.gd qu'il protège : la même en bas et en haut
+const CHEMIN_M := 4.0       # de part et d'autre du chemin qu'il garde vers la prochaine arche
 const PLACE_TOUTES_LES_S := 0.8  # il revoit alors où faire tomber les prochaines zones
 const HAUT_DE_L_ECRAN_DEG := 27.0  # la caméra voit à 35° au-dessus de son axe ; en haut, sa barre de vie
 const MANA_GARDEE := 35     # jamais dépensée en sorts : sans elle, plus de parade ni de dash
@@ -268,19 +269,38 @@ func _prix_des_zones(sorcier: Node3D, ici: Vector3) -> float:
 
 
 # Ce que vaut pour lui chaque place où l'on tient debout : bien plus dans son coin, le même
-# sur les deux dalles, qu'il garde intact pour la fin ; et plus s'il y a du sol en face.
+# sur les deux dalles, qu'il garde intact pour la fin, et sur le chemin de la prochaine
+# arche ; et plus s'il y a du sol en face.
 func _peser_le_sol() -> void:
 	var terrain := _terrain()
+	var arche := _prochaine_arche()
 	var en_face := terrain.cases_sures(terrain.haut)
 	_pesees.clear()
 	for case: Vector2i in terrain.cases_sures(terrain.bas):
 		var prix := Terrain.PAS_M * Terrain.PAS_M * (2.5 if en_face.has(case) else 1.0)
-		_pesees.append([terrain._au_pas(case), prix * (1.0 + 4.0 * _dans_son_coin(terrain._au_pas(case)))])
+		var ici := terrain._au_pas(case)
+		_pesees.append([ici, prix * (1.0 + 4.0 * maxf(_dans_son_coin(ici), _sur_le_chemin(ici, arche)))])
 
 
 # De 1, au milieu de son coin, à 0, loin de lui.
 func _dans_son_coin(point: Vector3) -> float:
 	return exp(-_plat(point - _terrain()._au_pas(COIN)).length() / 6.0)
+
+
+# Devant l'arche qui s'allumera à la fin de ce duel : les esprits viennent toujours dans le
+# même ordre. INF au dernier duel. Coupée du reste, on n'y va plus : rien ne comble un trou.
+func _prochaine_arche() -> Vector3:
+	var element := _final.regles.suivant()
+	var arches: Node = _final.sorcier.arches
+	return arches.seuil(arches.de(_terrain().bas, element)) if element != "" else Vector3.INF
+
+
+# De 1, sur la ligne droite entre son coin et cette arche, à 0, loin d'elle.
+func _sur_le_chemin(point: Vector3, arche: Vector3) -> float:
+	if arche == Vector3.INF:
+		return 0.0
+	var pres := Geometry3D.get_closest_point_to_segment(point, _terrain()._au_pas(COIN), arche)
+	return exp(-_plat(point - pres).length() / CHEMIN_M)
 
 
 # Voit-il ce danger, et fait-il le geste ? Un même signe, une même réponse. À demander dès
@@ -375,8 +395,9 @@ func _prevoir_son_demi_tour() -> void:
 func _avant_le_jaune() -> float:
 	var sorcier: Node3D = _final.sorcier
 	var avant := INF
-	if sorcier._sorte == "jaune" and _reagit("%s %d" % [sorcier._attaque, sorcier._faites[sorcier._attaque]]):  # un seul geste pour deux griffes
-		avant = sorcier._reste
+	var jaune: Array = sorcier.jaune_annoncee()
+	if not jaune.is_empty() and _reagit("%s %d" % [jaune[0], sorcier._faites[jaune[0]]]):  # un seul geste pour deux griffes
+		avant = jaune[1]
 	for element: String in _final.fantomes.elements():
 		var fantome: Fantome = _final.fantomes.de(element)
 		if element in sorcier.reglages["rythme"]["fantomes_jaunes"] and not fantome is FantomeSimple \

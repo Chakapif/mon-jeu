@@ -20,6 +20,11 @@
 		"ecart_max": 0.02, "zones_max": 2, "zones_dues_max": 3,
 		"_issue": "Dur, mais toujours possible : une zone n'est pas lancée si le joueur ne peut plus en sortir à temps. « reaction_s » : ce qu'on lui laisse pour la voir. « part_de_la_course » : la ligne droite qu'il fait vraiment, détours compris. Son dash compte s'il est prêt. « sauf_au_dernier_assaut » : celles qu'il lance quand même alors ; presque impossible à fuir, c'est le but (décision du 28 décembre).",
 		"issue": { "reaction_s": 0.3, "part_de_la_course": 0.9, "sauf_au_dernier_assaut": ["implosion"] },
+		"_suite": "Au cinquième duel, la gravité se retourne toutes les 8 s : il n'a le temps que d'une zone. Une jaune s'annonce alors pendant la fin de la zone, et tombe juste après (choix provisoire du 29 décembre ; tout à « false » dans « duels » pour l'enlever). « duels » : dans lesquels. « apres_s » : la zone est annoncée depuis ce temps, on court déjà. « ecart_s » : entre les deux coups, au moins. « de_pres » (à « pres_m » ou moins) et « de_loin » : celles qu'il prend d'abord ; toutes sortent avant de revenir.",
+		"suite": {
+			"duels": [false, false, false, false, true, false], "apres_s": 0.5, "ecart_s": 0.5,
+			"pres_m": 14.0, "de_pres": ["griffe", "deux_griffes"], "de_loin": ["orbe"]
+		},
 		"entre_deux_jaunes_s": 7.5,
 		"fantomes_jaunes": ["feu", "foudre"],
 		"apres_le_ver_s": 0.6,
