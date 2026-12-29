@@ -76,6 +76,7 @@ En jeu, sur la carte d'essai, la touche **F2** ouvre cette liste, avec un bouton
 | Gestes lointains moins souvent | jouable |
 | Gobelin voleur | jouable |
 | Le gros coup du porteur de hache | jouable |
+| Herbe plus légère au loin | jouable |
 | Le héros est un rôdeur réaliste, en cape de laine | jouable |
 | Le héros est un rôdeur encapuchonné | jouable |
 | Sorti de la carte : on revient | pris dans le jeu |
@@ -1316,6 +1317,21 @@ Au contact, le squelette à la hache lève son arme : un cercle se dessine 0,9 s
 | Gros coups à la fois | 2 | 2 | `scripts/bdd/data/controles.json` |
 | Héros étourdi, au plus (s) | 0.8 | 0.8 | `scripts/bdd/data/controles.json` |
 | Puis à l'abri pendant (s) | 6 | 6 | `scripts/bdd/data/controles.json` |
+
+## Herbe plus légère au loin
+
+**État** : jouable (suivi : [#130](https://github.com/Chakapif/mon-jeu/issues/130))
+
+Pour gagner des images par seconde : loin de la vue, l'herbe a moins de touffes, et elles sont plus simples. Elles rapetissent avant de disparaître. Plus près, rien ne change.
+
+- **Où** : Dans la plaine de la carte d'essai.
+- **Comment l'essayer** : Regarder l'herbe devant le héros en marchant, puis comparer en éteignant le système dans F1.
+- **Pour le mettre dans le jeu** : Demande d'abord le sol de la lande (système sol_lande). Ensuite, ajouter "jeu" à "herbe_legere" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.
+
+| Réglage | Carte de jeu | Carte d'essai | Fichier |
+|---|---|---|---|
+| Distances où l'herbe s'éclaircit (m) | [12.0, 24.0] | [12.0, 24.0] | `scripts/bdd/data/sol_lande.json` |
+| Part des touffes retirées au loin | 0.65 | 0.65 | `scripts/bdd/data/sol_lande.json` |
 
 ## Le héros est un rôdeur réaliste, en cape de laine
 

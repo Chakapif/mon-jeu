@@ -20,6 +20,8 @@ uniform vec3 oeil;
 uniform float cote = 56.0;      // côté du tapis (m)
 uniform float taille = 0.95;
 uniform vec2 allegee = vec2(12.0, 20.0); // au-delà, une touffe n'a plus que deux rectangles sur trois, puis un (m)
+uniform vec2 eclaircie = vec2(12.0, 24.0); // entre ces distances de la vue (m), des touffes se retirent peu à peu
+uniform float part_retiree = 0.0; // et cette part manque à la seconde ; 0 : aucune
 uniform vec3 teinte = vec3(1.0);
 uniform vec3 teinte_sol = vec3(0.1); // le pied prend la couleur de la terre
 uniform float couleur = 0.4;   // ce qui reste des couleurs de l'image : 0 gris, 1 tout
@@ -62,6 +64,9 @@ void vertex() {
 	float ech = taille * mix(0.55, 1.45, a * a) * presence;
 	float de_la_vue = distance(p, CAMERA_POSITION_WORLD.xz) * mix(0.8, 1.2, b); // jamais toutes à la même distance
 	if (UV2.x > 1.5 && de_la_vue > allegee.x || UV2.x > 0.5 && de_la_vue > allegee.y) { ech = 0.0; }
+	// Une touffe retirée rapetisse d'abord : rien ne disparaît d'un coup quand on marche.
+	float retrait = smoothstep(eclaircie.x, eclaircie.y, de_la_vue) * part_retiree;
+	ech *= smoothstep(retrait - 0.15, retrait, alea(cle + 4.4));
 	float tache = 0.5 + 0.5 * sin(p.x * 0.19 + 2.1 * sin(p.y * 0.11)) * sin(p.y * 0.16 + 1.8 * sin(p.x * 0.09));
 	float d = alea(cle + 2.2);
 	COLOR.rgb *= d < part_verte * 2.0 * tache ? vert_gris : (d > 1.0 - part_rousse * 2.0 * (1.0 - tache) ? roux : paille);

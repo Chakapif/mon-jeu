@@ -70,6 +70,13 @@ func _lancer() -> void:
 	var rangs: PackedVector2Array = lande.herbe.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
 	_verifier(matiere.get_shader_parameter("allegee") is Vector2 and [0.0, 1.0, 2.0].all(func(k: float) -> bool: return rangs.has(Vector2(k, 0.0))),
 		"une touffe qui s'éloigne perd un rectangle, puis deux")
+	var legere: Dictionary = lande.reglages["herbe_legere"]
+	_verifier(Catalogue.systeme_actif("herbe_legere") and is_equal_approx(matiere.get_shader_parameter("part_retiree"), legere["part_retiree"])
+		and matiere.get_shader_parameter("eclaircie").x >= 10.0, "l'herbe est allégée au loin, pas près de la vue")
+	lande.alleger(false)
+	_verifier(matiere.get_shader_parameter("part_retiree") == 0.0
+		and is_equal_approx(matiere.get_shader_parameter("allegee").x, lande.reglages["herbe"]["allegee"][0]), "et revient comme avant en pleine partie")
+	lande.alleger(true)
 	var avant: Vector3 = matiere.get_shader_parameter("oeil")
 	carte.get_node("Player").global_position += Vector3(0.0, 0.0, 12.0)
 	for i in 10:

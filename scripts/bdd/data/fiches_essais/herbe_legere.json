@@ -1,0 +1,17 @@
+{
+	"id": "herbe_legere",
+	"nom": "Herbe plus légère au loin",
+	"description": "Pour gagner des images par seconde : loin de la vue, l'herbe a moins de touffes, et elles sont plus simples. Elles rapetissent avant de disparaître. Plus près, rien ne change.",
+	"ou": "Dans la plaine de la carte d'essai.",
+	"lieu": null,
+	"comment": "Regarder l'herbe devant le héros en marchant, puis comparer en éteignant le système dans F1.",
+	"reglages": [
+		{ "nom": "Distances où l'herbe s'éclaircit (m)", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "herbe_legere.eclaircie" },
+		{ "nom": "Part des touffes retirées au loin", "fichier": "scripts/bdd/data/sol_lande.json", "cle": "herbe_legere.part_retiree" }
+	],
+	"etat": "jouable",
+	"issue": 130,
+	"passer_au_jeu": "Demande d'abord le sol de la lande (système sol_lande). Ensuite, ajouter \"jeu\" à \"herbe_legere\" dans scripts/bdd/data/systemes_reserves.json et le mettre à true dans scripts/bdd/data/systemes.json.",
+	"noeud": "",
+	"systeme": "herbe_legere"
+}

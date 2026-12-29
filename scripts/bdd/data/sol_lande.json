@@ -29,6 +29,8 @@
 		"part_verte": 0.5, "part_rousse": 0.06,
 		"allegee": [12.0, 20.0]
 	},
+	"_herbe_legere": "Système herbe_legere, carte d'essai : pour gagner des images par seconde. « allegee » remplace celle de « herbe ». « eclaircie » : entre ces deux distances de la vue (m), des touffes rapetissent et se retirent ; « part_retiree » : la part qui manque à la seconde. Plus près, rien ne change.",
+	"herbe_legere": { "allegee": [10.0, 16.0], "eclaircie": [12.0, 24.0], "part_retiree": 0.65 },
 	"_eau": "Le lac et la rivière (scripts/eau_lande.gdshader). « trouble » : plus c'est grand, plus vite le fond disparaît. « vent » : sens et vitesse des rides (m/s), puis leur force. « reflet » : la couleur du ciel dans l'eau. La hauteur de l'eau ne se règle pas ici.",
 	"eau": {
 		"rides": "rides.png", "trouble": 1.5, "vent": [0.30, 0.18, 1.0],

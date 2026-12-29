@@ -10,9 +10,11 @@ extends Node3D
 ## dessin. Elle se couche sous une annonce d'attaque et noircit sous une flamme :
 ##     get_tree().call_group("herbe_lande", "coucher", centre, rayon, duree)
 ##     get_tree().call_group("herbe_lande", "bruler", centre, rayon, duree)
+## Système « herbe_legere » : moins de touffes et de rectangles loin de la vue.
 ## Tous les réglages sont dans bdd/data/sol_lande.json.
 
 const SYSTEME := "sol_lande"
+const HERBE_LEGERE := "herbe_legere"
 const GROUPE := "herbe_lande"
 const CHEMIN_REGLAGES := "res://scripts/bdd/data/sol_lande.json"
 const SOL := preload("res://scripts/sol_lande.gdshader")
@@ -50,6 +52,7 @@ func _ready() -> void:
 		_lire_un_monde(terrain, matiere_sol)
 	else:
 		_lire_la_carte(terrain.get_node("Sol/Mesh"), matiere_sol)
+	alleger(Catalogue.systeme_actif(HERBE_LEGERE))
 	_semer()
 	if terrain.has_node("Eau"):
 		_habiller_l_eau(terrain.get_node("Eau"), monde_de_donnees)
@@ -67,6 +70,15 @@ func _exit_tree() -> void:
 	if is_instance_valid(_monde):
 		_monde.habiller(_monde.matiere)
 	_monde = null
+
+
+## L'herbe loin de la vue : allégée, ou comme avant. Se change en pleine partie.
+func alleger(oui: bool) -> void:
+	var r: Dictionary = reglages["herbe_legere"]
+	var rangs: Array = r["allegee"] if oui else reglages["herbe"]["allegee"]
+	_matiere_herbe.set_shader_parameter("allegee", Vector2(rangs[0], rangs[1]))
+	_matiere_herbe.set_shader_parameter("eclaircie", Vector2(r["eclaircie"][0], r["eclaircie"][1]))
+	_matiere_herbe.set_shader_parameter("part_retiree", float(r["part_retiree"]) if oui else 0.0)
 
 
 ## Couche l'herbe dans ce cercle (m) pendant [param duree] secondes : on y lit
