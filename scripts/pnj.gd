@@ -10,8 +10,8 @@ extends CharacterBody3D
 
 const ArmeEnMain := preload("res://scripts/arme_en_main.gd")
 const FumeeDuCasque := preload("res://scripts/fumee_du_casque.gd")
-const GestesRealistes := preload("res://scripts/gestes_realistes.gd")
 const PassageLibre := preload("res://scripts/passage_libre.gd")
+const GestesRealistes := preload("res://scripts/gestes_realistes.gd")
 
 ## Identifiant de l'entrée dans pnjs.json.
 @export var id_pnj: String = ""
