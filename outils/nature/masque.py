@@ -47,6 +47,7 @@ T=json.load(open(sys.argv[1]+'/scripts/bdd/data/essai/gare.json'))['trace']; q=T
 for p,s in zip(T['voie'][:-1],T['voie'][1:]):   # Curve3D : une courbe de Bézier par tronçon, tout droit sans poignées
     A,D=np.array(p[:3:2],float),np.array(s[:3:2],float); B=A+(np.array([p[6],p[8]]) if len(p)==9 else 0); C=D+(np.array([s[3],s[5]]) if len(s)==9 else 0)
     points+=[tuple((1-u)**3*A+3*(1-u)**2*u*B+3*(1-u)*u*u*C+u**3*D) for u in np.linspace(0,1,12)]
+points=[p for i,p in enumerate(points) if not i or np.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])>.01]   # deux fois le même point : une division par zéro, et plus une herbe sur la carte
 quai=np.maximum(np.maximum(q["x"][0]-3-gx,gx-q["x"][1]-3),np.maximum(q["z"][0]-3-gz,gz-q["z"][1]-3))
 voie=np.minimum(dist(gx,gz,points)-5,quai); he*=liss(0,5,voie-np.maximum(0,(b3-.3)*5+(b2-.5)*4+(b1-.5)*2))
 # la cour du château : gravier et terre battue, sans une touffe ; le gravier s'use au pied des murs
@@ -59,4 +60,5 @@ bois=np.zeros((N,N)); S=sys.argv[1]+'/scenes/'
 for f in ('forest_far.tscn','decors_forest.tscn','decors.tscn'):
     for m in re.finditer(r'name="Tree\w*"[^\n]*\n(?:[^\[]*?\n)*?transform = Transform3D\(([^)]*)\)',open(S+f).read()): v=[float(x) for x in m[1].split(',')]; i,j=int(v[11]+250),int(v[9]+250); bois[min(max(i,0),N-1),min(max(j,0),N-1)]+=1
 print('arbres lus',bois.sum()); bois=np.clip(gaussian_filter(bois,5)*95,0,1); foret=np.clip(1-bois*.95+(b2-.5)*.5+(b3-.5)*.25,0,1)
+assert np.isfinite(he).all()
 Image.fromarray((np.dstack([ch,he,usure,foret])*255).clip(0,255).astype('u1')).save(O+'masque.png')
