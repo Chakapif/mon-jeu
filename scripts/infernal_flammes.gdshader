@@ -15,12 +15,15 @@ uniform float vers_l_oeil_m = 0.18;  // sinon la roche coupe le pied de la flamm
 uniform float trop_pres_m = 3.0;     // elles couvriraient l'écran
 
 const vec2 CASES = vec2(16.0, 4.0);
+const vec2 DEBUT = vec2(0.0156, 0.0938);  // au-delà, aucune des 64 images n'a de feu : ne pas dessiner ce vide
+const vec2 FIN = vec2(0.9844, 0.9766);
 const float IMAGES_PAR_S = 30.0;
 
 varying flat float image;
 varying flat float vigueur;
 
 void vertex() {
+	UV = mix(DEBUT, FIN, UV);
 	vec3 pied = MODEL_MATRIX[3].xyz;
 	float haut = length(MODEL_MATRIX[1].xyz);
 	float large = length(MODEL_MATRIX[0].xyz);
